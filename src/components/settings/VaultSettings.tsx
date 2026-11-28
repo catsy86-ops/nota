@@ -16,6 +16,7 @@ import { Section } from "./SettingsShared";
 import { APP_NAME } from "@/lib/appName";
 import { cardVariant } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { pluralPl } from "@/lib/plural";
 
 const HIDDEN_LABEL = (m: number) => (m === 0 ? "Nie blokuj" : m === 1 ? "Po 1 minucie" : `Po ${m} minutach`);
 const SHORT_LABEL = (m: number, never: string) => (m === 0 ? never : `${m} min`);
@@ -137,6 +138,7 @@ function VaultState() {
           </>
         )}
       </dl>
+      {unlocked && undecryptable > 0 && <ForeignVaultRecover />}
       {hasRecovery && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           {unlocked && (
@@ -151,6 +153,64 @@ function VaultState() {
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * K4 (§3.5): na tym urządzeniu był inny skarbiec (dwa założone offline, wygrał drugi). Hasło albo kod awaryjny tamtego
+ * skarbca odczytuje jego notatki — klucz bierzemy z nagłówka zapamiętanego na tym urządzeniu, nie z dokumentu.
+ */
+function ForeignVaultRecover() {
+  const vault = useVault();
+  const [offer, setOffer] = useState<{ notes: number; withRecovery: boolean } | null>(null);
+  const [mode, setMode] = useState<"password" | "code">("password");
+  const [secret, setSecret] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void privateNotes.foreignOffer().then((o) => { if (live) setOffer(o); });
+    return () => { live = false; };
+  }, [vault.version]);
+  if (!offer) return null;
+
+  async function recover(e: React.FormEvent) {
+    e.preventDefault();
+    if (busy || !secret) return;
+    setBusy(true);
+    try {
+      await privateNotes.recoverForeign(mode === "password" ? { password: secret } : { recoveryCode: secret });
+    } catch (err) {
+      const code = err instanceof VaultError ? err.code : null;
+      toast.error(
+        code === "bad-password" ? "To nie jest hasło tamtego skarbca"
+          : code === "bad-recovery" ? "To nie jest kod awaryjny tamtego skarbca"
+          : err instanceof Error ? err.message : "Nie udało się odzyskać notatek",
+      );
+    } finally {
+      setSecret("");
+      setBusy(false);
+    }
+  }
+
+  const label = mode === "password" ? "Hasło tamtego skarbca" : "Kod awaryjny tamtego skarbca";
+  return (
+    <form onSubmit={recover} className="space-y-2 rounded-field bg-warning/15 px-3 py-2.5" aria-label="Odzyskanie notatek innego skarbca" data-testid="vault-foreign">
+      <p className="text-sm">
+        Na tym urządzeniu był inny skarbiec. Podaj jego hasło albo kod awaryjny, żeby odzyskać {offer.notes} {pluralPl(offer.notes, ["notatkę", "notatki", "notatek"])}.
+      </p>
+      <p className="text-2xs text-muted-foreground">
+        Nie podawaj hasła, które zmieniono, bo mogło wyciec — dopóki tamten klucz jest zapamiętany (do 180 dni), to hasło znowu pozwala zmieniać te notatki.
+      </p>
+      {offer.withRecovery && (
+        <Segmented label="Czym odzyskać" value={mode} onChange={(v) => { setMode(v); setSecret(""); }}
+          options={[{ value: "password", label: "Hasło" }, { value: "code", label: "Kod awaryjny" }]} />
+      )}
+      <div className="flex gap-2">
+        <Input type={mode === "password" ? "password" : "text"} value={secret} onChange={(e) => setSecret(e.target.value)} placeholder={label} aria-label={label}
+          autoComplete="off" spellCheck={false} className="coarse:h-11" />
+        <Button type="submit" size="sm" variant="outline" disabled={busy || !secret} className="coarse:h-11">Odzyskaj notatki</Button>
+      </div>
+    </form>
   );
 }
 

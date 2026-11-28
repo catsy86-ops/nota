@@ -1,4 +1,4 @@
-import { MAX_KDF_ITERATIONS, type VaultMeta } from "@/lib/vault";
+import { isValidMeta, KDF_ITERATIONS, MAX_KDF_ITERATIONS, type VaultMeta } from "@/lib/vault";
 import { SKARBIEC } from "@/lib/storage/names";
 
 /**
@@ -171,4 +171,18 @@ export function trimPrevHeaders(failedEmpty: boolean, now = Date.now()): void {
   const young = list.filter((h) => now - h.at <= PREV_MAX_AGE_MS);
   const kept = failedEmpty ? young.filter((h) => now - h.at <= PREV_TTL_MS).sort((a, b) => b.at - a.at).slice(0, PREV_KEEP) : young;
   if (kept.length !== list.length) writePrevHeaders(kept);
+}
+
+/**
+ * K4 (§3.5 pkt 3): poprzedni nagłówek jako metadane do odpakowania klucza — zawsze z tego urządzenia, nigdy z dokumentu.
+ * Bez `iter` (pin sprzed K1) — stała `KDF_ITERATIONS`. Kod awaryjny z `extra` (pin sprzed tego pola go nie ma).
+ */
+export function prevHeaderMeta(h: PrevHeader): VaultMeta | null {
+  let recovery: string | undefined;
+  try {
+    const x = JSON.parse(h.extra) as { recovery?: unknown } | null;
+    if (x && typeof x.recovery === "string") recovery = x.recovery;
+  } catch { /* stary pin bez `extra` */ }
+  const m = { v: 1 as const, salt: h.salt, iter: h.iter ?? KDF_ITERATIONS, wrapped: h.wrapped, check: h.check, epoch: h.epoch, ...(recovery ? { recovery } : {}) };
+  return isValidMeta(m) ? m : null;
 }

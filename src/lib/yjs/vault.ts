@@ -134,13 +134,18 @@ export function createVaultApi(ctx: StoreCtx, textBases: Map<string, TextBase>) 
   /**
    * K3 (§3.6): sprzątanie i przywracanie łańcucha po odblokowaniu, jedna transakcja z własnym `origin` (nie edycja
    * użytkownika). Usuwa klucz tylko, gdy nadal ma tę samą wartość (inne urządzenie mogło go w międzyczasie przepakować);
-   * dopisuje tylko pod kluczem, którego nie ma.
+   * dopisuje tylko pod kluczem, którego nie ma. `false`, gdy któryś wpis nie wszedł (klucz zajęty — zmienił się w międzyczasie).
    */
-  function updateRetired(remove: ReadonlyMap<string, unknown>, add: ReadonlyMap<string, unknown>): void {
+  function updateRetired(remove: ReadonlyMap<string, unknown>, add: ReadonlyMap<string, unknown>): boolean {
+    let added = true;
     doc.transact(() => {
       for (const [k, v] of remove) if (k.startsWith(RETIRED_PREFIX) && vaultMap.get(k) === v) vaultMap.delete(k);
-      for (const [k, v] of add) if (k.startsWith(RETIRED_PREFIX) && !vaultMap.has(k)) vaultMap.set(k, v);
+      for (const [k, v] of add) {
+        if (k.startsWith(RETIRED_PREFIX) && !vaultMap.has(k)) vaultMap.set(k, v);
+        else added = false;
+      }
     }, RETIRED_ORIGIN);
+    return added;
   }
 
   /** K3: przywrócenie kopii JSON — łańcuch z kopii zastępuje cały bieżący (razem z nagłówkiem, który go opakowuje). */

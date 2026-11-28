@@ -8,7 +8,7 @@ import { futureFieldsJson, knownContent, parseContent, parseFutureFields, privat
 import { encryptNoteWrite, NOTE_FORMAT_V2_SCHEMA } from "@/lib/private/noteCipher";
 import { readThrottle, throttleDelayMs, writeThrottle } from "@/lib/private/throttle";
 import { METADATA_IN_CIPHERTEXT_SCHEMA, writeFormatAllowed } from "@/lib/formatSchema";
-import { comparePin, readVaultPin, rememberPrevHeader, trimPrevHeaders, withPinnedIter, writeVaultPin } from "@/lib/vaultPin";
+import { comparePin, prevHeaderMeta, readPrevHeaders, readVaultPin, rememberPrevHeader, trimPrevHeaders, withPinnedIter, writeVaultPin } from "@/lib/vaultPin";
 import { assertPasskey, registerPasskey } from "@/lib/passkey";
 import { MAX_PASSKEYS, unlockWithPasskey as unlockKeyWithPasskey, unwrapRawWithPassword, wrapDataKeyForPasskey, fromB64u, toB64u } from "@/lib/vault";
 import { toast } from "@/lib/notify";
@@ -17,7 +17,7 @@ import {
   KDF_ITERATIONS, VaultError, createVault, decryptNoteString, encryptNoteStringV2, isValidMeta,
   unlockWithPassword, unlockWithRecovery, VAULT_VERSION, MAX_EPOCH, type VaultMeta,
   cleanRetired, importDataKey, metaFingerprint, retiredMapKey, rewrapRetired, unwrapRawWithRecovery, wrapRetired,
-  limitRetired, openRetired, parseRetired, unwrapRetired, RETIRED_TTL_FAILED_MS, RETIRED_TTL_MS, type RetiredKey,
+  limitRetired, openRetired, parseRetired, unwrapRetired, unwrapRawWithPasswordChecked, RETIRED_TTL_FAILED_MS, RETIRED_TTL_MS, type RetiredKey,
 } from "@/lib/vault";
 import { SKARBIEC } from "@/lib/storage/names";
 import { REMOTE_LIMITS } from "@/lib/safeProjection";
@@ -99,6 +99,7 @@ function writeRetiredLocal(entries: readonly RetiredKey[]): void {
 }
 
 const RETIRED_LOCAL_MAX = 8;
+const FOREIGN_THROTTLE = SKARBIEC.foreignAttempts;
 /** K3 (§3.4): stały limit prób wycofanymi kluczami na odblokowanie, z oddaniem sterowania co 20. */
 const RETIRED_ATTEMPTS = 200;
 const RETIRED_YIELD_EVERY = 20;
@@ -186,6 +187,8 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
   /** Ostatni skrót żetonu na notatkę — ten sam żeton (do 5 MB) nie jest haszowany przy każdym ponowieniu (L-6). */
   const tokenTags = new Map<string, { token: string; tag: string }>();
   let retryRun: Promise<void> | null = null;
+  /** K4: nagłówki, o których komunikat „był inny skarbiec” już się pokazał w tej karcie. */
+  const offeredFps = new Set<string>();
   let retryAgain = false;
   let retiredChain: Promise<unknown> = Promise.resolve();
   let recoveredCount = 0;
@@ -516,6 +519,131 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     if (remove.size || add.size) await reloadRetiredAndRetry();
   }
 
+  // ── K4: drugi skarbiec offline (§3.5 pkt 3) ─────────────────────────────────
+
+  /**
+   * Czy pokazać „Na tym urządzeniu był inny skarbiec”: odblokowane, są notatki w `failed` (po zakończonym ponowieniu
+   * z K3) i jest poprzedni nagłówek z tego urządzenia, inny niż bieżący i niebędący już w łańcuchu (przegląd K4, L-4).
+   * `withRecovery` — czy któryś z nich da się otworzyć kodem awaryjnym.
+   */
+  async function foreignOffer(): Promise<{ notes: number; withRecovery: boolean; fps: string[] } | null> {
+    if (retryRun) await retryRun;
+    const m = meta();
+    const k = key;
+    if (!k || locking || rekeying || !m || !failed.size) return null;
+    const headers = await foreignHeaders(k, m);
+    if (!headers.length || !failed.size) return null;
+    return { notes: failed.size, withRecovery: headers.some((h) => Boolean(h.meta.recovery)), fps: headers.map((h) => h.fp) };
+  }
+
+  /** Poprzednie nagłówki z tego urządzenia: bez bieżącego i bez tych, których klucz łańcuch już ma (`rekey` czy `foreign`). */
+  async function foreignHeaders(k: CryptoKey, m: VaultMeta): Promise<{ meta: VaultMeta; fp: string }[]> {
+    const currentFp = await metaFingerprint(m);
+    const inChain = new Set((await cleanRetired(store.getRetiredEntries(), k, currentFp)).valid.map((e) => e.fp));
+    const out: { meta: VaultMeta; fp: string }[] = [];
+    for (const h of readPrevHeaders().sort((a, b) => b.at - a.at)) {
+      const hm = prevHeaderMeta(h);
+      if (!hm) continue;
+      const fp = await metaFingerprint(hm);
+      if (fp !== currentFp && !inChain.has(fp)) out.push({ meta: hm, fp });
+    }
+    return out;
+  }
+
+  /** Czy klucz otwiera choć jedną notatkę z `failed` (najwyżej 50 prób) — bez tego wpis byłby bezużyteczny (przegląd K4, M-2c). */
+  async function opensFailed(dk: CryptoKey, epoch: number): Promise<boolean> {
+    let tries = 0;
+    for (const id of failed) {
+      if (++tries > 50) break;
+      const token = store.getVault(id);
+      if (!token || token.length > REMOTE_LIMITS.vault) continue;
+      try { await decryptNoteString(dk, token, id, epoch); return true; } catch { /* następna */ }
+    }
+    return false;
+  }
+
+  /**
+   * Hasło albo kod awaryjny drugiego skarbca → jego klucz danych z **lokalnego** nagłówka (nigdy z dokumentu), wpis
+   * `foreign` opakowany bieżącym kluczem w dokumencie i kopii lokalnej, a ścieżka odzysku (K3) czyta jego notatki — także
+   * na pozostałych urządzeniach. Osobny licznik prób (C-20). Zwraca, ile notatek z `failed` dało się odczytać.
+   */
+  function recoverForeign(secret: { password: string } | { recoveryCode: string }): Promise<{ recovered: number }> {
+    return withExclusiveLock(VAULT_LOCK, () => recoverForeignLocked(secret));
+  }
+
+  async function recoverForeignLocked(secret: { password: string } | { recoveryCode: string }): Promise<{ recovered: number }> {
+    const k = key;
+    const m = meta();
+    if (!k || locking || rekeying || !m) throw new Error("Odblokuj skarbiec");
+    const t = readThrottle(FOREIGN_THROTTLE);
+    if (t.until > now()) {
+      logSecurity("vault-throttled", `drugi skarbiec: blokada prób do ${new Date(t.until).toISOString()}`);
+      throw new VaultThrottledError(t.until);
+    }
+    const print0 = fingerprint(m);
+    const currentFp = await metaFingerprint(m);
+    const headers = await foreignHeaders(k, m);
+    if (!headers.length) throw new Error("Na tym urządzeniu nie ma innego skarbca");
+    let found: { raw: Uint8Array; hm: VaultMeta; fp: string } | null = null;
+    for (const { meta: hm, fp } of headers) {
+      try {
+        const raw = "password" in secret
+          ? await unwrapRawWithPasswordChecked(hm, secret.password, minIterations)
+          : hm.recovery ? await unwrapRawWithRecovery(hm, secret.recoveryCode) : null;
+        if (raw) { found = { raw, hm, fp }; break; }
+      } catch (err) {
+        // Przegląd K4, L-3: nagłówek ze zbyt słabym KDF (albo złym kształtem) nie zasłania kolejnych.
+        if (err instanceof VaultError && (err.code === "weak-params" || err.code === "bad-format")) { logDiag("warn", "vault", `drugi skarbiec: nagłówek pominięty (${err.code})`); continue; }
+        if (!(err instanceof VaultError) || !["bad-password", "bad-recovery", "decrypt-failed"].includes(err.code)) throw err;
+      }
+    }
+    if (!found) {
+      const fails = t.fails + 1;
+      logSecurity("vault-unlock-failed", `drugi skarbiec: kolejna nieudana próba z rzędu: ${fails}`);
+      writeThrottle({ fails, until: now() + throttleDelayMs(fails) }, FOREIGN_THROTTLE);
+      throw new VaultError("password" in secret ? "bad-password" : "bad-recovery");
+    }
+    writeThrottle(null, FOREIGN_THROTTLE);
+    const { raw, hm, fp } = found;
+    let entry: RetiredKey;
+    try {
+      if (!(await opensFailed(await importDataKey(raw), hm.epoch))) {
+        throw new Error("Hasło pasuje do tamtego skarbca, ale żadna z nieczytelnych notatek nie jest w nim zapisana — nic nie zmieniono");
+      }
+      // Przegląd K4, M-1: `retiredAt` z zegara, nie z wpisów dokumentu (nawet poprawnych) — jest w AAD i decyduje
+      // o wygaśnięciu; wpis `foreign` jest jeden, więc nie musi być „najnowszy” względem innych.
+      entry = await wrapRetired(k, raw, { epoch: hm.epoch, fp, src: "foreign", retiredAt: now() });
+    } finally {
+      raw.fill(0);
+    }
+    const mk = retiredMapKey(entry.epoch, entry.fp);
+    const cleaned = await cleanRetired(store.getRetiredEntries(), k, currentFp);
+    // Jeden wpis `foreign`: poprzedni (innego skarbca) ustępuje nowemu w tej samej transakcji. Klucz z łańcucha
+    // (`rekey`) nigdy nie staje się `foreign` — takie nagłówki odpadły w `foreignHeaders`.
+    const rawMap = new Map(store.getRetiredEntries());
+    const remove = new Map<string, unknown>();
+    for (const e of cleaned.valid) {
+      const ek = retiredMapKey(e.epoch, e.fp);
+      if (e.src === "foreign") remove.set(ek, rawMap.get(ek));
+    }
+    if (rawMap.has(mk) && !remove.has(mk)) remove.set(mk, rawMap.get(mk));
+    const before = failed.size;
+    // Przegląd K4, L-1: sprawdzenie i zapis bez `await` między nimi.
+    const cur = meta();
+    if (key !== k || locking || rekeying || !cur || fingerprint(cur) !== print0) throw new Error("Skarbiec zmienił się w trakcie — spróbuj ponownie");
+    let written: boolean;
+    ownMetaWrite = true;
+    try { written = store.updateRetired(remove, new Map([[mk, entry]])); } finally { ownMetaWrite = false; }
+    if (!written) throw new Error("Łańcuch kluczy zmienił się w trakcie — spróbuj ponownie");
+    writeRetiredLocal(limitRetired([...cleaned.valid.filter((e) => !remove.has(retiredMapKey(e.epoch, e.fp))), entry]).kept);
+    // Klucz podany przez użytkownika dostaje pełny limit prób, także gdy ten sam wpis był już w tej sesji (L-5: celowo,
+    // za dowodem hasła i licznikiem prób).
+    seenRetired.delete(mk);
+    await reloadRetiredAndRetry();
+    if (key === k && !locking) trimPrevHeaders(failed.size === 0);
+    return { recovered: Math.max(0, before - failed.size) };
+  }
+
   /** Znacznik odzysku notatki (do pokazania na karcie) albo `undefined`. */
   function recoveredInfo(id: string): RecoveredMark | undefined {
     return key && !locking ? cache.get(id)?.content.recovered : undefined;
@@ -683,6 +811,15 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     writeVaultPin(m, { iterVerified });
     // Blokada w trakcie odblokowania zostawia `failed` niepełne — wtedy bez przycinania (przegląd L-2).
     if (key === k && !locking) trimPrevHeaders(failed.size === 0);
+    // K4: podpowiedź, gdzie odzyskać notatki drugiego skarbca (formularz w Ustawieniach).
+    if (key === k && failed.size) {
+      void foreignOffer().then((o) => {
+        // Raz na nagłówek w tej karcie — komunikat nie wraca przy każdym odblokowaniu.
+        if (!o || o.fps.every((fp) => offeredFps.has(fp))) return;
+        for (const fp of o.fps) offeredFps.add(fp);
+        toast.info(`Na tym urządzeniu był inny skarbiec — ${o.notes} ${pluralPl(o.notes, ["notatka czeka", "notatki czekają", "notatek czeka"])} na jego hasło`, { description: "Ustawienia → Prywatne notatki → „Odzyskaj notatki”." });
+      });
+    }
   }
 
   /** Czy skarbiec ma zapisany choć jeden passkey (V-4). */
@@ -1125,7 +1262,7 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     undecryptableToken: (id: string): string | undefined => (failed.has(id) ? store.getVault(id) ?? undefined : undefined),
     hasRecovery: () => Boolean(meta()?.recovery),
     ensureDecrypted,
-    recoveredInfo, confirmRecovered,
+    recoveredInfo, confirmRecovered, foreignOffer, recoverForeign,
     setup, unlock, unlockWithRecoveryCode, unlockWithPasskey, addPasskey, hasPasskeys, lock, flush,
     lockNote, removeLock, duplicate, reencryptCopy, sealCopy, copySession, adoptCopy, createNote, changePassword, resetPasswordWithRecovery,
     retryInMs,

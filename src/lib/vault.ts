@@ -444,12 +444,25 @@ export async function unwrapRawWithRecovery(meta: VaultMeta, recoveryCode: strin
     if (e instanceof VaultError && e.code === "decrypt-failed") throw new VaultError("bad-recovery");
     throw e;
   } finally { code.fill(0); }
+  return verifiedRaw(meta, raw);
+}
+
+/** Surowy klucz po sprawdzeniu `check`; zły klucz — bufor wyzerowany i `decrypt-failed`. */
+async function verifiedRaw(meta: VaultMeta, raw: Uint8Array): Promise<Uint8Array> {
   let ok = false;
   try {
     if (raw.length === DK_BYTES) ok = (await decryptString(await importDataKey(raw), meta.check, AAD_CHECK)) === CHECK_PLAINTEXT;
   } catch { ok = false; } finally { if (!ok) raw.fill(0); }
   if (!ok) throw new VaultError("decrypt-failed");
   return raw;
+}
+
+/**
+ * K4: surowy klucz danych z hasła, sprawdzony `check` (C-8: `unwrapRawWithPassword` go nie sprawdza). Do odzysku
+ * drugiego skarbca z lokalnego nagłówka — wynik zeruje wołający. Złe hasło → `bad-password`.
+ */
+export async function unwrapRawWithPasswordChecked(meta: VaultMeta, password: string, minIterations: number = KDF_ITERATIONS): Promise<Uint8Array> {
+  return verifiedRaw(meta, await unwrapRawWithPassword(meta, password, minIterations));
 }
 
 // ── Wycofane klucze (K2 planu Skarbca krypto, §3.1–3.2) ───────────────────────────────────────────────

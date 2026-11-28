@@ -173,6 +173,7 @@ Bez wersji schematu są wszystkie bazy `idb-keyval` (zawsze wersja 1). `docFile.
 | `kaczy.training.restSeconds.v1` | `lib/training/restPrefs.ts` | — |
 | `kaczy.uiDensity.v1` | `lib/appearanceCode.ts`, `lib/uiDensity.ts` | tak |
 | `kaczy.vault.attempts.v1` | `lib/privateNotes.ts` | — |
+| `kaczy.vault.foreignAttempts.v1` | `lib/privateNotes.ts` (K4: próby hasła drugiego skarbca, wrażliwe) | — |
 | `kaczy.vault.autolock.v1` | `lib/storage/names.ts`, `lib/vaultAutoLock.ts` | tak |
 | `kaczy.vault.hiddenLock.v1` | `lib/storage/names.ts`, `lib/vaultAutoLock.ts` | tak |
 | `kaczy.vault.pin.v1` | `lib/vaultPin.ts` | — |

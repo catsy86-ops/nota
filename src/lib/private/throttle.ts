@@ -13,9 +13,10 @@ export function throttleDelayMs(fails: number): number {
   return Math.min(MAX_DELAY_MS, 2000 * 2 ** (fails - FREE_ATTEMPTS - 1));
 }
 
-export function readThrottle(): { fails: number; until: number } {
+/** `key` — K4: drugi skarbiec ma własny licznik (`SKARBIEC.foreignAttempts`, C-20). */
+export function readThrottle(key: string = THROTTLE_KEY): { fails: number; until: number } {
   try {
-    const raw = JSON.parse(localStorage.getItem(THROTTLE_KEY) || "null");
+    const raw = JSON.parse(localStorage.getItem(key) || "null");
     if (raw && typeof raw.fails === "number" && typeof raw.until === "number") return raw;
   } catch (err) {
     // Uszkodzony licznik prób zeruje ochronę przed zgadywaniem hasła — musi zostawić ślad.
@@ -24,9 +25,9 @@ export function readThrottle(): { fails: number; until: number } {
   return { fails: 0, until: 0 };
 }
 
-export function writeThrottle(v: { fails: number; until: number } | null) {
+export function writeThrottle(v: { fails: number; until: number } | null, key: string = THROTTLE_KEY) {
   try {
-    if (v && v.fails > 0) localStorage.setItem(THROTTLE_KEY, JSON.stringify(v));
-    else localStorage.removeItem(THROTTLE_KEY);
+    if (v && v.fails > 0) localStorage.setItem(key, JSON.stringify(v));
+    else localStorage.removeItem(key);
   } catch { /* brak miejsca — limit działa tylko w pamięci karty */ }
 }

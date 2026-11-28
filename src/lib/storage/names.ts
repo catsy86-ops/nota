@@ -67,6 +67,8 @@ export const PRACA = {
 /** Skarbiec: PIN, próby, auto-blokada, kod awaryjny. (D6.2) */
 export const SKARBIEC = {
   attempts: "kaczy.vault.attempts.v1",
+  /** K4: osobny licznik prób hasła drugiego skarbca (C-20) — pomyłki w starym haśle nie opóźniają odblokowania. */
+  foreignAttempts: "kaczy.vault.foreignAttempts.v1",
   autoLock: "kaczy.vault.autolock.v1",
   hiddenLock: "kaczy.vault.hiddenLock.v1",
   pin: "kaczy.vault.pin.v1",
