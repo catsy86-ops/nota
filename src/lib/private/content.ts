@@ -17,6 +17,24 @@ export interface PrivateContent {
   labels: string[];
   /** Metadane notatki w szyfrogramie (V-3, krok 3); brak w starszych treściach = metadane w dokumencie. */
   meta?: PrivateMeta;
+  /**
+   * K3 (§3.4): notatka odczytana wycofanym kluczem — „zapisana starym hasłem, sprawdź treść”. W zaszyfrowanej treści
+   * (uwierzytelnia ją bieżący klucz), więc widzi ją każde urządzenie; zdejmuje ją potwierdzenie użytkownika.
+   */
+  recovered?: RecoveredMark;
+}
+
+export interface RecoveredMark {
+  at: number;
+  epoch: number;
+}
+
+/** Znacznik odzysku z treści: obie liczby całkowite, nieujemne; inaczej pomijany. */
+export function cleanRecovered(raw: unknown): RecoveredMark | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const r = raw as Record<string, unknown>;
+  if (!Number.isSafeInteger(r.at) || (r.at as number) < 0 || !Number.isSafeInteger(r.epoch) || (r.epoch as number) < 0) return undefined;
+  return { at: r.at as number, epoch: r.epoch as number };
 }
 
 /** Metadane notatki do szyfrogramu (krok 3): tylko te, które notatka ma. */
@@ -41,7 +59,9 @@ export function cleanPrivateMeta(raw: unknown): PrivateMeta | undefined {
   return Object.keys(meta).length ? meta : undefined;
 }
 
-const KNOWN_CONTENT_KEYS = new Set(["title", "content", "checklist", "labels", "meta"]);
+const KNOWN_CONTENT_KEYS = new Set(["title", "content", "checklist", "labels", "meta", "recovered"]);
+/** Pola, które karta dostaje do `{ ...note, ...content }` — bez znacznika odzysku (pokazuje go `PrivateNoteGate`). */
+const VIEW_KEYS = new Set(["title", "content", "checklist", "labels", "meta"]);
 const MAX_EXTRA_JSON = 64 * 1024;
 
 /**
@@ -52,7 +72,7 @@ const MAX_EXTRA_JSON = 64 * 1024;
 const knownView = new WeakMap<PrivateContent, PrivateContent>();
 export function knownContent(c: PrivateContent | undefined): PrivateContent | undefined {
   if (!c) return undefined;
-  if (Object.keys(c).every((k) => KNOWN_CONTENT_KEYS.has(k))) return c;
+  if (Object.keys(c).every((k) => VIEW_KEYS.has(k))) return c;
   let v = knownView.get(c);
   if (!v) {
     v = { title: c.title, content: c.content, checklist: c.checklist, labels: c.labels, ...(c.meta ? { meta: c.meta } : {}) };
@@ -70,6 +90,7 @@ export function parseContent(json: string): PrivateContent {
       .map((i) => ({ id: i.id, text: typeof i.text === "string" ? i.text : "", checked: Boolean(i.checked), ...(i.indent === 1 ? { indent: 1 as const } : {}) }))
     : [];
   const meta = cleanPrivateMeta(raw.meta);
+  const recovered = cleanRecovered(raw.recovered);
   // C-14 (K0 cz. 2): pola z przyszłych wersji przechodzą bez zmian, żeby zapis starszej wersji ich nie skasował.
   let extra: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(raw)) if (!KNOWN_CONTENT_KEYS.has(k) && k !== "__proto__") extra[k] = v;
@@ -84,6 +105,7 @@ export function parseContent(json: string): PrivateContent {
     checklist,
     labels: Array.isArray(raw.labels) ? raw.labels.filter((l): l is string => typeof l === "string") : [],
     ...(meta ? { meta } : {}),
+    ...(recovered ? { recovered } : {}),
   };
 }
 

@@ -4,7 +4,7 @@ import type { YjsStore } from "@/lib/yjsStore";
 import { yjsStore as defaultStore } from "@/lib/yjsStore";
 import { versionsStore as defaultVersions, type VersionsStore } from "@/lib/versionsStore";
 import { logDiag, logSecurity } from "@/lib/diagnostics";
-import { futureFieldsJson, knownContent, parseContent, parseFutureFields, privateMetaOf, type PrivateContent, type PrivateMeta } from "@/lib/private/content";
+import { futureFieldsJson, knownContent, parseContent, parseFutureFields, privateMetaOf, type PrivateContent, type PrivateMeta, type RecoveredMark } from "@/lib/private/content";
 import { encryptNoteWrite, NOTE_FORMAT_V2_SCHEMA } from "@/lib/private/noteCipher";
 import { readThrottle, throttleDelayMs, writeThrottle } from "@/lib/private/throttle";
 import { METADATA_IN_CIPHERTEXT_SCHEMA, writeFormatAllowed } from "@/lib/formatSchema";
@@ -17,9 +17,10 @@ import {
   KDF_ITERATIONS, VaultError, createVault, decryptNoteString, encryptNoteStringV2, isValidMeta,
   unlockWithPassword, unlockWithRecovery, VAULT_VERSION, MAX_EPOCH, type VaultMeta,
   cleanRetired, importDataKey, metaFingerprint, retiredMapKey, rewrapRetired, unwrapRawWithRecovery, wrapRetired,
-  limitRetired, type RetiredKey,
+  limitRetired, openRetired, parseRetired, unwrapRetired, RETIRED_TTL_FAILED_MS, RETIRED_TTL_MS, type RetiredKey,
 } from "@/lib/vault";
 import { SKARBIEC } from "@/lib/storage/names";
+import { REMOTE_LIMITS } from "@/lib/safeProjection";
 
 /**
  * Sesja skarbca i operacje na notatkach prywatnych.
@@ -97,6 +98,30 @@ function writeRetiredLocal(entries: readonly RetiredKey[]): void {
   } catch { /* bez kopii lokalnej łańcuch żyje tylko w dokumencie */ }
 }
 
+const RETIRED_LOCAL_MAX = 8;
+/** K3 (§3.4): stały limit prób wycofanymi kluczami na odblokowanie, z oddaniem sterowania co 20. */
+const RETIRED_ATTEMPTS = 200;
+const RETIRED_YIELD_EVERY = 20;
+/** Sprzątanie (§3.6): ile surowych wpisów oglądać i ile najwyżej usunąć na odblokowanie. */
+const RETIRED_SCAN_MAX = 64;
+const RETIRED_CLEAN_MAX = 16;
+
+/** Kopia lokalna jako surowa lista (niezaufana — waliduje `parseRetired` i odpakowanie bieżącym kluczem). */
+function readRetiredLocal(): unknown[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(RETIRED_LOCAL_KEY) ?? "[]") as unknown;
+    return Array.isArray(raw) ? raw.slice(0, RETIRED_LOCAL_MAX) : [];
+  } catch { return []; }
+}
+
+/** Wycofany klucz otwarty w sesji — tylko w pamięci, czyszczony w `lock()`. */
+interface OpenRetired { key: CryptoKey; epoch: number; mapKey: string }
+
+async function sha256Hex(text: string): Promise<string> {
+  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
+  return Array.from(d, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 
 interface Entry {
   /** Szyfrogram, z którego (albo do którego) ta treść pochodzi. */
@@ -145,6 +170,26 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
   let compactTimer: ReturnType<typeof setTimeout> | null = null;
 
   let rejectedMetaLogged = false;
+
+  // K3: wycofane klucze tej sesji (§3.4). `retiredView` — surowe wpisy z chwili wczytania (wykrywanie zmiany).
+  // Limit prób odnawia tylko wpis, którego ta sesja jeszcze nie widziała (przegląd K3, M-1): usunięcie i ponowne
+  // dopisanie tego samego wpisu przez kogoś z kodem synchronizacji nie daje nowych 200 prób.
+  let retiredKeys: OpenRetired[] = [];
+  let retiredView = new Map<string, unknown>();
+  const seenRetired = new Set<string>();
+  let retiredBudget = RETIRED_ATTEMPTS;
+  let retiredTries = 0;
+  let retiredLogged = false;
+  let budgetLogged = false;
+  /** `<SHA-256 z id i żetonu>:<klucz mapy>` — para, której ten wycofany klucz nie otworzył. */
+  const retiredMiss = new Set<string>();
+  /** Ostatni skrót żetonu na notatkę — ten sam żeton (do 5 MB) nie jest haszowany przy każdym ponowieniu (L-6). */
+  const tokenTags = new Map<string, { token: string; tag: string }>();
+  let retryRun: Promise<void> | null = null;
+  let retryAgain = false;
+  let retiredChain: Promise<unknown> = Promise.resolve();
+  let recoveredCount = 0;
+  let recoveredTimer: ReturnType<typeof setTimeout> | null = null;
   const fingerprint = (m: VaultMeta) => [m.epoch, m.salt, m.wrapped, m.check].join("|");
 
   function meta(): VaultMeta | null {
@@ -182,7 +227,13 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     if (ownMetaWrite) return;
     const m = meta();
     if (key && (!m || m.epoch !== sessionEpoch || (sessionFingerprint !== "" && fingerprint(m) !== sessionFingerprint))) void lock();
-    else emit();
+    else {
+      emit();
+      // K3 (§3.4 pkt 5): nowy albo zmieniony wpis `retired:*` przy tych samych metadanych — ponów odczyt `failed`.
+      // W trakcie wczytywania każda zmiana daje kolejny obieg: `retiredView` jest jeszcze sprzed niej, a wpis
+      // usunięty i dopisany z tą samą wartością wyglądałby na niezmieniony.
+      if (key && !locking && (retryRun || retiredChanged())) void reloadRetiredAndRetry();
+    }
   });
 
   // Historia wersji trzyma jawny tekst, więc dla notatek prywatnych jej po prostu nie ma.
@@ -261,10 +312,223 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
       failed.delete(id);
     } catch (err) {
       if (key !== k) return;
+      const late = await tryRetired(id, token, k);
+      if (key !== k) return;
+      if (late && adoptRecovered(id, token, late, k)) return;
       failed.add(id);
       cache.delete(id);
       logDiag("warn", "privateNotes", "cannot decrypt a private note", err instanceof VaultError ? err.code : err);
     }
+  }
+
+  // ── K3: odzysk spóźnionego zapisu (§3.4) ─────────────────────────────────────
+
+  /**
+   * Treść żetonu odczytana wycofanym kluczem albo `null`. Próby po kolei (osobny łańcuch), najwyżej
+   * `RETIRED_ATTEMPTS` na odblokowanie — liczbę notatek kontroluje każdy, kto zna kod synchronizacji.
+   */
+  function tryRetired(id: string, token: string, k: CryptoKey): Promise<{ json: string; epoch: number } | null> {
+    if (!retiredKeys.length || token.length > REMOTE_LIMITS.vault) return Promise.resolve(null);
+    const run = retiredChain.then(async () => {
+      if (key !== k || !retiredKeys.length) return null;
+      // Przegląd K3, L-6: najpierw limit, potem praca (skrót żetonu do 5 MB też kosztuje).
+      if (retiredBudget <= 0) { logBudget(); return null; }
+      const tag = await tokenTag(id, token);
+      for (const r of retiredKeys) {
+        const miss = `${tag}:${r.mapKey}`;
+        if (retiredMiss.has(miss)) continue;
+        if (retiredBudget <= 0) { logBudget(); return null; }
+        retiredBudget--;
+        if (++retiredTries % RETIRED_YIELD_EVERY === 0) await new Promise((res) => setTimeout(res, 0));
+        if (key !== k) return null;
+        try { return { json: await decryptNoteString(r.key, token, id, r.epoch), epoch: r.epoch }; } catch { retiredMiss.add(miss); }
+      }
+      return null;
+    });
+    retiredChain = run.then(() => undefined, () => undefined);
+    return run;
+  }
+
+  function logBudget() {
+    if (budgetLogged) return;
+    budgetLogged = true;
+    logSecurity("vault-retired-rejected", `limit prób starymi kluczami (${RETIRED_ATTEMPTS}) wyczerpany w tej sesji`);
+  }
+
+  async function tokenTag(id: string, token: string): Promise<string> {
+    const known = tokenTags.get(id);
+    if (known?.token === token) return known.tag;
+    const tag = await sha256Hex(`${id}\n${token}`);
+    tokenTags.set(id, { token, tag });
+    return tag;
+  }
+
+  /** Odczytana starym kluczem: do pamięci ze znacznikiem, wpis w dzienniku za każdym razem i przeszyfrowanie z CAS. */
+  function adoptRecovered(id: string, token: string, late: { json: string; epoch: number }, k: CryptoKey): boolean {
+    let parsed: PrivateContent;
+    try { parsed = parseContent(late.json); } catch { return false; }
+    // Przegląd K3, L-1: odzysk trwa (kolejka, limit) — w tym czasie dokument mógł dostać nowszy żeton. Stary nie
+    // wchodzi wtedy do pamięci: edycja nadpisałaby nim nowszą treść.
+    if (store.getVault(id) !== token) return true;
+    logSecurity("vault-late-write-recovered", `notatka ${id}`);
+    if (cache.get(id)?.dirty) return true;
+    const content: PrivateContent = { ...parsed, recovered: { at: now(), epoch: late.epoch } };
+    cache.set(id, { vault: token, content, dirty: false });
+    failed.delete(id);
+    noteRecovered();
+    void rewriteRecovered(id, token, content, k);
+    return true;
+  }
+
+  /**
+   * Przeszyfrowanie odzyskanej notatki bieżącym kluczem (wymaganie 5): tylko gdy dokument ma nadal ten sam żeton,
+   * notatka jest prywatna, sesja ta sama (klucz, epoka, odcisk) i nic nie blokuje ani nie zmienia hasła. Bez
+   * `updatedAt` — odzysk nie jest edycją. Warunek niespełniony → nic; następna obserwacja spróbuje ponownie.
+   */
+  function rewriteRecovered(id: string, token: string, content: PrivateContent, k: CryptoKey): Promise<void> {
+    return enqueue(async () => {
+      const epoch0 = sessionEpoch;
+      const print0 = sessionFingerprint;
+      const cur = cache.get(id);
+      if (key !== k || locking || rekeying || !cur || cur.content !== content || cur.dirty) return;
+      const next = await encryptNoteWrite(k, JSON.stringify(content), id, epoch0);
+      if (key !== k || locking || rekeying || sessionEpoch !== epoch0 || sessionFingerprint !== print0) return;
+      if (cache.get(id) !== cur || store.getVault(id) !== token || !store.isLocked(id)) return;
+      if (store.setVault(id, next, false)) cache.set(id, { ...cur, vault: next });
+    });
+  }
+
+  function noteRecovered() {
+    recoveredCount++;
+    if (recoveredTimer) return;
+    recoveredTimer = setTimeout(() => {
+      const n = recoveredCount;
+      recoveredCount = 0;
+      recoveredTimer = null;
+      toast.info(`Odzyskano ${n} ${pluralPl(n, ["notatkę", "notatki", "notatek"])} zapisanych starym hasłem`, { description: "Są oznaczone na karcie — sprawdź ich treść i potwierdź." });
+    }, 300);
+  }
+
+  /** Czy surowe wpisy `retired:*` różnią się od wczytanych (klucze albo wartości — Y.Map zwraca tę samą referencję). */
+  function retiredChanged(): boolean {
+    const current = store.getRetiredEntries();
+    return current.length !== retiredView.size || current.some(([k, v]) => retiredView.get(k) !== v);
+  }
+
+  /** Wczytuje i otwiera wycofane klucze dla bieżącego klucza sesji (wpisy starsze niż 180 dni pomijane). */
+  async function loadRetired(): Promise<void> {
+    const k = key;
+    const m = meta();
+    if (!k || !m) return;
+    const raw = store.getRetiredEntries();
+    const cleaned = await cleanRetired(raw, k, await metaFingerprint(m));
+    const ttlFrom = now() - RETIRED_TTL_FAILED_MS;
+    const open: OpenRetired[] = [];
+    for (const e of cleaned.valid) {
+      if (e.retiredAt < ttlFrom) continue;
+      try { open.push({ key: await openRetired(k, e), epoch: e.epoch, mapKey: retiredMapKey(e.epoch, e.fp) }); } catch { /* sprawdzony w cleanRetired */ }
+    }
+    if (key !== k) return;
+    if (!retiredLogged && (cleaned.overflow || cleaned.bad.length)) {
+      retiredLogged = true;
+      logSecurity("vault-retired-rejected", cleaned.overflow ? `${raw.length} wpisów łańcucha — odrzucony w całości` : `pominięte wpisy łańcucha: ${cleaned.bad.length}`);
+    }
+    retiredView = new Map(raw);
+    retiredKeys = open;
+    // Nowy klucz (np. reset kodem na innym urządzeniu) może otworzyć notatki, na które poprzednim zabrakło prób.
+    const fresh = open.filter((r) => !seenRetired.has(r.mapKey));
+    if (fresh.length) {
+      for (const r of fresh) seenRetired.add(r.mapKey);
+      retiredBudget = RETIRED_ATTEMPTS;
+      budgetLogged = false;
+    }
+  }
+
+  /** Jedno ponowienie naraz; zmiany w trakcie dają jeszcze jedno po nim, nie kolejne równoległe (przegląd K3, M-1). */
+  function reloadRetiredAndRetry(): Promise<void> {
+    if (retryRun) { retryAgain = true; return retryRun; }
+    retryRun = (async () => {
+      do {
+        retryAgain = false;
+        const k = key;
+        await loadRetired();
+        if (key !== k || !retiredKeys.length || !failed.size) continue;
+        for (const id of [...failed]) {
+          const token = store.getVault(id);
+          if (token && key === k) await decryptOne(id, token);
+        }
+        emit();
+      } while (retryAgain && key);
+    })().finally(() => { retryRun = null; });
+    return retryRun;
+  }
+
+  /**
+   * Wygaszanie i sprzątanie łańcucha po odblokowaniu (§3.6): wpisy, które nie przechodzą walidacji albo nie
+   * odpakowują się bieżącym kluczem, i wpisy po terminie (90 dni; 180 przy niepustym `failed`) — najwyżej 16, jedna
+   * transakcja. Z kopii lokalnej wracają tylko wpisy, które odpakowują się bieżącym kluczem i nie wygasły (C-26).
+   */
+  async function maintainRetired(): Promise<void> {
+    const k = key;
+    const m = meta();
+    if (!k || !m || locking) return;
+    const fp = await metaFingerprint(m);
+    const raw = store.getRetiredEntries();
+    // Przegląd K3, M-2: najpierw wpisy o poprawnym kształcie — śmieci posortowane przed nimi nie wypchną ich z okna.
+    const shaped = raw.filter(([mk, v]) => parseRetired(mk, v, fp));
+    const scan = [...shaped, ...raw.filter(([mk, v]) => !parseRetired(mk, v, fp))].slice(0, RETIRED_SCAN_MAX);
+    const c = await cleanRetired(scan, k, fp, { maxRaw: RETIRED_SCAN_MAX });
+    const deadline = now() - (failed.size ? RETIRED_TTL_FAILED_MS : RETIRED_TTL_MS);
+    const live = c.valid.filter((e) => e.retiredAt >= deadline);
+    const expired = c.valid.filter((e) => e.retiredAt < deadline).map((e) => retiredMapKey(e.epoch, e.fp));
+    const rawMap = new Map(raw);
+    const remove = new Map<string, unknown>();
+    for (const mk of [...c.bad, ...expired]) {
+      if (remove.size >= RETIRED_CLEAN_MAX) break;
+      remove.set(mk, rawMap.get(mk));
+    }
+    // Kopia lokalna: wpis odpada tylko z jawnego powodu — zły kształt, inny klucz, po terminie albo poza limitem.
+    // Wpis nadal obecny w dokumencie też zostaje w kopii, żeby jego usunięcie z dokumentu dało się cofnąć.
+    const liveKeys = new Set(live.map((e) => retiredMapKey(e.epoch, e.fp)));
+    const local: RetiredKey[] = [];
+    for (const item of readRetiredLocal()) {
+      const x = item as Partial<RetiredKey> | null;
+      if (!x || typeof x !== "object" || typeof x.epoch !== "number" || typeof x.fp !== "string") continue;
+      const mk = retiredMapKey(x.epoch, x.fp);
+      if (liveKeys.has(mk) || local.some((r) => retiredMapKey(r.epoch, r.fp) === mk)) continue;
+      const e = parseRetired(mk, item, fp);
+      if (!e || e.retiredAt < deadline) continue;
+      try { (await unwrapRetired(k, e)).fill(0); local.push(e); } catch { /* inny klucz — kopia sprzed zmiany hasła */ }
+    }
+    const kept = limitRetired([...live, ...local]).kept;
+    const add = new Map<string, unknown>();
+    for (const e of local) {
+      const mk = retiredMapKey(e.epoch, e.fp);
+      if (kept.includes(e) && (!rawMap.has(mk) || remove.has(mk))) add.set(mk, e);
+    }
+    if (key !== k || locking || rekeying) return;
+    if (remove.size || add.size) {
+      ownMetaWrite = true;
+      try { store.updateRetired(remove, add); } finally { ownMetaWrite = false; }
+      logDiag("info", "vault", `łańcuch kluczy: usunięte ${remove.size}, przywrócone ${add.size}`);
+    }
+    writeRetiredLocal(kept);
+    if (remove.size || add.size) await reloadRetiredAndRetry();
+  }
+
+  /** Znacznik odzysku notatki (do pokazania na karcie) albo `undefined`. */
+  function recoveredInfo(id: string): RecoveredMark | undefined {
+    return key && !locking ? cache.get(id)?.content.recovered : undefined;
+  }
+
+  /** Użytkownik sprawdził odzyskaną notatkę: znacznik znika zwykłym zapisem. */
+  function confirmRecovered(id: string): void {
+    const entry = cache.get(id);
+    if (!key || locking || !entry?.content.recovered) return;
+    const { recovered: _r, ...content } = entry.content;
+    cache.set(id, { ...entry, content, dirty: true });
+    schedule(id);
+    emit();
   }
 
   /** Odszyfrowuje notatkę prywatną do pamięci, jeśli jeszcze nie jest (albo szyfrogram się zmienił). */
@@ -313,8 +577,10 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     sessionFingerprint = current ? fingerprint(current) : "";
     locking = false;
     failed.clear();
+    await loadRetired();
     await decryptAll();
     await migrateToV2();
+    await maintainRetired();
     emit();
   }
 
@@ -530,7 +796,20 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     decrypting.clear();
     for (const [, t] of timers) clearTimeout(t);
     timers.clear();
+    clearRetiredSession();
     emit();
+  }
+
+  function clearRetiredSession() {
+    retiredKeys = [];
+    retiredView = new Map();
+    seenRetired.clear();
+    tokenTags.clear();
+    retiredBudget = RETIRED_ATTEMPTS;
+    retiredTries = 0;
+    retiredLogged = false;
+    budgetLogged = false;
+    retiredMiss.clear();
   }
 
   // ── operacje na notatkach ───────────────────────────────────────────────────
@@ -571,7 +850,8 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
   async function removeLock(id: string): Promise<boolean> {
     if (!key || locking) return false;
     const entry = cache.get(id);
-    if (!entry) return false;
+    // K3 (przegląd L-3): jawny tekst zgubiłby znacznik odzysku — najpierw „Sprawdzone”.
+    if (!entry || entry.content.recovered) return false;
     const t = timers.get(id);
     if (t) { clearTimeout(t); timers.delete(id); }
     // C-14: pola z przyszłości nie mieszczą się w jawnym modelu — idą do osobnego klucza dokumentu.
@@ -681,6 +961,18 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
    * dokumentu. Błąd na dowolnym etapie nie zapisuje niczego. Notatki, których
    * i tak nie dało się odszyfrować (obcy szyfrogram), są zgłaszane w `skipped`.
    */
+  /** Treść żetonu odczytana którymś wycofanym kluczem, ze znacznikiem odzysku; `null`, gdy żaden nie pasuje. */
+  async function decryptWithAny(keys: readonly OpenRetired[], token: string, id: string): Promise<string | null> {
+    if (token.length > REMOTE_LIMITS.vault) return null;
+    for (const r of keys) {
+      let parsed: PrivateContent;
+      try { parsed = parseContent(await decryptNoteString(r.key, token, id, r.epoch)); } catch { continue; }
+      logSecurity("vault-late-write-recovered", `notatka ${id}`);
+      return JSON.stringify({ ...parsed, recovered: { at: now(), epoch: r.epoch } });
+    }
+    return null;
+  }
+
   async function rekey(oldKey: CryptoKey, newPassword: string, opts: RekeyOptions, from: VaultMeta, chain: ChainPolicy = { keepRekey: false }): Promise<{ recoveryCode: string | null; skipped: string[] }> {
     rekeying = true;
     try { return await rekeyInner(oldKey, newPassword, opts, from, chain); } finally { rekeying = false; }
@@ -696,9 +988,13 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     const unreadable = new Map<string, string>();
     // C-1: epoka z nagłówka, nie z sesji — przy resecie kodem awaryjnym sesja nie była odblokowana (`sessionEpoch` = 0).
     let unsafe = 0;
+    // K3 (§3.3 pkt 2): wycofane klucze sesji należą do tych samych metadanych — notatki z nich nie są „nieczytelne”.
+    const late = key && sessionFingerprint === fingerprint(m) ? retiredKeys : [];
     for (const id of store.lockedNoteIds()) {
       const token = store.getVault(id)!;
       try { plain.set(id, { expected: token, json: await decryptNoteString(oldKey, token, id, m.epoch) }); } catch {
+        const rec = await decryptWithAny(late, token, id);
+        if (rec) { plain.set(id, { expected: token, json: rec }); continue; }
         skipped.push(id);
         unreadable.set(id, token);
         // Pominąć wolno tylko obcy szyfrogram v1; v2 i wersja nieznana (C-28) to dane tego skarbca, które nowy klucz by odciął.
@@ -722,7 +1018,7 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     for (const e of cleaned.valid) if (chain.keepRekey || e.src === "foreign") chainNext.push(await rewrapRetired(oldKey, created.dataKey, e));
     if (chain.keepRaw) {
       // Zegar spóźniony względem urządzenia, które pisało starsze wpisy, nie może wypchnąć właśnie wycofanego klucza z limitu.
-      const retiredAt = Math.max(Date.now(), ...chainNext.map((e) => e.retiredAt + 1));
+      const retiredAt = Math.max(now(), ...chainNext.map((e) => e.retiredAt + 1));
       chainNext.push(await wrapRetired(created.dataKey, chain.keepRaw, { epoch: m.epoch, fp: fromFp, src: "rekey", retiredAt }));
     }
     const chainFinal = limitRetired(chainNext).kept;
@@ -740,9 +1036,14 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     sessionEpoch = created.meta.epoch;
     sessionFingerprint = fingerprint(created.meta);
     locking = false;
+    // K3: łańcuch jest już opakowany nowym kluczem — wycofane klucze sesji wczytane od nowa.
+    clearRetiredSession();
+    await loadRetired();
     for (const [id, n] of next) {
       const e = cache.get(id);
       if (e) cache.set(id, { ...e, vault: n.vault });
+      // Odczytana wycofanym kluczem w trakcie zmiany — ma już nowy szyfrogram (ze znacznikiem), odszyfruje się zwykłą drogą.
+      else failed.delete(id);
     }
     emit();
     scheduleCompaction();
@@ -824,6 +1125,7 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     undecryptableToken: (id: string): string | undefined => (failed.has(id) ? store.getVault(id) ?? undefined : undefined),
     hasRecovery: () => Boolean(meta()?.recovery),
     ensureDecrypted,
+    recoveredInfo, confirmRecovered,
     setup, unlock, unlockWithRecoveryCode, unlockWithPasskey, addPasskey, hasPasskeys, lock, flush,
     lockNote, removeLock, duplicate, reencryptCopy, sealCopy, copySession, adoptCopy, createNote, changePassword, resetPasswordWithRecovery,
     retryInMs,

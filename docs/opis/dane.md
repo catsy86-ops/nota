@@ -941,3 +941,9 @@ Z-15.5, 2026-11-18 — commit po tym wpisie.
 - **Testy:** `src/lib/weight/yMeasures.test.ts`, `src/lib/exerciseExtra.test.ts` (nieznane pole przez ponowny pomiar i kopię), `src/lib/fullBackup.test.ts` (rejestr sekcji pokrywa kopię), `src/lib/backup/backupSnapshot.test.ts`.
 - **Commit:** `fb08b12f`, 2026-11-26.
 
+
+## Dane — łańcuch kluczy skarbca w mapie `vault` i sekcja kopii `vaultRetired` (K2–K3 Skarbca krypto, 2026-11-28)
+
+- **Co.** Mapa `vault` ma obok `meta` klucze `retired:<epoch>:<fp>` — stare klucze danych opakowane bieżącym (opis w `docs/opis/osobiste.md`, „łańcuch wycofanych kluczy” i „odzysk notatek zapisanych starym hasłem”). Pełna kopia JSON ma opcjonalne pole `vaultRetired` (klucz mapy → wpis) obok `vault`.
+- **Zgodność.** Bez zmiany `SCHEMA_VERSION` ani wersji koperty: starszy klient nie czyta `retired:*` (jego `rekeyVault` pisze tylko `meta` i szyfrogramy), a nieznane pole kopii pomija. Przy jego zmianie hasła wpisy stają się nieodpakowywalne i nowy klient je sprząta. Wpisy z dokumentu i z pliku są niezaufane: `parseRetired` (kształt, długości, klucz mapy, odcisk) i odpakowanie bieżącym kluczem.
+- **Testy.** `src/lib/vault.retired.test.ts`, `src/lib/privateNotes.k2.test.ts`, `src/lib/privateNotes.k3.test.ts`.

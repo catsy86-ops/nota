@@ -5,6 +5,9 @@ import type { StoreCtx } from "./context";
 import { RETIRED_PREFIX } from "@/lib/vault";
 import type { TextBase } from "../yTextEdit";
 
+/** `origin` transakcji sprzątania łańcucha (K3) — nie jest edycją użytkownika. */
+export const RETIRED_ORIGIN = "vault:retired";
+
 /**
  * Notatki prywatne w dokumencie (F3, krok 4 — w planie krok 3): blokada i zdjęcie blokady, szyfrogramy, metadane
  * skarbca, zmiana klucza i ujście zapisów treści (`setLockedWriteSink`, ustawia je `privateNotes.ts`). Szyfruje
@@ -128,6 +131,26 @@ export function createVaultApi(ctx: StoreCtx, textBases: Map<string, TextBase>) 
     return out.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   }
 
+  /**
+   * K3 (§3.6): sprzątanie i przywracanie łańcucha po odblokowaniu, jedna transakcja z własnym `origin` (nie edycja
+   * użytkownika). Usuwa klucz tylko, gdy nadal ma tę samą wartość (inne urządzenie mogło go w międzyczasie przepakować);
+   * dopisuje tylko pod kluczem, którego nie ma.
+   */
+  function updateRetired(remove: ReadonlyMap<string, unknown>, add: ReadonlyMap<string, unknown>): void {
+    doc.transact(() => {
+      for (const [k, v] of remove) if (k.startsWith(RETIRED_PREFIX) && vaultMap.get(k) === v) vaultMap.delete(k);
+      for (const [k, v] of add) if (k.startsWith(RETIRED_PREFIX) && !vaultMap.has(k)) vaultMap.set(k, v);
+    }, RETIRED_ORIGIN);
+  }
+
+  /** K3: przywrócenie kopii JSON — łańcuch z kopii zastępuje cały bieżący (razem z nagłówkiem, który go opakowuje). */
+  function replaceRetired(entries: ReadonlyMap<string, unknown>): void {
+    doc.transact(() => {
+      for (const [k] of getRetiredEntries()) if (!entries.has(k)) vaultMap.delete(k);
+      for (const [k, v] of entries) if (k.startsWith(RETIRED_PREFIX)) vaultMap.set(k, v);
+    });
+  }
+
   function observeVaultMeta(listener: () => void): () => void {
     vaultMap.observe(listener);
     return () => vaultMap.unobserve(listener);
@@ -179,5 +202,5 @@ export function createVaultApi(ctx: StoreCtx, textBases: Map<string, TextBase>) 
     lockedWriteSink = sink;
   }
 
-  return { writeLocked, readPlainNote, isLocked, lockedNoteIds, getVault, lockNote, setVault, unlockNote, getFutureContent, getVaultMeta, setVaultMeta, getRetiredEntries, observeVaultMeta, rekeyVault, setLockedWriteSink };
+  return { writeLocked, readPlainNote, isLocked, lockedNoteIds, getVault, lockNote, setVault, unlockNote, getFutureContent, getVaultMeta, setVaultMeta, getRetiredEntries, updateRetired, replaceRetired, observeVaultMeta, rekeyVault, setLockedWriteSink };
 }

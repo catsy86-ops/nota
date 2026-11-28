@@ -473,6 +473,9 @@ export const RETIRED_PREFIX = "retired:";
 export const RETIRED_MAX_RAW = 16;
 export const RETIRED_MAX_REKEY = 3;
 export const RETIRED_MAX_FOREIGN = 1;
+/** K3 (KR-2): wpis wygasa po 90 dniach od `retiredAt`; niepuste `failed` wydłuża to najwyżej do 180 dni (§3.6). */
+export const RETIRED_TTL_MS = 90 * 86_400_000;
+export const RETIRED_TTL_FAILED_MS = 180 * 86_400_000;
 const RETIRED_FIELDS = ["epoch", "fp", "iv", "retiredAt", "src", "v", "wrapped"];
 const B64U_RE = /^[A-Za-z0-9_-]+$/;
 
@@ -537,8 +540,12 @@ export interface CleanedRetired {
  * Walidacja łańcucha (§3.2). Limity 3 `rekey` + 1 `foreign` liczone dopiero po wpisach, które odpakowały się bieżącym
  * kluczem — jeden dopisany śmieć nie wyłącza łańcucha. Bez porównywania epoki z bieżącą (P2: oba skarbce mają epokę 1).
  */
-export async function cleanRetired(entries: readonly (readonly [string, unknown])[], currentKey: CryptoKey, currentFp: string): Promise<CleanedRetired> {
-  if (entries.length > RETIRED_MAX_RAW) return { valid: [], bad: [], overflow: true };
+export async function cleanRetired(
+  entries: readonly (readonly [string, unknown])[], currentKey: CryptoKey, currentFp: string,
+  /** Sprzątanie (K3, §3.6) ogląda więcej surowych wpisów, żeby wyjść z przepełnienia; odczyt trzyma się progu 16. */
+  { maxRaw = RETIRED_MAX_RAW }: { maxRaw?: number } = {},
+): Promise<CleanedRetired> {
+  if (entries.length > maxRaw) return { valid: [], bad: [], overflow: true };
   const ok: RetiredKey[] = [];
   const bad: string[] = [];
   for (const [k, raw] of entries) {
@@ -568,4 +575,39 @@ export function limitRetired(entries: readonly RetiredKey[]): { kept: RetiredKey
 export async function rewrapRetired(oldKey: CryptoKey, newKey: CryptoKey, e: RetiredKey): Promise<RetiredKey> {
   const raw = await unwrapRetired(oldKey, e);
   try { return await wrapRetired(newKey, raw, e); } finally { raw.fill(0); }
+}
+
+/** K3: stary klucz danych z wpisu jako nieeksportowalny `CryptoKey`; surowe bajty zerowane od razu. */
+export async function openRetired(currentKey: CryptoKey, e: RetiredKey): Promise<CryptoKey> {
+  const raw = await unwrapRetired(currentKey, e);
+  try { return await importDataKey(raw); } finally { raw.fill(0); }
+}
+
+/**
+ * K3 (§3.6): łańcuch do kopii JSON — tylko wpisy o poprawnym kształcie dla tego nagłówka (odpakowanie sprawdzi
+ * odblokowanie po przywróceniu, sprzątanie usunie resztę). Bez poprawnych wpisów — `undefined` (brak sekcji).
+ */
+export async function retiredForBackup(meta: unknown, entries: readonly (readonly [string, unknown])[]): Promise<Record<string, RetiredKey> | undefined> {
+  if (!isValidMeta(meta)) return undefined;
+  const fp = await metaFingerprint(meta);
+  const out: Record<string, RetiredKey> = {};
+  // Kształt przed limitem: śmieci posortowane przed poprawnymi wpisami nie wypchną ich z kopii.
+  for (const [k, v] of entries) {
+    const e = parseRetired(k, v, fp);
+    if (e) out[k] = e;
+    if (Object.keys(out).length >= RETIRED_MAX_RAW) break;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** Odwrotność przy przywracaniu: sekcja z pliku jest niezaufana — ta sama walidacja kształtu co dane z dokumentu. */
+export async function retiredFromBackup(meta: unknown, raw: unknown): Promise<Map<string, RetiredKey>> {
+  const out = new Map<string, RetiredKey>();
+  if (!isValidMeta(meta) || !raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  const fp = await metaFingerprint(meta);
+  for (const [k, v] of Object.entries(raw).slice(0, RETIRED_MAX_RAW)) {
+    const e = parseRetired(k, v, fp);
+    if (e) out.set(k, e);
+  }
+  return out;
 }

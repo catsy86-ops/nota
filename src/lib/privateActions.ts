@@ -39,6 +39,11 @@ export async function lockNoteFlow(id: string): Promise<void> {
 export async function removeLockFlow(id: string): Promise<void> {
   const phase = privateNotes.phase();
   if (phase !== "unlocked") { vaultUi.open("unlock", () => void removeLockFlow(id)); return; }
+  // K3 (przegląd L-3): jawny tekst zgubiłby znacznik „zapisana starym hasłem” — najpierw sprawdzenie treści.
+  if (privateNotes.recoveredInfo(id)) {
+    toast.error("Najpierw sprawdź treść notatki", { description: "Notatkę zapisano starym hasłem. Przeczytaj ją i wybierz „Sprawdzone”, potem zdejmij blokadę." });
+    return;
+  }
   const ok = await privateNotes.removeLock(id);
   if (ok) toast.success("Zdjęto blokadę", { description: "Notatka jest znowu zwykłym, jawnym tekstem — widać ją w wyszukiwarce i kopiach zapasowych." });
   else toast.error("Nie udało się zdjąć blokady", { description: "Odblokuj skarbiec i spróbuj jeszcze raz." });

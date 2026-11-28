@@ -54,7 +54,7 @@ const EXEMPT: Record<string, string> = {
   syncControl: "znaczniki wymiany kodu, zapis tylko przez rekey.ts",
   blobs: "bufor transportu obrazów w osobnym dokumencie w pamięci",
   docFormat: "wymagania wersji (D1.3), wartości to liczby",
-  vault: "nagłówek kryptograficzny skarbca (`meta`), zapisywany tylko przy założeniu i zmianie hasła; scalanie nieznanych pól mogłoby zostawić niespójny nagłówek — przed przepisaniem nowszego formatu chroni wymaganie wersji (D1.3)",
+  vault: "nagłówek kryptograficzny skarbca (`meta`) i łańcuch wycofanych kluczy (`retired:*`, K2–K3, każdy wpis pod osobnym kluczem), zapisywane tylko przy założeniu i zmianie hasła; scalanie nieznanych pól mogłoby zostawić niespójny nagłówek — przed przepisaniem nowszego formatu chroni wymaganie wersji (D1.3)",
   docMigrations: "znaczniki migracji dokumentu (D2.2), zapis tylko przez runner.ts",
   devices: "rejestr urządzeń (D4.1); wpis zastępuje tylko jego urządzenie, wartości czyszczone przy odczycie",
   studyMigrations: "znaczniki migracji na urządzenie",

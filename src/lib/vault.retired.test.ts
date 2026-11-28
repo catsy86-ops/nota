@@ -64,3 +64,20 @@ describe("łańcuch wycofanych kluczy (K2)", () => {
     await expect(unwrapRetired(oldK, r)).rejects.toMatchObject({ code: "decrypt-failed" });
   });
 });
+
+describe("łańcuch w kopii JSON (K3)", () => {
+  const meta = { v: 1, kdf: "PBKDF2-SHA256", iter: 600000, epoch: 2, salt: "s".repeat(22), wrapped: "w".repeat(80), check: "c".repeat(40) };
+
+  it("eksport bierze tylko wpisy o poprawnym kształcie; przywrócenie waliduje tak samo", async () => {
+    const { retiredForBackup, retiredFromBackup, isValidMeta } = await import("./vault");
+    expect(isValidMeta(meta)).toBe(true);
+    const e = await wrapRetired(await key(), randomBytes(32), head());
+    const section = await retiredForBackup(meta, [asEntry(e), ["retired:1:zly", { v: 1 }], ["retired:2:big", 2n]]);
+    expect(Object.keys(section!)).toEqual([retiredMapKey(e.epoch, e.fp)]);
+    expect(JSON.parse(JSON.stringify(section))).toEqual(section);
+    const back = await retiredFromBackup(meta, { ...section, "retired:3:x": "śmieć" });
+    expect([...back.keys()]).toEqual([retiredMapKey(e.epoch, e.fp)]);
+    expect((await retiredFromBackup(meta, [e])).size).toBe(0);
+    expect(await retiredForBackup(null, [asEntry(e)])).toBeUndefined();
+  });
+});

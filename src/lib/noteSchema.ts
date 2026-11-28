@@ -178,6 +178,8 @@ export interface FullBackup {
   propDefs?: PropDef[];
   /** Metadane skarbca prywatnych notatek (sól, klucz danych opakowany hasłem) — kształt waliduje `isValidMeta`. */
   vault?: unknown;
+  /** K3: łańcuch wycofanych kluczy skarbca (`retired:<epoch>:<fp>` → wpis); kształt waliduje `retiredFromBackup`. */
+  vaultRetired?: unknown;
 }
 
 const versionSchema = z.object({
@@ -238,6 +240,7 @@ export const fullBackupSchema = z.object({
   // Starsze kopie nie mają sekcji — wtedy po prostu brak definicji.
   propDefs: z.optional(z.pipe(z.unknown(), z.transform((v) => cleanPropDefs(v)))),
   vault: z.optional(z.unknown()),
+  vaultRetired: z.optional(z.unknown()),
 }) satisfies z.ZodMiniType<FullBackup, unknown>;
 
 /** Klucze najwyższego poziomu, które ta wersja zna (Z-18.2): reszta to sekcje z nowszej aplikacji. */

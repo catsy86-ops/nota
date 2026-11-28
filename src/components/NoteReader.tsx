@@ -1,3 +1,4 @@
+import { RecoveredBanner } from "@/components/vault/RecoveredBanner";
 import type { CSSProperties } from "react";
 import type { ReaderMode } from "@/lib/composerTypes";
 import { splitWikiTarget } from "@/lib/wikiLinks";
@@ -431,6 +432,8 @@ export function NoteReader({ note, mode, searchQuery, knownTitles, wikiIndex, on
                 ))}
               </div>
             )}
+
+            {note.locked && <RecoveredBanner noteId={note.id} className="mb-3 rounded-control" />}
 
             {note.content ? (
               <>

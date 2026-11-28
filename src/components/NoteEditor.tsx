@@ -1,3 +1,4 @@
+import { RecoveredBanner } from "@/components/vault/RecoveredBanner";
 import { Bell, Eye, EyeOff, Expand, ListChecks, Minimize2, Scissors, Type, X } from "lucide-react";
 import type { Note } from "@/hooks/useNotes";
 import type { NoteEditSession } from "@/hooks/useNoteEditSession";
@@ -244,6 +245,8 @@ export function NoteEditor({
           <ChecklistEditor items={editChecklist} onChange={setEditChecklist} />
         </div>
       )}
+
+      {note.locked && <RecoveredBanner noteId={note.id} className="rounded-control" />}
 
       {/* Terminy 3.4: data w treści jako podpowiedź — nic nie ustawia się samo. */}
       {!note.locked && !note.trashed && note.reminder === null && onUpdate && dateHint && dismissedHint !== dateHint.phrase && (

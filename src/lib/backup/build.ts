@@ -1,6 +1,7 @@
 import { SCHEMA_VERSION } from "@/lib/formatSchema";
 import type { Note } from "@/lib/types/note";
 import { yjsStore } from "@/lib/yjsStore";
+import { retiredForBackup } from "@/lib/vault";
 import type { FullBackup } from "@/lib/noteSchema";
 import { versionsStore } from "@/lib/versionsStore";
 import { imageStore, isEmbeddableImageDataUrl } from "@/lib/imageStore";
@@ -166,6 +167,7 @@ export async function buildFullBackupWithReport(opts: { attachmentBudget?: numbe
   const { plansDump } = await import("@/lib/plans/plansStore");
   const { blobs, report } = await collectAttachmentBlobs(opts.attachmentBudget ?? BACKUP_ATTACHMENTS_BUDGET_BYTES, opts.planImages ?? getViewPrefs().backupPlanImages);
   const study = yStudy.dump();
+  const vaultRetired = await retiredForBackup(yjsStore.getVaultMeta(), yjsStore.getRetiredEntries());
   const propDefs = yjsStore.projectPropDefs();
   const backup: FullBackup = {
     version: 3,
@@ -178,6 +180,8 @@ export async function buildFullBackupWithReport(opts: { attachmentBudget?: numbe
     notes: await withEmbeddedImages(yjsStore.projectNotes()),
     // Sól i klucz danych opakowany hasłem — bez hasła (albo kodu awaryjnego) nic z tego nie odczyta treści.
     ...(yjsStore.getVaultMeta() ? { vault: yjsStore.getVaultMeta() } : {}),
+    // K3: wycofane klucze opakowane bieżącym kluczem danych — bez hasła tak samo nieczytelne jak nagłówek.
+    ...(vaultRetired ? { vaultRetired } : {}),
     labels: yjsStore.projectLabels(),
     folders: yjsStore.projectFolders(),
     // Bez definicji nie ma sekcji — kopia bez właściwości wygląda jak dawniej.

@@ -1,6 +1,6 @@
 import type { FullBackup } from "@/lib/noteSchema";
 import { yjsStore } from "@/lib/yjsStore";
-import { isValidMeta } from "@/lib/vault";
+import { isValidMeta, retiredFromBackup } from "@/lib/vault";
 import { versionsStore } from "@/lib/versionsStore";
 import { logDiag } from "@/lib/diagnostics";
 import { imageStore } from "@/lib/imageStore";
@@ -186,12 +186,14 @@ async function restoreFullBackupLocked(backup: FullBackup, opts: RestoreOptions,
   // ── 2. zapis ──
   setRestoreMarker({ startedAt: Date.now(), exportedAt: backup.exportedAt });
   const vault = backup.vault;
+  // K3: łańcuch z kopii opakowany kluczem z tego nagłówka — zastępuje bieżący razem z nagłówkiem.
+  const retired = await retiredFromBackup(vault, backup.vaultRetired);
   try {
     await yjsStore.replaceAllChunked(notes, backup.folders, backup.labels, backup.propDefs ?? [], {
       onProgress: run.onProgress,
       signal: run.signal,
       // Metadane skarbca w transakcji końcowej, razem z usunięciem starych notatek (Z-16.2, uwaga do P1).
-      final: isValidMeta(vault) ? () => yjsStore.setVaultMeta(vault) : undefined,
+      final: isValidMeta(vault) ? () => { yjsStore.setVaultMeta(vault); yjsStore.replaceRetired(retired); } : undefined,
     });
   } catch (err) {
     // „Przerwij”: zostaje nadzbiór (stare notatki i część z kopii), nic nie usunięto — to świadomy stan, nie przerwanie.

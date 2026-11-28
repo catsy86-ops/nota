@@ -63,6 +63,8 @@ export type SecurityEventKind =
   | "vault-meta-rejected"
   /** K2: wpis łańcucha wycofanych kluczy odrzucony (zły kształt, obcy klucz, nadmiar). Szczegół bez treści wpisu. */
   | "vault-retired-rejected"
+  /** K3: notatka odczytana wycofanym kluczem (spóźniony zapis albo podmiana starym kluczem) — szczegół = sam identyfikator. */
+  | "vault-late-write-recovered"
   | "rejected-peer-blob"
   | "rejected-share-link"
   | "rejected-import"

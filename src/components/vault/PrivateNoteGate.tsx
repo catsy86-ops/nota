@@ -1,6 +1,7 @@
 import { memo, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { DraggableAttributes, DraggableSyntheticListeners } from "@dnd-kit/core";
 import { NoteCard } from "@/components/NoteCard";
+import { RecoveredBanner } from "@/components/vault/RecoveredBanner";
 import { LockedNoteTile } from "@/components/vault/LockedNoteTile";
 import { privateNotes, type VaultSnapshot } from "@/lib/privateNotes";
 import type { Note } from "@/hooks/useNotes";
@@ -47,5 +48,14 @@ export const PrivateNoteGate = memo(function PrivateNoteGate({ note, ...rest }: 
   }
 
   if (note.locked && !content) return <LockedNoteTile note={note} index={rest.index} selected={rest.selected} dragAttributes={rest.dragAttributes} dragListeners={rest.dragListeners} phase={snap.phase} sealed={sealed} />;
+  // K3: notatka odczytana starym hasłem — widoczna, ale z prośbą o sprawdzenie (ktoś ze starym hasłem mógł ją podmienić).
+  if (content && privateNotes.recoveredInfo(note.id)) {
+    return (
+      <div className="flex flex-col">
+        <RecoveredBanner noteId={note.id} className="rounded-t-card" />
+        <NoteCard note={view} {...rest} />
+      </div>
+    );
+  }
   return <NoteCard note={view} {...rest} />;
 });
