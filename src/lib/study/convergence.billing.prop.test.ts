@@ -62,8 +62,8 @@ const billing: ConvergenceDomain<Store, Op> = {
   losses: (history, p) => {
     const dump = (p as { dump: { sites: Record<string, { payments: { id: string }[] }> } }).dump;
     const removed = new Set(history.flatMap((h) => (h.op.k === "unpay" ? [`${h.op.site}|${h.op.id}`] : [])));
-    return history.flatMap((h) => (h.op.k === "pay" && !removed.has(`${h.op.site}|${h.op.id}`) && !dump.sites[h.op.site]?.payments.some((x) => x.id === h.op.id)
-      ? [`zniknęła wpłata ${h.op.id} na ${h.op.site}`] : []));
+    return history.flatMap(({ op }) => (op.k === "pay" && !removed.has(`${op.site}|${op.id}`) && !dump.sites[op.site]?.payments.some((x) => x.id === op.id)
+      ? [`zniknęła wpłata ${op.id} na ${op.site}`] : []));
   },
 };
 
