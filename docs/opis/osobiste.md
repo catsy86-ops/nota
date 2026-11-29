@@ -337,6 +337,7 @@ Dane leżą tylko w `localStorage` pod kluczem `sensitive` — nigdy w Yjs (posz
 - **Nie sprawdzone na telefonie:** budowa APK (`npm run build:android`) i działanie zgód Health Connect wymagają urządzenia. Testy używają atrapy wtyczki.
 - Po wymianie telefonu dane wracają z Health Connect, nie z kopii aplikacji.
 - Po aktualizacji wtyczki nowe uprawnienia w jej manifeście wykryje `androidManifest.test.ts` (trzeba je dopisać do usuwanych).
+- Przegląd bezpieczeństwa (agent `security-reviewer`, 2026-11-29): bez wycieku danych poza urządzenie; poprawione: „Zapomnij dane” także po cofnięciu zgody, stan `error` osobno od „brak Health Connect”, odczyt rzuca przy obu kwerendach nieudanych (nie zapisuje pustego odczytu jako świeżego), walidacja istnienia dnia i `syncedAt`, ogólny parser uprawnień w `androidManifest.test.ts` (licznik > 40, brak uprawnień spoza zdrowotnych, jeden wyeksportowany komponent). Do sprawdzenia w buildzie APK: scalony manifest (`aapt dump permissions`) i ścieżka `file:///android_asset/public/privacypolicy.html` po `cap sync`.
 - Okno zgód na Androidzie 13 i starszym pokazuje „Prywatność” z `privacypolicy.html` (WebView bez JavaScriptu).
 
 ### Testy

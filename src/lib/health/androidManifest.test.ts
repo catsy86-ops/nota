@@ -8,21 +8,38 @@ import { describe, expect, it } from "vitest";
  */
 const APP = readFileSync("android/app/src/main/AndroidManifest.xml", "utf8");
 const PLUGIN = readFileSync("node_modules/@capgo/capacitor-health/android/src/main/AndroidManifest.xml", "utf8");
-const HEALTH = /<uses-permission android:name="(android\.permission\.health\.[A-Z_0-9]+)"([^>]*)\/>/g;
+// Ogólnie: każdy znacznik uprawnienia (także `-sdk-23`), nazwa z dowolnej pozycji atrybutu.
+const TAG = /<uses-permission(?:-sdk-23)?\b[^>]*>/g;
 const KEEP = new Set(["android.permission.health.READ_STEPS", "android.permission.health.READ_HEART_RATE"]);
 
-const perms = (xml: string) => [...xml.matchAll(HEALTH)].map((m) => ({ name: m[1], removed: m[2].includes('tools:node="remove"') }));
+const perms = (xml: string) => [...xml.matchAll(TAG)].map((m) => ({
+  name: /android:name="([^"]+)"/.exec(m[0])?.[1] ?? "",
+  removed: m[0].includes('tools:node="remove"'),
+}));
+const health = (xml: string) => perms(xml).filter((p) => /^android\.permission\.health\./i.test(p.name));
 
 describe("manifest Androida: uprawnienia zdrowotne (C5.1)", () => {
   it("aplikacja zachowuje tylko odczyt kroków i tętna", () => {
-    const kept = perms(APP).filter((p) => !p.removed).map((p) => p.name).sort();
+    const kept = health(APP).filter((p) => !p.removed).map((p) => p.name).sort();
     expect(kept).toEqual([...KEEP].sort());
   });
 
   it("każde uprawnienie zdrowotne wtyczki spoza dwóch używanych jest w manifeście aplikacji usunięte", () => {
     const removed = new Set(perms(APP).filter((p) => p.removed).map((p) => p.name));
-    const missing = perms(PLUGIN).map((p) => p.name).filter((n) => !KEEP.has(n) && !removed.has(n));
+    const plugin = perms(PLUGIN);
+    // Zmiana formatu manifestu wtyczki dałaby pustą listę i zielony wynik — wymagamy, żeby parser coś znalazł.
+    expect(plugin.length).toBeGreaterThan(40);
+    const missing = plugin.map((p) => p.name).filter((n) => !KEEP.has(n) && !removed.has(n));
     expect(missing).toEqual([]);
+  });
+
+  it("wtyczka nie dokłada uprawnień spoza zdrowotnych bez wiedzy aplikacji", () => {
+    const extra = perms(PLUGIN).map((p) => p.name).filter((n) => !/^android\.permission\.health\./.test(n));
+    expect(extra).toEqual([]);
+  });
+
+  it("w manifeście aplikacji tylko MainActivity jest wyeksportowana", () => {
+    expect((APP.match(/android:exported="true"/g) ?? []).length).toBe(1);
   });
 
   it("manifest deklaruje przestrzeń nazw tools i adres polityki prywatności jest w zasobach", () => {

@@ -52,4 +52,11 @@ describe("HealthBlock (C5.1)", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Zapomnij dane" }));
     expect(getHealth()).toEqual({ days: [] });
   });
+  it("po cofnięciu zgody zapisane dane można nadal usunąć (przegląd bezpieczeństwa M-1)", async () => {
+    localStorage.setItem("kaczy.health.v1", JSON.stringify({ days: [{ day: localDayKey(), steps: 100 }] }));
+    access.value = "denied";
+    render(<HealthBlock />);
+    fireEvent.click(await screen.findByRole("button", { name: "Zapomnij dane" }));
+    expect(getHealth()).toEqual({ days: [] });
+  });
 });

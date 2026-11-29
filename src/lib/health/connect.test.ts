@@ -23,11 +23,11 @@ describe("odczyt z Health Connect (C5.1)", () => {
     expect(Health.requestAuthorization).toHaveBeenCalledWith({ read: ["steps", "heartRate"] });
   });
 
-  it("brak Health Connect i wyjątek wtyczki to „unavailable”, odmowa to „denied”", async () => {
+  it("brak Health Connect to „unavailable”, wyjątek wtyczki to „error”, odmowa to „denied”", async () => {
     Health.isAvailable.mockResolvedValue({ available: false });
     expect(await healthAccess()).toBe("unavailable");
     Health.isAvailable.mockRejectedValue(new Error("brak"));
-    expect(await healthAccess()).toBe("unavailable");
+    expect(await healthAccess()).toBe("error");
     Health.isAvailable.mockResolvedValue({ available: true });
     Health.checkAuthorization.mockResolvedValue({ readAuthorized: [], readDenied: ["steps", "heartRate"], writeAuthorized: [], writeDenied: [] });
     expect(await healthAccess()).toBe("denied");
@@ -46,6 +46,11 @@ describe("odczyt z Health Connect (C5.1)", () => {
     expect(days).toEqual([{ day: "2026-11-13", steps: 6000, avgHr: 72 }, { day: "2026-11-14", avgHr: 70 }]);
     expect(Health.queryAggregated).toHaveBeenCalledWith(expect.objectContaining({ dataType: "steps", bucket: "day", aggregation: "sum" }));
     expect(Health.queryAggregated).toHaveBeenCalledWith(expect.objectContaining({ dataType: "heartRate", bucket: "day", aggregation: "average" }));
+  });
+
+  it("gdy obie kwerendy padną, odczyt rzuca (nie udaje „braku danych”)", async () => {
+    Health.queryAggregated.mockRejectedValue(new Error("brak zgody"));
+    await expect(readHealthDays(new Date(2026, 10, 14, 12))).rejects.toThrow();
   });
 
   it("jedna z dwóch kwerend może paść — druga wciąż daje wynik", async () => {

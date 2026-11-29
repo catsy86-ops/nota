@@ -17,6 +17,7 @@ describe("dane zdrowotne (C5.1)", () => {
     const s = cleanHealth({ days: [
       { day: "2026-11-01", steps: 8000.4, avgHr: 70 },
       { day: "11/02", steps: 5 },
+      { day: "2026-99-99", steps: 5 },
       { day: "2026-11-03", steps: -1, avgHr: 10 },
       { day: "2026-11-04", steps: 1e9 },
       { day: "2026-11-05", avgHr: 300, steps: 100 },

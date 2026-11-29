@@ -29,12 +29,13 @@ const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export const EMPTY_HEALTH: HealthState = { days: [] };
 
+const realDay = (d: string) => { const t = new Date(`${d}T12:00:00Z`).getTime(); return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === d; };
 const steps = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= STEPS_MAX ? Math.round(v) : undefined);
 const hr = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= HR_MIN && v <= HR_MAX ? Math.round(v) : undefined);
 
 function cleanDay(raw: unknown): HealthDay | null {
   const d = raw as Partial<HealthDay> | null;
-  if (!d || typeof d !== "object" || typeof d.day !== "string" || !DAY_RE.test(d.day)) return null;
+  if (!d || typeof d !== "object" || typeof d.day !== "string" || !DAY_RE.test(d.day) || !realDay(d.day)) return null;
   const s = steps(d.steps);
   const h = hr(d.avgHr);
   if (s === undefined && h === undefined) return null;
@@ -45,7 +46,7 @@ function cleanDay(raw: unknown): HealthDay | null {
 export function cleanHealth(raw: unknown): HealthState | null {
   const s = raw as Partial<HealthState> | null;
   if (!s || typeof s !== "object" || !Array.isArray(s.days)) return null;
-  return { days: mergeDays([], s.days.map(cleanDay).filter((d): d is HealthDay => d !== null)), ...(typeof s.syncedAt === "number" && s.syncedAt > 0 ? { syncedAt: s.syncedAt } : {}) };
+  return { days: mergeDays([], s.days.map(cleanDay).filter((d): d is HealthDay => d !== null)), ...(typeof s.syncedAt === "number" && Number.isInteger(s.syncedAt) && s.syncedAt > 0 && s.syncedAt <= Date.now() + 86_400_000 ? { syncedAt: s.syncedAt } : {}) };
 }
 
 /** Nowsze odczyty nadpisują dzień po dniu (pole po polu), wynik posortowany i przycięty do `HEALTH_DAYS_MAX` najnowszych. */

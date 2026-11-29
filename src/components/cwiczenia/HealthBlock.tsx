@@ -68,10 +68,19 @@ function HealthCard() {
       {access === "unavailable" && (
         <p className="ui-hint mt-1">Na tym telefonie nie ma Health Connect. Zainstaluj „Health Connect” z Google Play, a potem wróć tutaj.</p>
       )}
+      {access === "error" && (
+        <p className="ui-hint mt-1">Nie udało się sprawdzić Health Connect. Spróbuj ponownie za chwilę.</p>
+      )}
       {access === "denied" && (
         <div className="mt-1 space-y-2">
           <p className="text-sm text-muted-foreground">Pokażemy kroki i średnie tętno z Health Connect. Dane zostają tylko na tym telefonie: nie trafiają do kopii, synchronizacji ani na serwer.</p>
           <Button type="button" variant="outline" size="sm" className="coarse:h-11" onClick={() => void connect()}>Połącz z Health Connect</Button>
+        </div>
+      )}
+      {access !== "granted" && access !== "checking" && state.days.length > 0 && (
+        <div className="mt-2">
+          <p className="ui-hint">Na tym telefonie zostały zapisane dane z Health Connect ({state.days.length} {state.days.length === 1 ? "dzień" : "dni"}).</p>
+          <Button type="button" variant="ghost" size="sm" className="coarse:h-11" onClick={forget}>Zapomnij dane</Button>
         </div>
       )}
       {access === "granted" && (

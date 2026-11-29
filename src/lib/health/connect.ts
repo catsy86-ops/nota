@@ -10,7 +10,8 @@ import { cleanHealth, type HealthDay } from "./model";
 const READ = ["steps", "heartRate"] as const;
 export const HEALTH_WINDOW_DAYS = 7;
 
-export type HealthAccess = "unavailable" | "denied" | "granted";
+/** `unavailable` — brak Health Connect; `error` — wtyczka zgłosiła błąd (nie mylić z brakiem aplikacji). */
+export type HealthAccess = "unavailable" | "denied" | "granted" | "error";
 
 async function plugin() {
   return (await import("@capgo/capacitor-health")).Health;
@@ -28,7 +29,7 @@ export async function healthAccess(): Promise<HealthAccess> {
     if (!(await h.isAvailable()).available) return "unavailable";
     const s = await h.checkAuthorization({ read: [...READ] });
     return s.readAuthorized.includes("steps") || s.readAuthorized.includes("heartRate") ? "granted" : "denied";
-  } catch { return "unavailable"; }
+  } catch { return "error"; }
 }
 
 /** Okno zgód Health Connect (tylko po stuknięciu użytkownika). `granted`, gdy dostaliśmy chociaż jeden z dwóch odczytów. */
@@ -38,7 +39,7 @@ export async function requestHealthAccess(): Promise<HealthAccess> {
     if (!(await h.isAvailable()).available) return "unavailable";
     const s = await h.requestAuthorization({ read: [...READ] });
     return s.readAuthorized.length > 0 ? "granted" : "denied";
-  } catch { return "unavailable"; }
+  } catch { return "error"; }
 }
 
 /** Ekran zarządzania zgodami w Health Connect (cofanie dostępu). */
@@ -60,6 +61,8 @@ export async function readHealthDays(now = new Date()): Promise<HealthDay[]> {
     h.queryAggregated({ dataType: "steps", startDate: start, endDate: end, bucket: "day", aggregation: "sum" }).catch(() => null),
     h.queryAggregated({ dataType: "heartRate", startDate: start, endDate: end, bucket: "day", aggregation: "average" }).catch(() => null),
   ]);
+  // Obie kwerendy padły (np. cofnięta zgoda): to błąd, nie „brak danych” — wywołujący nie zapisze pustego odczytu jako świeżego.
+  if (steps === null && hr === null) throw new Error("Odczyt z Health Connect nie powiódł się");
   for (const s of steps?.samples ?? []) put(s.startDate, { steps: s.value });
   for (const s of hr?.samples ?? []) put(s.startDate, { avgHr: s.value });
   return cleanHealth({ days: [...byDay.values()] })?.days ?? [];
