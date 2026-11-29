@@ -1,4 +1,5 @@
 import { smoothBehavior } from "@/lib/scrollBehavior";
+import { cn } from "@/lib/utils";
 import { EXERCISE_LABEL } from "@/lib/exerciseLabel";
 import { useId, useMemo, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -164,7 +165,10 @@ export function CwiczeniaView() {
 
   return (
     // Tytuł i grupa są w główce kartki (`ViewTitle`).
-    <section aria-label="Ćwiczenia" className="w-full max-w-(--page-form) pb-32">
+    // W7.4: `@container` — od ~1024 px szerokości miejsca na treść sekcje idą w dwóch kolumnach (zależy od szerokości
+    // treści, nie okna, więc zwinięty pasek boczny też ją uruchamia). Poniżej: jedna kolumna jak dotąd.
+    <div className="@container w-full pb-32">
+    <section aria-label="Ćwiczenia" className="w-full max-w-(--page-form) @5xl:max-w-(--page-wide)">
 
       <TodayStrip doneSupplements={doneToday} totalSupplements={supplements.length} day={today}
         onGo={(t) => { setTab(t); document.getElementById(`cwiczenia-${t}`)?.scrollIntoView?.({ block: "start", behavior: smoothBehavior() }); }} />
@@ -176,7 +180,8 @@ export function CwiczeniaView() {
         ))}
       </TabsList>
 
-      <TabsContent value="odzywki" id="cwiczenia-odzywki" forceMount className={panel}>
+      <div className="flex flex-col gap-6 @5xl:grid @5xl:grid-cols-2 @5xl:grid-rows-[auto_1fr] @5xl:items-start">
+      <TabsContent value="odzywki" id="cwiczenia-odzywki" forceMount className={cn(panel, "@5xl:col-start-2 @5xl:row-start-1")}>
       <SectionCard icon={Pill} title="Odżywki" bodyClassName="space-y-4"
         meta={supplements.length > 0 ? <span data-testid="supplements-count">dziś {doneToday} z {supplements.length}</span> : undefined}>
 
@@ -200,16 +205,18 @@ export function CwiczeniaView() {
       </SectionCard>
       </TabsContent>
 
-      <div className="mt-6 space-y-6 max-sm:mt-0">
-        <TabsContent value="trening" id="cwiczenia-trening" forceMount className={panel}><TrainingSection /></TabsContent>
-        <TabsContent value="dieta" id="cwiczenia-dieta" forceMount className={panel}><DietSection /></TabsContent>
-        <TabsContent value="waga" id="cwiczenia-waga" forceMount className={panel}><div className="space-y-6"><WeightSection /><MeasuresSection /></div></TabsContent>
+        <TabsContent value="trening" id="cwiczenia-trening" forceMount className={cn(panel, "@5xl:col-start-1 @5xl:row-span-2 @5xl:row-start-1")}><TrainingSection /></TabsContent>
+        <div className="contents @5xl:col-start-2 @5xl:row-start-2 @5xl:flex @5xl:flex-col @5xl:gap-6">
+          <TabsContent value="dieta" id="cwiczenia-dieta" forceMount className={panel}><DietSection /></TabsContent>
+          <TabsContent value="waga" id="cwiczenia-waga" forceMount className={panel}><div className="space-y-6"><WeightSection /><MeasuresSection /></div></TabsContent>
+        </div>
       </div>
       </Tabs>
       {/* C3.1: regularność pod sekcjami — widoczna przy każdej zakładce; bez danych nic nie rysuje (też odstępu). */}
       <RegularityGrid />
       <ExportCsv />
     </section>
+    </div>
   );
 }
 

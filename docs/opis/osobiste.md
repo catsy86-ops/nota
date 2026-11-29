@@ -346,6 +346,23 @@ Dane leżą tylko w `localStorage` pod kluczem `sensitive` — nigdy w Yjs (posz
 ### Commit
 Patrz `git log` (2026-11-29, „C5.1”).
 
+## Ćwiczenia — dwie kolumny na szerokim ekranie (W7.4, 2026-11-29)
+
+### Co robi
+Gdy treść ma co najmniej ~1024 px szerokości (komputer, zwinięty pasek boczny), Ćwiczenia układają się w dwie kolumny: po lewej Trening (najdłuższa sekcja), po prawej Odżywki, Dieta, Masa ciała i Obwody. Strona skraca się z ok. 3600 do ok. 2300 px, a pusta prawa połowa ekranu znika. Węższy ekran i telefon bez zmian (jedna kolumna, na telefonie zakładki).
+
+### Gdzie jest
+`src/components/cwiczenia/CwiczeniaView.tsx`: kontener `@container`, sekcja z `@5xl:max-w-(--page-wide)`, siatka `@5xl:grid-cols-2 @5xl:grid-rows-[auto_1fr]`; Trening `row-span-2` w kolumnie 1, Odżywki w wierszu 1 kolumny 2, Dieta i Waga w wrapperze w wierszu 2 kolumny 2.
+
+### Jak działa i dlaczego
+Próg to zapytanie kontenera (`@5xl`), nie okna — zależy od miejsca na treść, więc zwinięty pasek boczny też włącza dwie kolumny, a ekran 1280 px z rozwiniętym paskiem zostaje w jednej (za ciasno). Kolejność w DOM się nie zmienia (Odżywki, Trening, Dieta, Waga), tylko położenie w siatce. Wrapper Diety i Wagi jest `contents` poniżej progu, żeby ukryty na telefonie nie dokładał odstępu.
+
+### Ograniczenia i pułapki
+Długi i Dziennik Pracy nie dostały dwóch kolumn: Dziennik ma już boczny panel filtrów, a Długi zbadano tylko w pustym stanie (do oceny z danymi).
+
+### Testy
+Zrzuty `@visual` Ćwiczeń (komputer odświeżone, telefon bez zmian), `e2e/cwiczenia-*.spec.ts`, `weight.spec.ts`.
+
 ## Ćwiczenia — zakładki na telefonie (Fala 4, 2026-10-22)
 
 - **Co robi:** na telefonie (<640 px) u góry są zakładki Odżywki / Trening / Dieta i widoczna jest tylko wybrana sekcja. Na komputerze wszystkie trzy sekcje są jedna pod drugą jak dotąd, bez zakładek.
