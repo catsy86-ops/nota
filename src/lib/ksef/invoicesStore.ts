@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { localDayKey } from "@/lib/dayDone";
 import { yjsStore } from "@/lib/yjsStore";
 import { buildFa3Xml } from "./fa3";
 import { validateInvoice, type Invoice, type InvoiceLine, type InvoiceProblem } from "./invoice";
@@ -45,6 +46,8 @@ async function issueLocked(siteId: string, draft: Omit<Invoice, "number">, now: 
     const invoice: Invoice = { ...draft, number };
     return { invoice, xml: buildFa3Xml(invoice, now) };
   };
+  // Data z przyszłości: KSeF odrzuca fakturę z `P_1` późniejszym niż dzień przyjęcia, a numer byłby spalony.
+  if (draft.issueDate > localDayKey(new Date(now))) return { ok: false, problems: [{ field: "issueDate", message: "Data wystawienia nie może być z przyszłości." }] };
   const number = nextInvoiceNumber(series, year, yInvoices.numbers(), kind);
   const first = build(number);
   const problems = validateInvoice(first.invoice);

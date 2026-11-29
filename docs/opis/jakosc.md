@@ -501,7 +501,7 @@ Nowe testy jednostkowe: `src/lib/study/dimensions.test.ts`, `companyPrefs.test.t
 - **Co robi:** dwa wystawienia naraz nie dostają tego samego numeru; rok numeru to rok daty wystawienia na fakturze; daty nieistniejące w kalendarzu (np. 2026-02-31) i zły termin płatności blokują wystawienie; okno faktury ostrzega, gdy w serii tego telefonu są faktury z innego urządzenia.
 - **Gdzie:** `src/lib/ksef/invoicesStore.ts` (`issueInvoice` → `inCriticalSection` → `issueLocked`; `seriesUsedElsewhere`), `invoice.ts` (`validDate` sprawdza w obie strony, `payment.dueDate`), `sellerPrefs.ts` (`getDeviceId`), `yInvoices.ts` (pole `deviceId`), `InvoiceDialog.tsx` (ostrzeżenie).
 - **Jak działa:** sekcja krytyczna to `navigator.locks` (`notatnik-faktura`) plus kolejka obietnic w module (gdy `locks` brak). Po `await` skrótu numer jest sprawdzany ponownie, a `add` i tak odmawia zajętego numeru. `deviceId` jest losowy, w localStorage `kaczy.ksef.deviceId.v1`, poza kopią.
-- **Ograniczenia:** faktury sprzed zmiany nie mają `deviceId` i nie wywołują ostrzeżenia. Nie zrobione z Z-2.4: limity 256/512 (F-6) i `qtyMilli × unitPrice ≤ MAX_SAFE_INTEGER`.
+- **Ograniczenia:** faktury sprzed zmiany nie mają `deviceId` i nie wywołują ostrzeżenia. Z-2.4 domknięte 2026-11-29: nazwa i adres strony do 512 znaków (`PARTY_TEXT_MAX`, F-6), `qtyMilli × unitPrice ≤ MAX_SAFE_INTEGER` (w `checkLines`), odmowa korekty o pozycjach identycznych z korygowanymi (`correction.lines`) i odmowa daty wystawienia z przyszłości (w `issueLocked`, wg lokalnej daty `now`). Testy: `src/lib/ksef/invoices.test.ts`.
 - **Testy:** `src/lib/ksef/invoices.test.ts`.
 
 ## CI — pełne e2e tylko na master, gałęzie na @smoke (AR-3, 2026-11-23)

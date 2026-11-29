@@ -177,6 +177,8 @@ export const unitPriceToDecimal = (grosze: number): string => toDecimal(grosze);
 
 export const INVOICE_LINES_MAX = 200;
 export const LINE_NAME_MAX = 256;
+/** Nazwa i adres strony w FA(3): do 512 znaków (F-6). */
+export const PARTY_TEXT_MAX = 512;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 const validDate = (s: string) => {
@@ -200,6 +202,8 @@ function checkLines(list: InvoiceLine[], prefix: string, add: (field: string, me
     if (!l.unit.trim()) add(`lines.${i}.unit`, `${at}: jednostka.`);
     if (!Number.isInteger(l.qtyMilli) || l.qtyMilli <= 0 || l.qtyMilli > 1e12) add(`lines.${i}.qty`, `${at}: ilość większa od zera.`);
     if (!Number.isInteger(l.unitPrice) || l.unitPrice < 0 || l.unitPrice > 1e13) add(`lines.${i}.price`, `${at}: cena nieujemna.`);
+    // Iloczyn ilości (w tysięcznych) i ceny w groszach musi mieścić się w liczbie całkowitej JS — inaczej kwoty by się zaokrągliły.
+    else if (Number.isInteger(l.qtyMilli) && l.qtyMilli > 0 && l.qtyMilli * l.unitPrice > Number.MAX_SAFE_INTEGER) add(`lines.${i}.price`, `${at}: wartość pozycji jest zbyt duża.`);
     if (!VAT_RATES.includes(l.rate)) add(`lines.${i}.rate`, `${at}: nieobsługiwana stawka VAT.`);
   });
 }
@@ -211,10 +215,11 @@ export function validateInvoice(inv: Invoice): InvoiceProblem[] {
   if (!inv.number.trim() || inv.number.length > 256) add("number", "Podaj numer faktury (do 256 znaków).");
   if (!validDate(inv.issueDate)) add("issueDate", "Data wystawienia: RRRR-MM-DD, od 2025-09-01.");
   if (!validDate(inv.saleDate)) add("saleDate", "Data wykonania usługi: RRRR-MM-DD.");
-  if (!inv.seller.name.trim()) add("seller.name", "Podaj nazwę sprzedawcy.");
+  if (!inv.seller.name.trim() || inv.seller.name.length > PARTY_TEXT_MAX) add("seller.name", `Podaj nazwę sprzedawcy (do ${PARTY_TEXT_MAX} znaków).`);
   if (!isValidNip(inv.seller.nip)) add("seller.nip", "NIP sprzedawcy jest niepoprawny (10 cyfr, suma kontrolna).");
-  if (!inv.seller.address1.trim()) add("seller.address", "Podaj adres sprzedawcy.");
-  if (!inv.buyer.name.trim()) add("buyer.name", "Podaj nazwę nabywcy.");
+  if (!inv.seller.address1.trim() || inv.seller.address1.length > PARTY_TEXT_MAX || (inv.seller.address2?.length ?? 0) > PARTY_TEXT_MAX) add("seller.address", `Podaj adres sprzedawcy (wiersz do ${PARTY_TEXT_MAX} znaków).`);
+  if (!inv.buyer.name.trim() || inv.buyer.name.length > PARTY_TEXT_MAX) add("buyer.name", `Podaj nazwę nabywcy (do ${PARTY_TEXT_MAX} znaków).`);
+  if (inv.buyer.address1.length > PARTY_TEXT_MAX || (inv.buyer.address2?.length ?? 0) > PARTY_TEXT_MAX) add("buyer.address", `Adres nabywcy: wiersz do ${PARTY_TEXT_MAX} znaków.`);
   if (inv.buyer.nip.trim() && !isValidNip(inv.buyer.nip)) add("buyer.nip", "NIP nabywcy jest niepoprawny. Zostaw puste dla konsumenta.");
   const c = inv.correction;
   if (inv.lines.length === 0 && !c) add("lines", "Dodaj co najmniej jedną pozycję.");
@@ -227,6 +232,7 @@ export function validateInvoice(inv: Invoice): InvoiceProblem[] {
     if (c.type !== 1 && c.type !== 2) add("correction.type", "Nieznany typ korekty.");
     if (c.linesBefore.length === 0) add("correction.lines", "Brak pozycji faktury korygowanej.");
     checkLines(c.linesBefore, "Przed korektą, ", add);
+    if (JSON.stringify(inv.lines) === JSON.stringify(c.linesBefore)) add("correction.lines", "Korekta nic nie zmienia: pozycje są takie same jak na fakturze korygowanej.");
   }
   if (inv.payment?.dueDate && !validDate(inv.payment.dueDate)) add("payment.dueDate", "Termin płatności: RRRR-MM-DD.");
   if (inv.payment?.form === 6 && inv.payment.account) {

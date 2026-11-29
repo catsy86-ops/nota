@@ -164,6 +164,12 @@ describe("faktura korygująca", () => {
     return r.record; // 1 × 123,00 zł brutto, VAT 8%
   }
 
+  it("odmawia korekty bez zmian pozycji (Z-2.4)", async () => {
+    const o = await original();
+    const r = await issueCorrection(o, { lines: o.invoice.lines, reason: "Nic", type: 2, issueDate: "2026-11-12" }, now + 1);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.problems.some((p) => p.field === "correction.lines")).toBe(true);
+  });
   it("numer FK ma własny licznik, nie rusza numeracji FV", async () => {
     const o = await original();
     const k1 = await issueCorrection(o, { lines: [{ ...o.invoice.lines[0], unitPrice: 10000 }], reason: "Rabat", type: 2, issueDate: "2026-11-12" }, now + 1000);
@@ -248,10 +254,25 @@ describe("szyfrowany eksport faktur", () => {
 
 describe("issueInvoice — współbieżność i rok numeru", () => {
   it("dwa wystawienia bez await między nimi dają różne numery", async () => {
-    const now = Date.parse("2026-03-05T10:00:00Z");
+    const now = Date.parse("2026-11-11T10:00:00Z");
     const [a, b] = await Promise.all([issueInvoice("lipowa-5", draft(), now), issueInvoice("lipowa-5", draft(), now)]);
     expect(a.ok && b.ok).toBe(true);
     if (a.ok && b.ok) expect(a.record.number).not.toBe(b.record.number);
+  });
+  it("odrzuca datę wystawienia z przyszłości (Z-2.4)", async () => {
+    const r = await issueInvoice("lipowa-5", { ...draft(), issueDate: "2026-11-12" }, Date.parse("2026-11-11T10:00:00Z"));
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.problems[0].field).toBe("issueDate");
+  });
+  it("odrzuca wartość pozycji ponad zakres liczb całkowitych (Z-2.4)", async () => {
+    const d = draft();
+    const r = await issueInvoice("lipowa-5", { ...d, lines: [{ ...d.lines[0], qtyMilli: 1e12, unitPrice: 1e9 }] }, Date.parse("2026-11-11T10:00:00Z"));
+    expect(r.ok).toBe(false);
+  });
+  it("odrzuca nazwę nabywcy dłuższą niż 512 znaków (Z-2.4, F-6)", async () => {
+    const d = draft();
+    const r = await issueInvoice("lipowa-5", { ...d, buyer: { ...d.buyer, name: "x".repeat(513) } }, Date.parse("2026-11-11T10:00:00Z"));
+    expect(r.ok).toBe(false);
   });
   it("odrzuca datę, której kalendarz nie ma (2026-02-31)", async () => {
     const r = await issueInvoice("lipowa-5", { ...draft(), issueDate: "2026-02-31" });
