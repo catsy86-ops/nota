@@ -1,7 +1,6 @@
 import { SCHEMA_VERSION } from "@/lib/formatSchema";
 import type { Note } from "@/lib/types/note";
 import { yjsStore } from "@/lib/yjsStore";
-import { retiredForBackup } from "@/lib/vault";
 import type { FullBackup } from "@/lib/noteSchema";
 import { versionsStore } from "@/lib/versionsStore";
 import { bytesToDataUrl, imageStore, isEmbeddableImageDataUrl } from "@/lib/imageStore";
@@ -181,9 +180,16 @@ export async function buildFullBackupWithReport(opts: { attachmentBudget?: numbe
   const { pricingDump } = await import("@/lib/study/pricingStore");
   const { vanDump } = await import("@/lib/study/vanStore");
   const { plansDump } = await import("@/lib/plans/plansStore");
+  // Przegląd K7: najpierw oczekujące zapisy notatek prywatnych (N-2), potem nagłówek skarbca, łańcuch i notatki
+  // odczytane razem, bez `await` pomiędzy (L-3) — zmiana hasła w trakcie budowy nie da kopii z nagłówkiem nie do pary.
+  const { privateNotes } = await import("@/lib/privateNotes");
+  await privateNotes.flush().catch(() => undefined);
+  const vaultMeta = yjsStore.getVaultMeta();
+  const retiredRaw = yjsStore.getRetiredEntries();
+  const notesSnapshot = yjsStore.projectNotes();
   const { blobs, report } = await collectAttachmentBlobs(opts.attachmentBudget ?? BACKUP_ATTACHMENTS_BUDGET_BYTES, opts.planImages ?? getViewPrefs().backupPlanImages);
   const study = yStudy.dump();
-  const vaultRetired = await retiredForBackup(yjsStore.getVaultMeta(), yjsStore.getRetiredEntries());
+  const vaultRetired = await privateNotes.backupRetired(vaultMeta, retiredRaw);
   const propDefs = yjsStore.projectPropDefs();
   const backup: FullBackup = {
     version: 3,
@@ -193,9 +199,9 @@ export async function buildFullBackupWithReport(opts: { attachmentBudget?: numbe
     ...(typeof __APP_BUILD__ === "string" ? { appVersion: __APP_BUILD__.slice(0, 64) } : {}),
     exportedAt: Date.now(),
     // Notatki prywatne są w projekcji puste i niosą tylko szyfrogram (`vault`).
-    notes: await withEmbeddedImages(yjsStore.projectNotes()),
+    notes: await withEmbeddedImages(notesSnapshot),
     // Sól i klucz danych opakowany hasłem — bez hasła (albo kodu awaryjnego) nic z tego nie odczyta treści.
-    ...(yjsStore.getVaultMeta() ? { vault: yjsStore.getVaultMeta() } : {}),
+    ...(vaultMeta ? { vault: vaultMeta } : {}),
     // K3: wycofane klucze opakowane bieżącym kluczem danych — bez hasła tak samo nieczytelne jak nagłówek.
     ...(vaultRetired ? { vaultRetired } : {}),
     labels: yjsStore.projectLabels(),

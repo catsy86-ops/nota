@@ -208,8 +208,14 @@ export function createVaultApi(ctx: StoreCtx, textBases: Map<string, TextBase>) 
      * `JSON.stringify` — wartość `bigint` z dokumentu rzuciłaby i zablokowała każdą zmianę hasła.
      */
     retired?: { expected: Map<string, unknown>; entries: Map<string, unknown> },
+    /**
+     * Przegląd K7, M-3: id notatek prywatnych, które zmiana hasła zna (przeszyfrowane i pominięte). Notatka dodana
+     * w trakcie — np. zablokowana w drugiej karcie — zostałaby pod starym kluczem i przepadła, więc zapis jest przerywany.
+     */
+    known?: ReadonlySet<string>,
   ): boolean {
     if (metaUnchanged && !metaUnchanged(vaultMap.get("meta"))) return false;
+    if (known && lockedNoteIds().some((id) => !known.has(id))) return false;
     if (retired) {
       const now = getRetiredEntries();
       if (now.length !== retired.expected.size || now.some(([k, v]) => !retired.expected.has(k) || retired.expected.get(k) !== v)) return false;

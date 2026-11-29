@@ -111,6 +111,11 @@ export interface PrevHeader {
   iter?: number;
   /** Chwila zapisu nagłówka (ms). */
   at: number;
+  /**
+   * Przegląd K7, M-2: nagłówek sprzed zmiany hasła tego samego skarbca (epoka w dokumencie wyższa niż w pinie) —
+   * nie jest „innym skarbcem” i K4 go nie proponuje (zwykła zmiana hasła nie zachowuje starego klucza, KR-5).
+   */
+  successor?: true;
 }
 
 const PREV_KEY = SKARBIEC.pinPrev;
@@ -134,7 +139,7 @@ export function readPrevHeaders(): PrevHeader[] {
       const h = r as Record<string, unknown>;
       if (!Number.isSafeInteger(h.epoch) || !isStr(h.salt, 64) || !isStr(h.wrapped, 256) || !isStr(h.check, 256)) return [];
       if (typeof h.extra !== "string" || h.extra.length > 4096 || !Number.isSafeInteger(h.at)) return [];
-      return [{ epoch: h.epoch as number, salt: h.salt, wrapped: h.wrapped, check: h.check, extra: h.extra, at: h.at as number, ...(validIter(h.iter) ? { iter: h.iter } : {}) }];
+      return [{ epoch: h.epoch as number, salt: h.salt, wrapped: h.wrapped, check: h.check, extra: h.extra, at: h.at as number, ...(validIter(h.iter) ? { iter: h.iter } : {}), ...(h.successor === true ? { successor: true as const } : {}) }];
     }).slice(0, PREV_HARD_LIMIT);
   } catch {
     return [];
@@ -158,7 +163,7 @@ export function rememberPrevHeader(pin: VaultPin | null, m: VaultMeta, now = Dat
   const list = readPrevHeaders();
   if (list.some((h) => headerKey(h) === headerKey(pin))) return true;
   if (list.length >= PREV_HARD_LIMIT) return false;
-  writePrevHeaders([...list, { epoch: pin.epoch, salt: pin.salt, wrapped: pin.wrapped, check: pin.check, extra: pin.extra, at: now, ...(pin.iter !== undefined ? { iter: pin.iter } : {}) }]);
+  writePrevHeaders([...list, { epoch: pin.epoch, salt: pin.salt, wrapped: pin.wrapped, check: pin.check, extra: pin.extra, at: now, ...(pin.iter !== undefined ? { iter: pin.iter } : {}), ...(m.epoch > pin.epoch ? { successor: true as const } : {}) }]);
   return true;
 }
 

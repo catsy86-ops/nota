@@ -276,6 +276,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Skarbiec: odzysk notatek drugiego skarbca (K4 planu Skarbca krypto, 2026-11-28)
 - Skarbiec: szyfrowane załączniki — rdzeń (K6.1 planu Skarbca krypto, 2026-11-29)
 - Skarbiec: szyfrowane załączniki — przechowywanie (K6.2 planu Skarbca krypto, 2026-11-29)
+- Skarbiec: przegląd końcowy i poprawki na stykach etapów (K7 planu Skarbca krypto, 2026-11-29)
 - Ćwiczenia — podpowiedź progresji przy zapisie serii (C2.1, 2026-11-25)
 - Ćwiczenia — zapis serii jednym stuknięciem (C2.2, 2026-11-26)
 - Ćwiczenia — kalendarz regularności 12 tygodni (C3.1, 2026-11-26)

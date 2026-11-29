@@ -1,6 +1,6 @@
 # Model zagrożeń
 
-Stan: 2026-11-23. Źródło: `docs/plan-security-2026-11-15.md` (§1a — weryfikacja z kodem). Zgłaszanie błędów: [`SECURITY.md`](../SECURITY.md).
+Stan: 2026-11-29 (skarbiec po przeglądzie końcowym K7). Źródła: `docs/plan-security-2026-11-15.md` (§1a — weryfikacja z kodem), `docs/plan-skarbiec-krypto-2026-11-15.md` (§5a). Zgłaszanie błędów: [`SECURITY.md`](../SECURITY.md).
 
 ## 1. Co chronimy
 
@@ -13,6 +13,8 @@ Stan: 2026-11-23. Źródło: `docs/plan-security-2026-11-15.md` (§1a — weryfi
 | Token i klucze VAPID serwera powiadomień | zmienne środowiska serwera, `localStorage` klienta | średnia | wysoka | średnia |
 | Dane klientów i NIP-y (KSeF) | dokument, eksporty XML | wysoka (dane osobowe — RODO) | wysoka | średnia |
 | Obrazy i załączniki | `imageStore`, przekaźnik (bloby szyfrowane) | wysoka | średnia | średnia |
+| Pliki notatek prywatnych (K6.1–K6.2; interfejs K6.3 jeszcze nie) | `imageStore` jako bloby `NV1`, przekaźnik i P2P do 2 MB, kopia JSON; klucze plików tylko w szyfrogramie notatki | bardzo wysoka (jawne: liczba plików notatki, rozmiar z dokładnością do 31 B, czas dodania) | wysoka | średnia (powyżej 2 MB tylko na jednym urządzeniu) |
+| Wycofane klucze skarbca (K2–K4) | dokument (`retired:*` opakowane bieżącym kluczem), kopia lokalna, kopia JSON; poprzednie nagłówki w `localStorage` | bardzo wysoka | wysoka | średnia |
 
 ## 2. Granice zaufania
 
@@ -45,7 +47,7 @@ Urządzenie A ──WebRTC (DTLS, hasło = kod)──► Urządzenie B
 | T2 | Złośliwa treść (wklejka, import, udostępnienie, plik planu) | XSS → odczyt dokumentu i sekretów z `localStorage`, wysyłka na dowolny host | CSP z egzekwowanymi Trusted Types (S1.1, poza Firefoksem i starszym Safari), brak ujść HTML (strażnik), Mermaid w trybie `strict` i jako obraz `blob:` | `connect-src` |
 | T3 | Operator albo włamywacz na przekaźniku | Analiza ruchu, usuwanie i cofanie wpisów, zapełnienie pokoju | Szyfrowanie, AAD z identyfikatorem pokoju, limity | Powtórzenie i cofnięcie stanu (S2.3) |
 | T4 | Operator albo włamywacz na serwerze powiadomień | Wysyła fałszywe powiadomienia; treść niewidoczna (szyfrowana) | Token, lista hostów, szyfrowanie treści | Token na urządzenie (S3.2) |
-| T5 | Osoba znająca kod synchronizacji (były współużytkownik, podejrzany QR) | Pełny odczyt i zapis zwykłych danych, łamanie hasła skarbca offline, wstrzyknięcie metadanych skarbca | Pin, walidacja, AAD, wymiana kodu z wyrzuceniem urządzenia (S2.1) | Metadane skarbca w dokumencie (patrz §6) |
+| T5 | Osoba znająca kod synchronizacji (były współużytkownik, podejrzany QR) | Pełny odczyt i zapis zwykłych danych, łamanie hasła skarbca offline, wstrzyknięcie metadanych skarbca, dopisywanie i usuwanie wpisów `retired:*` i `vaultBlobs`, cofanie szyfrogramów notatek prywatnych, podrzucenie nieczytelnej notatki | Pin, walidacja, AAD, łańcuch opakowany bieżącym kluczem z kopią lokalną, znacznik „sprawdź treść”, odśmiecanie tylko według manifestu w szyfrogramie, wymiana kodu z wyrzuceniem urządzenia (S2.1) | Metadane skarbca w dokumencie, cofnięcie w obrębie epoki (patrz §6) |
 | T6 | Atak na łańcuch dostaw (zależność npm, akcja CI) | Kod w paczce produkcyjnej | Plik blokady | S5 |
 | T7 | Podsłuch w sieci | Nic (TLS, DTLS), o ile adresy są `https`/`wss` | `safeUrl.ts` | Wymuszenie schematu dla adresów serwerów (S1.2) |
 | T8 | Utrata urządzenia albo danych | Brak dostępu | Kopie, kod awaryjny | — |
@@ -66,6 +68,14 @@ Pilnuje tego `src/lib/htmlSinkGuard.test.ts`: lista dozwolonych jest pusta, wię
 - **Sekrety w `localStorage`.** Kod synchronizacji (`kaczy.sync.v1`), token powiadomień (`kaczy.push.token.v1`) i adres przekaźnika (`kaczy.relay.v1`) leżą jawnie, bo `y-webrtc` dostaje kod jako napis, a klucze przekaźnika wyprowadza się z tego samego kodu. XSS = utrata kodu. Do kopii JSON nie trafiają (`SETTINGS_KEYS` je pomija), raport diagnostyczny je wycina (`redact`).
 - **`connect-src 'self' https: wss:`.** Adresy serwerów wpisuje użytkownik, więc listy hostów nie da się wpisać z góry. Zawężenie nie zamyka wycieku po XSS: kanały danych WebRTC i nawigacja (`location =`, `window.open`) są poza `connect-src`. Od S1.2 (2026-11-24) kod łączy się z serwerami użytkownika tylko przez `src/lib/net/endpoints.ts` (`https:`/`wss:`, nieszyfrowane tylko do pętli zwrotnej; reguła ESLint pilnuje reszty) — to chroni przed pomyłką w kodzie i `ws://` do obcego hosta, nie przed atakującym po XSS, który ma własny `fetch`.
 - **Metadane skarbca w dokumencie.** `wrapped` i `salt` synchronizują się z dokumentem, więc każdy znający kod może łamać hasło skarbca offline. Chroni siła hasła (min. 12 znaków) i PBKDF2 600 000. Decyzja KR-1 w planie Skarbca.
+- **Zachowany stary klucz skarbca (K2–K4).** Po resecie hasła kodem awaryjnym (KR-6) i po odzysku drugiego skarbca (wpis `foreign`) stary klucz danych żyje w łańcuchu 90 dni (do 180, gdy któraś notatka jest nieczytelna). W tym czasie stare hasło z kodem synchronizacji pozwala dopisać albo podmienić każdą notatkę prywatną, a sam kod — cofnąć ją do wycofanej epoki. Jedyną obroną jest znacznik „sprawdź treść” (klient sprzed K3 go nie pokazuje, sprzed K0 gubi przy edycji). Wpis `foreign` przeżywa zwykłą zmianę hasła (decyzja M-2 z przeglądu K4 otwarta). Zwykła zmiana hasła starego klucza nie zachowuje (KR-5), a nagłówek sprzed niej nie jest proponowany jako „inny skarbiec” (K7, M-2).
+- **Cofnięcie w obrębie epoki.** AAD szyfrogramu notatki to epoka i id, bez numeru wersji: osoba z kodem może po cichu podstawić starszy szyfrogram tej samej epoki. Nie ma znacznika. Przy plikach oznacza to utratę wpisu manifestu — blob dostaje wtedy świeżą karencję (K7, L-6) i znika po 7 dniach, jeśli nic go nie wskazuje.
+- **Czego zwykła zmiana hasła nie unieważnia:** kopii dziennych (OPFS, 7 dni) i kopii JSON z dawnym nagłówkiem — przywrócenie kopii przywraca też dawne hasło i dawny kod awaryjny; poprzednich nagłówków (`kaczy.vault.pin.prev.v1`, do 180 dni) na innych urządzeniach, które pozwalają łamać stare hasło offline z pamięci urządzenia; stanu dokumentu u osoby, która zna kod.
+- **Podrzucona nieczytelna notatka** (wystarczy kod synchronizacji) trzyma niepuste `failed`: bloby plików skarbca na tym urządzeniu nie są odśmiecane, wpisy łańcucha i poprzednie nagłówki żyją do 180 dni, a aplikacja może podpowiadać odzysk. Usunięcie takiej notatki przywraca normalny stan.
+- **Dostępność łańcucha.** Wpisy `retired:*` w dokumencie można usuwać; kopia lokalna je odtwarza, ale tylko w obrębie jednej epoki i tylko na urządzeniu, które ją ma. Śmieci w łańcuchu są pomijane (do 256 wpisów o poprawnym kształcie), ponad ten próg zmiana hasła i odzysk drugiego skarbca odmawiają zapisu.
+- **Pliki notatek prywatnych.** Jawne `vaultBlobs` ujawnia liczbę plików notatki i wspólne bloby duplikatów; długość blobu — rozmiar pliku. Osoba z kodem może dopisać cudze identyfikatory (do 40 na notatkę): przytrzyma nimi blob skarbca do 30 dni albo wymusi wysłanie pliku do 2 MB, jak przy podpisach i dowodach długów. Na urządzeniu, na którym skarbiec nie jest odblokowywany, bloby skarbca nie są odśmiecane.
+- **Starsze klienty (T9) a skarbiec:** przy zmianie hasła nie przepakowują łańcucha (wpisy stają się nieodpakowywalne i są sprzątane); przed K0 gubią pola treści (`files`, `recovered`) przy edycji; ich odśmiecanie nie zna `vaultBlobs` i kasuje bloby skarbca — stąd bramki przed interfejsem plików (K6.3, §4.5 planu krypto). Urządzenie offline z wersją sprzed K0 może zniszczyć klucze plików.
+- **Liczniki prób i wygaszanie liczone na urządzeniu.** Liczniki prób hasła (główny i drugiego skarbca) są w `localStorage` tej przeglądarki; równoległe próby w kilku kartach się ścigają. Termin 90/180 dni liczy zegar urządzenia i jego `failed`, więc urządzenie ze spóźnionym zegarem może przywrócić z kopii lokalnej wpis wygaszony gdzie indziej.
 - **Kod synchronizacji ma ok. 59 bitów** (12 znaków z 31); nowe parowanie dostaje dłuższy kod (S2.2). Stałej soli w `relayKeys.ts` nie da się zmienić, bo identyfikator pokoju wynika z kodu.
 - **Operator przekaźnika może wstrzymywać wpisy** — wykrywalne dopiero przy kontakcie z drugim urządzeniem inną drogą.
 
@@ -84,4 +94,4 @@ Pilnuje tego `src/lib/htmlSinkGuard.test.ts`: lista dozwolonych jest pusta, wię
 
 ## 8. Niesprawdzone
 
-Zachowanie COOP z oknem passkey i `window.open` (wymaga przeglądarki), faktyczne limity wiadomości WebRTC w `y-webrtc`. `tickStore` w serwerze powiadomień jest sprawdzony 2026-11-25 (wpisy znikają po wysyłce).
+Zachowanie COOP z oknem passkey i `window.open` (wymaga przeglądarki), faktyczne limity wiadomości WebRTC w `y-webrtc`. Skarbiec: łańcuch wycofanych kluczy przy równoległych zapisach Yjs na prawdziwych urządzeniach (testy są na jednym dokumencie w pamięci); odszyfrowanie pliku 20 MB na telefonie (test 10 z §6 planu krypto, po K6.3). `tickStore` w serwerze powiadomień jest sprawdzony 2026-11-25 (wpisy znikają po wysyłce).

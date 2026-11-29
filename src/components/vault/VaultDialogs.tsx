@@ -337,6 +337,8 @@ function ChangeForm({ onChanged }: { onChanged: (recoveryCode: string | null) =>
   return (
     <form onSubmit={submit} className="space-y-3">
       <p className="text-sm text-muted-foreground">Wszystkie zablokowane notatki zostaną przeszyfrowane nowym kluczem. Operacja jest atomowa — przy błędzie nic się nie zmienia.</p>
+      {/* K7, L-5 (§3.3): zwykła zmiana nie zachowuje starego klucza (KR-5) — zapis z innego urządzenia sprzed synchronizacji przepada. */}
+      <p className="text-sm text-muted-foreground">Najpierw zsynchronizuj i zablokuj skarbiec na pozostałych urządzeniach. Zmiany zapisane tam starym hasłem po tej chwili nie dadzą się już odczytać.</p>
       {hadPasskeys && <p className="text-sm text-destructive-ink" role="note">Odblokowanie biometrią zostanie usunięte. Po zmianie dodasz je ponownie w Ustawieniach.</p>}
       <div className="space-y-1.5">
         <Label htmlFor="vault-old-password">Obecne hasło</Label>
@@ -345,7 +347,7 @@ function ChangeForm({ onChanged }: { onChanged: (recoveryCode: string | null) =>
       <NewPasswordFields password={password} setPassword={setPassword} confirm={confirm} setConfirm={setConfirm} />
       <label className="flex items-start gap-2 text-sm">
         <Checkbox className="mt-0.5 coarse:h-6 coarse:w-6" checked={withRecovery} onCheckedChange={(v) => setWithRecovery(v === true)} />
-        <span>Wygeneruj nowy kod awaryjny <span className="text-muted-foreground">— stary przestanie działać.</span></span>
+        <span>Wygeneruj nowy kod awaryjny <span className="text-muted-foreground">— stary przestanie działać w tym skarbcu (starsze kopie zapasowe nadal go przyjmą).</span></span>
       </label>
       {error && <p role="alert" className="text-xs text-destructive-ink">{error}</p>}
       {unreadable > 0 && <UnreadableNotice count={unreadable} busy={busy} action="zmień hasło" onConfirm={() => void submit(null, true)} />}
@@ -402,7 +404,9 @@ function RecoverForm({ onBack, onDone }: { onBack: () => void; onDone: (recovery
 
   return (
     <form onSubmit={submit} className="space-y-3">
-      <p className="text-sm text-muted-foreground">Wpisz kod awaryjny i ustaw nowe hasło. Wygenerujemy też nowy kod — stary przestanie działać.</p>
+      <p className="text-sm text-muted-foreground">Wpisz kod awaryjny i ustaw nowe hasło. Wygenerujemy też nowy kod — stary przestanie działać w tym skarbcu (starsze kopie zapasowe nadal go przyjmą).</p>
+      {/* K7, L-5 (§3.3, KR-6): reset zachowuje stary klucz, żeby odczytać spóźnione zapisy z innych urządzeń. */}
+      <p className="text-sm text-muted-foreground">Stary klucz zostaje zachowany przez 90 dni, żeby dało się odczytać zmiany zapisane jeszcze starym hasłem na innych urządzeniach — takie notatki dostaną oznaczenie „sprawdź treść”. Jeśli stare hasło mogło wyciec, po resecie zmień hasło jeszcze raz w Ustawieniach: zwykła zmiana usuwa zachowane klucze.</p>
       <div className="space-y-1.5">
         <Label htmlFor="vault-recovery-code">Kod awaryjny</Label>
         <Input id="vault-recovery-code" autoFocus autoComplete="off" spellCheck={false} placeholder="XXXX-XXXX-XXXX-…" autoCapitalize="characters" className="font-mono uppercase" value={code} onChange={(e) => setCode(formatRecoveryInput(e.target.value))} />
