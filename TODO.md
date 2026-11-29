@@ -55,7 +55,7 @@ Otwarte pytania i zadania odłożone na później. Źródło: plan Praca (`docs-
 - [ ] **C5.1** Health Connect (wtyczka natywna do APK).
 - [ ] **Skarbiec 3.3** (szyfrowane obrazy i załączniki) — po K6.3.
 - [ ] **W0.1:** pisemny komentarz do zrzutów (po 3 zdania: główne / przeszkadza / niespójne) w `docs/wyglad-przeglad/`.
-- [ ] **Z-11 pkt 4**, Praca gr. 2–3 i notatki w zestawie zbieżności.
+- [ ] Zestaw zbieżności: zostają etapy, cennik (`yPricing`), odhaczenia (`yEntryCheck`) i notatki (§3.1, Opus). Z-11 i grupy 2–3 Pracy zrobione 29.11.
 - [ ] Dziś 3.4 (czeka na D-3), P4.1/P4.4/P4.6 (źródła od właściciela).
 
 ### Weryfikacja, której nie robiłem

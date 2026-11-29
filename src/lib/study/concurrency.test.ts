@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import * as Y from "yjs";
 import { createYStudy, type JournalEntry } from "./yStudy";
+import { createYJobs } from "./yJobs";
+import { buildFa3Xml } from "@/lib/ksef/fa3";
+import { createYInvoices, sha256Hex, type InvoiceRecord } from "@/lib/ksef/yInvoices";
+import type { Invoice } from "@/lib/ksef/invoice";
 
 /**
  * Z-11 (`docs/zlecenia-fable-2026-11-15.md`): Praca na dwóch telefonach bez łączności, potem wymiana w obie strony.
@@ -69,5 +73,41 @@ describe("Praca na dwóch telefonach (Z-11)", () => {
     expect(find(ya, "w1")).toBeUndefined();
     expect(find(yb, "w1")).toBeUndefined();
     expect(ya.dump().journal).toEqual(yb.dump().journal);
+  });
+});
+
+describe("Praca na dwóch telefonach — zlecenie i faktura (Z-11 pkt 4)", () => {
+  const invoice = (): Invoice => ({
+    number: "FV/A/2026/001", issueDate: "2026-11-11", saleDate: "2026-11-10",
+    seller: { name: "Jan Kowalski", nip: "5260250274", address1: "ul. Lipowa 5" },
+    buyer: { name: "Anna Nowak", nip: "", address1: "ul. Polna 2" },
+    priceMode: "gross",
+    lines: [{ name: "Wymiana baterii", unit: "szt.", qtyMilli: 1000, unitPrice: 12300, rate: 8 }],
+  });
+
+  it("zmiana statusu zlecenia na A i wystawienie faktury na B — zostaje jedno i drugie, na obu telefonach to samo", async () => {
+    const a = new Y.Doc(); a.clientID = 1;
+    const b = new Y.Doc(); b.clientID = 2;
+    const ja = createYJobs(a), jb = createYJobs(b);
+    const ia = createYInvoices(a), ib = createYInvoices(b);
+    ja.setMeta("lipowa-5", { status: "quote", scope: "bateria" }, 1000);
+    Y.applyUpdate(b, Y.encodeStateAsUpdate(a));
+
+    // A: zlecenie zrobione; B (bez łączności): faktura do tego zlecenia.
+    ja.setMeta("lipowa-5", { status: "done" }, 2000);
+    const inv = invoice();
+    const xml = buildFa3Xml(inv, 2000);
+    const rec: InvoiceRecord = { id: "f1", number: inv.number, issuedAt: 2000, siteId: "lipowa-5", invoice: inv, xml, hash: await sha256Hex(xml), device: "A" };
+    expect(ib.add(rec)).toBe(true);
+
+    Y.applyUpdate(b, Y.encodeStateAsUpdate(a, Y.encodeStateVector(b)));
+    Y.applyUpdate(a, Y.encodeStateAsUpdate(b, Y.encodeStateVector(a)));
+
+    for (const [jobs, invoices] of [[ja, ia], [jb, ib]] as const) {
+      expect(jobs.get("lipowa-5")?.status).toBe("done");
+      expect(invoices.all().map((r) => r.number)).toEqual(["FV/A/2026/001"]);
+    }
+    expect(ja.dump()).toEqual(jb.dump());
+    expect(ia.all()).toEqual(ib.all());
   });
 });
