@@ -55,7 +55,7 @@ Otwarte pytania i zadania odłożone na później. Źródło: plan Praca (`docs-
 - [ ] **C5.1** Health Connect: w kodzie zrobione (wtyczka, manifest, polityka, blok w Trening; `docs/plan-zdrowie-c51.md`). Zostaje budowa APK (`npm run build:android`) i próba na telefonie: zgoda, kroki, tętno, „Zapomnij dane”.
 - [ ] **Skarbiec 3.3** (szyfrowane obrazy i załączniki) — po K6.3.
 - [x] **W0.1:** arkusz przeglądu w `docs/wyglad-przeglad/README.md` (12 ekranów, Zeszyt jasny, telefon; 29.11). Wnioski do planu wyglądu: dwa wzorce przełączników, ucięty pasek zakładek Pracy i chipy Grafiku, ucięta podpowiedź terminu w edytorze.
-- [ ] Zestaw zbieżności: zostają etapy, cennik (`yPricing`), odhaczenia (`yEntryCheck`) i notatki (§3.1, Opus). Z-11 i grupy 2–3 Pracy zrobione 29.11.
+- [ ] Zestaw zbieżności: zostają notatki (§3.1, Opus). Z-11 i wszystkie grupy Pracy zrobione 29.11.
 - [ ] Dziś 3.4 (czeka na D-3), P4.1/P4.4/P4.6 (źródła od właściciela).
 
 ### Weryfikacja, której nie robiłem
