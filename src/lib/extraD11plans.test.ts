@@ -4,7 +4,7 @@ import { createYPlans } from "@/lib/plans/yPlans";
 import { createYStudy } from "@/lib/study/yStudy";
 import type { AnalysisProject, PipeRoute } from "@/lib/plans/model";
 
-// D1.1 (`docs/plan-migracje-yjs-2026-11-15.md`): pole nowszej wersji (`xFuture`) przeżywa zapis na tej wersji
+// D1.1 (`docs-zrobione/plan-migracje-yjs-2026-11-15.md`): pole nowszej wersji (`xFuture`) przeżywa zapis na tej wersji
 // w mapach `plans` (projekt, kalibracja, encje) i `studySiteItems` (pozycje list karty budowy).
 
 const H = (c: string) => c.repeat(64);

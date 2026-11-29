@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { KEY_LITERAL_EXEMPT } from "./keyLiterals.exempt";
 
 /**
- * D6.2 (`docs/plan-migracje-yjs-2026-11-15.md`): nazwa klucza `localStorage` jako literał `"kaczy…"` żyje tylko w
+ * D6.2 (`docs-zrobione/plan-migracje-yjs-2026-11-15.md`): nazwa klucza `localStorage` jako literał `"kaczy…"` żyje tylko w
  * rejestrze (`src/lib/storage/keys.ts`). Pliki jeszcze nieprzeniesione są w `keyLiterals.exempt.ts`; lista może
  * tylko maleć — plik przeniesiony, a nadal na liście, też wywraca test.
  */

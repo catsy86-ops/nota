@@ -4,7 +4,7 @@ import { cleanDeviceName } from "@/lib/syncSeen";
 import { SYNC } from "@/lib/storage/names";
 
 /**
- * Rejestr urządzeń w dokumencie (D4.1, `docs/plan-migracje-yjs-2026-11-15.md`). Mapa `devices`: klucz = losowy, stały
+ * Rejestr urządzeń w dokumencie (D4.1, `docs-zrobione/plan-migracje-yjs-2026-11-15.md`). Mapa `devices`: klucz = losowy, stały
  * identyfikator urządzenia (nie nazwa), wartość `{ name, schema, version, at }`. W przeciwieństwie do `syncSeen`
  * (lokalne, kluczowane nazwą) wpis jest częścią dokumentu, więc dochodzi każdą drogą — WebRTC, przekaźnikiem, plikiem.
  *

@@ -1,7 +1,7 @@
 import { logDiag } from "@/lib/diagnostics";
 
 /**
- * D6.1 (`docs/plan-migracje-yjs-2026-11-15.md`): rejestr kluczy `localStorage`. Każdy klucz ma walidator, wartość
+ * D6.1 (`docs-zrobione/plan-migracje-yjs-2026-11-15.md`): rejestr kluczy `localStorage`. Każdy klucz ma walidator, wartość
  * domyślną i dwie flagi: `backup` (wchodzi do pełnej kopii JSON — D6.5, lista sekcji kopii czyta ją stąd) i
  * `sensitive` (nigdy do kopii ani do raportu diagnostycznego). Odczyt i zapis przez `readKey`/`writeKey`: brak
  * dostępu do pamięci albo zły kształt dają wartość domyślną i wpis w diagnostyce, nie wyjątek przy starcie.

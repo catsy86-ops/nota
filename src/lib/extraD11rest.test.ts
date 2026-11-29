@@ -7,7 +7,7 @@ import { createYjsStore, yjsStore } from "@/lib/yjsStore";
 import { saveView, viewFromCurrent } from "@/lib/savedViews";
 import { getViewPrefs } from "@/lib/viewPrefs";
 
-// D1.1 (`docs/plan-migracje-yjs-2026-11-15.md`): pole nowszej wersji (`xFuture`) przeżywa zapis na tej wersji
+// D1.1 (`docs-zrobione/plan-migracje-yjs-2026-11-15.md`): pole nowszej wersji (`xFuture`) przeżywa zapis na tej wersji
 // w Grafiku, rejestrze grafików, ustawieniach treningu, folderach i właściwościach notatek.
 
 describe("D1.1 Grafik", () => {

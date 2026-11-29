@@ -1,7 +1,7 @@
 import * as Y from "yjs";
 
 /**
- * Wzorce migracji w CRDT (D2.5, `docs/plan-migracje-yjs-2026-11-15.md`) — do użycia w `run` migracji z rejestru.
+ * Wzorce migracji w CRDT (D2.5, `docs-zrobione/plan-migracje-yjs-2026-11-15.md`) — do użycia w `run` migracji z rejestru.
  * Wszystkie spełniają zasadę 2: tylko dopisują, niczego nie usuwają ani nie zmieniają znaczenia istniejącego pola,
  * więc starszy klient czyta dalej to, co znał, a migracja powtórzona na innym urządzeniu daje ten sam wynik.
  * Reguła D2.6: pole o nowym znaczeniu albo jednostce dostaje nową nazwę — nigdy nie przepisuje się starego.

@@ -7,7 +7,7 @@ import { createYMeasures } from "@/lib/weight/yMeasures";
 import { createYDiet } from "@/lib/diet/yDiet";
 import { mergeStored } from "@/lib/extraFields";
 
-// D1.1 (`docs/plan-migracje-yjs-2026-11-15.md`): pola nowszej wersji w Ćwiczeniach przeżywają „Cofnij”, kopię
+// D1.1 (`docs-zrobione/plan-migracje-yjs-2026-11-15.md`): pola nowszej wersji w Ćwiczeniach przeżywają „Cofnij”, kopię
 // i nadpisanie wpisu na tej wersji. Pole przyszłości: `xFuture`.
 
 const json = <T,>(v: T): T => JSON.parse(JSON.stringify(v));

@@ -1,6 +1,6 @@
 # Wersje danych i migracje
 
-Zasady zmiany kształtu danych w Notatniku i dziennik formatów. Czytaj przed każdą zmianą, która dodaje, przenosi albo usuwa pole, mapę Yjs, klucz `localStorage`, bazę IndexedDB albo sekcję kopii. Decyzja: [ADR-11](adr.md#adr-11-jedna-wersja-formatu-wymaganie-w-dokumencie-rejestr-migracji). Plan źródłowy: `docs/plan-migracje-yjs-2026-11-15.md`.
+Zasady zmiany kształtu danych w Notatniku i dziennik formatów. Czytaj przed każdą zmianą, która dodaje, przenosi albo usuwa pole, mapę Yjs, klucz `localStorage`, bazę IndexedDB albo sekcję kopii. Decyzja: [ADR-11](adr.md#adr-11-jedna-wersja-formatu-wymaganie-w-dokumencie-rejestr-migracji). Plan źródłowy: `docs-zrobione/plan-migracje-yjs-2026-11-15.md`.
 
 ## Zasady
 

@@ -2,7 +2,7 @@ import { logDiag } from "@/lib/diagnostics";
 import { MIGRATION_LOCK, withExclusiveLock } from "@/lib/tabLock";
 
 /**
- * D6.3 (`docs/plan-migracje-yjs-2026-11-15.md`): przejście klucza `localStorage` na nową nazwę (np. `.v1` → `.v2`).
+ * D6.3 (`docs-zrobione/plan-migracje-yjs-2026-11-15.md`): przejście klucza `localStorage` na nową nazwę (np. `.v1` → `.v2`).
  * Czyta stary, zapisuje nowy (tylko gdy nowego jeszcze nie ma), stary zostaje — usuwa go `dropOldKey` dopiero
  * w następnym wydaniu, żeby powrót do starszej wersji aplikacji nie zastał pustego klucza. `transform` zwraca
  * nową wartość albo `null`, gdy stary zapis jest nie do użycia (wtedy nowego nie zapisujemy, stary zostaje).

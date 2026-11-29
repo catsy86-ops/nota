@@ -6,7 +6,7 @@ import { createYPricing } from "./yPricing";
 import { createYStudy } from "./yStudy";
 import { createYPoints } from "./yPoints";
 
-// D1.1 (`docs/plan-migracje-yjs-2026-11-15.md`): pole nowszej wersji (`xFuture`) przeżywa zapis na tej wersji
+// D1.1 (`docs-zrobione/plan-migracje-yjs-2026-11-15.md`): pole nowszej wersji (`xFuture`) przeżywa zapis na tej wersji
 // w zestawach, aucie, szablonach wyceny, danych szefa i własnych pytaniach.
 
 const SEP = "\u0001";

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { SHIFTS_MAP_BASE_NAMES } from "@/lib/shifts/yShifts";
 
 /**
- * D1.2 (`docs/plan-migracje-yjs-2026-11-15.md`): spis map Yjs i zapadka zgodności w przód. Każda mapa wymieniona
+ * D1.2 (`docs-zrobione/plan-migracje-yjs-2026-11-15.md`): spis map Yjs i zapadka zgodności w przód. Każda mapa wymieniona
  * w kodzie (`getMap("…")` albo stała z nazwą) musi mieć kategorię:
  * - `PRESERVES` — wpis to zwykły obiekt, a `clean*` zachowuje nieznane pola (`extraFields.ts`); test „nieznane pole
  *   przeżywa edycję” jest przy module (plik w komentarzu);

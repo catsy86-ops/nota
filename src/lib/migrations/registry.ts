@@ -1,7 +1,7 @@
 import type * as Y from "yjs";
 
 /**
- * Rejestr migracji (D2.1, `docs/plan-migracje-yjs-2026-11-15.md`). Kolejność wykonania = kolejność na liście, nie daty.
+ * Rejestr migracji (D2.1, `docs-zrobione/plan-migracje-yjs-2026-11-15.md`). Kolejność wykonania = kolejność na liście, nie daty.
  * `id` jest trwałe (`2026-11-nazwa`) — trafia jako znacznik do mapy `docMigrations` i nigdy się nie zmienia.
  *
  * Zasady dla migracji zakresu „dokument” (wykonawca: `runner.ts`):

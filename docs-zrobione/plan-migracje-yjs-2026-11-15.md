@@ -1,5 +1,7 @@
 # Plan: wersjonowanie i migracje danych (Yjs, kopie, pamięć lokalna) (2026-11-15)
 
+> **Status (2026-11-29, sprawdzone w kodzie):** zrobiony — nagłówek „realizacja nie zaczęta” jest nieaktualny. D0.3 (spis kluczy `localStorage`: rejestr `src/lib/storage/keys.ts` i `names.ts`, strażnik literałów), D1.3 (`claimCeiling` z rejestru urządzeń, 27.11), D6.1–D6.5 (zamknięte 23.11). Szczegóły: `docs/opis/dane.md`. Plan zamknięty.
+
 > **Status:** zapisany, realizacja nie zaczęta. Wykonawca: Opus (D1, D2, D4), Sonnet (D0, D3, D5–D7); `security-reviewer` przy D1.3 i D4.
 >
 > **Powiązane:** blokada jednej karty na czas migracji — Q1.1 w `plan-qol-platforma-2026-11-15.md` (tu używana, nie opisywana ponownie); migawki w OPFS — Q1.4; podział `yjsStore.ts` — F3 w `plan-fable-2026-11-15.md` (D2 robić po kroku 2 z F3 albo przed F3, nie w trakcie); `SCHEMA_VERSION` 3 dla załączników skarbca — `plan-skarbiec-krypto-2026-11-15.md`.

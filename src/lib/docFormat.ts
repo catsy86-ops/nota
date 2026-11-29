@@ -5,7 +5,7 @@ import { DANE } from "@/lib/storage/names";
 import { readDevices } from "@/lib/deviceRegistry";
 
 /**
- * Wymaganie wersji zapisane w dokumencie (D1.3, `docs/plan-migracje-yjs-2026-11-15.md`). Mapa `docFormat`: klucz =
+ * Wymaganie wersji zapisane w dokumencie (D1.3, `docs-zrobione/plan-migracje-yjs-2026-11-15.md`). Mapa `docFormat`: klucz =
  * cecha danych (np. `vault-files`), wartość = najniższa wersja formatu (`SCHEMA_VERSION`), która tę cechę rozumie.
  * Cecha dopisuje się przy pierwszym użyciu i nigdy nie znika; zapis tylko w górę, więc dwa urządzenia dopisujące
  * równolegle tę samą cechę dają ten sam wynik.

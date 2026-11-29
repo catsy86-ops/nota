@@ -6,7 +6,7 @@ import { createYjsStore } from "@/lib/yjsStore";
 import { SCHEMA_VERSION } from "@/lib/formatSchema";
 
 /**
- * Generator wzorców dokumentu (D3.1, `docs/plan-migracje-yjs-2026-11-15.md`). Uruchamiany ręcznie, także w starym
+ * Generator wzorców dokumentu (D3.1, `docs-zrobione/plan-migracje-yjs-2026-11-15.md`). Uruchamiany ręcznie, także w starym
  * commicie (`scripts/doc-fixture.ps1 <wersja> <commit>`), więc używa tylko API `createYjsStore` dostępnego od 2026-10:
  *   GEN_DOC_FIXTURE=1 npx vitest run src/test/fixtures/docs/generate.test.ts
  * Zapisuje `src/test/fixtures/docs/<SCHEMA_VERSION>.update` (albo do `GEN_DOC_FIXTURE_OUT`). Dane syntetyczne.

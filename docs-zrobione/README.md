@@ -32,3 +32,6 @@ Plany, w których cały kod jest zrobiony (stan 2026-11-25). Zostają w repozyto
 | `plan-architektura-2026-11-15.md` | A4.7, A5.5 (Stryker i `knip` uruchamia właściciel) |
 | `plan-qol-platforma-2026-11-15.md` | Q3.9 (dane `usage.ts` są tylko na telefonie), Q4.4 (hosting) |
 | `plan-dlugi-2026-11-15.md` | — (DL-2 rozstrzygnięte 2026-11-29: Etap 3 wspólne wydatki wypada) |
+| `plan-powloka-2026-10-25.md` | 4.4 (siatka kafli w „Więcej”, decyzja PW-3), 3.2 (rysunki w samouczku), 4.1 (wyjątek w `ViewTitle`) |
+| `plan-ustawienia-2026-10-25.md` | 1.4 (nazwy plików kopii: `notki-…` zamiast `hydra-…`, do rozstrzygnięcia) |
+| `plan-migracje-yjs-2026-11-15.md` | — |

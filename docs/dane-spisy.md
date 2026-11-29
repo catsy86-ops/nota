@@ -1,6 +1,6 @@
 # Spisy danych lokalnych (D0.2–D0.4)
 
-Stan na 2026-11-23. Spisy do planu `docs/plan-migracje-yjs-2026-11-15.md` (Etap D0). Zasady zmian kształtu danych są w `docs/dane-wersje.md`. Spis map Yjs (D0.1) pilnuje test `src/lib/docMapsInventory.test.ts`.
+Stan na 2026-11-23. Spisy do planu `docs-zrobione/plan-migracje-yjs-2026-11-15.md` (Etap D0). Zasady zmian kształtu danych są w `docs/dane-wersje.md`. Spis map Yjs (D0.1) pilnuje test `src/lib/docMapsInventory.test.ts`.
 
 ## D0.2: bazy IndexedDB i pamięć podręczna
 
