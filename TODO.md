@@ -62,3 +62,9 @@ Otwarte pytania i zadania odłożone na później. Źródło: plan Praca (`docs-
 - [ ] Pełny `vitest run` i pełne e2e po zmianach z 29.11 (C4.5, Z-2.4, macierz `@visual`); w pełnym przebiegu bywa niestabilny `yjsStore.chunked` („porcje maleją”, test czasowy — poluzować).
 - [ ] Przegląd `simplify` / `code-review` na diffie ostatnich commitów (K7, C4.5, Z-2.4).
 - [ ] Zrzut `praca-wycena` jest po przewinięciu do dokumentu (kadr ze środka strony) — rozważyć wersję bez przewijania.
+
+### Dopisek 2026-11-29 wieczór (master = wip = c7224f5b)
+- [ ] **W4.6 — pola formularzy** (`plan-warstwa-wizualna`, M): jedna wysokość na gęstość, etykieta nad polem (`ui-meta`), podpowiedź pod (`ui-hint`), błąd z ikoną, jednostka jako przyrostek. Zaczynać od przeglądu, jak pola wyglądają dziś (zrzuty `@visual` do odświeżenia po zmianie).
+- [ ] Reszta W3.2 (kontrolki, nakładki, `NoteCard`) i W4.5 (progi `RAW_BUTTON_MAX` tylko maleją) — niepewne, do sprawdzenia w kodzie.
+- [ ] W7.4: Długi do oceny z danymi (lista osób i wpisów) — dwie kolumny tylko jeśli widać puste miejsce; Ćwiczenia zrobione, Dziennik Pracy ma panel filtrów.
+- [x] W3.3 (pomiar: zero naruszeń, strażnik `e2e/nested-cards.spec.ts`), W7.4 Ćwiczenia (dwie kolumny od ~1024 px treści), przegląd `security-reviewer` C5.1 (poprawki wypchnięte), statusy Powłoki/Ustawień/Migracji (plany w `docs-zrobione/`).
