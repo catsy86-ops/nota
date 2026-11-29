@@ -318,6 +318,26 @@ Używa istniejącego silnika OCR Analizatora planów (`recognizePlan` z `src/lib
 ### Commit
 Patrz `git log` (2026-11-29, „C4.5”).
 
+## Ćwiczenia — kroki i tętno z Health Connect, warstwa danych (C5.1, 2026-11-29)
+
+### Co robi
+Na razie nic widocznego: jest model i magazyn danych zdrowotnych (kroki dzienne, średnie tętno, 30 dni), gotowe pod kartę w APK. Specyfikacja, uprawnienia, polityka prywatności i decyzje: `docs/plan-zdrowie-c51.md`.
+
+### Gdzie jest
+`src/lib/health/model.ts` (`cleanHealth`, `mergeDays`, `recentSummary`), `src/lib/health/store.ts` (`getHealth`, `saveHealthDays`, `clearHealth`), klucz `CWICZENIA.health` w `src/lib/storage/names.ts`.
+
+### Jak działa i dlaczego
+Dane leżą tylko w `localStorage` pod kluczem `sensitive` — nigdy w Yjs (poszłyby przekaźnikiem i P2P na wszystkie urządzenia), w kopii JSON ani w raporcie diagnostycznym. Wartości spoza zakresu (kroki 0–200 000, tętno 20–250) i złe dni odpadają przy odczycie.
+
+### Ograniczenia i pułapki
+Brak wtyczki natywnej, manifestu, polityki prywatności i karty — wymagają decyzji z §5 planu i APK do sprawdzenia na telefonie. Po wymianie telefonu dane wracają z Health Connect, nie z kopii.
+
+### Testy
+`src/lib/health/health.test.ts`.
+
+### Commit
+Patrz `git log` (2026-11-29, „C5.1”).
+
 ## Ćwiczenia — zakładki na telefonie (Fala 4, 2026-10-22)
 
 - **Co robi:** na telefonie (<640 px) u góry są zakładki Odżywki / Trening / Dieta i widoczna jest tylko wybrana sekcja. Na komputerze wszystkie trzy sekcje są jedna pod drugą jak dotąd, bez zakładek.

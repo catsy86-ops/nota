@@ -97,6 +97,8 @@ export const CWICZENIA = {
   restSeconds: "kaczy.training.restSeconds.v1",
   /** C2.5: poniedziałek tygodnia, w którym odrzucono „tydzień lżej” (`YYYY-MM-DD`). */
   deloadDismissed: "kaczy.training.deloadDismissed.v1",
+  /** C5.1: kroki i tętno z Health Connect (APK). Wrażliwe: poza kopią, Yjs, przekaźnikiem i raportem diagnostycznym. */
+  health: "kaczy.health.v1",
 } as const;
 
 /** Nazwy zdarzeń okna i kanałów BroadcastChannel — nie klucze pamięci, ale ta sama przestrzeń nazw. (D6.2) */
