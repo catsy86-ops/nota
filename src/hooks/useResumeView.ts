@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import type { NavigateFunction } from "react-router-dom";
 import { isNativeShell } from "@/lib/native/platform";
 import { launchTarget, readLastSeen, resumeTarget, writeLastSeen, isRestorablePath } from "@/lib/resumeView";
@@ -20,10 +20,15 @@ function busy(): boolean {
  * aplikacji) zaczyna od „Dziś”. Ostatni adres i chwila schowania w `kaczy.lastSeen.v1` (lokalnie, poza kopią).
  */
 export function useResumeView(navigate: NavigateFunction) {
+  // `navigate` z React Router 7 zmienia tożsamość przy każdej zmianie adresu. Gdyby efekt od niego zależał, każde
+  // wejście na „/” (dolne menu → Notatki) wyglądałoby jak zimny start i przenosiło do ostatniego działu (np. Terminów).
+  const navigateRef = useRef(navigate);
+  navigateRef.current = navigate;
   useEffect(() => {
     if (!installed()) return;
+    // Zimny start sprawdzany raz, przy pierwszym zamontowaniu.
     const target = launchTarget(window.location, readLastSeen(), Date.now());
-    if (target) navigate(target, { replace: true });
+    if (target) navigateRef.current(target, { replace: true });
 
     let hiddenAt: number | null = null;
     const record = () => {
@@ -35,7 +40,7 @@ export function useResumeView(navigate: NavigateFunction) {
       if (document.visibilityState === "hidden") { record(); return; }
       const next = resumeTarget(hiddenAt, Date.now(), window.location.pathname);
       hiddenAt = null;
-      if (next && !busy()) navigate(next);
+      if (next && !busy()) navigateRef.current(next);
     };
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("pagehide", record);
@@ -43,5 +48,5 @@ export function useResumeView(navigate: NavigateFunction) {
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("pagehide", record);
     };
-  }, [navigate]);
+  }, []);
 }
