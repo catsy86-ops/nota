@@ -3,6 +3,7 @@ import type { Note } from "@/lib/types/note";
 import { yjsStore } from "@/lib/yjsStore";
 import type { FullBackup } from "@/lib/noteSchema";
 import { versionsStore } from "@/lib/versionsStore";
+import { logDiag } from "@/lib/diagnostics";
 import { bytesToDataUrl, imageStore, isEmbeddableImageDataUrl } from "@/lib/imageStore";
 import { recordingRefsIn, siteDocRefsIn } from "@/lib/study/journalRefs";
 import { planRefsIn } from "@/lib/plans/planRefs";
@@ -183,7 +184,10 @@ export async function buildFullBackupWithReport(opts: { attachmentBudget?: numbe
   // Przegląd K7: najpierw oczekujące zapisy notatek prywatnych (N-2), potem nagłówek skarbca, łańcuch i notatki
   // odczytane razem, bez `await` pomiędzy (L-3) — zmiana hasła w trakcie budowy nie da kopii z nagłówkiem nie do pary.
   const { privateNotes } = await import("@/lib/privateNotes");
-  await privateNotes.flush().catch(() => undefined);
+  await privateNotes.flush().catch((err: unknown) => {
+    // Przegląd poprawek K7, N-2: kopia powstaje mimo to, ale bez ostatnich edycji notatek prywatnych — ślad w dzienniku.
+    logDiag("warn", "backup", `zapis notatek prywatnych przed kopią nie powiódł się: ${err instanceof Error ? err.name : "error"}`);
+  });
   const vaultMeta = yjsStore.getVaultMeta();
   const retiredRaw = yjsStore.getRetiredEntries();
   const notesSnapshot = yjsStore.projectNotes();

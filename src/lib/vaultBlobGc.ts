@@ -38,7 +38,7 @@ const MAX_ORPHANS = 2000;
  * Czysta reguła: `has` — czy blob jest w magazynie (sieroty spoza magazynu nie zajmują mapy, więc lista podrzuconych
  * identyfikatorów jej nie zapcha). Przy `mayDelete = false` mapa zostaje bez zmian, a każdy blob skarbca jest chroniony.
  */
-export function planVaultGc(view: VaultGcView, prev: Readonly<Record<string, number>>, now: number, has: (hash: string) => boolean): VaultGcPlan {
+export function planVaultGc(view: VaultGcView, prev: Readonly<Record<string, number>>, now: number, has: (hash: string) => boolean, onNewOrphan?: (orphans: Record<string, number>) => void): VaultGcPlan {
   if (!view.mayDelete) {
     // Przegląd K6.2, M-2: typ rekordu może zmienić peer albo import, więc przy nieznanych manifestach chroni też
     // jawna lista (najgorzej: pliki leżą dłużej) — i bloby skarbca nie zawyżają bezpiecznika odśmiecania.
@@ -46,14 +46,27 @@ export function planVaultGc(view: VaultGcView, prev: Readonly<Record<string, num
   }
   const orphans: Record<string, number> = {};
   const held = new Set<string>();
-  for (const h of view.listedRefs) {
+  // Sieroty z jawnej listy i te wykryte wcześniej poza nią (przegląd poprawek K7, L-3) — dopóki są w magazynie.
+  for (const h of new Set([...view.listedRefs, ...Object.keys(prev)])) {
     if (view.manifestRefs.has(h) || !has(h)) continue;
     if (Object.keys(orphans).length >= MAX_ORPHANS) break;
     const first = Number.isSafeInteger(prev[h]) && prev[h] <= now ? prev[h] : now;
     orphans[h] = first;
     if (now - first < VAULT_ORPHAN_HOLD_MS) held.add(h);
   }
-  return { used: new Set(view.manifestRefs), keep: (h, rec) => isVaultRecord(rec) && held.has(h), orphans };
+  const keep = (h: string, rec: Parameters<typeof isVaultRecord>[0]): boolean => {
+    if (!isVaultRecord(rec)) return false;
+    if (held.has(h)) return true;
+    if (h in orphans) return false;
+    // Przegląd poprawek K7, L-3: blob skarbca bez wpisu w manifeście i bez jawnej listy (ktoś ją wyczyścił, podstawił
+    // starszy żeton) — 30 dni od pierwszego wykrycia na tym urządzeniu, nie od dodania pliku.
+    if (Object.keys(orphans).length >= MAX_ORPHANS) return true;
+    orphans[h] = now;
+    held.add(h);
+    onNewOrphan?.(orphans);
+    return true;
+  };
+  return { used: new Set(view.manifestRefs), keep, orphans };
 }
 
 function writeOrphans(o: Record<string, number>): void {
@@ -69,7 +82,7 @@ function writeOrphans(o: Record<string, number>): void {
  */
 export async function vaultGcForRun(now = Date.now()): Promise<Pick<VaultGcPlan, "used" | "keep">> {
   const [{ privateNotes }, { yjsStore }] = await Promise.all([import("@/lib/privateNotes"), import("@/lib/yjsStore")]);
-  const plan = planVaultGc(privateNotes.vaultGcView(), readOrphans(), now, (h) => yjsStore.images.has(h));
+  const plan = planVaultGc(privateNotes.vaultGcView(), readOrphans(), now, (h) => yjsStore.images.has(h), writeOrphans);
   writeOrphans(plan.orphans);
   return { used: plan.used, keep: plan.keep };
 }

@@ -107,9 +107,14 @@ const RETIRED_ATTEMPTS = 200;
 const RETIRED_YIELD_EVERY = 20;
 /** Sprzątanie (§3.6): ile surowych wpisów oglądać i ile najwyżej usunąć na odblokowanie. */
 const RETIRED_SCAN_MAX = 64;
-/** Przegląd K7, M-1: tyle wpisów o poprawnym kształcie oglądamy przy zapisie łańcucha; więcej — zapis przerwany. */
-const RETIRED_SHAPED_MAX = 256;
-const RETIRED_CLEAN_MAX = 16;
+/**
+ * Przegląd poprawek K7, H-1: tyle wpisów o poprawnym kształcie odpakowujemy (z oddawaniem sterowania co 20); dalsze
+ * liczą się jako śmieci do sprzątnięcia. Przepełnienia, które blokuje zmianę hasła, już nie ma — o łańcuchu decyduje
+ * to, co odpakowuje klucz (najwyżej 3 + 1), a nie liczba podrzuconych wpisów.
+ */
+const RETIRED_SHAPED_MAX = 4096;
+/** Sprzątanie po odblokowaniu: wszystko, co dowodnie nie należy do łańcucha (zły kształt, obcy klucz, nadmiar), w jednej transakcji. */
+const RETIRED_CLEAN_MAX = RETIRED_SHAPED_MAX + RETIRED_SCAN_MAX;
 
 /** Kopia lokalna jako surowa lista (niezaufana — waliduje `parseRetired` i odpakowanie bieżącym kluczem). */
 function readRetiredLocal(): unknown[] {
@@ -305,6 +310,12 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     try { return parseContent(await decryptNoteString(k, doc, id, sessionEpoch)).files; } catch { return undefined; }
   }
 
+  /** Ta sama sesja co przed `await`: klucz, brak blokady, nagłówek w dokumencie wciąż ten, z którym odblokowano. */
+  function sessionStill(k: CryptoKey, print0: string): boolean {
+    const m = meta();
+    return key === k && !locking && sessionFingerprint === print0 && !!m && fingerprint(m) === print0;
+  }
+
   function writeNow(id: string): Promise<void> {
     return enqueue(async () => {
       const k = key;
@@ -315,9 +326,13 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
       const remoteFiles = await remoteManifest(id, entry.vault, k);
       const merged = remoteFiles === undefined ? null : mergeVaultManifests(entry.content.files, remoteFiles);
       const content = merged ? { ...entry.content, files: merged } : entry.content;
+      const print0 = sessionFingerprint;
       const token = await encryptNoteWrite(k, JSON.stringify(content), id, sessionEpoch);
       const current = cache.get(id);
       if (!current || !store.isLocked(id)) return;
+      // Przegląd poprawek K7, M-2: klucz albo nagłówek zmienił się w trakcie szyfrowania — żeton pod starym kluczem
+      // nadpisałby notatkę czymś nieczytelnym. Zostaje „brudna”; zapis ponowi się z bieżącym kluczem.
+      if (!sessionStill(k, print0)) { if (key) schedule(id); return; }
       store.setVault(id, token);
       listBlobs(id, content, token, false);
       // Zmiana w trakcie szyfrowania zostaje „brudna” — kolejny zapis ją zabierze (z dołączonymi zdalnymi wpisami).
@@ -468,10 +483,24 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
    * wpisach o poprawnym kształcie; wtedy zapis łańcucha (zmiana hasła, drugi skarbiec) jest przerywany.
    */
   async function readChain(k: CryptoKey, fp: string, raw: readonly (readonly [string, unknown])[] = store.getRetiredEntries()): Promise<CleanedRetired> {
-    const shaped = raw.filter(([mk, v]) => parseRetired(mk, v, fp));
-    if (shaped.length > RETIRED_SHAPED_MAX) return { valid: [], bad: [], overflow: true };
-    const junk = raw.filter(([mk, v]) => !parseRetired(mk, v, fp)).slice(0, Math.max(0, RETIRED_SCAN_MAX - shaped.length));
-    return cleanRetired([...shaped, ...junk], k, fp, { maxRaw: RETIRED_SHAPED_MAX + RETIRED_SCAN_MAX });
+    const shaped: (readonly [string, unknown])[] = [];
+    const junk: string[] = [];
+    for (const [mk, v] of raw) {
+      if (parseRetired(mk, v, fp)) shaped.push([mk, v]);
+      else junk.push(mk);
+    }
+    // Wpisy o poprawnym kształcie: odpakowujemy każdy (do limitu), bo tylko klucz rozróżnia prawdziwe od podrzuconych.
+    const opens: (readonly [string, unknown])[] = [];
+    const strangers: string[] = [];
+    let n = 0;
+    for (const [mk, v] of shaped) {
+      if (n >= RETIRED_SHAPED_MAX) { strangers.push(mk); continue; }
+      if (++n % RETIRED_YIELD_EVERY === 0) await new Promise((res) => setTimeout(res, 0));
+      const e = parseRetired(mk, v, fp)!;
+      try { (await unwrapRetired(k, e)).fill(0); opens.push([mk, v]); } catch { strangers.push(mk); }
+    }
+    const c = await cleanRetired(opens, k, fp, { maxRaw: opens.length });
+    return { valid: c.valid, bad: [...c.bad, ...strangers, ...junk.slice(0, RETIRED_CLEAN_MAX)], overflow: false };
   }
 
   /** Wpisy z kopii lokalnej o poprawnym kształcie, które odpakowuje `k` — bez tych już obecnych w `have`. */
@@ -483,7 +512,8 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
       const mk = retiredMapKey(x.epoch, x.fp);
       if (have.has(mk) || out.some((r) => retiredMapKey(r.epoch, r.fp) === mk)) continue;
       const e = parseRetired(mk, item, fp);
-      if (!e) continue;
+      // Po terminie (180 dni) — inne urządzenie mogło go świadomie usunąć (przegląd poprawek K7, L-1).
+      if (!e || e.retiredAt < now() - RETIRED_TTL_FAILED_MS) continue;
       try { (await unwrapRetired(k, e)).fill(0); out.push(e); } catch { /* inny klucz */ }
     }
     return out;
@@ -866,6 +896,8 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
    * haśle → przyjmujemy i informujemy (zwykła zmiana hasła na innym urządzeniu). Po przyjęciu pin się aktualizuje.
    */
   async function adoptVerifiedMeta(k: CryptoKey, m0: VaultMeta, provedSecret: boolean, iterVerified = false): Promise<void> {
+    // Przegląd poprawek K7, M-1: w trakcie zmiany hasła w tej karcie odblokowanie dałoby sesję ze starym kluczem.
+    if (rekeying) throw new Error("Trwa zmiana hasła skarbca — spróbuj za chwilę");
     // K1: biometria nie liczy KDF, ale pin nie może przyjąć `iter` podmienionego w dokumencie.
     const m = kdfMeta(m0);
     const verdict = comparePin(readVaultPin(), m);
@@ -1016,6 +1048,19 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     emit();
   }
 
+  /** Zamknięcie sesji bez `flush` — po zmianie klucza oczekujące zapisy starym kluczem byłyby nieczytelne. */
+  function dropSession() {
+    key = null;
+    locking = false;
+    cache.clear();
+    failed.clear();
+    decrypting.clear();
+    for (const [, t] of timers) clearTimeout(t);
+    timers.clear();
+    clearRetiredSession();
+    emit();
+  }
+
   function clearRetiredSession() {
     retiredKeys = [];
     retiredView = new Map();
@@ -1043,7 +1088,9 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
         const future = parseFutureFields(store.getFutureContent(id));
         const content: PrivateContent = { ...future, title: plain.title, content: plain.content, checklist: plain.checklist, labels: plain.labels, ...(meta ? { meta } : {}) };
         const json = JSON.stringify(content);
+        const print0 = sessionFingerprint;
         const token = await encryptNoteWrite(k, json, id, sessionEpoch);
+        if (!sessionStill(k, print0) || rekeying) return { ok: false, reason: "changed" };
         // Edytor mógł zatwierdzić szkic w trakcie szyfrowania — wtedy powtarzamy.
         const again = store.readPlainNote(id);
         const againMeta = writeFormatAllowed(METADATA_IN_CIPHERTEXT_SCHEMA) && again ? privateMetaOf(again) : undefined;
@@ -1085,10 +1132,12 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     const k = key;
     const entry = cache.get(id);
     const original = store.projectNotes().find((n) => n.id === id);
-    if (!k || !entry || !original) return null;
+    if (!k || locking || rekeying || !entry || !original) return null;
     const newId = crypto.randomUUID();
     const content: PrivateContent = { ...entry.content, title: entry.content.title ? `${entry.content.title} (kopia)` : "" };
+    const print0 = sessionFingerprint;
     const token = await encryptNoteWrite(k, JSON.stringify(content), newId, sessionEpoch);
+    if (!sessionStill(k, print0) || rekeying) return null;
     const t = now();
     const { dailyDate: _daily, periodKey: _period, ...rest } = original;
     store.upsertNote({ ...rest, id: newId, locked: true, vault: token, pinned: false, createdAt: t, updatedAt: t });
@@ -1215,18 +1264,17 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     const retiredRaw = store.getRetiredEntries();
     const fromFp = await metaFingerprint(m);
     const cleaned = await readChain(oldKey, fromFp, retiredRaw);
-    // Przegląd K7, M-1: przepełniony łańcuch (ponad 256 wpisów o poprawnym kształcie) — nie zapisujemy pustego w jego miejsce.
-    if (cleaned.overflow) {
-      logSecurity("vault-retired-rejected", `${retiredRaw.length} wpisów łańcucha — zmiana hasła przerwana`);
-      throw new Error("Łańcuch starych kluczy w dokumencie jest przepełniony — odblokuj skarbiec, żeby go uporządkować, i spróbuj ponownie");
-    }
+    // Przegląd K7, M-1 i poprawek H-1: śmieci (także o poprawnym kształcie) odpadają, prawdziwe wpisy zostają; nowy
+    // łańcuch zastępuje cały stary w transakcji, więc zmiana hasła przy okazji sprząta dokument.
     if (cleaned.bad.length) logSecurity("vault-retired-rejected", `pominięte wpisy łańcucha: ${cleaned.bad.length}`);
     // K3 (§3.3 pkt 2): wycofane klucze należą do tych samych metadanych — notatki z nich nie są „nieczytelne”. Sesja
     // zablokowana (reset kodem z ekranu blokady) otwiera je starym kluczem (przegląd K7, L-2).
     let late: OpenRetired[] = key && sessionFingerprint === fingerprint(m) ? retiredKeys : [];
+    const ttlFrom = now() - RETIRED_TTL_FAILED_MS;
     if (!late.length && cleaned.valid.length) {
       late = [];
-      for (const e of cleaned.valid) {
+      // Przegląd poprawek K7, L-1: wpisy po terminie (180 dni) nie wracają do użycia, nawet gdy nikt ich nie sprzątnął.
+      for (const e of cleaned.valid.filter((x) => x.retiredAt >= ttlFrom)) {
         try { late.push({ key: await openRetired(oldKey, e), epoch: e.epoch, mapKey: retiredMapKey(e.epoch, e.fp) }); } catch { /* sprawdzony w readChain */ }
       }
     }
@@ -1251,7 +1299,7 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     // K2: przepakowanie łańcucha nowym kluczem (te same klucze mapy, nowe `iv`). Przegląd K7, M-1: z kopii lokalnej
     // wracają wpisy tej epoki, które ktoś usunął z dokumentu — kopia jest jedyną obroną przed takim usunięciem.
     const docKeys = new Set(cleaned.valid.map((e) => retiredMapKey(e.epoch, e.fp)));
-    const chainOld = [...cleaned.valid, ...(await localChain(oldKey, fromFp, docKeys))];
+    const chainOld = [...cleaned.valid, ...(await localChain(oldKey, fromFp, docKeys))].filter((e) => e.retiredAt >= ttlFrom);
     const chainNext: RetiredKey[] = [];
     // Decyzja właściciela 2026-11-29 (przegląd K4, M-2): zwykła zmiana hasła nie zachowuje żadnego starego klucza —
     // także `foreign` (drugi skarbiec); reset kodem awaryjnym zachowuje wszystkie (KR-6).
@@ -1275,9 +1323,10 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     writeVaultPin(created.meta);
     writeRetiredLocal(chainFinal);
     // Przegląd K7, L-1: blokada w trakcie (inna karta, auto-blokada) wygrywa — nowy klucz zapisany, sesja zostaje zamknięta.
+    // Przegląd poprawek K7, M-1: także gdy w międzyczasie ktoś odblokował starym kluczem — taka sesja pisałaby żetony,
+    // których nowy nagłówek nie otworzy; zamykamy ją bez zapisu oczekujących zmian (są pod starym kluczem).
     if (lockGen !== lockGen0) {
-      clearRetiredSession();
-      emit();
+      dropSession();
       return { recoveryCode: created.recoveryCode, skipped };
     }
     key = created.dataKey;

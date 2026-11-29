@@ -161,7 +161,12 @@ function writePrevHeaders(list: readonly PrevHeader[]): void {
 export function rememberPrevHeader(pin: VaultPin | null, m: VaultMeta, now = Date.now()): boolean {
   if (!pin || (pin.salt === m.salt && pin.wrapped === m.wrapped && pin.check === m.check)) return true;
   const list = readPrevHeaders();
-  if (list.some((h) => headerKey(h) === headerKey(pin))) return true;
+  const i = list.findIndex((h) => headerKey(h) === headerKey(pin));
+  if (i >= 0) {
+    // Przegląd poprawek K7, L-2: wpis sprzed K7 bez flagi — dopisujemy ją, gdy teraz wiadomo, że to następca.
+    if (m.epoch > pin.epoch && !list[i].successor) writePrevHeaders(list.map((h, j) => (j === i ? { ...h, successor: true as const } : h)));
+    return true;
+  }
   if (list.length >= PREV_HARD_LIMIT) return false;
   writePrevHeaders([...list, { epoch: pin.epoch, salt: pin.salt, wrapped: pin.wrapped, check: pin.check, extra: pin.extra, at: now, ...(pin.iter !== undefined ? { iter: pin.iter } : {}), ...(m.epoch > pin.epoch ? { successor: true as const } : {}) }]);
   return true;

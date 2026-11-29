@@ -406,7 +406,7 @@ function RecoverForm({ onBack, onDone }: { onBack: () => void; onDone: (recovery
     <form onSubmit={submit} className="space-y-3">
       <p className="text-sm text-muted-foreground">Wpisz kod awaryjny i ustaw nowe hasło. Wygenerujemy też nowy kod — stary przestanie działać w tym skarbcu (starsze kopie zapasowe nadal go przyjmą).</p>
       {/* K7, L-5 (§3.3, KR-6): reset zachowuje stary klucz, żeby odczytać spóźnione zapisy z innych urządzeń. */}
-      <p className="text-sm text-muted-foreground">Stary klucz zostaje zachowany przez 90 dni, żeby dało się odczytać zmiany zapisane jeszcze starym hasłem na innych urządzeniach — takie notatki dostaną oznaczenie „sprawdź treść”. Jeśli stare hasło mogło wyciec, po resecie zmień hasło jeszcze raz w Ustawieniach: zwykła zmiana usuwa zachowane klucze.</p>
+      <p className="text-sm text-muted-foreground">Stary klucz zostaje zachowany przez 90 dni (do 180, gdy są nieczytelne notatki), żeby dało się odczytać zmiany zapisane jeszcze starym hasłem na innych urządzeniach — takie notatki dostaną oznaczenie „sprawdź treść”. Jeśli stare hasło mogło wyciec, po resecie zmień hasło jeszcze raz w Ustawieniach: zwykła zmiana usuwa zachowane klucze.</p>
       <div className="space-y-1.5">
         <Label htmlFor="vault-recovery-code">Kod awaryjny</Label>
         <Input id="vault-recovery-code" autoFocus autoComplete="off" spellCheck={false} placeholder="XXXX-XXXX-XXXX-…" autoCapitalize="characters" className="font-mono uppercase" value={code} onChange={(e) => setCode(formatRecoveryInput(e.target.value))} />

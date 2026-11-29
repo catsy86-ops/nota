@@ -9,9 +9,10 @@ import { createYjsStore } from "@/lib/yjsStore";
 import { createPrivateNotes } from "@/lib/privateNotes";
 import { createVersionsStore } from "@/lib/versionsStore";
 import { createImageStore } from "@/lib/imageStore";
-import { readPrevHeaders } from "@/lib/vaultPin";
+import { readPrevHeaders, readVaultPin, rememberPrevHeader, writeVaultPin } from "@/lib/vaultPin";
 import { SKARBIEC } from "@/lib/storage/names";
-import { importDataKey, randomBytes, retiredMapKey, wrapRetired, type VaultMeta } from "@/lib/vault";
+import { createVault, importDataKey, randomBytes, retiredMapKey, wrapRetired, type VaultMeta } from "@/lib/vault";
+import { VaultUnreadableError } from "@/lib/privateNotes";
 import type { Note } from "@/lib/types/note";
 
 const IT = 1000;
@@ -186,5 +187,77 @@ describe("K7 — styki etapów skarbca", () => {
     d.store.updateRetired(new Map(), add);
     const out = await d.pn.backupRetired(d.store.getVaultMeta(), d.store.getRetiredEntries());
     expect(Object.keys(out ?? {})).toEqual([realKey]);
+  });
+
+  it("poprawki H-1: 260 podrzuconych wpisów o poprawnym kształcie nie blokuje zmiany hasła; odblokowanie je sprząta", async () => {
+    const d = fresh();
+    const { recoveryCode } = await d.pn.setup(PW);
+    await d.pn.createNote(BASE);
+    await d.pn.resetPasswordWithRecovery(recoveryCode!, PW2);
+    const [realKey] = d.store.getRetiredEntries()[0];
+    const stranger = await importDataKey(randomBytes(32));
+    const add = new Map<string, unknown>();
+    for (let i = 0; i < 260; i++) {
+      const fp = i.toString(36).padStart(22, "Z");
+      add.set(retiredMapKey(1, fp), await wrapRetired(stranger, randomBytes(32), { epoch: 1, fp, src: "rekey", retiredAt: Date.now() }));
+    }
+    d.store.updateRetired(new Map(), add);
+    await d.pn.lock();
+    const next = d.make();
+    await next.unlock(PW2);
+    // Sprzątanie po odblokowaniu: wszystkie dowodnie cudze wpisy znikają, prawdziwy zostaje.
+    await new Promise((r) => setTimeout(r, 50));
+    expect(d.store.getRetiredEntries().map(([k]) => k)).toEqual([realKey]);
+    d.store.updateRetired(new Map(), add);
+    // Zmiana hasła też działa i przy okazji czyści łańcuch (zwykła zmiana nie zachowuje starych kluczy).
+    await next.changePassword(PW2, PW3);
+    expect(d.store.getRetiredEntries()).toHaveLength(0);
+  });
+
+  it("poprawki M-2: zapis rozpoczęty starym kluczem nie trafia do dokumentu po zmianie nagłówka", async () => {
+    const d = fresh();
+    await d.pn.setup(PW);
+    const versions = createVersionsStore(`vault.k7.slow.${crypto.randomUUID()}.`);
+    const slow = createPrivateNotes(d.store, { iterations: IT, minIterations: IT, writeDelayMs: 60_000, versions });
+    await slow.unlock(PW);
+    const id = (await slow.createNote(BASE))!;
+    d.store.patchNote(id, { content: "niezapisana edycja starym kluczem" });
+    // Inna instancja (urządzenie) zmienia hasło; obserwator nagłówka blokuje `slow`, a jej `flush` nie może już pisać.
+    await d.pn.changePassword(PW, PW2);
+    await new Promise((r) => setTimeout(r, 150));
+    expect(slow.isUnlocked()).toBe(false);
+    const check = d.make();
+    await check.unlock(PW2);
+    expect(check.isUndecryptable(id)).toBe(false);
+    expect(check.peek(id)?.content).toBe("treść");
+  });
+
+  it("poprawki L-1: reset z ekranu blokady nie używa wpisu łańcucha po terminie 180 dni", async () => {
+    const clock = { t: Date.now() };
+    const store = createYjsStore(`vault-k7-ttl-${crypto.randomUUID()}`, createImageStore(`vault-k7-ttl-img-${crypto.randomUUID()}`));
+    const versions = createVersionsStore(`vault.k7.ttl.${crypto.randomUUID()}.`);
+    const pn = createPrivateNotes(store, { iterations: IT, minIterations: IT, writeDelayMs: 5, versions, now: () => clock.t });
+    const { recoveryCode } = await pn.setup(PW);
+    const id = (await pn.createNote(BASE))!;
+    const oldToken = store.getVault(id)!;
+    const r1 = await pn.resetPasswordWithRecovery(recoveryCode!, PW2);
+    await pn.flush();
+    store.setVault(id, oldToken);
+    await pn.lock();
+    clock.t += 181 * 86_400_000;
+    await expect(pn.resetPasswordWithRecovery(r1.recoveryCode!, PW3)).rejects.toBeInstanceOf(VaultUnreadableError);
+  });
+
+  it("poprawki L-2: istniejący poprzedni nagłówek dostaje flagę następcy, gdy epoka w dokumencie jest wyższa", async () => {
+    const { meta } = await createVault(PW, { iterations: IT });
+    writeVaultPin(meta);
+    const pin = readVaultPin()!;
+    const other = (await createVault(PW2, { iterations: IT, epoch: 1 })).meta;
+    expect(rememberPrevHeader(pin, other)).toBe(true);
+    expect(readPrevHeaders()[0].successor).toBeUndefined();
+    const successor = { ...other, epoch: 2 };
+    expect(rememberPrevHeader(pin, successor)).toBe(true);
+    expect(readPrevHeaders()).toHaveLength(1);
+    expect(readPrevHeaders()[0].successor).toBe(true);
   });
 });

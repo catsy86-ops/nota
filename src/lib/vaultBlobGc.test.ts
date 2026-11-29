@@ -27,11 +27,18 @@ describe("reguła odśmiecania blobów skarbca (K6.2)", () => {
     expect(plan.used.has(A)).toBe(true);
   });
 
-  it("manifest trafia do używanych; blob spoza manifestu i spoza vaultBlobs nie jest chroniony", () => {
-    const plan = planVaultGc(view({ manifestRefs: new Set([A]) }), {}, NOW, all);
+  it("manifest trafia do używanych; blob skarbca spoza manifestu i listy — 30 dni od pierwszego wykrycia (przegląd poprawek K7, L-3)", () => {
+    const seen: Record<string, number>[] = [];
+    const plan = planVaultGc(view({ manifestRefs: new Set([A]) }), {}, NOW, all, (o) => seen.push({ ...o }));
     expect([...plan.used]).toEqual([A]);
-    expect(plan.keep(B, vaultRec)).toBe(false);
-    expect(plan.orphans).toEqual({});
+    expect(plan.keep(B, vaultRec)).toBe(true);
+    expect(plan.orphans).toEqual({ [B]: NOW });
+    expect(seen).toEqual([{ [B]: NOW }]);
+    // Jawny plik z nagłówkiem NV1 nie dostaje ochrony skarbca.
+    expect(plan.keep(C, plainNv1)).toBe(false);
+    // Po 30 dniach od wykrycia — już nie chroniony.
+    const later = planVaultGc(view({ manifestRefs: new Set([A]) }), plan.orphans, NOW + VAULT_ORPHAN_HOLD_MS, all);
+    expect(later.keep(B, vaultRec)).toBe(false);
   });
 
   it("„plik bez opisu”: chroniony 30 dni od pierwszego wykrycia, potem nie", () => {
@@ -61,9 +68,13 @@ describe("reguła odśmiecania blobów skarbca (K6.2)", () => {
     expect(await store.collectGarbage(new Set(), later, undefined, { force: true, keep: locked.keep })).toBe(1);
     expect(store.has(vaultRef)).toBe(true);
     expect(store.has(plainRef)).toBe(false);
-    // Odblokowany, kompletny, blob poza manifestem i poza vaultBlobs — sprzątany po karencji.
+    // Odblokowany, kompletny, blob poza manifestem i poza vaultBlobs — najpierw 30 dni od wykrycia, potem sprzątany.
     const open = planVaultGc(view(), {}, later, store.has);
-    expect(await store.collectGarbage(new Set(), later, undefined, { force: true, keep: open.keep })).toBe(1);
+    expect(await store.collectGarbage(new Set(), later, undefined, { force: true, keep: open.keep })).toBe(0);
+    expect(open.orphans).toHaveProperty(vaultRef);
+    const after = later + VAULT_ORPHAN_HOLD_MS;
+    const expired = planVaultGc(view(), open.orphans, after, store.has);
+    expect(await store.collectGarbage(new Set(), after, undefined, { force: true, keep: expired.keep })).toBe(1);
     expect(store.has(vaultRef)).toBe(false);
   });
 });

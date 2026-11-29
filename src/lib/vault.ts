@@ -484,6 +484,8 @@ export interface RetiredKey {
 
 export const RETIRED_PREFIX = "retired:";
 export const RETIRED_MAX_RAW = 16;
+/** Wpisy łańcucha w kopii JSON robionej przy zablokowanym skarbcu (bez odpakowania nie da się odsiać podrzuconych). */
+export const RETIRED_BACKUP_MAX = 256;
 export const RETIRED_MAX_REKEY = 3;
 export const RETIRED_MAX_FOREIGN = 1;
 /** K3 (KR-2): wpis wygasa po 90 dniach od `retiredAt`; niepuste `failed` wydłuża to najwyżej do 180 dni (§3.6). */
@@ -608,7 +610,9 @@ export async function retiredForBackup(meta: unknown, entries: readonly (readonl
   for (const [k, v] of entries) {
     const e = parseRetired(k, v, fp);
     if (e) out[k] = e;
-    if (Object.keys(out).length >= RETIRED_MAX_RAW) break;
+    // Przegląd poprawek K7, L-4: przy zablokowanym skarbcu nie wiadomo, które są prawdziwe — do 256, sprzątanie po
+    // odblokowaniu usunie podrzucone.
+    if (Object.keys(out).length >= RETIRED_BACKUP_MAX) break;
   }
   return Object.keys(out).length ? out : undefined;
 }
@@ -618,7 +622,7 @@ export async function retiredFromBackup(meta: unknown, raw: unknown): Promise<Ma
   const out = new Map<string, RetiredKey>();
   if (!isValidMeta(meta) || !raw || typeof raw !== "object" || Array.isArray(raw)) return out;
   const fp = await metaFingerprint(meta);
-  for (const [k, v] of Object.entries(raw).slice(0, RETIRED_MAX_RAW)) {
+  for (const [k, v] of Object.entries(raw).slice(0, RETIRED_BACKUP_MAX)) {
     const e = parseRetired(k, v, fp);
     if (e) out.set(k, e);
   }
