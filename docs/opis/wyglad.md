@@ -344,7 +344,7 @@ Plan: `docs-zrobione/plan-wyglad-2026-11-01.md` (decyzje D-W1…D-W5 przyjęte z
 - Znane porażki (zadania W6.1): Zeszyt jasny — `primary` na tle 2,65 i na karcie 2,75 (próg 3).
 - `--border` to `color-mix` z przezroczystością — bez przeglądarki nie da się go policzyć, więc nie ma go w tabeli.
 - Metryki to wyrażenia regularne, nie parser: liczą też wystąpienia w komentarzach i napisach. Porównywać tylko liczby z tego samego skryptu.
-- W0.1 (zrzuty 12 ekranów × 3 style × 2 szerokości z komentarzem) nie zrobione.
+- W0.1/W9.2: macierz `@visual` obejmuje wszystkie 12 ekranów arkusza × 3 looki (Zeszyt jasny i ciemny, Hydraulika) × 390 i 1440 px; `praca-dziennik` i `praca-wycena` w `e2e/visual.spec.ts` dopisane 2026-11-29 (12 wzorców). Pisemny komentarz „główne / przeszkadza / niespójne” z W0.1 (`docs/wyglad-przeglad/`) nie powstał. Zrzut wyceny robi się po przewinięciu do dokumentu, więc w kadrze jest część strony.
 
 ### Testy
 

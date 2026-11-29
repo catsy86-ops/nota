@@ -229,6 +229,52 @@ for (const size of SIZES) {
         await shoot(page, `szukanie-pusto-${size.name}-${tag}.png`);
       });
 
+      // Plan warstwy wizualnej W9.2: Praca–Dziennik i wycena — brakujące z dwunastu ekranów arkusza.
+      const seedJournal = async (page: Page) => {
+        await page.addInitScript(() => {
+          localStorage.setItem("kaczy.tour.seen.v1", "1");
+          if (sessionStorage.getItem("seeded")) return;
+          sessionStorage.setItem("seeded", "1");
+          localStorage.setItem("kaczy.study.v1", JSON.stringify({
+            journal: [{ id: "a", at: new Date("2026-10-13T09:00:00").getTime(), kind: "ok", topic: null, text: "Start", site: "Lipowa 5", checked: [], images: [] }],
+          }));
+        });
+      };
+
+      test(`praca-dziennik — ${tag} @visual`, async ({ page }) => {
+        await prepare(page, look.skin, look.theme);
+        await seedJournal(page);
+        await page.goto("/praca");
+        await page.getByRole("tab", { name: "Dziennik" }).click();
+        await settle(page);
+        await shoot(page, `praca-dziennik-${size.name}-${tag}.png`);
+      });
+
+      test(`praca-wycena — ${tag} @visual`, async ({ page }) => {
+        await prepare(page, look.skin, look.theme);
+        await seedJournal(page);
+        await page.goto("/praca");
+        await page.getByRole("tab", { name: "Dziennik" }).click();
+        const list = page.getByTestId("jobs-dialog");
+        await expect(async () => {
+          await page.getByTestId("jobs-open").click();
+          await expect(list).toBeVisible({ timeout: 1000 });
+        }).toPass();
+        await list.getByRole("button", { name: "Nowe zlecenie" }).click();
+        await page.getByLabel("Nazwa zlecenia").fill("Kowalski kran");
+        await page.getByLabel("Klient", { exact: true }).fill("Jan Kowalski");
+        await page.getByRole("button", { name: "Utwórz zlecenie" }).click();
+        const card = page.getByTestId("site-card");
+        const form = card.getByRole("form", { name: "Nowa pozycja wyceny" });
+        await form.getByLabel("Nazwa pozycji").fill("Montaż instalacji");
+        await form.getByLabel("Cena za jednostkę (zł)").fill("1000");
+        await form.getByRole("button", { name: "Dodaj" }).click();
+        await expect(card.getByTestId("quote-doc")).toBeVisible();
+        await settle(page);
+        await card.getByTestId("quote-doc").scrollIntoViewIfNeeded();
+        await shoot(page, `praca-wycena-${size.name}-${tag}.png`);
+      });
+
       if (size.mobile) {
         test(`wiecej — ${tag} @visual`, async ({ page }) => {
           await prepare(page, look.skin, look.theme);
