@@ -22,6 +22,13 @@ export interface PrivateContent {
    * (uwierzytelnia ją bieżący klucz), więc widzi ją każde urządzenie; zdejmuje ją potwierdzenie użytkownika.
    */
   recovered?: RecoveredMark;
+  /**
+   * K6.2: manifest plików skarbca (§4.2) — surowy, niezaufany; czyta go wyłącznie `parseVaultManifest` /
+   * `manifestRawRefs` (`vaultFiles.ts`). `parseContent` przenosi go bajt w bajt (każda ścieżka zapisu go zachowuje),
+   * poza limitem pól z przyszłości (przegląd K6.2, L-2) i nigdy do jawnego dokumentu (`futureFieldsJson`, L-1).
+   * Karta go nie dostaje (`VIEW_KEYS`).
+   */
+  files?: unknown;
 }
 
 export interface RecoveredMark {
@@ -59,7 +66,7 @@ export function cleanPrivateMeta(raw: unknown): PrivateMeta | undefined {
   return Object.keys(meta).length ? meta : undefined;
 }
 
-const KNOWN_CONTENT_KEYS = new Set(["title", "content", "checklist", "labels", "meta", "recovered"]);
+const KNOWN_CONTENT_KEYS = new Set(["title", "content", "checklist", "labels", "meta", "recovered", "files"]);
 /** Pola, które karta dostaje do `{ ...note, ...content }` — bez znacznika odzysku (pokazuje go `PrivateNoteGate`). */
 const VIEW_KEYS = new Set(["title", "content", "checklist", "labels", "meta"]);
 const MAX_EXTRA_JSON = 64 * 1024;
@@ -106,6 +113,8 @@ export function parseContent(json: string): PrivateContent {
     labels: Array.isArray(raw.labels) ? raw.labels.filter((l): l is string => typeof l === "string") : [],
     ...(meta ? { meta } : {}),
     ...(recovered ? { recovered } : {}),
+    // Manifest bez limitu pól z przyszłości: jego utrata to utrata kluczy plików. Rozmiar ogranicza limit żetonu.
+    ...(raw.files !== undefined ? { files: raw.files } : {}),
   };
 }
 

@@ -21,6 +21,8 @@ import {
 } from "@/lib/vault";
 import { SKARBIEC } from "@/lib/storage/names";
 import { REMOTE_LIMITS } from "@/lib/safeProjection";
+import { hasVaultFiles, manifestRawRefs, mergeVaultManifests } from "@/lib/vaultFiles";
+import { expiredOrphans, type VaultGcView } from "@/lib/vaultBlobGc";
 
 /**
  * Sesja skarbca i operacje na notatkach prywatnych.
@@ -279,19 +281,46 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     return run;
   }
 
+  /**
+   * K6.2 (§4.2): jawne `vaultBlobs` musi zawierać każdy blob z manifestu — inaczej synchronizacja i kopia go nie
+   * przeniosą. Pole jest niezaufane (ktoś z kodem synchronizacji mógł je wyczyścić), więc po odszyfrowaniu
+   * uzupełniamy braki z CAS na żetonie; `restored` — wpis w dzienniku (odczyt), zwykły zapis bez wpisu.
+   */
+  function listBlobs(id: string, content: PrivateContent, token: string, restored: boolean): void {
+    const refs = manifestRawRefs(content.files);
+    if (!refs.length && !store.getVaultBlobs(id).length) return;
+    // Zapis posiadacza klucza sprząta sieroty po 30 dniach; odczyt tylko uzupełnia.
+    const drop = restored ? undefined : expiredOrphans(now());
+    if (store.addVaultBlobs(id, refs, token, drop) && restored) logSecurity("vault-blobs-restored", `notatka ${id}`);
+  }
+
+  /** Manifest żetonu z dokumentu, gdy różni się od tego, na którym oparto edycję; `undefined` — brak albo nieczytelny. */
+  async function remoteManifest(id: string, base: string, k: CryptoKey): Promise<unknown> {
+    const doc = store.getVault(id);
+    if (!doc || doc === base || doc.length > REMOTE_LIMITS.vault) return undefined;
+    try { return parseContent(await decryptNoteString(k, doc, id, sessionEpoch)).files; } catch { return undefined; }
+  }
+
   function writeNow(id: string): Promise<void> {
     return enqueue(async () => {
       const k = key;
       const entry = cache.get(id);
       if (!k || !entry || !entry.dirty) return;
-      const content = entry.content;
+      // Przegląd K6.2, M-3: inne urządzenie mogło w międzyczasie dodać plik — jego wpis (z kluczem) dołączamy, zanim
+      // nasz zapis „ostatni wygrywa” zastąpi tamten żeton.
+      const remoteFiles = await remoteManifest(id, entry.vault, k);
+      const merged = remoteFiles === undefined ? null : mergeVaultManifests(entry.content.files, remoteFiles);
+      const content = merged ? { ...entry.content, files: merged } : entry.content;
       const token = await encryptNoteWrite(k, JSON.stringify(content), id, sessionEpoch);
       const current = cache.get(id);
       if (!current || !store.isLocked(id)) return;
       store.setVault(id, token);
-      // Zmiana w trakcie szyfrowania zostaje „brudna” — kolejny zapis ją zabierze.
-      const stillSame = current.content === content;
-      cache.set(id, { ...current, vault: token, dirty: !stillSame });
+      listBlobs(id, content, token, false);
+      // Zmiana w trakcie szyfrowania zostaje „brudna” — kolejny zapis ją zabierze (z dołączonymi zdalnymi wpisami).
+      const stillSame = current.content === entry.content;
+      const later = merged && !stillSame ? mergeVaultManifests(current.content.files, merged) : null;
+      const nextContent = stillSame ? content : later ? { ...current.content, files: later } : current.content;
+      cache.set(id, { ...current, content: nextContent, vault: token, dirty: !stillSame });
       if (!stillSame) schedule(id);
     });
   }
@@ -311,8 +340,10 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
       if (key !== k) return; // skarbiec zablokowany w trakcie
       const existing = cache.get(id);
       if (existing?.dirty) return; // lokalna, niezapisana edycja ma pierwszeństwo (LWW)
-      cache.set(id, { vault: token, content: parseContent(plain), dirty: false });
+      const content = parseContent(plain);
+      cache.set(id, { vault: token, content, dirty: false });
       failed.delete(id);
+      listBlobs(id, content, token, true);
     } catch (err) {
       if (key !== k) return;
       const late = await tryRetired(id, token, k);
@@ -378,6 +409,7 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     const content: PrivateContent = { ...parsed, recovered: { at: now(), epoch: late.epoch } };
     cache.set(id, { vault: token, content, dirty: false });
     failed.delete(id);
+    listBlobs(id, content, token, true);
     noteRecovered();
     void rewriteRecovered(id, token, content, k);
     return true;
@@ -971,6 +1003,7 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
         if (!again || JSON.stringify({ ...parseFutureFields(store.getFutureContent(id)), title: again.title, content: again.content, checklist: again.checklist, labels: again.labels, ...(againMeta ? { meta: againMeta } : {}) }) !== json) continue;
         if (!store.lockNote(id, token, writeFormatAllowed(METADATA_IN_CIPHERTEXT_SCHEMA))) return { ok: false, reason: "missing" };
         cache.set(id, { vault: token, content, dirty: false });
+        listBlobs(id, content, token, false);
         versions.remove(id);
         scheduleCompaction();
         emit();
@@ -989,6 +1022,8 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     const entry = cache.get(id);
     // K3 (przegląd L-3): jawny tekst zgubiłby znacznik odzysku — najpierw „Sprawdzone”.
     if (!entry || entry.content.recovered) return false;
+    // K6.2 (§4.6): pliki skarbca nie mają jawnej postaci — zdjęcie blokady zgubiłoby ich klucze (`has-files`).
+    if (hasVaultFiles(entry.content.files)) return false;
     const t = timers.get(id);
     if (t) { clearTimeout(t); timers.delete(id); }
     // C-14: pola z przyszłości nie mieszczą się w jawnym modelu — idą do osobnego klucza dokumentu.
@@ -1011,6 +1046,8 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     const { dailyDate: _daily, periodKey: _period, ...rest } = original;
     store.upsertNote({ ...rest, id: newId, locked: true, vault: token, pinned: false, createdAt: t, updatedAt: t });
     cache.set(newId, { vault: token, content, dirty: false });
+    // §4.6: duplikat dzieli bloby z oryginałem (odśmiecanie liczy odwołania z obu manifestów).
+    listBlobs(newId, content, token, false);
     emit();
     return newId;
   }
@@ -1067,6 +1104,8 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
   /** Po wstawieniu kopii (`reencryptCopy`) — treść od razu w pamięci, bez ponownego odszyfrowania. */
   function adoptCopy(id: string, token: string, content: PrivateContent): void {
     cache.set(id, { vault: token, content, dirty: false });
+    // K6.2: kopia ma swój żeton — bloby z manifestu dopisane do jej `vaultBlobs` (wstawiona już do dokumentu).
+    listBlobs(id, content, token, false);
     emit();
   }
 
@@ -1237,6 +1276,28 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     return result;
   }
 
+  /**
+   * K6.2 (§4.2): stan dla odśmiecania blobów skarbca. Kasować wolno tylko, gdy skarbiec jest odblokowany (bez
+   * blokady i zmiany hasła w toku), `failed` jest puste, a każda notatka prywatna (też w koszu) ma w pamięci
+   * odszyfrowany bieżący żeton albo niezapisaną edycję — inaczej manifest jakiejś notatki jest nieznany.
+   */
+  function vaultGcView(): VaultGcView {
+    const manifestRefs = new Set<string>();
+    const listedRefs = new Set<string>();
+    let complete = Boolean(key) && !locking && !rekeying && failed.size === 0 && decrypting.size === 0;
+    for (const id of store.lockedNoteIds()) {
+      for (const r of store.getVaultBlobs(id)) listedRefs.add(r);
+      const e = cache.get(id);
+      // Inny żeton w dokumencie niż w pamięci = jego manifest nieznany (także przy niezapisanej edycji, M-3); notatka
+      // „sprawdź treść” (K3) mogła stracić manifest przez kogoś ze starym kluczem — do potwierdzenia nic nie kasujemy.
+      if (!e || e.vault !== store.getVault(id) || e.content.recovered) { complete = false; continue; }
+      for (const r of manifestRawRefs(e.content.files)) manifestRefs.add(r);
+    }
+    // Niezapisane edycje i notatki usunięte z dokumentu, a wciąż w pamięci (zapis w drodze) — też używane.
+    for (const e of cache.values()) for (const r of manifestRawRefs(e.content.files)) manifestRefs.add(r);
+    return { mayDelete: complete, manifestRefs, listedRefs };
+  }
+
   function scheduleCompaction() {
     if (compactTimer) clearTimeout(compactTimer);
     compactTimer = setTimeout(() => { compactTimer = null; void store.compactPersistence(); }, 1500);
@@ -1262,6 +1323,9 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     undecryptableToken: (id: string): string | undefined => (failed.has(id) ? store.getVault(id) ?? undefined : undefined),
     hasRecovery: () => Boolean(meta()?.recovery),
     ensureDecrypted,
+    /** K6.2: czy notatka ma pliki skarbca (także nieczytelne wpisy manifestu) — wtedy zdjęcie blokady odmawia. */
+    hasVaultFiles: (id: string): boolean => (key && !locking ? hasVaultFiles(cache.get(id)?.content.files) : false),
+    vaultGcView,
     recoveredInfo, confirmRecovered, foreignOffer, recoverForeign,
     setup, unlock, unlockWithRecoveryCode, unlockWithPasskey, addPasskey, hasPasskeys, lock, flush,
     lockNote, removeLock, duplicate, reencryptCopy, sealCopy, copySession, adoptCopy, createNote, changePassword, resetPasswordWithRecovery,

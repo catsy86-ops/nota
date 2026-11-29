@@ -2,6 +2,7 @@ import * as Y from "yjs";
 import { looksLikeVaultToken } from "@/lib/vault";
 import { normalizeAttachments, type Attachment } from "@/lib/attachments";
 import { isDataUrl } from "@/lib/imageStore";
+import { cleanVaultBlobs } from "@/lib/vaultFiles";
 import type { Note, Folder, ChecklistItem } from "@/lib/types/note";
 import { logDiag } from "@/lib/diagnostics";
 import { NOTE_COVERS } from "@/lib/noteLook";
@@ -243,6 +244,9 @@ export function yNoteFromPlain(note: Note): YNote {
   y.set("content", text);
   y.set("title", locked ? "" : note.title);
   if (locked) { y.set("locked", true); y.set("vault", note.vault as string); }
+  // K6.2: bloby plików skarbca — tylko przy notatce prywatnej i tylko, gdy są (dokumenty bez nich bez zmian).
+  const vaultBlobs = locked ? cleanVaultBlobs(note.vaultBlobs) : [];
+  if (vaultBlobs.length) y.set("vaultBlobs", vaultBlobs);
   y.set("color", note.color);
   y.set("pinned", note.pinned);
   y.set("archived", note.archived);
@@ -334,7 +338,8 @@ export function plainFromYNote(id: string, y: YNote): Note {
   if (typeof vaultRaw === "string" && vaultRaw.length <= LIM.vault) {
     // Projekcja notatki prywatnej jest zredagowana z konstrukcji: wyszukiwarka, graf,
     // przegląd, eksport i backup widzą pustą notatkę z szyfrogramem.
-    return { ...common, title: "", content: "", labels: NO_LABELS, images: NO_IMAGES, locked: true, vault: vaultRaw, checklist: NO_CHECKLIST };
+    const vaultBlobs = cleanVaultBlobs(y.get("vaultBlobs"));
+    return { ...common, title: "", content: "", labels: NO_LABELS, images: NO_IMAGES, locked: true, vault: vaultRaw, checklist: NO_CHECKLIST, ...(vaultBlobs.length ? { vaultBlobs } : {}) };
   }
   const content = y.get("content");
   const images = y.get("imageHashes");

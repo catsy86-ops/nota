@@ -10,6 +10,7 @@ export function describeBackupSkipped(s?: BackupSkipped): string | null {
   if (s.siteDocs) parts.push(`pliki budów (plany, PDF): ${s.siteDocs}`);
   if (s.recordings) parts.push(`nagrania głosowe z wpisów: ${s.recordings}`);
   if (s.plans) parts.push(`obrazy analiz planów: ${s.plans}`);
+  if (s.vaultFiles) parts.push(`zaszyfrowane pliki notatek prywatnych: ${s.vaultFiles}`);
   if (!parts.length) return null;
   const onlyHere = s.recordings
     ? " Zdjęcia, nagrania i pliki budów zostały tylko na tamtym urządzeniu."

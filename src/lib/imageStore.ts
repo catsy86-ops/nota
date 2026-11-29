@@ -98,6 +98,12 @@ const GC_SUSPICIOUS_MIN = 20;
 
 type TabMessage = { t: "add" | "del"; hash: string };
 
+/**
+ * Dodatkowa ochrona przy odśmiecaniu: `true` = zostaw mimo braku odwołania. Wołana synchronicznie na odczytanym
+ * rekordzie, w transakcji usuwania (K6.2: bloby skarbca decyduje manifest w szyfrogramie, nie jawna lista).
+ */
+export type GcKeep = (hash: string, rec: StoredImage) => boolean;
+
 export function createImageStore(dbName: string) {
   const db: UseStore = createStore(dbName, "images");
   /** Miniatury obok oryginałów (B5.5): osobna baza, więc oryginały i ich migracje zostają nietknięte. Dane pochodne —
@@ -169,6 +175,7 @@ export function createImageStore(dbName: string) {
     touched.add(hash);
     await deleting.get(hash);
     let fresh = true;
+    let keptType: string | undefined;
     if (known.has(hash)) {
       // „Znany” to stan tej karty: inna mogła plik odśmiecić, a stary sierota (np. po usuniętej notatce)
       // dodany ponownie do szkicu ma karencję liczoną od pierwszego zapisu. Brak → zapis od nowa;
@@ -178,8 +185,11 @@ export function createImageStore(dbName: string) {
       catch { return hash; }
       if (rec && Date.now() - rec.addedAt < TOUCH_REFRESH_MS) return hash;
       fresh = !rec;
+      keptType = rec?.type;
     }
-    const value: StoredImage = { bytes: bytes.slice().buffer, type, addedAt: Date.now() };
+    // Te same bajty (ten sam skrót) już są: odnawiamy tylko datę. Typ zostaje — peer ani import nie zdejmą typu
+    // `VAULT_BLOB_MIME` z blobu skarbca (przegląd K6.2, M-2).
+    const value: StoredImage = { bytes: bytes.slice().buffer, type: keptType ?? type, addedAt: Date.now() };
     await idbSet(hash, value, db);
     known.add(hash);
     if (fresh) {
@@ -279,7 +289,7 @@ export function createImageStore(dbName: string) {
    * Kasuje obrazy, do których nie odwołuje się żadna notatka i które leżą
    * dłużej niż karencja. Zwraca liczbę usuniętych.
    */
-  async function collectGarbage(referenced: Set<string>, now = Date.now(), graceMs = GC_GRACE_MS, opts: { force?: boolean } = {}): Promise<number> {
+  async function collectGarbage(referenced: Set<string>, now = Date.now(), graceMs = GC_GRACE_MS, opts: { force?: boolean; keep?: GcKeep } = {}): Promise<number> {
     await load();
     const candidates = [...known].filter((h) => !referenced.has(h));
     if (!candidates.length) return 0;
@@ -296,7 +306,7 @@ export function createImageStore(dbName: string) {
       for (const hash of candidates) {
         if (touched.has(hash) || referenced.has(hash)) continue; // dodane ponownie w trakcie sprzątania
         const del = (async () => {
-          if (!(await deleteIfStale(hash, now, graceMs))) return false;
+          if (!(await deleteIfStale(hash, now, graceMs, opts.keep))) return false;
           await idbDel(hash, thumbDb).catch(() => undefined);
           known.delete(hash);
           announce({ t: "del", hash });
@@ -314,13 +324,14 @@ export function createImageStore(dbName: string) {
    * Z-6.6: ile plików bez odwołania usunęłoby sprzątanie (starszych niż karencja) i ile zajmują. Czyta rekordy
    * po jednym — wołać na żądanie (przycisk w Ustawieniach), nie przy starcie.
    */
-  async function unusedFiles(referenced: Set<string>, now = Date.now(), graceMs = GC_GRACE_MS): Promise<{ count: number; bytes: number }> {
+  async function unusedFiles(referenced: Set<string>, now = Date.now(), graceMs = GC_GRACE_MS, keep?: GcKeep): Promise<{ count: number; bytes: number }> {
     await load();
     let count = 0, bytes = 0;
     for (const hash of known) {
       if (referenced.has(hash)) continue;
       const rec = await getRecord(hash).catch(() => undefined);
       if (!rec || now - rec.addedAt < graceMs) continue;
+      if (keep) { try { if (keep(hash, rec)) continue; } catch { continue; } }
       count++;
       bytes += rec.bytes.byteLength;
     }
@@ -365,13 +376,15 @@ export function createImageStore(dbName: string) {
    * (ponowne dodanie), wygrywa z odśmiecaniem — między odczytem a `delete` nic się nie wciśnie.
    * Plik po kolei, więc bajty kandydatów nie leżą wszystkie naraz w pamięci.
    */
-  function deleteIfStale(hash: string, now: number, graceMs: number): Promise<boolean> {
+  function deleteIfStale(hash: string, now: number, graceMs: number, keep?: GcKeep): Promise<boolean> {
     return db("readwrite", (s) => new Promise<boolean>((resolve, reject) => {
       let stale = false;
       const req = s.get(hash) as IDBRequest<StoredImage | undefined>;
       req.onsuccess = () => {
         const rec = req.result;
         if (rec && now - rec.addedAt < graceMs) return;
+        // Wyjątek w ochronie = nie usuwaj (lepiej zostawić niż skasować).
+        if (rec && keep) { try { if (keep(hash, rec)) return; } catch { return; } }
         stale = true;
         s.delete(hash);
       };

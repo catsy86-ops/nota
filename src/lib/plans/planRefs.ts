@@ -1,6 +1,7 @@
 import { isImageRef, MAX_PEER_BLOB_BYTES } from "@/lib/imageStore";
 import { signatureRefsIn } from "@/lib/study/journalRefs";
 import { debtProofRefsIn } from "@/lib/debts/proofs";
+import { vaultBlobRefsIn } from "@/lib/vaultFiles";
 
 type MapLike = { forEach(cb: (value: unknown, key: string) => void): void };
 
@@ -42,6 +43,8 @@ export function sizeCappedRefsIn(doc: { getMap(name: string): MapLike }): Set<st
   for (const r of signatureRefsIn(doc)) refs.add(r);
   // Dowody długów (L4.3): ten sam powód — klucz w danych od innego urządzenia może wskazać dowolny plik.
   for (const r of debtProofRefsIn(doc)) refs.add(r);
+  // Bloby plików skarbca (K6.2, KR-3): `vaultBlobs` jest jawne i niezaufane, a blob ponad 2 MB zostaje lokalnie.
+  for (const r of vaultBlobRefsIn(doc)) refs.add(r);
   return refs;
 }
 

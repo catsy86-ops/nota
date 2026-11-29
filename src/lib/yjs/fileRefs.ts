@@ -2,6 +2,7 @@ import { isAttachmentSyncable, type Attachment } from "@/lib/attachments";
 import { journalRefsIn } from "@/lib/study/journalRefs";
 import { planRefsIn } from "@/lib/plans/planRefs";
 import { debtProofRefsIn } from "@/lib/debts/proofs";
+import { cleanVaultBlobs, vaultBlobRefsIn } from "@/lib/vaultFiles";
 import { plainAttachments } from "./codec";
 import type { StoreCtx } from "./context";
 
@@ -43,6 +44,8 @@ export function createFileRefsApi(ctx: StoreCtx) {
       const list = y.get("imageHashes");
       if (Array.isArray(list)) for (const r of list) if (typeof r === "string") refs.add(r);
       for (const a of plainAttachments(y.get("attachments"))) refs.add(a.hash);
+      // K6.2: bloby plików skarbca też dostają świeżą karencję (ten sam blob może mieć duplikat notatki).
+      if (y.get("locked") === true) for (const r of cleanVaultBlobs(y.get("vaultBlobs"))) refs.add(r);
     }
     return [...refs];
   }
@@ -73,6 +76,8 @@ export function createFileRefsApi(ctx: StoreCtx) {
     for (const r of planRefsIn(doc, true)) refs.add(r);
     // Dowody długów: po `prepareImage` (do 2 MB), więc jadą zawsze.
     for (const r of debtProofRefsIn(doc)) refs.add(r);
+    // K6.2: zaszyfrowane pliki skarbca (bez klucza są nieczytelne) — do 2 MB prawdziwego rozmiaru (`sizeCappedRefsIn`).
+    for (const r of vaultBlobRefsIn(doc)) refs.add(r);
     return refs;
   }
 

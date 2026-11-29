@@ -129,9 +129,10 @@ export function useNotes() {
         // Zdjęcia dziennika z budowy nie są w notatkach — liczą się jako używane.
         // Moduł Pracy ładowany dopiero tu, żeby nie wchodził do paczki startowej.
         // Przy kilku kartach sprząta jedna: druga, startująca w tej samej chwili, pomija przebieg (Z-7).
-        void import("@/lib/study/images").then(({ journalImageRefs }) => withLockIfFree(GC_LOCK, () => {
-          const used = new Set<string>([...yjsStore.referencedImages(), ...journalImageRefs()]);
-          return yjsStore.images.collectGarbage(used);
+        // Bloby plików skarbca — reguła z `vaultBlobGc.ts` (K6.2), wspólna z ręcznym sprzątaniem (`gcInputs`).
+        void import("@/lib/fileCleanup").then(({ gcInputs }) => withLockIfFree(GC_LOCK, async () => {
+          const { used, keep } = await gcInputs();
+          return yjsStore.images.collectGarbage(used, Date.now(), undefined, { keep });
         })).catch(() => { /* bez listy zdjęć dziennika nie sprzątamy — lepiej zostawić niż usunąć używane */ });
       }, IMAGE_GC_DELAY_MS);
     });

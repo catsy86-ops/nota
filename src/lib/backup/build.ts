@@ -4,9 +4,10 @@ import { yjsStore } from "@/lib/yjsStore";
 import { retiredForBackup } from "@/lib/vault";
 import type { FullBackup } from "@/lib/noteSchema";
 import { versionsStore } from "@/lib/versionsStore";
-import { imageStore, isEmbeddableImageDataUrl } from "@/lib/imageStore";
+import { bytesToDataUrl, imageStore, isEmbeddableImageDataUrl } from "@/lib/imageStore";
 import { recordingRefsIn, siteDocRefsIn } from "@/lib/study/journalRefs";
 import { planRefsIn } from "@/lib/plans/planRefs";
+import { isVaultRecord, vaultBlobRefsIn } from "@/lib/vaultFiles";
 import { STUDY_STORAGE_KEY } from "@/lib/study/keys";
 import { extraSchedulesDump, mainShiftData, shiftsReady } from "@/lib/shifts/store";
 import { BACKUP_ATTACHMENTS_BUDGET_BYTES, formatFileSize, type Attachment } from "@/lib/attachments";
@@ -54,6 +55,8 @@ export interface BackupAttachmentReport {
   proofs?: number;
   /** Zdjęcia dowodów pominięte, bo kwoty długów są ukryte (L4.3) — bez ostrzeżenia przed zapisem. */
   proofsExcluded?: number;
+  /** K6.2: zaszyfrowane pliki notatek prywatnych, które nie weszły (budżet albo brak bajtów). */
+  vaultFiles?: number;
 }
 
 /** Zdanie do toastu o pominiętych załącznikach; `null`, gdy wszystko weszło. */
@@ -62,13 +65,14 @@ export function describeSkippedAttachments(r?: BackupAttachmentReport): string |
   const n = r.tooLarge.length + r.missing.length;
   const photos = r.journalPhotos;
   const docs = r.siteDocs;
-  if (!n && !photos && !docs && !r.recordings && !r.plans && !r.proofs) return null;
+  if (!n && !photos && !docs && !r.recordings && !r.plans && !r.proofs && !r.vaultFiles) return null;
   const photosPart = photos ? `Pominięte zdjęcia dziennika z budowy: ${photos} — zostaną tylko na tym urządzeniu.` : null;
   const docsPart = docs ? `Pominięte pliki budów (plany, PDF): ${docs} — zostaną tylko na tym urządzeniu.` : null;
   const recPart = r.recordings ? `Pominięte nagrania głosowe: ${r.recordings} — zostaną tylko na tym urządzeniu.` : null;
   const plansPart = r.plans ? `Pominięte obrazy analiz planów: ${r.plans} — zostaną tylko na tym urządzeniu.` : null;
   const proofsPart = r.proofs ? `Pominięte zdjęcia dowodów długów: ${r.proofs} — zostaną tylko na tym urządzeniu.` : null;
-  const extra = [photosPart, docsPart, recPart, plansPart, proofsPart].filter(Boolean).join(" ") || null;
+  const vaultPart = r.vaultFiles ? `Pominięte zaszyfrowane pliki notatek prywatnych: ${r.vaultFiles} — zostaną tylko na tym urządzeniu.` : null;
+  const extra = [photosPart, docsPart, recPart, plansPart, proofsPart, vaultPart].filter(Boolean).join(" ") || null;
   if (!n) return extra;
   const parts: string[] = [];
   if (r.tooLarge.length) parts.push(`${r.tooLarge.length} za duże na backup (limit ${formatFileSize(BACKUP_ATTACHMENTS_BUDGET_BYTES)} na wszystkie pliki)`);
@@ -109,6 +113,18 @@ async function collectAttachmentBlobs(budget: number, planImages: boolean): Prom
     if (used + approx > budget) { skip(hash); continue; }
     blobs[hash] = dataUrl;
     used += approx;
+  }
+  // K6.2: zaszyfrowane pliki notatek prywatnych (bloby `NV1`, bez klucza nieczytelne), po zdjęciach dziennika, w tym
+  // samym budżecie. Lista z jawnego, niezaufanego `vaultBlobs` — dlatego tylko rekordy skarbca (typ i nagłówek) i rozmiar
+  // przed kodowaniem (przegląd K6.2, L-3): podrzucony klucz nie wciągnie do kopii dowodu długu ani obrazu planu.
+  for (const hash of vaultBlobRefsIn(yjsStore.doc)) {
+    if (blobs[hash]) continue;
+    const rec = await imageStore.get(hash);
+    if (!rec) { report.vaultFiles = (report.vaultFiles ?? 0) + 1; continue; }
+    if (!isVaultRecord(rec)) continue; // cudzy klucz w jawnej liście — nie plik skarbca, bez wpisu w raporcie
+    if (used + rec.bytes.byteLength > budget) { report.vaultFiles = (report.vaultFiles ?? 0) + 1; continue; }
+    blobs[hash] = bytesToDataUrl(rec.bytes, rec.type);
+    used += rec.bytes.byteLength;
   }
   // Obrazy analiz planów (D7): najpierw kopie robocze i małe oryginały (te same, co jadą do innych
   // urządzeń), potem duże oryginały — przy braku budżetu zostaje przynajmniej obraz do oglądania.
@@ -229,7 +245,7 @@ export async function buildFullBackupWithReport(opts: { attachmentBudget?: numbe
     plans: JSON.stringify(plansDump()),
     ...(Object.keys(blobs).length ? { attachmentBlobs: blobs } : {}),
     // Same liczby (bez treści) — okno przywracania mówi, czego w pliku nie ma; zera = nic nie pominięto.
-    skipped: { tooLarge: report.tooLarge.length, missing: report.missing.length, journalPhotos: report.journalPhotos, siteDocs: report.siteDocs, recordings: report.recordings, plans: report.plans + (report.plansExcluded ?? 0) },
+    skipped: { tooLarge: report.tooLarge.length, missing: report.missing.length, journalPhotos: report.journalPhotos, siteDocs: report.siteDocs, recordings: report.recordings, plans: report.plans + (report.plansExcluded ?? 0), ...(report.vaultFiles ? { vaultFiles: report.vaultFiles } : {}) },
   };
   // Z-18.2: spis sekcji w samej kopii — starsza wersja aplikacji wymieni te, których nie zna (bez zmiany koperty 3).
   backup.sections = Object.keys(backup).filter((k) => k !== "sections");

@@ -10,6 +10,7 @@ describe("yjsStore — kształt API (F3)", () => {
     expect(shape).toMatchInlineSnapshot(`
       [
         "addLabel:function",
+        "addVaultBlobs:function",
         "beginTextEdit:function",
         "compactPersistence:function",
         "deletePropDef:function",
@@ -23,6 +24,7 @@ describe("yjsStore — kształt API (F3)", () => {
         "getNoteText:function",
         "getRetiredEntries:function",
         "getVault:function",
+        "getVaultBlobs:function",
         "getVaultMeta:function",
         "images:object",
         "importBatch:function",

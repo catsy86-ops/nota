@@ -77,6 +77,8 @@ export const SKARBIEC = {
   /** K2: kopia lokalna łańcucha wycofanych kluczy (te same opakowane wpisy co w dokumencie). */
   retired: "kaczy.vault.retired.v1",
   recoveryCheck: "kaczy.vault.recoveryCheck.v1",
+  /** K6.2: bloby z `vaultBlobs` bez wpisu w manifeście („plik bez opisu”) → data pierwszego wykrycia (30 dni ochrony). */
+  orphanBlobs: "kaczy.vault.orphanBlobs.v1",
 } as const;
 
 /** Grafik: zmiany (stary zapis), aktywny grafik, układ, podpowiedzi, eksport .ics. (D6.2) */

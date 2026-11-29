@@ -44,6 +44,10 @@ export async function removeLockFlow(id: string): Promise<void> {
     toast.error("Najpierw sprawdź treść notatki", { description: "Notatkę zapisano starym hasłem. Przeczytaj ją i wybierz „Sprawdzone”, potem zdejmij blokadę." });
     return;
   }
+  if (privateNotes.hasVaultFiles(id)) {
+    toast.error("Nie można zdjąć blokady z notatki z plikami", { description: "Zaszyfrowane pliki nie mają jawnej postaci. Usuń je z notatki, potem zdejmij blokadę." });
+    return;
+  }
   const ok = await privateNotes.removeLock(id);
   if (ok) toast.success("Zdjęto blokadę", { description: "Notatka jest znowu zwykłym, jawnym tekstem — widać ją w wyszukiwarce i kopiach zapasowych." });
   else toast.error("Nie udało się zdjąć blokady", { description: "Odblokuj skarbiec i spróbuj jeszcze raz." });

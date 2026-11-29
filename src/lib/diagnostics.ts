@@ -65,6 +65,8 @@ export type SecurityEventKind =
   | "vault-retired-rejected"
   /** K3: notatka odczytana wycofanym kluczem (spóźniony zapis albo podmiana starym kluczem) — szczegół = sam identyfikator. */
   | "vault-late-write-recovered"
+  /** K6.2: jawna lista blobów plików notatki uzupełniona z manifestu (ktoś ją wyczyścił albo zgubił) — szczegół = sam identyfikator. */
+  | "vault-blobs-restored"
   | "rejected-peer-blob"
   | "rejected-share-link"
   | "rejected-import"

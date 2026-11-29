@@ -108,6 +108,11 @@ export interface Note {
   locked?: boolean;
   /** Szyfrogram `v1.<iv>.<ct>` z treścią notatki prywatnej (AAD = id notatki). */
   vault?: string;
+  /**
+   * K6.2: identyfikatory zaszyfrowanych blobów (`NV1`) plików notatki prywatnej — jawne, żeby synchronizacja
+   * i kopia wiedziały, co przenieść. Niezaufane: o kasowaniu decyduje manifest w szyfrogramie (`vaultBlobGc.ts`).
+   */
+  vaultBlobs?: string[];
   folderId: string | null;
   order: number;
   createdAt: number;

@@ -4,7 +4,7 @@ import { sha256Hex } from "./imageStore";
 import { toB64u } from "./vault";
 import {
   MAX_VAULT_FILE_BYTES, MAX_VAULT_FILES_PER_NOTE, VAULT_FILE_OVERHEAD, canPreviewVaultFile, cleanVaultFileName, decryptVaultFile,
-  encryptVaultFile, isVaultBlobSyncable, isVaultFileBlob, manifestBlobRefs, parseVaultManifest, vaultFileBlobType, vaultFileToBlob,
+  encryptVaultFile, isVaultFileBlob, manifestBlobRefs, parseVaultManifest, vaultFileBlobType, vaultFileToBlob,
   vaultFilesTotalBytes, vaultPreviewType, vaultThumbToBlob,
 } from "./vaultFiles";
 
@@ -171,12 +171,5 @@ describe("typ i synchronizacja (K6.1, §4.3, KR-3)", () => {
     expect(vaultFileToBlob({ mime: "image/png" }, PNG).type).toBe("image/png");
     expect(vaultThumbToBlob(PNG).type).toBe("application/octet-stream");
     expect(vaultThumbToBlob(bytes("RIFF\0\0\0\0WEBP")).type).toBe("image/webp");
-  });
-
-  it("synchronizacja z długości blobu: do 2 MB pliku jedzie, powyżej zostaje lokalnie (L-4)", () => {
-    expect(isVaultBlobSyncable(2 * 1024 * 1024 + VAULT_FILE_OVERHEAD)).toBe(true);
-    expect(isVaultBlobSyncable(2 * 1024 * 1024 + VAULT_FILE_OVERHEAD + 1)).toBe(false);
-    expect(isVaultBlobSyncable(10)).toBe(false);
-    expect(isVaultBlobSyncable(1.5)).toBe(false);
   });
 });

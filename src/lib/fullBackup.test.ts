@@ -278,6 +278,28 @@ describe("pełny backup v3 — załączniki", () => {
     expect(note.attachments).toEqual([att]);
   });
 
+  it("K6.2: zaszyfrowane pliki notatek prywatnych wchodzą do kopii i wracają z typem skarbca; ponad budżet — w raporcie", async () => {
+    const { encryptVaultFile, VAULT_BLOB_MIME } = await import("./vaultFiles");
+    const enc = await encryptVaultFile(new TextEncoder().encode("tajny plik"));
+    const ref = await imageStore.putBytes(enc.bytes, VAULT_BLOB_MIME);
+    const vault = "v1.AAAAAAAAAAAAAAAA.BBBBBBBBBBBBBBBBBBBBBBBB";
+    yjsStore.upsertNote(makeNote({ id: "p", title: "", content: "", locked: true, vault, vaultBlobs: [ref] }));
+    const { backup, attachments } = await buildFullBackupWithReport();
+    expect(Object.keys(backup.attachmentBlobs ?? {})).toContain(ref);
+    expect(describeSkippedAttachments(attachments)).toBeNull();
+
+    const text = JSON.stringify(backup);
+    await imageStore.resetForTests();
+    await restoreFullBackup(await parseFullBackup(text), ALL);
+    expect((await imageStore.get(ref))?.type).toBe(VAULT_BLOB_MIME);
+    expect(yjsStore.projectNotes().find((n) => n.id === "p")!.vaultBlobs).toEqual([ref]);
+
+    const tight = await buildFullBackupWithReport({ attachmentBudget: 0 });
+    expect(tight.attachments.vaultFiles).toBe(1);
+    expect(tight.backup.skipped?.vaultFiles).toBe(1);
+    expect(describeBackupSkipped(tight.backup.skipped)).toContain("zaszyfrowane pliki notatek prywatnych: 1");
+  });
+
   it("reads a v2 file without attachments (notes get no manifest)", async () => {
     const v2 = { version: 2, exportedAt: 1, notes: [makeNote({ id: "old" })], labels: [], folders: [] };
     const backup = await parseFullBackup(JSON.stringify(v2));

@@ -2,6 +2,7 @@ import { z } from "zod/mini";
 import type { Note, Folder, NoteColor, FolderColor, ChecklistItem } from "@/lib/types/note";
 import type { NoteVersion } from "@/lib/versionsStore";
 import { normalizeAttachments } from "@/lib/attachments";
+import { cleanVaultBlobs } from "@/lib/vaultFiles";
 import { NOTE_COVERS } from "@/lib/noteLook";
 import { cleanNoteProps, cleanPropDefs, type PropDef } from "@/lib/noteProps";
 
@@ -65,6 +66,8 @@ export const noteSchema = z.object({
   // Notatka prywatna: tylko szyfrogram (jawne pola są puste). Format sprawdza `yjsStore` przy zapisie.
   locked: z.catch(z.optional(z.literal(true)), undefined),
   vault: z.catch(z.optional(z.string().check(z.maxLength(5_000_000))), undefined),
+  // K6.2: bloby plików skarbca; zły wpis pomijany, pusta lista = brak pola.
+  vaultBlobs: z.optional(z.pipe(z.unknown(), z.transform((v) => { const r = cleanVaultBlobs(v); return r.length ? r : undefined; }))),
   folderId: z.catch(z.nullable(z.string()), null),
   order: z.catch(z.number(), 0),
   createdAt: z.catch(z.number(), () => Date.now()),
@@ -98,6 +101,8 @@ export interface BackupSkipped {
   recordings?: number;
   /** Obrazy analiz planów; starsze kopie tego pola nie mają. */
   plans?: number;
+  /** K6.2: zaszyfrowane pliki notatek prywatnych; tylko gdy coś pominięto. */
+  vaultFiles?: number;
 }
 
 /**
@@ -236,7 +241,7 @@ export const fullBackupSchema = z.object({
   van: z.catch(z.optional(z.string()), undefined),
   shiftSchedules: z.catch(z.optional(z.string()), undefined),
   attachmentBlobs: z.catch(z.optional(z.record(z.string(), z.string())), undefined),
-  skipped: z.catch(z.optional(z.object({ tooLarge: z.number(), missing: z.number(), journalPhotos: z.number(), siteDocs: z.number(), recordings: z.catch(z.optional(z.number()), undefined), plans: z.catch(z.optional(z.number()), undefined) })), undefined),
+  skipped: z.catch(z.optional(z.object({ tooLarge: z.number(), missing: z.number(), journalPhotos: z.number(), siteDocs: z.number(), recordings: z.catch(z.optional(z.number()), undefined), plans: z.catch(z.optional(z.number()), undefined), vaultFiles: z.catch(z.optional(z.number()), undefined) })), undefined),
   // Starsze kopie nie mają sekcji — wtedy po prostu brak definicji.
   propDefs: z.optional(z.pipe(z.unknown(), z.transform((v) => cleanPropDefs(v)))),
   vault: z.optional(z.unknown()),

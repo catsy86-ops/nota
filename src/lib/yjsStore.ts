@@ -67,7 +67,7 @@ export function createYjsStore(dbName: string, images: ImageStore = defaultImage
     textBases, beginTextEdit, getNoteText, endTextEdit, isTextEditOpen, rebaseTextEdit, onRemoteTextChange,
   } = createTextEditApi(ctx);
   const {
-    writeLocked, readPlainNote, isLocked, lockedNoteIds, getVault, lockNote, setVault, unlockNote,
+    writeLocked, readPlainNote, isLocked, lockedNoteIds, getVault, lockNote, setVault, unlockNote, getVaultBlobs, addVaultBlobs,
     getFutureContent, getVaultMeta, setVaultMeta, getRetiredEntries, updateRetired, replaceRetired, observeVaultMeta, rekeyVault, setLockedWriteSink,
   } = createVaultApi(ctx, textBases);
   const {
@@ -355,7 +355,7 @@ export function createYjsStore(dbName: string, images: ImageStore = defaultImage
     replaceAll, replaceAllChunked, isBulkWriting, onBulkWriteEnd, resetForTests, diagStats, encodeSyncState, encodeStateVector, mergeSyncState,
     referencedImages, referencedAttachments, syncableRefs, remapImageRefs,
     beginTextEdit, endTextEdit, isTextEditOpen, rebaseTextEdit, onRemoteTextChange, getNoteText,
-    readPlainNote, isLocked, lockedNoteIds, getVault, lockNote, setVault, unlockNote, getFutureContent,
+    readPlainNote, isLocked, lockedNoteIds, getVault, lockNote, setVault, unlockNote, getVaultBlobs, addVaultBlobs, getFutureContent,
     getVaultMeta, setVaultMeta, getRetiredEntries, updateRetired, replaceRetired, observeVaultMeta, rekeyVault, setLockedWriteSink, compactPersistence,
   };
 }

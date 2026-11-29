@@ -3,10 +3,13 @@ import type { Note } from "@/lib/types/note";
 import { type YChecklistItem, FUTURE_CONTENT_KEY, yChecklistFromPlain, PRIVATE_META, type PrivateFields, plainFromYNote } from "./codec";
 import type { StoreCtx } from "./context";
 import { RETIRED_PREFIX } from "@/lib/vault";
+import { cleanVaultBlobs } from "@/lib/vaultFiles";
 import type { TextBase } from "../yTextEdit";
 
 /** `origin` transakcji sprzątania łańcucha (K3) — nie jest edycją użytkownika. */
 export const RETIRED_ORIGIN = "vault:retired";
+/** `origin` odtworzenia `vaultBlobs` z manifestu (K6.2) — nie jest edycją użytkownika. */
+export const VAULT_BLOBS_ORIGIN = "vault:blobs";
 
 /**
  * Notatki prywatne w dokumencie (F3, krok 4 — w planie krok 3): blokada i zdjęcie blokady, szyfrogramy, metadane
@@ -68,6 +71,7 @@ export function createVaultApi(ctx: StoreCtx, textBases: Map<string, TextBase>) 
       if (dropMeta) for (const f of PRIVATE_META) y.delete(f);
       // Pola z przyszłości wróciły do szyfrogramu (`privateNotes.lockNote`) — jawna kopia znika.
       y.delete(FUTURE_CONTENT_KEY);
+      y.delete("vaultBlobs");
       y.set("vault", vault);
       y.set("locked", true);
       y.set("updatedAt", Date.now());
@@ -105,9 +109,35 @@ export function createVaultApi(ctx: StoreCtx, textBases: Map<string, TextBase>) 
       if (futureContent) y.set(FUTURE_CONTENT_KEY, futureContent);
       y.delete("vault");
       y.delete("locked");
+      // K6.2: zdjęcie blokady odmawia przy plikach w manifeście — zostać mogą tylko sieroty, które sprząta odśmiecanie.
+      y.delete("vaultBlobs");
       y.set("updatedAt", Date.now());
     });
     return true;
+  }
+
+  /** K6.2: jawna lista blobów plików notatki prywatnej (po walidacji). */
+  function getVaultBlobs(id: string): string[] {
+    const y = notesMap.get(id);
+    return y?.get("locked") === true ? cleanVaultBlobs(y.get("vaultBlobs")) : [];
+  }
+
+  /**
+   * K6.2 (§4.2): `vaultBlobs` = bloby z odszyfrowanego manifestu, a za nimi dotychczasowe wpisy (pole jawne
+   * i niezaufane — ktoś mógł je wyczyścić albo zapchać). Manifest ma pierwszeństwo przy limicie (przegląd K6.2, M-1),
+   * a `drop` (sieroty po 30 dniach) wypada. CAS na szyfrogramie: tylko gdy notatka ma nadal ten żeton, z którego
+   * odczytano manifest. Bez `updatedAt` i z własnym `origin` — to nie edycja. Zwraca, czy dopisano brakujący blob.
+   */
+  function addVaultBlobs(id: string, refs: readonly string[], expectVault: string, drop: ReadonlySet<string> = new Set()): boolean {
+    const y = notesMap.get(id);
+    if (!y || y.get("locked") !== true || y.get("vault") !== expectVault) return false;
+    const current = cleanVaultBlobs(y.get("vaultBlobs"));
+    const mine = new Set(refs);
+    const next = cleanVaultBlobs([...refs, ...current.filter((r) => !mine.has(r) && !drop.has(r))]);
+    if (next.length === current.length && next.every((r, i) => r === current[i])) return false;
+    const had = new Set(current);
+    doc.transact(() => { y.set("vaultBlobs", next); }, VAULT_BLOBS_ORIGIN);
+    return next.some((r) => !had.has(r));
   }
 
   /** Pola z przyszłości zachowane przy zdjęciu blokady (JSON) albo `null`. */
@@ -207,5 +237,5 @@ export function createVaultApi(ctx: StoreCtx, textBases: Map<string, TextBase>) 
     lockedWriteSink = sink;
   }
 
-  return { writeLocked, readPlainNote, isLocked, lockedNoteIds, getVault, lockNote, setVault, unlockNote, getFutureContent, getVaultMeta, setVaultMeta, getRetiredEntries, updateRetired, replaceRetired, observeVaultMeta, rekeyVault, setLockedWriteSink };
+  return { writeLocked, readPlainNote, isLocked, lockedNoteIds, getVault, lockNote, setVault, unlockNote, getVaultBlobs, addVaultBlobs, getFutureContent, getVaultMeta, setVaultMeta, getRetiredEntries, updateRetired, replaceRetired, observeVaultMeta, rekeyVault, setLockedWriteSink };
 }
