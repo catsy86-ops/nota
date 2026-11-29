@@ -1275,3 +1275,17 @@ Grafik — 8b786ae3; Dziś i Kalendarz — zob. commit „W4.5 Dziś, Kalendarz�
 - **Ograniczenia.** Wzorce `@visual` (`e2e/visual.spec.ts`) robią Tablicę w jej domyślnym, ciemnym schemacie, więc jasnej nie pilnują i się nie zmieniły. Własny akcent użytkownika dalej nadpisuje `--primary`.
 - **Testy.** `src/lib/skinContrast.test.ts`, `src/lib/skinContrastReport.test.ts`, `src/lib/prepaint.test.ts` (kolor paska).
 - **Commit.** `ce055f11` — 2026-11-27.
+
+## Wygląd — karta w karcie (W3.3, 2026-11-29)
+
+### Co robi
+Nic nie zmienia na ekranie: sprawdza i pilnuje, żeby karta z obramowaniem nie leżała w innej obramowanej karcie bliżej niż 12 px. Pomiar na żywym DOM (Ustawienia: Wygląd, Ogólne, Kopia, Sync; Praca: zakładki, karta budowy ze zleceniem i wyceną, jej zakładki) nie znalazł żadnego naruszenia.
+
+### Gdzie jest
+`e2e/nested-cards.spec.ts` — `nestedBorders(page)`: element „kartopodobny” (widoczne obramowanie, zaokrąglenie ≥ 6 px, ≥ 120 × 40 px, nie kontrolka formularza) i jego najbliższy taki przodek; odstęp poziomy liczony zawsze, pionowy tylko gdy dziecko mieści się w rodzicu (okna się przewijają).
+
+### Ograniczenia i pułapki
+Wyjątek zapisany w teście: zaznaczona pigułka przełącznika segmentowego (`span.absolute.inset-0` w torze `bg-muted/40`) — celowy wzorzec, 5 px od toru. Test obejmuje tylko wymienione ekrany; nowy ekran z kartami w kartach trzeba dopisać do spec.
+
+### Testy
+`e2e/nested-cards.spec.ts` (2 testy).
