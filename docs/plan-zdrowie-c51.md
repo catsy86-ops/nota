@@ -1,6 +1,6 @@
 # C5.1 — kroki i tętno z telefonu (Health Connect): specyfikacja i stan (2026-11-29)
 
-> **Status:** warstwa danych zrobiona (`src/lib/health/`), wtyczka natywna, manifest, polityka prywatności i karta w Ćwiczeniach **nie** — czekają na decyzje z §5 i na budowę APK. Plan źródłowy: `plan-cwiczenia-2026-11-15.md` (C5.1) i wymaganie z `plan-uzycia-fable-cz2-2026-11-17.md`: dane zdrowotne nie mogą trafić do Yjs.
+> **Status (2026-11-29):** zrobione w kodzie: warstwa danych, adapter, wtyczka `@capgo/capacitor-health` 8.13.0, manifest z minimalnym zakresem, polityka prywatności i blok w zakładce Trening (decyzje właściciela: wtyczka tak, polityka w APK, karta w „Trening”). **Zostaje budowa APK i próba na telefonie.** Plan źródłowy: `plan-cwiczenia-2026-11-15.md` (C5.1) i wymaganie z `plan-uzycia-fable-cz2-2026-11-17.md`: dane zdrowotne nie mogą trafić do Yjs.
 
 ## 1. Co ma robić
 
@@ -32,12 +32,12 @@ Skutek dla użytkownika: po wymianie telefonu dane zdrowotne wracają z Health C
 
 Karta w „Trening” albo osobna zakładka „Aktywność”: stany **brak Health Connect** (odsyłacz do instalacji), **niepołączone** (przycisk), **połączone** (kroki dziś, średnia 7 dni, średnie tętno, „Zapomnij dane”). Widoczna tylko gdy `isNativeShell()`. Dostępność: liczby w tekście, nie tylko na wykresie.
 
-## 5. Decyzje do podjęcia
+## 5. Decyzje (właściciel, 2026-11-29)
 
-1. Czy dodać wtyczkę `@capgo/capacitor-health` (nowa zależność natywna)? Rekomendacja: tak, po przeglądzie bezpieczeństwa.
-2. Polityka prywatności: plik w APK (rekomendacja — działa bez hostingu) czy adres?
-3. Czy karta ma być w „Trening”, czy w osobnej zakładce?
-4. Kto buduje i sprawdza APK na telefonie (te kroki wymagają urządzenia).
+1. Wtyczka `@capgo/capacitor-health` — **tak** (przegląd paczki: bez zależności, bez skryptów instalacyjnych, bez kodu sieciowego; MPL-2.0).
+2. Polityka prywatności jako plik w APK — **tak** (`public/privacypolicy.html`).
+3. Miejsce: zakładka **Trening**.
+4. Budowa APK i próba na telefonie — do zrobienia przez właściciela (`npm run build:android`).
 
 ## 6. Stan i testy
 

@@ -1,3 +1,4 @@
+import { HealthBlock } from "./HealthBlock";
 import { EXERCISE_LABEL } from "@/lib/exerciseLabel";
 import { useEffect, useMemo, useState } from "react";
 import { restRun } from "@/lib/training/restRun";
@@ -66,6 +67,7 @@ export function TrainingSection() {
       )}
 
       <WeekSummary week={week} />
+      <HealthBlock />
       {showDeload && (
         <div role="status" className="flex flex-wrap items-center gap-2 rounded-field border border-primary/40 bg-primary/5 px-3 py-2 text-sm" data-testid="deload-hint">
           <span className="min-w-0 flex-1">

@@ -4,4 +4,6 @@
     <string name="title_activity_main">NOTKI</string>
     <string name="package_name">pl.kaczy.notki</string>
     <string name="custom_url_scheme">pl.kaczy.notki</string>
+    <!-- C5.1: ekran „Prywatność” w oknie zgód Health Connect (plik z `public/privacypolicy.html`, kopiowany przez `cap sync`). -->
+    <string name="health_connect_privacy_policy_url">file:///android_asset/public/privacypolicy.html</string>
 </resources>

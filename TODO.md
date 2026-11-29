@@ -52,7 +52,7 @@ Otwarte pytania i zadania odłożone na później. Źródło: plan Praca (`docs-
 - [ ] Ręczne QA telefonu po zmianach z 29.11 (menu dolne PWA, Skarbiec K7).
 
 ### Kod do zrobienia
-- [ ] **C5.1** Health Connect: warstwa danych i specyfikacja zrobione (`docs/plan-zdrowie-c51.md`); zostaje wtyczka, manifest, polityka prywatności, karta — po decyzjach z §5 planu i z APK do sprawdzenia na telefonie.
+- [ ] **C5.1** Health Connect: w kodzie zrobione (wtyczka, manifest, polityka, blok w Trening; `docs/plan-zdrowie-c51.md`). Zostaje budowa APK (`npm run build:android`) i próba na telefonie: zgoda, kroki, tętno, „Zapomnij dane”.
 - [ ] **Skarbiec 3.3** (szyfrowane obrazy i załączniki) — po K6.3.
 - [x] **W0.1:** arkusz przeglądu w `docs/wyglad-przeglad/README.md` (12 ekranów, Zeszyt jasny, telefon; 29.11). Wnioski do planu wyglądu: dwa wzorce przełączników, ucięty pasek zakładek Pracy i chipy Grafiku, ucięta podpowiedź terminu w edytorze.
 - [ ] Zestaw zbieżności: zostają etapy, cennik (`yPricing`), odhaczenia (`yEntryCheck`) i notatki (§3.1, Opus). Z-11 i grupy 2–3 Pracy zrobione 29.11.

@@ -318,22 +318,29 @@ Używa istniejącego silnika OCR Analizatora planów (`recognizePlan` z `src/lib
 ### Commit
 Patrz `git log` (2026-11-29, „C4.5”).
 
-## Ćwiczenia — kroki i tętno z Health Connect, warstwa danych (C5.1, 2026-11-29)
+## Ćwiczenia — kroki i tętno z Health Connect (C5.1, 2026-11-29)
 
 ### Co robi
-Na razie nic widocznego: jest model i magazyn danych zdrowotnych (kroki dzienne, średnie tętno, 30 dni), gotowe pod kartę w APK. Specyfikacja, uprawnienia, polityka prywatności i decyzje: `docs/plan-zdrowie-c51.md`.
+W APK (Android) w zakładce Trening jest blok „Kroki i tętno”: kroki dziś, średnia dzienna z 7 dni i średnie tętno, odczytane z Health Connect po zgodzie użytkownika. Stany: brak Health Connect (podpowiedź instalacji), niepołączone („Połącz z Health Connect”), połączone („Odśwież”, „Zgody w Health Connect”, „Zapomnij dane”). W przeglądarce (PWA) bloku nie ma. Specyfikacja i decyzje: `docs/plan-zdrowie-c51.md`.
 
 ### Gdzie jest
-`src/lib/health/model.ts` (`cleanHealth`, `mergeDays`, `recentSummary`), `src/lib/health/store.ts` (`getHealth`, `saveHealthDays`, `clearHealth`), klucz `CWICZENIA.health` w `src/lib/storage/names.ts`.
+- `src/lib/health/model.ts` (`cleanHealth`, `mergeDays`, `recentSummary`), `store.ts` (`getHealth`, `saveHealthDays`, `clearHealth`), `connect.ts` (adapter wtyczki: `healthAccess`, `requestHealthAccess`, `readHealthDays`, `openHealthSettings`).
+- `src/components/cwiczenia/HealthBlock.tsx`, wstawiony w `TrainingSection.tsx` po „Ten tydzień”.
+- Klucz `CWICZENIA.health` (`src/lib/storage/names.ts`).
+- Android: `android/app/src/main/AndroidManifest.xml` (tylko `READ_STEPS` i `READ_HEART_RATE`, 45 pozostałych uprawnień wtyczki usuwa `tools:node="remove"`), `res/values/strings.xml` (`health_connect_privacy_policy_url`), polityka prywatności `public/privacypolicy.html` (kopiowana do APK przez `cap sync`).
+- Zależność: `@capgo/capacitor-health` 8.13.0, MPL-2.0 (`docs/licencje-zaleznosci.md`).
 
 ### Jak działa i dlaczego
-Dane leżą tylko w `localStorage` pod kluczem `sensitive` — nigdy w Yjs (poszłyby przekaźnikiem i P2P na wszystkie urządzenia), w kopii JSON ani w raporcie diagnostycznym. Wartości spoza zakresu (kroki 0–200 000, tętno 20–250) i złe dni odpadają przy odczycie.
+Dane leżą tylko w `localStorage` pod kluczem `sensitive` — nigdy w Yjs (poszłyby przekaźnikiem i P2P na wszystkie urządzenia), w kopii JSON ani w raporcie diagnostycznym. Wtyczka ładuje się dynamicznie dopiero w `connect.ts`, więc nie wchodzi do paczki startowej. Odczyt (`queryAggregated`: kroki — suma, tętno — średnia, bucket dzienny, 7 dni) dzieje się po stuknięciu „Połącz” i przy otwarciu bloku, nie w tle. Wartości spoza zakresu (kroki 0–200 000, tętno 20–250) odpadają przy odczycie.
 
 ### Ograniczenia i pułapki
-Brak wtyczki natywnej, manifestu, polityki prywatności i karty — wymagają decyzji z §5 planu i APK do sprawdzenia na telefonie. Po wymianie telefonu dane wracają z Health Connect, nie z kopii.
+- **Nie sprawdzone na telefonie:** budowa APK (`npm run build:android`) i działanie zgód Health Connect wymagają urządzenia. Testy używają atrapy wtyczki.
+- Po wymianie telefonu dane wracają z Health Connect, nie z kopii aplikacji.
+- Po aktualizacji wtyczki nowe uprawnienia w jej manifeście wykryje `androidManifest.test.ts` (trzeba je dopisać do usuwanych).
+- Okno zgód na Androidzie 13 i starszym pokazuje „Prywatność” z `privacypolicy.html` (WebView bez JavaScriptu).
 
 ### Testy
-`src/lib/health/health.test.ts`.
+`src/lib/health/health.test.ts`, `connect.test.ts`, `androidManifest.test.ts`, `src/components/cwiczenia/HealthBlock.test.tsx`. Budżet paczki (`e2e/bundle.spec.ts`) 8/8.
 
 ### Commit
 Patrz `git log` (2026-11-29, „C5.1”).
