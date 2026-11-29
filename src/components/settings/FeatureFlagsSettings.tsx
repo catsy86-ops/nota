@@ -11,6 +11,7 @@ const FEATURE_COPY: Record<FeatureId, { label: string; desc: string }> = {
   richContent: { label: "Wzory, diagramy i kolory kodu", desc: "Ładowane tylko wtedy, gdy notatka ich używa." },
   folderSync: { label: "Folder .md na dysku", desc: "Notatki jako pliki w wybranym folderze. Chrome i Edge na komputerze." },
   canvas: { label: "Kanwa", desc: "Tablica, na której układasz notatki i łączysz je strzałkami." },
+  labelOcr: { label: "Etykieta ze zdjęcia w Diecie", desc: "Kalorie i białko odczytane ze zdjęcia tabeli wartości odżywczych. Zawsze do poprawienia. Silnik rozpoznawania (kilka MB) pobiera się raz." },
   localAi: { label: "Lokalne AI", desc: "Podobne notatki liczone w przeglądarce. Nic nie wychodzi z urządzenia." },
 };
 

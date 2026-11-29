@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { favoriteId, type DietGoals, type Meal, type MealFavorite } from "@/lib/diet/model";
 import { localDayKey } from "@/lib/dayDone";
 import { addDaysToKey } from "@/lib/week";
+import { setFeature } from "@/lib/featureFlags";
 
 // Magazyn diety podmieniamy atrapą: test sprawdza sekcję, nie Yjs.
 const { fixture, addMealMock, setGoalsMock, removeMock, pinMock, unpinMock } = vi.hoisted(() => ({
@@ -179,5 +180,18 @@ describe("DietSection — ulubione (C4.1)", () => {
     render(<DietSection />);
     fireEvent.click(within(screen.getByTestId("diet-favorites")).getByRole("button", { name: "Odepnij: Owsianka" }));
     expect(unpinMock).toHaveBeenCalledWith("f-1");
+  });
+});
+
+describe("C4.5 etykieta ze zdjęcia", () => {
+  afterEach(() => setFeature("labelOcr", false));
+
+  it("przycisk jest tylko przy włączonej fladze", () => {
+    const { unmount } = render(<DietSection />);
+    expect(screen.queryByRole("button", { name: "Etykieta ze zdjęcia" })).toBeNull();
+    unmount();
+    setFeature("labelOcr", true);
+    render(<DietSection />);
+    expect(screen.getByRole("button", { name: "Etykieta ze zdjęcia" })).toBeTruthy();
   });
 });

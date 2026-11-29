@@ -16,6 +16,7 @@ export const FEATURE_IDS = [
   "folderSync", // Faza 7: folder .md na dysku
   "canvas", // Faza 8: kanwa
   "localAi", // Faza 9: lokalne AI (osadzenia w przeglądarce)
+  "labelOcr", // Ćwiczenia C4.5: etykieta produktu ze zdjęcia (OCR) w Diecie
 ] as const;
 
 export type FeatureId = (typeof FEATURE_IDS)[number];

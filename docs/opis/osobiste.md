@@ -295,6 +295,29 @@ Dział opisany w jednym miejscu; zmiany z przeglądu L1–L20 są już uwzględn
 - `68ac7d9` — poprawka błędu `/cwiczenia` (stabilny odczyt celów diety).
 - `b779947` — poprawki z przeglądu (H2, M2, M3); `1b8bcf8` — niskie punkty L1–L20 (L3, L4, L6, L7, L9).
 
+## Ćwiczenia — etykieta ze zdjęcia w Diecie (C4.5, 2026-11-29)
+
+### Co robi
+Za flagą „Etykieta ze zdjęcia w Diecie” (Ustawienia → Funkcje w przygotowaniu, domyślnie wyłączona) formularz „Dodaj posiłek” ma przycisk „Etykieta ze zdjęcia”. Zdjęcie tabeli wartości odżywczych jest czytane na urządzeniu, a znalezione kalorie i białko trafiają do pól formularza. Wartości zawsze można poprawić przed zapisem, a toast przypomina, że zwykle są „na 100 g”.
+
+### Gdzie jest
+- `src/lib/diet/labelParser.ts` — `parseNutritionLabel(lines)`: czysty parser linii OCR (kcal przed „kcal”, a bez niej kJ ÷ 4,184; białko po „białko”/„protein”; pierwsza kolumna; poprawki O/l/S w liczbach; zakres z `DIET_KCAL_MAX`/`DIET_PROTEIN_MAX`, spoza zakresu odrzucane).
+- `src/components/cwiczenia/DietSection.tsx` — `AddMealForm.scanLabel`; flaga `labelOcr` w `src/lib/featureFlags.ts`, opis w `FeatureFlagsSettings.tsx`.
+
+### Jak działa i dlaczego
+Używa istniejącego silnika OCR Analizatora planów (`recognizePlan` z `src/lib/plans/ocr/ocrClient.ts`), ładowanego dynamicznie dopiero po stuknięciu — paczka wejściowa i precache bez zmian. Zdjęcie nie wychodzi z urządzenia. Nic nie zapisuje się samo: tylko wypełnia pola.
+
+### Ograniczenia i pułapki
+- Silnik (~6 MB) pobiera się przy pierwszym użyciu. Tryb rozpoznawania to „rzadki tekst” z planów, więc na krzywych albo jasnych zdjęciach zdarza się nie znaleźć nic (toast z radą).
+- Rozpoznaje kcal i białko, nie węglowodany ani tłuszcz (model diety ich nie ma).
+- Brak testu e2e z prawdziwym zdjęciem etykiety.
+
+### Testy
+`src/lib/diet/labelParser.test.ts`, `src/components/cwiczenia/DietSection.test.tsx` (przycisk tylko przy fladze).
+
+### Commit
+Patrz `git log` (2026-11-29, „C4.5”).
+
 ## Ćwiczenia — zakładki na telefonie (Fala 4, 2026-10-22)
 
 - **Co robi:** na telefonie (<640 px) u góry są zakładki Odżywki / Trening / Dieta i widoczna jest tylko wybrana sekcja. Na komputerze wszystkie trzy sekcje są jedna pod drugą jak dotąd, bez zakładek.

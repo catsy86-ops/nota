@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { SectionCard } from "@/components/ui/section-card";
-import { Salad, Star, Trash, X } from "lucide-react";
+import { Camera, Salad, Star, Trash, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { localDayKey } from "@/lib/dayDone";
@@ -10,6 +10,8 @@ import { addMeal, pinMeal, removeMeal, repinMeal, restoreMeal, setDietGoals, unp
 import { useWeights } from "@/lib/weight/store";
 import { cn } from "@/lib/utils";
 import { pluralPl } from "@/lib/plural";
+import { useFeatureFlags } from "@/lib/featureFlags";
+import { parseNutritionLabel } from "@/lib/diet/labelParser";
 
 const MEAL_FORMS: [string, string, string] = ["posiłek", "posiłki", "posiłków"];
 import { toastWithUndo } from "@/lib/undoToast";
@@ -154,6 +156,33 @@ function AddMealForm({ favorites, recent, yesterdayCount, onRepeatYesterday }: {
   const kcalValue = parseAmountField(kcal, DIET_KCAL_MAX);
   const proteinValue = parseAmountField(protein, DIET_PROTEIN_MAX, 1);
   const valid = text.trim().length > 0 && kcalValue !== null && proteinValue !== null;
+  const labelOcr = useFeatureFlags().labelOcr;
+  const [scanning, setScanning] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  /** C4.5: zdjęcie etykiety → OCR (ładowany dopiero tu) → wartości w polach formularza do poprawienia. */
+  const scanLabel = async (file: File) => {
+    setScanning(true);
+    try {
+      const bitmap = await createImageBitmap(file);
+      const width = bitmap.width;
+      bitmap.close();
+      const { recognizePlan } = await import("@/lib/plans/ocr/ocrClient");
+      const lines = await recognizePlan(file, width, () => {});
+      const found = parseNutritionLabel(lines.map((l) => l.raw));
+      if (found.kcal === undefined && found.protein === undefined) {
+        toast.error("Nie znaleziono wartości na zdjęciu", { description: "Sfotografuj samą tabelę wartości odżywczych, prosto i z bliska, albo wpisz ręcznie." });
+        return;
+      }
+      if (found.kcal !== undefined) setKcal(String(found.kcal));
+      if (found.protein !== undefined) setProtein(String(found.protein).replace(".", ","));
+      toast.success("Odczytano z etykiety", { description: "Zwykle to wartości na 100 g — popraw je do swojej porcji." });
+    } catch {
+      toast.error("Nie udało się odczytać etykiety", { description: "Spróbuj ponownie albo wpisz wartości ręcznie." });
+    } finally {
+      setScanning(false);
+    }
+  };
 
   const save = () => {
     if (!valid) return;
@@ -240,7 +269,18 @@ function AddMealForm({ favorites, recent, yesterdayCount, onRepeatYesterday }: {
         <Input inputMode="numeric" aria-label="Kalorie (kcal)" aria-invalid={kcalValue === null} placeholder="kcal, np. 450" value={kcal} onChange={(e) => setKcal(e.target.value)} />
         <Input inputMode="decimal" aria-label="Białko (g)" aria-invalid={proteinValue === null} placeholder="białko w g, np. 30" value={protein} onChange={(e) => setProtein(e.target.value)} />
       </div>
-      <Button type="submit" size="sm" disabled={!valid} className="coarse:h-11">Dodaj posiłek</Button>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="submit" size="sm" disabled={!valid} className="coarse:h-11">Dodaj posiłek</Button>
+        {labelOcr && (
+          <>
+            <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden data-testid="label-file"
+              onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void scanLabel(f); }} />
+            <Button type="button" variant="outline" size="sm" disabled={scanning} className="coarse:h-11" onClick={() => fileRef.current?.click()}>
+              <Camera className="size-4" aria-hidden />{scanning ? "Czytam etykietę…" : "Etykieta ze zdjęcia"}
+            </Button>
+          </>
+        )}
+      </div>
     </form>
   );
 }
