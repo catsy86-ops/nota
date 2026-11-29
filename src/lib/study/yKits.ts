@@ -43,7 +43,7 @@ export function createYKits(doc: Y.Doc) {
       const order = typeof (v as { order?: unknown }).order === "number" ? (v as { order: number }).order : 0;
       out.push({ kit, order });
     }
-    return out.sort((a, b) => a.order - b.order || a.kit.name.localeCompare(b.kit.name, "pl")).map((x) => x.kit);
+    return out.sort((a, b) => a.order - b.order || a.kit.name.localeCompare(b.kit.name, "pl") || a.kit.id.localeCompare(b.kit.id)).map((x) => x.kit);
   }
 
   function get(): KitsState {

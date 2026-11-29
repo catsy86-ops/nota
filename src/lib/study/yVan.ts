@@ -45,10 +45,10 @@ export function createYVan(doc: Y.Doc) {
       else if (kind === "e" && a && b) { const ev = cleanVanEvent(v, a, b); if (ev) events.push(ev); }
       else if (kind === "s" && a && isId(a) && (v === "site" || v === "van")) siteSupply[a] = v;
     }
-    items.sort((x, y) => x.order - y.order || x.name.localeCompare(y.name, "pl"));
+    items.sort((x, y) => x.order - y.order || x.name.localeCompare(y.name, "pl") || x.id.localeCompare(y.id));
     // Zdarzenia pozycji usuniętej na innym telefonie nie liczą się.
     const ids = new Set(items.map((i) => i.id));
-    snapshot = { items, events: events.filter((e) => ids.has(e.item)).sort((x, y) => x.at - y.at), siteSupply };
+    snapshot = { items, events: events.filter((e) => ids.has(e.item)).sort((x, y) => x.at - y.at || x.id.localeCompare(y.id) || x.item.localeCompare(y.item)), siteSupply };
     return snapshot;
   }
 
