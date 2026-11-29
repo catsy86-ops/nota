@@ -244,6 +244,8 @@ Skrypt `ksef-server/scripts/smoke.mjs`, uruchamiany ręcznie z tokenem testowym,
 
 Wyniki dopisać do tego dokumentu w miejscu znaczników **[TEST]**.
 
+Skrypt: `ksef-server/scripts/smoke.mjs` (2026-11-29; punkty 1–5 i 8 automatycznie, 6–7 ręcznie — patrz komentarz w pliku). F-10 rozstrzygnięte ze schematu (ciągła numeracja zgodna), F-11 czeka na księgową albo wynik punktu 7.
+
 ## 12. Etapy i zlecenia
 
 | # | Zlecenie | Dla | Rozmiar |
