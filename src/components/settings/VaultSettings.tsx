@@ -199,7 +199,7 @@ function ForeignVaultRecover() {
         Na tym urządzeniu był inny skarbiec. Podaj jego hasło albo kod awaryjny, żeby odzyskać {offer.notes} {pluralPl(offer.notes, ["notatkę", "notatki", "notatek"])}.
       </p>
       <p className="text-2xs text-muted-foreground">
-        Nie podawaj hasła, które zmieniono, bo mogło wyciec — dopóki tamten klucz jest zapamiętany (do 180 dni), to hasło znowu pozwala zmieniać te notatki.
+        Nie podawaj hasła, które zmieniono, bo mogło wyciec — dopóki tamten klucz jest zapamiętany (do 180 dni), to hasło znowu pozwala zmieniać te notatki. Zwykła zmiana hasła skarbca usuwa zapamiętany klucz.
       </p>
       {offer.withRecovery && (
         <Segmented label="Czym odzyskać" value={mode} onChange={(v) => { setMode(v); setSecret(""); }}

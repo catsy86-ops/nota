@@ -1253,7 +1253,9 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     const docKeys = new Set(cleaned.valid.map((e) => retiredMapKey(e.epoch, e.fp)));
     const chainOld = [...cleaned.valid, ...(await localChain(oldKey, fromFp, docKeys))];
     const chainNext: RetiredKey[] = [];
-    for (const e of limitRetired(chainOld).kept) if (chain.keepRekey || e.src === "foreign") chainNext.push(await rewrapRetired(oldKey, created.dataKey, e));
+    // Decyzja właściciela 2026-11-29 (przegląd K4, M-2): zwykła zmiana hasła nie zachowuje żadnego starego klucza —
+    // także `foreign` (drugi skarbiec); reset kodem awaryjnym zachowuje wszystkie (KR-6).
+    if (chain.keepRekey) for (const e of limitRetired(chainOld).kept) chainNext.push(await rewrapRetired(oldKey, created.dataKey, e));
     if (chain.keepRaw) {
       // Zegar spóźniony względem urządzenia, które pisało starsze wpisy, nie może wypchnąć właśnie wycofanego klucza z limitu.
       const retiredAt = Math.max(now(), ...chainNext.map((e) => e.retiredAt + 1));

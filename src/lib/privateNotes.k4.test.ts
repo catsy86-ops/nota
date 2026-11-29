@@ -126,3 +126,15 @@ describe("K4 — dwa skarbce offline", () => {
     expect(localStorage.getItem("kaczy.vault.foreignAttempts.v1")).toBeNull();
   });
 });
+
+describe("K4 — decyzja 2026-11-29: zwykła zmiana hasła usuwa wpis foreign", () => {
+  it("po odzysku drugiego skarbca zwykła zmiana hasła nie zachowuje jego klucza; notatka zostaje czytelna (przeszyfrowana)", async () => {
+    const d = await lostVault();
+    await d.pn.recoverForeign({ password: PW_HERE });
+    await d.pn.flush();
+    expect(d.store.getRetiredEntries()).toHaveLength(1);
+    await d.pn.changePassword(PW_THERE, "nowe-hasło-po-odzysku-9");
+    expect(d.store.getRetiredEntries()).toHaveLength(0);
+    expect(d.pn.peek(d.id)?.content).toBe("z tego urządzenia");
+  });
+});
