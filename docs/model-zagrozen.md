@@ -1,6 +1,6 @@
 # Model zagrożeń
 
-Stan: 2026-11-29 (skarbiec po przeglądzie końcowym K7). Źródła: `docs/plan-security-2026-11-15.md` (§1a — weryfikacja z kodem), `docs/plan-skarbiec-krypto-2026-11-15.md` (§5a). Zgłaszanie błędów: [`SECURITY.md`](../SECURITY.md).
+Stan: 2026-11-29 (skarbiec po przeglądzie końcowym K7). Źródła: `docs-zrobione/plan-security-2026-11-15.md` (§1a — weryfikacja z kodem), `docs/plan-skarbiec-krypto-2026-11-15.md` (§5a). Zgłaszanie błędów: [`SECURITY.md`](../SECURITY.md).
 
 ## 1. Co chronimy
 

@@ -7,7 +7,7 @@ Plany, w których cały kod jest zrobiony (stan 2026-11-25). Zostają w repozyto
 | `plan-analizator-planow-2026-11-01.md`, `zadanie-analizator-planow-2026-10-29.md` | prawdziwy zrzut DWG |
 | `plan-cwiczenia-2026-10-25.md` | — (kontynuacja: `docs/plan-cwiczenia-2026-11-15.md`) |
 | `plan-dane-yjs-2026-10-25.md` | opcjonalny test migracji na prawdziwych kopiach |
-| `plan-dlugi-2026-10-25.md` | QA telefonu, 3.5 (D-3) — kontynuacja: `docs/plan-dlugi-2026-11-15.md` |
+| `plan-dlugi-2026-10-25.md` | QA telefonu, 3.5 (D-3) — kontynuacja: `docs-zrobione/plan-dlugi-2026-11-15.md` |
 | `plan-dzialy-2026-10-22.md` | — (rozpisany na plany działów z 25.10) |
 | `plan-dzis-2026-10-25.md` | 3.4 (D-3), QA telefonu |
 | `plan-fab-termin-2026-10-29.md` | QA telefonu |
@@ -28,3 +28,7 @@ Plany, w których cały kod jest zrobiony (stan 2026-11-25). Zostają w repozyto
 | `plan-ui-ux-qol-2026-10-25.md` | częściowe 2.3/2.7/2.8/4.2 przejęte przez plany ruchu i warstwy wizualnej; QA telefonu |
 | `plan-wyceny-klienci-2026-11-13.md` | QA telefonu |
 | `plan-wyglad-2026-11-01.md` | QA telefonu, decyzja o zwinięciu „Osobiste” |
+| `plan-security-2026-11-15.md` | punkty zależne od hostingu i decyzji SE-1/SE-3 (S1.8, S2.4, S4.1, S4.2, S4.9–S4.11) |
+| `plan-architektura-2026-11-15.md` | A4.7, A5.5 (Stryker i `knip` uruchamia właściciel) |
+| `plan-qol-platforma-2026-11-15.md` | Q3.9 (dane `usage.ts` są tylko na telefonie), Q4.4 (hosting) |
+| `plan-dlugi-2026-11-15.md` | DL-2 (czy właściciel dzieli rachunki — Etap 3 Długów) |

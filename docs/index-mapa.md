@@ -1,6 +1,6 @@
 # Mapa odpowiedzialności `src/pages/Index.tsx`
 
-A2.1 planu `docs/plan-architektura-2026-11-15.md`. Stan na 2026-11-23 (1000 linii, ok. 60 wywołań hooków). Mapa jest podstawą
+A2.1 planu `docs-zrobione/plan-architektura-2026-11-15.md`. Stan na 2026-11-23 (1000 linii, ok. 60 wywołań hooków). Mapa jest podstawą
 A2.2–A2.4: mówi, co można wynieść bez zmiany zachowania i co komu podaje dane. Numery linii są orientacyjne.
 
 ## 1. Grupy

@@ -1,6 +1,6 @@
 # Wdrożenie serwerów: przekaźnik i powiadomienia
 
-Procedury do punktów S4.5, S4.6 i S4.8 z `docs/plan-security-2026-11-15.md`. Opis serwerów i zmiennych środowiska jest w `relay-server/README.md` i `push-server/README.md`.
+Procedury do punktów S4.5, S4.6 i S4.8 z `docs-zrobione/plan-security-2026-11-15.md`. Opis serwerów i zmiennych środowiska jest w `relay-server/README.md` i `push-server/README.md`.
 
 ## Dzienniki (S4.5)
 

@@ -9,7 +9,7 @@ import type { Note } from "@/lib/types/note";
 import { loadNoteReader } from "./indexViews";
 
 /**
- * A2.2 (`docs/plan-architektura-2026-11-15.md`, mapa w `docs/index-mapa.md`): efekty `Index` bez własnego widoku,
+ * A2.2 (`docs-zrobione/plan-architektura-2026-11-15.md`, mapa w `docs/index-mapa.md`): efekty `Index` bez własnego widoku,
  * montowane obok widoków wzorem `PushScheduleSync`. Każdy renderuje `null` i robi jedną rzecz.
  */
 

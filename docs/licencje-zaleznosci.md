@@ -1,6 +1,6 @@
 # Licencje zależności produkcyjnych (S5.7, 2026-11-24)
 
-Jednorazowy spis z planu bezpieczeństwa (`docs/plan-security-2026-11-15.md`, S5.7). Źródło: pole `license` w `package-lock.json` aplikacji, `push-server` i `relay-server`, bez pakietów `dev`. Braki w polu `license` sprawdzone w plikach licencji pakietów. Spis opisuje stan z 2026-11-24. Przy nowej zależności z licencją spoza listy „bez uwag” dopisz ją tutaj.
+Jednorazowy spis z planu bezpieczeństwa (`docs-zrobione/plan-security-2026-11-15.md`, S5.7). Źródło: pole `license` w `package-lock.json` aplikacji, `push-server` i `relay-server`, bez pakietów `dev`. Braki w polu `license` sprawdzone w plikach licencji pakietów. Spis opisuje stan z 2026-11-24. Przy nowej zależności z licencją spoza listy „bez uwag” dopisz ją tutaj.
 
 ## Podsumowanie
 

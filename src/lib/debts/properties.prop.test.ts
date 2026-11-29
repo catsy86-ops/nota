@@ -5,7 +5,7 @@ import { createYDebts } from "./yDebts";
 import { balances, personKey, type DebtEntry, type DebtKind } from "./model";
 
 /**
- * L1.2 (`docs/plan-dlugi-2026-11-15.md`): saldo nie zależy od kolejności wpisów, a „Cofnij” po usunięciu i po zmianie
+ * L1.2 (`docs-zrobione/plan-dlugi-2026-11-15.md`): saldo nie zależy od kolejności wpisów, a „Cofnij” po usunięciu i po zmianie
  * nazwy osoby przywraca stan co do wpisu. Scalenie dwóch dokumentów w obie strony sprawdza zestaw zbieżności
  * (`convergence.prop.test.ts`).
  */

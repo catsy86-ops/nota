@@ -1,6 +1,6 @@
 # Reagowanie na incydenty
 
-Procedury do punktu S6.1 z `docs/plan-security-2026-11-15.md`. Zagrożenia i granice zaufania opisuje `docs/model-zagrozen.md`, a wdrożenie i wycofanie serwerów `deploy/README.md`. Nazwy przycisków są takie jak w aplikacji 2026-11-25. Jeśli się zmienią, popraw ten plik.
+Procedury do punktu S6.1 z `docs-zrobione/plan-security-2026-11-15.md`. Zagrożenia i granice zaufania opisuje `docs/model-zagrozen.md`, a wdrożenie i wycofanie serwerów `deploy/README.md`. Nazwy przycisków są takie jak w aplikacji 2026-11-25. Jeśli się zmienią, popraw ten plik.
 
 ## Zgubiony albo skradziony telefon
 
