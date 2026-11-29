@@ -42,7 +42,7 @@ Otwarte pytania i zadania odłożone na później. Źródło: plan Praca (`docs-
 
 ### Czeka na datę albo odpowiedź
 - [ ] **Skarbiec K6.3** (szyfrowane pliki) — warunki §4.5, najwcześniej ~2026-12-20 (30 dni od K0 i D4.1).
-- [ ] **DL-2:** czy dzielisz rachunki z kimś? Tak → Długi Etap 3, nie → wypada.
+- [x] **DL-2:** rozstrzygnięte 2026-11-29 — nie, Etap 3 Długów (wspólne wydatki) wypada.
 - [ ] Wyjaśnić, co znaczyło „my.3 ok” (zapytanie bez odpowiedzi).
 - [ ] **Faza 5 i B6 Pracy na budowie** — potrzebne liczby z pomiarów B0.2/B0.3 i Plan-nowy 3.5 (nie ma ich w repo).
 

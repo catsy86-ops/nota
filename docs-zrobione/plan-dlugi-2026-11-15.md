@@ -48,7 +48,9 @@ Czego nie ma (sprawdzone w `src/lib/debts/` i `DebtsView.tsx`):
 | L2.3 ✅ 2026-11-26 | **Dane do przelewu.** Opcjonalny numer konta i telefon do BLIK-a z ustawień (dla Pracy są już w `companyPrefs.ts`; tu osobne, prywatne pole) dopisywane do wiadomości. | S |
 | L2.4 ✅ `2a2cf5d0` 2026-11-18 | **Zaległe na Dziś.** Termin zwrotu po dacie pokazuje się na Dziś jako „Ania: 300 zł, 5 dni po terminie” z akcjami „Oddane” i „Przypomnij”. Sprawdzić, co już daje notatka z etykietą `długi`, i nie dublować. | S |
 
-## Etap 3: wspólne wydatki
+## Etap 3: wspólne wydatki — WYPADA (DL-2 = nie, 2026-11-29)
+
+> Decyzja (właściciel zlecił wybór): nie budujemy. Brak wniosku o dzielenie rachunków, plan sam wyklucza grupy wyjazdowe, a funkcja dodałaby nowe pole w danych (`groupId`). Odwracalne: gdyby potrzeba się pojawiła, L3.1 i L3.2 są opisane niżej, a Z-17.2 część „grupa” w `docs/plan-zgodnosc-i-obieg.md` §2.3.
 
 | Nr | Punkt | Rozmiar |
 |---|---|---|
@@ -77,11 +79,11 @@ Bez „grup wyjazdowych” i upraszczania długów między wieloma osobami — t
 ## Decyzje właściciela
 
 - **DL-1:** raty — jedna notatka z serią miesięczną (zalecane) czy osobna notatka na każdą ratę.
-- **DL-2:** wspólne wydatki — czy w ogóle potrzebne.
+- **DL-2:** wspólne wydatki — **nie** (2026-11-29, Etap 3 wypada).
 - **DL-3:** waluta (L5.1) — tak czy nie.
 
 ## Kolejność i narzędzia
 
-Etap 1 → L2.4, L2.2, L2.3 (małe, od razu przydatne) → L2.1 → Etap 4 → Etap 3 po DL-2.
+Etap 1 → L2.4, L2.2, L2.3 (małe, od razu przydatne) → L2.1 → Etap 4 → Etap 3 wypadł (DL-2 = nie).
 
 Skill `frontend-design` przed zmianami wyglądu; `security-reviewer` przy L4.3 (zdjęcia w synchronizacji) i L2.3 (numer konta w kopii zapasowej); `e2e/a11y.spec.ts` przed zamknięciem; kopia zapasowa — każde nowe pole dopisać w `noteSchema.ts` i sprawdzić w `fullBackup.test.ts`; opis w `opis.md`.

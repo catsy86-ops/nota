@@ -31,4 +31,4 @@ Plany, w których cały kod jest zrobiony (stan 2026-11-25). Zostają w repozyto
 | `plan-security-2026-11-15.md` | punkty zależne od hostingu i decyzji SE-1/SE-3 (S1.8, S2.4, S4.1, S4.2, S4.9–S4.11) |
 | `plan-architektura-2026-11-15.md` | A4.7, A5.5 (Stryker i `knip` uruchamia właściciel) |
 | `plan-qol-platforma-2026-11-15.md` | Q3.9 (dane `usage.ts` są tylko na telefonie), Q4.4 (hosting) |
-| `plan-dlugi-2026-11-15.md` | DL-2 (czy właściciel dzieli rachunki — Etap 3 Długów) |
+| `plan-dlugi-2026-11-15.md` | — (DL-2 rozstrzygnięte 2026-11-29: Etap 3 wspólne wydatki wypada) |

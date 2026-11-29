@@ -167,7 +167,7 @@ Wołana po każdej zmianie wpisów osoby, która ma plan (dodanie, edycja, usuni
 
 **Brzegi:** usunięcie pożyczki → plan usuwany w tej samej transakcji (§1.4, zasada 2), notatka jak dziś (pytanie przy `dueNoteId`). Zmiana nazwy albo łączenie osób → plan wisi na `entryId`, zaliczenie liczy się po nowej osobie; po łączeniu dwóch osób stan rat może się zmienić (spłaty jednej pokrywają dług drugiej) — to poprawne i zgodne z saldem. Zmiana kwoty pożyczki → raty przeliczone; jeśli `paid` przekracza nową kwotę, plan jest `finished`.
 
-### 2.3 Grupa „Zapłaciłem za…” (L3.1) — tylko przy DL-2 = tak
+### 2.3 Grupa „Zapłaciłem za…” (L3.1) — tylko przy DL-2 = tak (DL-2 = nie, 2026-11-29: nie budować)
 
 **Dane.** Mapa `debtGroups`, klucz `g-<uuid>`: `{ id, note, total, at, created, members: Array<{ entryId; person; amount }> }`. Rekord zapisywany raz, potem tylko skracany przy „Cofnij”. `members` to migawka z chwili utworzenia — służy do sprawdzenia, czy wpis się zmienił.
 
