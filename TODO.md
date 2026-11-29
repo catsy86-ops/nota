@@ -31,3 +31,34 @@ Otwarte pytania i zadania odłożone na później. Źródło: plan Praca (`docs-
 - [ ] Cykl 4 — telefon: jedna sesja QA (H4.2, H6.1, H6.2, Długi Etap 5, Wygląd Faza 8, motywy, udostępnianie 5.3, DWG, Terminy 3.2, Skrzynka 2.5); wdrożenie push po decyzji o hostingu
 - [ ] **KSeF Etap 2 (odłożone 2026-11-12 decyzją właściciela):** osobny `ksef-server/` (token KSeF tylko po stronie serwera, kolejka dosłania, status po hashu). Wymaga decyzji o hostingu i tokenu testowego KSeF; przed startem sprawdzić w Dz.U., czy kary KSeF odroczono do 2028. Szczegóły: `docs/ksef-integracja-2026-11-11.md`. Etap 1 (wystawianie, PDF z QR, korekty, zaszyfrowany eksport) zrobiony.
 - [ ] Decyzje właściciela: H-1, H-6, D-3, P0.2, Skarbiec 1.2 cz. 2, C-1, K-4, „Gotowe kończy serię”, hosting, zapis „Mój N”
+
+## Na później — stan 2026-11-29 (master = wip = 6027c47c)
+
+### KSeF Etap 2 (serwer wysyłkowy, `docs/plan-ksef-etap2.md`) — czeka na właściciela
+- [ ] **Token testowy KSeF** (środowisko testowe, uprawnienie `InvoiceWrite`) + testowy NIP + faktura XML z aplikacji (NIP sprzedawcy = testowy), najlepiej druga z `P_1` = wczoraj. Uruchomić: `KSEF_NIP=… KSEF_TOKEN_FILE=… node ksef-server/scripts/smoke.mjs faktura.xml [wczoraj.xml]`; wynik wkleić do sesji (E2.0 — wpisać w miejsca [TEST] planu).
+- [ ] Po wynikach E2.0: E2.1 (`core.js`) → E2.2 (`ksefClient.js`) → E2.3 (`server.js`) ∥ E2.4 (aplikacja) → E2.5 (przegląd `security-reviewer`) → E2.6 (README, ADR-8). Kolejność sztywna do E2.2.
+- [ ] D-K3 u księgowej (wysyłka faktury z wczorajszą datą — KSeF oznacza ją jako offline); F-11 (korekta do korekty: do której faktury odnosi się `DaneFaKorygowanej`).
+- [ ] D-K4: serwer lokalnie (wysyłka tylko przy włączonym komputerze); hosting i zmiana ADR-4 dopiero, gdy to za mało (to samo blokuje S4.x i G4.1).
+
+### Czeka na datę albo odpowiedź
+- [ ] **Skarbiec K6.3** (szyfrowane pliki) — warunki §4.5, najwcześniej ~2026-12-20 (30 dni od K0 i D4.1).
+- [ ] **DL-2:** czy dzielisz rachunki z kimś? Tak → Długi Etap 3, nie → wypada.
+- [ ] Wyjaśnić, co znaczyło „my.3 ok” (zapytanie bez odpowiedzi).
+- [ ] **Faza 5 i B6 Pracy na budowie** — potrzebne liczby z pomiarów B0.2/B0.3 i Plan-nowy 3.5 (nie ma ich w repo).
+
+### Do zrobienia przez właściciela
+- [ ] **A4.7 / A5.5:** uruchomić Stryker i `knip` (`npx -y` blokowane u mnie), potem raport i usunięcia.
+- [ ] Próba C4.5 na telefonie: włączyć „Etykieta ze zdjęcia w Diecie”, sfotografować tabelę wartości odżywczych (tryb OCR dobrany do planów — może nic nie znaleźć).
+- [ ] Ręczne QA telefonu po zmianach z 29.11 (menu dolne PWA, Skarbiec K7).
+
+### Kod do zrobienia
+- [ ] **C5.1** Health Connect (wtyczka natywna do APK).
+- [ ] **Skarbiec 3.3** (szyfrowane obrazy i załączniki) — po K6.3.
+- [ ] **W0.1:** pisemny komentarz do zrzutów (po 3 zdania: główne / przeszkadza / niespójne) w `docs/wyglad-przeglad/`.
+- [ ] **Z-11 pkt 4**, Praca gr. 2–3 i notatki w zestawie zbieżności.
+- [ ] Dziś 3.4 (czeka na D-3), P4.1/P4.4/P4.6 (źródła od właściciela).
+
+### Weryfikacja, której nie robiłem
+- [ ] Pełny `vitest run` i pełne e2e po zmianach z 29.11 (C4.5, Z-2.4, macierz `@visual`); w pełnym przebiegu bywa niestabilny `yjsStore.chunked` („porcje maleją”, test czasowy — poluzować).
+- [ ] Przegląd `simplify` / `code-review` na diffie ostatnich commitów (K7, C4.5, Z-2.4).
+- [ ] Zrzut `praca-wycena` jest po przewinięciu do dokumentu (kadr ze środka strony) — rozważyć wersję bez przewijania.
