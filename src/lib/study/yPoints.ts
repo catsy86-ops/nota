@@ -49,7 +49,7 @@ export function createYPoints(doc: Y.Doc) {
       // Punkt bez pomieszczenia (usunięte na drugim telefonie) nie jest pokazywany.
       // Remis `order` (punkty dodane naraz na dwóch telefonach) rozstrzyga id — inaczej kolejność zależy od urządzenia.
       s.points = s.points.filter((p) => rooms.has(p.room)).sort((a, b) => a.order - b.order || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-      s.rooms.sort((a, b) => a.order - b.order || a.name.localeCompare(b.name, "pl"));
+      s.rooms.sort((a, b) => a.order - b.order || a.name.localeCompare(b.name, "pl") || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
     }
     snapshot = out;
     return out;
