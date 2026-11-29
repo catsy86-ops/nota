@@ -2,7 +2,7 @@ import { isAttachmentSyncable, type Attachment } from "@/lib/attachments";
 import { journalRefsIn } from "@/lib/study/journalRefs";
 import { planRefsIn } from "@/lib/plans/planRefs";
 import { debtProofRefsIn } from "@/lib/debts/proofs";
-import { cleanVaultBlobs, vaultBlobRefsIn } from "@/lib/vaultFiles";
+import { cleanVaultBlobs, vaultBlobRefsIn } from "@/lib/vaultBlobRefs";
 import { plainAttachments } from "./codec";
 import type { StoreCtx } from "./context";
 

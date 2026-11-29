@@ -2,7 +2,7 @@ import * as Y from "yjs";
 import { looksLikeVaultToken } from "@/lib/vault";
 import { normalizeAttachments, type Attachment } from "@/lib/attachments";
 import { isDataUrl } from "@/lib/imageStore";
-import { cleanVaultBlobs } from "@/lib/vaultFiles";
+import { cleanVaultBlobs } from "@/lib/vaultBlobRefs";
 import type { Note, Folder, ChecklistItem } from "@/lib/types/note";
 import { logDiag } from "@/lib/diagnostics";
 import { NOTE_COVERS } from "@/lib/noteLook";

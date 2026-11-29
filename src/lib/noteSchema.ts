@@ -2,7 +2,7 @@ import { z } from "zod/mini";
 import type { Note, Folder, NoteColor, FolderColor, ChecklistItem } from "@/lib/types/note";
 import type { NoteVersion } from "@/lib/versionsStore";
 import { normalizeAttachments } from "@/lib/attachments";
-import { cleanVaultBlobs } from "@/lib/vaultFiles";
+import { cleanVaultBlobs } from "@/lib/vaultBlobRefs";
 import { NOTE_COVERS } from "@/lib/noteLook";
 import { cleanNoteProps, cleanPropDefs, type PropDef } from "@/lib/noteProps";
 

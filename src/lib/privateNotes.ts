@@ -21,8 +21,8 @@ import {
 } from "@/lib/vault";
 import { SKARBIEC } from "@/lib/storage/names";
 import { REMOTE_LIMITS } from "@/lib/safeProjection";
-import { hasVaultFiles, manifestRawRefs, mergeVaultManifests } from "@/lib/vaultFiles";
-import { expiredOrphans, type VaultGcView } from "@/lib/vaultBlobGc";
+import { expiredOrphans, hasVaultFiles, manifestRawRefs, mergeVaultManifests } from "@/lib/vaultBlobRefs";
+import type { VaultGcView } from "@/lib/vaultBlobGc";
 
 /**
  * Sesja skarbca i operacje na notatkach prywatnych.

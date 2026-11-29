@@ -3,7 +3,7 @@ import type { Note } from "@/lib/types/note";
 import { type YChecklistItem, FUTURE_CONTENT_KEY, yChecklistFromPlain, PRIVATE_META, type PrivateFields, plainFromYNote } from "./codec";
 import type { StoreCtx } from "./context";
 import { RETIRED_PREFIX } from "@/lib/vault";
-import { cleanVaultBlobs } from "@/lib/vaultFiles";
+import { cleanVaultBlobs } from "@/lib/vaultBlobRefs";
 import type { TextBase } from "../yTextEdit";
 
 /** `origin` transakcji sprzątania łańcucha (K3) — nie jest edycją użytkownika. */

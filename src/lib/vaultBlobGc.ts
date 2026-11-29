@@ -1,6 +1,7 @@
 import type { GcKeep } from "@/lib/imageStore";
 import { SKARBIEC } from "@/lib/storage/names";
-import { VAULT_ORPHAN_HOLD_MS, isVaultRecord } from "@/lib/vaultFiles";
+import { isVaultRecord } from "@/lib/vaultFiles";
+import { VAULT_ORPHAN_HOLD_MS, readOrphans } from "@/lib/vaultBlobRefs";
 
 /**
  * Odśmiecanie zaszyfrowanych plików skarbca (plan Skarbca — krypto, §4.2, K6.2).
@@ -55,16 +56,6 @@ export function planVaultGc(view: VaultGcView, prev: Readonly<Record<string, num
   return { used: new Set(view.manifestRefs), keep: (h, rec) => isVaultRecord(rec) && held.has(h), orphans };
 }
 
-function readOrphans(): Record<string, number> {
-  try {
-    const raw = JSON.parse(localStorage.getItem(SKARBIEC.orphanBlobs) ?? "{}") as unknown;
-    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
-    const out: Record<string, number> = {};
-    for (const [k, v] of Object.entries(raw)) if (/^[0-9a-f]{64}$/.test(k) && Number.isSafeInteger(v)) out[k] = v as number;
-    return out;
-  } catch { return {}; }
-}
-
 function writeOrphans(o: Record<string, number>): void {
   try {
     if (Object.keys(o).length) localStorage.setItem(SKARBIEC.orphanBlobs, JSON.stringify(o));
@@ -81,14 +72,4 @@ export async function vaultGcForRun(now = Date.now()): Promise<Pick<VaultGcPlan,
   const plan = planVaultGc(privateNotes.vaultGcView(), readOrphans(), now, (h) => yjsStore.images.has(h));
   writeOrphans(plan.orphans);
   return { used: plan.used, keep: plan.keep };
-}
-
-/**
- * Sieroty, których 30 dni minęło — posiadacz klucza usuwa je z `vaultBlobs` przy zapisie (przegląd K6.2, M-1), żeby
- * lista nie rosła bez końca. Sam blob kasuje dopiero odśmiecanie.
- */
-export function expiredOrphans(now = Date.now()): Set<string> {
-  const out = new Set<string>();
-  for (const [h, first] of Object.entries(readOrphans())) if (now - first >= VAULT_ORPHAN_HOLD_MS) out.add(h);
-  return out;
 }

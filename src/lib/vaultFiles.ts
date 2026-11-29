@@ -14,6 +14,13 @@
 import { MAX_PEER_BLOB_BYTES, safeMime, sha256Hex } from "./imageStore";
 import { ATTACHMENT_SYNC_MAX_BYTES } from "./attachments";
 import { IV_BYTES, VaultError, fromB64u, randomBytes, toB64u } from "./vault";
+import { MAX_VAULT_FILES_PER_NOTE, RAW_MAX, REF_RE, VAULT_BLOB_MIME } from "./vaultBlobRefs";
+
+// Listy blobów i stałe współdzielone są w lekkim `vaultBlobRefs.ts` (ścieżka startowa); tu — szyfrowanie i podgląd.
+export {
+  MAX_VAULT_BLOBS, MAX_VAULT_FILES_PER_NOTE, VAULT_BLOB_MIME, VAULT_ORPHAN_HOLD_MS, cleanVaultBlobs, hasVaultFiles,
+  manifestRawRefs, mergeVaultManifests, vaultBlobRefsIn,
+} from "./vaultBlobRefs";
 
 /** Nagłówek blobu: ASCII „NV1”. */
 export const VAULT_FILE_MAGIC = new Uint8Array([0x4e, 0x56, 0x31]);
@@ -22,11 +29,6 @@ const CEK_BYTES = 32;
 const TAG_BYTES = 16;
 /** Narzut blobu względem pliku: nagłówek + IV + znacznik GCM = 31 B. */
 export const VAULT_FILE_OVERHEAD = VAULT_FILE_MAGIC.length + IV_BYTES + TAG_BYTES;
-/**
- * Typ rekordu blobu skarbca w `imageStore` (K6.2). Jawny załącznik może zaczynać się od bajtów „NV1”,
- * więc blob skarbca rozpoznaje się po typie rekordu **i** nagłówku, nigdy po samym nagłówku.
- */
-export const VAULT_BLOB_MIME = "application/x-notki-vault";
 /** Typ odszyfrowanej miniatury — miniatura nie ma własnego `mime` w manifeście. */
 export const VAULT_THUMB_MIME = "image/webp";
 
@@ -35,8 +37,6 @@ export const VAULT_THUMB_MIME = "image/webp";
  * tyle przyjmuje drugie urządzenie); 64 KB to margines na narzut ramki P2P i przekaźnika.
  */
 export const MAX_VAULT_FILE_BYTES = MAX_PEER_BLOB_BYTES - 64 * 1024;
-/** KR-3: najwyżej 20 plików na notatkę. Łączny limit (`MAX_ATTACHMENTS_TOTAL_BYTES`) liczy `vaultFilesTotalBytes`. */
-export const MAX_VAULT_FILES_PER_NOTE = 20;
 /**
  * KR-3: jak jawne załączniki, blob do 2 MB jedzie do innych urządzeń, większy zostaje lokalnie. Rozstrzyga prawdziwa
  * długość blobu (`mayLeaveDevice` z `vaultBlobs` w `sizeCappedRefsIn`), nie `size` z manifestu — da się go podrobić,
@@ -46,10 +46,7 @@ export const VAULT_FILE_SYNC_MAX_BYTES = ATTACHMENT_SYNC_MAX_BYTES - VAULT_FILE_
 
 const NAME_MAX = 120;
 const MIME_MAX = 100;
-/** Ile surowych wpisów manifestu przenosimy przy zapisie (zgodność w przód, jak C-14). */
-const RAW_MAX = 64;
 const FALLBACK_NAME = "plik";
-const REF_RE = /^[0-9a-f]{64}$/;
 /** 32 B w base64url bez dopełnienia = 43 znaki. */
 const CEK_RE = /^[A-Za-z0-9_-]{43}$/;
 /**
@@ -288,93 +285,7 @@ export function vaultThumbToBlob(plain: Uint8Array): Blob {
   return new Blob([plain as BlobPart], { type: vaultPreviewType(VAULT_THUMB_MIME, plain) });
 }
 
-// ── K6.2: jawna lista blobów i odśmiecanie ───────────────────────────────────
-
-/**
- * Najwyżej tyle identyfikatorów w jawnym `vaultBlobs` notatki: plik i miniatura dla każdego z 20 plików. Niski limit
- * ogranicza, ile podrzuconych blobów jedna notatka może przytrzymać i wysłać (przegląd K6.2, L-5); bloby z manifestu
- * mają pierwszeństwo (`addVaultBlobs`).
- */
-export const MAX_VAULT_BLOBS = 2 * MAX_VAULT_FILES_PER_NOTE;
-/** Blob wymieniony w `vaultBlobs`, ale nieobecny w manifeście („plik bez opisu”), jest trzymany tyle od pierwszego wykrycia (§4.2). */
-export const VAULT_ORPHAN_HOLD_MS = 30 * 24 * 60 * 60 * 1000;
-
-/**
- * Jawne `vaultBlobs` z dokumentu albo kopii (niezaufane): tylko identyfikatory 64 hex, bez powtórzeń, najwyżej
- * `MAX_VAULT_BLOBS`. Zła wartość = pusta lista.
- */
-export function cleanVaultBlobs(raw: unknown): string[] {
-  if (!Array.isArray(raw)) return [];
-  const out = new Set<string>();
-  // Przegląd K6.2, L-6: milion błędnych wpisów nie jest przeglądany przy każdej zmianie notatek.
-  for (const r of raw.slice(0, 4 * MAX_VAULT_BLOBS)) {
-    if (out.size >= MAX_VAULT_BLOBS) break;
-    if (typeof r === "string" && REF_RE.test(r)) out.add(r);
-  }
-  return [...out];
-}
-
-/**
- * Bloby wskazane przez **surowy** manifest (także wpisy pominięte w `files`: ponad limit, powtórzone, bez klucza) —
- * odśmiecanie i odtwarzanie `vaultBlobs` liczą się z nimi, żeby wpis nowszego klienta nie stracił blobu.
- */
-export function manifestRawRefs(raw: unknown): string[] {
-  if (!Array.isArray(raw)) return [];
-  const refs = new Set<string>();
-  for (const x of raw.slice(0, RAW_MAX)) {
-    if (!x || typeof x !== "object" || Array.isArray(x)) continue;
-    const { blob, thumb } = x as Record<string, unknown>;
-    if (typeof blob === "string" && REF_RE.test(blob)) refs.add(blob);
-    const tb = thumb && typeof thumb === "object" ? (thumb as Record<string, unknown>).blob : undefined;
-    if (typeof tb === "string" && REF_RE.test(tb)) refs.add(tb);
-  }
-  return [...refs];
-}
-
-/**
- * Czy treść notatki ma manifest plików — wtedy np. zdjęcie blokady odmawia (§4.6). Każda wartość poza pustą tablicą
- * (także nieczytelna albo w nieznanym, nowszym kształcie) się liczy: zdjęcie blokady zgubiłoby klucze (przegląd K6.2, L-1).
- */
-export function hasVaultFiles(raw: unknown): boolean {
-  return raw !== undefined && !(Array.isArray(raw) && raw.length === 0);
-}
-
-/**
- * Manifest lokalnej edycji połączony z manifestem żetonu, który w międzyczasie przyszedł z innego urządzenia
- * (przegląd K6.2, M-3): lokalne wpisy najpierw, potem zdalne o nieznanym jeszcze `blob` — zapis „ostatni wygrywa”
- * nie może skasować klucza pliku dodanego gdzie indziej. Usunięcie pliku na jednym urządzeniu, równoległe z edycją
- * na drugim, wraca więc jako plik — lepiej niż utrata. `null` — brak zmian.
- */
-export function mergeVaultManifests(local: unknown, remote: unknown): unknown[] | null {
-  if (!Array.isArray(remote) || !remote.length) return null;
-  const base = Array.isArray(local) ? local : [];
-  const have = new Set(manifestRawRefs(base));
-  const extra = remote.filter((x) => {
-    const blob = x && typeof x === "object" && !Array.isArray(x) ? (x as Record<string, unknown>).blob : undefined;
-    return typeof blob === "string" && REF_RE.test(blob) && !have.has(blob);
-  });
-  if (!extra.length) return null;
-  return [...base, ...extra].slice(0, Math.max(base.length, RAW_MAX));
-}
-
 /** Rekord `imageStore` to blob skarbca: typ `VAULT_BLOB_MIME` **i** nagłówek `NV1` (przegląd K6.1, M-2). */
 export function isVaultRecord(rec: { type: string; bytes: ArrayBuffer }): boolean {
   return rec.type === VAULT_BLOB_MIME && isVaultFileBlob(new Uint8Array(rec.bytes, 0, Math.min(rec.bytes.byteLength, VAULT_FILE_OVERHEAD)));
-}
-
-type NotesDocLike = { getMap(name: string): { forEach(cb: (value: unknown) => void): void } };
-
-/**
- * Jawne `vaultBlobs` wszystkich notatek prywatnych w dokumencie (też w koszu) — do synchronizacji (`syncableRefs`,
- * `sizeCappedRefsIn`) i kopii. Typ strukturalny bez `yjs`, jak `planRefsIn`. Odśmiecanie NIE traktuje tej listy
- * jak odwołania na zawsze (pole jest jawne i niezaufane) — patrz `vaultBlobGc.ts`.
- */
-export function vaultBlobRefsIn(doc: NotesDocLike): Set<string> {
-  const refs = new Set<string>();
-  doc.getMap("notes").forEach((y) => {
-    const m = y as { get?(k: string): unknown } | null;
-    if (typeof m?.get !== "function" || m.get("locked") !== true) return;
-    for (const r of cleanVaultBlobs(m.get("vaultBlobs"))) refs.add(r);
-  });
-  return refs;
 }

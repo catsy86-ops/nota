@@ -1,7 +1,7 @@
 import { isImageRef, MAX_PEER_BLOB_BYTES } from "@/lib/imageStore";
 import { signatureRefsIn } from "@/lib/study/journalRefs";
 import { debtProofRefsIn } from "@/lib/debts/proofs";
-import { vaultBlobRefsIn } from "@/lib/vaultFiles";
+import { vaultBlobRefsIn } from "@/lib/vaultBlobRefs";
 
 type MapLike = { forEach(cb: (value: unknown, key: string) => void): void };
 
