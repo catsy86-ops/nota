@@ -175,7 +175,7 @@ test("klient w palecie poleceń otwiera zakładkę Klienci z jego kartą", async
   await whenSaved(page);
   await page.goto("/");
   await page.keyboard.press("Control+k");
-  await page.getByPlaceholder(/Szukaj|Wpisz/).first().fill("paletowy");
+  await page.getByRole("dialog").getByPlaceholder(/szukaj|wpisz|polec/i).fill("paletowy");
   await page.getByRole("option", { name: /Klient: Zenon Paletowy/ }).click();
   await expect(page).toHaveURL(/\/praca$/);
   await expect(page.getByTestId("client-card")).toBeVisible();

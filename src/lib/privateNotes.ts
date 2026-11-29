@@ -310,10 +310,14 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     try { return parseContent(await decryptNoteString(k, doc, id, sessionEpoch)).files; } catch { return undefined; }
   }
 
-  /** Ta sama sesja co przed `await`: klucz, brak blokady, nagłówek w dokumencie wciąż ten, z którym odblokowano. */
-  function sessionStill(k: CryptoKey, print0: string): boolean {
+  /**
+   * Ta sama sesja co przed `await`: klucz, brak blokady, nagłówek w dokumencie wciąż ten, z którym odblokowano.
+   * `duringLock`: zapis oczekujących zmian w trakcie blokady (`lock()` ustawia `locking` i dopiero robi `flush`) — klucz
+   * jeszcze jest ważny, więc zapis ma przejść; bez tego blokada skarbca gubiła niezapisane zmiany (e2e „2.2”).
+   */
+  function sessionStill(k: CryptoKey, print0: string, duringLock = false): boolean {
     const m = meta();
-    return key === k && !locking && sessionFingerprint === print0 && !!m && fingerprint(m) === print0;
+    return key === k && (duringLock || !locking) && sessionFingerprint === print0 && !!m && fingerprint(m) === print0;
   }
 
   function writeNow(id: string): Promise<void> {
@@ -332,7 +336,7 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
       if (!current || !store.isLocked(id)) return;
       // Przegląd poprawek K7, M-2: klucz albo nagłówek zmienił się w trakcie szyfrowania — żeton pod starym kluczem
       // nadpisałby notatkę czymś nieczytelnym. Zostaje „brudna”; zapis ponowi się z bieżącym kluczem.
-      if (!sessionStill(k, print0)) { if (key) schedule(id); return; }
+      if (!sessionStill(k, print0, true)) { if (key) schedule(id); return; }
       store.setVault(id, token);
       listBlobs(id, content, token, false);
       // Zmiana w trakcie szyfrowania zostaje „brudna” — kolejny zapis ją zabierze (z dołączonymi zdalnymi wpisami).

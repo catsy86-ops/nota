@@ -232,6 +232,21 @@ describe("K7 — styki etapów skarbca", () => {
     expect(check.peek(id)?.content).toBe("treść");
   });
 
+  it("regresja M-2: blokada skarbca zapisuje oczekującą edycję (flush w trakcie blokady nie jest odrzucany)", async () => {
+    const d = fresh();
+    await d.pn.setup(PW);
+    const versions = createVersionsStore(`vault.k7.lock.${crypto.randomUUID()}.`);
+    const slow = createPrivateNotes(d.store, { iterations: IT, minIterations: IT, writeDelayMs: 60_000, versions });
+    await slow.unlock(PW);
+    const id = (await slow.createNote(BASE))!;
+    d.store.patchNote(id, { content: "edycja przed blokadą" });
+    await slow.lock();
+    const check = d.make();
+    await check.unlock(PW);
+    expect(check.isUndecryptable(id)).toBe(false);
+    expect(check.peek(id)?.content).toBe("edycja przed blokadą");
+  });
+
   it("poprawki L-1: reset z ekranu blokady nie używa wpisu łańcucha po terminie 180 dni", async () => {
     const clock = { t: Date.now() };
     const store = createYjsStore(`vault-k7-ttl-${crypto.randomUUID()}`, createImageStore(`vault-k7-ttl-img-${crypto.randomUUID()}`));
