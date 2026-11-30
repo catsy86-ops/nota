@@ -57,7 +57,7 @@ Otwarte pytania i zadania odłożone na później. Źródło: plan Praca (`docs-
 - [ ] **C5.1** Health Connect: w kodzie zrobione (wtyczka, manifest, polityka, blok w Trening; `docs/plan-zdrowie-c51.md`). Zostaje budowa APK (`npm run build:android`) i próba na telefonie: zgoda, kroki, tętno, „Zapomnij dane”.
 - [ ] **Skarbiec 3.3** (szyfrowane obrazy i załączniki) — po K6.3.
 - [x] **W0.1:** arkusz przeglądu w `docs/wyglad-przeglad/README.md` (12 ekranów, Zeszyt jasny, telefon; 29.11). Wnioski do planu wyglądu: dwa wzorce przełączników, ucięty pasek zakładek Pracy i chipy Grafiku, ucięta podpowiedź terminu w edytorze.
-- [ ] Zestaw zbieżności notatek: zrobiony w podstawowym zakresie (29.11); zostają sesje edycji treści, skarbiec, właściwości, przypomnienia i `mergeSyncState` (`docs/opis/jakosc.md`).
+- [x] Zestaw zbieżności notatek: część 2 (2026-11-30, `convergence.notes2.prop.test.ts`) — sesje edycji, przypomnienia, właściwości, skarbiec w dokumencie, `mergeSyncState`; bez błędów. Zostaje tylko skarbiec z prawdziwym `privateNotes` na dwóch telefonach (razem z K8).
 - [ ] Dziś 3.4 (czeka na D-3), P4.1/P4.4/P4.6 (źródła od właściciela).
 
 ### Weryfikacja, której nie robiłem

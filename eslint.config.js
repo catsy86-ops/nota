@@ -63,6 +63,9 @@ export default tseslint.config(
       // Z-17.9: pomocnik zestawu zbieżności i jego test na atrapie — repliki to dokumenty Yjs.
       "src/test/convergence.ts",
       "src/test/convergence.test.ts",
+      // Zbieżność notatek (części 1 i 2): magazyn z mostkiem do repliki pomocnika.
+      "src/lib/convergence.notes.prop.test.ts",
+      "src/lib/convergence.notes2.prop.test.ts",
       "src/lib/imageSync.ts",
       "src/lib/imageSync.test.ts",
       "src/lib/shifts/yShifts.ts",
