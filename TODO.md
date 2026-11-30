@@ -24,7 +24,7 @@ Otwarte pytania i zadania odłożone na później. Źródło: plan Praca (`docs-
 
 ## Plan rozwoju i dopracowania (2026-11-03) — szczegóły w `Plan-nowy.md`
 
-- [ ] Ustalenia 7 agentów (inwentarz ×2, architektura, wydajność, bezpieczeństwo, testy, UX/a11y) dopisać do `Plan-nowy.md` §10 i poprawić kolejność cykli
+- [x] Ustalenia agentów w `Plan-nowy.md` §10: wpisane inwentarz ×2, bezpieczeństwo, wydajność i kolejność (§10.5); raporty architektury, testów i UX/a11y nie zostały zapisane i nie da się ich odtworzyć — zamknięte jako nieaktualne (Cykle 1–3 zrobione, 2026-11-30).
 - [x] Cykl 1 — porządek (zrobiony 2026-11-03, z CSP egzekwowanym): Status w planach Notatek/Ustawień/Powłoki, chwiejne testy ✅, `npm run check` ✅ (3 min), test zgodności danych ze starszą wersją ✅, zapas paczki ≥ 20 KB, porządek gałęzi, próg w CLAUDE.md
 - [x] Cykl 2 — działy bez decyzji (zweryfikowane w kodzie 2026-11-12: Skrzynka, Dziś, Terminy, Kalendarz/Grafik/Praca i Ćwiczenia bez otwartych punktów, które da się zrobić bez decyzji lub telefonu). Zostają: Dziś 3.4 (czeka na D-3), Skarbiec 3.3 (szyfrowane pliki, L, po przeglądzie bezpieczeństwa), G4.1 (push, hosting), P4.6 i P4.1/P4.4 (źródła od właściciela), cele dotyku 44 px i paleta w kontekście notatki (niesprawdzone)
 - [x] Cykl 3 — architektura i wydajność: 3.1–3.4 i 3.6 zrobione (2026-11-12, stan w `Plan-nowy.md` §5); 3.5 (`<Activity>`) czeka na pomiar pamięci na telefonie — przeniesione do Cyklu 4
