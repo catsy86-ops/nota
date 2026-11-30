@@ -24,7 +24,10 @@ export function Field({ label, optional, hint, error, unit, className, children 
   hint?: ReactNode;
   /** Ustawia `aria-invalid` i pojawia się nad podpowiedzią (podpowiedź zostaje — często mówi, jak naprawić). */
   error?: string | null;
-  /** Krótki przyrostek w polu (do 3 znaków: „zł”, „kg”, „min”); pole dostaje `pr-10`. Nie do `date`/`select` (ikona przeglądarki) ani długich jednostek. */
+  /**
+   * Krótki przyrostek w polu (do 3 znaków: „zł”, „kg”, „min”); pole dostaje `pr-10`, a przy `type="number"` traci strzałki
+   * przeglądarki (stałyby pod jednostką). Czytnik słyszy jednostkę przez `aria-describedby`. Nie do `date`/`select` ani długich jednostek.
+   */
   unit?: string;
   className?: string;
   children: (control: FieldControlProps) => ReactNode;
@@ -33,12 +36,13 @@ export function Field({ label, optional, hint, error, unit, className, children 
   const id = `${uid}-field`;
   const errorId = `${uid}-error`;
   const hintId = `${uid}-hint`;
-  const describedBy = [error && errorId, hint && hintId].filter(Boolean).join(" ");
+  const unitId = `${uid}-unit`;
+  const describedBy = [error && errorId, unit && unitId, hint && hintId].filter(Boolean).join(" ");
   const control: FieldControlProps = {
     id,
     ...(error ? { "aria-invalid": true as const } : null),
     ...(describedBy ? { "aria-describedby": describedBy } : null),
-    ...(unit ? { className: "pr-10" } : null),
+    ...(unit ? { className: "pr-10 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" } : null),
   };
   return (
     <div className={cn("space-y-1.5", className)}>
@@ -49,7 +53,7 @@ export function Field({ label, optional, hint, error, unit, className, children 
       {unit ? (
         <div className="relative">
           {children(control)}
-          <span aria-hidden className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground">{unit}</span>
+          <span id={unitId} className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground">{unit}</span>
         </div>
       ) : children(control)}
       {error && (

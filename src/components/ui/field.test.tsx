@@ -20,10 +20,11 @@ describe("Field", () => {
     expect(screen.getByText("Podaj kwotę")).toBeTruthy();
   });
 
-  it("jednostka to przyrostek poza etykietą i daje polu margines", () => {
+  it("jednostka to przyrostek poza etykietą, daje polu margines i opisuje pole dla czytnika", () => {
     render(<Field label="Kwota" unit="zł">{(c) => <Input {...c} />}</Field>);
-    expect(screen.getByLabelText("Kwota").className).toContain("pr-10");
-    expect(screen.getByText("zł").getAttribute("aria-hidden")).toBe("true");
+    const input = screen.getByLabelText("Kwota");
+    expect(input.className).toContain("pr-10");
+    expect(input.getAttribute("aria-describedby")).toBe(screen.getByText("zł").id);
   });
 
   it("dopisuje „(nieobowiązkowe)” do etykiety", () => {

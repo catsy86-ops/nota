@@ -229,7 +229,6 @@ function SetupForm({ onCreated }: { onCreated: (recoveryCode: string | null) => 
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const strength = passwordStrength(password);
-  const mismatch = confirm.length > 0 && confirm !== password;
   const canSubmit = strength.ok && password === confirm && ack && !busy;
   const hintId = useId();
   const missing = busy || canSubmit ? null
@@ -256,15 +255,7 @@ function SetupForm({ onCreated }: { onCreated: (recoveryCode: string | null) => 
     <form onSubmit={submit} className="space-y-3">
       <p className="text-sm text-muted-foreground">Jedno hasło chroni wszystkie prywatne notatki. Szyfrowanie dzieje się w tej przeglądarce (AES-256).</p>
       <NoRecoveryWarning />
-      <div className="space-y-1.5">
-        <Field label="Hasło skarbca">
-          {(c) => <Input {...c} type="password" autoFocus autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />}
-        </Field>
-        <StrengthMeter password={password} />
-      </div>
-      <Field label="Powtórz hasło" error={mismatch ? "Hasła się różnią." : null}>
-        {(c) => <Input {...c} type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />}
-      </Field>
+      <NewPasswordFields label="Hasło skarbca" confirmLabel="Powtórz hasło" autoFocus password={password} setPassword={setPassword} confirm={confirm} setConfirm={setConfirm} />
       <label className="flex items-start gap-2 text-sm">
         <Checkbox className="mt-0.5 coarse:h-6 coarse:w-6" checked={withRecovery} onCheckedChange={(v) => setWithRecovery(v === true)} />
         <span>Wygeneruj kod awaryjny <span className="text-muted-foreground">— pokażę go raz; pozwoli wrócić do notatek po zapomnieniu hasła.</span></span>
@@ -284,17 +275,20 @@ function SetupForm({ onCreated }: { onCreated: (recoveryCode: string | null) => 
 
 // ── zmiana hasła / reset kodem ────────────────────────────────────────────────
 
-function NewPasswordFields({ password, setPassword, confirm, setConfirm }: { password: string; setPassword: (v: string) => void; confirm: string; setConfirm: (v: string) => void }) {
+function NewPasswordFields({ label = "Nowe hasło", confirmLabel = "Powtórz nowe hasło", autoFocus, password, setPassword, confirm, setConfirm }: {
+  label?: string; confirmLabel?: string; autoFocus?: boolean;
+  password: string; setPassword: (v: string) => void; confirm: string; setConfirm: (v: string) => void;
+}) {
   const mismatch = confirm.length > 0 && confirm !== password;
   return (
     <>
       <div className="space-y-1.5">
-        <Field label="Nowe hasło">
-          {(c) => <Input {...c} type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />}
+        <Field label={label}>
+          {(c) => <Input {...c} type="password" autoFocus={autoFocus} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />}
         </Field>
         <StrengthMeter password={password} />
       </div>
-      <Field label="Powtórz nowe hasło" error={mismatch ? "Hasła się różnią." : null}>
+      <Field label={confirmLabel} error={mismatch ? "Hasła się różnią." : null}>
         {(c) => <Input {...c} type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />}
       </Field>
     </>
