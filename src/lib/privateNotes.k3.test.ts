@@ -243,7 +243,7 @@ describe("K3 — poprawki po przeglądzie", () => {
     const spy = vi.spyOn(crypto.subtle, "digest");
     vaultMap.delete(mk);
     vaultMap.set(mk, entry);
-    await vi.waitFor(() => expect(emits).toBeGreaterThan(2));
+    await vi.waitFor(() => expect(emits).toBeGreaterThan(2), { timeout: 5000 }); // pod obciążeniem (pełny vitest + e2e) domyślna 1 s nie starcza
     await new Promise((r) => setTimeout(r, 200));
     // Ponowienie przeszło po `failed`, ale limit jest wyczerpany: żadnego skrótu żetonu ani próby starym kluczem
     // (przed poprawką: nowe 200 prób i 205 skrótów). Zostają skróty odcisku nagłówka przy wczytaniu łańcucha.

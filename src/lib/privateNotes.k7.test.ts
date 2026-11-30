@@ -9,7 +9,7 @@ import { createYjsStore } from "@/lib/yjsStore";
 import { createPrivateNotes } from "@/lib/privateNotes";
 import { createVersionsStore } from "@/lib/versionsStore";
 import { createImageStore } from "@/lib/imageStore";
-import { readPrevHeaders, readVaultPin, rememberPrevHeader, writeVaultPin } from "@/lib/vaultPin";
+import { comparePin, readPrevHeaders, readVaultPin, rememberPrevHeader, writeVaultPin } from "@/lib/vaultPin";
 import { SKARBIEC } from "@/lib/storage/names";
 import { createVault, importDataKey, randomBytes, retiredMapKey, wrapRetired, type VaultMeta } from "@/lib/vault";
 import { VaultUnreadableError } from "@/lib/privateNotes";
@@ -267,12 +267,83 @@ describe("K7 — styki etapów skarbca", () => {
     const { meta } = await createVault(PW, { iterations: IT });
     writeVaultPin(meta);
     const pin = readVaultPin()!;
-    const other = (await createVault(PW2, { iterations: IT, epoch: 1 })).meta;
+    // Ten sam skarbiec po zmianie hasła: ten sam `vid` (K8), nowy klucz.
+    const other = (await createVault(PW2, { iterations: IT, epoch: 1, vid: meta.vid })).meta;
     expect(rememberPrevHeader(pin, other)).toBe(true);
     expect(readPrevHeaders()[0].successor).toBeUndefined();
     const successor = { ...other, epoch: 2 };
     expect(rememberPrevHeader(pin, successor)).toBe(true);
     expect(readPrevHeaders()).toHaveLength(1);
     expect(readPrevHeaders()[0].successor).toBe(true);
+  });
+
+  it("K8: inny skarbiec z wyższą epoką nie jest następcą — odzysk drugiego skarbca zostaje proponowany", async () => {
+    const { meta } = await createVault(PW, { iterations: IT });
+    writeVaultPin(meta);
+    const pin = readVaultPin()!;
+    expect(pin.vid).toBe(meta.vid);
+    const otherVault = (await createVault(PW2, { iterations: IT, epoch: 3 })).meta;
+    expect(otherVault.vid).not.toBe(meta.vid);
+    expect(rememberPrevHeader(pin, otherVault)).toBe(true);
+    expect(readPrevHeaders()[0].successor).toBeUndefined();
+  });
+
+  it("K8: ten sam `vid` przy równej albo niższej epoce nie jest następcą; zły `vid` w pinie jest pomijany", async () => {
+    const { meta } = await createVault(PW, { iterations: IT, epoch: 3 });
+    writeVaultPin(meta);
+    const pin = readVaultPin()!;
+    const same = (await createVault(PW2, { iterations: IT, epoch: 3, vid: meta.vid })).meta;
+    expect(rememberPrevHeader(pin, same)).toBe(true);
+    const lower = (await createVault(PW3, { iterations: IT, epoch: 2, vid: meta.vid })).meta;
+    expect(rememberPrevHeader(pin, lower)).toBe(true);
+    expect(readPrevHeaders().every((h) => !h.successor)).toBe(true);
+    localStorage.setItem(SKARBIEC.pin, JSON.stringify({ ...JSON.parse(localStorage.getItem(SKARBIEC.pin)!), vid: "zły" }));
+    expect(readVaultPin()!.vid).toBeUndefined();
+  });
+
+  it("K8: zmiana samego `vid` w dokumencie nie blokuje sesji ani nie zmienia werdyktu pinu; reset kodem zachowuje `vid`", async () => {
+    const d = fresh();
+    const { recoveryCode } = await d.pn.setup(PW);
+    const m0 = d.store.getVaultMeta() as VaultMeta;
+    d.store.setVaultMeta({ ...m0, vid: "A".repeat(22) });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(d.pn.isUnlocked()).toBe(true);
+    expect(comparePin(readVaultPin(), d.store.getVaultMeta() as VaultMeta)).toBe("same");
+    await d.pn.resetPasswordWithRecovery(recoveryCode!, PW2);
+    expect((d.store.getVaultMeta() as VaultMeta).vid).toBe("A".repeat(22));
+  });
+
+  it("K8: bez `vid` po którejś stronie (skarbiec sprzed K8) — dawna reguła z epoki", async () => {
+    const { meta } = await createVault(PW, { iterations: IT });
+    const { vid: _drop, ...old } = meta;
+    writeVaultPin(old);
+    const pin = readVaultPin()!;
+    expect(pin.vid).toBeUndefined();
+    const next = (await createVault(PW2, { iterations: IT, epoch: 2 })).meta;
+    expect(rememberPrevHeader(pin, next)).toBe(true);
+    expect(readPrevHeaders()[0].successor).toBe(true);
+  });
+
+  it("K8: zmiana hasła zachowuje `vid`; skarbiec sprzed K8 dostaje go przy zmianie; zły `vid` w dokumencie nie psuje odblokowania", async () => {
+    const d = fresh();
+    await d.pn.setup(PW);
+    const vid0 = (d.store.getVaultMeta() as VaultMeta).vid;
+    expect(vid0).toMatch(/^[A-Za-z0-9_-]{22}$/);
+    await d.pn.changePassword(PW, PW2);
+    expect((d.store.getVaultMeta() as VaultMeta).vid).toBe(vid0);
+    // Skarbiec sprzed K8: bez `vid` w dokumencie.
+    const { vid: _v, ...noVid } = d.store.getVaultMeta() as VaultMeta;
+    d.store.setVaultMeta(noVid);
+    const fresh2 = d.make();
+    await fresh2.unlock(PW2);
+    await fresh2.changePassword(PW2, PW3);
+    const vid1 = (d.store.getVaultMeta() as VaultMeta).vid;
+    expect(vid1).toMatch(/^[A-Za-z0-9_-]{22}$/);
+    expect(vid1).not.toBe(vid0);
+    // Zły kształt `vid` (insider) — metadane dalej poprawne, odblokowanie działa.
+    d.store.setVaultMeta({ ...(d.store.getVaultMeta() as VaultMeta), vid: 42 });
+    const fresh3 = d.make();
+    await fresh3.unlock(PW3);
+    expect(fresh3.isUnlocked()).toBe(true);
   });
 });

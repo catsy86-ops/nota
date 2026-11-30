@@ -1,4 +1,4 @@
-import { isValidMeta, KDF_ITERATIONS, MAX_KDF_ITERATIONS, type VaultMeta } from "@/lib/vault";
+import { isValidMeta, KDF_ITERATIONS, MAX_KDF_ITERATIONS, vaultIdOf, type VaultMeta } from "@/lib/vault";
 import { SKARBIEC } from "@/lib/storage/names";
 
 /**
@@ -18,6 +18,8 @@ export interface VaultPin {
    * i dławienie (P4). Pin sprzed K1 nie ma pola: zgodny przy pierwszym odczycie, uzupełniany po udanym odblokowaniu.
    */
   iter?: number;
+  /** K8: `vid` skarbca z chwili zapisu pinu — tylko do reguły następcy w `rememberPrevHeader`, nie do porównania pinu. */
+  vid?: string;
 }
 
 export type PinVerdict =
@@ -52,7 +54,8 @@ export function readVaultPin(): VaultPin | null {
     if (!r || typeof r.epoch !== "number" || typeof r.salt !== "string" || typeof r.wrapped !== "string" || typeof r.check !== "string") return null;
     // Pin sprzed tego pola nie ma `extra` — dostaje wartość, której nigdy nie da się porównać: następne
     // odblokowanie hasłem ustawia pin od nowa, a biometria czeka na hasło.
-    return { epoch: r.epoch, salt: r.salt, wrapped: r.wrapped, check: r.check, extra: typeof r.extra === "string" ? r.extra : "", ...(validIter(r.iter) ? { iter: r.iter } : {}) };
+    const vid = vaultIdOf(r);
+    return { epoch: r.epoch, salt: r.salt, wrapped: r.wrapped, check: r.check, extra: typeof r.extra === "string" ? r.extra : "", ...(validIter(r.iter) ? { iter: r.iter } : {}), ...(vid ? { vid } : {}) };
   } catch {
     return null;
   }
@@ -68,7 +71,8 @@ export function writeVaultPin(m: VaultMeta, { iterVerified = true }: { iterVerif
     const old = readVaultPin();
     const sameKey = !!old && old.salt === m.salt && old.wrapped === m.wrapped && old.check === m.check;
     const iter = iterVerified ? m.iter : sameKey ? old.iter : undefined;
-    localStorage.setItem(KEY, JSON.stringify({ epoch: m.epoch, salt: m.salt, wrapped: m.wrapped, check: m.check, extra: extraOf(m), ...(iter !== undefined ? { iter } : {}) }));
+    const vid = vaultIdOf(m);
+    localStorage.setItem(KEY, JSON.stringify({ epoch: m.epoch, salt: m.salt, wrapped: m.wrapped, check: m.check, extra: extraOf(m), ...(iter !== undefined ? { iter } : {}), ...(vid ? { vid } : {}) }));
   } catch {
     // Bez zapisu pin nie działa na tym urządzeniu — wykrywanie zmian jest wtedy słabsze, nie fałszywe.
   }
@@ -160,16 +164,29 @@ function writePrevHeaders(list: readonly PrevHeader[]): void {
  */
 export function rememberPrevHeader(pin: VaultPin | null, m: VaultMeta, now = Date.now()): boolean {
   if (!pin || (pin.salt === m.salt && pin.wrapped === m.wrapped && pin.check === m.check)) return true;
+  const successor = isSuccessor(pin, m);
   const list = readPrevHeaders();
   const i = list.findIndex((h) => headerKey(h) === headerKey(pin));
   if (i >= 0) {
     // Przegląd poprawek K7, L-2: wpis sprzed K7 bez flagi — dopisujemy ją, gdy teraz wiadomo, że to następca.
-    if (m.epoch > pin.epoch && !list[i].successor) writePrevHeaders(list.map((h, j) => (j === i ? { ...h, successor: true as const } : h)));
+    if (successor && !list[i].successor) writePrevHeaders(list.map((h, j) => (j === i ? { ...h, successor: true as const } : h)));
     return true;
   }
   if (list.length >= PREV_HARD_LIMIT) return false;
-  writePrevHeaders([...list, { epoch: pin.epoch, salt: pin.salt, wrapped: pin.wrapped, check: pin.check, extra: pin.extra, at: now, ...(pin.iter !== undefined ? { iter: pin.iter } : {}), ...(m.epoch > pin.epoch ? { successor: true as const } : {}) }]);
+  writePrevHeaders([...list, { epoch: pin.epoch, salt: pin.salt, wrapped: pin.wrapped, check: pin.check, extra: pin.extra, at: now, ...(pin.iter !== undefined ? { iter: pin.iter } : {}), ...(successor ? { successor: true as const } : {}) }]);
   return true;
+}
+
+/**
+ * Czy nagłówek z dokumentu to ten sam skarbiec po zmianie hasła (K8, przegląd 2026-11-30). Gdy oba mają `vid` — tylko
+ * przy równym `vid` i wyższej epoce; inny skarbiec z wyższą epoką nie jest już brany za następcę (K4 proponuje odzysk).
+ * Bez `vid` po którejś stronie (skarbiec sprzed K8, zmiana hasła w starszej wersji) — dawna reguła z samej epoki.
+ * `vid` jest jawny: podrobiony najwyżej ukryje propozycję K4 (jak dziś wysoka epoka), nie sprawi, że przyjmiemy stary klucz.
+ */
+function isSuccessor(pin: VaultPin, m: VaultMeta): boolean {
+  const mv = vaultIdOf(m);
+  if (pin.vid && mv) return pin.vid === mv && m.epoch > pin.epoch;
+  return m.epoch > pin.epoch;
 }
 
 /**

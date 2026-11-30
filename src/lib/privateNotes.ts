@@ -17,7 +17,7 @@ import {
   KDF_ITERATIONS, VaultError, createVault, decryptNoteString, encryptNoteStringV2, isValidMeta,
   unlockWithPassword, unlockWithRecovery, VAULT_VERSION, MAX_EPOCH, type VaultMeta,
   importDataKey, metaFingerprint, retiredMapKey, rewrapRetired, unwrapRawWithRecovery, wrapRetired,
-  limitRetired, openRetired, parseRetired, unwrapRetired, unwrapRawWithPasswordChecked, RETIRED_TTL_FAILED_MS, RETIRED_TTL_MS, retiredForBackup, type RetiredKey,
+  limitRetired, openRetired, parseRetired, vaultIdOf, unwrapRetired, unwrapRawWithPasswordChecked, RETIRED_TTL_FAILED_MS, RETIRED_TTL_MS, retiredForBackup, type RetiredKey,
 } from "@/lib/vault";
 import { SKARBIEC } from "@/lib/storage/names";
 import { REMOTE_LIMITS } from "@/lib/safeProjection";
@@ -1290,7 +1290,8 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     if (!dropUnreadable && (unsafe > 0 || (skipped.length > 0 && plain.size === 0))) throw new VaultUnreadableError(skipped);
     // Epoka ma górną granicę walidacji (K1) — nowy skarbiec ponad nią byłby odrzucony przy odczycie.
     if (m.epoch >= MAX_EPOCH) throw new Error("Osiągnięto limit zmian hasła tego skarbca");
-    const created = await createVault(newPassword, { iterations, withRecovery, epoch: m.epoch + 1 });
+    // K8: ten sam `vid` po zmianie hasła (skarbiec sprzed K8 dostaje nowy) — następca, nie „inny skarbiec”.
+    const created = await createVault(newPassword, { iterations, withRecovery, epoch: m.epoch + 1, vid: vaultIdOf(m) });
     const next = new Map<string, { expected: string; vault: string }>();
     for (const [id, p] of plain) next.set(id, { expected: p.expected, vault: await encryptNoteWrite(created.dataKey, p.json, id, created.meta.epoch) });
     // K2: przepakowanie łańcucha nowym kluczem (te same klucze mapy, nowe `iv`). Przegląd K7, M-1: z kopii lokalnej

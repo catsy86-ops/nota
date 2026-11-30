@@ -32,6 +32,8 @@ Wyjątki od zasady 5 są w `src/lib/docMapsInventory.test.ts` (`EXEMPT`) — ka�
 
 Granica (D1.4): klienci sprzed **2026-11-18** nie znają `docFormat` ani zachowywania pól. Zmiana niszcząca dla nich wymaga rejestru urządzeń (od 2026-11-19, `069616d6`) — bramka `writeFormatAllowed` liczy urządzenia z ostatnich 30 dni.
 
+Pola dodane bez zmiany `SCHEMA_VERSION` (starszy klient je przeżywa albo gubi bez szkody): `VaultMeta.vid` i `vid` w pinie `kaczy.vault.pin.v1` (K8, 2026-11-30) — starsza wersja zachowuje je przy dopisaniu passkeya (`{...meta}`), gubi przy zmianie hasła; brak `vid` = dawna reguła następcy w `rememberPrevHeader`.
+
 ### Kopia zapasowa i pliki wymiany
 
 | Plik | Pole wersji | Wersje | Reguła |

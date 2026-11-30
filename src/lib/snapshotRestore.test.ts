@@ -190,9 +190,14 @@ describe("restoreSnapshotCopies", () => {
 describe("vaultDiffers", () => {
   it("bez skarbca po obu stronach i ten sam skarbiec — nie; zmiana, założenie, usunięcie — tak", () => {
     expect(vaultDiffers(undefined, null)).toBe(false);
-    expect(vaultDiffers({ a: 1 }, { a: 1 })).toBe(false);
-    expect(vaultDiffers({ a: 1 }, { a: 2 })).toBe(true);
-    expect(vaultDiffers(null, { a: 1 })).toBe(true);
-    expect(vaultDiffers({ a: 1 }, null)).toBe(true);
+    const m = { v: 1, epoch: 1, salt: "S", iter: 1000, wrapped: "W", check: "C" };
+    expect(vaultDiffers(m, { ...m })).toBe(false);
+    expect(vaultDiffers(m, { ...m, wrapped: "W2", epoch: 2 })).toBe(true);
+    expect(vaultDiffers(null, m)).toBe(true);
+    expect(vaultDiffers(m, null)).toBe(true);
+  });
+  it("K8: passkey, kod awaryjny i `vid` nie zmieniają klucza — kopia nadal „ten sam skarbiec”", () => {
+    const m = { v: 1, epoch: 1, salt: "S", iter: 1000, wrapped: "W", check: "C" };
+    expect(vaultDiffers(m, { ...m, vid: "A".repeat(22), recovery: "R", passkeys: { salt: "P", entries: [] } })).toBe(false);
   });
 });

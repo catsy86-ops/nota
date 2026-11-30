@@ -205,6 +205,13 @@ export interface VaultMeta {
   passkeys?: PasskeyMeta;
   /** Licznik zmian klucza — inne urządzenie po zmianie hasła widzi, że jego sesja jest nieaktualna. */
   epoch: number;
+  /**
+   * K8 (2026-11-30): losowy identyfikator skarbca (16 B, base64url), stały przy zmianach hasła. Tylko do rozróżnienia
+   * „ten sam skarbiec po zmianie hasła” od „inny skarbiec” przy poprzednich nagłówkach (`rememberPrevHeader`). Jawny
+   * i nieuwierzytelniony — poza odciskami (`fingerprint`, `metaFingerprint`) i pinem `extra`; czytany przez `vaultIdOf`.
+   * Brak w skarbcach sprzed K8 (dostają go przy następnej zmianie hasła) i po zmianie hasła w starszej wersji.
+   */
+  vid?: string;
 }
 
 export interface CreatedVault {
@@ -231,11 +238,17 @@ export function isValidMeta(m: unknown): m is VaultMeta {
     && typeof x.epoch === "number" && Number.isSafeInteger(x.epoch) && x.epoch >= 1 && x.epoch <= MAX_EPOCH;
 }
 
+/** `vid` z metadanych, jeśli ma poprawny kształt; zły albo brak — `undefined` (nie unieważnia metadanych). */
+export function vaultIdOf(m: unknown): string | undefined {
+  const v = m && typeof m === "object" ? (m as { vid?: unknown }).vid : undefined;
+  return typeof v === "string" && /^[A-Za-z0-9_-]{22}$/.test(v) ? v : undefined;
+}
+
 /** Górna granica epoki z metadanych (K1). */
 export const MAX_EPOCH = 1_000_000;
 
 /** Nowy skarbiec (albo nowy klucz danych przy zmianie hasła). */
-export async function createVault(password: string, { iterations = KDF_ITERATIONS, withRecovery = true, epoch = 1 }: VaultOptions & { withRecovery?: boolean; epoch?: number } = {}): Promise<CreatedVault> {
+export async function createVault(password: string, { iterations = KDF_ITERATIONS, withRecovery = true, epoch = 1, vid }: VaultOptions & { withRecovery?: boolean; epoch?: number; /** Zmiana hasła: `vid` dotychczasowego skarbca; brak — nowy. */ vid?: string } = {}): Promise<CreatedVault> {
   const salt = randomBytes(SALT_BYTES);
   const raw = randomBytes(DK_BYTES);
   try {
@@ -250,7 +263,7 @@ export async function createVault(password: string, { iterations = KDF_ITERATION
       recoveryCode = encodeRecoveryCode(code);
       code.fill(0);
     }
-    return { meta: { v: 1, salt: toB64u(salt), iter: iterations, wrapped, check, ...(recovery ? { recovery } : {}), epoch }, dataKey, recoveryCode };
+    return { meta: { v: 1, salt: toB64u(salt), iter: iterations, wrapped, check, ...(recovery ? { recovery } : {}), epoch, vid: vid ?? toB64u(randomBytes(16)) }, dataKey, recoveryCode };
   } finally {
     raw.fill(0);
   }

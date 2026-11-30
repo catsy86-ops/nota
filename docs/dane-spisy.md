@@ -176,7 +176,7 @@ Bez wersji schematu są wszystkie bazy `idb-keyval` (zawsze wersja 1). `docFile.
 | `kaczy.vault.foreignAttempts.v1` | `lib/privateNotes.ts` (K4: próby hasła drugiego skarbca, wrażliwe) | — |
 | `kaczy.vault.autolock.v1` | `lib/storage/names.ts`, `lib/vaultAutoLock.ts` | tak |
 | `kaczy.vault.hiddenLock.v1` | `lib/storage/names.ts`, `lib/vaultAutoLock.ts` | tak |
-| `kaczy.vault.pin.v1` | `lib/vaultPin.ts` | — |
+| `kaczy.vault.pin.v1` | `lib/vaultPin.ts` (od K8 opcjonalne `vid`) | — |
 | `kaczy.vault.pin.prev.v1` | `lib/vaultPin.ts` (K1: poprzednie nagłówki skarbca, wrażliwe) | — |
 | `kaczy.vault.retired.v1` | `lib/privateNotes.ts` (K2: kopia lokalna łańcucha wycofanych kluczy, wrażliwe) | — |
 | `kaczy.vault.orphanBlobs.v1` | `lib/vaultBlobGc.ts`, `lib/vaultBlobRefs.ts` (K6.2: bloby plików skarbca bez wpisu w manifeście → data wykrycia, wrażliwe) | — |

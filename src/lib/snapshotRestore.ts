@@ -30,7 +30,16 @@ export interface SnapshotComparison {
   unchanged: SnapshotItem[];
 }
 
-const sameMeta = (a: unknown, b: unknown) => a !== undefined && a !== null && JSON.stringify(a) === JSON.stringify(b);
+/**
+ * Ten sam klucz skarbca: epoka, sól, opakowanie i `check` (jak odcisk sesji). Bez reszty pól — dopisany passkey, kod
+ * awaryjny czy `vid` (K8, jawne i nieuwierzytelnione) nie zmieniają klucza, więc nie blokują przywrócenia notatek prywatnych.
+ */
+const keyOf = (m: unknown): string | null => {
+  if (!m || typeof m !== "object") return null;
+  const x = m as Record<string, unknown>;
+  return JSON.stringify([x.epoch, x.salt, x.wrapped, x.check]);
+};
+const sameMeta = (a: unknown, b: unknown) => a !== undefined && a !== null && keyOf(a) === keyOf(b);
 
 /** Skarbiec w kopii inny niż obecny (zmiana hasła, założenie albo usunięcie skarbca po dniu kopii) — ostrzeżenie przy wymianie całego dokumentu. */
 export function vaultDiffers(snapshotVaultMeta: unknown, currentVaultMeta: unknown): boolean {
