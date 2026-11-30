@@ -287,6 +287,8 @@ for (const size of SIZES) {
         await form.getByLabel("Kwota", { exact: true }).fill("abc");
         await form.getByRole("button", { name: "Zapisz wpis" }).click();
         await expect(form.getByRole("alert")).toBeVisible();
+        // Wpisywanie przewinęło stronę — przy `fullPage` przyklejony nagłówek wypadłby w połowie zrzutu.
+        await page.evaluate(() => window.scrollTo(0, 0));
         await settle(page);
         await shoot(page, `formularz-dlugi-${size.name}-${tag}.png`);
       });
