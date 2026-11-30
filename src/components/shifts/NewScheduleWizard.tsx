@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Dialog, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ResponsiveDialogContent, ResponsiveDialogFooter } from "@/components/ui/responsive-dialog";
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
 import {
   addDefaultShiftTypes, applyPatternToStore, createSchedule, setActiveSchedule, setHourlyRate, setWorkSystem,
   type WorkSystem,
@@ -70,20 +71,19 @@ export function NewScheduleWizard({ open, onOpenChange }: { open: boolean; onOpe
 
         {step === 0 && (
           <div className="space-y-4">
-            <div className="space-y-1.5">
-              <label htmlFor="sched-name" className="ui-label">Nazwa</label>
-              <input id="sched-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="np. Budowa Lipowa" className={CONTROL} autoFocus />
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="sched-rate" className="ui-label">Stawka za godzinę (zł, nieobowiązkowa)</label>
-              <input id="sched-rate" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="np. 32" className={CONTROL} />
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="sched-system" className="ui-label">System czasu pracy</label>
-              <select id="sched-system" value={workSystem} onChange={(e) => setWorkSys(e.target.value as WorkSystem)} className={CONTROL}>
-                {(Object.keys(WORK_SYSTEM_LABELS) as WorkSystem[]).map((w) => <option key={w} value={w}>{WORK_SYSTEM_LABELS[w]}</option>)}
-              </select>
-            </div>
+            <Field label="Nazwa">
+              {(c) => <input {...c} value={name} onChange={(e) => setName(e.target.value)} placeholder="np. Budowa Lipowa" className={cn(CONTROL, c.className)} autoFocus />}
+            </Field>
+            <Field label="Stawka za godzinę" unit="zł" optional>
+              {(c) => <input {...c} inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="np. 32" className={cn(CONTROL, c.className)} />}
+            </Field>
+            <Field label="System czasu pracy">
+              {(c) => (
+                <select {...c} value={workSystem} onChange={(e) => setWorkSys(e.target.value as WorkSystem)} className={cn(CONTROL, c.className)}>
+                  {(Object.keys(WORK_SYSTEM_LABELS) as WorkSystem[]).map((w) => <option key={w} value={w}>{WORK_SYSTEM_LABELS[w]}</option>)}
+                </select>
+              )}
+            </Field>
           </div>
         )}
 

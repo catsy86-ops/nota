@@ -127,14 +127,12 @@ export function AddForm({ entries, addReminderNote, hidden, initialPerson, focus
       </div>
 
       <div className="grid gap-3 @md:grid-cols-[auto_1fr]">
-        <div className="space-y-1.5">
-          <label htmlFor={`${uid}-date`} className="ui-label">Dzień</label>
-          <Input id={`${uid}-date`} type="date" value={at} max={today} onChange={(e) => setPickedAt(e.target.value || null)} />
-        </div>
-        <div className="space-y-1.5">
-          <label htmlFor={`${uid}-note`} className="ui-label">Za co <span className="font-normal text-muted-foreground">(nieobowiązkowe)</span></label>
-          <Input id={`${uid}-note`} value={note} maxLength={DEBT_NOTE_MAX} placeholder="np. zaliczka na materiał" onChange={(e) => setNote(e.target.value)} />
-        </div>
+        <Field label="Dzień">
+          {(c) => <Input {...c} type="date" value={at} max={today} onChange={(e) => setPickedAt(e.target.value || null)} />}
+        </Field>
+        <Field label="Za co" optional>
+          {(c) => <Input {...c} value={note} maxLength={DEBT_NOTE_MAX} placeholder="np. zaliczka na materiał" onChange={(e) => setNote(e.target.value)} />}
+        </Field>
       </div>
 
       {hasDue(kind) && (
