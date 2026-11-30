@@ -25,7 +25,7 @@ async function addLent(page: Page, person: string, due?: string) {
   const form = await openDebtForm(page);
   await form.getByRole("radio", { name: "Pożyczyłem", exact: true }).click();
   await form.getByLabel("Kto").fill(person);
-  await form.getByLabel("Kwota (zł)").fill("120");
+  await form.getByLabel("Kwota", { exact: true }).fill("120");
   if (due) await form.getByLabel(/Termin zwrotu/).fill(due);
   await form.getByRole("button", { name: "Zapisz wpis" }).click();
   await expect(page.getByText(/Pożyczyłem: /).first()).toBeVisible();

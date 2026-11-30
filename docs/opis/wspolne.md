@@ -1050,3 +1050,12 @@ Plan: `docs-zrobione/plan-ui-motywy-2026-10-27.md`. Faza 0 porządkuje, jak skó
 - **Ograniczenia i pułapki:** plan wymieniał też listę zakupów w trybie „w sklepie”. Takiego trybu w aplikacji nie ma, więc nie ma czego podpiąć. Czytnik ma blokadę tylko w trybie prezentacji, bez osobnego przełącznika.
 - **Testy:** `src/hooks/useWakeLock.test.ts` (hook). Nowe wywołania to jedna linia z warunkiem. Testy `TrainingSection` i `CalculatorsSheet` przechodzą bez zmian (w jsdom brak `wakeLock`).
 - **Commit:** `22550d6c`, 2026-11-25.
+
+## Wspólne — pola formularzy: `Field` (W4.6, 2026-11-30)
+
+- **Co robi:** pole formularza ma jeden wygląd: etykieta nad polem, podpowiedź pod nim, błąd w jej miejscu z ikoną, jednostka (np. „zł”) wewnątrz pola po prawej. Błąd stoi przy właściwym polu, nie jako jeden akapit pod całym formularzem.
+- **Gdzie jest:** `src/components/ui/field.tsx` (`Field`, `FieldControlProps`); pierwsze użycie: `src/components/debts/AddForm.tsx` (Kto, Kwota, Liczba rat, Termin zwrotu / Pierwsza rata). Opis użycia: `docs/komponenty.md`.
+- **Jak działa:** dziecko `Field` to funkcja dostająca `id`, `aria-invalid`, `aria-describedby` (i `pr-10` przy jednostce); `Field` pilnuje powiązania etykiety i komunikatu z polem. Funkcja zamiast `cloneElement`, żeby `ref` i klasy pola zostały po stronie wywołującego.
+- **Ograniczenia i pułapki:** migracja tylko Długów/`AddForm`; reszta formularzy nadal ma ręczny `space-y-1.5` + `ui-label`. Zmiana etykiety „Kwota (zł)” → „Kwota” wymusiła poprawkę selektorów e2e (`debts-*.spec.ts`); `EditDebtForm` ma jeszcze starą etykietę. Zrzuty `@visual` formularza Długów do odświeżenia (`playwright.visual.config.ts`).
+- **Testy:** `src/components/debts/DebtsView.test.tsx`, `e2e/debts-due|payment|plan|rates.spec.ts` (zielone).
+- **Commit:** (uzupełnić po zatwierdzeniu), 2026-11-30.

@@ -23,7 +23,7 @@ test("długi: termin zwrotu tworzy notatkę z przypomnieniem w Terminach", async
   const form = await openDebtForm(page);
   await form.getByRole("radio", { name: "Pożyczyłem", exact: true }).click();
   await form.getByLabel("Kto").fill(person);
-  await form.getByLabel("Kwota (zł)").fill("120");
+  await form.getByLabel("Kwota", { exact: true }).fill("120");
   await form.getByLabel(/Termin zwrotu/).fill(due);
   await form.getByRole("button", { name: "Zapisz wpis" }).click();
   await expect(page.getByText(/Pożyczyłem: /).first()).toBeVisible();
@@ -37,7 +37,7 @@ test("długi: termin w przeszłości jest odrzucany", async ({ page }) => {
   const form = await openDebtForm(page);
   await form.getByRole("radio", { name: "Pożyczyłem", exact: true }).click();
   await form.getByLabel("Kto").fill("Przeszły");
-  await form.getByLabel("Kwota (zł)").fill("10");
+  await form.getByLabel("Kwota", { exact: true }).fill("10");
   await form.getByLabel(/Termin zwrotu/).fill("2020-01-01");
   await form.getByRole("button", { name: "Zapisz wpis" }).click();
   await expect(page.getByRole("alert")).toContainText("Termin zwrotu nie może być w przeszłości.");
@@ -50,7 +50,7 @@ async function addLentWithDue(page: import("@playwright/test").Page, person: str
   const form = await openDebtForm(page);
   await form.getByRole("radio", { name: "Pożyczyłem", exact: true }).click();
   await form.getByLabel("Kto").fill(person);
-  await form.getByLabel("Kwota (zł)").fill("120");
+  await form.getByLabel("Kwota", { exact: true }).fill("120");
   await form.getByLabel(/Termin zwrotu/).fill(due);
   await form.getByRole("button", { name: "Zapisz wpis" }).click();
   await expect(page.getByText(/Pożyczyłem: /).first()).toBeVisible();

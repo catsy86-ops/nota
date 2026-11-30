@@ -40,7 +40,7 @@ test("dane do przelewu: zły BLIK nie zapisuje, dobre dane zostają po przełado
   const form = await openDebtForm(page);
   await form.getByRole("radio", { name: "Pożyczyłem", exact: true }).click();
   await form.getByLabel("Kto").fill(person);
-  await form.getByLabel("Kwota (zł)").fill("50");
+  await form.getByLabel("Kwota", { exact: true }).fill("50");
   await form.getByRole("button", { name: "Zapisz wpis" }).click();
   await page.getByRole("button", { name: new RegExp(person) }).first().click();
   const toggle = page.getByTestId("debt-payment-toggle");

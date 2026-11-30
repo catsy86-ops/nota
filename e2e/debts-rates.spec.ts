@@ -16,7 +16,7 @@ test("raty: plan, „Rata wpłacona” z „Cofnij”, notatka w Terminach", asy
   if (!(await form.isVisible())) await page.getByRole("button", { name: /^(Nowy wpis|Dodaj pierwszy wpis)$/ }).first().click();
   await form.getByRole("radio", { name: "Pożyczyłem", exact: true }).click();
   await form.getByLabel("Kto").fill(person);
-  await form.getByLabel("Kwota (zł)").fill("600");
+  await form.getByLabel("Kwota", { exact: true }).fill("600");
   await form.getByLabel("W ratach (co miesiąc)").check();
   await form.getByLabel("Liczba rat").fill("6");
   await expect(form.getByText("Rata: 100,00 zł")).toBeVisible();

@@ -43,3 +43,9 @@ Każdy wykres stoi w `ChartFrame` (`ui/chart-frame.tsx`): `title`, `value` (suma
 ## Pusty stan (W5.4)
 
 `StatusPanel` + `Sketch` (`art/Sketch.tsx`): w liście działu `size="inline"` w obu. Rysunek to ścieżki z `lib/emptyGlyphs.ts` (viewBox 120×84, kończy się nad liniami kartki na y=72). Jedno zdanie w `title`, opcjonalny `description`, jedna akcja główna (`Button` domyślny), najwyżej jedna zapasowa (`outline`). Brak wyników wyszukiwania: `tone="no-results"` i „Wyczyść wyszukiwanie”.
+
+## Pole formularza: `Field` (W4.6)
+
+`ui/field.tsx`: etykieta nad polem (`ui-label`), `hint` pod nim (`ui-hint`), `error` w miejscu podpowiedzi z ikoną `CircleAlert` i `role="alert"` (nie tylko kolorem), `unit` jako przyrostek w polu (`zł`, `kg` — nie w etykiecie), `optional` dopisuje „(nieobowiązkowe)”. Dziecko to funkcja: `<Field label="Kwota" unit="zł">{(c) => <Input {...c} className={cn("tabular-nums", c.className)} />}</Field>` — `c` niesie `id`, `aria-invalid`, `aria-describedby` i `pr-10` przy jednostce, więc klasę trzeba scalić przez `cn`. Wysokość pola daje `Input` (`h-10`). Przy błędzie `Field` ustawia `aria-invalid` sam. Dłuższy opis przy etykiecie idzie w `hint`, nie w nawiasie w etykiecie.
+
+Wdrożone: formularz „Nowy wpis” w Długach (`debts/AddForm.tsx`). Zostają pozostałe formularze (`EditDebtForm`, Ćwiczenia, Praca, Grafik…) — migrować działami; w selektorach testów etykieta bez jednostki (`getByLabel("Kwota", { exact: true })`).

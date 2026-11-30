@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { HandCoins } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useDayClock } from "@/lib/dayClock";
 import { haptic } from "@/lib/haptics";
@@ -94,37 +95,35 @@ export function AddForm({ entries, addReminderNote, hidden, initialPerson, focus
       <KindPicker value={kind} onChange={setKind} />
 
       <div className="grid gap-3 @md:grid-cols-2">
-        <div className="space-y-1.5">
-          <label htmlFor={`${uid}-person`} className="ui-label">Kto</label>
-          <Input
-            id={`${uid}-person`}
-            ref={personRef}
-            list={`${uid}-people`}
-            value={person}
-            maxLength={DEBT_PERSON_MAX}
-            placeholder="Imię albo nazwa"
-            autoComplete="off"
-            className="shake-invalid"
-            aria-invalid={error?.field === "person" || undefined}
-            aria-describedby={error?.field === "person" ? `${uid}-err` : undefined}
-            onChange={(e) => { setPerson(e.target.value); setError(null); }}
-          />
-          <datalist id={`${uid}-people`}>{people.map((p) => <option key={p} value={p} />)}</datalist>
-        </div>
-        <div className="space-y-1.5">
-          <label htmlFor={`${uid}-amount`} className="ui-label">Kwota (zł)</label>
-          <Input
-            id={`${uid}-amount`}
-            ref={amountRef}
-            inputMode="decimal"
-            value={amount}
-            placeholder="0,00"
-            className="shake-invalid tabular-nums"
-            aria-invalid={error?.field === "amount" || undefined}
-            aria-describedby={error?.field === "amount" ? `${uid}-err` : undefined}
-            onChange={(e) => { setAmount(e.target.value); setError(null); }}
-          />
-        </div>
+        <Field label="Kto" error={error?.field === "person" ? error.text : null}>
+          {(c) => (
+            <Input
+              {...c}
+              ref={personRef}
+              list={`${uid}-people`}
+              value={person}
+              maxLength={DEBT_PERSON_MAX}
+              placeholder="Imię albo nazwa"
+              autoComplete="off"
+              className={cn("shake-invalid", c.className)}
+              onChange={(e) => { setPerson(e.target.value); setError(null); }}
+            />
+          )}
+        </Field>
+        <Field label="Kwota" unit="zł" error={error?.field === "amount" ? error.text : null}>
+          {(c) => (
+            <Input
+              {...c}
+              ref={amountRef}
+              inputMode="decimal"
+              value={amount}
+              placeholder="0,00"
+              className={cn("shake-invalid tabular-nums", c.className)}
+              onChange={(e) => { setAmount(e.target.value); setError(null); }}
+            />
+          )}
+        </Field>
+        <datalist id={`${uid}-people`}>{people.map((p) => <option key={p} value={p} />)}</datalist>
       </div>
 
       <div className="grid gap-3 @md:grid-cols-[auto_1fr]">
@@ -145,39 +144,43 @@ export function AddForm({ entries, addReminderNote, hidden, initialPerson, focus
         </label>
       )}
       {hasDue(kind) && inRates && (
-        <div className="space-y-1.5">
-          <label htmlFor={`${uid}-rates`} className="ui-label">Liczba rat</label>
-          <Input
-            id={`${uid}-rates`}
-            inputMode="numeric"
-            value={rates}
-            className="shake-invalid tabular-nums"
-            aria-invalid={error?.field === "rates" || undefined}
-            aria-describedby={error?.field === "rates" ? `${uid}-err` : undefined}
-            onChange={(e) => { setRates(e.target.value.replace(/\D/g, "").slice(0, 2)); setError(null); }}
-          />
-          {parseAmount(amount) !== null && Number(rates) >= PLAN_MIN_RATES && Number(rates) <= PLAN_MAX_RATES && (
-            <p className="ui-hint">Rata: {amountText(rateAmounts(parseAmount(amount)!, Number(rates))[0], hidden)}{rateAmounts(parseAmount(amount)!, Number(rates)).at(-1) !== rateAmounts(parseAmount(amount)!, Number(rates))[0] ? `, ostatnia ${amountText(rateAmounts(parseAmount(amount)!, Number(rates)).at(-1)!, hidden)}` : ""}</p>
+        <Field
+          label="Liczba rat"
+          error={error?.field === "rates" ? error.text : null}
+          hint={parseAmount(amount) !== null && Number(rates) >= PLAN_MIN_RATES && Number(rates) <= PLAN_MAX_RATES
+            ? `Rata: ${amountText(rateAmounts(parseAmount(amount)!, Number(rates))[0], hidden)}${rateAmounts(parseAmount(amount)!, Number(rates)).at(-1) !== rateAmounts(parseAmount(amount)!, Number(rates))[0] ? `, ostatnia ${amountText(rateAmounts(parseAmount(amount)!, Number(rates)).at(-1)!, hidden)}` : ""}`
+            : undefined}
+        >
+          {(c) => (
+            <Input
+              {...c}
+              inputMode="numeric"
+              value={rates}
+              className={cn("shake-invalid tabular-nums", c.className)}
+              onChange={(e) => { setRates(e.target.value.replace(/\D/g, "").slice(0, 2)); setError(null); }}
+            />
           )}
-        </div>
+        </Field>
       )}
       {hasDue(kind) && (
-        <div className="space-y-1.5">
-          <label htmlFor={`${uid}-due`} className="ui-label">{inRates ? <>Pierwsza rata <span className="font-normal text-muted-foreground">(kolejne tego dnia miesiąca, przypomnienie o 9:00)</span></> : <>Termin zwrotu <span className="font-normal text-muted-foreground">(z przypomnieniem o 9:00, nieobowiązkowe)</span></>}</label>
-          <Input
-            id={`${uid}-due`}
-            type="date"
-            value={due}
-            min={today}
-            className="shake-invalid"
-            aria-invalid={error?.field === "due" || undefined}
-            aria-describedby={error?.field === "due" ? `${uid}-err` : undefined}
-            onChange={(e) => { setDue(e.target.value); setError(null); }}
-          />
-        </div>
+        <Field
+          label={inRates ? "Pierwsza rata" : "Termin zwrotu"}
+          optional={!inRates}
+          hint={inRates ? "Kolejne tego dnia miesiąca, przypomnienie o 9:00." : "Przypomnienie o 9:00."}
+          error={error?.field === "due" ? error.text : null}
+        >
+          {(c) => (
+            <Input
+              {...c}
+              type="date"
+              value={due}
+              min={today}
+              className={cn("shake-invalid", c.className)}
+              onChange={(e) => { setDue(e.target.value); setError(null); }}
+            />
+          )}
+        </Field>
       )}
-
-      {error && <p id={`${uid}-err`} role="alert" className="text-sm text-destructive-ink">{error.text}</p>}
 
       <Button type="submit" className="w-full h-11 gap-2">
         <HandCoins className="size-4" aria-hidden />
