@@ -114,7 +114,7 @@ export function NewSiteDialog({ open, onOpenChange, dir, onCreated, initialJob =
         </div>
         <form className="space-y-3 pt-1" onSubmit={(e) => { e.preventDefault(); create(); }}>
           <Field label={job ? "Nazwa zlecenia" : "Nazwa budowy"} error={error || null}>
-            {(c) => <Input {...c} value={form.name} maxLength={SITE_NAME_MAX} autoFocus onChange={field("name")} placeholder={job ? "np. Kowalski — kran" : "np. Lipowa 5"} className="shake-invalid" />}
+            {(c) => <Input {...c} value={form.name} maxLength={SITE_NAME_MAX} autoFocus onChange={field("name")} placeholder={job ? "np. Kowalski — kran" : "np. Lipowa 5"} className={cn("shake-invalid", c.className)} />}
           </Field>
           {!job && (
             <div className="space-y-1.5">

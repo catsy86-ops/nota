@@ -170,7 +170,7 @@ function ShiftTypeForm({ type, onOpenChange, onSaved, onDeleted }: Omit<ShiftTyp
             {(c) => <Input {...c} type="time" value={draft.end} onChange={(e) => patch({ end: e.target.value })} />}
           </Field>
           <div className="space-y-1.5">
-            <Label htmlFor="shift-break">Przerwa</Label>
+            <label htmlFor="shift-break" className="ui-label">Przerwa</label>
             <Input id="shift-break" type="number" min={0} step={5} inputMode="numeric" value={draft.breakMin}
               onChange={(e) => patch({ breakMin: Number(e.target.value) })} aria-describedby="shift-break-unit" />
             <span id="shift-break-unit" className="sr-only">minut</span>
@@ -209,7 +209,7 @@ function ShiftTypeForm({ type, onOpenChange, onSaved, onDeleted }: Omit<ShiftTyp
         </div>}
         {!noHours && (
           <Field label="Stawka za godzinę" unit="zł" optional>
-            {(c) => <Input {...c} inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="jak domyślna" className={c.className} />}
+            {(c) => <Input {...c} inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="jak domyślna" />}
           </Field>
         )}
         <fieldset className="space-y-1.5">

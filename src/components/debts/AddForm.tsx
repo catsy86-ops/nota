@@ -90,6 +90,15 @@ export function AddForm({ entries, addReminderNote, hidden, initialPerson, focus
     amountRef.current?.focus();
   };
 
+  const parsedAmount = parseAmount(amount);
+  const rateCount = Number(rates);
+  let rateHint: string | undefined;
+  if (parsedAmount !== null && rateCount >= PLAN_MIN_RATES && rateCount <= PLAN_MAX_RATES) {
+    const parts = rateAmounts(parsedAmount, rateCount);
+    const last = parts[parts.length - 1];
+    rateHint = `Rata: ${amountText(parts[0], hidden)}${last !== parts[0] ? `, ostatnia ${amountText(last, hidden)}` : ""}`;
+  }
+
   return (
     <form onSubmit={submit} noValidate aria-label="Nowy wpis" className={cn(cardVariant(), "@container mb-6 space-y-4 p-card")}>
       <KindPicker value={kind} onChange={setKind} />
@@ -145,9 +154,7 @@ export function AddForm({ entries, addReminderNote, hidden, initialPerson, focus
         <Field
           label="Liczba rat"
           error={error?.field === "rates" ? error.text : null}
-          hint={parseAmount(amount) !== null && Number(rates) >= PLAN_MIN_RATES && Number(rates) <= PLAN_MAX_RATES
-            ? `Rata: ${amountText(rateAmounts(parseAmount(amount)!, Number(rates))[0], hidden)}${rateAmounts(parseAmount(amount)!, Number(rates)).at(-1) !== rateAmounts(parseAmount(amount)!, Number(rates))[0] ? `, ostatnia ${amountText(rateAmounts(parseAmount(amount)!, Number(rates)).at(-1)!, hidden)}` : ""}`
-            : undefined}
+          hint={rateHint}
         >
           {(c) => (
             <Input

@@ -22,21 +22,22 @@ export function Field({ label, optional, hint, error, unit, className, children 
   /** Dopisek „(nieobowiązkowe)” przy etykiecie; dłuższy opis przekaż jako `hint`. */
   optional?: boolean;
   hint?: ReactNode;
-  /** Gdy ustawiony, zastępuje podpowiedź i ustawia `aria-invalid` na polu. */
+  /** Ustawia `aria-invalid` i pojawia się nad podpowiedzią (podpowiedź zostaje — często mówi, jak naprawić). */
   error?: string | null;
-  /** Przyrostek w polu, np. „zł”, „kg”. Pole dostaje większy margines z prawej, żeby tekst nie wchodził pod jednostkę. */
+  /** Krótki przyrostek w polu (do 3 znaków: „zł”, „kg”, „min”); pole dostaje `pr-10`. Nie do `date`/`select` (ikona przeglądarki) ani długich jednostek. */
   unit?: string;
   className?: string;
   children: (control: FieldControlProps) => ReactNode;
 }) {
   const uid = useId();
   const id = `${uid}-field`;
-  const noteId = `${uid}-note`;
-  const hasNote = !!error || !!hint;
+  const errorId = `${uid}-error`;
+  const hintId = `${uid}-hint`;
+  const describedBy = [error && errorId, hint && hintId].filter(Boolean).join(" ");
   const control: FieldControlProps = {
     id,
     ...(error ? { "aria-invalid": true as const } : null),
-    ...(hasNote ? { "aria-describedby": noteId } : null),
+    ...(describedBy ? { "aria-describedby": describedBy } : null),
     ...(unit ? { className: "pr-10" } : null),
   };
   return (
@@ -51,14 +52,13 @@ export function Field({ label, optional, hint, error, unit, className, children 
           <span aria-hidden className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground">{unit}</span>
         </div>
       ) : children(control)}
-      {error ? (
-        <p id={noteId} role="alert" className="flex items-start gap-1.5 text-sm text-destructive-ink">
+      {error && (
+        <p id={errorId} role="alert" className="flex items-start gap-1.5 text-sm text-destructive-ink">
           <CircleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
           {error}
         </p>
-      ) : hint ? (
-        <p id={noteId} className="ui-hint">{hint}</p>
-      ) : null}
+      )}
+      {hint && <p id={hintId} className="ui-hint">{hint}</p>}
     </div>
   );
 }
