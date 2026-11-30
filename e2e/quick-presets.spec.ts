@@ -52,7 +52,8 @@ test("„Zapisz bieżący wygląd” zapisuje do wolnego miejsca, przy pełnych 
     await save.click();
     await expect(dialog.getByRole("button", { name: new RegExp(`^Mój ${n}`) })).toBeVisible();
   }
-  await page.getByRole("button", { name: "Cofnij" }).last().click();
+  // Trzy dymki leżą na sobie — „Cofnij” z przedniego (ostatni zapis, Mój 3).
+  await page.locator('[data-sonner-toast][data-front="true"]').getByRole("button", { name: "Cofnij" }).click();
   await expect(dialog.getByRole("button", { name: /^Mój 3/ })).toHaveCount(0);
 
   await save.click(); // znów Mój 3
@@ -61,5 +62,5 @@ test("„Zapisz bieżący wygląd” zapisuje do wolnego miejsca, przy pełnych 
   await expect(replace).toBeVisible();
   await replace.getByRole("button", { name: "Mój 2" }).click();
   await expect(replace).toHaveCount(0);
-  await expect(page.getByText("Zapisano wygląd jako Mój 2")).toBeVisible();
+  await expect(page.getByText("Zapisano wygląd jako Mój 2").last()).toBeVisible(); // drugi taki dymek — wcześniej był pierwszy zapis Mój 2
 });

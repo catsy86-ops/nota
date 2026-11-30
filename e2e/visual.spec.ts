@@ -270,10 +270,11 @@ for (const size of SIZES) {
         await form.getByLabel("Nazwa pozycji").fill("Montaż instalacji");
         await form.getByLabel("Cena za jednostkę (zł)").fill("1000");
         await form.getByRole("button", { name: "Dodaj" }).click();
-        await expect(card.getByTestId("quote-doc")).toBeVisible();
+        const doc = card.getByTestId("quote-doc");
+        await expect(doc).toBeVisible();
         await settle(page);
-        await card.getByTestId("quote-doc").scrollIntoViewIfNeeded();
-        await shoot(page, `praca-wycena-${size.name}-${tag}.png`);
+        // Sam dokument wyceny, nie cała strona po przewinięciu (kadr ze środka zależał od wysokości karty — TODO 30.11).
+        await expect(doc).toHaveScreenshot(`praca-wycena-${size.name}-${tag}.png`, { animations: "disabled", maxDiffPixelRatio: 0.01 });
       });
 
       // W4.6: pola `Field` — błąd z ikoną przy polu, jednostka w polu, podpowiedź i „(nieobowiązkowe)”.
