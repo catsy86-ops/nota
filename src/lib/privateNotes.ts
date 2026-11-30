@@ -16,8 +16,8 @@ import { pluralPl } from "@/lib/plural";
 import {
   KDF_ITERATIONS, VaultError, createVault, decryptNoteString, encryptNoteStringV2, isValidMeta,
   unlockWithPassword, unlockWithRecovery, VAULT_VERSION, MAX_EPOCH, type VaultMeta,
-  cleanRetired, importDataKey, metaFingerprint, retiredMapKey, rewrapRetired, unwrapRawWithRecovery, wrapRetired,
-  limitRetired, openRetired, parseRetired, unwrapRetired, unwrapRawWithPasswordChecked, RETIRED_TTL_FAILED_MS, RETIRED_TTL_MS, retiredForBackup, type CleanedRetired, type RetiredKey,
+  importDataKey, metaFingerprint, retiredMapKey, rewrapRetired, unwrapRawWithRecovery, wrapRetired,
+  limitRetired, openRetired, parseRetired, unwrapRetired, unwrapRawWithPasswordChecked, RETIRED_TTL_FAILED_MS, RETIRED_TTL_MS, retiredForBackup, type RetiredKey,
 } from "@/lib/vault";
 import { SKARBIEC } from "@/lib/storage/names";
 import { REMOTE_LIMITS } from "@/lib/safeProjection";
@@ -115,6 +115,8 @@ const RETIRED_SCAN_MAX = 64;
 const RETIRED_SHAPED_MAX = 4096;
 /** Sprzątanie po odblokowaniu: wszystko, co dowodnie nie należy do łańcucha (zły kształt, obcy klucz, nadmiar), w jednej transakcji. */
 const RETIRED_CLEAN_MAX = RETIRED_SHAPED_MAX + RETIRED_SCAN_MAX;
+/** Wynik `readChain`: łańcuch w limitach (od najnowszego) i klucze mapy do sprzątnięcia. */
+type ChainRead = { valid: RetiredKey[]; bad: string[] };
 
 /** Kopia lokalna jako surowa lista (niezaufana — waliduje `parseRetired` i odpakowanie bieżącym kluczem). */
 function readRetiredLocal(): unknown[] {
@@ -336,7 +338,9 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
       if (!current || !store.isLocked(id)) return;
       // Przegląd poprawek K7, M-2: klucz albo nagłówek zmienił się w trakcie szyfrowania — żeton pod starym kluczem
       // nadpisałby notatkę czymś nieczytelnym. Zostaje „brudna”; zapis ponowi się z bieżącym kluczem.
-      if (!sessionStill(k, print0, true)) { if (key) schedule(id); return; }
+      // Przegląd 2026-11-30 (K8): ponowienie tylko, gdy sesja poszła dalej (nowy klucz albo własny nowy nagłówek). Obcy nagłówek
+      // przy tym samym kluczu ponawiałby się bez końca — wpis zostaje „brudny”, a decyzję (blokada) podejmuje obserwator meta.
+      if (!sessionStill(k, print0, true)) { if (key && (key !== k || sessionFingerprint !== print0)) schedule(id); return; }
       store.setVault(id, token);
       listBlobs(id, content, token, false);
       // Zmiana w trakcie szyfrowania zostaje „brudna” — kolejny zapis ją zabierze (z dołączonymi zdalnymi wpisami).
@@ -480,35 +484,38 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     return current.length !== retiredView.size || current.some(([k, v]) => retiredView.get(k) !== v);
   }
 
-  /** Wczytuje i otwiera wycofane klucze dla bieżącego klucza sesji (wpisy starsze niż 180 dni pomijane). */
   /**
-   * Łańcuch do odczytu i zapisu (przegląd K7, M-1): najpierw wpisy o poprawnym kształcie (do 256), potem śmieci do okna
-   * 64 — dopisane śmieci nie wypchną prawdziwych wpisów ani nie wyłączą łańcucha. `overflow` tylko przy ponad 256
-   * wpisach o poprawnym kształcie; wtedy zapis łańcucha (zmiana hasła, drugi skarbiec) jest przerywany.
+   * Łańcuch do odczytu i zapisu (przegląd K7, M-1 i H-1): wpisy o poprawnym kształcie odpakowujemy bieżącym kluczem (do
+   * `RETIRED_SHAPED_MAX`, z oddawaniem sterowania), bo tylko klucz rozróżnia prawdziwe od podrzuconych; potem limity
+   * (`limitRetired`: 3 `rekey` + 1 `foreign`). Śmieci nie wypchną prawdziwych wpisów ani nie zablokują zmiany hasła.
+   * `bad` — do sprzątnięcia: nadmiar ponad limit, obcy klucz, zły kształt (do `RETIRED_CLEAN_MAX`).
+   * Każdy wpis parsowany i odpakowywany raz (przegląd 2026-11-30, K8).
    */
-  async function readChain(k: CryptoKey, fp: string, raw: readonly (readonly [string, unknown])[] = store.getRetiredEntries()): Promise<CleanedRetired> {
-    const shaped: (readonly [string, unknown])[] = [];
+  async function readChain(k: CryptoKey, fp: string, raw: readonly (readonly [string, unknown])[] = store.getRetiredEntries()): Promise<ChainRead> {
+    const shaped: (readonly [string, RetiredKey])[] = [];
     const junk: string[] = [];
     for (const [mk, v] of raw) {
-      if (parseRetired(mk, v, fp)) shaped.push([mk, v]);
+      const e = parseRetired(mk, v, fp);
+      if (e) shaped.push([mk, e]);
       else junk.push(mk);
     }
-    // Wpisy o poprawnym kształcie: odpakowujemy każdy (do limitu), bo tylko klucz rozróżnia prawdziwe od podrzuconych.
-    const opens: (readonly [string, unknown])[] = [];
+    const opened: RetiredKey[] = [];
     const strangers: string[] = [];
     let n = 0;
-    for (const [mk, v] of shaped) {
+    for (const [mk, e] of shaped) {
       if (n >= RETIRED_SHAPED_MAX) { strangers.push(mk); continue; }
       if (++n % RETIRED_YIELD_EVERY === 0) await new Promise((res) => setTimeout(res, 0));
-      const e = parseRetired(mk, v, fp)!;
-      try { (await unwrapRetired(k, e)).fill(0); opens.push([mk, v]); } catch { strangers.push(mk); }
+      try { (await unwrapRetired(k, e)).fill(0); opened.push(e); } catch { strangers.push(mk); }
     }
-    const c = await cleanRetired(opens, k, fp, { maxRaw: opens.length });
-    return { valid: c.valid, bad: [...c.bad, ...strangers, ...junk.slice(0, RETIRED_CLEAN_MAX)], overflow: false };
+    const { kept, dropped } = limitRetired(opened);
+    return { valid: kept, bad: [...dropped.map((e) => retiredMapKey(e.epoch, e.fp)), ...strangers, ...junk.slice(0, RETIRED_CLEAN_MAX)] };
   }
 
-  /** Wpisy z kopii lokalnej o poprawnym kształcie, które odpakowuje `k` — bez tych już obecnych w `have`. */
-  async function localChain(k: CryptoKey, fp: string, have: ReadonlySet<string>): Promise<RetiredKey[]> {
+  /**
+   * Wpisy z kopii lokalnej o poprawnym kształcie, które odpakowuje `k` — bez tych już obecnych w `have` i starszych niż
+   * `deadline` (domyślnie 180 dni: inne urządzenie mogło je świadomie usunąć — przegląd poprawek K7, L-1).
+   */
+  async function localChain(k: CryptoKey, fp: string, have: ReadonlySet<string>, deadline = now() - RETIRED_TTL_FAILED_MS): Promise<RetiredKey[]> {
     const out: RetiredKey[] = [];
     for (const item of readRetiredLocal()) {
       const x = item as Partial<RetiredKey> | null;
@@ -516,9 +523,8 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
       const mk = retiredMapKey(x.epoch, x.fp);
       if (have.has(mk) || out.some((r) => retiredMapKey(r.epoch, r.fp) === mk)) continue;
       const e = parseRetired(mk, item, fp);
-      // Po terminie (180 dni) — inne urządzenie mogło go świadomie usunąć (przegląd poprawek K7, L-1).
-      if (!e || e.retiredAt < now() - RETIRED_TTL_FAILED_MS) continue;
-      try { (await unwrapRetired(k, e)).fill(0); out.push(e); } catch { /* inny klucz */ }
+      if (!e || e.retiredAt < deadline) continue;
+      try { (await unwrapRetired(k, e)).fill(0); out.push(e); } catch { /* inny klucz — kopia sprzed zmiany hasła */ }
     }
     return out;
   }
@@ -533,12 +539,12 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     const open: OpenRetired[] = [];
     for (const e of cleaned.valid) {
       if (e.retiredAt < ttlFrom) continue;
-      try { open.push({ key: await openRetired(k, e), epoch: e.epoch, mapKey: retiredMapKey(e.epoch, e.fp) }); } catch { /* sprawdzony w cleanRetired */ }
+      try { open.push({ key: await openRetired(k, e), epoch: e.epoch, mapKey: retiredMapKey(e.epoch, e.fp) }); } catch { /* sprawdzony w readChain */ }
     }
     if (key !== k) return;
-    if (!retiredLogged && (cleaned.overflow || cleaned.bad.length)) {
+    if (!retiredLogged && cleaned.bad.length) {
       retiredLogged = true;
-      logSecurity("vault-retired-rejected", cleaned.overflow ? `${raw.length} wpisów łańcucha — odrzucony w całości` : `pominięte wpisy łańcucha: ${cleaned.bad.length}`);
+      logSecurity("vault-retired-rejected", `pominięte wpisy łańcucha: ${cleaned.bad.length}`);
     }
     retiredView = new Map(raw);
     retiredKeys = open;
@@ -583,7 +589,6 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     const raw = store.getRetiredEntries();
     // Przegląd K3, M-2 i K7, M-1: najpierw wpisy o poprawnym kształcie — śmieci posortowane przed nimi nie wypchną ich z okna.
     const c = await readChain(k, fp, raw);
-    if (c.overflow) return;
     const deadline = now() - (failed.size ? RETIRED_TTL_FAILED_MS : RETIRED_TTL_MS);
     const live = c.valid.filter((e) => e.retiredAt >= deadline);
     const expired = c.valid.filter((e) => e.retiredAt < deadline).map((e) => retiredMapKey(e.epoch, e.fp));
@@ -596,16 +601,7 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     // Kopia lokalna: wpis odpada tylko z jawnego powodu — zły kształt, inny klucz, po terminie albo poza limitem.
     // Wpis nadal obecny w dokumencie też zostaje w kopii, żeby jego usunięcie z dokumentu dało się cofnąć.
     const liveKeys = new Set(live.map((e) => retiredMapKey(e.epoch, e.fp)));
-    const local: RetiredKey[] = [];
-    for (const item of readRetiredLocal()) {
-      const x = item as Partial<RetiredKey> | null;
-      if (!x || typeof x !== "object" || typeof x.epoch !== "number" || typeof x.fp !== "string") continue;
-      const mk = retiredMapKey(x.epoch, x.fp);
-      if (liveKeys.has(mk) || local.some((r) => retiredMapKey(r.epoch, r.fp) === mk)) continue;
-      const e = parseRetired(mk, item, fp);
-      if (!e || e.retiredAt < deadline) continue;
-      try { (await unwrapRetired(k, e)).fill(0); local.push(e); } catch { /* inny klucz — kopia sprzed zmiany hasła */ }
-    }
+    const local = await localChain(k, fp, liveKeys, deadline);
     const kept = limitRetired([...live, ...local]).kept;
     const add = new Map<string, unknown>();
     for (const e of local) {
@@ -643,8 +639,6 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
   async function foreignHeaders(k: CryptoKey, m: VaultMeta): Promise<{ meta: VaultMeta; fp: string }[]> {
     const currentFp = await metaFingerprint(m);
     const chain = await readChain(k, currentFp);
-    // Przegląd K7, M-1: bez wiarygodnego łańcucha nie wiadomo, które nagłówki już w nim są — bez propozycji.
-    if (chain.overflow) return [];
     const inChain = new Set(chain.valid.map((e) => e.fp));
     const out: { meta: VaultMeta; fp: string }[] = [];
     for (const h of readPrevHeaders().sort((a, b) => b.at - a.at)) {
@@ -726,7 +720,6 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     }
     const mk = retiredMapKey(entry.epoch, entry.fp);
     const cleaned = await readChain(k, currentFp);
-    if (cleaned.overflow) throw new Error("Łańcuch kluczy w dokumencie jest przepełniony — nic nie zmieniono");
     // Jeden wpis `foreign`: poprzedni (innego skarbca) ustępuje nowemu w tej samej transakcji. Klucz z łańcucha
     // (`rekey`) nigdy nie staje się `foreign` — takie nagłówki odpadły w `foreignHeaders`.
     const rawMap = new Map(store.getRetiredEntries());
@@ -1446,7 +1439,7 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     const k = key;
     if (!k || locking || !isValidMeta(m) || fingerprint(m) !== sessionFingerprint) return retiredForBackup(m, entries);
     const c = await readChain(k, await metaFingerprint(m), entries);
-    if (c.overflow || !c.valid.length) return c.overflow ? retiredForBackup(m, entries) : undefined;
+    if (!c.valid.length) return undefined;
     return Object.fromEntries(c.valid.map((e) => [retiredMapKey(e.epoch, e.fp), e]));
   }
 
