@@ -68,7 +68,7 @@ describe("DebtsView — edycja wpisu", () => {
     fireEvent.click(screen.getByRole("button", { name: /Ania/ }));
     fireEvent.click(screen.getByRole("button", { name: /Edytuj wpis: Pożyczyłem/ }));
     const form = screen.getByRole("form", { name: "Edycja wpisu" });
-    const amount = within(form).getByLabelText("Kwota (zł)") as HTMLInputElement;
+    const amount = within(form).getByLabelText("Kwota") as HTMLInputElement;
     expect(amount.value).toBe("100,00");
     fireEvent.change(amount, { target: { value: "150,50" } });
     fireEvent.click(within(form).getByRole("button", { name: "Zapisz zmiany" }));
@@ -81,7 +81,7 @@ describe("DebtsView — edycja wpisu", () => {
     fireEvent.click(screen.getByRole("button", { name: /Ania/ }));
     fireEvent.click(screen.getByRole("button", { name: /Edytuj wpis/ }));
     const form = screen.getByRole("form", { name: "Edycja wpisu" });
-    fireEvent.change(within(form).getByLabelText("Kwota (zł)"), { target: { value: "dużo" } });
+    fireEvent.change(within(form).getByLabelText("Kwota"), { target: { value: "dużo" } });
     fireEvent.click(within(form).getByRole("button", { name: "Zapisz zmiany" }));
     expect(updateMock).not.toHaveBeenCalled();
     expect(screen.getByRole("alert").textContent).toContain("kwotę większą od zera");
@@ -180,9 +180,9 @@ describe("DebtsView — plan Długów, Etap 1", () => {
     fireEvent.click(screen.getByRole("button", { name: /Ania/ }));
     fireEvent.click(screen.getByRole("button", { name: /Edytuj wpis/ }));
     const form = screen.getByRole("form", { name: "Edycja wpisu" });
-    fireEvent.change(within(form).getByLabelText("Kwota (zł)"), { target: { value: "x" } });
+    fireEvent.change(within(form).getByLabelText("Kwota"), { target: { value: "x" } });
     fireEvent.click(within(form).getByRole("button", { name: "Zapisz zmiany" }));
-    expect(within(form).getByLabelText("Kwota (zł)").getAttribute("aria-invalid")).toBe("true");
+    expect(within(form).getByLabelText("Kwota").getAttribute("aria-invalid")).toBe("true");
   });
 
   it("przegląd: zmiana rodzaju na „Oddał mi” zdejmuje przypomnienie pożyczki", () => {

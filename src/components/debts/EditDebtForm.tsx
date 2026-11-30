@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { haptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
@@ -68,7 +69,7 @@ export function EditDebtForm({ entry, people, reminders, addReminderNote, hidden
     onDone();
   };
 
-  const invalid = (f: NonNullable<typeof error>["field"]) => (error?.field === f ? { "aria-invalid": true as const, "aria-describedby": `${uid}-err` } : {});
+  const err = (f: NonNullable<typeof error>["field"]) => (error?.field === f ? error.text : null);
 
   return (
     <form
@@ -79,32 +80,27 @@ export function EditDebtForm({ entry, people, reminders, addReminderNote, hidden
     >
       <KindPicker value={kind} onChange={setKind} />
       <div className="grid gap-3 @md:grid-cols-2">
-        <div className="space-y-1.5">
-          <label htmlFor={`${uid}-person`} className="ui-label">Kto</label>
-          <Input id={`${uid}-person`} list={`${uid}-people`} autoComplete="off" value={person} maxLength={DEBT_PERSON_MAX} className="shake-invalid" {...invalid("person")} onChange={(e) => { setPerson(e.target.value); setError(null); }} />
-          <datalist id={`${uid}-people`}>{people.map((p) => <option key={p} value={p} />)}</datalist>
-        </div>
-        <div className="space-y-1.5">
-          <label htmlFor={`${uid}-amount`} className="ui-label">Kwota (zł)</label>
-          <Input id={`${uid}-amount`} inputMode="decimal" value={amount} className="shake-invalid tabular-nums" {...invalid("amount")} onChange={(e) => { setAmount(e.target.value); setError(null); }} />
-        </div>
-        <div className="space-y-1.5">
-          <label htmlFor={`${uid}-date`} className="ui-label">Dzień</label>
-          <Input id={`${uid}-date`} type="date" value={at} max={localDayKey()} className="shake-invalid" {...invalid("at")} onChange={(e) => { setAt(e.target.value); setError(null); }} />
-        </div>
-        <div className="space-y-1.5">
-          <label htmlFor={`${uid}-note`} className="ui-label">Za co</label>
-          <Input id={`${uid}-note`} value={note} maxLength={DEBT_NOTE_MAX} onChange={(e) => setNote(e.target.value)} />
-        </div>
+        <Field label="Kto" error={err("person")}>
+          {(c) => <Input {...c} list={`${uid}-people`} autoComplete="off" value={person} maxLength={DEBT_PERSON_MAX} className={cn("shake-invalid", c.className)} onChange={(e) => { setPerson(e.target.value); setError(null); }} />}
+        </Field>
+        <Field label="Kwota" unit="zł" error={err("amount")}>
+          {(c) => <Input {...c} inputMode="decimal" value={amount} className={cn("shake-invalid tabular-nums", c.className)} onChange={(e) => { setAmount(e.target.value); setError(null); }} />}
+        </Field>
+        <datalist id={`${uid}-people`}>{people.map((p) => <option key={p} value={p} />)}</datalist>
+        <Field label="Dzień" error={err("at")}>
+          {(c) => <Input {...c} type="date" value={at} max={localDayKey()} className={cn("shake-invalid", c.className)} onChange={(e) => { setAt(e.target.value); setError(null); }} />}
+        </Field>
+        <Field label="Za co">
+          {(c) => <Input {...c} value={note} maxLength={DEBT_NOTE_MAX} onChange={(e) => setNote(e.target.value)} />}
+        </Field>
         {dueEditable && (
-          <div className="space-y-1.5 @md:col-span-2">
-            <label htmlFor={`${uid}-due`} className="ui-label">Termin zwrotu <span className="font-normal text-muted-foreground">(9:00; puste — bez przypomnienia)</span></label>
-            <Input id={`${uid}-due`} type="date" value={due} className="shake-invalid" {...invalid("due")} onChange={(e) => { setDue(e.target.value); setError(null); }} />
-          </div>
+          <Field label="Termin zwrotu" hint="Przypomnienie o 9:00; puste — bez przypomnienia." error={err("due")} className="@md:col-span-2">
+            {(c) => <Input {...c} type="date" value={due} className={cn("shake-invalid", c.className)} onChange={(e) => { setDue(e.target.value); setError(null); }} />}
+          </Field>
         )}
       </div>
       <DebtProofField entryId={entry.id} proofRef={proofRef} hidden={hidden} />
-      {error && <p id={`${uid}-err`} role="alert" className="text-sm text-destructive-ink">{error.text}</p>}
+      {error?.field === "save" && <p role="alert" className="text-sm text-destructive-ink">{error.text}</p>}
       <div className="flex gap-2">
         <Button type="submit" size="sm" className="h-11 flex-1">Zapisz zmiany</Button>
         <Button type="button" variant="ghost" size="sm" className="h-11" onClick={onDone}>Anuluj</Button>
