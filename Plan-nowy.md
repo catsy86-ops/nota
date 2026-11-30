@@ -114,7 +114,7 @@
 | K-4 | Tydzień z osią godzin (K3.6). | Zrobione (K3.6). |
 | — | „Gotowe” kończy serię? | **Nie** (2026-11-30): przesuwa na następne wystąpienie; koniec serii przez „Zakończ serię”. |
 | — | Hosting serwera push i przekaźnika. | Nie teraz (2026-11-23). |
-| S-1 | Nazwa pokoju WebRTC z PBKDF2 (§10.3 p. 3). Zmiana nazwy rozłącza parę ze starszą wersją aplikacji. | **Tak** (2026-11-30): nowa nazwa przez PBKDF2 i okres przejściowy, w którym obie nazwy są słuchane. |
+| S-1 | Nazwa pokoju WebRTC z PBKDF2 (§10.3 p. 3). Zmiana nazwy rozłącza parę ze starszą wersją aplikacji. | **Tak** (2026-11-30) — już zrobione: pokój v3 (`roomNameV3For`, PBKDF2) i okno zgodności v2 (`v2CompatActive`) w `src/lib/yjsSync.ts`. |
 | S-2 | push-server: limit zapytań, jawna lista originów, „ogólne tytuły” (§10.3 p. 6). | Przy wdrożeniu serwera. |
 | — | Zapis nowego „Mój N” po usunięciu „Zestawów” z Ustawień. | **Dodać „Zapisz bieżący”** do okienka „Zestaw wyglądu” (2026-11-30). |
 

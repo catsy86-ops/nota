@@ -32,7 +32,7 @@ Otwarte pytania i zadania odłożone na później. Źródło: plan Praca (`docs-
 - [ ] **KSeF Etap 2 (odłożone 2026-11-12 decyzją właściciela):** osobny `ksef-server/` (token KSeF tylko po stronie serwera, kolejka dosłania, status po hashu). Wymaga decyzji o hostingu i tokenu testowego KSeF; przed startem sprawdzić w Dz.U., czy kary KSeF odroczono do 2028. Szczegóły: `docs/ksef-integracja-2026-11-11.md`. Etap 1 (wystawianie, PDF z QR, korekty, zaszyfrowany eksport) zrobiony.
 - [x] Decyzje właściciela (2026-11-30, wg rekomendacji): D-3 = nie (Dziś 3.4 wypada); „Gotowe” na serii przesuwa na następne wystąpienie (koniec serii tylko przez „Zakończ serię”); „Mój N” = dodać „Zapisz bieżący”; S-1 = nowa nazwa pokoju z PBKDF2 + okres przejściowy; D-F1…D-F3, D-W1, D-X1 potwierdzone; C-4 zaakceptowane bez zmian. Wcześniej rozstrzygnięte/zrobione: H-1 (domyślnie „Z auta”), K-4 (K3.6 zrobione), P0.2, C-1, KR-4, Skarbiec 1.2 cz. 2 (K0–K7), hosting (nie teraz, 23.11). Otwarte zostają tylko H-6 (odłożone) i D-Z1 (po pomiarze Z-17.9).
 - [x] **„Zapisz bieżący”** (2026-11-30, `QuickPresets.tsx`; e2e w `quick-presets.spec.ts`) w okienku „Zestaw wyglądu”: zapis obecnego stylu, kroju i efektów jako „Mój N” (decyzja 2026-11-30).
-- [ ] **S-1:** nazwa pokoju WebRTC z PBKDF2; przez okres przejściowy (np. 30 dni) aplikacja słucha starej i nowej nazwy (decyzja 2026-11-30; przegląd `security-reviewer`).
+- [x] **S-1:** nazwa pokoju WebRTC z PBKDF2 z okresem przejściowym — było już w kodzie (pokój v3, `roomNameV3For`, 200 tys. iteracji; okno zgodności v2 `v2CompatActive`, audyt S3 2026-11-11); decyzja 2026-11-30 to potwierdza.
 
 ## Na później — stan 2026-11-29 (master = wip = 6027c47c)
 
