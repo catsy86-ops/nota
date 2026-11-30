@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { FileUp, Contact } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
@@ -112,11 +113,9 @@ export function NewSiteDialog({ open, onOpenChange, dir, onCreated, initialJob =
           ))}
         </div>
         <form className="space-y-3 pt-1" onSubmit={(e) => { e.preventDefault(); create(); }}>
-          <div className="space-y-1.5">
-            <Label htmlFor="new-site-name">{job ? "Nazwa zlecenia" : "Nazwa budowy"}</Label>
-            <Input id="new-site-name" value={form.name} maxLength={SITE_NAME_MAX} autoFocus onChange={field("name")} placeholder={job ? "np. Kowalski — kran" : "np. Lipowa 5"} className="shake-invalid" aria-invalid={!!error} aria-describedby={error ? "new-site-error" : undefined} />
-            {error && <p id="new-site-error" role="alert" className="text-xs text-destructive-ink">{error}</p>}
-          </div>
+          <Field label={job ? "Nazwa zlecenia" : "Nazwa budowy"} error={error || null}>
+            {(c) => <Input {...c} value={form.name} maxLength={SITE_NAME_MAX} autoFocus onChange={field("name")} placeholder={job ? "np. Kowalski — kran" : "np. Lipowa 5"} className="shake-invalid" />}
+          </Field>
           {!job && (
             <div className="space-y-1.5">
               <Label htmlFor="new-site-template">Jak poprzednia budowa</Label>
@@ -156,10 +155,9 @@ export function NewSiteDialog({ open, onOpenChange, dir, onCreated, initialJob =
                   </div>
                 </div>
               </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="new-job-address">Adres</Label>
-                <Input id="new-job-address" value={form.address} maxLength={SITE_FIELD_MAX} onChange={field("address")} autoComplete="off" />
-              </div>
+              <Field label="Adres">
+                {(c) => <Input {...c} value={form.address} maxLength={SITE_FIELD_MAX} onChange={field("address")} autoComplete="off" />}
+              </Field>
               <div className="space-y-1.5">
                 <Label htmlFor="new-job-scope">Co zrobić</Label>
                 <textarea id="new-job-scope" value={form.scope} maxLength={JOB_SCOPE_MAX} rows={2} onChange={field("scope")}

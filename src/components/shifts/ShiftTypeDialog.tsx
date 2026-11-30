@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Dialog, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ResponsiveDialogContent, ResponsiveDialogFooter } from "@/components/ui/responsive-dialog";
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -124,14 +125,12 @@ function ShiftTypeForm({ type, onOpenChange, onSaved, onDeleted }: Omit<ShiftTyp
           </div>
         )}
         <div className="grid grid-cols-[1fr_5rem] gap-3">
-          <div className="space-y-1.5">
-            <Label htmlFor="shift-name">Nazwa</Label>
-            <Input id="shift-name" value={draft.name} onChange={(e) => patch({ name: e.target.value })} placeholder="np. Ranna" autoFocus={!IS_TOUCH} />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="shift-short">Skrót</Label>
-            <Input id="shift-short" value={draft.short} maxLength={3} onChange={(e) => patch({ short: e.target.value })} placeholder="R" />
-          </div>
+          <Field label="Nazwa">
+            {(c) => <Input {...c} value={draft.name} onChange={(e) => patch({ name: e.target.value })} placeholder="np. Ranna" autoFocus={!IS_TOUCH} />}
+          </Field>
+          <Field label="Skrót">
+            {(c) => <Input {...c} value={draft.short} maxLength={3} onChange={(e) => patch({ short: e.target.value })} placeholder="R" />}
+          </Field>
         </div>
         <ToggleGroup aria-label="Rodzaj" value={dayOff ? "off" : draft.kind ?? "work"}
           onValueChange={(v) => { if (v) patch(v === "off" ? { kind: "work", dayOff: true } : { kind: v as "work" | "absence", dayOff: undefined }); }}>
@@ -164,14 +163,12 @@ function ShiftTypeForm({ type, onOpenChange, onSaved, onDeleted }: Omit<ShiftTyp
           </p>
         )}
         {!dayOff && <div className="grid grid-cols-3 gap-3">
-          <div className="space-y-1.5">
-            <Label htmlFor="shift-start">Od</Label>
-            <Input id="shift-start" type="time" value={draft.start} onChange={(e) => patch({ start: e.target.value })} />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="shift-end">Do</Label>
-            <Input id="shift-end" type="time" value={draft.end} onChange={(e) => patch({ end: e.target.value })} />
-          </div>
+          <Field label="Od">
+            {(c) => <Input {...c} type="time" value={draft.start} onChange={(e) => patch({ start: e.target.value })} />}
+          </Field>
+          <Field label="Do">
+            {(c) => <Input {...c} type="time" value={draft.end} onChange={(e) => patch({ end: e.target.value })} />}
+          </Field>
           <div className="space-y-1.5">
             <Label htmlFor="shift-break">Przerwa</Label>
             <Input id="shift-break" type="number" min={0} step={5} inputMode="numeric" value={draft.breakMin}
@@ -180,17 +177,14 @@ function ShiftTypeForm({ type, onOpenChange, onSaved, onDeleted }: Omit<ShiftTyp
           </div>
         </div>}
         {!absence && draft.breakMin > 0 && (
-          <div className="space-y-1.5">
-            <Label htmlFor="shift-break-at">Przerwa od (opcjonalnie)</Label>
-            <Input id="shift-break-at" type="time" value={draft.breakAt ?? ""} className="w-32"
-              onChange={(e) => patch({ breakAt: e.target.value || undefined })}
-              aria-invalid={breakOutside} aria-describedby="shift-break-at-hint" />
-            <p id="shift-break-at-hint" className={cn("text-xs", breakOutside ? "text-destructive-ink" : "text-muted-foreground")}>
-              {breakOutside
-                ? "Przerwa musi się zmieścić w godzinach zmiany."
-                : "Z godziną przerwa nie liczy się do pory nocnej i dokładniej wyznacza nadgodziny. Bez niej skraca koniec zmiany."}
-            </p>
-          </div>
+          <Field
+            label="Przerwa od"
+            optional
+            hint="Z godziną przerwa nie liczy się do pory nocnej i dokładniej wyznacza nadgodziny. Bez niej skraca koniec zmiany."
+            error={breakOutside ? "Przerwa musi się zmieścić w godzinach zmiany." : null}
+          >
+            {(c) => <Input {...c} type="time" value={draft.breakAt ?? ""} className="w-32" onChange={(e) => patch({ breakAt: e.target.value || undefined })} />}
+          </Field>
         )}
         {!dayOff && <p className="text-sm text-muted-foreground">
           {absence ? "Obniża normę o:" : "Czas pracy:"} <span className="font-semibold text-foreground">{formatDuration(shiftMinutes(draft))}</span>
@@ -213,10 +207,11 @@ function ShiftTypeForm({ type, onOpenChange, onSaved, onDeleted }: Omit<ShiftTyp
             ))}
           </select>
         </div>}
-        {!noHours && <div className="space-y-1.5">
-          <Label htmlFor="shift-rate">Stawka za godzinę (opcjonalnie)</Label>
-          <Input id="shift-rate" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="jak domyślna" />
-        </div>}
+        {!noHours && (
+          <Field label="Stawka za godzinę" unit="zł" optional>
+            {(c) => <Input {...c} inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="jak domyślna" className={c.className} />}
+          </Field>
+        )}
         <fieldset className="space-y-1.5">
           <legend className="text-sm font-medium">Kolor</legend>
           <div className="flex gap-2 flex-wrap pt-1">
