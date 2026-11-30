@@ -44,7 +44,7 @@ Znane ograniczenie z `opis.md`: odhaczenie odżywki w Ćwiczeniach i „Gotowe�
 | C1.2 ✅ 2026-11-25 (743 → 171 linii; `LogForm`, `RestTimer`, `ProgressList`, `PlanForms`, `EquipmentForm`, `trainingFormat`) | **Podział `TrainingSection.tsx`**: `LogForm`, `RestTimer`, `ProgressList`, `PlanForm`, `EquipmentForm` w osobnych plikach. Bez zmian zachowania. | M |
 | C1.3 ✅ 2026-11-25 (z Q3.1: sesja i przerwa) | **Ekran nie gaśnie w sesji** — `useWakeLock` na czas trwania `TrainingSession`. | S |
 | C1.4 ✅ `d2051d4c` 2026-11-18 | **Odhaczenie = „Gotowe”.** Odhaczenie odżywki przesuwa serię jej notatki-przypomnienia, a „Gotowe” w powiadomieniu odhacza odżywkę (po `reminderNoteId`). Jedna funkcja w `src/lib/supplements/`, wołana z obu stron. | M |
-| C1.5 | **Akceptacja katalogu** (C-4): właściciel czyta wskazówki 33 ćwiczeń; poprawki treści. | S, właściciel |
+| C1.5 ✅ 2026-11-30 (zaakceptowane bez zmian) | **Akceptacja katalogu** (C-4): właściciel czyta wskazówki 33 ćwiczeń; poprawki treści. | S, właściciel |
 
 ## Etap 2: trening, który prowadzi
 

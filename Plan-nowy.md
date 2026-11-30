@@ -106,17 +106,17 @@
 
 | Kod | Pytanie | Rekomendacja / stan |
 |---|---|---|
-| H-1 | Materiał w aucie (H1.3) — zakres. | Z planu hydraulika. |
+| H-1 | Materiał w aucie (H1.3) — zakres. | Rozstrzygnięte: domyślnie „Z auta”, zrobione. |
 | H-6 | H5.3: godziny z autorem. | Odłożone. |
-| D-3 | Dziś 3.4. | Z planu Dziś. |
-| Skarbiec 1.2 cz. 2 | Nowy projekt kryptografii. | Osobna decyzja i przegląd bezpieczeństwa. |
-| C-1 | Ćwiczenia 2.7. | Z planu Ćwiczeń. |
-| K-4 | Tydzień z osią godzin (K3.6). | Po QA. |
-| — | „Gotowe” kończy serię? | Otwarte od 19.10. |
-| — | Hosting serwera push i przekaźnika. | Odłożony. |
-| S-1 | Nazwa pokoju WebRTC z PBKDF2 (§10.3 p. 3). Zmiana nazwy rozłącza parę ze starszą wersją aplikacji. | Rekomendacja: nowa nazwa przez PBKDF2 i okres przejściowy, w którym obie nazwy są słuchane. |
+| D-3 | Dziś 3.4. | **Nie** (2026-11-30) — punkt wypada. |
+| Skarbiec 1.2 cz. 2 | Nowy projekt kryptografii. | Rozstrzygnięte i zrobione (plan krypto, K0–K7). |
+| C-1 | Ćwiczenia 2.7. | Zrobione (12.11). |
+| K-4 | Tydzień z osią godzin (K3.6). | Zrobione (K3.6). |
+| — | „Gotowe” kończy serię? | **Nie** (2026-11-30): przesuwa na następne wystąpienie; koniec serii przez „Zakończ serię”. |
+| — | Hosting serwera push i przekaźnika. | Nie teraz (2026-11-23). |
+| S-1 | Nazwa pokoju WebRTC z PBKDF2 (§10.3 p. 3). Zmiana nazwy rozłącza parę ze starszą wersją aplikacji. | **Tak** (2026-11-30): nowa nazwa przez PBKDF2 i okres przejściowy, w którym obie nazwy są słuchane. |
 | S-2 | push-server: limit zapytań, jawna lista originów, „ogólne tytuły” (§10.3 p. 6). | Przy wdrożeniu serwera. |
-| — | Zapis nowego „Mój N” po usunięciu „Zestawów” z Ustawień. | Dodać „Zapisz bieżący” do okienka „Zestaw wyglądu” albo zostawić bez zapisu. |
+| — | Zapis nowego „Mój N” po usunięciu „Zestawów” z Ustawień. | **Dodać „Zapisz bieżący”** do okienka „Zestaw wyglądu” (2026-11-30). |
 
 ## 8. Miary (sprawdzane po każdym cyklu)
 

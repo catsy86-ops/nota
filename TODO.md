@@ -30,7 +30,9 @@ Otwarte pytania i zadania odłożone na później. Źródło: plan Praca (`docs-
 - [ ] Cykl 3 — architektura i wydajność: podział `Index.tsx`, wyszukiwanie w Workerze, pomiar INP/LCP, ADR, `<Activity>` po pomiarze
 - [ ] Cykl 4 — telefon: jedna sesja QA (H4.2, H6.1, H6.2, Długi Etap 5, Wygląd Faza 8, motywy, udostępnianie 5.3, DWG, Terminy 3.2, Skrzynka 2.5); wdrożenie push po decyzji o hostingu
 - [ ] **KSeF Etap 2 (odłożone 2026-11-12 decyzją właściciela):** osobny `ksef-server/` (token KSeF tylko po stronie serwera, kolejka dosłania, status po hashu). Wymaga decyzji o hostingu i tokenu testowego KSeF; przed startem sprawdzić w Dz.U., czy kary KSeF odroczono do 2028. Szczegóły: `docs/ksef-integracja-2026-11-11.md`. Etap 1 (wystawianie, PDF z QR, korekty, zaszyfrowany eksport) zrobiony.
-- [ ] Decyzje właściciela: H-1, H-6, D-3, P0.2, Skarbiec 1.2 cz. 2, C-1, K-4, „Gotowe kończy serię”, hosting, zapis „Mój N”
+- [x] Decyzje właściciela (2026-11-30, wg rekomendacji): D-3 = nie (Dziś 3.4 wypada); „Gotowe” na serii przesuwa na następne wystąpienie (koniec serii tylko przez „Zakończ serię”); „Mój N” = dodać „Zapisz bieżący”; S-1 = nowa nazwa pokoju z PBKDF2 + okres przejściowy; D-F1…D-F3, D-W1, D-X1 potwierdzone; C-4 zaakceptowane bez zmian. Wcześniej rozstrzygnięte/zrobione: H-1 (domyślnie „Z auta”), K-4 (K3.6 zrobione), P0.2, C-1, KR-4, Skarbiec 1.2 cz. 2 (K0–K7), hosting (nie teraz, 23.11). Otwarte zostają tylko H-6 (odłożone) i D-Z1 (po pomiarze Z-17.9).
+- [ ] **„Zapisz bieżący”** w okienku „Zestaw wyglądu”: zapis obecnego stylu, kroju i efektów jako „Mój N” (decyzja 2026-11-30).
+- [ ] **S-1:** nazwa pokoju WebRTC z PBKDF2; przez okres przejściowy (np. 30 dni) aplikacja słucha starej i nowej nazwy (decyzja 2026-11-30; przegląd `security-reviewer`).
 
 ## Na później — stan 2026-11-29 (master = wip = 6027c47c)
 

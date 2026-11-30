@@ -74,7 +74,7 @@ Podjęte w rozmowie 2026-11-23, wszystkie według rekomendacji. Tabela „Otwart
 | Precache | Próg **4,6 MiB** (zmierzone 4,57 MiB) | `e2e/bundle.spec.ts` |
 | `@visual` | Wzorce: **przejrzeć różnice działami i odświeżyć**, podejrzane pokazać właścicielowi | `e2e/visual.spec.ts-snapshots` |
 
-Nadal otwarte: KR-4 (brzmienie pytania przy zmianie hasła), C-4 (akceptacja treści 18 nowych ćwiczeń — wymaga przeczytania przez właściciela), D-Z1 (po pomiarze z Z-17.9), potwierdzenia D-F1…D-F3, D-W1, D-X1 (wdrożone domyślnie). F1.0 to próba na telefonie, nie decyzja.
+Nadal otwarte: D-Z1 (po pomiarze z Z-17.9). 2026-11-30: C-4 zaakceptowane bez zmian, D-F1…D-F3, D-W1, D-X1 potwierdzone; KR-4 rozstrzygnięte w planie krypto (C-2). F1.0 to próba na telefonie, nie decyzja.
 
 ### Otwarte decyzje właściciela
 
