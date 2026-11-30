@@ -2,8 +2,8 @@ import { useState } from "react";
 import { Dialog, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ResponsiveDialogContent, ResponsiveDialogFooter } from "@/components/ui/responsive-dialog";
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 
 interface RangeCopyDialogProps {
   open: boolean;
@@ -40,20 +40,16 @@ function RangeCopyForm({ defaultFrom, onDone, onCopy }: { defaultFrom: string; o
       </DialogHeader>
       <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (!valid) return; onCopy(from, to, target); onDone(); }}>
         <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
-          <div className="min-w-0 space-y-1.5">
-            <Label htmlFor="range-from">Od dnia</Label>
-            <Input id="range-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="min-w-0" />
-          </div>
-          <div className="min-w-0 space-y-1.5">
-            <Label htmlFor="range-to">Do dnia</Label>
-            <Input id="range-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} className="min-w-0" />
-          </div>
+          <Field label="Od dnia" className="min-w-0">
+            {(c) => <Input {...c} type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="min-w-0" />}
+          </Field>
+          <Field label="Do dnia" className="min-w-0" error={to < from ? "Dzień „do” nie może być przed „od”." : null}>
+            {(c) => <Input {...c} type="date" value={to} onChange={(e) => setTo(e.target.value)} className="min-w-0" />}
+          </Field>
         </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="range-target">Kopia zaczyna się</Label>
-          <Input id="range-target" type="date" value={target} onChange={(e) => setTarget(e.target.value)} className="min-w-0" />
-        </div>
-        {to < from && <p className="text-xs text-destructive-ink">Dzień „do” nie może być przed „od”.</p>}
+        <Field label="Kopia zaczyna się">
+          {(c) => <Input {...c} type="date" value={target} onChange={(e) => setTarget(e.target.value)} className="min-w-0" />}
+        </Field>
         <ResponsiveDialogFooter>
           <Button type="submit" disabled={!valid}>Skopiuj zakres</Button>
         </ResponsiveDialogFooter>

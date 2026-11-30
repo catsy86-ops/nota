@@ -7,8 +7,8 @@ import { Delete, Trash } from "lucide-react";
 import { Dialog, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ResponsiveDialogContent, ResponsiveDialogFooter } from "@/components/ui/responsive-dialog";
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { addDaysKey, dayDiff, daysUntilMonthEnd, deletePattern, newShiftId, savePattern, shiftInk, shiftTextOnCard, type PatternOverlapKind, type ShiftPattern, type ShiftType } from "@/lib/shifts";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
@@ -182,17 +182,15 @@ function PatternForm({ onOpenChange, types, patterns, defaultStart, onApply, ove
         </fieldset>
 
         <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
-          <div className="min-w-0 space-y-1.5">
-            <Label htmlFor="pattern-start">Od dnia</Label>
-            <Input id="pattern-start" type="date" value={start} onChange={(e) => setStart(e.target.value)} className="min-w-0" />
-          </div>
-          <div className="min-w-0 space-y-1.5">
-            <Label htmlFor="pattern-range">Na okres</Label>
-            <select id="pattern-range" value={range} onChange={(e) => setRange(Number(e.target.value))}
+          <Field label="Od dnia" className="min-w-0">
+            {(c) => <Input {...c} type="date" value={start} onChange={(e) => setStart(e.target.value)} className="min-w-0" />}
+          </Field>
+          <Field label="Na okres" className="min-w-0">
+            {(c) => <select {...c} value={range} onChange={(e) => setRange(Number(e.target.value))}
               className="h-10 w-full rounded-control border border-input bg-background px-2 text-sm outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
               {RANGES.map((r, i) => <option key={r.label} value={i}>{r.label}</option>)}
-            </select>
-          </div>
+            </select>}
+          </Field>
         </div>
 
         {valid && (
@@ -222,16 +220,13 @@ function PatternForm({ onOpenChange, types, patterns, defaultStart, onApply, ove
           </div>
         )}
 
-        <div className="space-y-1.5">
-          <Label htmlFor="pattern-anchor">Kotwica: pierwszy dzień cyklu</Label>
-          <Input id="pattern-anchor" type="date" value={anchor} onChange={(e) => setAnchor(e.target.value)} className="min-w-0" />
-          <p className="text-2xs text-muted-foreground">Każdy dzień ma krok liczony od tej daty, więc nakładanie od innego dnia trzyma rytm.</p>
-        </div>
+        <Field label="Kotwica: pierwszy dzień cyklu" hint="Każdy dzień ma krok liczony od tej daty, więc nakładanie od innego dnia trzyma rytm.">
+          {(c) => <Input {...c} type="date" value={anchor} onChange={(e) => setAnchor(e.target.value)} className="min-w-0" />}
+        </Field>
 
-        <div className="space-y-1.5">
-          <Label htmlFor="pattern-name">Zapisz cykl jako (opcjonalnie)</Label>
-          <Input id="pattern-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="np. Mój system 12 h" />
-        </div>
+        <Field label="Zapisz cykl jako" optional>
+          {(c) => <Input {...c} value={name} onChange={(e) => setName(e.target.value)} placeholder="np. Mój system 12 h" />}
+        </Field>
 
         <ResponsiveDialogFooter className="sticky bottom-0 -mx-1 bg-background/95 px-1 pt-2 pb-[max(0.25rem,env(safe-area-inset-bottom))] backdrop-blur-xs">
           {extendFrom && (

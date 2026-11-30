@@ -136,24 +136,22 @@ export function NewSiteDialog({ open, onOpenChange, dir, onCreated, initialJob =
           {job && (
             <>
               <div className="grid grid-cols-2 gap-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="new-job-client">Klient</Label>
-                  <Input id="new-job-client" value={form.client} maxLength={SITE_FIELD_MAX} list="new-job-client-list" autoComplete="off" onChange={field("client")}
+                <Field label="Klient">
+                  {(c) => <><Input {...c} value={form.client} maxLength={SITE_FIELD_MAX} list="new-job-client-list" autoComplete="off" onChange={field("client")}
                     // Telefon i adres klienta wchodzą dopiero po wyjściu z pola (nie przy każdym znaku).
                     onBlur={() => { const known = findClientByName(getClients(), form.client); if (known) setForm((f) => ({ ...f, ...fillFromClient(known, f) })); }} />
-                  <ClientDatalist id="new-job-client-list" />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="new-job-phone">Telefon</Label>
-                  <div className="flex gap-1">
-                    <Input id="new-job-phone" value={form.phone} maxLength={SITE_PHONE_MAX} onChange={field("phone")} type="tel" inputMode="tel" autoComplete="off" className="flex-1" />
+                  <ClientDatalist id="new-job-client-list" /></>}
+                </Field>
+                <Field label="Telefon">
+                  {(c) => <div className="flex gap-1">
+                    <Input {...c} value={form.phone} maxLength={SITE_PHONE_MAX} onChange={field("phone")} type="tel" inputMode="tel" autoComplete="off" className="flex-1" />
                     {hasContactPicker() && (
                       <Button type="button" size="sm" variant="outline" onClick={async () => { const c = await pickContact(); if (c) setForm((f) => ({ ...f, phone: c.tel, client: f.client || c.name || "" })); }} className="coarse:h-10 coarse:w-11" title="Z kontaktów" aria-label="Wybierz klienta z kontaktów" data-testid="pick-contact">
                         <Contact className="size-4" aria-hidden />
                       </Button>
                     )}
-                  </div>
-                </div>
+                  </div>}
+                </Field>
               </div>
               <Field label="Adres">
                 {(c) => <Input {...c} value={form.address} maxLength={SITE_FIELD_MAX} onChange={field("address")} autoComplete="off" />}

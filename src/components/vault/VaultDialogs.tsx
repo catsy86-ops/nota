@@ -8,7 +8,7 @@ import { Dialog, DialogDescription, DialogHeader, DialogTitle } from "@/componen
 import { ResponsiveDialogContent, ResponsiveDialogFooter } from "@/components/ui/responsive-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Field } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 import { privateNotes, VaultThrottledError, VaultUnreadableError } from "@/lib/privateNotes";
 import { MIN_PASSWORD_LENGTH, VaultError, formatRecoveryInput, passwordStrength } from "@/lib/vault";
@@ -198,9 +198,9 @@ function UnlockForm({ onUnlocked, onRecover }: { onUnlocked: () => void; onRecov
       {/* Ukryty login dla menedżera haseł (V-2): bez niego nie wie, do czego hasło. */}
       <input type="text" name="username" autoComplete="username" value="Skarbiec NOTKI" readOnly tabIndex={-1} aria-hidden="true" className="sr-only" />
       <div className="space-y-1.5">
-        <Label htmlFor="vault-password">Hasło skarbca</Label>
-        <Input id="vault-password" type="password" autoFocus autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} disabled={busy || wait > 0} aria-invalid={!!error} aria-describedby={error ? "vault-error" : undefined} />
-        {error && <p id="vault-error" role="alert" className="text-xs text-destructive-ink">{error}</p>}
+        <Field label="Hasło skarbca" error={error}>
+          {(c) => <Input {...c} type="password" autoFocus autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} disabled={busy || wait > 0} />}
+        </Field>
         {wait > 0 && !error && <p role="status" className="ui-hint">Za dużo błędnych prób — odczekaj {wait} s.</p>}
         {wait > 0 && error && !error.startsWith("Za dużo") && <p role="status" className="ui-hint">Kolejna próba za {wait} s.</p>}
       </div>
@@ -257,15 +257,14 @@ function SetupForm({ onCreated }: { onCreated: (recoveryCode: string | null) => 
       <p className="text-sm text-muted-foreground">Jedno hasło chroni wszystkie prywatne notatki. Szyfrowanie dzieje się w tej przeglądarce (AES-256).</p>
       <NoRecoveryWarning />
       <div className="space-y-1.5">
-        <Label htmlFor="vault-new-password">Hasło skarbca</Label>
-        <Input id="vault-new-password" type="password" autoFocus autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        <Field label="Hasło skarbca">
+          {(c) => <Input {...c} type="password" autoFocus autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />}
+        </Field>
         <StrengthMeter password={password} />
       </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="vault-confirm-password">Powtórz hasło</Label>
-        <Input id="vault-confirm-password" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} aria-invalid={mismatch} />
-        {mismatch && <p role="alert" className="text-xs text-destructive-ink">Hasła się różnią.</p>}
-      </div>
+      <Field label="Powtórz hasło" error={mismatch ? "Hasła się różnią." : null}>
+        {(c) => <Input {...c} type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />}
+      </Field>
       <label className="flex items-start gap-2 text-sm">
         <Checkbox className="mt-0.5 coarse:h-6 coarse:w-6" checked={withRecovery} onCheckedChange={(v) => setWithRecovery(v === true)} />
         <span>Wygeneruj kod awaryjny <span className="text-muted-foreground">— pokażę go raz; pozwoli wrócić do notatek po zapomnieniu hasła.</span></span>
@@ -290,15 +289,14 @@ function NewPasswordFields({ password, setPassword, confirm, setConfirm }: { pas
   return (
     <>
       <div className="space-y-1.5">
-        <Label htmlFor="vault-new-password">Nowe hasło</Label>
-        <Input id="vault-new-password" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        <Field label="Nowe hasło">
+          {(c) => <Input {...c} type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />}
+        </Field>
         <StrengthMeter password={password} />
       </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="vault-confirm-password">Powtórz nowe hasło</Label>
-        <Input id="vault-confirm-password" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} aria-invalid={mismatch} />
-        {mismatch && <p role="alert" className="text-xs text-destructive-ink">Hasła się różnią.</p>}
-      </div>
+      <Field label="Powtórz nowe hasło" error={mismatch ? "Hasła się różnią." : null}>
+        {(c) => <Input {...c} type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />}
+      </Field>
     </>
   );
 }
@@ -340,10 +338,9 @@ function ChangeForm({ onChanged }: { onChanged: (recoveryCode: string | null) =>
       {/* K7, L-5 (§3.3): zwykła zmiana nie zachowuje starego klucza (KR-5) — zapis z innego urządzenia sprzed synchronizacji przepada. */}
       <p className="text-sm text-muted-foreground">Najpierw zsynchronizuj i zablokuj skarbiec na pozostałych urządzeniach. Zmiany zapisane tam starym hasłem po tej chwili nie dadzą się już odczytać.</p>
       {hadPasskeys && <p className="text-sm text-destructive-ink" role="note">Odblokowanie biometrią zostanie usunięte. Po zmianie dodasz je ponownie w Ustawieniach.</p>}
-      <div className="space-y-1.5">
-        <Label htmlFor="vault-old-password">Obecne hasło</Label>
-        <Input id="vault-old-password" type="password" autoFocus autoComplete="current-password" value={oldPw} onChange={(e) => setOldPw(e.target.value)} />
-      </div>
+      <Field label="Obecne hasło">
+        {(c) => <Input {...c} type="password" autoFocus autoComplete="current-password" value={oldPw} onChange={(e) => setOldPw(e.target.value)} />}
+      </Field>
       <NewPasswordFields password={password} setPassword={setPassword} confirm={confirm} setConfirm={setConfirm} />
       <label className="flex items-start gap-2 text-sm">
         <Checkbox className="mt-0.5 coarse:h-6 coarse:w-6" checked={withRecovery} onCheckedChange={(v) => setWithRecovery(v === true)} />
@@ -407,10 +404,9 @@ function RecoverForm({ onBack, onDone }: { onBack: () => void; onDone: (recovery
       <p className="text-sm text-muted-foreground">Wpisz kod awaryjny i ustaw nowe hasło. Wygenerujemy też nowy kod — stary przestanie działać w tym skarbcu (starsze kopie zapasowe nadal go przyjmą).</p>
       {/* K7, L-5 (§3.3, KR-6): reset zachowuje stary klucz, żeby odczytać spóźnione zapisy z innych urządzeń. */}
       <p className="text-sm text-muted-foreground">Stary klucz zostaje zachowany przez 90 dni (do 180, gdy są nieczytelne notatki), żeby dało się odczytać zmiany zapisane jeszcze starym hasłem na innych urządzeniach — takie notatki dostaną oznaczenie „sprawdź treść”. Jeśli stare hasło mogło wyciec, po resecie zmień hasło jeszcze raz w Ustawieniach: zwykła zmiana usuwa zachowane klucze.</p>
-      <div className="space-y-1.5">
-        <Label htmlFor="vault-recovery-code">Kod awaryjny</Label>
-        <Input id="vault-recovery-code" autoFocus autoComplete="off" spellCheck={false} placeholder="XXXX-XXXX-XXXX-…" autoCapitalize="characters" className="font-mono uppercase" value={code} onChange={(e) => setCode(formatRecoveryInput(e.target.value))} />
-      </div>
+      <Field label="Kod awaryjny">
+        {(c) => <Input {...c} autoFocus autoComplete="off" spellCheck={false} placeholder="XXXX-XXXX-XXXX-…" autoCapitalize="characters" className="font-mono uppercase" value={code} onChange={(e) => setCode(formatRecoveryInput(e.target.value))} />}
+      </Field>
       <NewPasswordFields password={password} setPassword={setPassword} confirm={confirm} setConfirm={setConfirm} />
       {error && <p role="alert" className="text-xs text-destructive-ink">{error}</p>}
       {unreadable > 0 && <UnreadableNotice count={unreadable} busy={busy} action="ustaw nowe hasło" onConfirm={() => void submit(null, true)} />}
@@ -454,11 +450,9 @@ function CheckRecoveryForm({ onClose }: { onClose: () => void }) {
   return (
     <form onSubmit={submit} className="space-y-3">
       <p className="text-sm text-muted-foreground">Wpisz kod z kartki albo menedżera haseł. Sprawdzenie nie zmienia hasła ani kodu.</p>
-      <div className="space-y-1.5">
-        <Label htmlFor="vault-check-code">Kod awaryjny</Label>
-        <Input id="vault-check-code" autoFocus autoComplete="off" spellCheck={false} autoCapitalize="characters" placeholder="XXXX-XXXX-XXXX-…" className="font-mono uppercase" value={code} onChange={(e) => { setCode(formatRecoveryInput(e.target.value)); setError(null); }} aria-invalid={!!error || undefined} aria-describedby={error ? "vault-check-err" : undefined} />
-      </div>
-      {error && <p id="vault-check-err" role="alert" className="text-xs text-destructive-ink">{error}</p>}
+      <Field label="Kod awaryjny" error={error}>
+        {(c) => <Input {...c} autoFocus autoComplete="off" spellCheck={false} autoCapitalize="characters" placeholder="XXXX-XXXX-XXXX-…" className="font-mono uppercase" value={code} onChange={(e) => { setCode(formatRecoveryInput(e.target.value)); setError(null); }} />}
+      </Field>
       <ResponsiveDialogFooter className="gap-2">
         <Button type="button" variant="ghost" size="sm" onClick={onClose}>Anuluj</Button>
         <Button type="submit" disabled={busy || !code.trim()}>{busy ? "Sprawdzam…" : "Sprawdź"}</Button>

@@ -4,8 +4,8 @@ import { toast } from "sonner";
 import { Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
 import { pluralPl } from "@/lib/plural";
 import { TOPICS } from "@/lib/study/content";
@@ -129,28 +129,23 @@ export function CustomQuestionsDialog({ open, onOpenChange, prefill }: { open: b
           noValidate
           onSubmit={(e) => { e.preventDefault(); save(); }}
         >
-          <div className="space-y-1.5">
-            <Label htmlFor="cq-topic">Temat</Label>
-            <TopicSelect id="cq-topic" value={draft.topic} onChange={(t) => set("topic", t)} ariaLabel="Temat pytania" />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="cq-question">Pytanie</Label>
-            <Input id="cq-question" value={draft.question} maxLength={CUSTOM_TEXT_MAX} onChange={(e) => set("question", e.target.value)} />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="cq-correct">Poprawna odpowiedź</Label>
-            <Input id="cq-correct" value={draft.correct} maxLength={CUSTOM_ANSWER_MAX} onChange={(e) => set("correct", e.target.value)} />
-          </div>
+          <Field label="Temat">
+            {(c) => <TopicSelect id={c.id} value={draft.topic} onChange={(t) => set("topic", t)} ariaLabel="Temat pytania" />}
+          </Field>
+          <Field label="Pytanie">
+            {(c) => <Input {...c} value={draft.question} maxLength={CUSTOM_TEXT_MAX} onChange={(e) => set("question", e.target.value)} />}
+          </Field>
+          <Field label="Poprawna odpowiedź">
+            {(c) => <Input {...c} value={draft.correct} maxLength={CUSTOM_ANSWER_MAX} onChange={(e) => set("correct", e.target.value)} />}
+          </Field>
           {draft.wrong.map((w, i) => (
-            <div key={i} className="space-y-1.5">
-              <Label htmlFor={`cq-wrong-${i}`}>Błędna odpowiedź {i + 1}</Label>
-              <Input id={`cq-wrong-${i}`} value={w} maxLength={CUSTOM_ANSWER_MAX} onChange={(e) => setWrong(i, e.target.value)} />
-            </div>
+            <Field key={i} label={`Błędna odpowiedź ${i + 1}`}>
+              {(c) => <Input {...c} value={w} maxLength={CUSTOM_ANSWER_MAX} onChange={(e) => setWrong(i, e.target.value)} />}
+            </Field>
           ))}
-          <div className="space-y-1.5">
-            <Label htmlFor="cq-explanation">Wyjaśnienie <span className="font-normal text-muted-foreground">(opcjonalne)</span></Label>
-            <Input id="cq-explanation" value={draft.explanation} maxLength={CUSTOM_EXPLANATION_MAX} onChange={(e) => set("explanation", e.target.value)} />
-          </div>
+          <Field label="Wyjaśnienie" optional>
+            {(c) => <Input {...c} value={draft.explanation} maxLength={CUSTOM_EXPLANATION_MAX} onChange={(e) => set("explanation", e.target.value)} />}
+          </Field>
           {error && <p role="alert" className="text-xs text-destructive-ink">{error}</p>}
           <div className="flex justify-end">
             <Button type="submit" className="coarse:h-11">{editingId ? "Zapisz zmiany" : "Dodaj pytanie"}</Button>

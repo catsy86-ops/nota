@@ -2,8 +2,8 @@ import { useState } from "react";
 import { Dialog, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ResponsiveDialogContent, ResponsiveDialogFooter } from "@/components/ui/responsive-dialog";
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { deleteCustomTemplate, saveCustomTemplate, type CustomTemplate } from "@/lib/customTemplates";
 import { renderTemplate, TEMPLATE_VARIABLES } from "@/lib/templateVars";
 import { toast } from "sonner";
@@ -59,35 +59,29 @@ export function CustomTemplateDialog({ template, onOpenChange }: Props) {
         </DialogHeader>
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); save(); }}>
           <div className="grid grid-cols-[1fr_5rem] gap-2">
-            <div className="space-y-1">
-              <Label htmlFor="tpl-name">Nazwa szablonu</Label>
-              <Input id="tpl-name" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} placeholder="np. Dziennik" autoFocus />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="tpl-emoji">Ikona</Label>
-              <Input id="tpl-emoji" value={emoji} maxLength={4} onChange={(e) => setEmoji(e.target.value)} placeholder="📓" />
-            </div>
+            <Field label="Nazwa szablonu">
+              {(c) => <Input {...c} value={name} maxLength={40} onChange={(e) => setName(e.target.value)} placeholder="np. Dziennik" autoFocus />}
+            </Field>
+            <Field label="Ikona">
+              {(c) => <Input {...c} value={emoji} maxLength={4} onChange={(e) => setEmoji(e.target.value)} placeholder="📓" />}
+            </Field>
           </div>
-          <div className="space-y-1">
-            <Label htmlFor="tpl-title">Tytuł notatki</Label>
-            <Input id="tpl-title" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} placeholder="Dziennik — {{data}}" />
-            {title.includes("{{") && <p className="ui-hint">Wyjdzie: {preview || "—"}</p>}
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="tpl-content">Treść</Label>
-            <textarea
-              id="tpl-content"
+          <Field label="Tytuł notatki" hint={title.includes("{{") ? <>Wyjdzie: {preview || "—"}</> : null}>
+            {(c) => <Input {...c} value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} placeholder="Dziennik — {{data}}" />}
+          </Field>
+          <Field label="Treść">
+            {(c) => <textarea
+              {...c}
               value={content}
               onChange={(e) => setContent(e.target.value)}
               rows={6}
               placeholder={"Dzisiaj ({{dzień}}, {{godzina}}):\n\n- "}
               className="w-full rounded-control border border-input bg-background px-3 py-2 text-sm outline-hidden focus-visible:ring-2 focus-visible:ring-ring resize-y"
-            />
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="tpl-labels">Etykiety (po przecinku)</Label>
-            <Input id="tpl-labels" value={labels} onChange={(e) => setLabels(e.target.value)} placeholder="dziennik, osobiste" />
-          </div>
+            />}
+          </Field>
+          <Field label="Etykiety (po przecinku)">
+            {(c) => <Input {...c} value={labels} onChange={(e) => setLabels(e.target.value)} placeholder="dziennik, osobiste" />}
+          </Field>
           <ResponsiveDialogFooter className="gap-2 sm:justify-between">
             {template ? <Button type="button" variant="ghost" className="text-destructive-ink" onClick={remove}>Usuń szablon</Button> : <span />}
             <Button type="submit" disabled={!name.trim()}>Zapisz szablon</Button>

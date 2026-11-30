@@ -4,7 +4,6 @@ import { ResponsiveDialogContent, ResponsiveDialogFooter } from "@/components/ui
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ABSENCE_KINDS, DEFAULT_SHIFT_TYPES, NEW_SHIFT_COLORS, SHIFT_COLORS, SHIFT_COLOR_NAMES, absenceKindOf, breakOffset, deleteShiftType, formatDuration, newShiftId, restoreShiftType, saveShiftType, shiftMinutes, shiftSpan, shiftStore, type AbsenceKind, type ShiftType } from "@/lib/shifts";
 import { cn } from "@/lib/utils";
@@ -169,12 +168,10 @@ function ShiftTypeForm({ type, onOpenChange, onSaved, onDeleted }: Omit<ShiftTyp
           <Field label="Do">
             {(c) => <Input {...c} type="time" value={draft.end} onChange={(e) => patch({ end: e.target.value })} />}
           </Field>
-          <div className="space-y-1.5">
-            <label htmlFor="shift-break" className="ui-label">Przerwa</label>
-            <Input id="shift-break" type="number" min={0} step={5} inputMode="numeric" value={draft.breakMin}
-              onChange={(e) => patch({ breakMin: Number(e.target.value) })} aria-describedby="shift-break-unit" />
-            <span id="shift-break-unit" className="sr-only">minut</span>
-          </div>
+          <Field label="Przerwa" unit="min">
+            {(c) => <Input {...c} type="number" min={0} step={5} inputMode="numeric" value={draft.breakMin}
+              onChange={(e) => patch({ breakMin: Number(e.target.value) })} />}
+          </Field>
         </div>}
         {!absence && draft.breakMin > 0 && (
           <Field
@@ -196,17 +193,16 @@ function ShiftTypeForm({ type, onOpenChange, onSaved, onDeleted }: Omit<ShiftTyp
         {type && !dayOff && (type.start !== draft.start || type.end !== draft.end || type.breakMin !== draft.breakMin || (type.breakAt ?? "") !== (placedBreak ? draft.breakAt : "")) && (
           <p className="ui-hint">Nowe godziny od dziś — dni wcześniejsze zachowają dotychczasowe.</p>
         )}
-        {!noHours && <div className="space-y-1.5">
-          <Label htmlFor="shift-alarm">Alarm w kalendarzu (.ics)</Label>
-          <select id="shift-alarm" value={draft.alarmMin ?? ""} onChange={(e) => patch({ alarmMin: e.target.value === "" ? undefined : Number(e.target.value) })}
+        {!noHours && <Field label="Alarm w kalendarzu (.ics)">
+          {(c) => <select {...c} value={draft.alarmMin ?? ""} onChange={(e) => patch({ alarmMin: e.target.value === "" ? undefined : Number(e.target.value) })}
             className="w-full h-10 coarse:h-11 rounded-field border border-input bg-background px-3 text-sm outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
             <option value="">Domyślny (60 min przed)</option>
             <option value={0}>Bez alarmu</option>
             {[15, 30, 60, 90, 120, 180, 720].map((m) => (
               <option key={m} value={m}>{m >= 60 ? `${m / 60} h przed` : `${m} min przed`}</option>
             ))}
-          </select>
-        </div>}
+          </select>}
+        </Field>}
         {!noHours && (
           <Field label="Stawka za godzinę" unit="zł" optional>
             {(c) => <Input {...c} inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="jak domyślna" />}

@@ -8,6 +8,7 @@ import { ResponsiveDialogContent, ResponsiveDialogFooter } from "@/components/ui
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { dayType, entryMinutesOn, formatDuration, holidayName, isAbsence, setDayEntry, shiftHours, shiftInk, shiftMinutes, type DayEntry, type ShiftHours, type ShiftType, isWorkType } from "@/lib/shifts";
 import { cn } from "@/lib/utils";
@@ -253,11 +254,10 @@ function DayForm({ dayKey, entry, types, onOpenChange }: DayDialogProps & { dayK
             </div>
           )}
 
-          <div className="space-y-1.5">
-            <Label htmlFor="day-note">Notatka</Label>
-            <textarea id="day-note" value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder="np. zastępstwo za Kasię"
-              className="w-full rounded-control border border-input bg-background px-3 py-2 text-sm outline-hidden focus-visible:ring-2 focus-visible:ring-ring resize-none" />
-          </div>
+          <Field label="Notatka">
+            {(c) => <textarea {...c} value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder="np. zastępstwo za Kasię"
+              className="w-full rounded-control border border-input bg-background px-3 py-2 text-sm outline-hidden focus-visible:ring-2 focus-visible:ring-ring resize-none" />}
+          </Field>
 
           <ResponsiveDialogFooter>
             <Button type="submit" disabled={hoursInvalid}>Zapisz dzień</Button>
