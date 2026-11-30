@@ -43,13 +43,15 @@ function RangeCopyForm({ defaultFrom, onDone, onCopy }: { defaultFrom: string; o
           <Field label="Od dnia" className="min-w-0">
             {(c) => <Input {...c} type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="min-w-0" />}
           </Field>
-          <Field label="Do dnia" className="min-w-0" error={to < from ? "Dzień „do” nie może być przed „od”." : null}>
+          <Field label="Do dnia" className="min-w-0">
             {(c) => <Input {...c} type="date" value={to} onChange={(e) => setTo(e.target.value)} className="min-w-0" />}
           </Field>
         </div>
         <Field label="Kopia zaczyna się">
           {(c) => <Input {...c} type="date" value={target} onChange={(e) => setTarget(e.target.value)} className="min-w-0" />}
         </Field>
+        {/* Pod siatką, nie w kolumnie „Do dnia”: przy dwóch kolumnach błąd w jednej rozpychałby rząd. */}
+        {to < from && <p className="text-xs text-destructive-ink">Dzień „do” nie może być przed „od”.</p>}
         <ResponsiveDialogFooter>
           <Button type="submit" disabled={!valid}>Skopiuj zakres</Button>
         </ResponsiveDialogFooter>

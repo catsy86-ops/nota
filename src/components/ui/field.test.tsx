@@ -24,7 +24,9 @@ describe("Field", () => {
     render(<Field label="Kwota" unit="zł">{(c) => <Input {...c} />}</Field>);
     const input = screen.getByLabelText("Kwota");
     expect(input.className).toContain("pr-10");
-    expect(input.getAttribute("aria-describedby")).toBe(screen.getByText("zł").id);
+    const unit = screen.getByText("zł");
+    expect(input.getAttribute("aria-describedby")).toBe(unit.id);
+    expect(unit.getAttribute("aria-hidden")).toBe("true");
   });
 
   it("dopisuje „(nieobowiązkowe)” do etykiety", () => {

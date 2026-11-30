@@ -146,7 +146,7 @@ export function NewSiteDialog({ open, onOpenChange, dir, onCreated, initialJob =
                   {(c) => <div className="flex gap-1">
                     <Input {...c} value={form.phone} maxLength={SITE_PHONE_MAX} onChange={field("phone")} type="tel" inputMode="tel" autoComplete="off" className="flex-1" />
                     {hasContactPicker() && (
-                      <Button type="button" size="sm" variant="outline" onClick={async () => { const c = await pickContact(); if (c) setForm((f) => ({ ...f, phone: c.tel, client: f.client || c.name || "" })); }} className="coarse:h-10 coarse:w-11" title="Z kontaktów" aria-label="Wybierz klienta z kontaktów" data-testid="pick-contact">
+                      <Button type="button" size="sm" variant="outline" onClick={async () => { const contact = await pickContact(); if (contact) setForm((f) => ({ ...f, phone: contact.tel, client: f.client || contact.name || "" })); }} className="coarse:h-10 coarse:w-11" title="Z kontaktów" aria-label="Wybierz klienta z kontaktów" data-testid="pick-contact">
                         <Contact className="size-4" aria-hidden />
                       </Button>
                     )}

@@ -168,9 +168,13 @@ function ShiftTypeForm({ type, onOpenChange, onSaved, onDeleted }: Omit<ShiftTyp
           <Field label="Do">
             {(c) => <Input {...c} type="time" value={draft.end} onChange={(e) => patch({ end: e.target.value })} />}
           </Field>
-          <Field label="Przerwa" unit="min">
-            {(c) => <Input {...c} type="number" min={0} step={5} inputMode="numeric" value={draft.breakMin}
-              onChange={(e) => patch({ breakMin: Number(e.target.value) })} />}
+          {/* Bez `unit`: pole liczbowe ma strzałki przeglądarki (krok 5), jednostka tylko dla czytnika. */}
+          <Field label="Przerwa">
+            {(c) => <>
+              <Input {...c} type="number" min={0} step={5} inputMode="numeric" value={draft.breakMin}
+                onChange={(e) => patch({ breakMin: Number(e.target.value) })} aria-describedby="shift-break-unit" />
+              <span id="shift-break-unit" className="sr-only">minut</span>
+            </>}
           </Field>
         </div>}
         {!absence && draft.breakMin > 0 && (

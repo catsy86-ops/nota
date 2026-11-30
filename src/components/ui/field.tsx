@@ -25,8 +25,9 @@ export function Field({ label, optional, hint, error, unit, className, children 
   /** Ustawia `aria-invalid` i pojawia się nad podpowiedzią (podpowiedź zostaje — często mówi, jak naprawić). */
   error?: string | null;
   /**
-   * Krótki przyrostek w polu (do 3 znaków: „zł”, „kg”, „min”); pole dostaje `pr-10`, a przy `type="number"` traci strzałki
-   * przeglądarki (stałyby pod jednostką). Czytnik słyszy jednostkę przez `aria-describedby`. Nie do `date`/`select` ani długich jednostek.
+   * Krótki przyrostek w polu (do 3 znaków: „zł”, „kg”); pole dostaje `pr-10`. Czytnik słyszy jednostkę przez `aria-describedby`
+   * (sam napis jest `aria-hidden`, żeby nie padł dwa razy). Nie do `type="number"` (strzałki przeglądarki stałyby pod jednostką),
+   * `date`/`select` ani długich jednostek.
    */
   unit?: string;
   className?: string;
@@ -42,7 +43,7 @@ export function Field({ label, optional, hint, error, unit, className, children 
     id,
     ...(error ? { "aria-invalid": true as const } : null),
     ...(describedBy ? { "aria-describedby": describedBy } : null),
-    ...(unit ? { className: "pr-10 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" } : null),
+    ...(unit ? { className: "pr-10" } : null),
   };
   return (
     <div className={cn("space-y-1.5", className)}>
@@ -53,7 +54,7 @@ export function Field({ label, optional, hint, error, unit, className, children 
       {unit ? (
         <div className="relative">
           {children(control)}
-          <span id={unitId} className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground">{unit}</span>
+          <span id={unitId} aria-hidden className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground">{unit}</span>
         </div>
       ) : children(control)}
       {error && (

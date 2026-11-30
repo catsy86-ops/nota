@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { seedNotes } from "./helpers";
 import { SKINS } from "../src/lib/skinList";
+import { SHIFT_TEST_PATTERNS, SHIFT_TEST_TYPES, withLegacyShifts } from "./helpers/shiftSeed";
 
 // Zrzuty referencyjne głównych widoków (plan UI/UX 2026-10-25, Faza 0.1): 5 widoków × wszystkie style × 2 rozmiary.
 // Plan wyglądu 2026-11-01, Faza 0: pozostałe działy (EXTRA_VIEWS) i edytor Planów w trzech wariantach
@@ -273,6 +274,34 @@ for (const size of SIZES) {
         await settle(page);
         await card.getByTestId("quote-doc").scrollIntoViewIfNeeded();
         await shoot(page, `praca-wycena-${size.name}-${tag}.png`);
+      });
+
+      // W4.6: pola `Field` — błąd z ikoną przy polu, jednostka w polu, podpowiedź i „(nieobowiązkowe)”.
+      test(`formularz-dlugi — ${tag} @visual`, async ({ page }) => {
+        await prepare(page, look.skin, look.theme);
+        await page.goto("/dlugi");
+        await settle(page);
+        const form = page.getByRole("form", { name: "Nowy wpis" });
+        if (!(await form.isVisible())) await page.getByRole("button", { name: /^(Nowy wpis|Dodaj pierwszy wpis)$/ }).first().click();
+        await form.getByLabel("Kto").fill("Marek");
+        await form.getByLabel("Kwota", { exact: true }).fill("abc");
+        await form.getByRole("button", { name: "Zapisz wpis" }).click();
+        await expect(form.getByRole("alert")).toBeVisible();
+        await settle(page);
+        await shoot(page, `formularz-dlugi-${size.name}-${tag}.png`);
+      });
+
+      test(`formularz-rodzaj-zmiany — ${tag} @visual`, async ({ page }) => {
+        await prepare(page, look.skin, look.theme);
+        await withLegacyShifts(page, { types: SHIFT_TEST_TYPES, patterns: SHIFT_TEST_PATTERNS }, "legacy-seeded-visual");
+        await settle(page);
+        await page.getByRole("button", { name: "Dodaj rodzaj zmiany" }).click();
+        const dialog = page.getByRole("dialog");
+        await dialog.getByLabel("Nazwa", { exact: true }).fill("Dwunastka");
+        await dialog.getByLabel("Przerwa", { exact: true }).fill("30");
+        await expect(dialog.getByLabel(/Przerwa od/)).toBeVisible();
+        await settle(page);
+        await shoot(page, `formularz-rodzaj-zmiany-${size.name}-${tag}.png`);
       });
 
       if (size.mobile) {
