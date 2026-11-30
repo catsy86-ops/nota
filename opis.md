@@ -13,7 +13,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 | Osobiste: Ćwiczenia, Długi, Skarbiec | [`docs/opis/osobiste.md`](docs/opis/osobiste.md) | 45 |
 | Dane, synchronizacja i kopie | [`docs/opis/dane.md`](docs/opis/dane.md) | 29 |
 | Powłoka, Ustawienia i telefon | [`docs/opis/powloka.md`](docs/opis/powloka.md) | 26 |
-| Wygląd i ruch | [`docs/opis/wyglad.md`](docs/opis/wyglad.md) | 59 |
+| Wygląd i ruch | [`docs/opis/wyglad.md`](docs/opis/wyglad.md) | 60 |
 | Wspólne | [`docs/opis/wspolne.md`](docs/opis/wspolne.md) | 27 |
 | Jakość, architektura i testy | [`docs/opis/jakosc.md`](docs/opis/jakosc.md) | 70 |
 
@@ -364,6 +364,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Główka kartki — jeden nagłówek strony we wszystkich działach (plan wyglądu, Fazy 1–2, 2026-11-01)
 - Motywy i kroje — Fala 2 (2026-10-22)
 - Style — sygnatury ruchu, pierwsza część (Faza 1b, 2026-10-23)
+- Style — przejścia i mikrointerakcje według stylu (Faza 1b, dokończenie, 2026-11-30)
 - Style — sygnały zapisu, druga część (Faza 1b, 2026-10-23)
 - Motyw pory roku — działa we wszystkich stylach (2026-10-23)
 - Style — sygnały widoku, zapisu, przypięcia i zmiany skórki (Faza 1b, część 3, 2026-10-23)

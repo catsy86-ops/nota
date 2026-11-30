@@ -37,6 +37,25 @@ Nie zmienione (świadomie): amber domyślnego Zeszytu na papierze ma 2.65:1 — 
 - **Testy:** `e2e/skin-signatures.spec.ts` (4 przypadki: animacja Zeszytu, stan końcowy Zeszytu przy ograniczonym ruchu, siatka Planu i jej stan przy ograniczonym ruchu, poświata Neonu przy fokusie). Regresja: `e2e/skin-motion.spec.ts` i `e2e/a11y.spec.ts` — razem 63/63 w projekcie `chromium`.
 - **Commit:** `3295c4d` (2026-10-23).
 
+## Style — przejścia i mikrointerakcje według stylu (Faza 1b, dokończenie, 2026-11-30)
+
+- **Co robi:** poza sygnaturami zapisu i widoku każdy styl ma teraz własne **wejście działu** (zmiana zakładki w dolnym pasku i w pasku bocznym), **dociśnięcie** przycisków (`pressable`) i **puls licznika** (`count-bump`):
+  - **Zeszyt:** wspólny słownik ruchu (przenikanie z dryfem 8 px) — to jego ruch.
+  - **Plan:** dział dosuwa się skalą 0,985 → 1 bez przesunięcia (krzywa kreślarska, 320 ms); dociśnięcie bez ruchu w dół, ciemniej.
+  - **Neon:** wejście z mrugnięciem jak zapalana rurka; wciśnięcie rozjaśnia, puls mocniejszy.
+  - **Zorza:** powolne wpłynięcie od dołu (420 ms), łagodny puls.
+  - **Miedź:** wjazd ze sprężyną; mocniejsze dociśnięcie (2 px), puls z przeskokiem.
+  - **Matryca:** wejście skokami (`steps(4)`), wciśnięcie rozjaśnia, puls skokowy.
+  - **Hydraulika:** dział napływa z kierunku nawigacji jak woda (dłuższy, równy przepływ).
+  - **Odblask:** bez ruchu — zmiana działu natychmiastowa (także bez wygaszania starego), bez pulsu; dociśnięcie mocne (2 px, ciemniej) jako informacja zwrotna dla palca w rękawicy.
+  - **Kafle:** płytka „kładzie się” (skala 0,96 ze sprężyną), sprężysty puls.
+  - **Tablica:** treść dopisana kredą (małe uniesienie); na ciemnej tablicy wciśnięcie rozjaśnia.
+- **Gdzie:** `src/styles/skins/motion-per-skin.css` (tokeny i klatki według stylu); wspólne reguły czytają tokeny: `src/styles/app/effects.css` (`::view-transition-new(root)` — `--vt-in`, `--vt-dur`, `--vt-ease`, kierunek `--vt-dx` z `html[data-vt-dir]`), `src/styles/app/utilities.css` (`pressable` — `--press-shift`, `--press-filter`), `src/styles/motion.css` (`count-bump` — `--bump-scale`, `--bump-ease`).
+- **Jak działa:** tokeny zamiast osobnych reguł na styl — bez tokenu działa wspólny słownik ruchu, więc nowy styl bez wpisu niczego nie psuje. Klatki stylu biorą kierunek z `--vt-dx` (+8 px dalej, −8 px wstecz); pseudo-elementy `::view-transition-*` dziedziczą zmienne z `html`. Tylko `transform`, `opacity` i `filter`.
+- **Ograniczenia i pułapki:** ograniczony ruch gasi to istniejącymi regułami (`prefers-reduced-motion` w `effects.css`, `html[data-motion="reduced"]` w `features.css`). Przejście między działami działa tylko w Chromium (`viewTransition.ts`). Wartości to pierwsza wersja — do oceny na telefonie.
+- **Testy:** `src/lib/skinContract.test.ts` (każdy styl poza Zeszytem ma `--vt-in`), `e2e/section-transition.spec.ts` (wejście Planu, Neonu i Kafli; Odblask bez animacji wejścia; Zeszyt — dotychczasowe `vt-section-in-fwd/back`).
+- **Commit:** zob. `git log -- src/styles/skins/motion-per-skin.css` (2026-11-30).
+
 ## Style — sygnały zapisu, druga część (Faza 1b, 2026-10-23)
 
 - **Co robi:** zapis notatki (edytor i pasek nowej notatki) wywołuje `html[data-sig="save"]` na ok. 1,4 s. Miedź puszcza z prawego dołu obłoczek pary, Hydraulika napełnia rurę falą od dołu.

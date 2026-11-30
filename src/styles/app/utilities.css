@@ -218,8 +218,9 @@ html[data-skin="zeszyt"] .app-header {
   transition-duration: var(--dur-fast);
   transition-timing-function: var(--ease-std);
   &:active:not(:disabled) {
-    translate: 0 1px;
-    filter: brightness(0.94);
+    /* Faza 1b: styl może zmienić dociśnięcie (`skins/motion-per-skin.css`). */
+    translate: var(--press-shift, 0 1px);
+    filter: var(--press-filter, brightness(0.94));
     transition-duration: var(--dur-press);
   }
 }

@@ -57,6 +57,20 @@ test("przenikanie w przód i wstecz, powłoka stoi @mobile", async ({ page }) =>
   await expect.poll(() => page.evaluate(() => getComputedStyle(document.querySelector(".app-header")!).viewTransitionName)).toBe("none");
 });
 
+// Faza 1b (2026-11-30): każdy styl poza Zeszytem ma własne wejście działu (`skins/motion-per-skin.css`); Odblask — bez ruchu.
+for (const [skin, anim] of [["plan", "vt-plan-in"], ["neon", "vt-neon-in"], ["kafle", "vt-kafle-in"], ["odblask", null]] as const) {
+  test(`${skin}: własne wejście działu${anim ? ` (${anim})` : " — brak, styl bez ruchu"} @mobile`, async ({ page }) => {
+    await page.addInitScript((s) => localStorage.setItem("kaczy.skin.v1", JSON.stringify(s)), skin);
+    await page.goto("/");
+    await nav(page).getByRole("link", { name: "Dziś" }).or(nav(page).getByRole("button", { name: "Dziś" })).first().click();
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __vt: unknown[] }).__vt.length)).toBe(1);
+    const [t] = await page.evaluate(() => (window as unknown as { __vt: { anims: string[] }[] }).__vt);
+    const entry = t.anims.filter((a) => a.startsWith("::view-transition-new(root)"));
+    if (anim) expect(entry).toContain(`::view-transition-new(root) ${anim}`);
+    else expect(entry).toEqual([]);
+  });
+}
+
 test("ograniczony ruch: zmiana działu bez przejścia widoku @mobile", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");

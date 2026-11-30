@@ -41,8 +41,12 @@ html[data-vt-dir]::view-transition-old(app-nav) { animation: none; opacity: 0; }
 html[data-vt-dir]::view-transition-new(app-header),
 html[data-vt-dir]::view-transition-new(app-nav) { animation: none; }
 html[data-vt-dir]::view-transition-old(root) { animation: vt-section-out var(--dur-fast) var(--ease-in) both; }
-html[data-vt-dir="fwd"]::view-transition-new(root) { animation: vt-section-in-fwd var(--dur-base) var(--ease-out) both; }
-html[data-vt-dir="back"]::view-transition-new(root) { animation: vt-section-in-back var(--dur-base) var(--ease-out) both; }
+/* Faza 1b: styl może podać własne wejście (`--vt-in`, `--vt-dur`, `--vt-ease`, `skins/motion-per-skin.css`); kierunek
+   dla jego klatek w `--vt-dx`. Bez nich — wspólne wejście z boku. */
+html[data-vt-dir="fwd"] { --vt-dx: 8px; }
+html[data-vt-dir="back"] { --vt-dx: -8px; }
+html[data-vt-dir="fwd"]::view-transition-new(root) { animation: var(--vt-in, vt-section-in-fwd) var(--vt-dur, var(--dur-base)) var(--vt-ease, var(--ease-out)) both; }
+html[data-vt-dir="back"]::view-transition-new(root) { animation: var(--vt-in, vt-section-in-back) var(--vt-dur, var(--dur-base)) var(--vt-ease, var(--ease-out)) both; }
 @media (prefers-reduced-motion: reduce) {
   html[data-vt-dir]::view-transition-old(root),
   html[data-vt-dir]::view-transition-new(root) { animation: none; }

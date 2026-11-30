@@ -32,7 +32,7 @@ Plan do poziomu Notion/Obsidian, zatwierdzony. Kolejność: 0 → 1 → 2 → 3 
 - [x] **Faza 0 — fundamenty:** flagi funkcji (`src/lib/featureFlags.ts`, karta w Ustawieniach), RPC dla Workerów (`src/workers/rpc.ts`), zestaw do pomiarów (`src/test/fixtures/bigVault.ts`, `e2e/perf.spec.ts` z `PERF=1`).
   - Punkt odniesienia 2026-10-23, 1000 notatek, Chromium: pierwsza notatka 1,2 s, lista ustabilizowana 10,7 s, wyszukiwanie 1,8 s, otwarcie czytnika 21 s. Do zbadania przed Fazą 4 (otwarcie czytnika przy dużej liczbie notatek).
 - [x] **Faza 1 — edytor CodeMirror 6 z podglądem na żywo.**
-- [ ] **Faza 1b — motywy:** własne animacje, mikrointerakcje i przejścia dla każdego z 7 stylów (prośba właściciela 2026-10-23, po Fazie 1).
+- [x] **Faza 1b — motywy:** własne animacje, mikrointerakcje i przejścia dla każdego stylu (prośba właściciela 2026-10-23). Sygnatury zapisu i widoku dla 7 stylów 2026-10-23…10-30, dla Kafli i Tablicy z planem motywów; przejścia między działami, dociśnięcie i puls licznika dla wszystkich 10 stylów 2026-11-30 (`skins/motion-per-skin.css`, opis w `docs/opis/wyglad.md`).
 - [x] **Faza 2 — przekaźnik synchronizacji E2E** (serwer `relay-server/`, szyfrowanie po stronie klienta). Zostaje: obrazy i wpisy ponad 512 KB; hosting odłożony (przekaźnik lokalny).
 - [x] **Faza 3 — sieć wiedzy:** aliasy, etykiety zagnieżdżone, osadzanie, lokalny graf, karty. Zostaje: widżet osadzenia w CodeMirror, aliasy w eksporcie i imporcie MD/ZIP.
 - [x] **Faza 4 — wyszukiwanie z indeksem** (MiniSearch, `pole>`/`<`, `ścieżka:`). Odłożone: indeks w Workerze i zrzut do IndexedDB.

@@ -1,0 +1,56 @@
+/* ─────────────── Przejścia i mikrointerakcje według stylu (roadmap, Faza 1b — dokończenie, 2026-11-30) ───────────────
+   Sygnatury zapisu i widoku są w `signatures.css`; tu styl dostaje własne:
+   - przejście między działami: `--vt-in` (nazwa klatek wejścia), `--vt-dur`, `--vt-ease` — czyta je wspólna reguła
+     `::view-transition-new(root)` w `app/effects.css`; kierunek z `--vt-dx` (+ dalej, − wstecz);
+   - dociśnięcie (`pressable`, `app/utilities.css`): `--press-shift`, `--press-filter`;
+   - puls licznika (`count-bump`, `motion.css`): `--bump-scale`, `--bump-ease`.
+   Bez wartości działa wspólny słownik ruchu (`motion.css`). Tylko transform/opacity/filter. Ograniczony ruch gasi wszystko
+   regułami ze `features.css` i `effects.css` — tu nie trzeba osobnych wariantów, bo stan końcowy = brak animacji.
+   Odblask (styl do słońca, „bez ruchu”): przejście natychmiastowe i bez pulsu, ale wyraźne dociśnięcie — to informacja
+   zwrotna dla palca w rękawicy, nie ozdoba. Testy: e2e/section-transition.spec.ts, e2e/skin-signatures.spec.ts. */
+
+/* Zeszyt — wspólny słownik ruchu (`motion.css`) to jego ruch: przenikanie z dryfem 8 px, zwykłe dociśnięcie i puls. */
+
+/* Plan — rysunek dosuwa się precyzyjnie, bez przesunięcia w bok: tylko skala jak przy dopasowaniu arkusza. Dociśnięcie
+   bez ruchu w dół (kreślarska dokładność), za to ciemniej. */
+html[data-skin="plan"] { --vt-in: vt-plan-in; --vt-dur: 320ms; --vt-ease: cubic-bezier(0.65, 0, 0.35, 1); --press-shift: 0 0; --press-filter: brightness(0.88); --bump-scale: 1.12; }
+@keyframes vt-plan-in { from { opacity: 0; transform: scale(0.985); } }
+
+/* Neon — rurka zapala się z mrugnięciem; wciśnięcie rozjaśnia (prąd), nie przyciemnia. */
+html[data-skin="neon"] { --vt-in: vt-neon-in; --vt-dur: 300ms; --vt-ease: linear; --press-filter: brightness(1.25); --bump-scale: 1.3; }
+@keyframes vt-neon-in {
+  0% { opacity: 0; }
+  25% { opacity: 0.75; }
+  40% { opacity: 0.25; }
+  100% { opacity: 1; }
+}
+
+/* Zorza — powolne wpłynięcie od dołu, jak fala światła. */
+html[data-skin="zorza"] { --vt-in: vt-zorza-in; --vt-dur: 420ms; --vt-ease: ease-in-out; --press-filter: brightness(0.96); --bump-scale: 1.15; --bump-ease: ease-in-out; }
+@keyframes vt-zorza-in { from { opacity: 0; transform: translateY(10px); } }
+
+/* Miedź — ciężki metal: wjazd z przechyłem sprężyny, mocniejsze dociśnięcie. */
+html[data-skin="miedz"] { --vt-in: vt-miedz-in; --vt-dur: 340ms; --vt-ease: cubic-bezier(0.34, 1.3, 0.64, 1); --press-shift: 0 2px; --press-filter: brightness(0.9); --bump-scale: 1.28; --bump-ease: cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes vt-miedz-in { from { opacity: 0; transform: translateX(calc(var(--vt-dx, 8px) * 2)); } }
+
+/* Matryca — wejście skokami jak odświeżanie terminala; puls licznika też skokowy. */
+html[data-skin="matrix"] { --vt-in: vt-matrix-in; --vt-dur: 200ms; --vt-ease: steps(4, end); --press-shift: 0 0; --press-filter: brightness(1.3); --bump-ease: steps(3, end); }
+@keyframes vt-matrix-in { from { opacity: 0; transform: translateY(-6px); } }
+
+/* Hydraulika — dział napływa jak woda w rurze: dłuższy, równy przepływ z kierunku nawigacji. */
+html[data-skin="hydraulika"] { --vt-in: vt-hydro-in; --vt-dur: 360ms; --vt-ease: cubic-bezier(0.45, 0, 0.55, 1); --press-filter: brightness(0.92); --bump-scale: 1.18; }
+@keyframes vt-hydro-in { from { opacity: 0; transform: translateX(calc(var(--vt-dx, 8px) * 3)); } }
+
+/* Odblask — bez ruchu: przejście od razu, bez pulsu; dociśnięcie mocne i wyraźne. */
+html[data-skin="odblask"] { --vt-in: none; --press-shift: 0 2px; --press-filter: brightness(0.85); --bump-scale: 1; }
+html[data-skin="odblask"][data-vt-dir]::view-transition-old(root) { animation: none; }
+
+/* Kafle — płytka „kładzie się” ze sprężystym dociśnięciem do fugi. */
+html[data-skin="kafle"] { --vt-in: vt-kafle-in; --vt-dur: 300ms; --vt-ease: cubic-bezier(0.34, 1.56, 0.64, 1); --press-filter: brightness(0.95); --bump-scale: 1.25; --bump-ease: cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes vt-kafle-in { from { opacity: 0; transform: scale(0.96); } }
+
+/* Tablica — treść pojawia się jak dopisana kredą: krótko, z małym uniesieniem. Na ciemnej tablicy wciśnięcie rozjaśnia
+   (kreda), na białej przyciemnia (marker). */
+html[data-skin="tablica"] { --vt-in: vt-tablica-in; --vt-dur: 300ms; --vt-ease: var(--sig-ease); --bump-scale: 1.18; }
+html[data-skin="tablica"].dark { --press-filter: brightness(1.12); }
+@keyframes vt-tablica-in { from { opacity: 0; transform: translateY(4px); } }

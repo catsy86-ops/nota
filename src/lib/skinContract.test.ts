@@ -73,6 +73,8 @@ describe("kontrakt tokenów skórek", () => {
         expect(missing(defined), "brakujące tokeny").toEqual([]);
       }
       expect(MOTION_TOKENS.filter((t) => !own.has(t)), "brakująca sygnatura ruchu").toEqual([]);
+      // Faza 1b (2026-11-30): własne przejście między działami — Zeszyt ma wspólne z `motion.css`.
+      if (skin !== "zeszyt") expect(own.has("--vt-in"), "brak własnego przejścia (--vt-in, motion-per-skin.css)").toBe(true);
     });
     if (skin !== "zeszyt") {
       it(`${skin}: drugi schemat ma pełny komplet tokenów`, () => {

@@ -162,8 +162,8 @@ html[data-motion="reduced"] .now-bar-sheen { display: none; }
 
 /* Puls licznika: liczba w plakietce podskakuje, gdy się zmieni (`useBump` —
    nie przy pierwszym renderze). */
-@keyframes count-bump { 0% { transform: scale(1); } 40% { transform: scale(1.22); } 100% { transform: scale(1); } }
-.count-bump { animation: count-bump var(--dur-base) var(--ease-out); }
+@keyframes count-bump { 0% { transform: scale(1); } 40% { transform: scale(var(--bump-scale, 1.22)); } 100% { transform: scale(1); } }
+.count-bump { animation: count-bump var(--dur-base) var(--bump-ease, var(--ease-out)); }
 
 /* Drgnięcie pola przy błędzie: gra, gdy pole z `shake-invalid` dostaje
    `aria-invalid="true"` (próba zapisu). Czerwona ramka zostaje, ruch nie. */
