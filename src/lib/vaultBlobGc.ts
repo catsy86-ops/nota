@@ -45,13 +45,15 @@ export function planVaultGc(view: VaultGcView, prev: Readonly<Record<string, num
     return { used: new Set([...view.manifestRefs, ...view.listedRefs]), keep: (_h, rec) => isVaultRecord(rec), orphans: { ...prev } };
   }
   const orphans: Record<string, number> = {};
+  let count = 0; // liczba kluczy `orphans` — bez `Object.keys` przy każdym blobie
   const held = new Set<string>();
   // Sieroty z jawnej listy i te wykryte wcześniej poza nią (przegląd poprawek K7, L-3) — dopóki są w magazynie.
   for (const h of new Set([...view.listedRefs, ...Object.keys(prev)])) {
     if (view.manifestRefs.has(h) || !has(h)) continue;
-    if (Object.keys(orphans).length >= MAX_ORPHANS) break;
+    if (count >= MAX_ORPHANS) break;
     const first = Number.isSafeInteger(prev[h]) && prev[h] <= now ? prev[h] : now;
     orphans[h] = first;
+    count++;
     if (now - first < VAULT_ORPHAN_HOLD_MS) held.add(h);
   }
   const keep = (h: string, rec: Parameters<typeof isVaultRecord>[0]): boolean => {
@@ -60,8 +62,9 @@ export function planVaultGc(view: VaultGcView, prev: Readonly<Record<string, num
     if (h in orphans) return false;
     // Przegląd poprawek K7, L-3: blob skarbca bez wpisu w manifeście i bez jawnej listy (ktoś ją wyczyścił, podstawił
     // starszy żeton) — 30 dni od pierwszego wykrycia na tym urządzeniu, nie od dodania pliku.
-    if (Object.keys(orphans).length >= MAX_ORPHANS) return true;
+    if (count >= MAX_ORPHANS) return true;
     orphans[h] = now;
+    count++;
     held.add(h);
     onNewOrphan?.(orphans);
     return true;
@@ -82,7 +85,15 @@ function writeOrphans(o: Record<string, number>): void {
  */
 export async function vaultGcForRun(now = Date.now()): Promise<Pick<VaultGcPlan, "used" | "keep">> {
   const [{ privateNotes }, { yjsStore }] = await Promise.all([import("@/lib/privateNotes"), import("@/lib/yjsStore")]);
-  const plan = planVaultGc(privateNotes.vaultGcView(), readOrphans(), now, (h) => yjsStore.images.has(h), writeOrphans);
+  // Nowe sieroty z przebiegu: jeden zapis po pętli odśmiecania, nie cała mapa przy każdej (przegląd 2026-11-30).
+  // Utracony zapis (zamknięta karta) tylko przesuwa „pierwsze wykrycie” na następny przebieg — dłuższa ochrona.
+  let pending = false;
+  const writeLater = (o: Record<string, number>) => {
+    if (pending) return;
+    pending = true;
+    setTimeout(() => { pending = false; writeOrphans(o); }, 0);
+  };
+  const plan = planVaultGc(privateNotes.vaultGcView(), readOrphans(), now, (h) => yjsStore.images.has(h), writeLater);
   writeOrphans(plan.orphans);
   return { used: plan.used, keep: plan.keep };
 }

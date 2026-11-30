@@ -27,11 +27,13 @@ export function parseNutritionLabel(lines: readonly string[]): LabelValues {
   const fixed = lines.map((l) => fixDigits(l.replace(/\s+/g, " ").trim()));
   const kcalRe = new RegExp(String.raw`${NUM}\s*kcal`, "i");
   const kjRe = new RegExp(String.raw`${NUM}\s*kj`, "i");
+  // Układ „jednostka przed liczbą” („kJ 1046 kcal 250”): ogólne „liczba przed kcal” wzięłoby 1046 (przegląd 2026-11-30).
+  const unitFirstRe = new RegExp(String.raw`kj\s*${NUM}\s*[/|]?\s*kcal\s*${NUM}`, "i");
   const proteinRe = new RegExp(String.raw`(?:bia[łl]ko|protein\w*)\D{0,12}?${NUM}\s*g`, "i");
   let kj: number | undefined;
   for (const line of fixed) {
     if (out.kcal === undefined) {
-      const k = kcalRe.exec(line);
+      const k = unitFirstRe.exec(line)?.slice(1) ?? kcalRe.exec(line);
       if (k) { const v = Math.round(toNumber(k[1])); if (v >= 0 && v <= DIET_KCAL_MAX) out.kcal = v; }
     }
     if (kj === undefined) {

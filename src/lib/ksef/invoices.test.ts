@@ -264,6 +264,11 @@ describe("issueInvoice — współbieżność i rok numeru", () => {
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.problems[0].field).toBe("issueDate");
   });
+  it("zła data dostaje komunikat o formacie, nie „z przyszłości” (przegląd 2026-11-30)", async () => {
+    const r = await issueInvoice("lipowa-5", { ...draft(), issueDate: "2026/12/01" }, Date.parse("2026-11-11T10:00:00Z"));
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.problems.map((p) => p.message).join(" ")).not.toMatch(/z przyszłości/);
+  });
   it("odrzuca wartość pozycji ponad zakres liczb całkowitych (Z-2.4)", async () => {
     const d = draft();
     const r = await issueInvoice("lipowa-5", { ...d, lines: [{ ...d.lines[0], qtyMilli: 1e12, unitPrice: 1e9 }] }, Date.parse("2026-11-11T10:00:00Z"));

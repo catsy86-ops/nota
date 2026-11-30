@@ -46,12 +46,13 @@ async function issueLocked(siteId: string, draft: Omit<Invoice, "number">, now: 
     const invoice: Invoice = { ...draft, number };
     return { invoice, xml: buildFa3Xml(invoice, now) };
   };
-  // Data z przyszłości: KSeF odrzuca fakturę z `P_1` późniejszym niż dzień przyjęcia, a numer byłby spalony.
-  if (draft.issueDate > localDayKey(new Date(now))) return { ok: false, problems: [{ field: "issueDate", message: "Data wystawienia nie może być z przyszłości." }] };
   const number = nextInvoiceNumber(series, year, yInvoices.numbers(), kind);
   const first = build(number);
   const problems = validateInvoice(first.invoice);
   if (problems.length > 0) return { ok: false, problems };
+  // Data z przyszłości: KSeF odrzuca fakturę z `P_1` późniejszym niż dzień przyjęcia, a numer byłby spalony. Po walidacji,
+  // żeby zła data („2026/12/01”) dostała komunikat o formacie, a nie „z przyszłości” (przegląd 2026-11-30).
+  if (draft.issueDate > localDayKey(new Date(now))) return { ok: false, problems: [{ field: "issueDate", message: "Data wystawienia nie może być z przyszłości." }] };
   let { invoice, xml } = first;
   let hash = await sha256Hex(xml);
   // Po `await` numer mógł zająć inny wpis (np. z synchronizacji) — liczymy ponownie.
