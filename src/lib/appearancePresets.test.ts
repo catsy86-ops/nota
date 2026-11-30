@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { applyValues, isPresetActive, PRESETS, readSlot, saveSlot, slotSummary } from "@/lib/appearancePresets";
+import { applyValues, firstFreeSlot, isPresetActive, PRESETS, readSlot, restoreSlot, saveSlot, slotSummary } from "@/lib/appearancePresets";
 import { setShape } from "@/lib/shape";
 
 describe("zestawy wyglądu (plan motywów 2026-10-30, 1.3)", () => {
@@ -25,6 +25,22 @@ describe("zestawy wyglądu (plan motywów 2026-10-30, 1.3)", () => {
     setShape("soft");
     applyValues(readSlot(2)!, { full: true });
     expect(localStorage.getItem("kaczy.shape.v1")).toBe(JSON.stringify("sharp"));
+  });
+
+  it("zapis do pierwszego wolnego miejsca i „Cofnij” przywraca poprzednią zawartość (2026-11-30)", () => {
+    expect(firstFreeSlot()).toBe(1);
+    setShape("sharp");
+    expect(saveSlot(1)).toBeNull();
+    expect(firstFreeSlot()).toBe(2);
+    setShape("soft");
+    const before = saveSlot(1);
+    expect(readSlot(1)).toEqual({ "kaczy.shape.v1": JSON.stringify("soft") });
+    restoreSlot(1, before);
+    expect(readSlot(1)).toEqual({ "kaczy.shape.v1": JSON.stringify("sharp") });
+    restoreSlot(1, null);
+    expect(readSlot(1)).toBeNull();
+    saveSlot(1); saveSlot(2); saveSlot(3);
+    expect(firstFreeSlot()).toBeNull();
   });
 
   it("uszkodzony slot jest traktowany jak pusty", () => {

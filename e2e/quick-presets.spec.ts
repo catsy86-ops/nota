@@ -39,3 +39,27 @@ test("komputer: prawy przycisk na przełączniku jasności otwiera zestawy, klik
   await toggle.click();
   await expect(page.locator("html")).toHaveClass(/\bdark\b/);
 });
+
+test("„Zapisz bieżący wygląd” zapisuje do wolnego miejsca, przy pełnych pyta, które zastąpić; Cofnij", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  const toggle = page.getByRole("button", { name: "Tryb ciemny" }).first();
+  const dialog = page.getByTestId("quick-presets");
+  const save = dialog.getByRole("button", { name: "Zapisz bieżący wygląd" });
+
+  await toggle.click({ button: "right" });
+  for (const n of [1, 2, 3]) {
+    await save.click();
+    await expect(dialog.getByRole("button", { name: new RegExp(`^Mój ${n}`) })).toBeVisible();
+  }
+  await page.getByRole("button", { name: "Cofnij" }).last().click();
+  await expect(dialog.getByRole("button", { name: /^Mój 3/ })).toHaveCount(0);
+
+  await save.click(); // znów Mój 3
+  await save.click(); // wszystkie zajęte — wybór miejsca
+  const replace = dialog.getByRole("group", { name: /Trzy miejsca są zajęte/ });
+  await expect(replace).toBeVisible();
+  await replace.getByRole("button", { name: "Mój 2" }).click();
+  await expect(replace).toHaveCount(0);
+  await expect(page.getByText("Zapisano wygląd jako Mój 2")).toBeVisible();
+});

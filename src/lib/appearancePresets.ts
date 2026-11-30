@@ -138,9 +138,29 @@ export function readSlot(n: number): Record<string, string> | null {
   }
 }
 
-/** Zapisuje bieżący wygląd w miejscu `n`. */
-export function saveSlot(n: number): void {
-  try { localStorage.setItem(slotKey(n), JSON.stringify(snapshotAppearance())); } catch { /* prywatne okno */ }
+/** Zapisuje bieżący wygląd w miejscu `n`; zwraca poprzednią zawartość (surowy JSON albo `null`) do „Cofnij”. */
+export function saveSlot(n: number): string | null {
+  try {
+    const before = localStorage.getItem(slotKey(n));
+    localStorage.setItem(slotKey(n), JSON.stringify(snapshotAppearance()));
+    return before;
+  } catch {
+    return null; // prywatne okno
+  }
+}
+
+/** Przywraca miejsce `n` do zawartości zwróconej przez `saveSlot` (`null` = puste). */
+export function restoreSlot(n: number, before: string | null): void {
+  try {
+    if (before === null) localStorage.removeItem(slotKey(n));
+    else localStorage.setItem(slotKey(n), before);
+  } catch { /* prywatne okno */ }
+}
+
+/** Pierwsze wolne miejsce 1–3 albo `null`, gdy wszystkie zajęte. */
+export function firstFreeSlot(): number | null {
+  for (let n = 1; n <= SLOT_COUNT; n++) if (!readSlot(n)) return n;
+  return null;
 }
 
 /**

@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { Check, RotateCcw, Star } from "lucide-react";
+import { BookmarkPlus, Check, RotateCcw, Star } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { applyAppearanceValues, resetAppearance } from "@/lib/appearanceCode";
-import { applyValues, isPresetActive, PRESETS, readSlot, SLOT_COUNT, slotSummary } from "@/lib/appearancePresets";
+import { applyValues, firstFreeSlot, isPresetActive, PRESETS, readSlot, restoreSlot, saveSlot, SLOT_COUNT, slotSummary } from "@/lib/appearancePresets";
 import { PRESET_ICON } from "./presetIcons";
 import { toastWithUndo } from "@/lib/undoToast";
 import { QUICK_PRESETS_EVENT } from "@/lib/quickPresets";
@@ -15,14 +16,17 @@ import { cn } from "@/lib/utils";
  * Szybkie zestawy wyglądu (plan motywów 1.3, druga część): przytrzymanie przełącznika jasności w nagłówku
  * albo kafelka „Tryb ciemny” w „Więcej” otwiera to okienko. Budowa, Noc, Czytanie, Oszczędny, własne Mój 1–3
  * (z opisem, co zapisano) i domyślny wygląd, każdy z „Cofnij”. Włączony zestaw ma ptaszek.
- * Zapis własnych zestawów jest w Ustawieniach → Wygląd.
+ * „Zapisz bieżący wygląd” (decyzja 2026-11-30) zapisuje do pierwszego wolnego miejsca; gdy wszystkie są zajęte,
+ * pyta, które zastąpić. Zapis też ma „Cofnij”.
  */
 export function QuickPresetsHost() {
   const [open, setOpen] = useState(false);
   const [slots, setSlots] = useState<(Record<string, string> | null)[]>([]);
+  const [replacing, setReplacing] = useState(false);
+  const refresh = () => setSlots(Array.from({ length: SLOT_COUNT }, (_, i) => readSlot(i + 1)));
 
   useEffect(() => {
-    const on = () => { setSlots(Array.from({ length: SLOT_COUNT }, (_, i) => readSlot(i + 1))); setOpen(true); };
+    const on = () => { refresh(); setReplacing(false); setOpen(true); };
     window.addEventListener(QUICK_PRESETS_EVENT, on);
     return () => window.removeEventListener(QUICK_PRESETS_EVENT, on);
   }, []);
@@ -30,6 +34,19 @@ export function QuickPresetsHost() {
   function pick(name: string, before: Record<string, string>) {
     setOpen(false);
     toastWithUndo(`Zestaw: ${name}`, () => applyAppearanceValues(before, { replace: true }));
+  }
+
+  function save(n: number) {
+    const before = saveSlot(n);
+    setReplacing(false);
+    refresh();
+    toastWithUndo(`Zapisano wygląd jako Mój ${n}`, () => { restoreSlot(n, before); refresh(); });
+  }
+
+  function saveCurrent() {
+    const n = firstFreeSlot();
+    if (n === null) setReplacing(true);
+    else save(n);
   }
 
   const row = cn(cardVariant("inset"), "pressable flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-muted/60 coarse:min-h-11");
@@ -63,6 +80,19 @@ export function QuickPresetsHost() {
             <span className="text-sm font-semibold">Domyślny wygląd</span>
           </button>
         </div>
+        {replacing ? (
+          <div role="group" aria-labelledby="quick-presets-replace" className="space-y-2 border-t border-border pt-3">
+            <p id="quick-presets-replace" className="text-sm">Trzy miejsca są zajęte. Który zestaw zastąpić bieżącym wyglądem?</p>
+            <div className="flex flex-wrap gap-2">
+              {slots.map((_, i) => <Button key={i} type="button" size="sm" variant="outline" onClick={() => save(i + 1)}>Mój {i + 1}</Button>)}
+              <Button type="button" size="sm" variant="ghost" onClick={() => setReplacing(false)}>Anuluj</Button>
+            </div>
+          </div>
+        ) : (
+          <Button type="button" variant="outline" className="w-full" onClick={saveCurrent}>
+            <BookmarkPlus className="size-4" aria-hidden />Zapisz bieżący wygląd
+          </Button>
+        )}
       </DialogContent>
     </Dialog>
   );
