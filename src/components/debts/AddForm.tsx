@@ -90,6 +90,7 @@ export function AddForm({ entries, addReminderNote, hidden, initialPerson, focus
     amountRef.current?.focus();
   };
 
+  const err = (f: NonNullable<typeof error>["field"]) => (error?.field === f ? error.text : null);
   const parsedAmount = parseAmount(amount);
   const rateCount = Number(rates);
   let rateHint: string | undefined;
@@ -104,7 +105,7 @@ export function AddForm({ entries, addReminderNote, hidden, initialPerson, focus
       <KindPicker value={kind} onChange={setKind} />
 
       <div className="grid gap-3 @md:grid-cols-2">
-        <Field label="Kto" error={error?.field === "person" ? error.text : null}>
+        <Field label="Kto" error={err("person")}>
           {(c) => (
             <Input
               {...c}
@@ -119,7 +120,7 @@ export function AddForm({ entries, addReminderNote, hidden, initialPerson, focus
             />
           )}
         </Field>
-        <Field label="Kwota" unit="zł" error={error?.field === "amount" ? error.text : null}>
+        <Field label="Kwota" unit="zł" error={err("amount")}>
           {(c) => (
             <Input
               {...c}
@@ -153,7 +154,7 @@ export function AddForm({ entries, addReminderNote, hidden, initialPerson, focus
       {hasDue(kind) && inRates && (
         <Field
           label="Liczba rat"
-          error={error?.field === "rates" ? error.text : null}
+          error={err("rates")}
           hint={rateHint}
         >
           {(c) => (
@@ -172,7 +173,7 @@ export function AddForm({ entries, addReminderNote, hidden, initialPerson, focus
           label={inRates ? "Pierwsza rata" : "Termin zwrotu"}
           optional={!inRates}
           hint={inRates ? "Kolejne tego dnia miesiąca, przypomnienie o 9:00." : "Przypomnienie o 9:00."}
-          error={error?.field === "due" ? error.text : null}
+          error={err("due")}
         >
           {(c) => (
             <Input
