@@ -863,4 +863,4 @@ W `Index.tsx` także: `openSettingsTab(tab)` dla pasków stanu danych i synchron
 
 **Testy.** `npm run typecheck`, `eslint src` (0 błędów), pełny Vitest 657 plików / 4851 testów.
 
-**Commit.** (uzupełnić)
+**Commit.** `07c34818`, 2026-12-01.
