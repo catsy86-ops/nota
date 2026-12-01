@@ -1,4 +1,4 @@
-import { lazy, Suspense, type CSSProperties } from "react";
+import { lazy, Suspense } from "react";
 import { useSkin } from "@/lib/skins";
 import { useBackdrop } from "@/lib/backdrop";
 import { useTheme } from "@/hooks/useTheme";
@@ -8,22 +8,12 @@ import { useTheme } from "@/hooks/useTheme";
  * Nieruchome i bez JS — jedna warstwa z gradientami tła, wygaszona maską ku dołowi.
  * Zastąpiło kolorowe poświaty („aurorę”), które nic nie mówiły o aplikacji.
  *
- * Dwa style mają własny ruch: „Matryca” (płótno z deszczem, leniwie) i „Hydraulika”
- * (bąbelki; woda płynie z CSS w `styles/skins/hydraulika.css`).
+ * Własny ruch z elementów mają „Matryca” (płótno z deszczem), „Hydraulika” (bąbelki; woda płynie z CSS
+ * w `styles/skins/hydraulika.css`) i „Wiśnia” (opadające płatki, `styles/skins/wisnia.css`) — wszystkie leniwie.
+ * Pozostałe ruchome tła są w pseudo-elementach `.paper-grid`.
  */
 const MatrixRain = lazy(() => import("@/components/skins/MatrixRain"));
-
-/** Pozycje bąbelków: lewa krawędź, średnica, czas wznoszenia, opóźnienie, dryf w poziomie. */
-const BUBBLES = [
-  { left: "6%", d: 10, t: 11, delay: -2, x: 6 },
-  { left: "17%", d: 6, t: 8, delay: -5, x: -4 },
-  { left: "29%", d: 14, t: 13, delay: -1, x: 8 },
-  { left: "44%", d: 8, t: 9, delay: -7, x: -6 },
-  { left: "58%", d: 12, t: 12, delay: -3, x: 4 },
-  { left: "71%", d: 7, t: 10, delay: -9, x: -8 },
-  { left: "84%", d: 11, t: 14, delay: -4, x: 6 },
-  { left: "93%", d: 9, t: 9, delay: -6, x: -5 },
-];
+const BackdropParticles = lazy(() => import("@/components/skins/BackdropParticles"));
 
 export function PaperBackdrop() {
   const skin = useSkin();
@@ -32,6 +22,7 @@ export function PaperBackdrop() {
   const backdrop = useBackdrop();
   // Jasna Matryca (plan motywów 4.1) to papier z drukarki, nie terminal: deszcz tylko w ciemnym schemacie.
   const { dark } = useTheme();
+  const particles = backdrop === "plain" ? null : skin === "hydraulika" ? "bubbles" : skin === "wisnia" ? "petals" : null;
   return (
     <div
       aria-hidden
@@ -48,23 +39,10 @@ export function PaperBackdrop() {
           Planu…). Pseudo-elementy `.paper-grid` są zajęte przez tła stylów, więc sygnały mają własny, pusty
           element we wszystkich stylach; CSS w styles/skins/signatures.css. */}
       <span className="sig-layer" />
-      {skin === "hydraulika" && backdrop !== "plain" && (
-        <span className="hydro-bubbles">
-          {BUBBLES.map((b, i) => (
-            <span
-              key={i}
-              className="hydro-bubble"
-              style={{
-                left: b.left,
-                width: b.d,
-                height: b.d,
-                animationDuration: `${b.t}s`,
-                animationDelay: `${b.delay}s`,
-                "--x": `${b.x}px`,
-              } as CSSProperties}
-            />
-          ))}
-        </span>
+      {particles && (
+        <Suspense fallback={null}>
+          <BackdropParticles kind={particles} />
+        </Suspense>
       )}
       {backdrop === "quiet" && <span className="backdrop-veil" />}
     </div>

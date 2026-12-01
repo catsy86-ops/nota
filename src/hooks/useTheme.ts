@@ -4,7 +4,6 @@ import { isEffectEnabled } from "@/lib/effectsSettings";
 import { applyCustomTheme } from "@/lib/customTheme";
 import { SKIN_SCHEME, SKIN_THEME_COLOR, SKIN_THEME_COLOR_ALT, setSkin, skinStore, useSkin, type Skin } from "@/lib/skins";
 import { setSkinScheme, skinSchemeStore, type SkinSchemeMap } from "@/lib/skinScheme";
-import { applySkinFavicon } from "@/lib/skinFavicon";
 import { APPEARANCE } from "@/lib/storage/names";
 import { darkByHours, themeHoursStore, type ThemeHours } from "@/lib/themeHours";
 
@@ -59,7 +58,8 @@ export function revealRadius(x: number, y: number, w: number, h: number): number
 /**
  * Kształt odsłonięcia nowego stylu (plan motywów 2.4) jako para `clip-path` [od, do]. Przy zmianie na
  * Plan arkusz rozwija się od lewej, Beton i patyna (Miedź) nagrzewa się od prawego dolnego rogu, Matryca spływa z góry,
- * Hydraulika napełnia się od dołu, Kafle układają się ukośnie od rogu, a Tablica przeciera gąbką od prawej. Zeszyt, Neon, Zorza i sama zmiana jasności — koło od kliknięcia.
+ * Hydraulika i Głębia napełniają się od dołu, Kafle układają się ukośnie od rogu, Tablica przeciera gąbką od prawej,
+ * Warstwice i Wiśnia rozchodzą się od lewego górnego rogu, a Witraż wpuszcza światło ukośnie od prawego górnego. Zeszyt, Neon, Zorza i sama zmiana jasności — koło od kliknięcia.
  */
 export function revealClip(skin: Skin | null, x: number, y: number, w: number, h: number): [string, string] {
   switch (skin) {
@@ -71,6 +71,14 @@ export function revealClip(skin: Skin | null, x: number, y: number, w: number, h
     case "kafle": return ["polygon(0 0, 0 0, 0 0)", `polygon(0 0, ${Math.ceil(2.2 * w)}px 0, 0 ${Math.ceil(2.2 * h)}px)`];
     // Tablica: gąbka przeciera od prawej do lewej.
     case "tablica": return ["inset(0 0 0 100%)", "inset(0 0 0 0)"];
+    // Warstwice: arkusz mapy rozkładany od lewego górnego rogu.
+    case "warstwice": return ["circle(0px at 0px 0px)", `circle(${Math.ceil(Math.hypot(w, h))}px at 0px 0px)`];
+    // Wiśnia: rozkwita od gałęzi w lewym górnym rogu.
+    case "wisnia": return ["circle(0px at 0px 0px)", `circle(${Math.ceil(Math.hypot(w, h))}px at 0px 0px)`];
+    // Głębia: woda podnosi się od dna.
+    case "glebia": return ["inset(100% 0 0 0)", "inset(0 0 0 0)"];
+    // Witraż: światło wpada ukośnie od prawego górnego rogu.
+    case "witraz": return [`polygon(${w}px 0, ${w}px 0, ${w}px 0)`, `polygon(${w}px 0, ${w - Math.ceil(2.2 * w)}px 0, ${w}px ${Math.ceil(2.2 * h)}px)`];
     default: {
       const r = revealRadius(x, y, w, h);
       return [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`];
@@ -107,7 +115,8 @@ function applyAppearance(dark: boolean, skin: Skin) {
     const color = skin === "zeszyt" ? (dark ? "#15110e" : SKIN_THEME_COLOR.zeszyt)
       : (dark === (native === "dark") ? SKIN_THEME_COLOR[skin] : SKIN_THEME_COLOR_ALT[skin]);
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", color);
-    applySkinFavicon(skin);
+    // Ikona karty leniwie (tabela barw 15 stylów nie wchodzi do wejściowego JS); kolejne wywołania rozwiązują się po kolei.
+    void import("@/lib/skinFavicon").then((m) => m.applySkinFavicon(skin));
     // Własny motyw (4.1) przelicza się na nowo dla bieżącego stylu i schematu.
     applyCustomTheme(root, skin);
   };

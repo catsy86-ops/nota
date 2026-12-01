@@ -9,6 +9,7 @@ import { spring } from "@/lib/motion";
 import { haptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 import { moveRadio } from "./SettingsShared";
+import { Segmented } from "./Segmented";
 
 interface SkinPickerProps {
   value: Skin;
@@ -28,13 +29,35 @@ const SCHEME_BADGE = { light: "Jasny + ciemny", dark: "Ciemny + jasny" } as cons
 /** Style schowane pod „Więcej stylów” (plan motywów 3.5): mniej używane, ale nadal w galerii. */
 const MORE_SKINS: readonly Skin[] = ["matrix"];
 
+/** Filtr galerii (plan 15 stylów, 0.5): przy 15 stylach jedna długa lista jest za długa na telefonie. */
+type SkinFilter = "all" | "light" | "dark" | "ambient";
+const FILTERS: { value: SkinFilter; label: string }[] = [
+  { value: "all", label: "Wszystkie" },
+  { value: "light", label: "Jasne" },
+  { value: "dark", label: "Ciemne" },
+  { value: "ambient", label: "Ruchome" },
+];
+/** Filtr po schemacie, w którym styl powstał (Zeszyt liczy się jako jasny) albo po ruchomym tle. */
+function matches(s: Skin, f: SkinFilter): boolean {
+  if (f === "all") return true;
+  if (f === "ambient") return !!SKIN_META[s].ambient;
+  return (SKIN_SCHEME[s] ?? "light") === f;
+}
+
 export function SkinPicker({ value, onChange }: SkinPickerProps) {
   const accents = useAccentMap();
   // Schowany styl pojawia się od razu, gdy jest wybrany; inaczej po rozwinięciu „Więcej stylów”.
   const [moreOpen, setMoreOpen] = useState(() => MORE_SKINS.includes(value));
-  const visibleSkins = SKINS.filter((s) => !MORE_SKINS.includes(s) || moreOpen);
+  const [filter, setFilter] = useState<SkinFilter>("all");
+  // Pod filtrem „Więcej stylów” nie chowa niczego — filtr sam zawęża listę.
+  const visibleSkins = SKINS.filter((s) => matches(s, filter) && (filter !== "all" || !MORE_SKINS.includes(s) || moreOpen));
+  // Gdy wybrany styl nie pasuje do filtra, punkt `Tab` dostaje pierwsza widoczna miniatura.
+  const tabStop = visibleSkins.includes(value) ? value : visibleSkins[0];
   return (
     <LayoutGroup id="skin-picker">
+      <div className="mb-3">
+        <Segmented label="Pokaż style" options={FILTERS} value={filter} onChange={(v) => { if (v) setFilter(v); }} />
+      </div>
       <div role="radiogroup" aria-label="Styl aplikacji" className="grid grid-cols-2 sm:grid-cols-3 gap-3">
         {visibleSkins.map((s, i) => {
           const meta = SKIN_META[s];
@@ -49,14 +72,14 @@ export function SkinPicker({ value, onChange }: SkinPickerProps) {
               type="button"
               role="radio"
               aria-checked={active}
-              tabIndex={active ? 0 : -1}
+              tabIndex={s === tabStop ? 0 : -1}
               onKeyDown={(e) => moveRadio(e, visibleSkins, value, onChange)}
               data-skin-option={s}
               onClick={() => { if (!active) { haptic("selection"); onChange(s); } }}
-              // Zeszyt (domyślny) bierze całą szerokość u góry; pozostałe sześć układa się w siatkę 2×3 / 3×2.
+              // Bez filtra Zeszyt (domyślny) bierze całą szerokość u góry; pozostałe układają się w siatkę po 2 albo 3.
               className={cn(
                 "pressable lift-hover group relative rounded-card p-1.5 text-left outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
-                i === 0 && "col-span-2 sm:col-span-3",
+                i === 0 && filter === "all" && "col-span-2 sm:col-span-3",
               )}
             >
               {active && (
@@ -72,7 +95,7 @@ export function SkinPicker({ value, onChange }: SkinPickerProps) {
                 aria-hidden
                 className={cn(
                   "skin-thumb relative block aspect-[16/10] rounded-card shadow-elevation-1 ring-1 ring-foreground/10 transition-shadow duration-base group-hover:shadow-elevation-2",
-                  i === 0 && "aspect-[16/7]",
+                  i === 0 && filter === "all" && "aspect-[16/7]",
                 )}
                 style={{ backgroundColor: p.bg, color: p.ink }}
               >
@@ -107,7 +130,7 @@ export function SkinPicker({ value, onChange }: SkinPickerProps) {
           );
         })}
       </div>
-      {!moreOpen && (
+      {!moreOpen && filter === "all" && (
         <button
           type="button"
           onClick={() => setMoreOpen(true)}

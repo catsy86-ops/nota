@@ -355,6 +355,13 @@ html[data-skin="odblask"] { --brand-from: oklch(0.2264 0.0000 0.00); --brand-via
 html[data-skin="odblask"].dark { --brand-from: oklch(0.9613 0.1814 113.68); --brand-via: oklch(0.9185 0.1927 114.99); --brand-to: oklch(0.8517 0.1848 116.06); --brand-ink: oklch(0.1776 0.0000 0.00); }
 html[data-skin="kafle"] { --brand-from: oklch(0.6104 0.1563 262.81); --brand-via: oklch(0.4501 0.1817 265.63); --brand-to: oklch(0.3778 0.1386 264.54); --brand-ink: oklch(1.0000 0.0000 0.00); }
 html[data-skin="tablica"] { --brand-from: oklch(0.4598 0.0502 163.18); --brand-via: oklch(0.3827 0.0408 161.05); --brand-to: oklch(0.3245 0.0371 161.64); --brand-ink: oklch(1.0000 0.0000 0.00); }
+html[data-skin="warstwice"] { --brand-from: oklch(0.6400 0.1100 245.00); --brand-via: oklch(0.4900 0.1300 252.00); --brand-to: oklch(0.3900 0.1100 255.00); --brand-ink: oklch(1.0000 0.0000 0.00); }
+html[data-skin="akwarela"] { --brand-from: oklch(0.6200 0.1300 266.00); --brand-via: oklch(0.4600 0.1600 266.00); --brand-to: oklch(0.4700 0.1100 132.00); --brand-ink: oklch(1.0000 0.0000 0.00); }
+html[data-skin="wisnia"] { --brand-from: oklch(0.7400 0.1200 355.00); --brand-via: oklch(0.5600 0.1700 2.00); --brand-to: oklch(0.4200 0.1500 2.00); --brand-ink: oklch(1.0000 0.0000 0.00); }
+html[data-skin="glebia"] { --brand-from: oklch(0.9000 0.1200 178.00); --brand-via: oklch(0.8000 0.1300 190.00); --brand-to: oklch(0.6800 0.1100 215.00); --brand-ink: oklch(0.1776 0.0000 0.00); }
+html[data-skin="glebia"]:not(.dark) { --brand-from: oklch(0.6000 0.0900 190.00); --brand-via: oklch(0.4800 0.0900 195.00); --brand-to: oklch(0.3800 0.0800 210.00); --brand-ink: oklch(1.0000 0.0000 0.00); }
+html[data-skin="witraz"] { --brand-from: oklch(0.8400 0.1400 80.00); --brand-via: oklch(0.7600 0.1500 70.00); --brand-to: oklch(0.6400 0.1500 55.00); --brand-ink: oklch(0.1776 0.0000 0.00); }
+html[data-skin="witraz"]:not(.dark) { --brand-from: oklch(0.6000 0.1300 70.00); --brand-via: oklch(0.5000 0.1200 65.00); --brand-to: oklch(0.4000 0.1000 55.00); --brand-ink: oklch(1.0000 0.0000 0.00); }
 html[data-skin="tablica"].dark { --brand-from: oklch(0.9539 0.0134 97.44); --brand-via: oklch(0.9123 0.0193 152.80); --brand-to: oklch(0.8478 0.0289 155.21); --brand-ink: oklch(0.1776 0.0000 0.00); }
 
 /* ── Logo „G” (NotkiLogo.tsx) ───────────────────────────────────────── */

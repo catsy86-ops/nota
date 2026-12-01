@@ -1,0 +1,189 @@
+/* ─────────────────────── WITRAŻ — ołów i szkło (plan 15 stylów, 2026-12-01; decyzja M-4) ───────────────────────
+   Ołowiane szprosy i szkło w kolorach klejnotów. Jedyny styl, w którym działy mają różne szkła (`--sec-*`: kobalt,
+   rubin, bursztyn, szmaragd); `--primary` (bursztyn) i `--destructive` zostają jednolite, żeby stany były czytelne.
+   Ruchome tło: powolna wędrówka światła po witrażu (gradient, tylko transform, pętla 40 s).
+   Drugi schemat: witraż od strony słońca — jasne szkło, ciemne szprosy. */
+/* Wzór użyty w tle i w miniaturze galerii — raz, jako zmienna (miniatura jest widoczna w każdym stylu). */
+:root {
+  --pat-witraz-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cg fill-opacity='0.11' stroke='%230e0e12' stroke-width='2.5' stroke-linejoin='round'%3E%3Cpath d='M-57 -23L46.4 -29.9L42.8 27L-25.4 37.4Z' fill='%232f55c7'/%3E%3Cpath d='M-25.4 37.4L42.8 27L50.7 110.2L-19.3 92.2Z' fill='%236b3fa0'/%3E%3Cpath d='M-19.3 92.2L50.7 110.2L53.6 171.3Z' fill='%23b8233f'/%3E%3Cpath d='M-19.3 92.2L53.6 171.3L-36.4 196Z' fill='%231f8a5b'/%3E%3Cpath d='M-36.4 196L53.6 171.3L46.4 270.1L-57 277Z' fill='%23e3a21a'/%3E%3Cpath d='M-57 277L46.4 270.1L42.8 327L-25.4 337.4Z' fill='%232f55c7'/%3E%3Cpath d='M46.4 -29.9L117.1 -19.4L101.3 34.9Z' fill='%23e3a21a'/%3E%3Cpath d='M46.4 -29.9L101.3 34.9L42.8 27Z' fill='%232f55c7'/%3E%3Cpath d='M42.8 27L101.3 34.9L132.7 130.1Z' fill='%23e3a21a'/%3E%3Cpath d='M42.8 27L132.7 130.1L50.7 110.2Z' fill='%23e3a21a'/%3E%3Cpath d='M50.7 110.2L132.7 130.1L119.5 203.2L53.6 171.3Z' fill='%23e3a21a'/%3E%3Cpath d='M53.6 171.3L119.5 203.2L117.1 280.6L46.4 270.1Z' fill='%232f55c7'/%3E%3Cpath d='M46.4 270.1L117.1 280.6L101.3 334.9Z' fill='%23e3a21a'/%3E%3Cpath d='M46.4 270.1L101.3 334.9L42.8 327Z' fill='%232f55c7'/%3E%3Cpath d='M117.1 -19.4L201.1 -34.8L177.9 18.6L101.3 34.9Z' fill='%231f8a5b'/%3E%3Cpath d='M101.3 34.9L177.9 18.6L205 130.1L132.7 130.1Z' fill='%232f55c7'/%3E%3Cpath d='M132.7 130.1L205 130.1L183.9 198.9L119.5 203.2Z' fill='%232f55c7'/%3E%3Cpath d='M119.5 203.2L183.9 198.9L201.1 265.2L117.1 280.6Z' fill='%236b3fa0'/%3E%3Cpath d='M117.1 280.6L201.1 265.2L177.9 318.6L101.3 334.9Z' fill='%231f8a5b'/%3E%3Cpath d='M201.1 -34.8L243 -23L274.6 37.4L177.9 18.6Z' fill='%231f8a5b'/%3E%3Cpath d='M177.9 18.6L274.6 37.4L280.7 92.2L205 130.1Z' fill='%231f8a5b'/%3E%3Cpath d='M205 130.1L280.7 92.2L263.6 196Z' fill='%23e8e4da'/%3E%3Cpath d='M205 130.1L263.6 196L183.9 198.9Z' fill='%232f55c7'/%3E%3Cpath d='M183.9 198.9L263.6 196L243 277L201.1 265.2Z' fill='%23e3a21a'/%3E%3Cpath d='M201.1 265.2L243 277L274.6 337.4L177.9 318.6Z' fill='%231f8a5b'/%3E%3Cpath d='M243 -23L346.4 -29.9L342.8 27L274.6 37.4Z' fill='%232f55c7'/%3E%3Cpath d='M274.6 37.4L342.8 27L350.7 110.2L280.7 92.2Z' fill='%236b3fa0'/%3E%3Cpath d='M280.7 92.2L350.7 110.2L353.6 171.3Z' fill='%23b8233f'/%3E%3Cpath d='M280.7 92.2L353.6 171.3L263.6 196Z' fill='%231f8a5b'/%3E%3Cpath d='M263.6 196L353.6 171.3L346.4 270.1L243 277Z' fill='%23e3a21a'/%3E%3Cpath d='M243 277L346.4 270.1L342.8 327L274.6 337.4Z' fill='%232f55c7'/%3E%3C/g%3E%3C/svg%3E");
+}
+html[data-skin="witraz"] {
+  --background: oklch(0.1900 0.0080 280.00);
+  --foreground: oklch(0.9200 0.0120 85.00);
+  --card: oklch(0.2350 0.0100 280.00);
+  --card-foreground: oklch(0.9200 0.0120 85.00);
+  --popover: oklch(0.2350 0.0100 280.00);
+  --popover-foreground: oklch(0.9200 0.0120 85.00);
+  /* Bursztyn. */
+  --primary: oklch(0.7900 0.1450 75.00);
+  --ink-mix: 100%;
+  --primary-foreground: oklch(0.2000 0.0300 70.00);
+  --secondary: oklch(0.2850 0.0100 280.00);
+  --secondary-foreground: oklch(0.9200 0.0120 85.00);
+  --muted: oklch(0.2650 0.0100 280.00);
+  --muted-foreground: oklch(0.7900 0.0150 85.00);
+  /* Kobalt — linki. */
+  --accent: oklch(0.7400 0.1200 265.00);
+  --accent-foreground: oklch(0.2000 0.0400 265.00);
+  --destructive: oklch(0.5786 0.2137 27.17);
+  --destructive-ink: oklch(0.7056 0.1550 21.82);
+  --destructive-foreground: oklch(1.0000 0.0000 0.00);
+  --border: color-mix(in oklab, oklch(0.3400 0.0100 280.00) var(--frame-mix), transparent);
+  --input: oklch(0.5800 0.0120 280.00);
+  --ring: oklch(0.7900 0.1450 75.00);
+  --grid: oklch(0.3200 0.0100 280.00);
+  --margin: oklch(0.6800 0.1800 15.00);
+
+  --note-default: oklch(0.2350 0.0100 280.00);
+  --note-coral: oklch(0.2754 0.0225 37.60);
+  --note-peach: oklch(0.2873 0.0206 66.85);
+  --note-sand: oklch(0.2953 0.0197 91.80);
+  --note-mint: oklch(0.2826 0.0226 162.84);
+  --note-sage: oklch(0.2785 0.0140 173.04);
+  --note-sky: oklch(0.2843 0.0214 230.06);
+  --note-lavender: oklch(0.2692 0.0326 299.50);
+  --note-rose: oklch(0.2684 0.0267 357.32);
+
+  --shadow-tint: oklch(0.0800 0.0100 280.00);
+  --glow-primary: 0 10px 30px -8px color-mix(in srgb, var(--primary) 50%, transparent);
+
+  /* Szkła działów (M-4). Na ciemnym tle czyste, jasne kolory szkła. */
+  --sec-notes: oklch(0.7200 0.1300 265.00);
+  --sec-shifts: oklch(0.7000 0.1700 15.00);
+  --sec-study: oklch(0.8000 0.1400 80.00);
+  --sec-calendar: oklch(0.7400 0.1400 155.00);
+}
+
+html[data-skin="witraz"]:not(.dark) {
+  --background: oklch(0.9650 0.0060 260.00);
+  --foreground: oklch(0.2400 0.0200 280.00);
+  --card: oklch(0.9950 0.0030 260.00);
+  --card-foreground: oklch(0.2400 0.0200 280.00);
+  --popover: oklch(0.9950 0.0030 260.00);
+  --popover-foreground: oklch(0.2400 0.0200 280.00);
+  --primary: oklch(0.5000 0.1200 65.00);
+  --ink-mix: 62%;
+  --primary-foreground: oklch(1.0000 0.0000 0.00);
+  --secondary: oklch(0.9200 0.0100 260.00);
+  --secondary-foreground: oklch(0.2400 0.0200 280.00);
+  --muted: oklch(0.9400 0.0080 260.00);
+  --muted-foreground: oklch(0.4600 0.0250 280.00);
+  --accent: oklch(0.4700 0.1600 265.00);
+  --accent-foreground: oklch(1.0000 0.0000 0.00);
+  --destructive: oklch(0.5786 0.2137 27.17);
+  --destructive-ink: oklch(0.5314 0.1989 27.39);
+  --destructive-foreground: oklch(1.0000 0.0000 0.00);
+  --border: color-mix(in oklab, oklch(0.8600 0.0100 260.00) var(--frame-mix), transparent);
+  --input: oklch(0.5800 0.0200 270.00);
+  --ring: oklch(0.5000 0.1200 65.00);
+  --grid: oklch(0.8800 0.0100 260.00);
+  --margin: oklch(0.5200 0.1800 15.00);
+
+  --note-default: oklch(0.9950 0.0030 260.00);
+  --note-coral: oklch(0.9643 0.0182 37.66);
+  --note-peach: oklch(0.9716 0.0196 67.59);
+  --note-sand: oklch(0.9771 0.0311 91.65);
+  --note-mint: oklch(0.9676 0.0191 164.61);
+  --note-sage: oklch(0.9603 0.0105 174.27);
+  --note-sky: oklch(0.9677 0.0163 228.98);
+  --note-lavender: oklch(0.9614 0.0171 301.21);
+  --note-rose: oklch(0.9650 0.0155 355.05);
+
+  --shadow-tint: oklch(0.3000 0.0300 280.00);
+  --elevation-1: var(--elev-light-1);
+  --elevation-2: var(--elev-light-2);
+  --elevation-3: var(--elev-light-3);
+  --elevation-up: var(--elev-light-up);
+  --glow-primary: 0 10px 26px -8px color-mix(in srgb, var(--primary) 40%, transparent);
+
+  /* Szkła działów na jasnym tle: ciemniejsze, ≥ 3:1 jak ikony (1.4.11). */
+  --sec-notes: oklch(0.4500 0.1600 265.00);
+  --sec-shifts: oklch(0.4800 0.1800 15.00);
+  --sec-study: oklch(0.5000 0.1100 70.00);
+  --sec-calendar: oklch(0.4700 0.1200 155.00);
+}
+html[data-skin="witraz"] {
+  --elevation-1: 0 1px 2px oklch(0.0800 0.0100 280.00 / 0.55);
+  --elevation-2: 0 8px 20px -6px oklch(0.0800 0.0100 280.00 / 0.65);
+  --elevation-3: 0 18px 40px -12px oklch(0.0800 0.0100 280.00 / 0.75), 0 0 28px -12px color-mix(in srgb, var(--primary) 28%, transparent);
+  --elevation-up: 0 -8px 24px -12px oklch(0.0800 0.0100 280.00 / 0.6);
+}
+
+/* Szprosy i szkło (kafel 300 px), wygaszone maską `.paper-grid` ku dołowi — pod treścią prawie niewidoczne. */
+html[data-skin="witraz"] .paper-grid::before {
+  background-image: var(--pat-witraz-dark);
+  background-size: 300px 300px;
+  background-position: 0 0;
+}
+html[data-skin="witraz"]:not(.dark) .paper-grid::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cg fill-opacity='0.12' stroke='%233a3a44' stroke-width='2.5' stroke-linejoin='round'%3E%3Cpath d='M-57 -23L46.4 -29.9L42.8 27L-25.4 37.4Z' fill='%232f55c7'/%3E%3Cpath d='M-25.4 37.4L42.8 27L50.7 110.2L-19.3 92.2Z' fill='%236b3fa0'/%3E%3Cpath d='M-19.3 92.2L50.7 110.2L53.6 171.3Z' fill='%23b8233f'/%3E%3Cpath d='M-19.3 92.2L53.6 171.3L-36.4 196Z' fill='%231f8a5b'/%3E%3Cpath d='M-36.4 196L53.6 171.3L46.4 270.1L-57 277Z' fill='%23e3a21a'/%3E%3Cpath d='M-57 277L46.4 270.1L42.8 327L-25.4 337.4Z' fill='%232f55c7'/%3E%3Cpath d='M46.4 -29.9L117.1 -19.4L101.3 34.9Z' fill='%23e3a21a'/%3E%3Cpath d='M46.4 -29.9L101.3 34.9L42.8 27Z' fill='%232f55c7'/%3E%3Cpath d='M42.8 27L101.3 34.9L132.7 130.1Z' fill='%23e3a21a'/%3E%3Cpath d='M42.8 27L132.7 130.1L50.7 110.2Z' fill='%23e3a21a'/%3E%3Cpath d='M50.7 110.2L132.7 130.1L119.5 203.2L53.6 171.3Z' fill='%23e3a21a'/%3E%3Cpath d='M53.6 171.3L119.5 203.2L117.1 280.6L46.4 270.1Z' fill='%232f55c7'/%3E%3Cpath d='M46.4 270.1L117.1 280.6L101.3 334.9Z' fill='%23e3a21a'/%3E%3Cpath d='M46.4 270.1L101.3 334.9L42.8 327Z' fill='%232f55c7'/%3E%3Cpath d='M117.1 -19.4L201.1 -34.8L177.9 18.6L101.3 34.9Z' fill='%231f8a5b'/%3E%3Cpath d='M101.3 34.9L177.9 18.6L205 130.1L132.7 130.1Z' fill='%232f55c7'/%3E%3Cpath d='M132.7 130.1L205 130.1L183.9 198.9L119.5 203.2Z' fill='%232f55c7'/%3E%3Cpath d='M119.5 203.2L183.9 198.9L201.1 265.2L117.1 280.6Z' fill='%236b3fa0'/%3E%3Cpath d='M117.1 280.6L201.1 265.2L177.9 318.6L101.3 334.9Z' fill='%231f8a5b'/%3E%3Cpath d='M201.1 -34.8L243 -23L274.6 37.4L177.9 18.6Z' fill='%231f8a5b'/%3E%3Cpath d='M177.9 18.6L274.6 37.4L280.7 92.2L205 130.1Z' fill='%231f8a5b'/%3E%3Cpath d='M205 130.1L280.7 92.2L263.6 196Z' fill='%23ffffff'/%3E%3Cpath d='M205 130.1L263.6 196L183.9 198.9Z' fill='%232f55c7'/%3E%3Cpath d='M183.9 198.9L263.6 196L243 277L201.1 265.2Z' fill='%23e3a21a'/%3E%3Cpath d='M201.1 265.2L243 277L274.6 337.4L177.9 318.6Z' fill='%231f8a5b'/%3E%3Cpath d='M243 -23L346.4 -29.9L342.8 27L274.6 37.4Z' fill='%232f55c7'/%3E%3Cpath d='M274.6 37.4L342.8 27L350.7 110.2L280.7 92.2Z' fill='%236b3fa0'/%3E%3Cpath d='M280.7 92.2L350.7 110.2L353.6 171.3Z' fill='%23b8233f'/%3E%3Cpath d='M280.7 92.2L353.6 171.3L263.6 196Z' fill='%231f8a5b'/%3E%3Cpath d='M263.6 196L353.6 171.3L346.4 270.1L243 277Z' fill='%23e3a21a'/%3E%3Cpath d='M243 277L346.4 270.1L342.8 327L274.6 337.4Z' fill='%232f55c7'/%3E%3C/g%3E%3C/svg%3E"); }
+/* Światło wędruje po szkle: szeroka, miękka smuga po skosie, tam i z powrotem. */
+html[data-skin="witraz"] .paper-grid::after {
+  content: "";
+  position: absolute;
+  inset: -10% -60%;
+  background: linear-gradient(115deg, transparent 35%, oklch(1.0000 0.0000 0.00 / 0.07) 47%, oklch(0.9000 0.1200 85.00 / 0.06) 53%, transparent 65%);
+  animation: witraz-light 40s ease-in-out infinite alternate;
+}
+html[data-skin="witraz"]:not(.dark) .paper-grid::after {
+  background: linear-gradient(115deg, transparent 35%, oklch(0.9000 0.1200 85.00 / 0.14) 50%, transparent 65%);
+}
+html[data-motion="reduced"][data-skin="witraz"] .paper-grid::after { animation: none; }
+@media (prefers-reduced-motion: reduce) { html[data-skin="witraz"] .paper-grid::after { animation: none; } }
+@keyframes witraz-light {
+  from { transform: translate3d(-25%, 0, 0); }
+  to { transform: translate3d(25%, 0, 0); }
+}
+
+html[data-skin="witraz"] h1,
+html[data-skin="witraz"] h2 {
+  font-family: 'Fraunces Variable', Georgia, serif;
+  font-variation-settings: "SOFT" 0, "WONK" 0;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+/* Sygnatury: zapis — promień światła przechodzi przez kartę po skosie; zmiana widoku — szkła rozbłyskują barwami. */
+html[data-skin="witraz"] { --sig-ease: cubic-bezier(0.45, 0, 0.55, 1); --sig-dur: 0.7s; }
+html[data-skin="witraz"] .sig-layer { opacity: 1; }
+html[data-skin="witraz"] .sig-layer::before,
+html[data-skin="witraz"] .sig-layer::after {
+  content: "";
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+html[data-skin="witraz"] .sig-layer::after {
+  inset: -20% -50%;
+  background: linear-gradient(115deg, transparent 44%, color-mix(in srgb, var(--primary) 26%, transparent) 50%, transparent 56%);
+}
+html[data-sig="save"][data-skin="witraz"] .sig-layer::after {
+  animation: witraz-ray calc(var(--sig-dur) * 2) var(--sig-ease) 1 both;
+}
+@keyframes witraz-ray {
+  0% { opacity: 1; transform: translateX(-45%); }
+  100% { opacity: 0; transform: translateX(45%); }
+}
+html[data-skin="witraz"] .sig-layer::before {
+  inset: 0;
+  background:
+    radial-gradient(18% 14% at 18% 30%, color-mix(in srgb, var(--sec-notes) 30%, transparent), transparent 70%),
+    radial-gradient(16% 12% at 72% 22%, color-mix(in srgb, var(--sec-shifts) 28%, transparent), transparent 70%),
+    radial-gradient(18% 14% at 40% 70%, color-mix(in srgb, var(--sec-calendar) 26%, transparent), transparent 70%),
+    radial-gradient(14% 12% at 84% 64%, color-mix(in srgb, var(--sec-study) 30%, transparent), transparent 70%);
+}
+html[data-sig="view"][data-skin="witraz"] .sig-layer::before {
+  animation: witraz-glint calc(var(--sig-dur) * 1.8) ease-out 1 both;
+}
+@keyframes witraz-glint {
+  0% { opacity: 0; transform: scale(0.96); }
+  35% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.02); }
+}
+
+.skin-thumb[data-thumb="witraz"]::before {
+  background-image: var(--pat-witraz-dark);
+  background-size: 150px 150px;
+}
+
+/* „+” jak rozeta — ośmiokąt; pasek nawigacji jak ołowiana rama. */
+html[data-skin="witraz"] { --fab-radius: 30%; --nav-bar-radius: 0.5rem; --nav-tile-radius: 0.25rem; }

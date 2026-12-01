@@ -84,6 +84,23 @@ describe("kontrakt tokenów skórek", () => {
     }
   }
 
+  // Plan 15 stylów (2026-12-01), D3/D6/D9: każdy styl ma własny wzór tła, gradient marki („+”) i miniaturę w galerii.
+  // Zeszyt bierze kratkę i markę z `utilities.css`/`:root`; Odblask jest celowo gładki (do słońca, bez ozdób).
+  const ALL_CSS = CSS.map((c) => c.text.replace(/\/\*[\s\S]*?\*\//g, "")).join("\n");
+  for (const skin of SKINS) {
+    if (skin === "zeszyt") continue;
+    it(`${skin}: wzór tła, gradient marki i miniatura galerii`, () => {
+      const sel = escape(`html[data-skin="${skin}"]`);
+      if (skin !== "odblask") {
+        expect(ALL_CSS, "brak wzoru tła (.paper-grid::before z background-image)").toMatch(
+          new RegExp(`${sel}[^{]*\\.paper-grid::before\\s*\\{[^}]*background(-image)?:`),
+        );
+      }
+      expect(ALL_CSS, "brak gradientu marki (--brand-from)").toMatch(new RegExp(`${sel}[^{]*\\{[^}]*--brand-from:`));
+      expect(ALL_CSS, "brak miniatury galerii").toMatch(new RegExp(escape(`.skin-thumb[data-thumb="${skin}"]`)));
+    });
+  }
+
   // Dwie `@keyframes` o tej samej nazwie: wygrywa późniejsza i cicho psuje pierwszą animację
   // (tak fala zapisu Zorzy była niewidoczna, bo przejęła ją animacja wejścia gwiazd).
   it("nazwy `@keyframes` są unikalne w całym CSS", () => {

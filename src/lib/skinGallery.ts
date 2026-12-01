@@ -78,4 +78,37 @@ export const SKIN_META: Record<Skin, SkinMeta> = {
     preview: { bg: "#2f4a3c", card: "#3b5a4a", ink: "#f2f0e6", accent: "#ffd166", muted: "#6f9a84" },
     font: "'Lexend Variable', sans-serif",
   },
+  warstwice: {
+    label: "Warstwice",
+    blurb: "Mapa terenu: warstwice, błękit cieku i granica działki.",
+    preview: { bg: "#eceee2", card: "#fbfbf5", ink: "#23271c", accent: "#2f6db0", muted: "#9aa36b" },
+    font: "'Manrope Variable', sans-serif",
+  },
+  akwarela: {
+    label: "Akwarela",
+    blurb: "Papier akwarelowy; zapis rozlewa plamę farby.",
+    preview: { bg: "#eef1f2", card: "#fbfcfc", ink: "#232a3a", accent: "#2c4fa6", muted: "#5a7d2b" },
+    font: "'Literata Variable', serif",
+  },
+  wisnia: {
+    label: "Wiśnia",
+    blurb: "Kwitnąca gałąź i płatki, które powoli opadają.",
+    preview: { bg: "#f6eef0", card: "#fdfafb", ink: "#3a3135", accent: "#a1214a", muted: "#f2a6ba" },
+    font: "'Fraunces Variable', serif",
+    ambient: true,
+  },
+  glebia: {
+    label: "Głębia",
+    blurb: "Światło w toni oceanu i świecący plankton.",
+    preview: { bg: "#04161f", card: "#0c2430", ink: "#e3f6f2", accent: "#46eed2", muted: "#ff7d5c" },
+    font: "'Unbounded Variable', sans-serif",
+    ambient: true,
+  },
+  witraz: {
+    label: "Witraż",
+    blurb: "Ołów i kolorowe szkło; każdy dział ma swoją barwę.",
+    preview: { bg: "#1b1b21", card: "#26262e", ink: "#e8e4da", accent: "#e3a21a", muted: "#2f55c7" },
+    font: "'Fraunces Variable', serif",
+    ambient: true,
+  },
 };

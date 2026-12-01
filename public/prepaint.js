@@ -7,7 +7,8 @@
     var S = { zeszyt: [null, "#f0b429", "#15110e"], plan: ["dark", "#10304f", "#eef4fa"], neon: ["dark", "#130a1b", "#f5f0f5"],
       zorza: ["dark", "#060a17", "#f6f0f6"], miedz: ["light", "#ae5a28", "#26221f"], matrix: ["dark", "#020a03", "#eef7ee"],
       hydraulika: ["dark", "#0b1e2b", "#f2f6f9"], odblask: ["light", "#e1f23a", "#1a1a1a"], kafle: ["light", "#f4f6f9", "#2b2e33"],
-      tablica: ["dark", "#2f4a3c", "#eef8f3"] };
+      tablica: ["dark", "#2f4a3c", "#eef8f3"], warstwice: ["light", "#eceee2", "#141d27"], akwarela: ["light", "#eef1f2", "#1a1f25"],
+      wisnia: ["light", "#f6eef0", "#18121f"], glebia: ["dark", "#04161f", "#e6f4f2"], witraz: ["dark", "#1b1b21", "#f3f4f8"] };
     var ls = window.localStorage, sys = window.matchMedia("(prefers-color-scheme: dark)").matches;
     var skin = JSON.parse(ls.getItem("kaczy.skin.v1") || "null");
     if (!Object.prototype.hasOwnProperty.call(S, skin)) skin = "zeszyt";

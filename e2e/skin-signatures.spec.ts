@@ -241,6 +241,16 @@ for (const [skin, pseudo, sig, name] of [
   ["kafle", "::before", "view", "kafle-gloss"],
   ["tablica", "::after", "save", "tablica-check"],
   ["tablica", "::before", "view", "tablica-wipe"],
+  ["warstwice", "::after", "save", "warstwice-benchmark"],
+  ["warstwice", "::before", "view", "warstwice-boundary"],
+  ["akwarela", "::after", "save", "akwarela-bloom"],
+  ["akwarela", "::before", "view", "akwarela-wash"],
+  ["wisnia", "::after", "save", "wisnia-drop"],
+  ["wisnia", "::before", "view", "wisnia-breeze"],
+  ["glebia", "::after", "save", "glebia-plankton"],
+  ["glebia", "::before", "view", "glebia-shaft"],
+  ["witraz", "::after", "save", "witraz-ray"],
+  ["witraz", "::before", "view", "witraz-glint"],
 ] as const) {
   test(`${skin}: sygnał ${sig} odpala ${name}, a przy ograniczonym ruchu nic`, async ({ page }) => {
     await open(page, skin);
@@ -303,4 +313,51 @@ test("Odblask: bez ruchu — sygnał zapisu nie uruchamia żadnej animacji, tło
   }));
   expect(s).toEqual({ after: "none", before: "none" });
   expect(await page.locator(".paper-grid").evaluate((el) => getComputedStyle(el, "::before").content)).toBe("none");
+});
+
+// Plan 15 stylów (D7): ruchome tło nowych stylów rusza tylko transform, staje przy ukrytej karcie i przy ograniczonym ruchu.
+test("Wiśnia: osiem płatków opada, a przy ograniczonym ruchu stoją rozrzucone", async ({ page }) => {
+  await open(page, "wisnia");
+  const petals = page.locator(".blossom-petal");
+  await expect(petals).toHaveCount(8);
+  expect(await petals.first().evaluate((el) => getComputedStyle(el).animationName)).toBe("blossom-fall");
+
+  await open(page, "wisnia", "reduced");
+  const still = page.locator(".blossom-petal").first();
+  expect(await still.evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
+  // Bez ruchu płatek stoi na swojej wysokości (`--y`), nie nad ekranem.
+  expect(await still.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThan(0);
+});
+
+for (const [skin, anim] of [["glebia", "glebia-caustics"], ["witraz", "witraz-light"]] as const) {
+  test(`${skin}: ruchome tło (${anim}) staje przy ukrytej karcie i przy ograniczonym ruchu`, async ({ page }) => {
+    await open(page, skin);
+    const grid = page.locator(".paper-grid");
+    expect(await grid.evaluate((el) => getComputedStyle(el, "::after").animationName)).toBe(anim);
+    await page.evaluate(() => document.documentElement.setAttribute("data-hidden", ""));
+    expect(await grid.evaluate((el) => getComputedStyle(el, "::after").animationPlayState)).toBe("paused");
+
+    await open(page, skin, "reduced");
+    expect(await page.locator(".paper-grid").evaluate((el) => getComputedStyle(el, "::after").animationName)).toBe("none");
+  });
+}
+
+test("Nowe style: wzór tła jest w obu schematach i nie znika na telefonie", async ({ page }) => {
+  for (const skin of ["warstwice", "akwarela", "wisnia", "glebia", "witraz"]) {
+    for (const scheme of ["light", "dark"]) {
+      await page.addInitScript(([s, sc]) => localStorage.setItem("kaczy.skinScheme.v1", JSON.stringify({ [s]: sc })), [skin, scheme] as const);
+      await open(page, skin);
+      const bg = await page.locator(".paper-grid").evaluate((el) => getComputedStyle(el, "::before").backgroundImage);
+      expect(bg, `${skin} ${scheme}`).toContain("data:image/svg+xml");
+    }
+  }
+});
+
+test("Zorza: zmiana widoku — gwiazdy mrugają, a przy ograniczonym ruchu nic", async ({ page }) => {
+  await open(page, "zorza");
+  await page.evaluate(() => document.documentElement.setAttribute("data-sig", "view"));
+  expect(await page.locator(".paper-grid").evaluate((el) => getComputedStyle(el, "::before").animationName)).toBe("zorza-twinkle");
+  await open(page, "zorza", "reduced");
+  await page.evaluate(() => document.documentElement.setAttribute("data-sig", "view"));
+  expect(await page.locator(".paper-grid").evaluate((el) => getComputedStyle(el, "::before").animationName)).toBe("none");
 });

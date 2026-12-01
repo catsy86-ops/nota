@@ -98,6 +98,8 @@ P0 → P1 → P5.3 (test z ludźmi) → P2 → P3 → P4 → reszta P5. P0.1 (pr
 
 ## Decyzje dla właściciela
 
+**Podjęte 2026-12-01:** PB-1…PB-5 według rekomendacji (przykładowa budowa jako przycisk w pustym stanie; pogoda wyłączona domyślnie; podpis i szkic SMS; historia po 24 h; c.o. i kanalizacja, gaz tylko formularz).
+
 | Nr | Pytanie | Rekomendacja |
 |---|---|---|
 | PB-1 | Przykładowa budowa proponowana automatycznie przy pustej Pracy? | Tak, jako przycisk w pustym stanie, nie tworzona sama. |

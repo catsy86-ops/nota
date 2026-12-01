@@ -1,0 +1,191 @@
+/* ─────────────────────── WIŚNIA — kwitnąca gałąź (plan 15 stylów, 2026-12-01) ───────────────────────
+   Blady róż z szarością, grafitowa gałąź z kwiatami w lewym górnym rogu, karmin jako akcent, zieleń mchu do linków.
+   Ruchome tło: osiem płatków opada po skosie (`.blossom-petal`, PaperBackdrop.tsx), tylko transform i opacity;
+   ukryta karta, „Ograniczony ruch” i zestaw „Oszczędny” je zatrzymują (effects.css, features.css, backdrop.css).
+   Drugi schemat: wiśnia nocą — fioletowy granat, przygaszone płatki. */
+/* Wzór użyty w tle i w miniaturze galerii — raz, jako zmienna (miniatura jest widoczna w każdym stylu). */
+:root {
+  --pat-galaz: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='190'%3E%3Cpath d='M-10 70C60 60 110 96 170 88S250 40 330 58' stroke='%233a3135' stroke-width='7' fill='none' stroke-linecap='round'/%3E%3Cpath d='M120 92C138 120 150 140 176 150M210 72C222 40 246 26 270 20M70 66C80 40 96 30 112 24' stroke='%233a3135' stroke-width='3.5' fill='none' stroke-linecap='round'/%3E%3Cg fill='%23f4b8c8'%3E%3Cellipse cx='184.9' cy='151.6' rx='8.5' ry='6.3' transform='rotate(10 184.9 151.6)'/%3E%3Cellipse cx='177.3' cy='158.9' rx='8.5' ry='6.3' transform='rotate(82 177.3 158.9)'/%3E%3Cellipse cx='167.9' cy='153.9' rx='8.5' ry='6.3' transform='rotate(154 167.9 153.9)'/%3E%3Cellipse cx='169.7' cy='143.5' rx='8.5' ry='6.3' transform='rotate(226 169.7 143.5)'/%3E%3Cellipse cx='180.2' cy='142.1' rx='8.5' ry='6.3' transform='rotate(298 180.2 142.1)'/%3E%3C/g%3E%3Ccircle cx='176' cy='150' r='4.1' fill='%23a1214a'/%3E%3Cg fill='%23f4b8c8'%3E%3Cellipse cx='276.1' cy='25.1' rx='7.6' ry='5.6' transform='rotate(40 276.1 25.1)'/%3E%3Cellipse cx='267' cy='27.4' rx='7.6' ry='5.6' transform='rotate(112 267 27.4)'/%3E%3Cellipse cx='262' cy='19.4' rx='7.6' ry='5.6' transform='rotate(184 262 19.4)'/%3E%3Cellipse cx='268.1' cy='12.2' rx='7.6' ry='5.6' transform='rotate(256 268.1 12.2)'/%3E%3Cellipse cx='276.8' cy='15.8' rx='7.6' ry='5.6' transform='rotate(328 276.8 15.8)'/%3E%3C/g%3E%3Ccircle cx='270' cy='20' r='3.6' fill='%23a1214a'/%3E%3Cg fill='%23f4b8c8'%3E%3Cellipse cx='119' cy='24' rx='6.7' ry='4.9' transform='rotate(0 119 24)'/%3E%3Cellipse cx='114.2' cy='30.7' rx='6.7' ry='4.9' transform='rotate(72 114.2 30.7)'/%3E%3Cellipse cx='106.3' cy='28.1' rx='6.7' ry='4.9' transform='rotate(144 106.3 28.1)'/%3E%3Cellipse cx='106.3' cy='19.9' rx='6.7' ry='4.9' transform='rotate(216 106.3 19.9)'/%3E%3Cellipse cx='114.2' cy='17.3' rx='6.7' ry='4.9' transform='rotate(288 114.2 17.3)'/%3E%3C/g%3E%3Ccircle cx='112' cy='24' r='3.2' fill='%23a1214a'/%3E%3Cg fill='%23f4b8c8'%3E%3Cellipse cx='308.5' cy='63.1' rx='8.5' ry='6.3' transform='rotate(20 308.5 63.1)'/%3E%3Cellipse cx='299.7' cy='69' rx='8.5' ry='6.3' transform='rotate(92 299.7 69)'/%3E%3Cellipse cx='291.3' cy='62.5' rx='8.5' ry='6.3' transform='rotate(164 291.3 62.5)'/%3E%3Cellipse cx='295' cy='52.5' rx='8.5' ry='6.3' transform='rotate(236 295 52.5)'/%3E%3Cellipse cx='305.5' cy='52.9' rx='8.5' ry='6.3' transform='rotate(308 305.5 52.9)'/%3E%3C/g%3E%3Ccircle cx='300' cy='60' r='4.1' fill='%23a1214a'/%3E%3Cg fill='%23f4b8c8'%3E%3Cellipse cx='153.9' cy='88.6' rx='5.7' ry='4.2' transform='rotate(50 153.9 88.6)'/%3E%3Cellipse cx='146.8' cy='89.1' rx='5.7' ry='4.2' transform='rotate(122 146.8 89.1)'/%3E%3Cellipse cx='144.2' cy='82.5' rx='5.7' ry='4.2' transform='rotate(194 144.2 82.5)'/%3E%3Cellipse cx='149.6' cy='78' rx='5.7' ry='4.2' transform='rotate(266 149.6 78)'/%3E%3Cellipse cx='155.6' cy='81.8' rx='5.7' ry='4.2' transform='rotate(338 155.6 81.8)'/%3E%3C/g%3E%3Ccircle cx='150' cy='84' r='2.7' fill='%23a1214a'/%3E%3Cg fill='%23f4b8c8'%3E%3Cellipse cx='46.1' cy='69.5' rx='6.7' ry='4.9' transform='rotate(30 46.1 69.5)'/%3E%3Cellipse cx='38.5' cy='72.8' rx='6.7' ry='4.9' transform='rotate(102 38.5 72.8)'/%3E%3Cellipse cx='33' cy='66.7' rx='6.7' ry='4.9' transform='rotate(174 33 66.7)'/%3E%3Cellipse cx='37.2' cy='59.6' rx='6.7' ry='4.9' transform='rotate(246 37.2 59.6)'/%3E%3Cellipse cx='45.2' cy='61.3' rx='6.7' ry='4.9' transform='rotate(318 45.2 61.3)'/%3E%3C/g%3E%3Ccircle cx='40' cy='66' r='3.2' fill='%23a1214a'/%3E%3Cg fill='%23f4b8c8'%3E%3Cellipse cx='234.1' cy='59.6' rx='5.7' ry='4.2' transform='rotate(70 234.1 59.6)'/%3E%3Cellipse cx='227.3' cy='57.7' rx='5.7' ry='4.2' transform='rotate(142 227.3 57.7)'/%3E%3Cellipse cx='227' cy='50.6' rx='5.7' ry='4.2' transform='rotate(214 227 50.6)'/%3E%3Cellipse cx='233.7' cy='48.2' rx='5.7' ry='4.2' transform='rotate(286 233.7 48.2)'/%3E%3Cellipse cx='238' cy='53.8' rx='5.7' ry='4.2' transform='rotate(358 238 53.8)'/%3E%3C/g%3E%3Ccircle cx='232' cy='54' r='2.7' fill='%23a1214a'/%3E%3C/svg%3E");
+}
+html[data-skin="wisnia"] {
+  /* Ostrzeżenie (bursztyn z Zeszytu) ciemniej niż --ink-mix: tło jest ciemniejsze niż kartka Zeszytu. */
+  --warning-ink-mix: 55%;
+  --background: oklch(0.9550 0.0120 350.00);
+  --foreground: oklch(0.2700 0.0150 340.00);
+  --card: oklch(0.9920 0.0040 350.00);
+  --card-foreground: oklch(0.2700 0.0150 340.00);
+  --popover: oklch(0.9920 0.0040 350.00);
+  --popover-foreground: oklch(0.2700 0.0150 340.00);
+  /* Karmin. */
+  --primary: oklch(0.4800 0.1700 2.00);
+  --ink-mix: 62%;
+  --primary-foreground: oklch(1.0000 0.0000 0.00);
+  --secondary: oklch(0.9200 0.0180 350.00);
+  --secondary-foreground: oklch(0.2700 0.0150 340.00);
+  --muted: oklch(0.9350 0.0150 350.00);
+  --muted-foreground: oklch(0.4700 0.0250 340.00);
+  /* Mech. */
+  --accent: oklch(0.4700 0.0850 128.00);
+  --accent-foreground: oklch(1.0000 0.0000 0.00);
+  --destructive: oklch(0.5786 0.2137 27.17);
+  --destructive-ink: oklch(0.5314 0.1989 27.39);
+  --destructive-foreground: oklch(1.0000 0.0000 0.00);
+  --border: color-mix(in oklab, oklch(0.8650 0.0200 350.00) var(--frame-mix), transparent);
+  --input: oklch(0.5900 0.0300 345.00);
+  --ring: oklch(0.4800 0.1700 2.00);
+  --grid: oklch(0.9000 0.0200 350.00);
+  /* Płatek. */
+  --margin: oklch(0.7600 0.0900 355.00);
+
+  --note-default: oklch(0.9920 0.0040 350.00);
+  --note-coral: oklch(0.9643 0.0182 37.66);
+  --note-peach: oklch(0.9716 0.0196 67.59);
+  --note-sand: oklch(0.9771 0.0311 91.65);
+  --note-mint: oklch(0.9676 0.0191 164.61);
+  --note-sage: oklch(0.9603 0.0105 174.27);
+  --note-sky: oklch(0.9677 0.0163 228.98);
+  --note-lavender: oklch(0.9614 0.0171 301.21);
+  --note-rose: oklch(0.9650 0.0155 355.05);
+
+  --shadow-tint: oklch(0.3500 0.0600 350.00);
+  --glow-primary: 0 10px 26px -8px color-mix(in srgb, var(--primary) 40%, transparent);
+  --petal: oklch(0.8400 0.0800 355.00);
+}
+
+html[data-skin="wisnia"].dark {
+  --warning-ink-mix: 100%;
+  --destructive-ink: oklch(0.7056 0.1550 21.82);
+  --background: oklch(0.1900 0.0250 300.00);
+  --foreground: oklch(0.9350 0.0120 340.00);
+  --card: oklch(0.2350 0.0280 300.00);
+  --card-foreground: oklch(0.9350 0.0120 340.00);
+  --popover: oklch(0.2350 0.0280 300.00);
+  --popover-foreground: oklch(0.9350 0.0120 340.00);
+  --primary: oklch(0.7800 0.1200 355.00);
+  --ink-mix: 100%;
+  --primary-foreground: oklch(0.2000 0.0400 350.00);
+  --secondary: oklch(0.2850 0.0280 300.00);
+  --secondary-foreground: oklch(0.9350 0.0120 340.00);
+  --muted: oklch(0.2650 0.0280 300.00);
+  --muted-foreground: oklch(0.7900 0.0200 330.00);
+  --accent: oklch(0.8000 0.0900 128.00);
+  --accent-foreground: oklch(0.2000 0.0300 128.00);
+  --destructive: oklch(0.5786 0.2137 27.17);
+  --destructive-foreground: oklch(1.0000 0.0000 0.00);
+  --border: color-mix(in oklab, oklch(0.3400 0.0280 300.00) var(--frame-mix), transparent);
+  --input: oklch(0.5900 0.0300 310.00);
+  --ring: oklch(0.7800 0.1200 355.00);
+  --grid: oklch(0.3200 0.0280 300.00);
+  --margin: oklch(0.7000 0.0900 355.00);
+
+  --note-default: oklch(0.2350 0.0280 300.00);
+  --note-coral: oklch(0.2754 0.0225 37.60);
+  --note-peach: oklch(0.2873 0.0206 66.85);
+  --note-sand: oklch(0.2953 0.0197 91.80);
+  --note-mint: oklch(0.2826 0.0226 162.84);
+  --note-sage: oklch(0.2785 0.0140 173.04);
+  --note-sky: oklch(0.2843 0.0214 230.06);
+  --note-lavender: oklch(0.2692 0.0326 299.50);
+  --note-rose: oklch(0.2684 0.0267 357.32);
+
+  --shadow-tint: oklch(0.1100 0.0250 300.00);
+  --glow-primary: 0 10px 28px -8px color-mix(in srgb, var(--primary) 45%, transparent);
+  --petal: oklch(0.6800 0.0800 355.00);
+}
+
+/* Drobne płatki rozsiane po tle (kafel 260 px) i gałąź wchodząca z prawej krawędzi pod nagłówkiem (jeden obraz, odbity). */
+html[data-skin="wisnia"] .paper-grid::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cg fill='%23e88aa6' fill-opacity='0.2'%3E%3Cellipse cx='61.7' cy='143.2' rx='5.3' ry='2.9' transform='rotate(157 61.7 143.2)'/%3E%3Cellipse cx='99.7' cy='224.9' rx='4.2' ry='2.3' transform='rotate(115 99.7 224.9)'/%3E%3Cellipse cx='8.8' cy='196.1' rx='5.4' ry='3' transform='rotate(28 8.8 196.1)'/%3E%3Cellipse cx='141.5' cy='192.5' rx='5.7' ry='3.1' transform='rotate(125 141.5 192.5)'/%3E%3Cellipse cx='43.5' cy='92.9' rx='3.9' ry='2.1' transform='rotate(50 43.5 92.9)'/%3E%3Cellipse cx='155.5' cy='59.8' rx='4.4' ry='2.4' transform='rotate(74 155.5 59.8)'/%3E%3Cellipse cx='94.8' cy='153.6' rx='5.7' ry='3.1' transform='rotate(141 94.8 153.6)'/%3E%3Cellipse cx='229.5' cy='256.2' rx='4.5' ry='2.5' transform='rotate(19 229.5 256.2)'/%3E%3Cellipse cx='67.8' cy='51' rx='4.2' ry='2.3' transform='rotate(33 67.8 51)'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 260px 260px;
+  background-position: 0 0;
+}
+html[data-skin="wisnia"].dark .paper-grid::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cg fill='%23f2a6ba' fill-opacity='0.12'%3E%3Cellipse cx='61.7' cy='143.2' rx='5.3' ry='2.9' transform='rotate(157 61.7 143.2)'/%3E%3Cellipse cx='99.7' cy='224.9' rx='4.2' ry='2.3' transform='rotate(115 99.7 224.9)'/%3E%3Cellipse cx='8.8' cy='196.1' rx='5.4' ry='3' transform='rotate(28 8.8 196.1)'/%3E%3Cellipse cx='141.5' cy='192.5' rx='5.7' ry='3.1' transform='rotate(125 141.5 192.5)'/%3E%3Cellipse cx='43.5' cy='92.9' rx='3.9' ry='2.1' transform='rotate(50 43.5 92.9)'/%3E%3Cellipse cx='155.5' cy='59.8' rx='4.4' ry='2.4' transform='rotate(74 155.5 59.8)'/%3E%3Cellipse cx='94.8' cy='153.6' rx='5.7' ry='3.1' transform='rotate(141 94.8 153.6)'/%3E%3Cellipse cx='229.5' cy='256.2' rx='4.5' ry='2.5' transform='rotate(19 229.5 256.2)'/%3E%3Cellipse cx='67.8' cy='51' rx='4.2' ry='2.3' transform='rotate(33 67.8 51)'/%3E%3C/g%3E%3C/svg%3E"); }
+html[data-skin="wisnia"] .paper-grid::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--pat-galaz) no-repeat -10px 72px / 360px 190px;
+  transform: scaleX(-1);
+  opacity: 0.7;
+}
+html[data-skin="wisnia"].dark .paper-grid::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='190'%3E%3Cpath d='M-10 70C60 60 110 96 170 88S250 40 330 58' stroke='%235a4a58' stroke-width='7' fill='none' stroke-linecap='round'/%3E%3Cpath d='M120 92C138 120 150 140 176 150M210 72C222 40 246 26 270 20M70 66C80 40 96 30 112 24' stroke='%235a4a58' stroke-width='3.5' fill='none' stroke-linecap='round'/%3E%3Cg fill='%23c98aa0'%3E%3Cellipse cx='184.9' cy='151.6' rx='8.5' ry='6.3' transform='rotate(10 184.9 151.6)'/%3E%3Cellipse cx='177.3' cy='158.9' rx='8.5' ry='6.3' transform='rotate(82 177.3 158.9)'/%3E%3Cellipse cx='167.9' cy='153.9' rx='8.5' ry='6.3' transform='rotate(154 167.9 153.9)'/%3E%3Cellipse cx='169.7' cy='143.5' rx='8.5' ry='6.3' transform='rotate(226 169.7 143.5)'/%3E%3Cellipse cx='180.2' cy='142.1' rx='8.5' ry='6.3' transform='rotate(298 180.2 142.1)'/%3E%3C/g%3E%3Ccircle cx='176' cy='150' r='4.1' fill='%23f2a6ba'/%3E%3Cg fill='%23c98aa0'%3E%3Cellipse cx='276.1' cy='25.1' rx='7.6' ry='5.6' transform='rotate(40 276.1 25.1)'/%3E%3Cellipse cx='267' cy='27.4' rx='7.6' ry='5.6' transform='rotate(112 267 27.4)'/%3E%3Cellipse cx='262' cy='19.4' rx='7.6' ry='5.6' transform='rotate(184 262 19.4)'/%3E%3Cellipse cx='268.1' cy='12.2' rx='7.6' ry='5.6' transform='rotate(256 268.1 12.2)'/%3E%3Cellipse cx='276.8' cy='15.8' rx='7.6' ry='5.6' transform='rotate(328 276.8 15.8)'/%3E%3C/g%3E%3Ccircle cx='270' cy='20' r='3.6' fill='%23f2a6ba'/%3E%3Cg fill='%23c98aa0'%3E%3Cellipse cx='119' cy='24' rx='6.7' ry='4.9' transform='rotate(0 119 24)'/%3E%3Cellipse cx='114.2' cy='30.7' rx='6.7' ry='4.9' transform='rotate(72 114.2 30.7)'/%3E%3Cellipse cx='106.3' cy='28.1' rx='6.7' ry='4.9' transform='rotate(144 106.3 28.1)'/%3E%3Cellipse cx='106.3' cy='19.9' rx='6.7' ry='4.9' transform='rotate(216 106.3 19.9)'/%3E%3Cellipse cx='114.2' cy='17.3' rx='6.7' ry='4.9' transform='rotate(288 114.2 17.3)'/%3E%3C/g%3E%3Ccircle cx='112' cy='24' r='3.2' fill='%23f2a6ba'/%3E%3Cg fill='%23c98aa0'%3E%3Cellipse cx='308.5' cy='63.1' rx='8.5' ry='6.3' transform='rotate(20 308.5 63.1)'/%3E%3Cellipse cx='299.7' cy='69' rx='8.5' ry='6.3' transform='rotate(92 299.7 69)'/%3E%3Cellipse cx='291.3' cy='62.5' rx='8.5' ry='6.3' transform='rotate(164 291.3 62.5)'/%3E%3Cellipse cx='295' cy='52.5' rx='8.5' ry='6.3' transform='rotate(236 295 52.5)'/%3E%3Cellipse cx='305.5' cy='52.9' rx='8.5' ry='6.3' transform='rotate(308 305.5 52.9)'/%3E%3C/g%3E%3Ccircle cx='300' cy='60' r='4.1' fill='%23f2a6ba'/%3E%3Cg fill='%23c98aa0'%3E%3Cellipse cx='153.9' cy='88.6' rx='5.7' ry='4.2' transform='rotate(50 153.9 88.6)'/%3E%3Cellipse cx='146.8' cy='89.1' rx='5.7' ry='4.2' transform='rotate(122 146.8 89.1)'/%3E%3Cellipse cx='144.2' cy='82.5' rx='5.7' ry='4.2' transform='rotate(194 144.2 82.5)'/%3E%3Cellipse cx='149.6' cy='78' rx='5.7' ry='4.2' transform='rotate(266 149.6 78)'/%3E%3Cellipse cx='155.6' cy='81.8' rx='5.7' ry='4.2' transform='rotate(338 155.6 81.8)'/%3E%3C/g%3E%3Ccircle cx='150' cy='84' r='2.7' fill='%23f2a6ba'/%3E%3Cg fill='%23c98aa0'%3E%3Cellipse cx='46.1' cy='69.5' rx='6.7' ry='4.9' transform='rotate(30 46.1 69.5)'/%3E%3Cellipse cx='38.5' cy='72.8' rx='6.7' ry='4.9' transform='rotate(102 38.5 72.8)'/%3E%3Cellipse cx='33' cy='66.7' rx='6.7' ry='4.9' transform='rotate(174 33 66.7)'/%3E%3Cellipse cx='37.2' cy='59.6' rx='6.7' ry='4.9' transform='rotate(246 37.2 59.6)'/%3E%3Cellipse cx='45.2' cy='61.3' rx='6.7' ry='4.9' transform='rotate(318 45.2 61.3)'/%3E%3C/g%3E%3Ccircle cx='40' cy='66' r='3.2' fill='%23f2a6ba'/%3E%3Cg fill='%23c98aa0'%3E%3Cellipse cx='234.1' cy='59.6' rx='5.7' ry='4.2' transform='rotate(70 234.1 59.6)'/%3E%3Cellipse cx='227.3' cy='57.7' rx='5.7' ry='4.2' transform='rotate(142 227.3 57.7)'/%3E%3Cellipse cx='227' cy='50.6' rx='5.7' ry='4.2' transform='rotate(214 227 50.6)'/%3E%3Cellipse cx='233.7' cy='48.2' rx='5.7' ry='4.2' transform='rotate(286 233.7 48.2)'/%3E%3Cellipse cx='238' cy='53.8' rx='5.7' ry='4.2' transform='rotate(358 238 53.8)'/%3E%3C/g%3E%3Ccircle cx='232' cy='54' r='2.7' fill='%23f2a6ba'/%3E%3C/svg%3E"); opacity: 0.6; }
+@media (max-width: 767px) {
+  html[data-skin="wisnia"] .paper-grid::after { background-size: 230px 121px; background-position: -10px 128px; opacity: 0.55; }
+}
+
+/* Płatki opadają po skosie z lekkim kołysaniem; ujemne opóźnienia rozkładają je po ekranie od pierwszej klatki.
+   Bez ruchu (ograniczony ruch) płatki stoją rozrzucone na wysokości `--y`. */
+.blossom-petals { position: absolute; inset: 0; overflow: hidden; }
+.blossom-petal {
+  position: absolute;
+  top: -4%;
+  width: 12px;
+  height: 9px;
+  border-radius: 100% 0 100% 0;
+  background: var(--petal);
+  opacity: 0.75;
+  animation: blossom-fall var(--t, 22s) linear var(--d, 0s) infinite;
+}
+html[data-motion="reduced"] .blossom-petal { top: var(--y, 20%); animation: none; }
+@media (prefers-reduced-motion: reduce) { .blossom-petal { top: var(--y, 20%); animation: none; } }
+@keyframes blossom-fall {
+  0% { transform: translate3d(0, -12vh, 0) rotate(0deg); opacity: 0; }
+  8% { opacity: 0.8; }
+  50% { transform: translate3d(var(--x, 40px), 50vh, 0) rotate(200deg); }
+  92% { opacity: 0.7; }
+  100% { transform: translate3d(calc(var(--x, 40px) * -0.5), 112vh, 0) rotate(380deg); opacity: 0; }
+}
+
+html[data-skin="wisnia"] h1,
+html[data-skin="wisnia"] h2 {
+  font-family: 'Fraunces Variable', Georgia, serif;
+  font-style: italic;
+  font-variation-settings: "SOFT" 100, "WONK" 1;
+  font-weight: 560;
+  letter-spacing: -0.005em;
+}
+
+/* Sygnatury: zapis strąca płatek z rogu karty; zmiana widoku — powiew, różowa smuga przez ekran. */
+html[data-skin="wisnia"] { --sig-ease: cubic-bezier(0.37, 0, 0.63, 1); --sig-dur: 0.65s; }
+html[data-skin="wisnia"] .sig-layer { opacity: 1; }
+html[data-skin="wisnia"] .sig-layer::before,
+html[data-skin="wisnia"] .sig-layer::after {
+  content: "";
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+html[data-skin="wisnia"] .sig-layer::after {
+  right: 16%;
+  top: 30%;
+  width: 22px;
+  height: 16px;
+  border-radius: 100% 0 100% 0;
+  background: var(--primary);
+}
+html[data-sig="save"][data-skin="wisnia"] .sig-layer::after {
+  animation: wisnia-drop calc(var(--sig-dur) * 2.6) var(--sig-ease) 1 both;
+}
+@keyframes wisnia-drop {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0deg) scale(0.6); }
+  15% { opacity: 0.9; transform: translate(-6px, 10px) rotate(30deg) scale(1); }
+  100% { opacity: 0; transform: translate(-60px, 220px) rotate(320deg) scale(0.9); }
+}
+html[data-skin="wisnia"] .sig-layer::before {
+  inset: 0 -40%;
+  background: linear-gradient(105deg, transparent 35%, color-mix(in srgb, var(--petal) 35%, transparent) 50%, transparent 65%);
+}
+html[data-sig="view"][data-skin="wisnia"] .sig-layer::before {
+  animation: wisnia-breeze calc(var(--sig-dur) * 2) ease-out 1 both;
+}
+@keyframes wisnia-breeze {
+  0% { opacity: 1; transform: translateX(-55%); }
+  100% { opacity: 0; transform: translateX(45%); }
+}
+
+.skin-thumb[data-thumb="wisnia"]::before {
+  background: var(--pat-galaz) no-repeat -20px -6px / 180px 95px;
+}
+
+/* „+” jak pąk — koło; pasek nawigacji zaokrąglony. */
+html[data-skin="wisnia"] { --fab-radius: 999px; --nav-bar-radius: 1.25rem; --nav-tile-radius: 999px; }

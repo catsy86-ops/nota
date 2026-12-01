@@ -177,6 +177,11 @@ html[data-skin="hydraulika"] { --sketch-w: 2.6; }
 html[data-skin="odblask"] { --sketch-w: 3; }
 html[data-skin="kafle"] { --sketch-w: 2.4; }
 html[data-skin="tablica"] { --sketch-w: 2.4; }
+html[data-skin="warstwice"] { --sketch-w: 1.5; --sketch-dash: 6 3; }
+html[data-skin="akwarela"] { --sketch-w: 2.8; }
+html[data-skin="wisnia"] { --sketch-w: 1.7; }
+html[data-skin="glebia"] { --sketch-w: 1.8; --sketch-glow: drop-shadow(0 0 5px color-mix(in srgb, var(--primary) 55%, transparent)); }
+html[data-skin="witraz"] { --sketch-w: 2.6; }
 
 /* Dolny pasek per styl (plan motywów 2.2): znacznik aktywnej pozycji i kształt przycisku „+” z tokenów.
    Domyślnie: pasek akcentu na górze, tło pozycji i okrąg. Każdy styl może to przebrać w swojej skórce. */

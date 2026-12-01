@@ -1,0 +1,169 @@
+/* ─────────────────────── WARSTWICE — mapa geodezyjna (plan 15 stylów, 2026-12-01) ───────────────────────
+   Papier mapy, warstwice terenu (co piąta grubsza), błękit cieku jako akcent, sepia warstwic głównych do linków,
+   czerwień granicy działki tylko w ozdobach (margines, sygnał zapisu). Bez ruchomego tła.
+   Drugi schemat: mapa nocna — granat, warstwice w szarej oliwce. Wzór: docs/tools/skin-patterns/patterns-gen.mjs. */
+/* Wzór użyty w tle i w miniaturze galerii — raz, jako zmienna (miniatura jest widoczna w każdym stylu). */
+:root {
+  --pat-warstwice-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='480'%3E%3Cg fill='none' stroke='%237d8a48' stroke-opacity='0.42' stroke-linejoin='round'%3E%3Cpath d='M0 60.8L15 62.2L30 62.7L45 62.6L60 62.1L75 61.5L90 60.8L105 60.4L120 60.1L135 60L150 59.9L165 59.5L180 58.7L195 57.3L210 55L225 52L240 48.4L255 44.2L270 40L285 35.9L300 32.5L315 30L330 28.8L345 29L360 30.7L375 33.5L390 37.4L405 41.9L420 46.7L435 51.2L450 55.3L465 58.5L480 60.8' stroke-width='1'/%3E%3Cpath d='M0 226.3L15 226.2L30 225.7L45 224.7L60 222.7L75 219.6L90 215.1L105 209.5L120 203L135 196L150 189.3L165 183.3L180 178.7L195 176L210 175.6L225 177.4L240 181.4L255 187.2L270 194.3L285 202L300 209.6L315 216.5L330 222.2L345 226.5L360 229.2L375 230.6L390 230.7L405 230L420 229L435 227.9L450 227.1L465 226.6L480 226.3' stroke-width='1.8'/%3E%3Cpath d='M0 390L15 383.8L30 381.4L45 383.8L60 390.3L75 398.5L90 405.7L105 410L120 411.2L135 410.4L150 409.3L165 408.8L180 408.6L195 407.3L210 403.6L225 397.4L240 390L255 383.8L270 381.4L285 383.8L300 390.3L315 398.5L330 405.7L345 410L360 411.2L375 410.4L390 409.3L405 408.8L420 408.6L435 407.3L450 403.6L465 397.4L480 390' stroke-width='1'/%3E%3Cpath d='M404.1 289Q405.4 300 407 311.8Q408.6 323.7 394.9 331.9Q381.1 340.1 365.3 346.7Q349.5 353.3 331.7 348.6Q314 343.9 295.1 343Q276.2 342.2 268.2 331.6Q260.1 321 259 310.5Q257.9 300 261.3 290.2Q264.8 280.4 269.8 268.6Q274.8 256.7 292.6 251.5Q310.3 246.2 329.1 248.6Q347.9 250.9 363.6 256.1Q379.4 261.3 391.1 269.7Q402.8 278.1 404.1 289Z' stroke-width='1.8'/%3E%3Cpath d='M392.8 290.7Q393.7 300 391.6 309Q389.5 317.9 380.3 325.1Q371.2 332.3 357.4 334.8Q343.6 337.2 329.9 337.5Q316.2 337.7 302.2 335.2Q288.2 332.8 281.9 324.6Q275.6 316.4 271.8 308.2Q268 300 273.5 292.3Q279 284.6 284 276.3Q289.1 267.9 302.1 263.6Q315.1 259.3 329.3 261.3Q343.4 263.3 354.7 267.5Q366.1 271.7 379 276.5Q392 281.3 392.8 290.7Z' stroke-width='1'/%3E%3Cpath d='M369.6 294.2Q370.7 300 370.2 306Q369.6 311.9 363.5 316.7Q357.4 321.5 348.2 323.1Q339 324.7 330 324.8Q320.9 324.8 311.2 323.5Q301.5 322.3 294.6 317.5Q287.6 312.8 288.6 306.4Q289.6 300 289.3 293.8Q289 287.7 294.4 282Q299.7 276.2 310.2 275.3Q320.6 274.3 330.4 273.3Q340.1 272.4 348.4 275.7Q356.8 279 362.6 283.7Q368.4 288.4 369.6 294.2Z' stroke-width='1'/%3E%3Cpath d='M355.4 296.4Q356.7 300 355.9 303.8Q355.1 307.6 350.5 310Q345.9 312.5 340.7 313.8Q335.5 315 329.5 316.3Q323.6 317.6 318.2 315.5Q312.9 313.4 309.8 310.2Q306.6 307 303.5 303.5Q300.4 300 303.2 296.4Q306.1 292.8 310.3 290.3Q314.6 287.9 319.5 286.3Q324.4 284.6 330.4 283.4Q336.5 282.2 341.7 284.5Q346.9 286.7 350.5 289.7Q354 292.8 355.4 296.4Z' stroke-width='1'/%3E%3Cpath d='M163 121.6Q162 130 160.9 137.7Q159.7 145.4 151.1 150.8Q142.4 156.2 131.8 158.7Q121.1 161.3 109.1 163.9Q97 166.6 85.1 163.2Q73.1 159.8 68.3 152.1Q63.5 144.4 58.5 137.2Q53.5 130 55.2 121.8Q56.9 113.5 64.5 106.5Q72.1 99.5 85 97.7Q97.9 95.9 110 95.8Q122.2 95.6 134.1 98.3Q146 101 155 107.1Q164.1 113.3 163 121.6Z' stroke-width='1.8'/%3E%3Cpath d='M149.3 124Q150 130 148 135.6Q145.9 141.1 141.2 146.2Q136.5 151.4 128.2 154.5Q119.8 157.6 110.6 155.8Q101.4 154.1 92.2 153Q82.9 151.8 79.6 146.1Q76.3 140.4 74.1 135.2Q72 130 71.2 123.9Q70.4 117.7 77.1 113.3Q83.9 108.9 92.8 107.7Q101.7 106.5 109.8 107Q118 107.4 125.9 109.1Q133.8 110.8 141.2 114.4Q148.6 118 149.3 124Z' stroke-width='1'/%3E%3Cpath d='M132.9 126.8Q135.4 130 132.8 133.1Q130.2 136.3 127.6 139.2Q125 142.1 120.3 144Q115.6 145.9 110.2 145.3Q104.8 144.8 100.2 143.2Q95.6 141.6 92.3 139Q89.1 136.5 88.3 133.2Q87.6 130 87.1 126.4Q86.6 122.8 91.3 120.7Q96 118.7 100.2 116.5Q104.4 114.4 110 114.3Q115.6 114.3 120.2 116.2Q124.8 118.1 127.6 120.9Q130.5 123.6 132.9 126.8Z' stroke-width='1'/%3E%3C/g%3E%3C/svg%3E");
+}
+html[data-skin="warstwice"] {
+  /* Ostrzeżenie (bursztyn z Zeszytu) ciemniej niż --ink-mix: tło jest ciemniejsze niż kartka Zeszytu. */
+  --warning-ink-mix: 55%;
+  --background: oklch(0.9450 0.0140 112.00);
+  --foreground: oklch(0.2600 0.0250 120.00);
+  --card: oklch(0.9850 0.0080 110.00);
+  --card-foreground: oklch(0.2600 0.0250 120.00);
+  --popover: oklch(0.9850 0.0080 110.00);
+  --popover-foreground: oklch(0.2600 0.0250 120.00);
+  /* Błękit cieku. */
+  --primary: oklch(0.4900 0.1300 252.00);
+  --ink-mix: 62%;
+  --primary-foreground: oklch(1.0000 0.0000 0.00);
+  --secondary: oklch(0.9050 0.0180 112.00);
+  --secondary-foreground: oklch(0.2600 0.0250 120.00);
+  --muted: oklch(0.9250 0.0150 112.00);
+  --muted-foreground: oklch(0.4500 0.0300 120.00);
+  /* Sepia warstwic głównych — linki. */
+  --accent: oklch(0.4700 0.0900 60.00);
+  --accent-foreground: oklch(1.0000 0.0000 0.00);
+  --destructive: oklch(0.5786 0.2137 27.17);
+  --destructive-ink: oklch(0.5314 0.1989 27.39);
+  --destructive-foreground: oklch(1.0000 0.0000 0.00);
+  --border: color-mix(in oklab, oklch(0.8400 0.0200 112.00) var(--frame-mix), transparent);
+  --input: oklch(0.5700 0.0300 115.00);
+  --ring: oklch(0.4900 0.1300 252.00);
+  --grid: oklch(0.6800 0.0600 115.00);
+  /* Granica działki. */
+  --margin: oklch(0.5600 0.1700 28.00);
+
+  --note-default: oklch(0.9850 0.0080 110.00);
+  --note-coral: oklch(0.9643 0.0182 37.66);
+  --note-peach: oklch(0.9716 0.0196 67.59);
+  --note-sand: oklch(0.9771 0.0311 91.65);
+  --note-mint: oklch(0.9676 0.0191 164.61);
+  --note-sage: oklch(0.9603 0.0105 174.27);
+  --note-sky: oklch(0.9677 0.0163 228.98);
+  --note-lavender: oklch(0.9614 0.0171 301.21);
+  --note-rose: oklch(0.9650 0.0155 355.05);
+
+  --shadow-tint: oklch(0.3500 0.0400 120.00);
+  --glow-primary: 0 10px 26px -8px color-mix(in srgb, var(--primary) 45%, transparent);
+}
+
+html[data-skin="warstwice"].dark {
+  --warning-ink-mix: 100%;
+  --destructive-ink: oklch(0.7056 0.1550 21.82);
+  --background: oklch(0.2000 0.0200 240.00);
+  --foreground: oklch(0.9300 0.0120 110.00);
+  --card: oklch(0.2450 0.0220 240.00);
+  --card-foreground: oklch(0.9300 0.0120 110.00);
+  --popover: oklch(0.2450 0.0220 240.00);
+  --popover-foreground: oklch(0.9300 0.0120 110.00);
+  --primary: oklch(0.7600 0.1100 245.00);
+  --ink-mix: 100%;
+  --primary-foreground: oklch(0.2000 0.0300 245.00);
+  --secondary: oklch(0.2900 0.0200 240.00);
+  --secondary-foreground: oklch(0.9300 0.0120 110.00);
+  --muted: oklch(0.2700 0.0200 240.00);
+  --muted-foreground: oklch(0.7800 0.0150 110.00);
+  --accent: oklch(0.7800 0.0800 70.00);
+  --accent-foreground: oklch(0.2000 0.0300 60.00);
+  --destructive: oklch(0.5786 0.2137 27.17);
+  --destructive-foreground: oklch(1.0000 0.0000 0.00);
+  --border: color-mix(in oklab, oklch(0.3400 0.0200 240.00) var(--frame-mix), transparent);
+  --input: oklch(0.5800 0.0200 240.00);
+  --ring: oklch(0.7600 0.1100 245.00);
+  --grid: oklch(0.4500 0.0400 115.00);
+  --margin: oklch(0.6800 0.1600 28.00);
+
+  --note-default: oklch(0.2450 0.0220 240.00);
+  --note-coral: oklch(0.2754 0.0225 37.60);
+  --note-peach: oklch(0.2873 0.0206 66.85);
+  --note-sand: oklch(0.2953 0.0197 91.80);
+  --note-mint: oklch(0.2826 0.0226 162.84);
+  --note-sage: oklch(0.2785 0.0140 173.04);
+  --note-sky: oklch(0.2843 0.0214 230.06);
+  --note-lavender: oklch(0.2692 0.0326 299.50);
+  --note-rose: oklch(0.2684 0.0267 357.32);
+
+  --shadow-tint: oklch(0.1200 0.0200 240.00);
+  --glow-primary: 0 10px 28px -8px color-mix(in srgb, var(--primary) 50%, transparent);
+}
+
+/* Warstwice: kafel 480 px z dwoma wzgórzami, nieruchomy. Maska z `.paper-grid` (wygaszanie ku dołowi) zostaje. */
+html[data-skin="warstwice"] .paper-grid::before {
+  background-image: var(--pat-warstwice-light);
+  background-size: 480px 480px;
+  background-position: 0 0;
+}
+html[data-skin="warstwice"].dark .paper-grid::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='480'%3E%3Cg fill='none' stroke='%238a9a6a' stroke-opacity='0.22' stroke-linejoin='round'%3E%3Cpath d='M0 60.8L15 62.2L30 62.7L45 62.6L60 62.1L75 61.5L90 60.8L105 60.4L120 60.1L135 60L150 59.9L165 59.5L180 58.7L195 57.3L210 55L225 52L240 48.4L255 44.2L270 40L285 35.9L300 32.5L315 30L330 28.8L345 29L360 30.7L375 33.5L390 37.4L405 41.9L420 46.7L435 51.2L450 55.3L465 58.5L480 60.8' stroke-width='1'/%3E%3Cpath d='M0 226.3L15 226.2L30 225.7L45 224.7L60 222.7L75 219.6L90 215.1L105 209.5L120 203L135 196L150 189.3L165 183.3L180 178.7L195 176L210 175.6L225 177.4L240 181.4L255 187.2L270 194.3L285 202L300 209.6L315 216.5L330 222.2L345 226.5L360 229.2L375 230.6L390 230.7L405 230L420 229L435 227.9L450 227.1L465 226.6L480 226.3' stroke-width='1.8'/%3E%3Cpath d='M0 390L15 383.8L30 381.4L45 383.8L60 390.3L75 398.5L90 405.7L105 410L120 411.2L135 410.4L150 409.3L165 408.8L180 408.6L195 407.3L210 403.6L225 397.4L240 390L255 383.8L270 381.4L285 383.8L300 390.3L315 398.5L330 405.7L345 410L360 411.2L375 410.4L390 409.3L405 408.8L420 408.6L435 407.3L450 403.6L465 397.4L480 390' stroke-width='1'/%3E%3Cpath d='M404.1 289Q405.4 300 407 311.8Q408.6 323.7 394.9 331.9Q381.1 340.1 365.3 346.7Q349.5 353.3 331.7 348.6Q314 343.9 295.1 343Q276.2 342.2 268.2 331.6Q260.1 321 259 310.5Q257.9 300 261.3 290.2Q264.8 280.4 269.8 268.6Q274.8 256.7 292.6 251.5Q310.3 246.2 329.1 248.6Q347.9 250.9 363.6 256.1Q379.4 261.3 391.1 269.7Q402.8 278.1 404.1 289Z' stroke-width='1.8'/%3E%3Cpath d='M392.8 290.7Q393.7 300 391.6 309Q389.5 317.9 380.3 325.1Q371.2 332.3 357.4 334.8Q343.6 337.2 329.9 337.5Q316.2 337.7 302.2 335.2Q288.2 332.8 281.9 324.6Q275.6 316.4 271.8 308.2Q268 300 273.5 292.3Q279 284.6 284 276.3Q289.1 267.9 302.1 263.6Q315.1 259.3 329.3 261.3Q343.4 263.3 354.7 267.5Q366.1 271.7 379 276.5Q392 281.3 392.8 290.7Z' stroke-width='1'/%3E%3Cpath d='M369.6 294.2Q370.7 300 370.2 306Q369.6 311.9 363.5 316.7Q357.4 321.5 348.2 323.1Q339 324.7 330 324.8Q320.9 324.8 311.2 323.5Q301.5 322.3 294.6 317.5Q287.6 312.8 288.6 306.4Q289.6 300 289.3 293.8Q289 287.7 294.4 282Q299.7 276.2 310.2 275.3Q320.6 274.3 330.4 273.3Q340.1 272.4 348.4 275.7Q356.8 279 362.6 283.7Q368.4 288.4 369.6 294.2Z' stroke-width='1'/%3E%3Cpath d='M355.4 296.4Q356.7 300 355.9 303.8Q355.1 307.6 350.5 310Q345.9 312.5 340.7 313.8Q335.5 315 329.5 316.3Q323.6 317.6 318.2 315.5Q312.9 313.4 309.8 310.2Q306.6 307 303.5 303.5Q300.4 300 303.2 296.4Q306.1 292.8 310.3 290.3Q314.6 287.9 319.5 286.3Q324.4 284.6 330.4 283.4Q336.5 282.2 341.7 284.5Q346.9 286.7 350.5 289.7Q354 292.8 355.4 296.4Z' stroke-width='1'/%3E%3Cpath d='M163 121.6Q162 130 160.9 137.7Q159.7 145.4 151.1 150.8Q142.4 156.2 131.8 158.7Q121.1 161.3 109.1 163.9Q97 166.6 85.1 163.2Q73.1 159.8 68.3 152.1Q63.5 144.4 58.5 137.2Q53.5 130 55.2 121.8Q56.9 113.5 64.5 106.5Q72.1 99.5 85 97.7Q97.9 95.9 110 95.8Q122.2 95.6 134.1 98.3Q146 101 155 107.1Q164.1 113.3 163 121.6Z' stroke-width='1.8'/%3E%3Cpath d='M149.3 124Q150 130 148 135.6Q145.9 141.1 141.2 146.2Q136.5 151.4 128.2 154.5Q119.8 157.6 110.6 155.8Q101.4 154.1 92.2 153Q82.9 151.8 79.6 146.1Q76.3 140.4 74.1 135.2Q72 130 71.2 123.9Q70.4 117.7 77.1 113.3Q83.9 108.9 92.8 107.7Q101.7 106.5 109.8 107Q118 107.4 125.9 109.1Q133.8 110.8 141.2 114.4Q148.6 118 149.3 124Z' stroke-width='1'/%3E%3Cpath d='M132.9 126.8Q135.4 130 132.8 133.1Q130.2 136.3 127.6 139.2Q125 142.1 120.3 144Q115.6 145.9 110.2 145.3Q104.8 144.8 100.2 143.2Q95.6 141.6 92.3 139Q89.1 136.5 88.3 133.2Q87.6 130 87.1 126.4Q86.6 122.8 91.3 120.7Q96 118.7 100.2 116.5Q104.4 114.4 110 114.3Q115.6 114.3 120.2 116.2Q124.8 118.1 127.6 120.9Q130.5 123.6 132.9 126.8Z' stroke-width='1'/%3E%3C/g%3E%3C/svg%3E"); }
+/* Ramka arkusza mapy: cienka podwójna linia przy lewej krawędzi, w kolorze granicy działki — przerywana. */
+html[data-skin="warstwice"] .paper-grid::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 6px;
+  width: 0;
+  border-left: 1.5px dashed color-mix(in srgb, var(--margin) 55%, transparent);
+}
+
+html[data-skin="warstwice"] h1,
+html[data-skin="warstwice"] h2 {
+  font-family: 'Manrope Variable', 'Plus Jakarta Sans Variable', sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+
+/* Sygnatury: zapis wbija punkt wysokościowy (trójkąt z kropką); zmiana widoku przeciąga przerywaną granicę działki. */
+html[data-skin="warstwice"] { --sig-ease: cubic-bezier(0.2, 0.8, 0.2, 1); --sig-dur: 0.5s; }
+html[data-skin="warstwice"] .sig-layer { opacity: 1; }
+html[data-skin="warstwice"] .sig-layer::before,
+html[data-skin="warstwice"] .sig-layer::after {
+  content: "";
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+html[data-skin="warstwice"] .sig-layer::after {
+  right: 12%;
+  bottom: 22%;
+  width: 34px;
+  height: 30px;
+  background:
+    radial-gradient(circle at 50% 66%, var(--margin) 0 3px, transparent 3.5px),
+    conic-gradient(from 150deg at 50% 0%, transparent 0deg, color-mix(in srgb, var(--margin) 22%, transparent) 0deg 60deg, transparent 60deg);
+  border-bottom: 2px solid var(--margin);
+}
+html[data-sig="save"][data-skin="warstwice"] .sig-layer::after {
+  animation: warstwice-benchmark calc(var(--sig-dur) * 2.4) var(--sig-ease) 1 both;
+}
+@keyframes warstwice-benchmark {
+  0% { opacity: 0; transform: translateY(-10px) scale(1.3); }
+  30% { opacity: 1; transform: none; }
+  75% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: none; }
+}
+html[data-skin="warstwice"] .sig-layer::before {
+  left: 0;
+  right: 0;
+  top: 30%;
+  height: 0;
+  border-top: 2px dashed var(--margin);
+  transform-origin: 0 50%;
+}
+html[data-sig="view"][data-skin="warstwice"] .sig-layer::before {
+  animation: warstwice-boundary calc(var(--sig-dur) * 2) var(--sig-ease) 1 both;
+}
+@keyframes warstwice-boundary {
+  0% { opacity: 0.8; transform: scaleX(0); }
+  60% { opacity: 0.8; transform: scaleX(1); }
+  100% { opacity: 0; transform: scaleX(1); }
+}
+
+/* Miniatura w galerii. */
+.skin-thumb[data-thumb="warstwice"]::before {
+  background-image: var(--pat-warstwice-light);
+  background-size: 200px 200px;
+}
+
+/* „+” jak znak punktu osnowy: koło; znacznik aktywnej pozycji — kreska jak na mapie. */
+html[data-skin="warstwice"] { --fab-radius: 999px; --nav-bar-radius: 0.75rem; --nav-tile-radius: 0.5rem; }

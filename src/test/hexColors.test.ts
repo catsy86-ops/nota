@@ -15,7 +15,7 @@ const KNOWN: Record<string, number> = {
   "src/components/study/SignaturePad.tsx": 2,
   "src/components/study/SiteSignatureDialog.tsx": 2,
   "src/hooks/useTheme.ts": 2,
-  "src/lib/accentMeta.ts": 50,
+  "src/lib/accentMeta.ts": 75, // 2026-12-01: +5 stylów × 5 próbek (plan 15 stylów)
   "src/lib/celebrate.ts": 14,
   "src/lib/backup/download.ts": 8,
   "src/lib/frameLook.ts": 6,
@@ -30,8 +30,8 @@ const KNOWN: Record<string, number> = {
   "src/lib/shifts/model.ts": 25,
   "src/lib/shifts/monthImageDraw.ts": 11,
   "src/lib/shifts/testShiftTypes.ts": 3,
-  "src/lib/skinGallery.ts": 50,
-  "src/lib/skinList.ts": 37,
+  "src/lib/skinGallery.ts": 75, // 2026-12-01: +5 stylów × 5 kolorów miniatury
+  "src/lib/skinList.ts": 57, // 2026-12-01: +5 stylów × 4 kolory (pasek, ikona tło i litera, drugi schemat)
 };
 
 const ROOT = process.cwd();

@@ -177,3 +177,94 @@ html[data-motion="reduced"] .day-sig-caret { animation: none; }
   text-decoration-thickness: 2px;
   text-underline-offset: 0.3em;
 }
+
+/* Warstwice — punkt wysokościowy: trójkąt z kropką i „rzędna” = dzień roku. */
+.day-sig-benchmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--foreground);
+  font-family: 'Manrope Variable', 'Plus Jakarta Sans Variable', sans-serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.day-sig-benchmark-mark {
+  width: 1.1rem;
+  height: 0.95rem;
+  background:
+    radial-gradient(circle at 50% 68%, var(--margin) 0 2.5px, transparent 3px),
+    linear-gradient(to bottom right, transparent 49%, var(--margin) 50% 56%, transparent 57%) left / 50% 100% no-repeat,
+    linear-gradient(to bottom left, transparent 49%, var(--margin) 50% 56%, transparent 57%) right / 50% 100% no-repeat;
+  border-bottom: 2px solid var(--margin);
+}
+
+/* Akwarela — dzień tygodnia na plamie pigmentu. */
+.day-sig-wash {
+  padding: 0.15rem 0.7rem 0.25rem;
+  border-radius: 46% 54% 42% 58% / 60% 44% 56% 40%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--primary) 18%, transparent), color-mix(in srgb, var(--primary) 6%, transparent) 75%, transparent);
+  color: var(--primary);
+  font-family: 'Literata Variable', Georgia, serif;
+  font-size: 1.3rem;
+  font-style: italic;
+  font-weight: 500;
+}
+
+/* Wiśnia — kwiat z pięciu płatków (stożkowy gradient) i data. */
+.day-sig-blossom {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--primary);
+  font-family: 'Fraunces Variable', Georgia, serif;
+  font-size: 1.2rem;
+  font-style: italic;
+}
+.day-sig-blossom-flower {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, var(--primary) 0 18%, transparent 20%),
+    repeating-conic-gradient(var(--petal) 0 52deg, transparent 52deg 72deg);
+  -webkit-mask-image: radial-gradient(circle, oklch(0.0000 0.0000 0.00) 64%, transparent 66%);
+  mask-image: radial-gradient(circle, oklch(0.0000 0.0000 0.00) 64%, transparent 66%);
+}
+
+/* Głębia — pionowa skala głębokości, wypełniona częścią doby. */
+.day-sig-depth {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--primary);
+  font-family: 'Unbounded Variable', 'Lexend Variable', sans-serif;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+.day-sig-depth-bar {
+  position: relative;
+  width: 0.5rem;
+  height: 2.6rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
+  overflow: hidden;
+}
+.day-sig-depth-bar > span {
+  position: absolute;
+  inset: 0 0 auto 0;
+  border-radius: inherit;
+  background: linear-gradient(var(--primary), color-mix(in srgb, var(--primary) 40%, var(--background)));
+}
+
+/* Witraż — dzień tygodnia w szklanym okienku z ołowianą ramą. */
+.day-sig-glass {
+  padding: 0.2rem 0.75rem;
+  border: 3px solid color-mix(in srgb, var(--foreground) 70%, var(--background));
+  border-radius: 999px 999px 0.4rem 0.4rem;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--sec-notes) 30%, transparent), color-mix(in srgb, var(--sec-study) 30%, transparent) 50%, color-mix(in srgb, var(--sec-shifts) 30%, transparent));
+  color: var(--foreground);
+  font-family: 'Fraunces Variable', Georgia, serif;
+  font-size: 1.15rem;
+  font-weight: 650;
+}

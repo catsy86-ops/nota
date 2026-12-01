@@ -1,0 +1,175 @@
+/* ─────────────────────── AKWARELA — papier i pigment (plan 15 stylów, 2026-12-01) ───────────────────────
+   Chłodny papier akwarelowy z ziarnem, ultramaryna jako akcent, zieleń soczysta do linków, dwie rozmyte plamy
+   pigmentu w rogach. Zapis rozlewa plamę koloru spod karty. Bez ruchomego tła.
+   Drugi schemat: papier tonowany na grafit, pigmenty rozjaśnione. */
+html[data-skin="akwarela"] {
+  --background: oklch(0.9550 0.0060 220.00);
+  --foreground: oklch(0.2700 0.0300 255.00);
+  --card: oklch(0.9900 0.0030 220.00);
+  --card-foreground: oklch(0.2700 0.0300 255.00);
+  --popover: oklch(0.9900 0.0030 220.00);
+  --popover-foreground: oklch(0.2700 0.0300 255.00);
+  /* Ultramaryna. */
+  --primary: oklch(0.4600 0.1600 266.00);
+  --ink-mix: 62%;
+  --primary-foreground: oklch(1.0000 0.0000 0.00);
+  --secondary: oklch(0.9200 0.0100 230.00);
+  --secondary-foreground: oklch(0.2700 0.0300 255.00);
+  --muted: oklch(0.9350 0.0080 225.00);
+  --muted-foreground: oklch(0.4600 0.0300 250.00);
+  /* Zieleń soczysta. */
+  --accent: oklch(0.4700 0.1100 132.00);
+  --accent-foreground: oklch(1.0000 0.0000 0.00);
+  --destructive: oklch(0.5786 0.2137 27.17);
+  --destructive-ink: oklch(0.5314 0.1989 27.39);
+  --destructive-foreground: oklch(1.0000 0.0000 0.00);
+  --border: color-mix(in oklab, oklch(0.8600 0.0120 230.00) var(--frame-mix), transparent);
+  --input: oklch(0.5800 0.0300 245.00);
+  --ring: oklch(0.4600 0.1600 266.00);
+  --grid: oklch(0.8800 0.0150 230.00);
+  /* Sepia — margines i podpis. */
+  --margin: oklch(0.5000 0.0700 55.00);
+
+  --note-default: oklch(0.9900 0.0030 220.00);
+  --note-coral: oklch(0.9643 0.0182 37.66);
+  --note-peach: oklch(0.9716 0.0196 67.59);
+  --note-sand: oklch(0.9771 0.0311 91.65);
+  --note-mint: oklch(0.9676 0.0191 164.61);
+  --note-sage: oklch(0.9603 0.0105 174.27);
+  --note-sky: oklch(0.9677 0.0163 228.98);
+  --note-lavender: oklch(0.9614 0.0171 301.21);
+  --note-rose: oklch(0.9650 0.0155 355.05);
+
+  --shadow-tint: oklch(0.3300 0.0500 260.00);
+  --shadow-strength: 0.9;
+  --glow-primary: 0 10px 26px -8px color-mix(in srgb, var(--primary) 40%, transparent);
+}
+
+html[data-skin="akwarela"].dark {
+  --destructive-ink: oklch(0.7056 0.1550 21.82);
+  --background: oklch(0.2150 0.0120 240.00);
+  --foreground: oklch(0.9350 0.0080 230.00);
+  --card: oklch(0.2550 0.0130 240.00);
+  --card-foreground: oklch(0.9350 0.0080 230.00);
+  --popover: oklch(0.2550 0.0130 240.00);
+  --popover-foreground: oklch(0.9350 0.0080 230.00);
+  --primary: oklch(0.7600 0.1100 266.00);
+  --ink-mix: 100%;
+  --primary-foreground: oklch(0.2000 0.0400 266.00);
+  --secondary: oklch(0.3000 0.0130 240.00);
+  --secondary-foreground: oklch(0.9350 0.0080 230.00);
+  --muted: oklch(0.2800 0.0130 240.00);
+  --muted-foreground: oklch(0.7800 0.0150 235.00);
+  --accent: oklch(0.8000 0.1000 132.00);
+  --accent-foreground: oklch(0.2000 0.0300 132.00);
+  --destructive: oklch(0.5786 0.2137 27.17);
+  --destructive-foreground: oklch(1.0000 0.0000 0.00);
+  --border: color-mix(in oklab, oklch(0.3500 0.0130 240.00) var(--frame-mix), transparent);
+  --input: oklch(0.5900 0.0150 240.00);
+  --ring: oklch(0.7600 0.1100 266.00);
+  --grid: oklch(0.3400 0.0130 240.00);
+  --margin: oklch(0.7400 0.0700 60.00);
+
+  --note-default: oklch(0.2550 0.0130 240.00);
+  --note-coral: oklch(0.2754 0.0225 37.60);
+  --note-peach: oklch(0.2873 0.0206 66.85);
+  --note-sand: oklch(0.2953 0.0197 91.80);
+  --note-mint: oklch(0.2826 0.0226 162.84);
+  --note-sage: oklch(0.2785 0.0140 173.04);
+  --note-sky: oklch(0.2843 0.0214 230.06);
+  --note-lavender: oklch(0.2692 0.0326 299.50);
+  --note-rose: oklch(0.2684 0.0267 357.32);
+
+  --shadow-tint: oklch(0.1200 0.0150 240.00);
+  --glow-primary: 0 10px 28px -8px color-mix(in srgb, var(--primary) 45%, transparent);
+}
+
+/* Ziarno papieru (kafel 180 px) zamiast kratki; plamy pigmentu w dwóch rogach, nieruchome. */
+html[data-skin="akwarela"] .paper-grid::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.36 0 0 0 0 0.39 0 0 0 0 0.44 0 0 0 1.6 -0.55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' opacity='0.35' filter='url(%23g)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+  background-position: 0 0;
+}
+/* Ciemny: plamy mocniejsze (na grafitowym papierze pigment ginie). */
+html[data-skin="akwarela"].dark .paper-grid::after {
+  background:
+    radial-gradient(34% 26% at 94% 6%, oklch(0.6200 0.1700 266.00 / 0.30), transparent 70%),
+    radial-gradient(20% 16% at 82% 16%, oklch(0.7000 0.1500 132.00 / 0.22), transparent 70%),
+    radial-gradient(26% 22% at 4% 94%, oklch(0.7800 0.1400 85.00 / 0.20), transparent 70%),
+    radial-gradient(16% 12% at 14% 84%, oklch(0.6500 0.1500 35.00 / 0.18), transparent 70%);
+}
+html[data-skin="akwarela"].dark .paper-grid::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.79 0 0 0 0 0.82 0 0 0 0 0.86 0 0 0 1.6 -0.55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' opacity='0.14' filter='url(%23g)'/%3E%3C/svg%3E"); }
+html[data-skin="akwarela"] .paper-grid::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(34% 26% at 94% 6%, oklch(0.6400 0.1700 266.00 / 0.20), transparent 70%),
+    radial-gradient(20% 16% at 82% 16%, oklch(0.7400 0.1500 132.00 / 0.16), transparent 70%),
+    radial-gradient(26% 22% at 4% 94%, oklch(0.8600 0.1500 85.00 / 0.22), transparent 70%),
+    radial-gradient(16% 12% at 14% 84%, oklch(0.7000 0.1400 35.00 / 0.12), transparent 70%);
+}
+
+/* Kafel notatki: delikatny zaciek pigmentu w lewym górnym rogu, jak niedosuszona warstwa. */
+html[data-skin="akwarela"] .note-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(70% 45% at 0% 0%, color-mix(in srgb, var(--primary) 7%, transparent), transparent 70%);
+}
+
+html[data-skin="akwarela"] h1,
+html[data-skin="akwarela"] h2 {
+  font-family: 'Literata Variable', Georgia, serif;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* Sygnatury: zapis — plama koloru rozlewa się i wsiąka; zmiana widoku — przejście mokrym pędzlem. */
+html[data-skin="akwarela"] { --sig-ease: cubic-bezier(0.22, 1, 0.36, 1); --sig-dur: 0.7s; }
+html[data-skin="akwarela"] .sig-layer { opacity: 1; }
+html[data-skin="akwarela"] .sig-layer::before,
+html[data-skin="akwarela"] .sig-layer::after {
+  content: "";
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+html[data-skin="akwarela"] .sig-layer::after {
+  right: -60px;
+  bottom: -60px;
+  width: 320px;
+  height: 280px;
+  border-radius: 46% 54% 42% 58% / 52% 44% 56% 48%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--primary) 30%, transparent), color-mix(in srgb, var(--primary) 12%, transparent) 70%, transparent);
+}
+html[data-sig="save"][data-skin="akwarela"] .sig-layer::after {
+  animation: akwarela-bloom calc(var(--sig-dur) * 2.4) var(--sig-ease) 1 both;
+}
+@keyframes akwarela-bloom {
+  0% { opacity: 0; transform: scale(0.25) rotate(-8deg); }
+  35% { opacity: 1; transform: scale(1) rotate(0deg); }
+  100% { opacity: 0; transform: scale(1.12) rotate(3deg); }
+}
+html[data-skin="akwarela"] .sig-layer::before {
+  inset: 0 -40%;
+  background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--accent) 10%, transparent) 45%, color-mix(in srgb, var(--primary) 10%, transparent) 55%, transparent 70%);
+}
+html[data-sig="view"][data-skin="akwarela"] .sig-layer::before {
+  animation: akwarela-wash calc(var(--sig-dur) * 2) ease-out 1 both;
+}
+@keyframes akwarela-wash {
+  0% { opacity: 1; transform: translateX(-60%); }
+  100% { opacity: 0; transform: translateX(40%); }
+}
+
+.skin-thumb[data-thumb="akwarela"]::before {
+  background:
+    radial-gradient(50% 40% at 90% 10%, rgb(44 79 166 / 0.28), transparent 70%),
+    radial-gradient(40% 35% at 10% 90%, rgb(233 179 26 / 0.22), transparent 70%);
+}
+
+/* „+” jak kropla farby — miękko zaokrąglony; pasek nawigacji bez ostrych krawędzi. */
+html[data-skin="akwarela"] { --fab-radius: 46% 54% 50% 50% / 52% 48% 52% 48%; --nav-bar-radius: 1rem; --nav-tile-radius: 0.75rem; }

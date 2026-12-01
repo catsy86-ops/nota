@@ -3,9 +3,11 @@
  * (`e2e/a11y.spec.ts`, `e2e/visual.spec.ts`, `skinContrast.test.ts`, `skinContract.test.ts`).
  * Bez importów, żeby Playwright mógł ją wczytać bez aliasu `@/` (plan motywów 0.3).
  */
-export type Skin = "zeszyt" | "plan" | "neon" | "zorza" | "miedz" | "matrix" | "hydraulika" | "odblask" | "kafle" | "tablica";
+export type Skin = "zeszyt" | "plan" | "neon" | "zorza" | "miedz" | "matrix" | "hydraulika" | "odblask" | "kafle" | "tablica"
+  | "warstwice" | "akwarela" | "wisnia" | "glebia" | "witraz";
 
-export const SKINS: readonly Skin[] = ["zeszyt", "plan", "neon", "zorza", "miedz", "matrix", "hydraulika", "odblask", "kafle", "tablica"];
+export const SKINS: readonly Skin[] = ["zeszyt", "plan", "neon", "zorza", "miedz", "matrix", "hydraulika", "odblask", "kafle", "tablica",
+  "warstwice", "akwarela", "wisnia", "glebia", "witraz"];
 
 /**
  * Schemat, w którym styl powstał — domyślny, dopóki użytkownik nie wybierze innego (od planu motywów 4.1
@@ -22,6 +24,11 @@ export const SKIN_SCHEME: Record<Skin, "light" | "dark" | null> = {
   odblask: "light",
   kafle: "light",
   tablica: "dark",
+  warstwice: "light",
+  akwarela: "light",
+  wisnia: "light",
+  glebia: "dark",
+  witraz: "dark",
 };
 
 /** Kolor paska stanu / okna PWA. Opisy i miniatury galerii: `skinGallery.ts` (tylko Ustawienia). */
@@ -36,6 +43,11 @@ export const SKIN_THEME_COLOR: Record<Skin, string> = {
   odblask: "#e1f23a",
   kafle: "#f4f6f9",
   tablica: "#2f4a3c",
+  warstwice: "#eceee2",
+  akwarela: "#eef1f2",
+  wisnia: "#f6eef0",
+  glebia: "#04161f",
+  witraz: "#1b1b21",
 };
 
 /**
@@ -52,6 +64,11 @@ export const SKIN_ICON: Record<Exclude<Skin, "zeszyt">, { bg: string; fg: string
   odblask: { bg: "#e1f23a", fg: "#161616" },
   kafle: { bg: "#f4f6f9", fg: "#2448b8" },
   tablica: { bg: "#2f4a3c", fg: "#f2f0e6" },
+  warstwice: { bg: "#eceee2", fg: "#2f6db0" },
+  akwarela: { bg: "#eef1f2", fg: "#2c4fa6" },
+  wisnia: { bg: "#f6eef0", fg: "#a1214a" },
+  glebia: { bg: "#04161f", fg: "#46eed2" },
+  witraz: { bg: "#1b1b21", fg: "#e3a21a" },
 };
 
 /** Kolor paska stanu w drugim schemacie stylu (plan motywów 4.1) — tło jasnego albo ciemnego wariantu. */
@@ -65,4 +82,9 @@ export const SKIN_THEME_COLOR_ALT: Record<Exclude<Skin, "zeszyt">, string> = {
   odblask: "#1a1a1a",
   kafle: "#2b2e33",
   tablica: "#eef8f3",
+  warstwice: "#141d27",
+  akwarela: "#1a1f25",
+  wisnia: "#18121f",
+  glebia: "#e6f4f2",
+  witraz: "#f3f4f8",
 };

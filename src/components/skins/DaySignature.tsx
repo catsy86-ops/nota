@@ -72,6 +72,28 @@ function render(skin: Skin, now: Date) {
     case "tablica":
       // Dzień tygodnia napisany markerem, z falistym podkreśleniem.
       return <span className="day-sig-marker">{weekday(now)}</span>;
+    case "warstwice":
+      // Punkt wysokościowy z mapy: trójkąt i „rzędna” = dzień roku.
+      return <span className="day-sig-benchmark"><span className="day-sig-benchmark-mark" />{getDayOfYear(now)} · tydz. {getISOWeek(now)}</span>;
+    case "akwarela":
+      // Dzień tygodnia pędzlem, na plamie farby.
+      return <span className="day-sig-wash">{weekday(now)}</span>;
+    case "wisnia":
+      // Kwiat wiśni i data.
+      return <span className="day-sig-blossom"><span className="day-sig-blossom-flower" />{shortDate(now)}</span>;
+    case "glebia": {
+      // Głębokość dnia: im później, tym głębiej.
+      const p = dayProgress(now);
+      return (
+        <span className="day-sig-depth">
+          <span className="day-sig-depth-bar"><span style={{ height: `${Math.round(p * 100)}%` }} /></span>
+          <span>{Math.round(p * 100)} m</span>
+        </span>
+      );
+    }
+    case "witraz":
+      // Dzień tygodnia w szklanym okienku.
+      return <span className="day-sig-glass">{weekday(now)}</span>;
     case "hydraulika": {
       // Manometr: wskazówka od −120° (północ) do +120° (koniec doby).
       const p = dayProgress(now);

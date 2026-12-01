@@ -1308,3 +1308,55 @@ Wyjątek zapisany w teście: zaznaczona pigułka przełącznika segmentowego (`s
 
 ### Testy
 `e2e/nested-cards.spec.ts` (2 testy).
+
+## Wygląd — pięć nowych stylów: Warstwice, Akwarela, Wiśnia, Głębia, Witraż (plan 15 stylów, 2026-12-01)
+
+### Co robi
+
+W galerii (Ustawienia → Wygląd → Styl) jest 15 stylów zamiast 10. Każdy nowy ma oba schematy (jasny i ciemny), własny wzór tła, kroje nagłówków, sygnał zapisu i zmiany widoku, przejście między działami, ozdobę dnia na Dziś, odsłonę przy zmianie stylu, kolor paska stanu i ikonę karty.
+
+| Styl | Schemat domyślny | Wzór tła | Ruchome tło | Zapis / zmiana widoku |
+|---|---|---|---|---|
+| Warstwice | jasny | warstwice terenu (kafel 480 px, dwa wzgórza, co piąta linia grubsza) i przerywana granica przy lewej krawędzi | nie | punkt wysokościowy / przerywana granica działki |
+| Akwarela | jasny | ziarno papieru (`feTurbulence`) i plamy pigmentu w rogach | nie | plama farby / mokry pędzel |
+| Wiśnia | jasny | rozsiane płatki i gałąź z kwiatami pod nagłówkiem | 8 opadających płatków | strącony płatek / powiew |
+| Głębia | ciemny | dwie sieci kaustyk (380 px nieruchoma, 260 px ruchoma) i jaśniejsza toń u góry | kaustyki, pętla 24 s | rozbłysk planktonu / snop światła |
+| Witraż | ciemny | szprosy i szkło (kafel 300 px) | wędrówka światła, 40 s tam i z powrotem | promień przez kartę / rozbłysk szkieł |
+
+W galerii nad miniaturami jest filtr „Wszystkie / Jasne / Ciemne / Ruchome”. Zorza dostała brakujący sygnał zmiany widoku (gwiazdy mrugają, `zorza-twinkle`).
+
+### Gdzie jest
+
+- Style: `src/styles/skins/warstwice.css`, `akwarela.css`, `wisnia.css`, `glebia.css`, `witraz.css` (import w `src/styles/skins.css`).
+- Rejestracja: `src/lib/skinList.ts` (typ `Skin`, `SKINS`, `SKIN_SCHEME`, `SKIN_THEME_COLOR`, `SKIN_ICON`, `SKIN_THEME_COLOR_ALT`), `public/prepaint.js`, `src/lib/skinGallery.ts` (`SKIN_META`), `src/lib/accentMeta.ts` i `src/styles/accents.css` (po 4 odcienie na schemat), `src/styles/app/features.css` (`--brand-*`), `src/styles/skins/motion-per-skin.css` (`--vt-in`, `--press-*`, `--bump-*`), `src/styles/skins/day-signature.css` i `src/components/skins/DaySignature.tsx`, `revealClip` w `src/hooks/useTheme.ts`.
+- Cząstki: `src/components/skins/BackdropParticles.tsx` (bąbelki Hydrauliki i płatki Wiśni, leniwie z `PaperBackdrop.tsx`).
+- Galeria: `src/components/settings/SkinPicker.tsx` (filtr `SkinFilter`, `matches`).
+- Generator wzorów: `docs/tools/skin-patterns/patterns-gen.mjs` (wzory) i `docs/tools/skin-patterns/apply.mjs` (podmiana w CSS).
+
+### Jak działa
+
+- **Wzory** to SVG w `data:` (minimalne kodowanie: tylko `<`, `>`, `#`, `%`). Są bezszwowe: fale mają okres równy szerokości kafla, a siatki (kaustyki, witraż) zawijają punkty i losują kolor oraz wygięcie funkcją komórki po zawinięciu (`cellRand`), więc kopia komórki na drugiej krawędzi wygląda tak samo. Wzór użyty też w miniaturze galerii jest raz, jako zmienna `--pat-*` na `:root`.
+- **Zmiana wzoru:** popraw parametry w `patterns-gen.mjs` i uruchom `node docs/tools/skin-patterns/apply.mjs`. Skrypt rozpoznaje każdy wzór w CSS po kolorze i szerokości kafla.
+- **Ruchome tło** porusza tylko `transform` (i `opacity` płatków). Ukryta karta zatrzymuje je regułą `html[data-hidden]` (`app/effects.css`), „ciche” tło — `backdrop.css`, „gładkie” je zdejmuje. Ograniczony ruch wymaga reguły w pliku stylu (`animation: none`), bo wspólna reguła nie zeruje nazwy animacji — tak samo jak w Zorzy.
+- **Witraż (decyzja M-4):** działy mają różne szkła przez `--sec-notes/-shifts/-study/-calendar` (kobalt, rubin, bursztyn, szmaragd), ciemniejsze w jasnym schemacie. `--primary` (bursztyn) i `--destructive` zostają jednolite.
+- **Warstwice i Wiśnia** mają `--warning-ink-mix: 55%` w jasnym schemacie: tło jest ciemniejsze niż kartka Zeszytu i bursztyn ostrzeżeń wypadał poniżej 4,5:1.
+- **Budżety:** precache 4,65 → 4,75 MiB (decyzja M-1; style to ok. 73 KB CSS). Wejściowy JS był już 91 B ponad 500 KB na HEAD; nowe style dodały ok. 480 B. Odzyskane: cząstki tła leniwie (`BackdropParticles`), ikona karty leniwie (`import("@/lib/skinFavicon")` w `useTheme`), opisy efektów w osobnym `src/lib/effectsMeta.ts` (czyta je tylko `EffectsSettings.tsx`).
+
+### Ograniczenia i pułapki
+
+- Zrzuty wzorcowe `@visual` nowych stylów nie są jeszcze zrobione (Faza 8.2 planu). Pomiar klatek na emulacji Pixel 7 (8.3) i QA telefonu (8.4) też nie.
+- `revealClip` dla Wiśni i Warstwic to to samo koło od lewego górnego rogu.
+- Akcenty nowych stylów są dopisane w `accents.css` ręcznie (generator `docs/tools/accents/accents-gen.mjs` jest zepsuty od W6.1); kontrast pilnuje `skinContrast.test.ts`.
+- `ToggleGroup` filtra galerii zwraca pusty napis przy ponownym kliknięciu aktywnej pozycji — `SkinPicker` go ignoruje.
+
+### Testy
+
+- `src/lib/skinContract.test.ts`: komplet tokenów obu schematów, sygnatura ruchu, `--vt-in`, a od teraz także wzór tła (`.paper-grid::before`), gradient marki i miniatura galerii dla każdego stylu poza Zeszytem (Odblask bez wzoru).
+- `src/lib/skinContrast.test.ts` (AA tokenów i akcentów), `src/lib/prepaint.test.ts`.
+- `e2e/skin-signatures.spec.ts`: sygnały zapisu i widoku nowych stylów, płatki Wiśni, pauza i ograniczony ruch kaustyk i światła witrażu, wzór w obu schematach, mrugnięcie gwiazd Zorzy.
+- `e2e/skin-gallery-more.spec.ts`: filtr galerii.
+- `e2e/a11y.spec.ts` (axe): 120/120 dla nowych stylów (oba schematy, 6 widoków, 2 rozmiary). `e2e/bundle.spec.ts`: 8/8.
+
+### Commit
+
+(uzupełnić)
