@@ -1,7 +1,7 @@
 import { PROP_LIMITS, type PropValue } from "@/lib/noteProps";
 import type { ParsedNote } from "./types";
 
-export type FrontmatterValue = string | string[];
+type FrontmatterValue = string | string[];
 
 /**
  * Frontmatter YAML — wąski podzbiór wystarczający dla Obsidiana i typowych
@@ -111,7 +111,7 @@ export function extractTrailingTasks(body: string): { content: string; checklist
   return { content: lines.slice(0, start).join("\n").trim(), checklist };
 }
 
-export interface MarkdownContext {
+interface MarkdownContext {
   /** Ścieżka pliku (do raportu i tytułu zastępczego). */
   path: string;
   /** Data modyfikacji pliku — zapas, gdy frontmatter nie ma dat. */

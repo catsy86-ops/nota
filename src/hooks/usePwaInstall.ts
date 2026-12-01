@@ -30,7 +30,7 @@ function isInStandaloneMode(): boolean {
   );
 }
 
-export interface PwaInstallState {
+interface PwaInstallState {
   /**
    * True whenever the app is not installed yet. Without a native prompt
    * (iOS, Firefox, Chrome before it decides to offer one) the button shows

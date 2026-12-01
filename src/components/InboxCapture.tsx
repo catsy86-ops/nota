@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import { ArrowUp, Inbox, Mic, MicOff } from "lucide-react";
 import { captureParts, INBOX_TITLE_MAX, linkCapture } from "@/lib/inbox";
 import { applyCapture, extractCapture, toggledSet, type CaptureToken } from "@/lib/quickCapture";
-import type { NotePriority } from "@/lib/notePriority";
 import type { InboxCaptureExtras } from "@/lib/composerTypes";
 import { CaptureChips } from "./CaptureChips";
 import { useDictation } from "@/hooks/useDictation";

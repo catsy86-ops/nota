@@ -5,7 +5,7 @@
  * da się zmienić). Czyste dane i funkcje; widok w `CalculatorsSheet.tsx`.
  */
 
-export interface PipeThread {
+interface PipeThread {
   /** Rozmiar w calach, jak na kształtce. */
   inch: string;
   /** Zwyczajowy odpowiednik DN. */
@@ -34,7 +34,7 @@ export const THREADS_SOURCE = "PN-EN ISO 228-1 (gwint G): średnica zewnętrzna 
 export type PressureUnit = "bar" | "MPa" | "kPa" | "mH2O" | "psi";
 
 /** Ile kPa ma jednostka — z definicji (1 m H₂O umowny: 9,80665 kPa). */
-export const PRESSURE_KPA: Readonly<Record<PressureUnit, number>> = { bar: 100, MPa: 1000, kPa: 1, mH2O: 9.80665, psi: 6.894757 };
+const PRESSURE_KPA: Readonly<Record<PressureUnit, number>> = { bar: 100, MPa: 1000, kPa: 1, mH2O: 9.80665, psi: 6.894757 };
 
 export const PRESSURE_LABEL: Readonly<Record<PressureUnit, string>> = { bar: "bar", MPa: "MPa", kPa: "kPa", mH2O: "m H₂O", psi: "psi" };
 
@@ -44,7 +44,7 @@ export const PRESSURE_SOURCE = "Z definicji jednostek: 1 bar = 100 kPa = 0,1 MPa
 
 export const convertPressure = (value: number, from: PressureUnit, to: PressureUnit) => (value * PRESSURE_KPA[from]) / PRESSURE_KPA[to];
 
-export interface ExpansionMaterial {
+interface ExpansionMaterial {
   id: string;
   label: string;
   /** Współczynnik wydłużenia [mm/(m·K)]. */

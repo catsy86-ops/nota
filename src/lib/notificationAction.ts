@@ -3,9 +3,9 @@
  * (`public/sw-notifications.js`) nie może zmienić dokumentu Yjs, więc otwiera
  * `/notatka/<id>?akcja=done|snooze10`, a strona wykonuje akcję po wczytaniu notatek.
  */
-export type NotificationAction = "done" | "snooze10";
+type NotificationAction = "done" | "snooze10";
 
-export interface PendingAction {
+interface PendingAction {
   noteId: string;
   action: NotificationAction;
 }

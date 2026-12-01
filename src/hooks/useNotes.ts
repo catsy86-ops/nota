@@ -21,7 +21,7 @@ import type { Note, Folder, NoteColor, FolderColor, ChecklistItem } from "@/lib/
 
 const IMAGE_GC_DELAY_MS = 10_000;
 /** Jak długo notatka leży w koszu, zanim zostanie usunięta na stałe. */
-export const TRASH_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+const TRASH_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 /** Karencja po ostatniej zmianie listy, zanim ruszy czyszczenie kosza. */
 export const TRASH_PURGE_GRACE_MS = 3_000;
 

@@ -1,7 +1,7 @@
 import * as Y from "yjs";
 
 /** Pochodzenie transakcji z innej karty — nie odsyłamy jej z powrotem. */
-export const TAB_SYNC_ORIGIN = "tab-sync";
+const TAB_SYNC_ORIGIN = "tab-sync";
 
 /** `g` — pokolenie dokumentu nadawcy (Z-16.1B); wiadomość z innego pokolenia jest pomijana. */
 type Message = ({ type: "update"; update: Uint8Array } | { type: "sv"; sv: Uint8Array }) & { g?: string };

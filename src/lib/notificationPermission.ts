@@ -10,7 +10,7 @@ export function requestNotificationPermissionOnIntent(): void {
   void Notification.requestPermission();
 }
 
-export type NotificationPermissionState = NotificationPermission | "unsupported";
+type NotificationPermissionState = NotificationPermission | "unsupported";
 
 export function getNotificationPermission(): NotificationPermissionState {
   if (typeof window === "undefined" || !("Notification" in window)) return "unsupported";

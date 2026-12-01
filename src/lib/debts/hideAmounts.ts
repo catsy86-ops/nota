@@ -3,7 +3,7 @@ import { formatAmount } from "@/lib/debts/model";
 import { POWLOKA } from "@/lib/storage/names";
 
 /** Zamiennik kwoty, gdy ukrywanie jest włączone (plan długów 3.3). */
-export const HIDDEN_AMOUNT = "•••";
+const HIDDEN_AMOUNT = "•••";
 
 // Ukrywanie działa tylko na tym urządzeniu — zapis lokalny, nie idzie do Yjs.
 const store = createPersistedStore<boolean>(POWLOKA.debtsHideAmounts, false, {

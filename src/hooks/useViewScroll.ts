@@ -17,13 +17,13 @@ const MAX_RESTORE_FRAMES = 90;
 const SAVE_DEBOUNCE_MS = 150;
 
 /** Zapamiętane przewinięcie działu; `0` gdy brak albo wartość nie jest liczbą dodatnią. */
-export function readViewScroll(view: string): number {
+function readViewScroll(view: string): number {
   const raw = readViewMemoryRaw(KEY_PREFIX + view);
   const y = raw === null ? NaN : Number(raw);
   return Number.isFinite(y) && y > 0 ? Math.round(y) : 0;
 }
 
-export function writeViewScroll(view: string, y: number): void {
+function writeViewScroll(view: string, y: number): void {
   writeViewMemory(KEY_PREFIX + view, String(Math.max(0, Math.round(y))));
 }
 

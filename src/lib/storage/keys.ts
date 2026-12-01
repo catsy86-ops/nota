@@ -9,7 +9,7 @@ import { logDiag } from "@/lib/diagnostics";
  * Moduły przechodzą na rejestr działami (D6.2). Do tego czasu klucze kopii są tu zarejestrowane jako `rawKey` —
  * wartość to surowy tekst, a kształt nadal sprawdza moduł, który go czyta.
  */
-export interface KeyDef<T> {
+interface KeyDef<T> {
   key: string;
   /** Tekst z pamięci → wartość albo `null`, gdy kształt jest zły. */
   parse(raw: string): T | null;
@@ -37,7 +37,7 @@ export function jsonKey<T>(key: string, check: (value: unknown) => T | null, fal
 }
 
 /** Surowy tekst bez sprawdzania kształtu — tylko na czas przejścia (D6.2) albo dla wartości, które są dowolnym tekstem. */
-export function rawKey(key: string, flags: Flags = {}): KeyDef<string | null> {
+function rawKey(key: string, flags: Flags = {}): KeyDef<string | null> {
   return defineKey<string | null>({ key, parse: (raw) => raw, serialize: (v) => v ?? "", fallback: null, ...flags });
 }
 

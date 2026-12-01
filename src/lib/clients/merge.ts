@@ -26,7 +26,7 @@ export function mergePatch(keep: Client, drop: Client): Patch {
   return patch;
 }
 
-export interface MergeResult {
+interface MergeResult {
   /** Budowy przeniesione do `keep`. */
   moved: number;
   /** Pola uzupełnione w `keep`. */

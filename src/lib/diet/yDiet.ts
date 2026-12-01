@@ -11,7 +11,7 @@ import { byMealOrder, cleanFavorite, cleanGoals, cleanMeal, DIET_MAX_FAVORITES, 
 /** Origin transakcji Diety — odróżnia lokalne zmiany od tych z sieci. */
 export const DIET_ORIGIN = "diet";
 
-export interface DietDump {
+interface DietDump {
   meals: Meal[];
   goals: DietGoals;
   /** C4.1; brak w kopiach sprzed 2026-11-26. */

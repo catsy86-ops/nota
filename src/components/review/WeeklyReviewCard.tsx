@@ -18,7 +18,7 @@ import type { WalkthroughSummary } from "./ReviewWalkthrough";
 
 const ReviewWalkthrough = lazy(() => import("./ReviewWalkthrough"));
 
-export interface WeeklyReviewActions {
+interface WeeklyReviewActions {
   notes: Note[];
   folders: Folder[];
   onOpen: (id: string) => void;

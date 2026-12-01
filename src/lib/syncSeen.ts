@@ -6,7 +6,7 @@ import { SYNC } from "@/lib/storage/names";
  * urządzenia o innych, nie dane do synchronizacji. Klucz to nazwa urządzenia — id z awareness
  * zmienia się przy każdym połączeniu, więc po nim to samo urządzenie byłoby za każdym razem nowe.
  */
-export type SeenMap = Record<string, number>;
+type SeenMap = Record<string, number>;
 
 const MAX = 20;
 /** Ten sam zestaw urządzeń częściej niż raz na minutę nie zapisuje się ponownie (awareness zmienia się często). */

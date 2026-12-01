@@ -14,14 +14,14 @@ import { mergeStored } from "@/lib/extraFields";
  * pozycja zaimportowana na dwóch telefonach to jeden wpis, a nie dwa.
  */
 
-export const PRICING_ORIGIN = "pricing";
-export const MATERIAL_PRICES_MAX = 1000;
-export const MATERIAL_PRICE_MAX = 100_000;
+const PRICING_ORIGIN = "pricing";
+const MATERIAL_PRICES_MAX = 1000;
+const MATERIAL_PRICE_MAX = 100_000;
 const LABOR = "l\u0001";
 const MATERIAL = "m\u0001";
 const TEMPLATE = "t\u0001";
 
-export interface PricingDump {
+interface PricingDump {
   labor: PricingItem[];
   materials: Record<string, number>;
   templates: QuoteTemplate[];

@@ -21,7 +21,7 @@ const MARKER_PREFIX = "rekey:";
 const HEX32 = /^[0-9a-f]{32}$/;
 export const MARKER_TTL_MS = 180 * 24 * 60 * 60 * 1000;
 
-export interface RekeyMarker {
+interface RekeyMarker {
   id: string;
   /** Którego kodu dotyczy — `rekeyTag` nazwy pokoju v3 starego kodu. */
   tag: string;
@@ -116,9 +116,9 @@ export const RETIRE_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
 /** Po tylu dniach nieudanego wycofywania przestajemy próbować. */
 export const RETIRE_GIVE_UP_MS = 30 * 24 * 60 * 60 * 1000;
 /** Bez przekaźnika: tyle czekamy, aż znacznik rozejdzie się do połączonych urządzeń. */
-export const MARKER_SPREAD_MS = 5000;
+const MARKER_SPREAD_MS = 5000;
 /** Po tylu nieudanych wysyłkach znacznika wolno go pominąć. */
-export const MARKER_SKIP_AFTER = 3;
+const MARKER_SKIP_AFTER = 3;
 
 export type RekeyStep = "prepared" | "seeded" | "marked" | "switched" | "done";
 

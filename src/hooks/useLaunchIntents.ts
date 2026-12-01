@@ -10,7 +10,7 @@ import { importNoteFiles, warnImportedFiles } from "@/lib/inboxFiles";
 
 type AddNote = ReturnType<typeof useNotes>["addNote"];
 
-export interface LaunchIntentsDeps {
+interface LaunchIntentsDeps {
   navigate: NavigateFunction;
   /** Dodaje notatkę (z poświatą i kontekstem widoku) i zwraca jej id. */
   addNote: AddNote;

@@ -6,7 +6,7 @@ import { PAPER } from "@/lib/paint/colors";
  */
 
 /** Limit jednego obrazu (zgodny z limitem synchronizacji P2P w `imageSync`). */
-export const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 
 const MAX_SIDES = [2560, 2048, 1600, 1280, 1024, 800];
 const QUALITIES = [0.86, 0.72];

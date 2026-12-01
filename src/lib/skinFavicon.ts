@@ -1,7 +1,7 @@
 import { SKIN_ICON, type Skin } from "@/lib/skinList";
 
 /** Monogram „N” na zaokrąglonym kwadracie, 64×64 (plan motywów 2.6). */
-export function faviconSvg(bg: string, fg: string): string {
+function faviconSvg(bg: string, fg: string): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${bg}"/><path d="M16 48V16h9l14 19V16h9v32h-9L25 29v19z" fill="${fg}"/></svg>`;
 }
 

@@ -28,7 +28,7 @@ export function viewLabel(view: View): string {
  * Działy-aplikacje: własny widok zamiast listy notatek — bez wyszukiwarki notatek, kontrolek widoku,
  * pustego stanu listy i gestów zaznaczania. Jedno miejsce zamiast łańcuchów `view !== …` w kilku plikach.
  */
-export const APP_VIEWS: ReadonlySet<View> = new Set<View>(["calendar", "shifts", "study", "debts", "cwiczenia", "plans"]);
+const APP_VIEWS: ReadonlySet<View> = new Set<View>(["calendar", "shifts", "study", "debts", "cwiczenia", "plans"]);
 
 export const isAppView = (view: View): boolean => APP_VIEWS.has(view);
 

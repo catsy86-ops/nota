@@ -7,7 +7,7 @@ function isValidMode(v: unknown): v is MotionMode {
   return v === "system" || v === "reduced" || v === "full";
 }
 
-export function systemPrefersReduced(): boolean {
+function systemPrefersReduced(): boolean {
   return typeof window !== "undefined"
     && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }

@@ -6,12 +6,12 @@ import { DZIEN } from "@/lib/storage/names";
  */
 
 export const RESUME_TODAY_AFTER_MS = 4 * 60 * 60 * 1000;
-export const TODAY_PATH = "/dzis";
+const TODAY_PATH = "/dzis";
 const KEY = DZIEN.lastSeen;
 /** Adres nie dłuższy niż to — zabezpieczenie przed śmieciem w `localStorage`. */
 const MAX_PATH = 300;
 
-export interface LastSeen {
+interface LastSeen {
   /** Kiedy aplikacja przestała być widoczna (ms). */
   at: number;
   /** Ścieżka z zapytaniem, np. „/praca?budowa=x”. */

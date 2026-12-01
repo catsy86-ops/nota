@@ -7,7 +7,7 @@ import { PRACA } from "@/lib/storage/names";
  * sam niczego nie dowodzi (ktoś mógłby przerobić PDF i wpisać inny kod), dopiero porównanie z zapisem
  * wystawcy mówi, czy PDF, który ktoś pokazuje, jest tym wystawionym. Wpisy nie synchronizują się.
  */
-export const FINGERPRINTS_KEY = PRACA.fingerprints;
+const FINGERPRINTS_KEY = PRACA.fingerprints;
 export const FINGERPRINTS_MAX = 300;
 
 export interface StoredFingerprint {
@@ -52,7 +52,7 @@ export function registerFingerprint(entry: StoredFingerprint): void {
   fingerprintStore.set(cleanFingerprints([...cur, entry]));
 }
 
-export type FingerprintLookup =
+type FingerprintLookup =
   | { state: "empty" }
   | { state: "short" }
   | { state: "found"; entry: StoredFingerprint }

@@ -2,7 +2,7 @@ import type { Note } from "@/lib/types/note";
 import { extractWikiLinks } from "@/lib/wikiLinks";
 
 /** Najkrótszy tytuł, który ma sens jako wzmianka („do”, „a” trafiałyby wszędzie). */
-export const MIN_MENTION_TITLE = 3;
+const MIN_MENTION_TITLE = 3;
 
 export interface UnlinkedMention {
   id: string;

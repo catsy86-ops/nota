@@ -11,9 +11,9 @@ import { DZIEN } from "@/lib/storage/names";
  */
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-export const STALE_DAYS = 30;
-export const OPEN_LIST_DAYS = 7;
-export const MAX_EXAMPLES = 5;
+const STALE_DAYS = 30;
+const OPEN_LIST_DAYS = 7;
+const MAX_EXAMPLES = 5;
 
 export type ReviewCategoryKey = "stale" | "openLists" | "overdue" | "unsorted" | "inbox";
 
@@ -28,7 +28,7 @@ export interface ReviewCategory {
   notes: Note[];
 }
 
-export interface WeeklyReview {
+interface WeeklyReview {
   categories: ReviewCategory[];
   /** Liczba różnych notatek (jedna może trafić do kilku kategorii). */
   total: number;
@@ -100,8 +100,8 @@ export function reviewQueue(review: WeeklyReview): { note: Note; category: Revie
 // ---------- Kiedy pokazać kartę ----------
 
 /** Początek okna: wieczór dnia przeglądu. Koniec: następny dzień do południa. */
-export const REVIEW_START_HOUR = 17;
-export const REVIEW_END_HOUR = 12;
+const REVIEW_START_HOUR = 17;
+const REVIEW_END_HOUR = 12;
 
 export const REVIEW_DAY_NAMES = ["Niedziela", "Poniedziałek", "Wtorek", "Środa", "Czwartek", "Piątek", "Sobota"] as const;
 
@@ -126,7 +126,7 @@ export function reviewCycleKey(now: number, day: number): string | null {
   return null;
 }
 
-export interface ReviewState {
+interface ReviewState {
   /** `null` = przegląd wyłączony. */
   day: number | null;
   snoozeUntil: number;

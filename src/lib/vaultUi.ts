@@ -7,7 +7,7 @@ import { useSyncExternalStore } from "react";
  */
 export type VaultUiKind = "setup" | "unlock" | "change" | "recover" | "checkRecovery";
 
-export interface VaultUiRequest {
+interface VaultUiRequest {
   kind: VaultUiKind;
   /** Wołane po udanym zakończeniu (np. „zablokuj tę notatkę” po odblokowaniu). */
   onDone?: () => void;

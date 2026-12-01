@@ -10,15 +10,15 @@ import { toStored } from "@/lib/extraFields";
  * do wspólnej budowy z pomocnikiem (zasada 4 planu); osobno od `yStudy.ts` (paczka startowa).
  */
 
-export const BILLING_ORIGIN = "billing";
+const BILLING_ORIGIN = "billing";
 const SEP = "\u0001";
 const key = (...parts: string[]) => parts.join(SEP);
 const isId = (v: string) => v.length > 0 && v.length <= 64;
 
 /** Zapisane pola budowy; `modes` brak = nie wybierano (domyślnie godziny). */
-export type StoredBilling = Omit<SiteBilling, "modes"> & { modes?: BillingMode[] };
+type StoredBilling = Omit<SiteBilling, "modes"> & { modes?: BillingMode[] };
 
-export interface BillingDump {
+interface BillingDump {
   sites: Record<string, StoredBilling>;
 }
 

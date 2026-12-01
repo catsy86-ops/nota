@@ -81,7 +81,7 @@ export function kitSummary(kit: Kit): string {
   return parts.join(" · ");
 }
 
-export interface PointsEstimate {
+interface PointsEstimate {
   fittings: Fitting[];
   pipes: Pipe[];
   /** Punkty policzone z zestawów. */

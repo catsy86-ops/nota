@@ -6,7 +6,7 @@ import { SKARBIEC } from "@/lib/storage/names";
  * i zmianie hasła. Metadane w dokumencie Yjs są niezaufane — insider z kodem synchronizacji może je podmienić.
  * Pin wykrywa taką zmianę, zanim urządzenie jej zaufa.
  */
-export interface VaultPin {
+interface VaultPin {
   epoch: number;
   salt: string;
   wrapped: string;
@@ -22,7 +22,7 @@ export interface VaultPin {
   vid?: string;
 }
 
-export type PinVerdict =
+type PinVerdict =
   /** Brak pinu (pierwsze użycie na tym urządzeniu) — zaufanie do dokumentu, jak dotąd. */
   | "none"
   /** Zgodne z pinem. */
@@ -104,7 +104,7 @@ export function withPinnedIter(m: VaultMeta, pin: VaultPin | null = readVaultPin
 // ── Poprzednie nagłówki (K1 → odzysk w K4, plan Skarbca krypto §3.5.2) ─────────────────────────────────────
 
 /** Nagłówek skarbca sprzed werdyktu `changed`: do odzysku notatek drugiego skarbca hasłem albo kodem awaryjnym. */
-export interface PrevHeader {
+interface PrevHeader {
   epoch: number;
   salt: string;
   wrapped: string;
@@ -126,7 +126,7 @@ const PREV_KEY = SKARBIEC.pinPrev;
 /** Twardy limit przed odblokowaniem — wtedy nie wiadomo jeszcze, który nagłówek jest potrzebny. */
 export const PREV_HARD_LIMIT = 4;
 /** Po udanym odblokowaniu bez notatek w `failed`. */
-export const PREV_KEEP = 2;
+const PREV_KEEP = 2;
 export const PREV_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 /** Górna granica wieku niezależnie od `failed` — jedna podrzucona, nieczytelna notatka nie trzyma nagłówków bez końca. */
 export const PREV_MAX_AGE_MS = 180 * 24 * 60 * 60 * 1000;

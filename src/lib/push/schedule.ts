@@ -51,7 +51,7 @@ export const PUSH_CATEGORIES = [
   { id: "proby", label: "Koniec próby szczelności", prefixes: ["t:"] },
   { id: "przerwa", label: "Koniec przerwy w treningu (przy zgaszonym ekranie)", prefixes: ["c:"] },
 ] as const;
-export type PushCategoryId = (typeof PUSH_CATEGORIES)[number]["id"];
+type PushCategoryId = (typeof PUSH_CATEGORIES)[number]["id"];
 
 /** Czy termin należy do kategorii wyłączonej przez użytkownika. */
 export function isPushCategoryOff(key: string, off: readonly string[] | undefined): boolean {
@@ -83,7 +83,7 @@ export interface PushNote {
   locked?: boolean;
 }
 
-export interface PushSite {
+interface PushSite {
   id: string;
   name: string;
   archived?: number;
@@ -92,7 +92,7 @@ export interface PushSite {
   hours?: SiteHours[];
 }
 
-export interface PushInput {
+interface PushInput {
   now: number;
   notes: readonly PushNote[];
   journal?: readonly JournalEntry[];
@@ -378,7 +378,7 @@ function studyItems(input: PushInput, now: number, end: number): PushItem[] {
   return out;
 }
 
-export interface PushSchedulePlan {
+interface PushSchedulePlan {
   items: PushItem[];
   total: number;
   /** Ile pozycji nie zmieściło się w limicie (widać w Ustawieniach). */

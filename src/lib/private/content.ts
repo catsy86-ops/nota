@@ -37,7 +37,7 @@ export interface RecoveredMark {
 }
 
 /** Znacznik odzysku z treści: obie liczby całkowite, nieujemne; inaczej pomijany. */
-export function cleanRecovered(raw: unknown): RecoveredMark | undefined {
+function cleanRecovered(raw: unknown): RecoveredMark | undefined {
   if (!raw || typeof raw !== "object") return undefined;
   const r = raw as Record<string, unknown>;
   if (!Number.isSafeInteger(r.at) || (r.at as number) < 0 || !Number.isSafeInteger(r.epoch) || (r.epoch as number) < 0) return undefined;
@@ -55,7 +55,7 @@ export function privateMetaOf(n: Partial<Pick<Note, "color" | "folderId" | "pare
 }
 
 /** Metadane z treści szyfrogramu: tylko znane pola we właściwych typach; brak pól = undefined. */
-export function cleanPrivateMeta(raw: unknown): PrivateMeta | undefined {
+function cleanPrivateMeta(raw: unknown): PrivateMeta | undefined {
   if (!raw || typeof raw !== "object") return undefined;
   const r = raw as Record<string, unknown>;
   const meta: PrivateMeta = {};

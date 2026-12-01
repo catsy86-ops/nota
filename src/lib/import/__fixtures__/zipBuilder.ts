@@ -1,6 +1,6 @@
 import { deflateRawSync } from "node:zlib";
 
-export interface ZipFixtureEntry {
+interface ZipFixtureEntry {
   name: string;
   data: string | Uint8Array;
   /** 0 = stored, 8 = deflate (domyślnie). */

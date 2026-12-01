@@ -24,7 +24,7 @@ export function panelsReducer(state: PanelsState, action: PanelsAction): PanelsS
 
 type SectionForm = Pick<JournalDraft, "topic" | "test" | "fittings" | "pipes" | "level" | "barcode" | "summary">;
 
-export interface SectionState {
+interface SectionState {
   /** Sekcja na ekranie. */
   visible: boolean;
   /** Widoczna, bo ma dane — przełącznik jej nie schowa. */

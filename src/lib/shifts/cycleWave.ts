@@ -25,7 +25,7 @@ export const DELAY_STEP_MS = STEP_MS;
 /** Bieżąca fala (do testów i do `useCycleWave`). */
 export const getCycleWave = (): ReadonlyMap<string, number> => wave;
 
-export function subscribeCycleWave(listener: () => void): () => void {
+function subscribeCycleWave(listener: () => void): () => void {
   listeners.add(listener);
   return () => { listeners.delete(listener); };
 }

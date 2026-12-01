@@ -11,7 +11,7 @@ export const SERIES_MAX = 6;
 export const cleanSeries = (raw: string): string => raw.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, SERIES_MAX) || "A";
 
 /** Przedrostek numeru: `FV` faktura, `FK` korekta (osobny licznik, ta sama seria urządzenia). */
-export type NumberKind = "FV" | "FK";
+type NumberKind = "FV" | "FK";
 
 export function formatInvoiceNumber(series: string, year: number, seq: number, kind: NumberKind = "FV"): string {
   return `${kind}/${cleanSeries(series)}/${year}/${String(seq).padStart(3, "0")}`;

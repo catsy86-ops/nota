@@ -1,7 +1,7 @@
 import type { ChecklistItem, Note } from "@/lib/types/note";
 
 /** Jedna nieodhaczona pozycja listy do odhaczenia prosto z Dziś (Dziś 4.2). */
-export interface TodayListRow {
+interface TodayListRow {
   noteId: string;
   noteTitle: string;
   item: ChecklistItem;

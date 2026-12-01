@@ -8,7 +8,7 @@ import type { JournalEntry } from "./journalEntry";
  * Bez importu materiału — pytania i tematy podaje wywołujący.
  */
 
-export interface TopicAccuracy {
+interface TopicAccuracy {
   topic: string;
   seen: number;
   right: number;
@@ -125,7 +125,7 @@ export function entriesBySite(journal: readonly JournalEntry[], limit = 6): { si
 }
 
 /** Próg podpowiedzi „Umiem” (§4.1): co najmniej tyle procent trafień i tyle odpowiedzi. */
-export const SUGGEST_DONE_PERCENT = 90;
+const SUGGEST_DONE_PERCENT = 90;
 export const SUGGEST_DONE_MIN_SEEN = 10;
 
 /** Czy temat z tą trafnością wygląda na opanowany — tylko podpowiedź, nie przeniesienie. */

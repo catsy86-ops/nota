@@ -1,6 +1,6 @@
 /** Wyszukiwanie i zamiana w treści jednej notatki (pasek „Znajdź i zamień” w edytorze). */
 
-export interface FindOptions {
+interface FindOptions {
   caseSensitive?: boolean;
 }
 

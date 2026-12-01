@@ -6,7 +6,7 @@ import { APP_NAME } from "@/lib/appName";
  * klucz danych skarbca (`wrapDataKeyForPasskey`). Bez PRF w przeglądarce funkcje zgłaszają `prf-unsupported`.
  */
 
-export type PasskeyErrorCode = "unsupported" | "prf-unsupported" | "cancelled" | "failed";
+type PasskeyErrorCode = "unsupported" | "prf-unsupported" | "cancelled" | "failed";
 
 export class PasskeyError extends Error {
   constructor(readonly code: PasskeyErrorCode) {

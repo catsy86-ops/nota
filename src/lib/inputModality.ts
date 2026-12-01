@@ -4,7 +4,7 @@
  * dotykiem oddaje fokus przyciskowi, a przeglądarka rysuje wtedy grubą ramkę),
  * a dymki Radix nie otwierają się z samego fokusu.
  */
-export type InputModality = "touch" | "mouse" | "keyboard";
+type InputModality = "touch" | "mouse" | "keyboard";
 
 let current: InputModality = "mouse";
 /** Czas ostatniego dotyku, kliknięcia albo klawisza (`performance.now()`); -Infinity przed pierwszym. */

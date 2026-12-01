@@ -72,7 +72,7 @@ const mql = typeof window !== "undefined" && window.matchMedia ? window.matchMed
 let applying = false;
 
 /** Ustawia styl według harmonogramu, gdy różni się od bieżącego. */
-export function applySkinSchedule(now = new Date()) {
+function applySkinSchedule(now = new Date()) {
   const want = scheduledSkin(skinScheduleStore.get(), now, !!mql?.matches);
   if (!want || want === skinStore.get()) return;
   applying = true;

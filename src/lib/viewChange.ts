@@ -40,7 +40,7 @@ function findItem(id: string): HTMLElement | null {
  * w DOM ≠ kolejność na ekranie). Kafel ucięty u góry tylko wtedy, gdy innego nie ma
  * (jeden wysoki kafel na cały ekran).
  */
-export function captureAnchor(): Anchor | null {
+function captureAnchor(): Anchor | null {
   if (window.scrollY < AT_TOP_PX) return null;
   let best: Anchor | null = null;
   let bestLeft = Infinity;
@@ -63,7 +63,7 @@ export function captureAnchor(): Anchor | null {
  * Przewija tak, by kotwica była tam, gdzie przed zmianą. `false` — kafla jeszcze nie ma
  * albo strona jest jeszcze za krótka, żeby go tam postawić (dochodzą kolejne paczki).
  */
-export function restoreAnchor(anchor: Anchor): boolean {
+function restoreAnchor(anchor: Anchor): boolean {
   const el = findItem(anchor.id);
   if (!el) return false;
   const delta = el.getBoundingClientRect().top - anchor.top;

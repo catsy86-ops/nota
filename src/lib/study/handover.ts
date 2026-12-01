@@ -45,7 +45,7 @@ export interface HandoverPhotoGroup {
 }
 
 /** Punkt w protokole (H2.4): typ, strony, wysokość, zrobione kroki z datami i liczba zdjęć punktu. */
-export interface HandoverPoint {
+interface HandoverPoint {
   label: string;
   /** „Z C K”; pusty = bez stron. */
   sides: string;

@@ -8,7 +8,7 @@ import { MIGRATION_LOCK, withExclusiveLock } from "@/lib/tabLock";
  * nową wartość albo `null`, gdy stary zapis jest nie do użycia (wtedy nowego nie zapisujemy, stary zostaje).
  * Dwie karty naraz: pod blokadą migracji (Q1.1), więc przekształcenie wykona się raz.
  */
-export type MigrateKeyResult = "migrated" | "already" | "no-source" | "rejected" | "error";
+type MigrateKeyResult = "migrated" | "already" | "no-source" | "rejected" | "error";
 
 export function migrateKeySync(oldKey: string, newKey: string, transform: (raw: string) => string | null, storage: Storage = localStorage): MigrateKeyResult {
   try {

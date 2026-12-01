@@ -17,8 +17,6 @@ export function usePlan(pid: string | null): PlanData | null {
   return useSyncExternalStore(yPlans.subscribe, get);
 }
 
-export const getPlan = (pid: string) => yPlans.get(pid);
-
 /** Nowa analiza z zaimportowanego obrazu; `null` = limit analiz. */
 export function createPlan(name: string, image: PlanImage, work?: PlanImage, siteId?: string, now: number = Date.now()): AnalysisProject | null {
   const project: AnalysisProject = {
@@ -35,8 +33,6 @@ export function createPlan(name: string, image: PlanImage, work?: PlanImage, sit
 }
 
 export const renamePlan = (pid: string, name: string) => yPlans.updateProject(pid, { name });
-export const setPlanStatus = (pid: string, status: AnalysisProject["status"]) => yPlans.updateProject(pid, { status });
-export const setPlanSite = (pid: string, siteId: string | undefined) => yPlans.updateProject(pid, { siteId });
 export const setPlanColors = (pid: string, list: PlanColor[]) => yPlans.setColors(pid, list);
 export const setPlanCalibration = (pid: string, cal: PlanCalibration | null) => yPlans.setCalibration(pid, cal);
 export const removePlan = (pid: string) => yPlans.removeProject(pid);

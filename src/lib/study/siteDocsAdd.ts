@@ -1,4 +1,4 @@
-import { addAttachmentFiles, describeRejections, MAX_ATTACHMENT_BYTES, formatFileSize } from "@/lib/attachments";
+import { addAttachmentFiles, describeRejections } from "@/lib/attachments";
 import { imageStore } from "@/lib/imageStore";
 import { prepareImage } from "@/lib/imagePrepare";
 import { yjsStore } from "@/lib/yjsStore";
@@ -56,4 +56,3 @@ export async function addSiteDocFiles(files: File[], current: readonly SiteDoc[]
   return { added, message: parts.length ? parts.join(" ") : null };
 }
 
-export const SITE_DOC_LIMIT_TEXT = `zdjęcia i PDF do ${formatFileSize(MAX_ATTACHMENT_BYTES)}`;

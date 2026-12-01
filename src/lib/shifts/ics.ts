@@ -13,7 +13,7 @@ import { GRAFIK } from "@/lib/storage/names";
  */
 
 /** Dni wysłane do kalendarza z tego urządzenia — żeby przy następnym eksporcie odwołać wyczyszczone. */
-export const SHIFTS_EXPORTED_KEY = GRAFIK.icsExported;
+const SHIFTS_EXPORTED_KEY = GRAFIK.icsExported;
 
 /**
  * Klucz listy wysłanych dni i prefiks UID dla grafiku. Główny zostaje przy dawnych wartościach

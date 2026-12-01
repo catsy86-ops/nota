@@ -47,7 +47,7 @@ export async function clearBackupFile(): Promise<void> {
 
 /** QL-2: ostatni udany zapis do wybranego pliku (data, rozmiar) — pokazywany w Ustawieniach. Lokalnie, poza kopią. */
 const LAST_WRITE_KEY = DANE.backupFileLast;
-export interface BackupFileWrite { at: number; bytes: number }
+interface BackupFileWrite { at: number; bytes: number }
 
 export function readLastFileWrite(): BackupFileWrite | null {
   try {

@@ -10,7 +10,7 @@ import { setSiteShortages, setSiteStages } from "@/lib/study/store";
 import type { JournalDraft } from "@/lib/study/draft";
 
 /** Co wypowiedź może ruszyć w arkuszu wpisu: tekst, pola formularza, wybór budowy i dane budów. */
-export interface SpokenEntryDeps {
+interface SpokenEntryDeps {
   setText: (next: string | ((prev: string) => string)) => void;
   recentSites: string[];
   knownFittings: string[];

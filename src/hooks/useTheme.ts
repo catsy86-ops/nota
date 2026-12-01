@@ -47,7 +47,7 @@ export function resolveDark(
 }
 
 /** Wybór jasności dla stylu, tak jak pokazuje go przełącznik w Ustawieniach. */
-export function schemePrefFor(skin: Skin, mode: ThemeMode, skinModes: SkinSchemeMap = skinSchemeStore.get()): ThemeMode {
+function schemePrefFor(skin: Skin, mode: ThemeMode, skinModes: SkinSchemeMap = skinSchemeStore.get()): ThemeMode {
   return skin === "zeszyt" ? mode : skinModes[skin] ?? SKIN_SCHEME[skin]!;
 }
 

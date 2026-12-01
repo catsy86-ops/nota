@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { isEffectEnabled } from "./effectsSettings";
 import { isMotionReduced } from "@/lib/motionPref";
 
-export interface StampData {
+interface StampData {
   id: string;
   emoji: string;
   title: string;

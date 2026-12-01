@@ -93,7 +93,7 @@ async function reconcileMissingImages(map: Y.Map<WireImage>, token: number): Pro
  */
 const IMAGE_BUDGET = 64 * 1024 * 1024;
 
-export function overImageBudget(map: Y.Map<WireImage>, referenced: Set<string>): boolean {
+function overImageBudget(map: Y.Map<WireImage>, referenced: Set<string>): boolean {
   let junk = 0;
   for (const [ref, v] of map) if (!referenced.has(ref) && isWireImage(v)) junk += v.b.byteLength;
   return junk > IMAGE_BUDGET;

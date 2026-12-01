@@ -1,9 +1,9 @@
 import { dniPl } from "@/lib/plural";
 
 /** Po ilu dniach bez kopii pełnej zdjęcia budowy uznajemy za zagrożone (plan B1.7). */
-export const BACKUP_STALE_DAYS = 7;
+const BACKUP_STALE_DAYS = 7;
 
-export interface StorageStatus {
+interface StorageStatus {
   /** Tekst do karty budowy. */
   text: string;
   /** Zdjęcia są zagrożone: brak kopii, kopia stara albo przeglądarka może wyczyścić dane. */

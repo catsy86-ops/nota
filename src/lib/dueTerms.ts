@@ -5,7 +5,7 @@ import { endOfDay } from "./reminderRepeat";
  * Czas lokalny (dzień kończy się o północy czasu lokalnego).
  */
 
-export type TermStatus = "overdue" | "today" | "week" | "later";
+type TermStatus = "overdue" | "today" | "week" | "later";
 
 /** Początek dnia lokalnego, w którym leży `t`. */
 export function startOfDayOf(t: number): number {

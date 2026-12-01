@@ -19,7 +19,7 @@ export const LEAD_OPTIONS = [
 ] as const;
 
 /** Do tygodnia wcześniej; peer może wpisać cokolwiek, więc odczyt to sprawdza. */
-export const LEAD_MAX_MIN = 7 * 1440;
+const LEAD_MAX_MIN = 7 * 1440;
 
 export function isLeadMinutes(v: unknown): v is number {
   return typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= LEAD_MAX_MIN;

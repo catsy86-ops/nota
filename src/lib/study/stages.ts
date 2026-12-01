@@ -50,7 +50,7 @@ export function cleanStages(raw: unknown): SiteStage[] | undefined {
   return out;
 }
 
-export interface StageProgress {
+interface StageProgress {
   done: number;
   total: number;
   /** Pierwszy nieodhaczony etap w kolejności listy; `null` = wszystko zrobione albo pusta lista. */

@@ -20,11 +20,11 @@ const store = createPersistedStore<SeasonPref>(APPEARANCE.seasonTheme, "auto", {
 });
 
 /** Resolves "auto" to the season derived from today's date. */
-export function resolveSeason(pref: SeasonPref = store.get()): Season {
+function resolveSeason(pref: SeasonPref = store.get()): Season {
   return pref === "auto" ? getCurrentSeason().season : pref;
 }
 
-export function setSeasonPref(pref: SeasonPref) {
+function setSeasonPref(pref: SeasonPref) {
   store.set(pref);
   applySeasonAttr();
 }

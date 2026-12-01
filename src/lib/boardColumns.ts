@@ -7,7 +7,7 @@ export const PINNED_COLUMN = "pinned";
 export const NONE_COLUMN = "none";
 
 /** Prefiks identyfikatora strefy upuszczania kolumny (obok id notatek w tym samym DndContext). */
-export const COLUMN_DROP_PREFIX = "board-col-";
+const COLUMN_DROP_PREFIX = "board-col-";
 
 export function columnDropId(key: string): string {
   return COLUMN_DROP_PREFIX + key;

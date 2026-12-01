@@ -19,7 +19,7 @@ export function durationLabel(min: number): string {
 
 const num = (n: number) => n.toFixed(2).replace(".", ",");
 
-export interface MonthHours {
+interface MonthHours {
   minutes: number;
   /** Dni z kilkoma budowami bez podziału — bez godzin w zestawieniu. */
   unsplit: number;

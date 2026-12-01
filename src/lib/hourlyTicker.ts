@@ -39,6 +39,6 @@ export function subscribeHourlyTick(listener: Listener): () => void {
 }
 
 /** Test/debug helper — number of currently active subscribers. */
-export function _getHourlyTickSubscriberCount(): number {
+function _getHourlyTickSubscriberCount(): number {
   return listeners.size;
 }

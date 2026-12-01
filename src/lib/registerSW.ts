@@ -31,7 +31,7 @@ async function unregisterAppSW() {
 
 /** Pamięci z samymi plikami aplikacji (`vite.config.ts`, `runtimeCaching`). Skrzynka udostępnień i znaczniki powiadomień zostają. */
 const APP_FILE_CACHES = new Set(["ocr-engine", "mermaid-engine", "pdf-fonts", "skin-fonts", "html-navigations", "static-assets", "media-assets"]);
-export const isAppFileCache = (name: string) => APP_FILE_CACHES.has(name) || name.startsWith("workbox-precache");
+const isAppFileCache = (name: string) => APP_FILE_CACHES.has(name) || name.startsWith("workbox-precache");
 
 /**
  * S6.2: wyłącznik awaryjny po wadliwym wdrożeniu. Wyrejestrowuje workera i kasuje pliki aplikacji,
@@ -61,7 +61,7 @@ let reloadingAfterUpdate = false;
  * wersja czeka na odświeżenie.
  */
 export type SwState = "off" | "starting" | "ready" | "update";
-export interface SwInfo { state: SwState; registration: ServiceWorkerRegistration | null }
+interface SwInfo { state: SwState; registration: ServiceWorkerRegistration | null }
 
 let swInfo: SwInfo = { state: "off", registration: null };
 const swListeners = new Set<() => void>();

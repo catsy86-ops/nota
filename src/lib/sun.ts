@@ -4,7 +4,7 @@
  * stylu. Miasto wybiera użytkownik z listy (T-5: bez geolokalizacji). Liczenie lokalne, bez sieci.
  */
 
-export interface City {
+interface City {
   id: string;
   name: string;
   lat: number;

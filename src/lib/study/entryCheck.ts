@@ -41,7 +41,7 @@ export const RECORD_KEYS: readonly string[] = ["site", "day", "done", "at", "lef
 export const CHECK_ITEM_MAX = 80;
 export const CHECK_ITEMS_MAX = 20;
 /** Ile dni wstecz trzymamy odhaczenia — starsze wypadają przy zapisie nowego dnia. */
-export const CHECK_KEEP_DAYS = 120;
+const CHECK_KEEP_DAYS = 120;
 
 /** Typowy poranek instalatora wod-kan: najpierw ochrona, potem sprzęt i materiał, na końcu miejsce pracy. */
 export const DEFAULT_CHECK_ITEMS: readonly CheckItem[] = [
@@ -131,7 +131,7 @@ export function siteContextItems(
   return out;
 }
 
-export interface CheckStatus {
+interface CheckStatus {
   done: number;
   total: number;
   /** Wejście zapisane („Wchodzę”). */

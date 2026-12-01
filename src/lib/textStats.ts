@@ -6,7 +6,7 @@ export function countWords(text: string): number {
   return t ? t.split(/\s+/).length : 0;
 }
 
-export interface TextStats {
+interface TextStats {
   words: number;
   chars: number;
   /** Minuty czytania; 0 dla pustego tekstu, inaczej co najmniej 1. */

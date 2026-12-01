@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { imageStore } from "@/lib/imageStore";
 
-export type AttachmentBlobState = "loading" | "present" | "missing";
+type AttachmentBlobState = "loading" | "present" | "missing";
 
 /**
  * Czy bajty załącznika są na tym urządzeniu. Manifest synchronizuje się z

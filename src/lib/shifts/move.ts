@@ -152,7 +152,7 @@ export function planWeekCopy(
 }
 
 /** Klawisz na dniu w siatce — co robi (czysta funkcja: testowalna bez DOM). */
-export type DayKeyCommand =
+type DayKeyCommand =
   | { kind: "transfer"; deltaDays: number; mode: TransferMode }
   | { kind: "copyEntry" }
   | { kind: "paste" };

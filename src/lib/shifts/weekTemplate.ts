@@ -3,7 +3,7 @@ import { isWorkType, type DayEntry, type ShiftPattern, type ShiftType } from "./
 import { addDaysKey } from "./pattern";
 
 /** Liczba kroków szablonu tygodnia — po jednym na dzień od poniedziałku. */
-export const WEEK_TEMPLATE_LENGTH = 7;
+const WEEK_TEMPLATE_LENGTH = 7;
 
 /**
  * Szablon z tygodnia zaczynającego się w `weekStart` (poniedziałek): dzień → id zmiany.

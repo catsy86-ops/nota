@@ -3,9 +3,9 @@ import { entrySiteId } from "./sites";
 import type { JournalEntry } from "./journalEntry";
 
 /** Po ilu dniach bez kopii arkusz „Zakończ dzień” o niej przypomina. */
-export const END_DAY_BACKUP_DAYS = 3;
+const END_DAY_BACKUP_DAYS = 3;
 
-export interface DaySummary {
+interface DaySummary {
   /** Dzień „2026-10-14”. */
   dayKey: string;
   entries: number;

@@ -21,7 +21,7 @@ export interface ReplaceDeps {
   now?: () => number;
 }
 
-export type ReplaceRequest =
+type ReplaceRequest =
   | { kind: "snapshot"; file: string; createdAt: number }
   | { kind: "empty"; join: string; v3?: boolean };
 

@@ -26,7 +26,7 @@ import { fold } from "@/lib/fold";
  * Nieznany operator i wszystko inne to zwykły tekst dla silnika tekstowego.
  */
 
-export type Clause =
+type Clause =
   | { type: "label"; value: string }
   | { type: "alias"; value: string }
   | { type: "link"; value: string }
@@ -50,9 +50,9 @@ export type Clause =
   | { type: "path"; value: string }
   | { type: "not"; clause: Clause };
 
-export type CompareOp = ">" | "<" | ">=" | "<=";
+type CompareOp = ">" | "<" | ">=" | "<=";
 
-export interface ParsedQuery {
+interface ParsedQuery {
   clauses: Clause[];
   /** Reszta zapytania — idzie do silnika tekstowego (`searchNotes`). */
   text: string;

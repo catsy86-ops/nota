@@ -3,7 +3,7 @@ import { buildSubpageIndex, type SubpageInfo } from "@/lib/subpages";
 
 const RX = /\[\[([^[\]\n]+?)\]\]/g;
 
-export interface WikiTarget {
+interface WikiTarget {
   /** Tytuł albo alias notatki, do której link prowadzi. */
   title: string;
   /** Nagłówek, do którego przewija czytnik (`[[tytuł#nagłówek]]`). */
@@ -52,8 +52,8 @@ export function renameLinkTargets(content: string, oldTitle: string, newTitle: s
 }
 
 /** Limit długości i liczby aliasów (zgodny z walidacją w `noteSchema` i `REMOTE_LIMITS`). */
-export const ALIAS_MAX_COUNT = 20;
-export const ALIAS_MAX_LENGTH = 200;
+const ALIAS_MAX_COUNT = 20;
+const ALIAS_MAX_LENGTH = 200;
 
 /**
  * Czyści listę aliasów z pola tekstowego: przycina, odrzuca puste i za długie, usuwa duplikaty

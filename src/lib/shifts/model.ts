@@ -192,7 +192,7 @@ export interface ShiftBonus {
   amount: number;
 }
 
-export const BONUS_NAME_MAX = 40;
+const BONUS_NAME_MAX = 40;
 export const BONUS_MAX_AMOUNT = 1_000_000;
 export const BONUS_MAX_PER_DATA = 500;
 const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;

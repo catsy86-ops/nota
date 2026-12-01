@@ -4,7 +4,7 @@
  * sortowanie (przeniesienie do folderu albo nadanie etykiety) od razu ją opróżnia.
  */
 /** „Odłożona” (S-1): termin odłożenia jeszcze nie minął, więc notatki nie ma w Skrzynce. */
-export function isSnoozed(n: { snoozedUntil?: number }, now: number = Date.now()): boolean {
+function isSnoozed(n: { snoozedUntil?: number }, now: number = Date.now()): boolean {
   return n.snoozedUntil !== undefined && n.snoozedUntil > now;
 }
 

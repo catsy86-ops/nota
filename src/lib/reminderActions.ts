@@ -13,7 +13,7 @@ export type ReminderFields = Pick<Note, "reminder" | "reminderDay" | "reminderBa
 
 export type SnoozeKind = "in10" | "inHour" | "evening" | "tomorrow9";
 
-export interface ReminderUpdate {
+interface ReminderUpdate {
   patch: Partial<ReminderFields>;
   /** Komunikat z cofnięciem (`toastWithUndo`). */
   message: string;
@@ -51,7 +51,7 @@ export function snoozeReminderUpdate(note: Note, kind: SnoozeKind, now: number):
 }
 
 /** Pozycje menu „Odłóż” poza przyciskami w rzędzie (2.1): nazwa i chwila odłożenia. */
-export const SNOOZE_MENU: { kind: SnoozeKind; label: string }[] = [
+const SNOOZE_MENU: { kind: SnoozeKind; label: string }[] = [
   { kind: "in10", label: "Za 10 minut" },
   { kind: "evening", label: "Wieczorem (18:00)" },
 ];

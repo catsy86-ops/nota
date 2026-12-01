@@ -39,7 +39,7 @@ const AAD_DK_PASSKEY = "notki:vault:dk:passkey";
 const AAD_CHECK = "notki:vault:check";
 const CHECK_PLAINTEXT = "notki-vault-ok";
 
-export type VaultErrorCode = "bad-format" | "unsupported-version" | "decrypt-failed" | "bad-password" | "bad-recovery" | "weak-params";
+type VaultErrorCode = "bad-format" | "unsupported-version" | "decrypt-failed" | "bad-password" | "bad-recovery" | "weak-params";
 
 export class VaultError extends Error {
   constructor(public readonly code: VaultErrorCode, message?: string) {
@@ -76,8 +76,8 @@ const dec = new TextDecoder();
 export const noteAad = (noteId: string) => `notki:note:${noteId}`;
 
 /** Format v2 (V-3): AAD wiąże szyfrogram z epoką skarbca — szyfrogram z innej epoki albo innego skarbca nie odszyfruje się. */
-export const VAULT_VERSION_V2 = "v2";
-export const noteAadV2 = (noteId: string, epoch: number) => `notki:v2:${epoch}:${noteId}`;
+const VAULT_VERSION_V2 = "v2";
+const noteAadV2 = (noteId: string, epoch: number) => `notki:v2:${epoch}:${noteId}`;
 
 // ── szyfrowanie ──────────────────────────────────────────────────────────────
 
@@ -214,14 +214,14 @@ export interface VaultMeta {
   vid?: string;
 }
 
-export interface CreatedVault {
+interface CreatedVault {
   meta: VaultMeta;
   dataKey: CryptoKey;
   /** Pokazywany raz; nigdzie nie zapisywany. */
   recoveryCode: string | null;
 }
 
-export interface VaultOptions {
+interface VaultOptions {
   /** Domyślnie `KDF_ITERATIONS`; niższe wartości są dla testów. */
   iterations?: number;
 }
@@ -311,7 +311,7 @@ export async function unlockWithRecovery(meta: VaultMeta, recoveryCode: string):
 /** Minimum dla nowych haseł (V-1). Stare, krótsze hasła dalej odblokowują skarbiec — minimum dotyczy tylko zapisu. */
 export const MIN_PASSWORD_LENGTH = 12;
 
-export interface PasswordStrength {
+interface PasswordStrength {
   /** 0–4. */
   score: 0 | 1 | 2 | 3 | 4;
   label: string;
@@ -498,9 +498,9 @@ export interface RetiredKey {
 export const RETIRED_PREFIX = "retired:";
 export const RETIRED_MAX_RAW = 16;
 /** Wpisy łańcucha w kopii JSON robionej przy zablokowanym skarbcu (bez odpakowania nie da się odsiać podrzuconych). */
-export const RETIRED_BACKUP_MAX = 256;
-export const RETIRED_MAX_REKEY = 3;
-export const RETIRED_MAX_FOREIGN = 1;
+const RETIRED_BACKUP_MAX = 256;
+const RETIRED_MAX_REKEY = 3;
+const RETIRED_MAX_FOREIGN = 1;
 /** K3 (KR-2): wpis wygasa po 90 dniach od `retiredAt`; niepuste `failed` wydłuża to najwyżej do 180 dni (§3.6). */
 export const RETIRED_TTL_MS = 90 * 86_400_000;
 export const RETIRED_TTL_FAILED_MS = 180 * 86_400_000;
@@ -509,7 +509,7 @@ const B64U_RE = /^[A-Za-z0-9_-]+$/;
 
 export const retiredMapKey = (epoch: number, fp: string) => `${RETIRED_PREFIX}${epoch}:${fp}`;
 /** `src` i `retiredAt` są w AAD: bez bieżącego klucza nie da się przerobić wpisu `rekey` na niewypieralny ani odmłodzić. */
-export const retiredAad = (e: Pick<RetiredKey, "epoch" | "fp" | "src" | "retiredAt">) => `notki:vault:retired:${e.epoch}:${e.fp}:${e.src}:${e.retiredAt}`;
+const retiredAad = (e: Pick<RetiredKey, "epoch" | "fp" | "src" | "retiredAt">) => `notki:vault:retired:${e.epoch}:${e.fp}:${e.src}:${e.retiredAt}`;
 
 /**
  * Odcisk metadanych skarbca do łańcucha: base64url pierwszych 16 bajtów SHA-256 z `epoch|salt|wrapped|check`
@@ -555,7 +555,7 @@ export async function unwrapRetired(currentKey: CryptoKey, e: RetiredKey): Promi
   return raw;
 }
 
-export interface CleanedRetired {
+interface CleanedRetired {
   /** Wpisy, które odpakowują się bieżącym kluczem, w limitach (najnowsze `retiredAt`), od najnowszego. */
   valid: RetiredKey[];
   /** Klucze mapy do sprzątnięcia: zły kształt, obcy klucz, nadmiar ponad limit. */

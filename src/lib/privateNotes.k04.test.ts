@@ -4,7 +4,7 @@
  *     i czy zapis tuż po niej idzie nowym kluczem;
  * (b) kiedy sesja oznacza dosłany synchronizacją szyfrogram jako nieczytelny.
  */
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import { createYjsStore } from "@/lib/yjsStore";
 import { createPrivateNotes } from "@/lib/privateNotes";
 import { createVersionsStore } from "@/lib/versionsStore";

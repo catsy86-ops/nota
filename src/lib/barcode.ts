@@ -29,7 +29,7 @@ declare global {
 }
 
 /** Formaty, o które prosimy (przecięte z tym, co przeglądarka umie). EAN/UPC to kody z opakowań. */
-export const BARCODE_FORMATS = ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39", "itf", "qr_code"] as const;
+const BARCODE_FORMATS = ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39", "itf", "qr_code"] as const;
 export const CODE_MAX = 64;
 
 export const hasBarcodeDetector = (): boolean => typeof window !== "undefined" && "BarcodeDetector" in window;

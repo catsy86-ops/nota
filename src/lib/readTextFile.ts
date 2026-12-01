@@ -1,5 +1,5 @@
 /** Pliki tekstowe do importu (.ics, .csv, .md) — większe niż to nie są kalendarzem ani listą pytań. */
-export const MAX_TEXT_IMPORT_BYTES = 5 * 1024 * 1024;
+const MAX_TEXT_IMPORT_BYTES = 5 * 1024 * 1024;
 
 /**
  * Czyta plik jako tekst, ale najpierw sprawdza rozmiar: `file.text()` na bardzo dużym

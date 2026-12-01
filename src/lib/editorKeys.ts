@@ -12,7 +12,7 @@ export interface Edit {
   selEnd: number;
 }
 
-export type Marker = "**" | "*" | "~~" | "`";
+type Marker = "**" | "*" | "~~" | "`";
 
 // ---------- linie ----------
 

@@ -9,7 +9,7 @@ import type { SiteInfo } from "@/lib/study/sites";
  * zlecenia, faktury) — nic nowego nie jest zapisywane.
  */
 
-export interface ClientSiteRow {
+interface ClientSiteRow {
   siteId: string;
   name: string;
   archived: boolean;
@@ -26,7 +26,7 @@ export interface ClientSiteRow {
   last: number;
 }
 
-export interface ClientHistory {
+interface ClientHistory {
   rows: ClientSiteRow[];
   /** Suma wycen zleceń zrobionych, a jeszcze niezapłaconych (jak „Niezapłacone” na liście zleceń). */
   unpaid: number;

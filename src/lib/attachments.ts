@@ -179,15 +179,6 @@ export function normalizeAttachments(value: unknown): Attachment[] {
   return out;
 }
 
-/** Suma po unikalnych hashach (ta sama treść w dwóch notatkach liczy się raz). */
-export function uniqueAttachmentBytes(lists: Iterable<Attachment[] | undefined>): { bytes: number; sizes: Map<string, number> } {
-  const sizes = new Map<string, number>();
-  for (const list of lists) for (const a of list ?? []) if (!sizes.has(a.hash)) sizes.set(a.hash, a.size);
-  let bytes = 0;
-  sizes.forEach((s) => { bytes += s; });
-  return { bytes, sizes };
-}
-
 /** Czy plik o tym rozmiarze jedzie przez P2P / plik sync. */
 export function isAttachmentSyncable(a: Pick<Attachment, "size">): boolean {
   return a.size <= ATTACHMENT_SYNC_MAX_BYTES;
@@ -200,13 +191,13 @@ export interface AddAttachmentsResult {
   rejected: { name: string; reason: RejectReason }[];
 }
 
-export function isQuotaError(err: unknown): boolean {
+function isQuotaError(err: unknown): boolean {
   if (!err || typeof err !== "object") return false;
   const e = err as { name?: string; code?: number };
   return e.name === "QuotaExceededError" || e.code === 22 || e.name === "NS_ERROR_DOM_QUOTA_REACHED";
 }
 
-export interface AddContext {
+interface AddContext {
   /** Załączniki, które notatka (lub szkic) już ma. */
   current: Attachment[];
   /** Wszystkie załączniki w aplikacji: hash → rozmiar (do limitu łącznego). */

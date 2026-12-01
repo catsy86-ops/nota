@@ -8,7 +8,7 @@ import { toastWithUndo } from "@/lib/undoToast";
 import { columnKeyFromDropId } from "@/lib/boardColumns";
 import { haptic } from "@/lib/haptics";
 
-export interface NoteDndDeps {
+interface NoteDndDeps {
   displayNoteIds: string[];
   folders: Folder[];
   moveNoteToFolder: (noteId: string, folderId: string | null) => void;

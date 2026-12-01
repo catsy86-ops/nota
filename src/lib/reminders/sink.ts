@@ -28,7 +28,7 @@ export interface ReminderSink {
   clear(): Promise<void>;
 }
 
-export const webpushSink: ReminderSink = {
+const webpushSink: ReminderSink = {
   id: "webpush",
   available: async () => pushPrefs.get().enabled,
   replace: (items, keepalive = false) => uploadSchedule([...items], keepalive),
@@ -36,8 +36,8 @@ export const webpushSink: ReminderSink = {
 };
 
 /** Alarmy systemowe w APK. Ustawienie urządzenia, poza kopią zapasową — zgodę daje system każdemu telefonowi osobno. */
-export const NATIVE_ALARMS_KEY = DZIEN.alarms;
-export interface NativeAlarmPrefs {
+const NATIVE_ALARMS_KEY = DZIEN.alarms;
+interface NativeAlarmPrefs {
   enabled: boolean;
   /** Wynik ostatniego planowania — dla Ustawień. */
   last?: { at: number; ok: boolean; count?: number; exact?: boolean; error?: string };

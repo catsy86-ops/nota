@@ -5,7 +5,7 @@ import type { View } from "@/lib/types/view";
  * systemowe „wstecz” wraca z folderu zamiast zamykać PWA, a notatkę
  * da się otworzyć linkiem (`/notatka/:id`).
  */
-export interface ViewRoute {
+interface ViewRoute {
   view: View;
   label: string | null;
   folder: string | null;

@@ -28,7 +28,7 @@ function Cover({ note }: { note: Note }) {
   );
 }
 
-export interface NoteGalleryProps {
+interface NoteGalleryProps {
   notes: Note[];
   onOpen: (id: string) => void;
   selectedIds?: Set<string>;

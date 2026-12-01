@@ -8,7 +8,7 @@ import { imageMimeFromName } from "./keep";
 import type { ImportPlan, PlannedNote } from "./plan";
 import { DANE } from "@/lib/storage/names";
 
-export interface ImportResult {
+interface ImportResult {
   noteIds: string[];
   /** Foldery utworzone przez import (istniejące zostają użyte ponownie i nie trafiają tutaj). */
   createdFolderIds: string[];
@@ -25,10 +25,10 @@ export interface ImportResult {
 /** Porcja notatek na jedną transakcję Yjs (Z-18.8): jeden zapis do bazy i jedna aktualizacja synchronizacji. */
 export const IMPORT_BATCH = 500;
 /** Ostatni import — „Cofnij ostatni import” w Ustawieniach przez `LAST_IMPORT_TTL_MS`. Lokalnie, poza kopią. */
-export const LAST_IMPORT_KEY = DANE.importLast;
-export const LAST_IMPORT_TTL_MS = 24 * 60 * 60 * 1000;
+const LAST_IMPORT_KEY = DANE.importLast;
+const LAST_IMPORT_TTL_MS = 24 * 60 * 60 * 1000;
 
-export interface LastImport extends Pick<ImportResult, "noteIds" | "createdFolderIds" | "createdLabels" | "createdPropDefIds"> {
+interface LastImport extends Pick<ImportResult, "noteIds" | "createdFolderIds" | "createdLabels" | "createdPropDefIds"> {
   at: number;
 }
 
@@ -49,7 +49,7 @@ export function readLastImport(now: number = Date.now()): LastImport | null {
   }
 }
 
-export function clearLastImport(): void {
+function clearLastImport(): void {
   try { localStorage.removeItem(LAST_IMPORT_KEY); } catch { /* bez localStorage — nic do sprzątania */ }
 }
 

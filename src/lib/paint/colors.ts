@@ -18,8 +18,6 @@ export function tokenColor(name: string, fallback: string): string {
 export const PAPER = "#ffffff";
 /** Tusz podpisu: granat długopisu, czytelny na białym i w druku. */
 export const SIGNATURE_INK = "#1f2a44";
-/** Podpis pod linią podpisu (wyciszony granat). */
-export const SIGNATURE_MUTED = "#3a4358";
 /** Wymiar zatwierdzony na zdjęciu (bursztyn) i rysowany (czerwień) — widoczne na każdym zdjęciu. */
 export const MEASURE_DONE = "#f59e0b";
 export const MEASURE_ACTIVE = "#ef4444";

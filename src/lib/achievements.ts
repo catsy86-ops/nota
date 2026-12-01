@@ -2,7 +2,7 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import type { Note } from "@/lib/types/note";
 import { DANE } from "@/lib/storage/names";
 
-export interface Achievement {
+interface Achievement {
   id: string;
   emoji: string;
   title: string;
@@ -11,7 +11,7 @@ export interface Achievement {
   progress: (stats: AchievementStats) => number;
 }
 
-export interface AchievementStats {
+interface AchievementStats {
   totalNotes: number;
   pinnedNotes: number;
   archivedNotes: number;
@@ -83,7 +83,7 @@ export function computeDailyActivityCounts(notes: Note[], archivedNotes: Note[])
   return counts;
 }
 
-export interface ActivityStreak {
+interface ActivityStreak {
   current: number;
   longest: number;
 }
@@ -180,7 +180,7 @@ function subscribe(l: () => void) {
   };
 }
 
-export function getPersistedAchievements(): PersistedState {
+function getPersistedAchievements(): PersistedState {
   return state;
 }
 
@@ -208,7 +208,7 @@ export function mergeWithPersisted(stats: AchievementStats): { effective: Achiev
  * Record latest stats: ratchets max values, captures new unlock timestamps,
  * and returns any newly unlocked achievements (for toast notifications).
  */
-export function recordStats(stats: AchievementStats): {
+function recordStats(stats: AchievementStats): {
   effective: AchievementStats;
   unlockedAt: Record<string, number>;
   newlyUnlocked: Achievement[];

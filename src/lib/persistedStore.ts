@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { logDiag } from "@/lib/diagnostics";
 
-export interface PersistedStore<T> {
+interface PersistedStore<T> {
   get(): T;
   set(next: T): void;
   subscribe(listener: () => void): () => void;
@@ -11,7 +11,7 @@ export interface PersistedStore<T> {
   use(): T;
 }
 
-export interface PersistedStoreOptions<T> {
+interface PersistedStoreOptions<T> {
   /** Combines a freshly-parsed stored value with `defaults` on every read.
    * Defaults to "trust the stored value as-is" — pass a shallow-merge
    * function for Record-shaped settings so keys added later still get a

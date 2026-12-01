@@ -14,12 +14,12 @@ import { hashImage } from "@/lib/imageHash";
  * Ryzyko: bardzo stary plik może wskrzesić notatkę usuniętą na stałe po
  * odśmieceniu jej tombstone'a przez Yjs.
  */
-export const SYNC_FILE_FORMAT = "kaczy-sync";
+const SYNC_FILE_FORMAT = "kaczy-sync";
 /** v2: obrazy jako `blobs` (SHA-256 → data URL), każdy raz. v1: `images` per notatka. */
-export const SYNC_FILE_VERSION = 2;
+const SYNC_FILE_VERSION = 2;
 const MAX_SYNC_FILE_SIZE = 100 * 1024 * 1024;
 
-export interface SyncFile {
+interface SyncFile {
   format: typeof SYNC_FILE_FORMAT;
   version: number;
   exportedAt: number;

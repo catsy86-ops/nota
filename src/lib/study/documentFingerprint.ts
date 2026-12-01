@@ -5,7 +5,7 @@
  * wymagałaby klucza (HMAC albo podpis z kluczem publicznym przekazanym osobno).
  */
 
-export interface DocumentFingerprint {
+interface DocumentFingerprint {
   hash: string;   // SHA-256 (hex)
   date: number;   // timestamp
 }

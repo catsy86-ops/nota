@@ -22,10 +22,10 @@ export const PLAN_IMAGE_PIXELS_MAX = 40_000_000;
 export const PLAN_FILE_BYTES_MAX = 20 * 1024 * 1024;
 
 export type PlanStatus = "draft" | "active" | "done";
-export const PLAN_STATUSES: readonly PlanStatus[] = ["draft", "active", "done"];
+const PLAN_STATUSES: readonly PlanStatus[] = ["draft", "active", "done"];
 
 export type PlanImageType = "image/png" | "image/jpeg" | "image/webp";
-export const PLAN_IMAGE_TYPES: readonly PlanImageType[] = ["image/png", "image/jpeg", "image/webp"];
+const PLAN_IMAGE_TYPES: readonly PlanImageType[] = ["image/png", "image/jpeg", "image/webp"];
 
 /** Obraz w `imageStore`: klucz, typ, rozmiar i wymiary w pikselach. */
 export interface PlanImage {
@@ -162,7 +162,7 @@ export function cleanProject(raw: unknown): AnalysisProject | null {
   };
 }
 
-export function cleanPoint(raw: unknown): PlanPoint | null {
+function cleanPoint(raw: unknown): PlanPoint | null {
   const p = raw as Partial<PlanPoint> | null;
   const x = coord(p?.x), y = coord(p?.y);
   return x === null || y === null ? null : { x, y };
@@ -264,7 +264,7 @@ export interface PlanColor {
   system: SystemType;
 }
 
-export const PLAN_COLORS_MAX = 12;
+const PLAN_COLORS_MAX = 12;
 
 export function cleanColors(raw: unknown): PlanColor[] {
   if (!Array.isArray(raw)) return [];

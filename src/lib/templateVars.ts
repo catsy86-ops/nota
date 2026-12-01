@@ -4,7 +4,7 @@
  * żeby literówka była widoczna, a nie znikała po cichu.
  */
 
-export interface TemplateVariable {
+interface TemplateVariable {
   name: string;
   description: string;
 }

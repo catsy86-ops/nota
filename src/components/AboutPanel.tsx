@@ -8,7 +8,7 @@ import { hasUnsavedWork } from "@/lib/saveStatus";
 declare const __APP_BUILD__: string | undefined;
 
 /** `__APP_BUILD__` to „<sha> <ISO do minut>” z `vite.config.ts`; w testach i dev go nie ma. */
-export function formatBuild(raw: string | undefined): string {
+function formatBuild(raw: string | undefined): string {
   if (!raw) return "wersja deweloperska";
   const [sha, iso] = raw.split(" ");
   const at = iso ? new Date(`${iso}Z`) : null;

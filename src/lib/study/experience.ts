@@ -8,7 +8,7 @@ import type { JournalEntry } from "./journalEntry";
  * Czysta funkcja nad stanem Nauki — liczby z dziennika, kart powtórek i kolumny „Umiem”.
  */
 
-export interface ExperienceInput {
+interface ExperienceInput {
   journal: readonly JournalEntry[];
   review: Readonly<Record<string, ReviewCard>>;
   /** Budowy z wpisami (`siteDirectory`, `count > 0`); archiwalne też — to dalej były budowy. */

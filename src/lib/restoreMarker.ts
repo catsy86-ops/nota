@@ -4,9 +4,9 @@ import { DANE } from "@/lib/storage/names";
  * Został po starcie aplikacji = przywracanie przerwane (zamknięta karta, wywrócona przeglądarka) — część danych
  * pochodzi z kopii, część sprzed niej. Osobny, mały moduł: baner przy starcie nie ładuje kodu kopii.
  */
-export const RESTORE_MARKER_KEY = DANE.restoreRunning;
+const RESTORE_MARKER_KEY = DANE.restoreRunning;
 
-export interface RestoreMarker {
+interface RestoreMarker {
   startedAt: number;
   /** Data kopii (`exportedAt`) — baner mówi, którą kopię wczytać ponownie. */
   exportedAt: number;

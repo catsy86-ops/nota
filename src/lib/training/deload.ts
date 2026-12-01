@@ -7,7 +7,7 @@ import { CWICZENIA } from "@/lib/storage/names";
  */
 const isDay = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
 
-export const deloadDismissedStore = createPersistedStore<string | null>(CWICZENIA.deloadDismissed, null, {
+const deloadDismissedStore = createPersistedStore<string | null>(CWICZENIA.deloadDismissed, null, {
   merge: (def, stored) => (isDay(stored) ? stored : def),
 });
 

@@ -9,7 +9,7 @@ import { tween } from "@/lib/motion";
  * `no-results` — są dane, ale filtr/szukanie nic nie zwróciło; `error` — awaria;
  * `offline` — czegoś nie da się zrobić bez internetu.
  */
-export type StatusTone = "empty" | "no-results" | "error" | "offline";
+type StatusTone = "empty" | "no-results" | "error" | "offline";
 
 const TONE_ICON: Record<StatusTone, LucideIcon | null> = {
   empty: null,
@@ -26,7 +26,7 @@ const TONE_INK: Record<StatusTone, string> = {
   offline: "text-primary-ink",
 };
 
-export interface StatusPanelProps {
+interface StatusPanelProps {
   tone?: StatusTone;
   /** Rysunek kreską; domyślnie ikona rodzaju stanu. `null` — bez rysunku. */
   icon?: LucideIcon | null;

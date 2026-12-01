@@ -6,7 +6,7 @@ import { noteListTitle } from "@/lib/noteListTitle";
 import { REPEAT_KIND_LABELS, ruleOf } from "@/lib/reminderRepeat";
 import { cn } from "@/lib/utils";
 
-export interface ReminderListGroup {
+interface ReminderListGroup {
   key: string;
   label: string;
   notes: Note[];

@@ -20,7 +20,7 @@ export interface SiteHours {
 }
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
-export const DAY_MAX_MINUTES = 24 * 60;
+const DAY_MAX_MINUTES = 24 * 60;
 
 export function cleanSiteHours(raw: unknown): SiteHours[] | undefined {
   if (!Array.isArray(raw)) return undefined;
@@ -113,7 +113,7 @@ export function evenShare(work: number, count: number): number {
   return count > 0 ? Math.round(work / count / 5) * 5 : 0;
 }
 
-export interface SiteMinutesSum {
+interface SiteMinutesSum {
   /** Suma minut budowy w zakresie (dni nierozdzielone liczą się jako 0). */
   minutes: number;
   /** Dni z kilkoma budowami bez podziału — tych godzin nie da się jeszcze przypisać tej budowie. */

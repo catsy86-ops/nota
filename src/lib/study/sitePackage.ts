@@ -20,7 +20,7 @@ export const SITE_PACKAGE_VERSION = 1;
 export const SITE_PACKAGE_MAX_BYTES = 40 * 1024 * 1024;
 /** Wpisy z jednego pliku — każdy zostaje na stałe w dokumencie Yjs i jedzie na wszystkie urządzenia. */
 export const SITE_PACKAGE_ENTRIES_MAX = 500;
-export const SITE_PACKAGE_IMAGES_MAX = 200;
+const SITE_PACKAGE_IMAGES_MAX = 200;
 /** Zdjęcie z pliku: jak zdjęcia zapisywane na urządzeniu (`MAX_IMAGE_BYTES`), base64 to ~4/3 bajtów. */
 export const SITE_PACKAGE_IMAGE_BYTES = 2 * 1024 * 1024;
 const IMAGE_B64_MAX = Math.ceil(SITE_PACKAGE_IMAGE_BYTES * 4 / 3) + 64;

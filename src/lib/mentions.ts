@@ -6,7 +6,7 @@
 import { suggestWikiTitles } from "@/lib/wikiLinks";
 import { renderTemplate } from "@/lib/templateVars";
 
-export interface MentionQuery {
+interface MentionQuery {
   /** Pozycja `@`. */
   start: number;
   /** To, co wpisano między `@` a karetką. */

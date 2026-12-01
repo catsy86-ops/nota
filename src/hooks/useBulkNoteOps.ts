@@ -16,7 +16,7 @@ function undoToast(message: string, undo: () => void, opts?: Parameters<typeof t
   pushAction({ kind: "bulk", label: message, count: 1, noteIds: [], undo });
 }
 
-export interface BulkNoteOpsDeps {
+interface BulkNoteOpsDeps {
   view: View;
   groupBy: GroupBy;
   folders: Folder[];

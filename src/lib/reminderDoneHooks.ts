@@ -8,7 +8,7 @@ import { EXERCISE_LABEL } from "@/lib/exerciseLabel";
  */
 
 /** Notatka terminu zwrotu długu: etykieta albo stary tytuł sprzed etykiety. */
-export const isDebtNote = (note: Pick<Note, "labels" | "title">) => note.labels.includes("długi") || /^(Zwrot od|Oddać) /.test(note.title);
+const isDebtNote = (note: Pick<Note, "labels" | "title">) => note.labels.includes("długi") || /^(Zwrot od|Oddać) /.test(note.title);
 
 export async function afterReminderDone(note: Note, occurrence: number, _source: "tile" | "notification"): Promise<(() => void) | void> {
   if (isDebtNote(note)) {

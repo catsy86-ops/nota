@@ -451,5 +451,5 @@ export function createImageStore(dbName: string) {
 
 export type ImageStore = ReturnType<typeof createImageStore>;
 
-export const IMAGE_DB_NAME = "kaczy-images-v1";
+const IMAGE_DB_NAME = "kaczy-images-v1";
 export const imageStore = createImageStore(IMAGE_DB_NAME);

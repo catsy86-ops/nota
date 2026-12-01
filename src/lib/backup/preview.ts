@@ -2,7 +2,7 @@ import type { FullBackup } from "@/lib/noteSchema";
 import { pluralPl } from "@/lib/plural";
 
 /** Liczby do podglądu kopii przed przywróceniem (U3.2); `undefined` = sekcji nie ma w pliku albo jest nieczytelna. */
-export interface BackupPreview {
+interface BackupPreview {
   notes: number;
   folders: number;
   /** Wpisy dziennika Pracy. */

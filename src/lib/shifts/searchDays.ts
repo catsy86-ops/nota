@@ -4,7 +4,7 @@ import { dayType, type DayEntry, type ShiftType } from "./model";
 import { holidayName } from "./holidays";
 import { shiftLabel } from "./eveningNudge";
 
-export interface ShiftDayHit {
+interface ShiftDayHit {
   /** `yyyy-MM-dd`. */
   key: string;
   /** „czwartek, 8 października”. */

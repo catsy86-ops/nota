@@ -31,7 +31,7 @@ export const tween = {
 } satisfies Record<string, Transition>;
 
 /** Krzywa w zapisie CSS — dla Web Animations API, które nie zna tablic framer-motion. */
-export const cssEase = (curve: readonly number[]) => `cubic-bezier(${curve.join(", ")})`;
+const cssEase = (curve: readonly number[]) => `cubic-bezier(${curve.join(", ")})`;
 
 /**
  * Jednorazowe wejście elementu bez przemontowania (Web Animations API):

@@ -31,7 +31,7 @@ export function onHeadingRequest(listener: () => void): () => void {
 const norm = (s: string) => s.replace(/\s+/g, " ").trim().toLowerCase();
 
 /** Nagłówek h1–h6 o tym tekście (bez względu na wielkość liter); w drugiej kolejności zaczynający się od niego. */
-export function findHeading(root: ParentNode, heading: string): HTMLElement | null {
+function findHeading(root: ParentNode, heading: string): HTMLElement | null {
   const want = norm(heading);
   if (!want) return null;
   const all = Array.from(root.querySelectorAll<HTMLElement>("h1, h2, h3, h4, h5, h6"));
@@ -44,7 +44,7 @@ export function findHeading(root: ParentNode, heading: string): HTMLElement | nu
  * Akapit z blokiem `^id` (`data-block-id` ustawia renderer). Cel `^id` z `[[notatka#^id]]`
  * przewija do akapitu, nie do nagłówka.
  */
-export function findBlockElement(root: ParentNode, blockId: string): HTMLElement | null {
+function findBlockElement(root: ParentNode, blockId: string): HTMLElement | null {
   const id = blockId.trim();
   if (!id) return null;
   const all = Array.from(root.querySelectorAll<HTMLElement>("[data-block-id]"));

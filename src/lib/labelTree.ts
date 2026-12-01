@@ -58,7 +58,7 @@ export function renameLabelBranch(labels: readonly string[], from: string, to: s
   return out;
 }
 
-export interface LabelRow {
+interface LabelRow {
   label: string;
   depth: number;
   /** Nazwa wyświetlana: ostatni segment ścieżki. */
@@ -100,7 +100,7 @@ function treeOrder(a: string, b: string): number {
   return pa.length - pb.length;
 }
 
-export interface LabelRenamePlan {
+interface LabelRenamePlan {
   /** Docelowa nazwa po oczyszczeniu; `null` = nic do zrobienia (pusta albo ta sama). */
   target: string | null;
   /** Docelowa etykieta już istnieje — zmiana nazwy scali obie gałęzie. */

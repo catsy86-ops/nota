@@ -6,7 +6,7 @@ import { PLAN_FILE_BYTES_MAX, PLAN_IMAGE_PIXELS_MAX, PLAN_IMAGE_SIDE_MAX, type P
  * odrzucamy, zanim przeglądarka zarezerwuje na niego pamięć. SVG i GIF nie przechodzą.
  */
 
-export interface SniffedImage {
+interface SniffedImage {
   type: PlanImageType;
   w: number;
   h: number;

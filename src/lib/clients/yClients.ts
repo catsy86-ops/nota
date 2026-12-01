@@ -9,13 +9,13 @@ import { byName, cleanClient, cleanClientField, CLIENT_FIELDS, CLIENTS_MAX, type
  * Pola klienta zapisane po jego usunięciu (z drugiego urządzenia) zostają bez klucza `c` i nie robią z niego klienta.
  */
 
-export const CLIENTS_ORIGIN = "clients";
+const CLIENTS_ORIGIN = "clients";
 const SEP = "\u0001";
 const key = (...parts: string[]) => parts.join(SEP);
 const isId = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.length <= 64;
 const FIELDS: ReadonlySet<string> = new Set(CLIENT_FIELDS);
 
-export interface ClientsDump {
+interface ClientsDump {
   clients: Client[];
   /** id budowy → id klienta. */
   sites: Record<string, string>;

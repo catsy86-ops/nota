@@ -11,7 +11,7 @@ export interface IndexDoc {
   site: string;
 }
 
-export const tokenize = (s: string) => fold(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+const tokenize = (s: string) => fold(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 
 /** Indeks MiniSearch: bez ogonków, z literówkami i początkami słów, każde słowo zapytania musi pasować. */
 export function makeIndex(Engine: typeof MiniSearch, docs: readonly IndexDoc[]): MiniSearch<IndexDoc> {

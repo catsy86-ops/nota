@@ -1,6 +1,6 @@
 import * as Y from "yjs";
 import { extraOf, toStored } from "@/lib/extraFields";
-import { computeInvoice, validateInvoice, VAT_RATES, type Invoice, type InvoiceCorrection, type InvoiceLine, type InvoicePayment, type Party, type VatRate } from "./invoice";
+import { validateInvoice, VAT_RATES, type Invoice, type InvoiceCorrection, type InvoiceLine, type InvoicePayment, type Party, type VatRate } from "./invoice";
 
 /**
  * Wystawione faktury w Y.Doc (ADR-6). Mapa `studyInvoices`: id faktury → niezmienny rekord. Rekord po zapisie nie jest
@@ -9,9 +9,9 @@ import { computeInvoice, validateInvoice, VAT_RATES, type Invoice, type InvoiceC
  * albo ręczną zmianę. Poświadczeń KSeF tu nie ma i nie będzie.
  */
 
-export const INVOICES_ORIGIN = "invoices";
-export const INVOICES_MAX = 5000;
-export const XML_MAX_CHARS = 1_000_000;
+const INVOICES_ORIGIN = "invoices";
+const INVOICES_MAX = 5000;
+const XML_MAX_CHARS = 1_000_000;
 
 export interface InvoiceRecord {
   id: string;
@@ -118,7 +118,7 @@ export async function verifyRecord(r: InvoiceRecord): Promise<boolean> {
 }
 
 /** Klucz mapy, którego rekord jest nieczytelny, i numer, jeśli dało się go odczytać. */
-export interface DamagedRecord {
+interface DamagedRecord {
   key: string;
   number?: string;
 }
@@ -201,5 +201,3 @@ export function createYInvoices(doc: Y.Doc) {
   return { all, damaged, numbers, get, subscribe, add, dump, mergeDump };
 }
 
-/** Suma brutto faktury w groszach (do list). */
-export const recordGross = (r: InvoiceRecord): number => computeInvoice(r.invoice).gross;

@@ -3,7 +3,7 @@
  * LCS (programowanie dynamiczne) na tokenach. Notatki bywają długie, więc powyżej
  * `MAX_CELLS` porównań przechodzimy na tokeny-linie — wynik zgrubny, ale bez zamrożenia karty.
  */
-export type DiffOp = { type: "eq" | "del" | "ins"; text: string };
+type DiffOp = { type: "eq" | "del" | "ins"; text: string };
 
 const MAX_CELLS = 2_000_000;
 
@@ -82,11 +82,11 @@ export function wordChanges(before: string, after: string): { added: number; rem
 }
 
 /** Akapity: bloki rozdzielone pustą linią. */
-export function splitParagraphs(text: string): string[] {
+function splitParagraphs(text: string): string[] {
   return text.split(/\n\s*\n/).map((p) => p.replace(/^\n+|\n+$/g, ""));
 }
 
-export type ParagraphHunk = { kind: "same"; text: string } | { kind: "changed"; current: string[]; version: string[] };
+type ParagraphHunk = { kind: "same"; text: string } | { kind: "changed"; current: string[]; version: string[] };
 
 /**
  * Akapity bieżącej treści i wersji ułożone obok siebie: wspólne i zmienione bloki.

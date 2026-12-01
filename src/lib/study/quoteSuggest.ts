@@ -8,7 +8,7 @@ import type { QuoteKind } from "./jobs";
  * Czyste funkcje nad cennikami z `pricingStore.ts`; formularz tylko je woła.
  */
 
-export interface PriceChip {
+interface PriceChip {
   name: string;
   price: number;
 }

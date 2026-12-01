@@ -13,7 +13,7 @@ import { APPEARANCE } from "@/lib/storage/names";
 export type FrameColorId = "theme" | "graphite" | "copper" | "blue" | "green" | "violet" | "rose";
 export type FrameSurfaceId = "theme" | "warm" | "mint" | "sky" | "lavender" | "rose";
 
-export interface FrameLook {
+interface FrameLook {
   color: FrameColorId;
   surface: FrameSurfaceId;
 }
@@ -39,7 +39,7 @@ export const FRAME_SURFACES: Record<FrameSurfaceId, { label: string; light: stri
   rose: { label: "Różowe", light: "oklch(0.9750 0.0200 15)", dark: "oklch(0.2700 0.0400 15)" },
 };
 
-export const DEFAULT_FRAME_LOOK: FrameLook = { color: "theme", surface: "theme" };
+const DEFAULT_FRAME_LOOK: FrameLook = { color: "theme", surface: "theme" };
 
 const isColor = (v: unknown): v is FrameColorId => typeof v === "string" && v in FRAME_COLORS;
 const isSurface = (v: unknown): v is FrameSurfaceId => typeof v === "string" && v in FRAME_SURFACES;

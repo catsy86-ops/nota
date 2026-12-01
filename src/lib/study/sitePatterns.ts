@@ -75,7 +75,7 @@ export const sitePatternsStore = createPersistedStore<SitePattern[]>(PRACA.siteP
 });
 export const useSitePatterns = () => sitePatternsStore.use();
 
-export type SavePatternResult = { ok: false } | { ok: true; replaced: SitePattern | null };
+type SavePatternResult = { ok: false } | { ok: true; replaced: SitePattern | null };
 
 /**
  * Zapis wzorca; ta sama nazwa (bez wielkości liter) zastępuje stary na jego miejscu na liście, a wynik oddaje

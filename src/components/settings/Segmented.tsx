@@ -5,7 +5,7 @@ import { spring } from "@/lib/motion";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 
-export interface SegmentedOption<T extends string> {
+interface SegmentedOption<T extends string> {
   value: T;
   label: string;
   /** Bez ikony pozycja to sam tekst (krótkie wartości, np. „5 min”). */

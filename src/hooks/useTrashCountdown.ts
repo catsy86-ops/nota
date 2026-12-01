@@ -5,7 +5,7 @@ import { subscribeHourlyTick } from "@/lib/hourlyTicker";
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
-export interface TrashCountdown {
+interface TrashCountdown {
   days: number;
   urgent: boolean;
   label: string;

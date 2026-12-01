@@ -10,8 +10,8 @@ export interface WeightEntry {
   extra?: Record<string, unknown>;
 }
 
-export const WEIGHT_MIN_KG = 20;
-export const WEIGHT_MAX_KG = 300;
+const WEIGHT_MIN_KG = 20;
+const WEIGHT_MAX_KG = 300;
 /** Ile dni wstecz można zapisać — bez tego kopia z daleka wypełniłaby historię śmieciami. */
 export const WEIGHT_MAX_ENTRIES = 1000;
 

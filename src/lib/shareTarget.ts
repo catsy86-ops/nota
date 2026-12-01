@@ -14,9 +14,9 @@ const DEDUP_WINDOW_MS = 60_000;
 
 export const MAX_TITLE = 200;
 export const MAX_TEXT = 20_000;
-export const MAX_URL = 2_000;
+const MAX_URL = 2_000;
 
-export interface SharedNote {
+interface SharedNote {
   title: string;
   content: string;
 }

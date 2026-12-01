@@ -3,7 +3,7 @@ import { logDiag } from "@/lib/diagnostics";
 
 export type ActionKind = "trash" | "archive" | "bulk";
 
-export interface ActionEntry {
+interface ActionEntry {
   id: string;
   kind: ActionKind;
   /** short label, e.g. note title or "3 notatki" */

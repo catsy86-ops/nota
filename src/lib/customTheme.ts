@@ -14,7 +14,7 @@ import { APPEARANCE } from "@/lib/storage/names";
  */
 export type Group = "paper" | "tile" | "accent";
 
-export interface CustomTheme {
+interface CustomTheme {
   skin: Skin;
   /** Odcień 0–359 dla każdej grupy. */
   hues: Record<Group, number>;
@@ -88,7 +88,7 @@ function isTheme(v: unknown): v is CustomTheme {
   return isSkin(t.skin) && !!t.hues && isHue(t.hues.paper) && isHue(t.hues.tile) && isHue(t.hues.accent);
 }
 
-export const customThemeStore = createPersistedStore<CustomTheme | null>(APPEARANCE.customTheme, null, {
+const customThemeStore = createPersistedStore<CustomTheme | null>(APPEARANCE.customTheme, null, {
   merge: (defaults, stored) => (isTheme(stored) ? stored : defaults),
 });
 // Po zapisie (także z innej karty) od razu przeliczyć tokeny; osobno, nie w `onChange`, bo ten
@@ -106,7 +106,7 @@ const VARS: Record<Group, string> = { paper: "--background", tile: "--card", acc
 const TOKENS_NEEDED = ["foreground", "muted-foreground", "destructive-ink", "primary-foreground", "background", "card", "primary"];
 
 /** Tokeny bieżącego malowania (po `applyCustomTheme` mogą być już nadpisane — dlatego czyta się je po wyczyszczeniu). */
-export function readBaseTokens(style: CSSStyleDeclaration): Tokens {
+function readBaseTokens(style: CSSStyleDeclaration): Tokens {
   const out: Tokens = {};
   for (const name of TOKENS_NEEDED) {
     const parsed = parseOklch(style.getPropertyValue(`--${name}`).trim());

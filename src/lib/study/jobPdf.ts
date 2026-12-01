@@ -17,7 +17,7 @@ export const jobDonePdfName = (site: string) => pdfFileName("Potwierdzenie wykon
 const qty = (n: number) => n.toLocaleString("pl-PL", { maximumFractionDigits: 2 });
 const shortDate = (at: number) => new Date(at).toLocaleDateString("pl-PL", { day: "2-digit", month: "2-digit", year: "numeric" });
 
-export interface PdfClient {
+interface PdfClient {
   name?: string;
   nip?: string;
   address?: string;

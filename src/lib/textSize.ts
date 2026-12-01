@@ -48,7 +48,5 @@ const store = createPersistedStore<number>(APPEARANCE.textSize, DEFAULT_TEXT_SIZ
 applyToDom(store.get());
 
 export const useTextSizeStep = () => store.use();
-export const getTextSizeStep = () => store.get();
-export const setTextSizeStep = (step: number) => store.set(cleanTextSizeStep(step));
 export const changeTextSize = (delta: number) => store.set(nextTextSizeStep(store.get(), delta));
 export const resetTextSize = () => store.set(DEFAULT_TEXT_SIZE_STEP);

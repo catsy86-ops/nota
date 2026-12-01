@@ -6,7 +6,7 @@ import { cleanGeo, type GeoPoint } from "@/lib/study/geo";
  * a błąd w strukturze daje pusty wynik zamiast wyjątku. HEIC i PNG: brak danych (czas z pliku).
  */
 
-export interface ExifInfo {
+interface ExifInfo {
   /** Moment zrobienia (ms). Bez strefy w pliku — czas lokalny tego urządzenia. */
   taken?: number;
   geo?: GeoPoint;

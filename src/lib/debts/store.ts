@@ -54,7 +54,7 @@ function withPlans<T>(fn: () => T): T {
   return out;
 }
 
-export interface NewPlanInput {
+interface NewPlanInput {
   entryId: string;
   count: number;
   day: number;
@@ -129,7 +129,7 @@ export function getDebts(): DebtEntry[] {
   return yDebts.get();
 }
 
-export interface NewDebtInput {
+interface NewDebtInput {
   person: string;
   kind: DebtKind;
   /** Kwota w groszach — już sprawdzona przez `parseAmount`. */

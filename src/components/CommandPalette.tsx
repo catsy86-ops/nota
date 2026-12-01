@@ -46,14 +46,6 @@ const NOTE_LIMIT = 30;
 /** 5.1: tyle ostatnio otwieranych notatek pokazuje pusta paleta. */
 const RECENT_NOTES = 10;
 
-export interface CommandAction {
-  id: string;
-  label: string;
-  hint?: string;
-  icon: React.ElementType;
-  run: () => void;
-}
-
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;

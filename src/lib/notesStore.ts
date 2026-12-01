@@ -23,7 +23,7 @@ function parse<T>(raw: string | null, fallback: T): T {
   }
 }
 
-export interface Snapshot {
+interface Snapshot {
   notes: Note[];
   labels: string[];
   folders: Folder[];

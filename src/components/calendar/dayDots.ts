@@ -1,10 +1,10 @@
 import { isOverdueOccurrence } from "@/lib/dueTerms";
 import type { Occurrence } from "@/lib/reminderOccurrences";
 
-export type DotKind = "overdue" | "saved" | "forecast";
+type DotKind = "overdue" | "saved" | "forecast";
 
 /** Jedna kropka w wąskiej komórce dnia: jedna notatka, niezależnie od liczby jej wystąpień tego dnia. */
-export interface DayDot {
+interface DayDot {
   noteId: string;
   kind: DotKind;
   /** Ile wystąpień tej notatki przypada na ten dzień (seria co godzinę = kilka). */

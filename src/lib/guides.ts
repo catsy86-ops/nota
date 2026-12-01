@@ -125,9 +125,9 @@ export const TOUR_SEEN_KEY = POWLOKA.tourSeen;
 /** Przewodniki działów i podpowiedzi: `{ "work": 1, "shifts-hint": 1 }`. */
 export const GUIDES_SEEN_KEY = POWLOKA.guidesSeen;
 /** Ustawione w testach, które sprawdzają samo pokazywanie się podpowiedzi. */
-export const GUIDES_FORCE_KEY = POWLOKA.guidesForce;
+const GUIDES_FORCE_KEY = POWLOKA.guidesForce;
 
-export type GuideId = "work" | "shifts-hint";
+type GuideId = "work" | "shifts-hint";
 
 function readSeen(): Record<string, unknown> {
   try {

@@ -1,7 +1,7 @@
 import { LABEL_SEP } from "@/lib/labelTree";
 
 /** Jeden okruszek nad tytułem (nowy plan 5.8): nazwa i cel przejścia. */
-export interface Crumb {
+interface Crumb {
   label: string;
   target: { kind: "folder"; id: string } | { kind: "label"; label: string };
 }

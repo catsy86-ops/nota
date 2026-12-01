@@ -7,7 +7,7 @@ import { foldName } from "@/lib/study/siteKey";
  * o tym tekście. `words` — inne słowa, którymi ludzie tego szukają. Test
  * `settingsIndex.test.ts` pilnuje, żeby każdy tytuł nadal był w kodzie Ustawień.
  */
-export interface SettingsEntry {
+interface SettingsEntry {
   title: string;
   tab: SettingsTab;
   words?: string;

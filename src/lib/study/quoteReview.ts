@@ -8,13 +8,13 @@ import { quoteState, type QuoteState } from "./quoteDoc";
  * `acceptedAt`, `rejectedAt`); wycena przyjęta w tym miesiącu liczy się do przyjętych także, gdy wysłano ją wcześniej.
  */
 
-export interface MonthBucket {
+interface MonthBucket {
   count: number;
   /** Suma kwot do zapłaty wycen z tego koszyka (zł). */
   total: number;
 }
 
-export interface QuoteReview {
+interface QuoteReview {
   month: string;
   sent: MonthBucket;
   accepted: MonthBucket;

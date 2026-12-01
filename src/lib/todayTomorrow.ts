@@ -5,7 +5,7 @@ import { pluralPl } from "@/lib/plural";
  * Dziś 2.2: wieczorem podgląd jutra na karcie zmiany — „Jutro: R 06:00–14:00 · 2 terminy”.
  * Godzina startu to godzina wieczornego przypomnienia o Grafiku (`readEveningNudgeTime`), a bez niego 18:00.
  */
-export const TOMORROW_DEFAULT_FROM = "18:00";
+const TOMORROW_DEFAULT_FROM = "18:00";
 
 /** Czy już pora na podgląd jutra (od `from`, „HH:mm”, do północy). */
 export function isTomorrowPreviewTime(now: Date, from: string | null): boolean {

@@ -32,8 +32,8 @@ export interface SavedView {
   createdAt: number;
 }
 
-export const MAX_VIEWS = 30;
-export const MAX_VIEW_NAME = 40;
+const MAX_VIEWS = 30;
+const MAX_VIEW_NAME = 40;
 
 const LAYOUTS: readonly Layout[] = ["masonry", "grid", "list", "board", "table", "gallery"];
 const SORTS = ["updated", "created", "opened", "title", "color", "priority", "manual"] as const;

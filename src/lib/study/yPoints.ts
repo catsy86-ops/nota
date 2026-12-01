@@ -9,7 +9,7 @@ import { mergeStored } from "@/lib/extraFields";
  * Osobno od `yStudy.ts` (paczka startowa) — ładuje się z kartą budowy.
  */
 
-export const POINTS_ORIGIN = "points";
+const POINTS_ORIGIN = "points";
 const SEP = "\u0001";
 const roomKey = (site: string, id: string) => ["r", site, id].join(SEP);
 const pointKey = (site: string, id: string) => ["p", site, id].join(SEP);
@@ -19,7 +19,7 @@ export interface SitePoints {
   points: WaterPoint[];
 }
 
-export interface PointsDump {
+interface PointsDump {
   sites: Record<string, SitePoints>;
 }
 

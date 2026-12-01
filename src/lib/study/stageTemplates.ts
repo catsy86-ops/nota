@@ -7,7 +7,7 @@ import type { SiteStage } from "./stages";
  * etap własny dostaje szablon po słowie w nazwie („próba”, „zakrycie”…), inaczej — żadnego.
  */
 
-export interface StageTemplate {
+interface StageTemplate {
   /** Punkty do potwierdzenia w opisie wpisu. */
   checklist: string[];
   /** Co sfotografować na tym etapie. */
@@ -38,7 +38,7 @@ export function stageTemplate(stage: Pick<SiteStage, "id" | "name">): StageTempl
 }
 
 /** Linia punktu w opisie wpisu. */
-export const checkLine = (item: string) => `✓ ${item}`;
+const checkLine = (item: string) => `✓ ${item}`;
 
 /** Dopisuje punkt jako osobną linię albo go usuwa, gdy już jest (przełącznik). */
 export function toggleCheckLine(text: string, item: string): string {

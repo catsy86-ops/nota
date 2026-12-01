@@ -25,7 +25,7 @@ const BrainTrainingCard = lazy(() => import("@/components/review/BrainTrainingCa
 const TodayPersonalRows = lazy(() => import("@/components/review/TodayPersonalRows").then((m) => ({ default: m.TodayPersonalRows })));
 const WeeklyReviewCard = lazy(() => import("@/components/review/WeeklyReviewCard").then((m) => ({ default: m.WeeklyReviewCard })));
 
-export interface TodayCardsProps {
+interface TodayCardsProps {
   /** Wyszukiwanie w toku — karty Dziś chowają się, jak dotąd. */
   searching: boolean;
   go: ReturnType<typeof useViewRoute>["go"];

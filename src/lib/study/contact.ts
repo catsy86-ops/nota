@@ -50,7 +50,7 @@ export const hasContactPicker = (): boolean => {
   return typeof (navigator as ContactsAPINavigator).contacts?.select === "function";
 };
 
-export interface PickedContact {
+interface PickedContact {
   /** Numer telefonu pierwszego numeru kontaktu. */
   tel: string;
   /** Imię i nazwisko z kontaktu (do pola, jeśli puste). */

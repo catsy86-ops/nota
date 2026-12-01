@@ -11,7 +11,7 @@ import { exportMileageCSV, monthEntries, type MileageEntry } from "./mileage";
  * hasło właściciel przekazuje księgowej osobno. Biblioteka `@zip.js/zip.js` ładuje się dopiero przy eksporcie.
  */
 
-export interface AccountantInput {
+interface AccountantInput {
   /** „2026-11”. */
   monthKey: string;
   invoices: readonly InvoiceRecord[];
@@ -25,7 +25,7 @@ const zl = (grosze: number) => (grosze / 100).toFixed(2).replace(".", ",");
 const csv = (rows: readonly (readonly (string | number)[])[]) => "﻿" + rows.map((r) => r.map(cell).join(";")).join("\r\n") + "\r\n";
 
 /** „RRRR-MM” z poprawnym miesiącem. */
-export const isMonthKey = (key: string) => /^\d{4}-(0[1-9]|1[0-2])$/.test(key);
+const isMonthKey = (key: string) => /^\d{4}-(0[1-9]|1[0-2])$/.test(key);
 
 /** Nazwa pliku faktury bez powtórzeń: różne numery mogą dać tę samą nazwę („FV/1” i „FV-1”) — wtedy „-2”, „-3”… */
 function uniqueNames(list: readonly InvoiceRecord[]): Map<string, string> {
@@ -48,7 +48,7 @@ export function monthInvoices(invoices: readonly InvoiceRecord[], monthKey: stri
     .sort((a, b) => a.invoice.issueDate.localeCompare(b.invoice.issueDate) || a.issuedAt - b.issuedAt);
 }
 
-export interface AccountantPlan {
+interface AccountantPlan {
   invoices: InvoiceRecord[];
   trips: MileageEntry[];
   /** Pliki tekstowe paczki (rejestr, XML, kilometrówka); PDF-y powstają w `buildAccountantZip`. */

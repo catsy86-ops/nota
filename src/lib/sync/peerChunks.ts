@@ -13,7 +13,7 @@ import { classify, newGuardState, type GuardLimits } from "@/lib/sync/peerGuard"
  * Ramka: `[100, 1, id(4), index(4), total(4), payload]` — 100 to typ (varuint, jeden bajt), 1 to wersja formatu.
  */
 
-export const CHUNK_TYPE = 100;
+const CHUNK_TYPE = 100;
 const CHUNK_V = 1;
 const HEADER = 14;
 export const CHUNK_SIZE = 64 * 1024;
@@ -47,13 +47,13 @@ export function encodeChunks(msg: Uint8Array, id: number, size = CHUNK_SIZE): Ui
   return out;
 }
 
-export interface AssemblerLimits {
+interface AssemblerLimits {
   /** Największa złożona wiadomość (bajty); większa → `close`. */
   maxBytes: number;
   now?: () => number;
 }
 
-export type AssembleResult = { kind: "pass"; data: Uint8Array } | { kind: "wait" } | { kind: "close"; reason: string };
+type AssembleResult = { kind: "pass"; data: Uint8Array } | { kind: "wait" } | { kind: "close"; reason: string };
 
 /**
  * Składanie ramek jednego połączenia. Zwraca `pass` ze zwykłą albo złożoną wiadomością, `wait` dla ramki w trakcie,

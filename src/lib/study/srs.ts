@@ -33,9 +33,9 @@ export interface ReviewCard {
   state?: number;
 }
 
-export const EASE_START = 2.5;
+const EASE_START = 2.5;
 export const EASE_MIN = 1.3;
-export const EASE_MAX = 5;
+const EASE_MAX = 5;
 /** Najdłuższy odstęp — po pół roku pytanie i tak warto zobaczyć. */
 export const INTERVAL_MAX = 180;
 

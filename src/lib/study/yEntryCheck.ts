@@ -8,7 +8,7 @@ import { cleanCheckItems, cleanRecord, DEFAULT_CHECK_ITEMS, isRecordKey, keepFro
  * startowej, a lista ładuje się dopiero z Dziennikiem.
  */
 
-export const ENTRY_CHECK_ORIGIN = "entry-check";
+const ENTRY_CHECK_ORIGIN = "entry-check";
 const ITEMS_KEY = "items";
 
 export interface EntryCheckState {
@@ -20,7 +20,7 @@ export interface EntryCheckState {
   records: ReadonlyMap<string, CheckRecord>;
 }
 
-export interface EntryCheckDump {
+interface EntryCheckDump {
   items?: CheckItem[];
   records: CheckRecord[];
 }

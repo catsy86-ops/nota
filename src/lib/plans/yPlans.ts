@@ -16,7 +16,7 @@ import { mergeStored } from "@/lib/extraFields";
  * żeby zmiana nazwy na telefonie nie nadpisała kalibracji z komputera.
  */
 
-export const PLANS_ORIGIN = "plans";
+const PLANS_ORIGIN = "plans";
 /** Scalanie kopii — osobny origin, więc nie trafia na stos „Cofnij”. */
 const IMPORT_ORIGIN = "plans-import";
 const SEP = "\u0001";
@@ -43,7 +43,7 @@ export interface PlanData {
 /** Wszystko, co należy do analizy — do „Cofnij” po usunięciu i do kopii. */
 export type PlanEntries = Record<string, unknown>;
 
-export interface PlansDump {
+interface PlansDump {
   entries: PlanEntries;
 }
 
@@ -264,4 +264,3 @@ export function createYPlans(doc: Y.Doc) {
   return { list, get, subscribe, history, createProject, updateProject, setCalibration, setColors, save, remove, removeProject, restore, dump, mergeDump };
 }
 
-export type YPlans = ReturnType<typeof createYPlans>;

@@ -40,7 +40,7 @@ export interface Receivable {
   overdueDays: number;
 }
 
-export interface ReceivablesInput {
+interface ReceivablesInput {
   now: number;
   /** Zestawienia budów (`billingStatement`) — liczy je wywołujący, bo potrzebują godzin z Grafiku. */
   statements?: ReadonlyMap<string, BillingStatement>;

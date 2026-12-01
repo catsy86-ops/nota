@@ -18,9 +18,9 @@ export function normalizeOcrText(raw: string): string {
     .trim();
 }
 
-export type DiameterForm = "Ø" | "DN" | "dim" | "guess";
+type DiameterForm = "Ø" | "DN" | "dim" | "guess";
 
-export interface ParsedDiameter {
+interface ParsedDiameter {
   mm: number;
   form: DiameterForm;
   /** 0–1: „Ø16” i „DN25” pewne, „16x2” prawie, „016” to zgadywanie z listy typowych średnic. */
@@ -78,7 +78,7 @@ export function parseSymbolCode(raw: string): SymbolType | null {
   return null;
 }
 
-export interface OcrMeaning {
+interface OcrMeaning {
   diameter: ParsedDiameter | null;
   system: SystemType | null;
   symbol: SymbolType | null;

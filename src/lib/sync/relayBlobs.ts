@@ -22,7 +22,7 @@ const MAX_HEADER_BYTES = 1024;
 
 export type BlobImages = Pick<ImageStore, "has" | "get" | "putBytes">;
 
-export interface RelayBlobsOptions {
+interface RelayBlobsOptions {
   baseUrl: string;
   keys: RelayKeys;
   /** Hashe obrazów, które notatki wskazują (`yjsStore.syncableRefs()`). */
@@ -35,7 +35,7 @@ export interface RelayBlobsOptions {
   canSend?: () => boolean;
 }
 
-export interface BlobSyncResult {
+interface BlobSyncResult {
   uploaded: number;
   downloaded: number;
   failed: number;

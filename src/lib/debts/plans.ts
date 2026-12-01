@@ -24,7 +24,7 @@ export interface DebtPlan {
   extra?: Record<string, unknown>;
 }
 
-export const DEBT_PLAN_V = 1;
+const DEBT_PLAN_V = 1;
 export const PLAN_MIN_RATES = 2;
 export const PLAN_MAX_RATES = 60;
 const PLAN_KNOWN = ["id", "entryId", "count", "day", "first", "created"] as const;
@@ -130,7 +130,7 @@ export function planState(plan: DebtPlan, entries: readonly DebtEntry[], today =
   return { total, amounts, paid, done, partial, next, overdue, finished };
 }
 
-export interface OverdueRate { planId: string; person: string; k: number; count: number; toPay: number; daysLate: number }
+interface OverdueRate { planId: string; person: string; k: number; count: number; toPay: number; daysLate: number }
 
 /** L2.4: najstarsza zaległa rata każdego planu (termin < dziś), od najdłużej zaległej. */
 export function overdueRates(plans: readonly DebtPlan[], entries: readonly DebtEntry[], today = localDayKey()): OverdueRate[] {
@@ -148,7 +148,7 @@ export function overdueRates(plans: readonly DebtPlan[], entries: readonly DebtE
 /** Identyfikator spłaty raty `k` — wyliczony, więc dwa telefony stukające naraz zapisują jeden wpis. */
 export const rateEntryId = (planId: string, k: number) => `dr-${planId}-${k}`;
 
-export interface PlanNote {
+interface PlanNote {
   reminder: number | null;
   reminderBase?: number;
   reminderRepeat?: ReminderRepeat;
@@ -156,7 +156,7 @@ export interface PlanNote {
   trashed?: boolean;
 }
 
-export type PlanNotePatch = { reminder: null } | { reminder: number; reminderDay: number; reminderBase: undefined };
+type PlanNotePatch = { reminder: null } | { reminder: number; reminderDay: number; reminderBase: undefined };
 
 /**
  * Łatka terminu notatki planu albo `null`. Tylko notatka istniejąca, poza koszem i nadal miesięczna (starszy telefon

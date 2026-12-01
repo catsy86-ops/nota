@@ -847,3 +847,20 @@ W `Index.tsx` także: `openSettingsTab(tab)` dla pasków stanu danych i synchron
 - **Notatki, część 2 (2026-11-30):** `src/lib/convergence.notes2.prop.test.ts` — sesja edycji treści otwarta przez kilka kroków (`beginTextEdit`, zapis szkicu przez `patchNote`, `rebaseTextEdit` po zmianach peera, `endTextEdit`), przypomnienia z powtarzaniem, właściwości (definicje i wartości, usunięcie definicji), skarbiec na poziomie dokumentu (`lockNote`, `setVault`, `unlockNote` — szyfrogramy to atrapy, bez kryptografii) i scalenie stanu z pliku drugiego telefonu (`mergeSyncState(encodeSyncState())`). Niezmienniki: prywatna notatka bez jawnej treści i z szyfrogramem, treść = tekst współdzielony. Trzy przypadki obowiązkowe: edytor otwarty na A przy dopisku B, blokada na A przy zmianie treści na B, plik i potem zwykła wymiana. Bez znalezionych błędów; 500 przebiegów zielone. Sprawdzone, że zestaw widzi te operacje (celowo zepsuty niezmiennik pada w trzech testach). Zostaje: etykiety jako zbiór (D-Z1) i skarbiec z prawdziwym `privateNotes` (dwa telefony z kluczem).
 - **Ograniczenia i pułapki:** bez kroku `tick` (zegar) — działy dostają czas w operacji. Etykiety notatek jako jedna tablica (§6.3, decyzja D-Z1) zestaw jeszcze nie mierzy — notatki mają tylko starszy test `src/lib/yjs/convergence.prop.test.ts`. `fast-check` 4 trzyma błąd własności w `cause`, nie w `message` — asercja na `String(err.cause)`. Nowy plik testu, który importuje `yjs`, musi trafić na listę wyjątków w `eslint.config.js`.
 - **Commit:** `4e237132` (pomocnik i Długi), `861a4b5c` (remis Długów), `7fc76362` + `4ed98bcc` (Grafik i jego remis), `af18a84d` + `be1cb618` (Praca i remis dziennika), `af5a1542` (L1.2, A4.5, Z-11), 2026-11-26.
+
+## Jakość — knip: zależności, zbędne eksporty i martwy kod (A5.5, 2026-12-01)
+
+**Co robi.** Nic widocznego dla użytkownika. Kod ma mniej powierzchni: 486 eksportów i typów, których nikt spoza pliku nie używał, nie jest już eksportowanych, a 35 nieużywanych deklaracji zniknęło. Paczka zależy tylko od pakietów, które naprawdę importuje.
+
+**Gdzie jest.** `knip.json` (konfiguracja), `package.json` (bez `@tailwindcss/typography`, z `unified` i `y-protocols`), zmiany w ~370 plikach `src/` (samo słowo `export` albo usunięta deklaracja). Pełny raport i decyzje: `docs/zaleznosci-2026-11-25.md`, sekcja „knip”.
+
+**Jak działa.** `npx -y knip@5 --reporter json` daje listę eksportów nieużywanych poza plikiem (testy Vitest liczą się jako użycie). Słowo `export` zdjęte skryptem w miejscu wskazanym przez knip, potem `eslint` (`no-unused-vars`) pokazał deklaracje martwe także w pliku — te usunięte razem z komentarzem i osieroconymi importami. Re-eksporty w plikach zbiorczych (`import/index.ts`, `study/store.ts`, `useMotionPref.ts`) poprawione ręcznie.
+
+**Ograniczenia i pułapki.**
+- `src/components/ui/` pominięte: to API komponentów shadcn (np. `DialogPortal`), które może się przydać bez zmiany pliku.
+- Import dynamiczny przez `await import()` z odwołaniem do pola (`mod.currentShiftPresets`) knip widzi, ale skrypt zdjął eksport — przywrócony; typecheck to wyłapuje.
+- Nowe pliki, które wczytuje tylko CSS albo skrypt (fonty, dane OCR), dopisuj do `ignoreDependencies`, inaczej knip zgłosi je jako nieużywane.
+
+**Testy.** `npm run typecheck`, `eslint src` (0 błędów), pełny Vitest 657 plików / 4851 testów.
+
+**Commit.** (uzupełnić)

@@ -34,6 +34,3 @@ export const NOTE_ICONS = [
   "💰", "❤️", "🚀", "📚", "💻", "🧪", "🏋️", "🌱",
 ] as const;
 
-export function isNoteCover(v: unknown): v is NoteCover {
-  return typeof v === "string" && (NOTE_COVERS as readonly string[]).includes(v);
-}

@@ -19,7 +19,7 @@ export const V2_ONLY_RECENT_MS = 14 * DAY;
 /** Po tylu sekundach od połączenia obecność tylko w v2 oznacza starą wersję (zaktualizowane są w obu pokojach). */
 export const V2_ONLY_GRACE_MS = 60_000;
 
-export interface V2Window {
+interface V2Window {
   v2Until: number;
   /** Brak pola = zapis sprzed przedłużeń: początek to `v2Until − 30 dni`. */
   v2Start?: number | null;
@@ -43,7 +43,7 @@ export function extendV2Window(w: V2Window, oldDeviceSeenAt: number | null, now:
 // ── urządzenia widziane tylko w pokoju v2 ───────────────────────────────────
 
 /** Nazwa urządzenia → kiedy ostatnio było tylko w v2 (ms). Lokalnie, poza kopią. */
-export type V2OnlyMap = Record<string, number>;
+type V2OnlyMap = Record<string, number>;
 const V2_ONLY_MAX = 20;
 
 export function mergeV2Only(prev: V2OnlyMap, names: readonly string[], now: number): V2OnlyMap {

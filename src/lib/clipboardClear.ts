@@ -6,16 +6,16 @@
  */
 export const CLIPBOARD_CLEAR_MS = 60_000;
 
-export interface ClipboardLike {
+interface ClipboardLike {
   writeText(text: string): Promise<void>;
   readText?(): Promise<string>;
 }
-export interface PermissionsLike {
+interface PermissionsLike {
   query(desc: { name: string }): Promise<{ state: string }>;
 }
 
 /** Wynik czyszczenia: `cleared` — schowek opróżniony; `kept` — zmienił się, zostawiony; `failed` — przeglądarka odmówiła. */
-export type ClipboardClearResult = "cleared" | "kept" | "failed";
+type ClipboardClearResult = "cleared" | "kept" | "failed";
 
 export async function clearClipboardIfStill(
   value: string,

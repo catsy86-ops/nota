@@ -74,7 +74,7 @@ export function cleanMeal(raw: unknown): Meal | null {
   };
 }
 
-export const MEAL_KNOWN = ["id", "day", "time", "text", "kcal", "protein", "created"] as const;
+const MEAL_KNOWN = ["id", "day", "time", "text", "kcal", "protein", "created"] as const;
 export const GOALS_KNOWN = ["kcal", "protein"] as const;
 const withExtra = (raw: object, known: readonly string[]) => { const extra = extraOf(raw, known); return extra ? { extra } : {}; };
 
@@ -186,7 +186,7 @@ export interface MealFavorite extends MealTemplate {
   extra?: Record<string, unknown>;
 }
 
-export const FAVORITE_KNOWN = ["id", "text", "kcal", "protein", "created"] as const;
+const FAVORITE_KNOWN = ["id", "text", "kcal", "protein", "created"] as const;
 
 /** Id ulubionego z opisu (FNV-1a 32 bit, szesnastkowo): deterministyczne, bez losowania. */
 export function favoriteId(text: string): string {

@@ -110,7 +110,7 @@ export async function deleteRelayRoom(code: string, timeoutMs = 10_000): Promise
   }
 }
 
-export function getRelayView(): RelayView {
+function getRelayView(): RelayView {
   return view;
 }
 

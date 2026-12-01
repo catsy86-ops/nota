@@ -15,11 +15,11 @@ import { searchNotes, type SearchContext } from "@/lib/searchNotes";
  * (bez Reacta), więc ten sam wynik trafia do czytnika i do podglądu w edytorze.
  */
 
-export const QUERY_BLOCK_LANGUAGES = ["zapytanie", "query"] as const;
+const QUERY_BLOCK_LANGUAGES = ["zapytanie", "query"] as const;
 
-export const QUERY_BLOCK_LIMITS = { defaultRows: 25, maxRows: 100, defaultColumns: 3 } as const;
+const QUERY_BLOCK_LIMITS = { defaultRows: 25, maxRows: 100, defaultColumns: 3 } as const;
 
-export interface QueryBlockSpec {
+interface QueryBlockSpec {
   /** Zapytanie bez operatorów bloku — idzie do `searchNotes`. */
   query: string;
   /** Klucz sortowania z pliku (tytuł, zmiana, utworzono, termin albo nazwa pola); `null` = domyślnie. */
@@ -63,7 +63,7 @@ export function parseQueryBlock(source: string): QueryBlockSpec {
   return spec;
 }
 
-export interface QueryBlockResult {
+interface QueryBlockResult {
   rows: Note[];
   /** Ile notatek pasuje do zapytania (przed `limit:`). */
   total: number;
@@ -133,7 +133,7 @@ export function runQueryBlock(spec: QueryBlockSpec, notes: Note[], ctx: SearchCo
  * Dane dla podglądu w edytorze (CodeMirror nie ma Reacta ani kontekstu notatek). `NotesProvider` odświeża je przy
  * każdej zmianie; `version` rośnie, żeby widżet wiedział, że wynik jest nieaktualny.
  */
-export interface QueryBlockData {
+interface QueryBlockData {
   notes: Note[];
   folders: SearchContext["folders"];
   propDefs: PropDef[];

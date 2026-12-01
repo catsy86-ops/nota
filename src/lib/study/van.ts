@@ -12,7 +12,7 @@ export type VanUnit = "szt." | "m";
 export const VAN_UNITS: readonly VanUnit[] = ["szt.", "m"];
 export const VAN_NAME_MAX = 60;
 export const VAN_ITEMS_MAX = 120;
-export const VAN_CODE_MAX = 64;
+const VAN_CODE_MAX = 64;
 export const VAN_QTY_MAX = 100_000;
 
 export interface VanItem {
@@ -87,7 +87,7 @@ export function usedSince(item: Pick<VanItem, "name" | "unit">, journal: readonl
   return Math.round(sum * 100) / 100;
 }
 
-export interface VanStock {
+interface VanStock {
   item: VanItem;
   /** Stan teraz (może wyjść ujemny, gdy zużycie przekroczyło zapisany stan — wtedy pora na inwentaryzację). */
   qty: number;

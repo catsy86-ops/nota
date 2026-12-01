@@ -6,10 +6,10 @@ import { SYNC } from "@/lib/storage/names";
  * urządzenie wciąż się pojawia; ponowne włączenie przełącznika startuje licznik od nowa.
  */
 export const LEGACY_IDLE_MS = 30 * 24 * 60 * 60 * 1000;
-export const LEGACY_MAX_MS = 90 * 24 * 60 * 60 * 1000;
+const LEGACY_MAX_MS = 90 * 24 * 60 * 60 * 1000;
 const KEY = SYNC.legacyRoomIdle;
 
-export interface LegacyIdleState {
+interface LegacyIdleState {
   /** Chwila włączenia przełącznika (ms). */
   since: number;
   /** Ostatnie pojawienie się urządzenia w starym pokoju (ms), `null` = jeszcze nie. */

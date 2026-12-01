@@ -21,20 +21,20 @@ export interface IndexDoc {
   content: string;
 }
 
-export const FIELDS: (keyof Omit<IndexDoc, "id">)[] = ["title", "aliases", "labels", "checklist", "content"];
+const FIELDS: (keyof Omit<IndexDoc, "id">)[] = ["title", "aliases", "labels", "checklist", "content"];
 
 /** Waga pól przy trafności (BM25 per pole, sumowane). */
-export const BOOST: Record<(typeof FIELDS)[number], number> = { title: 4, aliases: 3, labels: 2, checklist: 1.5, content: 1 };
+const BOOST: Record<(typeof FIELDS)[number], number> = { title: 4, aliases: 3, labels: 2, checklist: 1.5, content: 1 };
 
 /**
  * Podział na słowa po zdjęciu ogonków: „Żółta, kartka” → `zolta`, `kartka`. Ten sam podział
  * dotyczy zapytania, więc „zolta” trafia w „żółta”, a „kupić” w „kupic”.
  */
-export function tokenize(text: string): string[] {
+function tokenize(text: string): string[] {
   return fold(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 }
 
-export type DocSource = Pick<Note, "id" | "title" | "content" | "labels" | "aliases" | "checklist">;
+type DocSource = Pick<Note, "id" | "title" | "content" | "labels" | "aliases" | "checklist">;
 
 export function toDoc(n: DocSource): IndexDoc {
   return {

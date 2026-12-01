@@ -10,7 +10,7 @@ import type { SiteHours } from "./siteHours";
  * Dodatnia różnica = wyszło drożej niż w wycenie. Czyste funkcje, nic nie jest zapisywane.
  */
 
-export interface QuoteVsActual {
+interface QuoteVsActual {
   quotedMaterial: number;
   /** Koszt zużytego materiału z cennika; `null` = żadna pozycja nie ma ceny. */
   usedMaterial: number | null;

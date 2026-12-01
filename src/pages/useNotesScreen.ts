@@ -24,7 +24,7 @@ import { repeatUpdate, toRule, type RepeatInput } from "@/lib/reminderRepeat";
  * Liczy to, co widać: filtr, tryb układu, sekcje (przypięte + grupy), `visibleNotes` w kolejności nawigacji klawiaturą
  * oraz wiersze Terminów. Bez stanu własnego — wszystko wynika z danych, trasy i `prefs`.
  */
-export interface NotesScreenArgs {
+interface NotesScreenArgs {
   notes: Note[];
   archivedNotes: Note[];
   trashedNotes: Note[];

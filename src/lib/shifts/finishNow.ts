@@ -8,8 +8,8 @@ import { haptic } from "@/lib/haptics";
  * „Teraz” w Grafiku i karty zmiany w Dziś (Dziś 2.1), żeby obie zapisywały koniec tak samo.
  */
 /** Odchylenie od planu, które da się uznać za „skończyłem teraz”: od 2 h wcześniej do 16 h później (S8 audytu — link z adresu nie zapisze tysięcy minut). */
-export const FINISH_EXTRA_MIN = -120;
-export const FINISH_EXTRA_MAX = 16 * 60;
+const FINISH_EXTRA_MIN = -120;
+const FINISH_EXTRA_MAX = 16 * 60;
 
 export function finishShiftNow(occ: ShiftOccurrence): void {
   const plannedEnd = occ.end.getTime() - (occ.entry.extraMin ?? 0) * 60_000;

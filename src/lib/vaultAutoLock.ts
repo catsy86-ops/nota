@@ -5,11 +5,10 @@ import { SIGNALS, SKARBIEC } from "@/lib/storage/names";
 
 /** Minuty bezczynności do automatycznej blokady; 0 = nigdy (do zamknięcia karty). */
 export const AUTOLOCK_CHOICES = [1, 5, 15, 30, 0] as const;
-export const DEFAULT_AUTOLOCK_MINUTES = 5;
+const DEFAULT_AUTOLOCK_MINUTES = 5;
 /** Ukrycie karty dłużej niż wybrany czas blokuje skarbiec. Domyślnie minuta; 0 = nie blokuj po ukryciu. */
 export const HIDDEN_LOCK_CHOICES = [1, 5, 15, 0] as const;
-export const DEFAULT_HIDDEN_LOCK_MINUTES = 1;
-export const HIDDEN_LOCK_MS = DEFAULT_HIDDEN_LOCK_MINUTES * 60_000;
+const DEFAULT_HIDDEN_LOCK_MINUTES = 1;
 
 const store = createPersistedStore<number>(SKARBIEC.autoLock, DEFAULT_AUTOLOCK_MINUTES, {
   merge: (def, stored) => ((AUTOLOCK_CHOICES as readonly number[]).includes(Number(stored)) ? Number(stored) : def),
@@ -34,7 +33,7 @@ export const PRIVACY_COVER_ATTR = "data-privacy-cover";
 const setCover = (on: boolean) => document.documentElement.toggleAttribute(PRIVACY_COVER_ATTR, on);
 
 /** Ostrzeżenie przed auto-blokadą (1.3 planu Skarbca): tyle sekund przed blokadą. */
-export const LOCK_WARN_MS = 30_000;
+const LOCK_WARN_MS = 30_000;
 
 const CHANNEL = SIGNALS.vaultChannel;
 

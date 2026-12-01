@@ -19,7 +19,7 @@ export const COMPRESS_MIN_BYTES = 1_000_000;
 
 export const canCompress = () => typeof CompressionStream !== "undefined" && typeof DecompressionStream !== "undefined";
 
-export interface CompressionMetadata {
+interface CompressionMetadata {
   version: number;
   timestamp: number;
   originalSize: number;

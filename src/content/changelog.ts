@@ -4,7 +4,7 @@
  */
 export const APP_VERSION = "2026.10.26";
 
-export interface ChangelogEntry {
+interface ChangelogEntry {
   version: string;
   items: string[];
 }

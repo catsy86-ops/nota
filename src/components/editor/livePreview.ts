@@ -298,7 +298,7 @@ const HEADING_LEVEL: Record<string, number> = {
   SetextHeading2: 2,
 };
 
-export interface LivePreview {
+interface LivePreview {
   /** Wszystkie dekoracje (styl i ukrycie). */
   decorations: DecorationSet;
   /** Tylko ukryte znaczniki — zbiór atomowy dla klawiatury. */
@@ -323,7 +323,7 @@ export function wikiTargetAt(state: EditorState, pos: number): string | null {
 }
 
 /** Numery linii, na których jest kursor albo zaznaczenie. Na nich znaczniki zostają widoczne. */
-export function activeLineNumbers(state: EditorState): Set<number> {
+function activeLineNumbers(state: EditorState): Set<number> {
   const lines = new Set<number>();
   for (const range of state.selection.ranges) {
     const first = state.doc.lineAt(range.from).number;
@@ -537,7 +537,7 @@ const livePreviewTheme = EditorView.baseTheme({
   },
 });
 
-export interface LivePreviewOptions {
+interface LivePreviewOptions {
   /** Klik na wyrenderowany `[[link]]` — dostaje tytuł notatki (jak `onWikiClick` w czytniku). */
   onWikiClick?: (title: string) => void;
 }

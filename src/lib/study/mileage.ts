@@ -15,13 +15,13 @@ export interface MileageEntry {
   calculatedDistance?: number; // podpowiedź: km w linii prostej × 1,3
 }
 
-export interface MileageMonth {
+interface MileageMonth {
   year: number;
   month: number;             // 1-12
   entries: MileageEntry[];
 }
 
-export const MILEAGE_RATE_DEFAULT = 0.65; // zł/km (domyślna stawka)
+const MILEAGE_RATE_DEFAULT = 0.65; // zł/km (domyślna stawka)
 export const MILEAGE_RATE_MAX = 20;
 export const MILEAGE_DISTANCE_MAX = 3000;
 export const MILEAGE_ENTRIES_MAX = 2000;

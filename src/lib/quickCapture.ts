@@ -8,7 +8,7 @@ import { parseNaturalDate } from "./parseNaturalDate";
  * i dopiero zaakceptowane tokeny są wycinane z tekstu.
  */
 
-export type CaptureField = "title" | "content";
+type CaptureField = "title" | "content";
 
 interface TokenBase {
   field: CaptureField;
@@ -38,7 +38,7 @@ export interface CaptureContext {
 }
 
 /** `!` = średni, `!!` = wysoki. */
-export const PRIORITY_BY_BANGS: Record<number, NotePriority> = { 1: "medium", 2: "high" };
+const PRIORITY_BY_BANGS: Record<number, NotePriority> = { 1: "medium", 2: "high" };
 
 const WORD_CHAR = /[\p{L}\p{N}_-]/u;
 
@@ -176,7 +176,7 @@ function scanField(text: string, field: CaptureField, ctx: CaptureContext): Capt
   return out.sort((a, b) => a.start - b.start);
 }
 
-export interface CaptureInput {
+interface CaptureInput {
   title: string;
   content: string;
 }
@@ -197,7 +197,7 @@ export function extractCapture(input: CaptureInput, ctx: CaptureContext): Captur
   });
 }
 
-export interface CaptureResult {
+interface CaptureResult {
   title: string;
   content: string;
   /** Etykiety do dodania (istniejące w kanonicznej pisowni, bez duplikatów). */

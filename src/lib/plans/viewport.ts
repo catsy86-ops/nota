@@ -10,8 +10,8 @@ export interface Viewport {
   ty: number;
 }
 
-export const SCALE_MIN = 0.02;
-export const SCALE_MAX = 8;
+const SCALE_MIN = 0.02;
+const SCALE_MAX = 8;
 
 const clampScale = (s: number) => Math.min(SCALE_MAX, Math.max(SCALE_MIN, s));
 

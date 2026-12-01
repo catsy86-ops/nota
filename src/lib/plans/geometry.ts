@@ -4,15 +4,6 @@ import type { PlanCalibration, PlanPoint } from "./model";
 
 export const distance = (a: PlanPoint, b: PlanPoint) => Math.hypot(b.x - a.x, b.y - a.y);
 
-/** Punkty z płaskiej listy `[x0, y0, x1, y1, …]`. */
-export function toPoints(pts: readonly number[]): PlanPoint[] {
-  const out: PlanPoint[] = [];
-  for (let i = 0; i + 1 < pts.length; i += 2) out.push({ x: pts[i], y: pts[i + 1] });
-  return out;
-}
-
-export const toFlat = (points: readonly PlanPoint[]): number[] => points.flatMap((p) => [p.x, p.y]);
-
 /** Długość polilinii w pikselach: suma odcinków. */
 export function polylineLength(pts: readonly number[]): number {
   let sum = 0;
@@ -38,10 +29,10 @@ export function distanceToPolyline(p: PlanPoint, pts: readonly number[]): number
 }
 
 /** Najkrótszy odcinek kalibracji (px) — krótszy daje zbyt duży błąd skali. */
-export const CALIBRATION_MIN_PX = 10;
-export const CALIBRATION_MAX_METERS = 10_000;
+const CALIBRATION_MIN_PX = 10;
+const CALIBRATION_MAX_METERS = 10_000;
 
-export type CalibrationError = "short" | "meters";
+type CalibrationError = "short" | "meters";
 
 /** Sprawdza kalibrację przed zapisem; `null` = poprawna. */
 export function calibrationError(a: PlanPoint, b: PlanPoint, meters: number): CalibrationError | null {
@@ -58,9 +49,9 @@ export function metersPerPixel(cal: PlanCalibration | null | undefined): number 
   return cal.meters / px;
 }
 
-export type MeasurementStatus = "confirmed" | "estimated" | "noScale";
+type MeasurementStatus = "confirmed" | "estimated" | "noScale";
 
-export interface RouteMeasure {
+interface RouteMeasure {
   lengthPixels: number;
   /** `null` = bez skali — długości w metrach nie ma i nie wolno jej zgadywać. */
   lengthMeters: number | null;

@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { cardVariant } from "@/components/ui/card";
 
-export interface CameraPointOption {
+interface CameraPointOption {
   id: string;
   label: string;
 }

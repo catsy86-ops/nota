@@ -11,7 +11,7 @@ const BOX_CHECKED = new Set(["☑", "☒", "✓", "✔", "✅"]);
 const BULLET_RE = /^(?:[-*+•▪◦·‣⁃§➢➤►–]\s+|o\t\s*|\d{1,3}[.)]\s+)/;
 
 /** Każda niepusta linia to jedna pozycja; znaczniki list zdejmowane, `- [x] coś` odhaczone. */
-export function parseChecklistLines(text: string): Omit<ChecklistItem, "id">[] {
+function parseChecklistLines(text: string): Omit<ChecklistItem, "id">[] {
   const out: Omit<ChecklistItem, "id">[] = text.split(/\r?\n/).filter((l) => l.trim()).map((raw) => {
     // Wcięta linia (2+ spacje albo tabulator) to podzadanie poprzedniej pozycji.
     const indented = /^(?: {2,}|\t)/.test(raw);

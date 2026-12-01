@@ -7,7 +7,7 @@ import { ReminderToast } from "@/components/ReminderToast";
 import { pluralPl } from "@/lib/plural";
 import { DZIEN } from "@/lib/storage/names";
 
-export interface DailyWeeklyNudgePrefs {
+interface DailyWeeklyNudgePrefs {
   todayReminderHours: number;
   todayReminderTime: string;
   weekReminderTime: string;

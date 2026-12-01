@@ -1,7 +1,7 @@
 // Źródło prawdy skrótów (plan 3.8): ta sama tabela w ShortcutsDialog i w podpowiedziach (`HoverTip`).
 import { MOD_KEY } from "@/lib/platform";
 
-export interface ShortcutGroup {
+interface ShortcutGroup {
   heading: string;
   items: { keys: string[]; label: string }[];
 }

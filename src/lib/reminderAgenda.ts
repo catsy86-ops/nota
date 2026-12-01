@@ -12,7 +12,7 @@ export type AgendaGroupKey = "overdue" | "missed" | "today" | "week" | "later";
  * Zaległe starsze niż tyle wpada do „Przegapione”: serwer push odrzuca spóźnienie powyżej godziny
  * (push-server/core.js), więc ich już nie dośle. W aplikacji nadal odpalają się, gdy jest otwarta.
  */
-export const MISSED_AFTER_MS = 60 * 60 * 1000;
+const MISSED_AFTER_MS = 60 * 60 * 1000;
 
 export interface AgendaGroup {
   key: AgendaGroupKey;

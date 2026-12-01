@@ -62,7 +62,7 @@ export function leaveBalance(data: ShiftData, year: number, today: Date): LeaveB
   return balance;
 }
 
-export interface YearMonthRow {
+interface YearMonthRow {
   /** 0–11. */
   month: number;
   minutes: number;
@@ -75,7 +75,7 @@ export interface YearMonthRow {
   earnings: number;
 }
 
-export interface YearSummary {
+interface YearSummary {
   year: number;
   months: YearMonthRow[];
   total: Omit<YearMonthRow, "month">;

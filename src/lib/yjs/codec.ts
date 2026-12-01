@@ -24,7 +24,7 @@ export type YFolder = Y.Map<unknown>;
 export type YChecklistItem = Y.Map<unknown>;
 export type ImagesById = Record<string, string[]>;
 /** Wspólna pusta lista — stabilna tożsamość dla notatek bez obrazów. */
-export const NO_IMAGES: string[] = [];
+const NO_IMAGES: string[] = [];
 
 /**
  * Do dokumentu trafiają wyłącznie klucze. Data URL tutaj to błąd wołającego
@@ -166,9 +166,9 @@ export function applyChecklistDiff(y: YNote, next: ChecklistItem[]) {
 }
 
 /** Wartości właściwości notatki: `Y.Map` klucz (id definicji) → skalar. Brak mapy = brak wartości. */
-export type YProps = Y.Map<unknown>;
+type YProps = Y.Map<unknown>;
 
-export function yPropsFromPlain(props: NoteProps): YProps {
+function yPropsFromPlain(props: NoteProps): YProps {
   const map: YProps = new Y.Map();
   for (const [key, value] of Object.entries(props)) map.set(key, value);
   return map;
@@ -190,7 +190,7 @@ export function applyPropsDiff(y: YNote, next: NoteProps) {
   }
 }
 
-export function plainPropsFromY(value: unknown): NoteProps {
+function plainPropsFromY(value: unknown): NoteProps {
   if (!(value instanceof Y.Map)) return {};
   return cleanNoteProps(Object.fromEntries(value.entries()));
 }
@@ -211,7 +211,7 @@ export function plainPropDefFromY(id: string, y: YPropDef): PropDef | null {
   return cleanPropDef({ id, name: y.get("name"), type: y.get("type"), options: y.get("options"), order: y.get("order") });
 }
 
-export const NO_ATTACHMENTS: Attachment[] = [];
+const NO_ATTACHMENTS: Attachment[] = [];
 
 /** Manifest z dokumentu (może pochodzić od peera) → zwalidowana lista; brak = stała pusta tablica. */
 export function plainAttachments(raw: unknown): Attachment[] {
@@ -225,11 +225,11 @@ export const PRIVATE_FIELDS = ["title", "content", "checklist", "labels", "image
 /** Metadane notatki prywatnej (V-3, krok 3): idą do szyfrogramu, gdy format na to pozwala. */
 export const PRIVATE_META = ["color", "folderId", "parentId", "icon"] as const;
 export type PrivateFields = Partial<Pick<Note, (typeof PRIVATE_FIELDS)[number] | (typeof PRIVATE_META)[number]>>;
-export const NO_CHECKLIST: ChecklistItem[] = [];
-export const NO_LABELS: string[] = [];
+const NO_CHECKLIST: ChecklistItem[] = [];
+const NO_LABELS: string[] = [];
 
 /** Notatka z poprawnym szyfrogramem — tylko taka jest traktowana jako prywatna. */
-export function isLockedPlain(note: Pick<Note, "locked" | "vault">): boolean {
+function isLockedPlain(note: Pick<Note, "locked" | "vault">): boolean {
   // Przegląd V-3, punkt 5: pełny kształt tokenu (wersja v1/v2, iv, szyfrogram), nie sam prefiks — zepsuty
   // token nie może ukryć zwykłej notatki jako zablokowanej.
   return note.locked === true && typeof note.vault === "string" && looksLikeVaultToken(note.vault);

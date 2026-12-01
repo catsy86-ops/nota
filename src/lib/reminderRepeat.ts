@@ -14,7 +14,7 @@ export interface RepeatRule {
   every?: number;
 }
 
-export const REMINDER_REPEAT_LABELS: Record<ReminderRepeat, string> = {
+const REMINDER_REPEAT_LABELS: Record<ReminderRepeat, string> = {
   none: "Nigdy",
   daily: "Codziennie",
   weekly: "Co tydzień",
@@ -273,7 +273,7 @@ export function repeatUpdate(input: RepeatInput): { reminderRepeat: ReminderRepe
 }
 
 /** Rodzaje z nowszych wersji (3.1), a nie te, które zna każda wersja. */
-export function isNewKind(kind: RepeatKind): boolean {
+function isNewKind(kind: RepeatKind): boolean {
   return kind === "workdays" || kind === "biweekly" || kind === "yearly" || kind === "weekdays" || kind === "every";
 }
 

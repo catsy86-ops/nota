@@ -3,7 +3,7 @@ import { POWLOKA } from "@/lib/storage/names";
 
 export type ConfirmKey = "trash" | "archive";
 
-export interface ConfirmPrefs {
+interface ConfirmPrefs {
   trash: boolean;
   archive: boolean;
 }

@@ -3,7 +3,7 @@
 // Praca → --warning (najbliżej miedzi w palecie motywu), Kalendarz → --success (zieleń).
 // Dzięki temu Matryca, Neon i pozostałe motywy dostają własne tony zamiast obcych barw.
 
-export type SectionKey = "notes" | "shifts" | "study" | "calendar";
+type SectionKey = "notes" | "shifts" | "study" | "calendar";
 
 const SECTION_BY_VIEW: Partial<Record<string, SectionKey>> = {
   notes: "notes",

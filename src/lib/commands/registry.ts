@@ -16,10 +16,10 @@ export function registerCommandSource(source: CommandSource): () => void {
 export const resolveLabel = (c: Command, ctx: CommandContext) => (typeof c.label === "function" ? c.label(ctx) : c.label);
 export const resolveShortcut = (c: Command) => c.shortcut?.();
 /** Etykieta bez kontekstu (ściąga): napis albo `null`, gdy zależy od stanu palety. */
-export const staticLabel = (c: Command) => (typeof c.label === "string" ? c.label : null);
-export const groupName = (s: CommandSource) => (typeof s.group === "function" ? s.group() : s.group);
+const staticLabel = (c: Command) => (typeof c.label === "string" ? c.label : null);
+const groupName = (s: CommandSource) => (typeof s.group === "function" ? s.group() : s.group);
 
-export interface ResolvedGroup {
+interface ResolvedGroup {
   heading: string;
   mutedIcons: boolean;
   commands: Command[];

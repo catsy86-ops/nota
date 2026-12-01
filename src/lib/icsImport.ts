@@ -22,7 +22,7 @@ export interface IcsEvent {
   allDay: boolean;
 }
 
-export interface IcsParseResult {
+interface IcsParseResult {
   events: IcsEvent[];
   /** Zdarzenia bez czasu startu albo z niepoprawną datą. */
   skipped: number;
@@ -112,7 +112,7 @@ export function parseIcs(text: string, now: number = Date.now(), opts: { keepPas
 }
 
 /** Zapisuje zdarzenia jako notatki (bez duplikatów: ten sam tytuł i termin). Zwraca liczbę dodanych. */
-export function importIcsEvents(events: IcsEvent[], existing: readonly Note[]): number {
+function importIcsEvents(events: IcsEvent[], existing: readonly Note[]): number {
   const seen = new Set(existing.map((n) => `${n.title}|${n.reminder ?? ""}`));
   let created = 0;
   for (const ev of events) {

@@ -3,7 +3,7 @@
  * powtórki, kiedy zaproponować lokalizację budowy. `JournalEntrySheet` tylko je stosuje.
  */
 
-export type JournalKindLite = "ok" | "problem" | "note";
+type JournalKindLite = "ok" | "problem" | "note";
 
 /** Komunikat po zapisie nowego wpisu. Problem na temacie, który był „Umiem”, cofa go do powtórki. */
 export function newEntryMessage(kind: JournalKindLite, topicWasDone: boolean): string {

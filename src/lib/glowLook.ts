@@ -14,7 +14,7 @@ import { APPEARANCE } from "@/lib/storage/names";
 export type GlowStrength = "off" | "soft" | "normal" | "strong";
 export type GlowColorId = "theme" | "amber" | "blue" | "green" | "violet" | "rose";
 
-export interface GlowLook {
+interface GlowLook {
   strength: GlowStrength;
   color: GlowColorId;
 }

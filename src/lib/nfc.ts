@@ -10,7 +10,7 @@ interface NdefRecordLike {
   encoding?: string;
 }
 
-export interface NdefReadingEvent {
+interface NdefReadingEvent {
   serialNumber?: string;
   message?: { records?: readonly NdefRecordLike[] };
 }
@@ -48,7 +48,7 @@ export function tagValue(event: NdefReadingEvent): string | null {
   return serial || null;
 }
 
-export type NfcResult = { ok: true; value: string } | { ok: false; reason: "unsupported" | "denied" | "empty" | "aborted" | "timeout" | "error" };
+type NfcResult = { ok: true; value: string } | { ok: false; reason: "unsupported" | "denied" | "empty" | "aborted" | "timeout" | "error" };
 
 /** Czeka na przyłożenie tagu i zwraca jego wartość; `signal` przerywa (zamknięcie okna), `timeoutMs` kończy czekanie. */
 export async function readNFCTag(signal?: AbortSignal, timeoutMs = 30_000): Promise<NfcResult> {

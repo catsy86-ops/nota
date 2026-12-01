@@ -6,7 +6,7 @@ import { POWLOKA } from "@/lib/storage/names";
  * odpala animację od nowa (wymuszony przerysunek między usunięciem a dodaniem).
  */
 /** „save” — zapis notatki; „view” — zmiana widoku (przewrót kartki, kaskada); „dawn” — pierwsze uruchomienie dnia. */
-export type SkinSignal = "save" | "view" | "dawn" | "pin" | "skin";
+type SkinSignal = "save" | "view" | "dawn" | "pin" | "skin";
 
 /** Dłużej niż najdłuższa sygnatura (`--sig-dur` + opóźnienie), krócej niż kolejny zapis. */
 export const SKIN_SIGNAL_MS = 1400;
@@ -21,7 +21,7 @@ export function pulseSkinSignal(signal: SkinSignal, root: HTMLElement = document
   timer = setTimeout(() => root.removeAttribute("data-sig"), SKIN_SIGNAL_MS);
 }
 
-export const DAWN_KEY = POWLOKA.sigDawn;
+const DAWN_KEY = POWLOKA.sigDawn;
 
 /** Pierwsze uruchomienie aplikacji danego dnia — Neon rozbłyskuje nagłówek. Zwraca `true`, gdy odpalono. */
 export function pulseDawnIfNewDay(today: Date = new Date(), root?: HTMLElement): boolean {

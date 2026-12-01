@@ -16,7 +16,7 @@ export const useBadgeEnabled = () => store.use();
  * Skrzynka 5.3: licznik nieposortowanych notatek dokładany do znaczka aplikacji. Domyślnie wyłączony —
  * znaczek pokazuje wtedy tylko zaległe, jak dotąd.
  */
-export const INBOX_BADGE_KEY = DZIEN.badgeInbox;
+const INBOX_BADGE_KEY = DZIEN.badgeInbox;
 
 const inboxStore = createPersistedStore<boolean>(INBOX_BADGE_KEY, false, {
   merge: (defaults, stored) => (typeof stored === "boolean" ? stored : defaults),

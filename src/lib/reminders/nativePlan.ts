@@ -10,8 +10,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** Android przyjmuje numer powiadomienia jako dodatni `int`. */
 const ID_MASK = 0x7fffffff;
 /** Stały numer strażnika; zwykły alarm, który by na niego trafił, przesuwa się dalej. */
-export const SENTINEL_ID = ID_MASK;
-export const SENTINEL_KEY = "sentinel";
+const SENTINEL_ID = ID_MASK;
+const SENTINEL_KEY = "sentinel";
 export const CHANNEL_PREFIX = "notki-";
 export const CHANNEL_OTHER = `${CHANNEL_PREFIX}inne`;
 
@@ -21,10 +21,10 @@ function fnv1a(s: string): number {
   return h >>> 0;
 }
 
-export const alarmId = (key: string): number => fnv1a(key) & ID_MASK;
+const alarmId = (key: string): number => fnv1a(key) & ID_MASK;
 
 /** Kanał Androida z kategorii przypomnienia (`PUSH_CATEGORIES`) — użytkownik wycisza je osobno w systemie. */
-export function channelOf(key: string): string {
+function channelOf(key: string): string {
   const cat = PUSH_CATEGORIES.find((c) => c.prefixes.some((p) => key.startsWith(p)));
   return cat ? `${CHANNEL_PREFIX}${cat.id}` : CHANNEL_OTHER;
 }
@@ -67,7 +67,7 @@ function actionsOf(item: PushItem): Pick<NativeAlarm, "actions" | "noteId" | "sh
  * dostaje następny wolny numer. Kolejność jest stała, więc ten sam zestaw daje zawsze te same numery
  * (inaczej różnica kasowałaby i planowała te same alarmy przy każdym przebiegu).
  */
-export function toAlarms(items: readonly PushItem[]): NativeAlarm[] {
+function toAlarms(items: readonly PushItem[]): NativeAlarm[] {
   const taken = new Set<number>([SENTINEL_ID]);
   const seen = new Set<string>();
   const out: NativeAlarm[] = [];
@@ -92,7 +92,7 @@ export function toAlarms(items: readonly PushItem[]): NativeAlarm[] {
  * Gdy terminy dochodzą do końca horyzontu (seria albo wypełniony Grafik), dzień przed końcem
  * przychodzi prośba o otwarcie aplikacji — inaczej dalsze przypomnienia po cichu by przepadły.
  */
-export function sentinelFor(alarms: readonly NativeAlarm[], now: number, horizon?: ScheduleHorizon): NativeAlarm | null {
+function sentinelFor(alarms: readonly NativeAlarm[], now: number, horizon?: ScheduleHorizon): NativeAlarm | null {
   let end = now + PUSH_HORIZON_DAYS * DAY_MS;
   // Lista obcięta limitem (S2 audytu 2) kończy się wcześniej: strażnik dobę przed jej końcem, nie wcześniej niż za godzinę.
   const cutAt = horizon && horizon.dropped > 0 ? horizon.horizonEnd : null;
@@ -110,7 +110,7 @@ export function sentinelFor(alarms: readonly NativeAlarm[], now: number, horizon
   };
 }
 
-export interface NativePlan {
+interface NativePlan {
   cancel: number[];
   schedule: NativeAlarm[];
 }

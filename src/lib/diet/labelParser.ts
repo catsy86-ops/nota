@@ -1,7 +1,7 @@
 import { DIET_KCAL_MAX, DIET_PROTEIN_MAX } from "./model";
 
 /** Wartości odczytane z tabeli odżywczej (C4.5) — zawsze do poprawienia przez użytkownika. Zwykle „na 100 g”. */
-export interface LabelValues {
+interface LabelValues {
   kcal?: number;
   protein?: number;
 }

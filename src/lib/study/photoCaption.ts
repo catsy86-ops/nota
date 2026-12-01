@@ -7,7 +7,7 @@ import { PAPER } from "@/lib/paint/colors";
 
 export const CAPTION_MAX = 80;
 
-export interface CaptionLayout {
+interface CaptionLayout {
   /** Wysokość czcionki w px. */
   font: number;
   /** Wysokość paska podpisu w px. */

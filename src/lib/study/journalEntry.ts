@@ -87,7 +87,7 @@ export interface JournalEntry {
 export const JOURNAL_MAX_IMAGES = 5;
 /** Nagrania w jednym wpisie (U8: osobny załącznik, nie zdjęcie). */
 export const JOURNAL_MAX_RECORDINGS = 3;
-export const JOURNAL_MAX_TEXT = 2000;
+const JOURNAL_MAX_TEXT = 2000;
 /** Opis rozwiązania problemu — krótki, jedno-dwa zdania. */
 export const JOURNAL_SOLUTION_MAX = 500;
 /** Usterka (P2.3): najdłuższa nazwa odpowiedzialnego i liczba zdjęć po naprawie. */
@@ -189,11 +189,11 @@ export function cleanEntry(raw: unknown): JournalEntry | null {
  * Znacznik czasu w rozsądnym zakresie (1970…3000). Nie jest to „nie z przyszłości” — telefon z przesuniętym zegarem nie
  * ma gubić wpisów — tylko odcięcie oczywistych śmieci (`9e15`, ujemne), które wygrywałyby każde sortowanie (W17).
  */
-export const TIME_MAX = Date.UTC(3000, 0, 1);
-export const timeInRange = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0 && v < TIME_MAX;
+const TIME_MAX = Date.UTC(3000, 0, 1);
+const timeInRange = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0 && v < TIME_MAX;
 
 /** Id etapu przy wpisie; śmieci → brak. */
-export const cleanEntryStage = (v: unknown): string | undefined => (typeof v === "string" && v && v.length <= 40 ? v : undefined);
+const cleanEntryStage = (v: unknown): string | undefined => (typeof v === "string" && v && v.length <= 40 ? v : undefined);
 
 /** Pola wpisu, które są uporządkowanymi listami `Y.Array` (wersja 2 kopii). */
 export const ORDERED_ENTRY_LISTS = new Set<string>(["images", "fittings", "recordings", "pipes"]);
@@ -212,7 +212,7 @@ export const JOURNAL_ENTRY_KEYS: ReadonlySet<string> = new Set([
 ]);
 
 /** Oryginały narysowanych zdjęć (H0.1): tylko dla zdjęć ze `images`, oryginał to poprawny, inny klucz. */
-export function cleanDrawnFrom(raw: unknown, images: readonly string[]): Record<string, string> {
+function cleanDrawnFrom(raw: unknown, images: readonly string[]): Record<string, string> {
   const out: Record<string, string> = {};
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
   for (const ref of images) {
@@ -239,7 +239,7 @@ export function cleanCaptions(raw: unknown, images: readonly string[]): Record<s
 }
 
 /** B3.3: wymiary na zdjęciach (miarka); tylko dla zdjęć ze `images`. */
-export function cleanDimensions(raw: unknown, images: readonly string[]): Record<string, Array<{ from: [number, number]; to: [number, number]; text: string }>> {
+function cleanDimensions(raw: unknown, images: readonly string[]): Record<string, Array<{ from: [number, number]; to: [number, number]; text: string }>> {
   const out: Record<string, Array<{ from: [number, number]; to: [number, number]; text: string }>> = {};
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
   for (const ref of images) {

@@ -12,7 +12,7 @@
  * zapisu — to robi `store.addCustomQuestion` przez `cleanCustom`. Tu tylko kształt i komunikaty z numerami wierszy.
  */
 
-export interface MdQuestion {
+interface MdQuestion {
   question: string;
   correct: string;
   wrong: [string, string, string];
@@ -21,12 +21,12 @@ export interface MdQuestion {
   line: number;
 }
 
-export interface MdParseError {
+interface MdParseError {
   line: number;
   message: string;
 }
 
-export interface MdParseResult {
+interface MdParseResult {
   questions: MdQuestion[];
   errors: MdParseError[];
 }

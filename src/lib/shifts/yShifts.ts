@@ -37,7 +37,7 @@ function readPaidGross(meta: Y.Map<unknown>): Record<string, number> {
 }
 
 export const SHIFTS_SYSTEM_ORIGIN = "shifts-system";
-export const SHIFTS_ORIGIN = "shifts";
+const SHIFTS_ORIGIN = "shifts";
 
 /** Do „Cofnij” po usunięciu rodzaju: tylko to, co usunięcie zabrało. */
 export interface DeletedShiftType {

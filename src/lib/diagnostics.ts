@@ -12,9 +12,9 @@ import { DANE } from "@/lib/storage/names";
  * treści notatek. Raport dodatkowo wycina kod parowania (patrz `redact`).
  */
 
-export type DiagLevel = "info" | "warn" | "error";
+type DiagLevel = "info" | "warn" | "error";
 
-export interface DiagEntry {
+interface DiagEntry {
   at: number;
   level: DiagLevel;
   /** Moduł, np. "yjsSync", "imagesStore". */

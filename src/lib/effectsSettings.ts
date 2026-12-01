@@ -34,7 +34,7 @@ export const EFFECT_LABELS: Record<EffectKey, { label: string; description: stri
   haptics: { label: "Wibracje na telefonie", description: "Krótkie drgnięcie przy przypięciu, odhaczeniu, przeciąganiu i zapisie", emoji: "📳" },
 };
 
-export type EffectsSettings = Record<EffectKey, boolean>;
+type EffectsSettings = Record<EffectKey, boolean>;
 
 const DEFAULTS: EffectsSettings = {
   // Zostają dwa: przywrócenie z kosza i zamknięty dzień. Reszta konkuruje z treścią,

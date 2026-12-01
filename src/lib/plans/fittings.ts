@@ -9,7 +9,7 @@ import type { DetectedSymbol, PipeRoute, PlanPoint, SymbolType, SystemType } fro
  * nie jest proponowany drugi raz.
  */
 
-export const ELBOW_MIN_DEG = 30;
+const ELBOW_MIN_DEG = 30;
 
 export interface FittingProposal {
   type: Extract<SymbolType, "elbow" | "tee">;

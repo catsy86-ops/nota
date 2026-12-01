@@ -16,7 +16,7 @@ export function slopePercent(deg: number): number {
 /** Kąt w stopniach dla spadku w procentach (odwrotność `slopePercent`). */
 export const slopeDegrees = (percent: number): number => Math.round(((Math.atan(percent / 100) * 180) / Math.PI) * 100) / 100;
 
-export type SlopeZone = "ok" | "off";
+type SlopeZone = "ok" | "off";
 
 /** `ok` w zakresie 2–3% (w obie strony, bo znak zależy od ułożenia telefonu), inaczej `off`. */
 export function slopeZone(percent: number): SlopeZone {

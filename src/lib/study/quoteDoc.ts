@@ -16,11 +16,11 @@ export const QUOTE_VAT_MODES = ["net", "gross"] as const;
 export type QuoteVatMode = (typeof QUOTE_VAT_MODES)[number];
 export const QUOTE_VAT_RATES = [23, 8, 5, 0] as const;
 export type QuoteVatRate = (typeof QUOTE_VAT_RATES)[number];
-export const DEFAULT_VAT_RATE: QuoteVatRate = 23;
+const DEFAULT_VAT_RATE: QuoteVatRate = 23;
 
-export const DISCOUNT_MAX = 100;
+const DISCOUNT_MAX = 100;
 /** Domyślna ważność wyceny w dniach od wystawienia. */
-export const QUOTE_VALID_DAYS = 14;
+const QUOTE_VALID_DAYS = 14;
 
 export interface QuoteDoc {
   /** Numer „W/A/2026/001” (seria urządzenia, rok, kolejny w roku); nadawany raz, przy pierwszym PDF-ie albo na żądanie. */
@@ -103,7 +103,7 @@ export function cleanQuoteDoc(raw: unknown): QuoteDoc | null {
 export const effectiveValidUntil = (doc?: Pick<QuoteDoc, "issued" | "validUntil">): string | undefined =>
   doc?.validUntil ?? (doc?.issued ? addDaysKey(doc.issued, QUOTE_VALID_DAYS) : undefined);
 
-export const formatQuoteNumber = (series: string, year: number, seq: number): string => `W/${cleanSeries(series)}/${year}/${String(seq).padStart(3, "0")}`;
+const formatQuoteNumber = (series: string, year: number, seq: number): string => `W/${cleanSeries(series)}/${year}/${String(seq).padStart(3, "0")}`;
 
 export function parseQuoteNumber(n: string): { series: string; year: number; seq: number } | null {
   const m = NUMBER_RE.exec(n);

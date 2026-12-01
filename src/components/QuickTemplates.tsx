@@ -20,7 +20,7 @@ function uid() { return crypto.randomUUID(); }
 
 const today = () => new Date().toLocaleDateString("pl-PL", { weekday: "long", day: "numeric", month: "long" });
 
-export const TEMPLATES: Template[] = [
+const TEMPLATES: Template[] = [
   {
     id: "idea", emoji: "💡", label: "Pomysł", icon: Lightbulb, color: "sand",
     build: () => ({

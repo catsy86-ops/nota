@@ -8,7 +8,7 @@ import type { DropChoice } from "./TransferChooser";
 import type { DayActions, DropMode } from "./ShiftDnd";
 import { shortDate } from "./useShiftPaint";
 
-export interface PendingTransfer {
+interface PendingTransfer {
   from: string;
   to: string;
 }

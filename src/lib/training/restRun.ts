@@ -3,7 +3,7 @@
  * do harmonogramu tylko przy schowanej aplikacji (zgaszony ekran), żeby przy otwartej nie było dwóch sygnałów:
  * wibracji licznika i alarmu. Bez zapisu na dysk: zamknięta aplikacja i tak ma alarm postawiony przy chowaniu.
  */
-export interface RestRun {
+interface RestRun {
   startedAt: number;
   until: number;
 }

@@ -3,9 +3,9 @@ import type { WeightEntry } from "./model";
 /** Okno wykresu w dniach (D2): 30 albo 90 ostatnich dni kalendarzowych do dziś. */
 export type WeightRange = 30 | 90;
 
-export interface WeightPoint { day: string; kg: number; x: number; y: number }
+interface WeightPoint { day: string; kg: number; x: number; y: number }
 
-export interface WeightSeries {
+interface WeightSeries {
   points: WeightPoint[];
   min: number;
   max: number;

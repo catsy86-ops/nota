@@ -38,7 +38,7 @@ export interface MonthImageLayout {
   legend: MonthImageLegendItem[];
 }
 
-export const WEEKDAY_SHORT = ["Pn", "Wt", "Śr", "Cz", "Pt", "So", "Nd"];
+const WEEKDAY_SHORT = ["Pn", "Wt", "Śr", "Cz", "Pt", "So", "Nd"];
 
 /** Godziny w postaci „HH:MM” (minuty zaokrąglone w dół do pełnej minuty). */
 export function formatMinutesHM(minutes: number): string {

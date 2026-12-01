@@ -8,7 +8,7 @@ type MapLike = { forEach(cb: (value: unknown, key: string) => void): void };
 /** Mapa analiz planów w dokumencie Yjs notatek (`yPlans.ts`). */
 export const PLANS_MAP = "plans";
 /** Prefiks klucza projektu (`p␁<id>`). */
-export const PROJECT_PREFIX = "p\u0001";
+const PROJECT_PREFIX = "p\u0001";
 /** Obraz do 2 MB jedzie do innego urządzenia (jak zdjęcia); większy oryginał zostaje lokalnie (D3). */
 export const PLAN_SYNC_MAX_BYTES = 2 * 1024 * 1024;
 

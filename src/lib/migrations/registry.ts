@@ -31,7 +31,7 @@ export interface DocMigration {
  * Migracje wykonywane na każdym urządzeniu osobno, ze znacznikami tam, gdzie były przed rejestrem (D2.3).
  * Przenoszenie znaczników byłoby kolejną migracją, więc rejestr tylko je opisuje; logika zostaje w miejscu.
  */
-export interface LocalMigration {
+interface LocalMigration {
   id: string;
   scope: "lokalne" | "lokalne → dokument";
   description: string;

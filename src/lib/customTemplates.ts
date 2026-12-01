@@ -11,7 +11,7 @@ export interface CustomTemplate {
   labels: string[];
 }
 
-export const MAX_CUSTOM_TEMPLATES = 20;
+const MAX_CUSTOM_TEMPLATES = 20;
 
 function sanitize(list: unknown): CustomTemplate[] {
   if (!Array.isArray(list)) return [];
@@ -39,10 +39,6 @@ const store = createPersistedStore<CustomTemplate[]>(POWLOKA.templates, [], {
 
 export function useCustomTemplates(): CustomTemplate[] {
   return store.use();
-}
-
-export function getCustomTemplates(): CustomTemplate[] {
-  return store.get();
 }
 
 /** Dodaje albo podmienia (po `id`) szablon. Zwraca `false`, gdy limit jest wyczerpany. */

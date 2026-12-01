@@ -6,12 +6,12 @@ import { PRIORITY_ORDER, type NotePriority } from "@/lib/notePriority";
 export const MERGE_SEPARATOR = "\n\n---\n\n";
 
 /** Pola, które scalenie zapisuje w notatce docelowej. Tylko te, które faktycznie się zmieniają. */
-export type MergePatch = Partial<Pick<Note,
+type MergePatch = Partial<Pick<Note,
   "title" | "content" | "checklist" | "labels" | "images" | "attachments" | "priority" | "favorite" | "folderId"
   | "reminder" | "reminderRepeat" | "reminderRepeatUntil" | "reminderDay" | "reminderAllDay" | "reminderBase" | "reminderLead" | "reminderTime"
 >>;
 
-export interface MergePlan {
+interface MergePlan {
   /** Notatka, w której zostaje wynik (pierwsza na liście). */
   targetId: string;
   patch: MergePatch;
@@ -19,7 +19,7 @@ export interface MergePlan {
   sourceIds: string[];
 }
 
-export type MergeResult = { ok: true; plan: MergePlan } | { ok: false; reason: string };
+type MergeResult = { ok: true; plan: MergePlan } | { ok: false; reason: string };
 
 /** Sekcja treści jednej notatki: tytuł pogrubiony nad treścią (pusty tytuł — sama treść). */
 function sectionOf(n: Note): string {

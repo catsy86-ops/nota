@@ -1,7 +1,7 @@
 import { shiftKey } from "./report";
 
 /** Okres raportu jednym stuknięciem; `custom` = daty wybrane ręcznie. */
-export type ReportPreset = "today" | "yesterday" | "week" | "month" | "prev-month" | "custom";
+type ReportPreset = "today" | "yesterday" | "week" | "month" | "prev-month" | "custom";
 
 export const REPORT_PRESETS: { value: ReportPreset; label: string }[] = [
   { value: "today", label: "Dziś" },

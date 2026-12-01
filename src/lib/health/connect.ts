@@ -8,18 +8,13 @@ import { cleanHealth, type HealthDay } from "./model";
  */
 
 const READ = ["steps", "heartRate"] as const;
-export const HEALTH_WINDOW_DAYS = 7;
+const HEALTH_WINDOW_DAYS = 7;
 
 /** `unavailable` — brak Health Connect; `error` — wtyczka zgłosiła błąd (nie mylić z brakiem aplikacji). */
 export type HealthAccess = "unavailable" | "denied" | "granted" | "error";
 
 async function plugin() {
   return (await import("@capgo/capacitor-health")).Health;
-}
-
-/** Czy na tym telefonie jest Health Connect (na Androidzie 14+ wbudowany, wcześniej z Play). */
-export async function healthAvailable(): Promise<boolean> {
-  try { return (await (await plugin()).isAvailable()).available; } catch { return false; }
 }
 
 /** Stan zgód bez pytania użytkownika. */

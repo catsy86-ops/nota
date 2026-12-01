@@ -24,7 +24,7 @@ export interface RunnerDeps {
 
 export const MAX_FAILURES = 3;
 
-export interface RunResult {
+interface RunResult {
   done: string[];
   failed: string[];
   skipped: string[];
@@ -32,13 +32,13 @@ export interface RunResult {
 
 const markers = (doc: Y.Doc) => doc.getMap<unknown>(DOC_MIGRATIONS_MAP);
 
-export function pendingMigrations(doc: Y.Doc, list: readonly DocMigration[]): DocMigration[] {
+function pendingMigrations(doc: Y.Doc, list: readonly DocMigration[]): DocMigration[] {
   const m = markers(doc);
   return list.filter((x) => !m.has(x.id));
 }
 
 /** Jedna migracja na kopii roboczej; zwraca różnicę do nałożenia albo rzuca. */
-export function migrateOnCopy(live: Y.Doc, migration: DocMigration, at: number, version: string): Uint8Array {
+function migrateOnCopy(live: Y.Doc, migration: DocMigration, at: number, version: string): Uint8Array {
   const sv = Y.encodeStateVector(live);
   // Nowy dokument losuje własny clientID — nigdy nie kopiować go z żywego (te same id + różna treść psują scalanie).
   const work = new Y.Doc();

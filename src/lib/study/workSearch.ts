@@ -30,7 +30,7 @@ export interface WorkHit {
 }
 
 /** Dokumenty indeksu i opisy trafień — czysta funkcja, testowana bez biblioteki. */
-export function workDocs(dir: readonly SiteInfo[], journal: readonly JournalEntry[]): { docs: IndexDoc[]; hits: Map<string, WorkHit> } {
+function workDocs(dir: readonly SiteInfo[], journal: readonly JournalEntry[]): { docs: IndexDoc[]; hits: Map<string, WorkHit> } {
   const docs: IndexDoc[] = [];
   const hits = new Map<string, WorkHit>();
   const names = new Map(dir.map((x) => [x.id, x.name] as const));
@@ -61,7 +61,7 @@ export function workDocs(dir: readonly SiteInfo[], journal: readonly JournalEntr
   return { docs, hits };
 }
 
-export interface WorkIndex {
+interface WorkIndex {
   search: (query: string, limit?: number) => WorkHit[];
 }
 

@@ -8,7 +8,7 @@ import { REMINDER_ORDER_DAYS, REMINDER_PROBLEM_DAYS, REMINDER_QUOTE_DAYS, type S
  * to przypomnienie do dziennika, nie termin, więc tu go nie ma.
  */
 
-export interface StudyDueRow {
+interface StudyDueRow {
   key: string;
   kind: "service" | "delivery" | "order" | "problems" | "test" | "quote";
   title: string;

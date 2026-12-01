@@ -19,7 +19,7 @@ export function findClientByName(clients: readonly Client[], name: string): Clie
   return same.find((c) => !c.archived) ?? same[0];
 }
 
-export type SiteClientStatus =
+type SiteClientStatus =
   /** Budowa jest połączona z klientem o tej nazwie. */
   | { kind: "linked"; client: Client }
   /** Pusty inwestor: budowa bez klienta. */
@@ -82,7 +82,7 @@ export function fillFromClient(client: Client, current: { phone: string; address
 }
 
 /** Nabywca faktury z danych klienta (2.2). */
-export interface BuyerParty { name: string; nip: string; address1: string; address2: string }
+interface BuyerParty { name: string; nip: string; address1: string; address2: string }
 export const buyerFromClient = (c: Client): BuyerParty => ({ name: c.name, nip: c.nip, address1: c.address1, address2: c.address2 });
 
 /** Czy nabywca w oknie faktury różni się od danych klienta (porównanie tak, jak zapisuje kartoteka: `safeLine`, NIP bez kresek). */

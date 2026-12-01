@@ -9,12 +9,12 @@ import { imageStore, type ImageStore } from "@/lib/imageStore";
  * obrazy (→ `imageStore`, jak w pasku dodawania) i załączniki (PDF → `addAttachmentFiles`).
  */
 
-export const SHARE_INBOX_CACHE = "share-inbox-v1";
+const SHARE_INBOX_CACHE = "share-inbox-v1";
 const ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 /** Więcej plików w jednym udostępnieniu niż to nie ma sensu — obrona przed zapchaniem cache. */
 const MAX_SHARE_FILES = 30;
 
-export interface SharedInbox {
+interface SharedInbox {
   /** Pola tekstowe w formie adresu, żeby przejść przez `parseShare` jak zwykłe udostępnienie. */
   query: string;
   files: File[];

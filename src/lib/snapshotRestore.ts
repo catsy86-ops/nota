@@ -96,7 +96,7 @@ export interface RestoreDeps {
   lock?: <T>(fn: () => Promise<T>) => Promise<T>;
 }
 
-export interface RestoreResult {
+interface RestoreResult {
   restored: number;
   /** Notatki prywatne, których nie dało się przenieść (inny klucz, zablokowany skarbiec). */
   skipped: string[];

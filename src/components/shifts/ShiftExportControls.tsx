@@ -7,7 +7,7 @@ import { TOOLBAR_BTN } from "./shiftControlStyles";
 
 const IMAGE_THEME_LABEL: Record<ImageTheme, string> = { light: "jasny", dark: "ciemny", style: "aktywny styl" };
 
-export interface ShiftExportHandlers {
+interface ShiftExportHandlers {
   onCsv: () => void;
   onSiteCsv: () => void;
   onIcs: () => void;

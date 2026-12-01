@@ -11,7 +11,7 @@ import { contentKey, sealItems, takeResendRequest } from "./seal";
 /** Kształt tokenu urządzenia z `POST /register` (base64url, serwer wydaje 43 znaki). */
 const DEVICE_TOKEN = /^[A-Za-z0-9_-]{32,200}$/;
 
-export type PushSupport = "ok" | "unsupported" | "ios-browser";
+type PushSupport = "ok" | "unsupported" | "ios-browser";
 
 export function pushSupport(): PushSupport {
   if (typeof window === "undefined" || !("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {

@@ -10,7 +10,7 @@ import { rgbToHex, type DetectedPolyline } from "./lines";
  * pobiera kolor pipetą i przelicza wyniki na piksele ORYGINAŁU. Ładowany dynamicznie z panelu.
  */
 
-export const DETECT_SIDE_MAX = 2048;
+const DETECT_SIDE_MAX = 2048;
 
 interface Decoded { key: string; data: ImageData; k: number }
 let cache: Decoded | null = null;

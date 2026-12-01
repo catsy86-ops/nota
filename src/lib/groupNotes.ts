@@ -2,14 +2,14 @@ import type { Note } from "@/lib/types/note";
 
 export type GroupBy = "none" | "date" | "label" | "folder";
 
-export interface NoteGroup {
+interface NoteGroup {
   /** Stabilny klucz grupy (też klucz stanu zwinięcia, po prefiksie `groupBy`). */
   key: string;
   label: string;
   notes: Note[];
 }
 
-export interface GroupOptions {
+interface GroupOptions {
   /** „Teraz” — wstrzykiwane, żeby granice dni dało się testować. */
   now: number;
   /** Która data decyduje o przedziale (domyślnie ostatnia modyfikacja). */
@@ -17,7 +17,7 @@ export interface GroupOptions {
   folders?: { id: string; name: string }[];
 }
 
-export const DATE_GROUPS: { key: string; label: string }[] = [
+const DATE_GROUPS: { key: string; label: string }[] = [
   { key: "today", label: "Dzisiaj" },
   { key: "yesterday", label: "Wczoraj" },
   { key: "week", label: "Ten tydzień" },

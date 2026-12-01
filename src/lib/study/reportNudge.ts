@@ -40,7 +40,7 @@ export function reportDueMinute(shifts: ShiftData | null | undefined, key: strin
   return toMinutes(REPORT_NUDGE_FALLBACK);
 }
 
-export interface ReportNudge {
+interface ReportNudge {
   /** Dzień raportu („2026-10-14”). */
   dayKey: string;
   /** Wpisy z dzisiaj. */
@@ -69,7 +69,7 @@ export function weekKeyOf(now: Date): string {
   return dayKeyOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() - back).getTime());
 }
 
-export interface WeekReportNudge {
+interface WeekReportNudge {
   weekKey: string;
   /** Dzisiaj — dzienne przypomnienie tego dnia już niepotrzebne. */
   dayKey: string;

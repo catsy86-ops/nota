@@ -2,7 +2,7 @@ import { recordKey } from "./entryCheck";
 import { distanceM, type GeoPoint } from "./geo";
 import type { SiteInfo } from "./sites";
 
-export interface StartDayCandidate {
+interface StartDayCandidate {
   site: SiteInfo;
   /** Odległość od pozycji (m); `null` = brak pozycji albo budowa bez lokalizacji. */
   distance: number | null;

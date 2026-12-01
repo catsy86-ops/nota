@@ -19,7 +19,7 @@ const AAD_PREFIX = "kaczy-push-v1:";
 /** Limity znaków jak na serwerze dla starego formatu (`push-server/core.js`, `LIMITS`). */
 const MAX = { title: 120, body: 240, url: 300, key: 120 };
 
-export interface SealedPushItem {
+interface SealedPushItem {
   v: 1;
   key: string;
   at: number;

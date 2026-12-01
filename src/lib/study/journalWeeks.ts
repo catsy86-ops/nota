@@ -5,7 +5,7 @@ import { parseDayKey, startOfWeekKey, weekRangeLabel } from "@/lib/week";
  * P5.3: separatory tygodni na osi dziennika. Dla każdego dnia osi — czy zaczyna nowy tydzień
  * (oś idzie od najnowszego) i etykieta tygodnia z sumą godzin na budowach z tego tygodnia.
  */
-export interface WeekSeparator {
+interface WeekSeparator {
   /** Poniedziałek tygodnia (`YYYY-MM-DD`). */
   start: string;
   label: string;

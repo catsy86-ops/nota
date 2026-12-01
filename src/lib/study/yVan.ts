@@ -8,7 +8,7 @@ import { mergeStored } from "@/lib/extraFields";
  * Każde zdarzenie pod własnym kluczem — dwa telefony scalają się bez strat. Osobno od `yStudy.ts`.
  */
 
-export const VAN_ORIGIN = "van";
+const VAN_ORIGIN = "van";
 const SEP = "\u0001";
 const key = (...parts: string[]) => parts.join(SEP);
 const isId = (v: string) => v.length > 0 && v.length <= 64;
@@ -20,7 +20,7 @@ export interface VanState {
   siteSupply: Record<string, "site" | "van">;
 }
 
-export interface VanDump {
+interface VanDump {
   items: VanItem[];
   events: VanEvent[];
 }

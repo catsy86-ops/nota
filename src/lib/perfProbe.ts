@@ -3,9 +3,9 @@
 // `PerformanceObserver` (`event`, `layout-shift`). INP tu to najdłuższa interakcja z sesji
 // (uproszczenie: prawdziwy INP to percentyl, ale do porównań przed/po wystarcza).
 
-export type SlowInteraction = { name: string; duration: number; at: number };
+type SlowInteraction = { name: string; duration: number; at: number };
 
-export type PerfTally = {
+type PerfTally = {
   /** Najdłuższa interakcja od startu (ms); `0`, gdy jeszcze nie było. */
   worstInteraction: SlowInteraction | null;
   /** Skumulowane przesunięcie układu bez udziału użytkownika (CLS). */

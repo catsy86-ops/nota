@@ -20,7 +20,7 @@ export function useSupplementsTaken(): Set<string> {
   return useSyncExternalStore(ySupplements.subscribe, ySupplements.getTaken);
 }
 
-export interface NewSupplementInput {
+interface NewSupplementInput {
   name: string;
   dose?: string;
   when: SupplementWhen;
@@ -49,7 +49,7 @@ export function addSupplement(input: NewSupplementInput): Supplement | null {
   return ySupplements.add(clean) ? clean : null;
 }
 
-export interface SupplementEdit {
+interface SupplementEdit {
   name: string;
   dose: string;
   when: SupplementWhen;

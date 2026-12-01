@@ -16,8 +16,8 @@ export interface TimelinePiece {
 const DAY_MIN = 24 * 60;
 
 /** Domyślny zakres osi, gdy dzień nie ma ani zmiany, ani terminów poza nim. */
-export const DEFAULT_HOUR_FROM = 7;
-export const DEFAULT_HOUR_TO = 21;
+const DEFAULT_HOUR_FROM = 7;
+const DEFAULT_HOUR_TO = 21;
 
 /**
  * Odcinki zmiany: praca i przerwa (jeśli ma godzinę w zakresie zmiany).

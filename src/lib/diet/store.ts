@@ -35,7 +35,7 @@ export function repinMeal(f: MealFavorite): void {
   yDiet.repin(f);
 }
 
-export interface NewMealInput {
+interface NewMealInput {
   text: string;
   /** Dzień `YYYY-MM-DD`; domyślnie dziś. */
   day?: string;

@@ -25,7 +25,7 @@ export interface SpeechRecognitionLike {
   abort(): void;
 }
 
-export type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
+type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
 
 export function speechRecognitionCtor(): SpeechRecognitionCtor | null {
   if (typeof window === "undefined") return null;
@@ -33,7 +33,7 @@ export function speechRecognitionCtor(): SpeechRecognitionCtor | null {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
-export type LocalSpeechStatus = "unsupported" | "unavailable" | "downloadable" | "downloading" | "available";
+type LocalSpeechStatus = "unsupported" | "unavailable" | "downloadable" | "downloading" | "available";
 
 interface Options { langs: string[]; processLocally: boolean }
 interface LocalSpeechApi {

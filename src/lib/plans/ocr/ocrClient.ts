@@ -12,11 +12,11 @@ import { sameOriginFetch } from "@/lib/net/endpoints";
  * Jeden worker, kafle po kolei; „Anuluj” = `terminate()` (tesseract nie przerywa pojedynczego zadania).
  */
 
-export const OCR_VERSION = "7.0.0";
+const OCR_VERSION = "7.0.0";
 const BASE = `/ocr/${OCR_VERSION}`;
 const CORE = { simd: "tesseract-core-simd-lstm", plain: "tesseract-core-lstm" } as const;
 
-export interface OcrLine {
+interface OcrLine {
   /** Tekst z OCR bez zmian. */
   raw: string;
   /** Prostokąt w pikselach ORYGINAŁU. */
@@ -25,8 +25,8 @@ export interface OcrLine {
   confidence: number;
 }
 
-export type OcrStage = "download" | "start" | "recognize";
-export interface OcrProgress {
+type OcrStage = "download" | "start" | "recognize";
+interface OcrProgress {
   stage: OcrStage;
   /** 0–1 dla całego etapu. */
   value: number;
@@ -34,7 +34,7 @@ export interface OcrProgress {
   detail?: string;
 }
 
-export class OcrCancelled extends Error {
+class OcrCancelled extends Error {
   constructor() { super("Przerwano rozpoznawanie opisów."); }
 }
 
@@ -59,7 +59,7 @@ async function coreName(): Promise<string> {
 }
 
 /** Pliki silnika dla tego urządzenia (wariant SIMD albo zwykły). */
-export async function engineFiles(): Promise<string[]> {
+async function engineFiles(): Promise<string[]> {
   const core = await coreName();
   return ["worker.min.js", `${core}.js`, `${core}.wasm`, "pol.traineddata.gz", "eng.traineddata.gz"].map((f) => `${BASE}/${f}`);
 }

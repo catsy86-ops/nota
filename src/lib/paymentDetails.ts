@@ -9,7 +9,7 @@ export const ACCOUNT_INPUT_MAX = 48;
 const STRIP = /[\s\-\p{Cf}]/gu;
 const IBAN_RE = /^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/;
 
-export type AccountStatus = "empty" | "invalid" | "badChecksum" | "ok";
+type AccountStatus = "empty" | "invalid" | "badChecksum" | "ok";
 
 /** Suma kontrolna IBAN (ISO 13616, mod 97). */
 export function ibanChecksumOk(iban: string): boolean {

@@ -49,7 +49,7 @@ export interface VaultSnapshot {
   version: number;
 }
 
-export type LockNoteResult =
+type LockNoteResult =
   | { ok: true }
   | { ok: false; reason: "session-locked" | "missing" | "has-files" | "changed" | "error" };
 
@@ -72,7 +72,7 @@ export class VaultUnreadableError extends Error {
   }
 }
 
-export interface RekeyOptions {
+interface RekeyOptions {
   withRecovery?: boolean;
   /** Nieczytelne notatki do kosza (szyfrogram zostaje) zamiast przerwania. */
   dropUnreadable?: boolean;
@@ -143,7 +143,7 @@ interface Entry {
   dirty: boolean;
 }
 
-export interface PrivateNotesOptions {
+interface PrivateNotesOptions {
   /** Liczba iteracji PBKDF2 przy zakładaniu skarbca (testy używają mało). */
   iterations?: number;
   /** Najniższa akceptowana liczba iteracji w metadanych z dokumentu. */

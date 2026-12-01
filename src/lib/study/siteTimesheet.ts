@@ -12,7 +12,7 @@ import { entrySiteId } from "./sites";
  * Osobne wiersze: dzień i budowa, potem podsumowanie per budowa, „Bez budowy” i „Bez podziału”.
  * H3.6: `exclude` (zlecenia własne) wypada w całości — także z podziału godzin dnia, bo plik idzie do szefa.
  */
-export interface SiteTimesheetInput {
+interface SiteTimesheetInput {
   shifts: ShiftData;
   sites: Readonly<Record<string, { name?: string; hours?: readonly SiteHours[] }>>;
   journal: readonly JournalEntry[];

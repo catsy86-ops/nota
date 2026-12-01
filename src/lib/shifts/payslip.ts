@@ -10,7 +10,7 @@ export interface PayslipFacts {
   absenceDays: number;
 }
 
-export interface PayslipComparison {
+interface PayslipComparison {
   estimate: number;
   paid: number;
   /** Wypłata minus szacunek, w zł (dodatnia = wypłacono więcej). */

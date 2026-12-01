@@ -11,7 +11,7 @@ function useNow(intervalMs: number): Date {
   return now;
 }
 
-export interface ShiftNow {
+interface ShiftNow {
   now: Date;
   /** Zmiana trwająca teraz. */
   current: ShiftOccurrence | null;

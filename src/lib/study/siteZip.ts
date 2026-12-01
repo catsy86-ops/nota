@@ -14,7 +14,7 @@ import { downloadBlob } from "@/lib/downloadBlob";
 
 const TEXT = new TextEncoder();
 
-export interface SiteZip {
+interface SiteZip {
   bytes: Uint8Array;
   /** Ile zdjęć trafiło do paczki. */
   photos: number;

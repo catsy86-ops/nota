@@ -137,14 +137,6 @@ function subscribe(cb: () => void) {
   return () => { listeners.delete(cb); };
 }
 
-function getSnapshot() {
-  return state;
-}
-
-export function useGridNavState(): NavState {
-  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
-}
-
 /**
  * Selektory: komponent przerysowuje się tylko, gdy zmieni się jego kawałek
  * stanu. Strzałka zmienia fokus — bez nich przerysowywała całą stronę

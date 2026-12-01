@@ -16,7 +16,7 @@ export const MODE_LABEL: Readonly<Record<BillingMode, string>> = { hours: "Godzi
 export const DEFAULT_MODES: readonly BillingMode[] = ["hours"];
 
 /** Najwyższa kwota (zł) — ponad to to raczej literówka. */
-export const AMOUNT_MAX = 10_000_000;
+const AMOUNT_MAX = 10_000_000;
 
 export interface SiteBilling {
   modes: BillingMode[];
@@ -36,7 +36,7 @@ export interface SiteBilling {
  * Złote → grosze jako liczba całkowita. `toPrecision(15)` zdejmuje błąd zapisu binarnego
  * (1,005 × 100 = 100,49999… → 100,5 → 101), zanim zaokrąglenie go utrwali (B1 audytu 2).
  */
-export const toGr = (zl: number) => Math.round(Number((zl * 100).toPrecision(15)));
+const toGr = (zl: number) => Math.round(Number((zl * 100).toPrecision(15)));
 const fromGr = (gr: number) => gr / 100;
 
 /**
@@ -268,7 +268,7 @@ export function billingCsv(st: BillingStatement): string {
 
 // ── H3.3 Miesiąc razem: zarobek z budów poza godzinami ─────────────────────────────────────────
 
-export interface MonthSiteEarnings {
+interface MonthSiteEarnings {
   /** Punkty po białym montażu w miesiącu, ze stawką. */
   points: { count: number; amount: number };
   /** Gotowe w miesiącu punkty bez żadnej stawki (nie liczone). */

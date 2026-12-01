@@ -3,7 +3,7 @@ import { CWICZENIA } from "@/lib/storage/names";
 
 /** Czas przerwy między seriami (1.2): wybór z krótkiej listy, zapamiętany na urządzeniu. */
 export const REST_OPTIONS = [60, 90, 120, 180] as const;
-export type RestSeconds = (typeof REST_OPTIONS)[number];
+type RestSeconds = (typeof REST_OPTIONS)[number];
 export const REST_DEFAULT: RestSeconds = 90;
 export const REST_KEY = CWICZENIA.restSeconds;
 

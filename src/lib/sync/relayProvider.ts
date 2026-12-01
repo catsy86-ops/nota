@@ -52,7 +52,7 @@ export interface RelayState {
 export type RelayWarning = "rollback" | "reset-loop" | "split";
 
 /** Głowa pokoju, jaką ostatnio podał serwer, i chwila ostatniego udanego pobrania. */
-export interface RelayHead {
+interface RelayHead {
   epoch?: string;
   last: number;
   pulledAt: number;
@@ -66,7 +66,7 @@ export interface RelayStore {
   saveState(state: RelayState): Promise<void>;
 }
 
-export interface RelayOptions {
+interface RelayOptions {
   /** Adres serwera, np. `https://sync.example.pl`. */
   baseUrl: string;
   keys: RelayKeys;
@@ -96,7 +96,7 @@ export interface RelayOptions {
   maxEntryBytes?: number;
 }
 
-export const FLUSH_MS = 1000;
+const FLUSH_MS = 1000;
 export const COMPACT_AFTER = 500;
 /** Ping na gnieździe, gdy karta jest schowana: pośrednicy zamykają bezczynne połączenia. */
 export const KEEPALIVE_MS = 20_000;
@@ -104,7 +104,7 @@ export const KEEPALIVE_MS = 20_000;
  * Żądanie bez odpowiedzi (serwer albo pośrednik zawiesił połączenie) blokowałoby łańcuch zadań na zawsze —
  * po tym czasie traktujemy je jak błąd sieci i ponawiamy (Z-5.T).
  */
-export const REQUEST_TIMEOUT_MS = 30_000;
+const REQUEST_TIMEOUT_MS = 30_000;
 /** Limit wpisu serwera (`relay-server/core.js` `MAX_ENTRY_CHARS`, ~16 MB po odkodowaniu). */
 export const MAX_ENTRY_CHARS = 22_400_000;
 /** U2.5: surowe bajty, które po zaszyfrowaniu (IV 12 B + znacznik 16 B) i base64url zmieszczą się w `MAX_ENTRY_CHARS`. */
@@ -162,9 +162,9 @@ const RETRY_MIN_MS = 2000;
 const MAX_PULL_PAGES = 1000;
 const RETRY_MAX_MS = 60_000;
 const PERSIST_MS = 500;
-export const RESET_KEEP = 5;
-export const RESET_WINDOW_MS = 24 * 60 * 60 * 1000;
-export const RESET_LOOP_COUNT = 3;
+const RESET_KEEP = 5;
+const RESET_WINDOW_MS = 24 * 60 * 60 * 1000;
+const RESET_LOOP_COUNT = 3;
 export const WARNING_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** Kształt odpowiedzi `GET updates` (patrz relay-server/README.md). */

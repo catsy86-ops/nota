@@ -44,7 +44,7 @@ export interface ReminderState {
 }
 
 /** Zapisany kształt: bez pól `undefined`, żeby Yjs i JSON się zgadzały. */
-export type ReminderSpec = ReminderState;
+type ReminderSpec = ReminderState;
 
 /** Stan przypomnienia z zapisanej wartości; `undefined` pola są pomijane. */
 export function specOf(state: ReminderState): ReminderSpec {

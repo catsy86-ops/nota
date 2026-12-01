@@ -11,7 +11,7 @@ import { byTrainingTime, cleanEntry, cleanEquipment, cleanPlanDay, cleanTraining
 /** Origin transakcji Treningu — odróżnia lokalne zmiany od tych z sieci. */
 export const TRAINING_ORIGIN = "training";
 
-export interface TrainingDump {
+interface TrainingDump {
   entries: TrainingEntry[];
   plans: PlanDay[];
   reminder: TrainingReminder | null;

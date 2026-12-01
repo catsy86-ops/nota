@@ -1,7 +1,7 @@
 import type { RelayErrorCode } from "@/lib/sync/relayProvider";
 
 /** Wskazówka dla trwałego błędu przekaźnika: co się stało i co można zrobić. */
-export interface RelayErrorHint {
+interface RelayErrorHint {
   text: string;
   /** Działanie w aplikacji, które pomaga; `code-change` = panel „Zmiana kodu” w tej samej karcie. */
   action?: { label: string; target: "code-change" };

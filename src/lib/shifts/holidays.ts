@@ -27,7 +27,7 @@ export function easterSunday(year: number): Date {
 const cache = new Map<number, Map<string, string>>();
 
 /** Święta roku: klucz dnia → nazwa. */
-export function polishHolidays(year: number): Map<string, string> {
+function polishHolidays(year: number): Map<string, string> {
   const hit = cache.get(year);
   if (hit) return hit;
   const easter = easterSunday(year);

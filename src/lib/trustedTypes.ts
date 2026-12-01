@@ -22,7 +22,7 @@ function sameOrigin(input: string): boolean {
   }
 }
 
-export function installTrustedTypesPolicy(): void {
+function installTrustedTypesPolicy(): void {
   const tt = (globalThis as { trustedTypes?: TTFactory }).trustedTypes;
   if (!tt) return;
   try {

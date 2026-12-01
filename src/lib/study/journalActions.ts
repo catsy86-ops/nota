@@ -14,7 +14,7 @@ import { getStudy, siteDirectoryOf, studyLists } from "./studyProjection";
 
 /** Akcje dziennika z budowy (H0.2, z `store.ts`): wpisy, problemy i usterki, odbiorcy raportu, praktyka tematów. */
 
-export interface NewJournalEntry {
+interface NewJournalEntry {
   kind: JournalKind;
   topic: string | null;
   text: string;
@@ -116,7 +116,7 @@ export function addJournalEntry(input: NewJournalEntry, now: number = Date.now()
   return entry;
 }
 
-export interface JournalEdit extends NewJournalEntry {
+interface JournalEdit extends NewJournalEntry {
   site: string;
   /** Problem rozwiązany: moment rozwiązania; `null` = otwarty. Inny rodzaj gubi rozwiązanie. */
   resolved: number | null;

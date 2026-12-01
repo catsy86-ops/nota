@@ -21,7 +21,7 @@ export interface TakeDeps {
   markTaken(day: string, supplementId: string, on: boolean): void;
 }
 
-export interface TakeResult {
+interface TakeResult {
   changed: boolean;
   undo(): void;
 }

@@ -122,7 +122,7 @@ export async function readSitePackageFile(file: File): Promise<ParseResult> {
   return parseSitePackage(text, Date.now());
 }
 
-export interface ImportTarget { id: string; name: string; exists: boolean }
+interface ImportTarget { id: string; name: string; exists: boolean }
 
 /**
  * Propozycje budowy docelowej: istniejąca o tym samym id i nazwie (domyślna), istniejąca o tej samej

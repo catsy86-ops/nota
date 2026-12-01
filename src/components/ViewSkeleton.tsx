@@ -10,7 +10,7 @@ import type { LazyView } from "@/lib/viewPreload";
 // więc przejście szkielet → treść nie przesuwa ramek, tylko wypełnia je tekstem.
 
 /** Widoki leniwe z preloadem plus te, które ładują się tylko po wejściu (plan UI 2026-11-06, 3.5). */
-export type SkeletonView = LazyView | "cwiczenia" | "debts" | "week";
+type SkeletonView = LazyView | "cwiczenia" | "debts" | "week";
 
 const LABELS: Record<SkeletonView, string> = {
   calendar: "Ładowanie kalendarza…",

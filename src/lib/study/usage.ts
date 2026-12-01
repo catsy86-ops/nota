@@ -55,7 +55,7 @@ export function useTrackUse(feature: string, active: boolean): void {
   }, [feature, active]);
 }
 
-export interface UsageRow { feature: string; n: number; last: number; idle: boolean }
+interface UsageRow { feature: string; n: number; last: number; idle: boolean }
 
 /** Wiersze od najczęściej używanych; `idle` = ostatnie użycie starsze niż `idleDays`. */
 export function usageRows(map: UsageMap, now = Date.now(), idleDays = 30): UsageRow[] {

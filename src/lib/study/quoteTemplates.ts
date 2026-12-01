@@ -48,7 +48,7 @@ export function templateFromJob(job: Pick<Job, "items" | "margin">, name: string
   return cleanTemplate({ name, margin: job.margin, createdAt: now, items }, id);
 }
 
-export interface TemplatePlan {
+interface TemplatePlan {
   /** Pozycje do dopisania, z nowymi id i kolejnością za istniejącymi. */
   items: QuoteItem[];
   /** Pozycje pominięte, bo wycena osiągnęłaby limit. */

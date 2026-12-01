@@ -1,4 +1,4 @@
-export { COLUMNS, JOURNAL_KINDS, JOURNAL_MAX_IMAGES, JOURNAL_MAX_TEXT, JOURNAL_SOLUTION_MAX } from "./yStudy";
+export { COLUMNS, JOURNAL_MAX_IMAGES, JOURNAL_SOLUTION_MAX } from "./yStudy";
 export type { Column, JournalEntry, JournalKind, StudyState } from "./yStudy";
 export type { SiteCard, SiteInfo } from "./sites";
 export type { Boss, WaGroup } from "./boss";

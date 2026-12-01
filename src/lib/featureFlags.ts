@@ -20,7 +20,7 @@ export const FEATURE_IDS = [
 ] as const;
 
 export type FeatureId = (typeof FEATURE_IDS)[number];
-export type FeatureFlags = Record<FeatureId, boolean>;
+type FeatureFlags = Record<FeatureId, boolean>;
 
 export const FEATURE_DEFAULTS: FeatureFlags = Object.fromEntries(
   FEATURE_IDS.map((id) => [id, false]),

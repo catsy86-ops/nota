@@ -7,7 +7,7 @@ import { markShown, wasShown } from "@/lib/push/shown";
  * Nie robi nic bez zgody. `actions` działają tylko przez SW — obsługuje je
  * `public/sw-notifications.js` i przekazuje otwartej karcie jako wiadomość.
  */
-export interface SystemNotificationOptions {
+interface SystemNotificationOptions {
   body: string;
   tag: string;
   /** Adres otwierany po stuknięciu w powiadomienie. */

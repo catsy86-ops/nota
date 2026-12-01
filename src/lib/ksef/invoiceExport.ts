@@ -9,10 +9,10 @@ import { cleanRecord, type InvoicesDump } from "./yInvoices";
  * szyfrogram z formatem, więc nie da się go podstawić jako innego rodzaju danych.
  */
 
-export const INVOICE_EXPORT_FORMAT = "notki-invoices";
+const INVOICE_EXPORT_FORMAT = "notki-invoices";
 const AAD = "notki:invoices:v1";
 
-export interface EncryptedInvoicesFile {
+interface EncryptedInvoicesFile {
   format: typeof INVOICE_EXPORT_FORMAT;
   v: 1;
   /** Sól PBKDF2 (base64url). */
@@ -22,8 +22,6 @@ export interface EncryptedInvoicesFile {
 }
 
 export const invoiceExportName = (now: Date = new Date()): string => `faktury-${now.toISOString().slice(0, 10)}.notki-faktury.json`;
-
-export type ExportProblem = "weak-password";
 
 /** Szyfruje podany zrzut hasłem; `iterations` poniżej progu tylko w testach. */
 export async function encryptInvoices(dump: InvoicesDump, password: string, iterations: number = KDF_ITERATIONS): Promise<EncryptedInvoicesFile> {

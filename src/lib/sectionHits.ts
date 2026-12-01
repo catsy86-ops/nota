@@ -6,7 +6,7 @@ import { blockIdOfLine, stripBlockId } from "@/lib/blockRefs";
  * Trafienie w sekcji notatki: nagłówek (`## Tekst`) albo blok z `^id`. `target` to to, czego
  * oczekuje `requestHeading` (tekst nagłówka albo `^id`), więc czytnik przewinie do właściwego miejsca.
  */
-export type SectionHit =
+type SectionHit =
   | { kind: "heading"; note: Note; target: string; text: string }
   | { kind: "block"; note: Note; target: string; text: string };
 

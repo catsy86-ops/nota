@@ -10,12 +10,12 @@
  * `docs/model-zagrozen.md` §1a).
  */
 
-export type EndpointKind = "http" | "ws";
+type EndpointKind = "http" | "ws";
 
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 /** Komputer użytkownika (pętla zwrotna) — tylko tu wolno bez szyfrowania. */
-export function isLoopbackHost(hostname: string): boolean {
+function isLoopbackHost(hostname: string): boolean {
   return LOOPBACK.has(hostname.toLowerCase());
 }
 

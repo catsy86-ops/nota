@@ -7,9 +7,9 @@ import { cleanVaultBlobs } from "@/lib/vaultBlobRefs";
 import type { TextBase } from "../yTextEdit";
 
 /** `origin` transakcji sprzątania łańcucha (K3) — nie jest edycją użytkownika. */
-export const RETIRED_ORIGIN = "vault:retired";
+const RETIRED_ORIGIN = "vault:retired";
 /** `origin` odtworzenia `vaultBlobs` z manifestu (K6.2) — nie jest edycją użytkownika. */
-export const VAULT_BLOBS_ORIGIN = "vault:blobs";
+const VAULT_BLOBS_ORIGIN = "vault:blobs";
 
 /**
  * Notatki prywatne w dokumencie (F3, krok 4 — w planie krok 3): blokada i zdjęcie blokady, szyfrogramy, metadane

@@ -55,7 +55,7 @@ export function useRekeyRecord(): RekeyRecord | null {
 
 // ── porty ────────────────────────────────────────────────────────────────────
 
-export interface RekeyHost {
+interface RekeyHost {
   currentCode(): string | null;
   newCode(): string;
   tagFor(code: string): Promise<string>;

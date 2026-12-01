@@ -14,7 +14,7 @@ import { hasBackupFile } from "@/lib/backupFileHandle";
 import { useLatestRef } from "@/hooks/useLatestRef";
 import { DANE } from "@/lib/storage/names";
 
-export interface BackupReminderPrefs {
+interface BackupReminderPrefs {
   autoExportDays: number;
   backupReminderDays: number;
 }

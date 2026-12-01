@@ -1,6 +1,6 @@
 import { PAPER } from "@/lib/paint/colors";
 /** Najdłuższy bok miniatury w siatkach (80 px × ~3 gęstość ekranu). */
-export const THUMB_SIDE = 256;
+const THUMB_SIDE = 256;
 
 /**
  * Miniatura JPEG do siatek i pasków zdjęć (B5.5). `null` = nie trzeba albo nie da się (obraz już mały, brak

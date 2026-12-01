@@ -34,7 +34,7 @@ export function noteToPlainText(note: Pick<Note, "title" | "content" | "checklis
   return blocks.join("\n\n");
 }
 
-export type CopyFormat = "markdown" | "text";
+type CopyFormat = "markdown" | "text";
 
 /** Kopiuje notatkę do schowka i potwierdza toastem. Zwraca, czy się udało. */
 export async function copyNoteToClipboard(note: Note, as: CopyFormat = "markdown"): Promise<boolean> {

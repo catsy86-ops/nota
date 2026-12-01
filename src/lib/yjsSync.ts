@@ -653,7 +653,7 @@ let pendingSince = 0;
 let pendingReconnected = false;
 let pendingTimer: ReturnType<typeof setInterval> | null = null;
 
-export function checkPendingStructs(now = Date.now()): boolean {
+function checkPendingStructs(now = Date.now()): boolean {
   const pending = (yjsStore.doc.store as { pendingStructs: { update: Uint8Array } | null }).pendingStructs;
   if (!pending || pending.update.length <= PENDING_MAX) { pendingSince = 0; pendingReconnected = false; return false; }
   if (!pendingSince) { pendingSince = now; return false; }

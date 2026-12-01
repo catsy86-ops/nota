@@ -1,7 +1,7 @@
 import type { SyncState } from "@/lib/yjsSync";
 import { devicesPl } from "@/lib/plural";
 
-export type SyncTone = "connected" | "connecting" | "offline" | "error" | "rekeyed";
+type SyncTone = "connected" | "connecting" | "offline" | "error" | "rekeyed";
 
 const hm = (at: number) => new Date(at).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
 

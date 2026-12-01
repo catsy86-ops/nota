@@ -2,7 +2,7 @@ import type { Skin } from "@/lib/skins";
 
 // Opisy i miniatury stylów — tylko dla galerii w Ustawieniach (leniwa paczka), żeby nie
 // obciążać wejściowego JS. Schemat i kolor paska stanu są w `skins.ts`.
-export interface SkinMeta {
+interface SkinMeta {
   label: string;
   /** Jedno zdanie w galerii: skąd ten wygląd. */
   blurb: string;

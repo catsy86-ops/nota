@@ -8,7 +8,7 @@ import type { JournalEntry } from "./journalEntry";
  * głównego (`/nauka?wpis=1`) i „Wpis z budowy” z karty tematu. Bez materiału
  * do nauki — dolny pasek jest w głównej paczce.
  */
-export interface JournalSheetState {
+interface JournalSheetState {
   open: boolean;
   /** Otwarty z karty tematu: temat i jego lista kontrolna od razu rozwinięte. */
   topicFirst: boolean;
@@ -21,7 +21,7 @@ export interface JournalSheetState {
  * poprawka starego wpisu nie nadpisała tego, co czeka na zapis. Tylko w pamięci:
  * zamknięcie arkusza bez „Zapisz zmiany” porzuca edycję.
  */
-export interface JournalEditForm extends Omit<JournalDraft, "at"> {
+interface JournalEditForm extends Omit<JournalDraft, "at"> {
   id: string;
   at: number;
   site: string;

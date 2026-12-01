@@ -19,7 +19,7 @@ export function hasPropOptions(type: PropType): boolean {
 }
 
 /** Daty notatki potrzebne polom „Utworzono” i „Zmieniono”. */
-export interface NoteTimes {
+interface NoteTimes {
   createdAt?: number;
   updatedAt?: number;
 }

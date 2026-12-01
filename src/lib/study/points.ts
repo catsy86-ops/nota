@@ -7,16 +7,15 @@ import { cleanAuthor } from "./companyPrefs";
  */
 
 export type PointSide = "z" | "c" | "k";
-export const POINT_SIDES: readonly PointSide[] = ["z", "c", "k"];
-export const SIDE_LABEL: Readonly<Record<PointSide, string>> = { z: "zimna", c: "ciepła", k: "kanalizacja" };
-export const SIDE_SHORT: Readonly<Record<PointSide, string>> = { z: "Z", c: "C", k: "K" };
+const POINT_SIDES: readonly PointSide[] = ["z", "c", "k"];
+const SIDE_SHORT: Readonly<Record<PointSide, string>> = { z: "Z", c: "C", k: "K" };
 
 /** Kroki punktu w kolejności; stan punktu to liczba zrobionych kroków od początku (0–3). */
 export const POINT_STEPS = ["podejscie", "proba", "montaz"] as const;
 export type PointStep = (typeof POINT_STEPS)[number];
 export const STEP_LABEL: Readonly<Record<PointStep, string>> = { podejscie: "podejście", proba: "próba", montaz: "biały montaż" };
 
-export interface PointType {
+interface PointType {
   id: string;
   label: string;
   sides: PointSide[];

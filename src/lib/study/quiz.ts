@@ -10,7 +10,7 @@ export interface RoundQuestion {
   explanation: string;
 }
 
-export type Rng = () => number;
+type Rng = () => number;
 
 function shuffle<T>(items: readonly T[], rng: Rng): T[] {
   const a = [...items];

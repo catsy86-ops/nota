@@ -9,7 +9,7 @@ import { mergeStored } from "@/lib/extraFields";
  * (paczka startowa) — ładuje się z arkuszem wpisu.
  */
 
-export const KITS_ORIGIN = "kits";
+const KITS_ORIGIN = "kits";
 const OWN_KEY = "own";
 const PREFIX = "k\u0001";
 
@@ -20,7 +20,7 @@ export interface KitsState {
   own: boolean;
 }
 
-export interface KitsDump {
+interface KitsDump {
   own: boolean;
   kits: Kit[];
 }

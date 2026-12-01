@@ -62,7 +62,7 @@ export function sameItem(kind: SiteListKind, a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
-export type SiteLists = Partial<Pick<SiteCard, "stages" | "shortages" | "orders" | "hours" | "docs" | "service" | "plan">>;
+type SiteLists = Partial<Pick<SiteCard, "stages" | "shortages" | "orders" | "hours" | "docs" | "service" | "plan">>;
 
 /**
  * Wpisy mapy (wszystkie budowy) → listy per budowa. Lista jest, gdy ma znacznik albo choć jedną

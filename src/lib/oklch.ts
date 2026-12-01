@@ -2,7 +2,7 @@
 // (`customTheme.ts`) i testy kontrastu (`src/test/oklch.ts` reeksportuje).
 
 export type Oklch = [number, number, number];
-export type Rgb = [number, number, number];
+type Rgb = [number, number, number];
 
 /**
  * Wartość `oklch(L C H)` jako [L, C, H]; `null`, gdy to nie oklch. Przyjmuje zapis z plików (`0.975`)
@@ -43,7 +43,7 @@ export function oklchToHex(c: Oklch): string {
 }
 
 /** Luminancja względna WCAG z sRGB. */
-export function relativeLuminance(rgb: Rgb): number {
+function relativeLuminance(rgb: Rgb): number {
   const [r, g, b] = rgb.map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }

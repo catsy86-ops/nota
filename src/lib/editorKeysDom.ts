@@ -52,7 +52,7 @@ export function applyEdit(ta: TextControl, edit: Edit): void {
 /** Po `Esc` na linii listy następny Tab wychodzi z pola zamiast wcinać. */
 let tabReleased = false;
 
-export interface EditorKeyOptions {
+interface EditorKeyOptions {
   /** Ctrl/Cmd+Enter. Brak = skrót nie jest przechwytywany. */
   onSave?: () => void;
 }

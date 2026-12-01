@@ -21,7 +21,7 @@ const External = Annotation.define<boolean>();
  * Zdarzenia klawiatury i schowka idą najpierw do rodzica (faza przechwytywania): jeśli
  * obsługa wywoła `preventDefault`, CodeMirror już ich nie dostaje — tak jak w textarea.
  */
-export interface CmEditorProps extends Omit<CmExtensionOptions, "onChange"> {
+interface CmEditorProps extends Omit<CmExtensionOptions, "onChange"> {
   value: string;
   onChange: (text: string) => void;
   onSelect?: () => void;

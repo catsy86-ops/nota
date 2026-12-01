@@ -26,7 +26,7 @@ export function changedSince(baseline: ReadonlyMap<string, number>, notes: reado
     .map((n) => ({ id: n.id, title: n.title.trim(), updatedAt: n.updatedAt }));
 }
 
-export const snapshotOf = (notes: readonly NoteLike[]): Map<string, number> => new Map(notes.map((n) => [n.id, n.updatedAt]));
+const snapshotOf = (notes: readonly NoteLike[]): Map<string, number> => new Map(notes.map((n) => [n.id, n.updatedAt]));
 
 /** „3 notatki zmienione na innym urządzeniu”. */
 export function awayTitle(count: number): string {

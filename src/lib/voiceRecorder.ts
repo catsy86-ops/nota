@@ -5,7 +5,7 @@
  * Nagranie trwa najwyżej 3 min. Przy 32 kb/s to ok. 0,7 MB, więc mieści się w limicie
  * synchronizacji załączników (`ATTACHMENT_SYNC_MAX_BYTES`, 2 MB) i trafia na inne urządzenia.
  */
-export const VOICE_MAX_MS = 3 * 60 * 1000;
+const VOICE_MAX_MS = 3 * 60 * 1000;
 const BITRATE = 32_000;
 
 /** Formaty w kolejności: Opus w WebM (Chrome/Android), AAC w MP4 (Safari/iPhone). */

@@ -13,12 +13,12 @@ import { CONTENT_FIELDS, cleanQuoteDoc, QUOTE_DOC_FIELDS, type QuoteDoc } from "
  * i od `yStudy.ts` (paczka startowa).
  */
 
-export const JOBS_ORIGIN = "jobs";
+const JOBS_ORIGIN = "jobs";
 const SEP = "\u0001";
 const key = (...parts: string[]) => parts.join(SEP);
 const isId = (v: string) => v.length > 0 && v.length <= 64;
 
-export interface JobsDump {
+interface JobsDump {
   jobs: Record<string, Job>;
 }
 

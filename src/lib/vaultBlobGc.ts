@@ -24,7 +24,7 @@ export interface VaultGcView {
   listedRefs: Set<string>;
 }
 
-export interface VaultGcPlan {
+interface VaultGcPlan {
   /** Dołączyć do listy używanych. */
   used: Set<string>;
   keep: GcKeep;

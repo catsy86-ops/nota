@@ -22,9 +22,9 @@ export interface HealthState {
 }
 
 export const HEALTH_DAYS_MAX = 30;
-export const STEPS_MAX = 200_000;
-export const HR_MIN = 20;
-export const HR_MAX = 250;
+const STEPS_MAX = 200_000;
+const HR_MIN = 20;
+const HR_MAX = 250;
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export const EMPTY_HEALTH: HealthState = { days: [] };
@@ -56,7 +56,7 @@ export function mergeDays(prev: readonly HealthDay[], incoming: readonly HealthD
   return [...byDay.values()].sort((a, b) => a.day.localeCompare(b.day)).slice(-HEALTH_DAYS_MAX);
 }
 
-export interface WeekSummary {
+interface WeekSummary {
   /** Dni z odczytem kroków / tętna w oknie. */
   stepDays: number;
   hrDays: number;

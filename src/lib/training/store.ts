@@ -24,7 +24,7 @@ export function useCustomExercises(): Exercise[] {
   return useSyncExternalStore(yTraining.subscribe, yTraining.getCustom);
 }
 
-export interface NewCustomExerciseInput {
+interface NewCustomExerciseInput {
   name: string;
   group: MuscleGroup;
   equipment: Equipment[];
@@ -42,7 +42,7 @@ export function removeCustomExercise(id: string): boolean {
   return yTraining.removeCustom(id);
 }
 
-export interface NewTrainingEntryInput {
+interface NewTrainingEntryInput {
   exerciseId: string;
   sets: TrainingSet[];
   note?: string;
@@ -74,7 +74,7 @@ export function restoreTrainingEntry(e: TrainingEntry): void {
   yTraining.restoreEntry(e);
 }
 
-export interface NewPlanDayInput {
+interface NewPlanDayInput {
   name: string;
   exerciseIds: string[];
   targetSets: number;

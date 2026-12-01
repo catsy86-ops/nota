@@ -14,7 +14,7 @@ export interface DialogsState {
   deleteIds: string[] | null;
 }
 
-export type DialogsAction =
+type DialogsAction =
   | { type: "set"; name: DialogName; open: SetStateAction<boolean> }
   | { type: "confirmDelete"; ids: string[] | null };
 

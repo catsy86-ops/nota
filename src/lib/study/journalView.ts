@@ -101,7 +101,7 @@ export function filterJournal<E extends JournalEntry>(
   });
 }
 
-export const SITE_SUGGESTIONS = 6;
+const SITE_SUGGESTIONS = 6;
 
 /**
  * Pigułki budów w arkuszu: ostatnio używane, bez bieżącej; przy wpisywaniu tylko pasujące
@@ -115,7 +115,7 @@ export function suggestSites(sites: readonly string[], query: string, current: s
     .slice(0, limit);
 }
 
-export interface JournalSiteGroup<E extends JournalEntry = JournalEntry> {
+interface JournalSiteGroup<E extends JournalEntry = JournalEntry> {
   /** Id budowy; `""` = bez budowy. */
   siteId: string;
   /** Nazwa budowy z wpisu. */
@@ -123,7 +123,7 @@ export interface JournalSiteGroup<E extends JournalEntry = JournalEntry> {
   entries: E[];
 }
 
-export interface JournalDay<E extends JournalEntry = JournalEntry> {
+interface JournalDay<E extends JournalEntry = JournalEntry> {
   /** Dzień lokalny „2026-10-14”. */
   key: string;
   label: string;

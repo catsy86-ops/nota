@@ -2,14 +2,14 @@ import { createPersistedStore } from "@/lib/persistedStore";
 import { POWLOKA } from "@/lib/storage/names";
 
 /** Zapisane zapytanie wyszukiwarki („filtr inteligentny”). */
-export interface SavedFilter {
+interface SavedFilter {
   id: string;
   name: string;
   query: string;
 }
 
 export const MAX_FILTER_NAME = 40;
-export const MAX_SAVED_FILTERS = 50;
+const MAX_SAVED_FILTERS = 50;
 
 const clean = (s: string) => s.trim().replace(/\s+/g, " ");
 
@@ -57,8 +57,6 @@ export function sameQuery(a: string, b: string): boolean {
 const store = createPersistedStore<SavedFilter[]>(POWLOKA.savedFilters, [], {
   merge: (_defaults, stored) => sanitizeFilters(stored),
 });
-
-export const savedFiltersStore = store;
 
 export function useSavedFilters() {
   const filters = store.use();

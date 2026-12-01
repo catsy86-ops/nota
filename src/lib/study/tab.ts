@@ -7,8 +7,8 @@ import { PRACA } from "@/lib/storage/names";
  * Pasek zakładek ma pięć pozycji: Budowa, Dziennik, Klienci, Plany i Nauka. „Nauka” grupuje Quiz, Tablicę
  * i Listę kontrolną (podzakładki); zapamiętana jest zawsze zakładka najniższego poziomu.
  */
-export const STUDY_TABS = ["site", "quiz", "board", "list", "journal", "plans", "clients"] as const;
-export type StudyTab = (typeof STUDY_TABS)[number];
+const STUDY_TABS = ["site", "quiz", "board", "list", "journal", "plans", "clients"] as const;
+type StudyTab = (typeof STUDY_TABS)[number];
 
 /** Zakładki zgrupowane pod „Nauką”. */
 export const LEARN_TABS: readonly string[] = ["quiz", "board", "list"];

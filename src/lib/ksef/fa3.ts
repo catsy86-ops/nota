@@ -9,7 +9,7 @@ import { escapeXml, tag } from "./xml";
  * dokładnie taka jak w XSD `crd.gov.pl/wzor/2025/06/25/13775/`; zgodność sprawdza `scripts/ksef/ValidateFa3.java`.
  */
 
-export const FA3_NAMESPACE = "http://crd.gov.pl/wzor/2025/06/25/13775/";
+const FA3_NAMESPACE = "http://crd.gov.pl/wzor/2025/06/25/13775/";
 
 /** Nazwa systemu w nagłówku (pole SystemInfo). */
 const SYSTEM_INFO = "Notatnik";

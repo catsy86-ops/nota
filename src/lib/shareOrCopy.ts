@@ -2,9 +2,9 @@
  * Udostępnianie tekstu z telefonu, a bez niego (albo po błędzie) kopia do schowka (§5.4).
  * Zwraca, co się stało, a komunikat i ewentualne przejście do grupy zostawia wywołującemu.
  */
-export type ShareOutcome = "shared" | "cancelled" | "copied" | "failed";
+type ShareOutcome = "shared" | "cancelled" | "copied" | "failed";
 
-export interface ShareInput {
+interface ShareInput {
   title?: string;
   text: string;
   files?: File[];

@@ -12,7 +12,6 @@
  * interfejs — K6.3.
  */
 import { MAX_PEER_BLOB_BYTES, safeMime, sha256Hex } from "./imageStore";
-import { ATTACHMENT_SYNC_MAX_BYTES } from "./attachments";
 import { IV_BYTES, VaultError, fromB64u, randomBytes, toB64u } from "./vault";
 import { MAX_VAULT_FILES_PER_NOTE, RAW_MAX, REF_RE, VAULT_BLOB_MIME } from "./vaultBlobRefs";
 
@@ -23,26 +22,20 @@ export {
 } from "./vaultBlobRefs";
 
 /** Nagłówek blobu: ASCII „NV1”. */
-export const VAULT_FILE_MAGIC = new Uint8Array([0x4e, 0x56, 0x31]);
+const VAULT_FILE_MAGIC = new Uint8Array([0x4e, 0x56, 0x31]);
 const AAD_FILE = new TextEncoder().encode("notki:file:v1");
 const CEK_BYTES = 32;
 const TAG_BYTES = 16;
 /** Narzut blobu względem pliku: nagłówek + IV + znacznik GCM = 31 B. */
 export const VAULT_FILE_OVERHEAD = VAULT_FILE_MAGIC.length + IV_BYTES + TAG_BYTES;
 /** Typ odszyfrowanej miniatury — miniatura nie ma własnego `mime` w manifeście. */
-export const VAULT_THUMB_MIME = "image/webp";
+const VAULT_THUMB_MIME = "image/webp";
 
 /**
  * Limit pliku (KR-3: ok. 20 MB): blob musi zmieścić się w `MAX_PEER_BLOB_BYTES` (dokładnie 20 MiB,
  * tyle przyjmuje drugie urządzenie); 64 KB to margines na narzut ramki P2P i przekaźnika.
  */
 export const MAX_VAULT_FILE_BYTES = MAX_PEER_BLOB_BYTES - 64 * 1024;
-/**
- * KR-3: jak jawne załączniki, blob do 2 MB jedzie do innych urządzeń, większy zostaje lokalnie. Rozstrzyga prawdziwa
- * długość blobu (`mayLeaveDevice` z `vaultBlobs` w `sizeCappedRefsIn`), nie `size` z manifestu — da się go podrobić,
- * a transport działa też przy zablokowanym skarbcu. Plik: blob − 31 B.
- */
-export const VAULT_FILE_SYNC_MAX_BYTES = ATTACHMENT_SYNC_MAX_BYTES - VAULT_FILE_OVERHEAD;
 
 const NAME_MAX = 120;
 const MIME_MAX = 100;
@@ -58,13 +51,13 @@ const NAME_BAD = "[\\p{Cc}\\p{Cs}\\p{Zl}\\p{Zp}\\u061c\\u200b\\u200c\\u200e\\u20
 const NAME_BAD_RE = new RegExp(NAME_BAD, "u");
 const NAME_BAD_ALL_RE = new RegExp(NAME_BAD, "gu");
 
-export interface VaultFileThumb {
+interface VaultFileThumb {
   blob: string;
   cek: string;
 }
 
 /** Wpis manifestu w odszyfrowanej treści notatki (`PrivateContent.files`) po walidacji. */
-export interface VaultFileEntry {
+interface VaultFileEntry {
   /** SHA-256 blobu `NV1` (hex, 64 znaki) — klucz w `imageStore`. */
   blob: string;
   /** Klucz zawartości, base64url (43 znaki). */
@@ -77,7 +70,7 @@ export interface VaultFileEntry {
   thumb?: VaultFileThumb;
 }
 
-export interface EncryptedVaultFile {
+interface EncryptedVaultFile {
   /** Gotowy blob `NV1` — do `putBytes` w `imageStore` z typem `VAULT_BLOB_MIME`. */
   bytes: Uint8Array;
   /** SHA-256 blobu (hex). */
@@ -119,7 +112,7 @@ export async function encryptVaultFile(plain: Uint8Array): Promise<EncryptedVaul
   }
 }
 
-export interface DecryptExpect {
+interface DecryptExpect {
   /** Oczekiwany identyfikator (`entry.blob`) — blob podmieniony w `imageStore` albo od innego urządzenia. */
   ref?: string;
   /** Oczekiwany rozmiar pliku (`entry.size`) — sprawdzany przed odszyfrowaniem. */
@@ -193,7 +186,7 @@ function parseEntry(x: unknown): VaultFileEntry | null {
   return entry;
 }
 
-export interface ParsedVaultManifest {
+interface ParsedVaultManifest {
   /** Wpisy do pokazania: najwyżej `MAX_VAULT_FILES_PER_NOTE`, bez powtórzonego `blob`. */
   files: VaultFileEntry[];
   /**

@@ -20,7 +20,7 @@ export function useSiteClient(siteId: string): Client | undefined {
 /** Budowa → id klienta (do listy budów i historii klienta). */
 export const useClientLinks = (): ReadonlyMap<string, string> => useSyncExternalStore(yClients.subscribe, yClients.links);
 
-export type NewClientInput = Partial<Omit<Client, "id" | "created" | "archived">> & { name: string };
+type NewClientInput = Partial<Omit<Client, "id" | "created" | "archived">> & { name: string };
 
 /** Nowy klient; `null` = zła nazwa albo pełna kartoteka. Zły NIP i e-mail zostają puste — UI sprawdza je wcześniej. */
 export function addClient(input: NewClientInput, now = Date.now()): Client | null {

@@ -56,7 +56,7 @@ export const HIGHLIGHTS: Highlight[] = [
   },
 ];
 
-export interface FeatureGroup {
+interface FeatureGroup {
   title: string;
   items: string[];
 }

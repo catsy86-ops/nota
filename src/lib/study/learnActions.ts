@@ -71,7 +71,7 @@ export function recordRound(
 }
 
 /** Temat wbudowany albo własny (P4.6). */
-export function knownTopic(topic: string): boolean {
+function knownTopic(topic: string): boolean {
   return TOPICS.some((t) => t.id === topic) || getStudy().custom.some((e) => e.kind === "topic" && e.id === topic);
 }
 
@@ -89,7 +89,7 @@ export function addCustomItem(topic: string, text: string): CustomItem | null {
   return addCustomEntry(cleanCustom({ kind: "item", id: CUSTOM_PREFIX + crypto.randomUUID(), topic, text: t })) as CustomItem | null;
 }
 
-export interface CustomQuestionInput {
+interface CustomQuestionInput {
   topic: string;
   question: string;
   correct: string;

@@ -7,7 +7,7 @@ const SYNODIC_DAYS = 29.530588853;
 /** Nów 6.01.2000, 18:14 UTC — punkt odniesienia faz Księżyca. */
 const NEW_MOON_REF = Date.UTC(2000, 0, 6, 18, 14);
 
-export interface MoonPhase {
+interface MoonPhase {
   /** Wiek Księżyca w dniach od nowiu, 0 ≤ age < 29,53. */
   age: number;
   /** Oświetlona część tarczy, 0 (nów) … 1 (pełnia). */

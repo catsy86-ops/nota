@@ -23,7 +23,7 @@ import {
   type PropValue,
 } from "@/lib/noteProps";
 
-export interface NoteTableProps {
+interface NoteTableProps {
   notes: Note[];
   folders: Folder[];
   sortKey: SortKey;

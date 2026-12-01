@@ -6,7 +6,7 @@
  * to „przepuść” albo „zamknij połączenie”; pomijać wolno tylko awareness i pytanie o awareness.
  */
 
-export type GuardVerdict = { kind: "pass" } | { kind: "drop" } | { kind: "close"; reason: string };
+type GuardVerdict = { kind: "pass" } | { kind: "drop" } | { kind: "close"; reason: string };
 
 export interface GuardLimits {
   step1Max: number;
@@ -50,7 +50,7 @@ export const IMAGE_LIMITS: GuardLimits = {
 };
 
 /** Liczniki jednego połączenia: znaczniki czasu (i bajty) w oknach przesuwnych. */
-export interface GuardState {
+interface GuardState {
   step1: number[];
   step2: number[];
   updates: number[];

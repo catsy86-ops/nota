@@ -3,7 +3,7 @@
  * z tytułem, adresem i zaznaczonym fragmentem aktualnej strony — dalej działa
  * ten sam tor co „Udostępnij → G” (`parseShare`, odsiew powtórzeń).
  */
-export const CLIPPER_MAX_SELECTION = 5000;
+const CLIPPER_MAX_SELECTION = 5000;
 
 export function buildClipperBookmarklet(origin: string): string {
   const base = JSON.stringify(`${origin.replace(/\/+$/, "")}/share`);

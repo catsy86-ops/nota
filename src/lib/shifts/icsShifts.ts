@@ -44,7 +44,7 @@ type PlanData = Pick<ShiftData, "days"> & { types?: ShiftData["types"] };
 
 const pad = (n: number) => String(n).padStart(2, "0");
 /** Dzień lokalny z milisekund; całodniowe zdarzenia są już ustawione na 9:00 lokalnie (icsImport). */
-export const localDayKey = (ms: number): string => {
+const localDayKey = (ms: number): string => {
   const d = new Date(ms);
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 };

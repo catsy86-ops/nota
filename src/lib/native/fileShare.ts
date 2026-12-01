@@ -58,7 +58,7 @@ function asWebError(err: unknown): unknown {
 }
 
 /** Tylko adres http(s): obcy `file://` albo `content://` nie może trafić do intencji udostępniania. */
-export function webUrl(url: string | undefined): string | undefined {
+function webUrl(url: string | undefined): string | undefined {
   if (!url) return undefined;
   try {
     const u = new URL(url);
@@ -70,7 +70,7 @@ export function webUrl(url: string | undefined): string | undefined {
 
 let shareSeq = 0;
 
-export async function nativeShare(data: ShareData): Promise<void> {
+async function nativeShare(data: ShareData): Promise<void> {
   const files = data.files ?? [];
   const dir = `${OUT_DIR}/${Date.now()}-${++shareSeq}`;
   try {
@@ -92,7 +92,7 @@ export async function nativeShare(data: ShareData): Promise<void> {
 }
 
 /** Jak w przeglądarce: coś do udostępnienia musi być. */
-export function canShareData(d?: ShareData): boolean {
+function canShareData(d?: ShareData): boolean {
   return !!d && !!(d.title || d.text || webUrl(d.url) || d.files?.length);
 }
 

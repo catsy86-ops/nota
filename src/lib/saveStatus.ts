@@ -10,9 +10,9 @@ import { logDiag } from "@/lib/diagnostics";
  *
  * `dirtyDrafts` to liczba otwartych edytorów ze zmianami, których nie zatwierdzono do dokumentu.
  */
-export type SavePhase = "idle" | "saving" | "saved" | "error";
+type SavePhase = "idle" | "saving" | "saved" | "error";
 
-export interface SaveStatus {
+interface SaveStatus {
   phase: SavePhase;
   pendingWrites: number;
   dirtyDrafts: number;
@@ -43,7 +43,7 @@ export function getSaveStatus(): SaveStatus {
   return state;
 }
 
-export function subscribeSaveStatus(listener: () => void): () => void {
+function subscribeSaveStatus(listener: () => void): () => void {
   listeners.add(listener);
   return () => { listeners.delete(listener); };
 }

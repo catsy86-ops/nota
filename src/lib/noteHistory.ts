@@ -5,7 +5,7 @@
  */
 const MAX = 50;
 
-export interface NoteHistory {
+interface NoteHistory {
   /** Otwarcie notatki: ucina „przyszłość” (jak nowa strona po cofnięciu) i dopisuje id. */
   push(id: string): void;
   /** Krok w tył (-1) lub w przód (1) po notatkach, które `exists` uznaje za dostępne; `null` = nie ma dokąd. */

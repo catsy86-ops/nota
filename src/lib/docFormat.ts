@@ -28,7 +28,7 @@ const MAX_FEATURES = 50;
 const IGNORE_KEY = DANE.docformatIgnore;
 
 /** Cechy znane z nazwy: które mapy obejmuje blokada zapisu. Pusta do pierwszej cechy (planowo `vault-files`). */
-export const KNOWN_FEATURES: Readonly<Record<string, readonly string[]>> = {};
+const KNOWN_FEATURES: Readonly<Record<string, readonly string[]>> = {};
 
 interface MapLike {
   get(key: string): unknown;
@@ -88,7 +88,7 @@ export function docWritable(doc: DocLike, feature: string, current: number = SCH
   return required === undefined || required <= current;
 }
 
-export interface DocFormatStatus {
+interface DocFormatStatus {
   /** Cechy wymagające nowszej wersji niż ta aplikacja. */
   tooNew: { feature: string; required: number; known: boolean }[];
   /** Ręczne obejście włączone. */

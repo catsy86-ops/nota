@@ -1,4 +1,4 @@
-import { isValidNip, normalizeNip } from "./nip";
+import { isValidNip } from "./nip";
 
 /**
  * Model faktury VAT (KSeF Etap 1, ADR-6) i obliczenia w groszach. Kwoty są liczbami całkowitymi (grosze), nigdy
@@ -73,20 +73,20 @@ export interface Invoice {
   correction?: InvoiceCorrection;
 }
 
-export interface RateTotals {
+interface RateTotals {
   rate: VatRate;
   net: number;
   vat: number;
   gross: number;
 }
 
-export interface LineAmounts {
+interface LineAmounts {
   /** Wartość netto i brutto pozycji (grosze). */
   net: number;
   gross: number;
 }
 
-export interface InvoiceTotals {
+interface InvoiceTotals {
   byRate: RateTotals[];
   net: number;
   vat: number;
@@ -170,15 +170,12 @@ export const qtyToDecimal = (milli: number): string => {
   return `${milli < 0 ? "-" : ""}${whole}${frac ? `.${frac}` : ""}`;
 };
 
-/** Cena jednostkowa w groszach → „12.5” albo „12.50” (do 8 miejsc w schemacie; tu zawsze do 2). */
-export const unitPriceToDecimal = (grosze: number): string => toDecimal(grosze);
-
 // ── walidacja przed wystawieniem ─────────────────────────────────────────────────────────────
 
-export const INVOICE_LINES_MAX = 200;
-export const LINE_NAME_MAX = 256;
+const INVOICE_LINES_MAX = 200;
+const LINE_NAME_MAX = 256;
 /** Nazwa i adres strony w FA(3): do 512 znaków (F-6). */
-export const PARTY_TEXT_MAX = 512;
+const PARTY_TEXT_MAX = 512;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 const validDate = (s: string) => {
@@ -243,5 +240,3 @@ export function validateInvoice(inv: Invoice): InvoiceProblem[] {
   return p;
 }
 
-/** Dane sprzedawcy do formularza: NIP w postaci znormalizowanej. */
-export const cleanSeller = (s: Party): Party => ({ ...s, nip: normalizeNip(s.nip) });

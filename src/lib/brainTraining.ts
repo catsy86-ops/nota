@@ -10,10 +10,10 @@ export { NEUROKLIK_URL };
  */
 
 /** Przed zmianą — rozgrzewka w tym oknie; po zmianie — odpoczynek w tym oknie. */
-export const BEFORE_SHIFT_MS = 3 * 60 * 60 * 1000;
-export const AFTER_SHIFT_MS = 2 * 60 * 60 * 1000;
+const BEFORE_SHIFT_MS = 3 * 60 * 60 * 1000;
+const AFTER_SHIFT_MS = 2 * 60 * 60 * 1000;
 
-export interface BrainPlan {
+interface BrainPlan {
   /** Co widać na karcie: przed pracą, w pracy, po pracy albo dzień wolny. */
   mode: "before" | "working" | "after" | "free";
   title: string;

@@ -4,8 +4,8 @@
  * zainstalowany, a język polski nie jest oficjalnie wspierany, więc wynik zawsze trafia do edycji, nigdy automatycznie do wpisu.
  */
 
-export type SummarizerAvailability = "unavailable" | "downloadable" | "downloading" | "available";
-export type SummaryType = "tldr" | "key-points" | "teaser" | "headline";
+type SummarizerAvailability = "unavailable" | "downloadable" | "downloading" | "available";
+type SummaryType = "tldr" | "key-points" | "teaser" | "headline";
 
 interface SummarizerLike {
   summarize(text: string, options?: { context?: string }): Promise<string>;

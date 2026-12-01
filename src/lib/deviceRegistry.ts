@@ -14,18 +14,18 @@ import { SYNC } from "@/lib/storage/names";
  */
 
 export const DEVICES_MAP = "devices";
-export const DEVICE_ID_KEY = SYNC.deviceId;
+const DEVICE_ID_KEY = SYNC.deviceId;
 const ID_RE = /^[a-z0-9]{8,32}$/;
 const DAY = 86_400_000;
 /** Własny wpis odświeżany najwyżej raz na dobę — każde nadpisanie zostaje w historii dokumentu. */
 const REFRESH_MS = DAY;
 /** Wpisy starsze usuwa pierwsze urządzenie, które je zobaczy. */
-export const FORGET_AFTER_MS = 180 * DAY;
+const FORGET_AFTER_MS = 180 * DAY;
 /** Urządzenie niewidziane dłużej nie blokuje nowego formatu (D4.2). */
 export const ACTIVE_MS = 30 * DAY;
 const MAX_READ = 50;
 
-export interface DeviceEntry extends DeviceSchema {
+interface DeviceEntry extends DeviceSchema {
   id: string;
   name: string;
   at: number;
@@ -79,7 +79,7 @@ export function readDevices(doc: DocLike, now = Date.now()): DeviceEntry[] {
   return out.sort((a, b) => b.at - a.at).slice(0, MAX_READ);
 }
 
-export const DEVICE_REGISTRY_ORIGIN = "device-registry";
+const DEVICE_REGISTRY_ORIGIN = "device-registry";
 
 /**
  * Dopisuje albo odświeża wpis tego urządzenia, gdy zmieniła się nazwa, format albo wersja, albo wpis ma ponad dobę;

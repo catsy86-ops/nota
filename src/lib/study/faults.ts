@@ -7,7 +7,7 @@ import { entrySiteId } from "./siteKey";
  * Czysta logika — zapis w `yStudy.setFault`, widok w `SiteFaultsPanel`.
  */
 
-export type FaultStatus = "open" | "overdue" | "no-date";
+type FaultStatus = "open" | "overdue" | "no-date";
 
 /** Otwarte usterki jednej budowy, od najstarszej. */
 export function openFaults(journal: readonly JournalEntry[], siteId: string): JournalEntry[] {

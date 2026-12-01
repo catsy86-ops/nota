@@ -26,7 +26,7 @@ function loadMermaid(): Promise<Mermaid> {
 }
 
 /** Kolor z tokenu motywu jako `#rrggbb` (Mermaid nie rozumie `oklch()` ani `color-mix()`). */
-export function resolveTokenColor(token: string, fallback: string): string {
+function resolveTokenColor(token: string, fallback: string): string {
   try {
     const probe = document.createElement("span");
     probe.style.color = `var(${token})`;

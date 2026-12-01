@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import { toast } from "@/lib/notify";
 import { undoToastDuration } from "@/lib/siteMode";
 
-export interface UndoToastOptions {
+interface UndoToastOptions {
   description?: string;
   /** icon rendered before the message (emoji or single char) */
   icon?: string;

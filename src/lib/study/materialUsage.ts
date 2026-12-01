@@ -18,7 +18,7 @@ import type { JournalEntry } from "./journalEntry";
 /** Cena za sztukę kształtki albo za metr rury (zł) po kluczu nazwy (`fittingKey`). */
 export type PriceList = Readonly<Record<string, number>>;
 
-export interface DeliveredItem {
+interface DeliveredItem {
   text: string;
   qty: string;
 }

@@ -38,7 +38,7 @@ export async function parseFullBackup(text: string): Promise<FullBackup> {
 }
 
 /** Części kopii, których przywracanie nie odtworzy (Z-18.2) — do pokazania przed „Przywróć”. */
-export interface BackupIssues {
+interface BackupIssues {
   /** Sekcje z nowszej wersji aplikacji (klucz w pliku albo na liście `sections`, którego ta wersja nie zna). */
   unknown: string[];
   /** Sekcje obecne w pliku, które po sprawdzeniu schematem zniknęły (zły typ — ręcznie poprawiony plik, błąd eksportu). */

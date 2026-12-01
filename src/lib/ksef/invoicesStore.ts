@@ -12,13 +12,12 @@ const yInvoices = createYInvoices(yjsStore.doc);
 
 export const useInvoices = (): InvoiceRecord[] => useSyncExternalStore(yInvoices.subscribe, yInvoices.all);
 export const getInvoices = (): InvoiceRecord[] => yInvoices.all();
-export const getDamagedInvoices = () => yInvoices.damaged();
 export const invoicesDump = () => yInvoices.dump();
 export const mergeInvoicesDump = (raw: unknown) => yInvoices.mergeDump(raw);
 
 const newId = () => `inv-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
-export type IssueResult = { ok: true; record: InvoiceRecord } | { ok: false; problems: InvoiceProblem[] };
+type IssueResult = { ok: true; record: InvoiceRecord } | { ok: false; problems: InvoiceProblem[] };
 
 /**
  * Wystawia fakturę: nadaje numer z serii tego urządzenia, waliduje, składa XML FA(3), liczy SHA-256 i zapisuje
@@ -65,7 +64,7 @@ async function issueLocked(siteId: string, draft: Omit<Invoice, "number">, now: 
   return { ok: true, record };
 }
 
-export interface CorrectionInput {
+interface CorrectionInput {
   /** Stan pozycji po korekcie (może być pusty = anulowanie całości). */
   lines: InvoiceLine[];
   reason: string;

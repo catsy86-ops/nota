@@ -22,7 +22,7 @@ const PUSH_RESTORE_KEY = PUSH_PREFS_KEY;
  * była kopia — nie do nowego telefonu), a adres serwera się zeruje. Złośliwa kopia mogłaby wskazać serwer atakującego,
  * a użytkownik wpisałby tam swój token; adres wpisuje się więc od nowa, razem z tokenem.
  */
-export function pushPrefsForRestore(raw: string): string {
+function pushPrefsForRestore(raw: string): string {
   try {
     const p = JSON.parse(raw) as Partial<PushPrefs>;
     const off = Array.isArray(p.off) ? p.off.filter((x): x is string => typeof x === "string") : [];
@@ -65,7 +65,7 @@ export function restoreScope(backup: Partial<Record<MergeKey, unknown>> & { shif
 }
 
 /** Postęp wymiany notatek i przerwanie (Z-16.2): okno przywracania pokazuje „N z M” i „Przerwij”. */
-export interface RestoreRun {
+interface RestoreRun {
   onProgress?: (done: number, total: number) => void;
   signal?: AbortSignal;
 }

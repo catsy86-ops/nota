@@ -6,7 +6,7 @@
  * Deklaracja sąsiada jest niezaufana — skutkiem jest wyłącznie ostrzeżenie `split`, nigdy zmiana danych.
  */
 
-export interface PeerRelayHead {
+interface PeerRelayHead {
   epoch: string;
   last: number;
   u: string;

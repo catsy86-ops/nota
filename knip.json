@@ -1,0 +1,21 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "entry": [
+    "src/main.tsx",
+    "src/workers/*.ts",
+    "scripts/*.mjs",
+    "e2e/**/*.ts",
+    "public/*.js"
+  ],
+  "project": ["src/**/*.{ts,tsx}", "scripts/**/*.mjs", "e2e/**/*.ts"],
+  "ignore": ["android/**", "dist/**", "docs/**", "docs-zrobione/**", "coverage/**", "shots/**", "push-server/**", "relay-server/**", "ksef-server/**", "signaling-server/**"],
+  "ignoreDependencies": [
+    "@fontsource-variable/.*",
+    "@fontsource/.*",
+    "@tesseract.js-data/.*",
+    "tesseract.js-core",
+    "@codemirror/autocomplete",
+    "@codemirror/search",
+    "tw-animate-css"
+  ]
+}

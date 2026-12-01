@@ -28,8 +28,8 @@ export const QUOTE_ITEMS_MAX = 60;
 
 /** Id pozycji wyceny (i szablonu: prefiks `qt`) — jeden format w całej aplikacji. */
 export const newQuoteItemId = (prefix = "q"): string => `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-export const QTY_MAX = 100_000;
-export const MARGIN_MAX = 300;
+const QTY_MAX = 100_000;
+const MARGIN_MAX = 300;
 
 export interface JobMeta {
   status: JobStatus;
@@ -129,7 +129,7 @@ export function cleanQuoteItem(raw: unknown, id: string): QuoteItem | null {
 }
 
 
-export interface QuoteTotals {
+interface QuoteTotals {
   labor: number;
   /** Materiał w cenach zakupu. */
   material: number;
@@ -154,7 +154,7 @@ export function quoteTotals(job: Pick<Job, "items" | "margin">): QuoteTotals {
   return { labor, material, marginAmount: round2(total - labor - material), total };
 }
 
-export interface QuoteSummary extends DocTotals {
+interface QuoteSummary extends DocTotals {
   /** Suma pozycji dla klienta przed rabatem i VAT (`quoteTotals(...).total`). */
   subtotal: number;
   /** Zaliczka, która już wpłynęła (zł), nie więcej niż kwota do zapłaty. */

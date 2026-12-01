@@ -9,7 +9,7 @@ import type { Note } from "@/lib/types/note";
 type Tree = Pick<Note, "id" | "parentId"> & { trashed?: boolean };
 
 /** Zabezpieczenie przed patologicznie głębokim drzewem (np. zepsutym przez peera). */
-export const MAX_DEPTH = 32;
+const MAX_DEPTH = 32;
 
 /** Id istniejącego rodzica albo `null` (brak, osierocona, rodzic w koszu, wskazuje na siebie). */
 export function parentIdOf(note: Tree, byId: ReadonlyMap<string, Tree>): string | null {

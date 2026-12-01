@@ -13,18 +13,23 @@ Stan na 2026-11-25: 16 zgłoszeń, 4 niskie i 12 średnich. W kodzie trafiający
 | `@tailwindcss/typography` → `postcss-selector-parser` | średnia | tylko build | `@tailwindcss/typography@0.5.4`, cofnięcie wersji | Jak wyżej: kwadratowy czas parsowania selektorów w buildzie. Bez działań. |
 | `typescript-eslint` i `@typescript-eslint/*` | średnia | tylko lint | dostępna bez zmiany łamiącej | Jedyna poprawka do zrobienia od razu: `npm audit fix` aktualizuje `typescript-eslint`. Potem `npm run lint` i typecheck. |
 
-## `knip`
+## `knip` (uruchomiony 2026-12-01)
 
-Nie uruchomiony w tej sesji. `npx -y knip` pobiera i wykonuje pakiet z sieci, a automatyczny tryb uprawnień zablokował to jako wykonanie obcego kodu. Uruchom sam:
+Konfiguracja w `knip.json`: wejścia aplikacji, Workery, skrypty, e2e i pliki `public/*.js`; pominięte są build Androida, `dist`, dokumentacja i osobne serwery (`push-server`, `relay-server`, `ksef-server`, `signaling-server`). Fonty `@fontsource*`, dane Tesseracta i `tw-animate-css` są wczytywane przez CSS albo skrypt kopiujący, więc knip ich nie widzi — są na liście `ignoreDependencies`. `@codemirror/autocomplete` i `@codemirror/search` zostają jako jawne zależności pakietów `lang-*`.
 
-```
-! npx knip --reporter compact
-```
+Uruchomienie: `npx -y knip@5 --reporter compact`.
 
-Wynik (nieużywane pliki, eksporty i zależności) trafi wtedy do tego pliku, a usuwanie do osobnych commitów, po jednym rodzaju na commit.
+| Rodzaj | Wynik | Co zrobione |
+|---|---|---|
+| Nieużywane zależności | `@tailwindcss/typography` (nie ma go w `plugins` Tailwinda, klasy `prose` nic nie robiły) | usunięty |
+| Niewpisane zależności | `unified` (`MarkdownRendererImpl.tsx`), `y-protocols` (`yjsSync.ts`) — przychodziły tylko pośrednio | dopisane z dokładną wersją |
+| Nieużywane eksporty i typy | 201 eksportów i 285 typów używanych tylko w swoim pliku | usunięte słowo `export` (bez `src/components/ui`, czyli API komponentów shadcn) |
+| Martwy kod po usunięciu eksportów | 35 deklaracji, których nie używał nikt, także w pliku (np. `getPlan`, `setPlanStatus`, `dailyOvertimeByDay`, `uniqueAttachmentBytes`, `healthAvailable`) | usunięte razem z osieroconymi importami |
+| Podwójne eksporty | `StudyDueRows` (nazwany i domyślny), `CODE_LENGTH` i `CODE_LENGTH_SHORT` | zostawione — domyślny eksport służy `lazy()`, a dwie stałe to świadomy alias |
 
+Sprawdzenie: `npm run typecheck`, `eslint src` (0 błędów), pełny Vitest 4851/4851.
 ## Do zdecydowania
 
 1. `npm audit fix` dla `typescript-eslint`, tylko narzędzia deweloperskie: zalecane.
 2. KaTeX 0.19 (zmiana łamiąca w zależności produkcyjnej): w osobnym kroku, z agentem `performance-engineer` (rozmiar paczki) i e2e wzorów.
-3. Uruchomienie `knip`.
+3. ~~Uruchomienie `knip`~~ — zrobione 2026-12-01.

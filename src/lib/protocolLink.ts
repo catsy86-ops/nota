@@ -9,7 +9,6 @@ import { notePath, viewPath } from "@/lib/viewRoute";
  * - `web+notatnik:<widok>` (np. `dzis`, `kalendarz`, `dlugi`) → `/<widok>`.
  */
 
-export const PROTOCOL = "web+notatnik";
 const ID = /^[A-Za-z0-9_-]{1,100}$/;
 const VIEWS = ["dzis", "tydzien", "kalendarz", "grafik", "dlugi", "cwiczenia", "praca", "przypomnienia", "skrzynka", "archiwum"] as const;
 

@@ -10,7 +10,7 @@ import { PDF_TYPE } from "@/lib/pdfType";
 export { photoPages, sharePdf, signatureDataUrl };
 export type HandoverPdfPhoto = PdfPhoto;
 
-export interface HandoverPdfOptions {
+interface HandoverPdfOptions {
   /** Nazwa firmy z Ustawień Pracy (pusta = bez nagłówka). */
   company: string;
   photos: HandoverPdfPhoto[];

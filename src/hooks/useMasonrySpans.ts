@@ -1,7 +1,7 @@
 import { useLayoutEffect, type RefObject } from "react";
 
 /** Wysokość jednego wiersza siatki mozaiki (px) — karta zajmuje tyle wierszy, ile ma wysokości. */
-export const MASONRY_ROW_PX = 4;
+const MASONRY_ROW_PX = 4;
 
 /**
  * Mozaika na siatce CSS: kontener ma wiersze po `MASONRY_ROW_PX`, a każda karta

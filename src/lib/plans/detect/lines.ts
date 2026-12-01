@@ -12,7 +12,7 @@
  */
 
 /** Najwięcej odcinków szkieletu do łączenia — powyżej przerywamy z komunikatem (przegląd D1). */
-export const DETECT_PIECES_MAX = 20_000;
+const DETECT_PIECES_MAX = 20_000;
 
 export interface DetectOptions {
   /** Kolor rury `#rrggbb`. */
@@ -104,7 +104,7 @@ function erode(m: Uint8Array, w: number, h: number): Uint8Array {
 }
 
 /** Domknięcie: rozszerzenie i zwężenie — zamyka przerwy do 2 px. */
-export const closeMask = (m: Uint8Array, w: number, h: number) => erode(dilate(m, w, h), w, h);
+const closeMask = (m: Uint8Array, w: number, h: number) => erode(dilate(m, w, h), w, h);
 
 /** Szkielet Zhang–Suen (w miejscu). */
 export function skeletonize(m: Uint8Array, w: number, h: number): Uint8Array {
@@ -139,7 +139,7 @@ export function skeletonize(m: Uint8Array, w: number, h: number): Uint8Array {
 const N8 = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]] as const;
 
 /** Łamane szkieletu: od każdego końca/rozgałęzienia wzdłuż pikseli do następnego węzła; pętle osobno. */
-export function tracePaths(skel: Uint8Array, w: number, h: number): number[][] {
+function tracePaths(skel: Uint8Array, w: number, h: number): number[][] {
   const on = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && skel[y * w + x] === 1;
   const degree = (x: number, y: number) => N8.reduce((n, [dx, dy]) => n + (on(x + dx, y + dy) ? 1 : 0), 0);
   const visited = new Uint8Array(w * h); // krawędź przechodzona raz: oznaczamy piksele poza węzłami

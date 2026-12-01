@@ -29,7 +29,7 @@ function foldWithMap(text: string): Folded {
   return { chars, from, to };
 }
 
-export interface HighlightPart { text: string; hit: boolean }
+interface HighlightPart { text: string; hit: boolean }
 
 /** Tekst podzielony na fragmenty z trafieniem i bez. Puste tokeny są pomijane. */
 export function matchParts(text: string, tokens: readonly string[]): HighlightPart[] {

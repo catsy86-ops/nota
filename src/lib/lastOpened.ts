@@ -14,10 +14,6 @@ const store = createPersistedStore<LastOpenedMap>(DZIEN.lastOpened, {}, {
   merge: (_defaults, stored) => (stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {}),
 });
 
-export function getLastOpened(): LastOpenedMap {
-  return store.get();
-}
-
 export function useLastOpened(): LastOpenedMap {
   return store.use();
 }

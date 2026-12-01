@@ -1,7 +1,7 @@
 import { isEffectEnabled } from "@/lib/effectsSettings";
 
 /** tap — zwykła akcja, success — coś się udało, warn — utrata/błąd, selection — wybór lub chwyt. */
-export type HapticKind = "tap" | "success" | "warn" | "selection";
+type HapticKind = "tap" | "success" | "warn" | "selection";
 
 const PATTERNS: Record<HapticKind, number | number[]> = {
   tap: 8,

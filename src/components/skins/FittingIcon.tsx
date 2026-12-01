@@ -4,7 +4,7 @@
  * Widoczne tylko w Hydraulice — CSS (`.hydro-fitting` w hydraulika.css) chowa je w innych stylach,
  * a ikony lucide chowa w Hydraulice (`.nav-lucide`).
  */
-export type FittingVariant = "elbow" | "tee" | "valve";
+type FittingVariant = "elbow" | "tee" | "valve";
 
 const PATHS: Record<FittingVariant, string[]> = {
   // Kolano: rura z góry skręca w prawo, z kołnierzami na końcach.

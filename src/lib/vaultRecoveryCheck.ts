@@ -7,10 +7,10 @@ import { SKARBIEC } from "@/lib/storage/names";
  * gdy od obu dat minęło 90 dni, okno skarbca pyta „Masz zapisany kod awaryjny?”. Przypomnienie można wyłączyć.
  */
 
-export const RECOVERY_CHECK_KEY = SKARBIEC.recoveryCheck;
+const RECOVERY_CHECK_KEY = SKARBIEC.recoveryCheck;
 export const RECOVERY_CHECK_EVERY_MS = 90 * 24 * 60 * 60 * 1000;
 
-export interface RecoveryCheckState {
+interface RecoveryCheckState {
   /** Ostatnie udane sprawdzenie kodu (ms). */
   checkedAt?: number;
   /** Ostatnie przypomnienie (ms) — żeby nie pytać przy każdym odblokowaniu. */

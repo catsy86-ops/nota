@@ -22,7 +22,7 @@ export const MIN_MONTHLY_WAGE: Readonly<Record<number, number>> = {
   2027: 4950,
 };
 
-export const NIGHT_SURCHARGE_SHARE = 0.2;
+const NIGHT_SURCHARGE_SHARE = 0.2;
 
 function round2(n: number): number {
   return Math.round(n * 100) / 100;

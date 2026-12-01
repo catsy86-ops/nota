@@ -23,7 +23,6 @@ const BOSS_KNOWN = ["name", "phone"] as const;
 const GROUP_KNOWN = ["name", "link"] as const;
 const CUSTOM_KNOWN = ["kind", "id", "topic", "question", "correct", "wrong", "explanation", "text", "title"] as const;
 
-
 /**
  * Dane Nauki w Y.Doc notatek — synchronizują się i trafiają do pliku sync razem
  * z nimi. Moduł nie importuje materiału (`content.ts`): jest w głównej paczce
@@ -36,11 +35,9 @@ const CUSTOM_KNOWN = ["kind", "id", "topic", "question", "correct", "wrong", "ex
  * dałby po scaleniu jedną rundę zamiast dwóch. Seria liczy się z dni z rundą.
  */
 
-
 /** Origin transakcji Nauki — odróżnia lokalne zmiany od tych z sieci i z migracji. */
-export const STUDY_ORIGIN = "study";
+const STUDY_ORIGIN = "study";
 const MIGRATION_ORIGIN = "study-migration";
-
 
 /** Klucze zdjęć dziennika w dokumencie — dla odśmiecania i synchronizacji obrazów. */
 // Klucze zdjęć dziennika w dokumencie — w osobnym, małym module (rdzeń synchronizacji go używa).
@@ -48,7 +45,6 @@ export { journalRefsIn } from "./journalRefs";
 // Wpis dziennika (typ, limity, czyszczenie) mieszka w `journalEntry.ts`; tu fasada dla dotychczasowych importów.
 export * from "./journalEntry";
 export * from "./studyDump";
-
 
 /** D1.1: znane pola pozycji list budowy (`studySiteItems`) — nieznane, z nowszej wersji, przechodzą przez zapis. */
 const SITE_ITEM_KEYS: Record<SiteListKind, readonly string[]> = {
@@ -573,4 +569,3 @@ export function createYStudy(doc: Y.Doc) {
   };
 }
 
-export type YStudy = ReturnType<typeof createYStudy>;

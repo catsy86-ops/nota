@@ -2,7 +2,7 @@
  * Polecenie „zrób coś w Grafiku” z palety poleceń. Jak `focusDay`: widok bywa dopiero ładowany,
  * więc prośba czeka, aż ktoś ją odbierze (raz).
  */
-export type ShiftAction = "addToday" | "pattern" | "image";
+type ShiftAction = "addToday" | "pattern" | "image";
 
 let pending: ShiftAction | null = null;
 const listeners = new Set<() => void>();

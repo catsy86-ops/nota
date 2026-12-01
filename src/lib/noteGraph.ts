@@ -83,7 +83,7 @@ export function buildGraph(notes: Note[], limit = GRAPH_NODE_LIMIT): NoteGraph {
   };
 }
 
-export interface LocalGraphOptions {
+interface LocalGraphOptions {
   /** Ile kroków od notatki (1 = bezpośredni sąsiedzi). */
   depth?: number;
   /** Etykieta z drzewa: zostają notatki pasujące do niej albo do jej dzieci. */

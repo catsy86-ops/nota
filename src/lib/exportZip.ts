@@ -106,7 +106,7 @@ export function noteToMarkdownFile(note: Note, propDefs: PropDef[] = []): string
   return fm.join("\n") + body.join("\n") + "\n";
 }
 
-export interface NotesZip { bytes: Uint8Array; count: number; skippedPrivate: number }
+interface NotesZip { bytes: Uint8Array; count: number; skippedPrivate: number }
 
 /** Archiwum z podanych notatek; foldery jako katalogi, powtórzone tytuły dostają numer. */
 export function buildNotesZip(notes: Note[], folders: Folder[], now: Date = new Date(), propDefs: PropDef[] = []): NotesZip {

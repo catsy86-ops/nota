@@ -23,8 +23,8 @@ const MOD = CODE_ALPHABET.length; // 31, liczba pierwsza
 export const CODE_PATTERN = "^[A-HJKMNP-Za-hjkmnp-z2-9]*$";
 
 export type CodeKind = "short" | "long";
-export type CodeError = "length" | "checksum" | "chars";
-export type ParsedCode = { code: string; kind: CodeKind; error?: undefined } | { code?: undefined; kind?: undefined; error: CodeError };
+type CodeError = "length" | "checksum" | "chars";
+type ParsedCode = { code: string; kind: CodeKind; error?: undefined } | { code?: undefined; kind?: undefined; error: CodeError };
 
 /**
  * Dwa znaki kontrolne dla 26 znaków: `k1 = Σ (i+1)·a[i] mod 31`, `k2 = Σ (i+1)²·a[i] mod 31`.
@@ -93,7 +93,7 @@ function safeDecode(s: string): string {
 }
 
 /** Kod z linku `#pair=…`/`?pair=…`, gdy tekst go zawiera; inaczej cały tekst. */
-export function codeFromLinkOrText(raw: string): string {
+function codeFromLinkOrText(raw: string): string {
   return pairParams(raw).pair ?? raw;
 }
 

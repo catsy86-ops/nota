@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import type { LucideIcon } from "lucide-react";
 import { BOARD_COLUMN_WIDTH, BoardColumnHeading } from "@/components/BoardColumn";
 
-export interface BoardHeader {
+interface BoardHeader {
   key: string;
   label: ReactNode;
   icon?: LucideIcon;

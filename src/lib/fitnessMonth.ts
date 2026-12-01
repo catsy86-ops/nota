@@ -7,7 +7,7 @@ import type { WeightEntry } from "@/lib/weight/model";
  * cięższa niż wszystko wcześniej w tym ćwiczeniu — pierwszy zapis ćwiczenia rekordem nie jest), średnie kcal
  * i białko z dni z wpisami, masa na początku i na końcu miesiąca. Do udostępnienia jako tekst.
  */
-export interface MonthFitness {
+interface MonthFitness {
   month: string;
   trainingDays: number;
   records: number;

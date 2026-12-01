@@ -1,7 +1,7 @@
 import { parseNaturalDate } from "@/lib/parseNaturalDate";
 
 /** Termin znaleziony w treści notatki (Terminy 3.4): tylko podpowiedź, nic nie ustawia się samo. */
-export interface DateInText {
+interface DateInText {
   /** Fraza dokładnie tak, jak stoi w tekście („w piątek o 10”). */
   phrase: string;
   date: Date;

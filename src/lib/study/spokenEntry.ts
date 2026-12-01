@@ -17,7 +17,7 @@ import { fold, parseSpokenFittings, QTY_WORD, SINGULAR, TENS, UNITS } from "./sp
  * Czysta funkcja, testy w `spokenEntry.test.ts`.
  */
 
-export interface SpokenEntry {
+interface SpokenEntry {
   /** Nazwa znanej budowy, jak w karcie; brak = nie padła. */
   site?: string;
   kind?: JournalKind;
@@ -32,7 +32,7 @@ export interface SpokenEntry {
   structured: boolean;
 }
 
-export interface SpokenShortage {
+interface SpokenShortage {
   /** Co: „Klej do PCV” (tak, jak padło — „brakuje kleju” zostaje w dopełniaczu). */
   text: string;
   /** Ilość z jednostką („50 m”, „2 worki”); pusta, gdy nie padła liczba z jednostką. */

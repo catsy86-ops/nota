@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect } from "react";
 
 /**
  * Ile arkuszy wysuwanych od dołu jest otwartych (nowy plan 4.5 / Etap 7). Na telefonie toasty stoją
@@ -8,10 +8,8 @@ import { useEffect, useSyncExternalStore } from "react";
  * Liczymy montowania `SheetContent side="bottom"` i `DialogContent sheet`.
  */
 let open = 0;
-const listeners = new Set<() => void>();
 const emit = () => {
   if (typeof document !== "undefined") document.documentElement.toggleAttribute("data-bottom-sheet", open > 0);
-  listeners.forEach((l) => l());
 };
 
 /** Rysowany wewnątrz `Content` okna — Radix montuje go tylko przy otwartym oknie, więc licznik jest dokładny. */
@@ -20,7 +18,7 @@ export function BottomSheetMarker(): null {
   return null;
 }
 
-export function useRegisterBottomSheet(active: boolean): void {
+function useRegisterBottomSheet(active: boolean): void {
   useEffect(() => {
     if (!active) return;
     open++;
@@ -29,9 +27,3 @@ export function useRegisterBottomSheet(active: boolean): void {
   }, [active]);
 }
 
-const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
-const get = () => open > 0;
-
-export function useBottomSheetOpen(): boolean {
-  return useSyncExternalStore(subscribe, get, () => false);
-}

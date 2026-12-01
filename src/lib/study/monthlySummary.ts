@@ -14,7 +14,7 @@ export interface MonthlySummaryLine {
   total: number;      // razem (zł)
 }
 
-export interface MonthlyPayment {
+interface MonthlyPayment {
   /** Dzień wpłaty „RRRR-MM-DD”. */
   day: string;
   /** Budowa, z której wpłata. */
@@ -22,7 +22,7 @@ export interface MonthlyPayment {
   amount: number;
 }
 
-export interface MonthlySummary {
+interface MonthlySummary {
   /** „2026-10”. */
   monthKey: string;
   lines: MonthlySummaryLine[];

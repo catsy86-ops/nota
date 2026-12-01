@@ -32,7 +32,7 @@ export const slopeFromDrop = (lengthM: number, dropCm: number): number | null =>
 export const slopeNote = (pct: number): "low" | "high" | null =>
   pct < SLOPE_TYPICAL[0] ? "low" : pct > SLOPE_TYPICAL[1] ? "high" : null;
 
-export interface WaterTest {
+interface WaterTest {
   /** Ciśnienie próbne [bar] = 1,5 × robocze. */
   testBar: number;
   /** Najmniejszy zakres manometru [bar] — ciśnienie próbne + 50%. */

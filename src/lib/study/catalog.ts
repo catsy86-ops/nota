@@ -10,9 +10,9 @@ import { PRACA } from "@/lib/storage/names";
  * „Kolano Cu 15”), żeby kolano 20 z PEX-a i z PP nie sumowały się razem.
  */
 
-export type PipeSystem = "pex" | "pp" | "cu" | "kan";
+type PipeSystem = "pex" | "pp" | "cu" | "kan";
 
-export interface SystemDef {
+interface SystemDef {
   id: PipeSystem;
   /** Pełna nazwa (podpowiedź, czytnik ekranu). */
   label: string;
@@ -62,7 +62,7 @@ export function catalogFittings(id: PipeSystem, size: string): string[] {
 }
 
 /** Wybór na urządzeniu: system i średnica kształtek. Telefon pamięta ostatni wybór między wpisami. */
-export interface CatalogPrefs {
+interface CatalogPrefs {
   system: PipeSystem;
   size: string;
 }

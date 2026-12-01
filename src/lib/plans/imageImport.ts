@@ -13,7 +13,7 @@ import { PAPER } from "@/lib/paint/colors";
  */
 
 /** Dłuższy bok kopii roboczej i limit pikseli (płótno na iOS/Androidzie ok. 16 MP). */
-export const WORK_SIDE_MAX = 4096;
+const WORK_SIDE_MAX = 4096;
 const WORK_PIXELS_MAX = 16_000_000;
 /** Ile bajtów nagłówka czytamy przed dekodowaniem (JPEG z dużym EXIF ma wymiary dalej). */
 const HEAD_BYTES = 64 * 1024;

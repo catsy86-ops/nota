@@ -3,14 +3,14 @@
  * 0 (stored) i 8 (deflate, przez `DecompressionStream`). Bez ZIP64 i szyfrowania.
  */
 
-export interface ZipEntry {
+interface ZipEntry {
   name: string;
   /** Rozmiar po rozpakowaniu deklarowany w nagłówku. */
   size: number;
   read(maxBytes?: number): Promise<Uint8Array>;
 }
 
-export class ZipError extends Error {}
+class ZipError extends Error {}
 
 const u16 = (v: DataView, o: number) => v.getUint16(o, true);
 const u32 = (v: DataView, o: number) => v.getUint32(o, true);

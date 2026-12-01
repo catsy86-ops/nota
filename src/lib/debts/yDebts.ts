@@ -11,7 +11,7 @@ import { cleanProof, DEBT_PROOFS_MAP, type DebtProof } from "./proofs";
  */
 
 /** Origin transakcji Długów — odróżnia lokalne zmiany od tych z sieci. */
-export const DEBTS_ORIGIN = "debts";
+const DEBTS_ORIGIN = "debts";
 
 export function createYDebts(doc: Y.Doc) {
   const entries = doc.getMap<DebtEntry>("debts");

@@ -8,7 +8,7 @@ function decodeText(bytes: Uint8Array): string {
   return decoder.decode(bytes).replace(/^\uFEFF/, "");
 }
 
-export function normalizePath(p: string): string {
+function normalizePath(p: string): string {
   return p.replace(/\\/g, "/").split("/").filter((s) => s !== "" && s !== ".").join("/");
 }
 
@@ -49,7 +49,7 @@ function fromFile(file: File): SourceFile {
   };
 }
 
-export interface CollectResult {
+interface CollectResult {
   sources: SourceFile[];
   warnings: string[];
   /** Pliki ZIP, których nie dało się odczytać. */

@@ -72,7 +72,7 @@ export interface ShortRest {
 }
 
 /** Odpoczynek dobowy — art. 132 § 1 KP. */
-export const MIN_REST_MINUTES = 11 * 60;
+const MIN_REST_MINUTES = 11 * 60;
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -90,7 +90,7 @@ interface WorkSpan {
 }
 
 /** Odcinek nadgodzin dobowych: zmiana, do której należy, i czas ścienny (ms). */
-export interface OvertimeSpan {
+interface OvertimeSpan {
   key: string;
   from: number;
   to: number;
@@ -107,7 +107,7 @@ export interface OvertimeSpan {
  * koniec, a wniesiona do cudzej doby — początek następnej zmiany. Przerwa
  * z godziną (`breakAt`) rozcina zmianę; bez godziny skraca jej koniec.
  */
-export function dailyOvertimeSpans(data: ShiftData): OvertimeSpan[] {
+function dailyOvertimeSpans(data: ShiftData): OvertimeSpan[] {
   const typesById = new Map(data.types.map((t) => [t.id, t]));
   const spans: (WorkSpan & { rate: number })[] = [];
   for (const [key, entry] of Object.entries(data.days)) {
@@ -158,17 +158,10 @@ export function dailyOvertimeSpans(data: ShiftData): OvertimeSpan[] {
   return result;
 }
 
-/** Nadgodziny dobowe w minutach per dzień startu zmiany. */
-export function dailyOvertimeByDay(data: ShiftData): Map<string, number> {
-  const result = new Map<string, number>();
-  for (const s of dailyOvertimeSpans(data)) result.set(s.key, (result.get(s.key) ?? 0) + (s.to - s.from) / 60_000);
-  return result;
-}
-
 const localKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 /** Co decyduje o dodatku 100% (art. 151¹ § 1 pkt 1 KP): pora nocna i dni wolne. */
-export interface PremiumRules {
+interface PremiumRules {
   /** Dni ze zmianą z grafiku — niedziela czy święto są wtedy dniem pracy. */
   scheduled: ReadonlySet<string>;
   /** Dni wolne udzielone w zamian za pracę w niedzielę lub święto. */
@@ -179,7 +172,7 @@ export interface PremiumRules {
   nightFrom: number;
 }
 
-export function premiumRules(data: ShiftData): PremiumRules {
+function premiumRules(data: ShiftData): PremiumRules {
   const typesById = new Map(data.types.map((t) => [t.id, t]));
   const scheduled = new Set<string>();
   const inLieu = new Set<string>();
@@ -201,7 +194,7 @@ const DEFAULT_RULES: PremiumRules = { scheduled: new Set(), inLieu: new Set(), s
  * za pracę w niedzielę lub święto. Doba takiego dnia biegnie od godziny
  * `sundayFrom` (art. 151¹⁰ KP: domyślnie 6:00 do 6:00 następnego dnia).
  */
-export function premium100Minutes({ from, to }: Pick<OvertimeSpan, "from" | "to">, days: PremiumRules = DEFAULT_RULES): number {
+function premium100Minutes({ from, to }: Pick<OvertimeSpan, "from" | "to">, days: PremiumRules = DEFAULT_RULES): number {
   let total = 0;
   for (let t = from; t < to; t += 60_000) {
     const d = new Date(t);
@@ -221,7 +214,7 @@ export function premium100Minutes({ from, to }: Pick<OvertimeSpan, "from" | "to"
  * ale przy jednej zmianie na dzień to ta sama przerwa między zmianami.
  */
 /** Przedziały czasu pracy (ms, czas lokalny), posortowane wg początku; bez nieobecności. */
-export function shiftSpansMs(data: ShiftData): { key: string; start: number; end: number }[] {
+function shiftSpansMs(data: ShiftData): { key: string; start: number; end: number }[] {
   const typesById = new Map(data.types.map((t) => [t.id, t]));
   const spans: { key: string; start: number; end: number }[] = [];
   for (const [key, entry] of Object.entries(data.days)) {
@@ -457,7 +450,7 @@ export function currentAndNextShift(data: ShiftData, now: Date, horizonDays = 60
 }
 
 /** Ile po planowanym końcu zmiany nadal da się ją zamknąć przyciskiem „Skończyłem teraz” (nadgodziny). */
-export const FINISH_GRACE_MS = 4 * 60 * 60 * 1000;
+const FINISH_GRACE_MS = 4 * 60 * 60 * 1000;
 
 /**
  * Zmiana, która właśnie się skończyła (w oknie łaski) i nie trwa już teraz — ktoś zostaje dłużej,

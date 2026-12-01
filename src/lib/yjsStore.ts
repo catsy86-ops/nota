@@ -45,7 +45,7 @@ export { readDocState, replacePersistedDoc, type DocState } from "./yjs/docFile"
  * in the projection. Bytes travel separately (`imageSync.ts`, sync file, backup).
  */
 
-export interface YjsStoreOptions {
+interface YjsStoreOptions {
   /**
    * Przed otwarciem bazy (Z-16.1B): `null` — otwarcie od razu, jak zawsze; obietnica — baza otwiera się dopiero po
    * niej (wymiana dokumentu z zamiaru zapisanego przed przeładowaniem).

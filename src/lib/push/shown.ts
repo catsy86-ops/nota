@@ -4,8 +4,8 @@
  * strony (aplikacja otwarta albo otwarta później). Obie zapisują klucz w Cache Storage,
  * które widzi i strona, i service worker (`public/sw-notifications.js` — te same nazwy).
  */
-export const SHOWN_CACHE = "notki-push";
-export const SHOWN_URL = "/__push-shown";
+const SHOWN_CACHE = "notki-push";
+const SHOWN_URL = "/__push-shown";
 const SHOWN_MAX = 200;
 
 export const pushKey = {

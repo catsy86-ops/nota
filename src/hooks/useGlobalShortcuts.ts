@@ -4,7 +4,7 @@ import type { View } from "@/hooks/useFilteredNotes";
 import { hasGridNavFocus } from "@/lib/gridKeyboardNav";
 import { GO_CHORD_WINDOW_MS, viewForChord } from "@/lib/goChord";
 
-export interface GlobalShortcutHandlers {
+interface GlobalShortcutHandlers {
   onNewNote: () => void;
   /** Ctrl+, — ustawienia (konwencja przeglądarek i aplikacji). */
   onOpenSettings?: () => void;

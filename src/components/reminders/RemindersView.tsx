@@ -18,7 +18,7 @@ type NotesApi = ReturnType<typeof useNotesContext>;
 const NewReminderButton = lazy(() => import("@/components/reminders/NewReminderButton"));
 const SeriesForecastSection = lazy(() => import("@/components/calendar/SeriesForecastSection"));
 
-export interface RemindersViewProps {
+interface RemindersViewProps {
   go: ReturnType<typeof useViewRoute>["go"];
   reminderNotes: Note[];
   reminderGroups: AgendaGroup[];

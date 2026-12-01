@@ -11,7 +11,7 @@ export interface Suggestion {
   kind?: "operator" | "value" | "recent" | "clear";
 }
 
-export interface SuggestContext {
+interface SuggestContext {
   labels: string[];
   folders: string[];
 }

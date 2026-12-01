@@ -8,7 +8,7 @@ import { isMotionReduced } from "@/lib/motionPref";
  * transform/opacity). Everything is skipped in reduced-motion mode.
  */
 
-export type Point = { x: number; y: number };
+type Point = { x: number; y: number };
 
 const LAYER_ID = "glow-fx-layer";
 
@@ -40,7 +40,7 @@ function alpha(color: string, a: number): string {
   return `color-mix(in srgb, ${color} ${Math.round(a * 100)}%, transparent)`;
 }
 
-export type GlowKind = "create" | "archive" | "trash" | "move";
+type GlowKind = "create" | "archive" | "trash" | "move";
 
 function enabled(): boolean {
   return typeof document !== "undefined" && !isMotionReduced();
@@ -171,11 +171,3 @@ export function glowAtNote(id: string, kind: GlowKind, fallback?: Point | null) 
   if (p) glowPulse(p, kind);
 }
 
-/** Convenience: streak from a note card to a target element. */
-export function streakFromNoteTo(id: string, target: Element | null, kind: GlowKind = "move") {
-  const from = pointOfNote(id);
-  const to = centerOf(target);
-  if (from && to) glowStreak(from, to, kind);
-  else if (to) glowPulse(to, kind);
-  else if (from) glowPulse(from, kind);
-}

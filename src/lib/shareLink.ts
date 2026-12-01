@@ -15,7 +15,7 @@ const MAX_LABEL = 100;
 const MAX_CHECKLIST = 500;
 const MAX_ITEM = 2_000;
 
-export interface SharedLink {
+interface SharedLink {
   title: string;
   content: string;
   color: NoteColor;
@@ -23,7 +23,7 @@ export interface SharedLink {
   checklist: ChecklistItem[];
 }
 
-export interface ShareSource {
+interface ShareSource {
   title: string;
   content: string;
   checklist: ChecklistItem[];

@@ -19,7 +19,7 @@ export function setSite(site: string) {
   yStudy.setSite(site.slice(0, SITE_MAX));
 }
 
-export interface SiteCardInput {
+interface SiteCardInput {
   name: string;
   address: string;
   investor: string;
@@ -95,7 +95,7 @@ function siteListBase<T>(id: string, field: "stages" | "shortages" | "orders" | 
 
 /** Zaznacza zamówienie kształtek na teraz: od tej chwili lista „do zamówienia” zaczyna się od zera. */
 /** Stan sprzed „Oznacz jako zamówione” — do „Cofnij” w toaście (`undoSiteOrdered`). */
-export interface SiteOrderUndo {
+interface SiteOrderUndo {
   id: string;
   orderedAt?: number;
   ordersBefore: OrderLogEntry[];

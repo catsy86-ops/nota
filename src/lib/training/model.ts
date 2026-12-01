@@ -7,15 +7,15 @@ import { extraOf, keepV, tooNew, toStored } from "@/lib/extraFields";
  * Czysta logika bez Yjs i React. Wejście z dokumentu, kopii i peera przechodzi przez czyszczenie.
  */
 
-export const TRAINING_MAX_SETS = 30;
+const TRAINING_MAX_SETS = 30;
 export const TRAINING_REPS_MAX = 100;
 export const TRAINING_KG_MAX = 500;
 export const TRAINING_SECONDS_MAX = 3600;
 export const TRAINING_RIR_MAX = 4;
 export const TRAINING_NOTE_MAX = 200;
 export const TRAINING_MAX_ENTRIES = 5_000;
-export const PLAN_NAME_MAX = 40;
-export const PLAN_MAX_EXERCISES = 12;
+const PLAN_NAME_MAX = 40;
+const PLAN_MAX_EXERCISES = 12;
 export const PLAN_MAX_DAYS = 20;
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -52,7 +52,7 @@ export interface TrainingEntry {
 export const TRAINING_ENTRY_V = 1;
 const SET_KNOWN = ["reps", "seconds", "kg", "rir"] as const;
 const ENTRY_KNOWN = ["id", "day", "time", "exerciseId", "sets", "note", "created"] as const;
-export const PLAN_KNOWN = ["id", "name", "exerciseIds", "targetSets", "targetReps", "created"] as const;
+const PLAN_KNOWN = ["id", "name", "exerciseIds", "targetSets", "targetReps", "created"] as const;
 const withExtra = (raw: object, known: readonly string[]) => { const extra = extraOf(raw, known); return extra ? { extra } : {}; };
 
 /** Kształt wpisu do zapisu w Yjs i w kopii: nieznane pola wpisu i serii na wierzchu. */
@@ -126,12 +126,12 @@ export function cleanKg(v: unknown): number | undefined {
 }
 
 /** Czas serii: całkowite sekundy 1–3600; inaczej `undefined`. */
-export function cleanSeconds(v: unknown): number | undefined {
+function cleanSeconds(v: unknown): number | undefined {
   return typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= TRAINING_SECONDS_MAX ? v : undefined;
 }
 
 /** Zapas powtórek: całkowite 0–4; inaczej `undefined`. */
-export function cleanRir(v: unknown): number | undefined {
+function cleanRir(v: unknown): number | undefined {
   return typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= TRAINING_RIR_MAX ? v : undefined;
 }
 
@@ -235,7 +235,7 @@ export function byTrainingTime(a: TrainingEntry, b: TrainingEntry): number {
   return a.created - b.created;
 }
 
-export interface ExerciseProgress {
+interface ExerciseProgress {
   exerciseId: string;
   /** Najcięższa seria w całej historii. */
   bestKg?: number;
@@ -268,7 +268,7 @@ export function planLine(p: PlanDay): string {
   return `${p.name} · ${p.targetSets} × ${p.targetReps}`;
 }
 
-export interface TrainingWeek {
+interface TrainingWeek {
   /** Dni tygodnia (pn–nd), w które był trening. */
   days: number;
   /** Serie na partię w tym tygodniu, od największej liczby. */
@@ -293,7 +293,7 @@ export function trainingWeek(entries: readonly TrainingEntry[], today: string, g
 }
 
 /** C3.2 Duże partie, które w tygodniu treningowym (`days > 0`) nie dostały ani jednej serii; trening całego ciała je pokrywa. */
-export const MAJOR_GROUPS = ["klatka", "plecy", "barki", "nogi"] as const;
+const MAJOR_GROUPS = ["klatka", "plecy", "barki", "nogi"] as const;
 export function missedMajorGroups(week: TrainingWeek): string[] {
   if (week.days === 0 || week.setsByGroup.some((g) => g.group === "cale-cialo")) return [];
   return MAJOR_GROUPS.filter((g) => !week.setsByGroup.some((x) => x.group === g));

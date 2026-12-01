@@ -55,7 +55,7 @@ export function proposeClients(sites: readonly SiteLike[], clients: readonly Cli
   return out.sort((a, b) => foldName(a.name).localeCompare(foldName(b.name)) || a.key.localeCompare(b.key));
 }
 
-export interface ApplyResult {
+interface ApplyResult {
   created: number;
   linked: number;
   /** Propozycje, których nie udało się zapisać (pełna kartoteka, nieprawidłowa nazwa). */

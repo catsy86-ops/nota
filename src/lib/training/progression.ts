@@ -5,7 +5,7 @@ import { byTrainingTime, overDumbbell, type PlanDay, type TrainingEntry, type Tr
  * „dołóż” (0,5 kg do 10 kg, wyżej 1 kg); gdy nie — „te same kg, o powtórkę więcej”. Limit hantli z „Sprzętu”
  * zamienia „dołóż” na powtórki. Zapas (RIR) 3+ po ostatniej serii też daje „dołóż” (C2.3). Bez celu powtórek, bez historii albo dla serii na czas / bez ciężaru — `null`.
  */
-export type ProgressionHint =
+type ProgressionHint =
   | { kind: "add"; kg: number; reps: number }
   | { kind: "reps"; kg: number; reps: number; capped: boolean };
 

@@ -31,7 +31,7 @@ export function formatPaymentMessage(siteName: string, amount: number, days: num
 }
 
 /** Numer tylko z cyfr i opcjonalnym wiodącym „+”; reszta (np. „?”, „&”, „;”) odpada, by nie wstrzyknąć parametrów linku. */
-export const cleanPhone = (phone: string) => {
+const cleanPhone = (phone: string) => {
   const plus = phone.trim().startsWith("+") ? "+" : "";
   return plus + phone.replace(/\D/g, "");
 };
