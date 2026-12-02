@@ -34,5 +34,6 @@ describe("serie zdjęć (P1.3)", () => {
     expect(r.added.map((x) => [x.id, x.images[0], x.at - r.kept.at])).toEqual([["n1", "b", 1], ["n2", "c", 2]]);
     expect(splitPhotoEntry(e("x"), () => "n")).toBeNull();
     expect(splitPhotoEntry(e("x", { images: ["a", "b"], text: "Opis" }), () => "n")).toBeNull();
+    expect(splitPhotoEntry(e("x", { images: ["a", "b"], fittings: [{ name: "kolano 16", qty: 4 }] }), () => "n")).toBeNull();
   });
 });

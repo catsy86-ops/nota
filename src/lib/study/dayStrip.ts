@@ -25,7 +25,7 @@ const startOfDay = (t: number) => { const d = new Date(t); d.setHours(0, 0, 0, 0
 
 function dayWord(due: number, now: number): string {
   const diff = Math.round((startOfDay(due) - startOfDay(now)) / DAY);
-  if (diff <= 0) return "dziś";
+  if (diff === 0) return "dziś";
   if (diff === 1) return "jutro";
   const d = new Date(due);
   return `${d.getDate()}.${String(d.getMonth() + 1).padStart(2, "0")}`;
@@ -42,9 +42,13 @@ export function dayStrip(s: DayStripInput): string[] {
   const test = s.all.map((e) => e.test).find((t) => t && isRunning(t));
   const ends = test ? runEndsAt(test) : null;
   if (test) parts.push(ends !== null && ends > s.now ? `Próba do ${hm(ends)}` : "Próba: odczytaj wynik");
+  // Najwcześniejsza zamówiona dostawa — spóźniona też (jest najpilniejsza), z dniem, w którym miała być.
   const delivery = s.shortages
-    .filter((x) => x.status === "ordered" && x.due !== undefined && startOfDay(x.due) >= startOfDay(s.now))
+    .filter((x) => x.status === "ordered" && x.due !== undefined)
     .sort((a, b) => a.due! - b.due!)[0];
-  if (delivery) parts.push(`Dostawa ${dayWord(delivery.due!, s.now)}: ${delivery.text}`);
+  if (delivery) {
+    const late = startOfDay(delivery.due!) < startOfDay(s.now);
+    parts.push(late ? `Dostawa spóźniona (miała być ${dayWord(delivery.due!, s.now)}): ${delivery.text}` : `Dostawa ${dayWord(delivery.due!, s.now)}: ${delivery.text}`);
+  }
   return parts;
 }

@@ -3,6 +3,7 @@ import { cleanQty, QUOTE_NAME_MAX, type QuoteItem } from "./jobs";
 import { priceOf, type MaterialUsage, type PriceList } from "./materialUsage";
 import { pointType, type WaterPoint } from "./points";
 import { pointRateFor, type SiteBilling } from "./billing";
+import type { ExtraWork } from "./extraWorks";
 
 /**
  * Pozycje wyceny z tego, co o budowie już wiadomo (plan wycen i klientów, 4.4): punkty wodne × stawka za punkt z rozliczenia
@@ -62,6 +63,19 @@ export function itemsFromUsage(usage: Pick<MaterialUsage, "total" | "totalPipes"
     const price = priceOf(prices, name);
     const clean = cleanQty(qty);
     return { name, item: price === undefined || clean === undefined ? null : { kind: "material" as const, name: trim(name), qty: clean, unit, price } };
+  });
+  return finish(candidates, existing);
+}
+
+/**
+ * P2.1 Roboty dodatkowe → robocizna w wycenie (a z wyceny na fakturę): jedna pozycja „1 kpl.” na zaakceptowane roboty
+ * z kwotą. Zaakceptowane bez kwoty („wg stawki”) trafiają do `noPrice`; niezaakceptowanych nie proponujemy — klient
+ * jeszcze się nie zgodził.
+ */
+export function itemsFromExtraWorks(works: readonly Pick<ExtraWork, "label" | "amount" | "accepted">[], existing: readonly Pick<QuoteItem, "name">[]): QuoteProposal {
+  const candidates = works.filter((w) => w.accepted !== undefined).map((w) => {
+    const name = trim(`Roboty dodatkowe: ${w.label}`);
+    return { name: w.label, item: w.amount === undefined ? null : { kind: "labor" as const, name, qty: 1, unit: "kpl.", price: w.amount } };
   });
   return finish(candidates, existing);
 }

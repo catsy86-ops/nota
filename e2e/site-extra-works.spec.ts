@@ -56,3 +56,40 @@ test("roboty dodatkowe: dodanie, podpis klienta, pozycja w dzienniku; decyzja in
   await expect(journal.getByTestId("journal-extra-work")).toHaveText("180 zł · PODPISANE");
   await expect(journal.getByTestId("journal-decision")).toHaveText("DECYZJA · Pani Nowak");
 });
+
+test("fucha: roboty dodatkowe w zleceniu, podpis i „Z robót dodatkowych” do wyceny", async ({ page }) => {
+  await page.goto("/praca");
+  await page.getByRole("tab", { name: "Dziennik" }).click();
+  const list = page.getByTestId("jobs-dialog");
+  await expect(async () => {
+    await page.getByTestId("jobs-open").click();
+    await expect(list).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await list.getByRole("button", { name: "Nowe zlecenie" }).click();
+  await page.getByLabel("Nazwa zlecenia").fill("Kowalski kran");
+  await page.getByRole("button", { name: "Utwórz zlecenie" }).click();
+  const job = page.getByTestId("site-card").getByTestId("site-job");
+
+  const works = job.getByTestId("site-extra-works");
+  await works.getByLabel("Opis robót dodatkowych").fill("Wymiana zaworu");
+  await works.getByLabel(/Kwota robót dodatkowych/).fill("120");
+  await works.getByRole("button", { name: "Dodaj roboty dodatkowe" }).click();
+  await expect(job.getByTestId("quote-from-extra-works")).toHaveCount(0); // bez akceptacji nie ma czego przenosić
+
+  await works.getByRole("button", { name: "Podpis klienta" }).click();
+  const sign = page.getByTestId("extra-work-sign");
+  await expect(sign.getByTestId("signature-pad")).toBeVisible();
+  await page.waitForTimeout(400);
+  const box = await sign.getByTestId("signature-pad").boundingBox();
+  if (!box) throw new Error("brak pola podpisu");
+  await page.mouse.move(box.x + 30, box.y + 100);
+  await page.mouse.down();
+  for (const [dx, dy] of [[60, -40], [100, 10], [150, -30], [220, 5]]) await page.mouse.move(box.x + dx, box.y + 100 + dy, { steps: 4 });
+  await page.mouse.up();
+  await sign.getByRole("button", { name: "Zapisz podpis" }).click();
+  await expect(works.locator("[data-extra-work=accepted]")).toContainText("podpis");
+
+  await job.getByTestId("quote-from-extra-works").click();
+  await expect(job.getByTestId("job-item")).toContainText("Roboty dodatkowe: Wymiana zaworu");
+  await expect(page.getByText("Dodano z robót dodatkowych: 1 pozycja")).toBeVisible();
+});

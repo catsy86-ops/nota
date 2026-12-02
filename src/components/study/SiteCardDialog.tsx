@@ -351,8 +351,9 @@ export function SiteCardDialog({
               </div>
               {tally && <SiteTallyBar tally={tally} points={sitePointsProgress} onSelect={(id) => { const sec = sectionOfPanel(id); if (sec && sections.includes(sec)) pickSection(sec); }} />}
               {job && <SiteJobPanel site={site} job={job} onSign={() => setSignOpen(true)} />}
-              <OnceHint id="card-segments-hint" label="Karta budowy" title="Karta ma pięć części." testId="card-segments-hint">
-                Dziś (etapy, godziny, usterki), Materiał, Punkty, Pieniądze i Papiery. Karta otwiera się tam, gdzie skończyłeś.
+              <OnceHint id="card-segments-hint" label="Karta budowy" title={job ? "Karta ma cztery części." : "Karta ma pięć części."} testId="card-segments-hint">
+                {/* Fucha nie ma „Pieniędzy” — rozlicza się wyceną w panelu zlecenia. */}
+                {job ? "Dziś (etapy, godziny, usterki), Materiał, Punkty i Papiery; pieniądze są w zleceniu." : "Dziś (etapy, godziny, usterki), Materiał, Punkty, Pieniądze i Papiery."} Karta otwiera się tam, gdzie skończyłeś.
               </OnceHint>
             </div>
 

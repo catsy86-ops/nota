@@ -15,7 +15,8 @@ export function isPhotoOnly(e: JournalEntry): boolean {
     && !(e.fittings?.length) && !(e.pipes?.length) && !(e.recordings?.length) && !(e.captions && Object.keys(e.captions).length);
 }
 
-/** Wpis serii, do którego dopisać zdjęcie, albo `null` (nowy wpis). Ten sam autor, budowa i najwyżej 10 min od ostatniego zapisu. */
+/** Wpis serii, do którego dopisać zdjęcie, albo `null` (nowy wpis). Ten sam autor, budowa i najwyżej 10 min od założenia
+ * wpisu (`added`, pierwsze zdjęcie) — seria trwa do 10 min, nie przedłuża się kolejnymi zdjęciami. */
 export function photoSeriesTarget(journal: readonly JournalEntry[], siteId: string, by: string | undefined, now: number): JournalEntry | null {
   let last: JournalEntry | null = null;
   for (const e of journal) {
@@ -28,9 +29,12 @@ export function photoSeriesTarget(journal: readonly JournalEntry[], siteId: stri
   return now >= t && now - t <= PHOTO_SERIES_MS ? last : null;
 }
 
-/** Rozdziela wpis z kilkoma zdjęciami: pierwszy zostaje z pierwszym zdjęciem, każde następne to nowy wpis (`newId`). */
+/**
+ * Rozdziela wpis z kilkoma zdjęciami: pierwszy zostaje z pierwszym zdjęciem, każde następne to nowy wpis (`newId`).
+ * Tylko czysta seria zdjęć (`isPhotoOnly`) — kopiowanie kształtek, próby czy problemu do każdego wpisu liczyłoby je kilka razy.
+ */
 export function splitPhotoEntry(e: JournalEntry, newId: () => string): { kept: JournalEntry; added: JournalEntry[] } | null {
-  if (e.images.length < 2 || e.text.trim() !== "") return null;
+  if (e.images.length < 2 || !isPhotoOnly(e)) return null;
   const [first, ...rest] = e.images;
   const kept: JournalEntry = { ...e, images: [first] };
   // Kolejne zdjęcia o milisekundę później — kolejność na osi zostaje taka jak w serii.

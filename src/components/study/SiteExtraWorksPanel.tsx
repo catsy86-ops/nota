@@ -13,6 +13,7 @@ import { money, parseAmount } from "@/lib/study/billing";
 import { extraWorkSms, siteExtraWorks, type ExtraWork } from "@/lib/study/extraWorks";
 import { addMarkedNote, removeJournalEntry, setWorkAccepted } from "@/lib/study/journalActions";
 import type { JournalEntry } from "@/lib/study/journalEntry";
+import { generateSMSLink } from "@/lib/study/paymentReminder";
 import type { SiteInfo } from "@/lib/study/sites";
 import { SignaturePad, type SignaturePadHandle } from "./SignaturePad";
 
@@ -20,7 +21,8 @@ const dmy = (at: number) => new Date(at).toLocaleDateString("pl-PL", { day: "2-d
 
 /**
  * P2.1 Roboty dodatkowe w segmencie Pieniądze: opis i kwota (albo „wg stawki”), akceptacja klienta podpisem na ekranie
- * albo zgodą SMS (szkic wiadomości z kwotą, potem „Zapisz zgodę”). Zaakceptowane z kwotą wchodzą do rozliczenia.
+ * albo zgodą SMS (szkic wiadomości z kwotą, potem „Zapisz zgodę”). Zaakceptowane z kwotą wchodzą do rozliczenia
+ * (budowa szefa) albo — przyciskiem „Z robót dodatkowych” — do wyceny fuchy (`SiteJobPanel`).
  */
 export function SiteExtraWorksPanel({ site, journal }: { site: SiteInfo; journal: readonly JournalEntry[] }) {
   const works = useMemo(() => siteExtraWorks(journal, site.id), [journal, site.id]);
@@ -41,8 +43,7 @@ export function SiteExtraWorksPanel({ site, journal }: { site: SiteInfo; journal
   }
 
   function sms(w: ExtraWork) {
-    const body = encodeURIComponent(extraWorkSms(site.name, w));
-    window.location.href = `sms:${site.phone ?? ""}?body=${body}`;
+    window.location.href = generateSMSLink(extraWorkSms(site.name, w), site.phone ?? "");
     setSmsSent(w.id);
   }
 
@@ -57,7 +58,7 @@ export function SiteExtraWorksPanel({ site, journal }: { site: SiteInfo; journal
     <section aria-label="Roboty dodatkowe" data-testid="site-extra-works" className={cn(cardVariant(), "space-y-2 p-3")}>
       <h3 className="flex items-center gap-2 section-caps"><BadgePlus className="size-3.5" aria-hidden />Roboty dodatkowe</h3>
       {works.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Prace spoza umowy z akceptacją klienta — po akceptacji trafiają do rozliczenia.</p>
+        <p className="text-sm text-muted-foreground">Prace spoza umowy z akceptacją klienta — po akceptacji trafiają do rozliczenia albo wyceny.</p>
       ) : (
         <ul className="space-y-2">
           {works.map((w) => (

@@ -11,6 +11,7 @@ import { entryShareText } from "@/lib/study/journalView";
 import { removeJournalEntry, restoreJournalEntry, type JournalEntry } from "@/lib/study/store";
 import { pluralPl } from "@/lib/plural";
 import { splitPhotoSeries } from "@/lib/study/photoEntry";
+import { isPhotoOnly } from "@/lib/study/photoSeries";
 
 /**
  * Menu „⋯” przy wpisie dziennika (prośba właściciela 2026-10-30): edycja w tym samym arkuszu co nowy wpis,
@@ -40,8 +41,8 @@ export function JournalItemMenu({ entry: e, resolved, onToggleResolved }: {
     else if (outcome === "failed") toast.error("Nie udało się udostępnić ani skopiować");
   }
 
-  // P1.3: seria zdjęć (wpis bez tekstu z kilkoma zdjęciami) → osobne wpisy.
-  const canSplit = e.images.length > 1 && e.text.trim() === "";
+  // P1.3: seria zdjęć (sam wpis ze zdjęciami, bez kształtek, próby, etapu…) → osobne wpisy.
+  const canSplit = e.images.length > 1 && isPhotoOnly(e);
   function split() {
     const done = splitPhotoSeries(e);
     if (!done) return;

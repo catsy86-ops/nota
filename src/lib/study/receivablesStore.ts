@@ -18,7 +18,7 @@ import { siteDirectoryOf, useStudy } from "./studyProjection";
 /**
  * R3.1 „Należności” dla widoku: zestawienia budów (jak w `SiteBillingDues` — godziny do dziś z dziennika i Grafiku,
  * punkty, etapy, wpłaty), zlecenia i faktury złożone w `receivables`. Liczone raz na zmianę danych; budowy
- * w archiwum i bez wybranego sposobu rozliczenia są pomijane.
+ * w archiwum i bez wybranego sposobu rozliczenia (ani zaakceptowanych robót dodatkowych z kwotą) są pomijane.
  */
 export function useReceivables(): Receivables {
   const study = useStudy();
@@ -45,13 +45,15 @@ export function useReceivables(): Receivables {
     for (const site of dir) {
       if (site.archived) continue;
       const billing = getSiteBilling(site.id);
-      if (billing.modes.length === 0) continue;
+      // P2.1: zaakceptowane roboty dodatkowe liczą się niezależnie od sposobu rozliczenia (jak w karcie, `SiteBillingDues`).
+      const extras = siteExtraWorks(study.journal, site.id);
+      if (billing.modes.length === 0 && !extras.some((w) => w.accepted !== undefined && w.amount !== undefined)) continue;
       const hours = siteMinutesInRange(study.journal, cards, site.id, "0000-01-01", today, workOf, dayKeyOf);
       statements.set(site.id, billingStatement({
         billing, rate: site.rate, minutes: hours.minutes, unsplit: hours.unsplit,
         points: getSitePoints(site.id).points.map((p) => ({ type: p.type, done: pointStage(p) === POINT_STEPS.length, rate: p.rate })),
         stages: siteStages(site), typeLabel: (id) => pointType(id).label,
-        extras: siteExtraWorks(study.journal, site.id),
+        extras,
       }));
     }
     const created = new Map(dir.map((s) => [s.id, s.created]));

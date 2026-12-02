@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { itemsFromPoints, itemsFromUsage } from "./quoteFromSite";
+import { itemsFromExtraWorks, itemsFromPoints, itemsFromUsage } from "./quoteFromSite";
 
 const points = (...types: string[]) => types.map((type) => ({ type }));
 
@@ -58,5 +58,23 @@ describe("pozycje ze zużytego materiału (4.4)", () => {
   it("bardzo mała długość rury (1 cm) mieści się w ilości, a zerowa nie", () => {
     expect(itemsFromUsage({ total: [], totalPipes: [{ name: "Rura", cm: 1 }] }, { rura: 2 }, []).items[0]).toMatchObject({ qty: 0.01, unit: "m" });
     expect(itemsFromUsage({ total: [], totalPipes: [{ name: "Rura", cm: 0 }] }, { rura: 2 }, []).noPrice).toEqual(["Rura"]);
+  });
+});
+
+describe("pozycje z robót dodatkowych (P2.1)", () => {
+  it("zaakceptowane z kwotą → 1 kpl. robocizny; bez kwoty → „bez kwoty”; niezaakceptowane pominięte", () => {
+    const p = itemsFromExtraWorks([
+      { label: "Przesunięcie stelaża", amount: 350, accepted: 1 },
+      { label: "Dodatkowy zawór", accepted: 2 },
+      { label: "Nowy pion", amount: 900 },
+    ], []);
+    expect(p.items).toEqual([{ kind: "labor", name: "Roboty dodatkowe: Przesunięcie stelaża", qty: 1, unit: "kpl.", price: 350 }]);
+    expect(p.noPrice).toEqual(["Dodatkowy zawór"]);
+  });
+
+  it("nie dubluje pozycji już przeniesionej do wyceny", () => {
+    const p = itemsFromExtraWorks([{ label: "Zawór", amount: 80, accepted: 1 }], [{ name: "roboty dodatkowe: zawor" }]);
+    expect(p.items).toEqual([]);
+    expect(p.existing).toEqual(["Roboty dodatkowe: Zawór"]);
   });
 });

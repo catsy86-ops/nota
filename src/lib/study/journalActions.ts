@@ -105,13 +105,18 @@ function entryFields(input: NewJournalEntry, now: number) {
  * teoria nie wytrzymała praktyki, więc wraca do powtórki (i na początek quizu).
  */
 export function addJournalEntry(input: NewJournalEntry, now: number = Date.now()): JournalEntry | null {
+  return addEntryWith(input, now, (e) => e);
+}
+
+/** Jak `addJournalEntry`, ale `finish` uzupełnia wpis przed zapisem — jeden zapis w dokumencie zamiast dwóch. */
+function addEntryWith(input: NewJournalEntry, now: number, finish: (e: JournalEntry) => JournalEntry): JournalEntry | null {
   const fields = entryFields(input, now);
   if (!fields) return null;
   const s = getStudy();
   const { siteId, site, card } = resolveSite(siteDirectoryOf(s), input.site ?? s.site, now);
   const point = typeof input.point === "string" && input.point && input.point.length <= 64 ? input.point : undefined;
   const by = currentAuthor();
-  const entry: JournalEntry = { id: crypto.randomUUID(), ...fields, added: now, site, ...(siteId ? { siteId } : {}), ...(point ? { point } : {}), ...(by ? { by } : {}) };
+  const entry = finish({ id: crypto.randomUUID(), ...fields, added: now, site, ...(siteId ? { siteId } : {}), ...(point ? { point } : {}), ...(by ? { by } : {}) });
   yStudy.addEntry(entry, card);
   return entry;
 }
@@ -164,11 +169,8 @@ export function addMarkedNote(
   now: number = Date.now(),
 ): JournalEntry | null {
   const marks = "decidedBy" in input ? { decidedBy: input.decidedBy.trim() || "Inwestor" } : { extraWork: true as const, ...(input.workAmount ? { workAmount: input.workAmount } : {}) };
-  const entry = addJournalEntry({ kind: "note", topic: null, text: input.text, images: input.images ?? [], site: input.site }, now);
-  if (!entry) return null;
-  const marked: JournalEntry = { ...entry, ...cleanNoteMarks({ ...entry, ...marks }) };
-  yStudy.updateEntry(marked);
-  return marked;
+  return addEntryWith({ kind: "note", topic: null, text: input.text, images: input.images ?? [], site: input.site }, now,
+    (e) => ({ ...e, ...cleanNoteMarks({ ...e, ...marks }) }));
 }
 
 /** P2.1 Akceptacja robót dodatkowych przez klienta (podpis albo zgoda SMS); `null` cofa akceptację. */

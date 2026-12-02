@@ -27,9 +27,10 @@ describe("dayStrip (P1.2)", () => {
     expect(dayStrip({ now: at(13), today: [], all: [running], shortages: [] })).toEqual(["Próba: odczytaj wynik"]);
   });
 
-  it("najbliższa dostawa zamówionego, bez przeszłych i niezamówionych", () => {
-    const list = [shortage("Syfon", at(0, 0, 4)), shortage("Taśma", at(0, 0, 3)), shortage("Stare", at(0, 0, 1)), shortage("Brak", at(0, 0, 2), "missing")];
+  it("najbliższa dostawa zamówionego, bez niezamówionych; spóźniona ma pierwszeństwo", () => {
+    const list = [shortage("Syfon", at(0, 0, 4)), shortage("Taśma", at(0, 0, 3)), shortage("Brak", at(0, 0, 2), "missing")];
     expect(dayStrip({ now: NOW, today: [], all: [], shortages: list })).toEqual(["Dostawa jutro: Taśma"]);
+    expect(dayStrip({ now: NOW, today: [], all: [], shortages: [...list, shortage("Stare", at(0, 0, 1))] })).toEqual(["Dostawa spóźniona (miała być 1.12): Stare"]);
     expect(dayStrip({ now: NOW, today: [], all: [], shortages: [shortage("Kolano", at(0, 0, 2))] })).toEqual(["Dostawa dziś: Kolano"]);
     expect(dayStrip({ now: NOW, today: [], all: [], shortages: [shortage("Rura", at(0, 0, 9))] })).toEqual(["Dostawa 9.12: Rura"]);
   });
