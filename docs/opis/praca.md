@@ -1379,3 +1379,17 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 **Testy.** e2e zakładające budowy i zlecenia (`site-new`, `jobs`, `quote`, `invoice`, `site-patterns`, `entry-check`, `nested-cards`, `today-receivables`) — 24/24.
 
 **Commit.** (uzupełnić)
+
+## Praca — podpowiedzi przy pierwszym użyciu (P0.6 planu Budowa i Dziennik, 2026-12-02)
+
+**Co robi.** Trzy jednorazowe podpowiedzi, nie samouczek: (1) na Budowie po pierwszym wpisie z dziś — gdzie jest „Zakończ dzień”, z przyciskiem, który od razu otwiera ten arkusz; (2) w Dzienniku nad wpisami — że przytrzymanie wpisu (prawy przycisk myszy na komputerze) otwiera kopiuj / rozwiązany / usuń; (3) w karcie budowy nad segmentami — pięć części karty i to, że karta wraca do ostatniej. Zamknięta albo użyta podpowiedź nie wraca.
+
+**Gdzie jest.** Wspólny komponent `src/components/guide/OnceHint.tsx` (z niego teraz także `ShiftsHint.tsx`), identyfikatory w `GuideId` (`src/lib/guides.ts`: `journal-hold-hint`, `card-segments-hint`, `end-day-hint`), miejsca: `SiteHome.tsx`, `StudyJournal.tsx`, `SiteCardDialog.tsx`.
+
+**Jak działa.** Stan „widziane” w istniejącym kluczu `kaczy.guides.seen` (obiekt `{ id: 1 }`) — bez nowego klucza i bez zmiany kształtu. Przycisk „Zakończ dzień” w podpowiedzi idzie tą samą drogą co powiadomienie końca dnia (`requestJournalReport({ endDay: true })` i przejście do Dziennika). Podpowiedzi nie pokazują się w automatycznych testach (`navigator.webdriver`), chyba że test ustawi `kaczy.guides.force`.
+
+**Ograniczenia.** Podpowiedź o przytrzymaniu bierze tekst z `IS_TOUCH` (ekran dotykowy w chwili startu). Podpowiedź końca dnia patrzy tylko na wpisy bieżącej budowy z dziś.
+
+**Testy.** `e2e/guides.spec.ts` („podpowiedzi Pracy…”: arkusz z przycisku podpowiedzi, zamknięcie, karta, brak po przeładowaniu) i dotychczasowy test podpowiedzi Grafiku.
+
+**Commit.** (uzupełnić)

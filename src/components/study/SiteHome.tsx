@@ -20,6 +20,10 @@ import { SitePlan } from "./SitePlan";
 import { SiteShortagesPanel } from "./SiteShortagesPanel";
 import { isDemoSite } from "@/lib/study/demoSite";
 import { NewSiteDialog } from "./NewSiteDialog";
+import { OnceHint } from "@/components/guide/OnceHint";
+import { requestJournalReport } from "@/lib/study/reportLink";
+import { localDayKey } from "@/lib/dayDone";
+import { entrySiteId } from "@/lib/study/siteKey";
 import { toastWithUndo } from "@/lib/undoToast";
 import { toast } from "sonner";
 
@@ -176,6 +180,15 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
         <div className={cn(cardVariant("inset"), "flex flex-wrap items-center justify-between gap-2 p-3")} data-testid="demo-site-note" {...at(6)}>
           <p className="ui-hint min-w-0 flex-1">Przykładowa budowa do obejrzenia. Zmieniaj ją śmiało, a gdy nie będzie potrzebna — usuń.</p>
           <Button type="button" size="sm" variant="outline" onClick={() => void removeDemo()} className="coarse:min-h-11" data-testid="demo-site-remove">Usuń przykład</Button>
+        </div>
+      )}
+
+      {/* P0.6: po pierwszym wpisie z dziś — jednorazowo, gdzie jest „Zakończ dzień”. */}
+      {study.journal.some((e) => entrySiteId(e) === current.id && localDayKey(new Date(e.at)) === localDayKey()) && (
+        <div {...at(4)}>
+          <OnceHint id="end-day-hint" label="Koniec dnia" title="Na koniec dnia:" testId="end-day-hint" action={{ label: "Zakończ dzień", onClick: () => { requestJournalReport({ endDay: true }); onOpenJournal(); } }}>
+            „Zakończ dzień” w Dzienniku przeprowadzi przez godziny, raport dla szefa, braki do hurtowni i kopię — w 4 krokach.
+          </OnceHint>
         </div>
       )}
 

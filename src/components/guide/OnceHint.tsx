@@ -1,0 +1,38 @@
+import type { ReactNode } from "react";
+import { useState } from "react";
+import { Lightbulb, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cardVariant } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
+import { markGuideSeen, shouldAutoShow, type GuideId } from "@/lib/guides";
+
+/**
+ * Jednorazowa podpowiedź w dziale (Grafik, P0.6 Pracy): pokazana przy pierwszym spotkaniu, po zamknięciu nie wraca
+ * (`kaczy.guides.seen`). `action` — opcjonalny przycisk, który też zamyka podpowiedź.
+ */
+export function OnceHint({ id, label, title, children, action, testId, className }: {
+  id: GuideId;
+  /** Nazwa obszaru dla czytnika ekranu („Podpowiedź: …”). */
+  label: string;
+  title: string;
+  children: ReactNode;
+  action?: { label: string; onClick: () => void };
+  testId?: string;
+  className?: string;
+}) {
+  const [show, setShow] = useState(() => shouldAutoShow(id));
+  if (!show) return null;
+  const close = () => { markGuideSeen(id); setShow(false); };
+  return (
+    <aside aria-label={`Podpowiedź: ${label}`} data-testid={testId} className={cn(cardVariant("status", "info"), "flex items-start gap-3 bg-primary/10 p-3 text-sm", className)}>
+      <Lightbulb className="mt-0.5 size-4 shrink-0 text-primary-ink" aria-hidden />
+      <div className="min-w-0 flex-1 space-y-2">
+        <p className="leading-relaxed"><span className="font-semibold">{title}</span> {children}</p>
+        {action && <Button type="button" size="sm" variant="outline" className="coarse:min-h-11" onClick={() => { close(); action.onClick(); }}>{action.label}</Button>}
+      </div>
+      <Button type="button" onClick={close} aria-label="Zamknij podpowiedź" variant="ghost" size="icon-sm" className="-m-1 rounded-full text-muted-foreground">
+        <X className="size-4" aria-hidden />
+      </Button>
+    </aside>
+  );
+}

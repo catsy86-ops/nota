@@ -232,6 +232,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Praca — puste stany z akcją (P0.2 planu Budowa i Dziennik, 2026-12-02)
 - Praca — „Więcej narzędzi” na Budowie (P0.4 planu Budowa i Dziennik, decyzja PR-1, 2026-12-02)
 - Praca — spójne nazwy akcji (P0.5 planu Budowa i Dziennik, 2026-12-02)
+- Praca — podpowiedzi przy pierwszym użyciu (P0.6 planu Budowa i Dziennik, 2026-12-02)
 
 ### Osobiste: Ćwiczenia, Długi, Skarbiec — [`docs/opis/osobiste.md`](docs/opis/osobiste.md)
 

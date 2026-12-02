@@ -127,7 +127,8 @@ export const GUIDES_SEEN_KEY = POWLOKA.guidesSeen;
 /** Ustawione w testach, które sprawdzają samo pokazywanie się podpowiedzi. */
 const GUIDES_FORCE_KEY = POWLOKA.guidesForce;
 
-type GuideId = "work" | "shifts-hint";
+/** P0.6 Pracy: trzy podpowiedzi przy pierwszym użyciu (przytrzymanie wpisu, segmenty karty, „Zakończ dzień”). */
+export type GuideId = "work" | "shifts-hint" | "journal-hold-hint" | "card-segments-hint" | "end-day-hint";
 
 function readSeen(): Record<string, unknown> {
   try {

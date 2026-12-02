@@ -80,3 +80,37 @@ test("podpowiedź Grafiku: raz, zamknięta nie wraca @mobile", async ({ page }) 
   await expect(page.getByRole("button", { name: /^Grafik:/ })).toBeVisible();
   await expect(page.getByTestId("shifts-hint")).toHaveCount(0);
 });
+
+// P0.6 (plan Budowa i Dziennik): trzy podpowiedzi Pracy przy pierwszym użyciu, każda raz.
+test("podpowiedzi Pracy: koniec dnia, przytrzymanie wpisu, segmenty karty @mobile", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    localStorage.setItem("kaczy.tour.seen.v1", "1");
+    localStorage.setItem("kaczy.guides.force", "1");
+    if (sessionStorage.getItem("seeded")) return;
+    sessionStorage.setItem("seeded", "1");
+    localStorage.setItem("kaczy.guides.seen", JSON.stringify({ work: 1 }));
+    localStorage.setItem("kaczy.study.tab.v1", "site");
+    localStorage.setItem("kaczy.study.v1", JSON.stringify({
+      site: "Lipowa 5",
+      journal: [{ id: "a", at: Date.now() - 60_000, kind: "ok", topic: null, text: "Podejścia w łazience", site: "Lipowa 5", checked: [], images: [] }],
+    }));
+  });
+  await page.goto("/praca");
+  const endDay = page.getByTestId("end-day-hint");
+  await expect(endDay).toContainText("Zakończ dzień");
+  await endDay.getByRole("button", { name: "Zakończ dzień" }).click();
+  await expect(page.getByText(/Zakończ dzień · krok 1/)).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  const hold = page.getByTestId("journal-hold-hint");
+  await expect(hold).toContainText("Przytrzymaj wpis");
+  await hold.getByRole("button", { name: "Zamknij podpowiedź" }).click();
+  await expect(hold).toBeHidden();
+
+  await page.getByTestId("study-journal").getByRole("button", { name: /Lipowa 5: karta budowy/ }).click();
+  await expect(page.getByTestId("card-segments-hint")).toContainText("Karta ma pięć części.");
+
+  await page.reload();
+  await expect(page.getByTestId("end-day-hint")).toHaveCount(0);
+});
