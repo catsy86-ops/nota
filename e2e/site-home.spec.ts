@@ -75,6 +75,24 @@ test("bez żadnej budowy: pusty stan z przejściem do Dziennika @mobile", async 
   await expect(page.getByTestId("study-journal")).toBeVisible();
 });
 
+// P0.1 (plan Budowa i Dziennik): przykładowa budowa z pustego stanu, plakietka, usunięcie i „Cofnij”.
+test("przykładowa budowa: pokaż, obejrzyj, usuń i cofnij @mobile", async ({ page }) => {
+  await page.addInitScript(() => { localStorage.removeItem("kaczy.study.v1"); sessionStorage.setItem("seeded", "1"); });
+  await page.goto("/praca");
+  await page.getByTestId("demo-site-show").click();
+  await expect(page.getByTestId("site-home-card")).toContainText("Łazienka — ul. Lipowa 5");
+  await expect(page.getByTestId("demo-site-badge")).toHaveText("Przykład");
+  await expect(page.getByTestId("site-home-card")).toContainText("Etapy 3/7");
+  await expect(page.getByTestId("site-home-card")).toContainText("Braki 1");
+  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+  expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
+
+  await page.getByTestId("demo-site-remove").click();
+  await expect(page.getByTestId("site-home-empty")).toBeVisible();
+  await page.getByRole("button", { name: "Cofnij" }).click();
+  await expect(page.getByTestId("demo-site-badge")).toBeVisible();
+});
+
 test("Budowa z danymi nie ma naruszeń dostępności (WCAG 2.2 AA) @mobile", async ({ page }) => {
   await page.goto("/praca");
   await page.getByTestId("site-home-shortage").click();

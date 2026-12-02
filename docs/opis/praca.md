@@ -1324,3 +1324,20 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 - **Jak działa:** klucze `kaczy.study.oneHand.v1` i `kaczy.study.oneHandOffered.v1` (`PRACA` w `names.ts`, wpis w `docs/dane-spisy.md`), tylko to urządzenie, poza kopią. Propozycja pada, gdy jest dotyk (`IS_TOUCH`), tryb wyłączony, jeszcze nie pytano i licznik `wpis` (`trackUse`) ma co najmniej 5. Każda odpowiedź, także włączenie z Ustawień, ustawia znacznik „pytano”. Kolejność zmienia tylko CSS `order`, więc kolejność w drzewie dostępności i fokusu klawiatury nie zmienia się razem z wyglądem. Rozmiar zmieniony wyłącznie na tej zakładce, `Button` bez zmian (decyzja z 15.11).
 - **Ograniczenia i pułapki:** akcje trafiają na koniec treści, nie są przyklejone do dolnej krawędzi — przyklejony pasek kolidowałby z dolną nawigacją i przyciskiem „+”. Gdy narzędzia Pracy są długie, kciuk sięga końca po przewinięciu. Domyślną wartość można zmienić po sesji QA R1.1. Kolejność fokusu klawiatury (Tab) zostaje taka jak w drzewie DOM.
 - **Testy:** Vitest `src/lib/study/oneHandPrefs.test.ts`; e2e `e2e/site-home.spec.ts` (propozycja, układ, 56 px, trwałość, „Nie, dziękuję”).
+
+## Praca — przykładowa budowa (P0.1 planu Budowa i Dziennik, 2026-12-02)
+
+**Co robi.** Na pustej zakładce Budowa przycisk „Pokaż przykładową budowę” dodaje „Łazienka — ul. Lipowa 5”: 7 etapów (3 zrobione), 2 pomieszczenia z 6 punktami, 4 wpisy z ostatnich 6 dni (w tym problem z naprawą i prośba inwestora) i 2 braki. Karta ma plakietkę „Przykład”, a pod nią „Usuń przykład” (z „Cofnij”). Służy do pokazywania aplikacji i do testu z ludźmi (P5.3).
+
+**Gdzie jest.** `src/lib/study/demoSite.ts` (`buildDemoPackage`, `DEMO_SITE_ID`, `isDemoSite`), `src/lib/study/demoSiteIo.ts` (`showDemoSite`, `removeDemoSite`), `yStudy.removeSite` w `src/lib/study/yStudy.ts`, UI w `src/components/study/SiteHome.tsx`.
+
+**Jak działa.** Przykład to paczka `.budowa` zbudowana w kodzie i wczytana istniejącą drogą `applySitePackage` (czyszczenie `clean*`, limity, jedna transakcja Yjs). Cel ma stałe id `przyklad-lipowa-5`, więc drugie wczytanie scala się z tym, co jest, bez duplikatów. Znakiem „przykład” jest to id, nie nowe pole — rozpoznaje je każde urządzenie i kopia, bez zmiany kształtu danych. `removeSite` usuwa w jednej transakcji kartę (`studySites`), listy karty (klucze `budowa␁…` w `studySiteItems`), wpisy tej budowy (`entrySiteId`) i czyści bieżącą budowę arkusza; pomieszczenia i punkty (`studyPoints`) zdejmuje `removeDemoSite` przez `removeRoom`. Moduł wczytuje się leniwie (`import()` przy kliknięciu).
+
+**Ograniczenia i pułapki.**
+- Odstępstwo od planu: przykład synchronizuje się i trafia do kopii jak każda budowa (plan chciał go z nich wyłączyć). Wyłączenie wymagałoby osobnej warstwy poza dokumentem Yjs; stałe id daje tę samą plakietkę i usuwanie na każdym urządzeniu.
+- Bez rozliczenia i zdjęć (paczka `.budowa` ich nie niesie). Rzeczy dopisane później do przykładu w innych działach (rozliczenie, zlecenie) zostają po usunięciu jako dane bez karty.
+- „Cofnij” po usunięciu wczytuje przykład od nowa (czasy liczone od chwili cofnięcia), nie przywraca zmian zrobionych na przykładzie.
+
+**Testy.** `src/lib/study/demoSite.test.ts` (paczka przez `parseSitePackage`, dwukrotne wczytanie, usunięcie tylko tej budowy), `e2e/site-home.spec.ts` („przykładowa budowa: pokaż, obejrzyj, usuń i cofnij”, z axe).
+
+**Commit.** (uzupełnić)

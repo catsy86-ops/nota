@@ -18,6 +18,9 @@ import { IS_TOUCH } from "@/lib/platform";
 import { photoEntryToast, photoSaveFailed } from "./useJournalPhotoEdits";
 import { SitePlan } from "./SitePlan";
 import { SiteShortagesPanel } from "./SiteShortagesPanel";
+import { isDemoSite } from "@/lib/study/demoSite";
+import { toastWithUndo } from "@/lib/undoToast";
+import { toast } from "sonner";
 
 // W3.2: kafel to klikalna karta; nieaktywny jak w `docs/komponenty.md` (`--faint`, bez `opacity`).
 const TILE = cn(cardVariant("interactive"), "flex min-h-24 flex-col items-center justify-center gap-1.5 px-2 py-3 text-sm font-medium text-foreground hover:bg-muted disabled:pointer-events-none disabled:text-faint coarse:min-h-28");
@@ -43,12 +46,36 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
   const oneHand = useOneHand();
   const offered = useOneHandOffered();
 
+  async function showDemo() {
+    setBusy(true);
+    try {
+      const { showDemoSite } = await import("@/lib/study/demoSiteIo");
+      await showDemoSite();
+      setPicked(null);
+      trackUse("przyklad-budowa");
+    } catch {
+      toast.error("Nie udało się dodać przykładowej budowy.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeDemo() {
+    const { removeDemoSite, showDemoSite } = await import("@/lib/study/demoSiteIo");
+    removeDemoSite();
+    setPicked(null);
+    toastWithUndo("Usunięto przykładową budowę", () => void showDemoSite());
+  }
+
   if (!current) {
     return (
       <section className={cn(cardVariant(), "space-y-3 p-4 text-center")} data-testid="site-home-empty">
         <p className="title-section">Nie ma jeszcze żadnej budowy</p>
-        <p className="ui-hint">Załóż budowę w Dzienniku, a tu pojawią się zdjęcie, wpis głosem, plan na dziś i braki.</p>
-        <Button type="button" variant="outline" onClick={onOpenJournal} className="coarse:min-h-11">Otwórz Dziennik</Button>
+        <p className="ui-hint">Załóż budowę w Dzienniku, a tu pojawią się zdjęcie, wpis głosem, plan na dziś i braki. Możesz też obejrzeć przykładową łazienkę z etapami, punktami i wpisami.</p>
+        <div className="flex flex-wrap justify-center gap-2">
+          <Button type="button" variant="outline" onClick={onOpenJournal} className="coarse:min-h-11">Otwórz Dziennik</Button>
+          <Button type="button" variant="outline" onClick={showDemo} disabled={busy} className="coarse:min-h-11" data-testid="demo-site-show">Pokaż przykładową budowę</Button>
+        </div>
         {tools}
       </section>
     );
@@ -130,13 +157,23 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
         {...at(6)}
       >
         <span className="min-w-0 flex-1">
-          <span className="title-section block truncate">{current.name}</span>
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="title-section truncate">{current.name}</span>
+            {isDemoSite(current.id) && <span className="shrink-0 rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-xs font-medium text-foreground" data-testid="demo-site-badge">Przykład</span>}
+          </span>
           <span className="ui-meta block truncate">
             {[current.address, `Etapy ${tally.stages.done}/${tally.stages.total}`, progress.total > 0 ? `Punkty ${progress.done}/${progress.total}` : null, tally.missing > 0 ? `Braki ${tally.missing}` : null].filter(Boolean).join(" · ")}
           </span>
         </span>
         <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
       </button>
+
+      {isDemoSite(current.id) && (
+        <div className={cn(cardVariant("inset"), "flex flex-wrap items-center justify-between gap-2 p-3")} data-testid="demo-site-note" {...at(6)}>
+          <p className="ui-hint min-w-0 flex-1">Przykładowa budowa do obejrzenia. Zmieniaj ją śmiało, a gdy nie będzie potrzebna — usuń.</p>
+          <Button type="button" size="sm" variant="outline" onClick={() => void removeDemo()} className="coarse:min-h-11" data-testid="demo-site-remove">Usuń przykład</Button>
+        </div>
+      )}
 
       <div className="grid grid-cols-3 gap-2" role="group" aria-label="Szybkie akcje" {...at(7)}>
         <input

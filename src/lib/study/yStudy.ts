@@ -1,5 +1,6 @@
 import * as Y from "yjs";
 import { journalFields } from "./journalFields";
+import { entrySiteId, siteKey } from "./siteKey";
 import { foldName, SITE_CARD_KEYS, type SiteCard } from "./sites";
 import { cleanDump, stateFromDump, type Column, type DeviceRounds, type StudyDump, type StudyState } from "./studyDump";
 import {
@@ -430,6 +431,25 @@ export function createYStudy(doc: Y.Doc) {
     return found;
   }
 
+  /**
+   * Usuwa budowę razem z kartą, listami karty (`studySiteItems`) i wpisami dziennika tej budowy (P0.1: przykładowa budowa).
+   * Pomieszczenia i punkty są w `studyPoints` — usuwa je wołający. Zwraca liczbę usuniętych wpisów.
+   */
+  function removeSite(siteId: string): number {
+    if (!siteId) return 0;
+    // Klucze list karty: `budowa␁rodzaj␁id` i `budowa␁meta␁rodzaj` (`siteItems.ts`).
+    const prefix = `${siteId}`;
+    const entries = get().journal.filter((e) => entrySiteId(e) === siteId).map((e) => e.id);
+    transact(() => {
+      for (const id of entries) journal.delete(id);
+      for (const k of Array.from(siteItems.keys())) if (k.startsWith(prefix)) siteItems.delete(k);
+      if (sites.has(siteId)) sites.delete(siteId);
+      const cur = meta.get("site");
+      if (typeof cur === "string" && cur.trim() && siteKey(cur) === siteId) meta.set("site", "");
+    });
+    return entries.length;
+  }
+
   /** Szef do raportów; `null` usuwa kontakt. */
   function setBoss(boss: Boss | null): void {
     transact(() => { if (boss) meta.set("boss", mergeStored(boss, meta.get("boss"), BOSS_KNOWN)); else if (meta.has("boss")) meta.delete("boss"); });
@@ -563,7 +583,7 @@ export function createYStudy(doc: Y.Doc) {
   return {
     get, dump, subscribe, isMerged,
     setColumn, setChecked, clearChecked, restoreChecked, recordRound, recordExam,
-    addEntry, updateEntry, setResolved, setSolution, setFault, restoreEntry, removeEntry, setSite, saveSite, setSiteList, setBoss, setGroup,
+    addEntry, updateEntry, setResolved, setSolution, setFault, restoreEntry, removeEntry, setSite, saveSite, setSiteList, removeSite, setBoss, setGroup,
     addCustom, updateCustom, removeCustom, restoreCustom,
     replaceAll, mergeIn,
   };
