@@ -133,6 +133,15 @@ describe("punkty w protokole (H2.4)", () => {
     expect(text).toContain("- Zmywarka · Z K — do zrobienia");
   });
 
+  it("P2.5: punkt po montażu ze zdjęciem przed i po ma parę; bez zdjęcia po — bez pary", () => {
+    const mounted = [{ ...points[0], steps: { podejscie: day(12), proba: day(14), montaz: day(16) } }, points[1]];
+    const after = { ...journal[0], id: "e2", at: day(17), images: ["b".repeat(64)] };
+    const h = buildHandover([...journal, after], site, day(20), { rooms, points: mounted });
+    expect(h.rooms![0].points[0].pair).toEqual({ before: { ref: "a".repeat(64), at: day(13) }, after: { ref: "b".repeat(64), at: day(17) } });
+    expect(h.rooms![0].points[1].pair).toBeUndefined();
+    expect(buildHandover(journal, site, day(20), { rooms, points: mounted }).rooms![0].points[0].pair).toBeUndefined();
+  });
+
   it("bez punktów — bez sekcji", () => {
     const h = buildHandover(journal, site, day(20));
     expect(h.rooms).toBeNull();

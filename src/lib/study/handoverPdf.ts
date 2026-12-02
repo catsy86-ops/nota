@@ -14,6 +14,8 @@ interface HandoverPdfOptions {
   /** Nazwa firmy z Ustawień Pracy (pusta = bez nagłówka). */
   company: string;
   photos: HandoverPdfPhoto[];
+  /** P2.5: pary punktów „przed zakryciem → po montażu”, kolejno przed i po (jedna para = jeden rząd siatki 2×3). */
+  pairPhotos?: HandoverPdfPhoto[];
   /** P2.4: obraz podpisu klienta jako data URL (bajty z `imageStore`); brak = puste pola. */
   signatureDataUrl?: string;
   /** B4.4: tekst stopki z odciskiem dokumentu (na każdej stronie); brak = bez stopki. */
@@ -48,6 +50,11 @@ export async function buildHandoverPdf(h: Handover, opts: HandoverPdfOptions): P
       w.line(r.name, PDF_TYPE.body, "bold", 2);
       for (const p of r.points) w.line(handoverPointLine(p, shortDate), PDF_TYPE.body, "normal", 4);
     }
+  }
+
+  if (opts.pairPhotos && opts.pairPhotos.length > 0) {
+    w.heading("Punkty — przed zakryciem i po montażu");
+    w.photos(opts.pairPhotos);
   }
 
   w.heading("Próby szczelności");

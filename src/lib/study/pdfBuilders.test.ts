@@ -77,4 +77,13 @@ describe("buildHandoverPdf", () => {
     await buildHandoverPdf(h, { company: "", photos: [] });
     expect(has(/Odcisk dokumentu/)).toBe(false);
   });
+
+  it("P2.5: pary punktów przed zakryciem i po montażu w osobnej sekcji; bez par — bez sekcji", async () => {
+    await buildHandoverPdf(h, { company: "", photos: [], pairPhotos: [photo(1), photo(2)] });
+    expect(has(/Punkty — przed zakryciem i po montażu/)).toBe(true);
+    expect(rec.images).toBe(2);
+    rec.texts = [];
+    await buildHandoverPdf(h, { company: "", photos: [] });
+    expect(has(/przed zakryciem i po montażu/)).toBe(false);
+  });
 });

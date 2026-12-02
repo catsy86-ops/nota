@@ -28,7 +28,7 @@ Pliki referencyjne (nie plany): `adr.md`, `dane-*.md`, `GOTCHAS.md`, `komponenty
 | A1 ✅ 2026-12-02 | Poprawki z przeglądu P0–P2 (2026-12-02), których nie zrobiono od razu: (1) „Cofnij” po „Usuń przykład” odtwarza wzorzec zamiast stanu sprzed usunięcia — zapamiętać paczkę budowy przed usunięciem albo zastąpić „Cofnij” potwierdzeniem, gdy przykład był zmieniany; (2) `removeDemoSite` usuwa w kilku transakcjach i zostawia rozliczenie, zlecenie i rejestr wejść — jedna transakcja i komplet danych budowy; (3) `SiteHome` drugi raz przegląda dziennik dla podpowiedzi „Zakończ dzień” (użyć `todayEntries`), `frequentShortages` bez `useMemo`. | M | (1) i (2) dotykają danych — test przed kodem |
 | A2 ✅ 2026-12-02 | P2.3 historia zmian wpisu (mapa `studyEntryVersions`, po 24 h, limit 5) | M | najpierw `docs/dane-wersje.md` |
 | A3 ✅ 2026-12-02 | P2.4 dziennik budowy w PDF (wspólny z `reportPdf`, SHA-256 w stopce) | M | |
-| A4 | P2.5 pary „przed i po” dla punktu | S | |
+| A4 ✅ 2026-12-02 | P2.5 pary „przed i po” dla punktu | S | |
 | A5 | P2.6 pogoda we wpisie (domyślnie wyłączona, PB-2) | S | wysyła współrzędne — `security-reviewer` (CSP `connect-src`) |
 | A6 | P3.1 protokół próby wody, P3.2 c.o., kanalizacja i gaz jako formularz (`pressureTest.ts`) | M+M | |
 | A7 | P3.3 lista kontrolna przed odbiorem, P3.4 odbiór częściowy | S+S | |

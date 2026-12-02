@@ -62,7 +62,7 @@ Liczby „dziś” z pomiaru R1.4 (`e2e/workday.spec.ts`, chromium).
 | P2.2 ✅ 2026-12-02 (bez podpisu) | **Decyzja inwestora.** Typ wpisu „Decyzja”: co ustalono (np. „przesunąć stelaż WC o 20 cm w lewo”), kto zdecydował, zdjęcie, opcjonalny podpis. Wyróżnione na osi i w PDF. | M |
 | P2.3 ✅ 2026-12-02 | **Historia zmian wpisu.** Edycja wpisu starszego niż 24 h zapisuje poprzednią wersję (treść, data, autor). Na wpisie znacznik „edytowano 3.12” z podglądem wersji. Limit 5 wersji na wpis. Wymaga zmiany kształtu danych — przed kodem `docs/dane-wersje.md`. | M |
 | P2.4 ✅ 2026-12-02 | **Dziennik budowy w PDF.** Eksport całej budowy albo zakresu dat w układzie zbliżonym do dziennika budowy: data, opis wykonanych robót, osoby, zdjęcia w miniaturach, decyzje i roboty dodatkowe wyróżnione, odcisk SHA-256 w stopce (B4.4). Wspólny kod z raportem dnia (`reportPdf`). Uwaga w dokumencie: to dziennik wykonawcy, nie urzędowy dziennik budowy z Prawa budowlanego. | M |
-| P2.5 | **Pary „przed i po”.** Dziś problem ma zdjęcia przed i po naprawie. To samo dla dowolnego punktu: zdjęcie punktu z etapu „przed zakryciem” i „po montażu” obok siebie w karcie punktu i w PDF. | S |
+| P2.5 ✅ 2026-12-02 | **Pary „przed i po”.** Dziś problem ma zdjęcia przed i po naprawie. To samo dla dowolnego punktu: zdjęcie punktu z etapu „przed zakryciem” i „po montażu” obok siebie w karcie punktu i w PDF. | S |
 | P2.6 | **Pogoda we wpisie** (decyzja PB-2): temperatura i opad z godziny wpisu, pobierane raz dziennie po współrzędnych budowy. Przydaje się przy pracach zewnętrznych i sporach o terminy. | S |
 
 ## Faza P3 — próby i odbiory jako dokumenty

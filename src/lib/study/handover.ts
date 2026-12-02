@@ -5,7 +5,7 @@ import { dayKeyOf, periodLabel } from "./report";
 import { siteStages, type SiteStage } from "./stages";
 import { entryOldestFirst, type JournalEntry } from "./journalEntry";
 import type { SiteSignature } from "./signature";
-import { pointsProgress, pointType, POINT_STEPS, sidesLabel, STEP_LABEL, type Room, type WaterPoint } from "./points";
+import { pointPhotoPairs, pointsProgress, pointType, POINT_STEPS, sidesLabel, STEP_LABEL, type PointShot, type Room, type WaterPoint } from "./points";
 
 /**
  * Protokół odbioru dla inwestora — jedna kartka na koniec budowy: dane budowy, etapy z datami,
@@ -53,6 +53,8 @@ interface HandoverPoint {
   /** Zrobione kroki od początku: „podejście”, „próba”, „biały montaż” z datą (ms). */
   steps: { label: string; at: number }[];
   photos: number;
+  /** P2.5: zdjęcie sprzed zakrycia i po montażu (`pointPhotoPairs`); brak = punkt bez pary. */
+  pair?: { before: PointShot; after: PointShot };
 }
 
 export interface HandoverRoom {
@@ -156,6 +158,7 @@ function handoverPoints(entries: readonly JournalEntry[], sp?: { rooms: readonly
   if (!sp || sp.points.length === 0) return { rooms: null, pointsDone: null };
   const photos = new Map<string, number>();
   for (const e of entries) if (e.point) photos.set(e.point, (photos.get(e.point) ?? 0) + e.images.length);
+  const pairs = pointPhotoPairs(entries, sp.points);
   const rooms = sp.rooms
     .map((r) => ({
       name: r.name,
@@ -165,6 +168,7 @@ function handoverPoints(entries: readonly JournalEntry[], sp?: { rooms: readonly
         ...(p.height !== undefined ? { height: p.height } : {}),
         steps: POINT_STEPS.filter((s) => p.steps[s] !== undefined).map((s) => ({ label: STEP_LABEL[s], at: p.steps[s]! })),
         photos: photos.get(p.id) ?? 0,
+        ...(pairs.has(p.id) ? { pair: pairs.get(p.id)! } : {}),
       })),
     }))
     .filter((r) => r.points.length > 0);

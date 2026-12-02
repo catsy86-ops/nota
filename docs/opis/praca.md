@@ -1512,4 +1512,20 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Testy.** `src/lib/study/siteDiary.test.ts` (dni i zakres, osoby, szczegóły, wyróżnienia; PDF na atrapie jsPDF: nagłówek, zastrzeżenie, miniatury, stopka), `e2e/site-diary-pdf.spec.ts` (zakres i walidacja dat, podsumowanie, axe okna, pobrany plik `%PDF-`).
 
-**Commit.** następny po `238da13c`, 2026-12-02.
+**Commit.** `883390db`, 2026-12-02.
+
+## Praca — pary zdjęć „przed i po” punktu (P2.5 planu Budowa i Dziennik, 2026-12-02)
+
+**Co robi.** Punkt z odhaczonym białym montażem, który ma zdjęcie sprzed montażu (etap przed zakryciem: podejście, próba) i zdjęcie od montażu, pokazuje w wierszu punktu (karta budowy → Punkty) dwie miniatury „przed → po” zamiast jednej ostatniej. PDF protokołu odbioru ma sekcję „Punkty — przed zakryciem i po montażu”: każda para w jednym rzędzie, z podpisem „Łazienka — Umywalka: przed zakryciem, 1.12.2026” i „…: po montażu, 2.12.2026”.
+
+**Gdzie jest.** `pointPhotoPairs` i `PointShot` w `src/lib/study/points.ts`; pole `pair` punktu protokołu w `handover.ts` (`handoverPoints`); `pairPhotos` w `handoverPdf.ts`; wczytanie zdjęć par w `pdfHandover` (`useSiteCardActions.ts`); miniatury w `SitePointsPanel.tsx` (`data-testid="point-photo-pair"`).
+
+**Jak działa.** Granicą jest data odhaczenia białego montażu (`steps.montaz`): „przed” to ostatnie zdjęcie punktu z wpisu wcześniejszego, „po” — ostatnie z wpisu od tej chwili. Z wpisu bierzemy jego ostatnie zdjęcie, jak `latestPointPhotos`. Bez montażu albo bez zdjęcia po którejś stronie para nie powstaje i wiersz pokazuje jedną miniaturę jak dotąd. Bez nowych pól — para wynika z wpisów (`point`) i kroków punktu. Podpisy par wchodzą do odcisku protokołu (B4.4).
+
+**Ograniczenia i pułapki.**
+- Cofnięcie montażu zdejmuje parę (granica znika); ponowne odhaczenie ustawia nową datę i może przesunąć zdjęcia między „przed” i „po”.
+- Problemy mają swoje „przed i po naprawie” (`after`) — to osobny mechanizm, nie ta para.
+
+**Testy.** `src/lib/study/points.test.ts` (wybór zdjęć, brak pary), `src/lib/study/handover.test.ts` (para w modelu protokołu), `src/lib/study/pdfBuilders.test.ts` (sekcja par w PDF), `e2e/point-photo-pair.spec.ts` (zdjęcie, montaż, zdjęcie — para w wierszu, axe).
+
+**Commit.** następny po `883390db`, 2026-12-02.

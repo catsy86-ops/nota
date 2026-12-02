@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import * as Y from "yjs";
-import { cleanPoint, newPoint, pendingAt, pointStage, pointsProgress, POINT_TYPES, toggleStep, type WaterPoint } from "./points";
+import { cleanPoint, newPoint, pendingAt, pointPhotoPairs, pointStage, pointsProgress, POINT_TYPES, toggleStep, type WaterPoint } from "./points";
 import { createYPoints } from "./yPoints";
 import { HEIGHTS } from "./content";
 
@@ -110,5 +110,24 @@ describe("co zostało na punktach (H2.2)", () => {
     expect(pointsTodo(list)).toBe("2 do podejścia · 1 do próby");
     expect(pointsTodo([list[3]])).toBeNull();
     expect(pointsTodo([])).toBeNull();
+  });
+});
+
+describe("pary „przed i po” punktu (P2.5)", () => {
+  const shot = (point: string, at: number, ...images: string[]) => ({ point, at, images });
+  it("przed = ostatnie zdjęcie sprzed montażu, po = ostatnie od montażu; bez montażu albo bez jednej strony — brak pary", () => {
+    const points = [
+      { id: "u", steps: { podejscie: 10, proba: 20, montaz: 100 } },
+      { id: "w", steps: { podejscie: 10 } },
+      { id: "z", steps: { podejscie: 10, proba: 20, montaz: 100 } },
+    ];
+    const pairs = pointPhotoPairs([
+      shot("u", 5, "u1"), shot("u", 50, "u2a", "u2b"), shot("u", 100, "u3"), shot("u", 150, "u4"),
+      shot("w", 5, "w1"), shot("w", 500, "w2"),
+      shot("z", 5, "z1"),
+      { at: 120, images: ["bez-punktu"] },
+    ], points);
+    expect([...pairs.keys()]).toEqual(["u"]);
+    expect(pairs.get("u")).toEqual({ before: { ref: "u2b", at: 50 }, after: { ref: "u4", at: 150 } });
   });
 });

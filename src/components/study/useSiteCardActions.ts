@@ -108,6 +108,18 @@ export function useSiteCardActions({
         const dims = dimensionsLine(entry?.dimensions?.[ref]);
         photos.push({ dataUrl, caption: dims ? `${base}${base ? " · " : ""}wymiary: ${dims}` : base });
       }
+      // P2.5: pary punktów (przed zakryciem → po montażu) — kolejno, po dwa zdjęcia na rząd.
+      const pairPhotos: HandoverPdfPhoto[] = [];
+      for (const room of h.rooms ?? []) for (const p of room.points) {
+        if (!p.pair) continue;
+        const [b, a] = await Promise.all([imageStore.get(p.pair.before.ref), imageStore.get(p.pair.after.ref)]);
+        if (!b || !a) continue;
+        const label = `${room.name} — ${p.label}`;
+        pairPhotos.push(
+          { dataUrl: await blobToDataUrl(new Blob([b.bytes], { type: b.type })), caption: `${label}: przed zakryciem, ${new Date(p.pair.before.at).toLocaleDateString("pl-PL")}` },
+          { dataUrl: await blobToDataUrl(new Blob([a.bytes], { type: a.type })), caption: `${label}: po montażu, ${new Date(p.pair.after.at).toLocaleDateString("pl-PL")}` },
+        );
+      }
       // Generator PDF leniwie: rzadko używany, poza precache (jak sam jsPDF).
       const { buildHandoverPdf, handoverPdfName, sharePdf, signatureDataUrl: loadSignature } = await import("@/lib/study/handoverPdf");
       // P2.4: obraz podpisu z magazynu, tylko PNG/JPEG (`signatureDataUrl` w `pdfWriter.ts`).
@@ -117,8 +129,8 @@ export function useSiteCardActions({
       // B4.4: odcisk treści protokołu (z kluczami zdjęć i podpisem) w stopce i w zapisie na tym telefonie.
       const company = companyNameStore.get();
       const [{ generateDocumentFingerprint, fingerprintCode }, { registerFingerprint }] = await Promise.all([import("@/lib/study/documentFingerprint"), import("@/lib/study/fingerprintStore")]);
-      const fp = await generateDocumentFingerprint(JSON.stringify({ v: 1, company, handover: h, captions: photos.map((p) => p.caption) })).catch(() => null);
-      const blob = await buildHandoverPdf(h, { company, photos, signatureDataUrl, ...(fp ? { footer: `Odcisk dokumentu: ${fingerprintCode(fp.hash)}` } : {}) });
+      const fp = await generateDocumentFingerprint(JSON.stringify({ v: 1, company, handover: h, captions: [...photos, ...pairPhotos].map((p) => p.caption) })).catch(() => null);
+      const blob = await buildHandoverPdf(h, { company, photos, pairPhotos, signatureDataUrl, ...(fp ? { footer: `Odcisk dokumentu: ${fingerprintCode(fp.hash)}` } : {}) });
       if (fp) registerFingerprint({ hash: fp.hash, site: site.name, kind: "protokół odbioru", at: fp.date });
       const outcome = await sharePdf(blob, handoverPdfName(site.name));
       if (outcome === "downloaded") toast.success("Zapisano protokół PDF");

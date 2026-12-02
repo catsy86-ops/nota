@@ -170,6 +170,32 @@ export function latestPointPhotos(journal: readonly { at: number; point?: string
   return new Map([...out].map(([k, v]) => [k, v.ref]));
 }
 
+/** Zdjęcie punktu z momentem wpisu. */
+export interface PointShot { ref: string; at: number }
+
+/**
+ * P2.5 Para „przed i po” dla punktu: ostatnie zdjęcie sprzed białego montażu (etap przed zakryciem — podejście,
+ * próba) i ostatnie od montażu. Tylko dla punktów z odhaczonym montażem i zdjęciami po obu stronach tej daty.
+ * Z wpisu bierzemy ostatnie zdjęcie, jak `latestPointPhotos`.
+ */
+export function pointPhotoPairs(
+  journal: readonly { at: number; point?: string; images: readonly string[] }[],
+  points: readonly Pick<WaterPoint, "id" | "steps">[],
+): Map<string, { before: PointShot; after: PointShot }> {
+  const mounted = new Map(points.filter((p) => p.steps.montaz !== undefined).map((p) => [p.id, p.steps.montaz!]));
+  const before = new Map<string, PointShot>(), after = new Map<string, PointShot>();
+  for (const e of journal) {
+    const at = e.point ? mounted.get(e.point) : undefined;
+    if (at === undefined || e.images.length === 0) continue;
+    const side = e.at < at ? before : after;
+    const prev = side.get(e.point!);
+    if (!prev || e.at >= prev.at) side.set(e.point!, { ref: e.images[e.images.length - 1], at: e.at });
+  }
+  const out = new Map<string, { before: PointShot; after: PointShot }>();
+  for (const [id, b] of before) { const a = after.get(id); if (a) out.set(id, { before: b, after: a }); }
+  return out;
+}
+
 /** Co zostało na punktach (H2.2, karta „Przed wejściem”): „4 do podejścia · 2 do próby”; `null` = brak punktów albo wszystko gotowe. */
 export function pointsTodo(points: readonly WaterPoint[]): string | null {
   const parts = [

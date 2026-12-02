@@ -10,7 +10,7 @@ import type { JournalEntry } from "@/lib/study/journalEntry";
 import { haptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 import { toastWithUndo } from "@/lib/undoToast";
-import { HEIGHT_MAX, latestPointPhotos, pointCaption, pointsProgress, pointStage, pointType, POINT_STEPS, POINT_TYPES, ROOM_NAME_MAX, ROOM_TEMPLATES, sidesLabel, STEP_LABEL, type WaterPoint } from "@/lib/study/points";
+import { HEIGHT_MAX, latestPointPhotos, pointCaption, pointPhotoPairs, pointsProgress, pointStage, pointType, POINT_STEPS, POINT_TYPES, ROOM_NAME_MAX, ROOM_TEMPLATES, sidesLabel, STEP_LABEL, type WaterPoint } from "@/lib/study/points";
 import { addPoint, addRoom, removePoint, removeRoom, renameRoom, restoreRoom, savePoint, togglePointStep, useSitePoints } from "@/lib/study/pointsStore";
 import type { SiteInfo } from "@/lib/study/sites";
 import { PointsEstimate } from "./PointsEstimate";
@@ -32,6 +32,8 @@ export function SitePointsPanel({ site, journal }: { site: SiteInfo; journal: re
   const { rooms, points } = useSitePoints(site.id);
   const me = useAuthor();
   const photos = useMemo(() => latestPointPhotos(journal), [journal]);
+  // P2.5: przy punkcie po białym montażu — zdjęcie sprzed zakrycia obok zdjęcia po montażu.
+  const pairs = useMemo(() => pointPhotoPairs(journal, points), [journal, points]);
   // H2.3: jedno ukryte pole aparatu na cały panel; `photoFor` mówi, którego punktu dotyczy zdjęcie.
   const photoInput = useRef<HTMLInputElement>(null);
   const photoFor = useRef<{ point: WaterPoint; room: string } | null>(null);
@@ -182,7 +184,13 @@ export function SitePointsPanel({ site, journal }: { site: SiteInfo; journal: re
                     return (
                       <li key={p.id} className="space-y-1" data-testid="site-point">
                         <div className="flex items-center gap-2">
-                          {photos.get(p.id) && (
+                          {pairs.get(p.id) ? (
+                            <span className="flex shrink-0 items-center gap-0.5" data-testid="point-photo-pair" title="Przed zakryciem i po montażu">
+                              <NoteImage thumb imageRef={pairs.get(p.id)!.before.ref} alt={`Przed zakryciem: ${t.label}`} className="size-9 rounded-field object-cover" placeholderClassName="size-9 rounded-field" />
+                              <span className="text-2xs text-muted-foreground" aria-hidden>→</span>
+                              <NoteImage thumb imageRef={pairs.get(p.id)!.after.ref} alt={`Po montażu: ${t.label}`} className="size-9 rounded-field object-cover" placeholderClassName="size-9 rounded-field" />
+                            </span>
+                          ) : photos.get(p.id) && (
                             <NoteImage thumb imageRef={photos.get(p.id)!} alt={`Ostatnie zdjęcie: ${t.label}`} className="size-9 shrink-0 rounded-field object-cover" placeholderClassName="size-9 shrink-0 rounded-field" />
                           )}
                           <span className="min-w-0 flex-1 truncate text-sm">{t.label}</span>
