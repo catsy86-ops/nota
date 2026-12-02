@@ -1478,4 +1478,4 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Testy.** `src/lib/study/journalMarks.test.ts`, `src/lib/study/extraWorks.test.ts`, `e2e/site-extra-works.spec.ts` (z axe panelu).
 
-**Commit.** (uzupełnić)
+**Commit.** `2f8600e6`, 2026-12-02.
