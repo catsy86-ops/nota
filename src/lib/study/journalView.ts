@@ -62,8 +62,8 @@ export function whenLabel(at: number, now: number = Date.now()): string {
   return `${date}, ${time}`;
 }
 
-/** „open” = tylko nierozwiązane problemy (z licznika w nagłówku). */
-export type KindFilter = JournalKind | "open";
+/** „open” = tylko nierozwiązane problemy (z licznika w nagłówku); „decision” i „extra” — decyzje i roboty dodatkowe (P4.1). */
+export type KindFilter = JournalKind | "open" | "decision" | "extra";
 
 export interface JournalFilter {
   kind: KindFilter | null;
@@ -71,11 +71,38 @@ export interface JournalFilter {
   site: string | null;
   topic: string | null;
   query: string;
+  /** P4.1: id etapu budowy (`stage` wpisu); sensowne przy wybranej budowie. */
+  stage: string | null;
+  /** P4.1: id pomieszczenia — wpisy z punktem w tym pomieszczeniu (`roomOf`). */
+  room: string | null;
+  /** P4.1: tylko wpisy ze zdjęciami. */
+  photos: boolean;
 }
 
-export const NO_FILTER: JournalFilter = { kind: null, site: null, topic: null, query: "" };
+export const NO_FILTER: JournalFilter = { kind: null, site: null, topic: null, query: "", stage: null, room: null, photos: false };
 
-export const isFiltered = (f: JournalFilter) => f.kind !== null || f.site !== null || f.topic !== null || f.query.trim() !== "";
+export const isFiltered = (f: JournalFilter) =>
+  f.kind !== null || f.site !== null || f.topic !== null || f.query.trim() !== "" || f.stage !== null || f.room !== null || f.photos;
+
+/** Filtr z pamięci sesji → poprawny albo `NO_FILTER` (stare pola, śmieci). */
+export function cleanJournalFilter(raw: unknown): JournalFilter {
+  const f = raw as Partial<JournalFilter> | null;
+  if (!f || typeof f !== "object") return NO_FILTER;
+  const str = (v: unknown) => (typeof v === "string" ? v.slice(0, 200) : null);
+  const kinds: readonly (KindFilter | null)[] = [null, "ok", "problem", "note", "open", "decision", "extra"];
+  return {
+    kind: kinds.includes(f.kind as KindFilter) ? (f.kind as KindFilter) : null,
+    site: str(f.site), topic: str(f.topic), query: str(f.query) ?? "", stage: str(f.stage), room: str(f.room), photos: f.photos === true,
+  };
+}
+
+function kindMatches(e: JournalEntry, k: KindFilter | null): boolean {
+  if (k === null) return true;
+  if (k === "open") return e.kind === "problem" && e.resolved === undefined;
+  if (k === "decision") return e.decidedBy !== undefined;
+  if (k === "extra") return e.extraWork === true;
+  return e.kind === k;
+}
 
 /**
  * Wpisy pasujące do filtra. Szukanie bez ogonków i wielkości liter, każde słowo musi się znaleźć
@@ -85,12 +112,17 @@ export function filterJournal<E extends JournalEntry>(
   entries: readonly E[],
   f: JournalFilter,
   topicTitle: (id: string) => string | null = () => null,
+  /** P4.1: punkt → pomieszczenie (punkty budowy z filtra). */
+  roomOf: ReadonlyMap<string, string> = new Map(),
 ): E[] {
   const words = fold(f.query).split(/\s+/).filter(Boolean);
   return entries.filter((e) => {
-    if (f.kind === "open" ? e.kind !== "problem" || e.resolved !== undefined : f.kind !== null && e.kind !== f.kind) return false;
+    if (!kindMatches(e, f.kind)) return false;
     if (f.site !== null && entrySiteId(e) !== f.site) return false;
     if (f.topic !== null && e.topic !== f.topic) return false;
+    if (f.stage !== null && e.stage !== f.stage) return false;
+    if (f.room !== null && (e.point === undefined || roomOf.get(e.point) !== f.room)) return false;
+    if (f.photos && e.images.length === 0) return false;
     if (words.length === 0) return true;
     // Kształtki i próba szczelności też są w wyszukiwaniu (§9 D1): „kolano”, „9 bar” znajdą wpis.
     const hay = fold([

@@ -155,6 +155,7 @@ Bez wersji schematu są wszystkie bazy `idb-keyval` (zawsze wersja 1). `docFile.
 | `kaczy.study.tab.v1` | `lib/study/tab.ts` | — |
 | `kaczy.study.usage.v1` | `lib/study/usage.ts` | — |
 | `kaczy.study.weather.v1` | `lib/study/weatherPrefs.ts` | — |
+| `kaczy.study.journalFilter.v1` (`sessionStorage`) | `components/study/StudyJournal.tsx` | — |
 | `kaczy.study.v1` | `components/settings/BackupSettings.tsx`, `lib/storage/names.ts`, `lib/study/keys.ts` … | tak (z dokumentu) |
 | `kaczy.swipeHints.v1` | `lib/swipeHint.ts` | — |
 | `kaczy.sync.deviceName` | `lib/yjsSync.ts` | — |

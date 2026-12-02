@@ -1580,4 +1580,20 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Testy.** `src/lib/study/stageTemplates.test.ts` (lista z linii ✓, budowa bez etapu odbioru), `src/lib/study/handover.test.ts` (zakres: pomieszczenia, punkty, zdjęcia, tytuł), `e2e/site-handover.spec.ts` („odbiór częściowy (P3.4) i lista kontrolna przed odbiorem (P3.3) na wydruku”).
 
-**Commit.** następny po `2caa9dbe`, 2026-12-02.
+**Commit.** `85b4d083`, 2026-12-02.
+
+## Praca — filtry osi dziennika (P4.1 planu Budowa i Dziennik, 2026-12-02)
+
+**Co robi.** Pigułki rodzaju nad osią dziennika mają dwie nowe: „Decyzje” (P2.2) i „Roboty dodatkowe” (P2.1). Po wybraniu budowy pojawia się rząd „Filtry budowy”: etap (lista etapów tej budowy), pomieszczenie (gdy budowa ma pomieszczenia z punktami — wpisy z punktem w tym pomieszczeniu) i pigułka „Ze zdjęciami”. Wybrany filtr zostaje po przeładowaniu i powrocie do dziennika, do zamknięcia karty przeglądarki.
+
+**Gdzie jest.** `src/lib/study/journalView.ts` (`KindFilter` z `decision` i `extra`, pola `stage`, `room`, `photos` w `JournalFilter`, `filterJournal(…, roomOf)`, `cleanJournalFilter`), `src/components/study/StudyJournal.tsx` (pigułki, rząd `journal-site-filters`, `loadFilter`/`saveFilter`), klucz `PRACA.journalFilter` w `src/lib/storage/names.ts`.
+
+**Jak działa.** Filtr jest czystą funkcją na wpisach; pomieszczenie wpisu wynika z jego punktu (`point`) i mapy punkt → pomieszczenie z `useSitePoints` wybranej budowy. Zmiana budowy zeruje etap i pomieszczenie. Pamięć w `sessionStorage` (`kaczy.study.journalFilter.v1`): odczyt przez `cleanJournalFilter`, więc stary albo uszkodzony zapis daje pusty filtr; prywatne okno bez `sessionStorage` — filtr tylko w pamięci.
+
+**Ograniczenia i pułapki.**
+- Etap i pomieszczenie tylko przy wybranej budowie (etapy i pomieszczenia są per budowa).
+- Pomieszczenie widzi tylko wpisy przypięte do punktu (zdjęcia punktów, wpisy z karty punktu); zwykły wpis budowy nie ma pomieszczenia.
+
+**Testy.** `src/lib/study/journalView.test.ts` („filtry osi (P4.1)”), `e2e/journal-filters.spec.ts` (decyzje, roboty dodatkowe, etap, ze zdjęciami, axe, przeładowanie).
+
+**Commit.** następny po `85b4d083`, 2026-12-02.

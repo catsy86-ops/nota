@@ -59,6 +59,8 @@ export const PRACA = {
   reportNudges: "kaczy.study.reportNudges.v1",
   siteArrival: "kaczy.study.siteArrival.v1",
   weather: "kaczy.study.weather.v1",
+  /** P4.1: filtry osi dziennika — w `sessionStorage` (pamiętane do zamknięcia karty). */
+  journalFilter: "kaczy.study.journalFilter.v1",
   oneHand: "kaczy.study.oneHand.v1",
   oneHandOffered: "kaczy.study.oneHandOffered.v1",
   tab: "kaczy.study.tab.v1",

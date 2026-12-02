@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { JournalEntry } from "./yStudy";
-import { contextSiteName, entryHeadline, entryShareText, filterJournal, NO_FILTER, recentSiteTexts, yesterdaySiteText } from "./journalView";
+import { cleanJournalFilter, contextSiteName, entryHeadline, entryShareText, filterJournal, NO_FILTER, recentSiteTexts, yesterdaySiteText } from "./journalView";
 import { siteKey } from "./sites";
 
 const day = (d: number, h = 12) => new Date(2026, 9, d, h).getTime();
@@ -97,5 +97,33 @@ describe("entryShareText (menu ⋯ przy wpisie)", () => {
   });
   it("bez budowy i opisu — sama pierwsza linia", () => {
     expect(entryShareText({ kind: "note", at, site: "", text: "  " })).toBe("Notatka · 22.10.2026, 09:05");
+  });
+});
+
+describe("filtry osi (P4.1)", () => {
+  const e = (id: string, over: Partial<JournalEntry> = {}) => ({ id, at: 1, kind: "ok", topic: null, text: id, site: "Lipowa", siteId: "lipowa", checked: [], images: [], ...over }) as JournalEntry;
+  const list = [
+    e("dec", { kind: "note", decidedBy: "Inwestor" }),
+    e("extra", { kind: "note", extraWork: true }),
+    e("stage", { stage: "woda", images: ["a".repeat(64)] }),
+    e("room", { point: "p1" }),
+    e("plain"),
+  ];
+  const ids = (f: Partial<typeof NO_FILTER>, roomOf = new Map<string, string>()) => filterJournal(list, { ...NO_FILTER, ...f }, () => null, roomOf).map((x) => x.id);
+
+  it("decyzje, roboty dodatkowe, etap, pomieszczenie i „ze zdjęciami”", () => {
+    expect(ids({ kind: "decision" })).toEqual(["dec"]);
+    expect(ids({ kind: "extra" })).toEqual(["extra"]);
+    expect(ids({ stage: "woda" })).toEqual(["stage"]);
+    expect(ids({ room: "r1" }, new Map([["p1", "r1"]]))).toEqual(["room"]);
+    expect(ids({ room: "r2" }, new Map([["p1", "r1"]]))).toEqual([]);
+    expect(ids({ photos: true })).toEqual(["stage"]);
+    expect(ids({ kind: "note", photos: true })).toEqual([]);
+  });
+
+  it("filtr z sesji: śmieci i stare kształty → poprawny filtr", () => {
+    expect(cleanJournalFilter(null)).toEqual(NO_FILTER);
+    expect(cleanJournalFilter({ kind: "decision", site: "lipowa", photos: true })).toEqual({ ...NO_FILTER, kind: "decision", site: "lipowa", photos: true });
+    expect(cleanJournalFilter({ kind: "zły", query: 5, photos: "tak" })).toEqual(NO_FILTER);
   });
 });

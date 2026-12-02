@@ -12,7 +12,7 @@ import { useLatestRef } from "@/hooks/useLatestRef";
 import { TOPICS, topicTitle } from "@/lib/study/content";
 import { openProblems, setSite, useSiteDirectory, useStudy, useStudyLists } from "@/lib/study/store";
 import {
-  contextSiteName, entriesPl, filterJournal, groupJournal, isFiltered, NO_FILTER, OLDER_STEP, problemsPl, RECENT_DAYS, splitRecent,
+  cleanJournalFilter, contextSiteName, entriesPl, filterJournal, groupJournal, isFiltered, NO_FILTER, OLDER_STEP, problemsPl, RECENT_DAYS, splitRecent,
   type JournalFilter, type KindFilter,
 } from "@/lib/study/journalView";
 import { patchJournalDraft, useHasJournalDraft } from "@/lib/study/draft";
@@ -52,7 +52,9 @@ import { formatHoursShort } from "@/lib/shifts/time";
 import { dayKeyOf, workOn } from "@/lib/study/report";
 import { dayHours, type DayHours } from "@/lib/study/siteHours";
 import { consumeJournalReportRequest, useJournalReportRequest, type JournalReportRequest } from "@/lib/study/reportLink";
-import { stageName, stageProgress } from "@/lib/study/stages";
+import { siteStages, stageName, stageProgress } from "@/lib/study/stages";
+import { useSitePoints } from "@/lib/study/pointsStore";
+import { PRACA } from "@/lib/storage/names";
 import { entrySiteId } from "@/lib/study/sites";
 import { OnceHint } from "@/components/guide/OnceHint";
 import { IS_TOUCH } from "@/lib/platform";
@@ -65,7 +67,17 @@ const KIND_CHIPS: { value: KindFilter | null; label: string }[] = [
   { value: "problem", label: "Problemy" },
   { value: "open", label: "Otwarte" },
   { value: "note", label: "Notatki" },
+  { value: "decision", label: "Decyzje" },
+  { value: "extra", label: "Roboty dodatkowe" },
 ];
+
+/** P4.1: filtr osi pamiętany w sesji (do zamknięcia karty) — powrót do dziennika nie gubi wybranych pigułek. */
+function loadFilter(): JournalFilter {
+  try { const raw = sessionStorage.getItem(PRACA.journalFilter); return raw ? cleanJournalFilter(JSON.parse(raw)) : NO_FILTER; } catch { return NO_FILTER; }
+}
+function saveFilter(f: JournalFilter) {
+  try { sessionStorage.setItem(PRACA.journalFilter, JSON.stringify(f)); } catch { /* prywatne okno — filtr tylko w pamięci */ }
+}
 
 const selectClass =
   "h-9 w-full min-w-0 truncate rounded-control border border-input bg-background px-2 text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring coarse:h-11 sm:w-auto sm:max-w-56";
@@ -89,7 +101,11 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
   }, [lists]);
   /** Powiększone zdjęcia wpisu i bieżące — galeria przewija wszystkie zdjęcia jednego wpisu. */
   const [zoom, setZoom] = useState<{ refs: string[]; index: number } | null>(null);
-  const [filter, setFilter] = useState<JournalFilter>(NO_FILTER);
+  const [filter, setFilter] = useState<JournalFilter>(loadFilter);
+  useEffect(() => saveFilter(filter), [filter]);
+  // P4.1: etap i pomieszczenie dotyczą wybranej budowy.
+  const filterPoints = useSitePoints(filter.site ?? "");
+  const roomOf = useMemo(() => new Map(filterPoints.points.map((p) => [p.id, p.room] as const)), [filterPoints]);
   /** Ile starszych niż 30 dni wpisów pokazać — „Pokaż starsze” dokłada `OLDER_STEP`. */
   const [olderShown, setOlderShown] = useState(0);
   const [report, setReport] = useState(false);
@@ -187,13 +203,13 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
 
   // Filtr szuka w całym dzienniku — inaczej wpis sprzed dwóch miesięcy „nie istnieje”.
   const view = useMemo(() => {
-    const matches = filterJournal(study.journal, filter, topicTitle);
+    const matches = filterJournal(study.journal, filter, topicTitle, roomOf);
 
     if (filtered) return { days: groupJournal(matches), shown: matches.length, older: 0 };
     void dayTick; // granica „ostatnich 30 dni” przesuwa się o północy (audyt UI #32)
     const { recent, older } = splitRecent(matches, Date.now(), olderShown);
     return { days: groupJournal(recent), shown: recent.length, older };
-  }, [study.journal, filter, filtered, olderShown, dayTick]);
+  }, [study.journal, filter, filtered, olderShown, dayTick, roomOf]);
 
   // Podział godzin każdego dnia (H2, `siteHours.ts`): zegar w nagłówku otwiera okno zawsze (1.5 planu
   // Praca 2026-10-24); godziny przy budowach i „a + b h” tylko przy kilku budowach albo wpisanych godzinach.
@@ -318,7 +334,7 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
                         key={id ?? "all"}
                         type="button"
                         aria-pressed={on}
-                        onClick={() => patch({ site: id })}
+                        onClick={() => patch({ site: id, stage: null, room: null })}
                         className={cn(
                           "pressable inline-flex max-w-56 shrink-0 items-center gap-1 rounded-full border px-3 py-1 text-xs coarse:min-h-11 coarse:px-4 coarse:text-sm",
                           on ? "border-primary bg-primary/10 font-medium text-primary-ink" : "border-border text-muted-foreground hover:text-foreground",
@@ -417,6 +433,32 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
                       <Archive className="size-3.5 shrink-0" aria-hidden />Archiwum ({archivedCount})
                     </button>
                   )}
+                </div>
+              )}
+              {/* P4.1: etap, pomieszczenie i „ze zdjęciami” — przy wybranej budowie. */}
+              {filter.site && dirById.has(filter.site) && (
+                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtry budowy" data-testid="journal-site-filters">
+                  <select aria-label="Etap" value={filter.stage ?? ""} onChange={(ev) => patch({ stage: ev.target.value || null })} className={selectClass}>
+                    <option value="">Wszystkie etapy</option>
+                    {siteStages(dirById.get(filter.site)!).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                  </select>
+                  {filterPoints.rooms.length > 0 && (
+                    <select aria-label="Pomieszczenie" value={filter.room ?? ""} onChange={(ev) => patch({ room: ev.target.value || null })} className={selectClass}>
+                      <option value="">Wszystkie pomieszczenia</option>
+                      {filterPoints.rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+                    </select>
+                  )}
+                  <button
+                    type="button"
+                    aria-pressed={filter.photos}
+                    onClick={() => patch({ photos: !filter.photos })}
+                    className={cn(
+                      "pressable inline-flex shrink-0 items-center gap-1 rounded-full border px-3 py-1 text-xs coarse:min-h-11 coarse:px-4 coarse:text-sm",
+                      filter.photos ? "border-primary bg-primary/10 font-medium text-primary-ink" : "border-border text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    <Images className="size-3.5 shrink-0" aria-hidden />Ze zdjęciami
+                  </button>
                 </div>
               )}
               {topics.length > 0 && (
