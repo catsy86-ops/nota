@@ -25,6 +25,7 @@ Stan: 2026-11-29 (skarbiec po przeglądzie końcowym K7). Źródła: `docs-zrobi
 5. **Serwer powiadomień** — treść przypomnień szyfrowana po stronie klienta (S3.1); serwer widzi czas wysyłki, klucz pozycji i adres subskrypcji.
 6. **Inne urządzenie w synchronizacji** — zaufane co do zwykłych notatek (zna kod), niezaufane co do skarbca (stąd pin i AAD).
 7. **Plik importu, kopia, udostępnienie z innej aplikacji, schowek, plan DWG/PDF** — niezaufane wejście.
+8. **Open-Meteo** (`api.open-meteo.com`, P2.6 „Pogoda we wpisach”, domyślnie wyłączone) — niezaufane co do integralności (odpowiedź walidowana kształtem, rozmiarem ≤ 64 KB i zakresem wartości); widzi IP i User-Agent telefonu, współrzędne budowy zaokrąglone do 0,05° i daty wpisów; bez ciasteczek i `Referer`. Najwyżej 10 zapytań na przejście, limit czasu 10 s. Osoba z kodem synchronizacji (T5) może zmienić lokalizację budowy albo wpisać dowolną pogodę w zakresie — mieści się w T5.
 
 ## 3. Przepływ danych
 

@@ -29,7 +29,7 @@ Pliki referencyjne (nie plany): `adr.md`, `dane-*.md`, `GOTCHAS.md`, `komponenty
 | A2 ✅ 2026-12-02 | P2.3 historia zmian wpisu (mapa `studyEntryVersions`, po 24 h, limit 5) | M | najpierw `docs/dane-wersje.md` |
 | A3 ✅ 2026-12-02 | P2.4 dziennik budowy w PDF (wspólny z `reportPdf`, SHA-256 w stopce) | M | |
 | A4 ✅ 2026-12-02 | P2.5 pary „przed i po” dla punktu | S | |
-| A5 | P2.6 pogoda we wpisie (domyślnie wyłączona, PB-2) | S | wysyła współrzędne — `security-reviewer` (CSP `connect-src`) |
+| A5 ✅ 2026-12-02 | P2.6 pogoda we wpisie (domyślnie wyłączona, PB-2) | S | wysyła współrzędne — `security-reviewer` (CSP `connect-src`) |
 | A6 | P3.1 protokół próby wody, P3.2 c.o., kanalizacja i gaz jako formularz (`pressureTest.ts`) | M+M | |
 | A7 | P3.3 lista kontrolna przed odbiorem, P3.4 odbiór częściowy | S+S | |
 | A8 | P4.1 filtry osi, P4.2 historia punktu, P4.3 kalendarz budowy | M+S+S | |
@@ -89,6 +89,7 @@ S1.8, S2.4, S4.1, S4.2, S4.9–S4.11 (`docs-zrobione/plan-security-2026-11-15.md
 | — | wyszukiwanie bez polskich znaków w pytaniach quizu; widżet `/widget`; Esc w kompozytorze („zapisz i zamknij” czy „szkic zostaje”) | `TODO.md` |
 | — | nazwy plików kopii `notki-…` zamiast `hydra-…` (Ustawienia 1.4) | `docs-zrobione/plan-ustawienia-2026-10-25.md` |
 | — | próg paczki startowej w rejestrze długu | `REMOVE-TECHNICAL-DEBT-PLAN.md` |
+| — | Open-Meteo w Pracy (użytek zarobkowy): darmowe API jest niekomercyjne — plan płatny (klucz do ochrony jak inne sekrety) albo świadome przyjęcie ryzyka | P2.6, przegląd `security-reviewer` 2026-12-02 (W2) |
 
 ## Kolejność w skrócie
 

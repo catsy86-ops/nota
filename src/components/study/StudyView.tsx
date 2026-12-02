@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { WeatherFill } from "./WeatherFill";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Stat } from "@/components/ui/stat";
 import { cn } from "@/lib/utils";
@@ -145,7 +146,7 @@ function StudyTools({ onStats, className }: { onStats?: () => void; className?: 
 /** Dział „Praca” (dawniej „Nauka”): quiz, tablica tematów, lista do nauki z materiałów G-HEAT, dziennik i Plany. */
 export default function StudyView() {
   // Do wczytania dokumentu szkielet o kształcie widoku, a nie pusty ekran — pusta Nauka mignęłaby zerami (§8 D3).
-  return useStudyReady() ? <StudyScreen /> : <StudySkeleton />;
+  return useStudyReady() ? <><StudyScreen /><WeatherFill /></> : <StudySkeleton />;
 }
 
 function StudyScreen() {

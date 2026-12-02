@@ -1528,4 +1528,22 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Testy.** `src/lib/study/points.test.ts` (wybór zdjęć, brak pary), `src/lib/study/handover.test.ts` (para w modelu protokołu), `src/lib/study/pdfBuilders.test.ts` (sekcja par w PDF), `e2e/point-photo-pair.spec.ts` (zdjęcie, montaż, zdjęcie — para w wierszu, axe).
 
-**Commit.** następny po `883390db`, 2026-12-02.
+**Commit.** `56438c6c`, 2026-12-02.
+
+## Praca — pogoda we wpisie (P2.6 planu Budowa i Dziennik, 2026-12-02)
+
+**Co robi.** Ustawienia → Praca → „Pogoda we wpisach” (domyślnie wyłączone, decyzja PB-2). Po włączeniu wpisy z ostatnich 3 dni na budowach z zapisaną lokalizacją dostają temperaturę i opad z godziny wpisu, np. „4,5°C · 0,3 mm” albo „-2°C · bez opadu” — jako dane modelu pogodowego Open-Meteo, nie pomiar na budowie (tak opisane w Ustawieniach, w wierszu wpisu dla czytnika ekranu i w PDF). Wartość jest w wierszu wpisu i w PDF dziennika budowy (P2.4), z uznaniem autorstwa danych (CC BY 4.0) na końcu dokumentu.
+
+**Gdzie jest.** `src/lib/study/weather.ts` (`weatherUrl`, `parseWeather`, `weatherAt`, `weatherJobs`, `weatherLabel`), `src/lib/study/weatherPrefs.ts` (klucz `kaczy.study.weather.v1`), `src/components/study/WeatherFill.tsx` (zamontowany w `StudyView`), pola `wTemp`/`wRain` i `cleanWeather` w `journalEntry.ts`, `setEntryWeather` w `journalActions.ts`, przełącznik w `GeneralSettings.tsx`, wyświetlanie w `JournalItem.tsx` i `siteDiary.ts`.
+
+**Jak działa.** `WeatherFill` działa przy otwartej Pracy, w sieci i tylko po włączeniu. `weatherJobs` grupuje wpisy bez pogody po budowie i dniu (najwyżej 10 na przejście); wpis musi mieć co najmniej 2 h, żeby jego godzina się skończyła. Na każdą parę idzie jedno zapytanie w sesji (także nieudane — bez pętli przy błędzie sieci) do `https://api.open-meteo.com/v1/forecast` z `hourly=temperature_2m,precipitation`, `start_date` = dzień wpisu, `end_date` = dzień następny (opad godziny 23 jest w znaczniku północy) i `timeformat=unixtime`. Współrzędne są zaokrąglone do 0,05° (ok. 5 km — siatki modeli mają 1–11 km, a dokładniejsze współrzędne razem z IP mogłyby wskazać posesję klienta), zapytanie bez ciasteczek i bez `Referer`, z limitem czasu 10 s i odpowiedzią do 64 KB, przez `endpointFetch` (CSP bez zmian: `connect-src https:`). Temperatura pochodzi z pełnej godziny wpisu, opad z sumy tej godziny (w Open-Meteo opad w znaczniku `t+1` dotyczy godziny `[t, t+1)`); bez tej wartości nic nie zgadujemy. Po odpowiedzi stan wpisów jest czytany na nowo, a `setEntryWeather` zapisuje tylko, gdy data i budowa wpisu się nie zmieniły. Wynik trafia do wpisu jako dwa proste pola liczbowe — starsza wersja aplikacji je zachowuje (limity `pickExtra`), więc `SCHEMA_VERSION` bez zmian. Zapis nie tworzy wersji P2.3. Poprawka treści w arkuszu zostawia pogodę, a zmiana daty wpisu ją zdejmuje i pogoda pobiera się na nowo. Dwa telefony mogą wpisać te same wartości — zapis jest idempotentny.
+
+**Ograniczenia i pułapki.**
+- To dane modelu, nie pomiar — w sporze o termin są wskazówką, nie dowodem. Wpis dodany po pobraniu dla tego dnia w tej samej sesji nie dostanie pogody do ponownego otwarcia aplikacji.
+- Open-Meteo widzi przybliżoną lokalizację budowy, datę wpisu i adres IP telefonu — dlatego funkcja jest domyślnie wyłączona i opisana w Ustawieniach; granica zaufania w `docs/model-zagrozen.md` §2.
+- Darmowe API Open-Meteo jest przeznaczone do użytku niekomercyjnego — decyzja właściciela w planie (`docs/plan-co-zostalo-2026-12-02.md`).
+- Budowa bez zapisanej lokalizacji (`geo` karty) nie dostaje pogody.
+
+**Testy.** `src/lib/study/weather.test.ts` (adres i zaokrąglenie, parsowanie, godzina wpisu bez zgadywania opadu, zadania tylko po skończonej godzinie, czyszczenie, etykieta), `e2e/journal-weather.spec.ts` (wyłączone — brak zapytań; włączone — wpis z pogodą po 3 h, zaokrąglone współrzędne; Open-Meteo podstawione). Przegląd `security-reviewer` 2026-12-02: do przyjęcia, uwagi W1, D1–D4, I1, I2 wprowadzone; D5 (dwa telefony mogą zapisać temperaturę i opad z różnych przebiegów modelu) przyjęte.
+
+**Commit.** następny po `56438c6c`, 2026-12-02.

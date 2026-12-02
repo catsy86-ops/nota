@@ -6,6 +6,7 @@ import { entryHeadline, KIND_LABEL } from "./journalView";
 import { pipesLine } from "./pipes";
 import { testLine } from "./pressureTest";
 import { entrySiteId } from "./siteKey";
+import { weatherLabel } from "./weather";
 
 /**
  * P2.4 Dziennik budowy wykonawcy: wpisy jednej budowy dzień po dniu, w układzie zbliżonym do dziennika budowy
@@ -67,6 +68,7 @@ function detailsOf(e: JournalEntry): string[] {
   if (e.fittings?.length) out.push(`Kształtki: ${fittingsLine(e.fittings)}`);
   if (e.pipes?.length) out.push(`Rury: ${pipesLine(e.pipes)}`);
   if (e.test) out.push(testLine(e.test));
+  if (e.wTemp !== undefined && e.wRain !== undefined) out.push(`Pogoda (model Open-Meteo): ${weatherLabel({ wTemp: e.wTemp, wRain: e.wRain })}`);
   if (e.kind === "problem") out.push(e.resolved !== undefined ? `Rozwiązane ${shortDate(e.resolved)}${e.solution ? `: ${e.solution}` : ""}` : "Problem otwarty");
   return out;
 }

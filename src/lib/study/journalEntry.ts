@@ -89,6 +89,9 @@ export interface JournalEntry {
   workAcceptVia?: "sign" | "sms";
   /** P2.1 Podpis klienta (klucz obrazka w `imageStore`). */
   workSignature?: string;
+  /** P2.6 Pogoda z godziny wpisu (Open-Meteo, po współrzędnych budowy): temperatura [°C] i opad z tej godziny [mm]. */
+  wTemp?: number;
+  wRain?: number;
 }
 
 /** P2.2 / P2.1: limity pól decyzji i robót dodatkowych. */
@@ -198,7 +201,15 @@ export function cleanEntry(raw: unknown): JournalEntry | null {
     ...(cleanAuthor(e.by) ? { by: cleanAuthor(e.by) } : {}),
     ...(e.supply === "site" ? { supply: "site" as const } : {}),
     ...cleanNoteMarks(e),
+    ...cleanWeather(e),
   };
+}
+
+/** P2.6: pogoda — obie wartości albo żadna; poza rozsądnym zakresem odpada. */
+export function cleanWeather(e: Partial<JournalEntry>): Pick<JournalEntry, "wTemp" | "wRain"> {
+  const ok = (v: unknown, min: number, max: number): v is number => typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
+  if (!ok(e.wTemp, -60, 60) || !ok(e.wRain, 0, 500)) return {};
+  return { wTemp: Math.round(e.wTemp * 10) / 10, wRain: Math.round(e.wRain * 10) / 10 };
 }
 
 /** P2.1 / P2.2: pola decyzji i robót dodatkowych — tylko przy notatce, śmieci odpadają. */
@@ -242,7 +253,7 @@ export const KEYED_ENTRY_MAPS = new Set<string>(["captions", "drawnFrom", "dimen
 export const JOURNAL_ENTRY_KEYS: ReadonlySet<string> = new Set([
   "id", "at", "added", "kind", "topic", "text", "site", "siteId", "checked", "images", "captions", "drawnFrom", "dimensions", "level", "barcode", "summary", "recordings",
   "resolved", "solution", "test", "fittings", "pipes", "stage", "geo", "owner", "due", "after", "point", "by", "supply",
-  "decidedBy", "extraWork", "workAmount", "workAccepted", "workAcceptVia", "workSignature",
+  "decidedBy", "extraWork", "workAmount", "workAccepted", "workAcceptVia", "workSignature", "wTemp", "wRain",
 ]);
 
 /** Oryginały narysowanych zdjęć (H0.1): tylko dla zdjęć ze `images`, oryginał to poprawny, inny klucz. */

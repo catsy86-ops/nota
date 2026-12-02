@@ -1,7 +1,7 @@
 import { money } from "@/lib/study/billing";
 import { contextMenuTrigger } from "@/hooks/useContextMenu";
 import { lazy, memo, Suspense, useEffect, useState } from "react";
-import { Check, CircleCheck, Cylinder, Flag, Gauge, MapPin, Mic, Package, Play, Ruler, Wrench } from "lucide-react";
+import { Check, CircleCheck, CloudSun, Cylinder, Flag, Gauge, MapPin, Mic, Package, Play, Ruler, Wrench } from "lucide-react";
 import { fittingsLine } from "@/lib/study/fittings";
 import { pipesLine } from "@/lib/study/pipes";
 import { freshEntry } from "@/lib/study/entrySheet";
@@ -20,6 +20,7 @@ import { entryHeadline, KIND_LABEL, sameJournalEntry } from "@/lib/study/journal
 import { KindIcon } from "./JournalEntrySheet";
 import { JournalItemMenu } from "./JournalItemMenu";
 import { EntryVersions } from "./EntryVersions";
+import { weatherLabel } from "@/lib/study/weather";
 import { otherAuthor, useAuthor } from "@/lib/study/companyPrefs";
 
 const AudioPreview = lazy(() => import("@/components/VoiceAttachmentParts").then((m) => ({ default: m.AudioPreview })));
@@ -141,6 +142,9 @@ function JournalItemRow({ entry: e, total, stage, onPractice, onTopic, onZoom }:
               </Button>
             )}
             {e.checked.length > 0 && <span className="tabular-nums">punkty {e.checked.length}/{total}</span>}
+            {e.wTemp !== undefined && e.wRain !== undefined && (
+              <span className="inline-flex items-center gap-1" data-testid="journal-weather"><CloudSun className="size-3.5" aria-hidden /><span className="sr-only">Pogoda (model Open-Meteo): </span>{weatherLabel({ wTemp: e.wTemp, wRain: e.wRain })}</span>
+            )}
             <EntryVersions entryId={e.id} />
           </div>
           {e.kind === "problem" && (

@@ -1,6 +1,7 @@
 /**
  * S1.2 (plan bezpieczeństwa, wariant A): jedyne miejsce, z którego aplikacja łączy się z serwerami wpisanymi przez
  * użytkownika (przekaźnik, serwer powiadomień, serwery sygnalizacyjne) i z własnymi plikami (`sameOriginFetch`).
+ * Stałe hosty zewnętrzne: tylko Open-Meteo (`WEATHER_HOST`, P2.6, domyślnie wyłączone).
  * Reguła ESLint (`no-restricted-globals`) zakazuje `fetch`, `WebSocket` i `EventSource` poza tym modułem.
  *
  * Zasada: szyfrowane `https:`/`wss:` do dowolnego hosta; nieszyfrowane `http:`/`ws:` tylko do pętli zwrotnej

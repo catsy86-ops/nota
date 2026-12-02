@@ -1,5 +1,6 @@
 import { mergeEdit } from "./editMerge";
 import { versionBeforeEdit } from "./entryVersions";
+import { entrySiteId } from "./siteKey";
 import type { Fitting } from "./fittings";
 import { currentAuthor } from "./companyPrefs";
 import type { Pipe } from "./pipes";
@@ -10,7 +11,7 @@ import type { PressureTest } from "./pressureTest";
 import { type GeoPoint } from "./geo";
 import { BOSS_NAME_MAX, normalizeGroupLink, normalizePhone } from "./boss";
 import { resolveSite } from "./sites";
-import { cleanEntryParts, cleanNoteMarks, type JournalEntry, type JournalKind } from "./journalEntry";
+import { cleanEntryParts, cleanNoteMarks, cleanWeather, type JournalEntry, type JournalKind } from "./journalEntry";
 import { getStudy, siteDirectoryOf, studyLists } from "./studyProjection";
 
 /** Akcje dziennika z budowy (H0.2, z `store.ts`): wpisy, problemy i usterki, odbiorcy raportu, praktyka tematów. */
@@ -149,6 +150,8 @@ export function updateJournalEntry(id: string, input: JournalEdit, now: number =
     ...(fields.kind === "problem" && prev ? { solution: prev.solution, owner: prev.owner, due: prev.due, after: prev.after } : {}),
     // P2.1 / P2.2: decyzja i roboty dodatkowe nie są w formularzu arkusza — zostają, dopóki wpis jest notatką.
     ...(prev ? cleanNoteMarks({ ...prev, kind: fields.kind }) : {}),
+    // P2.6: pogoda z godziny wpisu zostaje przy poprawce treści; zmiana daty ją zdejmuje (pobierze się na nowo).
+    ...(prev && prev.at === fields.at ? cleanWeather(prev) : {}),
   };
   const entry: JournalEntry = {
     id, ...fields, site,
@@ -173,6 +176,20 @@ export function addMarkedNote(
   const marks = "decidedBy" in input ? { decidedBy: input.decidedBy.trim() || "Inwestor" } : { extraWork: true as const, ...(input.workAmount ? { workAmount: input.workAmount } : {}) };
   return addEntryWith({ kind: "note", topic: null, text: input.text, images: input.images ?? [], site: input.site }, now,
     (e) => ({ ...e, ...cleanNoteMarks({ ...e, ...marks }) }));
+}
+
+/**
+ * P2.6 Pogoda z godziny wpisu (zapis automatyczny, bez wersji P2.3). `expect` — data i budowa, dla których ją policzono:
+ * gdy wpis w międzyczasie się zmienił, nic nie zapisujemy. `null`, gdy wpisu nie ma, nie pasuje albo wartości są złe.
+ */
+export function setEntryWeather(id: string, w: { wTemp: number; wRain: number }, expect: { at: number; siteId: string }): JournalEntry | null {
+  const prev = getStudy().journal.find((e) => e.id === id);
+  const weather = cleanWeather(w);
+  if (!prev || weather.wTemp === undefined || prev.at !== expect.at || entrySiteId(prev) !== expect.siteId) return null;
+  if (prev.wTemp === weather.wTemp && prev.wRain === weather.wRain) return prev;
+  const next: JournalEntry = { ...prev, ...weather };
+  yStudy.updateEntry(next);
+  return next;
 }
 
 /** P2.1 Akceptacja robót dodatkowych przez klienta (podpis albo zgoda SMS); `null` cofa akceptację. */

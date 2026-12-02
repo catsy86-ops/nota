@@ -26,6 +26,7 @@ import { hasLocalSpeechApi, installLocalSpeech, localSpeechReady, localSpeechSta
 import { setBadgeEnabled, setInboxBadgeEnabled, useBadgeEnabled, useInboxBadgeEnabled } from "@/lib/overdueBadge";
 import { setReportNudges, useReportNudges } from "@/lib/study/reportNudgePrefs";
 import { setSiteArrival, useSiteArrival } from "@/lib/study/siteArrivalPrefs";
+import { setWeatherOn, useWeatherOn } from "@/lib/study/weatherPrefs";
 import { setOneHand, useOneHand } from "@/lib/study/oneHandPrefs";
 import { SERIES_MAX } from "@/lib/ksef/numbering";
 import { setSeries, useSeries } from "@/lib/ksef/sellerPrefs";
@@ -141,6 +142,7 @@ export function GeneralSettings() {
   const inboxBadge = useInboxBadgeEnabled();
   const reportNudges = useReportNudges();
   const siteArrival = useSiteArrival();
+  const weatherOn = useWeatherOn();
   const oneHand = useOneHand();
   const companyName = useCompanyName();
   const quoteTerms = useQuoteTerms();
@@ -255,6 +257,13 @@ export function GeneralSettings() {
           desc="Przy otwarciu aplikacji jedno sprawdzenie położenia: gdy stoisz przy budowie z zapisaną lokalizacją i nie ma jeszcze wejścia dziś, pytamy „Wchodzę?”. Położenie zostaje w przeglądarce."
           checked={siteArrival}
           onCheck={setSiteArrival}
+        />
+
+        <ToggleRow
+          label="Pogoda we wpisach"
+          desc="Temperatura i opad z godziny wpisu przy budowach z zapisaną lokalizacją — dane modelu pogodowego Open-Meteo, nie pomiar na budowie. Do Open-Meteo trafiają: zaokrąglone współrzędne budowy (ok. 5 km), data wpisu i adres IP telefonu. Przełącznik działa na tym urządzeniu; pobrana pogoda trafia do wpisu na wszystkich urządzeniach."
+          checked={weatherOn}
+          onCheck={setWeatherOn}
         />
 
         <ToggleRow

@@ -1,6 +1,7 @@
 import { PDF_TYPE } from "@/lib/pdfType";
 import { PdfWriter, pdfFileName, type PdfPhoto } from "./pdfWriter";
 import { DIARY_NOTICE, type SiteDiary } from "./siteDiary";
+import { WEATHER_CREDIT } from "./weather";
 
 /** P2.4 Dziennik budowy jako PDF — wspólny `PdfWriter` (jak raport dnia i protokół), miniatury zdjęć pod każdym dniem. */
 
@@ -33,5 +34,7 @@ export async function buildSiteDiaryPdf(d: SiteDiary, opts: { company: string; p
     }
     if (photos.length > 0) { w.gap(1); w.thumbnails(photos); }
   }
+  // P2.6: uznanie autorstwa danych pogodowych (CC BY 4.0), gdy dziennik je zawiera.
+  if (d.days.some((day) => day.entries.some((e) => e.details.some((x) => x.startsWith("Pogoda"))))) { w.gap(2); w.line(WEATHER_CREDIT, PDF_TYPE.small); }
   return w.finish(opts.footer);
 }
