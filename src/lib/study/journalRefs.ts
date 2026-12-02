@@ -33,7 +33,9 @@ export function siteDocRefsIn(doc: { getMap(name: string): MapLike }): Set<strin
 export function journalRefsIn(doc: { getMap(name: string): MapLike }, syncable = false): Set<string> {
   const refs = new Set<string>();
   doc.getMap("studyJournal").forEach((e) => {
-    const entry = journalFields(e) as { images?: unknown; after?: unknown; drawnFrom?: unknown; recordings?: unknown } | null;
+    const entry = journalFields(e) as { images?: unknown; after?: unknown; drawnFrom?: unknown; recordings?: unknown; workSignature?: unknown } | null;
+    // P2.1: podpis klienta pod robotami dodatkowymi — mały PNG, jedzie zawsze.
+    if (typeof entry?.workSignature === "string" && isImageRef(entry.workSignature)) refs.add(entry.workSignature);
     // Zdjęcia wpisu, zdjęcia usterki po naprawie (P2.3) i oryginały narysowanych zdjęć (H0.1).
     const drawn = entry?.drawnFrom && typeof entry.drawnFrom === "object" ? Object.values(entry.drawnFrom) : [];
     for (const list of [entry?.images, entry?.after, drawn]) {

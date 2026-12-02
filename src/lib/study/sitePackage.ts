@@ -51,7 +51,8 @@ export interface SitePackage {
 
 /** Wpis w paczce: bez lokalizacji, nagrań, oryginałów rysunków, danych Nauki i odpowiedzialnego. */
 function packageEntry(e: JournalEntry): JournalEntry {
-  const { geo: _g, recordings: _r, drawnFrom: _d, owner: _o, siteId: _s, ...rest } = e;
+  // P2.1: podpis klienta pod robotami dodatkowymi to dane osobowe — jak podpis protokołu, nie jedzie w paczce.
+  const { geo: _g, recordings: _r, drawnFrom: _d, owner: _o, siteId: _s, workSignature: _w, ...rest } = e;
   return { ...rest, topic: null, checked: [] };
 }
 

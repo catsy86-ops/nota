@@ -13,6 +13,8 @@ import { bankAccountStore, companyNameStore } from "@/lib/study/companyPrefs";
 import { PaymentReminderButton } from "./PaymentReminderButton";
 import { pointStage, pointType, POINT_STEPS, type WaterPoint } from "@/lib/study/points";
 import { siteStages } from "@/lib/study/stages";
+import { siteExtraWorks } from "@/lib/study/extraWorks";
+import { useStudy } from "@/lib/study/store";
 import type { SiteInfo } from "@/lib/study/sites";
 
 const dmy = (key: string) => key.split("-").reverse().join(".");
@@ -31,11 +33,13 @@ export function SiteBillingDues({ site, billing, hours, points }: {
   points: readonly WaterPoint[];
 }) {
   const today = localDayKey();
+  const { journal } = useStudy();
   const st = useMemo(() => billingStatement({
     billing, rate: site.rate, minutes: hours?.minutes ?? 0, unsplit: hours?.unsplit ?? 0,
     points: points.map((p) => ({ type: p.type, done: pointStage(p) === POINT_STEPS.length, rate: p.rate })),
     stages: siteStages(site), typeLabel: (id) => pointType(id).label,
-  }), [billing, site, hours, points]);
+    extras: siteExtraWorks(journal, site.id),
+  }), [billing, site, hours, points, journal]);
   const [adding, setAdding] = useState(false);
   // Liczymy czekanie od ostatniej wpłaty, a bez wpłat od założenia karty.
   const lastPayDay = st.payments.reduce((m, p) => (p.day > m ? p.day : m), "");

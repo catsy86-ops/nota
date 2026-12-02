@@ -1465,3 +1465,17 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 **Testy.** `src/lib/study/photoSeries.test.ts`, `e2e/site-home.spec.ts` („serie zdjęć…”); dotychczasowe e2e zdjęć (`journal-photos`, `photo-*`, `site-handover`, `study`) — 56/56.
 
 **Commit.** `bb80d213`, 2026-12-02.
+
+## Praca — roboty dodatkowe i decyzje inwestora (P2.1, P2.2 planu Budowa i Dziennik, 2026-12-02)
+
+**Co robi.** Karta budowy → Pieniądze → „Roboty dodatkowe”: opis i kwota (puste = wg stawki), akceptacja klienta podpisem palcem na ekranie albo „Zgoda SMS” (szkic wiadomości z kwotą, potem „Klient zgodził się (SMS)”). Zaakceptowane z kwotą wchodzą jako pozycje do rozliczenia budowy i do należności; czekające i „wg stawki” są ostrzeżeniami. Karta → Dziś → „Decyzja inwestora”: co ustalono i kto zdecydował. Na osi dziennika pieczątki „DECYZJA · …” i „180 zł · PODPISANE / ZGODA SMS / CZEKA NA ZGODĘ”.
+
+**Gdzie jest.** Pola wpisu w `src/lib/study/journalEntry.ts` (`decidedBy`, `extraWork`, `workAmount`, `workAccepted`, `workAcceptVia`, `workSignature`; `cleanNoteMarks`), akcje `addMarkedNote` i `setWorkAccepted` w `journalActions.ts`, `extraWorks.ts` (`siteExtraWorks`, `extraWorkSms`), rozliczenie `billing.ts` (`extras`, pozycja `kind: "extra"`), widoki `SiteExtraWorksPanel.tsx`, `SiteDecisionButton.tsx`, pieczątki w `JournalItem.tsx`.
+
+**Jak działa.** Oba rodzaje to zwykła notatka z dodatkowymi polami — bez nowego rodzaju wpisu, bo starsza wersja odrzuca nieznany `kind` (`cleanEntry`), a nieznane pola mapy wpisu zostawia (zasada 5 `docs/dane-wersje.md`), więc `SCHEMA_VERSION` bez zmian. Edycja wpisu w arkuszu zachowuje te pola (`updateJournalEntry`). Podpis to PNG w `imageStore`; klucz jest w `journalRefsIn` (odśmiecanie go nie usuwa) i nie jedzie w paczce `.budowa` (dane osobowe, jak podpis protokołu). Kwota w złotych, jak reszta rozliczenia.
+
+**Ograniczenia.** Roboty dodatkowe nie trafiają jeszcze do wyceny ani faktury jako pozycje (tylko do rozliczenia). Starsza wersja aplikacji pokaże je jako zwykłą notatkę. Decyzja bez podpisu (opcjonalny w planie — nie zrobiony).
+
+**Testy.** `src/lib/study/journalMarks.test.ts`, `src/lib/study/extraWorks.test.ts`, `e2e/site-extra-works.spec.ts` (z axe panelu).
+
+**Commit.** (uzupełnić)

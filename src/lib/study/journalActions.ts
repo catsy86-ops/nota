@@ -9,7 +9,7 @@ import type { PressureTest } from "./pressureTest";
 import { type GeoPoint } from "./geo";
 import { BOSS_NAME_MAX, normalizeGroupLink, normalizePhone } from "./boss";
 import { resolveSite } from "./sites";
-import { cleanEntryParts, type JournalEntry, type JournalKind } from "./journalEntry";
+import { cleanEntryParts, cleanNoteMarks, type JournalEntry, type JournalKind } from "./journalEntry";
 import { getStudy, siteDirectoryOf, studyLists } from "./studyProjection";
 
 /** Akcje dziennika z budowy (H0.2, z `store.ts`): wpisy, problemy i usterki, odbiorcy raportu, praktyka tematów. */
@@ -141,6 +141,8 @@ export function updateJournalEntry(id: string, input: JournalEdit, now: number =
     // Moment zapisu zostaje pierwotny (zamówienie liczy od niego, nie od daty wpisu).
     added: prev?.added,
     ...(fields.kind === "problem" && prev ? { solution: prev.solution, owner: prev.owner, due: prev.due, after: prev.after } : {}),
+    // P2.1 / P2.2: decyzja i roboty dodatkowe nie są w formularzu arkusza — zostają, dopóki wpis jest notatką.
+    ...(prev ? cleanNoteMarks({ ...prev, kind: fields.kind }) : {}),
   };
   const entry: JournalEntry = {
     id, ...fields, site,
@@ -151,6 +153,34 @@ export function updateJournalEntry(id: string, input: JournalEdit, now: number =
   const merged = mergeEdit(input.base, entry, prev);
   yStudy.updateEntry(merged, card);
   return merged;
+}
+
+/**
+ * P2.2 Decyzja inwestora albo P2.1 roboty dodatkowe: notatka z oznaczeniem, zapisana bez arkusza wpisu (okno w karcie).
+ * `site` — nazwa budowy; pusty tekst → `null`.
+ */
+export function addMarkedNote(
+  input: { site: string; text: string; images?: string[] } & ({ decidedBy: string } | { extraWork: true; workAmount?: number }),
+  now: number = Date.now(),
+): JournalEntry | null {
+  const marks = "decidedBy" in input ? { decidedBy: input.decidedBy.trim() || "Inwestor" } : { extraWork: true as const, ...(input.workAmount ? { workAmount: input.workAmount } : {}) };
+  const entry = addJournalEntry({ kind: "note", topic: null, text: input.text, images: input.images ?? [], site: input.site }, now);
+  if (!entry) return null;
+  const marked: JournalEntry = { ...entry, ...cleanNoteMarks({ ...entry, ...marks }) };
+  yStudy.updateEntry(marked);
+  return marked;
+}
+
+/** P2.1 Akceptacja robót dodatkowych przez klienta (podpis albo zgoda SMS); `null` cofa akceptację. */
+export function setWorkAccepted(id: string, accept: { via: "sign" | "sms"; signature?: string; at?: number } | null): JournalEntry | null {
+  const prev = getStudy().journal.find((e) => e.id === id);
+  if (!prev?.extraWork) return null;
+  const { workAccepted: _a, workAcceptVia: _v, workSignature: _s, ...rest } = prev;
+  const next: JournalEntry = accept
+    ? { ...rest, ...cleanNoteMarks({ ...rest, workAccepted: accept.at ?? Date.now(), workAcceptVia: accept.via, workSignature: accept.signature }) }
+    : rest;
+  yStudy.updateEntry(next);
+  return next;
 }
 
 /** Problem rozwiązany albo z powrotem otwarty — z listy, bez otwierania arkusza. */

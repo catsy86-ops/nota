@@ -78,7 +78,22 @@ export interface JournalEntry {
   by?: string;
   /** H1.3: materiał z wpisu przyszedł dostawą na budowę, nie z auta; brak = z auta (decyzja H-1). */
   supply?: "site";
+  /** P2.2 Decyzja inwestora (tylko `note`): kto zdecydował. Obecność pola = wpis-decyzja. Starsza wersja zachowuje pole. */
+  decidedBy?: string;
+  /** P2.1 Roboty dodatkowe (tylko `note`): obecność = wpis-robota dodatkowa. */
+  extraWork?: true;
+  /** P2.1 Kwota robót dodatkowych [zł]; brak = „wg stawki” (rozliczenie bez kwoty). */
+  workAmount?: number;
+  /** P2.1 Akceptacja klienta: moment (ms) i sposób — podpis na ekranie albo zgoda SMS. */
+  workAccepted?: number;
+  workAcceptVia?: "sign" | "sms";
+  /** P2.1 Podpis klienta (klucz obrazka w `imageStore`). */
+  workSignature?: string;
 }
+
+/** P2.2 / P2.1: limity pól decyzji i robót dodatkowych. */
+export const DECIDED_BY_MAX = 60;
+export const WORK_AMOUNT_MAX = 1_000_000;
 
 /**
  * Ile zdjęć mieści jeden wpis (decyzja 2026-10-15: 5 — seria „przed zakryciem”).
@@ -182,7 +197,25 @@ export function cleanEntry(raw: unknown): JournalEntry | null {
     ...(typeof e.point === "string" && e.point && e.point.length <= 64 ? { point: e.point } : {}),
     ...(cleanAuthor(e.by) ? { by: cleanAuthor(e.by) } : {}),
     ...(e.supply === "site" ? { supply: "site" as const } : {}),
+    ...cleanNoteMarks(e),
   };
+}
+
+/** P2.1 / P2.2: pola decyzji i robót dodatkowych — tylko przy notatce, śmieci odpadają. */
+export function cleanNoteMarks(e: Partial<JournalEntry>): Pick<JournalEntry, "decidedBy" | "extraWork" | "workAmount" | "workAccepted" | "workAcceptVia" | "workSignature"> {
+  if (e.kind !== "note") return {};
+  const out: Pick<JournalEntry, "decidedBy" | "extraWork" | "workAmount" | "workAccepted" | "workAcceptVia" | "workSignature"> = {};
+  if (typeof e.decidedBy === "string" && e.decidedBy.trim()) out.decidedBy = e.decidedBy.trim().slice(0, DECIDED_BY_MAX);
+  if (e.extraWork === true) {
+    out.extraWork = true;
+    if (typeof e.workAmount === "number" && Number.isFinite(e.workAmount) && e.workAmount > 0 && e.workAmount <= WORK_AMOUNT_MAX) out.workAmount = Math.round(e.workAmount * 100) / 100;
+    if (timeInRange(e.workAccepted) && (e.workAcceptVia === "sign" || e.workAcceptVia === "sms")) {
+      out.workAccepted = e.workAccepted;
+      out.workAcceptVia = e.workAcceptVia;
+      if (e.workAcceptVia === "sign" && typeof e.workSignature === "string" && isImageRef(e.workSignature)) out.workSignature = e.workSignature;
+    }
+  }
+  return out;
 }
 
 /**
@@ -209,6 +242,7 @@ export const KEYED_ENTRY_MAPS = new Set<string>(["captions", "drawnFrom", "dimen
 export const JOURNAL_ENTRY_KEYS: ReadonlySet<string> = new Set([
   "id", "at", "added", "kind", "topic", "text", "site", "siteId", "checked", "images", "captions", "drawnFrom", "dimensions", "level", "barcode", "summary", "recordings",
   "resolved", "solution", "test", "fittings", "pipes", "stage", "geo", "owner", "due", "after", "point", "by", "supply",
+  "decidedBy", "extraWork", "workAmount", "workAccepted", "workAcceptVia", "workSignature",
 ]);
 
 /** Oryginały narysowanych zdjęć (H0.1): tylko dla zdjęć ze `images`, oryginał to poprawny, inny klucz. */

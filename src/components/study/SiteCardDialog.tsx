@@ -33,6 +33,7 @@ import { pointsProgress } from "@/lib/study/points";
 import { useSiteCardActions } from "./useSiteCardActions";
 import { cn } from "@/lib/utils";
 import { SiteBillingPanel } from "./SiteBillingPanel";
+import { SiteExtraWorksPanel } from "./SiteExtraWorksPanel";
 import { SiteJobPanel } from "./SiteJobPanel";
 import { removeJob, setJobMeta, useJob } from "@/lib/study/jobsStore";
 import { toastWithUndo } from "@/lib/undoToast";
@@ -384,6 +385,7 @@ export function SiteCardDialog({
                   <Activity mode={section === "pieniadze" ? "visible" : "hidden"}>
                   {/* Fucha rozlicza się wyceną w panelu zlecenia — „Rozliczenie” jest dla budów szefa. */}
                   <SiteBillingPanel site={site} hours={hours?.total} />
+                  <SiteExtraWorksPanel site={site} journal={study.journal} />
                   </Activity>
                 </TabsContent>
               )}

@@ -12,6 +12,7 @@ import { receivables, type Receivables } from "./receivables";
 import { dayKeyOf, workOn } from "./report";
 import { siteMinutesInRange } from "./siteHours";
 import { siteStages } from "./stages";
+import { siteExtraWorks } from "./extraWorks";
 import { siteDirectoryOf, useStudy } from "./studyProjection";
 
 /**
@@ -50,6 +51,7 @@ export function useReceivables(): Receivables {
         billing, rate: site.rate, minutes: hours.minutes, unsplit: hours.unsplit,
         points: getSitePoints(site.id).points.map((p) => ({ type: p.type, done: pointStage(p) === POINT_STEPS.length, rate: p.rate })),
         stages: siteStages(site), typeLabel: (id) => pointType(id).label,
+        extras: siteExtraWorks(study.journal, site.id),
       }));
     }
     const created = new Map(dir.map((s) => [s.id, s.created]));

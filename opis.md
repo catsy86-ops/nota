@@ -238,6 +238,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Praca — etap w 2 stuknięciach (P1.5 planu Budowa i Dziennik, 2026-12-02)
 - Praca — brak materiału w 2 stuknięciach (P1.4 planu Budowa i Dziennik, 2026-12-02)
 - Praca — serie zdjęć (P1.3 planu Budowa i Dziennik, 2026-12-02)
+- Praca — roboty dodatkowe i decyzje inwestora (P2.1, P2.2 planu Budowa i Dziennik, 2026-12-02)
 
 ### Osobiste: Ćwiczenia, Długi, Skarbiec — [`docs/opis/osobiste.md`](docs/opis/osobiste.md)
 

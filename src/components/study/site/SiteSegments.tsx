@@ -6,6 +6,7 @@ import { SiteTimePanel } from "../SiteTimePanel";
 import { SiteShortagesPanel } from "../SiteShortagesPanel";
 import { SiteMaterialPanel } from "../SiteMaterialPanel";
 import { SiteOrderPanel } from "../SiteOrderPanel";
+import { SiteDecisionButton } from "../SiteDecisionButton";
 
 type Site = ComponentProps<typeof SiteStagesPanel>["site"];
 type Journal = JournalEntry[];
@@ -23,6 +24,7 @@ export function SiteTodaySegment({ site, journal, hours }: {
   return (
     <>
       <SiteStagesPanel site={site} journal={journal} />
+      <SiteDecisionButton site={site} />
       <SiteFaultsPanel site={site} journal={journal} />
       {hours && <SiteTimePanel site={site} today={hours.today} monthLabel={new Date(`${hours.today}T12:00`).toLocaleDateString("pl-PL", { month: "long", year: "numeric" })} monthDays={hours.monthDays} />}
     </>

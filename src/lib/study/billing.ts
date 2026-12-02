@@ -125,7 +125,7 @@ export function cleanPayment(raw: unknown, id: string): Payment | null {
 export const sortPayments = (list: Payment[]) => list.sort((a, b) => a.day.localeCompare(b.day) || a.id.localeCompare(b.id));
 
 export interface BillingLine {
-  kind: "hours" | "points" | "lump" | "stage";
+  kind: "hours" | "points" | "lump" | "stage" | "extra";
   /** „Godziny”, „Umywalka”, „Ryczałt za budowę”, nazwa etapu. */
   label: string;
   /** „42 h 30 min × 45 zł/h”, „3 × 150 zł”, „odhaczony 20.10.2026”. */
@@ -149,6 +149,8 @@ export interface BillingInput {
   stages: readonly { id: string; name: string; done?: number }[];
   /** Nazwa typu punktu (`pointType(id).label`) — wstrzykiwana, żeby nie ciągnąć listy typów. */
   typeLabel: (id: string) => string;
+  /** P2.1 Roboty dodatkowe (`siteExtraWorks`): liczą się zaakceptowane z kwotą, niezależnie od sposobu rozliczenia. */
+  extras?: readonly { label: string; amount?: number; accepted?: number; via?: "sign" | "sms" }[];
 }
 
 export interface BillingStatement {
@@ -227,6 +229,16 @@ export function billingStatement(input: BillingInput): BillingStatement {
       if (amount !== undefined && s.done !== undefined) lines.push({ kind: "stage", label: s.name, detail: `etap odhaczony ${dmy(s.done)}`, amount });
     }
   }
+
+  const extras = input.extras ?? [];
+  for (const x of extras) {
+    if (x.accepted === undefined || x.amount === undefined) continue;
+    lines.push({ kind: "extra", label: `Roboty dodatkowe: ${x.label}`, detail: `zaakceptowane ${dmy(x.accepted)}${x.via === "sms" ? " (SMS)" : " (podpis)"}`, amount: x.amount });
+  }
+  const waiting = extras.filter((x) => x.accepted === undefined).length;
+  if (waiting > 0) warnings.push(`Roboty dodatkowe czekają na akceptację klienta: ${waiting}`);
+  const noAmount = extras.filter((x) => x.accepted !== undefined && x.amount === undefined).length;
+  if (noAmount > 0) warnings.push(`Zaakceptowane roboty dodatkowe „wg stawki” bez kwoty: ${noAmount}`);
 
   const payments = sortPayments([...b.payments]);
   // Po pozycji, potem suma — w groszach, żeby suma zgadzała się z pozycjami, które odbiorca widzi w zestawieniu.

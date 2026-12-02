@@ -1,3 +1,4 @@
+import { money } from "@/lib/study/billing";
 import { contextMenuTrigger } from "@/hooks/useContextMenu";
 import { lazy, memo, Suspense, useEffect, useState } from "react";
 import { Check, CircleCheck, Cylinder, Flag, Gauge, MapPin, Mic, Package, Play, Ruler, Wrench } from "lucide-react";
@@ -103,7 +104,14 @@ function JournalItemRow({ entry: e, total, stage, onPractice, onTopic, onZoom }:
             <p className="ui-hint mt-1" data-testid="journal-summary">Streszczenie: {e.summary}</p>
           )}
           <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-            <span>{resolved ? "Problem rozwiązany" : KIND_LABEL[e.kind]}</span>
+            <span>{resolved ? "Problem rozwiązany" : e.decidedBy ? "Decyzja" : e.extraWork ? "Roboty dodatkowe" : KIND_LABEL[e.kind]}</span>
+            {/* P2.2 / P2.1: decyzja inwestora i roboty dodatkowe wyróżnione na osi jak pieczątka. */}
+            {e.decidedBy && <span className="stamp-tag text-primary-ink" data-testid="journal-decision">DECYZJA · {e.decidedBy}</span>}
+            {e.extraWork && (
+              <span className={cn("stamp-tag", e.workAccepted ? "text-success-ink" : "text-warning-ink")} data-testid="journal-extra-work">
+                {e.workAmount !== undefined ? money(e.workAmount) : "WG STAWKI"} · {e.workAccepted ? (e.workAcceptVia === "sms" ? "ZGODA SMS" : "PODPISANE") : "CZEKA NA ZGODĘ"}
+              </span>
+            )}
             {/* Pieczątka na osi czasu: problem wciąż otwarty (3.5 § W3 planu Praca 2026-10-24). */}
             {e.kind === "problem" && !resolved && (
               <span className="stamp-tag text-warning-ink" data-testid="journal-open-stamp">OTWARTY</span>
