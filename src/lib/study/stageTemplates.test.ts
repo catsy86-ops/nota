@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasCheckLine, stageTemplate, toggleCheckLine } from "./stageTemplates";
+import { acceptanceChecklist, hasCheckLine, stageTemplate, toggleCheckLine } from "./stageTemplates";
 
 describe("szablony wpisu per etap (P2.9)", () => {
   it("etap domyślny ma swój szablon; własny dopasowany po słowie w nazwie", () => {
@@ -15,5 +15,19 @@ describe("szablony wpisu per etap (P2.9)", () => {
     t = toggleCheckLine(t, "Czas trwania");
     expect(t).toBe("Próba pionu");
     expect(toggleCheckLine("", "Wynik")).toBe("✓ Wynik");
+  });
+});
+
+describe("lista kontrolna przed odbiorem (P3.3)", () => {
+  it("pozycje szablonu „Odbiór”, odhaczone z linii ✓ we wpisach tego etapu; bez etapu odbioru — null", () => {
+    const stages = [{ id: "woda", name: "Rozprowadzenie wody" }, { id: "x1", name: "Odbiór końcowy" }];
+    const list = acceptanceChecklist(stages, [
+      { stage: "x1", text: "Sprawdzone\n✓ Syfony zalane wodą" },
+      { stage: "woda", text: "✓ Baterie bez przecieków" },
+    ])!;
+    expect(list.find((c) => c.item === "Syfony zalane wodą")?.done).toBe(true);
+    expect(list.find((c) => c.item === "Baterie bez przecieków")?.done).toBe(false);
+    expect(list.map((c) => c.item)).toContain("Zawory odcinające opisane");
+    expect(acceptanceChecklist([{ id: "woda", name: "Woda" }], [])).toBeNull();
   });
 });

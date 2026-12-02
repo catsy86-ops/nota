@@ -5,6 +5,7 @@ import { dayKeyOf, periodLabel } from "./report";
 import { siteStages, type SiteStage } from "./stages";
 import { entryOldestFirst, type JournalEntry } from "./journalEntry";
 import type { SiteSignature } from "./signature";
+import { acceptanceChecklist } from "./stageTemplates";
 import { pointPhotoPairs, pointsProgress, pointType, POINT_STEPS, sidesLabel, STEP_LABEL, type PointShot, type Room, type WaterPoint } from "./points";
 
 /**
@@ -96,6 +97,10 @@ export interface Handover {
   pointsDone: { done: number; total: number } | null;
   /** P2.4: podpis klienta z karty (klucz obrazu, imię, moment); `null` = puste pole na podpis. */
   signature: SiteSignature | null;
+  /** P3.4 Odbiór częściowy: nazwy pomieszczeń w zakresie; `null` = cała budowa. */
+  scope: string[] | null;
+  /** P3.3 Lista kontrolna przed odbiorem (etap „Odbiór”); `null` = budowa bez etapu odbioru. */
+  checklist: { item: string; done: boolean }[] | null;
 }
 
 export function buildHandover(
@@ -104,18 +109,26 @@ export function buildHandover(
   now: number = Date.now(),
   /** Pomieszczenia i punkty budowy (`pointsStore.ts`); brak = protokół bez sekcji punktów. */
   sitePoints?: { rooms: readonly Room[]; points: readonly WaterPoint[] },
+  /** P3.4 Odbiór częściowy: id pomieszczeń; pusty albo brak = cała budowa. */
+  scopeRooms?: readonly string[],
 ): Handover {
   const entries = journal.filter((e) => entrySiteId(e) === site.id).sort(entryOldestFirst);
+  // P3.4: w odbiorze częściowym punkty i zdjęcia tylko z wybranych pomieszczeń; próby, spadki i uwagi zostają z całej budowy.
+  const scoped = sitePoints && scopeRooms && scopeRooms.length > 0
+    ? { rooms: sitePoints.rooms.filter((r) => scopeRooms.includes(r.id)), points: sitePoints.points.filter((p) => scopeRooms.includes(p.room)) }
+    : null;
+  const scopePoints = scoped ? new Set(scoped.points.map((p) => p.id)) : null;
+  const photoEntries = scopePoints ? entries.filter((e) => e.point !== undefined && scopePoints.has(e.point)) : entries;
   // Najpierw zdjęcia przypięte do etapów (w kolejności etapów), potem reszta — limit wydruku tnie od końca.
   // Karta bez własnej listy ma domyślne etapy — wpis mógł zostać przypięty do jednego z nich.
   const stageList = siteStages(site);
   // Każde zdjęcie niesie czas swojego wpisu (wpisy są posortowane), żeby protokół mógł podpisać je datą.
   const shots = (list: readonly JournalEntry[]) => list.flatMap((e) => e.images.map((ref) => ({ ref, at: e.at })));
   const groups: { stage: string | null; shots: { ref: string; at: number }[] }[] = stageList
-    .map((s) => ({ stage: s.name, shots: shots(entries.filter((e) => e.stage === s.id)) }))
+    .map((s) => ({ stage: s.name, shots: shots(photoEntries.filter((e) => e.stage === s.id)) }))
     .filter((g) => g.shots.length > 0);
   const known = new Set(stageList.map((s) => s.id));
-  const rest = shots(entries.filter((e) => !e.stage || !known.has(e.stage)));
+  const rest = shots(photoEntries.filter((e) => !e.stage || !known.has(e.stage)));
   if (rest.length > 0) groups.push({ stage: null, shots: rest });
   const photos = groups.flatMap((g) => g.shots.map((x) => x.ref));
   let left = HANDOVER_PHOTOS_MAX;
@@ -148,8 +161,10 @@ export function buildHandover(
     photos: photos.slice(0, HANDOVER_PHOTOS_MAX),
     photoGroups,
     morePhotos: Math.max(0, photos.length - HANDOVER_PHOTOS_MAX),
-    ...handoverPoints(entries, sitePoints),
+    ...handoverPoints(entries, scoped ?? sitePoints),
     signature: site.signature ? { ...site.signature } : null,
+    scope: scoped ? scoped.rooms.map((r) => r.name) : null,
+    checklist: acceptanceChecklist(stageList, entries),
   };
 }
 
@@ -187,9 +202,13 @@ export const signerLabel = (s: Pick<SiteSignature, "name">) => s.name || "inwest
 
 const shortDate = (at: number) => new Date(at).toLocaleDateString("pl-PL", { day: "2-digit", month: "2-digit", year: "numeric" });
 
+/** Tytuł protokołu: całość albo odbiór częściowy (P3.4). */
+export const handoverTitle = (h: Pick<Handover, "scope">) => (h.scope ? "Protokół odbioru częściowego instalacji wod-kan" : "Protokół odbioru instalacji wod-kan");
+
 /** Protokół jako tekst (do notatki albo wiadomości) — ta sama treść co wydruk, bez zdjęć. */
 export function handoverText(h: Handover): string {
-  const lines = [`# Protokół odbioru instalacji wod-kan — ${h.site}`, ""];
+  const lines = [`# ${handoverTitle(h)} — ${h.site}`, ""];
+  if (h.scope) lines.push(`Zakres odbioru: ${h.scope.join(", ")}`);
   if (h.address) lines.push(`Adres: ${h.address}`);
   if (h.investor) lines.push(`Inwestor: ${h.investor}`);
   if (h.period) lines.push(`Okres prac: ${h.period}`);
@@ -204,6 +223,10 @@ export function handoverText(h: Handover): string {
       lines.push(`### ${r.name}`);
       for (const p of r.points) lines.push(`- ${handoverPointLine(p, shortDate)}`);
     }
+  }
+  if (h.checklist) {
+    lines.push("", "## Lista kontrolna przed odbiorem");
+    for (const c of h.checklist) lines.push(`- [${c.done ? "x" : " "}] ${c.item}`);
   }
   lines.push("", "## Próby szczelności");
   if (h.tests.length === 0) lines.push("Brak protokołów prób w dzienniku.");

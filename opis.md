@@ -244,6 +244,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Praca — pary zdjęć „przed i po” punktu (P2.5 planu Budowa i Dziennik, 2026-12-02)
 - Praca — pogoda we wpisie (P2.6 planu Budowa i Dziennik, 2026-12-02)
 - Praca — protokoły prób szczelności: woda, c.o., kanalizacja, gaz (P3.1, P3.2 planu Budowa i Dziennik, 2026-12-02)
+- Praca — lista kontrolna przed odbiorem i odbiór częściowy (P3.3, P3.4 planu Budowa i Dziennik, 2026-12-02)
 
 ### Osobiste: Ćwiczenia, Długi, Skarbiec — [`docs/opis/osobiste.md`](docs/opis/osobiste.md)
 

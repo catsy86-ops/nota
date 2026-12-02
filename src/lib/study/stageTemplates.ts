@@ -21,7 +21,14 @@ const TEMPLATES: Record<string, StageTemplate> = {
   proba: { checklist: ["Ciśnienie próby (bar)", "Czas trwania", "Spadek ciśnienia i wynik"], photos: ["Manometr na początku", "Manometr po próbie"] },
   zakrycie: { checklist: ["Próba szczelności zaliczona", "Zdjęcia każdego pomieszczenia"], photos: ["Instalacja przed zakryciem — każde pomieszczenie"] },
   bialy: { checklist: ["Szczelność połączeń", "Silikon przy urządzeniach", "Działanie odpływów"], photos: ["Zamontowana armatura i urządzenia"] },
-  odbior: { checklist: ["Protokół odbioru podpisany", "Instrukcje i karty gwarancyjne przekazane"], photos: ["Stan końcowy instalacji"] },
+  // P3.3: lista przed odbiorem — odhaczone pozycje trafiają do protokołu odbioru (`acceptanceChecklist`).
+  odbior: {
+    checklist: [
+      "Zawory odcinające opisane", "Syfony zalane wodą", "Baterie bez przecieków", "Izolacje rur kompletne",
+      "Zdjęcia wszystkich punktów", "Instrukcje i karty gwarancyjne przekazane",
+    ],
+    photos: ["Stan końcowy instalacji", "Opisane zawory"],
+  },
 };
 
 /** Słowa w nazwie etapu własnego → szablon wbudowany (pierwsze trafienie wygrywa). */
@@ -35,6 +42,21 @@ export function stageTemplate(stage: Pick<SiteStage, "id" | "name">): StageTempl
   const name = foldName(stage.name);
   for (const [word, id] of BY_WORD) if (name.includes(word)) return TEMPLATES[id];
   return null;
+}
+
+/**
+ * P3.3 Lista kontrolna przed odbiorem do protokołu: pozycje szablonu etapu „Odbiór” (etap wbudowany albo własny
+ * z „odbiór” w nazwie), odhaczone, gdy którykolwiek wpis przypięty do tego etapu ma linię „✓ pozycja”.
+ * `null` — budowa bez etapu odbioru.
+ */
+export function acceptanceChecklist(
+  stages: readonly Pick<SiteStage, "id" | "name">[],
+  entries: readonly { stage?: string; text: string }[],
+): { item: string; done: boolean }[] | null {
+  const ids = new Set(stages.filter((s) => stageTemplate(s) === TEMPLATES.odbior).map((s) => s.id));
+  if (ids.size === 0) return null;
+  const texts = entries.filter((e) => e.stage && ids.has(e.stage)).map((e) => e.text);
+  return TEMPLATES.odbior.checklist.map((item) => ({ item, done: texts.some((t) => hasCheckLine(t, item)) }));
 }
 
 /** Linia punktu w opisie wpisu. */

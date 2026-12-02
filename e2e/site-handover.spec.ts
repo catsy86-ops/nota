@@ -218,3 +218,29 @@ test("podpis klienta (P2.4): palcem w polu, na wydruku protokołu, usunięcie z 
   await page.getByRole("button", { name: "Cofnij" }).click();
   await expect((await inCard(card, "site-signature-open"))).toHaveText("Podpisany");
 });
+
+test("odbiór częściowy (P3.4) i lista kontrolna przed odbiorem (P3.3) na wydruku", async ({ page }) => {
+  await page.goto("/praca");
+  await page.getByRole("tab", { name: "Dziennik" }).click();
+  await page.getByTestId("study-journal").getByRole("button", { name: "Lipowa 5: karta budowy" }).first().click();
+  const card = page.getByTestId("site-card");
+  const points = await inCard(card, "site-points");
+  await points.getByRole("button", { name: /^\+ Łazienka/ }).click();
+  await points.getByRole("button", { name: /^\+ Kuchnia/ }).click();
+
+  const papiery = await inPapiery(card);
+  const pick = papiery.getByTestId("handover-scope-pick");
+  await expect(pick.getByRole("button", { name: "Cała budowa" })).toHaveAttribute("aria-pressed", "true");
+  await pick.getByRole("button", { name: "Kuchnia" }).click();
+  await expect(pick.getByRole("button", { name: "Cała budowa" })).toHaveAttribute("aria-pressed", "false");
+
+  await papiery.getByRole("button", { name: "Protokół odbioru" }).click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __printed?: string }).__printed)).toBeTruthy();
+  const printed = await page.evaluate(() => (window as unknown as { __printed: string }).__printed);
+  expect(printed).toContain("Protokół odbioru częściowego instalacji wodno-kanalizacyjnej");
+  expect(printed).toContain("Zakres odbioruKuchnia");
+  expect(printed).toContain("Zlew");
+  expect(printed).not.toContain("Umywalka");
+  expect(printed).toContain("Lista kontrolna przed odbiorem");
+  expect(printed).toContain("Syfony zalane wodą");
+});

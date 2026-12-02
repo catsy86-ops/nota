@@ -45,11 +45,12 @@ export function HandoverPaper({ handover: h }: { handover: Handover }) {
         <p className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
           <MapPin className="size-3.5" aria-hidden />{h.site}
         </p>
-        <h2 className="font-display text-xl leading-tight">Protokół odbioru instalacji wodno-kanalizacyjnej</h2>
+        <h2 className="font-display text-xl leading-tight">{h.scope ? "Protokół odbioru częściowego instalacji wodno-kanalizacyjnej" : "Protokół odbioru instalacji wodno-kanalizacyjnej"}</h2>
         <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 text-xs" data-testid="handover-meta">
           {h.address && <><dt className="text-muted-foreground">Adres</dt><dd>{h.address}</dd></>}
           {h.investor && <><dt className="text-muted-foreground">Inwestor</dt><dd>{h.investor}</dd></>}
           {h.period && <><dt className="text-muted-foreground">Okres prac</dt><dd>{h.period}</dd></>}
+          {h.scope && <><dt className="text-muted-foreground">Zakres odbioru</dt><dd data-testid="handover-scope">{h.scope.join(", ")}</dd></>}
           <dt className="text-muted-foreground">Data protokołu</dt><dd>{h.date}</dd>
         </dl>
       </header>
@@ -91,6 +92,21 @@ export function HandoverPaper({ handover: h }: { handover: Handover }) {
               </table>
             </div>
           ))}
+        </section>
+      )}
+
+      {h.checklist && (
+        <section className="break-inside-avoid-page" data-handover-checklist>
+          <h3 className="mb-1 font-semibold">Lista kontrolna przed odbiorem</h3>
+          <ul className="space-y-0.5">
+            {h.checklist.map((c) => (
+              <li key={c.item} className="flex items-baseline gap-2">
+                <span aria-hidden>{c.done ? "☑" : "☐"}</span>
+                <span className="flex-1">{c.item}</span>
+                <span className="sr-only">{c.done ? "sprawdzone" : "nie sprawdzone"}</span>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 

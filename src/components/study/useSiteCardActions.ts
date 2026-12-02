@@ -83,20 +83,21 @@ export function useSiteCardActions({
   }
 
   /** Tekst protokołu (bez zdjęć): udostępnianie z telefonu, a bez niego — schowek. */
-  async function shareHandover() {
+  /** P3.4: `scope` — id pomieszczeń odbioru częściowego; pusty = cała budowa. */
+  async function shareHandover(scope: readonly string[] = []) {
     if (!site) return;
-    const text = handoverText(buildHandover(study.journal, site, Date.now(), getSitePoints(site.id)));
+    const text = handoverText(buildHandover(study.journal, site, Date.now(), getSitePoints(site.id), scope));
     const outcome = await shareOrCopy({ title: `Protokół odbioru — ${site.name}`, text });
     if (outcome === "copied") toast.success("Skopiowano tekst protokołu");
     else if (outcome === "failed") toast.error("Nie udało się skopiować");
   }
 
   /** P2.5: protokół jako PDF — zdjęcia z magazynu, podpis z wpisu, nazwa firmy z Ustawień; udostępnia albo pobiera. */
-  async function pdfHandover() {
+  async function pdfHandover(scope: readonly string[] = []) {
     if (!site) return;
     setPdfBusy(true);
     try {
-      const h = buildHandover(study.journal, site, Date.now(), getSitePoints(site.id));
+      const h = buildHandover(study.journal, site, Date.now(), getSitePoints(site.id), scope);
       const photos: HandoverPdfPhoto[] = [];
       for (const ref of h.photos) {
         const rec = await imageStore.get(ref);

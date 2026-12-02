@@ -142,6 +142,21 @@ describe("punkty w protokole (H2.4)", () => {
     expect(buildHandover(journal, site, day(20), { rooms, points: mounted }).rooms![0].points[0].pair).toBeUndefined();
   });
 
+  it("P3.4: odbiór częściowy — punkty i zdjęcia tylko z wybranych pomieszczeń, tytuł i zakres w tekście", () => {
+    const rooms2 = [...rooms, { id: "r3", name: "Kuchnia", order: 3 }];
+    const points2 = [...points, { id: "p3", room: "r3", type: "zlew", sides: [] as ("z" | "c" | "k")[], steps: {}, order: 1 }];
+    const kitchenShot = { ...journal[0], id: "e3", images: ["c".repeat(64)], point: "p3" };
+    const h = buildHandover([...journal, kitchenShot], site, day(20), { rooms: rooms2, points: points2 }, ["r3"]);
+    expect(h.scope).toEqual(["Kuchnia"]);
+    expect(h.rooms?.map((r) => r.name)).toEqual(["Kuchnia"]);
+    expect(h.pointsDone).toEqual({ done: 0, total: 1 });
+    expect(h.photos).toEqual(["c".repeat(64)]);
+    const text = handoverText(h);
+    expect(text).toContain("# Protokół odbioru częściowego instalacji wod-kan — Lipowa 5");
+    expect(text).toContain("Zakres odbioru: Kuchnia");
+    expect(buildHandover(journal, site, day(20), { rooms: rooms2, points: points2 }).scope).toBeNull();
+  });
+
   it("bez punktów — bez sekcji", () => {
     const h = buildHandover(journal, site, day(20));
     expect(h.rooms).toBeNull();

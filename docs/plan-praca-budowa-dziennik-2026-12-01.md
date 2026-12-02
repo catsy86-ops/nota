@@ -71,8 +71,8 @@ Liczby „dziś” z pomiaru R1.4 (`e2e/workday.spec.ts`, chromium).
 |---|---|---|
 | P3.1 ✅ 2026-12-02 | **Protokół próby szczelności instalacji wodnej** z minutnika B3.1: ciśnienie początkowe i końcowe, czas, spadek, wynik, zdjęcie manometru (brakujące z B3.1), podpis. PDF w stylu protokołu odbioru. | M |
 | P3.2 ✅ 2026-12-02 | **Protokoły innych prób** (decyzja PB-5): c.o. (ciśnienie próbne), kanalizacja (szczelność wodą), gaz tylko jako formularz bez obliczeń. Wspólny model `pressureTest.ts` z typem próby. | M |
-| P3.3 | **Lista kontrolna przed odbiorem** dla etapu „Odbiór”: szablony hydrauliczne (zawory odcinające opisane, syfony z wodą, baterie bez przecieków, izolacje, zdjęcia punktów). Odhaczone pozycje trafiają do protokołu. | S |
-| P3.4 | **Odbiór częściowy.** Protokół dla wybranych pomieszczeń albo etapów (np. „łazienka na piętrze”), z listą punktów tylko z tego zakresu. | S |
+| P3.3 ✅ 2026-12-02 | **Lista kontrolna przed odbiorem** dla etapu „Odbiór”: szablony hydrauliczne (zawory odcinające opisane, syfony z wodą, baterie bez przecieków, izolacje, zdjęcia punktów). Odhaczone pozycje trafiają do protokołu. | S |
+| P3.4 ✅ 2026-12-02 (po pomieszczeniach) | **Odbiór częściowy.** Protokół dla wybranych pomieszczeń albo etapów (np. „łazienka na piętrze”), z listą punktów tylko z tego zakresu. | S |
 
 ## Faza P4 — przeglądanie dziennika
 

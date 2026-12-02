@@ -32,8 +32,9 @@ export async function buildHandoverPdf(h: Handover, opts: HandoverPdfOptions): P
   const w = await PdfWriter.create();
 
   if (opts.company.trim()) w.line(opts.company.trim(), PDF_TYPE.table, "bold");
-  w.line("Protokół odbioru instalacji wodno-kanalizacyjnej", PDF_TYPE.title, "bold");
+  w.line(h.scope ? "Protokół odbioru częściowego instalacji wodno-kanalizacyjnej" : "Protokół odbioru instalacji wodno-kanalizacyjnej", PDF_TYPE.title, "bold");
   w.line(h.site, PDF_TYPE.heading, "bold");
+  if (h.scope) w.line(`Zakres odbioru: ${h.scope.join(", ")}`, PDF_TYPE.body, "bold");
   if (h.address) w.line(`Adres: ${h.address}`);
   if (h.investor) w.line(`Inwestor: ${h.investor}`);
   if (h.period) w.line(`Okres prac: ${h.period}`);
@@ -50,6 +51,11 @@ export async function buildHandoverPdf(h: Handover, opts: HandoverPdfOptions): P
       w.line(r.name, PDF_TYPE.body, "bold", 2);
       for (const p of r.points) w.line(handoverPointLine(p, shortDate), PDF_TYPE.body, "normal", 4);
     }
+  }
+
+  if (h.checklist) {
+    w.heading("Lista kontrolna przed odbiorem");
+    for (const c of h.checklist) w.line(`[${c.done ? "x" : " "}] ${c.item}`, PDF_TYPE.body, "normal", 2);
   }
 
   if (opts.pairPhotos && opts.pairPhotos.length > 0) {

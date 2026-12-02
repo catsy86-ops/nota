@@ -1563,4 +1563,21 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Testy.** `src/lib/study/testProtocol.test.ts` (ciśnienia, tytuły, kanalizacja, gaz bez wyniku; PDF na atrapie jsPDF), `src/lib/study/testProtocol.store.test.ts` (czyszczenie pól, zapis z podpisem, zachowanie przy poprawce, odwołanie podpisu, moment podpisu), `src/lib/imageWriters.test.ts` (nowy zapis obrazu), `e2e/test-protocol.spec.ts` (instalacja, uwaga przy gazie, osoba, axe, pobrany PDF, zapamiętanie).
 
-**Commit.** następny po `203f1c1d`, 2026-12-02.
+**Commit.** `2caa9dbe`, 2026-12-02.
+
+## Praca — lista kontrolna przed odbiorem i odbiór częściowy (P3.3, P3.4 planu Budowa i Dziennik, 2026-12-02)
+
+**Co robi.** P3.3: wpis przypięty do etapu „Odbiór” pokazuje w arkuszu listę kontrolną (mechanizm szablonów etapów): zawory odcinające opisane, syfony zalane wodą, baterie bez przecieków, izolacje rur kompletne, zdjęcia wszystkich punktów, instrukcje i karty gwarancyjne przekazane. Odhaczona pozycja to linia „✓ …” w treści wpisu, a protokół odbioru (wydruk, tekst, PDF) ma sekcję „Lista kontrolna przed odbiorem” z ☑/☐. P3.4: w Papierach, gdy budowa ma co najmniej dwa pomieszczenia, „Zakres protokołu odbioru” — „Cała budowa” albo wybrane pomieszczenia. Protokół częściowy ma tytuł „Protokół odbioru częściowego…”, wiersz „Zakres odbioru: …”, punkty i zdjęcia tylko z wybranych pomieszczeń.
+
+**Gdzie jest.** `acceptanceChecklist` i rozszerzony szablon `odbior` w `src/lib/study/stageTemplates.ts`; pola `checklist` i `scope`, parametr `scopeRooms` i `handoverTitle` w `handover.ts`; sekcje w `HandoverPaper.tsx` i `handoverPdf.ts`; wybór zakresu w `SiteCardDialog.tsx`; parametr zakresu w `shareHandover`/`pdfHandover` (`useSiteCardActions.ts`).
+
+**Jak działa.** Etap odbioru to etap wbudowany `odbior` albo własny z „odbiór” w nazwie (`stageTemplate`). Pozycja jest odhaczona, gdy którykolwiek wpis tego etapu ma jej linię „✓” — bez nowych pól danych. Zakres to stan okna (nie zapisuje się): filtruje pomieszczenia, punkty i zdjęcia (tylko wpisy z punktem w zakresie, więc zdjęcia ogólne budowy nie wchodzą do protokołu częściowego). Próby szczelności, spadki i otwarte uwagi zostają z całej budowy — nie są przypisane do pomieszczeń.
+
+**Ograniczenia i pułapki.**
+- Zakres tylko po pomieszczeniach, nie po etapach (etapy dotyczą całej budowy); próby i uwagi w protokole częściowym są z całej budowy.
+- Zakres wraca do „Cała budowa” po zamknięciu karty.
+- Wpisy z dawną krótszą listą „Odbiór” (dwie pozycje) liczą się tylko w pozycjach o tej samej nazwie.
+
+**Testy.** `src/lib/study/stageTemplates.test.ts` (lista z linii ✓, budowa bez etapu odbioru), `src/lib/study/handover.test.ts` (zakres: pomieszczenia, punkty, zdjęcia, tytuł), `e2e/site-handover.spec.ts` („odbiór częściowy (P3.4) i lista kontrolna przed odbiorem (P3.3) na wydruku”).
+
+**Commit.** następny po `2caa9dbe`, 2026-12-02.

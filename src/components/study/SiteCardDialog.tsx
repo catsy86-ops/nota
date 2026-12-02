@@ -101,6 +101,8 @@ export function SiteCardDialog({
   const [sendOpen, setSendOpen] = useState(false);
   const [patternOpen, setPatternOpen] = useState(false);
   const [diaryOpen, setDiaryOpen] = useState(false);
+  /** P3.4 Odbiór częściowy: wybrane pomieszczenia (id); pusty = cała budowa. */
+  const [scope, setScope] = useState<string[]>([]);
   // B2.2: pięć segmentów zamiast kilkunastu paneli pod sobą; start tam, gdzie skończyłeś (`cardSection.ts`).
   const sections = useMemo(() => visibleSections(!!job), [job]);
   const [section, setSection] = useState<CardSection>("dzis");
@@ -435,9 +437,29 @@ export function SiteCardDialog({
                   <Package className="mr-1.5 size-4" aria-hidden />{zipping ? "Pakuję…" : "Paczka ZIP"}
                 </Button>
                 <SiteStorageLine site={site} journal={study.journal} />
+                {sitePoints.rooms.length > 1 && (
+                  <div className="col-span-2 space-y-1" data-testid="handover-scope-pick">
+                    <p className="ui-label" id="handover-scope-label">Zakres protokołu odbioru</p>
+                    <div className="flex flex-wrap gap-1.5" role="group" aria-labelledby="handover-scope-label">
+                      <button type="button" aria-pressed={scope.length === 0} onClick={() => setScope([])}
+                        className={cn("pressable rounded-full border px-3 py-1 text-sm coarse:min-h-11", scope.length === 0 ? "border-primary bg-primary/10 font-medium text-foreground" : "border-border text-muted-foreground hover:text-foreground")}>
+                        Cała budowa
+                      </button>
+                      {sitePoints.rooms.map((r) => {
+                        const on = scope.includes(r.id);
+                        return (
+                          <button key={r.id} type="button" aria-pressed={on} onClick={() => setScope((s) => (on ? s.filter((x) => x !== r.id) : [...s, r.id]))}
+                            className={cn("pressable rounded-full border px-3 py-1 text-sm coarse:min-h-11", on ? "border-primary bg-primary/10 font-medium text-foreground" : "border-border text-muted-foreground hover:text-foreground")}>
+                            {r.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
                 <Button
                   variant="outline"
-                  onClick={() => setHandover(buildHandover(study.journal, site, Date.now(), sitePoints))}
+                  onClick={() => setHandover(buildHandover(study.journal, site, Date.now(), sitePoints, scope))}
                   disabled={site.count === 0 && !site.stages}
                   title="Etapy, próby szczelności, uwagi i zdjęcia na jednej kartce z miejscem na podpisy — wydruk albo PDF"
                   className="coarse:h-11"
@@ -446,7 +468,7 @@ export function SiteCardDialog({
                 </Button>
                 <Button
                   variant="outline"
-                  onClick={() => void shareHandover()}
+                  onClick={() => void shareHandover(scope)}
                   disabled={site.count === 0 && !site.stages}
                   title="Ten sam protokół jako tekst — do wiadomości dla inwestora albo szefa"
                   className="coarse:h-11"
@@ -455,7 +477,7 @@ export function SiteCardDialog({
                 </Button>
                 <Button
                   variant="outline"
-                  onClick={() => void pdfHandover()}
+                  onClick={() => void pdfHandover(scope)}
                   disabled={(site.count === 0 && !site.stages) || pdfBusy}
                   title="Protokół jako plik PDF z nagłówkiem firmy, zdjęciami i numerami stron — do wysłania albo wydruku"
                   className="coarse:h-11"
