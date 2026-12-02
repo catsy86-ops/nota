@@ -1,0 +1,23 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "vitest",
+  "vitest": { "configFile": "vitest.stryker.config.ts", "related": false },
+  "mutate": [
+    "src/lib/debts/model.ts",
+    "src/lib/debts/plans.ts",
+    "src/lib/shifts/summary.ts",
+    "src/lib/ksef/invoice.ts",
+    "src/lib/ksef/fa3.ts",
+    "src/lib/ksef/numbering.ts",
+    "src/lib/ksef/nip.ts"
+  ],
+  "coverageAnalysis": "perTest",
+  "concurrency": 6,
+  "timeoutMS": 30000,
+  "dryRunTimeoutMinutes": 20,
+  "reporters": ["clear-text", "html", "json", "progress"],
+  "htmlReporter": { "fileName": "reports/mutation/index.html" },
+  "jsonReporter": { "fileName": "reports/mutation/mutation.json" },
+  "tempDirName": ".stryker-tmp",
+  "ignorePatterns": ["android", "dist", "coverage", "shots", "test-results", "docs", "docs-zrobione", "push-server", "relay-server", "ksef-server", "signaling-server", "e2e"]
+}

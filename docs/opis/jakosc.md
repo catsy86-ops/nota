@@ -864,3 +864,31 @@ W `Index.tsx` także: `openSettingsTab(tab)` dla pasków stanu danych i synchron
 **Testy.** `npm run typecheck`, `eslint src` (0 błędów), pełny Vitest 657 plików / 4851 testów.
 
 **Commit.** `07c34818`, 2026-12-01.
+
+## Jakość — testy mutacyjne Strykerem (A4.7, 2026-12-01/02)
+
+**Co robi.** Nic widocznego dla użytkownika. Sprawdza, czy testy łapią pomyłki w kodzie liczącym pieniądze i prawo pracy: Stryker zmienia kod (np. `<` na `<=`, `-` na `+`) i patrzy, czy któryś test padnie. Mutant, który przeżył, to luka w testach albo zmiana bez skutku.
+
+**Gdzie jest.** `stryker.config.json` (mutowane: `debts/model.ts`, `debts/plans.ts`, `shifts/summary.ts`, `ksef/invoice.ts`, `fa3.ts`, `numbering.ts`, `nip.ts`), `vitest.stryker.config.ts` (tylko testy tych działów), raport w `reports/mutation/` (poza repo, `.gitignore`). Testy dopisane po przeglądzie: `src/lib/ksef/invoice.mutation.test.ts`, `src/lib/ksef/fa3.mutation.test.ts`, `src/lib/debts/plans.mutation.test.ts`, `src/lib/debts/model.mutation.test.ts`, `src/lib/shifts/summary.mutation.test.ts`.
+
+**Jak działa.** Uruchomienie: `npm i --no-save @stryker-mutator/core @stryker-mutator/vitest-runner`, potem `npx stryker run` (ok. 45–65 min, 6 procesów, pokrycie na test). Stryker nie jest w `package.json`, żeby nie powiększał instalacji. Konfiguracja Vitest bez `mergeConfig`, bo ten dokleja listę `include` do pełnej zamiast ją zastąpić.
+
+| Plik | Wynik przed | Wynik po | Przeżyło przed → po |
+|---|---|---|---|
+| wszystkie | 79,81% | 89,98% | 324 → 186 (bez pokrycia 65 → 7) |
+| `debts/model.ts` | 82,2% | 93,8% | 71 → 27 |
+| `debts/plans.ts` | 73,3% | 93,9% | 63 → 13 |
+| `ksef/invoice.ts` | 62,9% | 83,6% | 127 → 72 |
+| `ksef/numbering.ts` | 84,7% | 97,2% | 11 → 2 |
+| `shifts/summary.ts` | 92,1% | 89,5% | 32 → 51 |
+
+Testy dopisane w miejscach o znaczeniu: granice pól przy czyszczeniu danych z innego telefonu, zaliczanie spłat od najstarszego długu (art. 451 § 3 KC), limit dobowy w systemie równoważnym i nadgodziny w dobie pracowniczej (art. 128, 151 KP), odpoczynek tygodniowy dokładnie 35 h (art. 133 KP), granice okna „Skończyłem”, XML FA(3) sprawdzany parserem (domknięte elementy, P_9A/P_9B, P_13/P_14, korekta), luki w numeracji faktur.
+
+**Ograniczenia i pułapki.**
+- `summary.ts` ma po poprawkach więcej przeżyłych niż przed, bo w pierwszym przebiegu 60 mutantów skończyło się przekroczeniem czasu (Stryker liczy to jako zabite), a w drugim tylko 26 — te mutanty dotarły do końca i część przeżyła. Wynik nie jest gorszy, tylko dokładniejszy.
+- Mutanty równoważne (zmiana bez skutku) są opisane w komentarzu na górze każdego pliku `*.mutation.test.ts` — np. w dobie pracowniczej mieści się najwyżej jedna następna zmiana, więc pętla `later` ma jeden obrót; `check !== 10` w NIP-ie (cyfra nigdy nie jest 10).
+- Zostało 186 przeżyłych, głównie w `invoice.ts` (komunikaty walidacji, zaokrąglenia w gałęziach brutto) i `summary.ts` (pora nocna, premie) — do kolejnego przeglądu, jeśli te moduły będą zmieniane.
+
+**Testy.** Pięć plików `*.mutation.test.ts` (ok. 110 przypadków), zielone w zwykłym `npm test`.
+
+**Commit.** (uzupełnić)

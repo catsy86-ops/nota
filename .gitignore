@@ -40,3 +40,7 @@ public/mermaid/
 *.tsbuildinfo
 
 .playwright-mcp/
+
+# Stryker (A4.7)
+.stryker-tmp/
+reports/mutation/

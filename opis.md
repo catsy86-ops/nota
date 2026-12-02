@@ -528,6 +528,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Bezpieczeństwo — reagowanie, wyłącznik awaryjny, zdarzenia (S6.1–S6.4, 2026-11-25)
 - Jakość — dziennik błędów na urządzeniu (Q1.6, 2026-11-25)
 - Jakość — knip: zależności, zbędne eksporty i martwy kod (A5.5, 2026-12-01)
+- Jakość — testy mutacyjne Strykerem (A4.7, 2026-12-01/02)
 - Jakość — kontenery serwerów bez roota i z lockfile (Q2.3, 2026-11-25)
 - Jakość — e2e bez zgadywania czasu (A4.3, 2026-11-25)
 - Jakość — testy własności scalania Yjs i kolejność listy zadań (A4.5, 2026-11-25)

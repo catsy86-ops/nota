@@ -49,7 +49,7 @@ Otwarte pytania i zadania odłożone na później. Źródło: plan Praca (`docs-
 - [ ] **Faza 5 i B6 Pracy na budowie** — potrzebne liczby z pomiarów B0.2/B0.3 i Plan-nowy 3.5 (nie ma ich w repo).
 
 ### Do zrobienia przez właściciela
-- [ ] **A4.7 / A5.5:** uruchomić Stryker i `knip` (`npx -y` blokowane u mnie), potem raport i usunięcia.
+- [x] **A4.7 / A5.5:** Stryker (79,81% → 89,98%, `docs/opis/jakosc.md`) i `knip` zrobione (2026-12-01/02).
 - [ ] Próba C4.5 na telefonie: włączyć „Etykieta ze zdjęcia w Diecie”, sfotografować tabelę wartości odżywczych (tryb OCR dobrany do planów — może nic nie znaleźć).
 - [ ] Ręczne QA telefonu po zmianach z 29.11 (menu dolne PWA, Skarbiec K7).
 
