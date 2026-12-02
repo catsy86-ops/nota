@@ -1410,7 +1410,7 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Testy.** `src/lib/study/nextAction.test.ts` (7 przypadków: pory dnia, wyjście, zakrycie z odmianą „punkt/punkty/punktów”), `e2e/site-home.spec.ts` (zegar ustawiony na 7:00 i 16:00 przez `page.clock`), axe i tryb jednej ręki bez zmian.
 
-**Commit.** (uzupełnić)
+**Commit.** `003a57e6`, 2026-12-02.
 
 ## Praca — pasek dnia na Budowie (P1.2 planu Budowa i Dziennik, 2026-12-02)
 
@@ -1424,7 +1424,7 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Testy.** `src/lib/study/dayStrip.test.ts`, `e2e/site-home.spec.ts` (pasek po „Zacznij dzień”).
 
-**Commit.** (uzupełnić)
+**Commit.** `009da44a`, 2026-12-02.
 
 ## Praca — etap w 2 stuknięciach (P1.5 planu Budowa i Dziennik, 2026-12-02)
 
@@ -1436,7 +1436,7 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Testy.** `e2e/site-home.spec.ts` („etap w 2 stuknięciach…”), axe Budowy i cele 56 px w trybie jednej ręki bez zmian.
 
-**Commit.** (uzupełnić)
+**Commit.** `f5c8cc3d`, 2026-12-02.
 
 ## Praca — brak materiału w 2 stuknięciach (P1.4 planu Budowa i Dziennik, 2026-12-02)
 
@@ -1450,7 +1450,7 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Testy.** `src/lib/study/shortagesQuick.test.ts`, `e2e/site-home.spec.ts` („brak w 2 stuknięciach”), `site-shortages`, `site-card-mobile` bez zmian.
 
-**Commit.** (uzupełnić)
+**Commit.** `1265defd`, 2026-12-02.
 
 ## Praca — serie zdjęć (P1.3 planu Budowa i Dziennik, 2026-12-02)
 
@@ -1464,4 +1464,4 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Testy.** `src/lib/study/photoSeries.test.ts`, `e2e/site-home.spec.ts` („serie zdjęć…”); dotychczasowe e2e zdjęć (`journal-photos`, `photo-*`, `site-handover`, `study`) — 56/56.
 
-**Commit.** (uzupełnić)
+**Commit.** `bb80d213`, 2026-12-02.
