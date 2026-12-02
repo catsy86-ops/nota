@@ -43,7 +43,7 @@ export function FittingsFields({ value, history, onChange }: { value: Fitting[];
   const dictation = useDictation((spoken) => {
     const parsed = parseSpokenFittings(spoken, known);
     if (parsed.length === 0) {
-      toast("Nie rozpoznałem kształtek", { id: "fittings-dictation", description: `Usłyszałem: „${spoken}”. Powiedz np. „kolano 16 cztery sztuki”.` });
+      toast("Nie rozpoznano kształtek", { id: "fittings-dictation", description: `Rozpoznany tekst: „${spoken}”. Powiedz np. „kolano 16 cztery sztuki”.` });
       return;
     }
     const next = mergeFittings(valueRef.current, parsed);

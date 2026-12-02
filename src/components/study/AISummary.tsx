@@ -57,7 +57,7 @@ export function AISummary({ open, onOpenChange, text, onSelect }: AISummaryProps
     if (!summary) return;
     onSelect?.(summary);
     onOpenChange(false);
-    toast.success("Streszczenie dodane do wpisu");
+    toast.success("Dodano streszczenie do wpisu");
   }
 
   return (

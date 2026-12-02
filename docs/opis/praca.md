@@ -1367,3 +1367,15 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 **Testy.** `e2e/site-home.spec.ts` („narzędzia pod Więcej narzędzi”); `calculators`, `guides`, `study` zielone bez zmian.
 
 **Commit.** (uzupełnić)
+
+## Praca — spójne nazwy akcji (P0.5 planu Budowa i Dziennik, 2026-12-02)
+
+**Co robi.** Komunikat po akcji używa tego samego czasownika co przycisk, w formie „Dodano / Usunięto / Zapisano / Utworzono …”. Zmienione: „Utwórz budowę/zlecenie” daje teraz „Utworzono budowę „…”” (wcześniej bez potwierdzenia), „Dodano zdjęcie po naprawie” i „Dodano streszczenie do wpisu” (było „… dodane”), dyktowanie kształtek mówi „Nie rozpoznano kształtek · Rozpoznany tekst: …” zamiast pierwszej osoby.
+
+**Gdzie jest.** `src/components/study/NewSiteDialog.tsx`, `SiteFaultsPanel.tsx`, `AISummary.tsx`, `FittingsFields.tsx`.
+
+**Jak działa.** Przegląd wszystkich `toast(…)` działu Praca i Klienci (ok. 110 komunikatów) oraz etykiet przycisków „Zapisz/Dodaj/Usuń/Utwórz/Wyślij/Kopiuj/Pobierz”; reszta już trzymała wzorzec. Nazw technicznych (JSON, Yjs, id) w tekstach dla użytkownika nie znaleziono.
+
+**Testy.** e2e zakładające budowy i zlecenia (`site-new`, `jobs`, `quote`, `invoice`, `site-patterns`, `entry-check`, `nested-cards`, `today-receivables`) — 24/24.
+
+**Commit.** (uzupełnić)

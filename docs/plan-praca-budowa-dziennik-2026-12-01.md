@@ -41,7 +41,7 @@ Liczby „dziś” z pomiaru R1.4 (`e2e/workday.spec.ts`, chromium).
 | P0.2 ✅ 2026-12-02 | **Puste stany z akcją** na zakładce Budowa, w Dzienniku, w segmentach karty: jedno zdanie, co tu będzie, i jeden przycisk („Dodaj pierwszą budowę”, „Zrób zdjęcie”). | komponenty `study/` | S |
 | P0.3 ✅ 2026-12-02 | **Mapa funkcji Pracy** (`docs/praca-mapa-funkcji.md`): każda funkcja, gdzie jest, ile stuknięć, licznik użycia z B0.1. Na tej podstawie R2.3 (schowanie nieużywanych) można zrobić bez tygodnia obserwacji, a potem poprawić po R1.3. | dokumentacja | S |
 | P0.4 ✅ 2026-12-02 | **„Więcej narzędzi”** (R2.3): w karcie budowy i na zakładce Budowa jeden wiersz z narzędziami rzadkimi (poziomica, NFC, kalkulatory, kilometrówka, eksporty). Główne zostają na wierzchu: Zdjęcie, Wpis, Brak, Godziny, Etap. | `SiteCardDialog.tsx`, zakładka Budowa | M |
-| P0.5 | **Spójne nazwy akcji.** Ten sam czasownik od przycisku do komunikatu („Dodaj brak” → „Dodano brak”). Przegląd wszystkich tekstów Pracy pod kątem nazw technicznych. | teksty `study/` | S |
+| P0.5 ✅ 2026-12-02 | **Spójne nazwy akcji.** Ten sam czasownik od przycisku do komunikatu („Dodaj brak” → „Dodano brak”). Przegląd wszystkich tekstów Pracy pod kątem nazw technicznych. | teksty `study/` | S |
 | P0.6 | **Podpowiedzi przy pierwszym użyciu** (3 sztuki, nie samouczek): przytrzymanie zdjęcia, segmenty karty, „Zakończ dzień”. Raz pokazane, nie wracają. Istniejący mechanizm `guides.ts`. | `guides.ts` | S |
 
 ## Faza P1 — ekran Budowa jako „Teraz”

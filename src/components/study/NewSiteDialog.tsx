@@ -90,6 +90,8 @@ export function NewSiteDialog({ open, onOpenChange, dir, onCreated, initialJob =
     if (job) setJobMeta(id, { scope: form.scope.trim() || undefined });
     if (job) proposeClient(id, { investor: base.investor, phone: form.phone.trim(), address: form.address.trim() });
     reset();
+    // P0.5: ten sam czasownik co na przycisku („Utwórz budowę” → „Utworzono budowę”).
+    toast.success(job ? `Utworzono zlecenie „${trimmed}”` : `Utworzono budowę „${trimmed}”`);
     onCreated(id);
     onOpenChange(false);
   }

@@ -40,7 +40,7 @@ export function SiteFaultsPanel({ site, journal }: { site: SiteInfo; journal: Jo
       if (!prepared) { toast.error("Nie udało się zmniejszyć zdjęcia do 2 MB"); return; }
       const ref = await imageStore.putBlob(prepared);
       setProblemFault(id, { after: [...(current ?? []), ref] });
-      toast.success("Zdjęcie po naprawie dodane");
+      toast.success("Dodano zdjęcie po naprawie");
     } catch {
       photoSaveFailed();
     } finally {
