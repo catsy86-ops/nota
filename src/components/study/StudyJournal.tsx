@@ -55,6 +55,7 @@ import { consumeJournalReportRequest, useJournalReportRequest, type JournalRepor
 import { siteStages, stageName, stageProgress } from "@/lib/study/stages";
 import { useSitePoints } from "@/lib/study/pointsStore";
 import { PRACA } from "@/lib/storage/names";
+import { SiteCalendar } from "./SiteCalendar";
 import { entrySiteId } from "@/lib/study/sites";
 import { OnceHint } from "@/components/guide/OnceHint";
 import { IS_TOUCH } from "@/lib/platform";
@@ -210,6 +211,8 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
     const { recent, older } = splitRecent(matches, Date.now(), olderShown);
     return { days: groupJournal(recent), shown: recent.length, older };
   }, [study.journal, filter, filtered, olderShown, dayTick, roomOf]);
+
+  const calendarEntries = useMemo(() => view.days.flatMap((d) => d.sites.flatMap((g) => g.entries)), [view.days]);
 
   // Podział godzin każdego dnia (H2, `siteHours.ts`): zegar w nagłówku otwiera okno zawsze (1.5 planu
   // Praca 2026-10-24); godziny przy budowach i „a + b h” tylko przy kilku budowach albo wpisanych godzinach.
@@ -448,17 +451,10 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
                       {filterPoints.rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
                     </select>
                   )}
-                  <button
-                    type="button"
-                    aria-pressed={filter.photos}
-                    onClick={() => patch({ photos: !filter.photos })}
-                    className={cn(
-                      "pressable inline-flex shrink-0 items-center gap-1 rounded-full border px-3 py-1 text-xs coarse:min-h-11 coarse:px-4 coarse:text-sm",
-                      filter.photos ? "border-primary bg-primary/10 font-medium text-primary-ink" : "border-border text-muted-foreground hover:text-foreground",
-                    )}
-                  >
+                  <Button type="button" variant="chip" size="chip" aria-pressed={filter.photos} onClick={() => patch({ photos: !filter.photos })}
+                    className={cn("shrink-0", filter.photos ? "font-medium text-primary-ink" : "text-muted-foreground")}>
                     <Images className="size-3.5 shrink-0" aria-hidden />Ze zdjęciami
-                  </button>
+                  </Button>
                 </div>
               )}
               {topics.length > 0 && (
@@ -496,6 +492,8 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
               />
             ) : (
               <div className="space-y-5 xl:col-start-1">
+                {/* P4.3: kalendarz budowy przy wybranej budowie — dni z wpisami przewijają oś. */}
+                {filter.site && dirById.has(filter.site) && <SiteCalendar key={filter.site} entries={calendarEntries} />}
                 {view.days.map((d) => {
                   const sep = weeks.get(d.key);
                   return (

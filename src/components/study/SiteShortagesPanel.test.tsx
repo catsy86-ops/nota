@@ -6,7 +6,9 @@ import type { Shortage } from "@/lib/study/shortages";
 const setSiteShortages = vi.fn();
 const toastWithUndo = vi.fn();
 const studyMock = vi.fn((): { shortagesDropped?: Record<string, number> } => ({}));
-vi.mock("@/lib/study/store", () => ({ setSiteShortages: (...a: unknown[]) => setSiteShortages(...a), useStudy: () => studyMock() }));
+// P1.4: częste braki ze wszystkich budów — w teście pusty spis (ta sama referencja, jak w aplikacji).
+const NO_SITES: unknown[] = [];
+vi.mock("@/lib/study/store", () => ({ setSiteShortages: (...a: unknown[]) => setSiteShortages(...a), useStudy: () => studyMock(), useSiteDirectory: () => NO_SITES }));
 vi.mock("@/lib/undoToast", () => ({ toastWithUndo: (...a: unknown[]) => toastWithUndo(...a) }));
 vi.mock("@/lib/haptics", () => ({ haptic: vi.fn() }));
 

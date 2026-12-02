@@ -27,7 +27,7 @@ export function PointHistoryDialog({ title, points, journal, onClose }: {
           <DialogTitle className="font-display text-lg">{title}</DialogTitle>
           <DialogDescription className="text-xs">Kroki, wpisy, zdjęcia i problemy {many ? "punktów tego pomieszczenia" : "tego punktu"} — od najstarszego.</DialogDescription>
         </div>
-        <div className="max-h-[70dvh] overflow-y-auto px-5 py-4">
+        <div className="max-h-media overflow-y-auto px-5 py-4">
           {events.length === 0 ? (
             <p className="ui-hint">Jeszcze nic — zrób zdjęcie punktu albo odhacz krok.</p>
           ) : (

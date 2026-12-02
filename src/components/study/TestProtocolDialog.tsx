@@ -82,8 +82,6 @@ export function TestProtocolDialog({ entry, open, onOpenChange }: { entry: Journ
     }
   }
 
-  const chip = (on: boolean) => cn("pressable rounded-full border px-3 py-1 text-sm coarse:min-h-11", on ? "border-primary bg-primary/10 font-medium text-foreground" : "border-border text-muted-foreground hover:text-foreground");
-
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!busy) onOpenChange(o); }}>
       <ResponsiveDialogContent className="gap-0 p-0 sm:max-w-md" data-testid="test-protocol">
@@ -96,7 +94,7 @@ export function TestProtocolDialog({ entry, open, onOpenChange }: { entry: Journ
             <p className="ui-label" id={`sys-${entry.id}`}>Instalacja</p>
             <div className="flex flex-wrap gap-1.5" role="group" aria-labelledby={`sys-${entry.id}`}>
               {TEST_SYSTEMS.map((s) => (
-                <button key={s} type="button" aria-pressed={system === s} onClick={() => setSystem(s)} className={chip(system === s)}>{TEST_SYSTEM_LABEL[s]}</button>
+                <Button key={s} type="button" variant="chip" size="chip-md" aria-pressed={system === s} onClick={() => setSystem(s)} className={system === s ? "font-medium" : "text-muted-foreground"}>{TEST_SYSTEM_LABEL[s]}</Button>
               ))}
             </div>
             {system === "gaz" && <p className="ui-hint" data-testid="test-protocol-gas">{GAS_NOTICE}</p>}
@@ -109,11 +107,11 @@ export function TestProtocolDialog({ entry, open, onOpenChange }: { entry: Journ
             ) : (
               <div className="flex flex-wrap gap-1.5" role="group" aria-labelledby={`gauge-${entry.id}`}>
                 {entry.images.map((ref, i) => (
-                  <button key={ref} type="button" aria-pressed={photo === ref} onClick={() => setPhoto(photo === ref ? null : ref)}
+                  <Button key={ref} type="button" variant="ghost" aria-pressed={photo === ref} onClick={() => setPhoto(photo === ref ? null : ref)}
                     aria-label={`Zdjęcie ${i + 1} jako manometr`}
-                    className={cn("pressable rounded-field border-2 p-0.5", photo === ref ? "border-primary" : "border-transparent")}>
+                    className={cn("h-auto rounded-field border-2 p-0.5", photo === ref ? "border-primary" : "border-transparent")}>
                     <NoteImage thumb imageRef={ref} alt="" className="size-14 rounded-field object-cover coarse:size-16" placeholderClassName="size-14 rounded-field coarse:size-16" />
-                  </button>
+                  </Button>
                 ))}
               </div>
             )}

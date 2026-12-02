@@ -80,7 +80,7 @@ Liczby „dziś” z pomiaru R1.4 (`e2e/workday.spec.ts`, chromium).
 |---|---|---|
 | P4.1 ✅ 2026-12-02 | **Filtry osi:** typ wpisu (praca, problem, decyzja, roboty dodatkowe), etap, pomieszczenie, „tylko ze zdjęciami”. Filtry jako pigułki nad osią, pamiętane w sesji. | M |
 | P4.2 ✅ 2026-12-02 (bez braków — nie mają punktu) | **Historia pomieszczenia i punktu:** z karty punktu „Wszystko o tym punkcie” — wpisy, zdjęcia, problemy, braki, w kolejności czasu. | S |
-| P4.3 | **Kalendarz budowy:** miesiąc z kropkami dni z wpisami i ikoną decyzji/robót dodatkowych; stuknięcie przewija oś do dnia. Istniejące `dayDots.ts`. | S |
+| P4.3 ✅ 2026-12-02 | **Kalendarz budowy:** miesiąc z kropkami dni z wpisami i ikoną decyzji/robót dodatkowych; stuknięcie przewija oś do dnia. Istniejące `dayDots.ts`. | S |
 
 ## Faza P5 — jakość i test z ludźmi
 

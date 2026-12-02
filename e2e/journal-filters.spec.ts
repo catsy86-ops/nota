@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect } from "@playwright/test";
 
-// P4.1 Filtry osi: decyzje i roboty dodatkowe, etap budowy, „ze zdjęciami”; filtr przeżywa przeładowanie (sesja).
+// P4.1 Filtry osi i P4.3 kalendarz budowy: decyzje i roboty dodatkowe, etap budowy, „ze zdjęciami”; filtr przeżywa przeładowanie (sesja).
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date(2026, 11, 2, 12, 0).getTime());
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -54,4 +54,18 @@ test("filtry: Decyzje, Roboty dodatkowe, etap przy wybranej budowie; zostają po
   await page.reload();
   await expect(page.getByTestId("journal-site-filters").getByLabel("Etap")).toHaveValue("bialy");
   await expect(page.locator("[data-journal-entry]")).toHaveCount(1);
+});
+
+test("kalendarz budowy (P4.3): dzień z decyzją, stuknięcie przewija oś do dnia", async ({ page }) => {
+  await page.goto("/praca");
+  await page.getByRole("group", { name: "Budowa" }).getByRole("button", { name: "Lipowa 5" }).click();
+  const cal = page.getByTestId("site-calendar");
+  await cal.getByRole("button", { name: "Kalendarz budowy" }).click();
+  await expect(cal.getByTestId("site-calendar-month")).toHaveText("grudzień 2026");
+  const day = cal.locator("[data-calendar-day='2026-12-02']");
+  await expect(day).toHaveAttribute("aria-label", "2 — 4 wpisy, decyzja, roboty dodatkowe");
+  await day.click();
+  await expect(page.locator("[data-journal-day='2026-12-02']")).toBeFocused();
+  const axe = await new AxeBuilder({ page }).include("[data-testid=site-calendar]").withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
 });

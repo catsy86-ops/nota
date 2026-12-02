@@ -247,6 +247,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Praca — lista kontrolna przed odbiorem i odbiór częściowy (P3.3, P3.4 planu Budowa i Dziennik, 2026-12-02)
 - Praca — filtry osi dziennika (P4.1 planu Budowa i Dziennik, 2026-12-02)
 - Praca — historia punktu i pomieszczenia (P4.2 planu Budowa i Dziennik, 2026-12-02)
+- Praca — kalendarz budowy (P4.3 planu Budowa i Dziennik, 2026-12-02)
 
 ### Osobiste: Ćwiczenia, Długi, Skarbiec — [`docs/opis/osobiste.md`](docs/opis/osobiste.md)
 

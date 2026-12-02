@@ -31,7 +31,7 @@ test("roboty dodatkowe: dodanie, podpis klienta, pozycja w dzienniku; decyzja in
   await works.getByRole("button", { name: "Podpis klienta" }).click();
   const sign = page.getByTestId("extra-work-sign");
   await expect(sign.getByTestId("signature-pad")).toBeVisible();
-  await page.waitForTimeout(400); // okno wjeżdża animacją — pozycja pola musi być już stała
+  await page.waitForTimeout(400); // czas: okno wjeżdża animacją — pozycja pola musi być już stała
   const box = await sign.getByTestId("signature-pad").boundingBox();
   if (!box) throw new Error("brak pola podpisu");
   await page.mouse.move(box.x + 30, box.y + 100);
@@ -79,7 +79,7 @@ test("fucha: roboty dodatkowe w zleceniu, podpis i „Z robót dodatkowych” do
   await works.getByRole("button", { name: "Podpis klienta" }).click();
   const sign = page.getByTestId("extra-work-sign");
   await expect(sign.getByTestId("signature-pad")).toBeVisible();
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(400); // czas: okno wjeżdża animacją — pozycja pola musi być już stała
   const box = await sign.getByTestId("signature-pad").boundingBox();
   if (!box) throw new Error("brak pola podpisu");
   await page.mouse.move(box.x + 30, box.y + 100);

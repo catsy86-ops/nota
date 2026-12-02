@@ -200,11 +200,11 @@ export function SitePointsPanel({ site, journal }: { site: SiteInfo; journal: re
                           ) : photos.get(p.id) && (
                             <NoteImage thumb imageRef={photos.get(p.id)!} alt={`Ostatnie zdjęcie: ${t.label}`} className="size-9 shrink-0 rounded-field object-cover" placeholderClassName="size-9 shrink-0 rounded-field" />
                           )}
-                          <button type="button" onClick={() => setHistory({ title: `${room.name} — ${t.label}`, points: [p] })}
+                          <Button type="button" variant="link" onClick={() => setHistory({ title: `${room.name} — ${t.label}`, points: [p] })}
                             aria-label={`Wszystko o punkcie: ${t.label}`} title="Wszystko o tym punkcie"
-                            className="pressable min-w-0 flex-1 truncate text-left text-sm underline-offset-2 hover:underline coarse:min-h-11">
+                            className="h-auto min-w-0 flex-1 justify-start truncate p-0 text-left font-normal text-foreground coarse:min-h-11">
                             {t.label}
-                          </button>
+                          </Button>
                           {p.sides.length > 0 && <span className="font-mono text-2xs text-muted-foreground" aria-label={`Strony: ${p.sides.length}`}>{sidesLabel(p.sides)}</span>}
                           <label className="flex items-center gap-1 text-xs text-muted-foreground">
                             <input

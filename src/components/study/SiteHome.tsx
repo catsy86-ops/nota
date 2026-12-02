@@ -228,16 +228,17 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
       {stage && (
         <div className="flex items-center gap-2 px-1" {...at(6)}>
           <span className="ui-meta shrink-0">Etap</span>
-          <button
+          <Button
             type="button"
+            variant="chip" size="chip-md"
             onClick={markStage}
             aria-label={`Odhacz etap: ${stage.name}`}
-            className={cn("pressable inline-flex min-w-0 items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-sm hover:bg-muted coarse:min-h-11", oneHand && "coarse:min-h-14")}
+            className={cn("min-w-0 bg-card text-sm", oneHand && "coarse:min-h-14")}
             data-testid="site-home-stage"
           >
             <CircleCheck className="size-4 shrink-0 text-primary-ink" aria-hidden />
             <span className="truncate">{stage.name}</span>
-          </button>
+          </Button>
         </div>
       )}
 

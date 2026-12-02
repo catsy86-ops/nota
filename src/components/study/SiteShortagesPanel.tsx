@@ -179,16 +179,17 @@ export function SiteShortagesPanel({ site }: { site: SiteInfo }) {
       {list.length < SHORTAGES_MAX && frequent.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Częste braki" data-testid="shortage-quick">
           {frequent.map((label) => (
-            <button
+            <Button
               key={label}
               type="button"
+              variant="chip" size="chip-md"
               onClick={() => bump(label)}
               aria-label={`+1: ${label}`}
               data-quick-shortage
-              className="pressable inline-flex max-w-full items-center gap-1 rounded-full border border-border px-2.5 py-1 text-sm hover:bg-muted coarse:min-h-11"
+              className="max-w-full gap-1 text-sm"
             >
               <Plus className="size-3.5 shrink-0 text-muted-foreground" aria-hidden /><span className="truncate">{label}</span>
-            </button>
+            </Button>
           ))}
         </div>
       )}

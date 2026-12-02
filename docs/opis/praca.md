@@ -1612,4 +1612,20 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Testy.** `src/lib/study/pointHistory.test.ts`, `e2e/point-photo-pair.spec.ts` (historia punktu po zdjęciach i montażu, axe okna, historia pomieszczenia).
 
-**Commit.** następny po `5dd53a70`, 2026-12-02.
+**Commit.** `78de74f8`, 2026-12-02.
+
+## Praca — kalendarz budowy (P4.3 planu Budowa i Dziennik, 2026-12-02)
+
+**Co robi.** Gdy w dzienniku wybrana jest budowa, nad osią jest zwinięty „Kalendarz budowy”: miesiąc (od poniedziałku) ze strzałkami, dni z wpisami jako przyciski z liczbą wpisów i znacznikami D (decyzja), + (roboty dodatkowe), ! (otwarty problem). Stuknięcie dnia przewija oś do tego dnia i ustawia na nim fokus. Kalendarz pokazuje to, co przeszło przez filtry osi (P4.1).
+
+**Gdzie jest.** `src/lib/study/siteCalendar.ts` (`monthGrid`, `latestMonth`, `shiftMonth`), `src/components/study/SiteCalendar.tsx`, wstawienie w `StudyJournal.tsx` (`calendarEntries`).
+
+**Jak działa.** Czysta funkcja na wpisach widocznych na osi; klucz dnia ten sam co dni osi (`dayKey`, atrybut `data-journal-day`). Start na miesiącu ostatniego wpisu. Przewijanie bez animacji przy ograniczonym ruchu. Plan wskazywał `dayDots.ts`, ale ten moduł liczy kropki przypomnień w Kalendarzu, nie wpisy — stąd osobny model.
+
+**Ograniczenia i pułapki.**
+- Tylko przy wybranej budowie (wtedy oś pokazuje całą historię, więc każdy dzień kalendarza ma swoją sekcję na osi).
+- Dni spoza miesiąca są puste.
+
+**Testy.** `src/lib/study/siteCalendar.test.ts`, `e2e/journal-filters.spec.ts` („kalendarz budowy (P4.3)”: etykieta dnia, fokus na dniu osi, axe).
+
+**Commit.** następny po `78de74f8`, 2026-12-02.

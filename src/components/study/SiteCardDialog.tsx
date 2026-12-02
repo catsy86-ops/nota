@@ -441,17 +441,17 @@ export function SiteCardDialog({
                   <div className="col-span-2 space-y-1" data-testid="handover-scope-pick">
                     <p className="ui-label" id="handover-scope-label">Zakres protokołu odbioru</p>
                     <div className="flex flex-wrap gap-1.5" role="group" aria-labelledby="handover-scope-label">
-                      <button type="button" aria-pressed={scope.length === 0} onClick={() => setScope([])}
-                        className={cn("pressable rounded-full border px-3 py-1 text-sm coarse:min-h-11", scope.length === 0 ? "border-primary bg-primary/10 font-medium text-foreground" : "border-border text-muted-foreground hover:text-foreground")}>
+                      <Button type="button" variant="chip" size="chip-md" aria-pressed={scope.length === 0} onClick={() => setScope([])}
+                        className={scope.length === 0 ? "font-medium" : "text-muted-foreground"}>
                         Cała budowa
-                      </button>
+                      </Button>
                       {sitePoints.rooms.map((r) => {
                         const on = scope.includes(r.id);
                         return (
-                          <button key={r.id} type="button" aria-pressed={on} onClick={() => setScope((s) => (on ? s.filter((x) => x !== r.id) : [...s, r.id]))}
-                            className={cn("pressable rounded-full border px-3 py-1 text-sm coarse:min-h-11", on ? "border-primary bg-primary/10 font-medium text-foreground" : "border-border text-muted-foreground hover:text-foreground")}>
+                          <Button key={r.id} type="button" variant="chip" size="chip-md" aria-pressed={on} onClick={() => setScope((s) => (on ? s.filter((x) => x !== r.id) : [...s, r.id]))}
+                            className={on ? "font-medium" : "text-muted-foreground"}>
                             {r.name}
-                          </button>
+                          </Button>
                         );
                       })}
                     </div>
