@@ -1411,3 +1411,17 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 **Testy.** `src/lib/study/nextAction.test.ts` (7 przypadków: pory dnia, wyjście, zakrycie z odmianą „punkt/punkty/punktów”), `e2e/site-home.spec.ts` (zegar ustawiony na 7:00 i 16:00 przez `page.clock`), axe i tryb jednej ręki bez zmian.
 
 **Commit.** (uzupełnić)
+
+## Praca — pasek dnia na Budowie (P1.2 planu Budowa i Dziennik, 2026-12-02)
+
+**Co robi.** Pod główną akcją jedna linia: „Na budowie od 7:05 · Dziś: 3 zdjęcia, 2 wpisy · Próba do 12:00 · Dostawa jutro: Syfon 50”. Części bez danych znikają; pusty dzień nie pokazuje paska.
+
+**Gdzie jest.** `src/lib/study/dayStrip.ts` (`dayStrip`), linia `site-home-day` w `src/components/study/SiteHome.tsx`.
+
+**Jak działa.** Czas na budowie z rekordu wejścia/wyjścia (`entryCheck`), zdjęcia i wpisy z wpisów budowy z dziś, próba w toku z `test.startedAt` dowolnego wpisu budowy (koniec z `runEndsAt`; po czasie — „odczytaj wynik”), dostawa — najbliższy brak „Zamówione” z datą dostawy od dziś („dziś”, „jutro” albo data).
+
+**Ograniczenia.** Bez zegara: „Próba do …” zmienia się na „odczytaj wynik” dopiero przy następnym renderze widoku.
+
+**Testy.** `src/lib/study/dayStrip.test.ts`, `e2e/site-home.spec.ts` (pasek po „Zacznij dzień”).
+
+**Commit.** (uzupełnić)

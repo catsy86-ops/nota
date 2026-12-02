@@ -85,6 +85,8 @@ test("główna akcja Budowy: rano zacznij dzień, potem zdjęcie @mobile", async
   await main.click();
   await expect(page.getByText("Zapisano wejście: Lipowa 5")).toBeVisible();
   await expect(main).toHaveAttribute("data-kind", "photo");
+  // P1.2: pasek dnia pokazuje wejście.
+  await expect(page.getByTestId("site-home-day")).toContainText("Na budowie od 7:00");
 });
 
 test("główna akcja Budowy: po 15:00 z wpisem z dziś — Zakończ dzień otwiera arkusz @mobile", async ({ page }) => {
