@@ -1437,3 +1437,17 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 **Testy.** `e2e/site-home.spec.ts` („etap w 2 stuknięciach…”), axe Budowy i cele 56 px w trybie jednej ręki bez zmian.
 
 **Commit.** (uzupełnić)
+
+## Praca — brak materiału w 2 stuknięciach (P1.4 planu Budowa i Dziennik, 2026-12-02)
+
+**Co robi.** W panelu „Braki materiału” nad polem wpisu są pigułki częstych pozycji (do 6). Stuknięcie dopisuje brak; gdy ta pozycja już czeka (brakuje albo zamówiona), zwiększa jej ilość o jeden („2 szt.” → „3 szt.”, pusta → „2”). Dymek „Dodano brak: … · ilość” ma „Cofnij”. „Brak” na Budowie ustawia fokus na pierwszej pigułce, nie na polu tekstu — klawiatura nie zasłania listy. Dyktowanie i wpis ręczny zostają.
+
+**Gdzie jest.** `frequentShortages`, `bumpShortage`, `bumpQty` w `src/lib/study/shortages.ts`; pigułki (`shortage-quick`, nazwa „+1: Syfon 50”) w `src/components/study/SiteShortagesPanel.tsx`; fokus w `SiteHome.tsx`.
+
+**Jak działa.** Częstość liczona z braków wszystkich budów, także dostarczonych (to historia zakupów), nazwy porównywane bez wielkości liter i podwójnych spacji, remis rozstrzyga ostatnio dopisana. Bez nowych danych — tylko odczyt list kart. Zapis przez różnicę jak przy innych zmianach braków.
+
+**Ograniczenia.** Katalog kształtek nie jest jeszcze źródłem podpowiedzi (plan wspomina „z katalogu”) — pierwsze użycie na nowej budowie pokazuje pozycje z innych budów, a na pierwszej budowie w ogóle pigułek nie ma, dopóki nie dopiszesz pierwszego braku.
+
+**Testy.** `src/lib/study/shortagesQuick.test.ts`, `e2e/site-home.spec.ts` („brak w 2 stuknięciach”), `site-shortages`, `site-card-mobile` bez zmian.
+
+**Commit.** (uzupełnić)

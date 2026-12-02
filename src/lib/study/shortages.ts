@@ -135,6 +135,39 @@ export function addShortage(list: readonly Shortage[], text: string, qty: string
   return [...out, { id, text: t, qty: q, status: "missing", at: now, ...(by ? { by } : {}) }];
 }
 
+/**
+ * P1.4 Częste braki do szybkiego „+1”: nazwy ze wszystkich budów (także dostarczone — to historia), od najczęstszej,
+ * remis — od ostatnio dopisanej. Jedna nazwa raz (bez wielkości liter i spacji), w pisowni ostatniego wpisu.
+ */
+export function frequentShortages(lists: readonly (readonly Shortage[])[], limit = 6): string[] {
+  const byKey = new Map<string, { text: string; n: number; last: number }>();
+  for (const list of lists) {
+    for (const s of list) {
+      const k = key(s.text);
+      if (!k) continue;
+      const cur = byKey.get(k);
+      if (!cur) byKey.set(k, { text: s.text, n: 1, last: s.at });
+      else { cur.n += 1; if (s.at >= cur.last) { cur.last = s.at; cur.text = s.text; } }
+    }
+  }
+  return [...byKey.values()].sort((a, b) => b.n - a.n || b.last - a.last).slice(0, limit).map((x) => x.text);
+}
+
+/** Ilość o jeden większa: „2 szt.” → „3 szt.”, pusta → „2”; bez liczby na początku — bez zmian. */
+export function bumpQty(qty: string): string {
+  const t = qty.trim();
+  if (!t) return "2";
+  const m = /^(\d+)(.*)$/.exec(t);
+  return m ? clip(`${Number(m[1]) + 1}${m[2]}`, SHORTAGE_QTY_MAX) : t;
+}
+
+/** „+1” z listy częstych: otwarta pozycja o tej nazwie dostaje ilość o jeden większą, inaczej nowa pozycja. */
+export function bumpShortage(list: readonly Shortage[], text: string, now: number, makeId: () => string = newId, by?: string): Shortage[] {
+  const same = list.find((s) => s.status !== "delivered" && key(s.text) === key(text));
+  if (same) return list.map((s) => (s.id === same.id ? { ...s, qty: bumpQty(s.qty) } : { ...s }));
+  return addShortage(list, text, "", now, makeId, by);
+}
+
 /** Następny status po stuknięciu: brakuje → zamówione → dostarczone → brakuje. */
 export const nextStatus = (s: ShortageStatus): ShortageStatus => STATUSES[(STATUSES.indexOf(s) + 1) % STATUSES.length];
 

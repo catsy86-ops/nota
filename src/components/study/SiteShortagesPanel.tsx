@@ -6,13 +6,13 @@ import { haptic } from "@/lib/haptics";
 import { useDictation } from "@/hooks/useDictation";
 import { cn } from "@/lib/utils";
 import { toastWithUndo } from "@/lib/undoToast";
-import { setSiteShortages, useStudy } from "@/lib/study/store";
+import { setSiteShortages, useSiteDirectory, useStudy } from "@/lib/study/store";
 import { pluralPl } from "@/lib/plural";
 import type { SiteInfo } from "@/lib/study/sites";
 import { currentAuthor, otherAuthor, useAuthor } from "@/lib/study/companyPrefs";
 import { cardVariant } from "@/components/ui/card";
 import {
-  addShortage, clearDelivered, dueDayValue, dueFromDayValue, nextStatus, removeShortage, setShortageDue, setShortageStatus,
+  addShortage, bumpShortage, clearDelivered, frequentShortages, dueDayValue, dueFromDayValue, nextStatus, removeShortage, setShortageDue, setShortageStatus,
   shortagesText, spokenShortageLabel, SHORTAGE_QTY_MAX, SHORTAGE_TEXT_MAX, SHORTAGES_MAX, STATUS_LABEL, type ShortageStatus,
 } from "@/lib/study/shortages";
 
@@ -41,6 +41,9 @@ export function SiteShortagesPanel({ site }: { site: SiteInfo }) {
   const addRef = useRef<HTMLInputElement>(null);
   const [announce, setAnnounce] = useState("");
   const open = list.filter((s) => s.status !== "delivered").length;
+  // P1.4: częste pozycje ze wszystkich budów — „+1” jednym stuknięciem, bez klawiatury.
+  const dir = useSiteDirectory();
+  const frequent = frequentShortages(dir.map((x) => x.shortages ?? []));
   const delivered = list.length - open;
 
   // Wynik mowy od razu idzie do listy: ref, żeby dwa wyniki z rzędu nie gubiły się między renderami.
@@ -65,6 +68,16 @@ export function SiteShortagesPanel({ site }: { site: SiteInfo }) {
     setText("");
     setQty("");
     haptic("tap");
+  }
+
+  function bump(label: string) {
+    const next = bumpShortage(list, label, Date.now(), undefined, currentAuthor());
+    if (next.length === list.length && next.every((s, i) => s.qty === list[i]?.qty)) return;
+    setSiteShortages(site.id, next, list);
+    haptic("success");
+    const item = next.find((s) => s.status !== "delivered" && s.text.toLocaleLowerCase("pl") === label.toLocaleLowerCase("pl"));
+    setAnnounce(item?.qty ? `${item.text}: ${item.qty}` : `Dodano brak: ${label}`);
+    toastWithUndo(item?.qty ? `Dodano brak: ${item.text} · ${item.qty}` : `Dodano brak: ${label}`, () => setSiteShortages(site.id, list, next));
   }
 
   function cycle(id: string) {
@@ -162,6 +175,22 @@ export function SiteShortagesPanel({ site }: { site: SiteInfo }) {
       )}
       {list.length >= SHORTAGES_MAX && (
         <p className="ui-hint">Lista pełna ({SHORTAGES_MAX}). Usuń dostarczone, żeby dodać nowe braki.</p>
+      )}
+      {list.length < SHORTAGES_MAX && frequent.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Częste braki" data-testid="shortage-quick">
+          {frequent.map((label) => (
+            <button
+              key={label}
+              type="button"
+              onClick={() => bump(label)}
+              aria-label={`+1: ${label}`}
+              data-quick-shortage
+              className="pressable inline-flex max-w-full items-center gap-1 rounded-full border border-border px-2.5 py-1 text-sm hover:bg-muted coarse:min-h-11"
+            >
+              <Plus className="size-3.5 shrink-0 text-muted-foreground" aria-hidden /><span className="truncate">{label}</span>
+            </button>
+          ))}
+        </div>
       )}
       {list.length < SHORTAGES_MAX && (
         <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); add(); }}>

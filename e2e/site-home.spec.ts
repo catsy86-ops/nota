@@ -119,6 +119,20 @@ test("etap w 2 stuknięciach: pigułka odhacza bieżący etap, Cofnij przywraca 
   await expect(pill).toHaveText("Kanalizacja podposadzkowa");
 });
 
+// P1.4: brak w 2 stuknięciach — Brak → pigułka częstej pozycji („+1” zwiększa ilość otwartej).
+test("brak w 2 stuknięciach: częste pozycje z +1 @mobile", async ({ page }) => {
+  await page.goto("/praca");
+  await page.getByTestId("site-home-shortage").click();
+  const panel = page.getByTestId("site-shortages");
+  await panel.getByLabel("Czego brakuje").fill("Syfon 50");
+  await panel.getByRole("button", { name: "Dodaj brak" }).click();
+  const quick = panel.getByTestId("shortage-quick");
+  await quick.getByRole("button", { name: "+1: Syfon 50" }).click();
+  await expect(panel.locator("[data-shortage-status]")).toHaveCount(1);
+  await expect(panel.locator("[data-shortage-status]").first()).toContainText("Syfon 50 · 2");
+  await expect(page.getByText("Dodano brak: Syfon 50 · 2")).toBeVisible();
+});
+
 // P0.4: rzadkie narzędzia schowane pod „Więcej narzędzi”, jedno stuknięcie je pokazuje.
 test("Budowa: narzędzia pod „Więcej narzędzi” @mobile", async ({ page }) => {
   await page.goto("/praca");

@@ -51,7 +51,7 @@ Liczby „dziś” z pomiaru R1.4 (`e2e/workday.spec.ts`, chromium).
 | P1.1 ✅ 2026-12-02 | **Główna akcja zależna od stanu.** Rano bez rozpoczętego dnia: „Zacznij dzień na Lipowej”. W trakcie: „Zrób zdjęcie”. Po 15:00 albo po wyjściu z budowy: „Zakończ dzień”. Etap z zakryciem i punktami bez zdjęć: „3 punkty bez zdjęcia przed zakryciem”. Reguły w czystej funkcji `nextAction.ts` z testami. | M |
 | P1.2 ✅ 2026-12-02 | **Pasek dnia** pod główną akcją: od kiedy jesteś na budowie, ile zdjęć i wpisów dziś, najbliższy termin (próba w toku, dostawa). | S |
 | P1.3 | **Serie zdjęć.** Zdjęcia zrobione w ciągu 10 minut w tej samej budowie łączą się w jeden wpis z możliwością rozdzielenia. Dziś każde zdjęcie z szybkiego przycisku to osobny wpis albo ręczne dołączanie. | M |
-| P1.4 | **Brak materiału w 2 stuknięciach:** „Brak” → lista ostatnich i częstych pozycji z katalogu z „+1”; dyktowanie zostaje jako druga droga. | S |
+| P1.4 ✅ 2026-12-02 | **Brak materiału w 2 stuknięciach:** „Brak” → lista ostatnich i częstych pozycji z katalogu z „+1”; dyktowanie zostaje jako druga droga. | S |
 | P1.5 ✅ 2026-12-02 | **Etap w 2 stuknięciach:** bieżący etap jako pigułka na ekranie Budowa, stuknięcie odhacza z potwierdzeniem i „Cofnij”. | S |
 
 ## Faza P2 — Dziennik jako dowód

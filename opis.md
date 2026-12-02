@@ -236,6 +236,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Praca — główna akcja Budowy zależna od stanu (P1.1 planu Budowa i Dziennik, 2026-12-02)
 - Praca — pasek dnia na Budowie (P1.2 planu Budowa i Dziennik, 2026-12-02)
 - Praca — etap w 2 stuknięciach (P1.5 planu Budowa i Dziennik, 2026-12-02)
+- Praca — brak materiału w 2 stuknięciach (P1.4 planu Budowa i Dziennik, 2026-12-02)
 
 ### Osobiste: Ćwiczenia, Długi, Skarbiec — [`docs/opis/osobiste.md`](docs/opis/osobiste.md)
 

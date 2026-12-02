@@ -165,7 +165,8 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
     trackUse("brak-budowa");
     setAddShortage(true);
     // Panel pojawia się w następnej klatce; fokus na polu „Czego brakuje” otwiera klawiaturę od razu.
-    requestAnimationFrame(() => panelRef.current?.querySelector<HTMLInputElement>('input[aria-label="Czego brakuje"], input')?.focus());
+    // P1.4: przy częstych pozycjach fokus na pierwszej z nich (bez klawiatury — „+1” to drugie stuknięcie), inaczej na polu.
+    requestAnimationFrame(() => (panelRef.current?.querySelector<HTMLElement>("[data-quick-shortage]") ?? panelRef.current?.querySelector<HTMLInputElement>('input[aria-label="Czego brakuje"], input'))?.focus());
   }
 
   // R4.1: w trybie jednej ręki informacje idą na górę, a to, czego dotyka kciuk (budowa, karta, akcje), na dół.
