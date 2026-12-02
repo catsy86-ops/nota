@@ -21,7 +21,7 @@ export const isDemoSite = (siteId: string | null | undefined): boolean => siteId
 
 const DAY = 24 * 60 * 60 * 1000;
 
-/** Paczka przykładowej budowy; czasy liczone wstecz od `now` (praca trwa od 6 dni, ostatni wpis — dziś rano). */
+/** Paczka przykładowej budowy; czasy liczone wstecz od `now` (praca trwa od 6 dni, ostatni wpis — godzinę temu). */
 export function buildDemoPackage(now: number): SitePackage {
   const day = (d: number, h: number, m = 0) => {
     const t = new Date(now - d * DAY);
@@ -55,11 +55,11 @@ export function buildDemoPackage(now: number): SitePackage {
       resolved: day(1, 9, 15),
       solution: "Złączka wymieniona, ponowna próba 30 min bez spadku.",
     }),
-    entry("demo-e4", day(0, 8, 5), "note", "Inwestor prosi o przesunięcie stelaża WC o 20 cm w lewo — do potwierdzenia przy zakryciu."),
+    entry("demo-e4", now - 60 * 60 * 1000, "note", "Inwestor prosi o przesunięcie stelaża WC o 20 cm w lewo — do potwierdzenia przy zakryciu."),
   ];
 
   const shortages: Shortage[] = [
-    { id: "demo-b1", text: "Syfon brodzikowy 50", qty: "1 szt.", status: "missing", at: day(0, 8, 10) },
+    { id: "demo-b1", text: "Syfon brodzikowy 50", qty: "1 szt.", status: "missing", at: now - 50 * 60 * 1000 },
     { id: "demo-b2", text: "Taśma teflonowa", qty: "2 rolki", status: "ordered", at: day(1, 16), changed: day(1, 16, 30) },
   ];
 

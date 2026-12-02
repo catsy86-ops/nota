@@ -24,6 +24,14 @@ import { OnceHint } from "@/components/guide/OnceHint";
 import { requestJournalReport } from "@/lib/study/reportLink";
 import { localDayKey } from "@/lib/dayDone";
 import { entrySiteId } from "@/lib/study/siteKey";
+import { nextAction, type NextActionKind } from "@/lib/study/nextAction";
+import { enterEntryCheck, useEntryCheck } from "@/lib/study/entryCheckStore";
+import { recordKey } from "@/lib/study/entryCheck";
+import { latestPointPhotos } from "@/lib/study/points";
+import { siteStages } from "@/lib/study/stages";
+import { requestCardSection } from "@/lib/study/cardSection";
+import { dayKey } from "@/lib/reminderOccurrences";
+import { Flag, Images, Sunrise } from "lucide-react";
 import { toastWithUndo } from "@/lib/undoToast";
 import { toast } from "sonner";
 
@@ -48,6 +56,7 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
   const [busy, setBusy] = useState(false);
   const [addShortage, setAddShortage] = useState(false);
   const [newSiteOpen, setNewSiteOpen] = useState(false);
+  const check = useEntryCheck();
   const panelRef = useRef<HTMLDivElement>(null);
   const oneHand = useOneHand();
   const offered = useOneHandOffered();
@@ -90,6 +99,29 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
   }
 
   const tally = siteTally(current, study.journal);
+  // P1.1: jedna główna akcja zależna od pory dnia i stanu budowy (`nextAction.ts`).
+  const now = new Date();
+  const today = dayKey(now);
+  const siteEntries = study.journal.filter((e) => entrySiteId(e) === current.id);
+  const main = nextAction({
+    siteName: current.name,
+    hour: now.getHours(),
+    record: check.records.get(recordKey(current.id, today)),
+    entriesToday: siteEntries.filter((e) => dayKey(e.at) === today).length,
+    stages: siteStages(current),
+    points,
+    pointsWithPhoto: new Set(latestPointPhotos(siteEntries).keys()),
+  });
+  const MAIN_ICON: Record<NextActionKind, typeof Camera> = { "start-day": Sunrise, photo: Camera, "end-day": Flag, "cover-photos": Images };
+  const MainIcon = MAIN_ICON[main.kind];
+  function runMain() {
+    if (!current) return;
+    haptic("tap");
+    if (main.kind === "start-day") { enterEntryCheck(current.id, today); toast.success(`Zapisano wejście: ${current.name}`); }
+    else if (main.kind === "photo") input.current?.click();
+    else if (main.kind === "end-day") { requestJournalReport({ endDay: true }); onOpenJournal(); }
+    else { requestCardSection("punkty"); onOpenCard(current.id); }
+  }
   const select = (s: SiteInfo) => { setPicked(s.id); setSite(s.name); haptic("tap"); };
 
   async function onFile(file: File) {
@@ -182,6 +214,14 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
           <Button type="button" size="sm" variant="outline" onClick={() => void removeDemo()} className="coarse:min-h-11" data-testid="demo-site-remove">Usuń przykład</Button>
         </div>
       )}
+
+      <div className="space-y-1.5" {...at(7)}>
+        <Button type="button" size="lg" onClick={runMain} disabled={busy && main.kind === "photo"} className={cn("h-auto min-h-14 w-full justify-start gap-3 px-4 py-3 text-base", oneHand && "min-h-16")} data-testid="site-home-main" data-kind={main.kind}>
+          <MainIcon className="size-5 shrink-0" aria-hidden />
+          <span className="min-w-0 truncate">{main.label}</span>
+        </Button>
+        <p className="ui-hint px-1" data-testid="site-home-main-detail">{main.detail}</p>
+      </div>
 
       {/* P0.6: po pierwszym wpisie z dziś — jednorazowo, gdzie jest „Zakończ dzień”. */}
       {study.journal.some((e) => entrySiteId(e) === current.id && localDayKey(new Date(e.at)) === localDayKey()) && (

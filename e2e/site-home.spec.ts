@@ -75,6 +75,35 @@ test("bez żadnej budowy: pusty stan z przejściem do Dziennika @mobile", async 
   await expect(page.getByTestId("study-journal")).toBeVisible();
 });
 
+// P1.1: główna akcja zależna od pory dnia — rano „Zacznij dzień”, po wejściu „Zrób zdjęcie”, po 15:00 z wpisem „Zakończ dzień”.
+test("główna akcja Budowy: rano zacznij dzień, potem zdjęcie @mobile", async ({ page }) => {
+  const morning = new Date(); morning.setHours(7, 0, 0, 0);
+  await page.clock.setFixedTime(morning);
+  await page.goto("/praca");
+  const main = page.getByTestId("site-home-main");
+  await expect(main).toHaveText("Zacznij dzień na Lipowa 5");
+  await main.click();
+  await expect(page.getByText("Zapisano wejście: Lipowa 5")).toBeVisible();
+  await expect(main).toHaveAttribute("data-kind", "photo");
+});
+
+test("główna akcja Budowy: po 15:00 z wpisem z dziś — Zakończ dzień otwiera arkusz @mobile", async ({ page }) => {
+  const afternoon = new Date(); afternoon.setHours(16, 0, 0, 0);
+  await page.clock.setFixedTime(afternoon);
+  await page.addInitScript(() => {
+    const raw = JSON.parse(localStorage.getItem("kaczy.study.v1") ?? "{}");
+    if (raw.journal && !raw.journal.some((e: { id: string }) => e.id === "today")) {
+      raw.journal.push({ id: "today", at: Date.now() - 3_600_000, kind: "ok", topic: null, text: "Dziś", site: "Lipowa 5", checked: [], images: [] });
+      localStorage.setItem("kaczy.study.v1", JSON.stringify(raw));
+    }
+  });
+  await page.goto("/praca");
+  const main = page.getByTestId("site-home-main");
+  await expect(main).toHaveText("Zakończ dzień");
+  await main.click();
+  await expect(page.getByTestId("end-day")).toBeVisible();
+});
+
 // P0.4: rzadkie narzędzia schowane pod „Więcej narzędzi”, jedno stuknięcie je pokazuje.
 test("Budowa: narzędzia pod „Więcej narzędzi” @mobile", async ({ page }) => {
   await page.goto("/praca");

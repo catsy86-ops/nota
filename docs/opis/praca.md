@@ -1393,3 +1393,21 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 **Testy.** `e2e/guides.spec.ts` („podpowiedzi Pracy…”: arkusz z przycisku podpowiedzi, zamknięcie, karta, brak po przeładowaniu) i dotychczasowy test podpowiedzi Grafiku.
 
 **Commit.** `6e0015c0`, 2026-12-02.
+
+## Praca — główna akcja Budowy zależna od stanu (P1.1 planu Budowa i Dziennik, 2026-12-02)
+
+**Co robi.** Pod kartą budowy jest jeden duży przycisk z akcją „na teraz” i zdaniem, dlaczego ta:
+- rano bez wejścia i bez wpisów z dziś — „Zacznij dzień na Lipowa 5” (zapisuje wejście, od niego liczą się godziny);
+- w trakcie dnia — „Zrób zdjęcie” (aparat, zdjęcie jako wpis);
+- po 15:00 z wpisem z dziś albo po zapisanym wyjściu — „Zakończ dzień” (arkusz w 4 krokach);
+- gdy następny etap to „Zakrycie instalacji”, a punkty po podejściu nie mają zdjęcia — „3 punkty bez zdjęcia” (karta na segmencie Punkty).
+
+**Gdzie jest.** Reguły w czystej funkcji `src/lib/study/nextAction.ts` (`nextAction`, `pointsMissingPhoto`, `END_DAY_HOUR = 15`), przycisk w `src/components/study/SiteHome.tsx` (`site-home-main`, `data-kind`).
+
+**Jak działa.** Widok zbiera stan: godzinę, rekord wejścia/wyjścia z dziś (`entryCheck`, klucz `recordKey(id budowy, dzień)`), wpisy budowy z dziś, etapy karty (`siteStages`) i punkty ze zdjęciem (`latestPointPhotos`). Kolejność reguł: zdjęcia przed zakryciem (później nie da się ich zrobić) wygrywają, chyba że wyjście już zapisane; potem koniec dnia, potem początek, na końcu zdjęcie. Akcje idą istniejącymi drogami: `enterEntryCheck` z komunikatem „Zapisano wejście: …” (jak w podpowiedzi przy budowie), `requestJournalReport({ endDay: true })`, `requestCardSection("punkty")`. Bez nowych danych.
+
+**Ograniczenia.** Godzina liczona przy renderze — przycisk zmienia się po 15:00 dopiero przy następnym odświeżeniu widoku (np. nowy wpis, powrót na zakładkę). „Zrób zdjęcie” powtarza kafel „Zdjęcie” niżej — celowo: kafle trzymają stałe miejsca pod kciukiem, a główna akcja się zmienia.
+
+**Testy.** `src/lib/study/nextAction.test.ts` (7 przypadków: pory dnia, wyjście, zakrycie z odmianą „punkt/punkty/punktów”), `e2e/site-home.spec.ts` (zegar ustawiony na 7:00 i 16:00 przez `page.clock`), axe i tryb jednej ręki bez zmian.
+
+**Commit.** (uzupełnić)

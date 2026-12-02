@@ -43,9 +43,10 @@ describe("SiteOrderPanel — WhatsApp (U7)", () => {
     expect(features).toBe("noopener");
   });
 
-  it("bez kształtek do zamówienia przycisk jest wyłączony", () => {
+  it("bez kształtek do zamówienia nie ma przycisków wysyłki (P0.2)", () => {
     journal = [];
     render(<SiteOrderPanel site={site} />);
-    expect(screen.getByRole("button", { name: /WhatsApp/ })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: /WhatsApp/ })).toBeNull();
+    expect(screen.getByText(/Nic do zamówienia/)).toBeTruthy();
   });
 });
