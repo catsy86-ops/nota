@@ -1,5 +1,5 @@
 import { Activity, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Archive, ArchiveRestore, Copy, Wrench, ChevronDown, Clock, ClipboardCheck, FileText, KeyRound, ListFilter, MapPin, MessageSquare, Navigation, Package, PenLine, Phone, Send, Share2, Plus, Camera, PackageX } from "lucide-react";
+import { Archive, ArchiveRestore, BookOpen, Copy, Wrench, ChevronDown, Clock, ClipboardCheck, FileText, KeyRound, ListFilter, MapPin, MessageSquare, Navigation, Package, PenLine, Phone, Send, Share2, Plus, Camera, PackageX } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -48,6 +48,7 @@ import { PrintRoot } from "./PrintRoot";
 import { HandoverPaper } from "./HandoverPaper";
 import { SiteSignatureDialog } from "./SiteSignatureDialog";
 import { SavePatternDialog } from "./SavePatternDialog";
+import { SiteDiaryDialog } from "./SiteDiaryDialog";
 import { SitePackageExportDialog } from "./SitePackageDialogs";
 import { QuickLink } from "./QuickLink";
 import { DayHoursDialog } from "./DayHoursDialog";
@@ -99,6 +100,7 @@ export function SiteCardDialog({
   const [signOpen, setSignOpen] = useState(false);
   const [sendOpen, setSendOpen] = useState(false);
   const [patternOpen, setPatternOpen] = useState(false);
+  const [diaryOpen, setDiaryOpen] = useState(false);
   // B2.2: pięć segmentów zamiast kilkunastu paneli pod sobą; start tam, gdzie skończyłeś (`cardSection.ts`).
   const sections = useMemo(() => visibleSections(!!job), [job]);
   const [section, setSection] = useState<CardSection>("dzis");
@@ -460,6 +462,17 @@ export function SiteCardDialog({
                 >
                   <FileText className="mr-1.5 size-4" aria-hidden />{pdfBusy ? "Przygotowuję…" : "PDF protokołu"}
                 </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => setDiaryOpen(true)}
+                  disabled={site.count === 0}
+                  title="Wpisy dzień po dniu z osobami i miniaturami zdjęć, decyzje i roboty dodatkowe wyróżnione — cała budowa albo zakres dat"
+                  className="col-span-2 coarse:h-11"
+                  data-testid="site-diary-open"
+                >
+                  <BookOpen className="mr-1.5 size-4" aria-hidden />Dziennik budowy (PDF)
+                </Button>
+                <SiteDiaryDialog site={site} journal={study.journal} open={diaryOpen} onOpenChange={setDiaryOpen} />
                 <Button
                   variant="outline"
                   onClick={() => setSignOpen(true)}

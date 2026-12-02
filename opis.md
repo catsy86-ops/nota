@@ -240,6 +240,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Praca — serie zdjęć (P1.3 planu Budowa i Dziennik, 2026-12-02)
 - Praca — roboty dodatkowe i decyzje inwestora (P2.1, P2.2 planu Budowa i Dziennik, 2026-12-02)
 - Praca — historia zmian wpisu (P2.3 planu Budowa i Dziennik, 2026-12-02)
+- Praca — dziennik budowy w PDF (P2.4 planu Budowa i Dziennik, 2026-12-02)
 
 ### Osobiste: Ćwiczenia, Długi, Skarbiec — [`docs/opis/osobiste.md`](docs/opis/osobiste.md)
 

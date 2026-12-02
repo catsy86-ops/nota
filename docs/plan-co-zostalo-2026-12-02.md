@@ -27,7 +27,7 @@ Pliki referencyjne (nie plany): `adr.md`, `dane-*.md`, `GOTCHAS.md`, `komponenty
 |---|---|---|---|
 | A1 ✅ 2026-12-02 | Poprawki z przeglądu P0–P2 (2026-12-02), których nie zrobiono od razu: (1) „Cofnij” po „Usuń przykład” odtwarza wzorzec zamiast stanu sprzed usunięcia — zapamiętać paczkę budowy przed usunięciem albo zastąpić „Cofnij” potwierdzeniem, gdy przykład był zmieniany; (2) `removeDemoSite` usuwa w kilku transakcjach i zostawia rozliczenie, zlecenie i rejestr wejść — jedna transakcja i komplet danych budowy; (3) `SiteHome` drugi raz przegląda dziennik dla podpowiedzi „Zakończ dzień” (użyć `todayEntries`), `frequentShortages` bez `useMemo`. | M | (1) i (2) dotykają danych — test przed kodem |
 | A2 ✅ 2026-12-02 | P2.3 historia zmian wpisu (mapa `studyEntryVersions`, po 24 h, limit 5) | M | najpierw `docs/dane-wersje.md` |
-| A3 | P2.4 dziennik budowy w PDF (wspólny z `reportPdf`, SHA-256 w stopce) | M | |
+| A3 ✅ 2026-12-02 | P2.4 dziennik budowy w PDF (wspólny z `reportPdf`, SHA-256 w stopce) | M | |
 | A4 | P2.5 pary „przed i po” dla punktu | S | |
 | A5 | P2.6 pogoda we wpisie (domyślnie wyłączona, PB-2) | S | wysyła współrzędne — `security-reviewer` (CSP `connect-src`) |
 | A6 | P3.1 protokół próby wody, P3.2 c.o., kanalizacja i gaz jako formularz (`pressureTest.ts`) | M+M | |
@@ -51,6 +51,7 @@ Pliki referencyjne (nie plany): `adr.md`, `dane-*.md`, `GOTCHAS.md`, `komponenty
 | C2 | Pełny `vitest run` i pełne e2e. Niestabilne testy do poprawy albo poluzowania: `yjsStore.chunked` („porcje maleją”), `privateNotes.k7` (5 s pod pełnym obciążeniem), `debts-due:59` (workers=3), `searchNotes` (50 ms), `reminders-agenda` (@smoke równolegle), a11y „kalendarz — hydraulika” (kontrast przy „dziś”) | M |
 | C3 | Gałęzie dependabota na `origin` (npm-tydzień ×4, framer-motion 14, katex, react-day-picker 10, eslint-plugin-react-hooks, akcje, obraz push-server) — przegląd, scalenie zgodnych, przy nowych zależnościach agent `performance-engineer` i budżety w `e2e/bundle.spec.ts` | M |
 | C4 | Plan długu technicznego, Faza 3: clean-code w nowych modułach Pracy (`dayStrip`, `nextAction`, `photoSeries`, `extraWorks`, `demoSite*`) | M |
+| C6 | **Budżet wejściowego JS przekroczony o ~130 B** (512 128 B > 500 KiB; było już na `789345dc` — zmiany A1–A3 nic nie dodały do paczki startowej). Decyzja właściciela: próg w górę albo odchudzenie `index` | S |
 | C5 | Push `wip/mobile-fala1` i scalenie do `master` po zielonym C2 | S |
 
 ## 2. Czeka na datę

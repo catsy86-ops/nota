@@ -1495,4 +1495,21 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Testy.** `src/lib/study/entryVersions.test.ts` (reguła 24 h, `added`, limit, czyszczenie), `src/lib/study/entryVersions.store.test.ts` (jeden zapis, 5 najnowszych, usunięcie budowy i „Cofnij”), `src/lib/docMapsInventory.test.ts` (kategoria nowej mapy), `e2e/journal-versions.spec.ts` (poprawka w arkuszu, znacznik, rozwinięcie, axe).
 
-**Commit.** następny po `ab7988f5`, 2026-12-02.
+**Commit.** `238da13c`, 2026-12-02.
+
+## Praca — dziennik budowy w PDF (P2.4 planu Budowa i Dziennik, 2026-12-02)
+
+**Co robi.** Karta budowy → Papiery → „Dziennik budowy (PDF)”: okno z zakresem dni (domyślnie cała budowa), przełącznikiem „Miniatury zdjęć” i podsumowaniem („1.12.2026 – 3.12.2026: 3 dni, 3 wpisy, 0 zdjęć”). PDF ma nagłówek firmy, budowę z adresem i inwestorem, okres i liczby, a potem dzień po dniu: data z dniem tygodnia, osoby (autorzy wpisów), wpisy z godziną i rodzajem, szczegóły (kształtki, rury, próba, rozwiązanie problemu) i miniatury zdjęć 4 w rzędzie. Decyzje inwestora i roboty dodatkowe (kwota i sposób akceptacji) są pogrubione. W stopce każdej strony jest odcisk dokumentu, a pod nagłówkiem zastrzeżenie, że to dziennik wykonawcy, nie dziennik budowy z Prawa budowlanego.
+
+**Gdzie jest.** Model `src/lib/study/siteDiary.ts` (`buildSiteDiary`, `DIARY_NOTICE`, `diaryFingerprintSource`), PDF `src/lib/study/siteDiaryPdf.ts` (`buildSiteDiaryPdf`, `siteDiaryPdfName`), miniatury `PdfWriter.thumbnails` w `pdfWriter.ts`, okno `src/components/study/SiteDiaryDialog.tsx` (`DIARY_PDF_PHOTOS_MAX`), przycisk w `SiteCardDialog.tsx`.
+
+**Jak działa.** `buildSiteDiary` to czysta funkcja na wpisach budowy (`entrySiteId`) w zakresie dni `dayKey` — wspólny `PdfWriter` z raportem dnia (`reportPdf`) i protokołem, ta sama czcionka i numeracja stron. Odcisk SHA-256 jak w B4.4: liczony z `diaryFingerprintSource` (model dziennika z kluczami zdjęć i nazwą firmy), zapisany w `fingerprintStore` jako „dziennik budowy”, więc Ustawienia → sprawdzanie odcisku go rozpoznają. Generator, czcionki i odcisk ładują się dopiero przy „Utwórz PDF” (`import()`), więc nic nie trafia do paczki startowej. Udostępnianie jak przy protokole (`sharePdf`: arkusz systemowy albo pobranie).
+
+**Ograniczenia i pułapki.**
+- Najwyżej 80 miniatur w jednym pliku (`DIARY_PDF_PHOTOS_MAX`); przy więcej komunikat po zapisie radzi zawęzić daty albo wziąć paczkę ZIP.
+- Zdjęcia, których bajty jeszcze nie dotarły z innego urządzenia, są pomijane bez komunikatu.
+- Wersje wpisów (P2.3) nie trafiają do PDF — dziennik pokazuje treść aktualną.
+
+**Testy.** `src/lib/study/siteDiary.test.ts` (dni i zakres, osoby, szczegóły, wyróżnienia; PDF na atrapie jsPDF: nagłówek, zastrzeżenie, miniatury, stopka), `e2e/site-diary-pdf.spec.ts` (zakres i walidacja dat, podsumowanie, axe okna, pobrany plik `%PDF-`).
+
+**Commit.** następny po `238da13c`, 2026-12-02.

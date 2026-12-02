@@ -200,6 +200,34 @@ export class PdfWriter {
     if (slot % 2 === 1) this.y += cellH + 4;
   }
 
+  /** Miniatury 4 w rzędzie z krótkim podpisem (P2.4 dziennik budowy); rząd nie dzieli się między strony. */
+  thumbnails(list: PdfPhoto[]) {
+    const { doc } = this;
+    const cols = 4, gapX = 3;
+    const colW = (CONTENT_W - gapX * (cols - 1)) / cols;
+    const imgH = colW * 0.75, cellH = imgH + 5;
+    list.forEach((p, i) => {
+      const col = i % cols;
+      if (col === 0) this.ensure(cellH + 1);
+      const x = MARGIN + col * (colW + gapX);
+      try {
+        const props = doc.getImageProperties(p.dataUrl);
+        const ratio = props.height / props.width;
+        let w = colW, h = colW * ratio;
+        if (h > imgH) { h = imgH; w = h / ratio; }
+        doc.addImage(p.dataUrl, x, this.y, w, h);
+      } catch {
+        doc.setFont(FONT_ID, "normal");
+        doc.setFontSize(PDF_TYPE.small);
+        doc.text("(brak zdjęcia)", x, this.y + 4);
+      }
+      doc.setFont(FONT_ID, "normal");
+      doc.setFontSize(PDF_TYPE.small);
+      if (p.caption) doc.text(doc.splitTextToSize(p.caption, colW)[0] as string, x, this.y + imgH + 3.5);
+      if (col === cols - 1 || i === list.length - 1) this.y += cellH + 1;
+    });
+  }
+
   /**
    * Pola na podpisy na końcu dokumentu. `signed` (P2.4) wstawia obraz podpisu nad drugą linią
    * z imieniem i datą pod spodem; bez niego obie linie zostają puste do podpisu długopisem.
