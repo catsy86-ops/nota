@@ -891,7 +891,7 @@ Testy dopisane w miejscach o znaczeniu: granice pól przy czyszczeniu danych z i
 
 **Testy.** Pięć plików `*.mutation.test.ts` (ok. 110 przypadków), zielone w zwykłym `npm test`.
 
-**Commit.** (uzupełnić)
+**Commit.** `28934ab7`, 2026-12-02.
 
 ## Wydajność — pomiar trzymania działów w `<Activity>` (Plan-nowy 3.5, 2026-12-02)
 
@@ -915,4 +915,4 @@ Sterta z notatkami 29,4 MB, po przejściu wszystkich działów 35,2 MB.
 
 **Ograniczenia.** Emulacja na komputerze, nie telefon; ujemne różnice pamięci przy otwartym dziale to szum odśmiecania. Pomiar na prawdziwym telefonie zostaje w ręcznym QA.
 
-**Commit.** (uzupełnić)
+**Commit.** `65ae65e7`, 2026-12-02.

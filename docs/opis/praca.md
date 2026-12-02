@@ -1352,7 +1352,7 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Testy.** `e2e/site-home.spec.ts` („Dodaj pierwszą budowę” zakłada ją i pokazuje na Budowie), `e2e/site-order.spec.ts` (po zamówieniu przyciski znikają).
 
-**Commit.** (uzupełnić)
+**Commit.** `3842b329`, 2026-12-02.
 
 ## Praca — „Więcej narzędzi” na Budowie (P0.4 planu Budowa i Dziennik, decyzja PR-1, 2026-12-02)
 
@@ -1366,7 +1366,7 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Testy.** `e2e/site-home.spec.ts` („narzędzia pod Więcej narzędzi”); `calculators`, `guides`, `study` zielone bez zmian.
 
-**Commit.** (uzupełnić)
+**Commit.** `e39a9bc0`, 2026-12-02.
 
 ## Praca — spójne nazwy akcji (P0.5 planu Budowa i Dziennik, 2026-12-02)
 
@@ -1378,7 +1378,7 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Testy.** e2e zakładające budowy i zlecenia (`site-new`, `jobs`, `quote`, `invoice`, `site-patterns`, `entry-check`, `nested-cards`, `today-receivables`) — 24/24.
 
-**Commit.** (uzupełnić)
+**Commit.** `17e255f3`, 2026-12-02.
 
 ## Praca — podpowiedzi przy pierwszym użyciu (P0.6 planu Budowa i Dziennik, 2026-12-02)
 
@@ -1392,4 +1392,4 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Testy.** `e2e/guides.spec.ts` („podpowiedzi Pracy…”: arkusz z przycisku podpowiedzi, zamknięcie, karta, brak po przeładowaniu) i dotychczasowy test podpowiedzi Grafiku.
 
-**Commit.** (uzupełnić)
+**Commit.** `6e0015c0`, 2026-12-02.
