@@ -1,5 +1,5 @@
 /**
- * Drugi kanał wykrywania cofnięcia i cenzury przekaźnika (S2.3, `docs/plan-wiadomosci-i-cofniecia.md` §2.3).
+ * Drugi kanał wykrywania cofnięcia i cenzury przekaźnika (S2.3, `docs-zrobione/plan-wiadomosci-i-cofniecia.md` §2.3).
  * Urządzenia, które widzą się bezpośrednio, rozgłaszają w awareness głowę pokoju, jaką ostatnio podał im
  * przekaźnik: `relay: { epoch, last, u }` (`u` — skrót adresu serwera, porównujemy tylko ten sam serwer).
  *

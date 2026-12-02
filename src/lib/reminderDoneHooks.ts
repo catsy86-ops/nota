@@ -2,7 +2,7 @@ import type { Note } from "@/lib/types/note";
 import { EXERCISE_LABEL } from "@/lib/exerciseLabel";
 
 /**
- * Wspólny punkt „po Gotowe” (C1.4, `docs/plan-zgodnosc-i-obieg.md` §2.4) dla kafla terminu i akcji z powiadomienia (także
+ * Wspólny punkt „po Gotowe” (C1.4, `docs-zrobione/plan-zgodnosc-i-obieg.md` §2.4) dla kafla terminu i akcji z powiadomienia (także
  * natywnego — idzie tą samą drogą). Rozdziela po etykiecie i ładuje dział leniwie, więc paczka startowa nie rośnie.
  * Wołać **po** zapisaniu łatki „Gotowe”; zwraca cofnięcie skutków albo nic.
  */

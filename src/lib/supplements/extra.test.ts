@@ -3,7 +3,7 @@ import * as Y from "yjs";
 import { createYSupplements } from "./ySupplements";
 import { SUPPLEMENT_ENTRY_V } from "./model";
 
-// Z-17.3 (`docs/plan-zgodnosc-i-obieg.md` §1.6, pozycja 2): nieznane pole odżywki przeżywa edycję.
+// Z-17.3 (`docs-zrobione/plan-zgodnosc-i-obieg.md` §1.6, pozycja 2): nieznane pole odżywki przeżywa edycję.
 
 const raw = (id: string, over: Record<string, unknown> = {}) =>
   ({ id, name: "Magnez", dose: "1 tabl.", when: "rano", created: 1, brandUrl: "x", ...over });

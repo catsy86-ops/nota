@@ -1,5 +1,7 @@
 # Stan planów z 15 i 17 listopada 2026
 
+> **NIEAKTUALNE od 2026-12-02** — plan wykonania w `docs/plan-co-zostalo-2026-12-02.md`.
+
 > **Data sprawdzenia:** 2026-11-20, gałąź `wip/mobile-fala1`, HEAD `9f6dcacd`.
 > **Źródła, w tej kolejności:** linie „Status” w planach, `git log --all`, `opis.md`, obecność plików i funkcji w `src/` (Grep). Testów ani builda nie uruchamiano. Status „zrobione” bez hasha znaczy, że kod jest, ale żaden commit nie wymienia numeru punktu.
 > **Statusy:** ✅ zrobione · ◐ częściowo · ✗ nie zrobione · ⏸ odłożone albo czeka na decyzję lub właściciela.

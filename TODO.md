@@ -1,5 +1,7 @@
 # TODO
 
+> **Plan tego, co zostało (2026-12-02):** `docs/plan-co-zostalo-2026-12-02.md`. Zrobione plany są w `docs-zrobione/`.
+
 Otwarte pytania i zadania odłożone na później. Źródło: plan Praca (`docs-zrobione/plan-praca-2026-10-24.md`) i sesje z 2026-10-25.
 
 ## Do decyzji właściciela
@@ -22,12 +24,12 @@ Otwarte pytania i zadania odłożone na później. Źródło: plan Praca (`docs-
 - **Test `reminders-agenda.spec.ts` (@smoke)** pada przy równoległym uruchamianiu (2–4 workery): po zapisie z paska nowej notatki zostają dwa przyciski „Zapisz” (strict mode) albo `page.goto` przekracza czas. Sprawdzone 2026-11-12 także na commicie sprzed zmian siatki (fa58e35b) — to nie regresja; w izolacji przechodzi.
 - **Test `a11y` „kalendarz — hydraulika”** nie przechodzi (kontrast przy „dziś”, znany problem).
 
-## Plan rozwoju i dopracowania (2026-11-03) — szczegóły w `Plan-nowy.md`
+## Plan rozwoju i dopracowania (2026-11-03) — szczegóły w `docs-zrobione/Plan-nowy.md`
 
-- [x] Ustalenia agentów w `Plan-nowy.md` §10: wpisane inwentarz ×2, bezpieczeństwo, wydajność i kolejność (§10.5); raporty architektury, testów i UX/a11y nie zostały zapisane i nie da się ich odtworzyć — zamknięte jako nieaktualne (Cykle 1–3 zrobione, 2026-11-30).
+- [x] Ustalenia agentów w `docs-zrobione/Plan-nowy.md` §10: wpisane inwentarz ×2, bezpieczeństwo, wydajność i kolejność (§10.5); raporty architektury, testów i UX/a11y nie zostały zapisane i nie da się ich odtworzyć — zamknięte jako nieaktualne (Cykle 1–3 zrobione, 2026-11-30).
 - [x] Cykl 1 — porządek (zrobiony 2026-11-03, z CSP egzekwowanym): Status w planach Notatek/Ustawień/Powłoki, chwiejne testy ✅, `npm run check` ✅ (3 min), test zgodności danych ze starszą wersją ✅, zapas paczki ≥ 20 KB, porządek gałęzi, próg w CLAUDE.md
 - [x] Cykl 2 — działy bez decyzji (zweryfikowane w kodzie 2026-11-12: Skrzynka, Dziś, Terminy, Kalendarz/Grafik/Praca i Ćwiczenia bez otwartych punktów, które da się zrobić bez decyzji lub telefonu). Zostają: Dziś 3.4 (czeka na D-3), Skarbiec 3.3 (szyfrowane pliki, L, po przeglądzie bezpieczeństwa), G4.1 (push, hosting), P4.6 i P4.1/P4.4 (źródła od właściciela), cele dotyku 44 px i paleta w kontekście notatki (niesprawdzone)
-- [x] Cykl 3 — architektura i wydajność: 3.1–3.4 i 3.6 zrobione (2026-11-12, stan w `Plan-nowy.md` §5); 3.5 (`<Activity>`) czeka na pomiar pamięci na telefonie — przeniesione do Cyklu 4
+- [x] Cykl 3 — architektura i wydajność: 3.1–3.4 i 3.6 zrobione (2026-11-12, stan w `docs-zrobione/Plan-nowy.md` §5); 3.5 (`<Activity>`) czeka na pomiar pamięci na telefonie — przeniesione do Cyklu 4
 - [ ] Cykl 4 — telefon: pomiar pamięci pod `<Activity>` (3.5), jedna sesja QA (H4.2, H6.1, H6.2, Długi Etap 5, Wygląd Faza 8, motywy, udostępnianie 5.3, DWG, Terminy 3.2, Skrzynka 2.5); wdrożenie push po decyzji o hostingu
 - [ ] **KSeF Etap 2 (odłożone 2026-11-12 decyzją właściciela):** osobny `ksef-server/` (token KSeF tylko po stronie serwera, kolejka dosłania, status po hashu). Wymaga decyzji o hostingu i tokenu testowego KSeF; przed startem sprawdzić w Dz.U., czy kary KSeF odroczono do 2028. Szczegóły: `docs/ksef-integracja-2026-11-11.md`. Etap 1 (wystawianie, PDF z QR, korekty, zaszyfrowany eksport) zrobiony.
 - [x] Decyzje właściciela (2026-11-30, wg rekomendacji): D-3 = nie (Dziś 3.4 wypada); „Gotowe” na serii przesuwa na następne wystąpienie (koniec serii tylko przez „Zakończ serię”); „Mój N” = dodać „Zapisz bieżący”; S-1 = nowa nazwa pokoju z PBKDF2 + okres przejściowy; D-F1…D-F3, D-W1, D-X1 potwierdzone; C-4 zaakceptowane bez zmian. Wcześniej rozstrzygnięte/zrobione: H-1 (domyślnie „Z auta”), K-4 (K3.6 zrobione), P0.2, C-1, KR-4, Skarbiec 1.2 cz. 2 (K0–K7), hosting (nie teraz, 23.11). Otwarte zostają tylko H-6 (odłożone) i D-Z1 (po pomiarze Z-17.9).
@@ -54,7 +56,7 @@ Otwarte pytania i zadania odłożone na później. Źródło: plan Praca (`docs-
 - [ ] Ręczne QA telefonu po zmianach z 29.11 (menu dolne PWA, Skarbiec K7).
 
 ### Kod do zrobienia
-- [ ] **C5.1** Health Connect: w kodzie zrobione (wtyczka, manifest, polityka, blok w Trening; `docs/plan-zdrowie-c51.md`). Zostaje budowa APK (`npm run build:android`) i próba na telefonie: zgoda, kroki, tętno, „Zapomnij dane”.
+- [ ] **C5.1** Health Connect: w kodzie zrobione (wtyczka, manifest, polityka, blok w Trening; `docs-zrobione/plan-zdrowie-c51.md`). Zostaje budowa APK (`npm run build:android`) i próba na telefonie: zgoda, kroki, tętno, „Zapomnij dane”.
 - [ ] **Skarbiec 3.3** (szyfrowane obrazy i załączniki) — po K6.3.
 - [x] **W0.1:** arkusz przeglądu w `docs/wyglad-przeglad/README.md` (12 ekranów, Zeszyt jasny, telefon; 29.11). Wnioski do planu wyglądu: dwa wzorce przełączników, ucięty pasek zakładek Pracy i chipy Grafiku, ucięta podpowiedź terminu w edytorze.
 - [x] Zestaw zbieżności notatek: część 2 (2026-11-30, `convergence.notes2.prop.test.ts`) — sesje edycji, przypomnienia, właściwości, skarbiec w dokumencie, `mergeSyncState`; bez błędów. Zostaje tylko skarbiec z prawdziwym `privateNotes` na dwóch telefonach (razem z K8).

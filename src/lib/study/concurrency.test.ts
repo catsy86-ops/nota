@@ -7,7 +7,7 @@ import { createYInvoices, sha256Hex, type InvoiceRecord } from "@/lib/ksef/yInvo
 import type { Invoice } from "@/lib/ksef/invoice";
 
 /**
- * Z-11 (`docs/zlecenia-fable-2026-11-15.md`): Praca na dwóch telefonach bez łączności, potem wymiana w obie strony.
+ * Z-11 (`docs-zrobione/zlecenia-fable-2026-11-15.md`): Praca na dwóch telefonach bez łączności, potem wymiana w obie strony.
  * Punkt 5 (dowolna kolejność i powtórzenia dostarczania dają ten sam `dump()`) sprawdza zestaw zbieżności
  * (`convergence.prop.test.ts`); tu przypadki nazwane w zleceniu.
  */

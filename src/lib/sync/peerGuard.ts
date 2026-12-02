@@ -1,5 +1,5 @@
 /**
- * Strażnik wiadomości od urządzeń przez WebRTC (S2.5, Z-15.5, `docs/plan-wiadomosci-i-cofniecia.md` §1.4–§1.5).
+ * Strażnik wiadomości od urządzeń przez WebRTC (S2.5, Z-15.5, `docs-zrobione/plan-wiadomosci-i-cofniecia.md` §1.4–§1.5).
  *
  * Czyta tylko długość i dwa pierwsze bajty wiadomości `y-webrtc` — niczego nie dekoduje. Wiadomości synchronizacji
  * nie wolno pominąć (pominięta aktualizacja Yjs zatrzymuje wszystkie późniejsze od tego klienta), więc dla nich wynik

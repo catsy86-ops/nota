@@ -10,7 +10,7 @@ Problem nie polega więc na brakujących funkcjach. Problemy są cztery:
 
 | # | Problem | Dowód w kodzie |
 |---|---|---|
-| D1 | **Nic nie sprawdzono w terenie.** Dyktowanie na urządzeniu, tekst na żywo i EXIF z galerii nie przeszły próby na telefonie. Nie wiadomo, których funkcji używasz, a których nie. | `Plan-nowy.md` Cykl 4, status planu z 29.10 |
+| D1 | **Nic nie sprawdzono w terenie.** Dyktowanie na urządzeniu, tekst na żywo i EXIF z galerii nie przeszły próby na telefonie. Nie wiadomo, których funkcji używasz, a których nie. | `docs-zrobione/Plan-nowy.md` Cykl 4, status planu z 29.10 |
 | D2 | **Karta budowy jest przeładowana.** Jedno okno ma do 14 paneli jeden pod drugim: rozliczenie, etapy, punkty, braki, usterki, materiał, godziny, zamówienia, dokumenty, serwis, miejsce na dysku. Do zamówień trzeba przewinąć przez wszystko inne. | `SiteCardDialog.tsx:293-474` |
 | D3 | **Nie ma przepływu dnia.** Elementy dnia działają osobno: „Jesteś przy budowie”, godziny, plan na dziś, przypomnienie o raporcie, zamówienie i kopia. Koniec dnia to 4–5 osobnych miejsc. Zakładka Praca otwiera się na zakładkach nauki (Quiz, Tablica, Lista), a Dziennik jest dopiero czwarty. | `StudyView.tsx:292-297`, `DailyReportNudge.tsx`, `SiteArrivalPrompt.tsx` |
 | D4 | **Dług w miejscach codziennych.** Kształtki zajmują 4 stuknięcia (cel: 3). `JournalEntrySheet.tsx` ma 973 linie, a `SiteCardDialog.tsx` 563. Jest cykl typów `sites.ts` ↔ `yStudy.ts`. Migracja `data.ts` ma 59% pokrycia. Starsze wersje aplikacji nie widzą wpisów zapisanych jako mapa pól, a aplikacja o tym nie ostrzega. | `docs/TECH-DEBT.md:10-15`, `opis.md` („Zgodność”) |
@@ -113,7 +113,7 @@ Przed kodem: skill `frontend-design`. Po kodzie: `refactoring-ui` i `ux-heuristi
 | B5.3 | ✅ **(2026-11-11; Dziennik 570 → 203 ms, INP p75 592 → 216 ms, pamięć 39 → 32 MB)** **`<Activity>` z React 19.2 dla zakładek Pracy.** Quiz i oś zachowują stan i przewinięcie bez `forceMount` i ukrywania przez CSS. | Pomiar pamięci na telefonie bez regresji | 1 | S |
 | B5.4 | ❌ **Odrzucone po próbie (2026-11-11, `docs/PERFORMANCE.md`): Dziennik wywraca się z Compilerem, build +40%, precache +86 KB.** **React Compiler 1.0** na Pracy (próba na osobnej gałęzi). Wymaga `@vitejs/plugin-react` z Babel zamiast SWC. | Zysk INP ≥ 15%, paczka + ≤ 2 KB, build ≤ +20%. Decyzja **B-8** | 1 | M |
 | B5.5 | ✅ **(2026-11-11: pomiar nie uzasadnił OPFS; zrobiona miniatura obok oryginału — drugi krok z B-7)** **Zdjęcia w OPFS** (Origin Private File System w Workerze) zamiast blobów w IndexedDB, z migracją w tle i powrotem do IndexedDB. | Tylko gdy B0.2 lub B0.4 pokażą wolne miniatury albo problemy z miejscem przy > 1 000 zdjęć. Decyzja **B-7** | 2 | L |
-| B5.6 | ✅ **(2026-11-11; pierwsze zapytanie 445 → 229 ms)** | **Indeks wyszukiwania (B2.5) w Workerze** razem z Cyklem 3.2 z `Plan-nowy.md`. | Budowanie indeksu > 100 ms na telefonie | 1 | M |
+| B5.6 | ✅ **(2026-11-11; pierwsze zapytanie 445 → 229 ms)** | **Indeks wyszukiwania (B2.5) w Workerze** razem z Cyklem 3.2 z `docs-zrobione/Plan-nowy.md`. | Budowanie indeksu > 100 ms na telefonie | 1 | M |
 
 ## Faza 6: Nauka (bez zmian w zakresie)
 

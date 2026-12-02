@@ -5,7 +5,7 @@ import type { ReminderRepeat, RepeatRule } from "@/lib/reminderRepeat";
 import { KIND_SIGN, personKey, type DebtEntry } from "./model";
 
 /**
- * Raty (L2.1, DL-1: jedna seria; `docs/plan-zgodnosc-i-obieg.md` §2.2). Plan wisi na wpisie pożyczki i nie trzyma
+ * Raty (L2.1, DL-1: jedna seria; `docs-zrobione/plan-zgodnosc-i-obieg.md` §2.2). Plan wisi na wpisie pożyczki i nie trzyma
  * ani kwoty, ani notatki: kwota to `amount` wpisu, notatka — `dueNoteId` wpisu. Stan rat jest wyprowadzany ze spłat
  * (`allocate`), nie liczony licznikiem — spłata ręczna, częściowa, nadpłata i usunięcie spłaty działają same.
  */

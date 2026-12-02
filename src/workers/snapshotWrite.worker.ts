@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 /**
- * Zapis pliku kopii dziennej w OPFS przez `createSyncAccessHandle` (Q1.4, `docs/plan-dane-lokalne.md` §1.4) — dla
+ * Zapis pliku kopii dziennej w OPFS przez `createSyncAccessHandle` (Q1.4, `docs-zrobione/plan-dane-lokalne.md` §1.4) — dla
  * przeglądarek bez `createWritable` w wątku strony (Safari). Plik jest nowy (dzisiejszego nie było albo był uszkodzony),
  * a strona po zapisie czyta go i sprawdza skrót, więc przerwany zapis kończy się plikiem „uszkodzona”, nie cichą stratą.
  */

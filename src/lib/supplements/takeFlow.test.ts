@@ -7,7 +7,7 @@ import { localDayKey } from "@/lib/dayDone";
 import { addDaysToKey } from "@/lib/week";
 import type { Note } from "@/lib/types/note";
 
-// C1.4 (`docs/plan-zgodnosc-i-obieg.md` §2.4): odhaczenie odżywki ↔ „Gotowe” na jej przypomnieniu.
+// C1.4 (`docs-zrobione/plan-zgodnosc-i-obieg.md` §2.4): odhaczenie odżywki ↔ „Gotowe” na jej przypomnieniu.
 
 const NOW = new Date(2026, 10, 18, 9, 0).getTime();
 const TODAY = localDayKey(new Date(NOW));

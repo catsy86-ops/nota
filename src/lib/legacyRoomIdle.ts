@@ -2,7 +2,7 @@ import { SYNC } from "@/lib/storage/names";
 /**
  * Zgodność ze starszą wersją (U-3, plan Ustawień 2.6): po 30 dniach bez urządzenia w starym pokoju
  * przełącznik wyłącza się sam. Zapisujemy start (włączenie) i ostatnie pojawienie się urządzenia.
- * Twardy koniec po 90 dniach od włączenia (S2.6, `docs/plan-wymiana-kodu.md` §2.4) — także wtedy, gdy stare
+ * Twardy koniec po 90 dniach od włączenia (S2.6, `docs-zrobione/plan-wymiana-kodu.md` §2.4) — także wtedy, gdy stare
  * urządzenie wciąż się pojawia; ponowne włączenie przełącznika startuje licznik od nowa.
  */
 export const LEGACY_IDLE_MS = 30 * 24 * 60 * 60 * 1000;

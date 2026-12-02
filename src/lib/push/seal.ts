@@ -1,7 +1,7 @@
 import type { PushItem } from "./schedule";
 
 /**
- * Treść przypomnień niewidoczna dla serwera powiadomień (S3.1, `docs/plan-powiadomienia.md` §1).
+ * Treść przypomnień niewidoczna dla serwera powiadomień (S3.1, `docs-zrobione/plan-powiadomienia.md` §1).
  * Serwer dostaje `{ v: 1, key, at, enc }`: losowy `key`, jawną chwilę `at` i szyfrogram AES-256-GCM tekstu
  * `{"k","t","b","u","s"}` dopełnionego spacjami do wielokrotności 256 bajtów. Odszyfrowuje service worker
  * (`public/sw-notifications.js`) kluczem z tej samej bazy IndexedDB.

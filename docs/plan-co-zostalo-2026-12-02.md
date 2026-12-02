@@ -1,0 +1,94 @@
+# Co zostało do zrobienia — plan od 2026-12-02
+
+> **Zastępuje** `docs-zrobione/plan-reszta-2026-11-26.md`, `docs-zrobione/plan-co-zostalo-2026-11-25.md` i `docs-zrobione/stan-planow-2026-11-15-i-17.md`.
+> **Źródła:** tabele planów, `git log` (numery punktów w commitach), `TODO.md`, przegląd kodu z 2026-12-02. Plany z zrobionym kodem są w `docs-zrobione/` (spis: `docs-zrobione/README.md`).
+> **Rozmiar:** S — do 1 h, M — pół dnia, L — dzień i więcej. Każdy punkt kończy się tak: Vitest, typecheck i lint, e2e zmienionego działu, wpis w `docs/opis/` i commit.
+> **Stan gałęzi:** `wip/mobile-fala1`, HEAD po commicie z tym plikiem; `master` = `origin` = `9c9fc4f3`.
+
+## Plany, które zostają w `docs/`
+
+| Plan | Co w nim otwarte |
+|---|---|
+| `plan-praca-budowa-dziennik-2026-12-01.md` | P2.3–P2.6, P3.1–P3.4, P4.1–P4.3, P5.1–P5.5 (P0, P1, P2.1, P2.2 zrobione) |
+| `plan-motywy-15-2026-12-01.md` | Faza 8 (8.1 pełny przebieg, 8.2–8.4) |
+| `plan-praca-2026-11-15.md` | R2.4 (kod); R2.3 i R4.2 czekają na liczby z telefonu |
+| `plan-warstwa-wizualna-2026-11-15.md` | W7.4 dla Długów (ocena z danymi), zrzuty `@visual` formularzy z `Field` |
+| `plan-skarbiec-krypto-2026-11-15.md`, `plan-skarbiec-2026-10-25.md` | K6.3, potem Skarbiec 3.3 (szyfrowane pliki) |
+| `plan-ksef-etap2.md` | cały Etap 2 (kod jeszcze nie powstał) |
+| `REMOVE-TECHNICAL-DEBT-PLAN.md` | Faza 3 (clean-code w nowych modułach Pracy), próg paczki w rejestrze długu |
+
+Pliki referencyjne (nie plany): `adr.md`, `dane-*.md`, `GOTCHAS.md`, `komponenty.md`, `model-zagrozen.md`, `PERFORMANCE.md`, `praca-mapa-funkcji.md`, `qa-praca-telefon.md`, `TECH-DEBT.md`, `TESTING.md`, `typografia.md`, `wyglad.md` i pozostałe.
+
+## 1. Kod bez blokad (kolejność wykonania)
+
+### Fala A — Praca: dziennik budowy (`plan-praca-budowa-dziennik-2026-12-01.md`)
+
+| Punkt | Co | Rozmiar | Uwagi |
+|---|---|---|---|
+| A1 | Poprawki z przeglądu P0–P2 (2026-12-02), których nie zrobiono od razu: (1) „Cofnij” po „Usuń przykład” odtwarza wzorzec zamiast stanu sprzed usunięcia — zapamiętać paczkę budowy przed usunięciem albo zastąpić „Cofnij” potwierdzeniem, gdy przykład był zmieniany; (2) `removeDemoSite` usuwa w kilku transakcjach i zostawia rozliczenie, zlecenie i rejestr wejść — jedna transakcja i komplet danych budowy; (3) `SiteHome` drugi raz przegląda dziennik dla podpowiedzi „Zakończ dzień” (użyć `todayEntries`), `frequentShortages` bez `useMemo`. | M | (1) i (2) dotykają danych — test przed kodem |
+| A2 | P2.3 historia zmian wpisu (pole `versions`, po 24 h, limit 5) | M | najpierw `docs/dane-wersje.md` |
+| A3 | P2.4 dziennik budowy w PDF (wspólny z `reportPdf`, SHA-256 w stopce) | M | |
+| A4 | P2.5 pary „przed i po” dla punktu | S | |
+| A5 | P2.6 pogoda we wpisie (domyślnie wyłączona, PB-2) | S | wysyła współrzędne — `security-reviewer` (CSP `connect-src`) |
+| A6 | P3.1 protokół próby wody, P3.2 c.o., kanalizacja i gaz jako formularz (`pressureTest.ts`) | M+M | |
+| A7 | P3.3 lista kontrolna przed odbiorem, P3.4 odbiór częściowy | S+S | |
+| A8 | P4.1 filtry osi, P4.2 historia punktu, P4.3 kalendarz budowy | M+S+S | |
+| A9 | P5.1 `workday.spec.ts`, P5.2 axe nowych ekranów, P5.5 opis | M | zamyka plan |
+
+### Fala B — drobne z innych planów
+
+| Punkt | Co | Rozmiar |
+|---|---|---|
+| B1 | R2.4: „Funkcje próbne” w Ustawieniach — wspólny przełącznik dla NFC, podsumowania AI i poziomicy, domyślnie wyłączony | M |
+| B2 | Zrzuty `@visual` formularzy z `Field` (żaden obecny zrzut ich nie obejmuje); kadr `praca-wycena` bez przewijania | S |
+| B3 | W7.4 Długi: ocena na danych (lista osób i wpisów) — dwie kolumny tylko wtedy, gdy widać puste miejsce | S |
+
+### Fala C — styl i jakość
+
+| Punkt | Co | Rozmiar |
+|---|---|---|
+| C1 | Style Faza 8: pełne `a11y.spec.ts` 15 × 2 (8.1), zrzuty `@visual` nowych stylów do przeglądu (8.2 — usuwać PNG, nie polegać na `--update-snapshots`), klatki Pixel 7 dla ruchomych teł (8.3) | M |
+| C2 | Pełny `vitest run` i pełne e2e. Niestabilne testy do poprawy albo poluzowania: `yjsStore.chunked` („porcje maleją”), `privateNotes.k7` (5 s pod pełnym obciążeniem), `debts-due:59` (workers=3), `searchNotes` (50 ms), `reminders-agenda` (@smoke równolegle), a11y „kalendarz — hydraulika” (kontrast przy „dziś”) | M |
+| C3 | Gałęzie dependabota na `origin` (npm-tydzień ×4, framer-motion 14, katex, react-day-picker 10, eslint-plugin-react-hooks, akcje, obraz push-server) — przegląd, scalenie zgodnych, przy nowych zależnościach agent `performance-engineer` i budżety w `e2e/bundle.spec.ts` | M |
+| C4 | Plan długu technicznego, Faza 3: clean-code w nowych modułach Pracy (`dayStrip`, `nextAction`, `photoSeries`, `extraWorks`, `demoSite*`) | M |
+| C5 | Push `wip/mobile-fala1` i scalenie do `master` po zielonym C2 | S |
+
+## 2. Czeka na datę
+
+| Kiedy | Co |
+|---|---|
+| ~2026-12-20 (30 dni od K0 i D4.1) | Skarbiec K6.3 (załączniki — interfejs), potem Skarbiec 3.3 (szyfrowane obrazy i załączniki, L, `security-reviewer` przed i po) |
+
+## 3. Czeka na właściciela
+
+| Co | Odblokowuje |
+|---|---|
+| Token testowy KSeF, testowy NIP, faktura XML; uruchomienie `ksef-server/scripts/smoke.mjs` | E2.0 → E2.1–E2.6 (`plan-ksef-etap2.md`) |
+| D-K3 i F-11 u księgowej | E2.x |
+| Budowa APK (`npm run build:android`) i próba: Health Connect (C5.1), etykieta ze zdjęcia (C4.5) | zamknięcie C5.1 i C4.5 |
+| Ręczne QA telefonu: zmiany z 29.11 (menu dolne PWA, Skarbiec K7), Praca P1–P3 (P5.4, `docs/qa-praca-telefon.md`), style (8.4) | zamknięcie planów |
+| Test z dwoma znajomymi (P5.3) | kolejność P2–P4 |
+| Liczby z pomiarów B0.2/B0.3 i z licznika użycia (R1.3) | R2.3 (schowanie nieużywanych), R4.2 (kolejka zdjęć tylko przy p75 > 1,5 s) |
+| Stały wyjątek dla `localhost` w Avast i Malwarebytes | e2e przy `--workers=3` |
+| Odpowiedź: co znaczyło „my.3 ok” | — |
+| Prawdziwy plik DWG | QA analizatora planów |
+| Źródła pytań do Nauki (4.6) | więcej pytań wbudowanych |
+| Źródła P4.1/P4.4/P4.6 z planu Pracy z 27.10 | te punkty |
+
+## 4. Czeka na hosting (decyzja SE-1: serwerów na razie nie wdrażać)
+
+S1.8, S2.4, S4.1, S4.2, S4.9–S4.11 (`docs-zrobione/plan-security-2026-11-15.md`), Q4.4 Background Sync, F2 i sesja F (`docs-zrobione/plan-fable-2026-11-15.md`), G4.1 alarm push w Grafiku, wdrożenie przekaźnika i serwera powiadomień, KSeF z hostingu (D-K4).
+
+## 5. Otwarte decyzje
+
+| Kod | Pytanie | Źródło |
+|---|---|---|
+| H-6 | odłożone H5.3 z planu hydraulika | `docs-zrobione/plan-praca-hydraulik-2026-10-29.md` |
+| D-Z1 | rozstrzyga pomiar z zestawu zbieżności | `docs-zrobione/plan-zestaw-zbieznosci.md` |
+| — | wyszukiwanie bez polskich znaków w pytaniach quizu; widżet `/widget`; Esc w kompozytorze („zapisz i zamknij” czy „szkic zostaje”) | `TODO.md` |
+| — | nazwy plików kopii `notki-…` zamiast `hydra-…` (Ustawienia 1.4) | `docs-zrobione/plan-ustawienia-2026-10-25.md` |
+| — | próg paczki startowej w rejestrze długu | `REMOVE-TECHNICAL-DEBT-PLAN.md` |
+
+## Kolejność w skrócie
+
+Fala A (Praca, kilka dni) → Fala B → Fala C (pełne testy, dependabot, push) → K6.3 po 20.12. Punkty z sekcji 3 dopisywać do fal, gdy właściciel dostarczy dane.

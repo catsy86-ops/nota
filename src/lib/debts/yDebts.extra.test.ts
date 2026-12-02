@@ -4,7 +4,7 @@ import { createYDebts } from "./yDebts";
 import { cleanDebt, DEBT_ENTRY_V, type DebtEntry } from "./model";
 import { pickExtra, toStored } from "@/lib/extraFields";
 
-// Z-17.3 (`docs/plan-zgodnosc-i-obieg.md` §1.5): pole z nowszej wersji przeżywa każdą drogę zapisu (§1.1).
+// Z-17.3 (`docs-zrobione/plan-zgodnosc-i-obieg.md` §1.5): pole z nowszej wersji przeżywa każdą drogę zapisu (§1.1).
 
 const raw = (id: string, over: Record<string, unknown> = {}) =>
   ({ id, person: "Ania", kind: "lent", amount: 10_000, at: "2026-10-10", note: "", created: 1, groupRef: "g-1", ...over });

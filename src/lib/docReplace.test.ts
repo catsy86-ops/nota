@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// Z-16.1B (`docs/plan-dane-lokalne.md` §1.6): wymiana całego dokumentu — ścieżka awaryjna.
+// Z-16.1B (`docs-zrobione/plan-dane-lokalne.md` §1.6): wymiana całego dokumentu — ścieżka awaryjna.
 
 const snapshotFile = vi.hoisted(() => ({ body: null as Uint8Array | null, fail: null as string | null }));
 vi.mock("@/lib/dailySnapshot", async (orig) => ({

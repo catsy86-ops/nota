@@ -4,7 +4,7 @@ import { createYJobs } from "./yJobs";
 import { createYBilling } from "./yBilling";
 import { JOB_ENTRY_V } from "./jobs";
 
-// Z-17.3 (`docs/plan-zgodnosc-i-obieg.md` §1.6, pozycja 4): nieznane pola zlecenia, pozycji wyceny i wpłaty przeżywają zapis.
+// Z-17.3 (`docs-zrobione/plan-zgodnosc-i-obieg.md` §1.6, pozycja 4): nieznane pola zlecenia, pozycji wyceny i wpłaty przeżywają zapis.
 
 const SEP = "\u0001";
 

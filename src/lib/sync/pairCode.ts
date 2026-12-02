@@ -1,5 +1,5 @@
 /**
- * Kod parowania (sekret grupy synchronizacji) — format, generator, parser (S2.2, `docs/plan-wymiana-kodu.md` §1).
+ * Kod parowania (sekret grupy synchronizacji) — format, generator, parser (S2.2, `docs-zrobione/plan-wymiana-kodu.md` §1).
  *
  * Dwa rodzaje z tego samego alfabetu 31 znaków (bez I/L/O/0/1):
  * - **długi, 28 znaków** (domyślny, D-W1): 26 losowych (≈ 128,8 bitu) i 2 kontrolne — liczone

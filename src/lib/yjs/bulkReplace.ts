@@ -40,7 +40,7 @@ export function createBulkReplaceApi(ctx: StoreCtx) {
   }
 
   /**
-   * Wymiana notatek porcjami (Z-16.2, `docs/plan-dane-lokalne.md` §2.2) — przywracanie dużej kopii bez długiego zadania.
+   * Wymiana notatek porcjami (Z-16.2, `docs-zrobione/plan-dane-lokalne.md` §2.2) — przywracanie dużej kopii bez długiego zadania.
    * Każdy stan pośredni jest **nadzbiorem**: najpierw wstawianie (porcje po ok. `budgetMs`, między nimi oddanie wątku),
    * dopiero na końcu jedna transakcja z usunięciem notatek sprzed przywracania, których nie ma w kopii, i z wymianą
    * folderów, etykiet i pól. Notatka dodana w trakcie (lokalnie albo z synchronizacji) zostaje. Przerwanie (`signal`,

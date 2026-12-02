@@ -8,7 +8,7 @@ import { logDiag } from "@/lib/diagnostics";
 import { DANE } from "@/lib/storage/names";
 
 /**
- * Kopie dzienne w OPFS (Q1.4, Z-16.1 część A, `docs/plan-dane-lokalne.md` §1.3–1.4): raz na dzień lokalny pełny stan
+ * Kopie dzienne w OPFS (Q1.4, Z-16.1 część A, `docs-zrobione/plan-dane-lokalne.md` §1.3–1.4): raz na dzień lokalny pełny stan
  * głównego dokumentu Yjs w katalogu `kopie-dzienne/`, poza IndexedDB — przeżywa uszkodzenie bazy dokumentu, ale nie
  * „Wyczyść dane witryny”. Bez obrazów, załączników i historii wersji. Bez dodatkowego szyfrowania (QL-1): notatki
  * prywatne są zaszyfrowane już w dokumencie.

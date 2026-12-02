@@ -21,7 +21,7 @@
 | 10 | `plan-ustawienia-2026-10-25.md` | 1.2, 1.3, 2.4, 2.5 (wpisy > 512 KB), 3.2–3.4 (częściowe), 5.1–5.3 | |
 | 11 | `plan-powloka-2026-10-25.md` | 2.5 (komendy w palecie), 4.1–4.4 | |
 | 12 | `plan-skarbiec-2026-10-25.md` | 3.3 | 1.2 cz. 2 przeszło do planu krypto |
-| 13 | `Plan-nowy.md` | 2.6, 2.7, 2.9, 3.1–3.3, 3.5 | |
+| 13 | `docs-zrobione/Plan-nowy.md` | 2.6, 2.7, 2.9, 3.1–3.3, 3.5 | |
 | 14 | `plan-ksef-etap2.md` | cały Etap 2 (serwer wysyłkowy) | Przed kodem: `security-reviewer` i decyzje D-K3… |
 | 15 | `plan-praca-budowa-2026-11-10.md` | Faza 5 i B6 po pomiarze B0.2/B0.3 | Fazy 1–4 zrobione |
 

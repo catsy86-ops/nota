@@ -146,7 +146,7 @@ Rzeczy wspólne dla wszystkich działów. Opis w stanie aktualnym: historia i ko
 - **Bez podwójnych powiadomień.** Ten sam termin może przyjść z serwera i z timera strony. Obie drogi zapisują klucz (`pushKey`: `n:<id>:<termin>`, `rd:<dzień>`, `e:<jutro>`) w Cache Storage `notki-push`, który widzą strona i service worker. Push nie pokazuje nic, gdy aplikacja jest widoczna.
 - **Prywatność.** Z notatek idzie tylko tytuł; notatka prywatna ma stały tytuł „Przypomnienie z notatki prywatnej”. Ustawienie jest urządzenia, nie dokumentu.
 - **Treść niewidoczna dla serwera (S3.1, Z-15.7, 2026-11-18).** Serwer zna tylko chwilę wysyłki, liczbę terminów i adres subskrypcji; tytuł, treść, adres notatki i klucz terminu są zaszyfrowane.
-  - **Format** (`docs/plan-powiadomienia.md` §1.2): pozycja `{ v: 1, key, at, enc }`; `key` — 16 losowych bajtów base64url, nowe przy każdej wysyłce; `enc` — base64url z `iv(12) ‖ szyfrogram ‖ znacznik`, AES-256-GCM, AAD `kaczy-push-v1:<key>`. Tekst jawny `{"k","t","b","u","s"}` przycięty do limitów (120/240/300/120 znaków, potem do 1536 bajtów po punktach kodowych: najpierw treść, potem tytuł; za długi adres → `/`) i dopełniony spacjami do wielokrotności 256 bajtów — długość szyfrogramu nie zdradza długości tytułu.
+  - **Format** (`docs-zrobione/plan-powiadomienia.md` §1.2): pozycja `{ v: 1, key, at, enc }`; `key` — 16 losowych bajtów base64url, nowe przy każdej wysyłce; `enc` — base64url z `iv(12) ‖ szyfrogram ‖ znacznik`, AES-256-GCM, AAD `kaczy-push-v1:<key>`. Tekst jawny `{"k","t","b","u","s"}` przycięty do limitów (120/240/300/120 znaków, potem do 1536 bajtów po punktach kodowych: najpierw treść, potem tytuł; za długi adres → `/`) i dopełniony spacjami do wielokrotności 256 bajtów — długość szyfrogramu nie zdradza długości tytułu.
   - **Klucz:** nieeksportowalny `CryptoKey` w IndexedDB `kaczy-push-keys` / `keys` / `content-v1`, jeden na przeglądarkę. Tworzy go strona (`contentKey` w `src/lib/push/seal.ts`; generowanie przed transakcją, zapis „tylko gdy pusto” w jednej transakcji — dwie karty dostaną ten sam). Nie wchodzi do kopii; awaryjny reset w `ErrorBoundary` kasuje bazę.
   - **Klient** (`src/lib/push/client.ts`): `GET /vapid` zwraca `enc: 1`; zapamiętane w `pushPrefs.enc`/`encAt` przy włączeniu i odświeżane co 6 h przy wysyłce. Bez `enc: 1` (stary serwer) idzie stary, jawny format. Z `enc: 1` i błędem szyfrowania — nic nie idzie jawnie, w Ustawieniach błąd. `sentHash` liczony z pozycji jawnych (+ `enc`), nowy klucz zeruje go. Gdy odpowiedź `items` < liczby wysłanych pozycji, które serwer powinien przyjąć (te same reguły: horyzont 35 dni, unikalny klucz, tytuł; minuta zapasu na zegary) — „Serwer nie przyjął części przypomnień.”. **Bez cichego cofnięcia:** gdy serwer, który ogłaszał `enc: 1`, przestanie to robić, `pushPrefs.encLost` blokuje wysyłkę (błąd w Ustawieniach) do ponownego „Włącz” — wynik przeglądu `security-reviewer`.
   - **Worker** (`public/sw-notifications.js`, `openSealed`): odszyfrowuje i wchodzi w dotychczasową ścieżkę z tymi samymi kontrolami (`title`, adres `/^\/(?![/\\])/`). Nie da się odszyfrować → wpis `resend` w bazie kluczy (strona przy następnej wysyłce zeruje `sentHash` — `takeResendRequest`) i, gdy aplikacja nie jest widoczna, powiadomienie ogólne „Masz przypomnienie. Otwórz aplikację.” bez przycisków.
@@ -281,7 +281,7 @@ Stan 2026-10-25: pełny Vitest 260 plików / 2143 testy zielone; `test:visual` 7
 
 ## Wspólne — szkielet strony (nowy plan 2026-11-05, Etap 1)
 
-Plan: `nowyplan.md`, Etap 1 (punkty 1.1–1.4, V1–V4).
+Plan: `docs-zrobione/nowyplan.md`, Etap 1 (punkty 1.1–1.4, V1–V4).
 
 ### Co robi
 
@@ -331,7 +331,7 @@ Plan: `nowyplan.md`, Etap 1 (punkty 1.1–1.4, V1–V4).
 
 Commit: 89aab69b (2026-11-05), na wip/mobile-fala1.
 
-Plan: `nowyplan.md`, Etap 7. Przegląd zrzutów, a11y, testy na telefonach i poprawki znalezionych usterek.
+Plan: `docs-zrobione/nowyplan.md`, Etap 7. Przegląd zrzutów, a11y, testy na telefonach i poprawki znalezionych usterek.
 
 ### Co sprawdzono
 
@@ -352,7 +352,7 @@ Plan: `nowyplan.md`, Etap 7. Przegląd zrzutów, a11y, testy na telefonach i pop
 
 ### Ograniczenia i pułapki
 
-- **Ręczne QA na prawdziwym telefonie** zostaje dla właściciela (Cykl 4 w `Plan-nowy.md`). Testy `@mobile` to emulacja w Playwright.
+- **Ręczne QA na prawdziwym telefonie** zostaje dla właściciela (Cykl 4 w `docs-zrobione/Plan-nowy.md`). Testy `@mobile` to emulacja w Playwright.
 - **Toasty u góry przy arkuszu:** gdy pokazuje się kilka naraz, stos rozwija się w dół od góry ekranu i może zasłonić nagłówek arkusza. Pojedynczy toast go nie zasłania.
 - **Niestabilne pod 3 workerami** (pojedynczo przechodzą): `composer-reminder:27`, `jobs:166`, `local-graph:27`, `qol:8`, `routes:67`, płótno w `qol-etap5`.
 - **Esc zwija pasek boczny** — testy i zrzuty po Esc muszą go pokazać („Pokaż panel”).
@@ -361,7 +361,7 @@ Plan: `nowyplan.md`, Etap 7. Przegląd zrzutów, a11y, testy na telefonach i pop
 
 Commit: 12035f1 (2026-11-05), na wip/mobile-fala1.
 
-Plan: `nowyplan.md`, Etap 5 (punkty 5.1–5.10). Punkty przejęte z planów działów: Notatki 1.2, 1.3, 1.4, 1.5, 2.1, 2.3, 2.7, 2.8; Ustawienia 1.1, 2.2, 4.1; Powłoka 2.6.
+Plan: `docs-zrobione/nowyplan.md`, Etap 5 (punkty 5.1–5.10). Punkty przejęte z planów działów: Notatki 1.2, 1.3, 1.4, 1.5, 2.1, 2.3, 2.7, 2.8; Ustawienia 1.1, 2.2, 4.1; Powłoka 2.6.
 
 ### Co robi, gdzie jest i jak działa
 
@@ -413,7 +413,7 @@ Plan: `nowyplan.md`, Etap 5 (punkty 5.1–5.10). Punkty przejęte z planów dzia
 
 Commit: d495ac2 (2026-11-05), na wip/mobile-fala1.
 
-Plan: `nowyplan.md`, Etap 4 (punkty 4.1–4.5). Decyzję NP-5 przyjęto według rekomendacji: proste wejścia i naciśnięcia w CSS, `AnimatePresence` i `layoutId` zostają w framer-motion.
+Plan: `docs-zrobione/nowyplan.md`, Etap 4 (punkty 4.1–4.5). Decyzję NP-5 przyjęto według rekomendacji: proste wejścia i naciśnięcia w CSS, `AnimatePresence` i `layoutId` zostają w framer-motion.
 
 ### Co robi, gdzie jest i jak działa
 
@@ -444,7 +444,7 @@ Plan: `nowyplan.md`, Etap 4 (punkty 4.1–4.5). Decyzję NP-5 przyjęto według 
 
 Commit: fc5310f (2026-11-05), na master.
 
-Plan: `nowyplan.md`, Etap 3 (punkty 3.1–3.8). Każdy dział dostał zmiany z jego punktu; komunikaty i liczby mają wspólny wygląd z Etapów 1–2.
+Plan: `docs-zrobione/nowyplan.md`, Etap 3 (punkty 3.1–3.8). Każdy dział dostał zmiany z jego punktu; komunikaty i liczby mają wspólny wygląd z Etapów 1–2.
 
 ### Co robi, gdzie jest i jak działa
 
@@ -623,7 +623,7 @@ Liczby mogą tylko maleć.
 
 ## Wspólne — elementy wspólne (nowy plan 2026-11-05, Etap 2)
 
-Plan: `nowyplan.md`, Etap 2 (punkty 2.1–2.6, V5–V7).
+Plan: `docs-zrobione/nowyplan.md`, Etap 2 (punkty 2.1–2.6, V5–V7).
 
 ### Co robi
 

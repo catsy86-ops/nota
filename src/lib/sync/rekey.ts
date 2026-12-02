@@ -2,7 +2,7 @@ import * as Y from "yjs";
 import { SYNC } from "@/lib/storage/names";
 
 /**
- * Wymiana kodu synchronizacji z wyrzuceniem urządzenia (S2.1; projekt: `docs/plan-wymiana-kodu.md` §3).
+ * Wymiana kodu synchronizacji z wyrzuceniem urządzenia (S2.1; projekt: `docs-zrobione/plan-wymiana-kodu.md` §3).
  *
  * Trzy części, wszystkie bez dostępu do sieci i do ustawień — te wchodzą przez `RekeyPorts`:
  * - **znacznik** „kod zmieniony” w mapie `syncControl` dokumentu (tworzenie, odczyt, tag);

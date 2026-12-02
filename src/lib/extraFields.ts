@@ -1,5 +1,5 @@
 /**
- * Zachowanie nieznanych pól wpisów w mapach Yjs (Z-17.3, `docs/plan-zgodnosc-i-obieg.md` §1.5). Wpis w mapie to jedna
+ * Zachowanie nieznanych pól wpisów w mapach Yjs (Z-17.3, `docs-zrobione/plan-zgodnosc-i-obieg.md` §1.5). Wpis w mapie to jedna
  * wartość podmieniana w całości, a `clean*` buduje go ze znanych pól — bez tego pole dopisane przez nowszą wersję
  * ginęłoby przy pierwszej edycji na tej. Limity chronią przed rozdmuchaniem dokumentu przez peera.
  */

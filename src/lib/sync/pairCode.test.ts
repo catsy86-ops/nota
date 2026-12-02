@@ -4,7 +4,7 @@ import {
   normalizeCode, parseCode,
 } from "@/lib/sync/pairCode";
 
-/** Wektor z `docs/plan-wymiana-kodu.md` §1.1 (policzony ręcznie). */
+/** Wektor z `docs-zrobione/plan-wymiana-kodu.md` §1.1 (policzony ręcznie). */
 const BODY = "ABCDEFGHJKMNPQRSTUVWXYZ234";
 const LONG = BODY + "ZG";
 const SHORT = "ABCDEFGHJKMN";

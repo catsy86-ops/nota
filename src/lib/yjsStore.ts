@@ -258,7 +258,7 @@ export function createYjsStore(dbName: string, images: ImageStore = defaultImage
   }
 
   /**
-   * Kopie notatek z kopii dziennej (Z-16.1B, `docs/plan-dane-lokalne.md` §1.5) w **jednej** transakcji: folder
+   * Kopie notatek z kopii dziennej (Z-16.1B, `docs-zrobione/plan-dane-lokalne.md` §1.5) w **jednej** transakcji: folder
    * (istniejący o tej nazwie na najwyższym poziomie albo nowy), brakujące etykiety i definicje pól, potem notatki —
    * już z nowymi identyfikatorami i szyfrogramami (notatki prywatne przygotowuje wołający). Oryginały nietknięte.
    */

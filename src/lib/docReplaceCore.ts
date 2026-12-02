@@ -3,7 +3,7 @@ import { logDiag } from "@/lib/diagnostics";
 import { DANE } from "@/lib/storage/names";
 
 /**
- * Wymiana całego dokumentu — ścieżka awaryjna (Z-16.1B, `docs/plan-dane-lokalne.md` §1.6). Część wykonywana przy
+ * Wymiana całego dokumentu — ścieżka awaryjna (Z-16.1B, `docs-zrobione/plan-dane-lokalne.md` §1.6). Część wykonywana przy
  * starcie, **zanim** powstanie `IndexeddbPersistence`: dokumentu w pamięci nie da się cofnąć, więc zamiar zapisany przed
  * przeładowaniem jest wykonywany na bazie, a dopiero potem baza wczytuje się do dokumentu.
  *

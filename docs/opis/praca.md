@@ -1194,7 +1194,7 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 - **B5.3** — `<Activity>` React 19.2 dla zakładek Pracy — state zachowany bez `forceMount`
 - **B5.4** — React Compiler 1.0 — próba na osobnej gałęzi, budżet ≤ 2 KB + INP ≥ 15%
 - **B5.5** — OPFS (Origin Private File System) — tylko jeśli B0.4 pokaże problemy z > 1000 zdjęć
-- **B5.6** — Indeks wyszukiwania w Workerze — razem z Cyklem 3.2 `Plan-nowy.md`
+- **B5.6** — Indeks wyszukiwania w Workerze — razem z Cyklem 3.2 `docs-zrobione/Plan-nowy.md`
 
 **Kod w paczce (B5.2):** ~300 linii, 0 nowych zależności (Web Compression API natywnie). **Stan (2026-11-11): podpięte.** `exportSitePackage` (`sitePackageIo.ts`) kompresuje paczkę **tylko gdy JSON ma > 1 MB** (`COMPRESS_MIN_BYTES`, czyli praktycznie paczki ze zdjęciami) i gdy przeglądarka ma `CompressionStream`; mniejsze zostają zwykłym JSON-em, który czyta każda wersja aplikacji (starsza nie zna formatu v2 — pomocnik na starej wersji nie wczyta dużej paczki). `readSitePackageFile` zawsze przechodzi przez `decompressBudowa` (v1 JSON i v2 `BDW`) i dopiero potem `parseSitePackage`. Po przeglądzie bezpieczeństwa: limit rozpakowania (`DECOMPRESSED_MAX_BYTES` = 1,4 × `SITE_PACKAGE_MAX_BYTES`, liczony w strumieniu), zgodność rozmiaru z nagłówkiem (kłamiący nagłówek = odrzucenie), długość metadanych przez `DataView` (wcześniej `Uint16Array` na nieparzystym offsecie rzucał i każdy plik v2 był odrzucany), sprawdzenie granic i wersji. Testy: `budowaCompression.test.ts`, `sitePackageRead.test.ts` (z natywnym `Blob`/`File`, bo jsdom nie ma `Blob.stream`), `e2e/site-package.spec.ts` (plik v2 zbudowany w Node wczytuje się w przeglądarce; bomba gzip odrzucona).
 

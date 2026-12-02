@@ -4,7 +4,7 @@ import {
   SNAPSHOT_DIR, SNAPSHOT_KEEP, SNAPSHOT_LAST_KEY, type SnapshotEnv, type SnapshotSource,
 } from "./dailySnapshot";
 
-// Z-16.1 część A (`docs/plan-dane-lokalne.md` §1.3–1.4): kopie dzienne w OPFS — atrapa katalogu zamiast przeglądarki.
+// Z-16.1 część A (`docs-zrobione/plan-dane-lokalne.md` §1.3–1.4): kopie dzienne w OPFS — atrapa katalogu zamiast przeglądarki.
 
 const notFound = () => new DOMException("brak", "NotFoundError");
 

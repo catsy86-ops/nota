@@ -44,7 +44,7 @@ export interface RelayState {
 }
 
 /**
- * Ostrzeżenie o serwerze (S2.3, `docs/plan-wiadomosci-i-cofniecia.md` §2.2):
+ * Ostrzeżenie o serwerze (S2.3, `docs-zrobione/plan-wiadomosci-i-cofniecia.md` §2.2):
  * - `rollback` — ta sama epoka, a serwer ma mniej wpisów, niż już pobraliśmy;
  * - `reset-loop` — trzy resety jednego pokoju w ciągu doby;
  * - `split` — urządzenie obok trwale widzi inną głowę pokoju (porównanie przez awareness, `relayRuntime.ts`).

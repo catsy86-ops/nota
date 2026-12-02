@@ -19,7 +19,7 @@ const STEPS: { label: string; doneAt: RekeyStep[] }[] = [
 ];
 
 /**
- * Wymiana kodu synchronizacji (S2.1, Z-15.3; projekt `docs/plan-wymiana-kodu.md` §3.4, §3.7). Stan w całości z zapisu
+ * Wymiana kodu synchronizacji (S2.1, Z-15.3; projekt `docs-zrobione/plan-wymiana-kodu.md` §3.4, §3.7). Stan w całości z zapisu
  * wymiany, więc druga karta widzi ten sam postęp; działania prowadzi jedna karta (blokada), druga dostaje komunikat.
  */
 export function CodeChangePanel() {

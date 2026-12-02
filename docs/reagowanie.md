@@ -13,7 +13,7 @@ Procedury do punktu S6.1 z `docs-zrobione/plan-security-2026-11-15.md`. Zagroże
 
 Kto zna kod, może dołączyć do grupy i czytać notatki.
 
-1. Wygeneruj nowy kod i wpisz go na wszystkich swoich urządzeniach (S2.1, `docs/plan-wymiana-kodu.md`).
+1. Wygeneruj nowy kod i wpisz go na wszystkich swoich urządzeniach (S2.1, `docs-zrobione/plan-wymiana-kodu.md`).
 2. Usuń stary pokój z przekaźnika („Odłącz i usuń z przekaźnika” w oknie „Odłączyć to urządzenie?”).
 3. W „Kopia i dane → Zdarzenia bezpieczeństwa” sprawdź, czy nie było odrzuconych plików od innych urządzeń.
 

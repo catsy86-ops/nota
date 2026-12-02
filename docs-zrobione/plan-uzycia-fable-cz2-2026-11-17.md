@@ -44,7 +44,7 @@ Z-17.1 → Etap 1 → L2.4, L2.2, L2.3 → Z-17.2 → L2.1 → L4.1, L4.2, L4.4 
 | Punkt | Dlaczego Fable | Fable robi sam | Oddaje |
 |---|---|---|---|
 | **C1.4** odhaczenie odżywki ↔ „Gotowe” | Znane ograniczenie z `opis.md`, ale poprawka to ta sama klasa błędu co raty: dwie strony zamykają jedną rzecz, a pętla zwrotna (odhaczenie przesuwa serię, przesunięcie odhacza) może się zapętlić albo odhaczyć dwa razy przy dwóch urządzeniach. Gdy `reminderNoteId` wskazuje usuniętą notatkę lub notatkę prywatną, funkcja nie może rzucić ani zgadywać. | **Z-17.2** (wspólna z Długami): jedna funkcja z jawną kolejnością „najpierw zapis w jednej transakcji, potem skutki uboczne”, idempotentna, z regułą, kto wygrywa przy dwóch urządzeniach (ostatnie odhaczenie dnia; nie odhaczać odhaczonego). | Kod w `src/lib/supplements/` i podpięcie w obu miejscach, testy — Opus (Z-17.7). |
-| **C2.6** koniec przerwy przy zgaszonym ekranie | Model listy przypomnień (`buildPushSchedulePlan` → `uploadSchedule` / `planNative`) jest zaprojektowany na terminy w godzinach i dniach, z 3 s zwłoką, godzinową wysyłką i kolejką przez serwer. Przerwa trwa 60–180 s i jest zmieniana co serię. Przez serwer Web Push jest to nieużyteczne (opóźnienie sieci, nowa wysyłka listy co serię), więc tylko ujście natywne ma sens; w PWA zostaje dymek i dźwięk przy otwartej aplikacji — to trzeba powiedzieć użytkownikowi wprost. | Dodatek do `docs/plan-powiadomienia.md` (§2.4): „krótki timer” jako osobna ścieżka obok listy — wywołanie natychmiastowe z pominięciem zwłoki (to samo wywołanie, którego potrzebuje Z-14.6 dla próby szczelności), jeden stały numer alarmu `rest`, kasowanie przy następnej serii i przy zakończeniu sesji, kanał, zachowanie po restarcie telefonu. | Kod — Opus, razem z Z-14.6, po próbie F1.0. |
+| **C2.6** koniec przerwy przy zgaszonym ekranie | Model listy przypomnień (`buildPushSchedulePlan` → `uploadSchedule` / `planNative`) jest zaprojektowany na terminy w godzinach i dniach, z 3 s zwłoką, godzinową wysyłką i kolejką przez serwer. Przerwa trwa 60–180 s i jest zmieniana co serię. Przez serwer Web Push jest to nieużyteczne (opóźnienie sieci, nowa wysyłka listy co serię), więc tylko ujście natywne ma sens; w PWA zostaje dymek i dźwięk przy otwartej aplikacji — to trzeba powiedzieć użytkownikowi wprost. | Dodatek do `docs-zrobione/plan-powiadomienia.md` (§2.4): „krótki timer” jako osobna ścieżka obok listy — wywołanie natychmiastowe z pominięciem zwłoki (to samo wywołanie, którego potrzebuje Z-14.6 dla próby szczelności), jeden stały numer alarmu `rest`, kasowanie przy następnej serii i przy zakończeniu sesji, kanał, zachowanie po restarcie telefonu. | Kod — Opus, razem z Z-14.6, po próbie F1.0. |
 | **C5.1** kroki i tętno (Health Connect) | Tylko po F1 i tylko jeśli właściciel zechce. Dane zdrowotne nie mogą trafić do dokumentu Yjs, bo ten idzie przez przekaźnik i P2P do wszystkich urządzeń grupy. | Warunkowo: jedna strona — gdzie wolno zapisać (lokalnie, poza Yjs), czego nie ma w kopii zapasowej, uprawnienia. Bez prośby właściciela — nie ruszać. | — |
 
 ### 3.2 Punkty bez Fable
@@ -101,7 +101,7 @@ Audyt wymienia cztery. Ocena, co z nich wymaga Fable, a co nie:
 | `import/` (`zip.ts`, `commit.ts`, `limits.ts`; `keep.ts`, `markdown.ts`, `plan.ts`) | ok. 1000 linii | **Fable tylko `zip.ts`, `commit.ts`, `limits.ts`** | Plik od obcej osoby: bomba ZIP, ścieżki z `..`, ogromna liczba wpisów w jednej transakcji, import przerwany w połowie (**ta sama klasa co przywracanie kopii**). Parsery `keep.ts` i `markdown.ts` — Sonnet z testami własności (`fast-check`: dowolny napis nie rzuca, wynik mieści się w limitach). |
 | `plans/` (parsery i geometria) | ok. 1800 linii | **bez Fable** | Błędy widać na ekranie i w CSV, są testy (`geometry.test`, `fittings.test`, `imageSniff.test`). Wyjątek: `plans/csv.ts` (39 linii) — ochrona przed formułami, razem z pomocnikiem CSV z C3.5; Sonnet. |
 
-Wynik sesji I: `docs/audyt-2-2026-11-17.md` i zlecenia Z-18.1… (Opus, Sonnet).
+Wynik sesji I: `docs-zrobione/audyt-2-2026-11-17.md` i zlecenia Z-18.1… (Opus, Sonnet).
 
 ## 6. Sesje Fable i kolejność
 
@@ -109,8 +109,8 @@ Zależności: Z-6.3 → przegląd L4.3 · A4.1 (zielona baza) → A3.x, A2 · se
 
 | Sesja | Zakres | Wynik | Wymaga | Czas |
 |---|---|---|---|---|
-| **H** | Z-17.1 (zgodność w przód nowych pól), Z-17.2 (obieg raty/odhaczenia/grupy) | `docs/plan-zgodnosc-i-obieg.md`, zlecenia Z-17.3–Z-17.7 | nic (zalecenia domyślne z §7) | 0,5 |
-| **I** | Audyt 2: przywracanie kopii i import ZIP-a (atomowość), `push/schedule.ts` (obcinanie do 200), `billing.ts` | `docs/audyt-2-2026-11-17.md`, zlecenia Z-18.x, kolejność A3.1 → Z-16.x | nic | 1 |
+| **H** | Z-17.1 (zgodność w przód nowych pól), Z-17.2 (obieg raty/odhaczenia/grupy) | `docs-zrobione/plan-zgodnosc-i-obieg.md`, zlecenia Z-17.3–Z-17.7 | nic (zalecenia domyślne z §7) | 0,5 |
+| **I** | Audyt 2: przywracanie kopii i import ZIP-a (atomowość), `push/schedule.ts` (obcinanie do 200), `billing.ts` | `docs-zrobione/audyt-2-2026-11-17.md`, zlecenia Z-18.x, kolejność A3.1 → Z-16.x | nic | 1 |
 | **J** | Z-17.8 (zestaw zbieżności), dodatek C2.6 do `plan-powiadomienia.md`, przegląd tabeli kluczy A5.4 po szkicu Sonneta | specyfikacja, dodatek, uwagi | szkic A5.4 (Sonnet); dodatek C2.6 po F1.0 | 0,5 |
 | **G+** (dołączone do G z części pierwszej) | Przeglądy diffów: rejestracja obrazów dla `debts` (L4.3), A3.3 (wektory znane), F3 w części `writeContent`, kod KSeF Etap 2, triage Strykera | uwagi do poprawek | Z-6.3, A3.3, F3, E2.x gotowe | 0,5–1 |
 

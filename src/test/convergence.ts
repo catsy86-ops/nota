@@ -2,7 +2,7 @@ import fc from "fast-check";
 import * as Y from "yjs";
 
 /**
- * Z-17.9: zestaw zbieżności (specyfikacja `docs/plan-zestaw-zbieznosci.md`). Repliki wymieniają aktualizacje losowo —
+ * Z-17.9: zestaw zbieżności (specyfikacja `docs-zrobione/plan-zestaw-zbieznosci.md`). Repliki wymieniają aktualizacje losowo —
  * częściowo, pomieszane, z powtórzeniem, z wymianą różnicową i ponownym otwarciem — a na końcu sprawdzamy pięć własności
  * na **projekcji** (publicznym odczycie działu), nie na surowym dokumencie:
  * W1 równość projekcji (z kolejnością list), W2 zimna = ciepła, W3 spokój po wymianie, W4 niezmienniki, W5 nic nie ginie.

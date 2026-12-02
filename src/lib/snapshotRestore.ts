@@ -4,7 +4,7 @@ import type { PrivateContent } from "@/lib/privateNotes";
 import { MIGRATION_LOCK, withExclusiveLock } from "@/lib/tabLock";
 
 /**
- * Przywracanie z kopii dziennej — ścieżka domyślna (Z-16.1B, `docs/plan-dane-lokalne.md` §1.5): wybrane notatki
+ * Przywracanie z kopii dziennej — ścieżka domyślna (Z-16.1B, `docs-zrobione/plan-dane-lokalne.md` §1.5): wybrane notatki
  * z kopii wracają jako **nowe** notatki z nowymi identyfikatorami w folderze „Przywrócone DD.MM”. Oryginały, jeśli
  * istnieją, są nietknięte, więc ta ścieżka jest bezpieczna także przy synchronizacji: kopie to zwykłe nowe notatki.
  * Obejmuje tylko notatki (działy — ścieżką awaryjną albo z kopii do pliku).

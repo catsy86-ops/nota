@@ -1,4 +1,4 @@
-// Magazyn przekaźnika na dysku (F2, `docs/plan-fable-2026-11-15.md`): katalog na pokój, dziennik tylko do dopisywania.
+// Magazyn przekaźnika na dysku (F2, `docs-zrobione/plan-fable-2026-11-15.md`): katalog na pokój, dziennik tylko do dopisywania.
 //
 //   data/rooms/<id>/room.json   { v, authHash, epoch, created } — tożsamość, zapisywana raz (atomowo) przy założeniu
 //   data/rooms/<id>/meta.json   { v, last, count, bytes, touched, snapshot, logSize, blobs } — liczniki, z opóźnieniem

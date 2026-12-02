@@ -1,11 +1,11 @@
 # Plany zrobione
 
-Plany, w których cały kod jest zrobiony (stan 2026-11-25). Zostają w repozytorium jako historia decyzji. Tego, co z nich zostało, nie da się zrobić bez telefonu albo decyzji właściciela. Te punkty są zebrane w `docs/plan-co-zostalo-2026-11-25.md`.
+Plany, w których cały kod jest zrobiony (stan 2026-11-25). Zostają w repozytorium jako historia decyzji. Tego, co z nich zostało, nie da się zrobić bez telefonu albo decyzji właściciela. Te punkty są zebrane w `docs-zrobione/plan-co-zostalo-2026-11-25.md`.
 
 | Plan | Co zostało poza kodem |
 |---|---|
 | `plan-analizator-planow-2026-11-01.md`, `zadanie-analizator-planow-2026-10-29.md` | prawdziwy zrzut DWG |
-| `plan-cwiczenia-2026-10-25.md` | — (kontynuacja: `docs/plan-cwiczenia-2026-11-15.md`) |
+| `plan-cwiczenia-2026-10-25.md` | — (kontynuacja: `docs-zrobione/plan-cwiczenia-2026-11-15.md`) |
 | `plan-dane-yjs-2026-10-25.md` | opcjonalny test migracji na prawdziwych kopiach |
 | `plan-dlugi-2026-10-25.md` | QA telefonu, 3.5 (D-3) — kontynuacja: `docs-zrobione/plan-dlugi-2026-11-15.md` |
 | `plan-dzialy-2026-10-22.md` | — (rozpisany na plany działów z 25.10) |
@@ -17,7 +17,7 @@ Plany, w których cały kod jest zrobiony (stan 2026-11-25). Zostają w repozyto
 | `plan-motywy-2026-10-30.md` | QA telefonu, pomiar klatek |
 | `plan-notatki-2026-10-25.md` | — (6.5 świadomie nie) |
 | `plan-praca-2026-10-22.md`, `plan-praca-2026-10-24.md`, `plan-praca-2026-10-25.md` | — (przeniesione do planu z 27.10 i dalej) |
-| `plan-praca-hydraulik-2026-10-29.md` | H5.3 odłożone (H-6) — kontynuacja: `docs/plan-praca-budowa-2026-11-10.md` |
+| `plan-praca-hydraulik-2026-10-29.md` | H5.3 odłożone (H-6) — kontynuacja: `docs-zrobione/plan-praca-budowa-2026-11-10.md` |
 | `plan-praca-kalendarz-grafik-2026-10-27.md` | zablokowane: G4.1 (hosting), P4.6, P4.1/P4.4 (źródła), P2.11/P3.3 (telefon) |
 | `plan-rozbudowa-2026-10-23.md` | — |
 | `plan-ruch-2026-11-15.md` | — (zamknięty 2026-11-23) |
@@ -35,3 +35,15 @@ Plany, w których cały kod jest zrobiony (stan 2026-11-25). Zostają w repozyto
 | `plan-powloka-2026-10-25.md` | 4.4 (siatka kafli w „Więcej”, decyzja PW-3), 3.2 (rysunki w samouczku), 4.1 (wyjątek w `ViewTitle`) |
 | `plan-ustawienia-2026-10-25.md` | 1.4 (nazwy plików kopii: `notki-…` zamiast `hydra-…`, do rozstrzygnięcia) |
 | `plan-migracje-yjs-2026-11-15.md` | — |
+| `nowyplan.md` | — (5.8 i 6.1 świadomie zostawione; QA telefonu zrobione 27.11) |
+| `Plan-nowy.md` | — (Cykle 1–4 zamknięte; 3.5 zrobione 2026-12-02; Skarbiec 3.3 → K6.3) |
+| `plan-cwiczenia-2026-11-15.md` | próba C4.5 i C5.1 na telefonie (APK); C4.2 i C5.3 wypadają (CW-2, CW-3), C5.2 osobny projekt |
+| `plan-praca-budowa-2026-11-10.md` | — (B1–B5 zrobione, B5.1 i B5.4 odrzucone po pomiarze; kontynuacja: `docs/plan-praca-budowa-dziennik-2026-12-01.md`) |
+| `plan-fable-2026-11-15.md` | F2 (hosting, SE-1) |
+| `plan-uzycia-fable-2026-11-17.md`, `plan-uzycia-fable-cz2-2026-11-17.md` | sesja F (hosting) |
+| `plan-wymiana-kodu.md`, `plan-wiadomosci-i-cofniecia.md`, `plan-powiadomienia.md`, `plan-zgodnosc-i-obieg.md` | — (specyfikacje; kod: Z-15.1–Z-15.7, Z-14.6, Z-16.x) |
+| `plan-dane-lokalne.md` | R4.2 tylko po pomiarze (próg w §3.1) |
+| `plan-zdrowie-c51.md` | budowa APK i próba na telefonie |
+| `plan-zestaw-zbieznosci.md` | pomiar D-Z1; skarbiec z prawdziwym `privateNotes` na dwóch telefonach |
+| `zlecenia-fable-2026-11-15.md`, `audyt-fable-2026-11-15.md`, `audyt-2-2026-11-17.md`, `audyt-bledow-2026-11-11.md`, `code-review-dzialy-2026-10-27.md` | — (audyty i zlecenia rozliczone w commitach) |
+| `plan-co-zostalo-2026-11-25.md`, `plan-reszta-2026-11-26.md`, `stan-planow-2026-11-15-i-17.md`, `plany-2026-11-15.md` | — (zestawienia zastąpione przez `docs/plan-co-zostalo-2026-12-02.md`) |

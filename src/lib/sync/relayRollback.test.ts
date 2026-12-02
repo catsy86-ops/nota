@@ -5,7 +5,7 @@ import { deriveRelayKeys, type RelayKeys } from "@/lib/sync/relayKeys";
 import { HEAD_GRACE_MS, HEAD_PAGE, RelayHeadCompare, cleanPeerHead, relayUrlTag } from "@/lib/sync/relayHeadCompare";
 
 /**
- * S2.3 (`docs/plan-wiadomosci-i-cofniecia.md` §2.2, Z-15.6): cofnięcie i powtórzenie na przekaźniku.
+ * S2.3 (`docs-zrobione/plan-wiadomosci-i-cofniecia.md` §2.2, Z-15.6): cofnięcie i powtórzenie na przekaźniku.
  * Atrapa serwera z epokami; `rollbackTo` udaje serwer odtworzony z kopii bez zmiany epoki.
  */
 const PAGE = 500;

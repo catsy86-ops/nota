@@ -615,7 +615,7 @@ function RelayServer() {
   );
 }
 
-/** S2.3: ostrzeżenia o serwerze przekaźnika (`docs/plan-wiadomosci-i-cofniecia.md` §2.2). */
+/** S2.3: ostrzeżenia o serwerze przekaźnika (`docs-zrobione/plan-wiadomosci-i-cofniecia.md` §2.2). */
 const RELAY_WARNING_TEXT: Record<NonNullable<RelayView["warning"]>, string> = {
   rollback:
     "Serwer pośredniczący cofnął się do starszego stanu. Twoje dane są bezpieczne na tym urządzeniu i zostały wysłane ponownie. Jeśli to nie Twój serwer albo zdarza się to znowu — zmień serwer.",

@@ -6,7 +6,7 @@ import { forgetRelayRoom, getRelayUrl, idbRelayStore, validRelayUrl } from "@/li
 import { REKEY_LOCK, REKEY_STORAGE_KEY, parseRekeyRecord, type RekeyPorts, type RekeyRecord } from "@/lib/sync/rekey";
 
 /**
- * Porty produkcyjne wymiany kodu (sesja D2, `docs/plan-wymiana-kodu.md` §3.4). To, co zależy od
+ * Porty produkcyjne wymiany kodu (sesja D2, `docs-zrobione/plan-wymiana-kodu.md` §3.4). To, co zależy od
  * połączenia (kod, przełączenie, liczba urządzeń, dokument), wstrzykuje `yjsSync.ts` przez `RekeyHost` —
  * ten moduł go nie importuje, bo `yjsSync` importuje ten.
  */

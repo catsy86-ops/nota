@@ -2,7 +2,7 @@ import { logDiag } from "@/lib/diagnostics";
 import { classify, newGuardState, type GuardLimits } from "@/lib/sync/peerGuard";
 
 /**
- * Dzielenie dużych wiadomości kanału danych WebRTC (D-U1, U-1 z `docs/plan-wiadomosci-i-cofniecia.md` §1.7).
+ * Dzielenie dużych wiadomości kanału danych WebRTC (D-U1, U-1 z `docs-zrobione/plan-wiadomosci-i-cofniecia.md` §1.7).
  *
  * Chrome przyjmuje w jednej wiadomości najwyżej 256 KiB (`max-message-size`); `simple-peer` nie dzieli, a `y-webrtc`
  * połyka błąd wysyłki — pełna wymiana większego dokumentu i pierwsza wymiana obrazów po cichu nie dochodziły.

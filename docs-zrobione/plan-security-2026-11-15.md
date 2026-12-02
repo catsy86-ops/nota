@@ -53,7 +53,7 @@ Sprawdzone czytaniem kodu na `3cc066d6`; bez uruchamiania testów. Punkty etapó
 | S1.5 ✅ (a), (b), (c) 2026-11-23 | `y-webrtc` dostaje kod jako napis (`password: code`), więc przy synchronizacji WebRTC kodu nie da się trzymać jako nieeksportowalnego klucza. Do zrobienia zostaje tylko token powiadomień i klucze przekaźnika. | `yjsSync.ts:259–262` |
 | S1.10 ✅ 2026-11-23 | `sw-share.js` sprawdza nagłówek `Origin`, nie `Sec-Fetch-Site` (komentarz w pliku: ten nagłówek nie dochodzi do service workera); znana luka — strona z nieprzezroczystym źródłem wysyła `null` i przechodzi. `sw-notifications.js` **już** przyjmuje tylko ścieżkę względną. | `public/sw-share.js:19–28`, `public/sw-notifications.js:72` |
 | S2.1 | `DELETE` pokoju na przekaźniku istnieje. | `relay-server/server.js:275` |
-| S2.5 | `mergeLimits` nie istnieje w kodzie — nazwa pada tylko w `docs/audyt-bledow-2026-11-11.md`. | wyszukiwanie w `src/`, `relay-server/`, `push-server/` |
+| S2.5 | `mergeLimits` nie istnieje w kodzie — nazwa pada tylko w `docs-zrobione/audyt-bledow-2026-11-11.md`. | wyszukiwanie w `src/`, `relay-server/`, `push-server/` |
 | S3.4 | Potwierdzone: bez zmiennych środowiska klucze VAPID są generowane do `vapid.json`. | `push-server/server.js:52–64` |
 | S4.4 | Limity są stałymi w `LIMITS`, nie zmiennymi środowiska: 5000 pokoi × (300 MB blobów + 50 MB dziennika). | `relay-server/core.js:6–15` |
 | S4.6 | `GET /health` istnieje w obu serwerach, z `HEALTHCHECK` w obrazach. | `relay-server/server.js:266`, `push-server/server.js:183` |

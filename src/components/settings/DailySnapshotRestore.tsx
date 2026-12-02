@@ -82,7 +82,7 @@ function Group({ title, items, selected, toggle, children }: {
 }
 
 /**
- * „Przywróć z dnia DD.MM” (Z-16.1B, `docs/plan-dane-lokalne.md` §1.5): notatki z kopii dziennej w trzech grupach,
+ * „Przywróć z dnia DD.MM” (Z-16.1B, `docs-zrobione/plan-dane-lokalne.md` §1.5): notatki z kopii dziennej w trzech grupach,
  * wybrane wracają jako kopie w folderze „Przywrócone DD.MM”. Obecne notatki nie są zmieniane.
  */
 /**

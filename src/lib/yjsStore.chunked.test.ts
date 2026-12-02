@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { yjsStore } from "@/lib/yjsStore";
 import type { Folder, Note } from "@/lib/types/note";
 
-// Z-16.2 (`docs/plan-dane-lokalne.md` §2.2): wymiana notatek porcjami, każdy stan pośredni to nadzbiór.
+// Z-16.2 (`docs-zrobione/plan-dane-lokalne.md` §2.2): wymiana notatek porcjami, każdy stan pośredni to nadzbiór.
 
 const note = (id: string, title = id, folderId: string | null = null): Note => ({
   id, title, content: `treść ${id}`, color: "default", pinned: false, archived: false, trashed: false, trashedAt: null,

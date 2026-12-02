@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
 
-// Z-16.1 część A (`docs/plan-dane-lokalne.md` §1.3–1.4): kopia dzienna w prawdziwym OPFS po schowaniu karty,
+// Z-16.1 część A (`docs-zrobione/plan-dane-lokalne.md` §1.3–1.4): kopia dzienna w prawdziwym OPFS po schowaniu karty,
 // lista w Ustawieniach → Kopia i dane i wiersz w karcie trwałości.
 
 async function hideTab(page: Page) {

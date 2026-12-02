@@ -1,5 +1,7 @@
 # Plan reszty — stan 2026-11-26
 
+> **NIEAKTUALNE od 2026-12-02** — plan wykonania w `docs/plan-co-zostalo-2026-12-02.md`.
+
 > **Zastępuje** `plan-co-zostalo-2026-11-25.md` (lista numerów) — tu te same otwarte punkty ułożone w fale wykonania.
 > **Źródła:** tabele planów w `docs/`, `git log`, sprawdzenie w kodzie 26.11 (zaznaczone ✔︎ niżej).
 > **Rozmiar:** S ≈ do 1 h, M ≈ pół dnia, L ≈ dzień i więcej. Każda fala kończy się: Vitest + typecheck + lint, e2e dotkniętych działów, `docs/opis/`, commit.

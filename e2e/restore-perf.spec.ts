@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-// Z-16.2 krok 0 (`docs/plan-dane-lokalne.md` §2.3): pomiar przywracania kopii z 2000 notatek przy 4× spowolnionym
+// Z-16.2 krok 0 (`docs-zrobione/plan-dane-lokalne.md` §2.3): pomiar przywracania kopii z 2000 notatek przy 4× spowolnionym
 // procesorze — długie zadania (ponad 50 ms) w trakcie. Poza zwykłym przebiegiem: `PERF=1 npx playwright test e2e/restore-perf.spec.ts`.
 
 test.skip(!process.env.PERF, "pomiar tylko na żądanie (PERF=1)");

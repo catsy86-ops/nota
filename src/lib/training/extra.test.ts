@@ -4,7 +4,7 @@ import { createYTraining } from "./yTraining";
 import { EXERCISES } from "./catalog";
 import { TRAINING_ENTRY_V } from "./model";
 
-// Z-17.3 (`docs/plan-zgodnosc-i-obieg.md` §1.6, pozycja 3): nowe pola serii i wpisu przeżywają zapis. RIR jest od C2.3 znany (`rir`), tu przykład `tempo`.
+// Z-17.3 (`docs-zrobione/plan-zgodnosc-i-obieg.md` §1.6, pozycja 3): nowe pola serii i wpisu przeżywają zapis. RIR jest od C2.3 znany (`rir`), tu przykład `tempo`.
 
 const exerciseId = EXERCISES[0].id;
 

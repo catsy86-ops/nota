@@ -10,7 +10,7 @@ import { createPlan } from "@/lib/plans/plansStore";
 import type { Note } from "@/lib/types/note";
 
 /**
- * Z-6 (punkty 1–2, `docs/zlecenia-fable-2026-11-15.md` zadanie 6): każdy plik zapisujący do `imageStore` ma czytelnika
+ * Z-6 (punkty 1–2, `docs-zrobione/zlecenia-fable-2026-11-15.md` zadanie 6): każdy plik zapisujący do `imageStore` ma czytelnika
  * w liście odśmiecania (`yjsStore.referencedImages()` i — dla stanu lokalnego urządzenia — `journalImageRefs()`).
  *
  * Test statyczny: nowy plik z `putBlob`/`putBytes`/`putDataUrl` wywala test, dopóki ktoś nie dopisze go do `WRITERS`

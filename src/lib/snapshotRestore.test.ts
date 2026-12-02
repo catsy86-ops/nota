@@ -5,7 +5,7 @@ import { createVersionsStore } from "@/lib/versionsStore";
 import { vaultDiffers, compareSnapshot, restoreSnapshotCopies, restoredFolderName, type RestoreDeps } from "@/lib/snapshotRestore";
 import type { Note } from "@/lib/types/note";
 
-// Z-16.1B (`docs/plan-dane-lokalne.md` §1.5): przywracanie z kopii dziennej jako kopie notatek.
+// Z-16.1B (`docs-zrobione/plan-dane-lokalne.md` §1.5): przywracanie z kopii dziennej jako kopie notatek.
 
 const IT = 1000;
 const PW = "hasło-do-testów-12345";

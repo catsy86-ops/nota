@@ -50,7 +50,7 @@ Czego nie ma (sprawdzone w `src/lib/debts/` i `DebtsView.tsx`):
 
 ## Etap 3: wspólne wydatki — WYPADA (DL-2 = nie, 2026-11-29)
 
-> Decyzja (właściciel zlecił wybór): nie budujemy. Brak wniosku o dzielenie rachunków, plan sam wyklucza grupy wyjazdowe, a funkcja dodałaby nowe pole w danych (`groupId`). Odwracalne: gdyby potrzeba się pojawiła, L3.1 i L3.2 są opisane niżej, a Z-17.2 część „grupa” w `docs/plan-zgodnosc-i-obieg.md` §2.3.
+> Decyzja (właściciel zlecił wybór): nie budujemy. Brak wniosku o dzielenie rachunków, plan sam wyklucza grupy wyjazdowe, a funkcja dodałaby nowe pole w danych (`groupId`). Odwracalne: gdyby potrzeba się pojawiła, L3.1 i L3.2 są opisane niżej, a Z-17.2 część „grupa” w `docs-zrobione/plan-zgodnosc-i-obieg.md` §2.3.
 
 | Nr | Punkt | Rozmiar |
 |---|---|---|

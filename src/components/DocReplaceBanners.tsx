@@ -17,7 +17,7 @@ const box = "flex flex-wrap items-start gap-2 px-3 py-2 text-sm";
 const when = (at: number) => format(at, "dd.MM, 'godz.' H:mm");
 
 /**
- * Wynik wymiany całego dokumentu po przeładowaniu (Z-16.1B, `docs/plan-dane-lokalne.md` §1.6 p. 6). Przy
+ * Wynik wymiany całego dokumentu po przeładowaniu (Z-16.1B, `docs-zrobione/plan-dane-lokalne.md` §1.6 p. 6). Przy
  * „Zastąp dane danymi grupy” tu następuje dołączenie kodem (dokument jest już pusty). Komunikat zostaje do zamknięcia.
  */
 export function DocReplaceNotice({ onOpenSync }: { onOpenSync: () => void }) {

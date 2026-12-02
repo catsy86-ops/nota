@@ -6,7 +6,7 @@ import { addDaysToKey } from "@/lib/week";
 import type { Supplement } from "./model";
 
 /**
- * Odhaczenie odżywki ↔ „Gotowe” na jej przypomnieniu (C1.4, `docs/plan-zgodnosc-i-obieg.md` §2.4). Prawda jest w kluczu
+ * Odhaczenie odżywki ↔ „Gotowe” na jej przypomnieniu (C1.4, `docs-zrobione/plan-zgodnosc-i-obieg.md` §2.4). Prawda jest w kluczu
  * `dzień|id` (`supplementLog`); termin w notatce to skutek. Każdy krok ma warunek, który po wykonaniu jest fałszywy, więc
  * drugie wywołanie (ten telefon albo drugi po synchronizacji) nic nie zmienia, a żadna funkcja nie woła drugiej — pętli nie ma.
  */

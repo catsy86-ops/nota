@@ -2,7 +2,7 @@
  * C5.1: dane zdrowotne z telefonu (Health Connect, tylko w APK) — kroki i średnie tętno na dzień. Dane wrażliwe:
  * trzymane wyłącznie w `localStorage` tego urządzenia pod kluczem `sensitive` (`CWICZENIA.health`), więc nigdy w Yjs
  * (poszłyby przekaźnikiem i P2P na wszystkie urządzenia grupy), w kopii JSON ani w raporcie diagnostycznym.
- * Czyste funkcje; zapis w `store.ts`, odczyt z telefonu dopiero po dodaniu wtyczki natywnej (`docs/plan-zdrowie-c51.md`).
+ * Czyste funkcje; zapis w `store.ts`, odczyt z telefonu dopiero po dodaniu wtyczki natywnej (`docs-zrobione/plan-zdrowie-c51.md`).
  */
 
 export interface HealthDay {

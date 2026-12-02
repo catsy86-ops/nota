@@ -4,7 +4,7 @@ import { RelayProvider, type RelayStore } from "@/lib/sync/relayProvider";
 import { endpointFetch } from "@/lib/net/endpoints";
 
 /**
- * Operacje na przekaźniku potrzebne przy wymianie kodu (`rekey.ts`, `docs/plan-wymiana-kodu.md` §3.4):
+ * Operacje na przekaźniku potrzebne przy wymianie kodu (`rekey.ts`, `docs-zrobione/plan-wymiana-kodu.md` §3.4):
  * zasilenie nowego pokoju, wpis znacznika do starego, wycofanie starego pokoju do „nagrobka”.
  * Poza zasileniem żadna z nich nie niesie danych użytkownika i żadna nie nakłada niczego na
  * główny dokument (I-2).

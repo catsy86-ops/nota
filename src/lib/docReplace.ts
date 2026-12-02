@@ -5,7 +5,7 @@ import { forgetPairing, getSyncState } from "@/lib/yjsSync";
 import { clearRelayState } from "@/lib/sync/relayRuntime";
 
 /**
- * Zlecenie wymiany całego dokumentu — ścieżka awaryjna (Z-16.1B, `docs/plan-dane-lokalne.md` §1.6), część przed
+ * Zlecenie wymiany całego dokumentu — ścieżka awaryjna (Z-16.1B, `docs-zrobione/plan-dane-lokalne.md` §1.6), część przed
  * przeładowaniem. Sama wymiana dzieje się przy następnym starcie (`docReplaceCore.performDocReplace`).
  */
 

@@ -3,7 +3,7 @@ import { cleanDeviceName } from "@/lib/syncSeen";
 import { SYNC } from "@/lib/storage/names";
 
 /**
- * Koniec pokoi v2 (S2.6, `docs/plan-wymiana-kodu.md` §2). Pokój v2 (jeden SHA-256 kodu) jest dołączany
+ * Koniec pokoi v2 (S2.6, `docs-zrobione/plan-wymiana-kodu.md` §2). Pokój v2 (jeden SHA-256 kodu) jest dołączany
  * tylko w oknie zgodności; okno nie chroni przed wyciekiem nazwy (naprawą jest nowy kod), pilnuje tylko,
  * żeby koniec nie rozdzielił grupy po cichu — stąd przedłużenie, gdy w pokoju v2 wciąż bywa stare
  * urządzenie, i twardy koniec po 90 dniach.
