@@ -1,4 +1,5 @@
 import * as Y from "yjs";
+import { indexVersions, isVersionOf, storedVersion, versionKey, versionKeysOverLimit, type EntryVersion } from "./entryVersions";
 import { journalFields } from "./journalFields";
 import { entrySiteId, siteKey } from "./siteKey";
 import { foldName, SITE_CARD_KEYS, type SiteCard } from "./sites";
@@ -45,6 +46,8 @@ export interface StudySiteCut {
   card?: Record<string, unknown>;
   entries: Record<string, unknown>[];
   items: [string, unknown][];
+  /** Wersje wpisów tej budowy (P2.3, `studyEntryVersions`). */
+  versions?: [string, unknown][];
   current?: string;
 }
 const MIGRATION_ORIGIN = "study-migration";
@@ -90,6 +93,8 @@ export function createYStudy(doc: Y.Doc) {
   const custom = doc.getMap<CustomEntry>("studyCustom");
   /** Etapy, braki i historia zamówień budów — pozycja na klucz (`siteItems.ts`). */
   const siteItems = doc.getMap<unknown>("studySiteItems");
+  /** P2.3 Poprzednie wersje wpisów: `wpis␁czas zapisu` → treść, rodzaj, data, autor (`entryVersions.ts`). */
+  const versions = doc.getMap<unknown>("studyEntryVersions");
 
   let snapshot: StudyState | null = null;
   const listeners = new Set<() => void>();
@@ -100,6 +105,15 @@ export function createYStudy(doc: Y.Doc) {
   for (const m of [board, checked, missed, days, rounds, exams, meta, review, custom, siteItems] as Y.Map<unknown>[]) m.observe(onChange);
   // Pola wpisu i karty są w mapach zagnieżdżonych — zmiana pola to zdarzenie głębokie.
   journal.observeDeep(onChange);
+  // Wersje mają osobny indeks i słuchaczy — zmiana historii nie przelicza całego stanu Pracy.
+  let versionIndex: Map<string, EntryVersion[]> | null = null;
+  const versionListeners = new Set<() => void>();
+  versions.observe(() => { versionIndex = null; versionListeners.forEach((l) => l()); });
+  const entryVersions = (): Map<string, EntryVersion[]> => (versionIndex ??= indexVersions(versions.entries()));
+  function subscribeVersions(cb: () => void): () => void {
+    versionListeners.add(cb);
+    return () => versionListeners.delete(cb);
+  }
   sites.observeDeep(onChange);
 
   /** Karta budowy z mapy; starszy zapis (zwykły obiekt) zwracany jak jest. */
@@ -391,11 +405,16 @@ export function createYStudy(doc: Y.Doc) {
    * Zmienia wpis w całości (edycja w arkuszu). Wpis, który stał się problemem albo
    * problem przeniesiony na inny temat, cofa temat z „Umiem” — jak nowy problem.
    */
-  function updateEntry(entry: JournalEntry, newSite?: SiteCard): void {
+  function updateEntry(entry: JournalEntry, newSite?: SiteCard, version?: EntryVersion | null): void {
     transact(() => {
       if (newSite && !sites.has(newSite.id)) writeCard(newSite.id, newSite);
       const prev = readEntry(entry.id);
       writeEntry(entry.id, entry);
+      if (version) {
+        versions.set(versionKey(entry.id, version.savedAt), storedVersion(version));
+        const own = Array.from(versions.keys()).filter((k) => isVersionOf(k, entry.id));
+        for (const k of versionKeysOverLimit(own)) versions.delete(k);
+      }
       const newProblem = entry.kind === "problem" && entry.topic && (prev?.kind !== "problem" || prev.topic !== entry.topic);
       if (newProblem && board.get(entry.topic!) === "done") board.set(entry.topic!, "doing");
     });
@@ -458,6 +477,8 @@ export function createYStudy(doc: Y.Doc) {
         journal.delete(id);
       }
       for (const k of Array.from(siteItems.keys())) if (k.startsWith(prefix)) { cut.items.push([k, siteItems.get(k)]); siteItems.delete(k); }
+      const gone = new Set(ids);
+      for (const k of Array.from(versions.keys())) if (gone.has(k.split("")[0])) { (cut.versions ??= []).push([k, versions.get(k)]); versions.delete(k); }
       const card = sites.get(siteId);
       if (card !== undefined) { cut.card = card instanceof Y.Map ? card.toJSON() as Record<string, unknown> : card as Record<string, unknown>; sites.delete(siteId); }
       const cur = meta.get("site");
@@ -472,6 +493,7 @@ export function createYStudy(doc: Y.Doc) {
       if (cut.card && !sites.has(cut.siteId)) sites.set(cut.siteId, new Y.Map<unknown>(Object.entries(cut.card)));
       for (const [k, v] of cut.items) if (!siteItems.has(k)) siteItems.set(k, v);
       for (const e of cut.entries) if (typeof e.id === "string" && !journal.has(e.id)) writeEntry(e.id, e as unknown as JournalEntry);
+      for (const [k, v] of cut.versions ?? []) if (!versions.has(k)) versions.set(k, v);
       if (cut.current && meta.get("site") === "") meta.set("site", cut.current);
     });
   }
@@ -609,7 +631,7 @@ export function createYStudy(doc: Y.Doc) {
   return {
     get, dump, subscribe, isMerged,
     setColumn, setChecked, clearChecked, restoreChecked, recordRound, recordExam,
-    addEntry, updateEntry, setResolved, setSolution, setFault, restoreEntry, removeEntry, setSite, saveSite, setSiteList, removeSite, restoreSite, setBoss, setGroup,
+    addEntry, updateEntry, setResolved, setSolution, setFault, restoreEntry, removeEntry, setSite, saveSite, setSiteList, removeSite, restoreSite, entryVersions, subscribeVersions, setBoss, setGroup,
     addCustom, updateCustom, removeCustom, restoreCustom,
     replaceAll, mergeIn,
   };

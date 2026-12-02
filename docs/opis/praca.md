@@ -1479,3 +1479,20 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 **Testy.** `src/lib/study/journalMarks.test.ts`, `src/lib/study/extraWorks.test.ts`, `src/lib/study/quoteFromSite.test.ts`, `e2e/site-extra-works.spec.ts` (z axe panelu; drugi test: fucha → podpis → „Z robót dodatkowych”).
 
 **Commit.** `2f8600e6`, 2026-12-02; wycena i poprawki z przeglądu — następny commit, 2026-12-02.
+
+## Praca — historia zmian wpisu (P2.3 planu Budowa i Dziennik, 2026-12-02)
+
+**Co robi.** Poprawka wpisu dziennika zapisanego ponad 24 h wcześniej zostawia poprzednią wersję. Na wpisie pojawia się „edytowano 3.12”; stuknięcie rozwija poprzednie wersje od najnowszej: do kiedy obowiązywała, rodzaj, data wpisu, autor i treść. Poprawki z tego samego dnia (literówki) nie tworzą historii (decyzja PB-4). Najwyżej 5 wersji na wpis.
+
+**Gdzie jest.** `src/lib/study/entryVersions.ts` (`versionBeforeEdit`, `indexVersions`, `versionKeysOverLimit`, `cleanVersion`, `ENTRY_VERSIONS_MAX`, `VERSION_AFTER_MS`), mapa i indeks w `src/lib/study/yStudy.ts` (`updateEntry(entry, card, version)`, `entryVersions`, `subscribeVersions`), wywołanie w `updateJournalEntry` (`journalActions.ts`), hook `useEntryVersions` (`studyProjection.ts`), widok `src/components/study/EntryVersions.tsx` w wierszu `JournalItem.tsx`.
+
+**Jak działa.** Wersje leżą w osobnej mapie Yjs `studyEntryVersions` pod kluczem `wpis␁czas zastąpienia` (wartość: `text`, `kind`, `at`, `by`). Nie w polu wpisu, bo tekst do 2000 znaków nie mieści się w limicie nieznanych pól (512 B, `pickExtra`) i starsza wersja aplikacji gubiłaby historię przy każdej edycji; osobnej mapy starsza wersja nie dotyka, więc `SCHEMA_VERSION` bez zmian. Klucz na wersję — dwa telefony poprawiające ten sam wpis offline dopisują dwie wersje. Wersja zapisuje się w tej samej transakcji co poprawka, a nadmiar ponad 5 usuwa się w tej transakcji deterministycznie (najstarsze `savedAt`, remis po kluczu). 24 h liczy się od `added` (moment zapisu), nie od `at`, które można cofnąć. Wersję tworzy zmiana treści, rodzaju albo daty wpisu. Indeks wersji ma własnych słuchaczy — zmiana historii nie przelicza stanu Pracy. Usunięcie budowy (`cutSite`, A1) zabiera wersje jej wpisów i „Cofnij” je oddaje.
+
+**Ograniczenia i pułapki.**
+- Historii nie ma w kopii JSON (Praca trafia tam przez `yStudy.dump()`, które jej nie obejmuje) ani w paczce `.budowa`. Jest w dokumencie Yjs: synchronizuje się i trafia do dziennych migawek OPFS.
+- Usunięcie pojedynczego wpisu zostawia jego wersje (najwyżej 5), żeby „Cofnij” je oddało; widok pokazuje wersje tylko istniejących wpisów.
+- Zmiany robione poza arkuszem (odhaczenie problemu, opis rozwiązania, podpis robót dodatkowych) nie tworzą wersji — historia dotyczy tego, co wpisano.
+
+**Testy.** `src/lib/study/entryVersions.test.ts` (reguła 24 h, `added`, limit, czyszczenie), `src/lib/study/entryVersions.store.test.ts` (jeden zapis, 5 najnowszych, usunięcie budowy i „Cofnij”), `src/lib/docMapsInventory.test.ts` (kategoria nowej mapy), `e2e/journal-versions.spec.ts` (poprawka w arkuszu, znacznik, rozwinięcie, axe).
+
+**Commit.** następny po `ab7988f5`, 2026-12-02.

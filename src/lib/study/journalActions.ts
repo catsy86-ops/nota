@@ -1,4 +1,5 @@
 import { mergeEdit } from "./editMerge";
+import { versionBeforeEdit } from "./entryVersions";
 import type { Fitting } from "./fittings";
 import { currentAuthor } from "./companyPrefs";
 import type { Pipe } from "./pipes";
@@ -156,7 +157,8 @@ export function updateJournalEntry(id: string, input: JournalEdit, now: number =
     ...Object.fromEntries(Object.entries(kept).filter(([, v]) => v !== undefined)),
   };
   const merged = mergeEdit(input.base, entry, prev);
-  yStudy.updateEntry(merged, card);
+  // P2.3: poprawka wpisu starszego niż 24 h zostawia poprzednią wersję (tym samym zapisem co poprawka).
+  yStudy.updateEntry(merged, card, versionBeforeEdit(prev, merged, now));
   return merged;
 }
 

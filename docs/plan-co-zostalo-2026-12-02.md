@@ -26,7 +26,7 @@ Pliki referencyjne (nie plany): `adr.md`, `dane-*.md`, `GOTCHAS.md`, `komponenty
 | Punkt | Co | Rozmiar | Uwagi |
 |---|---|---|---|
 | A1 ✅ 2026-12-02 | Poprawki z przeglądu P0–P2 (2026-12-02), których nie zrobiono od razu: (1) „Cofnij” po „Usuń przykład” odtwarza wzorzec zamiast stanu sprzed usunięcia — zapamiętać paczkę budowy przed usunięciem albo zastąpić „Cofnij” potwierdzeniem, gdy przykład był zmieniany; (2) `removeDemoSite` usuwa w kilku transakcjach i zostawia rozliczenie, zlecenie i rejestr wejść — jedna transakcja i komplet danych budowy; (3) `SiteHome` drugi raz przegląda dziennik dla podpowiedzi „Zakończ dzień” (użyć `todayEntries`), `frequentShortages` bez `useMemo`. | M | (1) i (2) dotykają danych — test przed kodem |
-| A2 | P2.3 historia zmian wpisu (pole `versions`, po 24 h, limit 5) | M | najpierw `docs/dane-wersje.md` |
+| A2 ✅ 2026-12-02 | P2.3 historia zmian wpisu (mapa `studyEntryVersions`, po 24 h, limit 5) | M | najpierw `docs/dane-wersje.md` |
 | A3 | P2.4 dziennik budowy w PDF (wspólny z `reportPdf`, SHA-256 w stopce) | M | |
 | A4 | P2.5 pary „przed i po” dla punktu | S | |
 | A5 | P2.6 pogoda we wpisie (domyślnie wyłączona, PB-2) | S | wysyła współrzędne — `security-reviewer` (CSP `connect-src`) |

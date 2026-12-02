@@ -19,6 +19,7 @@ import { JOURNAL_SOLUTION_MAX, setProblemResolved, setProblemSolution, type Jour
 import { entryHeadline, KIND_LABEL, sameJournalEntry } from "@/lib/study/journalView";
 import { KindIcon } from "./JournalEntrySheet";
 import { JournalItemMenu } from "./JournalItemMenu";
+import { EntryVersions } from "./EntryVersions";
 import { otherAuthor, useAuthor } from "@/lib/study/companyPrefs";
 
 const AudioPreview = lazy(() => import("@/components/VoiceAttachmentParts").then((m) => ({ default: m.AudioPreview })));
@@ -140,6 +141,7 @@ function JournalItemRow({ entry: e, total, stage, onPractice, onTopic, onZoom }:
               </Button>
             )}
             {e.checked.length > 0 && <span className="tabular-nums">punkty {e.checked.length}/{total}</span>}
+            <EntryVersions entryId={e.id} />
           </div>
           {e.kind === "problem" && (
             <div className="mt-2 flex flex-wrap gap-2">

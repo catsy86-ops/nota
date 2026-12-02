@@ -118,6 +118,9 @@ export function getStudy(): StudyState {
 
 export const useStudy = () => useSyncExternalStore(yStudy.subscribe, getStudy);
 
+/** P2.3 Poprzednie wersje wpisów (id wpisu → od najnowszej); ta sama referencja do zmiany historii. */
+export const useEntryVersions = () => useSyncExternalStore(yStudy.subscribeVersions, yStudy.entryVersions);
+
 const directories = new WeakMap<StudyState, SiteInfo[]>();
 
 /** Spis budów (`siteDirectory`) liczony raz na stan dokumentu — dziennik, arkusz, karta i wejście dzielą jeden wynik. */

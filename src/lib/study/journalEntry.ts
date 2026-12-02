@@ -102,7 +102,7 @@ export const WORK_AMOUNT_MAX = 1_000_000;
 export const JOURNAL_MAX_IMAGES = 5;
 /** Nagrania w jednym wpisie (U8: osobny załącznik, nie zdjęcie). */
 export const JOURNAL_MAX_RECORDINGS = 3;
-const JOURNAL_MAX_TEXT = 2000;
+export const JOURNAL_MAX_TEXT = 2000;
 /** Opis rozwiązania problemu — krótki, jedno-dwa zdania. */
 export const JOURNAL_SOLUTION_MAX = 500;
 /** Usterka (P2.3): najdłuższa nazwa odpowiedzialnego i liczba zdjęć po naprawie. */

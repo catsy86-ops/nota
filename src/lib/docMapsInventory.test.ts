@@ -63,6 +63,7 @@ const EXEMPT: Record<string, string> = {
   supplementLog: "wartości `true` (odhaczenie dnia)",
   studyJournal: "Y.Map na wpis; `writeEntry` zmienia tylko pola znane tej wersji",
   studySites: "Y.Map na kartę; `writeCard` kasuje tylko pola z `SITE_CARD_KEYS`",
+  studyEntryVersions: "wersja wpisu (P2.3) zapisywana raz pod własnym kluczem, bez edycji — kasowana tylko ponad limit albo z budową",
   studyEntryCheck: "`setRecord` scala pola obce (`foreign`) z nowymi",
   studyBoard: "wartości to nazwy kolumn",
   studyChecked: "wartości `true`",
