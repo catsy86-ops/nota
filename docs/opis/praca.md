@@ -1341,3 +1341,15 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 **Testy.** `src/lib/study/demoSite.test.ts` (paczka przez `parseSitePackage`, dwukrotne wczytanie, usunięcie tylko tej budowy), `e2e/site-home.spec.ts` („przykładowa budowa: pokaż, obejrzyj, usuń i cofnij”, z axe).
 
 **Commit.** `833f737d`, 2026-12-02.
+
+## Praca — puste stany z akcją (P0.2 planu Budowa i Dziennik, 2026-12-02)
+
+**Co robi.** Pusta zakładka Budowa ma główny przycisk „Dodaj pierwszą budowę” (okno „Nowa budowa” prosto stąd, bez przechodzenia przez Dziennik), obok „Pokaż przykładową budowę” i cichsze „Otwórz Dziennik”. W karcie budowy pusta lista „Do zamówienia” nie pokazuje już „Kopiuj listę”, „WhatsApp” i „Oznacz jako zamówione” (wcześniej wyłączone, ale widoczne). Segment Punkty bez pomieszczeń mówi jednym zdaniem, co tu będzie.
+
+**Gdzie jest.** `src/components/study/SiteHome.tsx` (`NewSiteDialog` w pustym stanie, po zapisie budowa staje się bieżąca), `src/components/study/SiteOrderPanel.tsx`, `src/components/study/SitePointsPanel.tsx` (`site-points-empty`).
+
+**Jak działa.** Przegląd pięciu segmentów karty pustej budowy na zrzutach 390 px: Dziś (etapy domyślne), Papiery (każdy panel ma zdanie i akcję) i Pieniądze (wiersz rozliczenia) już prowadziły do działania; poprawione były tylko martwe przyciski zamówienia i milczący segment Punkty. Dziennik miał pusty stan z akcjami wcześniej.
+
+**Testy.** `e2e/site-home.spec.ts` („Dodaj pierwszą budowę” zakłada ją i pokazuje na Budowie), `e2e/site-order.spec.ts` (po zamówieniu przyciski znikają).
+
+**Commit.** (uzupełnić)

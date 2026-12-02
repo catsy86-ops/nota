@@ -55,8 +55,8 @@ test("do zamówienia: suma budowy, kopia listy, oznaczenie zamówienia zeruje li
 
   await order.getByRole("button", { name: "Oznacz jako zamówione" }).click();
   await expect(order.getByText(/^Nic do zamówienia/)).toBeVisible();
-  await expect(order.getByRole("button", { name: "Kopiuj listę" })).toBeDisabled();
-  await expect(order.getByRole("button", { name: "Oznacz jako zamówione" })).toBeDisabled();
+  await expect(order.getByRole("button", { name: "Kopiuj listę" })).toHaveCount(0);
+  await expect(order.getByRole("button", { name: "Oznacz jako zamówione" })).toHaveCount(0);
 
   await reloadWhenSaved(page);
   await page.getByRole("tab", { name: "Dziennik" }).click();

@@ -75,6 +75,16 @@ test("bez żadnej budowy: pusty stan z przejściem do Dziennika @mobile", async 
   await expect(page.getByTestId("study-journal")).toBeVisible();
 });
 
+// P0.2: pusty stan prowadzi prosto do założenia budowy, bez przechodzenia przez Dziennik.
+test("bez żadnej budowy: „Dodaj pierwszą budowę” zakłada ją i pokazuje na Budowie @mobile", async ({ page }) => {
+  await page.addInitScript(() => { localStorage.removeItem("kaczy.study.v1"); sessionStorage.setItem("seeded", "1"); });
+  await page.goto("/praca");
+  await page.getByTestId("site-home-new").click();
+  await page.getByLabel("Nazwa budowy").fill("Polna 7");
+  await page.getByLabel("Nazwa budowy").press("Enter");
+  await expect(page.getByTestId("site-home-card")).toContainText("Polna 7");
+});
+
 // P0.1 (plan Budowa i Dziennik): przykładowa budowa z pustego stanu, plakietka, usunięcie i „Cofnij”.
 test("przykładowa budowa: pokaż, obejrzyj, usuń i cofnij @mobile", async ({ page }) => {
   await page.addInitScript(() => { localStorage.removeItem("kaczy.study.v1"); sessionStorage.setItem("seeded", "1"); });

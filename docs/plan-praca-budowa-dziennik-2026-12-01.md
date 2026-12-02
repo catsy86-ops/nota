@@ -38,7 +38,7 @@ Liczby „dziś” z pomiaru R1.4 (`e2e/workday.spec.ts`, chromium).
 | Nr | Zadanie | Gdzie | Rozmiar |
 |---|---|---|---|
 | P0.1 ✅ 2026-12-02 | **Przykładowa budowa.** Przy pustej Pracy przycisk „Pokaż przykładową budowę”: „Łazienka — ul. Lipowa 5” z etapami, 6 punktami, 4 wpisami (w tym problem z naprawą), brakiem materiału i rozliczeniem. Oznaczona plakietką „Przykład”, usuwana jednym przyciskiem razem z danymi. Służy też do pokazywania aplikacji znajomym. Dane w osobnym znaczniku `demo: true`, nie trafiają do kopii ani do synchronizacji. | `src/lib/study/demoSite.ts`, zakładka Budowa | M |
-| P0.2 | **Puste stany z akcją** na zakładce Budowa, w Dzienniku, w segmentach karty: jedno zdanie, co tu będzie, i jeden przycisk („Dodaj pierwszą budowę”, „Zrób zdjęcie”). | komponenty `study/` | S |
+| P0.2 ✅ 2026-12-02 | **Puste stany z akcją** na zakładce Budowa, w Dzienniku, w segmentach karty: jedno zdanie, co tu będzie, i jeden przycisk („Dodaj pierwszą budowę”, „Zrób zdjęcie”). | komponenty `study/` | S |
 | P0.3 | **Mapa funkcji Pracy** (`docs/praca-mapa-funkcji.md`): każda funkcja, gdzie jest, ile stuknięć, licznik użycia z B0.1. Na tej podstawie R2.3 (schowanie nieużywanych) można zrobić bez tygodnia obserwacji, a potem poprawić po R1.3. | dokumentacja | S |
 | P0.4 | **„Więcej narzędzi”** (R2.3): w karcie budowy i na zakładce Budowa jeden wiersz z narzędziami rzadkimi (poziomica, NFC, kalkulatory, kilometrówka, eksporty). Główne zostają na wierzchu: Zdjęcie, Wpis, Brak, Godziny, Etap. | `SiteCardDialog.tsx`, zakładka Budowa | M |
 | P0.5 | **Spójne nazwy akcji.** Ten sam czasownik od przycisku do komunikatu („Dodaj brak” → „Dodano brak”). Przegląd wszystkich tekstów Pracy pod kątem nazw technicznych. | teksty `study/` | S |

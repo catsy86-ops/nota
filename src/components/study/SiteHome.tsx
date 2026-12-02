@@ -19,6 +19,7 @@ import { photoEntryToast, photoSaveFailed } from "./useJournalPhotoEdits";
 import { SitePlan } from "./SitePlan";
 import { SiteShortagesPanel } from "./SiteShortagesPanel";
 import { isDemoSite } from "@/lib/study/demoSite";
+import { NewSiteDialog } from "./NewSiteDialog";
 import { toastWithUndo } from "@/lib/undoToast";
 import { toast } from "sonner";
 
@@ -42,6 +43,7 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [addShortage, setAddShortage] = useState(false);
+  const [newSiteOpen, setNewSiteOpen] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   const oneHand = useOneHand();
   const offered = useOneHandOffered();
@@ -71,11 +73,13 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
     return (
       <section className={cn(cardVariant(), "space-y-3 p-4 text-center")} data-testid="site-home-empty">
         <p className="title-section">Nie ma jeszcze żadnej budowy</p>
-        <p className="ui-hint">Załóż budowę w Dzienniku, a tu pojawią się zdjęcie, wpis głosem, plan na dziś i braki. Możesz też obejrzeć przykładową łazienkę z etapami, punktami i wpisami.</p>
+        <p className="ui-hint">Tu będzie bieżąca budowa: zdjęcie, wpis głosem, plan na dziś i braki. Możesz też najpierw obejrzeć przykładową łazienkę z etapami, punktami i wpisami.</p>
         <div className="flex flex-wrap justify-center gap-2">
-          <Button type="button" variant="outline" onClick={onOpenJournal} className="coarse:min-h-11">Otwórz Dziennik</Button>
+          <Button type="button" onClick={() => setNewSiteOpen(true)} className="coarse:min-h-11" data-testid="site-home-new">Dodaj pierwszą budowę</Button>
           <Button type="button" variant="outline" onClick={showDemo} disabled={busy} className="coarse:min-h-11" data-testid="demo-site-show">Pokaż przykładową budowę</Button>
+          <Button type="button" variant="ghost" onClick={onOpenJournal} className="coarse:min-h-11">Otwórz Dziennik</Button>
         </div>
+        <NewSiteDialog open={newSiteOpen} onOpenChange={setNewSiteOpen} dir={dir} onCreated={(id) => { setPicked(id); trackUse("budowa-pierwsza"); }} />
         {tools}
       </section>
     );

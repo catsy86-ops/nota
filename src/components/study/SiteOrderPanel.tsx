@@ -82,17 +82,18 @@ export function SiteOrderPanel({ site }: { site: SiteInfo }) {
         </ul>
       )}
       <p className="text-2xs text-muted-foreground">Liczone {since}{order.entries > 0 && ` · ${order.entries} ${order.entries === 1 ? "wpis" : "wpisów"}`}.</p>
-      <div className="flex flex-wrap gap-2">
-        <Button variant="outline" size="sm" onClick={copy} disabled={empty} className="coarse:h-11">
+      {/* P0.2: pusta lista nie ma czego wysłać — bez martwych przycisków. */}
+      {!empty && <div className="flex flex-wrap gap-2">
+        <Button variant="outline" size="sm" onClick={copy} className="coarse:h-11">
           <Copy className="mr-1.5 size-4" aria-hidden />Kopiuj listę
         </Button>
-        <Button variant="outline" size="sm" onClick={sendWhatsApp} disabled={empty} className="coarse:h-11">
+        <Button variant="outline" size="sm" onClick={sendWhatsApp} className="coarse:h-11">
           <MessageCircle className="mr-1.5 size-4" aria-hidden />WhatsApp
         </Button>
-        <Button size="sm" onClick={markOrdered} disabled={empty} className="coarse:h-11">
+        <Button size="sm" onClick={markOrdered} className="coarse:h-11">
           <Check className="mr-1.5 size-4" aria-hidden />Oznacz jako zamówione
         </Button>
-      </div>
+      </div>}
       {site.orders && site.orders.length > 0 && (
         <details className="text-xs text-muted-foreground" data-testid="site-order-history">
           <summary className="cursor-pointer select-none py-1 coarse:py-2">Poprzednie zamówienia ({site.orders.length})</summary>

@@ -253,6 +253,8 @@ export function SitePointsPanel({ site, journal }: { site: SiteInfo; journal: re
 
       <PointsEstimate site={site} points={points} />
 
+      {rooms.length === 0 && <p className="ui-hint" data-testid="site-points-empty">Pomieszczenia z punktami wody i kanalizacji. Stuknij gotowy zestaw niżej albo wpisz własną nazwę.</p>}
+
       <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); addNamed(); }}>
         <input value={name} onChange={(e) => setName(e.target.value)} maxLength={ROOM_NAME_MAX} placeholder="np. Łazienka piętro"
           aria-label="Nazwa pomieszczenia"
