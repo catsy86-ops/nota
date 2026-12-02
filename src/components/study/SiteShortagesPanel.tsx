@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Copy, Mic, PackageX, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -43,7 +43,7 @@ export function SiteShortagesPanel({ site }: { site: SiteInfo }) {
   const open = list.filter((s) => s.status !== "delivered").length;
   // P1.4: częste pozycje ze wszystkich budów — „+1” jednym stuknięciem, bez klawiatury.
   const dir = useSiteDirectory();
-  const frequent = frequentShortages(dir.map((x) => x.shortages ?? []));
+  const frequent = useMemo(() => frequentShortages(dir.map((x) => x.shortages ?? [])), [dir]);
   const delivered = list.length - open;
 
   // Wynik mowy od razu idzie do listy: ref, żeby dwa wyniki z rzędu nie gubiły się między renderami.

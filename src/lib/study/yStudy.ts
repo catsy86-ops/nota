@@ -38,6 +38,15 @@ const CUSTOM_KNOWN = ["kind", "id", "topic", "question", "correct", "wrong", "ex
 
 /** Origin transakcji Nauki — odróżnia lokalne zmiany od tych z sieci i z migracji. */
 const STUDY_ORIGIN = "study";
+
+/** Zrzut budowy z `removeSite`: karta, wpisy i listy karty jako zwykłe dane (bez typów Yjs), bieżąca budowa, jeśli to ta. */
+export interface StudySiteCut {
+  siteId: string;
+  card?: Record<string, unknown>;
+  entries: Record<string, unknown>[];
+  items: [string, unknown][];
+  current?: string;
+}
 const MIGRATION_ORIGIN = "study-migration";
 
 /** Klucze zdjęć dziennika w dokumencie — dla odśmiecania i synchronizacji obrazów. */
@@ -433,21 +442,38 @@ export function createYStudy(doc: Y.Doc) {
 
   /**
    * Usuwa budowę razem z kartą, listami karty (`studySiteItems`) i wpisami dziennika tej budowy (P0.1: przykładowa budowa).
-   * Pomieszczenia i punkty są w `studyPoints` — usuwa je wołający. Zwraca liczbę usuniętych wpisów.
+   * Inne mapy budowy (punkty, rozliczenie, zlecenie, rejestr wejść) usuwa `siteRemoval.ts` w tej samej transakcji.
+   * Zwraca zrzut jako zwykłe dane — `restoreSite` odtwarza z niego dokładnie to, co było (także zmiany użytkownika).
    */
-  function removeSite(siteId: string): number {
-    if (!siteId) return 0;
-    // Klucze list karty: `budowa␁rodzaj␁id` i `budowa␁meta␁rodzaj` (`siteItems.ts`).
+  function removeSite(siteId: string): StudySiteCut {
+    const cut: StudySiteCut = { siteId, entries: [], items: [] };
+    if (!siteId) return cut;
+    // Klucze list karty: `budowa␁rodzaj␁id` i `budowa␁meta␁rodzaj` (`siteItems.ts`) — z separatorem, żeby budowa „a” nie łapała „ab”.
     const prefix = `${siteId}`;
-    const entries = get().journal.filter((e) => entrySiteId(e) === siteId).map((e) => e.id);
+    const ids = get().journal.filter((e) => entrySiteId(e) === siteId).map((e) => e.id);
     transact(() => {
-      for (const id of entries) journal.delete(id);
-      for (const k of Array.from(siteItems.keys())) if (k.startsWith(prefix)) siteItems.delete(k);
-      if (sites.has(siteId)) sites.delete(siteId);
+      for (const id of ids) {
+        const v = journal.get(id);
+        if (v instanceof Y.Map) cut.entries.push(v.toJSON() as Record<string, unknown>);
+        journal.delete(id);
+      }
+      for (const k of Array.from(siteItems.keys())) if (k.startsWith(prefix)) { cut.items.push([k, siteItems.get(k)]); siteItems.delete(k); }
+      const card = sites.get(siteId);
+      if (card !== undefined) { cut.card = card instanceof Y.Map ? card.toJSON() as Record<string, unknown> : card as Record<string, unknown>; sites.delete(siteId); }
       const cur = meta.get("site");
-      if (typeof cur === "string" && cur.trim() && siteKey(cur) === siteId) meta.set("site", "");
+      if (typeof cur === "string" && cur.trim() && siteKey(cur) === siteId) { cut.current = cur; meta.set("site", ""); }
     });
-    return entries.length;
+    return cut;
+  }
+
+  /** Odtwarza budowę z `removeSite` („Cofnij”). Klucze, które w międzyczasie powstały na nowo, zostają nietknięte. */
+  function restoreSite(cut: StudySiteCut): void {
+    transact(() => {
+      if (cut.card && !sites.has(cut.siteId)) sites.set(cut.siteId, new Y.Map<unknown>(Object.entries(cut.card)));
+      for (const [k, v] of cut.items) if (!siteItems.has(k)) siteItems.set(k, v);
+      for (const e of cut.entries) if (typeof e.id === "string" && !journal.has(e.id)) writeEntry(e.id, e as unknown as JournalEntry);
+      if (cut.current && meta.get("site") === "") meta.set("site", cut.current);
+    });
   }
 
   /** Szef do raportów; `null` usuwa kontakt. */
@@ -583,7 +609,7 @@ export function createYStudy(doc: Y.Doc) {
   return {
     get, dump, subscribe, isMerged,
     setColumn, setChecked, clearChecked, restoreChecked, recordRound, recordExam,
-    addEntry, updateEntry, setResolved, setSolution, setFault, restoreEntry, removeEntry, setSite, saveSite, setSiteList, removeSite, setBoss, setGroup,
+    addEntry, updateEntry, setResolved, setSolution, setFault, restoreEntry, removeEntry, setSite, saveSite, setSiteList, removeSite, restoreSite, setBoss, setGroup,
     addCustom, updateCustom, removeCustom, restoreCustom,
     replaceAll, mergeIn,
   };

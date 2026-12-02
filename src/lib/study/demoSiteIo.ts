@@ -1,6 +1,7 @@
+import { yjsStore } from "@/lib/yjsStore";
 import { buildDemoPackage, DEMO_SITE_ID, DEMO_SITE_NAME } from "./demoSite";
 import { yStudy } from "./data";
-import { getSitePoints, removeRoom } from "./pointsStore";
+import { cutSite, restoreCut, type SiteCut } from "./siteRemoval";
 import { applySitePackage } from "./sitePackageIo";
 
 /**
@@ -12,8 +13,14 @@ export async function showDemoSite(now: number = Date.now()): Promise<void> {
   await applySitePackage(buildDemoPackage(now), { id: DEMO_SITE_ID, name: DEMO_SITE_NAME, exists });
 }
 
-/** Usuwa przykładową budowę z kartą, listami, wpisami i punktami. Zwraca liczbę usuniętych wpisów. */
-export function removeDemoSite(): number {
-  for (const room of getSitePoints(DEMO_SITE_ID).rooms) removeRoom(DEMO_SITE_ID, room.id);
-  return yStudy.removeSite(DEMO_SITE_ID);
+/**
+ * Usuwa przykładową budowę ze wszystkim, co do niej należy (karta, listy, wpisy, punkty, rozliczenie, zlecenie,
+ * rejestr wejść), jednym zapisem. Zwraca zrzut dla „Cofnij” — przywraca też zmiany, które użytkownik zrobił w przykładzie.
+ */
+export function removeDemoSite(): SiteCut {
+  return cutSite(yjsStore.doc, yStudy, DEMO_SITE_ID);
+}
+
+export function restoreDemoSite(cut: SiteCut): void {
+  restoreCut(yjsStore.doc, yStudy, cut);
 }

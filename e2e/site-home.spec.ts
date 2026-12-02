@@ -177,6 +177,8 @@ test("bez żadnej budowy: „Dodaj pierwszą budowę” zakłada ją i pokazuje 
 
 // P0.1 (plan Budowa i Dziennik): przykładowa budowa z pustego stanu, plakietka, usunięcie i „Cofnij”.
 test("przykładowa budowa: pokaż, obejrzyj, usuń i cofnij @mobile", async ({ page }) => {
+  // Bez animacji (jak `a11y.spec.ts`): axe w trakcie wjazdu dymka albo przejścia paska liczy kontrast z półprzezroczystości.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.addInitScript(() => { localStorage.removeItem("kaczy.study.v1"); sessionStorage.setItem("seeded", "1"); });
   await page.goto("/praca");
   await page.getByTestId("demo-site-show").click();

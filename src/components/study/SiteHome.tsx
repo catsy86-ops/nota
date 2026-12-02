@@ -22,7 +22,6 @@ import { isDemoSite } from "@/lib/study/demoSite";
 import { NewSiteDialog } from "./NewSiteDialog";
 import { OnceHint } from "@/components/guide/OnceHint";
 import { requestJournalReport } from "@/lib/study/reportLink";
-import { localDayKey } from "@/lib/dayDone";
 import { entrySiteId } from "@/lib/study/siteKey";
 import { nextAction, type NextActionKind } from "@/lib/study/nextAction";
 import { dayStrip } from "@/lib/study/dayStrip";
@@ -78,10 +77,10 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
   }
 
   async function removeDemo() {
-    const { removeDemoSite, showDemoSite } = await import("@/lib/study/demoSiteIo");
-    removeDemoSite();
+    const { removeDemoSite, restoreDemoSite } = await import("@/lib/study/demoSiteIo");
+    const cut = removeDemoSite();
     setPicked(null);
-    toastWithUndo("Usunięto przykładową budowę", () => void showDemoSite());
+    toastWithUndo("Usunięto przykładową budowę", () => restoreDemoSite(cut));
   }
 
   if (!current) {
@@ -130,12 +129,13 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
   }
   const MAIN_ICON: Record<NextActionKind, typeof Camera> = { "start-day": Sunrise, photo: Camera, "end-day": Flag, "cover-photos": Images };
   const MainIcon = MAIN_ICON[main.kind];
+  const endDay = () => { requestJournalReport({ endDay: true }); onOpenJournal(); };
   function runMain() {
     if (!current) return;
     haptic("tap");
     if (main.kind === "start-day") { enterEntryCheck(current.id, today); toast.success(`Zapisano wejście: ${current.name}`); }
     else if (main.kind === "photo") input.current?.click();
-    else if (main.kind === "end-day") { requestJournalReport({ endDay: true }); onOpenJournal(); }
+    else if (main.kind === "end-day") endDay();
     else { requestCardSection("punkty"); onOpenCard(current.id); }
   }
   const select = (s: SiteInfo) => { setPicked(s.id); setSite(s.name); haptic("tap"); };
@@ -259,9 +259,9 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
       </div>
 
       {/* P0.6: po pierwszym wpisie z dziś — jednorazowo, gdzie jest „Zakończ dzień”. */}
-      {study.journal.some((e) => entrySiteId(e) === current.id && localDayKey(new Date(e.at)) === localDayKey()) && (
+      {todayEntries.length > 0 && (
         <div {...at(4)}>
-          <OnceHint id="end-day-hint" label="Koniec dnia" title="Na koniec dnia:" testId="end-day-hint" action={{ label: "Zakończ dzień", onClick: () => { requestJournalReport({ endDay: true }); onOpenJournal(); } }}>
+          <OnceHint id="end-day-hint" label="Koniec dnia" title="Na koniec dnia:" testId="end-day-hint" action={{ label: "Zakończ dzień", onClick: endDay }}>
             „Zakończ dzień” w Dzienniku przeprowadzi przez godziny, raport dla szefa, braki do hurtowni i kopię — w 4 krokach.
           </OnceHint>
         </div>
