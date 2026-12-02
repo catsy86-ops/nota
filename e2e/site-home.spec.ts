@@ -106,6 +106,19 @@ test("główna akcja Budowy: po 15:00 z wpisem z dziś — Zakończ dzień otwie
   await expect(page.getByTestId("end-day")).toBeVisible();
 });
 
+// P1.5: bieżący etap jako pigułka — stuknięcie odhacza, „Cofnij” wraca.
+test("etap w 2 stuknięciach: pigułka odhacza bieżący etap, Cofnij przywraca @mobile", async ({ page }) => {
+  await page.goto("/praca");
+  const pill = page.getByTestId("site-home-stage");
+  await expect(pill).toHaveText("Kanalizacja podposadzkowa");
+  await pill.click();
+  await expect(page.getByText("Etap zrobiony: Kanalizacja podposadzkowa")).toBeVisible();
+  await expect(pill).toHaveText("Rozprowadzenie wody");
+  await expect(page.getByTestId("site-home-card")).toContainText("Etapy 1/7");
+  await page.getByRole("button", { name: "Cofnij" }).click();
+  await expect(pill).toHaveText("Kanalizacja podposadzkowa");
+});
+
 // P0.4: rzadkie narzędzia schowane pod „Więcej narzędzi”, jedno stuknięcie je pokazuje.
 test("Budowa: narzędzia pod „Więcej narzędzi” @mobile", async ({ page }) => {
   await page.goto("/praca");

@@ -29,10 +29,11 @@ import { dayStrip } from "@/lib/study/dayStrip";
 import { enterEntryCheck, useEntryCheck } from "@/lib/study/entryCheckStore";
 import { recordKey } from "@/lib/study/entryCheck";
 import { latestPointPhotos } from "@/lib/study/points";
-import { siteStages } from "@/lib/study/stages";
+import { siteStages, toggleStage } from "@/lib/study/stages";
+import { setSiteStages } from "@/lib/study/siteActions";
 import { requestCardSection } from "@/lib/study/cardSection";
 import { dayKey } from "@/lib/reminderOccurrences";
-import { Flag, Images, Sunrise } from "lucide-react";
+import { CircleCheck, Flag, Images, Sunrise } from "lucide-react";
 import { toastWithUndo } from "@/lib/undoToast";
 import { toast } from "sonner";
 
@@ -100,6 +101,8 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
   }
 
   const tally = siteTally(current, study.journal);
+  const stages = siteStages(current);
+  const stage = stages.find((st) => st.done === undefined);
   // P1.1: jedna główna akcja zależna od pory dnia i stanu budowy (`nextAction.ts`).
   const now = new Date();
   const today = dayKey(now);
@@ -112,10 +115,19 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
     hour: now.getHours(),
     record,
     entriesToday: todayEntries.length,
-    stages: siteStages(current),
+    stages,
     points,
     pointsWithPhoto: new Set(latestPointPhotos(siteEntries).keys()),
   });
+  // P1.5: odhaczenie bieżącego etapu w 2 stuknięciach; „Cofnij” w dymku jest potwierdzeniem.
+  function markStage() {
+    if (!current || !stage) return;
+    const after = toggleStage(stages, stage.id, Date.now());
+    haptic("success");
+    setSiteStages(current.id, after, stages);
+    const id = current.id;
+    toastWithUndo(`Etap zrobiony: ${stage.name}`, () => setSiteStages(id, stages, after));
+  }
   const MAIN_ICON: Record<NextActionKind, typeof Camera> = { "start-day": Sunrise, photo: Camera, "end-day": Flag, "cover-photos": Images };
   const MainIcon = MAIN_ICON[main.kind];
   function runMain() {
@@ -211,6 +223,22 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
         </span>
         <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
       </button>
+
+      {stage && (
+        <div className="flex items-center gap-2 px-1" {...at(6)}>
+          <span className="ui-meta shrink-0">Etap</span>
+          <button
+            type="button"
+            onClick={markStage}
+            aria-label={`Odhacz etap: ${stage.name}`}
+            className={cn("pressable inline-flex min-w-0 items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-sm hover:bg-muted coarse:min-h-11", oneHand && "coarse:min-h-14")}
+            data-testid="site-home-stage"
+          >
+            <CircleCheck className="size-4 shrink-0 text-primary-ink" aria-hidden />
+            <span className="truncate">{stage.name}</span>
+          </button>
+        </div>
+      )}
 
       {isDemoSite(current.id) && (
         <div className={cn(cardVariant("inset"), "flex flex-wrap items-center justify-between gap-2 p-3")} data-testid="demo-site-note" {...at(6)}>

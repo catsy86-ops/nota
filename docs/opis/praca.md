@@ -1425,3 +1425,15 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 **Testy.** `src/lib/study/dayStrip.test.ts`, `e2e/site-home.spec.ts` (pasek po „Zacznij dzień”).
 
 **Commit.** (uzupełnić)
+
+## Praca — etap w 2 stuknięciach (P1.5 planu Budowa i Dziennik, 2026-12-02)
+
+**Co robi.** Pod kartą budowy pigułka „Etap · Rozprowadzenie wody”. Stuknięcie odhacza bieżący (pierwszy niezrobiony) etap, pokazuje „Etap zrobiony: …” z „Cofnij”, a pigułka przechodzi na następny. Wcześniej: karta → Dziś → etap (3 stuknięcia).
+
+**Gdzie jest.** `src/components/study/SiteHome.tsx` (`site-home-stage`, `markStage`), logika `toggleStage` (`stages.ts`) i `setSiteStages` (`siteActions.ts`) — te same co odhaczenie z arkusza wpisu.
+
+**Jak działa.** „Cofnij” w dymku zastępuje osobne okno potwierdzenia (jak w arkuszu wpisu): pomyłka kosztuje jedno stuknięcie, a zwykły przypadek nie ma dodatkowego kroku. Zapis przez różnicę `base → next`, więc etap odhaczony w tym czasie na drugim telefonie zostaje.
+
+**Testy.** `e2e/site-home.spec.ts` („etap w 2 stuknięciach…”), axe Budowy i cele 56 px w trybie jednej ręki bez zmian.
+
+**Commit.** (uzupełnić)
