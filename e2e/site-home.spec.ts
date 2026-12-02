@@ -75,6 +75,16 @@ test("bez żadnej budowy: pusty stan z przejściem do Dziennika @mobile", async 
   await expect(page.getByTestId("study-journal")).toBeVisible();
 });
 
+// P0.4: rzadkie narzędzia schowane pod „Więcej narzędzi”, jedno stuknięcie je pokazuje.
+test("Budowa: narzędzia pod „Więcej narzędzi” @mobile", async ({ page }) => {
+  await page.goto("/praca");
+  await expect(page.getByTestId("site-home")).toBeVisible();
+  const tools = page.getByTestId("site-home-tools");
+  await expect(tools.getByRole("button", { name: "Kalkulatory" })).toBeHidden();
+  await tools.getByText("Więcej narzędzi").click();
+  await expect(tools.getByRole("button", { name: "Kalkulatory" })).toBeVisible();
+});
+
 // P0.2: pusty stan prowadzi prosto do założenia budowy, bez przechodzenia przez Dziennik.
 test("bez żadnej budowy: „Dodaj pierwszą budowę” zakłada ją i pokazuje na Budowie @mobile", async ({ page }) => {
   await page.addInitScript(() => { localStorage.removeItem("kaczy.study.v1"); sessionStorage.setItem("seeded", "1"); });

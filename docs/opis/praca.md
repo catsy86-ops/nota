@@ -1353,3 +1353,17 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 **Testy.** `e2e/site-home.spec.ts` („Dodaj pierwszą budowę” zakłada ją i pokazuje na Budowie), `e2e/site-order.spec.ts` (po zamówieniu przyciski znikają).
 
 **Commit.** (uzupełnić)
+
+## Praca — „Więcej narzędzi” na Budowie (P0.4 planu Budowa i Dziennik, decyzja PR-1, 2026-12-02)
+
+**Co robi.** Na zakładce Budowa Wysokości, Kalkulatory i Przewodnik są schowane pod rozwijanym „Więcej narzędzi” (jedno stuknięcie). Na wierzchu zostaje to, co codzienne: Zdjęcie, Wpis głosem, Brak, karta budowy, plan i braki.
+
+**Gdzie jest.** `src/components/study/SiteHome.tsx` (`<details data-testid="site-home-tools">` wokół `tools` z `StudyTools` w `StudyView.tsx`). Wybór narzędzi z `docs/praca-mapa-funkcji.md` (P0.3).
+
+**Jak działa.** Zwykłe `<details>`/`<summary>`: działa z klawiatury i czytnikiem ekranu bez własnego stanu, strzałka obraca się bez ruchu przy ograniczonym ruchu. Karta budowy nie wymagała zmian: rzadkie rzeczy (paczka, protokół, serwis, dokumenty) są już w segmencie Papiery, a pasek kciuka ma tylko Wpis, Zdjęcie, Brak i Godziny.
+
+**Ograniczenia.** Stan rozwinięcia nie jest pamiętany — po powrocie na Budowę narzędzia znów są zwinięte. Nagłówki Dziennika i Nauki dalej pokazują narzędzia na wierzchu (tam to jedyny dostęp do Statystyk).
+
+**Testy.** `e2e/site-home.spec.ts` („narzędzia pod Więcej narzędzi”); `calculators`, `guides`, `study` zielone bez zmian.
+
+**Commit.** (uzupełnić)

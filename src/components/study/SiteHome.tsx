@@ -204,7 +204,16 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
 
       <div {...at(1)}><SitePlan site={current} /></div>
       {showShortages && <div ref={panelRef} {...at(2)}><SiteShortagesPanel site={current} /></div>}
-      {tools && <div {...at(3)}>{tools}</div>}
+      {/* P0.4 (decyzja PR-1): rzadkie narzędzia schowane, nie usunięte — na wierzchu zostają Zdjęcie, Wpis, Brak, karta. */}
+      {tools && (
+        <details className="group" data-testid="site-home-tools" {...at(3)}>
+          <summary className="pressable inline-flex cursor-pointer list-none items-center gap-1.5 rounded-full px-2 py-1 text-sm text-muted-foreground hover:bg-muted hover:text-foreground coarse:min-h-11 [&::-webkit-details-marker]:hidden">
+            <ChevronRight className="size-4 transition-transform group-open:rotate-90 motion-reduce:transition-none" aria-hidden />
+            Więcej narzędzi
+          </summary>
+          <div className="pt-2">{tools}</div>
+        </details>
+      )}
     </div>
   );
 }
