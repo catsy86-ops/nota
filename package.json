@@ -98,7 +98,7 @@
     "react-day-picker": "^9.14.0",
     "react-dom": "^19.3.1",
     "react-markdown": "^9.0.0",
-    "react-router-dom": "7.18.4",
+    "react-router-dom": "7.18.7",
     "recharts": "^2.15.4",
     "rehype-katex": "^7.0.1",
     "remark-gfm": "^4.0.1",
