@@ -1628,4 +1628,4 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Testy.** `src/lib/study/siteCalendar.test.ts`, `e2e/journal-filters.spec.ts` („kalendarz budowy (P4.3)”: etykieta dnia, fokus na dniu osi, axe).
 
-**Commit.** następny po `78de74f8`, 2026-12-02.
+**Commit.** `4d4593e8`, 2026-12-02.
