@@ -6,6 +6,8 @@ import { isImageRef } from "@/lib/imageStore";
 import type { Attachment } from "@/lib/attachments";
 import { cleanTest, type PressureTest } from "./pressureTest";
 import { cleanGeo, type GeoPoint } from "./geo";
+import { isTestSystem, SIGNER_MAX, type TestSystem } from "./testProtocol";
+import { safeLine } from "@/lib/safeText";
 
 /**
  * Wpis dziennika z budowy jako czyste dane: typ, limity i czyszczenie z dowolnego wejścia
@@ -92,6 +94,13 @@ export interface JournalEntry {
   /** P2.6 Pogoda z godziny wpisu (Open-Meteo, po współrzędnych budowy): temperatura [°C] i opad z tej godziny [mm]. */
   wTemp?: number;
   wRain?: number;
+  /** P3.1 / P3.2 Protokół próby (tylko wpis z `test`): rodzaj instalacji, zdjęcie manometru (jedno z `images`), podpis. */
+  testSystem?: TestSystem;
+  testPhoto?: string;
+  testSigner?: string;
+  testSigned?: number;
+  /** Podpis inwestora albo kierownika pod protokołem próby (klucz obrazka w `imageStore`). */
+  testSignature?: string;
 }
 
 /** P2.2 / P2.1: limity pól decyzji i robót dodatkowych. */
@@ -202,7 +211,20 @@ export function cleanEntry(raw: unknown): JournalEntry | null {
     ...(e.supply === "site" ? { supply: "site" as const } : {}),
     ...cleanNoteMarks(e),
     ...cleanWeather(e),
+    ...cleanTestMarks({ ...e, images, test: test ?? undefined }),
   };
+}
+
+/** P3.1 / P3.2: pola protokołu próby — tylko przy wpisie z próbą; zdjęcie manometru musi być jednym ze zdjęć wpisu. */
+export function cleanTestMarks(e: Partial<JournalEntry>): Pick<JournalEntry, "testSystem" | "testPhoto" | "testSigner" | "testSigned" | "testSignature"> {
+  if (!e.test || typeof e.test !== "object") return {};
+  const out: Pick<JournalEntry, "testSystem" | "testPhoto" | "testSigner" | "testSigned" | "testSignature"> = {};
+  if (isTestSystem(e.testSystem)) out.testSystem = e.testSystem;
+  if (typeof e.testPhoto === "string" && Array.isArray(e.images) && e.images.includes(e.testPhoto)) out.testPhoto = e.testPhoto;
+  if (typeof e.testSigner === "string" && e.testSigner.trim()) out.testSigner = safeLine(e.testSigner).trim().slice(0, SIGNER_MAX);
+  if (typeof e.testSignature === "string" && isImageRef(e.testSignature)) out.testSignature = e.testSignature;
+  if ((out.testSigner || out.testSignature) && timeInRange(e.testSigned)) out.testSigned = e.testSigned;
+  return out;
 }
 
 /** P2.6: pogoda — obie wartości albo żadna; poza rozsądnym zakresem odpada. */
@@ -254,6 +276,7 @@ export const JOURNAL_ENTRY_KEYS: ReadonlySet<string> = new Set([
   "id", "at", "added", "kind", "topic", "text", "site", "siteId", "checked", "images", "captions", "drawnFrom", "dimensions", "level", "barcode", "summary", "recordings",
   "resolved", "solution", "test", "fittings", "pipes", "stage", "geo", "owner", "due", "after", "point", "by", "supply",
   "decidedBy", "extraWork", "workAmount", "workAccepted", "workAcceptVia", "workSignature", "wTemp", "wRain",
+  "testSystem", "testPhoto", "testSigner", "testSigned", "testSignature",
 ]);
 
 /** Oryginały narysowanych zdjęć (H0.1): tylko dla zdjęć ze `images`, oryginał to poprawny, inny klucz. */

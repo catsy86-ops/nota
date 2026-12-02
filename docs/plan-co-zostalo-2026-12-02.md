@@ -30,7 +30,7 @@ Pliki referencyjne (nie plany): `adr.md`, `dane-*.md`, `GOTCHAS.md`, `komponenty
 | A3 ✅ 2026-12-02 | P2.4 dziennik budowy w PDF (wspólny z `reportPdf`, SHA-256 w stopce) | M | |
 | A4 ✅ 2026-12-02 | P2.5 pary „przed i po” dla punktu | S | |
 | A5 ✅ 2026-12-02 | P2.6 pogoda we wpisie (domyślnie wyłączona, PB-2) | S | wysyła współrzędne — `security-reviewer` (CSP `connect-src`) |
-| A6 | P3.1 protokół próby wody, P3.2 c.o., kanalizacja i gaz jako formularz (`pressureTest.ts`) | M+M | |
+| A6 ✅ 2026-12-02 | P3.1 protokół próby wody, P3.2 c.o., kanalizacja i gaz jako formularz (`pressureTest.ts`) | M+M | |
 | A7 | P3.3 lista kontrolna przed odbiorem, P3.4 odbiór częściowy | S+S | |
 | A8 | P4.1 filtry osi, P4.2 historia punktu, P4.3 kalendarz budowy | M+S+S | |
 | A9 | P5.1 `workday.spec.ts`, P5.2 axe nowych ekranów, P5.5 opis | M | zamyka plan |

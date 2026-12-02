@@ -1546,4 +1546,21 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Testy.** `src/lib/study/weather.test.ts` (adres i zaokrąglenie, parsowanie, godzina wpisu bez zgadywania opadu, zadania tylko po skończonej godzinie, czyszczenie, etykieta), `e2e/journal-weather.spec.ts` (wyłączone — brak zapytań; włączone — wpis z pogodą po 3 h, zaokrąglone współrzędne; Open-Meteo podstawione). Przegląd `security-reviewer` 2026-12-02: do przyjęcia, uwagi W1, D1–D4, I1, I2 wprowadzone; D5 (dwa telefony mogą zapisać temperaturę i opad z różnych przebiegów modelu) przyjęte.
 
-**Commit.** następny po `56438c6c`, 2026-12-02.
+**Commit.** `203f1c1d`, 2026-12-02.
+
+## Praca — protokoły prób szczelności: woda, c.o., kanalizacja, gaz (P3.1, P3.2 planu Budowa i Dziennik, 2026-12-02)
+
+**Co robi.** Wpis z zakończoną próbą (minutnik B3.1 albo protokół wpisany ręcznie) ma w menu „⋯” pozycję „Protokół próby”. Okno: rodzaj instalacji (Woda, C.o., Kanalizacja, Gaz — domyślnie z medium próby), zdjęcie manometru wybrane spośród zdjęć wpisu, osoba podpisująca (inwestor albo kierownik) i podpis palcem; „Zapisz” albo „PDF protokołu”. PDF w układzie protokołu odbioru: firma, tytuł „Protokół z próby szczelności instalacji …”, budowa z adresem i inwestorem, data i godzina, medium, przebieg (ciśnienie początkowe i końcowe, czas, spadek), odczyty minutnika, wynik, uwagi z treści wpisu, zdjęcie manometru, pola podpisów i odcisk dokumentu w stopce (B4.4). Kanalizacja ma tylko czas obserwacji. Gaz (decyzja PB-5) to sam formularz: bez spadku, bez odczytów i bez wyniku — puste miejsce na wynik i uwaga, że aplikacja nie ocenia próby gazowej, a wynik wpisuje i potwierdza osoba z uprawnieniami.
+
+**Gdzie jest.** Model `src/lib/study/testProtocol.ts` (`buildTestProtocol`, `testPressures`, `defaultSystem`, `TEST_SYSTEMS`, `GAS_NOTICE`), PDF `src/lib/study/testProtocolPdf.ts`, okno `src/components/study/TestProtocolDialog.tsx`, pozycja menu w `JournalItemMenu.tsx`, pola wpisu i `cleanTestMarks` w `journalEntry.ts`, `setTestProtocol` w `journalActions.ts`, podpis w `journalRefsIn` (`journalRefs.ts`).
+
+**Jak działa.** Wspólny model to istniejący `PressureTest` wpisu (P3.2: „wspólny model z typem próby”) plus pola wpisu `testSystem`, `testPhoto`, `testSigner`, `testSigned`, `testSignature` — proste wartości w limitach `pickExtra`, więc starsza wersja je zachowuje i `SCHEMA_VERSION` bez zmian. Ciśnienia: z odczytów minutnika (pierwszy i ostatni), a bez nich z ciśnienia próbnego i spadku. Zdjęcie manometru musi być jednym ze zdjęć wpisu (`cleanTestMarks` odrzuca inne), więc nie ma nowej drogi zapisu zdjęć; podpis to PNG w `imageStore`, chroniony przed odśmiecaniem jak podpis robót dodatkowych. Poprawka wpisu w arkuszu zostawia pola protokołu, dopóki wpis ma próbę i to zdjęcie. Moment podpisu zmienia się tylko przy nowym podpisie albo innej osobie.
+
+**Ograniczenia i pułapki.**
+- Brak norm i wymaganych ciśnień dla c.o. i wody — protokół przepisuje to, co zmierzono; ocenę zostawia wykonawcy.
+- Zdjęcie manometru trzeba najpierw dodać do wpisu („Edytuj wpis”); okno nie ma własnego aparatu.
+- Kodu odcisku protokołu próby nie ma w paczce `.budowa` ani w kopii — jak przy innych PDF, odcisk zostaje na telefonie wystawcy.
+
+**Testy.** `src/lib/study/testProtocol.test.ts` (ciśnienia, tytuły, kanalizacja, gaz bez wyniku; PDF na atrapie jsPDF), `src/lib/study/testProtocol.store.test.ts` (czyszczenie pól, zapis z podpisem, zachowanie przy poprawce, odwołanie podpisu, moment podpisu), `src/lib/imageWriters.test.ts` (nowy zapis obrazu), `e2e/test-protocol.spec.ts` (instalacja, uwaga przy gazie, osoba, axe, pobrany PDF, zapamiętanie).
+
+**Commit.** następny po `203f1c1d`, 2026-12-02.

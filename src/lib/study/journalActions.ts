@@ -11,7 +11,8 @@ import type { PressureTest } from "./pressureTest";
 import { type GeoPoint } from "./geo";
 import { BOSS_NAME_MAX, normalizeGroupLink, normalizePhone } from "./boss";
 import { resolveSite } from "./sites";
-import { cleanEntryParts, cleanNoteMarks, cleanWeather, type JournalEntry, type JournalKind } from "./journalEntry";
+import { cleanEntryParts, cleanNoteMarks, cleanTestMarks, cleanWeather, type JournalEntry, type JournalKind } from "./journalEntry";
+import type { TestSystem } from "./testProtocol";
 import { getStudy, siteDirectoryOf, studyLists } from "./studyProjection";
 
 /** Akcje dziennika z budowy (H0.2, z `store.ts`): wpisy, problemy i usterki, odbiorcy raportu, praktyka tematów. */
@@ -150,6 +151,8 @@ export function updateJournalEntry(id: string, input: JournalEdit, now: number =
     ...(fields.kind === "problem" && prev ? { solution: prev.solution, owner: prev.owner, due: prev.due, after: prev.after } : {}),
     // P2.1 / P2.2: decyzja i roboty dodatkowe nie są w formularzu arkusza — zostają, dopóki wpis jest notatką.
     ...(prev ? cleanNoteMarks({ ...prev, kind: fields.kind }) : {}),
+    // P3.1: protokół próby (instalacja, manometr, podpis) zostaje, dopóki wpis ma próbę i to zdjęcie.
+    ...(prev && fields.test ? cleanTestMarks({ ...prev, test: fields.test, images: fields.images }) : {}),
     // P2.6: pogoda z godziny wpisu zostaje przy poprawce treści; zmiana daty ją zdejmuje (pobierze się na nowo).
     ...(prev && prev.at === fields.at ? cleanWeather(prev) : {}),
   };
@@ -176,6 +179,32 @@ export function addMarkedNote(
   const marks = "decidedBy" in input ? { decidedBy: input.decidedBy.trim() || "Inwestor" } : { extraWork: true as const, ...(input.workAmount ? { workAmount: input.workAmount } : {}) };
   return addEntryWith({ kind: "note", topic: null, text: input.text, images: input.images ?? [], site: input.site }, now,
     (e) => ({ ...e, ...cleanNoteMarks({ ...e, ...marks }) }));
+}
+
+/**
+ * P3.1 / P3.2 Protokół próby we wpisie z próbą: instalacja, zdjęcie manometru (`null` = bez), osoba podpisująca
+ * i podpis (`null` usuwa; brak pola = bez zmiany). Nowy podpis albo osoba ustawiają moment podpisu.
+ */
+export function setTestProtocol(
+  id: string,
+  p: { system: TestSystem; photo: string | null; signer: string; signature?: string | null },
+  now: number = Date.now(),
+): JournalEntry | null {
+  const prev = getStudy().journal.find((e) => e.id === id);
+  if (!prev?.test) return null;
+  const { testSystem: _s, testPhoto: _p, testSigner: _n, testSigned: _t, testSignature: _g, ...rest } = prev;
+  const signature = p.signature === undefined ? prev.testSignature : p.signature ?? undefined;
+  const signer = p.signer.trim() || undefined;
+  const changedSign = signature !== prev.testSignature || signer !== prev.testSigner;
+  const next: JournalEntry = {
+    ...rest,
+    ...cleanTestMarks({
+      ...rest, testSystem: p.system, testPhoto: p.photo ?? undefined, testSigner: signer, testSignature: signature,
+      testSigned: changedSign ? now : prev.testSigned ?? now,
+    }),
+  };
+  yStudy.updateEntry(next);
+  return next;
 }
 
 /**

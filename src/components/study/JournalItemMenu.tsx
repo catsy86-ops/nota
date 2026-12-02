@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { CircleCheck, Copy, Ellipsis, Images, Pencil, RotateCcw, Share2, Trash2 } from "lucide-react";
+import { CircleCheck, Copy, Ellipsis, FileCheck2, Images, Pencil, RotateCcw, Share2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { haptic } from "@/lib/haptics";
@@ -12,6 +12,9 @@ import { removeJournalEntry, restoreJournalEntry, type JournalEntry } from "@/li
 import { pluralPl } from "@/lib/plural";
 import { splitPhotoSeries } from "@/lib/study/photoEntry";
 import { isPhotoOnly } from "@/lib/study/photoSeries";
+import { isRunning } from "@/lib/study/pressureTest";
+import { useState } from "react";
+import { TestProtocolDialog } from "./TestProtocolDialog";
 
 /**
  * Menu „⋯” przy wpisie dziennika (prośba właściciela 2026-10-30): edycja w tym samym arkuszu co nowy wpis,
@@ -25,6 +28,7 @@ export function JournalItemMenu({ entry: e, resolved, onToggleResolved }: {
   const item = "gap-2 coarse:min-h-11";
   // Q5.3: otwierane też prawym przyciskiem na wierszu wpisu (`JournalItem`).
   const [open, setOpen] = useContextMenuTarget(`journal:${e.id}`);
+  const [protocolOpen, setProtocolOpen] = useState(false);
 
   async function copy() {
     try {
@@ -58,6 +62,7 @@ export function JournalItemMenu({ entry: e, resolved, onToggleResolved }: {
   }
 
   return (
+    <>
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
         <Button
@@ -79,6 +84,11 @@ export function JournalItemMenu({ entry: e, resolved, onToggleResolved }: {
             {resolved ? "Otwórz problem ponownie" : "Oznacz jako rozwiązany"}
           </DropdownMenuItem>
         )}
+        {e.test && !isRunning(e.test) && (
+          <DropdownMenuItem onSelect={() => setProtocolOpen(true)} className={item} data-testid="journal-test-protocol">
+            <FileCheck2 className="size-4" aria-hidden />Protokół próby
+          </DropdownMenuItem>
+        )}
         {canSplit && (
           <DropdownMenuItem onSelect={split} className={item} data-testid="journal-split">
             <Images className="size-4" aria-hidden />Rozdziel zdjęcia
@@ -96,5 +106,7 @@ export function JournalItemMenu({ entry: e, resolved, onToggleResolved }: {
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+    {protocolOpen && <TestProtocolDialog entry={e} open onOpenChange={setProtocolOpen} />}
+    </>
   );
 }

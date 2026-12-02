@@ -33,6 +33,7 @@ const WRITERS: Record<string, string> = {
   "src/components/study/SiteDocsPanel.tsx": "dokumenty budowy: studySiteItems docs",
   "src/components/study/SiteSignatureDialog.tsx": "karta budowy: signature.image",
   "src/components/study/SiteExtraWorksPanel.tsx": "wpis dziennika: workSignature (P2.1, journalRefsIn)",
+  "src/components/study/TestProtocolDialog.tsx": "wpis dziennika: testSignature (P3.1, journalRefsIn)",
   "src/components/study/useJournalPhotoEdits.ts": "wpis dziennika: images/drawnFrom (edycja: journalImageRefs)",
   "src/lib/study/photoEntry.ts": "wpis dziennika: images",
   "src/lib/study/photoShrink.ts": "wpis dziennika: images (podmiana na mniejsze)",
