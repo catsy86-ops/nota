@@ -2,7 +2,8 @@ import AxeBuilder from "@axe-core/playwright";
 import { test, expect } from "@playwright/test";
 import { inCard } from "./helpers";
 
-// P2.5 Pary „przed i po”: zdjęcie punktu przed zakryciem i po białym montażu obok siebie w wierszu punktu.
+// P2.5 Pary „przed i po”: zdjęcie punktu przed zakryciem i po białym montażu obok siebie w wierszu punktu;
+// P4.2 historia punktu i pomieszczenia.
 const PNG_B64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
 const png = { name: "punkt.png", mimeType: "image/png", buffer: Buffer.from(PNG_B64, "base64") };
 
@@ -44,6 +45,20 @@ test("punkt: zdjęcie przed zakryciem, biały montaż, zdjęcie po — para w wi
   const pair = row.getByTestId("point-photo-pair");
   await expect(pair.getByRole("img", { name: "Przed zakryciem: Umywalka" })).toBeVisible();
   await expect(pair.getByRole("img", { name: "Po montażu: Umywalka" })).toBeVisible();
+
+  // P4.2: „Wszystko o tym punkcie” — kroki i wpisy od najstarszego.
+  await row.getByRole("button", { name: "Wszystko o punkcie: Umywalka" }).click();
+  const history = page.getByTestId("point-history");
+  await expect(history.getByRole("heading")).toHaveText("Łazienka — Umywalka");
+  await expect(history.locator("[data-history-kind]")).toHaveCount(5); // 2 zdjęcia + podejście, próba, montaż
+  await expect(history.locator("[data-history-kind=step]").last()).toContainText("Odhaczono: biały montaż");
+  const histAxe = await new AxeBuilder({ page }).include("[data-testid=point-history]").withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+  expect(histAxe.violations.map((v) => v.id)).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(history).toHaveCount(0);
+  await points.getByRole("button", { name: "Historia pomieszczenia: Łazienka" }).click();
+  await expect(page.getByTestId("point-history").getByRole("heading")).toHaveText("Historia: Łazienka");
+  await page.keyboard.press("Escape");
 
   const axe = await new AxeBuilder({ page }).include("[data-testid=site-points]").withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
   expect(axe.violations.map((v) => v.id)).toEqual([]);

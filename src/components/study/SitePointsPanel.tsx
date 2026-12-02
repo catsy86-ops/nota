@@ -1,7 +1,8 @@
 import { Button } from "@/components/ui/button";
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Camera, Check, ChevronDown, Droplets, Pencil, Plus, Trash2 } from "lucide-react";
+import { Camera, Check, ChevronDown, Droplets, History, Pencil, Plus, Trash2 } from "lucide-react";
+import { PointHistoryDialog } from "./PointHistoryDialog";
 import { NoteImage } from "@/components/NoteImage";
 import { prepareImage } from "@/lib/imagePrepare";
 import { imageStore } from "@/lib/imageStore";
@@ -34,6 +35,8 @@ export function SitePointsPanel({ site, journal }: { site: SiteInfo; journal: re
   const photos = useMemo(() => latestPointPhotos(journal), [journal]);
   // P2.5: przy punkcie po białym montażu — zdjęcie sprzed zakrycia obok zdjęcia po montażu.
   const pairs = useMemo(() => pointPhotoPairs(journal, points), [journal, points]);
+  // P4.2: „Wszystko o tym punkcie” albo historia pomieszczenia.
+  const [history, setHistory] = useState<{ title: string; points: WaterPoint[] } | null>(null);
   // H2.3: jedno ukryte pole aparatu na cały panel; `photoFor` mówi, którego punktu dotyczy zdjęcie.
   const photoInput = useRef<HTMLInputElement>(null);
   const photoFor = useRef<{ point: WaterPoint; room: string } | null>(null);
@@ -163,6 +166,10 @@ export function SitePointsPanel({ site, journal }: { site: SiteInfo; journal: re
                     <span className="min-w-0 flex-1 truncate text-sm font-medium">{room.name}</span>
                     <span className="font-mono text-xs tabular-nums text-muted-foreground" aria-label={`${rp.done} z ${rp.total} gotowe`}>{rp.done}/{rp.total}</span>
                   </button>
+                  <Button type="button" onClick={() => setHistory({ title: `Historia: ${room.name}`, points: points.filter((x) => x.room === room.id) })}
+                    aria-label={`Historia pomieszczenia: ${room.name}`} variant="ghost" size="icon" className="shrink-0 text-muted-foreground">
+                    <History className="size-4" aria-hidden />
+                  </Button>
                   <Button type="button" onClick={() => setRenaming(room.id)} aria-label={`Zmień nazwę: ${room.name}`}
                     variant="ghost" size="icon" className="shrink-0 text-muted-foreground">
                     <Pencil className="size-4" aria-hidden />
@@ -193,7 +200,11 @@ export function SitePointsPanel({ site, journal }: { site: SiteInfo; journal: re
                           ) : photos.get(p.id) && (
                             <NoteImage thumb imageRef={photos.get(p.id)!} alt={`Ostatnie zdjęcie: ${t.label}`} className="size-9 shrink-0 rounded-field object-cover" placeholderClassName="size-9 shrink-0 rounded-field" />
                           )}
-                          <span className="min-w-0 flex-1 truncate text-sm">{t.label}</span>
+                          <button type="button" onClick={() => setHistory({ title: `${room.name} — ${t.label}`, points: [p] })}
+                            aria-label={`Wszystko o punkcie: ${t.label}`} title="Wszystko o tym punkcie"
+                            className="pressable min-w-0 flex-1 truncate text-left text-sm underline-offset-2 hover:underline coarse:min-h-11">
+                            {t.label}
+                          </button>
                           {p.sides.length > 0 && <span className="font-mono text-2xs text-muted-foreground" aria-label={`Strony: ${p.sides.length}`}>{sidesLabel(p.sides)}</span>}
                           <label className="flex items-center gap-1 text-xs text-muted-foreground">
                             <input
@@ -280,6 +291,7 @@ export function SitePointsPanel({ site, journal }: { site: SiteInfo; journal: re
       {rooms.length > 0 && (
         <p className="text-2xs text-muted-foreground">Kratki: podejście · próba · biały montaż. Wysokości startowe z tabeli G-HEAT.</p>
       )}
+      <PointHistoryDialog title={history?.title ?? null} points={history?.points ?? []} journal={journal} onClose={() => setHistory(null)} />
     </section>
   );
 }

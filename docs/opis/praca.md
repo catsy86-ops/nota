@@ -1596,4 +1596,20 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Testy.** `src/lib/study/journalView.test.ts` („filtry osi (P4.1)”), `e2e/journal-filters.spec.ts` (decyzje, roboty dodatkowe, etap, ze zdjęciami, axe, przeładowanie).
 
-**Commit.** następny po `85b4d083`, 2026-12-02.
+**Commit.** `5dd53a70`, 2026-12-02.
+
+## Praca — historia punktu i pomieszczenia (P4.2 planu Budowa i Dziennik, 2026-12-02)
+
+**Co robi.** W karcie budowy → Punkty stuknięcie w nazwę punktu otwiera „Wszystko o tym punkcie”, a ikona zegara w nagłówku pomieszczenia — „Historia: pomieszczenie”. Okno pokazuje od najstarszego: odhaczone kroki (podejście, próba, biały montaż), wpisy przypięte do punktu z treścią i miniaturami zdjęć (także zdjęć po naprawie), problemy ze stanem „otwarty” albo „rozwiązany” z opisem rozwiązania. W historii pomieszczenia przy każdej pozycji jest nazwa punktu.
+
+**Gdzie jest.** `src/lib/study/pointHistory.ts` (`pointHistory`, `HistoryEvent`), `src/components/study/PointHistoryDialog.tsx`, wejścia w `SitePointsPanel.tsx`.
+
+**Jak działa.** Czysta funkcja na wpisach (`point`) i krokach punktów (`steps`) — bez nowych danych. Przy tym samym momencie krok idzie przed wpisem.
+
+**Ograniczenia i pułapki.**
+- Braki materiału nie są przypisane do punktów, więc ich w historii nie ma (plan wymieniał „braki”).
+- Wpis budowy bez punktu nie trafia do historii punktu ani pomieszczenia.
+
+**Testy.** `src/lib/study/pointHistory.test.ts`, `e2e/point-photo-pair.spec.ts` (historia punktu po zdjęciach i montażu, axe okna, historia pomieszczenia).
+
+**Commit.** następny po `5dd53a70`, 2026-12-02.
