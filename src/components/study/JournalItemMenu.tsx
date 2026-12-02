@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { CircleCheck, Copy, Ellipsis, Pencil, RotateCcw, Share2, Trash2 } from "lucide-react";
+import { CircleCheck, Copy, Ellipsis, Images, Pencil, RotateCcw, Share2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { haptic } from "@/lib/haptics";
@@ -9,6 +9,8 @@ import { toastWithUndo } from "@/lib/undoToast";
 import { openJournalEdit } from "@/lib/study/entrySheet";
 import { entryShareText } from "@/lib/study/journalView";
 import { removeJournalEntry, restoreJournalEntry, type JournalEntry } from "@/lib/study/store";
+import { pluralPl } from "@/lib/plural";
+import { splitPhotoSeries } from "@/lib/study/photoEntry";
 
 /**
  * Menu „⋯” przy wpisie dziennika (prośba właściciela 2026-10-30): edycja w tym samym arkuszu co nowy wpis,
@@ -38,6 +40,15 @@ export function JournalItemMenu({ entry: e, resolved, onToggleResolved }: {
     else if (outcome === "failed") toast.error("Nie udało się udostępnić ani skopiować");
   }
 
+  // P1.3: seria zdjęć (wpis bez tekstu z kilkoma zdjęciami) → osobne wpisy.
+  const canSplit = e.images.length > 1 && e.text.trim() === "";
+  function split() {
+    const done = splitPhotoSeries(e);
+    if (!done) return;
+    haptic("tap");
+    toastWithUndo(`Rozdzielono zdjęcia: ${done.added + 1} ${pluralPl(done.added + 1, ["wpis", "wpisy", "wpisów"])}`, done.undo);
+  }
+
   function remove() {
     const removed = removeJournalEntry(e.id);
     if (!removed) return;
@@ -65,6 +76,11 @@ export function JournalItemMenu({ entry: e, resolved, onToggleResolved }: {
           <DropdownMenuItem onSelect={onToggleResolved} className={item}>
             {resolved ? <RotateCcw className="size-4" aria-hidden /> : <CircleCheck className="size-4" aria-hidden />}
             {resolved ? "Otwórz problem ponownie" : "Oznacz jako rozwiązany"}
+          </DropdownMenuItem>
+        )}
+        {canSplit && (
+          <DropdownMenuItem onSelect={split} className={item} data-testid="journal-split">
+            <Images className="size-4" aria-hidden />Rozdziel zdjęcia
           </DropdownMenuItem>
         )}
         <DropdownMenuItem onSelect={() => void copy()} className={item}>

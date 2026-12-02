@@ -133,6 +133,28 @@ test("brak w 2 stuknięciach: częste pozycje z +1 @mobile", async ({ page }) =>
   await expect(page.getByText("Dodano brak: Syfon 50 · 2")).toBeVisible();
 });
 
+// P1.3: dwa zdjęcia z Budowy w ciągu 10 minut to jeden wpis; „Rozdziel zdjęcia” robi z nich dwa (z Cofnij).
+const PNG_RED = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGM4IScHAAK2AQU0pnWqAAAAAElFTkSuQmCC";
+test("serie zdjęć: dwa zdjęcia to jeden wpis, rozdzielenie i Cofnij @mobile", async ({ page }) => {
+  await page.goto("/praca");
+  const input = page.getByTestId("site-home-photo-input");
+  await input.setInputFiles({ name: "a.png", mimeType: "image/png", buffer: Buffer.from(PNG_B64, "base64") });
+  await expect(page.getByText("Dodano zdjęcie do budowy „Lipowa 5”")).toBeVisible();
+  await input.setInputFiles({ name: "b.png", mimeType: "image/png", buffer: Buffer.from(PNG_RED, "base64") });
+  await page.getByRole("tab", { name: "Dziennik" }).click();
+  const journal = page.getByTestId("study-journal");
+  const photoEntries = journal.locator("[data-journal-entry]").filter({ has: page.locator("img") });
+  await expect(photoEntries).toHaveCount(1);
+  await expect(photoEntries.first().locator("img")).toHaveCount(2);
+
+  await photoEntries.first().getByRole("button", { name: "Opcje wpisu" }).click();
+  await page.getByTestId("journal-split").click();
+  await expect(page.getByText("Rozdzielono zdjęcia: 2 wpisy")).toBeVisible();
+  await expect(photoEntries).toHaveCount(2);
+  await page.getByRole("button", { name: "Cofnij" }).click();
+  await expect(photoEntries).toHaveCount(1);
+});
+
 // P0.4: rzadkie narzędzia schowane pod „Więcej narzędzi”, jedno stuknięcie je pokazuje.
 test("Budowa: narzędzia pod „Więcej narzędzi” @mobile", async ({ page }) => {
   await page.goto("/praca");

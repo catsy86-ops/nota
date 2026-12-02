@@ -2,12 +2,19 @@ import { prepareImage } from "@/lib/imagePrepare";
 import { imageStore } from "@/lib/imageStore";
 import { addJournalEntry, setSite } from "@/lib/study/store";
 import { measureSpan } from "./perf";
+import { currentAuthor } from "./companyPrefs";
+import { yStudy } from "./data";
+import { photoSeriesTarget, splitPhotoEntry } from "./photoSeries";
+import type { JournalEntry } from "./journalEntry";
+import { findSiteByName, siteKey } from "./sites";
+import { getStudy, siteDirectoryOf } from "./studyProjection";
 
 export type PhotoEntryResult = "ok" | "too-big" | "failed";
 
 /**
- * Zdjęcie z aparatu jako osobny, nowy wpis budowy (P2.1). Jedno zdjęcie = jeden wpis, więc nie dotyka
- * limitu zdjęć we wpisie. Domyślnie bez etapu; `stage` i `caption` ustawia np. zdjęcie przed zakryciem (P2.2).
+ * Zdjęcie z aparatu jako wpis budowy (P2.1). P1.3: kolejne zdjęcie z szybkiego przycisku w ciągu 10 minut na tej
+ * samej budowie dopisuje się do poprzedniego wpisu-zdjęcia (seria, do limitu zdjęć we wpisie; `photoSeries.ts`),
+ * inaczej powstaje nowy wpis. Ze `stage` albo `caption` (np. zdjęcie przed zakryciem, P2.2) zawsze nowy wpis.
  * Błędy zapisu rzuca wyjątkiem; wynik `too-big` / `failed` to odmowa, którą wywołujący pokazuje w komunikacie.
  */
 export async function addPhotoEntry(
@@ -22,6 +29,16 @@ export async function addPhotoEntry(
   const ref = await imageStore.putBlob(prepared);
   done();
   setSite(siteName);
+  if (!extra.stage && !extra.caption) {
+    const s = getStudy();
+    const siteId = findSiteByName(siteDirectoryOf(s), siteName)?.id ?? siteKey(siteName);
+    const target = photoSeriesTarget(s.journal, siteId, currentAuthor(), Date.now());
+    if (target) {
+      // To samo zdjęcie drugi raz (ten sam skrót) nie dubluje klucza w serii.
+      if (!target.images.includes(ref)) yStudy.updateEntry({ ...target, images: [...target.images, ref] });
+      return "ok";
+    }
+  }
   const entry = addJournalEntry({
     kind: "ok",
     topic: null,
@@ -31,4 +48,22 @@ export async function addPhotoEntry(
     captions: extra.caption ? { [ref]: extra.caption } : undefined,
   });
   return entry ? "ok" : "failed";
+}
+
+/**
+ * P1.3 „Rozdziel zdjęcia”: seria staje się osobnymi wpisami (pierwsze zdjęcie zostaje w tym wpisie). Zwraca liczbę
+ * nowych wpisów i „Cofnij”, albo `null`, gdy wpisu nie da się rozdzielić.
+ */
+export function splitPhotoSeries(e: JournalEntry): { added: number; undo: () => void } | null {
+  const r = splitPhotoEntry(e, () => crypto.randomUUID());
+  if (!r) return null;
+  yStudy.updateEntry(r.kept);
+  for (const x of r.added) yStudy.restoreEntry(x);
+  return {
+    added: r.added.length,
+    undo: () => {
+      for (const x of r.added) yStudy.removeEntry(x.id);
+      yStudy.updateEntry(e);
+    },
+  };
 }

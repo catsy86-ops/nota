@@ -1451,3 +1451,17 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 **Testy.** `src/lib/study/shortagesQuick.test.ts`, `e2e/site-home.spec.ts` („brak w 2 stuknięciach”), `site-shortages`, `site-card-mobile` bez zmian.
 
 **Commit.** (uzupełnić)
+
+## Praca — serie zdjęć (P1.3 planu Budowa i Dziennik, 2026-12-02)
+
+**Co robi.** Zdjęcia z szybkiego przycisku (Budowa, Dziennik, karta) zrobione w ciągu 10 minut na tej samej budowie łączą się w jeden wpis — do 5 zdjęć we wpisie. Wpis z kilkoma zdjęciami i bez tekstu ma w menu „Rozdziel zdjęcia”: każde zdjęcie staje się osobnym wpisem (z „Cofnij”).
+
+**Gdzie jest.** Reguły w `src/lib/study/photoSeries.ts` (`photoSeriesTarget`, `isPhotoOnly`, `splitPhotoEntry`, `PHOTO_SERIES_MS`), zapis w `src/lib/study/photoEntry.ts` (`addPhotoEntry` dopisuje do serii, `splitPhotoSeries`), menu w `src/components/study/JournalItemMenu.tsx` (`journal-split`).
+
+**Jak działa.** Do serii trafia zdjęcie tylko wtedy, gdy ostatni wpis tej budowy (po `added`) to „samo zdjęcie” — bez tekstu, etapu, punktu, próby, materiału, nagrań i podpisów — tego samego autora, zapisany najwyżej 10 minut temu i z miejscem na zdjęcie. Zdjęcie z etapem albo podpisem (np. przed zakryciem) zawsze daje nowy wpis. Rozdzielenie zostawia pierwsze zdjęcie w wpisie, a nowe wpisy dostają czas o milisekundę późniejszy, żeby kolejność na osi została jak w serii. To samo zdjęcie dwa razy (ten sam skrót w magazynie) nie dubluje klucza. Bez nowych pól.
+
+**Ograniczenia.** Opis dopisany do serii kończy ją (wpis z tekstem nie przyjmuje kolejnych zdjęć) i wyłącza „Rozdziel zdjęcia”. Seria między dwoma telefonami się nie łączy (inny autor).
+
+**Testy.** `src/lib/study/photoSeries.test.ts`, `e2e/site-home.spec.ts` („serie zdjęć…”); dotychczasowe e2e zdjęć (`journal-photos`, `photo-*`, `site-handover`, `study`) — 56/56.
+
+**Commit.** (uzupełnić)
