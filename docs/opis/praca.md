@@ -1340,4 +1340,4 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Testy.** `src/lib/study/demoSite.test.ts` (paczka przez `parseSitePackage`, dwukrotne wczytanie, usunięcie tylko tej budowy), `e2e/site-home.spec.ts` („przykładowa budowa: pokaż, obejrzyj, usuń i cofnij”, z axe).
 
-**Commit.** (uzupełnić)
+**Commit.** `833f737d`, 2026-12-02.

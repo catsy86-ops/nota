@@ -1398,4 +1398,4 @@ W galerii nad miniaturami jest filtr „Wszystkie / Jasne / Ciemne / Ruchome”.
 
 ### Commit
 
-(uzupełnić)
+`5774b1a1` (Faza 7), `5e7fe364` (jasny Witraż przygaszony po kolażu), 2026-12-02.
