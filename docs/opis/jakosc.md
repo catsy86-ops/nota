@@ -892,3 +892,27 @@ Testy dopisane w miejscach o znaczeniu: granice pól przy czyszczeniu danych z i
 **Testy.** Pięć plików `*.mutation.test.ts` (ok. 110 przypadków), zielone w zwykłym `npm test`.
 
 **Commit.** (uzupełnić)
+
+## Wydajność — pomiar trzymania działów w `<Activity>` (Plan-nowy 3.5, 2026-12-02)
+
+**Co robi.** Nic nowego dla użytkownika: zamyka punkt 3.5 pomiarem. Grafik i Praca są trzymane po wyjściu (`src/hooks/useViewShell.ts`, `29ee13ae`), więc powrót do nich nie buduje widoku od nowa; pomiar sprawdza, czy to się opłaca i czy trzymać kolejne działy.
+
+**Gdzie jest.** `scripts/measure-views.mjs` (Playwright, Pixel 7, dławienie CPU ×4, bez service workera). Dane: `node scripts/seed-praca.mjs seed.json 3000 40` (3000 wpisów Pracy) i 300 notatek wstawianych przez stary klucz. Aplikacja zbudowana i podana `npx vite preview --port 4174`. Wynik w JSON na wyjściu, postęp na stderr.
+
+**Jak działa.** Dla każdego działu: pierwsze wejście, powrót po wizycie w Notatkach (przejście historią, jak w aplikacji, czas do dwóch klatek po zniknięciu szkieletu) i pamięć sterty po odśmieceniu przy otwartym dziale oraz po wyjściu. Mediana z 5 sesji.
+
+| Dział | Pierwsze wejście | Powrót | Pamięć po wyjściu |
+|---|---|---|---|
+| Dziś | 41 ms | 20 ms | 1,0 MB |
+| Kalendarz | 49 ms | 38 ms | 0 MB |
+| Terminy | 57 ms | 22 ms | 0,1 MB |
+| Grafik (trzymany) | 56 ms | 24 ms | 1,3 MB |
+| Praca (trzymana) | 53 ms | 19 ms | 0,8 MB |
+
+Sterta z notatkami 29,4 MB, po przejściu wszystkich działów 35,2 MB.
+
+**Wniosek.** Trzymanie Grafiku i Pracy kosztuje do 1,3 MB i zostaje. Pozostałych działów nie trzymamy: ich powrót bez trzymania to 20–38 ms przy dławieniu ×4, czyli poniżej jednej klatki zauważalnej na telefonie — zysk nie uzasadnia pamięci i ryzyka nieaktualnych efektów w ukrytym drzewie.
+
+**Ograniczenia.** Emulacja na komputerze, nie telefon; ujemne różnice pamięci przy otwartym dziale to szum odśmiecania. Pomiar na prawdziwym telefonie zostaje w ręcznym QA.
+
+**Commit.** (uzupełnić)

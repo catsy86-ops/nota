@@ -88,7 +88,7 @@
 | 3.3 | ✅ **Pomiar reakcji:** `e2e/web-vitals-phone.spec.ts` na `pixel-7` mierzy LCP i najdłuższą interakcję jako medianę z 5 przebiegów; progi 2500 ms i 300 ms (mediana interakcji 256 ms, LCP 344 ms). Opis w `opis.md`. | 2 | M |
 | 3.4 | ✅ **ADR** (`docs/adr.md`, ADR-1…5): krótko spisane decyzje — `reminderSpec` jako jedna wartość LWW, CSP `connect-src` szerokie, Web Push lokalnie, brak hostingu, model stylów i motywów. | 2 | S |
 | 3.6 | ✅ **Drobne z pomiaru renderu (§10.4)** (także paleta dostaje zapamiętaną listę zamiast nowej tablicy): `ShiftsView` dostaje memoizowane `reminderNotes` zamiast `[...notes, ...archivedNotes]` (`Index.tsx:974`); jedno liczenie `inboxBadge`/`inboxCount` (`Index.tsx:589,657`). | 2 | S |
-| 3.5 | **`<Activity>` dla ostatniego działu** (powrót bez przeładowania), tylko po pomiarze pamięci na telefonie. | 1 | M |
+| 3.5 | ✅ 2026-12-02 (Grafik i Praca trzymane, pomiar: powrót 19–38 ms, ≤1,3 MB — reszty nie trzymamy; `docs/opis/jakosc.md`) **`<Activity>` dla ostatniego działu** (powrót bez przeładowania), tylko po pomiarze pamięci na telefonie. | 1 | M |
 
 ## 6. Cykl 4 — telefon i wdrożenie (gdy właściciel ma czas)
 
