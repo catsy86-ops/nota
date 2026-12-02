@@ -1,6 +1,6 @@
 /* ─────────────────────── WIŚNIA — kwitnąca gałąź (plan 15 stylów, 2026-12-01) ───────────────────────
    Blady róż z szarością, grafitowa gałąź z kwiatami w lewym górnym rogu, karmin jako akcent, zieleń mchu do linków.
-   Ruchome tło: osiem płatków opada po skosie (`.blossom-petal`, PaperBackdrop.tsx), tylko transform i opacity;
+   Ruchome tło: osiem płatków (wiosną dwanaście) opada po skosie (`.blossom-petal`, PaperBackdrop.tsx), tylko transform i opacity;
    ukryta karta, „Ograniczony ruch” i zestaw „Oszczędny” je zatrzymują (effects.css, features.css, backdrop.css).
    Drugi schemat: wiśnia nocą — fioletowy granat, przygaszone płatki. */
 /* Wzór użyty w tle i w miniaturze galerii — raz, jako zmienna (miniatura jest widoczna w każdym stylu). */
@@ -126,6 +126,9 @@ html[data-skin="wisnia"].dark .paper-grid::after { background-image: url("data:i
   opacity: 0.75;
   animation: blossom-fall var(--t, 22s) linear var(--d, 0s) infinite;
 }
+/* Wiosną (plan motywów 7.2) dwanaście płatków zamiast ośmiu. */
+.blossom-petal--spring { display: none; }
+html[data-season="spring"] .blossom-petal--spring { display: block; }
 html[data-motion="reduced"] .blossom-petal { top: var(--y, 20%); animation: none; }
 @media (prefers-reduced-motion: reduce) { .blossom-petal { top: var(--y, 20%); animation: none; } }
 @keyframes blossom-fall {

@@ -316,10 +316,14 @@ test("Odblask: bez ruchu — sygnał zapisu nie uruchamia żadnej animacji, tło
 });
 
 // Plan 15 stylów (D7): ruchome tło nowych stylów rusza tylko transform, staje przy ukrytej karcie i przy ograniczonym ruchu.
-test("Wiśnia: osiem płatków opada, a przy ograniczonym ruchu stoją rozrzucone", async ({ page }) => {
+test("Wiśnia: osiem płatków opada (wiosną dwanaście), a przy ograniczonym ruchu stoją rozrzucone", async ({ page }) => {
   await open(page, "wisnia");
   const petals = page.locator(".blossom-petal");
-  await expect(petals).toHaveCount(8);
+  const visible = () => petals.evaluateAll((els) => els.filter((el) => getComputedStyle(el).display !== "none").length);
+  await page.evaluate(() => { document.documentElement.dataset.season = "winter"; });
+  expect(await visible()).toBe(8);
+  await page.evaluate(() => { document.documentElement.dataset.season = "spring"; });
+  expect(await visible()).toBe(12);
   expect(await petals.first().evaluate((el) => getComputedStyle(el).animationName)).toBe("blossom-fall");
 
   await open(page, "wisnia", "reduced");
@@ -327,6 +331,15 @@ test("Wiśnia: osiem płatków opada, a przy ograniczonym ruchu stoją rozrzucon
   expect(await still.evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
   // Bez ruchu płatek stoi na swojej wysokości (`--y`), nie nad ekranem.
   expect(await still.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThan(0);
+});
+
+// Plan 15 stylów, 7.2: plama pory roku nie zasłania toni Głębi (`--paper-grid-base` jako najniższa warstwa).
+test("Głębia: toń papieru zostaje pod plamą pory roku", async ({ page }) => {
+  await open(page, "glebia");
+  await page.evaluate(() => { document.documentElement.dataset.season = "summer"; });
+  const bg = await page.locator(".paper-grid").evaluate((el) => getComputedStyle(el).backgroundImage);
+  expect(bg).toContain("radial-gradient");
+  expect(bg).toMatch(/linear-gradient\((?!rgba\(0, 0, 0, 0\), rgba\(0, 0, 0, 0\))/);
 });
 
 for (const [skin, anim] of [["glebia", "glebia-caustics"], ["witraz", "witraz-light"]] as const) {

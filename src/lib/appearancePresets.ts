@@ -11,7 +11,7 @@ import { APPEARANCE, appearanceSlotKey } from "@/lib/storage/names";
  */
 
 export interface AppearancePreset {
-  id: "site" | "night" | "read" | "battery" | "large";
+  id: "site" | "night" | "read" | "battery" | "large" | "show";
   label: string;
   desc: string;
   values: Record<string, string>;
@@ -80,6 +80,20 @@ export const PRESETS: readonly AppearancePreset[] = [
     values: {
       [APPEARANCE.siteMode]: JSON.stringify("on"),
       [APPEARANCE.frames]: JSON.stringify("strong"),
+    },
+  },
+  {
+    // Plan 15 stylów, 7.3: zestaw z nowym stylem. Ruch „jak w systemie”, więc ograniczony ruch z telefonu nadal wygrywa.
+    id: "show",
+    label: "Pokaz",
+    desc: "Witraż z wędrującym światłem, pełne tło i poświata — żeby pokazać aplikację.",
+    values: {
+      [APPEARANCE.skin]: JSON.stringify("witraz"),
+      [APPEARANCE.skinScheme]: JSON.stringify({ witraz: "dark" }),
+      [APPEARANCE.backdrop]: JSON.stringify("full"),
+      [APPEARANCE.glow]: JSON.stringify({ strength: "normal", color: "theme" }),
+      [APPEARANCE.motion]: JSON.stringify("system"),
+      [APPEARANCE.siteMode]: JSON.stringify("off"),
     },
   },
 ];

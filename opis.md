@@ -423,6 +423,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Wygląd: jasność według pory (Q3.3, 2026-11-27)
 - Wygląd: jasna Tablica odróżniona od jasnych Kafli (WZ-2, 2026-11-27)
 - Wygląd — pięć nowych stylów: Warstwice, Akwarela, Wiśnia, Głębia, Witraż (plan 15 stylów, 2026-12-01)
+- Wygląd — dopięcie 15 stylów: harmonogram, pora roku, zestaw „Pokaz”, kreator, kolaż (Faza 7 planu 15 stylów, 2026-12-02)
 
 ### Wspólne — [`docs/opis/wspolne.md`](docs/opis/wspolne.md)
 

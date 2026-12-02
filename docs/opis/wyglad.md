@@ -1359,4 +1359,43 @@ W galerii nad miniaturami jest filtr „Wszystkie / Jasne / Ciemne / Ruchome”.
 
 ### Commit
 
+`13e93a2a`, 2026-12-01.
+
+## Wygląd — dopięcie 15 stylów: harmonogram, pora roku, zestaw „Pokaz”, kreator, kolaż (Faza 7 planu 15 stylów, 2026-12-02)
+
+### Co robi
+
+- **Styl na noc** (harmonogram, także według słońca) i **kreator własnego motywu** działają z każdym z 15 stylów.
+- **Pora roku** nie zasłania już tła Głębi (toń jaśniejsza przy powierzchni). Wiosną Wiśnia sypie dwanaście płatków zamiast ośmiu.
+- **Zestaw „Pokaz”** (Ustawienia → Wygląd i szybkie zestawy): Witraż w ciemnym schemacie, pełne tło, zwykła poświata, ruch „jak w systemie”.
+- **„O aplikacji”** mówi o piętnastu stylach.
+- **Kolaż stylów** do pokazania aplikacji: `node scripts/skin-collage.mjs` robi 30 zrzutów (15 stylów × 2 schematy, 390 px) i jeden obraz `shots/collage/kolaz-stylow.png`.
+
+### Gdzie jest
+
+- `src/styles/skins/signatures.css` — plama pory roku kładzie pod sobą `var(--paper-grid-base)`; `src/styles/skins/glebia.css` ustawia `--paper-grid-base` zamiast `background-image` papieru.
+- `src/components/skins/BackdropParticles.tsx` (płatki z `spring: true`, klasa `blossom-petal--spring`), `src/styles/skins/wisnia.css` (pokazane tylko przy `html[data-season="spring"]`).
+- `src/lib/appearancePresets.ts` (`id: "show"`), `src/components/settings/presetIcons.ts` (ikona `Sparkles`).
+- `src/content/about.ts`, `scripts/skin-collage.mjs`.
+- 7.1 i 7.4 nie wymagały zmian: `NightSkinSettings` i `CustomThemeControl` biorą listę `SKINS` i bieżący styl.
+
+### Jak działa
+
+- Plama pory roku (`html[data-season]:not([data-skin="zeszyt"]) .paper-grid`) ma specyficzność 0,3,1 i stoi w kaskadzie po plikach stylów, więc nadpisywała własny gradient papieru Głębi w obu schematach. Zamiast podbijać specyficzność, styl podaje swoją warstwę zmienną `--paper-grid-base`, a reguła pory roku dokłada ją jako ostatnią (najniższą) warstwę; bez zmiennej to przezroczysty gradient. Nowy styl z własnym tłem papieru robi tak samo.
+- Wiosenne płatki są zawsze w DOM (12 elementów), CSS ukrywa cztery poza wiosną — bez JS zależnego od pory roku, zmiana pory w Ustawieniach działa od razu.
+- „Pokaz” zostawia ruch na `system`: ograniczony ruch z telefonu nadal zatrzymuje światło witrażu.
+- Kreator motywu czyta tokeny jako OKLCH; test pilnuje, żeby każdy styl je tak zapisywał.
+
+### Ograniczenia i pułapki
+
+- Kolaż wymaga zbudowanej aplikacji (`npm run build && npx vite preview --port 4174`); notatki wstawia przez stary klucz `kaczy-notes-data` (migracja przy starcie), więc nie działa na profilu z danymi.
+- Zestaw z nowym stylem jest jeden („Pokaz”), nie po jednym na styl — zestawy opisują cel (budowa, noc, czytanie), a pięć zestawów „z nazwą stylu” dublowałoby galerię.
+
+### Testy
+
+- `src/lib/customThemeSkins.test.ts` — tokeny, które zmienia i sprawdza kreator, są w `oklch()` w każdym stylu i schemacie (14 stylów; Zeszyt ma tokeny w `index.css`).
+- `e2e/skin-signatures.spec.ts` — Wiśnia: 8 widocznych płatków zimą, 12 wiosną.
+
+### Commit
+
 (uzupełnić)

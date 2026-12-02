@@ -52,7 +52,7 @@ export const HIGHLIGHTS: Highlight[] = [
   {
     icon: "style",
     title: "Wygląd po Twojemu",
-    text: "Dziesięć stylów, każdy w wersji jasnej i ciemnej, czarne tło OLED, motyw pory roku, przejście na ciemny styl o zachodzie słońca i wiele krojów pisma. Po polsku od pierwszego dnia, z dbałością o dostępność.",
+    text: "Piętnaście stylów, każdy w wersji jasnej i ciemnej, pięć z ruchomym tłem, czarne tło OLED, motyw pory roku, przejście na ciemny styl o zachodzie słońca i wiele krojów pisma. Po polsku od pierwszego dnia, z dbałością o dostępność.",
   },
 ];
 
@@ -160,7 +160,7 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
   {
     title: "Wygląd i wygoda",
     items: [
-      "Dziesięć stylów (m.in. Zeszyt, Tablica, Neon, Hydraulika, Matryca), każdy w wersji jasnej i ciemnej",
+      "Piętnaście stylów (m.in. Zeszyt, Tablica, Witraż, Wiśnia, Hydraulika, Matryca), każdy w wersji jasnej i ciemnej",
       "Zestawy wyglądu jednym stuknięciem, własny motyw, kod wyglądu do udostępnienia",
       "Paleta poleceń, skróty klawiszowe, tryb skupienia, statystyki, ukrywanie działów",
       "Aplikacja do zainstalowania (PWA) i aplikacja na Androida, widżet i skrzynka na ikonie",

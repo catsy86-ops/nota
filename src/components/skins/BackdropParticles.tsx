@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 
 /**
- * Cząstki ruchomego tła: bąbelki Hydrauliki i płatki Wiśni. Ładowane leniwie z `PaperBackdrop` (jak deszcz Matrycy),
+ * Cząstki ruchomego tła: bąbelki Hydrauliki i płatki Wiśni (wiosną więcej). Ładowane leniwie z `PaperBackdrop` (jak deszcz Matrycy),
  * bo potrzebne są tylko w dwóch stylach — tablice pozycji nie obciążają wejściowego JS (budżet w `e2e/bundle.spec.ts`).
  * Ruch jest w CSS (`hydraulika.css`, `wisnia.css`); ukryta karta, ograniczony ruch i „ciche” tło go zatrzymują.
  */
@@ -28,6 +28,11 @@ const PETALS = [
   { left: "70%", y: "56%", t: 18, delay: -9, x: -30 },
   { left: "82%", y: "34%", t: 30, delay: -20, x: 90 },
   { left: "93%", y: "80%", t: 22, delay: -5, x: -60 },
+  // Wiosną (plan motywów 7.2) — tylko przy `html[data-season="spring"]`, poza nią ukryte w `wisnia.css`.
+  { left: "14%", y: "62%", t: 23, delay: -14, x: 50, spring: true },
+  { left: "40%", y: "18%", t: 27, delay: -4, x: -70, spring: true },
+  { left: "65%", y: "88%", t: 20, delay: -12, x: 40, spring: true },
+  { left: "88%", y: "44%", t: 25, delay: -18, x: -45, spring: true },
 ];
 
 export default function BackdropParticles({ kind }: { kind: "bubbles" | "petals" }) {
@@ -56,7 +61,7 @@ export default function BackdropParticles({ kind }: { kind: "bubbles" | "petals"
       {PETALS.map((p, i) => (
         <span
           key={i}
-          className="blossom-petal"
+          className={"spring" in p ? "blossom-petal blossom-petal--spring" : "blossom-petal"}
           style={{ left: p.left, "--y": p.y, "--t": `${p.t}s`, "--d": `${p.delay}s`, "--x": `${p.x}px` } as CSSProperties}
         />
       ))}
