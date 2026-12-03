@@ -1,3 +1,4 @@
+import { startOfDayOf as startOfDay } from "@/lib/dueTerms";
 import { pluralPl } from "@/lib/plural";
 import type { JournalEntry } from "./journalEntry";
 import { isRunning, runEndsAt } from "./pressureTest";
@@ -21,7 +22,6 @@ export interface DayStripInput {
 
 const hm = (t: number) => { const d = new Date(t); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; };
 const DAY = 24 * 60 * 60 * 1000;
-const startOfDay = (t: number) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
 
 function dayWord(due: number, now: number): string {
   const diff = Math.round((startOfDay(due) - startOfDay(now)) / DAY);

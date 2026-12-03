@@ -39,4 +39,4 @@ Statuses: pending · in-progress · awaiting-evidence · done · deferred: <reas
 - [x] Faza 1: siatka dla danych Pracy (`8f98d53`, `39db0b9`), TESTING.md i TECH-DEBT.md
 - [x] Faza 2 (część): podział `yStudy.ts`/`store.ts` (H0.2: `5af8473`, `4bb5de5`, `5b6ef3f`)
 - [ ] Decyzja właściciela: próg paczki startowej w `e2e/bundle.spec.ts` (Debt Ledger)
-- [ ] Faza 3 (clean-code) na nowych modułach Pracy przy pracy nad H1.1
+- [x] Faza 3 (clean-code) na nowych modułach Pracy (C4, 2026-12-03): `dayStrip`, `nextAction`, `photoSeries`, `extraWorks`, `demoSite`, `demoSiteIo`, `siteRemoval` (352 linie) — małe czyste funkcje, nazwy z dziedziny, komentarze „dlaczego”; jedyna zmiana: `dayStrip` używa `startOfDayOf` z `dueTerms.ts` zamiast własnej kopii. Separator `` zostaje lokalny w każdej warstwie map (konwencja).
