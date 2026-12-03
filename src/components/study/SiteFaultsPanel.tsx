@@ -14,6 +14,7 @@ import type { SiteInfo } from "@/lib/study/sites";
 import { pluralPl } from "@/lib/plural";
 import { photoSaveFailed } from "@/components/study/useJournalPhotoEdits";
 import { cardVariant } from "@/components/ui/card";
+import { useNow } from "@/lib/dayClock";
 
 /** Ile dni do terminu, po polsku: „za 3 dni”, „dziś”, „po terminie 2 dni”. */
 function dueText(n: number | null): string {
@@ -29,7 +30,7 @@ function dueText(n: number | null): string {
  */
 /** `journal` z rodzica (karta ma już stan Nauki) — bez własnej subskrypcji, bo ta psuła kolejny widok w teście. */
 export function SiteFaultsPanel({ site, journal }: { site: SiteInfo; journal: JournalEntry[] }) {
-  const today = dayKeyOf(Date.now());
+  const today = dayKeyOf(useNow(0));
   const faults = openFaults(journal, site.id);
   const [busy, setBusy] = useState<string | null>(null);
 

@@ -2,7 +2,6 @@ import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useState } f
 import { weekSeparators } from "@/lib/study/journalWeeks";
 import { Archive, Car, FileArchive, Clock, ChevronRight, FileText, Flag, Images, MapPin, PackageCheck, Plus, Search, Sunrise, Truck, Wrench, X } from "lucide-react";
 import { studyReminders } from "@/lib/study/reminders";
-import { useDayClock } from "@/lib/dayClock";
 import { Button } from "@/components/ui/button";
 import { StatusPanel } from "@/components/StatusPanel";
 import { EmptySketch } from "@/components/EmptyIllustration";
@@ -59,6 +58,7 @@ import { SiteCalendar } from "./SiteCalendar";
 import { entrySiteId } from "@/lib/study/sites";
 import { OnceHint } from "@/components/guide/OnceHint";
 import { IS_TOUCH } from "@/lib/platform";
+import { useNow } from "@/lib/dayClock";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -132,7 +132,8 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
   const shifts = useShifts();
   const [showArchived, setShowArchived] = useState(false);
   // Przypomnienia „> 3 dni” liczą się od dzisiaj — po północy lista ma się odświeżyć sama.
-  const dayTick = useDayClock();
+  // Chwila z zegara doby (północ, powrót na kartę): granice „ostatnich 30 dni”, tygodnia i terminów przesuwają się z dniem.
+  const dayNow = useNow(0);
   const patch = (p: Partial<JournalFilter>) => setFilter((f) => ({ ...f, ...p }));
   // Stabilne callbacki dla wierszy w `memo` — `onPractice` z widoku bywa nowy przy każdym renderze.
   const practiceRef = useLatestRef(onPractice);
@@ -207,10 +208,10 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
     const matches = filterJournal(study.journal, filter, topicTitle, roomOf);
 
     if (filtered) return { days: groupJournal(matches), shown: matches.length, older: 0 };
-    void dayTick; // granica „ostatnich 30 dni” przesuwa się o północy (audyt UI #32)
-    const { recent, older } = splitRecent(matches, Date.now(), olderShown);
+    // Granica „ostatnich 30 dni” przesuwa się o północy (audyt UI #32).
+    const { recent, older } = splitRecent(matches, dayNow, olderShown);
     return { days: groupJournal(recent), shown: recent.length, older };
-  }, [study.journal, filter, filtered, olderShown, dayTick, roomOf]);
+  }, [study.journal, filter, filtered, olderShown, dayNow, roomOf]);
 
   const calendarEntries = useMemo(() => view.days.flatMap((d) => d.sites.flatMap((g) => g.entries)), [view.days]);
 
@@ -229,13 +230,12 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
   const weeks = useMemo(() => weekSeparators(view.days.map((d) => d.key), (k) => hoursByDay.get(k)?.split.sites.reduce((t, x) => t + (x.minutes ?? 0), 0) ?? 0), [view.days, hoursByDay]);
 
   const week = useMemo(() => {
-    void dayTick;
-    const since = Date.now() - 7 * DAY_MS;
+    const since = dayNow - 7 * DAY_MS;
     const recent = study.journal.filter((e) => e.at >= since);
     return { all: recent.length, problems: recent.filter((e) => e.kind === "problem").length };
-  }, [study.journal, dayTick]);
+  }, [study.journal, dayNow]);
   const open = useMemo(() => openProblems(study.journal), [study.journal]);
-  const reminders = useMemo(() => { void dayTick; return studyReminders(study.journal, Date.now(), study.sites, jobs); }, [study.journal, study.sites, jobs, dayTick]);
+  const reminders = useMemo(() => studyReminders(study.journal, dayNow, study.sites, jobs), [study.journal, study.sites, jobs, dayNow]);
 
   return (
     <div className="space-y-6" data-testid="study-journal">

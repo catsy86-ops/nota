@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 import { ArrowRight, Pencil } from "lucide-react";
 import { ReminderChip } from "./ReminderChip";
 import type { Occurrence } from "@/lib/reminderOccurrences";
 import { carryPieces, clockOf, hourBackground, minutesOfDay, shiftPieces, timelineHours } from "@/lib/dayTimeline";
 import type { ShiftType } from "@/lib/shifts";
+import { useNow } from "@/lib/dayClock";
 
 /**
  * Widok dnia z osią godzin (drugi widok panelu dnia, obok listy).
@@ -79,13 +80,8 @@ const pad = (h: number) => `${String(h).padStart(2, "0")}:00`;
 export function DayTimeline({ showNow = false, occurrences, titleOf, shift, prevShift, scrollWithin, onEdit, onMoveByDays, onOpenSeriesSource }: DayTimelineProps) {
   const nowRef = useRef<HTMLSpanElement>(null);
   // Linia „teraz” idzie co minutę (K4.4): minutowy sygnał przerysowuje oś tylko dla dzisiejszego dnia.
-  const [, setMinuteTick] = useState(0);
-  useEffect(() => {
-    if (!showNow) return;
-    const id = window.setInterval(() => setMinuteTick((n) => n + 1), 60_000);
-    return () => window.clearInterval(id);
-  }, [showNow]);
-  const nowMin = showNow ? minutesOfDay(Date.now()) : -1;
+  const now = useNow(showNow ? 60_000 : 0);
+  const nowMin = showNow ? minutesOfDay(now) : -1;
   useEffect(() => {
     if (!showNow) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;

@@ -4,12 +4,12 @@ import { SectionCard } from "@/components/ui/section-card";
 import { noteListTitle } from "@/lib/noteListTitle";
 import { Button } from "@/components/ui/button";
 import type { Note } from "@/hooks/useNotes";
-import { useDayClock } from "@/lib/dayClock";
 import { groupReminders, type AgendaGroupKey } from "@/lib/reminderAgenda";
 import { formatReminderShort } from "@/lib/reminderTime";
 import { ReminderQuickActions } from "@/components/ReminderQuickActions";
 import { cn } from "@/lib/utils";
 import { useNextBoundary } from "@/hooks/useNextBoundary";
+import { useNow } from "@/lib/dayClock";
 
 /** Ile pozycji z grupy pokazujemy na „Dziś”; reszta jest w widoku Przypomnień. */
 const SHOWN_PER_GROUP = 4;
@@ -33,18 +33,15 @@ const GROUP_DOT: Record<keyof typeof GROUP_TONE, string> = {
  * dalsze terminy są w Przypomnieniach.
  */
 export function TodayDueList({ notes, onOpen, onOpenReminders, onUpdate }: { notes: Note[]; onOpen: (id: string) => void; onOpenReminders: () => void; /** Brak = wiersze bez akcji „Gotowe / Jutro / +1 h”. */ onUpdate?: (id: string, patch: Partial<Note>) => void }) {
-  // Subskrypcja zmiany doby (północ, powrót na kartę): po niej komponent renderuje się ponownie,
-  // a `Date.now()` poniżej jest świeże. Bez tego przypomnienie, które minęło, nie przechodzi do „Zaległe”.
-  useDayClock();
-  // T 1.1: termin przechodzi z „Dziś” do „Zaległe” o swojej godzinie, bez czekania na północ.
-  useNextBoundary(notes);
+  // „Teraz” bez `Date.now()` w renderze: `useNow` odświeża się co minutę, o północy i po powrocie na kartę,
+  // a `useNextBoundary` (T 1.1) dokładnie o godzinie terminu — wtedy przechodzi on z „Dziś” do „Zaległe” od razu.
+  const now = Math.max(useNow(), useNextBoundary(notes));
   // Archiwum też: jego przypomnienia nadal dzwonią, więc muszą być widoczne i liczone jak reszta.
-  const groups = groupReminders(notes.filter((n) => !n.trashed), Date.now()).filter((g) => g.key === "overdue" || g.key === "missed" || g.key === "today");
+  const groups = groupReminders(notes.filter((n) => !n.trashed), now).filter((g) => g.key === "overdue" || g.key === "missed" || g.key === "today");
   const total = groups.reduce((n, g) => n + g.notes.length, 0);
   // Dziś 3.5: licznik „pyka” przy zmianie (nie przy wejściu w widok).
   const bump = useBump(total);
   // Dziś 2.3: przy pustym dniu najbliższy termin (najwcześniejszy przyszły, poza koszem).
-  const now = Date.now();
   const next = total > 0 ? null : notes.reduce<Note | null>((best, n) => (!n.trashed && n.reminder !== null && n.reminder > now && (!best || n.reminder < best.reminder!) ? n : best), null);
 
   // Dziś 3.6: bez dzisiejszych i bez przyszłych terminów karta nic nie mówi — pusty dzień pokazuje karta zmiany.

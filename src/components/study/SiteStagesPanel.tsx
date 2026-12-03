@@ -41,6 +41,7 @@ export function SiteStagesPanel({ site, journal = [] }: { site: SiteInfo; journa
         });
       }
     }
+    // eslint-disable-next-line react-hooks/purity -- obsługa kliknięcia, nie render (fałszywy alarm reguły)
     const next = toggleStage(stages, id, Date.now());
     const nowDone = next.find((s) => s.id === id)?.done !== undefined;
     haptic(nowDone ? "success" : "tap");

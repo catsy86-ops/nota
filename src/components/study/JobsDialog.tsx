@@ -11,6 +11,7 @@ import type { SiteInfo } from "@/lib/study/sites";
 import { AnimatePresence, m as motion } from "framer-motion";
 import { listItemMotion } from "@/lib/cardMotion";
 import { useMotionPref } from "@/hooks/useMotionPref";
+import { useNow } from "@/lib/dayClock";
 
 /**
  * Lista „Zlecenia” (H3.4): fuchy od tych, które czekają na termin, przez wyceny, do zapłaconych,
@@ -33,7 +34,9 @@ export function JobsDialog({ open, onOpenChange, jobs, dir, onOpen, onNew }: {
   // Przegląd wycen (5.4): filtr stanu i sumy bieżącego miesiąca; chowa się, dopóki żadna wycena nie została wysłana.
   const [filter, setFilter] = useState<QuoteFilter>("all");
   const anySent = useMemo(() => [...jobs.values()].some((j) => quoteState(j.doc) !== "draft"), [jobs]);
-  const review = useMemo(() => quoteReview(jobs.values(), monthKeyOf(Date.now())), [jobs]);
+  // Miesiąc z zegara doby (północ, powrót na kartę) — 1. dnia sumy przechodzą na nowy miesiąc.
+  const now = useNow(0);
+  const review = useMemo(() => quoteReview(jobs.values(), monthKeyOf(now)), [jobs, now]);
   const shown = anySent && filter !== "all" ? rows.filter((r) => matchesQuoteFilter(r, filter)) : rows;
 
   return (

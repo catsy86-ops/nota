@@ -14,6 +14,7 @@ import type { PdfPhoto } from "@/lib/study/pdfWriter";
 import { buildSiteDiary, diaryFingerprintSource } from "@/lib/study/siteDiary";
 import { entrySiteId } from "@/lib/study/siteKey";
 import type { SiteInfo } from "@/lib/study/sites";
+import { useNow } from "@/lib/dayClock";
 
 const count = (n: number, forms: [string, string, string]) => `${n} ${pluralPl(n, forms)}`;
 
@@ -31,7 +32,8 @@ export function SiteDiaryDialog({ site, journal, open, onOpenChange }: {
   onOpenChange: (open: boolean) => void;
 }) {
   const days = useMemo(() => journal.filter((e) => entrySiteId(e) === site.id).map((e) => dayKey(e.at)).sort(), [journal, site.id]);
-  const first = days[0] ?? dayKey(Date.now());
+  const now = useNow(0);
+  const first = days[0] ?? dayKey(now);
   const last = days[days.length - 1] ?? first;
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");

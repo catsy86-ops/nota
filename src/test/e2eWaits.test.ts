@@ -9,7 +9,7 @@ import { resolve } from "node:path";
  * z komentarzem `czas: <powód>` w tej samej linii — oraz w testach pomiarowych, które mierzą czas i klatki.
  */
 const e2e = resolve(__dirname, "../../e2e");
-const MEASURING = new Set(["motion-frames.spec.ts", "motion-video.spec.ts", "web-vitals-phone.spec.ts", "render-count.spec.ts", "perf.spec.ts", "restore-perf.spec.ts"]);
+const MEASURING = new Set(["motion-frames.spec.ts", "skin-frames.spec.ts", "motion-video.spec.ts", "web-vitals-phone.spec.ts", "render-count.spec.ts", "perf.spec.ts", "restore-perf.spec.ts"]);
 
 describe("e2e bez zgadywania czasu (A4.3)", () => {
   it("każde waitForTimeout poza testami pomiarowymi ma komentarz `czas:` z powodem", () => {

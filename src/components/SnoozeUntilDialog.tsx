@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { parseNaturalDate } from "@/lib/parseNaturalDate";
 import { formatReminderShort } from "@/lib/reminderTime";
+import { useNow } from "@/lib/dayClock";
 
 interface SnoozeUntilDialogProps {
   open: boolean;
@@ -19,8 +20,10 @@ interface SnoozeUntilDialogProps {
 export function SnoozeUntilDialog({ open, onOpenChange, onPick }: SnoozeUntilDialogProps) {
   const [text, setText] = useState("");
   const inputId = useId();
-  const parsed = text.trim() ? parseNaturalDate(text, new Date()) : null;
-  const valid = parsed !== null && parsed.getTime() > Date.now();
+  // Co 10 s: „za 10 minut” liczone od świeżej chwili, a podgląd „Ustawię na” nadąża za zegarem.
+  const now = useNow(10_000);
+  const parsed = text.trim() ? parseNaturalDate(text, new Date(now)) : null;
+  const valid = parsed !== null && parsed.getTime() > now;
 
   const save = () => {
     if (!valid || !parsed) return;

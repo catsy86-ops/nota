@@ -10,6 +10,7 @@ import { clearV2Only, useV2Only, v2OnlyNotices } from "@/lib/sync/v2Window";
 import { continueOnOldCode, getV2Until, resumeP2p, type NewCodeProposal } from "@/lib/yjsSync";
 import { cardVariant } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { useNow } from "@/lib/dayClock";
 
 const day = (ms: number) => format(ms, "dd.MM");
 
@@ -89,9 +90,9 @@ export function RekeyedCard({ onPairAgain }: { onPairAgain: () => void }) {
  */
 export function V2OnlyNotices() {
   const map = useV2Only();
+  const now = useNow();
   const until = getV2Until();
   if (until === null) return null;
-  const now = Date.now();
   const active = now < until;
   const notices = v2OnlyNotices(map, active, now);
   if (notices.length === 0) return null;

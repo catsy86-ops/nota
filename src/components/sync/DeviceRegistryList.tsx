@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { ACTIVE_MS, forgetDevice, getLocalDeviceId, useRegistryDevices } from "@/lib/deviceRegistry";
 import { SCHEMA_VERSION } from "@/lib/formatSchema";
 import { yjsStore } from "@/lib/yjsStore";
+import { useNow } from "@/lib/dayClock";
 
 /**
  * Urządzenia zapisane w dokumencie grupy (D4.3): wersja, kiedy ostatnio widziane i „Zapomnij”.
@@ -12,10 +13,10 @@ import { yjsStore } from "@/lib/yjsStore";
  */
 export function DeviceRegistryList() {
   const devices = useRegistryDevices(yjsStore.doc as never);
+  const now = useNow();
   const selfId = getLocalDeviceId();
   const others = devices.filter((d) => d.id !== selfId);
   if (others.length === 0) return null;
-  const now = Date.now();
   return (
     <div data-testid="sync-registry">
       <p className="ui-hint">Zapisane w grupie</p>

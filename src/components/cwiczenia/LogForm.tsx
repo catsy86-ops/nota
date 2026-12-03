@@ -16,6 +16,7 @@ import { useWakeLock } from "@/hooks/useWakeLock";
 import { progressionText, suggestNext, targetRepsFor, warmupSets, warmupText } from "@/lib/training/progression";
 import { QuickSet } from "./QuickSet";
 import { emptyRow, nowHHMM, parseKg, parseNum, rirLabel, setsLine, shortDay, type SetRow } from "./trainingFormat";
+import { useNow } from "@/lib/dayClock";
 
 /** C1.2: wydzielone z `TrainingSection.tsx` bez zmian zachowania. */
 
@@ -62,12 +63,13 @@ const EQUIPMENT_OPTIONS: Equipment[] = EQUIPMENT_LIST;
 /** 2.1: pasek prowadzonego treningu: „Klatka i triceps · 2/4” z pominięciem, a na końcu podsumowanie. */
 function SessionBanner({ session, onSkip, onClose }: { session: TrainingSession; onSkip: () => void; onClose: () => void }) {
   const total = session.exerciseIds.length;
+  const now = useNow();
   if (isFinished(session)) {
     return (
       <div role="status" className="space-y-1 rounded-field border border-primary/40 bg-primary/5 px-3 py-2 text-sm" data-testid="session-summary">
         <p className="font-medium">Zrobione: {session.planName}</p>
         <p className="ui-hint">
-          {session.logged} z {total} ćwiczeń · objętość {Math.round(session.volume)} kg · {sessionMinutes(session, Date.now())} min
+          {session.logged} z {total} ćwiczeń · objętość {Math.round(session.volume)} kg · {sessionMinutes(session, now)} min
           {session.records > 0 && ` · rekordów: ${session.records}`}
         </p>
         <Button type="button" variant="outline" size="sm" className="coarse:h-11" onClick={onClose}>Zamknij</Button>

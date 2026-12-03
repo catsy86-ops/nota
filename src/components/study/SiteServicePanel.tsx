@@ -12,6 +12,7 @@ import {
 } from "@/lib/study/service";
 import type { SiteInfo } from "@/lib/study/sites";
 import { cardVariant } from "@/components/ui/card";
+import { useNow } from "@/lib/dayClock";
 
 const fieldClass =
   "h-10 min-w-0 rounded-field border border-border bg-background px-3 text-base text-foreground outline-hidden focus:ring-2 focus:ring-ring coarse:h-11 sm:text-sm";
@@ -38,7 +39,7 @@ function dueText(due: string, today: string): { text: string; late: boolean } {
  */
 export function SiteServicePanel({ site }: { site: SiteInfo }) {
   const calls = site.service ?? [];
-  const today = serviceDayKey(Date.now());
+  const today = serviceDayKey(useNow(0));
   const open = openServiceCalls(calls);
   const done = calls.filter((c) => c.done !== undefined).sort((a, b) => (b.done ?? 0) - (a.done ?? 0));
   const [text, setText] = useState("");

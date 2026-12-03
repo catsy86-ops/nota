@@ -9,6 +9,7 @@ import { toastWithUndo } from "@/lib/undoToast";
 import { doneReminderUpdate, reminderFields, endSeriesUpdate, snoozeMenuAt, snoozeReminderUpdate, snoozeToUpdate, type ReminderFields, type SnoozeKind } from "@/lib/reminderActions";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { useNow } from "@/lib/dayClock";
 
 /**
  * Po odhaczeniu albo odłożeniu wiersz znika z listy, więc fokus nie może wrócić na początek strony.
@@ -45,6 +46,7 @@ export function ReminderQuickActions({ note, onUpdate, className }: ReminderQuic
   const id = note.id;
   const [untilOpen, setUntilOpen] = useState(false);
   const [done, setDone] = useState(false);
+  const now = useNow();
 
   return (
     <div className={cn("flex flex-wrap items-center gap-1 sm:gap-1.5", className)} onClick={(e) => e.stopPropagation()}>
@@ -113,7 +115,7 @@ export function ReminderQuickActions({ note, onUpdate, className }: ReminderQuic
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          {snoozeMenuAt(Date.now()).map((o) => (
+          {snoozeMenuAt(now).map((o) => (
             <DropdownMenuItem
               key={o.kind}
               onSelect={() => {

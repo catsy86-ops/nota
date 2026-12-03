@@ -16,6 +16,7 @@ import { useJobs } from "@/lib/study/jobsStore";
 import { entrySiteId } from "@/lib/study/sites";
 import { cardVariant } from "@/components/ui/card";
 import { ProgressRing } from "@/components/ui/mini-charts";
+import { useNow } from "@/lib/dayClock";
 
 const topicName = (id: string) => topicTitle(id) ?? id;
 const WEEKDAYS = ["pn", "wt", "śr", "cz", "pt", "sb", "nd"];
@@ -47,7 +48,8 @@ export function StudyStatsDialog({ open, onOpenChange, onPractice }: { open: boo
 function StatsBody() {
   const study = useStudy();
   const lists = useStudyLists();
-  const today = localDayKey();
+  const now = useNow(0);
+  const today = localDayKey(new Date(now));
   const jobs = useJobs();
   const s = useMemo(() => {
     // H3.6: wpisy z budów szefa i z własnych zleceń liczone osobno.
@@ -59,7 +61,7 @@ function StatsBody() {
       hardest: hardestQuestions(study.review, 5),
       grid: studyDaysGrid(study.days, today, 12),
       days30: daysInLast(study.days, today, 30),
-      months: entriesByMonth(study.journal, Date.now(), 6),
+      months: entriesByMonth(study.journal, now, 6),
       sites: entriesBySite(jobs.size ? study.journal.filter((e) => !isJob(e)) : study.journal, 6),
       jobSites: jobs.size ? entriesBySite(study.journal.filter(isJob), 6) : [],
       card: buildExperience({
@@ -70,7 +72,7 @@ function StatsBody() {
         totalTopics: TOPICS.length,
       }),
     };
-  }, [study, today, lists, jobs]);
+  }, [study, today, lists, jobs, now]);
   const cardText = useMemo(() => experienceText(s.card, today), [s.card, today]);
   const streak = activeStreak(study);
   const open = openProblems(study.journal);

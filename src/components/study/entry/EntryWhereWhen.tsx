@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { accuracyLabel, mapsUrl } from "@/lib/study/geo";
 import { fromLocalInput, toLocalInput, whenLabel } from "@/lib/study/journalView";
 import type { JournalDraft } from "@/lib/study/draft";
+import { useNow } from "@/lib/dayClock";
 
 type Geo = NonNullable<JournalDraft["geo"]>;
 
@@ -36,6 +37,8 @@ export function EntryWhereWhen(p: {
   onAt: (at: number | null) => void;
 }) {
   const { site, editingSite, geo, at } = p;
+  // Bez ustawionej chwili pole pokazuje „teraz”; górna granica też — odświeżane co minutę.
+  const now = useNow();
   /** Ostatnie budowy: jeden dotyk zamiast pisania adresu na rusztowaniu. */
   const chipsRow = p.siteChips.length > 0 && (
     <div className="flex w-full flex-wrap gap-1.5" role="group" aria-label="Ostatnie budowy" data-testid="journal-site-chips">
@@ -119,8 +122,8 @@ export function EntryWhereWhen(p: {
             <input
               type="datetime-local"
               autoFocus
-              value={toLocalInput(at ?? Date.now())}
-              max={toLocalInput(Date.now())}
+              value={toLocalInput(at ?? now)}
+              max={toLocalInput(now)}
               onChange={(e) => { const next = fromLocalInput(e.target.value); if (next !== null) p.onAt(next); }}
               onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); p.onEditingWhen(false); } }}
               className="w-full rounded-field border border-border bg-background px-3 py-2 text-base sm:text-sm text-foreground outline-hidden focus:ring-2 focus:ring-ring"

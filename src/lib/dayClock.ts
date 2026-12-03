@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 /**
  * Wspólny „zegar dnia”: sygnał do przeliczenia wszystkiego, co zależy od
@@ -76,6 +76,26 @@ export function subscribeDayClock(listener: Listener): () => void {
 /** Numer „tyknięcia” — zmienia się po wznowieniu karty i po północy. */
 export function useDayClock(): number {
   return useSyncExternalStore(subscribeDayClock, () => version, () => 0);
+}
+
+/**
+ * Bieżący czas (ms) jako stan komponentu, zamiast `Date.now()` w renderze (reguła `react-hooks/purity`:
+ * render ma być czysty, a React Compiler może pominąć przeliczenie). Odświeża się co `intervalMs`
+ * (domyślnie minuta), o północy i po powrocie do karty (`subscribeDayClock`). `intervalMs: 0` — tylko
+ * północ i powrót, dla wartości „który dzień”.
+ */
+export function useNow(intervalMs = 60_000): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const refresh = () => setNow(Date.now());
+    const unsubscribe = subscribeDayClock(refresh);
+    const id = intervalMs > 0 ? window.setInterval(refresh, intervalMs) : 0;
+    return () => {
+      unsubscribe();
+      if (id) window.clearInterval(id);
+    };
+  }, [intervalMs]);
+  return now;
 }
 
 /** Test helper. */

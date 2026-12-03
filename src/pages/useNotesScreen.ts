@@ -18,6 +18,7 @@ import type { useSelection } from "@/hooks/useSelection";
 import type { useConfirmAction } from "@/components/ConfirmActionDialog";
 import type { ComposerAction } from "@/components/AddNoteBar";
 import { repeatUpdate, toRule, type RepeatInput } from "@/lib/reminderRepeat";
+import { useNow } from "@/lib/dayClock";
 
 /**
  * A2.3: model listy notatek z `Index` (mapa w `docs/index-mapa.md`, grupy „Filtr i widok” i „Terminy”).
@@ -78,9 +79,11 @@ export function useNotesScreen({ notes, archivedNotes, trashedNotes, folders, pr
   const showPinned = pinned.length > 0 && view !== "archive" && view !== "trash";
   const pinnedCollapsible = pinned.length > 3;
   const pinnedCollapsed = pinnedCollapsible && prefs.collapsedGroups.includes("pinned");
+  // Grupy po dacie („Dziś”, „Wczoraj”…) zmieniają się z dniem: chwila z granicy terminu albo z zegara doby (powrót na kartę).
+  const dayNow = Math.max(useNow(0), boundaryTick);
   const groups = useMemo(
-    () => groupNotes(others, groupBy, { now: Date.now(), dateField: prefs.sortKey === "created" ? "createdAt" : "updatedAt", folders }),
-    [others, groupBy, prefs.sortKey, folders],
+    () => groupNotes(others, groupBy, { now: dayNow, dateField: prefs.sortKey === "created" ? "createdAt" : "updatedAt", folders }),
+    [others, groupBy, prefs.sortKey, folders, dayNow],
   );
   // `visibleNotes` = to, co faktycznie jest na ekranie (bez zwiniętych) w kolejności widoku.
   const visibleNotes = useMemo(() => {

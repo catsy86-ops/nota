@@ -71,6 +71,7 @@ export function SiteShortagesPanel({ site }: { site: SiteInfo }) {
   }
 
   function bump(label: string) {
+    // eslint-disable-next-line react-hooks/purity -- obsługa kliknięcia, nie render (fałszywy alarm reguły)
     const next = bumpShortage(list, label, Date.now(), undefined, currentAuthor());
     if (next.length === list.length && next.every((s, i) => s.qty === list[i]?.qty)) return;
     setSiteShortages(site.id, next, list);

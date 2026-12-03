@@ -2,7 +2,6 @@ import { useEffect, useMemo, useReducer } from "react";
 import { useInvoices } from "@/lib/ksef/invoicesStore";
 import { useShifts } from "@/lib/shifts/store";
 import { localDayKey } from "@/lib/dayDone";
-import { useDayClock } from "@/lib/dayClock";
 import { billingStatement, type BillingStatement } from "./billing";
 import { getSiteBilling, subscribeBilling } from "./billingStore";
 import { useJobs } from "./jobsStore";
@@ -14,6 +13,7 @@ import { siteMinutesInRange } from "./siteHours";
 import { siteStages } from "./stages";
 import { siteExtraWorks } from "./extraWorks";
 import { siteDirectoryOf, useStudy } from "./studyProjection";
+import { useNow } from "@/lib/dayClock";
 
 /**
  * R3.1 „Należności” dla widoku: zestawienia budów (jak w `SiteBillingDues` — godziny do dziś z dziennika i Grafiku,
@@ -25,7 +25,8 @@ export function useReceivables(): Receivables {
   const shifts = useShifts();
   const jobs = useJobs();
   const invoices = useInvoices();
-  const dayTick = useDayClock();
+  // Chwila z zegara doby: terminy płatności przechodzą w „po terminie” z dniem, bez `Date.now()` w memo.
+  const dayNow = useNow(0);
   // Rozliczenia i punkty to osobne mapy dokumentu bez stabilnego zrzutu całości — licznik wersji przelicza je przy zmianie.
   const [version, bump] = useReducer((n: number) => n + 1, 0);
   useEffect(() => {
@@ -35,7 +36,6 @@ export function useReceivables(): Receivables {
   }, []);
 
   return useMemo(() => {
-    void dayTick;
     void version;
     const dir = siteDirectoryOf(study);
     const cards = Object.fromEntries(dir.map((s) => [s.id, s]));
@@ -57,6 +57,6 @@ export function useReceivables(): Receivables {
       }));
     }
     const created = new Map(dir.map((s) => [s.id, s.created]));
-    return receivables({ now: Date.now(), statements, siteCreated: (id) => created.get(id), jobs, invoices });
-  }, [study, shifts, jobs, invoices, dayTick, version]);
+    return receivables({ now: dayNow, statements, siteCreated: (id) => created.get(id), jobs, invoices });
+  }, [study, shifts, jobs, invoices, dayNow, version]);
 }

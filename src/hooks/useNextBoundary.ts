@@ -24,11 +24,12 @@ export function nextBoundary(notes: Pick<Note, "reminder" | "reminderAllDay">[],
 }
 
 /**
- * Zwraca licznik, który rośnie na każdej granicy z `nextBoundary`. Wstaw go w zależności `useMemo`
- * grupującego przypomnienia — wtedy termin przechodzi z „Dziś” do „Zaległe” bez zmiany notatek.
+ * Zwraca chwilę (ms) ostatniej granicy z `nextBoundary` (na starcie: chwilę montażu). Zmienia się na każdej
+ * granicy, więc nadaje się do zależności `useMemo` grupującego przypomnienia i jako „teraz” w renderze —
+ * termin przechodzi z „Dziś” do „Zaległe” bez zmiany notatek i bez `Date.now()` w renderze.
  */
 export function useNextBoundary(notes: Pick<Note, "reminder" | "reminderAllDay">[]): number {
-  const [tick, setTick] = useState(0);
+  const [tick, setTick] = useState(() => Date.now());
 
   useEffect(() => {
     let id: ReturnType<typeof setTimeout> | undefined;
@@ -37,7 +38,7 @@ export function useNextBoundary(notes: Pick<Note, "reminder" | "reminderAllDay">
       const at = nextBoundary(notes, now);
       if (at === null) return;
       id = setTimeout(() => {
-        setTick((t) => t + 1);
+        setTick(Date.now());
         arm();
       }, Math.min(Math.max(at - Date.now(), 0) + 5, MAX_TIMEOUT_MS));
     };

@@ -8,6 +8,7 @@ import { carryPieces, clockOf, minutesOfDay, shiftPieces, type TimelinePiece } f
 import { axisPercent, weekAxisHours, type WeekAxisDay } from "@/lib/weekAxis";
 import type { ShiftType } from "@/lib/shifts";
 import { cn } from "@/lib/utils";
+import { useNow } from "@/lib/dayClock";
 
 /**
  * Tydzień z osią godzin (K3.6), tylko na dużym ekranie (`xl`). Siedem kolumn, każda z własnym
@@ -46,7 +47,8 @@ const pad = (h: number) => `${String(h).padStart(2, "0")}:00`;
 
 export function WeekTimeline({ weekStart, byDay, titleOf, shiftOf, onEdit, onOpenSeriesSource, onMoveToHour, onSelectDay }: WeekTimelineProps) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
-  const todayKey = dayKey(Date.now());
+  const now = useNow();
+  const todayKey = dayKey(now);
 
   // Linia „teraz” (jak w `DayTimeline`): co minutę, tylko gdy dzisiejszy dzień jest w tym tygodniu.
   const [, setMinuteTick] = useState(0);
@@ -70,7 +72,7 @@ export function WeekTimeline({ weekStart, byDay, titleOf, shiftOf, onEdit, onOpe
   const { from, to } = weekAxisHours(axisDays);
   const hours = Array.from({ length: to - from }, (_, i) => from + i);
   const bodyHeight = (to - from) * HOUR_PX;
-  const nowMin = showsToday ? minutesOfDay(Date.now()) : -1;
+  const nowMin = showsToday ? minutesOfDay(now) : -1;
 
   // Przeciąganie: kliknięcie bez ruchu to edycja, przesunięcie powyżej progu to przeniesienie.
   const dragRef = useRef<DragState | null>(null);

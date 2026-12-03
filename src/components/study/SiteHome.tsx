@@ -121,6 +121,7 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
   // P1.5: odhaczenie bieżącego etapu w 2 stuknięciach; „Cofnij” w dymku jest potwierdzeniem.
   function markStage() {
     if (!current || !stage) return;
+    // eslint-disable-next-line react-hooks/purity -- obsługa kliknięcia, nie render (fałszywy alarm reguły)
     const after = toggleStage(stages, stage.id, Date.now());
     haptic("success");
     setSiteStages(current.id, after, stages);
