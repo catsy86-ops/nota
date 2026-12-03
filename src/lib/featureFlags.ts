@@ -17,6 +17,7 @@ export const FEATURE_IDS = [
   "canvas", // Faza 8: kanwa
   "localAi", // Faza 9: lokalne AI (osadzenia w przeglądarce)
   "labelOcr", // Ćwiczenia C4.5: etykieta produktu ze zdjęcia (OCR) w Diecie
+  "workTrials", // Praca R2.4: funkcje próbne we wpisie — poziomica, NFC, streszczenie AI
 ] as const;
 
 export type FeatureId = (typeof FEATURE_IDS)[number];

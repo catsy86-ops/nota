@@ -1647,3 +1647,21 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 **Testy.** `e2e/workday.spec.ts`, `e2e/journal-weather.spec.ts` (też jedno ponowienie przeładowania przy `ERR_ABORTED`), `e2e/site-handover.spec.ts`.
 
 **Commit.** `74549185`, 2026-12-03.
+
+## Praca — „Funkcje próbne” we wpisie (R2.4 planu Praca 2026-11-15, 2026-12-03)
+
+**Co robi.** Poziomica (pigułka „+ Spadek”), odczyt NFC („+ NFC” i ikona przy kodzie) i streszczenie AI („+ Streszczenie”) są w arkuszu wpisu tylko po włączeniu przełącznika „Funkcje próbne w Pracy” (Ustawienia → Ogólne → Funkcje w przygotowaniu). Domyślnie wyłączone. Kod kreskowy zostaje zawsze.
+
+**Gdzie jest.** Flaga `workTrials` w `src/lib/featureFlags.ts` (`FEATURE_IDS`), opis w `src/components/settings/FeatureFlagsSettings.tsx`, warunek w `src/components/study/entry/EntryToolsSection.tsx` (`trials`). Wyszukiwarka Ustawień znajduje sekcję po słowach „funkcje próbne”, „poziomica”, „nfc”, „streszczenie” (`settingsIndex.ts`).
+
+**Jak działa.**
+
+- Flaga chowa tylko drogę do nowego pomiaru. Wpis, który ma już spadek, kod albo streszczenie, pokazuje te bloki w arkuszu i na osi dziennika bez względu na flagę (`entrySections` — sekcja z danymi jest widoczna).
+- Otwarcie poziomicy, NFC albo streszczenia liczy licznik użycia Pracy (`useTrackUse`: `poziomica`, `nfc`, `streszczenie-ai`). Gdy R1.3 pokaże, że funkcja jest używana, można ją wyjąć spod flagi.
+- Plan zakładał wyłączenie „jeśli R1.3 pokaże brak użycia”. Licznik nie mierzył tych trzech funkcji, więc domyślne wyłączenie przyjęto bez pomiaru (zgodnie z `docs/plan-co-zostalo-2026-12-02.md`, B1).
+
+**Ograniczenia i pułapki.** Starsza wersja aplikacji odrzuca nieznany klucz `workTrials` z `kaczy.features.v1` (`cleanFeatureFlags`); po jej zapisie przełącznika flaga wraca do wyłączonej. Testy e2e narzędzi muszą włączyć flagę w `addInitScript` (`kaczy.features.v1`).
+
+**Testy.** `e2e/journal-tools.spec.ts` (flaga włączona w `beforeEach`; test „R2.4: bez „Funkcji próbnych”…” sprawdza domyślne schowanie), `e2e/journal-sensors.spec.ts` (zapisane wartości widoczne bez flagi), `src/lib/featureFlags.test.ts`.
+
+**Commit.** (uzupełnić), 2026-12-03.

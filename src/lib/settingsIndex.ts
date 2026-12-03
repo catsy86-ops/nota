@@ -51,7 +51,7 @@ export const SETTINGS_INDEX: readonly SettingsEntry[] = [
   { title: "Prywatne notatki", tab: "general", words: "skarbiec hasło blokada sejf" },
   { title: "Zakładka do zapisu stron", tab: "general", words: "clipper przeglądarka strony" },
   { title: "Dyktowanie głosem", tab: "general", words: "mikrofon mowa" },
-  { title: "Funkcje w przygotowaniu", tab: "general", words: "eksperymenty flagi" },
+  { title: "Funkcje w przygotowaniu", tab: "general", words: "eksperymenty flagi funkcje próbne poziomica spadek nfc streszczenie" },
   { title: "Trwałość danych w tej przeglądarce", tab: "backup", words: "pamięć miejsce" },
   { title: "Miejsce zapisu kopii", tab: "backup", words: "backup kopia zapasowa folder plik" },
   { title: "Miejsce na zdjęcia budów", tab: "backup", words: "pamięć zdjęcia" },

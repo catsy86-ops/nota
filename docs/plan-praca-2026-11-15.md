@@ -46,7 +46,7 @@ Wynik Etapu 1 może zmienić kolejność Etapów 2–4.
 | R2.1 ✅ 2026-11-24 (380 linii; reduktor paneli `entryPanels.ts`) | **Dokończyć podział `JournalEntrySheet.tsx`** (B1.6): reduktor szkicu w `src/lib/study/draft.ts`, sekcje etapu, zdjęć, lokalizacji i próby w `components/study/entry/`. Najpierw testy charakteryzujące reduktor. | `JournalEntrySheet.tsx` | M |
 | R2.2 ✅ `29f6b634` 2026-11-18 | **Podział `SiteCardDialog.tsx`** na pięć segmentów jako osobne, leniwie ładowane komponenty (Dziś, Materiał, Punkty, Pieniądze, Papiery). | `SiteCardDialog.tsx` | M |
 | R2.3 | **Schować nieużywane** według R1.3: jeden wiersz „Więcej narzędzi” w karcie zamiast stałych przycisków. | karta budowy, zakładka Budowa | S |
-| R2.4 | **Eksperymenty za flagą.** NFC, podsumowanie AI i poziomica dostają wspólny przełącznik „Funkcje próbne” w Ustawieniach; domyślnie wyłączone, jeśli R1.3 pokaże brak użycia. | flagi funkcji (Faza 0 planu rozbudowy) | S |
+| R2.4 ✅ 2026-12-03 | **Eksperymenty za flagą.** NFC, podsumowanie AI i poziomica dostają wspólny przełącznik „Funkcje próbne” w Ustawieniach; domyślnie wyłączone, jeśli R1.3 pokaże brak użycia. | flagi funkcji (Faza 0 planu rozbudowy) | S |
 | R2.5 ✅ 2026-11-24 (bez źródła z Grafiku) | **„Zacznij dzień”** — brakująca połowa B2.4: budowa z lokalizacji albo Grafiku, godzina wejścia, plan na dziś, jednym arkuszem. | `endDay.ts` jako wzór | M |
 | R2.6 ✅ 2026-11-24 | **Testy e2e bez `waitForTimeout`** w specyfikacjach Pracy (część z 51 w całym e2e). | `e2e/site-*.spec.ts`, `workday.spec.ts` | M |
 

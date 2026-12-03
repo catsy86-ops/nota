@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { Maximize2, QrCode, Radio, Sparkles, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cardVariant } from "@/components/ui/card";
+import { useFeatureFlags } from "@/lib/featureFlags";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { hasAISummarizer } from "@/lib/aiModel";
 import { haptic } from "@/lib/haptics";
@@ -15,6 +16,7 @@ import { applyKit, type Kit } from "@/lib/study/kits";
 import { useKits } from "@/lib/study/kitsStore";
 import { slopeLabel } from "@/lib/study/slope";
 import { useStudyLists } from "@/lib/study/store";
+import { useTrackUse } from "@/lib/study/usage";
 import type { Pipe } from "@/lib/study/pipes";
 import { cn } from "@/lib/utils";
 import { AISummary } from "../AISummary";
@@ -62,6 +64,12 @@ export function EntryToolsSection({ form, getForm, patch, fittingHistory, pipeHi
 
   const sec = entrySections(panels, form);
   const touchDevice = useMediaQuery("(pointer: coarse)");
+  // R2.4: poziomica, NFC i streszczenie AI za wspólną flagą „Funkcje próbne” (domyślnie wyłączone). Bloki z zapisaną
+  // wartością zostają widoczne — flaga chowa tylko drogę do nowego pomiaru. Licznik użycia (B0.1) pokaże, czy wrócą na wierzch.
+  const trials = useFeatureFlags().workTrials;
+  useTrackUse("poziomica", panels.level);
+  useTrackUse("nfc", panels.nfc);
+  useTrackUse("streszczenie-ai", panels.ai);
   // B1.1: trzy najczęściej używane kształtki od razu w rzędzie przycisków — 1 stuknięcie zamiast otwierania sekcji.
   const quickFittings = useMemo(() => (sec.fittings.visible ? [] : sumFittings(fittingHistory).slice(0, 3).map((f) => f.name)), [sec.fittings.visible, fittingHistory]);
   // Zestawy materiału (H1.2): pigułki pod „+ Zestaw”, edycja w osobnym oknie (ładowanym leniwie).
@@ -117,10 +125,10 @@ export function EntryToolsSection({ form, getForm, patch, fittingHistory, pipeHi
         ))}
         {sectionPill("pipes", "Rury", sec.pipes.forced)}
         {/* Czujniki i narzędzia (Faza 3): pigułki otwierają okna; po zapisie wartość widać w blokach poniżej. */}
-        {touchDevice && typeof DeviceOrientationEvent !== "undefined" && toolPill("level", `${form.level !== undefined ? "✓ " : "+ "}Spadek`, "pill-level")}
+        {trials && touchDevice && typeof DeviceOrientationEvent !== "undefined" && toolPill("level", `${form.level !== undefined ? "✓ " : "+ "}Spadek`, "pill-level")}
         {toolPill("barcode", `${form.barcode ? "✓ " : "+ "}Kod`, "pill-barcode")}
-        {touchDevice && hasNFC() && toolPill("nfc", "+ NFC", "pill-nfc")}
-        {hasAISummarizer() && toolPill("ai", `${form.summary ? "✓ " : "+ "}Streszczenie`, "pill-ai")}
+        {trials && touchDevice && hasNFC() && toolPill("nfc", "+ NFC", "pill-nfc")}
+        {trials && hasAISummarizer() && toolPill("ai", `${form.summary ? "✓ " : "+ "}Streszczenie`, "pill-ai")}
         <Button type="button" aria-expanded={panels.kits} aria-controls="journal-kits" onClick={() => toggle("kits")} variant="chip" size="chip" className="text-foreground">
           + Zestaw
         </Button>
@@ -143,7 +151,7 @@ export function EntryToolsSection({ form, getForm, patch, fittingHistory, pipeHi
         <div id="journal-barcode" className={cn(cardVariant(), "p-2")}>
           <div className="flex gap-2">
             <ValueButton icon={QrCode} className="flex-1" onClick={() => set("barcode", true)} label={form.barcode ? `Kod: ${form.barcode}` : "Dodaj kod"} />
-            {hasNFC() && (
+            {trials && hasNFC() && (
               <button type="button" onClick={() => set("nfc", true)} className={valueBtn} title="NFC tag" aria-label="Odczytaj tag NFC">
                 <Radio className="size-4 shrink-0" aria-hidden />
               </button>

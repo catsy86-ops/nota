@@ -39,7 +39,7 @@ Pliki referencyjne (nie plany): `adr.md`, `dane-*.md`, `GOTCHAS.md`, `komponenty
 
 | Punkt | Co | Rozmiar |
 |---|---|---|
-| B1 | R2.4: „Funkcje próbne” w Ustawieniach — wspólny przełącznik dla NFC, podsumowania AI i poziomicy, domyślnie wyłączony | M |
+| B1 ✅ 2026-12-03 | R2.4: „Funkcje próbne” w Ustawieniach — wspólny przełącznik dla NFC, podsumowania AI i poziomicy, domyślnie wyłączony | M |
 | B2 | Zrzuty `@visual` formularzy z `Field` (żaden obecny zrzut ich nie obejmuje); kadr `praca-wycena` bez przewijania | S |
 | B3 | W7.4 Długi: ocena na danych (lista osób i wpisów) — dwie kolumny tylko wtedy, gdy widać puste miejsce | S |
 

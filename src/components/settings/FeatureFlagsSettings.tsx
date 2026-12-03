@@ -12,6 +12,7 @@ const FEATURE_COPY: Record<FeatureId, { label: string; desc: string }> = {
   folderSync: { label: "Folder .md na dysku", desc: "Notatki jako pliki w wybranym folderze. Chrome i Edge na komputerze." },
   canvas: { label: "Kanwa", desc: "Tablica, na której układasz notatki i łączysz je strzałkami." },
   labelOcr: { label: "Etykieta ze zdjęcia w Diecie", desc: "Kalorie i białko odczytane ze zdjęcia tabeli wartości odżywczych. Zawsze do poprawienia. Silnik rozpoznawania (kilka MB) pobiera się raz." },
+  workTrials: { label: "Funkcje próbne w Pracy", desc: "We wpisie: spadek z poziomicy telefonu, odczyt tagu NFC i streszczenie AI. Spadek, kod i streszczenie zapisane już we wpisach zostają widoczne." },
   localAi: { label: "Lokalne AI", desc: "Podobne notatki liczone w przeglądarce. Nic nie wychodzi z urządzenia." },
 };
 

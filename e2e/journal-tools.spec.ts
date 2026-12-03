@@ -12,6 +12,7 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem("kaczy.tour.seen.v1", "1");
     localStorage.setItem("kaczy.study.tab.v1", "journal");
+    localStorage.setItem("kaczy.features.v1", JSON.stringify({ workTrials: true })); // R2.4: funkcje próbne
     const w = window as unknown as Record<string, unknown>;
     w.__codes = [];
     w.BarcodeDetector = class {
@@ -119,4 +120,11 @@ test("bez API narzędzia nie wystają: brak pigułek NFC i AI, kod zostaje (wpis
   await expect(sheet.getByTestId("pill-ai")).toHaveCount(0);
   await sheet.getByTestId("pill-barcode").click();
   await expect(page.getByTestId("scanner-fallback")).toBeVisible();
+});
+
+test("R2.4: bez „Funkcji próbnych” spadek, NFC i streszczenie są schowane, kod zostaje", async ({ page }) => {
+  await page.addInitScript(() => localStorage.removeItem("kaczy.features.v1"));
+  const sheet = await openSheet(page);
+  await expect(sheet.getByTestId("pill-barcode")).toBeVisible();
+  for (const id of ["pill-level", "pill-nfc", "pill-ai"]) await expect(sheet.getByTestId(id)).toHaveCount(0);
 });
