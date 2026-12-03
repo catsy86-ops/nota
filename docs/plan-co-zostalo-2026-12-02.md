@@ -14,7 +14,7 @@
 | `plan-praca-2026-11-15.md` | R2.3 i R4.2 czekają na liczby z telefonu (R2.4 zrobione 2026-12-03) |
 | `plan-skarbiec-krypto-2026-11-15.md`, `plan-skarbiec-2026-10-25.md` | K6.3, potem Skarbiec 3.3 (szyfrowane pliki) |
 | `plan-ksef-etap2.md` | cały Etap 2 (kod jeszcze nie powstał) |
-| `REMOVE-TECHNICAL-DEBT-PLAN.md` | nic (Faza 3 i próg paczki zamknięte 2026-12-03); nowy wpis w `TECH-DEBT.md`: reguły React Compilera |
+| `REMOVE-TECHNICAL-DEBT-PLAN.md` | nic (Faza 3, próg paczki i reguły React Compilera zamknięte 2026-12-03) |
 
 Pliki referencyjne (nie plany): `adr.md`, `dane-*.md`, `GOTCHAS.md`, `komponenty.md`, `model-zagrozen.md`, `PERFORMANCE.md`, `praca-mapa-funkcji.md`, `qa-praca-telefon.md`, `TECH-DEBT.md`, `TESTING.md`, `typografia.md`, `wyglad.md` i pozostałe.
 
