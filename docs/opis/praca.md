@@ -1664,4 +1664,4 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Testy.** `e2e/journal-tools.spec.ts` (flaga włączona w `beforeEach`; test „R2.4: bez „Funkcji próbnych”…” sprawdza domyślne schowanie), `e2e/journal-sensors.spec.ts` (zapisane wartości widoczne bez flagi), `src/lib/featureFlags.test.ts`.
 
-**Commit.** (uzupełnić), 2026-12-03.
+**Commit.** `f7b4025c`, 2026-12-03.
