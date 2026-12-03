@@ -963,4 +963,4 @@ Bez wpisów nie ma dwóch kolumn — pusty stan ma własny przycisk „Dodaj pie
 `e2e/debts-plan.spec.ts`, `e2e/debts-due.spec.ts`, `e2e/debts-payment.spec.ts` (pomocnik `openDebtForm`; test 2.1 zwija formularz już na telefonie), `e2e/debts-rates.spec.ts`; `src/components/debts/DebtsView.test.tsx`. Zrzuty `@visual` `dlugi` i `formularz-dlugi` są w pustym stanie, więc bez zmian.
 
 ### Commit
-(uzupełnić), 2026-12-03.
+`5477fa0a`, 2026-12-03.
