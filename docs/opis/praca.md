@@ -1646,4 +1646,4 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Testy.** `e2e/workday.spec.ts`, `e2e/journal-weather.spec.ts` (też jedno ponowienie przeładowania przy `ERR_ABORTED`), `e2e/site-handover.spec.ts`.
 
-**Commit.** (uzupełnić), 2026-12-03.
+**Commit.** `74549185`, 2026-12-03.
