@@ -319,6 +319,8 @@ test("Odblask: bez ruchu — sygnał zapisu nie uruchamia żadnej animacji, tło
 test("Wiśnia: osiem płatków opada (wiosną dwanaście), a przy ograniczonym ruchu stoją rozrzucone", async ({ page }) => {
   await open(page, "wisnia");
   const petals = page.locator(".blossom-petal");
+  // Płatki to leniwy fragment (`lazy` w PaperBackdrop) — pod obciążeniem montują się po `goto`.
+  await expect(petals.first()).toBeAttached();
   const visible = () => petals.evaluateAll((els) => els.filter((el) => getComputedStyle(el).display !== "none").length);
   await page.evaluate(() => { document.documentElement.dataset.season = "winter"; });
   expect(await visible()).toBe(8);
@@ -328,6 +330,7 @@ test("Wiśnia: osiem płatków opada (wiosną dwanaście), a przy ograniczonym r
 
   await open(page, "wisnia", "reduced");
   const still = page.locator(".blossom-petal").first();
+  await expect(still).toBeAttached();
   expect(await still.evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
   // Bez ruchu płatek stoi na swojej wysokości (`--y`), nie nad ekranem.
   expect(await still.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThan(0);

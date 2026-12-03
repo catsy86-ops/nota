@@ -89,7 +89,7 @@ test("podpowiedzi Pracy: koniec dnia, przytrzymanie wpisu, segmenty karty @mobil
     localStorage.setItem("kaczy.guides.force", "1");
     if (sessionStorage.getItem("seeded")) return;
     sessionStorage.setItem("seeded", "1");
-    localStorage.setItem("kaczy.guides.seen", JSON.stringify({ work: 1 }));
+    localStorage.setItem("kaczy.guides.seen.v1", JSON.stringify({ work: 1 }));
     localStorage.setItem("kaczy.study.tab.v1", "site");
     localStorage.setItem("kaczy.study.v1", JSON.stringify({
       site: "Lipowa 5",

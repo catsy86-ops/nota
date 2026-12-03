@@ -208,11 +208,12 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
       <button
         type="button"
         onClick={() => onOpenCard(current.id)}
-        aria-label={`Karta budowy: ${current.name}`}
         className={cn(cardVariant("interactive"), "flex w-full items-center gap-3 p-4 text-left", oneHand && "min-h-14")}
         data-testid="site-home-card"
         {...at(6)}
       >
+        {/* Nazwa dostępna = widoczny tekst z przedrostkiem (WCAG 2.5.3, reguła label-content-name-mismatch). */}
+        <span className="sr-only">Karta budowy: </span>
         <span className="min-w-0 flex-1">
           <span className="flex min-w-0 items-center gap-2">
             <span className="title-section truncate">{current.name}</span>

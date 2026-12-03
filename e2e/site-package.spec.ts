@@ -58,7 +58,7 @@ test("paczka budowy: eksport z brakiem i wpisem, import u drugiej osoby jako now
 
   const helperCard = helper.getByTestId("site-card");
   await expect(helperCard).toBeVisible();
-  await expect((await inCard(helperCard, "site-shortages")).getByText("Rura PEX 16")).toBeVisible();
+  await expect((await inCard(helperCard, "site-shortages")).getByText(/^Rura PEX 16 ·/)).toBeVisible();
   await helper.keyboard.press("Escape");
   await expect(helper.getByTestId("study-journal").getByText("Przeciek pod wanną")).toBeVisible();
 

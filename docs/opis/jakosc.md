@@ -937,3 +937,16 @@ Sterta z notatkami 29,4 MB, po przejściu wszystkich działów 35,2 MB.
 - **Pułapka:** po przerwanym przebiegu Strykera zostaje `.stryker-tmp/sandbox-*` z kopią `src` — ESLint liczył z niej ~1950 błędów. Katalog jest teraz w `ignores` ESLint.
 - **Rozmiary po aktualizacjach:** wejściowy JS 511 115 B, precache 4 907 KiB (progi 520 KB i 4,85 MiB).
 - **Testy.** Typecheck, lint i build przechodzą; pełne Vitest i e2e — na końcu (C2).
+
+## Dostępność — WCAG 2.5.3 po axe 4.14 i pełne testy (C2, C1 8.3, 2026-12-03)
+
+- **Co.** Playwright 1.65 przyniósł axe 4.14 z regułą `label-content-name-mismatch` (WCAG 2.5.3 „Etykieta w nazwie”): jeśli element ma `aria-label`, jego nazwa musi zawierać widoczny tekst. Reguła wywracała testy a11y w kilku miejscach.
+- **Jak naprawione.** Dwa wzorce: (1) widoczny tekst dopisany do etykiety; (2) gdy na ekranie jest skrót, a czytnik ma dostać pełne zdanie — bez `aria-label`, z nazwą złożoną z treści: ukryty `sr-only` z pełnym tekstem i `aria-hidden` na częściach widocznych. Wtedy reguła nie dotyczy elementu, a nazwa dla czytnika zostaje co do znaku taka sama (testy szukające `name: "Punkty: 1 z 4 gotowe"` działają dalej).
+  - Karta notatki (`NoteCard`): `role="group"` z `aria-roledescription="notatka"` zamiast przycisku z etykietą (w trybie zaznaczania nadal przycisk). Etykiety „Rok — podsumowanie roku”, „…plik .ics”, „Ustawienia grafiku: ” (sr-only) i święta w siatce Grafiku „1 Nowy Rok (…)”.
+  - Karta budowy na „Budowie” (`src/components/study/SiteHome.tsx`, `site-home-card`): bez `aria-label`, na początku `<span className="sr-only">Karta budowy: </span>`; nazwa = „Karta budowy: ” + nazwa budowy, znaczek „Przykład” i linia z etapami.
+  - Liczniki karty budowy (`src/components/study/SiteTallyBar.tsx`): na ekranie „Etapy 0/7”, dla czytnika „Etapy: 0 z 7” (wzorzec 2).
+- **Niestabilne testy (C2).** `privateNotes.k7` „H-1” (260 owinięć kluczy, ok. 0,6 s) ma limit 20 s, a sprzątanie po odblokowaniu sprawdza `vi.waitFor`, nie stałe 50 ms. Czytnik w `note-embeds`, `note-block-refs` i `reader-side-panel` otwierany z ponawianiem (`toPass`), jak w `local-graph` — pod obciążeniem lista nie była gotowa na Home + spację. `skin-signatures` „Wiśnia” czeka na leniwy fragment płatków (`lazy` w `PaperBackdrop.tsx`). `site-package` szuka braku po `/^Rura PEX 16 ·/`, bo w panelu braków jest też przycisk „+1: Rura PEX”. `yjsStore.chunked` i `searchNotes` były już poluzowane wcześniej (próg 1/2, najlepszy z 5 pomiarów).
+- **Pomiar klatek stylów z ruchomym tłem (C1, 8.3 planu 15 stylów).** `e2e/skin-frames.spec.ts`: Zeszyt jako odniesienie i każdy styl z `ambient: true` w `SKIN_META` (`src/lib/skinGallery.ts`); Pixel 7, procesor ×4, pięć powtórzeń 3 s spoczynku i trzech pociągnięć palcem, wynik to mediana. Tylko na żądanie: `PERF=1 npx playwright test e2e/skin-frames.spec.ts --project=pixel-7` (`FRAMES_STRICT=1` wymaga najdłuższej klatki ≤ 50 ms).
+- **Ograniczenia.** Pomiar klatek na emulacji nie zastępuje telefonu. Reguła 2.5.3 obejmuje tylko elementy z `aria-label`/`aria-labelledby` — przy nowych przyciskach z ikoną i podpisem podpis musi być w etykiecie.
+- **Testy.** `e2e/a11y.spec.ts`, `e2e/site-home.spec.ts`, `e2e/site-sections.spec.ts`, `e2e/site-points.spec.ts`, pełny Vitest i pełne e2e.
+- **Commit.** `b7074052`, `8b25595e` (2026-12-03) i kolejne z C2.

@@ -501,6 +501,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Budżet precache po funkcjach Pracy (2026-10-28)
 - Budżety paczki — progi 520 KB i 4,85 MiB (C6, decyzja właściciela, 2026-12-03)
 - Zależności z dependabota (C3, 2026-12-03)
+- Dostępność — WCAG 2.5.3 po axe 4.14 i pełne testy (C2, C1 8.3, 2026-12-03)
 - Wydajność na telefonie: poświata, ramka zaznaczenia i deszcz Matrycy (Fala 2, 2.7 planu motywów, 2026-10-30)
 - Zależności: poprawki z npm audit (2026-11-01)
 - Testy e2e: stare porażki naprawione (2026-11-01)

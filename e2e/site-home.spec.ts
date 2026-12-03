@@ -41,7 +41,8 @@ test("telefon bez zapisu zaczyna od Budowy; zdjęcie, brak i przejście do karty
   const shortages = home.getByTestId("site-shortages");
   await expect(shortages.getByLabel("Czego brakuje")).toBeFocused();
   await shortages.getByLabel("Czego brakuje").fill("Rura PEX 16×2");
-  await shortages.getByRole("button", { name: "Dodaj brak" }).click();
+  // Enter wysyła formularz braku; na telefonie przycisk „Dodaj brak” bywa pod dymkami „Dodano zdjęcie” i „Raport dnia gotowy”.
+  await shortages.getByLabel("Czego brakuje").press("Enter");
   await expect(shortages.locator("[data-shortage-status]")).toHaveCount(1);
   await expect(page.getByTestId("site-home-card")).toContainText("Braki 1");
 
