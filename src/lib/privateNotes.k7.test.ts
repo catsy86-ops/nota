@@ -206,13 +206,13 @@ describe("K7 — styki etapów skarbca", () => {
     const next = d.make();
     await next.unlock(PW2);
     // Sprzątanie po odblokowaniu: wszystkie dowodnie cudze wpisy znikają, prawdziwy zostaje.
-    await new Promise((r) => setTimeout(r, 50));
-    expect(d.store.getRetiredEntries().map(([k]) => k)).toEqual([realKey]);
+    await vi.waitFor(() => expect(d.store.getRetiredEntries().map(([k]) => k)).toEqual([realKey]), { timeout: 5000 });
     d.store.updateRetired(new Map(), add);
     // Zmiana hasła też działa i przy okazji czyści łańcuch (zwykła zmiana nie zachowuje starych kluczy).
     await next.changePassword(PW2, PW3);
     expect(d.store.getRetiredEntries()).toHaveLength(0);
-  });
+    // 260 owinięć kluczy trwa sam ok. 0,6 s; w pełnym `vitest run` przekraczało domyślne 5 s.
+  }, 20_000);
 
   it("poprawki M-2: zapis rozpoczęty starym kluczem nie trafia do dokumentu po zmianie nagłówka", async () => {
     const d = fresh();

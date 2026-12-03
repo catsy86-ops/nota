@@ -17,10 +17,15 @@ async function seed(page: Page, notes: unknown[]) {
   }, notes);
 }
 
-async function openFirstInReader(page: Page) {
-  await page.locator("body").click({ position: { x: 5, y: 5 } });
-  await page.keyboard.press("Home");
-  await page.keyboard.press(" ");
+async function openFirstInReader(page: Page, title = "Zakupy") {
+  // Pod obciążeniem lista dochodzi do siebie po starcie — ponawiamy, aż czytnik się otworzy (jak w local-graph).
+  const reader = page.getByRole("dialog", { name: title });
+  await expect(async () => {
+    await page.locator("body").click({ position: { x: 5, y: 5 } });
+    await page.keyboard.press("Home");
+    await page.keyboard.press(" ");
+    await expect(reader).toBeVisible({ timeout: 1500 });
+  }).toPass({ timeout: 15000 });
 }
 
 const notes = [

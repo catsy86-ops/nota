@@ -19,10 +19,15 @@ async function seed(page: Page, notes: unknown[]) {
 }
 
 /** Pierwsza notatka na liście (order 0) zaznaczana przez Home; spacja otwiera czytnik. */
-async function openFirstInReader(page: Page) {
-  await page.locator("body").click({ position: { x: 5, y: 5 } });
-  await page.keyboard.press("Home");
-  await page.keyboard.press(" ");
+async function openFirstInReader(page: Page, title = "Zakupy") {
+  // Pod obciążeniem lista dochodzi do siebie po starcie — ponawiamy, aż czytnik się otworzy (jak w local-graph).
+  const reader = page.getByRole("dialog", { name: title });
+  await expect(async () => {
+    await page.locator("body").click({ position: { x: 5, y: 5 } });
+    await page.keyboard.press("Home");
+    await page.keyboard.press(" ");
+    await expect(reader).toBeVisible({ timeout: 1500 });
+  }).toPass({ timeout: 15000 });
 }
 
 test("![[notatka#nagłówek]] osadza tylko tę sekcję", async ({ page }) => {
@@ -48,7 +53,7 @@ test("cykl A ↔ B kończy się komunikatem, nie pętlą", async ({ page }) => {
     { ...base, id: "s", title: "Start", order: 5, updatedAt: NOW - 5000, content: "Otwórz [[Cykl A]]" },
   ]);
   await page.goto("/");
-  await openFirstInReader(page);
+  await openFirstInReader(page, "Cykl A");
   const reader = page.getByRole("dialog", { name: "Cykl A" });
   await expect(reader).toBeVisible();
   await expect(reader.locator("[data-embed-notice]").filter({ hasText: "Cykl:" }).first()).toBeVisible();
