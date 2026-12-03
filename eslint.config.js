@@ -6,7 +6,7 @@ import tseslint from "typescript-eslint";
 
 export default tseslint.config(
   // .claude/ trzyma worktree agentów (osobne kopie repo) — lintuje się je w ich własnym katalogu.
-  { ignores: ["dist", "coverage", ".claude"] },
+  { ignores: ["dist", "coverage", ".claude", ".stryker-tmp"] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ["**/*.{ts,tsx}"],
