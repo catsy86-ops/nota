@@ -44,6 +44,7 @@ Plany, w których cały kod jest zrobiony (stan 2026-11-25). Zostają w repozyto
 | `plan-wymiana-kodu.md`, `plan-wiadomosci-i-cofniecia.md`, `plan-powiadomienia.md`, `plan-zgodnosc-i-obieg.md` | — (specyfikacje; kod: Z-15.1–Z-15.7, Z-14.6, Z-16.x) |
 | `plan-dane-lokalne.md` | R4.2 tylko po pomiarze (próg w §3.1) |
 | `plan-zdrowie-c51.md` | budowa APK i próba na telefonie |
+| `plan-warstwa-wizualna-2026-11-15.md` | W9.3 QA telefonu (przeniesiony po C1, 2026-12-03) |
 | `plan-zestaw-zbieznosci.md` | pomiar D-Z1; skarbiec z prawdziwym `privateNotes` na dwóch telefonach |
 | `zlecenia-fable-2026-11-15.md`, `audyt-fable-2026-11-15.md`, `audyt-2-2026-11-17.md`, `audyt-bledow-2026-11-11.md`, `code-review-dzialy-2026-10-27.md` | — (audyty i zlecenia rozliczone w commitach) |
 | `plan-co-zostalo-2026-11-25.md`, `plan-reszta-2026-11-26.md`, `stan-planow-2026-11-15-i-17.md`, `plany-2026-11-15.md` | — (zestawienia zastąpione przez `docs/plan-co-zostalo-2026-12-02.md`) |

@@ -10,9 +10,8 @@
 | Plan | Co w nim otwarte |
 |---|---|
 | `plan-praca-budowa-dziennik-2026-12-01.md` | P5.3, P5.4 (reszta zrobiona 2026-12-02/03) |
-| `plan-motywy-15-2026-12-01.md` | Faza 8 (8.1 pełny przebieg, 8.2–8.4) |
+| `plan-motywy-15-2026-12-01.md` | 8.4 (QA telefonu); 8.1–8.3 zrobione 2026-12-03 |
 | `plan-praca-2026-11-15.md` | R2.3 i R4.2 czekają na liczby z telefonu (R2.4 zrobione 2026-12-03) |
-| `plan-warstwa-wizualna-2026-11-15.md` | nic w kodzie (W7.4 Długi i zrzuty `Field` zrobione 2026-12-03) — do przeniesienia do `docs-zrobione/` po C1 |
 | `plan-skarbiec-krypto-2026-11-15.md`, `plan-skarbiec-2026-10-25.md` | K6.3, potem Skarbiec 3.3 (szyfrowane pliki) |
 | `plan-ksef-etap2.md` | cały Etap 2 (kod jeszcze nie powstał) |
 | `REMOVE-TECHNICAL-DEBT-PLAN.md` | nic (Faza 3 i próg paczki zamknięte 2026-12-03); nowy wpis w `TECH-DEBT.md`: reguły React Compilera |
@@ -47,8 +46,8 @@ Pliki referencyjne (nie plany): `adr.md`, `dane-*.md`, `GOTCHAS.md`, `komponenty
 
 | Punkt | Co | Rozmiar |
 |---|---|---|
-| C1 | Style Faza 8: pełne `a11y.spec.ts` 15 × 2 (8.1), zrzuty `@visual` nowych stylów do przeglądu (8.2 — usuwać PNG, nie polegać na `--update-snapshots`), klatki Pixel 7 dla ruchomych teł (8.3) | M |
-| C2 | Pełny `vitest run` i pełne e2e. Niestabilne testy do poprawy albo poluzowania: `yjsStore.chunked` („porcje maleją”), `privateNotes.k7` (5 s pod pełnym obciążeniem), `debts-due:59` (workers=3), `searchNotes` (50 ms), `reminders-agenda` (@smoke równolegle), a11y „kalendarz — hydraulika” (kontrast przy „dziś”) | M |
+| C1 ✅ 2026-12-03 (8.1 w pełnym e2e, 8.2: 66 wzorców odświeżonych + 50 nowych, 301/301; 8.3: Zorza naprawiona — `--sig-scroll` na tle) | Style Faza 8: pełne `a11y.spec.ts` 15 × 2 (8.1), zrzuty `@visual` nowych stylów do przeglądu (8.2 — usuwać PNG, nie polegać na `--update-snapshots`), klatki Pixel 7 dla ruchomych teł (8.3) | M |
+| C2 ✅ 2026-12-03 (Vitest 5098/5098; e2e 1448 + 14 porażek → wszystkie naprawione: WCAG 2.5.3 w Pracy, testy) | Pełny `vitest run` i pełne e2e. Niestabilne testy do poprawy albo poluzowania: `yjsStore.chunked` („porcje maleją”), `privateNotes.k7` (5 s pod pełnym obciążeniem), `debts-due:59` (workers=3), `searchNotes` (50 ms), `reminders-agenda` (@smoke równolegle), a11y „kalendarz — hydraulika” (kontrast przy „dziś”) | M |
 | C3 ✅ 2026-12-03 (bez katex — `rehype-katex` wymaga 0.16; Playwright 1.65 i react-refresh 0.5 przy C1/C2) | Gałęzie dependabota na `origin` (npm-tydzień ×4, framer-motion 14, katex, react-day-picker 10, eslint-plugin-react-hooks, akcje, obraz push-server) — przegląd, scalenie zgodnych, przy nowych zależnościach agent `performance-engineer` i budżety w `e2e/bundle.spec.ts` | M |
 | C4 ✅ 2026-12-03 | Plan długu technicznego, Faza 3: clean-code w nowych modułach Pracy (`dayStrip`, `nextAction`, `photoSeries`, `extraWorks`, `demoSite*`) | M |
 | C6 ✅ 2026-12-03 (progi w górę: 520 KB i 4,85 MiB, decyzja właściciela) | **Budżety przekroczone (2026-12-02 wieczór): wejściowy JS 512 156 B > 500 KiB (o ~130 B już na `789345dc`), precache 4 994 686 B > 4,75 MiB (o ~14 KB po P2.3–P4.3, 331 plików).** Wcześniej: budżet wejściowego JS przekroczony o ~130 B (512 128 B > 500 KiB; było już na `789345dc` — zmiany A1–A3 nic nie dodały do paczki startowej). Decyzja właściciela: próg w górę albo odchudzenie `index` | S |

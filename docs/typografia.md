@@ -1,6 +1,6 @@
 # Typografia — role tekstu
 
-Skala ról z W2.1 (`docs/plan-warstwa-wizualna-2026-11-15.md`). Klasy w `src/index.css` (`@layer components`). Rozmiary są w `rem`, więc rosną razem z ustawieniem „Rozmiar tekstu” (`kaczy.textSize.v1`).
+Skala ról z W2.1 (`docs-zrobione/plan-warstwa-wizualna-2026-11-15.md`). Klasy w `src/index.css` (`@layer components`). Rozmiary są w `rem`, więc rosną razem z ustawieniem „Rozmiar tekstu” (`kaczy.textSize.v1`).
 
 W widokach używaj roli, a nie pary `text-sm font-medium`. Kolor stanu dokładasz zwykłą klasą, na przykład `title-card text-destructive-ink`.
 
