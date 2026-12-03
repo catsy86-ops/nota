@@ -40,8 +40,8 @@ Pliki referencyjne (nie plany): `adr.md`, `dane-*.md`, `GOTCHAS.md`, `komponenty
 | Punkt | Co | Rozmiar |
 |---|---|---|
 | B1 ✅ 2026-12-03 | R2.4: „Funkcje próbne” w Ustawieniach — wspólny przełącznik dla NFC, podsumowania AI i poziomicy, domyślnie wyłączony | M |
-| B2 | Zrzuty `@visual` formularzy z `Field` (żaden obecny zrzut ich nie obejmuje); kadr `praca-wycena` bez przewijania | S |
-| B3 | W7.4 Długi: ocena na danych (lista osób i wpisów) — dwie kolumny tylko wtedy, gdy widać puste miejsce | S |
+| B2 ✅ (już w `57e8f5d8`, `94de7011`; 18/18 zielone 2026-12-03) | Zrzuty `@visual` formularzy z `Field` (`formularz-dlugi`, `formularz-rodzaj-zmiany`); kadr `praca-wycena` jako sam dokument | S |
+| B3 ✅ 2026-12-03 | W7.4 Długi: ocena na danych (lista osób i wpisów) — dwie kolumny tylko wtedy, gdy widać puste miejsce | S |
 
 ### Fala C — styl i jakość
 

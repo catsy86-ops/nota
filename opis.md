@@ -309,6 +309,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Ćwiczenia — podsumowanie miesiąca do udostępnienia (C3.3, 2026-11-25)
 - Ćwiczenia — tydzień lżej po 6 tygodniach z rzędu (C2.5, 2026-11-25)
 - Ćwiczenia: koniec przerwy przy zgaszonym ekranie (C2.6, 2026-11-27)
+- Długi — formularz obok listy na szerokim ekranie (W7.4, 2026-12-03)
 
 ### Dane, synchronizacja i kopie — [`docs/opis/dane.md`](docs/opis/dane.md)
 

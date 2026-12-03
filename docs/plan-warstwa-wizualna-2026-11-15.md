@@ -123,7 +123,7 @@
 | W7.1 | **Wymiary arbitralne** (132 w 63 plikach): podzielić na stałe elementów (zostają jako tokeny `--size-*`: szerokość panelu, wysokość paska) i przypadkowe (na skalę Tailwinda albo `min-content`/`clamp()`). | M |
 | W7.2 | **Zapytania kontenerowe** dla kart, które żyją w kolumnie i w siatce (karta notatki, karta budowy, karta „Dziś”, wiersz Długów): układ zależy od szerokości karty, nie okna. Dziś 14 użyć w 7 plikach. | M |
 | W7.3 | **Rytm pionowy ekranu:** `PageHead` → `--space-stack` → sekcje; margines boczny `--space-page` (16 px telefon, 24 tablet, treść wyśrodkowana z maks. szerokością na desktopie). Przegląd 12 ekranów — żadnych własnych `px-3`/`px-5` na poziomie strony. | M |
-| W7.4 | **Szeroki ekran:** od 1280 px lista + podgląd obok siebie tam, gdzie dziś jest pusta przestrzeń (Długi, Praca–Dziennik, Ćwiczenia); sprawdzić, co już daje boczny panel z Sieci wiedzy. Tylko jeśli W0 pokaże puste ekrany. | M |
+| W7.4 ✅ 2026-12-03 (Ćwiczenia, Długi; Dziennik ma panel filtrów) | **Szeroki ekran:** od 1280 px lista + podgląd obok siebie tam, gdzie dziś jest pusta przestrzeń (Długi, Praca–Dziennik, Ćwiczenia); sprawdzić, co już daje boczny panel z Sieci wiedzy. Tylko jeśli W0 pokaże puste ekrany. | M |
 | W7.5 | **Bezpieczne obszary i klawiatura** — tylko przegląd wyglądu (wycięcia, pasek gestów) na zrzutach; mechanika w Q3.2. | S |
 
 ## Etap W8: druk i eksport (Sonnet)

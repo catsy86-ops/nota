@@ -10,8 +10,11 @@ test.beforeEach(async ({ page }) => {
 
 async function openDebtForm(page: Page) {
   const form = page.getByRole("form", { name: "Nowy wpis" });
+  const open = page.getByRole("button", { name: /^(Nowy wpis|Dodaj pierwszy wpis)$/ }).first();
+  // W7.4: na szerokim ekranie z wpisami formularz stoi w prawej kolumnie bez przycisku — czekamy na jedno z dwóch.
+  await expect(form.or(open)).toBeVisible();
   if (await form.isVisible()) return form;
-  await page.getByRole("button", { name: /^(Nowy wpis|Dodaj pierwszy wpis)$/ }).first().click();
+  await open.click();
   await expect(form).toBeVisible();
   return form;
 }

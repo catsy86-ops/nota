@@ -11,8 +11,11 @@ test.beforeEach(async ({ page }) => {
 /** Formularz Długów zwija się do „Nowy wpis” (plan 3.6); otwiera go pusty stan albo przycisk „Nowy wpis”. */
 async function openDebtForm(page: Page) {
   const form = page.getByRole("form", { name: "Nowy wpis" });
+  const open = page.getByRole("button", { name: /^(Nowy wpis|Dodaj pierwszy wpis)$/ }).first();
+  // W7.4: na szerokim ekranie z wpisami formularz stoi w prawej kolumnie bez przycisku — czekamy na jedno z dwóch.
+  await expect(form.or(open)).toBeVisible();
   if (await form.isVisible()) return form;
-  await page.getByRole("button", { name: /^(Nowy wpis|Dodaj pierwszy wpis)$/ }).first().click();
+  await open.click();
   await expect(form).toBeVisible();
   return form;
 }
@@ -89,6 +92,10 @@ test("2.1: na telefonie formularz zwinięty, „Nowy wpis” go rozwija i to zap
   await addLent(page, `Telefon ${Date.now()}`);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
+  // Na komputerze formularz stał w prawej kolumnie (W7.4) bez „Zwiń formularz” — zwijamy go dopiero na telefonie.
+  const collapse = page.getByRole("button", { name: "Zwiń formularz" });
+  await expect(collapse.or(page.getByRole("button", { name: "Nowy wpis" }))).toBeVisible();
+  if (await collapse.isVisible()) { await collapse.click(); await page.reload(); }
   const form = page.getByRole("form", { name: "Nowy wpis" });
   await expect(form).toBeHidden();
   const toggle = page.getByRole("button", { name: "Nowy wpis" });

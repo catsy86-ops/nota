@@ -358,7 +358,7 @@ Gdy treść ma co najmniej ~1024 px szerokości (komputer, zwinięty pasek boczn
 Próg to zapytanie kontenera (`@5xl`), nie okna — zależy od miejsca na treść, więc zwinięty pasek boczny też włącza dwie kolumny, a ekran 1280 px z rozwiniętym paskiem zostaje w jednej (za ciasno). Kolejność w DOM się nie zmienia (Odżywki, Trening, Dieta, Waga), tylko położenie w siatce. Wrapper Diety i Wagi jest `contents` poniżej progu, żeby ukryty na telefonie nie dokładał odstępu.
 
 ### Ograniczenia i pułapki
-Długi i Dziennik Pracy nie dostały dwóch kolumn: Dziennik ma już boczny panel filtrów, a Długi zbadano tylko w pustym stanie (do oceny z danymi).
+Dziennik Pracy nie dostał dwóch kolumn — ma już boczny panel filtrów. Długi: osobny rozdział niżej (2026-12-03).
 
 ### Testy
 Zrzuty `@visual` Ćwiczeń (komputer odświeżone, telefon bez zmian), `e2e/cwiczenia-*.spec.ts`, `weight.spec.ts`.
@@ -944,3 +944,23 @@ Agent `security-reviewer` (przegląd tylko do odczytu, diff 913baaf..HEAD) potwi
 - **Ograniczenia.** Drugi skarbiec offline, który zdążył zmienić hasło (wyższa epoka niż pin tego urządzenia), też jest uznany za następcę i nie jest proponowany do odzysku. Kopia lokalna łańcucha może zostać nadpisana przez drugą kartę z nieaktualnym kluczem w trakcie sprzątania (N-1, rzadkie; wpisy stają się nieodpakowywalne i są sprzątane). Model zagrożeń dostał punkty z przeglądu: zachowany stary klucz, cofnięcie w obrębie epoki, czego zwykła zmiana hasła nie unieważnia, podrzucona nieczytelna notatka, dostępność łańcucha, co ujawniają pliki, starsze klienty, liczniki i zegar urządzenia (`docs/model-zagrozen.md` §1, §4, §6, §8).
 - **Testy.** `src/lib/privateNotes.k7.test.ts` (śmieci w łańcuchu przy resecie — dokument i kopia lokalna; wpis usunięty z dokumentu wraca z kopii; nagłówek następcy bez propozycji; `rekeyVault` z nieznaną notatką; nagłówek przy resecie z ekranu blokady; blokada w trakcie zmiany; reset z ekranu blokady czyta łańcuch; karencja pliku, który wypadł z manifestu; łańcuch w kopii bez cudzych wpisów; po przeglądzie poprawek: 260 podrzuconych wpisów o poprawnym kształcie, zapis starym kluczem po zmianie nagłówka, termin 180 dni przy resecie, flaga następcy na istniejącym wpisie), `src/lib/vaultBlobGc.test.ts` (sieroty spoza listy). Przegląd poprawek `security-reviewer` 2026-11-29: H-1, M-1, M-2, L-1–L-4, N-1, N-2 naprawione; testu na ponowne odblokowanie w trakcie zmiany hasła (M-1) brak — zależy od czasu KDF.
 - **Commit.** `169cc0cf` — 2026-11-29.
+
+## Długi — formularz obok listy na szerokim ekranie (W7.4, 2026-12-03)
+
+### Co robi
+Gdy są wpisy, a treść ma co najmniej ~1024 px szerokości (komputer, np. 1440 px z paskiem bocznym), formularz „Nowy wpis” stoi stale w prawej kolumnie i zostaje na miejscu przy przewijaniu. Po lewej są podsumowanie, lista osób, „Eksport CSV” i dane do przelewu. Przycisk „Nowy wpis” / „Zwiń formularz” znika, bo formularz jest zawsze widoczny. Węższy ekran, telefon i pusty stan bez zmian.
+
+### Gdzie jest
+`src/components/debts/DebtsView.tsx`: kontener `@container`, sekcja z `@5xl:grid` (kolumny `minmax(0,1fr)` i `minmax(0,26rem)`, wiersze `repeat(4,auto)` i `1fr`) i `@5xl:max-w-(--page-wide)`; formularz `@5xl:col-start-2 @5xl:row-span-5 @5xl:sticky`, przycisk zwijania `@5xl:hidden`, odstęp nad listą osób `@5xl:mt-4`. Warunek `wide` = są wpisy.
+
+### Jak działa i dlaczego
+Ocena na danych (5 osób, 1440 px): w jednej kolumnie formularz spychał listę osób pod linię ekranu, a prawe ~500 px było puste. W dwóch kolumnach lista i formularz mieszczą się na jednym ekranie. Próg to zapytanie kontenera, jak w Ćwiczeniach: 1280 px z rozwiniętym paskiem zostaje w jednej kolumnie. Kolejność w DOM się nie zmienia (podsumowanie, przycisk, formularz, lista), więc czytnik ekranu i klawiatura idą tak samo jak na telefonie. Zapamiętany stan zwinięcia (`formOpenStore`) dalej działa poniżej progu.
+
+### Ograniczenia i pułapki
+Bez wpisów nie ma dwóch kolumn — pusty stan ma własny przycisk „Dodaj pierwszy wpis”, a formularz obok niego byłby drugą drogą do tego samego. Testy, które otwierają formularz, muszą czekać na formularz albo przycisk (`form.or(open)`), bo na szerokim ekranie przycisku nie ma; `isVisible()` od razu po `goto` nie czeka.
+
+### Testy
+`e2e/debts-plan.spec.ts`, `e2e/debts-due.spec.ts`, `e2e/debts-payment.spec.ts` (pomocnik `openDebtForm`; test 2.1 zwija formularz już na telefonie), `e2e/debts-rates.spec.ts`; `src/components/debts/DebtsView.test.tsx`. Zrzuty `@visual` `dlugi` i `formularz-dlugi` są w pustym stanie, więc bez zmian.
+
+### Commit
+(uzupełnić), 2026-12-03.

@@ -58,10 +58,14 @@ export function DebtsView({ addReminderNote, reminders }: { addReminderNote?: Ad
     setPrefill({ name: "", n: Date.now(), focus: "person" });
   };
 
+  const wide = entries.length > 0;
   return (
     // Tytuł, opis i „Ukryj kwoty” są w główce kartki (`ViewTitle`, nowy plan 1.1); kolumna formularza przy lewej
     // krawędzi główki (1.2).
-    <section aria-label="Długi" className="w-full max-w-(--page-form) pb-32">
+    // W7.4: z wpisami i od ~1024 px szerokości treści (`@container`, jak Ćwiczenia) formularz stoi stale w prawej
+    // kolumnie, a lista osób nie spada pod niego. Węższe ekrany i pusty stan — jedna kolumna jak dotąd.
+    <div className="@container w-full">
+    <section aria-label="Długi" className={cn("w-full max-w-(--page-form) pb-32", wide && "@5xl:grid @5xl:max-w-(--page-wide) @5xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] @5xl:grid-rows-[repeat(4,auto)_1fr] @5xl:items-start @5xl:gap-x-8")}>
       <PageActions>
         <Button
           variant="ghost"
@@ -78,18 +82,21 @@ export function DebtsView({ addReminderNote, reminders }: { addReminderNote?: Ad
           Z wpisami formularz zwija się do „Nowy wpis” na każdym ekranie. */}
       {entries.length > 0 && <Summary owedToMe={sums.owedToMe} iOwe={sums.iOwe} hidden={hidden} month={month.count > 0 ? month : null} />}
       {(entries.length > 0 || formOpen) && (
-        <div className="mt-4">
+        <div className={cn("mt-4", wide && "@5xl:hidden")}>
           <Button variant="outline" className="h-11 w-full gap-2 sm:w-auto" aria-expanded={formOpen} aria-controls={formId} onClick={() => { formOpenStore.set(!formOpen); haptic("tap"); }}>
             {formOpen ? <ChevronDown className="size-4 rotate-180" aria-hidden /> : <Plus className="size-4" aria-hidden />}
             {formOpen ? "Zwiń formularz" : "Nowy wpis"}
           </Button>
         </div>
       )}
-      <div id={formId} className={cn("mt-4", !formOpen && "hidden")}>
+      <div id={formId} className={cn("mt-4", !formOpen && "hidden", wide && "@5xl:sticky @5xl:top-4 @5xl:col-start-2 @5xl:row-span-5 @5xl:row-start-1 @5xl:mt-0 @5xl:block")}>
         <AddForm key={prefill?.n ?? 0} entries={entries} addReminderNote={addReminderNote} hidden={hidden} initialPerson={prefill?.name} focusAmount={prefill?.focus === "amount"} focusPerson={prefill?.focus === "person"} />
       </div>
       {/* Gdy formularz otwarty, pusty stan z własnym przyciskiem znikałby pod nim — zostaje sam formularz. */}
-      {!(entries.length === 0 && formOpen) && <People people={people} onOpen={setOpenKey} hidden={hidden} onStart={startFirst} />}
+      {!(entries.length === 0 && formOpen) && (
+        // W7.4: w dwóch kolumnach nie ma przycisku formularza, który dawał odstęp od podsumowania.
+        <div className={cn(wide && "@5xl:mt-4")}><People people={people} onOpen={setOpenKey} hidden={hidden} onStart={startFirst} /></div>
+      )}
       {entries.length > 0 && (
         <div className="mt-6 flex justify-end">
           <Button variant="ghost" size="sm" className="tap-target gap-1.5 text-muted-foreground" onClick={() => {
@@ -106,5 +113,6 @@ export function DebtsView({ addReminderNote, reminders }: { addReminderNote?: Ad
 
       <PersonSheet person={openPerson} onClose={() => setOpenKey(null)} reminders={reminders} addReminderNote={addReminderNote} people={entries} hidden={hidden} onNewEntry={newEntryFor} others={people} onRekey={setOpenKey} />
     </section>
+    </div>
   );
 }
