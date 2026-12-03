@@ -152,6 +152,12 @@ test("Zorza: wstęgi są przesuwane zmienną paralaksy (translate), a nie zmieni
   });
   expect(t.anim).toBe("aurora-drift");
   expect(t.translate).not.toBe("none");
+  // Przewinięcie przesuwa wstęgi; zmienna siedzi na tle, nie na `<html>` (C1 8.3: na `<html>` przeliczała całe drzewo).
+  await page.setViewportSize({ width: 1280, height: 300 });
+  await page.mouse.move(640, 200);
+  await page.mouse.wheel(0, 400);
+  await expect.poll(() => page.locator(".paper-grid").evaluate((el) => getComputedStyle(el, "::after").translate)).not.toBe(t.translate);
+  expect(await page.evaluate(() => document.documentElement.style.getPropertyValue("--sig-scroll"))).toBe("");
 });
 
 test("Neon: przypięcie notatki rozbłyskuje przypięte kafle (sygnał pin)", async ({ page }) => {
