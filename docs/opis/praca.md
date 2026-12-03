@@ -645,10 +645,12 @@ Commit: brak (zmiany niezacommitowane, na prośbę).
 
 ## Praca: test „dzień hydraulika” (H0.3, plan 2026-10-29)
 
-- **Co robi.** Test e2e na telefonie (`@mobile`, 390 px, Pixel 7 i iPhone 14) przechodzi codzienną ścieżkę w Pracy i liczy stuknięcia w każdym kroku: wejście na budowę, zdjęcie do wpisu, wpis z kształtkami, brak materiału, odhaczony etap, godziny dnia, raport do szefa. Każdy krok zaczyna się w Dzienniku. Liczy się kliknięcie i wybór zdjęcia; pisanie i Escape (powrót) nie.
-- **Gdzie.** `e2e/workday.spec.ts` (`step(nazwa, limit, …)`, wynik w adnotacji „stuknięcia”).
+- **Co robi.** Test e2e na telefonie (`@mobile`, 390 px, Pixel 7 i iPhone 14) przechodzi codzienną ścieżkę w Pracy i liczy stuknięcia w każdym kroku: wejście na budowę, zdjęcie do wpisu, wpis z kształtkami, brak materiału, odhaczony etap, godziny dnia, roboty dodatkowe z podpisem klienta, protokół próby do wysłania, raport do szefa. Osobny test liczy pierwsze uruchomienie: przykładowa budowa z pustej Pracy. Każdy krok zaczyna się w Dzienniku. Liczy się kliknięcie i wybór zdjęcia; pisanie i Escape (powrót) nie.
+- **Gdzie.** `e2e/workday.spec.ts` (`step(nazwa, limit, run, cel)`, wynik w adnotacji „stuknięcia”; cel domyślnie 3, dla robót dodatkowych 4 z tabeli miar planu Budowa i Dziennik).
 - **Jak działa.** Cel planu to ≤ 3 stuknięcia na krok. Limit w teście to stan na dzień zapisu, więc test pilnuje, żeby żadna ścieżka się nie wydłużyła; po poprawce limit schodzi. Szef jako odbiorca raportu jest ustawiany przez formularz przed liczeniem (jednorazowa konfiguracja) — stary zapis `kaczy.study.v1` nie przenosi `boss`.
 - **Wynik 2026-10-29:** wejście 2, zdjęcie 2, **kształtki 5 (powyżej celu)**, brak 2, etap 2, godziny 3, raport 2. Do poprawy: kształtki — pigułka „Kształtki” i „Dodaj kształtki” to dwa stuknięcia przed wyborem pozycji. **Po H1.5 (2026-10-29): kształtki 4** (pigułki widoczne od razu); limit w teście obniżony do 4.
+- **Wynik 2026-12-03 (P5.1 planu Budowa i Dziennik, chromium):** wejście 2, zdjęcie 2, kształtki 3, brak 3, etap 3, godziny 3, **roboty dodatkowe z podpisem 5 (cel 4)**, protokół próby 3, raport 2; przykładowa budowa 1. Brak i etap liczone przez kartę budowy (segment + akcja); z ekranu Budowa to 2 stuknięcia (P1.4, P1.5). Roboty dodatkowe: karta → „Pieniądze” → „Dodaj roboty dodatkowe” → „Podpis klienta” → „Zapisz podpis”; podpis klienta palcem się nie liczy. Do poprawy: jedno stuknięcie mniej, np. „Dodaj i podpisz” od razu otwiera okno podpisu.
+- **Pułapki.** PDF protokołu idzie przez podstawione `navigator.share` (test zapamiętuje nazwę pliku), jak na telefonie. Okno podpisu znika z animacją — Escape w trakcie trafia w nie, nie w kartę, więc krok czeka na `toHaveCount(0)` okna podpisu.
 - **Testy.** Sam test; przechodzi na `pixel-7` i `iphone-14`.
 
 ## Praca: rysunek nie niszczy zdjęcia, zdjęcia po naprawie chronione (H0.1, plan 2026-10-29)
@@ -1544,7 +1546,7 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 - Darmowe API Open-Meteo jest przeznaczone do użytku niekomercyjnego — decyzja właściciela w planie (`docs/plan-co-zostalo-2026-12-02.md`).
 - Budowa bez zapisanej lokalizacji (`geo` karty) nie dostaje pogody.
 
-**Testy.** `src/lib/study/weather.test.ts` (adres i zaokrąglenie, parsowanie, godzina wpisu bez zgadywania opadu, zadania tylko po skończonej godzinie, czyszczenie, etykieta), `e2e/journal-weather.spec.ts` (wyłączone — brak zapytań; włączone — wpis z pogodą po 3 h, zaokrąglone współrzędne; Open-Meteo podstawione). Przegląd `security-reviewer` 2026-12-02: do przyjęcia, uwagi W1, D1–D4, I1, I2 wprowadzone; D5 (dwa telefony mogą zapisać temperaturę i opad z różnych przebiegów modelu) przyjęte.
+**Testy.** `src/lib/study/weather.test.ts` (adres i zaokrąglenie, parsowanie, godzina wpisu bez zgadywania opadu, zadania tylko po skończonej godzinie, czyszczenie, etykieta), `e2e/journal-weather.spec.ts` (wyłączone — brak zapytań; włączone — wpis z pogodą po 3 h, zaokrąglone współrzędne; Open-Meteo podstawione; axe WCAG 2.2 AA na wpisie z pogodą). Przegląd `security-reviewer` 2026-12-02: do przyjęcia, uwagi W1, D1–D4, I1, I2 wprowadzone; D5 (dwa telefony mogą zapisać temperaturę i opad z różnych przebiegów modelu) przyjęte.
 
 **Commit.** `203f1c1d`, 2026-12-02.
 
@@ -1578,7 +1580,7 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 - Zakres wraca do „Cała budowa” po zamknięciu karty.
 - Wpisy z dawną krótszą listą „Odbiór” (dwie pozycje) liczą się tylko w pozycjach o tej samej nazwie.
 
-**Testy.** `src/lib/study/stageTemplates.test.ts` (lista z linii ✓, budowa bez etapu odbioru), `src/lib/study/handover.test.ts` (zakres: pomieszczenia, punkty, zdjęcia, tytuł), `e2e/site-handover.spec.ts` („odbiór częściowy (P3.4) i lista kontrolna przed odbiorem (P3.3) na wydruku”).
+**Testy.** `src/lib/study/stageTemplates.test.ts` (lista z linii ✓, budowa bez etapu odbioru), `src/lib/study/handover.test.ts` (zakres: pomieszczenia, punkty, zdjęcia, tytuł), `e2e/site-handover.spec.ts` („odbiór częściowy (P3.4) i lista kontrolna przed odbiorem (P3.3) na wydruku”, z axe WCAG 2.2 AA na wyborze zakresu).
 
 **Commit.** `85b4d083`, 2026-12-02.
 
@@ -1629,3 +1631,19 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 **Testy.** `src/lib/study/siteCalendar.test.ts`, `e2e/journal-filters.spec.ts` („kalendarz budowy (P4.3)”: etykieta dnia, fokus na dniu osi, axe).
 
 **Commit.** `4d4593e8`, 2026-12-02.
+
+## Praca — jakość planu Budowa i Dziennik (P5.1, P5.2, P5.5, 2026-12-03)
+
+**Co robi.** Zamyka plan `docs/plan-praca-budowa-dziennik-2026-12-01.md` od strony testów: miary stuknięć dla nowych ścieżek i sprawdzenie dostępności nowych ekranów.
+
+**Jak działa.**
+
+- P5.1: `e2e/workday.spec.ts` dostał kroki „roboty dodatkowe z podpisem” i „protokół próby do wysłania” oraz test pierwszego uruchomienia z przykładową budową. Wyniki w rozdziale „test „dzień hydraulika”” wyżej.
+- P5.2: axe (WCAG 2.2 AA) jest na każdym nowym ekranie planu: przykładowa budowa (`site-home.spec.ts`), roboty dodatkowe (`site-extra-works.spec.ts`), historia wersji wpisu (`journal-versions.spec.ts`), dziennik PDF (`site-diary-pdf.spec.ts`), pary przed/po i historia punktu (`point-photo-pair.spec.ts`), pogoda we wpisie (`journal-weather.spec.ts`), protokół próby (`test-protocol.spec.ts`), wybór zakresu odbioru (`site-handover.spec.ts`), filtry i kalendarz osi (`journal-filters.spec.ts`). Miniatury w interfejsie mają opisy: „Przed zakryciem: …”, „Po montażu: …” (`SitePointsPanel.tsx`), „Zdjęcie N, data” (`PointHistoryDialog.tsx`), „Zdjęcie: etap” w wydruku protokołu (`HandoverPaper.tsx`).
+- P5.5: każda funkcja planu ma własny rozdział w tym pliku (P0.1–P4.3 wyżej).
+
+**Ograniczenia.** PDF-y (`pdfWriter.ts`, jsPDF) nie są oznaczone strukturą (tagged PDF), więc obraz nie ma tekstu alternatywnego dla czytnika. Zamiast niego każde zdjęcie i miniatura ma widoczny podpis tekstem pod spodem (`photos`, `thumbnails`). Axe nie sprawdza PDF-ów. P5.3 (test z dwoma znajomymi) i P5.4 (QA telefonu) czekają na właściciela.
+
+**Testy.** `e2e/workday.spec.ts`, `e2e/journal-weather.spec.ts` (też jedno ponowienie przeładowania przy `ERR_ABORTED`), `e2e/site-handover.spec.ts`.
+
+**Commit.** (uzupełnić), 2026-12-03.

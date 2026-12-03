@@ -20,6 +20,11 @@ test.beforeEach(async ({ page }) => {
     localStorage.setItem("kaczy.study.tab.v1", "journal");
     const w = window as unknown as Record<string, unknown>;
     w.open = (url: string) => { w.__opened = url; return null; };
+    // Udostępnianie PDF-u (protokół próby) jak na telefonie: zapamiętuje nazwę pliku zamiast arkusza systemu.
+    Object.assign(navigator, {
+      canShare: () => true,
+      share: async (d: { files?: File[] }) => { w.__shared = d.files?.[0]?.name; },
+    });
     if (sessionStorage.getItem("seeded")) return;
     sessionStorage.setItem("seeded", "1");
     localStorage.setItem("kaczy.study.v1", JSON.stringify({
@@ -27,6 +32,9 @@ test.beforeEach(async ({ page }) => {
       journal: [{
         id: "wczoraj", at: new Date(2026, 9, 21, 9).getTime(), kind: "ok", topic: null, text: "Podejścia w łazience", site,
         checked: [], images: [], fittings: [{ name: "Kolano 16", qty: 4 }],
+      }, {
+        id: "proba", at: new Date(2026, 9, 21, 14).getTime(), kind: "ok", topic: null, text: "Próba pionu", site,
+        checked: [], images: [], test: { medium: "water", bar: 9, minutes: 30, drop: 0, ok: true, readings: [{ at: 0, bar: 9 }, { at: 1800, bar: 9 }] },
       }],
     }));
   }, SITE);
@@ -38,11 +46,11 @@ test("dzień hydraulika: wejście, zdjęcie, kształtki, brak, etap, godziny, ra
   const tap = async (el: Locator) => { await el.click(); taps++; };
   const results: string[] = [];
 
-  /** Krok z Dziennika: liczy stuknięcia, sprawdza limit i wraca do Dziennika. */
-  async function step(name: string, limit: number, run: () => Promise<void>) {
+  /** Krok z Dziennika: liczy stuknięcia, sprawdza limit i wraca do Dziennika. `goal` — cel z tabeli miar planu. */
+  async function step(name: string, limit: number, run: () => Promise<void>, goal = GOAL) {
     taps = 0;
     await run();
-    results.push(`${name}: ${taps}${taps > GOAL ? ` (cel ${GOAL})` : ""}`);
+    results.push(`${name}: ${taps}${taps > goal ? ` (cel ${goal})` : ""}`);
     expect(taps, `${name}: stuknięcia`).toBeLessThanOrEqual(limit);
     await closeOverlays(page);
   }
@@ -119,6 +127,41 @@ test("dzień hydraulika: wejście, zdjęcie, kształtki, brak, etap, godziny, ra
     await expect(dialog).toHaveCount(0);
   });
 
+  // P2.1: podpis klienta to jego pisanie palcem — nie liczy się jako stuknięcie hydraulika.
+  await step("roboty dodatkowe z podpisem", 5, async () => {
+    const card = await openCard();
+    await tap(card.getByRole("tab", { name: "Pieniądze", exact: true }));
+    const works = card.getByTestId("site-extra-works");
+    await works.getByLabel("Opis robót dodatkowych").fill("Dodatkowy zawór pod zlewem");
+    await works.getByLabel(/Kwota robót dodatkowych/).fill("180");
+    await tap(works.getByRole("button", { name: "Dodaj roboty dodatkowe" }));
+    await tap(works.getByRole("button", { name: "Podpis klienta" }));
+    const sign = page.getByTestId("extra-work-sign");
+    const pad = sign.getByTestId("signature-pad");
+    await expect(pad).toBeVisible();
+    await page.waitForTimeout(400); // czas: okno wjeżdża animacją — pozycja pola musi być już stała
+    const box = await pad.boundingBox();
+    if (!box) throw new Error("brak pola podpisu");
+    await page.mouse.move(box.x + 30, box.y + 100);
+    await page.mouse.down();
+    for (const [dx, dy] of [[60, -40], [100, 10], [150, -30], [220, 5]]) await page.mouse.move(box.x + dx, box.y + 100 + dy, { steps: 4 });
+    await page.mouse.up();
+    await tap(sign.getByRole("button", { name: "Zapisz podpis" }));
+    await expect(works.locator("[data-extra-work=accepted]")).toContainText("podpis");
+    await expect(sign).toHaveCount(0); // okno podpisu znika animacją; Escape w trakcie trafiłby w nie, nie w kartę
+  }, 4);
+
+  // P3.1: po zakończonej próbie — z wpisu z próbą do PDF-u wysłanego dalej.
+  await step("protokół próby do wysłania", 3, async () => {
+    const entry = page.locator("[data-journal-entry]").filter({ hasText: "Próba pionu" });
+    await tap(entry.getByRole("button", { name: "Opcje wpisu" }));
+    await tap(page.getByRole("menuitem", { name: "Protokół próby" }));
+    const dialog = page.getByTestId("test-protocol");
+    await tap(dialog.getByTestId("test-protocol-pdf"));
+    await expect(dialog).toHaveCount(0, { timeout: 30_000 });
+    expect(await page.evaluate(() => (window as unknown as { __shared?: string }).__shared)).toBe(`Protokol proby - ${SITE}.pdf`);
+  });
+
   await step("raport do szefa", 2, async () => {
     await tap(journal.getByRole("button", { name: "Raport" }));
     await tap(page.getByTestId("journal-report").getByRole("button", { name: "Szefowi (Marek)" }));
@@ -129,6 +172,16 @@ test("dzień hydraulika: wejście, zdjęcie, kształtki, brak, etap, godziny, ra
   });
 
   test.info().annotations.push({ type: "stuknięcia", description: results.join(" · ") });
+});
+
+// P0.1: pierwsze uruchomienie — przykładowa budowa jednym stuknięciem z pustej Pracy.
+test("pierwsze uruchomienie: przykładowa budowa w 1 stuknięciu @mobile", async ({ page }) => {
+  await page.addInitScript(() => { localStorage.removeItem("kaczy.study.v1"); localStorage.removeItem("kaczy.study.tab.v1"); sessionStorage.setItem("seeded", "1"); });
+  await page.goto("/praca");
+  await page.getByTestId("demo-site-show").click();
+  await expect(page.getByTestId("demo-site-badge")).toHaveText("Przykład");
+  await expect(page.getByTestId("site-home-card")).toContainText("Łazienka — ul. Lipowa 5");
+  test.info().annotations.push({ type: "stuknięcia", description: "przykładowa budowa: 1" });
 });
 
 /** Zamyka otwarte okna i arkusze (Escape się nie liczy — to powrót, nie czynność). */

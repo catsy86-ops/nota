@@ -233,6 +233,8 @@ test("odbiór częściowy (P3.4) i lista kontrolna przed odbiorem (P3.3) na wydr
   await expect(pick.getByRole("button", { name: "Cała budowa" })).toHaveAttribute("aria-pressed", "true");
   await pick.getByRole("button", { name: "Kuchnia" }).click();
   await expect(pick.getByRole("button", { name: "Cała budowa" })).toHaveAttribute("aria-pressed", "false");
+  const axe = await new AxeBuilder({ page }).include("[data-testid=handover-scope-pick]").withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
 
   await papiery.getByRole("button", { name: "Protokół odbioru" }).click();
   await expect.poll(() => page.evaluate(() => (window as unknown as { __printed?: string }).__printed)).toBeTruthy();

@@ -9,7 +9,7 @@
 
 | Plan | Co w nim otwarte |
 |---|---|
-| `plan-praca-budowa-dziennik-2026-12-01.md` | P2.3–P2.6, P3.1–P3.4, P4.1–P4.3, P5.1–P5.5 (P0, P1, P2.1, P2.2 zrobione) |
+| `plan-praca-budowa-dziennik-2026-12-01.md` | P5.3, P5.4 (reszta zrobiona 2026-12-02/03) |
 | `plan-motywy-15-2026-12-01.md` | Faza 8 (8.1 pełny przebieg, 8.2–8.4) |
 | `plan-praca-2026-11-15.md` | R2.4 (kod); R2.3 i R4.2 czekają na liczby z telefonu |
 | `plan-warstwa-wizualna-2026-11-15.md` | W7.4 dla Długów (ocena z danymi), zrzuty `@visual` formularzy z `Field` |
@@ -33,7 +33,7 @@ Pliki referencyjne (nie plany): `adr.md`, `dane-*.md`, `GOTCHAS.md`, `komponenty
 | A6 ✅ 2026-12-02 | P3.1 protokół próby wody, P3.2 c.o., kanalizacja i gaz jako formularz (`pressureTest.ts`) | M+M | |
 | A7 ✅ 2026-12-02 | P3.3 lista kontrolna przed odbiorem, P3.4 odbiór częściowy | S+S | |
 | A8 ✅ 2026-12-02 | P4.1 filtry osi, P4.2 historia punktu, P4.3 kalendarz budowy | M+S+S | |
-| A9 | P5.1 `workday.spec.ts`, P5.2 axe nowych ekranów, P5.5 opis | M | zamyka plan |
+| A9 ✅ 2026-12-03 | P5.1 `workday.spec.ts`, P5.2 axe nowych ekranów, P5.5 opis | M | plan zamknięty poza P5.3 i P5.4 (właściciel) |
 
 ### Fala B — drobne z innych planów
 

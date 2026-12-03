@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { test, expect } from "@playwright/test";
 
 // P2.6 Pogoda we wpisie: po włączeniu w Ustawieniach wpis na budowie z lokalizacją dostaje temperaturę i opad z godziny
@@ -41,10 +42,13 @@ test("włączona pogoda: wpis dostaje temperaturę i opad; zapytanie ze współr
   await page.evaluate(() => localStorage.setItem("kaczy.study.weather.v1", "true"));
   // Godzina wpisu musi się skończyć (opad to suma godziny) — po 3 h pogoda już się pobiera.
   await page.clock.setFixedTime(new Date(2026, 11, 2, 12, 30).getTime());
-  await page.reload();
+  // Pod obciążeniem przeładowanie bywa przerwane (ERR_ABORTED) trwającą jeszcze nawigacją — jedno ponowienie.
+  await page.reload().catch(() => page.reload());
   await page.getByRole("tab", { name: "Dziennik" }).click();
   await expect(page.locator("[data-journal-entry]").getByTestId("journal-weather")).toHaveText("Pogoda (model Open-Meteo): 4,5°C · 0,3 mm");
   expect(asked).toHaveLength(1);
   expect(asked[0].searchParams.get("latitude")).toBe("52.25");
   expect(asked[0].searchParams.get("longitude")).toBe("21");
+  const axe = await new AxeBuilder({ page }).include("[data-journal-entry]").withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
 });
