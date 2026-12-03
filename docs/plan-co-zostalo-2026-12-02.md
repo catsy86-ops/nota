@@ -11,11 +11,11 @@
 |---|---|
 | `plan-praca-budowa-dziennik-2026-12-01.md` | P5.3, P5.4 (reszta zrobiona 2026-12-02/03) |
 | `plan-motywy-15-2026-12-01.md` | Faza 8 (8.1 pełny przebieg, 8.2–8.4) |
-| `plan-praca-2026-11-15.md` | R2.4 (kod); R2.3 i R4.2 czekają na liczby z telefonu |
-| `plan-warstwa-wizualna-2026-11-15.md` | W7.4 dla Długów (ocena z danymi), zrzuty `@visual` formularzy z `Field` |
+| `plan-praca-2026-11-15.md` | R2.3 i R4.2 czekają na liczby z telefonu (R2.4 zrobione 2026-12-03) |
+| `plan-warstwa-wizualna-2026-11-15.md` | nic w kodzie (W7.4 Długi i zrzuty `Field` zrobione 2026-12-03) — do przeniesienia do `docs-zrobione/` po C1 |
 | `plan-skarbiec-krypto-2026-11-15.md`, `plan-skarbiec-2026-10-25.md` | K6.3, potem Skarbiec 3.3 (szyfrowane pliki) |
 | `plan-ksef-etap2.md` | cały Etap 2 (kod jeszcze nie powstał) |
-| `REMOVE-TECHNICAL-DEBT-PLAN.md` | Faza 3 (clean-code w nowych modułach Pracy), próg paczki w rejestrze długu |
+| `REMOVE-TECHNICAL-DEBT-PLAN.md` | nic (Faza 3 i próg paczki zamknięte 2026-12-03); nowy wpis w `TECH-DEBT.md`: reguły React Compilera |
 
 Pliki referencyjne (nie plany): `adr.md`, `dane-*.md`, `GOTCHAS.md`, `komponenty.md`, `model-zagrozen.md`, `PERFORMANCE.md`, `praca-mapa-funkcji.md`, `qa-praca-telefon.md`, `TECH-DEBT.md`, `TESTING.md`, `typografia.md`, `wyglad.md` i pozostałe.
 
@@ -88,7 +88,6 @@ S1.8, S2.4, S4.1, S4.2, S4.9–S4.11 (`docs-zrobione/plan-security-2026-11-15.md
 | D-Z1 | rozstrzyga pomiar z zestawu zbieżności | `docs-zrobione/plan-zestaw-zbieznosci.md` |
 | — | wyszukiwanie bez polskich znaków w pytaniach quizu; widżet `/widget`; Esc w kompozytorze („zapisz i zamknij” czy „szkic zostaje”) | `TODO.md` |
 | — | nazwy plików kopii `notki-…` zamiast `hydra-…` (Ustawienia 1.4) | `docs-zrobione/plan-ustawienia-2026-10-25.md` |
-| — | próg paczki startowej w rejestrze długu | `REMOVE-TECHNICAL-DEBT-PLAN.md` |
 | — | Open-Meteo w Pracy (użytek zarobkowy): darmowe API jest niekomercyjne — plan płatny (klucz do ochrony jak inne sekrety) albo świadome przyjęcie ryzyka | P2.6, przegląd `security-reviewer` 2026-12-02 (W2) |
 
 ## Kolejność w skrócie
