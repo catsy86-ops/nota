@@ -499,6 +499,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Budżet precache — próg 3,4 → 3,8 MiB (decyzja właściciela, 2026-10-27)
 - Podział `pages/Index.tsx` (F3, plan mobile 2026-10-28)
 - Budżet precache po funkcjach Pracy (2026-10-28)
+- Budżety paczki — progi 520 KB i 4,85 MiB (C6, decyzja właściciela, 2026-12-03)
 - Wydajność na telefonie: poświata, ramka zaznaczenia i deszcz Matrycy (Fala 2, 2.7 planu motywów, 2026-10-30)
 - Zależności: poprawki z npm audit (2026-11-01)
 - Testy e2e: stare porażki naprawione (2026-11-01)

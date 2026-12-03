@@ -916,3 +916,11 @@ Sterta z notatkami 29,4 MB, po przejściu wszystkich działów 35,2 MB.
 **Ograniczenia.** Emulacja na komputerze, nie telefon; ujemne różnice pamięci przy otwartym dziale to szum odśmiecania. Pomiar na prawdziwym telefonie zostaje w ręcznym QA.
 
 **Commit.** `65ae65e7`, 2026-12-02.
+
+## Budżety paczki — progi 520 KB i 4,85 MiB (C6, decyzja właściciela, 2026-12-03)
+
+- **Co.** `e2e/bundle.spec.ts`: wejściowy JS 500 → 520 KB gzip, precache 4,75 → 4,85 MiB. Historia progów jest w komentarzach `BUDGET`.
+- **Dlaczego.** Po planie Budowa i Dziennik oba budżety były przekroczone: wejściowy JS 512 156 B (o ~130 B już na `789345dc`), precache 4 994 686 B (331 plików, +~14 KB po P2.3–P4.3). Właściciel wybrał próg w górę zamiast odchudzania `index`.
+- **Pułapka.** Zapas to ok. 20 KB w JS i ok. 90 KB w precache. Kolejne przekroczenie wymaga znów decyzji właściciela; `CLAUDE.md` podaje bieżące progi.
+- **Testy.** `e2e/bundle.spec.ts` (@smoke) — do potwierdzenia przy pełnych testach (C2).
+
