@@ -924,3 +924,15 @@ Sterta z notatkami 29,4 MB, po przejściu wszystkich działów 35,2 MB.
 - **Pułapka.** Zapas to ok. 20 KB w JS i ok. 90 KB w precache. Kolejne przekroczenie wymaga znów decyzji właściciela; `CLAUDE.md` podaje bieżące progi.
 - **Testy.** `e2e/bundle.spec.ts` (@smoke) — do potwierdzenia przy pełnych testach (C2).
 
+## Zależności z dependabota (C3, 2026-12-03)
+
+- **Wzięte:** łatki i drobne wersje z grupy `npm-tydzien` (Capacitor 8.6.3, CodeMirror, `@lezer/markdown`, zip.js, lucide-react 1.83, mermaid 12.4, react-router-dom 7.18.7, tailwind-merge, wasm-feature-detect, `@axe-core/playwright` 4.14, vite 8.4, typescript-eslint 8.74 i in.), terser 5.51.4, cross-spawn 7.1.2, `ws` 8.23.1 w przekaźniku; `eslint-plugin-react-hooks` 7, `react-day-picker` 10, `framer-motion` 14; akcje GitHuba (checkout i setup-node v7, setup-java v6, upload-artifact v7, przypięte po SHA); obrazy Dockera serwerów `node:26-alpine` (push, przekaźnik, sygnalizacja).
+- **Odrzucone lub odłożone:**
+  - `katex` 0.18/0.19 — `rehype-katex` 7.0.1 (najnowszy) wymaga `katex ^0.16`; bezpośrednia zależność daje tylko arkusz CSS, więc nowszy arkusz nie pasowałby do silnika. Wrócić, gdy wyjdzie `rehype-katex` na nowszy KaTeX.
+  - `@playwright/test` 1.65 i `eslint-plugin-react-refresh` 0.5 — przy pełnych testach (C1/C2): nowa przeglądarka zmienia wzorce zrzutów `@visual`.
+- **eslint-plugin-react-hooks 7:** nowe reguły React Compilera bez zgłoszeń są włączone; sześć z 179 zgłoszeniami (`set-state-in-effect`, `refs`, `purity`, `immutability`, `preserve-manual-memoization`, `globals`) wyłączone w `eslint.config.js` — wpis w `docs/TECH-DEBT.md`. Dwa zbędne `eslint-disable` (`BarcodeScanner.tsx`, `LevelMeter.tsx`) zamienione na zwykłe komentarze.
+- **react-day-picker 10:** `src/components/ui/calendar.tsx` używał już kluczy `classNames` z v9/v10 (`month_grid`, `button_previous`…) i komponentu `Chevron`; żadne wywołanie nie używa usuniętych właściwości (`fromMonth`, `toDate`…).
+- **framer-motion 14:** zmiany łamiące dotyczą wewnętrznego API (v14) i usunięcia `@emotion/is-prop-valid` (v13) — pakiet nie był zainstalowany, więc filtr właściwości działa jak dotąd.
+- **Pułapka:** po przerwanym przebiegu Strykera zostaje `.stryker-tmp/sandbox-*` z kopią `src` — ESLint liczył z niej ~1950 błędów. Katalog jest teraz w `ignores` ESLint.
+- **Rozmiary po aktualizacjach:** wejściowy JS 511 115 B, precache 4 907 KiB (progi 520 KB i 4,85 MiB).
+- **Testy.** Typecheck, lint i build przechodzą; pełne Vitest i e2e — na końcu (C2).
