@@ -71,7 +71,7 @@ export function LevelMeter({ open, onOpenChange, onSelect }: LevelMeterProps) {
       return () => { stopRef.current?.(); stopRef.current = null; };
     }
     return listen();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `listen` zależy tylko od stanu lokalnego
+    // Zależności: `listen` zależy tylko od stanu lokalnego.
   }, [open]);
 
   const stopRef = useRef<(() => void) | null>(null);

@@ -6,7 +6,8 @@
 |---|---|---|---|---|---|---|
 | Zdjęcia usterki po naprawie poza listą kluczy (sprzątanie po 7 dniach, brak w kopii) | `src/lib/study/journalRefs.ts` | błąd, utrata danych | wysokie | S | P0 | naprawione `399da86` (przed startem ścieżki) |
 | Poprawka problemu w arkuszu kasowała odpowiedzialnego, termin i zdjęcia po naprawie | `updateJournalEntry` | błąd, utrata danych | wysokie | S | P0 | naprawione `399da86` (przed startem ścieżki) |
-| Próg paczki startowej 500 KB w teście, a 394 KB w `CLAUDE.md` | `e2e/bundle.spec.ts:116`, `CLAUDE.md` | dokumentacja / strażnik | średnie | S | P2 | otwarte — decyzja właściciela: obniżyć próg w teście do ~450 KB czy poprawić `CLAUDE.md` |
+| Próg paczki startowej 500 KB w teście, a 394 KB w `CLAUDE.md` | `e2e/bundle.spec.ts`, `CLAUDE.md` | dokumentacja / strażnik | średnie | S | P2 | naprawione 2026-12-03 (C6): `CLAUDE.md` i test mają te same progi, 520 KB i 4,85 MiB |
+| Reguły React Compilera wyłączone: `set-state-in-effect` (87), `refs` (51), `purity` (27), `immutability` (9), `preserve-manual-memoization` (3), `globals` (2) | `eslint.config.js` | jakość / strażnik | średnie | L | P3 | otwarte (C3, 2026-12-03) — włączać po jednej regule, dział po dziale, z testami działu |
 | Wpis z kształtkami: 5 stuknięć (cel ≤ 3) | `JournalEntrySheet.tsx`, `FittingsFields.tsx` | UX | średnie | S | P1 | naprawione (B1.1): 3 stuknięcia, pigułki „+ Kolano 16” w rzędzie przycisków arkusza |
 | Pomocnicze zapisy Yjs jako domknięcia w `createYStudy` | `src/lib/study/yStudy.ts` | struktura | niskie | M | P3 | odłożone (krok 3 planu H0.2, mały zysk) |
 | Importy typu `JournalEntry` przez fasadę `yStudy.ts`; cykl typów `sites.ts` ↔ `yStudy.ts` | `sites.ts`, `entrySheet.ts`, reszta | struktura | niskie | M | P3 | naprawione (B1.5): importy z `journalEntry`/`studyDump`, cykl `sites.ts` ↔ `yStudy.ts` zerwany, reguła ESLint dla części fasady |

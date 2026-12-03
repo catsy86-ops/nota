@@ -82,7 +82,7 @@ export function BarcodeScanner({ open, onOpenChange, onDetected, autoUse = false
     })();
 
     return () => { cancelled = true; stop(); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- tylko otwarcie/zamknięcie; reszta idzie przez `live`
+    // Zależności: tylko otwarcie/zamknięcie; reszta idzie przez `live`.
   }, [open, scanRun]);
 
   function use() {
