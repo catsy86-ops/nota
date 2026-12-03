@@ -81,8 +81,9 @@ async function settle(page: Page) {
   await page.waitForLoadState("networkidle");
   await expect(page.locator(".view-skeleton")).toHaveCount(0);
   await page.evaluate(() => document.fonts.ready);
-  // Toasty (odznaka „Pierwszy krok”, „Zapisano”) nie są częścią widoku — ukryte stylem, bez usuwania węzłów sonnera.
-  await page.addStyleTag({ content: "[data-sonner-toaster]{display:none!important}" });
+  // Toasty (odznaka „Pierwszy krok”) i pigułka zapisu `.save-status` („Zapisano” pojawia się zależnie od chwili
+  // zapisu) nie są częścią widoku — ukryte stylem, bez usuwania węzłów.
+  await page.addStyleTag({ content: "[data-sonner-toaster],.save-status{display:none!important}" });
   // Krój stylu dociągany przy pierwszym malowaniu (Barlow, Fraunces…) — zrzut dopiero po wczytaniu fontów.
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
 }
