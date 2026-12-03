@@ -1,4 +1,4 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useInsertionEffect, useMemo, useRef } from "react";
 
 /**
  * Ref z zawsze najnowszą wartością. Pozwala callbackom czytać aktualne dane
@@ -7,7 +7,11 @@ import { useCallback, useRef } from "react";
  */
 export function useLatestRef<T>(value: T) {
   const ref = useRef(value);
-  ref.current = value;
+  // Zapis po renderze, nie w nim (reguła react-hooks/refs): efekt wstawienia rusza przed efektami layoutu
+  // i zwykłymi, więc handlery i efekty zawsze widzą najnowszą wartość. Odczyt w renderze nie jest dozwolony.
+  useInsertionEffect(() => {
+    ref.current = value;
+  });
   return ref;
 }
 
@@ -16,9 +20,9 @@ export function useLatestRef<T>(value: T) {
  * liczonych od nowa przy każdej zmianie notatek, choć ich treść zmienia się rzadko.
  */
 export function useStableByKey<T>(value: T, key: string): T {
-  const ref = useRef<{ key: string; value: T } | null>(null);
-  if (!ref.current || ref.current.key !== key) ref.current = { key, value };
-  return ref.current.value;
+  // Celowo tylko `key` w zależnościach: `value` jest nowym obiektem przy każdym renderze, a liczy się klucz treści.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return useMemo(() => value, [key]);
 }
 
 /**

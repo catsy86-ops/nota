@@ -21,8 +21,8 @@ export function PageActionsProvider({ children }: { children: ReactNode }) {
 
 /** Miejsce na akcje w główce (`ViewTitle`); poza dostawcą nie renderuje się wcale. Puste jest ukryte (`empty:hidden`). */
 export function PageActionsSlot({ className }: { className?: string }) {
-  const slot = useContext(SlotContext);
-  return slot ? <div ref={slot.setEl} data-page-actions className={className} /> : null;
+  const setEl = useContext(SlotContext)?.setEl;
+  return setEl ? <div ref={setEl} data-page-actions className={className} /> : null;
 }
 
 /**

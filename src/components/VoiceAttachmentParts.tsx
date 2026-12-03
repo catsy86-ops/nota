@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { readAttachment, type Attachment } from "@/lib/attachments";
 import { startVoiceRecording, voiceErrorMessage, type VoiceSession } from "@/lib/voiceRecorder";
 import { liveTextWanted, setLiveTextWanted, startTranscript, transcriptMode } from "@/lib/liveTranscript";
+import { useLatestRef } from "@/hooks/useLatestRef";
 
 /**
  * Części notatki głosowej ładowane leniwie (poza główną paczką): odtwarzacz nagrania
@@ -36,18 +37,17 @@ const clock = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor((ms
 function useLiveText(onTranscript: ((text: string) => void) | undefined) {
   const available = !!onTranscript && transcriptMode() !== null;
   const [on, setOn] = useState(() => available && liveTextWanted());
-  const cb = useRef(onTranscript);
-  cb.current = onTranscript;
+  const cbRef = useLatestRef(onTranscript);
   useEffect(() => {
     if (!on) return;
-    const t = startTranscript((text) => cb.current?.(text), () => {
+    const t = startTranscript((text) => cbRef.current?.(text), () => {
       setOn(false);
       setLiveTextWanted(false);
       toast.error("Tekst na żywo nie działa razem z nagraniem na tym urządzeniu", { description: "Nagranie trwa dalej. Tekst podyktujesz po nagraniu." });
     });
     if (!t) { setOn(false); return; }
     return () => t.stop();
-  }, [on]);
+  }, [on, cbRef]);
   const toggle = () => { setLiveTextWanted(!on); setOn(!on); };
   return { available, on, toggle };
 }
@@ -85,26 +85,25 @@ function RecordingBar({ since, onStop, onTranscript }: { since: number; onStop: 
 export function VoiceRecorder({ onFile, onClose, onTranscript }: { onFile: (file: File) => void; onClose: () => void; onTranscript?: (text: string) => void }) {
   const [since, setSince] = useState<number | null>(null);
   const sessionRef = useRef<VoiceSession | null>(null);
-  const cb = useRef({ onFile, onClose });
-  cb.current = { onFile, onClose };
+  const cbRef = useLatestRef({ onFile, onClose });
   useEffect(() => {
     let cancelled = false;
     startVoiceRecording((file) => {
       sessionRef.current = null;
       // Anulowana pusta sesja (podwójny efekt w trybie deweloperskim) — bez komunikatu i bez zamykania.
       if (cancelled && !file) return;
-      if (file) cb.current.onFile(file);
+      if (file) cbRef.current.onFile(file);
       else toast.error("Nic się nie nagrało — sprawdź mikrofon");
-      cb.current.onClose();
+      cbRef.current.onClose();
     })
       .then((session) => {
         if (cancelled) { session.stop(); return; }
         sessionRef.current = session;
         setSince(Date.now());
       })
-      .catch((err) => { toast.error(voiceErrorMessage(err)); cb.current.onClose(); });
+      .catch((err) => { toast.error(voiceErrorMessage(err)); cbRef.current.onClose(); });
     return () => { cancelled = true; sessionRef.current?.stop(); };
-  }, []);
+  }, [cbRef]);
   if (since === null) return null;
   return <RecordingBar since={since} onStop={() => sessionRef.current?.stop()} onTranscript={onTranscript} />;
 }

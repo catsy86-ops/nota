@@ -62,8 +62,9 @@ export function BrushBar({ types, brush, onBrush, onEditType, onAddType, onPatte
     radios.current[next]?.focus();
   }
 
-  const radio = (i: number) => ({
-    ref: (el: HTMLButtonElement | null) => { radios.current[i] = el; },
+  // Osobne propsy zamiast obiektu `{ ref, tabIndex }`: obiekt z funkcją zamkniętą nad refem React Compiler brał za ref.
+  const radio = (i: number): RadioProps => ({
+    setEl: (el: HTMLButtonElement | null) => { radios.current[i] = el; },
     tabIndex: i === activeIndex ? 0 : -1,
   });
 
@@ -86,24 +87,24 @@ export function BrushBar({ types, brush, onBrush, onEditType, onAddType, onPatte
       <span aria-hidden className="w-px shrink-0 bg-border/70 my-2" />
       <div role="radiogroup" aria-label="Zmiana do naniesienia" className="flex shrink-0 gap-2 sm:shrink sm:flex-wrap short:shrink-0! short:flex-nowrap!" onKeyDown={onRadioKey}>
         {types.map((t, i) => (
-          <BrushChip key={t.id} type={t} active={activeIndex === i} radio={radio(i)}
+          <BrushChip key={t.id} type={t} active={activeIndex === i} {...radio(i)}
             onClick={() => onBrush({ kind: "type", id: t.id })} onEdit={() => onEditType(t)} />
         ))}
-        <ToolButton active={brush.kind === "erase"} radio={radio(types.length)} onClick={() => onBrush({ kind: "erase" })} Icon={Eraser} label="Wolne" />
-        <ToolButton active={brush.kind === "inspect"} radio={radio(types.length + 1)} onClick={() => onBrush({ kind: "inspect" })} Icon={MousePointerClick} label="Szczegóły" />
+        <ToolButton active={brush.kind === "erase"} {...radio(types.length)} onClick={() => onBrush({ kind: "erase" })} Icon={Eraser} label="Wolne" />
+        <ToolButton active={brush.kind === "inspect"} {...radio(types.length + 1)} onClick={() => onBrush({ kind: "inspect" })} Icon={MousePointerClick} label="Szczegóły" />
       </div>
     </div>
   );
 }
 
 interface RadioProps {
-  ref: (el: HTMLButtonElement | null) => void;
+  setEl: (el: HTMLButtonElement | null) => void;
   tabIndex: number;
 }
 
-function ToolButton({ active, radio, onClick, Icon, label }: { active: boolean; radio: RadioProps; onClick: () => void; Icon: React.ComponentType<{ className?: string }>; label: string }) {
+function ToolButton({ active, setEl, tabIndex, onClick, Icon, label }: RadioProps & { active: boolean; onClick: () => void; Icon: React.ComponentType<{ className?: string }>; label: string }) {
   return (
-    <button type="button" role="radio" aria-checked={active} onClick={onClick} ref={radio.ref} tabIndex={radio.tabIndex}
+    <button type="button" role="radio" aria-checked={active} onClick={onClick} ref={setEl} tabIndex={tabIndex}
       className={cn("pressable relative shrink-0 flex items-center justify-center gap-1.5 px-3 max-sm:px-0 max-sm:w-12 h-12 rounded-card border text-sm font-medium font-display", focusRing,
         active ? "border-foreground/50 bg-muted" : "border-border/60 bg-card hover:bg-muted")}>
       <Icon className="size-4" /> <span className="max-sm:sr-only">{label}</span>
@@ -111,13 +112,13 @@ function ToolButton({ active, radio, onClick, Icon, label }: { active: boolean; 
   );
 }
 
-function BrushChip({ type, active, radio, onClick, onEdit }: { type: ShiftType; active: boolean; radio: RadioProps; onClick: () => void; onEdit: () => void }) {
+function BrushChip({ type, active, setEl, tabIndex, onClick, onEdit }: RadioProps & { type: ShiftType; active: boolean; onClick: () => void; onEdit: () => void }) {
   const absence = !isWorkType(type);
   return (
     <div className={cn("shrink-0 flex items-center rounded-card border transition-colors",
       active ? "border-transparent ring-2 ring-offset-2 ring-offset-background" : "border-border/60 bg-card")}
       style={active ? { backgroundColor: `${type.color}22`, ["--tw-ring-color" as string]: type.color } : undefined}>
-      <button type="button" role="radio" aria-checked={active} onClick={onClick} ref={radio.ref} tabIndex={radio.tabIndex}
+      <button type="button" role="radio" aria-checked={active} onClick={onClick} ref={setEl} tabIndex={tabIndex}
         className={cn("pressable relative flex items-center gap-2 pl-1.5 pr-2 max-sm:pr-1.5 h-12 rounded-l-2xl", focusRing, !active && "max-sm:rounded-r-2xl")}>
         <span className={cn("size-9 rounded-card flex items-center justify-center font-display font-bold",
           absence && "border-2 bg-transparent")}

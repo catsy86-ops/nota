@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef } from "react";
 import { setDraftDirty } from "@/lib/saveStatus";
+import { useLatestRef } from "@/hooks/useLatestRef";
 
 interface DraftAutosaveOptions {
   /** Czy sesja edycji jest otwarta. Gdy `false`, hook nic nie robi. */
@@ -27,34 +28,33 @@ interface DraftAutosaveOptions {
 export function useDraftAutosave({ active, draftKey, intervalSeconds, onSave }: DraftAutosaveOptions) {
   // Zapis czytamy z refów, żeby cleanup przy odmontowaniu nie widział
   // zestarzałego domknięcia nad szkicem.
-  const saveRef = useRef(onSave);
-  saveRef.current = onSave;
-  const activeRef = useRef(active);
-  activeRef.current = active;
+  const saveRef = useLatestRef(onSave);
+  const activeRef = useLatestRef(active);
 
   const draftId = useId();
   const baseKeyRef = useRef<string | null>(null);
   const dirtyRef = useRef(false);
-  const draftKeyRef = useRef(draftKey);
-  draftKeyRef.current = draftKey;
+  const draftKeyRef = useLatestRef(draftKey);
   /** Po zatwierdzeniu szkicu bieżąca treść staje się nową bazą — nie jest już „niezapisana”. */
   const markClean = useCallback(() => {
     baseKeyRef.current = draftKeyRef.current;
     dirtyRef.current = false;
     setDraftDirty(draftId, false);
-  }, [draftId]);
+  }, [draftId, draftKeyRef]);
 
   useEffect(() => {
     if (!active || intervalSeconds <= 0) return;
     const timer = setTimeout(() => { saveRef.current(); markClean(); }, intervalSeconds * 1000);
     return () => clearTimeout(timer);
-  }, [active, intervalSeconds, draftKey, markClean]);
+  }, [active, intervalSeconds, draftKey, markClean, saveRef]);
 
   useEffect(() => {
     return () => {
+      // Celowo najświeższe wartości (refy z useLatestRef, nie węzły DOM): przy odmontowaniu zapisujemy bieżący szkic.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       if (activeRef.current) saveRef.current();
     };
-  }, []);
+  }, [activeRef, saveRef]);
 
   // Szkic „brudny” = otwarta sesja, w której treść różni się od tej z chwili otwarcia.
   // Zamknięcie karty nie odmontowuje komponentów, więc bez tego zmiany ginęły po cichu.
@@ -83,5 +83,5 @@ export function useDraftAutosave({ active, draftKey, intervalSeconds, onSave }: 
       window.removeEventListener("pagehide", flush);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [markClean]);
+  }, [markClean, activeRef, saveRef]);
 }

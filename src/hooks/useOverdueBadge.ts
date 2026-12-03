@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef } from "react";
+import { useEffect, useReducer } from "react";
 import type { Note } from "@/hooks/useNotes";
 import { useLatestRef } from "@/hooks/useLatestRef";
 import { useDayClock } from "@/lib/dayClock";
@@ -37,15 +37,14 @@ export function useOverdueBadge(notes: Note[], extra = 0, inbox = 0): number {
   const notesRef = useLatestRef(notes);
   const extraRef = useLatestRef(extra);
   const count = countOverdue(notes) + extra;
-  const shown = useRef(count);
-  shown.current = count;
+  const shownRef = useLatestRef(count);
   // Terminy mijają bez zmiany listy notatek — pilnujemy tego co kilkanaście sekund.
   useEffect(() => {
     const id = window.setInterval(() => {
-      if (countOverdue(notesRef.current) + extraRef.current !== shown.current) force();
+      if (countOverdue(notesRef.current) + extraRef.current !== shownRef.current) force();
     }, RECHECK_MS);
     return () => window.clearInterval(id);
-  }, [notesRef, extraRef]);
+  }, [notesRef, extraRef, shownRef]);
 
   // Tytuł karty zawsze liczy tylko zaległe; znaczek aplikacji może dołożyć Skrzynkę (5.3).
   const appCount = appBadgeCount(count, inbox, { overdueOn: enabled, inboxOn });

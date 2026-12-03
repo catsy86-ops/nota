@@ -160,10 +160,11 @@ function StudyScreen() {
   const navigate = useNavigate();
   const setTab = (t: string) => { setTabState(t); writeStudyTab(t); };
   // „Nauka” grupuje Quiz, Tablicę i Listę: powrót do grupy wraca do ostatniej z nich.
-  const lastLearn = useRef(LEARN_TABS.includes(tab) ? tab : "quiz");
-  if (LEARN_TABS.includes(tab)) lastLearn.current = tab;
+  // Ostatnia podzakładka Nauki — stan pochodny aktualizowany w renderze, nie ref czytany w renderze.
+  const [lastLearn, setLastLearn] = useState(LEARN_TABS.includes(tab) ? tab : "quiz");
+  if (LEARN_TABS.includes(tab) && tab !== lastLearn) setLastLearn(tab);
   const group = studyTabGroup(tab);
-  const onGroup = (g: string) => setTab(g === "learn" ? lastLearn.current : g);
+  const onGroup = (g: string) => setTab(g === "learn" ? lastLearn : g);
   // Karta budowy mieszka w Dzienniku: link `?budowa=` otwiera ją po wejściu w zakładkę (jak z „Dziś”).
   const openCard = (siteId: string) => { window.history.replaceState(window.history.state, "", siteCardUrl(siteId)); setTab("journal"); };
   // Wyjście z Planów zdejmuje otwartą analizę z adresu — inaczej „wstecz” i odświeżenie wracałyby do edytora.
@@ -380,7 +381,7 @@ function StudyScreen() {
         {/* forceMount + Activity: runda quizu w toku nie ginie po zajrzeniu do Dziennika ani Budowy, a ukryta Nauka nie liczy się w tle. */}
         <TabsContent value="learn" forceMount className="mt-4 data-[state=inactive]:hidden">
           <Activity mode={group === "learn" ? "visible" : "hidden"}>
-          <Tabs value={LEARN_TABS.includes(tab) ? tab : lastLearn.current} onValueChange={setTab}>
+          <Tabs value={LEARN_TABS.includes(tab) ? tab : lastLearn} onValueChange={setTab}>
             <TabsList className="h-auto w-full justify-start overflow-x-auto [scrollbar-width:none] sm:w-auto" aria-label="Nauka">
               <TabsTrigger value="quiz" className={TAB}>Quiz</TabsTrigger>
               <TabsTrigger value="board" className={TAB}>Tablica</TabsTrigger>

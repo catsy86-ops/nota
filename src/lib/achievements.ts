@@ -1,4 +1,4 @@
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useInsertionEffect, useRef, useSyncExternalStore } from "react";
 import type { Note } from "@/lib/types/note";
 import { DANE } from "@/lib/storage/names";
 
@@ -263,7 +263,8 @@ export function useAchievementTracker(
   useEffect(() => { onUnlockRef.current = onUnlock; }, [onUnlock]);
   const persisted = usePersistedAchievements();
   const liveStatsRef = useRef(liveStats);
-  liveStatsRef.current = liveStats;
+  // Zapis po renderze (react-hooks/refs); `lib` nie importuje z `hooks`, więc bez useLatestRef.
+  useInsertionEffect(() => { liveStatsRef.current = liveStats; });
 
   useEffect(() => {
     const { newlyUnlocked } = recordStats(liveStatsRef.current);

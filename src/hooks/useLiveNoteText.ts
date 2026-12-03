@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 import { onRemoteNoteTextChange, rebaseNoteTextEdit } from "@/hooks/useNotes";
 import { isTextControlFocused, type TextControl } from "@/lib/textControl";
+import { useLatestRef } from "@/hooks/useLatestRef";
 
 interface LiveNoteTextOptions {
   noteId: string;
@@ -18,10 +19,8 @@ interface LiveNoteTextOptions {
  * niczego z żadnej strony), a karetka zostaje przy tym samym znaku.
  */
 export function useLiveNoteText({ noteId, active, textareaRef, getDraft, setDraft }: LiveNoteTextOptions) {
-  const getDraftRef = useRef(getDraft);
-  getDraftRef.current = getDraft;
-  const setDraftRef = useRef(setDraft);
-  setDraftRef.current = setDraft;
+  const getDraftRef = useLatestRef(getDraft);
+  const setDraftRef = useLatestRef(setDraft);
   const pendingSelection = useRef<[number, number] | null>(null);
 
   useEffect(() => {
@@ -34,7 +33,7 @@ export function useLiveNoteText({ noteId, active, textareaRef, getDraft, setDraf
       if (ta && isTextControlFocused(ta)) pendingSelection.current = res.selection;
       setDraftRef.current(res.text);
     });
-  }, [active, noteId, textareaRef]);
+  }, [active, noteId, textareaRef, getDraftRef, setDraftRef]);
 
   // Po wlaniu nowej wartości przywracamy zaznaczenie przed malowaniem.
   useLayoutEffect(() => {

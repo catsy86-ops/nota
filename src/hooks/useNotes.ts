@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { Text as YText, UndoManager } from "yjs";
 import { pulseSkinSignal } from "@/lib/skinSignal";
 import { yjsStore } from "@/lib/yjsStore";
@@ -18,6 +18,7 @@ import { cleanPropDef, hasPropOptions, makePropDef, propNameTaken, type PropDef,
 
 export type { NoteColor, FolderColor, Folder, ChecklistItem, Note } from "@/lib/types/note";
 import type { Note, Folder, NoteColor, FolderColor, ChecklistItem } from "@/lib/types/note";
+import { useLatestRef } from "@/hooks/useLatestRef";
 
 const IMAGE_GC_DELAY_MS = 10_000;
 /** Jak długo notatka leży w koszu, zanim zostanie usunięta na stałe. */
@@ -80,10 +81,8 @@ export function useNotes() {
   const [allLabels, setAllLabels] = useState<string[]>([]);
   const [folders, setFolders] = useState<Folder[]>([]);
   const [propDefs, setPropDefs] = useState<PropDef[]>([]);
-  const foldersRef = useRef<Folder[]>(folders);
-  foldersRef.current = folders;
-  const propDefsRef = useRef<PropDef[]>(propDefs);
-  propDefsRef.current = propDefs;
+  const foldersRef = useLatestRef(folders);
+  const propDefsRef = useLatestRef(propDefs);
 
   useEffect(() => {
     let cancelled = false;
@@ -332,7 +331,7 @@ export function useNotes() {
     allRemoved.forEach((folderId) => yjsStore.removeFolder(folderId));
     const affectedNoteIds = yjsStore.projectNotes().filter((n) => n.folderId && allRemoved.has(n.folderId)).map((n) => n.id);
     if (affectedNoteIds.length) yjsStore.patchNotes(affectedNoteIds, { folderId: null });
-  }, []);
+  }, [foldersRef]);
 
   const moveNoteToFolder = useCallback((noteId: string, folderId: string | null) => {
     yjsStore.patchNote(noteId, { folderId });
@@ -367,7 +366,7 @@ export function useNotes() {
     const def = makePropDef(propDefsRef.current, trimmed, type, options);
     if (def) yjsStore.upsertPropDef(def);
     return def;
-  }, []);
+  }, [propDefsRef]);
 
   /** Zmiana nazwy albo opcji wyboru (typ jest stały). */
   const updatePropDef = useCallback((id: string, updates: { name?: string; options?: string[] }): boolean => {
@@ -379,7 +378,7 @@ export function useNotes() {
     if (!next) return false;
     yjsStore.upsertPropDef(next);
     return true;
-  }, []);
+  }, [propDefsRef]);
 
   const deletePropDef = useCallback((id: string) => {
     yjsStore.deletePropDef(id);

@@ -6,6 +6,7 @@ import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { ResponsiveDialogContent, ResponsiveDialogFooter } from "@/components/ui/responsive-dialog";
 import { DIMENSION_MIN_LENGTH, DIMENSION_TEXT_MAX, MAX_DIMENSIONS_PER_IMAGE, type Dimension } from "@/lib/study/dimensions";
 import { MEASURE_ACTIVE, MEASURE_DONE, MEASURE_TEXT } from "@/lib/paint/colors";
+import { useLatestRef } from "@/hooks/useLatestRef";
 
 type Pt = [number, number];
 
@@ -42,13 +43,12 @@ export function DimensionDrawer({ open, onOpenChange, imageUrl, dimensions, onSa
 
   // Każde otwarcie zaczyna od zapisanych wymiarów. Tylko `open` jest zależnością: rodzic przekazuje nową tablicę
   // przy każdym renderze i wyzerowałby rozpoczętą pracę.
-  const saved = useRef(dimensions);
-  saved.current = dimensions;
+  const savedRef = useLatestRef(dimensions);
   useEffect(() => {
     if (!open) return;
-    setList([...saved.current]);
+    setList([...savedRef.current]);
     setStart(null); setLive(null); setPending(null); setText("");
-  }, [open]);
+  }, [open, savedRef]);
 
   // Zdjęcie ładujemy raz, nie przy każdym ruchu palca.
   useEffect(() => {

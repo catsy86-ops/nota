@@ -1,7 +1,8 @@
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import type { NavigateFunction } from "react-router-dom";
 import { isNativeShell } from "@/lib/native/platform";
 import { launchTarget, readLastSeen, resumeTarget, writeLastSeen, isRestorablePath } from "@/lib/resumeView";
+import { useLatestRef } from "@/hooks/useLatestRef";
 
 /** Tylko zainstalowana aplikacja: w karcie przeglądarki adres wybiera użytkownik. */
 function installed(): boolean {
@@ -22,8 +23,7 @@ function busy(): boolean {
 export function useResumeView(navigate: NavigateFunction) {
   // `navigate` z React Router 7 zmienia tożsamość przy każdej zmianie adresu. Gdyby efekt od niego zależał, każde
   // wejście na „/” (dolne menu → Notatki) wyglądałoby jak zimny start i przenosiło do ostatniego działu (np. Terminów).
-  const navigateRef = useRef(navigate);
-  navigateRef.current = navigate;
+  const navigateRef = useLatestRef(navigate);
   useEffect(() => {
     if (!installed()) return;
     // Zimny start sprawdzany raz, przy pierwszym zamontowaniu.
@@ -48,5 +48,5 @@ export function useResumeView(navigate: NavigateFunction) {
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("pagehide", record);
     };
-  }, []);
+  }, [navigateRef]);
 }

@@ -27,6 +27,8 @@ export function PhotoGalleryDialog({ zoom, onIndex, onClose, label = "Zdjęcie z
   const [scale, setScale] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const gesture = useRef<{ x: number; y: number; dist: number; scale: number; pan: { x: number; y: number }; at: number; moved: boolean } | null>(null);
+  // Czy palec jest na zdjęciu — w stanie, bo od tego zależy przejście CSS (refu nie czyta się w renderze).
+  const [touching, setTouching] = useState(false);
   const count = zoom?.refs.length ?? 0;
 
   function go(delta: number) {
@@ -44,6 +46,7 @@ export function PhotoGalleryDialog({ zoom, onIndex, onClose, label = "Zdjęcie z
       dist: t.length > 1 ? Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) : 0,
       scale, pan, at: Date.now(), moved: false,
     };
+    setTouching(true);
   }
 
   function onTouchMove(e: TouchEvent<HTMLDivElement>) {
@@ -65,6 +68,7 @@ export function PhotoGalleryDialog({ zoom, onIndex, onClose, label = "Zdjęcie z
   function onTouchEnd(e: TouchEvent<HTMLDivElement>) {
     const g = gesture.current;
     gesture.current = null;
+    setTouching(false);
     if (!g || e.touches.length > 0) return;
     const endX = e.changedTouches[0]?.clientX ?? g.x;
     const dx = endX - g.x;
@@ -96,7 +100,7 @@ export function PhotoGalleryDialog({ zoom, onIndex, onClose, label = "Zdjęcie z
             data-testid="journal-photo-stage"
             data-scale={scale.toFixed(2)}
           >
-            <div style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${scale})`, transition: gesture.current ? "none" : "transform 180ms ease-out" }}>
+            <div style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${scale})`, transition: touching ? "none" : "transform 180ms ease-out" }}>
               <NoteImage
                 key={zoom.refs[zoom.index]}
                 imageRef={zoom.refs[zoom.index]}

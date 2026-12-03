@@ -1,5 +1,5 @@
 import { cardVariant } from "@/components/ui/card";
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Archive, BellRing, ExternalLink, FolderInput, Inbox, ListChecks, Pin, PinOff, Sparkles } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -171,10 +171,9 @@ export function WeeklyReviewCard(a: WeeklyReviewActions) {
   const [walking, setWalking] = useState<ReturnType<typeof reviewQueue> | null>(null);
 
   // Ile pozycji ubyło od największej liczby widzianej w tej sesji (patrz domknięcie niżej).
-  const peak = useRef(0);
-  useEffect(() => {
-    peak.current = Math.max(peak.current, review.total);
-  }, [review.total]);
+  // Stan pochodny aktualizowany w renderze (wzorzec z dokumentacji Reacta), nie ref czytany w renderze.
+  const [peak, setPeak] = useState(0);
+  if (review.total > peak) setPeak(review.total);
 
   const finish = (withReward: boolean, message: string) => {
     if (!cycle) return;
@@ -185,13 +184,13 @@ export function WeeklyReviewCard(a: WeeklyReviewActions) {
 
   // Ostatnia pozycja załatwiona ręcznie: przegląd domknięty sam.
   useEffect(() => {
-    if (cycle && review.total === 0 && peak.current > 0) finish(true, "Przegląd tygodnia domknięty — czysto");
+    if (cycle && review.total === 0 && peak > 0) finish(true, "Przegląd tygodnia domknięty — czysto");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cycle, review.total]);
 
   // Karta znika po domknięciu, ale dialog „po kolei” musi dokończyć podsumowanie.
   const visible = Boolean(cycle) && review.total > 0;
-  const handled = Math.max(0, peak.current - review.total);
+  const handled = Math.max(0, peak - review.total);
 
   return (
     <>

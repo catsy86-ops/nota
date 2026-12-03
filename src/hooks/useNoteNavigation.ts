@@ -1,5 +1,5 @@
 import { smoothBehavior } from "@/lib/scrollBehavior";
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useInsertionEffect } from "react";
 import { setViewPref } from "@/lib/viewPrefs";
 import type { View } from "@/hooks/useFilteredNotes";
 import { setGridNavFocus } from "@/lib/gridKeyboardNav";
@@ -111,8 +111,10 @@ export function useNoteNavigation({ route, folders, notes, archivedNotes, notesR
     if (target !== "notes") toast.info(target === "trash" ? "Notatka jest w Koszu" : "Notatka jest w Archiwum");
     revealNote(id, target, viaLink, edit && target !== "trash");
   }, [notesRef, archivedRef, trashedRef, replaceWith, revealNote]);
-  // Hooki wołane wyżej w komponencie (powiadomienia) sięgają po najnowsze `openNote` przez ref.
-  openNoteRef.current = openNote;
+  // Hooki wołane wyżej w komponencie (powiadomienia) sięgają po najnowsze `openNote` przez ref — zapis po renderze.
+  useInsertionEffect(() => {
+    openNoteRef.current = openNote;
+  });
 
   /**
    * Notatka dnia: jest → otwórz ją w edytorze ze znacznikiem godziny na końcu;

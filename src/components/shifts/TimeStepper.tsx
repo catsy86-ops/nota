@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Minus, Plus } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useLatestRef } from "@/hooks/useLatestRef";
 
 const HM = /^([01]?\d|2[0-3]):[0-5]\d$/;
 const STEP = 15;
@@ -31,8 +32,7 @@ interface TimeStepperProps {
  */
 export function TimeStepper({ id, label, value, onChange, invalid }: TimeStepperProps) {
   // Najświeższa wartość dla powtarzania — przy przytrzymaniu `value` zmienia się co tyknięcie.
-  const latest = useRef(value);
-  latest.current = value;
+  const latestRef = useLatestRef(value);
   const timers = useRef<{ start?: number; repeat?: number }>({});
 
   const stop = () => {
@@ -43,9 +43,9 @@ export function TimeStepper({ id, label, value, onChange, invalid }: TimeStepper
   useEffect(() => stop, []);
 
   function bump(dir: 1 | -1) {
-    const base = HM.test(latest.current) ? latest.current : "08:00";
+    const base = HM.test(latestRef.current) ? latestRef.current : "08:00";
     const next = shiftTime(base, dir * STEP);
-    latest.current = next;
+    latestRef.current = next;
     onChange(next);
   }
 

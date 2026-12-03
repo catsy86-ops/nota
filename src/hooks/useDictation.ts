@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { CONSENT_KEY, hasDictationConsent } from "@/lib/dictationConsent";
 import { localSpeechReady, setLocalSpeechReady, speechRecognitionCtor as getCtor, type SpeechRecognitionLike } from "@/lib/localSpeech";
+import { useLatestRef } from "@/hooks/useLatestRef";
 
 export { hasDictationConsent, withdrawDictationConsent } from "@/lib/dictationConsent";
 
@@ -24,8 +25,7 @@ export function useDictation(onText: (text: string) => void) {
   const supported = getCtor() !== null;
   const [listening, setListening] = useState(false);
   const recRef = useRef<SpeechRecognitionLike | null>(null);
-  const onTextRef = useRef(onText);
-  onTextRef.current = onText;
+  const onTextRef = useLatestRef(onText);
 
   const stop = useCallback(() => { recRef.current?.stop(); }, []);
 
@@ -52,7 +52,7 @@ export function useDictation(onText: (text: string) => void) {
     rec.onend = () => { setListening(false); if (recRef.current === rec) recRef.current = null; };
     recRef.current = rec;
     try { rec.start(); setListening(true); } catch { setListening(false); }
-  }, []);
+  }, [onTextRef]);
 
   const toggle = useCallback(() => {
     if (recRef.current) { stop(); return; }

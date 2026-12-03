@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { useId, useMemo, useRef } from "react";
+import { useId, useMemo } from "react";
 import { Mic, Minus, Package, Plus, Trash } from "lucide-react";
 import { toast } from "sonner";
 import { useDictation } from "@/hooks/useDictation";
@@ -10,6 +10,7 @@ import { catalogFittings, useCatalogPrefs } from "@/lib/study/catalog";
 import { SystemPicker } from "./SystemPicker";
 import { mergeFittings, parseSpokenFittings } from "@/lib/study/spokenFittings";
 import { cardVariant } from "@/components/ui/card";
+import { useLatestRef } from "@/hooks/useLatestRef";
 
 /**
  * Kształtki we wpisie: nazwa (z podpowiedziami z poprzednich wpisów) i liczba sztuk
@@ -38,8 +39,7 @@ export function FittingsFields({ value, history, onChange }: { value: Fitting[];
   const catalog = catalogFittings(prefs.system, prefs.size).filter((n) => !shown.has(fittingKey(n)));
 
   // Kilka wyników mowy potrafi przyjść między renderami — lista z refu, żeby żaden nie zginął.
-  const valueRef = useRef(value);
-  valueRef.current = value;
+  const valueRef = useLatestRef(value);
   const dictation = useDictation((spoken) => {
     const parsed = parseSpokenFittings(spoken, known);
     if (parsed.length === 0) {

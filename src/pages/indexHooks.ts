@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { loadShiftsStore } from "./indexViews";
+import { useLatestRef } from "@/hooks/useLatestRef";
 
 /** A2.2: stan `Index` wyniesiony z komponentu (mapa w `docs/index-mapa.md`). */
 /** Pasek boczny: na komputerze otwarty, na telefonie zamknięty — od startu (bez wjazdu po montażu) i przy zmianie szerokości. */
@@ -17,8 +18,7 @@ export function useSidebarOpen(isMobile: boolean) {
  */
 export function useShiftsUndo(view: string) {
   const store = useRef<Awaited<ReturnType<typeof loadShiftsStore>> | null>(null);
-  const viewRef = useRef(view);
-  viewRef.current = view;
+  const viewRef = useLatestRef(view);
   useEffect(() => {
     if (view === "shifts" && !store.current) void loadShiftsStore().then((m) => { store.current = m; });
   }, [view]);
@@ -37,5 +37,5 @@ export function useShiftsUndo(view: string) {
       toast("Ponowiono zmianę w Grafiku", { icon: "↪️" });
       return true;
     },
-  }), []);
+  }), [viewRef]);
 }

@@ -1,5 +1,5 @@
 import { Activity, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Archive, ArchiveRestore, BookOpen, Copy, Wrench, ChevronDown, Clock, ClipboardCheck, FileText, KeyRound, ListFilter, MapPin, MessageSquare, Navigation, Package, PenLine, Phone, Send, Share2, Plus, Camera, PackageX } from "lucide-react";
+import { Archive, ArchiveRestore, BookOpen, Copy, Wrench, ChevronDown, Clock, ClipboardCheck, FileText, KeyRound, ListFilter, MapPin, MessageSquare, Navigation, Package, PenLine, Phone, Send, Share2, Plus, Camera, PackageX, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -176,6 +176,7 @@ export function SiteCardDialog({
 
   // B2: zdjęcie jednym stuknięciem — nowy wpis tej budowy z samym zdjęciem (bez tekstu i etapu).
   const photoInput = useRef<HTMLInputElement>(null);
+  const pickPhoto = () => photoInput.current?.click();
   const [photoBusy, setPhotoBusy] = useState(false);
   async function addPhotoEntry(file: File) {
     if (!site) return;
@@ -556,26 +557,11 @@ export function SiteCardDialog({
             </Tabs>
             {/* B2.3: na telefonie stałe akcje przy kciuku — wpis, zdjęcie, brak i godziny zawsze pod ręką, bez przewijania do góry karty. */}
             <div className="sticky bottom-0 z-raised grid grid-cols-4 gap-1.5 border-t border-border bg-background px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:hidden" data-testid="site-thumb-bar">
-              {([
-                { key: "entry", label: "Wpis tutaj", aria: undefined, icon: Plus, primary: true, disabled: false, onClick: () => leaveTo(onNewEntry) },
-                { key: "photo", label: photoBusy ? "Zapisuję…" : "Zdjęcie", aria: photoBusy ? "Zapisuję zdjęcie" : "Zdjęcie do wpisu", icon: Camera, primary: false, disabled: photoBusy, onClick: () => photoInput.current?.click() },
-                { key: "shortage", label: "Brak", aria: "Dodaj brak materiału", icon: PackageX, primary: false, disabled: false, onClick: addShortageHere },
-                { key: "hours", label: "Godziny", aria: "Wpisz godziny", icon: Clock, primary: false, disabled: false, onClick: () => setHoursOpen(true) },
-              ] as const).map((b) => (
-                <button
-                  key={b.key}
-                  type="button"
-                  onClick={b.onClick}
-                  disabled={b.disabled}
-                  aria-label={b.aria}
-                  className={cn(
-                    "pressable flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-card border px-1 text-xs font-medium disabled:opacity-60",
-                    b.primary ? "border-transparent bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:bg-muted",
-                  )}
-                >
-                  <b.icon className="size-5" aria-hidden />{b.label}
-                </button>
-              ))}
+              {/* Cztery przyciski wprost, nie przez tablicę z `.map`: React Compiler brał funkcje czytające refy w tablicy za odczyt w renderze. */}
+              <ThumbButton label="Wpis tutaj" icon={Plus} primary onClick={() => leaveTo(onNewEntry)} />
+              <ThumbButton label={photoBusy ? "Zapisuję…" : "Zdjęcie"} aria={photoBusy ? "Zapisuję zdjęcie" : "Zdjęcie do wpisu"} icon={Camera} disabled={photoBusy} onClick={pickPhoto} />
+              <ThumbButton label="Brak" aria="Dodaj brak materiału" icon={PackageX} onClick={addShortageHere} />
+              <ThumbButton label="Godziny" aria="Wpisz godziny" icon={Clock} onClick={() => setHoursOpen(true)} />
             </div>
           </>
         )}
@@ -591,5 +577,23 @@ export function SiteCardDialog({
         </PrintRoot>
       )}
     </Dialog>
+  );
+}
+
+/** B2.3: przycisk paska kciuka w karcie budowy (telefon). */
+function ThumbButton({ label, aria, icon: Icon, primary = false, disabled = false, onClick }: { label: string; aria?: string; icon: LucideIcon; primary?: boolean; disabled?: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={aria}
+      className={cn(
+        "pressable flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-card border px-1 text-xs font-medium disabled:opacity-60",
+        primary ? "border-transparent bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:bg-muted",
+      )}
+    >
+      <Icon className="size-5" aria-hidden />{label}
+    </button>
   );
 }

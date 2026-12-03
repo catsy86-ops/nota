@@ -8,6 +8,7 @@ import { haptic } from "@/lib/haptics";
 import { toast } from "sonner";
 import { cardVariant } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { useLatestRef } from "@/hooks/useLatestRef";
 
 type CameraState = "starting" | "scanning" | "unsupported" | "denied";
 
@@ -34,14 +35,13 @@ export function BarcodeScanner({ open, onOpenChange, onDetected, autoUse = false
   /** Zmiana restartuje kamerę po wykryciu kodu („Skanuj ponownie”, audyt UI #19). */
   const [scanRun, setScanRun] = useState(0);
   // Najnowsze wywołania bez restartu kamery przy każdej zmianie rodzica.
-  const live = useRef({ onDetected, onOpenChange, autoUse });
-  live.current = { onDetected, onOpenChange, autoUse };
+  const liveRef = useLatestRef({ onDetected, onOpenChange, autoUse });
 
   function accept(raw: string) {
     const clean = cleanCode(raw);
     if (!clean) return false;
     haptic("success");
-    if (live.current.autoUse) { live.current.onDetected(clean); live.current.onOpenChange(false); }
+    if (liveRef.current.autoUse) { liveRef.current.onDetected(clean); liveRef.current.onOpenChange(false); }
     else setCode(clean);
     return true;
   }
@@ -82,13 +82,14 @@ export function BarcodeScanner({ open, onOpenChange, onDetected, autoUse = false
     })();
 
     return () => { cancelled = true; stop(); };
-    // Zależności: tylko otwarcie/zamknięcie; reszta idzie przez `live`.
+    // Zależności: tylko otwarcie/zamknięcie; reszta (też `accept`) idzie przez `liveRef`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, scanRun]);
 
   function use() {
     if (!code) return;
-    live.current.onDetected(code);
-    live.current.onOpenChange(false);
+    liveRef.current.onDetected(code);
+    liveRef.current.onOpenChange(false);
     toast.success(`Kod: ${code}`);
   }
 

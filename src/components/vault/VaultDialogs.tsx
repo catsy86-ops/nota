@@ -17,6 +17,7 @@ import { getRecoveryCheck, markRecoveryChecked, markRecoveryNudged, recoveryChec
 import { passkeyApiAvailable } from "@/lib/passkey";
 import { vaultUi, type VaultUiKind } from "@/lib/vaultUi";
 import { downloadBlob } from "@/lib/downloadBlob";
+import { useLatestRef } from "@/hooks/useLatestRef";
 
 /** Okna skarbca (ładowane na żądanie przez `VaultHost`). */
 export function VaultDialog({ kind, onDone }: { kind: VaultUiKind; onDone?: () => void }) {
@@ -153,9 +154,8 @@ function UnlockForm({ onUnlocked, onRecover }: { onUnlocked: () => void; onRecov
   const wait = Math.ceil(ms / 1000);
 
   // Ten sam skarbiec mógł zostać odblokowany z innego miejsca (np. po synchronizacji).
-  const done = useRef(onUnlocked);
-  done.current = onUnlocked;
-  useEffect(() => { if (privateNotes.isUnlocked()) done.current(); }, []);
+  const doneRef = useLatestRef(onUnlocked);
+  useEffect(() => { if (privateNotes.isUnlocked()) doneRef.current(); }, [doneRef]);
 
   /** Odblokowanie biometrią (V-4): ten sam przepływ co hasło, tylko z passkeyem. */
   async function biometric() {

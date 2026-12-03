@@ -114,11 +114,11 @@ interface DayDropCellProps {
 
 /** `gridcell` dnia: cel upuszczenia, a przycisk w środku (render-prop) jest uchwytem. */
 export function DayDropCell({ dayKey, draggable, className, children }: DayDropCellProps) {
-  const drop = useDroppable({ id: `shift-drop-${dayKey}`, data: { key: dayKey } });
-  const drag = useDraggable({ id: `shift-drag-${dayKey}`, data: { key: dayKey }, disabled: !draggable });
+  const { setNodeRef: dropRef, isOver } = useDroppable({ id: `shift-drop-${dayKey}`, data: { key: dayKey } });
+  const { setNodeRef: dragRef, listeners, isDragging } = useDraggable({ id: `shift-drag-${dayKey}`, data: { key: dayKey }, disabled: !draggable });
   return (
-    <div ref={drop.setNodeRef} role="gridcell" className={cn("flex", className)}>
-      {children({ dragRef: drag.setNodeRef, dragProps: drag.listeners, dragging: drag.isDragging, over: drop.isOver })}
+    <div ref={dropRef} role="gridcell" className={cn("flex", className)}>
+      {children({ dragRef, dragProps: listeners, dragging: isDragging, over: isOver })}
     </div>
   );
 }

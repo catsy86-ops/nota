@@ -15,6 +15,7 @@ import { applyEdit, handleEditorKey } from "@/lib/editorKeysDom";
 import { useFeatureFlags } from "@/lib/featureFlags";
 import type { TextControl } from "@/lib/textControl";
 import { rebaseSplice } from "@/lib/yTextEdit";
+import { useLatestRef } from "@/hooks/useLatestRef";
 
 /**
  * Sesja edycji tekstu w kaflu: tytuł, treść, lista, tryb pełnego edytora i podgląd.
@@ -68,8 +69,7 @@ export function useNoteEditSession({
 
   // Szkic trzymamy też w refie: `commitDraft` jest wołane z cleanupu efektu
   // przy odmontowaniu, gdzie zwykłe domknięcie byłoby już zestarzałe.
-  const draftRef = useRef({ title: editTitle, content: editContent, checklist: editChecklist });
-  draftRef.current = { title: editTitle, content: editContent, checklist: editChecklist };
+  const draftRef = useLatestRef({ title: editTitle, content: editContent, checklist: editChecklist });
   // Wersję zapisujemy raz na sesję edycji — inaczej autosave co 5 s wyczerpałby
   // limit 20 wersji na notatkę w ciągu dwóch minut pisania.
   const versionSavedRef = useRef(false);
@@ -93,7 +93,7 @@ export function useNoteEditSession({
       onUpdate?.(note.id, { title, checklist: draft.checklist });
     }
     else onUpdate?.(note.id, { title, content, checklist: draft.checklist });
-  }, [note.id, note.title, note.content, note.checklist, onSaveVersion, onUpdate, collab]);
+  }, [note.id, note.title, note.content, note.checklist, onSaveVersion, onUpdate, collab, draftRef]);
 
   useDraftAutosave({
     active: isEditing,

@@ -15,6 +15,7 @@ import { showSystemNotification } from "@/lib/systemNotification";
 import { pushKey } from "@/lib/push/shown";
 import { parsePendingAction, withoutActionParam } from "@/lib/notificationAction";
 import { leadKey, leadPhrase, loadFiredLeads, planLeadReminders, saveFiredLeads } from "@/lib/reminderLead";
+import { useLatestRef } from "@/hooks/useLatestRef";
 
 /**
  * „Gotowe” na przypomnieniu. Seria przechodzi do następnego wystąpienia (`doneTarget`); koniec serii
@@ -45,19 +46,13 @@ export function useReminderNotifications(
   /** Kilka terminów naraz (np. po otwarciu aplikacji): jeden zbiorczy dymek z „Zobacz” zamiast stosu. */
   onShowAll?: () => void,
 ) {
-  const showAllRef = useRef(onShowAll);
-  showAllRef.current = onShowAll;
+  const showAllRef = useLatestRef(onShowAll);
   const firedRef = useRef(loadFired());
-  const onOpenRef = useRef(onOpen);
-  onOpenRef.current = onOpen;
-  const notesRef = useRef(notes);
-  notesRef.current = notes;
-  const firedCbRef = useRef(onReminderFired);
-  firedCbRef.current = onReminderFired;
-  const seriesEndedRef = useRef(onSeriesEnded);
-  seriesEndedRef.current = onSeriesEnded;
-  const trashedRef = useRef(trashed);
-  trashedRef.current = trashed;
+  const onOpenRef = useLatestRef(onOpen);
+  const notesRef = useLatestRef(notes);
+  const firedCbRef = useLatestRef(onReminderFired);
+  const seriesEndedRef = useLatestRef(onSeriesEnded);
+  const trashedRef = useLatestRef(trashed);
   // id → termin już obsłużony (`planDueReminders`), żeby opóźniony zapis nie odpalił go drugi raz.
   const handledRef = useRef(new Map<string, number>());
   // Wcześniejsze sygnały już pokazane (T 3.2): `id:termin`, żeby każde wystąpienie serii dostało swój.
@@ -93,7 +88,7 @@ export function useReminderNotifications(
     };
     sw.addEventListener("message", onMessage);
     return () => sw.removeEventListener("message", onMessage);
-  }, []);
+  }, [notesRef]);
 
   // Akcja z powiadomienia przy zamkniętej aplikacji: worker otworzył `/notatka/<id>?akcja=…`.
   // Notatki wczytują się z IndexedDB chwilę po starcie — wykonujemy akcję, gdy notatka się pojawi.
@@ -253,5 +248,5 @@ export function useReminderNotifications(
     check();
     const interval = setInterval(check, 15000);
     return () => clearInterval(interval);
-  }, [notes]);
+  }, [notes, firedCbRef, onOpenRef, seriesEndedRef, showAllRef, trashedRef]);
 }

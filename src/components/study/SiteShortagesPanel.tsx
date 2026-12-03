@@ -15,6 +15,7 @@ import {
   addShortage, bumpShortage, clearDelivered, frequentShortages, dueDayValue, dueFromDayValue, nextStatus, removeShortage, setShortageDue, setShortageStatus,
   shortagesText, spokenShortageLabel, SHORTAGE_QTY_MAX, SHORTAGE_TEXT_MAX, SHORTAGES_MAX, STATUS_LABEL, type ShortageStatus,
 } from "@/lib/study/shortages";
+import { useLatestRef } from "@/hooks/useLatestRef";
 
 const STATUS_CLASS: Record<ShortageStatus, string> = {
   // Czerwień, nie ostrzeżenie: w motywie bursztyn (kolor główny) i ostrzeżenie są prawie tym samym kolorem,
@@ -47,8 +48,7 @@ export function SiteShortagesPanel({ site }: { site: SiteInfo }) {
   const delivered = list.length - open;
 
   // Wynik mowy od razu idzie do listy: ref, żeby dwa wyniki z rzędu nie gubiły się między renderami.
-  const listRef = useRef(list);
-  listRef.current = list;
+  const listRef = useLatestRef(list);
   const dictation = useDictation((spoken) => {
     const label = spokenShortageLabel(spoken);
     if (!label) return;
