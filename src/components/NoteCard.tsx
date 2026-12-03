@@ -319,7 +319,11 @@ export const NoteCard = memo(function NoteCard({ note, index, dragAttributes, dr
           // Q5.1: w siatce tylko jeden kafel jest punktem `Tab` (`useIsGridNavTabStop`), resztę osiąga się strzałkami.
           tabIndex={isEditing ? undefined : tabStop ? 0 : -1}
           data-grid-tab=""
-          role={isEditing ? undefined : "button"}
+          // Grupa „notatka”, nie przycisk (axe 4.14, WCAG 2.5.3): nazwa przycisku musiałaby zawierać cały widoczny
+          // tekst kafla. W trybie zaznaczania zostaje przycisk z `aria-pressed`.
+          role={isEditing ? undefined : selectionMode ? "button" : "group"}
+          aria-roledescription={!isEditing && !selectionMode ? "notatka" : undefined}
+          aria-keyshortcuts={!isEditing && !selectionMode ? "Enter" : undefined}
           // Krótka nazwa zamiast całej treści kafla: bez niej czytnik czytał przy fokusie wszystko, łącznie z nazwami
           // zagnieżdżonych przycisków (termin, „Gotowe”, linki), a te same nazwy dublowały się w drzewie dostępności.
           aria-label={isEditing ? undefined : cardLabel(note)}

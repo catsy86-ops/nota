@@ -58,7 +58,7 @@ export function CalendarHeader({ month, selectedDay, showKeys, onPrev, onNext, o
         <Button variant="ghost" size="sm" onClick={onPrint} aria-label="Drukuj terminy tego miesiąca" title="Drukuj terminy tego miesiąca" className="gap-1.5 coarse:min-h-11">
           <Printer className="size-4" aria-hidden />Drukuj
         </Button>
-        <Button variant="ghost" size="sm" onClick={onExportAll} aria-label="Eksportuj nadchodzące terminy do kalendarza (.ics)" title="Eksportuj nadchodzące terminy do kalendarza (.ics)" className="gap-1.5 coarse:min-h-11">
+        <Button variant="ghost" size="sm" onClick={onExportAll} aria-label="Eksportuj nadchodzące terminy do kalendarza, plik .ics" title="Eksportuj nadchodzące terminy do kalendarza (.ics)" className="gap-1.5 coarse:min-h-11">
           <Download className="size-4" aria-hidden />.ics
         </Button>
       </PageActions>

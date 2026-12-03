@@ -136,7 +136,11 @@ export const ShiftMonthGrid = memo(function ShiftMonthGrid({ month, days, typesB
               const inMonth = isSameMonth(day, month);
               const isToday = isSameDay(day, today);
               const absence = (!!type && !isWorkType(type));
-              const label = dayAriaLabel({ day, today: isToday, holiday, type, entry });
+              // Święto: etykieta zaczyna się od tego, co widać w komórce („1 Nowy Rok”) — WCAG 2.5.3, axe 4.14;
+              // data i reszta w nawiasie (axe pomija nawiasy przy porównaniu z widocznym tekstem).
+              const label = holiday
+                ? `${format(day, "d")} ${holiday} (${dayAriaLabel({ day, today: isToday, type, entry })})`
+                : dayAriaLabel({ day, today: isToday, holiday, type, entry });
               // Fala po nałożeniu cyklu: opóźnienie pieczątki według kolejności dnia (bez tego przy ograniczonym ruchu).
               const waveIdx = wave.get(key);
               const waveStyle = waveIdx !== undefined && !reduced ? ({ "--stamp-delay": `${waveIdx * DELAY_STEP_MS}ms` } as React.CSSProperties) : undefined;
@@ -182,6 +186,8 @@ export const ShiftMonthGrid = memo(function ShiftMonthGrid({ month, days, typesB
                         ))}
                       </span>
                     </span>
+                    {/* Spacja w DOM: bez niej axe sklejał „24” i „Wigilia” w jedno słowo (flex jej nie rysuje). */}
+                    {holiday && " "}
                     {holiday && <span aria-hidden className={holidayNameClass(inMonth)}>{holiday}</span>}
                     {ovType && <span aria-hidden className="mt-auto h-1 w-full rounded-full" style={{ backgroundColor: ovType.color }} />}
                     {/* Wyczyszczony dzień: puste, kolorowe „odbicie” gaśnie w miejscu chipa. */}

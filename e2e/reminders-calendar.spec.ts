@@ -387,7 +387,7 @@ test("telefon: .ics i Drukuj w rzędzie akcji pod tytułem @mobile", async ({ pa
   await page.goto("/kalendarz");
   // Nowy plan 1.1: akcje działu w główce; na telefonie rząd pod tytułem zamiast menu „⋯”.
   const actions = page.locator("[data-page-actions]");
-  await expect(actions.getByRole("button", { name: "Eksportuj nadchodzące terminy do kalendarza (.ics)" })).toBeVisible();
+  await expect(actions.getByRole("button", { name: "Eksportuj nadchodzące terminy do kalendarza, plik .ics" })).toBeVisible();
   await expect(actions.getByRole("button", { name: "Drukuj terminy tego miesiąca" })).toBeVisible();
   const title = await page.getByRole("heading", { level: 1 }).boundingBox();
   const row = await actions.boundingBox();

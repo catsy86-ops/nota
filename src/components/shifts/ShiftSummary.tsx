@@ -91,7 +91,7 @@ export function ShiftSummary({ summary, hourlyRate, nightRate, workSystem, settl
         {(summary.earnings > 0 || grossTotal > 0) && (
           <UiStat label="Razem brutto" size="lg" tone="primary" align="end" value={<AnimatedNumber value={grossTotal} format={formatMoney} />} />
         )}
-        <Button type="button" onClick={() => setYearOpen(true)} aria-label="Podsumowanie roku"
+        <Button type="button" onClick={() => setYearOpen(true)} aria-label="Rok — podsumowanie roku"
           variant="outline" size="sm" className="shrink-0 gap-1.5 coarse:h-11">
           <CalendarRange className="size-4" aria-hidden /> Rok
         </Button>
@@ -205,8 +205,10 @@ export function ShiftSummary({ summary, hourlyRate, nightRate, workSystem, settl
 
 
       {/* Bieżące ustawienia w jednej linii — pola są w oknie „Ustawienia grafiku”. */}
-      <button type="button" onClick={onOpenSettings} aria-label="Ustawienia grafiku"
+      {/* Nazwa = ukryty przedrostek + widoczny tekst (WCAG 2.5.3, axe 4.14) — sam `aria-label` gubił widoczne „Zmień”. */}
+      <button type="button" onClick={onOpenSettings}
         className="pressable w-full coarse:min-h-11 flex items-center gap-2 border-t border-border/50 pt-3 text-left text-sm outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-sm">
+        <span className="sr-only">Ustawienia grafiku: </span>
         <span className="flex-1 min-w-0 text-muted-foreground truncate">
           {[
             hourlyRate > 0 ? `${formatMoney(hourlyRate)}/h` : "bez stawki",
