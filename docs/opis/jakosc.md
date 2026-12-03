@@ -933,6 +933,7 @@ Sterta z notatkami 29,4 MB, po przejściu wszystkich działów 35,2 MB.
 - **eslint-plugin-react-hooks 7:** nowe reguły React Compilera bez zgłoszeń są włączone; sześć z 179 zgłoszeniami (`set-state-in-effect`, `refs`, `purity`, `immutability`, `preserve-manual-memoization`, `globals`) wyłączone w `eslint.config.js` — wpis w `docs/TECH-DEBT.md`. Dwa zbędne `eslint-disable` (`BarcodeScanner.tsx`, `LevelMeter.tsx`) zamienione na zwykłe komentarze.
 - **react-day-picker 10:** `src/components/ui/calendar.tsx` używał już kluczy `classNames` z v9/v10 (`month_grid`, `button_previous`…) i komponentu `Chevron`; żadne wywołanie nie używa usuniętych właściwości (`fromMonth`, `toDate`…).
 - **framer-motion 14:** zmiany łamiące dotyczą wewnętrznego API (v14) i usunięcia `@emotion/is-prop-valid` (v13) — pakiet nie był zainstalowany, więc filtr właściwości działa jak dotąd.
+- **Pułapka (Mermaid):** podbicie `mermaid` wymaga zmiany wersji w `scripts/vendored-assets.json` i `MERMAID_VERSION` (`src/lib/mermaidRender.ts`) — kopia leży w `public/mermaid/<wersja>/`; pilnują tego `vendoredAssets.test.ts` i `mermaidRender.test.ts`.
 - **Pułapka:** po przerwanym przebiegu Strykera zostaje `.stryker-tmp/sandbox-*` z kopią `src` — ESLint liczył z niej ~1950 błędów. Katalog jest teraz w `ignores` ESLint.
 - **Rozmiary po aktualizacjach:** wejściowy JS 511 115 B, precache 4 907 KiB (progi 520 KB i 4,85 MiB).
 - **Testy.** Typecheck, lint i build przechodzą; pełne Vitest i e2e — na końcu (C2).
