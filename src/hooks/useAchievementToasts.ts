@@ -33,22 +33,26 @@ export function useAchievementToasts({
   const unlockedBatchRef = useRef<{ titles: string[]; description: string }>({ titles: [], description: "" });
   const badgeTimerRef = useRef<number | null>(null);
   const showBadgeToast = useCallback(() => {
-    if (document.querySelector('[role="dialog"][data-state="open"], [data-sonner-toast]:not([data-removed="true"]):not(.toast-achievements)')) {
-      badgeTimerRef.current = window.setTimeout(showBadgeToast, 1000);
-      return;
-    }
-    badgeTimerRef.current = null;
-    const { titles, description } = unlockedBatchRef.current;
-    const reset = () => { unlockedBatchRef.current = { titles: [], description: "" }; };
-    toast(titles.length === 1 ? `Nowa odznaka: ${titles[0]}` : `Nowe odznaki: ${titles.length}`, {
-      id: "achievements",
-      className: "toast-achievements",
-      description: titles.length === 1 ? description : titles.join(", "),
-      duration: 4000,
-      action: { label: "Zobacz", onClick: () => openStatsRef.current() },
-      onAutoClose: reset,
-      onDismiss: reset,
-    });
+    // Ponawianie przez funkcję wewnętrzną — callback nie odwołuje się do własnej stałej przed deklaracją.
+    const tryShow = () => {
+      if (document.querySelector('[role="dialog"][data-state="open"], [data-sonner-toast]:not([data-removed="true"]):not(.toast-achievements)')) {
+        badgeTimerRef.current = window.setTimeout(tryShow, 1000);
+        return;
+      }
+      badgeTimerRef.current = null;
+      const { titles, description } = unlockedBatchRef.current;
+      const reset = () => { unlockedBatchRef.current = { titles: [], description: "" }; };
+      toast(titles.length === 1 ? `Nowa odznaka: ${titles[0]}` : `Nowe odznaki: ${titles.length}`, {
+        id: "achievements",
+        className: "toast-achievements",
+        description: titles.length === 1 ? description : titles.join(", "),
+        duration: 4000,
+        action: { label: "Zobacz", onClick: () => openStatsRef.current() },
+        onAutoClose: reset,
+        onDismiss: reset,
+      });
+    };
+    tryShow();
   }, [openStatsRef]);
   useEffect(() => () => { if (badgeTimerRef.current !== null) clearTimeout(badgeTimerRef.current); }, []);
 

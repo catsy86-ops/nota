@@ -151,7 +151,6 @@ export function PhotoDayDialog({ open, onOpenChange }: { open: boolean; onOpenCh
   }
 
   const inexact = photos.filter((p) => !p.exact).length;
-  let lastDay = "";
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (busy) return; if (!o) reset(); onOpenChange(o); }}>
@@ -178,8 +177,8 @@ export function PhotoDayDialog({ open, onOpenChange }: { open: boolean; onOpenCh
             <ol className="max-h-[50dvh] space-y-3 overflow-y-auto">
               {groups.map((g, i) => {
                 const day = dayKeyOf(g.start);
-                const header = day !== lastDay ? dayLabel(g.start) : null;
-                lastDay = day;
+                // Nagłówek dnia nad pierwszą grupą z danego dnia (grupy są posortowane po czasie).
+                const header = i === 0 || day !== dayKeyOf(groups[i - 1].start) ? dayLabel(g.start) : null;
                 const value = sites[i] ?? g.site;
                 const choice = siteChoices(value);
                 const pin = pins[i] ?? {};

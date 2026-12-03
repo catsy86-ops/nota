@@ -4,7 +4,7 @@ import { lazy, memo, Suspense, useEffect, useState } from "react";
 import { Check, CircleCheck, CloudSun, Cylinder, Flag, Gauge, MapPin, Mic, Package, Play, Ruler, Wrench } from "lucide-react";
 import { fittingsLine } from "@/lib/study/fittings";
 import { pipesLine } from "@/lib/study/pipes";
-import { freshEntry } from "@/lib/study/entrySheet";
+import { isFreshEntry } from "@/lib/study/entrySheet";
 import { requestCustomPrefill } from "@/lib/study/customPrefill";
 import { CHIP_ACCENT } from "@/components/ui/chip";
 import { cn } from "@/lib/utils";
@@ -49,7 +49,7 @@ function JournalItemRow({ entry: e, total, stage, onPractice, onTopic, onZoom }:
   /** Pole „Jak rozwiązane?” otwarte — samo po oznaczeniu problemu jako rozwiązanego, jeśli brak opisu. */
   const [solving, setSolving] = useState(false);
   // Świeżo dodany wpis: podświetlenie przy montażu wiersza (§9 W5); jednorazowe, bez zapamiętywania.
-  const [fresh] = useState(() => freshEntry.id === e.id);
+  const [fresh] = useState(() => isFreshEntry(e.id));
   /** H5.1: „Marek, 9:40” — autor przy wpisach z innego telefonu (pomocnik); swoje bez podpisu. */
   const author = otherAuthor(e.by, useAuthor());
 

@@ -5,6 +5,7 @@ import { DayTimeline } from "@/components/calendar/DayTimeline";
 import { expandOccurrences } from "@/lib/reminderOccurrences";
 import { noteListTitle } from "@/lib/noteListTitle";
 import { localDayKey } from "@/lib/dayDone";
+import { addDaysToKey, parseDayKey } from "@/lib/week";
 import { useShifts } from "@/lib/shifts";
 import { dayType, type ShiftType } from "@/lib/shifts/model";
 import { carryPieces } from "@/lib/dayTimeline";
@@ -33,18 +34,21 @@ export function TodayTimeline({ notes, onOpen }: { notes: Note[]; onOpen: (id: s
   const [open, setOpen] = useState(readOpen);
   const bodyRef = useRef<HTMLDivElement>(null);
   const shifts = useShifts();
-  const today = new Date();
-  const key = localDayKey(today);
-  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
-  const end = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1).getTime();
-  // Klucz dnia w zależnościach: o północy oś przelicza się na nowy dzień.
-  const occurrences = useMemo(() => expandOccurrences(notes.filter((n) => !n.trashed), start, end), [notes, start, end]);
+  const key = localDayKey();
+  // Klucz dnia w zależnościach: o północy oś przelicza się na nowy dzień. Granice dnia liczone z klucza w środku
+  // memo, nie z `new Date()` w renderze — inaczej React Compiler nie zachowa memoizacji.
+  const occurrences = useMemo(() => {
+    const day = parseDayKey(key);
+    const start = day.getTime();
+    const end = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1).getTime();
+    return expandOccurrences(notes.filter((n) => !n.trashed), start, end);
+  }, [notes, key]);
   const shiftOf = (k: string): ShiftType | undefined => {
     const entry = shifts.days[k];
     const base = entry ? shifts.types.find((t) => t.id === entry.type) : undefined;
     return base ? dayType(base, entry) : undefined;
   };
-  const prevKey = localDayKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1));
+  const prevKey = addDaysToKey(key, -1);
   const shift = shiftOf(key);
   const prevShift = shiftOf(prevKey);
   const titles = useMemo(() => new Map(notes.map((n) => [n.id, noteListTitle(n)])), [notes]);

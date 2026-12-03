@@ -87,7 +87,6 @@ interface DayCellProps {
   showHolidays?: boolean;
   /** Podgląd notatki po najechaniu na chip (K3.5). */
   previewOf?: (noteId: string) => string | undefined;
-  cellRef?: (el: HTMLDivElement | null) => void;
   /** Zmiana z Grafiku w tym dniu (z godzinami dnia), jeśli jest wpisana. */
   shift?: ShiftType;
   /** Wizyty serwisowe i dostawy z Pracy w tym dniu (tylko odczyt). */
@@ -95,7 +94,7 @@ interface DayCellProps {
 }
 
 /** Podsumowanie Pracy dla czytnika i tytułu: „2 wizyty, 1 dostawa”; `null`, gdy nic nie ma. */
-function DayCellView({ day, month, occurrences, titleOf, selected, focused, onSelect, onActivate, cellRef, shift, study, showHolidays = true, previewOf }: DayCellProps) {
+function DayCellView({ day, month, occurrences, titleOf, selected, focused, onSelect, onActivate, shift, study, showHolidays = true, previewOf }: DayCellProps) {
   // K2.4: przytrzymanie na dotyku (500 ms) otwiera dodawanie na ten dzień. Przeciąganie chipa ma pierwszeństwo.
   const pressTimer = useRef<number | null>(null);
   const pressFired = useRef(false);
@@ -131,7 +130,7 @@ function DayCellView({ day, month, occurrences, titleOf, selected, focused, onSe
 
   return (
     <div
-      ref={(el) => { setNodeRef(el); cellRef?.(el); }}
+      ref={setNodeRef}
       role="gridcell"
       data-day-key={dayKey(day)}
       aria-label={label}

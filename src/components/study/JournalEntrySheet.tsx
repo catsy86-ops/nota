@@ -25,7 +25,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { useDictation } from "@/hooks/useDictation";
 import { addJournalEntry, columnOf, removeJournalEntry, restoreJournalEntry, setSiteGeo, setSiteStages, updateJournalEntry, useSiteDirectory, useStudy, type JournalKind } from "@/lib/study/store";
 import { clearJournalDraft, EMPTY_DRAFT, getJournalDraft, patchJournalDraft, useJournalDraft } from "@/lib/study/draft";
-import { closeJournalSheet, freshEntry, getJournalEditBase, getJournalEditForm, patchJournalEditForm, takeVoiceRequest, useJournalEditForm, useJournalSheet } from "@/lib/study/entrySheet";
+import { closeJournalSheet, getJournalEditBase, getJournalEditForm, markFreshEntry, patchJournalEditForm, takeVoiceRequest, useJournalEditForm, useJournalSheet } from "@/lib/study/entrySheet";
 import { KIND_LABEL, recentSiteTexts, yesterdaySiteText } from "@/lib/study/journalView";
 import { findSiteByName, siteKey } from "@/lib/study/sites";
 import { setSiteSupply, useVan } from "@/lib/study/vanStore";
@@ -192,7 +192,7 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
       textRef.current?.focus();
       return;
     }
-    freshEntry.id = entry.id;
+    markFreshEntry(entry.id);
     rememberSupply();
     haptic("success");
     clearJournalDraft();

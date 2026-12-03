@@ -92,7 +92,8 @@ export function DayTimeline({ showNow = false, occurrences, titleOf, shift, prev
     const box = scrollWithin?.current;
     const line = nowRef.current;
     if (box && line) {
-      box.scrollTop += line.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 2;
+      // Metoda zamiast `scrollTop +=`: element przychodzi w propsach, a React Compiler nie pozwala ich modyfikować.
+      box.scrollBy({ top: line.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 2 });
       return;
     }
     line?.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });

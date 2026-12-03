@@ -105,7 +105,16 @@ export function takeVoiceRequest(): boolean {
 }
 
 /** Id wpisu dodanego przed chwilą (podświetlenie na osi czasu); czytane przy montażu wiersza. */
-export const freshEntry: { id: string | null } = { id: null };
+let freshEntryId: string | null = null;
+
+/** Zapis przez funkcję modułu — komponent nie modyfikuje wartości spoza siebie (react-hooks/immutability). */
+export function markFreshEntry(id: string): void {
+  freshEntryId = id;
+}
+
+export function isFreshEntry(id: string): boolean {
+  return freshEntryId === id;
+}
 
 /** Parametr adresu ze skrótu PWA „Zdjęcie na budowę" (`/praca?zdjecie=1`). */
 export const JOURNAL_PHOTO_PARAM = "zdjecie";

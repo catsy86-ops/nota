@@ -20,15 +20,12 @@ export default tseslint.config(
     },
     rules: {
       ...reactHooks.configs.recommended.rules,
-      // C3 (2026-12-03): plugin 7 dokłada reguły React Compilera. Te z obecnymi zgłoszeniami (179) są wyłączone do
+      // C3 (2026-12-03): plugin 7 dokłada reguły React Compilera. Te z obecnymi zgłoszeniami (165) są wyłączone do
       // osobnego porządku — poprawki zmieniają przepływ efektów i odwołań, więc wymagają testów działu po dziale.
       // Reszta nowych reguł (static-components, use-memo, error-boundaries, set-state-in-render…) już przechodzi.
       "react-hooks/set-state-in-effect": "off",
       "react-hooks/refs": "off",
       "react-hooks/purity": "off",
-      "react-hooks/immutability": "off",
-      "react-hooks/preserve-manual-memoization": "off",
-      "react-hooks/globals": "off",
       "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
       "@typescript-eslint/no-unused-vars": ["warn", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
       // BOM przesunięty przez wstawioną linię do środka pliku zatrzymał CI na dobę (23.11); żaden plik go nie ma.

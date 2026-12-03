@@ -43,7 +43,7 @@ export function SiteExtraWorksPanel({ site, journal }: { site: SiteInfo; journal
   }
 
   function sms(w: ExtraWork) {
-    window.location.href = generateSMSLink(extraWorkSms(site.name, w), site.phone ?? "");
+    window.location.assign(generateSMSLink(extraWorkSms(site.name, w), site.phone ?? ""));
     setSmsSent(w.id);
   }
 

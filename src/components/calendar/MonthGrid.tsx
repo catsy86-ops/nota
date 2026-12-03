@@ -55,22 +55,8 @@ interface MonthGridProps {
 }
 
 export function MonthGrid({ month, byDay, titleOf, shiftOf, studyOf, selectedDay, onSelectDay, onActivateDay, onEditShift, onMonthChange, showHolidays = true, previewOf }: MonthGridProps) {
-  const cellRefs = useRef(new Map<string, HTMLDivElement>());
-  // Ta sama funkcja dla tego samego dnia: nowa przy każdym renderze unieważniałaby `memo(DayCell)`.
-  const cellRefFor = useMemo(() => {
-    const callbacks = new Map<string, (el: HTMLDivElement | null) => void>();
-    return (key: string) => {
-      let ref = callbacks.get(key);
-      if (!ref) {
-        ref = (el) => {
-          if (el) cellRefs.current.set(key, el);
-          else cellRefs.current.delete(key);
-        };
-        callbacks.set(key, ref);
-      }
-      return ref;
-    };
-  }, []);
+  // Komórkę do fokusu szukamy po `data-day-key` w siatce — bez mapy referencji wypełnianej w trakcie renderu.
+  const gridRef = useRef<HTMLDivElement>(null);
   // Fokus przenosimy dopiero po tym, jak użytkownik ruszył klawiaturą —
   // inaczej samo wejście w widok przeskakiwałoby stronę do siatki.
   const shouldFocus = useRef(false);
@@ -90,7 +76,7 @@ export function MonthGrid({ month, byDay, titleOf, shiftOf, studyOf, selectedDay
   useEffect(() => {
     if (!shouldFocus.current) return;
     shouldFocus.current = false;
-    cellRefs.current.get(dayKey(selectedDay))?.focus();
+    gridRef.current?.querySelector<HTMLElement>(`[data-day-key="${dayKey(selectedDay)}"]`)?.focus();
   }, [selectedDay, month]);
 
   function move(to: Date) {
@@ -156,6 +142,7 @@ export function MonthGrid({ month, byDay, titleOf, shiftOf, studyOf, selectedDay
 
   return (
     <div
+      ref={gridRef}
       role="grid"
       aria-label={`Kalendarz przypomnień, ${format(month, "LLLL yyyy", { locale: pl })}`}
       onKeyDown={onKeyDown}
@@ -195,7 +182,6 @@ export function MonthGrid({ month, byDay, titleOf, shiftOf, studyOf, selectedDay
                   focused={isSameDay(day, selectedDay)}
                   onSelect={onSelectDay}
                   onActivate={onActivateDay}
-                  cellRef={cellRefFor(key)}
                 />
               );
             })}

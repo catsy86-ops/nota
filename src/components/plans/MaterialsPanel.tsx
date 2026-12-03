@@ -158,14 +158,18 @@ function SendToSiteDialog({ open, onOpenChange, items, defaultSite, planName }: 
   const [siteId, setSiteId] = useState(defaultSite ?? "");
 
   // Lista budów wczytywana przy każdym otwarciu (mogły dojść nowe).
-  useEffect(() => { if (open) void load(); }, [open]);
-
-  async function load() {
-    const { getStudy, siteDirectoryOf } = await import("@/lib/study/store");
-    const list = siteDirectoryOf(getStudy()).filter((s) => s.archived === undefined).map((s) => ({ id: s.id, name: s.name }));
-    setSites(list);
-    setSiteId((cur) => cur || list[0]?.id || "");
-  }
+  useEffect(() => {
+    if (!open) return;
+    let live = true;
+    void (async () => {
+      const { getStudy, siteDirectoryOf } = await import("@/lib/study/store");
+      if (!live) return;
+      const list = siteDirectoryOf(getStudy()).filter((s) => s.archived === undefined).map((s) => ({ id: s.id, name: s.name }));
+      setSites(list);
+      setSiteId((cur) => cur || list[0]?.id || "");
+    })();
+    return () => { live = false; };
+  }, [open]);
 
   async function send() {
     const { getStudy, siteDirectoryOf, setSiteShortages } = await import("@/lib/study/store");

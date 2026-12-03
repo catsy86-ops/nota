@@ -23,3 +23,11 @@ if (typeof globalThis.ResizeObserver === "undefined") {
     disconnect() {}
   } as unknown as typeof ResizeObserver;
 }
+
+// jsdom nie ma `Element.scrollBy` (przeglądarki tak); oś dnia przewija się nim do linii „teraz”.
+if (typeof Element.prototype.scrollBy !== "function") {
+  Element.prototype.scrollBy = function scrollBy(this: Element, opts?: ScrollToOptions | number, y?: number) {
+    const top = typeof opts === "number" ? (y ?? 0) : (opts?.top ?? 0);
+    this.scrollTop += top;
+  } as Element["scrollBy"];
+}

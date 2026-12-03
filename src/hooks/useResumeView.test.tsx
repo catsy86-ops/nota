@@ -3,6 +3,7 @@
  * zmienia się przy każdej zmianie adresu — każde wejście na „/” (dolne menu → Notatki) przenosiło do ostatniego działu.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useEffect } from "react";
 import { act, render } from "@testing-library/react";
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { useResumeView } from "./useResumeView";
@@ -13,8 +14,12 @@ let go: (to: string) => void = () => {};
 function Probe() {
   const navigate = useNavigate();
   useResumeView(navigate);
-  path = useLocation().pathname;
-  go = (to) => navigate(to);
+  const { pathname } = useLocation();
+  // Zapis na zewnątrz w efekcie, nie w renderze (reguła react-hooks/globals).
+  useEffect(() => {
+    path = pathname;
+    go = (to) => navigate(to);
+  });
   return null;
 }
 

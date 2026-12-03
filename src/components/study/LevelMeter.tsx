@@ -59,6 +59,9 @@ export function LevelMeter({ open, onOpenChange, onSelect }: LevelMeterProps) {
     return () => { window.removeEventListener("deviceorientation", onEvent); window.clearTimeout(timer); };
   }
 
+  // Nasłuch włączony przyciskiem (iOS: zgoda na czujnik) — zwalniany przy zamknięciu okna i odmontowaniu.
+  const stopRef = useRef<(() => void) | null>(null);
+  useEffect(() => () => stopRef.current?.(), []);
   useEffect(() => {
     if (!open) return;
     setRaw(null);
@@ -74,8 +77,6 @@ export function LevelMeter({ open, onOpenChange, onSelect }: LevelMeterProps) {
     // Zależności: `listen` zależy tylko od stanu lokalnego.
   }, [open]);
 
-  const stopRef = useRef<(() => void) | null>(null);
-  useEffect(() => () => stopRef.current?.(), []);
 
   async function enable() {
     try {
