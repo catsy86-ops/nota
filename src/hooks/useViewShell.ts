@@ -46,19 +46,20 @@ export function useViewShell(route: Route) {
   const [search, setSearch] = useState(route.search);
   const navigationType = useNavigationType();
   const navigate = useNavigate();
-  useEffect(() => {
+  // „Wstecz/dalej” wlewa adres do pola — korekta w renderze (poprzedni stan adresu w stanie), nie w efekcie.
+  const routeKey = `${navigationType}|${route.search}`;
+  const [seenRouteKey, setSeenRouteKey] = useState(routeKey);
+  if (seenRouteKey !== routeKey) {
+    setSeenRouteKey(routeKey);
     if (navigationType === "POP") setSearch(route.search);
-  }, [route.search, navigationType]);
+  }
   // Pole dostaje każdy znak od razu; filtrowanie kart i adres idą odroczonym
   // renderem, który React przerywa przy kolejnym znaku — pisanie nie czeka na 150 kart.
   const deferredSearch = useDeferredValue(search);
   // Plan 3.5: Grafik i Praca zostają zamontowane po wyjściu (`Activity` hidden), więc powrót
   // zachowuje ich stan i nie przerysowuje. Tylko te dwa działy — pamięć na telefonie.
   const [keptViews, setKeptViews] = useState<View[]>([]);
-  useEffect(() => {
-    if (view !== "shifts" && view !== "study") return;
-    setKeptViews((prev) => (prev.includes(view) ? prev : [...prev, view]));
-  }, [view]);
+  if ((view === "shifts" || view === "study") && !keptViews.includes(view)) setKeptViews([...keptViews, view]);
   const setRouteSearch = route.setSearch;
   useEffect(() => {
     if (deferredSearch !== parseViewRoute(window.location.pathname, window.location.search).search) setRouteSearch(deferredSearch);

@@ -6,8 +6,13 @@ import { useLatestRef } from "@/hooks/useLatestRef";
 /** A2.2: stan `Index` wyniesiony z komponentu (mapa w `docs/index-mapa.md`). */
 /** Pasek boczny: na komputerze otwarty, na telefonie zamknięty — od startu (bez wjazdu po montażu) i przy zmianie szerokości. */
 export function useSidebarOpen(isMobile: boolean) {
-  const [open, setOpen] = useState(() => typeof window !== "undefined" && window.innerWidth >= 768);
-  useEffect(() => { setOpen(!isMobile); }, [isMobile]);
+  // `isMobile` z `useSyncExternalStore` jest prawdziwy od pierwszego renderu; zmiana szerokości przestawia panel w renderze.
+  const [open, setOpen] = useState(!isMobile);
+  const [seenMobile, setSeenMobile] = useState(isMobile);
+  if (seenMobile !== isMobile) {
+    setSeenMobile(isMobile);
+    setOpen(!isMobile);
+  }
   return [open, setOpen] as const;
 }
 

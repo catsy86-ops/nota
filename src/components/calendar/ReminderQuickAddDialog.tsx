@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { format } from "date-fns";
 import { pl } from "date-fns/locale";
 import { Repeat, Trash, StickyNote, Plus, Bell, SkipForward, X } from "lucide-react";
@@ -91,9 +91,13 @@ export function ReminderQuickAddDialog({
   const isEdit = !!edit;
 
   // Dialog zostaje zamontowany: przy każdym otwarciu na nowy dzień godzina startowa liczy się od nowa.
-  useEffect(() => {
+  const timeKey = `${open}|${day.getTime()}|${edit ? "e" : ""}`;
+  // Otwarcie albo inny dzień ustawia domyślną godzinę. Korekta w renderze (poprzedni klucz w stanie), nie setState w efekcie (react-hooks/set-state-in-effect).
+  const [seenTimeKey, setSeenTimeKey] = useState(timeKey);
+  if (seenTimeKey !== timeKey) {
+    setSeenTimeKey(timeKey);
     if (open && !edit) setTime(defaultReminderTimeFor(day));
-  }, [open, day, edit]);
+  }
 
   /**
    * Język naturalny bierzemy z **początku** wpisu: „jutro zadzwonić do Ani”

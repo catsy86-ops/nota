@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { setTrainingEquipment, useTrainingEquipment } from "@/lib/training/store";
@@ -11,9 +11,12 @@ export function EquipmentForm() {
   const equipment = useTrainingEquipment();
   const [kg, setKg] = useState(equipment.dumbbellMaxKg !== undefined ? String(equipment.dumbbellMaxKg) : "");
   // L4: pole nadąża za zmianą z innego urządzenia (nie tylko za pierwszym renderem).
-  useEffect(() => {
+  // Zmiana zapisanego maksimum odświeża pole. Korekta w renderze (poprzedni klucz w stanie), nie setState w efekcie (react-hooks/set-state-in-effect).
+  const [shownMax, setShownMax] = useState(equipment.dumbbellMaxKg);
+  if (shownMax !== equipment.dumbbellMaxKg) {
+    setShownMax(equipment.dumbbellMaxKg);
     setKg(equipment.dumbbellMaxKg !== undefined ? String(equipment.dumbbellMaxKg) : "");
-  }, [equipment.dumbbellMaxKg]);
+  }
   const value = parseKg(kg);
   return (
     <form

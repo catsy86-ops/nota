@@ -120,7 +120,8 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
   // Każda analiza ma własny stos „Cofnij”.
   useEffect(() => { clearPlansUndo(); }, [pid]);
   // Trasa usunięta (np. „Cofnij” albo drugie urządzenie) — zaznaczenie znika.
-  useEffect(() => { if (selectedId && !routes.some((r) => r.id === selectedId)) setSelectedId(null); }, [routes, selectedId]);
+  // Zaznaczenie znikniętej trasy/symbolu czyszczone w renderze, nie w efekcie (react-hooks/set-state-in-effect).
+  if (selectedId && !routes.some((r) => r.id === selectedId)) setSelectedId(null);
 
   const shownRoutes = useMemo(
     () => (drag && selectedId ? routes.map((r) => (r.id === selectedId ? { ...r, pts: drag.pts } : r)) : routes),
@@ -128,7 +129,7 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
   );
   const selected = routes.find((r) => r.id === selectedId) ?? null;
   const selectedSymbol = plan.symbols.find((s) => s.id === selectedSymbolId) ?? null;
-  useEffect(() => { if (selectedSymbolId && !plan.symbols.some((s) => s.id === selectedSymbolId)) setSelectedSymbolId(null); }, [plan.symbols, selectedSymbolId]);
+  if (selectedSymbolId && !plan.symbols.some((s) => s.id === selectedSymbolId)) setSelectedSymbolId(null);
 
   const switchMode = useCallback((m: EditorMode) => {
     setMode(m);

@@ -1,6 +1,6 @@
 import { money } from "@/lib/study/billing";
 import { contextMenuTrigger } from "@/hooks/useContextMenu";
-import { lazy, memo, Suspense, useEffect, useState } from "react";
+import { lazy, memo, Suspense, useState } from "react";
 import { Check, CircleCheck, CloudSun, Cylinder, Flag, Gauge, MapPin, Mic, Package, Play, Ruler, Wrench } from "lucide-react";
 import { fittingsLine } from "@/lib/study/fittings";
 import { pipesLine } from "@/lib/study/pipes";
@@ -221,7 +221,13 @@ function JournalItemRow({ entry: e, total, stage, onPractice, onTopic, onZoom }:
  */
 function SolutionLine({ entry: e, editing, onEditing }: { entry: JournalEntry; editing: boolean; onEditing: (v: boolean) => void }) {
   const [text, setText] = useState(e.solution ?? "");
-  useEffect(() => { if (editing) setText(e.solution ?? ""); }, [editing, e.solution]);
+  const solutionKey = `${editing}|${e.solution ?? ""}`;
+  // Wejście w edycję wstawia zapisane rozwiązanie — korekta w renderze (poprzedni klucz w stanie), nie setState w efekcie.
+  const [seenSolutionKey, setSeenSolutionKey] = useState(solutionKey);
+  if (seenSolutionKey !== solutionKey) {
+    setSeenSolutionKey(solutionKey);
+    if (editing) setText(e.solution ?? "");
+  }
 
   if (editing) {
     return (

@@ -55,7 +55,13 @@ function EndDayBody({ onOpenChange, journal, wholesaleCount, onHours, onReport, 
   const Icon = step.icon;
   const [reading, setReading] = useState(false);
   // Zmiana kroku i zamknięcie arkusza ucinają czytanie.
-  useEffect(() => { setReading(false); stopSpeaking(); }, [index]);
+  // Następny krok przerywa czytanie — korekta w renderze (poprzedni klucz w stanie), nie setState w efekcie.
+  const [seenIndex, setSeenIndex] = useState(index);
+  if (seenIndex !== index) {
+    setSeenIndex(index);
+    setReading(false);
+  }
+  useEffect(() => { stopSpeaking(); }, [index]);
   useEffect(() => stopSpeaking, []);
 
   async function backup() {

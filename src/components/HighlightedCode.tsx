@@ -7,9 +7,15 @@ import type { CodeSpan } from "@/lib/codeHighlight";
  */
 export function HighlightedCode({ code, language }: { code: string; language: string }) {
   const [spans, setSpans] = useState<CodeSpan[] | null>(null);
+  // Inny kod albo język: zwykły tekst do czasu kolorowania. // Korekta w renderze (poprzedni klucz w stanie), nie setState w efekcie (react-hooks/set-state-in-effect).
+  const codeKey = `${language}|${code}`;
+  const [shownKey, setShownKey] = useState(codeKey);
+  if (shownKey !== codeKey) {
+    setShownKey(codeKey);
+    setSpans(null);
+  }
   useEffect(() => {
     let alive = true;
-    setSpans(null);
     import("@/lib/codeHighlight")
       .then((m) => m.highlightCode(code, language))
       .then((s) => { if (alive) setSpans(s); })

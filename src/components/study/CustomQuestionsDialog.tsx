@@ -1,5 +1,5 @@
 import { readTextFile } from "@/lib/readTextFile";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -72,12 +72,16 @@ export function CustomQuestionsDialog({ open, onOpenChange, prefill }: { open: b
   const cancelEdit = () => { setEditingId(null); setError(null); setDraft(EMPTY(TOPICS[0].id)); };
 
   // Szkic z problemu: pytanie i poprawna odpowiedź od razu, błędne do uzupełnienia.
-  useEffect(() => {
-    if (!prefill) return;
-    setEditingId(null);
-    setError(null);
-    setDraft({ ...EMPTY(prefill.topic && TOPICS.some((t) => t.id === prefill.topic) ? prefill.topic : TOPICS[0].id), question: prefill.question, correct: prefill.correct });
-  }, [prefill]);
+  // Nowe dane do wypełnienia ustawiają formularz — korekta w renderze (poprzedni klucz w stanie), nie setState w efekcie.
+  const [seenPrefill, setSeenPrefill] = useState<typeof prefill | undefined>(undefined);
+  if (seenPrefill !== prefill) {
+    setSeenPrefill(prefill);
+    if (prefill) {
+      setEditingId(null);
+      setError(null);
+      setDraft({ ...EMPTY(prefill.topic && TOPICS.some((t) => t.id === prefill.topic) ? prefill.topic : TOPICS[0].id), question: prefill.question, correct: prefill.correct });
+    }
+  }
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => {
     setDraft((d) => ({ ...d, [key]: value }));

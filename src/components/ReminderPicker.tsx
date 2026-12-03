@@ -177,6 +177,7 @@ export function ReminderPicker({ reminder, reminderRepeat, reminderRule, reminde
 
   useEffect(() => {
     if (!saveAfterTyping) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- zapis po wpisaniu daty: łańcuch zdarzeń kończy się w efekcie, gdy znany jest wyliczony termin
     setSaveAfterTyping(false);
     if (timestamp === null || untilTooEarly) return;
     requestNotificationPermissionOnIntent();

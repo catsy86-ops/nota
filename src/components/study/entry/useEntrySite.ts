@@ -31,6 +31,7 @@ export function useEntrySite({ site, studySite, isEdit, recentSites, reset, getF
     const pending = pendingSite.current;
     pendingSite.current = null;
     if (pending && !pending.edit) setSite(pending.text);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- odczyt szkicu budowy z refa możliwy tylko poza renderem
     setEditingSite(false);
   }, [reset]);
 

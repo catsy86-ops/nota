@@ -40,9 +40,12 @@ export function RecentActionsPanel({ open, onOpenChange, onOpenNote }: Props) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | ActionKind>("all");
 
-  useEffect(() => {
+  // Zamknięcie czyści wyszukiwanie i filtr. // Korekta w renderze (poprzedni klucz w stanie), nie setState w efekcie (react-hooks/set-state-in-effect).
+  const [wasOpen, setWasOpen] = useState(open);
+  if (wasOpen !== open) {
+    setWasOpen(open);
     if (!open) { setQuery(""); setFilter("all"); }
-  }, [open]);
+  }
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();

@@ -25,6 +25,7 @@ export function AISummary({ open, onOpenChange, text, onSelect }: AISummaryProps
   useEffect(() => {
     if (!open || !text.trim()) return;
     if (!hasAISummarizer()) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- start podsumowania (zewnętrzne API przeglądarki): stan „ładuję” albo „nieobsługiwane”
       setSupported(false);
       return;
     }

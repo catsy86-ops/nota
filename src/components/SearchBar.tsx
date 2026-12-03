@@ -61,7 +61,13 @@ export function SearchBar({ value: externalValue, onChange, className }: SearchB
   const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => { if (saving) nameRef.current?.focus(); }, [saving]);
-  useEffect(() => { setActive(-1); setDismissed(false); }, [value]);
+  // Nowy tekst: bez zaznaczonej podpowiedzi, lista znów widoczna. // Korekta w renderze (poprzedni klucz w stanie), nie setState w efekcie (react-hooks/set-state-in-effect).
+  const [seenValue, setSeenValue] = useState(value);
+  if (seenValue !== value) {
+    setSeenValue(value);
+    setActive(-1);
+    setDismissed(false);
+  }
 
   const folderNames = useMemo(() => [...new Set(folders.map((f) => f.name))], [folders]);
   // Wspólna historia z paletą poleceń (`recentSearches.ts`); odświeżana przy wejściu w pole.

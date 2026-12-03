@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { PenLine } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -29,12 +29,16 @@ export function SiteSignatureDialog({ site, open, onOpenChange }: { site: SiteIn
   const signing = !current || redo;
 
   // Każde otwarcie zaczyna od czystego pola; imię podpowiada inwestor z karty (albo poprzedni podpisujący).
-  useEffect(() => {
-    if (!open) return;
-    setRedo(false);
-    setEmpty(true);
-    setName(current?.name || site.investor);
-  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps -- tylko przy otwarciu
+  // Tylko przy otwarciu — korekta w renderze (poprzedni klucz w stanie), nie setState w efekcie.
+  const [wasOpen, setWasOpen] = useState(false);
+  if (wasOpen !== open) {
+    setWasOpen(open);
+    if (open) {
+      setRedo(false);
+      setEmpty(true);
+      setName(current?.name || site.investor);
+    }
+  }
 
   const onPadChange = useCallback((e: boolean) => setEmpty(e), []);
 

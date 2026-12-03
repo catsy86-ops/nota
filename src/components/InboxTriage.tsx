@@ -1,5 +1,5 @@
 import { cardVariant } from "@/components/ui/card";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Archive, Bell, Clock, PencilLine, Plus, RotateCcw, Trash } from "lucide-react";
 import { m } from "framer-motion";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -92,26 +92,31 @@ export function InboxTriage({ open, onOpenChange, onOpenNote }: InboxTriageProps
   const newLabel = cleanQ && !hasExact(chips, cleanQ, "label") ? cleanQ : null;
 
   // Kolejka i stos cofania liczone przy każdym otwarciu (rodzic otwiera okno ustawiając `open`).
-  useEffect(() => {
-    if (!open) return;
-    setQueue(notes.filter(isInboxNote));
-    setIndex(0);
-    setUndoStack([]);
-    setOrder(new Map(rankTriageChips(baseChips, notes).map((c, i) => [chipKey(c), i])));
-    // Tylko przy otwarciu: zmiany notatek w trakcie porządkowania nie przebudowują kolejki.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  // Tylko przy otwarciu: zmiany notatek w trakcie porządkowania nie przebudowują kolejki. // Korekta w renderze (poprzedni klucz w stanie), nie setState w efekcie (react-hooks/set-state-in-effect).
+  const [wasOpen, setWasOpen] = useState(false);
+  if (wasOpen !== open) {
+    setWasOpen(open);
+    if (open) {
+      setQueue(notes.filter(isInboxNote));
+      setIndex(0);
+      setUndoStack([]);
+      setOrder(new Map(rankTriageChips(baseChips, notes).map((c, i) => [chipKey(c), i])));
+    }
+  }
 
   const current = queue[index];
   const done = queue.length > 0 && index >= queue.length;
   const position = Math.min(index + 1, queue.length);
 
   // Filtr i panel terminu dotyczą jednej notatki — przy następnej zaczynamy od czysta.
-  useEffect(() => {
+  // Następna notatka: czyste wyszukiwanie i zwinięte pola. // Korekta w renderze (poprzedni klucz w stanie), nie setState w efekcie (react-hooks/set-state-in-effect).
+  const [seenIndex, setSeenIndex] = useState(index);
+  if (seenIndex !== index) {
+    setSeenIndex(index);
     setQuery("");
     setShowAll(false);
     setReminderOpen(false);
-  }, [index]);
+  }
 
   function advance(undo: () => void) {
     setUndoStack((s) => [...s, { undo, index }]);

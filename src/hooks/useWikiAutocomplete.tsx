@@ -66,7 +66,12 @@ export function useWikiAutocomplete({ textareaRef, value, onChange, titles, excl
   useEffect(() => { refresh(); }, [value, refresh]);
   // Nowe zapytanie = nowa lista, zaznaczenie wraca na pierwszą pozycję.
   const queryKey = open ? `${open.q.start}:${open.q.query}` : "";
-  useEffect(() => { setActive(0); }, [queryKey]);
+  // Nowe zapytanie = zaznaczenie na pierwszej pozycji; korekta w renderze (poprzedni klucz w stanie), nie w efekcie.
+  const [activeKey, setActiveKey] = useState(queryKey);
+  if (activeKey !== queryKey) {
+    setActiveKey(queryKey);
+    setActive(0);
+  }
 
   const query = open?.q.query ?? null;
   const kind = open?.kind ?? null;

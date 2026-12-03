@@ -187,6 +187,7 @@ function StudyScreen() {
     const fromOldPath = location.pathname.replace(/\/+$/, "") === "/plany";
     const wantsPlans = fromOldPath || params.get(STUDY_TAB_PARAM) === PLANS_TAB_VALUE || params.has(PLAN_PARAM);
     if (!wantsPlans || !plansShown) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- żądanie z adresu albo z innego modułu; zmiana zakładki zapisuje wybór (localStorage), więc nie w renderze
     setTabState("plans");
     writeStudyTab("plans");
     if (!fromOldPath && !params.has(STUDY_TAB_PARAM)) return;
@@ -200,6 +201,7 @@ function StudyScreen() {
     const params = new URLSearchParams(location.search);
     if (params.get(STUDY_TAB_PARAM) !== CLIENTS_TAB_VALUE) return;
     const id = params.get(CLIENT_PARAM);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- żądanie z adresu albo z innego modułu; zmiana zakładki zapisuje wybór (localStorage), więc nie w renderze
     setTabState("clients");
     writeStudyTab("clients");
     if (id) setClientRequest(id);
@@ -232,6 +234,7 @@ function StudyScreen() {
     params.delete(STUDY_TOPIC_PARAM);
     const rest = params.toString();
     window.history.replaceState(window.history.state, "", window.location.pathname + (rest ? `?${rest}` : ""));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- żądanie z adresu albo z innego modułu; zmiana zakładki zapisuje wybór (localStorage), więc nie w renderze
     if (TOPICS.some((t) => t.id === topic)) practice(topic);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // „Powtórz” z karty na stronie „Dziś” (`/praca?powtorka=1`): od razu quiz „Na dziś”.
@@ -241,6 +244,7 @@ function StudyScreen() {
     params.delete(STUDY_DUE_PARAM);
     const rest = params.toString();
     window.history.replaceState(window.history.state, "", window.location.pathname + (rest ? `?${rest}` : ""));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- żądanie z adresu albo z innego modułu; zmiana zakładki zapisuje wybór (localStorage), więc nie w renderze
     setScope({ kind: "due" });
     setRun((n) => n + 1);
     setTab("quiz");
@@ -251,6 +255,7 @@ function StudyScreen() {
 
   // Arkusz wpisu otwierany z zewnątrz („+” w dolnym pasku, skrót z ekranu głównego) pokazuje też listę wpisów pod spodem.
   const sheet = useJournalSheet();
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- żądanie z adresu albo z innego modułu; zmiana zakładki zapisuje wybór (localStorage), więc nie w renderze
   useEffect(() => { if (sheet.open) setTab("journal"); }, [sheet.open]);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -268,6 +273,7 @@ function StudyScreen() {
       const siteId = readSiteParam();
       if (siteId) {
         requestCardSection(sectionReq);
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- żądanie z adresu albo z innego modułu; zmiana zakładki zapisuje wybór (localStorage), więc nie w renderze
         openCard(siteId);
       }
       params.delete(CARD_SECTION_PARAM);
@@ -277,6 +283,7 @@ function StudyScreen() {
   }, []);
   // Raport dnia z przypomnienia (dymek albo powiadomienie `?raport=dzis`): Dziennik otworzy okno raportu.
   const reportRequested = useJournalReportRequest();
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- żądanie z adresu albo z innego modułu; zmiana zakładki zapisuje wybór (localStorage), więc nie w renderze
   useEffect(() => { if (reportRequested) setTab("journal"); }, [reportRequested]);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -288,6 +295,7 @@ function StudyScreen() {
     requestJournalReport(req);
   }, []);
   // Link do karty budowy (`?budowa=`) ma otworzyć Dziennik, bo tam leży karta.
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- żądanie z adresu albo z innego modułu; zmiana zakładki zapisuje wybór (localStorage), więc nie w renderze
   useEffect(() => { if (readSiteParam() !== null) setTab("journal"); }, []);
   // Wyjście z Nauki zamyka arkusz — inaczej otworzyłby się sam przy powrocie.
   useEffect(() => closeJournalSheet, []);

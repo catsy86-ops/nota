@@ -22,7 +22,14 @@ export function useSelection({
   const selectionMode = selectedIds.size > 0;
 
   // Reset selection whenever the view or active label/folder changes.
-  useEffect(() => { setSelectedIds(new Set()); lastSelectedRef.current = null; }, [view, activeLabel, activeFolder]);
+  // Zmiana widoku albo etykiety/folderu czyści zaznaczenie — stan w renderze (poprzedni klucz w stanie), ref w efekcie.
+  const scope = `${view}|${activeLabel ?? ""}|${activeFolder ?? ""}`;
+  const [selectionScope, setSelectionScope] = useState(scope);
+  if (selectionScope !== scope) {
+    setSelectionScope(scope);
+    setSelectedIds(new Set());
+  }
+  useEffect(() => { lastSelectedRef.current = null; }, [scope]);
 
   const clearSelection = useCallback(() => { setSelectedIds(new Set()); lastSelectedRef.current = null; }, []);
 

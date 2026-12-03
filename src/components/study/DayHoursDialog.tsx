@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { evenShare } from "@/lib/study/siteHours";
 import { Clock } from "lucide-react";
 import { toast } from "sonner";
@@ -68,13 +68,15 @@ function DayHoursBody({ day, label, siteId, onOpenChange }: { day: string; label
     ...extras.filter((id) => !known.has(id)).map((id) => ({ siteId: id, site: dir.find((x) => x.id === id)?.name ?? id, minutes: null, set: false, extra: true })),
   ];
   const addable = dir.filter((x) => x.archived === undefined && !rows.some((r) => r.siteId === x.id));
-  const [values, setValues] = useState<Record<string, string>>({});
+  const startValues = () => Object.fromEntries(rows.map((s) => [s.siteId, s.set ? formatHoursShort(s.minutes ?? 0) : presence(s.siteId)]));
+  const [values, setValues] = useState<Record<string, string>>(startValues);
 
-  useEffect(() => {
-    setValues(Object.fromEntries(rows.map((s) => [s.siteId, s.set ? formatHoursShort(s.minutes ?? 0) : presence(s.siteId)])));
-    // Tylko przy zmianie dnia — zmiana z drugiego telefonu nie kasuje wpisywanych liczb.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [current]);
+  // Tylko przy zmianie dnia (zmiana z drugiego telefonu nie kasuje wpisywanych liczb) — korekta w renderze (poprzedni klucz w stanie), nie setState w efekcie.
+  const [shownDay, setShownDay] = useState(current);
+  if (shownDay !== current) {
+    setShownDay(current);
+    setValues(startValues());
+  }
 
   const parsed = Object.fromEntries(rows.map((s) => [s.siteId, parseHours(values[s.siteId] ?? "")]));
   const bad = rows.filter((s) => parsed[s.siteId] === null).map((s) => s.siteId);

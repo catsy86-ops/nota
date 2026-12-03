@@ -142,8 +142,14 @@ export function DrawingCanvas({ open, onOpenChange, onSave, initialImage }: Draw
   const [bg, setBg] = useState<HTMLImageElement | null>(null);
 
   // Tło wczytywane raz na otwarcie, nie przy każdej kresce.
-  useEffect(() => {
+  // Nowe tło: // Korekta w renderze (poprzedni klucz w stanie), nie setState w efekcie (react-hooks/set-state-in-effect).
+  const bgKey = `${open}|${initialImage ?? ""}`;
+  const [shownBgKey, setShownBgKey] = useState(bgKey);
+  if (shownBgKey !== bgKey) {
+    setShownBgKey(bgKey);
     setBg(null);
+  }
+  useEffect(() => {
     if (!open || !initialImage) return;
     let alive = true;
     const img = new Image();
@@ -194,7 +200,10 @@ export function DrawingCanvas({ open, onOpenChange, onSave, initialImage }: Draw
   }, [redraw, open]);
 
   // Reset on open
-  useEffect(() => {
+  // Każde otwarcie zaczyna od czystej kartki. // Korekta w renderze (poprzedni klucz w stanie), nie setState w efekcie (react-hooks/set-state-in-effect).
+  const [wasOpen, setWasOpen] = useState(open);
+  if (wasOpen !== open) {
+    setWasOpen(open);
     if (open) {
       setStrokes([]);
       setCurrentStroke(null);
@@ -202,7 +211,7 @@ export function DrawingCanvas({ open, onOpenChange, onSave, initialImage }: Draw
       setColor(COLORS[0]);
       setStrokeWidth(3);
     }
-  }, [open]);
+  }
 
   function toPoint(e: { clientX: number; clientY: number; pressure: number }): Point | null {
     const canvas = canvasRef.current;

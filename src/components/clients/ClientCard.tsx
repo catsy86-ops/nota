@@ -76,7 +76,8 @@ export function ClientCard({ client, siteIds, onClose, onOpenSite, onOpenDebts }
   const open = !!client;
   // Karta zostaje na ekranie z ostatnimi danymi, gdy klient zniknie (usunięty tu albo na drugim urządzeniu).
   const [last, setLast] = useState<Client | undefined>(client);
-  useEffect(() => { if (client) setLast(client); }, [client]);
+  // Ostatni pokazany klient zostaje na czas animacji zamknięcia — korekta w renderze, nie w efekcie.
+  if (client && client !== last) setLast(client);
   const c = client ?? last;
   const all = useClients();
   const dir = useSiteDirectory();

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { ListChecks } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SortedStamp } from "@/components/SortedStamp";
@@ -14,14 +14,14 @@ import { useIsMobile } from "@/hooks/use-mobile";
  * (do wyjścia z widoku — komponent montuje się tylko w Skrzynce).
  */
 export function InboxBar({ count, onTriage }: { count: number; onTriage: () => void }) {
-  const prev = useRef(count);
   const mobile = useIsMobile();
+  // Pieczątka „posprzątane” tylko po zejściu do zera w tym widoku — poprzedni licznik w stanie, korekta w renderze.
+  const [prevCount, setPrevCount] = useState(count);
   const [sorted, setSorted] = useState(false);
-  useEffect(() => {
-    if (prev.current > 0 && count === 0) setSorted(true);
-    if (count > 0) setSorted(false);
-    prev.current = count;
-  }, [count]);
+  if (prevCount !== count) {
+    setPrevCount(count);
+    setSorted(prevCount > 0 && count === 0);
+  }
 
   if (count === 0) return sorted ? <SortedStamp className="self-start" /> : null;
   const triage = (

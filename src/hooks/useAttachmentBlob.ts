@@ -10,12 +10,16 @@ type AttachmentBlobState = "loading" | "present" | "missing";
  */
 export function useAttachmentBlob(hash: string): AttachmentBlobState {
   const [state, setState] = useState<AttachmentBlobState>(() => (imageStore.has(hash) ? "present" : "loading"));
+  // Inny plik: stan startowy ustawiony w renderze (poprzedni hash w stanie), nie w efekcie.
+  const [shownHash, setShownHash] = useState(hash);
+  if (shownHash !== hash) {
+    setShownHash(hash);
+    setState(imageStore.has(hash) ? "present" : "loading");
+  }
 
   useEffect(() => {
     let cancelled = false;
-    if (imageStore.has(hash)) setState("present");
-    else {
-      setState("loading");
+    if (!imageStore.has(hash)) {
       void imageStore.load().then(() => { if (!cancelled) setState(imageStore.has(hash) ? "present" : "missing"); });
     }
     const off = imageStore.onAdded((h) => { if (h === hash && !cancelled) setState("present"); });

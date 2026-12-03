@@ -1,5 +1,5 @@
 import { cardVariant } from "@/components/ui/card";
-import { lazy, Suspense, useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { lazy, Suspense, useId, useMemo, useState, type ReactNode } from "react";
 import { SectionCard } from "@/components/ui/section-card";
 import { Stat as UiStat } from "@/components/ui/stat";
 import { MissingHint } from "@/components/ui/missing-hint";
@@ -442,7 +442,13 @@ function parseMoneyInput(text: string): number {
 function PaySlipPanel({ monthKey, estimate, paid, facts }: { monthKey: string; estimate: number; paid: number; facts: PayslipFacts }) {
   const shown = (v: number) => (v > 0 ? String(v).replace(".", ",") : "");
   const [draft, setDraft] = useState(shown(paid));
-  useEffect(() => setDraft(shown(paid)), [paid, monthKey]);
+  const paidKey = `${monthKey}|${paid ?? ""}`;
+  // Inny miesiąc albo zapisana kwota odświeża pole. Korekta w renderze (poprzedni klucz w stanie), nie setState w efekcie (react-hooks/set-state-in-effect).
+  const [shownPaid, setShownPaid] = useState(paidKey);
+  if (shownPaid !== paidKey) {
+    setShownPaid(paidKey);
+    setDraft(shown(paid));
+  }
   const cmp = comparePayslip(estimate, paid, facts);
   const save = () => {
     if (draft.trim() === "") { setPaidGross(monthKey, 0); return; }

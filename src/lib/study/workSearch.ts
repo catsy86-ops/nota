@@ -83,8 +83,10 @@ export function useWorkSearch(query: string, dir: readonly SiteInfo[], journal: 
   const active = query.trim() !== "";
   const prepared = useMemo(() => (active ? workDocs(dir, journal) : null), [active, dir, journal]);
   const [found, setFound] = useState<WorkHit[]>([]);
+  // Puste zapytanie czyści stare trafienia w renderze (nie w efekcie) — następne wyszukiwanie nie zacznie od nich.
+  if (!active && found.length > 0) setFound([]);
   useEffect(() => {
-    if (!prepared) { setFound([]); return; }
+    if (!prepared) return;
     let alive = true;
     void searchWorkKeys(prepared.docs, query, limit).then((keys) => {
       if (alive) setFound(keys.flatMap((k) => { const h = prepared.hits.get(k); return h ? [h] : []; }));

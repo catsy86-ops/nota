@@ -9,12 +9,18 @@ import { imageStore, isDataUrl } from "@/lib/imageStore";
  */
 export function useImageUrl(imageRef: string, thumb = false): string | null | undefined {
   const [url, setUrl] = useState<string | null | undefined>(() => (isDataUrl(imageRef) ? imageRef : undefined));
+  // Nowy obraz: stan startowy ustawiony w renderze (poprzedni klucz w stanie), nie w efekcie.
+  const key = `${thumb ? "t" : "f"}|${imageRef}`;
+  const [shownKey, setShownKey] = useState(key);
+  if (shownKey !== key) {
+    setShownKey(key);
+    setUrl(isDataUrl(imageRef) ? imageRef : undefined);
+  }
 
   useEffect(() => {
-    if (isDataUrl(imageRef)) { setUrl(imageRef); return; }
+    if (isDataUrl(imageRef)) return;
     let cancelled = false;
     let acquired = false;
-    setUrl(undefined);
 
     const acquire = () => {
       (thumb ? imageStore.acquireThumbUrl(imageRef) : imageStore.acquireUrl(imageRef)).then((u) => {

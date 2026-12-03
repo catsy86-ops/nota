@@ -27,13 +27,17 @@ export function useCardMotion({ note, isEditing }: { note: Note; isEditing: bool
 
   // „Klik pinezki”: po przypięciu notatka trafia do innej sekcji (karta montuje się od nowa),
   // więc na nowej karcie na chwilę pojawia się pinezka z falą.
-  const [pinFx, setPinFx] = useState(0);
+  // Sygnał czytany w renderze (start karty i zmiana przypięcia bez przemontowania), „zużywany” w efekcie —
+  // bez ustawiania stanu w efekcie (react-hooks/set-state-in-effect).
+  const [pinFx, setPinFx] = useState(() => (showFx && note.pinned && hasRecentPin(note.id) ? 1 : 0));
+  const [seenPinned, setSeenPinned] = useState(note.pinned);
+  if (seenPinned !== note.pinned) {
+    setSeenPinned(note.pinned);
+    if (showFx && note.pinned && hasRecentPin(note.id)) setPinFx((k) => k + 1);
+  }
   useEffect(() => {
-    if (note.pinned && hasRecentPin(note.id)) {
-      consumePin(note.id);
-      if (showFx) setPinFx((k) => k + 1);
-    }
-  }, [note.pinned, note.id, showFx]);
+    if (note.pinned && hasRecentPin(note.id)) consumePin(note.id);
+  }, [note.pinned, note.id]);
 
   // Pieczątka „gotowe” po odhaczeniu ostatniego zadania (efekt „Deszcz emoji”).
   const checklistItems = note.checklist || [];

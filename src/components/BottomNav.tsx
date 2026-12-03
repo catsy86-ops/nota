@@ -91,9 +91,11 @@ export function BottomNav({ view, onGo, onOpenPalette, onNew, onOpenSettings, on
   // F1.3: ostatnio wybrany rodzaj z arkusza „Nowa” (wraca na górę i dostaje odznakę).
   const [lastQuick, setLastQuick] = useState<QuickKind | null>(readLastQuick);
   // F1.4: na liście notatek „+” chowa się przy przewijaniu w dół i wraca przy przewijaniu w górę.
-  const [fabHidden, setFabHidden] = useState(false);
+  // Poza Notatkami „+” zawsze widoczny — wartość wyliczana w renderze, nie zerowana w efekcie.
+  const [fabScrolledAway, setFabHidden] = useState(false);
+  const fabHidden = view === "notes" && fabScrolledAway;
   useEffect(() => {
-    if (view !== "notes") { setFabHidden(false); return; }
+    if (view !== "notes") return;
     let last = window.scrollY;
     let run = 0; // przesunięcie w bieżącym kierunku; zmiana kierunku je zeruje
     const onScroll = () => {
@@ -107,7 +109,7 @@ export function BottomNav({ view, onGo, onOpenPalette, onNew, onOpenSettings, on
       else if (run < -12) setFabHidden(false);
     };
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => { window.removeEventListener("scroll", onScroll); setFabHidden(false); };
   }, [view]);
   const pressTimer = useRef<number | undefined>(undefined);
   // F1.1: pierścień postępu wokół „+” w trakcie przytrzymania (animacja CSS `fab-ring`, 420 ms).

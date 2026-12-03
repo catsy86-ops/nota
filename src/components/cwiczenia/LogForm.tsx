@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -103,7 +103,12 @@ export function LogForm({ entries, plans, onSaved }: { entries: TrainingEntry[];
   useWakeLock(session !== null && !isFinished(session));
   /** 2.7: serie liczone w sekundach (deska, zwis) zamiast powtórzeń; domyślnie wg ćwiczenia, do zmiany przełącznikiem. */
   const [timed, setTimed] = useState(() => !!exerciseById(EXERCISES[0].id)?.timed);
-  useEffect(() => { setTimed(!!exerciseById(exerciseId)?.timed); }, [exerciseId]);
+  // Inne ćwiczenie: domyślny tryb na czas albo powtórzenia. Korekta w renderze (poprzedni klucz w stanie), nie setState w efekcie (react-hooks/set-state-in-effect).
+  const [timedFor, setTimedFor] = useState(exerciseId);
+  if (timedFor !== exerciseId) {
+    setTimedFor(exerciseId);
+    setTimed(!!exerciseById(exerciseId)?.timed);
+  }
 
   const rowsFor = (sess: TrainingSession): SetRow[] => Array.from({ length: sess.targetSets }, () => ({ reps: String(sess.targetReps), kg: "" }));
   /** Ustawia formularz na bieżące ćwiczenie sesji (albo zostawia, gdy plan skończony). */

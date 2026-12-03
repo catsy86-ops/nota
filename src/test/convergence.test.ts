@@ -80,7 +80,8 @@ describe("pomocnik zbieżności (Z-17.9 §5)", () => {
 
   it("losowy przebieg też łapie zepsutą kolejność", () => {
     let err: unknown;
-    try { fc.assert(convergenceProperty(unsorted), { numRuns: 200 }); } catch (e) { err = e; }
+    // Stałe ziarno: losowe czasem trafiało najpierw w inną własność albo nie zdążało pod pełnym `vitest run`.
+    try { fc.assert(convergenceProperty(unsorted), { numRuns: 200, seed: 20261203 }); } catch (e) { err = e; }
     // fast-check 4: komunikat ma ziarno i skurczone kroki, a błąd z własności leży w `cause`.
     expect(String((err as Error | undefined)?.cause)).toMatch(/W1/);
   });

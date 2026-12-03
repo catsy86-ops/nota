@@ -1,5 +1,5 @@
 import { cardVariant } from "@/components/ui/card";
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { ShiftsIcsImport } from "./ShiftsIcsImport";
 import { format } from "date-fns";
 import { pl } from "date-fns/locale";
@@ -130,7 +130,8 @@ export function ShiftSettingsDialog({ open, onOpenChange, settings: s }: ShiftSe
 function LeaveDaysField({ value }: { value: number }) {
   const [text, setText] = useState(() => String(value));
   const [editing, setEditing] = useState(false);
-  useEffect(() => { if (!editing) setText(String(value)); }, [value, editing]);
+  // Poza edycją pole pokazuje zapisaną wartość — korekta w renderze, nie w efekcie (react-hooks/set-state-in-effect).
+  if (!editing && text !== String(value)) setText(String(value));
   const invalid = text.trim() !== "" && !(/^\d{1,2}$/.test(text.trim()));
   return (
     <Field label="Roczny wymiar urlopu" hint="20 dni (staż do 10 lat) albo 26 dni (od 10 lat). Licznik pokazuje, ile zostało.">
@@ -207,7 +208,9 @@ function RateField({ value, label = "Stawka za godzinę", hint = "Puste pole —
   // Błędny tekst nie zapisuje się — zostaje poprzednia stawka, a pod polem komunikat.
   const [error, setError] = useState<string | null>(null);
   const errorId = useId();
-  useEffect(() => { if (!editing) setText(value === 0 ? "" : String(value)); }, [value, editing]);
+  // Poza edycją pole pokazuje zapisaną kwotę — korekta w renderze, nie w efekcie.
+  const savedText = value === 0 ? "" : String(value);
+  if (!editing && text !== savedText) setText(savedText);
   return (
     <Field label={label} hint={hint}>
       <div className="relative">

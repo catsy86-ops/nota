@@ -151,7 +151,12 @@ function TrainingReminderControl() {
   const notes = useNotesContext();
   const [time, setTime] = useState(reminder?.time ?? TRAINING_REMINDER_DEFAULT);
   // L4: godzina nadąża za zmianą z innego urządzenia.
-  useEffect(() => { if (reminder?.time) setTime(reminder.time); }, [reminder?.time]);
+  // Godzina zapisana gdzie indziej (sync) trafia do pola. Korekta w renderze (poprzedni klucz w stanie), nie setState w efekcie (react-hooks/set-state-in-effect).
+  const [seenTime, setSeenTime] = useState(reminder?.time);
+  if (seenTime !== reminder?.time) {
+    setSeenTime(reminder?.time);
+    if (reminder?.time) setTime(reminder.time);
+  }
   // M1/H2: przypomnienie bez swojej notatki (usunięta trwale albo po przywróceniu kopii) jest wyłączone.
   const noteExists = !!reminder?.noteId && [...notes.notes, ...notes.archivedNotes, ...notes.trashedNotes].some((n) => n.id === reminder.noteId);
   const on = reminder !== null && noteExists;

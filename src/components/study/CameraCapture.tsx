@@ -55,6 +55,7 @@ export function CameraCapture({ open, onOpenChange, onCapture, count, max, point
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- start aparatu (zewnętrzne urządzenie): stan „uruchamiam” przed strumieniem
     setState("starting"); setTorchOk(false); setTorchOn(false);
     void (async () => {
       const r = await openCamera(facing);
@@ -73,7 +74,12 @@ export function CameraCapture({ open, onOpenChange, onCapture, count, max, point
   }, [open, facing]);
 
   // Nowe otwarcie zaczyna serię od zera.
-  useEffect(() => { if (open) setShots(0); }, [open]);
+  // Każde otwarcie liczy zdjęcia od zera — korekta w renderze (poprzedni klucz w stanie), nie setState w efekcie.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (wasOpen !== open) {
+    setWasOpen(open);
+    if (open) setShots(0);
+  }
 
   async function toggleTorch() {
     const stream = streamRef.current;

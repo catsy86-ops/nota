@@ -51,6 +51,7 @@ export function BarcodeScanner({ open, onOpenChange, onDetected, autoUse = false
     let cancelled = false;
     let stream: MediaStream | null = null;
     let frame = 0;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- start aparatu (zewnętrzne urządzenie): czyste pola i stan „uruchamiam”
     setCode(""); setManual(""); setCamera("starting");
 
     const stop = () => { cancelAnimationFrame(frame); stream?.getTracks().forEach((t) => t.stop()); stream = null; };

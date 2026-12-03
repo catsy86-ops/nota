@@ -96,7 +96,7 @@ export function SiteCardDialog({
   const [hoursOpen, setHoursOpen] = useState(false);
   /** Protokół odbioru w trakcie drukowania; `null` = nie drukujemy. */
   const [handover, setHandover] = useState<Handover | null>(null);
-  const endHandover = useCallback(() => setHandover(null), []);
+  const endHandover = useCallback(() => setHandover(null), [setHandover]);
   const [signOpen, setSignOpen] = useState(false);
   const [sendOpen, setSendOpen] = useState(false);
   const [patternOpen, setPatternOpen] = useState(false);
@@ -107,7 +107,12 @@ export function SiteCardDialog({
   const sections = useMemo(() => visibleSections(!!job), [job]);
   const [section, setSection] = useState<CardSection>("dzis");
   const siteIdNow = site?.id;
-  useEffect(() => { if (siteIdNow) setSection(startSection(siteIdNow, sections)); }, [siteIdNow]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Inna karta zaczyna od zapamiętanego segmentu — korekta w renderze (poprzedni klucz w stanie), nie setState w efekcie.
+  const [sectionFor, setSectionFor] = useState<string | undefined>(undefined);
+  if (sectionFor !== siteIdNow) {
+    setSectionFor(siteIdNow);
+    if (siteIdNow) setSection(startSection(siteIdNow, sections));
+  }
   const pickSection = (sec: CardSection) => {
     if (canViewTransition() && !window.matchMedia("(prefers-reduced-motion)").matches) {
       withViewTransition(() => { setSection(sec); if (siteIdNow) rememberSection(siteIdNow, sec); });
@@ -129,20 +134,21 @@ export function SiteCardDialog({
     document.querySelector<HTMLInputElement>('[data-testid="site-card"] [data-testid="site-shortages"] input')?.focus();
   }, [section]);
   // Segment, którego już nie ma (np. zlecenie zniknęło po synchronizacji), nie zostawia pustej karty (audyt UI #28).
-  useEffect(() => { if (!sections.includes(section)) setSection(sections[0]); }, [sections, section]);
+  if (!sections.includes(section)) setSection(sections[0]);
   useTrackUse("karta-budowy", !!site);
   const cardOpen = !!site;
   useEffect(() => { if (cardOpen) measureSpan("otwarcie-karty-budowy")(); }, [cardOpen]);
   useTrackUse("paczka-budowy", sendOpen);
   useTrackUse("podpis-klienta", signOpen);
 
-  useEffect(() => {
+  // Tylko przy otwarciu innej karty — zmiany z drugiego telefonu nie kasują pisanego tekstu. Korekta w renderze.
+  const [formFor, setFormFor] = useState<string | null | undefined>(undefined);
+  if (formFor !== siteId) {
+    setFormFor(siteId);
     if (site) setForm(formOf(site));
     setEditing(false);
     setRecipientsOpen(false);
-    // Tylko przy otwarciu innej karty — zmiany z drugiego telefonu nie kasują pisanego tekstu.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [siteId]);
+  }
 
   const name = form.name.trim();
   const clash = name ? findSiteByName(dir.filter((s) => s.id !== siteId), name) : undefined;

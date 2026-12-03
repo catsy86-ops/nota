@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 /** Chwila przejścia w offline (dla „Offline od 14:02”); `null`, gdy jesteśmy online. */
 function useOfflineSince(online: boolean): number | null {
   const [since, setSince] = useState<number | null>(() => (online ? null : Date.now()));
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- chwila przejścia w offline z zegara (Date.now w renderze zabrania reguła purity)
   useEffect(() => { setSince((prev) => (online ? null : prev ?? Date.now())); }, [online]);
   return since;
 }

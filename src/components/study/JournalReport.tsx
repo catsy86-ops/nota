@@ -69,6 +69,7 @@ export function JournalReportDialog({
     const s = initialRequest?.allSites ? null : initialSite ?? sites.find((x) => x.count > 0)?.id ?? null;
     const last = journal.filter((e) => s === null || entrySiteId(e) === s).reduce((m, e) => Math.max(m, e.at), 0);
     const day = last ? dayKeyOf(last) : dayKeyOf(Date.now());
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- otwarcie raportu ustawia zakres od dzisiejszej daty (Date.now w renderze zabrania reguła purity) / brak plików do udostępnienia
     setSite(s);
     setAllJobs(false);
     setRange(initialRequest?.range === "week" ? presetRange("week", dayKeyOf(Date.now())) : [day, day]);
@@ -329,6 +330,7 @@ function useShareFiles(refs: string[], title: string): File[] {
   const key = refs.slice(0, SHARE_MAX_FILES).join(",");
   useEffect(() => {
     let alive = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- otwarcie raportu ustawia zakres od dzisiejszej daty (Date.now w renderze zabrania reguła purity) / brak plików do udostępnienia
     if (!key || typeof navigator.canShare !== "function") { setFiles([]); return; }
     const base = title.replace(/[\\/:*?"<>|—]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60) || "raport";
     void Promise.all(key.split(",").map((ref) => imageStore.get(ref).catch(() => undefined))).then((recs) => {

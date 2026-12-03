@@ -123,6 +123,7 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
     if (!reportRequested) return;
     const req = consumeJournalReportRequest();
     if (!req) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- żądanie z innego modułu albo z adresu (zewnętrzne źródło), zużywane raz
     if (req.endDay) { setEndDayOpen(true); return; }
     setReportSite(null); setReportRequest(req); setReport(true);
   }, [reportRequested]);
@@ -155,6 +156,7 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
     const id = readSiteParam();
     if (id === null || !dirById.has(id)) return;
     takeSiteParam();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- żądanie z innego modułu albo z adresu (zewnętrzne źródło), zużywane raz
     setCard(id);
   }, [dirById]);
   // „+ Wpis” przy filtrze budowy zaczyna wpis na tej budowie; „Dokończ wpis” zostawia budowę szkicu.

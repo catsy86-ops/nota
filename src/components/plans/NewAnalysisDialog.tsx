@@ -27,6 +27,7 @@ export function NewAnalysisDialog({ open, onOpenChange, onCreated }: { open: boo
 
   useEffect(() => {
     if (open) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- zamknięcie zwalnia adres podglądu (URL.revokeObjectURL) razem z wyczyszczeniem stanu
     setPicked((p) => { if (p) URL.revokeObjectURL(p.previewUrl); return null; });
     setError(null);
     setName("");

@@ -64,6 +64,7 @@ export function LevelMeter({ open, onOpenChange, onSelect }: LevelMeterProps) {
   useEffect(() => () => stopRef.current?.(), []);
   useEffect(() => {
     if (!open) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- start czujnika orientacji (zewnętrzne urządzenie)
     setRaw(null);
     if (typeof window === "undefined" || !("DeviceOrientationEvent" in window)) { setStatus("nosensor"); return; }
     // iOS 13+ pyta o zgodę tylko z kliknięcia — wtedy czekamy na przycisk „Włącz czujnik”.

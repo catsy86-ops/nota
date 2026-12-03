@@ -94,7 +94,12 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
 
   /** Klucz sesji arkusza: otwarcie, zamknięcie albo inny wpis zamyka pola w trakcie edycji (budowa, „Kiedy”, temat). */
   const session = `${open}|${topicFirst}|${editing}`;
-  useEffect(() => { setEditingWhen(false); }, [session]);
+  // Nowa sesja arkusza zwija pole daty — korekta w renderze (poprzedni klucz w stanie), nie setState w efekcie.
+  const [seenSession, setSeenSession] = useState(session);
+  if (seenSession !== session) {
+    setSeenSession(session);
+    setEditingWhen(false);
+  }
   // Panele „Dodaj do wpisu” i widok zdjęć żyją tu, nie w sekcjach: treść arkusza odmontowuje się przy zamknięciu,
   // a otwarta sekcja i podpis w trakcie pisania mają przeżyć zamknięcie szkicu.
   const [panels, dispatchPanels] = useReducer(panelsReducer, CLOSED_PANELS);
@@ -113,7 +118,13 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
   const van = useVan();
   const supplySiteId = siteCard?.id ?? (site.trim() ? siteKey(site) : "");
   const [supplyChoice, setSupplyChoice] = useState<"site" | "van" | null>(null);
-  useEffect(() => { setSupplyChoice(null); }, [open, editing]);
+  const supplyKey = `${open}|${editing ?? ""}`;
+  // Otwarcie albo inny wpis: skąd materiał — od nowa — korekta w renderze (poprzedni klucz w stanie), nie setState w efekcie.
+  const [seenSupplyKey, setSeenSupplyKey] = useState(supplyKey);
+  if (seenSupplyKey !== supplyKey) {
+    setSeenSupplyKey(supplyKey);
+    setSupplyChoice(null);
+  }
   const editedEntry = isEdit ? study.journal.find((e) => e.id === editing) : undefined;
   const supply: "site" | "van" = supplyChoice ?? (isEdit ? editedEntry?.supply ?? "van" : van.siteSupply[supplySiteId] ?? "van");
   const hasMaterial = (form.fittings?.length ?? 0) > 0 || (form.pipes?.length ?? 0) > 0;

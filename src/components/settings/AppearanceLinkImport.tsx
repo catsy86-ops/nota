@@ -8,12 +8,11 @@ import { toastWithUndo } from "@/lib/undoToast";
  * zmienia; fragment zawsze znika z adresu, żeby odświeżenie nie pytało ponownie.
  */
 export function AppearanceLinkImport() {
-  const [code, setCode] = useState<string | null>(null);
+  // Kod z adresu odczytany przy montażu (leniwy stan), fragment usuwany w efekcie.
+  const [code, setCode] = useState<string | null>(() => codeFromHash(window.location.hash));
 
   useEffect(() => {
-    const found = codeFromHash(window.location.hash);
-    if (!found) return;
-    setCode(found);
+    if (!codeFromHash(window.location.hash)) return;
     window.history.replaceState(null, "", window.location.pathname + window.location.search);
   }, []);
 

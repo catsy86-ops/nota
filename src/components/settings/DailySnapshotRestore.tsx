@@ -156,12 +156,20 @@ export function DailySnapshotRestore({ snapshotRef, createdAt, open, onOpenChang
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
 
+  const openKey = `${open}|${snapshotRef}`;
+  // Otwarcie (albo inna kopia) zaczyna od czystego stanu. Korekta w renderze (poprzedni klucz w stanie), nie setState w efekcie (react-hooks/set-state-in-effect).
+  const [seenOpenKey, setSeenOpenKey] = useState(openKey);
+  if (seenOpenKey !== openKey) {
+    setSeenOpenKey(openKey);
+    if (open) {
+      setState(null);
+      setError(null);
+      setSelected(new Set());
+    }
+  }
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
-    setState(null);
-    setError(null);
-    setSelected(new Set());
     readSnapshotFile(snapshotRef)
       .then(({ body }) => {
         const snap = readDocState(body);

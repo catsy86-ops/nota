@@ -7,12 +7,10 @@ import { useEffect, useState } from "react";
 export function useDelayedFlag(active: boolean, delayMs = 300): boolean {
   const [on, setOn] = useState(false);
   useEffect(() => {
-    if (!active) {
-      setOn(false);
-      return;
-    }
+    if (!active) return;
     const timer = window.setTimeout(() => setOn(true), delayMs);
-    return () => window.clearTimeout(timer);
+    // Zerowanie przy końcu operacji w sprzątaniu, nie w treści efektu (react-hooks/set-state-in-effect).
+    return () => { window.clearTimeout(timer); setOn(false); };
   }, [active, delayMs]);
-  return on;
+  return active && on;
 }

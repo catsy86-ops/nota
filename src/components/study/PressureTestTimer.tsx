@@ -43,6 +43,7 @@ export function PressureTestTimer({ open, onOpenChange, test, onUpdate }: {
 
   useEffect(() => {
     if (!open || !running) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- zegar minutnika próby: świeża chwila przy starcie
     setNow(Date.now());
     const id = window.setInterval(() => setNow(Date.now()), 1000);
     const onVisible = () => setNow(Date.now());
@@ -51,11 +52,14 @@ export function PressureTestTimer({ open, onOpenChange, test, onUpdate }: {
   }, [open, running]);
 
   // Otwarcie okna: pola z aktualnego protokołu, bez rozpoczętego kończenia.
-  useEffect(() => {
-    if (!open) return;
-    setStartBar(fmtBar(test.bar)); setMinutes(fmtBar(test.minutes ?? 30)); setReading(""); setFinishing(false); setError("");
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- tylko przy otwarciu; pola nie mogą się nadpisywać w trakcie pisania
-  }, [open]);
+  // Tylko przy otwarciu (pola nie nadpisują się w trakcie pisania) — korekta w renderze (poprzedni klucz w stanie), nie setState w efekcie.
+  const [wasOpen, setWasOpen] = useState(false);
+  if (wasOpen !== open) {
+    setWasOpen(open);
+    if (open) {
+      setStartBar(fmtBar(test.bar)); setMinutes(fmtBar(test.minutes ?? 30)); setReading(""); setFinishing(false); setError("");
+    }
+  }
 
   // Próba zakończona albo przerwana na innym telefonie (synchronizacja): pola formularza wracają do protokołu (audyt UI #31).
   const wasRunning = useRef(running);

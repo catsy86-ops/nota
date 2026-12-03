@@ -18,9 +18,14 @@ export function SiteStorageLine({ site, journal }: { site: SiteInfo; journal: Jo
   const [persisted, setPersisted] = useState<boolean | null>(null);
   useEffect(() => { void getStorageInfo().then((i) => setPersisted(i.persisted)).catch(() => {}); }, []);
   const key = [...refs.keys()].sort().join(",");
+  // Inny zestaw plików: „liczę…” do czasu pomiaru — korekta w renderze (poprzedni klucz w stanie), nie setState w efekcie.
+  const [measuredKey, setMeasuredKey] = useState(key);
+  if (measuredKey !== key) {
+    setMeasuredKey(key);
+    setBytes(null);
+  }
   useEffect(() => {
     let alive = true;
-    setBytes(null);
     void measure(siteStorageRefs(journal, site), imageSize).then((n) => { if (alive) setBytes(n); });
     return () => { alive = false; };
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Trash } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -36,7 +36,8 @@ export function ScaleSection({ mode, calibration, calDraft, mpp, onStart, onSave
   onClear: () => void;
 }) {
   const [meters, setMeters] = useState("");
-  useEffect(() => { if (mode !== "calibrate") setMeters(""); }, [mode]);
+  // Wyjście z kalibracji czyści pole — w renderze, nie w efekcie (react-hooks/set-state-in-effect).
+  if (mode !== "calibrate" && meters !== "") setMeters("");
   const value = parseDecimal(meters);
   const err = calDraft.length === 2 && meters ? calibrationError(calDraft[0], calDraft[1], value) : null;
 
@@ -129,7 +130,14 @@ export function RouteSection({ route, mpp, onChange, onDelete, suggestions, onFo
 }) {
   const [diameter, setDiameter] = useState(route.diameterMm ? String(route.diameterMm).replace(".", ",") : "");
   const [label, setLabel] = useState(route.label ?? "");
-  useEffect(() => { setDiameter(route.diameterMm ? String(route.diameterMm).replace(".", ",") : ""); setLabel(route.label ?? ""); }, [route.id, route.diameterMm, route.label]);
+  const routeKey = `${route.id}|${route.diameterMm ?? ""}|${route.label ?? ""}`;
+  // Inna trasa albo zmiana z zewnątrz odświeża pola. Korekta w renderze (poprzedni klucz w stanie), nie setState w efekcie (react-hooks/set-state-in-effect).
+  const [shownRoute, setShownRoute] = useState(routeKey);
+  if (shownRoute !== routeKey) {
+    setShownRoute(routeKey);
+    setDiameter(route.diameterMm ? String(route.diameterMm).replace(".", ",") : "");
+    setLabel(route.label ?? "");
+  }
   const m = measureRoute(route, mpp);
   const d = parseDecimal(diameter);
   const badDiameter = diameter.trim() !== "" && cleanDiameter(d) === undefined;

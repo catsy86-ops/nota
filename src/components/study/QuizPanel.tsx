@@ -118,17 +118,17 @@ export function QuizPanel({ scope = { kind: "all" }, onScopeChange }: { scope?: 
   }, [examEnd]);
   // P4.3: ogłoszenie pozostałego czasu co 5 minut (i na ostatnią minutę) — region niżej, przy zegarze.
   const [examAnnounce, setExamAnnounce] = useState("");
+  // Komunikat dla czytnika zmienia się z zegarem — korekta w renderze, nie setState w efekcie.
+  const examA = examEnd === null ? null : examAnnouncement(Math.max(0, Math.ceil((examEnd - now) / 1000)));
+  if (examA && examA !== examAnnounce) setExamAnnounce(examA);
   useEffect(() => {
-    if (examEnd === null) return;
-    const a = examAnnouncement(Math.max(0, Math.ceil((examEnd - now) / 1000)));
-    if (a) setExamAnnounce(a);
-  }, [now, examEnd]);
-  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- akcja wywołana zmianą (koniec egzaminu, start rundy dla nowego zakresu)
     if (examEnd !== null && now >= examEnd) finishExam();
   }, [now, examEnd, finishExam]);
 
   // Zakres ustawiony spoza panelu (przycisk „Ćwicz” na tablicy) od razu startuje rundę.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- akcja wywołana zmianą (koniec egzaminu, start rundy dla nowego zakresu)
     if (scope.kind !== "all") start(scope);
     // Tylko przy zmianie zakresu — nie przy każdej zmianie postępu.
     // eslint-disable-next-line react-hooks/exhaustive-deps

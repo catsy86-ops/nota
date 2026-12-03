@@ -120,6 +120,7 @@ export default function NoteGraph({ notes, onOpenNote, centerId, folders = [], c
   useEffect(() => {
     if (!laid) return;
     const { nodes, target } = laid;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- animacja układu grafu; przy ograniczonym ruchu od razu stan końcowy
     if (reduced || nodes.length < 2) { setPos(target); return; }
     const from = circleLayout(nodes, W, H);
     const ms = dur.slow * 1000 * 2;

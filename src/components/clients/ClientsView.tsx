@@ -148,6 +148,7 @@ export default function ClientsView({ onOpenSite, onOpenDebts, requestedId, onRe
   const dir = useSiteDirectory();
   useEffect(() => {
     if (!requestedId) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- żądanie otwarcia klienta z innego widoku, potwierdzane od razu
     setOpenId(requestedId);
     onRequestHandled?.();
   }, [requestedId, onRequestHandled]);

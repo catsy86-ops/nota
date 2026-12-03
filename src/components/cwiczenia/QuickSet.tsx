@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { haptic } from "@/lib/haptics";
@@ -16,7 +16,14 @@ export function QuickSet({ start, done, onDone }: { start: { reps: number; kg?: 
   const [reps, setReps] = useState(start.reps);
   const [kg, setKg] = useState<number | undefined>(start.kg);
   // Nowe ćwiczenie albo nowa podpowiedź — wartości od nowa.
-  useEffect(() => { setReps(start.reps); setKg(start.kg); }, [start.reps, start.kg]);
+  const startKey = `${start.reps}|${start.kg ?? ""}`;
+  // Nowa propozycja serii ustawia licznik. Korekta w renderze (poprzedni klucz w stanie), nie setState w efekcie (react-hooks/set-state-in-effect).
+  const [seenStart, setSeenStart] = useState(startKey);
+  if (seenStart !== startKey) {
+    setSeenStart(startKey);
+    setReps(start.reps);
+    setKg(start.kg);
+  }
 
   const label = kg !== undefined ? `${reps} × ${kgText(kg)} kg` : `${reps} powt.`;
   return (

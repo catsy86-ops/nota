@@ -266,6 +266,7 @@ export function ReminderCalendarView({ notes, onCreateNote, onSetReminder, onOpe
     const key = calendarDayFromSearch(search);
     if (!key) return;
     const [y, m, d] = key.split("-").map(Number);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- dzień z adresu (?dzien=) to zewnętrzne źródło; po odczycie adres jest czyszczony
     setSelectedDay(new Date(y, m - 1, d));
     setMonth(new Date(y, m - 1, 1));
     navigate(viewPath("calendar"), { replace: true });

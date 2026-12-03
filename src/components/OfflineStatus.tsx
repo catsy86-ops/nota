@@ -3,6 +3,7 @@ import { CloudOff, Wifi, Check, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { hasUnsavedWork, useSaveStatus } from "@/lib/saveStatus";
 import { DelayedSpinner } from "@/components/DelayedSpinner";
+import { useDelayedFlag } from "@/hooks/useDelayedFlag";
 
 // Panel otwiera się dopiero po stuknięciu pigułki — leniwie, poza główną paczką.
 const OfflineQueuePanel = lazy(() => import("@/components/OfflineQueuePanel").then((m) => ({ default: m.OfflineQueuePanel })));
@@ -51,12 +52,7 @@ export function OfflineStatus() {
   const save = useSaveStatus();
 
   // „Zapisywanie…” pokazujemy dopiero, gdy zapis trwa zauważalnie — zwykle kończy się w kilka ms.
-  const [slowSave, setSlowSave] = useState(false);
-  useEffect(() => {
-    if (save.phase !== "saving") { setSlowSave(false); return; }
-    const t = setTimeout(() => setSlowSave(true), 400);
-    return () => clearTimeout(t);
-  }, [save.phase]);
+  const slowSave = useDelayedFlag(save.phase === "saving", 400);
 
   // Zamknięcie karty z niezapisanymi zmianami: natywne ostrzeżenie przeglądarki.
   useEffect(() => {

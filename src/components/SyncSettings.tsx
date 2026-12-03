@@ -81,6 +81,7 @@ export function SyncSettings({ prefillCode, prefillV3 }: Props) {
   // U-3: po 30 dniach bez urządzeń w starym pokoju przełącznik sam się wyłącza, z komunikatem.
   useEffect(() => {
     if (expireLegacyRoomIfIdle()) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- stan z zewnątrz (wygasły pokój, kod z linku) przy montażu
       setLegacyRoomState(false);
       toast.info("Zgodność ze starszą wersją wyłączona", { description: "Przez 30 dni żadne urządzenie nie łączyło się w starym pokoju." });
     }
@@ -98,6 +99,7 @@ export function SyncSettings({ prefillCode, prefillV3 }: Props) {
   const [joinOpen, setJoinOpen] = useState(() => !!prefillCode);
   useEffect(() => {
     if (prefillCode) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- stan z zewnątrz (wygasły pokój, kod z linku) przy montażu
       fillJoin(codeFromPaste(prefillCode), prefillV3 === true);
       setJoinOpen(true);
     }

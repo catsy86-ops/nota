@@ -32,6 +32,7 @@ export function NFCReader({ open, onOpenChange, onDetected }: NFCReaderProps) {
   useEffect(() => {
     if (!open || !supported) return;
     const controller = new AbortController();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- start odczytu NFC (zewnętrzne urządzenie)
     setTag(""); setError(""); setReading(true);
     void readNFCTag(controller.signal).then((r) => {
       if (controller.signal.aborted) return;

@@ -20,6 +20,7 @@ export function PressureTestFields({ value, topic, onChange }: { value: Pressure
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (!running) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- zegar minutnika próby: świeża chwila przy starcie
     setNow(Date.now());
     const id = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(id);
@@ -88,12 +89,14 @@ function NumField({ label, value, onChange }: { label: string; value: number | n
   const [text, setText] = useState(value === null ? "" : String(value).replace(".", ","));
   // Wartość zmieniona z zewnątrz (minutnik wpisuje czas i spadek) musi trafić do pola; pisanie nie jest nadpisywane,
   // bo „0,” i „0” to ta sama liczba.
-  useEffect(() => {
+  // Wartość zmieniona z zewnątrz trafia do pola; wpisywana liczba zostaje — korekta w renderze (poprzedni klucz w stanie), nie setState w efekcie.
+  const [seenValue, setSeenValue] = useState(value);
+  if (seenValue !== value) {
+    setSeenValue(value);
     const typed = Number.parseFloat(text.replace(",", "."));
     const same = value === null ? !Number.isFinite(typed) : typed === value;
     if (!same) setText(value === null ? "" : String(value).replace(".", ","));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- reaguje tylko na `value`
-  }, [value]);
+  }
   return (
     <label className="block space-y-1 text-xs text-muted-foreground">
       {label}

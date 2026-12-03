@@ -31,12 +31,16 @@ export function FocusMode({ open, onOpenChange, initialTitle = "", initialConten
   // Ekran nie gaśnie w trakcie sesji skupienia.
   useWakeLock(open);
 
-  useEffect(() => {
+  // Otwarcie (albo nowa treść z zewnątrz) ustawia pola. // Korekta w renderze (poprzedni klucz w stanie), nie setState w efekcie (react-hooks/set-state-in-effect).
+  const startKey = `${open}|${initialTitle}|${initialContent}`;
+  const [seenStartKey, setSeenStartKey] = useState(startKey);
+  if (seenStartKey !== startKey) {
+    setSeenStartKey(startKey);
     if (open) {
       setTitle(initialTitle);
       setContent(initialContent);
     }
-  }, [open, initialTitle, initialContent]);
+  }
 
   useEffect(() => {
     if (!running) return;

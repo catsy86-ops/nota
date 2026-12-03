@@ -44,6 +44,7 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
   useEffect(() => {
     if (!open) return;
     const tab = consumeRequestedSettingsTab();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- żądanie z adresu albo z innego modułu (zewnętrzne źródło), odczytywane raz przy otwarciu
     if (tab) setActiveTab(tab);
     const section = consumeRequestedSettingsSection();
     if (!section) return;
@@ -67,6 +68,7 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
   useEffect(() => {
     const tab = settingsTabFromParam(searchParams.get(SETTINGS_PARAM));
     if (!tab) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- żądanie z adresu albo z innego modułu (zewnętrzne źródło), odczytywane raz przy otwarciu
     setActiveTab(tab);
     onOpenChange(true);
     const next = new URLSearchParams(searchParams);
@@ -80,6 +82,7 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
   useEffect(() => {
     const pairCode = pairCodeFromLocation(window.location.search, window.location.hash);
     if (!pairCode) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- żądanie z adresu albo z innego modułu (zewnętrzne źródło), odczytywane raz przy otwarciu
     setJoinPrefill(pairCode);
     setJoinPrefillV3(pairTextIsV3(window.location.href));
     setActiveTab("sync");
