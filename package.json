@@ -121,7 +121,7 @@
     "@axe-core/playwright": "^4.14.1",
     "@capacitor/cli": "8.6.3",
     "@eslint/js": "^9.32.0",
-    "@playwright/test": "^1.57.0",
+    "@playwright/test": "^1.65.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@tesseract.js-data/eng": "1.0.0",
     "@tesseract.js-data/pol": "1.0.0",
