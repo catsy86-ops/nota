@@ -49,7 +49,7 @@ export function AlarmReliability() {
               <p className="text-sm font-medium">
                 {c.label}<span className="sr-only">{c.ok ? ": w porządku" : ": do poprawy"}</span>
               </p>
-              <p className="text-xs text-muted-foreground">{c.hint}</p>
+              <p className="ui-meta">{c.hint}</p>
             </div>
             {!c.ok && (
               <Button type="button" size="sm" variant="outline" className="pressable" onClick={() => open(c.id)}>{c.action}</Button>

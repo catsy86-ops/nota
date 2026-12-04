@@ -1,7 +1,7 @@
 import { createPersistedStore } from "@/lib/persistedStore";
 import { DZIEN } from "@/lib/storage/names";
 import { allowedEndpoint } from "@/lib/net/endpoints";
-import { cleanQuietHours, cleanTime, type QuietHours } from "@/lib/push/schedule";
+import { cleanQuietHours, cleanTime, type QuietHours } from "@/lib/push/quiet";
 
 /**
  * Powiadomienia przy zamkniętej aplikacji (Web Push przez własny serwer `push-server/`).
