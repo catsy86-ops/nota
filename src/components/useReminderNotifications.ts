@@ -12,6 +12,8 @@ import { toast } from "sonner";
 import type { Note } from "@/hooks/useNotes";
 import { seriesDay } from "@/lib/reminderRepeat";
 import { planDueReminders } from "@/lib/reminderDue";
+import { onNotificationInput } from "@/lib/notificationInput";
+import { parseNaturalDate } from "@/lib/parseNaturalDate";
 import { loadFired, saveFired, reconcileFired } from "@/lib/firedReminders";
 import { showSystemNotification } from "@/lib/systemNotification";
 import { pushKey } from "@/lib/push/shown";
@@ -93,6 +95,25 @@ export function useReminderNotifications(
     sw.addEventListener("message", onMessage);
     return () => sw.removeEventListener("message", onMessage);
   }, [notesRef]);
+
+  // A5: „Odłóż do…” wpisane w powiadomieniu alarmu (APK) — ten sam parser co w oknie „Odłóż do…” na kaflu.
+  useEffect(() => onNotificationInput("snooze-at", ({ text, noteId }) => {
+    const note = notesRef.current.find((n) => n.id === noteId);
+    if (!note) return;
+    const now = Date.now();
+    const at = parseNaturalDate(text, new Date(now))?.getTime() ?? null;
+    if (at === null || at <= now) {
+      toast.error(`Nie rozumiem „${text.slice(0, 40)}”`, {
+        description: "Przypomnienie zostało bez zmian. Wpisz np. „jutro 9:00” albo „piątek 8:00”.",
+        action: { label: "Otwórz", onClick: () => onOpenRef.current?.(note.id) },
+      });
+      return;
+    }
+    const restore = () => firedCbRef.current(note.id, note.reminder, note.reminderDay, note.reminderBase);
+    const t = snoozeTarget(note, at, now);
+    firedCbRef.current(note.id, t.reminder, seriesDay(note), t.reminderBase);
+    toastWithUndo(`Odłożono do ${formatReminderShort(at)}`, restore, { id: `reminder-snooze-${note.id}` });
+  }), [notesRef, firedCbRef, onOpenRef]);
 
   // Akcja z powiadomienia przy zamkniętej aplikacji: worker otworzył `/notatka/<id>?akcja=…`.
   // Notatki wczytują się z IndexedDB chwilę po starcie — wykonujemy akcję, gdy notatka się pojawi.

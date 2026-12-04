@@ -12,7 +12,8 @@ import { ViewErrorBoundary } from "@/components/ViewErrorBoundary";
 import { InboxCapture } from "@/components/InboxCapture";
 import { InboxBar } from "@/components/InboxBar";
 import { useReaderNav } from "@/hooks/useReaderNav";
-import { isInboxNote } from "@/lib/inbox";
+import { captureParts, isInboxNote } from "@/lib/inbox";
+import { onNotificationInput } from "@/lib/notificationInput";
 import { useNotesContext } from "@/hooks/NotesProvider";
 import { useNoteVersions } from "@/hooks/useNoteVersions";
 import type { NoteVersion } from "@/hooks/useNoteVersions";
@@ -380,6 +381,12 @@ const Index = () => {
   // Plan-nowy 3.6: jedno liczenie Skrzynki (wcześniej osobno `inboxBadge` i `inboxCount` z tym samym wzorem).
   const inboxCount = inboxBadge;
   const { captureToInbox, captureFilesToInbox } = useInboxCapture({ addNote: handleAddNoteGlow, deleteNote, addLabel, folders });
+  // A5: „Dopisz do Skrzynki” wpisane w powiadomieniu alarmu (APK) — jak Enter w polu Skrzynki, z „Cofnij”.
+  const captureRef = useLatestRef(captureToInbox);
+  useEffect(() => onNotificationInput("inbox", ({ text }) => {
+    const parts = captureParts(text);
+    if (parts) captureRef.current(parts.title, parts.content);
+  }), [captureRef]);
 
   const hiddenViews = useHiddenViews();
   const todayCards = useTodayCards();

@@ -27,3 +27,25 @@ test("akcja z powiadomienia przy zamkniętej aplikacji odhacza przypomnienie raz
   await page.goto("/przypomnienia");
   await expect(page.getByText("Odebrać rury z hurtowni")).toHaveCount(0);
 });
+
+// A5: odpowiedź wpisana w polu powiadomienia alarmu (APK) przychodzi do strony zdarzeniem okna — tu wysyłamy je ręcznie.
+test("„Odłóż do…” z pola powiadomienia: zrozumiały tekst przesuwa termin, niezrozumiały zostawia bez zmian", async ({ page }) => {
+  await seedReminder(page, "Odebrać rury z hurtowni");
+  await page.goto("/");
+  await expect(page.getByText("Odebrać rury z hurtowni")).toBeVisible();
+  const send = (text: string) => page.evaluate((text) => window.dispatchEvent(new CustomEvent("notki:notification-input", { detail: { kind: "snooze-at", text, noteId: "r1" } })), text);
+  await send("bla bla");
+  await expect(page.locator("[data-sonner-toast]").filter({ hasText: "Nie rozumiem „bla bla”" })).toBeVisible();
+  await send("jutro 9:00");
+  await expect(page.locator("[data-sonner-toast]").filter({ hasText: "Odłożono do" })).toBeVisible();
+});
+
+test("„Dopisz do Skrzynki” z pola powiadomienia zapisuje notatkę w Skrzynce", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("kaczy.tour.seen.v1", "1"));
+  await page.goto("/");
+  await page.waitForFunction(() => document.querySelector("main") !== null);
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("notki:notification-input", { detail: { kind: "inbox", text: "Kupić kolanka 16\nna Lipową" } })));
+  await expect(page.locator("[data-sonner-toast]").filter({ hasText: "Zapisano w skrzynce" })).toBeVisible();
+  await page.goto("/skrzynka");
+  await expect(page.getByText("Kupić kolanka 16")).toBeVisible();
+});

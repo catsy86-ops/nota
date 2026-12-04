@@ -16,7 +16,7 @@ export type NotifySource = "tab" | "push" | "alarm";
  * Co: pokazane, zastane w zasobniku przy otwarciu (APK — system nie podaje godziny), termin alarmu, który minął przy
  * zamkniętej aplikacji (A7, z zapamiętanego planu), stuknięte, przyciski.
  */
-export type NotifyEvent = "shown" | "tray" | "due" | "open" | "done" | "snooze" | "shift-done";
+export type NotifyEvent = "shown" | "tray" | "due" | "open" | "done" | "snooze" | "shift-done" | "inbox";
 
 export interface NotifyLogEntry {
   at: number;
@@ -30,7 +30,7 @@ export interface NotifyLogEntry {
 }
 
 const SOURCES: readonly string[] = ["tab", "push", "alarm"];
-const EVENTS: readonly string[] = ["shown", "tray", "due", "open", "done", "snooze", "shift-done"];
+const EVENTS: readonly string[] = ["shown", "tray", "due", "open", "done", "snooze", "shift-done", "inbox"];
 const safeUrl = (u: unknown): string | undefined => (typeof u === "string" && /^\/(?![/\\])/.test(u) && u.length <= 300 ? u : undefined);
 
 /** Wpisy z pamięci (niezaufane): tylko poprawne, najnowsze na końcu, najwyżej `NOTIFY_LOG_MAX`. */
@@ -99,6 +99,7 @@ export const NOTIFY_EVENT_LABEL: Record<NotifyEvent, string> = {
   done: "Gotowe",
   snooze: "odłożone",
   "shift-done": "Skończyłem",
+  inbox: "dopisane do Skrzynki",
 };
 
 export const NOTIFY_SOURCE_LABEL: Record<NotifySource, string> = {

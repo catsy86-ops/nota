@@ -166,3 +166,14 @@ describe("alarmy telefonu: paczki w grupie (C3 planu powiadomień)", () => {
     expect(next.cancel).toHaveLength(3); // stare „a” w grupie, „b” i podsumowanie
   });
 });
+
+describe("alarmy telefonu: przyciski z polem tekstowym (A5 planu powiadomień)", () => {
+  it("poranne podsumowanie ma „Dopisz do Skrzynki”, notatka jednorazowa — zestaw z „Odłóż do…”", () => {
+    const { schedule } = planNative([
+      { key: "m:2026-10-15", at: NOW + HOUR, title: "Dziś: zmiana", body: "", url: "/dzis" },
+      { key: "n:a:1", at: NOW + HOUR, title: "Leki", body: "", url: "/", snooze: true },
+      { key: "a:2026-10-15", at: NOW + HOUR, title: "Zmiana", body: "", url: "/grafik" },
+    ], [], NOW);
+    expect(Object.fromEntries(schedule.map((a) => [a.key, a.actions]))).toEqual({ "m:2026-10-15": "capture", "n:a:1": "note-snooze", "a:2026-10-15": undefined });
+  });
+});

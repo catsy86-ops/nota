@@ -2,6 +2,10 @@ import { NATIVE_HORIZON_DAYS, PUSH_CATEGORIES, type PushItem } from "@/lib/push/
 import type { ScheduleHorizon } from "./sink";
 import { SNOOZE_BUTTON_LABEL } from "@/lib/snoozeChoice";
 
+/** Rodzaje przycisków z polem tekstowym (A5) i wersja ich zestawu w skrócie alarmu. */
+const INPUT_ACTIONS = new Set<AlarmActions>(["note-snooze", "capture"]);
+const ACTIONS_REV = "a5";
+
 /** Domyślny napis — alarmy zaplanowane przed C5 mają ten sam skrót i zostają nietknięte. */
 const DEFAULT_SNOOZE_LABEL = SNOOZE_BUTTON_LABEL.in10;
 
@@ -34,7 +38,8 @@ function channelOf(key: string): string {
 }
 
 /** Rodzaj przycisków: notatka z „Odłóż”, notatka bez, koniec zmiany albo żadne. */
-export type AlarmActions = "note-snooze" | "note" | "shift-end" | undefined;
+/** `capture` — poranne podsumowanie z polem „Dopisz do Skrzynki” (A5). */
+export type AlarmActions = "note-snooze" | "note" | "shift-end" | "capture" | undefined;
 
 export interface NativeAlarm {
   id: number;
@@ -67,6 +72,7 @@ function actionsOf(item: PushItem): Pick<NativeAlarm, "actions" | "noteId" | "sh
     return noteId ? { actions: item.snooze ? "note-snooze" : "note", noteId } : { actions: undefined };
   }
   if (/^s:\d{4}-\d{2}-\d{2}$/.test(item.key)) return { actions: "shift-end", shiftDay: item.key.slice(2) };
+  if (item.key.startsWith("m:")) return { actions: "capture" };
   return { actions: undefined };
 }
 
@@ -89,9 +95,14 @@ function toAlarms(items: readonly PushItem[], snoozeLabel: string): NativeAlarm[
       id, key: item.key, at: item.at, title: item.title, body: item.body, url: item.url,
       channel: channelOf(item.key),
       // Napis „Odłóż” (C5) wchodzi do skrótu tylko przy przycisku odłożenia — jego zmiana planuje te alarmy od nowa.
-      hash: fnv1a(JSON.stringify(item.snooze === true && snoozeLabel !== DEFAULT_SNOOZE_LABEL
-        ? [item.key, item.at, item.title, item.body, item.url, true, snoozeLabel]
-        : [item.key, item.at, item.title, item.body, item.url, item.snooze === true])).toString(36),
+      // A5: alarmy z polem tekstowym („Odłóż do…”, „Dopisz do Skrzynki”) mają znacznik wersji przycisków — wtyczka
+      // wkleja przyciski przy planowaniu, więc alarmy sprzed A5 trzeba raz zaplanować od nowa.
+      hash: fnv1a(JSON.stringify([
+        ...(item.snooze === true && snoozeLabel !== DEFAULT_SNOOZE_LABEL
+          ? [item.key, item.at, item.title, item.body, item.url, true, snoozeLabel]
+          : [item.key, item.at, item.title, item.body, item.url, item.snooze === true]),
+        ...(INPUT_ACTIONS.has(actionsOf(item).actions) ? [ACTIONS_REV] : []),
+      ])).toString(36),
       ...actionsOf(item),
     });
   }

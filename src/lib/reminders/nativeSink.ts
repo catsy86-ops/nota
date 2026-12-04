@@ -5,6 +5,7 @@ import { pushPrefs } from "@/lib/push/prefs";
 import { logNotify, notifyEventOf, readNotifyLog } from "@/lib/push/history";
 import { DZIEN } from "@/lib/storage/names";
 import { toast } from "@/lib/notify";
+import { dispatchNotificationInput, INBOX_ACTION, SNOOZE_AT_ACTION } from "@/lib/notificationInput";
 import { cleanSavedPlan, missedAlarms, missedMessage, planSnapshot, type SavedPlan } from "./missed";
 import { SNOOZE_BUTTON_LABEL } from "@/lib/snoozeChoice";
 import { yjsStore } from "@/lib/yjsStore";
@@ -32,9 +33,11 @@ async function registerActions(label: string): Promise<void> {
   if (actionsLabel === label) return;
   await LocalNotifications.registerActionTypes({
     types: [
-      { id: "note-snooze", actions: [{ id: "snooze10", title: label }, { id: "done", title: "Gotowe" }] },
+      // A5: trzeci przycisk z polem tekstowym („piątek 8:00”) — Android pokazuje najwyżej trzy.
+      { id: "note-snooze", actions: [{ id: "snooze10", title: label }, { id: "done", title: "Gotowe" }, { id: SNOOZE_AT_ACTION, title: "Odłóż do…", input: true }] },
       { id: "note", actions: [{ id: "done", title: "Gotowe" }] },
       { id: "shift-end", actions: [{ id: "shift-done", title: "Skończyłem" }] },
+      { id: "capture", actions: [{ id: INBOX_ACTION, title: "Dopisz do Skrzynki", input: true }] },
     ],
   });
   actionsLabel = label;
@@ -80,6 +83,13 @@ async function onAction(e: ActionPerformed): Promise<void> {
   const extra = (e.notification.extra ?? {}) as { url?: unknown; noteId?: unknown; shiftDay?: unknown };
   const url = safeUrl(extra.url);
   const action = e.actionId === "tap" ? "" : e.actionId;
+  // A5: odpowiedź z pola tekstowego — wykonuje ją strona (`notificationInput.ts`), bez przechodzenia do widoku.
+  const text = typeof e.inputValue === "string" ? e.inputValue.trim() : "";
+  if (action === INBOX_ACTION || action === SNOOZE_AT_ACTION) {
+    void logNotify({ at: Date.now(), src: "alarm", ev: action === INBOX_ACTION ? "inbox" : "snooze", title: e.notification.title ?? "", url, id: e.notification.id });
+    if (text) dispatchNotificationInput(action === INBOX_ACTION ? { kind: "inbox", text } : { kind: "snooze-at", text, noteId: typeof extra.noteId === "string" ? extra.noteId : "" });
+    return;
+  }
   void logNotify({ at: Date.now(), src: "alarm", ev: notifyEventOf(action), title: e.notification.title ?? "", url, id: e.notification.id });
   const sw = navigator.serviceWorker as ServiceWorkerContainer | undefined;
   const post = (data: unknown) => sw?.dispatchEvent(new MessageEvent("message", { data }));
