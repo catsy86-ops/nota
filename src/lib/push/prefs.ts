@@ -95,6 +95,7 @@ export function setMorningSummary(time: string | null): void {
 export function setSnoozeChoice(kind: SnoozeKind): void {
   if (pushPrefs.get().snooze === kind) return;
   pushPrefs.set({ ...pushPrefs.get(), snooze: kind });
+  // Od razu dla workera; `PushScheduleSync` i tak odświeża napis przy każdym montowaniu (rozjazd po resecie).
   void writeSnoozeLabel(SNOOZE_BUTTON_LABEL[kind]);
 }
 

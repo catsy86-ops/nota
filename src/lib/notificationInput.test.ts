@@ -17,4 +17,12 @@ describe("odpowiedź z powiadomienia (A5 planu powiadomień)", () => {
     dispatchNotificationInput({ kind: "inbox", text: "po odpięciu" });
     expect(inbox).toHaveBeenCalledTimes(1);
   });
+
+  it("odpowiedź bez słuchacza czeka na pierwszego słuchacza swojego rodzaju (zimny start z powiadomienia)", () => {
+    dispatchNotificationInput({ kind: "snooze-at", text: "jutro 9:00", noteId: "n2" });
+    const got = vi.fn();
+    const off = onNotificationInput("snooze-at", got);
+    expect(got).toHaveBeenCalledWith({ kind: "snooze-at", text: "jutro 9:00", noteId: "n2" });
+    off();
+  });
 });

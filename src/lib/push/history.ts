@@ -27,6 +27,8 @@ export interface NotifyLogEntry {
   url?: string;
   /** Numer alarmu Androida — żeby powiadomienie zastane w zasobniku nie trafiało do historii przy każdym otwarciu. */
   id?: number;
+  /** Klucz terminu (`pushKey`, a dla podsumowania grupy `g:<kategoria>:<chwila>`) — A7 po nim poznaje obsłużone. */
+  key?: string;
 }
 
 const SOURCES: readonly string[] = ["tab", "push", "alarm"];
@@ -45,6 +47,7 @@ export function cleanNotifyLog(raw: unknown): NotifyLogEntry[] {
       at: e.at, src: e.src as NotifySource, ev: e.ev as NotifyEvent, title: e.title.slice(0, 120),
       ...(safeUrl(e.url) ? { url: safeUrl(e.url) } : {}),
       ...(typeof e.id === "number" ? { id: e.id } : {}),
+      ...(typeof e.key === "string" && e.key.length <= 120 ? { key: e.key } : {}),
     });
   }
   return out.slice(-NOTIFY_LOG_MAX);

@@ -58,7 +58,7 @@ function ensureUrgentChannel(): Promise<boolean> {
     .then(() => true, (e) => { logDiag("warn", "alarms", "kanał pilny niedostępny", e); urgentReady = null; return false; }));
 }
 
-/** Napis przycisku „Odłóż” teraz — „wieczorem” po 17:30 odkłada o godzinę (`notificationSnoozeKind`). */
+/** Napis przycisku „Odłóż” teraz; „Odłóż do 18:00” odkłada do najbliższej 18:00 (`notificationSnoozeAt`). */
 const snoozeLabel = (): string => SNOOZE_BUTTON_LABEL[pushPrefs.get().snooze ?? "in10"];
 
 /** Kanały, przyciski i obsługa stuknięcia — raz na uruchomienie. Kanału nie da się potem zmienić z kodu, tylko w systemie. */
@@ -95,17 +95,18 @@ async function onAction(e: ActionPerformed): Promise<void> {
   // malowanie z notatkami, inaczej „Gotowe” nie znalazłoby jeszcze notatki.
   await yjsStore.ready();
   await new Promise((r) => setTimeout(r, 300));
-  const extra = (e.notification.extra ?? {}) as { url?: unknown; noteId?: unknown; shiftDay?: unknown };
+  const extra = (e.notification.extra ?? {}) as { url?: unknown; noteId?: unknown; shiftDay?: unknown; key?: unknown };
   const url = safeUrl(extra.url);
   const action = e.actionId === "tap" ? "" : e.actionId;
   // A5: odpowiedź z pola tekstowego — wykonuje ją strona (`notificationInput.ts`), bez przechodzenia do widoku.
   const text = typeof e.inputValue === "string" ? e.inputValue.trim() : "";
+  const key = typeof extra.key === "string" ? extra.key : undefined;
   if (action === INBOX_ACTION || action === SNOOZE_AT_ACTION) {
-    void logNotify({ at: Date.now(), src: "alarm", ev: action === INBOX_ACTION ? "inbox" : "snooze", title: e.notification.title ?? "", url, id: e.notification.id });
+    void logNotify({ at: Date.now(), src: "alarm", ev: action === INBOX_ACTION ? "inbox" : "snooze", title: e.notification.title ?? "", url, id: e.notification.id, key });
     if (text) dispatchNotificationInput(action === INBOX_ACTION ? { kind: "inbox", text } : { kind: "snooze-at", text, noteId: typeof extra.noteId === "string" ? extra.noteId : "" });
     return;
   }
-  void logNotify({ at: Date.now(), src: "alarm", ev: notifyEventOf(action), title: e.notification.title ?? "", url, id: e.notification.id });
+  void logNotify({ at: Date.now(), src: "alarm", ev: notifyEventOf(action), title: e.notification.title ?? "", url, id: e.notification.id, key });
   const sw = navigator.serviceWorker as ServiceWorkerContainer | undefined;
   const post = (data: unknown) => sw?.dispatchEvent(new MessageEvent("message", { data }));
   if (action === "shift-done" && typeof extra.shiftDay === "string") {

@@ -15,4 +15,9 @@ describe("niezawodność alarmów (A2 planu powiadomień)", () => {
     expect(vendorHint("HONOR")?.name).toBe("Huawei");
     expect(vendorHint("Google")).toBeNull();
   });
+
+  it("bez wtyczki Java (bateria nieznana): dwa wiersze, ostrzeżenie o dokładnych alarmach zostaje", () => {
+    const checks = reliabilityChecks({ notifications: true, exact: false, battery: null, manufacturer: "" });
+    expect(checks.map((c) => [c.id, c.ok])).toEqual([["notifications", true], ["exact", false]]);
+  });
 });

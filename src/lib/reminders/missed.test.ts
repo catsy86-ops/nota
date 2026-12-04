@@ -19,11 +19,21 @@ describe("brakujące powiadomienia (A7 planu powiadomień)", () => {
       { key: "v:1", at: NOW + 2 * H, title: "Serwis dziś: Lipowa", url: "/praca" },
       { key: "d:1", at: NOW + 5 * H, title: "Dostawa dziś", url: "/praca" },
     ] };
-    const log = [{ at: NOW + 2 * H + 60_000, src: "alarm" as const, ev: "open" as const, title: "Serwis dziś: Lipowa" }];
+    const log = [{ at: NOW + 2 * H + 60_000, src: "alarm" as const, ev: "open" as const, title: "Serwis dziś: Lipowa", key: "v:1" }];
     expect(missedAlarms(plan, NOW + 3 * H, log).map((i) => i.key)).toEqual(["a:1"]);
     // Wpis „w zasobniku” nie znaczy obsłużone.
     expect(missedAlarms(plan, NOW + 3 * H, [{ ...log[0], ev: "tray" }]).map((i) => i.key)).toEqual(["a:1", "v:1"]);
     expect(missedAlarms(null, NOW, [])).toEqual([]);
+  });
+
+  it("stuknięcie w podsumowanie grupy obsługuje terminy z tej chwili; ten sam tytuł innego terminu — nie", () => {
+    const plan = { savedAt: NOW, items: [
+      { key: "a:1", at: NOW + H, title: "Grafik", url: "/" },
+      { key: "z:1", at: NOW + H, title: "Grafik 2", url: "/" },
+      { key: "a:2", at: NOW + 2 * H, title: "Grafik", url: "/" },
+    ] };
+    const log = [{ at: NOW + H + 1, src: "alarm" as const, ev: "open" as const, title: "Grafik: 2", key: `g:grafik:${NOW + H}` }];
+    expect(missedAlarms(plan, NOW + 3 * H, log).map((i) => i.key)).toEqual(["a:2"]);
   });
 
   it("termin sprzed zapisu (aplikacja była na ekranie) się nie liczy", () => {

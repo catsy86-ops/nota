@@ -34,3 +34,14 @@ export function moveOutOfQuiet(at: number, q: QuietHours): number {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() + nextDay, Math.floor(to / 60), to % 60).getTime();
 }
 
+/**
+ * Nie przesuwane przez godziny ciszy: liczniki uruchomione przez użytkownika (koniec próby `t:`, koniec przerwy `c:`)
+ * i alarm przed zmianą w Grafiku (`a:`) — ten ma właśnie obudzić.
+ */
+export const QUIET_EXEMPT = ["t:", "c:", "a:"] as const;
+
+/** Czy powiadomienie o tym kluczu ma teraz milczeć (okno ciszy, klucz spoza wyjątków). Bez klucza — tak jak z kluczem. */
+export function silencedNow(now: number, q: QuietHours | undefined, key?: string): boolean {
+  if (!q || (key && QUIET_EXEMPT.some((p) => key.startsWith(p)))) return false;
+  return moveOutOfQuiet(now, q) !== now;
+}

@@ -1,3 +1,4 @@
+import { pluralPl } from "@/lib/plural";
 import type { PushItem } from "@/lib/push/schedule";
 import type { NotifyLogEntry } from "@/lib/push/history";
 
@@ -47,20 +48,23 @@ export function cleanSavedPlan(raw: unknown): SavedPlan | null {
 }
 
 /**
- * Terminy, które minęły od zapisu planu do teraz i nie zostały obsłużone z powiadomienia (stuknięcie, przycisk:
- * wpis historii z tym tytułem po terminie). Zastane w zasobniku też się liczą — przyszły, gdy aplikacja była zamknięta.
+ * Terminy, które minęły od zapisu planu do teraz i nie zostały obsłużone z powiadomienia: brak wpisu historii ze
+ * stuknięciem albo przyciskiem dla tego klucza. Stuknięcie w podsumowanie grupy (C3, `g:<kategoria>:<chwila>`)
+ * obsługuje wszystkie terminy z tej chwili. Zastane w zasobniku też się liczą — przyszły przy zamkniętej aplikacji.
  */
 export function missedAlarms(plan: SavedPlan | null, now: number, log: readonly NotifyLogEntry[]): PlannedAlarm[] {
   if (!plan) return [];
-  const handled = log.filter((e) => e.src === "alarm" && e.ev !== "tray" && e.ev !== "due" && e.ev !== "shown");
-  return plan.items.filter((i) => i.at > plan.savedAt && i.at <= now
-    && !handled.some((h) => h.title === i.title && h.at >= i.at));
+  const handled = log.filter((e) => e.src === "alarm" && e.key && e.ev !== "tray" && e.ev !== "due" && e.ev !== "shown");
+  const keys = new Set(handled.map((h) => h.key));
+  const groupAts = new Set(handled.map((h) => /^g:[^:]+:(\d+)$/.exec(h.key ?? "")?.[1]).filter(Boolean).map(Number));
+  return plan.items.filter((i) => i.at > plan.savedAt && i.at <= now && !keys.has(i.key) && !groupAts.has(i.at));
 }
 
 /** Tekst dymka: „Gdy aplikacja była zamknięta, przyszły 3 powiadomienia” i do 4 tytułów. */
 export function missedMessage(list: readonly PlannedAlarm[]): { title: string; description: string } {
   const n = list.length;
-  const noun = n === 1 ? "przyszło 1 powiadomienie" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? `przyszły ${n} powiadomienia` : `przyszło ${n} powiadomień`;
+  const verb = pluralPl(n, ["przyszło", "przyszły", "przyszło"]);
+  const noun = `${verb} ${n} ${pluralPl(n, ["powiadomienie", "powiadomienia", "powiadomień"])}`;
   const titles = list.slice(0, 4).map((i) => i.title);
   return {
     title: `Gdy aplikacja była zamknięta, ${noun}`,

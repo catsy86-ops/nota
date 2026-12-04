@@ -1,6 +1,8 @@
 import { isNativeShell } from "@/lib/native/platform";
 import { logNotify } from "@/lib/push/history";
 import { markShown, wasShown } from "@/lib/push/shown";
+import { pushPrefs } from "@/lib/push/prefs";
+import { silencedNow } from "@/lib/push/quiet";
 
 /**
  * Powiadomienie systemowe przez rejestrację service workera (spójniej na
@@ -30,6 +32,8 @@ export function showSystemNotification(title: string, o: SystemNotificationOptio
   // APK: jedynym źródłem powiadomień systemowych są alarmy (`lib/reminders/nativeSink.ts`); strona pokazuje tylko dymek.
   if (isNativeShell()) return;
   if (typeof window === "undefined" || !("Notification" in window) || Notification.permission !== "granted") return;
+  // C1: godziny ciszy obowiązują też otwartą kartę. Bez `markShown` — kopia z Web Push przyjdzie na koniec ciszy.
+  if (silencedNow(Date.now(), pushPrefs.get().quiet, o.key)) return;
   if (o.key) {
     const key = o.key;
     void wasShown(key).then(async (shown) => {

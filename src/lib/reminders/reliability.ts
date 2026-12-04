@@ -8,8 +8,8 @@ export interface ReliabilityStatus {
   notifications: boolean;
   /** Dokładne alarmy dozwolone (Android 12 może je cofnąć). */
   exact: boolean;
-  /** Aplikacja zwolniona z optymalizacji baterii. */
-  battery: boolean;
+  /** Aplikacja zwolniona z optymalizacji baterii; `null` — nie wiadomo (APK bez wtyczki Java), bez wiersza. */
+  battery: boolean | null;
   /** `Build.MANUFACTURER`, np. „Xiaomi”. */
   manufacturer: string;
 }
@@ -37,11 +37,11 @@ export function reliabilityChecks(s: ReliabilityStatus): ReliabilityCheck[] {
       hint: s.exact ? "Przypomnienia przychodzą co do minuty." : "Bez tej zgody przypomnienia mogą spóźnić się o kilka minut.",
       action: "Zezwól na alarmy",
     },
-    {
-      id: "battery", label: "Oszczędzanie baterii", ok: s.battery,
+    ...(s.battery === null ? [] : [{
+      id: "battery" as const, label: "Oszczędzanie baterii", ok: s.battery,
       hint: s.battery ? "Telefon nie usypia NOTKI." : "Telefon może uśpić NOTKI i wstrzymać alarmy, zwłaszcza w nocy.",
       action: "Wyłącz oszczędzanie",
-    },
+    }]),
   ];
 }
 

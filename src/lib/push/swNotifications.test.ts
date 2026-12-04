@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PushItem } from "./schedule";
 import { contentKey, deletePushKeys, sealItem, takeResendRequest } from "./seal";
+import { NOTIFY_LOG_MAX, notifyEventOf } from "./history";
 
 // `public/sw-notifications.js` uruchomiony z atrapą `self` (zdarzenie `push`, S3.1).
 const SOURCE = readFileSync(resolve(__dirname, "../../../public/sw-notifications.js"), "utf8");
@@ -150,5 +151,17 @@ describe("sw-notifications: historia powiadomień (C4)", () => {
     const log = await res!.clone().json();
     expect(log.map((x: { ev: string; src: string; title: string }) => [x.src, x.ev, x.title])).toEqual([["push", "shown", "Kupić rury"], ["push", "done", ""]]);
     expect(log[0].url).toBe("/notatka/abc");
+  });
+});
+
+describe("sw-notifications: historia zgodna z history.ts (C4)", () => {
+  it("zdarzenie z akcji jak notifyEventOf, najwyżej NOTIFY_LOG_MAX wpisów", async () => {
+    const w = loadWorker();
+    const actions = ["", "done", "snooze10", "shift-done"];
+    for (const a of actions) await w.click({ url: "/", noteId: "n", shiftDay: a === "shift-done" ? "2026-10-14" : undefined, src: "push" }, a);
+    const log = await w.cache.get("/__push-log")!.clone().json();
+    expect(log.map((x: { ev: string }) => x.ev)).toEqual(actions.map(notifyEventOf));
+    for (let i = 0; i < NOTIFY_LOG_MAX + 5; i++) await w.click({ url: "/", src: "push" });
+    expect(await w.cache.get("/__push-log")!.clone().json()).toHaveLength(NOTIFY_LOG_MAX);
   });
 });

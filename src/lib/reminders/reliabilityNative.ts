@@ -11,12 +11,19 @@ interface ReliabilityPlugin {
 
 export const Reliability = registerPlugin<ReliabilityPlugin>("Reliability");
 
+/**
+ * Stan z telefonu. Bez wtyczki Java (starsze APK) zostaje to, co wie wtyczka powiadomień: zgoda i dokładne alarmy —
+ * bez oszczędzania baterii i producenta, ale ostrzeżenie o dokładnych alarmach nie znika.
+ */
 export async function readReliability(): Promise<ReliabilityStatus> {
-  const [s, exact] = await Promise.all([
-    Reliability.status(),
-    LocalNotifications.checkExactNotificationSetting().then((r) => r.exact_alarm === "granted", () => true),
-  ]);
-  return { notifications: s.notifications, battery: s.battery, manufacturer: s.manufacturer, exact };
+  const exact = LocalNotifications.checkExactNotificationSetting().then((r) => r.exact_alarm === "granted", () => true);
+  try {
+    const s = await Reliability.status();
+    return { notifications: s.notifications, battery: s.battery, manufacturer: s.manufacturer, exact: await exact };
+  } catch {
+    const display = (await LocalNotifications.checkPermissions()).display === "granted";
+    return { notifications: display, battery: null, manufacturer: "", exact: await exact };
+  }
 }
 
 /** Otwiera ekran telefonu, na którym użytkownik naprawi dany punkt. */

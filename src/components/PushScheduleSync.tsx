@@ -4,6 +4,8 @@ import { activeSink, nativeAlarmPrefs } from "@/lib/reminders/sink";
 import { pushPrefs } from "@/lib/push/prefs";
 import { buildPushSchedulePlan, NATIVE_HORIZON_DAYS, NATIVE_MAX_ITEMS, PUSH_MAX_ITEMS, type PushNote } from "@/lib/push/schedule";
 import { PUSH_SUMMARY_KEY } from "@/lib/push/summary";
+import { writeSnoozeLabel } from "@/lib/push/shown";
+import { SNOOZE_BUTTON_LABEL } from "@/lib/snoozeChoice";
 import { EVENING_NUDGED_KEY, readEveningNudgeTime, useShifts, useShiftsReady } from "@/lib/shifts";
 import { useStudyReady, yStudy } from "@/lib/study/data";
 import { getJournalDraft } from "@/lib/study/draft";
@@ -34,6 +36,10 @@ export default function PushScheduleSync({ notes }: { notes: readonly PushNote[]
   // A6: przełączenie „Pilne jak budzik” przeplanowuje pilne alarmy telefonu.
   const urgent = nativeAlarmPrefs.use().urgent;
   const ready = shiftsReady && studyReady;
+
+  // C5: napis „Odłóż” dla workera — z bieżącego ustawienia przy każdym montowaniu i zmianie, więc po resecie,
+  // przywróceniu kopii albo nieudanym zapisie nie zostaje stary napis.
+  useEffect(() => { void writeSnoozeLabel(SNOOZE_BUTTON_LABEL[snooze ?? "in10"]); }, [snooze]);
 
   // APK: obsługa stuknięcia w alarm musi być podpięta od razu, nie dopiero przy pierwszej wysyłce.
   useEffect(() => { void activeSink().then((sink) => sink?.available()); }, []);

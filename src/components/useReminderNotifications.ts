@@ -1,7 +1,7 @@
 import { createElement, useEffect, useRef } from "react";
 import { ReminderDueToast } from "@/components/ReminderDueToast";
 import { eveningTime, snoozeTimes } from "@/lib/reminderAgenda";
-import { notificationSnoozeKind, reminderFields, snoozeAt, SNOOZE_MESSAGE } from "@/lib/reminderActions";
+import { notificationSnoozeAt, reminderFields } from "@/lib/reminderActions";
 import { pushPrefs } from "@/lib/push/prefs";
 import { SNOOZE_BUTTON_LABEL } from "@/lib/snoozeChoice";
 import { toastWithUndo } from "@/lib/undoToast";
@@ -71,10 +71,10 @@ export function useReminderNotifications(
     // `snooze10` to przycisk „Odłóż” (nazwa z czasów jednej opcji): odkłada o rodzaj zapamiętany w C5, domyślnie 10 min.
     if (action === "snooze10") {
       const now = Date.now();
-      const kind = notificationSnoozeKind(pushPrefs.get().snooze ?? "in10", now);
-      const t = snoozeTarget(note, snoozeAt(kind, now), now);
+      const at = notificationSnoozeAt(pushPrefs.get().snooze ?? "in10", now);
+      const t = snoozeTarget(note, at, now);
       firedCbRef.current(note.id, t.reminder, seriesDay(note), t.reminderBase);
-      toastWithUndo(SNOOZE_MESSAGE[kind], restore, { id: `reminder-snooze-${note.id}` });
+      toastWithUndo(`Odłożono do ${formatReminderShort(at)}`, restore, { id: `reminder-snooze-${note.id}` });
     } else if (action === "done") {
       markDone(note, Date.now(), firedCbRef.current);
       let undoAfter: (() => void) | void;
@@ -97,9 +97,9 @@ export function useReminderNotifications(
   }, [notesRef]);
 
   // A5: „Odłóż do…” wpisane w powiadomieniu alarmu (APK) — ten sam parser co w oknie „Odłóż do…” na kaflu.
-  useEffect(() => onNotificationInput("snooze-at", ({ text, noteId }) => {
-    const note = notesRef.current.find((n) => n.id === noteId);
-    if (!note) return;
+  // Notatka może się jeszcze wczytywać (zimny start z powiadomienia) — wtedy odpowiedź czeka na nią w `pendingInputRef`.
+  const pendingInputRef = useRef<{ text: string; noteId: string }[]>([]);
+  const applySnoozeAtRef = useRef((note: Note, text: string) => {
     const now = Date.now();
     const at = parseNaturalDate(text, new Date(now))?.getTime() ?? null;
     if (at === null || at <= now) {
@@ -113,7 +113,20 @@ export function useReminderNotifications(
     const t = snoozeTarget(note, at, now);
     firedCbRef.current(note.id, t.reminder, seriesDay(note), t.reminderBase);
     toastWithUndo(`Odłożono do ${formatReminderShort(at)}`, restore, { id: `reminder-snooze-${note.id}` });
-  }), [notesRef, firedCbRef, onOpenRef]);
+  });
+  useEffect(() => onNotificationInput("snooze-at", ({ text, noteId }) => {
+    const note = notesRef.current.find((n) => n.id === noteId);
+    if (note) applySnoozeAtRef.current(note, text);
+    else pendingInputRef.current.push({ text, noteId });
+  }), [notesRef]);
+  useEffect(() => {
+    if (!pendingInputRef.current.length) return;
+    pendingInputRef.current = pendingInputRef.current.filter(({ text, noteId }) => {
+      const note = notes.find((n) => n.id === noteId);
+      if (note) applySnoozeAtRef.current(note, text);
+      return !note;
+    });
+  }, [notes]);
 
   // Akcja z powiadomienia przy zamkniętej aplikacji: worker otworzył `/notatka/<id>?akcja=…`.
   // Notatki wczytują się z IndexedDB chwilę po starcie — wykonujemy akcję, gdy notatka się pojawi.
@@ -252,7 +265,7 @@ export function useReminderNotifications(
             requireInteraction: true,
             data: { noteId: note.id },
             actions: [
-              { action: "snooze10", title: SNOOZE_BUTTON_LABEL[notificationSnoozeKind(pushPrefs.get().snooze ?? "in10", now)] },
+              { action: "snooze10", title: SNOOZE_BUTTON_LABEL[pushPrefs.get().snooze ?? "in10"] },
               { action: "done", title: "Gotowe" },
             ],
           });

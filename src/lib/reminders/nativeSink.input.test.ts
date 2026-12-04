@@ -27,7 +27,9 @@ describe("nativeSink: odpowiedź z pola powiadomienia (A5)", () => {
     expect(types.find((t) => t.id === "capture")?.actions).toEqual([{ id: "inbox", title: "Dopisz do Skrzynki", input: true }]);
 
     const got: unknown[] = [];
-    window.addEventListener("notki:notification-input", (e) => got.push((e as CustomEvent).detail));
+    const { onNotificationInput } = await import("@/lib/notificationInput");
+    onNotificationInput("inbox", (d) => got.push(d));
+    onNotificationInput("snooze-at", (d) => got.push(d));
     plugin.listener!({ actionId: "inbox", inputValue: "  Kupić kolanka 16  ", notification: { id: 5, title: "Dziś: zmiana", extra: { url: "/dzis" } } });
     plugin.listener!({ actionId: "snooze-at", inputValue: "piątek 8:00", notification: { id: 6, title: "Leki", extra: { url: "/notatka/n1", noteId: "n1" } } });
     plugin.listener!({ actionId: "inbox", inputValue: "", notification: { id: 7, title: "x", extra: {} } });

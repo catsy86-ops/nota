@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Note } from "@/lib/types/note";
-import { doneReminderUpdate, notificationSnoozeKind, reminderFields, snoozeAt, snoozeReminderUpdate } from "./reminderActions";
+import { doneReminderUpdate, notificationSnoozeAt, reminderFields, snoozeAt, snoozeReminderUpdate } from "./reminderActions";
 import { cleanSnoozeKind } from "./snoozeChoice";
 import { snoozeTimes } from "./reminderAgenda";
 
@@ -101,10 +101,11 @@ describe("„Odłóż do…” (2.2)", () => {
 
 describe("odłożenie z przycisku powiadomienia (C5)", () => {
   const at = (h: number, m = 0) => new Date(2026, 9, 14, h, m).getTime();
-  it("„wieczorem” przed 17:30 zostaje, po 17:30 staje się godziną", () => {
-    expect(notificationSnoozeKind("evening", at(12))).toBe("evening");
-    expect(notificationSnoozeKind("evening", at(18))).toBe("inHour");
-    expect(notificationSnoozeKind("tomorrow9", at(18))).toBe("tomorrow9");
+  it("„Odłóż do 18:00” z powiadomienia: najbliższa 18:00 — dziś albo jutro; inne rodzaje jak w aplikacji", () => {
+    expect(notificationSnoozeAt("evening", at(12))).toBe(at(18));
+    expect(notificationSnoozeAt("evening", at(17, 45))).toBe(at(18));
+    expect(notificationSnoozeAt("evening", at(20))).toBe(new Date(2026, 9, 15, 18).getTime());
+    expect(notificationSnoozeAt("inHour", at(20))).toBe(at(21));
   });
   it("chwile odłożenia", () => {
     expect(snoozeAt("in10", at(12))).toBe(at(12, 10));

@@ -16,8 +16,9 @@ import type { SiteHours } from "@/lib/study/siteHours";
 import type { JournalEntry } from "@/lib/study/journalEntry";
 import { notePath } from "@/lib/viewRoute";
 import { isLeadMinutes, leadPhrase } from "@/lib/reminderLead";
+import { pluralPl } from "@/lib/plural";
 import { pushKey } from "./shown";
-import { cleanQuietHours, minutesOf, moveOutOfQuiet, TIME_RE, type QuietHours } from "./quiet";
+import { cleanQuietHours, minutesOf, moveOutOfQuiet, QUIET_EXEMPT, TIME_RE, type QuietHours } from "./quiet";
 
 export { cleanQuietHours, cleanTime, moveOutOfQuiet, type QuietHours } from "./quiet";
 
@@ -464,16 +465,11 @@ const FIXED_PREFIXES = [PRESSURE_PREFIX, "c:"];
 const LEADS_PER_SERIES = 3;
 /** Najwięcej wystąpień jednej serii — codzienna na pełny horyzont APK (`NATIVE_HORIZON_DAYS`). */
 const SERIES_MAX = 62;
-/**
- * Nie przesuwane przez godziny ciszy: liczniki uruchomione przez użytkownika (koniec próby, koniec przerwy) i alarm
- * przed zmianą w Grafiku — ten ma właśnie obudzić.
- */
-const QUIET_EXEMPT = [...FIXED_PREFIXES, "a:"];
 
 /** Serwis i dostawa w dniu terminu — to, co i tak przychodzi rano; przy podsumowaniu wchodzi do niego. */
 const MORNING_FOLDED = /^(v:[^:]+:\d{4}-\d{2}-\d{2}|d:.+)$/;
 const hm = (t: number) => { const d = new Date(t); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; };
-const remindersPl = (n: number) => (n === 1 ? "1 przypomnienie" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? `${n} przypomnienia` : `${n} przypomnień`);
+const remindersPl = (n: number) => `${n} ${pluralPl(n, ["przypomnienie", "przypomnienia", "przypomnień"])}`;
 
 /**
  * C2 planu powiadomień: poranne podsumowanie dnia (`m:` + dzień) o wybranej godzinie — zmiana z Grafiku, przypomnienia

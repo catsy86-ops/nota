@@ -49,11 +49,16 @@ export function snoozeAt(kind: SnoozeKind, now: number): number {
 }
 
 /**
- * Rodzaj odłożenia z przycisku powiadomienia (C5): „wieczorem” po 17:30 daje godzinę — przycisk mówi „do 18:00”,
- * więc przeskok na jutro rano byłby niespodzianką.
+ * Chwila odłożenia z przycisku powiadomienia (C5). Napis „Odłóż do 18:00” jest wklejany do powiadomienia z góry
+ * (alarm telefonu, worker), więc „wieczorem” znaczy tu zawsze najbliższą 18:00 — dziś albo jutro — a nie
+ * zastępstwo z menu w aplikacji (`snoozeAt`: po 17:30 jutro 9:00).
  */
-export function notificationSnoozeKind(kind: SnoozeKind, now: number): SnoozeKind {
-  return kind === "evening" && eveningTime(now) === null ? "inHour" : kind;
+export function notificationSnoozeAt(kind: SnoozeKind, now: number): number {
+  if (kind !== "evening") return snoozeAt(kind, now);
+  const d = new Date(now);
+  d.setHours(18, 0, 0, 0);
+  if (d.getTime() <= now) d.setDate(d.getDate() + 1);
+  return d.getTime();
 }
 
 export function snoozeReminderUpdate(note: Note, kind: SnoozeKind, now: number): ReminderUpdate {
