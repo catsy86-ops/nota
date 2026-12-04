@@ -89,7 +89,7 @@
     "input-otp": "^1.5.0",
     "jspdf": "^4.2.1",
     "jsqr": "1.4.0",
-    "katex": "^0.16.47",
+    "katex": "^0.18.10",
     "lucide-react": "^1.83.0",
     "mermaid": "12.4.0",
     "minisearch": "^7.2.0",
@@ -152,6 +152,15 @@
   "overrides": {
     "workbox-build": {
       "glob": "^14.0.6"
+    },
+    "@capacitor/cli": {
+      "tar": "^8.0.2"
+    },
+    "rehype-katex": {
+      "katex": "$katex"
+    },
+    "micromark-extension-math": {
+      "katex": "$katex"
     }
   }
 }
