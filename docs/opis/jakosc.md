@@ -964,3 +964,10 @@ Sterta z notatkami 29,4 MB, po przejściu wszystkich działów 35,2 MB.
 - **`set-state-in-effect`**: stan „zerowany przy zmianie wejścia” (otwarcie okna, inne zapytanie, inny dzień) korygowany w renderze — poprzedni klucz w stanie, `if (seen !== key) { setSeen(key); … }` (wzorzec z dokumentacji Reacta). Gdy efekt działał już przy montażu, klucz startowy jest pusty albo stan startowy liczony tym samym wyrażeniem (np. `DayHoursDialog`). Subskrypcja zapytania o ekran w `use-mobile` przez `useSyncExternalStore`. Efekty, które naprawdę synchronizują z zewnętrznym źródłem (kamera, NFC, czujnik, minutnik, żądania z adresu i z innych modułów), zostają z `eslint-disable` i powodem.
 - **Pułapki.** Ref z własnego hooka bez końcówki „Ref” kompilator traktuje jak zwykłą wartość (zgłasza zapis). Obiekt z funkcją zamkniętą nad refem przekazany w propsach też uchodzi za ref — propsy osobno. Wstawianie `\u0000` w skryptach Pythona zostawia bajt NUL w pliku — klucze łączyć znakiem `|`.
 - **Testy.** Pełny Vitest, pełne e2e po etapie `refs`, e2e działów po `purity` i `immutability`.
+
+## Stabilność testu przekaźnika „S2.3 wiersz 4” (2026-12-04)
+
+- **Co.** Test cofnięcia danych pokoju w `src/lib/sync/relayServer.integration.test.ts` raz padł pod pełnym `vitest run`, osobno przechodził.
+- **Przyczyna.** Test kopiuje katalog pokoju przy działającym serwerze. `relay-server/storage.js` zapisuje licznik `meta.json` 1 s po zmianie (`META_DELAY_MS`) przez `meta.json.tmp` i rename; `cpSync` mógł zobaczyć `.tmp` przy listowaniu i nie znaleźć go przy kopiowaniu (ENOENT). Serwer działa poprawnie — rename jest atomowy, a `.tmp` sprząta start.
+- **Poprawka (tylko test).** Funkcja `copyRoom` pomija pliki `.tmp` i ponawia kopię do 5 razy przy ENOENT.
+- **Testy.** Plik 10 × z rzędu zielony.

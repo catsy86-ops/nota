@@ -91,6 +91,23 @@ async function until(cond: () => boolean, ms = 8000) {
   }
 }
 
+// Kopia katalogu pokoju przy działającym serwerze: licznik `meta.json` zapisuje się
+// z opóźnieniem przez `.tmp` + rename, więc `.tmp` może zniknąć między listowaniem
+// a kopiowaniem (ENOENT). Pomijamy `.tmp` i ponawiamy przy takim wyścigu.
+async function copyRoom(from: string) {
+  for (let attempt = 0; ; attempt++) {
+    const to = mkdtempSync(join(tmpdir(), "relay-old-"));
+    try {
+      cpSync(from, to, { recursive: true, filter: (src) => !src.endsWith(".tmp") });
+      return to;
+    } catch (e) {
+      rmSync(to, { recursive: true, force: true });
+      if ((e as NodeJS.ErrnoException).code !== "ENOENT" || attempt >= 5) throw e;
+      await new Promise((r) => setTimeout(r, 50));
+    }
+  }
+}
+
 function startServer() {
   child = spawn(process.execPath, [SERVER], {
     env: { ...process.env, PORT: String(PORT), DATA_DIR: dataDir },
@@ -261,8 +278,7 @@ describe("klient przekaźnika ↔ prawdziwy serwer", () => {
       expect(await a.settle()).toBe(true);
     }
     const roomDir = join(dataDir, "rooms", keys.roomId);
-    const backup = mkdtempSync(join(tmpdir(), "relay-old-"));
-    cpSync(roomDir, backup, { recursive: true });
+    const backup = await copyRoom(roomDir);
     for (const part of ["c", "d", "e"]) {
       text.insert(text.length, part);
       expect(await a.settle()).toBe(true);
