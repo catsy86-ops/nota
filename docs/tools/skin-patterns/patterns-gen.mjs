@@ -1,4 +1,4 @@
-// Generator wzorów tła pięciu stylów z planu 15 stylów (docs/plan-motywy-15-2026-12-01.md).
+// Generator wzorów tła pięciu stylów z planu 15 stylów (docs-zrobione/plan-motywy-15-2026-12-01.md).
 // Wypisuje adresy `data:image/svg+xml` do wklejenia w `src/styles/skins/<id>.css`. Wzory są bezszwowe:
 // linie przecinające krawędź kafla mają ten sam przebieg po obu stronach (okres = szerokość kafla),
 // a siatki (kaustyki, witraż) zawijają punkty na krawędziach. Losowość z ziarnem — wynik jest powtarzalny.

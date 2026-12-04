@@ -3,18 +3,18 @@
 > **Zastępuje** `docs-zrobione/plan-reszta-2026-11-26.md`, `docs-zrobione/plan-co-zostalo-2026-11-25.md` i `docs-zrobione/stan-planow-2026-11-15-i-17.md`.
 > **Źródła:** tabele planów, `git log` (numery punktów w commitach), `TODO.md`, przegląd kodu z 2026-12-02. Plany z zrobionym kodem są w `docs-zrobione/` (spis: `docs-zrobione/README.md`).
 > **Rozmiar:** S — do 1 h, M — pół dnia, L — dzień i więcej. Każdy punkt kończy się tak: Vitest, typecheck i lint, e2e zmienionego działu, wpis w `docs/opis/` i commit.
-> **Stan gałęzi (2026-12-04):** `master` = `wip/mobile-fala1` = `origin` = `17fd0158`.
+> **Stan gałęzi:** patrz `git log`; 2026-12-04 QA telefonu (style 8.4, Praca P5.4, zmiany z 29.11) i przegląd wzorców `@visual` zrobione przez właściciela.
 
 ## Plany, które zostają w `docs/`
 
 | Plan | Co w nim otwarte |
 |---|---|
-| `plan-praca-budowa-dziennik-2026-12-01.md` | P5.3, P5.4 (reszta zrobiona 2026-12-02/03) |
-| `plan-motywy-15-2026-12-01.md` | 8.4 (QA telefonu); 8.1–8.3 zrobione 2026-12-03 |
-| `plan-praca-2026-11-15.md` | R2.3 i R4.2 czekają na liczby z telefonu (R2.4 zrobione 2026-12-03) |
-| `plan-skarbiec-krypto-2026-11-15.md`, `plan-skarbiec-2026-10-25.md` | K6.3, potem Skarbiec 3.3 (szyfrowane pliki) |
-| `plan-ksef-etap2.md` | cały Etap 2 (kod jeszcze nie powstał) |
-| `REMOVE-TECHNICAL-DEBT-PLAN.md` | nic (Faza 3, próg paczki i reguły React Compilera zamknięte 2026-12-03) |
+| `plan-skarbiec-krypto-2026-11-15.md`, `plan-skarbiec-2026-10-25.md` | K6.3 (w toku od 2026-12-04, warunek 30 dni uchylony przez właściciela) = Skarbiec 3.3 |
+| `plan-ksef-etap2.md` | cały Etap 2 (czeka na token KSeF) |
+| `plan-apk-2026-12-04.md` | przygotowanie (klucz podpisu, ikona, skrypt), instalacja i próba na telefonie — APK próbny już się buduje |
+| `plan-powiadomienia-2026-12-04.md` | tor A (APK), tor C (godziny ciszy, poranne podsumowanie, odłóż, historia), tor B (po SE-1) |
+
+Przeniesione 2026-12-04 do `docs-zrobione/`: `plan-motywy-15-2026-12-01.md` (8.4 zrobione), `plan-praca-budowa-dziennik-2026-12-01.md` (P5.4 zrobione, zostaje P5.3), `plan-praca-2026-11-15.md` (R2.3, R4.2 czekają na liczby), `REMOVE-TECHNICAL-DEBT-PLAN.md`.
 
 Pliki referencyjne (nie plany): `adr.md`, `dane-*.md`, `GOTCHAS.md`, `komponenty.md`, `model-zagrozen.md`, `PERFORMANCE.md`, `praca-mapa-funkcji.md`, `qa-praca-telefon.md`, `TECH-DEBT.md`, `TESTING.md`, `typografia.md`, `wyglad.md` i pozostałe.
 
@@ -58,7 +58,7 @@ Pliki referencyjne (nie plany): `adr.md`, `dane-*.md`, `GOTCHAS.md`, `komponenty
 
 | Kiedy | Co |
 |---|---|
-| ~2026-12-20 (30 dni od K0 i D4.1) | Skarbiec K6.3 (załączniki — interfejs), potem Skarbiec 3.3 (szyfrowane obrazy i załączniki, L, `security-reviewer` przed i po) |
+| — | Skarbiec K6.3 przesunięty na 2026-12-04 (decyzja właściciela: warunek 30 dni uchylony) — w toku |
 
 ## 3. Czeka na właściciela
 
@@ -66,8 +66,7 @@ Pliki referencyjne (nie plany): `adr.md`, `dane-*.md`, `GOTCHAS.md`, `komponenty
 |---|---|
 | Token testowy KSeF, testowy NIP, faktura XML; uruchomienie `ksef-server/scripts/smoke.mjs` | E2.0 → E2.1–E2.6 (`plan-ksef-etap2.md`) |
 | D-K3 i F-11 u księgowej | E2.x |
-| Budowa APK (`npm run build:android`) i próba: Health Connect (C5.1), etykieta ze zdjęcia (C4.5) | zamknięcie C5.1 i C4.5 |
-| Ręczne QA telefonu: zmiany z 29.11 (menu dolne PWA, Skarbiec K7), Praca P1–P3 (P5.4, `docs/qa-praca-telefon.md`), style (8.4) | zamknięcie planów |
+| Klucz podpisu, instalacja APK i próba (`docs/plan-apk-2026-12-04.md` §2.1, §4–§5): alarmy, Health Connect (C5.1), etykieta ze zdjęcia (C4.5) | zamknięcie ADR-8 „niesprawdzone”, C5.1, C4.5, toru A planu powiadomień |
 | Test z dwoma znajomymi (P5.3) | kolejność P2–P4 |
 | Liczby z pomiarów B0.2/B0.3 i z licznika użycia (R1.3) | R2.3 (schowanie nieużywanych), R4.2 (kolejka zdjęć tylko przy p75 > 1,5 s) |
 | Stały wyjątek dla `localhost` w Avast i Malwarebytes | e2e przy `--workers=3` |
@@ -92,4 +91,4 @@ S1.8, S2.4, S4.1, S4.2, S4.9–S4.11 (`docs-zrobione/plan-security-2026-11-15.md
 
 ## Kolejność w skrócie
 
-Fala A (Praca, kilka dni) → Fala B → Fala C (pełne testy, dependabot, push) → K6.3 po 20.12. Punkty z sekcji 3 dopisywać do fal, gdy właściciel dostarczy dane.
+Fale A–C zamknięte. Dalej: K6.3 (w toku) → APK (`plan-apk-2026-12-04.md`) → powiadomienia tor C i A (`plan-powiadomienia-2026-12-04.md`). Punkty z sekcji 3 dopisywać do fal, gdy właściciel dostarczy dane.

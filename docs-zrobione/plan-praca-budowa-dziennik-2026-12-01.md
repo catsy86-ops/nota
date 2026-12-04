@@ -89,7 +89,7 @@ Liczby „dziś” z pomiaru R1.4 (`e2e/workday.spec.ts`, chromium).
 | P5.1 ✅ 2026-12-03 | `workday.spec.ts`: nowe kroki (roboty dodatkowe, protokół próby, przykładowa budowa) i miary z tabeli. |
 | P5.2 ✅ 2026-12-03 | Axe na nowych ekranach i PDF-ach (teksty alternatywne miniatur). |
 | P5.3 | **Test z 2 znajomymi** (po P0 i P1): 5 zadań bez podpowiedzi — dodaj budowę, zrób zdjęcie do wpisu, zgłoś brak, odhacz etap, wyślij raport dnia. Notujesz, gdzie się zatrzymali. Wyniki zmieniają kolejność P2–P4. |
-| P5.4 | Ręczne QA telefonu z `docs/qa-praca-telefon.md` (R1.1), rozszerzone o P1–P3. |
+| P5.4 ✅ 2026-12-04 (właściciel) | Ręczne QA telefonu z `docs/qa-praca-telefon.md` (R1.1), rozszerzone o P1–P3. |
 | P5.5 ✅ 2026-12-03 | Opis każdej fazy w `docs/opis/praca.md`. |
 
 ## Kolejność

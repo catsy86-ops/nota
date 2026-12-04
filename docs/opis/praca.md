@@ -1634,7 +1634,7 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 ## Praca — jakość planu Budowa i Dziennik (P5.1, P5.2, P5.5, 2026-12-03)
 
-**Co robi.** Zamyka plan `docs/plan-praca-budowa-dziennik-2026-12-01.md` od strony testów: miary stuknięć dla nowych ścieżek i sprawdzenie dostępności nowych ekranów.
+**Co robi.** Zamyka plan `docs-zrobione/plan-praca-budowa-dziennik-2026-12-01.md` od strony testów: miary stuknięć dla nowych ścieżek i sprawdzenie dostępności nowych ekranów.
 
 **Jak działa.**
 
