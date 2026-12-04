@@ -29,7 +29,7 @@ export default function PushScheduleSync({ notes }: { notes: readonly PushNote[]
   const notesRef = useLatestRef(notes);
   const shiftsRef = useLatestRef(shifts);
   const studyRef = useLatestRef(study);
-  const { off, quiet } = pushPrefs.use();
+  const { off, quiet, morning } = pushPrefs.use();
   const ready = shiftsReady && studyReady;
 
   // APK: obsługa stuknięcia w alarm musi być podpięta od razu, nie dopiero przy pierwszej wysyłce.
@@ -56,6 +56,7 @@ export default function PushScheduleSync({ notes }: { notes: readonly PushNote[]
         weekReportNudged: read(WEEK_REPORT_NUDGE_KEY),
         off,
         quiet,
+        morning,
       });
       // Podsumowanie dla Ustawień: ile wysłano z ilu i ile odpadło przy limicie. Tylko na tym urządzeniu.
       try {
@@ -79,7 +80,7 @@ export default function PushScheduleSync({ notes }: { notes: readonly PushNote[]
       clearInterval(hourly);
       document.removeEventListener("visibilitychange", onHide);
     };
-  }, [ready, notes, shifts, study, off, quiet, notesRef, shiftsRef, studyRef]);
+  }, [ready, notes, shifts, study, off, quiet, morning, notesRef, shiftsRef, studyRef]);
 
   return null;
 }

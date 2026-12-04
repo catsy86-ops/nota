@@ -98,3 +98,17 @@ test("godziny ciszy: włączenie, zmiana godziny i zapis w ustawieniach urządze
   await row.getByRole("switch").click();
   await expect(row.getByLabel("Godziny ciszy: początek")).toHaveCount(0);
 });
+
+test("poranne podsumowanie: włączenie, zmiana godziny i zapis w ustawieniach urządzenia (C2)", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("kaczy.tour.seen.v1", "1"));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ustawienia" }).first().click();
+  await page.getByRole("tab", { name: "Ogólne" }).click();
+  const row = page.getByTestId("morning-summary");
+  await row.getByRole("switch").click();
+  await expect(row.getByLabel("Poranne podsumowanie: godzina")).toHaveValue("07:00");
+  await row.getByLabel("Poranne podsumowanie: godzina").fill("06:15");
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("kaczy.push.v1") ?? "{}").morning)).toBe("06:15");
+  await row.getByRole("switch").click();
+  await expect(row.getByLabel("Poranne podsumowanie: godzina")).toHaveCount(0);
+});

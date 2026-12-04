@@ -1,7 +1,7 @@
 import { createPersistedStore } from "@/lib/persistedStore";
 import { DZIEN } from "@/lib/storage/names";
 import { allowedEndpoint } from "@/lib/net/endpoints";
-import { cleanQuietHours, type QuietHours } from "@/lib/push/schedule";
+import { cleanQuietHours, cleanTime, type QuietHours } from "@/lib/push/schedule";
 
 /**
  * Powiadomienia przy zamkniętej aplikacji (Web Push przez własny serwer `push-server/`).
@@ -55,11 +55,13 @@ export interface PushPrefs {
   reg?: boolean;
   /** C1 planu powiadomień: godziny ciszy — dla Web Push i alarmów telefonu. Brak = wyłączone. */
   quiet?: QuietHours;
+  /** C2 planu powiadomień: godzina porannego podsumowania („GG:MM”). Brak = wyłączone. */
+  morning?: string;
 }
 
 export const pushPrefs = createPersistedStore<PushPrefs>(PUSH_PREFS_KEY, { server: "", enabled: false, off: [] }, {
   merge: (d, s) => (s && typeof s === "object"
-    ? { ...d, ...s, enabled: s.enabled === true && typeof s.server === "string" && s.server !== "", off: Array.isArray(s.off) ? s.off.filter((x): x is string => typeof x === "string") : [], quiet: cleanQuietHours(s.quiet) }
+    ? { ...d, ...s, enabled: s.enabled === true && typeof s.server === "string" && s.server !== "", off: Array.isArray(s.off) ? s.off.filter((x): x is string => typeof x === "string") : [], quiet: cleanQuietHours(s.quiet), morning: cleanTime(s.morning) }
     : d),
 });
 
@@ -75,6 +77,14 @@ export const DEFAULT_QUIET_HOURS: QuietHours = { from: "22:00", to: "07:00" };
 /** Włącza, zmienia albo (`null`) wyłącza godziny ciszy. Zmiana wysyła harmonogram od nowa. */
 export function setQuietHours(q: QuietHours | null): void {
   pushPrefs.set({ ...pushPrefs.get(), quiet: q ? cleanQuietHours(q) : undefined });
+}
+
+/** Domyślna godzina porannego podsumowania po włączeniu przełącznika. */
+export const DEFAULT_MORNING = "07:00";
+
+/** Włącza, zmienia albo (`null`) wyłącza poranne podsumowanie. Zmiana wysyła harmonogram od nowa. */
+export function setMorningSummary(time: string | null): void {
+  pushPrefs.set({ ...pushPrefs.get(), morning: cleanTime(time) });
 }
 
 export const updatePushPrefs = (patch: Partial<PushPrefs>) => pushPrefs.set({ ...pushPrefs.get(), ...patch });

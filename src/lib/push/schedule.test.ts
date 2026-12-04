@@ -247,3 +247,36 @@ describe("buildPushSchedule — koniec przerwy w treningu (C2.6)", () => {
   });
 });
 
+
+describe("poranne podsumowanie (C2 planu powiadomień)", () => {
+  const work = { id: "w", name: "Dzień", short: "D", color: "#000", start: "06:00", end: "14:00", breakMin: 0, kind: "work" as const };
+  const shifts: ShiftData = { ...EMPTY_SHIFT_DATA, types: [work], days: { "2026-10-15": { type: "w" } } };
+  const morningOf = (items: ReturnType<typeof buildPushSchedule>) => items.filter((i) => i.key.startsWith("m:"));
+
+  it("zmiana i przypomnienia dnia w jednym powiadomieniu; dzień bez niczego — bez podsumowania", () => {
+    const items = buildPushSchedule({ now: WED_NOON, notes: [note({ reminder: at(15, 9, 30) }), note({ id: "n2", title: "Odebrać kable", reminder: at(15, 16) })], shifts, morning: "07:00" });
+    expect(morningOf(items)).toEqual([{
+      key: "m:2026-10-15", at: at(15, 7), title: "Dziś: zmiana 06:00–14:00, 2 przypomnienia",
+      body: "9:30 Zadzwonić do hurtowni · 16:00 Odebrać kable", url: "/dzis",
+    }]);
+    // Przypomnienia notatek zostają o swojej godzinie.
+    expect(items.filter((i) => i.key.startsWith("n:"))).toHaveLength(2);
+  });
+
+  it("serwis i dostawa dziś wchodzą do podsumowania zamiast osobno", () => {
+    const sites = { s: { id: "s", name: "Lipowa", service: [{ id: "c1", text: "Przegląd pieca", due: "2026-10-16", at: 0 }], shortages: [{ id: "a", text: "Kolano 16", status: "ordered" as const, at: at(13, 8), changed: at(13, 8), due: at(16, 12) }] } };
+    const items = buildPushSchedule({ now: WED_NOON, notes: [], sites: sites as never, morning: "06:45" });
+    const m = morningOf(items);
+    expect(m).toEqual([expect.objectContaining({ key: "m:2026-10-16", at: at(16, 6, 45), title: "Dziś: serwis, dostawa" })]);
+    expect(m[0].body).toContain("Serwis dziś: Lipowa — Przegląd pieca");
+    expect(items.some((i) => /^v:c1:2026-10-16$/.test(i.key) || i.key.startsWith("d:"))).toBe(false);
+    // Serwis zaległy (następnego dnia) zostaje osobno.
+    expect(items.some((i) => i.key === "v:c1:2026-10-16+1")).toBe(true);
+  });
+
+  it("godzina w ciszy przesuwa podsumowanie na koniec ciszy; wyłączone — brak", () => {
+    const items = buildPushSchedule({ now: WED_NOON, notes: [], shifts, morning: "06:00", quiet: { from: "22:00", to: "06:30" } });
+    expect(morningOf(items).map((i) => i.at)).toEqual([at(15, 6, 30)]);
+    expect(morningOf(buildPushSchedule({ now: WED_NOON, notes: [], shifts }))).toEqual([]);
+  });
+});

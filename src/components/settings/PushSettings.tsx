@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { format, formatDistanceToNow } from "date-fns";
 import { pl } from "date-fns/locale";
 import { disablePush, enablePush, pushSupport, sendTestPush } from "@/lib/push/client";
-import { cleanPushToken, DEFAULT_QUIET_HOURS, normalizePushServer, pushPrefs, pushToken, PUSH_TOKEN_MAX, setPushCategory, setQuietHours } from "@/lib/push/prefs";
+import { cleanPushToken, DEFAULT_MORNING, DEFAULT_QUIET_HOURS, normalizePushServer, pushPrefs, pushToken, PUSH_TOKEN_MAX, setMorningSummary, setPushCategory, setQuietHours } from "@/lib/push/prefs";
 import { PUSH_CATEGORIES } from "@/lib/push/schedule";
 import { PUSH_SUMMARY_KEY, readPushSummary } from "@/lib/push/summary";
 import { isNativeShell } from "@/lib/native/platform";
@@ -171,6 +171,7 @@ function WebPushSettings() {
           />
         ))}
         <QuietHoursRow />
+        <MorningSummaryRow />
       </div>
     </Section>
   );
@@ -248,6 +249,7 @@ function NativeAlarmSettings() {
           />
         ))}
         <QuietHoursRow />
+        <MorningSummaryRow />
       </div>
     </Section>
   );
@@ -275,6 +277,36 @@ function QuietHoursRow() {
           <input type="time" value={quiet.from} aria-label="Godziny ciszy: początek" onChange={(e) => e.target.value && set({ from: e.target.value })} className={timeCls} />
           <span>do</span>
           <input type="time" value={quiet.to} aria-label="Godziny ciszy: koniec" onChange={(e) => e.target.value && set({ to: e.target.value })} className={timeCls} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * C2 planu powiadomień: jedno powiadomienie rano z planem dnia (zmiana, przypomnienia, serwis, dostawy) — wspólne
+ * dla Web Push i alarmów telefonu (`kaczy.push.v1`). Serwis i dostawa „dziś” przychodzą w nim zamiast osobno.
+ */
+function MorningSummaryRow() {
+  const morning = pushPrefs.use().morning;
+  return (
+    <div className="space-y-2" data-testid="morning-summary">
+      <ToggleRow
+        label="Poranne podsumowanie"
+        desc="Jedno powiadomienie z planem dnia: zmiana, przypomnienia, serwis i dostawy. Stuknięcie otwiera Dziś."
+        checked={!!morning}
+        onCheck={(on) => setMorningSummary(on ? DEFAULT_MORNING : null)}
+      />
+      {morning && (
+        <div className="flex flex-wrap items-center gap-2 px-1 text-xs text-muted-foreground">
+          <span>o</span>
+          <input
+            type="time"
+            value={morning}
+            aria-label="Poranne podsumowanie: godzina"
+            onChange={(e) => e.target.value && setMorningSummary(e.target.value)}
+            className="text-xs bg-background border border-border/60 rounded-control px-2 py-1 text-foreground coarse:h-11 coarse:px-3"
+          />
         </div>
       )}
     </div>

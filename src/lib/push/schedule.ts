@@ -112,6 +112,8 @@ interface PushInput {
   off?: readonly string[];
   /** C1 planu powiadomień: godziny ciszy — terminy z tego okna przychodzą na jego koniec. */
   quiet?: QuietHours | null;
+  /** C2 planu powiadomień: godzina porannego podsumowania („07:00”) albo brak — wyłączone. */
+  morning?: string | null;
 }
 
 /** Godziny ciszy („22:00”–„07:00”); okno może przechodzić przez północ. Ustawienie per urządzenie (`kaczy.push.v1`). */
@@ -122,6 +124,9 @@ export interface QuietHours {
 
 const TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
 const minutesOf = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+
+/** Godzina „GG:MM” z `localStorage` (niezaufana); inaczej brak. */
+export const cleanTime = (raw: unknown): string | undefined => (typeof raw === "string" && TIME_RE.test(raw) ? raw : undefined);
 
 /** Godziny ciszy z `localStorage` (niezaufane): dwa czasy „GG:MM”, różne od siebie; inaczej brak. */
 export function cleanQuietHours(raw: unknown): QuietHours | undefined {
@@ -442,6 +447,7 @@ export function buildPushSchedulePlan(input: PushInput): PushSchedulePlan {
     .map(({ item, rank }) => ({ item: quiet && !QUIET_EXEMPT.some((p) => item.key.startsWith(p)) ? { ...item, at: moveOutOfQuiet(item.at, quiet) } : item, rank }))
     .sort((a, b) => a.item.at - b.item.at || a.rank - b.rank)
     .map(({ item }) => item);
+  if (input.morning && TIME_RE.test(input.morning)) foldIntoMorning(ranked, input, input.morning, quiet);
   const fixed = ranked.filter((i) => FIXED_PREFIXES.some((p) => i.key.startsWith(p)));
   const rest = ranked.filter((i) => !FIXED_PREFIXES.some((p) => i.key.startsWith(p)));
   const kept = rest.slice(0, Math.max(0, PUSH_MAX_ITEMS - fixed.length));
@@ -470,6 +476,57 @@ const LEADS_PER_SERIES = 3;
  * przed zmianą w Grafiku — ten ma właśnie obudzić.
  */
 const QUIET_EXEMPT = [...FIXED_PREFIXES, "a:"];
+
+/** Serwis i dostawa w dniu terminu — to, co i tak przychodzi rano; przy podsumowaniu wchodzi do niego. */
+const MORNING_FOLDED = /^(v:[^:]+:\d{4}-\d{2}-\d{2}|d:.+)$/;
+const hm = (t: number) => { const d = new Date(t); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; };
+const remindersPl = (n: number) => (n === 1 ? "1 przypomnienie" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? `${n} przypomnienia` : `${n} przypomnień`);
+
+/**
+ * C2 planu powiadomień: poranne podsumowanie dnia (`m:` + dzień) o wybranej godzinie — zmiana z Grafiku, przypomnienia
+ * notatek do końca dnia, serwis i dostawy. Serwis i dostawa „dziś” (rano tego dnia) wchodzą do podsumowania zamiast
+ * osobnych powiadomień; przypomnienia notatek zostają o swojej godzinie. Dzień bez niczego — bez podsumowania.
+ * Zmienia `list` w miejscu (posortowaną po czasie).
+ */
+function foldIntoMorning(list: PushItem[], input: PushInput, time: string, quiet: QuietHours | undefined): void {
+  const { now } = input;
+  const typesById = new Map<string, ShiftType>((input.shifts?.types ?? []).map((t) => [t.id, t]));
+  const folded = new Set<PushItem>();
+  const added: PushItem[] = [];
+  for (let i = 0; i < PUSH_HORIZON_DAYS; i++) {
+    const day = addDays(new Date(now), i);
+    const key = dayKeyOf(day.getTime());
+    const base = wallClock(day, minutesOf(time));
+    const at = quiet ? moveOutOfQuiet(base, quiet) : base;
+    if (at <= now || dayKeyOf(at) !== key) continue;
+    const dayEnd = wallClock(day, 24 * 60);
+    const parts: string[] = [];
+    const lines: string[] = [];
+    const entry = input.shifts?.days[key];
+    const shiftBase = entry && typesById.get(entry.type);
+    if (entry && shiftBase) {
+      const t = dayType(shiftBase, entry);
+      if (isWorkType(t)) parts.push(t.start && t.end ? `zmiana ${t.start}–${t.end}` : `zmiana ${t.name}`);
+    }
+    const notes = list.filter((x) => x.key.startsWith("n:") && !x.key.endsWith(":lead") && x.at >= at && x.at < dayEnd);
+    if (notes.length) parts.push(remindersPl(notes.length));
+    for (const n of notes) lines.push(`${hm(n.at)} ${n.title}`);
+    // Serwis i dostawa przychodzą rano (7:00, albo na koniec ciszy) — bierzemy też te sprzed godziny podsumowania.
+    const morningOf = list.filter((x) => MORNING_FOLDED.test(x.key) && dayKeyOf(x.at) === key && x.at >= wallClock(day, 0));
+    const service = morningOf.filter((x) => x.key.startsWith("v:"));
+    const delivery = morningOf.filter((x) => x.key.startsWith("d:"));
+    if (service.length) parts.push(service.length === 1 ? "serwis" : `serwis ×${service.length}`);
+    if (delivery.length) parts.push(delivery.length === 1 ? "dostawa" : `dostawy ×${delivery.length}`);
+    for (const x of [...service, ...delivery]) lines.push(`${x.title}${x.body ? ` — ${x.body}` : ""}`);
+    if (!parts.length) continue;
+    for (const x of morningOf) folded.add(x);
+    added.push({ key: pushKey.morning(key), at, title: clip(`Dziś: ${parts.join(", ")}`, PUSH_TITLE_MAX), body: clip(lines.join(" · ") || "Plan dnia w zakładce Dziś.", MORNING_BODY_MAX), url: "/dzis" });
+  }
+  const next = [...list.filter((x) => !folded.has(x)), ...added].sort((a, b) => a.at - b.at || (a.key.startsWith("m:") ? -1 : b.key.startsWith("m:") ? 1 : 0));
+  list.splice(0, list.length, ...next);
+}
+/** Limit treści serwera (`push-server/core.js`, `LIMITS.body`). */
+const MORNING_BODY_MAX = 240;
 
 function categoryOf(key: string): PushCategoryId | null {
   return PUSH_CATEGORIES.find((c) => c.prefixes.some((p) => key.startsWith(p)))?.id ?? null;
