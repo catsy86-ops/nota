@@ -3,7 +3,7 @@
 > **Zastępuje** `docs-zrobione/plan-reszta-2026-11-26.md`, `docs-zrobione/plan-co-zostalo-2026-11-25.md` i `docs-zrobione/stan-planow-2026-11-15-i-17.md`.
 > **Źródła:** tabele planów, `git log` (numery punktów w commitach), `TODO.md`, przegląd kodu z 2026-12-02. Plany z zrobionym kodem są w `docs-zrobione/` (spis: `docs-zrobione/README.md`).
 > **Rozmiar:** S — do 1 h, M — pół dnia, L — dzień i więcej. Każdy punkt kończy się tak: Vitest, typecheck i lint, e2e zmienionego działu, wpis w `docs/opis/` i commit.
-> **Stan gałęzi:** `wip/mobile-fala1`, HEAD po commicie z tym plikiem; `master` = `origin` = `9c9fc4f3`.
+> **Stan gałęzi (2026-12-04):** `master` = `wip/mobile-fala1` = `origin` = `17fd0158`.
 
 ## Plany, które zostają w `docs/`
 
@@ -52,6 +52,7 @@ Pliki referencyjne (nie plany): `adr.md`, `dane-*.md`, `GOTCHAS.md`, `komponenty
 | C4 ✅ 2026-12-03 | Plan długu technicznego, Faza 3: clean-code w nowych modułach Pracy (`dayStrip`, `nextAction`, `photoSeries`, `extraWorks`, `demoSite*`) | M |
 | C6 ✅ 2026-12-03 (progi w górę: 520 KB i 4,85 MiB, decyzja właściciela) | **Budżety przekroczone (2026-12-02 wieczór): wejściowy JS 512 156 B > 500 KiB (o ~130 B już na `789345dc`), precache 4 994 686 B > 4,75 MiB (o ~14 KB po P2.3–P4.3, 331 plików).** Wcześniej: budżet wejściowego JS przekroczony o ~130 B (512 128 B > 500 KiB; było już na `789345dc` — zmiany A1–A3 nic nie dodały do paczki startowej). Decyzja właściciela: próg w górę albo odchudzenie `index` | S |
 | C5 ✅ 2026-12-04 (master = wip = 16c6d526) | Push `wip/mobile-fala1` i scalenie do `master` po zielonym C2 | S |
+| C7 ✅ 2026-12-04 (`17fd0158`) | Alert GitHuba „20 podatności” na `master`: `npm audit fix` i override `glob` dla `workbox-build` → 5 zostaje świadomie (`tar` w `@capacitor/cli`, `katex` 0.16 przez `rehype-katex`), opis w `docs/opis/jakosc.md` | S |
 
 ## 2. Czeka na datę
 
