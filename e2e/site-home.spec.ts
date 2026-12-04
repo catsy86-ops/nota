@@ -10,6 +10,12 @@ test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
     localStorage.setItem("kaczy.tour.seen.v1", "1");
+    // Przypomnienie o raporcie dnia/tygodnia zależy od godziny uruchomienia — wieczorem jego dymek zasłaniał
+    // „Cofnij”. Oznaczamy je jako już pokazane (lokalny dzień i poniedziałek tygodnia, jak `dayKeyOf`).
+    const day = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const now = new Date();
+    localStorage.setItem("kaczy.study.reportNudged.v1", day(now));
+    localStorage.setItem("kaczy.study.weekReportNudged.v1", day(new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7))));
     if (sessionStorage.getItem("seeded")) return;
     sessionStorage.setItem("seeded", "1");
     localStorage.setItem("kaczy.study.v1", JSON.stringify({
