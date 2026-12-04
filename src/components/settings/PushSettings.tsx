@@ -213,7 +213,7 @@ function NativeAlarmSettings() {
       <div className="space-y-3">
         <ToggleRow
           label="Alarmy telefonu"
-          desc="Przypomnienia przychodzą o czasie także przy zamkniętej aplikacji i bez sieci. Planuje je telefon, na 14 dni naprzód."
+          desc="Przypomnienia przychodzą o czasie także przy zamkniętej aplikacji i bez sieci. Planuje je telefon, na 60 dni naprzód."
           checked={alarms.enabled}
           onCheck={(on) => {
             if (busy) return;

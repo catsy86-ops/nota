@@ -1,4 +1,4 @@
-import { PUSH_CATEGORIES, PUSH_HORIZON_DAYS, type PushItem } from "@/lib/push/schedule";
+import { NATIVE_HORIZON_DAYS, PUSH_CATEGORIES, type PushItem } from "@/lib/push/schedule";
 import type { ScheduleHorizon } from "./sink";
 
 /**
@@ -88,12 +88,12 @@ function toAlarms(items: readonly PushItem[]): NativeAlarm[] {
 }
 
 /**
- * Strażnik: lista sięga tylko `PUSH_HORIZON_DAYS` naprzód i odnawia się przy otwarciu aplikacji.
+ * Strażnik: lista sięga tylko `NATIVE_HORIZON_DAYS` naprzód i odnawia się przy otwarciu aplikacji.
  * Gdy terminy dochodzą do końca horyzontu (seria albo wypełniony Grafik), dzień przed końcem
  * przychodzi prośba o otwarcie aplikacji — inaczej dalsze przypomnienia po cichu by przepadły.
  */
 function sentinelFor(alarms: readonly NativeAlarm[], now: number, horizon?: ScheduleHorizon): NativeAlarm | null {
-  let end = now + PUSH_HORIZON_DAYS * DAY_MS;
+  let end = now + NATIVE_HORIZON_DAYS * DAY_MS;
   // Lista obcięta limitem (S2 audytu 2) kończy się wcześniej: strażnik dobę przed jej końcem, nie wcześniej niż za godzinę.
   const cutAt = horizon && horizon.dropped > 0 ? horizon.horizonEnd : null;
   if (cutAt !== null) end = Math.max(cutAt, now + DAY_MS + 3_600_000);
@@ -105,7 +105,7 @@ function sentinelFor(alarms: readonly NativeAlarm[], now: number, horizon?: Sche
     title: "Otwórz NOTKI, żeby przypomnienia działały dalej",
     body: cutAt !== null
       ? "Przypomnień jest więcej, niż mieści lista. Otwarcie aplikacji planuje kolejne."
-      : "Alarmy są zaplanowane na 14 dni. Otwarcie aplikacji planuje kolejne.",
+      : `Alarmy są zaplanowane na ${NATIVE_HORIZON_DAYS} dni. Otwarcie aplikacji planuje kolejne.`,
     url: "/", channel: CHANNEL_OTHER, hash: `s${at.toString(36)}`, actions: undefined,
   };
 }

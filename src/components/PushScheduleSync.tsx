@@ -2,7 +2,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { useLatestRef } from "@/hooks/useLatestRef";
 import { activeSink } from "@/lib/reminders/sink";
 import { pushPrefs } from "@/lib/push/prefs";
-import { buildPushSchedulePlan, PUSH_MAX_ITEMS, type PushNote } from "@/lib/push/schedule";
+import { buildPushSchedulePlan, NATIVE_HORIZON_DAYS, NATIVE_MAX_ITEMS, PUSH_MAX_ITEMS, type PushNote } from "@/lib/push/schedule";
 import { PUSH_SUMMARY_KEY } from "@/lib/push/summary";
 import { EVENING_NUDGED_KEY, readEveningNudgeTime, useShifts, useShiftsReady } from "@/lib/shifts";
 import { useStudyReady, yStudy } from "@/lib/study/data";
@@ -37,7 +37,10 @@ export default function PushScheduleSync({ notes }: { notes: readonly PushNote[]
 
   useEffect(() => {
     if (!ready) return;
-    const send = (keepalive = false) => {
+    const send = (keepalive = false) => void activeSink().then((sink) => {
+      if (!sink) return;
+      // A3: alarmy telefonu na dłuższy horyzont (osobne dokładne alarmy), Web Push — limit serwera.
+      const native = sink.id === "native";
       const test = getJournalDraft().test;
       const endsAt = test ? runEndsAt(test) : null;
       // C2.6: koniec przerwy tylko przy schowanej aplikacji — przy otwartej wibruje licznik, bez drugiego sygnału.
@@ -57,16 +60,17 @@ export default function PushScheduleSync({ notes }: { notes: readonly PushNote[]
         off,
         quiet,
         morning,
+        ...(native ? { horizonDays: NATIVE_HORIZON_DAYS, maxItems: NATIVE_MAX_ITEMS } : {}),
       });
       // Podsumowanie dla Ustawień: ile wysłano z ilu i ile odpadło przy limicie. Tylko na tym urządzeniu.
       try {
         localStorage.setItem(PUSH_SUMMARY_KEY, JSON.stringify({
-          sent: plan.items.length, total: plan.total, dropped: plan.dropped, limit: PUSH_MAX_ITEMS, at: Date.now(),
+          sent: plan.items.length, total: plan.total, dropped: plan.dropped, limit: native ? NATIVE_MAX_ITEMS : PUSH_MAX_ITEMS, at: Date.now(),
           horizonEnd: plan.horizonEnd, droppedBy: plan.droppedBy,
         }));
       } catch { /* bez localStorage — bez podsumowania */ }
-      void activeSink().then((sink) => sink?.replace(plan.items, keepalive, { horizonEnd: plan.horizonEnd, dropped: plan.dropped }));
-    };
+      return sink.replace(plan.items, keepalive, { horizonEnd: plan.horizonEnd, dropped: plan.dropped });
+    });
     const timer = window.setTimeout(send, DEBOUNCE_MS);
     const hourly = window.setInterval(send, REFRESH_MS);
     // Powrót do aplikacji z trwającą przerwą zdejmuje jej alarm (lista bez niej).

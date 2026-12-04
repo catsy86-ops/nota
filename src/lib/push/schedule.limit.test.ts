@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EMPTY_SHIFT_DATA, type ShiftData } from "@/lib/shifts/model";
-import { buildPushSchedulePlan, PUSH_MAX_ITEMS, type PushNote } from "./schedule";
+import { buildPushSchedulePlan, NATIVE_HORIZON_DAYS, NATIVE_MAX_ITEMS, PUSH_MAX_ITEMS, type PushNote } from "./schedule";
 import { planNative } from "@/lib/reminders/nativePlan";
 import { fitKeepalive, KEEPALIVE_MAX_BYTES } from "./client";
 
@@ -94,5 +94,31 @@ describe("wysyłka przy chowaniu aplikacji (S3 audytu 2)", () => {
     expect(sent).toEqual(items.slice(0, sent.length));
     // Mała lista przechodzi bez zmian.
     expect(fitKeepalive(body, items.slice(0, 3))).toHaveLength(3);
+  });
+});
+
+describe("alarmy telefonu: dłuższy horyzont (A3 planu powiadomień)", () => {
+  const daily: PushNote = { id: "d", title: "Leki", content: "", reminder: NOW + 6 * HOUR, reminderRepeat: "daily" };
+
+  it("seria codzienna sięga 60 dni w APK, 14 w Web Push", () => {
+    const web = buildPushSchedulePlan({ now: NOW, notes: [daily] });
+    const apk = buildPushSchedulePlan({ now: NOW, notes: [daily], horizonDays: NATIVE_HORIZON_DAYS, maxItems: NATIVE_MAX_ITEMS });
+    expect(web.items).toHaveLength(14);
+    expect(apk.items).toHaveLength(NATIVE_HORIZON_DAYS);
+    expect(apk.dropped).toBe(0);
+  });
+
+  it("strażnik dobę przed końcem 60 dni, nie po 14", () => {
+    const apk = buildPushSchedulePlan({ now: NOW, notes: [daily], horizonDays: NATIVE_HORIZON_DAYS, maxItems: NATIVE_MAX_ITEMS });
+    const sentinel = planNative(apk.items, [], NOW, { horizonEnd: apk.horizonEnd, dropped: apk.dropped }).schedule.find((a) => a.key === "sentinel");
+    expect(sentinel!.at).toBeGreaterThan(NOW + (NATIVE_HORIZON_DAYS - 2) * DAY);
+    expect(sentinel!.body).toContain(`${NATIVE_HORIZON_DAYS} dni`);
+  });
+
+  it("limit APK: 400 pozycji, nadmiar odpada od najdalszych", () => {
+    const many = Array.from({ length: 10 }, (_, i): PushNote => ({ ...daily, id: `d${i}` }));
+    const apk = buildPushSchedulePlan({ now: NOW, notes: many, horizonDays: NATIVE_HORIZON_DAYS, maxItems: NATIVE_MAX_ITEMS });
+    expect(apk.items).toHaveLength(NATIVE_MAX_ITEMS);
+    expect(apk.dropped).toBe(10 * NATIVE_HORIZON_DAYS - NATIVE_MAX_ITEMS);
   });
 });

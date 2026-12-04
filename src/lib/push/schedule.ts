@@ -36,6 +36,13 @@ export interface PushItem {
 }
 
 export const PUSH_HORIZON_DAYS = 14;
+/**
+ * A3 planu powiadomień: alarmy telefonu sięgają dalej niż Web Push — każdy termin to osobny dokładny alarm, więc
+ * „Gotowe”, odłożenie, koniec serii i godziny ciszy działają jak dla 14 dni, a wartownik odzywa się rzadko.
+ * Limit poniżej ok. 500 alarmów, które Android pozwala aplikacji mieć naraz.
+ */
+export const NATIVE_HORIZON_DAYS = 60;
+export const NATIVE_MAX_ITEMS = 400;
 
 /**
  * Kategorie przypomnień, które użytkownik może wyłączyć w Ustawieniach. Klucz terminu zaczyna się
@@ -114,7 +121,12 @@ interface PushInput {
   quiet?: QuietHours | null;
   /** C2 planu powiadomień: godzina porannego podsumowania („07:00”) albo brak — wyłączone. */
   morning?: string | null;
+  /** Horyzont i limit listy; domyślnie Web Push (`PUSH_HORIZON_DAYS`, `PUSH_MAX_ITEMS`), APK — `NATIVE_*`. */
+  horizonDays?: number;
+  maxItems?: number;
 }
+
+const horizonOf = (input: PushInput) => input.horizonDays ?? PUSH_HORIZON_DAYS;
 
 /** Godziny ciszy („22:00”–„07:00”); okno może przechodzić przez północ. Ustawienie per urządzenie (`kaczy.push.v1`). */
 export interface QuietHours {
@@ -174,7 +186,7 @@ function noteItems(notes: readonly PushNote[], now: number, end: number): PushIt
     let at: number | null = n.reminder;
     let leads = 0;
     // Seria: kolejne terminy też — strona przesuwa `reminder` dopiero, gdy jest otwarta.
-    for (let i = 0; at !== null && at <= end && i < 60; i++) {
+    for (let i = 0; at !== null && at <= end && i < SERIES_MAX; i++) {
       if (at > now) out.push({ key: pushKey.note(n.id, at), at, title, body, url: notePath(n.id), snooze: true });
       // T 3.2: osobny wpis przed terminem. Bez „Odłóż” — odkłada się sam termin, nie zapowiedź.
       // Tylko dla najbliższych wystąpień serii (S1 audytu 2): dalsze powstaną przy kolejnym odświeżeniu listy.
@@ -213,7 +225,7 @@ function shiftEndItems(input: PushInput, now: number): PushItem[] {
   const typesById = new Map<string, ShiftType>(shifts.types.map((t) => [t.id, t]));
   const out: PushItem[] = [];
   // Od wczoraj: zmiana nocna zaczęta wczoraj kończy się dziś (D2 audytu); minione końce odsiewa `at <= now`.
-  for (let i = -1; i < PUSH_HORIZON_DAYS; i++) {
+  for (let i = -1; i < horizonOf(input); i++) {
     const day = addDays(new Date(now), i);
     const key = dayKeyOf(day.getTime());
     const entry = shifts.days[key];
@@ -247,7 +259,7 @@ function shiftAlarmItems(input: PushInput, now: number): PushItem[] {
   if (min <= 0) return [];
   const typesById = new Map<string, ShiftType>(shifts.types.map((t) => [t.id, t]));
   const out: PushItem[] = [];
-  for (let i = 0; i < PUSH_HORIZON_DAYS; i++) {
+  for (let i = 0; i < horizonOf(input); i++) {
     const day = addDays(new Date(now), i);
     const key = dayKeyOf(day.getTime());
     const entry = shifts.days[key];
@@ -276,7 +288,7 @@ function eveningItems(input: PushInput, now: number): PushItem[] {
   const [h, m] = eveningTime.split(":").map(Number);
   const typesById = new Map<string, ShiftType>(shifts.types.map((t) => [t.id, t]));
   const out: PushItem[] = [];
-  for (let i = 0; i < PUSH_HORIZON_DAYS; i++) {
+  for (let i = 0; i < horizonOf(input); i++) {
     const day = addDays(new Date(now), i);
     const at = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m).getTime();
     if (at <= now) continue;
@@ -433,7 +445,7 @@ interface PushSchedulePlan {
  */
 export function buildPushSchedulePlan(input: PushInput): PushSchedulePlan {
   const { now } = input;
-  const end = now + PUSH_HORIZON_DAYS * DAY_MS;
+  const end = now + horizonOf(input) * DAY_MS;
   const groups = [
     noteItems(input.notes, now, end),
     studyItems(input, now, end),
@@ -450,7 +462,7 @@ export function buildPushSchedulePlan(input: PushInput): PushSchedulePlan {
   if (input.morning && TIME_RE.test(input.morning)) foldIntoMorning(ranked, input, input.morning, quiet);
   const fixed = ranked.filter((i) => FIXED_PREFIXES.some((p) => i.key.startsWith(p)));
   const rest = ranked.filter((i) => !FIXED_PREFIXES.some((p) => i.key.startsWith(p)));
-  const kept = rest.slice(0, Math.max(0, PUSH_MAX_ITEMS - fixed.length));
+  const kept = rest.slice(0, Math.max(0, (input.maxItems ?? PUSH_MAX_ITEMS) - fixed.length));
   const droppedBy: Partial<Record<PushCategoryId, number>> = {};
   for (const i of rest.slice(kept.length)) {
     const cat = categoryOf(i.key);
@@ -471,6 +483,8 @@ const PRESSURE_PREFIX = "t:";
 /** Umówione co do minuty i krótkie: koniec próby i koniec przerwy (C2.6) nie odpadają przy limicie. */
 const FIXED_PREFIXES = [PRESSURE_PREFIX, "c:"];
 const LEADS_PER_SERIES = 3;
+/** Najwięcej wystąpień jednej serii — codzienna na pełny horyzont APK (`NATIVE_HORIZON_DAYS`). */
+const SERIES_MAX = 62;
 /**
  * Nie przesuwane przez godziny ciszy: liczniki uruchomione przez użytkownika (koniec próby, koniec przerwy) i alarm
  * przed zmianą w Grafiku — ten ma właśnie obudzić.
@@ -493,7 +507,7 @@ function foldIntoMorning(list: PushItem[], input: PushInput, time: string, quiet
   const typesById = new Map<string, ShiftType>((input.shifts?.types ?? []).map((t) => [t.id, t]));
   const folded = new Set<PushItem>();
   const added: PushItem[] = [];
-  for (let i = 0; i < PUSH_HORIZON_DAYS; i++) {
+  for (let i = 0; i < horizonOf(input); i++) {
     const day = addDays(new Date(now), i);
     const key = dayKeyOf(day.getTime());
     const base = wallClock(day, minutesOf(time));
