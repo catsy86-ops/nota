@@ -44,3 +44,6 @@ public/mermaid/
 # Stryker (A4.7)
 .stryker-tmp/
 reports/mutation/
+
+# Podpisane APK z scripts/apk-local.ps1
+dist-apk/
