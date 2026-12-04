@@ -236,6 +236,14 @@ function NativeAlarmSettings() {
           )}
         </div>
         {alarms.enabled && <AlarmReliability />}
+        {alarms.enabled && (
+          <ToggleRow
+            label="Pilne jak budzik"
+            desc="Alarm przed zmianą i przypomnienia notatek z wysokim priorytetem dzwonią dźwiękiem budzika — z głośnością budzika, także przy wyciszonym dzwonku."
+            checked={alarms.urgent === true}
+            onCheck={(on) => nativeAlarmPrefs.set({ ...nativeAlarmPrefs.get(), urgent: on ? true : undefined })}
+          />
+        )}
       </div>
       <div className="mt-3 space-y-2">
         <p className="ui-hint">Co ma przypominać, gdy aplikacja jest zamknięta:</p>

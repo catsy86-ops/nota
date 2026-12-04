@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { useLatestRef } from "@/hooks/useLatestRef";
-import { activeSink } from "@/lib/reminders/sink";
+import { activeSink, nativeAlarmPrefs } from "@/lib/reminders/sink";
 import { pushPrefs } from "@/lib/push/prefs";
 import { buildPushSchedulePlan, NATIVE_HORIZON_DAYS, NATIVE_MAX_ITEMS, PUSH_MAX_ITEMS, type PushNote } from "@/lib/push/schedule";
 import { PUSH_SUMMARY_KEY } from "@/lib/push/summary";
@@ -31,6 +31,8 @@ export default function PushScheduleSync({ notes }: { notes: readonly PushNote[]
   const studyRef = useLatestRef(study);
   // `snooze`: zmiana napisu „Odłóż” planuje alarmy telefonu od nowa (C5).
   const { off, quiet, morning, snooze } = pushPrefs.use();
+  // A6: przełączenie „Pilne jak budzik” przeplanowuje pilne alarmy telefonu.
+  const urgent = nativeAlarmPrefs.use().urgent;
   const ready = shiftsReady && studyReady;
 
   // APK: obsługa stuknięcia w alarm musi być podpięta od razu, nie dopiero przy pierwszej wysyłce.
@@ -85,7 +87,7 @@ export default function PushScheduleSync({ notes }: { notes: readonly PushNote[]
       clearInterval(hourly);
       document.removeEventListener("visibilitychange", onHide);
     };
-  }, [ready, notes, shifts, study, off, quiet, morning, snooze, notesRef, shiftsRef, studyRef]);
+  }, [ready, notes, shifts, study, off, quiet, morning, snooze, urgent, notesRef, shiftsRef, studyRef]);
 
   return null;
 }

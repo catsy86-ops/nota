@@ -166,7 +166,7 @@ describe("buildPushSchedule — alarm przed zmianą (G4.1)", () => {
 
   it("domyślnie godzina przed początkiem zmiany", () => {
     const items = alarms(buildPushSchedule({ now: WED_NOON, notes: [], shifts }));
-    expect(items).toEqual([{ key: "a:2026-10-15", at: at(15, 6), title: "Zmiana za 60 min: Budowa", body: "07:00–17:00", url: "/grafik" }]);
+    expect(items).toEqual([{ key: "a:2026-10-15", at: at(15, 6), title: "Zmiana za 60 min: Budowa", body: "07:00–17:00", url: "/grafik", urgent: true }]);
   });
 
   it("ustawienie per grafik: 30 minut", () => {
@@ -278,5 +278,17 @@ describe("poranne podsumowanie (C2 planu powiadomień)", () => {
     const items = buildPushSchedule({ now: WED_NOON, notes: [], shifts, morning: "06:00", quiet: { from: "22:00", to: "06:30" } });
     expect(morningOf(items).map((i) => i.at)).toEqual([at(15, 6, 30)]);
     expect(morningOf(buildPushSchedule({ now: WED_NOON, notes: [], shifts }))).toEqual([]);
+  });
+});
+
+describe("pilne terminy (A6 planu powiadomień)", () => {
+  it("notatka z wysokim priorytetem jest pilna, zapowiedź i zwykła — nie", () => {
+    const items = buildPushSchedule({ now: WED_NOON, notes: [
+      note({ id: "h", reminder: at(14, 15), priority: "high", reminderLead: 15 }),
+      note({ id: "m", reminder: at(14, 16), priority: "medium" }),
+    ] });
+    expect(items.map((i) => [i.key.split(":").slice(0, 2).join(":") + (i.key.endsWith(":lead") ? ":lead" : ""), i.urgent === true])).toEqual([
+      ["n:h:lead", false], ["n:h", true], ["n:m", false],
+    ]);
   });
 });

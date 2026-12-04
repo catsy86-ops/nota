@@ -6,9 +6,10 @@ import type { ReliabilityStatus, ReliabilityTarget } from "./reliability";
 interface ReliabilityPlugin {
   status(): Promise<{ notifications: boolean; battery: boolean; manufacturer: string }>;
   open(options: { target: "notifications" | "battery" | "app" }): Promise<void>;
+  alarmChannel(options: { id: string; name: string; description: string }): Promise<void>;
 }
 
-const Reliability = registerPlugin<ReliabilityPlugin>("Reliability");
+export const Reliability = registerPlugin<ReliabilityPlugin>("Reliability");
 
 export async function readReliability(): Promise<ReliabilityStatus> {
   const [s, exact] = await Promise.all([

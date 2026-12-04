@@ -177,3 +177,20 @@ describe("alarmy telefonu: przyciski z polem tekstowym (A5 planu powiadomień)",
     expect(Object.fromEntries(schedule.map((a) => [a.key, a.actions]))).toEqual({ "m:2026-10-15": "capture", "n:a:1": "note-snooze", "a:2026-10-15": undefined });
   });
 });
+
+describe("alarmy telefonu: pilne jak budzik (A6 planu powiadomień)", () => {
+  const items = [
+    { key: "a:2026-10-15", at: NOW + HOUR, title: "Zmiana za 60 min", body: "", url: "/grafik", urgent: true },
+    { key: "v:c:2026-10-15", at: NOW + HOUR, title: "Serwis", body: "", url: "/" },
+  ];
+
+  it("wyłączone — kanał kategorii, skrót jak dotąd; włączone — kanał budzika i nowy skrót tylko dla pilnych", () => {
+    const off = planNative(items, [], NOW).schedule;
+    const on = planNative(items, [], NOW, undefined, undefined, true).schedule;
+    expect(off.find((a) => a.key.startsWith("a:"))?.channel).toBe("notki-grafik");
+    expect(on.find((a) => a.key.startsWith("a:"))?.channel).toBe("notki-pilne");
+    expect(on.find((a) => a.key.startsWith("v:"))?.channel).toBe("notki-serwis");
+    const pending = off.map((a) => ({ id: a.id, hash: a.hash }));
+    expect(planNative(items, pending, NOW, undefined, undefined, true).schedule.map((a) => a.key)).toEqual(["a:2026-10-15"]);
+  });
+});

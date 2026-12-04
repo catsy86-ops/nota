@@ -9,7 +9,7 @@ import { dispatchNotificationInput, INBOX_ACTION, SNOOZE_AT_ACTION } from "@/lib
 import { cleanSavedPlan, missedAlarms, missedMessage, planSnapshot, type SavedPlan } from "./missed";
 import { SNOOZE_BUTTON_LABEL } from "@/lib/snoozeChoice";
 import { yjsStore } from "@/lib/yjsStore";
-import { CHANNEL_OTHER, CHANNEL_PREFIX, planNative, type NativeAlarm, type PendingAlarm } from "./nativePlan";
+import { CHANNEL_OTHER, CHANNEL_PREFIX, CHANNEL_URGENT, planNative, type NativeAlarm, type PendingAlarm } from "./nativePlan";
 import { nativeAlarmPrefs, type ReminderSink, type ScheduleHorizon } from "./sink";
 
 /**
@@ -41,6 +41,21 @@ async function registerActions(label: string): Promise<void> {
     ],
   });
   actionsLabel = label;
+}
+
+let urgentReady: Promise<boolean> | null = null;
+/**
+ * A6: kanał „Pilne” z dźwiękiem budzika — z naszej wtyczki Java. Starsze APK bez niej: `false`, pilne idą zwykłym
+ * kanałem kategorii (lepiej bez budzika niż na kanale, którego nie ma — wtedy alarm nie przyszedłby wcale).
+ */
+function ensureUrgentChannel(): Promise<boolean> {
+  return (urgentReady ??= import("./reliabilityNative")
+    .then((m) => m.Reliability.alarmChannel({
+      id: CHANNEL_URGENT,
+      name: "Pilne — jak budzik",
+      description: "Alarm przed zmianą i przypomnienia notatek z wysokim priorytetem. Dźwięk budzika.",
+    }))
+    .then(() => true, (e) => { logDiag("warn", "alarms", "kanał pilny niedostępny", e); urgentReady = null; return false; }));
 }
 
 /** Napis przycisku „Odłóż” teraz — „wieczorem” po 17:30 odkłada o godzinę (`notificationSnoozeKind`). */
@@ -144,7 +159,8 @@ async function replaceNow(items: Parameters<ReminderSink["replace"]>[0], horizon
     await prepare();
     const label = snoozeLabel();
     await registerActions(label);
-    const plan = planNative(items, await pendingAlarms(), Date.now(), horizon, label);
+    const urgentOn = nativeAlarmPrefs.get().urgent === true && await ensureUrgentChannel();
+    const plan = planNative(items, await pendingAlarms(), Date.now(), horizon, label, urgentOn);
     if (plan.cancel.length) await LocalNotifications.cancel({ notifications: plan.cancel.map((id) => ({ id })) });
     if (plan.schedule.length) await LocalNotifications.schedule({ notifications: plan.schedule.map(toNotification) });
     // A7: zapamiętany plan. Przy widocznej, już sprawdzonej aplikacji minione terminy widział użytkownik — nowy

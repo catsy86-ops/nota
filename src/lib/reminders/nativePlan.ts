@@ -22,6 +22,8 @@ const SENTINEL_ID = ID_MASK;
 const SENTINEL_KEY = "sentinel";
 export const CHANNEL_PREFIX = "notki-";
 export const CHANNEL_OTHER = `${CHANNEL_PREFIX}inne`;
+/** A6: kanał z dźwiękiem budzika (tworzy go `ReliabilityPlugin.alarmChannel`). */
+export const CHANNEL_URGENT = `${CHANNEL_PREFIX}pilne`;
 
 function fnv1a(s: string): number {
   let h = 0x811c9dc5;
@@ -81,7 +83,7 @@ function actionsOf(item: PushItem): Pick<NativeAlarm, "actions" | "noteId" | "sh
  * dostaje następny wolny numer. Kolejność jest stała, więc ten sam zestaw daje zawsze te same numery
  * (inaczej różnica kasowałaby i planowała te same alarmy przy każdym przebiegu).
  */
-function toAlarms(items: readonly PushItem[], snoozeLabel: string): NativeAlarm[] {
+function toAlarms(items: readonly PushItem[], snoozeLabel: string, urgentOn: boolean): NativeAlarm[] {
   const taken = new Set<number>([SENTINEL_ID]);
   const seen = new Set<string>();
   const out: NativeAlarm[] = [];
@@ -93,7 +95,7 @@ function toAlarms(items: readonly PushItem[], snoozeLabel: string): NativeAlarm[
     taken.add(id);
     out.push({
       id, key: item.key, at: item.at, title: item.title, body: item.body, url: item.url,
-      channel: channelOf(item.key),
+      channel: urgentOn && item.urgent ? CHANNEL_URGENT : channelOf(item.key),
       // Napis „Odłóż” (C5) wchodzi do skrótu tylko przy przycisku odłożenia — jego zmiana planuje te alarmy od nowa.
       // A5: alarmy z polem tekstowym („Odłóż do…”, „Dopisz do Skrzynki”) mają znacznik wersji przycisków — wtyczka
       // wkleja przyciski przy planowaniu, więc alarmy sprzed A5 trzeba raz zaplanować od nowa.
@@ -102,6 +104,8 @@ function toAlarms(items: readonly PushItem[], snoozeLabel: string): NativeAlarm[
           ? [item.key, item.at, item.title, item.body, item.url, true, snoozeLabel]
           : [item.key, item.at, item.title, item.body, item.url, item.snooze === true]),
         ...(INPUT_ACTIONS.has(actionsOf(item).actions) ? [ACTIONS_REV] : []),
+        // A6: kanał budzika w skrócie — włączenie i wyłączenie „Pilne jak budzik” przeplanowuje tylko pilne alarmy.
+        ...(urgentOn && item.urgent ? [CHANNEL_URGENT] : []),
       ])).toString(36),
       ...actionsOf(item),
     });
@@ -142,6 +146,7 @@ const GROUP_NOUN: Record<string, string> = {
   zamowienia: "Zamówienia i dostawy",
   proby: "Próby szczelności",
   przerwa: "Przerwy w treningu",
+  pilne: "Pilne",
 };
 
 /**
@@ -188,8 +193,8 @@ interface NativePlan {
 }
 
 /** Różnica: kasujemy to, czego już nie ma albo co się zmieniło; planujemy tylko nowe i zmienione. */
-export function planNative(items: readonly PushItem[], pending: readonly PendingAlarm[], now: number, horizon?: ScheduleHorizon, snoozeLabel = DEFAULT_SNOOZE_LABEL): NativePlan {
-  const alarms = withGroups(toAlarms(items, snoozeLabel).filter((a) => a.at > now));
+export function planNative(items: readonly PushItem[], pending: readonly PendingAlarm[], now: number, horizon?: ScheduleHorizon, snoozeLabel = DEFAULT_SNOOZE_LABEL, urgentOn = false): NativePlan {
+  const alarms = withGroups(toAlarms(items, snoozeLabel, urgentOn).filter((a) => a.at > now));
   const sentinel = sentinelFor(alarms, now, horizon);
   const wanted = sentinel ? [...alarms, sentinel] : alarms;
   const byId = new Map(wanted.map((a) => [a.id, a]));

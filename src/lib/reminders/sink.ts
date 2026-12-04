@@ -41,9 +41,11 @@ interface NativeAlarmPrefs {
   enabled: boolean;
   /** Wynik ostatniego planowania — dla Ustawień. */
   last?: { at: number; ok: boolean; count?: number; exact?: boolean; error?: string };
+  /** A6: pilne terminy (alarm przed zmianą, notatka z wysokim priorytetem) z dźwiękiem budzika. Brak = wyłączone. */
+  urgent?: boolean;
 }
 export const nativeAlarmPrefs = createPersistedStore<NativeAlarmPrefs>(NATIVE_ALARMS_KEY, { enabled: false }, {
-  merge: (d, s) => (s && typeof s === "object" ? { ...d, ...s, enabled: s.enabled === true } : d),
+  merge: (d, s) => (s && typeof s === "object" ? { ...d, ...s, enabled: s.enabled === true, urgent: s.urgent === true ? true : undefined } : d),
 });
 
 /** Kod natywny wczytuje się dopiero w powłoce — PWA nie pobiera wtyczki. */

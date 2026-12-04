@@ -36,6 +36,11 @@ export interface PushItem {
   url: string;
   /** Przypomnienie jednorazowe: powiadomienie ma „Odłóż 10 min” (seria — tylko „Gotowe”). */
   snooze?: boolean;
+  /**
+   * A6: termin pilny — alarm przed zmianą i przypomnienie notatki z wysokim priorytetem. Przy włączonym „Pilne jak
+   * budzik” APK daje go na kanał z dźwiękiem budzika; Web Push i serwer pole pomijają.
+   */
+  urgent?: boolean;
 }
 
 export const PUSH_HORIZON_DAYS = 14;
@@ -91,6 +96,8 @@ export interface PushNote {
   reminderLead?: number;
   reminderBase?: number;
   locked?: boolean;
+  /** A6: wysoki priorytet (`"high"`) oznacza przypomnienie jako pilne. */
+  priority?: string;
 }
 
 interface PushSite {
@@ -158,7 +165,7 @@ function noteItems(notes: readonly PushNote[], now: number, end: number): PushIt
     let leads = 0;
     // Seria: kolejne terminy też — strona przesuwa `reminder` dopiero, gdy jest otwarta.
     for (let i = 0; at !== null && at <= end && i < SERIES_MAX; i++) {
-      if (at > now) out.push({ key: pushKey.note(n.id, at), at, title, body, url: notePath(n.id), snooze: true });
+      if (at > now) out.push({ key: pushKey.note(n.id, at), at, title, body, url: notePath(n.id), snooze: true, ...(n.priority === "high" ? { urgent: true } : {}) });
       // T 3.2: osobny wpis przed terminem. Bez „Odłóż” — odkłada się sam termin, nie zapowiedź.
       // Tylko dla najbliższych wystąpień serii (S1 audytu 2): dalsze powstaną przy kolejnym odświeżeniu listy.
       const leadMs = lead > 0 && !(i === 0 && n.reminderBase !== undefined) ? at - lead * 60_000 : null;
@@ -248,6 +255,7 @@ function shiftAlarmItems(input: PushInput, now: number): PushItem[] {
       title: `Zmiana za ${min} min: ${t.name}`,
       body: `${t.start}–${t.end}`,
       url: "/grafik",
+      urgent: true,
     });
   }
   return out;
