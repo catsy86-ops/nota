@@ -61,7 +61,7 @@ export function analyze(rows) {
 function report(res) {
   const lines = [];
   for (const [seg, r] of Object.entries(res)) {
-    lines.push(`\n== ${seg} (${r.n} rozmów${r.n < 10 ? " — mało, wyniki tylko kierunkowe" : ""}) ==`);
+    lines.push(`\n== ${seg} (rozmowy: ${r.n}${r.n < 10 ? " — mało, wyniki tylko kierunkowe" : ""}) ==`);
     lines.push("Punkty (średnio na 100):");
     for (const [f, label] of Object.entries(FEATURES)) {
       const p = r.points[f];

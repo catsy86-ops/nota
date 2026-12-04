@@ -106,5 +106,5 @@ Nie blokują rozmów, ale blokują sprzedaż — warto znać ich koszt do biznes
 ## 9. Kolejne kroki
 
 1. **[W]** Zdecydować, czy w ogóle sprawdzamy rynek. Jeśli tak — znaleźć 15–20 rozmówców (sekcja 5) i osobę, która zada pytania o cenę.
-2. **[C]** Na życzenie: jednostronicowy opis koncepcji „NOTKI Praca” do rozmów i arkusz do zapisu odpowiedzi (100 punktów, trzy ceny, skala 1–5, „dlaczego”).
+2. **[C] ✅ 2026-12-04** Materiały do rozmów: opis do pokazania `docs/monetyzacja/koncepcja-notki-praca.md`, arkusz prowadzącego `docs/monetyzacja/arkusz-rozmowy.md`, wyniki `docs/monetyzacja/wyniki.csv` i podsumowanie `node scripts/monetyzacja-wyniki.mjs` (punkty funkcji, krzywa ceny, skala 1–5 per wariant, kryteria z §6).
 3. **[C]** Po rozmowach: krzywa gotowości do zapłaty per segment, tabela funkcji z dowodami, decyzja: sprzedajemy / nie sprzedajemy; dopiero potem pakiety i model.

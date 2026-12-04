@@ -1,6 +1,6 @@
 # Arkusz rozmowy — NOTKI Praca
 
-*Dla prowadzącego. Jedna kopia na rozmowę, 30–40 minut. Odpowiedzi przepisz potem do `wyniki.csv` (jeden wiersz na rozmowę). Plan i zasady: `docs/plan-monetyzacja-2026-12-04.md`, §5.*
+*Dla prowadzącego. Jedna kopia na rozmowę, 30–40 minut. Odpowiedzi przepisz potem do `wyniki.csv` (jeden wiersz na rozmowę, pola rozdzielone średnikiem — w cytacie zamień „;” na przecinek; segment `S1`/`S2`/`S3`, wariant `A`/`B`/`C`, tak/nie małymi literami, X/Y wielkimi). Podsumowanie: `node scripts/monetyzacja-wyniki.mjs`. Plan i zasady: `docs/plan-monetyzacja-2026-12-04.md`, §5.*
 
 **Nr rozmowy:** ____  **Data:** ________  **Prowadzący:** ____________
 
