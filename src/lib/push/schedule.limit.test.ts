@@ -138,3 +138,31 @@ describe("alarmy telefonu: napis „Odłóż” (C5 planu powiadomień)", () => 
     expect(changed.cancel).toEqual([base.find((a) => a.key === "n:a:1")!.id]);
   });
 });
+
+describe("alarmy telefonu: paczki w grupie (C3 planu powiadomień)", () => {
+  const at7 = NOW + 19 * HOUR;
+  const n = (id: string, at: number, title = id) => ({ key: `n:${id}:${at}`, at, title, body: "", url: "/", snooze: true });
+
+  it("dwa przypomnienia notatek o tej samej chwili: wspólna grupa i podsumowanie; pojedynczy alarm bez grupy", () => {
+    const { schedule } = planNative([n("a", at7, "Leki"), n("b", at7, "Hurtownia"), n("c", at7 + HOUR)], [], NOW);
+    const summary = schedule.find((a) => a.groupSummary);
+    expect(summary).toMatchObject({ key: `g:notatki:${at7}`, at: at7, group: "notki-notatki", channel: "notki-notatki", title: "Przypomnienia notatek: 2", url: "/dzis" });
+    expect(summary!.body).toBe("Leki · Hurtownia");
+    expect(schedule.filter((a) => a.group === "notki-notatki" && !a.groupSummary).map((a) => a.key)).toEqual([`n:a:${at7}`, `n:b:${at7}`]);
+    expect(schedule.find((a) => a.key === `n:c:${at7 + HOUR}`)?.group).toBeUndefined();
+    expect(new Set(schedule.map((a) => a.id)).size).toBe(schedule.length);
+  });
+
+  it("różne kategorie o tej samej chwili się nie łączą", () => {
+    const { schedule } = planNative([n("a", at7), { key: "v:c1:2026-10-15", at: at7, title: "Serwis", body: "", url: "/" }], [], NOW);
+    expect(schedule.some((a) => a.group || a.groupSummary)).toBe(false);
+  });
+
+  it("zmiana składu paczki planuje ją od nowa, alarm spoza paczki zostaje", () => {
+    const first = planNative([n("a", at7), n("b", at7), n("c", at7 + HOUR)], [], NOW).schedule;
+    const pending = first.map((a) => ({ id: a.id, hash: a.hash }));
+    const next = planNative([n("a", at7), n("c", at7 + HOUR)], pending, NOW);
+    expect(next.schedule.map((a) => a.key)).toEqual([`n:a:${at7}`]);
+    expect(next.cancel).toHaveLength(3); // stare „a” w grupie, „b” i podsumowanie
+  });
+});

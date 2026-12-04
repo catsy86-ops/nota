@@ -98,6 +98,8 @@ const toNotification = (a: NativeAlarm) => ({
   body: a.body,
   channelId: a.channel,
   actionTypeId: a.actions,
+  group: a.group,
+  groupSummary: a.groupSummary,
   // `allowWhileIdle`: alarm budzi telefon także w trybie uśpienia (Doze).
   schedule: { at: new Date(a.at), allowWhileIdle: true },
   extra: { key: a.key, url: a.url, h: a.hash, noteId: a.noteId, shiftDay: a.shiftDay },

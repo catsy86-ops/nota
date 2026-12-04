@@ -49,6 +49,10 @@ export interface NativeAlarm {
   actions: AlarmActions;
   noteId?: string;
   shiftDay?: string;
+  /** C3: klucz grupy Androida (`notki-<kategoria>`) — tylko alarmy z paczki (≥ 2 z kategorii o tej samej chwili). */
+  group?: string;
+  /** Podsumowanie paczki: Android zwija pod nim alarmy z `group`. */
+  groupSummary?: boolean;
 }
 
 export interface PendingAlarm {
@@ -117,6 +121,56 @@ function sentinelFor(alarms: readonly NativeAlarm[], now: number, horizon?: Sche
   };
 }
 
+/** Nazwy kategorii w podsumowaniu paczki (liczba mnoga, bez kontekstu „przy zamkniętej aplikacji”). */
+const GROUP_NOUN: Record<string, string> = {
+  notatki: "Przypomnienia notatek",
+  grafik: "Grafik",
+  raporty: "Raporty",
+  problemy: "Problemy w dzienniku",
+  serwis: "Serwis",
+  zamowienia: "Zamówienia i dostawy",
+  proby: "Próby szczelności",
+  przerwa: "Przerwy w treningu",
+};
+
+/**
+ * C3 planu powiadomień: kilka alarmów z jednej kategorii o tej samej chwili (typowo koniec godzin ciszy) dostaje
+ * wspólną grupę Androida i alarm-podsumowanie, pod którym system je zwija. Pojedyncze alarmy zostają bez grupy —
+ * wtedy Android sam zwija 4+ powiadomienia aplikacji, a dawne skróty się nie zmieniają (nic nie jest przeplanowane).
+ * Grupa wchodzi do skrótu członka paczki: zmiana składu paczki planuje ją od nowa.
+ */
+function withGroups(alarms: NativeAlarm[]): NativeAlarm[] {
+  const bursts = new Map<string, NativeAlarm[]>();
+  for (const a of alarms) {
+    const k = `${a.channel}|${a.at}`;
+    bursts.set(k, [...(bursts.get(k) ?? []), a]);
+  }
+  const out: NativeAlarm[] = [];
+  const taken = new Set(alarms.map((a) => a.id));
+  taken.add(SENTINEL_ID);
+  for (const list of bursts.values()) {
+    if (list.length < 2) { out.push(...list); continue; }
+    const { channel, at } = list[0];
+    const cat = channel.slice(CHANNEL_PREFIX.length);
+    const group = channel;
+    for (const a of list) out.push({ ...a, group, hash: fnv1a(`${a.hash}|${group}`).toString(36) });
+    const key = `g:${cat}:${at}`;
+    let id = alarmId(key);
+    while (taken.has(id)) id = (id + 1) & ID_MASK;
+    taken.add(id);
+    const titles = [...list].sort((x, y) => (x.key < y.key ? -1 : 1)).map((a) => a.title);
+    const body = titles.join(" · ");
+    out.push({
+      id, key, at, channel, group, groupSummary: true, actions: undefined,
+      title: `${GROUP_NOUN[cat] ?? "Przypomnienia"}: ${list.length}`,
+      body: body.length > 240 ? `${body.slice(0, 239)}…` : body,
+      url: "/dzis",
+      hash: fnv1a(JSON.stringify([key, body])).toString(36),
+    });
+  }
+  return out;
+}
+
 interface NativePlan {
   cancel: number[];
   schedule: NativeAlarm[];
@@ -124,7 +178,7 @@ interface NativePlan {
 
 /** Różnica: kasujemy to, czego już nie ma albo co się zmieniło; planujemy tylko nowe i zmienione. */
 export function planNative(items: readonly PushItem[], pending: readonly PendingAlarm[], now: number, horizon?: ScheduleHorizon, snoozeLabel = DEFAULT_SNOOZE_LABEL): NativePlan {
-  const alarms = toAlarms(items, snoozeLabel).filter((a) => a.at > now);
+  const alarms = withGroups(toAlarms(items, snoozeLabel).filter((a) => a.at > now));
   const sentinel = sentinelFor(alarms, now, horizon);
   const wanted = sentinel ? [...alarms, sentinel] : alarms;
   const byId = new Map(wanted.map((a) => [a.id, a]));
