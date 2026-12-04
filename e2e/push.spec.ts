@@ -84,3 +84,17 @@ test("błędny adres serwera nie włącza powiadomień", async ({ page }) => {
   await expect(page.getByText("Wpisz adres serwera zaczynający się od https://")).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: "Wyłączone" })).toBeVisible();
 });
+
+test("godziny ciszy: włączenie, zmiana godziny i zapis w ustawieniach urządzenia (C1)", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("kaczy.tour.seen.v1", "1"));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ustawienia" }).first().click();
+  await page.getByRole("tab", { name: "Ogólne" }).click();
+  const row = page.getByTestId("quiet-hours");
+  await row.getByRole("switch").click();
+  await expect(row.getByLabel("Godziny ciszy: początek")).toHaveValue("22:00");
+  await row.getByLabel("Godziny ciszy: koniec").fill("06:30");
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("kaczy.push.v1") ?? "{}").quiet)).toEqual({ from: "22:00", to: "06:30" });
+  await row.getByRole("switch").click();
+  await expect(row.getByLabel("Godziny ciszy: początek")).toHaveCount(0);
+});

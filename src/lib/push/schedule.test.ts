@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EMPTY_SHIFT_DATA, type ShiftData } from "@/lib/shifts/model";
 import type { JournalEntry } from "@/lib/study/yStudy";
-import { buildPushSchedule, outsideQuietHours, PUSH_HORIZON_DAYS, PUSH_TITLE_MAX, type PushNote } from "./schedule";
+import { buildPushSchedule, cleanQuietHours, moveOutOfQuiet, outsideQuietHours, PUSH_HORIZON_DAYS, PUSH_TITLE_MAX, type PushNote } from "./schedule";
 
 const at = (day: number, h: number, m = 0) => new Date(2026, 9, day, h, m).getTime();
 const note = (over: Partial<PushNote> = {}): PushNote => ({ id: "n1", title: "Zadzwonić do hurtowni", content: "", reminder: null, ...over });
@@ -87,6 +87,41 @@ describe("outsideQuietHours", () => {
     expect(outsideQuietHours(at(14, 12))).toBe(at(14, 12));
     expect(outsideQuietHours(at(14, 3))).toBe(at(14, 7));
     expect(outsideQuietHours(at(14, 22))).toBe(at(15, 7));
+  });
+});
+
+describe("godziny ciszy (C1 planu powiadomień)", () => {
+  const night = { from: "22:00", to: "06:30" };
+
+  it("okno przez północ: wieczór na rano następnego dnia, noc na rano tego dnia, dzień bez zmian", () => {
+    expect(moveOutOfQuiet(at(14, 23, 15), night)).toBe(at(15, 6, 30));
+    expect(moveOutOfQuiet(at(15, 2), night)).toBe(at(15, 6, 30));
+    expect(moveOutOfQuiet(at(15, 6, 30), night)).toBe(at(15, 6, 30));
+    expect(moveOutOfQuiet(at(14, 21, 59), night)).toBe(at(14, 21, 59));
+  });
+
+  it("okno w ciągu dnia (13:00–15:00)", () => {
+    const q = { from: "13:00", to: "15:00" };
+    expect(moveOutOfQuiet(at(14, 14), q)).toBe(at(14, 15));
+    expect(moveOutOfQuiet(at(14, 12), q)).toBe(at(14, 12));
+  });
+
+  it("niepoprawne ustawienie jest odrzucane", () => {
+    expect(cleanQuietHours({ from: "22:00", to: "07:00" })).toEqual({ from: "22:00", to: "07:00" });
+    expect(cleanQuietHours({ from: "22:00", to: "22:00" })).toBeUndefined();
+    expect(cleanQuietHours({ from: "25:00", to: "07:00" })).toBeUndefined();
+    expect(cleanQuietHours("22-7")).toBeUndefined();
+  });
+
+  it("harmonogram przesuwa przypomnienie notatki, klucz zostaje", () => {
+    const [item] = buildPushSchedule({ now: WED_NOON, notes: [note({ reminder: at(14, 23) })], quiet: night });
+    expect(item.at).toBe(at(15, 6, 30));
+    expect(item.key).toBe(`n:n1:${at(14, 23)}`);
+  });
+
+  it("koniec próby szczelności przychodzi o czasie mimo ciszy", () => {
+    const items = buildPushSchedule({ now: WED_NOON, notes: [], pressure: { startedAt: at(14, 22), endsAt: at(14, 23) }, quiet: night });
+    expect(items.find((i) => i.key.startsWith("t:"))?.at).toBe(at(14, 23));
   });
 });
 

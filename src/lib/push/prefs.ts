@@ -1,6 +1,7 @@
 import { createPersistedStore } from "@/lib/persistedStore";
 import { DZIEN } from "@/lib/storage/names";
 import { allowedEndpoint } from "@/lib/net/endpoints";
+import { cleanQuietHours, type QuietHours } from "@/lib/push/schedule";
 
 /**
  * Powiadomienia przy zamkniętej aplikacji (Web Push przez własny serwer `push-server/`).
@@ -52,11 +53,13 @@ export interface PushPrefs {
   tokenKind?: "device";
   /** Serwer wydaje tokeny urządzeń (`GET /vapid` → `reg: 1`, S3.2); odświeżane razem z `enc`. */
   reg?: boolean;
+  /** C1 planu powiadomień: godziny ciszy — dla Web Push i alarmów telefonu. Brak = wyłączone. */
+  quiet?: QuietHours;
 }
 
 export const pushPrefs = createPersistedStore<PushPrefs>(PUSH_PREFS_KEY, { server: "", enabled: false, off: [] }, {
   merge: (d, s) => (s && typeof s === "object"
-    ? { ...d, ...s, enabled: s.enabled === true && typeof s.server === "string" && s.server !== "", off: Array.isArray(s.off) ? s.off.filter((x): x is string => typeof x === "string") : [] }
+    ? { ...d, ...s, enabled: s.enabled === true && typeof s.server === "string" && s.server !== "", off: Array.isArray(s.off) ? s.off.filter((x): x is string => typeof x === "string") : [], quiet: cleanQuietHours(s.quiet) }
     : d),
 });
 
@@ -64,6 +67,14 @@ export const pushPrefs = createPersistedStore<PushPrefs>(PUSH_PREFS_KEY, { serve
 export function setPushCategory(id: string, on: boolean): void {
   const off = pushPrefs.get().off ?? [];
   pushPrefs.set({ ...pushPrefs.get(), off: on ? off.filter((x) => x !== id) : [...off.filter((x) => x !== id), id] });
+}
+
+/** Domyślne godziny ciszy po włączeniu przełącznika. */
+export const DEFAULT_QUIET_HOURS: QuietHours = { from: "22:00", to: "07:00" };
+
+/** Włącza, zmienia albo (`null`) wyłącza godziny ciszy. Zmiana wysyła harmonogram od nowa. */
+export function setQuietHours(q: QuietHours | null): void {
+  pushPrefs.set({ ...pushPrefs.get(), quiet: q ? cleanQuietHours(q) : undefined });
 }
 
 export const updatePushPrefs = (patch: Partial<PushPrefs>) => pushPrefs.set({ ...pushPrefs.get(), ...patch });

@@ -110,6 +110,37 @@ interface PushInput {
   rest?: { startedAt: number; until: number } | null;
   /** Wyłączone kategorie (`PUSH_CATEGORIES`) — ich terminów nie planujemy wcale, więc nie zajmują limitu. */
   off?: readonly string[];
+  /** C1 planu powiadomień: godziny ciszy — terminy z tego okna przychodzą na jego koniec. */
+  quiet?: QuietHours | null;
+}
+
+/** Godziny ciszy („22:00”–„07:00”); okno może przechodzić przez północ. Ustawienie per urządzenie (`kaczy.push.v1`). */
+export interface QuietHours {
+  from: string;
+  to: string;
+}
+
+const TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
+const minutesOf = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+
+/** Godziny ciszy z `localStorage` (niezaufane): dwa czasy „GG:MM”, różne od siebie; inaczej brak. */
+export function cleanQuietHours(raw: unknown): QuietHours | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const { from, to } = raw as Record<string, unknown>;
+  return typeof from === "string" && typeof to === "string" && TIME_RE.test(from) && TIME_RE.test(to) && from !== to ? { from, to } : undefined;
+}
+
+/** Termin z okna ciszy przesunięty na jego koniec (tego albo następnego dnia); poza oknem — bez zmian. */
+export function moveOutOfQuiet(at: number, q: QuietHours): number {
+  const d = new Date(at);
+  const m = d.getHours() * 60 + d.getMinutes();
+  const from = minutesOf(q.from);
+  const to = minutesOf(q.to);
+  const inside = from < to ? m >= from && m < to : m >= from || m < to;
+  if (!inside) return at;
+  // Okno przez północ, termin przed północą: koniec ciszy jest następnego dnia.
+  const nextDay = from > to && m >= from ? 1 : 0;
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + nextDay, Math.floor(to / 60), to % 60).getTime();
 }
 
 /** Najdłuższy tytuł powiadomienia, jaki przyjmuje serwer (`push-server`). */
@@ -403,9 +434,12 @@ export function buildPushSchedulePlan(input: PushInput): PushSchedulePlan {
     studyItems(input, now, end),
     [...eveningItems(input, now), ...reportItems(input, now), ...shiftAlarmItems(input, now), ...shiftEndItems(input, now)],
   ];
+  const quiet = input.quiet ? cleanQuietHours(input.quiet) : undefined;
   const ranked = groups
     .flatMap((g, rank) => g.map((item) => ({ item, rank })))
     .filter(({ item }) => !isPushCategoryOff(item.key, input.off))
+    // C1: godziny ciszy przesuwają terminy na swój koniec; klucz zostaje (odhaczenie i „już pokazane” bez zmian).
+    .map(({ item, rank }) => ({ item: quiet && !QUIET_EXEMPT.some((p) => item.key.startsWith(p)) ? { ...item, at: moveOutOfQuiet(item.at, quiet) } : item, rank }))
     .sort((a, b) => a.item.at - b.item.at || a.rank - b.rank)
     .map(({ item }) => item);
   const fixed = ranked.filter((i) => FIXED_PREFIXES.some((p) => i.key.startsWith(p)));
@@ -431,6 +465,11 @@ const PRESSURE_PREFIX = "t:";
 /** Umówione co do minuty i krótkie: koniec próby i koniec przerwy (C2.6) nie odpadają przy limicie. */
 const FIXED_PREFIXES = [PRESSURE_PREFIX, "c:"];
 const LEADS_PER_SERIES = 3;
+/**
+ * Nie przesuwane przez godziny ciszy: liczniki uruchomione przez użytkownika (koniec próby, koniec przerwy) i alarm
+ * przed zmianą w Grafiku — ten ma właśnie obudzić.
+ */
+const QUIET_EXEMPT = [...FIXED_PREFIXES, "a:"];
 
 function categoryOf(key: string): PushCategoryId | null {
   return PUSH_CATEGORIES.find((c) => c.prefixes.some((p) => key.startsWith(p)))?.id ?? null;

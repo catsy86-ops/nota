@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { format, formatDistanceToNow } from "date-fns";
 import { pl } from "date-fns/locale";
 import { disablePush, enablePush, pushSupport, sendTestPush } from "@/lib/push/client";
-import { cleanPushToken, normalizePushServer, pushPrefs, pushToken, PUSH_TOKEN_MAX, setPushCategory } from "@/lib/push/prefs";
+import { cleanPushToken, DEFAULT_QUIET_HOURS, normalizePushServer, pushPrefs, pushToken, PUSH_TOKEN_MAX, setPushCategory, setQuietHours } from "@/lib/push/prefs";
 import { PUSH_CATEGORIES } from "@/lib/push/schedule";
 import { PUSH_SUMMARY_KEY, readPushSummary } from "@/lib/push/summary";
 import { isNativeShell } from "@/lib/native/platform";
@@ -170,6 +170,7 @@ function WebPushSettings() {
             onCheck={(on) => setPushCategory(c.id, on)}
           />
         ))}
+        <QuietHoursRow />
       </div>
     </Section>
   );
@@ -246,7 +247,36 @@ function NativeAlarmSettings() {
             onCheck={(on) => setPushCategory(c.id, on)}
           />
         ))}
+        <QuietHoursRow />
       </div>
     </Section>
+  );
+}
+
+/**
+ * C1 planu powiadomień: godziny ciszy — wspólne dla Web Push i alarmów telefonu (`kaczy.push.v1`). Termin z okna
+ * przychodzi na jego koniec; alarm przed zmianą, koniec próby i koniec przerwy — o czasie.
+ */
+function QuietHoursRow() {
+  const quiet = pushPrefs.use().quiet;
+  const set = (patch: Partial<NonNullable<typeof quiet>>) => setQuietHours({ ...(quiet ?? DEFAULT_QUIET_HOURS), ...patch });
+  const timeCls = "text-xs bg-background border border-border/60 rounded-control px-2 py-1 text-foreground coarse:h-11 coarse:px-3";
+  return (
+    <div className="space-y-2" data-testid="quiet-hours">
+      <ToggleRow
+        label="Godziny ciszy"
+        desc="Przypomnienia z tych godzin przychodzą na ich koniec. Alarm przed zmianą, koniec próby i koniec przerwy — o czasie."
+        checked={!!quiet}
+        onCheck={(on) => setQuietHours(on ? DEFAULT_QUIET_HOURS : null)}
+      />
+      {quiet && (
+        <div className="flex flex-wrap items-center gap-2 px-1 text-xs text-muted-foreground">
+          <span>od</span>
+          <input type="time" value={quiet.from} aria-label="Godziny ciszy: początek" onChange={(e) => e.target.value && set({ from: e.target.value })} className={timeCls} />
+          <span>do</span>
+          <input type="time" value={quiet.to} aria-label="Godziny ciszy: koniec" onChange={(e) => e.target.value && set({ to: e.target.value })} className={timeCls} />
+        </div>
+      )}
+    </div>
   );
 }

@@ -29,7 +29,7 @@ Wniosek: przy zamkniętej aplikacji bez serwera przypomnienia daje dziś tylko A
 
 | Nr | Punkt | Po co | Rozmiar |
 |---|---|---|---|
-| C1 [C] | **Godziny ciszy** (np. 22:00–6:30, osobno weekend): przypomnienie z tego okna przesuwa się na koniec ciszy albo idzie bez dźwięku; wyjątek dla kategorii „pilne” | dziś brak — przypomnienia w nocy | M |
+| C1 [C] ✅ 2026-12-04 (bez osobnego okna weekendowego i bez „bez dźwięku” — termin przesuwa się na koniec ciszy) | **Godziny ciszy** (np. 22:00–6:30, osobno weekend): przypomnienie z tego okna przesuwa się na koniec ciszy albo idzie bez dźwięku; wyjątek dla kategorii „pilne” | dziś brak — przypomnienia w nocy | M |
 | C2 [C] | **Poranne podsumowanie** o wybranej godzinie: jedno powiadomienie „Dziś: 3 terminy, zmiana 7–15, 2 wizyty” zamiast kilku; stuknięcie otwiera „Dziś” | mniej szumu, plan dnia w jednym miejscu | M |
 | C3 [C] | **Grupowanie** (Android `group` / Web `tag`): kilka przypomnień z jednej kategorii w jednym zwijanym powiadomieniu | porządek na liście powiadomień | S |
 | C4 [C] | **Historia powiadomień** w Ustawieniach (ostatnie 50: kiedy, co, jaka akcja) — lokalnie, bez treści notatek prywatnych | diagnoza „nie przyszło” i powrót do zamkniętego powiadomienia | S |
