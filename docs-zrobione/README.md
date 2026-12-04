@@ -53,3 +53,4 @@ Plany, w których cały kod jest zrobiony (stan 2026-11-25). Zostają w repozyto
 | `plan-praca-2026-11-15.md` | R2.3 i R4.2 — czekają na liczby z pomiarów B0.2/B0.3 i licznika użycia (R1.3) |
 | `REMOVE-TECHNICAL-DEBT-PLAN.md` | — (Faza 3, próg paczki i reguły React Compilera zamknięte 2026-12-03) |
 | `plan-skarbiec-krypto-2026-11-15.md`, `plan-skarbiec-2026-10-25.md` | — (K6.3 zrobione 2026-12-04; zostaje próba pliku 20 MB na telefonie, test 10 z §6) |
+| `zaleznosci-2026-11-25.md` | — (raport A5.5; audyt zamknięty 2026-12-04, katex świadomie 0.16) |

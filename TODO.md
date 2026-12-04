@@ -1,6 +1,6 @@
 # TODO
 
-> **Plan tego, co zostało (2026-12-02):** `docs/plan-co-zostalo-2026-12-02.md`. Zrobione plany są w `docs-zrobione/`.
+> **Plan tego, co zostało (2026-12-02):** `docs/plan-co-zostalo-2026-12-02.md`; nowe plany: `docs/plan-apk-2026-12-04.md`, `docs/plan-powiadomienia-2026-12-04.md`. Zrobione plany są w `docs-zrobione/`.
 
 Otwarte pytania i zadania odłożone na później. Źródło: plan Praca (`docs-zrobione/plan-praca-2026-10-24.md`) i sesje z 2026-10-25.
 
@@ -45,7 +45,7 @@ Otwarte pytania i zadania odłożone na później. Źródło: plan Praca (`docs-
 - [ ] D-K4: serwer lokalnie (wysyłka tylko przy włączonym komputerze); hosting i zmiana ADR-4 dopiero, gdy to za mało (to samo blokuje S4.x i G4.1).
 
 ### Czeka na datę albo odpowiedź
-- [ ] **Skarbiec K6.3** (szyfrowane pliki) — warunki §4.5, najwcześniej ~2026-12-20 (30 dni od K0 i D4.1).
+- [x] **Skarbiec K6.3** (szyfrowane pliki) — zrobione 2026-12-04 (`e8fd645c`), warunek 30 dni uchylony przez właściciela.
 - [x] **DL-2:** rozstrzygnięte 2026-11-29 — nie, Etap 3 Długów (wspólne wydatki) wypada.
 - [ ] Wyjaśnić, co znaczyło „my.3 ok” (zapytanie bez odpowiedzi).
 - [ ] **Faza 5 i B6 Pracy na budowie** — potrzebne liczby z pomiarów B0.2/B0.3 i Plan-nowy 3.5 (nie ma ich w repo).
@@ -53,17 +53,17 @@ Otwarte pytania i zadania odłożone na później. Źródło: plan Praca (`docs-
 ### Do zrobienia przez właściciela
 - [x] **A4.7 / A5.5:** Stryker (79,81% → 89,98%, `docs/opis/jakosc.md`) i `knip` zrobione (2026-12-01/02).
 - [ ] Próba C4.5 na telefonie: włączyć „Etykieta ze zdjęcia w Diecie”, sfotografować tabelę wartości odżywczych (tryb OCR dobrany do planów — może nic nie znaleźć).
-- [ ] Ręczne QA telefonu po zmianach z 29.11 (menu dolne PWA, Skarbiec K7).
+- [x] Ręczne QA telefonu po zmianach z 29.11 (menu dolne PWA, Skarbiec K7) — zrobione przez właściciela 2026-12-04.
 
 ### Kod do zrobienia
 - [ ] **C5.1** Health Connect: w kodzie zrobione (wtyczka, manifest, polityka, blok w Trening; `docs-zrobione/plan-zdrowie-c51.md`). Zostaje budowa APK (`npm run build:android`) i próba na telefonie: zgoda, kroki, tętno, „Zapomnij dane”.
-- [ ] **Skarbiec 3.3** (szyfrowane obrazy i załączniki) — po K6.3.
+- [x] **Skarbiec 3.3** (szyfrowane obrazy i załączniki) — zrobione jako K6.3 (2026-12-04).
 - [x] **W0.1:** arkusz przeglądu w `docs/wyglad-przeglad/README.md` (12 ekranów, Zeszyt jasny, telefon; 29.11). Wnioski do planu wyglądu: dwa wzorce przełączników, ucięty pasek zakładek Pracy i chipy Grafiku, ucięta podpowiedź terminu w edytorze.
 - [x] Zestaw zbieżności notatek: część 2 (2026-11-30, `convergence.notes2.prop.test.ts`) — sesje edycji, przypomnienia, właściwości, skarbiec w dokumencie, `mergeSyncState`; bez błędów. Zostaje tylko skarbiec z prawdziwym `privateNotes` na dwóch telefonach (razem z K8).
 - [ ] Dziś 3.4 (czeka na D-3), P4.1/P4.4/P4.6 (źródła od właściciela).
 
 ### Weryfikacja, której nie robiłem
-- [ ] Pełny `vitest run` i pełne e2e po zmianach z 29.11 (C4.5, Z-2.4, macierz `@visual`); w pełnym przebiegu bywa niestabilny `yjsStore.chunked` („porcje maleją”, test czasowy — poluzować).
+- [x] (C2, 2026-12-03) Pełny `vitest run` i pełne e2e po zmianach z 29.11 (C4.5, Z-2.4, macierz `@visual`); w pełnym przebiegu bywa niestabilny `yjsStore.chunked` („porcje maleją”, test czasowy — poluzować).
 - [x] Przegląd `code-review` K7, C4.5, Z-2.4 (2026-11-30, 7b75f5d4): naprawione kcal z „kJ 1046 kcal 250”, „data z przyszłości” po walidacji, sieroty skarbca jednym zapisem. Fałszywy alarm: blokada nie gubi edycji (`sessionStill(…, true)`). Bez zmian: „korekta nic nie zmienia” porównuje tylko pozycje — aplikacja nie robi korekt danych nabywcy (`Podmiot2K`).
 - [x] **Skarbiec K8 — uwagi z przeglądu 2026-11-30:** (1) zrobione 2026-11-30 za zgodą właściciela: `VaultMeta.vid` + `isSuccessor` (opis w `docs/opis/osobiste.md`, K4). (2)–(5) zrobione 2026-11-30 i zatwierdzone przez `security-reviewer`: `writeNow` ponawia tylko przy nowym kluczu albo własnym nowym nagłówku; `readChain` odpakowuje każdy wpis raz i sam stosuje `limitRetired` (bez martwego `overflow`); `maintainRetired` przez `localChain(…, deadline)`. Propozycja przeglądu dla (1), wdrożona: `rememberPrevHeader` uznaje inny skarbiec z wyższą epoką za następcę, więc K4 nie proponuje odzysku. Propozycja przeglądu: opcjonalne losowe `vid` (16 B) w `VaultMeta` (tworzone w `createVault`, kopiowane przy zmianie hasła, w pinie jako osobne pole); reguła `successor = pin.vid && m.vid ? (pin.vid === m.vid && m.epoch > pin.epoch) : m.epoch > pin.epoch`; `vid` poza `fingerprint`/`metaFingerprint` i poza `extraOf`; przeżywa `kdfMeta`, `addPasskey`, kopię; wpis w `docs/dane-wersje.md`. Dodatkowo (L, nie nowe): blokada wymuszona obcym nagłówkiem gubi niezapisane edycje po cichu — rozważyć komunikat albo wpis w dzienniku bezpieczeństwa.
 - [ ] Zrzut `praca-wycena` jest po przewinięciu do dokumentu (kadr ze środka strony) — rozważyć wersję bez przewijania.
@@ -71,5 +71,5 @@ Otwarte pytania i zadania odłożone na później. Źródło: plan Praca (`docs-
 ### Dopisek 2026-11-29 wieczór (master = wip = c7224f5b)
 - [~] **W4.6 — pola formularzy** (`plan-warstwa-wizualna`, M): komponent `Field` (`ui/field.tsx`, opis w `docs/komponenty.md`) zrobiony i wdrożony we wszystkich formularzach z listy (Długi, `NewScheduleWizard`, `ShiftTypeDialog`, `NewSiteDialog`, `VaultDialogs`, `DayDialog` — Notatka, `PatternDialog`, `RangeCopyDialog`, `CustomTemplateDialog`, `CustomQuestionsDialog`; 2026-11-30). Świadomie bez `Field`: `SnoozeUntilDialog`, sekcje `GeneralSettings`, „Przerwa (min)” w `DayDialog` (powody w `docs/opis/wspolne.md`). **Zostaje:** nowe zrzuty `@visual` formularzy z `Field` (obecnie żaden zrzut ich nie obejmuje); pełne e2e.
 - [x] W3.2 i W4.5 sprawdzone w kodzie (2026-11-30): wszystkie działy zmigrowane 20.11; zostaje ogon jawnych wyjątków (paski, nakładki, `Segmented`, pędzle Grafiku, podpis; po 1 na plik), opisany w `src/test/designTokens.test.ts`. Progi zrównane ze stanem: karty 50 → 47, `study` 106 → 104, `.` 114 → 110.
-- [ ] W7.4: Długi do oceny z danymi (lista osób i wpisów) — dwie kolumny tylko jeśli widać puste miejsce; Ćwiczenia zrobione, Dziennik Pracy ma panel filtrów.
+- [x] W7.4 (zrobione 2026-12-03, B3): Długi do oceny z danymi (lista osób i wpisów) — dwie kolumny tylko jeśli widać puste miejsce; Ćwiczenia zrobione, Dziennik Pracy ma panel filtrów.
 - [x] W3.3 (pomiar: zero naruszeń, strażnik `e2e/nested-cards.spec.ts`), W7.4 Ćwiczenia (dwie kolumny od ~1024 px treści), przegląd `security-reviewer` C5.1 (poprawki wypchnięte), statusy Powłoki/Ustawień/Migracji (plany w `docs-zrobione/`).

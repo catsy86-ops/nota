@@ -30,6 +30,6 @@ Uruchomienie: `npx -y knip@5 --reporter compact`.
 Sprawdzenie: `npm run typecheck`, `eslint src` (0 błędów), pełny Vitest 4851/4851.
 ## Do zdecydowania
 
-1. `npm audit fix` dla `typescript-eslint`, tylko narzędzia deweloperskie: zalecane.
-2. KaTeX 0.19 (zmiana łamiąca w zależności produkcyjnej): w osobnym kroku, z agentem `performance-engineer` (rozmiar paczki) i e2e wzorów.
+1. ~~`npm audit fix`~~ — zrobione; 2026-12-04 alert GitHuba zamknięty (`17fd0158`, opis w `docs/opis/jakosc.md`).
+2. KaTeX — zostaje 0.16, dopóki `rehype-katex` nie przyjmie nowszego (świadoma decyzja 2026-12-04, `docs/opis/jakosc.md`).
 3. ~~Uruchomienie `knip`~~ — zrobione 2026-12-01.

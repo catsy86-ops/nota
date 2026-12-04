@@ -854,7 +854,7 @@ W `Index.tsx` także: `openSettingsTab(tab)` dla pasków stanu danych i synchron
 
 **Co robi.** Nic widocznego dla użytkownika. Kod ma mniej powierzchni: 486 eksportów i typów, których nikt spoza pliku nie używał, nie jest już eksportowanych, a 35 nieużywanych deklaracji zniknęło. Paczka zależy tylko od pakietów, które naprawdę importuje.
 
-**Gdzie jest.** `knip.json` (konfiguracja), `package.json` (bez `@tailwindcss/typography`, z `unified` i `y-protocols`), zmiany w ~370 plikach `src/` (samo słowo `export` albo usunięta deklaracja). Pełny raport i decyzje: `docs/zaleznosci-2026-11-25.md`, sekcja „knip”.
+**Gdzie jest.** `knip.json` (konfiguracja), `package.json` (bez `@tailwindcss/typography`, z `unified` i `y-protocols`), zmiany w ~370 plikach `src/` (samo słowo `export` albo usunięta deklaracja). Pełny raport i decyzje: `docs-zrobione/zaleznosci-2026-11-25.md`, sekcja „knip”.
 
 **Jak działa.** `npx -y knip@5 --reporter json` daje listę eksportów nieużywanych poza plikiem (testy Vitest liczą się jako użycie). Słowo `export` zdjęte skryptem w miejscu wskazanym przez knip, potem `eslint` (`no-unused-vars`) pokazał deklaracje martwe także w pliku — te usunięte razem z komentarzem i osieroconymi importami. Re-eksporty w plikach zbiorczych (`import/index.ts`, `study/store.ts`, `useMotionPref.ts`) poprawione ręcznie.
 

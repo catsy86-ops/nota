@@ -13,7 +13,7 @@
 | `plan-apk-2026-12-04.md` | przygotowanie (klucz podpisu, ikona, skrypt), instalacja i próba na telefonie — APK próbny już się buduje |
 | `plan-powiadomienia-2026-12-04.md` | tor A (APK), tor C (godziny ciszy, poranne podsumowanie, odłóż, historia), tor B (po SE-1) |
 
-Przeniesione 2026-12-04 do `docs-zrobione/`: `plan-motywy-15-2026-12-01.md` (8.4 zrobione), `plan-praca-budowa-dziennik-2026-12-01.md` (P5.4 zrobione, zostaje P5.3), `plan-praca-2026-11-15.md` (R2.3, R4.2 czekają na liczby), `REMOVE-TECHNICAL-DEBT-PLAN.md`, oba plany Skarbca (K6.3 = Skarbiec 3.3 zrobione 2026-12-04).
+Przeniesione 2026-12-04 do `docs-zrobione/`: `plan-motywy-15-2026-12-01.md` (8.4 zrobione), `plan-praca-budowa-dziennik-2026-12-01.md` (P5.4 zrobione, zostaje P5.3), `plan-praca-2026-11-15.md` (R2.3, R4.2 czekają na liczby), `REMOVE-TECHNICAL-DEBT-PLAN.md`, `zaleznosci-2026-11-25.md`, oba plany Skarbca (K6.3 = Skarbiec 3.3 zrobione 2026-12-04).
 
 Pliki referencyjne (nie plany): `adr.md`, `dane-*.md`, `GOTCHAS.md`, `komponenty.md`, `model-zagrozen.md`, `PERFORMANCE.md`, `praca-mapa-funkcji.md`, `qa-praca-telefon.md`, `TECH-DEBT.md`, `TESTING.md`, `typografia.md`, `wyglad.md` i pozostałe.
 
