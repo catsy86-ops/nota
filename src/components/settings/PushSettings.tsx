@@ -15,6 +15,7 @@ import { loadNativeSink, nativeAlarmPrefs } from "@/lib/reminders/sink";
 import { cn } from "@/lib/utils";
 import { Section, ToggleRow } from "./SettingsShared";
 import { LocalServerNote } from "./LocalServerNote";
+import { AlarmReliability } from "./AlarmReliability";
 import type { PushSummary } from "@/lib/push/summary";
 import { cardVariant } from "@/components/ui/card";
 
@@ -230,12 +231,7 @@ function NativeAlarmSettings() {
             </Button>
           )}
         </div>
-        {alarms.enabled && last?.ok && last.exact === false && (
-          <p className="text-xs text-warning-ink">
-            Telefon nie pozwala na dokładne alarmy — przypomnienia mogą się spóźnić o kilka minut.
-            Włącz „Alarmy i przypomnienia” w ustawieniach telefonu: Aplikacje → NOTKI.
-          </p>
-        )}
+        {alarms.enabled && <AlarmReliability />}
       </div>
       <div className="mt-3 space-y-2">
         <p className="ui-hint">Co ma przypominać, gdy aplikacja jest zamknięta:</p>

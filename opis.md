@@ -12,7 +12,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 | Praca | [`docs/opis/praca.md`](docs/opis/praca.md) | 100 |
 | Osobiste: Ćwiczenia, Długi, Skarbiec | [`docs/opis/osobiste.md`](docs/opis/osobiste.md) | 46 |
 | Dane, synchronizacja i kopie | [`docs/opis/dane.md`](docs/opis/dane.md) | 29 |
-| Powłoka, Ustawienia i telefon | [`docs/opis/powloka.md`](docs/opis/powloka.md) | 28 |
+| Powłoka, Ustawienia i telefon | [`docs/opis/powloka.md`](docs/opis/powloka.md) | 29 |
 | Wygląd i ruch | [`docs/opis/wyglad.md`](docs/opis/wyglad.md) | 60 |
 | Wspólne | [`docs/opis/wspolne.md`](docs/opis/wspolne.md) | 27 |
 | Jakość, architektura i testy | [`docs/opis/jakosc.md`](docs/opis/jakosc.md) | 70 |
@@ -352,6 +352,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 
 - Powiadomienia — godziny ciszy (C1 planu powiadomień, 2026-12-04)
 - Powiadomienia — poranne podsumowanie (C2 planu powiadomień, 2026-12-04)
+- Telefon — niezawodność alarmów (A2 planu powiadomień, 2026-12-04)
 - Telefon — aplikacja Android (APK) z alarmami telefonu (F1, ADR-8, 2026-11-16)
 - Telefon — zapis i udostępnianie plików w aplikacji Android (Z-13.4, F1.4, 2026-11-18)
 - Telefon — przyciski w powiadomieniach i jedno okno aplikacji (plan mobilny M1.1, M1.2, 2026-10-18)

@@ -47,6 +47,8 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
     <!-- Odtworzenie alarmów po restarcie telefonu (robi to wtyczka powiadomień). -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- A2 planu powiadomień: bezpośrednia prośba o zwolnienie z oszczędzania baterii (dystrybucja poza sklepem — N-2). -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <!-- C5.1 Health Connect (karta „Kroki i tętno” w Ćwiczeniach): TYLKO odczyt kroków i tętna.
          Wtyczka dokłada w swoim manifeście ~45 uprawnień zdrowotnych (odczyt i zapis wielu typów) — wszystkie
