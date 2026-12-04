@@ -1,4 +1,5 @@
 import { isNativeShell } from "@/lib/native/platform";
+import { logNotify } from "@/lib/push/history";
 import { markShown, wasShown } from "@/lib/push/shown";
 
 /**
@@ -52,8 +53,10 @@ function show(title: string, o: SystemNotificationOptions): void {
     requireInteraction: o.requireInteraction,
     vibrate: o.silent ? undefined : [120, 60, 120],
     actions: o.actions,
-    data: { ...o.data, url: o.url },
+    data: { ...o.data, url: o.url, src: "tab" },
   };
+  // C4: historia powiadomień; stuknięcie i przyciski dopisuje worker (`data.src`).
+  void logNotify({ at: Date.now(), src: "tab", ev: "shown", title, url: o.url });
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.ready
       .then((r) => r.showNotification(title, options))

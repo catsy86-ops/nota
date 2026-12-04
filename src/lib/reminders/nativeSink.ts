@@ -2,6 +2,7 @@ import { LocalNotifications, type ActionPerformed } from "@capacitor/local-notif
 import { logDiag } from "@/lib/diagnostics";
 import { PUSH_CATEGORIES } from "@/lib/push/schedule";
 import { pushPrefs } from "@/lib/push/prefs";
+import { logNotify, notifyEventOf, readNotifyLog } from "@/lib/push/history";
 import { SNOOZE_BUTTON_LABEL } from "@/lib/snoozeChoice";
 import { yjsStore } from "@/lib/yjsStore";
 import { CHANNEL_OTHER, CHANNEL_PREFIX, planNative, type NativeAlarm, type PendingAlarm } from "./nativePlan";
@@ -76,6 +77,7 @@ async function onAction(e: ActionPerformed): Promise<void> {
   const extra = (e.notification.extra ?? {}) as { url?: unknown; noteId?: unknown; shiftDay?: unknown };
   const url = safeUrl(extra.url);
   const action = e.actionId === "tap" ? "" : e.actionId;
+  void logNotify({ at: Date.now(), src: "alarm", ev: notifyEventOf(action), title: e.notification.title ?? "", url, id: e.notification.id });
   const sw = navigator.serviceWorker as ServiceWorkerContainer | undefined;
   const post = (data: unknown) => sw?.dispatchEvent(new MessageEvent("message", { data }));
   if (action === "shift-done" && typeof extra.shiftDay === "string") {
@@ -140,10 +142,31 @@ async function replaceNow(items: Parameters<ReminderSink["replace"]>[0], horizon
   }
 }
 
+/**
+ * C4: powiadomienia wiszące w zasobniku przy otwarciu aplikacji — Android nie podaje godziny ani naszego klucza,
+ * więc wpis ma chwilę otwarcia i numer alarmu (raz na numer i tytuł, nie przy każdym otwarciu).
+ */
+async function logTray(): Promise<void> {
+  const { notifications } = await LocalNotifications.getDeliveredNotifications();
+  if (!notifications.length) return;
+  const seen = new Set((await readNotifyLog()).filter((x) => x.src === "alarm" && x.id !== undefined).map((x) => `${x.id}|${x.title}`));
+  const now = Date.now();
+  await logNotify(...notifications
+    .map((n) => ({ id: n.id, title: n.title ?? "" }))
+    .filter((n) => n.title && !seen.has(`${n.id}|${n.title}`))
+    .map((n) => ({ at: now, src: "alarm" as const, ev: "tray" as const, title: n.title, id: n.id })));
+}
+
 export const nativeSink: ReminderSink = {
   id: "native",
   // Przy okazji podpina obsługę stuknięć — wołane zaraz po starcie (`PushScheduleSync`).
-  available: () => granted().then(async (ok) => { if (ok) await prepare(); return ok; }).catch(() => false),
+  available: () => granted().then(async (ok) => {
+    if (ok) {
+      await prepare();
+      void logTray().catch(() => { /* historia nie jest konieczna */ });
+    }
+    return ok;
+  }).catch(() => false),
   replace(items, _keepalive, horizon) {
     const run = queue.then(() => replaceNow(items, horizon));
     queue = run;

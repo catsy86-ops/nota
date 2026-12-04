@@ -11,6 +11,8 @@ import { consumeRequestedSettingsSection, consumeRequestedSettingsTab, peekReque
 import { isMotionReduced } from "@/hooks/useMotionPref";
 import { SyncFileSection } from "@/components/settings/SyncFileSection";
 import { clearPairFromLocation, pairCodeFromLocation, pairTextIsV3 } from "@/lib/pairLink";
+import { useLatestRef } from "@/hooks/useLatestRef";
+import { onSettingsOpenPath, openAppPath } from "@/lib/settingsOpenPath";
 
 // qrcode.react (used only here, for device pairing) kept out of the eager
 // main bundle — TabsContent below only mounts this once the Sync tab is active.
@@ -30,6 +32,12 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
   const [activeTab, setActiveTab] = useState<string>(() => peekRequestedSettingsTab() ?? readViewMemory("settingsTab", SETTINGS_TABS, "appearance"));
   // Zmiana karty zaczyna od góry — dawniej zostawało przewinięcie poprzedniej (np. „Ogólne” od razu przy Skrótach).
   const scrollRef = useRef<HTMLDivElement>(null);
+  // C4: wiersz historii powiadomień otwiera adres — jak „Ostatnie akcje”: najpierw zamknięcie, potem przejście.
+  const closeRef = useLatestRef(onOpenChange);
+  useEffect(() => onSettingsOpenPath((url) => {
+    closeRef.current(false);
+    openAppPath(url);
+  }), [closeRef]);
   const chooseTab = (tab: string) => {
     setActiveTab(tab);
     writeViewMemory("settingsTab", tab);

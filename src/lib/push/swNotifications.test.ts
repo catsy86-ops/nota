@@ -139,3 +139,16 @@ describe("sw-notifications: napis „Odłóż” z ustawienia (C5)", () => {
     expect(w.shown[1].options.actions?.[0]).toMatchObject({ action: "snooze10", title: "Odłóż do jutra 9:00" });
   });
 });
+
+describe("sw-notifications: historia powiadomień (C4)", () => {
+  it("pokazanie z Web Push i stuknięcie „Gotowe” trafiają do /__push-log", async () => {
+    const { key } = await contentKey();
+    const w = loadWorker();
+    await w.push(wire(await sealItem(key, item())));
+    await w.click({ url: "/notatka/abc", noteId: "abc", src: "push" }, "done");
+    const res = w.cache.get("/__push-log");
+    const log = await res!.clone().json();
+    expect(log.map((x: { ev: string; src: string; title: string }) => [x.src, x.ev, x.title])).toEqual([["push", "shown", "Kupić rury"], ["push", "done", ""]]);
+    expect(log[0].url).toBe("/notatka/abc");
+  });
+});

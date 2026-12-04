@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { Section, ToggleRow } from "./SettingsShared";
 import { LocalServerNote } from "./LocalServerNote";
 import { AlarmReliability } from "./AlarmReliability";
+import { NotifyHistory } from "./NotifyHistory";
 import { cleanSnoozeKind, SNOOZE_CHOICE_LABEL, SNOOZE_KINDS } from "@/lib/snoozeChoice";
 import type { PushSummary } from "@/lib/push/summary";
 import { cardVariant } from "@/components/ui/card";
@@ -175,6 +176,7 @@ function WebPushSettings() {
         <QuietHoursRow />
         <MorningSummaryRow />
         <SnoozeChoiceRow />
+        <NotifyHistory />
       </div>
     </Section>
   );
@@ -249,6 +251,7 @@ function NativeAlarmSettings() {
         <QuietHoursRow />
         <MorningSummaryRow />
         <SnoozeChoiceRow />
+        <NotifyHistory />
       </div>
     </Section>
   );

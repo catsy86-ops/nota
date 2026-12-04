@@ -128,3 +128,26 @@ test("przycisk „Odłóż”: wybór w Ustawieniach trafia do ustawień urządz
     return res ? (await res.json()).label : null;
   })).toBe("Odłóż do jutra 9:00");
 });
+
+test("historia powiadomień: wpisy najnowsze na górze, wiersz zamyka Ustawienia i otwiera widok (C4)", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("kaczy.tour.seen.v1", "1"));
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const now = Date.now();
+    const log = [
+      { at: now - 120_000, src: "push", ev: "shown", title: "Zadzwonić do hurtowni", url: "/dzis" },
+      { at: now - 60_000, src: "push", ev: "done", title: "Koniec zmiany: Dzień", url: "/grafik" },
+    ];
+    await (await caches.open("notki-push")).put("/__push-log", new Response(JSON.stringify(log)));
+  });
+  await page.getByRole("button", { name: "Ustawienia" }).first().click();
+  await page.getByRole("tab", { name: "Ogólne" }).click();
+  const history = page.getByTestId("notify-history");
+  await history.getByText("Historia powiadomień (2)").click();
+  const rows = history.getByRole("listitem");
+  await expect(rows.first()).toContainText("Koniec zmiany: Dzień");
+  await expect(rows.first()).toContainText("Gotowe · Web Push");
+  await rows.first().getByRole("button").click();
+  await expect(page).toHaveURL(/\/grafik$/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});

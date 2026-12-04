@@ -21,6 +21,18 @@ async function pushShownList() {
   } catch (e) { return []; }
 }
 
+// C4: historia powiadomień (`src/lib/push/history.ts` — te same nazwy i kształt wpisu, najwyżej 50).
+const PUSH_LOG = "/__push-log";
+async function logNotify(entry) {
+  try {
+    const cache = await caches.open(PUSH_CACHE);
+    const res = await cache.match(PUSH_LOG);
+    const list = res ? await res.json() : [];
+    const next = (Array.isArray(list) ? list : []).concat([{ ...entry, title: String(entry.title || "").slice(0, 120) }]).slice(-50);
+    await cache.put(PUSH_LOG, new Response(JSON.stringify(next), { headers: { "Content-Type": "application/json" } }));
+  } catch (e) { /* bez Cache Storage — bez historii */ }
+}
+
 // C5: napis przycisku „Odłóż” zapisany przez stronę (`writeSnoozeLabel` w `src/lib/push/shown.ts`).
 const PUSH_SNOOZE = "/__push-snooze";
 async function snoozeLabel() {
@@ -134,9 +146,10 @@ self.addEventListener("push", (event) => {
       tag,
       renotify: true,
       vibrate: [120, 60, 120],
-      data: noteId ? { url, key, noteId } : shiftDay ? { url, key, shiftDay } : { url, key },
+      data: noteId ? { url, key, noteId, src: "push" } : shiftDay ? { url, key, shiftDay, src: "push" } : { url, key, src: "push" },
       actions,
     });
+    if (!test) await logNotify({ at: Date.now(), src: "push", ev: "shown", title, url });
   })());
 });
 
@@ -146,11 +159,13 @@ self.addEventListener("notificationclick", (event) => {
   // Tylko ścieżka w obrębie aplikacji — `//host` i `/\host` wychodziłyby poza nią.
   const url = typeof data.url === "string" && /^\/(?![/\\])/.test(data.url) ? data.url : "/";
   const action = event.action || "";
+  const ev = action === "snooze10" ? "snooze" : action === "done" ? "done" : action === "shift-done" ? "shift-done" : "open";
+  const logged = logNotify({ at: Date.now(), src: data.src === "push" ? "push" : "tab", ev, title: event.notification.title || "", url });
   // „Skończyłem” przy końcu zmiany: aplikacja zapisuje godzinę (`hooks/useShiftEndAction.ts`). Bez otwartej karty
   // otwieramy Grafik z parametrami, a aplikacja wykonuje akcję po wczytaniu danych.
   if (action === "shift-done" && typeof data.shiftDay === "string") {
     const dayKey = data.shiftDay;
-    event.waitUntil(
+    event.waitUntil(Promise.all([logged,
       self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
         const client = clients.find((c) => "focus" in c);
         if (client) {
@@ -158,11 +173,11 @@ self.addEventListener("notificationclick", (event) => {
           return client.focus();
         }
         if (self.clients.openWindow) return self.clients.openWindow(`/grafik?akcja=shift-done&dzien=${encodeURIComponent(dayKey)}`);
-      })
-    );
+      }),
+    ]));
     return;
   }
-  event.waitUntil(
+  event.waitUntil(Promise.all([logged,
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
       for (const client of clients) {
         if ("focus" in client) {
@@ -179,6 +194,6 @@ self.addEventListener("notificationclick", (event) => {
       // z `?akcja=…` i wykonuje ją po wczytaniu notatek (`useReminderNotifications`).
       const target = action && action !== "open" && data.noteId ? `${url}${url.includes("?") ? "&" : "?"}akcja=${encodeURIComponent(action)}` : url;
       if (self.clients.openWindow) return self.clients.openWindow(target);
-    })
-  );
+    }),
+  ]));
 });
