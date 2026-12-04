@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { format, formatDistanceToNow } from "date-fns";
 import { pl } from "date-fns/locale";
 import { disablePush, enablePush, pushSupport, sendTestPush } from "@/lib/push/client";
-import { cleanPushToken, DEFAULT_MORNING, DEFAULT_QUIET_HOURS, normalizePushServer, pushPrefs, pushToken, PUSH_TOKEN_MAX, setMorningSummary, setPushCategory, setQuietHours } from "@/lib/push/prefs";
+import { cleanPushToken, DEFAULT_MORNING, DEFAULT_QUIET_HOURS, normalizePushServer, pushPrefs, pushToken, PUSH_TOKEN_MAX, setMorningSummary, setPushCategory, setQuietHours, setSnoozeChoice } from "@/lib/push/prefs";
 import { PUSH_CATEGORIES } from "@/lib/push/schedule";
 import { PUSH_SUMMARY_KEY, readPushSummary } from "@/lib/push/summary";
 import { isNativeShell } from "@/lib/native/platform";
@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { Section, ToggleRow } from "./SettingsShared";
 import { LocalServerNote } from "./LocalServerNote";
 import { AlarmReliability } from "./AlarmReliability";
+import { cleanSnoozeKind, SNOOZE_CHOICE_LABEL, SNOOZE_KINDS } from "@/lib/snoozeChoice";
 import type { PushSummary } from "@/lib/push/summary";
 import { cardVariant } from "@/components/ui/card";
 
@@ -173,6 +174,7 @@ function WebPushSettings() {
         ))}
         <QuietHoursRow />
         <MorningSummaryRow />
+        <SnoozeChoiceRow />
       </div>
     </Section>
   );
@@ -246,6 +248,7 @@ function NativeAlarmSettings() {
         ))}
         <QuietHoursRow />
         <MorningSummaryRow />
+        <SnoozeChoiceRow />
       </div>
     </Section>
   );
@@ -305,6 +308,29 @@ function MorningSummaryRow() {
           />
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * C5 planu powiadomień: na ile odkłada „Odłóż” w powiadomieniu. Zmienia się też sam — na ostatni wybór przy
+ * odkładaniu w aplikacji (`ReminderQuickActions`).
+ */
+function SnoozeChoiceRow() {
+  const snooze = pushPrefs.use().snooze ?? "in10";
+  return (
+    <div className="space-y-1 px-1" data-testid="snooze-choice">
+      <label className="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <span>Przycisk „Odłóż” w powiadomieniu</span>
+        <select
+          value={snooze}
+          onChange={(e) => { const k = cleanSnoozeKind(e.target.value); if (k) setSnoozeChoice(k); }}
+          className="text-xs bg-background border border-border/60 rounded-control px-2 py-1 text-foreground coarse:h-11 coarse:px-3"
+        >
+          {SNOOZE_KINDS.map((k) => <option key={k} value={k}>{SNOOZE_CHOICE_LABEL[k]}</option>)}
+        </select>
+      </label>
+      <p className="ui-meta">Zapamiętuje też ostatni wybór przy odkładaniu w aplikacji. „Wieczorem” po 17:30 odkłada o godzinę.</p>
     </div>
   );
 }

@@ -1,6 +1,8 @@
 import { LocalNotifications, type ActionPerformed } from "@capacitor/local-notifications";
 import { logDiag } from "@/lib/diagnostics";
 import { PUSH_CATEGORIES } from "@/lib/push/schedule";
+import { pushPrefs } from "@/lib/push/prefs";
+import { SNOOZE_BUTTON_LABEL } from "@/lib/snoozeChoice";
 import { yjsStore } from "@/lib/yjsStore";
 import { CHANNEL_OTHER, CHANNEL_PREFIX, planNative, type NativeAlarm, type PendingAlarm } from "./nativePlan";
 import { nativeAlarmPrefs, type ReminderSink, type ScheduleHorizon } from "./sink";
@@ -16,6 +18,26 @@ import { nativeAlarmPrefs, type ReminderSink, type ScheduleHorizon } from "./sin
 const LOUD = new Set(["notatki", "grafik", "proby", "przerwa"]);
 
 let prepared: Promise<void> | null = null;
+let actionsLabel: string | null = null;
+
+/**
+ * Przyciski powiadomień. Napis „Odłóż” zależy od wyboru z C5 (`pushPrefs.snooze`); wtyczka wkleja przyciski do
+ * powiadomienia już przy planowaniu, więc zmiana napisu planuje alarmy od nowa (`planNative`, `snoozeLabel`).
+ */
+async function registerActions(label: string): Promise<void> {
+  if (actionsLabel === label) return;
+  await LocalNotifications.registerActionTypes({
+    types: [
+      { id: "note-snooze", actions: [{ id: "snooze10", title: label }, { id: "done", title: "Gotowe" }] },
+      { id: "note", actions: [{ id: "done", title: "Gotowe" }] },
+      { id: "shift-end", actions: [{ id: "shift-done", title: "Skończyłem" }] },
+    ],
+  });
+  actionsLabel = label;
+}
+
+/** Napis przycisku „Odłóż” teraz — „wieczorem” po 17:30 odkłada o godzinę (`notificationSnoozeKind`). */
+const snoozeLabel = (): string => SNOOZE_BUTTON_LABEL[pushPrefs.get().snooze ?? "in10"];
 
 /** Kanały, przyciski i obsługa stuknięcia — raz na uruchomienie. Kanału nie da się potem zmienić z kodu, tylko w systemie. */
 function prepare(): Promise<void> {
@@ -31,13 +53,6 @@ function prepare(): Promise<void> {
       });
     }
     await LocalNotifications.createChannel({ id: CHANNEL_OTHER, name: "Pozostałe", importance: 3, visibility: 1 });
-    await LocalNotifications.registerActionTypes({
-      types: [
-        { id: "note-snooze", actions: [{ id: "snooze10", title: "Odłóż 10 min" }, { id: "done", title: "Gotowe" }] },
-        { id: "note", actions: [{ id: "done", title: "Gotowe" }] },
-        { id: "shift-end", actions: [{ id: "shift-done", title: "Skończyłem" }] },
-      ],
-    });
     await LocalNotifications.addListener("localNotificationActionPerformed", (e) => { void onAction(e); });
   })().catch((e) => {
     prepared = null;
@@ -110,7 +125,9 @@ async function replaceNow(items: Parameters<ReminderSink["replace"]>[0], horizon
       return;
     }
     await prepare();
-    const plan = planNative(items, await pendingAlarms(), Date.now(), horizon);
+    const label = snoozeLabel();
+    await registerActions(label);
+    const plan = planNative(items, await pendingAlarms(), Date.now(), horizon, label);
     if (plan.cancel.length) await LocalNotifications.cancel({ notifications: plan.cancel.map((id) => ({ id })) });
     if (plan.schedule.length) await LocalNotifications.schedule({ notifications: plan.schedule.map(toNotification) });
     const exact = (await LocalNotifications.checkExactNotificationSetting()).exact_alarm === "granted";

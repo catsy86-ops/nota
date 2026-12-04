@@ -2,6 +2,8 @@ import { createPersistedStore } from "@/lib/persistedStore";
 import { DZIEN } from "@/lib/storage/names";
 import { allowedEndpoint } from "@/lib/net/endpoints";
 import { cleanQuietHours, cleanTime, type QuietHours } from "@/lib/push/quiet";
+import { cleanSnoozeKind, SNOOZE_BUTTON_LABEL, type SnoozeKind } from "@/lib/snoozeChoice";
+import { writeSnoozeLabel } from "@/lib/push/shown";
 
 /**
  * Powiadomienia przy zamkniętej aplikacji (Web Push przez własny serwer `push-server/`).
@@ -57,11 +59,13 @@ export interface PushPrefs {
   quiet?: QuietHours;
   /** C2 planu powiadomień: godzina porannego podsumowania („GG:MM”). Brak = wyłączone. */
   morning?: string;
+  /** C5: na ile odkłada „Odłóż” w powiadomieniu — ostatni wybór w aplikacji albo w Ustawieniach. Brak = 10 min. */
+  snooze?: SnoozeKind;
 }
 
 export const pushPrefs = createPersistedStore<PushPrefs>(PUSH_PREFS_KEY, { server: "", enabled: false, off: [] }, {
   merge: (d, s) => (s && typeof s === "object"
-    ? { ...d, ...s, enabled: s.enabled === true && typeof s.server === "string" && s.server !== "", off: Array.isArray(s.off) ? s.off.filter((x): x is string => typeof x === "string") : [], quiet: cleanQuietHours(s.quiet), morning: cleanTime(s.morning) }
+    ? { ...d, ...s, enabled: s.enabled === true && typeof s.server === "string" && s.server !== "", off: Array.isArray(s.off) ? s.off.filter((x): x is string => typeof x === "string") : [], quiet: cleanQuietHours(s.quiet), morning: cleanTime(s.morning), snooze: cleanSnoozeKind(s.snooze) }
     : d),
 });
 
@@ -85,6 +89,13 @@ export const DEFAULT_MORNING = "07:00";
 /** Włącza, zmienia albo (`null`) wyłącza poranne podsumowanie. Zmiana wysyła harmonogram od nowa. */
 export function setMorningSummary(time: string | null): void {
   pushPrefs.set({ ...pushPrefs.get(), morning: cleanTime(time) });
+}
+
+/** Zapamiętuje rodzaj odłożenia dla przycisku w powiadomieniu (C5). Bez zmiany — bez zapisu. */
+export function setSnoozeChoice(kind: SnoozeKind): void {
+  if (pushPrefs.get().snooze === kind) return;
+  pushPrefs.set({ ...pushPrefs.get(), snooze: kind });
+  void writeSnoozeLabel(SNOOZE_BUTTON_LABEL[kind]);
 }
 
 export const updatePushPrefs = (patch: Partial<PushPrefs>) => pushPrefs.set({ ...pushPrefs.get(), ...patch });

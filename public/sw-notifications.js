@@ -3,7 +3,7 @@
 // Kliknięcie powiadomienia otwiera notatkę (`data.url`, np. /notatka/<id>):
 // w otwartej karcie appki przez wiadomość do routera (bez przeładowania),
 // a gdy żadnej nie ma — w nowym oknie pod tym adresem.
-// Przyciski akcji („Odłóż 10 min”, „Gotowe”) idą do otwartej karty jako
+// Przyciski akcji („Odłóż …” — czas z ustawienia C5, „Gotowe”) idą do otwartej karty jako
 // `notification-action` — dokument Yjs żyje w stronie, nie w workerze.
 // Gdy karty nie ma, akcja otwiera aplikację pod adresem notatki.
 // Web Push z serwera `push-server/` — przypomnienie przy zamkniętej aplikacji.
@@ -19,6 +19,16 @@ async function pushShownList() {
     const list = res ? await res.json() : [];
     return Array.isArray(list) ? list.filter((k) => typeof k === "string") : [];
   } catch (e) { return []; }
+}
+
+// C5: napis przycisku „Odłóż” zapisany przez stronę (`writeSnoozeLabel` w `src/lib/push/shown.ts`).
+const PUSH_SNOOZE = "/__push-snooze";
+async function snoozeLabel() {
+  try {
+    const res = await (await caches.open(PUSH_CACHE)).match(PUSH_SNOOZE);
+    const d = res ? await res.json() : null;
+    return d && typeof d.label === "string" && d.label.length <= 40 ? d.label : "Odłóż 10 min";
+  } catch (e) { return "Odłóż 10 min"; }
 }
 
 async function markPushShown(key) {
@@ -115,7 +125,7 @@ self.addEventListener("push", (event) => {
     // Koniec zmiany (G4.1): klucz `s:<dzień>` dostaje „Skończyłem”, które zapisze godzinę końca tego dnia.
     const shiftDay = /^s:\d{4}-\d{2}-\d{2}$/.test(key) ? key.slice(2) : "";
     const actions = noteId
-      ? [...(d.snooze === true ? [{ action: "snooze10", title: "Odłóż 10 min" }] : []), { action: "done", title: "Gotowe" }]
+      ? [...(d.snooze === true ? [{ action: "snooze10", title: await snoozeLabel() }] : []), { action: "done", title: "Gotowe" }]
       : shiftDay ? [{ action: "shift-done", title: "Skończyłem" }] : [];
     await self.registration.showNotification(title, {
       body: typeof d.body === "string" ? d.body : "",

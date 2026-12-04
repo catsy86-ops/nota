@@ -7,6 +7,15 @@
 const SHOWN_CACHE = "notki-push";
 const SHOWN_URL = "/__push-shown";
 const SHOWN_MAX = 200;
+/** C5: napis przycisku „Odłóż” dla workera (Web Push przy zamkniętej aplikacji) — worker nie widzi `localStorage`. */
+const SNOOZE_URL = "/__push-snooze";
+
+export async function writeSnoozeLabel(label: string): Promise<void> {
+  if (typeof caches === "undefined") return;
+  try {
+    await (await caches.open(SHOWN_CACHE)).put(SNOOZE_URL, new Response(JSON.stringify({ label }), { headers: { "Content-Type": "application/json" } }));
+  } catch { /* bez Cache Storage — worker pokaże „Odłóż 10 min”, a przycisk i tak odłoży o wybrany czas */ }
+}
 
 export const pushKey = {
   note: (id: string, at: number) => `n:${id}:${at}`,

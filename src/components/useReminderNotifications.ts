@@ -1,7 +1,9 @@
 import { createElement, useEffect, useRef } from "react";
 import { ReminderDueToast } from "@/components/ReminderDueToast";
 import { eveningTime, snoozeTimes } from "@/lib/reminderAgenda";
-import { reminderFields } from "@/lib/reminderActions";
+import { notificationSnoozeKind, reminderFields, snoozeAt, SNOOZE_MESSAGE } from "@/lib/reminderActions";
+import { pushPrefs } from "@/lib/push/prefs";
+import { SNOOZE_BUTTON_LABEL } from "@/lib/snoozeChoice";
 import { toastWithUndo } from "@/lib/undoToast";
 import { doneTarget, snoozeTarget } from "@/lib/reminderRepeat";
 import { formatReminderShort } from "@/lib/reminderTime";
@@ -64,11 +66,13 @@ export function useReminderNotifications(
   const applyActionRef = useRef((note: Note, action: string) => {
     // „Cofnij” w dymku przywraca poprzednie pola terminu, jak przy zbiorczym odłożeniu (plan 3.1).
     const restore = () => firedCbRef.current(note.id, note.reminder, note.reminderDay, note.reminderBase);
+    // `snooze10` to przycisk „Odłóż” (nazwa z czasów jednej opcji): odkłada o rodzaj zapamiętany w C5, domyślnie 10 min.
     if (action === "snooze10") {
       const now = Date.now();
-      const t = snoozeTarget(note, snoozeTimes(now).in10min, now);
+      const kind = notificationSnoozeKind(pushPrefs.get().snooze ?? "in10", now);
+      const t = snoozeTarget(note, snoozeAt(kind, now), now);
       firedCbRef.current(note.id, t.reminder, seriesDay(note), t.reminderBase);
-      toastWithUndo("Odłożono o 10 minut", restore, { id: `reminder-snooze-${note.id}` });
+      toastWithUndo(SNOOZE_MESSAGE[kind], restore, { id: `reminder-snooze-${note.id}` });
     } else if (action === "done") {
       markDone(note, Date.now(), firedCbRef.current);
       let undoAfter: (() => void) | void;
@@ -227,7 +231,7 @@ export function useReminderNotifications(
             requireInteraction: true,
             data: { noteId: note.id },
             actions: [
-              { action: "snooze10", title: "Odłóż 10 min" },
+              { action: "snooze10", title: SNOOZE_BUTTON_LABEL[notificationSnoozeKind(pushPrefs.get().snooze ?? "in10", now)] },
               { action: "done", title: "Gotowe" },
             ],
           });

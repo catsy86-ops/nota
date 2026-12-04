@@ -112,3 +112,19 @@ test("poranne podsumowanie: włączenie, zmiana godziny i zapis w ustawieniach u
   await row.getByRole("switch").click();
   await expect(row.getByLabel("Poranne podsumowanie: godzina")).toHaveCount(0);
 });
+
+test("przycisk „Odłóż”: wybór w Ustawieniach trafia do ustawień urządzenia i do workera (C5)", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("kaczy.tour.seen.v1", "1"));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ustawienia" }).first().click();
+  await page.getByRole("tab", { name: "Ogólne" }).click();
+  const select = page.getByTestId("snooze-choice").getByRole("combobox", { name: "Przycisk „Odłóż” w powiadomieniu" });
+  await expect(select).toHaveValue("in10");
+  await select.selectOption("tomorrow9");
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("kaczy.push.v1") ?? "{}").snooze)).toBe("tomorrow9");
+  // Worker dostaje napis przez Cache Storage.
+  await expect.poll(() => page.evaluate(async () => {
+    const res = await (await caches.open("notki-push")).match("/__push-snooze");
+    return res ? (await res.json()).label : null;
+  })).toBe("Odłóż do jutra 9:00");
+});

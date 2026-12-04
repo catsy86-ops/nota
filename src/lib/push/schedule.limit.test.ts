@@ -122,3 +122,19 @@ describe("alarmy telefonu: dłuższy horyzont (A3 planu powiadomień)", () => {
     expect(apk.dropped).toBe(10 * NATIVE_HORIZON_DAYS - NATIVE_MAX_ITEMS);
   });
 });
+
+describe("alarmy telefonu: napis „Odłóż” (C5 planu powiadomień)", () => {
+  const items = [
+    { key: "n:a:1", at: NOW + HOUR, title: "Jednorazowe", body: "", url: "/", snooze: true },
+    { key: "n:b:1", at: NOW + HOUR, title: "Seria", body: "", url: "/" },
+  ];
+
+  it("domyślny napis nie zmienia skrótu (alarmy sprzed C5 zostają); inny planuje od nowa tylko alarm z „Odłóż”", () => {
+    const base = planNative(items, [], NOW).schedule;
+    expect(planNative(items, [], NOW, undefined, "Odłóż 10 min").schedule.map((a) => a.hash)).toEqual(base.map((a) => a.hash));
+    const pending = base.map((a) => ({ id: a.id, hash: a.hash }));
+    const changed = planNative(items, pending, NOW, undefined, "Odłóż 1 h");
+    expect(changed.schedule.map((a) => a.key)).toEqual(["n:a:1"]);
+    expect(changed.cancel).toEqual([base.find((a) => a.key === "n:a:1")!.id]);
+  });
+});

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Note } from "@/lib/types/note";
-import { doneReminderUpdate, reminderFields, snoozeReminderUpdate } from "./reminderActions";
+import { doneReminderUpdate, notificationSnoozeKind, reminderFields, snoozeAt, snoozeReminderUpdate } from "./reminderActions";
+import { cleanSnoozeKind } from "./snoozeChoice";
 import { snoozeTimes } from "./reminderAgenda";
 
 const base = (over: Partial<Note>): Note => ({
@@ -95,5 +96,25 @@ describe("„Odłóż do…” (2.2)", () => {
     const series = snoozeToUpdate({ reminder: now, reminderRepeat: "daily", reminderDay: 19 } as never, beforeNext, now);
     expect(series.patch.reminder).toBe(beforeNext);
     expect(series.patch.reminderBase).toBeDefined();
+  });
+});
+
+describe("odłożenie z przycisku powiadomienia (C5)", () => {
+  const at = (h: number, m = 0) => new Date(2026, 9, 14, h, m).getTime();
+  it("„wieczorem” przed 17:30 zostaje, po 17:30 staje się godziną", () => {
+    expect(notificationSnoozeKind("evening", at(12))).toBe("evening");
+    expect(notificationSnoozeKind("evening", at(18))).toBe("inHour");
+    expect(notificationSnoozeKind("tomorrow9", at(18))).toBe("tomorrow9");
+  });
+  it("chwile odłożenia", () => {
+    expect(snoozeAt("in10", at(12))).toBe(at(12, 10));
+    expect(snoozeAt("inHour", at(12))).toBe(at(13));
+    expect(snoozeAt("evening", at(12))).toBe(at(18));
+    expect(snoozeAt("tomorrow9", at(12))).toBe(new Date(2026, 9, 15, 9).getTime());
+  });
+  it("wybór z localStorage jest czyszczony", () => {
+    expect(cleanSnoozeKind("inHour")).toBe("inHour");
+    expect(cleanSnoozeKind("in5")).toBeUndefined();
+    expect(cleanSnoozeKind(3)).toBeUndefined();
   });
 });

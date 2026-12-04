@@ -1,5 +1,9 @@
 import { NATIVE_HORIZON_DAYS, PUSH_CATEGORIES, type PushItem } from "@/lib/push/schedule";
 import type { ScheduleHorizon } from "./sink";
+import { SNOOZE_BUTTON_LABEL } from "@/lib/snoozeChoice";
+
+/** Domyślny napis — alarmy zaplanowane przed C5 mają ten sam skrót i zostają nietknięte. */
+const DEFAULT_SNOOZE_LABEL = SNOOZE_BUTTON_LABEL.in10;
 
 /**
  * Plan alarmów systemowych dla powłoki Androida (F1.2): numery, kanały, różnica względem tego,
@@ -67,7 +71,7 @@ function actionsOf(item: PushItem): Pick<NativeAlarm, "actions" | "noteId" | "sh
  * dostaje następny wolny numer. Kolejność jest stała, więc ten sam zestaw daje zawsze te same numery
  * (inaczej różnica kasowałaby i planowała te same alarmy przy każdym przebiegu).
  */
-function toAlarms(items: readonly PushItem[]): NativeAlarm[] {
+function toAlarms(items: readonly PushItem[], snoozeLabel: string): NativeAlarm[] {
   const taken = new Set<number>([SENTINEL_ID]);
   const seen = new Set<string>();
   const out: NativeAlarm[] = [];
@@ -80,7 +84,10 @@ function toAlarms(items: readonly PushItem[]): NativeAlarm[] {
     out.push({
       id, key: item.key, at: item.at, title: item.title, body: item.body, url: item.url,
       channel: channelOf(item.key),
-      hash: fnv1a(JSON.stringify([item.key, item.at, item.title, item.body, item.url, item.snooze === true])).toString(36),
+      // Napis „Odłóż” (C5) wchodzi do skrótu tylko przy przycisku odłożenia — jego zmiana planuje te alarmy od nowa.
+      hash: fnv1a(JSON.stringify(item.snooze === true && snoozeLabel !== DEFAULT_SNOOZE_LABEL
+        ? [item.key, item.at, item.title, item.body, item.url, true, snoozeLabel]
+        : [item.key, item.at, item.title, item.body, item.url, item.snooze === true])).toString(36),
       ...actionsOf(item),
     });
   }
@@ -116,8 +123,8 @@ interface NativePlan {
 }
 
 /** Różnica: kasujemy to, czego już nie ma albo co się zmieniło; planujemy tylko nowe i zmienione. */
-export function planNative(items: readonly PushItem[], pending: readonly PendingAlarm[], now: number, horizon?: ScheduleHorizon): NativePlan {
-  const alarms = toAlarms(items).filter((a) => a.at > now);
+export function planNative(items: readonly PushItem[], pending: readonly PendingAlarm[], now: number, horizon?: ScheduleHorizon, snoozeLabel = DEFAULT_SNOOZE_LABEL): NativePlan {
+  const alarms = toAlarms(items, snoozeLabel).filter((a) => a.at > now);
   const sentinel = sentinelFor(alarms, now, horizon);
   const wanted = sentinel ? [...alarms, sentinel] : alarms;
   const byId = new Map(wanted.map((a) => [a.id, a]));

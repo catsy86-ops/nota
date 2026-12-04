@@ -6,6 +6,7 @@ import { SnoozeUntilDialog } from "@/components/SnoozeUntilDialog";
 import type { Note } from "@/hooks/useNotes";
 import { haptic } from "@/lib/haptics";
 import { toastWithUndo } from "@/lib/undoToast";
+import { setSnoozeChoice } from "@/lib/push/prefs";
 import { doneReminderUpdate, reminderFields, endSeriesUpdate, snoozeMenuAt, snoozeReminderUpdate, snoozeToUpdate, type ReminderFields, type SnoozeKind } from "@/lib/reminderActions";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
@@ -82,6 +83,8 @@ export function ReminderQuickActions({ note, onUpdate, className }: ReminderQuic
           haptic("tap");
           const { patch, message } = snoozeReminderUpdate(note, "tomorrow9", Date.now());
           onUpdate(id, patch);
+          // C5: ostatni wybór staje się przyciskiem „Odłóż” w powiadomieniach.
+          setSnoozeChoice("tomorrow9");
           toastWithUndo(message, () => onUpdate(id, prev), { id: `rem-snooze-${id}` });
         }}
         className="pressable inline-flex items-center gap-1 rounded-full bg-foreground/5 px-2 sm:px-2.5 py-1 coarse:min-h-11 coarse:min-w-11 justify-center text-2xs font-medium text-muted-foreground hover:text-foreground"
@@ -97,6 +100,8 @@ export function ReminderQuickActions({ note, onUpdate, className }: ReminderQuic
           haptic("tap");
           const { patch, message } = snoozeReminderUpdate(note, "inHour", Date.now());
           onUpdate(id, patch);
+          // C5: ostatni wybór staje się przyciskiem „Odłóż” w powiadomieniach.
+          setSnoozeChoice("inHour");
           toastWithUndo(message, () => onUpdate(id, prev), { id: `rem-snooze-${id}` });
         }}
         className="pressable inline-flex items-center rounded-full bg-foreground/5 px-2 sm:px-2.5 py-1 coarse:min-h-11 coarse:min-w-11 justify-center text-2xs font-medium text-muted-foreground hover:text-foreground"
@@ -123,6 +128,8 @@ export function ReminderQuickActions({ note, onUpdate, className }: ReminderQuic
                 haptic("tap");
                 const { patch, message } = snoozeReminderUpdate(note, o.kind as SnoozeKind, Date.now());
                 onUpdate(id, patch);
+                // C5: ostatni wybór staje się przyciskiem „Odłóż” w powiadomieniach.
+                setSnoozeChoice(o.kind);
                 toastWithUndo(message, () => onUpdate(id, prev), { id: `rem-snooze-${id}` });
               }}
             >

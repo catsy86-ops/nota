@@ -29,7 +29,8 @@ export default function PushScheduleSync({ notes }: { notes: readonly PushNote[]
   const notesRef = useLatestRef(notes);
   const shiftsRef = useLatestRef(shifts);
   const studyRef = useLatestRef(study);
-  const { off, quiet, morning } = pushPrefs.use();
+  // `snooze`: zmiana napisu „Odłóż” planuje alarmy telefonu od nowa (C5).
+  const { off, quiet, morning, snooze } = pushPrefs.use();
   const ready = shiftsReady && studyReady;
 
   // APK: obsługa stuknięcia w alarm musi być podpięta od razu, nie dopiero przy pierwszej wysyłce.
@@ -84,7 +85,7 @@ export default function PushScheduleSync({ notes }: { notes: readonly PushNote[]
       clearInterval(hourly);
       document.removeEventListener("visibilitychange", onHide);
     };
-  }, [ready, notes, shifts, study, off, quiet, morning, notesRef, shiftsRef, studyRef]);
+  }, [ready, notes, shifts, study, off, quiet, morning, snooze, notesRef, shiftsRef, studyRef]);
 
   return null;
 }

@@ -11,7 +11,9 @@ import { doneTarget, endOfDay, seriesDay, snoozeTarget } from "@/lib/reminderRep
 /** Pola przypomnienia, które te akcje zmieniają. */
 export type ReminderFields = Pick<Note, "reminder" | "reminderDay" | "reminderBase" | "reminderRepeatUntil">;
 
-export type SnoozeKind = "in10" | "inHour" | "evening" | "tomorrow9";
+import type { SnoozeKind } from "@/lib/snoozeChoice";
+
+export type { SnoozeKind };
 
 interface ReminderUpdate {
   patch: Partial<ReminderFields>;
@@ -40,9 +42,22 @@ export function doneReminderUpdate(note: Note, now: number): ReminderUpdate {
  * „Jutro 9:00” albo „Za godzinę”: odkłada jedno wystąpienie serii (`snoozeTarget`), nie całą serię.
  * `reminderDay` zostaje jawnie — bez tego zapis wyprowadziłby dzień serii z nowej godziny.
  */
-export function snoozeReminderUpdate(note: Note, kind: SnoozeKind, now: number): ReminderUpdate {
+/** Chwila odłożenia danego rodzaju; „wieczorem” po 17:30 — jutro 9:00. */
+export function snoozeAt(kind: SnoozeKind, now: number): number {
   const times = snoozeTimes(now);
-  const at = kind === "in10" ? now + 10 * 60_000 : kind === "inHour" ? times.inHour : kind === "evening" ? (eveningTime(now) ?? times.tomorrow9) : times.tomorrow9;
+  return kind === "in10" ? now + 10 * 60_000 : kind === "inHour" ? times.inHour : kind === "evening" ? (eveningTime(now) ?? times.tomorrow9) : times.tomorrow9;
+}
+
+/**
+ * Rodzaj odłożenia z przycisku powiadomienia (C5): „wieczorem” po 17:30 daje godzinę — przycisk mówi „do 18:00”,
+ * więc przeskok na jutro rano byłby niespodzianką.
+ */
+export function notificationSnoozeKind(kind: SnoozeKind, now: number): SnoozeKind {
+  return kind === "evening" && eveningTime(now) === null ? "inHour" : kind;
+}
+
+export function snoozeReminderUpdate(note: Note, kind: SnoozeKind, now: number): ReminderUpdate {
+  const at = snoozeAt(kind, now);
   const snz = snoozeTarget(note, at, now);
   return {
     patch: { reminder: snz.reminder, reminderDay: note.reminderDay, reminderBase: snz.reminderBase },
@@ -61,7 +76,7 @@ export function snoozeMenuAt(now: number): { kind: SnoozeKind; label: string }[]
   return SNOOZE_MENU.filter((o) => o.kind !== "evening" || eveningTime(now) !== null);
 }
 
-const SNOOZE_MESSAGE: Record<SnoozeKind, string> = {
+export const SNOOZE_MESSAGE: Record<SnoozeKind, string> = {
   in10: "Przesunięto o 10 minut",
   inHour: "Przesunięto o godzinę",
   evening: "Przesunięto na wieczór, 18:00",

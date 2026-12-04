@@ -32,7 +32,7 @@ function loadWorker(visible = false) {
     await waited;
     return opened;
   }
-  return { push, shown, click };
+  return { push, shown, click, cache };
 }
 
 const item = (over: Partial<PushItem> = {}): PushItem => ({ key: "n:abc:1", at: Date.now() + 60_000, title: "Kupić rury", body: "Hurtownia", url: "/notatka/abc", snooze: true, ...over });
@@ -125,5 +125,17 @@ describe("service worker: importScripts tylko z własnych plików (S1.10)", () =
       const src = readFileSync(resolve(__dirname, "../../../public", f), "utf8");
       expect(src.replace(/\/\/.*$/gm, "")).not.toMatch(/importScripts\s*\(/);
     }
+  });
+});
+
+describe("sw-notifications: napis „Odłóż” z ustawienia (C5)", () => {
+  it("bez zapisu — „Odłóż 10 min”; z zapisem strony — wybrany napis", async () => {
+    const { key } = await contentKey();
+    const w = loadWorker();
+    await w.push(wire(await sealItem(key, item())));
+    expect(w.shown[0].options.actions?.[0]).toMatchObject({ action: "snooze10", title: "Odłóż 10 min" });
+    w.cache.set("/__push-snooze", new Response(JSON.stringify({ label: "Odłóż do jutra 9:00" })));
+    await w.push(wire(await sealItem(key, item({ key: "n:abc:2" }))));
+    expect(w.shown[1].options.actions?.[0]).toMatchObject({ action: "snooze10", title: "Odłóż do jutra 9:00" });
   });
 });
