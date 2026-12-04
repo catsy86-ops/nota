@@ -12,8 +12,11 @@ export const NOTIFY_LOG_MAX = 50;
 
 /** Skąd: powiadomienie z otwartej karty, Web Push przy zamkniętej aplikacji, alarm telefonu (APK). */
 export type NotifySource = "tab" | "push" | "alarm";
-/** Co: pokazane, zastane w zasobniku przy otwarciu (APK — system nie podaje godziny), stuknięte, przyciski. */
-export type NotifyEvent = "shown" | "tray" | "open" | "done" | "snooze" | "shift-done";
+/**
+ * Co: pokazane, zastane w zasobniku przy otwarciu (APK — system nie podaje godziny), termin alarmu, który minął przy
+ * zamkniętej aplikacji (A7, z zapamiętanego planu), stuknięte, przyciski.
+ */
+export type NotifyEvent = "shown" | "tray" | "due" | "open" | "done" | "snooze" | "shift-done";
 
 export interface NotifyLogEntry {
   at: number;
@@ -27,7 +30,7 @@ export interface NotifyLogEntry {
 }
 
 const SOURCES: readonly string[] = ["tab", "push", "alarm"];
-const EVENTS: readonly string[] = ["shown", "tray", "open", "done", "snooze", "shift-done"];
+const EVENTS: readonly string[] = ["shown", "tray", "due", "open", "done", "snooze", "shift-done"];
 const safeUrl = (u: unknown): string | undefined => (typeof u === "string" && /^\/(?![/\\])/.test(u) && u.length <= 300 ? u : undefined);
 
 /** Wpisy z pamięci (niezaufane): tylko poprawne, najnowsze na końcu, najwyżej `NOTIFY_LOG_MAX`. */
@@ -91,6 +94,7 @@ export function notifyEventOf(action: string): NotifyEvent {
 export const NOTIFY_EVENT_LABEL: Record<NotifyEvent, string> = {
   shown: "pokazane",
   tray: "w zasobniku przy otwarciu",
+  due: "przy zamkniętej aplikacji",
   open: "otwarte",
   done: "Gotowe",
   snooze: "odłożone",

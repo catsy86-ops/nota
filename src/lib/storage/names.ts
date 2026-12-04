@@ -184,6 +184,8 @@ export const DZIEN = {
   pushSummary: "kaczy.push.summary.v1",
   reminderLeads: "kaczy.reminderLeads.v1",
   alarms: "kaczy.alarms.v1",
+  /** A7: ostatni plan alarmów spoza notatek — po otwarciu widać, co przyszło przy zamkniętej aplikacji. */
+  alarmsPlan: "kaczy.alarms.plan.v1",
   remindersLayout: "kaczy.remindersLayout.v1",
   reminderLastTime: "kaczy.reminder.lastTime",
   lastSeen: "kaczy.lastSeen.v1",

@@ -23,7 +23,7 @@ Wniosek: przy zamkniętej aplikacji bez serwera przypomnienia daje dziś tylko A
 | A4 [C] | **Odświeżanie planu w tle:** `@capacitor/background-runner` (WorkManager, co ok. 12 h) przelicza horyzont z kopii planu zapisanej przez aplikację w `Preferences` (runner nie widzi IndexedDB WebView) | horyzont przesuwa się bez otwierania aplikacji; wartownik zostaje jako zapas | L |
 | A5 [C] | **Odpowiedź z powiadomienia** (`RemoteInput`, akcja z polem tekstowym): „Dopisz do Skrzynki”, „Odłóż do…” z wyborem godziny | obsługa bez otwierania aplikacji | M |
 | A6 [C] | **Ważne jako budzik:** kategoria „pilne” (termin dziś, zmiana w Grafiku za 30 min) na kanale z pełnoekranowym powiadomieniem (`USE_FULL_SCREEN_INTENT`) i dźwiękiem alarmu; domyślnie wyłączone | nie przegapić rzeczy krytycznych | M |
-| A7 [C] | **Brakujące powiadomienia:** przy otwarciu porównać zaplanowane z dostarczonymi (`getDeliveredNotifications` + dziennik) i pokazać „2 przypomnienia przyszły, gdy telefon był wyłączony” z listą | użytkownik wie, co przegapił | S |
+| A7 [C] ✅ 2026-12-04 (z zapamiętanego planu, bez notatek — ich zaległe terminy strona pokazuje sama; `getDeliveredNotifications` nie daje godzin) | **Brakujące powiadomienia:** przy otwarciu porównać zaplanowane z dostarczonymi (`getDeliveredNotifications` + dziennik) i pokazać „2 przypomnienia przyszły, gdy telefon był wyłączony” z listą | użytkownik wie, co przegapił | S |
 
 ## Tor C — wspólne (APK i PWA)
 

@@ -3,6 +3,9 @@ import { logDiag } from "@/lib/diagnostics";
 import { PUSH_CATEGORIES } from "@/lib/push/schedule";
 import { pushPrefs } from "@/lib/push/prefs";
 import { logNotify, notifyEventOf, readNotifyLog } from "@/lib/push/history";
+import { DZIEN } from "@/lib/storage/names";
+import { toast } from "@/lib/notify";
+import { cleanSavedPlan, missedAlarms, missedMessage, planSnapshot, type SavedPlan } from "./missed";
 import { SNOOZE_BUTTON_LABEL } from "@/lib/snoozeChoice";
 import { yjsStore } from "@/lib/yjsStore";
 import { CHANNEL_OTHER, CHANNEL_PREFIX, planNative, type NativeAlarm, type PendingAlarm } from "./nativePlan";
@@ -134,6 +137,15 @@ async function replaceNow(items: Parameters<ReminderSink["replace"]>[0], horizon
     const plan = planNative(items, await pendingAlarms(), Date.now(), horizon, label);
     if (plan.cancel.length) await LocalNotifications.cancel({ notifications: plan.cancel.map((id) => ({ id })) });
     if (plan.schedule.length) await LocalNotifications.schedule({ notifications: plan.schedule.map(toNotification) });
+    // A7: zapamiętany plan. Przy widocznej, już sprawdzonej aplikacji minione terminy widział użytkownik — nowy
+    // `savedAt`; schowana albo jeszcze niesprawdzona — minione zostają do `reportMissed`.
+    const prev = readPlan();
+    const now = Date.now();
+    const next = planSnapshot(items, now);
+    if (prev && (!checked || document.visibilityState !== "visible")) {
+      const pastUnchecked = prev.items.filter((i) => i.at > prev.savedAt && i.at <= now);
+      writePlan({ savedAt: prev.savedAt, items: [...pastUnchecked, ...next.items] });
+    } else writePlan(next);
     const exact = (await LocalNotifications.checkExactNotificationSetting()).exact_alarm === "granted";
     nativeAlarmPrefs.set({ ...nativeAlarmPrefs.get(), last: { at: Date.now(), ok: true, count: items.length, exact } });
   } catch (e) {
@@ -157,13 +169,63 @@ async function logTray(): Promise<void> {
     .map((n) => ({ at: now, src: "alarm" as const, ev: "tray" as const, title: n.title, id: n.id })));
 }
 
+const PLAN_KEY = DZIEN.alarmsPlan;
+function readPlan(): SavedPlan | null {
+  try { return cleanSavedPlan(JSON.parse(localStorage.getItem(PLAN_KEY) ?? "null")); } catch { return null; }
+}
+function writePlan(plan: SavedPlan): void {
+  try { localStorage.setItem(PLAN_KEY, JSON.stringify(plan)); } catch { /* bez localStorage — bez A7 */ }
+}
+
+/**
+ * `savedAt` w zapamiętanym planie znaczy „do tej chwili aplikacja była na ekranie”: terminy po nim, a przed
+ * sprawdzeniem, przyszły przy zamkniętej (albo schowanej) aplikacji. Przesuwa go widoczne planowanie, schowanie
+ * aplikacji i samo sprawdzenie.
+ */
+function markSeen(now: number): void {
+  const plan = readPlan();
+  if (plan) writePlan({ savedAt: now, items: plan.items.filter((i) => i.at > now) });
+}
+
+/** Od wczytania strony: czy terminy z czasu zamknięcia zostały już sprawdzone (do tej pory planowanie ich nie zdejmuje). */
+let checked = false;
+
+/**
+ * A7: po otwarciu albo powrocie do aplikacji — alarmy spoza notatek, które minęły przy zamkniętej aplikacji i nie
+ * zostały obsłużone z powiadomienia: dymek z listą i wpisy w historii (C4).
+ */
+async function reportMissed(): Promise<void> {
+  const plan = readPlan();
+  const now = Date.now();
+  checked = true;
+  if (!plan) return;
+  const missed = missedAlarms(plan, now, await readNotifyLog());
+  markSeen(now);
+  if (!missed.length) return;
+  await logNotify(...missed.map((i) => ({ at: i.at, src: "alarm" as const, ev: "due" as const, title: i.title, url: i.url })));
+  const { title, description } = missedMessage(missed);
+  toast(title, { description, duration: 12_000, id: "alarms-missed" });
+}
+
+let watching = false;
+function watchReturn(): void {
+  if (watching) return;
+  watching = true;
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") void reportMissed().catch(() => { /* bez A7 */ });
+    else markSeen(Date.now());
+  });
+}
+
 export const nativeSink: ReminderSink = {
   id: "native",
   // Przy okazji podpina obsługę stuknięć — wołane zaraz po starcie (`PushScheduleSync`).
   available: () => granted().then(async (ok) => {
     if (ok) {
       await prepare();
-      void logTray().catch(() => { /* historia nie jest konieczna */ });
+      // Najpierw zasobnik, potem „przy zamkniętej aplikacji” — kolejka zapisu historii zachowuje tę kolejność.
+      void logTray().then(reportMissed).catch(() => { /* historia nie jest konieczna */ });
+      watchReturn();
     }
     return ok;
   }).catch(() => false),
