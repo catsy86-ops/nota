@@ -6,6 +6,7 @@ import { mayLeaveDevice, sizeCappedRefsIn } from "@/lib/plans/planRefs";
 import { yjsStore } from "@/lib/yjsStore";
 import { p2pPaused, peerGuardHooks, providerOptions, reportPeerViolation, roomNamesFor } from "@/lib/yjsSync";
 import { logDiag, logSecurity } from "@/lib/diagnostics";
+import { isVaultRecord } from "@/lib/vaultBlobRefs";
 
 /**
  * P2P image sync (follow-up to yjsSync.ts's Phase 2 text/metadata sync — see
@@ -59,12 +60,14 @@ async function mirrorLocalImages(map: Y.Map<WireImage>, token: number): Promise<
   const images = yjsStore.images;
   // Prawdziwy rozmiar bajtów, nie zadeklarowany w danych planu ani karty (przegląd W1, `mayLeaveDevice`).
   const cappedRefs = sizeCappedRefsIn(yjsStore.doc);
+  const vaultOnly = yjsStore.vaultOnlyRefs();
   for (const ref of yjsStore.syncableRefs()) {
     if (token !== startToken) return;
     if (map.has(ref) || !images.has(ref)) continue;
     const rec = await images.get(ref);
     if (!rec || token !== startToken || map.has(ref)) continue;
     if (!mayLeaveDevice(ref, rec.bytes.byteLength, cappedRefs)) continue;
+    if (vaultOnly.has(ref) && !isVaultRecord(rec)) continue;
     map.set(ref, { t: rec.type, b: new Uint8Array(rec.bytes) });
   }
 }

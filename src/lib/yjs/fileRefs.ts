@@ -64,7 +64,7 @@ export function createFileRefsApi(ctx: StoreCtx) {
    * obrazy (także zdjęcia dziennika z budowy) i załączniki do `ATTACHMENT_SYNC_MAX_BYTES`. Większe pliki są
    * lokalne dla urządzenia (UI mówi o tym wprost).
    */
-  function syncableRefs(): Set<string> {
+  function plainSyncableRefs(): Set<string> {
     const refs = new Set<string>();
     notesMap.forEach((y) => {
       const list = y.get("imageHashes");
@@ -76,10 +76,24 @@ export function createFileRefsApi(ctx: StoreCtx) {
     for (const r of planRefsIn(doc, true)) refs.add(r);
     // Dowody długów: po `prepareImage` (do 2 MB), więc jadą zawsze.
     for (const r of debtProofRefsIn(doc)) refs.add(r);
+    return refs;
+  }
+
+  function syncableRefs(): Set<string> {
+    const refs = plainSyncableRefs();
     // K6.2: zaszyfrowane pliki skarbca (bez klucza są nieczytelne) — do 2 MB prawdziwego rozmiaru (`sizeCappedRefsIn`).
     for (const r of vaultBlobRefsIn(doc)) refs.add(r);
     return refs;
   }
 
-  return { referencedImages, noteFileRefs, referencedAttachments, syncableRefs };
+  /**
+   * Klucze, które do wysyłki wskazuje wyłącznie jawne, niezaufane `vaultBlobs` (przegląd K6.2, L-4). Wysyłka tylko,
+   * gdy rekord jest blobem skarbca (`isVaultRecord`) — inaczej wpis w `vaultBlobs` wyciągałby lokalny plik z urządzenia.
+   */
+  function vaultOnlyRefs(): Set<string> {
+    const plain = plainSyncableRefs();
+    return new Set([...vaultBlobRefsIn(doc)].filter((r) => !plain.has(r)));
+  }
+
+  return { referencedImages, noteFileRefs, referencedAttachments, syncableRefs, vaultOnlyRefs };
 }

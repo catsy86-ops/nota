@@ -1,5 +1,5 @@
 /**
- * K1 (plan `docs/plan-skarbiec-krypto-2026-11-15.md`, §3.5.1, P4): `iter` podmienione w dokumencie przy kluczu zgodnym
+ * K1 (plan `docs-zrobione/plan-skarbiec-krypto-2026-11-15.md`, §3.5.1, P4): `iter` podmienione w dokumencie przy kluczu zgodnym
  * z pinem nie daje fałszywego „złego hasła” — KDF liczy się z `iter` z pinu, z wpisem bezpieczeństwa, bez dławienia.
  */
 import { describe, it, expect, beforeEach } from "vitest";

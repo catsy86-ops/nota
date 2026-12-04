@@ -76,6 +76,7 @@ describe("yjsStore — kształt API (F3)", () => {
         "upsertFolder:function",
         "upsertNote:function",
         "upsertPropDef:function",
+        "vaultOnlyRefs:function",
       ]
     `);
   });

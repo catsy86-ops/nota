@@ -7,7 +7,9 @@ import { logDiag, logSecurity } from "@/lib/diagnostics";
 import { futureFieldsJson, knownContent, parseContent, parseFutureFields, privateMetaOf, type PrivateContent, type PrivateMeta, type RecoveredMark } from "@/lib/private/content";
 import { encryptNoteWrite, NOTE_FORMAT_V2_SCHEMA } from "@/lib/private/noteCipher";
 import { readThrottle, throttleDelayMs, writeThrottle } from "@/lib/private/throttle";
-import { METADATA_IN_CIPHERTEXT_SCHEMA, writeFormatAllowed } from "@/lib/formatSchema";
+import { METADATA_IN_CIPHERTEXT_SCHEMA, VAULT_FILES_SCHEMA, writeFormatAllowed } from "@/lib/formatSchema";
+import { docWritable, requireFeature, VAULT_FILES_FEATURE } from "@/lib/docFormat";
+import { safeMime } from "@/lib/imageStore";
 import { comparePin, prevHeaderMeta, readPrevHeaders, readVaultPin, rememberPrevHeader, trimPrevHeaders, withPinnedIter, writeVaultPin } from "@/lib/vaultPin";
 import { assertPasskey, registerPasskey } from "@/lib/passkey";
 import { MAX_PASSKEYS, unlockWithPasskey as unlockKeyWithPasskey, unwrapRawWithPassword, wrapDataKeyForPasskey, fromB64u, toB64u } from "@/lib/vault";
@@ -21,7 +23,7 @@ import {
 } from "@/lib/vault";
 import { SKARBIEC } from "@/lib/storage/names";
 import { REMOTE_LIMITS } from "@/lib/safeProjection";
-import { expiredOrphans, hasVaultFiles, manifestRawRefs, mergeVaultManifests } from "@/lib/vaultBlobRefs";
+import { expiredOrphans, hasVaultFiles, isVaultRecord, manifestRawRefs, MAX_VAULT_FILES_PER_NOTE, mergeVaultManifests, RAW_MAX, VAULT_BLOB_MIME } from "@/lib/vaultBlobRefs";
 import type { VaultGcView } from "@/lib/vaultBlobGc";
 
 /**
@@ -154,6 +156,26 @@ interface PrivateNotesOptions {
   now?: () => number;
 }
 
+/** K6.3: plik do dodania — bajty już przeczytane; miniatura (WebP) opcjonalna, robi ją interfejs. */
+export interface VaultFileInput {
+  name: string;
+  type: string;
+  /** Rozmiar pliku — limity sprawdzane przed czytaniem (przegląd K6.3, L-4). */
+  size: number;
+  /** `null`: interfejs nie wczytał pliku, bo już po rozmiarze wiadomo, że limit go odrzuci. */
+  bytes: Uint8Array | null;
+  thumb?: Uint8Array | null;
+}
+
+export interface VaultFileReject {
+  name: string;
+  reason: "too-many" | "empty" | "too-big" | "total-limit" | "storage";
+}
+
+export type AddVaultFilesResult =
+  | { ok: true; added: number; rejected: VaultFileReject[] }
+  | { ok: false; reason: "session-locked" | "missing" | "old-devices" | "doc-format" | "unknown-manifest" | "changed" | "vault-incomplete" };
+
 export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = {}) {
   const iterations = opts.iterations ?? KDF_ITERATIONS;
   const minIterations = opts.minIterations ?? KDF_ITERATIONS;
@@ -178,6 +200,8 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
   /** Id notatek, których szyfrogramu nie da się odszyfrować tym kluczem. */
   const failed = new Set<string>();
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
+  /** K6.3 (§4.6): bloby usuniętych plików — przy najbliższym zapisie wypadają też z jawnego `vaultBlobs`. */
+  const removedBlobs = new Map<string, Set<string>>();
   const decrypting = new Map<string, Promise<void>>();
   const listeners = new Set<() => void>();
   let chain: Promise<void> = Promise.resolve();
@@ -300,8 +324,9 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
   function listBlobs(id: string, content: PrivateContent, token: string, restored: boolean): void {
     const refs = manifestRawRefs(content.files);
     if (!refs.length && !store.getVaultBlobs(id).length) return;
-    // Zapis posiadacza klucza sprząta sieroty po 30 dniach; odczyt tylko uzupełnia.
+    // Zapis posiadacza klucza sprząta sieroty po 30 dniach i bloby plików usuniętych przez użytkownika; odczyt tylko uzupełnia.
     const drop = restored ? undefined : expiredOrphans(now());
+    if (drop) { for (const r of removedBlobs.get(id) ?? []) drop.add(r); removedBlobs.delete(id); }
     if (store.addVaultBlobs(id, refs, token, drop) && restored) logSecurity("vault-blobs-restored", `notatka ${id}`);
   }
 
@@ -341,8 +366,11 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
       // Przegląd 2026-11-30 (K8): ponowienie tylko, gdy sesja poszła dalej (nowy klucz albo własny nowy nagłówek). Obcy nagłówek
       // przy tym samym kluczu ponawiałby się bez końca — wpis zostaje „brudny”, a decyzję (blokada) podejmuje obserwator meta.
       if (!sessionStill(k, print0, true)) { if (key && (key !== k || sessionFingerprint !== print0)) schedule(id); return; }
-      store.setVault(id, token);
-      listBlobs(id, content, token, false);
+      // Przegląd K6.2: żeton i `vaultBlobs` w jednej transakcji — drugie urządzenie nie zobaczy manifestu bez listy blobów.
+      store.doc.transact(() => {
+        store.setVault(id, token);
+        listBlobs(id, content, token, false);
+      });
       // Zmiana w trakcie szyfrowania zostaje „brudna” — kolejny zapis ją zabierze (z dołączonymi zdalnymi wpisami).
       const stillSame = current.content === entry.content;
       const later = merged && !stillSame ? mergeVaultManifests(current.content.files, merged) : null;
@@ -824,7 +852,8 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
   async function migrateToV2(): Promise<void> {
     if (!key || !writeFormatAllowed(NOTE_FORMAT_V2_SCHEMA)) return;
     for (const [id, entry] of [...cache]) {
-      if (entry.dirty || !entry.vault.startsWith("v1.") || !store.isLocked(id)) continue;
+      // Przegląd K6.3, N-1: notatka z plikami idzie tylko do v3 (`encryptNoteWrite`) — v2 pozwoliłby starszym klientom ją edytować.
+      if (entry.dirty || !entry.vault.startsWith("v1.") || !store.isLocked(id) || hasVaultFiles(entry.content.files)) continue;
       try {
         const token = await encryptNoteStringV2(key, JSON.stringify(entry.content), id, sessionEpoch);
         // Przegląd V-3 (M-2): podczas szyfrowania notatkę mogła zmienić edycja albo zdalne urządzenie.
@@ -1039,6 +1068,7 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     cache.clear();
     failed.clear();
     decrypting.clear();
+    removedBlobs.clear();
     for (const [, t] of timers) clearTimeout(t);
     timers.clear();
     clearRetiredSession();
@@ -1137,10 +1167,13 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     if (!sessionStill(k, print0) || rekeying) return null;
     const t = now();
     const { dailyDate: _daily, periodKey: _period, ...rest } = original;
-    store.upsertNote({ ...rest, id: newId, locked: true, vault: token, pinned: false, createdAt: t, updatedAt: t });
+    // §4.6: duplikat dzieli bloby z oryginałem (odśmiecanie liczy odwołania z obu manifestów). Żeton i `vaultBlobs`
+    // w jednej transakcji (przegląd K6.3, N-4).
+    store.doc.transact(() => {
+      store.upsertNote({ ...rest, id: newId, locked: true, vault: token, pinned: false, createdAt: t, updatedAt: t });
+      listBlobs(newId, content, token, false);
+    });
     cache.set(newId, { vault: token, content, dirty: false });
-    // §4.6: duplikat dzieli bloby z oryginałem (odśmiecanie liczy odwołania z obu manifestów).
-    listBlobs(newId, content, token, false);
     emit();
     return newId;
   }
@@ -1415,6 +1448,189 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
    * blokady i zmiany hasła w toku), `failed` jest puste, a każda notatka prywatna (też w koszu) ma w pamięci
    * odszyfrowany bieżący żeton albo niezapisaną edycję — inaczej manifest jakiejś notatki jest nieznany.
    */
+  // ── K6.3: pliki skarbca (§4.2–§4.6) ─────────────────────────────────────────
+
+  /**
+   * Dodaje pliki do notatki prywatnej: każdy szyfrowany własnym CEK, blob `NV1` do `imageStore`, wpis do manifestu
+   * w szyfrogramie. Bramki (§4.5): wszystkie widziane urządzenia znają format 3 i dokument nie wymaga nowszego.
+   * Bloby zapisane przed nieudanym dokończeniem (blokada w trakcie) sprząta odśmiecanie po karencji.
+   */
+  async function addVaultFiles(id: string, inputs: readonly VaultFileInput[]): Promise<AddVaultFilesResult> {
+    const k = key;
+    if (!k || locking || rekeying) return { ok: false, reason: "session-locked" };
+    const entry = cache.get(id);
+    if (!entry || !store.isLocked(id)) return { ok: false, reason: "missing" };
+    if (!writeFormatAllowed(VAULT_FILES_SCHEMA)) return { ok: false, reason: "old-devices" };
+    if (!docWritable(store.doc, VAULT_FILES_FEATURE)) return { ok: false, reason: "doc-format" };
+    // Manifest w nieznanym (nowszym) kształcie — dopisanie tablicy zgubiłoby jego klucze.
+    if (entry.content.files !== undefined && !Array.isArray(entry.content.files)) return { ok: false, reason: "unknown-manifest" };
+    const [vf, { MAX_ATTACHMENTS_TOTAL_BYTES }] = await Promise.all([import("@/lib/vaultFiles"), import("@/lib/attachments")]);
+    // Przegląd K6.3, M-2: wspólny limit z jawnymi załącznikami, liczony po wszystkich notatkach.
+    const used = usedFileBytes(vf);
+    if (used === null) return { ok: false, reason: "vault-incomplete" };
+    const parsed = vf.parseVaultManifest(entry.content.files);
+    // N-5: wpisy za `RAW_MAX` surowymi są poza ochroną odśmiecania — nie dopisujemy ponad tę granicę.
+    let count = Math.max(parsed.files.length, Array.isArray(entry.content.files) && entry.content.files.length >= RAW_MAX ? MAX_VAULT_FILES_PER_NOTE : 0);
+    let total = used;
+    const added: Record<string, unknown>[] = [];
+    const rejected: VaultFileReject[] = [];
+    for (const input of inputs) {
+      const name = vf.cleanVaultFileName(input.name) ?? "plik";
+      const size = input.bytes ? input.bytes.length : input.size;
+      if (count >= MAX_VAULT_FILES_PER_NOTE) { rejected.push({ name, reason: "too-many" }); continue; }
+      if (!size) { rejected.push({ name, reason: "empty" }); continue; }
+      if (size > vf.MAX_VAULT_FILE_BYTES) { rejected.push({ name, reason: "too-big" }); continue; }
+      if (total + size > MAX_ATTACHMENTS_TOTAL_BYTES) { rejected.push({ name, reason: "total-limit" }); continue; }
+      if (!input.bytes) { rejected.push({ name, reason: "storage" }); continue; }
+      try {
+        const file = await vf.encryptVaultFile(input.bytes);
+        await store.images.putBytes(file.bytes, VAULT_BLOB_MIME, file.ref);
+        const e: Record<string, unknown> = { blob: file.ref, cek: file.cek, name, mime: safeMime(input.type), size: input.bytes.length };
+        if (input.thumb?.length) {
+          try {
+            const t = await vf.encryptVaultFile(input.thumb);
+            await store.images.putBytes(t.bytes, VAULT_BLOB_MIME, t.ref);
+            e.thumb = { blob: t.ref, cek: t.cek };
+          } catch { /* plik bez miniatury */ }
+        }
+        added.push(e);
+        count++;
+        total += input.bytes.length;
+      } catch (err) {
+        logDiag("warn", "privateNotes", `vault file not stored: ${err instanceof Error ? err.name : "error"}`);
+        rejected.push({ name, reason: "storage" });
+      }
+    }
+    if (!added.length) return { ok: true, added: 0, rejected };
+    const current = cache.get(id);
+    if (key !== k || locking || rekeying || !current || !store.isLocked(id)) return { ok: false, reason: "changed" };
+    const base = current.content.files;
+    if (base !== undefined && !Array.isArray(base)) return { ok: false, reason: "unknown-manifest" };
+    requireFeature(store.doc, VAULT_FILES_FEATURE, VAULT_FILES_SCHEMA);
+    cache.set(id, { ...current, content: { ...current.content, files: [...(base ?? []), ...added] }, dirty: true });
+    emit();
+    await writeNow(id);
+    return { ok: true, added: added.length, rejected };
+  }
+
+  /**
+   * Usuwa plik z manifestu (§4.6). Blobu nie kasuje — robi to odśmiecanie (ten sam blob może być w duplikacie);
+   * z jawnego `vaultBlobs` wypada przy zapisie. Usuwa wszystkie surowe wpisy z tym `blob`, także pominięte w widoku.
+   */
+  async function removeVaultFile(id: string, blob: string): Promise<boolean> {
+    if (!key || locking || rekeying) return false;
+    const entry = cache.get(id);
+    const files = entry?.content.files;
+    if (!entry || !store.isLocked(id) || !Array.isArray(files)) return false;
+    if (!docWritable(store.doc, VAULT_FILES_FEATURE)) return false;
+    const keep = files.filter((x) => !(x && typeof x === "object" && (x as Record<string, unknown>).blob === blob));
+    if (keep.length === files.length) return false;
+    const left = new Set(manifestRawRefs(keep));
+    const gone = removedBlobs.get(id) ?? new Set<string>();
+    for (const r of manifestRawRefs(files)) if (!left.has(r)) gone.add(r);
+    removedBlobs.set(id, gone);
+    cache.set(id, { ...entry, content: { ...entry.content, files: keep }, dirty: true });
+    emit();
+    await writeNow(id);
+    return true;
+  }
+
+  /**
+   * „Cofnij” po usunięciu pliku: wpis wraca do manifestu z pamięci interfejsu (CEK jest tylko tam). Blob został
+   * w `imageStore` — odśmiecanie kasuje go dopiero po karencji. Nic nie robi, gdy wpis z tym `blob` już jest.
+   */
+  async function restoreVaultFile(id: string, entry: unknown): Promise<boolean> {
+    if (!key || locking || rekeying || !entry || typeof entry !== "object" || Array.isArray(entry)) return false;
+    const current = cache.get(id);
+    const files = current?.content.files;
+    if (!current || !store.isLocked(id) || (files !== undefined && !Array.isArray(files))) return false;
+    if (!docWritable(store.doc, VAULT_FILES_FEATURE)) return false;
+    // Przegląd K6.3, L-5: te same reguły co przy dodaniu — poprawny wpis, limit liczby i łączny limit.
+    const vf = await import("@/lib/vaultFiles");
+    const [restored] = vf.parseVaultManifest([entry]).files;
+    if (!restored) return false;
+    if (vf.parseVaultManifest(files).files.length >= MAX_VAULT_FILES_PER_NOTE || (files?.length ?? 0) >= RAW_MAX) return false;
+    const used = usedFileBytes(vf);
+    const { MAX_ATTACHMENTS_TOTAL_BYTES } = await import("@/lib/attachments");
+    if (used === null || used + (restored.size ?? vf.MAX_VAULT_FILE_BYTES) > MAX_ATTACHMENTS_TOTAL_BYTES) return false;
+    if (cache.get(id) !== current || key === null) return false;
+    const refs = manifestRawRefs([entry]);
+    if (!refs.length || manifestRawRefs(files).includes(refs[0])) return false;
+    const gone = removedBlobs.get(id);
+    if (gone) for (const r of refs) gone.delete(r);
+    cache.set(id, { ...current, content: { ...current.content, files: [...(files ?? []), entry] }, dirty: true });
+    emit();
+    await writeNow(id);
+    return true;
+  }
+
+  /**
+   * Odszyfrowany plik albo miniatura jako `Blob` — wyłącznie przez `vaultFileToBlob`/`vaultThumbToBlob` (typ z listy
+   * dozwolonej i zgodny z sygnaturą, §4.3). `null`: skarbiec zablokowany, brak wpisu, blob jeszcze nie dotarł
+   * z innego urządzenia albo się nie odszyfrował. Treść nie trafia do żadnego magazynu.
+   */
+  async function readVaultFile(id: string, blob: string, part: "file" | "thumb" = "file"): Promise<Blob | null> {
+    const k = key;
+    const entry = cache.get(id);
+    if (!k || locking || !entry) return null;
+    const vf = await import("@/lib/vaultFiles");
+    const f = vf.parseVaultManifest(entry.content.files).files.find((x) => x.blob === blob);
+    const target = part === "thumb" ? f?.thumb : f;
+    if (!f || !target) return null;
+    const rec = await store.images.get(target.blob);
+    if (!rec || !isVaultRecord(rec)) return null;
+    try {
+      const plain = await vf.decryptVaultFile(new Uint8Array(rec.bytes), target.cek, { ref: target.blob, size: part === "file" ? f.size : undefined });
+      if (key !== k || locking) return null;
+      return part === "thumb" ? vf.vaultThumbToBlob(plain) : vf.vaultFileToBlob(f, plain);
+    } catch (err) {
+      logDiag("warn", "privateNotes", `vault file unreadable: ${err instanceof Error ? err.name : "error"}`);
+      return null;
+    }
+  }
+
+  /**
+   * Bloby z jawnego `vaultBlobs` notatki, których nie ma w jej manifeście („plik bez opisu”, §4.2) — tylko do
+   * informacji; usuwa je wyłącznie reguła odśmiecania (przegląd K6.2, L-7). Interfejs liczy tylko rekordy skarbca.
+   */
+  async function vaultOrphans(id: string): Promise<string[]> {
+    const entry = cache.get(id);
+    if (!key || locking || !entry || entry.vault !== store.getVault(id)) return [];
+    const inManifest = new Set(manifestRawRefs(entry.content.files));
+    const out: string[] = [];
+    // Przegląd K6.3, L-3: tylko lokalne rekordy skarbca — jawne `vaultBlobs` nie może podsunąć komunikatu o cudzym pliku.
+    for (const r of store.getVaultBlobs(id)) {
+      if (inManifest.has(r)) continue;
+      const rec = await store.images.get(r);
+      if (rec && isVaultRecord(rec)) out.push(r);
+    }
+    return out;
+  }
+
+  /**
+   * Bajty plików do łącznego limitu (przegląd K6.3, M-2): jawne załączniki wszystkich notatek i wpisy manifestów
+   * wszystkich notatek prywatnych. `null`, gdy któraś notatka prywatna jest nieodszyfrowana — sumy nie da się policzyć.
+   */
+  function usedFileBytes(vf: typeof import("@/lib/vaultFiles")): number | null {
+    if (failed.size || decrypting.size) return null;
+    let sum = 0;
+    store.referencedAttachments().forEach((a) => { sum += a.size; });
+    for (const id of store.lockedNoteIds()) {
+      const e = cache.get(id);
+      if (!e) return null;
+      sum += vf.vaultFilesTotalBytes(vf.parseVaultManifest(e.content.files).files);
+    }
+    return sum;
+  }
+
+  /** Przegląd K6.2, L-5: ile plików skarbca czeka z odśmiecaniem, bo część notatek jest nieczytelna. */
+  function vaultFilesWaiting(): { files: number; notes: number } | null {
+    if (!key || locking || !failed.size) return null;
+    const refs = new Set<string>();
+    for (const id of failed) for (const r of store.getVaultBlobs(id)) refs.add(r);
+    return refs.size ? { files: refs.size, notes: failed.size } : null;
+  }
+
   function vaultGcView(): VaultGcView {
     const manifestRefs = new Set<string>();
     const listedRefs = new Set<string>();
@@ -1471,6 +1687,16 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     ensureDecrypted,
     /** K6.2: czy notatka ma pliki skarbca (także nieczytelne wpisy manifestu) — wtedy zdjęcie blokady odmawia. */
     hasVaultFiles: (id: string): boolean => (key && !locking ? hasVaultFiles(cache.get(id)?.content.files) : false),
+    /**
+     * K6.3: surowy manifest plików (niezaufany — czyta go `parseVaultManifest`); notatka bez plików — `[]`;
+     * `undefined` — skarbiec zablokowany albo notatka jeszcze nieodszyfrowana.
+     */
+    vaultFilesOf: (id: string): unknown => {
+      const entry = key && !locking ? cache.get(id) : undefined;
+      return entry ? (entry.content.files ?? []) : undefined;
+    },
+    canAddVaultFiles: (): boolean => writeFormatAllowed(VAULT_FILES_SCHEMA) && docWritable(store.doc, VAULT_FILES_FEATURE),
+    addVaultFiles, removeVaultFile, restoreVaultFile, readVaultFile, vaultOrphans, vaultFilesWaiting,
     vaultGcView, backupRetired,
     recoveredInfo, confirmRecovered, foreignOffer, recoverForeign,
     setup, unlock, unlockWithRecoveryCode, unlockWithPasskey, addPasskey, hasPasskeys, lock, flush,

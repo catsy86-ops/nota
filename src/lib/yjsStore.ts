@@ -74,7 +74,7 @@ export function createYjsStore(dbName: string, images: ImageStore = defaultImage
     projectFolders, projectLabels, projectPropDefs, upsertPropDef, deletePropDef, upsertFolder, patchFolder,
     removeFolder, addLabel, removeLabelEverywhere, renameLabelEverywhere,
   } = createTaxonomyApi(ctx);
-  const { referencedImages, noteFileRefs, referencedAttachments, syncableRefs } = createFileRefsApi(ctx);
+  const { referencedImages, noteFileRefs, referencedAttachments, syncableRefs, vaultOnlyRefs } = createFileRefsApi(ctx);
   const { replaceAll, isBulkWriting, onBulkWriteEnd, replaceAllChunked } = createBulkReplaceApi(ctx);
   notesMap.observeDeep((events) => {
     for (const e of events) {
@@ -353,7 +353,7 @@ export function createYjsStore(dbName: string, images: ImageStore = defaultImage
     upsertFolder, patchFolder, removeFolder, insertNoteCopies,
     addLabel, removeLabelEverywhere, renameLabelEverywhere,
     replaceAll, replaceAllChunked, isBulkWriting, onBulkWriteEnd, resetForTests, diagStats, encodeSyncState, encodeStateVector, mergeSyncState,
-    referencedImages, referencedAttachments, syncableRefs, remapImageRefs,
+    referencedImages, referencedAttachments, syncableRefs, vaultOnlyRefs, remapImageRefs,
     beginTextEdit, endTextEdit, isTextEditOpen, rebaseTextEdit, onRemoteTextChange, getNoteText,
     readPlainNote, isLocked, lockedNoteIds, getVault, lockNote, setVault, unlockNote, getVaultBlobs, addVaultBlobs, getFutureContent,
     getVaultMeta, setVaultMeta, getRetiredEntries, updateRetired, replaceRetired, observeVaultMeta, rekeyVault, setLockedWriteSink, compactPersistence,

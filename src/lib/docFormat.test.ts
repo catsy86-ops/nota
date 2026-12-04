@@ -48,7 +48,8 @@ describe("docFormat (D1.3)", () => {
     expect(docWritable(d, "vault-files")).toBe(false);
     expect(docWritable(d, "stara")).toBe(true);
     expect(docWritable(d, "nieopisana")).toBe(true);
-    expect(docFormatStatus(d).tooNew).toEqual([{ feature: "vault-files", required: SCHEMA_VERSION + 1, known: false }]);
+    // `vault-files` jest znana z nazwy od K6.3 (baner wie, której części danych dotyczy).
+    expect(docFormatStatus(d).tooNew).toEqual([{ feature: "vault-files", required: SCHEMA_VERSION + 1, known: true }]);
     expect(getSecurityEvents()).toHaveLength(0);
   });
 

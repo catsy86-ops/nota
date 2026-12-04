@@ -27,8 +27,12 @@ const FEATURE_RE = /^[a-z][a-z0-9-]{0,31}$/;
 const MAX_FEATURES = 50;
 const IGNORE_KEY = DANE.docformatIgnore;
 
-/** Cechy znane z nazwy: które mapy obejmuje blokada zapisu. Pusta do pierwszej cechy (planowo `vault-files`). */
-const KNOWN_FEATURES: Readonly<Record<string, readonly string[]>> = {};
+/**
+ * Cechy znane z nazwy: które mapy obejmuje blokada zapisu. `vault-files` (K6.3): manifest plików skarbca w szyfrogramie
+ * notatki — dopisywana przy pierwszym dodaniu pliku, a dodanie i usunięcie pliku sprawdza `docWritable`.
+ */
+export const VAULT_FILES_FEATURE = "vault-files";
+const KNOWN_FEATURES: Readonly<Record<string, readonly string[]>> = { [VAULT_FILES_FEATURE]: ["notes"] };
 
 interface MapLike {
   get(key: string): unknown;

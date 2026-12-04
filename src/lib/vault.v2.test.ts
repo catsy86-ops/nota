@@ -29,10 +29,11 @@ describe("format skarbca v2 (V-3, krok 1)", () => {
     await expect(decryptString(k, v2, noteAad("n1"))).rejects.toThrow();
   });
 
-  it("rozpoznawanie tokenów przyjmuje v1 i v2", () => {
+  it("rozpoznawanie tokenów przyjmuje v1, v2 i v3 (K6.3), nie v4", () => {
     const body = "A".repeat(16) + "." + "B".repeat(22);
     expect(looksLikeVaultToken(`v1.${body}`)).toBe(true);
     expect(looksLikeVaultToken(`v2.${body}`)).toBe(true);
-    expect(looksLikeVaultToken(`v3.${body}`)).toBe(false);
+    expect(looksLikeVaultToken(`v3.${body}`)).toBe(true);
+    expect(looksLikeVaultToken(`v4.${body}`)).toBe(false);
   });
 });

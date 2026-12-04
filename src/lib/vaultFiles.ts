@@ -13,12 +13,12 @@
  */
 import { MAX_PEER_BLOB_BYTES, safeMime, sha256Hex } from "./imageStore";
 import { IV_BYTES, VaultError, fromB64u, randomBytes, toB64u } from "./vault";
-import { MAX_VAULT_FILES_PER_NOTE, RAW_MAX, REF_RE, VAULT_BLOB_MIME } from "./vaultBlobRefs";
+import { MAX_VAULT_FILES_PER_NOTE, RAW_MAX, REF_RE } from "./vaultBlobRefs";
 
 // Listy blobów i stałe współdzielone są w lekkim `vaultBlobRefs.ts` (ścieżka startowa); tu — szyfrowanie i podgląd.
 export {
   MAX_VAULT_BLOBS, MAX_VAULT_FILES_PER_NOTE, VAULT_BLOB_MIME, VAULT_ORPHAN_HOLD_MS, cleanVaultBlobs, hasVaultFiles,
-  manifestRawRefs, mergeVaultManifests, vaultBlobRefsIn,
+  isVaultRecord, manifestRawRefs, mergeVaultManifests, vaultBlobRefsIn,
 } from "./vaultBlobRefs";
 
 /** Nagłówek blobu: ASCII „NV1”. */
@@ -276,9 +276,4 @@ export function vaultFileToBlob(entry: Pick<VaultFileEntry, "mime">, plain: Uint
 /** Miniatura do `Blob`: zawsze `VAULT_THUMB_MIME` i tylko przy zgodnej sygnaturze. */
 export function vaultThumbToBlob(plain: Uint8Array): Blob {
   return new Blob([plain as BlobPart], { type: vaultPreviewType(VAULT_THUMB_MIME, plain) });
-}
-
-/** Rekord `imageStore` to blob skarbca: typ `VAULT_BLOB_MIME` **i** nagłówek `NV1` (przegląd K6.1, M-2). */
-export function isVaultRecord(rec: { type: string; bytes: ArrayBuffer }): boolean {
-  return rec.type === VAULT_BLOB_MIME && isVaultFileBlob(new Uint8Array(rec.bytes, 0, Math.min(rec.bytes.byteLength, VAULT_FILE_OVERHEAD)));
 }

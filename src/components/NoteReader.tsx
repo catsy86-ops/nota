@@ -42,6 +42,7 @@ import type { PropDef } from "@/lib/noteProps";
 
 // Lokalny graf ładujemy dopiero przy czytaniu (osobny kawałek bundla).
 const NoteGraph = lazy(() => import("@/components/NoteGraph"));
+const VaultFilesPanel = lazy(() => import("./vault/VaultFilesPanel"));
 
 /** Zakładki bocznego panelu na szerokim ekranie (3.6). */
 type SideTab = "links" | "props" | "graph" | "split";
@@ -491,6 +492,7 @@ export function NoteReader({ note, mode, searchQuery, knownTitles, wikiIndex, on
             )}
 
             <AttachmentsReadOnlyList attachments={note.attachments} />
+            {note.locked && <div className="mt-4"><Suspense fallback={null}><VaultFilesPanel noteId={note.id} /></Suspense></div>}
 
             {propDefs.length > 0 && sideSlot("props", (
               <section aria-label="Pola notatki" className="mt-6 pt-3 border-t border-border/50" style={present ? { fontSize: "0.95rem" } : undefined}>

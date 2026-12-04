@@ -123,6 +123,8 @@ function VaultState() {
   const hasRecovery = privateNotes.hasRecovery();
   const { locked, undecryptable } = privateNotes.stats();
   const unlocked = vault.phase === "unlocked";
+  // Przegląd K6.2, L-5: odśmiecanie plików skarbca czeka, dopóki któraś notatka jest nieczytelna.
+  const waiting = unlocked ? privateNotes.vaultFilesWaiting() : null;
   const checked = check.checkedAt ? new Date(check.checkedAt).toLocaleDateString("pl-PL") : "nigdy";
   return (
     <div className="space-y-2" data-testid="vault-state">
@@ -135,6 +137,14 @@ function VaultState() {
           <>
             <dt className="text-destructive-ink">Nie do odszyfrowania</dt>
             <dd className="text-destructive-ink">{undecryptable} — na kaflu „Pobierz szyfrogram”</dd>
+          </>
+        )}
+        {waiting && (
+          <>
+            <dt className="text-muted-foreground">Pliki skarbca</dt>
+            <dd data-testid="vault-files-waiting">
+              {waiting.files} {pluralPl(waiting.files, ["plik czeka", "pliki czekają", "plików czeka"])} na sprzątanie, bo {waiting.notes} {pluralPl(waiting.notes, ["notatka jest nieczytelna", "notatki są nieczytelne", "notatek jest nieczytelnych"])}
+            </dd>
           </>
         )}
       </dl>

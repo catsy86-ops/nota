@@ -23,6 +23,9 @@ export function useNoteImages({ note, onUpdate }: { note: Note } & Pick<ReturnTy
 
   /** Wklejony zrzut ekranu albo skopiowany obraz trafia do notatki zamiast do pola tekstu; wklejony PDF — do załączników. */
   function handleEditPaste(e: React.ClipboardEvent<Element>) {
+    // Notatka prywatna: pliki przejmuje panel plików skarbca (szyfruje); jawny zapis zostawiłby bajty w IndexedDB
+    // (przegląd K6.3, M-1).
+    if (note.locked || e.defaultPrevented) return;
     const files = Array.from(e.clipboardData.files);
     if (files.some((f) => f.type === "application/pdf")) {
       e.preventDefault();

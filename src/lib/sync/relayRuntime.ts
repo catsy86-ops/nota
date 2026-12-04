@@ -12,6 +12,7 @@ import { RelayBlobs } from "@/lib/sync/relayBlobs";
 import { holdTabRole, RELAY_ROLE } from "@/lib/tabLock";
 import { SYNC } from "@/lib/storage/names";
 import { allowedEndpoint, endpointFetch, endpointSocket } from "@/lib/net/endpoints";
+import { isVaultRecord } from "@/lib/vaultBlobRefs";
 
 /**
  * Uruchamianie przekaźnika razem z synchronizacją (`yjsSync.ts` woła `startRelay`
@@ -362,7 +363,9 @@ async function lead(code: string, url: string, token: number): Promise<void> {
     headCompare.reset();
     blobs = new RelayBlobs({
       baseUrl: url, keys, refs: () => yjsStore.syncableRefs(), images: yjsStore.images,
-      mayUpload: (hash, size) => mayLeaveDevice(hash, size, sizeCappedRefsIn(yjsStore.doc)),
+      // Przegląd K6.2, L-4: ref wskazany tylko przez jawne `vaultBlobs` wychodzi wyłącznie jako blob skarbca.
+      mayUpload: (hash, size, rec) => mayLeaveDevice(hash, size, sizeCappedRefsIn(yjsStore.doc))
+        && (isVaultRecord(rec) || !yjsStore.vaultOnlyRefs().has(hash)),
       // Przebieg trwa po `stopRelay` z przechwyconym obiektem — bez tego wysyłałby dalej po zatrzymaniu (I-3).
       canSend: () => token === startToken && (!sendGate || sendGate(code)),
     });

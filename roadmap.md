@@ -1162,7 +1162,7 @@ Pełny plan: `docs-zrobione/plan-cwiczenia-2026-10-25.md` (Etapy 1–5: poprawki
 
 ## Plan Skarbca — 2026-10-25
 
-Pełny plan: `docs/plan-skarbiec-2026-10-25.md` (Etapy 1–5: opis w `opis.md` (brakuje), odzysk notatek nieodszyfrowywalnych, ostrzeżenie przed auto-blokadą, hasło ≥ 12, menedżer haseł, kod awaryjny do druku; kłódka w nagłówku, notatka prywatna z kompozytora, lista prywatnych, test hasła; format v2, biometria (WebAuthn PRF), szyfrowane pliki — po przeglądzie bezpieczeństwa; wygląd; QA). Dziesiąty z serii „dział po dziale”. Decyzje V-1…V-4 otwarte.
+Pełny plan: `docs-zrobione/plan-skarbiec-2026-10-25.md` (Etapy 1–5: opis w `opis.md` (brakuje), odzysk notatek nieodszyfrowywalnych, ostrzeżenie przed auto-blokadą, hasło ≥ 12, menedżer haseł, kod awaryjny do druku; kłódka w nagłówku, notatka prywatna z kompozytora, lista prywatnych, test hasła; format v2, biometria (WebAuthn PRF), szyfrowane pliki — po przeglądzie bezpieczeństwa; wygląd; QA). Dziesiąty z serii „dział po dziale”. Decyzje V-1…V-4 otwarte.
 
 ## Plan Ustawień i synchronizacji — 2026-10-25
 

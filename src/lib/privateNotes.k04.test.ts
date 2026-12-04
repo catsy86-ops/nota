@@ -1,5 +1,5 @@
 /**
- * K0 cz. 4 (plan `docs/plan-skarbiec-krypto-2026-11-15.md`, §0.5):
+ * K0 cz. 4 (plan `docs-zrobione/plan-skarbiec-krypto-2026-11-15.md`, §0.5):
  * (a) czy własna zmiana hasła nie blokuje skarbca przez obserwator metadanych
  *     i czy zapis tuż po niej idzie nowym kluczem;
  * (b) kiedy sesja oznacza dosłany synchronizacją szyfrogram jako nieczytelny.

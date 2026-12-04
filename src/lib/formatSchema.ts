@@ -6,8 +6,10 @@ import { APP_VERSION } from "@/content/changelog";
  * widziane urządzenia go znają (`canWriteSchema`).
  * 3 — `clean*` zachowuje nieznane pola i zna minimalną wersję czytelnika `v` (Z-17.3); tylko do ostrzeżenia
  * `olderDevices`, nie bramka zapisu.
+ * 4 — pliki skarbca (K6.3): manifest `files` w szyfrogramie notatki i żeton `v3`. Wersje ze schematem 3 nie znają
+ * `v3`, więc bramka plików wymaga 4 (przegląd K6.3, H-1).
  */
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 export interface DeviceSchema {
   /** Wersja aplikacji (np. „2026.10.26”); brak u urządzeń sprzed tej zmiany. */
@@ -55,6 +57,9 @@ export function writeFormatAllowed(required: number): boolean {
 
 /** Numer formatu, od którego metadane notatki prywatnej (kolor, folder, rodzic, ikona) są w szyfrogramie (V-3, krok 3). */
 export const METADATA_IN_CIPHERTEXT_SCHEMA = 2;
+
+/** Numer formatu, od którego notatka prywatna może mieć pliki skarbca (manifest `files`, żeton v3; K6.3, §4.5). */
+export const VAULT_FILES_SCHEMA = 4;
 
 /**
  * Deklaracje z awareness są od innych urządzeń w grupie, więc nie ufamy im bezwarunkowo (przegląd V-3, punkt 2).

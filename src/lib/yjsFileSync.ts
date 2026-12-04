@@ -5,6 +5,7 @@ import { yjsStore, type YjsStore } from "@/lib/yjsStore";
 import { download } from "@/lib/downloadBlob";
 import { logDiag } from "@/lib/diagnostics";
 import { hashImage } from "@/lib/imageHash";
+import { isVaultRecord } from "@/lib/vaultBlobRefs";
 
 /**
  * Sync „sneakernet”: pełny stan CRDT w pliku. Wczytanie go na drugim
@@ -50,7 +51,13 @@ export async function buildSyncFile(store: YjsStore = yjsStore): Promise<SyncFil
   const update = store.encodeSyncState();
   const blobs: Record<string, string> = {};
   const cappedRefs = sizeCappedRefsIn(store.doc);
+  const vaultOnly = store.vaultOnlyRefs();
   for (const ref of store.syncableRefs()) {
+    // Przegląd K6.2, L-4: ref wskazany tylko przez jawne `vaultBlobs` wychodzi wyłącznie jako blob skarbca.
+    if (vaultOnly.has(ref)) {
+      const rec = await store.images.get(ref);
+      if (!rec || !isVaultRecord(rec)) continue;
+    }
     const dataUrl = await store.images.getDataUrl(ref);
     // Prawdziwy rozmiar (~3/4 data URL), nie zadeklarowany w danych planu (przegląd W1).
     if (dataUrl && mayLeaveDevice(ref, Math.floor(dataUrl.length * 0.75), cappedRefs)) blobs[ref] = dataUrl;

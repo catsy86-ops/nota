@@ -17,6 +17,16 @@ export const RAW_MAX = 64;
 export const REF_RE = /^[0-9a-f]{64}$/;
 
 /**
+ * Rekord `imageStore` to blob skarbca: typ `VAULT_BLOB_MIME` **i** nagłówek „NV1” z miejscem na IV i znacznik GCM
+ * (31 B; przegląd K6.1, M-2). Tu, nie w `vaultFiles.ts`, bo czyta go też synchronizacja (przegląd K6.2, L-4).
+ */
+export function isVaultRecord(rec: { type: string; bytes: ArrayBuffer }): boolean {
+  if (rec.type !== VAULT_BLOB_MIME || rec.bytes.byteLength < 31) return false;
+  const b = new Uint8Array(rec.bytes, 0, 3);
+  return b[0] === 0x4e && b[1] === 0x56 && b[2] === 0x31;
+}
+
+/**
  * Najwyżej tyle identyfikatorów w jawnym `vaultBlobs` notatki: plik i miniatura dla każdego z 20 plików. Niski limit
  * ogranicza, ile podrzuconych blobów jedna notatka może przytrzymać i wysłać (przegląd K6.2, L-5); bloby z manifestu
  * mają pierwszeństwo (`addVaultBlobs`).

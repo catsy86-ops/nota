@@ -9,12 +9,11 @@
 
 | Plan | Co w nim otwarte |
 |---|---|
-| `plan-skarbiec-krypto-2026-11-15.md`, `plan-skarbiec-2026-10-25.md` | K6.3 (w toku od 2026-12-04, warunek 30 dni uchylony przez właściciela) = Skarbiec 3.3 |
 | `plan-ksef-etap2.md` | cały Etap 2 (czeka na token KSeF) |
 | `plan-apk-2026-12-04.md` | przygotowanie (klucz podpisu, ikona, skrypt), instalacja i próba na telefonie — APK próbny już się buduje |
 | `plan-powiadomienia-2026-12-04.md` | tor A (APK), tor C (godziny ciszy, poranne podsumowanie, odłóż, historia), tor B (po SE-1) |
 
-Przeniesione 2026-12-04 do `docs-zrobione/`: `plan-motywy-15-2026-12-01.md` (8.4 zrobione), `plan-praca-budowa-dziennik-2026-12-01.md` (P5.4 zrobione, zostaje P5.3), `plan-praca-2026-11-15.md` (R2.3, R4.2 czekają na liczby), `REMOVE-TECHNICAL-DEBT-PLAN.md`.
+Przeniesione 2026-12-04 do `docs-zrobione/`: `plan-motywy-15-2026-12-01.md` (8.4 zrobione), `plan-praca-budowa-dziennik-2026-12-01.md` (P5.4 zrobione, zostaje P5.3), `plan-praca-2026-11-15.md` (R2.3, R4.2 czekają na liczby), `REMOVE-TECHNICAL-DEBT-PLAN.md`, oba plany Skarbca (K6.3 = Skarbiec 3.3 zrobione 2026-12-04).
 
 Pliki referencyjne (nie plany): `adr.md`, `dane-*.md`, `GOTCHAS.md`, `komponenty.md`, `model-zagrozen.md`, `PERFORMANCE.md`, `praca-mapa-funkcji.md`, `qa-praca-telefon.md`, `TECH-DEBT.md`, `TESTING.md`, `typografia.md`, `wyglad.md` i pozostałe.
 
@@ -58,7 +57,7 @@ Pliki referencyjne (nie plany): `adr.md`, `dane-*.md`, `GOTCHAS.md`, `komponenty
 
 | Kiedy | Co |
 |---|---|
-| — | Skarbiec K6.3 przesunięty na 2026-12-04 (decyzja właściciela: warunek 30 dni uchylony) — w toku |
+| — | nic (Skarbiec K6.3 zrobione 2026-12-04 po uchyleniu warunku 30 dni przez właściciela) |
 
 ## 3. Czeka na właściciela
 
@@ -91,4 +90,4 @@ S1.8, S2.4, S4.1, S4.2, S4.9–S4.11 (`docs-zrobione/plan-security-2026-11-15.md
 
 ## Kolejność w skrócie
 
-Fale A–C zamknięte. Dalej: K6.3 (w toku) → APK (`plan-apk-2026-12-04.md`) → powiadomienia tor C i A (`plan-powiadomienia-2026-12-04.md`). Punkty z sekcji 3 dopisywać do fal, gdy właściciel dostarczy dane.
+Fale A–C i Skarbiec K6.3 zamknięte. Dalej: APK (`plan-apk-2026-12-04.md`) → powiadomienia tor C i A (`plan-powiadomienia-2026-12-04.md`). Punkty z sekcji 3 dopisywać do fal, gdy właściciel dostarczy dane.

@@ -78,6 +78,12 @@ export const noteAad = (noteId: string) => `notki:note:${noteId}`;
 /** Format v2 (V-3): AAD wiąże szyfrogram z epoką skarbca — szyfrogram z innej epoki albo innego skarbca nie odszyfruje się. */
 const VAULT_VERSION_V2 = "v2";
 const noteAadV2 = (noteId: string, epoch: number) => `notki:v2:${epoch}:${noteId}`;
+/**
+ * Format v3 (K6.3, §4.5): notatka z plikami skarbca. Starszy klient odrzuca prefiks (`unsupported-version`), więc nie
+ * edytuje notatki i nie gubi kluczy plików. Wersja w AAD: podmiana prefiksu na `v2.` nie przejdzie odszyfrowania.
+ */
+const VAULT_VERSION_V3 = "v3";
+const noteAadV3 = (noteId: string, epoch: number) => `notki:v3:${epoch}:${noteId}`;
 
 // ── szyfrowanie ──────────────────────────────────────────────────────────────
 
@@ -91,7 +97,7 @@ async function decryptBytes(key: CryptoKey, token: string, aad: string): Promise
   if (typeof token !== "string") throw new VaultError("bad-format");
   const parts = token.split(".");
   if (parts.length !== 3) throw new VaultError("bad-format");
-  if (parts[0] !== VAULT_VERSION && parts[0] !== VAULT_VERSION_V2) throw new VaultError("unsupported-version", `Nieobsługiwana wersja formatu: ${parts[0].slice(0, 8)}`);
+  if (parts[0] !== VAULT_VERSION && parts[0] !== VAULT_VERSION_V2 && parts[0] !== VAULT_VERSION_V3) throw new VaultError("unsupported-version", `Nieobsługiwana wersja formatu: ${parts[0].slice(0, 8)}`);
   let iv: Uint8Array;
   let ct: Uint8Array;
   try { iv = fromB64u(parts[1]); ct = fromB64u(parts[2]); } catch { throw new VaultError("bad-format"); }
@@ -112,9 +118,9 @@ export async function decryptString(key: CryptoKey, token: string, aad: string):
   return dec.decode(await decryptBytes(key, token, aad));
 }
 
-/** Rozpoznaje token wersji 1 bez odszyfrowywania (np. przy imporcie). */
+/** Rozpoznaje żeton notatki (v1–v3) bez odszyfrowywania (np. przy imporcie). */
 export function looksLikeVaultToken(s: unknown): s is string {
-  return typeof s === "string" && /^v[12]\.[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]{22,}$/.test(s);
+  return typeof s === "string" && /^v[123]\.[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]{22,}$/.test(s);
 }
 
 // ── klucze ───────────────────────────────────────────────────────────────────
@@ -376,10 +382,15 @@ export function encryptNoteStringV2(key: CryptoKey, plaintext: string, noteId: s
   return encryptBytes(key, enc.encode(plaintext), noteAadV2(noteId, epoch), VAULT_VERSION_V2);
 }
 
-/** Odszyfrowuje notatkę v1 albo v2: wersja z prefiksu tokenu wybiera AAD. */
+/** Szyfruje notatkę z plikami skarbca w formacie v3 (K6.3): jak v2, ale z wersją w AAD i prefiksie. */
+export function encryptNoteStringV3(key: CryptoKey, plaintext: string, noteId: string, epoch: number): Promise<string> {
+  return encryptBytes(key, enc.encode(plaintext), noteAadV3(noteId, epoch), VAULT_VERSION_V3);
+}
+
+/** Odszyfrowuje notatkę v1, v2 albo v3: wersja z prefiksu tokenu wybiera AAD. */
 export async function decryptNoteString(key: CryptoKey, token: string, noteId: string, epoch: number): Promise<string> {
   const version = typeof token === "string" ? token.split(".")[0] : "";
-  const aad = version === VAULT_VERSION_V2 ? noteAadV2(noteId, epoch) : noteAad(noteId);
+  const aad = version === VAULT_VERSION_V3 ? noteAadV3(noteId, epoch) : version === VAULT_VERSION_V2 ? noteAadV2(noteId, epoch) : noteAad(noteId);
   return decryptString(key, token, aad);
 }
 

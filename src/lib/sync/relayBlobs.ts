@@ -29,8 +29,8 @@ interface RelayBlobsOptions {
   refs: () => Iterable<string>;
   images: BlobImages;
   fetch?: typeof fetch;
-  /** Czy bajty mogą wyjść z urządzenia (prawdziwy rozmiar; `mayLeaveDevice`). Brak = wszystkie z `refs`. */
-  mayUpload?: (hash: string, size: number) => boolean;
+  /** Czy bajty mogą wyjść z urządzenia (prawdziwy rozmiar; `mayLeaveDevice`; rekord — L-4). Brak = wszystkie z `refs`. */
+  mayUpload?: (hash: string, size: number, rec: { type: string; bytes: ArrayBuffer }) => boolean;
   /** Sprawdzane przed każdym obrazem: `false` przerywa przebieg (stop po znaczniku "kod zmieniony" albo `stopRelay`). */
   canSend?: () => boolean;
 }
@@ -98,7 +98,7 @@ export class RelayBlobs {
     }
     const rec = await this.opts.images.get(hash);
     if (!rec) throw new Error("blob: obraz zniknął lokalnie");
-    if (this.opts.mayUpload && !this.opts.mayUpload(hash, rec.bytes.byteLength)) return false;
+    if (this.opts.mayUpload && !this.opts.mayUpload(hash, rec.bytes.byteLength, rec)) return false;
     const plain = packBlob(rec.type, new Uint8Array(rec.bytes));
     const sealed = await sealRaw(this.opts.keys.dataKey, plain, blobAad(this.opts.keys.roomId, id));
     const res = await this.fetchFn(`${this.base}${path}`, {

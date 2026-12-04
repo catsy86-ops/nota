@@ -1,5 +1,5 @@
 /**
- * K0 cz. 3 (plan `docs/plan-skarbiec-krypto-2026-11-15.md`, §1 tabela P1/P2, §3.4, §3.5):
+ * K0 cz. 3 (plan `docs-zrobione/plan-skarbiec-krypto-2026-11-15.md`, §1 tabela P1/P2, §3.4, §3.5):
  * testy charakteryzujące DZISIEJSZE zachowanie. Mają przechodzić teraz; po K3/K4
  * (wpisy `retired:*`, `pin.prev`) oczekiwania oznaczone „PO K3/K4” trzeba odwrócić.
  *

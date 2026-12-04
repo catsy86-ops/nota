@@ -1,6 +1,6 @@
 # Model zagrożeń
 
-Stan: 2026-11-29 (skarbiec po przeglądzie końcowym K7). Źródła: `docs-zrobione/plan-security-2026-11-15.md` (§1a — weryfikacja z kodem), `docs/plan-skarbiec-krypto-2026-11-15.md` (§5a). Zgłaszanie błędów: [`SECURITY.md`](../SECURITY.md).
+Stan: 2026-11-29 (skarbiec po przeglądzie końcowym K7). Źródła: `docs-zrobione/plan-security-2026-11-15.md` (§1a — weryfikacja z kodem), `docs-zrobione/plan-skarbiec-krypto-2026-11-15.md` (§5a). Zgłaszanie błędów: [`SECURITY.md`](../SECURITY.md).
 
 ## 1. Co chronimy
 
@@ -13,7 +13,7 @@ Stan: 2026-11-29 (skarbiec po przeglądzie końcowym K7). Źródła: `docs-zrobi
 | Token i klucze VAPID serwera powiadomień | zmienne środowiska serwera, `localStorage` klienta | średnia | wysoka | średnia |
 | Dane klientów i NIP-y (KSeF) | dokument, eksporty XML | wysoka (dane osobowe — RODO) | wysoka | średnia |
 | Obrazy i załączniki | `imageStore`, przekaźnik (bloby szyfrowane) | wysoka | średnia | średnia |
-| Pliki notatek prywatnych (K6.1–K6.2; interfejs K6.3 jeszcze nie) | `imageStore` jako bloby `NV1`, przekaźnik i P2P do 2 MB, kopia JSON; klucze plików tylko w szyfrogramie notatki | bardzo wysoka (jawne: liczba plików notatki, rozmiar z dokładnością do 31 B, czas dodania) | wysoka | średnia (powyżej 2 MB tylko na jednym urządzeniu) |
+| Pliki notatek prywatnych (K6.1–K6.3) | `imageStore` jako bloby `NV1`, przekaźnik i P2P do 2 MB, kopia JSON; klucze plików tylko w szyfrogramie notatki | bardzo wysoka (jawne: liczba plików notatki, rozmiar z dokładnością do 31 B, czas dodania) | wysoka | średnia (powyżej 2 MB tylko na jednym urządzeniu) |
 | Wycofane klucze skarbca (K2–K4) | dokument (`retired:*` opakowane bieżącym kluczem), kopia lokalna, kopia JSON; poprzednie nagłówki w `localStorage` | bardzo wysoka | wysoka | średnia |
 
 ## 2. Granice zaufania
@@ -75,7 +75,9 @@ Pilnuje tego `src/lib/htmlSinkGuard.test.ts`: lista dozwolonych jest pusta, wię
 - **Podrzucona nieczytelna notatka** (wystarczy kod synchronizacji) trzyma niepuste `failed`: bloby plików skarbca na tym urządzeniu nie są odśmiecane, wpisy łańcucha i poprzednie nagłówki żyją do 180 dni, a aplikacja może podpowiadać odzysk. Usunięcie takiej notatki przywraca normalny stan.
 - **Dostępność łańcucha.** Wpisy `retired:*` w dokumencie można usuwać; kopia lokalna je odtwarza, ale tylko w obrębie jednej epoki i tylko na urządzeniu, które ją ma. Śmieci w łańcuchu są pomijane (do 256 wpisów o poprawnym kształcie), ponad ten próg zmiana hasła i odzysk drugiego skarbca odmawiają zapisu.
 - **Pliki notatek prywatnych.** Jawne `vaultBlobs` ujawnia liczbę plików notatki i wspólne bloby duplikatów; długość blobu — rozmiar pliku. Osoba z kodem może dopisać cudze identyfikatory (do 40 na notatkę): przytrzyma nimi blob skarbca do 30 dni albo wymusi wysłanie pliku do 2 MB, jak przy podpisach i dowodach długów. Na urządzeniu, na którym skarbiec nie jest odblokowywany, bloby skarbca nie są odśmiecane.
-- **Starsze klienty (T9) a skarbiec:** przy zmianie hasła nie przepakowują łańcucha (wpisy stają się nieodpakowywalne i są sprzątane); przed K0 gubią pola treści (`files`, `recovered`) przy edycji; ich odśmiecanie nie zna `vaultBlobs` i kasuje bloby skarbca — stąd bramki przed interfejsem plików (K6.3, §4.5 planu krypto). Urządzenie offline z wersją sprzed K0 może zniszczyć klucze plików.
+- **Starsze klienty (T9) a skarbiec:** przy zmianie hasła nie przepakowują łańcucha (wpisy stają się nieodpakowywalne i są sprzątane); przed K0 gubią pola treści (`files`, `recovered`) przy edycji; ich odśmiecanie nie zna `vaultBlobs` i kasuje bloby skarbca — stąd bramki interfejsu plików (K6.3, §4.5 planu krypto): schemat 4 i `docFormat["vault-files"]`. Wersje ze schematem 3 (18.11–3.12) nie znają żetonu `v3`: widzą notatkę z plikami jako nieczytelną, a przy zmianie hasła proponują przeniesienie nieczytelnych do kosza — zgoda niszczy treść i klucze plików. Bramka chroni tylko przed urządzeniami widzianymi w 30 dniach (MG-3); urządzenie offline dłużej z wersją sprzed K6.3 (albo sprzed K0) może zniszczyć klucze plików. Warunek „30 dni od K0 i D4.1” uchylił właściciel 2026-12-04.
+- **Cofnięcie żetonu a pliki (przegląd K6.3, N-2):** ktoś z kodem synchronizacji może podstawić starszy żeton notatki tej samej epoki (AAD bez wersji treści). Dla tekstu to utrata edycji, dla pliku — trwała utrata CEK (blob zostaje nieczytelny). Obrona: kopia zapasowa; lokalny dziennik CEK do rozważenia.
+- **Pliki skarbca poza skarbcem:** pobrany plik i PDF otwarty w karcie przeglądarki nie podlegają blokadzie (karta jest zamykana przy blokadzie, plik w Pobranych zostaje).
 - **Liczniki prób i wygaszanie liczone na urządzeniu.** Liczniki prób hasła (główny i drugiego skarbca) są w `localStorage` tej przeglądarki; równoległe próby w kilku kartach się ścigają. Termin 90/180 dni liczy zegar urządzenia i jego `failed`, więc urządzenie ze spóźnionym zegarem może przywrócić z kopii lokalnej wpis wygaszony gdzie indziej.
 - **Kod synchronizacji ma ok. 59 bitów** (12 znaków z 31); nowe parowanie dostaje dłuższy kod (S2.2). Stałej soli w `relayKeys.ts` nie da się zmienić, bo identyfikator pokoju wynika z kodu.
 - **Operator przekaźnika może wstrzymywać wpisy** — wykrywalne dopiero przy kontakcie z drugim urządzeniem inną drogą.

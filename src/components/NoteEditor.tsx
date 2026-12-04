@@ -21,6 +21,8 @@ const FindReplaceBar = lazy(() => import("./FindReplaceBar").then((m) => ({ defa
 
 /** Edytor CodeMirror 6 (krok 1a, za flagą `cmEditor`) — ładowany dopiero po włączeniu flagi. */
 const CmEditor = lazy(() => import("./editor/CmEditor").then((m) => ({ default: m.CmEditor })));
+// K6.3: pliki skarbca — szyfrowanie i podgląd poza paczką startową.
+const VaultFilesPanel = lazy(() => import("./vault/VaultFilesPanel"));
 
 /**
  * Edytor notatki: tytuł, pasek narzędzi, treść (z podglądem), lista zadań, załączniki
@@ -131,6 +133,7 @@ export function NoteEditor({
 
   return (
     <div
+      data-note-editor=""
       className={full ? "flex flex-col gap-3 h-full min-h-0" : "space-y-2"}
       onClick={(e) => e.stopPropagation()}
       onDragOverCapture={note.locked ? undefined : onFileDragOver}
@@ -269,6 +272,7 @@ export function NoteEditor({
         </div>
       )}
 
+      {note.locked && <Suspense fallback={null}><VaultFilesPanel noteId={note.id} editable={!note.trashed} /></Suspense>}
       {!note.locked && <AttachmentsPanel attachments={note.attachments ?? []} onChange={(attachments) => onUpdate?.(note.id, { attachments })} showAddButton />}
 
       <div className="flex items-center justify-between">
