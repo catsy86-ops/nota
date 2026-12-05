@@ -15,6 +15,7 @@ import {
   type MileageEntry,
 } from "@/lib/study/mileage";
 import type { SiteInfo } from "@/lib/study/sites";
+import { useTrackUse } from "@/lib/study/usage";
 
 const fieldCls = "h-9 w-full rounded-field border border-input bg-background px-2 text-sm text-foreground outline-hidden focus:ring-2 focus:ring-ring coarse:h-11";
 const newId = () => `km-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -31,6 +32,7 @@ export function MileageDialog({ open, onOpenChange, dir }: {
   onOpenChange: (open: boolean) => void;
   dir: readonly SiteInfo[];
 }) {
+  useTrackUse("kilometrowka", open);
   const store = useMileage();
   const today = localDayKey();
   const [day, setDay] = useState(today);

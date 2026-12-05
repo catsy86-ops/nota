@@ -14,6 +14,7 @@ import { monthKeyOf } from "@/lib/study/quoteReview";
 import { useMileage } from "@/lib/study/companyPrefs";
 import type { SiteInfo } from "@/lib/study/sites";
 import { passwordStrength } from "@/lib/vault";
+import { useTrackUse } from "@/lib/study/usage";
 
 /** Domyślnie poprzedni miesiąc — księgowa rozlicza miesiąc po jego końcu. */
 function previousMonth(now = new Date()): string {
@@ -25,6 +26,7 @@ function previousMonth(now = new Date()): string {
  * faktur i kilometrówką. Generator PDF i biblioteka ZIP ładują się dopiero po stuknięciu „Zapisz”.
  */
 export function AccountantExportDialog({ open, onOpenChange: setOpen, dir }: { open: boolean; onOpenChange: (o: boolean) => void; dir: readonly SiteInfo[] }) {
+  useTrackUse("eksport-ksiegowa", open);
   const invoices = useInvoices();
   const mileage = useMileage();
   const [monthKey, setMonthKey] = useState(previousMonth);

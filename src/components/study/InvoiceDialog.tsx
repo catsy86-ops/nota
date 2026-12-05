@@ -20,6 +20,7 @@ import { CorrectionDialog } from "./CorrectionDialog";
 import { useSiteClient } from "@/lib/clients/store";
 import { buyerDiffers, buyerFromClient, createClientFromBuyer, saveBuyerToClient } from "@/lib/clients/siteClient";
 import { verifyRecord, type InvoiceRecord } from "@/lib/ksef/yInvoices";
+import { useTrackUse } from "@/lib/study/usage";
 
 const fieldCls = "h-9 w-full rounded-field border border-input bg-background px-2 text-base text-foreground outline-hidden focus:ring-2 focus:ring-ring coarse:h-11 sm:text-sm";
 const gr = (zl: number) => Math.round(zl * 100);
@@ -76,6 +77,7 @@ export function InvoiceDialog({ open, onOpenChange, site, job }: {
   site: SiteInfo;
   job: Job;
 }) {
+  useTrackUse("faktura", open);
   const series = useSeries();
   const all = useInvoices();
   const mine = useMemo(() => all.filter((r) => r.siteId === site.id), [all, site.id]);

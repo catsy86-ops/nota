@@ -14,6 +14,7 @@ import { startDayCandidates } from "@/lib/study/startDay";
 import { composeReminderTimestamp, toTimeInputValue } from "@/lib/reminderTime";
 import { enterEntryCheck, useEntryCheck } from "@/lib/study/entryCheckStore";
 import { cn } from "@/lib/utils";
+import { useTrackUse } from "@/lib/study/usage";
 
 /** Po ile ms dajemy GPS na odpowiedź; bez niej lista zostaje od ostatnio używanej budowy. */
 const LOCATE_TIMEOUT_MS = 8000;
@@ -29,6 +30,7 @@ export function StartDaySheet({ open, onOpenChange, sites, onOpenCard }: {
   sites: readonly SiteInfo[];
   onOpenCard: (siteId: string) => void;
 }) {
+  useTrackUse("zacznij-dzien", open);
   if (!open) return <Dialog open={false} onOpenChange={onOpenChange} />;
   return <StartDayBody onOpenChange={onOpenChange} sites={sites} onOpenCard={onOpenCard} />;
 }

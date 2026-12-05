@@ -136,7 +136,7 @@ function StudyTools({ onStats, className }: { onStats?: () => void; className?: 
       )}
       <HeightsButton />
       <CalculatorsButton />
-      <button type="button" onClick={() => openGuide("work")} aria-label="Przewodnik po Pracy" className={TOOL_PILL}>
+      <button type="button" onClick={() => { trackUse("przewodnik"); openGuide("work"); }} aria-label="Przewodnik po Pracy" className={TOOL_PILL}>
         <CircleQuestionMark className="size-4" aria-hidden />Przewodnik
       </button>
     </div>

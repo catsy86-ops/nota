@@ -12,6 +12,7 @@ import { haptic } from "@/lib/haptics";
 import { pluralPl } from "@/lib/plural";
 import { speak, speechAvailable, stopSpeaking } from "@/lib/speak";
 import type { JournalEntry } from "@/lib/study/journalEntry";
+import { useTrackUse } from "@/lib/study/usage";
 
 const clock = (at: number) => new Date(at).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
 
@@ -39,6 +40,7 @@ export function EndDaySheet({ open, onOpenChange, journal, wholesaleCount, onHou
   onReport: () => void;
   onOrder: () => void;
 }) {
+  useTrackUse("zakoncz-dzien", open);
   if (!open) return <Dialog open={false} onOpenChange={onOpenChange} />;
   // Nowe otwarcie = krok pierwszy i świeże podsumowanie dnia.
   return <EndDayBody onOpenChange={onOpenChange} journal={journal} wholesaleCount={wholesaleCount} onHours={onHours} onReport={onReport} onOrder={onOrder} />;

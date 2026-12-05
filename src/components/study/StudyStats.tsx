@@ -17,6 +17,7 @@ import { entrySiteId } from "@/lib/study/sites";
 import { cardVariant } from "@/components/ui/card";
 import { ProgressRing } from "@/components/ui/mini-charts";
 import { useNow } from "@/lib/dayClock";
+import { useTrackUse } from "@/lib/study/usage";
 
 const topicName = (id: string) => topicTitle(id) ?? id;
 const WEEKDAYS = ["pn", "wt", "śr", "cz", "pt", "sb", "nd"];
@@ -27,6 +28,7 @@ const WEEKDAYS = ["pn", "wt", "śr", "cz", "pt", "sb", "nd"];
  * legendy; `title` na każdym znaczniku daje dymek z dokładną liczbą.
  */
 export function StudyStatsDialog({ open, onOpenChange, onPractice }: { open: boolean; onOpenChange: (open: boolean) => void; /** Ćwicz prosto z statystyk (§8 D1): zamyka okno i startuje rundę. */ onPractice?: () => void }) {
+  useTrackUse("statystyki", open);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="max-h-sheet overflow-y-auto sm:max-w-2xl" data-testid="study-stats">
