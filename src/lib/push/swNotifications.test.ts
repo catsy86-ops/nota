@@ -3,21 +3,23 @@ import { resolve } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PushItem } from "./schedule";
 import { contentKey, deletePushKeys, sealItem, takeResendRequest } from "./seal";
-import { NOTIFY_LOG_MAX, notifyEventOf } from "./history";
+import { logNotify, NOTIFY_LOG_MAX, notifyEventOf, PUSH_LOG_LOCK } from "./history";
 
 // `public/sw-notifications.js` uruchomiony z atrapą `self` (zdarzenie `push`, S3.1).
 const SOURCE = readFileSync(resolve(__dirname, "../../../public/sw-notifications.js"), "utf8");
 
-function loadWorker(visible = false) {
+function loadWorker(visible = false, opts: { locks?: unknown; slowCache?: boolean } = {}) {
   const handlers: Record<string, (e: unknown) => void> = {};
   const shown: { title: string; options: NotificationOptions & { actions?: { action: string }[]; data?: { url: string } } }[] = [];
   const self = {
     addEventListener: (type: string, fn: (e: unknown) => void) => { handlers[type] = fn; },
     clients: { matchAll: async () => (visible ? [{ visibilityState: "visible" }] : []) },
     registration: { showNotification: vi.fn(async (title: string, options: never) => { shown.push({ title, options }); }) },
+    navigator: { locks: opts.locks },
   };
   const cache = new Map<string, Response>();
-  const caches = { open: async () => ({ match: async (k: string) => cache.get(k)?.clone(), put: async (k: string, r: Response) => { cache.set(k, r); } }) };
+  const pause = () => (opts.slowCache ? new Promise((r) => setTimeout(r, 20)) : Promise.resolve());
+  const caches = { open: async () => ({ match: async (k: string) => { await pause(); return cache.get(k)?.clone(); }, put: async (k: string, r: Response) => { await pause(); cache.set(k, r); } }) };
   new Function("self", "caches", "indexedDB", "crypto", SOURCE)(self, caches, indexedDB, crypto);
   async function push(data: unknown) {
     let waited: Promise<unknown> = Promise.resolve();
@@ -33,7 +35,7 @@ function loadWorker(visible = false) {
     await waited;
     return opened;
   }
-  return { push, shown, click, cache };
+  return { push, shown, click, cache, caches };
 }
 
 const item = (over: Partial<PushItem> = {}): PushItem => ({ key: "n:abc:1", at: Date.now() + 60_000, title: "Kupić rury", body: "Hurtownia", url: "/notatka/abc", snooze: true, ...over });
@@ -163,5 +165,41 @@ describe("sw-notifications: historia zgodna z history.ts (C4)", () => {
     expect(log.map((x: { ev: string }) => x.ev)).toEqual(actions.map(notifyEventOf));
     for (let i = 0; i < NOTIFY_LOG_MAX + 5; i++) await w.click({ url: "/", src: "push" });
     expect(await w.cache.get("/__push-log")!.clone().json()).toHaveLength(NOTIFY_LOG_MAX);
+  });
+});
+
+/** Atrapa Web Locks: jedna kolejka na nazwę, wspólna dla strony i workera (`request(name, [opcje], fn)`). */
+function fakeLocks() {
+  const queues = new Map<string, Promise<unknown>>();
+  const names: string[] = [];
+  return {
+    names,
+    request: (name: string, ...rest: unknown[]) => {
+      const fn = rest.at(-1) as () => Promise<unknown>;
+      names.push(name);
+      const run = (queues.get(name) ?? Promise.resolve()).then(fn, fn);
+      queues.set(name, run.catch(() => undefined));
+      return run;
+    },
+  };
+}
+
+describe("sw-notifications: historia pod wspólną blokadą strony i workera", () => {
+  it("zapis ze strony i z workera naraz — oba wpisy zostają", async () => {
+    const locks = fakeLocks();
+    const w = loadWorker(false, { locks, slowCache: true });
+    vi.stubGlobal("caches", w.caches);
+    vi.stubGlobal("navigator", { ...navigator, locks });
+    try {
+      await Promise.all([
+        logNotify({ at: 1, src: "tab", ev: "shown", title: "Ze strony" }),
+        w.click({ url: "/", src: "push" }, "done"),
+      ]);
+      const log = await w.cache.get("/__push-log")!.clone().json();
+      expect(log.map((x: { ev: string }) => x.ev).sort()).toEqual(["done", "shown"]);
+      expect(new Set(locks.names)).toEqual(new Set([PUSH_LOG_LOCK]));
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

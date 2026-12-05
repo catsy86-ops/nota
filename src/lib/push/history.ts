@@ -6,9 +6,13 @@
  * (`public/sw-notifications.js`, te same nazwy). Bez synchronizacji i poza kopią. Tytuł to tytuł powiadomienia —
  * notatka prywatna ma w nim tylko „Przypomnienie z notatki prywatnej”; treści nie zapisujemy.
  */
+import { withExclusiveLock } from "@/lib/tabLock";
+
 const LOG_CACHE = "notki-push";
 const LOG_URL = "/__push-log";
 export const NOTIFY_LOG_MAX = 50;
+/** Nazwa blokady Web Locks wspólna z `public/sw-notifications.js`. */
+export const PUSH_LOG_LOCK = "notki-push-log";
 
 /** Skąd: powiadomienie z otwartej karty, Web Push przy zamkniętej aplikacji, alarm telefonu (APK). */
 export type NotifySource = "tab" | "push" | "alarm";
@@ -69,24 +73,24 @@ async function writeNotifyLog(list: readonly NotifyLogEntry[]): Promise<void> {
   await (await caches.open(LOG_CACHE)).put(LOG_URL, new Response(JSON.stringify(list), { headers: { "Content-Type": "application/json" } }));
 }
 
-/** Dopisuje wpisy (kolejno, żeby dwa zapisy naraz z tej strony nie zgubiły się nawzajem). */
-let queue: Promise<void> = Promise.resolve();
+/**
+ * Dopisuje wpisy pod blokadą `PUSH_LOG_LOCK` — tą samą bierze service worker, więc odczyt i zapis listy ze strony
+ * i z SW (albo z dwóch kart) się nie przeplatają i żaden wpis nie ginie.
+ */
 export function logNotify(...entries: NotifyLogEntry[]): Promise<void> {
   if (typeof caches === "undefined" || entries.length === 0) return Promise.resolve();
-  queue = queue.then(async () => {
+  return withExclusiveLock(PUSH_LOG_LOCK, async () => {
     try {
       let list = await readNotifyLog();
       for (const e of entries) list = appendNotifyLog(list, e);
       await writeNotifyLog(list);
     } catch { /* bez Cache Storage — bez historii */ }
   });
-  return queue;
 }
 
 export function clearNotifyLog(): Promise<void> {
   if (typeof caches === "undefined") return Promise.resolve();
-  queue = queue.then(async () => { try { await writeNotifyLog([]); } catch { /* bez historii */ } });
-  return queue;
+  return withExclusiveLock(PUSH_LOG_LOCK, async () => { try { await writeNotifyLog([]); } catch { /* bez historii */ } });
 }
 
 /** Akcja z identyfikatora przycisku powiadomienia (`snooze10`, `done`, `shift-done`); puste — stuknięcie. */

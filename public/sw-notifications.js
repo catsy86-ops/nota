@@ -23,7 +23,13 @@ async function pushShownList() {
 
 // C4: historia powiadomień (`src/lib/push/history.ts` — te same nazwy i kształt wpisu, najwyżej 50).
 const PUSH_LOG = "/__push-log";
+// Pod blokadą `notki-push-log` (`PUSH_LOG_LOCK`) — tą samą bierze strona, więc zapisy się nie przeplatają.
 async function logNotify(entry) {
+  const locks = self.navigator && self.navigator.locks;
+  if (locks && locks.request) return locks.request("notki-push-log", () => appendLog(entry)).catch(() => undefined);
+  return appendLog(entry);
+}
+async function appendLog(entry) {
   try {
     const cache = await caches.open(PUSH_CACHE);
     const res = await cache.match(PUSH_LOG);
