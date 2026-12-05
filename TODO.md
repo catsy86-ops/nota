@@ -5,7 +5,6 @@
 Otwarte pytania i zadania odłożone na później. Źródło: plan Praca (`docs-zrobione/plan-praca-2026-10-24.md`) i sesje z 2026-10-25.
 
 ## Do decyzji właściciela
-- **4.5 Wyszukiwanie bez polskich znaków.** Zrobione w zakresie listy kontrolnej (`StudyChecklist.tsx`). Pytań quizu nie przeszukuje; to osobna decyzja, jeśli będzie potrzebna.
 - **Widżet `/widget`.** Działa jako osobny skrót PWA „Na dziś”. Czy zostaje w tej formie?
 - **Esc w kompozytorze.** Zapisuje i zamyka (wybrany wariant). Czy wrócić do wariantu „szkic zostaje”?
 
