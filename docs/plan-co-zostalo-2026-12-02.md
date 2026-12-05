@@ -84,7 +84,6 @@ S1.8, S2.4, S4.1, S4.2, S4.9–S4.11 (`docs-zrobione/plan-security-2026-11-15.md
 |---|---|---|
 | H-6 | odłożone H5.3 z planu hydraulika | `docs-zrobione/plan-praca-hydraulik-2026-10-29.md` |
 | D-Z1 | rozstrzyga pomiar z zestawu zbieżności | `docs-zrobione/plan-zestaw-zbieznosci.md` |
-| — | widżet `/widget`; Esc w kompozytorze („zapisz i zamknij” czy „szkic zostaje”) | `TODO.md` |
 | — | nazwy plików kopii `notki-…` zamiast `hydra-…` (Ustawienia 1.4) | `docs-zrobione/plan-ustawienia-2026-10-25.md` |
 | — | Open-Meteo w Pracy (użytek zarobkowy): darmowe API jest niekomercyjne — plan płatny (klucz do ochrony jak inne sekrety) albo świadome przyjęcie ryzyka | P2.6, przegląd `security-reviewer` 2026-12-02 (W2) |
 
