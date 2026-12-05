@@ -124,7 +124,7 @@ describe("restoreSnapshotCopies", () => {
     expect(copy.vault).not.toBe(snap.notes[0].vault);
     expect(pn.peek(copy.id)).toMatchObject({ title: "SEKRET", content: "tajna treść" });
     // Po zablokowaniu i odblokowaniu treść odszyfrowuje się z dokumentu (nie tylko z pamięci podręcznej).
-    pn.lock();
+    await pn.lock();
     await pn.unlock(PW);
     await pn.ensureDecrypted(copy);
     expect(pn.isUndecryptable(copy.id)).toBe(false);
@@ -154,7 +154,7 @@ describe("restoreSnapshotCopies", () => {
     const snap = readDocState(store.encodeSyncState());
     await pn.setup(PW);
     expect(await pn.lockNote("s")).toEqual({ ok: true });
-    pn.lock();
+    await pn.lock();
     const locked = compareSnapshot(snap, store.projectNotes(), store.getVaultMeta(), false).changed[0];
     expect(locked).toMatchObject({ sealed: true, privacy: "locked" });
     await pn.unlock(PW);
@@ -165,7 +165,7 @@ describe("restoreSnapshotCopies", () => {
     const copy = store.projectNotes().find((n) => n.id !== "s")!;
     expect(copy).toMatchObject({ locked: true, title: "", content: "", labels: [] });
     expect(JSON.stringify(store.readPlainNote(copy.id) ?? {})).not.toContain("tajna");
-    pn.lock();
+    await pn.lock();
     await pn.unlock(PW);
     await pn.ensureDecrypted(copy);
     expect(pn.peek(copy.id)).toMatchObject({ title: "SEKRET", content: "tajna treść" });
