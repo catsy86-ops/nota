@@ -3,7 +3,7 @@ import { test, expect, type Page } from "@playwright/test";
 // Plan Pracy R4.2: czy zapis zdjęcia blokuje (próg p75 > 1,5 s → kolejka zdjęć w tle).
 // Przybliżenie laboratoryjne pomiaru B0.2: emulacja Pixel 7, procesor zdławiony ×4, zdjęcie 12 Mpx (JPEG ~3–5 MB)
 // jak z aparatu telefonu, a w pamięci już `PRELOAD` zdjęć. Czas = od wyboru pliku do komunikatu „Dodano zdjęcie”,
-// czyli tyle, ile człowiek czeka. Pomiar na żądanie:
+// czyli do końca zapisu; od kolejki osobno czas pierwszej odpowiedzi (komunikat „Zapisuję…”), po którym przycisk jest wolny. Pomiar na żądanie:
 // `PERF=1 npx playwright test e2e/photo-save-perf.spec.ts --project=pixel-7`.
 
 test.skip(!process.env.PERF, "pomiar tylko na żądanie (PERF=1)");
@@ -49,13 +49,19 @@ test("zapis zdjęcia 12 Mpx na zdławionym telefonie (R4.2) @mobile", async ({ p
     localStorage.setItem("kaczy.study.v1", JSON.stringify({ site: "Lipowa 5", journal: [{ id: "a", at: Date.now() - 86_400_000, kind: "ok", topic: null, text: "Podejścia", site: "Lipowa 5", checked: [], images: [] }] }));
   });
   await page.goto("/praca");
+  await page.evaluate(() => document.addEventListener("change", () => { (window as unknown as { __chg: number }).__chg = performance.now(); }, true));
   const input = page.getByTestId("site-home-photo-input");
   await expect(input).toBeAttached();
   const photos = await Promise.all([0, 1, 2].map((i) => makePhoto(page, i + 1)));
 
+  const acks: number[] = [];
   const add = async (i: number) => {
     const t0 = Date.now();
     await input.setInputFiles({ name: `zdjecie-${i}.jpg`, mimeType: "image/jpeg", buffer: photos[i % photos.length] });
+    // Od kolejki (R4.2): przycisk przyjmuje następne zdjęcie od razu, a komunikat „Zapisuję…” to pierwsza odpowiedź.
+    // Czas liczony w stronie od zdarzenia `change` (bez przesyłania pliku przez Playwright), do klatki z komunikatem.
+    await page.waitForFunction(() => [...document.querySelectorAll("[data-sonner-toast]")].some((t) => /^Zapisuję \d+ zdj/.test(t.textContent?.trim() ?? "")), null, { polling: "raf", timeout: 60_000 });
+    acks.push(await page.evaluate(() => Math.round(performance.now() - (window as unknown as { __chg: number }).__chg)));
     await expect(page.getByText("Dodano zdjęcie do budowy „Lipowa 5”").first()).toBeVisible({ timeout: 60_000 });
     const ms = Date.now() - t0;
     await page.getByText("Dodano zdjęcie do budowy „Lipowa 5”").first().waitFor({ state: "detached", timeout: 30_000 }).catch(() => {});
@@ -74,4 +80,6 @@ test("zapis zdjęcia 12 Mpx na zdławionym telefonie (R4.2) @mobile", async ({ p
   const kb = Math.round(photos[0].length / 1024);
   console.log(`R4.2 zapis zdjęcia (${kb} KB, CPU ×${CPU_RATE}, ${PRELOAD} w pamięci, ${RUNS} prób): mediana ${p(times, 50)} ms, p75 ${p(times, 75)} ms, max ${Math.max(...times)} ms`);
   console.log(`próby: ${times.join(", ")}`);
+  const a = acks.slice(PRELOAD);
+  console.log(`pierwsza odpowiedź (komunikat „Zapisuję…”): mediana ${p(a, 50)} ms, p75 ${p(a, 75)} ms`);
 });

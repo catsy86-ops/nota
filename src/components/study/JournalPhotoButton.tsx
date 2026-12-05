@@ -1,7 +1,6 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { Camera } from "lucide-react";
-import { addPhotoEntry } from "@/lib/study/photoEntry";
-import { photoEntryToast, photoSaveFailed } from "./useJournalPhotoEdits";
+import { enqueuePhoto } from "@/lib/study/photoQueue";
 
 /**
  * Pływający przycisk „Zdjęcie” na osi dziennika (P2.1): jedno stuknięcie otwiera aparat i zdjęcie
@@ -11,20 +10,7 @@ import { photoEntryToast, photoSaveFailed } from "./useJournalPhotoEdits";
  */
 export function JournalPhotoButton({ siteName, onNoSite }: { siteName: string | null; onNoSite: () => void }) {
   const input = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState(false);
-
-  async function onFile(file: File, site: string) {
-    setBusy(true);
-    try {
-      photoEntryToast(await addPhotoEntry(file, site), `Dodano zdjęcie do budowy „${site}”`);
-    } catch {
-      photoSaveFailed();
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const label = busy ? "Zapisuję zdjęcie" : siteName ? `Zdjęcie do wpisu: ${siteName}` : "Zdjęcie do nowego wpisu";
+  const label = siteName ? `Zdjęcie do wpisu: ${siteName}` : "Zdjęcie do nowego wpisu";
 
   return (
     <>
@@ -39,16 +25,15 @@ export function JournalPhotoButton({ siteName, onNoSite }: { siteName: string | 
         onChange={(e) => {
           const file = e.target.files?.[0];
           e.target.value = "";
-          if (file && siteName) void onFile(file, siteName);
+          if (file && siteName) void enqueuePhoto(file, siteName);
         }}
       />
       <button
         type="button"
-        disabled={busy}
         aria-label={label}
         title={label}
         onClick={() => (siteName ? input.current?.click() : onNoSite())}
-        className="pressable fixed right-4 bottom-[calc(env(safe-area-inset-bottom)+96px)] z-raised flex size-12 items-center justify-center rounded-full border border-border bg-card text-primary-ink shadow-elevation-2 disabled:opacity-60 coarse:h-14 coarse:w-14 md:hidden"
+        className="pressable fixed right-4 bottom-[calc(env(safe-area-inset-bottom)+96px)] z-raised flex size-12 items-center justify-center rounded-full border border-border bg-card text-primary-ink shadow-elevation-2 coarse:h-14 coarse:w-14 md:hidden"
       >
         <Camera className="size-5" aria-hidden />
       </button>

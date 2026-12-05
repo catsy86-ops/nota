@@ -68,7 +68,7 @@ Wynik Etapu 1 może zmienić kolejność Etapów 2–4.
 | Nr | Punkt | Rozmiar |
 |---|---|---|
 | R4.1 ✅ 2026-11-24 | **Tryb jednej ręki** na zakładce Budowa: wszystkie główne akcje w dolnej połowie ekranu, cele 56 px. Zmiana rozmiaru tylko tutaj i po uzgodnieniu — ogólne powiększenie `Button` na dotyku zostało cofnięte. | M |
-| R4.2 ◐ 2026-11-24 (pomiar `zdjecie-zapis` dodany; kolejka po sesji QA, próg p75 > 1,5 s) | **Kolejka zdjęć bez czekania:** zdjęcie zapisuje się od razu, miniatura i zmniejszanie w tle (Worker), z widocznym licznikiem „przetwarzam 3”. Najpierw pomiar, czy dziś blokuje. | M |
+| R4.2 ✅ 2026-12-05 (pomiar w emulacji p75 3,5 s > 1,5 s → kolejka `photoQueue.ts`; bez Workera — patrz `opis/praca.md`) | **Kolejka zdjęć bez czekania:** zdjęcie zapisuje się od razu, miniatura i zmniejszanie w tle (Worker), z widocznym licznikiem „przetwarzam 3”. Najpierw pomiar, czy dziś blokuje. | M |
 | R4.3 ✅ `67d9758b` 2026-11-15 | **Raport dnia głosem:** „Zakończ dzień” czyta podsumowanie na głos (`speechSynthesis`), żeby dało się je sprawdzić z brudnymi rękami. Do wyłączenia. | S |
 | R4.4 ✅ 2026-11-24 (też poprawka B3.7) | **Wzorce powtarzalnych budów:** „Nowa budowa z poprzedniej” (B3.7) rozszerzone o zapisane wzorce („łazienka”, „kotłownia”) z etapami i punktami. | S |
 | R4.5 | **Powiadomienia natywne** dla próby szczelności i końca dnia — po F1 z `plan-fable-2026-11-15.md`. Bez niego minutnik działa tylko przy otwartej aplikacji. | zależne |

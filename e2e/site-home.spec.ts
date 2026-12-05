@@ -162,6 +162,37 @@ test("serie zdjęć: dwa zdjęcia to jeden wpis, rozdzielenie i Cofnij @mobile",
   await expect(photoEntries).toHaveCount(1);
 });
 
+// R4.2: zdjęcie zostawione w kolejce przez zamkniętą aplikację dokańcza się przy wejściu do Pracy, bez duplikatu.
+test("kolejka zdjęć: zaległe zdjęcie z poprzedniego uruchomienia trafia do dziennika @mobile", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(async (b64) => {
+    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const file = new File([bytes], "z.png", { type: "image/png" });
+    const db = await new Promise<IDBDatabase>((ok, fail) => {
+      const req = indexedDB.open("kaczy-photo-queue");
+      req.onupgradeneeded = () => req.result.createObjectStore("photos");
+      req.onsuccess = () => ok(req.result);
+      req.onerror = () => fail(req.error);
+    });
+    await new Promise<void>((ok, fail) => {
+      const tx = db.transaction("photos", "readwrite");
+      tx.objectStore("photos").put({ file, site: "Lipowa 5", at: Date.now() - 120_000 }, `${Date.now()}-x`);
+      tx.oncomplete = () => ok();
+      tx.onerror = () => fail(tx.error);
+    });
+    db.close();
+  }, PNG_B64);
+  await page.goto("/praca");
+  await expect(page.getByText("Dodano zdjęcie do budowy „Lipowa 5”")).toBeVisible();
+  await page.getByRole("tab", { name: "Dziennik" }).click();
+  const photoEntries = page.getByTestId("study-journal").locator("[data-journal-entry]").filter({ has: page.locator("img") });
+  await expect(photoEntries).toHaveCount(1);
+  // Ponowne wejście nie dodaje zdjęcia drugi raz (kolejka jest pusta).
+  await page.reload();
+  await page.getByRole("tab", { name: "Dziennik" }).click();
+  await expect(photoEntries).toHaveCount(1);
+});
+
 // P0.4: rzadkie narzędzia schowane pod „Więcej narzędzi”, jedno stuknięcie je pokazuje.
 test("Budowa: narzędzia pod „Więcej narzędzi” @mobile", async ({ page }) => {
   await page.goto("/praca");

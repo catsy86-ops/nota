@@ -1,0 +1,148 @@
+/**
+ * Kolejka zdjęć z budowy (plan Pracy R4.2). Pomiar w emulacji telefonu (`e2e/photo-save-perf.spec.ts`): zmniejszenie
+ * zdjęcia 12 Mpx i zapis trwały p75 3,5 s, a przycisk „Zdjęcie” był przez ten czas zablokowany. Teraz wybrany plik
+ * trafia od razu (bez zmniejszania) do osobnej bazy `kaczy-photo-queue`, a zmniejszenie, zapis w magazynie obrazów
+ * i wpis w dzienniku idą w tle, jedno zdjęcie po drugim. Licznik (drugi argument `setPhotoQueueReporter`) pokazuje, ile czeka.
+ *
+ * Kształt danych dziennika się nie zmienia: wpis powstaje dopiero z gotowym kluczem obrazu, jak wcześniej.
+ * Zamknięcie aplikacji w trakcie nie gubi zdjęcia — `resumePhotoQueue` dokańcza zaległe przy wejściu do Pracy;
+ * wpis, który zdążył powstać przed przerwą, nie dubluje się (`once` w `attachPhotoEntry`).
+ */
+import { createStore, del as idbDel, entries as idbEntries, get as idbGet, set as idbSet, type UseStore } from "idb-keyval";
+import { logDiag } from "@/lib/diagnostics";
+import { setSite } from "@/lib/study/store";
+import { attachPhotoEntry, storePhoto, type PhotoEntryResult } from "./photoEntry";
+
+export interface QueuedPhoto {
+  file: Blob;
+  site: string;
+  stage?: string;
+  caption?: string;
+  /** Komunikat po udanym zapisie; bez niego „Dodano zdjęcie do budowy „…””. */
+  ok?: string;
+  /** Moment wybrania zdjęcia; kolejność przetwarzania po ponownym uruchomieniu. */
+  at: number;
+}
+
+/** Wynik jednego zdjęcia z kolejki; `error` = wyjątek zapisu (brak miejsca, baza zamknięta). */
+export type QueueOutcome = PhotoEntryResult | "error";
+type Report = (outcome: QueueOutcome, item: QueuedPhoto) => void;
+type CountListener = (pending: number) => void;
+
+const LOCK = "notki-photo-queue";
+/** Ponowienie nie bierze świeżych zdjęć: mogą być w toku w innej, otwartej karcie (ta pokaże ich wynik). */
+const RESUME_MIN_AGE_MS = 60_000;
+let db: UseStore | null = null;
+const store = () => (db ??= createStore("kaczy-photo-queue", "photos"));
+
+let count = 0;
+let onCount: CountListener = () => {};
+const bump = (d: number) => {
+  count = Math.max(0, count + d);
+  onCount(count);
+};
+/** Klucze już przyjęte w tej karcie: ponowienie przy wejściu do Pracy nie bierze ich drugi raz. */
+const taken = new Set<string>();
+let chain: Promise<void> = Promise.resolve();
+let report: Report = () => {};
+
+/**
+ * Kto pokazuje wyniki (komunikat „Dodano zdjęcie…”) i licznik („Zapisuję 2 zdjęcia…”). Ustawiany raz przez widok
+ * Pracy; zostaje po wyjściu z niej, więc zdjęcie dokończone na innym ekranie też ma komunikat, a licznik znika.
+ * Wszystkie przyciski zdjęcia są w Pracy, więc nic nie trafia do kolejki przed ustawieniem.
+ */
+export function setPhotoQueueReporter(fn: Report, count?: CountListener): void {
+  report = fn;
+  if (count) onCount = count;
+}
+
+/** Jedno zdjęcie naraz, także między kartami (`navigator.locks`); bez blokady — kolejka obietnic w module. */
+function run(key: string, item: QueuedPhoto, persisted: boolean, resumed: boolean): void {
+  taken.add(key);
+  bump(1);
+  chain = chain.then(async () => {
+    const work = async (): Promise<QueueOutcome | null> => {
+      // Druga karta mogła już to zdjęcie dokończyć (obie ponawiają kolejkę przy wejściu do Pracy).
+      if (persisted && (await idbGet(key, store()).catch(() => item)) === undefined) return null;
+      let outcome: QueueOutcome;
+      try {
+        const ref = await storePhoto(item.file);
+        outcome = ref ? attachPhotoEntry(ref, item.site, { stage: item.stage, caption: item.caption, at: item.at, once: resumed }) : "too-big";
+      } catch (err) {
+        logDiag("error", "photoQueue", "cannot save photo", err);
+        outcome = "error";
+      }
+      // Błąd zapisu zostawia plik w kolejce — następne wejście do Pracy spróbuje znowu (też w tej karcie: klucz
+      // wraca do puli ponowienia). Zdjęcie za duże odpada.
+      if (outcome === "error") taken.delete(key);
+      else if (persisted) await idbDel(key, store()).catch(() => {});
+      return outcome;
+    };
+    const outcome = typeof navigator !== "undefined" && navigator.locks ? await navigator.locks.request(LOCK, work) : await work();
+    bump(-1);
+    if (outcome) report(outcome, item);
+  });
+}
+
+/**
+ * Przyjmuje zdjęcie do kolejki i wraca od razu po zapisie pliku (bez zmniejszania). Gdy baza kolejki nie działa
+ * (tryb prywatny, brak miejsca), zdjęcie i tak przechodzi przez kolejkę, tylko bez ochrony przed zamknięciem.
+ */
+export async function enqueuePhoto(file: File, site: string, extra: { stage?: string; caption?: string; ok?: string } = {}): Promise<void> {
+  const item: QueuedPhoto = { file, site, at: Date.now() };
+  if (extra.stage) item.stage = extra.stage;
+  if (extra.caption) item.caption = extra.caption;
+  if (extra.ok) item.ok = extra.ok;
+  const key = `${item.at}-${crypto.randomUUID()}`;
+  let persisted = true;
+  try {
+    await idbSet(key, item, store());
+  } catch (err) {
+    logDiag("warn", "photoQueue", "queue db unavailable", err);
+    persisted = false;
+  }
+  // Bieżąca budowa od razu, przy stuknięciu — jak dawniej po zapisie; zapis w tle już jej nie przestawia.
+  setSite(site);
+  run(key, item, persisted, false);
+}
+
+function isQueued(v: unknown): v is QueuedPhoto {
+  const o = v as Partial<QueuedPhoto> | null;
+  // Bez `instanceof Blob`: w testach (jsdom) baza oddaje Blob z innego świata. Wystarczy, że ma rozmiar.
+  return !!o && typeof o.file === "object" && o.file !== null && typeof o.file.size === "number" && typeof o.site === "string" && o.site.length > 0 && typeof o.at === "number";
+}
+
+/** Dokańcza zdjęcia zostawione przez zamkniętą aplikację. Bezpieczne do wielokrotnego wołania. */
+export async function resumePhotoQueue(): Promise<number> {
+  let rows: [IDBValidKey, unknown][];
+  try {
+    rows = await idbEntries(store());
+  } catch {
+    return 0;
+  }
+  const todo = rows
+    .filter(([k, v]) => typeof k === "string" && !taken.has(k) && !(Date.now() - ((v as QueuedPhoto)?.at ?? 0) < RESUME_MIN_AGE_MS))
+    .sort(([, a], [, b]) => ((a as QueuedPhoto)?.at ?? 0) - ((b as QueuedPhoto)?.at ?? 0));
+  let n = 0;
+  for (const [k, v] of todo) {
+    const key = k as string;
+    if (!isQueued(v)) { await idbDel(key, store()).catch(() => {}); continue; }
+    run(key, v, true, true);
+    n += 1;
+  }
+  return n;
+}
+
+/** Czeka, aż kolejka tej karty się opróżni (testy, „Zakończ dzień”). */
+export function photoQueueIdle(): Promise<void> {
+  return chain;
+}
+
+export function resetPhotoQueueForTests(): void {
+  count = 0;
+  taken.clear();
+  chain = Promise.resolve();
+  report = () => {};
+  onCount = () => {};
+  db = null;
+}

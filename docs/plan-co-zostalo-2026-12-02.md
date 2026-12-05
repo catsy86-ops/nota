@@ -67,7 +67,7 @@ Pliki referencyjne (nie plany): `adr.md`, `dane-*.md`, `GOTCHAS.md`, `komponenty
 | D-K3 i F-11 u księgowej | E2.x |
 | Klucz podpisu, instalacja APK i próba (`docs/plan-apk-2026-12-04.md` §2.1, §4–§5): alarmy, Health Connect (C5.1), etykieta ze zdjęcia (C4.5) | zamknięcie ADR-8 „niesprawdzone”, C5.1, C4.5, toru A planu powiadomień |
 | Test z dwoma znajomymi (P5.3) | kolejność P2–P4 |
-| Liczby z pomiarów B0.2/B0.3 i z licznika użycia (R1.3) — liczniki uzupełnione 2026-12-05; R4.2 zmierzone w emulacji (p75 3,5 s > 1,5 s, `e2e/photo-save-perf.spec.ts`) | R2.3 (schowanie nieużywanych — po tygodniu licznika), R4.2 (kolejka zdjęć — próg przekroczony w emulacji) |
+| Liczby z pomiarów B0.2/B0.3 i z licznika użycia (R1.3) — liczniki uzupełnione 2026-12-05; R4.2 zmierzone w emulacji (p75 3,5 s > 1,5 s, `e2e/photo-save-perf.spec.ts`) | R2.3 (schowanie nieużywanych — po tygodniu licznika), R4.2 ✅ 2026-12-05 (kolejka zdjęć zrobiona po przekroczeniu progu w emulacji) |
 | Stały wyjątek dla `localhost` w Avast i Malwarebytes | e2e przy `--workers=3` |
 | Odpowiedź: co znaczyło „my.3 ok” | — |
 | Prawdziwy plik DWG | QA analizatora planów |

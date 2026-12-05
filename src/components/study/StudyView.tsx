@@ -40,6 +40,9 @@ import { StudyBoard } from "./StudyBoard";
 import { StudyChecklist } from "./StudyChecklist";
 import { StudyJournal } from "./StudyJournal";
 import { PressureRunWatcher } from "./PressureRunWatcher";
+import { photoEntryToast, photoSaveFailed } from "./useJournalPhotoEdits";
+import { resumePhotoQueue, setPhotoQueueReporter } from "@/lib/study/photoQueue";
+import { toast } from "sonner";
 
 /**
  * Pasek opanowania (nowy plan 3.5): jeden odcinek na moduł zamiast 18 kwadracików.
@@ -143,7 +146,11 @@ function StudyTools({ onStats, className }: { onStats?: () => void; className?: 
   );
 }
 
+/** Jeden komunikat z licznikiem kolejki zdjęć (R4.2), aktualizowany w miejscu. */
+const PHOTO_QUEUE_TOAST = "photo-queue";
+
 /** Dział „Praca” (dawniej „Nauka”): quiz, tablica tematów, lista do nauki z materiałów G-HEAT, dziennik i Plany. */
+
 export default function StudyView() {
   // Do wczytania dokumentu szkielet o kształcie widoku, a nie pusty ekran — pusta Nauka mignęłaby zerami (§8 D3).
   return useStudyReady() ? <><StudyScreen /><WeatherFill /></> : <StudySkeleton />;
@@ -171,6 +178,20 @@ function StudyScreen() {
   // Tylko przy przejściu z „plans” na inną zakładkę: link `?analiza=` przy wejściu ma najpierw otworzyć Plany.
   const prevTab = useRef(tab);
   useEffect(() => { startPerfProbe(); }, []);
+  // R4.2: wyniki kolejki zdjęć jako komunikaty; zdjęcia zostawione przez zamkniętą aplikację dokańczają się tutaj.
+  useEffect(() => {
+    setPhotoQueueReporter(
+      (outcome, item) => {
+        if (outcome === "error") photoSaveFailed();
+        else photoEntryToast(outcome, item.ok ?? `Dodano zdjęcie do budowy „${item.site}”`);
+      },
+      (n) => {
+        if (n > 0) toast.loading(`Zapisuję ${n} ${pluralPl(n, ["zdjęcie", "zdjęcia", "zdjęć"])}…`, { id: PHOTO_QUEUE_TOAST });
+        else toast.dismiss(PHOTO_QUEUE_TOAST);
+      },
+    );
+    void resumePhotoQueue();
+  }, []);
   useEffect(() => { const done = measureSpan(`zakladka-${tab}`); trackUse(`zakladka-${tab}`); done(); }, [tab]);
   useEffect(() => {
     const left = prevTab.current === "plans" && tab !== "plans";

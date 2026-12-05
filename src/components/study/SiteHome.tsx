@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { cardVariant } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { haptic } from "@/lib/haptics";
-import { addPhotoEntry } from "@/lib/study/photoEntry";
+import { enqueuePhoto } from "@/lib/study/photoQueue";
 import { requestVoiceOnOpen, openJournalSheet } from "@/lib/study/entrySheet";
 import { findSiteByName, type SiteInfo } from "@/lib/study/sites";
 import { activeSitesByRecency } from "@/lib/study/siteRecency";
@@ -15,7 +15,6 @@ import { setSite, useSiteDirectory, useStudy } from "@/lib/study/store";
 import { readUsage, trackUse } from "@/lib/study/usage";
 import { dismissOneHandOffer, setOneHand, shouldOfferOneHand, useOneHand, useOneHandOffered } from "@/lib/study/oneHandPrefs";
 import { IS_TOUCH } from "@/lib/platform";
-import { photoEntryToast, photoSaveFailed } from "./useJournalPhotoEdits";
 import { SitePlan } from "./SitePlan";
 import { SiteShortagesPanel } from "./SiteShortagesPanel";
 import { isDemoSite } from "@/lib/study/demoSite";
@@ -141,17 +140,11 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
   }
   const select = (s: SiteInfo) => { setPicked(s.id); setSite(s.name); haptic("tap"); };
 
-  async function onFile(file: File) {
+  // R4.2: zdjęcie idzie do kolejki i przycisk od razu przyjmuje następne; komunikat pokazuje widok Pracy.
+  function onFile(file: File) {
     if (!current) return;
-    setBusy(true);
-    try {
-      trackUse("zdjecie-budowa");
-      photoEntryToast(await addPhotoEntry(file, current.name), `Dodano zdjęcie do budowy „${current.name}”`);
-    } catch {
-      photoSaveFailed();
-    } finally {
-      setBusy(false);
-    }
+    trackUse("zdjecie-budowa");
+    void enqueuePhoto(file, current.name);
   }
 
   function voice() {
@@ -252,7 +245,7 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
       )}
 
       <div className="space-y-1.5" {...at(7)}>
-        <Button type="button" size="lg" onClick={runMain} disabled={busy && main.kind === "photo"} className={cn("h-auto min-h-14 w-full justify-start gap-3 px-4 py-3 text-base", oneHand && "min-h-16")} data-testid="site-home-main" data-kind={main.kind}>
+        <Button type="button" size="lg" onClick={runMain} className={cn("h-auto min-h-14 w-full justify-start gap-3 px-4 py-3 text-base", oneHand && "min-h-16")} data-testid="site-home-main" data-kind={main.kind}>
           <MainIcon className="size-5 shrink-0" aria-hidden />
           <span className="min-w-0 truncate">{main.label}</span>
         </Button>
@@ -280,10 +273,10 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
           tabIndex={-1}
           aria-hidden
           data-testid="site-home-photo-input"
-          onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void onFile(f); }}
+          onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) onFile(f); }}
         />
-        <button type="button" disabled={busy} onClick={() => input.current?.click()} className={TILE} data-testid="site-home-photo">
-          <Camera className="size-6 text-primary-ink" aria-hidden />{busy ? "Zapisuję…" : "Zdjęcie"}
+        <button type="button" onClick={() => input.current?.click()} className={TILE} data-testid="site-home-photo">
+          <Camera className="size-6 text-primary-ink" aria-hidden />Zdjęcie
         </button>
         <button type="button" onClick={voice} className={TILE} data-testid="site-home-voice">
           <Mic className="size-6 text-primary-ink" aria-hidden />Wpis głosem

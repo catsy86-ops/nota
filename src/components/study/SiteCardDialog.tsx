@@ -13,8 +13,7 @@ import { useShifts } from "@/lib/shifts";
 import { pluralPl } from "@/lib/plural";
 import { saveSiteCard, useSiteDirectory, useStudy } from "@/lib/study/store";
 import { proposeClient } from "@/lib/clients/siteClient";
-import { addPhotoEntry as saveSitePhoto } from "@/lib/study/photoEntry";
-import { photoSaveFailed } from "@/components/study/useJournalPhotoEdits";
+import { enqueuePhoto } from "@/lib/study/photoQueue";
 import { findSiteByName } from "@/lib/study/sites";
 import { entriesPl, problemsPl } from "@/lib/study/journalView";
 import { periodLabel, dayKeyOf, workOn } from "@/lib/study/report";
@@ -183,21 +182,8 @@ export function SiteCardDialog({
   // B2: zdjęcie jednym stuknięciem — nowy wpis tej budowy z samym zdjęciem (bez tekstu i etapu).
   const photoInput = useRef<HTMLInputElement>(null);
   const pickPhoto = () => photoInput.current?.click();
-  const [photoBusy, setPhotoBusy] = useState(false);
-  async function addPhotoEntry(file: File) {
-    if (!site) return;
-    setPhotoBusy(true);
-    try {
-      const result = await saveSitePhoto(file, site.name);
-      if (result === "too-big") { toast.error("Nie udało się zmniejszyć zdjęcia do 2 MB"); return; }
-      if (result === "failed") { toast.error("Nie zapisano zdjęcia"); return; }
-      haptic("tap");
-      toast.success("Dodano zdjęcie jako wpis budowy");
-    } catch {
-      photoSaveFailed();
-    } finally {
-      setPhotoBusy(false);
-    }
+  function onPhoto(file: File) {
+    if (site) void enqueuePhoto(file, site.name, { ok: "Dodano zdjęcie jako wpis budowy" });
   }
 
   /** Formularz z błędem nie da się zapisać — zamknięcie po cichu zgubiłoby wpisane dane, więc pytamy (audyt, UI #8). */
@@ -342,13 +328,13 @@ export function SiteCardDialog({
 
             <div className="space-y-3 px-5 pt-4">
               {/* B2: zdjęcie obok „Wpis tutaj”, nie na dole karty — pod panelami na telefonie nikt go nie szuka. */}
-              <input ref={photoInput} type="file" accept="image/*" capture="environment" className="hidden" tabIndex={-1} aria-hidden onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void addPhotoEntry(file); }} />
+              <input ref={photoInput} type="file" accept="image/*" capture="environment" className="hidden" tabIndex={-1} aria-hidden onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) onPhoto(file); }} />
               <div className="flex gap-2 max-sm:hidden">
                 <Button onClick={() => leaveTo(onNewEntry)} className="min-w-0 flex-1 coarse:h-11">
                   <Plus className="mr-1.5 size-4" aria-hidden />Wpis tutaj
                 </Button>
-                <Button variant="outline" onClick={() => photoInput.current?.click()} disabled={photoBusy} aria-label={photoBusy ? "Zapisuję zdjęcie" : "Zdjęcie do wpisu"} className="shrink-0 coarse:h-11">
-                  <Camera className="size-4" aria-hidden />{photoBusy ? "…" : <span className="max-[380px]:sr-only">Zdjęcie</span>}
+                <Button variant="outline" onClick={() => photoInput.current?.click()} aria-label="Zdjęcie do wpisu" className="shrink-0 coarse:h-11">
+                  <Camera className="size-4" aria-hidden /><span className="max-[380px]:sr-only">Zdjęcie</span>
                 </Button>
               </div>
               {/* Najczęstsze skróty zostają nad segmentami: wpisy tej budowy i raport dla szefa. */}
@@ -565,7 +551,7 @@ export function SiteCardDialog({
             <div className="sticky bottom-0 z-raised grid grid-cols-4 gap-1.5 border-t border-border bg-background px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:hidden" data-testid="site-thumb-bar">
               {/* Cztery przyciski wprost, nie przez tablicę z `.map`: React Compiler brał funkcje czytające refy w tablicy za odczyt w renderze. */}
               <ThumbButton label="Wpis tutaj" icon={Plus} primary onClick={() => leaveTo(onNewEntry)} />
-              <ThumbButton label={photoBusy ? "Zapisuję…" : "Zdjęcie"} aria={photoBusy ? "Zapisuję zdjęcie" : "Zdjęcie do wpisu"} icon={Camera} disabled={photoBusy} onClick={pickPhoto} />
+              <ThumbButton label="Zdjęcie" aria="Zdjęcie do wpisu" icon={Camera} onClick={pickPhoto} />
               <ThumbButton label="Brak" aria="Dodaj brak materiału" icon={PackageX} onClick={addShortageHere} />
               <ThumbButton label="Godziny" aria="Wpisz godziny" icon={Clock} onClick={() => setHoursOpen(true)} />
             </div>
