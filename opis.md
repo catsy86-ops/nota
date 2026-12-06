@@ -253,6 +253,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Praca — jakość planu Budowa i Dziennik (P5.1, P5.2, P5.5, 2026-12-03)
 - Praca — „Funkcje próbne” we wpisie (R2.4 planu Praca 2026-11-15, 2026-12-03)
 - Praca — poprawki z przejścia po ekranach na 390 px (2026-12-06)
+- Praca — Nauka do ukrycia (D-2 / W2.4 planu „Praca w pracy”, 2026-12-06)
 
 ### Osobiste: Ćwiczenia, Długi, Skarbiec — [`docs/opis/osobiste.md`](docs/opis/osobiste.md)
 

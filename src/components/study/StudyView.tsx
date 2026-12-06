@@ -34,7 +34,7 @@ import { loadPlansView, preloadView } from "@/lib/viewPreload";
 import { PLAN_PARAM } from "@/lib/plans/planParam";
 import { useDayClock } from "@/lib/dayClock";
 import { MOBILE_QUERY } from "@/hooks/use-mobile";
-import { CLIENT_PARAM, CLIENTS_TAB_VALUE, LEARN_TABS, PLANS_TAB_VALUE, readStudyTab, STUDY_TAB_PARAM, studyTabGroup, writeStudyTab } from "@/lib/study/tab";
+import { CLIENT_PARAM, CLIENTS_TAB_VALUE, LEARN_TABS, PLANS_TAB_VALUE, readStudyTab, STUDY_TAB_PARAM, studyTabGroup, useLearnShown, writeStudyTab } from "@/lib/study/tab";
 import { QuizPanel, type QuizScope } from "./QuizPanel";
 import { StudyBoard } from "./StudyBoard";
 import { StudyChecklist } from "./StudyChecklist";
@@ -160,9 +160,11 @@ function StudyScreen() {
   // Zapamiętana zakładka; bez zapisu telefon zaczyna od Dziennika (`lib/study/tab.ts`).
   const hiddenViews = useHiddenViews();
   const plansShown = isViewShown(hiddenViews, "plans");
+  const learnShown = useLearnShown();
   const [storedTab, setTabState] = useState<string>(() => readStudyTab(window.matchMedia?.(MOBILE_QUERY).matches ?? false));
-  // Ukryte Plany (Ustawienia → widoki) chowają zakładkę; zapamiętana zakładka „plans” wraca wtedy do Quizu.
-  const tab = storedTab === "plans" && !plansShown ? "quiz" : storedTab;
+  // Ukryte Plany albo Nauka (Ustawienia → Układ) chowają zakładkę; zapamiętana ukryta zakładka wraca do Quizu albo Budowy.
+  const visible = (t: string) => (t === "plans" ? plansShown : LEARN_TABS.includes(t) ? learnShown : true);
+  const tab = visible(storedTab) ? storedTab : learnShown ? "quiz" : "site";
   const location = useLocation();
   const navigate = useNavigate();
   const setTab = (t: string) => { setTabState(t); writeStudyTab(t); };
@@ -337,7 +339,7 @@ function StudyScreen() {
       {/* Budowa i Plany bez paska nauki: na Budowie od razu bieżąca budowa, narzędzia są pod nią. */}
       {tab === "plans" || tab === "site" || tab === "clients" ? null : tab === "journal" ? (
         <header className="flex flex-wrap items-center gap-x-3 gap-y-2" data-study-header="compact">
-          <button
+          {learnShown && <button
             type="button"
             onClick={() => setTab("board")}
             className="pressable inline-flex items-baseline rounded-full px-2 py-1 text-sm text-muted-foreground hover:bg-muted hover:text-foreground coarse:min-h-11 coarse:items-center"
@@ -346,8 +348,8 @@ function StudyScreen() {
             <span className="font-mono font-semibold tabular-nums text-primary-ink" data-testid="mastery-count">{masteredCount}</span>
             <span className="font-mono tabular-nums">/{TOPICS.length}</span>
             <span className="ml-1 text-xs">tematów</span>
-          </button>
-          <DueTodayChip onClick={() => { changeScope({ kind: "due" }); setTab("quiz"); }} />
+          </button>}
+          {learnShown && <DueTodayChip onClick={() => { changeScope({ kind: "due" }); setTab("quiz"); }} />}
           <StudyTools onStats={() => setStatsOpen(true)} className="ml-auto" />
           <StudyStatsDialog open={statsOpen} onOpenChange={setStatsOpen} onPractice={() => { setStatsOpen(false); changeScope({ kind: "all" }); setTab("quiz"); }} />
         </header>
@@ -374,7 +376,7 @@ function StudyScreen() {
           {plansShown && (
             <TabsTrigger value="plans" onPointerDown={() => preloadView("plans")} onFocus={() => preloadView("plans")} className={TAB}>Plany</TabsTrigger>
           )}
-          <TabsTrigger value="learn" className={TAB}>Nauka</TabsTrigger>
+          {learnShown && <TabsTrigger value="learn" className={TAB}>Nauka</TabsTrigger>}
         </TabsList>
         {/*
           B5.3: zakładki zostają zamontowane w `<Activity>` — ukryta zakładka zachowuje stan i przewinięcie, a jej efekty
@@ -408,6 +410,7 @@ function StudyScreen() {
           </TabsContent>
         )}
         {/* forceMount + Activity: runda quizu w toku nie ginie po zajrzeniu do Dziennika ani Budowy, a ukryta Nauka nie liczy się w tle. */}
+        {learnShown && (
         <TabsContent value="learn" forceMount className="mt-4 data-[state=inactive]:hidden">
           <Activity mode={group === "learn" ? "visible" : "hidden"}>
           <Tabs value={LEARN_TABS.includes(tab) ? tab : lastLearn} onValueChange={setTab}>
@@ -424,6 +427,7 @@ function StudyScreen() {
           </Tabs>
           </Activity>
         </TabsContent>
+        )}
       </Tabs>
     </div>
   );

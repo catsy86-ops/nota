@@ -1,4 +1,5 @@
 import { PRACA } from "@/lib/storage/names";
+import { createPersistedStore } from "@/lib/persistedStore";
 /**
  * Zapamiętana zakładka działu Praca (na tym urządzeniu — telefon i komputer
  * służą do czego innego). Bez zapisu: telefon zaczyna od „Budowy” (bieżąca budowa i trzy duże
@@ -46,3 +47,13 @@ export function writeStudyTab(tab: string): void {
     /* bez zapisu — następnym razem domyślna */
   }
 }
+
+/**
+ * D-2 (`docs/plan-praca-w-pracy-2026-12-06.md`, W2.4): Nauka do ukrycia jak Plany — kto używa Pracy tylko na budowie,
+ * ma trzy–cztery zakładki mieszczące się na telefonie. Ukryta Nauka chowa też licznik tematów w Dzienniku i powtórki
+ * na Dziś; postęp i pytania zostają. Domyślnie widoczna. Zapis na tym urządzeniu.
+ */
+export const learnShownStore = createPersistedStore<boolean>(PRACA.learnShown, true, {
+  merge: (defaults, stored) => (typeof stored === "boolean" ? stored : defaults),
+});
+export const useLearnShown = () => learnShownStore.use();

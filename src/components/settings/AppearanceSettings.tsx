@@ -38,6 +38,7 @@ import { BASE_SORTS } from "@/lib/sortOptions";
 import { HIDEABLE_VIEWS, setViewHidden, useHiddenViews, type HideableView } from "@/lib/hiddenViews";
 import { setBottomSlot, useBottomSlot, type BottomSlotView } from "@/lib/bottomSlot";
 import { startViewStore, useStartView, type StartView } from "@/lib/startView";
+import { learnShownStore, useLearnShown } from "@/lib/study/tab";
 
 const START_VIEW_OPTIONS: { value: StartView; label: string; Icon: typeof Bell }[] = [
   { value: "notes", label: "Notatki", Icon: StickyNote },
@@ -182,6 +183,7 @@ export function AppearanceSettings() {
   const todayCards = useTodayCards();
   const bottomSlot = useBottomSlot();
   const startView = useStartView();
+  const learnShown = useLearnShown();
   const siteMode = useSiteMode();
   const appFont = useAppFont();
   const backdrop = useBackdrop();
@@ -374,6 +376,8 @@ export function AppearanceSettings() {
           {HIDEABLE_VIEWS.map((v) => (
             <ToggleRow key={v} label={HIDEABLE_LABELS[v]} desc={hiddenViews.includes(v) ? "Ukryty" : "Widoczny"} checked={!hiddenViews.includes(v)} onCheck={(on) => setViewHidden(v, !on)} />
           ))}
+          {/* D-2: Nauka to zakładka Pracy, nie dział — osobny przełącznik; chowa też licznik tematów i powtórki na Dziś. */}
+          <ToggleRow label="Nauka (zakładka Pracy)" desc={learnShown ? "Widoczna" : "Ukryta — postęp i pytania zostają"} checked={learnShown} onCheck={(on) => learnShownStore.set(on)} />
         </Section>
 
         <Section title="Otwieraj na" description="Dział po otwarciu aplikacji z ikony. „Ostatni” — ten, w którym skończyłeś. Linki i skróty prowadzą tam, dokąd wskazują.">

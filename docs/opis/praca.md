@@ -1694,3 +1694,17 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 **Testy.** `e2e/site-shortages.spec.ts` (nowy napis licznika), `e2e/author.spec.ts` (autor przy rodzaju wpisu), `src/lib/study/demoSite.test.ts` (wpisy przykładu bez raportu dnia), `src/lib/study/points.test.ts` („podłączenia punktu”), `e2e/site-hours.spec.ts` (nowe nazwy przycisku godzin); e2e `site-home`, `site-stages`, `site-card-mobile`, `site-sections`, `entry-check`, `study`, `touch-targets`, `workday`, `journal-weeks` zielone.
 
 **Commit.** `f281208b` i `9a85c484`, 2026-12-06.
+
+## Praca — Nauka do ukrycia (D-2 / W2.4 planu „Praca w pracy”, 2026-12-06)
+
+**Co robi.** Ustawienia → Wygląd → Układ → „Działy na pasku” ma przełącznik „Nauka (zakładka Pracy)”, domyślnie włączony. Wyłączony chowa zakładkę Nauka, licznik „N/18 tematów” i „Na dziś” w nagłówku Dziennika oraz kartę „Powtórki na dziś” na Dziś. Postęp, pytania i powtórki zostają w danych. Razem z ukrytymi Planami pasek Pracy ma trzy zakładki (Budowa, Dziennik, Klienci) i mieści się na 390 px.
+
+**Gdzie jest.** `src/lib/study/tab.ts` (`learnShownStore`, `useLearnShown`), `src/components/study/StudyView.tsx` (`visible`, warunkowa zakładka i treść Nauki, nagłówek Dziennika), `src/components/review/TodayStudyCard.tsx` (sprawdzenie w leniwie ładowanej karcie — nic nie dochodzi do paczki startowej), `src/components/settings/AppearanceSettings.tsx`.
+
+**Jak działa.** Nauka to zakładka, nie dział (`View`), więc nie weszła do `HIDEABLE_VIEWS` — ma własny klucz. Zapamiętana zakładka nauki (`quiz`, `board`, `list`) przy ukrytej Nauce wraca do Budowy; ukryte Plany wracają do Quizu, a gdy i Nauka jest ukryta — do Budowy. Linki `?powtorka=1` i z tematu prowadzą wtedy na Budowę.
+
+**Dane.** Klucz `kaczy.study.learnShown.v1` (boolean, na tym urządzeniu, poza kopią), w `docs/dane-spisy.md`.
+
+**Testy.** `src/lib/study/learnShown.test.ts`, `e2e/study-learn-hidden.spec.ts`.
+
+**Commit.** zobacz `git log` z 2026-12-06 („Praca: Nauka do ukrycia”).

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { pluralPl } from "@/lib/plural";
 import { useStudy, dueToday } from "@/lib/study/store";
 import { useStudyReady } from "@/lib/study/data";
+import { useLearnShown } from "@/lib/study/tab";
 
 /** Parametr adresu: `/praca?powtorka=1` otwiera quiz od razu w trybie „Na dziś”. */
 export const STUDY_DUE_PARAM = "powtorka";
@@ -31,6 +32,8 @@ export function TodayStudyCardView({ due, onPractice }: { due: number; onPractic
 export function TodayStudyCard({ onPractice }: { onPractice: () => void }) {
   const ready = useStudyReady();
   const study = useStudy();
-  if (!ready) return null;
+  // D-2: ukryta Nauka (Ustawienia → Układ) chowa też powtórki na Dziś.
+  const learnShown = useLearnShown();
+  if (!ready || !learnShown) return null;
   return <TodayStudyCardView due={dueToday(study).length} onPractice={onPractice} />;
 }
