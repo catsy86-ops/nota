@@ -1851,4 +1851,4 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Testy.** `src/lib/study/entryCheck.test.ts` („runningPresence (Q2)”), `e2e/site-home.spec.ts` (Q2), `e2e/journal-context-site.spec.ts` (Q3), `e2e/site-plan.spec.ts` (Q4).
 
-**Commit.** (uzupełnić), 2026-12-06.
+**Commit.** `ab88f392`, 2026-12-06.
