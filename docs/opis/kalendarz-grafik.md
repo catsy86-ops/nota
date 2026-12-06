@@ -332,4 +332,4 @@ Dział opisany w jednym miejscu. Kalendarz pokazuje terminy przypomnień (`remin
 
 **Testy.** `src/components/calendar/MonthAgenda.test.tsx`, `e2e/reminders-calendar.spec.ts` („telefon: panel dnia podaje nazwę święta”, zegar 10.12.2026), `e2e/calendar-agenda.spec.ts`, pozostałe `e2e/calendar-*.spec.ts`, `e2e/ics-import.spec.ts`, a11y kalendarza.
 
-**Commit.** zobacz `git log` z 2026-12-06 („Kalendarz: nazwy świąt”).
+**Commit.** `d74ead7a`, 2026-12-06.
