@@ -31,7 +31,7 @@ interface HistoryProps {
   /** Wszystkie wpisy — podpowiedzi osób w edycji (1.5). */
   people: DebtEntry[];
   hidden: boolean;
-  /** 2.1: „+ Wpis z {imię}” — formularz z tą osobą. */
+  /** 2.1: „+ Nowy wpis: {imię}” — formularz z tą osobą. */
   onNewEntry?: (name: string) => void;
   /** 3.1: wszystkie osoby (do „Połącz z…”) i zmiana klucza otwartej osoby po zmianie nazwy. */
   others?: PersonDebts[];
@@ -146,7 +146,8 @@ function PersonHistory({ person, onDone, reminders, addReminderNote, people, hid
       {onNewEntry && (
         <Button variant="outline" className="mt-2 w-full h-11 gap-2" onClick={() => onNewEntry(person.name)}>
           <Plus className="size-4" aria-hidden />
-          Wpis z {person.name}
+          {/* Mianownik: „Wpis z Marek” było błędem odmiany, a imion nie odmieniamy automatycznie. */}
+          Nowy wpis: {person.name}
         </Button>
       )}
 

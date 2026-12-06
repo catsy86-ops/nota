@@ -530,7 +530,8 @@ Prośba właściciela: „W ustawieniach napraw i dopracuj, rozbuduj szukaj nota
 **Gdzie jest.** `src/lib/scrollBehavior.ts` (`scrollToStartWithin`), `src/components/SettingsDialog.tsx`, `src/components/settings/AppearanceSettings.tsx` i `GeneralSettings.tsx` (`jumpTo`), `src/components/settings/PricingManager.tsx`, `src/components/AboutPanel.tsx`.
 
 **Ograniczenia i pułapki.**
-- „Co nowego” (`src/content/changelog.ts`) stało na 2026.10.26. Na prośbę właściciela dopisany wpis `2026.12.06` (pięć punktów: Praca ×2, powiadomienia, pliki w notatkach prywatnych, nowe style) i podbite `APP_VERSION`. `e2e/whats-new.spec.ts` czyta numer z `APP_VERSION`, więc kolejne wydanie nie wymaga zmiany testu.
+- „Co nowego” (`src/content/changelog.ts`) stało na 2026.10.26. Na prośbę właściciela dopisany wpis `2026.12.06` (pięć punktów: Praca ×2, powiadomienia, pliki w notatkach prywatnych, nowe style) i podbite `APP_VERSION`. `e2e/whats-new.spec.ts` czyta numer z `APP_VERSION`, więc kolejne wydanie nie wymaga zmiany testu. Dymek „Co nowego” ma opis z `whitespace-pre-line` (`useWhatsNew.ts`, `classNames.description`): punkty łączone `
+` sklejały się w jeden akapit.
 - Przyczyna, dla której korzeń okna ma `scrollHeight` większe od wysokości, nie została znaleziona; `overflow-clip` usuwa skutek.
 
 **Testy.** `src/lib/scrollBehavior.test.ts`; `e2e/settings-a11y.spec.ts` (nowy: axe w czterech zakładkach na 390 px); e2e `settings*`, `appearance*`, `about`, `payment-reminder` (cennik po podpowiedziach), `sync-code`, a11y Ustawień.

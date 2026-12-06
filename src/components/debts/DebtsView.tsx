@@ -45,7 +45,7 @@ export function DebtsView({ addReminderNote, reminders }: { addReminderNote?: Ad
   const hidden = useHideAmounts();
   const formOpen = formOpenStore.use();
   const formId = useId();
-  // 2.1: „+ Wpis z {imię}” z arkusza osoby — nowy formularz z tą osobą (klucz wymusza świeży stan).
+  // 2.1: „+ Nowy wpis: {imię}” z arkusza osoby — nowy formularz z tą osobą (klucz wymusza świeży stan).
   const [prefill, setPrefill] = useState<{ name: string; n: number; focus: "person" | "amount" } | null>(null);
   const newEntryFor = (name: string) => {
     setOpenKey(null);

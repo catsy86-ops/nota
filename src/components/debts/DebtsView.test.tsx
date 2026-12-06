@@ -246,11 +246,11 @@ describe("DebtsView — plan Długów, Etap 2", () => {
     expect(within(history).getAllByRole("heading").map((h) => h.textContent)).toEqual(["listopad 2026", "październik 2026"]);
   });
 
-  it("2.1: „Wpis z {imię}” otwiera formularz z tą osobą", () => {
+  it("2.1: „Nowy wpis: {imię}” otwiera formularz z tą osobą", () => {
     fixture.entries = [debt("1", "Ania", "lent", 10_000)];
     render(<DebtsView />);
     fireEvent.click(screen.getByRole("button", { name: /Ania/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Wpis z Ania" }));
+    fireEvent.click(screen.getByRole("button", { name: "Nowy wpis: Ania" }));
     const form = screen.getByRole("form", { name: "Nowy wpis" });
     expect((within(form).getByLabelText("Kto") as HTMLInputElement).value).toBe("Ania");
   });

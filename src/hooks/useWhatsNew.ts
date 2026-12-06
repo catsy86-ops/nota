@@ -16,6 +16,8 @@ export function useWhatsNew(): void {
       toast(`Co nowego w wersji ${APP_VERSION}`, {
         id: "whats-new",
         description: entry.items.slice(0, 5).map((s) => `• ${s}`).join("\n"),
+        // Bez tego opis zwija nowe linie i punkty sklejały się w jeden akapit.
+        classNames: { description: "whitespace-pre-line" },
         duration: 20000,
       });
     } catch {

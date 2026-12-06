@@ -21,7 +21,7 @@ export function AddForm({ entries, addReminderNote, hidden, initialPerson, focus
   entries: DebtEntry[];
   addReminderNote?: AddReminderNote;
   hidden: boolean;
-  /** 2.1: osoba z „+ Wpis z {imię}”. */
+  /** 2.1: osoba z „+ Nowy wpis: {imię}”. */
   initialPerson?: string;
   /** Po otwarciu z arkusza osoby: kursor w kwocie; z pustego stanu (4.4): w polu „Kto”. */
   focusAmount?: boolean;
