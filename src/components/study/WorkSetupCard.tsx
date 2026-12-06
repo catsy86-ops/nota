@@ -23,14 +23,13 @@ export function WorkSetupToggles({ arrival = true }: { arrival?: boolean }) {
   const bottomSlot = useBottomSlot();
   const startView = useStartView();
   const siteArrival = useSiteArrival();
-  // Zestaw to wartości kilku kluczy wyglądu, bez własnego magazynu — stan czytany przy renderze, odświeżany po kliknięciu.
-  const [, refresh] = useState(0);
-  const presetOn = isPresetActive(SITE_PRESET.values);
+  // Zestaw to wartości kilku kluczy wyglądu, bez własnego magazynu — sprawdzany przy wejściu i po własnych kliknięciach.
+  const [presetOn, setPresetOn] = useState(() => isPresetActive(SITE_PRESET.values));
 
   function applyPreset() {
     const before = applyValues(SITE_PRESET.values, { full: false });
-    refresh((n) => n + 1);
-    toastWithUndo("Zestaw: Budowa", () => { applyAppearanceValues(before, { replace: true }); refresh((n) => n + 1); });
+    setPresetOn(true);
+    toastWithUndo("Zestaw: Budowa", () => { applyAppearanceValues(before, { replace: true }); setPresetOn(isPresetActive(SITE_PRESET.values)); });
   }
 
   return (
@@ -53,6 +52,8 @@ export function WorkSetupToggles({ arrival = true }: { arrival?: boolean }) {
   );
 }
 
+const dismiss = () => workSetupDoneStore.set(true);
+
 /** Karta na Budowie po dodaniu pierwszej prawdziwej budowy. „Nie teraz” i „Gotowe” chowają ją na zawsze. */
 export function WorkSetupCard({ style }: { style?: React.CSSProperties }) {
   return (
@@ -66,8 +67,8 @@ export function WorkSetupCard({ style }: { style?: React.CSSProperties }) {
       </div>
       <WorkSetupToggles />
       <div className="flex flex-wrap justify-end gap-2">
-        <Button type="button" variant="ghost" onClick={() => workSetupDoneStore.set(true)} className="coarse:min-h-11">Nie teraz</Button>
-        <Button type="button" onClick={() => workSetupDoneStore.set(true)} className="coarse:min-h-11">Gotowe</Button>
+        <Button type="button" variant="ghost" onClick={dismiss} className="coarse:min-h-11">Nie teraz</Button>
+        <Button type="button" onClick={dismiss} className="coarse:min-h-11">Gotowe</Button>
       </div>
     </section>
   );

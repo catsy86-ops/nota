@@ -152,11 +152,12 @@ const PHOTO_QUEUE_TOAST = "photo-queue";
 
 /** Dział „Praca” (dawniej „Nauka”): quiz, tablica tematów, lista do nauki z materiałów G-HEAT, dziennik i Plany. */
 
-/** Czy zakładka jest teraz widoczna — wprost z magazynów, żeby `setTab` nie zależał od renderu (efekty wołają go przy montażu). */
-function tabShownNow(t: string): boolean {
-  if (t === "plans") return isViewShown(hiddenViewsStore.get(), "plans");
-  return LEARN_TABS.includes(t) ? learnShownStore.get() : true;
+/** Czy zakładka jest widoczna: Plany i Nauka da się ukryć (Ustawienia → Układ), reszta zawsze. */
+function isTabShown(t: string, shown: { plans: boolean; learn: boolean }): boolean {
+  return t === "plans" ? shown.plans : LEARN_TABS.includes(t) ? shown.learn : true;
 }
+/** To samo wprost z magazynów — `setTab` nie zależy wtedy od renderu (efekty wołają go przy montażu). */
+const tabShownNow = (t: string) => isTabShown(t, { plans: isViewShown(hiddenViewsStore.get(), "plans"), learn: learnShownStore.get() });
 
 export default function StudyView() {
   // Do wczytania dokumentu szkielet o kształcie widoku, a nie pusty ekran — pusta Nauka mignęłaby zerami (§8 D3).
@@ -170,8 +171,7 @@ function StudyScreen() {
   const learnShown = useLearnShown();
   const [storedTab, setTabState] = useState<string>(() => readStudyTab(window.matchMedia?.(MOBILE_QUERY).matches ?? false));
   // Ukryte Plany albo Nauka (Ustawienia → Układ) chowają zakładkę; zapamiętana ukryta zakładka wraca do Quizu albo Budowy.
-  const visible = (t: string) => (t === "plans" ? plansShown : LEARN_TABS.includes(t) ? learnShown : true);
-  const tab = visible(storedTab) ? storedTab : learnShown ? "quiz" : "site";
+  const tab = isTabShown(storedTab, { plans: plansShown, learn: learnShown }) ? storedTab : learnShown ? "quiz" : "site";
   const location = useLocation();
   const navigate = useNavigate();
   const setTab = (t: string) => {

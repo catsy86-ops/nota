@@ -1,58 +1,77 @@
-import { DANE } from "@/lib/storage/names";
+import { DANE, SIGNALS } from "@/lib/storage/names";
+import type { SnapshotStatus } from "@/lib/dailySnapshot";
 
 /**
- * Znaczniki kopii dziennej w localStorage — lekki odczyt bez ładowania modułu kopii (`dailySnapshot.ts` zapisuje je,
- * reszta aplikacji tylko czyta: baner utraty danych, linia stanu danych w Pracy).
+ * Znaczniki kopii dziennej w localStorage — lekki odczyt bez ładowania modułu kopii (`dailySnapshot.ts` zapisuje je
+ * i wysyła `SIGNALS.snapshotMarks`; reszta aplikacji tylko czyta: baner utraty danych, Ustawienia, linia stanu w Pracy).
  */
+
+function parseJson(raw: string | null): Record<string, unknown> | null {
+  try {
+    const v: unknown = JSON.parse(raw ?? "null");
+    return v && typeof v === "object" ? (v as Record<string, unknown>) : null;
+  } catch { return null; }
+}
+
+function parseLast(raw: string | null): { date: number; notes: number } | null {
+  const v = parseJson(raw);
+  return v && typeof v.date === "number" && typeof v.notes === "number" ? { date: v.date, notes: v.notes } : null;
+}
+
+function parseStatus(raw: string | null): SnapshotStatus | null {
+  const v = parseJson(raw);
+  return v && typeof v.at === "number" && typeof v.result === "string" ? (v as unknown as SnapshotStatus) : null;
+}
+
+function getItem(key: string): string | null {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
 
 /** Ostatnia zapisana kopia (`kaczy.snapshot.last.v1`): chwila i liczba notatek. */
-export function readSnapshotLast(): { date: number; notes: number } | null {
-  try { return parseSnapshotLast(localStorage.getItem(DANE.snapshotLast)); } catch { return null; }
+export const readSnapshotLast = () => parseLast(getItem(DANE.snapshotLast));
+
+/* Do `useSyncExternalStore`: oba znaczniki jako jeden napis w pamięci modułu, odświeżany po zapisie kopii (zdarzenie,
+ * nie import — inaczej moduły kopii splatały się w osobny kawałek precache), po powrocie do karty i przy `storage` z innej
+ * karty — `getSnapshot` nie czyta localStorage. */
+const readRaw = () => JSON.stringify([getItem(DANE.snapshotStatus), getItem(DANE.snapshotLast)]);
+let raw = "";
+const listeners = new Set<() => void>();
+let stop: (() => void) | null = null;
+
+function notifySnapshotMarks(): void {
+  const next = readRaw();
+  if (next === raw) return;
+  raw = next;
+  listeners.forEach((l) => l());
 }
 
-export function parseSnapshotLast(raw: string | null): { date: number; notes: number } | null {
-  try {
-    const v = JSON.parse(raw ?? "null") as { date?: unknown; notes?: unknown } | null;
-    return v && typeof v.date === "number" && typeof v.notes === "number" ? { date: v.date, notes: v.notes } : null;
-  } catch { return null; }
-}
-
-/**
- * Ostatnie sprawdzenie kopii (`kaczy.snapshot.status.v1`) — zapisywane przy każdym wyniku, także „exists” i „unchanged”
- * (treść równa ostatniej kopii), których `snapshotLast` nie odnotowuje.
- */
-export function parseSnapshotCheck(raw: string | null): { at: number; result: string } | null {
-  try {
-    const v = JSON.parse(raw ?? "null") as { at?: unknown; result?: unknown } | null;
-    return v && typeof v.at === "number" && typeof v.result === "string" ? { at: v.at, result: v.result } : null;
-  } catch { return null; }
-}
-
-/**
- * Do `useSyncExternalStore`: oba znaczniki jako jeden napis (stabilny przy braku zmian). Kopia dzienna zapisuje je
- * w tej samej karcie (bez zdarzenia `storage`), więc subskrypcja sprawdza co minutę, po powrocie do karty i przy
- * zmianie z innej karty.
- */
-export function readSnapshotMarksRaw(): string {
-  try { return JSON.stringify([localStorage.getItem(DANE.snapshotStatus), localStorage.getItem(DANE.snapshotLast)]); } catch { return "[]"; }
-}
-
-/** Oba znaczniki z napisu `readSnapshotMarksRaw`. */
-export function parseSnapshotMarks(raw: string): { check: { at: number; result: string } | null; last: { date: number; notes: number } | null } {
-  let pair: unknown = [];
-  try { pair = JSON.parse(raw); } catch { /* zły napis — brak znaczników */ }
-  const [check, last] = Array.isArray(pair) ? pair : [];
-  return { check: parseSnapshotCheck(typeof check === "string" ? check : null), last: parseSnapshotLast(typeof last === "string" ? last : null) };
-}
-
-export function subscribeSnapshotMarks(onChange: () => void): () => void {
-  const id = window.setInterval(onChange, 60_000);
-  const onVisible = () => { if (document.visibilityState === "visible") onChange(); };
-  document.addEventListener("visibilitychange", onVisible);
-  window.addEventListener("storage", onChange);
+export function subscribeSnapshotMarks(listener: () => void): () => void {
+  listeners.add(listener);
+  if (!stop) {
+    const onVisible = () => { if (document.visibilityState === "visible") notifySnapshotMarks(); };
+    document.addEventListener("visibilitychange", onVisible);
+    for (const ev of ["storage", SIGNALS.snapshotMarks]) window.addEventListener(ev, notifySnapshotMarks);
+    stop = () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      for (const ev of ["storage", SIGNALS.snapshotMarks]) window.removeEventListener(ev, notifySnapshotMarks);
+    };
+  }
+  notifySnapshotMarks();
   return () => {
-    window.clearInterval(id);
-    document.removeEventListener("visibilitychange", onVisible);
-    window.removeEventListener("storage", onChange);
+    listeners.delete(listener);
+    if (listeners.size === 0) { stop?.(); stop = null; }
   };
+}
+
+export function getSnapshotMarks(): string {
+  if (!raw) raw = readRaw();
+  return raw;
+}
+
+/** Oba znaczniki z napisu `getSnapshotMarks`. */
+export function parseSnapshotMarks(marks: string): { check: SnapshotStatus | null; last: { date: number; notes: number } | null } {
+  let pair: unknown = [];
+  try { pair = JSON.parse(marks); } catch { /* zły napis — brak znaczników */ }
+  const [check, last] = Array.isArray(pair) ? pair : [];
+  return { check: parseStatus(typeof check === "string" ? check : null), last: parseLast(typeof last === "string" ? last : null) };
 }

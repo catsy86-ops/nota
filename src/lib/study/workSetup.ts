@@ -1,6 +1,6 @@
 import { createPersistedStore } from "@/lib/persistedStore";
 import { PRACA } from "@/lib/storage/names";
-import { bottomSlotStore, setBottomSlot, type BottomSlotView } from "@/lib/bottomSlot";
+import { bottomSlotStore, type BottomSlotView } from "@/lib/bottomSlot";
 import { startViewStore, type StartView } from "@/lib/startView";
 
 /**
@@ -14,22 +14,20 @@ export const workSetupDoneStore = createPersistedStore<boolean>(PRACA.workSetupD
 export const useWorkSetupDone = () => workSetupDoneStore.use();
 
 /**
- * Włączenie zapamiętuje wcześniejszy wybór (np. Kalendarz na pasku, „Ostatni widok”), a wyłączenie do niego wraca.
- * W pamięci karty — po przeładowaniu wyłączenie wraca do wartości domyślnej.
+ * Przełącznik „wartość `on` albo wcześniejszy wybór” nad magazynem z wyborem (pasek, widok startowy). Włączenie
+ * zapamiętuje wcześniejszy wybór (np. Kalendarz, „Ostatni widok”), wyłączenie do niego wraca — w pamięci karty;
+ * po przeładowaniu wyłączenie wraca do `fallback`.
  */
-let slotBefore: BottomSlotView = "reminders";
-let startBefore: StartView = "notes";
+function rememberingToggle<T>(store: { get(): T; set(v: T): void }, on: T, fallback: T): (enable: boolean) => void {
+  let before = fallback;
+  return (enable) => {
+    const cur = store.get();
+    if (enable) { if (cur !== on) before = cur; store.set(on); }
+    else if (cur === on) store.set(before === on ? fallback : before);
+  };
+}
 
 /** Praca na czwartej pozycji dolnego paska. */
-export function setWorkInBottomBar(on: boolean): void {
-  const cur = bottomSlotStore.get();
-  if (on) { if (cur !== "study") slotBefore = cur; setBottomSlot("study"); }
-  else if (cur === "study") setBottomSlot(slotBefore === "study" ? "reminders" : slotBefore);
-}
-
+export const setWorkInBottomBar = rememberingToggle<BottomSlotView>(bottomSlotStore, "study", "reminders");
 /** Otwieranie aplikacji w Pracy (D-1). */
-export function setOpenInWork(on: boolean): void {
-  const cur = startViewStore.get();
-  if (on) { if (cur !== "study") startBefore = cur; startViewStore.set("study"); }
-  else if (cur === "study") startViewStore.set(startBefore === "study" ? "notes" : startBefore);
-}
+export const setOpenInWork = rememberingToggle<StartView>(startViewStore, "study", "notes");

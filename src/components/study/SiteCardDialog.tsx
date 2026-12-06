@@ -575,14 +575,6 @@ export function SiteCardDialog({
 }
 
 /** B2.3: przycisk paska kciuka w karcie budowy (telefon). */
-/** Q2: po „Wchodzę” kafel „Godziny” pokazuje biegnący czas na budowie; zegar minutowy tylko tutaj, nie w całej karcie. */
-function HoursThumb({ siteId, onClick }: { siteId: string; onClick: () => void }) {
-  const check = useEntryCheck();
-  const now = useNow();
-  const running = runningPresence(check.records.get(recordKey(siteId, localDayKey(new Date(now)))), now);
-  return <ThumbButton label={running ?? "Godziny"} aria={running ? `Wpisz godziny (na budowie ${running})` : "Wpisz godziny"} icon={Clock} onClick={onClick} />;
-}
-
 function ThumbButton({ label, aria, icon: Icon, primary = false, disabled = false, onClick }: { label: string; aria?: string; icon: LucideIcon; primary?: boolean; disabled?: boolean; onClick: () => void }) {
   return (
     <button
@@ -598,4 +590,17 @@ function ThumbButton({ label, aria, icon: Icon, primary = false, disabled = fals
       <Icon className="size-5" aria-hidden />{label}
     </button>
   );
+}
+
+/** Q2: po „Wchodzę” kafel „Godziny” pokazuje biegnący czas na budowie; zegar minutowy tylko, gdy liczenie trwa. */
+function HoursThumb({ siteId, onClick }: { siteId: string; onClick: () => void }) {
+  const record = useEntryCheck().records.get(recordKey(siteId, localDayKey()));
+  return record?.at !== undefined && record.leftAt === undefined
+    ? <RunningHoursThumb at={record.at} onClick={onClick} />
+    : <ThumbButton label="Godziny" aria="Wpisz godziny" icon={Clock} onClick={onClick} />;
+}
+
+function RunningHoursThumb({ at, onClick }: { at: number; onClick: () => void }) {
+  const running = runningPresence({ site: "", day: "", done: [], at }, useNow());
+  return <ThumbButton label={running ?? "Godziny"} aria={running ? `Wpisz godziny (na budowie ${running})` : "Wpisz godziny"} icon={Clock} onClick={onClick} />;
 }

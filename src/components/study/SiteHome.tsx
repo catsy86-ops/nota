@@ -51,11 +51,10 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
   const study = useStudy();
   const dir = useSiteDirectory();
   const sites = useMemo(() => activeSitesByRecency(dir, study.journal), [dir, study.journal]);
-  const [picked, setPicked] = useState<string | null>(null);
-  // Bieżąca budowa arkusza wpisu (`study.site`) wygrywa z wyborem na ekranie i „ostatnio używaną”, żeby ekran zgadzał się z „+ Wpis”
-  // (zmiana budowy w arkuszu przestawia też ekran).
+  // Bieżąca budowa = budowa arkusza wpisu (`study.site`), żeby ekran zgadzał się z „+ Wpis”; wybór pigułki ustawia właśnie ją.
+  // Bez niej (pusty szkic, budowa spoza listy) — ostatnio używana.
   const fromDraft = study.site ? findSiteByName(sites, study.site) : undefined;
-  const current = fromDraft ?? sites.find((s) => s.id === picked) ?? sites[0];
+  const current = fromDraft ?? sites[0];
   // W1.1: „+” w dolnym pasku bierze budowę ze szkicu — przy pustym szkicu dostaje budowę z ekranu (też przykładową, D-5:
   // „Usuń przykład” zabierze taki wpis razem z nią). Tylko przy otwarciu arkusza i tylko póki Budowa jest widoczna
   // (efekty w ukrytym `<Activity>` stoją), więc wybór budowy w samym arkuszu zostaje.
@@ -83,7 +82,6 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
     try {
       const { showDemoSite } = await import("@/lib/study/demoSiteIo");
       await showDemoSite();
-      setPicked(null);
       trackUse("przyklad-budowa");
     } catch {
       toast.error("Nie udało się dodać przykładowej budowy.");
@@ -95,7 +93,6 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
   async function removeDemo() {
     const { removeDemoSite, restoreDemoSite } = await import("@/lib/study/demoSiteIo");
     const cut = removeDemoSite();
-    setPicked(null);
     toastWithUndo("Usunięto przykładową budowę", () => restoreDemoSite(cut));
   }
 
@@ -109,7 +106,7 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
           <Button type="button" variant="outline" onClick={showDemo} disabled={busy} className="coarse:min-h-11" data-testid="demo-site-show">Pokaż przykładową budowę</Button>
           <Button type="button" variant="ghost" onClick={onOpenJournal} className="coarse:min-h-11">Otwórz Dziennik</Button>
         </div>
-        <NewSiteDialog open={newSiteOpen} onOpenChange={setNewSiteOpen} dir={dir} onCreated={(id) => { setPicked(id); trackUse("budowa-pierwsza"); }} />
+        <NewSiteDialog open={newSiteOpen} onOpenChange={setNewSiteOpen} dir={dir} onCreated={() => trackUse("budowa-pierwsza")} />
         {tools}
       </section>
     );
@@ -155,11 +152,14 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
     else if (main.kind === "end-day") endDay();
     else { requestCardSection("punkty"); onOpenCard(current.id); }
   }
-  const select = (s: SiteInfo) => { setPicked(s.id); setSite(s.name); haptic("tap"); };
+  const select = (s: SiteInfo) => { setSite(s.name); haptic("tap"); };
 
   const openHours = () => { haptic("tap"); trackUse("godziny-budowa"); setHoursOpen(true); };
   const pickPhoto = () => input.current?.click();
-  const FirstIcon = main.kind === "photo" ? Clock : Camera;
+  // W1.2: przy głównym „Zrób zdjęcie” kafel zdjęcia byłby drugim takim samym przyciskiem — wtedy „Godziny”.
+  const first = main.kind === "photo"
+    ? { onClick: openHours, testId: "site-home-hours", Icon: Clock, label: "Godziny" }
+    : { onClick: pickPhoto, testId: "site-home-photo", Icon: Camera, label: "Zdjęcie" };
 
   // R4.2: zdjęcie idzie do kolejki i przycisk od razu przyjmuje następne; komunikat pokazuje widok Pracy.
   function onFile(file: File) {
@@ -296,9 +296,8 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
           data-testid="site-home-photo-input"
           onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) onFile(f); }}
         />
-        {/* W1.2: przy głównym „Zrób zdjęcie” kafel zdjęcia byłby drugim takim samym przyciskiem — wtedy „Godziny”. */}
-        <button type="button" onClick={main.kind === "photo" ? openHours : pickPhoto} className={TILE} data-testid={main.kind === "photo" ? "site-home-hours" : "site-home-photo"}>
-          <FirstIcon className="size-6 text-primary-ink" aria-hidden />{main.kind === "photo" ? "Godziny" : "Zdjęcie"}
+        <button type="button" onClick={first.onClick} className={TILE} data-testid={first.testId}>
+          <first.Icon className="size-6 text-primary-ink" aria-hidden />{first.label}
         </button>
         <button type="button" onClick={voice} className={TILE} data-testid="site-home-voice">
           <Mic className="size-6 text-primary-ink" aria-hidden />Wpis głosem

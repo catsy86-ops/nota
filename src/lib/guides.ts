@@ -151,6 +151,11 @@ export function markGuideSeen(id: GuideId): void {
  * Czy pokazać przewodnik działu sam z siebie. Nie w automatycznych testach (`navigator.webdriver`),
  * bo okno zasłoniłoby ekran w setkach testów e2e; testy samouczka ustawiają `GUIDES_FORCE_KEY`.
  */
+export function shouldAutoShow(id: GuideId, env: { webdriver: boolean; forced: boolean } = autoEnv()): boolean {
+  if (env.webdriver && !env.forced) return false;
+  return !guideSeen(id);
+}
+
 /**
  * W2.2 planu „Praca w pracy”: miejsce na jednorazową podpowiedź (`OnceHint`) — najwyżej jedna naraz w całej aplikacji.
  * Zajmowane w efekcie, nie w renderze: zakładki Pracy żyją w `<Activity>`, które renderuje ukryte zakładki z wyprzedzeniem.
@@ -160,20 +165,13 @@ const slotListeners = new Set<() => void>();
 const setHintSlot = (next: GuideId | null) => { if (hintSlot === next) return; hintSlot = next; slotListeners.forEach((l) => l()); };
 export const getHintSlot = () => hintSlot;
 export function subscribeHintSlot(l: () => void): () => void { slotListeners.add(l); return () => { slotListeners.delete(l); }; }
-/** Zajmuje miejsce dla `id`; `false`, gdy trzyma je inna podpowiedź. */
-export function claimHintSlot(id: GuideId): boolean {
-  if (hintSlot !== null && hintSlot !== id) return false;
-  setHintSlot(id);
-  return true;
+/** Zajmuje miejsce dla `id`, gdy jest wolne; zajęte przez inną podpowiedź — nic. */
+export function claimHintSlot(id: GuideId): void {
+  if (hintSlot === null || hintSlot === id) setHintSlot(id);
 }
 export function releaseHintSlot(id: GuideId): void { if (hintSlot === id) setHintSlot(null); }
 /** Tylko dla testów. */
 export function resetHintSlot(): void { setHintSlot(null); }
-
-export function shouldAutoShow(id: GuideId, env: { webdriver: boolean; forced: boolean } = autoEnv()): boolean {
-  if (env.webdriver && !env.forced) return false;
-  return !guideSeen(id);
-}
 
 function autoEnv() {
   let forced = false;

@@ -8,7 +8,7 @@ import { useSyncState } from "@/lib/yjsSync";
 import { syncTone } from "@/lib/sync/syncIndicator";
 import { getPhotoQueueCount, subscribePhotoQueueCount } from "@/lib/study/photoQueue";
 import { dataStatusLine, snapshotState } from "@/lib/study/dataStatus";
-import { parseSnapshotMarks, readSnapshotMarksRaw, subscribeSnapshotMarks } from "@/lib/snapshotMarks";
+import { getSnapshotMarks, parseSnapshotMarks, subscribeSnapshotMarks } from "@/lib/snapshotMarks";
 import { useNow } from "@/lib/dayClock";
 import { openSettingsTab } from "@/lib/settingsDeepLink";
 
@@ -21,8 +21,8 @@ export function DataStatusLine() {
   const sync = useSyncState();
   const online = useOnline();
   const photos = useSyncExternalStore(subscribePhotoQueueCount, getPhotoQueueCount, getPhotoQueueCount);
-  // Kopia dzienna powstaje w tle po starcie i przy schowaniu karty — znaczniki czytane na nowo co minutę i po powrocie.
-  const marks = useSyncExternalStore(subscribeSnapshotMarks, readSnapshotMarksRaw, readSnapshotMarksRaw);
+  // Kopia dzienna powstaje w tle po starcie i przy schowaniu karty — zapisujący powiadamia (`notifySnapshotMarks`).
+  const marks = useSyncExternalStore(subscribeSnapshotMarks, getSnapshotMarks, getSnapshotMarks);
   const snapshot = useMemo(() => { const m = parseSnapshotMarks(marks); return snapshotState(m.check, m.last); }, [marks]);
   const now = useNow();
   const { parts, warn } = dataStatusLine({

@@ -114,7 +114,9 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
   /** Karta budowy wybranej w polu (brak = bez budowy albo nieznana nazwa) — dla podpowiedzi tekstu i etapów. */
   const siteCard = useMemo(() => findSiteByName(dir, site), [dir, site]);
   // W1.4: „Jak ostatnio” — materiał z ostatniego wpisu tej budowy; tylko przy nowym wpisie.
-  const lastMaterial = useMemo(() => (isEdit ? null : lastSiteMaterial(study.journal, { name: site, id: siteCard?.id })), [isEdit, study.journal, site, siteCard]);
+  // Tylko przy otwartym nowym wpisie — arkusz jest zamontowany cały czas, a dziennik zmienia się też przez synchronizację.
+  const siteIdForLast = open && !isEdit ? siteCard?.id ?? siteKey(site) : "";
+  const lastMaterial = useMemo(() => lastSiteMaterial(study.journal, siteIdForLast), [study.journal, siteIdForLast]);
   const siteId = siteCard?.id ?? "";
   // H1.3: skąd materiał — „z auta” (domyślnie, H-1) albo dostawa na budowę; karta pamięta ostatni wybór.
   const van = useVan();

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { siteKey } from "./siteKey";
 import { cleanFittings, FITTINGS_MAX, fittingsLine, lastSiteMaterial, suggestFittingNames, sumFittings } from "./fittings";
 
 describe("kształtki", () => {
@@ -41,20 +42,16 @@ describe("lastSiteMaterial (W1.4)", () => {
       e(4, "Lipowa 5"),
       e(5, "Polna 2", [{ name: "Złączka 20", qty: 9 }]),
     ];
-    expect(lastSiteMaterial(journal, { name: "lipowa 5" })).toEqual({ fittings: [{ name: "Trójnik 16", qty: 1 }], pipes: [{ name: "PEX 16", cm: 450 }] });
+    expect(lastSiteMaterial(journal, siteKey("lipowa 5"))).toEqual({ fittings: [{ name: "Trójnik 16", qty: 1 }], pipes: [{ name: "PEX 16", cm: 450 }] });
   });
 
-  it("dopasowuje po identyfikatorze budowy, gdy nazwa się zmieniła", () => {
+  it("dopasowuje po identyfikatorze budowy z wpisu, gdy nazwa się zmieniła", () => {
     const journal = [e(2, "Stara nazwa", [{ name: "Kolano 20", qty: 1 }], undefined, "s1")];
-    expect(lastSiteMaterial(journal, { name: "Nowa nazwa", id: "s1" })?.fittings).toEqual([{ name: "Kolano 20", qty: 1 }]);
+    expect(lastSiteMaterial(journal, "s1")?.fittings).toEqual([{ name: "Kolano 20", qty: 1 }]);
   });
 
-  it("bez materiału albo bez budowy — null; wynik to kopia", () => {
-    expect(lastSiteMaterial([e(1, "Lipowa 5")], { name: "Lipowa 5" })).toBeNull();
-    expect(lastSiteMaterial([e(1, "Lipowa 5", [{ name: "Kolano 16", qty: 1 }])], { name: "" })).toBeNull();
-    const src = [{ name: "Kolano 16", qty: 1 }];
-    const out = lastSiteMaterial([e(1, "Lipowa 5", src)], { name: "Lipowa 5" })!;
-    out.fittings[0].qty = 5;
-    expect(src[0].qty).toBe(1);
+  it("bez materiału albo bez budowy — null", () => {
+    expect(lastSiteMaterial([e(1, "Lipowa 5")], siteKey("Lipowa 5"))).toBeNull();
+    expect(lastSiteMaterial([e(1, "Lipowa 5", [{ name: "Kolano 16", qty: 1 }])], "")).toBeNull();
   });
 });

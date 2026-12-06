@@ -52,7 +52,7 @@ export function EntryToolsSection({ form, getForm, patch, fittingHistory, pipeHi
   fittingHistory: readonly (readonly Fitting[] | undefined)[];
   pipeHistory: readonly (readonly Pipe[] | undefined)[];
   /** W1.4: kształtki i rury z ostatniego wpisu tej budowy (`lastSiteMaterial`); `null` — pigułki „Jak ostatnio” nie ma. */
-  lastMaterial: { fittings: Fitting[]; pipes: Pipe[] } | null;
+  lastMaterial: { fittings: readonly Fitting[]; pipes: readonly Pipe[] } | null;
   supply: "site" | "van";
   onSupply: (s: "site" | "van") => void;
   showSupply: boolean;
@@ -76,25 +76,19 @@ export function EntryToolsSection({ form, getForm, patch, fittingHistory, pipeHi
   const quickFittings = useMemo(() => (sec.fittings.visible ? [] : sumFittings(fittingHistory).slice(0, 3).map((f) => f.name)), [sec.fittings.visible, fittingHistory]);
   // Zestawy materiału (H1.2): pigułki pod „+ Zestaw”, edycja w osobnym oknie (ładowanym leniwie).
   const { kits } = useKits();
-  const addKit = (kit: Kit) => {
+  const addKit = (kit: Kit, message = `Dodano zestaw: ${kit.name}`) => {
     const f = getForm();
     patch(applyKit(f.fittings ?? [], f.pipes ?? [], kit));
     haptic("success");
     // U góry — na dole leży „Zapisz wpis”.
-    toast.success(`Dodano zestaw: ${kit.name}`, { id: "kit-applied", position: "top-center" });
+    toast.success(message, { id: "kit-applied", position: "top-center" });
     set("kits", false);
   };
 
   // W1.4: „Jak ostatnio” tylko przy pustym materiale — dopisane pozycje da się poprawić przed zapisem.
-  const lastKit: Kit | null = lastMaterial ? { id: "last", name: "jak ostatnio", ...lastMaterial } : null;
+  const lastKit: Kit | null = lastMaterial ? { id: "last", name: "jak ostatnio", fittings: [...lastMaterial.fittings], pipes: [...lastMaterial.pipes] } : null;
   const showLast = !!lastKit && !(form.fittings ?? []).some((f) => f.name) && !(form.pipes ?? []).some((p) => p.name);
-  const addLast = () => {
-    if (!lastKit) return;
-    const f = getForm();
-    patch(applyKit(f.fittings ?? [], f.pipes ?? [], lastKit));
-    haptic("success");
-    toast.success(`Materiał jak ostatnio: ${kitSummary(lastKit)}`, { id: "kit-applied", position: "top-center" });
-  };
+  const addLast = () => { if (lastKit) addKit(lastKit, `Materiał jak ostatnio: ${kitSummary(lastKit)}`); };
 
   const { topic } = form;
   const lists = useStudyLists();

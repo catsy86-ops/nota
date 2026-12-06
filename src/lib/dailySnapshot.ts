@@ -5,7 +5,7 @@ import { SCHEMA_VERSION } from "@/lib/formatSchema";
 import { MIGRATION_LOCK, withExclusiveLock, withLockIfFree } from "@/lib/tabLock";
 import { localDayKey } from "@/lib/dayDone";
 import { logDiag } from "@/lib/diagnostics";
-import { DANE } from "@/lib/storage/names";
+import { DANE, SIGNALS } from "@/lib/storage/names";
 
 /**
  * Kopie dzienne w OPFS (Q1.4, Z-16.1 część A, `docs-zrobione/plan-dane-lokalne.md` §1.3–1.4): raz na dzień lokalny pełny stan
@@ -257,6 +257,8 @@ const isQuota = (err: unknown) => (err as { name?: string } | null)?.name === "Q
 
 function saveStatus(at: number, result: SnapshotResult) {
   try { localStorage.setItem(SNAPSHOT_STATUS_KEY, JSON.stringify({ at, result } satisfies SnapshotStatus)); } catch { /* bez localStorage — bez wiersza */ }
+  // Linia stanu danych w Pracy (`snapshotMarks.ts`) — zdarzenie zamiast importu, żeby moduły kopii się nie splatały.
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(SIGNALS.snapshotMarks));
 }
 
 /**

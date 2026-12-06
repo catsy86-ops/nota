@@ -1,4 +1,5 @@
 import { pluralPl } from "@/lib/plural";
+import { startOfDayOf } from "@/lib/dueTerms";
 
 /**
  * W3.1 planu „Praca w pracy”: jedna linia stanu danych na Budowie — czy to, co zapisałem, jest bezpieczne, także bez
@@ -18,11 +19,10 @@ export interface DataStatusInput {
   sync: "connected" | "connecting" | "offline" | "error" | "rekeyed" | null;
 }
 
-const dayStart = (t: number) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
 
 function snapshotText(snap: DataStatusInput["snapshot"], now: number): string {
   if (snap.state !== "ok") return { none: "kopia: jeszcze nie było", unsupported: "kopia dzienna: niedostępna w tej przeglądarce", error: "kopia: błąd zapisu" }[snap.state];
-  const days = Math.round((dayStart(now) - dayStart(snap.at)) / 86_400_000);
+  const days = Math.round((startOfDayOf(now) - startOfDayOf(snap.at)) / 86_400_000);
   if (days <= 0) return "kopia: dziś";
   if (days === 1) return "kopia: wczoraj";
   return `kopia: ${days} ${pluralPl(days, ["dzień", "dni", "dni"])} temu`;
@@ -49,6 +49,6 @@ export function dataStatusLine(s: DataStatusInput): { parts: string[]; warn: boo
   if (s.sync) parts.push(`synchronizacja: ${SYNC_TEXT[s.sync]}`);
   // Ostrzeżenie tylko, gdy dane mogą przepaść: zapis albo kopia nie przeszły, kopii nie ma od tygodnia; brak sieci,
   // przeglądarka bez kopii dziennej i pierwsze uruchomienie (sprawdzenie jeszcze nie było) to nie błąd.
-  const stale = (s.snapshot.state === "ok" && dayStart(s.now) - dayStart(s.snapshot.at) >= 7 * 86_400_000) || s.snapshot.state === "error";
+  const stale = (s.snapshot.state === "ok" && startOfDayOf(s.now) - startOfDayOf(s.snapshot.at) >= 7 * 86_400_000) || s.snapshot.state === "error";
   return { parts, warn: s.save === "error" || s.sync === "error" || s.sync === "rekeyed" || stale };
 }

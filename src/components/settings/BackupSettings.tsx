@@ -32,7 +32,8 @@ import { ErrorLogPanel } from "./ErrorLogPanel";
 import { viewLabel } from "@/lib/viewMeta";
 import { DailySnapshotRestore } from "./DailySnapshotRestore";
 import { inSyncGroup, saveCurrentLocally } from "@/lib/docReplace";
-import { listDailySnapshots, readSnapshotStatus, unpinDailySnapshot, SNAPSHOT_LAST_KEY, type SnapshotEntry } from "@/lib/dailySnapshot";
+import { listDailySnapshots, readSnapshotStatus, unpinDailySnapshot, type SnapshotEntry } from "@/lib/dailySnapshot";
+import { readSnapshotLast } from "@/lib/snapshotMarks";
 import { cardVariant } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { PRACA } from "@/lib/storage/names";
@@ -148,9 +149,8 @@ function DailySnapshotHealth() {
   if (today && status.result === "error") {
     return <p role="alert" className="text-warning-ink">Dzisiejsza kopia dzienna nie zapisała się. Szczegóły są w raporcie diagnostycznym niżej.</p>;
   }
-  let last: { date: number; notes: number } | null = null;
-  try { last = JSON.parse(localStorage.getItem(SNAPSHOT_LAST_KEY) ?? "null"); } catch { /* brak */ }
-  if (!last || typeof last.date !== "number") return null;
+  const last = readSnapshotLast();
+  if (!last) return null;
   const unchanged = today && status.result === "unchanged" && daysAgo(last.date) > 0;
   return (
     <p className="text-muted-foreground">

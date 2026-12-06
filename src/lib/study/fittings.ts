@@ -1,4 +1,6 @@
-import { foldName } from "./siteKey";
+import { entrySiteId, foldName } from "./siteKey";
+import type { JournalEntry } from "./journalEntry";
+import type { Pipe } from "./pipes";
 /**
  * Kształtki zużyte na budowie (decyzja 2026-10-15: tylko sztuki, bez metrów rury).
  * Opcjonalne pole wpisu — jak protokół próby: starsza wersja aplikacji je pomija.
@@ -80,21 +82,19 @@ export function suggestFittingNames(history: readonly (readonly Fitting[] | unde
 }
 
 /**
- * W1.4 planu „Praca w pracy”: kształtki i rury z ostatniego wpisu tej budowy, który je miał — pigułka „Jak ostatnio”
- * w arkuszu wpisu. Budowa po identyfikatorze z katalogu albo po nazwie (bez wielkości liter i ogonków); `null`, gdy
- * żaden wpis tej budowy nie miał materiału. Kopie list — formularz może je zmieniać.
+ * W1.4 planu „Praca w pracy”: kształtki i rury z ostatniego wpisu tej budowy (`entrySiteId`, jak inne podpowiedzi arkusza),
+ * który je miał — pigułka „Jak ostatnio” w arkuszu wpisu. `null`, gdy żaden wpis tej budowy nie miał materiału.
+ * Listy są z wpisu — dopisanie przez `applyKit` je kopiuje.
  */
-export function lastSiteMaterial<P>(
-  journal: readonly { at: number; site: string; siteId?: string; fittings?: readonly Fitting[]; pipes?: readonly P[] }[],
-  site: { name: string; id?: string },
-): { fittings: Fitting[]; pipes: P[] } | null {
-  const key = foldName(site.name);
-  if (!key && !site.id) return null;
+export function lastSiteMaterial(
+  journal: readonly Pick<JournalEntry, "at" | "site" | "siteId" | "fittings" | "pipes">[],
+  siteId: string,
+): { fittings: readonly Fitting[]; pipes: readonly Pipe[] } | null {
+  if (!siteId) return null;
   let best: (typeof journal)[number] | null = null;
   for (const e of journal) {
-    if (!(e.fittings?.length || e.pipes?.length)) continue;
-    const same = (site.id && e.siteId === site.id) || (key && foldName(e.site) === key);
-    if (same && (!best || e.at > best.at)) best = e;
+    if (!(e.fittings?.length || e.pipes?.length) || entrySiteId(e) !== siteId) continue;
+    if (!best || e.at > best.at) best = e;
   }
-  return best ? { fittings: (best.fittings ?? []).map((f) => ({ ...f })), pipes: [...(best.pipes ?? [])].map((p) => ({ ...p })) } : null;
+  return best ? { fittings: best.fittings ?? [], pipes: best.pipes ?? [] } : null;
 }

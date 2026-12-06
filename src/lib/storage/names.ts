@@ -124,6 +124,8 @@ export const SIGNALS = {
   guide: "kaczy:guide",
   quickPresets: "kaczy:quick-presets",
   swUpdateAvailable: "kaczy:sw-update-available",
+  /** Kopia dzienna zapisała znaczniki (`dailySnapshot.ts` → `snapshotMarks.ts`) — ta sama karta nie dostaje `storage`. */
+  snapshotMarks: "kaczy:snapshot-marks",
 } as const;
 
 /** Powłoka i ustawienia interfejsu: szkice, wskazówki, widoki, filtry, flagi funkcji. (D6.2) */

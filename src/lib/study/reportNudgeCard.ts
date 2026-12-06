@@ -22,7 +22,7 @@ const emit = () => listeners.forEach((l) => l());
 
 export function showReportNudgeCard(card: Omit<ReportNudgeCard, "day">): void { current = { ...card, day: localDayKey() }; emit(); }
 export function dismissReportNudgeCard(): void { if (current) { current = null; emit(); } }
-export const getReportNudgeCard = (): ReportNudgeCard | null => current;
+const getReportNudgeCard = (): ReportNudgeCard | null => current;
 
 export function useReportNudgeCard(): ReportNudgeCard | null {
   return useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, getReportNudgeCard, getReportNudgeCard);
