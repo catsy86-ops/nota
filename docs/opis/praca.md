@@ -1729,4 +1729,4 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Testy.** `e2e/report-nudge.spec.ts` („otwarta Praca: … jako karta”).
 
-**Commit.** zobacz `git log` z 2026-12-06 („Praca: przypomnienie o raporcie jako karta”).
+**Commit.** `17ccd86c`, 2026-12-06.
