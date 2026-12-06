@@ -5,7 +5,7 @@ import { m as motion, LayoutGroup } from "framer-motion";
 import { Ruler, StickyNote, CalendarDays, Plus, Ellipsis, Archive, Trash, FolderOpen, Tag, Settings as SettingsIcon, Info, Bell, CircleQuestionMark, RotateCcwClock, CalendarRange, BriefcaseBusiness, HardHat, HandCoins, Dumbbell, Inbox, Moon, Sun, FileDown, Bookmark, ListChecks, Mic, ImagePlus, PenTool, Search } from "lucide-react";
 import { toast } from "sonner";
 import { haptic } from "@/lib/haptics";
-import { openJournalSheet } from "@/lib/study/entrySheet";
+import { openJournalSheet, requestVoiceOnOpen } from "@/lib/study/entrySheet";
 import type { ComposerAction } from "@/components/AddNoteBar";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { InstallAppButton } from "@/components/InstallAppButton";
@@ -124,6 +124,8 @@ export function BottomNav({ view, onGo, onOpenPalette, onNew, onOpenSettings, on
       longPressed.current = true;
       setPressing(false);
       haptic("tap");
+      // D-3: w Pracy przytrzymanie to wpis głosem (druga codzienna czynność); arkusz „Nowa” zostaje poza Pracą.
+      if (view === "study") { requestVoiceOnOpen(); openJournalSheet(); return; }
       setQuickOpen(true);
     }, 420);
   };
@@ -206,13 +208,13 @@ export function BottomNav({ view, onGo, onOpenPalette, onNew, onOpenSettings, on
                 onClick={() => {
                   if (longPressed.current) { longPressed.current = false; return; }
                   setQuarterTurns((n) => n + 1);
-                  // Na /nauka „+” to wpis z budowy — notatkę dalej daje przytrzymanie.
+                  // W Pracy „+” to wpis z budowy, przytrzymanie — wpis głosem (D-3); notatka: poza Pracą albo Ctrl+N.
                   if (view === "study") { haptic("tap"); openJournalSheet(); return; }
                   hintOnce();
                   onNew();
                 }}
                 aria-label={view === "study" ? "Nowy wpis z budowy" : "Nowa notatka"}
-                title={view === "study" ? "Nowy wpis z budowy (przytrzymaj: nowa notatka)" : "Nowa notatka (przytrzymaj po więcej)"}
+                title={view === "study" ? "Nowy wpis z budowy (przytrzymaj: wpis głosem)" : "Nowa notatka (przytrzymaj po więcej)"}
                 className="fab-brand relative size-14 rounded-full flex items-center justify-center shadow-glow-primary ring-4 ring-background outline-hidden focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
               >
                 {/* Pierścień postępu (F1.1): rośnie przez 420 ms przytrzymania, zanika przy zwolnieniu. */}

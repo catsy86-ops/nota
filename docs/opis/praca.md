@@ -1708,3 +1708,13 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 **Testy.** `src/lib/study/learnShown.test.ts`, `e2e/study-learn-hidden.spec.ts`.
 
 **Commit.** `3c2718e5`, 2026-12-06.
+
+## Praca — przytrzymanie „+” to wpis głosem (D-3 / W1.3 planu „Praca w pracy”, 2026-12-06)
+
+**Co robi.** W Pracy stuknięcie „+” w dolnym pasku otwiera wpis z budowy (jak dotąd), a przytrzymanie (420 ms, pierścień postępu) otwiera ten sam arkusz z dyktowaniem. Wcześniej przytrzymanie otwierało arkusz „Nowa” (notatka, lista…). Poza Pracą bez zmian. Nowa notatka w Pracy: paleta albo Ctrl+N.
+
+**Gdzie jest.** `src/components/BottomNav.tsx` (`startPress`: przy `view === "study"` `requestVoiceOnOpen()` + `openJournalSheet()`), podpowiedź w `title` przycisku. Budowę dla wpisu z „+” bierze W1.1.
+
+**Testy.** `e2e/fab-press.spec.ts` („w Pracy przytrzymanie „+” otwiera wpis z budowy”).
+
+**Commit.** zobacz `git log` z 2026-12-06 („Praca: przytrzymanie + to wpis głosem”).

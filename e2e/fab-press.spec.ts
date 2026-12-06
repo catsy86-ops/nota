@@ -111,3 +111,17 @@ test("kafle arkusza „Nowa” mają co najmniej 44 px i opis w nazwie", async (
   }
   await expect(tiles.nth(0)).toContainText("Pusta kartka do pisania");
 });
+
+// D-3 (plan „Praca w pracy”): w Pracy przytrzymanie „+” otwiera wpis z budowy z dyktowaniem, nie arkusz „Nowa”.
+test("w Pracy przytrzymanie „+” otwiera wpis z budowy, nie arkusz „Nowa”", async ({ page }) => {
+  await page.goto("/praca");
+  const fab = page.getByRole("button", { name: "Nowy wpis z budowy", exact: true });
+  await expect.poll(async () => (await fab.boundingBox())?.y ?? 9999).toBeLessThan(800);
+  const box = await fab.boundingBox();
+  await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(500); // czas: długie przytrzymanie FAB
+  await page.mouse.up();
+  await expect(page.getByTestId("journal-entry-sheet")).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Nowa" })).toHaveCount(0);
+});
