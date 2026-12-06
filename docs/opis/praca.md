@@ -1765,4 +1765,4 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Testy.** `e2e/site-home.spec.ts` („przykładowa budowa: pokaż, obejrzyj, usuń i cofnij” — kolejność linii i adres), axe w tym samym teście.
 
-**Commit.** (uzupełnić), 2026-12-06.
+**Commit.** `9c3a4e66`, 2026-12-06.
