@@ -1718,3 +1718,15 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 **Testy.** `e2e/fab-press.spec.ts` („w Pracy przytrzymanie „+” otwiera wpis z budowy”).
 
 **Commit.** `bd99c9c4`, 2026-12-06.
+
+## Praca — przypomnienie o raporcie jako karta (D-4 / W2.5 planu „Praca w pracy”, 2026-12-06)
+
+**Co robi.** „Raport dnia/tygodnia gotowy” przy otwartej Pracy to karta nad zakładkami (z „Otwórz raport” / „Zakończ dzień” i „×”), a nie dymek u góry, który zasłaniał kartę budowy. Poza Pracą — dymek jak dotąd. Powiadomienie systemowe bez zmian. Raport dnia nie pokazuje się na zakładce Budowa, bo główna akcja jest wtedy „Zakończ dzień” (P1.1).
+
+**Gdzie jest.** `src/lib/study/reportNudgeCard.ts` (stan w pamięci: `showReportNudgeCard`, `dismissReportNudgeCard`, `useReportNudgeCard`), `src/components/study/ReportNudgeCard.tsx`, `src/components/study/StudyView.tsx` (nad zakładkami), `src/components/study/DailyReportNudge.tsx` (`remind`: przy widoku `study` karta zamiast dymka).
+
+**Ograniczenia.** Karta żyje w pamięci — znacznik „już przypomniano” w localStorage zostaje, więc po zamknięciu aplikacji nie wraca.
+
+**Testy.** `e2e/report-nudge.spec.ts` („otwarta Praca: … jako karta”).
+
+**Commit.** zobacz `git log` z 2026-12-06 („Praca: przypomnienie o raporcie jako karta”).

@@ -1,0 +1,26 @@
+import { useSyncExternalStore } from "react";
+import type { JournalReportRequest } from "./reportLink";
+
+/**
+ * D-4 (`docs/plan-praca-w-pracy-2026-12-06.md`, W2.5): przypomnienie „Raport dnia/tygodnia gotowy” przy otwartej
+ * Pracy trafia na Budowę jako karta zamiast dymka u góry, który zasłaniał kartę budowy. Tylko w pamięci —
+ * znacznik „już przypomniano” trzyma `DailyReportNudge` (localStorage), więc po zamknięciu karta nie wraca.
+ */
+export interface ReportNudgeCard {
+  title: string;
+  description: string;
+  req: JournalReportRequest;
+  label: string;
+}
+
+let current: ReportNudgeCard | null = null;
+const listeners = new Set<() => void>();
+const emit = () => listeners.forEach((l) => l());
+
+export function showReportNudgeCard(card: ReportNudgeCard): void { current = card; emit(); }
+export function dismissReportNudgeCard(): void { if (current) { current = null; emit(); } }
+export const getReportNudgeCard = (): ReportNudgeCard | null => current;
+
+export function useReportNudgeCard(): ReportNudgeCard | null {
+  return useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, getReportNudgeCard, getReportNudgeCard);
+}

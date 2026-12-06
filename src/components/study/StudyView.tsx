@@ -34,6 +34,7 @@ import { loadPlansView, preloadView } from "@/lib/viewPreload";
 import { PLAN_PARAM } from "@/lib/plans/planParam";
 import { useDayClock } from "@/lib/dayClock";
 import { MOBILE_QUERY } from "@/hooks/use-mobile";
+import { ReportNudgeCard } from "./ReportNudgeCard";
 import { CLIENT_PARAM, CLIENTS_TAB_VALUE, LEARN_TABS, PLANS_TAB_VALUE, readStudyTab, STUDY_TAB_PARAM, studyTabGroup, useLearnShown, writeStudyTab } from "@/lib/study/tab";
 import { QuizPanel, type QuizScope } from "./QuizPanel";
 import { StudyBoard } from "./StudyBoard";
@@ -367,6 +368,7 @@ function StudyScreen() {
       )}
 
       <PressureRunWatcher />
+      <ReportNudgeCard tab={tab} onOpen={() => setTab("journal")} />
       <Tabs value={group} onValueChange={onGroup}>
         {/* Na wąskim ekranie (albo przy dużym tekście) zakładki przewijają się w bok zamiast łamać się w dwie linie. */}
         <TabsList ref={tabsRef} className="h-auto w-full justify-start overflow-x-auto [scrollbar-width:none] sm:w-auto">

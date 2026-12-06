@@ -131,3 +131,18 @@ test("adres `/praca?raport=tydzien-wszystkie` otwiera raport 7 dni wszystkich bu
   await expect(report).toContainText("Kanalizacja podposadzkowa");
   await expect(report).toContainText("Piony");
 });
+
+// D-4 (plan „Praca w pracy”): na otwartej Pracy przypomnienie jest kartą nad zakładkami, nie dymkiem u góry.
+test("otwarta Praca: „Raport tygodnia gotowy” jako karta, bez dymka; przycisk otwiera raport", async ({ page }) => {
+  await seedSites(page, 16, 18, [
+    { id: "a", day: 12, site: "Lipowa 5", text: "Kanalizacja podposadzkowa" },
+    { id: "c", day: 16, site: "Lipowa 5", text: "Próba szczelności" },
+  ]);
+  await page.goto("/praca");
+  const card = page.getByTestId("report-nudge-card");
+  await expect(card).toContainText("Raport tygodnia gotowy");
+  await expect(page.locator("[data-sonner-toast]").filter({ hasText: "Raport tygodnia gotowy" })).toHaveCount(0);
+  await card.getByRole("button", { name: "Otwórz raport" }).click();
+  await expect(page.getByTestId("journal-report")).toContainText("Próba szczelności");
+  await expect(card).toHaveCount(0);
+});
