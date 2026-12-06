@@ -5,6 +5,8 @@ test.use({ viewport: { width: 390, height: 844 } });
 
 test("kalendarz na telefonie: Lista zamienia siatkę na agendę i wraca do Miesiąca", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("kaczy.tour.seen.v1", "1"));
+  // Luty bez świąt: agenda pokazuje też dni wolne, więc pusty stan zależałby od bieżącego miesiąca.
+  await page.clock.setFixedTime(new Date(2026, 1, 10, 12, 0));
   await page.goto("/kalendarz");
   const group = page.getByRole("radiogroup", { name: "Widok na telefonie" });
   await group.getByRole("radio", { name: "Lista", exact: true }).click();

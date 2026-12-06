@@ -240,11 +240,11 @@ Dział opisany w jednym miejscu. Kalendarz pokazuje terminy przypomnień (`remin
 
 ## Kalendarz — agenda miesiąca na telefonie (K-3, plan 3.4, 2026-10-26)
 
-- **Co robi:** na telefonie przełącznik widoku w Kalendarzu ma trzy tryby: „Miesiąc”, „Tydzień” i „Lista”. „Lista” zamienia siatkę na agendę miesiąca: dni z terminami albo zmianą z Grafiku, jedno pod drugim, bez pustych dni. Każdy dzień to wiersz (stuknięcie otwiera go w panelu i przełącza na „Miesiąc”). Prognozy serii są oznaczone. Pusty miesiąc pokazuje komunikat.
+- **Co robi:** na telefonie przełącznik widoku w Kalendarzu ma trzy tryby: „Miesiąc”, „Tydzień” i „Lista”. „Lista” zamienia siatkę na agendę miesiąca: dni z terminami, zmianą z Grafiku, Pracą albo świętem (gdy warstwa „Święta” jest włączona — z nazwą święta na czerwono), jedno pod drugim, bez pustych dni. Każdy dzień to wiersz (stuknięcie otwiera go w panelu i przełącza na „Miesiąc”). Prognozy serii są oznaczone. Pusty miesiąc pokazuje komunikat.
 - **Decyzja K-3:** najpierw agenda, oś tygodnia (plan 3.3) zostaje na później, bo to L i tylko na `xl`.
 - **Gdzie:** `src/components/calendar/MonthAgenda.tsx` (widok; ta sama lista co wydruk, ale z przyciskami); `src/components/calendar/ReminderCalendarView.tsx` (tryb `agenda`, przełącznik, widoczność siatki i tygodnia).
 - **Nie zrobione:** agenda na komputerze (na desktopie siatka zostaje, a tryb „Lista” nie jest widoczny); oś godzin tygodnia (3.3).
-- **Testy:** `src/components/calendar/MonthAgenda.test.tsx`; e2e `e2e/calendar-agenda.spec.ts` (telefon: Lista ↔ Miesiąc).
+- **Testy:** `src/components/calendar/MonthAgenda.test.tsx` (też „święto wchodzi do listy z nazwą”); e2e `e2e/calendar-agenda.spec.ts` (telefon: Lista ↔ Miesiąc; zegar ustawiony na luty, bo pusty stan zależy od świąt w miesiącu).
 
 ## Kalendarz — plan mobile A6 (2026-10-28)
 
@@ -319,3 +319,17 @@ Dział opisany w jednym miejscu. Kalendarz pokazuje terminy przypomnień (`remin
 - **Gdzie:** `src/components/calendar/DayCell.tsx` (`MAX_DOTS = 3`, `MorePill`), `dayCellStyles.ts` (`dayCellClass`, `weekdayHeadClass`; wspólne z Grafikiem, więc zmiana obejmuje też jego siatkę).
 - **Ograniczenia:** wygląd pigułki sprawdzony tylko testami i przeglądem kodu, bez zrzutu z prawdziwymi terminami.
 - **Testy:** `src/components/calendar/*.test.*`, `dayDots.test.ts`.
+
+## Kalendarz — poprawki z przejścia po ekranach na 390 px (2026-12-06)
+
+**Co robi.** Przejście Kalendarza w emulacji telefonu (Miesiąc, Tydzień, Lista, panel dnia, „Nowy termin”) i dwie poprawki dotyczące świąt:
+- **Nazwa święta w panelu dnia.** Na telefonie komórka święta pokazuje tylko czerwoną datę i kropkę (nazwa jest w zapytaniu kontenera `@[6rem]`, a komórka jest węższa). Po stuknięciu panel dnia mówił tylko „Brak terminów tego dnia”. Teraz pod nagłówkiem panelu jest nazwa święta (`DayPanel` prop `holiday`, `data-testid="day-panel-holiday"`), gdy warstwa „Święta” jest włączona.
+- **Święta w widoku Lista.** Agenda pomijała dni wolne i w grudniu bez terminów mówiła „Brak terminów i zmian w tym miesiącu”. Teraz `MonthAgenda` ma prop `holidayOf` i pokazuje dzień wolny z nazwą (pomocnik `daysWith` zastąpił `daysWithShift`).
+
+**Gdzie jest.** `src/components/calendar/DayPanel.tsx`, `src/components/calendar/MonthAgenda.tsx`, `src/components/calendar/ReminderCalendarView.tsx` (`holidayName` z `src/lib/shifts/holidays.ts`, tylko przy `layers.holidays`).
+
+**Ograniczenia i pułapki.** Wyłączona warstwa „Święta” chowa nazwę i w panelu, i w Liście — tak jak kropki w siatce. Komunikat „W tym miesiącu nie ma terminów…” nad przełącznikiem dalej liczy tylko terminy.
+
+**Testy.** `src/components/calendar/MonthAgenda.test.tsx`, `e2e/reminders-calendar.spec.ts` („telefon: panel dnia podaje nazwę święta”, zegar 10.12.2026), `e2e/calendar-agenda.spec.ts`, pozostałe `e2e/calendar-*.spec.ts`, `e2e/ics-import.spec.ts`, a11y kalendarza.
+
+**Commit.** zobacz `git log` z 2026-12-06 („Kalendarz: nazwy świąt”).

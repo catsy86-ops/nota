@@ -393,3 +393,14 @@ test("telefon: .ics i Drukuj w rzędzie akcji pod tytułem @mobile", async ({ pa
   const row = await actions.boundingBox();
   expect(row!.y).toBeGreaterThan(title!.y + title!.height - 1);
 });
+
+// Na 390 px komórka święta ma tylko kropkę — nazwa musi być w panelu wybranego dnia.
+test("telefon: panel dnia podaje nazwę święta", async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 11, 10, 12, 0));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/kalendarz");
+  await page.getByRole("gridcell", { name: /^piątek, 25 grudnia 2026, Boże Narodzenie/ }).click();
+  await expect(page.getByTestId("day-panel-holiday")).toHaveText("Boże Narodzenie");
+  await page.getByRole("gridcell", { name: /^poniedziałek, 14 grudnia 2026/ }).click();
+  await expect(page.getByTestId("day-panel-holiday")).toHaveCount(0);
+});

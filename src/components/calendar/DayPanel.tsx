@@ -28,6 +28,8 @@ import { DZIEN } from "@/lib/storage/names";
 
 interface DayPanelProps {
   day: Date;
+  /** Nazwa święta (warstwa „Święta”) — na telefonie komórka pokazuje tylko kropkę, więc nazwa jest tu. */
+  holiday?: string;
   occurrences: Occurrence[];
   titleOf: (noteId: string) => string;
   /** Zmiana z Grafiku w tym dniu — pokazana nad terminami, żeby „co mam tego dnia” było w jednym miejscu. */
@@ -74,7 +76,7 @@ function writeDayView(view: DayView) {
   try { localStorage.setItem(DAY_VIEW_KEY, view); } catch { /* bez zapisu zostaje wybór na czas sesji */ }
 }
 
-export function DayPanel({ day, occurrences, titleOf, shift, prevShift, study, onAdd, onEdit, onMoveByDays, onExport, onOpenNote, onSkip, onOpenSeriesSource, onEditShift, onCopyPrevShift, noteOf, onUpdateNote }: DayPanelProps) {
+export function DayPanel({ day, holiday, occurrences, titleOf, shift, prevShift, study, onAdd, onEdit, onMoveByDays, onExport, onOpenNote, onSkip, onOpenSeriesSource, onEditShift, onCopyPrevShift, noteOf, onUpdateNote }: DayPanelProps) {
   const [view, setViewState] = useState<DayView>(readDayView);
   function setView(next: DayView) {
     setViewState(next);
@@ -89,9 +91,12 @@ export function DayPanel({ day, occurrences, titleOf, shift, prevShift, study, o
   return (
     <section aria-label="Terminy wybranego dnia" className={cn(cardVariant(), "p-4")}>
       <div className="flex items-center gap-2 mb-3">
-        <h3 className="font-display font-semibold text-sm first-letter:uppercase">
-          {format(day, "EEEE, d MMMM", { locale: pl })}
-        </h3>
+        <div className="min-w-0">
+          <h3 className="font-display font-semibold text-sm first-letter:uppercase">
+            {format(day, "EEEE, d MMMM", { locale: pl })}
+          </h3>
+          {holiday && <p className="text-xs text-destructive-ink" data-testid="day-panel-holiday">{holiday}</p>}
+        </div>
         <Button
           onClick={onAdd}
           variant="ghost" size="sm" className="ml-auto text-primary-ink hover:bg-primary/10 hover:text-primary-ink h-8 gap-1 px-2 text-xs coarse:min-h-11 coarse:px-3 [&_svg]:size-3.5"

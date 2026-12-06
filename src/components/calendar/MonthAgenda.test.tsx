@@ -24,4 +24,12 @@ describe("agenda miesiąca (K-3)", () => {
     render(<MonthAgenda month={new Date(2026, 9, 1)} byDay={new Map()} titleOf={() => ""} onSelectDay={() => {}} />);
     expect(screen.getByText("Brak terminów i zmian w tym miesiącu.")).toBeTruthy();
   });
+
+  it("święto wchodzi do listy z nazwą, także w miesiącu bez terminów", () => {
+    const holidayOf = (k: string) => (k === "2026-12-25" ? "Boże Narodzenie" : undefined);
+    const { container } = render(<MonthAgenda month={new Date(2026, 11, 1)} byDay={new Map()} titleOf={() => ""} holidayOf={holidayOf} onSelectDay={() => {}} />);
+    const sections = Array.from(container.querySelectorAll<HTMLElement>("section[role=listitem]"));
+    expect(sections).toHaveLength(1);
+    expect(sections[0].textContent).toContain("Boże Narodzenie");
+  });
 });

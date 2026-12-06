@@ -125,6 +125,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Kalendarz i Grafik: kontrast nazw świąt i zaznaczonego weekendu (2026-11-01)
 - Kalendarz — jedna kropka na notatkę w wąskiej komórce (2026-11-05)
 - Kalendarz — czytelniejsze kropki i komórki (2026-11-12)
+- Kalendarz — poprawki z przejścia po ekranach na 390 px (2026-12-06)
 
 ### Praca — [`docs/opis/praca.md`](docs/opis/praca.md)
 

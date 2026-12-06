@@ -14,7 +14,7 @@ import type { Occurrence } from "@/lib/reminderOccurrences";
  * bez pustych dni. Ta sama lista co wydruk (`CalendarPrintList`), ale wiersze są przyciskami — stuknięcie
  * wybiera dzień i pokazuje jego panel; nie przełącza widoku. Działa na telefonie i na komputerze.
  */
-export function MonthAgenda({ month, byDay, titleOf, shiftOf, studyOf, onSelectDay }: {
+export function MonthAgenda({ month, byDay, titleOf, shiftOf, studyOf, holidayOf, onSelectDay }: {
   month: Date;
   byDay: Map<string, Occurrence[]>;
   titleOf: (noteId: string) => string;
@@ -22,12 +22,14 @@ export function MonthAgenda({ month, byDay, titleOf, shiftOf, studyOf, onSelectD
   shiftOf?: (key: string) => string | undefined;
   /** Znaczniki Pracy dnia (wizyty, dostawy). */
   studyOf?: (key: string) => StudyDayMarks | undefined;
+  /** Nazwa święta (warstwa „Święta”); dzień wolny wchodzi do listy także bez terminów. */
+  holidayOf?: (key: string) => string | undefined;
   onSelectDay: (key: string) => void;
 }) {
   const prefix = `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, "0")}-`;
   const work = (k: string) => studySummary(studyOf?.(k));
-  const keys = Array.from(new Set([...byDay.keys(), ...daysWithShift(prefix, shiftOf)]))
-    .filter((k) => k.startsWith(prefix) && ((byDay.get(k)?.length ?? 0) > 0 || shiftOf?.(k) || work(k)))
+  const keys = Array.from(new Set([...byDay.keys(), ...daysWith(prefix, shiftOf), ...daysWith(prefix, holidayOf)]))
+    .filter((k) => k.startsWith(prefix) && ((byDay.get(k)?.length ?? 0) > 0 || shiftOf?.(k) || work(k) || holidayOf?.(k)))
     .sort();
 
   if (keys.length === 0) return <div aria-label="Agenda miesiąca"><StatusPanel size="inline" art={<Sketch paths={EMPTY_GLYPHS.calendar!} size="inline" />} title="Brak terminów i zmian w tym miesiącu." /></div>;
@@ -36,6 +38,7 @@ export function MonthAgenda({ month, byDay, titleOf, shiftOf, studyOf, onSelectD
     <div className="space-y-3" aria-label="Agenda miesiąca" role="list">
       {keys.map((k) => {
         const shift = shiftOf?.(k);
+        const holiday = holidayOf?.(k);
         const occ = byDay.get(k) ?? [];
         return (
           <section key={k} role="listitem" aria-label={format(parseDayKey(k), "EEEE, d MMMM", { locale: pl })} className={cn(cardVariant(), "p-3")}>
@@ -43,6 +46,7 @@ export function MonthAgenda({ month, byDay, titleOf, shiftOf, studyOf, onSelectD
               <span className="text-sm font-semibold first-letter:uppercase">{format(parseDayKey(k), "EEEE, d MMMM", { locale: pl })}</span>
               {shift && <span className="shrink-0 text-xs text-muted-foreground">{shift}</span>}
             </button>
+            {holiday && <p className="mt-0.5 text-xs text-destructive-ink">{holiday}</p>}
             {work(k) && <p className="ui-hint mt-1">{work(k)}</p>}
             {occ.length > 0 && (
               <ul className="mt-2 space-y-1">
@@ -62,13 +66,13 @@ export function MonthAgenda({ month, byDay, titleOf, shiftOf, studyOf, onSelectD
   );
 }
 
-/** Dni miesiąca ze zmianą (przeglądamy 31 kluczy, bo `shifts` nie jest listą). */
-function daysWithShift(prefix: string, shiftOf?: (key: string) => string | undefined): string[] {
-  if (!shiftOf) return [];
+/** Dni miesiąca, dla których `of` coś zwraca — zmiana albo święto (przeglądamy 31 kluczy, bo to nie są listy). */
+function daysWith(prefix: string, of?: (key: string) => string | undefined): string[] {
+  if (!of) return [];
   const out: string[] = [];
   for (let d = 1; d <= 31; d++) {
     const k = `${prefix}${String(d).padStart(2, "0")}`;
-    if (shiftOf(k)) out.push(k);
+    if (of(k)) out.push(k);
   }
   return out;
 }

@@ -432,6 +432,7 @@ export function ReminderCalendarView({ notes, onCreateNote, onSetReminder, onOpe
             titleOf={titleOf}
             shiftOf={(key) => { const t = shownShiftOf(key); return t ? `${t.name} ${t.start}–${t.end}` : undefined; }}
             studyOf={shownStudyOf}
+            holidayOf={layers.holidays ? holidayName : undefined}
             onSelectDay={(key) => { const [y, m, d] = key.split("-").map(Number); selectGridDay(new Date(y, m - 1, d)); }}
           />
         </div>
@@ -498,6 +499,7 @@ export function ReminderCalendarView({ notes, onCreateNote, onSetReminder, onOpe
         <div id="calendar-day-panel" className="order-6" style={{ viewTransitionName: "day-panel" } as CSSProperties}>
           <DayPanel
             day={selectedDay}
+            holiday={layers.holidays ? holidayName(dayKey(selectedDay)) : undefined}
             occurrences={selectedOccurrences}
             titleOf={titleOf}
             shift={shiftOf(dayKey(selectedDay))}
