@@ -1780,3 +1780,17 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 **Testy.** `src/components/guide/OnceHint.test.tsx` (jedna z dwóch, czekanie do kolejnego wejścia, zejście z ekranu bez oznaczania), `e2e/guides.spec.ts` („podpowiedzi Pracy…” — koniec dnia → Dziennik → przytrzymanie → karta).
 
 **Commit.** `b5a9f999`, 2026-12-06.
+
+## Praca — karta „Ustaw Pracę pod robotę” (W0.1 planu „Praca w pracy”, 2026-12-06)
+
+**Co robi.** Po dodaniu pierwszej prawdziwej budowy (nie przykładu) na górze ekranu Budowa jest karta z czterema ustawieniami, które wcześniej były w czterech miejscach Ustawień: Praca w dolnym pasku, otwieranie aplikacji w Pracy, wybór budowy po przyjeździe („Jesteś przy budowie”) i zestaw wyglądu „Budowa”. „Nie teraz” albo „Gotowe” chowa kartę na zawsze. Te same przełączniki (bez „Jesteś przy budowie”, który ma tam swoje miejsce) są w Ustawieniach → Ogólne → „Praca pod robotę”.
+
+**Gdzie jest.** `src/components/study/WorkSetupCard.tsx` (`WorkSetupCard`, `WorkSetupToggles` z `arrival`), `src/lib/study/workSetup.ts` (`workSetupDoneStore`, `setWorkInBottomBar`, `setOpenInWork`), `src/components/study/SiteHome.tsx` (warunek `setup`), `src/components/settings/GeneralSettings.tsx` (sekcja w `#ogolne-praca`).
+
+**Jak działa.** Przełączniki piszą do istniejących magazynów: `bottomSlot` (`study` ↔ domyślne `reminders`), `startView` (`study` ↔ domyślne `notes`, D-1), `siteArrival`. Zestaw „Budowa” nie ma własnego magazynu — to wartości kilku kluczy wyglądu, więc w karcie jest przycisk „Włącz” (z „Cofnij” w dymku) i stan „Włączony” liczony `isPresetActive`; wyłączenie zestawu jest w Wyglądzie, bo „wyłącz” nie ma jednej wartości. Nowy klucz `kaczy.study.workSetupDone.v1` (boolean, tylko to urządzenie, poza kopią) — wpis w `docs/dane-spisy.md`. Gdy karta jest widoczna, propozycja trybu jednej ręki czeka (jedna rzecz do decyzji naraz, W2.2).
+
+**Ograniczenia.** Wyłączenie „Praca w dolnym pasku” lub „Otwieraj w Pracy” wraca do wartości domyślnych, nie do wcześniejszego wyboru (np. Grafiku na pasku).
+
+**Testy.** `e2e/site-home.spec.ts` („karta „Ustaw Pracę pod robotę”…” — axe karty, przełączniki, zestaw, „Nie teraz” po przeładowaniu); pozostałe testy Budowy zamykają kartę w `beforeEach`.
+
+**Commit.** (uzupełnić), 2026-12-06.

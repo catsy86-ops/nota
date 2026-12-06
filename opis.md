@@ -260,6 +260,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Praca — „Godziny” zamiast drugiego „Zdjęcia” na Budowie (W1.2 planu „Praca w pracy”, 2026-12-06)
 - Praca — karta budowy: braki najpierw, adres w drugiej linii (W1.5 planu „Praca w pracy”, 2026-12-06)
 - Wspólne — najwyżej jedna jednorazowa podpowiedź naraz (W2.2 planu „Praca w pracy”, 2026-12-06)
+- Praca — karta „Ustaw Pracę pod robotę” (W0.1 planu „Praca w pracy”, 2026-12-06)
 
 ### Osobiste: Ćwiczenia, Długi, Skarbiec — [`docs/opis/osobiste.md`](docs/opis/osobiste.md)
 

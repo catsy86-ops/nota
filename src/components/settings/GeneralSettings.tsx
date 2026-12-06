@@ -26,6 +26,7 @@ import { hasLocalSpeechApi, installLocalSpeech, localSpeechReady, localSpeechSta
 import { setBadgeEnabled, setInboxBadgeEnabled, useBadgeEnabled, useInboxBadgeEnabled } from "@/lib/overdueBadge";
 import { setReportNudges, useReportNudges } from "@/lib/study/reportNudgePrefs";
 import { setSiteArrival, useSiteArrival } from "@/lib/study/siteArrivalPrefs";
+import { WorkSetupToggles } from "@/components/study/WorkSetupCard";
 import { setWeatherOn, useWeatherOn } from "@/lib/study/weatherPrefs";
 import { setOneHand, useOneHand } from "@/lib/study/oneHandPrefs";
 import { SERIES_MAX } from "@/lib/ksef/numbering";
@@ -384,6 +385,9 @@ export function GeneralSettings() {
 
       <div id="ogolne-praca" className="scroll-mt-14">
         <WorkSettingsLink />
+        <Section title="Praca pod robotę" description="To samo, co karta na Budowie: skróty, które na budowie oszczędzają stuknięcia.">
+          <WorkSetupToggles arrival={false} />
+        </Section>
       </div>
 
       <div id="ogolne-prywatne" className="scroll-mt-14">

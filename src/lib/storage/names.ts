@@ -66,6 +66,8 @@ export const PRACA = {
   tab: "kaczy.study.tab.v1",
   /** D-2 planu „Praca w pracy”: zakładka Nauka (i powtórki na Dziś) widoczna albo ukryta. */
   learnShown: "kaczy.study.learnShown.v1",
+  /** W0.1 planu „Praca w pracy”: karta „Ustaw Pracę pod robotę” na Budowie zamknięta („Nie teraz”/„Gotowe”). */
+  workSetupDone: "kaczy.study.workSetupDone.v1",
   usage: "kaczy.study.usage.v1",
 } as const;
 

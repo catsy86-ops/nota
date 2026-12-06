@@ -10,6 +10,8 @@ test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
     localStorage.setItem("kaczy.tour.seen.v1", "1");
+    // Karta „Ustaw Pracę pod robotę” (W0.1) ma własny test niżej — tu zamknięta, żeby nie przesuwała ekranu.
+    if (!sessionStorage.getItem("work-setup-open")) localStorage.setItem("kaczy.study.workSetupDone.v1", "true");
     // Przypomnienie o raporcie dnia/tygodnia zależy od godziny uruchomienia — wieczorem jego dymek zasłaniał
     // „Cofnij”. Oznaczamy je jako już pokazane (lokalny dzień i poniedziałek tygodnia, jak `dayKeyOf`).
     const day = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -279,6 +281,34 @@ test("„+” na Budowie otwiera wpis z budową z ekranu, przykładowa zabiera w
   await expect(page.getByTestId("site-home-empty")).toBeVisible();
   await page.getByRole("tab", { name: "Dziennik" }).click();
   await expect(page.getByText("Wpis na przykładzie")).toHaveCount(0);
+});
+
+// W0.1 (plan „Praca w pracy”): karta z ustawieniami pod pracę po pierwszej prawdziwej budowie; „Nie teraz” chowa ją na zawsze.
+test("karta „Ustaw Pracę pod robotę”: przełączniki działają, „Nie teraz” chowa ją na zawsze @mobile", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem("work-setup-open")) return;
+    sessionStorage.setItem("work-setup-open", "1");
+    localStorage.removeItem("kaczy.study.workSetupDone.v1");
+  });
+  await page.goto("/praca");
+  const card = page.getByTestId("work-setup");
+  await expect(card).toBeVisible();
+  const result = await new AxeBuilder({ page }).include("[data-testid=work-setup]").withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+  expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
+
+  await card.getByRole("switch", { name: "Praca w dolnym pasku" }).click();
+  await card.getByRole("switch", { name: "Otwieraj aplikację w Pracy" }).click();
+  await card.getByRole("button", { name: "Włącz zestaw wyglądu „Budowa”" }).click();
+  await expect(card.getByTestId("work-setup-preset-on")).toBeVisible();
+  await expect(card.getByRole("switch", { name: "Praca w dolnym pasku" })).toBeChecked();
+  await expect(card.getByRole("switch", { name: "Otwieraj aplikację w Pracy" })).toBeChecked();
+
+  await card.getByRole("button", { name: "Nie teraz" }).click();
+  await expect(card).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByTestId("site-home")).toBeVisible();
+  await expect(page.getByTestId("work-setup")).toHaveCount(0);
 });
 
 test("Budowa z danymi nie ma naruszeń dostępności (WCAG 2.2 AA) @mobile", async ({ page }) => {

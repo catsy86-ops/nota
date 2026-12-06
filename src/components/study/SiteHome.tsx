@@ -20,6 +20,8 @@ import { SiteShortagesPanel } from "./SiteShortagesPanel";
 import { isDemoSite } from "@/lib/study/demoSite";
 import { NewSiteDialog } from "./NewSiteDialog";
 import { DayHoursDialog } from "./DayHoursDialog";
+import { WorkSetupCard } from "./WorkSetupCard";
+import { useWorkSetupDone } from "@/lib/study/workSetup";
 import { OnceHint } from "@/components/guide/OnceHint";
 import { requestJournalReport } from "@/lib/study/reportLink";
 import { entrySiteId } from "@/lib/study/siteKey";
@@ -68,6 +70,7 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
   const panelRef = useRef<HTMLDivElement>(null);
   const oneHand = useOneHand();
   const offered = useOneHandOffered();
+  const setupDone = useWorkSetupDone();
 
   async function showDemo() {
     setBusy(true);
@@ -173,11 +176,14 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
 
   // R4.1: w trybie jednej ręki informacje idą na górę, a to, czego dotyka kciuk (budowa, karta, akcje), na dół.
   const at = (n: number) => (oneHand ? { style: { order: n } } : {});
-  const offer = shouldOfferOneHand({ usage: readUsage(), enabled: oneHand, offered, touch: IS_TOUCH });
+  // W0.1: po pierwszej prawdziwej budowie (nie przykładzie) — jedna karta z ustawieniami pod pracę; propozycja jednej ręki czeka.
+  const setup = !setupDone && sites.some((s) => !isDemoSite(s.id));
+  const offer = !setup && shouldOfferOneHand({ usage: readUsage(), enabled: oneHand, offered, touch: IS_TOUCH });
   const showShortages = addShortage || (current.shortages?.length ?? 0) > 0;
 
   return (
     <div className={cn("md:max-w-2xl", oneHand ? "flex flex-col gap-4" : "space-y-4")} data-testid="site-home" data-one-hand={oneHand || undefined}>
+      {setup && <WorkSetupCard style={{ order: -1 }} />}
       {offer && (
         <div className={cn(cardVariant("inset"), "flex flex-col gap-2 p-3")} role="region" aria-label="Układ do jednej ręki" data-testid="one-hand-offer" style={{ order: -1 }}>
           <p className="text-sm font-medium">Włączyć układ do jednej ręki?</p>
