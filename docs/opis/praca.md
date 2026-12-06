@@ -1743,4 +1743,4 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Testy.** `e2e/site-home.spec.ts` („„+” na Budowie otwiera wpis z budową z ekranu…”), `e2e/journal-context-site.spec.ts`.
 
-**Commit.** (uzupełnić), 2026-12-06.
+**Commit.** `6ea664f5`, 2026-12-06.
