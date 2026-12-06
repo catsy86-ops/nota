@@ -140,6 +140,9 @@ export const POWLOKA = {
   appearanceAdvanced: "kaczy.appearance.advanced.v1",
   olderDeviceBanner: "kaczy.olderDeviceBanner.v1",
   bottomSlot: "kaczy.bottomSlot.v1",
+  /** D-1 planu „Praca w pracy”: widok przy otwarciu aplikacji; znacznik sesji — przeładowanie karty nie przenosi. */
+  startView: "kaczy.startView.v1",
+  startViewSession: "kaczy.startView.session",
   confirmPrefs: "kaczy.confirmPrefs.v1",
   templates: "kaczy.templates.v1",
   debtsHideAmounts: "kaczy.debtsHideAmounts.v1",

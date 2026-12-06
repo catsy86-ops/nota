@@ -4,12 +4,15 @@ import type { View } from "@/hooks/useFilteredNotes";
 import { parseViewRoute, viewPath, withSearch } from "@/lib/viewRoute";
 import { SITE_PARAM } from "@/lib/study/siteLink";
 import { PLANS_TAB_VALUE, STUDY_TAB_PARAM } from "@/lib/study/tab";
+import { rememberLastView } from "@/lib/startView";
 
 /** Stan widoku (widok, folder, etykieta, wyszukiwanie) trzymany w adresie. */
 export function useViewRoute() {
   const location = useLocation();
   const navigate = useNavigate();
   const route = useMemo(() => parseViewRoute(location.pathname, location.search), [location.pathname, location.search]);
+  // „Otwieraj na: Ostatni widok” (D-1) — sam dział, bez notatki i wyszukiwania.
+  useEffect(() => { rememberLastView(route.view); }, [route.view]);
 
   /** Przejście do widoku to nowy wpis w historii — „wstecz” wraca. */
   const go = useCallback((view: View, opts: { label?: string | null; folder?: string | null; search?: string; site?: string } = {}) => {

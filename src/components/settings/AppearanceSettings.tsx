@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Sun, Moon, Monitor, Clock, Zap, Accessibility, HardHat, CircleOff, Contrast, Bell, BriefcaseBusiness, CalendarRange, CalendarDays, ChevronDown, Flower2, Highlighter, Inbox, Leaf, Minus, RotateCcw, Snowflake, Sparkles, Waves, Square, SquareRoundCorner, Squircle } from "lucide-react";
+import { Sun, Moon, Monitor, Clock, Zap, Accessibility, HardHat, CircleOff, Contrast, Bell, BriefcaseBusiness, CalendarRange, CalendarDays, ChevronDown, Flower2, Highlighter, Inbox, Leaf, Minus, RotateCcw, Snowflake, Sparkles, Waves, Square, SquareRoundCorner, Squircle, StickyNote, History } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useViewPrefs, setViewPref, resetViewPrefs, changedViewPrefs, VIEW_PREF_LABELS, type Density, type Layout } from "@/lib/viewPrefs";
@@ -37,6 +37,14 @@ import { setFrames, useFrames, type Frames } from "@/lib/frames";
 import { BASE_SORTS } from "@/lib/sortOptions";
 import { HIDEABLE_VIEWS, setViewHidden, useHiddenViews, type HideableView } from "@/lib/hiddenViews";
 import { setBottomSlot, useBottomSlot, type BottomSlotView } from "@/lib/bottomSlot";
+import { startViewStore, useStartView, type StartView } from "@/lib/startView";
+
+const START_VIEW_OPTIONS: { value: StartView; label: string; Icon: typeof Bell }[] = [
+  { value: "notes", label: "Notatki", Icon: StickyNote },
+  { value: "today", label: "Dziś", Icon: CalendarDays },
+  { value: "study", label: "Praca", Icon: HardHat },
+  { value: "last", label: "Ostatni", Icon: History },
+];
 
 const BOTTOM_SLOT_OPTIONS: { value: BottomSlotView; label: string; Icon: typeof Bell }[] = [
   { value: "reminders", label: "Terminy", Icon: Bell },
@@ -173,6 +181,7 @@ export function AppearanceSettings() {
   const hiddenViews = useHiddenViews();
   const todayCards = useTodayCards();
   const bottomSlot = useBottomSlot();
+  const startView = useStartView();
   const siteMode = useSiteMode();
   const appFont = useAppFont();
   const backdrop = useBackdrop();
@@ -365,6 +374,10 @@ export function AppearanceSettings() {
           {HIDEABLE_VIEWS.map((v) => (
             <ToggleRow key={v} label={HIDEABLE_LABELS[v]} desc={hiddenViews.includes(v) ? "Ukryty" : "Widoczny"} checked={!hiddenViews.includes(v)} onCheck={(on) => setViewHidden(v, !on)} />
           ))}
+        </Section>
+
+        <Section title="Otwieraj na" description="Dział po otwarciu aplikacji z ikony. „Ostatni” — ten, w którym skończyłeś. Linki i skróty prowadzą tam, dokąd wskazują.">
+          <Segmented label="Dział po otwarciu aplikacji" options={START_VIEW_OPTIONS} value={startView} onChange={(v) => startViewStore.set(v)} />
         </Section>
 
         <Section title="Dolny pasek" description="Prawa pozycja obok „+”. Wybór zapisuje się na tym urządzeniu.">

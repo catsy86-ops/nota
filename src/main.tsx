@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { toast } from "sonner";
 import App from "./App.tsx";
 import { applyProtocolLink } from "@/lib/protocolLink";
+import { applyStartView } from "@/lib/startView";
 import "@/lib/inputModality";
 import "./styles/fonts-latin/@fontsource-variable-plus-jakarta-sans-index.css";
 // Cyfry o stałej szerokości (rachunek w Grafiku); `wght.css` bez kursywy.
@@ -79,6 +80,8 @@ if (isNativeShell()) void import("@/lib/native/fileShare").then((m) => m.install
 
 // Q3.7: `/?link=web+notatnik:…` z protokołu w manifeście → adres w aplikacji, zanim router go przeczyta.
 applyProtocolLink();
+// D-1: „Otwieraj na” — goły `/` na początku sesji przechodzi do wybranego działu, zanim router go przeczyta.
+applyStartView();
 createRoot(document.getElementById("root")!).render(<App />);
 hideBootSplash(yjsStore.ready());
 

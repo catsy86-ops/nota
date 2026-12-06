@@ -32,7 +32,7 @@
 | ID | Problem (dowód) | Zmiana | Pliki | Rozmiar |
 |---|---|---|---|---|
 | W0.1 | Ustawienia przydatne w pracy są w czterech miejscach: zestaw „Budowa” (Wygląd), prawa pozycja paska (Wygląd → Układ), „Jesteś przy budowie” (Ogólne), godziny ciszy (Ogólne → Powiadomienia). Nowa osoba ich nie znajdzie. | Karta „Ustaw Pracę pod robotę” na Budowie po dodaniu pierwszej prawdziwej budowy (i w Ustawieniach Pracy): cztery przełączniki z opisem jednym zdaniem — Praca w dolnym pasku, zestaw „Budowa”, wybór budowy po przyjeździe, otwieranie aplikacji w Pracy (W0.2). „Nie teraz” chowa kartę na zawsze. | `SiteHome.tsx`, nowy `WorkSetupCard.tsx`, istniejące magazyny ustawień | M |
-| W0.2 | Aplikacja zawsze startuje w Notatkach (`start_url: "/"`, brak ustawienia widoku startowego). Na budowie każde otwarcie to dodatkowe stuknięcie w Pracę. | Ustawienie „Otwieraj na: Notatki / Dziś / Praca / Ostatni widok” (D-1). Dotyczy otwarcia z ikony, nie linków i skrótów. | nowy klucz w `src/lib/viewMemory.ts` albo `persistedStore`, `Index.tsx`; wpis w `dane-wersje.md` | M |
+| W0.2 ✅ 2026-12-06 | Aplikacja zawsze startuje w Notatkach (`start_url: "/"`, brak ustawienia widoku startowego). Na budowie każde otwarcie to dodatkowe stuknięcie w Pracę. | Ustawienie „Otwieraj na: Notatki / Dziś / Praca / Ostatni widok” (D-1). Dotyczy otwarcia z ikony, nie linków i skrótów. | nowy klucz w `src/lib/viewMemory.ts` albo `persistedStore`, `Index.tsx`; wpis w `dane-wersje.md` | M |
 | W0.3 [W] | Decyzje o chowaniu funkcji (W2.4) i kolejności (W2.1) są dziś oparte na ocenie, nie na liczbach (kolumna „Częstość” w mapie funkcji). | Tydzień zwykłej pracy z liczniki użycia + uwagi w Skrzynce z etykietą `#praca-uwagi` + lista `docs/qa-praca-telefon.md`. Po tygodniu raport liczników z Ustawień Pracy wkleić do `praca-mapa-funkcji.md`. | — | tydzień |
 
 ## Faza 1 — Szybszy zapis w codziennych ścieżkach
@@ -79,6 +79,8 @@
 4. Po liczbach: **W2.1, W2.4, W2.5, W0.2**, potem Faza 4.
 
 ## Decyzje właściciela
+
+**2026-12-06:** właściciel przyjął rekomendacje D-1…D-5 („rób po kolei od D-1”).
 
 | ID | Pytanie | Rekomendacja |
 |---|---|---|

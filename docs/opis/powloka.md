@@ -537,3 +537,17 @@ Prośba właściciela: „W ustawieniach napraw i dopracuj, rozbuduj szukaj nota
 **Testy.** `src/lib/scrollBehavior.test.ts`; `e2e/settings-a11y.spec.ts` (nowy: axe w czterech zakładkach na 390 px); e2e `settings*`, `appearance*`, `about`, `payment-reminder` (cennik po podpowiedziach), `sync-code`, a11y Ustawień.
 
 **Commit.** `0f232639`, 2026-12-06.
+
+## Powłoka — „Otwieraj na” (D-1 / W0.2 planu „Praca w pracy”, 2026-12-06)
+
+**Co robi.** Ustawienia → Wygląd → Układ → „Otwieraj na”: Notatki (domyślnie, jak dotąd), Dziś, Praca albo Ostatni (dział, w którym skończyłeś). Otwarcie aplikacji z ikony prowadzi do wybranego działu. Linki, skróty PWA, powiadomienia i przeładowanie karty zostają tam, dokąd prowadzą.
+
+**Gdzie jest.** `src/lib/startView.ts` (`startViewStore`, `launchPath`, `applyStartView`, `rememberLastView`), wywołanie w `src/main.tsx` zaraz po `applyProtocolLink`, zapamiętywanie działu w `src/hooks/useViewRoute.ts`, wybór w `src/components/settings/AppearanceSettings.tsx`.
+
+**Jak działa.** `applyStartView` działa przed routerem, więc Notatki nie migają przed Pracą. Przepisuje adres przez `history.replaceState` (bez wpisu w historii) tylko wtedy, gdy adres to goły `/` bez parametrów i to pierwsze wejście w sesji — znacznik `kaczy.startView.session` w `sessionStorage`. Nowe uruchomienie PWA to nowa sesja; przeładowanie karty i powrót do `/` w trakcie pracy niczego nie przenoszą. „Ostatni” czyta dział zapisany przez `rememberLastView` (`kaczy.viewMemory.v1:lastView`), tylko z listy działów (bez notatki, folderu i etykiety). Ukryty dział (`hiddenViews`) albo nieznana wartość zostawiają Notatki.
+
+**Dane.** Nowy klucz `kaczy.startView.v1` (na tym urządzeniu, poza kopią, jak `kaczy.bottomSlot.v1`) i `kaczy.startView.session` w `sessionStorage` — oba w `docs/dane-spisy.md`. Bez zmian dokumentu Yjs.
+
+**Testy.** `src/lib/startView.test.ts`, `e2e/start-view.spec.ts` (start w Pracy, druga wizyta `/` w tej samej sesji, link wygrywa).
+
+**Commit.** zobacz `git log` z 2026-12-06 („Powłoka: Otwieraj na”).

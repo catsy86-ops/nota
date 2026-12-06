@@ -134,6 +134,8 @@ Bez wersji schematu są wszystkie bazy `idb-keyval` (zawsze wersja 1). `docFile.
 | `kaczy.skinScheme.v1` | `hooks/useTheme.ts`, `lib/appearanceCode.ts`, `lib/appearancePresets.ts` … | tak |
 | `kaczy.snapshot.last.v1` | `components/DocReplaceBanners.tsx`, `lib/dailySnapshot.ts` | — |
 | `kaczy.snapshot.status.v1` | `lib/dailySnapshot.ts` | — |
+| `kaczy.startView.v1` | `lib/startView.ts` | — |
+| `kaczy.startView.session` (`sessionStorage`) | `lib/startView.ts` | — |
 | `kaczy.study.author.v1` | `lib/storage/names.ts`, `lib/study/companyPrefs.ts` | tak |
 | `kaczy.study.bankAccount.v1` | `lib/storage/names.ts`, `lib/study/companyPrefs.ts` | — |
 | `kaczy.study.boardColumn.v1` | `components/study/StudyBoard.tsx` | — |
