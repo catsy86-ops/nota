@@ -1755,4 +1755,4 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Testy.** `e2e/site-home.spec.ts` („główna akcja „Zrób zdjęcie”: zamiast kafla zdjęcia są Godziny…”); test „jedna ręka” mierzy teraz kafel „Wpis głosem”, który nie zależy od pory dnia.
 
-**Commit.** (uzupełnić), 2026-12-06.
+**Commit.** `201efb6a`, 2026-12-06.
