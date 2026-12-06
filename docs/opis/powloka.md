@@ -535,4 +535,4 @@ Prośba właściciela: „W ustawieniach napraw i dopracuj, rozbuduj szukaj nota
 
 **Testy.** `src/lib/scrollBehavior.test.ts`; `e2e/settings-a11y.spec.ts` (nowy: axe w czterech zakładkach na 390 px); e2e `settings*`, `appearance*`, `about`, `payment-reminder` (cennik po podpowiedziach), `sync-code`, a11y Ustawień.
 
-**Commit.** zobacz `git log` z 2026-12-06 („Ustawienia: poprawki z przejścia po ekranach”).
+**Commit.** `0f232639`, 2026-12-06.
