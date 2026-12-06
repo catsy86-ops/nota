@@ -11,7 +11,7 @@ import type { JournalEntry } from "@/lib/study/journalEntry";
 import { haptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 import { toastWithUndo } from "@/lib/undoToast";
-import { HEIGHT_MAX, latestPointPhotos, pointCaption, pointPhotoPairs, pointsProgress, pointStage, pointType, POINT_STEPS, POINT_TYPES, ROOM_NAME_MAX, ROOM_TEMPLATES, sidesLabel, STEP_LABEL, type WaterPoint } from "@/lib/study/points";
+import { HEIGHT_MAX, latestPointPhotos, pointCaption, pointPhotoPairs, pointsProgress, pointStage, pointType, POINT_STEPS, POINT_TYPES, ROOM_NAME_MAX, ROOM_TEMPLATES, sidesLabel, sidesName, STEP_LABEL, type WaterPoint } from "@/lib/study/points";
 import { addPoint, addRoom, removePoint, removeRoom, renameRoom, restoreRoom, savePoint, togglePointStep, useSitePoints } from "@/lib/study/pointsStore";
 import type { SiteInfo } from "@/lib/study/sites";
 import { PointsEstimate } from "./PointsEstimate";
@@ -205,7 +205,7 @@ export function SitePointsPanel({ site, journal }: { site: SiteInfo; journal: re
                             className="h-auto min-w-0 flex-1 justify-start truncate p-0 text-left font-normal text-foreground coarse:min-h-11">
                             {t.label}
                           </Button>
-                          {p.sides.length > 0 && <span className="font-mono text-2xs text-muted-foreground" aria-label={`Strony: ${p.sides.length}`}>{sidesLabel(p.sides)}</span>}
+                          {p.sides.length > 0 && <span className="font-mono text-2xs text-muted-foreground" aria-label={`Podłączenia: ${sidesName(p.sides)}`} title={sidesName(p.sides)}>{sidesLabel(p.sides)}</span>}
                           <label className="flex items-center gap-1 text-xs text-muted-foreground">
                             <input
                               key={`${p.id}-${p.height ?? ""}`}

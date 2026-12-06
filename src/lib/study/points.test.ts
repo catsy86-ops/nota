@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import * as Y from "yjs";
-import { cleanPoint, newPoint, pendingAt, pointPhotoPairs, pointStage, pointsProgress, POINT_TYPES, toggleStep, type WaterPoint } from "./points";
+import { cleanPoint, newPoint, pendingAt, pointPhotoPairs, pointStage, pointsProgress, POINT_TYPES, sidesLabel, sidesName, toggleStep, type WaterPoint } from "./points";
 import { createYPoints } from "./yPoints";
 import { HEIGHTS } from "./content";
 
@@ -129,5 +129,12 @@ describe("pary „przed i po” punktu (P2.5)", () => {
     ], points);
     expect([...pairs.keys()]).toEqual(["u"]);
     expect(pairs.get("u")).toEqual({ before: { ref: "u2b", at: 50 }, after: { ref: "u4", at: 150 } });
+  });
+});
+
+describe("podłączenia punktu", () => {
+  it("skrót „Z C K” i pełne nazwy dla czytnika", () => {
+    expect(sidesLabel(["z", "c", "k"])).toBe("Z C K");
+    expect(sidesName(["z", "k"])).toBe("zimna woda, kanalizacja");
   });
 });

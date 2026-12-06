@@ -1679,14 +1679,18 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 - **Autor wpisu w dzienniku.** Imię innej osoby stało na marginesie godziny (3,25 rem) i „pomocnik” obcinało się do „pomoc…”. Teraz jest za rodzajem wpisu: „Notatka · pomocnik” (`JournalItem.tsx`, `data-testid="entry-by"` ma samo imię).
 - **Nauka — paski modułów.** Kolumna nazw ma `w-32` (`sm:w-40`) zamiast `w-28`, więc „Woda użytkowa” mieści się bez wielokropka.
 - **Przykładowa budowa a przypomnienia.** Opis w rozdziale „Praca — przykładowa budowa”.
+- **Quiz — objaśnienie po odpowiedzi.** Na telefonie przyklejone „Dalej” zasłaniało ostatnią odpowiedź, a objaśnienie i „Od nowa / Dobrze” zostawały pod dolnym paskiem. Po odpowiedzi `QuizPanel.tsx` przewija do oceny powtórki (albo objaśnienia, gdy oceny nie ma) z `scroll-mb-40` na telefonie; fokus idzie na „Dalej” z `preventScroll`. Przewijanie płynne tylko bez ograniczonego ruchu (`smoothBehavior`).
+- **Dziennik — dwie grupy w pasku budów.** Pasek pod filtrami rodzaju miał jedną grupę „Budowa” z budowami i narzędziami („Zlecenia”, „Auto”, „Zakończ dzień”, „Kilometrówka”…). Teraz w tym samym przewijanym pasku są dwie grupy: „Budowa” (budowy, „Archiwum”, „+ Nowa budowa”) i „Narzędzia dziennika”. „Archiwum” przeszło przed „+ Nowa budowa”, bo to filtr listy budów.
+- **Dziennik — godziny dnia.** Przycisk godzin w nagłówku dnia miał nazwę „<data>: godziny na budowach”, która zasłaniała widoczną wartość („3,5 + 6,5 h”) i powtarzała datę z nagłówka. Teraz nazwa to „Godziny na budowach: 3,5 + 6,5 h” albo „Podziel godziny między budowy” (WCAG 2.5.3).
+- **Punkty — podłączenia.** Skrót „Z C K” miał dla czytnika nazwę „Strony: 3”. Teraz „Podłączenia: zimna woda, ciepła woda, kanalizacja” i ten sam tekst w `title` (`sidesName` w `points.ts`).
 
-**Gdzie jest.** `src/components/study/SiteShortagesPanel.tsx`, `SiteStagesPanel.tsx`, `EntryCheck.tsx`, `JournalItem.tsx`, `StudyView.tsx` (`MasteryBars`), `DailyReportNudge.tsx`, `src/components/PushScheduleSync.tsx`, `src/lib/study/siteKey.ts`.
+**Gdzie jest.** `src/components/study/SiteShortagesPanel.tsx`, `SiteStagesPanel.tsx`, `EntryCheck.tsx`, `JournalItem.tsx`, `StudyView.tsx` (`MasteryBars`), `QuizPanel.tsx`, `StudyJournal.tsx`, `SitePointsPanel.tsx`, `DailyReportNudge.tsx`, `src/components/PushScheduleSync.tsx`, `src/lib/study/siteKey.ts`, `src/lib/study/points.ts`.
 
 **Ograniczenia i pułapki.**
 - Zostawione świadomie: dwa przyciski „Nowy klient” / „Dodaj pierwszego klienta” w pustej kartotece (W5.4), „Nowa analiza” nad zakładkami (`PageActions`, nowy plan 1.1).
 - Do decyzji właściciela: manifest ma 13 skrótów, a Chrome czyta 10 — „Dziś”, „Przypomnienia” i „Na dziś” (`/widget`) nigdy się nie pokazują, a w konsoli jest ostrzeżenie. `e2e/grid-reminder-key.spec.ts` wymaga skrótu `/widget`, więc nic nie zmienione.
 - `e2e/site-home.spec.ts` „kolejka zdjęć…” pomija WebKit: Playwright WebKit na Windowsie nie zapisuje `File` w IndexedDB (transakcja kończy się błędem `null`). Kolejkę sprawdza Chromium i `photoQueue.test.ts`.
 
-**Testy.** `e2e/site-shortages.spec.ts` (nowy napis licznika), `e2e/author.spec.ts` (autor przy rodzaju wpisu), `src/lib/study/demoSite.test.ts` (wpisy przykładu bez raportu dnia); e2e `site-home`, `site-stages`, `site-card-mobile`, `site-sections`, `entry-check`, `study`, `touch-targets`, `workday`, `journal-weeks` zielone.
+**Testy.** `e2e/site-shortages.spec.ts` (nowy napis licznika), `e2e/author.spec.ts` (autor przy rodzaju wpisu), `src/lib/study/demoSite.test.ts` (wpisy przykładu bez raportu dnia), `src/lib/study/points.test.ts` („podłączenia punktu”), `e2e/site-hours.spec.ts` (nowe nazwy przycisku godzin); e2e `site-home`, `site-stages`, `site-card-mobile`, `site-sections`, `entry-check`, `study`, `touch-targets`, `workday`, `journal-weeks` zielone.
 
 **Commit.** `f281208b`, 2026-12-06.

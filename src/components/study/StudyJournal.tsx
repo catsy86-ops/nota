@@ -328,116 +328,121 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
                   );
                 })}
               </div>
+              {/* Dwie grupy w jednym przewijanym pasku: filtr budów osobno od narzędzi, żeby czytnik nie czytał „Kilometrówki” jako budowy. */}
               {(
-                <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] xl:flex-wrap xl:overflow-visible" role="group" aria-label="Budowa">
-                  {[null, ...sites, ...(hasUnsited ? [""] : [])].map((x) => {
-                    const id = typeof x === "object" && x !== null ? x.id : x;
-                    const s = typeof x === "object" && x !== null ? x.name : x;
-                    const on = filter.site === id;
-                    return (
+                <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] xl:flex-wrap xl:overflow-visible">
+                  <div className="flex shrink-0 gap-1.5 xl:shrink xl:flex-wrap" role="group" aria-label="Budowa">
+                    {[null, ...sites, ...(hasUnsited ? [""] : [])].map((x) => {
+                      const id = typeof x === "object" && x !== null ? x.id : x;
+                      const s = typeof x === "object" && x !== null ? x.name : x;
+                      const on = filter.site === id;
+                      return (
+                        <button
+                          key={id ?? "all"}
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() => patch({ site: id, stage: null, room: null })}
+                          className={cn(
+                            "pressable inline-flex max-w-56 shrink-0 items-center gap-1 rounded-full border px-3 py-1 text-xs coarse:min-h-11 coarse:px-4 coarse:text-sm",
+                            on ? "border-primary bg-primary/10 font-medium text-primary-ink" : "border-border text-muted-foreground hover:text-foreground",
+                          )}
+                        >
+                          {s && (id && jobs.has(id) ? <Wrench className="size-3.5 shrink-0" aria-label="Zlecenie własne" /> : <MapPin className="size-3.5 shrink-0" aria-hidden />)}
+                          <span className="truncate">{s === null ? "Wszystkie budowy" : s || "Bez budowy"}</span>
+                        </button>
+                      );
+                    })}
+                    {archivedCount > 0 && (
                       <button
-                        key={id ?? "all"}
                         type="button"
-                        aria-pressed={on}
-                        onClick={() => patch({ site: id, stage: null, room: null })}
+                        aria-pressed={showArchived}
+                        onClick={() => setShowArchived((v) => !v)}
                         className={cn(
-                          "pressable inline-flex max-w-56 shrink-0 items-center gap-1 rounded-full border px-3 py-1 text-xs coarse:min-h-11 coarse:px-4 coarse:text-sm",
-                          on ? "border-primary bg-primary/10 font-medium text-primary-ink" : "border-border text-muted-foreground hover:text-foreground",
+                          "pressable inline-flex shrink-0 items-center gap-1 rounded-full border border-dashed px-3 py-1 text-xs coarse:min-h-11 coarse:px-4 coarse:text-sm",
+                          showArchived ? "border-primary text-primary-ink" : "border-border text-muted-foreground hover:text-foreground",
                         )}
                       >
-                        {s && (id && jobs.has(id) ? <Wrench className="size-3.5 shrink-0" aria-label="Zlecenie własne" /> : <MapPin className="size-3.5 shrink-0" aria-hidden />)}
-                        <span className="truncate">{s === null ? "Wszystkie budowy" : s || "Bez budowy"}</span>
+                        <Archive className="size-3.5 shrink-0" aria-hidden />Archiwum ({archivedCount})
                       </button>
-                    );
-                  })}
-                  <Button
-                    type="button"
-                    onClick={() => { setNewSiteJob(false); setNewSiteOpen(true); }}
-                    variant="chip-add" size="chip" className="shrink-0 text-primary-ink"
-                  >
-                    + Nowa budowa
-                  </Button>
-                  <Button
-                    type="button"
-                    onClick={() => setJobsOpen(true)}
-                    data-testid="jobs-open"
-                    variant="chip-add" size="chip" className="shrink-0"
-                  >
-                    <Wrench className="size-3.5 shrink-0" aria-hidden />Zlecenia{jobs.size > 0 && ` (${jobs.size})`}
-                    {unpaid > 0 && <span className="font-mono tabular-nums text-primary-ink">· {money(unpaid)}</span>}
-                  </Button>
-                  <Button
-                    type="button"
-                    onClick={() => setVanOpen(true)}
-                    data-testid="van-open"
-                    variant="chip-add" size="chip" className="shrink-0"
-                  >
-                    <Truck className="size-3.5 shrink-0" aria-hidden />Auto{vanBuy.length > 0 && <span className="text-warning-ink"> · dokupić {vanBuy.length}</span>}
-                  </Button>
-                  <Button
-                    type="button"
-                    onClick={() => setPhotoDayOpen(true)}
-                    data-testid="photo-day-open"
-                    title="Zdjęcia z galerii jako wpisy z godziną zrobienia"
-                    variant="chip-add" size="chip" className="shrink-0"
-                  >
-                    <Images className="size-3.5 shrink-0" aria-hidden />Zdjęcia z dnia
-                  </Button>
-                  <Button
-                    type="button"
-                    onClick={() => setStartDayOpen(true)}
-                    data-testid="start-day-open"
-                    variant="chip-add" size="chip" className="shrink-0"
-                  >
-                    <Sunrise className="size-3.5 shrink-0" aria-hidden />Zacznij dzień
-                  </Button>
-                  <Button
-                    type="button"
-                    onClick={() => setEndDayOpen(true)}
-                    data-testid="end-day-open"
-                    variant="chip-add" size="chip" className="shrink-0"
-                  >
-                    <Flag className="size-3.5 shrink-0" aria-hidden />Zakończ dzień
-                  </Button>
-                  <Button
-                    type="button"
-                    onClick={() => setMileageOpen(true)}
-                    data-testid="mileage-open"
-                    variant="chip-add" size="chip" className="shrink-0"
-                  >
-                    <Car className="size-3.5 shrink-0" aria-hidden />Kilometrówka
-                  </Button>
-                  <Button
-                    type="button"
-                    onClick={() => setAccountantOpen(true)}
-                    data-testid="accountant-open"
-                    variant="chip-add" size="chip" className="shrink-0"
-                  >
-                    <FileArchive className="size-3.5 shrink-0" aria-hidden />Dla księgowej
-                  </Button>
-                  {wholesaleCount > 0 && (
+                    )}
                     <Button
                       type="button"
-                      onClick={() => setWholesaleOpen(true)}
-                      data-testid="wholesale-open"
+                      onClick={() => { setNewSiteJob(false); setNewSiteOpen(true); }}
+                      variant="chip-add" size="chip" className="shrink-0 text-primary-ink"
+                    >
+                      + Nowa budowa
+                    </Button>
+                  </div>
+                  <div className="flex shrink-0 gap-1.5 xl:shrink xl:flex-wrap" role="group" aria-label="Narzędzia dziennika">
+                    <Button
+                      type="button"
+                      onClick={() => setJobsOpen(true)}
+                      data-testid="jobs-open"
                       variant="chip-add" size="chip" className="shrink-0"
                     >
-                      <PackageCheck className="size-3.5 shrink-0" aria-hidden />Do hurtowni ({wholesaleCount})
+                      <Wrench className="size-3.5 shrink-0" aria-hidden />Zlecenia{jobs.size > 0 && ` (${jobs.size})`}
+                      {unpaid > 0 && <span className="font-mono tabular-nums text-primary-ink">· {money(unpaid)}</span>}
                     </Button>
-                  )}
-                  {archivedCount > 0 && (
-                    <button
+                    <Button
                       type="button"
-                      aria-pressed={showArchived}
-                      onClick={() => setShowArchived((v) => !v)}
-                      className={cn(
-                        "pressable inline-flex shrink-0 items-center gap-1 rounded-full border border-dashed px-3 py-1 text-xs coarse:min-h-11 coarse:px-4 coarse:text-sm",
-                        showArchived ? "border-primary text-primary-ink" : "border-border text-muted-foreground hover:text-foreground",
-                      )}
+                      onClick={() => setVanOpen(true)}
+                      data-testid="van-open"
+                      variant="chip-add" size="chip" className="shrink-0"
                     >
-                      <Archive className="size-3.5 shrink-0" aria-hidden />Archiwum ({archivedCount})
-                    </button>
-                  )}
+                      <Truck className="size-3.5 shrink-0" aria-hidden />Auto{vanBuy.length > 0 && <span className="text-warning-ink"> · dokupić {vanBuy.length}</span>}
+                    </Button>
+                    <Button
+                      type="button"
+                      onClick={() => setPhotoDayOpen(true)}
+                      data-testid="photo-day-open"
+                      title="Zdjęcia z galerii jako wpisy z godziną zrobienia"
+                      variant="chip-add" size="chip" className="shrink-0"
+                    >
+                      <Images className="size-3.5 shrink-0" aria-hidden />Zdjęcia z dnia
+                    </Button>
+                    <Button
+                      type="button"
+                      onClick={() => setStartDayOpen(true)}
+                      data-testid="start-day-open"
+                      variant="chip-add" size="chip" className="shrink-0"
+                    >
+                      <Sunrise className="size-3.5 shrink-0" aria-hidden />Zacznij dzień
+                    </Button>
+                    <Button
+                      type="button"
+                      onClick={() => setEndDayOpen(true)}
+                      data-testid="end-day-open"
+                      variant="chip-add" size="chip" className="shrink-0"
+                    >
+                      <Flag className="size-3.5 shrink-0" aria-hidden />Zakończ dzień
+                    </Button>
+                    <Button
+                      type="button"
+                      onClick={() => setMileageOpen(true)}
+                      data-testid="mileage-open"
+                      variant="chip-add" size="chip" className="shrink-0"
+                    >
+                      <Car className="size-3.5 shrink-0" aria-hidden />Kilometrówka
+                    </Button>
+                    <Button
+                      type="button"
+                      onClick={() => setAccountantOpen(true)}
+                      data-testid="accountant-open"
+                      variant="chip-add" size="chip" className="shrink-0"
+                    >
+                      <FileArchive className="size-3.5 shrink-0" aria-hidden />Dla księgowej
+                    </Button>
+                    {wholesaleCount > 0 && (
+                      <Button
+                        type="button"
+                        onClick={() => setWholesaleOpen(true)}
+                        data-testid="wholesale-open"
+                        variant="chip-add" size="chip" className="shrink-0"
+                      >
+                        <PackageCheck className="size-3.5 shrink-0" aria-hidden />Do hurtowni ({wholesaleCount})
+                      </Button>
+                    )}
+                  </div>
                 </div>
               )}
               {/* P4.1: etap, pomieszczenie i „ze zdjęciami” — przy wybranej budowie. */}
@@ -519,6 +524,11 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
                           const sum = h.sites.reduce((t, s) => t + (s.minutes ?? 0), 0);
                           // Jak grupy budów pod nagłówkiem (od najnowszej); budowa z samymi godzinami — na końcu.
                           const order = (id: string) => { const i = d.sites.findIndex((g) => g.siteId === id); return i < 0 ? d.sites.length : i; };
+                          const shown = unsplit
+                            ? "podziel godziny"
+                            : detailed
+                              ? [...h.sites].sort((x, y) => order(x.siteId) - order(y.siteId)).map((s) => formatHoursShort(s.minutes ?? 0)).join(" + ") + " h"
+                              : sum > 0 ? `${formatHoursShort(sum)} h` : "";
                           return (
                             <button
                               type="button"
@@ -527,15 +537,12 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
                                 "-my-1 inline-flex items-center justify-center gap-1 rounded px-1 py-1 font-mono normal-case tracking-normal tabular-nums hover:bg-muted coarse:min-h-11 coarse:min-w-11",
                                 unsplit ? "text-warning-ink" : "text-muted-foreground",
                               )}
-                              aria-label={unsplit ? `${d.label}: podziel godziny między budowy` : `${d.label}: godziny na budowach`}
+                              // Datę daje nagłówek dnia; nazwa niesie widoczną wartość (WCAG 2.5.3) — wcześniej czytnik nie słyszał godzin.
+                              aria-label={unsplit ? "Podziel godziny między budowy" : shown ? `Godziny na budowach: ${shown}` : "Godziny na budowach"}
                               data-day-hours={d.key}
                             >
                               <Clock className="size-3.5" aria-hidden />
-                              {unsplit
-                                ? "podziel godziny"
-                                : detailed
-                                  ? [...h.sites].sort((x, y) => order(x.siteId) - order(y.siteId)).map((s) => formatHoursShort(s.minutes ?? 0)).join(" + ") + " h"
-                                  : sum > 0 && `${formatHoursShort(sum)} h`}
+                              {shown}
                             </button>
                           );
                         })()}

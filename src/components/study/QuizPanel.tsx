@@ -16,6 +16,7 @@ import { addDaysToKey } from "@/lib/week";
 import { haptic } from "@/lib/haptics";
 import { pluralPl } from "@/lib/plural";
 import { cardVariant } from "@/components/ui/card";
+import { smoothBehavior } from "@/lib/scrollBehavior";
 
 const ROUND_SIZE = 10;
 const LETTERS = ["A", "B", "C", "D"];
@@ -176,8 +177,14 @@ export function QuizPanel({ scope = { kind: "all" }, onScopeChange }: { scope?: 
   // po „Dalej” na nagłówek nowego pytania, żeby czytnik i klawiatura nie wracały na początek strony.
   const nextBtnRef = useRef<HTMLButtonElement>(null);
   const questionRef = useRef<HTMLHeadingElement>(null);
+  // Objaśnienie i ocena powtórki lądują pod przyklejonym „Dalej” (telefon) — po odpowiedzi przewijamy do nich,
+  // a `scroll-mb` zostawia miejsce na „Dalej” i dolny pasek. Bez tego trzeba było przewijać po każdej odpowiedzi.
+  const explainRef = useRef<HTMLParagraphElement>(null);
+  const gradeRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (picked !== null) nextBtnRef.current?.focus();
+    if (picked === null) return;
+    nextBtnRef.current?.focus({ preventScroll: true });
+    (gradeRef.current ?? explainRef.current)?.scrollIntoView({ block: "nearest", behavior: smoothBehavior() });
   }, [picked]);
   useEffect(() => {
     if (index > 0 && picked === null) questionRef.current?.focus();
@@ -386,13 +393,13 @@ export function QuizPanel({ scope = { kind: "all" }, onScopeChange }: { scope?: 
         })}
       </div>
       {reveal && (
-        <p className="rounded-card bg-muted/60 px-3.5 py-3 text-sm leading-relaxed" aria-live="polite">
+        <p ref={explainRef} className="rounded-card bg-muted/60 px-3.5 py-3 text-sm leading-relaxed phone:scroll-mb-40" aria-live="polite">
           <span className="font-medium">{picked === current.correct ? "Dobrze. " : "Nie tym razem. "}</span>
           {current.explanation}
         </p>
       )}
       {reveal && examEnd === null && current && (
-        <div role="group" aria-label="Ocena powtórki" className="flex gap-2">
+        <div ref={gradeRef} role="group" aria-label="Ocena powtórki" className="flex gap-2 phone:scroll-mb-40">
           {([{ ok: false, label: "Od nowa" }, { ok: true, label: "Dobrze" }] as const).map(({ ok, label }) => (
             <Button
               key={label}

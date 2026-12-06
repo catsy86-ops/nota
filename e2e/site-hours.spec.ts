@@ -31,7 +31,7 @@ test("godziny na budowach: podział dnia, reszta dla drugiej budowy, raport budo
   await page.goto("/praca");
   const journal = page.getByTestId("study-journal");
   const day = journal.locator('[data-journal-day="2026-10-14"]');
-  await day.getByRole("button", { name: /podziel godziny między budowy/ }).click();
+  await day.getByRole("button", { name: /Podziel godziny między budowy/ }).click();
 
   const dialog = page.getByTestId("day-hours");
   await expect(dialog).toContainText("10 h");
@@ -40,7 +40,7 @@ test("godziny na budowach: podział dnia, reszta dla drugiej budowy, raport budo
   await expect(dialog.getByLabel("Godziny: Polna 2")).toHaveAttribute("placeholder", "3,5");
   await dialog.getByRole("button", { name: "Zapisz" }).click();
 
-  await expect(day.getByRole("button", { name: /godziny na budowach/ })).toHaveText("3,5 + 6,5 h");
+  await expect(day.getByRole("button", { name: /Godziny na budowach/ })).toHaveText("3,5 + 6,5 h");
   await expect(day.locator("[data-site-hours]")).toHaveText(["3,5 h", "6,5 h"]);
 
   await reloadWhenSaved(page);
@@ -53,7 +53,7 @@ test("godziny na budowach: podział dnia, reszta dla drugiej budowy, raport budo
 
 test("błędna liczba godzin nie zapisuje", async ({ page }) => {
   await page.goto("/praca");
-  await page.locator('[data-journal-day="2026-10-14"]').getByRole("button", { name: /podziel godziny/ }).click();
+  await page.locator('[data-journal-day="2026-10-14"]').getByRole("button", { name: /Podziel godziny/ }).click();
   const dialog = page.getByTestId("day-hours");
   await dialog.getByLabel("Godziny: Lipowa 5").fill("dużo");
   await expect(dialog.getByRole("alert")).toHaveText("Wpisz godziny jak 6, 6,5 albo 6:30.");

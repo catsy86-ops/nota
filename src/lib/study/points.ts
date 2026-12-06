@@ -153,6 +153,9 @@ export function pendingAt(points: readonly WaterPoint[], step: PointStep): numbe
 
 /** „Z C K” — krótki opis stron punktu. */
 export const sidesLabel = (sides: readonly PointSide[]) => sides.map((s) => SIDE_SHORT[s]).join(" ");
+const SIDE_NAME: Readonly<Record<PointSide, string>> = { z: "zimna woda", c: "ciepła woda", k: "kanalizacja" };
+/** Pełne nazwy podłączeń („zimna woda, kanalizacja”) — dla czytnika i podpowiedzi przy skrócie „Z K”. */
+export const sidesName = (sides: readonly PointSide[]) => sides.map((s) => SIDE_NAME[s]).join(", ");
 
 /** Podpis zdjęcia punktu (H2.3): „Łazienka · Umywalka · 58 cm” — miejsce i wysokość, czyli „gdzie idzie rura”. */
 export function pointCaption(roomName: string, p: Pick<WaterPoint, "type" | "height">): string {
