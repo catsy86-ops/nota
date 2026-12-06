@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Camera, ChevronRight, Mic, PackageX } from "lucide-react";
+import { Camera, ChevronRight, Clock, Mic, PackageX } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { cardVariant } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,7 @@ import { SitePlan } from "./SitePlan";
 import { SiteShortagesPanel } from "./SiteShortagesPanel";
 import { isDemoSite } from "@/lib/study/demoSite";
 import { NewSiteDialog } from "./NewSiteDialog";
+import { DayHoursDialog } from "./DayHoursDialog";
 import { OnceHint } from "@/components/guide/OnceHint";
 import { requestJournalReport } from "@/lib/study/reportLink";
 import { entrySiteId } from "@/lib/study/siteKey";
@@ -62,6 +63,7 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
   const [busy, setBusy] = useState(false);
   const [addShortage, setAddShortage] = useState(false);
   const [newSiteOpen, setNewSiteOpen] = useState(false);
+  const [hoursOpen, setHoursOpen] = useState(false);
   const check = useEntryCheck();
   const panelRef = useRef<HTMLDivElement>(null);
   const oneHand = useOneHand();
@@ -281,9 +283,16 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
           data-testid="site-home-photo-input"
           onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) onFile(f); }}
         />
-        <button type="button" onClick={() => input.current?.click()} className={TILE} data-testid="site-home-photo">
-          <Camera className="size-6 text-primary-ink" aria-hidden />Zdjęcie
-        </button>
+        {/* W1.2: przy głównym „Zrób zdjęcie” kafel zdjęcia byłby drugim takim samym przyciskiem — wtedy „Godziny”. */}
+        {main.kind === "photo" ? (
+          <button type="button" onClick={() => { haptic("tap"); trackUse("godziny-budowa"); setHoursOpen(true); }} className={TILE} data-testid="site-home-hours">
+            <Clock className="size-6 text-primary-ink" aria-hidden />Godziny
+          </button>
+        ) : (
+          <button type="button" onClick={() => input.current?.click()} className={TILE} data-testid="site-home-photo">
+            <Camera className="size-6 text-primary-ink" aria-hidden />Zdjęcie
+          </button>
+        )}
         <button type="button" onClick={voice} className={TILE} data-testid="site-home-voice">
           <Mic className="size-6 text-primary-ink" aria-hidden />Wpis głosem
         </button>
@@ -292,6 +301,7 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
         </button>
       </div>
 
+      <DayHoursDialog day={hoursOpen ? today : null} siteId={current.id} onOpenChange={(o) => { if (!o) setHoursOpen(false); }} />
       <div {...at(1)}><SitePlan site={current} /></div>
       {showShortages && <div ref={panelRef} {...at(2)}><SiteShortagesPanel site={current} /></div>}
       {/* P0.4 (decyzja PR-1): rzadkie narzędzia schowane, nie usunięte — na wierzchu zostają Zdjęcie, Wpis, Brak, karta. */}

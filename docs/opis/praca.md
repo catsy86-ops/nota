@@ -1744,3 +1744,15 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 **Testy.** `e2e/site-home.spec.ts` („„+” na Budowie otwiera wpis z budową z ekranu…”), `e2e/journal-context-site.spec.ts`.
 
 **Commit.** `6ea664f5`, 2026-12-06.
+
+## Praca — „Godziny” zamiast drugiego „Zdjęcia” na Budowie (W1.2 planu „Praca w pracy”, 2026-12-06)
+
+**Co robi.** Gdy główna akcja Budowy to „Zrób zdjęcie”, pierwszy z trzech kafli szybkich akcji to „Godziny” zamiast „Zdjęcie” — zdjęcie nie jest dwa razy na jednym ekranie. „Godziny” otwiera okno „Godziny na budowach” na dziś, z bieżącą budową na liście. Przy innych głównych akcjach (Zacznij dzień, Zakończ dzień, zdjęcia przed zakryciem) kafel zdjęcia zostaje.
+
+**Gdzie jest.** `src/components/study/SiteHome.tsx` (kafel `site-home-hours`, stan `hoursOpen`), okno `src/components/study/DayHoursDialog.tsx` (`day` = dziś, `siteId` = bieżąca budowa — jak z karty budowy). Licznik użycia `godziny-budowa` (`trackUse`).
+
+**Jak działa.** Wybór kafla zależy od `main.kind` z `nextAction` (`src/lib/study/nextAction.ts`). Ukryte pole pliku zostaje zawsze, bo korzysta z niego też główna akcja.
+
+**Testy.** `e2e/site-home.spec.ts` („główna akcja „Zrób zdjęcie”: zamiast kafla zdjęcia są Godziny…”); test „jedna ręka” mierzy teraz kafel „Wpis głosem”, który nie zależy od pory dnia.
+
+**Commit.** (uzupełnić), 2026-12-06.

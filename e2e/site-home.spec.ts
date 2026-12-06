@@ -113,6 +113,26 @@ test("główna akcja Budowy: po 15:00 z wpisem z dziś — Zakończ dzień otwie
   await expect(page.getByTestId("end-day")).toBeVisible();
 });
 
+// W1.2 (plan „Praca w pracy”): przy głównym „Zrób zdjęcie” szybkie akcje nie powtarzają zdjęcia — trzeci kafel to „Godziny”.
+test("główna akcja „Zrób zdjęcie”: zamiast kafla zdjęcia są Godziny tej budowy @mobile", async ({ page }) => {
+  const morning = new Date(); morning.setHours(10, 0, 0, 0);
+  await page.clock.setFixedTime(morning);
+  await page.addInitScript(() => {
+    const raw = JSON.parse(localStorage.getItem("kaczy.study.v1") ?? "{}");
+    if (raw.journal && !raw.journal.some((e: { id: string }) => e.id === "today")) {
+      raw.journal.push({ id: "today", at: Date.now() - 3_600_000, kind: "ok", topic: null, text: "Dziś", site: "Lipowa 5", checked: [], images: [] });
+      localStorage.setItem("kaczy.study.v1", JSON.stringify(raw));
+    }
+  });
+  await page.goto("/praca");
+  await expect(page.getByTestId("site-home-main")).toHaveText("Zrób zdjęcie");
+  await expect(page.getByTestId("site-home-photo")).toHaveCount(0);
+  await page.getByTestId("site-home-hours").click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText("Lipowa 5");
+});
+
 // P1.5: bieżący etap jako pigułka — stuknięcie odhacza, „Cofnij” wraca.
 test("etap w 2 stuknięciach: pigułka odhacza bieżący etap, Cofnij przywraca @mobile", async ({ page }) => {
   await page.goto("/praca");
@@ -276,7 +296,8 @@ test("jedna ręka: propozycja po wpisach, układ pod kciuk i cele 56 px @mobile"
   await expect(home).toBeVisible();
   // Wyłączony: akcje nad planem, nie pod nim.
   await expect(home).not.toHaveAttribute("data-one-hand", /.*/);
-  const photo = page.getByTestId("site-home-photo");
+  // Kafel „Wpis głosem” jest zawsze — „Zdjęcie” ustępuje „Godzinom”, gdy główna akcja to zdjęcie (W1.2).
+  const photo = page.getByTestId("site-home-voice");
   const card = page.getByTestId("site-home-card");
   expect((await card.boundingBox())!.y).toBeLessThan((await photo.boundingBox())!.y);
 
@@ -290,7 +311,7 @@ test("jedna ręka: propozycja po wpisach, układ pod kciuk i cele 56 px @mobile"
   const plan = home.getByTestId("site-plan");
   if (await plan.count()) expect((await plan.first().boundingBox())!.y).toBeLessThan((await card.boundingBox())!.y);
   expect((await card.boundingBox())!.y).toBeLessThan((await photo.boundingBox())!.y);
-  for (const el of [card, photo, page.getByTestId("site-home-voice"), page.getByTestId("site-home-shortage")]) {
+  for (const el of [card, photo, page.getByTestId("site-home-shortage")]) {
     expect((await el.boundingBox())!.height).toBeGreaterThanOrEqual(56);
   }
 
