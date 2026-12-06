@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Camera, ChevronRight, Mic, PackageX } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { cardVariant } from "@/components/ui/card";
@@ -48,8 +48,14 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
   const dir = useSiteDirectory();
   const sites = useMemo(() => activeSitesByRecency(dir, study.journal), [dir, study.journal]);
   const [picked, setPicked] = useState<string | null>(null);
-  // Bieżąca budowa arkusza wpisu (`study.site`) wygrywa z „ostatnio używaną”, żeby ekran zgadzał się z „+ Wpis”.
-  const current = sites.find((s) => s.id === picked) ?? (study.site ? findSiteByName(sites, study.site) : undefined) ?? sites[0];
+  // Bieżąca budowa arkusza wpisu (`study.site`) wygrywa z wyborem na ekranie i „ostatnio używaną”, żeby ekran zgadzał się z „+ Wpis”
+  // (zmiana budowy w arkuszu przestawia też ekran).
+  const fromDraft = study.site ? findSiteByName(sites, study.site) : undefined;
+  const current = fromDraft ?? sites.find((s) => s.id === picked) ?? sites[0];
+  // W1.1: „+” w dolnym pasku bierze budowę ze szkicu — gdy szkic jest pusty albo wskazuje budowę spoza listy,
+  // ekran wpisuje tam swoją (też przykładową, D-5: „Usuń przykład” zabierze taki wpis razem z nią).
+  const fillDraft = !fromDraft && current ? current.name : null;
+  useEffect(() => { if (fillDraft) setSite(fillDraft); }, [fillDraft]);
   const { points } = useSitePoints(current?.id ?? "");
   const progress = useMemo(() => pointsProgress(points), [points]);
   const input = useRef<HTMLInputElement>(null);

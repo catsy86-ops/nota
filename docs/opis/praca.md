@@ -1730,3 +1730,17 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 **Testy.** `e2e/report-nudge.spec.ts` („otwarta Praca: … jako karta”).
 
 **Commit.** `17ccd86c`, 2026-12-06.
+
+## Praca — „+” bierze budowę z ekranu Budowa (D-5 / W1.1 planu „Praca w pracy”, 2026-12-06)
+
+**Co robi.** „+” w dolnym pasku (i przytrzymanie — wpis głosem) otwiera arkusz wpisu z budową, którą widać na ekranie Budowa. Wcześniej, gdy szkic nie miał budowy (np. zaraz po „Pokaż przykładową budowę”), arkusz prosił o „Dodaj budowę”, choć budowa była na ekranie. Wg D-5 dotyczy to też budowy przykładowej: taki wpis należy do przykładu, a „Usuń przykład” zabiera go razem z nim (z „Cofnij”).
+
+**Gdzie jest.** `src/components/study/SiteHome.tsx`: `fromDraft`, `current`, `fillDraft` i efekt wywołujący `setSite` (`src/lib/study/siteActions.ts`).
+
+**Jak działa.** Pierwszeństwo bieżącej budowy: budowa ze szkicu (`study.site`, jeśli jest na liście aktywnych) → wybór na ekranie (`picked`) → najświeższa (`sites[0]`). Szkic wygrywa, bo wybór pigułki i tak ustawia oba, a zmiana budowy w arkuszu ma przestawić też ekran — gdyby wygrywał `picked`, ekran nadpisywałby wybór z arkusza. Gdy szkic jest pusty albo wskazuje budowę spoza listy (zarchiwizowaną, usuniętą), efekt wpisuje do niego nazwę budowy z ekranu. Kształt danych bez zmian — to ten sam klucz `site` w metadanych `yStudy`. Usuwanie przykładu (`cutSite` → `yStudy.removeSite`) wybiera wpisy po `entrySiteId`, więc nowy wpis z nazwą przykładu też odchodzi.
+
+**Ograniczenia.** Synchronizacja działa tylko, gdy ekran Budowa jest zamontowany; „+” na innej zakładce bez otwierania Budowy nadal bierze budowę ze szkicu. Po zapisie wpisu Praca przechodzi do Dziennika (bez zmian).
+
+**Testy.** `e2e/site-home.spec.ts` („„+” na Budowie otwiera wpis z budową z ekranu…”), `e2e/journal-context-site.spec.ts`.
+
+**Commit.** (uzupełnić), 2026-12-06.

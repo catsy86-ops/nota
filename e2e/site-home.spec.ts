@@ -236,6 +236,28 @@ test("przykładowa budowa: pokaż, obejrzyj, usuń i cofnij @mobile", async ({ p
   await expect(page.getByTestId("demo-site-badge")).toBeVisible();
 });
 
+// W1.1 + D-5 (plan „Praca w pracy”): „+” w dolnym pasku bierze budowę z ekranu, też przykładową; „Usuń przykład” zabiera wpis.
+test("„+” na Budowie otwiera wpis z budową z ekranu, przykładowa zabiera wpis przy usunięciu @mobile", async ({ page }) => {
+  await page.addInitScript(() => { localStorage.removeItem("kaczy.study.v1"); sessionStorage.setItem("seeded", "1"); });
+  await page.goto("/praca");
+  await page.getByTestId("demo-site-show").click();
+  await expect(page.getByTestId("site-home-card")).toContainText("Łazienka — ul. Lipowa 5");
+  await page.getByRole("button", { name: "Nowy wpis z budowy" }).click();
+  const sheet = page.getByTestId("journal-entry-sheet");
+  await expect(sheet.getByRole("button", { name: "Budowa: Łazienka — ul. Lipowa 5. Zmień" })).toBeVisible();
+  await sheet.getByLabel("Co się dzieje?").fill("Wpis na przykładzie");
+  await sheet.getByRole("button", { name: "Zapisz wpis" }).click();
+  await expect(sheet).toBeHidden();
+  // Po zapisie Praca pokazuje Dziennik — wpis jest przy przykładowej budowie.
+  await expect(page.getByTestId("study-journal").locator("[data-journal-entry]").filter({ hasText: "Wpis na przykładzie" })).toBeVisible();
+
+  await page.getByRole("tab", { name: "Budowa" }).click();
+  await page.getByTestId("demo-site-remove").click();
+  await expect(page.getByTestId("site-home-empty")).toBeVisible();
+  await page.getByRole("tab", { name: "Dziennik" }).click();
+  await expect(page.getByText("Wpis na przykładzie")).toHaveCount(0);
+});
+
 test("Budowa z danymi nie ma naruszeń dostępności (WCAG 2.2 AA) @mobile", async ({ page }) => {
   await page.goto("/praca");
   await page.getByTestId("site-home-shortage").click();

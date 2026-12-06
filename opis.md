@@ -256,6 +256,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Praca — Nauka do ukrycia (D-2 / W2.4 planu „Praca w pracy”, 2026-12-06)
 - Praca — przytrzymanie „+” to wpis głosem (D-3 / W1.3 planu „Praca w pracy”, 2026-12-06)
 - Praca — przypomnienie o raporcie jako karta (D-4 / W2.5 planu „Praca w pracy”, 2026-12-06)
+- Praca — „+” bierze budowę z ekranu Budowa (D-5 / W1.1 planu „Praca w pracy”, 2026-12-06)
 
 ### Osobiste: Ćwiczenia, Długi, Skarbiec — [`docs/opis/osobiste.md`](docs/opis/osobiste.md)
 
