@@ -1693,4 +1693,4 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Testy.** `e2e/site-shortages.spec.ts` (nowy napis licznika), `e2e/author.spec.ts` (autor przy rodzaju wpisu), `src/lib/study/demoSite.test.ts` (wpisy przykładu bez raportu dnia), `src/lib/study/points.test.ts` („podłączenia punktu”), `e2e/site-hours.spec.ts` (nowe nazwy przycisku godzin); e2e `site-home`, `site-stages`, `site-card-mobile`, `site-sections`, `entry-check`, `study`, `touch-targets`, `workday`, `journal-weeks` zielone.
 
-**Commit.** `f281208b`, 2026-12-06.
+**Commit.** `f281208b` i `9a85c484`, 2026-12-06.
