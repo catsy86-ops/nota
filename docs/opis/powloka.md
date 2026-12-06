@@ -550,4 +550,4 @@ Prośba właściciela: „W ustawieniach napraw i dopracuj, rozbuduj szukaj nota
 
 **Testy.** `src/lib/startView.test.ts`, `e2e/start-view.spec.ts` (start w Pracy, druga wizyta `/` w tej samej sesji, link wygrywa).
 
-**Commit.** zobacz `git log` z 2026-12-06 („Powłoka: Otwieraj na”).
+**Commit.** `fc8cc91e`, 2026-12-06.
