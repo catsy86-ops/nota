@@ -1756,3 +1756,13 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 **Testy.** `e2e/site-home.spec.ts` („główna akcja „Zrób zdjęcie”: zamiast kafla zdjęcia są Godziny…”); test „jedna ręka” mierzy teraz kafel „Wpis głosem”, który nie zależy od pory dnia.
 
 **Commit.** `201efb6a`, 2026-12-06.
+
+## Praca — karta budowy: braki najpierw, adres w drugiej linii (W1.5 planu „Praca w pracy”, 2026-12-06)
+
+**Co robi.** Karta bieżącej budowy na ekranie Budowa pokazuje pod nazwą najpierw „Braki N · Etapy x/y · Punkty x/y”, a adres w osobnej, drugiej linii. Wcześniej wszystko było w jednej obcinanej linii z adresem na początku, więc na 390 px pierwsze znikały braki — najważniejsza informacja.
+
+**Gdzie jest.** `src/components/study/SiteHome.tsx` — `site-home-tally` (liczniki, bez obcinania, zawija się) i `site-home-address` (obcinany, tylko gdy budowa ma adres).
+
+**Testy.** `e2e/site-home.spec.ts` („przykładowa budowa: pokaż, obejrzyj, usuń i cofnij” — kolejność linii i adres), axe w tym samym teście.
+
+**Commit.** (uzupełnić), 2026-12-06.

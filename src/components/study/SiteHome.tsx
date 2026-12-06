@@ -221,9 +221,11 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
             <span className="title-section truncate">{current.name}</span>
             {isDemoSite(current.id) && <span className="shrink-0 rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-xs font-medium text-foreground" data-testid="demo-site-badge">Przykład</span>}
           </span>
-          <span className="ui-meta block truncate">
-            {[current.address, `Etapy ${tally.stages.done}/${tally.stages.total}`, progress.total > 0 ? `Punkty ${progress.done}/${progress.total}` : null, tally.missing > 0 ? `Braki ${tally.missing}` : null].filter(Boolean).join(" · ")}
+          {/* W1.5: braki i postęp najpierw (krótkie, nie obcinane), adres w drugiej linii — na 390 px obcięty byłby on, nie braki. */}
+          <span className="ui-meta block" data-testid="site-home-tally">
+            {[tally.missing > 0 ? `Braki ${tally.missing}` : null, `Etapy ${tally.stages.done}/${tally.stages.total}`, progress.total > 0 ? `Punkty ${progress.done}/${progress.total}` : null].filter(Boolean).join(" · ")}
           </span>
+          {current.address && <span className="ui-meta block truncate" data-testid="site-home-address">{current.address}</span>}
         </span>
         <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
       </button>

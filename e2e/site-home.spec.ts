@@ -247,6 +247,9 @@ test("przykładowa budowa: pokaż, obejrzyj, usuń i cofnij @mobile", async ({ p
   await expect(page.getByTestId("demo-site-badge")).toHaveText("Przykład");
   await expect(page.getByTestId("site-home-card")).toContainText("Etapy 3/7");
   await expect(page.getByTestId("site-home-card")).toContainText("Braki 1");
+  // W1.5: braki najpierw, adres w osobnej linii.
+  await expect(page.getByTestId("site-home-tally")).toHaveText(/^Braki 1 · Etapy 3\/7/);
+  await expect(page.getByTestId("site-home-address")).toBeVisible();
   const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
 
