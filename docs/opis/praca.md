@@ -1821,4 +1821,4 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Testy.** `src/lib/study/fittings.test.ts` („lastSiteMaterial (W1.4)”), `e2e/journal-fittings.spec.ts` („„Jak ostatnio” dopisuje materiał…”).
 
-**Commit.** (uzupełnić), 2026-12-06.
+**Commit.** `bc57444b`, 2026-12-06.
