@@ -1835,4 +1835,4 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Testy.** `src/lib/study/dataStatus.test.ts`, `e2e/site-home.spec.ts` („linia stanu danych…”).
 
-**Commit.** (uzupełnić), 2026-12-06.
+**Commit.** `9b3e721b`, 2026-12-06.
