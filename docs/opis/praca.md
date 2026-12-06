@@ -1707,4 +1707,4 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Testy.** `src/lib/study/learnShown.test.ts`, `e2e/study-learn-hidden.spec.ts`.
 
-**Commit.** zobacz `git log` z 2026-12-06 („Praca: Nauka do ukrycia”).
+**Commit.** `3c2718e5`, 2026-12-06.
