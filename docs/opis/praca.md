@@ -1852,3 +1852,17 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 **Testy.** `src/lib/study/entryCheck.test.ts` („runningPresence (Q2)”), `e2e/site-home.spec.ts` (Q2), `e2e/journal-context-site.spec.ts` (Q3), `e2e/site-plan.spec.ts` (Q4).
 
 **Commit.** `ab88f392`, 2026-12-06.
+
+## Praca — kolejność ekranu Budowa i braki jako jedna linia (W2.1 planu „Praca w pracy”, 2026-12-06)
+
+**Co robi.** Ekran Budowa idzie w kolejności codzienności: karta budowy (z etapem i ewentualnie przykładem) → główna akcja z paskiem dnia i stanem danych → szybkie akcje → podpowiedź „Na koniec dnia” (jednorazowa) → plan na dziś → braki → „Więcej narzędzi”. Braki to jedna linia „1 brakuje · 1 w drodze ›”, która otwiera kartę budowy na części Materiał. Pełny panel braków z formularzem pojawia się na Budowie tylko po stuknięciu szybkiej akcji „Brak” (dodawanie w 2 stuknięciach, P1.4, bez zmian). Bez braków do zamówienia ani w drodze — linii nie ma.
+
+**Gdzie jest.** `src/components/study/SiteHome.tsx` (`shortageLine`, `openMaterial`, `site-home-shortages`; przeniesiona `OnceHint` „end-day-hint”).
+
+**Jak działa.** Liczby z `siteTally` (`missing`, `ordered`). Przejście do Materiału przez `requestCardSection("material")` i `onOpenCard`. Tryb jednej ręki (R4.1) zachowuje swoje `order` — linia braków ma to samo miejsce co dawny panel.
+
+**Ograniczenia.** Kolejność ustalona bez tygodnia liczników (W0.3) — po nim do sprawdzenia, czy plan na dziś nie powinien zejść niżej.
+
+**Testy.** `e2e/site-home.spec.ts` („braki jako jedna linia…” — kolejność w pionie, przejście do Materiału), testy szybkiego braku w tym samym pliku.
+
+**Commit.** (uzupełnić), 2026-12-06.

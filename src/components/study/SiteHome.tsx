@@ -180,7 +180,9 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
   // W0.1: po pierwszej prawdziwej budowie (nie przykładzie) — jedna karta z ustawieniami pod pracę; propozycja jednej ręki czeka.
   const setup = !setupDone && sites.some((s) => !isDemoSite(s.id));
   const offer = !setup && shouldOfferOneHand({ usage: readUsage(), enabled: oneHand, offered, touch: IS_TOUCH });
-  const showShortages = addShortage || (current.shortages?.length ?? 0) > 0;
+  // W2.1: pełny panel braków tylko po „Brak” (szybkie dodawanie); na co dzień jedna linia prowadzi do karty → Materiał.
+  const shortageLine = [tally.missing > 0 ? `${tally.missing} brakuje` : null, tally.ordered > 0 ? `${tally.ordered} w drodze` : null].filter(Boolean).join(" · ");
+  const openMaterial = () => { requestCardSection("material"); onOpenCard(current.id); };
 
   return (
     <div className={cn("md:max-w-2xl", oneHand ? "flex flex-col gap-4" : "space-y-4")} data-testid="site-home" data-one-hand={oneHand || undefined}>
@@ -273,15 +275,6 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
         <DataStatusLine />
       </div>
 
-      {/* P0.6: po pierwszym wpisie z dziś — jednorazowo, gdzie jest „Zakończ dzień”. */}
-      {todayEntries.length > 0 && (
-        <div {...at(4)}>
-          <OnceHint id="end-day-hint" label="Koniec dnia" title="Na koniec dnia:" testId="end-day-hint" action={{ label: "Zakończ dzień", onClick: endDay }}>
-            „Zakończ dzień” w Dzienniku przeprowadzi przez godziny, raport dla szefa, braki do hurtowni i kopię — w 4 krokach.
-          </OnceHint>
-        </div>
-      )}
-
       <div className="grid grid-cols-3 gap-2" role="group" aria-label="Szybkie akcje" {...at(7)}>
         <input
           ref={input}
@@ -312,9 +305,27 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
         </button>
       </div>
 
+      {/* P0.6: po pierwszym wpisie z dziś — jednorazowo, gdzie jest „Zakończ dzień”. */}
+      {todayEntries.length > 0 && (
+        <div {...at(4)}>
+          <OnceHint id="end-day-hint" label="Koniec dnia" title="Na koniec dnia:" testId="end-day-hint" action={{ label: "Zakończ dzień", onClick: endDay }}>
+            „Zakończ dzień” w Dzienniku przeprowadzi przez godziny, raport dla szefa, braki do hurtowni i kopię — w 4 krokach.
+          </OnceHint>
+        </div>
+      )}
+
       <DayHoursDialog day={hoursOpen ? today : null} siteId={current.id} onOpenChange={(o) => { if (!o) setHoursOpen(false); }} />
       <div {...at(1)}><SitePlan site={current} /></div>
-      {showShortages && <div ref={panelRef} {...at(2)}><SiteShortagesPanel site={current} /></div>}
+      {addShortage ? (
+        <div ref={panelRef} {...at(2)}><SiteShortagesPanel site={current} /></div>
+      ) : shortageLine && (
+        <button type="button" onClick={openMaterial} className={cn(cardVariant("interactive"), "flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm coarse:min-h-11")} data-testid="site-home-shortages" {...at(2)}>
+          <PackageX className="size-4 shrink-0 text-primary-ink" aria-hidden />
+          <span className="sr-only">Braki materiału: </span>
+          <span className="min-w-0 flex-1">{shortageLine}</span>
+          <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+        </button>
+      )}
       {/* P0.4 (decyzja PR-1): rzadkie narzędzia schowane, nie usunięte — na wierzchu zostają Zdjęcie, Wpis, Brak, karta. */}
       {tools && (
         <details className="group" data-testid="site-home-tools" {...at(3)}>

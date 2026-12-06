@@ -337,6 +337,23 @@ test("po „Zacznij dzień” kafel Godziny w karcie pokazuje biegnący czas @mo
   await expect(hours).toHaveText("0:00");
 });
 
+// W2.1 (plan „Praca w pracy”): braki jako jedna linia pod planem — otwiera kartę → Materiał; pełny panel tylko po „Brak”.
+test("braki jako jedna linia: kolejność ekranu i przejście do karty → Materiał @mobile", async ({ page }) => {
+  await page.addInitScript(() => { localStorage.removeItem("kaczy.study.v1"); sessionStorage.setItem("seeded", "1"); });
+  await page.goto("/praca");
+  await page.getByTestId("demo-site-show").click();
+  const line = page.getByTestId("site-home-shortages");
+  await expect(line).toContainText("1 brakuje");
+  await expect(page.getByTestId("site-home").getByTestId("site-shortages")).toHaveCount(0);
+  // Kolejność: karta → główna akcja → szybkie akcje → plan → braki.
+  const y = async (id: string) => (await page.getByTestId(id).boundingBox())!.y;
+  const order = [await y("site-home-card"), await y("site-home-main"), await y("site-home-voice"), await y("site-plan"), await y("site-home-shortages")];
+  expect([...order].sort((a, b) => a - b)).toEqual(order);
+  await line.click();
+  const card = page.getByTestId("site-card");
+  await expect(card.getByTestId("site-shortages")).toBeVisible();
+});
+
 test("Budowa z danymi nie ma naruszeń dostępności (WCAG 2.2 AA) @mobile", async ({ page }) => {
   await page.goto("/praca");
   await page.getByTestId("site-home-shortage").click();
