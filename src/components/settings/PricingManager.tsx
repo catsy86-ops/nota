@@ -38,19 +38,22 @@ export function PricingManager({ pricing, onUpdate }: PricingManagerProps) {
 
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-3 gap-2">
+      {/* Telefon: nazwa na całą szerokość, cena i rodzaj pod nią — trzy kolumny po 92 px obcinały podpowiedzi. */}
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         <Input
+          aria-label="Nazwa pozycji cennika"
           placeholder="Np. WC podwieszane"
           value={name}
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") add();
           }}
-          className="text-sm"
+          className="col-span-2 text-sm sm:col-span-1"
         />
         <Input
           type="number"
           inputMode="decimal"
+          aria-label="Cena w zł"
           placeholder="Cena (zł)"
           value={price}
           onChange={(e) => setPrice(e.target.value)}
@@ -61,6 +64,7 @@ export function PricingManager({ pricing, onUpdate }: PricingManagerProps) {
         <select
           value={pointType}
           onChange={(e) => setPointType(e.target.value)}
+          aria-label="Rodzaj punktu"
           className="rounded-field border border-input bg-background px-3 py-2 text-sm"
         >
           <option value="H-4">H-4 (hydraulika)</option>

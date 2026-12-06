@@ -519,3 +519,20 @@ Prośba właściciela: „W ustawieniach napraw i dopracuj, rozbuduj szukaj nota
 - **Ograniczenia.** Bez pełnoekranowego powiadomienia (`USE_FULL_SCREEN_INTENT`): wtyczka nie ustawia `setFullScreenIntent`, a własne planowanie alarmów w Javie to osobna, duża zmiana. Dźwięk gra raz (bez powtarzania do wyłączenia). Ustawień kanału nie da się zmienić z kodu po pierwszym utworzeniu — tylko w ustawieniach systemu. Pilne notatki podlegają godzinom ciszy (C1) jak inne; o czasie przychodzi alarm przed zmianą. W trybie „Nie przeszkadzać” gra tylko, jeśli system przepuszcza alarmy. Nie sprawdzone na telefonie.
 - **Testy.** `src/lib/push/schedule.test.ts` („pilne terminy”, alarm przed zmianą z `urgent`), `src/lib/push/schedule.limit.test.ts` („pilne jak budzik”). Kod Java skompilowany `gradlew :app:compileDebugJavaWithJavac`.
 - **Commit.** Commit z 2026-12-04 „Telefon: pilne jak budzik (A6)”.
+
+## Ustawienia — poprawki z przejścia po ekranach na 390 px (2026-12-06)
+
+**Co robi.** Przejście Ustawień w emulacji telefonu (Wygląd, Ogólne, Kopia i dane, Sync) i poprawki tego, co przeszkadzało:
+- **Nagłówek okna uciekał.** Skok do podsekcji („Zaawansowane”, „Układ”…, też w „Ogólne” i skok z linku do sekcji) przez `scrollIntoView` przewijał nie tylko listę, ale i samo okno (`overflow: hidden` da się przewinąć z kodu). Nagłówek „Ustawienia” znikał, a na dole zostawał pusty pas. Teraz skoki używają `scrollToStartWithin` (`src/lib/scrollBehavior.ts`), który przewija tylko najbliższy przewijany kontener i uwzględnia `scroll-margin-top`. Okno ma `overflow-clip` zamiast `overflow-hidden`, więc nie przewinie go też fokus (Tab do pola niżej).
+- **Cennik robocizny.** Trzy pola w jednym rzędzie miały po 92 px i obcinały podpowiedzi („Np. WC p”, „Cena (z”). Na telefonie nazwa jest na całą szerokość, cena i rodzaj punktu pod nią; od `sm` trzy kolumny. Pola dostały nazwy („Nazwa pozycji cennika”, „Cena w zł”, „Rodzaj punktu”) — wcześniej miały tylko podpowiedź (`PricingManager.tsx`).
+- **„Aplikacja działa źle? Pobierz pliki od nowa”.** Przycisk z `whitespace-nowrap` wystawał 9 px poza „Kopia i dane”, co dawało poziomy pasek przewijania. Teraz napis się zawija (`AboutPanel.tsx`).
+
+**Gdzie jest.** `src/lib/scrollBehavior.ts` (`scrollToStartWithin`), `src/components/SettingsDialog.tsx`, `src/components/settings/AppearanceSettings.tsx` i `GeneralSettings.tsx` (`jumpTo`), `src/components/settings/PricingManager.tsx`, `src/components/AboutPanel.tsx`.
+
+**Ograniczenia i pułapki.**
+- Do decyzji właściciela: „Co nowego” (`src/content/changelog.ts`) ma ostatni wpis i `APP_VERSION` z 2026-10-26, więc Ustawienia i „O aplikacji” pokazują „Wersja 2026.10.26”. Wpis pisze się ręcznie dla użytkownika — nie dopisany.
+- Przyczyna, dla której korzeń okna ma `scrollHeight` większe od wysokości, nie została znaleziona; `overflow-clip` usuwa skutek.
+
+**Testy.** `src/lib/scrollBehavior.test.ts`; `e2e/settings-a11y.spec.ts` (nowy: axe w czterech zakładkach na 390 px); e2e `settings*`, `appearance*`, `about`, `payment-reminder` (cennik po podpowiedziach), `sync-code`, a11y Ustawień.
+
+**Commit.** zobacz `git log` z 2026-12-06 („Ustawienia: poprawki z przejścia po ekranach”).

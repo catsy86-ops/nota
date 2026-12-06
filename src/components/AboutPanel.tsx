@@ -80,8 +80,9 @@ export function AboutPanel() {
               Aplikacja wczyta się od nowa z sieci. Notatki, ustawienia i kopie zostają na tym urządzeniu.
             </p>
           )}
+          {/* Długi napis zawija się: przy `whitespace-nowrap` wystawał poza ustawienia na 390 px (poziomy pasek). */}
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" variant={confirmReset ? "default" : "ghost"} onClick={() => (confirmReset ? void reinstall() : setConfirmReset(true))} className="coarse:h-11" data-testid="about-reinstall">
+            <Button size="sm" variant={confirmReset ? "default" : "ghost"} onClick={() => (confirmReset ? void reinstall() : setConfirmReset(true))} className="h-auto min-h-9 whitespace-normal py-1.5 text-left coarse:min-h-11" data-testid="about-reinstall">
               {confirmReset ? "Pobierz od nowa" : "Aplikacja działa źle? Pobierz pliki od nowa"}
             </Button>
             {confirmReset && <Button size="sm" variant="ghost" onClick={() => setConfirmReset(false)} className="coarse:h-11">Anuluj</Button>}

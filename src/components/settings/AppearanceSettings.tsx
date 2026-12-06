@@ -7,6 +7,7 @@ import { changeView } from "@/lib/viewChange";
 import { useEffectsSettings } from "@/lib/effectsSettings";
 import { useTheme, type ThemeMode } from "@/hooks/useTheme";
 import { isMotionReduced, useMotionPref, type MotionMode } from "@/hooks/useMotionPref";
+import { scrollToStartWithin } from "@/lib/scrollBehavior";
 import { SEASON_META, useSeasonPref, type SeasonPref } from "@/lib/seasonTheme";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -150,7 +151,7 @@ const SEASON_ICON = { auto: CalendarDays, spring: Flower2, summer: Sun, autumn: 
 function jumpTo(id: string) {
   const el = document.getElementById(id);
   if (!el) return;
-  el.scrollIntoView({ block: "start", behavior: isMotionReduced() ? "auto" : "smooth" });
+  scrollToStartWithin(el, isMotionReduced() ? "auto" : "smooth");
   const heading = el.querySelector<HTMLElement>("h3");
   if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
 }

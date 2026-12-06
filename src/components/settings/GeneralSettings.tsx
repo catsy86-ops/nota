@@ -1,4 +1,4 @@
-import { smoothBehavior } from "@/lib/scrollBehavior";
+import { scrollToStartWithin } from "@/lib/scrollBehavior";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useShifts } from "@/lib/shifts";
@@ -58,7 +58,8 @@ const JUMP_GROUPS = [
 ] as const;
 
 function jumpTo(id: string) {
-  document.getElementById(`ogolne-${id}`)?.scrollIntoView({ behavior: smoothBehavior(), block: "start" });
+  const el = document.getElementById(`ogolne-${id}`);
+  if (el) scrollToStartWithin(el);
 }
 
 function JumpNav() {

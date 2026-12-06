@@ -9,6 +9,7 @@ import { GeneralSettings } from "@/components/settings/GeneralSettings";
 import { BackupSettings } from "@/components/settings/BackupSettings";
 import { consumeRequestedSettingsSection, consumeRequestedSettingsTab, peekRequestedSettingsTab, settingsTabFromParam, SETTINGS_PARAM } from "@/lib/settingsDeepLink";
 import { isMotionReduced } from "@/hooks/useMotionPref";
+import { scrollToStartWithin } from "@/lib/scrollBehavior";
 import { SyncFileSection } from "@/components/settings/SyncFileSection";
 import { clearPairFromLocation, pairCodeFromLocation, pairTextIsV3 } from "@/lib/pairLink";
 import { useLatestRef } from "@/hooks/useLatestRef";
@@ -63,7 +64,7 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
       const heading = [...(scrollRef.current?.querySelectorAll<HTMLElement>("h2, h3, h4") ?? [])].find((h) => h.textContent?.trim() === section.title);
       if (!heading) { if (++tries < 20) timer = window.setTimeout(find, 50); return; }
       const card = heading.closest<HTMLElement>("section") ?? heading;
-      card.scrollIntoView({ block: "start", behavior: isMotionReduced() ? "auto" : "smooth" });
+      scrollToStartWithin(card, isMotionReduced() ? "auto" : "smooth");
       card.classList.add("note-flash");
       // Osobny licznik: zdjęcie podświetlenia musi się wykonać także po zamknięciu okna.
       window.setTimeout(() => card.classList.remove("note-flash"), 1600);
@@ -106,7 +107,9 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {/* Stała wysokość: okno nie skacze przy zmianie zakładki. Na telefonie pełny ekran. */}
-      <DialogContent className="h-[calc(100dvh-var(--kb-inset,0px))] max-h-none max-sm:max-w-none rounded-none border-0 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:h-[min(88dvh,44rem)] sm:max-w-2xl sm:rounded-card sm:border sm:py-6 overflow-hidden flex flex-col">
+      {/* `overflow-clip`, nie `hidden`: okno `hidden` da się przewinąć z kodu i fokusem (scrollIntoView, Tab do pola niżej),
+          a wtedy nagłówek „Ustawienia” uciekał w górę, zostawiając pusty pas na dole ekranu telefonu. */}
+      <DialogContent className="h-[calc(100dvh-var(--kb-inset,0px))] max-h-none max-sm:max-w-none rounded-none border-0 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:h-[min(88dvh,44rem)] sm:max-w-2xl sm:rounded-card sm:border sm:py-6 overflow-clip flex flex-col">
         <DialogHeader className="text-left">
           <DialogTitle className="flex items-center gap-2">
             <Settings className="size-5 text-primary-ink" />
