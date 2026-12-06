@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { openJournalTool, journalTool } from "./helpers";
 
 // H1.3 Materiał w aucie: pozycja ze stanem i minimum, zużycie z wpisu „z auta”, „Dostawa na budowę”
 // się nie liczy, przyjęcie, „Do auta” na liście do hurtowni.
@@ -35,7 +36,7 @@ async function entryWithKolano(page: Page, qty: number, delivery = false) {
 
 test("auto: stan, zużycie z auta, dostawa na budowę, przyjęcie i „Do auta” w hurtowni", async ({ page }) => {
   await page.goto("/praca");
-  await page.getByTestId("van-open").click();
+  await openJournalTool(page, "van-open");
   const dialog = page.getByTestId("van-dialog");
   await dialog.getByLabel("Nazwa pozycji w aucie").fill("Kolano 16");
   await dialog.getByLabel("Stan teraz").fill("20");
@@ -50,13 +51,13 @@ test("auto: stan, zużycie z auta, dostawa na budowę, przyjęcie i „Do auta�
   await entryWithKolano(page, 4, true);
 
   // 20 − 3 z auta = 17 (dostawa 4 szt. na budowę się nie liczy), minimum 18 → dokupić 1.
-  await expect(page.getByTestId("van-open")).toContainText("dokupić 1");
-  await page.getByTestId("wholesale-open").click();
+  await expect(await journalTool(page, "van-open")).toContainText("dokupić 1");
+  await openJournalTool(page, "wholesale-open");
   await expect(page.getByTestId("wholesale-van")).toContainText("Kolano 16");
   await expect(page.getByTestId("wholesale-van")).toContainText("1 szt.");
   await page.keyboard.press("Escape");
 
-  await page.getByTestId("van-open").click();
+  await openJournalTool(page, "van-open");
   await expect(dialog.getByTestId("van-qty")).toHaveText("17 szt.");
   await expect(dialog.getByTestId("van-to-buy")).toHaveText("Do dokupienia: Kolano 16 1 szt.");
   await dialog.getByRole("button", { name: "+ Przyjęcie" }).click();

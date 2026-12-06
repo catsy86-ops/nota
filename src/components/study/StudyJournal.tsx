@@ -1,6 +1,6 @@
 import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { weekSeparators } from "@/lib/study/journalWeeks";
-import { Archive, Car, FileArchive, Clock, ChevronRight, FileText, Flag, Images, MapPin, PackageCheck, Plus, Search, Sunrise, Truck, Wrench, X } from "lucide-react";
+import { Archive, Car, FileArchive, Clock, ChevronRight, FileText, Flag, Images, LayoutGrid, MapPin, PackageCheck, Plus, Search, Sunrise, Truck, Wrench, X } from "lucide-react";
 import { studyReminders } from "@/lib/study/reminders";
 import { Button } from "@/components/ui/button";
 import { StatusPanel } from "@/components/StatusPanel";
@@ -38,6 +38,7 @@ const MileageDialog = lazy(() => import("./MileageDialog").then((m) => ({ defaul
 import { EndDaySheet } from "./EndDaySheet";
 import { StartDaySheet } from "./StartDaySheet";
 import { VanDialog } from "./VanDialog";
+import { JournalToolsSheet, type JournalTool } from "./JournalToolsSheet";
 import { useVan } from "@/lib/study/vanStore";
 import { vanStock } from "@/lib/study/van";
 import { wholesaleGroups } from "@/lib/study/order";
@@ -197,6 +198,18 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
     [van, study.journal],
   );
   const wholesaleCount = wholesale.length + (vanBuy.length > 0 ? 1 : 0);
+  // W2.3: narzędzia dziennika w arkuszu „Narzędzia” — kolejność w grupie jak dawniej w pasku.
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const tools: JournalTool[] = [
+    { testId: "start-day-open", group: "Dzień", label: "Zacznij dzień", icon: <Sunrise />, onSelect: () => setStartDayOpen(true) },
+    { testId: "end-day-open", group: "Dzień", label: "Zakończ dzień", icon: <Flag />, onSelect: () => setEndDayOpen(true) },
+    { testId: "photo-day-open", group: "Dzień", label: "Zdjęcia z dnia", icon: <Images />, title: "Zdjęcia z galerii jako wpisy z godziną zrobienia", onSelect: () => setPhotoDayOpen(true) },
+    { testId: "mileage-open", group: "Dzień", label: "Kilometrówka", icon: <Car />, onSelect: () => setMileageOpen(true) },
+    { testId: "van-open", group: "Materiał", label: "Auto", icon: <Truck />, badge: vanBuy.length > 0 ? <span className="text-warning-ink">dokupić {vanBuy.length}</span> : undefined, onSelect: () => setVanOpen(true) },
+    ...(wholesaleCount > 0 ? [{ testId: "wholesale-open", group: "Materiał" as const, label: `Do hurtowni (${wholesaleCount})`, icon: <PackageCheck />, onSelect: () => setWholesaleOpen(true) }] : []),
+    { testId: "jobs-open", group: "Pieniądze", label: jobs.size > 0 ? `Zlecenia (${jobs.size})` : "Zlecenia", icon: <Wrench />, badge: unpaid > 0 ? <span className="font-mono tabular-nums text-primary-ink">{money(unpaid)}</span> : undefined, onSelect: () => setJobsOpen(true) },
+    { testId: "accountant-open", group: "Pieniądze", label: "Dla księgowej", icon: <FileArchive />, onSelect: () => setAccountantOpen(true) },
+  ];
   const archivedCount = used.filter((x) => x.archived !== undefined).length;
   const sites = used.filter((x) => x.archived === undefined || showArchived || x.id === filter.site);
   const hasUnsited = useMemo(() => used.length > 0 && study.journal.some((e) => !entrySiteId(e)), [used, study.journal]);
@@ -255,6 +268,11 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
             {study.journal.length > 0 && (
               <Button variant="outline" onClick={() => { setReportSite(null); setReportRequest(null); setReport(true); }} className="max-sm:w-9 max-sm:px-0 coarse:h-11 max-sm:coarse:w-11" title="Raport dnia albo okresu dla budowy">
                 <FileText className="size-4 sm:mr-1" aria-hidden /><span className="max-sm:sr-only">Raport</span>
+              </Button>
+            )}
+            {study.journal.length > 0 && (
+              <Button variant="outline" onClick={() => setToolsOpen(true)} className="max-sm:w-9 max-sm:px-0 coarse:h-11 max-sm:coarse:w-11" data-testid="journal-tools-open" title="Zlecenia, auto, dzień na budowie, kilometrówka, księgowa">
+                <LayoutGrid className="size-4 sm:mr-1" aria-hidden /><span className="max-sm:sr-only">Narzędzia</span>
               </Button>
             )}
             <Button onClick={newEntry} className="coarse:h-11">
@@ -328,7 +346,7 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
                   );
                 })}
               </div>
-              {/* Dwie grupy w jednym przewijanym pasku: filtr budów osobno od narzędzi, żeby czytnik nie czytał „Kilometrówki” jako budowy. */}
+              {/* Filtr budów; narzędzia dziennika są w arkuszu „Narzędzia” w nagłówku (W2.3). */}
               {(
                 <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] xl:flex-wrap xl:overflow-visible">
                   <div className="flex shrink-0 gap-1.5 xl:shrink xl:flex-wrap" role="group" aria-label="Budowa">
@@ -372,76 +390,6 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
                     >
                       + Nowa budowa
                     </Button>
-                  </div>
-                  <div className="flex shrink-0 gap-1.5 xl:shrink xl:flex-wrap" role="group" aria-label="Narzędzia dziennika">
-                    <Button
-                      type="button"
-                      onClick={() => setJobsOpen(true)}
-                      data-testid="jobs-open"
-                      variant="chip-add" size="chip" className="shrink-0"
-                    >
-                      <Wrench className="size-3.5 shrink-0" aria-hidden />Zlecenia{jobs.size > 0 && ` (${jobs.size})`}
-                      {unpaid > 0 && <span className="font-mono tabular-nums text-primary-ink">· {money(unpaid)}</span>}
-                    </Button>
-                    <Button
-                      type="button"
-                      onClick={() => setVanOpen(true)}
-                      data-testid="van-open"
-                      variant="chip-add" size="chip" className="shrink-0"
-                    >
-                      <Truck className="size-3.5 shrink-0" aria-hidden />Auto{vanBuy.length > 0 && <span className="text-warning-ink"> · dokupić {vanBuy.length}</span>}
-                    </Button>
-                    <Button
-                      type="button"
-                      onClick={() => setPhotoDayOpen(true)}
-                      data-testid="photo-day-open"
-                      title="Zdjęcia z galerii jako wpisy z godziną zrobienia"
-                      variant="chip-add" size="chip" className="shrink-0"
-                    >
-                      <Images className="size-3.5 shrink-0" aria-hidden />Zdjęcia z dnia
-                    </Button>
-                    <Button
-                      type="button"
-                      onClick={() => setStartDayOpen(true)}
-                      data-testid="start-day-open"
-                      variant="chip-add" size="chip" className="shrink-0"
-                    >
-                      <Sunrise className="size-3.5 shrink-0" aria-hidden />Zacznij dzień
-                    </Button>
-                    <Button
-                      type="button"
-                      onClick={() => setEndDayOpen(true)}
-                      data-testid="end-day-open"
-                      variant="chip-add" size="chip" className="shrink-0"
-                    >
-                      <Flag className="size-3.5 shrink-0" aria-hidden />Zakończ dzień
-                    </Button>
-                    <Button
-                      type="button"
-                      onClick={() => setMileageOpen(true)}
-                      data-testid="mileage-open"
-                      variant="chip-add" size="chip" className="shrink-0"
-                    >
-                      <Car className="size-3.5 shrink-0" aria-hidden />Kilometrówka
-                    </Button>
-                    <Button
-                      type="button"
-                      onClick={() => setAccountantOpen(true)}
-                      data-testid="accountant-open"
-                      variant="chip-add" size="chip" className="shrink-0"
-                    >
-                      <FileArchive className="size-3.5 shrink-0" aria-hidden />Dla księgowej
-                    </Button>
-                    {wholesaleCount > 0 && (
-                      <Button
-                        type="button"
-                        onClick={() => setWholesaleOpen(true)}
-                        data-testid="wholesale-open"
-                        variant="chip-add" size="chip" className="shrink-0"
-                      >
-                        <PackageCheck className="size-3.5 shrink-0" aria-hidden />Do hurtowni ({wholesaleCount})
-                      </Button>
-                    )}
                   </div>
                 </div>
               )}
@@ -623,6 +571,7 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
         </Suspense>
       )}
       <WholesaleOrderDialog open={wholesaleOpen} onOpenChange={setWholesaleOpen} groups={wholesale} van={vanBuy} dir={dir} />
+      <JournalToolsSheet open={toolsOpen} onOpenChange={setToolsOpen} tools={tools} />
       <VanDialog open={vanOpen} onOpenChange={setVanOpen} journal={study.journal} />
       <PhotoDayDialog open={photoDayOpen} onOpenChange={setPhotoDayOpen} />
       <JobsDialog open={jobsOpen} onOpenChange={setJobsOpen} jobs={jobs} dir={dir}

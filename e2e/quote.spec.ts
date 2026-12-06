@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
+import { openJournalTool } from "./helpers";
 
 // Plan wycen i klientów, Etapy 3–5: wycena jako dokument (numer, rabat, VAT, uwagi, zaliczka, stan), PDF, szablon,
 // duplikat, przegląd wycen na liście Zlecenia.
@@ -21,7 +22,7 @@ async function newJob(page: Page) {
   await page.getByRole("tab", { name: "Dziennik" }).click();
   const list = page.getByTestId("jobs-dialog");
   await expect(async () => {
-    await page.getByTestId("jobs-open").click();
+    await openJournalTool(page, "jobs-open");
     await expect(list).toBeVisible({ timeout: 1000 });
   }).toPass();
   await list.getByRole("button", { name: "Nowe zlecenie" }).click();
@@ -107,7 +108,7 @@ test("wycena: szablon, duplikat i przegląd na liście Zlecenia", async ({ page 
   await job.getByRole("button", { name: "PDF wyceny" }).click();
   await download;
   await page.keyboard.press("Escape");
-  await page.getByTestId("jobs-open").click();
+  await openJournalTool(page, "jobs-open");
   const dialog = page.getByTestId("jobs-dialog");
   await expect(dialog.getByTestId("jobs-review")).toContainText("wysłane 1");
   const filter = dialog.getByRole("group", { name: "Filtr stanu wyceny" });

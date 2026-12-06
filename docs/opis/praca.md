@@ -1794,3 +1794,17 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 **Testy.** `e2e/site-home.spec.ts` („karta „Ustaw Pracę pod robotę”…” — axe karty, przełączniki, zestaw, „Nie teraz” po przeładowaniu); pozostałe testy Budowy zamykają kartę w `beforeEach`.
 
 **Commit.** `470fe1f0`, 2026-12-06.
+
+## Praca — narzędzia Dziennika w arkuszu „Narzędzia” (W2.3 planu „Praca w pracy”, 2026-12-06)
+
+**Co robi.** W nagłówku Dziennika, obok „Raport”, jest przycisk „Narzędzia” (na telefonie sama ikona). Otwiera arkusz z kafelkami w trzech grupach: **Dzień** (Zacznij dzień, Zakończ dzień, Zdjęcia z dnia, Kilometrówka), **Materiał** (Auto z „dokupić N”, Do hurtowni (N) — tylko gdy jest co zamówić), **Pieniądze** (Zlecenia (N) z kwotą niezapłaconą, Dla księgowej). Wcześniej te pozycje były w poziomo przewijanym pasku pod filtrem budów — na 390 px widać było 2–3, reszta ginęła. Pusty dziennik nadal ma „Auto” i „Kilometrówkę” w pustym stanie.
+
+**Gdzie jest.** `src/components/study/JournalToolsSheet.tsx` (`JournalToolsSheet`, typy `JournalTool`, `JournalToolGroup`), `src/components/study/StudyJournal.tsx` (lista `tools`, stan `toolsOpen`, przycisk `journal-tools-open`).
+
+**Jak działa.** Kafel zamyka arkusz i otwiera swoje okno — bez okna w oknie. Kafle mają te same `data-testid` co dawne przyciski paska (`jobs-open`, `van-open`, `photo-day-open`, `start-day-open`, `end-day-open`, `mileage-open`, `accountant-open`, `wholesale-open`). Arkusz to `ResponsiveDialogContent` — na telefonie od dołu, w zasięgu kciuka. Bez zmiany danych.
+
+**Ograniczenia.** Narzędzia są o jedno stuknięcie dalej niż na komputerze, gdzie pasek mieścił się cały — świadomie, jeden układ dla obu. Przycisk „Narzędzia” jest tylko przy niepustym dzienniku (jak „Raport”).
+
+**Testy.** `e2e/journal-tools-sheet.spec.ts` (grupy, kafel otwiera okno, axe arkusza). Pomocniki `journalTool` i `openJournalTool` w `e2e/helpers.ts`; używają ich `jobs`, `van`, `wholesale`, `mileage`, `photo-day`, `start-day`, `end-day`, `accountant-export`, `invoice`, `quote`, `nested-cards`, `site-extra-works`, `today-receivables`, `visual`.
+
+**Commit.** (uzupełnić), 2026-12-06.

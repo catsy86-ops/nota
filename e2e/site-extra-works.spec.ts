@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect } from "@playwright/test";
-import { inCard } from "./helpers";
+import { inCard, openJournalTool } from "./helpers";
 
 // P2.1 roboty dodatkowe z akceptacją klienta (podpis, zgoda SMS) i P2.2 decyzja inwestora — z karty budowy do dziennika.
 
@@ -62,7 +62,7 @@ test("fucha: roboty dodatkowe w zleceniu, podpis i „Z robót dodatkowych” do
   await page.getByRole("tab", { name: "Dziennik" }).click();
   const list = page.getByTestId("jobs-dialog");
   await expect(async () => {
-    await page.getByTestId("jobs-open").click();
+    await openJournalTool(page, "jobs-open");
     await expect(list).toBeVisible({ timeout: 1000 });
   }).toPass();
   await list.getByRole("button", { name: "Nowe zlecenie" }).click();

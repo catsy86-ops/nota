@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
+import { openJournalTool } from "./helpers";
 
 // H3.4 Zlecenia własne (fuchy): założenie z listy „Zlecenia”, wycena z marżą, statusy, „Niezapłacone”,
 // PDF wyceny, termin w Kalendarzu, „To nie jest fucha” z „Cofnij”.
@@ -22,7 +23,7 @@ async function newJob(page: Page) {
   const list = page.getByTestId("jobs-dialog");
   // WebKit: pierwsze stuknięcie w przewijany pasek pigułek bywa zjadane przez przewinięcie — ponów.
   await expect(async () => {
-    await page.getByTestId("jobs-open").click();
+    await openJournalTool(page, "jobs-open");
     await expect(list).toBeVisible({ timeout: 1000 });
   }).toPass();
   await expect(list.getByText("Nie masz jeszcze zleceń własnych.", { exact: false })).toBeVisible();

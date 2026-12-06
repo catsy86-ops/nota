@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
-import { inCard, inPapiery, whenSaved } from "./helpers";
+import { inCard, inPapiery, whenSaved, openJournalTool, journalTool } from "./helpers";
 
 // H3.4 Zlecenia własne (fuchy): założenie z listy „Zlecenia”, wycena z marżą, statusy, „Niezapłacone”,
 // PDF wyceny, termin w Kalendarzu, „To nie jest fucha” z „Cofnij”.
@@ -23,7 +23,7 @@ async function newJob(page: Page) {
   const list = page.getByTestId("jobs-dialog");
   // WebKit: pierwsze stuknięcie w przewijany pasek pigułek bywa zjadane przez przewinięcie — ponów.
   await expect(async () => {
-    await page.getByTestId("jobs-open").click();
+    await openJournalTool(page, "jobs-open");
     await expect(list).toBeVisible({ timeout: 1000 });
   }).toPass();
   await expect(list.getByText("Nie masz jeszcze zleceń własnych.", { exact: false })).toBeVisible();
@@ -67,22 +67,24 @@ test("fucha: wycena z marżą, status „Zrobione” liczy się do niezapłacony
   await job.getByRole("group", { name: "Status zlecenia" }).getByRole("button", { name: "Zrobione" }).click();
   await expect(job.getByTestId("site-job-summary")).toHaveText("Zrobione · 450 zł");
   await page.keyboard.press("Escape");
-  await expect(page.getByTestId("jobs-open")).toContainText("Zlecenia (1)");
-  await expect(page.getByTestId("jobs-open")).toContainText("450 zł");
+  const jobsTile = await journalTool(page, "jobs-open");
+  await expect(jobsTile).toContainText("Zlecenia (1)");
+  await expect(jobsTile).toContainText("450 zł");
 
-  await page.getByTestId("jobs-open").click();
+  await openJournalTool(page, "jobs-open");
   await expect(page.getByTestId("jobs-unpaid")).toHaveText("Niezapłacone: 450 zł");
   await page.getByTestId("jobs-dialog").getByRole("button", { name: /Kowalski kran/ }).click();
   await card.getByTestId("site-job").getByRole("button", { name: "Zapłacone" }).click();
   await page.keyboard.press("Escape");
-  await expect(page.getByTestId("jobs-open")).not.toContainText("zł");
+  await expect(await journalTool(page, "jobs-open")).not.toContainText("zł");
+  await page.keyboard.press("Escape");
 
   // Po odświeżeniu wszystko zostaje (Yjs). Pod obciążeniem odświeżenie tuż po kliknięciu gubiło ostatnią zmianę —
   // przeładowanie dopiero po „Zapisano”.
   await whenSaved(page);
   await page.reload();
   await page.getByRole("tab", { name: "Dziennik" }).click();
-  await page.getByTestId("jobs-open").click();
+  await openJournalTool(page, "jobs-open");
   await expect(page.getByTestId("jobs-dialog").getByRole("button", { name: /Kowalski kran.*Zapłacone.*450 zł/ })).toBeVisible();
 });
 
@@ -221,7 +223,7 @@ test("wycena z cennika (B4.1): pozycja wypełnia formularz, ilość można zmien
   })));
   await page.reload();
   await page.getByRole("tab", { name: "Dziennik" }).click();
-  await page.getByTestId("jobs-open").click();
+  await openJournalTool(page, "jobs-open");
   await page.getByTestId("jobs-dialog").getByText("Kowalski kran").click();
   const job = page.getByTestId("site-card").getByTestId("site-job");
   const pricing = job.getByRole("group", { name: "Z cennika" });
@@ -248,7 +250,7 @@ test("nowe zlecenie: klient i telefon z kontaktów telefonu (B3.8)", async ({ pa
   await page.goto("/praca");
   await page.getByRole("tab", { name: "Dziennik" }).click();
   await expect(async () => {
-    await page.getByTestId("jobs-open").click();
+    await openJournalTool(page, "jobs-open");
     await expect(page.getByTestId("jobs-dialog")).toBeVisible({ timeout: 1000 });
   }).toPass();
   await page.getByTestId("jobs-dialog").getByRole("button", { name: "Nowe zlecenie" }).click();

@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { openJournalTool } from "./helpers";
 
 // „Zakończ dzień” (B2.4): jeden arkusz w 4 krokach — godziny, raport, braki do hurtowni, kopia.
 
@@ -22,7 +23,7 @@ test.beforeEach(async ({ page }) => {
 test("cztery kroki: podpowiedź godzin, raport z dzisiaj, brak zamówienia, kopia; Wstecz i Pomiń", async ({ page }) => {
   await page.goto("/praca");
   await page.getByRole("tab", { name: "Dziennik" }).click();
-  await page.getByTestId("end-day-open").click();
+  await openJournalTool(page, "end-day-open");
   const sheet = page.getByTestId("end-day");
   await expect(sheet.getByTestId("end-day-step")).toContainText("krok 1 z 4");
   await expect(sheet.getByTestId("end-day-text")).toContainText("Pierwszy wpis 07:40, ostatni 15:10");

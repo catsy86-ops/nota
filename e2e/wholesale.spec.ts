@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { journalTool, openJournalTool } from "./helpers";
 
 // H1.4 Jedna lista do hurtowni: materiał ze wszystkich budów w grupach, „Oznacz wszystko jako zamówione” z „Cofnij”.
 
@@ -17,11 +18,10 @@ test("lista do hurtowni: dwie budowy w grupach, oznaczenie wszystkiego i „Cofn
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/praca");
   await page.getByRole("tab", { name: "Dziennik" }).click();
-  const open = page.getByTestId("wholesale-open");
-  await expect(open).toContainText("Do hurtowni (2)");
+  await expect(await journalTool(page, "wholesale-open")).toContainText("Do hurtowni (2)");
   const dialog = page.getByTestId("wholesale-dialog");
   await expect(async () => {
-    await open.click();
+    await openJournalTool(page, "wholesale-open");
     await expect(dialog).toBeVisible({ timeout: 1000 });
   }).toPass();
   await expect(dialog.getByTestId("wholesale-group")).toHaveCount(2);
@@ -30,7 +30,11 @@ test("lista do hurtowni: dwie budowy w grupach, oznaczenie wszystkiego i „Cofn
 
   await dialog.getByRole("button", { name: "Oznacz wszystko jako zamówione" }).click();
   await expect(page.getByText("Zamówione: 2 budowy")).toBeVisible();
-  await expect(open).toHaveCount(0);
+  // Nic do zamówienia — arkusz „Narzędzia” nie ma kafla hurtowni.
+  await page.getByTestId("journal-tools-open").click();
+  await expect(page.getByTestId("journal-tools")).toBeVisible();
+  await expect(page.getByTestId("wholesale-open")).toHaveCount(0);
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Cofnij" }).click();
-  await expect(open).toContainText("Do hurtowni (2)");
+  await expect(await journalTool(page, "wholesale-open")).toContainText("Do hurtowni (2)");
 });

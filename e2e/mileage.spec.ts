@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { readFile } from "node:fs/promises";
+import { openJournalTool } from "./helpers";
 
 // B4.3 Kilometrówka: trasa z budów, podpowiedź km z lokalizacji, suma miesiąca, „Cofnij”, CSV dla księgowej.
 
@@ -36,7 +37,7 @@ test("kilometrówka: podpowiedź z lokalizacji, zapis, suma, cofnięcie usunięc
   await page.goto("/praca");
   await siteAt(page, "Lipowa 5", 52, 21);
   await siteAt(page, "Kwiatowa 2", 52, 21.1);
-  await page.getByTestId("mileage-open").click();
+  await openJournalTool(page, "mileage-open");
   const dialog = page.getByTestId("mileage-dialog");
   await expect(dialog.getByText("Brak przejazdów w tym miesiącu.")).toBeVisible();
   const axe = await new AxeBuilder({ page }).include('[data-testid="mileage-dialog"]').withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
@@ -64,7 +65,7 @@ test("kilometrówka: podpowiedź z lokalizacji, zapis, suma, cofnięcie usunięc
 
   // Po odświeżeniu przejazd zostaje (magazyn na urządzeniu), a stawka jest zapamiętana.
   await page.reload();
-  await page.getByTestId("mileage-open").click();
+  await openJournalTool(page, "mileage-open");
   await expect(dialog.getByTestId("mileage-entry")).toHaveCount(1);
   await expect(dialog.getByLabel("Stawka za km (zł)")).toHaveValue("1");
 
@@ -92,7 +93,7 @@ test.describe("telefon", () => {
     const dialog = page.getByTestId("mileage-dialog");
     // Zaraz po zapisie wpisu strona jeszcze się układa i pierwszy klik bywa połknięty.
     await expect(async () => {
-      if (!(await dialog.isVisible())) await page.getByTestId("mileage-open").click();
+      if (!(await dialog.isVisible())) await openJournalTool(page, "mileage-open");
       await expect(dialog).toBeVisible({ timeout: 1500 });
     }).toPass();
     // Okno wjeżdża animacją — mierzymy dopiero po jej końcu.

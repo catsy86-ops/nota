@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
-import { whenSaved } from "./helpers";
+import { whenSaved, openJournalTool } from "./helpers";
 
 // KSeF Etap 1 (ADR-6): wystawianie faktury z wyceny zlecenia własnego, pobranie XML FA(3), niezmienność i numeracja.
 
@@ -21,7 +21,7 @@ async function jobWithItem(page: Page) {
   await page.goto("/praca");
   await page.getByRole("tab", { name: "Dziennik" }).click();
   await expect(async () => {
-    await page.getByTestId("jobs-open").click();
+    await openJournalTool(page, "jobs-open");
     await expect(page.getByTestId("jobs-dialog")).toBeVisible({ timeout: 1000 });
   }).toPass();
   await page.getByTestId("jobs-dialog").getByRole("button", { name: "Nowe zlecenie" }).click();
@@ -94,7 +94,7 @@ test("faktura z wyceny: dane sprzedawcy, numer z serii, XML do pobrania, druga f
   await whenSaved(page);
   await page.reload();
   await page.getByRole("tab", { name: "Dziennik" }).click();
-  await page.getByTestId("jobs-open").click();
+  await openJournalTool(page, "jobs-open");
   await page.getByTestId("jobs-dialog").getByRole("button", { name: /Kowalski kran/ }).click();
   await page.getByTestId("site-card").getByTestId("job-invoice").click();
   const again = page.getByTestId("invoice-dialog");
@@ -106,7 +106,7 @@ test("przycisk faktury jest tylko przy zleceniu zrobionym albo zapłaconym", asy
   await page.goto("/praca");
   await page.getByRole("tab", { name: "Dziennik" }).click();
   await expect(async () => {
-    await page.getByTestId("jobs-open").click();
+    await openJournalTool(page, "jobs-open");
     await expect(page.getByTestId("jobs-dialog")).toBeVisible({ timeout: 1000 });
   }).toPass();
   await page.getByTestId("jobs-dialog").getByRole("button", { name: "Nowe zlecenie" }).click();

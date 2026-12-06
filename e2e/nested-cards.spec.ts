@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { seedNotes } from "./helpers";
+import { seedNotes, openJournalTool } from "./helpers";
 
 /**
  * W3.3 (plan warstwy wizualnej): karta w karcie tylko jako wariant bez własnego obramowania (`inset`); nigdy dwa widoczne
@@ -67,7 +67,7 @@ test("Praca: karta budowy z wyceną i zakładki Pracy bez kart w kartach", async
   await page.getByRole("tab", { name: "Dziennik" }).click();
   const list = page.getByTestId("jobs-dialog");
   await expect(async () => {
-    await page.getByTestId("jobs-open").click();
+    await openJournalTool(page, "jobs-open");
     await expect(list).toBeVisible({ timeout: 1000 });
   }).toPass();
   await list.getByRole("button", { name: "Nowe zlecenie" }).click();

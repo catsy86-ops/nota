@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { openJournalTool } from "./helpers";
 
 // R3.5 „Dla księgowej”: ZIP z hasłem (AES) z kilometrówką i fakturami za miesiąc.
 
@@ -20,7 +21,7 @@ test.beforeEach(async ({ page }) => {
 test("poprzedni miesiąc domyślnie, słabe hasło blokuje, ZIP się pobiera", async ({ page }) => {
   await page.goto("/praca");
   await page.getByRole("tab", { name: "Dziennik" }).click();
-  await page.getByTestId("accountant-open").click();
+  await openJournalTool(page, "accountant-open");
   const dialog = page.getByTestId("accountant-export");
   await expect(dialog.getByTestId("accountant-month")).toHaveValue("2026-10");
   await expect(dialog.getByTestId("accountant-count")).toContainText("0 faktur · 1 dzień w kilometrówce");
@@ -32,7 +33,7 @@ test("poprzedni miesiąc domyślnie, słabe hasło blokuje, ZIP się pobiera", a
   await save.click();
   expect((await download).suggestedFilename()).toBe("ksiegowa-2026-10.zip");
 
-  await page.getByTestId("accountant-open").click();
+  await openJournalTool(page, "accountant-open");
   await page.getByTestId("accountant-export").getByTestId("accountant-month").fill("2026-08");
   await expect(page.getByTestId("accountant-export").getByTestId("accountant-count")).toContainText("nie ma faktur ani kilometrówki");
 });

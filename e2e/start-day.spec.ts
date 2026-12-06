@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { openJournalTool } from "./helpers";
 
 // „Zacznij dzień” (R2.5): wybór budowy, godzina wejścia, plan na dziś, zapis wejścia.
 
@@ -21,7 +22,7 @@ test.beforeEach(async ({ page }) => {
 test("wybór budowy i godziny, „Wchodzę” zapisuje wejście i zamyka arkusz", async ({ page }) => {
   await page.goto("/praca");
   await page.getByRole("tab", { name: "Dziennik" }).click();
-  await page.getByTestId("start-day-open").click();
+  await openJournalTool(page, "start-day-open");
   const sheet = page.getByTestId("start-day");
   await expect(sheet).toBeVisible();
   await expect(sheet.getByTestId("start-day-sites").getByRole("button", { name: /Lipowa 5/ })).toHaveAttribute("aria-pressed", "true");
@@ -36,7 +37,7 @@ test("wybór budowy i godziny, „Wchodzę” zapisuje wejście i zamyka arkusz"
 test("zła godzina blokuje „Wchodzę”", async ({ page }) => {
   await page.goto("/praca");
   await page.getByRole("tab", { name: "Dziennik" }).click();
-  await page.getByTestId("start-day-open").click();
+  await openJournalTool(page, "start-day-open");
   const sheet = page.getByTestId("start-day");
   await sheet.getByTestId("start-day-time").fill("");
   await expect(sheet.getByTestId("start-day-enter")).toBeDisabled();

@@ -111,3 +111,25 @@ export async function untilOpaque(loc: Locator): Promise<void> {
   await expect.poll(() => loc.evaluateAll((els) => els.every((el) => getComputedStyle(el).opacity === "1"))).toBe(true);
 }
 
+
+/**
+ * Kafel narzędzia Dziennika (W2.3): narzędzia są w arkuszu „Narzędzia” w nagłówku. Otwiera arkusz, gdy kafla
+ * nie widać, i zwraca kafel (`jobs-open`, `van-open`, `mileage-open`, …) — do kliknięcia albo sprawdzenia licznika.
+ */
+export async function journalTool(page: Page, testId: string): Promise<Locator> {
+  const sheet = page.getByTestId("journal-tools");
+  const tile = sheet.getByTestId(testId);
+  // Zamykany arkusz (animacja wyjścia) ma jeszcze widoczne kafle — liczy się tylko otwarty.
+  const open = (await sheet.count()) > 0 && (await sheet.getAttribute("data-state")) === "open";
+  if (!open) {
+    await expect(sheet).toHaveCount(0);
+    await page.getByTestId("journal-tools-open").click();
+  }
+  await expect(tile).toBeVisible();
+  return tile;
+}
+
+/** Otwiera narzędzie Dziennika przez arkusz „Narzędzia” (W2.3). */
+export async function openJournalTool(page: Page, testId: string): Promise<void> {
+  await (await journalTool(page, testId)).click();
+}

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { seedNotes } from "./helpers";
+import { seedNotes, openJournalTool } from "./helpers";
 import { SKINS } from "../src/lib/skinList";
 import { SHIFT_TEST_PATTERNS, SHIFT_TEST_TYPES, withLegacyShifts } from "./helpers/shiftSeed";
 
@@ -259,7 +259,7 @@ for (const size of SIZES) {
         await page.getByRole("tab", { name: "Dziennik" }).click();
         const list = page.getByTestId("jobs-dialog");
         await expect(async () => {
-          await page.getByTestId("jobs-open").click();
+          await openJournalTool(page, "jobs-open");
           await expect(list).toBeVisible({ timeout: 1000 });
         }).toPass();
         await list.getByRole("button", { name: "Nowe zlecenie" }).click();

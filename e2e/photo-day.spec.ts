@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { inCard } from "./helpers";
+import { inCard, openJournalTool } from "./helpers";
 
 // H4.3 „Zdjęcia z dnia”: zdjęcia z galerii → wpisy z godziną z EXIF, podzielone po przerwie, budowa z wpisów dnia.
 
@@ -52,7 +52,7 @@ test.beforeEach(async ({ page }) => {
 
 test("zdjęcia z dnia: dwa wpisy po przerwie, godzina z EXIF, budowa z wpisów dnia", async ({ page }) => {
   const jpeg = await baseJpeg(page);
-  await page.getByTestId("photo-day-open").click();
+  await openJournalTool(page, "photo-day-open");
   const dialog = page.getByTestId("photo-day");
   await dialog.getByTestId("photo-day-file").setInputFiles([
     { name: "a.jpg", mimeType: "image/jpeg", buffer: withExif(jpeg, "2026:10:14 07:40:00") },
@@ -79,7 +79,7 @@ test("zdjęcia z dnia: dwa wpisy po przerwie, godzina z EXIF, budowa z wpisów d
 
 test("zdjęcie bez EXIF: godzina z pliku i podpowiedź o tym", async ({ page }) => {
   const jpeg = await baseJpeg(page);
-  await page.getByTestId("photo-day-open").click();
+  await openJournalTool(page, "photo-day-open");
   const dialog = page.getByTestId("photo-day");
   await dialog.getByTestId("photo-day-file").setInputFiles([{ name: "x.jpg", mimeType: "image/jpeg", buffer: Buffer.from(jpeg) }]);
   await expect(dialog.getByTestId("photo-day-summary")).toHaveText("1 wpis z 1 zdjęcia");
@@ -94,7 +94,7 @@ test("zdjęcia z dnia: etap i punkt tej budowy przy grupie (H4.4)", async ({ pag
   await (await inCard(card, "site-points")).getByRole("button", { name: /^\+ Łazienka/ }).click();
   await page.keyboard.press("Escape");
 
-  await page.getByTestId("photo-day-open").click();
+  await openJournalTool(page, "photo-day-open");
   const dialog = page.getByTestId("photo-day");
   await dialog.getByTestId("photo-day-file").setInputFiles([
     { name: "a.jpg", mimeType: "image/jpeg", buffer: withExif(jpeg, "2026:10:14 07:40:00") },
