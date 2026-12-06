@@ -1807,4 +1807,4 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Testy.** `e2e/journal-tools-sheet.spec.ts` (grupy, kafel otwiera okno, axe arkusza). Pomocniki `journalTool` i `openJournalTool` w `e2e/helpers.ts`; używają ich `jobs`, `van`, `wholesale`, `mileage`, `photo-day`, `start-day`, `end-day`, `accountant-export`, `invoice`, `quote`, `nested-cards`, `site-extra-works`, `today-receivables`, `visual`.
 
-**Commit.** (uzupełnić), 2026-12-06.
+**Commit.** `93a9c5fb`, 2026-12-06.
