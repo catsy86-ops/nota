@@ -1779,4 +1779,4 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Testy.** `src/components/guide/OnceHint.test.tsx` (jedna z dwóch, czekanie do kolejnego wejścia, zejście z ekranu bez oznaczania), `e2e/guides.spec.ts` („podpowiedzi Pracy…” — koniec dnia → Dziennik → przytrzymanie → karta).
 
-**Commit.** (uzupełnić), 2026-12-06.
+**Commit.** `b5a9f999`, 2026-12-06.
