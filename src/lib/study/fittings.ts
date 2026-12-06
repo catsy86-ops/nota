@@ -78,3 +78,23 @@ export function suggestFittingNames(history: readonly (readonly Fitting[] | unde
   }
   return out;
 }
+
+/**
+ * W1.4 planu „Praca w pracy”: kształtki i rury z ostatniego wpisu tej budowy, który je miał — pigułka „Jak ostatnio”
+ * w arkuszu wpisu. Budowa po identyfikatorze z katalogu albo po nazwie (bez wielkości liter i ogonków); `null`, gdy
+ * żaden wpis tej budowy nie miał materiału. Kopie list — formularz może je zmieniać.
+ */
+export function lastSiteMaterial<P>(
+  journal: readonly { at: number; site: string; siteId?: string; fittings?: readonly Fitting[]; pipes?: readonly P[] }[],
+  site: { name: string; id?: string },
+): { fittings: Fitting[]; pipes: P[] } | null {
+  const key = foldName(site.name);
+  if (!key && !site.id) return null;
+  let best: (typeof journal)[number] | null = null;
+  for (const e of journal) {
+    if (!(e.fittings?.length || e.pipes?.length)) continue;
+    const same = (site.id && e.siteId === site.id) || (key && foldName(e.site) === key);
+    if (same && (!best || e.at > best.at)) best = e;
+  }
+  return best ? { fittings: (best.fittings ?? []).map((f) => ({ ...f })), pipes: [...(best.pipes ?? [])].map((p) => ({ ...p })) } : null;
+}

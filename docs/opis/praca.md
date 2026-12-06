@@ -1808,3 +1808,17 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 **Testy.** `e2e/journal-tools-sheet.spec.ts` (grupy, kafel otwiera okno, axe arkusza). Pomocniki `journalTool` i `openJournalTool` w `e2e/helpers.ts`; używają ich `jobs`, `van`, `wholesale`, `mileage`, `photo-day`, `start-day`, `end-day`, `accountant-export`, `invoice`, `quote`, `nested-cards`, `site-extra-works`, `today-receivables`, `visual`.
 
 **Commit.** `93a9c5fb`, 2026-12-06.
+
+## Praca — „Jak ostatnio” w arkuszu wpisu (W1.4 planu „Praca w pracy”, 2026-12-06)
+
+**Co robi.** W „Dodaj do wpisu” jest pigułka „Jak ostatnio”: dopisuje kształtki i rury z ostatniego wpisu tej samej budowy, który miał materiał. Pozycje można od razu poprawić (−/+, usunąć) przed zapisem. Pigułka jest tylko przy nowym wpisie i tylko, dopóki we wpisie nie ma żadnej kształtki ani rury; po dodaniu znika. Dymek u góry mówi, co doszło („2 szt. · 4,5 m rur”).
+
+**Gdzie jest.** `src/lib/study/fittings.ts` (`lastSiteMaterial`), `src/components/study/JournalEntrySheet.tsx` (`lastMaterial`), `src/components/study/entry/EntryToolsSection.tsx` (prop `lastMaterial`, `pill-last-material`).
+
+**Jak działa.** `lastSiteMaterial` szuka najnowszego wpisu (po `at`) z niepustymi `fittings` albo `pipes`, którego budowa zgadza się z budową arkusza po `siteId` z katalogu albo po nazwie (bez wielkości liter i ogonków, `foldName`). Dopisanie idzie przez `applyKit` jak zestawy (ta sama nazwa sumuje sztuki/centymetry). Bez nowego pola w danych.
+
+**Ograniczenia.** „Ostatni” to najnowszy według daty wpisu, nie kolejności dodania — wpis dopisany wstecz nie wygrywa z dzisiejszym. Budowa w arkuszu zmieniona na inną zmienia też podpowiedź.
+
+**Testy.** `src/lib/study/fittings.test.ts` („lastSiteMaterial (W1.4)”), `e2e/journal-fittings.spec.ts` („„Jak ostatnio” dopisuje materiał…”).
+
+**Commit.** (uzupełnić), 2026-12-06.

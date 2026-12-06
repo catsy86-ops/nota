@@ -1,6 +1,6 @@
 import { lazy, Suspense, useMemo, type Dispatch } from "react";
 import { toast } from "sonner";
-import { Maximize2, QrCode, Radio, Sparkles, type LucideIcon } from "lucide-react";
+import { History, Maximize2, QrCode, Radio, Sparkles, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cardVariant } from "@/components/ui/card";
 import { useFeatureFlags } from "@/lib/featureFlags";
@@ -12,7 +12,7 @@ import { TOPICS } from "@/lib/study/content";
 import { closeJournalSheet } from "@/lib/study/entrySheet";
 import { entrySections, type EntryPanel, type PanelsAction, type PanelsState } from "@/lib/study/entryPanels";
 import { sumFittings, type Fitting } from "@/lib/study/fittings";
-import { applyKit, type Kit } from "@/lib/study/kits";
+import { applyKit, kitSummary, type Kit } from "@/lib/study/kits";
 import { useKits } from "@/lib/study/kitsStore";
 import { slopeLabel } from "@/lib/study/slope";
 import { useStudyLists } from "@/lib/study/store";
@@ -48,9 +48,11 @@ function ValueButton({ icon: Icon, label, onClick, className }: { icon: LucideIc
  * „Dodaj do wpisu”: pigułki sekcji (próba, kształtki, rury, czujniki, zestawy, temat) i same sekcje. Sekcje są
  * schowane, dopóki nie są potrzebne (QoL, § D5); te z danymi otwierają się same (`entrySections`).
  */
-export function EntryToolsSection({ form, getForm, patch, fittingHistory, pipeHistory, supply, onSupply, showSupply, onPractice, panels, dispatch }: EntryForm & {
+export function EntryToolsSection({ form, getForm, patch, fittingHistory, pipeHistory, lastMaterial, supply, onSupply, showSupply, onPractice, panels, dispatch }: EntryForm & {
   fittingHistory: readonly (readonly Fitting[] | undefined)[];
   pipeHistory: readonly (readonly Pipe[] | undefined)[];
+  /** W1.4: kształtki i rury z ostatniego wpisu tej budowy (`lastSiteMaterial`); `null` — pigułki „Jak ostatnio” nie ma. */
+  lastMaterial: { fittings: Fitting[]; pipes: Pipe[] } | null;
   supply: "site" | "van";
   onSupply: (s: "site" | "van") => void;
   showSupply: boolean;
@@ -81,6 +83,17 @@ export function EntryToolsSection({ form, getForm, patch, fittingHistory, pipeHi
     // U góry — na dole leży „Zapisz wpis”.
     toast.success(`Dodano zestaw: ${kit.name}`, { id: "kit-applied", position: "top-center" });
     set("kits", false);
+  };
+
+  // W1.4: „Jak ostatnio” tylko przy pustym materiale — dopisane pozycje da się poprawić przed zapisem.
+  const lastKit: Kit | null = lastMaterial ? { id: "last", name: "jak ostatnio", ...lastMaterial } : null;
+  const showLast = !!lastKit && !(form.fittings ?? []).some((f) => f.name) && !(form.pipes ?? []).some((p) => p.name);
+  const addLast = () => {
+    if (!lastKit) return;
+    const f = getForm();
+    patch(applyKit(f.fittings ?? [], f.pipes ?? [], lastKit));
+    haptic("success");
+    toast.success(`Materiał jak ostatnio: ${kitSummary(lastKit)}`, { id: "kit-applied", position: "top-center" });
   };
 
   const { topic } = form;
@@ -124,6 +137,11 @@ export function EntryToolsSection({ form, getForm, patch, fittingHistory, pipeHi
           </Button>
         ))}
         {sectionPill("pipes", "Rury", sec.pipes.forced)}
+        {showLast && (
+          <Button type="button" onClick={addLast} variant="chip-soft" size="chip" className="text-foreground" data-testid="pill-last-material" title={lastKit ? kitSummary(lastKit) : undefined}>
+            <History className="size-3.5 shrink-0" aria-hidden />Jak ostatnio
+          </Button>
+        )}
         {/* Czujniki i narzędzia (Faza 3): pigułki otwierają okna; po zapisie wartość widać w blokach poniżej. */}
         {trials && touchDevice && typeof DeviceOrientationEvent !== "undefined" && toolPill("level", `${form.level !== undefined ? "✓ " : "+ "}Spadek`, "pill-level")}
         {toolPill("barcode", `${form.barcode ? "✓ " : "+ "}Kod`, "pill-barcode")}

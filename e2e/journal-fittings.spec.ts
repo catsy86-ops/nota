@@ -55,3 +55,19 @@ test("kształtki: podpowiedź z poprzednich wpisów, −/+, lista wpisów i suma
   expect(copied).toContain("## Kształtki (suma)\n- Kolano 16: 5 szt.\n- Mufa 32: 4 szt.");
   expect(copied).toContain("Kształtki: Kolano 16 × 3, Mufa 32 × 1");
 });
+
+// W1.4 (plan „Praca w pracy”): „Jak ostatnio” — kształtki z ostatniego wpisu tej budowy, do poprawienia przed zapisem.
+test("„Jak ostatnio” dopisuje materiał z ostatniego wpisu budowy i znika po dodaniu", async ({ page }) => {
+  await page.goto("/praca");
+  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis)$/ }).click();
+  const sheet = page.getByTestId("journal-entry-sheet");
+  await sheet.getByTestId("pill-last-material").click();
+  await expect(sheet.getByTestId("pill-last-material")).toHaveCount(0);
+  const box = sheet.getByTestId("fittings");
+  await expect(box.getByTestId("fitting-qty")).toHaveText(["3", "2"]);
+  await box.getByRole("button", { name: "Kolano 16: więcej" }).click();
+  await sheet.getByLabel("Co się dzieje?").fill("Drugie podejście");
+  await sheet.getByRole("button", { name: "Zapisz wpis" }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByTestId("journal-fittings").first()).toHaveText("Mufa 32 × 3, Kolano 16 × 3");
+});

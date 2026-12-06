@@ -30,7 +30,7 @@ import { KIND_LABEL, recentSiteTexts, yesterdaySiteText } from "@/lib/study/jour
 import { findSiteByName, siteKey } from "@/lib/study/sites";
 import { setSiteSupply, useVan } from "@/lib/study/vanStore";
 import { nearestSite } from "@/lib/study/geo";
-import { suggestFittingNames } from "@/lib/study/fittings";
+import { lastSiteMaterial, suggestFittingNames } from "@/lib/study/fittings";
 import { editDemotesTopic, editSavedMessage, newEntryMessage, shouldOfferSiteGeo } from "@/lib/study/entrySheetRules";
 import { applySpokenEntry } from "@/lib/study/spokenEntryApply";
 import { siteStages, toggleStage } from "@/lib/study/stages";
@@ -113,6 +113,8 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
   const { commitSite, pickSite, siteChips } = siteEditor;
   /** Karta budowy wybranej w polu (brak = bez budowy albo nieznana nazwa) — dla podpowiedzi tekstu i etapów. */
   const siteCard = useMemo(() => findSiteByName(dir, site), [dir, site]);
+  // W1.4: „Jak ostatnio” — materiał z ostatniego wpisu tej budowy; tylko przy nowym wpisie.
+  const lastMaterial = useMemo(() => (isEdit ? null : lastSiteMaterial(study.journal, { name: site, id: siteCard?.id })), [isEdit, study.journal, site, siteCard]);
   const siteId = siteCard?.id ?? "";
   // H1.3: skąd materiał — „z auta” (domyślnie, H-1) albo dostawa na budowę; karta pamięta ostatni wybór.
   const van = useVan();
@@ -364,6 +366,7 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
             {...entryForm}
             fittingHistory={fittingHistory}
             pipeHistory={pipeHistory}
+            lastMaterial={lastMaterial}
             supply={supply}
             onSupply={setSupplyChoice}
             showSupply={hasMaterial && van.items.length > 0}
