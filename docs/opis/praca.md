@@ -1701,7 +1701,7 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Gdzie jest.** `src/lib/study/tab.ts` (`learnShownStore`, `useLearnShown`), `src/components/study/StudyView.tsx` (`visible`, warunkowa zakładka i treść Nauki, nagłówek Dziennika), `src/components/review/TodayStudyCard.tsx` (sprawdzenie w leniwie ładowanej karcie — nic nie dochodzi do paczki startowej), `src/components/settings/AppearanceSettings.tsx`.
 
-**Jak działa.** Nauka to zakładka, nie dział (`View`), więc nie weszła do `HIDEABLE_VIEWS` — ma własny klucz. Zapamiętana zakładka nauki (`quiz`, `board`, `list`) przy ukrytej Nauce wraca do Budowy; ukryte Plany wracają do Quizu, a gdy i Nauka jest ukryta — do Budowy. Linki `?powtorka=1` i z tematu prowadzą wtedy na Budowę.
+**Jak działa.** Nauka to zakładka, nie dział (`View`), więc nie weszła do `HIDEABLE_VIEWS` — ma własny klucz. Zapamiętana zakładka nauki (`quiz`, `board`, `list`) przy ukrytej Nauce wraca do Budowy; ukryte Plany wracają do Quizu, a gdy i Nauka jest ukryta — do Budowy. Przejście do quizu przy ukrytej Nauce (`?powtorka=1`, „Ćwicz” z tematu, statystyki) nie zmienia zakładki ani zapamiętanej zakładki — pokazuje dymek „Nauka jest ukryta” z „Pokaż Naukę” (`setTab` sprawdza widoczność wprost z magazynów, `tabShownNow`).
 
 **Dane.** Klucz `kaczy.study.learnShown.v1` (boolean, na tym urządzeniu, poza kopią), w `docs/dane-spisy.md`.
 
@@ -1721,11 +1721,11 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 ## Praca — przypomnienie o raporcie jako karta (D-4 / W2.5 planu „Praca w pracy”, 2026-12-06)
 
-**Co robi.** „Raport dnia/tygodnia gotowy” przy otwartej Pracy to karta nad zakładkami (z „Otwórz raport” / „Zakończ dzień” i „×”), a nie dymek u góry, który zasłaniał kartę budowy. Poza Pracą — dymek jak dotąd. Powiadomienie systemowe bez zmian. Raport dnia nie pokazuje się na zakładce Budowa, bo główna akcja jest wtedy „Zakończ dzień” (P1.1).
+**Co robi.** „Raport dnia/tygodnia gotowy” przy otwartej Pracy to karta nad zakładkami (z „Otwórz raport” / „Zakończ dzień” i „×”), a nie dymek u góry, który zasłaniał kartę budowy. Poza Pracą — dymek jak dotąd. Powiadomienie systemowe bez zmian. Karta jest widoczna na każdej zakładce, także na Budowie — główna akcja nie zawsze jest wtedy „Zakończ dzień”, a znacznik „przypomniano” jest już zapisany.
 
 **Gdzie jest.** `src/lib/study/reportNudgeCard.ts` (stan w pamięci: `showReportNudgeCard`, `dismissReportNudgeCard`, `useReportNudgeCard`), `src/components/study/ReportNudgeCard.tsx`, `src/components/study/StudyView.tsx` (nad zakładkami), `src/components/study/DailyReportNudge.tsx` (`remind`: przy widoku `study` karta zamiast dymka).
 
-**Ograniczenia.** Karta żyje w pamięci — znacznik „już przypomniano” w localStorage zostaje, więc po zamknięciu aplikacji nie wraca.
+**Ograniczenia.** Karta żyje w pamięci — znacznik „już przypomniano” w localStorage zostaje, więc po zamknięciu aplikacji nie wraca. Karta pamięta dzień pokazania (`day`) i znika o północy (`useNow(0)`), żeby zostawiona na noc nie otwierała rano raportu z dzisiejszego, pustego dnia.
 
 **Testy.** `e2e/report-nudge.spec.ts` („otwarta Praca: … jako karta”).
 
@@ -1735,11 +1735,11 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Co robi.** „+” w dolnym pasku (i przytrzymanie — wpis głosem) otwiera arkusz wpisu z budową, którą widać na ekranie Budowa. Wcześniej, gdy szkic nie miał budowy (np. zaraz po „Pokaż przykładową budowę”), arkusz prosił o „Dodaj budowę”, choć budowa była na ekranie. Wg D-5 dotyczy to też budowy przykładowej: taki wpis należy do przykładu, a „Usuń przykład” zabiera go razem z nim (z „Cofnij”).
 
-**Gdzie jest.** `src/components/study/SiteHome.tsx`: `fromDraft`, `current`, `fillDraft` i efekt wywołujący `setSite` (`src/lib/study/siteActions.ts`).
+**Gdzie jest.** `src/components/study/SiteHome.tsx`: `fromDraft`, `current`, `fillName` i efekt rejestrujący `setSheetSiteFiller`; `src/lib/study/entrySheet.ts` (`setSheetSiteFiller`, wołany w `openJournalSheet`).
 
-**Jak działa.** Pierwszeństwo bieżącej budowy: budowa ze szkicu (`study.site`, jeśli jest na liście aktywnych) → wybór na ekranie (`picked`) → najświeższa (`sites[0]`). Szkic wygrywa, bo wybór pigułki i tak ustawia oba, a zmiana budowy w arkuszu ma przestawić też ekran — gdyby wygrywał `picked`, ekran nadpisywałby wybór z arkusza. Gdy szkic jest pusty albo wskazuje budowę spoza listy (zarchiwizowaną, usuniętą), efekt wpisuje do niego nazwę budowy z ekranu. Kształt danych bez zmian — to ten sam klucz `site` w metadanych `yStudy`. Usuwanie przykładu (`cutSite` → `yStudy.removeSite`) wybiera wpisy po `entrySiteId`, więc nowy wpis z nazwą przykładu też odchodzi.
+**Jak działa.** Pierwszeństwo bieżącej budowy: budowa ze szkicu (`study.site`, jeśli jest na liście aktywnych) → wybór na ekranie (`picked`) → najświeższa (`sites[0]`). Szkic wygrywa, bo wybór pigułki i tak ustawia oba, a zmiana budowy w arkuszu ma przestawić też ekran — gdyby wygrywał `picked`, ekran nadpisywałby wybór z arkusza. Gdy szkic nie ma budowy, ekran Budowa rejestruje „wypełniacz”, który `openJournalSheet` woła w chwili otwarcia arkusza — tylko wtedy budowa z ekranu trafia do szkicu. Wcześniejsza wersja pisała do szkicu w efekcie przy każdej zmianie i nadpisywała budowę wpisaną w arkuszu (nowa nazwa, pusta budowa) — przegląd kodu 2026-12-06. Szkic wskazujący budowę spoza listy (zarchiwizowaną, jeszcze niezapisaną nową) zostaje bez zmian. Kształt danych bez zmian — to ten sam klucz `site` w metadanych `yStudy`. Usuwanie przykładu (`cutSite` → `yStudy.removeSite`) wybiera wpisy po `entrySiteId`, więc nowy wpis z nazwą przykładu też odchodzi.
 
-**Ograniczenia.** Synchronizacja działa tylko, gdy ekran Budowa jest zamontowany; „+” na innej zakładce bez otwierania Budowy nadal bierze budowę ze szkicu. Po zapisie wpisu Praca przechodzi do Dziennika (bez zmian).
+**Ograniczenia.** Wypełnianie działa tylko, gdy ekran Budowa jest widoczny (efekty w ukrytym `<Activity>` stoją); „+” na innej zakładce bierze budowę ze szkicu. Po zapisie wpisu Praca przechodzi do Dziennika (bez zmian).
 
 **Testy.** `e2e/site-home.spec.ts` („„+” na Budowie otwiera wpis z budową z ekranu…”), `e2e/journal-context-site.spec.ts`.
 
@@ -1789,7 +1789,7 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Jak działa.** Przełączniki piszą do istniejących magazynów: `bottomSlot` (`study` ↔ domyślne `reminders`), `startView` (`study` ↔ domyślne `notes`, D-1), `siteArrival`. Zestaw „Budowa” nie ma własnego magazynu — to wartości kilku kluczy wyglądu, więc w karcie jest przycisk „Włącz” (z „Cofnij” w dymku) i stan „Włączony” liczony `isPresetActive`; wyłączenie zestawu jest w Wyglądzie, bo „wyłącz” nie ma jednej wartości. Nowy klucz `kaczy.study.workSetupDone.v1` (boolean, tylko to urządzenie, poza kopią) — wpis w `docs/dane-spisy.md`. Gdy karta jest widoczna, propozycja trybu jednej ręki czeka (jedna rzecz do decyzji naraz, W2.2).
 
-**Ograniczenia.** Wyłączenie „Praca w dolnym pasku” lub „Otwieraj w Pracy” wraca do wartości domyślnych, nie do wcześniejszego wyboru (np. Grafiku na pasku).
+**Ograniczenia.** Wyłączenie „Praca w dolnym pasku” lub „Otwieraj w Pracy” wraca do wyboru sprzed włączenia (np. Kalendarz, „Ostatni”), zapamiętanego w pamięci karty; po przeładowaniu — do wartości domyślnej. Przy „Otwieraj na: Ostatni” przełącznik pokazuje „wyłączone”, choć aplikacja może otwierać się w Pracy. Test: `src/lib/study/workSetup.test.ts`.
 
 **Testy.** `e2e/site-home.spec.ts` („karta „Ustaw Pracę pod robotę”…” — axe karty, przełączniki, zestaw, „Nie teraz” po przeładowaniu); pozostałe testy Budowy zamykają kartę w `beforeEach`.
 
@@ -1827,11 +1827,11 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Co robi.** Pod paskiem dnia na Budowie jest jedna linia: „Na telefonie: zapisane · kopia: dziś · zdjęcia w kolejce: 0 · synchronizacja: czeka na sieć”. Na budowie bez zasięgu widać od razu, że wpisy i zdjęcia są w telefonie. Stuknięcie otwiera Ustawienia → Kopia i dane. Linia jest pomarańczowa z ikoną ostrzeżenia tylko wtedy, gdy dane mogą przepaść: błąd zapisu, błąd lub wstrzymanie synchronizacji, kopia dzienna starsza niż tydzień albo żadnej. Brak sieci nie ostrzega — to zwykły stan na budowie.
 
-**Gdzie jest.** `src/lib/study/dataStatus.ts` (`dataStatusLine` — czysta funkcja tekstu i ostrzeżenia), `src/components/study/DataStatusLine.tsx`, `src/components/study/SiteHome.tsx` (pod `site-home-day`), `src/lib/study/photoQueue.ts` (`getPhotoQueueCount`, `subscribePhotoQueueCount`).
+**Gdzie jest.** `src/lib/study/dataStatus.ts` (`dataStatusLine`, `snapshotState` — czyste funkcje), `src/lib/snapshotMarks.ts` (lekki odczyt znaczników kopii, wspólny z `DocReplaceBanners`), `src/components/study/DataStatusLine.tsx`, `src/components/study/SiteHome.tsx` (pod `site-home-day`), `src/lib/study/photoQueue.ts` (`getPhotoQueueCount`, `subscribePhotoQueueCount`).
 
-**Jak działa.** Same istniejące dane, bez nowych kluczy: faza zapisu z `useSaveStatus`, data ostatniej kopii dziennej z `kaczy.snapshot.last.v1` (czytana wprost, bez ładowania modułu kopii — jak `DocReplaceBanners`), liczba zdjęć z kolejki R4.2 i ton synchronizacji z `syncTone` (`useSyncState` + `useOnline`). Część „synchronizacja” jest tylko, gdy urządzenie jest w grupie.
+**Jak działa.** Same istniejące dane, bez nowych kluczy: faza zapisu z `useSaveStatus`, stan kopii dziennej z ostatniego sprawdzenia `kaczy.snapshot.status.v1` (wyniki „written”, „exists” i „unchanged” znaczą, że treść jest w kopii — dzień bez zmian nie straszy „8 dni temu”; „unsupported” — przeglądarka bez OPFS, bez ostrzeżenia), a gdy sprawdzenia nie było — z `kaczy.snapshot.last.v1`; znaczniki czytane przez `useSyncExternalStore` co minutę, po powrocie do karty i przy zmianie z innej karty (kopia zapisuje się w tle już po wejściu na ekran), liczba zdjęć z kolejki R4.2 i ton synchronizacji z `syncTone` (`useSyncState` + `useOnline`). Część „synchronizacja” jest tylko, gdy urządzenie jest w grupie.
 
-**Ograniczenia.** Data kopii jest czytana przy wejściu na ekran — kopia zrobiona w trakcie pojawi się po ponownym wejściu. Licznik kolejki dotyczy tej karty przeglądarki (zdjęcia z poprzedniego uruchomienia liczą się po wznowieniu kolejki przy wejściu do Pracy).
+**Ograniczenia.** Nowa kopia pojawia się w linii najpóźniej po minucie. Licznik kolejki dotyczy tej karty przeglądarki (zdjęcia z poprzedniego uruchomienia liczą się po wznowieniu kolejki przy wejściu do Pracy).
 
 **Testy.** `src/lib/study/dataStatus.test.ts`, `e2e/site-home.spec.ts` („linia stanu danych…”).
 
@@ -1845,9 +1845,9 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 - **Q3** — dymek „Zapisano wpis” ma przycisk „Dodaj zdjęcie”: otwiera edycję właśnie zapisanego wpisu, bez szukania go na osi. Gdy dymek proponuje zapis lokalizacji budowy, zostaje ta akcja (dymek ma jedną).
 - **Q4** — plan na dziś po odhaczeniu ostatniego zadania pokazuje „Plan zrobiony”; przekreślone zadania zostają (można odznaczyć).
 
-**Gdzie jest.** Q1: `src/components/study/SitePlan.tsx`, `SiteStagesPanel.tsx`. Q2: `src/lib/study/entryCheck.ts` (`runningPresence`), `src/components/study/SiteCardDialog.tsx` (`running`, `useNow`). Q3: `src/components/study/JournalEntrySheet.tsx` (akcja dymka, `openJournalEdit`). Q4: `SitePlan.tsx` (`allDone`, `site-plan-done` — `role="status"` zawsze w drzewie, żeby czytnik ogłosił zmianę).
+**Gdzie jest.** Q1: `src/components/study/SitePlan.tsx`, `SiteStagesPanel.tsx`. Q2: `src/lib/study/entryCheck.ts` (`runningPresence`), `src/components/study/SiteCardDialog.tsx` (`HoursThumb`). Q3: `src/components/study/JournalEntrySheet.tsx` (akcja dymka, `openJournalEdit`). Q4: `SitePlan.tsx` (`allDone`, `site-plan-done` — `role="status"` zawsze w drzewie, żeby czytnik ogłosił zmianę).
 
-**Jak działa.** Q2 liczy minuty w dół od `at` rekordu „Przed wejściem” tej budowy z dziś, odświeżane co minutę (`useNow`), do 24 h; zaokrąglanie do 5 min zostaje przy podziale godzin (`presenceMinutes`). Nazwa dostępna kafla zawiera widoczny czas („Wpisz godziny (na budowie 2:15)”, WCAG 2.5.3). Bez zmian danych.
+**Jak działa.** Q2 liczy minuty w dół od `at` rekordu „Przed wejściem” tej budowy z dziś, odświeżane co minutę (`useNow` w małym `HoursThumb`, nie w całej karcie), do 24 h; zaokrąglanie do 5 min zostaje przy podziale godzin (`presenceMinutes`). Nazwa dostępna kafla zawiera widoczny czas („Wpisz godziny (na budowie 2:15)”, WCAG 2.5.3). Bez zmian danych.
 
 **Testy.** `src/lib/study/entryCheck.test.ts` („runningPresence (Q2)”), `e2e/site-home.spec.ts` (Q2), `e2e/journal-context-site.spec.ts` (Q3), `e2e/site-plan.spec.ts` (Q4).
 

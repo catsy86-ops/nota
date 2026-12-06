@@ -5,7 +5,7 @@ import { cardVariant } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { haptic } from "@/lib/haptics";
 import { enqueuePhoto } from "@/lib/study/photoQueue";
-import { requestVoiceOnOpen, openJournalSheet } from "@/lib/study/entrySheet";
+import { requestVoiceOnOpen, openJournalSheet, setSheetSiteFiller } from "@/lib/study/entrySheet";
 import { findSiteByName, type SiteInfo } from "@/lib/study/sites";
 import { activeSitesByRecency } from "@/lib/study/siteRecency";
 import { pointsProgress } from "@/lib/study/points";
@@ -56,10 +56,15 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
   // (zmiana budowy w arkuszu przestawia też ekran).
   const fromDraft = study.site ? findSiteByName(sites, study.site) : undefined;
   const current = fromDraft ?? sites.find((s) => s.id === picked) ?? sites[0];
-  // W1.1: „+” w dolnym pasku bierze budowę ze szkicu — gdy szkic jest pusty albo wskazuje budowę spoza listy,
-  // ekran wpisuje tam swoją (też przykładową, D-5: „Usuń przykład” zabierze taki wpis razem z nią).
-  const fillDraft = !fromDraft && current ? current.name : null;
-  useEffect(() => { if (fillDraft) setSite(fillDraft); }, [fillDraft]);
+  // W1.1: „+” w dolnym pasku bierze budowę ze szkicu — przy pustym szkicu dostaje budowę z ekranu (też przykładową, D-5:
+  // „Usuń przykład” zabierze taki wpis razem z nią). Tylko przy otwarciu arkusza i tylko póki Budowa jest widoczna
+  // (efekty w ukrytym `<Activity>` stoją), więc wybór budowy w samym arkuszu zostaje.
+  const fillName = !study.site.trim() && current ? current.name : null;
+  useEffect(() => {
+    if (!fillName) return;
+    setSheetSiteFiller(() => setSite(fillName));
+    return () => setSheetSiteFiller(null);
+  }, [fillName]);
   const { points } = useSitePoints(current?.id ?? "");
   const progress = useMemo(() => pointsProgress(points), [points]);
   const input = useRef<HTMLInputElement>(null);
@@ -151,6 +156,10 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
     else { requestCardSection("punkty"); onOpenCard(current.id); }
   }
   const select = (s: SiteInfo) => { setPicked(s.id); setSite(s.name); haptic("tap"); };
+
+  const openHours = () => { haptic("tap"); trackUse("godziny-budowa"); setHoursOpen(true); };
+  const pickPhoto = () => input.current?.click();
+  const FirstIcon = main.kind === "photo" ? Clock : Camera;
 
   // R4.2: zdjęcie idzie do kolejki i przycisk od razu przyjmuje następne; komunikat pokazuje widok Pracy.
   function onFile(file: File) {
@@ -288,15 +297,9 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
           onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) onFile(f); }}
         />
         {/* W1.2: przy głównym „Zrób zdjęcie” kafel zdjęcia byłby drugim takim samym przyciskiem — wtedy „Godziny”. */}
-        {main.kind === "photo" ? (
-          <button type="button" onClick={() => { haptic("tap"); trackUse("godziny-budowa"); setHoursOpen(true); }} className={TILE} data-testid="site-home-hours">
-            <Clock className="size-6 text-primary-ink" aria-hidden />Godziny
-          </button>
-        ) : (
-          <button type="button" onClick={() => input.current?.click()} className={TILE} data-testid="site-home-photo">
-            <Camera className="size-6 text-primary-ink" aria-hidden />Zdjęcie
-          </button>
-        )}
+        <button type="button" onClick={main.kind === "photo" ? openHours : pickPhoto} className={TILE} data-testid={main.kind === "photo" ? "site-home-hours" : "site-home-photo"}>
+          <FirstIcon className="size-6 text-primary-ink" aria-hidden />{main.kind === "photo" ? "Godziny" : "Zdjęcie"}
+        </button>
         <button type="button" onClick={voice} className={TILE} data-testid="site-home-voice">
           <Mic className="size-6 text-primary-ink" aria-hidden />Wpis głosem
         </button>
@@ -319,12 +322,12 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
       {addShortage ? (
         <div ref={panelRef} {...at(2)}><SiteShortagesPanel site={current} /></div>
       ) : shortageLine && (
-        <button type="button" onClick={openMaterial} className={cn(cardVariant("interactive"), "flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm coarse:min-h-11")} data-testid="site-home-shortages" {...at(2)}>
-          <PackageX className="size-4 shrink-0 text-primary-ink" aria-hidden />
+        <Button type="button" variant="ghost" onClick={openMaterial} className={cn(cardVariant("interactive"), "h-auto w-full justify-start px-3 py-2.5 text-left font-normal whitespace-normal coarse:min-h-11")} data-testid="site-home-shortages" {...at(2)}>
+          <PackageX className="text-primary-ink" aria-hidden />
           <span className="sr-only">Braki materiału: </span>
           <span className="min-w-0 flex-1">{shortageLine}</span>
-          <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-        </button>
+          <ChevronRight className="text-muted-foreground" aria-hidden />
+        </Button>
       )}
       {/* P0.4 (decyzja PR-1): rzadkie narzędzia schowane, nie usunięte — na wierzchu zostają Zdjęcie, Wpis, Brak, karta. */}
       {tools && (

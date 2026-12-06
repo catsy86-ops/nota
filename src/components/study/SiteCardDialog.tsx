@@ -95,10 +95,6 @@ export function SiteCardDialog({
   const [recipientsOpen, setRecipientsOpen] = useState(false);
   /** Okno „Godziny na budowach” nad kartą — dzień do zmiany w oknie, ta budowa zawsze na liście. */
   const [hoursOpen, setHoursOpen] = useState(false);
-  // Q2: po „Wchodzę” kafel „Godziny” pokazuje biegnący czas na budowie.
-  const check = useEntryCheck();
-  const now = useNow();
-  const running = site ? runningPresence(check.records.get(recordKey(site.id, localDayKey(new Date(now)))), now) : null;
   /** Protokół odbioru w trakcie drukowania; `null` = nie drukujemy. */
   const [handover, setHandover] = useState<Handover | null>(null);
   const endHandover = useCallback(() => setHandover(null), [setHandover]);
@@ -559,7 +555,7 @@ export function SiteCardDialog({
               <ThumbButton label="Wpis tutaj" icon={Plus} primary onClick={() => leaveTo(onNewEntry)} />
               <ThumbButton label="Zdjęcie" aria="Zdjęcie do wpisu" icon={Camera} onClick={pickPhoto} />
               <ThumbButton label="Brak" aria="Dodaj brak materiału" icon={PackageX} onClick={addShortageHere} />
-              <ThumbButton label={running ?? "Godziny"} aria={running ? `Wpisz godziny (na budowie ${running})` : "Wpisz godziny"} icon={Clock} onClick={() => setHoursOpen(true)} />
+              <HoursThumb siteId={site.id} onClick={() => setHoursOpen(true)} />
             </div>
           </>
         )}
@@ -579,6 +575,14 @@ export function SiteCardDialog({
 }
 
 /** B2.3: przycisk paska kciuka w karcie budowy (telefon). */
+/** Q2: po „Wchodzę” kafel „Godziny” pokazuje biegnący czas na budowie; zegar minutowy tylko tutaj, nie w całej karcie. */
+function HoursThumb({ siteId, onClick }: { siteId: string; onClick: () => void }) {
+  const check = useEntryCheck();
+  const now = useNow();
+  const running = runningPresence(check.records.get(recordKey(siteId, localDayKey(new Date(now)))), now);
+  return <ThumbButton label={running ?? "Godziny"} aria={running ? `Wpisz godziny (na budowie ${running})` : "Wpisz godziny"} icon={Clock} onClick={onClick} />;
+}
+
 function ThumbButton({ label, aria, icon: Icon, primary = false, disabled = false, onClick }: { label: string; aria?: string; icon: LucideIcon; primary?: boolean; disabled?: boolean; onClick: () => void }) {
   return (
     <button

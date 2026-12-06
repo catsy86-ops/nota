@@ -1,7 +1,7 @@
 import { createPersistedStore } from "@/lib/persistedStore";
 import { PRACA } from "@/lib/storage/names";
-import { setBottomSlot } from "@/lib/bottomSlot";
-import { startViewStore } from "@/lib/startView";
+import { bottomSlotStore, setBottomSlot, type BottomSlotView } from "@/lib/bottomSlot";
+import { startViewStore, type StartView } from "@/lib/startView";
 
 /**
  * W0.1 (`docs/plan-praca-w-pracy-2026-12-06.md`): karta „Ustaw Pracę pod robotę” zbiera ustawienia rozsiane po
@@ -13,7 +13,23 @@ export const workSetupDoneStore = createPersistedStore<boolean>(PRACA.workSetupD
 });
 export const useWorkSetupDone = () => workSetupDoneStore.use();
 
-/** Praca na czwartej pozycji dolnego paska; wyłączenie wraca do domyślnych Terminów. */
-export const setWorkInBottomBar = (on: boolean) => setBottomSlot(on ? "study" : "reminders");
-/** Otwieranie aplikacji w Pracy (D-1); wyłączenie wraca do domyślnych Notatek. */
-export const setOpenInWork = (on: boolean) => startViewStore.set(on ? "study" : "notes");
+/**
+ * Włączenie zapamiętuje wcześniejszy wybór (np. Kalendarz na pasku, „Ostatni widok”), a wyłączenie do niego wraca.
+ * W pamięci karty — po przeładowaniu wyłączenie wraca do wartości domyślnej.
+ */
+let slotBefore: BottomSlotView = "reminders";
+let startBefore: StartView = "notes";
+
+/** Praca na czwartej pozycji dolnego paska. */
+export function setWorkInBottomBar(on: boolean): void {
+  const cur = bottomSlotStore.get();
+  if (on) { if (cur !== "study") slotBefore = cur; setBottomSlot("study"); }
+  else if (cur === "study") setBottomSlot(slotBefore === "study" ? "reminders" : slotBefore);
+}
+
+/** Otwieranie aplikacji w Pracy (D-1). */
+export function setOpenInWork(on: boolean): void {
+  const cur = startViewStore.get();
+  if (on) { if (cur !== "study") startBefore = cur; startViewStore.set("study"); }
+  else if (cur === "study") startViewStore.set(startBefore === "study" ? "notes" : startBefore);
+}

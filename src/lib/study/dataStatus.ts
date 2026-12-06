@@ -2,13 +2,16 @@ import { pluralPl } from "@/lib/plural";
 
 /**
  * W3.1 planu „Praca w pracy”: jedna linia stanu danych na Budowie — czy to, co zapisałem, jest bezpieczne, także bez
- * zasięgu. Same istniejące dane: zapis do IndexedDB (`saveStatus`), ostatnia kopia dzienna (`kaczy.snapshot.last.v1`),
+ * zasięgu. Same istniejące dane: zapis do IndexedDB (`saveStatus`), kopia dzienna (`snapshotMarks.ts`),
  * kolejka zdjęć (`photoQueue`) i synchronizacja (`syncTone`). Czysta funkcja — tekst i ton do testów.
  */
 export interface DataStatusInput {
   save: "idle" | "saving" | "saved" | "error";
-  /** Chwila ostatniej kopii dziennej; `null` — nie było. */
-  snapshotAt: number | null;
+  /**
+   * Kopia dzienna: `ok` — treść zabezpieczona w chwili `at` (zapis, dzisiejsza już jest albo bez zmian od ostatniej);
+   * `none` — jeszcze nie sprawdzano; `unsupported` — przeglądarka bez OPFS; `error` — zapis się nie udał.
+   */
+  snapshot: { state: "ok"; at: number } | { state: "none" | "unsupported" | "error" };
   now: number;
   photosQueued: number;
   /** `null` — urządzenie nie jest w grupie synchronizacji. */
@@ -17,12 +20,22 @@ export interface DataStatusInput {
 
 const dayStart = (t: number) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
 
-function snapshotText(at: number | null, now: number): string {
-  if (at === null) return "kopia: jeszcze nie było";
-  const days = Math.round((dayStart(now) - dayStart(at)) / 86_400_000);
+function snapshotText(snap: DataStatusInput["snapshot"], now: number): string {
+  if (snap.state !== "ok") return { none: "kopia: jeszcze nie było", unsupported: "kopia dzienna: niedostępna w tej przeglądarce", error: "kopia: błąd zapisu" }[snap.state];
+  const days = Math.round((dayStart(now) - dayStart(snap.at)) / 86_400_000);
   if (days <= 0) return "kopia: dziś";
   if (days === 1) return "kopia: wczoraj";
   return `kopia: ${days} ${pluralPl(days, ["dzień", "dni", "dni"])} temu`;
+}
+
+/** Stan kopii z dwóch znaczników: ostatniego sprawdzenia (każdy wynik) i ostatniego zapisu. */
+export function snapshotState(check: { at: number; result: string } | null, last: { date: number } | null): DataStatusInput["snapshot"] {
+  if (check) {
+    if (check.result === "written" || check.result === "exists" || check.result === "unchanged") return { state: "ok", at: check.at };
+    if (check.result === "unsupported") return { state: "unsupported" };
+    if (check.result === "quota" || check.result === "error") return { state: "error" };
+  }
+  return last ? { state: "ok", at: last.date } : { state: "none" };
 }
 
 const SYNC_TEXT = { connected: "połączona", connecting: "łączy się", offline: "czeka na sieć", error: "błąd", rekeyed: "wstrzymana" } as const;
@@ -30,11 +43,12 @@ const SYNC_TEXT = { connected: "połączona", connecting: "łączy się", offlin
 export function dataStatusLine(s: DataStatusInput): { parts: string[]; warn: boolean } {
   const parts = [
     s.save === "error" ? "Na telefonie: błąd zapisu" : s.save === "saving" ? "Na telefonie: zapisuję…" : "Na telefonie: zapisane",
-    snapshotText(s.snapshotAt, s.now),
+    snapshotText(s.snapshot, s.now),
     `zdjęcia w kolejce: ${s.photosQueued}`,
   ];
   if (s.sync) parts.push(`synchronizacja: ${SYNC_TEXT[s.sync]}`);
-  // Ostrzeżenie tylko, gdy dane mogą przepaść: zapis nie przeszedł albo kopii nie ma od tygodnia; brak sieci to nie błąd.
-  const stale = s.snapshotAt === null || dayStart(s.now) - dayStart(s.snapshotAt) >= 7 * 86_400_000;
+  // Ostrzeżenie tylko, gdy dane mogą przepaść: zapis albo kopia nie przeszły, kopii nie ma od tygodnia; brak sieci,
+  // przeglądarka bez kopii dziennej i pierwsze uruchomienie (sprawdzenie jeszcze nie było) to nie błąd.
+  const stale = (s.snapshot.state === "ok" && dayStart(s.now) - dayStart(s.snapshot.at) >= 7 * 86_400_000) || s.snapshot.state === "error";
   return { parts, warn: s.save === "error" || s.sync === "error" || s.sync === "rekeyed" || stale };
 }

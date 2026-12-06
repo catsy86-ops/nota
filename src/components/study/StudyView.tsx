@@ -29,13 +29,13 @@ import { trackUse } from "@/lib/study/usage";
 import { measureSpan, startPerfProbe } from "@/lib/study/perf";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ViewErrorBoundary } from "@/components/ViewErrorBoundary";
-import { useHiddenViews, isViewShown } from "@/lib/hiddenViews";
+import { hiddenViewsStore, useHiddenViews, isViewShown } from "@/lib/hiddenViews";
 import { loadPlansView, preloadView } from "@/lib/viewPreload";
 import { PLAN_PARAM } from "@/lib/plans/planParam";
 import { useDayClock } from "@/lib/dayClock";
 import { MOBILE_QUERY } from "@/hooks/use-mobile";
 import { ReportNudgeCard } from "./ReportNudgeCard";
-import { CLIENT_PARAM, CLIENTS_TAB_VALUE, LEARN_TABS, PLANS_TAB_VALUE, readStudyTab, STUDY_TAB_PARAM, studyTabGroup, useLearnShown, writeStudyTab } from "@/lib/study/tab";
+import { CLIENT_PARAM, CLIENTS_TAB_VALUE, LEARN_TABS, PLANS_TAB_VALUE, readStudyTab, STUDY_TAB_PARAM, studyTabGroup, learnShownStore, useLearnShown, writeStudyTab } from "@/lib/study/tab";
 import { QuizPanel, type QuizScope } from "./QuizPanel";
 import { StudyBoard } from "./StudyBoard";
 import { StudyChecklist } from "./StudyChecklist";
@@ -152,6 +152,12 @@ const PHOTO_QUEUE_TOAST = "photo-queue";
 
 /** Dział „Praca” (dawniej „Nauka”): quiz, tablica tematów, lista do nauki z materiałów G-HEAT, dziennik i Plany. */
 
+/** Czy zakładka jest teraz widoczna — wprost z magazynów, żeby `setTab` nie zależał od renderu (efekty wołają go przy montażu). */
+function tabShownNow(t: string): boolean {
+  if (t === "plans") return isViewShown(hiddenViewsStore.get(), "plans");
+  return LEARN_TABS.includes(t) ? learnShownStore.get() : true;
+}
+
 export default function StudyView() {
   // Do wczytania dokumentu szkielet o kształcie widoku, a nie pusty ekran — pusta Nauka mignęłaby zerami (§8 D3).
   return useStudyReady() ? <><StudyScreen /><WeatherFill /></> : <StudySkeleton />;
@@ -168,7 +174,16 @@ function StudyScreen() {
   const tab = visible(storedTab) ? storedTab : learnShown ? "quiz" : "site";
   const location = useLocation();
   const navigate = useNavigate();
-  const setTab = (t: string) => { setTabState(t); writeStudyTab(t); };
+  const setTab = (t: string) => {
+    // Ukryta zakładka (quiz z „Ćwicz”, powtórki, statystyk): komunikat zamiast cichego skoku na Budowę i bez
+    // nadpisania zapamiętanej zakładki.
+    if (!tabShownNow(t)) {
+      if (LEARN_TABS.includes(t)) toast("Nauka jest ukryta", { id: "learn-hidden", description: "Włączysz ją w Ustawieniach → Wygląd.", action: { label: "Pokaż Naukę", onClick: () => { learnShownStore.set(true); setTabState(t); writeStudyTab(t); } } });
+      return;
+    }
+    setTabState(t);
+    writeStudyTab(t);
+  };
   // „Nauka” grupuje Quiz, Tablicę i Listę: powrót do grupy wraca do ostatniej z nich.
   // Ostatnia podzakładka Nauki — stan pochodny aktualizowany w renderze, nie ref czytany w renderze.
   const [lastLearn, setLastLearn] = useState(LEARN_TABS.includes(tab) ? tab : "quiz");
@@ -368,7 +383,7 @@ function StudyScreen() {
       )}
 
       <PressureRunWatcher />
-      <ReportNudgeCard tab={tab} onOpen={() => setTab("journal")} />
+      <ReportNudgeCard onOpen={() => setTab("journal")} />
       <Tabs value={group} onValueChange={onGroup}>
         {/* Na wąskim ekranie (albo przy dużym tekście) zakładki przewijają się w bok zamiast łamać się w dwie linie. */}
         <TabsList ref={tabsRef} className="h-auto w-full justify-start overflow-x-auto [scrollbar-width:none] sm:w-auto">

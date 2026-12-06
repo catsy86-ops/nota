@@ -41,7 +41,14 @@ function set(next: JournalSheetState) {
   emit();
 }
 
-export const openJournalSheet = (topicFirst = false) => { editForm = null; editBase = null; set({ open: true, topicFirst, editing: null }); };
+/**
+ * W1.1: ekran Budowa rejestruje, jaką budowę dać pustemu szkicowi przy otwarciu arkusza („+” w dolnym pasku pokazuje
+ * budowę z ekranu). Tylko w chwili otwarcia — wybór w samym arkuszu (nowa nazwa, pusta budowa) nie jest nadpisywany.
+ */
+let fillSite: (() => void) | null = null;
+export function setSheetSiteFiller(fn: (() => void) | null): void { fillSite = fn; }
+
+export const openJournalSheet = (topicFirst = false) => { fillSite?.(); editForm = null; editBase = null; set({ open: true, topicFirst, editing: null }); };
 export const closeJournalSheet = () => { editForm = null; editBase = null; set({ open: false, topicFirst: false, editing: null }); };
 
 /** Otwiera arkusz z zapisanym wpisem; lista kontrolna rozwinięta, jeśli wpis ma odhaczone punkty. */

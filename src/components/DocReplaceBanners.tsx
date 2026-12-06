@@ -8,9 +8,8 @@ import { yjsStore } from "@/lib/yjsStore";
 import { joinWithCode } from "@/lib/yjsSync";
 import { pluralPl } from "@/lib/plural";
 import { DANE } from "@/lib/storage/names";
+import { readSnapshotLast } from "@/lib/snapshotMarks";
 
-/** Ostatnia udana kopia dzienna (`dailySnapshot.ts`, `SNAPSHOT_LAST_KEY`) — klucz powtórzony, żeby nie ładować modułu kopii. */
-const SNAPSHOT_LAST_KEY = DANE.snapshotLast;
 const DISMISSED_KEY = DANE.datalossDismissed;
 
 const box = "flex flex-wrap items-start gap-2 px-3 py-2 text-sm";
@@ -104,9 +103,8 @@ export function DataLossBanner({ onOpenBackup }: { onOpenBackup: () => void }) {
     let cancelled = false;
     void yjsStore.ready().then(() => {
       if (cancelled || yjsStore.notesMap.size > 0) return;
-      let snap: { date?: unknown; notes?: unknown } | null = null;
-      try { snap = JSON.parse(localStorage.getItem(SNAPSHOT_LAST_KEY) ?? "null"); } catch { /* brak */ }
-      if (!snap || typeof snap.date !== "number" || typeof snap.notes !== "number" || snap.notes <= 0) return;
+      const snap = readSnapshotLast();
+      if (!snap || snap.notes <= 0) return;
       const cleared = readNum(DATA_CLEARED_KEY);
       if (cleared !== null && cleared >= snap.date) return;
       if (readNum(DISMISSED_KEY) === snap.date) return;

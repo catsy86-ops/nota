@@ -39,8 +39,12 @@ export function launchPath(pathname: string, search: string, firstInSession: boo
   return viewPath(target as View);
 }
 
+function sameOrigin(url: string, origin: string): boolean {
+  try { return !!url && new URL(url).origin === origin; } catch { return false; }
+}
+
 /** Przed routerem (jak `applyProtocolLink`): przepisuje adres bez wpisu w historii. */
-export function applyStartView(loc: Location = location, hist: History = history): void {
+export function applyStartView(loc: Location = location, hist: History = history, referrer: string = document.referrer): void {
   let first = false;
   try {
     first = sessionStorage.getItem(POWLOKA.startViewSession) === null;
@@ -48,6 +52,8 @@ export function applyStartView(loc: Location = location, hist: History = history
   } catch {
     return;
   }
+  // Nowa karta z linku w aplikacji (środkowy przycisk na „Notatki”) ma sesyjny znacznik pusty, ale to nie start z ikony.
+  if (first && sameOrigin(referrer, loc.origin)) first = false;
   const to = launchPath(loc.pathname, loc.search, first, startViewStore.get(), readViewMemoryRaw(LAST_KEY), hiddenViewsStore.get());
   if (to) hist.replaceState(hist.state, "", to);
 }

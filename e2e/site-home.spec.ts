@@ -346,7 +346,8 @@ test("braki jako jedna linia: kolejność ekranu i przejście do karty → Mater
   await expect(line).toContainText("1 brakuje");
   await expect(page.getByTestId("site-home").getByTestId("site-shortages")).toHaveCount(0);
   // Kolejność: karta → główna akcja → szybkie akcje → plan → braki.
-  const y = async (id: string) => (await page.getByTestId(id).boundingBox())!.y;
+  // Dziennik (z kartą „Przed wejściem” i jej planem) jest zamontowany w ukrytej zakładce — tylko Budowa.
+  const y = async (id: string) => (await page.getByTestId("site-home").getByTestId(id).boundingBox())!.y;
   const order = [await y("site-home-card"), await y("site-home-main"), await y("site-home-voice"), await y("site-plan"), await y("site-home-shortages")];
   expect([...order].sort((a, b) => a - b)).toEqual(order);
   await line.click();

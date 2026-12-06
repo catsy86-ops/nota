@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { openJournalTool } from "./helpers";
 
 // B3.5 Skaner w „Auto”: przyjęcie i liczenie z kodu z opakowania. Pierwszy skan pyta o nazwę, następne ją pamiętają;
 // bez natywnego skanera zostaje wpis ręczny. Kamera i `BarcodeDetector` są podstawione (headless nie ma żadnej).
@@ -30,7 +31,7 @@ const queue = (page: Page, code: string) => page.evaluate((c) => (window as unkn
 
 async function openVan(page: Page) {
   await page.goto("/praca");
-  await page.getByRole("button", { name: "Auto", exact: true }).click();
+  await openJournalTool(page, "van-open");
   return page.getByTestId("van-dialog");
 }
 
@@ -71,7 +72,7 @@ test("skan przyjęcia: nieznany kod pyta o nazwę raz, następny skan rozpoznaje
 
   // Kod zostaje po odświeżeniu (Yjs), więc kolejna sesja też rozpoznaje pozycję.
   await page.reload();
-  await page.getByRole("button", { name: "Auto", exact: true }).click();
+  await openJournalTool(page, "van-open");
   await expect(page.getByTestId("van-item")).toContainText("5901234567890");
 });
 

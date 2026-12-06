@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { JournalReportRequest } from "./reportLink";
+import { localDayKey } from "@/lib/dayDone";
 
 /**
  * D-4 (`docs/plan-praca-w-pracy-2026-12-06.md`, W2.5): przypomnienie „Raport dnia/tygodnia gotowy” przy otwartej
@@ -11,13 +12,15 @@ export interface ReportNudgeCard {
   description: string;
   req: JournalReportRequest;
   label: string;
+  /** Dzień pokazania („2026-12-06”) — karta zostawiona na noc nie otwiera rano raportu z niewłaściwego dnia. */
+  day: string;
 }
 
 let current: ReportNudgeCard | null = null;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
-export function showReportNudgeCard(card: ReportNudgeCard): void { current = card; emit(); }
+export function showReportNudgeCard(card: Omit<ReportNudgeCard, "day">): void { current = { ...card, day: localDayKey() }; emit(); }
 export function dismissReportNudgeCard(): void { if (current) { current = null; emit(); } }
 export const getReportNudgeCard = (): ReportNudgeCard | null => current;
 
