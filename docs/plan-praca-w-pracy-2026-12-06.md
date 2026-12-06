@@ -66,10 +66,10 @@
 
 | ID | Zmiana | Rozmiar |
 |---|---|---|
-| Q1 | Podpowiedzi w polach skrócone tak, żeby mieściły się na 390 px („Własny etap, np. Kocioł i…”, „np. wymiana złączki w piwnicy”). | S |
-| Q2 | Kafel „Godziny” na pasku kciuka karty budowy pokazuje biegnący czas, gdy liczenie jest włączone („2:15”), zamiast samego napisu. | S |
-| Q3 | Dymek „Zapisano wpis” (dziś bez akcji, `JournalEntrySheet.tsx`) dostaje „Dodaj zdjęcie” — dorzucenie zdjęcia do właśnie zapisanego wpisu bez szukania go na osi. | S |
-| Q4 | Plan na dziś: po odhaczeniu ostatniego zadania jedno zdanie „Plan zrobiony” zamiast pustej listy. | S |
+| Q1 ✅ 2026-12-06 | Podpowiedzi w polach skrócone tak, żeby mieściły się na 390 px („Własny etap, np. Kocioł i…”, „np. wymiana złączki w piwnicy”). | S |
+| Q2 ✅ 2026-12-06 | Kafel „Godziny” na pasku kciuka karty budowy pokazuje biegnący czas, gdy liczenie jest włączone („2:15”), zamiast samego napisu. | S |
+| Q3 ✅ 2026-12-06 | Dymek „Zapisano wpis” (dziś bez akcji, `JournalEntrySheet.tsx`) dostaje „Dodaj zdjęcie” — dorzucenie zdjęcia do właśnie zapisanego wpisu bez szukania go na osi. | S |
+| Q4 ✅ 2026-12-06 | Plan na dziś: po odhaczeniu ostatniego zadania jedno zdanie „Plan zrobiony” zamiast pustej listy. | S |
 
 ## Kolejność
 

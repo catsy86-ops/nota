@@ -137,7 +137,7 @@ export function SiteStagesPanel({ site, journal = [] }: { site: SiteInfo; journa
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={STAGE_NAME_MAX}
-            placeholder="Własny etap, np. Kocioł i grzejniki"
+            placeholder="np. Kocioł i grzejniki"
             aria-label="Nowy etap"
             autoComplete="off"
             className="h-9 min-w-0 flex-1 rounded-field border border-input bg-background px-2.5 text-base outline-hidden focus:ring-2 focus:ring-ring coarse:h-11 sm:text-sm"

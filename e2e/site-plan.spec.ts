@@ -24,7 +24,10 @@ test("plan na dziś: dodaj zadanie, odhacz, zostaje po przeładowaniu", async ({
   await plan.getByRole("textbox", { name: "Nowe zadanie na dziś" }).fill("Wymienić złączkę w piwnicy");
   await plan.getByRole("button", { name: "Dodaj" }).click();
   await expect(plan.getByText("Wymienić złączkę w piwnicy")).toBeVisible();
+  await expect(plan.getByTestId("site-plan-done")).not.toContainText("Plan zrobiony");
   await plan.getByRole("checkbox", { name: "Zrobione: Wymienić złączkę w piwnicy" }).check();
+  // Q4 (plan „Praca w pracy”): po ostatnim zadaniu jedno zdanie „Plan zrobiony”.
+  await expect(plan.getByTestId("site-plan-done")).toHaveText("Plan zrobiony");
   await page.reload();
   await expect(page.getByRole("region", { name: "Plan na dziś" }).getByRole("checkbox", { name: "Zrobione: Wymienić złączkę w piwnicy" })).toBeChecked();
 });

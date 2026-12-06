@@ -194,6 +194,17 @@ export function presenceMinutes(record: CheckRecord | undefined): number | null 
   return min > 0 && min <= 24 * 60 ? min : null;
 }
 
+/**
+ * Q2 planu „Praca w pracy”: biegnący czas na budowie („2:15”) — po „Wchodzę”, przed „Wychodzę”, do 24 h. `null`, gdy
+ * liczenie nie trwa. Minuty w dół, bez zaokrąglania do 5 (to robi dopiero `presenceMinutes` przy podziale godzin).
+ */
+export function runningPresence(record: CheckRecord | undefined, now: number): string | null {
+  if (record?.at === undefined || record.leftAt !== undefined) return null;
+  const min = Math.floor((now - record.at) / 60_000);
+  if (min < 0 || min > 24 * 60) return null;
+  return `${Math.floor(min / 60)}:${String(min % 60).padStart(2, "0")}`;
+}
+
 /** Nowy punkt na końcu listy; pusty tekst albo pełna lista — bez zmian. */
 export function addCheckItem(items: readonly CheckItem[], t: string, makeId: () => string = () => `k-${crypto.randomUUID().slice(0, 8)}`): CheckItem[] {
   const clean = text(t, CHECK_ITEM_MAX);

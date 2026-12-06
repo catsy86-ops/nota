@@ -20,7 +20,9 @@ import { periodLabel, dayKeyOf, workOn } from "@/lib/study/report";
 import { siteMinutesByDay, siteMinutesInRange } from "@/lib/study/siteHours";
 import { formatHoursShort } from "@/lib/shifts/time";
 import { localDayKey } from "@/lib/dayDone";
-import { useDayClock } from "@/lib/dayClock";
+import { useDayClock, useNow } from "@/lib/dayClock";
+import { useEntryCheck } from "@/lib/study/entryCheckStore";
+import { recordKey, runningPresence } from "@/lib/study/entryCheck";
 import { siteTally } from "@/lib/study/siteTally";
 import { SiteTallyBar } from "./SiteTallyBar";
 import { SitePointsPanel } from "./SitePointsPanel";
@@ -93,6 +95,10 @@ export function SiteCardDialog({
   const [recipientsOpen, setRecipientsOpen] = useState(false);
   /** Okno „Godziny na budowach” nad kartą — dzień do zmiany w oknie, ta budowa zawsze na liście. */
   const [hoursOpen, setHoursOpen] = useState(false);
+  // Q2: po „Wchodzę” kafel „Godziny” pokazuje biegnący czas na budowie.
+  const check = useEntryCheck();
+  const now = useNow();
+  const running = site ? runningPresence(check.records.get(recordKey(site.id, localDayKey(new Date(now)))), now) : null;
   /** Protokół odbioru w trakcie drukowania; `null` = nie drukujemy. */
   const [handover, setHandover] = useState<Handover | null>(null);
   const endHandover = useCallback(() => setHandover(null), [setHandover]);
@@ -553,7 +559,7 @@ export function SiteCardDialog({
               <ThumbButton label="Wpis tutaj" icon={Plus} primary onClick={() => leaveTo(onNewEntry)} />
               <ThumbButton label="Zdjęcie" aria="Zdjęcie do wpisu" icon={Camera} onClick={pickPhoto} />
               <ThumbButton label="Brak" aria="Dodaj brak materiału" icon={PackageX} onClick={addShortageHere} />
-              <ThumbButton label="Godziny" aria="Wpisz godziny" icon={Clock} onClick={() => setHoursOpen(true)} />
+              <ThumbButton label={running ?? "Godziny"} aria={running ? `Wpisz godziny (na budowie ${running})` : "Wpisz godziny"} icon={Clock} onClick={() => setHoursOpen(true)} />
             </div>
           </>
         )}

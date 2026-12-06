@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Trash2 } from "lucide-react";
+import { CircleCheck, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -16,6 +16,8 @@ export function SitePlan({ site }: { site: SiteInfo }) {
   const all = site.plan ?? [];
   const items = activePlanItems(all);
   const full = all.length >= PLAN_MAX;
+  // Q4 planu „Praca w pracy”: po odhaczeniu ostatniego zadania jedno zdanie zamiast samej przekreślonej listy.
+  const allDone = items.length > 0 && items.every((i) => i.doneAt !== undefined);
 
   // Zapis z całej listy (także pozycji z wczoraj, które znikają przy zapisie): odrzucone już zostają w historii raportu.
   function write(next: PlanItem[]) {
@@ -44,6 +46,9 @@ export function SitePlan({ site }: { site: SiteInfo }) {
   return (
     <section aria-label="Plan na dziś" className={cn(cardVariant("inset"), "mt-3 space-y-2 p-3")} data-testid="site-plan">
       <h3 className="section-caps">Plan na dziś</h3>
+      <p role="status" className={cn("flex items-center gap-1.5 text-sm font-medium text-success-ink", !allDone && "sr-only")} data-testid="site-plan-done">
+        {allDone && <><CircleCheck className="size-4 shrink-0" aria-hidden />Plan zrobiony</>}
+      </p>
       {items.length === 0 ? (
         <p className="text-sm text-muted-foreground">Wpisz 3–5 zadań na budowę. Niezrobione przejdą na jutro.</p>
       ) : (
@@ -60,7 +65,7 @@ export function SitePlan({ site }: { site: SiteInfo }) {
         </ul>
       )}
       <form onSubmit={(e) => { e.preventDefault(); add(); }} className="flex gap-2">
-        <Input value={text} onChange={(e) => setText(e.target.value)} maxLength={PLAN_TEXT_MAX} disabled={full} placeholder={full ? "Najwyżej 5 zadań" : "np. wymiana złączki w piwnicy"} aria-label="Nowe zadanie na dziś" className="coarse:h-11" />
+        <Input value={text} onChange={(e) => setText(e.target.value)} maxLength={PLAN_TEXT_MAX} disabled={full} placeholder={full ? "Najwyżej 5 zadań" : "np. złączka w piwnicy"} aria-label="Nowe zadanie na dziś" className="coarse:h-11" />
         <Button type="submit" variant="outline" disabled={full || !text.trim()} className="coarse:h-11">Dodaj</Button>
       </form>
     </section>

@@ -324,6 +324,19 @@ test("linia stanu danych: zapisane, kopia, kolejka zdjęć; otwiera Kopia i dane
   await expect(page.getByRole("tab", { name: "Kopia i dane" })).toHaveAttribute("aria-selected", "true");
 });
 
+// Q2 (plan „Praca w pracy”): po „Zacznij dzień” kafel „Godziny” na pasku kciuka karty pokazuje czas na budowie.
+test("po „Zacznij dzień” kafel Godziny w karcie pokazuje biegnący czas @mobile", async ({ page }) => {
+  const morning = new Date(); morning.setHours(8, 0, 0, 0);
+  await page.clock.setFixedTime(morning);
+  await page.goto("/praca");
+  const main = page.getByTestId("site-home-main");
+  await expect(main).toHaveAttribute("data-kind", "start-day");
+  await main.click();
+  await page.getByTestId("site-home-card").click();
+  const hours = page.getByTestId("site-thumb-bar").getByRole("button", { name: "Wpisz godziny (na budowie 0:00)" });
+  await expect(hours).toHaveText("0:00");
+});
+
 test("Budowa z danymi nie ma naruszeń dostępności (WCAG 2.2 AA) @mobile", async ({ page }) => {
   await page.goto("/praca");
   await page.getByTestId("site-home-shortage").click();

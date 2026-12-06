@@ -264,6 +264,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Praca — narzędzia Dziennika w arkuszu „Narzędzia” (W2.3 planu „Praca w pracy”, 2026-12-06)
 - Praca — „Jak ostatnio” w arkuszu wpisu (W1.4 planu „Praca w pracy”, 2026-12-06)
 - Praca — linia stanu danych na Budowie (W3.1 planu „Praca w pracy”, 2026-12-06)
+- Praca — drobne usprawnienia Q1–Q4 (Faza 4 planu „Praca w pracy”, 2026-12-06)
 
 ### Osobiste: Ćwiczenia, Długi, Skarbiec — [`docs/opis/osobiste.md`](docs/opis/osobiste.md)
 

@@ -1836,3 +1836,19 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 **Testy.** `src/lib/study/dataStatus.test.ts`, `e2e/site-home.spec.ts` („linia stanu danych…”).
 
 **Commit.** `9b3e721b`, 2026-12-06.
+
+## Praca — drobne usprawnienia Q1–Q4 (Faza 4 planu „Praca w pracy”, 2026-12-06)
+
+**Co robi.**
+- **Q1** — krótsze podpowiedzi w polach, mieszczą się na 390 px: plan na dziś „np. złączka w piwnicy”, nowy etap „np. Kocioł i grzejniki” (nazwa pola dla czytnika: „Nowy etap”).
+- **Q2** — po „Zacznij dzień” (Wchodzę) kafel „Godziny” na pasku kciuka karty budowy pokazuje biegnący czas na budowie („2:15”); po „Wychodzę” wraca napis „Godziny”.
+- **Q3** — dymek „Zapisano wpis” ma przycisk „Dodaj zdjęcie”: otwiera edycję właśnie zapisanego wpisu, bez szukania go na osi. Gdy dymek proponuje zapis lokalizacji budowy, zostaje ta akcja (dymek ma jedną).
+- **Q4** — plan na dziś po odhaczeniu ostatniego zadania pokazuje „Plan zrobiony”; przekreślone zadania zostają (można odznaczyć).
+
+**Gdzie jest.** Q1: `src/components/study/SitePlan.tsx`, `SiteStagesPanel.tsx`. Q2: `src/lib/study/entryCheck.ts` (`runningPresence`), `src/components/study/SiteCardDialog.tsx` (`running`, `useNow`). Q3: `src/components/study/JournalEntrySheet.tsx` (akcja dymka, `openJournalEdit`). Q4: `SitePlan.tsx` (`allDone`, `site-plan-done` — `role="status"` zawsze w drzewie, żeby czytnik ogłosił zmianę).
+
+**Jak działa.** Q2 liczy minuty w dół od `at` rekordu „Przed wejściem” tej budowy z dziś, odświeżane co minutę (`useNow`), do 24 h; zaokrąglanie do 5 min zostaje przy podziale godzin (`presenceMinutes`). Nazwa dostępna kafla zawiera widoczny czas („Wpisz godziny (na budowie 2:15)”, WCAG 2.5.3). Bez zmian danych.
+
+**Testy.** `src/lib/study/entryCheck.test.ts` („runningPresence (Q2)”), `e2e/site-home.spec.ts` (Q2), `e2e/journal-context-site.spec.ts` (Q3), `e2e/site-plan.spec.ts` (Q4).
+
+**Commit.** (uzupełnić), 2026-12-06.

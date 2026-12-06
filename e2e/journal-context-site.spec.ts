@@ -45,3 +45,16 @@ test("karta budowy: „Wpis tutaj” zamyka kartę i otwiera arkusz z tą budow�
   await expect(journal.locator("[data-journal-entry]").filter({ hasText: "Podejścia pod umywalkę" })).toBeVisible();
   await expect(journal.locator("section[data-journal-day]").first().locator("[data-journal-site]").first()).toHaveText("Lipowa 5");
 });
+
+// Q3 (plan „Praca w pracy”): „Dodaj zdjęcie” w dymku po zapisie otwiera edycję tego wpisu.
+test("dymek „Zapisano wpis” ma „Dodaj zdjęcie”, które otwiera edycję właśnie zapisanego wpisu", async ({ page }) => {
+  const journal = page.getByTestId("study-journal");
+  await journal.getByRole("button", { name: /^Wpis$/ }).click();
+  const sheet = page.getByTestId("journal-entry-sheet");
+  await sheet.getByLabel("Co się dzieje?").fill("Zawory pod zlewem");
+  await sheet.getByRole("button", { name: "Zapisz wpis" }).click();
+  await expect(sheet).toBeHidden();
+  await page.locator("[data-sonner-toast]").filter({ hasText: "Zapisano wpis" }).getByRole("button", { name: "Dodaj zdjęcie" }).click();
+  await expect(sheet.getByRole("button", { name: "Zapisz zmiany" })).toBeVisible();
+  await expect(sheet.getByLabel("Co się dzieje?")).toHaveValue("Zawory pod zlewem");
+});

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addCheckItem, checkLine, checkStatus, cleanCheckItems, cleanRecord, DEFAULT_CHECK_ITEMS, enterSite, keepFrom,
-  leaveSite, presenceMinutes, reopenCheck, siteContextItems, toggleCheck, unleaveSite, CHECK_ITEMS_MAX,
+  leaveSite, presenceMinutes, reopenCheck, runningPresence, siteContextItems, toggleCheck, unleaveSite, CHECK_ITEMS_MAX,
 } from "./entryCheck";
 import type { JournalEntry } from "./yStudy";
 
@@ -122,5 +122,20 @@ describe("„Wychodzę” (1.6 planu Praca 2026-10-24)", () => {
     expect(presenceMinutes(leaveSite(entered, t(15, 31)))).toBe(8 * 60 + 20);
     expect(presenceMinutes(entered)).toBeNull();
     expect(checkLine(checkStatus([], leaveSite(entered, t(15, 30))))).toBe("Lista przed wejściem: 0/0, wejście 07:12, wyjście 15:30");
+  });
+});
+
+describe("runningPresence (Q2)", () => {
+  const at = new Date(2026, 11, 6, 7, 0).getTime();
+  const rec = { site: "s", day: "2026-12-06", done: [], at };
+  it("po „Wchodzę” liczy godziny i minuty w dół", () => {
+    expect(runningPresence(rec, at + (2 * 60 + 15) * 60_000 + 59_000)).toBe("2:15");
+    expect(runningPresence(rec, at + 5 * 60_000)).toBe("0:05");
+  });
+  it("bez wejścia, po „Wychodzę” albo po dobie — null", () => {
+    expect(runningPresence(undefined, at)).toBeNull();
+    expect(runningPresence({ site: "s", day: "2026-12-06", done: [] }, at)).toBeNull();
+    expect(runningPresence({ ...rec, leftAt: at + 60_000 }, at + 120_000)).toBeNull();
+    expect(runningPresence(rec, at + 25 * 3_600_000)).toBeNull();
   });
 });
