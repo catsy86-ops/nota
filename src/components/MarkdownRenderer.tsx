@@ -12,6 +12,8 @@ interface MarkdownRendererProps {
   knownTitles?: Set<string>; // lowercase titles
   /** Zagnieżdżenie osadzeń (wewnętrzne): poziom i notatki otwarte wyżej. */
   embed?: EmbedContext;
+  /** Przesunięcie poziomu nagłówków: na karcie tytuł to `h3`, więc `#` z treści ma być niżej (np. 3 → `h4`). */
+  headingOffset?: number;
 }
 
 // react-markdown z ekosystemem mdast/micromark/hast to kilkadziesiąt KB — ładujemy je

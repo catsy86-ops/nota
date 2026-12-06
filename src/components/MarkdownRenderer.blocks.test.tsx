@@ -72,3 +72,11 @@ describe("MarkdownRenderer - callouty i bloki zwijane", () => {
     expect(c.querySelector("script")).toBeNull();
   });
 });
+
+describe("MarkdownRenderer - poziomy nagłówków", () => {
+  it("bez przesunięcia `##` to h2, z przesunięciem karty (3) — h5, a głębsze zatrzymują się na h6", () => {
+    expect(html("## Spożywcze").querySelector("h2")?.textContent).toBe("Spożywcze");
+    const { container } = render(<MarkdownRenderer content={"# A\n\n## B\n\n### C\n\n#### D"} headingOffset={3} />);
+    expect([...container.querySelectorAll("h1, h2, h3, h4, h5, h6")].map((h) => h.tagName)).toEqual(["H4", "H5", "H6", "H6"]);
+  });
+});

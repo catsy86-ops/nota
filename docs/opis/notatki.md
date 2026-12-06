@@ -40,7 +40,7 @@ Plan: `docs-zrobione/nowyplan.md`, Etap 6 (6.1–6.3; źródła: Notatki 6.2, 5.
 
 - **Widoki są w pełnej kopii JSON** (sekcja `views`, `exportFullBackup` i `restoreFullBackup` w `exportNotes.ts`; scalanie przez `mergeViewsDump`, który waliduje każdy wpis). Przy resecie danych nie są kasowane osobno.
 - **Otwarcie widoku zmienia globalne preferencje widoku** (układ, sortowanie, filtry) — tak jak ręczna zmiana w pasku narzędzi. Po wyjściu z widoku zostają.
-- **Widoczne kolumny tabeli:** menu „Kolumny” nad tabelą (`NoteTable.tsx`, preferencja `tableHidden` w `viewPrefs.ts`, lista kluczy kolumn). Tytuł i „Zmieniono” nie chowają się. Zapisany widok zapamiętuje ukryte kolumny (`SavedView.tableHidden`). Test: `e2e/board-table.spec.ts`.
+- **Widoczne kolumny tabeli:** menu „Kolumny” nad tabelą, w jednym pasku z „Pola” (`NoteTable.tsx`, prop `actions` — przycisk „Pola” podaje `Index.tsx`; preferencja `tableHidden` w `viewPrefs.ts`, lista kluczy kolumn). Tytuł i „Zmieniono” nie chowają się. Zapisany widok zapamiętuje ukryte kolumny (`SavedView.tableHidden`). Test: `e2e/board-table.spec.ts`.
 - **Dwie zmiany tego samego widoku naraz** (dwa urządzenia): zostaje jedna, cała.
 - **Diff akapitów** porównuje całe akapity. Zmiana jednego słowa daje blok „zmieniony”, a przywrócenie bierze cały akapit z wersji.
 - **Opisana kopia zdjęcia** to nowy obraz w `imageStore` (więcej miejsca). Usunięcie kopii nie rusza oryginału.
@@ -859,3 +859,23 @@ Dział opisany w jednym miejscu. Refaktor `Index.tsx` i `NoteCard.tsx` (etapy 4 
 - **Testy.** `src/lib/gridKeyboardNav.test.ts` („Q5.1”: punkt Tab, przeniesienie fokusu, fokus poza siatką, kolumny tablicy). Sprawdzone w przeglądarce: `Tab` → pierwszy kafel, strzałki przenoszą fokus, `Tab` z aktywnego kafla wychodzi z siatki.
 - **Commit.** `a83173e5` — 2026-11-27.
 
+## Notatki — poprawki z przejścia po ekranach na 390 px (2026-12-06)
+
+**Co robi.** Przejście Notatek w emulacji telefonu (pusty stan, kompozytor, karta, edycja, filtry, widoki, szukanie, „Więcej”) i poprawki tego, co przeszkadzało:
+- **Podgląd w edytorze na telefonie.** Oko („Podgląd Markdown”) na wąskim ekranie włączało tylko zakładki „Edycja / Podgląd” z aktywną „Edycją” — nic widocznego się nie działo. Teraz włączenie podglądu od razu wybiera zakładkę „Podgląd” (`NoteEditor.tsx`, `setPhoneTab("preview")`). Od `sm` obie kolumny i tak są obok siebie.
+- **Nagłówki w podglądzie karty.** Tytuł karty to `h3`, a `##` z treści dawało `h2` — konspekt strony dla czytnika miał nagłówki treści wyżej niż tytuły kart. `MarkdownRenderer` ma prop `headingOffset` (karta: 3, więc `#` → `h4`, `##` → `h5`, dalej `h6`). Wygląd zostaje wg poziomu w Markdownie, zmienia się tylko znacznik. Czytnik i edytor renderują bez przesunięcia.
+- **Filtr kolorów.** Próbki w menu „Filtry” nie miały nazwy (tylko `title` z kluczem, np. „coral”) ani stanu. Teraz `aria-label` „Kolor: Koral”, `aria-pressed` i polski `title`. Nazwy kolorów są w `src/lib/noteColors.ts` (`NOTE_COLORS`, `noteColorLabel`), wspólne z `ColorPicker.tsx`.
+- **Biała próbka „Domyślny”.** W filtrze i w `ColorPicker` miała obrys `border-border/50` albo przezroczysty i znikała na białym tle. Teraz `SWATCH_PLAIN_BORDER` (`border-muted-foreground/60`), kontrast elementu nietekstowego co najmniej 3:1.
+- **Pasek nad tabelą.** „Pola” i „Kolumny” stały w dwóch osobnych wierszach, a między paskiem a tabelą był odstęp 32 px (`NoteTable` zwracał fragment, a `main` ma `gap-stack`). Teraz pasek i tabela są w jednym elemencie, w jednym wierszu, a „Pola” ma cel dotyku 44 px (`coarse:h-11`).
+- **Pusty widok Tabela i Galeria.** Przy zerze notatek (np. puste Archiwum) nad pustym stanem stał pasek „Pola / Kolumny” i pusty nagłówek tabeli, które spychały komunikat poza ekran telefonu. Teraz tabela i galeria renderują się tylko przy `displayNotes.length > 0` (`Index.tsx`).
+
+**Gdzie jest.** `src/components/NoteEditor.tsx`, `src/components/MarkdownRenderer.tsx` i `MarkdownRendererImpl.tsx` (`headingOffset`, `hTag`), `src/components/NoteCardBody.tsx`, `src/components/ViewControls.tsx`, `src/components/ColorPicker.tsx`, `src/lib/noteColors.ts`, `src/components/NoteTable.tsx` (`actions`), `src/pages/Index.tsx`.
+
+**Ograniczenia i pułapki.**
+- `NoteCard.tsx` nie był ruszany (znane pułapki CRLF i bajtów NUL) — dlatego `colorClasses` zostaje w `ColorPicker.tsx`, a nowe stałe są w `lib/noteColors.ts`.
+- Nagłówki `####`–`######` dostały komponenty bez klas (jak wcześniej domyślne), tylko z przesunięciem poziomu.
+- Wzorce `@visual` z paletą kolorów mogą różnić się obrysem białej próbki — odświeżać przez `playwright.visual.config.ts`.
+
+**Testy.** `src/components/MarkdownRenderer.blocks.test.tsx` („poziomy nagłówków”); e2e `board-table`, `note-props`, `note-props-view`, `editing`, `editor-open`, `composer`, `reader`, `qol`, `query-block`, `wiki-heading`, `note-links`, `mobile`, `mobile-layout`, `search-highlight`, `label-tree`, `a11y`.
+
+**Commit.** zobacz `git log` z 2026-12-06 („Notatki: poprawki z przejścia po ekranach”).

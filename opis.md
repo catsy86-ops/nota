@@ -67,6 +67,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Notatki — szkic kompozytora: reduktor pól w `lib/noteDraft.ts` i części paska (A3.2, 2026-11-25)
 - Schowek z sensem (Q3.6, 2026-11-27)
 - Lista notatek z klawiatury: jeden punkt Tab (Q5.1, 2026-11-27)
+- Notatki — poprawki z przejścia po ekranach na 390 px (2026-12-06)
 
 ### Dziś i Skrzynka — [`docs/opis/dzis.md`](docs/opis/dzis.md)
 

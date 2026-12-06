@@ -105,7 +105,7 @@ export function NoteCardBody({
                     // Szukasz: zamiast początku treści pokazujemy fragment z trafieniem.
                     <p className="text-sm leading-normal">{snippet.before}<mark className="rounded bg-primary/25 px-0.5 text-foreground">{snippet.match}</mark>{snippet.after}</p>
                   ) : (
-                    <MarkdownRenderer content={note.content} knownTitles={knownTitles} onWikiClick={onWikiClick} />
+                    <MarkdownRenderer content={note.content} knownTitles={knownTitles} onWikiClick={onWikiClick} headingOffset={3} />
                   )}
                 </div>
               )}

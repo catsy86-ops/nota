@@ -4,6 +4,7 @@ import { ArrowDownAZ, ArrowUpAZ, Funnel, LayoutGrid, List, Columns2, SlidersHori
 import { type Layout, type SortKey, type SortDir, type Density, useViewPrefs, setViewPref } from "@/lib/viewPrefs";
 import { changeView } from "@/lib/viewChange";
 import { colorClasses } from "@/components/ColorPicker";
+import { noteColorLabel, SWATCH_PLAIN_BORDER } from "@/lib/noteColors";
 import { cn } from "@/lib/utils";
 import { IconButton } from "@/components/ui/icon-button";
 import type { NoteColor } from "@/hooks/useNotes";
@@ -191,12 +192,14 @@ export function ViewControls({ allLabels, sortable = true }: Props) {
                 key={c}
                 onClick={() => setViewPref("filterColor", c)}
                 data-swatch={c}
+                aria-label={`Kolor: ${noteColorLabel[c]}`}
+                aria-pressed={prefs.filterColor === c}
                 className={cn(
                   "size-6 rounded-full border-2 transition-all",
                   colorClasses[c],
-                  prefs.filterColor === c ? "border-primary scale-110 ring-2 ring-primary/20" : "border-border/50 hover:scale-105"
+                  prefs.filterColor === c ? "border-primary scale-110 ring-2 ring-primary/20" : cn(c === "default" ? SWATCH_PLAIN_BORDER : "border-border/50", "hover:scale-105")
                 )}
-                title={c}
+                title={noteColorLabel[c]}
               />
             ))}
           </div>

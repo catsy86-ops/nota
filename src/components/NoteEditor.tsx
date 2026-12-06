@@ -169,7 +169,8 @@ export function NoteEditor({
         <IconButton
           size="sm"
           tone={showPreview ? "active" : "muted"}
-          onClick={() => setShowPreview(!showPreview)}
+          // Na telefonie włączenie podglądu od razu pokazuje zakładkę „Podgląd” — inaczej oko nic widocznego nie robiło.
+          onClick={() => { if (!showPreview) setPhoneTab("preview"); setShowPreview(!showPreview); }}
           className="ml-auto"
           title={showPreview ? "Ukryj podgląd" : "Podgląd Markdown"}
           aria-label={showPreview ? "Ukryj podgląd" : "Podgląd Markdown"}

@@ -6,6 +6,7 @@ import { format } from "date-fns";
 import { pl } from "date-fns/locale";
 import { AnimatePresence, m as motion } from "framer-motion";
 import { cn } from "@/lib/utils";
+import type { ReactNode } from "react";
 import { useMotionPref } from "@/hooks/useMotionPref";
 import { dur, ease } from "@/lib/motion";
 import type { Folder, Note } from "@/hooks/useNotes";
@@ -33,6 +34,8 @@ interface NoteTableProps {
   /** Własne właściwości: kolumna na każde pole. Pusta lista = tabela jak dotąd. */
   propDefs?: PropDef[];
   onUpdate?: (id: string, updates: Partial<Pick<Note, "props">>) => void;
+  /** Przyciski obok „Kolumny” (np. „Pola”) — jeden pasek nad tabelą zamiast dwóch wierszy. */
+  actions?: ReactNode;
 }
 
 /** Kolumny, po których da się sortować — pozostałe nagłówki są tylko opisem. */
@@ -173,7 +176,7 @@ export function PropCell({ def, note, onUpdate }: { def: PropDef; note: Note; on
  * Przegląd wszystkich notatek jako tabela: jeden wiersz = jedna notatka. Nagłówki z
  * sortowaniem korzystają z tych samych preferencji co menu „Sortowanie”. Wiersz otwiera czytnik.
  */
-export function NoteTable({ notes, folders, sortKey, sortDir, onOpen, selectedIds, propDefs = [], onUpdate }: NoteTableProps) {
+export function NoteTable({ notes, folders, sortKey, sortDir, onOpen, selectedIds, propDefs = [], onUpdate, actions }: NoteTableProps) {
   const folderName = (id: string | null) => (id ? folders.find((f) => f.id === id)?.name ?? "" : "");
   const { reduced } = useMotionPref();
   const rowTransition = reduced ? { duration: 0 } : { duration: dur.base, ease: ease.out };
@@ -202,7 +205,8 @@ export function NoteTable({ notes, folders, sortKey, sortDir, onOpen, selectedId
   // Menu kolumn: te same klucze co w `allColumns`, zapisane w preferencjach widoku (i w zapisanym widoku).
   const hideable = allColumns.filter((c) => c.key !== "title" && c.key !== updatedColumn.key);
   const chooser = (
-    <div className="mb-2 flex justify-end">
+    <div className="mb-2 flex justify-end gap-2">
+      {actions}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="outline" size="sm" className="gap-1.5 coarse:h-11" data-testid="table-columns">
@@ -222,7 +226,8 @@ export function NoteTable({ notes, folders, sortKey, sortDir, onOpen, selectedId
   );
 
   return (
-    <>
+    // Jeden element: `main` ma odstęp między dziećmi (gap-stack), a pasek ma przylegać do tabeli.
+    <div>
     {chooser}
     <div className={cn(cardVariant(), "overflow-x-auto bg-card/60")}>
       <table className="w-full text-sm" data-note-table>
@@ -329,6 +334,6 @@ export function NoteTable({ notes, folders, sortKey, sortDir, onOpen, selectedId
         </tbody>
       </table>
     </div>
-    </>
+    </div>
   );
 }

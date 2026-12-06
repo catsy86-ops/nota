@@ -613,7 +613,8 @@ const Index = () => {
             </NoteBoard>
           )}
 
-          {galleryMode && (
+          {/* Pusta lista: sam `EmptyState` niżej — pusty nagłówek tabeli spychał go poza ekran telefonu. */}
+          {galleryMode && displayNotes.length > 0 && (
             <>
               <div className="mb-2 flex justify-end">
                 <Button variant="outline" size="sm" onClick={() => setPropDefsOpen(true)}>
@@ -629,14 +630,14 @@ const Index = () => {
             </>
           )}
 
-          {tableMode && (
+          {tableMode && displayNotes.length > 0 && (
             <>
-              <div className="mb-2 flex justify-end">
-                <Button variant="outline" size="sm" onClick={() => setPropDefsOpen(true)}>
-                  Pola{propDefs.length ? ` (${propDefs.length})` : ""}
-                </Button>
-              </div>
               <NoteTable
+                actions={
+                  <Button variant="outline" size="sm" onClick={() => setPropDefsOpen(true)} className="coarse:h-11">
+                    Pola{propDefs.length ? ` (${propDefs.length})` : ""}
+                  </Button>
+                }
                 notes={[...(showPinned ? pinned : []), ...others]}
                 folders={folders}
                 sortKey={prefs.sortKey}

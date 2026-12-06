@@ -19,6 +19,8 @@ interface MarkdownRendererProps {
   onWikiClick?: (title: string) => void;
   knownTitles?: Set<string>; // lowercase titles
   embed?: EmbedContext;
+  /** Przesunięcie poziomu nagłówków: na karcie tytuł to `h3`, więc `#` z treści ma być niżej (np. 3 → `h4`). */
+  headingOffset?: number;
 }
 
 const CALLOUT_STYLE: Record<CalloutKind, { box: string; icon: typeof Info; label: string }> = {
@@ -116,7 +118,10 @@ function useMathPlugins(content: string): MathPlugins | null {
 }
 
 /** Zwykły Markdown z linkami wiki; bez osadzeń (te wycina `MarkdownRendererImpl`). */
-function MarkdownBlocks({ content, className, onWikiClick, knownTitles }: MarkdownRendererProps) {
+function MarkdownBlocks({ content, className, onWikiClick, knownTitles, headingOffset = 0 }: MarkdownRendererProps) {
+  // Wygląd zostaje wg poziomu w Markdownie, zmienia się tylko znacznik (konspekt strony dla czytnika).
+  const hTag = (level: number) => `h${Math.min(6, level + headingOffset)}` as "h1";
+  const H1 = hTag(1), H2 = hTag(2), H3 = hTag(3), H4 = hTag(4), H5 = hTag(5), H6 = hTag(6);
   const math = useMathPlugins(content);
   const renderText = (children: ReactNode) => {
     if (typeof children === "string") return renderWithWiki(children, onWikiClick, knownTitles);
@@ -136,9 +141,12 @@ function MarkdownBlocks({ content, className, onWikiClick, knownTitles }: Markdo
       // Treść notatki bywa od peera/z importu: tylko http(s), mailto, tel i odnośniki względne.
       urlTransform={(url) => (isSafeHref(url) ? url : "")}
       components={{
-        h1: ({ children }) => <h1 className="text-base font-display font-bold text-foreground mb-1 in-[.note-card]:text-sm in-[.note-card]:font-semibold">{renderText(children)}</h1>,
-        h2: ({ children }) => <h2 className="text-sm font-display font-bold text-foreground mb-1 in-[.note-card]:font-semibold">{renderText(children)}</h2>,
-        h3: ({ children }) => <h3 className="text-sm font-display font-semibold text-foreground mb-0.5">{renderText(children)}</h3>,
+        h1: ({ children }) => <H1 className="text-base font-display font-bold text-foreground mb-1 in-[.note-card]:text-sm in-[.note-card]:font-semibold">{renderText(children)}</H1>,
+        h2: ({ children }) => <H2 className="text-sm font-display font-bold text-foreground mb-1 in-[.note-card]:font-semibold">{renderText(children)}</H2>,
+        h3: ({ children }) => <H3 className="text-sm font-display font-semibold text-foreground mb-0.5">{renderText(children)}</H3>,
+        h4: ({ children }) => <H4>{children}</H4>,
+        h5: ({ children }) => <H5>{children}</H5>,
+        h6: ({ children }) => <H6>{children}</H6>,
         p: ({ children }) => {
           const block = splitParagraphId(children);
           return <p data-block-id={block.id ?? undefined} className="text-sm text-foreground/80 leading-relaxed mb-1 last:mb-0">{renderText(block.children)}</p>;
@@ -211,17 +219,17 @@ const EMBED_LINE_RX = /^[ \t]*!\[\[([^[\]\n]+?)\]\][ \t]*$/;
  * Markdown notatki. Linie będące wyłącznie osadzeniem wycinamy przed parsowaniem i renderujemy
  * `WikiEmbed`; reszta idzie przez zwykły renderer. Osadzenie w środku zdania zostaje tekstem.
  */
-export const MarkdownRendererImpl = memo(function MarkdownRendererImpl({ content, className, onWikiClick, knownTitles, embed = { depth: 0, chain: [] } }: MarkdownRendererProps) {
+export const MarkdownRendererImpl = memo(function MarkdownRendererImpl({ content, className, onWikiClick, knownTitles, embed = { depth: 0, chain: [] }, headingOffset }: MarkdownRendererProps) {
   const lines = content.split("\n");
   if (!lines.some((l) => EMBED_LINE_RX.test(l))) {
-    return <MarkdownBlocks content={content} className={className} onWikiClick={onWikiClick} knownTitles={knownTitles} />;
+    return <MarkdownBlocks content={content} className={className} onWikiClick={onWikiClick} knownTitles={knownTitles} headingOffset={headingOffset} />;
   }
   const blocks: ReactNode[] = [];
   let chunk: string[] = [];
   const flush = () => {
     if (chunk.length === 0) return;
     const text = chunk.join("\n");
-    if (text.trim()) blocks.push(<MarkdownBlocks key={`m-${blocks.length}`} content={text} onWikiClick={onWikiClick} knownTitles={knownTitles} />);
+    if (text.trim()) blocks.push(<MarkdownBlocks key={`m-${blocks.length}`} content={text} onWikiClick={onWikiClick} knownTitles={knownTitles} headingOffset={headingOffset} />);
     chunk = [];
   };
   for (const line of lines) {
