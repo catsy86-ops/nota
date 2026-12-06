@@ -878,4 +878,4 @@ Dział opisany w jednym miejscu. Refaktor `Index.tsx` i `NoteCard.tsx` (etapy 4 
 
 **Testy.** `src/components/MarkdownRenderer.blocks.test.tsx` („poziomy nagłówków”); e2e `board-table`, `note-props`, `note-props-view`, `editing`, `editor-open`, `composer`, `reader`, `qol`, `query-block`, `wiki-heading`, `note-links`, `mobile`, `mobile-layout`, `search-highlight`, `label-tree`, `a11y`.
 
-**Commit.** zobacz `git log` z 2026-12-06 („Notatki: poprawki z przejścia po ekranach”).
+**Commit.** `971f8ef2`, 2026-12-06.
