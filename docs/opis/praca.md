@@ -1793,4 +1793,4 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Testy.** `e2e/site-home.spec.ts` („karta „Ustaw Pracę pod robotę”…” — axe karty, przełączniki, zestaw, „Nie teraz” po przeładowaniu); pozostałe testy Budowy zamykają kartę w `beforeEach`.
 
-**Commit.** (uzupełnić), 2026-12-06.
+**Commit.** `470fe1f0`, 2026-12-06.
