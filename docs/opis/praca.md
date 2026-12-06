@@ -1717,4 +1717,4 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Testy.** `e2e/fab-press.spec.ts` („w Pracy przytrzymanie „+” otwiera wpis z budowy”).
 
-**Commit.** zobacz `git log` z 2026-12-06 („Praca: przytrzymanie + to wpis głosem”).
+**Commit.** `bd99c9c4`, 2026-12-06.
