@@ -1392,7 +1392,7 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Gdzie jest.** Wspólny komponent `src/components/guide/OnceHint.tsx` (z niego teraz także `ShiftsHint.tsx`), identyfikatory w `GuideId` (`src/lib/guides.ts`: `journal-hold-hint`, `card-segments-hint`, `end-day-hint`), miejsca: `SiteHome.tsx`, `StudyJournal.tsx`, `SiteCardDialog.tsx`.
 
-**Jak działa.** Stan „widziane” w istniejącym kluczu `kaczy.guides.seen` (obiekt `{ id: 1 }`) — bez nowego klucza i bez zmiany kształtu. Przycisk „Zakończ dzień” w podpowiedzi idzie tą samą drogą co powiadomienie końca dnia (`requestJournalReport({ endDay: true })` i przejście do Dziennika). Podpowiedzi nie pokazują się w automatycznych testach (`navigator.webdriver`), chyba że test ustawi `kaczy.guides.force`.
+**Jak działa.** Stan „widziane” w istniejącym kluczu `kaczy.guides.seen` (obiekt `{ id: 1 }`) — bez nowego klucza i bez zmiany kształtu. Przycisk „Zakończ dzień” w podpowiedzi idzie tą samą drogą co powiadomienie końca dnia (`requestJournalReport({ endDay: true })` i przejście do Dziennika). Podpowiedzi nie pokazują się w automatycznych testach (`navigator.webdriver`), chyba że test ustawi `kaczy.guides.force`. Od W2.2 („Praca w pracy”) widać najwyżej jedną naraz — opis niżej.
 
 **Ograniczenia.** Podpowiedź o przytrzymaniu bierze tekst z `IS_TOUCH` (ekran dotykowy w chwili startu). Podpowiedź końca dnia patrzy tylko na wpisy bieżącej budowy z dziś.
 
@@ -1766,3 +1766,17 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 **Testy.** `e2e/site-home.spec.ts` („przykładowa budowa: pokaż, obejrzyj, usuń i cofnij” — kolejność linii i adres), axe w tym samym teście.
 
 **Commit.** `9c3a4e66`, 2026-12-06.
+
+## Wspólne — najwyżej jedna jednorazowa podpowiedź naraz (W2.2 planu „Praca w pracy”, 2026-12-06)
+
+**Co robi.** Jednorazowe podpowiedzi (`OnceHint`: koniec dnia na Budowie, przytrzymanie wpisu w Dzienniku, części karty budowy, Grafik) nie piętrzą się: na ekranie jest najwyżej jedna. Następna pokaże się przy kolejnym wejściu na swój ekran, a nie od razu po zamknięciu poprzedniej. Przypomnienia z akcją (protokół próby, „Przed wejściem”, baner przykładu, karta raportu) zostają bez zmian — to nie są podpowiedzi.
+
+**Gdzie jest.** `src/lib/guides.ts` (`claimHintSlot`, `releaseHintSlot`, `getHintSlot`, `subscribeHintSlot`, `resetHintSlot` dla testów), `src/components/guide/OnceHint.tsx`.
+
+**Jak działa.** Jedno miejsce w pamięci modułu (`hintSlot`). Podpowiedź, która jeszcze nie była widziana, zajmuje je w efekcie przy wejściu na ekran i zwalnia przy wyjściu; renderuje się tylko, gdy miejsce jest jej (`useSyncExternalStore`). Zajmowanie w efekcie, nie w renderze: zakładki Pracy są w `<Activity>`, które renderuje ukryty Dziennik z wyprzedzeniem — decyzja w `useState` zapadała, zanim zakładka była widoczna (na WebKit Dziennik „zajmował” miejsce przed Budową). Efekty w ukrytym `Activity` nie działają, więc ukryta zakładka nie zajmuje miejsca. Zamknięcie zwalnia miejsce od razu (przed zapisem „widziane”), bo akcja podpowiedzi — „Zakończ dzień” — przełącza na Dziennik w tej samej klatce, a ten ma już swoją kolej. Bez nowych kluczy i zmiany kształtu danych.
+
+**Ograniczenia.** Kolejność to kolejność wejścia na ekrany, nie priorytet. Podpowiedź, która trafiła na zajęte miejsce, nie wskoczy po jego zwolnieniu, dopóki ekran się nie zamontuje ponownie (np. powrót na zakładkę).
+
+**Testy.** `src/components/guide/OnceHint.test.tsx` (jedna z dwóch, czekanie do kolejnego wejścia, zejście z ekranu bez oznaczania), `e2e/guides.spec.ts` („podpowiedzi Pracy…” — koniec dnia → Dziennik → przytrzymanie → karta).
+
+**Commit.** (uzupełnić), 2026-12-06.

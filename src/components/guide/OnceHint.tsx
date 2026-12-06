@@ -1,14 +1,16 @@
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Lightbulb, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cardVariant } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { markGuideSeen, shouldAutoShow, type GuideId } from "@/lib/guides";
+import { claimHintSlot, getHintSlot, markGuideSeen, releaseHintSlot, shouldAutoShow, subscribeHintSlot, type GuideId } from "@/lib/guides";
 
 /**
  * Jednorazowa podpowiedź w dziale (Grafik, P0.6 Pracy): pokazana przy pierwszym spotkaniu, po zamknięciu nie wraca
  * (`kaczy.guides.seen`). `action` — opcjonalny przycisk, który też zamyka podpowiedź.
+ * Najwyżej jedna naraz: podpowiedź, która trafi na zajęte miejsce, czeka do kolejnego wejścia na ekran
+ * (miejsce zwalnia zamknięcie albo zejście z ekranu tej, która je zajmuje).
  */
 export function OnceHint({ id, label, title, children, action, testId, className }: {
   id: GuideId;
@@ -20,9 +22,17 @@ export function OnceHint({ id, label, title, children, action, testId, className
   testId?: string;
   className?: string;
 }) {
-  const [show, setShow] = useState(() => shouldAutoShow(id));
-  if (!show) return null;
-  const close = () => { markGuideSeen(id); setShow(false); };
+  const [done, setDone] = useState(() => !shouldAutoShow(id));
+  const slot = useSyncExternalStore(subscribeHintSlot, getHintSlot, getHintSlot);
+  // Podpowiedź, która przy wejściu zastała zajęte miejsce, czeka do kolejnego wejścia — nie wskakuje po zamknięciu innej.
+  useEffect(() => {
+    if (done) return;
+    claimHintSlot(id);
+    return () => releaseHintSlot(id);
+  }, [id, done]);
+  if (done || slot !== id) return null;
+  // Miejsce wolne od razu: akcja podpowiedzi często przenosi na inny ekran w tej samej klatce, a ten ma już swoją kolej.
+  const close = () => { releaseHintSlot(id); markGuideSeen(id); setDone(true); };
   return (
     <aside aria-label={`Podpowiedź: ${label}`} data-testid={testId} className={cn(cardVariant("status", "info"), "flex items-start gap-3 bg-primary/10 p-3 text-sm", className)}>
       <Lightbulb className="mt-0.5 size-4 shrink-0 text-primary-ink" aria-hidden />
