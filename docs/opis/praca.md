@@ -1865,4 +1865,4 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Testy.** `e2e/site-home.spec.ts` („braki jako jedna linia…” — kolejność w pionie, przejście do Materiału), testy szybkiego braku w tym samym pliku.
 
-**Commit.** (uzupełnić), 2026-12-06.
+**Commit.** `f28e5b27`, 2026-12-06.
