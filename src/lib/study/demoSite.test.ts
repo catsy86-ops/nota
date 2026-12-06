@@ -7,7 +7,8 @@ import { yStudy } from "./data";
 import { addJournalEntry } from "./journalActions";
 import { getSitePoints } from "./pointsStore";
 import { parseSitePackage } from "./sitePackage";
-import { entrySiteId } from "./siteKey";
+import { dailyReportNudge } from "./reportNudge";
+import { entrySiteId, withoutDemoEntries } from "./siteKey";
 
 const NOW = new Date(2026, 11, 2, 10).getTime();
 
@@ -26,6 +27,14 @@ describe("przykładowa budowa (P0.1)", () => {
     expect(problem.resolved).toBeTypeOf("number");
     expect(problem.solution).toMatch(/wymieniona/);
     expect(Math.max(...r.pkg.entries.map((e) => e.at))).toBeLessThanOrEqual(NOW);
+  });
+
+  it("wpisy przykładu nie wołają raportu dnia ani nie liczą się jako dzisiejszy wpis", () => {
+    const pkg = buildDemoPackage(NOW);
+    const evening = new Date(2026, 11, 2, 23, 30);
+    expect(dailyReportNudge(pkg.entries, null, evening, null)).not.toBeNull();
+    expect(withoutDemoEntries(pkg.entries)).toHaveLength(0);
+    expect(dailyReportNudge(withoutDemoEntries(pkg.entries), null, evening, null)).toBeNull();
   });
 
   it("pokazanie dwa razy nie dubluje danych, usunięcie zabiera całą budowę i nic poza nią", async () => {

@@ -801,7 +801,7 @@ Commit: brak (zmiany niezacommitowane, na prośbę).
 
 ## Praca: autor przy wpisach, brakach i punktach (H5.1, plan 2026-10-29)
 
-- **Co robi.** W Ustawieniach → Ogólne pole **„Twoje imię w Pracy”**. Nowe wpisy dziennika, dopisane braki i zmiany kroków punktów zapisują to imię. Pozycje innej osoby (np. pomocnika, z innego telefonu) mają podpis: na osi dziennika „Marek,” nad godziną, przy braku „· Marek”, przy punkcie „→ próba · Marek”. Swoich pozycji aplikacja nie podpisuje.
+- **Co robi.** W Ustawieniach → Ogólne pole **„Twoje imię w Pracy”**. Nowe wpisy dziennika, dopisane braki i zmiany kroków punktów zapisują to imię. Pozycje innej osoby (np. pomocnika, z innego telefonu) mają podpis: na osi dziennika „· Marek” za rodzajem wpisu (np. „Notatka · Marek”; margines godziny obcinał dłuższe imiona), przy braku „· Marek”, przy punkcie „→ próba · Marek”. Swoich pozycji aplikacja nie podpisuje.
 - **Gdzie.** `src/lib/study/companyPrefs.ts` (`AUTHOR_KEY` = `kaczy.study.author.v1`, `cleanAuthor`, `currentAuthor`, `useAuthor`, `setAuthor`, `otherAuthor`), pole `by` w `JournalEntry` (`journalEntry.ts`, `JOURNAL_ENTRY_KEYS`), `Shortage` (`shortages.ts`, `addShortage(…, by)`), `WaterPoint` (`points.ts`); zapis: `addJournalEntry` / `updateJournalEntry` (`journalActions.ts`), `togglePointStep` (`pointsStore.ts`), `SiteShortagesPanel.tsx`. Widok: `JournalItem.tsx`, `SiteShortagesPanel.tsx`, `SitePointsPanel.tsx`, `GeneralSettings.tsx`.
 - **Jak działa.** Imię jest na urządzeniu (localStorage), nie w dokumencie — każdy telefon to inna osoba. Wpis zachowuje autora przy poprawkach treści; punkt dostaje autora ostatniej zmiany kroków. Imię czyści `safeLine` (bez znaków sterujących), do 40 znaków. Pole `by` jest nowe: starsza wersja aplikacji zachowuje je we wpisach (`JOURNAL_ENTRY_KEYS` chroni nieznane pola), ale przepisując listę braków albo punkt — gubi.
 - **Ograniczenia.** Godziny na budowach nie mają autora: jedna pozycja na dzień i budowę, więc dwie osoby nadpisywałyby sobie wpis — potrzebne osobne klucze na osobę (razem ze wspólną budową, H5.3). Bez ustawionego imienia nic się nie podpisuje.
@@ -1334,7 +1334,7 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Co robi.** Na pustej zakładce Budowa przycisk „Pokaż przykładową budowę” dodaje „Łazienka — ul. Lipowa 5”: 7 etapów (3 zrobione), 2 pomieszczenia z 6 punktami, 4 wpisy z ostatnich 6 dni (w tym problem z naprawą i prośba inwestora) i 2 braki. Karta ma plakietkę „Przykład”, a pod nią „Usuń przykład” (z „Cofnij”). Służy do pokazywania aplikacji i do testu z ludźmi (P5.3).
 
-**Gdzie jest.** `src/lib/study/demoSite.ts` (`buildDemoPackage`, `DEMO_SITE_ID`, `isDemoSite`), `src/lib/study/demoSiteIo.ts` (`showDemoSite`, `removeDemoSite`, `restoreDemoSite`), `src/lib/study/siteRemoval.ts` (`cutSite`, `restoreCut`), `yStudy.removeSite` i `yStudy.restoreSite` w `src/lib/study/yStudy.ts`, UI w `src/components/study/SiteHome.tsx`.
+**Gdzie jest.** `src/lib/study/demoSite.ts` (`buildDemoPackage`, `isDemoSite`), `src/lib/study/siteKey.ts` (`DEMO_SITE_ID`, `withoutDemoEntries`), `src/lib/study/demoSiteIo.ts` (`showDemoSite`, `removeDemoSite`, `restoreDemoSite`), `src/lib/study/siteRemoval.ts` (`cutSite`, `restoreCut`), `yStudy.removeSite` i `yStudy.restoreSite` w `src/lib/study/yStudy.ts`, UI w `src/components/study/SiteHome.tsx`.
 
 **Jak działa.** Przykład to paczka `.budowa` zbudowana w kodzie i wczytana istniejącą drogą `applySitePackage` (czyszczenie `clean*`, limity, jedna transakcja Yjs). Cel ma stałe id `przyklad-lipowa-5`, więc drugie wczytanie scala się z tym, co jest, bez duplikatów. Znakiem „przykład” jest to id, nie nowe pole — rozpoznaje je każde urządzenie i kopia, bez zmiany kształtu danych. Usunięcie (`cutSite`) to jedna transakcja Yjs: `yStudy.removeSite` zdejmuje kartę (`studySites`), listy karty (klucze `budowa␁…` w `studySiteItems`), wpisy tej budowy (`entrySiteId`) i czyści bieżącą budowę arkusza, a `siteRemoval.ts` w tej samej transakcji zdejmuje klucze `rodzaj␁budowa␁…` z `studyPoints`, `studyBilling`, `studyJobs` i `studyEntryCheck`. Wynik to zrzut zwykłych danych (wpisy i karta przez `toJSON`); „Cofnij” (`restoreCut`) odtwarza go jedną transakcją, z wpisami przez `writeEntry` (te same kontenery Yjs co przy zwykłym zapisie), i nie nadpisuje kluczy, które w międzyczasie powstały na nowo. Tak „Cofnij” oddaje też zmiany zrobione na przykładzie. Moduł nie importuje `yjs` (typ dokumentu strukturalny — reguła ESLint). Moduł wczytuje się leniwie (`import()` przy kliknięciu).
 
@@ -1342,8 +1342,9 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 - Odstępstwo od planu: przykład synchronizuje się i trafia do kopii jak każda budowa (plan chciał go z nich wyłączyć). Wyłączenie wymagałoby osobnej warstwy poza dokumentem Yjs; stałe id daje tę samą plakietkę i usuwanie na każdym urządzeniu.
 - Paczka przykładu nie ma rozliczenia ani zdjęć (paczka `.budowa` ich nie niesie). Rozliczenie, zlecenie i rejestr wejść dopisane do przykładu znikają razem z nim i wracają z „Cofnij”. Faktury zostają — to dokumenty księgowe. Pliki zdjęć w `imageStore` nie są kasowane przy usunięciu: odśmiecanie po starcie (`useNotes`, `fileCleanup.ts`) zdejmuje nieużywane dopiero po 7 dniach karencji, więc „Cofnij” odzyskuje też zdjęcia.
 - „Cofnij” działa tylko do zamknięcia dymka (zrzut jest w pamięci).
+- Wpisy przykładu nie liczą się do przypomnień: `withoutDemoEntries` odfiltrowuje je przed „Raport dnia/tygodnia gotowy” (`DailyReportNudge.tsx`) i przed planem powiadomień (`PushScheduleSync.tsx` → `buildPushSchedulePlan`). Bez tego przykład (ostatni wpis sprzed godziny) kazał wysłać szefowi raport z pokazu i tłumił „Dziś zmiana: brak wpisu w dzienniku”. `DEMO_SITE_ID` mieszka w `siteKey.ts`, żeby ten filtr nie wciągał paczki przykładu do kodu startowego. Przypomnienia w aplikacji (zamówienia, problemy na Dziś) przykład nadal pokazuje — to część pokazu.
 
-**Testy.** `src/lib/study/demoSite.test.ts` (paczka przez `parseSitePackage`, dwukrotne wczytanie, usunięcie tylko tej budowy; usunięcie jednym zapisem z rozliczeniem i „Cofnij” z własnym wpisem i wpłatą), `e2e/site-home.spec.ts` („przykładowa budowa: pokaż, obejrzyj, usuń i cofnij”, z axe).
+**Testy.** `src/lib/study/demoSite.test.ts` (paczka przez `parseSitePackage`, wpisy przykładu bez raportu dnia, dwukrotne wczytanie, usunięcie tylko tej budowy; usunięcie jednym zapisem z rozliczeniem i „Cofnij” z własnym wpisem i wpłatą), `e2e/site-home.spec.ts` („przykładowa budowa: pokaż, obejrzyj, usuń i cofnij”, z axe).
 
 **Commit.** `833f737d`, 2026-12-02.
 
@@ -1668,3 +1669,24 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 **Testy.** `e2e/journal-tools.spec.ts` (flaga włączona w `beforeEach`; test „R2.4: bez „Funkcji próbnych”…” sprawdza domyślne schowanie), `e2e/journal-sensors.spec.ts` (zapisane wartości widoczne bez flagi), `src/lib/featureFlags.test.ts`.
 
 **Commit.** `f7b4025c`, 2026-12-03.
+
+## Praca — poprawki z przejścia po ekranach na 390 px (2026-12-06)
+
+**Co robi.** Przejście przykładowej budowy w emulacji telefonu (Budowa, karta budowy, Dziennik, arkusz wpisu, Klienci, Plany, Nauka) i poprawki tego, co przeszkadzało:
+- **Braki materiału — licznik.** Nagłówek panelu mówi „1 brakuje · 1 w drodze” zamiast „2 w drodze lub brak”. Wcześniej karta budowy pokazywała „Braki 1” (tylko „brakuje”), a panel obok „2” — ta sama lista, dwie liczby.
+- **Braki materiału — wiersz.** Przy pozycji „Zamówione” pole daty dostawy ściskało nazwę do jednego słowa w linii. Teraz data, status i „×” to jeden blok (`ml-auto`), który przy braku miejsca schodzi razem pod nazwę, wyrównany do prawej; nazwa ma co najmniej 10 rem.
+- **Etapy i lista „Przed wejściem” — pole wyboru.** Niezaznaczone kółko etapu (`SiteStagesPanel.tsx`) i kratka listy (`EntryCheck.tsx`) miały ramkę `border-border` / `border-foreground/30`, prawie niewidoczną na papierze. Teraz `border-muted-foreground` — kontrast elementu nietekstowego co najmniej 3:1 (WCAG 1.4.11).
+- **Autor wpisu w dzienniku.** Imię innej osoby stało na marginesie godziny (3,25 rem) i „pomocnik” obcinało się do „pomoc…”. Teraz jest za rodzajem wpisu: „Notatka · pomocnik” (`JournalItem.tsx`, `data-testid="entry-by"` ma samo imię).
+- **Nauka — paski modułów.** Kolumna nazw ma `w-32` (`sm:w-40`) zamiast `w-28`, więc „Woda użytkowa” mieści się bez wielokropka.
+- **Przykładowa budowa a przypomnienia.** Opis w rozdziale „Praca — przykładowa budowa”.
+
+**Gdzie jest.** `src/components/study/SiteShortagesPanel.tsx`, `SiteStagesPanel.tsx`, `EntryCheck.tsx`, `JournalItem.tsx`, `StudyView.tsx` (`MasteryBars`), `DailyReportNudge.tsx`, `src/components/PushScheduleSync.tsx`, `src/lib/study/siteKey.ts`.
+
+**Ograniczenia i pułapki.**
+- Zostawione świadomie: dwa przyciski „Nowy klient” / „Dodaj pierwszego klienta” w pustej kartotece (W5.4), „Nowa analiza” nad zakładkami (`PageActions`, nowy plan 1.1).
+- Do decyzji właściciela: manifest ma 13 skrótów, a Chrome czyta 10 — „Dziś”, „Przypomnienia” i „Na dziś” (`/widget`) nigdy się nie pokazują, a w konsoli jest ostrzeżenie. `e2e/grid-reminder-key.spec.ts` wymaga skrótu `/widget`, więc nic nie zmienione.
+- `e2e/site-home.spec.ts` „kolejka zdjęć…” pomija WebKit: Playwright WebKit na Windowsie nie zapisuje `File` w IndexedDB (transakcja kończy się błędem `null`). Kolejkę sprawdza Chromium i `photoQueue.test.ts`.
+
+**Testy.** `e2e/site-shortages.spec.ts` (nowy napis licznika), `e2e/author.spec.ts` (autor przy rodzaju wpisu), `src/lib/study/demoSite.test.ts` (wpisy przykładu bez raportu dnia); e2e `site-home`, `site-stages`, `site-card-mobile`, `site-sections`, `entry-check`, `study`, `touch-targets`, `workday`, `journal-weeks` zielone.
+
+**Commit.** zobacz `git log` z 2026-12-06 („Praca: poprawki z przejścia po ekranach”).

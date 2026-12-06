@@ -41,10 +41,14 @@ export function SiteShortagesPanel({ site }: { site: SiteInfo }) {
   // Fokus wraca do pola dodawania po usunięciu (wiersz znika); komunikat dla czytnika po zmianie statusu.
   const addRef = useRef<HTMLInputElement>(null);
   const [announce, setAnnounce] = useState("");
-  const open = list.filter((s) => s.status !== "delivered").length;
+  const missing = list.filter((s) => s.status === "missing").length;
+  const ordered = list.filter((s) => s.status === "ordered").length;
+  // Ten sam podział co „Braki N” na karcie budowy (SiteHome, SiteTallyBar): tam liczy się tylko „brakuje”.
+  const openLabel = [missing > 0 ? `${missing} brakuje` : null, ordered > 0 ? `${ordered} w drodze` : null].filter(Boolean).join(" · ");
   // P1.4: częste pozycje ze wszystkich budów — „+1” jednym stuknięciem, bez klawiatury.
   const dir = useSiteDirectory();
   const frequent = useMemo(() => frequentShortages(dir.map((x) => x.shortages ?? [])), [dir]);
+  const open = missing + ordered;
   const delivered = list.length - open;
 
   // Wynik mowy od razu idzie do listy: ref, żeby dwa wyniki z rzędu nie gubiły się między renderami.
@@ -127,7 +131,7 @@ export function SiteShortagesPanel({ site }: { site: SiteInfo }) {
         <h3 className="flex items-center gap-2 section-caps">
           <PackageX className="size-3.5" aria-hidden />Braki materiału
         </h3>
-        {open > 0 && <span className="font-mono text-xs tabular-nums text-muted-foreground" data-testid="site-shortages-open">{open} w drodze lub brak</span>}
+        {openLabel && <span className="font-mono text-xs tabular-nums text-muted-foreground" data-testid="site-shortages-open">{openLabel}</span>}
       </div>
 
       {list.length === 0 ? (
@@ -135,37 +139,40 @@ export function SiteShortagesPanel({ site }: { site: SiteInfo }) {
       ) : (
         <ul className="space-y-1">
           {list.map((s) => (
-            <li key={s.id} className="flex items-center gap-1.5" data-shortage-status={s.status}>
-              <span className={cn("min-w-0 flex-1 text-sm", s.status === "delivered" && "text-muted-foreground line-through decoration-muted-foreground/50")}>
+            <li key={s.id} className="flex flex-wrap items-center gap-x-1.5 gap-y-1" data-shortage-status={s.status}>
+              {/* Na 390 px pole daty ściskało nazwę do dwóch słów w wierszu — przy braku miejsca data, status i usuń schodzą razem pod nazwę. */}
+              <span className={cn("min-w-40 flex-1 text-sm", s.status === "delivered" && "text-muted-foreground line-through decoration-muted-foreground/50")}>
                 {s.text}{s.qty && <span className="text-muted-foreground"> · {s.qty}</span>}
                 {otherAuthor(s.by, me) && <span className="text-2xs text-muted-foreground" data-testid="shortage-by"> · {s.by}</span>}
               </span>
-              {s.status === "ordered" && (
-                <input
-                  type="date"
-                  value={dueDayValue(s.due)}
-                  onChange={(e) => setDue(s.id, e.target.value)}
-                  aria-label={`Data dostawy: ${s.text}`}
-                  title="Data dostawy"
-                  className="h-8 w-34 shrink-0 rounded-field border border-input bg-background px-1.5 text-base outline-hidden focus:ring-2 focus:ring-ring coarse:h-11 sm:text-sm"
-                />
-              )}
-              <button
-                type="button"
-                onClick={() => cycle(s.id)}
-                aria-label={`${s.text}: ${STATUS_LABEL[s.status]}. Zmień status`}
-                className={cn("pressable shrink-0 rounded-full border px-2 py-0.5 text-2xs font-medium coarse:min-h-11 coarse:px-3", STATUS_CLASS[s.status])}
-              >
-                {STATUS_LABEL[s.status]}
-              </button>
-              <Button
-                type="button"
-                onClick={() => remove(s.id)}
-                aria-label={`Usuń brak: ${s.text}`}
-                variant="ghost" size="icon-sm" className="shrink-0 text-muted-foreground"
-              >
-                <X className="size-3.5" aria-hidden />
-              </Button>
+              <span className="ml-auto flex shrink-0 items-center gap-1.5">
+                {s.status === "ordered" && (
+                  <input
+                    type="date"
+                    value={dueDayValue(s.due)}
+                    onChange={(e) => setDue(s.id, e.target.value)}
+                    aria-label={`Data dostawy: ${s.text}`}
+                    title="Data dostawy"
+                    className="h-8 w-34 shrink-0 rounded-field border border-input bg-background px-1.5 text-base outline-hidden focus:ring-2 focus:ring-ring coarse:h-11 sm:text-sm"
+                  />
+                )}
+                <button
+                  type="button"
+                  onClick={() => cycle(s.id)}
+                  aria-label={`${s.text}: ${STATUS_LABEL[s.status]}. Zmień status`}
+                  className={cn("pressable shrink-0 rounded-full border px-2 py-0.5 text-2xs font-medium coarse:min-h-11 coarse:px-3", STATUS_CLASS[s.status])}
+                >
+                  {STATUS_LABEL[s.status]}
+                </button>
+                <Button
+                  type="button"
+                  onClick={() => remove(s.id)}
+                  aria-label={`Usuń brak: ${s.text}`}
+                  variant="ghost" size="icon-sm" className="shrink-0 text-muted-foreground"
+                >
+                  <X className="size-3.5" aria-hidden />
+                </Button>
+              </span>
             </li>
           ))}
         </ul>

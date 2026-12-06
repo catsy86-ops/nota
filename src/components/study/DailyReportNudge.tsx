@@ -10,6 +10,7 @@ import { entriesPl } from "@/lib/study/journalView";
 import { dailyReportNudge, REPORT_NUDGE_KEY, WEEK_REPORT_NUDGE_KEY, weeklyReportNudge } from "@/lib/study/reportNudge";
 import { JOURNAL_REPORT_PARAM, reportParam, requestJournalReport, type JournalReportRequest } from "@/lib/study/reportLink";
 import { reportNudgesStore } from "@/lib/study/reportNudgePrefs";
+import { withoutDemoEntries } from "@/lib/study/siteKey";
 
 /**
  * Po końcu dzisiejszej zmiany (Grafik) przypomina raz dziennie: „Raport dnia gotowy” — dymek
@@ -53,7 +54,8 @@ export default function DailyReportNudge({ onOpenWork }: { onOpenWork: () => voi
       if (!reportNudgesStore.get()) return;
       const now = new Date();
       // Piątek po pracy (albo weekend): raport tygodnia zamiast dnia — obejmuje też dzisiejsze wpisy.
-      const week = weeklyReportNudge(journalRef.current, shiftsRef.current, now, read(WEEK_REPORT_NUDGE_KEY));
+      const journal = withoutDemoEntries(journalRef.current);
+      const week = weeklyReportNudge(journal, shiftsRef.current, now, read(WEEK_REPORT_NUDGE_KEY));
       if (week) {
         write(WEEK_REPORT_NUDGE_KEY, week.weekKey);
         write(REPORT_NUDGE_KEY, week.dayKey);
@@ -61,7 +63,7 @@ export default function DailyReportNudge({ onOpenWork }: { onOpenWork: () => voi
         remind("Raport tygodnia gotowy", `${entriesPl(week.entries)} z 7 dni${where} — wyślij szefowi jednym stuknięciem.`, { range: "week", allSites: week.sites > 1 }, "week-report-nudge", pushKey.reportWeek(week.weekKey));
         return;
       }
-      const nudge = dailyReportNudge(journalRef.current, shiftsRef.current, now, read(REPORT_NUDGE_KEY));
+      const nudge = dailyReportNudge(journal, shiftsRef.current, now, read(REPORT_NUDGE_KEY));
       if (!nudge) return;
       write(REPORT_NUDGE_KEY, nudge.dayKey);
       // Kilka budów dziś — raport wszystkich, żeby żadna nie wypadła.

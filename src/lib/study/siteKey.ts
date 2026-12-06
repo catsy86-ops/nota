@@ -19,6 +19,16 @@ export function siteKey(name: string): string {
   return `n-${h.toString(16).padStart(8, "0")}`;
 }
 
+/** Stałe id przykładowej budowy (P0.1, `demoSite.ts`) — tu, żeby filtr przypomnień nie ciągnął paczki przykładu. */
+export const DEMO_SITE_ID = "przyklad-lipowa-5";
+
+/**
+ * Wpisy bez przykładowej budowy — dla przypomnień (raport dnia/tygodnia, „brak wpisu w dzienniku”, alarmy push):
+ * przykład ma wpis sprzed godziny, więc inaczej tłumiłby „brak wpisu” i kazał wysłać szefowi raport z pokazu.
+ */
+export const withoutDemoEntries = <T extends Pick<JournalEntry, "siteId">>(journal: readonly T[]): T[] =>
+  journal.filter((e) => e.siteId !== DEMO_SITE_ID);
+
 /** Budowa wpisu; `""` = bez budowy. */
 export const entrySiteId = (e: Pick<JournalEntry, "site" | "siteId">): string =>
   e.siteId || (e.site.trim() ? siteKey(e.site) : "");

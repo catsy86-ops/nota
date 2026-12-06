@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-// H5.1 Autor: wpis z innego telefonu ma „Marek,” przy godzinie; imię ustawia się w Ustawieniach → Ogólne.
+// H5.1 Autor: wpis z innego telefonu ma „Notatka · Marek” (autor przy rodzaju wpisu); imię ustawia się w Ustawieniach → Ogólne.
 
 test("autor przy wpisie z innego telefonu; swoje imię w Ustawieniach", async ({ page }) => {
   await page.addInitScript(() => {
@@ -22,7 +22,7 @@ test("autor przy wpisie z innego telefonu; swoje imię w Ustawieniach", async ({
   await page.getByRole("tab", { name: "Dziennik" }).click();
   const by = page.getByTestId("entry-by");
   await expect(by).toHaveCount(1);
-  await expect(by).toHaveText("Marek,");
+  await expect(by).toHaveText("Marek");
 
   await page.getByRole("button", { name: "Ustawienia" }).first().click();
   await page.getByRole("tab", { name: "Ogólne" }).click();
@@ -32,5 +32,5 @@ test("autor przy wpisie z innego telefonu; swoje imię w Ustawieniach", async ({
   await field.blur();
   await page.keyboard.press("Escape");
   // Teraz „Marek” to ja — podpisany jest wpis Grzegorza.
-  await expect(page.getByTestId("entry-by")).toHaveText("Grzegorz,");
+  await expect(page.getByTestId("entry-by")).toHaveText("Grzegorz");
 });

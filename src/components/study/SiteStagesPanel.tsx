@@ -101,7 +101,7 @@ export function SiteStagesPanel({ site, journal = [] }: { site: SiteInfo; journa
                   aria-hidden
                   className={cn(
                     "grid size-5 shrink-0 place-items-center rounded-control border",
-                    isDone ? "border-success bg-success text-success-foreground" : "border-border bg-background",
+                    isDone ? "border-success bg-success text-success-foreground" : "border-muted-foreground bg-background",
                   )}
                 >
                   {isDone && <Check className="size-3.5" />}

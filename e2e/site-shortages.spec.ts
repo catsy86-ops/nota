@@ -38,7 +38,7 @@ test("braki: dopisanie, status, kopia, czyszczenie z Cofnij, raport; historia za
   await panel.getByLabel("Czego brakuje").fill("Klej PCV");
   await panel.getByRole("button", { name: "Dodaj brak" }).click();
   await expect(panel.locator("[data-shortage-status]")).toHaveCount(2);
-  await expect(panel.getByTestId("site-shortages-open")).toHaveText("2 w drodze lub brak");
+  await expect(panel.getByTestId("site-shortages-open")).toHaveText("2 brakuje");
 
   await panel.getByRole("button", { name: "Klej PCV: Brakuje. Zmień status" }).click();
   await expect(panel.getByRole("button", { name: "Klej PCV: Zamówione. Zmień status" })).toBeVisible();
@@ -49,7 +49,7 @@ test("braki: dopisanie, status, kopia, czyszczenie z Cofnij, raport; historia za
 
   // Klej dojechał: zamówione → dostarczone; czyszczenie dostarczonych ma „Cofnij”.
   await panel.getByRole("button", { name: "Klej PCV: Zamówione. Zmień status" }).click();
-  await expect(panel.getByTestId("site-shortages-open")).toHaveText("1 w drodze lub brak");
+  await expect(panel.getByTestId("site-shortages-open")).toHaveText("1 brakuje");
   await panel.getByRole("button", { name: "Wyczyść dostarczone (1)" }).click();
   await expect(panel.locator("[data-shortage-status]")).toHaveCount(1);
   await page.locator("[data-sonner-toast]").filter({ hasText: "Wyczyszczono dostarczone" }).getByRole("button", { name: "Cofnij" }).click();

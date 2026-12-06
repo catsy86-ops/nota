@@ -225,7 +225,7 @@ function CheckRow({ item, done, onToggle, note }: { item: CheckItem; done: boole
           aria-hidden
           className={cn(
             "grid size-7 shrink-0 place-items-center rounded-control border-2 transition-colors duration-fast",
-            done ? "border-primary bg-primary text-primary-foreground" : "border-foreground/30 bg-background",
+            done ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground bg-background",
           )}
         >
           {done && <Check className="size-4.5" strokeWidth={3} />}

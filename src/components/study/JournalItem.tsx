@@ -67,7 +67,6 @@ function JournalItemRow({ entry: e, total, stage, onPractice, onTopic, onZoom }:
         dateTime={new Date(e.at).toISOString()}
         className="border-r border-primary/30 pr-2 pt-0.5 text-right font-mono text-xs tabular-nums text-muted-foreground"
       >
-        {author && <span className="block truncate font-sans text-2xs" data-testid="entry-by">{author},</span>}
         {new Date(e.at).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" })}
       </time>
       <div className="flex min-w-0 items-start gap-2.5">
@@ -106,7 +105,11 @@ function JournalItemRow({ entry: e, total, stage, onPractice, onTopic, onZoom }:
             <p className="ui-hint mt-1" data-testid="journal-summary">Streszczenie: {e.summary}</p>
           )}
           <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-            <span>{resolved ? "Problem rozwiązany" : e.decidedBy ? "Decyzja" : e.extraWork ? "Roboty dodatkowe" : KIND_LABEL[e.kind]}</span>
+            {/* Autor przy rodzaju, nie na marginesie godziny: margines ma 3,25 rem i obcinał „pomocnik” do „pomoc…”. */}
+            <span>
+              {resolved ? "Problem rozwiązany" : e.decidedBy ? "Decyzja" : e.extraWork ? "Roboty dodatkowe" : KIND_LABEL[e.kind]}
+              {author && <> · <span data-testid="entry-by">{author}</span></>}
+            </span>
             {/* P2.2 / P2.1: decyzja inwestora i roboty dodatkowe wyróżnione na osi jak pieczątka. */}
             {e.decidedBy && <span className="stamp-tag text-primary-ink" data-testid="journal-decision">DECYZJA · {e.decidedBy}</span>}
             {e.extraWork && (

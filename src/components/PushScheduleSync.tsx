@@ -11,6 +11,7 @@ import { useStudyReady, yStudy } from "@/lib/study/data";
 import { getJournalDraft } from "@/lib/study/draft";
 import { runEndsAt } from "@/lib/study/pressureTest";
 import { REPORT_NUDGE_KEY, WEEK_REPORT_NUDGE_KEY } from "@/lib/study/reportNudge";
+import { withoutDemoEntries } from "@/lib/study/siteKey";
 import { restRun } from "@/lib/training/restRun";
 
 const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -59,7 +60,7 @@ export default function PushScheduleSync({ notes }: { notes: readonly PushNote[]
         pressure: test?.startedAt !== undefined && endsAt !== null ? { startedAt: test.startedAt, endsAt } : null,
         rest: hidden ? restRun.get() : null,
         notes: notesRef.current,
-        journal: studyRef.current.journal,
+        journal: withoutDemoEntries(studyRef.current.journal),
         sites: studyRef.current.sites,
         shifts: shiftsRef.current,
         eveningTime: readEveningNudgeTime(),

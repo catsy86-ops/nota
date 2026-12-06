@@ -3,6 +3,7 @@ import type { JournalEntry } from "./journalEntry";
 import type { Room, WaterPoint } from "./points";
 import type { Shortage } from "./shortages";
 import { DEFAULT_STAGES, type SiteStage } from "./stages";
+import { DEMO_SITE_ID } from "./siteKey";
 
 /**
  * P0.1 Przykładowa budowa: „Łazienka — ul. Lipowa 5” z etapami, punktami, wpisami (jeden problem z naprawą) i brakiem.
@@ -13,7 +14,7 @@ import { DEFAULT_STAGES, type SiteStage } from "./stages";
  * nowego pola w danych. Usunięcie (`removeDemoSite` w `demoSiteIo.ts`) zdejmuje kartę, listy, wpisy i punkty tej budowy.
  */
 
-export const DEMO_SITE_ID = "przyklad-lipowa-5";
+export { DEMO_SITE_ID };
 export const DEMO_SITE_NAME = "Łazienka — ul. Lipowa 5";
 const DEMO_ADDRESS = "ul. Lipowa 5, Kraków";
 

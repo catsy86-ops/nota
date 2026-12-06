@@ -66,7 +66,7 @@ function MasteryStrip() {
           const modDoing = topics.filter((t) => columnOf(study, t.id) === "doing").length;
           return (
             <div key={m.id} className="flex items-center gap-3" data-mastery-module={m.id}>
-              <span className="w-28 shrink-0 truncate text-sm sm:w-36">{m.label}</span>
+              <span className="w-32 shrink-0 truncate text-sm sm:w-40">{m.label}</span>
               <div
                 role="img"
                 aria-label={`${m.label}: ${modDone} z ${topics.length} w „Umiem”${modDoing > 0 ? `, ${modDoing} w trakcie` : ""}`}

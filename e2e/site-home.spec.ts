@@ -163,7 +163,10 @@ test("serie zdjęć: dwa zdjęcia to jeden wpis, rozdzielenie i Cofnij @mobile",
 });
 
 // R4.2: zdjęcie zostawione w kolejce przez zamkniętą aplikację dokańcza się przy wejściu do Pracy, bez duplikatu.
-test("kolejka zdjęć: zaległe zdjęcie z poprzedniego uruchomienia trafia do dziennika @mobile", async ({ page }) => {
+test("kolejka zdjęć: zaległe zdjęcie z poprzedniego uruchomienia trafia do dziennika @mobile", async ({ page, browserName }) => {
+  // WebKit z Playwrighta na Windowsie nie zapisuje Blob/File w IndexedDB (transakcja kończy się błędem null) — to ograniczenie
+  // przeglądarki testowej, nie Safari; kolejkę sprawdza tu Chromium (pixel-7), a logikę `photoQueue.test.ts`.
+  test.skip(browserName === "webkit", "WebKit w Playwrightcie na Windowsie: brak Blob w IndexedDB");
   await page.goto("/");
   await page.evaluate(async (b64) => {
     const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
