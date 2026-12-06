@@ -1822,3 +1822,17 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 **Testy.** `src/lib/study/fittings.test.ts` („lastSiteMaterial (W1.4)”), `e2e/journal-fittings.spec.ts` („„Jak ostatnio” dopisuje materiał…”).
 
 **Commit.** `bc57444b`, 2026-12-06.
+
+## Praca — linia stanu danych na Budowie (W3.1 planu „Praca w pracy”, 2026-12-06)
+
+**Co robi.** Pod paskiem dnia na Budowie jest jedna linia: „Na telefonie: zapisane · kopia: dziś · zdjęcia w kolejce: 0 · synchronizacja: czeka na sieć”. Na budowie bez zasięgu widać od razu, że wpisy i zdjęcia są w telefonie. Stuknięcie otwiera Ustawienia → Kopia i dane. Linia jest pomarańczowa z ikoną ostrzeżenia tylko wtedy, gdy dane mogą przepaść: błąd zapisu, błąd lub wstrzymanie synchronizacji, kopia dzienna starsza niż tydzień albo żadnej. Brak sieci nie ostrzega — to zwykły stan na budowie.
+
+**Gdzie jest.** `src/lib/study/dataStatus.ts` (`dataStatusLine` — czysta funkcja tekstu i ostrzeżenia), `src/components/study/DataStatusLine.tsx`, `src/components/study/SiteHome.tsx` (pod `site-home-day`), `src/lib/study/photoQueue.ts` (`getPhotoQueueCount`, `subscribePhotoQueueCount`).
+
+**Jak działa.** Same istniejące dane, bez nowych kluczy: faza zapisu z `useSaveStatus`, data ostatniej kopii dziennej z `kaczy.snapshot.last.v1` (czytana wprost, bez ładowania modułu kopii — jak `DocReplaceBanners`), liczba zdjęć z kolejki R4.2 i ton synchronizacji z `syncTone` (`useSyncState` + `useOnline`). Część „synchronizacja” jest tylko, gdy urządzenie jest w grupie.
+
+**Ograniczenia.** Data kopii jest czytana przy wejściu na ekran — kopia zrobiona w trakcie pojawi się po ponownym wejściu. Licznik kolejki dotyczy tej karty przeglądarki (zdjęcia z poprzedniego uruchomienia liczą się po wznowieniu kolejki przy wejściu do Pracy).
+
+**Testy.** `src/lib/study/dataStatus.test.ts`, `e2e/site-home.spec.ts` („linia stanu danych…”).
+
+**Commit.** (uzupełnić), 2026-12-06.

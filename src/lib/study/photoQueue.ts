@@ -37,10 +37,19 @@ const store = () => (db ??= createStore("kaczy-photo-queue", "photos"));
 
 let count = 0;
 let onCount: CountListener = () => {};
+const countListeners = new Set<() => void>();
 const bump = (d: number) => {
   count = Math.max(0, count + d);
   onCount(count);
+  countListeners.forEach((l) => l());
 };
+
+/** W3.1: liczba zdjęć w kolejce tej karty — dla linii stanu danych (`useSyncExternalStore`). */
+export const getPhotoQueueCount = () => count;
+export function subscribePhotoQueueCount(l: () => void): () => void {
+  countListeners.add(l);
+  return () => { countListeners.delete(l); };
+}
 /** Klucze już przyjęte w tej karcie: ponowienie przy wejściu do Pracy nie bierze ich drugi raz. */
 const taken = new Set<string>();
 let chain: Promise<void> = Promise.resolve();

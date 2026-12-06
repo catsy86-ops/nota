@@ -59,7 +59,7 @@
 
 | ID | Problem (dowód) | Zmiana | Pliki | Rozmiar |
 |---|---|---|---|---|
-| W3.1 | Stan danych jest rozproszony: kopia dzienna w Ustawieniach → Kopia i dane, kolejka zdjęć tylko przy błędzie, synchronizacja jako kropka. Na budowie bez zasięgu nie widać, czy zdjęcia i wpisy są bezpieczne. | Jedna linia na Budowie pod paskiem dnia: „Na telefonie: zapisane · kopia: dziś · zdjęcia w kolejce: 0 · synchronizacja: czeka na sieć”. Stuknięcie otwiera Kopia i dane. Same istniejące dane, bez nowych kluczy. | `SiteHome.tsx`, `photoQueue.ts`, stan sync, `dailySnapshot` | M |
+| W3.1 ✅ 2026-12-06 | Stan danych jest rozproszony: kopia dzienna w Ustawieniach → Kopia i dane, kolejka zdjęć tylko przy błędzie, synchronizacja jako kropka. Na budowie bez zasięgu nie widać, czy zdjęcia i wpisy są bezpieczne. | Jedna linia na Budowie pod paskiem dnia: „Na telefonie: zapisane · kopia: dziś · zdjęcia w kolejce: 0 · synchronizacja: czeka na sieć”. Stuknięcie otwiera Kopia i dane. Same istniejące dane, bez nowych kluczy. | `SiteHome.tsx`, `photoQueue.ts`, stan sync, `dailySnapshot` | M |
 | W3.2 | Raport dla szefa bez zasięgu: „Wyślij” otwiera udostępnianie, które bez sieci kończy się w komunikatorze. | Bez zmian w kodzie — sprawdzić w W0.3, czy WhatsApp i SMS kolejkują wiadomość offline. Jeśli nie — „Wyślij, gdy będzie sieć” (przypomnienie z gotowym tekstem). | — / `DailyReportNudge` | S–M |
 
 ## Faza 4 — Drobne usprawnienia
