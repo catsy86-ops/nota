@@ -102,6 +102,8 @@ export function SiteCardDialog({
   const [sendOpen, setSendOpen] = useState(false);
   const [patternOpen, setPatternOpen] = useState(false);
   const [diaryOpen, setDiaryOpen] = useState(false);
+  /** Okno dziennika składa cały dziennik budowy (`buildSiteDiary`) — montowane dopiero przy pierwszym otwarciu (karta −~70 ms przy 3000 wpisów). */
+  const [diaryMounted, setDiaryMounted] = useState(false);
   /** P3.4 Odbiór częściowy: wybrane pomieszczenia (id); pusty = cała budowa. */
   const [scope, setScope] = useState<string[]>([]);
   // B2.2: pięć segmentów zamiast kilkunastu paneli pod sobą; start tam, gdzie skończyłeś (`cardSection.ts`).
@@ -481,7 +483,7 @@ export function SiteCardDialog({
                 </Button>
                 <Button
                   variant="outline"
-                  onClick={() => setDiaryOpen(true)}
+                  onClick={() => { setDiaryMounted(true); setDiaryOpen(true); }}
                   disabled={site.count === 0}
                   title="Wpisy dzień po dniu z osobami i miniaturami zdjęć, decyzje i roboty dodatkowe wyróżnione — cała budowa albo zakres dat"
                   className="col-span-2 coarse:h-11"
@@ -489,7 +491,7 @@ export function SiteCardDialog({
                 >
                   <BookOpen className="mr-1.5 size-4" aria-hidden />Dziennik budowy (PDF)
                 </Button>
-                <SiteDiaryDialog site={site} journal={study.journal} open={diaryOpen} onOpenChange={setDiaryOpen} />
+                {diaryMounted && <SiteDiaryDialog site={site} journal={study.journal} open={diaryOpen} onOpenChange={setDiaryOpen} />}
                 <Button
                   variant="outline"
                   onClick={() => setSignOpen(true)}

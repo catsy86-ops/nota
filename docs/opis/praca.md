@@ -1516,6 +1516,7 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 - Najwyżej 80 miniatur w jednym pliku (`DIARY_PDF_PHOTOS_MAX`); przy więcej komunikat po zapisie radzi zawęzić daty albo wziąć paczkę ZIP.
 - Zdjęcia, których bajty jeszcze nie dotarły z innego urządzenia, są pomijane bez komunikatu.
 - Wersje wpisów (P2.3) nie trafiają do PDF — dziennik pokazuje treść aktualną.
+- Karta budowy montuje okno dopiero przy pierwszym otwarciu (`diaryMounted` w `SiteCardDialog.tsx`), bo okno składa cały dziennik budowy przy każdym renderze; daty formatuje jeden `Intl.DateTimeFormat` na moduł (2026-12-07, pomiar w `docs/PERFORMANCE.md`).
 
 **Testy.** `src/lib/study/siteDiary.test.ts` (dni i zakres, osoby, szczegóły, wyróżnienia; PDF na atrapie jsPDF: nagłówek, zastrzeżenie, miniatury, stopka), `e2e/site-diary-pdf.spec.ts` (zakres i walidacja dat, podsumowanie, axe okna, pobrany plik `%PDF-`).
 

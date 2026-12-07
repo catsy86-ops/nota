@@ -35,10 +35,28 @@ To przybliżenie telefonu średniej klasy, nie pomiar na urządzeniu — liczby 
 | — | — | — | — | — | — |
 | 2026-11-11 | emulacja Pixel 7, CPU ×4, 3000 wpisów, 40 budów, **przed B5.3** | master 372d6fdd | 503 ms | 592 ms | 1410 ms (otwarcie) |
 | 2026-11-11 | to samo, **po B5.3 (`<Activity>`)** | + StudyView | 514 ms | 216 ms | 1446 ms (otwarcie) |
+| 2026-12-07 | to samo, po planie „Praca w pracy” | wip 0ff29839 | 620 ms | 248 ms | 1361 ms (otwarcie) |
+| 2026-12-07 | to samo, okno dziennika budowy montowane leniwie | + SiteCardDialog | 655 ms | 248 ms | 1321 ms (otwarcie) |
 
 Szczegóły (mediana z 5 sesji, ms): przełączenie na Dziennik 570 → 203, z Nauki na Dziennik 619 → 192, na Budowę 172 → 125, na Naukę 159 → 114;
 pierwsze zapytanie w palecie 451 → 445; pamięć po sesji 39 → 32 MB; otwarcie Dziennika do pierwszego wpisu ok. 3,0 s (rozruch aplikacji z 3000
 wpisami, bez zmiany); oś ma w DOM 120 wpisów (ostatnie 30 dni), cały DOM ok. 4,7 tys. węzłów; najdłuższe zadanie przy przewijaniu 127 ms.
+
+### Powtórka 2026-12-07
+
+Mediana z 5 sesji (ms), 11.11 → 07.12: na Dziennik 203 → 227, z Nauki na Dziennik 192 → 202, na Budowę 125 → 180, na Naukę 114 → 128,
+pierwsze zapytanie w palecie 229 → 335, pamięć po sesji 32 → 46 MB (po drugiej poprawce 38 MB); otwarcie Dziennika do pierwszego wpisu
+2,85 s (bez zmiany), w DOM nadal 120 wpisów i ok. 4,9 tys. węzłów. Wszystko przesunęło się o 10–50 ms po przybyciu funkcji z planów
+P0–P4 i „Praca w pracy” (karta raportu, linia stanu, braki, podpowiedzi) — żaden cel z tabeli nie został przekroczony bardziej niż 11.11
+poza kartą budowy.
+
+Karta budowy (620 ms, cel 300): profil (`scripts/profile-praca.mjs … karta` na buildzie bez minifikacji) daje ~2,5 s z ~3 s próbek
+w kodzie przeglądarki — przeliczenie stylów i układu przy `focus` i przy otwarciu modalnego okna nad Dziennikiem z ~4,9 tys. węzłów; JS
+aplikacji to ~0,4 s. Zbędna praca w JS usunięta: okno „Dziennik budowy (PDF)” składało cały dziennik (`buildSiteDiary`) przy każdym
+otwarciu karty — teraz montuje się przy pierwszym otwarciu, a `siteDiary.ts` ma jeden `Intl.DateTimeFormat` na moduł. Zysk w czasie karty
+jest w szumie pomiaru (620 → 655 ms). Dalsza droga to mniej DOM pod oknem (np. `content-visibility` lub odmontowanie osi pod kartą),
+co zmienia zachowanie `<Activity>` — do decyzji, nie zrobione. Skrypt `measure-praca.mjs` czeka teraz, aż karta się zamknie (pod
+dławieniem zamknięcie trwało czasem > 0,5 s i stuknięcie w zakładkę trafiało w okno).
 
 ### Wnioski dla Fazy 5 (2026-11-11)
 

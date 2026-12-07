@@ -913,6 +913,8 @@ Testy dopisane w miejscach o znaczeniu: granice pól przy czyszczeniu danych z i
 
 Sterta z notatkami 29,4 MB, po przejściu wszystkich działów 35,2 MB.
 
+**Powtórka 2026-12-07** (wip `0ff29839`): pierwsze wejście 17–36 ms, powrót 17–35 ms, pamięć po wyjściu: Dziś 1,7 MB, Kalendarz 0, Terminy 0,2, Grafik 1,4, Praca 1,1 MB; sterta z notatkami 29,2 MB, na koniec 36 MB. Wniosek bez zmian.
+
 **Wniosek.** Trzymanie Grafiku i Pracy kosztuje do 1,3 MB i zostaje. Pozostałych działów nie trzymamy: ich powrót bez trzymania to 20–38 ms przy dławieniu ×4, czyli poniżej jednej klatki zauważalnej na telefonie — zysk nie uzasadnia pamięci i ryzyka nieaktualnych efektów w ukrytym drzewie.
 
 **Ograniczenia.** Emulacja na komputerze, nie telefon; ujemne różnice pamięci przy otwartym dziale to szum odśmiecania. Pomiar na prawdziwym telefonie zostaje w ręcznym QA.

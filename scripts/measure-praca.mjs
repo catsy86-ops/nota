@@ -103,7 +103,9 @@ await (async () => {
       () => { const el = [...document.querySelectorAll("[data-testid=study-journal] button")].find((b) => (b.getAttribute("aria-label") || "").endsWith(": karta budowy")); if (!el) return null; el.scrollIntoView({ block: "center" }); const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; },
       () => !!document.querySelector("[data-testid=site-card]")));
     await page.keyboard.press("Escape");
-    await page.waitForTimeout(500);
+    // Pod dławieniem karta zamyka się czasem dłużej niż 0,5 s, a otwarte okno przechwytuje stuknięcie w zakładkę.
+    await page.waitForFunction(() => !document.querySelector("[data-testid=site-card]") && !document.querySelector("[role=dialog]"), null, { timeout: 20_000 });
+    await page.waitForTimeout(300);
 
     log("zakładki");
     // zakładki Pracy: każde przełączenie osobno (Budowa → Dziennik jest najcięższe: wraca cała oś)

@@ -50,10 +50,14 @@ export interface SiteDiary {
   photos: number;
 }
 
-const hm = (at: number) => new Date(at).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
+// Jeden formatter na moduł: `toLocale*String` z opcjami buduje nowy `Intl.DateTimeFormat` przy każdym wpisie.
+const HM = new Intl.DateTimeFormat("pl-PL", { hour: "2-digit", minute: "2-digit" });
+const WEEKDAY = new Intl.DateTimeFormat("pl-PL", { weekday: "long" });
+const SHORT = new Intl.DateTimeFormat("pl-PL");
+const hm = (at: number) => HM.format(at);
 const dmy = (key: string) => { const [y, m, d] = key.split("-"); return `${Number(d)}.${m}.${y}`; };
-const weekday = (key: string) => { const [y, m, d] = key.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString("pl-PL", { weekday: "long" }); };
-const shortDate = (at: number) => new Date(at).toLocaleDateString("pl-PL");
+const weekday = (key: string) => { const [y, m, d] = key.split("-").map(Number); return WEEKDAY.format(new Date(y, m - 1, d)); };
+const shortDate = (at: number) => SHORT.format(at);
 
 function markOf(e: JournalEntry): string | undefined {
   if (e.decidedBy) return `DECYZJA INWESTORA (${e.decidedBy})`;
