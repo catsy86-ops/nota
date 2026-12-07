@@ -522,3 +522,13 @@ html[data-motion="reduced"] .entry-stamp[data-fresh] { animation: none; }
   }
   [data-dialog-sheet] [data-dialog-footer] > * { min-height: 2.75rem; }
 }
+
+/* Okno z nakładką (klasa `modal-open` z `useModalOpenMark` w dialog/alert-dialog/sheet): Radix stawia na body `pointer-events: none`,
+   a blokada przewijania dokłada zmienną `--removed-body-scroll-bar-size`. Obie są dziedziczone, więc przy otwarciu
+   przeliczał się styl całej strony (karta budowy na telefonie ~700 → ~455 ms, pomiar 2026-12-07). Nakładka i tak łapie
+   kliknięcia poza oknem, a zmiennej używają tylko klasy `react-remove-scroll-bar`, których aplikacja nie ma — trzymamy
+   obie wartości bez zmian. Menu bez nakładki (DropdownMenu, Select) zachowują blokadę kliknięć z Radixa. */
+html.modal-open body {
+  pointer-events: auto !important;
+  --removed-body-scroll-bar-size: 0px !important;
+}

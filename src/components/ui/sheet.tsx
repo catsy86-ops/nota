@@ -1,4 +1,5 @@
 import { BottomSheetMarker } from "@/lib/bottomSheets";
+import { useModalOpenMark } from "@/hooks/useModalOpenMark";
 import * as SheetPrimitive from "@radix-ui/react-dialog";
 import { cva, type VariantProps } from "class-variance-authority";
 import { X } from "lucide-react";
@@ -21,16 +22,19 @@ const SheetPortal = SheetPrimitive.Portal;
 const SheetOverlay = React.forwardRef<
   React.ElementRef<typeof SheetPrimitive.Overlay>,
   React.ComponentPropsWithoutRef<typeof SheetPrimitive.Overlay>
->(({ className, ...props }, ref) => (
-  <SheetPrimitive.Overlay
-    className={cn(
-      "fixed inset-0 z-modal bg-foreground/30 dark:bg-black/60", OVERLAY_FADE,
-      className,
-    )}
-    {...props}
-    ref={ref}
-  />
-));
+>(({ className, ...props }, ref) => {
+  useModalOpenMark();
+  return (
+    <SheetPrimitive.Overlay
+      className={cn(
+        "fixed inset-0 z-modal bg-foreground/30 dark:bg-black/60", OVERLAY_FADE,
+        className,
+      )}
+      {...props}
+      ref={ref}
+    />
+  );
+});
 SheetOverlay.displayName = SheetPrimitive.Overlay.displayName;
 
 /** Punkty zatrzymania (3.10): stan trzyma `SheetContent`, tu tylko odczyt i zapis po puszczeniu palca. */

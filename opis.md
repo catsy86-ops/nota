@@ -14,7 +14,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 | Dane, synchronizacja i kopie | [`docs/opis/dane.md`](docs/opis/dane.md) | 30 |
 | Powłoka, Ustawienia i telefon | [`docs/opis/powloka.md`](docs/opis/powloka.md) | 35 |
 | Wygląd i ruch | [`docs/opis/wyglad.md`](docs/opis/wyglad.md) | 60 |
-| Wspólne | [`docs/opis/wspolne.md`](docs/opis/wspolne.md) | 27 |
+| Wspólne | [`docs/opis/wspolne.md`](docs/opis/wspolne.md) | 28 |
 | Jakość, architektura i testy | [`docs/opis/jakosc.md`](docs/opis/jakosc.md) | 71 |
 
 ## Rozdziały
@@ -508,6 +508,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Wspólne — plan mobile 2026-10-28 (fala 1, zamknięta)
 - Wspólne — plan mobile fala 2 (wizualizacja), stan 2026-10-28
 - Wspólne — ekran nie gaśnie przy treningu i kalkulatorach (Q3.1, 2026-11-25)
+- Okna z nakładką bez przeliczania całej strony (2026-12-07)
 
 ### Jakość, architektura i testy — [`docs/opis/jakosc.md`](docs/opis/jakosc.md)
 

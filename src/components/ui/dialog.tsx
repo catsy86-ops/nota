@@ -1,4 +1,5 @@
 import { BottomSheetMarker } from "@/lib/bottomSheets";
+import { useModalOpenMark } from "@/hooks/useModalOpenMark";
 import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
@@ -18,16 +19,19 @@ const DialogClose = DialogPrimitive.Close;
 const DialogOverlay = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Overlay>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Overlay>
->(({ className, ...props }, ref) => (
-  <DialogPrimitive.Overlay
-    ref={ref}
-    className={cn(
-      "fixed inset-0 z-modal bg-foreground/30 dark:bg-black/60", OVERLAY_FADE,
-      className,
-    )}
-    {...props}
-  />
-));
+>(({ className, ...props }, ref) => {
+  useModalOpenMark();
+  return (
+    <DialogPrimitive.Overlay
+      ref={ref}
+      className={cn(
+        "fixed inset-0 z-modal bg-foreground/30 dark:bg-black/60", OVERLAY_FADE,
+        className,
+      )}
+      {...props}
+    />
+  );
+});
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
 /** Klik w dymek (Cofnij, przypomnienie) nie jest „poza oknem” — nie zamyka edytora. */

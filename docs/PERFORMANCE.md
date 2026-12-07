@@ -37,6 +37,7 @@ To przybliżenie telefonu średniej klasy, nie pomiar na urządzeniu — liczby 
 | 2026-11-11 | to samo, **po B5.3 (`<Activity>`)** | + StudyView | 514 ms | 216 ms | 1446 ms (otwarcie) |
 | 2026-12-07 | to samo, po planie „Praca w pracy” | wip 0ff29839 | 620 ms | 248 ms | 1361 ms (otwarcie) |
 | 2026-12-07 | to samo, okno dziennika budowy montowane leniwie | + SiteCardDialog | 655 ms | 248 ms | 1321 ms (otwarcie) |
+| 2026-12-07 | to samo, `html.modal-open body` (bez dziedziczonych zmian na body) | + features.css | ~510 ms (ślad: 700 → 510) | — | — |
 
 Szczegóły (mediana z 5 sesji, ms): przełączenie na Dziennik 570 → 203, z Nauki na Dziennik 619 → 192, na Budowę 172 → 125, na Naukę 159 → 114;
 pierwsze zapytanie w palecie 451 → 445; pamięć po sesji 39 → 32 MB; otwarcie Dziennika do pierwszego wpisu ok. 3,0 s (rozruch aplikacji z 3000
@@ -54,9 +55,13 @@ Karta budowy (620 ms, cel 300): profil (`scripts/profile-praca.mjs … karta` na
 w kodzie przeglądarki — przeliczenie stylów i układu przy `focus` i przy otwarciu modalnego okna nad Dziennikiem z ~4,9 tys. węzłów; JS
 aplikacji to ~0,4 s. Zbędna praca w JS usunięta: okno „Dziennik budowy (PDF)” składało cały dziennik (`buildSiteDiary`) przy każdym
 otwarciu karty — teraz montuje się przy pierwszym otwarciu, a `siteDiary.ts` ma jeden `Intl.DateTimeFormat` na moduł. Zysk w czasie karty
-jest w szumie pomiaru (620 → 655 ms). Dalsza droga to mniej DOM pod oknem (np. `content-visibility` lub odmontowanie osi pod kartą),
-co zmienia zachowanie `<Activity>` — do decyzji, nie zrobione. Skrypt `measure-praca.mjs` czeka teraz, aż karta się zamknie (pod
-dławieniem zamknięcie trwało czasem > 0,5 s i stuknięcie w zakładkę trafiało w okno).
+jest w szumie pomiaru (620 → 655 ms). Ślad ze stosami (2026-12-07, później) pokazał, że w obsłudze kliknięcia Radix wymusza przeliczenie stylu dwa razy: `Presence.getAnimationName`
+(~90 ms) i `FocusScope.focusFirst → focus()` (~170 ms stylu ~2,4 tys. elementów + ~45 ms układu). Tyle elementów, bo przy otwarciu zmieniają się
+dwie dziedziczone wartości na `body`: `pointer-events: none` (DismissableLayer) i zmienna `--removed-body-scroll-bar-size` (blokada przewijania)
+— każda to ~55–100 ms przeliczenia całej strony. Reguła `html.modal-open body { pointer-events: auto !important; --removed-body-scroll-bar-size: 0px !important }`
+z klasą ustawianą przez nakładkę (`useModalOpenMark`) trzyma obie wartości bez zmian: karta 700 → ~510 ms (5 sesji). Próba z `body:has(> nakładka)`
+była wolniejsza (900–1480 ms) — `:has` na `body` przeliczało całą stronę. Ukrycie osi Dziennika nic nie daje. Do celu 300 ms brakuje ~200 ms:
+JS renderu karty (~200 ms) i styl jej ~520 elementów.
 
 ### Wnioski dla Fazy 5 (2026-11-11)
 

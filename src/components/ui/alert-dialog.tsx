@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useModalOpenMark } from "@/hooks/useModalOpenMark";
 import * as AlertDialogPrimitive from "@radix-ui/react-alert-dialog";
 
 import { OVERLAY_FADE } from "./overlay-motion";
@@ -15,16 +16,19 @@ const AlertDialogPortal = AlertDialogPrimitive.Portal;
 const AlertDialogOverlay = React.forwardRef<
   React.ElementRef<typeof AlertDialogPrimitive.Overlay>,
   React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Overlay>
->(({ className, ...props }, ref) => (
-  <AlertDialogPrimitive.Overlay
-    className={cn(
-      "fixed inset-0 z-modal bg-black/80", OVERLAY_FADE,
-      className,
-    )}
-    {...props}
-    ref={ref}
-  />
-));
+>(({ className, ...props }, ref) => {
+  useModalOpenMark();
+  return (
+    <AlertDialogPrimitive.Overlay
+      className={cn(
+        "fixed inset-0 z-modal bg-black/80", OVERLAY_FADE,
+        className,
+      )}
+      {...props}
+      ref={ref}
+    />
+  );
+});
 AlertDialogOverlay.displayName = AlertDialogPrimitive.Overlay.displayName;
 
 // Ruch jak w `dialog.tsx`: wejście 220 ms ease-out-quint, wyjście 150 ms, skala 0.97.

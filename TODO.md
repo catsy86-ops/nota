@@ -44,7 +44,7 @@ Otwarte pytania i zadania odłożone na później. Źródło: plan Praca (`docs-
 - [x] **Skarbiec K6.3** (szyfrowane pliki) — zrobione 2026-12-04 (`e8fd645c`), warunek 30 dni uchylony przez właściciela.
 - [x] **DL-2:** rozstrzygnięte 2026-11-29 — nie, Etap 3 Długów (wspólne wydatki) wypada.
 - [ ] Wyjaśnić, co znaczyło „my.3 ok” (zapytanie bez odpowiedzi).
-- [x] **Faza 5 i B6 Pracy na budowie** — rozstrzygnięte 2026-12-07 na liczbach z emulacji (`docs/PERFORMANCE.md`: B0.2 w laboratorium, powtórka Pracy, 3.5 w `docs/opis/jakosc.md`): B5.2, B5.3, B5.5 (miniatury), B5.6 i B6 (`customPrefill.ts`) zrobione, B5.1 i B5.4 odrzucone. Otwarte: karta budowy 620 ms przy celu 300 ms — czas idzie w przeliczenie stylów ~2,4 tys. elementów przy otwarciu okna (karta ma 518; ukrycie Dziennika nie pomaga) i w JS kliknięcia (~420 ms w zdarzeniu); do zbadania później. B0.3 (tydzień obserwacji) zostaje dla właściciela.
+- [x] **Faza 5 i B6 Pracy na budowie** — rozstrzygnięte 2026-12-07 na liczbach z emulacji (`docs/PERFORMANCE.md`: B0.2 w laboratorium, powtórka Pracy, 3.5 w `docs/opis/jakosc.md`): B5.2, B5.3, B5.5 (miniatury), B5.6 i B6 (`customPrefill.ts`) zrobione, B5.1 i B5.4 odrzucone. Karta budowy: 700 → ~510 ms (`html.modal-open body`, 2026-12-07); do celu 300 ms brakuje JS renderu karty i stylu jej ~520 elementów (`docs/PERFORMANCE.md`). B0.3 (tydzień obserwacji) zostaje dla właściciela.
 
 ### Do zrobienia przez właściciela
 - [x] **A4.7 / A5.5:** Stryker (79,81% → 89,98%, `docs/opis/jakosc.md`) i `knip` zrobione (2026-12-01/02).
