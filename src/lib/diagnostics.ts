@@ -67,6 +67,8 @@ export type SecurityEventKind =
   | "vault-late-write-recovered"
   /** K6.2: jawna lista blobów plików notatki uzupełniona z manifestu (ktoś ją wyczyścił albo zgubił) — szczegół = sam identyfikator. */
   | "vault-blobs-restored"
+  /** Przegląd K8 (L): blokada wymuszona obcym nagłówkiem zgubiła niezapisane zmiany — szczegół = sama liczba notatek. */
+  | "vault-lost-edits"
   | "rejected-peer-blob"
   | "rejected-share-link"
   | "rejected-import"

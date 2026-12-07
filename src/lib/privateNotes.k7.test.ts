@@ -14,6 +14,8 @@ import { SKARBIEC } from "@/lib/storage/names";
 import { createVault, importDataKey, randomBytes, retiredMapKey, wrapRetired, type VaultMeta } from "@/lib/vault";
 import { VaultUnreadableError } from "@/lib/privateNotes";
 import type { Note } from "@/lib/types/note";
+import { clearSecurityForTests, getSecurityEvents } from "@/lib/diagnostics";
+import { toast } from "@/lib/notify";
 
 const IT = 1000;
 const PW = "hasło-do-testów-12345";
@@ -39,7 +41,7 @@ function fresh(store = createYjsStore(`vault-k7-${crypto.randomUUID()}`, createI
 
 const junk = (n: number) => new Map(Array.from({ length: n }, (_, i) => [`retired:9:śmieć${i}`, { zły: i }] as [string, unknown]));
 
-beforeEach(() => { localStorage.clear(); });
+beforeEach(() => { localStorage.clear(); clearSecurityForTests(); });
 
 describe("K7 — styki etapów skarbca", () => {
   it("M-1: śmieci w łańcuchu nie kasują wpisów przy resecie kodem — w dokumencie i w kopii lokalnej", async () => {
@@ -215,6 +217,7 @@ describe("K7 — styki etapów skarbca", () => {
   }, 20_000);
 
   it("poprawki M-2: zapis rozpoczęty starym kluczem nie trafia do dokumentu po zmianie nagłówka", async () => {
+    const warn = vi.spyOn(toast, "warning");
     const d = fresh();
     await d.pn.setup(PW);
     const versions = createVersionsStore(`vault.k7.slow.${crypto.randomUUID()}.`);
@@ -226,6 +229,9 @@ describe("K7 — styki etapów skarbca", () => {
     await d.pn.changePassword(PW, PW2);
     await new Promise((r) => setTimeout(r, 150));
     expect(slow.isUnlocked()).toBe(false);
+    // Przegląd K8 (L): utrata nie jest cicha — wpis w dzienniku bezpieczeństwa (sama liczba) i komunikat.
+    expect(getSecurityEvents().some((e) => e.kind === "vault-lost-edits" && e.detail === "1")).toBe(true);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("1 niezapisana zmiana przepadła"), expect.anything());
     const check = d.make();
     await check.unlock(PW2);
     expect(check.isUndecryptable(id)).toBe(false);
@@ -241,6 +247,7 @@ describe("K7 — styki etapów skarbca", () => {
     const id = (await slow.createNote(BASE))!;
     d.store.patchNote(id, { content: "edycja przed blokadą" });
     await slow.lock();
+    expect(getSecurityEvents().some((e) => e.kind === "vault-lost-edits")).toBe(false);
     const check = d.make();
     await check.unlock(PW);
     expect(check.isUndecryptable(id)).toBe(false);

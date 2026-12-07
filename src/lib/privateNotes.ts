@@ -1063,6 +1063,16 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     emit();
     await new Promise((r) => setTimeout(r, 40));
     try { await flush(); } catch (err) { logDiag("error", "privateNotes", "flush before lock failed", err); }
+    // Przegląd K8 (L): blokada wymuszona obcym nagłówkiem (hasło zmienione na innym urządzeniu) — stary klucz nie może
+    // już zapisać, a tekstu jawnego po blokadzie nie trzymamy. Utrata nie może być cicha: dziennik i komunikat.
+    const lost = [...cache.values()].filter((e) => e.dirty).length;
+    if (lost > 0) {
+      logSecurity("vault-lost-edits", `${lost}`);
+      toast.warning(`Skarbiec zablokowany — ${lost} ${pluralPl(lost, ["niezapisana zmiana przepadła", "niezapisane zmiany przepadły", "niezapisanych zmian przepadło"])}`, {
+        description: "Hasło skarbca zmieniono na innym urządzeniu. Odblokuj nowym hasłem i wpisz zmiany jeszcze raz.",
+        duration: 15000,
+      });
+    }
     key = null;
     locking = false;
     cache.clear();

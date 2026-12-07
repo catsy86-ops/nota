@@ -12,6 +12,7 @@ export const SECURITY_KIND_TEXT: Record<SecurityEventKind, string> = {
   "vault-retired-rejected": "Odrzucony wpis starych kluczy skarbca",
   "vault-late-write-recovered": "Notatka prywatna odczytana starym hasłem",
   "vault-blobs-restored": "Uzupełniono listę plików notatki prywatnej",
+  "vault-lost-edits": "Blokada skarbca po zmianie hasła na innym urządzeniu — przepadły niezapisane zmiany",
   "rejected-peer-blob": "Odrzucony plik od innego urządzenia",
   "rejected-share-link": "Odrzucony link udostępnienia",
   "rejected-import": "Odrzucony plik importu",
