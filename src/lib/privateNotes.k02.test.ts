@@ -69,14 +69,15 @@ describe("C-14: pole z przyszłości w treści notatki prywatnej", () => {
     expect(await read(id!)).toMatchObject({ title: "Tytuł (kopia)", ...FUTURE });
   });
 
-  it("przeżywa zdjęcie blokady i ponowną blokadę — poza projekcją `Note`, znane pola mają pierwszeństwo", async () => {
+  it("przeżywa zdjęcie blokady i ponowną blokadę — w `Note` jako napis, znane pola mają pierwszeństwo", async () => {
     const { store, pn, read } = await withFuture(FUTURE);
     await pn.unlock(PW);
     expect(await pn.removeLock("n1")).toBe(true);
     const note = store.projectNotes().find((n) => n.id === "n1")!;
     expect(note).toMatchObject({ content: "Treść" });
     expect(note).not.toHaveProperty("futureField");
-    expect(note).not.toHaveProperty("futureContent");
+    // Decyzja 2026-12-07: `futureContent` jest w `Note` jako nieprzeczytany napis (przeżywa kopię i duplikat).
+    expect(typeof note.futureContent).toBe("string");
     expect(JSON.parse(store.getFutureContent("n1")!)).toEqual(FUTURE);
     store.patchNote("n1", { title: "Nowy tytuł" });
     expect((await pn.lockNote("n1")).ok).toBe(true);

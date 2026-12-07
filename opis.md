@@ -11,7 +11,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 | Kalendarz i Grafik | [`docs/opis/kalendarz-grafik.md`](docs/opis/kalendarz-grafik.md) | 12 |
 | Praca | [`docs/opis/praca.md`](docs/opis/praca.md) | 100 |
 | Osobiste: Ćwiczenia, Długi, Skarbiec | [`docs/opis/osobiste.md`](docs/opis/osobiste.md) | 46 |
-| Dane, synchronizacja i kopie | [`docs/opis/dane.md`](docs/opis/dane.md) | 29 |
+| Dane, synchronizacja i kopie | [`docs/opis/dane.md`](docs/opis/dane.md) | 30 |
 | Powłoka, Ustawienia i telefon | [`docs/opis/powloka.md`](docs/opis/powloka.md) | 35 |
 | Wygląd i ruch | [`docs/opis/wyglad.md`](docs/opis/wyglad.md) | 60 |
 | Wspólne | [`docs/opis/wspolne.md`](docs/opis/wspolne.md) | 27 |
@@ -363,6 +363,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Dane — rejestr kluczy `localStorage`, nazwy kluczy i lista kopii z rejestru (D6.1, D6.2, D6.5, 2026-11-23)
 - Kopia zapasowa — uwagi przed przywróceniem i sekcja Waga (Z-18.2 audytu 2, 2026-11-26)
 - Dane — mapa `bodyMeasures` i sekcja kopii „Obwody” (C3.4, 2026-11-26)
+- Dane — pole `futureContent` w notatce (decyzja „Dodaj”, 2026-12-07)
 
 ### Powłoka, Ustawienia i telefon — [`docs/opis/powloka.md`](docs/opis/powloka.md)
 

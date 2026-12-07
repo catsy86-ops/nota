@@ -43,6 +43,8 @@ Pola dodane bez zmiany `SCHEMA_VERSION` (starszy klient je przeżywa albo gubi b
 | Plik synchronizacji (`yjsFileSync.ts`) | `version` | 1–2 | nowsza — odmowa, starsza — wczytanie |
 | Paczka budowy (`study/sitePackage.ts`) | `version` | 1 | nowsza — odmowa, starsza — wczytanie |
 
+**Pole `Note.futureContent` (2026-12-07).** Klucz `futureContent` w `Y.Map` notatki istnieje od K0 cz. 2 (2026-11-20); teraz jest też w projekcji `Note`, w kopii JSON i w schemacie importu (`noteSchema`, napis ≤ 64 KB). Bez podniesienia `SCHEMA_VERSION`: starszy klient nie traci więcej niż dotąd (gubił pole przy `upsertNote` i imporcie także przed zmianą), a w kopii JSON nieznane pole notatki pomija. Nowy klient czyta kopie bez pola jak wcześniej.
+
 ## Decyzje właściciela (2026-11-23)
 
 - **MG-1:** kopie zapasowe wczytywane bezterminowo; migracje dokumentu usuwane po 12 miesiącach (`D7.3`, każda osobnym commitem ze wzorcem).

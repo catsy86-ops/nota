@@ -113,6 +113,12 @@ export interface Note {
    * i kopia wiedziały, co przenieść. Niezaufane: o kasowaniu decyduje manifest w szyfrogramie (`vaultBlobGc.ts`).
    */
   vaultBlobs?: string[];
+  /**
+   * Pola treści z nowszej wersji aplikacji (JSON obiektu), które przyszły w szyfrogramie i zostały po zdjęciu blokady
+   * (K0 cz. 2, decyzja 2026-12-07). Tylko przy jawnej notatce; nieczytane przez UI, wracają do treści przy ponownej
+   * blokadzie. W `Note`, żeby przeżyły nadpisanie (`upsertNote`), duplikat i kopię JSON z importem.
+   */
+  futureContent?: string;
   folderId: string | null;
   order: number;
   createdAt: number;

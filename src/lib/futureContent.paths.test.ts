@@ -3,7 +3,7 @@ import { createYjsStore } from "@/lib/yjsStore";
 import type { Note } from "@/lib/types/note";
 
 // Które ścieżki zapisu zachowują klucz `futureContent` (pola treści z nowszej wersji po zdjęciu blokady).
-// Testy opisują OBECNE zachowanie; „gubi … (do decyzji)” = ścieżka traci pole.
+// Decyzja 2026-12-07: pole jest w `Note`, więc przeżywa każdą ścieżkę — także nadpisanie, duplikat i kopię JSON.
 
 const FUTURE = JSON.stringify({ futureField: { a: [1, 2] } });
 
@@ -33,36 +33,41 @@ describe("futureContent — ścieżki zapisu", () => {
     expect(store.getFutureContent("n1")).toBe(FUTURE);
   });
 
-  it("upsertNote gubi futureContent (do decyzji)", () => {
+  it("upsertNote zachowuje futureContent", () => {
     const store = withFuture();
     const n = store.projectNotes().find((x) => x.id === "n1")!;
     store.upsertNote({ ...n, title: "Nadpisany" });
-    expect(store.getFutureContent("n1")).toBeNull();
+    expect(store.getFutureContent("n1")).toBe(FUTURE);
   });
 
-  it("projekcja Note nie niesie futureContent", () => {
+  it("projekcja Note niesie futureContent jako nieprzeczytany napis", () => {
     const store = withFuture();
     const n = store.projectNotes().find((x) => x.id === "n1")!;
-    expect(JSON.stringify(n)).not.toContain("futureField");
+    expect(n.futureContent).toBe(FUTURE);
   });
 
-  it("duplikat (useNotes.duplicateNote: projekcja + upsertNote) gubi futureContent w kopii (do decyzji)", () => {
+  it("duplikat (useNotes.duplicateNote: projekcja + upsertNote) kopiuje futureContent", () => {
     const store = withFuture();
     const n = store.projectNotes().find((x) => x.id === "n1")!;
     store.upsertNote({ ...n, id: "kopia", title: "Tytuł (kopia)" });
-    expect(store.getFutureContent("kopia")).toBeNull();
-    expect(store.getFutureContent("n1")).toBe(FUTURE); // oryginał bez zmian
+    expect(store.getFutureContent("kopia")).toBe(FUTURE);
+    expect(store.getFutureContent("n1")).toBe(FUTURE);
   });
 
-  it("kopia zapasowa JSON (projectNotes → replaceAll) gubi futureContent (do decyzji)", () => {
+  it("kopia zapasowa JSON (projectNotes → replaceAll) zachowuje futureContent", () => {
     const store = withFuture();
     const backupNotes = JSON.parse(JSON.stringify(store.projectNotes())) as Note[];
     const target = createYjsStore(`fc-${crypto.randomUUID()}`);
     target.replaceAll(backupNotes, [], [], []);
-    expect(target.getFutureContent("n1")).toBeNull();
-    // replaceAll w tym samym dokumencie też odbudowuje notatki z projekcji
+    expect(target.getFutureContent("n1")).toBe(FUTURE);
     store.replaceAll(backupNotes, [], [], []);
-    expect(store.getFutureContent("n1")).toBeNull();
+    expect(store.getFutureContent("n1")).toBe(FUTURE);
+  });
+
+  it("ponad 64 KB — nie trafia do dokumentu (notatkę prywatną sprawdza test ponownej blokady)", () => {
+    const store = createYjsStore(`fc-${crypto.randomUUID()}`);
+    store.upsertNote(makeNote({ id: "big", futureContent: "x".repeat(64 * 1024 + 1) }));
+    expect(store.getFutureContent("big")).toBeNull();
   });
 
   it("kopia dzienna / synchronizacja (cały Y.Doc: encodeSyncState → mergeSyncState) zachowuje futureContent", () => {

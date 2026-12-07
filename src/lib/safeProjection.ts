@@ -28,6 +28,8 @@ export const REMOTE_LIMITS = {
   checklistText: 20_000,
   id: 200,
   vault: 5_000_000,
+  /** `futureContent` — ten sam limit co nieznane pola treści w `parseContent` (64 KB). */
+  futureContent: 64 * 1024,
 } as const;
 
 export function safeString(v: unknown, fallback = "", max = Infinity): string {

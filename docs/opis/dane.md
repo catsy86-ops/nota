@@ -947,3 +947,17 @@ Z-15.5, 2026-11-18 — commit po tym wpisie.
 - **Co.** Mapa `vault` ma obok `meta` klucze `retired:<epoch>:<fp>` — stare klucze danych opakowane bieżącym (opis w `docs/opis/osobiste.md`, „łańcuch wycofanych kluczy” i „odzysk notatek zapisanych starym hasłem”). Pełna kopia JSON ma opcjonalne pole `vaultRetired` (klucz mapy → wpis) obok `vault`.
 - **Zgodność.** Bez zmiany `SCHEMA_VERSION` ani wersji koperty: starszy klient nie czyta `retired:*` (jego `rekeyVault` pisze tylko `meta` i szyfrogramy), a nieznane pole kopii pomija. Przy jego zmianie hasła wpisy stają się nieodpakowywalne i nowy klient je sprząta. Wpisy z dokumentu i z pliku są niezaufane: `parseRetired` (kształt, długości, klucz mapy, odcisk) i odpakowanie bieżącym kluczem.
 - **Testy.** `src/lib/vault.retired.test.ts`, `src/lib/privateNotes.k2.test.ts`, `src/lib/privateNotes.k3.test.ts`.
+
+## Dane — pole `futureContent` w notatce (decyzja „Dodaj”, 2026-12-07)
+
+**Co robi.** Notatka prywatna zapisana w nowszej wersji aplikacji może mieć w szyfrogramie pola treści, których ta wersja nie zna. Po zdjęciu blokady zostają one przy jawnej notatce i wracają do szyfrogramu przy ponownej blokadzie. Teraz przeżywają też nadpisanie notatki, duplikat oraz kopię JSON z ponownym importem — wcześniej te ścieżki je gubiły.
+
+**Gdzie jest.** `src/lib/types/note.ts` (`Note.futureContent`), `src/lib/yjs/codec.ts` (`yNoteFromPlain`, `plainFromYNote`, klucz `FUTURE_CONTENT_KEY`), `src/lib/safeProjection.ts` (`LIM.futureContent` = 64 KB), `src/lib/noteSchema.ts` (import kopii).
+
+**Jak działa.** Wartość to nieprzeczytany napis JSON. Zapis do dokumentu tylko przy jawnej notatce i w limicie; przy notatce prywatnej pola są w szyfrogramie (`lockNote` je wmieszuje i usuwa klucz). `patchNote` go nie zmienia — nie ma go w `NOTE_SCALAR_FIELDS`. Wyszukiwarka, link udostępniania i eksport Markdown biorą tylko wymienione pola, więc pole nie trafia do interfejsu.
+
+**Ograniczenia.** Starsza wersja aplikacji gubi pole przy nadpisaniu i imporcie, jak przed zmianą — dlatego bez podniesienia `SCHEMA_VERSION` (`docs/dane-wersje.md`). Duplikat kopiuje pole razem z treścią.
+
+**Testy.** `src/lib/futureContent.paths.test.ts` (wszystkie ścieżki, limit 64 KB), `src/lib/privateNotes.k02.test.ts`.
+
+**Commit.** COMMIT_TBD, 2026-12-07.

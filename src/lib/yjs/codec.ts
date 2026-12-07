@@ -281,6 +281,8 @@ export function yNoteFromPlain(note: Note): YNote {
   if (note.attachments?.length && !locked) y.set("attachments", normalizeAttachments(note.attachments));
   // Właściwości nie idą do notatki prywatnej — nie ma ich w szyfrogramie, więc nie wyciekają jawnie.
   if (!locked && note.props && Object.keys(note.props).length) y.set("props", yPropsFromPlain(note.props));
+  // Pola z nowszej wersji po zdjęciu blokady — tylko jawnie i w limicie; przy blokadzie są w szyfrogramie.
+  if (!locked && note.futureContent && note.futureContent.length <= LIM.futureContent) y.set(FUTURE_CONTENT_KEY, note.futureContent);
   y.set("createdAt", note.createdAt);
   y.set("updatedAt", note.updatedAt);
   return y;
@@ -347,8 +349,10 @@ export function plainFromYNote(id: string, y: YNote): Note {
   const labels = y.get("labels");
   const aliases = y.get("aliases");
   const props = plainPropsFromY(y.get("props"));
+  const future = y.get(FUTURE_CONTENT_KEY);
   return {
     ...common,
+    ...(typeof future === "string" && future && future.length <= LIM.futureContent ? { futureContent: future } : {}),
     ...(Object.keys(props).length ? { props } : {}),
     title: safeString(y.get("title"), "", LIM.title),
     content: content instanceof Y.Text ? content.toString() : safeString(content),

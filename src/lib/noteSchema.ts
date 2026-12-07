@@ -66,6 +66,7 @@ export const noteSchema = z.object({
   // Notatka prywatna: tylko szyfrogram (jawne pola są puste). Format sprawdza `yjsStore` przy zapisie.
   locked: z.catch(z.optional(z.literal(true)), undefined),
   vault: z.catch(z.optional(z.string().check(z.maxLength(5_000_000))), undefined),
+  futureContent: z.catch(z.optional(z.string().check(z.maxLength(64 * 1024))), undefined),
   // K6.2: bloby plików skarbca; zły wpis pomijany, pusta lista = brak pola.
   vaultBlobs: z.optional(z.pipe(z.unknown(), z.transform((v) => { const r = cleanVaultBlobs(v); return r.length ? r : undefined; }))),
   folderId: z.catch(z.nullable(z.string()), null),
