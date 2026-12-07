@@ -928,7 +928,7 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 - **Ograniczenia i pułapki.** Wyniki pomiaru są z jednego przebiegu aplikacji (pamięć, bez zapisu). Czas zakładki liczony jest od efektu po renderze, więc nie obejmuje samego renderu. Zaznaczone „Wyzeruj” kasuje tylko licznik użycia.
 - **Testy.** `src/lib/study/usage.test.ts`, `src/components/settings/StudyUsageStats.test.tsx`, `src/lib/study/perf.test.ts`, `src/lib/diagnostics.test.ts`. Seed sprawdzono przez `cleanDump` (3 000 wpisów, 40 budów).
 - **Raport na tydzień W0.3 (2026-12-07).** `USAGE_FEATURES` w `usage.ts` to lista znanych nazw z polskimi etykietami (`usageLabel`). Ekran pokazuje pod listą „Jeszcze nieużyte: …” (`unusedFeatures`), a raport — wiersz `0x: …`, bo miarą tygodnia jest „żadna codzienna funkcja nie ma zera”. Przycisk „Wyślij raport” udostępnia tekst (albo kopiuje do schowka) — do wklejenia w `docs/praca-mapa-funkcji.md`. Nowa nazwa: `jak-ostatnio` (pigułka „Jak ostatnio” we wpisie, W1.4). Strażnik w `usage.test.ts` sprawdza, że każda nazwa z `trackUse("…")` w `src` jest na liście (nazwy zakładek `zakladka-*` są składane, więc dopisane ręcznie).
-- **Commit.** Pierwsza wersja 2026-11-10; liczniki sześciu okien i Przewodnika 2026-12-05; raport z zerami i „Wyślij raport” COMMIT_TBD, 2026-12-07.
+- **Commit.** Pierwsza wersja 2026-11-10; liczniki sześciu okien i Przewodnika 2026-12-05; raport z zerami i „Wyślij raport” `81a020bc`, 2026-12-07.
 
 ## Praca: status zdjęć budowy w karcie (B1.7, plan Pracy na budowie 2026-11-10)
 
@@ -1840,7 +1840,7 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Testy.** `src/lib/study/dataStatus.test.ts`, `e2e/site-home.spec.ts` („linia stanu danych…”).
 
-**Commit.** `9b3e721b`, 2026-12-06; miejsce pod kaflami — COMMIT_TBD, 2026-12-07.
+**Commit.** `9b3e721b`, 2026-12-06; miejsce pod kaflami — `81a020bc`, 2026-12-07.
 
 ## Praca — drobne usprawnienia Q1–Q4 (Faza 4 planu „Praca w pracy”, 2026-12-06)
 
