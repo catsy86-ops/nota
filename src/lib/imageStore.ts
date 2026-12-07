@@ -393,6 +393,27 @@ export function createImageStore(dbName: string) {
     }));
   }
 
+  /** Miniatura z bazy albo zrobiona teraz z oryginału i zapisana (`false` = za mały obraz albo się nie da; `null` = brak). */
+  async function ensureThumb(hash: string): Promise<Blob | false | null> {
+    const stored = await idbGet<Blob | false>(hash, thumbDb).catch(() => undefined);
+    if (stored !== undefined) return stored;
+    const rec = await getRecord(hash);
+    if (!rec) return null;
+    const { makeThumbBlob } = await import("./imageThumb");
+    const thumb = (await makeThumbBlob(rec.bytes, rec.type).catch(() => null)) ?? false;
+    await idbSet(hash, thumb, thumbDb).catch(() => undefined);
+    return thumb;
+  }
+
+  /**
+   * B0.2 w laboratorium: miniatura od razu po zapisie zdjęcia (kolejka w tle), a nie przy pierwszym pokazaniu —
+   * 300 nowych zdjęć dawało 1,8 s pierwszego wejścia do Dziennika przy CPU ×4. Błąd nic nie psuje: miniatura
+   * powstanie przy pokazaniu, jak dawniej.
+   */
+  async function warmThumb(hash: string): Promise<void> {
+    await ensureThumb(hash).catch(() => undefined);
+  }
+
   /**
    * Adres miniatury (do siatek, pasków, list). Pierwszy raz tworzy ją z oryginału i zapisuje obok (`false` = obraz za
    * mały albo się nie da — wtedy zawsze oryginał). Odczyt miniatury nie dotyka pełnych bajtów, więc lista kilkudziesięciu
@@ -406,14 +427,7 @@ export function createImageStore(dbName: string) {
     if (!pending) {
       pending = (async () => {
         try {
-          let thumb = await idbGet<Blob | false>(hash, thumbDb).catch(() => undefined);
-          if (thumb === undefined) {
-            const rec = await getRecord(hash);
-            if (!rec) return null;
-            const { makeThumbBlob } = await import("./imageThumb");
-            thumb = (await makeThumbBlob(rec.bytes, rec.type).catch(() => null)) ?? false;
-            await idbSet(hash, thumb, thumbDb).catch(() => undefined);
-          }
+          const thumb = await ensureThumb(hash);
           if (!thumb) return null;
           const url = URL.createObjectURL(thumb);
           urls.set(key, { url, refs: 0 });
@@ -445,7 +459,7 @@ export function createImageStore(dbName: string) {
 
   return {
     load, has, putBytes, putDataUrl, putBlob, ingest, get: getRecord, getDataUrl, resolve,
-    acquireUrl, releaseUrl, acquireThumbUrl, releaseThumbUrl, onAdded, collectGarbage, unusedFiles, totalBytes, touch, resetForTests,
+    acquireUrl, releaseUrl, acquireThumbUrl, releaseThumbUrl, warmThumb, onAdded, collectGarbage, unusedFiles, totalBytes, touch, resetForTests,
   };
 }
 

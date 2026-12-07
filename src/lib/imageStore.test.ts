@@ -123,6 +123,19 @@ describe("niezaufane dane obrazu (A03/A04)", () => {
     expect(await store.acquireThumbUrl("a".repeat(64))).toBeNull(); // brak obrazu
   });
 
+  it("warmThumb robi miniaturę z góry — pokazanie już jej nie tworzy; brak obrazu nie rzuca", async () => {
+    const thumbMod = await import("./imageThumb");
+    const make = vi.spyOn(thumbMod, "makeThumbBlob");
+    const ref = await store.putDataUrl(PNG);
+    await store.warmThumb(ref);
+    expect(make).toHaveBeenCalledTimes(1);
+    await store.acquireThumbUrl(ref);
+    store.releaseThumbUrl(ref);
+    expect(make).toHaveBeenCalledTimes(1);
+    await expect(store.warmThumb("b".repeat(64))).resolves.toBeUndefined();
+    make.mockRestore();
+  });
+
   it("miniatura: GC kasuje ją razem z oryginałem", async () => {
     const ref = await store.putDataUrl(PNG);
     await store.acquireThumbUrl(ref);

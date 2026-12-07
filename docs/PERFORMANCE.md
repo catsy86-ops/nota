@@ -71,3 +71,18 @@ z Workerem najdłuższe zadanie to 0,3–0,7 s.
 
 Wniosek sprzed zmiany siatki: pierwsze zapytanie to głównie zdjęcie 3000 kart z siatki (ekran startowy pokazuje wszystkie notatki) — w obu trybach. Worker nie
 skraca interakcji; realny zysk dałaby wirtualizacja lub stronicowanie siatki (ADR-7). Liczby z dwóch sesji, rozrzut duży — do porównań przed/po.
+
+## B0.2 w laboratorium (2026-12-07)
+
+`PERF=1 npx playwright test e2e/phone-lab.spec.ts --project=pixel-7` — emulacja Pixel 7, CPU ×4, czas liczony w stronie (od stuknięcia do dwóch klatek, bez lokatorów). Zmienne: `PHOTOS` (domyślnie 300), `CPU_RATE`, `GLOVE` (próg celu dotyku, 44), `PROFILE=plik.cpuprofile` (profil pierwszego wejścia do Dziennika; czytelny na buildzie `npx vite build --minify false`).
+
+| Pomiar | Wynik |
+|---|---|
+| Cele dotyku < 44 px (Budowa, Dziennik, karta budowy) | 0 — wszystkie mają równo 44 px (`coarse:min-h-11`), bez zapasu; „Usuń etap” obok wiersza etapu ma „Cofnij” |
+| Tryb samolotowy: brak, zdjęcie, początek dnia → zamknięcie → ponowne otwarcie | zapisane (test przechodzi) |
+| 1 zdjęcie: karta / Dziennik (pierwsze, kolejne) | 295 ms / 237 ms, ~23 ms |
+| 300 zdjęć **przed**: karta / Dziennik (pierwsze, kolejne) | 454–523 ms / 1 763–6 693 ms, ~190 ms |
+| 300 zdjęć **po** miniaturach w tle: karta / Dziennik (pierwsze, kolejne) | 592–610 ms / 26–177 ms, ~175 ms |
+
+Przyczyna 1,8–6,7 s: miniatury (B5.5) powstawały leniwie przy pierwszym pokazaniu — profil: `makeThumbBlob` ~1,1 s JS + oczekiwanie na IndexedDB i dekodowanie. Od 2026-12-07 kolejka zdjęć robi miniaturę zaraz po zapisie, osobnym łańcuchem (`imageStore.warmThumb`, `photoQueue.ts`), więc nie opóźnia zapisu kolejnego zdjęcia. Koszt: karta budowy ~+100 ms w tym scenariuszu (A/B trzykrotnie; prawdopodobnie dekodowanie gotowych miniatur w ukrytym Dzienniku) — cel karty 300 ms i tak nie był spełniony (503 ms od 11.11). Rękawic, słońca, dyktowania i czujników ten test nie zastępuje — zostają na telefonie.
+

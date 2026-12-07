@@ -40,5 +40,8 @@ Scenariusz „dzień hydraulika”. Wykonaj na prawdziwym telefonie, w zainstalo
 - [ ] 300 zdjęć: czas otwarcia karty i listy zdjęć (subiektywnie: płynnie / ścina).
 - [ ] R4.2: po dniu ze zdjęciami Ustawienia → Diagnostyka → raport: linia `zdjecie-zapis` (mediana, p75). Powyżej ~1500 ms albo „ścina” przy kilku zdjęciach naraz → wdrożyć kolejkę w tle (zapis wpisu bez czekania na zdjęcia).
 
+## Laboratorium (2026-12-07)
+Zmierzone bez telefonu (`e2e/phone-lab.spec.ts`, wyniki w `docs/PERFORMANCE.md`): cele dotyku 44 px, zapis w trybie samolotowym, 300 zdjęć. Na telefonie zostaje: rękawice w praktyce, słońce, dyktowanie, czujniki, powrót sieci z synchronizacją.
+
 ## Wynik
 Wpisz wyniki do `opis/praca.md` (sekcja „QA na telefonie”) i uwagi do R1.3. Problemy blokujące oznacz `#praca-uwagi`.

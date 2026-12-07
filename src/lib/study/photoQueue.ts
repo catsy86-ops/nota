@@ -12,6 +12,7 @@ import { createStore, del as idbDel, entries as idbEntries, get as idbGet, set a
 import { logDiag } from "@/lib/diagnostics";
 import { setSite } from "@/lib/study/store";
 import { attachPhotoEntry, storePhoto, type PhotoEntryResult } from "./photoEntry";
+import { imageStore } from "@/lib/imageStore";
 
 export interface QueuedPhoto {
   file: Blob;
@@ -53,6 +54,8 @@ export function subscribePhotoQueueCount(l: () => void): () => void {
 /** Klucze już przyjęte w tej karcie: ponowienie przy wejściu do Pracy nie bierze ich drugi raz. */
 const taken = new Set<string>();
 let chain: Promise<void> = Promise.resolve();
+/** Miniatury nowych zdjęć — po jednej, poza kolejką zapisu. */
+let thumbs: Promise<void> = Promise.resolve();
 let report: Report = () => {};
 
 /**
@@ -70,12 +73,13 @@ function run(key: string, item: QueuedPhoto, persisted: boolean, resumed: boolea
   taken.add(key);
   bump(1);
   chain = chain.then(async () => {
+    let ref: string | null = null;
     const work = async (): Promise<QueueOutcome | null> => {
       // Druga karta mogła już to zdjęcie dokończyć (obie ponawiają kolejkę przy wejściu do Pracy).
       if (persisted && (await idbGet(key, store()).catch(() => item)) === undefined) return null;
       let outcome: QueueOutcome;
       try {
-        const ref = await storePhoto(item.file);
+        ref = await storePhoto(item.file);
         outcome = ref ? attachPhotoEntry(ref, item.site, { stage: item.stage, caption: item.caption, at: item.at, once: resumed }) : "too-big";
       } catch (err) {
         logDiag("error", "photoQueue", "cannot save photo", err);
@@ -90,6 +94,9 @@ function run(key: string, item: QueuedPhoto, persisted: boolean, resumed: boolea
     const outcome = typeof navigator !== "undefined" && navigator.locks ? await navigator.locks.request(LOCK, work) : await work();
     bump(-1);
     if (outcome) report(outcome, item);
+    // Miniatura w tle, po komunikacie i osobnym łańcuchem — nie opóźnia zapisu następnego zdjęcia z serii, a pierwsze
+    // wejście do Dziennika nie robi ich wszystkich naraz.
+    if (ref) { const r = ref; thumbs = thumbs.then(() => imageStore.warmThumb(r)); }
   });
 }
 
