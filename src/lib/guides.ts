@@ -165,9 +165,15 @@ const slotListeners = new Set<() => void>();
 const setHintSlot = (next: GuideId | null) => { if (hintSlot === next) return; hintSlot = next; slotListeners.forEach((l) => l()); };
 export const getHintSlot = () => hintSlot;
 export function subscribeHintSlot(l: () => void): () => void { slotListeners.add(l); return () => { slotListeners.delete(l); }; }
-/** Zajmuje miejsce dla `id`, gdy jest wolne; zajęte przez inną podpowiedź — nic. */
+/**
+ * Pierwszeństwo przy zajętym miejscu: podpowiedź w oknie leży przed oczami, ta z ekranu pod spodem jest zasłonięta.
+ * Brak wpisu = 0. Wyparta podpowiedź czeka do kolejnego wejścia na swój ekran, jak przy zajętym miejscu.
+ */
+const HINT_PRIORITY: Partial<Record<GuideId, number>> = { "card-segments-hint": 1 };
+const priority = (id: GuideId) => HINT_PRIORITY[id] ?? 0;
+/** Zajmuje miejsce dla `id`, gdy jest wolne albo zajęte przez podpowiedź o niższym pierwszeństwie; inaczej nic. */
 export function claimHintSlot(id: GuideId): void {
-  if (hintSlot === null || hintSlot === id) setHintSlot(id);
+  if (hintSlot === null || hintSlot === id || priority(id) > priority(hintSlot)) setHintSlot(id);
 }
 export function releaseHintSlot(id: GuideId): void { if (hintSlot === id) setHintSlot(null); }
 /** Tylko dla testów. */

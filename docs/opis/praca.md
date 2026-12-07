@@ -1721,15 +1721,15 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 ## Praca — przypomnienie o raporcie jako karta (D-4 / W2.5 planu „Praca w pracy”, 2026-12-06)
 
-**Co robi.** „Raport dnia/tygodnia gotowy” przy otwartej Pracy to karta nad zakładkami (z „Otwórz raport” / „Zakończ dzień” i „×”), a nie dymek u góry, który zasłaniał kartę budowy. Poza Pracą — dymek jak dotąd. Powiadomienie systemowe bez zmian. Karta jest widoczna na każdej zakładce, także na Budowie — główna akcja nie zawsze jest wtedy „Zakończ dzień”, a znacznik „przypomniano” jest już zapisany.
+**Co robi.** „Raport dnia/tygodnia gotowy” w Pracy to karta nad zakładkami (z „Otwórz raport” / „Zakończ dzień” i „×”), a nie dymek u góry, który zasłaniał kartę budowy. Poza Pracą dodatkowo dymek; karta i tak czeka, więc przeoczony dymek (20 s) nie przepada — po wejściu do Pracy przypomnienie jest na karcie (2026-12-07). Akcja w dymku zamyka też kartę. Powiadomienie systemowe bez zmian. Karta jest widoczna na każdej zakładce, także na Budowie — główna akcja nie zawsze jest wtedy „Zakończ dzień”, a znacznik „przypomniano” jest już zapisany.
 
-**Gdzie jest.** `src/lib/study/reportNudgeCard.ts` (stan w pamięci: `showReportNudgeCard`, `dismissReportNudgeCard`, `useReportNudgeCard`), `src/components/study/ReportNudgeCard.tsx`, `src/components/study/StudyView.tsx` (nad zakładkami), `src/components/study/DailyReportNudge.tsx` (`remind`: przy widoku `study` karta zamiast dymka).
+**Gdzie jest.** `src/lib/study/reportNudgeCard.ts` (stan w pamięci: `showReportNudgeCard`, `dismissReportNudgeCard`, `useReportNudgeCard`), `src/components/study/ReportNudgeCard.tsx`, `src/components/study/StudyView.tsx` (nad zakładkami), `src/components/study/DailyReportNudge.tsx` (`remind`: karta zawsze, dymek tylko poza widokiem `study`).
 
 **Ograniczenia.** Karta żyje w pamięci — znacznik „już przypomniano” w localStorage zostaje, więc po zamknięciu aplikacji nie wraca. Karta pamięta dzień pokazania (`day`) i znika o północy (`useNow(0)`), żeby zostawiona na noc nie otwierała rano raportu z dzisiejszego, pustego dnia.
 
-**Testy.** `e2e/report-nudge.spec.ts` („otwarta Praca: … jako karta”).
+**Testy.** `e2e/report-nudge.spec.ts` („otwarta Praca: … jako karta”, „przeoczony dymek poza Pracą…”).
 
-**Commit.** `17ccd86c`, 2026-12-06.
+**Commit.** `17ccd86c`, 2026-12-06; karta zawsze — COMMIT_TBD, 2026-12-07.
 
 ## Praca — „+” bierze budowę z ekranu Budowa (D-5 / W1.1 planu „Praca w pracy”, 2026-12-06)
 
@@ -1775,11 +1775,13 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Jak działa.** Jedno miejsce w pamięci modułu (`hintSlot`). Podpowiedź, która jeszcze nie była widziana, zajmuje je w efekcie przy wejściu na ekran i zwalnia przy wyjściu; renderuje się tylko, gdy miejsce jest jej (`useSyncExternalStore`). Zajmowanie w efekcie, nie w renderze: zakładki Pracy są w `<Activity>`, które renderuje ukryty Dziennik z wyprzedzeniem — decyzja w `useState` zapadała, zanim zakładka była widoczna (na WebKit Dziennik „zajmował” miejsce przed Budową). Efekty w ukrytym `Activity` nie działają, więc ukryta zakładka nie zajmuje miejsca. Zamknięcie zwalnia miejsce od razu (przed zapisem „widziane”), bo akcja podpowiedzi — „Zakończ dzień” — przełącza na Dziennik w tej samej klatce, a ten ma już swoją kolej. Bez nowych kluczy i zmiany kształtu danych.
 
-**Ograniczenia.** Kolejność to kolejność wejścia na ekrany, nie priorytet. Podpowiedź, która trafiła na zajęte miejsce, nie wskoczy po jego zwolnieniu, dopóki ekran się nie zamontuje ponownie (np. powrót na zakładkę).
+**Pierwszeństwo (2026-12-07).** `HINT_PRIORITY` w `guides.ts`: podpowiedź w oknie (części karty budowy, `card-segments-hint`) wypiera podpowiedź z ekranu pod spodem (np. koniec dnia na Budowie), bo tamta jest zasłonięta. Wyparta czeka do kolejnego wejścia na swój ekran. Bez wpisu — pierwszeństwo 0.
 
-**Testy.** `src/components/guide/OnceHint.test.tsx` (jedna z dwóch, czekanie do kolejnego wejścia, zejście z ekranu bez oznaczania), `e2e/guides.spec.ts` („podpowiedzi Pracy…” — koniec dnia → Dziennik → przytrzymanie → karta).
+**Ograniczenia.** Przy równym pierwszeństwie decyduje kolejność wejścia na ekrany. Podpowiedź, która trafiła na zajęte miejsce, nie wskoczy po jego zwolnieniu, dopóki ekran się nie zamontuje ponownie (np. powrót na zakładkę).
 
-**Commit.** `b5a9f999`, 2026-12-06.
+**Testy.** `src/components/guide/OnceHint.test.tsx` (jedna z dwóch, czekanie do kolejnego wejścia, zejście z ekranu bez oznaczania, okno wypiera ekran), `e2e/guides.spec.ts` („podpowiedzi Pracy…” — koniec dnia → Dziennik → przytrzymanie → karta).
+
+**Commit.** `b5a9f999`, 2026-12-06; pierwszeństwo — COMMIT_TBD, 2026-12-07.
 
 ## Praca — karta „Ustaw Pracę pod robotę” (W0.1 planu „Praca w pracy”, 2026-12-06)
 

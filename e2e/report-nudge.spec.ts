@@ -47,6 +47,17 @@ test("po końcu dnia pracy: dymek „Raport dnia gotowy” prowadzi do raportu z
   await expect(page.locator("[data-sonner-toast]").filter({ hasText: "Raport dnia gotowy" })).toHaveCount(0);
 });
 
+test("przeoczony dymek poza Pracą: po wejściu do Pracy czeka karta raportu", async ({ page }) => {
+  await seed(page, 18);
+  await page.goto("/");
+  await expect(page.locator("[data-sonner-toast]").filter({ hasText: "Raport dnia gotowy" })).toBeVisible();
+  // Przejście w aplikacji (bez przeładowania — karta żyje w pamięci strony).
+  await page.evaluate(() => { history.pushState(null, "", "/praca"); dispatchEvent(new PopStateEvent("popstate")); });
+  const card = page.getByTestId("report-nudge-card");
+  await expect(card).toBeVisible();
+  await expect(card).toContainText("1 wpis z dziś");
+});
+
 test("przed końcem dnia pracy nie ma przypomnienia", async ({ page }) => {
   await seed(page, 12);
   await page.goto("/");

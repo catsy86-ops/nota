@@ -10,7 +10,7 @@ import { entriesPl } from "@/lib/study/journalView";
 import { dailyReportNudge, REPORT_NUDGE_KEY, WEEK_REPORT_NUDGE_KEY, weeklyReportNudge } from "@/lib/study/reportNudge";
 import { JOURNAL_REPORT_PARAM, reportParam, requestJournalReport, type JournalReportRequest } from "@/lib/study/reportLink";
 import { reportNudgesStore } from "@/lib/study/reportNudgePrefs";
-import { showReportNudgeCard } from "@/lib/study/reportNudgeCard";
+import { dismissReportNudgeCard, showReportNudgeCard } from "@/lib/study/reportNudgeCard";
 import { parseViewRoute } from "@/lib/viewRoute";
 import { withoutDemoEntries } from "@/lib/study/siteKey";
 
@@ -42,18 +42,16 @@ export default function DailyReportNudge({ onOpenWork }: { onOpenWork: () => voi
     const write = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* bez localStorage */ } };
 
     function remind(title: string, description: string, req: JournalReportRequest, tag: string, key: string, label = "Otwórz raport") {
-      // D-4: na otwartej Pracy karta na Budowie (dymek u góry zasłaniał kartę budowy); poza Pracą — dymek.
-      if (parseViewRoute(window.location.pathname, window.location.search).view === "study") {
-        showReportNudgeCard({ title, description, req, label });
-        showSystemNotification(title, { body: description, tag, key, url: `/praca?${JOURNAL_REPORT_PARAM}=${reportParam(req)}` });
-        return;
+      // D-4: karta na Budowie zawsze (czeka, aż wejdziesz do Pracy); poza Pracą dodatkowo dymek, bo karty tam nie widać.
+      showReportNudgeCard({ title, description, req, label });
+      if (parseViewRoute(window.location.pathname, window.location.search).view !== "study") {
+        toast(`📋 ${title}`, {
+          id: tag,
+          description,
+          duration: 20000,
+          action: { label, onClick: () => { dismissReportNudgeCard(); requestJournalReport(req); openRef.current(); } },
+        });
       }
-      toast(`📋 ${title}`, {
-        id: tag,
-        description,
-        duration: 20000,
-        action: { label, onClick: () => { requestJournalReport(req); openRef.current(); } },
-      });
       showSystemNotification(title, { body: description, tag, key, url: `/praca?${JOURNAL_REPORT_PARAM}=${reportParam(req)}` });
     }
 

@@ -39,4 +39,15 @@ describe("OnceHint", () => {
     expect(screen.getByTestId("a")).toBeTruthy();
     expect(screen.queryByTestId("b")).toBeNull();
   });
+
+  it("podpowiedź w oknie (karta budowy) wypiera tę z ekranu pod spodem; wyparta czeka do kolejnego wejścia", () => {
+    const screenHint = <OnceHint id="end-day-hint" label="A" title="Pierwsza" testId="a">tekst</OnceHint>;
+    const { rerender } = render(screenHint);
+    expect(screen.getByTestId("a")).toBeTruthy();
+    rerender(<>{screenHint}<OnceHint id="card-segments-hint" label="K" title="Karta" testId="k">tekst</OnceHint></>);
+    expect(screen.queryByTestId("a")).toBeNull();
+    expect(screen.getByTestId("k")).toBeTruthy();
+    rerender(screenHint);
+    expect(screen.queryByTestId("a")).toBeNull();
+  });
 });
