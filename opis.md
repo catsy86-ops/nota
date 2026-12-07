@@ -6,7 +6,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 | Dział | Plik | Rozdziałów |
 | --- | --- | --- |
 | Notatki | [`docs/opis/notatki.md`](docs/opis/notatki.md) | 44 |
-| Dziś i Skrzynka | [`docs/opis/dzis.md`](docs/opis/dzis.md) | 14 |
+| Dziś i Skrzynka | [`docs/opis/dzis.md`](docs/opis/dzis.md) | 15 |
 | Terminy, przypomnienia i powiadomienia | [`docs/opis/terminy.md`](docs/opis/terminy.md) | 21 |
 | Kalendarz i Grafik | [`docs/opis/kalendarz-grafik.md`](docs/opis/kalendarz-grafik.md) | 12 |
 | Praca | [`docs/opis/praca.md`](docs/opis/praca.md) | 100 |
@@ -87,6 +87,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Dziś — listy na dziś i ruch kart (Dziś 4.2 i 3.5, Plan-nowy 2.4, 2026-11-05)
 - Skrzynka — błysk nowej notatki i ikona linku (1.2, 2.4, 2026-11-12)
 - Dziś — „Należności” (R3.1, R3.4, decyzja PR-2, 2026-11-23)
+- Dziś i Terminy na telefonie 390 px — wiersze terminów i dymek przypomnień (2026-12-07)
 
 ### Terminy, przypomnienia i powiadomienia — [`docs/opis/terminy.md`](docs/opis/terminy.md)
 

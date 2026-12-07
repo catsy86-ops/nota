@@ -82,11 +82,11 @@ export function TodayDueList({ notes, onOpen, onOpenReminders, onUpdate }: { not
               </h3>
               <ul className="mt-1 divide-y divide-border/50">
                 {shown.map((n) => (
-                  <li key={n.id} className="flex items-center gap-2 py-2">
+                  <li key={n.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 py-2">
                     <button
                       type="button"
                       onClick={() => onOpen(n.id)}
-                      className="pressable flex min-w-0 flex-1 items-center gap-3 text-left coarse:min-h-11"
+                      className="pressable flex min-w-0 flex-1 basis-48 items-center gap-3 text-left coarse:min-h-11"
                     >
                       <span className="flex min-w-0 flex-1 items-center gap-1.5 text-sm">
                         {n.locked && <Lock className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />}
@@ -96,7 +96,7 @@ export function TodayDueList({ notes, onOpen, onOpenReminders, onUpdate }: { not
                         {n.reminder !== null ? formatReminderShort(n.reminder) : ""}
                       </span>
                     </button>
-                    {onUpdate && <ReminderQuickActions note={n} onUpdate={onUpdate} className="shrink-0 justify-end" />}
+                    {onUpdate && <ReminderQuickActions note={n} onUpdate={onUpdate} className="ml-auto shrink-0 justify-end" />}
                   </li>
                 ))}
               </ul>

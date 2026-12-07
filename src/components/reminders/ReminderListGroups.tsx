@@ -43,8 +43,8 @@ export function ReminderListGroups({ groups, onOpen, onUpdate }: ReminderListGro
           </h2>
           <ul className="divide-y divide-border/50 rounded-card border border-border/70 bg-card">
             {g.notes.map((n) => (
-              <li key={n.id} className="flex items-center gap-2 px-3 py-2">
-                <button type="button" onClick={() => onOpen(n.id)} className="pressable flex min-w-0 flex-1 items-center gap-2 text-left coarse:min-h-11">
+              <li key={n.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2">
+                <button type="button" onClick={() => onOpen(n.id)} className="pressable flex min-w-0 flex-1 basis-48 items-center gap-2 text-left coarse:min-h-11">
                   <span className="min-w-0 flex-1 truncate text-sm">{noteListTitle(n)}</span>
                   {ruleOf(n).kind !== "none" && (
                     <span className="inline-flex shrink-0 items-center gap-1 text-2xs text-muted-foreground" title={REPEAT_KIND_LABELS[ruleOf(n).kind]}>
@@ -56,7 +56,7 @@ export function ReminderListGroups({ groups, onOpen, onUpdate }: ReminderListGro
                     {n.reminder !== null ? formatReminderShort(n.reminder) : ""}
                   </span>
                 </button>
-                <ReminderQuickActions note={n} onUpdate={onUpdate} className="shrink-0 justify-end" />
+                <ReminderQuickActions note={n} onUpdate={onUpdate} className="ml-auto shrink-0 justify-end" />
               </li>
             ))}
           </ul>
