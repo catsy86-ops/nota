@@ -1729,7 +1729,7 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Testy.** `e2e/report-nudge.spec.ts` („otwarta Praca: … jako karta”, „przeoczony dymek poza Pracą…”).
 
-**Commit.** `17ccd86c`, 2026-12-06; karta zawsze — COMMIT_TBD, 2026-12-07.
+**Commit.** `17ccd86c`, 2026-12-06; karta zawsze — `e160f6b4`, 2026-12-07.
 
 ## Praca — „+” bierze budowę z ekranu Budowa (D-5 / W1.1 planu „Praca w pracy”, 2026-12-06)
 
@@ -1781,7 +1781,7 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Testy.** `src/components/guide/OnceHint.test.tsx` (jedna z dwóch, czekanie do kolejnego wejścia, zejście z ekranu bez oznaczania, okno wypiera ekran), `e2e/guides.spec.ts` („podpowiedzi Pracy…” — koniec dnia → Dziennik → przytrzymanie → karta).
 
-**Commit.** `b5a9f999`, 2026-12-06; pierwszeństwo — COMMIT_TBD, 2026-12-07.
+**Commit.** `b5a9f999`, 2026-12-06; pierwszeństwo — `e160f6b4`, 2026-12-07.
 
 ## Praca — karta „Ustaw Pracę pod robotę” (W0.1 planu „Praca w pracy”, 2026-12-06)
 
