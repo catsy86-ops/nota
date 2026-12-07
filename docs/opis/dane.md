@@ -960,4 +960,4 @@ Z-15.5, 2026-11-18 — commit po tym wpisie.
 
 **Testy.** `src/lib/futureContent.paths.test.ts` (wszystkie ścieżki, limit 64 KB), `src/lib/privateNotes.k02.test.ts`.
 
-**Commit.** COMMIT_TBD, 2026-12-07.
+**Commit.** `5bd47047`, 2026-12-07.
