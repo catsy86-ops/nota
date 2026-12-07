@@ -555,4 +555,4 @@ Do 2026-12-07 start miał dwie ścieżki: `applyStartView` (D-1) i zimny start w
 
 **Testy.** `src/lib/startView.test.ts` (wybór, „Ostatni” w aplikacji i w karcie, powrót po 4 h, wartość domyślna), `e2e/start-view.spec.ts`, `e2e/resume-view.spec.ts` (w tym Praca wygrywa z ostatnim działem i z „Dziś”).
 
-**Commit.** `fc8cc91e`, 2026-12-06; scalenie z QL-3 — COMMIT_TBD, 2026-12-07.
+**Commit.** `fc8cc91e`, 2026-12-06; scalenie z QL-3 — `92bda1c2`, 2026-12-07.
