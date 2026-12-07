@@ -35,7 +35,7 @@ export function WorkSetupToggles({ arrival = true }: { arrival?: boolean }) {
   return (
     <div className="space-y-2">
       <ToggleRow label="Praca w dolnym pasku" desc="Praca zamiast Terminów obok „+” — jedno stuknięcie z każdego miejsca." checked={bottomSlot === "study"} onCheck={setWorkInBottomBar} />
-      <ToggleRow label="Otwieraj aplikację w Pracy" desc="Po stuknięciu ikony od razu Praca zamiast Notatek." checked={startView === "study"} onCheck={setOpenInWork} />
+      <ToggleRow label="Otwieraj aplikację w Pracy" desc="Po stuknięciu ikony i po 4 h przerwy od razu Praca." checked={startView === "study"} onCheck={setOpenInWork} />
       {arrival && <ToggleRow label="Wybór budowy po przyjeździe" desc="Przy otwarciu jedno sprawdzenie położenia: stoisz przy budowie — pytamy „Wchodzę?”. Położenie zostaje w telefonie." checked={siteArrival} onCheck={setSiteArrival} />}
       <div className={cn(cardVariant("inset"), "flex items-center justify-between gap-4 px-4 py-3")}>
         <div className="min-w-0">

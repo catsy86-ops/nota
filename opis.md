@@ -408,7 +408,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Powłoka — ściąga skrótów z rejestru, z wyszukiwaniem (Q5.2, 2026-11-26)
 - Powłoka — prawy przycisk otwiera menu „⋯” (Q5.3, 2026-11-26)
 - Ustawienia — poprawki z przejścia po ekranach na 390 px (2026-12-06)
-- Powłoka — „Otwieraj na” (D-1 / W0.2 planu „Praca w pracy”, 2026-12-06)
+- Powłoka — „Otwieraj na”: jedna decyzja startu (D-1 / W0.2 planu „Praca w pracy” + QL-3)
 
 ### Wygląd i ruch — [`docs/opis/wyglad.md`](docs/opis/wyglad.md)
 

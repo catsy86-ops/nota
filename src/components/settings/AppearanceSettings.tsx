@@ -380,7 +380,7 @@ export function AppearanceSettings() {
           <ToggleRow label="Nauka (zakładka Pracy)" desc={learnShown ? "Widoczna" : "Ukryta — postęp i pytania zostają"} checked={learnShown} onCheck={(on) => learnShownStore.set(on)} />
         </Section>
 
-        <Section title="Otwieraj na" description="Dział po otwarciu aplikacji z ikony. „Ostatni” — ten, w którym skończyłeś. Linki i skróty prowadzą tam, dokąd wskazują.">
+        <Section title="Otwieraj na" description="Dział po otwarciu aplikacji z ikony i po 4 h przerwy. „Ostatni” — w zainstalowanej aplikacji ten, w którym skończyłeś, a po 4 h Dziś. Linki i skróty prowadzą tam, dokąd wskazują.">
           <Segmented label="Dział po otwarciu aplikacji" options={START_VIEW_OPTIONS} value={startView} onChange={(v) => startViewStore.set(v)} />
         </Section>
 

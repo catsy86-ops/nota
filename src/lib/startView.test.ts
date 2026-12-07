@@ -1,32 +1,65 @@
 import { describe, expect, it, vi } from "vitest";
-import { applyStartView, launchPath, startViewStore } from "./startView";
+import { applyStartView, launchPath, resumePath, startViewStore, type LaunchInput } from "./startView";
 
-describe("„Otwieraj na” (D-1)", () => {
-  it("goły `/` na początku sesji przechodzi do wybranego działu", () => {
-    expect(launchPath("/", "", true, "study", null, [])).toBe("/praca");
-    expect(launchPath("/", "", true, "today", null, [])).toBe("/dzis");
+const H = 60 * 60 * 1000;
+const NOW = 1_800_000_000_000;
+const at = (over: Partial<LaunchInput>): string | null => launchPath({
+  pathname: "/", search: "", firstInSession: true, installed: false, choice: "last", lastSeen: null, hidden: [], now: NOW, ...over,
+});
+
+describe("jedna decyzja startu: „Otwieraj na” (D-1) + wznowienie (QL-3)", () => {
+  it("wybrany dział wygrywa — w karcie i w zainstalowanej aplikacji, także po długiej przerwie", () => {
+    expect(at({ choice: "study" })).toBe("/praca");
+    expect(at({ choice: "today" })).toBe("/dzis");
+    expect(at({ choice: "study", installed: true, lastSeen: { at: NOW - 9 * H, path: "/kalendarz" } })).toBe("/praca");
+    expect(at({ choice: "notes", installed: true, lastSeen: { at: NOW - H, path: "/kalendarz" } })).toBeNull();
   });
 
-  it("Notatki, przeładowanie, link albo parametr — zostajemy", () => {
-    expect(launchPath("/", "", true, "notes", null, [])).toBeNull();
-    expect(launchPath("/", "", false, "study", null, [])).toBeNull();
-    expect(launchPath("/kalendarz", "", true, "study", null, [])).toBeNull();
-    expect(launchPath("/", "?new=1", true, "study", null, [])).toBeNull();
+  it("przeładowanie, link albo parametr — zostajemy", () => {
+    expect(at({ choice: "study", firstInSession: false })).toBeNull();
+    expect(at({ choice: "study", pathname: "/kalendarz" })).toBeNull();
+    expect(at({ choice: "study", search: "?new=1" })).toBeNull();
+    expect(at({ choice: "study", hidden: ["study"] })).toBeNull();
   });
 
-  it("„Ostatni” przywraca zapamiętany dział; śmieci i ukryty dział zostawiają Notatki", () => {
-    expect(launchPath("/", "", true, "last", "calendar", [])).toBe("/kalendarz");
-    expect(launchPath("/", "", true, "last", null, [])).toBeNull();
-    expect(launchPath("/", "", true, "last", "folder", [])).toBeNull();
-    expect(launchPath("/", "", true, "study", null, ["study"])).toBeNull();
+  it("„Ostatni” w zainstalowanej aplikacji: do 4 h ostatnie miejsce, od 4 h „Dziś”", () => {
+    const installed = true;
+    expect(at({ installed, lastSeen: { at: NOW - 3 * H, path: "/praca?budowa=x" } })).toBe("/praca?budowa=x");
+    expect(at({ installed, lastSeen: { at: NOW - 4 * H, path: "/praca" } })).toBe("/dzis");
+    expect(at({ installed, lastSeen: { at: NOW - 30 * H, path: "/" } })).toBe("/dzis");
+    expect(at({ installed, lastSeen: { at: NOW - H, path: "/" } })).toBeNull();
+    expect(at({ installed, lastSeen: null })).toBeNull();
   });
 
-  it("zapis: nieznana wartość wraca do Notatek", async () => {
+  it("„Ostatni” w karcie przeglądarki: goły `/` to Notatki", () => {
+    expect(at({ lastSeen: { at: NOW - H, path: "/kalendarz" } })).toBeNull();
+    expect(at({ lastSeen: { at: NOW - 9 * H, path: "/kalendarz" } })).toBeNull();
+  });
+
+  it("„Ostatni” nie przywraca udostępniania, akcji, adresów spoza aplikacji ani ukrytego działu", () => {
+    for (const path of ["/share?share-title=x", "/notatka/a?akcja=done", "/?new=list", "//zly.example", "https://x"]) {
+      expect(at({ installed: true, lastSeen: { at: NOW - H, path } })).toBeNull();
+    }
+    expect(at({ installed: true, lastSeen: { at: NOW - H, path: "/kalendarz" }, hidden: ["calendar"] })).toBeNull();
+  });
+
+  it("powrót do schowanej aplikacji: po 4 h na dział startowy, chyba że już tam jest", () => {
+    expect(resumePath(null, NOW, "/", "last", [])).toBeNull();
+    expect(resumePath(NOW - 2 * H, NOW, "/praca", "last", [])).toBeNull();
+    expect(resumePath(NOW - 5 * H, NOW, "/praca", "last", [])).toBe("/dzis");
+    expect(resumePath(NOW - 5 * H, NOW, "/dzis", "last", [])).toBeNull();
+    expect(resumePath(NOW - 5 * H, NOW, "/kalendarz", "study", [])).toBe("/praca");
+    expect(resumePath(NOW - 5 * H, NOW, "/kalendarz", "notes", [])).toBe("/");
+    expect(resumePath(NOW - 5 * H, NOW, "/kalendarz", "study", ["study"])).toBeNull();
+  });
+
+  it("zapis: domyślnie i przy nieznanej wartości „Ostatni”", async () => {
     localStorage.clear();
+    vi.resetModules();
+    expect((await import("./startView")).startViewStore.get()).toBe("last");
     localStorage.setItem("kaczy.startView.v1", JSON.stringify("trash"));
     vi.resetModules();
-    const { startViewStore } = await import("./startView");
-    expect(startViewStore.get()).toBe("notes");
+    expect((await import("./startView")).startViewStore.get()).toBe("last");
   });
 });
 

@@ -356,11 +356,12 @@ Prośba właściciela: „W ustawieniach napraw i dopracuj, rozbuduj szukaj nota
 
 ## Powłoka — wznowienie: ostatni dział, a po 4 h „Dziś” (Q3.4, decyzja QL-3, 2026-11-23)
 
-- **Co robi:** w zainstalowanej aplikacji (PWA w trybie `standalone` albo powłoka Androida) zimny start z ikony wraca do ostatnio otwartego działu, a po co najmniej 4 h przerwy zaczyna od „Dziś”. Tak samo powrót do schowanej aplikacji: po 4 h przełącza na „Dziś”, krótsza przerwa niczego nie zmienia. W zwykłej karcie przeglądarki nic się nie dzieje — adres wybiera użytkownik.
-- **Gdzie jest:** `src/lib/resumeView.ts` (czyste decyzje: `launchTarget`, `resumeTarget`, `RESUME_TODAY_AFTER_MS`, klucz `kaczy.lastSeen.v1`), `src/hooks/useResumeView.ts` (podpięty w `pages/Index.tsx` obok `useLaunchIntents`).
-- **Jak działa:** przy schowaniu (`visibilitychange` → `hidden`, `pagehide`) zapis `{ at, path }` lokalnie (poza kopią). Zimny start działa tylko dla wejścia z ikony — dokładnie „/” bez zapytania (skróty z ekranu głównego i udostępnianie mają parametry, link do konkretnego miejsca zostaje). Zimny start sprawdzany jest raz, przy zamontowaniu; `navigate` idzie przez ref (2026-11-29: efekt zależał od `navigate`, które w React Router 7 zmienia tożsamość przy każdej zmianie adresu, więc każde stuknięcie „Notatki” w dolnym menu — adres „/” — wyglądało jak zimny start i przenosiło do ostatniego działu zapisanego przy schowaniu, np. Terminów; tylko w zainstalowanej aplikacji). Nie przywraca udostępniania (`/share`) ani jednorazowych akcji (`?new=`, `?szukaj=`, `?skrzynka=`, `?inbox=`, `?akcja=`). Przy powrocie nie przełącza, gdy otwarte jest okno (`role=dialog` z `data-state=open`) albo fokus jest w polu tekstowym.
-- **Ograniczenia:** plan Q3.4 mówił o 8 h — właściciel wybrał 4 h. Pozycja przewijania w dziale nie jest przywracana (przy zimnym starcie lista i tak buduje się od nowa).
-- **Testy:** `src/lib/resumeView.test.ts` (5), `src/hooks/useResumeView.test.tsx` (kolejne wejście na „/” zostaje na Notatkach), `e2e/resume-view.spec.ts` (zimny start po 3 h i 5 h, powrót po 30 min i po 4 h, zwykła karta bez zmian).
+Od 2026-12-07 to domyślny wybór „Ostatni” w „Otwieraj na” — opis decyzji startu niżej, w rozdziale „Otwieraj na”. Tu zostaje tylko zapis miejsca.
+
+- **Gdzie jest:** `src/lib/resumeView.ts` (`readLastSeen`, `writeLastSeen`, `isRestorablePath`, `RESUME_TODAY_AFTER_MS`, klucz `kaczy.lastSeen.v1`), `src/hooks/useResumeView.ts` (podpięty w `pages/Index.tsx` obok `useLaunchIntents`).
+- **Jak działa:** w zainstalowanej aplikacji przy schowaniu (`visibilitychange` → `hidden`, `pagehide`) zapis `{ at, path }` lokalnie (poza kopią). Nie zapisuje udostępniania (`/share`) ani jednorazowych akcji (`?new=`, `?szukaj=`, `?skrzynka=`, `?inbox=`, `?akcja=`) — wtedy zapisuje `/`. `navigate` idzie przez ref (2026-11-29: efekt zależał od `navigate`, które w React Router 7 zmienia tożsamość przy każdej zmianie adresu, więc każde stuknięcie „Notatki” w dolnym menu wyglądało jak zimny start). Przy powrocie hook pyta `resumePath` i nie przełącza, gdy otwarte jest okno (`role=dialog` z `data-state=open`) albo fokus jest w polu tekstowym.
+- **Ograniczenia:** plan Q3.4 mówił o 8 h — właściciel wybrał 4 h. Pozycja przewijania w dziale nie jest przywracana.
+- **Testy:** `src/lib/resumeView.test.ts`, `src/hooks/useResumeView.test.tsx` (montaż na „/” zostaje, powrót po 5 h do działu startowego), `e2e/resume-view.spec.ts`.
 
 ## Powłoka — linki `web+notatnik:` i adres notatki (Q3.7, 2026-11-25)
 
@@ -538,16 +539,20 @@ Prośba właściciela: „W ustawieniach napraw i dopracuj, rozbuduj szukaj nota
 
 **Commit.** `0f232639`, 2026-12-06.
 
-## Powłoka — „Otwieraj na” (D-1 / W0.2 planu „Praca w pracy”, 2026-12-06)
+## Powłoka — „Otwieraj na”: jedna decyzja startu (D-1 / W0.2 planu „Praca w pracy” + QL-3)
 
-**Co robi.** Ustawienia → Wygląd → Układ → „Otwieraj na”: Notatki (domyślnie, jak dotąd), Dziś, Praca albo Ostatni (dział, w którym skończyłeś). Otwarcie aplikacji z ikony prowadzi do wybranego działu. Linki, skróty PWA, powiadomienia i przeładowanie karty zostają tam, dokąd prowadzą.
+**Co robi.** Ustawienia → Wygląd → Układ → „Otwieraj na”: Notatki, Dziś, Praca albo Ostatni (domyślnie). Otwarcie aplikacji z ikony prowadzi do wybranego działu, a powrót do schowanej zainstalowanej aplikacji po co najmniej 4 h — też do niego. „Ostatni” w zainstalowanej aplikacji (PWA `standalone` albo powłoka Androida) wraca do miejsca, w którym skończyłeś, a po 4 h przerwy zaczyna od „Dziś” (decyzja QL-3); w zwykłej karcie przeglądarki goły `/` to Notatki. Linki, skróty PWA, powiadomienia i przeładowanie karty zostają tam, dokąd prowadzą.
 
-**Gdzie jest.** `src/lib/startView.ts` (`startViewStore`, `launchPath`, `applyStartView`, `rememberLastView`), wywołanie w `src/main.tsx` zaraz po `applyProtocolLink`, zapamiętywanie działu w `src/hooks/useViewRoute.ts`, wybór w `src/components/settings/AppearanceSettings.tsx`.
+**Gdzie jest.** `src/lib/startView.ts` (`startViewStore`, `launchPath`, `resumePath`, `applyStartView`, `isInstalledApp`), wywołanie `applyStartView` w `src/main.tsx` zaraz po `applyProtocolLink`, powrót z tła w `src/hooks/useResumeView.ts`, zapis ostatniego miejsca w `src/lib/resumeView.ts`, wybór w `src/components/settings/AppearanceSettings.tsx` i przełącznik „Otwieraj aplikację w Pracy” w karcie W0.1.
 
-**Jak działa.** `applyStartView` działa przed routerem, więc Notatki nie migają przed Pracą. Przepisuje adres przez `history.replaceState` (bez wpisu w historii) tylko wtedy, gdy adres to goły `/` bez parametrów i to pierwsze wejście w sesji — znacznik `kaczy.startView.session` w `sessionStorage`. Nowe uruchomienie PWA to nowa sesja; przeładowanie karty i powrót do `/` w trakcie pracy niczego nie przenoszą. Nowa karta otwarta z linku w aplikacji (np. środkowy przycisk na „Notatki”) też ma pusty znacznik, więc `applyStartView` pomija ją, gdy `document.referrer` ma ten sam origin. „Ostatni” czyta dział zapisany przez `rememberLastView` (`kaczy.viewMemory.v1:lastView`), tylko z listy działów (bez notatki, folderu i etykiety). Ukryty dział (`hiddenViews`) albo nieznana wartość zostawiają Notatki.
+**Jak działa.** Zimny start rozstrzyga wyłącznie `applyStartView` — przed routerem, więc Notatki nie migają przed Pracą. Przepisuje adres przez `history.replaceState` (bez wpisu w historii) tylko wtedy, gdy adres to goły `/` bez parametrów i to pierwsze wejście w sesji — znacznik `kaczy.startView.session` w `sessionStorage`. Nowe uruchomienie PWA to nowa sesja; przeładowanie karty i powrót do `/` w trakcie pracy niczego nie przenoszą. Nowa karta otwarta z linku w aplikacji (np. środkowy przycisk na „Notatki”) też ma pusty znacznik, więc `applyStartView` pomija ją, gdy `document.referrer` ma ten sam origin. „Ostatni” czyta `kaczy.lastSeen.v1` (ścieżka z zapytaniem, np. `/praca?budowa=x`). Ukryty dział (`hiddenViews`) albo nieznana wartość — zostają Notatki.
 
-**Dane.** Nowy klucz `kaczy.startView.v1` (na tym urządzeniu, poza kopią, jak `kaczy.bottomSlot.v1`) i `kaczy.startView.session` w `sessionStorage` — oba w `docs/dane-spisy.md`. Bez zmian dokumentu Yjs.
+Do 2026-12-07 start miał dwie ścieżki: `applyStartView` (D-1) i zimny start w `useResumeView` (QL-3). Przy domyślnych „Notatkach” zainstalowana aplikacja i tak otwierała ostatni dział, „Ostatni” czytał osobny zapis (`kaczy.viewMemory.v1:lastView`), a po 4 h powrót zawsze szedł na „Dziś”, nawet przy wybranej Pracy. Właściciel wybrał: „Ostatni” = QL-3 i to domyślne, wybrany dział wygrywa także po przerwie.
 
-**Testy.** `src/lib/startView.test.ts`, `e2e/start-view.spec.ts` (start w Pracy, druga wizyta `/` w tej samej sesji, link wygrywa).
+**Dane.** Klucz `kaczy.startView.v1` (na tym urządzeniu, poza kopią) — domyślna wartość zmieniona z `notes` na `last`; zapisane wybory zostają. `kaczy.viewMemory.v1:lastView` nie jest już pisany ani czytany (stara wartość zostaje w pamięci bez skutku). `kaczy.startView.session` w `sessionStorage`. Bez zmian dokumentu Yjs.
 
-**Commit.** `fc8cc91e`, 2026-12-06.
+**Ograniczenia.** „Ostatni” w karcie przeglądarki nie działa (adres wybiera użytkownik). Kto wybrał Notatki, dostaje Notatki także po 4 h przerwy.
+
+**Testy.** `src/lib/startView.test.ts` (wybór, „Ostatni” w aplikacji i w karcie, powrót po 4 h, wartość domyślna), `e2e/start-view.spec.ts`, `e2e/resume-view.spec.ts` (w tym Praca wygrywa z ostatnim działem i z „Dziś”).
+
+**Commit.** `fc8cc91e`, 2026-12-06; scalenie z QL-3 — COMMIT_TBD, 2026-12-07.

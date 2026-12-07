@@ -30,4 +30,4 @@ function rememberingToggle<T>(store: { get(): T; set(v: T): void }, on: T, fallb
 /** Praca na czwartej pozycji dolnego paska. */
 export const setWorkInBottomBar = rememberingToggle<BottomSlotView>(bottomSlotStore, "study", "reminders");
 /** Otwieranie aplikacji w Pracy (D-1). */
-export const setOpenInWork = rememberingToggle<StartView>(startViewStore, "study", "notes");
+export const setOpenInWork = rememberingToggle<StartView>(startViewStore, "study", "last");

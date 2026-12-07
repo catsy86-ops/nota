@@ -61,3 +61,17 @@ test("w zwykłej karcie przeglądarki adres zostaje, nawet po długiej przerwie"
   await expect(page.getByText("Zapisz notatkę...")).toBeVisible();
   await expect(page).toHaveURL(/\/$/);
 });
+
+test("„Otwieraj na: Praca” w zainstalowanej aplikacji wygrywa z ostatnim działem i z „Dziś” po przerwie", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("kaczy.startView.v1", JSON.stringify("study")));
+  await page.clock.install();
+  await asInstalled(page, { agoMs: 9 * H, path: "/kalendarz" });
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/praca$/);
+
+  await page.goto("/grafik");
+  await setVisibility(page, "hidden");
+  await page.clock.fastForward(4 * H + 60_000);
+  await setVisibility(page, "visible");
+  await expect(page).toHaveURL(/\/praca$/);
+});

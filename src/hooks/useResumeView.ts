@@ -1,13 +1,9 @@
 import { useEffect } from "react";
 import type { NavigateFunction } from "react-router-dom";
-import { isNativeShell } from "@/lib/native/platform";
-import { launchTarget, readLastSeen, resumeTarget, writeLastSeen, isRestorablePath } from "@/lib/resumeView";
+import { isRestorablePath, writeLastSeen } from "@/lib/resumeView";
+import { isInstalledApp, resumePath, startViewStore } from "@/lib/startView";
+import { hiddenViewsStore } from "@/lib/hiddenViews";
 import { useLatestRef } from "@/hooks/useLatestRef";
-
-/** Tylko zainstalowana aplikacja: w karcie przeglądarki adres wybiera użytkownik. */
-function installed(): boolean {
-  return isNativeShell() || (typeof window.matchMedia === "function" && window.matchMedia("(display-mode: standalone)").matches);
-}
 
 /** Coś trwa na ekranie — otwarte okno albo pisanie — więc nie przełączamy działu pod palcem. */
 function busy(): boolean {
@@ -17,19 +13,15 @@ function busy(): boolean {
 }
 
 /**
- * Q3.4 (QL-3): zimny start z ikony wraca do ostatniego działu, a po 4 h przerwy (także przy powrocie do schowanej
- * aplikacji) zaczyna od „Dziś”. Ostatni adres i chwila schowania w `kaczy.lastSeen.v1` (lokalnie, poza kopią).
+ * Q3.4 (QL-3) w zainstalowanej aplikacji: zapisuje ostatnie miejsce przy schowaniu (`kaczy.lastSeen.v1`), a po 4 h
+ * przerwy przełącza na dział startowy („Otwieraj na”; przy „Ostatni” — „Dziś”). Zimny start rozstrzyga
+ * `applyStartView` przed routerem — tu go nie ma, żeby nie było dwóch decyzji startu.
  */
 export function useResumeView(navigate: NavigateFunction) {
-  // `navigate` z React Router 7 zmienia tożsamość przy każdej zmianie adresu. Gdyby efekt od niego zależał, każde
-  // wejście na „/” (dolne menu → Notatki) wyglądałoby jak zimny start i przenosiło do ostatniego działu (np. Terminów).
+  // `navigate` z React Router 7 zmienia tożsamość przy każdej zmianie adresu — efekt od niego nie zależy.
   const navigateRef = useLatestRef(navigate);
   useEffect(() => {
-    if (!installed()) return;
-    // Zimny start sprawdzany raz, przy pierwszym zamontowaniu.
-    const target = launchTarget(window.location, readLastSeen(), Date.now());
-    if (target) navigateRef.current(target, { replace: true });
-
+    if (!isInstalledApp()) return;
     let hiddenAt: number | null = null;
     const record = () => {
       const path = window.location.pathname + window.location.search;
@@ -38,7 +30,7 @@ export function useResumeView(navigate: NavigateFunction) {
     };
     const onVisibility = () => {
       if (document.visibilityState === "hidden") { record(); return; }
-      const next = resumeTarget(hiddenAt, Date.now(), window.location.pathname);
+      const next = resumePath(hiddenAt, Date.now(), window.location.pathname, startViewStore.get(), hiddenViewsStore.get());
       hiddenAt = null;
       if (next && !busy()) navigateRef.current(next);
     };
