@@ -15,7 +15,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 | Powłoka, Ustawienia i telefon | [`docs/opis/powloka.md`](docs/opis/powloka.md) | 35 |
 | Wygląd i ruch | [`docs/opis/wyglad.md`](docs/opis/wyglad.md) | 60 |
 | Wspólne | [`docs/opis/wspolne.md`](docs/opis/wspolne.md) | 27 |
-| Jakość, architektura i testy | [`docs/opis/jakosc.md`](docs/opis/jakosc.md) | 70 |
+| Jakość, architektura i testy | [`docs/opis/jakosc.md`](docs/opis/jakosc.md) | 71 |
 
 ## Rozdziały
 
@@ -527,6 +527,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Budżet precache — próg 3,4 → 3,8 MiB (decyzja właściciela, 2026-10-27)
 - Podział `pages/Index.tsx` (F3, plan mobile 2026-10-28)
 - Budżet precache po funkcjach Pracy (2026-10-28)
+- Budżety paczki — próg precache 4,95 MiB (decyzja właściciela, 2026-12-07)
 - Budżety paczki — progi 520 KB i 4,85 MiB (C6, decyzja właściciela, 2026-12-03)
 - Zależności z dependabota (C3, 2026-12-03)
 - Dostępność — WCAG 2.5.3 po axe 4.14 i pełne testy (C2, C1 8.3, 2026-12-03)

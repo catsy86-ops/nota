@@ -919,6 +919,11 @@ Sterta z notatkami 29,4 MB, po przejściu wszystkich działów 35,2 MB.
 
 **Commit.** `65ae65e7`, 2026-12-02.
 
+## Budżety paczki — próg precache 4,95 MiB (decyzja właściciela, 2026-12-07)
+
+- **Co.** `e2e/bundle.spec.ts`: precache 4,85 → 4,95 MiB. Zmierzone 5 085 336 B (4,85 MiB bez ~250 B) po planie „Praca w pracy” i scaleniu startu; nowy zapas ~100 KiB. Wejściowy JS bez zmian (520 KB gzip).
+- **Commit.** COMMIT_TBD, 2026-12-07.
+
 ## Budżety paczki — progi 520 KB i 4,85 MiB (C6, decyzja właściciela, 2026-12-03)
 
 - **Co.** `e2e/bundle.spec.ts`: wejściowy JS 500 → 520 KB gzip, precache 4,75 → 4,85 MiB. Historia progów jest w komentarzach `BUDGET`.
