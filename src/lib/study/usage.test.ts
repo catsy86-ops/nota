@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { readUsage, trackUse, USAGE_KEY, usageReportLines, usageRows } from "./usage";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { readUsage, trackUse, unusedFeatures, USAGE_FEATURES, USAGE_KEY, usageReportLines, usageRows } from "./usage";
 
 beforeEach(() => localStorage.clear());
 
@@ -47,5 +49,28 @@ describe("licznik użycia Pracy", () => {
     const orig = Storage.prototype.setItem;
     Storage.prototype.setItem = () => { throw new Error("quota"); };
     try { expect(() => trackUse("x")).not.toThrow(); } finally { Storage.prototype.setItem = orig; }
+  });
+
+  it("raport wymienia znane funkcje bez użycia (0x)", () => {
+    const lines = usageReportLines({ wpis: { n: 2, last: Date.UTC(2026, 11, 7) } }, Date.UTC(2026, 11, 7));
+    expect(lines[0]).toBe("wpis: 2x, ostatnio 2026-12-07");
+    expect(lines[1]).toMatch(/^0x: zakladka-site, zdjecie-budowa, /);
+    expect(unusedFeatures({ wpis: { n: 1, last: 0 } })).not.toContain("wpis");
+  });
+
+  it("strażnik: każda nazwa z trackUse/useTrackUse w kodzie jest w USAGE_FEATURES (raport pokaże jej zero)", () => {
+    const names = new Set<string>();
+    const walk = (dir: string) => {
+      for (const f of readdirSync(dir)) {
+        const p = join(dir, f);
+        if (statSync(p).isDirectory()) walk(p);
+        else if (/\.tsx?$/.test(f) && !/\.test\./.test(f)) {
+          for (const m of readFileSync(p, "utf8").matchAll(/(?:useTrackUse|trackUse)\("([a-z0-9.-]+)"/g)) names.add(m[1]);
+        }
+      }
+    };
+    walk("src");
+    expect(names.size).toBeGreaterThan(20);
+    expect([...names].filter((n) => !(n in USAGE_FEATURES))).toEqual([]);
   });
 });

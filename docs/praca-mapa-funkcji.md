@@ -23,9 +23,10 @@ Stuknięcia liczone od otwartej Pracy na zakładce Budowa, z założoną budową
 | Zdjęcie do wpisu | Budowa → Zdjęcie | 2 ✱ | `zdjecie-budowa` | codziennie |
 | Wpis głosem | Budowa → Wpis głosem | 1 + mowa | `wpis-glosem-budowa` | codziennie |
 | Wpis z kształtkami i rurami | „+ Wpis” → kształtki | 3 ✱ | `wpis` | codziennie |
+| Materiał „Jak ostatnio” | „+ Wpis” → pigułka „Jak ostatnio” | 2 | `jak-ostatnio` | codziennie przy powtarzalnej robocie |
 | Brak materiału | Budowa → Brak | 3 ✱ | `brak-budowa` | codziennie |
 | Odhaczenie etapu | karta → Dziś → etap | 3 ✱ | `karta-budowy` | tygodniowo |
-| Godziny na budowie | karta → „Wpisz godziny” / pasek kciuka „Godziny” | 2 | `karta-budowy` | codziennie |
+| Godziny na budowie | karta → „Wpisz godziny” / pasek kciuka „Godziny”; Budowa → kafel „Godziny” (gdy główna akcja to zdjęcie) | 2 | `karta-budowy`, `godziny-budowa` | codziennie |
 | Zacznij / Zakończ dzień | Dziś (powiadomienie, karta dnia) | 1–2 | `zacznij-dzien`, `zakoncz-dzien` | codziennie |
 | Punkty (podejście, próba, montaż) | karta → Punkty | 3 | `karta-budowy` | codziennie przy rozprowadzeniu |
 | Zdjęcia z dnia | karta → zdjęcia z dnia | 2 | `zdjecia-z-dnia` | tygodniowo |

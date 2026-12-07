@@ -311,14 +311,14 @@ test("karta „Ustaw Pracę pod robotę”: przełączniki działają, „Nie te
   await expect(page.getByTestId("work-setup")).toHaveCount(0);
 });
 
-// W3.1 (plan „Praca w pracy”): linia stanu danych pod paskiem dnia; stuknięcie otwiera Kopia i dane.
-test("linia stanu danych: zapisane, kopia, kolejka zdjęć; otwiera Kopia i dane @mobile", async ({ page }) => {
+// W3.1 (plan „Praca w pracy”): linia stanu danych pod szybkimi akcjami; stuknięcie otwiera Kopia i dane.
+test("linia stanu danych: zapisane, kopia, bez pustej kolejki zdjęć; otwiera Kopia i dane @mobile", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("kaczy.snapshot.last.v1", JSON.stringify({ date: Date.now(), notes: 3 })));
   await page.goto("/praca");
   const line = page.getByTestId("site-home-data");
   await expect(line).toContainText("Na telefonie: zapisane");
   await expect(line).toContainText("kopia: dziś");
-  await expect(line).toContainText("zdjęcia w kolejce: 0");
+  await expect(line).not.toContainText("zdjęcia w kolejce");
   await expect(line).not.toHaveAttribute("data-warn", /.*/);
   await line.click();
   await expect(page.getByRole("tab", { name: "Kopia i dane" })).toHaveAttribute("aria-selected", "true");

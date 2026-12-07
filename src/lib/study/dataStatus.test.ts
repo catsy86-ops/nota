@@ -7,7 +7,7 @@ const base = { save: "idle" as const, snapshot: ok(new Date(2026, 11, 6, 8, 0).g
 
 describe("dataStatusLine (W3.1)", () => {
   it("zwykły dzień bez grupy: zapisane, kopia dziś, kolejka 0, bez synchronizacji", () => {
-    expect(dataStatusLine(base)).toEqual({ parts: ["Na telefonie: zapisane", "kopia: dziś", "zdjęcia w kolejce: 0"], warn: false });
+    expect(dataStatusLine(base)).toEqual({ parts: ["Na telefonie: zapisane", "kopia: dziś"], warn: false });
   });
 
   it("bez zasięgu w grupie: czeka na sieć bez ostrzeżenia; kolejka zdjęć liczona", () => {

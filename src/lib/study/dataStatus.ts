@@ -44,8 +44,9 @@ export function dataStatusLine(s: DataStatusInput): { parts: string[]; warn: boo
   const parts = [
     s.save === "error" ? "Na telefonie: błąd zapisu" : s.save === "saving" ? "Na telefonie: zapisuję…" : "Na telefonie: zapisane",
     snapshotText(s.snapshot, s.now),
-    `zdjęcia w kolejce: ${s.photosQueued}`,
   ];
+  // Pusta kolejka to szum na ekranie Budowy — liczba tylko, gdy coś czeka.
+  if (s.photosQueued > 0) parts.push(`zdjęcia w kolejce: ${s.photosQueued}`);
   if (s.sync) parts.push(`synchronizacja: ${SYNC_TEXT[s.sync]}`);
   // Ostrzeżenie tylko, gdy dane mogą przepaść: zapis albo kopia nie przeszły, kopii nie ma od tygodnia; brak sieci,
   // przeglądarka bez kopii dziennej i pierwsze uruchomienie (sprawdzenie jeszcze nie było) to nie błąd.

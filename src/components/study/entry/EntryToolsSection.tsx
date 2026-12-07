@@ -16,7 +16,7 @@ import { applyKit, kitSummary, type Kit } from "@/lib/study/kits";
 import { useKits } from "@/lib/study/kitsStore";
 import { slopeLabel } from "@/lib/study/slope";
 import { useStudyLists } from "@/lib/study/store";
-import { useTrackUse } from "@/lib/study/usage";
+import { trackUse, useTrackUse } from "@/lib/study/usage";
 import type { Pipe } from "@/lib/study/pipes";
 import { cn } from "@/lib/utils";
 import { AISummary } from "../AISummary";
@@ -88,7 +88,7 @@ export function EntryToolsSection({ form, getForm, patch, fittingHistory, pipeHi
   // W1.4: „Jak ostatnio” tylko przy pustym materiale — dopisane pozycje da się poprawić przed zapisem.
   const lastKit: Kit | null = lastMaterial ? { id: "last", name: "jak ostatnio", fittings: [...lastMaterial.fittings], pipes: [...lastMaterial.pipes] } : null;
   const showLast = !!lastKit && !(form.fittings ?? []).some((f) => f.name) && !(form.pipes ?? []).some((p) => p.name);
-  const addLast = () => { if (lastKit) addKit(lastKit, `Materiał jak ostatnio: ${kitSummary(lastKit)}`); };
+  const addLast = () => { if (lastKit) { trackUse("jak-ostatnio"); addKit(lastKit, `Materiał jak ostatnio: ${kitSummary(lastKit)}`); } };
 
   const { topic } = form;
   const lists = useStudyLists();

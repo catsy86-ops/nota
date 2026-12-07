@@ -926,8 +926,9 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 - **Gdzie jest.** `src/lib/study/usage.ts` (`trackUse`, `useTrackUse`, `readUsage`, `usageRows`), `src/components/settings/StudyUsageStats.tsx`, `src/lib/study/perf.ts` (`startPerfProbe`, `measureSpan`, `perfReportLines`), `src/lib/diagnosticsReport.ts`, `scripts/seed-praca.mjs` (3 000 wpisów i 40 budów do pomiaru), `docs/PERFORMANCE.md` (instrukcja i tabela wyników). Wywołania `trackUse` są w `StudyView` (też przycisk Przewodnika: `przewodnik`), `StudyJournal`, `SiteCardDialog`, `SiteHome`, `JournalEntrySheet`, `CalculatorsSheet`, `HeightsSheet`, `EntryToolsSection`, a od 2026-12-05 także `StartDaySheet` (`zacznij-dzien`), `EndDaySheet` (`zakoncz-dzien`), `StudyStatsDialog` (`statystyki`), `MileageDialog` (`kilometrowka`), `InvoiceDialog` (`faktura`) i `AccountantExportDialog` (`eksport-ksiegowa`) — przy każdym otwarciu okna. Pełna lista: `docs/praca-mapa-funkcji.md`.
 - **Jak działa.** Licznik to jeden klucz localStorage `kaczy.study.usage.v1` (`{ funkcja: { n, last } }`), tylko na tym urządzeniu: nie jest w Yjs, kopii ani sieci. Nazwa funkcji musi pasować do `^[a-z0-9][a-z0-9.-]{0,39}$`, więc nie da się zapisać treści wpisu; limit 60 funkcji (najstarsze odpadają). Pomiar używa `PerformanceObserver` (`event` z `interactionId`, `long-animation-frame`) i dwóch klatek `requestAnimationFrame` dla odcinków; w przeglądarce bez tych typów po prostu nic nie zbiera.
 - **Ograniczenia i pułapki.** Wyniki pomiaru są z jednego przebiegu aplikacji (pamięć, bez zapisu). Czas zakładki liczony jest od efektu po renderze, więc nie obejmuje samego renderu. Zaznaczone „Wyzeruj” kasuje tylko licznik użycia.
-- **Testy.** `src/lib/study/usage.test.ts`, `src/lib/study/perf.test.ts`, `src/lib/diagnostics.test.ts`. Seed sprawdzono przez `cleanDump` (3 000 wpisów, 40 budów).
-- **Commit.** Pierwsza wersja 2026-11-10; liczniki sześciu okien i Przewodnika 2026-12-05.
+- **Testy.** `src/lib/study/usage.test.ts`, `src/components/settings/StudyUsageStats.test.tsx`, `src/lib/study/perf.test.ts`, `src/lib/diagnostics.test.ts`. Seed sprawdzono przez `cleanDump` (3 000 wpisów, 40 budów).
+- **Raport na tydzień W0.3 (2026-12-07).** `USAGE_FEATURES` w `usage.ts` to lista znanych nazw z polskimi etykietami (`usageLabel`). Ekran pokazuje pod listą „Jeszcze nieużyte: …” (`unusedFeatures`), a raport — wiersz `0x: …`, bo miarą tygodnia jest „żadna codzienna funkcja nie ma zera”. Przycisk „Wyślij raport” udostępnia tekst (albo kopiuje do schowka) — do wklejenia w `docs/praca-mapa-funkcji.md`. Nowa nazwa: `jak-ostatnio` (pigułka „Jak ostatnio” we wpisie, W1.4). Strażnik w `usage.test.ts` sprawdza, że każda nazwa z `trackUse("…")` w `src` jest na liście (nazwy zakładek `zakladka-*` są składane, więc dopisane ręcznie).
+- **Commit.** Pierwsza wersja 2026-11-10; liczniki sześciu okien i Przewodnika 2026-12-05; raport z zerami i „Wyślij raport” COMMIT_TBD, 2026-12-07.
 
 ## Praca: status zdjęć budowy w karcie (B1.7, plan Pracy na budowie 2026-11-10)
 
@@ -1827,17 +1828,19 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 ## Praca — linia stanu danych na Budowie (W3.1 planu „Praca w pracy”, 2026-12-06)
 
-**Co robi.** Pod paskiem dnia na Budowie jest jedna linia: „Na telefonie: zapisane · kopia: dziś · zdjęcia w kolejce: 0 · synchronizacja: czeka na sieć”. Na budowie bez zasięgu widać od razu, że wpisy i zdjęcia są w telefonie. Stuknięcie otwiera Ustawienia → Kopia i dane. Linia jest pomarańczowa z ikoną ostrzeżenia tylko wtedy, gdy dane mogą przepaść: błąd zapisu, błąd lub wstrzymanie synchronizacji, kopia dzienna starsza niż tydzień albo żadnej. Brak sieci nie ostrzega — to zwykły stan na budowie.
+**Co robi.** Pod szybkimi akcjami na Budowie jest jedna linia: „Na telefonie: zapisane · kopia: dziś · synchronizacja: czeka na sieć”, a gdy zdjęcia czekają na zapis — też „zdjęcia w kolejce: 2”. Na budowie bez zasięgu widać od razu, że wpisy i zdjęcia są w telefonie. Stuknięcie otwiera Ustawienia → Kopia i dane. Linia jest pomarańczowa z ikoną ostrzeżenia tylko wtedy, gdy dane mogą przepaść: błąd zapisu, błąd lub wstrzymanie synchronizacji, kopia dzienna starsza niż tydzień albo żadnej. Brak sieci nie ostrzega — to zwykły stan na budowie.
 
-**Gdzie jest.** `src/lib/study/dataStatus.ts` (`dataStatusLine`, `snapshotState` — czyste funkcje), `src/lib/snapshotMarks.ts` (lekki odczyt znaczników kopii, wspólny z `DocReplaceBanners` i Ustawieniami), `src/components/study/DataStatusLine.tsx`, `src/components/study/SiteHome.tsx` (pod `site-home-day`), `src/lib/study/photoQueue.ts` (`getPhotoQueueCount`, `subscribePhotoQueueCount`).
+**Gdzie jest.** `src/lib/study/dataStatus.ts` (`dataStatusLine`, `snapshotState` — czyste funkcje), `src/lib/snapshotMarks.ts` (lekki odczyt znaczników kopii, wspólny z `DocReplaceBanners` i Ustawieniami), `src/components/study/DataStatusLine.tsx`, `src/components/study/SiteHome.tsx` (pod szybkimi akcjami), `src/lib/study/photoQueue.ts` (`getPhotoQueueCount`, `subscribePhotoQueueCount`).
 
 **Jak działa.** Same istniejące dane, bez nowych kluczy: faza zapisu z `useSaveStatus`, stan kopii dziennej z ostatniego sprawdzenia `kaczy.snapshot.status.v1` (wyniki „written”, „exists” i „unchanged” znaczą, że treść jest w kopii — dzień bez zmian nie straszy „8 dni temu”; „unsupported” — przeglądarka bez OPFS, bez ostrzeżenia), a gdy sprawdzenia nie było — z `kaczy.snapshot.last.v1`; znaczniki w pamięci modułu dla `useSyncExternalStore`, odświeżane po zapisie kopii (zdarzenie `SIGNALS.snapshotMarks` z `dailySnapshot` — zdarzenie, nie import: import splatał moduły kopii w osobny kawałek i przekraczał budżet precache), po powrocie do karty i przy `storage` z innej karty, liczba zdjęć z kolejki R4.2 i ton synchronizacji z `syncTone` (`useSyncState` + `useOnline`). Część „synchronizacja” jest tylko, gdy urządzenie jest w grupie.
 
 **Ograniczenia.** Licznik kolejki dotyczy tej karty przeglądarki (zdjęcia z poprzedniego uruchomienia liczą się po wznowieniu kolejki przy wejściu do Pracy).
 
+**Przegląd kolejności Budowy (2026-12-07).** Zrzut 390×844: linia stała między główną akcją a szybkimi akcjami, w dwóch wierszach, i spychała kafle Zdjęcie / Wpis głosem / Brak na krawędź pierwszego ekranu — wbrew kolejności W2.1 (karta → główna akcja → szybkie akcje → plan). Teraz linia jest pod kaflami, a pusta kolejka („zdjęcia w kolejce: 0”) nie jest pokazywana; kafle mieszczą się w całości nad dolnym paskiem. Bierny wskaźnik „Zapisano” (`OfflineStatus`, `bottom-24`) chwilę po zapisie leży nad środkiem tego miejsca — znika sam i nie łapie stuknięć, więc zostaje.
+
 **Testy.** `src/lib/study/dataStatus.test.ts`, `e2e/site-home.spec.ts` („linia stanu danych…”).
 
-**Commit.** `9b3e721b`, 2026-12-06.
+**Commit.** `9b3e721b`, 2026-12-06; miejsce pod kaflami — COMMIT_TBD, 2026-12-07.
 
 ## Praca — drobne usprawnienia Q1–Q4 (Faza 4 planu „Praca w pracy”, 2026-12-06)
 

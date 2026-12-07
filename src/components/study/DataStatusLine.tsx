@@ -13,8 +13,8 @@ import { useNow } from "@/lib/dayClock";
 import { openSettingsTab } from "@/lib/settingsDeepLink";
 
 /**
- * W3.1: „Na telefonie: zapisane · kopia: dziś · zdjęcia w kolejce: 0 · synchronizacja: czeka na sieć” pod paskiem dnia
- * Budowy. Stuknięcie otwiera Ustawienia → Kopia i dane.
+ * W3.1: „Na telefonie: zapisane · kopia: dziś · zdjęcia w kolejce: 2 · synchronizacja: czeka na sieć” pod szybkimi
+ * akcjami Budowy (kolejka tylko, gdy coś czeka). Stuknięcie otwiera Ustawienia → Kopia i dane.
  */
 export function DataStatusLine() {
   const save = useSaveStatus();

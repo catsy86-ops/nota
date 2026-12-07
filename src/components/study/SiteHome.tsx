@@ -280,8 +280,6 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
         <p className="ui-hint px-1" data-testid="site-home-main-detail">{main.detail}</p>
         {/* P1.2: pasek dnia — czas na budowie, dzisiejsze zdjęcia i wpisy, najbliższy termin. */}
         {strip.length > 0 && <p className="ui-meta px-1" data-testid="site-home-day">{strip.join(" · ")}</p>}
-        {/* W3.1: czy zapisane rzeczy są bezpieczne — też bez zasięgu. */}
-        <DataStatusLine />
       </div>
 
       <div className="grid grid-cols-3 gap-2" role="group" aria-label="Szybkie akcje" {...at(7)}>
@@ -306,6 +304,9 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
           <PackageX className="size-6 text-primary-ink" aria-hidden />Brak
         </button>
       </div>
+
+      {/* W3.1: czy zapisane rzeczy są bezpieczne — też bez zasięgu. Pod szybkimi akcjami, żeby nie spychała ich z ekranu. */}
+      <div {...at(7)}><DataStatusLine /></div>
 
       {/* P0.6: po pierwszym wpisie z dziś — jednorazowo, gdzie jest „Zakończ dzień”. */}
       {todayEntries.length > 0 && (

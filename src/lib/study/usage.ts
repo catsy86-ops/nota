@@ -64,8 +64,61 @@ export function usageRows(map: UsageMap, now = Date.now(), idleDays = 30): Usage
     .sort((a, b) => b.n - a.n || a.feature.localeCompare(b.feature));
 }
 
+/**
+ * Znane liczone funkcje z nazwami dla ludzi (W0.3 planu „Praca w pracy”): raport pokazuje też te z zerem, bo miarą
+ * tygodnia jest „żadna codzienna funkcja nie ma zera”. Nowy `trackUse` — dopisz tu nazwę.
+ */
+export const USAGE_FEATURES: Readonly<Record<string, string>> = {
+  "zakladka-site": "Zakładka Budowa",
+  "zdjecie-budowa": "Zdjęcie z ekranu Budowa",
+  "wpis-glosem-budowa": "Wpis głosem z ekranu Budowa",
+  "brak-budowa": "Brak z ekranu Budowa",
+  "godziny-budowa": "Godziny z ekranu Budowa",
+  wpis: "Wpis z budowy",
+  "jak-ostatnio": "Materiał „Jak ostatnio”",
+  "karta-budowy": "Karta budowy",
+  "zacznij-dzien": "Zacznij dzień",
+  "zakoncz-dzien": "Zakończ dzień",
+  raport: "Raport dnia / tygodnia",
+  "zakladka-journal": "Zakładka Dziennik",
+  "zakladka-clients": "Zakładka Klienci",
+  "zakladka-plans": "Zakładka Plany",
+  "zakladka-quiz": "Zakładka Quiz",
+  "zakladka-board": "Zakładka Tablica",
+  "zakladka-list": "Zakładka Lista",
+  "zdjecia-z-dnia": "Zdjęcia z dnia",
+  "zamowienie-hurtownia": "Zamówienie do hurtowni",
+  auto: "Materiał w aucie",
+  kalkulatory: "Kalkulatory",
+  wysokosci: "Wysokości podejść",
+  poziomica: "Poziomica / spadek",
+  zlecenia: "Zlecenia własne",
+  "paczka-budowy": "Wyślij budowę",
+  "podpis-klienta": "Podpis klienta",
+  faktura: "Faktura",
+  kilometrowka: "Kilometrówka",
+  "eksport-ksiegowa": "Eksport dla księgowej",
+  statystyki: "Statystyki",
+  "streszczenie-ai": "Streszczenie AI",
+  nfc: "Naklejka NFC",
+  przewodnik: "Przewodnik Pracy",
+  "przyklad-budowa": "Przykładowa budowa",
+  "budowa-pierwsza": "Pierwsza budowa",
+};
+
+export const usageLabel = (feature: string): string => USAGE_FEATURES[feature] ?? feature;
+
+/** Znane funkcje bez ani jednego użycia, w kolejności listy. */
+export function unusedFeatures(map: UsageMap): string[] {
+  return Object.keys(USAGE_FEATURES).filter((f) => !map[f]);
+}
+
 export function usageReportLines(map: UsageMap, now = Date.now()): string[] {
   const rows = usageRows(map, now);
+  const unused = unusedFeatures(map);
   if (!rows.length) return ["brak"];
-  return rows.map((r) => `${r.feature}: ${r.n}x, ostatnio ${new Date(r.last).toISOString().slice(0, 10)}${r.idle ? " (nieużywane od 30 dni)" : ""}`);
+  return [
+    ...rows.map((r) => `${r.feature}: ${r.n}x, ostatnio ${new Date(r.last).toISOString().slice(0, 10)}${r.idle ? " (nieużywane od 30 dni)" : ""}`),
+    ...(unused.length ? [`0x: ${unused.join(", ")}`] : []),
+  ];
 }
