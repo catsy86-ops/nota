@@ -43,10 +43,10 @@ async function session(useWorker) {
   }, useWorker);
   // Przywrócenie notatek z pliku (bez throttlingu: to tylko przygotowanie danych). `?settings=` otwiera Ustawienia od razu.
   await page.goto(base + "/?settings=kopia");
-  await page.getByRole("button", { name: "Przywróć z pliku backupu" }).waitFor({ timeout: 30_000 });
-  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: "Przywróć z pliku backupu" }).click()]);
+  await page.getByRole("button", { name: "Przywróć z pliku kopii" }).waitFor({ timeout: 30_000 });
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: "Przywróć z pliku kopii" }).click()]);
   await chooser.setFiles(file);
-  await page.getByRole("alertdialog").getByRole("button", { name: "Przywróć backup" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Przywróć kopię" }).click();
   await page.getByText(/Przywrócono kopię/).waitFor({ timeout: 120_000 });
   await page.waitForLoadState("load");
   await page.waitForTimeout(3000);

@@ -83,12 +83,16 @@ export function useSearchVersion(): number {
 }
 
 /** Przed załadowaniem silnika: każde słowo musi wystąpić w tytule, treści, etykietach albo liście. */
+/** Tekst bez ogonków liczony raz na obiekt notatki: `fold` 3000 treści to ~0,4 s przy dławieniu ×4, a `exactHits` woła się przy każdym znaku, zanim odpowie Worker. */
+const hayCache = new WeakMap<Note, string>();
+function hayOf(n: Note): string {
+  let hay = hayCache.get(n);
+  if (hay === undefined) { hay = fold([n.title, n.content, ...n.labels, ...(n.checklist ?? []).map((c) => c.text)].join("\n")); hayCache.set(n, hay); }
+  return hay;
+}
+
 function exactHits(source: Note[], words: string[]): Note[] {
-  return source.filter((n) => {
-    if (n.locked) return false;
-    const hay = fold([n.title, n.content, ...n.labels, ...(n.checklist ?? []).map((c) => c.text)].join("\n"));
-    return words.every((w) => hay.includes(w));
-  });
+  return source.filter((n) => !n.locked && words.every((w) => hayOf(n).includes(w)));
 }
 
 /**

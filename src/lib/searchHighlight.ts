@@ -14,12 +14,25 @@ interface Folded {
   to: number[];
 }
 
+/**
+ * `fold` dla jednego znaku: ASCII od ręki, reszta z pamięci (`normalize` na każdym znaku treści kosztował ~0,3 s
+ * na zapytanie przy 3000 notatkach i dławieniu ×4 — kafle wołają to dla zapowiedzi trafienia).
+ */
+const foldedChars = new Map<string, string>();
+function foldChar(ch: string): string {
+  const code = ch.charCodeAt(0);
+  if (code < 128) return code >= 65 && code <= 90 ? String.fromCharCode(code + 32) : ch;
+  let f = foldedChars.get(ch);
+  if (f === undefined) { f = fold(ch); foldedChars.set(ch, f); }
+  return f;
+}
+
 function foldWithMap(text: string): Folded {
   let chars = "";
   const from: number[] = [];
   const to: number[] = [];
   for (let i = 0; i < text.length; i++) {
-    const f = fold(text[i]);
+    const f = foldChar(text[i]);
     for (const c of f) {
       chars += c;
       from.push(i);

@@ -82,6 +82,12 @@ z Workerem i z usuniętym `window.Worker` (indeks w głównym wątku). „Najgor
 
 | 2026-11-12, po renderze przy przewijaniu | Worker | — | 107 ms | 269–707 ms | 3 168–3 355 ms |
 | 2026-11-12, po renderze przy przewijaniu | główny wątek | — | 73 ms | 2 128–2 155 ms | 4 695–4 956 ms |
+| 2026-12-07, przed poprawkami | Worker | 88 ms | 185 ms | 1 147 ms | 3 419 ms |
+| 2026-12-07, przed poprawkami | główny wątek | 118 ms | 94 ms | 2 081 ms | 5 282 ms |
+| 2026-12-07, po poprawkach (`hayOf`, `foldChar`, bez `layout` przy szukaniu) | Worker | 104 ms | 64 ms | 862 ms | 2 545 ms |
+
+Poprawki z 2026-12-07 opisuje `docs/opis/notatki.md` („Wyszukiwanie przy 3000 notatkach”). Zostaje ~0,5 s na `drag="x"` kart (motion mierzy każdą
+kartę przy montowaniu); wyniki bez Workera mają duży rozrzut między przebiegami (2,0–2,6 s najdłuższego zadania).
 
 Po zmianie siatki (karty montowane przy przewijaniu) „pierwsze zapytanie” w ms przestało być miarodajne: lista ma od początku tyle samo
 zamontowanych kart (24), więc nie ma czego czekać — o koszcie mówią długie zadania. Bez Workera budowa indeksu blokuje wątek na ok. 2 s,

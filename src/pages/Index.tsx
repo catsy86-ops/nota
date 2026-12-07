@@ -353,6 +353,7 @@ const Index = () => {
     <NoteGrid
       navOrder={navOrder}
       notes={gridNotes}
+      searching={!!deferredSearch.trim()}
       onUpdate={view === "trash" ? undefined : updateNote}
       onDelete={handleDelete}
       onTogglePin={view === "trash" ? undefined : togglePin}

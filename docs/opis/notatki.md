@@ -759,6 +759,15 @@ Dział opisany w jednym miejscu. Refaktor `Index.tsx` i `NoteCard.tsx` (etapy 4 
 - **Ograniczenia:** offline przed pierwszym użyciem wzór zostaje tekstem. Wzory nie są w edytorze CodeMirror (podgląd tylko w czytniku i na kaflu), nie ma ich w eksporcie HTML/PDF. Notatka z prawdziwym wzorem i ceną w formie `$5 i $10` w jednej linii może zinterpretować cenę jako wzór.
 - **Testy:** `src/lib/mathHint.test.ts`, `src/components/MarkdownRenderer.math.test.tsx`; `e2e/bundle.spec.ts` (budżety) przechodzi.
 
+## Wyszukiwanie przy 3000 notatkach — koszty w głównym wątku (2026-12-07)
+
+- **Co robi:** z Workerem kolejne zapytanie przy 3000 notatkach i dławieniu ×4 skraca się ze 185 do 64 ms, a najdłuższe zadanie z 1,15 do 0,86 s. Użytkownik niczego nowego nie widzi.
+- **Gdzie jest:** `src/lib/searchNotes.ts` (`hayOf`, `exactHits`), `src/lib/searchHighlight.ts` (`foldChar`, `foldWithMap`), `src/components/NoteGrid.tsx` (prop `searching`, `animateLayout`), `src/pages/Index.tsx` (`searching={!!deferredSearch.trim()}`).
+- **Jak działa:** profil CPU pokazał trzy koszty w głównym wątku. (1) Dokładne trafienia, pokazywane do odpowiedzi Workera, przy każdym znaku zdejmowały ogonki z całej treści wszystkich notatek. Teraz tekst bez ogonków jest liczony raz na obiekt notatki (`WeakMap`, jak `docOf`). Zmieniona notatka to nowy obiekt, więc nie ma nieaktualnych wpisów. (2) Wyróżnianie trafień na kafelku (`firstSnippet` → `foldWithMap`) wołało `fold` (z `normalize("NFD")`) na każdym znaku treści. Teraz ASCII jest zamieniane od ręki, a reszta znaków idzie przez mapę. (3) Zawężenie listy z tysięcy kart do kilkudziesięciu włączało `layout` framer-motion (próg 40 kart). Każda nowa karta mierzyła wtedy przewinięcie i wymuszała przeliczenie stylu całej strony. Podczas wyszukiwania siatka nie animuje przesunięć.
+- **Ograniczenia i pułapki:** w czasie wyszukiwania przypięcie albo usunięcie karty nie animuje przesunięcia sąsiadów (wyjście karty nadal działa). Zostaje koszt `drag="x"` (przesuwanie palcem na dotyku): motion tworzy węzeł projekcji dla każdej karty i przy montowaniu czyta `scrollLeft`. To ~0,5 s na emulowanym telefonie przy wejściu wyników; usunięcie wymagałoby włączania przeciągania dopiero po dotknięciu karty. Tekst bez ogonków dubluje w pamięci treść notatek, przy których szukano (ok. 3 MB przy 3000 × 1 KB).
+- **Testy:** `src/lib/searchHighlight.test.ts`, `src/lib/searchNotes.test.ts`, `src/components/NoteGrid.test.tsx`; e2e `search-highlight`, `search-phone`, `search-backup`, `card-motion`, `motion-frames`; pomiar `scripts/measure-notatki.mjs` (napisy przywracania poprawione na „Przywróć z pliku kopii” / „Przywróć kopię”), wyniki w `docs/PERFORMANCE.md`.
+- **Commit:** zobacz historię `src/lib/searchHighlight.ts`, 2026-12-07.
+
 ## Notatki — zrzut indeksu wyszukiwania w IndexedDB (plan 3.2, 2026-11-13)
 
 - **Co robi:** wyszukiwanie notatek nie buduje indeksu od zera przy każdym starcie. Worker zapisuje indeks i po starcie go wczytuje, więc przy tysiącach notatek indeksowane są tylko te zmienione.

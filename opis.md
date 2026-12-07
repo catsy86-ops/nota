@@ -45,6 +45,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Graf notatek — telefon: pionowe płótno i przybliżanie (plan mobile D1 + E5, 2026-10-28)
 - Wyszukiwanie na telefonie (A1, plan mobile 2026-10-28)
 - Wyszukiwanie notatek w Workerze (Cykl 3, punkt 3.2, 2026-11-12)
+- Wyszukiwanie przy 3000 notatkach — koszty w głównym wątku (2026-12-07)
 - Siatka notatek: karty montowane przy przewijaniu (Cykl 3, 2026-11-12)
 - Notatki — podzadania: rodzic odhacza dzieci (plan 2.2, 2026-11-12)
 - Notatki — link [[…]] z palety (plan 2.5, część, 2026-11-12)

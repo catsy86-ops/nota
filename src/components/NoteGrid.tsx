@@ -121,10 +121,12 @@ interface NoteGridProps extends Omit<NoteViewActions, "selectionMode" | "onToggl
   reminderActions?: boolean;
   /** Skrzynka — patrz `NoteViewActions.inboxAge`. */
   inboxAge?: boolean;
+  /** Trwa wyszukiwanie: wyniki podmieniają się bez animacji przesunięć (patrz `animateLayout`). */
+  searching?: boolean;
 }
 
 export function NoteGrid({
-  notes, onUpdate, onDelete: onDeleteProp, onTogglePin, onDuplicate, onArchive: onArchiveProp, onUnarchive, isArchived, onMoveToFolder, getVersions, onSaveVersion, onRestoreVersion, onPresent, knownTitles, onWikiClick, wikiIndex, onOpenNote, selectedIds, selectionMode, onToggleSelect, navOrder = 0, reminderActions, inboxAge,
+  notes, onUpdate, onDelete: onDeleteProp, onTogglePin, onDuplicate, onArchive: onArchiveProp, onUnarchive, isArchived, onMoveToFolder, getVersions, onSaveVersion, onRestoreVersion, onPresent, knownTitles, onWikiClick, wikiIndex, onOpenNote, selectedIds, selectionMode, onToggleSelect, navOrder = 0, reminderActions, inboxAge, searching = false,
 }: NoteGridProps) {
   countRender("NoteGrid");
   // Zapamiętujemy, co użytkownik zrobił z kartą, żeby jej wyjście (AnimatePresence `custom`)
@@ -139,7 +141,9 @@ export function NoteGrid({
     onArchiveProp(id);
   } : undefined), [onArchiveProp]);
   // Stabilna wartość kontekstu — inaczej każdy render siatki przerysowuje wszystkie karty mimo `memo`.
-  const animateLayout = notes.length <= LAYOUT_ANIMATION_LIMIT;
+  // Przy wyszukiwaniu nie: zawężenie z tysięcy kart do kilkudziesięciu montowało je z pomiarem `layout`, a każda karta
+  // wymuszała przeliczenie stylu całej strony (~0,8 s przy 3000 notatkach i dławieniu ×4, pomiar 2026-12-07).
+  const animateLayout = !searching && notes.length <= LAYOUT_ANIMATION_LIMIT;
   const noteViewActions = useMemo<NoteViewActions>(() => ({
     onUpdate, onDelete, onTogglePin, onDuplicate, onArchive, onUnarchive, isArchived, onMoveToFolder,
     getVersions, onSaveVersion, onRestoreVersion, onPresent, knownTitles, onWikiClick, wikiIndex, onOpenNote, selectionMode, onToggleSelect, animateLayout, reminderActions, inboxAge,
