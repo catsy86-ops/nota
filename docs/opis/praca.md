@@ -1903,4 +1903,4 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Testy.** `src/lib/fullBackup.test.ts` („kopia bez podpisów klientów (P2.4)”).
 
-**Commit.** (uzupełnić)
+**Commit.** `49bb835e` (2026-12-08).
