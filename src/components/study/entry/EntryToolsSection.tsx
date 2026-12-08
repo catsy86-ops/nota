@@ -107,7 +107,8 @@ export function EntryToolsSection({ form, getForm, patch, fittingHistory, pipeHi
     <Button
       type="button"
       aria-pressed={sec[panel].visible}
-      aria-controls={`journal-${panel}`}
+      // Schowana sekcja nie istnieje w DOM — `aria-controls` do brakującego id to błąd axe (P1.5).
+      aria-controls={sec[panel].visible ? `journal-${panel}` : undefined}
       aria-disabled={sec[panel].forced || undefined}
       onClick={() => { if (!sec[panel].forced) toggle(panel); }}
       variant="chip" size="chip" className="text-foreground"

@@ -1904,3 +1904,15 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 **Testy.** `src/lib/fullBackup.test.ts` („kopia bez podpisów klientów (P2.4)”).
 
 **Commit.** `49bb835e` (2026-12-08).
+
+## Praca — axe dla okien Pracy i testy akcji (P1.4, P1.5, 2026-12-08)
+
+**Co robi.** Audyt dostępności obejmuje teraz arkusz wpisu, „Zakończ dzień”, kartę raportu, Quiz w trakcie rundy i dymek „Jesteś przy budowie”. Przy okazji: pigułki „Próba”, „Kształtki”, „Rury” w arkuszu wpisu mają `aria-controls` tylko wtedy, gdy sekcja jest widoczna. Wcześniej wskazywały na nieistniejący element (axe: `aria-valid-attr-value`).
+
+**Gdzie jest.** `e2e/a11y-praca.spec.ts`, `src/components/study/entry/EntryToolsSection.tsx` (`sectionPill`), `src/lib/study/actions.p14.test.ts` (`setSiteSignature`, `addCustomTopic`/`removeCustomTopic`, `applySpokenEntry`).
+
+**Ograniczenia.** Audyt okien tylko na 1440 px w stylu domyślnym. Migracja `data.ts` z P1.4 nadal bez osobnego testu.
+
+**Testy.** Jak wyżej.
+
+**Commit.** (uzupełnić)
