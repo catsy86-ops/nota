@@ -1412,4 +1412,4 @@ W galerii nad miniaturami jest filtr „Wszystkie / Jasne / Ciemne / Ruchome”.
 
 **Testy.** `src/lib/motion.test.ts`, `src/lib/scrollBehavior.test.ts`.
 
-**Commit.** (uzupełnić)
+**Commit.** `25a3d2f8` (2026-12-08).
