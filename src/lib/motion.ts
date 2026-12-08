@@ -45,3 +45,16 @@ export function playEnter(el: Element, from: Keyframe, duration = dur.base) {
   // Jedna klatka z `offset: 0` — koniec przeglądarka bierze z bieżącego stylu.
   el.animate([{ ...from, offset: 0 }], { duration: duration * 1000, easing: cssEase(ease.out) });
 }
+
+/**
+ * Czy ograniczać ruch w kodzie (JS, View Transitions, WAAPI). Czyta `html[data-motion]` — ustawia go
+ * `motionPref` z wyboru użytkownika i zestawów (np. „Budowa”), a nie tylko z systemu; bez atrybutu
+ * (testy, wczesny start) wraca do `prefers-reduced-motion`.
+ */
+export function prefersReducedMotion(): boolean {
+  if (typeof document === "undefined") return false;
+  const attr = document.documentElement.dataset.motion;
+  if (attr === "reduced") return true;
+  if (attr === "full") return false;
+  return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}

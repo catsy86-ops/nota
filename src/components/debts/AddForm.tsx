@@ -1,3 +1,4 @@
+import { prefersReducedMotion } from "@/lib/motion";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { HandCoins } from "lucide-react";
 import { toast } from "sonner";
@@ -49,7 +50,7 @@ export function AddForm({ entries, addReminderNote, hidden, initialPerson, focus
   useEffect(() => {
     if (!focusAmount && !focusPerson) return;
     const el = focusPerson ? personRef.current : amountRef.current;
-    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    const reduce = prefersReducedMotion();
     el?.scrollIntoView?.({ block: "center", behavior: reduce ? "auto" : "smooth" });
     el?.focus({ preventScroll: true });
   }, [focusAmount, focusPerson]);

@@ -1,3 +1,4 @@
+import { prefersReducedMotion } from "@/lib/motion";
 import { canViewTransition, withViewTransition } from "@/lib/viewTransition";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { filterChipClass } from "@/components/ui/chip";
@@ -232,7 +233,7 @@ export function ReminderCalendarView({ notes, onCreateNote, onSetReminder, onOpe
   const selectGridDay = useCallback((day: Date) => {
     pickDay(day);
     if (!window.matchMedia("(max-width: 639px)").matches) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduce = prefersReducedMotion();
     requestAnimationFrame(() => document.getElementById("calendar-day-panel")?.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" }));
   }, [pickDay]);
 

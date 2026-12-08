@@ -1399,3 +1399,17 @@ W galerii nad miniaturami jest filtr „Wszystkie / Jasne / Ciemne / Ruchome”.
 ### Commit
 
 `5774b1a1` (Faza 7), `5e7fe364` (jasny Witraż przygaszony po kolażu), 2026-12-02.
+
+## Ruch: jedna funkcja `prefersReducedMotion` (P1.3, 2026-12-08)
+
+**Co robi.** Zestaw „Budowa” i wybór „Ograniczony ruch” wyłączają teraz także animacje sterowane z kodu (przejście karty budowy, pasek liczników, kalendarz budowy, oś dnia, kalendarz przypomnień, formularz długów, wykresy roku, płynne przewijanie), a nie tylko CSS.
+
+**Gdzie jest.** `src/lib/motion.ts` (`prefersReducedMotion`); `smoothBehavior` w `src/lib/scrollBehavior.ts` z niej korzysta.
+
+**Jak działa.** Czyta `html[data-motion]` (ustawia `motionPref` z wyboru, zestawu i systemu); bez atrybutu wraca do `prefers-reduced-motion`. Wcześniej te miejsca pytały tylko o zapytanie systemowe.
+
+**Ograniczenia.** `MatrixRain`, `bootSplash` i `motionPref` zostają przy własnej logice (start przed atrybutem albo nasłuch systemu).
+
+**Testy.** `src/lib/motion.test.ts`, `src/lib/scrollBehavior.test.ts`.
+
+**Commit.** (uzupełnić)

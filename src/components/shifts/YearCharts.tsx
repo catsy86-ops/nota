@@ -1,3 +1,4 @@
+import { prefersReducedMotion } from "@/lib/motion";
 import { useId } from "react";
 import { Bar, Line, BarChart, ComposedChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { YearChartRow } from "@/lib/shifts/yearCharts";
@@ -25,7 +26,7 @@ const EXTRA_SERIES: ChartSeries[] = [
  * Bez animacji przy redukcji ruchu.
  */
 export function YearCharts({ rows }: { rows: YearChartRow[] }) {
-  const reduce = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduce = prefersReducedMotion();
   const hatchId = `night-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   return (
     <div className="space-y-5">

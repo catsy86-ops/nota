@@ -1,3 +1,4 @@
+import { prefersReducedMotion } from "@/lib/motion";
 import { useEffect, useRef, type RefObject } from "react";
 import { ArrowRight, Pencil } from "lucide-react";
 import { ReminderChip } from "./ReminderChip";
@@ -84,7 +85,7 @@ export function DayTimeline({ showNow = false, occurrences, titleOf, shift, prev
   const nowMin = showNow ? minutesOfDay(now) : -1;
   useEffect(() => {
     if (!showNow) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduce = prefersReducedMotion();
     const box = scrollWithin?.current;
     const line = nowRef.current;
     if (box && line) {

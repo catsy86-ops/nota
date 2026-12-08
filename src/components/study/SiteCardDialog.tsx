@@ -1,3 +1,4 @@
+import { prefersReducedMotion } from "@/lib/motion";
 import { Activity, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Archive, ArchiveRestore, BookOpen, Copy, Wrench, ChevronDown, Clock, ClipboardCheck, FileText, KeyRound, ListFilter, MapPin, MessageSquare, Navigation, Package, PenLine, Phone, Send, Share2, Plus, Camera, PackageX, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -117,7 +118,7 @@ export function SiteCardDialog({
     if (siteIdNow) setSection(startSection(siteIdNow, sections));
   }
   const pickSection = (sec: CardSection) => {
-    if (canViewTransition() && !window.matchMedia("(prefers-reduced-motion)").matches) {
+    if (canViewTransition() && !prefersReducedMotion()) {
       withViewTransition(() => { setSection(sec); if (siteIdNow) rememberSection(siteIdNow, sec); });
     } else {
       setSection(sec);
@@ -199,7 +200,7 @@ export function SiteCardDialog({
 
   function close(open: boolean) {
     if (!open && blockedByError()) return;
-    if (!open && canViewTransition() && !window.matchMedia("(prefers-reduced-motion)").matches) {
+    if (!open && canViewTransition() && !prefersReducedMotion()) {
       withViewTransition(() => {
         if (persistDirty()) toast.success("Zapisano kartę budowy");
         onOpenChange(open);

@@ -1,3 +1,4 @@
+import { prefersReducedMotion } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { pluralPl } from "@/lib/plural";
 import type { SiteTally } from "@/lib/study/siteTally";
@@ -6,7 +7,7 @@ import type { PointsProgress } from "@/lib/study/points";
 /** Przewija kartę do panelu (etapy, braki, zamówienie) — przy długiej liście etapów braki są daleko w dół. */
 function scrollToPanel(testId: string) {
   const el = document.querySelector(`[data-testid="site-card"] [data-testid="${testId}"]`);
-  const reduce = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduce = prefersReducedMotion();
   el?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
 }
 

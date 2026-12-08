@@ -4,11 +4,7 @@
  * atrybut `data-motion` z <html> (ustawia go `useMotionPref` z uwzględnieniem systemu).
  */
 export function smoothBehavior(): ScrollBehavior {
-  if (typeof document === "undefined") return "auto";
-  const attr = document.documentElement.getAttribute("data-motion");
-  if (attr === "reduced") return "auto";
-  if (attr === "full") return "smooth";
-  return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+  return prefersReducedMotion() ? "auto" : "smooth";
 }
 
 /**
@@ -22,4 +18,5 @@ export function scrollToStartWithin(el: HTMLElement, behavior: ScrollBehavior = 
   if (!box) { el.scrollIntoView({ block: "start", behavior }); return; }
   const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
   box.scrollTo({ top: box.scrollTop + el.getBoundingClientRect().top - box.getBoundingClientRect().top - margin, behavior });
-}
+}import { prefersReducedMotion } from "@/lib/motion";
+
