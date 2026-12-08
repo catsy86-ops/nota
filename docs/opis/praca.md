@@ -1915,4 +1915,4 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Testy.** Jak wyżej.
 
-**Commit.** (uzupełnić)
+**Commit.** `e458e527`, testy P1.4 w `601f8c06` (2026-12-08).
