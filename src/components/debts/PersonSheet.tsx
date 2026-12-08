@@ -24,6 +24,7 @@ import { localDayKey } from "@/lib/dayDone";
 import { DebtPlans } from "./DebtPlans";
 import { EditDebtForm } from "./EditDebtForm";
 import type { AddReminderNote, DebtReminderApi } from "./debtTypes";
+import { pdfFailed } from "@/lib/study/pdfOffline";
 
 interface HistoryProps {
   reminders?: DebtReminderApi;
@@ -245,7 +246,7 @@ function PersonTools({ person, others, onRekey, reminders }: { person: PersonDeb
       const blob = await buildDebtStatementPdf(person, localDayKey());
       if ((await sharePdf(blob, debtStatementPdfName(person.name))) === "downloaded") toast.success("Pobrano PDF rozliczenia");
     } catch {
-      toast.error("Nie udało się zrobić PDF");
+      pdfFailed("Nie udało się zrobić PDF");
     }
   };
 

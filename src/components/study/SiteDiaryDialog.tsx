@@ -15,6 +15,7 @@ import { buildSiteDiary, diaryFingerprintSource } from "@/lib/study/siteDiary";
 import { entrySiteId } from "@/lib/study/siteKey";
 import type { SiteInfo } from "@/lib/study/sites";
 import { useNow } from "@/lib/dayClock";
+import { pdfFailed } from "@/lib/study/pdfOffline";
 
 const count = (n: number, forms: [string, string, string]) => `${n} ${pluralPl(n, forms)}`;
 
@@ -71,7 +72,7 @@ export function SiteDiaryDialog({ site, journal, open, onOpenChange }: {
       if (outcome === "downloaded") toast.success("Zapisano dziennik budowy PDF", skipped ? { description: `Bez ${skipped} zdjęć ponad ${DIARY_PDF_PHOTOS_MAX} — zawęź daty albo weź paczkę ZIP` } : undefined);
       if (outcome !== "cancelled") onOpenChange(false);
     } catch {
-      toast.error("Nie udało się przygotować dziennika PDF");
+      pdfFailed("Nie udało się przygotować dziennika PDF");
     } finally {
       setBusy(false);
     }

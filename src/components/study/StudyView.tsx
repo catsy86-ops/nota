@@ -27,6 +27,7 @@ import { CustomQuestionsDialog } from "./CustomQuestionsDialog";
 import { Activity, lazy, Suspense, useEffect, useRef, useState } from "react";
 import { trackUse } from "@/lib/study/usage";
 import { measureSpan, startPerfProbe } from "@/lib/study/perf";
+import { prefetchPdfWhenIdle } from "@/lib/study/pdfOffline";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ViewErrorBoundary } from "@/components/ViewErrorBoundary";
 import { hiddenViewsStore, useHiddenViews, isViewShown } from "@/lib/hiddenViews";
@@ -195,12 +196,13 @@ function StudyScreen() {
   // Wyjście z Planów zdejmuje otwartą analizę z adresu — inaczej „wstecz” i odświeżenie wracałyby do edytora.
   // Tylko przy przejściu z „plans” na inną zakładkę: link `?analiza=` przy wejściu ma najpierw otworzyć Plany.
   const prevTab = useRef(tab);
-  useEffect(() => { startPerfProbe(); }, []);
+  // P0.1: kod PDF i czcionki protokołu w tle, żeby pierwszy PDF działał bez sieci (`lib/study/pdfOffline.ts`).
+  useEffect(() => { startPerfProbe(); prefetchPdfWhenIdle(); }, []);
   // R4.2: wyniki kolejki zdjęć jako komunikaty; zdjęcia zostawione przez zamkniętą aplikację dokańczają się tutaj.
   useEffect(() => {
     setPhotoQueueReporter(
-      (outcome, item) => {
-        if (outcome === "error") photoSaveFailed();
+      (outcome, item, err) => {
+        if (outcome === "error") photoSaveFailed(err, { queued: true, run: () => { void resumePhotoQueue({ now: true }); } });
         else photoEntryToast(outcome, item.ok ?? `Dodano zdjęcie do budowy „${item.site}”`);
       },
       (n) => {

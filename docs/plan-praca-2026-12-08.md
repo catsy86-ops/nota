@@ -2,6 +2,10 @@
 
 Plan powstał z analizy działu Praca (agent Explore, tylko odczyt) po zamknięciu planu „Praca w pracy” (2026-12-06). Pomija punkty już zrobione (`docs/plan-praca-w-pracy-2026-12-06.md`, `docs/opis/praca.md`). Część tez sprawdzono ręcznie; poprawki zaznaczono „Sprawdzone”.
 
+**Decyzje właściciela (2026-12-08):** P0.2 — podnieść limit kopii; P1.2 — Nauka może się pobierać przy pierwszym użyciu (poza precache); P2.4 — tak (ostrzeżenie / opcja bez podpisów).
+
+**Stan:** P0.1 ✅, P0.3 ✅ (2026-12-08).
+
 Oznaczenia: S/M/L — rozmiar; [D] — decyzja właściciela; [W] — sprawdzenie na telefonie.
 
 ## P0 — błędy i ryzyko utraty danych

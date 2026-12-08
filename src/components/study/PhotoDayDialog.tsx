@@ -136,8 +136,8 @@ export function PhotoDayDialog({ open, onOpenChange }: { open: boolean; onOpenCh
         const point = choice?.points.some((x) => x.id === pin.point) ? pin.point : undefined;
         if (refs.length && addJournalEntry({ kind: "ok", topic: null, text: "", images: refs, at: g.start, site: sites[i] ?? g.site, stage, point })) entries++;
       }
-    } catch {
-      photoSaveFailed();
+    } catch (err) {
+      photoSaveFailed(err);
     } finally {
       setBusy(null);
     }

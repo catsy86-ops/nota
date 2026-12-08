@@ -7,9 +7,25 @@ import type { JournalDraft } from "@/lib/study/draft";
 import type { PhotoEntryResult } from "@/lib/study/photoEntry";
 import type { Dimension } from "@/lib/study/dimensions";
 
-/** Błąd zapisu zdjęcia (brak miejsca w przeglądarce) — wspólny komunikat dla podpisu i rysunku. */
-export function photoSaveFailed() {
-  toast.error("Nie udało się zapisać zdjęcia", { description: "Brakuje miejsca w pamięci przeglądarki. Usuń stare zdjęcia albo zrób kopię zapasową i spróbuj ponownie." });
+const isQuota = (err: unknown) => {
+  const e = err as { name?: string; code?: number } | null;
+  return !!e && (e.name === "QuotaExceededError" || e.code === 22 || e.name === "NS_ERROR_DOM_QUOTA_REACHED");
+};
+
+/**
+ * Błąd zapisu zdjęcia — wspólny komunikat dla kolejki, podpisu i rysunku. Opis według przyczyny (P0.3): brak miejsca
+ * mówi, co zwolnić; inny błąd (zamknięta baza, przerwany zapis) nie straszy brakiem miejsca. `retry` dodaje „Ponów”.
+ */
+export function photoSaveFailed(err?: unknown, retry?: { label?: string; run: () => void; queued?: boolean }) {
+  const description = isQuota(err)
+    ? "Brakuje miejsca w pamięci przeglądarki. Usuń stare zdjęcia albo zrób kopię zapasową i spróbuj ponownie."
+    : retry?.queued
+      ? "Zdjęcie czeka w kolejce na telefonie — nie przepadło. Ponów teraz albo wróć do Pracy później."
+      : "Zapis został przerwany. Spróbuj ponownie.";
+  toast.error("Nie udało się zapisać zdjęcia", {
+    description,
+    ...(retry ? { action: { label: retry.label ?? "Ponów", onClick: retry.run } } : {}),
+  });
 }
 
 /** Komunikat po zdjęciu z aparatu jako nowym wpisie (oś, karta, przypomnienie); `okMessage` przy sukcesie. */

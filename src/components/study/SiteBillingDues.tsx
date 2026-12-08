@@ -16,6 +16,7 @@ import { siteStages } from "@/lib/study/stages";
 import { siteExtraWorks } from "@/lib/study/extraWorks";
 import { useStudy } from "@/lib/study/store";
 import type { SiteInfo } from "@/lib/study/sites";
+import { pdfFailed } from "@/lib/study/pdfOffline";
 
 const dmy = (key: string) => key.split("-").reverse().join(".");
 const newPaymentId = () => `p-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -75,7 +76,7 @@ export function SiteBillingDues({ site, billing, hours, points }: {
       const blob = await buildBillingPdf(site.name, st, { company: companyNameStore.get(), today });
       if ((await sharePdf(blob, billingPdfName(site.name))) === "downloaded") toast.success("Pobrano PDF rozliczenia");
     } catch {
-      toast.error("Nie udało się zrobić PDF");
+      pdfFailed("Nie udało się zrobić PDF");
     }
   }
 

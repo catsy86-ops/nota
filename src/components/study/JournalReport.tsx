@@ -24,6 +24,7 @@ import { reportToNote } from "@/lib/study/toNote";
 import { RecipientsForm } from "./RecipientsForm";
 import { useJobs } from "@/lib/study/jobsStore";
 import { ReportPaper, ReportPrint } from "./ReportPaper";
+import { pdfFailed } from "@/lib/study/pdfOffline";
 
 /** Ile zdjęć dołączać do „Udostępnij” — komunikatory i tak tną więcej. */
 const SHARE_MAX_FILES = 10;
@@ -135,7 +136,7 @@ export function JournalReportDialog({
       const outcome = await sharePdf(blob, reportPdfName(report.title));
       if (outcome === "downloaded") toast.success("Zapisano raport PDF");
     } catch {
-      toast.error("Nie udało się przygotować PDF raportu");
+      pdfFailed("Nie udało się przygotować PDF raportu");
     }
   }
 

@@ -27,7 +27,8 @@ export interface QueuedPhoto {
 
 /** Wynik jednego zdjęcia z kolejki; `error` = wyjątek zapisu (brak miejsca, baza zamknięta). */
 export type QueueOutcome = PhotoEntryResult | "error";
-type Report = (outcome: QueueOutcome, item: QueuedPhoto) => void;
+/** `err` tylko przy `error` — przyczyna do komunikatu (brak miejsca czy inny błąd). */
+type Report = (outcome: QueueOutcome, item: QueuedPhoto, err?: unknown) => void;
 type CountListener = (pending: number) => void;
 
 const LOCK = "notki-photo-queue";
@@ -74,6 +75,7 @@ function run(key: string, item: QueuedPhoto, persisted: boolean, resumed: boolea
   bump(1);
   chain = chain.then(async () => {
     let ref: string | null = null;
+    let failure: unknown;
     const work = async (): Promise<QueueOutcome | null> => {
       // Druga karta mogła już to zdjęcie dokończyć (obie ponawiają kolejkę przy wejściu do Pracy).
       if (persisted && (await idbGet(key, store()).catch(() => item)) === undefined) return null;
@@ -83,6 +85,7 @@ function run(key: string, item: QueuedPhoto, persisted: boolean, resumed: boolea
         outcome = ref ? attachPhotoEntry(ref, item.site, { stage: item.stage, caption: item.caption, at: item.at, once: resumed }) : "too-big";
       } catch (err) {
         logDiag("error", "photoQueue", "cannot save photo", err);
+        failure = err;
         outcome = "error";
       }
       // Błąd zapisu zostawia plik w kolejce — następne wejście do Pracy spróbuje znowu (też w tej karcie: klucz
@@ -93,7 +96,7 @@ function run(key: string, item: QueuedPhoto, persisted: boolean, resumed: boolea
     };
     const outcome = typeof navigator !== "undefined" && navigator.locks ? await navigator.locks.request(LOCK, work) : await work();
     bump(-1);
-    if (outcome) report(outcome, item);
+    if (outcome) report(outcome, item, failure);
     // Miniatura w tle, po komunikacie i osobnym łańcuchem — nie opóźnia zapisu następnego zdjęcia z serii, a pierwsze
     // wejście do Dziennika nie robi ich wszystkich naraz.
     if (ref) { const r = ref; thumbs = thumbs.then(() => imageStore.warmThumb(r)); }
@@ -128,8 +131,11 @@ function isQueued(v: unknown): v is QueuedPhoto {
   return !!o && typeof o.file === "object" && o.file !== null && typeof o.file.size === "number" && typeof o.site === "string" && o.site.length > 0 && typeof o.at === "number";
 }
 
-/** Dokańcza zdjęcia zostawione przez zamkniętą aplikację. Bezpieczne do wielokrotnego wołania. */
-export async function resumePhotoQueue(): Promise<number> {
+/**
+ * Dokańcza zdjęcia zostawione przez zamkniętą aplikację. Bezpieczne do wielokrotnego wołania. `now` — „Ponów” w dymku
+ * błędu (P0.3): bierze też świeże zdjęcia; te w toku w tej karcie i tak pomija `taken`.
+ */
+export async function resumePhotoQueue({ now = false }: { now?: boolean } = {}): Promise<number> {
   let rows: [IDBValidKey, unknown][];
   try {
     rows = await idbEntries(store());
@@ -137,7 +143,7 @@ export async function resumePhotoQueue(): Promise<number> {
     return 0;
   }
   const todo = rows
-    .filter(([k, v]) => typeof k === "string" && !taken.has(k) && !(Date.now() - ((v as QueuedPhoto)?.at ?? 0) < RESUME_MIN_AGE_MS))
+    .filter(([k, v]) => typeof k === "string" && !taken.has(k) && (now || !(Date.now() - ((v as QueuedPhoto)?.at ?? 0) < RESUME_MIN_AGE_MS)))
     .sort(([, a], [, b]) => ((a as QueuedPhoto)?.at ?? 0) - ((b as QueuedPhoto)?.at ?? 0));
   let n = 0;
   for (const [k, v] of todo) {

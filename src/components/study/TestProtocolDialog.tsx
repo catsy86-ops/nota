@@ -16,6 +16,7 @@ import { entrySiteId } from "@/lib/study/siteKey";
 import { buildTestProtocol, defaultSystem, GAS_NOTICE, SIGNER_MAX, TEST_SYSTEM_LABEL, TEST_SYSTEMS, type TestSystem } from "@/lib/study/testProtocol";
 import { cn } from "@/lib/utils";
 import { SignaturePad, type SignaturePadHandle } from "./SignaturePad";
+import { pdfFailed } from "@/lib/study/pdfOffline";
 
 /**
  * P3.1 / P3.2 Protokół próby z wpisu z próbą szczelności: rodzaj instalacji, zdjęcie manometru (jedno ze zdjęć wpisu),
@@ -76,7 +77,7 @@ export function TestProtocolDialog({ entry, open, onOpenChange }: { entry: Journ
       if (outcome === "downloaded") toast.success("Zapisano protokół próby PDF");
       if (outcome !== "cancelled") onOpenChange(false);
     } catch {
-      toast.error("Nie udało się przygotować PDF protokołu próby");
+      pdfFailed("Nie udało się przygotować PDF protokołu próby");
     } finally {
       setBusy(false);
     }

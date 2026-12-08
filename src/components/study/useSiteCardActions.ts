@@ -16,6 +16,7 @@ import { dimensionsLine } from "@/lib/study/dimensions";
 import { companyNameStore } from "@/lib/study/companyPrefs";
 import { imageStore } from "@/lib/imageStore";
 import { useShifts } from "@/lib/shifts";
+import { pdfFailed } from "@/lib/study/pdfOffline";
 
 type Dir = ReturnType<typeof useSiteDirectory>;
 
@@ -136,7 +137,7 @@ export function useSiteCardActions({
       const outcome = await sharePdf(blob, handoverPdfName(site.name));
       if (outcome === "downloaded") toast.success("Zapisano protokół PDF");
     } catch {
-      toast.error("Nie udało się przygotować PDF protokołu");
+      pdfFailed("Nie udało się przygotować PDF protokołu");
     } finally {
       setPdfBusy(false);
     }

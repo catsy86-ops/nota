@@ -21,6 +21,7 @@ import { useSiteClient } from "@/lib/clients/store";
 import { buyerDiffers, buyerFromClient, createClientFromBuyer, saveBuyerToClient } from "@/lib/clients/siteClient";
 import { verifyRecord, type InvoiceRecord } from "@/lib/ksef/yInvoices";
 import { useTrackUse } from "@/lib/study/usage";
+import { pdfFailed } from "@/lib/study/pdfOffline";
 
 const fieldCls = "h-9 w-full rounded-field border border-input bg-background px-2 text-base text-foreground outline-hidden focus:ring-2 focus:ring-ring coarse:h-11 sm:text-sm";
 const gr = (zl: number) => Math.round(zl * 100);
@@ -58,7 +59,7 @@ async function downloadPdf(r: InvoiceRecord) {
     const blob = await buildInvoicePdf(r);
     if ((await sharePdf(blob, invoicePdfName(r.number))) === "downloaded") toast.success("Pobrano PDF faktury");
   } catch {
-    toast.error("Nie udało się zrobić PDF faktury");
+    pdfFailed("Nie udało się zrobić PDF faktury");
   }
 }
 

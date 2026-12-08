@@ -48,8 +48,8 @@ export function useEntryPhotos({ getForm, patch }: Pick<EntryForm, "getForm" | "
           setProcessing((n) => n - 1);
         }
       }
-    } catch {
-      photoSaveFailed();
+    } catch (err) {
+      photoSaveFailed(err);
     } finally {
       if (unreleased > 0) setProcessing((n) => n - unreleased);
     }

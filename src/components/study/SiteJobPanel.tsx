@@ -33,6 +33,7 @@ import { cardVariant } from "@/components/ui/card";
 import { useInvoices } from "@/lib/ksef/invoicesStore";
 import { smoothBehavior } from "@/lib/scrollBehavior";
 import type { TimelineStep } from "@/lib/study/jobTimeline";
+import { pdfFailed } from "@/lib/study/pdfOffline";
 
 /** Etapy osi, które ten panel umie otworzyć (gwarancja jest w segmencie Papiery). */
 const TIMELINE_ACTIONS: ReadonlySet<TimelineStep> = new Set(["quote", "deposit", "work", "protocol", "invoice", "payment"]);
@@ -180,7 +181,7 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
       // Wysłana = PDF poszedł do klienta (udostępniony albo pobrany); anulowanie arkusza niczego nie zmienia.
       if (result !== "cancelled") markQuoteSent(site.id);
     } catch {
-      toast.error("Nie udało się zrobić PDF-u wyceny");
+      pdfFailed("Nie udało się zrobić PDF-u wyceny");
     }
   }
 
@@ -194,7 +195,7 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
       const blob = await buildJobDonePdf(job, site, { company: companyNameStore.get(), today: localDayKey(), signatureDataUrl: dataUrl });
       if ((await sharePdf(blob, jobDonePdfName(site.name))) === "downloaded") toast.success("Pobrano potwierdzenie wykonania");
     } catch {
-      toast.error("Nie udało się zrobić PDF-u potwierdzenia");
+      pdfFailed("Nie udało się zrobić PDF-u potwierdzenia");
     }
   }
 
