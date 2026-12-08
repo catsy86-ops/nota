@@ -1890,3 +1890,17 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 - **Ograniczenia i pułapki:** kopia 100 MB jako base64 to ok. 133 MB tekstu. Na słabym telefonie zapis i wczytanie zużyją dużo pamięci. Starsza wersja aplikacji nie wczyta kopii większej niż 120 MB, trzeba ją najpierw zaktualizować. Nauka offline działa dopiero po pierwszym wejściu z siecią. Zysk precache jest mały (ok. 41 KB), bo materiał nauki (`content.ts`) jest potrzebny też Dziennikowi. W „Końcu dnia” nie ma jeszcze licznika „N zdjęć poza kopią”: liczy go raport kopii.
 - **Testy:** `src/lib/study/journalRefs.test.ts`, `src/lib/fullBackup.test.ts` (W13: 200 MB, komunikat o limicie 100 MB); e2e `study`, `bundle` (44/44). Wpis w `docs/dane-wersje.md` (limity kopii).
 - **Commit:** `1f9f9ea1`, 2026-12-08.
+
+## Praca → kopia bez podpisów klientów (P2.4, 2026-12-08)
+
+**Co robi.** Ustawienia → Kopia: pole „Podpisy klientów w kopii” (domyślnie włączone) z ostrzeżeniem, że plik kopii nie jest szyfrowany. Po wyłączeniu pełna kopia JSON nie zawiera obrazów podpisów z protokołów odbioru i wycen; imię i data podpisu zostają na karcie budowy.
+
+**Gdzie jest.** `src/lib/viewPrefs.ts` (`backupSignatures`, grupa `kopia`), `src/lib/backup/build.ts` (`collectAttachmentBlobs`, opcja `signatures` w `buildFullBackupWithReport`, pole raportu `signaturesExcluded`), `src/components/settings/BackupSettings.tsx`.
+
+**Jak działa.** Klucze podpisów (`signatureRefsIn` z `journalRefs.ts`) są zdejmowane ze zbioru zdjęć dziennika przed zbieraniem bajtów. Pominięcie z wyboru nie wywołuje ostrzeżenia przed zapisem (jak `plansExcluded`). Nowe pole prefsów ma wartość domyślną, więc starsze zapisy `localStorage` działają bez migracji.
+
+**Ograniczenia.** Synchronizacja i ZIP budowy bez zmian (ZIP i tak nie niesie podpisu). Po przywróceniu kopii bez podpisów PDF pokazuje „(obraz podpisu niedostępny)”, dopóki bajty nie przyjdą z innego urządzenia. Okno przywracania nie wymienia pominiętych podpisów.
+
+**Testy.** `src/lib/fullBackup.test.ts` („kopia bez podpisów klientów (P2.4)”).
+
+**Commit.** (uzupełnić)

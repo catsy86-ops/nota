@@ -51,6 +51,8 @@ export interface BackupAttachmentReport {
   plans: number;
   /** Obrazy analiz planów pominięte z wyboru (Ustawienia → Kopia, `backupPlanImages`) — bez ostrzeżenia przed zapisem. */
   plansExcluded?: number;
+  /** P2.4: obrazy podpisów klientów pominięte z wyboru (Ustawienia → Kopia, `backupSignatures`) — bez ostrzeżenia przed zapisem. */
+  signaturesExcluded?: number;
   /** Zdjęcia dowodów długów, które nie weszły (budżet albo brak bajtów). */
   proofs?: number;
   /** Zdjęcia dowodów pominięte, bo kwoty długów są ukryte (L4.3) — bez ostrzeżenia przed zapisem. */
@@ -82,7 +84,7 @@ export function describeSkippedAttachments(r?: BackupAttachmentReport): string |
 }
 
 /** Bajty załączników do backupu v3 w ramach budżetu; najpierw mniejsze, żeby weszło ich jak najwięcej. */
-async function collectAttachmentBlobs(budget: number, planImages: boolean): Promise<{ blobs: Record<string, string>; report: BackupAttachmentReport }> {
+async function collectAttachmentBlobs(budget: number, planImages: boolean, signatures = true): Promise<{ blobs: Record<string, string>; report: BackupAttachmentReport }> {
   const report: BackupAttachmentReport = { tooLarge: [], missing: [], journalPhotos: 0, siteDocs: 0, recordings: 0, plans: 0 };
   const blobs: Record<string, string> = {};
   let used = 0;
@@ -107,6 +109,13 @@ async function collectAttachmentBlobs(budget: number, planImages: boolean): Prom
   // P0.2: przy braku miejsca wypadają najpierw zdjęcia z budów w archiwum i najstarsze, nie z bieżącej budowy.
   const { journalImageOrderIn } = await import("@/lib/study/journalRefs");
   const journalRefs = journalImageRefs();
+  // P2.4: plik kopii nie jest szyfrowany — podpisy klientów (dane osobowe) można z niego wyłączyć; klucz na karcie zostaje.
+  if (!signatures) {
+    const { signatureRefsIn } = await import("@/lib/study/journalRefs");
+    const sigs = signatureRefsIn(yjsStore.doc);
+    for (const h of sigs) journalRefs.delete(h);
+    if (sigs.size) report.signaturesExcluded = sigs.size;
+  }
   const ordered = journalImageOrderIn(yjsStore.doc).filter((h) => journalRefs.has(h));
   for (const hash of new Set([...ordered, ...journalRefs])) {
     if (blobs[hash]) continue;
@@ -168,7 +177,7 @@ async function collectAttachmentBlobs(budget: number, planImages: boolean): Prom
 }
 
 /** Zawartość pełnego backupu v3 (bez zapisu do pliku) + raport o pominiętych załącznikach. */
-export async function buildFullBackupWithReport(opts: { attachmentBudget?: number; planImages?: boolean } = {}): Promise<{ backup: FullBackup; attachments: BackupAttachmentReport }> {
+export async function buildFullBackupWithReport(opts: { attachmentBudget?: number; planImages?: boolean; signatures?: boolean } = {}): Promise<{ backup: FullBackup; attachments: BackupAttachmentReport }> {
   await yjsStore.ready();
   await versionsStore.load();
   await shiftsReady();
@@ -195,7 +204,7 @@ export async function buildFullBackupWithReport(opts: { attachmentBudget?: numbe
   const vaultMeta = yjsStore.getVaultMeta();
   const retiredRaw = yjsStore.getRetiredEntries();
   const notesSnapshot = yjsStore.projectNotes();
-  const { blobs, report } = await collectAttachmentBlobs(opts.attachmentBudget ?? BACKUP_ATTACHMENTS_BUDGET_BYTES, opts.planImages ?? getViewPrefs().backupPlanImages);
+  const { blobs, report } = await collectAttachmentBlobs(opts.attachmentBudget ?? BACKUP_ATTACHMENTS_BUDGET_BYTES, opts.planImages ?? getViewPrefs().backupPlanImages, opts.signatures ?? getViewPrefs().backupSignatures);
   const study = yStudy.dump();
   const vaultRetired = await privateNotes.backupRetired(vaultMeta, retiredRaw);
   const propDefs = yjsStore.projectPropDefs();

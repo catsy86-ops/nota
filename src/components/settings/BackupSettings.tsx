@@ -573,6 +573,18 @@ export function BackupSettings() {
         </span>
       </label>
 
+      <label className="flex items-start gap-2.5 text-sm">
+        <Checkbox
+          className="mt-0.5"
+          checked={prefs.backupSignatures}
+          onCheckedChange={(v) => setViewPref("backupSignatures", !!v)}
+        />
+        <span>
+          Podpisy klientów w kopii
+          <span className="block text-xs text-muted-foreground">Plik kopii nie jest szyfrowany — kto go dostanie, zobaczy podpisy. Bez nich imię i data podpisu zostają, a obraz tylko na urządzeniach.</span>
+        </span>
+      </label>
+
       <Button onClick={() => exportNow(askSkip)} className="w-full gap-2">
         <Download className="size-4" /> Pobierz pełną kopię teraz
       </Button>

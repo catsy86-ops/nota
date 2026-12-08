@@ -385,6 +385,20 @@ describe("pełny backup v3 — załączniki", () => {
     expect(backup.skipped?.plans).toBe(2);
     expect(describeBackupSkipped(backup.skipped)).toBe("Ten plik nie zawiera: obrazy analiz planów: 2.");
   });
+
+  it("kopia bez podpisów klientów (P2.4): obraz podpisu pominięty bez ostrzeżenia, domyślnie w kopii", async () => {
+    const sig = await imageStore.putDataUrl("data:image/png;base64,FFFF");
+    yjsStore.doc.getMap("studySites").set("budowa-s", { id: "budowa-s", name: "Leśna", signature: { image: sig, name: "Jan", at: 5 } });
+
+    const full = await buildFullBackupWithReport();
+    expect(Object.keys(full.backup.attachmentBlobs ?? {})).toContain(sig);
+
+    const { backup, attachments } = await buildFullBackupWithReport({ signatures: false });
+    expect(Object.keys(backup.attachmentBlobs ?? {})).not.toContain(sig);
+    expect(attachments.signaturesExcluded).toBe(1);
+    expect(attachments.journalPhotos).toBe(0);
+    expect(describeSkippedAttachments(attachments)).toBeNull();
+  });
 });
 
 describe("Nauka w pełnej kopii", () => {

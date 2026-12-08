@@ -47,7 +47,7 @@ const basePrefs: ViewPrefs = {
   autosaveSeconds: 0,
   autoExportDays: 7,
   backupReminderDays: 0,
-  backupPlanImages: true,
+  backupPlanImages: true, backupSignatures: true,
   todayReminderHours: 0,
   todayReminderTime: "",
   weekReminderTime: "",

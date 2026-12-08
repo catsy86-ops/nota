@@ -34,6 +34,8 @@ export interface ViewPrefs {
   backupReminderDays: number; // 0 = off
   /** Obrazy analiz planów w pełnej kopii JSON (plik nie jest szyfrowany). `false` = kopia bez nich. */
   backupPlanImages: boolean;
+  /** Obrazy podpisów klientów (protokół odbioru, wycena) w pełnej kopii JSON. `false` = kopia bez nich (P2.4). */
+  backupSignatures: boolean;
   todayReminderHours: number; // 0 = off, otherwise interval in hours between nudges
   todayReminderTime: string; // "" = disabled, otherwise "HH:mm" for daily fixed-time reminder (takes priority over interval)
   weekReminderTime: string; // "" = disabled, otherwise "HH:mm" for weekly fixed-time reminder
@@ -64,6 +66,7 @@ const DEFAULTS: ViewPrefs = {
   autoExportDays: 7,
   backupReminderDays: 14,
   backupPlanImages: true,
+  backupSignatures: true,
   todayReminderHours: 0,
   todayReminderTime: "",
   weekReminderTime: "",
@@ -104,7 +107,7 @@ export function resetViewPrefs() {
 export const VIEW_PREF_GROUPS = {
   edytor: ["defaultNoteColor", "spellcheck", "autosaveSeconds"],
   przypomnienia: ["todayReminderHours", "todayReminderTime", "weekReminderTime", "weekReminderDay"],
-  kopia: ["autoExportDays", "backupReminderDays", "backupPlanImages"],
+  kopia: ["autoExportDays", "backupReminderDays", "backupPlanImages", "backupSignatures"],
 } as const satisfies Record<string, readonly (keyof ViewPrefs)[]>;
 
 /** Nazwy ustawień po polsku — do listy „co się zmieni” w potwierdzeniu resetu. */
@@ -128,6 +131,7 @@ export const VIEW_PREF_LABELS: Record<keyof ViewPrefs, string> = {
   autoExportDays: "auto-backup",
   backupReminderDays: "przypomnienie o kopii",
   backupPlanImages: "obrazy planów w kopii",
+  backupSignatures: "podpisy klientów w kopii",
   todayReminderHours: "przypomnienie „Dziś”",
   todayReminderTime: "godzina „Dziś”",
   weekReminderTime: "przypomnienie „Ten tydzień”",
