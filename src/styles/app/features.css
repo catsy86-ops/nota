@@ -527,8 +527,12 @@ html[data-motion="reduced"] .entry-stamp[data-fresh] { animation: none; }
    a blokada przewijania dokłada zmienną `--removed-body-scroll-bar-size`. Obie są dziedziczone, więc przy otwarciu
    przeliczał się styl całej strony (karta budowy na telefonie ~700 → ~455 ms, pomiar 2026-12-07). Nakładka i tak łapie
    kliknięcia poza oknem, a zmiennej używają tylko klasy `react-remove-scroll-bar`, których aplikacja nie ma — trzymamy
-   obie wartości bez zmian. Menu bez nakładki (DropdownMenu, Select) zachowują blokadę kliknięć z Radixa. */
+   obie wartości bez zmian. Menu bez nakładki (DropdownMenu, Select) zachowują blokadę kliknięć z Radixa.
+   Zmienna jest ustawiona na stałe, nie tylko przy `modal-open`: przejście z „brak” na `0px` też jest zmianą dziedziczonej
+   wartości i samo przeliczało całą stronę (~100 ms przy CPU ×4, pomiar 2026-12-08). */
+body {
+  --removed-body-scroll-bar-size: 0px !important;
+}
 html.modal-open body {
   pointer-events: auto !important;
-  --removed-body-scroll-bar-size: 0px !important;
 }

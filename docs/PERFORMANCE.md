@@ -63,6 +63,13 @@ z klasą ustawianą przez nakładkę (`useModalOpenMark`) trzyma obie wartości 
 była wolniejsza (900–1480 ms) — `:has` na `body` przeliczało całą stronę. Ukrycie osi Dziennika nic nie daje. Do celu 300 ms brakuje ~200 ms:
 JS renderu karty (~200 ms) i styl jej ~520 elementów.
 
+**2026-12-08:** ślad (`Tracing`, `UpdateLayoutTree` ze stosami) pokazał, że „JS renderu” to głównie wymuszone przeliczenie stylu w Radix
+`Presence.getAnimationName` (1918 elementów, ~130 ms). Przyczyna: reguła `html.modal-open body` zmieniała `--removed-body-scroll-bar-size`
+z „niezdefiniowana” na `0px` — to też zmiana dziedziczonej wartości (sama klasa `modal-open` kosztowała ~100 ms przy CPU ×4, klasa bez reguł ~2 ms).
+Zmienna jest teraz na `body` na stałe. A/B (3 rundy na zmianę, 2 sesje × 3 otwarcia, CPU ×4, ten sam seed): pierwsze otwarcie 614–692 → 463–537 ms,
+kolejne 375–481 → 227–279 ms. **Kolejne otwarcia mieszczą się w celu 300 ms**; pierwsze (~500 ms) zostaje — montowanie 5 segmentów karty
+(`forceMount` + `<Activity>`) i leniwe kawałki.
+
 ### Wnioski dla Fazy 5 (2026-11-11)
 
 - **B5.3 zrobione:** warunek (pamięć bez regresji) spełniony — pamięć spadła. Reakcja na stuknięcie p75 592 → 216 ms (cel 200).
@@ -90,9 +97,10 @@ z Workerem i z usuniętym `window.Worker` (indeks w głównym wątku). „Najgor
 | 2026-12-07, przed poprawkami | Worker | 88 ms | 185 ms | 1 147 ms | 3 419 ms |
 | 2026-12-07, przed poprawkami | główny wątek | 118 ms | 94 ms | 2 081 ms | 5 282 ms |
 | 2026-12-07, po poprawkach (`hayOf`, `foldChar`, bez `layout` przy szukaniu) | Worker | 104 ms | 64 ms | 862 ms | 2 545 ms |
+| 2026-12-08, własny gest zamiast `drag="x"` (maszyna obciążona) | Worker | 83 ms | 150 ms | 308 ms | 1 453 ms |
+| 2026-12-08, własny gest zamiast `drag="x"` (maszyna obciążona) | główny wątek | 126 ms | 219 ms | 1 789 ms | 3 189 ms |
 
-Poprawki z 2026-12-07 opisuje `docs/opis/notatki.md` („Wyszukiwanie przy 3000 notatkach”). Zostaje ~0,5 s na `drag="x"` kart (motion mierzy każdą
-kartę przy montowaniu); wyniki bez Workera mają duży rozrzut między przebiegami (2,0–2,6 s najdłuższego zadania).
+Poprawki z 2026-12-07 opisuje `docs/opis/notatki.md` („Wyszukiwanie przy 3000 notatkach”). Koszt `drag="x"` kart usunięty 2026-12-08 (własny gest w `useCardGestures`) — wiersz niżej; wyniki bez Workera mają duży rozrzut między przebiegami (2,0–2,6 s najdłuższego zadania).
 
 Po zmianie siatki (karty montowane przy przewijaniu) „pierwsze zapytanie” w ms przestało być miarodajne: lista ma od początku tyle samo
 zamontowanych kart (24), więc nie ma czego czekać — o koszcie mówią długie zadania. Bez Workera budowa indeksu blokuje wątek na ok. 2 s,

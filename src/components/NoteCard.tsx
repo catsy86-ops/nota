@@ -103,8 +103,8 @@ export const NoteCard = memo(function NoteCard({ note, index, dragAttributes, dr
 
   const { reduce, fx, tilt, showFx, cardVariants, pinFx, setPinFx, stampKey, setStampKey } = useCardMotion({ note, isEditing });
   const {
-    isTouch, canSwipePin, canSwipeArchive, swipeEnabled, swipeX, swipeControls, swiping, swipeLabels,
-    pinOpacity, archiveOpacity, handleSwipeStart, handleSwipeEnd, handleLongPressStart, handleLongPressMove,
+    isTouch, canSwipePin, canSwipeArchive, swipeEnabled, swipeX, swiping, swipeLabels,
+    pinOpacity, archiveOpacity, handleSwipeDown, handleSwipeMove, handleSwipeUp, handleLongPressStart, handleLongPressMove,
     cancelLongPress, longPressed, rotX, rotY, handleMove, handleLeave,
   } = useCardGestures({
     note, isArchived, isEditing, selectionMode, cardRef, tilt, pinSparkle: showFx && fx.sparkle,
@@ -179,11 +179,11 @@ export const NoteCard = memo(function NoteCard({ note, index, dragAttributes, dr
         onMouseLeave={tilt ? handleLeave : undefined}
         onPointerDown={(e) => {
           handleLongPressStart(e);
-          if (swipeEnabled && !(e.target as Element).closest("[data-drag-handle]")) swipeControls.start(e);
+          handleSwipeDown(e);
         }}
-        onPointerMove={handleLongPressMove}
-        onPointerUp={cancelLongPress}
-        onPointerCancel={cancelLongPress}
+        onPointerMove={(e) => { handleLongPressMove(e); handleSwipeMove(e); }}
+        onPointerUp={(e) => { cancelLongPress(); handleSwipeUp(e); }}
+        onPointerCancel={(e) => { cancelLongPress(); handleSwipeUp(e); }}
         // Dotyk: przytrzymanie otwiera arkusz „⋯” (albo zaznacza w trybie zaznaczania), więc bez menu przeglądarki. Mysz (Q5.3): prawy przycisk rozwija to samo
         // „Więcej opcji” co „⋯” — poza edytorem, linkami i zaznaczonym tekstem (`shouldOpenContextMenu`).
         onContextMenu={isTouch ? (e) => e.preventDefault() : !isTouch && !isEditing ? (e) => {
@@ -191,19 +191,9 @@ export const NoteCard = memo(function NoteCard({ note, index, dragAttributes, dr
           e.preventDefault();
           setShowMore(true);
         } : undefined}
-        drag={swipeEnabled ? "x" : false}
-        dragControls={swipeControls}
-        dragListener={false}
-        dragDirectionLock
-        dragElastic={0.25}
-        dragConstraints={{ left: canSwipeArchive ? -160 : 0, right: canSwipePin ? 160 : 0 }}
-        dragSnapToOrigin
-        onDragStart={handleSwipeStart}
-        onDragEnd={handleSwipeEnd}
         style={{
           ...(tilt ? { rotateX: rotX, rotateY: rotY } : {}),
-          // Bez `dragListener` framer nie ustawia `touch-action` — inaczej ruch w bok przewija
-          // stronę/tablicę i przerywa gest.
+          // `pan-y`: ruch w bok należy do gestu, a nie przewija strony/tablicy.
           ...(swipeEnabled ? { x: swipeX, touchAction: "pan-y" } : {}),
           ...(tilt ? { transformStyle: "preserve-3d" as const } : {}),
         }}

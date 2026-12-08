@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { useDragControls, useMotionValue, useSpring, useTransform } from "framer-motion";
+import { useMotionValue, useSpring, useTransform } from "framer-motion";
 import type { Note } from "@/hooks/useNotes";
 import type { useNoteViewActions } from "@/hooks/NoteViewActionsContext";
 import { haptic } from "@/lib/haptics";
@@ -48,10 +48,11 @@ export function useCardGestures({
   const canSwipePin = !!onTogglePin && !isArchived && !note.trashed;
   const canSwipeArchive = !note.trashed && (isArchived ? !!onUnarchive : !!onArchive);
   const swipeEnabled = isTouch && !isEditing && !selectionMode && (canSwipePin || canSwipeArchive);
-  const swipeX = useMotionValue(0);
-  // Gest startuje ręcznie: dotyk zaczęty na uchwycie przeciągania należy do dnd-kit
-  // (zmiana kolejności / kolumny tablicy), a nie do przesunięcia, które archiwizuje albo usuwa.
-  const swipeControls = useDragControls();
+  // Własny gest zamiast `drag="x"` framer-motion: ten przy montowaniu każdej karty tworzył węzeł projekcji
+  // i mierzył układ (~0,5 s przy wejściu wyników wyszukiwania na telefonie). Sprężyna: `jump` w trakcie gestu,
+  // `set(0)` po puszczeniu = powrót na miejsce (dawne `dragSnapToOrigin`).
+  const swipeX = useSpring(0, { stiffness: 600, damping: 45 });
+  const swipeGesture = useRef<{ id: number; x: number; y: number; locked: boolean; t: number; lastX: number; v: number } | null>(null);
   const pinOpacity = useTransform(swipeX, [0, 40, 110], [0, 0.5, 1]);
   const archiveOpacity = useTransform(swipeX, [0, -40, -110], [0, 0.5, 1]);
   const [swiping, setSwiping] = useState(false);
@@ -91,15 +92,48 @@ export function useCardGestures({
   }
   useEffect(() => () => window.clearTimeout(longPressTimer.current), []);
 
-  function handleSwipeStart() {
-    setSwipeLabels(showSwipeLabels());
-    setSwiping(true);
+  /** Start gestu: dotyk zaczęty na uchwycie przeciągania należy do dnd-kit (zmiana kolejności / kolumny tablicy). */
+  function handleSwipeDown(e: React.PointerEvent) {
+    if (!swipeEnabled || e.pointerType === "mouse" || (e.target as Element).closest("[data-drag-handle]")) return;
+    swipeGesture.current = { id: e.pointerId, x: e.clientX, y: e.clientY, locked: false, t: e.timeStamp, lastX: e.clientX, v: 0 };
   }
 
-  function handleSwipeEnd(_: unknown, info: { offset: { x: number }; velocity: { x: number } }) {
+  function handleSwipeMove(e: React.PointerEvent) {
+    const g = swipeGesture.current;
+    if (!g || g.id !== e.pointerId) return;
+    const dx = e.clientX - g.x;
+    if (!g.locked) {
+      // Blokada kierunku (dawne `dragDirectionLock`): pionowy ruch oddaje gest przewijaniu.
+      if (Math.hypot(dx, e.clientY - g.y) < 8) return;
+      if (Math.abs(e.clientY - g.y) >= Math.abs(dx)) { swipeGesture.current = null; return; }
+      g.locked = true;
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+      setSwipeLabels(showSwipeLabels());
+      setSwiping(true);
+    }
+    const dt = e.timeStamp - g.t;
+    if (dt > 0) g.v = ((e.clientX - g.lastX) / dt) * 1000;
+    g.t = e.timeStamp;
+    g.lastX = e.clientX;
+    // Granice ±160 px (albo 0 po stronie bez akcji) i sprężystość 0,25 poza nimi.
+    const max = canSwipePin ? 160 : 0;
+    const min = canSwipeArchive ? -160 : 0;
+    swipeX.jump(dx > max ? max + (dx - max) * 0.25 : dx < min ? min + (dx - min) * 0.25 : dx);
+  }
+
+  function handleSwipeUp(e: React.PointerEvent) {
+    const g = swipeGesture.current;
+    if (!g || g.id !== e.pointerId) return;
+    swipeGesture.current = null;
+    if (!g.locked) return;
+    if (e.type === "pointercancel") { setSwiping(false); swipeX.set(0); return; }
+    // Palec zatrzymany przed puszczeniem — bez „rzutu”.
+    finishSwipe(e.clientX - g.x, e.timeStamp - g.t > 100 ? 0 : g.v);
+  }
+
+  function finishSwipe(dx: number, velocity: number) {
     setSwiping(false);
-    const dx = info.offset.x;
-    const fast = Math.abs(info.velocity.x) > 500;
+    const fast = Math.abs(velocity) > 500;
     const threshold = fast ? 60 : 110;
     if (dx > threshold && canSwipePin) {
       haptic("tap");
@@ -136,13 +170,13 @@ export function useCardGestures({
     canSwipeArchive,
     swipeEnabled,
     swipeX,
-    swipeControls,
     swiping,
     swipeLabels,
     pinOpacity,
     archiveOpacity,
-    handleSwipeStart,
-    handleSwipeEnd,
+    handleSwipeDown,
+    handleSwipeMove,
+    handleSwipeUp,
     handleLongPressStart,
     handleLongPressMove,
     cancelLongPress,
