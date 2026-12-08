@@ -32,8 +32,11 @@ export const MAX_ATTACHMENTS_TOTAL_BYTES = 100 * 1024 * 1024;
 export const MAX_ATTACHMENTS_PER_NOTE = 20;
 /** Powyżej tego rozmiaru plik nie jedzie przez P2P ani plik sync — zostaje na urządzeniu. */
 export const ATTACHMENT_SYNC_MAX_BYTES = 2 * 1024 * 1024;
-/** Budżet załączników (surowe bajty) w pojedynczym pełnym backupie JSON. */
-export const BACKUP_ATTACHMENTS_BUDGET_BYTES = 40 * 1024 * 1024;
+/**
+ * Budżet załączników (surowe bajty) w pojedynczym pełnym backupie JSON. 100 MB od 2026-12-08 (było 40 MB, decyzja
+ * właściciela, plan Pracy P0.2): ok. 133 MB jako base64 — mieści się w limicie wczytywania `MAX_IMPORT_FILE_SIZE`.
+ */
+export const BACKUP_ATTACHMENTS_BUDGET_BYTES = 100 * 1024 * 1024;
 
 const NAME_MAX = 120;
 const WINDOWS_RESERVED = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?$/i;

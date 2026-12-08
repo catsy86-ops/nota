@@ -269,6 +269,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Praca — drobne usprawnienia Q1–Q4 (Faza 4 planu „Praca w pracy”, 2026-12-06)
 - Praca — kolejność ekranu Budowa i braki jako jedna linia (W2.1 planu „Praca w pracy”, 2026-12-06)
 - Praca — PDF-y bez sieci i błędy zdjęć z przyczyną (P0.1, P0.3 planu Pracy 2026-12-08)
+- Praca — większa kopia i najnowsze zdjęcia najpierw (P0.2); Nauka przy pierwszym użyciu (P1.2), 2026-12-08
 
 ### Osobiste: Ćwiczenia, Długi, Skarbiec — [`docs/opis/osobiste.md`](docs/opis/osobiste.md)
 

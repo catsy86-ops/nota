@@ -10,7 +10,6 @@ import { pluralPl } from "@/lib/plural";
 import { ChartColumn, CircleQuestionMark, RotateCcw } from "lucide-react";
 import { openGuide } from "@/lib/guides";
 import { WorkGuide } from "@/components/guide/WorkGuide";
-import { StudyStatsDialog } from "./StudyStats";
 import { HeightsButton } from "./HeightsSheet";
 import { CalculatorsButton } from "./CalculatorsSheet";
 import { STUDY_DUE_PARAM } from "@/components/review/TodayStudyCard";
@@ -37,9 +36,8 @@ import { useDayClock } from "@/lib/dayClock";
 import { MOBILE_QUERY } from "@/hooks/use-mobile";
 import { ReportNudgeCard } from "./ReportNudgeCard";
 import { CLIENT_PARAM, CLIENTS_TAB_VALUE, LEARN_TABS, PLANS_TAB_VALUE, readStudyTab, STUDY_TAB_PARAM, studyTabGroup, learnShownStore, useLearnShown, writeStudyTab } from "@/lib/study/tab";
-import { QuizPanel, type QuizScope } from "./QuizPanel";
-import { StudyBoard } from "./StudyBoard";
-import { StudyChecklist } from "./StudyChecklist";
+import type { QuizScope } from "./QuizPanel";
+import { useLatch } from "@/hooks/useLatch";
 import { StudyJournal } from "./StudyJournal";
 import { PressureRunWatcher } from "./PressureRunWatcher";
 import { photoEntryToast, photoSaveFailed } from "./useJournalPhotoEdits";
@@ -125,6 +123,12 @@ function StudySkeleton() {
 
 // Plany (Analizator planów) poza precache (D2) — zakładka ładuje je dopiero przy wejściu.
 const PlansView = lazy(loadPlansView);
+// Nauka (plan Pracy 2026-12-08, P1.2, decyzja właściciela): Quiz, Tablica, Lista i Statystyki leniwie i poza precache —
+// pobierają się przy pierwszym wejściu do Nauki (potem leżą w `static-assets`, więc działają też offline).
+const QuizPanel = lazy(() => import("./QuizPanel").then((m) => ({ default: m.QuizPanel })));
+const StudyBoard = lazy(() => import("./StudyBoard").then((m) => ({ default: m.StudyBoard })));
+const StudyChecklist = lazy(() => import("./StudyChecklist").then((m) => ({ default: m.StudyChecklist })));
+const StudyStatsDialog = lazy(() => import("./StudyStats").then((m) => ({ default: m.StudyStatsDialog })));
 // Kartoteka klientów (plan wycen i klientów, 1.4) — leniwie, poza paczką startową.
 const ClientsView = lazy(() => import("@/components/clients/ClientsView"));
 
@@ -190,6 +194,8 @@ function StudyScreen() {
   const [lastLearn, setLastLearn] = useState(LEARN_TABS.includes(tab) ? tab : "quiz");
   if (LEARN_TABS.includes(tab) && tab !== lastLearn) setLastLearn(tab);
   const group = studyTabGroup(tab);
+  // Nauka i Statystyki montują się dopiero po pierwszym użyciu (P1.2) — ukryta `<Activity>` też by je pobrała.
+  const learnUsed = useLatch(group === "learn");
   const onGroup = (g: string) => setTab(g === "learn" ? lastLearn : g);
   // Karta budowy mieszka w Dzienniku: link `?budowa=` otwiera ją po wejściu w zakładkę (jak z „Dziś”).
   const openCard = (siteId: string) => { window.history.replaceState(window.history.state, "", siteCardUrl(siteId)); setTab("journal"); };
@@ -253,6 +259,7 @@ function StudyScreen() {
   }, [location.search, location.state, navigate]);
   const [scope, setScope] = useState<QuizScope>({ kind: "all" });
   const [statsOpen, setStatsOpen] = useState(false);
+  const statsUsed = useLatch(statsOpen);
   const study = useStudy();
   const masteredCount = TOPICS.filter((t) => columnOf(study, t.id) === "done").length;
   // `run` wymusza świeży start, także gdy ćwiczysz ten sam temat drugi raz.
@@ -369,7 +376,7 @@ function StudyScreen() {
           </button>}
           {learnShown && <DueTodayChip onClick={() => { changeScope({ kind: "due" }); setTab("quiz"); }} />}
           <StudyTools onStats={() => setStatsOpen(true)} className="ml-auto" />
-          <StudyStatsDialog open={statsOpen} onOpenChange={setStatsOpen} onPractice={() => { setStatsOpen(false); changeScope({ kind: "all" }); setTab("quiz"); }} />
+          {statsUsed && <Suspense fallback={null}><StudyStatsDialog open={statsOpen} onOpenChange={setStatsOpen} onPractice={() => { setStatsOpen(false); changeScope({ kind: "all" }); setTab("quiz"); }} /></Suspense>}
         </header>
       ) : (
         <header className="space-y-4" data-study-header="full">
@@ -380,7 +387,7 @@ function StudyScreen() {
             <DueTodayChip onClick={() => { changeScope({ kind: "due" }); setTab("quiz"); }} />
             <StudyTools onStats={() => setStatsOpen(true)} />
           </div>
-          <StudyStatsDialog open={statsOpen} onOpenChange={setStatsOpen} onPractice={() => { setStatsOpen(false); changeScope({ kind: "all" }); setTab("quiz"); }} />
+          {statsUsed && <Suspense fallback={null}><StudyStatsDialog open={statsOpen} onOpenChange={setStatsOpen} onPractice={() => { setStatsOpen(false); changeScope({ kind: "all" }); setTab("quiz"); }} /></Suspense>}
         </header>
       )}
 
@@ -432,6 +439,7 @@ function StudyScreen() {
         {learnShown && (
         <TabsContent value="learn" forceMount className="mt-4 data-[state=inactive]:hidden">
           <Activity mode={group === "learn" ? "visible" : "hidden"}>
+          {learnUsed && <Suspense fallback={<div className="space-y-3"><CardSkeleton /><CardSkeleton /></div>}>
           <Tabs value={LEARN_TABS.includes(tab) ? tab : lastLearn} onValueChange={setTab}>
             <TabsList className="h-auto w-full justify-start overflow-x-auto [scrollbar-width:none] sm:w-auto" aria-label="Nauka">
               <TabsTrigger value="quiz" className={TAB}>Quiz</TabsTrigger>
@@ -444,6 +452,7 @@ function StudyScreen() {
             <TabsContent value="board" className="mt-4"><StudyBoard onPractice={practice} onJournal={openJournal} /></TabsContent>
             <TabsContent value="list" className="mt-4"><StudyChecklist /></TabsContent>
           </Tabs>
+          </Suspense>}
           </Activity>
         </TabsContent>
         )}

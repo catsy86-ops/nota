@@ -58,8 +58,8 @@ describe("pełny backup v2", () => {
   });
 
   it("kopia większa niż limit wczytywania jest oznaczona jako za duża (W13)", () => {
-    expect(isBackupOversize(120 * 1024 * 1024)).toBe(false);
-    expect(isBackupOversize(120 * 1024 * 1024 + 1)).toBe(true);
+    expect(isBackupOversize(200 * 1024 * 1024)).toBe(false);
+    expect(isBackupOversize(200 * 1024 * 1024 + 1)).toBe(true);
   });
 
   it("Z-18.1: uszkodzone sekcje wykryte przed zapisem — dokument nietknięty; „bez nich” przywraca resztę", async () => {
@@ -352,7 +352,7 @@ describe("pełny backup v3 — załączniki", () => {
       "Zdjęcia dziennika i pliki budów zostały tylko na tamtym urządzeniu.",
     );
     expect(describeSkippedAttachments(attachments)).toBe(
-      "Pominięte załączniki: 1 za duże na backup (limit 40 MB na wszystkie pliki). Zostaną w notatkach jako wpisy bez zawartości. " +
+      "Pominięte załączniki: 1 za duże na backup (limit 100 MB na wszystkie pliki). Zostaną w notatkach jako wpisy bez zawartości. " +
       "Pominięte zdjęcia dziennika z budowy: 1 — zostaną tylko na tym urządzeniu. " +
       "Pominięte pliki budów (plany, PDF): 1 — zostaną tylko na tym urządzeniu.",
     );

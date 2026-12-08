@@ -104,7 +104,11 @@ async function collectAttachmentBlobs(budget: number, planImages: boolean): Prom
     else report.journalPhotos++;
   };
   const { journalImageRefs } = await import("@/lib/study/images");
-  for (const hash of journalImageRefs()) {
+  // P0.2: przy braku miejsca wypadają najpierw zdjęcia z budów w archiwum i najstarsze, nie z bieżącej budowy.
+  const { journalImageOrderIn } = await import("@/lib/study/journalRefs");
+  const journalRefs = journalImageRefs();
+  const ordered = journalImageOrderIn(yjsStore.doc).filter((h) => journalRefs.has(h));
+  for (const hash of new Set([...ordered, ...journalRefs])) {
     if (blobs[hash]) continue;
     const dataUrl = await imageStore.getDataUrl(hash);
     // Wcześniej pomijane po cichu — użytkownik myślał, że zdjęcia z budowy są w kopii.

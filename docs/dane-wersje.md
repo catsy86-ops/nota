@@ -43,6 +43,8 @@ Pola dodane bez zmiany `SCHEMA_VERSION` (starszy klient je przeżywa albo gubi b
 | Plik synchronizacji (`yjsFileSync.ts`) | `version` | 1–2 | nowsza — odmowa, starsza — wczytanie |
 | Paczka budowy (`study/sitePackage.ts`) | `version` | 1 | nowsza — odmowa, starsza — wczytanie |
 
+**Limity pełnej kopii JSON (2026-12-08, plan Pracy P0.2).** Budżet plików w kopii `BACKUP_ATTACHMENTS_BUDGET_BYTES` 40 → 100 MB, limit wczytywania `MAX_IMPORT_FILE_SIZE` 120 → 200 MB. Koperta i `schema` bez zmian. Starsza wersja aplikacji odmówi wczytania kopii większej niż 120 MB komunikatem o rozmiarze (nic nie zapisuje) — najpierw aktualizacja. Zdjęcia dziennika w kopii idą od budów nie w archiwum i od najnowszych (`journalImageOrderIn`).
+
 **Pole `Note.futureContent` (2026-12-07).** Klucz `futureContent` w `Y.Map` notatki istnieje od K0 cz. 2 (2026-11-20); teraz jest też w projekcji `Note`, w kopii JSON i w schemacie importu (`noteSchema`, napis ≤ 64 KB). Bez podniesienia `SCHEMA_VERSION`: starszy klient nie traci więcej niż dotąd (gubił pole przy `upsertNote` i imporcie także przed zmianą), a w kopii JSON nieznane pole notatki pomija. Nowy klient czyta kopie bez pola jak wcześniej.
 
 ## Decyzje właściciela (2026-11-23)

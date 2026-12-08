@@ -6,8 +6,9 @@ import { MERGE_SECTIONS, SHIFTS_SECTION, STUDY_SECTION } from "./sections";
 
 export const loadSchemas = () => import("@/lib/noteSchema");
 
-// Załączniki (do 40 MB surowych, ~53 MB jako base64) mieszczą się obok notatek i obrazów.
-export const MAX_IMPORT_FILE_SIZE = 120 * 1024 * 1024; // 120 MB
+// Załączniki (do 100 MB surowych, ~133 MB jako base64) mieszczą się obok notatek i obrazów (P0.2, 2026-12-08; było 40/120 MB).
+// Starsza wersja aplikacji (limit 120 MB) większej kopii nie wczyta — trzeba ją najpierw zaktualizować.
+export const MAX_IMPORT_FILE_SIZE = 200 * 1024 * 1024; // 200 MB
 
 /** Kopia większa niż limit wczytywania nie da się przywrócić — trzeba ostrzec przy zapisie, nie przy awarii (W13). */
 export const isBackupOversize = (bytes: number): boolean => bytes > MAX_IMPORT_FILE_SIZE;

@@ -1,5 +1,6 @@
 import { isImageRef } from "@/lib/imageStore";
 import { journalFields } from "./journalFields";
+import { siteKey } from "./siteKey";
 
 type MapLike = { forEach(cb: (value: unknown, key: string) => void): void };
 
@@ -91,4 +92,32 @@ export function recordingRefsIn(doc: { getMap(name: string): MapLike }): Set<str
     }
   });
   return refs;
+}
+
+/**
+ * Kolejność zdjęć dziennika w kopii (plan Pracy 2026-12-08, P0.2): przy braku miejsca w budżecie kopii wypadają najpierw
+ * zdjęcia z budów w archiwum i najstarsze — nie te z bieżącej budowy. Zwraca klucze bez powtórzeń: budowy nie w archiwum
+ * przed archiwalnymi, w każdej grupie od najnowszego wpisu.
+ */
+export function journalImageOrderIn(doc: { getMap(name: string): MapLike }): string[] {
+  const archived = new Set<string>();
+  doc.getMap("studySites").forEach((card, id) => {
+    const c = card as { get?: (k: string) => unknown; archived?: unknown } | null;
+    const a = typeof c?.get === "function" ? c.get("archived") : c?.archived;
+    if (typeof a === "number") archived.add(id);
+  });
+  const rows: { at: number; arch: boolean; refs: string[] }[] = [];
+  doc.getMap("studyJournal").forEach((e) => {
+    const f = journalFields(e) as { at?: unknown; site?: unknown; siteId?: unknown; images?: unknown; after?: unknown; drawnFrom?: unknown } | null;
+    if (!f) return;
+    const siteId = typeof f.siteId === "string" && f.siteId ? f.siteId : typeof f.site === "string" && f.site.trim() ? siteKey(f.site) : "";
+    const drawn = f.drawnFrom && typeof f.drawnFrom === "object" ? Object.values(f.drawnFrom) : [];
+    const refs: string[] = [];
+    for (const list of [f.images, f.after, drawn]) {
+      if (Array.isArray(list)) for (const r of list) if (typeof r === "string" && isImageRef(r)) refs.push(r);
+    }
+    if (refs.length) rows.push({ at: typeof f.at === "number" ? f.at : 0, arch: archived.has(siteId), refs });
+  });
+  rows.sort((a, b) => Number(a.arch) - Number(b.arch) || b.at - a.at);
+  return [...new Set(rows.flatMap((r) => r.refs))];
 }

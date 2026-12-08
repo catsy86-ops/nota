@@ -95,6 +95,8 @@ export default defineConfig(() => ({
           // po pierwszym połączeniu zostaje w `static-assets` (2026-11-02, H1.3 — budżet precache 4 MiB).
           "**/y-webrtc-*.js",
           "**/jobPdf-*.js",
+          // Nauka (plan Pracy 2026-12-08, P1.2, decyzja właściciela): pobierana przy pierwszym wejściu do Nauki, potem w `static-assets`.
+          "**/{QuizPanel,StudyBoard,StudyChecklist,StudyStats}-*.js",
           // Paczka dla księgowej (R3.5): ZIP z AES (@zip.js/zip.js, ~160 KB) raz w miesiącu i tak idzie przez sieć.
           "**/{zip.js,zip-reader,AccountantExportDialog}-*.js",
           // Edytor CodeMirror (~500 KB) za flagą `cmEditor`: tylko na żądanie, poza precache (plan rozbudowy, Faza 1a).

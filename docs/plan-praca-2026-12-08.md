@@ -4,7 +4,7 @@ Plan powstał z analizy działu Praca (agent Explore, tylko odczyt) po zamknięc
 
 **Decyzje właściciela (2026-12-08):** P0.2 — podnieść limit kopii; P1.2 — Nauka może się pobierać przy pierwszym użyciu (poza precache); P2.4 — tak (ostrzeżenie / opcja bez podpisów).
 
-**Stan:** P0.1 ✅, P0.3 ✅ (2026-12-08).
+**Stan:** P0.1 ✅, P0.3 ✅, P0.2 ✅ (100/200 MB, zdjęcia od najnowszych; bez licznika w „Końcu dnia”), P1.2 ✅ w części Nauki (pozostałe: `CalculatorsSheet`, `VanDialog`, panele Pieniądze/Papiery) — 2026-12-08. Następne: P2.4 (decyzja „tak”: ostrzeżenie / kopia bez podpisów), P1.3, P1.5, P1.4.
 
 Oznaczenia: S/M/L — rozmiar; [D] — decyzja właściciela; [W] — sprawdzenie na telefonie.
 
