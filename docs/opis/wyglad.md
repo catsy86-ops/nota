@@ -1424,4 +1424,4 @@ W galerii nad miniaturami jest filtr „Wszystkie / Jasne / Ciemne / Ruchome”.
 
 **Testy.** `e2e/phone-lab.spec.ts` (`PERF=1 SITE=1`, na żądanie), `e2e/site-mode.spec.ts`, `e2e/site-sections.spec.ts`, `e2e/touch-targets.spec.ts`, `e2e/mobile-layout.spec.ts`.
 
-**Commit.** _uzupełnić_ (2026-12-09).
+**Commit.** `9ac3b31d` (2026-12-09).
