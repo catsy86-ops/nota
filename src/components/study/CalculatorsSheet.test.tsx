@@ -1,11 +1,11 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { CalculatorsButton } from "./CalculatorsSheet";
+import { CalculatorsBody } from "./CalculatorsSheet";
+import { CalculatorsButton } from "./CalculatorsButton";
 
-/** Otwiera kalkulatory z przycisku i zwraca okno. */
+/** Treść okna kalkulatorów (bez leniwego ładowania — to sprawdza osobny test przycisku). */
 function openCalculators() {
-  render(<CalculatorsButton />);
-  fireEvent.click(screen.getByRole("button", { name: /Kalkulatory/ }));
+  render(<div data-testid="calculators"><CalculatorsBody /></div>);
   return screen.getByTestId("calculators");
 }
 
@@ -14,6 +14,13 @@ afterEach(() => {
 });
 
 describe("CalculatorsSheet — kalkulatory budowy", () => {
+  it("przycisk otwiera okno, a kalkulatory dociągają się przy otwarciu (P1.2)", async () => {
+    render(<CalculatorsButton />);
+    fireEvent.click(screen.getByRole("button", { name: /Kalkulatory/ }));
+    const dialog = screen.getByTestId("calculators");
+    expect(await within(dialog).findByRole("region", { name: "Spadek kanalizacji" })).toBeInTheDocument();
+  });
+
   it("spadek: długość i procent dają różnicę wysokości w cm", () => {
     const dialog = openCalculators();
     const slope = within(dialog).getByRole("region", { name: "Spadek kanalizacji" });

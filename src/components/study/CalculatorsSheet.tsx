@@ -1,59 +1,27 @@
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
-import { Calculator, Plus, X } from "lucide-react";
-import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
+import { Plus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useTrackUse } from "@/lib/study/usage";
 import { parseNum, pipeLiters, PIPES, plNum, SLOPE_TYPICAL, slopeDrop, slopeFromDrop, slopeNote, waterTest } from "@/lib/study/calc";
 import { convertPressure, EXPANSION, PIPE_THREADS, PRESSURE_LABEL, PRESSURE_SOURCE, PRESSURE_UNITS, thermalExpansionMm, THREADS_SOURCE, type PressureUnit } from "@/lib/study/cheats";
-import { useWakeLock } from "@/hooks/useWakeLock";
 
 const fieldClass =
   "h-11 w-full min-w-0 rounded-field border border-input bg-background px-3 font-mono text-base tabular-nums outline-hidden focus:ring-2 focus:ring-ring";
 const chipClass = "pressable rounded-full border px-3 py-1 text-sm coarse:min-h-11";
 
 /**
- * Kalkulatory na budowę: spadek kanalizacji (różnica wysokości albo procent), próba wodna
- * (ciśnienie próbne i manometr) i pojemność instalacji. Liczby z materiału G-HEAT, reszta to
- * geometria (`lib/study/calc.ts`). Przycisk obok ściągi wysokości w nagłówku działu.
+ * Treść okna kalkulatorów (spadek, próba wodna, pojemność, wydłużenie, ciśnienie, gwinty). Liczby z materiału G-HEAT,
+ * reszta to geometria (`lib/study/calc.ts`). Ładowana dopiero przy otwarciu okna — przycisk w `CalculatorsButton.tsx` (P1.2).
  */
-export function CalculatorsButton({ variant = "pill", className }: { variant?: "pill" | "icon"; className?: string }) {
-  const [open, setOpen] = useState(false);
-  useTrackUse("kalkulatory", open);
-  // Q3.1: przy liczeniu na budowie ręce są zajęte — ekran nie gaśnie, dopóki okno jest otwarte.
-  useWakeLock(open);
+export function CalculatorsBody() {
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-label={variant === "icon" ? "Kalkulatory" : undefined}
-        title="Spadek, próba wodna, pojemność, wydłużenie, ciśnienie, gwinty"
-        className={cn(
-          "pressable inline-flex items-center gap-2 text-muted-foreground hover:text-foreground",
-          variant === "pill" && "rounded-full border border-border px-3 py-1.5 text-sm hover:bg-muted coarse:min-h-11",
-          variant === "icon" && "size-9 justify-center rounded-full border border-border hover:bg-muted coarse:size-11",
-          className,
-        )}
-      >
-        <Calculator className="size-4" aria-hidden />
-        {variant !== "icon" && "Kalkulatory"}
-      </button>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <ResponsiveDialogContent className="max-h-sheet overflow-y-auto sm:max-w-lg" data-testid="calculators">
-          <div className="pr-8">
-            <DialogTitle className="font-display text-lg">Kalkulatory</DialogTitle>
-            <DialogDescription className="text-xs">Liczby z materiału G-HEAT, norm i kart producentów — źródło pod każdym kalkulatorem. W razie wątpliwości — projekt albo Grzegorz.</DialogDescription>
-          </div>
-          <SlopeCalc />
-          <WaterTestCalc />
-          <VolumeCalc />
-          <ExpansionCalc />
-          <PressureCalc />
-          <ThreadsCheat />
-        </ResponsiveDialogContent>
-      </Dialog>
+      <SlopeCalc />
+      <WaterTestCalc />
+      <VolumeCalc />
+      <ExpansionCalc />
+      <PressureCalc />
+      <ThreadsCheat />
     </>
   );
 }

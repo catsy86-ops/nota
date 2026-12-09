@@ -11,7 +11,7 @@ import { ChartColumn, CircleQuestionMark, RotateCcw } from "lucide-react";
 import { openGuide } from "@/lib/guides";
 import { WorkGuide } from "@/components/guide/WorkGuide";
 import { HeightsButton } from "./HeightsSheet";
-import { CalculatorsButton } from "./CalculatorsSheet";
+import { CalculatorsButton } from "./CalculatorsButton";
 import { STUDY_DUE_PARAM } from "@/components/review/TodayStudyCard";
 import { setJournalDraftTopic } from "@/lib/study/draft";
 import { useStudyReady } from "@/lib/study/data";

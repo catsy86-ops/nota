@@ -1,5 +1,5 @@
 import { prefersReducedMotion } from "@/lib/motion";
-import { Activity, useEffect, useMemo, useRef, useState } from "react";
+import { Activity, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Archive, ArchiveRestore, BookOpen, Copy, Wrench, ChevronDown, Clock, ClipboardCheck, FileText, KeyRound, ListFilter, MapPin, MessageSquare, Navigation, Package, PenLine, Phone, Send, Share2, Plus, Camera, PackageX, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -34,9 +34,6 @@ import { useSitePoints } from "@/lib/study/pointsStore";
 import { pointsProgress } from "@/lib/study/points";
 import { useSiteCardActions } from "./useSiteCardActions";
 import { cn } from "@/lib/utils";
-import { SiteBillingPanel } from "./SiteBillingPanel";
-import { SiteExtraWorksPanel } from "./SiteExtraWorksPanel";
-import { SiteJobPanel } from "./SiteJobPanel";
 import { removeJob, setJobMeta, useJob } from "@/lib/study/jobsStore";
 import { toastWithUndo } from "@/lib/undoToast";
 import { SiteStorageLine } from "./SiteStorageLine";
@@ -44,8 +41,6 @@ import { StageDots } from "./StageDots";
 import { NoteImage } from "@/components/NoteImage";
 import { siteStages } from "@/lib/study/stages";
 import { siteCoverRef } from "@/lib/study/siteCover";
-import { SiteDocsPanel } from "./SiteDocsPanel";
-import { SiteServicePanel } from "./SiteServicePanel";
 import { PrintRoot } from "./PrintRoot";
 import { HandoverPaper } from "./HandoverPaper";
 import { SiteSignatureDialog } from "./SiteSignatureDialog";
@@ -66,6 +61,13 @@ import { measureSpan } from "@/lib/study/perf";
 import { OnceHint } from "@/components/guide/OnceHint";
 
 
+
+// P1.2: panele Pieniędzy, Papierów i zlecenia dociągają się z kartą, nie z paczką Pracy.
+const SiteBillingPanel = lazy(() => import("./SiteBillingPanel").then((m) => ({ default: m.SiteBillingPanel })));
+const SiteExtraWorksPanel = lazy(() => import("./SiteExtraWorksPanel").then((m) => ({ default: m.SiteExtraWorksPanel })));
+const SiteJobPanel = lazy(() => import("./SiteJobPanel").then((m) => ({ default: m.SiteJobPanel })));
+const SiteDocsPanel = lazy(() => import("./SiteDocsPanel").then((m) => ({ default: m.SiteDocsPanel })));
+const SiteServicePanel = lazy(() => import("./SiteServicePanel").then((m) => ({ default: m.SiteServicePanel })));
 
 /**
  * Karta budowy: na górze to, co na budowie się zmienia — „+ Wpis tutaj”, liczniki i panele etapów,
@@ -312,7 +314,7 @@ export function SiteCardDialog({
                 </Button>
               </div>
               {tally && <SiteTallyBar tally={tally} points={sitePointsProgress} onSelect={(id) => { const sec = sectionOfPanel(id); if (sec && sections.includes(sec)) pickSection(sec); }} />}
-              {job && <SiteJobPanel site={site} job={job} onSign={() => win.show("sign")} />}
+              {job && <Suspense fallback={null}><SiteJobPanel site={site} job={job} onSign={() => win.show("sign")} /></Suspense>}
               <OnceHint id="card-segments-hint" label="Karta budowy" title={job ? "Karta ma cztery części." : "Karta ma pięć części."} testId="card-segments-hint">
                 {/* Fucha nie ma „Pieniędzy” — rozlicza się wyceną w panelu zlecenia. */}
                 {job ? "Dziś (etapy, godziny, usterki), Materiał, Punkty i Papiery; pieniądze są w zleceniu." : "Dziś (etapy, godziny, usterki), Materiał, Punkty, Pieniądze i Papiery."} Karta otwiera się tam, gdzie skończyłeś.
@@ -347,8 +349,10 @@ export function SiteCardDialog({
                 <TabsContent value="pieniadze" forceMount className="mt-0 data-[state=inactive]:hidden space-y-3 px-5 pt-3 pb-3">
                   <Activity mode={section === "pieniadze" ? "visible" : "hidden"}>
                   {/* Fucha rozlicza się wyceną w panelu zlecenia — „Rozliczenie” jest dla budów szefa. */}
+                  <Suspense fallback={null}>
                   <SiteBillingPanel site={site} hours={hours?.total} />
                   <SiteExtraWorksPanel site={site} journal={journal} />
+                  </Suspense>
                   </Activity>
                 </TabsContent>
               )}
@@ -380,8 +384,10 @@ export function SiteCardDialog({
               </div>
 
               <div className="space-y-3 px-5 py-3">
+                <Suspense fallback={null}>
                 <SiteDocsPanel site={site} />
                 <SiteServicePanel site={site} />
+                </Suspense>
               </div>
 
               <div className="grid grid-cols-2 gap-2 border-t border-border px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">

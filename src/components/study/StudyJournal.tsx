@@ -33,10 +33,10 @@ import { JobsDialog } from "./JobsDialog";
 import { WholesaleOrderDialog } from "./WholesaleOrderDialog";
 
 const AccountantExportDialog = lazy(() => import("./AccountantExportDialog").then((m) => ({ default: m.AccountantExportDialog })));
+const VanDialog = lazy(() => import("./VanDialog").then((m) => ({ default: m.VanDialog })));
 const MileageDialog = lazy(() => import("./MileageDialog").then((m) => ({ default: m.MileageDialog })));
 import { EndDaySheet } from "./EndDaySheet";
 import { StartDaySheet } from "./StartDaySheet";
-import { VanDialog } from "./VanDialog";
 import { JournalToolsSheet, type JournalTool } from "./JournalToolsSheet";
 import { useVan } from "@/lib/study/vanStore";
 import { vanStock } from "@/lib/study/van";
@@ -535,7 +535,11 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
       )}
       <WholesaleOrderDialog open={is.wholesale} onOpenChange={toggler("wholesale")} groups={wholesale} van={vanBuy} dir={dir} />
       <JournalToolsSheet open={is.tools} onOpenChange={toggler("tools")} tools={tools} />
-      <VanDialog open={is.van} onOpenChange={toggler("van")} journal={journal} />
+      {is.van && (
+        <Suspense fallback={null}>
+          <VanDialog open onOpenChange={toggler("van")} journal={journal} />
+        </Suspense>
+      )}
       <PhotoDayDialog open={is.photoDay} onOpenChange={toggler("photoDay")} />
       <JobsDialog open={is.jobs} onOpenChange={toggler("jobs")} jobs={jobs} dir={dir}
         onOpen={(id) => { toggler("jobs")(false); setCard(id); }}
