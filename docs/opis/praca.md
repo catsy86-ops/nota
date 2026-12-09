@@ -1967,4 +1967,4 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Testy.** `src/lib/dateFormat.test.ts` (też zgodność z dawnym `toLocaleDateString`); testy rozliczeń, protokołu, braków, podpisów zdjęć; e2e PDF protokołu i raportu.
 
-**Commit.** _uzupełnić_ (2026-12-09).
+**Commit.** `e82f5cfa` (2026-12-09).
