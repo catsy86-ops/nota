@@ -200,6 +200,7 @@ export async function commitImportPlan(plan: ImportPlan): Promise<ImportResult> 
       pinned: p.pinned && !p.archived,
       ...(p.icon ? { icon: p.icon } : {}),
       ...(p.favorite ? { favorite: true } : {}),
+      ...(p.aliases?.length ? { aliases: p.aliases } : {}),
       ...(Object.keys(props).length ? { props } : {}),
       archived: p.archived,
       trashed: false,

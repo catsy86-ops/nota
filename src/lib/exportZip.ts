@@ -88,6 +88,8 @@ export function noteToMarkdownFile(note: Note, propDefs: PropDef[] = []): string
   const fm: string[] = ["---"];
   if (note.title.trim()) fm.push(`title: ${quote(note.title.trim())}`);
   if (note.labels.length) fm.push(`tags: [${note.labels.map(quote).join(", ")}]`);
+  // Aliasy jak w Obsidianie; lista blokowa, bo alias może mieć przecinek (lista w nawiasach dzieli się po przecinku).
+  if (note.aliases?.length) fm.push("aliases:", ...note.aliases.map((a) => `  - ${quote(a)}`));
   fm.push(`created: ${stamp(note.createdAt)}`);
   fm.push(`updated: ${stamp(note.updatedAt)}`);
   if (note.reminder) fm.push(`reminder: ${stamp(note.reminder)}`);

@@ -102,3 +102,11 @@ describe("commitImportPlan — właściwości z frontmattera props", () => {
     expect(yjsStore.projectPropDefs().map((d) => d.id)).toContain(cena.id);
   });
 });
+
+describe("commitImportPlan — aliasy", () => {
+  it("aliasy z frontmattera trafiają do notatki", async () => {
+    const plan = await buildImportPlan([memorySource("Vault/Pion.md", "---\ntitle: Pion\naliases:\n  - Kanalizacja pionowa\n---\ntreść")]);
+    await commitImportPlan(plan);
+    expect(yjsStore.projectNotes().find((n) => n.title === "Pion")?.aliases).toEqual(["Kanalizacja pionowa"]);
+  });
+});

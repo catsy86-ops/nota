@@ -1,4 +1,5 @@
 import { PROP_LIMITS, type PropValue } from "@/lib/noteProps";
+import { cleanAliases } from "@/lib/wikiLinks";
 import type { ParsedNote } from "./types";
 
 type FrontmatterValue = string | string[];
@@ -15,7 +16,9 @@ export function parseFrontmatter(text: string): { data: Record<string, Frontmatt
   const lines = m[1].split(/\r?\n/);
   const unquote = (s: string) => {
     const t = s.trim();
-    if (t.length >= 2 && ((t.startsWith('"') && t.endsWith('"')) || (t.startsWith("'") && t.endsWith("'")))) return t.slice(1, -1);
+    // Podwójny cudzysłów odkodowuje `\"` i `\\` (tak koduje eksport ZIP); pojedynczy — dosłownie.
+    if (t.length >= 2 && t.startsWith('"') && t.endsWith('"')) return t.slice(1, -1).replace(/\\(["\\])/g, "$1");
+    if (t.length >= 2 && t.startsWith("'") && t.endsWith("'")) return t.slice(1, -1);
     return t;
   };
   for (let i = 0; i < lines.length; i++) {
@@ -143,6 +146,9 @@ export function parseMarkdownNote(text: string, ctx: MarkdownContext): ParsedNot
   const { content, checklist } = extractTrailingTasks(rest);
 
   const labels = cleanTags([...asList(data.tags), ...asList(data.tag)]);
+  // Aliasy (Obsidian: `aliases`, starsze `alias`); jedna wartość bez listy to jeden alias, nie lista po spacjach.
+  const aliasList = (v: FrontmatterValue | undefined) => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
+  const aliases = cleanAliases([...aliasList(data.aliases), ...aliasList(data.alias)], title);
 
   const created = parseFrontmatterDate(asString(data.created ?? data.date ?? data.created_at ?? data["date created"]));
   const updated = parseFrontmatterDate(asString(data.updated ?? data.modified ?? data.updated_at ?? data["date modified"]));
@@ -165,6 +171,7 @@ export function parseMarkdownNote(text: string, ctx: MarkdownContext): ParsedNot
     ...(icon ? { icon } : {}),
     ...(truthy(data.favorite) ? { favorite: true } : {}),
     ...(Object.keys(props).length ? { props } : {}),
+    ...(aliases.length ? { aliases } : {}),
     archived: truthy(data.archived),
     trashed: false,
     createdAt: created ?? null,

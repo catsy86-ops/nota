@@ -96,3 +96,29 @@ describe("buildNotesZipAsync (Q3.8)", () => {
     spy.mockRestore();
   });
 });
+
+describe("aliasy w frontmatterze (sieć wiedzy)", () => {
+  it("eksport zapisuje aliasy listą blokową; import odczytuje je z przecinkiem i cudzysłowem bez zmian", async () => {
+    const { parseMarkdownNote } = await import("./import/markdown");
+    const aliases = ["Łazienka", "Lipowa 5, piętro", 'Pion "A"', "C:\\plan"];
+    const md = noteToMarkdownFile(note({ title: "Projekt łazienki", content: "x", aliases }));
+    expect(md).toContain('aliases:\n  - "Łazienka"\n  - "Lipowa 5, piętro"');
+    const parsed = parseMarkdownNote(md, { path: "Projekt łazienki.md" });
+    expect(parsed.aliases).toEqual(aliases);
+    expect(parsed.title).toBe("Projekt łazienki");
+  });
+
+  it("import: `alias` i `aliases` w nawiasach, bez aliasu równego tytułowi i duplikatów; bez aliasów — brak pola", async () => {
+    const { parseMarkdownNote } = await import("./import/markdown");
+    const parsed = parseMarkdownNote("---\ntitle: Pion\naliases: [Pion, pion główny, Pion główny]\nalias: Kanalizacja pionowa\n---\nx", { path: "Pion.md" });
+    expect(parsed.aliases).toEqual(["pion główny", "Kanalizacja pionowa"]);
+    expect(parseMarkdownNote("---\ntitle: X\n---\ny", { path: "X.md" }).aliases).toBeUndefined();
+    expect(noteToMarkdownFile(note({ title: "X" }))).not.toContain("aliases");
+  });
+
+  it("tytuł z cudzysłowem i ukośnikiem wraca po eksporcie bez znaków ucieczki", async () => {
+    const { parseMarkdownNote } = await import("./import/markdown");
+    const md = noteToMarkdownFile(note({ title: 'Kran "Hansgrohe" 1\\2', content: "x" }));
+    expect(parseMarkdownNote(md, { path: "a.md" }).title).toBe('Kran "Hansgrohe" 1\\2');
+  });
+});

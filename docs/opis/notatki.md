@@ -888,3 +888,12 @@ Dział opisany w jednym miejscu. Refaktor `Index.tsx` i `NoteCard.tsx` (etapy 4 
 **Testy.** `src/components/MarkdownRenderer.blocks.test.tsx` („poziomy nagłówków”); e2e `board-table`, `note-props`, `note-props-view`, `editing`, `editor-open`, `composer`, `reader`, `qol`, `query-block`, `wiki-heading`, `note-links`, `mobile`, `mobile-layout`, `search-highlight`, `label-tree`, `a11y`.
 
 **Commit.** `971f8ef2`, 2026-12-06.
+
+## Notatki — aliasy w eksporcie i imporcie Markdown/ZIP (sieć wiedzy, 2026-12-09)
+
+- **Co robi.** Eksport ZIP zapisuje aliasy notatki we frontmatterze (`aliases:` jak w Obsidianie), a import Markdown/ZIP je odczytuje — `[[alias]]` po przeniesieniu notatek dalej prowadzi do właściwej notatki. Przy okazji import odkodowuje `\"` i `\` w wartościach w podwójnym cudzysłowie, więc tytuł z cudzysłowem wraca po eksporcie bez znaków ucieczki.
+- **Gdzie jest.** `noteToMarkdownFile` w `src/lib/exportZip.ts` (lista blokowa `  - "alias"`); `parseFrontmatter` (`unquote`) i `parseMarkdownNote` w `src/lib/import/markdown.ts` (klucze `aliases` i `alias`, czyszczenie `cleanAliases` z `src/lib/wikiLinks.ts`); pole `aliases` w `ParsedNote` (`src/lib/import/types.ts`); `commitImportPlan` w `src/lib/import/commit.ts`.
+- **Jak działa.** Aliasy idą listą blokową, bo lista w nawiasach (`[a, b]`) dzieli się po przecinku, a alias może go mieć. Import przyjmuje obie postaci i pojedynczą wartość jako jeden alias. `cleanAliases` przycina, usuwa duplikaty (bez względu na wielkość liter), alias równy tytułowi i nadmiar ponad limit. Kształt danych notatki bez zmian (pole `aliases` jest w dokumencie od Fazy 3) — zmienia się tylko treść pliku `.md`.
+- **Ograniczenia.** Notatki prywatne nie trafiają do ZIP-a (jak dotąd). Starsza wersja aplikacji zignoruje `aliases` przy imporcie.
+- **Testy.** `src/lib/exportZip.test.ts` („aliasy w frontmatterze”: przecinek, cudzysłów, ukośnik, `alias`, nawiasy, tytuł z cudzysłowem), `src/lib/import/commit.test.ts` („aliasy”); e2e `import-external`, `bundle`.
+- **Commit.** _uzupełnić_ (2026-12-09).

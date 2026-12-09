@@ -19,7 +19,7 @@ Bieżące zadania i pytania bez planu: `TODO.md`.
 
 ## Kod do zrobienia bez decyzji
 
-- Sieć wiedzy: widżet osadzenia w CodeMirror, aliasy w eksporcie i imporcie MD/ZIP.
+- Sieć wiedzy: widżet osadzenia w CodeMirror.
 - Wyszukiwanie: indeks w Workerze i zrzut indeksu do IndexedDB (odłożone do pomiaru, który pokaże potrzebę).
 
 ## Czeka na właściciela
