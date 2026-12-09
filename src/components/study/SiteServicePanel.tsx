@@ -13,6 +13,7 @@ import {
 import type { SiteInfo } from "@/lib/study/sites";
 import { cardVariant } from "@/components/ui/card";
 import { useNow } from "@/lib/dayClock";
+import { dateDmy } from "@/lib/dateFormat";
 
 const fieldClass =
   "h-10 min-w-0 rounded-field border border-border bg-background px-3 text-base text-foreground outline-hidden focus:ring-2 focus:ring-ring coarse:h-11 sm:text-sm";
@@ -21,7 +22,7 @@ const shortDay = (key: string) => {
   const [y, m, d] = key.split("-").map(Number);
   return new Date(y, m - 1, d).toLocaleDateString("pl-PL", { weekday: "short", day: "2-digit", month: "2-digit" });
 };
-const shortDate = (at: number) => new Date(at).toLocaleDateString("pl-PL", { day: "2-digit", month: "2-digit", year: "numeric" });
+const shortDate = dateDmy;
 const daysPl = (n: number) => `${n} ${pluralPl(n, ["dzień", "dni", "dni"])}`;
 
 /** Termin wizyty względem dziś: „dziś”, „zaległe 2 dni”, „śr 21.10”. */

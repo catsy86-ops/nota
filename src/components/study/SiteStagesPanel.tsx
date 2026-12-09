@@ -13,8 +13,9 @@ import type { JournalEntry } from "@/lib/study/journalEntry";
 import { getSitePoints } from "@/lib/study/pointsStore";
 import { CoverPhotoButton } from "./CoverPhotoButton";
 import { cardVariant } from "@/components/ui/card";
+import { dateDm } from "@/lib/dateFormat";
 
-const shortDate = (at: number) => new Date(at).toLocaleDateString("pl-PL", { day: "2-digit", month: "2-digit" });
+const shortDate = dateDm;
 
 /**
  * Etapy budowy w karcie: odhaczenie zapisuje datę, pasek pokazuje postęp, a „Następny” — co

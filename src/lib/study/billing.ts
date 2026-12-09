@@ -1,5 +1,6 @@
 import { cell } from "@/lib/shifts/timesheet";
 import { extraOf } from "@/lib/extraFields";
+import { dateDmy, dayKeyDmy } from "@/lib/dateFormat";
 
 /**
  * Sposób rozliczenia budowy (H3.1, plan 2026-10-29): godziny (stawka w karcie, `SiteCard.rate`),
@@ -182,7 +183,7 @@ export function durationPl(min: number): string {
 /** Kwota za minuty po stawce godzinowej, w groszach: mnożenie przed dzieleniem, jedno zaokrąglenie (B1). */
 const hoursGr = (minutes: number, rate: number) => Math.round((minutes * toGr(rate)) / 60);
 const sumGr = (amounts: readonly number[]) => amounts.reduce((s, n) => s + toGr(n), 0);
-const dmy = (at: number) => new Date(at).toLocaleDateString("pl-PL", { day: "2-digit", month: "2-digit", year: "numeric" });
+const dmy = dateDmy;
 
 /**
  * Zestawienie należności budowy (H3.2): godziny × stawka, gotowe punkty × stawka typu (lub domyślna),
@@ -247,7 +248,7 @@ export function billingStatement(input: BillingInput): BillingStatement {
   return { lines, accrued: fromGr(accruedGr), paid: fromGr(paidGr), due: fromGr(accruedGr - paidGr), payments, warnings };
 }
 
-const dayDmy = (key: string) => key.split("-").reverse().join(".");
+const dayDmy = dayKeyDmy;
 
 /** Tekst do WhatsAppa: nagłówek, pozycje, wpłaty i „Zostało do zapłaty”. */
 export function billingText(siteName: string, st: BillingStatement, today: string): string {

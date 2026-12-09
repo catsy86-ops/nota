@@ -1,6 +1,7 @@
 import { handoverPointLine, signerLabel, type Handover } from "./handover";
 import { PdfWriter, pdfFileName, photoPages, sharePdf, signatureDataUrl, type PdfPhoto } from "./pdfWriter";
 import { PDF_TYPE } from "@/lib/pdfType";
+import { dateDmy } from "@/lib/dateFormat";
 
 /**
  * P2.5: protokół odbioru jako plik PDF. Układ i czcionka są we wspólnym `pdfWriter.ts`; tu tylko treść.
@@ -25,7 +26,7 @@ interface HandoverPdfOptions {
 /** Nazwa pliku dla protokołu. */
 export const handoverPdfName = (site: string) => pdfFileName("Protokol odbioru", site);
 
-const shortDate = (at: number) => new Date(at).toLocaleDateString("pl-PL", { day: "2-digit", month: "2-digit", year: "numeric" });
+const shortDate = dateDmy;
 const dmy = (key: string) => key.split("-").reverse().join(".");
 
 export async function buildHandoverPdf(h: Handover, opts: HandoverPdfOptions): Promise<Blob> {

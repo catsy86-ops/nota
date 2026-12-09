@@ -3,8 +3,9 @@ import { MapPin } from "lucide-react";
 import { NoteImage } from "@/components/NoteImage";
 import { signerLabel, type Handover } from "@/lib/study/handover";
 import { handoverThumbBlob } from "@/lib/study/handoverThumb";
+import { dateDmy } from "@/lib/dateFormat";
 
-const shortDate = (at: number) => new Date(at).toLocaleDateString("pl-PL", { day: "2-digit", month: "2-digit", year: "numeric" });
+const shortDate = dateDmy;
 
 /**
  * Zdjęcie na protokole jako miniatura (P6.4): zamiast pełnego pliku z magazynu dekodujemy małą kopię.

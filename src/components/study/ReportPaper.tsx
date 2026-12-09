@@ -16,6 +16,7 @@ import { entryHeadline } from "@/lib/study/journalView";
 import { shortageLine } from "@/lib/study/shortages";
 import { PrintRoot } from "./PrintRoot";
 import { KindIcon } from "./JournalEntrySheet";
+import { dateDm } from "@/lib/dateFormat";
 
 
 export function ReportPaper({ report, print = false }: { report: Report; print?: boolean }) {
@@ -166,7 +167,7 @@ export function ReportPaper({ report, print = false }: { report: Report; print?:
                     <span className={s.done !== undefined ? "" : "text-muted-foreground"}>{s.name}</span>
                     {s.done !== undefined && (
                       <span className="ml-auto font-mono text-xs tabular-nums text-muted-foreground">
-                        {new Date(s.done).toLocaleDateString("pl-PL", { day: "2-digit", month: "2-digit" })}
+                        {dateDm(s.done)}
                       </span>
                     )}
                     <span className="sr-only">{s.done !== undefined ? "zrobione" : "do zrobienia"}</span>
@@ -227,7 +228,7 @@ export function ReportPaper({ report, print = false }: { report: Report; print?:
   );
 }
 
-const shortDay = (at: number) => new Date(at).toLocaleDateString("pl-PL", { day: "2-digit", month: "2-digit" });
+const shortDay = dateDm;
 
 /** Zestawienie dni na górze raportu (od dwóch dni): dzień, praca z Grafiku, wpisy, problemy. */
 function DaysTable({ report }: { report: Report }) {

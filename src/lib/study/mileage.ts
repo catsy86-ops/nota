@@ -5,6 +5,7 @@
 
 import { cell } from "@/lib/shifts/timesheet";
 import { distanceM } from "./geo";
+import { localDayKey } from "@/lib/dayDone";
 
 export interface MileageEntry {
   id: string;
@@ -55,10 +56,7 @@ export function mileageCost(distance: number, rate: number = MILEAGE_RATE_DEFAUL
 }
 
 const csvNum = (n: number) => String(n).replace(".", ",");
-const dayIso = (t: number) => {
-  const d = new Date(t);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
+const dayIso = (t: number) => localDayKey(new Date(t));
 
 /**
  * CSV dla księgowej: BOM, średnik, przecinek dziesiętny i CRLF — jak reszta eksportów, żeby polski Excel

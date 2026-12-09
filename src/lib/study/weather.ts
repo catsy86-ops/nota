@@ -2,6 +2,7 @@ import { dayKey } from "@/lib/reminderOccurrences";
 import type { GeoPoint } from "./geo";
 import type { JournalEntry } from "./journalEntry";
 import { entrySiteId } from "./siteKey";
+import { localDayKey } from "@/lib/dayDone";
 
 /**
  * P2.6 Pogoda we wpisie (decyzja PB-2: domyślnie wyłączona). Dla wpisów z ostatnich dni na budowach z zapisaną
@@ -24,7 +25,7 @@ const round05 = (v: number) => Math.round(v * 20) / 20;
 function nextDay(day: string): string {
   const [y, m, d] = day.split("-").map(Number);
   const n = new Date(y, m - 1, d + 1);
-  return [n.getFullYear(), String(n.getMonth() + 1).padStart(2, "0"), String(n.getDate()).padStart(2, "0")].join("-");
+  return localDayKey(n);
 }
 
 /** Adres zapytania: jeden dzień, godzinowo, czas uniksowy (strefa i zmiana czasu bez znaczenia). */

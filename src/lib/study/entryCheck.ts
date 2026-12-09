@@ -4,6 +4,7 @@ import { entrySiteId } from "./siteKey";
 import { openShortages } from "./shortages";
 import { stageProgress } from "./stages";
 import { dueServiceCalls } from "./service";
+import { localDayKey } from "@/lib/dayDone";
 
 /**
  * Lista przed wejściem na budowę: stałe punkty (BHP, narzędzia, materiał) — wspólne dla wszystkich
@@ -216,7 +217,7 @@ export function addCheckItem(items: readonly CheckItem[], t: string, makeId: () 
 export function keepFrom(today: string, days = CHECK_KEEP_DAYS): string {
   const [y, m, d] = today.split("-").map(Number);
   const dt = new Date(y, m - 1, d - days);
-  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+  return localDayKey(dt);
 }
 
 const hhmm = (at: number) => new Date(at).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });

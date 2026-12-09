@@ -16,8 +16,9 @@ import type { JournalEntry } from "@/lib/study/journalEntry";
 import { generateSMSLink } from "@/lib/study/paymentReminder";
 import type { SiteInfo } from "@/lib/study/sites";
 import { SignaturePad, type SignaturePadHandle } from "./SignaturePad";
+import { dateDmy } from "@/lib/dateFormat";
 
-const dmy = (at: number) => new Date(at).toLocaleDateString("pl-PL", { day: "2-digit", month: "2-digit", year: "numeric" });
+const dmy = dateDmy;
 
 /**
  * P2.1 Roboty dodatkowe w segmencie Pieniądze: opis i kwota (albo „wg stawki”), akceptacja klienta podpisem na ekranie

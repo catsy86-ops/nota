@@ -4,6 +4,7 @@ import { effectiveValidUntil } from "./quoteDoc";
 import { PdfWriter, pdfFileName, type PdfColumn } from "./pdfWriter";
 import type { SiteSignature } from "./signature";
 import { PDF_TYPE } from "@/lib/pdfType";
+import { dateDmy } from "@/lib/dateFormat";
 
 /**
  * H3.4 / plan wycen i klientów 3.4: wycena zlecenia własnego jako PDF dla klienta — numer, daty, dane klienta, tabela
@@ -15,7 +16,7 @@ export const jobPdfName = (site: string) => pdfFileName("Wycena", site);
 export const jobDonePdfName = (site: string) => pdfFileName("Potwierdzenie wykonania", site);
 
 const qty = (n: number) => n.toLocaleString("pl-PL", { maximumFractionDigits: 2 });
-const shortDate = (at: number) => new Date(at).toLocaleDateString("pl-PL", { day: "2-digit", month: "2-digit", year: "numeric" });
+const shortDate = dateDmy;
 
 interface PdfClient {
   name?: string;

@@ -1954,3 +1954,17 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 **Testy.** `src/lib/structuralShare.test.ts`, `src/lib/study/studyProjection.share.test.ts` (referencje po zapisie karty, wpisu i tablicy); pełny Vitest 5225; e2e Pracy, Dziś, Grafiku i palety 256/256 w Chromium.
 
 **Commit.** `00bbad44` (2026-12-09).
+
+## Praca — wspólne formaty dat (P2.1, 2026-12-09)
+
+**Co robi.** Nic nowego dla użytkownika: daty w protokołach, rozliczeniach, PDF-ach, brakach, etapach i podpisach zdjęć wyglądają jak dotąd („09.12.2026”, „09.12”).
+
+**Gdzie jest.** `src/lib/dateFormat.ts` — `dateDmy(at)`, `dateDm(at)`, `dayKeyDmy(key)`. Użyte w `billing.ts`, `handover.ts`, `handoverPdf.ts`, `jobPdf.ts`, `shortages.ts`, `photoCaption.ts`, `HandoverPaper.tsx`, `ReportPaper.tsx`, `SiteExtraWorksPanel.tsx`, `SiteServicePanel.tsx`, `SiteStagesPanel.tsx`. Ręcznie pisane klucze „rrrr-mm-dd” w `entryCheck.ts`, `mileage.ts`, `weather.ts` zastąpił `localDayKey` z `src/lib/dayDone.ts`.
+
+**Jak działa.** Formatowanie ręczne (zero wiodące, czas lokalny) zamiast `toLocaleDateString` — wynik identyczny z dawnym `pl-PL` z `2-digit`, a nie zależy od ICU przeglądarki.
+
+**Ograniczenia.** Daty bez zera wiodącego (`toLocaleDateString("pl-PL")` — „9.12.2026”) i daty słowne („wtorek, 9 grudnia”) zostały na miejscu — to inny format.
+
+**Testy.** `src/lib/dateFormat.test.ts` (też zgodność z dawnym `toLocaleDateString`); testy rozliczeń, protokołu, braków, podpisów zdjęć; e2e PDF protokołu i raportu.
+
+**Commit.** _uzupełnić_ (2026-12-09).

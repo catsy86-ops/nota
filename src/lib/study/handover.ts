@@ -7,6 +7,7 @@ import { entryOldestFirst, type JournalEntry } from "./journalEntry";
 import type { SiteSignature } from "./signature";
 import { acceptanceChecklist } from "./stageTemplates";
 import { pointPhotoPairs, pointsProgress, pointType, POINT_STEPS, sidesLabel, STEP_LABEL, type PointShot, type Room, type WaterPoint } from "./points";
+import { dateDmy } from "@/lib/dateFormat";
 
 /**
  * Protokół odbioru dla inwestora — jedna kartka na koniec budowy: dane budowy, etapy z datami,
@@ -200,7 +201,7 @@ export function handoverPointLine(p: HandoverPoint, date: (at: number) => string
 /** „Jan Kowalski” albo „inwestor”, gdy imienia nie wpisano. */
 export const signerLabel = (s: Pick<SiteSignature, "name">) => s.name || "inwestor";
 
-const shortDate = (at: number) => new Date(at).toLocaleDateString("pl-PL", { day: "2-digit", month: "2-digit", year: "numeric" });
+const shortDate = dateDmy;
 
 /** Tytuł protokołu: całość albo odbiór częściowy (P3.4). */
 export const handoverTitle = (h: Pick<Handover, "scope">) => (h.scope ? "Protokół odbioru częściowego instalacji wod-kan" : "Protokół odbioru instalacji wod-kan");

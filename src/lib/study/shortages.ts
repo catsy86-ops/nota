@@ -2,6 +2,7 @@ import { cleanFittings, fittingsLine, type Fitting } from "./fittings";
 import { cleanAuthor } from "./companyPrefs";
 import { endOfDayOffset } from "../dueTerms";
 import { dayInputValue } from "../reminderTime";
+import { dateDm } from "@/lib/dateFormat";
 
 /**
  * Braki materiału na budowie (nie tylko kształtki): „Rura PEX 16 — 50 m”, „Klej do PCV”. Każda
@@ -214,7 +215,7 @@ export const clearDelivered = (list: readonly Shortage[]): Shortage[] => list.fi
 export const openShortages = (list: readonly Shortage[]): Shortage[] =>
   list.filter((s) => s.status !== "delivered").sort((a, b) => (a.status === b.status ? a.at - b.at : a.status === "missing" ? -1 : 1));
 
-const shortDate = (at: number) => new Date(at).toLocaleDateString("pl-PL", { day: "2-digit", month: "2-digit" });
+const shortDate = dateDm;
 
 /** Jedna linia braku: „Rura PEX 16: 50 m — brakuje” albo „Klej do PCV — zamówione 14.10”. */
 export function shortageLine(s: Shortage): string {

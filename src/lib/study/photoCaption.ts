@@ -1,4 +1,5 @@
 import { PAPER } from "@/lib/paint/colors";
+import { dateDmy } from "@/lib/dateFormat";
 /**
  * Podpis wtopiony w zdjęcie z budowy („przed zakryciem”): pasek u dołu z tekstem
  * (pomieszczenie, miara) i datą. Wtopiony, a nie w danych wpisu — zdjęcie wysłane
@@ -50,8 +51,7 @@ export function captionLayout(width: number, height: number, text: string, measu
 
 /** „Łazienka, 58 cm · 15.10.2026” — tekst podpisu z datą wpisu. */
 export function captionText(text: string, at: number): string {
-  const d = new Date(at);
-  const date = `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.${d.getFullYear()}`;
+  const date = dateDmy(at);
   const t = text.trim().slice(0, CAPTION_MAX);
   return t ? `${t} · ${date}` : date;
 }
