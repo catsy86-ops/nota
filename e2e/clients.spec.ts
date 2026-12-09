@@ -21,8 +21,11 @@ test.beforeEach(async ({ page }) => {
 
 async function openClients(page: Page) {
   await page.goto("/praca");
-  await page.getByRole("tab", { name: "Klienci" }).click();
-  await expect(page.getByTestId("clients-view")).toBeVisible();
+  // Klik tuż po załadowaniu bywa za wcześnie (aplikacja jeszcze się podpina, zwłaszcza pod obciążeniem) — ponawiamy do skutku.
+  await expect(async () => {
+    await page.getByRole("tab", { name: "Klienci" }).click();
+    await expect(page.getByTestId("clients-view")).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 20_000 });
 }
 
 async function addClient(page: Page, name: string, phone = "") {

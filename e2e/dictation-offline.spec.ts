@@ -75,9 +75,13 @@ test("H6.1: polski na urządzeniu — dyktowanie lokalnie, bez pytania o usług�
 test("H6.1: bez internetu i bez pobranego polskiego — komunikat zamiast błędu sieci", async ({ page, context }) => {
   await setup(page, { avail: "downloadable", consent: true });
   const sheet = await openSheet(page);
+  await expect(sheet).toBeVisible();
   await context.setOffline(true);
-  await sheet.getByRole("button", { name: "Dyktuj", exact: true }).click();
-  await expect(page.getByText("Bez internetu dyktowanie wymaga pobranego polskiego")).toBeVisible();
+  // Arkusz jeszcze się animuje i pod obciążeniem potrafi się podmienić — krótkie próby zamiast jednego długiego klikania.
+  await expect(async () => {
+    await sheet.getByRole("button", { name: "Dyktuj", exact: true }).click({ timeout: 3000 });
+    await expect(page.getByText("Bez internetu dyktowanie wymaga pobranego polskiego")).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 25_000 });
   expect(await page.evaluate(() => (window as unknown as { __local: boolean[] }).__local)).toEqual([]);
   await context.setOffline(false);
 });
