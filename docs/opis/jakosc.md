@@ -978,3 +978,10 @@ Sterta z notatkami 29,4 MB, po przejściu wszystkich działów 35,2 MB.
 - **Przyczyna.** Test kopiuje katalog pokoju przy działającym serwerze. `relay-server/storage.js` zapisuje licznik `meta.json` 1 s po zmianie (`META_DELAY_MS`) przez `meta.json.tmp` i rename; `cpSync` mógł zobaczyć `.tmp` przy listowaniu i nie znaleźć go przy kopiowaniu (ENOENT). Serwer działa poprawnie — rename jest atomowy, a `.tmp` sprząta start.
 - **Poprawka (tylko test).** Funkcja `copyRoom` pomija pliki `.tmp` i ponawia kopię do 5 razy przy ENOENT.
 - **Testy.** Plik 10 × z rzędu zielony.
+
+## Jakość — testy z zaległej listy `docs/TESTING.md` (2026-12-09)
+
+- **Co.** Zamknięta lista „Characterization Backlog”: odwołania do plików i sprzątanie, migracja Nauki, powłoka.
+- **Gdzie.** `src/lib/yjs/fileRefs.test.ts` (`referencedImages`, `syncableRefs`, `referencedAttachments`, `noteFileRefs`: Kosz, plik w dwóch notatkach, załącznik ponad `ATTACHMENT_SYNC_MAX_BYTES` używany, ale niewysyłany, zdjęcia dziennika z tego samego `Y.Doc`, usunięcie notatki); `src/lib/fileCleanup.test.ts` (`gcInputs`, `scanUnusedFiles`, `removeUnusedFiles`: karencja `GC_GRACE_MS`, używany plik zostaje, ręczne sprzątanie bez bezpiecznika); `src/pages/indexHooks.test.ts` (`useSidebarOpen`, `useShiftsUndo`), `src/pages/indexViews.test.ts` (`VIEW_ORDER` = każdy `View` raz). Migracja `data.ts` miała już pełne pokrycie (`data.test.ts`) — tylko odhaczona.
+- **Pułapki.** `imageStore.putBlob` w jsdom nie działa (`Blob.arrayBuffer`) — w testach `putBytes`. Czas karencji przez `vi.useFakeTimers({ toFake: ["Date"] })` (IndexedDB z fake-indexeddb potrzebuje prawdziwych timerów).
+- **Commit.** _uzupełnić_ (2026-12-09).

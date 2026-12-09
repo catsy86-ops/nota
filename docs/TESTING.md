@@ -19,9 +19,9 @@
 
 ## Characterization Backlog
 
-- [ ] `src/lib/study/data.ts` — migracja `kaczy.study.v1` przy starcie i `legacyStudyMerged` (ryzyko: utrata danych przy migracji; priorytet średni)
-- [ ] `src/lib/yjsStore.ts` — `referencedImages`/`syncableRefs` i sprzątanie (ryzyko: utrata zdjęć; priorytet wysoki przy następnym przebiegu)
-- [ ] `src/pages/Index.tsx` — powłoka, największy churn (ryzyko: regresje widoków; priorytet średni)
+- [x] `src/lib/study/data.ts` — migracja `kaczy.study.v1` przy starcie i `legacyStudyMerged`: `data.test.ts` (14 testów, 100% linii — sprawdzone 2026-12-09)
+- [x] `src/lib/yjsStore.ts` — `referencedImages`/`syncableRefs` (`src/lib/yjs/fileRefs.test.ts`: Kosz, współdzielone pliki, limit synchronizacji załączników, zdjęcia dziennika, usunięta notatka) i ręczne sprzątanie (`src/lib/fileCleanup.test.ts`: karencja, używane zostają, bez bezpiecznika) — 2026-12-09
+- [x] `src/pages/Index.tsx` — powłoka: logika w hookach z testami (`IndexEffects.test.tsx`, `useNotesScreen.test.ts`, nowe `indexHooks.test.ts` — pasek boczny i Ctrl+Z w Grafiku, `indexViews.test.ts` — kolejność widoków); sam skład widoków sprawdzają e2e — 2026-12-09
 
 ## Ręcznie na urządzeniach
 

@@ -19,7 +19,6 @@ Bieżące zadania i pytania bez planu: `TODO.md`.
 
 ## Kod do zrobienia bez decyzji
 
-- Testy z `docs/TESTING.md`: migracja `kaczy.study.v1` w `src/lib/study/data.ts`, `referencedImages`/`syncableRefs` w `src/lib/yjsStore.ts`, powłoka `src/pages/Index.tsx`.
 - Sieć wiedzy: widżet osadzenia w CodeMirror, aliasy w eksporcie i imporcie MD/ZIP.
 - Wyszukiwanie: indeks w Workerze i zrzut indeksu do IndexedDB (odłożone do pomiaru, który pokaże potrzebę).
 
