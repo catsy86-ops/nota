@@ -4,18 +4,14 @@
 
 Otwarte pytania i zadania odłożone na później. Źródło: plan Praca (`docs-zrobione/plan-praca-2026-10-24.md`) i sesje z 2026-10-25.
 
-## Do decyzji właściciela
-
 ## Wymaga materiału od właściciela
 - **4.6 Więcej pytań wbudowanych.** Dziś ok. 29 pytań na 18 tematów. Potrzebne źródła (poradnik, listy kontrolne).
 
 ## Do zrobienia później
-- **4.3 Własne tematy.** Nieznany temat jest cicho odrzucany przy wczytaniu (`sanitizeStudy` w `src/lib/study/store.ts`). Obecny UI nie tworzy tematów, więc odrzucenie dotyczy tylko uszkodzonych danych. Pełne własne tematy to nowy model danych (tematy w `studyCustom`, UI tworzenia i kolumny), więc czeka na osobny projekt.
 - **Etap 6 (model danych w Yjs).** Opcje A i B zrobione 2026-10-25 (karta i odhaczenia jako mapy, zdjęcia i kształtki jako `Y.Array`, dump wersja 2). Zob. `docs-zrobione/plan-dane-yjs-2026-10-25.md`. Do zrobienia: ręczne QA z dwoma telefonami (zdjęcia i odhaczenia równocześnie).
-- **Import własnych materiałów do Nauki** (`roadmap.md`).
 
 ## Techniczne
-- **Miejsce na dysku C.** Zostało ok. 1,6 GB z 465 GB. Mogą padać testy (awaria workera vitest). Sprawdzić cache npm i `node_modules`.
+- **Miejsce na dysku C.** 2026-12-09: wolne 24 GB z 465 GB (było ok. 1,6 GB). Przy spadku poniżej kilku GB mogą padać testy (awaria workera vitest).
 - **`aria-live` w Grafiku.** Scalony w jeden region. Do sprawdzenia w czytniku ekranu.
 - **Test wydajności wyszukiwania** (`searchNotes.test.ts`, 50 ms) bywa niestabilny pod obciążeniem zestawu.
 - **Test `reminders-agenda.spec.ts` (@smoke)** pada przy równoległym uruchamianiu (2–4 workery): po zapisie z paska nowej notatki zostają dwa przyciski „Zapisz” (strict mode) albo `page.goto` przekracza czas. Sprawdzone 2026-11-12 także na commicie sprzed zmian siatki (fa58e35b) — to nie regresja; w izolacji przechodzi.
