@@ -1,7 +1,7 @@
 # Pułapki w repozytorium
 
 Rzeczy, które kosztowały czas i wracają, jeśli się o nich zapomni. Każda pozycja opisuje stan na dziś
-i sprawdzenie, jak to zweryfikować. Historia decyzji: [`roadmap.md`](../roadmap.md), szczegóły wdrożeń: [`opis.md`](../opis.md).
+i sprawdzenie, jak to zweryfikować. Historia decyzji: [`docs-zrobione/roadmap-historia-2026-09-22-do-2026-12-09.md`](../docs-zrobione/roadmap-historia-2026-09-22-do-2026-12-09.md), szczegóły wdrożeń: [`opis.md`](../opis.md).
 
 ## Pliki i edycja
 

@@ -4,7 +4,7 @@ Część opisu technicznego Notatnika (spis: [`opis.md`](../../opis.md)). Stan b
 
 ## Dokumenty usunięte (2026-10-21)
 
-Z repozytorium usunięto dokumenty bez otwartych zadań: zrealizowane plany, przegląd kodu, archiwum i dziennik wdrażania. Zostały w historii git do commitu `cb8e4f8` (`git show cb8e4f8:<ścieżka>`). Żywe zadania są w `roadmap.md` (jedyne otwarte: 5.3, QA na telefonie). Zostają: `README.md`, `CLAUDE.md`, `AGENTS.md`, `opis.md`, `roadmap.md`, `docs/GOTCHAS.md`, `push-server/README.md`, `signaling-server/README.md` oraz pliki w `.claude/`.
+Z repozytorium usunięto dokumenty bez otwartych zadań: zrealizowane plany, przegląd kodu, archiwum i dziennik wdrażania. Zostały w historii git do commitu `cb8e4f8` (`git show cb8e4f8:<ścieżka>`). Żywe zadania są w `roadmap.md` (od 2026-12-09 tylko otwarte punkty; historia w `docs-zrobione/roadmap-historia-2026-09-22-do-2026-12-09.md`). Zostają: `README.md`, `CLAUDE.md`, `AGENTS.md`, `opis.md`, `roadmap.md`, `docs/GOTCHAS.md`, `push-server/README.md`, `signaling-server/README.md` oraz pliki w `.claude/`.
 
 | Plik | Był | Status |
 | --- | --- | --- |
@@ -21,7 +21,7 @@ Z repozytorium usunięto dokumenty bez otwartych zadań: zrealizowane plany, prz
 | `docs/plan-cwiczenia-2026-10-20.md` | plan Ćwiczeń | zrealizowany; opis działu w sekcji „Ćwiczenia” |
 | `docs/code-review-2026-10-20.md` | przegląd kodu | poprawki zrobione (b779947, 1b8bcf8, 1380f10) |
 | `docs/archiwum/noti.md` | archiwum planu kont | nieaktualne (opisywało konta, których aplikacja nie ma) |
-| `docs/FEATURES-LOG.md` | dziennik wdrażania | historia; najnowsze wpisy w `roadmap.md` |
+| `docs/FEATURES-LOG.md` | dziennik wdrażania | historia; wpisy do 2026-12-09 w `docs-zrobione/roadmap-historia-2026-09-22-do-2026-12-09.md` |
 
 ---
 

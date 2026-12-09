@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 // PWA-specific checks that e2e/notes.spec.ts doesn't cover: these are exactly
-// the kind of thing a plain CRUD test suite won't catch (see roadmap.md audit
+// the kind of thing a plain CRUD test suite won't catch (see docs-zrobione/roadmap-historia-2026-09-22-do-2026-12-09.md audit
 // 2026-09-25) — manifest shape, service worker activation, and the app
 // actually surviving a real network cut, not just a mocked one.
 

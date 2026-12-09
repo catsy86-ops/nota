@@ -188,7 +188,7 @@ Zasady:
 - Adresy z powiadomień i wiadomości service workera są walidowane (tylko ścieżki wewnątrz aplikacji).
 - Kod parowania generowany bez obciążenia statystycznego; stary pokój z FNV wyłączony domyślnie, ostrzeżenie przy krótkim kodzie.
 - Nagłówki hostingu (`vercel.json`, `netlify.toml`, zgodność pilnuje `securityHeaders.test.ts`): `nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, HSTS na rok (bez `includeSubDomains`) oraz **egzekwowane CSP** (`Content-Security-Policy`, bez skryptów inline; `offline.html` korzysta z `offline.js`).
-- Znane luki bezpieczeństwa i plan ich naprawy są w [`roadmap.md`](./roadmap.md) (sekcja „Audyt i rozszerzenia”).
+- Znane luki bezpieczeństwa i plan ich naprawy są w [`docs-zrobione/roadmap-historia-2026-09-22-do-2026-12-09.md`](./docs-zrobione/roadmap-historia-2026-09-22-do-2026-12-09.md) (sekcja „Audyt i rozszerzenia”), aktualne punkty w `docs/model-zagrozen.md`.
 
 ## Dostępność i wydajność
 
@@ -229,4 +229,4 @@ GitHub Pages serwuje projekt pod ścieżką `/<nazwa-repo>/`, a nie pod rootem. 
 - **Notatki:** brak wyróżniania trafień w kaflach, OCR i notatek audio (świadomie odrzucone).
 - **Nie przetestowane na żywo:** ścieżka dotykowa przenoszenia zmian, import na prawdziwym Takeout, dyktowanie w przeglądarkach innych niż Chrome.
 
-Pełna lista zrobionych zadań, audytów i planów: [`roadmap.md`](./roadmap.md).
+Otwarte zadania: [`roadmap.md`](./roadmap.md); historia zadań i audytów: [`docs-zrobione/roadmap-historia-2026-09-22-do-2026-12-09.md`](./docs-zrobione/roadmap-historia-2026-09-22-do-2026-12-09.md).

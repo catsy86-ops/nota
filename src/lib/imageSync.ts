@@ -10,7 +10,7 @@ import { isVaultRecord } from "@/lib/vaultBlobRefs";
 
 /**
  * P2P image sync (follow-up to yjsSync.ts's Phase 2 text/metadata sync — see
- * roadmap.md). Image bytes are deliberately kept OUT of the main Yjs doc (see
+ * docs-zrobione/roadmap-historia-2026-09-22-do-2026-12-09.md). Image bytes are deliberately kept OUT of the main Yjs doc (see
  * yjsStore.ts): that doc is persisted to disk via y-indexeddb for every user,
  * sync-enabled or not. Instead this module owns a SEPARATE, in-memory-only
  * Y.Doc used purely as a sync transport buffer — it exists only while P2P

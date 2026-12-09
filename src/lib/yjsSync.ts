@@ -28,7 +28,7 @@ import { allowedEndpoint } from "@/lib/net/endpoints";
 
 /**
  * Peer-to-peer transport for the Yjs doc (Phase 2 of the multi-device sync
- * project — see roadmap.md). Opt-in: disabled by default, no account, no
+ * project — see docs-zrobione/roadmap-historia-2026-09-22-do-2026-12-09.md). Opt-in: disabled by default, no account, no
  * backend of our own. Pairing works through a short human-typable code that
  * doubles as the WebRTC signaling password; the room name is a hash of that
  * code so the (public, third-party) signaling servers never see it verbatim.

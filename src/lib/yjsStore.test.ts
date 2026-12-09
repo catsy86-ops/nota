@@ -285,7 +285,7 @@ describe("yjsStore — garbage collection", () => {
     // Y.Doc defaults to gc:true (never overridden in createYjsStore) — this
     // pins down that the default actually reclaims space for this app's data
     // shape, so the "unbounded growth" backlog concern doesn't need a custom
-    // compaction routine on top of it. See roadmap.md.
+    // compaction routine on top of it. See docs-zrobione/roadmap-historia-2026-09-22-do-2026-12-09.md.
     const store = createYjsStore(`gc-${crypto.randomUUID()}`);
     for (let i = 0; i < 200; i++) {
       store.upsertNote(makeNote({ id: `n${i}`, content: "x".repeat(2000) }));
