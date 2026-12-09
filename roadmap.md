@@ -8,7 +8,7 @@
 
 | Plan | Co otwarte |
 |---|---|
-| `docs/plan-praca-2026-12-08.md` | Kod: P1.1 (segment karty budowy montowany przy wejściu), P1.2 reszta (`CalculatorsSheet`, `VanDialog`, Pieniądze, Papiery na żądanie), P1.6 (cele 52 px w `phone-lab`). Telefon: P3.2. |
+| `docs/plan-praca-2026-12-08.md` | Kod: P1.2 reszta (`CalculatorsSheet`, `VanDialog`, Pieniądze, Papiery na żądanie), P1.6 (cele 52 px w `phone-lab`). Telefon: P3.2. |
 | `docs/plan-powiadomienia-2026-12-04.md` | Kod: C6 (testy `nativePlan`, `push/schedule`). Telefon: A1. Po decyzji SE-1: tor B (B2–B4). |
 | `docs/plan-apk-2026-12-04.md` | Instalacja APK `notki-2255` i próba wg §5 i §5a, ikona aplikacji, zamknięcie §7. |
 | `docs/plan-ksef-etap2.md` | Cały Etap 2 — czeka na token testowy KSeF i decyzje D-K3, D-K4. |

@@ -123,3 +123,7 @@ skraca interakcji; realny zysk dałaby wirtualizacja lub stronicowanie siatki (A
 
 Przyczyna 1,8–6,7 s: miniatury (B5.5) powstawały leniwie przy pierwszym pokazaniu — profil: `makeThumbBlob` ~1,1 s JS + oczekiwanie na IndexedDB i dekodowanie. Od 2026-12-07 kolejka zdjęć robi miniaturę zaraz po zapisie, osobnym łańcuchem (`imageStore.warmThumb`, `photoQueue.ts`), więc nie opóźnia zapisu kolejnego zdjęcia. Koszt: karta budowy ~+100 ms w tym scenariuszu (A/B trzykrotnie; prawdopodobnie dekodowanie gotowych miniatur w ukrytym Dzienniku) — cel karty 300 ms i tak nie był spełniony (503 ms od 11.11). Rękawic, słońca, dyktowania i czujników ten test nie zastępuje — zostają na telefonie.
 
+
+### Karta budowy: segmenty montowane przy pierwszym wejściu (P1.1) — 2026-12-09, odrzucone
+
+A/B na `measure-praca` (3000 wpisów, 40 budów, Pixel 7, CPU ×4, po 5 sesji): bez zmiany karta 411 ms (p75 417), reakcja na stuknięcie p75 248 ms; z montowaniem tylko bieżącego segmentu 402–412 ms (p75 428–461), reakcja 248–272 ms. Różnica w szumie. Ukryte segmenty są w `<Activity mode="hidden">`, który React 19 renderuje z niskim priorytetem po pokazaniu widocznej części — ich koszt nie leży na ścieżce otwarcia. Zmiana cofnięta; czas otwarcia karty to nadal głównie styl i układ (patrz wyżej).
