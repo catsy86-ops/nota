@@ -5,17 +5,17 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 
 | Dział | Plik | Rozdziałów |
 | --- | --- | --- |
-| Notatki | [`docs/opis/notatki.md`](docs/opis/notatki.md) | 44 |
-| Dziś i Skrzynka | [`docs/opis/dzis.md`](docs/opis/dzis.md) | 15 |
+| Notatki | [`docs/opis/notatki.md`](docs/opis/notatki.md) | 50 |
+| Dziś i Skrzynka | [`docs/opis/dzis.md`](docs/opis/dzis.md) | 16 |
 | Terminy, przypomnienia i powiadomienia | [`docs/opis/terminy.md`](docs/opis/terminy.md) | 21 |
-| Kalendarz i Grafik | [`docs/opis/kalendarz-grafik.md`](docs/opis/kalendarz-grafik.md) | 12 |
-| Praca | [`docs/opis/praca.md`](docs/opis/praca.md) | 100 |
-| Osobiste: Ćwiczenia, Długi, Skarbiec | [`docs/opis/osobiste.md`](docs/opis/osobiste.md) | 46 |
-| Dane, synchronizacja i kopie | [`docs/opis/dane.md`](docs/opis/dane.md) | 30 |
-| Powłoka, Ustawienia i telefon | [`docs/opis/powloka.md`](docs/opis/powloka.md) | 35 |
-| Wygląd i ruch | [`docs/opis/wyglad.md`](docs/opis/wyglad.md) | 60 |
-| Wspólne | [`docs/opis/wspolne.md`](docs/opis/wspolne.md) | 28 |
-| Jakość, architektura i testy | [`docs/opis/jakosc.md`](docs/opis/jakosc.md) | 71 |
+| Kalendarz i Grafik | [`docs/opis/kalendarz-grafik.md`](docs/opis/kalendarz-grafik.md) | 13 |
+| Praca | [`docs/opis/praca.md`](docs/opis/praca.md) | 151 |
+| Osobiste: Ćwiczenia, Długi, Skarbiec | [`docs/opis/osobiste.md`](docs/opis/osobiste.md) | 62 |
+| Dane, synchronizacja i kopie | [`docs/opis/dane.md`](docs/opis/dane.md) | 38 |
+| Powłoka, Ustawienia i telefon | [`docs/opis/powloka.md`](docs/opis/powloka.md) | 44 |
+| Wygląd i ruch | [`docs/opis/wyglad.md`](docs/opis/wyglad.md) | 67 |
+| Wspólne | [`docs/opis/wspolne.md`](docs/opis/wspolne.md) | 29 |
+| Jakość, architektura i testy | [`docs/opis/jakosc.md`](docs/opis/jakosc.md) | 81 |
 
 ## Rozdziały
 
@@ -69,6 +69,8 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Schowek z sensem (Q3.6, 2026-11-27)
 - Lista notatek z klawiatury: jeden punkt Tab (Q5.1, 2026-11-27)
 - Notatki — poprawki z przejścia po ekranach na 390 px (2026-12-06)
+- Notatki — aliasy w eksporcie i imporcie Markdown/ZIP (sieć wiedzy, 2026-12-09)
+- Notatki — osadzenie `![[…]]` w podglądzie na żywo edytora (sieć wiedzy, 2026-12-09)
 
 ### Dziś i Skrzynka — [`docs/opis/dzis.md`](docs/opis/dzis.md)
 
@@ -270,6 +272,18 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Praca — kolejność ekranu Budowa i braki jako jedna linia (W2.1 planu „Praca w pracy”, 2026-12-06)
 - Praca — PDF-y bez sieci i błędy zdjęć z przyczyną (P0.1, P0.3 planu Pracy 2026-12-08)
 - Praca — większa kopia i najnowsze zdjęcia najpierw (P0.2); Nauka przy pierwszym użyciu (P1.2), 2026-12-08
+- Praca — „Zacznij dzień” i pomiar stuknięć (R2.5, R1.1, R1.4; 2026-11-24, `80a9218d`)
+- Praca — oś zlecenia (R3.2; 2026-11-24, `80a9218d`)
+- Praca — paczka „Dla księgowej” (R3.5; 2026-11-24, `80a9218d`)
+- Praca — wzorce budów i „Jak poprzednia budowa” (R4.4, poprawka B3.7; 2026-11-24, `80a9218d`)
+- Praca — kolejka zdjęć i pomiar zapisu (R4.2; pomiar 2026-11-24 `80a9218d`, kolejka 2026-12-05)
+- Praca — tryb jednej ręki na zakładce Budowa (R4.1, decyzja PR-3; 2026-11-24)
+- Praca → kopia bez podpisów klientów (P2.4, 2026-12-08)
+- Praca — axe dla okien Pracy i testy akcji (P1.4, P1.5, 2026-12-08)
+- Praca — stan okien Dziennika i karty budowy w hookach (P2.3, 2026-12-09)
+- Praca — wycinki stanu zamiast całego `useStudy()` (P3.1, 2026-12-09)
+- Praca — wspólne formaty dat (P2.1, 2026-12-09)
+- Praca — błędy z przyczyną i „Ponów” (P2.2, 2026-12-09)
 
 ### Osobiste: Ćwiczenia, Długi, Skarbiec — [`docs/opis/osobiste.md`](docs/opis/osobiste.md)
 
@@ -331,6 +345,11 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Ćwiczenia — tydzień lżej po 6 tygodniach z rzędu (C2.5, 2026-11-25)
 - Ćwiczenia: koniec przerwy przy zgaszonym ekranie (C2.6, 2026-11-27)
 - Długi — formularz obok listy na szerokim ekranie (W7.4, 2026-12-03)
+- Ćwiczenia — etykieta ze zdjęcia w Diecie (C4.5, 2026-11-29)
+- Ćwiczenia — kroki i tętno z Health Connect (C5.1, 2026-11-29)
+- Ćwiczenia — dwie kolumny na szerokim ekranie (W7.4, 2026-11-29)
+- Skarbiec — stan aktualny (notatki prywatne; plan Skarbca 1.1, 2026-11-02, uzupełnione po K7 2026-11-29)
+- Ćwiczenia — dieta: ulubione posiłki (C4.1, 2026-11-26)
 
 ### Dane, synchronizacja i kopie — [`docs/opis/dane.md`](docs/opis/dane.md)
 
@@ -368,6 +387,10 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Kopia zapasowa — uwagi przed przywróceniem i sekcja Waga (Z-18.2 audytu 2, 2026-11-26)
 - Dane — mapa `bodyMeasures` i sekcja kopii „Obwody” (C3.4, 2026-11-26)
 - Dane — pole `futureContent` w notatce (decyzja „Dodaj”, 2026-12-07)
+- Stan danych — co zajmuje miejsce (U3.3, 2026-11-27)
+- Kopia zapasowa — podgląd przed przywróceniem (U3.2, 2026-11-27)
+- Dane — klucz wzorców budów `kaczy.study.sitePatterns.v1` (R4.4, 2026-11-24)
+- Dane — łańcuch kluczy skarbca w mapie `vault` i sekcja kopii `vaultRetired` (K2–K3 Skarbca krypto, 2026-11-28)
 
 ### Powłoka, Ustawienia i telefon — [`docs/opis/powloka.md`](docs/opis/powloka.md)
 
@@ -414,6 +437,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Powłoka — prawy przycisk otwiera menu „⋯” (Q5.3, 2026-11-26)
 - Ustawienia — poprawki z przejścia po ekranach na 390 px (2026-12-06)
 - Powłoka — „Otwieraj na”: jedna decyzja startu (D-1 / W0.2 planu „Praca w pracy” + QL-3)
+- Powiadomienia — testy planu alarmów i godzin ciszy (C6 planu powiadomień, 2026-12-09)
 
 ### Wygląd i ruch — [`docs/opis/wyglad.md`](docs/opis/wyglad.md)
 
@@ -480,6 +504,10 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Wygląd: jasna Tablica odróżniona od jasnych Kafli (WZ-2, 2026-11-27)
 - Wygląd — pięć nowych stylów: Warstwice, Akwarela, Wiśnia, Głębia, Witraż (plan 15 stylów, 2026-12-01)
 - Wygląd — dopięcie 15 stylów: harmonogram, pora roku, zestaw „Pokaz”, kreator, kolaż (Faza 7 planu 15 stylów, 2026-12-02)
+- Ustawienia — jedna karta sekcji i przełączniki zamiast list (U5.1, U5.3, 2026-11-27)
+- Wygląd — karta w karcie (W3.3, 2026-11-29)
+- Ruch: jedna funkcja `prefersReducedMotion` (P1.3, 2026-12-08)
+- Wygląd — tryb budowa: cele dotyku 52 px (P1.6 planu Pracy, 2026-12-09)
 
 ### Wspólne — [`docs/opis/wspolne.md`](docs/opis/wspolne.md)
 
@@ -511,6 +539,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Wspólne — plan mobile fala 2 (wizualizacja), stan 2026-10-28
 - Wspólne — ekran nie gaśnie przy treningu i kalkulatorach (Q3.1, 2026-11-25)
 - Okna z nakładką bez przeliczania całej strony (2026-12-07)
+- Wspólne — pola formularzy: `Field` (W4.6, 2026-11-30)
 
 ### Jakość, architektura i testy — [`docs/opis/jakosc.md`](docs/opis/jakosc.md)
 
@@ -593,4 +622,6 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Jakość — testy własności scalania Yjs i kolejność listy zadań (A4.5, 2026-11-25)
 - Jakość — wątek główny w długich pętlach: eksport ZIP (Q3.8, 2026-11-25)
 - Jakość — niestabilne e2e przy kilku workerach: przyczyna poza aplikacją (E0.1, 2026-11-26)
+- Stabilność testu przekaźnika „S2.3 wiersz 4” (2026-12-04)
+- Jakość — testy z zaległej listy `docs/TESTING.md` (2026-12-09)
 
