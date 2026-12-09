@@ -1953,4 +1953,4 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Testy.** `src/lib/structuralShare.test.ts`, `src/lib/study/studyProjection.share.test.ts` (referencje po zapisie karty, wpisu i tablicy); pełny Vitest 5225; e2e Pracy, Dziś, Grafiku i palety 256/256 w Chromium.
 
-**Commit.** _uzupełnić_ (2026-12-09).
+**Commit.** `00bbad44` (2026-12-09).
