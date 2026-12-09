@@ -34,7 +34,7 @@ Wniosek: przy zamkniętej aplikacji bez serwera przypomnienia daje dziś tylko A
 | C3 [C] ✅ 2026-12-04 (tylko APK; Web `tag` zastępuje, nie grupuje — Chrome na Androidzie zwija powiadomienia strony sam) | **Grupowanie** (Android `group` / Web `tag`): kilka przypomnień z jednej kategorii w jednym zwijanym powiadomieniu | porządek na liście powiadomień | S |
 | C4 [C] ✅ 2026-12-04 (APK: akcje i powiadomienia zastane w zasobniku — Android nie podaje godziny pokazania) | **Historia powiadomień** w Ustawieniach (ostatnie 50: kiedy, co, jaka akcja) — lokalnie, bez treści notatek prywatnych | diagnoza „nie przyszło” i powrót do zamkniętego powiadomienia | S |
 | C5 [C] ✅ 2026-12-04 (jeden przycisk z zapamiętanym czasem — Android i Chrome pokazują najwyżej 2–3 przyciski; wybór też w Ustawieniach) | **Odłóż — więcej opcji:** 10 min / 1 h / wieczorem / jutro rano, zapamiętany ostatni wybór | dziś jedno „odłóż” | S |
-| C6 [C] | Testy: `nativePlan` (serie, cisza, podsumowanie, grupowanie), `push/schedule`, e2e Ustawień; opis w `docs/opis/powloka.md` | | M |
+| C6 [C] ✅ 2026-12-09 (`nativePlan.test.ts`, `quiet.test.ts`; reszta pokrycia już była) | Testy: `nativePlan` (serie, cisza, podsumowanie, grupowanie), `push/schedule`, e2e Ustawień; opis w `docs/opis/powloka.md` | | M |
 
 ## Tor B — PWA (wymaga serwera)
 
