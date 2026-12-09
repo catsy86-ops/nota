@@ -1931,4 +1931,4 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Testy.** e2e Dziennika (narzędzia, koniec i początek dnia, raporty, zlecenia, auto, hurtownia, paczka) 41/41 i karty budowy (protokół, dziennik PDF, godziny, segmenty, wzorce, podpisy) 99/99 w Chromium; Vitest 5218.
 
-**Commit.** _uzupełnić_ (2026-12-09).
+**Commit.** `b1ed5af9` (2026-12-09).
