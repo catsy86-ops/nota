@@ -8,6 +8,7 @@
 
 | Plan | Co otwarte |
 |---|---|
+| `docs/plan-ostateczny-2026-12-09.md` | **Plan nadrzędny:** dopracowanie dział po dziale, Fale 0–4. Zbiera otwarte punkty planów poniżej. Realizacja nie zaczęta. |
 | `docs/plan-praca-2026-12-08.md` | Telefon: P3.2 i próba w rękawicach (P1.6 zmierzone w emulacji). |
 | `docs/plan-powiadomienia-2026-12-04.md` | Telefon: A1. Po decyzji SE-1: tor B (B2–B4). |
 | `docs/plan-apk-2026-12-04.md` | Instalacja APK `notki-2255` i próba wg §5 i §5a, ikona aplikacji, zamknięcie §7. |
