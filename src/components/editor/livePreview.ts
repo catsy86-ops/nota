@@ -591,7 +591,7 @@ const livePreviewTheme = EditorView.baseTheme({
     backgroundColor: "color-mix(in oklab, var(--muted) 30%, transparent)",
     cursor: "text",
   },
-  ".cm-lp-embed-caption": { fontSize: "0.75em", fontWeight: "600", color: "var(--muted-foreground)", textTransform: "uppercase", letterSpacing: "0.04em" },
+  ".cm-lp-embed-caption": { fontSize: "0.8em", fontWeight: "600", color: "var(--muted-foreground)" },
   ".cm-lp-embed-body": { whiteSpace: "pre-wrap", color: "var(--foreground)" },
   ".cm-lp-quote": {
     borderLeft: "3px solid var(--border)",
