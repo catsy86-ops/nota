@@ -562,4 +562,4 @@ Do 2026-12-07 start miał dwie ścieżki: `applyStartView` (D-1) i zimny start w
 - **Co.** Brakujące testy części C planu powiadomień. Bez zmian dla użytkownika.
 - **Gdzie.** `src/lib/reminders/nativePlan.test.ts` — stałe numery i skróty niezależnie od kolejności, różnica z alarmami w systemie (zostaje / kasowany / nowy), podwójny numer w systemie, pomijanie przeszłości, przyciski (`note-snooze`, `note`, `shift-end`, `capture`), kanał z kategorii, „inne” i budzik przy „Pilne jak budzik”, strażnik serii (doba przed końcem 60 dni, pełna godzina, stały w kolejnym przebiegu). `src/lib/push/quiet.test.ts` — `silencedNow` (okno przez północ, wyjątki `QUIET_EXEMPT`), `cleanTime`, `minutesOf`.
 - **Już było:** grupowanie i limit listy w `src/lib/push/schedule.limit.test.ts`, przesuwanie przez ciszę w `schedule.test.ts`, podsumowanie poranne w `summary.test.ts`, Ustawienia (cisza, podsumowanie, „Odłóż”) w `e2e/push.spec.ts`.
-- **Commit.** _uzupełnić_ (2026-12-09).
+- **Commit.** `66a803b3` (2026-12-09).
