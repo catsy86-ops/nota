@@ -1,5 +1,5 @@
 import { prefersReducedMotion } from "@/lib/motion";
-import { Activity, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Activity, useEffect, useMemo, useRef, useState } from "react";
 import { Archive, ArchiveRestore, BookOpen, Copy, Wrench, ChevronDown, Clock, ClipboardCheck, FileText, KeyRound, ListFilter, MapPin, MessageSquare, Navigation, Package, PenLine, Phone, Send, Share2, Plus, Camera, PackageX, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -8,7 +8,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Checkbox } from "@/components/ui/checkbox";
 import { ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { isCardSection, rememberSection, sectionOfPanel, SECTION_LABEL, startSection, visibleSections, type CardSection } from "@/lib/study/cardSection";
+import { isCardSection, sectionOfPanel, SECTION_LABEL } from "@/lib/study/cardSection";
 import { haptic } from "@/lib/haptics";
 import { useShifts } from "@/lib/shifts";
 import { pluralPl } from "@/lib/plural";
@@ -52,10 +52,11 @@ import { SiteSignatureDialog } from "./SiteSignatureDialog";
 import { SavePatternDialog } from "./SavePatternDialog";
 import { SiteDiaryDialog } from "./SiteDiaryDialog";
 import { SitePackageExportDialog } from "./SitePackageDialogs";
+import { useCardSection, useSiteCardWindows } from "./useSiteCardWindows";
 import { QuickLink } from "./QuickLink";
 import { DayHoursDialog } from "./DayHoursDialog";
 import { RecipientsForm } from "./RecipientsForm";
-import { buildHandover, type Handover } from "@/lib/study/handover";
+import { buildHandover } from "@/lib/study/handover";
 import { canViewTransition, withViewTransition } from "@/lib/viewTransition";
 import { mapsHref, prettyPhone, smsHref, telHref } from "@/lib/study/contact";
 import { useWakeLock } from "@/hooks/useWakeLock";
@@ -94,56 +95,13 @@ export function SiteCardDialog({
   const [editing, setEditing] = useState(false);
   /** Formularz odbiorców raportu (1.11) rozwinięty; każda karta otwiera się zwinięta. */
   const [recipientsOpen, setRecipientsOpen] = useState(false);
-  /** Okno „Godziny na budowach” nad kartą — dzień do zmiany w oknie, ta budowa zawsze na liście. */
-  const [hoursOpen, setHoursOpen] = useState(false);
-  /** Protokół odbioru w trakcie drukowania; `null` = nie drukujemy. */
-  const [handover, setHandover] = useState<Handover | null>(null);
-  const endHandover = useCallback(() => setHandover(null), [setHandover]);
-  const [signOpen, setSignOpen] = useState(false);
-  const [sendOpen, setSendOpen] = useState(false);
-  const [patternOpen, setPatternOpen] = useState(false);
-  const [diaryOpen, setDiaryOpen] = useState(false);
-  /** Okno dziennika składa cały dziennik budowy (`buildSiteDiary`) — montowane dopiero przy pierwszym otwarciu (karta −~70 ms przy 3000 wpisów). */
-  const [diaryMounted, setDiaryMounted] = useState(false);
-  /** P3.4 Odbiór częściowy: wybrane pomieszczenia (id); pusty = cała budowa. */
-  const [scope, setScope] = useState<string[]>([]);
-  // B2.2: pięć segmentów zamiast kilkunastu paneli pod sobą; start tam, gdzie skończyłeś (`cardSection.ts`).
-  const sections = useMemo(() => visibleSections(!!job), [job]);
-  const [section, setSection] = useState<CardSection>("dzis");
-  const siteIdNow = site?.id;
-  // Inna karta zaczyna od zapamiętanego segmentu — korekta w renderze (poprzedni klucz w stanie), nie setState w efekcie.
-  const [sectionFor, setSectionFor] = useState<string | undefined>(undefined);
-  if (sectionFor !== siteIdNow) {
-    setSectionFor(siteIdNow);
-    if (siteIdNow) setSection(startSection(siteIdNow, sections));
-  }
-  const pickSection = (sec: CardSection) => {
-    if (canViewTransition() && !prefersReducedMotion()) {
-      withViewTransition(() => { setSection(sec); if (siteIdNow) rememberSection(siteIdNow, sec); });
-    } else {
-      setSection(sec);
-      if (siteIdNow) rememberSection(siteIdNow, sec);
-    }
-  };
-  /** „Brak” z paska kciuka: segment Materiał i fokus w polu „Czego brakuje” (klawiatura od razu). */
-  // Fokus idzie po przełączeniu segmentu (w efekcie), bo przejście widoku podmienia segment dopiero w następnej klatce (audyt UI #13).
-  const focusShortage = useRef(false);
-  const addShortageHere = () => {
-    focusShortage.current = true;
-    pickSection("material");
-  };
-  useEffect(() => {
-    if (section !== "material" || !focusShortage.current) return;
-    focusShortage.current = false;
-    document.querySelector<HTMLInputElement>('[data-testid="site-card"] [data-testid="site-shortages"] input')?.focus();
-  }, [section]);
-  // Segment, którego już nie ma (np. zlecenie zniknęło po synchronizacji), nie zostawia pustej karty (audyt UI #28).
-  if (!sections.includes(section)) setSection(sections[0]);
+  // Okna nad kartą i segmenty — w `useSiteCardWindows` (P2.3).
+  const win = useSiteCardWindows();
+  const { scope, setScope } = win;
+  const { sections, section, pickSection, addShortageHere } = useCardSection(site?.id, !!job);
   useTrackUse("karta-budowy", !!site);
   const cardOpen = !!site;
   useEffect(() => { if (cardOpen) measureSpan("otwarcie-karty-budowy")(); }, [cardOpen]);
-  useTrackUse("paczka-budowy", sendOpen);
-  useTrackUse("podpis-klienta", signOpen);
 
   // Tylko przy otwarciu innej karty — zmiany z drugiego telefonu nie kasują pisanego tekstu. Korekta w renderze.
   const [formFor, setFormFor] = useState<string | null | undefined>(undefined);
@@ -304,7 +262,7 @@ export function SiteCardDialog({
               )}
                 <button
                   type="button"
-                  onClick={() => setHoursOpen(true)}
+                  onClick={() => win.show("hours")}
                   className="pressable -my-1 inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-1 text-xs font-medium text-primary-ink hover:bg-primary/10 coarse:min-h-11"
                 >
                   <Clock className="size-3.5" aria-hidden />Wpisz godziny
@@ -352,7 +310,7 @@ export function SiteCardDialog({
                 </Button>
               </div>
               {tally && <SiteTallyBar tally={tally} points={sitePointsProgress} onSelect={(id) => { const sec = sectionOfPanel(id); if (sec && sections.includes(sec)) pickSection(sec); }} />}
-              {job && <SiteJobPanel site={site} job={job} onSign={() => setSignOpen(true)} />}
+              {job && <SiteJobPanel site={site} job={job} onSign={() => win.show("sign")} />}
               <OnceHint id="card-segments-hint" label="Karta budowy" title={job ? "Karta ma cztery części." : "Karta ma pięć części."} testId="card-segments-hint">
                 {/* Fucha nie ma „Pieniędzy” — rozlicza się wyceną w panelu zlecenia. */}
                 {job ? "Dziś (etapy, godziny, usterki), Materiał, Punkty i Papiery; pieniądze są w zleceniu." : "Dziś (etapy, godziny, usterki), Materiał, Punkty, Pieniądze i Papiery."} Karta otwiera się tam, gdzie skończyłeś.
@@ -457,7 +415,7 @@ export function SiteCardDialog({
                 )}
                 <Button
                   variant="outline"
-                  onClick={() => setHandover(buildHandover(study.journal, site, Date.now(), sitePoints, scope))}
+                  onClick={() => win.setHandover(buildHandover(study.journal, site, Date.now(), sitePoints, scope))}
                   disabled={site.count === 0 && !site.stages}
                   title="Etapy, próby szczelności, uwagi i zdjęcia na jednej kartce z miejscem na podpisy — wydruk albo PDF"
                   className="coarse:h-11"
@@ -484,7 +442,7 @@ export function SiteCardDialog({
                 </Button>
                 <Button
                   variant="outline"
-                  onClick={() => { setDiaryMounted(true); setDiaryOpen(true); }}
+                  onClick={() => win.show("diary")}
                   disabled={site.count === 0}
                   title="Wpisy dzień po dniu z osobami i miniaturami zdjęć, decyzje i roboty dodatkowe wyróżnione — cała budowa albo zakres dat"
                   className="col-span-2 coarse:h-11"
@@ -492,10 +450,10 @@ export function SiteCardDialog({
                 >
                   <BookOpen className="mr-1.5 size-4" aria-hidden />Dziennik budowy (PDF)
                 </Button>
-                {diaryMounted && <SiteDiaryDialog site={site} journal={study.journal} open={diaryOpen} onOpenChange={setDiaryOpen} />}
+                {win.diaryMounted && <SiteDiaryDialog site={site} journal={study.journal} open={win.open.diary} onOpenChange={win.toggler("diary")} />}
                 <Button
                   variant="outline"
-                  onClick={() => setSignOpen(true)}
+                  onClick={() => win.show("sign")}
                   title={site.signature ? "Podpis klienta jest na protokole — obejrzyj, złóż od nowa albo usuń" : "Klient podpisuje palcem na telefonie; podpis trafia na wydruk i PDF protokołu"}
                   className="coarse:h-11"
                   data-testid="site-signature-open"
@@ -504,7 +462,7 @@ export function SiteCardDialog({
                 </Button>
                 <Button
                   variant="outline"
-                  onClick={() => setSendOpen(true)}
+                  onClick={() => win.show("send")}
                   title="Plik .budowa dla pomocnika: etapy, braki, punkty, plan i wpisy — bez pieniędzy i telefonów"
                   className="col-span-2 coarse:h-11"
                   data-testid="site-package-open"
@@ -513,14 +471,14 @@ export function SiteCardDialog({
                 </Button>
                 <Button
                   variant="outline"
-                  onClick={() => setPatternOpen(true)}
+                  onClick={() => win.show("pattern")}
                   title="Etapy i pomieszczenia tej budowy jako wzorzec dla następnych (bez odhaczeń, wpisów i pieniędzy)"
                   className="col-span-2 coarse:h-11"
                   data-testid="site-pattern-open"
                 >
                   <Copy className="mr-1.5 size-4" aria-hidden />Zapisz jako wzorzec
                 </Button>
-                <SavePatternDialog site={site} open={patternOpen} onOpenChange={setPatternOpen} />
+                <SavePatternDialog site={site} open={win.open.pattern} onOpenChange={win.toggler("pattern")} />
                 {!job && (
                   <Button variant="ghost" onClick={() => { setJobMeta(site.id, {}); toastWithUndo(`„${site.name}” to teraz zlecenie własne`, () => { removeJob(site.id); }); }} className="col-span-2 text-muted-foreground coarse:h-11"
                     title="Twoje zlecenie, nie budowa szefa: wycena, status, termin i PDF dla klienta">
@@ -558,19 +516,19 @@ export function SiteCardDialog({
               <ThumbButton label="Wpis tutaj" icon={Plus} primary onClick={() => leaveTo(onNewEntry)} />
               <ThumbButton label="Zdjęcie" aria="Zdjęcie do wpisu" icon={Camera} onClick={pickPhoto} />
               <ThumbButton label="Brak" aria="Dodaj brak materiału" icon={PackageX} onClick={addShortageHere} />
-              <HoursThumb siteId={site.id} onClick={() => setHoursOpen(true)} />
+              <HoursThumb siteId={site.id} onClick={() => win.show("hours")} />
             </div>
           </>
         )}
       </ResponsiveDialogContent>
       {site && (
-        <DayHoursDialog day={hoursOpen ? localDayKey() : null} siteId={site.id} onOpenChange={(o) => { if (!o) setHoursOpen(false); }} />
+        <DayHoursDialog day={win.open.hours ? localDayKey() : null} siteId={site.id} onOpenChange={win.toggler("hours")} />
       )}
-      {site && <SiteSignatureDialog site={site} open={signOpen} onOpenChange={setSignOpen} />}
-      {site && <SitePackageExportDialog site={site} open={sendOpen} onOpenChange={setSendOpen} />}
-      {handover && (
-        <PrintRoot testId="handover-print" onDone={endHandover}>
-          <HandoverPaper handover={handover} />
+      {site && <SiteSignatureDialog site={site} open={win.open.sign} onOpenChange={win.toggler("sign")} />}
+      {site && <SitePackageExportDialog site={site} open={win.open.send} onOpenChange={win.toggler("send")} />}
+      {win.handover && (
+        <PrintRoot testId="handover-print" onDone={win.endHandover}>
+          <HandoverPaper handover={win.handover} />
         </PrintRoot>
       )}
     </Dialog>

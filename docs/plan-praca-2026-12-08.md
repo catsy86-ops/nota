@@ -4,7 +4,7 @@ Plan powstał z analizy działu Praca (agent Explore, tylko odczyt) po zamknięc
 
 **Decyzje właściciela (2026-12-08):** P0.2 — podnieść limit kopii; P1.2 — Nauka może się pobierać przy pierwszym użyciu (poza precache); P2.4 — tak (ostrzeżenie / opcja bez podpisów).
 
-**Stan:** P0.1 ✅, P0.3 ✅, P0.2 ✅ (100/200 MB, zdjęcia od najnowszych; bez licznika w „Końcu dnia”), P1.2 ✅ w części Nauki (pozostałe: `CalculatorsSheet`, `VanDialog`, panele Pieniądze/Papiery) — 2026-12-08. P2.4 ✅ (opcja „Podpisy klientów w kopii” z ostrzeżeniem). P1.3 ✅ (`prefersReducedMotion` w `lib/motion.ts`). P1.4 ✅ bez migracji `data.ts` (`actions.p14.test.ts`). P1.5 ✅ (`e2e/a11y-praca.spec.ts`, poprawione `aria-controls` pigułek wpisu). Następne: P2.3, P3.1 (większe).
+**Stan:** P0.1 ✅, P0.3 ✅, P0.2 ✅ (100/200 MB, zdjęcia od najnowszych; bez licznika w „Końcu dnia”), P1.2 ✅ w części Nauki (pozostałe: `CalculatorsSheet`, `VanDialog`, panele Pieniądze/Papiery) — 2026-12-08. P2.4 ✅ (opcja „Podpisy klientów w kopii” z ostrzeżeniem). P1.3 ✅ (`prefersReducedMotion` w `lib/motion.ts`). P1.4 ✅ bez migracji `data.ts` (`actions.p14.test.ts`). P1.5 ✅ (`e2e/a11y-praca.spec.ts`, poprawione `aria-controls` pigułek wpisu). P2.3 ✅ (`useJournalDialogs`, `useSiteCardWindows`, 2026-12-09). Następne: P3.1 (większe).
 
 Oznaczenia: S/M/L — rozmiar; [D] — decyzja właściciela; [W] — sprawdzenie na telefonie.
 

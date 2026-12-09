@@ -1916,3 +1916,19 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 **Testy.** Jak wyżej.
 
 **Commit.** `e458e527`, testy P1.4 w `601f8c06` (2026-12-08).
+
+## Praca — stan okien Dziennika i karty budowy w hookach (P2.3, 2026-12-09)
+
+**Co robi.** Nic nowego dla użytkownika — porządek w kodzie. Stan okien Dziennika i karty budowy przeniesiony z komponentów do hooków, jak wcześniej akcje karty w `useSiteCardActions`. `StudyJournal` ma 4 `useState` zamiast 22, `SiteCardDialog` — 3 zamiast 15.
+
+**Gdzie jest.**
+- `src/components/study/useJournalDialogs.ts` — `useJournalDialogs()`: mapa okien tak/nie (`JournalDialog`: narzędzia, początek i koniec dnia, zdjęcia z dnia, kilometrówka, auto, hurtownia, zlecenia, księgowa, nowa budowa) z `show(nazwa)` i `toggler(nazwa)` dla `onOpenChange`; raport (`openReport(site, request)`, `setReportOpen`) z obsługą prośby z przypomnienia (`useJournalReportRequest`); karta budowy, dzień w „Godzinach”, paczka budowy; liczniki `useTrackUse`.
+- `src/components/study/useSiteCardWindows.ts` — `useSiteCardWindows()`: okna nad kartą (`SiteCardWindow`: godziny, podpis, paczka, wzorzec, dziennik), leniwe montowanie dziennika budowy (`diaryMounted`), protokół w druku, zakres odbioru częściowego; `useCardSection(siteId, isJob)`: segment karty, zapamiętany start, „Brak” z fokusem w polu braków.
+
+**Jak działa.** Okna to mapa, nie jedno „otwarte okno” — mogą leżeć jedno na drugim („Zakończ dzień” → „Do hurtowni”, karta → godziny). Formularz danych budowy zostaje w `SiteCardDialog`, bo jest spleciony z zapisem przy zamykaniu (`persistDirty`, `close`).
+
+**Ograniczenia.** Okna karty nie zamykają się przy zmianie budowy (jak dotąd).
+
+**Testy.** e2e Dziennika (narzędzia, koniec i początek dnia, raporty, zlecenia, auto, hurtownia, paczka) 41/41 i karty budowy (protokół, dziennik PDF, godziny, segmenty, wzorce, podpisy) 99/99 w Chromium; Vitest 5218.
+
+**Commit.** _uzupełnić_ (2026-12-09).

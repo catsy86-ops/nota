@@ -28,8 +28,7 @@ import { readSiteParam, takeSiteParam } from "@/lib/study/siteLink";
 import { NewSiteDialog } from "./NewSiteDialog";
 import { SitePackageImportDialog } from "./SitePackageDialogs";
 import { PhotoDayDialog } from "./PhotoDayDialog";
-import { useTrackUse } from "@/lib/study/usage";
-import type { SitePackage } from "@/lib/study/sitePackage";
+import { useJournalDialogs } from "./useJournalDialogs";
 import { JobsDialog } from "./JobsDialog";
 import { WholesaleOrderDialog } from "./WholesaleOrderDialog";
 
@@ -51,7 +50,6 @@ import { useShifts } from "@/lib/shifts";
 import { formatHoursShort } from "@/lib/shifts/time";
 import { dayKeyOf, workOn } from "@/lib/study/report";
 import { dayHours, type DayHours } from "@/lib/study/siteHours";
-import { consumeJournalReportRequest, useJournalReportRequest, type JournalReportRequest } from "@/lib/study/reportLink";
 import { siteStages, stageName, stageProgress } from "@/lib/study/stages";
 import { useSitePoints } from "@/lib/study/pointsStore";
 import { PRACA } from "@/lib/storage/names";
@@ -110,27 +108,8 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
   const roomOf = useMemo(() => new Map(filterPoints.points.map((p) => [p.id, p.room] as const)), [filterPoints]);
   /** Ile starszych niż 30 dni wpisów pokazać — „Pokaż starsze” dokłada `OLDER_STEP`. */
   const [olderShown, setOlderShown] = useState(0);
-  const [report, setReport] = useState(false);
-  /** Arkusz „Zakończ dzień” (B2.4). */
-  const [endDayOpen, setEndDayOpen] = useState(false);
-  const [startDayOpen, setStartDayOpen] = useState(false);
-  /** Budowa raportu otwartego z karty; `null` = z filtra albo ostatnia. */
-  const [reportSite, setReportSite] = useState<string | null>(null);
-  // Przypomnienie o raporcie (dnia albo tygodnia): okno raportu z zakresem z prośby — jedna budowa albo
-  // wszystkie, dzień ostatniego wpisu albo 7 dni. Zwykłe otwarcie raportu czyści prośbę (`null`).
-  const [reportRequest, setReportRequest] = useState<JournalReportRequest | null>(null);
-  const reportRequested = useJournalReportRequest();
-  useEffect(() => {
-    if (!reportRequested) return;
-    const req = consumeJournalReportRequest();
-    if (!req) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- żądanie z innego modułu albo z adresu (zewnętrzne źródło), zużywane raz
-    if (req.endDay) { setEndDayOpen(true); return; }
-    setReportSite(null); setReportRequest(req); setReport(true);
-  }, [reportRequested]);
-  const [card, setCard] = useState<string | null>(null);
-  /** Dzień w oknie „Godziny na budowach”. */
-  const [hoursDay, setHoursDay] = useState<{ key: string; label: string } | null>(null);
+  const dlg = useJournalDialogs();
+  const { open: is, show, toggler, card, setCard, setHoursDay, openReport } = dlg;
   const shifts = useShifts();
   const [showArchived, setShowArchived] = useState(false);
   // Przypomnienia „> 3 dni” liczą się od dzisiaj — po północy lista ma się odświeżyć sama.
@@ -157,9 +136,8 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
     const id = readSiteParam();
     if (id === null || !dirById.has(id)) return;
     takeSiteParam();
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- żądanie z innego modułu albo z adresu (zewnętrzne źródło), zużywane raz
     setCard(id);
-  }, [dirById]);
+  }, [dirById, setCard]);
   // „+ Wpis” przy filtrze budowy zaczyna wpis na tej budowie; „Dokończ wpis” zostawia budowę szkicu.
   const newEntry = () => openEntryAt(hasDraft ? null : contextSiteName(filter.site, dir));
   // Budowa z filtrów dla przycisku „Zdjęcie” (P2.1); pusty ciąg (bez budowy) to brak budowy.
@@ -172,43 +150,27 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
   // Pigułki: budowy z wpisami; archiwalne za „Archiwum”, chyba że wybrana.
   // Budowy z wpisami i zapisane karty bez wpisów (nowa budowa), żeby nowa była od razu na liście.
   const used = useMemo(() => dir.filter((x) => x.count > 0 || x.stored), [dir]);
-  const [newSiteOpen, setNewSiteOpen] = useState(false);
-  const [sitePackage, setSitePackage] = useState<SitePackage | null>(null);
-  /** „Nowe zlecenie” z listy zleceń otwiera to samo okno od razu jako fuchę (H3.4). */
-  const [newSiteJob, setNewSiteJob] = useState(false);
-  const [jobsOpen, setJobsOpen] = useState(false);
   const jobs = useJobs();
   const unpaid = useMemo(() => unpaidTotal(jobs.values()), [jobs]);
   // H1.4: wspólna lista do hurtowni ze wszystkich budów w toku.
-  const [wholesaleOpen, setWholesaleOpen] = useState(false);
-  const [mileageOpen, setMileageOpen] = useState(false);
-  const [accountantOpen, setAccountantOpen] = useState(false);
   const wholesale = useMemo(() => wholesaleGroups(study.journal, dir), [study.journal, dir]);
   // H1.3: materiał w aucie — poniżej minimum idzie do listy hurtowni jako „Do auta”.
   const van = useVan();
-  const [vanOpen, setVanOpen] = useState(false);
-  const [photoDayOpen, setPhotoDayOpen] = useState(false);
-  useTrackUse("zamowienie-hurtownia", wholesaleOpen);
-  useTrackUse("auto", vanOpen);
-  useTrackUse("zdjecia-z-dnia", photoDayOpen);
-  useTrackUse("zlecenia", jobsOpen);
-  useTrackUse("raport", report);
   const vanBuy = useMemo(
     () => van.items.map((i) => vanStock(i, van.events, study.journal)).filter((s) => s.toBuy > 0).map((s) => ({ name: s.item.name, qty: s.toBuy, unit: s.item.unit })),
     [van, study.journal],
   );
   const wholesaleCount = wholesale.length + (vanBuy.length > 0 ? 1 : 0);
   // W2.3: narzędzia dziennika w arkuszu „Narzędzia” — kolejność w grupie jak dawniej w pasku.
-  const [toolsOpen, setToolsOpen] = useState(false);
   const tools: JournalTool[] = [
-    { testId: "start-day-open", group: "Dzień", label: "Zacznij dzień", icon: <Sunrise />, onSelect: () => setStartDayOpen(true) },
-    { testId: "end-day-open", group: "Dzień", label: "Zakończ dzień", icon: <Flag />, onSelect: () => setEndDayOpen(true) },
-    { testId: "photo-day-open", group: "Dzień", label: "Zdjęcia z dnia", icon: <Images />, title: "Zdjęcia z galerii jako wpisy z godziną zrobienia", onSelect: () => setPhotoDayOpen(true) },
-    { testId: "mileage-open", group: "Dzień", label: "Kilometrówka", icon: <Car />, onSelect: () => setMileageOpen(true) },
-    { testId: "van-open", group: "Materiał", label: "Auto", icon: <Truck />, badge: vanBuy.length > 0 ? <span className="text-warning-ink">dokupić {vanBuy.length}</span> : undefined, onSelect: () => setVanOpen(true) },
-    ...(wholesaleCount > 0 ? [{ testId: "wholesale-open", group: "Materiał" as const, label: `Do hurtowni (${wholesaleCount})`, icon: <PackageCheck />, onSelect: () => setWholesaleOpen(true) }] : []),
-    { testId: "jobs-open", group: "Pieniądze", label: jobs.size > 0 ? `Zlecenia (${jobs.size})` : "Zlecenia", icon: <Wrench />, badge: unpaid > 0 ? <span className="font-mono tabular-nums text-primary-ink">{money(unpaid)}</span> : undefined, onSelect: () => setJobsOpen(true) },
-    { testId: "accountant-open", group: "Pieniądze", label: "Dla księgowej", icon: <FileArchive />, onSelect: () => setAccountantOpen(true) },
+    { testId: "start-day-open", group: "Dzień", label: "Zacznij dzień", icon: <Sunrise />, onSelect: () => show("startDay") },
+    { testId: "end-day-open", group: "Dzień", label: "Zakończ dzień", icon: <Flag />, onSelect: () => show("endDay") },
+    { testId: "photo-day-open", group: "Dzień", label: "Zdjęcia z dnia", icon: <Images />, title: "Zdjęcia z galerii jako wpisy z godziną zrobienia", onSelect: () => show("photoDay") },
+    { testId: "mileage-open", group: "Dzień", label: "Kilometrówka", icon: <Car />, onSelect: () => show("mileage") },
+    { testId: "van-open", group: "Materiał", label: "Auto", icon: <Truck />, badge: vanBuy.length > 0 ? <span className="text-warning-ink">dokupić {vanBuy.length}</span> : undefined, onSelect: () => show("van") },
+    ...(wholesaleCount > 0 ? [{ testId: "wholesale-open", group: "Materiał" as const, label: `Do hurtowni (${wholesaleCount})`, icon: <PackageCheck />, onSelect: () => show("wholesale") }] : []),
+    { testId: "jobs-open", group: "Pieniądze", label: jobs.size > 0 ? `Zlecenia (${jobs.size})` : "Zlecenia", icon: <Wrench />, badge: unpaid > 0 ? <span className="font-mono tabular-nums text-primary-ink">{money(unpaid)}</span> : undefined, onSelect: () => show("jobs") },
+    { testId: "accountant-open", group: "Pieniądze", label: "Dla księgowej", icon: <FileArchive />, onSelect: () => show("accountant") },
   ];
   const archivedCount = used.filter((x) => x.archived !== undefined).length;
   const sites = used.filter((x) => x.archived === undefined || showArchived || x.id === filter.site);
@@ -266,12 +228,12 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
           </div>
           <div className="flex shrink-0 gap-2">
             {study.journal.length > 0 && (
-              <Button variant="outline" onClick={() => { setReportSite(null); setReportRequest(null); setReport(true); }} className="max-sm:w-9 max-sm:px-0 coarse:h-11 max-sm:coarse:w-11" title="Raport dnia albo okresu dla budowy">
+              <Button variant="outline" onClick={() => openReport()} className="max-sm:w-9 max-sm:px-0 coarse:h-11 max-sm:coarse:w-11" title="Raport dnia albo okresu dla budowy">
                 <FileText className="size-4 sm:mr-1" aria-hidden /><span className="max-sm:sr-only">Raport</span>
               </Button>
             )}
             {study.journal.length > 0 && (
-              <Button variant="outline" onClick={() => setToolsOpen(true)} className="max-sm:w-9 max-sm:px-0 coarse:h-11 max-sm:coarse:w-11" data-testid="journal-tools-open" title="Zlecenia, auto, dzień na budowie, kilometrówka, księgowa">
+              <Button variant="outline" onClick={() => show("tools")} className="max-sm:w-9 max-sm:px-0 coarse:h-11 max-sm:coarse:w-11" data-testid="journal-tools-open" title="Zlecenia, auto, dzień na budowie, kilometrówka, księgowa">
                 <LayoutGrid className="size-4 sm:mr-1" aria-hidden /><span className="max-sm:sr-only">Narzędzia</span>
               </Button>
             )}
@@ -303,7 +265,7 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
             art={<EmptySketch paths={JOURNAL_GLYPH} size="inline" />}
             title="Brak wpisów"
             description="Zapisz, co robisz na budowie — dziennik połączy to z tematami, które przerabiasz."
-            actions={<div className="flex flex-wrap justify-center gap-2"><Button size="sm" className="coarse:h-11" onClick={() => openJournalSheet()}><Plus className="size-4" aria-hidden />Dodaj wpis</Button><Button size="sm" variant="outline" className="coarse:h-11" onClick={() => setNewSiteOpen(true)}>Nowa budowa</Button>{/* Auto i kilometrówka nie zależą od wpisów dziennika — nie znikają przy pustym dzienniku. */}<Button size="sm" variant="outline" className="coarse:h-11" onClick={() => setVanOpen(true)} data-testid="van-open-empty">Auto</Button><Button size="sm" variant="outline" className="coarse:h-11" onClick={() => setMileageOpen(true)} data-testid="mileage-open-empty">Kilometrówka</Button></div>}
+            actions={<div className="flex flex-wrap justify-center gap-2"><Button size="sm" className="coarse:h-11" onClick={() => openJournalSheet()}><Plus className="size-4" aria-hidden />Dodaj wpis</Button><Button size="sm" variant="outline" className="coarse:h-11" onClick={() => show("newSite")}>Nowa budowa</Button>{/* Auto i kilometrówka nie zależą od wpisów dziennika — nie znikają przy pustym dzienniku. */}<Button size="sm" variant="outline" className="coarse:h-11" onClick={() => show("van")} data-testid="van-open-empty">Auto</Button><Button size="sm" variant="outline" className="coarse:h-11" onClick={() => show("mileage")} data-testid="mileage-open-empty">Kilometrówka</Button></div>}
             className="xl:col-start-1"
           />
         ) : (
@@ -385,7 +347,7 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
                     )}
                     <Button
                       type="button"
-                      onClick={() => { setNewSiteJob(false); setNewSiteOpen(true); }}
+                      onClick={() => dlg.openNewSite(false)}
                       variant="chip-add" size="chip" className="shrink-0 text-primary-ink"
                     >
                       + Nowa budowa
@@ -558,42 +520,42 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
       </section>
       <JournalEntrySheet onPractice={onPractice} />
       <JournalPhotoButton siteName={photoSite} onNoSite={() => openJournalSheet()} />
-      <NewSiteDialog key={newSiteJob ? "job" : "site"} open={newSiteOpen} onOpenChange={setNewSiteOpen} dir={dir} initialJob={newSiteJob} onCreated={(id) => setCard(id)} onPackage={setSitePackage} />
-      <SitePackageImportDialog pkg={sitePackage} onClose={() => setSitePackage(null)} onDone={(id) => { setSitePackage(null); setCard(id); }} />
-      {accountantOpen && (
+      <NewSiteDialog key={dlg.newSiteJob ? "job" : "site"} open={is.newSite} onOpenChange={toggler("newSite")} dir={dir} initialJob={dlg.newSiteJob} onCreated={(id) => setCard(id)} onPackage={dlg.setSitePackage} />
+      <SitePackageImportDialog pkg={dlg.sitePackage} onClose={() => dlg.setSitePackage(null)} onDone={(id) => { dlg.setSitePackage(null); setCard(id); }} />
+      {is.accountant && (
         <Suspense fallback={null}>
-          <AccountantExportDialog open={accountantOpen} onOpenChange={setAccountantOpen} dir={dir} />
+          <AccountantExportDialog open onOpenChange={toggler("accountant")} dir={dir} />
         </Suspense>
       )}
-      {mileageOpen && (
+      {is.mileage && (
         <Suspense fallback={null}>
-          <MileageDialog open={mileageOpen} onOpenChange={setMileageOpen} dir={dir} />
+          <MileageDialog open onOpenChange={toggler("mileage")} dir={dir} />
         </Suspense>
       )}
-      <WholesaleOrderDialog open={wholesaleOpen} onOpenChange={setWholesaleOpen} groups={wholesale} van={vanBuy} dir={dir} />
-      <JournalToolsSheet open={toolsOpen} onOpenChange={setToolsOpen} tools={tools} />
-      <VanDialog open={vanOpen} onOpenChange={setVanOpen} journal={study.journal} />
-      <PhotoDayDialog open={photoDayOpen} onOpenChange={setPhotoDayOpen} />
-      <JobsDialog open={jobsOpen} onOpenChange={setJobsOpen} jobs={jobs} dir={dir}
-        onOpen={(id) => { setJobsOpen(false); setCard(id); }}
-        onNew={() => { setJobsOpen(false); setNewSiteJob(true); setNewSiteOpen(true); }} />
-      <JournalReportDialog open={report} onOpenChange={setReport} journal={study.journal} sites={dir} initialSite={reportSite ?? filter.site} initialRequest={reportRequest} />
-      <StartDaySheet open={startDayOpen} onOpenChange={setStartDayOpen} sites={dir} onOpenCard={setCard} />
+      <WholesaleOrderDialog open={is.wholesale} onOpenChange={toggler("wholesale")} groups={wholesale} van={vanBuy} dir={dir} />
+      <JournalToolsSheet open={is.tools} onOpenChange={toggler("tools")} tools={tools} />
+      <VanDialog open={is.van} onOpenChange={toggler("van")} journal={study.journal} />
+      <PhotoDayDialog open={is.photoDay} onOpenChange={toggler("photoDay")} />
+      <JobsDialog open={is.jobs} onOpenChange={toggler("jobs")} jobs={jobs} dir={dir}
+        onOpen={(id) => { toggler("jobs")(false); setCard(id); }}
+        onNew={() => { toggler("jobs")(false); dlg.openNewSite(true); }} />
+      <JournalReportDialog open={dlg.report.open} onOpenChange={dlg.setReportOpen} journal={study.journal} sites={dir} initialSite={dlg.report.site ?? filter.site} initialRequest={dlg.report.request} />
+      <StartDaySheet open={is.startDay} onOpenChange={toggler("startDay")} sites={dir} onOpenCard={setCard} />
       <EndDaySheet
-        open={endDayOpen}
-        onOpenChange={setEndDayOpen}
+        open={is.endDay}
+        onOpenChange={toggler("endDay")}
         journal={study.journal}
         wholesaleCount={wholesaleCount}
         onHours={(key) => setHoursDay({ key, label: "" })}
-        onReport={() => { setReportSite(null); setReportRequest({ range: "day", allSites: true }); setReport(true); }}
-        onOrder={() => setWholesaleOpen(true)}
+        onReport={() => openReport(null, { range: "day", allSites: true })}
+        onOrder={() => show("wholesale")}
       />
-      <DayHoursDialog day={hoursDay?.key ?? null} label={hoursDay?.label ?? ""} onOpenChange={(o) => { if (!o) setHoursDay(null); }} />
+      <DayHoursDialog day={dlg.hoursDay?.key ?? null} label={dlg.hoursDay?.label ?? ""} onOpenChange={(o) => { if (!o) setHoursDay(null); }} />
       <SiteCardDialog
         siteId={card}
         onOpenChange={(o) => { if (!o) setCard(null); }}
         onShowEntries={(id) => { setCard(null); setFilter({ ...NO_FILTER, site: id }); }}
-        onReport={(id) => { setCard(null); setReportSite(id); setReportRequest(null); setReport(true); }}
+        onReport={(id) => { setCard(null); openReport(id); }}
         onNewEntry={(id) => { setCard(null); openEntryAt(contextSiteName(id, dir)); }}
       />
       <PhotoGalleryDialog zoom={zoom} onIndex={(index) => setZoom((z) => (z ? { ...z, index } : z))} onClose={() => setZoom(null)} />
