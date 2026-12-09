@@ -983,5 +983,5 @@ Sterta z notatkami 29,4 MB, po przejściu wszystkich działów 35,2 MB.
 
 - **Co.** Zamknięta lista „Characterization Backlog”: odwołania do plików i sprzątanie, migracja Nauki, powłoka.
 - **Gdzie.** `src/lib/yjs/fileRefs.test.ts` (`referencedImages`, `syncableRefs`, `referencedAttachments`, `noteFileRefs`: Kosz, plik w dwóch notatkach, załącznik ponad `ATTACHMENT_SYNC_MAX_BYTES` używany, ale niewysyłany, zdjęcia dziennika z tego samego `Y.Doc`, usunięcie notatki); `src/lib/fileCleanup.test.ts` (`gcInputs`, `scanUnusedFiles`, `removeUnusedFiles`: karencja `GC_GRACE_MS`, używany plik zostaje, ręczne sprzątanie bez bezpiecznika); `src/pages/indexHooks.test.ts` (`useSidebarOpen`, `useShiftsUndo`), `src/pages/indexViews.test.ts` (`VIEW_ORDER` = każdy `View` raz). Migracja `data.ts` miała już pełne pokrycie (`data.test.ts`) — tylko odhaczona.
-- **Pułapki.** `imageStore.putBlob` w jsdom nie działa (`Blob.arrayBuffer`) — w testach `putBytes`. Czas karencji przez `vi.useFakeTimers({ toFake: ["Date"] })` (IndexedDB z fake-indexeddb potrzebuje prawdziwych timerów).
+- **Pułapki.** `imageStore.putBlob` w jsdom nie działa (`Blob.arrayBuffer`) — w testach `putBytes`. Czas karencji przez `vi.useFakeTimers({ toFake: ["Date"] })` — podmieniona tylko data, timery zostają prawdziwe dla IndexedDB w testach.
 - **Commit.** `698abbf4` (2026-12-09).
