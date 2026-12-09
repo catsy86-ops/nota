@@ -328,6 +328,7 @@ function StudyScreen() {
     }
     const rest = params.toString();
     window.history.replaceState(window.history.state, "", window.location.pathname + (rest ? "?" + rest : ""));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- adres czytany raz przy wejściu do Pracy; `openCard` zmienia tylko zakładkę i adres
   }, []);
   // Raport dnia z przypomnienia (dymek albo powiadomienie `?raport=dzis`): Dziennik otworzy okno raportu.
   const reportRequested = useJournalReportRequest();
