@@ -17,6 +17,7 @@ import { companyNameStore } from "@/lib/study/companyPrefs";
 import { imageStore } from "@/lib/imageStore";
 import { useShifts } from "@/lib/shifts";
 import { pdfFailed } from "@/lib/study/pdfOffline";
+import { copyFailed, failToast } from "@/lib/study/failToast";
 
 type Dir = ReturnType<typeof useSiteDirectory>;
 
@@ -75,8 +76,8 @@ export function useSiteCardActions({
           : `Paczka gotowa: raport i ${photos}${docs}${audio}`,
       );
       return true;
-    } catch {
-      toast.error("Nie udało się przygotować paczki");
+    } catch (err) {
+      failToast("Nie udało się przygotować paczki", err);
       return false;
     } finally {
       setZipping(false);
@@ -90,7 +91,7 @@ export function useSiteCardActions({
     const text = handoverText(buildHandover(journal, site, Date.now(), getSitePoints(site.id), scope));
     const outcome = await shareOrCopy({ title: `Protokół odbioru — ${site.name}`, text });
     if (outcome === "copied") toast.success("Skopiowano tekst protokołu");
-    else if (outcome === "failed") toast.error("Nie udało się skopiować");
+    else if (outcome === "failed") copyFailed();
   }
 
   /** P2.5: protokół jako PDF — zdjęcia z magazynu, podpis z wpisu, nazwa firmy z Ustawień; udostępnia albo pobiera. */

@@ -1968,3 +1968,17 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 **Testy.** `src/lib/dateFormat.test.ts` (też zgodność z dawnym `toLocaleDateString`); testy rozliczeń, protokołu, braków, podpisów zdjęć; e2e PDF protokołu i raportu.
 
 **Commit.** `e82f5cfa` (2026-12-09).
+
+## Praca — błędy z przyczyną i „Ponów” (P2.2, 2026-12-09)
+
+**Co robi.** Komunikat błędu w Pracy mówi, co się stało i co zrobić: brak miejsca w pamięci, brak sieci przy pierwszym użyciu części aplikacji, odmowa przeglądarki albo „Spróbuj ponownie” z odesłaniem do Ustawień → Diagnostyka. Kopia w „Zakończ dzień”, paczka dla księgowej i plik budowy mają „Ponów”. Nieudane kopiowanie do schowka podpowiada ręczne skopiowanie.
+
+**Gdzie jest.** `src/lib/study/failToast.ts` — `failToast(title, err?, retry?)`, `failureReason(err)`, `copyFailed()`, wspólne `isQuota` (też w `photoSaveFailed`, `useJournalPhotoEdits.ts`). Użyte w `AccountantExportDialog`, `EndDaySheet`, `SitePackageDialogs` (wysyłka i wczytanie), `useSiteCardActions` (ZIP, protokół do schowka), `CameraCapture`, `SiteHome` (przykład), `SiteDocsPanel` (zaznaczenie planu), `SiteExtraWorksPanel` i `SiteSignatureDialog` (podpis), `TestProtocolDialog`, `JournalItemMenu`, `SiteMaterialPanel`, `SiteBillingDues`, `StudyStats`. PDF-y mają osobne `pdfFailed` (P0.1).
+
+**Jak działa.** Przyczyna z błędu: `QuotaExceededError` → brak miejsca; błąd leniwego importu albo `TypeError` bez sieci → brak sieci; `NotAllowedError` → odmowa przeglądarki. Każdy `failToast` zapisuje błąd przez `logDiag("error", "praca", …)`.
+
+**Ograniczenia.** Komunikaty walidacji pól (kwota, ilość, data) już mówiły, co poprawić — zostały bez zmian. „Ponów” tylko tam, gdzie powtórzenie jest bezpieczne (bez podwójnego zapisu).
+
+**Testy.** `src/lib/study/failToast.test.ts`; e2e końca dnia, paczki dla księgowej, pliku budowy, menu wpisu, podpisów, dokumentów budowy 67/67.
+
+**Commit.** _uzupełnić_ (2026-12-09).

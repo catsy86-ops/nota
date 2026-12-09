@@ -38,6 +38,7 @@ import { dayKey } from "@/lib/reminderOccurrences";
 import { CircleCheck, Flag, Images, Sunrise } from "lucide-react";
 import { toastWithUndo } from "@/lib/undoToast";
 import { toast } from "sonner";
+import { failToast } from "@/lib/study/failToast";
 
 // W3.2: kafel to klikalna karta; nieaktywny jak w `docs/komponenty.md` (`--faint`, bez `opacity`).
 const TILE = cn(cardVariant("interactive"), "flex min-h-24 flex-col items-center justify-center gap-1.5 px-2 py-3 text-sm font-medium text-foreground hover:bg-muted disabled:pointer-events-none disabled:text-faint coarse:min-h-28");
@@ -84,8 +85,8 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
       const { showDemoSite } = await import("@/lib/study/demoSiteIo");
       await showDemoSite();
       trackUse("przyklad-budowa");
-    } catch {
-      toast.error("Nie udało się dodać przykładowej budowy.");
+    } catch (err) {
+      failToast("Nie udało się dodać przykładowej budowy.", err);
     } finally {
       setBusy(false);
     }

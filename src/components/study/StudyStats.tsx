@@ -18,6 +18,7 @@ import { cardVariant } from "@/components/ui/card";
 import { ProgressRing } from "@/components/ui/mini-charts";
 import { useNow } from "@/lib/dayClock";
 import { useTrackUse } from "@/lib/study/usage";
+import { copyFailed } from "@/lib/study/failToast";
 
 const topicName = (id: string) => topicTitle(id) ?? id;
 const WEEKDAYS = ["pn", "wt", "śr", "cz", "pt", "sb", "nd"];
@@ -242,7 +243,7 @@ async function copyCard(text: string) {
     await navigator.clipboard.writeText(text);
     toast.success("Skopiowano kartę doświadczenia");
   } catch {
-    toast.error("Nie udało się skopiować");
+    copyFailed();
   }
 }
 

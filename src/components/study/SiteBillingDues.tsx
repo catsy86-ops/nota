@@ -17,6 +17,7 @@ import { siteExtraWorks } from "@/lib/study/extraWorks";
 import { useStudyJournal } from "@/lib/study/store";
 import type { SiteInfo } from "@/lib/study/sites";
 import { pdfFailed } from "@/lib/study/pdfOffline";
+import { copyFailed } from "@/lib/study/failToast";
 
 const dmy = (key: string) => key.split("-").reverse().join(".");
 const newPaymentId = () => `p-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -67,7 +68,7 @@ export function SiteBillingDues({ site, billing, hours, points }: {
   async function sendText() {
     const outcome = await shareOrCopy({ title: `Rozliczenie — ${site.name}`, text: billingText(site.name, st, today) });
     if (outcome === "copied") toast.success("Skopiowano — wklej szefowi na WhatsAppie");
-    else if (outcome === "failed") toast.error("Nie udało się udostępnić ani skopiować");
+    else if (outcome === "failed") copyFailed();
   }
 
   async function sendPdf() {

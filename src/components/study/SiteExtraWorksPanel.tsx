@@ -17,6 +17,7 @@ import { generateSMSLink } from "@/lib/study/paymentReminder";
 import type { SiteInfo } from "@/lib/study/sites";
 import { SignaturePad, type SignaturePadHandle } from "./SignaturePad";
 import { dateDmy } from "@/lib/dateFormat";
+import { failToast } from "@/lib/study/failToast";
 
 const dmy = dateDmy;
 
@@ -113,8 +114,8 @@ function ExtraWorkSignDialog({ work, siteName, onClose, onSigned }: { work: Extr
     setSaving(true);
     try {
       onSigned(work, await imageStore.putBlob(blob));
-    } catch {
-      toast.error("Nie udało się zapisać podpisu — brak miejsca na urządzeniu?");
+    } catch (err) {
+      failToast("Nie udało się zapisać podpisu", err);
     } finally {
       setSaving(false);
     }

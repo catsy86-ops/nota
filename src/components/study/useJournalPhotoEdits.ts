@@ -6,11 +6,8 @@ import { dataUrlToBlob, imageStore } from "@/lib/imageStore";
 import type { JournalDraft } from "@/lib/study/draft";
 import type { PhotoEntryResult } from "@/lib/study/photoEntry";
 import type { Dimension } from "@/lib/study/dimensions";
+import { isQuota } from "@/lib/study/failToast";
 
-const isQuota = (err: unknown) => {
-  const e = err as { name?: string; code?: number } | null;
-  return !!e && (e.name === "QuotaExceededError" || e.code === 22 || e.name === "NS_ERROR_DOM_QUOTA_REACHED");
-};
 
 /**
  * Błąd zapisu zdjęcia — wspólny komunikat dla kolejki, podpisu i rysunku. Opis według przyczyny (P0.3): brak miejsca

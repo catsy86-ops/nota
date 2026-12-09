@@ -11,6 +11,7 @@ import { pluralPl } from "@/lib/plural";
 import type { SitePackage } from "@/lib/study/sitePackage";
 import { applySitePackage, exportSitePackage, importTargets, previewSitePackage } from "@/lib/study/sitePackageIo";
 import type { SiteInfo } from "@/lib/study/sites";
+import { failToast } from "@/lib/study/failToast";
 
 /**
  * H5.2 „Wyślij budowę”: plik `.budowa` dla pomocnika (WhatsApp przez systemowe udostępnianie albo
@@ -35,8 +36,8 @@ export function SitePackageExportDialog({ site, open, onOpenChange }: { site: Si
       if (r.missingImages > 0) toast.warning(`Bez ${r.missingImages} ${pluralPl(r.missingImages, ["zdjęcia", "zdjęć", "zdjęć"])} — nie ma ich na tym urządzeniu albo są za duże`);
       haptic("success");
       onOpenChange(false);
-    } catch {
-      toast.error("Nie udało się przygotować pliku budowy");
+    } catch (err) {
+      failToast("Nie udało się przygotować pliku budowy", err, () => void send());
     } finally {
       setBusy(false);
     }
@@ -86,8 +87,8 @@ export function SitePackageImportDialog({ pkg, onClose, onDone }: { pkg: SitePac
         r.rejectedImages > 0 ? { description: `Odrzucone zdjęcia: ${r.rejectedImages} (nie obraz albo uszkodzone).` } : undefined);
       setPick(null);
       onDone(target.id);
-    } catch {
-      toast.error("Nie udało się wczytać budowy");
+    } catch (err) {
+      failToast("Nie udało się wczytać budowy", err);
     } finally {
       setBusy(false);
     }

@@ -15,6 +15,7 @@ import { isPhotoOnly } from "@/lib/study/photoSeries";
 import { isRunning } from "@/lib/study/pressureTest";
 import { useState } from "react";
 import { TestProtocolDialog } from "./TestProtocolDialog";
+import { copyFailed } from "@/lib/study/failToast";
 
 /**
  * Menu „⋯” przy wpisie dziennika (prośba właściciela 2026-10-30): edycja w tym samym arkuszu co nowy wpis,
@@ -35,14 +36,14 @@ export function JournalItemMenu({ entry: e, resolved, onToggleResolved }: {
       await navigator.clipboard.writeText(entryShareText(e));
       toast.success("Skopiowano wpis");
     } catch {
-      toast.error("Nie udało się skopiować");
+      copyFailed();
     }
   }
 
   async function share() {
     const outcome = await shareOrCopy({ title: e.site.trim() || "Wpis z budowy", text: entryShareText(e) });
     if (outcome === "copied") toast.success("Skopiowano wpis — wklej, gdzie trzeba");
-    else if (outcome === "failed") toast.error("Nie udało się udostępnić ani skopiować");
+    else if (outcome === "failed") copyFailed();
   }
 
   // P1.3: seria zdjęć (sam wpis ze zdjęciami, bez kształtek, próby, etapu…) → osobne wpisy.

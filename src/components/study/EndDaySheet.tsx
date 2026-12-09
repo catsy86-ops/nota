@@ -13,6 +13,7 @@ import { pluralPl } from "@/lib/plural";
 import { speak, speechAvailable, stopSpeaking } from "@/lib/speak";
 import type { JournalEntry } from "@/lib/study/journalEntry";
 import { useTrackUse } from "@/lib/study/usage";
+import { failToast } from "@/lib/study/failToast";
 
 const clock = (at: number) => new Date(at).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
 
@@ -74,8 +75,8 @@ function EndDayBody({ onOpenChange, journal, wholesaleCount, onHours, onReport, 
       setBackedUp(true);
       haptic("success");
       toast.success(res.savedToFile ? "Kopia zapisana 💾" : "Kopia pobrana 💾");
-    } catch {
-      toast.error("Nie udało się zrobić kopii");
+    } catch (err) {
+      failToast("Nie udało się zrobić kopii", err, () => void backup());
     }
   }
 

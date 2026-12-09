@@ -8,6 +8,7 @@ import { haptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { cardVariant } from "@/components/ui/card";
+import { failToast } from "@/lib/study/failToast";
 
 interface CameraPointOption {
   id: string;
@@ -102,8 +103,8 @@ export function CameraCapture({ open, onOpenChange, onCapture, count, max, point
       // Rodzic zwraca liczbę zdjęć, które trafiły do wpisu (odrzucone nie zawyżają licznika serii).
       const added = await onCapture(blob);
       setShots((n) => n + (typeof added === "number" ? added : 1));
-    } catch {
-      toast.error("Nie udało się zapisać zdjęcia z aparatu");
+    } catch (err) {
+      failToast("Nie udało się zapisać zdjęcia z aparatu", err);
     } finally {
       setBusy(false);
     }

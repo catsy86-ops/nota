@@ -17,6 +17,7 @@ import { buildTestProtocol, defaultSystem, GAS_NOTICE, SIGNER_MAX, TEST_SYSTEM_L
 import { cn } from "@/lib/utils";
 import { SignaturePad, type SignaturePadHandle } from "./SignaturePad";
 import { pdfFailed } from "@/lib/study/pdfOffline";
+import { failToast } from "@/lib/study/failToast";
 
 /**
  * P3.1 / P3.2 Protokół próby z wpisu z próbą szczelności: rodzaj instalacji, zdjęcie manometru (jedno ze zdjęć wpisu),
@@ -49,8 +50,8 @@ export function TestProtocolDialog({ entry, open, onOpenChange }: { entry: Journ
     setBusy(true);
     try {
       if (await save()) { haptic("success"); toast.success("Zapisano protokół próby"); onOpenChange(false); }
-    } catch {
-      toast.error("Nie udało się zapisać — brak miejsca na urządzeniu?");
+    } catch (err) {
+      failToast("Nie udało się zapisać protokołu próby", err);
     } finally {
       setBusy(false);
     }

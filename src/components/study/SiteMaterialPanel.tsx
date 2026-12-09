@@ -12,6 +12,7 @@ import { setFittingPrice, usePrices } from "@/lib/study/pricingStore";
 import type { SiteInfo } from "@/lib/study/sites";
 import type { JournalEntry } from "@/lib/study/journalEntry";
 import { cardVariant } from "@/components/ui/card";
+import { copyFailed } from "@/lib/study/failToast";
 
 const zl = formatMoney;
 
@@ -34,7 +35,7 @@ export function SiteMaterialPanel({ site, journal }: { site: SiteInfo; journal: 
       await navigator.clipboard.writeText(materialText(usage, site.name, prices));
       toast.success("Skopiowano zużycie materiału");
     } catch {
-      toast.error("Nie udało się skopiować");
+      copyFailed();
     }
   }
 

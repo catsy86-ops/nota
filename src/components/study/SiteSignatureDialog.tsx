@@ -11,6 +11,7 @@ import { SIGNATURE_NAME_MAX, type SiteSignature } from "@/lib/study/signature";
 import type { SiteInfo } from "@/lib/study/store";
 import { toastWithUndo } from "@/lib/undoToast";
 import { SignaturePad, type SignaturePadHandle } from "./SignaturePad";
+import { failToast } from "@/lib/study/failToast";
 
 const longDate = (at: number) => new Date(at).toLocaleDateString("pl-PL", { day: "numeric", month: "long", year: "numeric" });
 
@@ -51,8 +52,8 @@ export function SiteSignatureDialog({ site, open, onOpenChange }: { site: SiteIn
       setSiteSignature(site.id, { image, name: name.trim(), at: Date.now() });
       toast.success("Zapisano podpis — jest na protokole");
       onOpenChange(false);
-    } catch {
-      toast.error("Nie udało się zapisać podpisu — brak miejsca na urządzeniu?");
+    } catch (err) {
+      failToast("Nie udało się zapisać podpisu", err);
     } finally {
       setSaving(false);
     }

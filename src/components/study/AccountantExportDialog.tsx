@@ -15,6 +15,7 @@ import { useMileage } from "@/lib/study/companyPrefs";
 import type { SiteInfo } from "@/lib/study/sites";
 import { passwordStrength } from "@/lib/vault";
 import { useTrackUse } from "@/lib/study/usage";
+import { failToast } from "@/lib/study/failToast";
 
 /** Domyślnie poprzedni miesiąc — księgowa rozlicza miesiąc po jego końcu. */
 function previousMonth(now = new Date()): string {
@@ -51,8 +52,8 @@ export function AccountantExportDialog({ open, onOpenChange: setOpen, dir }: { o
       downloadBlob(new Blob([zip as BlobPart], { type: "application/zip" }), accountantZipName(monthKey));
       toast.success("Zapisano paczkę dla księgowej", { description: "Hasło przekaż osobno, np. telefonicznie." });
       onOpenChange(false);
-    } catch {
-      toast.error("Nie udało się przygotować paczki");
+    } catch (err) {
+      failToast("Nie udało się przygotować paczki", err, () => void save());
     } finally {
       setBusy(false);
     }
