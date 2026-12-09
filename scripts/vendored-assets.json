@@ -19,7 +19,7 @@
     }
   ],
   "copied": [
-    { "dir": "public/mermaid/12.4.0", "package": "mermaid", "version": "12.4.0", "license": "MIT", "script": "scripts/copy-mermaid.mjs" },
+    { "dir": "public/mermaid/12.4.1", "package": "mermaid", "version": "12.4.1", "license": "MIT", "script": "scripts/copy-mermaid.mjs" },
     { "dir": "public/ocr/7.0.0", "package": "tesseract.js-core", "version": "7.0.0", "license": "Apache-2.0", "script": "scripts/copy-ocr.mjs" },
     { "dir": "public/ocr/7.0.0", "package": "tesseract.js", "version": "7.0.0", "license": "Apache-2.0", "script": "scripts/copy-ocr.mjs" },
     { "dir": "public/ocr/7.0.0", "package": "@tesseract.js-data/eng", "version": "1.0.0", "license": "MIT", "script": "scripts/copy-ocr.mjs" },

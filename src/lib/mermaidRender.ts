@@ -11,7 +11,7 @@ type Mermaid = (typeof import("mermaid"))["default"];
  * Wersja Mermaida w `public/mermaid/<wersja>/` (kopiuje `scripts/copy-mermaid.mjs`). Musi być równa wersji z
  * `package.json` — pilnuje tego `mermaidRender.test.ts`.
  */
-export const MERMAID_VERSION = "12.4.0";
+export const MERMAID_VERSION = "12.4.1";
 const MERMAID_URL = `/mermaid/${MERMAID_VERSION}/mermaid.esm.min.mjs`;
 
 let loading: Promise<Mermaid> | null = null;
