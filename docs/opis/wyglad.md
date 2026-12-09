@@ -1413,3 +1413,15 @@ W galerii nad miniaturami jest filtr „Wszystkie / Jasne / Ciemne / Ruchome”.
 **Testy.** `src/lib/motion.test.ts`, `src/lib/scrollBehavior.test.ts`.
 
 **Commit.** `25a3d2f8` (2026-12-08).
+
+## Wygląd — tryb budowa: cele dotyku 52 px (P1.6 planu Pracy, 2026-12-09)
+
+**Co robi.** W trybie budowa na ekranie dotykowym przyciski, pola i zakładki mają co najmniej 52 px (dotąd zwykłe przyciski miały ok. 50 px, bo ich 2,75 rem rosło tylko z większym tekstem).
+
+**Gdzie jest.** `src/styles/site.css` w `@media (pointer: coarse)`: `html[data-site] .coarse\:h-11`, `.coarse\:min-h-11`, `.coarse\:min-w-11`, `.coarse\:size-11` → `max(2.75rem, 52px)`; `.max-sm\:coarse\:w-11` tylko poniżej 40 rem; zakładki bez `min-w-fit` — `min-width: 52px`, zakładki z `min-w-fit` (segmenty karty budowy) — szerszy odstęp wewnętrzny, żeby etykiety się nie zlepiały. Pomiar: `e2e/phone-lab.spec.ts` z `SITE=1` (domyślny cel 52 px, liczy obszar `::after`).
+
+**Ograniczenia.** Reguły celują w klasy Tailwinda — nowy przycisk bez `coarse:*-11` nie urośnie. Pasek segmentów karty budowy na 390 px przewija się (ostatni segment ucięty na krawędzi).
+
+**Testy.** `e2e/phone-lab.spec.ts` (`PERF=1 SITE=1`, na żądanie), `e2e/site-mode.spec.ts`, `e2e/site-sections.spec.ts`, `e2e/touch-targets.spec.ts`, `e2e/mobile-layout.spec.ts`.
+
+**Commit.** _uzupełnić_ (2026-12-09).

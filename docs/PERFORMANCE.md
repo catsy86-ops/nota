@@ -127,3 +127,7 @@ Przyczyna 1,8–6,7 s: miniatury (B5.5) powstawały leniwie przy pierwszym pokaz
 ### Karta budowy: segmenty montowane przy pierwszym wejściu (P1.1) — 2026-12-09, odrzucone
 
 A/B na `measure-praca` (3000 wpisów, 40 budów, Pixel 7, CPU ×4, po 5 sesji): bez zmiany karta 411 ms (p75 417), reakcja na stuknięcie p75 248 ms; z montowaniem tylko bieżącego segmentu 402–412 ms (p75 428–461), reakcja 248–272 ms. Różnica w szumie. Ukryte segmenty są w `<Activity mode="hidden">`, który React 19 renderuje z niskim priorytetem po pokazaniu widocznej części — ich koszt nie leży na ścieżce otwarcia. Zmiana cofnięta; czas otwarcia karty to nadal głównie styl i układ (patrz wyżej).
+
+### Cele dotyku w trybie budowa (P1.6) — 2026-12-09
+
+`PERF=1 SITE=1 npx playwright test e2e/phone-lab.spec.ts --project=pixel-7 -g "cele dotyku"` (tryb budowa, cel 52 px, liczy też obszar `.tap-target::after`). Przed: Budowa 14, karta budowy 21, Dziennik 35 celów poniżej 52 px — prawie wszystkie 50 px (`coarse:h-11`/`coarse:min-h-11` = 2,75 rem przy 18 px tekstu). Po regułach w `src/styles/site.css` (52 px dla `coarse:*-11`, ikonowe przyciski nagłówka Dziennika, zakładki): 0 / 1 / 0 — zostaje zakładka „Dziś” w karcie ~51–52 px szerokości (wysokość 52 px). Rękawic to nie zastępuje — próba na telefonie zostaje (B0.2).

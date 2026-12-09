@@ -3,17 +3,21 @@ import { test, expect, type Page } from "@playwright/test";
 // B0.2 w laboratorium (lista `docs/qa-praca-telefon.md`, „Warunki trudne”): to, co da się zmierzyć bez prawdziwego
 // telefonu — cele dotyku pod rękawice, zapis w trybie samolotowym, 300 zdjęć w pamięci przy procesorze zdławionym ×4.
 // Rękawic, słońca, dyktowania i czujników nie da się tu odtworzyć — zostają na telefonie. Pomiar na żądanie:
-// `PERF=1 npx playwright test e2e/phone-lab.spec.ts --project=pixel-7`.
+// `PERF=1 npx playwright test e2e/phone-lab.spec.ts --project=pixel-7`. Tryb budowa (P1.6, cel 52 px):
+// `PERF=1 SITE=1 npx playwright test e2e/phone-lab.spec.ts --project=pixel-7 -g "cele dotyku"`.
 
 test.skip(!process.env.PERF, "pomiar tylko na żądanie (PERF=1)");
 test.setTimeout(20 * 60_000);
 
 const CPU_RATE = Number(process.env.CPU_RATE ?? 4);
 const PHOTOS = Number(process.env.PHOTOS ?? 300);
-/** Cel pod rękawice robocze (Apple HIG / Material: 44–48 px); WCAG 2.5.8 wymaga 24 px. */
-const GLOVE = Number(process.env.GLOVE ?? 44);
+/** P1.6: „Tryb budowa” (`html[data-site]`) — większy tekst i obszary stuknięcia pod rękawice. */
+const SITE = !!process.env.SITE;
+/** Cel pod rękawice robocze (Apple HIG / Material: 44–48 px; tryb budowa obiecuje 52 px); WCAG 2.5.8 wymaga 24 px. */
+const GLOVE = Number(process.env.GLOVE ?? (SITE ? 52 : 44));
 
 async function seed(page: Page) {
+  if (SITE) await page.addInitScript(() => localStorage.setItem("kaczy.siteMode.v1", JSON.stringify("on")));
   await page.addInitScript(() => {
     localStorage.setItem("kaczy.tour.seen.v1", "1");
     localStorage.setItem("kaczy.study.workSetupDone.v1", "true");
@@ -39,9 +43,13 @@ async function smallTargets(page: Page, scope: string) {
       const r = el.getBoundingClientRect();
       if (r.width === 0 || r.height === 0 || el.closest('[hidden], [aria-hidden="true"], [inert]')) continue;
       if (getComputedStyle(el).visibility === "hidden" || (el as HTMLInputElement).type === "file") continue;
-      if (Math.min(r.width, r.height) >= glove) continue;
+      // Obszar stuknięcia może być większy niż przycisk: `.tap-target::after` w trybie budowa (`src/styles/site.css`).
+      const after = getComputedStyle(el, "::after");
+      const hitW = after.content !== "none" && after.position === "absolute" ? Math.max(r.width, parseFloat(after.width) || 0) : r.width;
+      const hitH = after.content !== "none" && after.position === "absolute" ? Math.max(r.height, parseFloat(after.height) || 0) : r.height;
+      if (Math.min(hitW, hitH) >= glove) continue;
       const name = (el.getAttribute("aria-label") || el.textContent || el.getAttribute("data-testid") || el.tagName).trim().replace(/\s+/g, " ").slice(0, 40);
-      out.push({ name, w: Math.round(r.width), h: Math.round(r.height) });
+      out.push({ name, w: Math.round(hitW), h: Math.round(hitH) });
     }
     return out;
   }, { scope, glove: GLOVE });
@@ -51,6 +59,7 @@ test("cele dotyku pod rękawice: Budowa, Dziennik, karta budowy @mobile", async 
   await seed(page);
   await page.goto("/praca");
   await expect(page.getByTestId("site-home")).toBeVisible();
+  if (SITE) await expect(page.locator("html")).toHaveAttribute("data-site", "");
   const report: Record<string, { name: string; w: number; h: number }[]> = {};
   report["Budowa"] = await smallTargets(page, "main");
   await page.getByTestId("site-home-card").click();

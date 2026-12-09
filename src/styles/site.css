@@ -50,4 +50,13 @@ html[data-site] .paper-grid::after {
   }
   /* Akcje kafla: 16 px ikona + 2 × 1 rem (×1,125) ≈ 54 px. */
   html[data-site] .card-action { padding: 1rem; }
+  /* P1.6: zwykłe cele „coarse:*-11” (2,75 rem ≈ 50 px przy 18 px tekstu) dostają obiecane 52 px. */
+  html[data-site] .coarse\:h-11 { height: max(2.75rem, 52px); }
+  html[data-site] .coarse\:min-h-11 { min-height: max(2.75rem, 52px); }
+  html[data-site] .coarse\:min-w-11 { min-width: max(2.75rem, 52px); }
+  html[data-site] .coarse\:size-11 { width: max(2.75rem, 52px); height: max(2.75rem, 52px); }
+  @media (width < 40rem) { html[data-site] .max-sm\:coarse\:w-11 { width: max(2.75rem, 52px); } }
+  html[data-site] [role="tab"]:not(.min-w-fit) { min-width: 52px; }
+  /* Zakładki dopasowane do etykiety (segmenty karty budowy): szerszy odstęp zamiast minimum, żeby etykiety się nie zlepiały. */
+  html[data-site] [role="tab"].min-w-fit { padding-inline: 0.5625rem; }
 }
