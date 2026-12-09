@@ -1,4 +1,6 @@
-import { splitWikiTarget } from "@/lib/wikiLinks";
+import { resolveWikiTarget, splitWikiTarget } from "@/lib/wikiLinks";
+import { blockIdOfHeading, findBlock } from "@/lib/blockRefs";
+import type { Note } from "@/lib/types/note";
 
 /**
  * Osadzanie notatek (`![[notatka]]`, `![[notatka#nagłówek]]`). Czysta logika; renderuje
@@ -45,4 +47,29 @@ export function extractSection(content: string, heading: string): string | null 
 export function splitEmbedTarget(raw: string): { title: string; heading: string | null } {
   const { title, heading } = splitWikiTarget(raw);
   return { title, heading };
+}
+
+/** Najwięcej linii osadzenia w podglądzie edytora — reszta po „…” (całość jest w czytniku). */
+export const EDITOR_EMBED_LINES = 8;
+
+/**
+ * Podgląd `![[cel]]` w edytorze (podgląd na żywo CodeMirror, bez Reacta): podpis i pierwsze linie tekstu albo
+ * komunikat, jak w `WikiEmbed`. Bez zagnieżdżania — osadzenia w osadzeniu zostają tekstem `![[…]]`.
+ */
+export function embedPreview(raw: string, notes: readonly Note[]): { caption: string; lines: string[]; more: boolean } | { notice: string } {
+  const { title, heading } = splitEmbedTarget(raw);
+  const note = resolveWikiTarget(title, notes.filter((n) => !n.trashed));
+  if (!note) return { notice: `Nie ma notatki „${title}”.` };
+  if (note.locked) return { notice: "Notatka prywatna — nie osadzam jej tutaj." };
+  const blockId = blockIdOfHeading(heading);
+  const body = blockId !== null ? findBlock(note.content, blockId) : heading ? extractSection(note.content, heading) : note.content;
+  if (body === null) {
+    return { notice: blockId !== null ? `Nie ma bloku ^${blockId} w „${note.title}”.` : `Nie ma nagłówka „${heading}” w „${note.title}”.` };
+  }
+  const all = body.split("\n").filter((l) => l.trim());
+  return {
+    caption: heading ? `${note.title} › ${heading}` : note.title,
+    lines: all.slice(0, EDITOR_EMBED_LINES),
+    more: all.length > EDITOR_EMBED_LINES,
+  };
 }

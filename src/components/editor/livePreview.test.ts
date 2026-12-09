@@ -4,7 +4,9 @@ import { EditorView } from "@codemirror/view";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { GFM } from "@lezer/markdown";
 import { buildCmExtensions } from "./cmExtensions";
-import { buildLivePreview, tableCells, wikiTargetAt } from "./livePreview";
+import { buildLivePreview, embedLineTarget, tableCells, wikiTargetAt } from "./livePreview";
+import { setQueryBlockData } from "@/lib/queryBlock";
+import type { Note } from "@/lib/types/note";
 
 /** Stan z Markdownem i kursorem na podanej pozycji (domyślnie koniec dokumentu). */
 function stateAt(doc: string, cursor = doc.length): EditorState {
@@ -198,6 +200,47 @@ describe("livePreview — tabele i obrazy w widoku CodeMirror", () => {
     view.dispatch({ selection: { anchor: 3 } });
     expect(view.contentDOM.querySelector(".cm-lp-image")).toBeNull();
     expect(view.state.doc.toString()).toBe(doc);
+    view.destroy();
+  });
+});
+
+describe("livePreview — osadzenie ![[…]] w widoku CodeMirror", () => {
+  const mk = (o: Partial<Note>): Note => ({
+    id: "x", title: "", content: "", color: "default", pinned: false, archived: false, trashed: false, trashedAt: null,
+    labels: [], reminder: null, priority: "none", images: [], checklist: [], folderId: null, order: 0, createdAt: 0, updatedAt: 0, ...o,
+  });
+
+  it("embedLineTarget: tylko osadzenie w całej linii", () => {
+    expect(embedLineTarget("![[Plan]]")).toBe("Plan");
+    expect(embedLineTarget("  ![[Plan#Etap 1]]  ")).toBe("Plan#Etap 1");
+    expect(embedLineTarget("zobacz ![[Plan]]")).toBeNull();
+    expect(embedLineTarget("[[Plan]]")).toBeNull();
+  });
+
+  it("poza kursorem pokazuje podpis i treść osadzonej notatki; kursor w linii przywraca tekst", () => {
+    setQueryBlockData({ notes: [mk({ id: "p", title: "Plan", content: "Pierwsza linia\nDruga" })], folders: [], propDefs: [] });
+    const doc = "![[Plan]]\n\nkoniec";
+    const view = new EditorView({
+      state: EditorState.create({ doc, selection: { anchor: doc.length }, extensions: buildCmExtensions() }),
+    });
+    const box = view.contentDOM.querySelector(".cm-lp-embed");
+    expect(box?.querySelector(".cm-lp-embed-caption")?.textContent).toBe("Plan");
+    expect(box?.querySelector(".cm-lp-embed-body")?.textContent).toBe("Pierwsza linia\nDruga");
+    view.dispatch({ selection: { anchor: 2 } });
+    expect(view.contentDOM.querySelector(".cm-lp-embed")).toBeNull();
+    expect(view.state.doc.toString()).toBe(doc);
+    view.destroy();
+  });
+
+  it("brak notatki daje komunikat; osadzenie w bloku kodu zostaje tekstem", () => {
+    setQueryBlockData({ notes: [], folders: [], propDefs: [] });
+    const doc = "![[Nieznana]]\n\n```\n![[Plan]]\n```\n\nkoniec";
+    const view = new EditorView({
+      state: EditorState.create({ doc, selection: { anchor: doc.length }, extensions: buildCmExtensions() }),
+    });
+    const boxes = view.contentDOM.querySelectorAll(".cm-lp-embed");
+    expect(boxes).toHaveLength(1);
+    expect(boxes[0].textContent).toBe("Nie ma notatki „Nieznana”.");
     view.destroy();
   });
 });

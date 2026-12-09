@@ -3,6 +3,7 @@ import { EditorState, StateField, type Extension, type Range } from "@codemirror
 import { Decoration, type DecorationSet, EditorView, WidgetType, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import { splitWikiTarget } from "@/lib/wikiLinks";
 import { getQueryBlockData, parseQueryBlock, runQueryBlock } from "@/lib/queryBlock";
+import { embedPreview } from "@/lib/embeds";
 import { propDisplayText, propValueFor } from "@/lib/noteProps";
 
 /**
@@ -218,6 +219,49 @@ class QueryWidget extends WidgetType {
   }
 }
 
+/**
+ * `![[notatka]]` sam w linii, poza linią z kursorem: podpis i pierwsze linie osadzonej notatki (`embedPreview`),
+ * jak `WikiEmbed` w czytniku, ale tekstem. Dane i odświeżanie — jak w `QueryWidget` (`getQueryBlockData`).
+ * Stuknięcie stawia kursor w linii, więc znacznik wraca do edycji.
+ */
+class EmbedWidget extends WidgetType {
+  constructor(readonly target: string, readonly version: number) {
+    super();
+  }
+
+  eq(other: EmbedWidget) {
+    return other.target === this.target && other.version === this.version;
+  }
+
+  toDOM(view: EditorView) {
+    const wrap = document.createElement("div");
+    wrap.className = "cm-lp-embed";
+    wrap.dataset.embed = "";
+    const preview = embedPreview(this.target, getQueryBlockData().data.notes);
+    const caption = document.createElement("div");
+    caption.className = "cm-lp-embed-caption";
+    caption.textContent = "notice" in preview ? preview.notice : preview.caption;
+    wrap.appendChild(caption);
+    if (!("notice" in preview)) {
+      const body = document.createElement("div");
+      body.className = "cm-lp-embed-body";
+      body.textContent = preview.lines.join("\n") + (preview.more ? "\n…" : "");
+      wrap.appendChild(body);
+    }
+    wrap.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      view.dispatch({ selection: { anchor: view.posAtDOM(wrap) } });
+    });
+    return wrap;
+  }
+}
+
+/** Osadzenie zajmujące całą linię (bez innego tekstu): cel `![[cel]]` albo `null`. */
+export function embedLineTarget(text: string): string | null {
+  const m = /^\s*!\[\[([^[\]\n]+)\]\]\s*$/.exec(text);
+  return m ? m[1] : null;
+}
+
 /** Blok ` ```zapytanie … ``` ` zajmujący całe linie i domknięty; zwraca treść zapytania albo `null`. */
 function queryBlockSource(state: EditorState, node: { from: number; to: number }): string | null {
   const doc = state.doc;
@@ -250,6 +294,15 @@ function buildTables(state: EditorState): DecorationSet {
   const active = activeLineNumbers(state);
   const tree = ensureSyntaxTree(state, doc.length, 200) ?? syntaxTree(state);
   const ranges: Range<Decoration>[] = [];
+  // Osadzenia `![[…]]` w osobnych liniach — poza kodem i poza liniami z kursorem.
+  for (let n = 1; n <= doc.lines; n++) {
+    if (active.has(n)) continue;
+    const line = doc.line(n);
+    if (!line.text.includes("![[")) continue;
+    const target = embedLineTarget(line.text);
+    if (target === null || insideCode(tree, line.from + line.text.indexOf("!"))) continue;
+    ranges.push(Decoration.replace({ widget: new EmbedWidget(target, getQueryBlockData().version), block: true }).range(line.from, line.to));
+  }
   tree.iterate({
     enter: (node) => {
       if (node.name === "FencedCode") {
@@ -530,6 +583,16 @@ const livePreviewTheme = EditorView.baseTheme({
     verticalAlign: "top",
   },
   ".cm-lp-table th": { fontWeight: "600", backgroundColor: "var(--muted)" },
+  ".cm-lp-embed": {
+    margin: "0.25em 0",
+    padding: "0.4em 0.75em",
+    border: "1px solid var(--border)",
+    borderRadius: "var(--radius-field, 0.5rem)",
+    backgroundColor: "color-mix(in oklab, var(--muted) 30%, transparent)",
+    cursor: "text",
+  },
+  ".cm-lp-embed-caption": { fontSize: "0.75em", fontWeight: "600", color: "var(--muted-foreground)", textTransform: "uppercase", letterSpacing: "0.04em" },
+  ".cm-lp-embed-body": { whiteSpace: "pre-wrap", color: "var(--foreground)" },
   ".cm-lp-quote": {
     borderLeft: "3px solid var(--border)",
     paddingLeft: "0.75em",

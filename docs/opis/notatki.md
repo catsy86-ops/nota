@@ -897,3 +897,12 @@ Dział opisany w jednym miejscu. Refaktor `Index.tsx` i `NoteCard.tsx` (etapy 4 
 - **Ograniczenia.** Notatki prywatne nie trafiają do ZIP-a (jak dotąd). Starsza wersja aplikacji zignoruje `aliases` przy imporcie.
 - **Testy.** `src/lib/exportZip.test.ts` („aliasy w frontmatterze”: przecinek, cudzysłów, ukośnik, `alias`, nawiasy, tytuł z cudzysłowem), `src/lib/import/commit.test.ts` („aliasy”); e2e `import-external`, `bundle`.
 - **Commit.** `4ce491ae` (2026-12-09).
+
+## Notatki — osadzenie `![[…]]` w podglądzie na żywo edytora (sieć wiedzy, 2026-12-09)
+
+- **Co robi.** W edytorze (CodeMirror, podgląd na żywo) linia z samym `![[notatka]]`, `![[notatka#nagłówek]]` albo `![[notatka#^blok]]` poza kursorem pokazuje ramkę z nazwą i pierwszymi liniami osadzonej treści — jak czytnik. Stuknięcie w ramkę stawia kursor w linii i wraca tekst `![[…]]` do edycji.
+- **Gdzie jest.** `embedPreview` i `EDITOR_EMBED_LINES` w `src/lib/embeds.ts` (rozwiązanie celu przez `resolveWikiTarget`, sekcja `extractSection`, blok `findBlock` z `src/lib/blockRefs.ts`); `EmbedWidget` i `embedLineTarget` w `src/components/editor/livePreview.ts` — widżet blokowy w tym samym polu stanu co tabele (`tableField`), style `.cm-lp-embed*` w `livePreviewTheme`.
+- **Jak działa.** Dane notatek bierze z `getQueryBlockData()` (to samo źródło co tabela zapytania, odświeżane przez `NotesProvider`); `version` w `eq` odświeża ramkę po zmianie notatek przy następnej zmianie dokumentu albo ruchu kursora. Pokazuje najwyżej 8 niepustych linii jako zwykły tekst (bez Markdown), resztę po „…”. Notatki w Koszu się nie liczą, prywatne nie są osadzane — te same komunikaty co `WikiEmbed`.
+- **Ograniczenia.** Tylko osadzenie zajmujące całą linię (w środku zdania zostaje tekstem, jak dotąd). Bez zagnieżdżania i bez obrazów — pełny widok jest w czytniku. Osadzenie w bloku kodu zostaje tekstem. Kod jest w leniwym kawałku edytora, nie w paczce startowej.
+- **Testy.** `src/lib/embeds.test.ts` („embedPreview”), `src/components/editor/livePreview.test.ts` („osadzenie ![[…]] w widoku CodeMirror”); e2e `editor-cm`, `note-embeds`, `note-block-refs`, `bundle` — 21/21.
+- **Commit.** _uzupełnić_ (2026-12-09).
