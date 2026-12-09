@@ -905,4 +905,4 @@ Dział opisany w jednym miejscu. Refaktor `Index.tsx` i `NoteCard.tsx` (etapy 4 
 - **Jak działa.** Dane notatek bierze z `getQueryBlockData()` (to samo źródło co tabela zapytania, odświeżane przez `NotesProvider`); `version` w `eq` odświeża ramkę po zmianie notatek przy następnej zmianie dokumentu albo ruchu kursora. Pokazuje najwyżej 8 niepustych linii jako zwykły tekst (bez Markdown), resztę po „…”. Notatki w Koszu się nie liczą, prywatne nie są osadzane — te same komunikaty co `WikiEmbed`.
 - **Ograniczenia.** Tylko osadzenie zajmujące całą linię (w środku zdania zostaje tekstem, jak dotąd). Bez zagnieżdżania i bez obrazów — pełny widok jest w czytniku. Osadzenie w bloku kodu zostaje tekstem. Kod jest w leniwym kawałku edytora, nie w paczce startowej.
 - **Testy.** `src/lib/embeds.test.ts` („embedPreview”), `src/components/editor/livePreview.test.ts` („osadzenie ![[…]] w widoku CodeMirror”); e2e `editor-cm`, `note-embeds`, `note-block-refs`, `bundle` — 21/21.
-- **Commit.** _uzupełnić_ (2026-12-09).
+- **Commit.** `d2e5b7de` (2026-12-09).
