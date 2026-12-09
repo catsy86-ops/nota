@@ -896,4 +896,4 @@ Dział opisany w jednym miejscu. Refaktor `Index.tsx` i `NoteCard.tsx` (etapy 4 
 - **Jak działa.** Aliasy idą listą blokową, bo lista w nawiasach (`[a, b]`) dzieli się po przecinku, a alias może go mieć. Import przyjmuje obie postaci i pojedynczą wartość jako jeden alias. `cleanAliases` przycina, usuwa duplikaty (bez względu na wielkość liter), alias równy tytułowi i nadmiar ponad limit. Kształt danych notatki bez zmian (pole `aliases` jest w dokumencie od Fazy 3) — zmienia się tylko treść pliku `.md`.
 - **Ograniczenia.** Notatki prywatne nie trafiają do ZIP-a (jak dotąd). Starsza wersja aplikacji zignoruje `aliases` przy imporcie.
 - **Testy.** `src/lib/exportZip.test.ts` („aliasy w frontmatterze”: przecinek, cudzysłów, ukośnik, `alias`, nawiasy, tytuł z cudzysłowem), `src/lib/import/commit.test.ts` („aliasy”); e2e `import-external`, `bundle`.
-- **Commit.** _uzupełnić_ (2026-12-09).
+- **Commit.** `4ce491ae` (2026-12-09).
