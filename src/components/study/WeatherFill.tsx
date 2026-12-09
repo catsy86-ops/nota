@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { logDiag } from "@/lib/diagnostics";
 import { endpointFetch } from "@/lib/net/endpoints";
 import { setEntryWeather } from "@/lib/study/journalActions";
-import { getStudy, useStudy } from "@/lib/study/store";
+import { getStudy, useStudyJournal, useStudySites } from "@/lib/study/store";
 import { parseWeather, weatherAt, weatherJobs, weatherUrl } from "@/lib/study/weather";
 import { useWeatherOn } from "@/lib/study/weatherPrefs";
 
@@ -15,12 +15,13 @@ const tried = new Set<string>();
  */
 export function WeatherFill() {
   const on = useWeatherOn();
-  const study = useStudy();
+  const journal = useStudyJournal();
+  const sites = useStudySites();
   const busy = useRef(false);
 
   useEffect(() => {
     if (!on || busy.current || (typeof navigator !== "undefined" && !navigator.onLine)) return;
-    const jobs = weatherJobs(study.journal, study.sites, Date.now(), tried);
+    const jobs = weatherJobs(journal, sites, Date.now(), tried);
     if (jobs.length === 0) return;
     busy.current = true;
     void (async () => {
@@ -47,7 +48,7 @@ export function WeatherFill() {
         busy.current = false;
       }
     })();
-  }, [on, study]);
+  }, [on, journal, sites]);
 
   return null;
 }

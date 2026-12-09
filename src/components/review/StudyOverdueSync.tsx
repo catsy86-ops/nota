@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from "react";
 import { useStudyReady } from "@/lib/study/data";
-import { useStudy } from "@/lib/study/store";
+import { useStudyJournal, useStudySites } from "@/lib/study/store";
 import { useJobs } from "@/lib/study/jobsStore";
 import { studyReminders } from "@/lib/study/reminders";
 import { studyDueRows } from "@/lib/study/dueRows";
@@ -18,11 +18,12 @@ export default function StudyOverdueSync() {
 }
 
 function StudyOverdueCounter() {
-  const study = useStudy();
+  const journal = useStudyJournal();
+  const sites = useStudySites();
   const jobs = useJobs();
   const now = useNow();
   // Ta sama chwila co w `StudyDueRows` — przelicza się z dziennikiem i z zegarem (minuta, północ).
-  const count = useMemo(() => studyDueRows(studyReminders(study.journal, now, study.sites, jobs)).length, [study.journal, study.sites, jobs, now]);
+  const count = useMemo(() => studyDueRows(studyReminders(journal, now, sites, jobs)).length, [journal, sites, jobs, now]);
   useEffect(() => { setStudyOverdueCount(count); }, [count]);
   useEffect(() => () => setStudyOverdueCount(0), []);
   return null;

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { pluralPl } from "@/lib/plural";
 import { MODULES, TOPICS } from "@/lib/study/content";
-import { resetChecklist, restoreChecklist, toggleChecked, useStudy, useStudyLists } from "@/lib/study/store";
+import { resetChecklist, restoreChecklist, toggleChecked, useStudyLists, useStudySlice } from "@/lib/study/store";
 import { CustomChecklistSection } from "./CustomChecklistForm";
 import { isCustomId } from "@/lib/study/custom";
 import { fold } from "@/lib/study/siteKey";
@@ -14,7 +14,7 @@ import { cardVariant } from "@/components/ui/card";
 
 /** Lista do nauki: punkty z materiałów pogrupowane w moduły i tematy. */
 export function StudyChecklist() {
-  const study = useStudy();
+  const checked = useStudySlice((s) => s.checked);
   const lists = useStudyLists();
   const [onlyCritical, setOnlyCritical] = useState(false);
   // Szukanie bez polskich znaków (4.5): „szczelnosc” znajduje „szczelność”. Szuka w punkcie, ryzyku i temacie.
@@ -26,7 +26,7 @@ export function StudyChecklist() {
     return fold(`${c.text} ${c.risk ?? ""} ${topic}`).includes(needle);
   };
   const visible = lists.checklist.filter((c) => (!onlyCritical || c.critical) && matches(c));
-  const done = lists.checklist.filter((c) => study.checked[c.id]).length;
+  const done = lists.checklist.filter((c) => checked[c.id]).length;
 
   return (
     <div className="space-y-6">
@@ -93,7 +93,7 @@ export function StudyChecklist() {
                 <h4 className="text-sm font-medium">{topic.title}</h4>
                 <ul className="mt-2 space-y-2">
                   {items.map((item) => {
-                    const on = !!study.checked[item.id];
+                    const on = !!checked[item.id];
                     return (
                       <li key={item.id} className="flex items-start gap-2.5">
                         <Checkbox

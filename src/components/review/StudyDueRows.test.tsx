@@ -5,7 +5,7 @@ import type { JournalEntry } from "@/lib/study/yStudy";
 // Stan Praca podmieniamy atrapą: test sprawdza renderowanie wierszy, nie dane dziennika.
 const fixture: { journal: JournalEntry[]; sites: Record<string, unknown> } = { journal: [], sites: {} };
 vi.mock("@/lib/study/data", () => ({ useStudyReady: () => true }));
-vi.mock("@/lib/study/store", () => ({ useStudy: () => fixture }));
+vi.mock("@/lib/study/store", () => ({ useStudy: () => fixture, useStudyJournal: () => fixture.journal, useStudySites: () => fixture.sites, useStudySlice: (sel: (s: never) => unknown) => sel(fixture as never) }));
 
 import { StudyDueRows } from "./StudyDueRows";
 

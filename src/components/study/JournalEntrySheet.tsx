@@ -23,7 +23,7 @@ import { cn } from "@/lib/utils";
 import { haptic } from "@/lib/haptics";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useDictation } from "@/hooks/useDictation";
-import { addJournalEntry, columnOf, removeJournalEntry, restoreJournalEntry, setSiteGeo, setSiteStages, updateJournalEntry, useSiteDirectory, useStudy, type JournalKind } from "@/lib/study/store";
+import { addJournalEntry, columnOf, getStudy, removeJournalEntry, restoreJournalEntry, setSiteGeo, setSiteStages, updateJournalEntry, useSiteDirectory, type JournalKind, useStudyJournal, useStudySlice } from "@/lib/study/store";
 import { clearJournalDraft, EMPTY_DRAFT, getJournalDraft, patchJournalDraft, useJournalDraft } from "@/lib/study/draft";
 import { closeJournalSheet, openJournalEdit, getJournalEditBase, getJournalEditForm, markFreshEntry, patchJournalEditForm, takeVoiceRequest, useJournalEditForm, useJournalSheet } from "@/lib/study/entrySheet";
 import { KIND_LABEL, recentSiteTexts, yesterdaySiteText } from "@/lib/study/journalView";
@@ -65,7 +65,8 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
   const { open, topicFirst, editing } = useJournalSheet();
   useTrackUse("wpis", open);
   const isMobile = useIsMobile();
-  const study = useStudy();
+  const journal = useStudyJournal();
+  const studySite = useStudySlice((s) => s.site);
   const draft = useJournalDraft();
   const editForm = useJournalEditForm();
   const isEdit = editing !== null && editForm !== null;
@@ -74,7 +75,7 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
   // Czytane na świeżo (zdjęcia obrabiają się asynchronicznie); edycja zamknięta w trakcie → pusty formularz.
   const getForm = (): FormFields => (isEdit ? getJournalEditForm() ?? EMPTY_DRAFT : getJournalDraft());
   const patch: (p: Partial<FormFields>) => void = isEdit ? patchJournalEditForm : patchJournalDraft;
-  const site = isEdit ? editForm.site : study.site;
+  const site = isEdit ? editForm.site : studySite;
   /** Moment wpisu; `null` = chwila zapisu (tylko nowy wpis). */
   const at = isEdit ? editForm.at : draft.at;
   const photos = useEntryPhotos({ getForm, patch });
@@ -84,8 +85,8 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
   // Ochrona przed podwójnym zapisem (dwa szybkie stuknięcia przy zamykaniu arkusza).
   const submittingRef = useRef(false);
   /** Kształtki i rury z poprzednich wpisów — podpowiedzi nazw (H1.1). */
-  const fittingHistory = useMemo(() => study.journal.map((e) => e.fittings), [study.journal]);
-  const pipeHistory = useMemo(() => study.journal.map((e) => e.pipes), [study.journal]);
+  const fittingHistory = useMemo(() => journal.map((e) => e.fittings), [journal]);
+  const pipeHistory = useMemo(() => journal.map((e) => e.pipes), [journal]);
   const [editingWhen, setEditingWhen] = useState(false);
   const textRef = useRef<HTMLTextAreaElement>(null);
 
@@ -109,14 +110,14 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
 
   const dir = useSiteDirectory();
   const recentSites = useMemo(() => dir.filter((s) => s.archived === undefined).map((s) => s.name), [dir]);
-  const siteEditor = useEntrySite({ site, studySite: study.site, isEdit, recentSites, reset: session, getForm, patch });
+  const siteEditor = useEntrySite({ site, studySite: studySite, isEdit, recentSites, reset: session, getForm, patch });
   const { commitSite, pickSite, siteChips } = siteEditor;
   /** Karta budowy wybranej w polu (brak = bez budowy albo nieznana nazwa) — dla podpowiedzi tekstu i etapów. */
   const siteCard = useMemo(() => findSiteByName(dir, site), [dir, site]);
   // W1.4: „Jak ostatnio” — materiał z ostatniego wpisu tej budowy; tylko przy nowym wpisie.
   // Tylko przy otwartym nowym wpisie — arkusz jest zamontowany cały czas, a dziennik zmienia się też przez synchronizację.
   const siteIdForLast = open && !isEdit ? siteCard?.id ?? siteKey(site) : "";
-  const lastMaterial = useMemo(() => lastSiteMaterial(study.journal, siteIdForLast), [study.journal, siteIdForLast]);
+  const lastMaterial = useMemo(() => lastSiteMaterial(journal, siteIdForLast), [journal, siteIdForLast]);
   const siteId = siteCard?.id ?? "";
   // H1.3: skąd materiał — „z auta” (domyślnie, H-1) albo dostawa na budowę; karta pamięta ostatni wybór.
   const van = useVan();
@@ -129,7 +130,7 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
     setSeenSupplyKey(supplyKey);
     setSupplyChoice(null);
   }
-  const editedEntry = isEdit ? study.journal.find((e) => e.id === editing) : undefined;
+  const editedEntry = isEdit ? journal.find((e) => e.id === editing) : undefined;
   const supply: "site" | "van" = supplyChoice ?? (isEdit ? editedEntry?.supply ?? "van" : van.siteSupply[supplySiteId] ?? "van");
   const hasMaterial = (form.fittings?.length ?? 0) > 0 || (form.pipes?.length ?? 0) > 0;
   const rememberSupply = () => { if (hasMaterial && supplySiteId) setSiteSupply(supplySiteId, supply); };
@@ -153,8 +154,8 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
     });
   }
   /** Podpowiedzi tekstu tylko dla nowego, pustego wpisu z wybraną budową. */
-  const textSuggestions = useMemo(() => (isEdit ? [] : recentSiteTexts(study.journal, siteId)), [isEdit, study.journal, siteId]);
-  const yesterdayText = useMemo(() => (isEdit ? null : yesterdaySiteText(study.journal, siteId)), [isEdit, study.journal, siteId]);
+  const textSuggestions = useMemo(() => (isEdit ? [] : recentSiteTexts(journal, siteId)), [isEdit, journal, siteId]);
+  const yesterdayText = useMemo(() => (isEdit ? null : yesterdaySiteText(journal, siteId)), [isEdit, journal, siteId]);
 
   const geo = form.geo ?? null;
   const { locating, locate } = useLocate((g) => patch({ geo: g }));
@@ -199,7 +200,7 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
     }
     commitSite();
     if (isEdit) { saveEdit(); return; }
-    const wasDone = topic && columnOf(study, topic) === "done";
+    const wasDone = topic && columnOf(getStudy(), topic) === "done";
     const entry = addJournalEntry({ kind, topic: topic || null, text, checked: [...new Set(form.checked)], images, captions: form.captions, drawnFrom: form.drawnFrom, recordings: form.recordings, at, test: form.test, fittings: form.fittings, pipes: form.pipes, supply, stage: form.stage, geo: form.geo ?? null, level: form.level, barcode: form.barcode, summary: form.summary, dimensions: form.dimensions, ...(form.point ? { point: form.point } : {}) });
     if (!entry) {
       haptic("warn");
@@ -229,8 +230,8 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
   function saveEdit() {
     const f = getJournalEditForm();
     if (!f) return;
-    const prev = study.journal.find((e) => e.id === f.id);
-    const demotes = editDemotesTopic({ kind: f.kind, topic: f.topic }, prev, !!f.topic && columnOf(study, f.topic) === "done");
+    const prev = journal.find((e) => e.id === f.id);
+    const demotes = editDemotesTopic({ kind: f.kind, topic: f.topic }, prev, !!f.topic && columnOf(getStudy(), f.topic) === "done");
     const saved = updateJournalEntry(f.id, {
       base: getJournalEditBase() ?? undefined,
       kind: f.kind, topic: f.topic || null, text: f.text, checked: f.checked, images: f.images, captions: f.captions, drawnFrom: f.drawnFrom, recordings: f.recordings, at: f.at, site: f.site, resolved: f.resolved, test: f.test, fittings: f.fittings, pipes: f.pipes, supply, stage: f.stage, geo: f.geo ?? null, level: f.level, barcode: f.barcode, summary: f.summary, dimensions: f.dimensions,

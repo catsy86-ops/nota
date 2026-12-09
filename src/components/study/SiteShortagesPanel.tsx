@@ -6,7 +6,7 @@ import { haptic } from "@/lib/haptics";
 import { useDictation } from "@/hooks/useDictation";
 import { cn } from "@/lib/utils";
 import { toastWithUndo } from "@/lib/undoToast";
-import { setSiteShortages, useSiteDirectory, useStudy } from "@/lib/study/store";
+import { setSiteShortages, useSiteDirectory, useStudySlice } from "@/lib/study/store";
 import { pluralPl } from "@/lib/plural";
 import type { SiteInfo } from "@/lib/study/sites";
 import { currentAuthor, otherAuthor, useAuthor } from "@/lib/study/companyPrefs";
@@ -35,7 +35,7 @@ export function SiteShortagesPanel({ site }: { site: SiteInfo }) {
   const me = useAuthor();
   const list = site.shortages ?? [];
   // Pozycje ponad limit od innego urządzenia: nie są widoczne (zostają najstarsze), więc mówimy o tym wprost.
-  const dropped = useStudy().shortagesDropped?.[site.id] ?? 0;
+  const dropped = useStudySlice((s) => s.shortagesDropped?.[site.id] ?? 0);
   const [text, setText] = useState("");
   const [qty, setQty] = useState("");
   // Fokus wraca do pola dodawania po usunięciu (wiersz znika); komunikat dla czytnika po zmianie statusu.

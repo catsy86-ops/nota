@@ -13,7 +13,7 @@ vi.mock("@/lib/study/store", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/lib/study/store")>();
   return {
     ...real,
-    useStudy: () => ({ journal: [], sites: {}, site: "Dom Kowalski", custom: [], warnings: {} }),
+    useStudy: () => ({ journal: [], sites: {}, site: "Dom Kowalski", custom: [], warnings: {} }), useStudyJournal: () => ({ journal: [], sites: {}, site: "Dom Kowalski", custom: [], warnings: {} }).journal, useStudySites: () => ({ journal: [], sites: {}, site: "Dom Kowalski", custom: [], warnings: {} }).sites, useStudySlice: (sel: (s: never) => unknown) => sel(({ journal: [], sites: {}, site: "Dom Kowalski", custom: [], warnings: {} }) as never),
     addJournalEntry: (...a: unknown[]) => addJournalEntry(...a),
     updateJournalEntry: (...a: unknown[]) => updateJournalEntry(...a),
     removeJournalEntry: (...a: unknown[]) => removeJournalEntry(...a),

@@ -4,7 +4,7 @@ import type { JournalEntry } from "@/lib/study/yStudy";
 
 // Dziennik podstawiany przez mock: panel czyta tylko `useStudy().journal`.
 let journal: JournalEntry[] = [];
-vi.mock("@/lib/study/store", () => ({ useStudy: () => ({ journal }) }));
+vi.mock("@/lib/study/store", () => ({ useStudy: () => ({ journal }), useStudyJournal: () => ({ journal }).journal, useStudySlice: (sel: (s: never) => unknown) => sel(({ journal }) as never) }));
 
 const { QuoteVsActualPanel } = await import("./QuoteVsActualPanel");
 const { setFittingPrice } = await import("@/lib/study/pricingStore");

@@ -4,7 +4,7 @@ import { PackageCheck, Copy, Check, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { haptic } from "@/lib/haptics";
-import { markSiteOrdered, undoSiteOrdered, useStudy } from "@/lib/study/store";
+import { markSiteOrdered, undoSiteOrdered, useStudyJournal } from "@/lib/study/store";
 import { toastWithUndo } from "@/lib/undoToast";
 import type { SiteInfo } from "@/lib/study/sites";
 import { siteOrder, supplierOrderText, whatsappOrderUrl } from "@/lib/study/order";
@@ -19,8 +19,8 @@ import { cn } from "@/lib/utils";
  * Zmienia się `orderedAt` karty, historia zamówień (`orders`) i statusy braków.
  */
 export function SiteOrderPanel({ site }: { site: SiteInfo }) {
-  const study = useStudy();
-  const order = useMemo(() => siteOrder(study.journal, site.id, site.orderedAt), [study.journal, site.id, site.orderedAt]);
+  const journal = useStudyJournal();
+  const order = useMemo(() => siteOrder(journal, site.id, site.orderedAt), [journal, site.id, site.orderedAt]);
   const missing = (site.shortages ?? []).filter((x) => x.status === "missing").length;
   const empty = order.items.length === 0 && order.pipes.length === 0 && missing === 0;
   const text = () => supplierOrderText(site.name, order, site.shortages ?? []);

@@ -16,7 +16,7 @@ import { requestShiftDay, searchShiftDays, useShifts } from "@/lib/shifts";
 import { useNotesContext } from "@/hooks/NotesProvider";
 import { useSavedFilters } from "@/lib/savedFilters";
 import { useVault } from "@/hooks/usePrivateNotes";
-import { useSiteDirectory, useStudy, useStudyLists } from "@/lib/study/store";
+import { useSiteDirectory, useStudyLists, useStudyJournal } from "@/lib/study/store";
 import { searchQuestions, STUDY_TOPIC_PARAM } from "@/lib/study/questionSearch";
 import { topicTitle } from "@/lib/study/content";
 import { siteCardUrl } from "@/lib/study/siteLink";
@@ -155,21 +155,21 @@ export function CommandPalette({
   const vault = useVault();
   const navigate = useNavigate();
   // Praca w palecie (2.5): budowy i wpisy pasujące do tekstu, plus „Nowy wpis” i „Raport dnia”.
-  const studyState = useStudy();
+  const studyJournal = useStudyJournal();
   const siteDir = useSiteDirectory();
   const studyHits = useMemo(() => {
     const q = foldName(search);
     if (!q) return { sites: [], entries: [] };
     const sites = siteDir.filter((x) => x.archived === undefined && foldName(x.name).includes(q)).slice(0, 6);
-    const entries = [...studyState.journal].reverse().filter((e) => foldName(`${e.text} ${e.site}`).includes(q)).slice(0, 6);
+    const entries = [...studyJournal].reverse().filter((e) => foldName(`${e.text} ${e.site}`).includes(q)).slice(0, 6);
     return { sites, entries };
-  }, [search, siteDir, studyState.journal]);
+  }, [search, siteDir, studyJournal]);
   // Klienci (plan wycen i klientów, 2.5): aktywni, po nazwie, telefonie, NIP-ie i adresie; wynik otwiera kartę klienta.
   const clients = useClients();
   const clientHits = useMemo(() => (search.trim() ? searchClients(clients.filter((c) => !c.archived), search).slice(0, 6) : []), [clients, search]);
   // B2.5: wpisy, braki i dokumenty z kart budów — MiniSearch (literówki, bez ogonków, „zawór Lipowa”).
   // Do czasu załadowania biblioteki działa dokładne dopasowanie z `studyHits.entries`.
-  const workHits = useWorkSearch(search, siteDir, studyState.journal);
+  const workHits = useWorkSearch(search, siteDir, studyJournal);
   const workEntries = workHits.filter((h) => h.kind === "entry");
   const workOther = workHits.filter((h) => h.kind !== "entry");
   // P4.2: pytania quizu bez polskich znaków — wynik otwiera quiz z tematu pytania.

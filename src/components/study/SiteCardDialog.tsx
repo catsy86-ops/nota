@@ -12,7 +12,7 @@ import { isCardSection, sectionOfPanel, SECTION_LABEL } from "@/lib/study/cardSe
 import { haptic } from "@/lib/haptics";
 import { useShifts } from "@/lib/shifts";
 import { pluralPl } from "@/lib/plural";
-import { saveSiteCard, useSiteDirectory, useStudy } from "@/lib/study/store";
+import { saveSiteCard, useSiteDirectory, useStudyJournal, useStudySlice } from "@/lib/study/store";
 import { proposeClient } from "@/lib/clients/siteClient";
 import { enqueuePhoto } from "@/lib/study/photoQueue";
 import { findSiteByName } from "@/lib/study/sites";
@@ -84,7 +84,9 @@ export function SiteCardDialog({
   /** „+ Wpis tutaj” — arkusz nowego wpisu z tą budową. */
   onNewEntry: (siteId: string) => void;
 }) {
-  const study = useStudy();
+  const journal = useStudyJournal();
+  const boss = useStudySlice((s) => s.boss);
+  const group = useStudySlice((s) => s.group);
   const shifts = useShifts();
   const dir = useSiteDirectory();
   const site = siteId ? dir.find((s) => s.id === siteId) ?? null : null;
@@ -129,7 +131,7 @@ export function SiteCardDialog({
 
   // ZIP, protokół i archiwizacja — w `useSiteCardActions` (P6.2).
   const { zipping, zip, shareHandover, pdfHandover, pdfBusy, archiveAsk, setArchiveAsk, shrinkWithZip, setShrinkWithZip, archiving, toggleArchive, doArchive } = useSiteCardActions({
-    site, study, dir, shifts, persistDirty, onArchived: () => onOpenChange(false),
+    site, journal, dir, shifts, persistDirty, onArchived: () => onOpenChange(false),
   });
 
   /** Niezapisana zmiana idzie do karty przed każdym wyjściem z okna — nie gubimy wpisanych danych po cichu. */
@@ -185,11 +187,11 @@ export function SiteCardDialog({
     setForm((f) => ({ ...f, [k]: e.target.value }));
 
   const period = site?.first != null && site.last != null ? periodLabel(dayKeyOf(site.first), dayKeyOf(site.last)) : null;
-  const tally = useMemo(() => (site ? siteTally(site, study.journal) : null), [site, study.journal]);
+  const tally = useMemo(() => (site ? siteTally(site, journal) : null), [site, journal]);
   const sitePoints = useSitePoints(site?.id ?? "");
   const sitePointsProgress = useMemo(() => pointsProgress(sitePoints.points), [sitePoints]);
   // P5.1: okładka karty — pierwszy plan albo najnowsze zdjęcie budowy; bez zdjęcia nagłówek jak dawniej.
-  const cover = useMemo(() => (site ? siteCoverRef(study.journal, site) : null), [site, study.journal]);
+  const cover = useMemo(() => (site ? siteCoverRef(journal, site) : null), [site, journal]);
   // Godziny budowy (1.4): łącznie i w bieżącym miesiącu, do dziś — Grafik ma zmiany zaplanowane naprzód.
   const dayTick = useDayClock();
   const hours = useMemo(() => {
@@ -199,17 +201,17 @@ export function SiteCardDialog({
     const cards = Object.fromEntries(dir.map((x) => [x.id, x]));
     const workOf = (key: string) => workOn(shifts, key)?.minutes ?? 0;
     return {
-      total: siteMinutesInRange(study.journal, cards, site.id, "0000-01-01", today, workOf, dayKeyOf),
-      month: siteMinutesInRange(study.journal, cards, site.id, `${today.slice(0, 8)}01`, today, workOf, dayKeyOf),
+      total: siteMinutesInRange(journal, cards, site.id, "0000-01-01", today, workOf, dayKeyOf),
+      month: siteMinutesInRange(journal, cards, site.id, `${today.slice(0, 8)}01`, today, workOf, dayKeyOf),
       // P2.8: dni miesiąca dla panelu czasu (licznik, stawka, CSV).
       today,
-      monthDays: siteMinutesByDay(study.journal, cards, site.id, `${today.slice(0, 8)}01`, today, workOf, dayKeyOf),
+      monthDays: siteMinutesByDay(journal, cards, site.id, `${today.slice(0, 8)}01`, today, workOf, dayKeyOf),
     };
-  }, [site, dir, study.journal, shifts, dayTick]);
+  }, [site, dir, journal, shifts, dayTick]);
   /** Zwinięte dane w jednej linijce — widać, co jest w karcie, bez rozwijania. */
   const summary = site ? [site.address, site.investor, site.manager && `kier. ${site.manager}`].filter(Boolean).join(" · ") : "";
   /** Odbiorcy raportu w jednej linijce — widać, kto dostanie raport, bez rozwijania. */
-  const recipients = [study.boss && (study.boss.name || "szef"), study.group && `„${study.group.name}”`].filter(Boolean).join(" · ");
+  const recipients = [boss && (boss.name || "szef"), group && `„${group.name}”`].filter(Boolean).join(" · ");
 
   return (
     <Dialog open={!!site} onOpenChange={close}>
@@ -328,17 +330,17 @@ export function SiteCardDialog({
               </div>
               <TabsContent value="dzis" forceMount className="mt-0 data-[state=inactive]:hidden space-y-3 px-5 pt-3 pb-3">
                 <Activity mode={section === "dzis" ? "visible" : "hidden"}>
-                <SiteTodaySegment site={site} journal={study.journal} hours={hours} />
+                <SiteTodaySegment site={site} journal={journal} hours={hours} />
                 </Activity>
               </TabsContent>
               <TabsContent value="material" forceMount className="mt-0 data-[state=inactive]:hidden space-y-3 px-5 pt-3 pb-3">
                 <Activity mode={section === "material" ? "visible" : "hidden"}>
-                <SiteMaterialSegment site={site} journal={study.journal} />
+                <SiteMaterialSegment site={site} journal={journal} />
                 </Activity>
               </TabsContent>
               <TabsContent value="punkty" forceMount className="mt-0 data-[state=inactive]:hidden space-y-3 px-5 pt-3 pb-3">
                 <Activity mode={section === "punkty" ? "visible" : "hidden"}>
-                <SitePointsPanel site={site} journal={study.journal} />
+                <SitePointsPanel site={site} journal={journal} />
                 </Activity>
               </TabsContent>
               {!job && (
@@ -346,7 +348,7 @@ export function SiteCardDialog({
                   <Activity mode={section === "pieniadze" ? "visible" : "hidden"}>
                   {/* Fucha rozlicza się wyceną w panelu zlecenia — „Rozliczenie” jest dla budów szefa. */}
                   <SiteBillingPanel site={site} hours={hours?.total} />
-                  <SiteExtraWorksPanel site={site} journal={study.journal} />
+                  <SiteExtraWorksPanel site={site} journal={journal} />
                   </Activity>
                 </TabsContent>
               )}
@@ -372,7 +374,7 @@ export function SiteCardDialog({
                 </button>
                 {recipientsOpen && (
                   <div id="site-card-recipients" className="border-t border-border px-3 py-3">
-                    <RecipientsForm boss={study.boss} group={study.group} onDone={() => setRecipientsOpen(false)} className="" />
+                    <RecipientsForm boss={boss} group={group} onDone={() => setRecipientsOpen(false)} className="" />
                   </div>
                 )}
               </div>
@@ -392,7 +394,7 @@ export function SiteCardDialog({
                 >
                   <Package className="mr-1.5 size-4" aria-hidden />{zipping ? "Pakuję…" : "Paczka ZIP"}
                 </Button>
-                <SiteStorageLine site={site} journal={study.journal} />
+                <SiteStorageLine site={site} journal={journal} />
                 {sitePoints.rooms.length > 1 && (
                   <div className="col-span-2 space-y-1" data-testid="handover-scope-pick">
                     <p className="ui-label" id="handover-scope-label">Zakres protokołu odbioru</p>
@@ -415,7 +417,7 @@ export function SiteCardDialog({
                 )}
                 <Button
                   variant="outline"
-                  onClick={() => win.setHandover(buildHandover(study.journal, site, Date.now(), sitePoints, scope))}
+                  onClick={() => win.setHandover(buildHandover(journal, site, Date.now(), sitePoints, scope))}
                   disabled={site.count === 0 && !site.stages}
                   title="Etapy, próby szczelności, uwagi i zdjęcia na jednej kartce z miejscem na podpisy — wydruk albo PDF"
                   className="coarse:h-11"
@@ -450,7 +452,7 @@ export function SiteCardDialog({
                 >
                   <BookOpen className="mr-1.5 size-4" aria-hidden />Dziennik budowy (PDF)
                 </Button>
-                {win.diaryMounted && <SiteDiaryDialog site={site} journal={study.journal} open={win.open.diary} onOpenChange={win.toggler("diary")} />}
+                {win.diaryMounted && <SiteDiaryDialog site={site} journal={journal} open={win.open.diary} onOpenChange={win.toggler("diary")} />}
                 <Button
                   variant="outline"
                   onClick={() => win.show("sign")}

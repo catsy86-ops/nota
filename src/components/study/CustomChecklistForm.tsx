@@ -6,7 +6,7 @@ import { pluralPl } from "@/lib/plural";
 import { MODULES, TOPICS } from "@/lib/study/content";
 import { CUSTOM_TEXT_MAX, type CustomTopic } from "@/lib/study/custom";
 import { deleteCustom } from "@/lib/study/customActions";
-import { addCustomItem, useStudy } from "@/lib/study/store";
+import { addCustomItem, useStudySlice } from "@/lib/study/store";
 import { cardVariant } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
@@ -15,7 +15,7 @@ const selectClass =
 
 /** Wybór tematu pogrupowany w moduły — jak w arkuszu wpisu. */
 export function TopicSelect({ id, value, onChange, ariaLabel }: { id?: string; value: string; onChange: (topic: string) => void; ariaLabel: string }) {
-  const own = useStudy().custom.filter((e): e is CustomTopic => e.kind === "topic");
+  const own = useStudySlice((s) => s.custom).filter((e): e is CustomTopic => e.kind === "topic");
   return (
     <select id={id} aria-label={ariaLabel} value={value} onChange={(e) => onChange(e.target.value)} className={selectClass}>
       {MODULES.map((m) => (
@@ -38,8 +38,7 @@ export function TopicSelect({ id, value, onChange, ariaLabel }: { id?: string; v
  * w postępie tematu, w dzienniku i w tablicy tak samo jak punkty z materiału.
  */
 export function CustomChecklistSection() {
-  const study = useStudy();
-  const items = study.custom.filter((e) => e.kind === "item");
+  const items = useStudySlice((s) => s.custom).filter((e) => e.kind === "item");
   const [topic, setTopic] = useState(TOPICS[0].id);
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);

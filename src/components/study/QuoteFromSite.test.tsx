@@ -7,7 +7,7 @@ vi.mock("sonner", () => ({ toast: toastMock }));
 
 // Dziennik podstawiany przez mock: panel czyta tylko `useStudy().journal`.
 let journal: JournalEntry[] = [];
-vi.mock("@/lib/study/store", () => ({ useStudy: () => ({ journal }) }));
+vi.mock("@/lib/study/store", () => ({ useStudy: () => ({ journal }), useStudyJournal: () => ({ journal }).journal, useStudySlice: (sel: (s: never) => unknown) => sel(({ journal }) as never) }));
 
 const { QuoteFromSite } = await import("./QuoteFromSite");
 const { getJobs, saveQuoteItem, setJobMeta, useJob } = await import("@/lib/study/jobsStore");

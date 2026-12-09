@@ -7,7 +7,7 @@ import { siteKey } from "@/lib/study/sites";
 // Dziennik podstawiany przez mock: panel czyta tylko `useStudy().journal`.
 let journal: JournalEntry[] = [];
 vi.mock("@/lib/study/store", () => ({
-  useStudy: () => ({ journal }),
+  useStudy: () => ({ journal }), useStudyJournal: () => ({ journal }).journal, useStudySlice: (sel: (s: never) => unknown) => sel(({ journal }) as never),
   markSiteOrdered: vi.fn(),
 }));
 

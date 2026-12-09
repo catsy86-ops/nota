@@ -2,7 +2,7 @@ import { materialUsage, type MaterialUsage, type PriceList } from "./materialUsa
 import { usePrices } from "./pricingStore";
 import type { JournalEntry } from "./journalEntry";
 import type { SiteInfo } from "./sites";
-import { useStudy } from "./store";
+import { useStudyJournal } from "./store";
 
 /**
  * Zużycie materiału budowy dla paneli wyceny („Z zużytego materiału”, „Wycena a wykonanie”). Oba montują się razem w panelu
@@ -19,5 +19,5 @@ export function siteMaterialUsage(journal: readonly JournalEntry[], site: Pick<S
 }
 
 export function useSiteMaterialUsage(site: Pick<SiteInfo, "id" | "shortages">): MaterialUsage {
-  return siteMaterialUsage(useStudy().journal, site, usePrices());
+  return siteMaterialUsage(useStudyJournal(), site, usePrices());
 }

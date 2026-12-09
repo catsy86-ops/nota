@@ -7,7 +7,7 @@ let journal: JournalEntry[] = [];
 const sites = { a: { name: "Dom A" }, b: { name: "Dom B" }, c: { name: "Dom C" } };
 const dir = [{ id: "a", name: "Dom A" }, { id: "b", name: "Dom B" }, { id: "c", name: "Dom C" }, { id: "z", name: "Stary dom", archived: 1 }];
 vi.mock("@/lib/study/store", () => ({
-  useStudy: () => ({ journal, sites }),
+  useStudy: () => ({ journal, sites }), useStudyJournal: () => ({ journal, sites }).journal, useStudySites: () => ({ journal, sites }).sites, useStudySlice: (sel: (s: never) => unknown) => sel(({ journal, sites }) as never),
   useSiteDirectory: () => dir,
   setDayHours: (...a: unknown[]) => setDayHours(...a),
 }));

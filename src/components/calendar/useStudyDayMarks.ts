@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { studyReady, useStudyReady } from "@/lib/study/data";
 import { studyDayMarks, type StudyDayMarks } from "@/lib/study/calendarMarks";
-import { useStudy } from "@/lib/study/store";
+import { useStudySites } from "@/lib/study/store";
 import { useJobs } from "@/lib/study/jobsStore";
 
 /**
@@ -10,7 +10,7 @@ import { useJobs } from "@/lib/study/jobsStore";
  */
 export function useStudyDayMarks(): Map<string, StudyDayMarks> {
   const ready = useStudyReady();
-  const sites = useStudy().sites;
+  const sites = useStudySites();
   const jobs = useJobs();
   useEffect(() => { void studyReady(); }, []);
   return useMemo(() => (ready ? studyDayMarks(sites, jobs) : new Map<string, StudyDayMarks>()), [ready, sites, jobs]);

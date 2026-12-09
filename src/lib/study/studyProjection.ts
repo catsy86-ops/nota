@@ -10,6 +10,7 @@ import { cleanShortagesCounted } from "./shortages";
 import { cleanEntry, entryOldestFirst, SITE_MAX, type JournalEntry } from "./journalEntry";
 import { type Column, type StudyState } from "./studyDump";
 import { cleanExam, keepLatestExams, type ExamResult } from "./exam";
+import { structuralShare } from "@/lib/structuralShare";
 
 /**
  * Projekcja Nauki dla widoków (H0.2, z `store.ts`): stan z dokumentu przefiltrowany przez materiał
@@ -90,9 +91,11 @@ export function studyLists(custom: readonly CustomEntry[]): { checklist: Checkli
 
 /** Listy z materiału i własnych wpisów; ta sama referencja, dopóki zmienią się własne wpisy. */
 export function useStudyLists() {
-  const custom = useStudy().custom;
+  const custom = useStudySlice(customOf);
   return useMemo(() => studyLists(custom), [custom]);
 }
+
+const customOf = (s: StudyState) => s.custom;
 
 /** Braki ponad limit na budowę — liczone z surowego dokumentu, zanim `cleanSite` je przytnie. */
 function droppedShortages(sites: Record<string, { shortages?: unknown }>): Record<string, number> {
@@ -109,26 +112,45 @@ const DEFAULTS: StudyState = { board: {}, checked: {}, bestPercent: null, rounds
 let lastRaw: StudyState | null = null;
 let lastClean: StudyState = DEFAULTS;
 
-/** Projekcja dokumentu przefiltrowana przez materiał; ta sama referencja, dopóki dokument się nie zmieni. */
+/**
+ * Projekcja dokumentu przefiltrowana przez materiał; ta sama referencja, dopóki dokument się nie zmieni.
+ * P3.1: niezmienione pola, wpisy i karty budów zachowują referencje z poprzedniej projekcji
+ * (`structuralShare`) — zapis wpisu nie „zmienia” kart budów ani tablicy Nauki dla selektorów.
+ */
 export function getStudy(): StudyState {
   const raw = yStudy.get();
-  if (raw !== lastRaw) { lastRaw = raw; lastClean = { ...sanitizeStudy(DEFAULTS, raw), shortagesDropped: droppedShortages(raw.sites) }; }
+  if (raw !== lastRaw) { lastRaw = raw; lastClean = structuralShare(lastClean, { ...sanitizeStudy(DEFAULTS, raw), shortagesDropped: droppedShortages(raw.sites) }); }
   return lastClean;
 }
 
+/** Cały stan Pracy — przerysowuje przy każdej zmianie dokumentu. Gdy potrzebne jest jedno pole, lepszy `useStudySlice`. */
 export const useStudy = () => useSyncExternalStore(yStudy.subscribe, getStudy);
+
+/**
+ * P3.1: wycinek stanu — komponent przerysowuje się tylko, gdy zmieni się wynik `select`.
+ * `select` ma zwracać pole stanu albo inną wartość o stałej referencji (nie nowy obiekt czy tablicę).
+ */
+export function useStudySlice<T>(select: (s: StudyState) => T): T {
+  return useSyncExternalStore(yStudy.subscribe, () => select(getStudy()));
+}
+export const useStudyJournal = () => useStudySlice(journalOf);
+export const useStudySites = () => useStudySlice(sitesOf);
+const journalOf = (s: StudyState) => s.journal;
+const sitesOf = (s: StudyState) => s.sites;
 
 /** P2.3 Poprzednie wersje wpisów (id wpisu → od najnowszej); ta sama referencja do zmiany historii. */
 export const useEntryVersions = () => useSyncExternalStore(yStudy.subscribeVersions, yStudy.entryVersions);
 
-const directories = new WeakMap<StudyState, SiteInfo[]>();
+let lastDir: { sites: StudyState["sites"]; journal: StudyState["journal"]; dir: SiteInfo[] } | null = null;
 
-/** Spis budów (`siteDirectory`) liczony raz na stan dokumentu — dziennik, arkusz, karta i wejście dzielą jeden wynik. */
+/**
+ * Spis budów (`siteDirectory`) liczony raz na parę karty + dziennik — dziennik, arkusz, karta i wejście
+ * dzielą jeden wynik, a zmiana tablicy Nauki czy quizu go nie przelicza (P3.1).
+ */
 export function siteDirectoryOf(s: StudyState): SiteInfo[] {
-  let dir = directories.get(s);
-  if (!dir) { dir = siteDirectory(s.sites, s.journal); directories.set(s, dir); }
-  return dir;
+  if (lastDir?.sites !== s.sites || lastDir.journal !== s.journal) lastDir = { sites: s.sites, journal: s.journal, dir: siteDirectory(s.sites, s.journal) };
+  return lastDir.dir;
 }
 
-/** Spis budów bieżącego stanu; ta sama referencja, dopóki dokument się nie zmieni. */
-export const useSiteDirectory = () => siteDirectoryOf(useStudy());
+/** Spis budów bieżącego stanu; ta sama referencja, dopóki nie zmienią się karty budów ani dziennik. */
+export const useSiteDirectory = () => useStudySlice(siteDirectoryOf);

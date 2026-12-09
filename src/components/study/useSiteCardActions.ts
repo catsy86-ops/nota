@@ -4,7 +4,7 @@ import { shareOrCopy } from "@/lib/shareOrCopy";
 import { haptic } from "@/lib/haptics";
 import { pluralPl } from "@/lib/plural";
 import { topicTitle } from "@/lib/study/content";
-import { setSiteArchived, useSiteDirectory, useStudy } from "@/lib/study/store";
+import { setSiteArchived, useSiteDirectory, type JournalEntry } from "@/lib/study/store";
 import type { SiteInfo } from "@/lib/study/sites";
 import { buildJournalReport, dayKeyOf } from "@/lib/study/report";
 import { downloadSiteZip } from "@/lib/study/siteZip";
@@ -33,10 +33,10 @@ const blobToDataUrl = (blob: Blob) => new Promise<string>((resolve, reject) => {
  * okno (`persistDirty`), a po archiwizacji zamyka je `onArchived`.
  */
 export function useSiteCardActions({
-  site, study, dir, shifts, persistDirty, onArchived,
+  site, journal, dir, shifts, persistDirty, onArchived,
 }: {
   site: SiteInfo | null;
-  study: ReturnType<typeof useStudy>;
+  journal: readonly JournalEntry[];
   dir: Dir;
   shifts: ReturnType<typeof useShifts>;
   persistDirty: () => boolean;
@@ -54,7 +54,7 @@ export function useSiteCardActions({
     if (!site || site.first == null || site.last == null) return false;
     setZipping(true);
     try {
-      const report = buildJournalReport(study.journal, {
+      const report = buildJournalReport(journal, {
         siteId: site.id,
         siteCard: site,
         sites: Object.fromEntries(dir.map((x) => [x.id, x])),
@@ -87,7 +87,7 @@ export function useSiteCardActions({
   /** P3.4: `scope` — id pomieszczeń odbioru częściowego; pusty = cała budowa. */
   async function shareHandover(scope: readonly string[] = []) {
     if (!site) return;
-    const text = handoverText(buildHandover(study.journal, site, Date.now(), getSitePoints(site.id), scope));
+    const text = handoverText(buildHandover(journal, site, Date.now(), getSitePoints(site.id), scope));
     const outcome = await shareOrCopy({ title: `Protokół odbioru — ${site.name}`, text });
     if (outcome === "copied") toast.success("Skopiowano tekst protokołu");
     else if (outcome === "failed") toast.error("Nie udało się skopiować");
@@ -98,12 +98,12 @@ export function useSiteCardActions({
     if (!site) return;
     setPdfBusy(true);
     try {
-      const h = buildHandover(study.journal, site, Date.now(), getSitePoints(site.id), scope);
+      const h = buildHandover(journal, site, Date.now(), getSitePoints(site.id), scope);
       const photos: HandoverPdfPhoto[] = [];
       for (const ref of h.photos) {
         const rec = await imageStore.get(ref);
         if (!rec) continue;
-        const entry = study.journal.find((e) => e.images.includes(ref));
+        const entry = journal.find((e) => e.images.includes(ref));
         const dataUrl = await blobToDataUrl(new Blob([rec.bytes], { type: rec.type }));
         const base = entry?.captions?.[ref] ?? (entry ? new Date(entry.at).toLocaleDateString("pl-PL") : "");
         // B3.3: wymiary zdjęcia trafiają do podpisu w protokole („… · wymiary: 35 cm, 120 cm”).
@@ -157,7 +157,7 @@ export function useSiteCardActions({
       if (archive && shrink) {
         // Najpierw ZIP: bez zapisanej paczki zdjęcia zostają w pełnym rozmiarze.
         if (!(await zip())) return;
-        const { shrunk, skipped } = await shrinkSitePhotos(study.journal.filter((en) => en.siteId === site.id));
+        const { shrunk, skipped } = await shrinkSitePhotos(journal.filter((en) => en.siteId === site.id));
         if (skipped > 0) toast.info(`${skipped} zdjęć zostało w pełnym rozmiarze — tej przeglądarki nie umie ich zmniejszyć`);
         haptic("success");
         toast.success(`Zmniejszono ${shrunk} zdjęć do miniatur — oryginały są w paczce`);

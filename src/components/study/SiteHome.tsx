@@ -11,7 +11,7 @@ import { activeSitesByRecency } from "@/lib/study/siteRecency";
 import { pointsProgress } from "@/lib/study/points";
 import { useSitePoints } from "@/lib/study/pointsStore";
 import { siteTally } from "@/lib/study/siteTally";
-import { setSite, useSiteDirectory, useStudy } from "@/lib/study/store";
+import { setSite, useSiteDirectory, useStudyJournal, useStudySlice } from "@/lib/study/store";
 import { readUsage, trackUse } from "@/lib/study/usage";
 import { dismissOneHandOffer, setOneHand, shouldOfferOneHand, useOneHand, useOneHandOffered } from "@/lib/study/oneHandPrefs";
 import { IS_TOUCH } from "@/lib/platform";
@@ -48,17 +48,18 @@ const TILE = cn(cardVariant("interactive"), "flex min-h-24 flex-col items-center
  * pełne wpisy, raporty i karta budowy zostają tam, a stąd prowadzi do nich jedno stuknięcie.
  */
 export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (siteId: string) => void; onOpenJournal: () => void; /** Narzędzia Pracy (wysokości, kalkulatory, przewodnik) pod planem i brakami. */ tools?: ReactNode }) {
-  const study = useStudy();
+  const journal = useStudyJournal();
+  const draftSite = useStudySlice((s) => s.site);
   const dir = useSiteDirectory();
-  const sites = useMemo(() => activeSitesByRecency(dir, study.journal), [dir, study.journal]);
+  const sites = useMemo(() => activeSitesByRecency(dir, journal), [dir, journal]);
   // Bieżąca budowa = budowa arkusza wpisu (`study.site`), żeby ekran zgadzał się z „+ Wpis”; wybór pigułki ustawia właśnie ją.
   // Bez niej (pusty szkic, budowa spoza listy) — ostatnio używana.
-  const fromDraft = study.site ? findSiteByName(sites, study.site) : undefined;
+  const fromDraft = draftSite ? findSiteByName(sites, draftSite) : undefined;
   const current = fromDraft ?? sites[0];
   // W1.1: „+” w dolnym pasku bierze budowę ze szkicu — przy pustym szkicu dostaje budowę z ekranu (też przykładową, D-5:
   // „Usuń przykład” zabierze taki wpis razem z nią). Tylko przy otwarciu arkusza i tylko póki Budowa jest widoczna
   // (efekty w ukrytym `<Activity>` stoją), więc wybór budowy w samym arkuszu zostaje.
-  const fillName = !study.site.trim() && current ? current.name : null;
+  const fillName = !draftSite.trim() && current ? current.name : null;
   useEffect(() => {
     if (!fillName) return;
     setSheetSiteFiller(() => setSite(fillName));
@@ -112,13 +113,13 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
     );
   }
 
-  const tally = siteTally(current, study.journal);
+  const tally = siteTally(current, journal);
   const stages = siteStages(current);
   const stage = stages.find((st) => st.done === undefined);
   // P1.1: jedna główna akcja zależna od pory dnia i stanu budowy (`nextAction.ts`).
   const now = new Date();
   const today = dayKey(now);
-  const siteEntries = study.journal.filter((e) => entrySiteId(e) === current.id);
+  const siteEntries = journal.filter((e) => entrySiteId(e) === current.id);
   const record = check.records.get(recordKey(current.id, today));
   const todayEntries = siteEntries.filter((e) => dayKey(e.at) === today);
   const strip = dayStrip({ now: now.getTime(), record, today: todayEntries, all: siteEntries, shortages: current.shortages ?? [] });

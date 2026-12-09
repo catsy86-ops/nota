@@ -9,7 +9,7 @@ import { JOURNAL_GLYPH } from "@/lib/emptyGlyphs";
 import { cn } from "@/lib/utils";
 import { useLatestRef } from "@/hooks/useLatestRef";
 import { TOPICS, topicTitle } from "@/lib/study/content";
-import { openProblems, setSite, useSiteDirectory, useStudy, useStudyLists } from "@/lib/study/store";
+import { openProblems, setSite, useSiteDirectory, useStudyLists, useStudyJournal, useStudySites } from "@/lib/study/store";
 import {
   cleanJournalFilter, contextSiteName, entriesPl, filterJournal, groupJournal, isFiltered, NO_FILTER, OLDER_STEP, problemsPl, RECENT_DAYS, splitRecent,
   type JournalFilter, type KindFilter,
@@ -90,7 +90,8 @@ const selectClass =
  * Pisanie w arkuszu nie przerysowuje osi: dziennik słucha tylko „czy jest szkic”, a wiersze są w `memo`.
  */
 export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => void }) {
-  const study = useStudy();
+  const journal = useStudyJournal();
+  const studySites = useStudySites();
   const hasDraft = useHasJournalDraft();
   const lists = useStudyLists();
   /** Punkty listy kontrolnej na temat — „punkty 3/7” przy wpisie. */
@@ -153,12 +154,12 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
   const jobs = useJobs();
   const unpaid = useMemo(() => unpaidTotal(jobs.values()), [jobs]);
   // H1.4: wspólna lista do hurtowni ze wszystkich budów w toku.
-  const wholesale = useMemo(() => wholesaleGroups(study.journal, dir), [study.journal, dir]);
+  const wholesale = useMemo(() => wholesaleGroups(journal, dir), [journal, dir]);
   // H1.3: materiał w aucie — poniżej minimum idzie do listy hurtowni jako „Do auta”.
   const van = useVan();
   const vanBuy = useMemo(
-    () => van.items.map((i) => vanStock(i, van.events, study.journal)).filter((s) => s.toBuy > 0).map((s) => ({ name: s.item.name, qty: s.toBuy, unit: s.item.unit })),
-    [van, study.journal],
+    () => van.items.map((i) => vanStock(i, van.events, journal)).filter((s) => s.toBuy > 0).map((s) => ({ name: s.item.name, qty: s.toBuy, unit: s.item.unit })),
+    [van, journal],
   );
   const wholesaleCount = wholesale.length + (vanBuy.length > 0 ? 1 : 0);
   // W2.3: narzędzia dziennika w arkuszu „Narzędzia” — kolejność w grupie jak dawniej w pasku.
@@ -174,21 +175,21 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
   ];
   const archivedCount = used.filter((x) => x.archived !== undefined).length;
   const sites = used.filter((x) => x.archived === undefined || showArchived || x.id === filter.site);
-  const hasUnsited = useMemo(() => used.length > 0 && study.journal.some((e) => !entrySiteId(e)), [used, study.journal]);
+  const hasUnsited = useMemo(() => used.length > 0 && journal.some((e) => !entrySiteId(e)), [used, journal]);
   const topics = useMemo(() => {
-    const used = new Set(study.journal.map((e) => e.topic));
+    const used = new Set(journal.map((e) => e.topic));
     return TOPICS.filter((t) => used.has(t.id));
-  }, [study.journal]);
+  }, [journal]);
 
   // Filtr szuka w całym dzienniku — inaczej wpis sprzed dwóch miesięcy „nie istnieje”.
   const view = useMemo(() => {
-    const matches = filterJournal(study.journal, filter, topicTitle, roomOf);
+    const matches = filterJournal(journal, filter, topicTitle, roomOf);
 
     if (filtered) return { days: groupJournal(matches), shown: matches.length, older: 0 };
     // Granica „ostatnich 30 dni” przesuwa się o północy (audyt UI #32).
     const { recent, older } = splitRecent(matches, dayNow, olderShown);
     return { days: groupJournal(recent), shown: recent.length, older };
-  }, [study.journal, filter, filtered, olderShown, dayNow, roomOf]);
+  }, [journal, filter, filtered, olderShown, dayNow, roomOf]);
 
   const calendarEntries = useMemo(() => view.days.flatMap((d) => d.sites.flatMap((g) => g.entries)), [view.days]);
 
@@ -198,21 +199,21 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
     const out = new Map<string, { split: DayHours; detailed: boolean }>();
     for (const d of view.days) {
       const work = workOn(shifts, d.key)?.minutes ?? 0;
-      const split = dayHours(study.journal, study.sites, work, d.key, dayKeyOf);
+      const split = dayHours(journal, studySites, work, d.key, dayKeyOf);
       out.set(d.key, { split, detailed: split.sites.length > 1 || split.sites.some((s) => s.set) });
     }
     return out;
-  }, [view.days, shifts, study.journal, study.sites]);
+  }, [view.days, shifts, journal, studySites]);
   // P5.3: separatory tygodni na osi — suma godzin budów z dni tygodnia widocznych na osi.
   const weeks = useMemo(() => weekSeparators(view.days.map((d) => d.key), (k) => hoursByDay.get(k)?.split.sites.reduce((t, x) => t + (x.minutes ?? 0), 0) ?? 0), [view.days, hoursByDay]);
 
   const week = useMemo(() => {
     const since = dayNow - 7 * DAY_MS;
-    const recent = study.journal.filter((e) => e.at >= since);
+    const recent = journal.filter((e) => e.at >= since);
     return { all: recent.length, problems: recent.filter((e) => e.kind === "problem").length };
-  }, [study.journal, dayNow]);
-  const open = useMemo(() => openProblems(study.journal), [study.journal]);
-  const reminders = useMemo(() => studyReminders(study.journal, dayNow, study.sites, jobs), [study.journal, study.sites, jobs, dayNow]);
+  }, [journal, dayNow]);
+  const open = useMemo(() => openProblems(journal), [journal]);
+  const reminders = useMemo(() => studyReminders(journal, dayNow, studySites, jobs), [journal, studySites, jobs, dayNow]);
 
   return (
     <div className="space-y-6" data-testid="study-journal">
@@ -227,12 +228,12 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
             </p>
           </div>
           <div className="flex shrink-0 gap-2">
-            {study.journal.length > 0 && (
+            {journal.length > 0 && (
               <Button variant="outline" onClick={() => openReport()} className="max-sm:w-9 max-sm:px-0 coarse:h-11 max-sm:coarse:w-11" title="Raport dnia albo okresu dla budowy">
                 <FileText className="size-4 sm:mr-1" aria-hidden /><span className="max-sm:sr-only">Raport</span>
               </Button>
             )}
-            {study.journal.length > 0 && (
+            {journal.length > 0 && (
               <Button variant="outline" onClick={() => show("tools")} className="max-sm:w-9 max-sm:px-0 coarse:h-11 max-sm:coarse:w-11" data-testid="journal-tools-open" title="Zlecenia, auto, dzień na budowie, kilometrówka, księgowa">
                 <LayoutGrid className="size-4 sm:mr-1" aria-hidden /><span className="max-sm:sr-only">Narzędzia</span>
               </Button>
@@ -252,13 +253,13 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
                 key={r.kind === "stale-problems" ? "stale" : `${r.kind}-${r.siteId}`}
                 reminder={r}
                 onShow={() => (r.kind === "stale-problems" ? patch({ kind: "open" }) : r.kind === "late-order" || r.kind === "service-due" || r.kind === "pre-cover-test" ? setCard(r.siteId) : openTestEntry(r.site))}
-                coverPhotos={r.kind === "pre-cover-test" ? coverPhotoCount(study.journal, r.siteId) : 0}
+                coverPhotos={r.kind === "pre-cover-test" ? coverPhotoCount(journal, r.siteId) : 0}
               />
             ))}
           </ul>
         )}
 
-        {study.journal.length === 0 ? (
+        {journal.length === 0 ? (
           <StatusPanel
             size="inline"
             icon={null}
@@ -534,17 +535,17 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
       )}
       <WholesaleOrderDialog open={is.wholesale} onOpenChange={toggler("wholesale")} groups={wholesale} van={vanBuy} dir={dir} />
       <JournalToolsSheet open={is.tools} onOpenChange={toggler("tools")} tools={tools} />
-      <VanDialog open={is.van} onOpenChange={toggler("van")} journal={study.journal} />
+      <VanDialog open={is.van} onOpenChange={toggler("van")} journal={journal} />
       <PhotoDayDialog open={is.photoDay} onOpenChange={toggler("photoDay")} />
       <JobsDialog open={is.jobs} onOpenChange={toggler("jobs")} jobs={jobs} dir={dir}
         onOpen={(id) => { toggler("jobs")(false); setCard(id); }}
         onNew={() => { toggler("jobs")(false); dlg.openNewSite(true); }} />
-      <JournalReportDialog open={dlg.report.open} onOpenChange={dlg.setReportOpen} journal={study.journal} sites={dir} initialSite={dlg.report.site ?? filter.site} initialRequest={dlg.report.request} />
+      <JournalReportDialog open={dlg.report.open} onOpenChange={dlg.setReportOpen} journal={journal} sites={dir} initialSite={dlg.report.site ?? filter.site} initialRequest={dlg.report.request} />
       <StartDaySheet open={is.startDay} onOpenChange={toggler("startDay")} sites={dir} onOpenCard={setCard} />
       <EndDaySheet
         open={is.endDay}
         onOpenChange={toggler("endDay")}
-        journal={study.journal}
+        journal={journal}
         wholesaleCount={wholesaleCount}
         onHours={(key) => setHoursDay({ key, label: "" })}
         onReport={() => openReport(null, { range: "day", allSites: true })}

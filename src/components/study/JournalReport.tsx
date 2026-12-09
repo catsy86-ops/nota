@@ -14,7 +14,7 @@ import { useShifts } from "@/lib/shifts";
 import { imageStore } from "@/lib/imageStore";
 import { yjsStore } from "@/lib/yjsStore";
 import { topicTitle } from "@/lib/study/content";
-import { useStudy, type JournalEntry, type SiteInfo } from "@/lib/study/store";
+import { type JournalEntry, type SiteInfo, useStudySlice } from "@/lib/study/store";
 import { whatsappUrl } from "@/lib/study/boss";
 import { entrySiteId } from "@/lib/study/sites";
 import { buildJournalReport, dayKeyOf, reportText, reportWhatsApp } from "@/lib/study/report";
@@ -51,7 +51,8 @@ export function JournalReportDialog({
   initialRequest?: JournalReportRequest | null;
 }) {
   const shifts = useShifts();
-  const { boss, group } = useStudy();
+  const boss = useStudySlice((s) => s.boss);
+  const group = useStudySlice((s) => s.group);
   const [bossEdit, setBossEdit] = useState(false);
   const [site, setSite] = useState<string | null>(null);
   /** H3.6: „Wszystkie moje zlecenia” zamiast budów szefa (gdy `site` = null). */

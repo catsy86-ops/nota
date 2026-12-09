@@ -2,7 +2,7 @@ import { HardHat, ChevronRight } from "lucide-react";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { Button } from "@/components/ui/button";
 import { useStudyReady } from "@/lib/study/data";
-import { useStudy } from "@/lib/study/store";
+import { useStudyJournal, useStudySites } from "@/lib/study/store";
 import { useJobs } from "@/lib/study/jobsStore";
 import { studyReminders } from "@/lib/study/reminders";
 import { studyDueRows } from "@/lib/study/dueRows";
@@ -21,12 +21,13 @@ export function StudyDueRows({ onOpenStudy }: { onOpenStudy: (siteId?: string) =
 }
 
 function StudyDueRowsList({ onOpenStudy }: { onOpenStudy: (siteId?: string) => void }) {
-  const study = useStudy();
+  const journal = useStudyJournal();
+  const sites = useStudySites();
   const jobs = useJobs();
   // Po północy serwis i zamówienia z terminem „na dziś” mają przejść do listy — `useNow` odświeża się wtedy
   // (i co minutę), bez `Date.now()` w renderze.
   const now = useNow();
-  const rows = studyDueRows(studyReminders(study.journal, now, study.sites, jobs));
+  const rows = studyDueRows(studyReminders(journal, now, sites, jobs));
   if (rows.length === 0) return null;
   return (
     <section aria-label="Terminy z Praca" data-testid="study-due" className={`${cardVariant()} p-4 sm:p-5 space-y-3`}>

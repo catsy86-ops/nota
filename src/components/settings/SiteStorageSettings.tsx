@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { formatFileSize } from "@/lib/attachments";
 import { imageSize, measure, siteStorageRefs } from "@/lib/study/siteStorage";
-import { useSiteDirectory, useStudy } from "@/lib/study/store";
+import { useSiteDirectory, useStudyJournal } from "@/lib/study/store";
 import { Section } from "./SettingsShared";
 
 /**
@@ -10,7 +10,7 @@ import { Section } from "./SettingsShared";
  * od największej. Liczone dopiero po „Policz”, bo zdjęcia trzeba odczytać z magazynu.
  */
 export function SiteStorageSettings() {
-  const study = useStudy();
+  const journal = useStudyJournal();
   const sites = useSiteDirectory();
   const [rows, setRows] = useState<{ name: string; bytes: number }[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -20,7 +20,7 @@ export function SiteStorageSettings() {
     try {
       const out: { name: string; bytes: number }[] = [];
       for (const s of sites) {
-        const bytes = await measure(siteStorageRefs(study.journal, s), imageSize);
+        const bytes = await measure(siteStorageRefs(journal, s), imageSize);
         if (bytes > 0) out.push({ name: s.name, bytes });
       }
       setRows(out.sort((a, b) => b.bytes - a.bytes));

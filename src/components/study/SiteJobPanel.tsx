@@ -27,7 +27,7 @@ import { duplicateJob } from "@/lib/study/duplicateJob";
 import { getStudy, siteDirectoryOf } from "@/lib/study/studyProjection";
 import { clientAddress } from "@/lib/clients/model";
 import { getClient, getClientLinks } from "@/lib/clients/store";
-import { useStudy } from "@/lib/study/store";
+import { useStudyJournal } from "@/lib/study/store";
 import type { SiteInfo } from "@/lib/study/sites";
 import { cardVariant } from "@/components/ui/card";
 import { useInvoices } from "@/lib/ksef/invoicesStore";
@@ -63,7 +63,7 @@ function useFieldKey(remote: string) {
  */
 export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; /** Okno podpisu klienta (ten sam podpis co na protokole, P2.4). */ onSign: () => void }) {
   const [open, setOpen] = useState(true);
-  const journal = useStudy().journal;
+  const journal = useStudyJournal();
   const [invoiceOpen, setInvoiceOpen] = useState(false);
   const scopeField = useFieldKey(job.scope ?? "");
   const marginField = useFieldKey(job.margin === undefined ? "" : String(job.margin));

@@ -18,7 +18,7 @@ import {
 import {
   enterEntryCheck, leaveEntryCheck, reopenEntryCheck, resetEntryCheckItems, saveEntryCheckItems, toggleEntryCheck, unleaveEntryCheck, useEntryCheck,
 } from "@/lib/study/entryCheckStore";
-import { setSite, useSiteDirectory, useStudy } from "@/lib/study/store";
+import { setSite, useSiteDirectory, useStudyJournal, useStudySlice, type JournalEntry } from "@/lib/study/store";
 import { entrySiteId, findSiteByName, type SiteInfo } from "@/lib/study/sites";
 import { mapsHref, primaryCall } from "@/lib/study/contact";
 import { QuickLink } from "./QuickLink";
@@ -44,22 +44,22 @@ const writePick = (id: string) => { try { session()?.setItem(PICK_KEY, id); } ca
  * Dzisiejsza budowa listy: ta z dzisiejszym wpisem, potem bieżąca budowa arkusza, potem ostatnio
  * używana. Archiwalne się nie liczą.
  */
-function defaultSite(active: readonly SiteInfo[], dir: readonly SiteInfo[], study: ReturnType<typeof useStudy>, today: string): string | null {
-  const todays = [...study.journal].reverse().find((e) => localDayKey(new Date(e.at)) === today && entrySiteId(e));
+function defaultSite(active: readonly SiteInfo[], dir: readonly SiteInfo[], journal: readonly JournalEntry[], draftSite: string, today: string): string | null {
+  const todays = [...journal].reverse().find((e) => localDayKey(new Date(e.at)) === today && entrySiteId(e));
   const fromEntry = todays ? entrySiteId(todays) : undefined;
   if (fromEntry && active.some((s) => s.id === fromEntry)) return fromEntry;
-  const current = study.site ? findSiteByName(dir, study.site) : undefined;
+  const current = draftSite ? findSiteByName(dir, draftSite) : undefined;
   if (current && current.archived === undefined) return current.id;
   return active[0]?.id ?? null;
 }
 
 /** Lista przed wejściem i jej punkty na dziś dla jednej budowy. */
 function useSiteCheck(site: SiteInfo | null, today: string) {
-  const study = useStudy();
+  const journal = useStudyJournal();
   const check = useEntryCheck();
   const context = useMemo(
-    () => (site ? siteContextItems(site, study.journal, today, endOfToday()) : []),
-    [site, study.journal, today],
+    () => (site ? siteContextItems(site, journal, today, endOfToday()) : []),
+    [site, journal, today],
   );
   const record = site ? check.records.get(recordKey(site.id, today)) : undefined;
   const all = useMemo(() => [...context, ...check.items], [context, check.items]);
@@ -74,7 +74,8 @@ function useSiteCheck(site: SiteInfo | null, today: string) {
 export function EntryCheckCard({ onNewEntry }: { onNewEntry: (siteName: string) => void }) {
   useDayClock();
   const today = localDayKey();
-  const study = useStudy();
+  const journal = useStudyJournal();
+  const draftSite = useStudySlice((s) => s.site);
   const dir = useSiteDirectory();
   const active = useMemo(() => dir.filter((s) => s.archived === undefined), [dir]);
   const [picked, setPickedState] = useState<string | null>(readPick);
@@ -82,7 +83,7 @@ export function EntryCheckCard({ onNewEntry }: { onNewEntry: (siteName: string) 
   const [open, setOpen] = useState(false);
   /** Pieczątka wbita przed chwilą — tylko wtedy animacja. */
   const [fresh, setFresh] = useState(false);
-  const siteId = picked && active.some((s) => s.id === picked) ? picked : defaultSite(active, dir, study, today);
+  const siteId = picked && active.some((s) => s.id === picked) ? picked : defaultSite(active, dir, journal, draftSite, today);
   const site = active.find((s) => s.id === siteId) ?? null;
   const { status, record } = useSiteCheck(site, today);
   // H2.2: co zostało na punktach tej budowy — jedna linijka pod listą kontrolną.

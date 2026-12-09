@@ -12,7 +12,7 @@ import { dayKeyOf, workOn } from "./report";
 import { siteMinutesInRange } from "./siteHours";
 import { siteStages } from "./stages";
 import { siteExtraWorks } from "./extraWorks";
-import { siteDirectoryOf, useStudy } from "./studyProjection";
+import { useSiteDirectory, useStudyJournal } from "./studyProjection";
 import { useNow } from "@/lib/dayClock";
 
 /**
@@ -21,7 +21,8 @@ import { useNow } from "@/lib/dayClock";
  * w archiwum i bez wybranego sposobu rozliczenia (ani zaakceptowanych robót dodatkowych z kwotą) są pomijane.
  */
 export function useReceivables(): Receivables {
-  const study = useStudy();
+  const journal = useStudyJournal();
+  const dir = useSiteDirectory();
   const shifts = useShifts();
   const jobs = useJobs();
   const invoices = useInvoices();
@@ -37,7 +38,6 @@ export function useReceivables(): Receivables {
 
   return useMemo(() => {
     void version;
-    const dir = siteDirectoryOf(study);
     const cards = Object.fromEntries(dir.map((s) => [s.id, s]));
     const today = localDayKey();
     const workOf = (key: string) => workOn(shifts, key)?.minutes ?? 0;
@@ -46,9 +46,9 @@ export function useReceivables(): Receivables {
       if (site.archived) continue;
       const billing = getSiteBilling(site.id);
       // P2.1: zaakceptowane roboty dodatkowe liczą się niezależnie od sposobu rozliczenia (jak w karcie, `SiteBillingDues`).
-      const extras = siteExtraWorks(study.journal, site.id);
+      const extras = siteExtraWorks(journal, site.id);
       if (billing.modes.length === 0 && !extras.some((w) => w.accepted !== undefined && w.amount !== undefined)) continue;
-      const hours = siteMinutesInRange(study.journal, cards, site.id, "0000-01-01", today, workOf, dayKeyOf);
+      const hours = siteMinutesInRange(journal, cards, site.id, "0000-01-01", today, workOf, dayKeyOf);
       statements.set(site.id, billingStatement({
         billing, rate: site.rate, minutes: hours.minutes, unsplit: hours.unsplit,
         points: getSitePoints(site.id).points.map((p) => ({ type: p.type, done: pointStage(p) === POINT_STEPS.length, rate: p.rate })),
@@ -58,5 +58,5 @@ export function useReceivables(): Receivables {
     }
     const created = new Map(dir.map((s) => [s.id, s.created]));
     return receivables({ now: dayNow, statements, siteCreated: (id) => created.get(id), jobs, invoices });
-  }, [study, shifts, jobs, invoices, dayNow, version]);
+  }, [journal, dir, shifts, jobs, invoices, dayNow, version]);
 }

@@ -1932,3 +1932,25 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 **Testy.** e2e Dziennika (narzędzia, koniec i początek dnia, raporty, zlecenia, auto, hurtownia, paczka) 41/41 i karty budowy (protokół, dziennik PDF, godziny, segmenty, wzorce, podpisy) 99/99 w Chromium; Vitest 5218.
 
 **Commit.** `b1ed5af9` (2026-12-09).
+
+## Praca — wycinki stanu zamiast całego `useStudy()` (P3.1, 2026-12-09)
+
+**Co robi.** Zapis w Pracy nie przerysowuje już komponentów, których nie dotyczy: zmiana karty budowy (braki, etapy) nie rusza osi Dziennika, a ruch na tablicy Nauki — spisu budów i karty.
+
+**Gdzie jest.**
+- `src/lib/structuralShare.ts` — `structuralShare(prev, next)`: równe fragmenty dostają referencję z `prev`, całość równa → `prev`.
+- `src/lib/study/studyProjection.ts` — `getStudy()` przepuszcza nową projekcję przez `structuralShare`; `useStudySlice(select)` (przerysowanie tylko przy zmianie wyniku), `useStudyJournal()`, `useStudySites()`; `siteDirectoryOf` liczy spis raz na parę `sites` + `journal` (dawniej raz na cały stan); `useSiteDirectory` i `useStudyLists` na wycinkach.
+- Przepięte komponenty: Dziennik (`StudyJournal`, `JournalEntrySheet`, `EntryCheck`, `DayHoursDialog`, `JournalReport`, `WeatherFill`), karta budowy (`SiteCardDialog`, `useSiteCardActions` — dostaje `journal`, nie cały stan; `SiteOrderPanel`, `SiteShortagesPanel`, `SiteJobPanel`, `SiteBillingDues`, `QuoteFromSite`, `useSiteMaterialUsage`), `SiteHome`, `useReceivables`, Dziś (`StudyDueRows`, `StudyOverdueSync`), Kalendarz (`useStudyDayMarks`), paleta poleceń, Grafik (`ShiftsView` — czyta `getStudy()` przy eksporcie CSV), ustawienia miejsca, listy własne Nauki.
+
+**Jak działa.** Projekcja nadal powstaje od zera przy każdej zmianie dokumentu (`sanitizeStudy`), ale potem `structuralShare` podmienia niezmienione wpisy, karty i pola na poprzednie obiekty. Selektor zwraca pole stanu, więc `useSyncExternalStore` widzi „bez zmian” i nie przerysowuje. Odczyty potrzebne tylko w obsłudze zdarzenia (`columnOf` przy zapisie wpisu, CSV godzin) idą przez `getStudy()` w chwili kliknięcia.
+
+**Ograniczenia i pułapki.**
+- Selektor nie może tworzyć nowego obiektu ani tablicy (np. `s => s.journal.filter(...)`) — wtedy każdy render widzi zmianę; liczyć w `useMemo` na wycinku.
+- Zapis wpisu nadal przerysowuje wszystko, co czyta dziennik albo spis budów (spis zależy od dziennika) — wiersze osi są w `memo` i zachowują referencje wpisów.
+- Koszt `structuralShare`: ~6 ms na zapis przy 3000 wpisach (Vitest, jsdom).
+- Nauka (Quiz, Tablica, Statystyki, `StudyView`, `TodayStudyCard`) zostaje na `useStudy()` — korzysta z wielu pól i nie jest gorącą ścieżką.
+- Mocki `@/lib/study/store` w testach komponentów muszą podawać też `useStudyJournal`/`useStudySites`/`useStudySlice`.
+
+**Testy.** `src/lib/structuralShare.test.ts`, `src/lib/study/studyProjection.share.test.ts` (referencje po zapisie karty, wpisu i tablicy); pełny Vitest 5225; e2e Pracy, Dziś, Grafiku i palety 256/256 w Chromium.
+
+**Commit.** _uzupełnić_ (2026-12-09).

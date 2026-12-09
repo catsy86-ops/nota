@@ -13,7 +13,7 @@ import { useSitePoints } from "@/lib/study/pointsStore";
 import { usePrices } from "@/lib/study/pricingStore";
 import { itemsFromExtraWorks, itemsFromPoints, itemsFromUsage, type QuoteProposal } from "@/lib/study/quoteFromSite";
 import type { SiteInfo } from "@/lib/study/sites";
-import { useStudy } from "@/lib/study/store";
+import { useStudyJournal } from "@/lib/study/store";
 import { useSiteMaterialUsage } from "@/lib/study/useSiteMaterialUsage";
 
 /**
@@ -31,7 +31,7 @@ export function QuoteFromSite({ site, job }: { site: SiteInfo; job: Job }) {
   const fromPoints = useMemo(() => itemsFromPoints(points, billing, job.items), [points, billing, job.items]);
   const usage = useSiteMaterialUsage(site);
   const fromUsage = useMemo(() => itemsFromUsage(usage, prices, job.items), [usage, prices, job.items]);
-  const journal = useStudy().journal;
+  const journal = useStudyJournal();
   const works = useMemo(() => siteExtraWorks(journal, site.id).filter((w) => w.accepted !== undefined), [journal, site.id]);
   const fromWorks = useMemo(() => itemsFromExtraWorks(works, job.items), [works, job.items]);
 

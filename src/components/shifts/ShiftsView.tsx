@@ -11,7 +11,7 @@ import { dayKey, expandOccurrences, groupByDay, type Occurrence } from "@/lib/re
 import type { Note } from "@/hooks/useNotes";
 import { addDaysToKey, parseDayKey, startOfWeekKey, weekRangeLabel } from "@/lib/week";
 import { buildSiteTimesheetCsv } from "@/lib/study/siteTimesheet";
-import { useStudy } from "@/lib/study/store";
+import { getStudy } from "@/lib/study/store";
 import { DEFAULT_SHIFT_TYPES, nightRateFor, activeScheduleId, addDefaultShiftTypes, icsScope, applyPatternToStore, copyMonth, copyRange, defaultPatternStart, useScheduleData, useSchedules, monthSummaryToDate, shortRests, patternOverlapInStore, redoShifts, undoShifts, useShiftUndoState, buildShiftsIcs, buildTimesheetCsv, cancelledShiftDays, copyWeekToNext, exportableShiftDays, exportedAfter, monthSummary, planWeekCopy, restoreDays, shiftStore, subscribeShiftDay, takeShiftDay, useShifts, useShiftsReady, type DayEntry, type ShiftHours, type ShiftType, type WeekCopyPlan, isWorkType } from "@/lib/shifts";
 import { download } from "@/lib/downloadBlob";
 import { IS_TOUCH, TAP, modShortcut } from "@/lib/platform";
@@ -352,13 +352,12 @@ function ShiftsScreen({ notes }: { notes: Note[] }) {
   }
 
   // Godziny na budowach z kosztem robocizny (2.6): te same dane Nauki, co na karcie budowy.
-  const study = useStudy();
   async function exportSiteCsv() {
     const y = shownMonth.getFullYear();
     const m = shownMonth.getMonth();
     // H3.6: plik dla szefa — bez zleceń własnych (mapa zleceń dociągana dopiero tu, poza paczką Grafiku).
     const { getJobs } = await import("@/lib/study/jobsStore");
-    const csv = buildSiteTimesheetCsv({ shifts: data, sites: study.sites, journal: study.journal, year: y, month: m, exclude: new Set(getJobs().keys()) });
+    const csv = buildSiteTimesheetCsv({ shifts: data, sites: getStudy().sites, journal: getStudy().journal, year: y, month: m, exclude: new Set(getJobs().keys()) });
     download(csv, `godziny-na-budowach-${format(shownMonth, "yyyy-MM")}.csv`, "text/csv;charset=utf-8");
     toast.success("Pobrano godziny na budowach (.csv)", { description: "Z kosztem robocizny wg stawki z Grafiku." });
   }

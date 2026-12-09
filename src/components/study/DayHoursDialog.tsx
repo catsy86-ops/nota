@@ -12,7 +12,7 @@ import { localDayKey } from "@/lib/dayDone";
 import { dayKeyOf, workOn } from "@/lib/study/report";
 import { dayHours, parseHours } from "@/lib/study/siteHours";
 import { dayLabel } from "@/lib/study/journalView";
-import { setDayHours, useSiteDirectory, useStudy } from "@/lib/study/store";
+import { setDayHours, useSiteDirectory, useStudyJournal, useStudySites } from "@/lib/study/store";
 import { useEntryCheck } from "@/lib/study/entryCheckStore";
 import { presenceMinutes, recordKey } from "@/lib/study/entryCheck";
 import { cn } from "@/lib/utils";
@@ -48,7 +48,8 @@ export function DayHoursDialog({ day, label, siteId, onOpenChange }: {
 }
 
 function DayHoursBody({ day, label, siteId, onOpenChange }: { day: string; label?: string; siteId?: string; onOpenChange: (open: boolean) => void }) {
-  const study = useStudy();
+  const journal = useStudyJournal();
+  const sites = useStudySites();
   const dir = useSiteDirectory();
   const shifts = useShifts();
   const check = useEntryCheck();
@@ -59,8 +60,8 @@ function DayHoursBody({ day, label, siteId, onOpenChange }: { day: string; label
   const [extras, setExtras] = useState<string[]>(siteId ? [siteId] : []);
   const work = workOn(shifts, current);
   const split = useMemo(
-    () => dayHours(study.journal, study.sites, work?.minutes ?? 0, current, dayKeyOf),
-    [current, study.journal, study.sites, work?.minutes],
+    () => dayHours(journal, sites, work?.minutes ?? 0, current, dayKeyOf),
+    [current, journal, sites, work?.minutes],
   );
   const known = new Set(split.sites.map((s) => s.siteId));
   const rows = [

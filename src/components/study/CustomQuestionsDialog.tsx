@@ -10,7 +10,7 @@ import { ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
 import { pluralPl } from "@/lib/plural";
 import { TOPICS } from "@/lib/study/content";
 import { CUSTOM_ANSWER_MAX, CUSTOM_EXPLANATION_MAX, CUSTOM_TEXT_MAX, type CustomQuestion } from "@/lib/study/custom";
-import { addCustomQuestion, updateCustomQuestion, useStudy } from "@/lib/study/store";
+import { addCustomQuestion, updateCustomQuestion, useStudySlice } from "@/lib/study/store";
 import { ownTopicTitle } from "@/lib/study/custom";
 import { parseQuestionsMd } from "@/lib/study/questionsMd";
 import type { CustomPrefill } from "@/lib/study/customPrefill";
@@ -56,8 +56,8 @@ function draftError(d: Draft): string | null {
  * błędne, quiz sam miesza kolejność. Pytanie dostaje powtórki SM-2 jak materiał.
  */
 export function CustomQuestionsDialog({ open, onOpenChange, prefill }: { open: boolean; onOpenChange: (open: boolean) => void; /** Szkic z rozwiązanego problemu (§4.2); nowy obiekt = nowe wypełnienie. */ prefill?: CustomPrefill | null }) {
-  const study = useStudy();
-  const questions = study.custom.filter((e): e is CustomQuestion => e.kind === "question");
+  const custom = useStudySlice((s) => s.custom);
+  const questions = custom.filter((e): e is CustomQuestion => e.kind === "question");
   const [draft, setDraft] = useState<Draft>(() => EMPTY(TOPICS[0].id));
   const importRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
@@ -169,7 +169,7 @@ export function CustomQuestionsDialog({ open, onOpenChange, prefill }: { open: b
                 <li key={q.id} className="flex items-start gap-2 text-sm">
                   <span className="min-w-0 flex-1">
                     {q.question}
-                    <span className="block text-xs text-muted-foreground">{TOPICS.find((t) => t.id === q.topic)?.title ?? ownTopicTitle(study.custom, q.topic) ?? q.topic}</span>
+                    <span className="block text-xs text-muted-foreground">{TOPICS.find((t) => t.id === q.topic)?.title ?? ownTopicTitle(custom, q.topic) ?? q.topic}</span>
                   </span>
                   <Button variant="ghost" size="sm" aria-label={`Edytuj pytanie: ${q.question}`} onClick={() => startEdit(q)} className="coarse:h-11">
                     <Pencil className="size-4" aria-hidden />
