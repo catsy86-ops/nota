@@ -979,6 +979,22 @@ Sterta z notatkami 29,4 MB, po przejściu wszystkich działów 35,2 MB.
 - **Poprawka (tylko test).** Funkcja `copyRoom` pomija pliki `.tmp` i ponawia kopię do 5 razy przy ENOENT.
 - **Testy.** Plik 10 × z rzędu zielony.
 
+## Niestabilne testy e2e — T-2 i Q-1 (Fala 0 planu ostatecznego, 2026-12-10)
+
+- **Co.** Przyczyny porażek pod obciążeniem (kilka workerów) zamiast ponawiania na ślepo.
+- **T-2, dwa „Zapisz” w `reminders-agenda.spec.ts`.** Zamykany pasek nowej notatki (~250 ms) i dymek przypomnienia (~100 ms) zostają w drzewie na czas animacji wyjścia; pod obciążeniem dłużej. To błąd testu: aplikacja nie dubluje notatki przy podwójnym kliknięciu (`committedRef` w `AddNoteBar.commit`). Test czeka, aż stary przycisk zniknie.
+- **`debts-due.spec.ts`.** `page.goto` tuż po zapisie przeładowywał stronę, zanim IndexedDB skończyło: wpis znikał albo nawigacja kończyła się `net::ERR_ABORTED` (ostrzeżenie `beforeunload` w `OfflineStatus.tsx`). Druga przyczyna `ERR_ABORTED`: zamknięcie arkusza woła `history.back()` (`overlayHistory.ts`), które przychodzi już po starcie `goto`.
+- **Pomocniki w `e2e/helpers.ts`.** `waitForSaved` czeka na `data-save-state="clean"` na `<html>` (najpierw jedna klatka, żeby zapis z efektu zdążył się zacząć). `gotoWhenSaved` dodatkowo czeka, aż w `history.state` nie ma wpisu okna (`__overlay`). Przy nowym teście „zapis → `page.goto`” używaj `gotoWhenSaved`. Na razie podpięte tylko w `debts-due.spec.ts`.
+- **Zmiana w aplikacji (`src/lib/saveStatus.ts`).**
+  - `emit` ustawia `document.documentElement.dataset.saveState`: `clean`, `pending` (zapis w toku), `draft` (otwarty szkic) albo `error`. To ten sam stan co `hasUnsavedWork` (wspólne `unsavedReason`). Testy czytają go wprost, bez sztucznego `beforeunload`, który rozłączałby pokoje y-webrtc.
+  - Pusta transakcja „czy zapisane” powstaje w mikrozadaniu po słuchaczach `update`. Gdy baza otwiera się z opóźnieniem (Z-16.1B) albo po `resetForTests`, słuchacz statusu stoi przed słuchaczem y-indexeddb. Pusta transakcja utworzona wcześniej kończyła się przed prawdziwym zapisem, więc „Zapisano” było za wcześnie.
+- **Otwarte.**
+  - `view-change.spec.ts:92` zostawia `scrollY = 17` także przy wyborze z klawiatury, więc to nie klik Playwrighta. Do zbadania w aplikacji.
+  - Przy 3–4 workerach część pierwszych `goto` wisi na wszystkich zasobach po HTML-u. Te, które dochodzą, trwają ok. 21 s, czyli tyle, ile ponawianie połączenia TCP w Windows. Sam serwer `vite preview` odpowiada w ok. 10 ms i wytrzymuje 40 równoległych zapytań curl. To środowisko lokalne, zgodne z rozdziałem E0.1 (2026-11-26, antywirus); domyślna konfiguracja i CI mają 1 workera.
+  - `yjsStore.chunked.test.ts` („porcje maleją”) pada też bez tych zmian.
+- **Testy.** `src/lib/saveStatus.test.ts` (kolejność pustej transakcji, `data-save-state`). `debts-due.spec.ts` przy działającym serwerze i 3 workerach: 15/15. `reminders-agenda.spec.ts` przy 2 workerach: 4/4.
+- **Commity.** `520bcbfb`, `f0bad9c8` (2026-12-10) i następny z poprawkami po przeglądzie kodu.
+
 ## Jakość — testy z zaległej listy `docs/TESTING.md` (2026-12-09)
 
 - **Co.** Zamknięta lista „Characterization Backlog”: odwołania do plików i sprzątanie, migracja Nauki, powłoka.

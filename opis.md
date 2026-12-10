@@ -15,7 +15,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 | Powłoka, Ustawienia i telefon | [`docs/opis/powloka.md`](docs/opis/powloka.md) | 44 |
 | Wygląd i ruch | [`docs/opis/wyglad.md`](docs/opis/wyglad.md) | 67 |
 | Wspólne | [`docs/opis/wspolne.md`](docs/opis/wspolne.md) | 29 |
-| Jakość, architektura i testy | [`docs/opis/jakosc.md`](docs/opis/jakosc.md) | 81 |
+| Jakość, architektura i testy | [`docs/opis/jakosc.md`](docs/opis/jakosc.md) | 82 |
 
 ## Rozdziały
 
@@ -624,4 +624,5 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Jakość — niestabilne e2e przy kilku workerach: przyczyna poza aplikacją (E0.1, 2026-11-26)
 - Stabilność testu przekaźnika „S2.3 wiersz 4” (2026-12-04)
 - Jakość — testy z zaległej listy `docs/TESTING.md` (2026-12-09)
+- Niestabilne testy e2e — T-2 i Q-1 (Fala 0 planu ostatecznego, 2026-12-10)
 

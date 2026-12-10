@@ -746,6 +746,7 @@ Plan: `docs-zrobione/plan-ui-motywy-2026-10-27.md`. Faza 0 porządkuje, jak skó
 ### Commity
 
 - `5f6fe63` (2026-10-23) — fundamenty Fazy 0 (flagi, RPC dla Workerów, pomiary).
+- `304fcbba` (2026-12-10) — S-1: usunięte osiem flag, których kod nie czytał.
 
 ## Pobieranie plików — wspólny `downloadBlob` (Praca, Etap 0.6, 2026-10-24)
 

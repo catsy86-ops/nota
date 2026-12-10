@@ -135,21 +135,28 @@ export async function openJournalTool(page: Page, testId: string): Promise<void>
 }
 
 /**
- * Czeka, aż aplikacja nie ma niezapisanych zmian (`hasUnsavedWork` w `saveStatus.ts`). Sprawdza to samo,
- * co ostrzeżenie `beforeunload` w `OfflineStatus.tsx`: sztuczne zdarzenie, które aplikacja anuluje przy zapisie w toku.
- * Q-1 (2026-12-10): `page.goto` tuż po zapisie przeładowywał stronę, zanim IndexedDB skończyło — pod obciążeniem
- * wpis znikał albo przeglądarka przerywała nawigację (`net::ERR_ABORTED`).
+ * Czeka, aż aplikacja nie ma niezapisanych zmian: `data-save-state="clean"` na `<html>` (ustawia `saveStatus.ts`,
+ * ten sam stan co `hasUnsavedWork`). Q-1 (2026-12-10): `page.goto` tuż po zapisie przeładowywał stronę, zanim
+ * IndexedDB skończyło — pod obciążeniem wpis znikał albo nawigacja kończyła się `net::ERR_ABORTED` (ostrzeżenie
+ * `beforeunload`). Najpierw jedna klatka, żeby zapis wywołany przez efekt albo zamknięcie okna zdążył się zacząć.
  */
 export async function waitForSaved(page: Page): Promise<void> {
-  await expect.poll(() => page.evaluate(() => {
-    const e = new Event("beforeunload", { cancelable: true });
-    window.dispatchEvent(e);
-    return e.defaultPrevented;
-  }), { message: "zapis do IndexedDB w toku" }).toBe(false);
+  await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => setTimeout(r, 0))));
+  // Brak atrybutu = aplikacja jeszcze niczego nie zgłosiła (żadnego zapisu od startu) — też czysto.
+  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.saveState ?? "clean"), {
+    message: "stan zapisu (pending = zapis do IndexedDB w toku, draft = otwarty szkic, error = zapis się nie udał)",
+  }).toBe("clean");
 }
 
-/** `page.goto` dopiero po zakończonym zapisie (zob. `waitForSaved`). */
+/**
+ * `page.goto` dopiero po zakończonym zapisie (zob. `waitForSaved`) i po zdjęciu wpisu zamkniętego okna z historii.
+ * Zamknięcie arkusza woła `history.back()` (`overlayHistory.ts`); pod obciążeniem cofnięcie przychodzi już po
+ * starcie `goto` i przerywa go (`net::ERR_ABORTED`, Q-1 2026-12-10).
+ */
 export async function gotoWhenSaved(page: Page, url: string): Promise<void> {
   await waitForSaved(page);
+  await expect.poll(() => page.evaluate(() => (history.state as Record<string, unknown> | null)?.__overlay ?? null), {
+    message: "wpis okna w historii (cofnięcie po zamknięciu arkusza w toku)",
+  }).toBeNull();
   await page.goto(url);
 }

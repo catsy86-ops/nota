@@ -36,6 +36,8 @@ let savedTimer: ReturnType<typeof setTimeout> | null = null;
 
 function emit(next: SaveStatus) {
   state = next;
+  // Stan dla testów e2e (`waitForSaved`): czytany wprost, bez wywoływania `beforeunload` i jego skutków.
+  if (typeof document !== "undefined") document.documentElement.dataset.saveState = unsavedReason(next) ?? "clean";
   listeners.forEach((l) => l());
 }
 
@@ -52,9 +54,16 @@ export function useSaveStatus(): SaveStatus {
   return useSyncExternalStore(subscribeSaveStatus, getSaveStatus, getSaveStatus);
 }
 
+function unsavedReason(s: SaveStatus): "error" | "pending" | "draft" | null {
+  if (s.phase === "error") return "error";
+  if (s.pendingWrites > 0) return "pending";
+  if (s.dirtyDrafts > 0) return "draft";
+  return null;
+}
+
 /** Czy zamknięcie karty teraz mogłoby zgubić zmiany. */
 export function hasUnsavedWork(): boolean {
-  return state.pendingWrites > 0 || state.dirtyDrafts > 0 || state.phase === "error";
+  return unsavedReason(state) !== null;
 }
 
 /** Edytor zgłasza (lub cofa zgłoszenie), że ma zmiany niezatwierdzone do dokumentu. */
@@ -134,7 +143,10 @@ export function trackPersistence(doc: DocLike, getPersistence: () => Persistence
       logDiag("error", "yjs", "zapis do IndexedDB bez odpowiedzi — przerwano oczekiwanie");
       writeFinished(false);
     }, FLUSH_TIMEOUT_MS);
-    whenFlushed(persistence).then(
+    // Pusta transakcja dopiero w mikrozadaniu: gdy baza otwiera się później (Z-16.1B, `resetForTests`), ten
+    // słuchacz stoi przed słuchaczem y-indexeddb, a utworzona wcześniej pusta transakcja skończyłaby się przed
+    // prawdziwym zapisem — „Zapisano” za wcześnie. Po wszystkich słuchaczach `update` kolejność jest właściwa.
+    Promise.resolve().then(() => whenFlushed(persistence)).then(
       () => { if (settled) return; settled = true; clearTimeout(timer); writeFinished(true); },
       (err) => {
         if (settled) return;

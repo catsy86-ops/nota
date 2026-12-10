@@ -14,7 +14,7 @@ function fakeDoc() {
 function fakePersistence() {
   const txs: { oncomplete?: () => void; onerror?: () => void; onabort?: () => void; error?: Error }[] = [];
   const persistence = {
-    db: { transaction: () => { const tx = {}; txs.push(tx); return tx as IDBTransaction; } },
+    db: { transaction: () => { const tx = {}; txs.push(tx); return tx as unknown as IDBTransaction; } },
     whenSynced: Promise.resolve(),
   };
   return { persistence, txs };
@@ -23,6 +23,32 @@ function fakePersistence() {
 const tick = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
 
 describe("saveStatus", () => {
+  it("pusta transakcja powstaje po słuchaczach zarejestrowanych później (baza otwarta z opóźnieniem)", async () => {
+    const order: string[] = [];
+    const tx: { oncomplete?: () => void } = {};
+    const handlers: ((u: Uint8Array, origin: unknown) => void)[] = [];
+    const doc = { on: (_e: "update", fn: (u: Uint8Array, origin: unknown) => void) => { handlers.push(fn); } };
+    const persistence = {
+      db: { transaction: () => { order.push("pusta"); return tx as unknown as IDBTransaction; } },
+      whenSynced: Promise.resolve(),
+    };
+    trackPersistence(doc, () => persistence);
+    // Jak y-indexeddb podpięte po `trackPersistence`: zapis otwiera transakcję synchronicznie w słuchaczu.
+    doc.on("update", () => { order.push("zapis"); });
+    handlers.forEach((h) => h(new Uint8Array(), "local"));
+    await tick();
+    expect(order).toEqual(["zapis", "pusta"]);
+    tx.oncomplete?.();
+    await tick();
+  });
+
+  it("stan zapisu trafia na <html> jako data-save-state", async () => {
+    setDraftDirty("d1", true);
+    expect(document.documentElement.dataset.saveState).toBe("draft");
+    setDraftDirty("d1", false);
+    expect(document.documentElement.dataset.saveState).toBe("clean");
+  });
+
   beforeEach(() => vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] }));
   afterEach(() => { vi.useRealTimers(); setDraftDirty("d1", false); });
 
@@ -35,8 +61,9 @@ describe("saveStatus", () => {
     expect(getSaveStatus().phase).toBe("saving");
     expect(hasUnsavedWork()).toBe(true);
 
+    await tick();
     txs[0].oncomplete?.();
-    await Promise.resolve();
+    await tick();
     expect(getSaveStatus().phase).toBe("saved");
     expect(hasUnsavedWork()).toBe(false);
 
@@ -64,6 +91,7 @@ describe("saveStatus", () => {
     trackPersistence(doc, () => persistence);
 
     doc.change();
+    await tick();
     txs[0].error = new Error("QuotaExceededError");
     txs[0].onerror?.();
     await tick();
@@ -72,8 +100,9 @@ describe("saveStatus", () => {
 
     // Błąd jest lepki: późniejszy udany zapis go nie zdejmuje.
     doc.change();
+    await tick();
     txs[1].oncomplete?.();
-    await Promise.resolve();
+    await tick();
     expect(getSaveStatus().phase).toBe("error");
   });
 
