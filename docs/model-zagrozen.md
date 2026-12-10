@@ -14,6 +14,8 @@ Stan: 2026-11-29 (skarbiec po przeglądzie końcowym K7). Źródła: `docs-zrobi
 | Dane klientów i NIP-y (KSeF) | dokument, eksporty XML | wysoka (dane osobowe — RODO) | wysoka | średnia |
 | Obrazy i załączniki | `imageStore`, przekaźnik (bloby szyfrowane) | wysoka | średnia | średnia |
 | Pliki notatek prywatnych (K6.1–K6.3) | `imageStore` jako bloby `NV1`, przekaźnik i P2P do 2 MB, kopia JSON; klucze plików tylko w szyfrogramie notatki | bardzo wysoka (jawne: liczba plików notatki, rozmiar z dokładnością do 31 B, czas dodania) | wysoka | średnia (powyżej 2 MB tylko na jednym urządzeniu) |
+| Dane zdrowotne: kroki i tętno (C5.1, tylko APK) | `localStorage` tego urządzenia (`kaczy.health.v1`, klucz `sensitive`): poza Yjs, kopią JSON i raportem diagnostycznym; manifest APK tylko z odczytem kroków i tętna (`androidManifest.test.ts`) | wysoka (dane o zdrowiu, art. 9 RODO) | średnia | niska |
+| Zaszyfrowany eksport faktur (ADR-6) | plik u użytkownika: PBKDF2-SHA-256 600 000 + AES-256-GCM, AAD z formatem (`ksef/invoiceExport.ts`) | wysoka (dane nabywców) | wysoka | średnia |
 | Wycofane klucze skarbca (K2–K4) | dokument (`retired:*` opakowane bieżącym kluczem), kopia lokalna, kopia JSON; poprzednie nagłówki w `localStorage` | bardzo wysoka | wysoka | średnia |
 
 ## 2. Granice zaufania
@@ -79,12 +81,12 @@ Pilnuje tego `src/lib/htmlSinkGuard.test.ts`: lista dozwolonych jest pusta, wię
 - **Cofnięcie żetonu a pliki (przegląd K6.3, N-2):** ktoś z kodem synchronizacji może podstawić starszy żeton notatki tej samej epoki (AAD bez wersji treści). Dla tekstu to utrata edycji, dla pliku — trwała utrata CEK (blob zostaje nieczytelny). Obrona: kopia zapasowa; lokalny dziennik CEK do rozważenia.
 - **Pliki skarbca poza skarbcem:** pobrany plik i PDF otwarty w karcie przeglądarki nie podlegają blokadzie (karta jest zamykana przy blokadzie, plik w Pobranych zostaje).
 - **Liczniki prób i wygaszanie liczone na urządzeniu.** Liczniki prób hasła (główny i drugiego skarbca) są w `localStorage` tej przeglądarki; równoległe próby w kilku kartach się ścigają. Termin 90/180 dni liczy zegar urządzenia i jego `failed`, więc urządzenie ze spóźnionym zegarem może przywrócić z kopii lokalnej wpis wygaszony gdzie indziej.
-- **Kod synchronizacji ma ok. 59 bitów** (12 znaków z 31); nowe parowanie dostaje dłuższy kod (S2.2). Stałej soli w `relayKeys.ts` nie da się zmienić, bo identyfikator pokoju wynika z kodu.
+- **Kod krótki ma ok. 59 bitów** (12 znaków z 31) — tylko na życzenie i w starszych grupach; domyślny kod długi (28 znaków, D-W1) ma ok. 128,8 bitu. Przy krótkim kodzie PBKDF2 200 000 w `relayKeys.ts` daje ok. 2⁷⁷ operacji na zgadywanie offline. „Zmień kod” (Z-15.3) przenosi grupę na kod długi. Stałej soli w `relayKeys.ts` nie da się zmienić, bo identyfikator pokoju wynika z kodu.
 - **Operator przekaźnika może wstrzymywać wpisy** — wykrywalne dopiero przy kontakcie z drugim urządzeniem inną drogą.
 
 ## 7. Przegląd roczny (S6.4)
 
-**Ostatni przegląd: 2026-11-25** (plan bezpieczeństwa z 15.11, punkty S0–S6). Następny: listopad 2027 albo wcześniej, po większej zmianie (nowy serwer, nowe ujście danych, zmiana szyfrowania).
+**Ostatni przegląd: 2026-12-10** (Q-3 planu ostatecznego; poprzedni 2026-11-25, plan bezpieczeństwa z 15.11, punkty S0–S6). Następny: listopad 2027 albo wcześniej, po większej zmianie (nowy serwer, nowe ujście danych, zmiana szyfrowania).
 
 - [ ] Sekcje 1–6 tego pliku zgadzają się z kodem (granice zaufania, przepływ danych, znane ograniczenia).
 - [ ] Strażnik ujść HTML (`src/lib/htmlSinkGuard.test.ts`) ma tylko uzasadnione wyjątki. Polityka Trusted Types (`src/lib/trustedTypes.ts`) i CSP w `vercel.json`/`netlify.toml` nie mają nowych luzów.
@@ -94,6 +96,21 @@ Pilnuje tego `src/lib/htmlSinkGuard.test.ts`: lista dozwolonych jest pusta, wię
 - [ ] Serwery: klucze VAPID i `PUSH_TOKEN` tylko ze zmiennych, dzienniki 7 dni, monitor `/health` działa (`deploy/README.md`).
 - [ ] Parametry kryptografii (PBKDF2, długość kodu, klucze) są zgodne z bieżącymi zaleceniami OWASP.
 - [ ] Data przeglądu wyżej jest zaktualizowana.
+
+**Wynik przeglądu 2026-12-10 (Q-3 planu ostatecznego, po K6–K8, C5.1 i KSeF Etap 1):**
+
+- **Sekcje 1–6.** Dopisane aktywa: dane zdrowotne z Health Connect i zaszyfrowany eksport faktur. Opis długości kodu poprawiony: domyślny kod ma ok. 128,8 bitu, a 59 bitów ma tylko kod krótki.
+- **HTML, Trusted Types, CSP.** Strażnik ujść HTML ma pustą listę wyjątków. Od 2026-11-25 nie zmieniły się CSP (`vercel.json` = `netlify.toml`) ani polityka Trusted Types; jedyna zmiana w niej to usunięty `export`. Nazwa polityki `dompurify` zostaje, bo używa jej DOMPurify w Mermaid i jsPDF.
+- **Zależności.** `npm audit`: 0 podatności w aplikacji (z zależnościami deweloperskimi) i w `push-server`, `relay-server`, `signaling-server`; `ksef-server` ma tylko skrypty. Dependabot: 0 otwartych alertów i PR-ów.
+- **gitleaks.**
+  - Zadanie `secrets` w CI padało na każdym pushu od 2026-11-28. Przyczyna: celowo złe hasło „zle-haslo-123456” w `privateNotes.k4.test.ts`, które reguła `generic-api-key` brała za klucz.
+  - Dwa odciski są dopisane do `.gitleaksignore`. Pozostałe wyjątki to nadal fałszywe alarmy.
+  - Lokalnie gitleaks nie był uruchamiany (brak programu), więc potwierdzeniem będzie następny przebieg CI.
+- **Procedury.** Nazwy przycisków w `docs/reagowanie.md` istnieją w aplikacji. Kroki „wygeneruj nowy kod” wskazują teraz przycisk „Zmień kod” (Z-15.3). Ćwiczenia na sucho na telefonie nie było — zostaje do sesji z właścicielem.
+- **Serwery.** W produkcji serwer powiadomień nie wstaje bez `VAPID_*` w zmiennych; plik z kluczami jest tylko do pracy lokalnej. Retencja dzienników i monitor `/health` są opisane w `deploy/README.md`. Działania monitora nie da się sprawdzić, dopóki serwery nie są wdrożone.
+- **Kryptografia.**
+  - Skarbiec i eksport faktur: PBKDF2-SHA-256 z 600 000 iteracji, zgodnie z zaleceniem OWASP dla SHA-256.
+  - Klucze przekaźnika: 200 000 iteracji, ale wejściem jest losowy kod, nie hasło. Kod długi ma ok. 128,8 bitu, a krótki z tym kosztem daje ok. 2⁷⁷ operacji na zgadywanie offline.
 
 ## 8. Niesprawdzone
 

@@ -4,7 +4,7 @@ Procedury do punktu S6.1 z `docs-zrobione/plan-security-2026-11-15.md`. Zagroże
 
 ## Zgubiony albo skradziony telefon
 
-1. Na innym urządzeniu z tej samej grupy wygeneruj nowy kod synchronizacji (Ustawienia → Sync) i wpisz go na urządzeniach, które zostają. Zgubiony telefon zostaje ze starym kodem i nie dostaje nowych zmian. Przy włączonym przekaźniku stary pokój usuwa opcja „Odłącz i usuń z przekaźnika” w oknie „Odłączyć to urządzenie?”.
+1. Na innym urządzeniu z tej samej grupy użyj „Zmień kod” (Ustawienia → Sync) i wpisz nowy kod na urządzeniach, które zostają. Zgubiony telefon zostaje ze starym kodem i nie dostaje nowych zmian. Przy włączonym przekaźniku stary pokój usuwa opcja „Odłącz i usuń z przekaźnika” w oknie „Odłączyć to urządzenie?”.
 2. Jeśli na telefonie był odblokowany skarbiec albo zapisane hasło, zmień hasło skarbca (Ustawienia → Skarbiec → „Zmień hasło”).
 3. Jeśli telefon miał włączone powiadomienia z Twojego serwera, zmień `PUSH_TOKEN` na serwerze. Wtedy wpisz nowy token na urządzeniach, które zostają.
 4. Dane na samym telefonie chroni blokada ekranu i szyfrowanie systemu. Aplikacja nie potrafi ich skasować zdalnie.
@@ -13,7 +13,7 @@ Procedury do punktu S6.1 z `docs-zrobione/plan-security-2026-11-15.md`. Zagroże
 
 Kto zna kod, może dołączyć do grupy i czytać notatki.
 
-1. Wygeneruj nowy kod i wpisz go na wszystkich swoich urządzeniach (S2.1, `docs-zrobione/plan-wymiana-kodu.md`).
+1. Użyj „Zmień kod” w Ustawieniach → Sync i wpisz nowy kod na pozostałych urządzeniach. Nowy kod jest długi (ok. 128 bitów). Opis wymiany: `docs-zrobione/plan-wymiana-kodu.md`, Z-15.3.
 2. Usuń stary pokój z przekaźnika („Odłącz i usuń z przekaźnika” w oknie „Odłączyć to urządzenie?”).
 3. W „Kopia i dane → Zdarzenia bezpieczeństwa” sprawdź, czy nie było odrzuconych plików od innych urządzeń.
 
