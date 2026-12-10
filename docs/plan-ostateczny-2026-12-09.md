@@ -211,13 +211,26 @@ Wg zasady 2 kolejność wynika z tabeli częstych zmian i wagi pliku: `privateNo
 | Q-4 | Stryker po każdej zmianie kodu pieniędzy (G-1, P-3) zamiast raz na kwartał | Wynik mutacyjny trzyma się tylko z regularnym biegiem | `stryker.config.json` | [K] | S | P2 |
 | Q-5 | Przegląd 80 `eslint-disable`: każdy z powodem, zbędne usunąć | Reguły React Compilera mają działać, nie być wyłączane | `src/` | [K] | S | P3 |
 
+### 4.12 Prośby właściciela z 2026-12-10 (Notatki)
+
+**Stan w kodzie (sprawdzone 2026-12-10).**
+- „Cofnij” w dymku jest przy koszu, archiwum, kolorze i przypomnieniu (`useNoteActions.ts`, `toastWithUndo`) oraz przy usunięciu pozycji listy w pasku (`AddNoteBar.tsx`). Zmian w tekście otwartej notatki nie da się cofnąć przyciskiem — na komputerze działa tylko Ctrl+Z przeglądarki albo CodeMirrora, a historia wersji (`versionsStore`) jest schowana w menu.
+- Gotowe szablony (`QuickTemplates.tsx`) to Pomysł, Lista zadań, Spotkanie, Podróż i Przepis. Nie ma Zakupów ani innych list codziennych. Własne szablony ze zmiennymi `{{data}}`, `{{godzina}}` już są (`customTemplates.ts`, `templateVars.ts`).
+- W menu „/” jest „Dzisiejsza data” (`slashMenu.ts`, tylko `RRRR-MM-DD`). Nie ma godziny ani daty z godziną; nowa notatka nie pokazuje, kiedy powstała, dopóki nie otworzy się właściwości.
+
+| ID | Co | Dlaczego | Gdzie | Typ | Rozm. | Prio |
+|---|---|---|---|---|---|---|
+| NN-1 | **Cofnij / Ponów w edytorze notatki:** przyciski ↶ ↷ w pasku narzędzi edytora (też na telefonie, gdzie nie ma Ctrl+Z), działające w `textarea` i w CodeMirrorze; zmiany listy (odhaczenie, usunięcie pozycji) w tej samej historii. Do tego „Przywróć poprzednią wersję” na wierzchu, a nie tylko w menu | Na telefonie pomyłki w tekście nie da się cofnąć | `NoteEditor.tsx`, `useNoteEditSession.ts`, `CmEditor.tsx`, `AddNoteBar.tsx` | [K] | M | P1 |
+| NN-2 | **Szablony list codziennych:** Zakupy (lista z działami: warzywa, nabiał, chemia…), Lista do spakowania, Sprzątanie, Do zrobienia w domu, Prezenty, Lista leków. W menu szablonów i w „/”. Zakupy: odhaczone schodzą na dół, przycisk „Wyczyść kupione”, a lista zostaje do następnego razu | Najczęstsze listy nie mają gotowca | `QuickTemplates.tsx`, `slashMenu.ts` | [K] | S | P1 |
+| NN-3 | **Data i godzina w nowej notatce:** w menu „/” pozycje „Godzina” i „Data i godzina” (format z `lib/dateFormat.ts`, np. „10 gru 2026, 14:35”); w pasku nowej notatki przycisk 🕒 „Wstaw datę i godzinę”; opcja w Ustawieniach → Notatki: „Wstawiaj datę i godzinę na początku nowej notatki” (domyślnie wyłączona). Pod kaflem data utworzenia już jest — sprawdzić, czy widać ją na telefonie | Notatki z budowy i rozmów potrzebują znacznika czasu | `slashMenu.ts`, `AddNoteBar.tsx`, `dateFormat.ts`, Ustawienia | [K] | S | P1 |
+
 ## 5. Kolejność
 
 **Fala 0 — porządek i wydanie (kod, bez czekania, ok. 1 dzień):** S-1 (martwe przełączniki), S-2 (wydanie, treść do akceptacji), T-2 (dwa przyciski „Zapisz”), Q-1 (niestabilne testy), DA-1 (kopie wzorcowe). Pełne e2e i wypchnięcie po fali.
 
 **Fala 1 — jedna sesja na telefonie (właściciel, ok. 2 h):** S-3 + T-1 (APK i alarmy), P-1 (Praca), N-1 próba edytora, N-3, D-1, O-3, DA-3, O-4, G-3, W-3, S-4. Jedna lista kontrolna, wyniki wpisane do planów; z nich powstaje lista poprawek.
 
-**Fala 2 — kod o największym ryzyku (kod, 3–5 dni):** poprawki z Fali 1, potem G-1 i P-3 (testy pieniędzy), Q-3 (przegląd bezpieczeństwa), O-1 (podział `privateNotes.ts`), N-1 (edytor domyślny, jeśli próba wypadła dobrze). Każdy punkt jako osobny commit struktury i osobny commit zachowania.
+**Fala 2 — kod o największym ryzyku (kod, 3–5 dni):** poprawki z Fali 1, prośby z 4.12 (NN-1, NN-2, NN-3 — małe i widoczne, sprawdzone w tej samej sesji co poprawki), potem G-1 i P-3 (testy pieniędzy), Q-3 (przegląd bezpieczeństwa), O-1 (podział `privateNotes.ts`), N-1 (edytor domyślny, jeśli próba wypadła dobrze). Każdy punkt jako osobny commit struktury i osobny commit zachowania.
 
 **Fala 3 — porządek w miejscach częstych zmian i wygląd (kod, 3–4 dni):** N-2, DA-2, W-1, WS-1, O-2, Q-2, G-2.
 
