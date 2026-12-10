@@ -185,8 +185,6 @@ function premiumRules(data: ShiftData): PremiumRules {
   return { scheduled, inLieu, sundayFrom: data.sundayFrom, nightFrom: data.nightFrom };
 }
 
-const DEFAULT_RULES: PremiumRules = { scheduled: new Set(), inLieu: new Set(), sundayFrom: 6, nightFrom: 22 };
-
 /**
  * Minuty odcinka z dodatkiem 100% (art. 151¹ § 1 pkt 1 KP): w porze nocnej
  * (`nightFrom`, 8 h) zawsze; w niedzielę i w święto — gdy wg grafiku to dzień wolny,
@@ -194,7 +192,7 @@ const DEFAULT_RULES: PremiumRules = { scheduled: new Set(), inLieu: new Set(), s
  * za pracę w niedzielę lub święto. Doba takiego dnia biegnie od godziny
  * `sundayFrom` (art. 151¹⁰ KP: domyślnie 6:00 do 6:00 następnego dnia).
  */
-function premium100Minutes({ from, to }: Pick<OvertimeSpan, "from" | "to">, days: PremiumRules = DEFAULT_RULES): number {
+function premium100Minutes({ from, to }: Pick<OvertimeSpan, "from" | "to">, days: PremiumRules): number {
   let total = 0;
   for (let t = from; t < to; t += 60_000) {
     const d = new Date(t);
@@ -254,7 +252,6 @@ interface MonthCore {
   /** Dodatek dobowy: 100% za godziny w porze nocnej, niedzielę i święto, 50% za resztę. */
   premium100: number;
   premium50: number;
-  dailyPremium: number;
 }
 
 const monthPrefix = (year: number, month: number) => `${year}-${String(month + 1).padStart(2, "0")}-`;
@@ -262,7 +259,7 @@ const monthPrefix = (year: number, month: number) => `${year}-${String(month + 1
 function monthCore(data: ShiftData, year: number, month: number, otSpans: OvertimeSpan[], days: PremiumRules): MonthCore {
   const prefix = monthPrefix(year, month);
   const typesById = new Map(data.types.map((t) => [t.id, t]));
-  const c: MonthCore = { minutes: 0, night: 0, base: 0, daysWorked: 0, absenceDays: 0, normMinutes: 0, overtimeNormMinutes: 0, totals: new Map(), dailyOvertime: 0, daily100: 0, premium100: 0, premium50: 0, dailyPremium: 0 };
+  const c: MonthCore = { minutes: 0, night: 0, base: 0, daysWorked: 0, absenceDays: 0, normMinutes: 0, overtimeNormMinutes: 0, totals: new Map(), dailyOvertime: 0, daily100: 0, premium100: 0, premium50: 0 };
   let absenceMinutes = 0;
 
   for (const [key, entry] of Object.entries(data.days)) {
@@ -304,7 +301,6 @@ function monthCore(data: ShiftData, year: number, month: number, otSpans: Overti
     c.daily100 += full;
     c.premium100 += (span.rate / 60) * full;
     c.premium50 += (span.rate / 60) * (all - full) * 0.5;
-    c.dailyPremium += (span.rate / 60) * (full + (all - full) * 0.5);
   }
   return c;
 }
