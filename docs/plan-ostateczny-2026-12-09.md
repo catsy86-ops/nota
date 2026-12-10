@@ -176,7 +176,7 @@ Wg zasady 2 kolejność wynika z tabeli częstych zmian i wagi pliku: `privateNo
 | ID | Co | Dlaczego | Gdzie | Typ | Rozm. | Prio |
 |---|---|---|---|---|---|---|
 | S-1 | **Zrobione 2026-12-10.** Usunąć osiem przełączników, których kod nie czyta (§3.1), i zdanie „część z nich jeszcze niczego nie zmienia”. Zostają `cmEditor` (do N-1), `labelOcr`, `workTrials`. Zgodność: `cleanFeatureFlags` odrzuca nieznane klucze, starsza wersja dostaje brakujące jako wyłączone — wpis w `docs/dane-wersje.md` | Zasada 10; przełącznik bez skutku myli | `featureFlags.ts`, `FeatureFlagsSettings.tsx`, `featureFlags.test.ts` | [K] | S | P0 |
-| S-2 | Wydanie 2026.12.09: `APP_VERSION` i „Co nowego” (treść do akceptacji właściciela) | §3.4 | `src/content/changelog.ts` | [K] + [D] | S | P0 |
+| S-2 | **Zrobione 2026-12-10 (wersja 2026.12.10, treść czeka na akceptację).** Wydanie 2026.12.09: `APP_VERSION` i „Co nowego” (treść do akceptacji właściciela) | §3.4 | `src/content/changelog.ts` | [K] + [D] | S | P0 |
 | S-3 | APK: instalacja `notki-2255`, §5 i §5a, ikona, zamknięcie §7 | Pierwsze wydanie natywne | `docs/plan-apk-2026-12-04.md` | [W] | M | P0 |
 | S-4 | Pomiar pamięci pod `<Activity>` (3.5) na telefonie | Decyzja, czy trzymać więcej działów w pamięci | `docs/opis/jakosc.md` | [W] | S | P2 |
 | S-5 | iOS: S3.1 z `docs/TESTING.md` (Safari, PWA na ekranie głównym) | WebKit sprawdzony tylko w emulacji | — | [W] | S | P2 |

@@ -2,7 +2,7 @@
  * „Co nowego” (U-4, plan Ustawień 4.2). Ręcznie pisane zdania dla użytkownika, nie commity.
  * Nowe wydanie: dopisz wpis na górze i podbij `APP_VERSION`. Dymek pokazuje najwyżej 5 punktów.
  */
-export const APP_VERSION = "2026.12.06";
+export const APP_VERSION = "2026.12.10";
 
 interface ChangelogEntry {
   version: string;
@@ -10,6 +10,16 @@ interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "2026.12.10",
+    items: [
+      "Ustawienia: „Otwieraj na” — start w Notatkach, Dziś, Pracy albo w ostatnim dziale.",
+      "Praca: „+” bierze budowę z ekranu Budowa, przytrzymanie „+” to wpis głosem, a „Jak ostatnio” podpowiada materiał z ostatniego wpisu.",
+      "Praca: PDF-y działają bez sieci, błąd zdjęcia mówi, co poszło nie tak, i ma „Ponów”.",
+      "Kopia: pliki do 100 MB z najnowszymi zdjęciami najpierw i opcja kopii bez podpisów klientów.",
+      "Notatki: osadzenie ![[…]] widać w edytorze z podglądem, aliasy przechodzą przez eksport i import ZIP, a wyszukiwanie jest szybsze przy tysiącach notatek.",
+    ],
+  },
   {
     version: "2026.12.06",
     items: [
