@@ -56,12 +56,17 @@ test("galeria notatki: „Opisz na zdjęciu” dodaje opisaną kopię, oryginał
   await card(page, "Zdjęcie").getByRole("button", { name: "Zapisz", exact: true }).click();
   await page.keyboard.press("Escape");
 
-  // Podgląd (Spacja na kaflu), klik w obraz otwiera galerię.
-  await page.locator("body").click({ position: { x: 1200, y: 860 } });
-  await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("Space");
-  // W czytniku (dialog); ten sam obraz na kaflu pod spodem też jest przyciskiem.
+  // Podgląd (Spacja na kaflu), klik w obraz otwiera galerię. Fokus na kaflu jak w innych testach (Home);
+  // dawny klik w punkt ekranu + strzałka bywał bez fokusa, gdy edytor jeszcze się zamykał.
   const reader = page.getByRole("dialog", { name: "Zdjęcie" });
+  await expect(card(page, "Zdjęcie").getByRole("textbox", { name: "Tytuł" })).toHaveCount(0);
+  await expect(async () => {
+    await page.locator("body").click({ position: { x: 5, y: 5 } });
+    await page.keyboard.press("Home");
+    await page.keyboard.press(" ");
+    await expect(reader).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 15000 });
+  // W czytniku (dialog); ten sam obraz na kaflu pod spodem też jest przyciskiem.
   await reader.getByRole("button", { name: /Powiększ obraz 1 z 1/ }).click();
   await page.getByRole("button", { name: "Opisz na zdjęciu" }).click();
   const canvas = page.locator("canvas").last();

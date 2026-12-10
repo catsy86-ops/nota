@@ -51,6 +51,8 @@ test("czytnik: okruszki, lista podstron i przejście do dziecka", async ({ page 
 });
 
 test("wybór notatki nadrzędnej nie pozwala na cykl", async ({ page }) => {
+  // Notatki z ziarna wczytują się po starcie — bez tego czytnik bywał otwarty, zanim „Sierota” trafiła do listy wyboru.
+  for (const id of ["a", "b", "c"]) await expect(page.locator(`[data-note-id-wrap="${id}"]`)).toBeVisible();
   await page.locator("body").click({ position: { x: 5, y: 5 } });
   await page.keyboard.press("Home");
   await page.keyboard.press(" ");
