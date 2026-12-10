@@ -914,7 +914,7 @@ Dział opisany w jednym miejscu. Refaktor `Index.tsx` i `NoteCard.tsx` (etapy 4 
 - **Jak działa.** Efekt w sesji porównuje `{ content, checklist }` z ostatnią migawką i zapisuje poprzedni stan. Pisanie skleja się w jeden krok, dopóki przerwa jest krótsza niż `TEXT_GROUP_MS` (1 s). Zmiana listy (inna referencja tablicy) jest zawsze osobnym krokiem. Stos ma najwyżej `HISTORY_LIMIT` (100) kroków, a nowa zmiana kasuje „Ponów”. Przywrócony stan od razu staje się „ostatnią migawką”, więc efekt nie zapisuje go jako nowej zmiany. `begin()` czyści historię przy każdym otwarciu edycji. Kursor po kroku liczy się z różnicy starej i nowej treści (wspólny początek i koniec) — bez tego podmiana `value` przez Reacta stawiałaby go na końcu. Gdy pole ma własną historię (CM), efekt nic nie zapisuje. W edytorze CodeMirror (flaga `cmEditor`) przyciski wołają historię silnika: z Yjs `Y.UndoManager` cofa tylko własne zmiany, nie tekst z innego urządzenia, a bez Yjs działa historia CM. Etykiety nie zawierają słowa „Cofnij”, bo testy e2e szukają przycisku toastu po podciągu „Cofnij”.
 - **Ograniczenia.** W edytorze CodeMirror przyciski cofają tylko tekst, bez zmian listy, i są zawsze aktywne. W zwykłym edytorze tekst wmieszany z innego urządzenia (`useLiveNoteText`) też jest krokiem historii, więc cofnięcie może go zdjąć ze szkicu. Historia żyje tylko w trakcie jednej edycji, a po zamknięciu zostaje historia wersji w menu. Pasek nowej notatki (kompozytor) dalej ma natywne Ctrl+Z przeglądarki. „Poprzednia wersja” przywraca tylko treść (tytuł zostaje); pełne okno z porównaniem jest dalej w menu „Historia wersji”.
 - **Testy.** `src/lib/editHistory.test.ts`; e2e `e2e/notes-undo-lists-stamp.spec.ts` (testy „Wycofaj zmianę” i „Poprzednia wersja”).
-- **Commit.** — (2026-12-10).
+- **Commit.** `a2fdbf48` (2026-12-10).
 
 ## Notatki — szablony list codziennych (NN-2, 2026-12-10)
 
@@ -923,7 +923,7 @@ Dział opisany w jednym miejscu. Refaktor `Index.tsx` i `NoteCard.tsx` (etapy 4 
 - **Jak działa.** Dział to pozycja główna listy, a produkty są pod nim podzadaniami (`indent: 1`). Odhaczenie działu odhacza jego produkty (`toggleChecklistItem`). Odhaczone schodzą do „ukończonych” na dole, a „Usuń ukończone” (z „Cofnij”) czyści kupione — notatka zostaje na następny raz. W „/” dział to `### nazwa`, a pozycje to `- [ ] …`. Wstawka zaczyna się od nowej linii.
 - **Ograniczenia.** Pozycje to przykłady do podmiany. Nie ma osobnego stanu „kupione do następnych zakupów” — użyj „Usuń ukończone” albo odznacz pozycje.
 - **Testy.** `src/lib/listTemplates.test.ts`, `src/lib/slashMenu.test.ts` („lista zakupów…”); e2e `e2e/notes-undo-lists-stamp.spec.ts` („Listy” → „Zakupy”).
-- **Commit.** — (2026-12-10).
+- **Commit.** `a2fdbf48` (2026-12-10).
 
 ## Notatki — data i godzina w nowej notatce (NN-3, 2026-12-10)
 
@@ -932,4 +932,4 @@ Dział opisany w jednym miejscu. Refaktor `Index.tsx` i `NoteCard.tsx` (etapy 4 
 - **Jak działa.** Znacznik bierze `openedAt` — tę samą chwilę, którą pasek pokazuje jako „Data i czas”. Treść notatki to `znacznik\n\ntreść`, a pusta treść to sam znacznik. Napis „Data i czas” w pasku używa teraz `dateTimePl`, więc `AddNoteBar` nie importuje już `date-fns`.
 - **Ograniczenia.** Opcja działa przy zapisie z paska nowej notatki, nie przy szablonach ani notatce prywatnej (ta zapisuje się na bieżąco do skarbca). `stampNewNote` to nowe pole w `kaczy.viewPrefs.v1`. Starsza wersja zachowuje je przy zapisie (`{ ...get() }`) i ignoruje. Kopia ustawień przenosi je jak resztę klucza.
 - **Testy.** `src/lib/dateFormat.test.ts`, `src/lib/slashMenu.test.ts` („godzina i data z godziną…”); e2e `e2e/notes-undo-lists-stamp.spec.ts`, `e2e/composer-datetime.spec.ts`.
-- **Commit.** — (2026-12-10).
+- **Commit.** `a2fdbf48` (2026-12-10).
