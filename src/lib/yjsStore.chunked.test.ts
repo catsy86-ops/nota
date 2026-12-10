@@ -123,6 +123,9 @@ describe("replaceAllChunked (Z-16.2)", () => {
     // Próg 1/2, nie 1/3: w pełnym `vitest run` (równoległe pliki) pomiar czasu pierwszej porcji też bywa zawyżony
     // i mediana wychodziła tuż nad 1/3 (TODO 29.11). Przy kosztownym obserwatorze spadek jest kilkukrotny, więc 1/2 dalej to sprawdza.
     expect(later[Math.floor(later.length / 2)]).toBeLessThan(first / 2);
+    // Porcja dobierana z kosztu jednej notatki (Q-1, 2026-12-10): przy 2 ms na notatkę i budżecie 20 ms żadna
+    // późniejsza porcja nie ma kilkudziesięciu notatek (dawny próg 1 ms wstawiania dawał do ~120 i ~250 ms).
+    expect(later[later.length - 1]).toBeLessThanOrEqual(20);
     expect(ids()).toEqual(backup.map((n) => n.id).sort());
   });
 });

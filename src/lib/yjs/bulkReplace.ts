@@ -59,7 +59,12 @@ export function createBulkReplaceApi(ctx: StoreCtx) {
     const keepNotes = new Set(notes.map((n) => n.id));
     const defs = cleanPropDefs(propDefs);
     const aborted = () => { if (opts.signal?.aborted) throw new DOMException("Przerwano przywracanie", "AbortError"); };
-    let insertBudget = budget / 3;
+    // Pierwsza porcja zgaduje po czasie wstawiania (koszt zamknięcia transakcji jeszcze nieznany); kolejne biorą tyle
+    // notatek, ile mieści budżet przy zmierzonym koszcie jednej — razem z zamknięciem transakcji i obserwatorami.
+    // Dawny dolny próg „1 ms wstawiania” przy kosztownym obserwatorze dawał na szybkiej maszynie porcje po ~120
+    // notatek i ~250 ms (Q-1, 2026-12-10).
+    const insertBudget = budget / 3;
+    let maxCount = Infinity;
     let i = 0;
     let first = true;
     bulkWrites++;
@@ -67,6 +72,7 @@ export function createBulkReplaceApi(ctx: StoreCtx) {
       do {
         aborted();
         const t0 = performance.now();
+        const start = i;
         doc.transact(() => {
           if (first) {
             // Foldery, etykiety i pola dokładane od razu: wstawiane notatki mają do czego wskazywać.
@@ -74,14 +80,16 @@ export function createBulkReplaceApi(ctx: StoreCtx) {
             for (const label of labels) labelsMap.set(label, true);
             for (const def of defs) propDefsMap.set(def.id, yPropDefFromPlain(def));
           }
-          while (i < notes.length) {
+          const end = Math.min(notes.length, i + maxCount);
+          while (i < end) {
             notesMap.set(notes[i].id, yNoteFromPlain(notes[i]));
             i++;
-            if (performance.now() - t0 > insertBudget) break;
+            if (performance.now() - t0 > (first ? insertBudget : budget)) break;
           }
         });
         const spent = performance.now() - t0;
-        insertBudget = Math.min(budget, Math.max(budget > 0 ? 1 : 0, insertBudget * budget / Math.max(spent, 0.1)));
+        const count = i - start;
+        maxCount = Math.max(1, Math.floor(budget * count / Math.max(spent, 0.1)));
         first = false;
         opts.onProgress?.(i, notes.length);
         if (i < notes.length) await yieldToMain();
