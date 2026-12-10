@@ -7,17 +7,23 @@ test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 1000 });
 });
 
+// T-2 (2026-12-10): zamykany pasek (~250 ms) i dymek przypomnienia (~100 ms) zostają w drzewie na czas
+// animacji wyjścia, a pod obciążeniem dłużej — stąd dwa „Zapisz” naraz. Czekamy, aż stary przycisk zniknie.
+// Podwójny klik w zamykany pasek nie dubluje notatki (`committedRef` w `AddNoteBar.commit`).
 async function withReminder(page: import("@playwright/test").Page, title: string, day: string) {
+  const save = page.getByRole("button", { name: "Zapisz", exact: true });
   await page.getByText("Zapisz notatkę...").click();
   await page.getByPlaceholder("Tytuł").fill(title);
-  await page.getByRole("button", { name: "Zapisz", exact: true }).click();
+  await save.click();
+  await expect(save).toHaveCount(0);
   const card = page.locator("[data-note-id-wrap]", { hasText: title });
   await card.hover();
   await card.getByRole("button", { name: "Przypomnienie" }).click();
   // react-day-picker 9: gridcell to komórka, dzień to przycisk z pełną datą w nazwie.
   await page.locator("[role=gridcell]:not([data-outside]) button", { hasText: new RegExp(`^${day}$`) }).first().click();
   await page.locator('input[type="time"]').fill("18:00");
-  await page.getByRole("button", { name: "Zapisz", exact: true }).click();
+  await save.click();
+  await expect(save).toHaveCount(0);
 }
 
 test("przypomnienia to agenda: grupy po terminie, bez przełącznika sortowania @smoke", async ({ page }) => {

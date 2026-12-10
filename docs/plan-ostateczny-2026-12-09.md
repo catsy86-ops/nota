@@ -114,7 +114,7 @@ Wg zasady 2 kolejność wynika z tabeli częstych zmian i wagi pliku: `privateNo
 | ID | Co | Dlaczego | Gdzie | Typ | Rozm. | Prio |
 |---|---|---|---|---|---|---|
 | T-1 | Próba A1 na telefonie z APK `notki-2255` (plan APK §5a): alarm przy zamkniętej aplikacji, po restarcie telefonu, w trybie oszczędzania baterii | Bez niej przypomnienia w APK są niesprawdzone | `docs/plan-apk-2026-12-04.md` | [W] | S | P0 |
-| T-2 | Ustalić przyczynę dwóch przycisków „Zapisz” w `reminders-agenda.spec.ts` przy kilku procesach: błąd aplikacji (podwójny render paska) czy testu | Niestabilny test może ukrywać prawdziwy błąd | `e2e/reminders-agenda.spec.ts`, pasek nowej notatki | [K] | S | P1 |
+| T-2 | **Zrobione 2026-12-10: błąd testu** — pasek i dymek zostają w drzewie na czas animacji wyjścia (~250 i ~100 ms), aplikacja nie dubluje notatki (`committedRef`); test czeka na zniknięcie przycisku. Ustalić przyczynę dwóch przycisków „Zapisz” w `reminders-agenda.spec.ts` przy kilku procesach: błąd aplikacji (podwójny render paska) czy testu | Niestabilny test może ukrywać prawdziwy błąd | `e2e/reminders-agenda.spec.ts`, pasek nowej notatki | [K] | S | P1 |
 | T-3 | Tor B (push z serwera) i zawężenie `connect-src` w CSP | Zależy od hostingu (SE-1) | `push-server/`, `docs/plan-powiadomienia-2026-12-04.md` | [D] | L | P3 |
 
 ### 4.4 Kalendarz i Grafik (`docs/opis/kalendarz-grafik.md`, 13 rozdziałów)

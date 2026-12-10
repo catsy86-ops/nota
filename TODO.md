@@ -14,7 +14,7 @@ Otwarte pytania i zadania odłożone na później. Źródło: plan Praca (`docs-
 - **Miejsce na dysku C.** 2026-12-09: wolne 24 GB z 465 GB (było ok. 1,6 GB). Przy spadku poniżej kilku GB mogą padać testy (awaria workera vitest).
 - **`aria-live` w Grafiku.** Scalony w jeden region. Do sprawdzenia w czytniku ekranu.
 - **Test wydajności wyszukiwania** (`searchNotes.test.ts`, 50 ms) bywa niestabilny pod obciążeniem zestawu.
-- **Test `reminders-agenda.spec.ts` (@smoke)** pada przy równoległym uruchamianiu (2–4 workery): po zapisie z paska nowej notatki zostają dwa przyciski „Zapisz” (strict mode) albo `page.goto` przekracza czas. Sprawdzone 2026-11-12 także na commicie sprzed zmian siatki (fa58e35b) — to nie regresja; w izolacji przechodzi.
+- **`page.goto` przy 4 workerach** — 2026-12-10 `PW_WORKERS=4` dał 12/12 przekroczeń czasu w `goto` (jedna instancja `vite preview`); przy 2 workerach przechodzi. Dwa „Zapisz” w `reminders-agenda.spec.ts` wyjaśnione i naprawione (T-2: animacje wyjścia paska i dymka, test czeka na zniknięcie).
 
 ## Plan rozwoju i dopracowania (2026-11-03) — szczegóły w `docs-zrobione/Plan-nowy.md`
 
