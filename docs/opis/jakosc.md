@@ -938,7 +938,7 @@ Co sprawdzają nowe testy:
 
 **Testy.** 432 testy w `src/lib/ksef` i `src/lib/shifts`, zielone.
 
-**Commit.** — (2026-12-10).
+**Commit.** `bbded1f1` (struktura), `697cf920` (testy), 2026-12-10.
 
 ## Wydajność — pomiar trzymania działów w `<Activity>` (Plan-nowy 3.5, 2026-12-02)
 
