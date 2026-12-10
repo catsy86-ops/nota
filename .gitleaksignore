@@ -1,5 +1,6 @@
 # S5.4: sprawdzone fałszywe alarmy gitleaks (odcisk = commit:plik:reguła:linia). Każdy dopisek z powodem w opisie commita.
-# Wzorce regex w strażniku tokenów, aria-keyshortcuts, wektor testowy RFC 6455, znacznik e2e, publiczny klucz VAPID z przykładów web-push.
+# Wzorce regex w strażniku tokenów, aria-keyshortcuts, wektor testowy RFC 6455, znacznik e2e, publiczny klucz VAPID z przykładów web-push,
+# celowo złe hasło „zle-haslo-…” w testach odzysku skarbca (K4).
 372d6fdd05a1e406a27309cc52bc98e567715580:relay-server/server.test.js:generic-api-key:54
 5aa530e00189215caab159c2be7336fad444d014:src/components/calendar/DayTimeline.tsx:generic-api-key:60
 6194933b040df67d9ff77374e0465eaa1107180a:src/test/designTokens.test.ts:generic-api-key:32
@@ -11,3 +12,5 @@ a26307a074e0c15c79119067ab6d931aaeabc6c0:src/test/designTokens.test.ts:generic-a
 a656bc7cd0a80dea1391f4e3e619417b75fd6a09:src/lib/push/client.test.ts:generic-api-key:6
 ae499a5dbe50941aa4393f6f45a42bfa083b3483:src/components/calendar/DayPanel.tsx:generic-api-key:81
 d1fdab3d9aa04f227c4fd20026fa5c207aa66c33:src/test/designTokens.test.ts:generic-api-key:29
+6287e64702b90ebe486218a743a251313897deeb:src/lib/privateNotes.k4.test.ts:generic-api-key:75
+6287e64702b90ebe486218a743a251313897deeb:src/lib/privateNotes.k4.test.ts:generic-api-key:122
