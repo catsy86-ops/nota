@@ -135,7 +135,7 @@ export const NoteCard = memo(function NoteCard({ note, index, dragAttributes, dr
   // autosave i sesja Yjs — rozwinięcie nie zmienia ścieżki zapisu.
   function renderEditor(full: boolean) {
     return (
-      <NoteEditor full={full} note={note} session={session} spellcheck={prefs.spellcheck} editorScrolled={editorScrolled} knownTitles={knownTitles} onWikiClick={onWikiClick} onUpdate={onUpdate} onPaste={handleEditPaste} onFileDragOver={handleEditDragOver} onFileDrop={handleEditDrop} />
+      <NoteEditor full={full} note={note} session={session} spellcheck={prefs.spellcheck} editorScrolled={editorScrolled} knownTitles={knownTitles} onWikiClick={onWikiClick} onUpdate={onUpdate} onPaste={handleEditPaste} onFileDragOver={handleEditDragOver} onFileDrop={handleEditDrop} versions={note.locked ? undefined : noteVersions} />
     );
   }
 

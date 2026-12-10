@@ -1,5 +1,5 @@
 import { RecoveredBanner } from "@/components/vault/RecoveredBanner";
-import { Bell, Eye, EyeOff, Expand, ListChecks, Minimize2, Scissors, Type, X } from "lucide-react";
+import { Bell, Eye, EyeOff, Expand, History, ListChecks, Minimize2, Redo2, Scissors, Type, Undo2, X } from "lucide-react";
 import type { Note } from "@/hooks/useNotes";
 import type { NoteEditSession } from "@/hooks/useNoteEditSession";
 import { cn } from "@/lib/utils";
@@ -15,6 +15,8 @@ import { IconButton } from "@/components/ui/icon-button";
 import { findDateInText } from "@/lib/dateInText";
 import { formatReminderShort } from "@/lib/reminderTime";
 import { toastWithUndo } from "@/lib/undoToast";
+import { dateTimePl } from "@/lib/dateFormat";
+import type { NoteVersion } from "@/lib/versionsStore";
 
 /** Pasek „Znajdź i zamień” (Ctrl+F/H) ładowany przy pierwszym użyciu. */
 const FindReplaceBar = lazy(() => import("./FindReplaceBar").then((m) => ({ default: m.FindReplaceBar })));
@@ -41,6 +43,7 @@ export function NoteEditor({
   onPaste,
   onFileDragOver,
   onFileDrop,
+  versions,
 }: {
   full: boolean;
   note: Note;
@@ -55,6 +58,8 @@ export function NoteEditor({
   /** Pliki przeciągnięte na edytor (plan 2.6) — przechwytywane, zanim dojdą do pola tekstu. */
   onFileDragOver?: (e: React.DragEvent<Element>) => void;
   onFileDrop?: (e: React.DragEvent<Element>) => void;
+  /** Zapisane wersje notatki, od najnowszej — „Poprzednia wersja” na pasku (NN-1). */
+  versions?: NoteVersion[];
 }) {
   const {
     editTitle, setEditTitle,
@@ -71,9 +76,13 @@ export function NoteEditor({
     handleEditKeyDown,
     handleFormatInsert,
     handleExtractSelection,
+    undo, redo, canUndo, canRedo,
     commitDraft,
     handleSave,
   } = session;
+
+  // NN-1: najnowsza wersja inna niż szkic — zwykle treść sprzed tej edycji. Przywrócenie idzie przez `writeContent`, więc „Wycofaj zmianę” je cofa.
+  const prevVersion = versions?.find((v) => v.content !== editContent);
 
   // Pełny ekran z listą: lista zaraz pod treścią i to ona wypełnia okno —
   // inaczej pusta treść zajmowała ekran, a pozycje lądowały na dole.
@@ -157,6 +166,27 @@ export function NoteEditor({
       <TitleField spellCheck={spellcheck} autoFocus value={editTitle} onChange={setEditTitle} onEnter={() => { if (textareaRef.current) textareaRef.current.focus(); else setBodyFocusPending(true); }} className={cn("w-full bg-transparent font-display font-semibold text-foreground outline-hidden", full && "text-2xl pr-8 coarse:pr-12")} placeholder="Tytuł" />
       {findOpen && <Suspense fallback={null}><FindReplaceBar value={editContent} onChange={writeContent} textareaRef={textareaRef} onClose={() => setFindOpen(false)} /></Suspense>}
       <div className="flex items-center gap-1">
+        {/* NN-1: na telefonie nie ma Ctrl+Z — cofanie tekstu i zmian listy pod palcem. */}
+        <IconButton size="sm" onClick={undo} disabled={!canUndo} title="Wycofaj zmianę (Ctrl+Z)" aria-label="Wycofaj zmianę">
+          <Undo2 className="size-3.5" />
+        </IconButton>
+        <IconButton size="sm" onClick={redo} disabled={!canRedo} title="Ponów zmianę (Ctrl+Shift+Z)" aria-label="Ponów zmianę">
+          <Redo2 className="size-3.5" />
+        </IconButton>
+        {prevVersion && (
+          <IconButton
+            size="sm"
+            onClick={() => {
+              const before = editContent;
+              if (!writeContent(prevVersion.content)) return;
+              toastWithUndo(`Przywrócono treść z ${dateTimePl(prevVersion.timestamp)}`, () => writeContent(before));
+            }}
+            title={`Przywróć poprzednią wersję (${dateTimePl(prevVersion.timestamp)})`}
+            aria-label="Poprzednia wersja"
+          >
+            <History className="size-3.5" />
+          </IconButton>
+        )}
         <FormatToolbar onInsert={handleFormatInsert} nowrap={!full} />
         <IconButton
           size="sm"

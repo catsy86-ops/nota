@@ -18,3 +18,17 @@ export const dateDm = (at: number | Date): string => {
 
 /** Klucz dnia „2026-12-09” → „09.12.2026”. */
 export const dayKeyDmy = (key: string): string => key.split("-").reverse().join(".");
+
+/** „14:35” — godzina w menu „/” i w znaczniku nowej notatki. */
+export const timeHm = (at: number | Date): string => {
+  const d = new Date(at);
+  return `${two(d.getHours())}:${two(d.getMinutes())}`;
+};
+
+const MONTHS_SHORT = ["sty", "lut", "mar", "kwi", "maj", "cze", "lip", "sie", "wrz", "paź", "lis", "gru"];
+
+/** „10 gru 2026, 14:35” — znacznik czasu w treści notatki (NN-3); ten sam zapis co „Data i czas” w nowej notatce. */
+export const dateTimePl = (at: number | Date): string => {
+  const d = new Date(at);
+  return `${d.getDate()} ${MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}, ${timeHm(d)}`;
+};

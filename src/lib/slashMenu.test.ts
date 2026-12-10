@@ -75,6 +75,18 @@ describe("applySlashCommand", () => {
   it("wstawia dzisiejszą datę w miejscu zapytania", () => {
     expect(run("dzis: /da|", "date")).toBe("dzis: 2026-10-11|");
   });
+  it("godzina i data z godziną zostają w zdaniu (NN-3)", () => {
+    expect(run("start: /godz|", "time")).toBe("start: 12:00|");
+    expect(run("wizyta /data i|", "datetime")).toBe(null);
+    expect(run("wizyta /czas|", "datetime")).toBe("wizyta 11 paź 2026, 12:00|");
+  });
+  it("lista zakupów wstawia działy jako nagłówki i pozycje do odhaczenia od nowej linii (NN-2)", () => {
+    const out = run("plan /zak|", "list-shopping")!;
+    expect(out.startsWith("plan \n### Warzywa i owoce\n- [ ] pomidory\n")).toBe(true);
+    expect(out).toContain("\n\n### Chemia\n- [ ] płyn do naczyń");
+    expect(out.endsWith("\n|")).toBe(true);
+    expect(filterSlashCommands("zakupy", cmds)[0].id).toBe("list-shopping");
+  });
   it("separator oddziela się pustą linią", () => {
     expect(run("ala\n/sep|", "divider")).toBe("ala\n\n---\n|");
   });

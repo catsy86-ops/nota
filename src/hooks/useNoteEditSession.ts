@@ -16,6 +16,10 @@ import { useFeatureFlags } from "@/lib/featureFlags";
 import type { TextControl } from "@/lib/textControl";
 import { rebaseSplice } from "@/lib/yTextEdit";
 import { useLatestRef } from "@/hooks/useLatestRef";
+import { emptyHistory, recordEdit, redoEdit, undoEdit, type EditHistory } from "@/lib/editHistory";
+
+/** Stan szkicu w historii „Cofnij / Ponów” (NN-1). */
+type EditSnap = { content: string; checklist: ChecklistItem[] };
 
 /**
  * Sesja edycji tekstu w kaflu: tytuł, treść, lista, tryb pełnego edytora i podgląd.
@@ -131,6 +135,62 @@ export function useNoteEditSession({
   const slash = useSlashMenu({ textareaRef, value: editContent, disabled: wiki.isOpen });
   function handleEditSelect() { wiki.textareaProps.onSelect(); slash.refresh(); }
 
+  // NN-1: Cofnij / Ponów. Pole bez własnej historii (textarea) — stos migawek treści i listy w kolejności zmian.
+  // Edytor CM ma historię silnika (`TextControl.undo`): w wiązaniu z Yjs cofa tylko własne zmiany, nie tekst peera.
+  const historyRef = useRef<EditHistory<EditSnap>>(emptyHistory());
+  const lastSnapRef = useRef<EditSnap>({ content: note.content, checklist: note.checklist || [] });
+  const [canUndo, setCanUndo] = useState(false);
+  const [canRedo, setCanRedo] = useState(false);
+  const syncHistoryFlags = () => {
+    setCanUndo(historyRef.current.past.length > 0);
+    setCanRedo(historyRef.current.future.length > 0);
+  };
+  useEffect(() => {
+    // Edytor CM ma własną historię (`TextControl.undo`) — drugi, nieużywany stos byłby zbędną pracą przy każdym znaku.
+    if (!isEditing || collab || textareaRef.current?.undo) return;
+    const last = lastSnapRef.current;
+    if (last.content === editContent && last.checklist === editChecklist) return;
+    lastSnapRef.current = { content: editContent, checklist: editChecklist };
+    historyRef.current = recordEdit(historyRef.current, last, last.checklist !== editChecklist ? "list" : "text", Date.now());
+    syncHistoryFlags();
+  }, [isEditing, collab, editContent, editChecklist]);
+
+  /** Krok historii; `false` = nie było czego cofnąć/ponowić (Ctrl+Z oddaje wtedy klawisz przeglądarce). */
+  function stepHistory(dir: "undo" | "redo"): boolean {
+    const ta = textareaRef.current;
+    if (ta?.undo && ta.redo) {
+      if (dir === "undo") ta.undo(); else ta.redo();
+      return true;
+    }
+    const r = (dir === "undo" ? undoEdit : redoEdit)(historyRef.current, lastSnapRef.current);
+    if (!r) return false;
+    // Karetka staje w miejscu zmiany, a nie na końcu tekstu (podmiana `value` przez Reacta przenosi ją na koniec).
+    const before = lastSnapRef.current.content;
+    const after = r.value.content;
+    let at = 0;
+    while (at < before.length && at < after.length && before[at] === after[at]) at++;
+    historyRef.current = r.history;
+    // Przywrócony stan od razu jako „ostatni” — efekt wyżej nie zapisze go jako nowej zmiany.
+    lastSnapRef.current = r.value;
+    setEditContent(r.value.content);
+    setEditChecklist(r.value.checklist);
+    if (r.value.checklist.length > 0) setShowChecklist(true);
+    syncHistoryFlags();
+    haptic("selection");
+    if (ta instanceof HTMLTextAreaElement && before !== after) {
+      requestAnimationFrame(() => {
+        // Koniec wstawionego fragmentu: szukamy wspólnego ogona, żeby po „Ponów” kursor stał za przywróconym tekstem.
+        let tail = 0;
+        while (tail < before.length - at && tail < after.length - at && before[before.length - 1 - tail] === after[after.length - 1 - tail]) tail++;
+        const caret = after.length - tail;
+        ta.setSelectionRange(caret, caret);
+      });
+    }
+    return true;
+  }
+  const undo = () => stepHistory("undo");
+  const redo = () => stepHistory("redo");
+
   // Sesję zamykamy po zapisie przy odmontowaniu — cleanupy efektów idą
   // w kolejności deklaracji, więc `useDraftAutosave` zdąży zapisać pierwszy.
   useEffect(() => () => endNoteTextEdit(note.id), [note.id]);
@@ -165,6 +225,14 @@ export function useNoteEditSession({
     if (slash.isOpen && !e.ctrlKey && !e.metaKey && !e.altKey) { slash.onKeyDown(e); return; }
     // Otwarta lista `[[` ma pierwszeństwo dla Enter/Tab/strzałek/Esc; Ctrl/Alt jej nie dotyczą.
     if (wiki.isOpen && !e.ctrlKey && !e.metaKey && !e.altKey) { wiki.textareaProps.onKeyDown(e); return; }
+    // Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y w textarea idą przez wspólną historię z listą (NN-1); CM obsługuje je sam.
+    if (ta instanceof HTMLTextAreaElement && (e.ctrlKey || e.metaKey) && !e.altKey) {
+      const k = e.key.toLowerCase();
+      if ((k === "z" || k === "y") && stepHistory(k === "y" || e.shiftKey ? "redo" : "undo")) {
+        e.preventDefault();
+        return;
+      }
+    }
     if (handleEditorKey(e, ta, { onSave: handleSave })) return;
     wiki.textareaProps.onKeyDown(e);
   }
@@ -215,9 +283,13 @@ export function useNoteEditSession({
     const base = beginNoteTextEdit(note.id) ?? note.content;
     openContentRef.current = base;
     savedContentRef.current = base;
+    const list = note.checklist || [];
     setEditContent(base);
-    setEditChecklist(note.checklist || []);
-    setShowChecklist((note.checklist || []).length > 0);
+    setEditChecklist(list);
+    setShowChecklist(list.length > 0);
+    historyRef.current = emptyHistory();
+    lastSnapRef.current = { content: base, checklist: list };
+    syncHistoryFlags();
   }
 
   /** Pogrubienie, kursywa itd. z paska: otacza zaznaczenie i ustawia kursor w środku. */
@@ -276,6 +348,11 @@ export function useNoteEditSession({
     handleFormatInsert,
     handleExtractSelection,
     writeContent,
+    undo,
+    redo,
+    /** W edytorze CM historia jest w silniku — przyciski zawsze aktywne. */
+    canUndo: canUndo || cmOn,
+    canRedo: canRedo || cmOn,
     /** Tryb wiązania z `Y.Text` (Faza 1b); `null` poza nim. */
     collabText,
     commitDraft,

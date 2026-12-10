@@ -21,6 +21,9 @@ export interface TextControl {
   readonly focused?: boolean;
   /** Współrzędne karetki względem lewego górnego rogu pola. Brak = mierzy lustro (textarea). */
   caretCoords?(pos: number): { top: number; left: number; height: number };
+  /** Cofnij / Ponów z historii silnika (CM: Y.UndoManager albo historia CM). Brak = historię prowadzi sesja edycji (NN-1). */
+  undo?(): void;
+  redo?(): void;
 }
 
 /** Współrzędne karetki dla dowolnego `TextControl` (adapter liczy sam, textarea przez lustro). */

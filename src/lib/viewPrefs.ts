@@ -29,6 +29,8 @@ export interface ViewPrefs {
   tableHidden: string[];
   defaultNoteColor: NoteColor;
   spellcheck: boolean;
+  /** NN-3: zapis nowej notatki dopisuje na początku treści datę i godzinę otwarcia edytora. */
+  stampNewNote: boolean;
   autosaveSeconds: number;
   autoExportDays: number; // 0 = off
   backupReminderDays: number; // 0 = off
@@ -62,6 +64,7 @@ const DEFAULTS: ViewPrefs = {
   tableHidden: [],
   defaultNoteColor: "default",
   spellcheck: true,
+  stampNewNote: false,
   autosaveSeconds: 0,
   autoExportDays: 7,
   backupReminderDays: 14,
@@ -105,7 +108,7 @@ export function resetViewPrefs() {
  * więc tu tylko reszta. Każdy klucz jest w dokładnie jednej grupie.
  */
 export const VIEW_PREF_GROUPS = {
-  edytor: ["defaultNoteColor", "spellcheck", "autosaveSeconds"],
+  edytor: ["defaultNoteColor", "spellcheck", "stampNewNote", "autosaveSeconds"],
   przypomnienia: ["todayReminderHours", "todayReminderTime", "weekReminderTime", "weekReminderDay"],
   kopia: ["autoExportDays", "backupReminderDays", "backupPlanImages", "backupSignatures"],
 } as const satisfies Record<string, readonly (keyof ViewPrefs)[]>;
@@ -127,6 +130,7 @@ export const VIEW_PREF_LABELS: Record<keyof ViewPrefs, string> = {
   tableHidden: "ukryte kolumny tabeli",
   defaultNoteColor: "kolor nowej notatki",
   spellcheck: "sprawdzanie pisowni",
+  stampNewNote: "data i godzina w nowej notatce",
   autosaveSeconds: "autosave",
   autoExportDays: "auto-backup",
   backupReminderDays: "przypomnienie o kopii",

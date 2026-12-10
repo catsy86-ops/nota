@@ -4,12 +4,12 @@ import { m as motion, AnimatePresence } from "framer-motion";
 import { useDictation } from "@/hooks/useDictation";
 import { useOverlayHistory } from "@/hooks/useOverlayHistory";
 import { useSlashMenu } from "@/hooks/useSlashMenu";
-import { AudioLines, Plus, Bell, Mic, ImagePlus, Paperclip, X, PenTool, ListChecks, Palette, CopyPlus, Lock } from "lucide-react";
+import { AudioLines, Plus, Bell, Mic, ImagePlus, Paperclip, X, PenTool, ListChecks, Palette, CopyPlus, Lock, Clock } from "lucide-react";
 import { privateNotes } from "@/lib/privateNotes";
 import { vaultUi } from "@/lib/vaultUi";
 import { yjsStore } from "@/lib/yjsStore";
-import { format as formatDate } from "date-fns";
-import { pl as plLocale } from "date-fns/locale";
+import { dateTimePl } from "@/lib/dateFormat";
+import { getViewPrefs } from "@/lib/viewPrefs";
 import { ColorPicker, colorClasses } from "./ColorPicker";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
@@ -289,10 +289,13 @@ export const AddNoteBar = forwardRef<{ expand: (action?: ComposerAction, prefill
         ...(remindAt !== null && reminderLead !== undefined ? { reminderLead } : {}),
         ...(parentId && (!parentOptions || parentOptions.some((o) => o.id === parentId)) ? { parentId } : {}),
       };
-      onAdd(r.title, r.content, color, allNoteLabels, remindAt, images, checklist, r.priority ?? priority, r.folderId, attachments, extras);
+      // NN-3: znacznik z chwili otwarcia edytora — ten sam, który widać pod treścią jako „Data i czas”.
+      const stamp = getViewPrefs().stampNewNote ? dateTimePl(openedAt) : "";
+      const body = stamp ? (r.content ? `${stamp}\n\n${r.content}` : stamp) : r.content;
+      onAdd(r.title, body, color, allNoteLabels, remindAt, images, checklist, r.priority ?? priority, r.folderId, attachments, extras);
     }
     reset();
-  }, [isPrivate, privateId, title, content, checklist, labels, finishPrivate, draftKey, images, attachments, color, reminder, reminderRepeat, reminderRule, reminderUntil, reminderAllDay, reminderLead, parentId, parentOptions, priority, capture, ignored, onAdd, onCreateLabel, reset]);
+  }, [isPrivate, privateId, title, content, checklist, labels, finishPrivate, draftKey, openedAt, images, attachments, color, reminder, reminderRepeat, reminderRule, reminderUntil, reminderAllDay, reminderLead, parentId, parentOptions, priority, capture, ignored, onAdd, onCreateLabel, reset]);
 
   const handleClose = commit;
 
@@ -360,6 +363,16 @@ export const AddNoteBar = forwardRef<{ expand: (action?: ComposerAction, prefill
     setExpanded(true);
     requestAnimationFrame(() => titleRef.current?.focus());
   }, [commit]);
+
+  /** NN-3: „10 gru 2026, 14:35” w miejscu karetki (na telefonie bez „/” pod ręką). */
+  const insertDateTime = () => {
+    const ta = textareaRef.current;
+    const at = ta ? ta.selectionStart : content.length;
+    const end = ta ? ta.selectionEnd : at;
+    const stamp = dateTimePl(Date.now());
+    setContent(content.slice(0, at) + stamp + content.slice(end));
+    requestAnimationFrame(() => { ta?.focus(); ta?.setSelectionRange(at + stamp.length, at + stamp.length); });
+  };
 
   useEffect(() => {
     if (expanded && titleRef.current) titleRef.current.focus();
@@ -658,7 +671,7 @@ export const AddNoteBar = forwardRef<{ expand: (action?: ComposerAction, prefill
               </p>
             )}
             <time dateTime={new Date(openedAt).toISOString()} className="block text-2xs text-muted-foreground tabular-nums">
-              Data i czas: {formatDate(openedAt, "d MMM yyyy, HH:mm", { locale: plLocale })}
+              Data i czas: {dateTimePl(openedAt)}
             </time>
 
             {/* Jeden rząd narzędzi z „Zamknij” — kolory pod ikoną palety, lista zadań jako przełącznik. */}
@@ -698,6 +711,9 @@ export const AddNoteBar = forwardRef<{ expand: (action?: ComposerAction, prefill
                     <Mic className={cn("size-4", dictation.listening && "animate-pulse")} />
                   </IconButton>
                 )}
+                <IconButton size="sm" onClick={insertDateTime} title="Wstaw datę i godzinę" aria-label="Wstaw datę i godzinę">
+                  <Clock className="size-4" />
+                </IconButton>
                 {/* Pliki, rysunki i przypomnienia nie wchodzą do notatki prywatnej (patrz `enablePrivate`). */}
                 {!isPrivate && (
                   <>

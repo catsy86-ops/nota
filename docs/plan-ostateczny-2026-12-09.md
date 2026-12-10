@@ -218,6 +218,8 @@ Wg zasady 2 kolejność wynika z tabeli częstych zmian i wagi pliku: `privateNo
 - Gotowe szablony (`QuickTemplates.tsx`) to Pomysł, Lista zadań, Spotkanie, Podróż i Przepis. Nie ma Zakupów ani innych list codziennych. Własne szablony ze zmiennymi `{{data}}`, `{{godzina}}` już są (`customTemplates.ts`, `templateVars.ts`).
 - W menu „/” jest „Dzisiejsza data” (`slashMenu.ts`, tylko `RRRR-MM-DD`). Nie ma godziny ani daty z godziną; nowa notatka nie pokazuje, kiedy powstała, dopóki nie otworzy się właściwości.
 
+**Stan 2026-12-10:** NN-1 zrobione w zwykłym edytorze (tekst i lista w jednej historii); w edytorze CM przyciski cofają tylko tekst; „Poprzednia wersja” na pasku edytora zrobiona, NN-2 i NN-3 zrobione — opis w `docs/opis/notatki.md`. Na telefonie do sprawdzenia w Fali 1.
+
 | ID | Co | Dlaczego | Gdzie | Typ | Rozm. | Prio |
 |---|---|---|---|---|---|---|
 | NN-1 | **Cofnij / Ponów w edytorze notatki:** przyciski ↶ ↷ w pasku narzędzi edytora (też na telefonie, gdzie nie ma Ctrl+Z), działające w `textarea` i w CodeMirrorze; zmiany listy (odhaczenie, usunięcie pozycji) w tej samej historii. Do tego „Przywróć poprzednią wersję” na wierzchu, a nie tylko w menu | Na telefonie pomyłki w tekście nie da się cofnąć | `NoteEditor.tsx`, `useNoteEditSession.ts`, `CmEditor.tsx`, `AddNoteBar.tsx` | [K] | M | P1 |

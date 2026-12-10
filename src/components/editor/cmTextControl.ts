@@ -1,4 +1,5 @@
 import type { EditorView } from "@codemirror/view";
+import { redo, undo } from "@codemirror/commands";
 import type { TextControl } from "@/lib/textControl";
 import type { NoteUndoManager } from "@/hooks/useNotes";
 
@@ -40,6 +41,9 @@ export function createCmTextControl(view: EditorView, undoManager?: NoteUndoMana
       undoManager?.stopCapturing();
     },
     focus() { view.focus(); },
+    // Z Yjs historia należy do Y.UndoManager (cofa tylko własne zmiany, nie tekst z innego urządzenia).
+    undo() { if (undoManager) undoManager.undo(); else undo(view); },
+    redo() { if (undoManager) undoManager.redo(); else redo(view); },
     caretCoords(pos: number) {
       const dom = view.dom.getBoundingClientRect();
       const c = view.coordsAtPos(clamp(pos));

@@ -1,5 +1,9 @@
 import { lazy, Suspense, useState } from "react";
-import { Lightbulb, ListChecks, Users, BookOpen, CalendarRange, Plane, Coffee, Plus, Pencil } from "lucide-react";
+import { Lightbulb, ListChecks, Users, BookOpen, CalendarRange, Plane, Coffee, Plus, Pencil, ShoppingCart, ChevronDown } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { LIST_TEMPLATES, listTemplateChecklist } from "@/lib/listTemplates";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import type { NoteColor, ChecklistItem } from "@/hooks/useNotes";
 import type { PeriodKind } from "@/lib/periodNote";
 // Okno własnego szablonu ładowane przy pierwszym otwarciu.
@@ -84,6 +88,10 @@ export interface TemplateChoice {
 export function templateChoices(custom: readonly CustomTemplate[]): TemplateChoice[] {
   return [
     ...TEMPLATES.map((t) => ({ id: t.id, label: t.label, emoji: t.emoji, build: () => ({ ...t.build(), color: t.color }) })),
+    ...LIST_TEMPLATES.map((t) => ({
+      id: `list-${t.id}`, label: t.label, emoji: t.emoji,
+      build: () => ({ title: t.label, content: "", color: t.color, checklist: listTemplateChecklist(t), labels: [...t.labels] }),
+    })),
     ...custom.map((t) => ({
       id: t.id, label: t.name, emoji: t.emoji || "📄",
       build: () => {
@@ -172,6 +180,30 @@ export function QuickTemplates({ onPick, onCreateLabel, onDailyNote, onPeriodNot
           </button>
         );
       })}
+      {/* Listy codzienne (NN-2) w jednym menu — sześć chipów więcej nie zmieściłoby się w pasku. */}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button type="button" variant="ghost" className={cn(chipClass, "h-auto")} title="Zakupy, pakowanie, sprzątanie i inne listy">
+            <ShoppingCart className="size-3.5" />
+            <span>Listy</span>
+            <ChevronDown className="size-3.5" aria-hidden />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" className="w-56">
+          {LIST_TEMPLATES.map((t) => (
+            <DropdownMenuItem
+              key={t.id}
+              className="coarse:min-h-11"
+              onSelect={() => {
+                t.labels.forEach(onCreateLabel);
+                onPick(t.label, "", t.color, [...t.labels], null, [], listTemplateChecklist(t));
+              }}
+            >
+              <span aria-hidden className="mr-1.5">{t.emoji}</span>{t.label}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
       {custom.map((t) => (
         <span key={t.id} className="group/tpl shrink-0 flex items-center">
           <button

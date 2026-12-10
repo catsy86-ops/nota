@@ -1,4 +1,6 @@
 import type { Edit } from "@/lib/editorKeys";
+import { dateTimePl, timeHm } from "@/lib/dateFormat";
+import { LIST_TEMPLATES, listTemplateMarkdown } from "@/lib/listTemplates";
 
 /** Otwarte `/zapytanie` przed karetką: `start` to pozycja ukośnika. */
 export interface SlashQuery {
@@ -59,6 +61,12 @@ export function slashCommands(now: Date = new Date()): SlashCommand[] {
     { id: "code", label: "Blok kodu", hint: "Tekst bez formatowania", keywords: ["kod", "code", "programowanie"], kind: "snippet", insert: "```\n\n```", caretFromEnd: 4 },
     { id: "divider", label: "Separator", hint: "Pozioma linia", keywords: ["linia", "podzial", "divider", "hr"], kind: "snippet", insert: "\n---\n" },
     { id: "date", label: "Dzisiejsza data", hint: localIsoDate(now), keywords: ["data", "dzis", "dzisiaj", "today"], kind: "snippet", insert: localIsoDate(now) },
+    { id: "time", label: "Godzina", hint: timeHm(now), keywords: ["czas", "teraz", "time"], kind: "snippet", insert: timeHm(now) },
+    { id: "datetime", label: "Data i godzina", hint: dateTimePl(now), keywords: ["data", "czas", "teraz", "dzis"], kind: "snippet", insert: dateTimePl(now) },
+    ...LIST_TEMPLATES.map((t): SlashCommand => ({
+      id: `list-${t.id}`, label: `Lista: ${t.label}`, hint: t.sections.map((s) => s.name).filter(Boolean).join(", ") || "Szablon listy",
+      keywords: ["lista", "szablon", fold(t.label)], kind: "snippet", insert: `${listTemplateMarkdown(t)}\n`,
+    })),
   ];
 }
 
@@ -84,6 +92,9 @@ export function filterSlashCommands(query: string, commands: SlashCommand[] = sl
     .map((x) => x.c);
 }
 
+/** Wstawki w środku zdania — bez przejścia do nowej linii. */
+const INLINE = new Set(["date", "time", "datetime"]);
+
 /** Zamienia `/zapytanie` na wynik komendy; zwraca nowy tekst z karetką. */
 export function applySlashCommand(text: string, q: SlashQuery, caret: number, cmd: SlashCommand): Edit {
   const before = text.slice(0, q.start);
@@ -100,7 +111,7 @@ export function applySlashCommand(text: string, q: SlashQuery, caret: number, cm
   }
 
   // Blokowe wstawki (kod, separator) zaczynamy od nowej linii, jeśli karetka nie jest na jej początku.
-  const needsBreak = cmd.insert.length > 1 && before.length > 0 && !before.endsWith("\n") && cmd.id !== "date";
+  const needsBreak = cmd.insert.length > 1 && before.length > 0 && !before.endsWith("\n") && !INLINE.has(cmd.id);
   const snippet = needsBreak && !cmd.insert.startsWith("\n") ? `\n${cmd.insert}` : cmd.insert;
   const value = before + snippet + after;
   const end = before.length + snippet.length;

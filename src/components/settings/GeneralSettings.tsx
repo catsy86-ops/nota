@@ -353,6 +353,13 @@ export function GeneralSettings() {
         />
 
         <ToggleRow
+          label="Wstawiaj datę i godzinę na początku nowej notatki"
+          desc="Przy zapisie nowa notatka dostaje w pierwszej linii np. „10 gru 2026, 14:35”."
+          checked={prefs.stampNewNote}
+          onCheck={(v) => setViewPref("stampNewNote", v)}
+        />
+
+        <ToggleRow
           label="Pytaj przed przeniesieniem do kosza"
           desc="Pokazuje przyjazne potwierdzenie. Po akcji i tak masz przycisk „Cofnij”."
           checked={confirmPrefs.trash}

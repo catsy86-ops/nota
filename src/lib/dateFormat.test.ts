@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dateDm, dateDmy, dayKeyDmy } from "./dateFormat";
+import { dateDm, dateDmy, dateTimePl, dayKeyDmy, timeHm } from "./dateFormat";
 
 describe("dateFormat", () => {
   const at = new Date(2026, 0, 5, 23, 59).getTime();
@@ -14,5 +14,10 @@ describe("dateFormat", () => {
   });
   it("klucz dnia na datę", () => {
     expect(dayKeyDmy("2026-12-09")).toBe("09.12.2026");
+  });
+  it("godzina i data z godziną po polsku (NN-3)", () => {
+    expect(timeHm(at)).toBe("23:59");
+    expect(dateTimePl(at)).toBe("5 sty 2026, 23:59");
+    expect(dateTimePl(new Date(2026, 9, 1, 7, 5))).toBe("1 paź 2026, 07:05");
   });
 });

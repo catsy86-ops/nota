@@ -44,6 +44,7 @@ const basePrefs: ViewPrefs = {
   tableHidden: [],
   defaultNoteColor: "default",
   spellcheck: true,
+  stampNewNote: false,
   autosaveSeconds: 0,
   autoExportDays: 7,
   backupReminderDays: 0,

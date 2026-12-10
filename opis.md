@@ -5,7 +5,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 
 | Dział | Plik | Rozdziałów |
 | --- | --- | --- |
-| Notatki | [`docs/opis/notatki.md`](docs/opis/notatki.md) | 50 |
+| Notatki | [`docs/opis/notatki.md`](docs/opis/notatki.md) | 53 |
 | Dziś i Skrzynka | [`docs/opis/dzis.md`](docs/opis/dzis.md) | 16 |
 | Terminy, przypomnienia i powiadomienia | [`docs/opis/terminy.md`](docs/opis/terminy.md) | 21 |
 | Kalendarz i Grafik | [`docs/opis/kalendarz-grafik.md`](docs/opis/kalendarz-grafik.md) | 13 |
@@ -71,6 +71,9 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Notatki — poprawki z przejścia po ekranach na 390 px (2026-12-06)
 - Notatki — aliasy w eksporcie i imporcie Markdown/ZIP (sieć wiedzy, 2026-12-09)
 - Notatki — osadzenie `![[…]]` w podglądzie na żywo edytora (sieć wiedzy, 2026-12-09)
+- Notatki — Cofnij / Ponów w edytorze notatki (NN-1, 2026-12-10)
+- Notatki — szablony list codziennych (NN-2, 2026-12-10)
+- Notatki — data i godzina w nowej notatce (NN-3, 2026-12-10)
 
 ### Dziś i Skrzynka — [`docs/opis/dzis.md`](docs/opis/dzis.md)
 
