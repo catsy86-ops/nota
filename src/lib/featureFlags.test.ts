@@ -14,15 +14,20 @@ describe("featureFlags", () => {
   it("zapisuje przełącznik w localStorage i odczytuje go z powrotem", () => {
     setFeature("cmEditor", true);
     expect(isFeatureOn("cmEditor")).toBe(true);
-    expect(isFeatureOn("canvas")).toBe(false);
+    expect(isFeatureOn("labelOcr")).toBe(false);
     expect(JSON.parse(localStorage.getItem("kaczy.features.v1") ?? "{}").cmEditor).toBe(true);
   });
 
   it("czyszczenie odrzuca nieznane klucze i nie-boolowskie wartości", () => {
-    const cleaned = cleanFeatureFlags({ cmEditor: true, canvas: "tak", wycieczka: true });
+    const cleaned = cleanFeatureFlags({ cmEditor: true, labelOcr: "tak", wycieczka: true });
     expect(cleaned.cmEditor).toBe(true);
-    expect(cleaned.canvas).toBe(false);
+    expect(cleaned.labelOcr).toBe(false);
     expect(Object.keys(cleaned).sort()).toEqual([...FEATURE_IDS].sort());
+  });
+
+  it("klucze usuniętych flag ze starszej kopii odpadają (S-1)", () => {
+    const cleaned = cleanFeatureFlags({ canvas: true, relaySync: true, workTrials: true });
+    expect(cleaned).toEqual({ ...FEATURE_DEFAULTS, workTrials: true });
   });
 
   it("brakujące lub zepsute dane dają wartości domyślne", () => {

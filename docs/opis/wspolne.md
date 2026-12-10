@@ -711,7 +711,7 @@ Plan: `docs-zrobione/plan-ui-motywy-2026-10-27.md`. Faza 0 porządkuje, jak skó
 
 ### Co robi
 
-- **Flagi funkcji w przygotowaniu.** Ustawienia → Ogólne → „Funkcje w przygotowaniu”: dziewięć przełączników (edytor, przekaźnik, graf, szybkie wyszukiwanie, bazy, treści, folder `.md`, kanwa, lokalne AI). Na razie tylko zapisują stan; funkcji jeszcze nie podpinają.
+- **Flagi funkcji w przygotowaniu.** Ustawienia → Ogólne → „Funkcje w przygotowaniu”: trzy przełączniki — nowy edytor z podglądem (`cmEditor`), etykieta ze zdjęcia w Diecie (`labelOcr`) i funkcje próbne w Pracy (`workTrials`). Każdy coś zmienia; na liście są tylko flagi, które kod czyta.
 - **Warstwa RPC dla Web Workerów** — bez funkcji dla użytkownika, używana przez kolejne fazy planu.
 
 ### Gdzie jest
@@ -732,14 +732,14 @@ Plan: `docs-zrobione/plan-ui-motywy-2026-10-27.md`. Faza 0 porządkuje, jak skó
 
 ### Ograniczenia i pułapki
 
-- Flagi jeszcze niczego nie zmieniają — włączenie przełącznika nie daje efektu, dopóki faza nie podłączy funkcji.
+- Osiem dawnych flag (`relaySync`, `graphLocal`, `searchIndex`, `bases`, `richContent`, `folderSync`, `canvas`, `localAi`) usunięto 2026-12-10 (S-1 planu ostatecznego): funkcje Faz 2–6 działają bez flagi, Faz 7–9 nie ma. Ich klucze ze starszej kopii odpadają w `cleanFeatureFlags`. Nowa flaga wchodzi na listę razem z kodem, który ją czyta.
 - Lista renderuje notatki partiami (`useProgressiveCount` w `NoteGrid.tsx`), więc liczba nagłówków rośnie w czasie. Pomiar czeka na ustabilizowanie, nie na pierwszy nagłówek.
 - Otwarcie czytnika przy 1000 notatkach zmierzone na ok. 21 s (2026-10-23). Nie zbadane — może to być ładowanie leniwej paczki, może renderowanie listy w tle.
 
 ### Testy
 
 - `src/workers/rpc.test.ts` — wynik i błąd, nieznana metoda, zamknięcie po bezczynności i ponowne otwarcie, brak zamknięcia w toku, `dispose`.
-- `src/lib/featureFlags.test.ts` — domyślne, zapis, czyszczenie, dane zepsute.
+- `src/lib/featureFlags.test.ts` — domyślne, zapis, czyszczenie, klucze usuniętych flag, dane zepsute.
 - `src/test/fixtures/bigVault.test.ts` — deterministyczność i linki.
 - `e2e/perf.spec.ts` — tylko z `PERF=1`.
 

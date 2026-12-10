@@ -8,14 +8,6 @@ import { POWLOKA } from "@/lib/storage/names";
  */
 export const FEATURE_IDS = [
   "cmEditor", // Faza 1: edytor CodeMirror 6 z podglądem na żywo
-  "relaySync", // Faza 2: przekaźnik synchronizacji E2E
-  "graphLocal", // Faza 3: lokalny graf i panel boczny
-  "searchIndex", // Faza 4: wyszukiwanie MiniSearch w Workerze
-  "bases", // Faza 5: bazy, formuły, zapisane widoki
-  "richContent", // Faza 6: matematyka, Mermaid, kolorowanie kodu
-  "folderSync", // Faza 7: folder .md na dysku
-  "canvas", // Faza 8: kanwa
-  "localAi", // Faza 9: lokalne AI (osadzenia w przeglądarce)
   "labelOcr", // Ćwiczenia C4.5: etykieta produktu ze zdjęcia (OCR) w Diecie
   "workTrials", // Praca R2.4: funkcje próbne we wpisie — poziomica, NFC, streszczenie AI
 ] as const;
