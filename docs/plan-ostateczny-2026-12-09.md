@@ -123,7 +123,7 @@ Wg zasady 2 kolejność wynika z tabeli częstych zmian i wagi pliku: `privateNo
 
 | ID | Co | Dlaczego | Gdzie | Typ | Rozm. | Prio |
 |---|---|---|---|---|---|---|
-| G-1 | Dopisać testy dla przeżyłych mutantów w `summary.ts` (pora nocna, premie), mutanty równoważne opisać w komentarzu | Błąd w liczeniu wypłaty to realna strata użytkownika | `src/lib/shifts/summary.mutation.test.ts` | [K] | M | P1 |
+| G-1 | **Zrobione 2026-12-10** (93,1%, reszta równoważna; `docs/opis/jakosc.md`, „G-1 i P-3”). Dopisać testy dla przeżyłych mutantów w `summary.ts` (pora nocna, premie), mutanty równoważne opisać w komentarzu | Błąd w liczeniu wypłaty to realna strata użytkownika | `src/lib/shifts/summary.mutation.test.ts` | [K] | M | P1 |
 | G-2 | Kalendarz na telefonie: cztery liczniki nad siatką i zdanie „nie ma terminów” przy pustym miesiącu, dwie karty mówiące to samo (przegląd wyglądu nr 4); najpierw sprawdzić aktualny zrzut | Dużo treści przed siatką miesiąca | `ReminderCalendarView.tsx` | [K] | S | P2 |
 | G-3 | `aria-live` w Grafiku w czytniku ekranu (TalkBack) | Zaległe z `TODO.md` | — | [W] | S | P2 |
 | G-4 | Webcal (K-2) | Decyzja odłożona — zostaje | — | [D] | — | — |
@@ -136,7 +136,7 @@ Wg zasady 2 kolejność wynika z tabeli częstych zmian i wagi pliku: `privateNo
 |---|---|---|---|---|---|---|
 | P-1 | Jedna sesja QA Pracy na telefonie: P3.2, rękawice (52 px), PDF w trybie samolotowym, gest przesuwania kart, kolejka zdjęć | Wszystko w kodzie, nic na urządzeniu | `docs/qa-praca-telefon.md` | [W] | M | P0 |
 | P-2 | Pomiar karty budowy na telefonie; jeśli > 300 ms: `content-visibility` dla ukrytych segmentów i mniejsze drzewo pierwszego ekranu karty (P1.1 odrzucone — samo opóźnienie montażu nic nie dało) | Zasada 1; emulacja to tylko przybliżenie | `SiteCardDialog.tsx`, `docs/PERFORMANCE.md` | [P] | M | P2 |
-| P-3 | Testy dla przeżyłych mutantów w `ksef/invoice.ts` (zaokrąglenia w gałęziach brutto, komunikaty walidacji) | 72 luki w kodzie faktur | `src/lib/ksef/invoice.mutation.test.ts` | [K] | M | P1 |
+| P-3 | **Zrobione 2026-12-10** (98,2%, zostało 5 równoważnych; `docs/opis/jakosc.md`, „G-1 i P-3”). Testy dla przeżyłych mutantów w `ksef/invoice.ts` (zaokrąglenia w gałęziach brutto, komunikaty walidacji) | 72 luki w kodzie faktur | `src/lib/ksef/invoice.mutation.test.ts` | [K] | M | P1 |
 | P-4 | `SiteCardDialog.tsx` — wydzielić stan segmentów i nagłówka do hooka tylko przy następnej zmianie karty (okna już w `useSiteCardWindows`) | Plik nr 2 na liście częstych zmian | `SiteCardDialog.tsx` | [K] | M | P3 |
 | P-5 | Tydzień liczników (W0.3), potem drugi przegląd kolejności ekranu Budowa | Kolejność oparta na danych, nie na zgadywaniu | `docs/plan-praca-w-pracy-2026-12-06.md` | [W] | S | P2 |
 | P-6 | Test ze znajomymi (P5.3) | Jedyny sposób, żeby sprawdzić, czy obca osoba zrozumie Pracę | — | [W] | M | P2 |

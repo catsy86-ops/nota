@@ -895,6 +895,51 @@ Testy dopisane w miejscach o znaczeniu: granice pól przy czyszczeniu danych z i
 
 **Commit.** `28934ab7`, 2026-12-02.
 
+## Jakość — testy mutacyjne wypłaty i faktur: G-1 i P-3 (2026-12-10)
+
+**Co robi.** Nic widocznego dla użytkownika. Domyka luki w testach kodu, który liczy wypłatę z Grafiku (`shifts/summary.ts`) i sprawdza fakturę przed wysłaniem do KSeF (`ksef/invoice.ts`). To punkty G-1 i P-3 planu ostatecznego.
+
+**Gdzie jest.**
+- Testy: `src/lib/shifts/summary.mutation.test.ts` (sekcja „G-1”) i nowy `src/lib/ksef/invoice.validation.mutation.test.ts`.
+- Kod: z `summary.ts` usunięte martwe pole `MonthCore.dailyPremium` (liczone, nigdzie nieczytane) i domyślny parametr `premium100Minutes` z `DEFAULT_RULES` (żadne wywołanie go nie używało). Zachowanie bez zmian.
+
+**Jak działa.** Pomiar tylko na dwóch plikach: tymczasowa kopia `stryker.config.json` z `mutate` zawężonym do nich (`npx stryker run <plik>`; plik poza repo). Opcji `--jsonReporter.fileName` CLI nie przyjmuje, a `npx stryker` bez wcześniejszego `npm i --no-save @stryker-mutator/core @stryker-mutator/vitest-runner` pobiera stary pakiet `stryker@1`.
+
+| Plik | Wynik przed | Wynik po | Przeżyło przed → po |
+|---|---|---|---|
+| `ksef/invoice.ts` | 83,1% | 98,2% | 76 → 8; druga runda zabiła 3, zostało 5 równoważnych |
+| `shifts/summary.ts` | 86,4% | 93,1% | 68 → 34; druga runda (stawka 0 zł) zabija mutanty warunku `periodRate`, reszta opisana jako równoważna |
+
+Druga runda (cena brutto, NIP z zerem w numerze KSeF, pierwszy wiersz adresu, stawka 0 zł) sprawdzona ręcznie: każdy z czterech mutantów wpisany w kod wywraca test.
+
+Co sprawdzają nowe testy:
+- **Wypłata:**
+  - nadgodziny okresu wyceniane średnią stawką okresu (rodzaj z własną stawką, mieszane stawki, stawka 0 zł);
+  - odpoczynek dobowy dokładnie 11 h;
+  - urlop w niedzielę nie robi z niej dnia pracy;
+  - nieobecność obniża granicę nadgodzin;
+  - minuty okresu do bieżącego miesiąca i `period = null` w okresie jednomiesięcznym;
+  - klucze dni z jedną cyfrą (luty);
+  - odpoczynek tygodniowy: ostatni pełny tydzień okresu, tydzień z innego miesiąca okresu trzymiesięcznego, zmiana po końcu tygodnia.
+- **Faktury:**
+  - każdy błąd walidacji ma treść;
+  - granice długości: dokładnie limit przechodzi, o jeden więcej nie;
+  - pola ze spacji;
+  - 14 numerów KSeF (poprawne i błędne);
+  - iloczyn ilości i ceny równy dokładnie `MAX_SAFE_INTEGER` (2⁵³ − 1 = 6361 × 69431 × 20394401);
+  - kwota dokładnie 1e13 gr;
+  - sumy w trybie brutto liczone od brutto;
+  - `roundHalfUp` dla połówek i `qtyToDecimal` z zerem w środku.
+
+**Ograniczenia i pułapki.**
+- Mutanty równoważne są wypisane z uzasadnieniem w komentarzach na górze obu plików testów. „Równoważny” trzeba sprawdzić: pierwsza wersja komentarza uznawała granicę `MAX_SAFE_INTEGER` za nieosiągalną, a rozkład na czynniki pokazał, że da się ją trafić. Teraz jest na to test.
+- Odpoczynek w tygodniu 22–28 X 2026 ma godzinę więcej (zmiana czasu 25 X) — testy z równymi przerwami biorą tydzień bez zmiany czasu.
+- Pozostałe pliki z `stryker.config.json` (`debts/*`, `fa3.ts`) nie były mierzone w tej rundzie.
+
+**Testy.** 432 testy w `src/lib/ksef` i `src/lib/shifts`, zielone.
+
+**Commit.** — (2026-12-10).
+
 ## Wydajność — pomiar trzymania działów w `<Activity>` (Plan-nowy 3.5, 2026-12-02)
 
 **Co robi.** Nic nowego dla użytkownika: zamyka punkt 3.5 pomiarem. Grafik i Praca są trzymane po wyjściu (`src/hooks/useViewShell.ts`, `29ee13ae`), więc powrót do nich nie buduje widoku od nowa; pomiar sprawdza, czy to się opłaca i czy trzymać kolejne działy.
