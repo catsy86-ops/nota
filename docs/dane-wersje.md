@@ -63,6 +63,7 @@ Pola dodane bez zmiany `SCHEMA_VERSION` (starszy klient je przeżywa albo gubi b
 5. `SCHEMA_VERSION` + 1, wiersz w dzienniku wyżej, nowy wzorzec dokumentu (`GEN_DOC_FIXTURE=1 npx vitest run src/test/fixtures/docs/generate.test.ts`).
 6. Nowa sekcja kopii, nowy klucz `localStorage` albo baza IndexedDB? Wpis w rejestrze sekcji kopii, klucz w `src/lib/storage/keys.ts` (flaga `backup` dodaje go do kopii) i w `docs/dane-spisy.md`; zmiana kształtu klucza lub bazy — zasady 10 i 11; wzorzec kopii (`GEN_BACKUP_FIXTURE=1 npx vitest run src/test/fixtures/backups`) przy zmianie koperty.
 7. Opis w `docs/opis/dane.md`.
+8. Przy wydaniu (podbiciu `APP_VERSION`): wzorzec kopii wydania `GEN_RELEASE_FIXTURE=1 npx vitest run src/test/fixtures/backups/releases` w tym samym commicie (DA-1). Starych wzorców `release-*.json` nie zmieniać.
 
 ## Gdzie jest kod
 

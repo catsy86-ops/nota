@@ -1,6 +1,7 @@
 /**
  * „Co nowego” (U-4, plan Ustawień 4.2). Ręcznie pisane zdania dla użytkownika, nie commity.
- * Nowe wydanie: dopisz wpis na górze i podbij `APP_VERSION`. Dymek pokazuje najwyżej 5 punktów.
+ * Nowe wydanie: dopisz wpis na górze, podbij `APP_VERSION` i zapisz wzorzec kopii wydania
+ * (`GEN_RELEASE_FIXTURE=1 npx vitest run src/test/fixtures/backups/releases`, DA-1). Dymek pokazuje najwyżej 5 punktów.
  */
 export const APP_VERSION = "2026.12.10";
 

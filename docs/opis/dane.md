@@ -844,6 +844,31 @@ Z-15.5, 2026-11-18 — commit po tym wpisie.
 - **Ograniczenia:** D5.2 (import starej kopii przez tymczasowy dokument i rejestr) mogło ruszyć po podziale `exportNotes.ts` (A3.1, zrobione) — wpiąć w `src/lib/backup/merge.ts`. D3.4 (spóźniony stary klient) i D3.6 (rozmiar migracji 5000 notatek) mają sens przy pierwszej migracji dokumentu — wtedy dopisać.
 - **Testy:** `src/test/fixtures/backups/backups.test.ts` (wzorzec dla każdej wersji koperty, wczytanie v1–v3 bez utraty, Grafik od v2, `schema` w nowej kopii, odmowa nowszej), `src/test/fixtures/docs/registry.test.ts`, `src/lib/study/sitePackage.test.ts`.
 
+## Dane — wzorzec kopii z każdego wydania (DA-1, 2026-12-10)
+
+**Co robi.** Siatka bezpieczeństwa dla programisty, bez zmian w działaniu aplikacji: kopia zapisana przez każde wydanie zostaje w repozytorium, a bieżący kod musi ją przywrócić bez strat. Wzorce `v1`–`v3` sprawdzają tylko kopertę, a zawartość v3 (pola notatek, sekcje działów) zmienia się co tydzień.
+
+**Gdzie jest.** `src/test/fixtures/backups/releases.test.ts`, wzorce `src/test/fixtures/backups/release-<APP_VERSION>.json` (pierwszy: `release-2026.12.10.json`). Krok w komentarzu nad `APP_VERSION` w `src/content/changelog.ts` i w punkcie 8 listy kontrolnej w `docs/dane-wersje.md`.
+
+**Jak działa.**
+- Generator (`GEN_RELEASE_FIXTURE=1 npx vitest run src/test/fixtures/backups/releases`) zapisuje pełną kopię z bieżącego kodu. Dane syntetyczne, ale bogatsze niż we wzorcach koperty:
+  - seria miesięczna na 31. z wyprzedzeniem i godziną serii, alias, ikona, ulubiona, priorytet;
+  - podstrona z listą, notatka dnia z polskimi znakami i osadzeniem `![[…]]`;
+  - folder, etykieta, dzień w Grafiku, wpis w Długach, flaga `workTrials`.
+- Test dla każdego `release-*.json`: `parseFullBackup` → `restoreFullBackup` (bez nieudanych sekcji) → ponowny `buildFullBackup`. Wzorzec ma być podzbiorem ponownego eksportu (`toMatchObject`), po serializacji JSON i rozpakowaniu sekcji zapisanych tekstem JSON. Pomija się `exportedAt` i `schema`.
+- Podzbiór, a nie równość, bo nowsza wersja może dopisać pola domyślne: Grafik dopisuje `absenceKind` i `order` typom zmian. To normalizacja, nie strata.
+- Osobny test pilnuje, że bieżące `APP_VERSION` ma swój wzorzec — podbicie wersji bez generatora daje czerwony test.
+
+**Ograniczenia i pułapki.**
+- Starych wzorców się nie zmienia ani nie generuje od nowa — mają zostać takie, jakie zapisało dane wydanie.
+- Zmiana znaczenia pola, która zachowuje jego wartość, przejdzie niezauważona.
+- Dane spoza kopii (Skarbiec, zdjęcia w `imageStore`) nie są tu sprawdzane.
+- Wpis w Długach ma losowe `id` i czas `created` z chwili generowania. Wzorzec jest zapisany raz, więc to nie przeszkadza.
+
+**Testy.** Sam plik `releases.test.ts`. Sprawdzone ręcznie, że łapie zmianę wartości pola i pole, którego kod nie zna.
+
+**Commit.** Patrz historia `releases.test.ts`, 2026-12-10.
+
 ## Dane — spisy baz IndexedDB, kluczy `localStorage` i migracji (D0.2–D0.4, 2026-11-23)
 
 **Co robi.** Dokument dla programisty, bez zmian w działaniu aplikacji: co aplikacja trzyma poza dokumentem Yjs i jakie migracje działają przy starcie.

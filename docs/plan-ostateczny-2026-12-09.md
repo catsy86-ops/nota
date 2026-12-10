@@ -163,7 +163,7 @@ Wg zasady 2 kolejność wynika z tabeli częstych zmian i wagi pliku: `privateNo
 
 | ID | Co | Dlaczego | Gdzie | Typ | Rozm. | Prio |
 |---|---|---|---|---|---|---|
-| DA-1 | Kopie z poprzednich wydań jako pliki wzorcowe: przy każdym wydaniu zapisać małą kopię do `src/test/fixtures/` i test, że bieżąca wersja ją wczytuje bez strat | Zgodność wstecz sprawdzona raz (Cykl 1), a format się zmienia co tydzień | `src/test/fixtures/`, `src/lib/backup/` | [K] | S | P1 |
+| DA-1 | **Zrobione 2026-12-10** (`releases.test.ts`, `release-2026.12.10.json`). Kopie z poprzednich wydań jako pliki wzorcowe: przy każdym wydaniu zapisać małą kopię do `src/test/fixtures/` i test, że bieżąca wersja ją wczytuje bez strat | Zgodność wstecz sprawdzona raz (Cykl 1), a format się zmienia co tydzień | `src/test/fixtures/`, `src/lib/backup/` | [K] | S | P1 |
 | DA-2 | Wydzielić z `BackupSettings.tsx` stan przywracania, raportu i limitów do hooka z testami Vitest; komponent zostaje widokiem | Plik nr 6 na liście zmian, logika kopii testowana tylko przez e2e | `BackupSettings.tsx`, `src/lib/backup/` | [K] | M | P2 |
 | DA-3 | QA na dwóch telefonach: zdjęcia i odhaczenia równocześnie (Etap 6 modelu Yjs) | Zaległe z `TODO.md` | — | [W] | S | P1 |
 | DA-4 | Hosting przekaźnika i `push-server` (SE-1) | Od niego zależą T-3 i KSeF z serwera | `deploy/README.md` | [D] | L | P3 |
