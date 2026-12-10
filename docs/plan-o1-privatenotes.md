@@ -96,4 +96,4 @@ Cel: fasada ok. 150 linii, żaden moduł ponad ok. 300.
 
 ## Stan
 
-- 2026-12-10: krok 0 (`f1c32964`), krok 1 — `private/types.ts`.
+- 2026-12-10: krok 0 (`f1c32964`), krok 1 (`d8c8f2c6`, `private/types.ts`), krok 2 (`private/keyChain.ts`; w fabryce zostały cienkie funkcje-opakowania `readChain`, `localChain`, `decryptWithAny` o tych samych nazwach). Dalej: krok 3 (`VaultSession`).

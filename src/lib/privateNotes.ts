@@ -10,7 +10,7 @@ import { readThrottle, throttleDelayMs, writeThrottle } from "@/lib/private/thro
 import { METADATA_IN_CIPHERTEXT_SCHEMA, VAULT_FILES_SCHEMA, writeFormatAllowed } from "@/lib/formatSchema";
 import { docWritable, requireFeature, VAULT_FILES_FEATURE } from "@/lib/docFormat";
 import { safeMime } from "@/lib/imageStore";
-import { comparePin, prevHeaderMeta, readPrevHeaders, readVaultPin, rememberPrevHeader, trimPrevHeaders, withPinnedIter, writeVaultPin } from "@/lib/vaultPin";
+import { comparePin, prevHeaderMeta, readPrevHeaders, readVaultPin, rememberPrevHeader, trimPrevHeaders, writeVaultPin } from "@/lib/vaultPin";
 import { assertPasskey, registerPasskey } from "@/lib/passkey";
 import { MAX_PASSKEYS, unlockWithPasskey as unlockKeyWithPasskey, unwrapRawWithPassword, wrapDataKeyForPasskey, fromB64u, toB64u } from "@/lib/vault";
 import { toast } from "@/lib/notify";
@@ -19,12 +19,12 @@ import {
   KDF_ITERATIONS, VaultError, createVault, decryptNoteString, encryptNoteStringV2, isValidMeta,
   unlockWithPassword, unlockWithRecovery, VAULT_VERSION, MAX_EPOCH, type VaultMeta,
   importDataKey, metaFingerprint, retiredMapKey, rewrapRetired, unwrapRawWithRecovery, wrapRetired,
-  limitRetired, openRetired, parseRetired, vaultIdOf, unwrapRetired, unwrapRawWithPasswordChecked, RETIRED_TTL_FAILED_MS, RETIRED_TTL_MS, retiredForBackup, type RetiredKey,
+  limitRetired, openRetired, vaultIdOf, unwrapRawWithPasswordChecked, RETIRED_TTL_FAILED_MS, RETIRED_TTL_MS, retiredForBackup, type RetiredKey,
 } from "@/lib/vault";
-import { SKARBIEC } from "@/lib/storage/names";
 import { REMOTE_LIMITS } from "@/lib/safeProjection";
 import { expiredOrphans, hasVaultFiles, isVaultRecord, manifestRawRefs, MAX_VAULT_FILES_PER_NOTE, mergeVaultManifests, RAW_MAX, VAULT_BLOB_MIME } from "@/lib/vaultBlobRefs";
 import type { VaultGcView } from "@/lib/vaultBlobGc";
+import { decryptWithAnyOf, FOREIGN_THROTTLE, kdfMeta, keepPrevHeader, localChainOf, readChainOf, refuseEpochOnly, RETIRED_ATTEMPTS, RETIRED_CLEAN_MAX, RETIRED_YIELD_EVERY, sha256Hex, writeRetiredLocal, type ChainRead, type OpenRetired } from "@/lib/private/keyChain";
 import { VaultThrottledError, VaultUnreadableError, type AddVaultFilesResult, type ChainPolicy, type Entry, type LockNoteResult, type PrivateNotesOptions, type RekeyOptions, type VaultFileInput, type VaultFileReject, type VaultPhase, type VaultSnapshot } from "@/lib/private/types";
 
 /**
@@ -43,51 +43,6 @@ export { NOTE_FORMAT_V2_SCHEMA } from "@/lib/private/noteCipher";
 export { throttleDelayMs } from "@/lib/private/throttle";
 export { VaultThrottledError, VaultUnreadableError } from "@/lib/private/types";
 export type { AddVaultFilesResult, VaultFileInput, VaultFileReject, VaultPhase, VaultSnapshot } from "@/lib/private/types";
-
-
-const RETIRED_LOCAL_KEY = SKARBIEC.retired;
-
-/** Kopia lokalna łańcucha (§3.1): opakowana bieżącym kluczem, więc po zmianie hasła na innym urządzeniu bezużyteczna. */
-function writeRetiredLocal(entries: readonly RetiredKey[]): void {
-  try {
-    if (entries.length) localStorage.setItem(RETIRED_LOCAL_KEY, JSON.stringify(entries));
-    else localStorage.removeItem(RETIRED_LOCAL_KEY);
-  } catch { /* bez kopii lokalnej łańcuch żyje tylko w dokumencie */ }
-}
-
-const RETIRED_LOCAL_MAX = 8;
-const FOREIGN_THROTTLE = SKARBIEC.foreignAttempts;
-/** K3 (§3.4): stały limit prób wycofanymi kluczami na odblokowanie, z oddaniem sterowania co 20. */
-const RETIRED_ATTEMPTS = 200;
-const RETIRED_YIELD_EVERY = 20;
-/** Sprzątanie (§3.6): ile surowych wpisów oglądać i ile najwyżej usunąć na odblokowanie. */
-const RETIRED_SCAN_MAX = 64;
-/**
- * Przegląd poprawek K7, H-1: tyle wpisów o poprawnym kształcie odpakowujemy (z oddawaniem sterowania co 20); dalsze
- * liczą się jako śmieci do sprzątnięcia. Przepełnienia, które blokuje zmianę hasła, już nie ma — o łańcuchu decyduje
- * to, co odpakowuje klucz (najwyżej 3 + 1), a nie liczba podrzuconych wpisów.
- */
-const RETIRED_SHAPED_MAX = 4096;
-/** Sprzątanie po odblokowaniu: wszystko, co dowodnie nie należy do łańcucha (zły kształt, obcy klucz, nadmiar), w jednej transakcji. */
-const RETIRED_CLEAN_MAX = RETIRED_SHAPED_MAX + RETIRED_SCAN_MAX;
-/** Wynik `readChain`: łańcuch w limitach (od najnowszego) i klucze mapy do sprzątnięcia. */
-type ChainRead = { valid: RetiredKey[]; bad: string[] };
-
-/** Kopia lokalna jako surowa lista (niezaufana — waliduje `parseRetired` i odpakowanie bieżącym kluczem). */
-function readRetiredLocal(): unknown[] {
-  try {
-    const raw = JSON.parse(localStorage.getItem(RETIRED_LOCAL_KEY) ?? "[]") as unknown;
-    return Array.isArray(raw) ? raw.slice(0, RETIRED_LOCAL_MAX) : [];
-  } catch { return []; }
-}
-
-/** Wycofany klucz otwarty w sesji — tylko w pamięci, czyszczony w `lock()`. */
-interface OpenRetired { key: CryptoKey; epoch: number; mapKey: string }
-
-async function sha256Hex(text: string): Promise<string> {
-  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
-  return Array.from(d, (b) => b.toString(16).padStart(2, "0")).join("");
-}
 
 
 export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = {}) {
@@ -433,43 +388,19 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
    * `bad` — do sprzątnięcia: nadmiar ponad limit, obcy klucz, zły kształt (do `RETIRED_CLEAN_MAX`).
    * Każdy wpis parsowany i odpakowywany raz (przegląd 2026-11-30, K8).
    */
-  async function readChain(k: CryptoKey, fp: string, raw: readonly (readonly [string, unknown])[] = store.getRetiredEntries()): Promise<ChainRead> {
-    const shaped: (readonly [string, RetiredKey])[] = [];
-    const junk: string[] = [];
-    for (const [mk, v] of raw) {
-      const e = parseRetired(mk, v, fp);
-      if (e) shaped.push([mk, e]);
-      else junk.push(mk);
-    }
-    const opened: RetiredKey[] = [];
-    const strangers: string[] = [];
-    let n = 0;
-    for (const [mk, e] of shaped) {
-      if (n >= RETIRED_SHAPED_MAX) { strangers.push(mk); continue; }
-      if (++n % RETIRED_YIELD_EVERY === 0) await new Promise((res) => setTimeout(res, 0));
-      try { (await unwrapRetired(k, e)).fill(0); opened.push(e); } catch { strangers.push(mk); }
-    }
-    const { kept, dropped } = limitRetired(opened);
-    return { valid: kept, bad: [...dropped.map((e) => retiredMapKey(e.epoch, e.fp)), ...strangers, ...junk.slice(0, RETIRED_CLEAN_MAX)] };
+  function readChain(k: CryptoKey, fp: string, raw?: readonly (readonly [string, unknown])[]): Promise<ChainRead> {
+    return readChainOf(store, k, fp, raw);
   }
+
 
   /**
    * Wpisy z kopii lokalnej o poprawnym kształcie, które odpakowuje `k` — bez tych już obecnych w `have` i starszych niż
    * `deadline` (domyślnie 180 dni: inne urządzenie mogło je świadomie usunąć — przegląd poprawek K7, L-1).
    */
-  async function localChain(k: CryptoKey, fp: string, have: ReadonlySet<string>, deadline = now() - RETIRED_TTL_FAILED_MS): Promise<RetiredKey[]> {
-    const out: RetiredKey[] = [];
-    for (const item of readRetiredLocal()) {
-      const x = item as Partial<RetiredKey> | null;
-      if (!x || typeof x !== "object" || typeof x.epoch !== "number" || typeof x.fp !== "string") continue;
-      const mk = retiredMapKey(x.epoch, x.fp);
-      if (have.has(mk) || out.some((r) => retiredMapKey(r.epoch, r.fp) === mk)) continue;
-      const e = parseRetired(mk, item, fp);
-      if (!e || e.retiredAt < deadline) continue;
-      try { (await unwrapRetired(k, e)).fill(0); out.push(e); } catch { /* inny klucz — kopia sprzed zmiany hasła */ }
-    }
-    return out;
+  function localChain(k: CryptoKey, fp: string, have: ReadonlySet<string>, deadline?: number): Promise<RetiredKey[]> {
+    return localChainOf(now, k, fp, have, deadline);
   }
+
 
   async function loadRetired(): Promise<void> {
     const k = key;
@@ -794,23 +725,6 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     writeVaultPin(created.meta);
     await adoptKey(created.dataKey, created.meta.epoch);
     return { recoveryCode: created.recoveryCode };
-  }
-
-  /**
-   * K1: metadane do KDF — przy `iter` podmienionym w dokumencie (klucz zgodny z pinem) `iter` z pinu i wpis
-   * bezpieczeństwa. Bez tego podmiana dawała fałszywe „złe hasło” i dławienie (P4).
-   */
-  function kdfMeta(m: VaultMeta): VaultMeta {
-    const { meta: fixed, rejected } = withPinnedIter(m);
-    if (rejected) logSecurity("vault-meta-rejected", "iter changed in the document without a key change — pinned value used");
-    return fixed;
-  }
-
-  /** Sama epoka zmieniona przy kluczu z pinu: odmowa przed KDF i bez nabijania licznika prób (K1, przegląd M-1). */
-  function refuseEpochOnly(m: VaultMeta): void {
-    if (comparePin(readVaultPin(), m) !== "epoch-only") return;
-    logSecurity("vault-meta-rejected", "epoch changed in the document without a key change — refused");
-    throw new VaultError("bad-format", "Skarbiec w dokumencie ma inny numer epoki niż ten, który zna to urządzenie. Nie odblokowano.");
   }
 
   async function unlock(password: string): Promise<void> {
@@ -1188,16 +1102,10 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
    * i tak nie dało się odszyfrować (obcy szyfrogram), są zgłaszane w `skipped`.
    */
   /** Treść żetonu odczytana którymś wycofanym kluczem, ze znacznikiem odzysku; `null`, gdy żaden nie pasuje. */
-  async function decryptWithAny(keys: readonly OpenRetired[], token: string, id: string): Promise<string | null> {
-    if (token.length > REMOTE_LIMITS.vault) return null;
-    for (const r of keys) {
-      let parsed: PrivateContent;
-      try { parsed = parseContent(await decryptNoteString(r.key, token, id, r.epoch)); } catch { continue; }
-      logSecurity("vault-late-write-recovered", `notatka ${id}`);
-      return JSON.stringify({ ...parsed, recovered: { at: now(), epoch: r.epoch } });
-    }
-    return null;
+  function decryptWithAny(keys: readonly OpenRetired[], token: string, id: string): Promise<string | null> {
+    return decryptWithAnyOf(now, keys, token, id);
   }
+
 
   async function rekey(oldKey: CryptoKey, newPassword: string, opts: RekeyOptions, from: VaultMeta, chain: ChainPolicy = { keepRekey: false }, gen0 = lockGen): Promise<{ recoveryCode: string | null; skipped: string[] }> {
     rekeying = true;
@@ -1323,16 +1231,6 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     recordSuccess();
     keepPrevHeader(m);
     return rekey(oldKey, newPassword, opts, m, { keepRekey: false }, gen0);
-  }
-
-  /**
-   * Przegląd K7, M-4: zmiana hasła albo reset kodem bez wcześniejszego odblokowania, gdy pin różni się od dokumentu
-   * (drugi skarbiec offline), nadpisałaby pin — a z nim nagłówek, z którego K4 odzyskuje notatki przegranego skarbca.
-   */
-  function keepPrevHeader(m: VaultMeta): void {
-    const pin = readVaultPin();
-    if (comparePin(pin, kdfMeta(m)) !== "changed") return;
-    if (!rememberPrevHeader(pin, kdfMeta(m))) logDiag("warn", "vault", "poprzednie nagłówki skarbca: limit, nowy pominięty");
   }
 
   /** Nowe hasło za pomocą kodu awaryjnego (zapomniane hasło). */
