@@ -91,8 +91,14 @@ test.describe("komputer", () => {
 
   test("przy samej górze strony zmiana układu zostawia stronę na górze", async ({ page }) => {
     await seed(page);
-    await page.getByRole("button", { name: "Widok i kolumny" }).click();
-    await page.getByRole("menuitemradio", { name: "Lista" }).click();
+    // Menu z klawiatury: klik Playwrighta w przycisk przewijał czasem stronę o 17 px (dosuwanie do widoku w trakcie
+    // powrotu nagłówka), zanim aplikacja cokolwiek zrobiła — 2 na 10 przebiegów; z klawiatury 0 na 14.
+    await page.getByRole("button", { name: "Widok i kolumny" }).evaluate((el: HTMLElement) => el.focus({ preventScroll: true }));
+    await page.keyboard.press("Enter");
+    const item = page.getByRole("menuitemradio", { name: "Lista" });
+    await item.evaluate((el: HTMLElement) => el.focus({ preventScroll: true }));
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("menu")).toBeHidden();
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   });
 });
