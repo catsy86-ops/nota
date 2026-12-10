@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { gotoWhenSaved } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("kaczy.tour.seen.v1", "1"));
@@ -31,7 +32,7 @@ test("długi: termin zwrotu tworzy notatkę z przypomnieniem w Terminach", async
   await form.getByRole("button", { name: "Zapisz wpis" }).click();
   await expect(page.getByText(/Pożyczyłem: /).first()).toBeVisible();
 
-  await page.goto("/przypomnienia");
+  await gotoWhenSaved(page, "/przypomnienia");
   await expect(page.getByText(`Zwrot od ${person}: 120,00 zł`).first()).toBeVisible();
 });
 
@@ -62,14 +63,14 @@ async function addLentWithDue(page: import("@playwright/test").Page, person: str
 test("długi: oddanie w całości zdejmuje termin zwrotu z notatki (1.1)", async ({ page }) => {
   const person = `Spłacający ${Date.now()}`;
   await addLentWithDue(page, person);
-  await page.goto("/przypomnienia");
+  await gotoWhenSaved(page, "/przypomnienia");
   await expect(page.getByText(`Zwrot od ${person}: 120,00 zł`).first()).toBeVisible();
 
   await page.goto("/dlugi");
   await page.getByRole("button", { name: new RegExp(person) }).click();
   await page.getByRole("button", { name: /Oddał całość/ }).click();
 
-  await page.goto("/przypomnienia");
+  await gotoWhenSaved(page, "/przypomnienia");
   await expect(page.getByText(`Zwrot od ${person}: 120,00 zł`)).toHaveCount(0);
 });
 
@@ -77,13 +78,13 @@ test("długi: usunięcie wpisu z terminem pyta o przypomnienie; „Zostaw” je 
   const person = `Pytający ${Date.now()}`;
   await addLentWithDue(page, person);
 
-  await page.goto("/dlugi");
+  await gotoWhenSaved(page, "/dlugi");
   await page.getByRole("button", { name: new RegExp(person) }).click();
   await page.getByRole("button", { name: /^Usuń wpis: / }).click();
   const dialog = page.getByRole("alertdialog");
   await expect(dialog).toContainText("Usunąć też przypomnienie o zwrocie?");
   await dialog.getByRole("button", { name: "Zostaw przypomnienie" }).click();
 
-  await page.goto("/przypomnienia");
+  await gotoWhenSaved(page, "/przypomnienia");
   await expect(page.getByText(`Zwrot od ${person}: 120,00 zł`).first()).toBeVisible();
 });

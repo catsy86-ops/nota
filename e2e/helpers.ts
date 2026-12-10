@@ -133,3 +133,23 @@ export async function journalTool(page: Page, testId: string): Promise<Locator> 
 export async function openJournalTool(page: Page, testId: string): Promise<void> {
   await (await journalTool(page, testId)).click();
 }
+
+/**
+ * Czeka, aż aplikacja nie ma niezapisanych zmian (`hasUnsavedWork` w `saveStatus.ts`). Sprawdza to samo,
+ * co ostrzeżenie `beforeunload` w `OfflineStatus.tsx`: sztuczne zdarzenie, które aplikacja anuluje przy zapisie w toku.
+ * Q-1 (2026-12-10): `page.goto` tuż po zapisie przeładowywał stronę, zanim IndexedDB skończyło — pod obciążeniem
+ * wpis znikał albo przeglądarka przerywała nawigację (`net::ERR_ABORTED`).
+ */
+export async function waitForSaved(page: Page): Promise<void> {
+  await expect.poll(() => page.evaluate(() => {
+    const e = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(e);
+    return e.defaultPrevented;
+  }), { message: "zapis do IndexedDB w toku" }).toBe(false);
+}
+
+/** `page.goto` dopiero po zakończonym zapisie (zob. `waitForSaved`). */
+export async function gotoWhenSaved(page: Page, url: string): Promise<void> {
+  await waitForSaved(page);
+  await page.goto(url);
+}
