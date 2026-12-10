@@ -2,7 +2,7 @@ import type { Note } from "@/lib/types/note";
 import { VAULT_LOCK, withExclusiveLock } from "@/lib/tabLock";
 import type { YjsStore } from "@/lib/yjsStore";
 import { yjsStore as defaultStore } from "@/lib/yjsStore";
-import { versionsStore as defaultVersions, type VersionsStore } from "@/lib/versionsStore";
+import { versionsStore as defaultVersions } from "@/lib/versionsStore";
 import { logDiag, logSecurity } from "@/lib/diagnostics";
 import { futureFieldsJson, knownContent, parseContent, parseFutureFields, privateMetaOf, type PrivateContent, type PrivateMeta, type RecoveredMark } from "@/lib/private/content";
 import { encryptNoteWrite, NOTE_FORMAT_V2_SCHEMA } from "@/lib/private/noteCipher";
@@ -25,6 +25,7 @@ import { SKARBIEC } from "@/lib/storage/names";
 import { REMOTE_LIMITS } from "@/lib/safeProjection";
 import { expiredOrphans, hasVaultFiles, isVaultRecord, manifestRawRefs, MAX_VAULT_FILES_PER_NOTE, mergeVaultManifests, RAW_MAX, VAULT_BLOB_MIME } from "@/lib/vaultBlobRefs";
 import type { VaultGcView } from "@/lib/vaultBlobGc";
+import { VaultThrottledError, VaultUnreadableError, type AddVaultFilesResult, type ChainPolicy, type Entry, type LockNoteResult, type PrivateNotesOptions, type RekeyOptions, type VaultFileInput, type VaultFileReject, type VaultPhase, type VaultSnapshot } from "@/lib/private/types";
 
 /**
  * Sesja skarbca i operacje na notatkach prywatnych.
@@ -40,57 +41,9 @@ import type { VaultGcView } from "@/lib/vaultBlobGc";
 export type { PrivateContent, PrivateMeta } from "@/lib/private/content";
 export { NOTE_FORMAT_V2_SCHEMA } from "@/lib/private/noteCipher";
 export { throttleDelayMs } from "@/lib/private/throttle";
+export { VaultThrottledError, VaultUnreadableError } from "@/lib/private/types";
+export type { AddVaultFilesResult, VaultFileInput, VaultFileReject, VaultPhase, VaultSnapshot } from "@/lib/private/types";
 
-export type VaultPhase = "none" | "locked" | "unlocked" | "locking";
-
-export interface VaultSnapshot {
-  phase: VaultPhase;
-  /** Pod kluczem `meta` leży coś, co nie jest poprawnym skarbcem: nie zakładamy nowego, żeby go nie nadpisać. */
-  corrupt: boolean;
-  /** Rośnie przy każdej zmianie widocznej dla UI (stan, treść w pamięci). */
-  version: number;
-}
-
-type LockNoteResult =
-  | { ok: true }
-  | { ok: false; reason: "session-locked" | "missing" | "has-files" | "changed" | "error" };
-
-/** Za dużo prób hasła — odczekaj. */
-export class VaultThrottledError extends Error {
-  constructor(public readonly retryAt: number) {
-    super("vault-throttled");
-    this.name = "VaultThrottledError";
-  }
-}
-
-/**
- * Zmiana hasła przerwana, bo części notatek nie da się odszyfrować starym kluczem. `skipped` — ich id; ponowienie
- * z `{ dropUnreadable: true }` przenosi je do kosza (ze starym szyfrogramem) i przeszyfrowuje resztę.
- */
-export class VaultUnreadableError extends Error {
-  constructor(public readonly skipped: string[]) {
-    super(`Zmiana hasła przerwana: ${skipped.length} ${pluralPl(skipped.length, ["notatki", "notatek", "notatek"])} nie da się odszyfrować tym kluczem. Nic nie zostało zmienione.`);
-    this.name = "VaultUnreadableError";
-  }
-}
-
-interface RekeyOptions {
-  withRecovery?: boolean;
-  /** Nieczytelne notatki do kosza (szyfrogram zostaje) zamiast przerwania. */
-  dropUnreadable?: boolean;
-}
-
-/**
- * K2 (wariant minimalny KR-5 z KR-6): co zmiana klucza robi z łańcuchem wycofanych kluczy. Zwykła zmiana hasła
- * działa jak „hasło mogło wyciec”: bez nowego wpisu i bez wpisów `rekey`; zostaje tylko `foreign` (klucz drugiego
- * skarbca, o który użytkownik sam poprosił — nie ma związku ze starym hasłem). Reset kodem awaryjnym (zapomniane
- * hasło to nie wyciek) przepakowuje cały łańcuch i dopisuje stary klucz (`keepRaw`).
- */
-interface ChainPolicy {
-  keepRekey: boolean;
-  /** Surowy stary klucz danych do dopisania; zeruje go wołający. */
-  keepRaw?: Uint8Array;
-}
 
 const RETIRED_LOCAL_KEY = SKARBIEC.retired;
 
@@ -136,45 +89,6 @@ async function sha256Hex(text: string): Promise<string> {
   return Array.from(d, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-
-interface Entry {
-  /** Szyfrogram, z którego (albo do którego) ta treść pochodzi. */
-  vault: string;
-  content: PrivateContent;
-  /** Są zmiany jeszcze nieszyfrowane do dokumentu. */
-  dirty: boolean;
-}
-
-interface PrivateNotesOptions {
-  /** Liczba iteracji PBKDF2 przy zakładaniu skarbca (testy używają mało). */
-  iterations?: number;
-  /** Najniższa akceptowana liczba iteracji w metadanych z dokumentu. */
-  minIterations?: number;
-  /** Opóźnienie zapisu szyfrogramu po edycji. */
-  writeDelayMs?: number;
-  versions?: VersionsStore;
-  now?: () => number;
-}
-
-/** K6.3: plik do dodania — bajty już przeczytane; miniatura (WebP) opcjonalna, robi ją interfejs. */
-export interface VaultFileInput {
-  name: string;
-  type: string;
-  /** Rozmiar pliku — limity sprawdzane przed czytaniem (przegląd K6.3, L-4). */
-  size: number;
-  /** `null`: interfejs nie wczytał pliku, bo już po rozmiarze wiadomo, że limit go odrzuci. */
-  bytes: Uint8Array | null;
-  thumb?: Uint8Array | null;
-}
-
-export interface VaultFileReject {
-  name: string;
-  reason: "too-many" | "empty" | "too-big" | "total-limit" | "storage";
-}
-
-export type AddVaultFilesResult =
-  | { ok: true; added: number; rejected: VaultFileReject[] }
-  | { ok: false; reason: "session-locked" | "missing" | "old-devices" | "doc-format" | "unknown-manifest" | "changed" | "vault-incomplete" };
 
 export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = {}) {
   const iterations = opts.iterations ?? KDF_ITERATIONS;

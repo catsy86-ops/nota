@@ -20,7 +20,7 @@ Plik `src/lib/private/session.ts`. Jeden zmienny obiekt `s`, bez osobnych getter
 
 | Plik | Co zawiera | Własny stan |
 |---|---|---|
-| `private/errors.ts` | `VaultThrottledError`, `VaultUnreadableError`, `LockNoteResult`, `RekeyOptions`, `ChainPolicy`, typy `VaultFile*`. `privateNotes.ts` eksportuje je dalej. | — |
+| `private/types.ts` (w planie: `errors.ts`) | `VaultPhase`, `VaultSnapshot`, `Entry`, `PrivateNotesOptions`, `VaultThrottledError`, `VaultUnreadableError`, `LockNoteResult`, `RekeyOptions`, `ChainPolicy`, typy `VaultFile*`. `privateNotes.ts` eksportuje je dalej. | — |
 | `private/keyChain.ts` (bez stanu) | stałe łańcucha; `writeRetiredLocal`, `readRetiredLocal`, `sha256Hex`; `readChain(store, k, fp, raw)`, `localChain(k, fp, have, now, deadline?)`, `decryptWithAny`; `kdfMeta`, `refuseEpochOnly`, `keepPrevHeader` | — |
 | `private/contentIO.ts` | `schedule`, `enqueue`, `listBlobs`, `remoteManifest`, `writeNow`, `flush`, `decryptOne`, `ensureDecrypted`, `decryptAll`, `migrateToV2`, `scheduleCompaction`, sink zapisu | `chain`, `compactTimer` |
 | `private/recovery.ts` (K3) | od `tryRetired` do `maintainRetired`, `clearRetiredSession`, `recoveredInfo`, `confirmRecovered`. Na zewnątrz tylko `openKeys()`, `retrying()` i `forgetSeen(mk)`. | stan `retired*`, `tokenTags`, `retryRun`, `retryAgain`, `retiredChain`, `recovered*` |
@@ -96,4 +96,4 @@ Cel: fasada ok. 150 linii, żaden moduł ponad ok. 300.
 
 ## Stan
 
-- 2026-12-10: plan zapisany; zaczynam od kroku 0.
+- 2026-12-10: krok 0 (`f1c32964`), krok 1 — `private/types.ts`.
