@@ -10,7 +10,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 | Terminy, przypomnienia i powiadomienia | [`docs/opis/terminy.md`](docs/opis/terminy.md) | 21 |
 | Kalendarz i Grafik | [`docs/opis/kalendarz-grafik.md`](docs/opis/kalendarz-grafik.md) | 13 |
 | Praca | [`docs/opis/praca.md`](docs/opis/praca.md) | 151 |
-| Osobiste: Ćwiczenia, Długi, Skarbiec | [`docs/opis/osobiste.md`](docs/opis/osobiste.md) | 62 |
+| Osobiste: Ćwiczenia, Długi, Skarbiec | [`docs/opis/osobiste.md`](docs/opis/osobiste.md) | 63 |
 | Dane, synchronizacja i kopie | [`docs/opis/dane.md`](docs/opis/dane.md) | 39 |
 | Powłoka, Ustawienia i telefon | [`docs/opis/powloka.md`](docs/opis/powloka.md) | 44 |
 | Wygląd i ruch | [`docs/opis/wyglad.md`](docs/opis/wyglad.md) | 67 |
@@ -301,6 +301,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Ćwiczenia — 7 dni zgodności odżywki i tydzień treningowy (3.2, 3.5, 2026-11-02)
 - Skarbiec: szyfrowane pliki w notatkach prywatnych — interfejs (K6.3 planu Skarbca krypto, 2026-12-04)
 - Skarbiec — stan aktualny (notatki prywatne; plan Skarbca 1.1, 2026-11-02)
+- Skarbiec — podział sesji na moduły (O-1, 2026-12-10/11)
 - Skarbiec — nowa notatka prywatna z kompozytora (2.2, 2026-11-06)
 - Skarbiec — stany kafla, przejście przy blokadzie, miernik hasła i wygląd okien (Etap 4: 4.1–4.4, 2026-11-06)
 - Skarbiec — karta stanu, sprawdzenie kodu awaryjnego, filtr ma:prywatne (1.6, 2.3 część, 2.4, 2.5, 2026-11-02)
