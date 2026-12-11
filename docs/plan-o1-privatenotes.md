@@ -98,3 +98,12 @@ Cel: fasada ok. 150 linii, żaden moduł ponad ok. 300.
 
 - 2026-12-10: krok 0 (`f1c32964`), krok 1 (`d8c8f2c6`, `private/types.ts`), krok 2 (`private/keyChain.ts`; w fabryce zostały cienkie funkcje-opakowania `readChain`, `localChain`, `decryptWithAny` o tych samych nazwach). Dalej: krok 3 (`VaultSession`).
 - 2026-12-11: krok 3 (`private/session.ts`, `createVaultSession`; zamiana `x` → `s.x` skryptem na API kompilatora TS — rozwiązuje symbole, więc zasłonięte `meta` i `chain` zostały nietknięte; 364 odwołania). Krok 4 (`private/vaultFileOps.ts`, `createVaultFileOps(s, store, { writeNow })`). Krok 5 (`private/noteOps.ts`, `createNoteOps(s, store, { versions, now, listBlobs, scheduleCompaction })`). Krok 6 (`private/contentIO.ts`, `createContentIO(s, store, { writeDelayMs, now, tryRetired, adoptRecovered })`; fabryka rejestruje sink zapisu, `chain` i `compactTimer` tylko tam). `privateNotes.ts` 1542 → 967 linii. Dalej: przegląd `security-reviewer` diffu kroków 3–6 razem z planem kroków 7–10.
+
+## Przegląd bezpieczeństwa kroków 3–6 (2026-12-11)
+
+Agent `security-reviewer`, diff `ddac7ab3..a4dee58c`: brak ustaleń (ciała funkcji przeniesione dosłownie; kolejka zapisu, kolejność budowy, strażnicy i zasłonięte nazwy bez zmian). Kroki 7–10: zgoda, z pułapkami:
+
+- **7 recovery.** `retiredKeys`, `retiredView`, `retryRun` są podmieniane — `rekeyInner`, obserwator meta i `foreignOffer` czytają je przez getter. `rewriteRecovered` dostaje `enqueue` z `contentIO`. Fabryka po `createContentIO`, zależności w obie strony przez opakowania. `clearRetiredSession` i `seenRetired.delete(mk)` (z `recoverForeign`) jako metody. W `maintainRetired` sprawdzenie strażników i `updateRetired` bez `await` pomiędzy.
+- **8 foreign.** W `recoverForeignLocked` sprawdzenie i zapis bez `await` pomiędzy; `offeredFps` poza czyszczeniem sesji; lokalne `chain` w `foreignHeaders` zostaje.
+- **9 lifecycle.** `lock` ≠ `dropSession`; `emit` przed czekaniem 40 ms; obserwator meta woła `lock` i `reloadRetiredAndRetry` przez opakowania; sprawdzenie `rekeying` na początku `adoptVerifiedMeta`.
+- **10 rekey.** `ownMetaWrite` tylko wokół synchronicznego `rekeyVault`; porównanie `lockGen0` po zapisie, przed `s.key = …`; `late` czyta `retiredKeys` w chwili wywołania; `resetPasswordLocked`: `failed.clear()` → `decryptAll` → `emit`.
