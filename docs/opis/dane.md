@@ -95,6 +95,15 @@ Dział opisany w jednym miejscu. Synchronizacja działa przez WebRTC (y-webrtc) 
 - `842db18` (2026-10-20) — urządzenia w grupie i nazwy (faza 4).
 - `89f1546` (2026-10-20) — toast z tytułem notatki (punkt 3).
 
+## Kopie — przywracanie z pliku jako hook z testami (DA-2, 2026-12-11)
+
+- **Co robi.** Nic nowego dla użytkownika — okno „Przywróć z pliku kopii” działa jak wcześniej. Logika kroków przestała żyć w komponencie i ma testy Vitest (wcześniej tylko e2e).
+- **Gdzie jest.** `src/components/settings/useRestoreBackup.ts` (`useRestoreBackup(reload?)`, `restoreSections(backup)`, `restoreSummary(noteCount, res)`, `ALL_SECTIONS`); widok `src/components/settings/RestoreBackup.tsx`; `BackupSettings.tsx` (674 → 449 linii) tylko go osadza.
+- **Jak działa.** Hook trzyma plik, sekcje, `busy`, postęp, `AbortController` i trzy pytania (`syncAsk` — sparowane urządzenia, D-A1; `askSaved` — bez OPFS, Z-18.3; `broken` — uszkodzone części, Z-18.1) i wystawia akcje (`pick`, `restore`, `setSection`, `dismiss`, `confirmSync`, `confirmSaved`, `restoreWithoutBroken`, `dismiss*`). Kolejność kroków bez zmian: pytanie o synchronizację → kopia sprzed przywrócenia (OPFS + plik, raz na wybrany plik) → `restoreFullBackup` z postępem → komunikat i odświeżenie. `reload` jest parametrem, żeby test nie przeładowywał strony.
+- **Ograniczenia i pułapki.** Komunikat „Nie zapisałem kopii sprzed przywrócenia…” czeka na poprawkę tekstu w O-5 (`docs/teksty.md`). Zakres DA-2 z planu wymieniał też „raport i limity”: raport to jedno wywołanie `downloadDiagReport`, a limity (trwałość, zajęte miejsce) to sam odczyt — zostały w `BackupSettings.tsx` jako widoki bez logiki do testowania.
+- **Testy.** `src/components/settings/useRestoreBackup.test.ts` (11): sekcje i komunikat, wybór pliku, zwykła ścieżka z odświeżeniem, sparowane urządzenia, brak OPFS (pytanie i „Tak”), brak OPFS i pliku, uszkodzone części, przerwanie, blokada zamknięcia w trakcie, nowy plik zeruje stan. Sprawdzone mutacją (zerowanie kopii przy nowym pliku, pytanie o synchronizację). e2e bez zmian i zielone: `restore-before-copy`, `restore-interrupted`, `restore-perf`, `search-backup`, `daily-snapshot`, `images`, `settings-links`.
+- **Commit.** zob. historię `useRestoreBackup.ts` (2026-12-11).
+
 ## Synchronizacja — przekaźnik: limit czasu żądania, za duży wpis, testy przerwań (Z-5.T, 2026-11-18)
 
 ### Co robi

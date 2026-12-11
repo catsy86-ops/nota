@@ -11,7 +11,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 | Kalendarz i Grafik | [`docs/opis/kalendarz-grafik.md`](docs/opis/kalendarz-grafik.md) | 13 |
 | Praca | [`docs/opis/praca.md`](docs/opis/praca.md) | 151 |
 | Osobiste: Ćwiczenia, Długi, Skarbiec | [`docs/opis/osobiste.md`](docs/opis/osobiste.md) | 64 |
-| Dane, synchronizacja i kopie | [`docs/opis/dane.md`](docs/opis/dane.md) | 39 |
+| Dane, synchronizacja i kopie | [`docs/opis/dane.md`](docs/opis/dane.md) | 40 |
 | Powłoka, Ustawienia i telefon | [`docs/opis/powloka.md`](docs/opis/powloka.md) | 44 |
 | Wygląd i ruch | [`docs/opis/wyglad.md`](docs/opis/wyglad.md) | 67 |
 | Wspólne | [`docs/opis/wspolne.md`](docs/opis/wspolne.md) | 30 |
@@ -359,6 +359,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 ### Dane, synchronizacja i kopie — [`docs/opis/dane.md`](docs/opis/dane.md)
 
 - Synchronizacja — stan aktualny (parowanie, kody, urządzenia, diagnoza)
+- Kopie — przywracanie z pliku jako hook z testami (DA-2, 2026-12-11)
 - Synchronizacja — przekaźnik: limit czasu żądania, za duży wpis, testy przerwań (Z-5.T, 2026-11-18)
 - Synchronizacja — przekaźnik: cofnięcie, pętla resetów, rozjazd z sąsiadem (S2.3, Z-15.6, 2026-11-18)
 - Dane — podział magazynu `yjsStore.ts` (F3 planu Fable, 2026-11-23)

@@ -3,19 +3,13 @@ import { yjsStore } from "@/lib/yjsStore";
 import { ignoreDocFormat, useDocFormatStatus } from "@/lib/docFormat";
 import { StudyUsageStats } from "./StudyUsageStats";
 import { useEffect, useState } from "react";
-import { Download, Database, ShieldCheck, ShieldAlert, FileCog, FileDown, Share2 } from "lucide-react";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Download, ShieldCheck, ShieldAlert, FileCog, FileDown, Share2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { useViewPrefs, setViewPref, VIEW_PREF_GROUPS } from "@/lib/viewPrefs";
-import { buildFullBackup, describeSkippedAttachments } from "@/lib/backup/build";
-import { backupIssues, describeBackupIssues } from "@/lib/backup/parse";
-import { restoreFullBackup, RestoreCheckError, restoreScope, type RestoreOptions } from "@/lib/backup/merge";
-import { backupPreview, describeBackupPreview } from "@/lib/backup/preview";
+import { describeSkippedAttachments } from "@/lib/backup/build";
 import { imageStore } from "@/lib/imageStore";
-import { download, pickFullBackup } from "@/lib/backup/download";
-import { describeBackupSkipped } from "@/lib/backupSkipped";
 import { dniPl, pluralPl } from "@/lib/plural";
-import type { FullBackup } from "@/lib/noteSchema";
 import { Checkbox } from "@/components/ui/checkbox";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { daysSinceBackup, LAST_AUTO_EXPORT_KEY } from "@/lib/backupReminder";
@@ -29,14 +23,12 @@ import { UnusedFilesCleanup } from "./UnusedFilesCleanup";
 import { AboutPanel } from "@/components/AboutPanel";
 import { SecurityLogPanel } from "./SecurityLogPanel";
 import { ErrorLogPanel } from "./ErrorLogPanel";
-import { viewLabel } from "@/lib/viewMeta";
 import { DailySnapshotRestore } from "./DailySnapshotRestore";
-import { inSyncGroup, saveCurrentLocally } from "@/lib/docReplace";
+import { RestoreBackup } from "./RestoreBackup";
 import { listDailySnapshots, readSnapshotStatus, unpinDailySnapshot, type SnapshotEntry } from "@/lib/dailySnapshot";
 import { readSnapshotLast } from "@/lib/snapshotMarks";
 import { cardVariant } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { PRACA } from "@/lib/storage/names";
 
 function formatBytes(bytes: number | null): string {
   if (bytes === null) return "?";
@@ -289,223 +281,6 @@ function handleAutoExportChange(v: number) {
   if (v === 0) {
     try { localStorage.removeItem(LAST_AUTO_EXPORT_KEY); } catch { /* ignore */ }
   }
-}
-
-/**
- * Przywracanie w dwóch krokach: najpierw plik jest tylko czytany, potem
- * użytkownik widzi, co w nim jest, i wybiera sekcje poza notatkami.
- */
-function RestoreBackup() {
-  const [backup, setBackup] = useState<FullBackup | null>(null);
-  const [opts, setOpts] = useState<RestoreOptions>({ versions: true, settings: true, achievements: true, shifts: true, study: true });
-  const [busy, setBusy] = useState(false);
-  // Z-18.1: uszkodzone części wykryte przed zapisem — pytanie „Przywróć bez nich / Anuluj”.
-  const [broken, setBroken] = useState<string[] | null>(null);
-  const [savedCurrent, setSavedCurrent] = useState(false);
-  // Z-18.3: bez kopii w OPFS pytamy, czy pobrany plik się zapisał; przy synchronizacji osobne potwierdzenie (D-A1).
-  const [askSaved, setAskSaved] = useState<string[] | null>(null);
-  const [syncAsk, setSyncAsk] = useState<string[] | null>(null);
-  const [syncOk, setSyncOk] = useState(false);
-  // Z-16.2: postęp wymiany notatek i „Przerwij”.
-  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
-  const [abort, setAbort] = useState<AbortController | null>(null);
-
-  async function pick() {
-    try {
-      setBackup(await pickFullBackup());
-      setOpts({ versions: true, settings: true, achievements: true, shifts: true, study: true });
-      setSavedCurrent(false);
-      setSyncOk(false);
-      setBroken(null);
-    } catch (err) {
-      if (err instanceof Error && err.message !== "Nie wybrano pliku") {
-        toast.error("Nie udało się wczytać kopii: " + err.message);
-      }
-    }
-  }
-
-  async function restore(skip: string[] = [], { fileConfirmed = false, syncConfirmed = syncOk } = {}) {
-    if (!backup) return;
-    setBroken(null);
-    // D-A1: przy sparowanych urządzeniach osobne potwierdzenie, zanim cokolwiek się zmieni.
-    if (!syncConfirmed && inSyncGroup()) { setSyncAsk(skip); return; }
-    setBusy(true);
-    try {
-      // Najpierw kopia tego, co jest teraz — przywrócenie nadpisuje dane. Raz na plik kopii. P5 audytu 2 (Z-18.3):
-      // droga powrotu to kopia w OPFS sprawdzona po zapisie; pobranie pliku nie mówi, czy się udało, więc bez OPFS
-      // pytamy wprost, czy plik się zapisał.
-      if (!savedCurrent && !fileConfirmed) {
-        let local = false;
-        try { await saveCurrentLocally(); local = true; } catch { /* bez OPFS albo błąd zapisu — plik i pytanie */ }
-        try {
-          const current = await buildFullBackup();
-          download(JSON.stringify(current), `notki-przed-przywroceniem-${new Date().toISOString().slice(0, 10)}.json`, "application/json");
-        } catch (err) {
-          if (!local) {
-            setBusy(false);
-            toast.error("Nie zapisałem kopii sprzed przywrócenia, więc przywracanie wstrzymane" + (err instanceof Error ? ": " + err.message : ""));
-            return;
-          }
-        }
-        if (!local) { setBusy(false); setAskSaved(skip); return; }
-        setSavedCurrent(true);
-      }
-      if (fileConfirmed) setSavedCurrent(true);
-      const ctrl = new AbortController();
-      setAbort(ctrl);
-      const { studyDropped, schedulesSkipped, failed } = await restoreFullBackup(backup, { ...opts, skip }, {
-        signal: ctrl.signal,
-        onProgress: (done, total) => setProgress({ done, total }),
-      });
-      const notes: string[] = [];
-      if (studyDropped > 0) notes.push(`Pominięto ${studyDropped} ${pluralPl(studyDropped, ["wpis Nauki", "wpisy Nauki", "wpisów Nauki"])} o nieznanym kształcie`);
-      if (schedulesSkipped > 0) notes.push(`Nie przywrócono ${schedulesSkipped} ${pluralPl(schedulesSkipped, ["grafiku", "grafików", "grafików"])} (limit albo zły plik)`);
-      if (failed.length > 0) notes.push(`Nie udało się przywrócić: ${failed.join(", ")}`);
-      // Przy pominiętych danych dajemy czas na przeczytanie komunikatu przed odświeżeniem.
-      // Błąd sekcji to nie „Przywrócono”: ostrzeżenie zamiast sukcesu (W8).
-      (failed.length > 0 ? toast.warning : toast.success)(`${failed.length > 0 ? "Przywrócono kopię z błędami" : "Przywrócono kopię"} — ${backup.notes.length} notatek, odświeżam stronę…`,
-        notes.length ? { description: `${notes.join(". ")} — ślad jest w diagnostyce.`, duration: 8000 } : undefined);
-      setTimeout(() => window.location.reload(), notes.length ? 6000 : 1200);
-    } catch (err) {
-      setBusy(false);
-      setProgress(null);
-      setAbort(null);
-      if (err instanceof DOMException && err.name === "AbortError") {
-        toast.info("Przerwano. Notatki dodane z kopii zostają, nic nie zostało usunięte.");
-        setBackup(null);
-        return;
-      }
-      // Nic jeszcze nie zapisano — pytamy, czy przywrócić bez uszkodzonych części.
-      if (err instanceof RestoreCheckError) { setBroken(err.sections); return; }
-      toast.error("Nie udało się przywrócić kopii" + (err instanceof Error ? ": " + err.message : ""));
-    }
-  }
-
-  const sections: { key: Exclude<keyof RestoreOptions, "skip">; label: string; present: boolean }[] = backup ? [
-    { key: "versions", label: `Historia wersji (${backup.versions?.length ?? 0})`, present: backup.versions !== undefined },
-    { key: "settings", label: "Ustawienia (wygląd, styl, efekty, potwierdzenia)", present: backup.settings !== undefined },
-    { key: "achievements", label: "Odznaki i passa", present: backup.achievements !== undefined },
-    { key: "shifts", label: viewLabel("shifts"), present: backup.shifts !== undefined },
-    { key: "study", label: "Praca i dziennik z budowy", present: backup.study !== undefined || backup.settings?.[PRACA.store] !== undefined },
-  ] : [];
-
-  return (
-    <>
-      <Button onClick={pick} variant="outline" className="w-full gap-2">
-        <Database className="size-4" /> Przywróć z pliku kopii
-      </Button>
-      <AlertDialog open={!!backup} onOpenChange={(o) => { if (!o && !busy) setBackup(null); }}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Przywrócić tę kopię?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {backup && <span data-testid="restore-preview">
-                Z {new Date(backup.exportedAt).toLocaleString("pl-PL")}{backup.appVersion ? ` (wersja aplikacji ${backup.appVersion})` : ""}: {describeBackupPreview(backupPreview(backup))}.{" "}
-              </span>}
-              {backup && (() => {
-                const { replaced, merged } = restoreScope(backup as never, opts);
-                return <>
-                  <span data-testid="restore-replaced">Zastąpione zawartością pliku: {replaced.join(", ")}.</span>
-                  {merged.length > 0 && <span data-testid="restore-merged"> Uzupełnione o brakujące: {merged.join(", ")}.</span>}
-                  {" "}Obecne dane zapiszę najpierw jako kopię sprzed przywrócenia.
-                </>;
-              })()}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <div className="space-y-2">
-            {backup && describeBackupSkipped(backup.skipped) && (
-              <p className="text-sm text-warning-ink" data-testid="restore-skipped">{describeBackupSkipped(backup.skipped)}</p>
-            )}
-            {backup && describeBackupIssues(backupIssues(backup)).map((line) => (
-              <p key={line} className="text-sm text-warning-ink" data-testid="restore-issues">{line}</p>
-            ))}
-            {sections.map((sec) => (
-              <label key={sec.key} className="flex items-center gap-2 text-sm text-foreground">
-                <Checkbox
-                  checked={sec.present && opts[sec.key]}
-                  disabled={!sec.present}
-                  onCheckedChange={(v) => setOpts((o) => ({ ...o, [sec.key]: !!v }))}
-                />
-                <span className={sec.present ? "" : "text-muted-foreground"}>
-                  {sec.label}{!sec.present && " — brak w tym pliku"}
-                </span>
-              </label>
-            ))}
-          </div>
-          {backup && opts.study && backup.study !== undefined && (
-            <p className="text-sm text-warning-ink" data-testid="restore-study-warning">
-              Praca i dziennik z budowy z tego pliku zastąpią też dane na sparowanych urządzeniach, nie tylko tutaj.
-            </p>
-          )}
-          {backup && opts.study && (
-            <p className="ui-hint" data-testid="restore-money-note">
-              Rozliczenia, wpłaty, zlecenia, punkty wodne, zestawy i materiał w aucie są <strong>scalane</strong>: to, co już masz na tym telefonie, zostaje,
-              a kopia dokłada tylko brakujące wartości. Stare stawki i wpłaty z kopii nie nadpiszą nowszych.
-            </p>
-          )}
-          {busy && progress && progress.total > 0 && (
-            <div role="status" className="space-y-1 text-sm" data-testid="restore-progress">
-              <p>Przywracanie notatek: {progress.done} z {progress.total}</p>
-              <progress className="h-1.5 w-full" max={progress.total} value={progress.done} aria-label="Postęp przywracania" />
-            </div>
-          )}
-          <AlertDialogFooter>
-            {busy && abort ? (
-              <Button type="button" variant="outline" onClick={() => abort.abort()}>Przerwij</Button>
-            ) : (
-              <AlertDialogCancel disabled={busy}>Anuluj</AlertDialogCancel>
-            )}
-            <AlertDialogAction className={buttonVariants({ variant: "destructive" })} disabled={busy} onClick={(e) => { e.preventDefault(); void restore(); }}>Przywróć kopię</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-      <AlertDialog open={syncAsk !== null} onOpenChange={(o) => { if (!o) setSyncAsk(null); }}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Zmiana obejmie wszystkie sparowane urządzenia</AlertDialogTitle>
-            <AlertDialogDescription>
-              To urządzenie jest w grupie synchronizacji. Zastąpione dane zmienią się też na pozostałych urządzeniach,
-              a to, co ktoś dopisał tam po zrobieniu tej kopii, zniknie wszędzie.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Anuluj</AlertDialogCancel>
-            <AlertDialogAction className={buttonVariants({ variant: "destructive" })} onClick={() => { const skip = syncAsk ?? []; setSyncAsk(null); setSyncOk(true); void restore(skip, { syncConfirmed: true }); }}>Przywróć na wszystkich</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-      <AlertDialog open={askSaved !== null} onOpenChange={(o) => { if (!o) setAskSaved(null); }}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Czy plik się zapisał?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Ta przeglądarka nie ma miejsca na kopię wewnątrz aplikacji, więc obecne dane poszły do pliku
-              „notki-przed-przywroceniem-…”. Sprawdź w Pobranych, czy jest — to jedyna droga powrotu.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Nie, wstrzymaj</AlertDialogCancel>
-            <AlertDialogAction className={buttonVariants({ variant: "destructive" })} onClick={() => { const skip = askSaved ?? []; setAskSaved(null); void restore(skip, { fileConfirmed: true, syncConfirmed: true }); }}>Tak, przywróć</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-      <AlertDialog open={broken !== null} onOpenChange={(o) => { if (!o) setBroken(null); }}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Część kopii jest uszkodzona</AlertDialogTitle>
-            <AlertDialogDescription>
-              Nie da się odczytać: {broken?.join(", ")}. Nic jeszcze nie zostało zmienione. Możesz przywrócić kopię bez tych części
-              — dane z nich zostaną takie, jak są teraz.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Anuluj</AlertDialogCancel>
-            <AlertDialogAction className={buttonVariants({ variant: "destructive" })} onClick={() => void restore(broken ?? [], { fileConfirmed: savedCurrent })}>Przywróć bez nich</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </>
-  );
 }
 
 async function handleDownloadReport() {
