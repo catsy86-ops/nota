@@ -8,7 +8,7 @@ import { yjsStore } from "@/lib/yjsStore";
 import { topicNoteId, topicToNote } from "@/lib/study/toNote";
 import { LayoutGroup, m as motion } from "framer-motion";
 import { cn } from "@/lib/utils";
-import { MODULES, QUESTIONS, TOPICS, type StudyTopic } from "@/lib/study/content";
+import { MODULES, TOPICS, type StudyTopic } from "@/lib/study/content";
 import { CustomQuestionsDialog } from "./CustomQuestionsDialog";
 import { accuracyByTopic, suggestsDone } from "@/lib/study/stats";
 import { COLUMNS, columnOf, dueToday, moveTopic, practiceByTopic, useStudy, useStudyLists, type Column, type StudyState, type TopicPractice } from "@/lib/study/store";
@@ -54,12 +54,11 @@ function TopicCard({ topic, column, study, practice, due, onPractice, onJournal 
   const lists = useStudyLists();
   const [ownOpen, setOwnOpen] = useState(false);
   const items = lists.checklist.filter((c) => c.topic === topic.id);
-  // Temat z co najwyżej dwoma pytaniami (wbudowane + własne) podpowiada dodanie własnych (Etap 4 § D2).
+  // Temat z jednym albo dwoma pytaniami (cała pula: obliczeniowe + własne) podpowiada dodanie własnych (Etap 4 § D2).
+  // Od 2026-12-11 bez wbudowanych pytań — przy zerze karta milczy, inaczej podpowiedź stałaby na każdym z 18 tematów.
   // Podpowiedź „Umiem” (§4.1): tylko sugestia, temat przenosi dopiero klik.
   const mastery = accuracyByTopic(study.review, lists.questions, [topic.id])[0];
   const suggestDone = column !== "done" && !!mastery && suggestsDone(mastery);
-  const questionCount = QUESTIONS.filter((q) => q.topic === topic.id).length
-    + study.custom.filter((c) => c.kind === "question" && c.topic === topic.id).length;
   const checked = items.filter((c) => study.checked[c.id]).length;
   const critical = items.some((c) => c.critical);
   const questions = lists.questions.filter((q) => q.topic === topic.id).length;
@@ -154,9 +153,9 @@ function TopicCard({ topic, column, study, practice, due, onPractice, onJournal 
           <button type="button" onClick={() => moveTo(topic, "done")} className="text-primary-ink underline-offset-2 hover:underline">Oznacz jako „Umiem”</button>
         </p>
       )}
-      {questionCount <= 2 && (
+      {questions > 0 && questions <= 2 && (
         <p className="ui-hint mt-2">
-          Mało pytań w tym temacie ({questionCount}).{" "}
+          Mało pytań w tym temacie ({questions}).{" "}
           <button type="button" onClick={() => setOwnOpen(true)} className="text-primary-ink underline-offset-2 hover:underline">Dodaj własne</button>
         </p>
       )}
