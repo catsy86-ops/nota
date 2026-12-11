@@ -37,6 +37,19 @@ export function UpcomingDays({ notes, titleOf, shiftOf, studyOf, onSelectDay }: 
     return groupByDay(expandOccurrences(notes, start, end));
   }, [notes, days]);
 
+  // G-2: dwie karty „Bez zmiany · Brak terminów” mówiły to samo — przy pustych obu dniach jedna linijka.
+  const quiet = days.every((day) => {
+    const key = dayKey(day);
+    return !shiftOf(key) && !studySummary(studyOf?.(key)) && !byDay.get(key)?.length;
+  });
+  if (quiet) {
+    return (
+      <section aria-label="Dziś i jutro">
+        <p className="ui-hint px-1" data-testid="upcoming-quiet">Dziś i jutro: bez zmiany w Grafiku i bez terminów.</p>
+      </section>
+    );
+  }
+
   return (
     <section aria-label="Dziś i jutro" className="grid grid-cols-2 gap-2 xl:grid-cols-1">
       {days.map((day, i) => {

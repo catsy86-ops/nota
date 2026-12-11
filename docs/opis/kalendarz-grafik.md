@@ -142,6 +142,15 @@ Dział opisany w jednym miejscu: rdzeń (dotąd nieopisany) i dodatki z 2026-10-
 - `b779947` (2026-10-20) — poprawki z przeglądu (H1, M4–M6, M8, L12, L13, L14, L15).
 - `1380f10` (2026-10-20) — udostępnianie obrazu bez `await` (L14).
 
+## Kalendarz — mniej treści nad siatką na telefonie (G-2, 2026-12-11)
+
+- **Co robi.** Przy pustym miesiącu siatka zaczyna się na 390 px ok. 185 px wyżej (widać dwa tygodnie więcej). Warstwy „Terminy · Grafik · Praca · Święta” pokazują liczbę tylko wtedy, gdy jest większa od zera — pusty miesiąc mówi zdanie „W tym miesiącu nie ma terminów…”. Gdy dziś i jutro nie ma zmiany, Pracy ani terminów, zamiast dwóch identycznych kart „Bez zmiany · Brak terminów” jest jedna linijka „Dziś i jutro: bez zmiany w Grafiku i bez terminów.”
+- **Gdzie jest.** `src/components/calendar/ReminderCalendarView.tsx` (licznik warstwy), `src/components/calendar/UpcomingDays.tsx` (`quiet`, `data-testid="upcoming-quiet"`).
+- **Jak działa.** `quiet` = oba dni bez zmiany (`shiftOf`), bez znaczników Pracy (`studySummary`) i bez terminów; wtedy sekcja „Dziś i jutro” (ta sama etykieta regionu) ma jeden akapit `ui-hint`. Gdy którykolwiek dzień ma treść, zostają dwie klikalne karty jak dotąd. Chip warstwy z zerem ma nazwę bez liczby (czytnik słyszy „Terminy”, nie „Terminy 0”); styl chipu dalej rozróżnia zero (`filterChipClass`).
+- **Ograniczenia i pułapki.** Linijka nie jest przyciskiem — przy pustych dniach nie ma czego otwierać; dzień wybiera się w siatce. Na szerokim ekranie (xl) linijka stoi w prawej kolumnie nad legendą.
+- **Testy.** e2e Kalendarza, Grafiku, Dziś i Terminów (88/88, w tym `shifts.spec.ts` z kartami „Dziś i jutro” przy zmianie); Vitest `src/components/calendar` (18); 19 wzorców `@visual` kalendarza odświeżonych po obejrzeniu (390 px i 1920 px).
+- **Commit.** zob. historię `UpcomingDays.tsx` (2026-12-11).
+
 ## Kalendarz — stan aktualny (siatka, dzień, oś godzin, skróty, wydruk, eksport)
 
 Dział opisany w jednym miejscu. Kalendarz pokazuje terminy przypomnień (`reminderSpec`), znaczniki dnia z Pracy i zmiany z Grafiku.

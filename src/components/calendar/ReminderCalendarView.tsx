@@ -367,7 +367,8 @@ export function ReminderCalendarView({ notes, onCreateNote, onSetReminder, onOpe
           </p>
         )}
 
-        {/* Warstwy (K3.3): Terminy · Grafik · Praca · Święta, z licznikami miesiąca. */}
+        {/* Warstwy (K3.3): Terminy · Grafik · Praca · Święta, z licznikami miesiąca. G-2: zero bez liczby — pusty miesiąc
+            mówi zdanie niżej, a cztery „0” nad siatką tylko odsuwały ją w dół ekranu telefonu. */}
         <div role="group" aria-label="Warstwy kalendarza" className="order-2 flex flex-wrap gap-1.5">
           {CALENDAR_LAYERS.map((l) => (
             <button
@@ -377,7 +378,7 @@ export function ReminderCalendarView({ notes, onCreateNote, onSetReminder, onOpe
               onClick={() => toggleLayer(l)}
               className={filterChipClass(layers[l], layerCounts[l])}
             >
-              {LAYER_LABEL[l]} <span className="font-mono tabular-nums">{layerCounts[l]}</span>
+              {LAYER_LABEL[l]}{layerCounts[l] > 0 && <> <span className="font-mono tabular-nums">{layerCounts[l]}</span></>}
             </button>
           ))}
           <input

@@ -8,7 +8,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 | Notatki | [`docs/opis/notatki.md`](docs/opis/notatki.md) | 53 |
 | Dziś i Skrzynka | [`docs/opis/dzis.md`](docs/opis/dzis.md) | 16 |
 | Terminy, przypomnienia i powiadomienia | [`docs/opis/terminy.md`](docs/opis/terminy.md) | 21 |
-| Kalendarz i Grafik | [`docs/opis/kalendarz-grafik.md`](docs/opis/kalendarz-grafik.md) | 13 |
+| Kalendarz i Grafik | [`docs/opis/kalendarz-grafik.md`](docs/opis/kalendarz-grafik.md) | 14 |
 | Praca | [`docs/opis/praca.md`](docs/opis/praca.md) | 152 |
 | Osobiste: Ćwiczenia, Długi, Skarbiec | [`docs/opis/osobiste.md`](docs/opis/osobiste.md) | 64 |
 | Dane, synchronizacja i kopie | [`docs/opis/dane.md`](docs/opis/dane.md) | 40 |
@@ -120,6 +120,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 
 ### Kalendarz i Grafik — [`docs/opis/kalendarz-grafik.md`](docs/opis/kalendarz-grafik.md)
 
+- Kalendarz — mniej treści nad siatką na telefonie (G-2, 2026-12-11)
 - Grafik — stan aktualny (zmiany, rachunek, eksporty, wiele grafików)
 - Kalendarz — stan aktualny (siatka, dzień, oś godzin, skróty, wydruk, eksport)
 - Kalendarz — „Drukuj” i „.ics” w akcjach główki (nowy plan 1.1, 2026-11-05)
