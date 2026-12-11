@@ -1,11 +1,10 @@
-import type { Note } from "@/lib/types/note";
 import { VAULT_LOCK, withExclusiveLock } from "@/lib/tabLock";
 import type { YjsStore } from "@/lib/yjsStore";
 import { yjsStore as defaultStore } from "@/lib/yjsStore";
 import { versionsStore as defaultVersions } from "@/lib/versionsStore";
 import { logDiag, logSecurity } from "@/lib/diagnostics";
-import { knownContent, parseContent, type PrivateContent, type PrivateMeta, type RecoveredMark } from "@/lib/private/content";
-import { encryptNoteWrite, NOTE_FORMAT_V2_SCHEMA } from "@/lib/private/noteCipher";
+import { knownContent, parseContent, type PrivateContent, type RecoveredMark } from "@/lib/private/content";
+import { encryptNoteWrite } from "@/lib/private/noteCipher";
 import { readThrottle, throttleDelayMs, writeThrottle } from "@/lib/private/throttle";
 import { VAULT_FILES_SCHEMA, writeFormatAllowed } from "@/lib/formatSchema";
 import { docWritable, VAULT_FILES_FEATURE } from "@/lib/docFormat";
@@ -15,17 +14,18 @@ import { MAX_PASSKEYS, unlockWithPasskey as unlockKeyWithPasskey, unwrapRawWithP
 import { toast } from "@/lib/notify";
 import { pluralPl } from "@/lib/plural";
 import {
-  KDF_ITERATIONS, VaultError, createVault, decryptNoteString, encryptNoteStringV2, isValidMeta,
+  KDF_ITERATIONS, VaultError, createVault, decryptNoteString, isValidMeta,
   unlockWithPassword, unlockWithRecovery, VAULT_VERSION, MAX_EPOCH, type VaultMeta,
   importDataKey, metaFingerprint, retiredMapKey, rewrapRetired, unwrapRawWithRecovery, wrapRetired,
   limitRetired, openRetired, vaultIdOf, unwrapRawWithPasswordChecked, RETIRED_TTL_FAILED_MS, RETIRED_TTL_MS, retiredForBackup, type RetiredKey,
 } from "@/lib/vault";
 import { REMOTE_LIMITS } from "@/lib/safeProjection";
-import { expiredOrphans, hasVaultFiles, manifestRawRefs, mergeVaultManifests } from "@/lib/vaultBlobRefs";
+import { hasVaultFiles } from "@/lib/vaultBlobRefs";
 import { decryptWithAnyOf, FOREIGN_THROTTLE, kdfMeta, keepPrevHeader, localChainOf, readChainOf, refuseEpochOnly, RETIRED_ATTEMPTS, RETIRED_CLEAN_MAX, RETIRED_YIELD_EVERY, sha256Hex, writeRetiredLocal, type ChainRead, type OpenRetired } from "@/lib/private/keyChain";
 import { createVaultSession } from "@/lib/private/session";
 import { createVaultFileOps } from "@/lib/private/vaultFileOps";
 import { createNoteOps } from "@/lib/private/noteOps";
+import { createContentIO } from "@/lib/private/contentIO";
 import { VaultThrottledError, VaultUnreadableError, type ChainPolicy, type PrivateNotesOptions, type RekeyOptions } from "@/lib/private/types";
 
 /**
@@ -54,8 +54,6 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
   const now = opts.now ?? (() => Date.now());
 
   const s = createVaultSession(store);
-  let chain: Promise<void> = Promise.resolve();
-  let compactTimer: ReturnType<typeof setTimeout> | null = null;
 
   // K3: wycofane klucze tej sesji (§3.4). `retiredView` — surowe wpisy z chwili wczytania (wykrywanie zmiany).
   // Limit prób odnawia tylko wpis, którego ta sesja jeszcze nie widziała (przegląd K3, M-1): usunięcie i ponowne
@@ -99,134 +97,12 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
 
   // Historia wersji trzyma jawny tekst, więc dla notatek prywatnych jej po prostu nie ma.
   versions.setBlocker((id) => store.isLocked(id));
-
-  store.setLockedWriteSink((id, fields) => {
-    if (fields.images?.length || fields.attachments?.length) {
-      logDiag("warn", "privateNotes", "files are not allowed in a private note — dropped");
-    }
-    const entry = s.cache.get(id);
-    if (!s.key || !entry) {
-      logDiag("warn", "privateNotes", "write to a private note without an unlocked vault — dropped");
-      return false;
-    }
-    const next: PrivateContent = { ...entry.content };
-    if (fields.title !== undefined) next.title = fields.title;
-    if (fields.content !== undefined) next.content = fields.content;
-    if (fields.checklist !== undefined) next.checklist = fields.checklist.map((i) => ({ ...i }));
-    if (fields.labels !== undefined) next.labels = fields.labels.slice();
-    const meta: PrivateMeta = { ...entry.content.meta };
-    for (const f of ["color", "folderId", "parentId", "icon"] as const) {
-      if (f in fields) (meta as Record<string, unknown>)[f] = fields[f];
-    }
-    if (Object.keys(meta).length) next.meta = meta;
-    s.cache.set(id, { ...entry, content: next, dirty: true });
-    schedule(id);
-    s.emit();
-    return true;
+  const { schedule, enqueue, listBlobs, writeNow, flush, decryptOne, ensureDecrypted, decryptAll, migrateToV2, scheduleCompaction } = createContentIO(s, store, {
+    writeDelayMs,
+    now,
+    tryRetired: (id, token, k) => tryRetired(id, token, k),
+    adoptRecovered: (id, token, late, k) => adoptRecovered(id, token, late, k),
   });
-
-  function schedule(id: string) {
-    const t = s.timers.get(id);
-    if (t) clearTimeout(t);
-    s.timers.set(id, setTimeout(() => { s.timers.delete(id); void writeNow(id); }, writeDelayMs));
-  }
-
-  function enqueue<T>(fn: () => Promise<T>): Promise<T> {
-    const run = chain.then(fn, fn);
-    chain = run.then(() => undefined, () => undefined);
-    return run;
-  }
-
-  /**
-   * K6.2 (§4.2): jawne `vaultBlobs` musi zawierać każdy blob z manifestu — inaczej synchronizacja i kopia go nie
-   * przeniosą. Pole jest niezaufane (ktoś z kodem synchronizacji mógł je wyczyścić), więc po odszyfrowaniu
-   * uzupełniamy braki z CAS na żetonie; `restored` — wpis w dzienniku (odczyt), zwykły zapis bez wpisu.
-   */
-  function listBlobs(id: string, content: PrivateContent, token: string, restored: boolean): void {
-    const refs = manifestRawRefs(content.files);
-    if (!refs.length && !store.getVaultBlobs(id).length) return;
-    // Zapis posiadacza klucza sprząta sieroty po 30 dniach i bloby plików usuniętych przez użytkownika; odczyt tylko uzupełnia.
-    const drop = restored ? undefined : expiredOrphans(now());
-    if (drop) { for (const r of s.removedBlobs.get(id) ?? []) drop.add(r); s.removedBlobs.delete(id); }
-    if (store.addVaultBlobs(id, refs, token, drop) && restored) logSecurity("vault-blobs-restored", `notatka ${id}`);
-  }
-
-  /** Manifest żetonu z dokumentu, gdy różni się od tego, na którym oparto edycję; `undefined` — brak albo nieczytelny. */
-  async function remoteManifest(id: string, base: string, k: CryptoKey): Promise<unknown> {
-    const doc = store.getVault(id);
-    if (!doc || doc === base || doc.length > REMOTE_LIMITS.vault) return undefined;
-    try { return parseContent(await decryptNoteString(k, doc, id, s.sessionEpoch)).files; } catch { return undefined; }
-  }
-
-  function writeNow(id: string): Promise<void> {
-    return enqueue(async () => {
-      const k = s.key;
-      const entry = s.cache.get(id);
-      if (!k || !entry || !entry.dirty) return;
-      // Przegląd K6.2, M-3: inne urządzenie mogło w międzyczasie dodać plik — jego wpis (z kluczem) dołączamy, zanim
-      // nasz zapis „ostatni wygrywa” zastąpi tamten żeton.
-      const remoteFiles = await remoteManifest(id, entry.vault, k);
-      const merged = remoteFiles === undefined ? null : mergeVaultManifests(entry.content.files, remoteFiles);
-      const content = merged ? { ...entry.content, files: merged } : entry.content;
-      const print0 = s.sessionFingerprint;
-      const token = await encryptNoteWrite(k, JSON.stringify(content), id, s.sessionEpoch);
-      const current = s.cache.get(id);
-      if (!current || !store.isLocked(id)) return;
-      // Przegląd poprawek K7, M-2: klucz albo nagłówek zmienił się w trakcie szyfrowania — żeton pod starym kluczem
-      // nadpisałby notatkę czymś nieczytelnym. Zostaje „brudna”; zapis ponowi się z bieżącym kluczem.
-      // Przegląd 2026-11-30 (K8): ponowienie tylko, gdy sesja poszła dalej (nowy klucz albo własny nowy nagłówek). Obcy nagłówek
-      // przy tym samym kluczu ponawiałby się bez końca — wpis zostaje „brudny”, a decyzję (blokada) podejmuje obserwator meta.
-      if (!s.sessionStill(k, print0, true)) { if (s.key && (s.key !== k || s.sessionFingerprint !== print0)) schedule(id); return; }
-      // Przegląd K6.2: żeton i `vaultBlobs` w jednej transakcji — drugie urządzenie nie zobaczy manifestu bez listy blobów.
-      store.doc.transact(() => {
-        store.setVault(id, token);
-        listBlobs(id, content, token, false);
-      });
-      // Zmiana w trakcie szyfrowania zostaje „brudna” — kolejny zapis ją zabierze (z dołączonymi zdalnymi wpisami).
-      const stillSame = current.content === entry.content;
-      const later = merged && !stillSame ? mergeVaultManifests(current.content.files, merged) : null;
-      const nextContent = stillSame ? content : later ? { ...current.content, files: later } : current.content;
-      s.cache.set(id, { ...current, content: nextContent, vault: token, dirty: !stillSame });
-      if (!stillSame) schedule(id);
-    });
-  }
-
-  /** Zapisuje wszystkie oczekujące zmiany (przed blokadą, zmianą hasła, backupem). */
-  async function flush(): Promise<void> {
-    for (const [id, t] of s.timers) { clearTimeout(t); s.timers.delete(id); }
-    for (const [id, e] of [...s.cache]) if (e.dirty) await writeNow(id);
-    await chain;
-  }
-
-  async function decryptOne(id: string, token: string): Promise<void> {
-    const k = s.key;
-    if (!k) return;
-    try {
-      const plain = await decryptNoteString(k, token, id, s.sessionEpoch);
-      if (s.key !== k) return; // skarbiec zablokowany w trakcie
-      const existing = s.cache.get(id);
-      if (existing?.dirty) return; // lokalna, niezapisana edycja ma pierwszeństwo (LWW)
-      const content = parseContent(plain);
-      const before = existing ? manifestRawRefs(existing.content.files) : [];
-      s.cache.set(id, { vault: token, content, dirty: false });
-      s.failed.delete(id);
-      listBlobs(id, content, token, true);
-      // Przegląd K7, L-6: plik, który wypadł z manifestu (podstawiony starszy żeton, edycja z innego urządzenia), dostaje
-      // pełną karencję od teraz — inaczej odśmiecanie skasowałoby go od razu, bo liczy ją od dodania pliku.
-      const after = new Set(manifestRawRefs(content.files));
-      const lost = before.filter((r) => !after.has(r));
-      if (lost.length) void store.images.touch(lost);
-    } catch (err) {
-      if (s.key !== k) return;
-      const late = await tryRetired(id, token, k);
-      if (s.key !== k) return;
-      if (late && adoptRecovered(id, token, late, k)) return;
-      s.failed.add(id);
-      s.cache.delete(id);
-      // Przegląd K7, L-4: `SyntaxError` z `JSON.parse` cytuje odszyfrowany tekst — w dzienniku tylko kod albo nazwa błędu.
-      logDiag("warn", "privateNotes", "cannot decrypt a private note", err instanceof VaultError ? err.code : err instanceof Error ? err.name : "error");
-    }
-  }
 
   // ── K3: odzysk spóźnionego zapisu (§3.4) ─────────────────────────────────────
 
@@ -579,22 +455,6 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     s.emit();
   }
 
-  /** Odszyfrowuje notatkę prywatną do pamięci, jeśli jeszcze nie jest (albo szyfrogram się zmienił). */
-  function ensureDecrypted(note: Pick<Note, "id" | "vault">): Promise<void> {
-    if (!s.key || !note.vault) return Promise.resolve();
-    const entry = s.cache.get(note.id);
-    if (entry && (entry.vault === note.vault || entry.dirty)) return Promise.resolve();
-    const tag = `${note.id}:${note.vault}`;
-    const inflight = s.decrypting.get(tag);
-    if (inflight) return inflight;
-    const p = decryptOne(note.id, note.vault).then(() => { s.decrypting.delete(tag); s.emit(); });
-    s.decrypting.set(tag, p);
-    return p;
-  }
-
-  async function decryptAll(): Promise<void> {
-    await Promise.all(store.lockedNoteIds().map((id) => decryptOne(id, store.getVault(id)!)));
-  }
 
   // ── próby hasła ─────────────────────────────────────────────────────────────
 
@@ -632,26 +492,6 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     s.emit();
   }
 
-  /**
-   * Przegląd V-3, punkt 3: stare szyfrogramy v1, których nikt nie edytował, przechodzą na v2 przy odblokowaniu,
-   * ale tylko gdy bramka schematu na to pozwala. Błąd zostawia v1 (następne odblokowanie spróbuje ponownie).
-   */
-  async function migrateToV2(): Promise<void> {
-    if (!s.key || !writeFormatAllowed(NOTE_FORMAT_V2_SCHEMA)) return;
-    for (const [id, entry] of [...s.cache]) {
-      // Przegląd K6.3, N-1: notatka z plikami idzie tylko do v3 (`encryptNoteWrite`) — v2 pozwoliłby starszym klientom ją edytować.
-      if (entry.dirty || !entry.vault.startsWith("v1.") || !store.isLocked(id) || hasVaultFiles(entry.content.files)) continue;
-      try {
-        const token = await encryptNoteStringV2(s.key, JSON.stringify(entry.content), id, s.sessionEpoch);
-        // Przegląd V-3 (M-2): podczas szyfrowania notatkę mogła zmienić edycja albo zdalne urządzenie.
-        // Zapisujemy tylko, gdy wpis w cache jest ten sam, niebrudny, a dokument nadal ma poprzedni szyfrogram (CAS).
-        if (s.cache.get(id) !== entry || entry.dirty || store.getVault(id) !== entry.vault) continue;
-        if (store.setVault(id, token, false)) s.cache.set(id, { ...entry, vault: token });
-      } catch {
-        // zostaje v1
-      }
-    }
-  }
 
   // ── cykl życia ──────────────────────────────────────────────────────────────
 
@@ -1070,11 +910,6 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     const c = await readChain(k, await metaFingerprint(m), entries);
     if (!c.valid.length) return undefined;
     return Object.fromEntries(c.valid.map((e) => [retiredMapKey(e.epoch, e.fp), e]));
-  }
-
-  function scheduleCompaction() {
-    if (compactTimer) clearTimeout(compactTimer);
-    compactTimer = setTimeout(() => { compactTimer = null; void store.compactPersistence(); }, 1500);
   }
 
   return {

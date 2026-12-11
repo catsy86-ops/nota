@@ -40,7 +40,7 @@ const WRITERS: Record<string, string> = {
   "src/lib/study/siteDocsAdd.ts": "dokumenty budowy: studySiteItems docs",
   "src/lib/study/sitePackageIo.ts": "paczka budowy: wpisy, dokumenty, podpis",
   "src/lib/debts/store.ts": "dowód długu: mapa debtProofs (debtProofRefsIn)",
-  "src/lib/privateNotes.ts": "plik skarbca: manifest w szyfrogramie + jawne vaultBlobs (vaultGcView, vaultBlobGc)",
+  "src/lib/private/vaultFileOps.ts": "plik skarbca: manifest w szyfrogramie + jawne vaultBlobs (vaultGcView, vaultBlobGc)",
 };
 
 const ROOT = resolve(__dirname, "../..");
