@@ -2,6 +2,15 @@
 
 Część opisu technicznego Notatnika (spis: [`opis.md`](../../opis.md)). Stan bieżący, nie historia — przy zmianie funkcji poprawiaj jej opis.
 
+## Wygląd — jeden wzór przełączników „jedna z kilku” (W-1, 2026-12-11)
+
+- **Co robi.** Zakładki (Praca, Ćwiczenia, Ustawienia, karta budowy), segmenty (Kalendarz, Terminy, Grafik, formularze) i `Segmented` z Ustawień wyglądają tak samo: tor `bg-muted/60`, a wybrana pozycja to uniesiona karteczka z cienkim obrysem w kolorze akcentu stylu i tekstem `primary-ink` (pogrubionym). Wcześniej były trzy wzory: w ciemnym motywie wybrana zakładka była „wklęsła” (tło ciemniejsze od toru, bez akcentu), segment — wypukły bez obrysu, galeria stylów — z obrysem.
+- **Gdzie jest.** `src/components/ui/tabs.tsx` (`TabsList`, `TabsTrigger`), `src/components/ui/toggle-group.tsx` (wariant `segment`), `src/components/settings/Segmented.tsx` (przesuwany wskaźnik), `src/components/ViewSheet.tsx` (bez własnego tła toru); zasada w `docs/komponenty.md` („Przełącznik „jedna z kilku””).
+- **Jak działa.** Klasy stanu z Radix (`data-[state=active]`, `data-[state=on]`): `border-primary/40`, `bg-card`, `shadow-elevation-1`, `text-primary-ink`, `font-semibold`; każda pozycja ma `border-transparent`, więc wybór nie przesuwa układu. Kolory z tokenów stylu, więc 15 stylów dostaje swój akcent bez osobnych reguł.
+- **Ograniczenia i pułapki.** Pogrubiona wybrana zakładka jest szersza — `TabsList` nie ma odstępu między pozycjami, żeby pięć zakładek Pracy zmieściło się na 390 px. Obrys podnosi zakładki o 2 px (treść pod nimi przesuwa się w zrzutach). Wzorzec `praca-komputer-matrix` w `@visual` jest prawie cały zamaskowany (płótno Matriksa przykrywa ekran) — był taki wcześniej i niczego nie sprawdza.
+- **Testy.** axe (`e2e/a11y/nauka`, `kalendarz`, `przypomnienia` — 180 testów, 15 stylów × oba schematy), Vitest komponentów (483); `@visual` — 55 wzorców odświeżonych (Grafik, Praca, Plany, Ustawienia, formularz rodzaju zmiany), próbka obejrzana.
+- **Commit.** zob. historię `src/components/ui/tabs.tsx` (2026-12-11).
+
 ## Główka kartki — jeden nagłówek strony we wszystkich działach (plan wyglądu, Fazy 1–2, 2026-11-01)
 
 - **Co robi.** Każdy dział (poza widżetem) zaczyna się tak samo: linijka mono nad tytułem (grupa z paska bocznego — Codziennie, Praca, Osobiste; folder i etykieta; data w Kalendarzu, Grafiku i Pracy; liczba notatek w widokach list) i tytuł z kreską pióra. Pasek u góry nie pokazuje tytułu, dopóki główka jest na ekranie; po przewinięciu pojawia się tam mała kopia. Ikona szukania na telefonie stoi w grupie ikon po prawej. Długi i Ćwiczenia nie mają już własnego nagłówka („PRYWATNE” + drugi h1), Praca nie ma trzeciego tytułu „Dziennik budowy” (licznik „0/18 tematów” zostaje).

@@ -64,7 +64,7 @@ function Segmented<T extends string | number>({ label, options, value, onChange 
       aria-label={label}
       value={String(value)}
       onValueChange={(v) => { const o = options.find((x) => String(x.v) === v); if (o) onChange(o.v); }}
-      className="flex bg-muted/50"
+      className="flex"
     >
       {options.map((o) => (
         <ToggleGroupItem key={String(o.v)} value={String(o.v)} aria-label={o.aria} className="h-11 coarse:h-11 flex-1 font-normal tabular-nums">

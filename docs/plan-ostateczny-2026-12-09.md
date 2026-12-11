@@ -187,7 +187,7 @@ Wg zasady 2 kolejność wynika z tabeli częstych zmian i wagi pliku: `privateNo
 
 | ID | Co | Dlaczego | Gdzie | Typ | Rozm. | Prio |
 |---|---|---|---|---|---|---|
-| W-1 | Jeden wzorzec przełączników: dziś „pigułka” (`Segmented` w Ustawieniach i `ViewSheet`) obok zakładek z obrysem (`TabsList` w Pracy, Ćwiczeniach, Ustawieniach). Najpierw aktualne zrzuty, potem jeden styl aktywnego elementu w `ui/` | Wniosek nr 1 przeglądu wyglądu; spójność (heurystyka 4) | `src/components/ui/`, `docs/komponenty.md` | [K] | M | P2 |
+| W-1 | **Zrobione 2026-12-11** (karteczka z obrysem akcentu w `tabs.tsx`, `toggle-group.tsx`, `Segmented`; 55 wzorców `@visual` odświeżonych). Jeden wzorzec przełączników: dziś „pigułka” (`Segmented` w Ustawieniach i `ViewSheet`) obok zakładek z obrysem (`TabsList` w Pracy, Ćwiczeniach, Ustawieniach). Najpierw aktualne zrzuty, potem jeden styl aktywnego elementu w `ui/` | Wniosek nr 1 przeglądu wyglądu; spójność (heurystyka 4) | `src/components/ui/`, `docs/komponenty.md` | [K] | M | P2 |
 | W-2 | Ustalić 3–4 style w pełni wspierane (zrzuty, axe, pomiar klatek), resztę zamrozić — bez nowych stylów i bez nowych efektów w zamrożonych | Koszt utrzymania rośnie z każdym stylem | `docs/karty-stylow.md` | [D] | S | P2 |
 | W-3 | Pomiar klatek na telefonie (Zorza, Poświata, pory roku) | Zaległe z planu motywów | — | [W] | S | P2 |
 | W-4 | `!important`: obniżać próg strażnika przy każdej zmianie pliku CSS | Zasada 2 | `src/styles/` | [K] | S | P3 |

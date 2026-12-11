@@ -13,7 +13,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 | Osobiste: Ćwiczenia, Długi, Skarbiec | [`docs/opis/osobiste.md`](docs/opis/osobiste.md) | 64 |
 | Dane, synchronizacja i kopie | [`docs/opis/dane.md`](docs/opis/dane.md) | 40 |
 | Powłoka, Ustawienia i telefon | [`docs/opis/powloka.md`](docs/opis/powloka.md) | 45 |
-| Wygląd i ruch | [`docs/opis/wyglad.md`](docs/opis/wyglad.md) | 67 |
+| Wygląd i ruch | [`docs/opis/wyglad.md`](docs/opis/wyglad.md) | 68 |
 | Wspólne | [`docs/opis/wspolne.md`](docs/opis/wspolne.md) | 30 |
 | Jakość, architektura i testy | [`docs/opis/jakosc.md`](docs/opis/jakosc.md) | 84 |
 
@@ -449,6 +449,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 
 ### Wygląd i ruch — [`docs/opis/wyglad.md`](docs/opis/wyglad.md)
 
+- Wygląd — jeden wzór przełączników „jedna z kilku” (W-1, 2026-12-11)
 - Główka kartki — jeden nagłówek strony we wszystkich działach (plan wyglądu, Fazy 1–2, 2026-11-01)
 - Motywy i kroje — Fala 2 (2026-10-22)
 - Style — sygnatury ruchu, pierwsza część (Faza 1b, 2026-10-23)

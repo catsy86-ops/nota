@@ -23,7 +23,7 @@ interface SegmentedProps<T extends string> {
 
 /**
  * Przełącznik kilku opcji z jedną podświetloną (`ToggleGroup`: strzałki, jeden Tab): tło aktywnej pozycji przesuwa się
- * sprężyną (`layoutId`) zamiast przeskakiwać. Ruch transformacją — bez przeliczania
+ * sprężyną (`layoutId`) zamiast przeskakiwać. Wygląd jak `ToggleGroup` i zakładki (W-1). Ruch transformacją — bez przeliczania
  * układu; przy ograniczonym ruchu MotionConfig (App.tsx) wyłącza animację.
  */
 export function Segmented<T extends string>({ options, value, onChange, disabled, label }: SegmentedProps<T>) {
@@ -36,7 +36,7 @@ export function Segmented<T extends string>({ options, value, onChange, disabled
         value={value}
         onValueChange={(v) => onChange(v as T)}
         disabled={disabled}
-        className={cn("grid gap-1 rounded-card border border-border/60 bg-muted/40 p-1", disabled && "opacity-60")}
+        className={cn("grid gap-1 rounded-card bg-muted/60 p-1", disabled && "opacity-60")}
         style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
       >
         {options.map(({ value: v, label: l, Icon }) => (
@@ -52,7 +52,7 @@ export function Segmented<T extends string>({ options, value, onChange, disabled
               <motion.span
                 layoutId="segmented-active"
                 transition={spring.snap}
-                className="absolute inset-0 rounded-field border border-primary/50 bg-card shadow-elevation-1"
+                className="absolute inset-0 rounded-field border border-primary/40 bg-card shadow-elevation-1"
                 aria-hidden
               />
             )}

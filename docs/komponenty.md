@@ -24,13 +24,17 @@ Teksty w komponentach (kto mówi, przyciski, liczby i daty): `docs/teksty.md`.
 | Pigułka neutralna (`chip`) | obrys `border` | tło `muted` | pierścień | `pressable` | `aria-pressed`: obrys `primary`, tło `primary/10` | `text-faint` | jak `Button` |
 | Pigułka-podpowiedź (`chip-soft`) | tło `muted`, bez obrysu | tło `primary/10` | pierścień | `pressable` | — | `text-faint` | jak `Button` |
 | Pigułka „dodaj” (`chip-add`) | obrys przerywany, tekst wyciszony | obrys `primary`, tekst pełny | pierścień | `pressable` | — | `text-faint` | jak `Button` |
-| Zakładka (`ui/tabs.tsx`, `ui/toggle-group.tsx`) | tekst wyciszony | tekst `foreground` | pierścień | `pressable` | `data-state="active"` / `"on"`: tło karty i tekst `foreground` | wzór Radix (`data-disabled`) | — |
+| Przełącznik „jedna z kilku” (`ui/tabs.tsx`, `ui/toggle-group.tsx` wariant `segment`, `settings/Segmented.tsx`) | tor `bg-muted/60` (`rounded-card`, `p-1`), pozycja: tekst wyciszony, `border-transparent` | tekst `foreground` | pierścień | `pressable` (segment) | `data-state="active"` / `"on"`: karta `bg-card` + `shadow-elevation-1`, obrys `primary/40`, tekst `primary-ink` `font-semibold` (W-1) | wzór Radix (`data-disabled`) | — |
 
 ## Czego jeszcze nie ma
 
 - `ListRow` jest statyczny. Klikalny wiersz stawia w środku `<button>` albo ma akcję w slocie `action`. Stany wiersza dojdą razem z migracją list (W3.2).
 - `aria-[current]` w `Card interactive` reaguje na sam atrybut. Nie ustawiaj `aria-current="false"`, tylko pomiń atrybut.
 - Zakładki i przełączniki biorą stany z Radix i nie były przeglądane pod `text-faint`.
+
+## Przełącznik „jedna z kilku” (W-1)
+
+Zakładki (`Tabs`), segment (`ToggleGroup`) i `Segmented` z Ustawień mają jeden wzór: wybrana pozycja to uniesiona karteczka z cienkim obrysem w kolorze akcentu stylu i tekstem `primary-ink`. Nie nadpisuj tła toru ani wyglądu wybranej pozycji w miejscu użycia; wyjątek to kolor tekstu, który niesie znaczenie (np. „Szczelna” / „Nieszczelna” w próbie ciśnienia). Wybór wielu naraz (filtry Kalendarza, etykiety) to pigułki `chip` z `aria-pressed`, nie ten wzór. Obrys jest `border-transparent` na każdej pozycji, więc wybór nie przesuwa układu.
 
 Rozmiary pigułek: `size="chip"` (w linii tekstu: 12 px tekstu, 14 px ikona, 44 px na dotyku) i `size="chip-md"` (w rzędzie akcji: 14 px tekstu). Tekst pigułki się łamie (`whitespace-normal`); `truncate` w `className` przywraca jedną linię.
 
