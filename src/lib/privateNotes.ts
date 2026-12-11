@@ -25,7 +25,8 @@ import { REMOTE_LIMITS } from "@/lib/safeProjection";
 import { expiredOrphans, hasVaultFiles, isVaultRecord, manifestRawRefs, MAX_VAULT_FILES_PER_NOTE, mergeVaultManifests, RAW_MAX, VAULT_BLOB_MIME } from "@/lib/vaultBlobRefs";
 import type { VaultGcView } from "@/lib/vaultBlobGc";
 import { decryptWithAnyOf, FOREIGN_THROTTLE, kdfMeta, keepPrevHeader, localChainOf, readChainOf, refuseEpochOnly, RETIRED_ATTEMPTS, RETIRED_CLEAN_MAX, RETIRED_YIELD_EVERY, sha256Hex, writeRetiredLocal, type ChainRead, type OpenRetired } from "@/lib/private/keyChain";
-import { VaultThrottledError, VaultUnreadableError, type AddVaultFilesResult, type ChainPolicy, type Entry, type LockNoteResult, type PrivateNotesOptions, type RekeyOptions, type VaultFileInput, type VaultFileReject, type VaultPhase, type VaultSnapshot } from "@/lib/private/types";
+import { createVaultSession } from "@/lib/private/session";
+import { VaultThrottledError, VaultUnreadableError, type AddVaultFilesResult, type ChainPolicy, type LockNoteResult, type PrivateNotesOptions, type RekeyOptions, type VaultFileInput, type VaultFileReject } from "@/lib/private/types";
 
 /**
  * Sesja skarbca i operacje na notatkach prywatnych.
@@ -52,31 +53,9 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
   const versions = opts.versions ?? defaultVersions;
   const now = opts.now ?? (() => Date.now());
 
-  let key: CryptoKey | null = null;
-  let sessionEpoch = 0;
-  /** Odcisk metadanych, z którymi odblokowano sesję. Sam `epoch` nie wystarcza: dwa urządzenia zakładające skarbiec offline mają oba epoch 1. */
-  let sessionFingerprint = "";
-  let locking = false;
-  /** Trwa zmiana hasła: nowa notatka dostałaby szyfrogram pod klucz, który zaraz zniknie. */
-  let rekeying = false;
-  /** Trwa własny, synchroniczny zapis nowych metadanych w `rekeyInner` — obserwator nie blokuje wtedy sesji (K0 cz. 4). */
-  let ownMetaWrite = false;
-  /** Rośnie przy każdej blokadzie — zmiana hasła, w trakcie której zablokowano skarbiec, nie otwiera go z powrotem (K7, L-1). */
-  let lockGen = 0;
-  let version = 0;
-  let snapshot: VaultSnapshot = { phase: "none", corrupt: false, version: 0 };
-  const cache = new Map<string, Entry>();
-  /** Id notatek, których szyfrogramu nie da się odszyfrować tym kluczem. */
-  const failed = new Set<string>();
-  const timers = new Map<string, ReturnType<typeof setTimeout>>();
-  /** K6.3 (§4.6): bloby usuniętych plików — przy najbliższym zapisie wypadają też z jawnego `vaultBlobs`. */
-  const removedBlobs = new Map<string, Set<string>>();
-  const decrypting = new Map<string, Promise<void>>();
-  const listeners = new Set<() => void>();
+  const s = createVaultSession(store);
   let chain: Promise<void> = Promise.resolve();
   let compactTimer: ReturnType<typeof setTimeout> | null = null;
-
-  let rejectedMetaLogged = false;
 
   // K3: wycofane klucze tej sesji (§3.4). `retiredView` — surowe wpisy z chwili wczytania (wykrywanie zmiany).
   // Limit prób odnawia tylko wpis, którego ta sesja jeszcze nie widziała (przegląd K3, M-1): usunięcie i ponowne
@@ -99,49 +78,22 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
   let retiredChain: Promise<unknown> = Promise.resolve();
   let recoveredCount = 0;
   let recoveredTimer: ReturnType<typeof setTimeout> | null = null;
-  const fingerprint = (m: VaultMeta) => [m.epoch, m.salt, m.wrapped, m.check].join("|");
 
-  function meta(): VaultMeta | null {
-    const m = store.getVaultMeta();
-    if (isValidMeta(m)) { rejectedMetaLogged = false; return m; }
-    // Coś jest pod kluczem skarbca, ale to nie są poprawne metadane (peer/plik/uszkodzenie).
-    if (m !== undefined && m !== null && !rejectedMetaLogged) {
-      rejectedMetaLogged = true;
-      logSecurity("vault-meta-rejected", "metadane skarbca z dokumentu mają zły kształt lub parametry KDF");
-    }
-    return null;
-  }
-
-  function phase(): VaultPhase {
-    if (key) return locking ? "locking" : "unlocked";
-    return meta() ? "locked" : "none";
-  }
-
-  function isCorrupt(): boolean {
-    const raw = store.getVaultMeta();
-    return raw !== undefined && raw !== null && !isValidMeta(raw);
-  }
-
-  function emit() {
-    version++;
-    snapshot = { phase: phase(), corrupt: isCorrupt(), version };
-    listeners.forEach((l) => l());
-  }
-  snapshot = { phase: phase(), corrupt: isCorrupt(), version };
+  s.snapshot = { phase: s.phase(), corrupt: s.isCorrupt(), version: s.version };
 
   // Metadane zmienione z zewnątrz (sync): pojawił się skarbiec albo hasło zmieniono na innym urządzeniu.
   // Porównujemy cały odcisk (sól, klucz opakowany, kod sprawdzający), nie tylko epoch — przy równoległym
   // zakładaniu skarbca offline oba urządzenia mają epoch 1, a klucz tego przegranego przestałby pasować.
   store.observeVaultMeta(() => {
-    if (ownMetaWrite) return;
-    const m = meta();
-    if (key && (!m || m.epoch !== sessionEpoch || (sessionFingerprint !== "" && fingerprint(m) !== sessionFingerprint))) void lock();
+    if (s.ownMetaWrite) return;
+    const m = s.meta();
+    if (s.key && (!m || m.epoch !== s.sessionEpoch || (s.sessionFingerprint !== "" && s.fingerprint(m) !== s.sessionFingerprint))) void lock();
     else {
-      emit();
+      s.emit();
       // K3 (§3.4 pkt 5): nowy albo zmieniony wpis `retired:*` przy tych samych metadanych — ponów odczyt `failed`.
       // W trakcie wczytywania każda zmiana daje kolejny obieg: `retiredView` jest jeszcze sprzed niej, a wpis
       // usunięty i dopisany z tą samą wartością wyglądałby na niezmieniony.
-      if (key && !locking && (retryRun || retiredChanged())) void reloadRetiredAndRetry();
+      if (s.key && !s.locking && (retryRun || retiredChanged())) void reloadRetiredAndRetry();
     }
   });
 
@@ -152,8 +104,8 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     if (fields.images?.length || fields.attachments?.length) {
       logDiag("warn", "privateNotes", "files are not allowed in a private note — dropped");
     }
-    const entry = cache.get(id);
-    if (!key || !entry) {
+    const entry = s.cache.get(id);
+    if (!s.key || !entry) {
       logDiag("warn", "privateNotes", "write to a private note without an unlocked vault — dropped");
       return false;
     }
@@ -167,16 +119,16 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
       if (f in fields) (meta as Record<string, unknown>)[f] = fields[f];
     }
     if (Object.keys(meta).length) next.meta = meta;
-    cache.set(id, { ...entry, content: next, dirty: true });
+    s.cache.set(id, { ...entry, content: next, dirty: true });
     schedule(id);
-    emit();
+    s.emit();
     return true;
   });
 
   function schedule(id: string) {
-    const t = timers.get(id);
+    const t = s.timers.get(id);
     if (t) clearTimeout(t);
-    timers.set(id, setTimeout(() => { timers.delete(id); void writeNow(id); }, writeDelayMs));
+    s.timers.set(id, setTimeout(() => { s.timers.delete(id); void writeNow(id); }, writeDelayMs));
   }
 
   function enqueue<T>(fn: () => Promise<T>): Promise<T> {
@@ -195,7 +147,7 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     if (!refs.length && !store.getVaultBlobs(id).length) return;
     // Zapis posiadacza klucza sprząta sieroty po 30 dniach i bloby plików usuniętych przez użytkownika; odczyt tylko uzupełnia.
     const drop = restored ? undefined : expiredOrphans(now());
-    if (drop) { for (const r of removedBlobs.get(id) ?? []) drop.add(r); removedBlobs.delete(id); }
+    if (drop) { for (const r of s.removedBlobs.get(id) ?? []) drop.add(r); s.removedBlobs.delete(id); }
     if (store.addVaultBlobs(id, refs, token, drop) && restored) logSecurity("vault-blobs-restored", `notatka ${id}`);
   }
 
@@ -203,38 +155,28 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
   async function remoteManifest(id: string, base: string, k: CryptoKey): Promise<unknown> {
     const doc = store.getVault(id);
     if (!doc || doc === base || doc.length > REMOTE_LIMITS.vault) return undefined;
-    try { return parseContent(await decryptNoteString(k, doc, id, sessionEpoch)).files; } catch { return undefined; }
-  }
-
-  /**
-   * Ta sama sesja co przed `await`: klucz, brak blokady, nagłówek w dokumencie wciąż ten, z którym odblokowano.
-   * `duringLock`: zapis oczekujących zmian w trakcie blokady (`lock()` ustawia `locking` i dopiero robi `flush`) — klucz
-   * jeszcze jest ważny, więc zapis ma przejść; bez tego blokada skarbca gubiła niezapisane zmiany (e2e „2.2”).
-   */
-  function sessionStill(k: CryptoKey, print0: string, duringLock = false): boolean {
-    const m = meta();
-    return key === k && (duringLock || !locking) && sessionFingerprint === print0 && !!m && fingerprint(m) === print0;
+    try { return parseContent(await decryptNoteString(k, doc, id, s.sessionEpoch)).files; } catch { return undefined; }
   }
 
   function writeNow(id: string): Promise<void> {
     return enqueue(async () => {
-      const k = key;
-      const entry = cache.get(id);
+      const k = s.key;
+      const entry = s.cache.get(id);
       if (!k || !entry || !entry.dirty) return;
       // Przegląd K6.2, M-3: inne urządzenie mogło w międzyczasie dodać plik — jego wpis (z kluczem) dołączamy, zanim
       // nasz zapis „ostatni wygrywa” zastąpi tamten żeton.
       const remoteFiles = await remoteManifest(id, entry.vault, k);
       const merged = remoteFiles === undefined ? null : mergeVaultManifests(entry.content.files, remoteFiles);
       const content = merged ? { ...entry.content, files: merged } : entry.content;
-      const print0 = sessionFingerprint;
-      const token = await encryptNoteWrite(k, JSON.stringify(content), id, sessionEpoch);
-      const current = cache.get(id);
+      const print0 = s.sessionFingerprint;
+      const token = await encryptNoteWrite(k, JSON.stringify(content), id, s.sessionEpoch);
+      const current = s.cache.get(id);
       if (!current || !store.isLocked(id)) return;
       // Przegląd poprawek K7, M-2: klucz albo nagłówek zmienił się w trakcie szyfrowania — żeton pod starym kluczem
       // nadpisałby notatkę czymś nieczytelnym. Zostaje „brudna”; zapis ponowi się z bieżącym kluczem.
       // Przegląd 2026-11-30 (K8): ponowienie tylko, gdy sesja poszła dalej (nowy klucz albo własny nowy nagłówek). Obcy nagłówek
       // przy tym samym kluczu ponawiałby się bez końca — wpis zostaje „brudny”, a decyzję (blokada) podejmuje obserwator meta.
-      if (!sessionStill(k, print0, true)) { if (key && (key !== k || sessionFingerprint !== print0)) schedule(id); return; }
+      if (!s.sessionStill(k, print0, true)) { if (s.key && (s.key !== k || s.sessionFingerprint !== print0)) schedule(id); return; }
       // Przegląd K6.2: żeton i `vaultBlobs` w jednej transakcji — drugie urządzenie nie zobaczy manifestu bez listy blobów.
       store.doc.transact(() => {
         store.setVault(id, token);
@@ -244,30 +186,30 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
       const stillSame = current.content === entry.content;
       const later = merged && !stillSame ? mergeVaultManifests(current.content.files, merged) : null;
       const nextContent = stillSame ? content : later ? { ...current.content, files: later } : current.content;
-      cache.set(id, { ...current, content: nextContent, vault: token, dirty: !stillSame });
+      s.cache.set(id, { ...current, content: nextContent, vault: token, dirty: !stillSame });
       if (!stillSame) schedule(id);
     });
   }
 
   /** Zapisuje wszystkie oczekujące zmiany (przed blokadą, zmianą hasła, backupem). */
   async function flush(): Promise<void> {
-    for (const [id, t] of timers) { clearTimeout(t); timers.delete(id); }
-    for (const [id, e] of [...cache]) if (e.dirty) await writeNow(id);
+    for (const [id, t] of s.timers) { clearTimeout(t); s.timers.delete(id); }
+    for (const [id, e] of [...s.cache]) if (e.dirty) await writeNow(id);
     await chain;
   }
 
   async function decryptOne(id: string, token: string): Promise<void> {
-    const k = key;
+    const k = s.key;
     if (!k) return;
     try {
-      const plain = await decryptNoteString(k, token, id, sessionEpoch);
-      if (key !== k) return; // skarbiec zablokowany w trakcie
-      const existing = cache.get(id);
+      const plain = await decryptNoteString(k, token, id, s.sessionEpoch);
+      if (s.key !== k) return; // skarbiec zablokowany w trakcie
+      const existing = s.cache.get(id);
       if (existing?.dirty) return; // lokalna, niezapisana edycja ma pierwszeństwo (LWW)
       const content = parseContent(plain);
       const before = existing ? manifestRawRefs(existing.content.files) : [];
-      cache.set(id, { vault: token, content, dirty: false });
-      failed.delete(id);
+      s.cache.set(id, { vault: token, content, dirty: false });
+      s.failed.delete(id);
       listBlobs(id, content, token, true);
       // Przegląd K7, L-6: plik, który wypadł z manifestu (podstawiony starszy żeton, edycja z innego urządzenia), dostaje
       // pełną karencję od teraz — inaczej odśmiecanie skasowałoby go od razu, bo liczy ją od dodania pliku.
@@ -275,12 +217,12 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
       const lost = before.filter((r) => !after.has(r));
       if (lost.length) void store.images.touch(lost);
     } catch (err) {
-      if (key !== k) return;
+      if (s.key !== k) return;
       const late = await tryRetired(id, token, k);
-      if (key !== k) return;
+      if (s.key !== k) return;
       if (late && adoptRecovered(id, token, late, k)) return;
-      failed.add(id);
-      cache.delete(id);
+      s.failed.add(id);
+      s.cache.delete(id);
       // Przegląd K7, L-4: `SyntaxError` z `JSON.parse` cytuje odszyfrowany tekst — w dzienniku tylko kod albo nazwa błędu.
       logDiag("warn", "privateNotes", "cannot decrypt a private note", err instanceof VaultError ? err.code : err instanceof Error ? err.name : "error");
     }
@@ -295,7 +237,7 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
   function tryRetired(id: string, token: string, k: CryptoKey): Promise<{ json: string; epoch: number } | null> {
     if (!retiredKeys.length || token.length > REMOTE_LIMITS.vault) return Promise.resolve(null);
     const run = retiredChain.then(async () => {
-      if (key !== k || !retiredKeys.length) return null;
+      if (s.key !== k || !retiredKeys.length) return null;
       // Przegląd K3, L-6: najpierw limit, potem praca (skrót żetonu do 5 MB też kosztuje).
       if (retiredBudget <= 0) { logBudget(); return null; }
       const tag = await tokenTag(id, token);
@@ -305,7 +247,7 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
         if (retiredBudget <= 0) { logBudget(); return null; }
         retiredBudget--;
         if (++retiredTries % RETIRED_YIELD_EVERY === 0) await new Promise((res) => setTimeout(res, 0));
-        if (key !== k) return null;
+        if (s.key !== k) return null;
         try { return { json: await decryptNoteString(r.key, token, id, r.epoch), epoch: r.epoch }; } catch { retiredMiss.add(miss); }
       }
       return null;
@@ -336,10 +278,10 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     // wchodzi wtedy do pamięci: edycja nadpisałaby nim nowszą treść.
     if (store.getVault(id) !== token) return true;
     logSecurity("vault-late-write-recovered", `notatka ${id}`);
-    if (cache.get(id)?.dirty) return true;
+    if (s.cache.get(id)?.dirty) return true;
     const content: PrivateContent = { ...parsed, recovered: { at: now(), epoch: late.epoch } };
-    cache.set(id, { vault: token, content, dirty: false });
-    failed.delete(id);
+    s.cache.set(id, { vault: token, content, dirty: false });
+    s.failed.delete(id);
     listBlobs(id, content, token, true);
     noteRecovered();
     void rewriteRecovered(id, token, content, k);
@@ -353,14 +295,14 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
    */
   function rewriteRecovered(id: string, token: string, content: PrivateContent, k: CryptoKey): Promise<void> {
     return enqueue(async () => {
-      const epoch0 = sessionEpoch;
-      const print0 = sessionFingerprint;
-      const cur = cache.get(id);
-      if (key !== k || locking || rekeying || !cur || cur.content !== content || cur.dirty) return;
+      const epoch0 = s.sessionEpoch;
+      const print0 = s.sessionFingerprint;
+      const cur = s.cache.get(id);
+      if (s.key !== k || s.locking || s.rekeying || !cur || cur.content !== content || cur.dirty) return;
       const next = await encryptNoteWrite(k, JSON.stringify(content), id, epoch0);
-      if (key !== k || locking || rekeying || sessionEpoch !== epoch0 || sessionFingerprint !== print0) return;
-      if (cache.get(id) !== cur || store.getVault(id) !== token || !store.isLocked(id)) return;
-      if (store.setVault(id, next, false)) cache.set(id, { ...cur, vault: next });
+      if (s.key !== k || s.locking || s.rekeying || s.sessionEpoch !== epoch0 || s.sessionFingerprint !== print0) return;
+      if (s.cache.get(id) !== cur || store.getVault(id) !== token || !store.isLocked(id)) return;
+      if (store.setVault(id, next, false)) s.cache.set(id, { ...cur, vault: next });
     });
   }
 
@@ -403,8 +345,8 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
 
 
   async function loadRetired(): Promise<void> {
-    const k = key;
-    const m = meta();
+    const k = s.key;
+    const m = s.meta();
     if (!k || !m) return;
     const raw = store.getRetiredEntries();
     const cleaned = await readChain(k, await metaFingerprint(m), raw);
@@ -414,7 +356,7 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
       if (e.retiredAt < ttlFrom) continue;
       try { open.push({ key: await openRetired(k, e), epoch: e.epoch, mapKey: retiredMapKey(e.epoch, e.fp) }); } catch { /* sprawdzony w readChain */ }
     }
-    if (key !== k) return;
+    if (s.key !== k) return;
     if (!retiredLogged && cleaned.bad.length) {
       retiredLogged = true;
       logSecurity("vault-retired-rejected", `pominięte wpisy łańcucha: ${cleaned.bad.length}`);
@@ -436,15 +378,15 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     retryRun = (async () => {
       do {
         retryAgain = false;
-        const k = key;
+        const k = s.key;
         await loadRetired();
-        if (key !== k || !retiredKeys.length || !failed.size) continue;
-        for (const id of [...failed]) {
+        if (s.key !== k || !retiredKeys.length || !s.failed.size) continue;
+        for (const id of [...s.failed]) {
           const token = store.getVault(id);
-          if (token && key === k) await decryptOne(id, token);
+          if (token && s.key === k) await decryptOne(id, token);
         }
-        emit();
-      } while (retryAgain && key);
+        s.emit();
+      } while (retryAgain && s.key);
     })().finally(() => { retryRun = null; });
     return retryRun;
   }
@@ -455,14 +397,14 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
    * transakcja. Z kopii lokalnej wracają tylko wpisy, które odpakowują się bieżącym kluczem i nie wygasły (C-26).
    */
   async function maintainRetired(): Promise<void> {
-    const k = key;
-    const m = meta();
-    if (!k || !m || locking) return;
+    const k = s.key;
+    const m = s.meta();
+    if (!k || !m || s.locking) return;
     const fp = await metaFingerprint(m);
     const raw = store.getRetiredEntries();
     // Przegląd K3, M-2 i K7, M-1: najpierw wpisy o poprawnym kształcie — śmieci posortowane przed nimi nie wypchną ich z okna.
     const c = await readChain(k, fp, raw);
-    const deadline = now() - (failed.size ? RETIRED_TTL_FAILED_MS : RETIRED_TTL_MS);
+    const deadline = now() - (s.failed.size ? RETIRED_TTL_FAILED_MS : RETIRED_TTL_MS);
     const live = c.valid.filter((e) => e.retiredAt >= deadline);
     const expired = c.valid.filter((e) => e.retiredAt < deadline).map((e) => retiredMapKey(e.epoch, e.fp));
     const rawMap = new Map(raw);
@@ -481,10 +423,10 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
       const mk = retiredMapKey(e.epoch, e.fp);
       if (kept.includes(e) && (!rawMap.has(mk) || remove.has(mk))) add.set(mk, e);
     }
-    if (key !== k || locking || rekeying) return;
+    if (s.key !== k || s.locking || s.rekeying) return;
     if (remove.size || add.size) {
-      ownMetaWrite = true;
-      try { store.updateRetired(remove, add); } finally { ownMetaWrite = false; }
+      s.ownMetaWrite = true;
+      try { store.updateRetired(remove, add); } finally { s.ownMetaWrite = false; }
       logDiag("info", "vault", `łańcuch kluczy: usunięte ${remove.size}, przywrócone ${add.size}`);
     }
     writeRetiredLocal(kept);
@@ -500,12 +442,12 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
    */
   async function foreignOffer(): Promise<{ notes: number; withRecovery: boolean; fps: string[] } | null> {
     if (retryRun) await retryRun;
-    const m = meta();
-    const k = key;
-    if (!k || locking || rekeying || !m || !failed.size) return null;
+    const m = s.meta();
+    const k = s.key;
+    if (!k || s.locking || s.rekeying || !m || !s.failed.size) return null;
     const headers = await foreignHeaders(k, m);
-    if (!headers.length || !failed.size) return null;
-    return { notes: failed.size, withRecovery: headers.some((h) => Boolean(h.meta.recovery)), fps: headers.map((h) => h.fp) };
+    if (!headers.length || !s.failed.size) return null;
+    return { notes: s.failed.size, withRecovery: headers.some((h) => Boolean(h.meta.recovery)), fps: headers.map((h) => h.fp) };
   }
 
   /** Poprzednie nagłówki z tego urządzenia: bez bieżącego i bez tych, których klucz łańcuch już ma (`rekey` czy `foreign`). */
@@ -528,7 +470,7 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
   /** Czy klucz otwiera choć jedną notatkę z `failed` (najwyżej 50 prób) — bez tego wpis byłby bezużyteczny (przegląd K4, M-2c). */
   async function opensFailed(dk: CryptoKey, epoch: number): Promise<boolean> {
     let tries = 0;
-    for (const id of failed) {
+    for (const id of s.failed) {
       if (++tries > 50) break;
       const token = store.getVault(id);
       if (!token || token.length > REMOTE_LIMITS.vault) continue;
@@ -547,15 +489,15 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
   }
 
   async function recoverForeignLocked(secret: { password: string } | { recoveryCode: string }): Promise<{ recovered: number }> {
-    const k = key;
-    const m = meta();
-    if (!k || locking || rekeying || !m) throw new Error("Odblokuj skarbiec");
+    const k = s.key;
+    const m = s.meta();
+    if (!k || s.locking || s.rekeying || !m) throw new Error("Odblokuj skarbiec");
     const t = readThrottle(FOREIGN_THROTTLE);
     if (t.until > now()) {
       logSecurity("vault-throttled", `drugi skarbiec: blokada prób do ${new Date(t.until).toISOString()}`);
       throw new VaultThrottledError(t.until);
     }
-    const print0 = fingerprint(m);
+    const print0 = s.fingerprint(m);
     const currentFp = await metaFingerprint(m);
     const headers = await foreignHeaders(k, m);
     if (!headers.length) throw new Error("Na tym urządzeniu nie ma innego skarbca");
@@ -602,13 +544,13 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
       if (e.src === "foreign") remove.set(ek, rawMap.get(ek));
     }
     if (rawMap.has(mk) && !remove.has(mk)) remove.set(mk, rawMap.get(mk));
-    const before = failed.size;
+    const before = s.failed.size;
     // Przegląd K4, L-1: sprawdzenie i zapis bez `await` między nimi.
-    const cur = meta();
-    if (key !== k || locking || rekeying || !cur || fingerprint(cur) !== print0) throw new Error("Skarbiec zmienił się w trakcie — spróbuj ponownie");
+    const cur = s.meta();
+    if (s.key !== k || s.locking || s.rekeying || !cur || s.fingerprint(cur) !== print0) throw new Error("Skarbiec zmienił się w trakcie — spróbuj ponownie");
     let written: boolean;
-    ownMetaWrite = true;
-    try { written = store.updateRetired(remove, new Map([[mk, entry]])); } finally { ownMetaWrite = false; }
+    s.ownMetaWrite = true;
+    try { written = store.updateRetired(remove, new Map([[mk, entry]])); } finally { s.ownMetaWrite = false; }
     if (!written) throw new Error("Łańcuch kluczy zmienił się w trakcie — spróbuj ponownie");
     // Kopia lokalna: dotychczasowe wpisy tej epoki zostają (przegląd K7, M-1), ustępuje tylko poprzedni `foreign`.
     const keptDoc = cleaned.valid.filter((e) => !remove.has(retiredMapKey(e.epoch, e.fp)));
@@ -618,35 +560,35 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     // za dowodem hasła i licznikiem prób).
     seenRetired.delete(mk);
     await reloadRetiredAndRetry();
-    if (key === k && !locking) trimPrevHeaders(failed.size === 0);
-    return { recovered: Math.max(0, before - failed.size) };
+    if (s.key === k && !s.locking) trimPrevHeaders(s.failed.size === 0);
+    return { recovered: Math.max(0, before - s.failed.size) };
   }
 
   /** Znacznik odzysku notatki (do pokazania na karcie) albo `undefined`. */
   function recoveredInfo(id: string): RecoveredMark | undefined {
-    return key && !locking ? cache.get(id)?.content.recovered : undefined;
+    return s.key && !s.locking ? s.cache.get(id)?.content.recovered : undefined;
   }
 
   /** Użytkownik sprawdził odzyskaną notatkę: znacznik znika zwykłym zapisem. */
   function confirmRecovered(id: string): void {
-    const entry = cache.get(id);
-    if (!key || locking || !entry?.content.recovered) return;
+    const entry = s.cache.get(id);
+    if (!s.key || s.locking || !entry?.content.recovered) return;
     const { recovered: _r, ...content } = entry.content;
-    cache.set(id, { ...entry, content, dirty: true });
+    s.cache.set(id, { ...entry, content, dirty: true });
     schedule(id);
-    emit();
+    s.emit();
   }
 
   /** Odszyfrowuje notatkę prywatną do pamięci, jeśli jeszcze nie jest (albo szyfrogram się zmienił). */
   function ensureDecrypted(note: Pick<Note, "id" | "vault">): Promise<void> {
-    if (!key || !note.vault) return Promise.resolve();
-    const entry = cache.get(note.id);
+    if (!s.key || !note.vault) return Promise.resolve();
+    const entry = s.cache.get(note.id);
     if (entry && (entry.vault === note.vault || entry.dirty)) return Promise.resolve();
     const tag = `${note.id}:${note.vault}`;
-    const inflight = decrypting.get(tag);
+    const inflight = s.decrypting.get(tag);
     if (inflight) return inflight;
-    const p = decryptOne(note.id, note.vault).then(() => { decrypting.delete(tag); emit(); });
-    decrypting.set(tag, p);
+    const p = decryptOne(note.id, note.vault).then(() => { s.decrypting.delete(tag); s.emit(); });
+    s.decrypting.set(tag, p);
     return p;
   }
 
@@ -677,17 +619,17 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
   }
 
   async function adoptKey(newKey: CryptoKey, epoch: number): Promise<void> {
-    key = newKey;
-    sessionEpoch = epoch;
-    const current = meta();
-    sessionFingerprint = current ? fingerprint(current) : "";
-    locking = false;
-    failed.clear();
+    s.key = newKey;
+    s.sessionEpoch = epoch;
+    const current = s.meta();
+    s.sessionFingerprint = current ? s.fingerprint(current) : "";
+    s.locking = false;
+    s.failed.clear();
     await loadRetired();
     await decryptAll();
     await migrateToV2();
     await maintainRetired();
-    emit();
+    s.emit();
   }
 
   /**
@@ -695,16 +637,16 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
    * ale tylko gdy bramka schematu na to pozwala. Błąd zostawia v1 (następne odblokowanie spróbuje ponownie).
    */
   async function migrateToV2(): Promise<void> {
-    if (!key || !writeFormatAllowed(NOTE_FORMAT_V2_SCHEMA)) return;
-    for (const [id, entry] of [...cache]) {
+    if (!s.key || !writeFormatAllowed(NOTE_FORMAT_V2_SCHEMA)) return;
+    for (const [id, entry] of [...s.cache]) {
       // Przegląd K6.3, N-1: notatka z plikami idzie tylko do v3 (`encryptNoteWrite`) — v2 pozwoliłby starszym klientom ją edytować.
       if (entry.dirty || !entry.vault.startsWith("v1.") || !store.isLocked(id) || hasVaultFiles(entry.content.files)) continue;
       try {
-        const token = await encryptNoteStringV2(key, JSON.stringify(entry.content), id, sessionEpoch);
+        const token = await encryptNoteStringV2(s.key, JSON.stringify(entry.content), id, s.sessionEpoch);
         // Przegląd V-3 (M-2): podczas szyfrowania notatkę mogła zmienić edycja albo zdalne urządzenie.
         // Zapisujemy tylko, gdy wpis w cache jest ten sam, niebrudny, a dokument nadal ma poprzedni szyfrogram (CAS).
-        if (cache.get(id) !== entry || entry.dirty || store.getVault(id) !== entry.vault) continue;
-        if (store.setVault(id, token, false)) cache.set(id, { ...entry, vault: token });
+        if (s.cache.get(id) !== entry || entry.dirty || store.getVault(id) !== entry.vault) continue;
+        if (store.setVault(id, token, false)) s.cache.set(id, { ...entry, vault: token });
       } catch {
         // zostaje v1
       }
@@ -718,7 +660,7 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     // Surowa wartość pod kluczem (także zepsuta) blokuje zapis. Inaczej uszkodzone meta zostałyby nadpisane
     // i notatki prywatne straciłyby klucz (przegląd V-4, M-3).
     if (store.getVaultMeta() !== undefined && store.getVaultMeta() !== null) {
-      throw new Error(meta() ? "Skarbiec już istnieje — odblokuj go" : "Skarbiec w dokumencie jest uszkodzony — nie nadpisano go");
+      throw new Error(s.meta() ? "Skarbiec już istnieje — odblokuj go" : "Skarbiec w dokumencie jest uszkodzony — nie nadpisano go");
     }
     const created = await createVault(password, { iterations, withRecovery });
     store.setVaultMeta(created.meta);
@@ -728,7 +670,7 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
   }
 
   async function unlock(password: string): Promise<void> {
-    const m0 = meta();
+    const m0 = s.meta();
     if (!m0) throw new Error("Brak skarbca");
     const m = kdfMeta(m0);
     refuseEpochOnly(m);
@@ -751,7 +693,7 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
    */
   async function adoptVerifiedMeta(k: CryptoKey, m0: VaultMeta, provedSecret: boolean, iterVerified = false): Promise<void> {
     // Przegląd poprawek K7, M-1: w trakcie zmiany hasła w tej karcie odblokowanie dałoby sesję ze starym kluczem.
-    if (rekeying) throw new Error("Trwa zmiana hasła skarbca — spróbuj za chwilę");
+    if (s.rekeying) throw new Error("Trwa zmiana hasła skarbca — spróbuj za chwilę");
     // K1: biometria nie liczy KDF, ale pin nie może przyjąć `iter` podmienionego w dokumencie.
     const m = kdfMeta(m0);
     const verdict = comparePin(readVaultPin(), m);
@@ -774,9 +716,9 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     // Pin przyjmuje `iter` tylko po KDF z hasłem — biometria i kod awaryjny go nie sprawdzają (przegląd M-2).
     writeVaultPin(m, { iterVerified });
     // Blokada w trakcie odblokowania zostawia `failed` niepełne — wtedy bez przycinania (przegląd L-2).
-    if (key === k && !locking) trimPrevHeaders(failed.size === 0);
+    if (s.key === k && !s.locking) trimPrevHeaders(s.failed.size === 0);
     // K4: podpowiedź, gdzie odzyskać notatki drugiego skarbca (formularz w Ustawieniach).
-    if (key === k && failed.size) {
+    if (s.key === k && s.failed.size) {
       void foreignOffer().then((o) => {
         // Raz na nagłówek w tej karcie — komunikat nie wraca przy każdym odblokowaniu.
         if (!o || o.fps.every((fp) => offeredFps.has(fp))) return;
@@ -788,7 +730,7 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
 
   /** Czy skarbiec ma zapisany choć jeden passkey (V-4). */
   function hasPasskeys(): boolean {
-    return (meta()?.passkeys?.entries.length ?? 0) > 0;
+    return (s.meta()?.passkeys?.entries.length ?? 0) > 0;
   }
 
   /**
@@ -796,7 +738,7 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
    * Nowe opakowanie dopisuje się obok istniejących; hasło i kod awaryjny działają dalej. Epoka się nie zmienia.
    */
   async function addPasskey(password: string, userName: string): Promise<void> {
-    const m = meta();
+    const m = s.meta();
     if (!m) throw new Error("Brak skarbca");
     const entries = m.passkeys?.entries ?? [];
     if (entries.length >= MAX_PASSKEYS) throw new Error("Osiągnięto limit odblokowań biometrią");
@@ -829,7 +771,7 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
 
   /** Odblokowanie passkeyem (V-4): ten sam pin i migracja co przy haśle. */
   async function unlockWithPasskey(): Promise<void> {
-    const m = meta();
+    const m = s.meta();
     if (!m || !m.passkeys?.entries.length) throw new Error("Brak odblokowania biometrią");
     checkThrottle();
     const { id, prf } = await assertPasskey(m.passkeys.entries.map((e) => e.id), fromB64u(m.passkeys.salt));
@@ -847,7 +789,7 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
   }
 
   async function unlockWithRecoveryCode(code: string): Promise<void> {
-    const m = meta();
+    const m = s.meta();
     if (!m) throw new Error("Brak skarbca");
     checkThrottle();
     let k: CryptoKey;
@@ -866,8 +808,8 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
    * do tego samego dławienia co odblokowanie (`recordFailure`); klucz z kodu nie jest nigdzie zachowywany.
    */
   async function verifyRecoveryCode(code: string): Promise<boolean> {
-    const m = meta();
-    if (!m?.recovery || !key || locking) return false;
+    const m = s.meta();
+    if (!m?.recovery || !s.key || s.locking) return false;
     checkThrottle();
     try {
       await unlockWithRecovery(m, code);
@@ -885,15 +827,15 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
    * zmiany i dopiero wtedy klucz oraz jawna treść znikają z pamięci.
    */
   async function lock(): Promise<void> {
-    if (!key || locking) return;
-    lockGen++;
-    locking = true;
-    emit();
+    if (!s.key || s.locking) return;
+    s.lockGen++;
+    s.locking = true;
+    s.emit();
     await new Promise((r) => setTimeout(r, 40));
     try { await flush(); } catch (err) { logDiag("error", "privateNotes", "flush before lock failed", err); }
     // Przegląd K8 (L): blokada wymuszona obcym nagłówkiem (hasło zmienione na innym urządzeniu) — stary klucz nie może
     // już zapisać, a tekstu jawnego po blokadzie nie trzymamy. Utrata nie może być cicha: dziennik i komunikat.
-    const lost = [...cache.values()].filter((e) => e.dirty).length;
+    const lost = [...s.cache.values()].filter((e) => e.dirty).length;
     if (lost > 0) {
       logSecurity("vault-lost-edits", `${lost}`);
       toast.warning(`Skarbiec zablokowany — ${lost} ${pluralPl(lost, ["niezapisana zmiana przepadła", "niezapisane zmiany przepadły", "niezapisanych zmian przepadło"])}`, {
@@ -901,29 +843,29 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
         duration: 15000,
       });
     }
-    key = null;
-    locking = false;
-    cache.clear();
-    failed.clear();
-    decrypting.clear();
-    removedBlobs.clear();
-    for (const [, t] of timers) clearTimeout(t);
-    timers.clear();
+    s.key = null;
+    s.locking = false;
+    s.cache.clear();
+    s.failed.clear();
+    s.decrypting.clear();
+    s.removedBlobs.clear();
+    for (const [, t] of s.timers) clearTimeout(t);
+    s.timers.clear();
     clearRetiredSession();
-    emit();
+    s.emit();
   }
 
   /** Zamknięcie sesji bez `flush` — po zmianie klucza oczekujące zapisy starym kluczem byłyby nieczytelne. */
   function dropSession() {
-    key = null;
-    locking = false;
-    cache.clear();
-    failed.clear();
-    decrypting.clear();
-    for (const [, t] of timers) clearTimeout(t);
-    timers.clear();
+    s.key = null;
+    s.locking = false;
+    s.cache.clear();
+    s.failed.clear();
+    s.decrypting.clear();
+    for (const [, t] of s.timers) clearTimeout(t);
+    s.timers.clear();
     clearRetiredSession();
-    emit();
+    s.emit();
   }
 
   function clearRetiredSession() {
@@ -941,8 +883,8 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
   // ── operacje na notatkach ───────────────────────────────────────────────────
 
   async function lockNote(id: string): Promise<LockNoteResult> {
-    const k = key;
-    if (!k || locking) return { ok: false, reason: "session-locked" };
+    const k = s.key;
+    if (!k || s.locking) return { ok: false, reason: "session-locked" };
     try {
       for (let attempt = 0; attempt < 3; attempt++) {
         const plain = store.readPlainNote(id);
@@ -953,19 +895,19 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
         const future = parseFutureFields(store.getFutureContent(id));
         const content: PrivateContent = { ...future, title: plain.title, content: plain.content, checklist: plain.checklist, labels: plain.labels, ...(meta ? { meta } : {}) };
         const json = JSON.stringify(content);
-        const print0 = sessionFingerprint;
-        const token = await encryptNoteWrite(k, json, id, sessionEpoch);
-        if (!sessionStill(k, print0) || rekeying) return { ok: false, reason: "changed" };
+        const print0 = s.sessionFingerprint;
+        const token = await encryptNoteWrite(k, json, id, s.sessionEpoch);
+        if (!s.sessionStill(k, print0) || s.rekeying) return { ok: false, reason: "changed" };
         // Edytor mógł zatwierdzić szkic w trakcie szyfrowania — wtedy powtarzamy.
         const again = store.readPlainNote(id);
         const againMeta = writeFormatAllowed(METADATA_IN_CIPHERTEXT_SCHEMA) && again ? privateMetaOf(again) : undefined;
         if (!again || JSON.stringify({ ...parseFutureFields(store.getFutureContent(id)), title: again.title, content: again.content, checklist: again.checklist, labels: again.labels, ...(againMeta ? { meta: againMeta } : {}) }) !== json) continue;
         if (!store.lockNote(id, token, writeFormatAllowed(METADATA_IN_CIPHERTEXT_SCHEMA))) return { ok: false, reason: "missing" };
-        cache.set(id, { vault: token, content, dirty: false });
+        s.cache.set(id, { vault: token, content, dirty: false });
         listBlobs(id, content, token, false);
         versions.remove(id);
         scheduleCompaction();
-        emit();
+        s.emit();
         return { ok: true };
       }
       return { ok: false, reason: "changed" };
@@ -977,32 +919,32 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
 
   /** Zdejmuje blokadę z jednej notatki (wymaga odblokowanego skarbca). */
   async function removeLock(id: string): Promise<boolean> {
-    if (!key || locking) return false;
-    const entry = cache.get(id);
+    if (!s.key || s.locking) return false;
+    const entry = s.cache.get(id);
     // K3 (przegląd L-3): jawny tekst zgubiłby znacznik odzysku — najpierw „Sprawdzone”.
     if (!entry || entry.content.recovered) return false;
     // K6.2 (§4.6): pliki skarbca nie mają jawnej postaci — zdjęcie blokady zgubiłoby ich klucze (`has-files`).
     if (hasVaultFiles(entry.content.files)) return false;
-    const t = timers.get(id);
-    if (t) { clearTimeout(t); timers.delete(id); }
+    const t = s.timers.get(id);
+    if (t) { clearTimeout(t); s.timers.delete(id); }
     // C-14: pola z przyszłości nie mieszczą się w jawnym modelu — idą do osobnego klucza dokumentu.
     const ok = store.unlockNote(id, { ...entry.content, ...(entry.content.meta ?? {}) }, futureFieldsJson(entry.content));
-    cache.delete(id);
-    emit();
+    s.cache.delete(id);
+    s.emit();
     return ok;
   }
 
   /** Kopia notatki prywatnej — zaszyfrowana pod nowym id (AAD!). */
   async function duplicate(id: string): Promise<string | null> {
-    const k = key;
-    const entry = cache.get(id);
+    const k = s.key;
+    const entry = s.cache.get(id);
     const original = store.projectNotes().find((n) => n.id === id);
-    if (!k || locking || rekeying || !entry || !original) return null;
+    if (!k || s.locking || s.rekeying || !entry || !original) return null;
     const newId = crypto.randomUUID();
     const content: PrivateContent = { ...entry.content, title: entry.content.title ? `${entry.content.title} (kopia)` : "" };
-    const print0 = sessionFingerprint;
-    const token = await encryptNoteWrite(k, JSON.stringify(content), newId, sessionEpoch);
-    if (!sessionStill(k, print0) || rekeying) return null;
+    const print0 = s.sessionFingerprint;
+    const token = await encryptNoteWrite(k, JSON.stringify(content), newId, s.sessionEpoch);
+    if (!s.sessionStill(k, print0) || s.rekeying) return null;
     const t = now();
     const { dailyDate: _daily, periodKey: _period, ...rest } = original;
     // §4.6: duplikat dzieli bloby z oryginałem (odśmiecanie liczy odwołania z obu manifestów). Żeton i `vaultBlobs`
@@ -1011,8 +953,8 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
       store.upsertNote({ ...rest, id: newId, locked: true, vault: token, pinned: false, createdAt: t, updatedAt: t });
       listBlobs(newId, content, token, false);
     });
-    cache.set(newId, { vault: token, content, dirty: false });
-    emit();
+    s.cache.set(newId, { vault: token, content, dirty: false });
+    s.emit();
     return newId;
   }
 
@@ -1022,14 +964,14 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
    * `folderId` trafia też do metadanych w szyfrogramie, żeby zdjęcie blokady nie przeniosło kopii do starego folderu.
    */
   async function reencryptCopy(oldId: string, token: string, newId: string, folderId: string): Promise<{ token: string; content: PrivateContent } | null> {
-    const k = key;
-    if (!k || locking || rekeying) return null;
-    const epoch0 = sessionEpoch;
+    const k = s.key;
+    if (!k || s.locking || s.rekeying) return null;
+    const epoch0 = s.sessionEpoch;
     try {
-      const parsed = parseContent(await decryptNoteString(k, token, oldId, sessionEpoch));
+      const parsed = parseContent(await decryptNoteString(k, token, oldId, s.sessionEpoch));
       const content: PrivateContent = { ...parsed, meta: { ...parsed.meta, folderId } };
-      const next = await encryptNoteWrite(k, JSON.stringify(content), newId, sessionEpoch);
-      if (key !== k || sessionEpoch !== epoch0) return null;
+      const next = await encryptNoteWrite(k, JSON.stringify(content), newId, s.sessionEpoch);
+      if (s.key !== k || s.sessionEpoch !== epoch0) return null;
       return { token: next, content };
     } catch {
       return null;
@@ -1041,9 +983,9 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
    * hasła — wtedy szyfrogramy kopii są pod nieaktualny klucz i nie wolno ich wstawić.
    */
   function copySession(): () => boolean {
-    const k = key;
-    const epoch0 = sessionEpoch;
-    return () => !!k && key === k && sessionEpoch === epoch0 && !locking && !rekeying;
+    const k = s.key;
+    const epoch0 = s.sessionEpoch;
+    return () => !!k && s.key === k && s.sessionEpoch === epoch0 && !s.locking && !s.rekeying;
   }
 
   /**
@@ -1051,14 +993,14 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
    * nigdy jawnie. Bez odblokowanego skarbca albo z plikami (jak `lockNote`) — `null`.
    */
   async function sealCopy(note: Note): Promise<{ token: string; content: PrivateContent } | null> {
-    const k = key;
-    if (!k || locking || rekeying || note.images.length || note.attachments?.length) return null;
-    const epoch0 = sessionEpoch;
+    const k = s.key;
+    if (!k || s.locking || s.rekeying || note.images.length || note.attachments?.length) return null;
+    const epoch0 = s.sessionEpoch;
     try {
       const meta = writeFormatAllowed(METADATA_IN_CIPHERTEXT_SCHEMA) ? privateMetaOf(note) : undefined;
       const content: PrivateContent = { title: note.title, content: note.content, checklist: note.checklist, labels: note.labels, ...(meta ? { meta } : {}) };
-      const token = await encryptNoteWrite(k, JSON.stringify(content), note.id, sessionEpoch);
-      if (key !== k || sessionEpoch !== epoch0) return null;
+      const token = await encryptNoteWrite(k, JSON.stringify(content), note.id, s.sessionEpoch);
+      if (s.key !== k || s.sessionEpoch !== epoch0) return null;
       return { token, content };
     } catch {
       return null;
@@ -1067,10 +1009,10 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
 
   /** Po wstawieniu kopii (`reencryptCopy`) — treść od razu w pamięci, bez ponownego odszyfrowania. */
   function adoptCopy(id: string, token: string, content: PrivateContent): void {
-    cache.set(id, { vault: token, content, dirty: false });
+    s.cache.set(id, { vault: token, content, dirty: false });
     // K6.2: kopia ma swój żeton — bloby z manifestu dopisane do jej `vaultBlobs` (wstawiona już do dokumentu).
     listBlobs(id, content, token, false);
-    emit();
+    s.emit();
   }
 
   /**
@@ -1079,19 +1021,19 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
    * (sink zapisu), więc jawny tekst nigdy nie trafia do Yjs.
    */
   async function createNote(initial: Omit<PrivateContent, "meta">): Promise<string | null> {
-    const k = key;
-    if (!k || locking || rekeying) return null;
-    const epoch0 = sessionEpoch;
+    const k = s.key;
+    if (!k || s.locking || s.rekeying) return null;
+    const epoch0 = s.sessionEpoch;
     const id = crypto.randomUUID();
     const content: PrivateContent = { title: initial.title, content: initial.content, checklist: initial.checklist, labels: initial.labels };
-    const token = await encryptNoteWrite(k, JSON.stringify(content), id, sessionEpoch);
+    const token = await encryptNoteWrite(k, JSON.stringify(content), id, s.sessionEpoch);
     // Skarbiec zablokowany, zmiana hasła tu albo na innym urządzeniu w trakcie szyfrowania — token byłby pod nieaktualny klucz.
-    const m = meta();
-    if (key !== k || locking || rekeying || sessionEpoch !== epoch0 || !m || (sessionFingerprint !== "" && fingerprint(m) !== sessionFingerprint)) return null;
+    const m = s.meta();
+    if (s.key !== k || s.locking || s.rekeying || s.sessionEpoch !== epoch0 || !m || (s.sessionFingerprint !== "" && s.fingerprint(m) !== s.sessionFingerprint)) return null;
     const t = now();
     store.upsertNote({ id, title: "", content: "", color: "default", pinned: false, archived: false, trashed: false, trashedAt: null, labels: [], reminder: null, priority: "none", images: [], checklist: [], folderId: null, order: 0, locked: true, vault: token, createdAt: t, updatedAt: t });
-    cache.set(id, { vault: token, content, dirty: false });
-    emit();
+    s.cache.set(id, { vault: token, content, dirty: false });
+    s.emit();
     return id;
   }
 
@@ -1107,16 +1049,16 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
   }
 
 
-  async function rekey(oldKey: CryptoKey, newPassword: string, opts: RekeyOptions, from: VaultMeta, chain: ChainPolicy = { keepRekey: false }, gen0 = lockGen): Promise<{ recoveryCode: string | null; skipped: string[] }> {
-    rekeying = true;
-    try { return await rekeyInner(oldKey, newPassword, opts, from, chain, gen0); } finally { rekeying = false; }
+  async function rekey(oldKey: CryptoKey, newPassword: string, opts: RekeyOptions, from: VaultMeta, chain: ChainPolicy = { keepRekey: false }, gen0 = s.lockGen): Promise<{ recoveryCode: string | null; skipped: string[] }> {
+    s.rekeying = true;
+    try { return await rekeyInner(oldKey, newPassword, opts, from, chain, gen0); } finally { s.rekeying = false; }
   }
 
   async function rekeyInner(oldKey: CryptoKey, newPassword: string, { withRecovery = true, dropUnreadable = false }: RekeyOptions, from: VaultMeta, chain: ChainPolicy, lockGen0: number): Promise<{ recoveryCode: string | null; skipped: string[] }> {
     await flush();
     // Klucz wyprowadzono z `from`; nagłówek zmieniony w międzyczasie (synchronizacja) to nie „nieczytelne notatki”.
-    const m = meta();
-    if (!m || fingerprint(m) !== fingerprint(from)) throw new Error("Skarbiec zmienił się w trakcie zmiany hasła — spróbuj ponownie");
+    const m = s.meta();
+    if (!m || s.fingerprint(m) !== s.fingerprint(from)) throw new Error("Skarbiec zmienił się w trakcie zmiany hasła — spróbuj ponownie");
     const plain = new Map<string, { expected: string; json: string }>();
     const skipped: string[] = [];
     const unreadable = new Map<string, string>();
@@ -1131,7 +1073,7 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     if (cleaned.bad.length) logSecurity("vault-retired-rejected", `pominięte wpisy łańcucha: ${cleaned.bad.length}`);
     // K3 (§3.3 pkt 2): wycofane klucze należą do tych samych metadanych — notatki z nich nie są „nieczytelne”. Sesja
     // zablokowana (reset kodem z ekranu blokady) otwiera je starym kluczem (przegląd K7, L-2).
-    let late: OpenRetired[] = key && sessionFingerprint === fingerprint(m) ? retiredKeys : [];
+    let late: OpenRetired[] = s.key && s.sessionFingerprint === s.fingerprint(m) ? retiredKeys : [];
     const ttlFrom = now() - RETIRED_TTL_FAILED_MS;
     if (!late.length && cleaned.valid.length) {
       late = [];
@@ -1175,37 +1117,37 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     const chainFinal = limitRetired(chainNext).kept;
     const retired = { expected: new Map(retiredRaw), entries: new Map<string, unknown>(chainFinal.map((e) => [retiredMapKey(e.epoch, e.fp), e])) };
     // Zmiana w trakcie (np. edycja z innego urządzenia albo nowy nagłówek) — przerywamy bez zapisu.
-    const fromPrint = fingerprint(from);
-    const metaUnchanged = (cur: unknown): boolean => isValidMeta(cur) && fingerprint(cur) === fromPrint;
-    ownMetaWrite = true;
+    const fromPrint = s.fingerprint(from);
+    const metaUnchanged = (cur: unknown): boolean => isValidMeta(cur) && s.fingerprint(cur) === fromPrint;
+    s.ownMetaWrite = true;
     let written: boolean;
     // Przegląd K7, M-3: notatka prywatna dodana w trakcie (druga karta, synchronizacja) nie może zostać pod starym kluczem.
     const known = new Set([...next.keys(), ...skipped]);
-    try { written = store.rekeyVault(created.meta, next, metaUnchanged, dropUnreadable ? unreadable : undefined, retired, known); } finally { ownMetaWrite = false; }
+    try { written = store.rekeyVault(created.meta, next, metaUnchanged, dropUnreadable ? unreadable : undefined, retired, known); } finally { s.ownMetaWrite = false; }
     if (!written) throw new Error("Skarbiec lub notatki zmieniły się w trakcie zmiany hasła — spróbuj ponownie");
     writeVaultPin(created.meta);
     writeRetiredLocal(chainFinal);
     // Przegląd K7, L-1: blokada w trakcie (inna karta, auto-blokada) wygrywa — nowy klucz zapisany, sesja zostaje zamknięta.
     // Przegląd poprawek K7, M-1: także gdy w międzyczasie ktoś odblokował starym kluczem — taka sesja pisałaby żetony,
     // których nowy nagłówek nie otworzy; zamykamy ją bez zapisu oczekujących zmian (są pod starym kluczem).
-    if (lockGen !== lockGen0) {
+    if (s.lockGen !== lockGen0) {
       dropSession();
       return { recoveryCode: created.recoveryCode, skipped };
     }
-    key = created.dataKey;
-    sessionEpoch = created.meta.epoch;
-    sessionFingerprint = fingerprint(created.meta);
-    locking = false;
+    s.key = created.dataKey;
+    s.sessionEpoch = created.meta.epoch;
+    s.sessionFingerprint = s.fingerprint(created.meta);
+    s.locking = false;
     // K3: łańcuch jest już opakowany nowym kluczem — wycofane klucze sesji wczytane od nowa.
     clearRetiredSession();
     await loadRetired();
     for (const [id, n] of next) {
-      const e = cache.get(id);
-      if (e) cache.set(id, { ...e, vault: n.vault });
+      const e = s.cache.get(id);
+      if (e) s.cache.set(id, { ...e, vault: n.vault });
       // Odczytana wycofanym kluczem w trakcie zmiany — ma już nowy szyfrogram (ze znacznikiem), odszyfruje się zwykłą drogą.
-      else failed.delete(id);
+      else s.failed.delete(id);
     }
-    emit();
+    s.emit();
     scheduleCompaction();
     return { recoveryCode: created.recoveryCode, skipped };
   }
@@ -1214,12 +1156,12 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
   // skarbca (`meta()`) czytany dopiero w blokadzie: druga karta mogła go właśnie zmienić.
   function changePassword(oldPassword: string, newPassword: string, opts: RekeyOptions = {}) {
     // Licznik blokad z chwili wywołania: blokada w czasie czekania na zamek kart i KDF też się liczy (K7, L-1).
-    const gen0 = lockGen;
+    const gen0 = s.lockGen;
     return withExclusiveLock(VAULT_LOCK, () => changePasswordLocked(oldPassword, newPassword, opts, gen0));
   }
 
-  async function changePasswordLocked(oldPassword: string, newPassword: string, opts: RekeyOptions = {}, gen0 = lockGen) {
-    const m = meta();
+  async function changePasswordLocked(oldPassword: string, newPassword: string, opts: RekeyOptions = {}, gen0 = s.lockGen) {
+    const m = s.meta();
     if (!m) throw new Error("Brak skarbca");
     checkThrottle();
     let oldKey: CryptoKey;
@@ -1235,12 +1177,12 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
 
   /** Nowe hasło za pomocą kodu awaryjnego (zapomniane hasło). */
   function resetPasswordWithRecovery(recoveryCode: string, newPassword: string, opts: RekeyOptions = {}) {
-    const gen0 = lockGen;
+    const gen0 = s.lockGen;
     return withExclusiveLock(VAULT_LOCK, () => resetPasswordLocked(recoveryCode, newPassword, opts, gen0));
   }
 
-  async function resetPasswordLocked(recoveryCode: string, newPassword: string, opts: RekeyOptions = {}, gen0 = lockGen) {
-    const m = meta();
+  async function resetPasswordLocked(recoveryCode: string, newPassword: string, opts: RekeyOptions = {}, gen0 = s.lockGen) {
+    const m = s.meta();
     if (!m) throw new Error("Brak skarbca");
     refuseEpochOnly(m);
     checkThrottle();
@@ -1259,9 +1201,9 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     } finally {
       raw.fill(0);
     }
-    failed.clear();
-    if (key) await decryptAll();
-    emit();
+    s.failed.clear();
+    if (s.key) await decryptAll();
+    s.emit();
     return result;
   }
 
@@ -1278,9 +1220,9 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
    * Bloby zapisane przed nieudanym dokończeniem (blokada w trakcie) sprząta odśmiecanie po karencji.
    */
   async function addVaultFiles(id: string, inputs: readonly VaultFileInput[]): Promise<AddVaultFilesResult> {
-    const k = key;
-    if (!k || locking || rekeying) return { ok: false, reason: "session-locked" };
-    const entry = cache.get(id);
+    const k = s.key;
+    if (!k || s.locking || s.rekeying) return { ok: false, reason: "session-locked" };
+    const entry = s.cache.get(id);
     if (!entry || !store.isLocked(id)) return { ok: false, reason: "missing" };
     if (!writeFormatAllowed(VAULT_FILES_SCHEMA)) return { ok: false, reason: "old-devices" };
     if (!docWritable(store.doc, VAULT_FILES_FEATURE)) return { ok: false, reason: "doc-format" };
@@ -1324,13 +1266,13 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
       }
     }
     if (!added.length) return { ok: true, added: 0, rejected };
-    const current = cache.get(id);
-    if (key !== k || locking || rekeying || !current || !store.isLocked(id)) return { ok: false, reason: "changed" };
+    const current = s.cache.get(id);
+    if (s.key !== k || s.locking || s.rekeying || !current || !store.isLocked(id)) return { ok: false, reason: "changed" };
     const base = current.content.files;
     if (base !== undefined && !Array.isArray(base)) return { ok: false, reason: "unknown-manifest" };
     requireFeature(store.doc, VAULT_FILES_FEATURE, VAULT_FILES_SCHEMA);
-    cache.set(id, { ...current, content: { ...current.content, files: [...(base ?? []), ...added] }, dirty: true });
-    emit();
+    s.cache.set(id, { ...current, content: { ...current.content, files: [...(base ?? []), ...added] }, dirty: true });
+    s.emit();
     await writeNow(id);
     return { ok: true, added: added.length, rejected };
   }
@@ -1340,19 +1282,19 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
    * z jawnego `vaultBlobs` wypada przy zapisie. Usuwa wszystkie surowe wpisy z tym `blob`, także pominięte w widoku.
    */
   async function removeVaultFile(id: string, blob: string): Promise<boolean> {
-    if (!key || locking || rekeying) return false;
-    const entry = cache.get(id);
+    if (!s.key || s.locking || s.rekeying) return false;
+    const entry = s.cache.get(id);
     const files = entry?.content.files;
     if (!entry || !store.isLocked(id) || !Array.isArray(files)) return false;
     if (!docWritable(store.doc, VAULT_FILES_FEATURE)) return false;
     const keep = files.filter((x) => !(x && typeof x === "object" && (x as Record<string, unknown>).blob === blob));
     if (keep.length === files.length) return false;
     const left = new Set(manifestRawRefs(keep));
-    const gone = removedBlobs.get(id) ?? new Set<string>();
+    const gone = s.removedBlobs.get(id) ?? new Set<string>();
     for (const r of manifestRawRefs(files)) if (!left.has(r)) gone.add(r);
-    removedBlobs.set(id, gone);
-    cache.set(id, { ...entry, content: { ...entry.content, files: keep }, dirty: true });
-    emit();
+    s.removedBlobs.set(id, gone);
+    s.cache.set(id, { ...entry, content: { ...entry.content, files: keep }, dirty: true });
+    s.emit();
     await writeNow(id);
     return true;
   }
@@ -1362,8 +1304,8 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
    * w `imageStore` — odśmiecanie kasuje go dopiero po karencji. Nic nie robi, gdy wpis z tym `blob` już jest.
    */
   async function restoreVaultFile(id: string, entry: unknown): Promise<boolean> {
-    if (!key || locking || rekeying || !entry || typeof entry !== "object" || Array.isArray(entry)) return false;
-    const current = cache.get(id);
+    if (!s.key || s.locking || s.rekeying || !entry || typeof entry !== "object" || Array.isArray(entry)) return false;
+    const current = s.cache.get(id);
     const files = current?.content.files;
     if (!current || !store.isLocked(id) || (files !== undefined && !Array.isArray(files))) return false;
     if (!docWritable(store.doc, VAULT_FILES_FEATURE)) return false;
@@ -1375,13 +1317,13 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     const used = usedFileBytes(vf);
     const { MAX_ATTACHMENTS_TOTAL_BYTES } = await import("@/lib/attachments");
     if (used === null || used + (restored.size ?? vf.MAX_VAULT_FILE_BYTES) > MAX_ATTACHMENTS_TOTAL_BYTES) return false;
-    if (cache.get(id) !== current || key === null) return false;
+    if (s.cache.get(id) !== current || s.key === null) return false;
     const refs = manifestRawRefs([entry]);
     if (!refs.length || manifestRawRefs(files).includes(refs[0])) return false;
-    const gone = removedBlobs.get(id);
+    const gone = s.removedBlobs.get(id);
     if (gone) for (const r of refs) gone.delete(r);
-    cache.set(id, { ...current, content: { ...current.content, files: [...(files ?? []), entry] }, dirty: true });
-    emit();
+    s.cache.set(id, { ...current, content: { ...current.content, files: [...(files ?? []), entry] }, dirty: true });
+    s.emit();
     await writeNow(id);
     return true;
   }
@@ -1392,9 +1334,9 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
    * z innego urządzenia albo się nie odszyfrował. Treść nie trafia do żadnego magazynu.
    */
   async function readVaultFile(id: string, blob: string, part: "file" | "thumb" = "file"): Promise<Blob | null> {
-    const k = key;
-    const entry = cache.get(id);
-    if (!k || locking || !entry) return null;
+    const k = s.key;
+    const entry = s.cache.get(id);
+    if (!k || s.locking || !entry) return null;
     const vf = await import("@/lib/vaultFiles");
     const f = vf.parseVaultManifest(entry.content.files).files.find((x) => x.blob === blob);
     const target = part === "thumb" ? f?.thumb : f;
@@ -1403,7 +1345,7 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     if (!rec || !isVaultRecord(rec)) return null;
     try {
       const plain = await vf.decryptVaultFile(new Uint8Array(rec.bytes), target.cek, { ref: target.blob, size: part === "file" ? f.size : undefined });
-      if (key !== k || locking) return null;
+      if (s.key !== k || s.locking) return null;
       return part === "thumb" ? vf.vaultThumbToBlob(plain) : vf.vaultFileToBlob(f, plain);
     } catch (err) {
       logDiag("warn", "privateNotes", `vault file unreadable: ${err instanceof Error ? err.name : "error"}`);
@@ -1416,8 +1358,8 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
    * informacji; usuwa je wyłącznie reguła odśmiecania (przegląd K6.2, L-7). Interfejs liczy tylko rekordy skarbca.
    */
   async function vaultOrphans(id: string): Promise<string[]> {
-    const entry = cache.get(id);
-    if (!key || locking || !entry || entry.vault !== store.getVault(id)) return [];
+    const entry = s.cache.get(id);
+    if (!s.key || s.locking || !entry || entry.vault !== store.getVault(id)) return [];
     const inManifest = new Set(manifestRawRefs(entry.content.files));
     const out: string[] = [];
     // Przegląd K6.3, L-3: tylko lokalne rekordy skarbca — jawne `vaultBlobs` nie może podsunąć komunikatu o cudzym pliku.
@@ -1434,11 +1376,11 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
    * wszystkich notatek prywatnych. `null`, gdy któraś notatka prywatna jest nieodszyfrowana — sumy nie da się policzyć.
    */
   function usedFileBytes(vf: typeof import("@/lib/vaultFiles")): number | null {
-    if (failed.size || decrypting.size) return null;
+    if (s.failed.size || s.decrypting.size) return null;
     let sum = 0;
     store.referencedAttachments().forEach((a) => { sum += a.size; });
     for (const id of store.lockedNoteIds()) {
-      const e = cache.get(id);
+      const e = s.cache.get(id);
       if (!e) return null;
       sum += vf.vaultFilesTotalBytes(vf.parseVaultManifest(e.content.files).files);
     }
@@ -1447,26 +1389,26 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
 
   /** Przegląd K6.2, L-5: ile plików skarbca czeka z odśmiecaniem, bo część notatek jest nieczytelna. */
   function vaultFilesWaiting(): { files: number; notes: number } | null {
-    if (!key || locking || !failed.size) return null;
+    if (!s.key || s.locking || !s.failed.size) return null;
     const refs = new Set<string>();
-    for (const id of failed) for (const r of store.getVaultBlobs(id)) refs.add(r);
-    return refs.size ? { files: refs.size, notes: failed.size } : null;
+    for (const id of s.failed) for (const r of store.getVaultBlobs(id)) refs.add(r);
+    return refs.size ? { files: refs.size, notes: s.failed.size } : null;
   }
 
   function vaultGcView(): VaultGcView {
     const manifestRefs = new Set<string>();
     const listedRefs = new Set<string>();
-    let complete = Boolean(key) && !locking && !rekeying && failed.size === 0 && decrypting.size === 0;
+    let complete = Boolean(s.key) && !s.locking && !s.rekeying && s.failed.size === 0 && s.decrypting.size === 0;
     for (const id of store.lockedNoteIds()) {
       for (const r of store.getVaultBlobs(id)) listedRefs.add(r);
-      const e = cache.get(id);
+      const e = s.cache.get(id);
       // Inny żeton w dokumencie niż w pamięci = jego manifest nieznany (także przy niezapisanej edycji, M-3); notatka
       // „sprawdź treść” (K3) mogła stracić manifest przez kogoś ze starym kluczem — do potwierdzenia nic nie kasujemy.
       if (!e || e.vault !== store.getVault(id) || e.content.recovered) { complete = false; continue; }
       for (const r of manifestRawRefs(e.content.files)) manifestRefs.add(r);
     }
     // Niezapisane edycje i notatki usunięte z dokumentu, a wciąż w pamięci (zapis w drodze) — też używane.
-    for (const e of cache.values()) for (const r of manifestRawRefs(e.content.files)) manifestRefs.add(r);
+    for (const e of s.cache.values()) for (const r of manifestRawRefs(e.content.files)) manifestRefs.add(r);
     return { mayDelete: complete, manifestRefs, listedRefs };
   }
 
@@ -1475,8 +1417,8 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
    * bieżący klucz (śmieci o poprawnym kształcie nie wypchną prawdziwych); inaczej sam kształt (`retiredForBackup`).
    */
   async function backupRetired(m: unknown, entries: readonly (readonly [string, unknown])[]): Promise<Record<string, RetiredKey> | undefined> {
-    const k = key;
-    if (!k || locking || !isValidMeta(m) || fingerprint(m) !== sessionFingerprint) return retiredForBackup(m, entries);
+    const k = s.key;
+    if (!k || s.locking || !isValidMeta(m) || s.fingerprint(m) !== s.sessionFingerprint) return retiredForBackup(m, entries);
     const c = await readChain(k, await metaFingerprint(m), entries);
     if (!c.valid.length) return undefined;
     return Object.fromEntries(c.valid.map((e) => [retiredMapKey(e.epoch, e.fp), e]));
@@ -1488,33 +1430,33 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
   }
 
   return {
-    subscribe(l: () => void) { listeners.add(l); return () => { listeners.delete(l); }; },
-    getSnapshot: () => snapshot,
-    phase,
-    hasVault: () => meta() !== null,
-    isUnlocked: () => key !== null && !locking,
+    subscribe(l: () => void) { s.listeners.add(l); return () => { s.listeners.delete(l); }; },
+    getSnapshot: () => s.snapshot,
+    phase: s.phase,
+    hasVault: () => s.meta() !== null,
+    isUnlocked: () => s.key !== null && !s.locking,
     /** Odszyfrowana treść notatki prywatnej (albo `undefined`, gdy zablokowane / nieodszyfrowane). */
-    peek: (id: string): PrivateContent | undefined => (key && !locking ? knownContent(cache.get(id)?.content) : undefined),
-    peekToken: (id: string): string | undefined => (key && !locking ? cache.get(id)?.vault : undefined),
-    isUndecryptable: (id: string) => failed.has(id),
+    peek: (id: string): PrivateContent | undefined => (s.key && !s.locking ? knownContent(s.cache.get(id)?.content) : undefined),
+    peekToken: (id: string): string | undefined => (s.key && !s.locking ? s.cache.get(id)?.vault : undefined),
+    isUndecryptable: (id: string) => s.failed.has(id),
     /** 2.5: liczba notatek prywatnych w dokumencie i tych, których nie da się odszyfrować w tej sesji. */
-    stats: () => ({ locked: store.lockedNoteIds().length, undecryptable: failed.size }),
+    stats: () => ({ locked: store.lockedNoteIds().length, undecryptable: s.failed.size }),
     verifyRecoveryCode,
     /**
      * 1.2: szyfrogram notatki, której nie da się odszyfrować tym kluczem — do pobrania i ręcznego odzysku.
      * Tylko dla takich notatek; to te same bajty, które są w dokumencie i w pełnej kopii (nic jawnego).
      */
-    undecryptableToken: (id: string): string | undefined => (failed.has(id) ? store.getVault(id) ?? undefined : undefined),
-    hasRecovery: () => Boolean(meta()?.recovery),
+    undecryptableToken: (id: string): string | undefined => (s.failed.has(id) ? store.getVault(id) ?? undefined : undefined),
+    hasRecovery: () => Boolean(s.meta()?.recovery),
     ensureDecrypted,
     /** K6.2: czy notatka ma pliki skarbca (także nieczytelne wpisy manifestu) — wtedy zdjęcie blokady odmawia. */
-    hasVaultFiles: (id: string): boolean => (key && !locking ? hasVaultFiles(cache.get(id)?.content.files) : false),
+    hasVaultFiles: (id: string): boolean => (s.key && !s.locking ? hasVaultFiles(s.cache.get(id)?.content.files) : false),
     /**
      * K6.3: surowy manifest plików (niezaufany — czyta go `parseVaultManifest`); notatka bez plików — `[]`;
      * `undefined` — skarbiec zablokowany albo notatka jeszcze nieodszyfrowana.
      */
     vaultFilesOf: (id: string): unknown => {
-      const entry = key && !locking ? cache.get(id) : undefined;
+      const entry = s.key && !s.locking ? s.cache.get(id) : undefined;
       return entry ? (entry.content.files ?? []) : undefined;
     },
     canAddVaultFiles: (): boolean => writeFormatAllowed(VAULT_FILES_SCHEMA) && docWritable(store.doc, VAULT_FILES_FEATURE),
