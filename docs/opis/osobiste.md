@@ -449,6 +449,15 @@ Jedno miejsce z obrazem całości. Szczegóły kolejnych kroków są w wpisach �
 - **Testy.** Charakteryzujące granice (krok 0): `src/lib/privateNotes.o1.test.ts` i pozostałe `src/lib/privateNotes*.test.ts`, `src/lib/private/*.test.ts`, `src/lib/snapshotRestore.test.ts`; strażnik zapisów obrazów `src/lib/imageWriters.test.ts` wskazuje `private/vaultFileOps.ts`. Przegląd `security-reviewer` kroków 3–6: bez ustaleń; kroki 7–10 zrobione według jego listy pułapek.
 - **Commit.** `f1c32964` (krok 0), `d8c8f2c6`, `ddac7ab3` (2026-12-10); `48053b5b`, `ec40e825`, `34eec550`, `a4dee58c`, `989004e9`, `25184cc4`, `5e6da687`, `57b7ce7e` (2026-12-11).
 
+## Skarbiec — testy okien skarbca (O-2, 2026-12-11)
+
+- **Co robi.** Nic nowego dla użytkownika: pierwsze testy jednostkowe interfejsu Skarbca. Wcześniej `VaultDialogs.tsx` (499 linii) sprawdzało tylko e2e.
+- **Gdzie jest.** `src/components/vault/VaultDialogs.test.tsx` (16 testów).
+- **Jak działa.** `vi.mock` podmienia singleton `privateNotes` (klasy błędów zostają prawdziwe, z `private/types.ts`), `passkeyApiAvailable`, `vaultUi` i `toast` z `sonner`. Kryptografii tu nie ma — tę sprawdzają `src/lib/privateNotes*.test.ts`. Przypadki: złe hasło (komunikat, pole czyszczone, okno otwarte), limit prób (komunikat z czasem, wyłączone pole; odliczanie sprzed otwarcia okna), przerwane odblokowanie (np. „Trwa zmiana hasła”), udane odblokowanie i skarbiec odblokowany gdzie indziej, passkey zapisany przy przeglądarce bez WebAuthn (brak przycisku) i odrzucona biometria, zmiana hasła (różne hasła, złe obecne hasło, nieczytelne notatki → ponowienie z `dropUnreadable: true`, ostrzeżenie i komunikat przy passkeyu), krok kodu awaryjnego („Gotowe” po potwierdzeniu, Escape nie zamyka), reset kodem i sprawdzenie kodu.
+- **Ograniczenia i pułapki.** Krok z kodem ma dwie osłony przed zamknięciem (`onEscapeKeyDown` i `onOpenChange`) — test łapie dopiero zdjęcie obu. Sprawdzone ręczną mutacją: zepsucie `dropUnreadable` i obu osłon Escape wywraca testy.
+- **Testy.** Ten plik; e2e bez zmian (`e2e/private-notes.spec.ts`).
+- **Commit.** zob. historię pliku testu (2026-12-11).
+
 ## Skarbiec — nowa notatka prywatna z kompozytora (2.2, 2026-11-06)
 
 - **Co robi.** W kompozytorze nowej notatki jest przycisk z kłódką „Notatka prywatna”. Po włączeniu notatka zapisuje się zaszyfrowana od pierwszego znaku; jawny tekst nie trafia do dokumentu, do bazy przeglądarki ani do szkicu w `localStorage`. Bez skarbca przycisk otwiera zakładanie hasła, przy zablokowanym — odblokowanie, a po sukcesie tryb prywatny włącza się sam. Pod treścią widać „Zapisuje się zaszyfrowana hasłem skarbca…”.

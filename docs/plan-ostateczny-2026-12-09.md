@@ -150,8 +150,8 @@ Wg zasady 2 kolejność wynika z tabeli częstych zmian i wagi pliku: `privateNo
 
 | ID | Co | Dlaczego | Gdzie | Typ | Rozm. | Prio |
 |---|---|---|---|---|---|---|
-| O-1 | Podział `privateNotes.ts` na głębokie moduły: nagłówek i łańcuch kluczy, blokada i sesja, zapis i odczyt treści, odzysk. Najpierw testy charakteryzujące granic modułów; commit struktury bez zmian zachowania; przegląd `security-reviewer` | Najbardziej wrażliwy kod w jednym pliku, który często się zmienia | `src/lib/privateNotes.ts`, `src/lib/private/` | [K] | L | P1 |
-| O-2 | Testy komponentów `VaultDialogs.tsx` (499 linii): złe hasło, przerwane odblokowanie, zmiana hasła, passkey niedostępny | 0 testów jednostkowych UI Skarbca | `src/components/vault/` | [K] | S | P2 |
+| O-1 | **Zrobione 2026-12-11** (fasada 150 linii, moduły w `src/lib/private/`, plan `docs/plan-o1-privatenotes.md`). Podział `privateNotes.ts` na głębokie moduły: nagłówek i łańcuch kluczy, blokada i sesja, zapis i odczyt treści, odzysk. Najpierw testy charakteryzujące granic modułów; commit struktury bez zmian zachowania; przegląd `security-reviewer` | Najbardziej wrażliwy kod w jednym pliku, który często się zmienia | `src/lib/privateNotes.ts`, `src/lib/private/` | [K] | L | P1 |
+| O-2 | **Zrobione 2026-12-11** (`VaultDialogs.test.tsx`, 16 testów). Testy komponentów `VaultDialogs.tsx` (499 linii): złe hasło, przerwane odblokowanie, zmiana hasła, passkey niedostępny | 0 testów jednostkowych UI Skarbca | `src/components/vault/` | [K] | S | P2 |
 | O-3 | Skarbiec na dwóch telefonach (prawdziwe `privateNotes`, K8) | Zbieżność sprawdzona tylko w testach | — | [W] | S | P1 |
 | O-4 | Health Connect (C5.1) i etykieta ze zdjęcia (C4.5) na telefonie; Długi Etap 5 QA | W kodzie, niesprawdzone na urządzeniu | `docs-zrobione/plan-zdrowie-c51.md` | [W] | S | P2 |
 | O-5 | Formy męskie w Długach („Oddał”, „Pożyczyłem”) — zamienić na neutralne („Oddano”, „Pożyczka”) w całym dziale | Aplikacja zwraca się do każdego; uwaga z 2026-12-06 | `src/components/debts/` | [D] | S | P3 |
