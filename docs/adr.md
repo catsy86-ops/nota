@@ -59,7 +59,7 @@ Krótki zapis decyzji, które łatwo podważyć przy następnej zmianie (Plan-no
   - Nowy styl to wpis w `skinList.ts`, `SKIN_META` w `skinGallery.ts`, odcienie w generatorze akcentów i plik `src/styles/skins/<id>.css` z blokiem drugiego schematu.
   - Zeszyt słucha wspólnego przełącznika jasności, inne style pamiętają własny schemat (`kaczy.skinScheme.v1`).
   - Kolory zapisane w CSS stylu (ozdoby) nie zmieniają się z akcentem.
-- **Kod:** `src/lib/skinList.ts`, `src/lib/skins.ts`, `src/hooks/useTheme.ts` (`resolveDark`), `src/styles/skins/*.css`, `src/styles/accents.css` (generowany), testy `src/lib/skinContract.test.ts`, `src/lib/skinContrast.test.ts`, `e2e/a11y.spec.ts`.
+- **Kod:** `src/lib/skinList.ts`, `src/lib/skins.ts`, `src/hooks/useTheme.ts` (`resolveDark`), `src/styles/skins/*.css`, `src/styles/accents.css` (generowany), testy `src/lib/skinContract.test.ts`, `src/lib/skinContrast.test.ts`, `e2e/a11y/`.
 
 ## ADR-6. Faktury w KSeF: moduł `src/lib/ksef/`, Etap 1 bez wysyłki (uchyla H-3)
 

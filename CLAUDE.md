@@ -28,7 +28,7 @@ Po zakończeniu każdego zadania (taska) wyczyść kontekst poleceniem `/clear` 
 Stos: Vite + React + TypeScript, Yjs (dane), Vitest (unit), Playwright (e2e, zrzuty, axe), PWA. Nie ma Next.js — agentów z `.claude/agents/` czytaj przez ten stos.
 
 - **Zmiany wyglądu:** skill `frontend-design` przed kodem (reguła z pamięci), potem `refactoring-ui` i `ux-heuristics` przy przeglądzie.
-- **Dostępność:** `design:accessibility-review` oraz `e2e/a11y.spec.ts` (axe, WCAG 2.2 AA) przed zamknięciem działu.
+- **Dostępność:** `design:accessibility-review` oraz `e2e/a11y/` (axe, WCAG 2.2 AA; plik na widok) przed zamknięciem działu.
 - **Testy:** agent `testing-engineer` do e2e i zrzutów; Vitest dla logiki (`src/lib/**`).
 - **Wydajność:** agent `performance-engineer` przy nowych zależnościach albo wzroście paczki (budżety w `e2e/bundle.spec.ts`: wejściowy JS ≤ 520 KB gzip, precache ≤ 4,95 MiB).
 - **Bezpieczeństwo:** agent `security-reviewer` przy Yjs, sync, udostępnianiu plików, CSP i przekaźniku.

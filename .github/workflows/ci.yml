@@ -1,7 +1,7 @@
 name: CI
 
-# AR-3 (2026-11-23): CI na każdej gałęzi. Pełne e2e (ponad godzina) tylko przy pushu na master/main;
-# gałęzie robocze i PR dostają szybkie testy @smoke — wynik w kilka minut.
+# AR-3 (2026-11-23): CI na każdej gałęzi. Pełne e2e tylko przy pushu na master/main (zadanie `e2e-full`, Q-2: cztery
+# równoległe części zamiast 1,3 h w jednym zadaniu); gałęzie robocze i PR dostają szybkie testy @smoke w kilka minut.
 on:
   push:
   pull_request:
@@ -41,13 +41,36 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium webkit
 
-      - name: E2E — pełne (master)
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main')
-        run: npm run test:e2e
-
       - name: E2E — @smoke (gałęzie i PR)
         if: "!(github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main'))"
         run: npm run test:e2e:smoke
+
+  # Q-2 (2026-12-11): pełne e2e na master w czterech częściach (`--shard`). Playwright dzieli części po plikach
+  # (bez `fullyParallel`), dlatego audyt axe jest rozbity na pliki w `e2e/a11y/`. Rusza po zielonym `build-and-test`,
+  # a `fail-fast: false` daje pełną listę porażek ze wszystkich części.
+  e2e-full:
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main')
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - run: npm ci --ignore-scripts
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium webkit
+
+      - name: E2E — część ${{ matrix.shard }} z 4
+        run: npx playwright test --shard=${{ matrix.shard }}/4
 
   # Serwery pomocnicze mają własne testy (bezpieczeństwo: uwierzytelnianie, SSRF, limity, odporność na złośliwe pakiety).
   servers:

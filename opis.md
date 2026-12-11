@@ -15,7 +15,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 | Powłoka, Ustawienia i telefon | [`docs/opis/powloka.md`](docs/opis/powloka.md) | 44 |
 | Wygląd i ruch | [`docs/opis/wyglad.md`](docs/opis/wyglad.md) | 67 |
 | Wspólne | [`docs/opis/wspolne.md`](docs/opis/wspolne.md) | 30 |
-| Jakość, architektura i testy | [`docs/opis/jakosc.md`](docs/opis/jakosc.md) | 83 |
+| Jakość, architektura i testy | [`docs/opis/jakosc.md`](docs/opis/jakosc.md) | 84 |
 
 ## Rozdziały
 
@@ -551,6 +551,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 ### Jakość, architektura i testy — [`docs/opis/jakosc.md`](docs/opis/jakosc.md)
 
 - Zestaw zbieżności i testy własności scalania (Z-17.9, L1.2, A4.5, Z-11, 2026-11-26)
+- Jakość — audyt axe w plikach na widok i pełne e2e w CI w czterech częściach (Q-2, 2026-12-11)
 - Dokumenty usunięte (2026-10-21)
 - Wydajność — paczka startowa i precache (2026-10-16)
 - Porządki — ostrzeżenia lintera w Notatkach, Kalendarzu i Grafiku

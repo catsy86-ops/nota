@@ -81,6 +81,6 @@ Rozmiary są w rem, więc rosną z ustawieniem „Rozmiar tekstu”. Nie wpisuj 
 
 1. Skill `frontend-design` przed kodem, a przy przeglądzie `refactoring-ui` i `ux-heuristics`.
 2. `npx vitest run src/test` (strażnicy) i `npm run typecheck`.
-3. e2e działu i `e2e/a11y.spec.ts` (axe).
+3. e2e działu i `e2e/a11y/` (axe).
 4. Zrzuty przy 390 i 1280 px, w jasnym i ciemnym schemacie. Tymczasowy spec usuń po obejrzeniu.
 5. Wpis w `opis.md`.

@@ -25,6 +25,15 @@ Z repozytorium usunięto dokumenty bez otwartych zadań: zrealizowane plany, prz
 
 ---
 
+## Jakość — audyt axe w plikach na widok i pełne e2e w CI w czterech częściach (Q-2, 2026-12-11)
+
+- **Co robi.** Pełne e2e na master w CI biegnie w czterech równoległych zadaniach zamiast jednego (1,3 h). Audyt dostępności da się uruchomić dla jednego widoku: `npx playwright test e2e/a11y/kalendarz.spec.ts`.
+- **Gdzie jest.** `e2e/a11y/shared.ts` (`a11yViewSuite(view)`, `scan`, `KNOWN`, `TAGS`), pliki `e2e/a11y/{notatki,przypomnienia,kalendarz,grafik,nauka,plany,skrzynka}.spec.ts` (zamiast `e2e/a11y.spec.ts`); `.github/workflows/ci.yml` — zadanie `e2e-full` z macierzą `shard: [1, 2, 3, 4]`.
+- **Jak działa.** Playwright bez `fullyParallel` dzieli `--shard` po plikach, więc jeden plik z 361 testami axe (18,6 min) byłby nie do rozłożenia. Każdy widok ma teraz 60 testów: Zeszyt jasny i ciemny oraz 14 pozostałych stylów w obu schematach, na 390 i 1440 px; Skrzynka — 1 test. Treść testów i klucze `KNOWN` bez zmian, łącznie nadal 361. `e2e-full` rusza tylko przy pushu na master/main, po zielonym `build-and-test` (lint, typecheck, Vitest, build, bez e2e), z `fail-fast: false`. Gałęzie i PR dalej dostają `@smoke` w `build-and-test`.
+- **Ograniczenia i pułapki.** Części dzielą się po liczbie testów, nie po czasie — wszystkie pliki axe trafiają do części 1 (alfabetycznie pierwsze), co przy ich czasie daje z grubsza równą część. Raport podaje miejsce testu jako `a11y/shared.ts:…` (tam jest wywołanie `test`); plik widoku widać w nazwie zadania i w filtrze ścieżki. Każda część buduje aplikację sama (serwer z `playwright.config.ts`). Czas w CI do potwierdzenia po pierwszym pushu na master.
+- **Testy.** `npx playwright test --list` — 361 testów w `e2e/a11y/`; `e2e/a11y/plany.spec.ts` i `skrzynka.spec.ts` przechodzą lokalnie (61/61).
+- **Commit.** zob. historię `e2e/a11y/shared.ts` (2026-12-11).
+
 ## Wydajność — paczka startowa i precache (2026-10-16)
 
 **Co robi.** Dla użytkownika: szybszy pierwszy start (mniej kodu do pobrania i uruchomienia) i mniej danych przy

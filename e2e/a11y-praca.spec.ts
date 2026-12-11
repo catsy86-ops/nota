@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import { openJournalTool } from "./helpers";
 
-// P1.5 (plan Pracy 2026-12-08): axe (WCAG 2.2 AA) dla okien Pracy, których nie widzi `a11y.spec.ts`:
+// P1.5 (plan Pracy 2026-12-08): axe (WCAG 2.2 AA) dla okien Pracy, których nie widzi `e2e/a11y/`:
 // arkusz wpisu, „Zakończ dzień”, karta raportu, Quiz w trakcie rundy i dymek „Jesteś przy budowie”.
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];

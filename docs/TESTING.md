@@ -2,7 +2,7 @@
 
 ## Test Strategy
 
-- **Piramida:** Vitest dla logiki (`src/lib/**`, komponenty z Testing Library), Playwright dla ścieżek (`e2e/`, projekty `chromium`, `iphone-14`, `pixel-7` z `@mobile`), zrzuty (`test:visual`) i axe (`e2e/a11y.spec.ts`).
+- **Piramida:** Vitest dla logiki (`src/lib/**`, komponenty z Testing Library), Playwright dla ścieżek (`e2e/`, projekty `chromium`, `iphone-14`, `pixel-7` z `@mobile`), zrzuty (`test:visual`) i axe (`e2e/a11y/`, plik na widok; pełne e2e w CI w 4 częściach `--shard`).
 - **Zielone przed commitem:** `npx tsc -p tsconfig.app.json --noEmit`, `npm run lint`, Vitest dotkniętych katalogów, celowane spec-e e2e. Pełne `test:e2e` na koniec fali i na prośbę.
 - **e2e wymaga świeżego `npm run build`** (global-setup odrzuca stary `dist/`).
 - **Punkty zbiegu danych Pracy (szkic efektów, 2026-10-29):** `createYStudy` w `yStudy.ts` (każdy zapis idzie przez `transact` i `writeEntry`/`writeCard`/`setSiteList`), `cleanEntryParts`/`cleanDump` (każde wejście: arkusz, kopia, peer, migracja), `getStudy`/`sanitizeStudy` (każdy widok), `journalRefsIn` (sprzątanie zdjęć, kopia, synchronizacja bajtów).

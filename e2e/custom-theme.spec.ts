@@ -27,7 +27,7 @@ test("własny motyw: suwak zmienia akcent, przywrócenie zdejmuje", async ({ pag
   const primary = await page.evaluate(() => document.documentElement.style.getPropertyValue("--primary"));
   expect(primary).toMatch(/^oklch\(/);
 
-  // Suwaki i komunikat przechodzą audyt WCAG 2.2 AA (tak jak reszta `a11y.spec.ts`).
+  // Suwaki i komunikat przechodzą audyt WCAG 2.2 AA (tak jak reszta `e2e/a11y/`).
   const axe = await new AxeBuilder({ page }).include("#wyglad-zaawansowane").withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();
   expect(axe.violations.map((v) => v.id)).toEqual([]);
 
