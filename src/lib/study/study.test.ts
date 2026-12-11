@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { CHECKLIST, QUESTIONS, TOPICS } from "./content";
+import { CHECKLIST, QUESTIONS, TOPICS, type Question } from "./content";
+import { CALC_QUESTIONS } from "./calcQuestions";
 import { buildRound, missedTopics, scoreRound } from "./quiz";
 import { topicToNote } from "./toNote";
 import { journalImageRefs } from "./images";
@@ -29,6 +30,15 @@ async function freshStudy() {
 
 const seeded = (seed: number) => () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 
+/** Pula do testów losowania — od 2026-12-11 nie ma wbudowanych pytań, a logika quizu nie zależy od treści. */
+const POOL: Question[] = Array.from({ length: 12 }, (_, i) => ({
+  id: `t-${i}`,
+  topic: TOPICS[i % TOPICS.length].id,
+  question: `Pytanie ${i}?`,
+  options: [`dobra ${i}`, `zła a${i}`, `zła b${i}`, `zła c${i}`],
+  explanation: "",
+}));
+
 describe("treść", () => {
   it("każde pytanie i punkt listy wskazuje istniejący temat; id są unikalne", () => {
     const ids = new Set(TOPICS.map((t) => t.id));
@@ -39,35 +49,37 @@ describe("treść", () => {
     expect(new Set(CHECKLIST.map((c) => c.id)).size).toBe(CHECKLIST.length);
   });
 
-  it("każdy temat ma pytanie i punkt listy, a opcje pytań są różne", () => {
-    for (const t of TOPICS) {
-      expect(QUESTIONS.some((q) => q.topic === t.id), t.id).toBe(true);
-      expect(CHECKLIST.some((c) => c.topic === t.id), t.id).toBe(true);
-    }
-    for (const q of QUESTIONS) expect(new Set(q.options).size, q.id).toBe(4);
+  it("każdy temat ma punkt listy, a opcje pytań obliczeniowych są różne", () => {
+    for (const t of TOPICS) expect(CHECKLIST.some((c) => c.topic === t.id), t.id).toBe(true);
+    for (const q of CALC_QUESTIONS) expect(new Set(q.options).size, q.id).toBe(4);
+  });
+
+  it("bez wbudowanych pytań z materiałów PDF (decyzja właściciela 2026-12-11)", () => {
+    expect(QUESTIONS).toEqual([]);
   });
 });
 
 describe("buildRound", () => {
   it("losuje bez powtórzeń i poprawnie wskazuje właściwą odpowiedź", () => {
-    const round = buildRound(10, new Set(), seeded(7));
+    const round = buildRound(10, new Set(), seeded(7), POOL);
     expect(round).toHaveLength(10);
     expect(new Set(round.map((q) => q.id)).size).toBe(10);
     for (const rq of round) {
-      const src = QUESTIONS.find((q) => q.id === rq.id)!;
+      const src = POOL.find((q) => q.id === rq.id)!;
       expect(rq.options[rq.correct]).toBe(src.options[0]);
       expect([...rq.options].sort()).toEqual([...src.options].sort());
     }
   });
 
   it("daje pierwszeństwo tematom, których jeszcze nie umiesz", () => {
-    const weak = ["spadki", "napowietrzanie", "proba-kan", "uszczelki"];
-    const round = buildRound(4, new Set(weak), seeded(3));
+    const weak = [POOL[0].topic, POOL[1].topic];
+    const round = buildRound(2, new Set(weak), seeded(3), POOL);
+    expect(round).toHaveLength(2);
     expect(round.every((q) => weak.includes(q.topic))).toBe(true);
   });
 
   it("liczy wynik i tematy z błędami", () => {
-    const round = buildRound(3, new Set(), seeded(1));
+    const round = buildRound(3, new Set(), seeded(1), POOL);
     const answers = [round[0].correct, (round[1].correct + 1) % 4, null];
     expect(scoreRound(round, answers)).toBe(1);
     expect(missedTopics(round, answers)).toEqual([...new Set([round[1].topic, round[2].topic])]);
@@ -80,8 +92,8 @@ describe("store", () => {
   it("sanitizeStudy odrzuca nieznane tematy i złe wartości", () => {
     const d = { board: {}, checked: {}, bestPercent: null, rounds: 0, missed: {}, journal: [], site: "", sites: {}, streak: 0, lastDay: null, review: {}, boss: null, group: null, days: [], custom: [] };
     expect(sanitizeStudy(d, "śmieci")).toEqual(d);
-    const s = sanitizeStudy(d, { board: { spadki: "done", obcy: "done", system: "x" }, checked: { "dok-1": true, a: 1 }, bestPercent: 140, rounds: -2, missed: { "q-pion": true, obce: true } });
-    expect(s).toEqual({ board: { spadki: "done" }, checked: { "dok-1": true }, bestPercent: null, rounds: 0, missed: { "q-pion": true }, journal: [], site: "", sites: {}, exams: [], streak: 0, lastDay: null, review: {}, boss: null, group: null, days: [], custom: [] });
+    const s = sanitizeStudy(d, { board: { spadki: "done", obcy: "done", system: "x" }, checked: { "dok-1": true, a: 1 }, bestPercent: 140, rounds: -2, missed: { "calc-proba-9": true, obce: true } });
+    expect(s).toEqual({ board: { spadki: "done" }, checked: { "dok-1": true }, bestPercent: null, rounds: 0, missed: { "calc-proba-9": true }, journal: [], site: "", sites: {}, exams: [], streak: 0, lastDay: null, review: {}, boss: null, group: null, days: [], custom: [] });
     expect(sanitizeStudy(d, { streak: 4, lastDay: "2026-10-11" })).toMatchObject({ streak: 4, lastDay: "2026-10-11" });
     expect(sanitizeStudy(d, { streak: 4, lastDay: "wczoraj" })).toMatchObject({ streak: 0, lastDay: null });
   });
@@ -128,9 +140,9 @@ describe("store", () => {
   });
 
   it("recordRound pamięta błędne pytania i czyści je po dobrej odpowiedzi", () => {
-    recordRound(1, 2, ["spadki"], [{ id: "q-spadek", ok: false }, { id: "q-pion", ok: true }]);
-    expect(getStudy().missed).toEqual({ "q-spadek": true });
-    recordRound(1, 1, [], [{ id: "q-spadek", ok: true }]);
+    recordRound(1, 2, ["spadki"], [{ id: "calc-spadek-20", ok: false }, { id: "calc-proba-9", ok: true }]);
+    expect(getStudy().missed).toEqual({ "calc-spadek-20": true });
+    recordRound(1, 1, [], [{ id: "calc-spadek-20", ok: true }]);
     expect(getStudy().missed).toEqual({});
   });
 

@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { importQuizQuestions } from "./helpers";
 
 // Powtórki z działu Praca na stronie „Dziś”: karta tylko przy pytaniach na dziś, „Powtórz” → quiz „Na dziś”.
 
@@ -13,6 +14,7 @@ test.beforeEach(async ({ page }) => {
 test("„Dziś”: karta powtórek następnego dnia po rundzie, „Powtórz” otwiera quiz „Na dziś”", async ({ page }) => {
   await page.clock.setFixedTime(new Date(2026, 9, 14, 12, 0).getTime());
   await page.goto("/praca");
+  await importQuizQuestions(page);
   await page.getByRole("button", { name: "Zacznij rundę" }).click();
   for (let i = 1; i <= 10; i++) {
     await page.getByRole("group", { name: "Odpowiedzi" }).getByRole("button").first().click();

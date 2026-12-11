@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { openLearn, inCard, inPapiery } from "./helpers";
+import { openLearn, inCard, inPapiery, importQuizQuestions } from "./helpers";
 
 /** Nauka zapisuje się do IndexedDB (Yjs) asynchronicznie — przeładowanie dopiero po „Zapisano”. */
 async function reloadWhenSaved(page: Page) {
@@ -98,6 +98,7 @@ test("lista do nauki: odhaczanie, filtr krytycznych i ściąga wysokości", asyn
 
 test("quiz: runda z 10 pytań kończy się wynikiem i zapisuje rundę", async ({ page }) => {
   await page.goto("/praca");
+  await importQuizQuestions(page);
   await page.getByRole("button", { name: "Zacznij rundę" }).click();
 
   for (let i = 1; i <= 10; i++) {
@@ -118,6 +119,7 @@ test("quiz: runda z 10 pytań kończy się wynikiem i zapisuje rundę", async ({
 test("powtórki: pytania z rundy wracają następnego dnia jako „Na dziś: 10”, runda powtórek je zdejmuje", async ({ page }) => {
   await page.clock.setFixedTime(new Date(2026, 9, 14, 12, 0).getTime());
   await page.goto("/praca");
+  await importQuizQuestions(page);
   await expect(page.getByTestId("due-chip")).toHaveCount(0);
   await page.getByRole("button", { name: "Zacznij rundę" }).click();
   for (let i = 1; i <= 10; i++) {
@@ -158,6 +160,11 @@ test("problem z tematem: karta tematu pokazuje go, „Ćwicz teraz” w dziennik
     }));
   });
   await page.goto("/praca");
+  await importQuizQuestions(page, { topic: "otulina", md: `P: Jak ma wyglądać otulina rur według standardu G-HEAT?
+A: Szczelna: dociśnięta na styku i oklejona taśmą
+N: Luźno naciągnięta, bez klejenia
+N: Tylko na rurze zimnej
+N: Pomijana na cyrkulacji` });
   await openLearn(page, "Tablica");
   const card = page.locator('[data-topic="otulina"]');
   await expect(card.locator('[data-topic-problem="open"]')).toContainText("Problem na budowie");
@@ -182,6 +189,7 @@ test("problem z tematem: karta tematu pokazuje go, „Ćwicz teraz” w dziennik
 
 test("statystyki: trafność per temat, dzień nauki i wpisy po rundzie quizu", async ({ page }) => {
   await page.goto("/praca");
+  await importQuizQuestions(page);
   await page.getByRole("button", { name: "Statystyki" }).click();
   const stats = page.getByTestId("study-stats");
   await expect(stats.getByText("Rozwiąż rundę quizu — trafność pojawi się tutaj.")).toBeVisible();
@@ -205,10 +213,15 @@ test("statystyki: trafność per temat, dzień nauki i wpisy po rundzie quizu", 
 
 test("tablica: „Ćwicz” startuje rundę z jednego tematu, a „Zrób notatkę” dodaje notatkę", async ({ page }) => {
   await page.goto("/praca");
+  await importQuizQuestions(page, { topic: "spadki", md: `P: Jaki typowy spadek zachowujemy na przewodach kanalizacji?
+A: Ok. 2–3%
+N: Ok. 0,2%
+N: Ok. 10%
+N: Brak spadku, poziomo` });
   await openLearn(page, "Tablica");
   await page.getByRole("button", { name: "Spadki kanalizacji: ćwicz pytania" }).click();
 
-  // Temat „Spadki” ma dwa pytania (wbudowane i z kalkulatora, §4.4) — runda ma 2 pytania i wraca do quizu.
+  // Temat „Spadki” ma dwa pytania (własne z importu i z kalkulatora, §4.4) — runda ma 2 pytania i wraca do quizu.
   await expect(page.getByRole("tab", { name: "Quiz" })).toHaveAttribute("data-state", "active");
   await expect(page.getByText("Pytanie 1 z 2")).toBeVisible();
   // Kolejność pytań w rundzie jest losowa: pierwsze dostaje błędną odpowiedź, drugie poprawną.
@@ -448,6 +461,7 @@ test.describe("dziennik na telefonie", () => {
     await page.setViewportSize({ width: 390, height: 700 });
     await page.goto("/praca");
     await openLearn(page, "Quiz");
+    await importQuizQuestions(page);
     await page.getByRole("button", { name: "Zacznij rundę" }).click();
     for (let i = 1; i <= 3; i++) {
       await page.getByRole("group", { name: "Odpowiedzi" }).getByRole("button").first().click();

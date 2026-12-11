@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, type Locator, type Page } from "@playwright/test";
 
 /** Ostatni dymek (sonner). Dymki układają się w stos — lokatory po samej nazwie przycisku bywają niejednoznaczne. */
@@ -159,4 +160,27 @@ export async function gotoWhenSaved(page: Page, url: string): Promise<void> {
     message: "wpis okna w historii (cofnięcie po zamknięciu arkusza w toku)",
   }).toBeNull();
   await page.goto(url);
+}
+
+/**
+ * Pula pytań do quizu (od 2026-12-11 aplikacja nie ma wbudowanych pytań z PDF): import `.md` przez „Moje pytania”,
+ * tą samą drogą co użytkownik. Bez `md` — dawna pula 29 pytań z `e2e/fixtures/quiz-questions.md`. Wymaga strony `/praca`
+ * na zakładce Quiz; kończy z zamkniętym oknem i zapisanym dokumentem.
+ */
+export async function importQuizQuestions(page: Page, { md, topic }: { md?: string; topic?: string } = {}): Promise<void> {
+  const text = md ?? readFileSync(new URL("./fixtures/quiz-questions.md", import.meta.url), "utf8");
+  const open = page.getByTestId("open-custom-questions");
+  if (!(await open.isVisible())) await openLearn(page, "Quiz");
+  await open.click();
+  const dialog = page.getByTestId("custom-questions");
+  await expect(dialog).toBeVisible();
+  if (topic) await dialog.getByLabel("Temat pytania").selectOption(topic);
+  await dialog.locator('input[type="file"]').setInputFiles({ name: "pytania.md", mimeType: "text/markdown", buffer: Buffer.from(text, "utf8") });
+  await expect(page.getByText(/^Dodano \d+ pyta/)).toBeVisible();
+  // Przycisk, nie Escape — Escape trafia też do skrótów strony (zwija panel boczny).
+  await dialog.getByRole("button", { name: "Zamknij", exact: true }).last().click();
+  await expect(dialog).toBeHidden();
+  await waitForSaved(page);
+  // Zamknięcie okna cofa wpis w historii z opóźnieniem — bez czekania cofnięcie przyszłoby po następnym przejściu.
+  await expect.poll(() => page.evaluate(() => (history.state as Record<string, unknown> | null)?.__overlay ?? null)).toBeNull();
 }

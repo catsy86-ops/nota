@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { importQuizQuestions } from "./helpers";
 
 // Egzamin próbny (P-3): 20 pytań, bez wyjaśnień w trakcie, z limitem 30 min, wynik po tematach.
 
@@ -9,6 +10,7 @@ test.beforeEach(async ({ page }) => {
 
 test("egzamin: 20 pytań bez podpowiedzi, wynik po tematach i zapis w ostatnich wynikach", async ({ page }) => {
   await page.goto("/praca");
+  await importQuizQuestions(page);
   await page.getByTestId("start-exam").click();
   await expect(page.getByText("Pytanie 1 z 20")).toBeVisible();
 
@@ -34,6 +36,7 @@ test("egzamin kończy się sam po 30 minutach, a nieodpowiedziane pytania liczą
   await page.clock.install();
   await page.clock.resume();
   await page.goto("/praca");
+  await importQuizQuestions(page);
   await page.getByTestId("start-exam").click();
   await expect(page.getByText("Pytanie 1 z 20")).toBeVisible();
   await page.clock.fastForward(31 * 60_000);
@@ -43,6 +46,7 @@ test("egzamin kończy się sam po 30 minutach, a nieodpowiedziane pytania liczą
 
 test("wynik egzaminu widać w statystykach Nauki", async ({ page }) => {
   await page.goto("/praca");
+  await importQuizQuestions(page);
   await page.getByTestId("start-exam").click();
   for (let i = 1; i <= 20; i++) {
     await page.getByRole("group", { name: "Odpowiedzi" }).getByRole("button").first().click();

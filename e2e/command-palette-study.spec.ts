@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { gotoWhenSaved, importQuizQuestions } from "./helpers";
 
 // Paleta poleceń: budowy i wpisy z Pracy oraz „Nowy wpis” i „Raport dnia” (2.5 planu Praca 2026-10-24).
 
@@ -37,7 +38,9 @@ test("paleta: wpisz nazwę budowy — karta budowy; „Nowy wpis w Pracy” otwi
 });
 
 test("paleta: pytania quizu bez polskich znaków — wynik otwiera quiz z tematu (P4.2)", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/praca");
+  await importQuizQuestions(page);
+  await gotoWhenSaved(page, "/");
   await page.keyboard.press("Control+k");
   const input = page.getByRole("dialog").getByPlaceholder(/szukaj|wpisz|polec/i);
   await input.fill("tuleja zacisnieciu");

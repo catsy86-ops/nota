@@ -125,6 +125,15 @@ Dział Praca to dziennik instalatora wod-kan połączony z nauką materiału G-H
 - `feb318e` (2026-10-15) — kształtki. `8725703` (2026-10-16) — własne pytania i punkty (N5).
 - `7740d29` (2026-10-16) — kalkulatory (`c2c112b` — skrócenie opisu rury).
 
+## Nauka — bez wbudowanych pytań z materiałów PDF (2026-12-11)
+
+- **Co robi.** Quiz, egzamin, powtórki i karta „Dziś” nie mają już 29 pytań zebranych z materiałów PDF G-HEAT — usunięte na prośbę właściciela. Zostają: 3 pytania obliczeniowe (`calcQuestions.ts`) i własne pytania („Moje pytania”, ręcznie albo importem `.md`). Tematy, lista kontrolna i tabela wysokości (też z materiałów G-HEAT) zostały bez zmian.
+- **Gdzie jest.** `src/lib/study/content.ts` (`QUESTIONS = []`, komentarz z datą); pula quizu w `studyLists` (`studyProjection.ts`) bez zmian w kodzie.
+- **Jak działa.** Postęp usuniętych pytań (powtórki FSRS w `studyReview`, błędy w `studyMissed`) zostaje w dokumencie Yjs, ale projekcja filtruje go do istniejących id — znika z widoku, bez migracji i bez zmiany kształtu danych. Przywrócenie pytań w kodzie przywróciłoby też ich postęp. Licznik pytań przy temacie pokazuje 0, a dla tematów z najwyżej 2 pytaniami jest podpowiedź „Mało pytań w tym temacie” z odnośnikiem do „Moich pytań”.
+- **Ograniczenia i pułapki.** Runda quizu ma najwyżej tyle pytań, ile jest w puli (bez własnych — 3); egzamin pokazuje ostrzeżenie o małej puli (`exam-pool-warning`). Ponowne dodanie treści: import `.md` w „Moich pytaniach” (format `P:/A:/N:/X:`) albo wpisy w `QUESTIONS`.
+- **Testy.** `src/lib/study/study.test.ts` — logika losowania na własnej puli testowej, strażnik `QUESTIONS` puste; e2e quizu wczytują dawną pulę jako pytania własne: `importQuizQuestions` w `e2e/helpers.ts` + `e2e/fixtures/quiz-questions.md` (`exam`, `study`, `today-study`, `command-palette-study`); zestaw 12 plików e2e Nauki — 59/59.
+- **Commit.** zob. historię `src/lib/study/content.ts` (2026-12-11).
+
 ## Praca → Dziennik budowy — stan aktualny (wpisy, problemy, karty budów, raporty, przypomnienia)
 
 Dziennik instalatora wod-kan: co zrobione, jakie problemy, zdjęcia, na której budowie, połączone z tematami materiału do nauki (zakładka Dziennik w `/praca`, `src/components/study/StudyJournal.tsx`). Opis obejmuje wszystkie etapy od 2026-10-15 do 2026-10-20.
