@@ -12,8 +12,7 @@ import { ViewErrorBoundary } from "@/components/ViewErrorBoundary";
 import { InboxCapture } from "@/components/InboxCapture";
 import { InboxBar } from "@/components/InboxBar";
 import { useReaderNav } from "@/hooks/useReaderNav";
-import { captureParts, isInboxNote } from "@/lib/inbox";
-import { onNotificationInput } from "@/lib/notificationInput";
+import { isInboxNote } from "@/lib/inbox";
 import { useNotesContext } from "@/hooks/NotesProvider";
 import { useNoteVersions } from "@/hooks/useNoteVersions";
 import type { NoteVersion } from "@/hooks/useNoteVersions";
@@ -37,7 +36,6 @@ import { useAchievementToasts } from "@/hooks/useAchievementToasts";
 import { useSelection } from "@/hooks/useSelection";
 import { useSelectionGestures } from "@/hooks/useSelectionGestures";
 import { useBackupReminders } from "@/hooks/useBackupReminders";
-import { useReminderSinkOn } from "@/lib/reminders/sink";
 import { useDailyWeeklyNudges } from "@/components/useDailyWeeklyNudges";
 import { useGlobalShortcuts } from "@/hooks/useGlobalShortcuts";
 import { AddNoteBar } from "@/components/AddNoteBar";
@@ -73,7 +71,6 @@ import { fireworks, megaCelebrate } from "@/lib/celebrate";
 import { SearchBar } from "@/components/SearchBar";
 import { useViewScroll } from "@/hooks/useViewScroll";
 import { useDayDoneReward } from "@/hooks/useDayDoneReward";
-import { AchievementStamp } from "@/components/AchievementStamp";
 import { DailyQuote } from "@/components/DailyQuote";
 import { PaperBackdrop } from "@/components/PaperBackdrop";
 import { QuickTemplates } from "@/components/QuickTemplates";
@@ -89,13 +86,9 @@ import { RestoreInterruptedBanner } from "@/components/RestoreInterruptedBanner"
 import { DocFormatBanner } from "@/components/DocFormatBanner";
 import { DataLossBanner, DocReplaceNotice } from "@/components/DocReplaceBanners";
 import { RemindersView } from "@/components/reminders/RemindersView";
-import { AppearanceLinkImport } from "@/components/settings/AppearanceLinkImport";
-import { QuickPresetsHost } from "@/components/settings/QuickPresets";
 // Nasłuch „O aplikacji” od startu — leniwy host gubiłby kliknięcie sprzed doładowania; samo okno jest leniwe.
-import { AboutHost } from "@/components/about/AboutHost";
-import { AwayChangesHost } from "@/components/sync/AwayChangesHost";
-import { SiteArrivalPrompt, WidgetPanel, OnboardingTour, StudyView, DebtsView, CwiczeniaView, ShiftsView, ReminderCalendarView, DailyReportNudge, PushScheduleSync, ShiftEveningNudge, StudyOverdueSync } from "./indexViews";
-import { IdleWarmup, MarkOpenedSync, ReaderHistoryKeys, SearchTermsSync, UndoHandlersSync } from "./IndexEffects";
+import { WidgetPanel, StudyView, DebtsView, CwiczeniaView, ShiftsView, ReminderCalendarView } from "./indexViews";
+import { IndexBackground, IndexHosts } from "./IndexHosts";
 import { useShiftsUndo, useSidebarOpen } from "./indexHooks";
 import { IndexOverlays } from "./IndexOverlays";
 import { reminderWriters, useComposer, useNoteScreenActions, useNotesScreen } from "./useNotesScreen";
@@ -174,7 +167,6 @@ const Index = () => {
     has: (id) => byId.has(id),
     remove: (id) => deleteNote(id),
   }), [byId, updateNote, deleteNote]);
-  const pushEnabled = useReminderSinkOn();
   useReminderNotifications(
     reminderNotes,
     (id, nextReminder, reminderDay, reminderBase) => updateNote(id, { reminder: nextReminder, reminderDay, reminderBase }),
@@ -189,7 +181,6 @@ const Index = () => {
 
   useBackupReminders(prefs, notes, archivedNotes);
   useDailyWeeklyNudges(prefs, notes, setView);
-  const openShifts = useCallback(() => setView("shifts"), [setView]);
   const shiftsUndo = useShiftsUndo(view);
 
   const { addNoteRef, canCompose, composeDestination, expandAddNote } = useComposer({ view, activeFolder, activeLabel, folders, setView });
@@ -382,12 +373,6 @@ const Index = () => {
   // Plan-nowy 3.6: jedno liczenie Skrzynki (wcześniej osobno `inboxBadge` i `inboxCount` z tym samym wzorem).
   const inboxCount = inboxBadge;
   const { captureToInbox, captureFilesToInbox } = useInboxCapture({ addNote: handleAddNoteGlow, deleteNote, addLabel, folders });
-  // A5: „Dopisz do Skrzynki” wpisane w powiadomieniu alarmu (APK) — jak Enter w polu Skrzynki, z „Cofnij”.
-  const captureRef = useLatestRef(captureToInbox);
-  useEffect(() => onNotificationInput("inbox", ({ text }) => {
-    const parts = captureParts(text);
-    if (parts) captureRef.current(parts.title, parts.content);
-  }), [captureRef]);
 
   const hiddenViews = useHiddenViews();
   const todayCards = useTodayCards();
@@ -716,22 +701,7 @@ const Index = () => {
       </div>
     </div>
 
-    <IdleWarmup />
-    <SearchTermsSync search={search} />
-    <UndoHandlersSync restore={bulkRestore} unarchive={unarchiveNote} />
-    <MarkOpenedSync noteId={readerId} />
-    <ReaderHistoryKeys notesRef={notesRef} archivedRef={archivedRef} show={showPreview} />
-    <Suspense fallback={null}>
-      <DailyReportNudge onOpenWork={() => setView("study")} />
-      <ShiftEveningNudge onOpenShifts={openShifts} />
-      <SiteArrivalPrompt />
-      {pushEnabled && <PushScheduleSync notes={reminderNotes} />}
-      <Suspense fallback={null}>
-        <StudyOverdueSync />
-      </Suspense>
-    </Suspense>
-
-    <AchievementStamp />
+    <IndexBackground search={search} restore={bulkRestore} unarchive={unarchiveNote} readerId={readerId} notesRef={notesRef} archivedRef={archivedRef} showPreview={showPreview} reminderNotes={reminderNotes} setView={setView} />
     <IndexOverlays
       dialogs={dialogs} view={view} search={search} byId={byId} reminderNotes={reminderNotes}
       allNotesForLinks={allNotesForLinks} knownTitles={knownTitles} wikiIndex={wikiIndex}
@@ -780,14 +750,7 @@ const Index = () => {
       onDeleteForever={() => setConfirmDeleteIds(Array.from(selectedIds))}
       onExport={exportSelectedZip}
     />
-    {/* Poza Suspense: leniwe sąsiedztwo (samouczek) odkładałoby montaż i gubiło kliknięcie „O aplikacji”. */}
-    <AboutHost />
-    <AwayChangesHost onOpenNote={(id) => openNote(id, false, true)} />
-    <Suspense fallback={null}>
-      <OnboardingTour />
-      <AppearanceLinkImport />
-      <QuickPresetsHost />
-    </Suspense>
+    <IndexHosts openNote={(id) => openNote(id, false, true)} />
     {confirmDialog}
     <VaultHost />
     </DndContext>

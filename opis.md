@@ -12,7 +12,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 | Praca | [`docs/opis/praca.md`](docs/opis/praca.md) | 151 |
 | Osobiste: Ćwiczenia, Długi, Skarbiec | [`docs/opis/osobiste.md`](docs/opis/osobiste.md) | 64 |
 | Dane, synchronizacja i kopie | [`docs/opis/dane.md`](docs/opis/dane.md) | 40 |
-| Powłoka, Ustawienia i telefon | [`docs/opis/powloka.md`](docs/opis/powloka.md) | 44 |
+| Powłoka, Ustawienia i telefon | [`docs/opis/powloka.md`](docs/opis/powloka.md) | 45 |
 | Wygląd i ruch | [`docs/opis/wyglad.md`](docs/opis/wyglad.md) | 67 |
 | Wspólne | [`docs/opis/wspolne.md`](docs/opis/wspolne.md) | 30 |
 | Jakość, architektura i testy | [`docs/opis/jakosc.md`](docs/opis/jakosc.md) | 84 |
@@ -401,6 +401,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 
 ### Powłoka, Ustawienia i telefon — [`docs/opis/powloka.md`](docs/opis/powloka.md)
 
+- Powłoka — hosty i efekty w tle poza `Index.tsx` (N-2, 2026-12-11)
 - Powiadomienia — godziny ciszy (C1 planu powiadomień, 2026-12-04)
 - Powiadomienia — poranne podsumowanie (C2 planu powiadomień, 2026-12-04)
 - Telefon — niezawodność alarmów (A2 planu powiadomień, 2026-12-04)

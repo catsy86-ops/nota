@@ -28,7 +28,7 @@ A2.2–A2.4: mówi, co można wynieść bez zmiany zachowania i co komu podaje d
 3. `ViewTitle` (okruszki folderu/etykiety), `FolderTemplateActions`, wyszukiwarka na telefonie, `InstallBanner`, Skrzynka (`InboxCapture`, `InboxBar`, `InboxTriage`).
 4. Widoki: `TodayCards`, `WidgetPanel`, `AddNoteBar`, nagłówek kosza, przypięte, `RemindersView`, grupy siatki, `NoteBoard`, `NoteGallery`, `NoteTable`, `ReminderCalendarView`, `StudyView` (Activity), `CwiczeniaView`, `DebtsView`, `ShiftsView` (Activity).
 5. Komunikat liczby wyników, `EmptyState`, `DailyQuote`, pieczątka.
-6. Poza `main`: synchronizatory bez widoku (`DailyReportNudge`, `ShiftEveningNudge`, `SiteArrivalPrompt`, `PushScheduleSync`, `StudyOverdueSync`), `CommandPalette`, `AchievementStamp`, `IndexDialogs`, `NoteReader`, `BottomNav`, `BulkActionBar`, `OnboardingTour`, `AppearanceLinkImport`, `QuickPresetsHost`, `confirmDialog`, `VaultHost`.
+6. Poza `main` (stan po N-2): `IndexBackground` (efekty z `IndexEffects.tsx`, przypominajki `DailyReportNudge`, `ShiftEveningNudge`, `SiteArrivalPrompt`, `PushScheduleSync`, `StudyOverdueSync`, `AchievementStamp`), `IndexOverlays` (paleta, okna, czytnik), `BottomNav`, `BulkActionBar`, `IndexHosts` (`AboutHost`, `AwayChangesHost`, `OnboardingTour`, `AppearanceLinkImport`, `QuickPresetsHost`), `confirmDialog`, `VaultHost`.
 
 ## 3. Obserwacje dla A2.2–A2.5
 
@@ -38,3 +38,11 @@ A2.2–A2.4: mówi, co można wynieść bez zmiany zachowania i co komu podaje d
 - **Efekty bez interfejsu do wyniesienia w A2.2 (osobno, z testem):** rozgrzewka w bezczynności (172–180), Alt+←/→ po historii (430–444), `registerUndoHandlers` (447–452), `setSearchTerms` (386), cofnij/ponów Grafiku (`shiftsStore`, 215–218 i część `useGlobalShortcuts`), `markNoteOpened` (427).
 - **Nakładki (A2.4):** stan otwarcia jest w trzech miejscach — `useAppDialogs`, lokalne `useState` (`triageOpen`, `confirmEmptyTrash`, `confirmDeleteIds`, `presentingNoteId`) i `useReaderNav`. `overlayHistory` (przycisk wstecz) zna tylko część z nich.
 - **Kolejność nawigacji klawiaturą** zależy od `navOrder` podawanego do `renderGrid` (0 = przypięte, potem grupy); przy przenoszeniu list do kontrolera trzeba ją zachować.
+
+## 4. N-2 (2026-12-11): co zmieniało się razem po A2.5
+
+Historia `Index.tsx` od 2026-11-24 (6 commitów, 1–8 linii każdy): połowa to dopisanie globalnego hosta albo efektu (`AboutHost`, `AwayChangesHost`, odpowiedź z powiadomienia do Skrzynki), reszta to drobne poprawki widoków listy. Po N-2:
+
+- **`src/pages/IndexHosts.tsx`** — `IndexBackground` (efekty bez widoku i przypominajki, przed nakładkami) i `IndexHosts` (globalne hosty okien, po dolnych paskach). Dwa komponenty, bo stoją w dwóch miejscach drzewa (warstwy i kolejność fokusu bez zmian). **Nowy host albo efekt bez widoku dopisuje się tam, nie do `Index`.**
+- **Odpowiedź z powiadomienia „Dopisz do Skrzynki”** (A5) — w `useInboxCapture`, obok zapisu z pola Skrzynki, z którym zmienia się razem.
+- `Index.tsx`: 797 → 760 linii. Zostaje: dane, trasa, filtr, zaznaczenie, tworzenie, czytnik, render widoków — części, które zmieniają się razem z listą notatek.

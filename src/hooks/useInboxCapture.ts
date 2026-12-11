@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import { toast } from "sonner";
 import type { Folder, useNotes } from "@/hooks/useNotes";
 import type { InboxCaptureExtras } from "@/lib/composerTypes";
@@ -6,6 +6,8 @@ import { captureParts } from "@/lib/inbox";
 import { toastWithUndo } from "@/lib/undoToast";
 import { formatReminderShort } from "@/lib/reminderTime";
 import { requestNotificationPermissionOnIntent } from "@/lib/notificationPermission";
+import { onNotificationInput } from "@/lib/notificationInput";
+import { useLatestRef } from "@/hooks/useLatestRef";
 
 type Actions = ReturnType<typeof useNotes>;
 
@@ -47,6 +49,13 @@ export function useInboxCapture({ addNote: handleAddNoteGlow, deleteNote, addLab
       toastWithUndo(count === 1 ? "Zapisano w skrzynce z plikiem" : `Zapisano w skrzynce z ${count} plikami`, () => deleteNote(id), { icon: "📥", duration: 4000, id: "inbox-capture" });
     }, () => toast.error("Nie udało się wczytać plików", { description: "Sprawdź połączenie i spróbuj jeszcze raz." }));
   }, [handleAddNoteGlow, deleteNote]);
+
+  // A5: „Dopisz do Skrzynki” wpisane w powiadomieniu alarmu (APK) — jak Enter w polu Skrzynki, z „Cofnij”.
+  const captureRef = useLatestRef(captureToInbox);
+  useEffect(() => onNotificationInput("inbox", ({ text }) => {
+    const parts = captureParts(text);
+    if (parts) captureRef.current(parts.title, parts.content);
+  }), [captureRef]);
 
   return { captureToInbox, captureFilesToInbox };
 }

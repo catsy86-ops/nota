@@ -2,6 +2,15 @@
 
 Część opisu technicznego Notatnika (spis: [`opis.md`](../../opis.md)). Stan bieżący, nie historia — przy zmianie funkcji poprawiaj jej opis.
 
+## Powłoka — hosty i efekty w tle poza `Index.tsx` (N-2, 2026-12-11)
+
+- **Co robi.** Nic nowego dla użytkownika: przebudowa bez zmiany zachowania.
+- **Gdzie jest.** `src/pages/IndexHosts.tsx` (`IndexBackground`, `IndexHosts`); `src/hooks/useInboxCapture.ts` (nasłuch `onNotificationInput("inbox")`); mapa `docs/index-mapa.md` §4.
+- **Jak działa.** Analiza historii `Index.tsx` od A2.5 pokazała, że plik zmieniał się głównie przy dopisywaniu globalnych hostów i efektów. Te trafiły do dwóch komponentów stojących w tych samych miejscach drzewa co wcześniej (przed `IndexOverlays` i po `BulkActionBar`), więc warstwy, kolejność fokusu i montaż leniwych części są bez zmian; `useReminderSinkOn` i stabilny `openShifts` przeszły razem z nimi. Odpowiedź z powiadomienia do Skrzynki jest w hooku Skrzynki.
+- **Ograniczenia i pułapki.** `AboutHost` musi zostać poza `Suspense` (leniwe sąsiedztwo gubiło kliknięcie „O aplikacji”). `Index.tsx` ma nadal 760 linii — reszta to logika listy notatek, rozdzielona w A2.1–A2.5.
+- **Testy.** `src/pages/*.test.*` (19), `src/lib/notificationInput.test.ts`; e2e `@smoke` 43/44 przy 3 workerach, jedyna porażka (`composer.spec.ts:18`) przechodzi osobno.
+- **Commit.** zob. historię `src/pages/IndexHosts.tsx` (2026-12-11).
+
 ## Telefon — aplikacja Android (APK) z alarmami telefonu (F1, ADR-8, 2026-11-16)
 
 - **Co robi.** Oprócz PWA jest aplikacja Android — ten sam interfejs w powłoce Capacitor. W niej przypomnienia (terminy notatek, zmiany z Grafiku, próby, serwis i pozostałe kategorie) to alarmy telefonu: przychodzą przy zamkniętej aplikacji, bez internetu i bez serwera push. W Ustawieniach → Powiadomienia zamiast Web Push jest przełącznik **„Alarmy telefonu”**, linia stanu (ile alarmów zaplanowano, kiedy), przycisk **„Próbny alarm za minutę”**, ostrzeżenie, gdy system nie pozwala na dokładne alarmy, i przełączniki kategorii. Powiadomienie ma te same przyciski co w PWA (odłóż, zrobione, koniec zmiany). **Stan: APK próbny zbudowany lokalnie 2026-12-04, nie uruchomiony na telefonie** — kroki w `docs/plan-apk-2026-12-04.md`.

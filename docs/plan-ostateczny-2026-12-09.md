@@ -93,7 +93,7 @@ Wg zasady 2 kolejność wynika z tabeli częstych zmian i wagi pliku: `privateNo
 | ID | Co | Dlaczego | Gdzie | Typ | Rozm. | Prio |
 |---|---|---|---|---|---|---|
 | N-1 | Edytor z podglądem domyślnie: najpierw próba na telefonie (klawiatura Androida z podpowiedziami, polskie znaki, dyktowanie, zaznaczanie, wklejanie), potem `cmEditor` domyślnie włączony; po jednym wydaniu usunąć `textarea`, flagę i projekt `chromium-cm` | Zasada 10; dwa edytory to podwójne utrzymanie, a lepszy jest ukryty | `NoteEditor.tsx`, `useNoteEditSession.ts`, `featureFlags.ts`, `playwright.config.ts` | [D] + [W], potem [K] | M | P1 |
-| N-2 | Wydzielić z `Index.tsx` części, które zmieniają się razem (sprawdzić `git log -p` od 2026-11-01); mapa w `docs/index-mapa.md` | Plik nr 1 na liście częstych zmian | `src/pages/Index.tsx` | [K] | M | P2 |
+| N-2 | **Zrobione 2026-12-11** (`IndexHosts.tsx`, nasłuch powiadomienia w `useInboxCapture`, mapa §4). Wydzielić z `Index.tsx` części, które zmieniają się razem (sprawdzić `git log -p` od 2026-11-01); mapa w `docs/index-mapa.md` | Plik nr 1 na liście częstych zmian | `src/pages/Index.tsx` | [K] | M | P2 |
 | N-3 | Sprawdzić na telefonie nowości z 2026-12-09: aliasy w eksporcie/imporcie ZIP, osadzenie `![[…]]` w edytorze | Nowe, sprawdzone tylko w emulacji | — | [W] | S | P1 |
 | N-4 | Indeks wyszukiwania w Workerze i zrzut do IndexedDB | Tylko gdy pomiar przy 3000 notatkach na telefonie pokaże pierwsze zapytanie > 300 ms | `src/workers/`, `searchNotes` | [P] | M | P3 |
 | N-5 | `AddNoteBar.tsx` — podział na części paska tylko przy następnej zmianie kompozytora (reduktor jest już w `lib/noteDraft.ts`) | Zasada 2 | `AddNoteBar.tsx` | [K] | M | P3 |
