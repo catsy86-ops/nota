@@ -198,7 +198,7 @@ Wg zasady 2 kolejność wynika z tabeli częstych zmian i wagi pliku: `privateNo
 
 | ID | Co | Dlaczego | Gdzie | Typ | Rozm. | Prio |
 |---|---|---|---|---|---|---|
-| WS-1 | Krótki przewodnik pisania tekstów w aplikacji: forma bezosobowa albo „ty”, bez form męskich, czasowniki w przyciskach, liczby i daty (`lib/dateFormat.ts`) | Spójność języka w 11 działach; podstawa dla O-5 | `docs/komponenty.md` albo nowy `docs/teksty.md` | [K] | S | P2 |
+| WS-1 | **Zrobione 2026-12-11** (`docs/teksty.md`; lista do O-5 w przewodniku, Grafik i Długi czekają na decyzję). Krótki przewodnik pisania tekstów w aplikacji: forma bezosobowa albo „ty”, bez form męskich, czasowniki w przyciskach, liczby i daty (`lib/dateFormat.ts`) | Spójność języka w 11 działach; podstawa dla O-5 | `docs/komponenty.md` albo nowy `docs/teksty.md` | [K] | S | P2 |
 | WS-2 | Testy stanów `ui/` używanych w wielu działach (`Field` z błędem, `Segmented` z klawiatury) | Jeden błąd we wspólnym komponencie psuje wszystkie działy | `src/components/ui/` | [K] | S | P3 |
 
 ### 4.11 Jakość, architektura i testy (`docs/opis/jakosc.md`, 81 rozdziałów)

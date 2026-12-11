@@ -223,6 +223,14 @@ Rzeczy wspólne dla wszystkich działów. Opis w stanie aktualnym: historia i ko
 - Plan wizualny (2026-10-18): fazy A–E, C, D, E4 i tabliczka — w historii commitów; kilka z nich nie ma osobnego hasha w dokumencie.
 - Pasek boczny (aktywny wiersz): w historii commitów.
 
+## Wspólne — przewodnik pisania tekstów (WS-1, 2026-12-11)
+
+- **Co robi.** `docs/teksty.md`: zasady tekstów w interfejsie — „ty” w trybie rozkazującym, aplikacja nie mówi „ja”, bez form zależnych od płci, przyciski z czasownikiem skutku, słownik i wersaliki (z odwołaniem do strażników), liczebniki przez `pluralPl`, daty przez `lib/dateFormat.ts`, kwoty przez formatery działów. Wskaźnik w `docs/komponenty.md`.
+- **Jak działa.** Przewodnik spisuje praktykę, którą już stosuje większość tekstów, i dodaje tabelę „Do poprawy w O-5”: 8 tekstów do przepisania bez decyzji (np. „Zapisałem kod…”, „Nie znalazłem kodu…”, „Usłyszałem”) oraz dwie grupy do decyzji właściciela — „Skończyłem teraz” w Grafiku i rodzaje wpisów w Długach („Pożyczyłem”, „Oddałem”, „Jestem winien”).
+- **Ograniczenia.** Bez zmian w kodzie — poprawki tekstów to O-5 (testy e2e szukają części z nich). Bez strażnika automatycznego: rzeczowniki na „-łem” („tytułem”, „hasłem”) dają fałszywe trafienia; lista w przewodniku powstała z `grep` i ręcznego przejrzenia.
+- **Testy.** Brak (dokument).
+- **Commit.** zob. historię `docs/teksty.md` (2026-12-11).
+
 ## Wspólne — bezpieczniki wyglądu (Faza 0 planu UI/UX, 2026-10-25)
 
 Plan: `docs-zrobione/plan-ui-ux-qol-2026-10-25.md`. Faza 0 nie zmienia wyglądu — zbiera narzędzia, które mają wyłapać rozjechanie w Fazie 1.

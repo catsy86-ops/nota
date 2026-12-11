@@ -4,6 +4,8 @@ Jedna tabela stanów dla kontrolek z `src/components/ui/` (plan warstwy wizualne
 
 ## Wspólne zasady
 
+Teksty w komponentach (kto mówi, przyciski, liczby i daty): `docs/teksty.md`.
+
 - **Hover** działa tylko na urządzeniu z kursorem. Tailwind v4 owija `hover:` w `@media (hover: hover)`, więc na dotyku stan nie „przykleja się” po stuknięciu.
 - **Fokus** pokazuje `focus-visible:ring-2 ring-ring` i nigdy nie zależy od samego koloru tła.
 - **Wciśnięcie** robi `pressable` (`src/index.css`): przesunięcie o 1 px w dół i przyciemnienie. Przycisk dokłada też wewnętrzny cień.
