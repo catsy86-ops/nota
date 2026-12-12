@@ -1,0 +1,68 @@
+name: Mutation
+
+# Q-4 (2026-12-12): Stryker po każdej zmianie kodu pieniędzy zamiast raz na kwartał. Mutuje tylko zmienione pliki z listy
+# `mutate` w stryker.config.json; próg `thresholds.break` (80%) wywraca przebieg. Ręcznie (workflow_dispatch) — wszystkie pliki.
+# Stryker nie jest w package.json (nie powiększa instalacji), więc instalacja --no-save z przypiętą wersją.
+on:
+  push:
+    branches: [master, main]
+    paths:
+      - "src/lib/debts/model.ts"
+      - "src/lib/debts/plans.ts"
+      - "src/lib/shifts/summary.ts"
+      - "src/lib/ksef/invoice.ts"
+      - "src/lib/ksef/fa3.ts"
+      - "src/lib/ksef/numbering.ts"
+      - "src/lib/ksef/nip.ts"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  stryker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - run: npm ci --ignore-scripts
+
+      - run: npm i --no-save --ignore-scripts @stryker-mutator/core@10.1.1 @stryker-mutator/vitest-runner@10.1.1
+
+      - name: Pliki do mutowania
+        id: files
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          all=$(node -p "require('./stryker.config.json').mutate.join('\n')")
+          if [ "${{ github.event_name }}" = "push" ] && [ -n "$BEFORE" ] && git cat-file -e "$BEFORE" 2>/dev/null; then
+            changed=$(git diff --name-only "$BEFORE" "$GITHUB_SHA")
+            list=$(printf '%s\n' "$all" | grep -Fxf <(printf '%s\n' "$changed") | paste -sd, - || true)
+          else
+            list=$(printf '%s\n' "$all" | paste -sd, -)
+          fi
+          echo "Mutowane: ${list:-brak}"
+          echo "list=$list" >> "$GITHUB_OUTPUT"
+
+      - name: Stryker
+        if: steps.files.outputs.list != ''
+        run: npx stryker run --mutate "${{ steps.files.outputs.list }}" --concurrency 3
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && steps.files.outputs.list != ''
+        with:
+          name: mutation-report
+          path: reports/mutation/
+          retention-days: 14

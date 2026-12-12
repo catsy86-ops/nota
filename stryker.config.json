@@ -11,6 +11,7 @@
     "src/lib/ksef/numbering.ts",
     "src/lib/ksef/nip.ts"
   ],
+  "thresholds": { "high": 90, "low": 80, "break": 80 },
   "coverageAnalysis": "perTest",
   "concurrency": 6,
   "timeoutMS": 30000,
