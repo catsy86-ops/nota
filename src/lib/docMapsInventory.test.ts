@@ -58,6 +58,7 @@ const EXEMPT: Record<string, string> = {
   docMigrations: "znaczniki migracji dokumentu (D2.2), zapis tylko przez runner.ts",
   devices: "rejestr urządzeń (D4.1); wpis zastępuje tylko jego urządzenie, wartości czyszczone przy odczycie",
   studyMigrations: "znaczniki migracji na urządzenie",
+  canvases: "Faza 8: Y.Map na kanwę, a w niej `nodes`/`edges` z Y.Map na węzeł i krawędź — pole nowszej wersji to osobny klucz (test w src/lib/canvas/yCanvas.test.ts)",
   shiftMigrations: "znaczniki migracji Grafiku na urządzenie",
   clients: "pole na klucz (`f␁id␁pole`) — pole nowszej wersji to osobny klucz",
   supplementLog: "wartości `true` (odhaczenie dnia)",
@@ -79,7 +80,7 @@ const EXEMPT: Record<string, string> = {
 const TODO: string[] = [];
 const TODO_MAX = 0;
 
-const CONSTS: Record<string, string> = { SYNC_CONTROL_MAP: "syncControl", PLANS_MAP: "plans", REGISTRY_MAP: "shiftSchedules", DOC_FORMAT_MAP: "docFormat", DEBT_PROOFS_MAP: "debtProofs", DEVICES_MAP: "devices", DOC_MIGRATIONS_MAP: "docMigrations" };
+const CONSTS: Record<string, string> = { SYNC_CONTROL_MAP: "syncControl", PLANS_MAP: "plans", REGISTRY_MAP: "shiftSchedules", DOC_FORMAT_MAP: "docFormat", DEBT_PROOFS_MAP: "debtProofs", DEVICES_MAP: "devices", DOC_MIGRATIONS_MAP: "docMigrations", CANVASES_MAP: "canvases" };
 
 function sources(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {

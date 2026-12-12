@@ -6,7 +6,7 @@ import { useFeatureFlags } from "@/lib/featureFlags";
  * więc paczka startowa nie rośnie (zasada przekrojowa 1).
  */
 export function FolderSyncHost() {
-  const on = useFeatureFlags().folderSync;
+  const on = useFeatureFlags().diskFolder;
   useEffect(() => {
     if (!on) return;
     let stop: (() => void) | undefined;

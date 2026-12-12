@@ -23,7 +23,7 @@ function lastSummary(s: FolderSyncState): string {
   return `O ${timeHm(s.lastAt)}: ${parts.length ? parts.join(", ") : "bez zmian"}.`;
 }
 
-/** Faza 7: folder `.md` na dysku w obie strony (za flagą `folderSync`). */
+/** Faza 7: folder `.md` na dysku w obie strony (za flagą `diskFolder`). */
 export function FolderSyncSettings() {
   const s = useFolderSyncState();
   if (s.phase === "unsupported") {

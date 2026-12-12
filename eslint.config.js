@@ -117,6 +117,9 @@ export default tseslint.config(
       "src/lib/yjsStore.reminder.test.ts",
       // Długi: warstwa Yjs (ten sam wzorzec co pozostałe działy), testy na własnym Y.Doc.
       "src/lib/debts/yDebts.ts",
+      // Faza 8: kanwy — warstwa Yjs w dokumencie notatek (wzorem yDebts), testy na własnym Y.Doc.
+      "src/lib/canvas/yCanvas.ts",
+      "src/lib/canvas/yCanvas.test.ts",
       // Kartoteka klientów: warstwa Yjs w dokumencie notatek (wzorem yDebts), test na własnym Y.Doc.
       "src/lib/clients/yClients.ts",
       "src/lib/clients/clients.test.ts",

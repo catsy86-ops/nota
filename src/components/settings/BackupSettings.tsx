@@ -306,7 +306,7 @@ const FolderSyncSettings = lazy(() => import("./FolderSyncSettings").then((m) =>
 
 export function BackupSettings() {
   const prefs = useViewPrefs();
-  const folderSyncOn = useFeatureFlags().folderSync;
+  const folderSyncOn = useFeatureFlags().diskFolder;
   const [skipPrompt, setSkipPrompt] = useState<{ text: string; resolve: (ok: boolean) => void } | null>(null);
   const askSkip: SkipConfirm = (report) => new Promise<boolean>((resolve) => {
     setSkipPrompt({ text: describeSkippedAttachments(report) ?? "", resolve: (ok) => { setSkipPrompt(null); resolve(ok); } });

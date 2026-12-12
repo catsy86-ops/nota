@@ -5,7 +5,7 @@ import { yjsStore } from "@/lib/yjsStore";
  * i budowie kopii. `load` wczytuje moduł w fazie sprawdzania; zwrócona funkcja scala **synchronicznie** w fazie zapisu.
  * Kolejność ma znaczenie (P8): `training` sprawdza notatki, więc idzie po wymianie notatek.
  */
-export type MergeKey = "supplements" | "diet" | "weight" | "measures" | "training" | "debts" | "debtPlans" | "debtProofs" | "entryCheck" | "kits" | "views" | "points" | "plans" | "billing" | "van" | "invoices" | "pricing" | "clients" | "jobs";
+export type MergeKey = "supplements" | "diet" | "weight" | "measures" | "training" | "debts" | "debtPlans" | "debtProofs" | "entryCheck" | "kits" | "views" | "points" | "plans" | "billing" | "van" | "invoices" | "pricing" | "clients" | "jobs" | "canvases";
 export type Merge = (dump: never) => unknown;
 export const MERGE_SECTIONS: readonly { key: MergeKey; label: string; load: () => Promise<Merge> }[] = [
   { key: "supplements", label: "Suplementy", load: async () => (await import("@/lib/supplements/store")).mergeSupplementDump },
@@ -22,6 +22,8 @@ export const MERGE_SECTIONS: readonly { key: MergeKey; label: string; load: () =
   { key: "entryCheck", label: "Lista przed wejściem", load: async () => (await import("@/lib/study/entryCheckStore")).mergeEntryCheckDump },
   { key: "kits", label: "Zestawy", load: async () => (await import("@/lib/study/kitsStore")).mergeKitsDump },
   { key: "views", label: "Widoki", load: async () => (await import("@/lib/savedViews")).mergeViewsDump },
+  // Faza 8: kanwy z węzłami notatek — po notatkach, ale węzeł z nieznaną notatką też przechodzi (pokazuje „usunięta”).
+  { key: "canvases", label: "Kanwy", load: async () => (await import("@/lib/canvas/store")).mergeCanvasesDump },
   { key: "points", label: "Punkty wodne", load: async () => (await import("@/lib/study/pointsStore")).mergePointsDump },
   { key: "plans", label: "Plany", load: async () => (await import("@/lib/plans/plansStore")).mergePlansDump },
   { key: "billing", label: "Rozliczenia", load: async () => (await import("@/lib/study/billingStore")).mergeBillingDump },

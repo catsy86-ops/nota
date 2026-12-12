@@ -15,6 +15,7 @@ export const VIEW_LABEL: Partial<Record<View, string>> = {
   study: "Praca",
   debts: "Długi",
   cwiczenia: "Ćwiczenia",
+  canvas: "Kanwa",
   plans: "Plany",
   archive: "Archiwum",
   trash: "Kosz",
@@ -28,7 +29,7 @@ export function viewLabel(view: View): string {
  * Działy-aplikacje: własny widok zamiast listy notatek — bez wyszukiwarki notatek, kontrolek widoku,
  * pustego stanu listy i gestów zaznaczania. Jedno miejsce zamiast łańcuchów `view !== …` w kilku plikach.
  */
-const APP_VIEWS: ReadonlySet<View> = new Set<View>(["calendar", "shifts", "study", "debts", "cwiczenia", "plans"]);
+const APP_VIEWS: ReadonlySet<View> = new Set<View>(["calendar", "shifts", "study", "debts", "cwiczenia", "plans", "canvas"]);
 
 export const isAppView = (view: View): boolean => APP_VIEWS.has(view);
 
@@ -47,6 +48,7 @@ export const VIEW_GROUP: Partial<Record<View, ViewGroup>> = {
   plans: "praca",
   debts: "osobiste",
   cwiczenia: "osobiste",
+  canvas: "codziennie",
   archive: "archiwum",
   trash: "archiwum",
 };

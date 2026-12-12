@@ -154,6 +154,8 @@ export interface FullBackup {
   kits?: string;
   /** Zapisane widoki (lib/savedViews.ts, JSON tablica); scalane przez `saveView`, który waliduje każdy wpis. */
   views?: string;
+  /** Kanwy (lib/canvas/yCanvas.ts, JSON tablica); scalane bez nadpisywania, każdy węzeł walidowany (Faza 8). */
+  canvases?: string;
   /** Punkty w pomieszczeniach budów (lib/study/yPoints.ts, JSON); scalane bez nadpisywania (H2.1). */
   points?: string;
   /** Sposób rozliczenia budów (lib/study/yBilling.ts, JSON); scalany bez nadpisywania (H3.1). */
@@ -232,6 +234,7 @@ export const fullBackupSchema = z.object({
   entryCheck: z.catch(z.optional(z.string()), undefined),
   kits: z.catch(z.optional(z.string()), undefined),
   views: z.catch(z.optional(z.string()), undefined),
+  canvases: z.catch(z.optional(z.string()), undefined),
   points: z.catch(z.optional(z.string()), undefined),
   plans: z.catch(z.optional(z.string()), undefined),
   billing: z.catch(z.optional(z.string()), undefined),

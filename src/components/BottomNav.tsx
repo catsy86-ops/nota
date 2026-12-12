@@ -2,7 +2,8 @@ import { useLongPress } from "@/hooks/useLongPress";
 import { openQuickPresets } from "@/lib/quickPresets";
 import { forwardRef, useEffect, useRef, useState } from "react";
 import { m as motion, LayoutGroup } from "framer-motion";
-import { Ruler, StickyNote, CalendarDays, Plus, Ellipsis, Archive, Trash, FolderOpen, Tag, Settings as SettingsIcon, Info, Bell, CircleQuestionMark, RotateCcwClock, CalendarRange, BriefcaseBusiness, HardHat, HandCoins, Dumbbell, Inbox, Moon, Sun, FileDown, Bookmark, ListChecks, Mic, ImagePlus, PenTool, Search } from "lucide-react";
+import { Ruler, StickyNote, CalendarDays, Plus, Ellipsis, Archive, Trash, FolderOpen, Tag, Settings as SettingsIcon, Info, Bell, CircleQuestionMark, RotateCcwClock, CalendarRange, BriefcaseBusiness, HardHat, HandCoins, Dumbbell, Inbox, Moon, Sun, FileDown, Bookmark, ListChecks, Mic, ImagePlus, PenTool, Search, Shapes } from "lucide-react";
+import { useFeatureFlags } from "@/lib/featureFlags";
 import { toast } from "sonner";
 import { haptic } from "@/lib/haptics";
 import { openJournalSheet, requestVoiceOnOpen } from "@/lib/study/entrySheet";
@@ -74,12 +75,14 @@ const MORE_META: Partial<Record<View, { label: string; Icon: typeof Bell }>> = {
   plans: { label: "Plany", Icon: Ruler },
   debts: { label: "Długi", Icon: HandCoins },
   cwiczenia: { label: "Ćwiczenia", Icon: Dumbbell },
+  canvas: { label: "Kanwa", Icon: Shapes },
   folder: { label: "Folder", Icon: FolderOpen },
   label: { label: "Etykieta", Icon: Tag },
 };
 
 export function BottomNav({ view, onGo, onOpenPalette, onNew, onOpenSettings, onOpenActions, trashCount = 0, inboxCount = 0, dark = false, onToggleTheme, onImport, onGoFilter, search = "" }: BottomNavProps) {
   const { filters } = useSavedFilters();
+  const canvasOn = useFeatureFlags().canvasBoard;
   const [moreOpen, setMoreOpen] = useState(false);
   // Przytrzymanie „Tryb ciemny” → szybkie zestawy wyglądu (plan motywów 1.3).
   // Okienko dopiero po zamknięciu arkusza: arkusz oddaje fokus „Więcej”, a fokus poza okienkiem by je zamknął.
@@ -311,6 +314,7 @@ export function BottomNav({ view, onGo, onOpenPalette, onNew, onOpenSettings, on
             {isViewShown(hiddenViews, "study") && <SheetTile Icon={HardHat} label="Praca" active={view === "study"} onPointerDown={() => preloadView("study")} onFocus={() => preloadView("study")} onClick={() => { onGo("study"); setMoreOpen(false); }} />}
             {isViewShown(hiddenViews, "debts") && <SheetTile Icon={HandCoins} label="Długi" active={view === "debts"} onClick={() => { onGo("debts"); setMoreOpen(false); }} />}
             {isViewShown(hiddenViews, "cwiczenia") && <SheetTile Icon={Dumbbell} label="Ćwiczenia" active={view === "cwiczenia"} onClick={() => { onGo("cwiczenia"); setMoreOpen(false); }} />}
+            {canvasOn && isViewShown(hiddenViews, "canvas") && <SheetTile Icon={Shapes} label="Kanwa" active={view === "canvas"} onClick={() => { onGo("canvas"); setMoreOpen(false); }} />}
           </SheetGroup>
           {onGoFilter && filters.length > 0 && (
             <SheetGroup title="Filtry">

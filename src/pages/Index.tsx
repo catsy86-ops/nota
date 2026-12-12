@@ -1,4 +1,5 @@
 import { countRender } from "@/lib/renderProbe";
+import { useFeatureFlags } from "@/lib/featureFlags";
 import { canViewTransition } from "@/lib/viewTransition";
 import { isAppView } from "@/lib/viewMeta";
 import { Activity, useState, useCallback, useDeferredValue, useEffect, useMemo, useRef, Suspense } from "react";
@@ -87,7 +88,7 @@ import { DocFormatBanner } from "@/components/DocFormatBanner";
 import { DataLossBanner, DocReplaceNotice } from "@/components/DocReplaceBanners";
 import { RemindersView } from "@/components/reminders/RemindersView";
 // Nasłuch „O aplikacji” od startu — leniwy host gubiłby kliknięcie sprzed doładowania; samo okno jest leniwe.
-import { WidgetPanel, StudyView, DebtsView, CwiczeniaView, ShiftsView, ReminderCalendarView } from "./indexViews";
+import { WidgetPanel, StudyView, DebtsView, CwiczeniaView, CanvasView, ShiftsView, ReminderCalendarView } from "./indexViews";
 import { IndexBackground, IndexHosts } from "./IndexHosts";
 import { useShiftsUndo, useSidebarOpen } from "./indexHooks";
 import { IndexOverlays } from "./IndexOverlays";
@@ -376,7 +377,9 @@ const Index = () => {
 
   const hiddenViews = useHiddenViews();
   const todayCards = useTodayCards();
-  const navItemsFresh = sidebarItems({ inbox: inboxCount, overdue: overdueCount, trash: trashedNotes.length }).filter((i) => isViewShown(hiddenViews, i.view));
+  const canvasOn = useFeatureFlags().canvasBoard;
+  const canvasNotes = useMemo(() => [...notes, ...archivedNotes], [notes, archivedNotes]);
+  const navItemsFresh = sidebarItems({ inbox: inboxCount, overdue: overdueCount, trash: trashedNotes.length }, { canvas: canvasOn }).filter((i) => isViewShown(hiddenViews, i.view));
   // Nowa tablica przy każdym renderze unieważniałaby `memo` paska — odświeżamy ją tylko, gdy zmienią się działy lub liczniki.
   const navItems = useStableByKey(navItemsFresh, navItemsFresh.map((i) => `${i.view}:${i.count ?? ""}`).join("|"));
 
@@ -666,6 +669,17 @@ const Index = () => {
               </Suspense>
             </ViewErrorBoundary>
           )}
+
+          {view === "canvas" && (canvasOn ? (
+            <ViewErrorBoundary name="Kanwa">
+              <Suspense fallback={null}>
+                {/* Z archiwum też: karta zarchiwizowanej notatki nie może wyglądać na usuniętą (przegląd). */}
+                <CanvasView notes={canvasNotes} onOpenNote={openNote} />
+              </Suspense>
+            </ViewErrorBoundary>
+          ) : (
+            <p className="ui-hint p-4">Kanwa jest wyłączona. Włączysz ją w Ustawieniach → Ogólne → Funkcje w przygotowaniu.</p>
+          ))}
 
           {view === "debts" && (
             <ViewErrorBoundary name="Długi">

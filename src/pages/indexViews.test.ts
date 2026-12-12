@@ -5,7 +5,7 @@ import type { View } from "@/lib/types/view";
 // Kolejność widoków wyznacza kierunek przejścia (`useViewShell`): brakujący widok dawałby zawsze „wstecz”.
 const ALL: Record<View, true> = {
   notes: true, today: true, week: true, archive: true, label: true, reminders: true, calendar: true, shifts: true,
-  study: true, debts: true, cwiczenia: true, plans: true, folder: true, widget: true, trash: true, inbox: true,
+  study: true, debts: true, cwiczenia: true, plans: true, folder: true, widget: true, trash: true, inbox: true, canvas: true,
 };
 
 describe("VIEW_ORDER", () => {

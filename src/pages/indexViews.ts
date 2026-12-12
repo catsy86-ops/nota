@@ -3,7 +3,7 @@ import type { View } from "@/hooks/useFilteredNotes";
 import { loadCalendarView, loadShiftsView, loadStudyView } from "@/lib/viewPreload";
 
 // Kolejność działów (jak w pasku bocznym) — od niej zależy kierunek przejścia między widokami.
-export const VIEW_ORDER: View[] = ["notes", "today", "week", "reminders", "calendar", "shifts", "study", "debts", "cwiczenia", "plans", "archive", "trash", "inbox", "label", "folder", "widget"];
+export const VIEW_ORDER: View[] = ["notes", "today", "week", "reminders", "calendar", "canvas", "shifts", "study", "debts", "cwiczenia", "plans", "archive", "trash", "inbox", "label", "folder", "widget"];
 
 export const ShortcutsDialog = lazy(() => import("@/components/ShortcutsDialog").then((m) => ({ default: m.ShortcutsDialog })));
 export const PropDefsDialog = lazy(() => import("@/components/PropDefsDialog").then((m) => ({ default: m.PropDefsDialog })));
@@ -21,6 +21,7 @@ export const FocusMode = lazy(() => import("@/components/FocusMode").then((m) =>
 // Loadery wspólne z nawigacją (`preloadView` przy `pointerdown`), patrz lib/viewPreload.ts.
 export const StudyView = lazy(loadStudyView);
 export const DebtsView = lazy(() => import("@/components/debts/DebtsView").then((m) => ({ default: m.DebtsView })));
+export const CanvasView = lazy(() => import("@/components/canvas/CanvasView").then((m) => ({ default: m.CanvasView })));
 export const CwiczeniaView = lazy(() => import("@/components/cwiczenia/CwiczeniaView").then((m) => ({ default: m.CwiczeniaView })));
 // Porządkowanie Skrzynki — okno ładuje się przy pierwszym otwarciu.
 export const InboxTriage = lazy(() => import("@/components/InboxTriage").then((m) => ({ default: m.InboxTriage })));

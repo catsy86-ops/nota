@@ -7,7 +7,7 @@ import { addNote } from "./helpers";
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem("kaczy.tour.seen.v1", "1");
-    localStorage.setItem("kaczy.features.v1", JSON.stringify({ folderSync: true }));
+    localStorage.setItem("kaczy.features.v1", JSON.stringify({ diskFolder: true }));
     (window as unknown as { showDirectoryPicker: () => Promise<FileSystemDirectoryHandle> }).showDirectoryPicker = async () =>
       (await navigator.storage.getDirectory()).getDirectoryHandle("notki-e2e", { create: true });
   });

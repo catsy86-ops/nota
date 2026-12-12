@@ -251,6 +251,8 @@ export async function buildFullBackupWithReport(opts: { attachmentBudget?: numbe
     kits: JSON.stringify(kitsDump()),
     // Zapisane widoki (nowy plan 6.1) są w dokumencie Yjs — bez tej sekcji kopia by je gubiła.
     views: JSON.stringify((await import("@/lib/savedViews")).viewsDump()),
+    // Kanwy (Faza 8) są w dokumencie Yjs — bez tej sekcji kopia by je gubiła.
+    canvases: JSON.stringify((await import("@/lib/canvas/store")).canvasesDump()),
     // Punkty w pomieszczeniach budów (H2.1) — osobna mapa, scalana bez nadpisywania.
     points: JSON.stringify(pointsDump()),
     // Sposób rozliczenia budów (H3.1) — osobna mapa, scalana bez nadpisywania.

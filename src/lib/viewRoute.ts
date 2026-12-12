@@ -32,6 +32,7 @@ const SIMPLE: Record<string, View> = {
   widget: "widget",
   kosz: "trash",
   skrzynka: "inbox",
+  kanwa: "canvas",
 };
 // Przy kilku adresach jednego widoku wygrywa ostatni (`praca` po `plany` i `nauka`).
 const SLUG: Partial<Record<View, string>> = Object.fromEntries(Object.entries(SIMPLE).map(([k, v]) => [v, k]));

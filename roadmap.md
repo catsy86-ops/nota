@@ -34,8 +34,8 @@ Bieżące zadania i pytania bez planu: `TODO.md`.
 
 Fazy 0–4 i 6 zrobione. Faza 5 (bazy) zrobiona bez formuł i relacji (N-2: odłożone). Zostają, każda jako osobny projekt po decyzji o kolejności:
 
-- **Faza 7** ✅ 2026-12-12 — folder `.md` na dysku w obie strony, za flagą `folderSync` (`docs/opis/dane.md`). Zostaje: obrazy do `_zalaczniki/`, pola własne z dysku.
-- **Faza 8** — kanwa (JSON Canvas).
+- **Faza 7** ✅ 2026-12-12 — folder `.md` na dysku w obie strony, za flagą `diskFolder` (`docs/opis/dane.md`). Zostaje: obrazy do `_zalaczniki/`, pola własne z dysku.
+- **Faza 8** ✅ 2026-12-12 — kanwa (JSON Canvas) za flagą `canvasBoard` (`docs/opis/notatki.md`). Zostaje: minimapa, eksport PNG, zaznaczanie wielu kart.
 - **Faza 9** — lokalne AI: jest streszczenie wpisu modelem przeglądarki w Pracy (`src/lib/aiModel.ts`, eksperyment B3.6); szerzej w notatkach — nie zaczęte.
 
 ## Decyzje, które dalej obowiązują
