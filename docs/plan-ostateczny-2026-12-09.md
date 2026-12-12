@@ -142,7 +142,7 @@ Wg zasady 2 kolejność wynika z tabeli częstych zmian i wagi pliku: `privateNo
 | P-6 | Test ze znajomymi (P5.3) | Jedyny sposób, żeby sprawdzić, czy obca osoba zrozumie Pracę | — | [W] | M | P2 |
 | P-7 | KSeF Etap 2: token testowy, D-K3 u księgowej, D-K4 | Blokuje wysyłkę faktur | `docs/plan-ksef-etap2.md` | [W] + [D] | L | P2 |
 | P-8 | Więcej pytań do Nauki (P4.1, P4.4, P4.6) | ok. 29 pytań na 18 tematów | — | [W] | M | P3 |
-| P-9 | Połączyć małe moduły Pracy z paczki startowej w jeden chunk | Dług z `TECH-DEBT.md`; zysk mały — tylko jeśli paczka startowa dojdzie do 515 KB | `vite.config.ts` | [P] | S | P3 |
+| P-9 | **Pomiar 2026-12-12:** wejściowy JS 509,5 KB gzip (71 plików), precache 4979 KiB — poniżej progu 515 KB, bez zmian. Połączyć małe moduły Pracy z paczki startowej w jeden chunk | Dług z `TECH-DEBT.md`; zysk mały — tylko jeśli paczka startowa dojdzie do 515 KB | `vite.config.ts` | [P] | S | P3 |
 
 ### 4.6 Osobiste: Ćwiczenia, Długi, Skarbiec (`docs/opis/osobiste.md`, 62 rozdziały)
 
