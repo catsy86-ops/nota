@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { BrainCircuit } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -7,7 +7,7 @@ import { cardVariant } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { pluralPl } from "@/lib/plural";
 import { MODEL_TOTAL_BYTES } from "@/lib/ai/model";
-import { deleteEmbeddings, deleteModel, downloadModel, isModelReady, type DownloadProgress } from "@/lib/ai/modelCache";
+import { abortDownload, deleteEmbeddings, deleteModel, downloadState, isModelReady, startDownload, subscribeDownload } from "@/lib/ai/modelCache";
 import { AI_MODEL_EVENT } from "@/lib/ai/modelEvents";
 import { setFeature } from "@/lib/featureFlags";
 import { meaningStatus, SLOW_MS_PER_PASSAGE, stopMeaning, subscribeMeaning, type MeaningStatus } from "@/lib/ai/meaningIndex";
@@ -31,8 +31,7 @@ function phaseLabel(s: MeaningStatus): string {
  */
 export function MeaningSettings({ enabled = true }: { enabled?: boolean }) {
   const [ready, setReady] = useState<boolean | null>(null);
-  const [progress, setProgress] = useState<DownloadProgress | null>(null);
-  const abort = useRef<AbortController | null>(null);
+  const { progress } = useSyncExternalStore(subscribeDownload, downloadState, downloadState);
   const status = useSyncExternalStore(subscribeMeaning, meaningStatus, meaningStatus);
 
   useEffect(() => {
@@ -40,23 +39,14 @@ export function MeaningSettings({ enabled = true }: { enabled?: boolean }) {
     const check = () => void isModelReady().then((r) => { if (alive) setReady(r); });
     check();
     window.addEventListener(AI_MODEL_EVENT, check);
-    return () => { alive = false; window.removeEventListener(AI_MODEL_EVENT, check); abort.current?.abort(); };
+    // Bez przerywania pobierania przy zamknięciu: trwa w tle, a ponowne otwarcie pokazuje postęp.
+    return () => { alive = false; window.removeEventListener(AI_MODEL_EVENT, check); };
   }, []);
 
   async function handleDownload() {
-    const ctl = new AbortController();
-    abort.current = ctl;
-    setProgress({ loaded: 0, total: MODEL_TOTAL_BYTES });
-    try {
-      await downloadModel(setProgress, ctl.signal);
-      toast.success("Model pobrany — notatki indeksują się w tle");
-      window.dispatchEvent(new Event(AI_MODEL_EVENT));
-    } catch (e) {
-      if (!ctl.signal.aborted) toast.error("Nie udało się pobrać modelu", { description: e instanceof Error ? e.message : String(e) });
-    } finally {
-      abort.current = null;
-      setProgress(null);
-    }
+    const result = await startDownload();
+    if (result === "done") toast.success("Model pobrany — notatki indeksują się w tle");
+    else if (result === "failed") toast.error("Nie udało się pobrać modelu", { description: downloadState().error ?? undefined });
   }
 
   async function handleDelete() {
@@ -97,7 +87,7 @@ export function MeaningSettings({ enabled = true }: { enabled?: boolean }) {
           <Progress value={pct} aria-label="Pobieranie modelu" />
           <div className="flex items-center justify-between gap-2">
             <span className="text-muted-foreground" role="status">Pobieram… {mb(progress.loaded)} z {mb(progress.total)} ({pct}%)</span>
-            <Button size="sm" variant="ghost" onClick={() => abort.current?.abort()}>Przerwij</Button>
+            <Button size="sm" variant="ghost" onClick={abortDownload}>Przerwij</Button>
           </div>
         </div>
       )}
@@ -106,6 +96,9 @@ export function MeaningSettings({ enabled = true }: { enabled?: boolean }) {
           <p className="text-muted-foreground" role="status">
             {phaseLabel(status)}
           </p>
+          {status.phase === "error" && (
+            <Button size="sm" variant="outline" className="w-full" onClick={() => window.dispatchEvent(new Event(AI_MODEL_EVENT))}>Spróbuj ponownie</Button>
+          )}
           {slow && (
             <div className="rounded-field bg-warning/10 p-2 text-foreground" data-testid="meaning-slow">
               To urządzenie liczy wolno (ok. {Math.round(status.msPerPassage! / 100) / 10} s na fragment notatki). Indeks dużej liczby notatek może trwać długo i zużywać baterię.

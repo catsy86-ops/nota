@@ -157,9 +157,9 @@ export function useFilteredNotes({ notes, archivedNotes, trashedNotes, folders, 
     // Liczymy tylko przy pustym wyniku — tylko wtedy EmptyState pokazuje przejścia, a trzy
     // dodatkowe wyszukiwania przy każdej edycji notatki były kosztem bez odbiorcy.
     const elsewhere: Elsewhere = !search || displayNotes.length > 0 ? NO_ELSEWHERE : {
-      notes: view === "notes" ? 0 : searchNotes(notes, search, { folders }).length,
-      archive: view === "archive" ? 0 : searchNotes(archivedNotes, search, { folders }).length,
-      trash: view === "trash" ? 0 : searchNotes(trashedNotes, search, { folders }).length,
+      notes: view === "notes" ? 0 : searchNotes(notes, search, { folders, meaning: true }).length,
+      archive: view === "archive" ? 0 : searchNotes(archivedNotes, search, { folders, meaning: true }).length,
+      trash: view === "trash" ? 0 : searchNotes(trashedNotes, search, { folders, meaning: true }).length,
     };
 
     return { displayNotes, pinned, others, elsewhere };

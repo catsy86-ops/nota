@@ -1,5 +1,6 @@
 import { cardVariant } from "@/components/ui/card";
 import { APP_NAME } from "@/lib/appName";
+import { AI_CACHE_PREFIX, EMBED_DB } from "@/lib/ai/modelEvents";
 import { cn } from "@/lib/utils";
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
@@ -53,9 +54,9 @@ export class ErrorBoundary extends Component<Props, State> {
         req.onerror = () => resolve();
         req.onblocked = () => resolve();
       });
-    Promise.all([deleteDb("kaczy-yjs-v1"), deleteDb("keyval-store"), deleteDb("kaczy-images-v1"), deleteDb("kaczy-note-index-v1"), deleteDb("kaczy-push-keys"), deleteDb("notki-ai-embeddings-v1"),
-      // Faza 9: model (~150 MB) w Cache Storage — nazwy zaczynają się od `notki-ai-`.
-      typeof caches === "undefined" ? Promise.resolve() : caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith("notki-ai-")).map((k) => caches.delete(k)))).then(() => undefined)])
+    Promise.all([deleteDb("kaczy-yjs-v1"), deleteDb("keyval-store"), deleteDb("kaczy-images-v1"), deleteDb("kaczy-note-index-v1"), deleteDb("kaczy-push-keys"), deleteDb(EMBED_DB),
+      // Faza 9: model (~150 MB) w Cache Storage.
+      typeof caches === "undefined" ? Promise.resolve() : caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith(AI_CACHE_PREFIX)).map((k) => caches.delete(k)))).then(() => undefined)])
       .catch(() => { /* ignore */ })
       .finally(() => window.location.reload());
   };

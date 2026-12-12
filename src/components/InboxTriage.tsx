@@ -1,5 +1,5 @@
 import { cardVariant } from "@/components/ui/card";
-import { lazy, Suspense, useMemo, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 import { Archive, Bell, Clock, PencilLine, Plus, RotateCcw, Trash } from "lucide-react";
 import { m } from "framer-motion";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -17,9 +17,10 @@ import { tween } from "@/lib/motion";
 import { useImageUrl } from "@/hooks/useImageUrl";
 import { SortedStamp } from "@/components/SortedStamp";
 import { useFeatureFlags } from "@/lib/featureFlags";
+import { lazyOptional } from "@/lib/lazyOptional";
 
 // Faza 9: podpowiedź folderu i etykiety z podobnych notatek — tylko przy fladze `meaningSearch`.
-const TriageSuggest = lazy(() => import("@/components/TriageSuggest"));
+const TriageSuggest = lazyOptional(() => import("@/components/TriageSuggest"));
 
 interface InboxTriageProps {
   open: boolean;

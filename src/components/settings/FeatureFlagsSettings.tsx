@@ -1,9 +1,10 @@
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
+import { lazyOptional } from "@/lib/lazyOptional";
 import { FEATURE_IDS, setFeature, useFeatureFlags, type FeatureId } from "@/lib/featureFlags";
 import { Section, ToggleRow } from "./SettingsShared";
 
 // Faza 9: karta modelu (przy wyłączonej fladze tylko „Usuń model”, gdy jest) — moduł AI ładuje się leniwie.
-const MeaningSettings = lazy(() => import("./MeaningSettings").then((m) => ({ default: m.MeaningSettings })));
+const MeaningSettings = lazyOptional(() => import("./MeaningSettings").then((m) => ({ default: m.MeaningSettings })));
 
 /** Opisy po polsku, prostym językiem: co się zmieni, nie jak to jest zbudowane. */
 const FEATURE_COPY: Record<FeatureId, { label: string; desc: string }> = {

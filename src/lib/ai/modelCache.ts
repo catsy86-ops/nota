@@ -1,5 +1,6 @@
 import { endpointFetch, sameOriginFetch } from "@/lib/net/endpoints";
 import { EMBED_DB, MODEL_CACHE, MODEL_FILES, MODEL_TOTAL_BYTES, type ModelFile } from "@/lib/ai/model";
+import { AI_CACHE_PREFIX, AI_MODEL_EVENT } from "@/lib/ai/modelEvents";
 
 /**
  * Faza 9: model w Cache Storage. Pobranie tylko po zgodzie (przycisk w Ustawieniach), z postępem, SHA-256
@@ -53,7 +54,7 @@ async function fetchChecked(f: ModelFile, onBytes: (n: number) => void, signal?:
       got += value.length;
       onBytes(value.length);
     }
-    buf = all.buffer.slice(0, got);
+    buf = got === f.bytes ? all.buffer : all.buffer.slice(0, got);
   } else {
     buf = await res.arrayBuffer();
     onBytes(buf.byteLength);
@@ -80,7 +81,7 @@ export async function downloadModel(onProgress: (p: DownloadProgress) => void, s
 /** Usuwa model z urządzenia (cały cache i stare cache po zmianie rewizji). */
 export async function deleteModel(): Promise<void> {
   if (typeof caches === "undefined") return;
-  for (const name of await caches.keys()) if (name.startsWith("notki-ai-")) await caches.delete(name);
+  for (const name of await caches.keys()) if (name.startsWith(AI_CACHE_PREFIX)) await caches.delete(name);
 }
 
 /**
@@ -95,10 +96,46 @@ export function deleteEmbeddings(): Promise<void> {
   });
 }
 
-/** Czy na urządzeniu leży baza osadzeń (bez jej otwierania i tworzenia). */
-export async function hasEmbeddings(): Promise<boolean> {
-  if (typeof indexedDB === "undefined" || typeof indexedDB.databases !== "function") return false;
-  try { return (await indexedDB.databases()).some((d) => d.name === EMBED_DB); } catch { return false; }
+/**
+ * Pobieranie żyje w module, nie w karcie Ustawień: zamknięcie okna nie przerywa 150 MB, a ponowne otwarcie
+ * pokazuje ten sam postęp. Przerywa tylko „Przerwij”.
+ */
+export interface DownloadState {
+  progress: DownloadProgress | null;
+  error: string | null;
+}
+let download: DownloadState = { progress: null, error: null };
+let downloadCtl: AbortController | null = null;
+const downloadListeners = new Set<() => void>();
+const setDownload = (d: DownloadState) => { download = d; downloadListeners.forEach((l) => l()); };
+
+export const downloadState = (): DownloadState => download;
+export function subscribeDownload(cb: () => void): () => void {
+  downloadListeners.add(cb);
+  return () => { downloadListeners.delete(cb); };
+}
+
+/** Zaczyna pobieranie (drugie wywołanie w trakcie nic nie robi). Kończy zdarzeniem `AI_MODEL_EVENT`. */
+export async function startDownload(): Promise<"done" | "aborted" | "failed"> {
+  if (downloadCtl) return "aborted";
+  const ctl = new AbortController();
+  downloadCtl = ctl;
+  setDownload({ progress: { loaded: 0, total: MODEL_TOTAL_BYTES }, error: null });
+  try {
+    await downloadModel((p) => setDownload({ progress: p, error: null }), ctl.signal);
+    setDownload({ progress: null, error: null });
+    window.dispatchEvent(new Event(AI_MODEL_EVENT));
+    return "done";
+  } catch (e) {
+    setDownload({ progress: null, error: ctl.signal.aborted ? null : e instanceof Error ? e.message : String(e) });
+    return ctl.signal.aborted ? "aborted" : "failed";
+  } finally {
+    downloadCtl = null;
+  }
+}
+
+export function abortDownload(): void {
+  downloadCtl?.abort();
 }
 
 /** Bajty pliku modelu z cache (Worker). */

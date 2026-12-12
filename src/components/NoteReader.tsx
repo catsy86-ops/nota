@@ -39,13 +39,14 @@ import { highlightTokens } from "@/lib/searchQuery";
 import { useOverlayHistory } from "@/hooks/useOverlayHistory";
 import { PropCell } from "@/components/NoteTable";
 import { useFeatureFlags } from "@/lib/featureFlags";
+import { lazyOptional } from "@/lib/lazyOptional";
 import type { PropDef } from "@/lib/noteProps";
 
 // Lokalny graf ładujemy dopiero przy czytaniu (osobny kawałek bundla).
 const NoteGraph = lazy(() => import("@/components/NoteGraph"));
 const VaultFilesPanel = lazy(() => import("./vault/VaultFilesPanel"));
 // Faza 9: podobne notatki z lokalnego modelu — tylko przy fladze `meaningSearch`.
-const SimilarNotes = lazy(() => import("./SimilarNotes"));
+const SimilarNotes = lazyOptional(() => import("./SimilarNotes"));
 
 /** Zakładki bocznego panelu na szerokim ekranie (3.6). */
 type SideTab = "links" | "props" | "graph" | "split";

@@ -26,13 +26,13 @@ function pair(): { client: RpcTransport; server: RpcTransport } {
 }
 
 /** Udawany Worker: zapamiętuje, co dostał do osadzenia i co usunięto. */
-function fakeWorker(initial: [string, string][] = []) {
+function fakeWorker(initial: [string, string][] = [], opts: { failIndex?: () => boolean } = {}) {
   const indexed = new Map<string, NotePassages>(initial.map(([id, fp]) => [id, { id, fp, passages: [] }]));
   const removed: string[] = [];
   const seenPassages: string[] = [];
   const handlers = {
     init: async () => [...indexed].map(([id, p]) => [id, p.fp] as [string, string]),
-    index: async (items: NotePassages[]) => { for (const it of items) { indexed.set(it.id, it); seenPassages.push(...it.passages); } return 10 * items.length; },
+    index: async (items: NotePassages[]) => { if (opts.failIndex?.()) throw new Error("brak pamięci"); for (const it of items) { indexed.set(it.id, it); seenPassages.push(...it.passages); } return 10 * items.length; },
     remove: async (ids: string[]) => { for (const id of ids) { indexed.delete(id); removed.push(id); } },
     query: async (text: string) => [...indexed.keys()].filter((id) => text.includes("grzejnik") ? id === "c" : true).map((id) => ({ id, score: 0.9 })),
     similar: async (id: string) => [...indexed.keys()].filter((x) => x !== id).map((x) => ({ id: x, score: 0.85 })),
@@ -115,6 +115,30 @@ describe("meaningIndex", () => {
     await settle();
     off();
     expect(meaningStatus().error).toBeUndefined();
+  });
+
+  it("zatrzymanie i ponowne uruchomienie w trakcie indeksu: stara pętla nie zjada kolejki nowej", async () => {
+    const w = fakeWorker();
+    syncMeaning(Array.from({ length: 10 }, (_, i) => note(`n${i}`)));
+    await startMeaning();
+    stopMeaning();
+    await startMeaning();
+    await settle();
+    expect(w.indexed.size).toBe(10);
+    expect(meaningStatus()).toMatchObject({ done: 10, total: 10 });
+  });
+
+  it("błąd Workera przy indeksie: stan „error”, a ponowne startMeaning zaczyna od nowa", async () => {
+    let fail = true;
+    const w = fakeWorker([], { failIndex: () => fail });
+    syncMeaning([note("a"), note("b")]);
+    await startMeaning();
+    await vi.waitFor(() => expect(meaningStatus().phase).toBe("error"));
+    expect(meaningStatus().error).toContain("brak pamięci");
+    fail = false;
+    await startMeaning();
+    await settle();
+    expect([...w.indexed.keys()].sort()).toEqual(["a", "b"]);
   });
 
   it("searchNotes łączy słowa i znaczenie (RRF) tylko przy `meaning`", async () => {

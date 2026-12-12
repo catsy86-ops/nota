@@ -61,7 +61,10 @@ const passCache = new WeakMap<Note, NotePassages | null>();
 let started = false;
 /** Model wczytany i odciski znane — dopiero wtedy liczymy różnice i kolejkę. */
 let live = false;
-let pumping = false;
+/** Epoka, dla której działa pętla `pump` (-1 = żadna) — pętla z poprzedniego uruchomienia nie blokuje nowej. */
+let pumpingEpoch = -1;
+/** Notatki z porcji wysłanej do Workera (id → odcisk): nie wracają do kolejki i nie liczą się jako gotowe. */
+const inFlight = new Map<string, string>();
 let samples: number[] = [];
 
 /** Zapytanie → id pewnych trafień (już po `confidentHits`). */
@@ -131,6 +134,7 @@ export function stopMeaning(): void {
   client?.dispose();
   client = null;
   queue = [];
+  inFlight.clear();
   known.clear();
   queries.clear();
   pendingQueries.clear();
@@ -162,41 +166,63 @@ function reconcile(): void {
     queries.clear();
     void rpc().call("remove", removes).catch(() => undefined);
   }
-  queue = [...next.values()].filter((p) => known.get(p.id) !== p.fp)
+  queue = [...next.values()].filter((p) => known.get(p.id) !== p.fp && inFlight.get(p.id) !== p.fp)
     .sort((a, b) => (changedAt.get(b.id) ?? 0) - (changedAt.get(a.id) ?? 0));
-  setStatus({ total: next.size, done: next.size - queue.length, phase: queue.length ? "indexing" : "ready" });
+  reportProgress();
   void pump();
 }
 
+function reportProgress(extra: Partial<MeaningStatus> = {}): void {
+  const pending = queue.length + inFlight.size;
+  setStatus({ total: wanted.size, done: Math.max(0, wanted.size - pending), phase: pending ? "indexing" : "ready", ...extra });
+}
+
+/**
+ * Worker padł (np. brak pamięci na telefonie): stan „error” zostaje widoczny, ale silnik wraca do punktu wyjścia,
+ * więc następne `startMeaning` (zdarzenie modelu, „Spróbuj ponownie”, ponowne włączenie) zaczyna od nowa.
+ */
+function fail(e: unknown): void {
+  epoch++;
+  started = false;
+  live = false;
+  client?.dispose();
+  client = null;
+  queue = [];
+  inFlight.clear();
+  setStatus({ phase: "error", error: e instanceof Error ? e.message : String(e) });
+}
+
 async function pump(): Promise<void> {
-  if (pumping || !live) return;
-  pumping = true;
+  if (pumpingEpoch === epoch || !live) return;
   const my = epoch;
+  pumpingEpoch = my;
   try {
-    while (live && queue.length) {
+    while (queue.length) {
       await new Promise<void>((r) => idle(r));
+      // Po `stopMeaning` w czasie czekania ta pętla nie rusza kolejki nowego uruchomienia.
+      if (my !== epoch || !live) return;
       const batch = queue.splice(0, BATCH_NOTES).filter((p) => wanted.get(p.id)?.fp === p.fp);
       if (!batch.length) continue;
+      for (const p of batch) inFlight.set(p.id, p.fp);
       const ms = await rpc().call("index", batch);
       if (my !== epoch) return;
       // Notatka mogła w międzyczasie zniknąć albo stać się prywatna — wtedy od razu z indeksu.
       const gone: string[] = [];
-      for (const p of batch) if (wanted.has(p.id)) known.set(p.id, p.fp); else gone.push(p.id);
+      for (const p of batch) {
+        inFlight.delete(p.id);
+        if (wanted.has(p.id)) known.set(p.id, p.fp); else gone.push(p.id);
+      }
       if (gone.length) void rpc().call("remove", gone).catch(() => undefined);
       const count = batch.reduce((s, p) => s + p.passages.length, 0);
       if (samples.length < 5) samples.push(ms / count);
       // Pamięć zapytań czyścimy po zakończeniu indeksu, nie po każdej porcji (pisane zapytanie nie liczy się od nowa).
       if (!queue.length) queries.clear();
-      setStatus({
-        done: Math.min(status.total, status.done + batch.length),
-        msPerPassage: Math.round(samples.reduce((a, b) => a + b, 0) / samples.length),
-        phase: queue.length ? "indexing" : "ready",
-      });
+      reportProgress({ msPerPassage: Math.round(samples.reduce((a, b) => a + b, 0) / samples.length) });
     }
   } catch (e) {
-    if (my === epoch) setStatus({ phase: "error", error: e instanceof Error ? e.message : String(e) });
+    if (my === epoch) fail(e);
   } finally {
-    pumping = false;
+    if (pumpingEpoch === my) pumpingEpoch = -1;
   }
 }
 

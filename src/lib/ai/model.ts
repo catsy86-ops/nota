@@ -5,6 +5,7 @@
  * więc po pobraniu wszystko działa bez sieci, a „Usuń model” kasuje jeden cache.
  */
 import ortWasmUrl from "@ort-wasm?url";
+import { AI_CACHE_PREFIX, EMBED_DB } from "@/lib/ai/modelEvents";
 
 export const AI_MODEL = {
   repo: "Xenova/multilingual-e5-small",
@@ -17,9 +18,8 @@ export const AI_MODEL = {
 
 /** Zmiana modelu albo sposobu liczenia = nowa nazwa: stare osadzenia w IndexedDB odpadają po `model`. */
 export const MODEL_TAG = "e5s-761b726d-v1";
-export const MODEL_CACHE = "notki-ai-e5s-761b726d";
-/** Baza osadzeń (Worker); tutaj, żeby czyszczenie nie musiało ładować Workera. */
-export const EMBED_DB = "notki-ai-embeddings-v1";
+export const MODEL_CACHE = `${AI_CACHE_PREFIX}e5s-761b726d`;
+export { EMBED_DB };
 
 export interface ModelFile {
   key: "model" | "tokenizer" | "tokenizerConfig" | "wasm";

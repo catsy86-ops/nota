@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useFeatureFlags } from "@/lib/featureFlags";
 import { useNotesContext } from "@/hooks/NotesProvider";
-import { AI_MODEL_EVENT } from "@/lib/ai/modelEvents";
+import { AI_MODEL_EVENT, hasEmbeddings } from "@/lib/ai/modelEvents";
 import { setMeaningRanker } from "@/lib/searchNotes";
 
 type MeaningModule = typeof import("@/lib/ai/meaningIndex");
@@ -14,13 +14,13 @@ export function MeaningHost() {
   const on = useFeatureFlags().meaningSearch;
   const { notes, archivedNotes } = useNotesContext();
   const [mod, setMod] = useState<MeaningModule | null>(null);
-  const all = useMemo(() => [...notes, ...archivedNotes], [notes, archivedNotes]);
 
   useEffect(() => {
     if (!on) {
       // Wyłączona funkcja nie zostawia osadzeń (da się je częściowo odwrócić do tekstu — też notatek, które później
       // stały się prywatne). Model zostaje; usuwa go przycisk w Ustawieniach.
-      void import("@/lib/ai/modelCache").then(async (m) => { if (await m.hasEmbeddings()) await m.deleteEmbeddings(); }).catch(() => undefined);
+      // Sprawdzenie bez modułów AI; moduł ładuje się tylko, gdy baza naprawdę jest (czyli zwykle nigdy).
+      void hasEmbeddings().then((has) => (has ? import("@/lib/ai/modelCache").then((m) => m.deleteEmbeddings()) : undefined)).catch(() => undefined);
       return;
     }
     let cancelled = false;
@@ -49,6 +49,7 @@ export function MeaningHost() {
     };
   }, [on]);
 
-  useEffect(() => { mod?.syncMeaning(all); }, [mod, all]);
+  // Pełna lista tylko przy działającym silniku — przy wyłączonej funkcji edycja notatki nic tu nie kosztuje.
+  useEffect(() => { if (mod) mod.syncMeaning([...notes, ...archivedNotes]); }, [mod, notes, archivedNotes]);
   return null;
 }
