@@ -1,0 +1,137 @@
+import { describe, expect, it } from "vitest";
+import type { Folder, Note } from "@/lib/types/note";
+import { memoryFs } from "./dirFs";
+import { syncFolder, type FolderSyncStore } from "./run";
+
+const T = new Date(2026, 11, 12, 10, 0).getTime();
+const note = (over: Partial<Note>): Note => ({
+  id: "n1", title: "Zakupy", content: "Mleko", color: "default", pinned: false, archived: false, trashed: false, trashedAt: null,
+  labels: [], reminder: null, priority: "none", images: [], checklist: [], folderId: null, order: 0, createdAt: T, updatedAt: T, ...over,
+}) as Note;
+
+/** Atrapa magazynu: notatki w pamięci, zegar przesuwany ręcznie, historia wersji jako lista. */
+function fakeStore(initial: Note[], folders: Folder[] = []) {
+  let clock = T;
+  const notes = new Map(initial.map((n) => [n.id, n]));
+  const versions: { id: string; title: string; content: string }[] = [];
+  const editing = new Set<string>();
+  const store: FolderSyncStore = {
+    notes: () => [...notes.values()],
+    folders: () => folders,
+    propDefs: () => [],
+    patch: (id, u) => { const n = notes.get(id); if (n) notes.set(id, { ...n, ...u, updatedAt: (clock += 60_000) }); },
+    create: (n) => notes.set(n.id, n),
+    trash: (id) => store.patch(id, { trashed: true, trashedAt: clock }),
+    ensureFolder: (names) => {
+      if (!names.length) return null;
+      const name = names[names.length - 1];
+      const found = folders.find((f) => f.name.toLowerCase() === name.toLowerCase());
+      if (found) return found.id;
+      const f = { id: `f-${name}`, name, color: "default", emoji: null, parentId: null, order: 0, createdAt: clock, updatedAt: clock } as Folder;
+      folders.push(f);
+      return f.id;
+    },
+    saveVersion: (id, title, content) => versions.push({ id, title, content }),
+    isEditing: (id) => editing.has(id),
+  };
+  return { store, notes, versions, editing, bump: (id: string, u: Partial<Note>) => store.patch(id, u) };
+}
+
+let seq = 0;
+const ids = () => `id-${++seq}`;
+
+describe("syncFolder — przebieg na atrapie folderu", () => {
+  it("aplikacja → plik → zmiana na dysku → notatka → plik odświeżony → spokój", async () => {
+    const fs = memoryFs();
+    const s = fakeStore([note({})]);
+    expect((await syncFolder(fs, s.store, ids)).written).toBe(1);
+    expect(fs.files.get("Zakupy.md")).toContain("Mleko");
+
+    fs.files.set("Zakupy.md", fs.files.get("Zakupy.md")!.replace("Mleko", "Mleko i kawa"));
+    expect((await syncFolder(fs, s.store, ids)).imported).toBe(1);
+    expect(s.notes.get("n1")!.content).toBe("Mleko i kawa");
+
+    const third = await syncFolder(fs, s.store, ids);
+    expect(third).toMatchObject({ written: 1, imported: 0, conflicts: 0 });
+    expect(await syncFolder(fs, s.store, ids)).toMatchObject({ written: 0, imported: 0, removed: 0, created: 0 });
+  });
+
+  it("nowy plik w podkatalogu tworzy notatkę w nowym folderze i dostaje frontmatter w następnym przebiegu", async () => {
+    const fs = memoryFs({ "Budowa/Rury.md": "PEX 16 mm\n\n- [ ] kolano\n- [x] mufa" });
+    const s = fakeStore([]);
+    expect((await syncFolder(fs, s.store, ids)).created).toBe(1);
+    const created = [...s.notes.values()][0];
+    expect(created).toMatchObject({ title: "Rury", content: "PEX 16 mm", folderId: "f-Budowa" });
+    expect(created.checklist.map((c) => [c.text, c.checked])).toEqual([["kolano", false], ["mufa", true]]);
+    await syncFolder(fs, s.store, ids);
+    expect(fs.files.get("Budowa/Rury.md")).toContain('title: "Rury"');
+  });
+
+  it("konflikt zapisuje wersję z dysku w historii, a w pliku zostaje wersja z aplikacji", async () => {
+    const fs = memoryFs();
+    const s = fakeStore([note({})]);
+    await syncFolder(fs, s.store, ids);
+    fs.files.set("Zakupy.md", fs.files.get("Zakupy.md")!.replace("Mleko", "z dysku"));
+    s.bump("n1", { content: "z aplikacji" });
+    expect((await syncFolder(fs, s.store, ids)).conflicts).toBe(1);
+    expect(s.versions).toEqual([{ id: "n1", title: "Zakupy", content: "z dysku" }]);
+    expect(fs.files.get("Zakupy.md")).toContain("z aplikacji");
+    expect(s.notes.get("n1")!.content).toBe("z aplikacji");
+  });
+
+  it("zmiana z dysku czeka, dopóki notatka jest otwarta w edytorze", async () => {
+    const fs = memoryFs();
+    const s = fakeStore([note({})]);
+    await syncFolder(fs, s.store, ids);
+    fs.files.set("Zakupy.md", fs.files.get("Zakupy.md")!.replace("Mleko", "Ser"));
+    s.editing.add("n1");
+    expect((await syncFolder(fs, s.store, ids)).deferred).toBe(1);
+    expect(s.notes.get("n1")!.content).toBe("Mleko");
+    s.editing.delete("n1");
+    expect((await syncFolder(fs, s.store, ids)).imported).toBe(1);
+    expect(s.notes.get("n1")!.content).toBe("Ser");
+  });
+
+  it("plik usunięty na dysku przenosi notatkę do kosza, a jej plik nie wraca", async () => {
+    const fs = memoryFs();
+    const s = fakeStore([note({})]);
+    await syncFolder(fs, s.store, ids);
+    fs.files.delete("Zakupy.md");
+    expect((await syncFolder(fs, s.store, ids)).trashed).toBe(1);
+    expect(s.notes.get("n1")!.trashed).toBe(true);
+    await syncFolder(fs, s.store, ids);
+    expect(fs.files.has("Zakupy.md")).toBe(false);
+  });
+
+  it("zablokowany plik nie zatrzymuje reszty, a powtórka nie dubluje notatek z dysku (przegląd)", async () => {
+    const fs = memoryFs({ "Nowa.md": "z dysku", "Druga.md": "też z dysku" });
+    const realWrite = fs.write;
+    fs.write = async (path, text) => { if (path === "Nowa.md") throw new Error("plik zablokowany"); return realWrite(path, text); };
+    const s = fakeStore([note({})]);
+    const first = await syncFolder(fs, s.store, ids);
+    expect(first.failed).toBe(1);
+    expect(fs.files.get("Zakupy.md")).toContain("Mleko");
+    expect([...s.notes.values()].map((n) => n.title).sort()).toEqual(["Druga", "Zakupy"]);
+    fs.write = realWrite;
+    await syncFolder(fs, s.store, ids);
+    await syncFolder(fs, s.store, ids);
+    expect([...s.notes.values()].map((n) => n.title).sort()).toEqual(["Druga", "Nowa", "Zakupy"]);
+    expect([...fs.files.keys()].filter((k) => k.endsWith(".md")).sort()).toEqual(["Druga.md", "Nowa.md", "Zakupy.md"]);
+  });
+
+  it("utracony manifest: kolejny przebieg nie tworzy kopii plików ani notatek (przegląd)", async () => {
+    const fs = memoryFs();
+    const s = fakeStore([note({}), note({ id: "n2", title: "Rury" })]);
+    await syncFolder(fs, s.store, ids);
+    fs.files.delete(".notki/stan.json");
+    await syncFolder(fs, s.store, ids);
+    expect([...fs.files.keys()].filter((k) => k.endsWith(".md")).sort()).toEqual(["Rury.md", "Zakupy.md"]);
+    expect(s.notes.size).toBe(2);
+  });
+
+  it("notatka prywatna nigdy nie trafia na dysk", async () => {
+    const fs = memoryFs();
+    await syncFolder(fs, fakeStore([note({ id: "p", title: "PIN", content: "1234", locked: true })]).store, ids);
+    expect([...fs.files.keys()]).toEqual([".notki/stan.json"]);
+  });
+});

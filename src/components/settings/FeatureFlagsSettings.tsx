@@ -5,6 +5,7 @@ import { Section, ToggleRow } from "./SettingsShared";
 const FEATURE_COPY: Record<FeatureId, { label: string; desc: string }> = {
   cmEditor: { label: "Nowy edytor z podglądem", desc: "Formatowanie widać od razu, gdy piszesz. Treść zostaje ta sama." },
   labelOcr: { label: "Etykieta ze zdjęcia w Diecie", desc: "Kalorie i białko odczytane ze zdjęcia tabeli wartości odżywczych. Zawsze do poprawienia. Silnik rozpoznawania (kilka MB) pobiera się raz." },
+  folderSync: { label: "Folder z notatkami na dysku", desc: "Notatki jako pliki .md w wybranym folderze komputera, w obie strony — zmiany z Obsidiana czy Notatnika wracają do aplikacji. Ustawienia → Kopia i dane. Tylko Chrome i Edge na komputerze." },
   workTrials: { label: "Funkcje próbne w Pracy", desc: "We wpisie: spadek z poziomicy telefonu, odczyt tagu NFC i streszczenie AI. Spadek, kod i streszczenie zapisane już we wpisach zostają widoczne." },
 };
 

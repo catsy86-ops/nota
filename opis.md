@@ -400,6 +400,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Kopia zapasowa — podgląd przed przywróceniem (U3.2, 2026-11-27)
 - Dane — klucz wzorców budów `kaczy.study.sitePatterns.v1` (R4.4, 2026-11-24)
 - Dane — łańcuch kluczy skarbca w mapie `vault` i sekcja kopii `vaultRetired` (K2–K3 Skarbca krypto, 2026-11-28)
+- Dane — folder `.md` na dysku w obie strony (Faza 7, 2026-12-12)
 
 ### Powłoka, Ustawienia i telefon — [`docs/opis/powloka.md`](docs/opis/powloka.md)
 

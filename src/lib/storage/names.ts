@@ -213,6 +213,8 @@ export const DANE = {
   backupNudge: "kaczy.backupNudge",
   achievements: "kaczy.achievements.v1",
   backupFileHandle: "kaczy.backupFileHandle",
+  /** Faza 7: uchwyt folderu `.md` (IndexedDB, idb-keyval) — per urządzenie, poza kopią. */
+  folderSyncHandle: "kaczy.folderSyncHandle",
   backupFileLast: "kaczy.backupFileLast.v1",
   lastAutoExport: "kaczy.lastAutoExport",
   snapshotStatus: "kaczy.snapshot.status.v1",

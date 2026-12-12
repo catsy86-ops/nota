@@ -3,7 +3,7 @@ import { SiteStorageSettings } from "./SiteStorageSettings";
 import { yjsStore } from "@/lib/yjsStore";
 import { ignoreDocFormat, useDocFormatStatus } from "@/lib/docFormat";
 import { StudyUsageStats } from "./StudyUsageStats";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Download, ShieldCheck, ShieldAlert, FileCog, FileDown, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
@@ -21,6 +21,7 @@ import { ResetSectionButton, Section } from "./SettingsShared";
 import { LastImportUndo } from "./LastImportUndo";
 import { canShareBackupFile, exportNow, shareNow, type SkipConfirm } from "@/lib/backup/actions";
 import { UnusedFilesCleanup } from "./UnusedFilesCleanup";
+import { useFeatureFlags } from "@/lib/featureFlags";
 import { AboutPanel } from "@/components/AboutPanel";
 import { SecurityLogPanel } from "./SecurityLogPanel";
 import { ErrorLogPanel } from "./ErrorLogPanel";
@@ -300,8 +301,12 @@ async function handleDownloadReport() {
 }
 
 /** "Kopia i dane" tab: auto-backup, backup/today/week reminders, manual export/import. */
+// Faza 7: karta folderu z całą logiką synchronizacji ładuje się dopiero przy włączonej fladze.
+const FolderSyncSettings = lazy(() => import("./FolderSyncSettings").then((m) => ({ default: m.FolderSyncSettings })));
+
 export function BackupSettings() {
   const prefs = useViewPrefs();
+  const folderSyncOn = useFeatureFlags().folderSync;
   const [skipPrompt, setSkipPrompt] = useState<{ text: string; resolve: (ok: boolean) => void } | null>(null);
   const askSkip: SkipConfirm = (report) => new Promise<boolean>((resolve) => {
     setSkipPrompt({ text: describeSkippedAttachments(report) ?? "", resolve: (ok) => { setSkipPrompt(null); resolve(ok); } });
@@ -312,6 +317,7 @@ export function BackupSettings() {
       <StoragePersistenceStatus />
       <DailySnapshots />
       <BackupFileTarget />
+      {folderSyncOn && <Suspense fallback={null}><FolderSyncSettings /></Suspense>}
       <LastImportUndo />
       <UnusedFilesCleanup />
 

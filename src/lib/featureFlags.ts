@@ -10,6 +10,7 @@ export const FEATURE_IDS = [
   "cmEditor", // Faza 1: edytor CodeMirror 6 z podglądem na żywo
   "labelOcr", // Ćwiczenia C4.5: etykieta produktu ze zdjęcia (OCR) w Diecie
   "workTrials", // Praca R2.4: funkcje próbne we wpisie — poziomica, NFC, streszczenie AI
+  "folderSync", // Faza 7: folder `.md` na dysku w obie strony (Chrome, Edge na komputerze)
 ] as const;
 
 export type FeatureId = (typeof FEATURE_IDS)[number];
