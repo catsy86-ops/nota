@@ -44,7 +44,7 @@ const SIZES = [
 const FIXED_NOW = new Date("2026-10-14T12:00:00");
 const T = FIXED_NOW.getTime();
 
-async function prepare(page: Page, skin: string, theme: "light" | "dark", { seed = true } = {}) {
+async function prepare(page: Page, skin: string, theme: "light" | "dark", { seed = true, scheme }: { seed?: boolean; scheme?: "light" | "dark" } = {}) {
   await page.clock.setFixedTime(FIXED_NOW);
   // `seed: false` — pierwsze uruchomienie: bez notatek i bez odhaczonego przewodnika (nowyplan 0.2).
   if (seed) await seedNotes(page, [
@@ -52,11 +52,12 @@ async function prepare(page: Page, skin: string, theme: "light" | "dark", { seed
     { id: "vis-2", title: "Budowa", content: "Zamówić beton na poniedziałek", color: "sky", pinned: false, archived: false, labels: [], createdAt: T, updatedAt: T },
     { id: "vis-3", title: "Piwo", content: "Piątek po pracy", color: "peach", pinned: false, archived: false, labels: [], createdAt: T, updatedAt: T },
   ]);
-  await page.addInitScript(([s, t]) => {
+  await page.addInitScript(([s, t, sch]) => {
     localStorage.setItem("kaczy.skin.v1", JSON.stringify(s));
     localStorage.setItem("kaczy-theme", t);
     localStorage.setItem("kaczy.motion.v1", "reduced");
-  }, [skin, theme]);
+    if (sch) localStorage.setItem("kaczy.skinScheme.v1", JSON.stringify({ [s]: sch }));
+  }, [skin, theme, scheme] as const);
   // Zrzut `fullPage` w Chromium na chwilę zmienia okno na 1×1: `useIsMobile` widział wtedy telefon i zamykał
   // pasek boczny, a pod obciążeniem zrzut łapał go zwiniętego (Plan-nowy 1.2). Okno w tych testach jest stałe,
   // więc zapytania mediów zostają przy pierwszym odczycie (motyw i ruch ustawia `emulateMedia` przed `goto`).
@@ -154,6 +155,20 @@ for (const size of SIZES) {
         await settle(page);
         await shoot(page, `${view.name}-${size.name}-zeszyt-dark.png`);
       });
+    }
+
+    // W-2 (2026-12-12): style w pełni wspierane także w drugim schemacie. Zrzuty wyżej pokazują schemat, w którym
+    // styl powstał (`SKIN_SCHEME`: Plan, Neon i Hydraulika — ciemny; `kaczy-theme` steruje tylko Zeszytem),
+    // tu wybór jasnego z mapy `kaczy.skinScheme.v1`.
+    for (const skin of ["plan", "neon", "hydraulika"] as const) {
+      for (const view of VIEWS) {
+        test(`${view.name} — ${skin}-jasny @visual`, async ({ page }) => {
+          await prepare(page, skin, "light", { scheme: "light" });
+          await page.goto(view.path);
+          await settle(page);
+          await shoot(page, `${view.name}-${size.name}-${skin}-jasny.png`);
+        });
+      }
     }
 
     for (const look of EXTRA_LOOKS) {

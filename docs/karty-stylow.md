@@ -12,7 +12,7 @@ Wspólne dla wszystkich stylów, więc w tabeli ich nie ma:
 
 - **W pełni wspierane:** Zeszyt, Hydraulika, Plan, Neon. Nowe efekty, poprawki wyglądu i przeglądy (zrzuty @visual, axe, pomiar klatek) robimy najpierw dla nich, w obu schematach.
 - **Zamrożone:** Zorza, Miedź, Matryca, Odblask, Kafle, Tablica, Warstwice, Akwarela, Wiśnia, Głębia, Witraż. Zostają w aplikacji i w dotychczasowych testach (axe obejmuje wszystkie style), ale bez nowych efektów i bez nowych stylów. Błędy czytelności (kontrast, niewidoczny tekst) poprawiamy także w nich.
-- **Do zrobienia:** zrzuty @visual mają dziś każdy styl tylko w schemacie jasnym, a Plan i Neon powstały jako ciemne — wzorce ciemnych Planu, Neonu i Hydrauliki (`EXTRA_LOOKS` w `e2e/visual.spec.ts`) dołożyć przy najbliższym odświeżaniu wzorców (obejrzeć każdy PNG).
+- **Zrzuty:** każdy styl ma wzorce @visual w schemacie, w którym powstał (`SKIN_SCHEME`; `kaczy-theme` w `prepare` steruje tylko Zeszytem — wzorce „hydraulika-light” z `EXTRA_LOOKS` to w praktyce ciemna Hydraulika). Wspierane mają też drugi schemat: Zeszyt ciemny (`zeszyt-dark`) oraz jasne Plan, Neon i Hydraulika (`*-jasny`, 5 głównych widoków × 2 rozmiary, opcja `scheme` w `prepare`, 2026-12-12).
 
 ## Tabela
 

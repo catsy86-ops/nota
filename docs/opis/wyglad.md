@@ -1444,3 +1444,12 @@ W galerii nad miniaturami jest filtr „Wszystkie / Jasne / Ciemne / Ruchome”.
 - **Ograniczenia i pułapki.** Na bardzo wolnym urządzeniu, gdy przejście startuje dłużej niż 500 ms, animacja zostanie pominięta — wygląd i tak się zmieni.
 - **Testy.** `src/hooks/useTheme.test.ts` (`startGuardedTransition`: zwykłe, zawieszone, wyjątek); e2e `appearance-share`, `appearance-code`, `appearance-quick` na iphone-14 ×5 — 20/20; zestaw motywów (`skins`, `skin-*`, `theme-toggle-skin`, `custom-theme`, `night-skin`) — 77 zielonych.
 - **Commit.** zob. historię `src/hooks/useTheme.ts` (2026-12-12).
+
+## Style wspierane: drugi schemat w zrzutach (W-2, 2026-12-12)
+
+- **Co robi.** Decyzja właściciela: w pełni wspierane są Zeszyt, Hydraulika, Plan i Neon, pozostałe 11 stylów jest zamrożonych (bez nowych efektów). Wspierane style mają wzorce wyglądu w obu schematach.
+- **Gdzie jest.** `docs/karty-stylow.md` („Style wspierane i zamrożone”); `e2e/visual.spec.ts` — blok „W-2” i opcja `scheme` w `prepare` (zapis `kaczy.skinScheme.v1`).
+- **Jak działa.** Dotychczasowe zrzuty pokazywały każdy styl w schemacie, w którym powstał — `kaczy-theme` steruje tylko Zeszytem, a Plan, Neon i Hydraulika są natywnie ciemne. Nowy blok wybiera dla nich jasny schemat z mapy stylów: 5 głównych widoków × telefon i komputer × 3 style = 30 wzorców `*-jasny` (ok. 4 MB). Wszystkie obejrzane przed zapisaniem.
+- **Ograniczenia i pułapki.** Nazwy `*-hydraulika-light` z `EXTRA_LOOKS` są mylące — to ciemna Hydraulika (zostawione, żeby nie przepisywać ~30 wzorców). Zamrożone style nadal są w zrzutach (schemat natywny) i w axe (`e2e/a11y/shared.ts`).
+- **Testy.** `npm run test:visual` — 331 zrzutów (301 dawnych bez zmian + 30 nowych, dwa przebiegi stabilne).
+- **Commit.** zob. historię `e2e/visual.spec.ts` (2026-12-12).
