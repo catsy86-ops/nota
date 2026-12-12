@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 // Test sprawdza projekcję dokumentu przysłanego przez peera, więc buduje surowy Y.Doc.
-// eslint-disable-next-line no-restricted-imports
+// eslint-disable-next-line no-restricted-imports -- test buduje surowy Y.Doc przysłany przez peera
 import * as Y from "yjs";
 import { createYjsStore } from "./yjsStore";
 import { safeString, safeStringArray, safeEnum, safeNumber } from "./safeProjection";

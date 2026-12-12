@@ -83,7 +83,7 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
     const next = new URLSearchParams(searchParams);
     next.delete(SETTINGS_PARAM);
     setSearchParams(next, { replace: true });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- tylko zmiana adresu; `onOpenChange` i `setSearchParams` nie mają wyzwalać efektu ponownie
   }, [searchParams]);
 
   // A QR code from another device links here as ?pair=<code> — jump straight
@@ -101,7 +101,7 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
     next.delete("pair");
     setSearchParams(next, { replace: true });
     clearPairFromLocation();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- tylko zmiana adresu; `onOpenChange` i `setSearchParams` nie mają wyzwalać efektu ponownie
   }, [searchParams]);
 
   return (

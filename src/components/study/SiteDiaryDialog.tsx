@@ -42,7 +42,7 @@ export function SiteDiaryDialog({ site, journal, open, onOpenChange }: {
   const [busy, setBusy] = useState(false);
   const range = { from: from || first, to: to || last };
   const bad = range.from > range.to;
-  const preview = useMemo(() => buildSiteDiary(journal, site, range), [journal, site, range.from, range.to]); // eslint-disable-line react-hooks/exhaustive-deps
+  const preview = useMemo(() => buildSiteDiary(journal, site, range), [journal, site, range.from, range.to]); // eslint-disable-line react-hooks/exhaustive-deps -- `range` to nowy obiekt przy każdym renderze — zależność od jego pól
 
   const entryCount = preview.days.reduce((n, d) => n + d.entries.length, 0);
 

@@ -95,7 +95,7 @@ let securityEvents: SecurityEvent[] | null = null;
 /** Jedna linia, bez znaków sterujących, przycięta; adresy http(s) sprowadzone do `schemat://host`. */
 export function sanitizeDetail(text: string): string {
   const noUrlPaths = text.replace(/\b([a-z][a-z0-9+.-]*:\/\/[^\s/?#]+)[^\s]*/gi, "$1");
-  // eslint-disable-next-line no-control-regex
+  // eslint-disable-next-line no-control-regex -- znaki sterujące są celem usunięcia
   return noUrlPaths.replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, SECURITY_DETAIL_MAX);
 }
 

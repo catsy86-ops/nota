@@ -61,7 +61,7 @@ export function formatFileSize(bytes: number): string {
 export function sanitizeFileName(raw: string, fallback = "plik"): string {
   // Tylko ostatni segment: katalogi z podanej ścieżki nie mają tu czego szukać.
   let s = (raw ?? "").normalize("NFC").split(/[\\/]/).pop() ?? "";
-  // eslint-disable-next-line no-control-regex
+  // eslint-disable-next-line no-control-regex -- znaki sterujące są celem usunięcia
   s = s.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, "");
   s = s.replace(/[\\/:*?"<>|]+/g, "_");
   s = s.replace(/\s+/g, " ").trim();

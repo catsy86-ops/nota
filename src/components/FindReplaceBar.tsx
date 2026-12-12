@@ -32,7 +32,7 @@ export function FindReplaceBar({ value, onChange, textareaRef, onClose }: FindRe
     if (sel && !sel.includes("\n")) setQuery(sel);
     findRef.current?.focus();
     findRef.current?.select();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- tylko przy otwarciu paska: zaznaczenie z edytora i fokus raz
   }, []);
 
   const matches = useMemo(() => findMatches(value, query, { caseSensitive: matchCase }), [value, query, matchCase]);

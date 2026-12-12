@@ -209,7 +209,7 @@ Wg zasady 2 kolejność wynika z tabeli częstych zmian i wagi pliku: `privateNo
 | Q-2 | **Zrobione 2026-12-11** (`e2e/a11y/` plik na widok, `e2e-full` z `--shard` 1–4/4; czas w CI do potwierdzenia). Podzielić `a11y.spec.ts` (18,6 min) na pliki per dział, w CI podział pełnego e2e na części (`--shard`) | Pełne e2e 1,3 h zniechęca do uruchamiania | `e2e/a11y.spec.ts`, `.github/workflows/ci.yml` | [K] | M | P2 |
 | Q-3 | **Zrobione 2026-12-10** (wynik w `docs/model-zagrozen.md` §7; naprawione zadanie `secrets` w CI). Przegląd roczny bezpieczeństwa wcześniej, po zmianach Skarbca K6–K8: `npm audit` aplikacji i serwerów, gitleaks, strażnik ujść HTML, CSP, parametry kryptografii wg OWASP; lista w `docs/model-zagrozen.md` §7 | Ostatni przegląd 2026-11-25, od tamtej pory zmieniło się szyfrowanie plików | `docs/model-zagrozen.md` | [K] | M | P1 |
 | Q-4 | Stryker po każdej zmianie kodu pieniędzy (G-1, P-3) zamiast raz na kwartał | Wynik mutacyjny trzyma się tylko z regularnym biegiem | `stryker.config.json` | [K] | S | P2 |
-| Q-5 | Przegląd 80 `eslint-disable`: każdy z powodem, zbędne usunąć | Reguły React Compilera mają działać, nie być wyłączane | `src/` | [K] | S | P3 |
+| Q-5 | ✅ 2026-12-12: żadna dyrektywa nie jest zbędna (`--report-unused-disable-directives` czyste); 19 bez uzasadnienia dostało `-- powód`, reszta ma powód w komentarzu nad. Przegląd 80 `eslint-disable`: każdy z powodem, zbędne usunąć | Reguły React Compilera mają działać, nie być wyłączane | `src/` | [K] | S | P3 |
 
 ### 4.12 Prośby właściciela z 2026-12-10 (Notatki)
 

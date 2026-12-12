@@ -1056,3 +1056,11 @@ Sterta z notatkami 29,4 MB, po przejściu wszystkich działów 35,2 MB.
 - **Gdzie.** `src/lib/yjs/fileRefs.test.ts` (`referencedImages`, `syncableRefs`, `referencedAttachments`, `noteFileRefs`: Kosz, plik w dwóch notatkach, załącznik ponad `ATTACHMENT_SYNC_MAX_BYTES` używany, ale niewysyłany, zdjęcia dziennika z tego samego `Y.Doc`, usunięcie notatki); `src/lib/fileCleanup.test.ts` (`gcInputs`, `scanUnusedFiles`, `removeUnusedFiles`: karencja `GC_GRACE_MS`, używany plik zostaje, ręczne sprzątanie bez bezpiecznika); `src/pages/indexHooks.test.ts` (`useSidebarOpen`, `useShiftsUndo`), `src/pages/indexViews.test.ts` (`VIEW_ORDER` = każdy `View` raz). Migracja `data.ts` miała już pełne pokrycie (`data.test.ts`) — tylko odhaczona.
 - **Pułapki.** `imageStore.putBlob` w jsdom nie działa (`Blob.arrayBuffer`) — w testach `putBytes`. Czas karencji przez `vi.useFakeTimers({ toFake: ["Date"] })` — podmieniona tylko data, timery zostają prawdziwe dla IndexedDB w testach.
 - **Commit.** `698abbf4` (2026-12-09).
+
+## Przegląd `eslint-disable` (Q-5, 2026-12-12)
+
+- **Co robi.** Nic dla użytkownika: każde wyłączenie reguły ESLint w `src/` ma zapisany powód.
+- **Gdzie jest.** 80 dyrektyw: 37 `react-hooks/exhaustive-deps`, 32 `react-hooks/set-state-in-effect`, 7 `no-control-regex`, 3 `react-hooks/purity`, 1 `no-restricted-imports` (test `remoteProjection.test.ts` buduje surowy `Y.Doc`).
+- **Jak działa.** `npx eslint src --report-unused-disable-directives-severity error` nie zgłasza żadnej zbędnej dyrektywy, więc nic nie usunięto. 19 dyrektyw bez uzasadnienia dostało opis po `--` (składnia ESLint); pozostałe mają powód w komentarzu linię wyżej. Typowe powody: zależność od klucza zamiast obiektu tworzonego przy każdym renderze (`todayKey`, `range.from/to`, klucz zestawu plików), efekt tylko przy otwarciu albo na sygnał, wymuszenie przeliczenia przez licznik (`searchVersion`, `boundaryTick`), znaki sterujące jako cel usunięcia w wyrażeniu regularnym.
+- **Ograniczenia.** Bez wtyczki wymuszającej opis (`eslint-comments/require-description`) nowa dyrektywa bez powodu przejdzie lint — pilnuje tego przegląd. 21 ostrzeżeń `exhaustive-deps` bez dyrektywy zostaje (ostrzeżenia, nie błędy).
+- **Testy.** Lint i `npm run typecheck`.

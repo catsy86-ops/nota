@@ -19,7 +19,7 @@ export const SHARE_CLEANUP_MS = 60_000;
 
 /** Nazwa pliku bez ukośników i znaków sterujących (trafia do ścieżki w katalogu aplikacji). */
 export function safeFileName(name: string): string {
-  // eslint-disable-next-line no-control-regex
+  // eslint-disable-next-line no-control-regex -- znaki sterujące są celem usunięcia
   const clean = name.replace(/[\u0000-\u001f\u007f/\\:*?"<>|]+/g, "_").replace(/^\.+/, "").trim().slice(0, 120);
   return clean || "plik";
 }

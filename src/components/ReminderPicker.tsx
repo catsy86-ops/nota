@@ -151,7 +151,7 @@ export function ReminderPicker({ reminder, reminderRepeat, reminderRule, reminde
     if (!openSignal || openSignal === seenSignal.current) return;
     seenSignal.current = openSignal;
     openChange(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- tylko nowy sygnał otwarcia; `openChange` od rodzica zmienia tożsamość przy każdym renderze
   }, [openSignal]);
 
   function handleQuickParsed(parsed: Date) {

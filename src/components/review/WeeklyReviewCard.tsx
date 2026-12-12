@@ -185,7 +185,7 @@ export function WeeklyReviewCard(a: WeeklyReviewActions) {
   // Ostatnia pozycja załatwiona ręcznie: przegląd domknięty sam.
   useEffect(() => {
     if (cycle && review.total === 0 && peak > 0) finish(true, "Przegląd tygodnia domknięty — czysto");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- domknięcie tylko przy zmianie liczby pozycji; `peak` i `finish` czytane w chwili zmiany
   }, [cycle, review.total]);
 
   // Karta znika po domknięciu, ale dialog „po kolei” musi dokończyć podsumowanie.

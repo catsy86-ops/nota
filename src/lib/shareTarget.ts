@@ -21,7 +21,7 @@ interface SharedNote {
   content: string;
 }
 
-// eslint-disable-next-line no-control-regex
+// eslint-disable-next-line no-control-regex -- znaki sterujące są celem usunięcia
 const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
 
 function clean(value: string | null, max: number, singleLine = false): string {

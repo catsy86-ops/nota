@@ -9,7 +9,7 @@ export const QUOTE_NOTES_MAX = 500;
 /** Uwagi: wiele linii dozwolone, znaki sterujące (poza nową linią) i przełączniki kierunku tekstu wycięte. */
 export function cleanNotes(v: unknown): string {
   if (typeof v !== "string") return "";
-  // eslint-disable-next-line no-control-regex
+  // eslint-disable-next-line no-control-regex -- znaki sterujące są celem usunięcia
   const t = v.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000B-\u001F\u007F-\u009F‎‏‪-‮⁦-⁩]/g, " ");
   return t.split("\n").map((l) => l.replace(/[ \t]+/g, " ").trim()).join("\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, QUOTE_NOTES_MAX);
 }

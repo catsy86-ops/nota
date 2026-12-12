@@ -28,7 +28,7 @@ export function SiteStorageLine({ site, journal }: { site: SiteInfo; journal: Jo
     let alive = true;
     void measure(siteStorageRefs(journal, site), imageSize).then((n) => { if (alive) setBytes(n); });
     return () => { alive = false; };
-  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps -- `key` streszcza zestaw plików budowy; dziennik zmienia się częściej niż on
   if (refs.size === 0) return null;
   const status = storageStatus(daysSinceBackup(), persisted);
   return (

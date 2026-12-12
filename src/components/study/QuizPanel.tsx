@@ -188,7 +188,7 @@ export function QuizPanel({ scope = { kind: "all" }, onScopeChange }: { scope?: 
   }, [picked]);
   useEffect(() => {
     if (index > 0 && picked === null) questionRef.current?.focus();
-  }, [index]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [index]); // eslint-disable-line react-hooks/exhaustive-deps -- fokus tylko przy przejściu do następnego pytania, nie przy wyborze odpowiedzi
 
   if (examDone && round) {
     const weak = weakTopicsOf(examDone.byTopic);

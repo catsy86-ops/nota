@@ -10,7 +10,7 @@
 
 const ALLOWED_SCHEMES = new Set(["http:", "https:", "mailto:", "tel:"]);
 
-// eslint-disable-next-line no-control-regex
+// eslint-disable-next-line no-control-regex -- znaki sterujące są celem usunięcia
 const IGNORED_BY_URL_PARSER = /[\u0000-\u0020\u007f-\u009f\u200b-\u200f\u2028\u2029\ufeff]/g;
 
 export function isSafeHref(raw: string): boolean {

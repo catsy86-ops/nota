@@ -284,7 +284,7 @@ function StudyScreen() {
     window.history.replaceState(window.history.state, "", window.location.pathname + (rest ? `?${rest}` : ""));
     // eslint-disable-next-line react-hooks/set-state-in-effect -- żądanie z adresu albo z innego modułu; zmiana zakładki zapisuje wybór (localStorage), więc nie w renderze
     if (TOPICS.some((t) => t.id === topic)) practice(topic);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- jednorazowo przy montażu: żądanie z adresu
   // „Powtórz” z karty na stronie „Dziś” (`/praca?powtorka=1`): od razu quiz „Na dziś”.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);

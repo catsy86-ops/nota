@@ -35,7 +35,7 @@ export function SiteTimePanel({ site, today, monthLabel, monthDays }: {
     if (live === null) return;
     const id = window.setInterval(() => setNow(Date.now()), 30_000);
     return () => window.clearInterval(id);
-  }, [live === null]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [live === null]); // eslint-disable-line react-hooks/exhaustive-deps -- zegar startuje i staje tylko przy przejściu licznika między „trwa” a „stoi”
 
   const sum = monthHours(monthDays, site.rate);
   if (live === null && monthDays.length === 0 && !site.rate) return null;

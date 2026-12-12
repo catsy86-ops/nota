@@ -30,7 +30,7 @@ interface UpcomingDaysProps {
 export function UpcomingDays({ notes, titleOf, shiftOf, studyOf, onSelectDay }: UpcomingDaysProps) {
   const today = startOfDay(new Date());
   const todayKey = dayKey(today);
-  const days = useMemo(() => [today, addDays(today, 1)], [todayKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const days = useMemo(() => [today, addDays(today, 1)], [todayKey]); // eslint-disable-line react-hooks/exhaustive-deps -- `today` to nowy obiekt przy każdym renderze; dni liczone od nowa tylko przy zmianie daty
   const byDay = useMemo(() => {
     const start = days[0].getTime();
     const end = addDays(days[1], 1).getTime() - 1;
