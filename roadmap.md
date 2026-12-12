@@ -1,6 +1,6 @@
 # Roadmap
 
-> Stan na 2026-12-09. Tylko to, co nadal otwarte, i decyzje, które dalej obowiązują.
+> Stan na 2026-12-12. Tylko to, co nadal otwarte, i decyzje, które dalej obowiązują.
 > **Opis działających funkcji:** `opis.md` i `docs/opis/`. **Historia audytów i decyzji od 2026-09-22:**
 > `docs-zrobione/roadmap-historia-2026-09-22-do-2026-12-09.md`. **Zrobione plany:** `docs-zrobione/README.md`.
 
@@ -8,10 +8,10 @@
 
 | Plan | Co otwarte |
 |---|---|
-| `docs/plan-ostateczny-2026-12-09.md` | **Plan nadrzędny:** dopracowanie dział po dziale, Fale 0–4. Zbiera otwarte punkty planów poniżej. Realizacja nie zaczęta. |
+| `docs/plan-ostateczny-2026-12-09.md` | **Plan nadrzędny:** Fale 0, 2 i 3 zamknięte, cały kod bez telefonu i decyzji zrobiony (2026-12-12). Zostaje Fala 1 (telefon) i Fala 4 (pomiary, decyzje). |
 | `docs/plan-praca-2026-12-08.md` | Telefon: P3.2 i próba w rękawicach (P1.6 zmierzone w emulacji). |
 | `docs/plan-powiadomienia-2026-12-04.md` | Telefon: A1. Po decyzji SE-1: tor B (B2–B4). |
-| `docs/plan-apk-2026-12-04.md` | Instalacja APK `notki-2255` i próba wg §5 i §5a, ikona aplikacji, zamknięcie §7. |
+| `docs/plan-apk-2026-12-04.md` | Część §5/§5a sprawdzona na emulatorze (2026-12-12, APK `notki-2360-466c0316`, nowy klucz). Zostaje telefon: bateria producenta, Health Connect, aparat, Skarbiec/passkey, ikona, 5a.2 i 5a.4–5a.12; zamknięcie §7. |
 | `docs/plan-ksef-etap2.md` | Cały Etap 2 — czeka na token testowy KSeF i decyzje D-K3, D-K4. |
 | `docs/plan-praca-w-pracy-2026-12-06.md` | W0.3: tydzień liczników u właściciela, potem drugi przegląd kolejności ekranu Budowa. |
 | `docs/plan-co-zostalo-2026-12-02.md` | Zbiorczy spis rzeczy poza kodem (telefon, decyzje). |
