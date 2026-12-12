@@ -60,8 +60,11 @@ try {
   }
   Push-Location android
   try {
-    cmd /c ".\gradlew.bat assembleRelease"
-    if ($LASTEXITCODE) { throw "gradlew assembleRelease zakończył się kodem $LASTEXITCODE" }
+    # Pełny wynik Gradle'a także do pliku — przy błędzie przyczyna jest wyżej niż ostatnie linie konsoli.
+    # --no-daemon: demon dziedziczyłby potok Tee-Object i skrypt czekałby bez końca.
+    $log = Join-Path $env:TEMP "notki-apk-gradle.log"
+    cmd /c ".\gradlew.bat assembleRelease --no-daemon --console=plain 2>&1" | Tee-Object -FilePath $log
+    if ($LASTEXITCODE) { throw "gradlew assembleRelease zakończył się kodem $LASTEXITCODE (pełny wynik: $log)" }
   } finally { Pop-Location }
 
   $apk = "android\app\build\outputs\apk\release\app-release.apk"
