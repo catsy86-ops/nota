@@ -82,6 +82,10 @@ describe("wzorce wydań (DA-1)", () => {
     expect((await restoreFullBackup(backup, ALL)).failed).toEqual([]);
     // Wszystko ze wzorca jest w ponownym eksporcie; nowsza wersja może dopisać pola domyślne (np. `order` typu
     // zmiany w Grafiku) — to normalizacja, nie strata.
-    expect(stable(await buildFullBackup())).toMatchObject(stable(raw));
+    // Spis sekcji (`sections`) też może urosnąć (np. „Kanwy”, Faza 8) — wszystkie dawne sekcje muszą w nim zostać.
+    const { sections: nowSections, ...now } = stable(await buildFullBackup());
+    const { sections: oldSections, ...old } = stable(raw);
+    expect(now).toMatchObject(old);
+    expect(nowSections).toEqual(expect.arrayContaining((oldSections as unknown[]) ?? []));
   });
 });

@@ -53,7 +53,9 @@ export class ErrorBoundary extends Component<Props, State> {
         req.onerror = () => resolve();
         req.onblocked = () => resolve();
       });
-    Promise.all([deleteDb("kaczy-yjs-v1"), deleteDb("keyval-store"), deleteDb("kaczy-images-v1"), deleteDb("kaczy-note-index-v1"), deleteDb("kaczy-push-keys")])
+    Promise.all([deleteDb("kaczy-yjs-v1"), deleteDb("keyval-store"), deleteDb("kaczy-images-v1"), deleteDb("kaczy-note-index-v1"), deleteDb("kaczy-push-keys"), deleteDb("notki-ai-embeddings-v1"),
+      // Faza 9: model (~150 MB) w Cache Storage — nazwy zaczynają się od `notki-ai-`.
+      typeof caches === "undefined" ? Promise.resolve() : caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith("notki-ai-")).map((k) => caches.delete(k)))).then(() => undefined)])
       .catch(() => { /* ignore */ })
       .finally(() => window.location.reload());
   };

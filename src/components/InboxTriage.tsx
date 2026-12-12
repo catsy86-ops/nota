@@ -1,5 +1,5 @@
 import { cardVariant } from "@/components/ui/card";
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { Archive, Bell, Clock, PencilLine, Plus, RotateCcw, Trash } from "lucide-react";
 import { m } from "framer-motion";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -16,6 +16,10 @@ import { cn } from "@/lib/utils";
 import { tween } from "@/lib/motion";
 import { useImageUrl } from "@/hooks/useImageUrl";
 import { SortedStamp } from "@/components/SortedStamp";
+import { useFeatureFlags } from "@/lib/featureFlags";
+
+// Faza 9: podpowiedź folderu i etykiety z podobnych notatek — tylko przy fladze `meaningSearch`.
+const TriageSuggest = lazy(() => import("@/components/TriageSuggest"));
 
 interface InboxTriageProps {
   open: boolean;
@@ -65,6 +69,7 @@ interface UndoStep {
  */
 export function InboxTriage({ open, onOpenChange, onOpenNote }: InboxTriageProps) {
   const { notes, folders, allLabels, updateNote, archiveNote, unarchiveNote, trashNote, restoreFromTrash, addFolder, addLabel: createLabel } = useNotesContext();
+  const meaningOn = useFeatureFlags().meaningSearch;
   // Kolejka zamrożona przy otwarciu: akcja usuwa notatkę z Skrzynki, ale nie zmienia listy pod spodem.
   const [queue, setQueue] = useState<Note[]>([]);
   const [index, setIndex] = useState(0);
@@ -262,6 +267,11 @@ export function InboxTriage({ open, onOpenChange, onOpenNote }: InboxTriageProps
             {coarse && <p className="ui-hint -mt-2">Przesuń w lewo: archiwizuj. W prawo: zostaw.</p>}
 
             <div className="space-y-2">
+              {meaningOn && (
+                <Suspense fallback={null}>
+                  <TriageSuggest key={current.id} note={current} onFolder={assignFolder} onLabel={tagLabel} />
+                </Suspense>
+              )}
               <input
                 type="text"
                 value={query}

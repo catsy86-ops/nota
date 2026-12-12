@@ -1,0 +1,235 @@
+import type { Note } from "@/lib/types/note";
+import { MODEL_TAG } from "@/lib/ai/model";
+import { notePassages, queryText, type NotePassages } from "@/lib/ai/passages";
+import { confidentHits, type Scored } from "@/lib/ai/vectors";
+import { createRpcClient, workerTransport, type RpcClient, type RpcTransport } from "@/workers/rpc";
+import type { EmbedHandlers } from "@/workers/embedHandlers";
+
+/**
+ * Faza 9: silnik znaczeniowy po stronie strony. Trzyma odciski notatek w indeksie Workera, w wolnych chwilach
+ * (`requestIdleCallback`) wysyła zmienione notatki małymi porcjami i odpowiada na zapytania z pamięci podręcznej
+ * (wynik dochodzi asynchronicznie — `version`/`subscribe` przeliczają widok, jak w `noteSearchEngine.ts`).
+ * Ładowany leniwie, tylko przy włączonej fladze i pobranym modelu.
+ */
+
+export type MeaningPhase = "off" | "loading" | "indexing" | "ready" | "error";
+
+export interface MeaningStatus {
+  phase: MeaningPhase;
+  /** Notatek w indeksie / wszystkich do zindeksowania. */
+  done: number;
+  total: number;
+  /** Średni czas osadzenia jednego fragmentu (ms) z pierwszych porcji — miara „słabego telefonu”. */
+  msPerPassage: number | null;
+  error?: string;
+}
+
+/** Powyżej tego czasu na fragment Ustawienia proponują wyłączenie (indeks 1000 notatek liczyłby się godzinami). */
+export const SLOW_MS_PER_PASSAGE = 1500;
+/** Notatek w jednej porcji do Workera: zapytanie czeka najwyżej na jedną porcję. */
+const BATCH_NOTES = 4;
+const QUERY_K = 20;
+const QUERY_CACHE = 40;
+
+let client: RpcClient<EmbedHandlers> | null = null;
+let openTransport: () => RpcTransport = () =>
+  workerTransport(new Worker(new URL("../../workers/embed.worker.ts", import.meta.url), { type: "module" }));
+
+let status: MeaningStatus = { phase: "off", done: 0, total: 0, msPerPassage: null };
+let version = 0;
+const listeners = new Set<() => void>();
+const emit = () => { version++; listeners.forEach((l) => l()); };
+/** Osobno: wyszukiwarka przelicza listę tylko po nowym wyniku zapytania, nie po każdej porcji indeksu. */
+const queryListeners = new Set<() => void>();
+const emitQuery = () => queryListeners.forEach((l) => l());
+/** Numer uruchomienia: wyniki z poprzedniego (po `stopMeaning`) są ignorowane. */
+let epoch = 0;
+const setStatus = (s: Partial<MeaningStatus>) => { status = { ...status, ...s }; emit(); };
+
+/** id → odcisk tego, co jest w indeksie Workera. */
+const known = new Map<string, string>();
+/** Notatki do osadzenia (id → fragmenty), w kolejności od ostatnio zmienionych. */
+let queue: NotePassages[] = [];
+let wanted = new Map<string, NotePassages>();
+const passCache = new WeakMap<Note, NotePassages | null>();
+let started = false;
+/** Model wczytany i odciski znane — dopiero wtedy liczymy różnice i kolejkę. */
+let live = false;
+let pumping = false;
+let samples: number[] = [];
+
+const queries = new Map<string, Scored[]>();
+const pendingQueries = new Set<string>();
+
+function rpc(): RpcClient<EmbedHandlers> {
+  // Bez zamykania przy bezczynności: model to ~120 MB do wczytania od nowa. Zamyka go `stopMeaning`.
+  client ??= createRpcClient<EmbedHandlers>(openTransport);
+  return client;
+}
+
+/** Podmiana transportu w testach (para kanałów z `serveRpc`). */
+export function setEmbedTransport(open: () => RpcTransport): void {
+  client?.dispose();
+  client = null;
+  openTransport = open;
+}
+
+export function meaningStatus(): MeaningStatus { return status; }
+export function meaningVersion(): number { return version; }
+export function subscribeMeaning(cb: () => void): () => void {
+  listeners.add(cb);
+  return () => { listeners.delete(cb); };
+}
+/** Dla wyszukiwarki (`setMeaningRanker`): powiadomienie tylko o nowym wyniku zapytania. */
+export function subscribeMeaningQueries(cb: () => void): () => void {
+  queryListeners.add(cb);
+  return () => { queryListeners.delete(cb); };
+}
+
+function idle(fn: () => void): void {
+  if (typeof window !== "undefined" && typeof window.requestIdleCallback === "function") window.requestIdleCallback(fn, { timeout: 2000 });
+  else setTimeout(fn, 0);
+}
+
+function passagesOf(n: Note): NotePassages | null {
+  let p = passCache.get(n);
+  if (p === undefined) { p = notePassages(n, MODEL_TAG); passCache.set(n, p); }
+  return p;
+}
+
+/** Wczytuje model w Workerze. Rzuca, gdy modelu nie ma albo się nie uruchomi. */
+export async function startMeaning(): Promise<void> {
+  if (started) return;
+  started = true;
+  const my = ++epoch;
+  setStatus({ phase: "loading", error: undefined });
+  try {
+    const { fps } = await rpc().call("init");
+    if (my !== epoch) return;
+    known.clear();
+    for (const [id, fp] of fps) known.set(id, fp);
+    if (!started) return;
+    live = true;
+    reconcile();
+  } catch (e) {
+    if (my !== epoch) return;
+    started = false;
+    setStatus({ phase: "error", error: e instanceof Error ? e.message : String(e) });
+    throw e;
+  }
+}
+
+export function stopMeaning(): void {
+  epoch++;
+  started = false;
+  live = false;
+  client?.dispose();
+  client = null;
+  queue = [];
+  known.clear();
+  queries.clear();
+  pendingQueries.clear();
+  samples = [];
+  setStatus({ phase: "off", done: 0, total: 0, msPerPassage: null, error: undefined });
+}
+
+/**
+ * Doprowadza indeks do stanu `notes`: notatki prywatne i z kosza wypadają, zmienione trafiają do kolejki.
+ * Usunięcia idą od razu (prywatność), osadzanie — w wolnych chwilach.
+ */
+export function syncMeaning(notes: readonly Note[]): void {
+  const next = new Map<string, NotePassages>();
+  const order = [...notes].sort((a, b) => b.updatedAt - a.updatedAt);
+  for (const n of order) {
+    const p = passagesOf(n);
+    if (p) next.set(n.id, p);
+  }
+  wanted = next;
+  if (live) reconcile();
+}
+
+function reconcile(): void {
+  const next = wanted;
+  const removes = [...known.keys()].filter((id) => !next.has(id));
+  if (removes.length) {
+    for (const id of removes) known.delete(id);
+    queries.clear();
+    void rpc().call("remove", removes).catch(() => undefined);
+  }
+  queue = [...next.values()].filter((p) => known.get(p.id) !== p.fp);
+  setStatus({ total: next.size, done: next.size - queue.length, phase: queue.length ? "indexing" : "ready" });
+  void pump();
+}
+
+async function pump(): Promise<void> {
+  if (pumping || !live) return;
+  pumping = true;
+  const my = epoch;
+  try {
+    while (live && queue.length) {
+      await new Promise<void>((r) => idle(r));
+      const batch = queue.splice(0, BATCH_NOTES).filter((p) => wanted.get(p.id)?.fp === p.fp && known.get(p.id) !== p.fp);
+      if (!batch.length) continue;
+      const ms = await rpc().call("index", batch);
+      if (my !== epoch) return;
+      // Notatka mogła w międzyczasie zniknąć albo stać się prywatna — wtedy od razu z indeksu.
+      const gone = batch.filter((p) => !wanted.has(p.id)).map((p) => p.id);
+      for (const p of batch) known.set(p.id, p.fp);
+      if (gone.length) { for (const id of gone) known.delete(id); await rpc().call("remove", gone); }
+      const count = batch.reduce((s, p) => s + p.passages.length, 0);
+      if (samples.length < 5) samples.push(ms / count);
+      // Pamięć zapytań czyścimy po zakończeniu indeksu, nie po każdej porcji (pisane zapytanie nie liczy się od nowa).
+      if (!queue.length) queries.clear();
+      setStatus({
+        done: Math.min(status.total, status.done + batch.length),
+        msPerPassage: Math.round(samples.reduce((a, b) => a + b, 0) / samples.length),
+        phase: queue.length ? "indexing" : "ready",
+      });
+    }
+  } catch (e) {
+    if (my === epoch) setStatus({ phase: "error", error: e instanceof Error ? e.message : String(e) });
+  } finally {
+    pumping = false;
+  }
+}
+
+/**
+ * Ranking znaczeniowy dla wyszukiwarki: z pamięci, gdy jest; inaczej `null` i zapytanie w tle (`subscribe`
+ * da znać o wyniku). Zwraca tylko pewne trafienia (`confidentHits`).
+ */
+export function lookupMeaning(text: string): string[] | null {
+  const q = text.trim().toLowerCase();
+  if (!live || q.length < 3) return null;
+  const hit = queries.get(q);
+  if (hit) return confidentHits(hit).map((h) => h.id);
+  if (!pendingQueries.has(q)) {
+    pendingQueries.add(q);
+    const my = epoch;
+    rpc().call("query", queryText(q), QUERY_K).then(
+      (res) => {
+        pendingQueries.delete(q);
+        if (my !== epoch) return;
+        if (queries.size >= QUERY_CACHE) queries.delete(queries.keys().next().value!);
+        queries.set(q, res.filter((r) => wanted.has(r.id)));
+        emitQuery();
+      },
+      () => { pendingQueries.delete(q); },
+    );
+  }
+  return null;
+}
+
+/** Notatki podobne do danej (z punktacją), bez niej samej i bez notatek spoza bieżącego zestawu. */
+export async function similarNotes(id: string, k = 6): Promise<Scored[]> {
+  if (!live) return [];
+  const res = await rpc().call("similar", id, k + 4);
+  return res.filter((r) => wanted.has(r.id)).slice(0, k);
+}
+
+/** Najbliższe notatki dla dowolnego tekstu (Skrzynka: podpowiedź etykiety i folderu). */
+export async function nearestForText(text: string, k = 8): Promise<Scored[]> {
+  if (!live || !text.trim()) return [];
+  const res = await rpc().call("query", `passage: ${text.trim()}`, k + 4);
+  return res.filter((r) => wanted.has(r.id)).slice(0, k);
+}
+

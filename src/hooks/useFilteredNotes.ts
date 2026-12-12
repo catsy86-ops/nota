@@ -60,7 +60,7 @@ function filterNotes(list: Note[], source: Note[], { view, activeLabel, activeFo
     filtered = filtered.filter((n) => n.folderId && folderIds.has(n.folderId));
   }
   if (search) {
-    filtered = searchNotes(filtered, search, { folders, propDefs }, source);
+    filtered = searchNotes(filtered, search, { folders, propDefs, meaning: true }, source);
   }
   return filtered;
 }

@@ -11,7 +11,9 @@ const sources = [
 
 describe("indeks Ustawień w palecie", () => {
   it.each(SETTINGS_INDEX.map((e) => e.title))("sekcja „%s” nadal istnieje w kodzie Ustawień", (title) => {
-    expect(sources).toContain(`title="${title}"`);
+    // Tytuł wprost albo jako jedna z gałęzi wyrażenia (np. inny tytuł w APK: `title={native ? "…" : "…"}`).
+    const esc = title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    expect(sources).toMatch(new RegExp(`title=(?:"${esc}"|\\{[^}]*"${esc}"[^}]*\\})`));
   });
 
   it("szuka bez polskich znaków i po słowach zastępczych", () => {

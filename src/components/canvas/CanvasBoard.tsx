@@ -254,7 +254,7 @@ export function CanvasBoard({ canvasId, notes, onOpenNote }: { canvasId: string;
         role="application"
         aria-label="Kanwa. Strzałki przesuwają zaznaczoną kartę, Enter ją otwiera, Delete usuwa."
         data-testid="canvas-board"
-        className="relative min-h-[60vh] flex-1 touch-none select-none overflow-hidden rounded-card border border-border bg-background outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="relative min-h-120 flex-1 touch-none select-none overflow-hidden rounded-card border border-border bg-background outline-none focus-visible:ring-2 focus-visible:ring-ring"
         style={{
           backgroundImage: "linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px)",
           backgroundSize: `${GRID * view.scale}px ${GRID * view.scale}px`,
@@ -285,7 +285,7 @@ export function CanvasBoard({ canvasId, notes, onOpenNote }: { canvasId: string;
                   <path d={d} fill="none" stroke="currentColor" strokeWidth={isSel ? 3 : 2} strokeLinecap="round"
                     markerEnd={(e.toEnd ?? "arrow") === "arrow" ? `url(#arrow-${canvasId})` : undefined}
                     markerStart={e.fromEnd === "arrow" ? `url(#arrow-${canvasId})` : undefined} />
-                  {e.label && <text x={mid.x} y={mid.y - 6} textAnchor="middle" className="fill-foreground font-mono text-[11px]">{e.label}</text>}
+                  {e.label && <text x={mid.x} y={mid.y - 6} textAnchor="middle" className="fill-foreground font-mono text-2xs">{e.label}</text>}
                 </g>
               );
             })}
@@ -320,7 +320,7 @@ export function CanvasBoard({ canvasId, notes, onOpenNote }: { canvasId: string;
                     ? <input autoFocus defaultValue={n.label ?? ""} aria-label="Nazwa grupy" className="m-1 w-1/2 rounded-field border border-border bg-background px-2 py-1 font-mono text-xs"
                         onBlur={(ev) => { patchNodes(yjsStore.doc, canvasId, [{ id: n.id, fields: { label: ev.currentTarget.value.trim() || undefined } }]); setEditing(null); }}
                         onKeyDown={(ev) => { if (ev.key === "Enter" || ev.key === "Escape") ev.currentTarget.blur(); }} />
-                    : <span className="px-2 py-1 font-mono text-xs uppercase tracking-wider" style={{ color: "var(--note-ink, var(--muted-foreground))" }}>{n.label || "grupa"}</span>
+                    : <span className="px-2 py-1 font-mono text-xs" style={{ color: "var(--note-ink, var(--muted-foreground))" }}>{n.label || "grupa"}</span>
                 )}
                 {n.type === "text" && (
                   editing === n.id
@@ -336,7 +336,7 @@ export function CanvasBoard({ canvasId, notes, onOpenNote }: { canvasId: string;
                       <span className="line-clamp-2 flex-1 font-display font-semibold">{note ? (note.locked ? "Notatka prywatna" : note.title || "Bez tytułu") : "Notatka usunięta"}</span>
                       {note && <button type="button" aria-label="Otwórz notatkę" onClick={() => onOpenNote(n.noteId)} className="rounded-field p-0.5 text-muted-foreground hover:text-foreground coarse:p-2"><ExternalLink className="size-3.5" /></button>}
                     </div>
-                    {note && !note.locked && <p className="line-clamp-6 whitespace-pre-wrap text-xs text-muted-foreground">{note.content}</p>}
+                    {note && !note.locked && <p className="line-clamp-6 whitespace-pre-wrap ui-meta">{note.content}</p>}
                   </div>
                 )}
                 {n.type === "link" && (

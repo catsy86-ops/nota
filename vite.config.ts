@@ -115,6 +115,9 @@ export default defineConfig(() => ({
           // Rolldown nazywa chunk tesseract.js „src-*” (od tesseract.js/src), a wasm-feature-detect „esm-*”;
           // `bundle.spec` sprawdza po zawartości, że żaden plik OCR nie wszedł do precache pod inną nazwą.
           "**/{ocrClient,src,esm}-*.js",
+          // Lokalne AI (Faza 9): silnik ONNX w Workerze i widoki — bez pobranego modelu (~150 MB z sieci) i tak nic nie robią;
+          // po pierwszym użyciu leżą w `static-assets`, więc z modelem działają offline. WASM silnika nie pasuje do `globPatterns`.
+          "**/{embed.worker,meaningIndex,MeaningSettings,modelCache,SimilarNotes,TriageSuggest}-*.js",
           // Propozycje tras z obrazu (faza 5): klient i worker tylko po „Szukaj tras”.
           "**/{detectClient,planDetect,planDetect.worker}-*.js",
         ],
@@ -194,9 +197,11 @@ export default defineConfig(() => ({
   ].filter(Boolean),
 
   resolve: {
-    alias: {
-      "@": path.resolve(__dirname, "./src"),
-    },
+    alias: [
+      { find: "@", replacement: path.resolve(__dirname, "./src") },
+      // Faza 9: silnik WASM ONNX Runtime jako zasób (adres), bo `exports` paczki nie udostępnia `dist/`.
+      { find: /^@ort-wasm\?url$/, replacement: `${path.resolve(__dirname, "node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm")}?url` },
+    ],
     dedupe: ["react", "react-dom", "react/jsx-runtime", "react/jsx-dev-runtime"],
   },
 

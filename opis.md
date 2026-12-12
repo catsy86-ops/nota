@@ -75,6 +75,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Notatki — szablony list codziennych (NN-2, 2026-12-10)
 - Notatki — data i godzina w nowej notatce (NN-3, 2026-12-10)
 - Notatki — Kanwa (Faza 8, 2026-12-12)
+- Notatki — Szukanie po znaczeniu, lokalne AI (Faza 9, 2026-12-12)
 
 ### Dziś i Skrzynka — [`docs/opis/dzis.md`](docs/opis/dzis.md)
 

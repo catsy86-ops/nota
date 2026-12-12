@@ -38,11 +38,14 @@ import { copyNoteToClipboard } from "@/lib/noteMarkdown";
 import { highlightTokens } from "@/lib/searchQuery";
 import { useOverlayHistory } from "@/hooks/useOverlayHistory";
 import { PropCell } from "@/components/NoteTable";
+import { useFeatureFlags } from "@/lib/featureFlags";
 import type { PropDef } from "@/lib/noteProps";
 
 // Lokalny graf ładujemy dopiero przy czytaniu (osobny kawałek bundla).
 const NoteGraph = lazy(() => import("@/components/NoteGraph"));
 const VaultFilesPanel = lazy(() => import("./vault/VaultFilesPanel"));
+// Faza 9: podobne notatki z lokalnego modelu — tylko przy fladze `meaningSearch`.
+const SimilarNotes = lazy(() => import("./SimilarNotes"));
 
 /** Zakładki bocznego panelu na szerokim ekranie (3.6). */
 type SideTab = "links" | "props" | "graph" | "split";
@@ -130,6 +133,7 @@ export function NoteReader({ note, mode, searchQuery, knownTitles, wikiIndex, on
   const contentRef = useRef<HTMLDivElement>(null);
   useOriginFromTile(panelRef, note.id);
   const { showBacklinks } = useViewPrefs();
+  const meaningOn = useFeatureFlags().meaningSearch;
   // Czy ostatni klik w treści miał Ctrl/Cmd — `handleWiki` to czyta, bo sama obsługa linku nie dostaje zdarzenia.
   const splitClickRef = useRef(false);
   // Od xl (1280 px) linki, pola i graf idą do bocznego panelu; węższy ekran zostawia je pod treścią.
@@ -619,6 +623,12 @@ export function NoteReader({ note, mode, searchQuery, knownTitles, wikiIndex, on
                   ))}
                 </ul>
               </div>
+            ))}
+
+            {meaningOn && !present && !note.locked && !note.trashed && sideSlot("links", (
+              <Suspense fallback={null}>
+                <SimilarNotes note={note} canEdit={canEdit} onOpen={(id) => onShow(id, mode)} className={backlinks.length || mentions.length ? "mt-4" : "mt-8"} />
+              </Suspense>
             ))}
           </div>
         </div>

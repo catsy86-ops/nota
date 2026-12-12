@@ -8,6 +8,7 @@ import { QuickPresetsHost } from "@/components/settings/QuickPresets";
 import { AboutHost } from "@/components/about/AboutHost";
 import { AwayChangesHost } from "@/components/sync/AwayChangesHost";
 import { FolderSyncHost } from "@/components/FolderSyncHost";
+import { MeaningHost } from "@/components/MeaningHost";
 import { SiteArrivalPrompt, OnboardingTour, DailyReportNudge, PushScheduleSync, ShiftEveningNudge, StudyOverdueSync } from "./indexViews";
 import { IdleWarmup, MarkOpenedSync, ReaderHistoryKeys, SearchTermsSync, UndoHandlersSync } from "./IndexEffects";
 
@@ -39,6 +40,7 @@ export function IndexBackground({ search, restore, unarchive, readerId, notesRef
       <UndoHandlersSync restore={restore} unarchive={unarchive} />
       <MarkOpenedSync noteId={readerId} />
       <FolderSyncHost />
+      <MeaningHost />
       <ReaderHistoryKeys notesRef={notesRef} archivedRef={archivedRef} show={showPreview} />
       <Suspense fallback={null}>
         <DailyReportNudge onOpenWork={() => setView("study")} />

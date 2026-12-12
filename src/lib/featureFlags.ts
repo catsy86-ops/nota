@@ -12,6 +12,7 @@ export const FEATURE_IDS = [
   "workTrials", // Praca R2.4: funkcje próbne we wpisie — poziomica, NFC, streszczenie AI
   "diskFolder", // Faza 7: folder `.md` na dysku w obie strony (Chrome, Edge na komputerze)
   "canvasBoard", // Faza 8: kanwa (JSON Canvas) — karty notatek, tekstu i linków połączone strzałkami
+  "meaningSearch", // Faza 9: lokalny model osadzeń — szukanie po znaczeniu, podobne notatki, podpowiedzi
 ] as const;
 
 export type FeatureId = (typeof FEATURE_IDS)[number];

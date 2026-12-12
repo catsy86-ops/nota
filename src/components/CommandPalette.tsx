@@ -138,7 +138,7 @@ export function CommandPalette({
   const publicNotes = useMemo(() => notes.filter((n) => !n.locked), [notes]);
   const searchVersion = useSearchVersion();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `searchVersion`: przeliczenie po wczytaniu silnika i odpowiedzi Workera
-  const matched = useMemo(() => searchNotes(publicNotes, search, { folders }), [publicNotes, search, folders, searchVersion]);
+  const matched = useMemo(() => searchNotes(publicNotes, search, { folders, meaning: true }), [publicNotes, search, folders, searchVersion]);
   // Nagłówki i bloki pasujące do tekstu (bez operatorów): skok prosto do sekcji.
   const sections = useMemo(() => sectionHits(publicNotes, search, { folders }), [publicNotes, search, folders]);
   // 5.3: wyniki według rodzaju — notatki z terminem idą do grupy „Terminy” (z datą), reszta do „Notatki”.

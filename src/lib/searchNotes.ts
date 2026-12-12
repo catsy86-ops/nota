@@ -13,7 +13,20 @@ export interface SearchContext {
   now?: number;
   /** Potrzebne operatorowi `pole:`. */
   propDefs?: PropDef[];
+  /** Faza 9: dołącz trafienia znaczeniowe (gdy silnik działa) — tylko główna lista i paleta poleceń. */
+  meaning?: boolean;
 }
+
+/**
+ * Faza 9: ranking znaczeniowy podpinany z leniwego modułu (`lib/ai/meaningIndex.ts`), żeby wyszukiwarka nie ciągnęła
+ * AI do paczki startowej. `lookup` zwraca id z pamięci albo `null` (wynik dojdzie i `subscribe` przeliczy widok).
+ */
+export interface MeaningRanker {
+  lookup(text: string): string[] | null;
+  subscribe(cb: () => void): () => void;
+}
+let ranker: MeaningRanker | null = null;
+let rankerUnsub: (() => void) | null = null;
 
 /**
  * Silnik wyszukiwania (plan 3.2). W przeglądarce indeks MiniSearch żyje w Workerze (`noteSearchEngine.ts`): główny
@@ -47,6 +60,25 @@ function activeWorker(): NoteSearchEngine | null {
       : createNoteSearchEngine(() => workerTransport(new Worker(new URL("../workers/search.worker.ts", import.meta.url), { type: "module" }))));
   }
   return workerEngine && !workerEngine.failed() ? workerEngine : null;
+}
+
+export function setMeaningRanker(r: MeaningRanker | null): void {
+  rankerUnsub?.();
+  ranker = r;
+  rankerUnsub = r ? r.subscribe(notifyReady) : null;
+  notifyReady();
+}
+
+/**
+ * Reciprocal Rank Fusion (k = 60): słowa i znaczenie łączone po miejscach na listach, nie po punktacji.
+ * Remis wygrywa lista słów. Kopia `rrf` z `lib/ai/vectors.ts`, żeby nie wciągać modułu AI do paczki startowej.
+ */
+function fuse(words: string[], meaning: string[]): string[] {
+  const score = new Map<string, number>();
+  for (const list of [words, meaning]) list.forEach((id, rank) => score.set(id, (score.get(id) ?? 0) + 1 / (61 + rank)));
+  const firstRank = new Map<string, number>();
+  [...words, ...meaning].forEach((id, i) => { if (!firstRank.has(id)) firstRank.set(id, i); });
+  return [...score.keys()].sort((a, b) => score.get(b)! - score.get(a)! || firstRank.get(a)! - firstRank.get(b)!);
 }
 
 /** Podmiana silnika w testach (`null` = główny wątek). */
@@ -189,6 +221,12 @@ export function searchNotes(notes: Note[], query: string, ctx: SearchContext = {
     hits = s.engine.search(free)
       .map((r) => s.byId.get(String(r.id)))
       .filter((n): n is Note => n !== undefined);
+  }
+  const sem = ctx.meaning && ranker ? ranker.lookup(free) : null;
+  if (sem?.length) {
+    const byId = new Map<string, Note>();
+    for (const n of source) if (!n.locked) byId.set(n.id, n);
+    hits = fuse(hits.map((n) => n.id), sem).map((id) => byId.get(id)).filter((n): n is Note => n !== undefined);
   }
   if (pool === source) return hits;
   const allowed = new Set(pool);
