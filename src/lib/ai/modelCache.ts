@@ -17,7 +17,7 @@ function cachesApi(): CacheStorage {
   return caches;
 }
 
-export async function hex256(buf: ArrayBuffer): Promise<string> {
+async function hex256(buf: ArrayBuffer): Promise<string> {
   const d = await crypto.subtle.digest("SHA-256", buf);
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
@@ -27,9 +27,8 @@ export async function isModelReady(): Promise<boolean> {
   if (typeof caches === "undefined") return false;
   try {
     if (!(await caches.has(MODEL_CACHE))) return false;
-    const c = await caches.open(MODEL_CACHE);
-    for (const f of MODEL_FILES) if (!(await c.match(f.url))) return false;
-    return true;
+    const have = new Set((await (await caches.open(MODEL_CACHE)).keys()).map((r) => r.url));
+    return MODEL_FILES.every((f) => have.has(new URL(f.url, location.href).href));
   } catch {
     return false;
   }
@@ -42,22 +41,19 @@ async function fetchChecked(f: ModelFile, onBytes: (n: number) => void, signal?:
   if (!res.ok) throw new Error(`Serwer modelu odpowiedział ${res.status}.`);
   let buf: ArrayBuffer;
   if (res.body) {
+    // Rozmiar znany z góry: jeden bufor, kawałki wpisywane na miejsce (telefon: bez drugiej kopii 118 MB).
     const reader = res.body.getReader();
-    const parts: Uint8Array[] = [];
+    const all = new Uint8Array(f.bytes);
     let got = 0;
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
-      parts.push(value);
+      if (got + value.length > f.bytes) throw new Error("Plik modelu ma inny rozmiar niż oczekiwany.");
+      all.set(value, got);
       got += value.length;
       onBytes(value.length);
-      if (got > f.bytes * 1.01 + 1024) throw new Error("Plik modelu ma inny rozmiar niż oczekiwany.");
     }
-    const all = new Uint8Array(got);
-    let at = 0;
-    for (const p of parts) { all.set(p, at); at += p.length; }
-    parts.length = 0; // telefon: nie trzymać dwóch kopii 118 MB naraz
-    buf = all.buffer;
+    buf = all.buffer.slice(0, got);
   } else {
     buf = await res.arrayBuffer();
     onBytes(buf.byteLength);

@@ -6,6 +6,8 @@ import type { PropDef } from "@/lib/noteProps";
 import { createNoteIndex, sameDoc, toDoc, type IndexDoc } from "@/lib/noteSearchCore";
 import { createNoteSearchEngine, type NoteSearchEngine } from "@/lib/noteSearchEngine";
 import { workerTransport } from "@/workers/rpc";
+// Czysta matematyka bez importów — nie wciąga modelu ani Workera do paczki startowej.
+import { rrf } from "@/lib/ai/vectors";
 
 export interface SearchContext {
   /** Potrzebne operatorowi `folder:` (nazwa → id, z podfolderami). */
@@ -67,18 +69,6 @@ export function setMeaningRanker(r: MeaningRanker | null): void {
   ranker = r;
   rankerUnsub = r ? r.subscribe(notifyReady) : null;
   notifyReady();
-}
-
-/**
- * Reciprocal Rank Fusion (k = 60): słowa i znaczenie łączone po miejscach na listach, nie po punktacji.
- * Remis wygrywa lista słów. Kopia `rrf` z `lib/ai/vectors.ts`, żeby nie wciągać modułu AI do paczki startowej.
- */
-function fuse(words: string[], meaning: string[]): string[] {
-  const score = new Map<string, number>();
-  for (const list of [words, meaning]) list.forEach((id, rank) => score.set(id, (score.get(id) ?? 0) + 1 / (61 + rank)));
-  const firstRank = new Map<string, number>();
-  [...words, ...meaning].forEach((id, i) => { if (!firstRank.has(id)) firstRank.set(id, i); });
-  return [...score.keys()].sort((a, b) => score.get(b)! - score.get(a)! || firstRank.get(a)! - firstRank.get(b)!);
 }
 
 /** Podmiana silnika w testach (`null` = główny wątek). */
@@ -224,9 +214,11 @@ export function searchNotes(notes: Note[], query: string, ctx: SearchContext = {
   }
   const sem = ctx.meaning && ranker ? ranker.lookup(free) : null;
   if (sem?.length) {
-    const byId = new Map<string, Note>();
-    for (const n of source) if (!n.locked) byId.set(n.id, n);
-    hits = fuse(hits.map((n) => n.id), sem).map((id) => byId.get(id)).filter((n): n is Note => n !== undefined);
+    // Słowa i znaczenie łączone po miejscach na listach (RRF); obiekty notatek z trafień po słowach, brakujące ze źródła.
+    const byId = new Map(hits.map((n) => [n.id, n] as const));
+    const missing = new Set(sem.filter((id) => !byId.has(id)));
+    if (missing.size) for (const n of source) if (missing.has(n.id) && !n.locked) byId.set(n.id, n);
+    hits = rrf([hits.map((n) => n.id), sem]).map((id) => byId.get(id)).filter((n): n is Note => n !== undefined);
   }
   if (pool === source) return hits;
   const allowed = new Set(pool);

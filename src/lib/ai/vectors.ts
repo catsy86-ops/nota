@@ -7,13 +7,13 @@
  * Średnia z ukrytych stanów po tokenach z maską (padding się nie liczy) i normalizacja — sposób z karty modelu e5.
  * `hidden` ma kształt [batch, tokens, dims] spłaszczony wierszami, `mask` — [batch, tokens].
  */
-export function meanPoolNormalize(hidden: ArrayLike<number>, mask: ArrayLike<number | bigint>, batch: number, tokens: number, dims: number): Float32Array[] {
+export function meanPoolNormalize(hidden: ArrayLike<number>, mask: ArrayLike<number>, batch: number, tokens: number, dims: number): Float32Array[] {
   const out: Float32Array[] = [];
   for (let b = 0; b < batch; b++) {
     const v = new Float32Array(dims);
     let count = 0;
     for (let t = 0; t < tokens; t++) {
-      if (!Number(mask[b * tokens + t])) continue;
+      if (!mask[b * tokens + t]) continue;
       count++;
       const base = (b * tokens + t) * dims;
       for (let d = 0; d < dims; d++) v[d] += hidden[base + d];

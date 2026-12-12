@@ -5,8 +5,8 @@ import { describe, expect, it } from "vitest";
 import { MODEL_FILES } from "./model";
 import type { Note } from "@/lib/types/note";
 import { centroid, confidentHits, meanPoolNormalize, rrf, topNotes } from "./vectors";
-import { chunkText, embeddable, fnv1a, notePassages, plainText, queryText, CHUNK_CHARS, MAX_CHUNKS } from "./passages";
-import { appendWikiLink, hasWikiLinkTo, voteFromNeighbours } from "./suggestions";
+import { chunkText, embeddable, fnv1a, notePassages, plainText, CHUNK_CHARS, MAX_CHUNKS } from "./passages";
+import { appendWikiLink, linkedTitles, voteFromNeighbours } from "./suggestions";
 
 const note = (id: string, extra: Partial<Note> = {}): Note => ({
   id, title: id, content: "", color: "default", pinned: false, archived: false, trashed: false, trashedAt: null,
@@ -23,7 +23,7 @@ describe("vectors", () => {
   it("meanPoolNormalize: średnia tylko po tokenach z maską, wynik długości 1", () => {
     // batch 2, tokens 2, dims 2; drugi wiersz ma padding na drugim tokenie (inna wartość, która nie może się liczyć)
     const hidden = [1, 0, 3, 0, 0, 2, 99, 99];
-    const [a, b] = meanPoolNormalize(hidden, [1, 1, 1, 0n], 2, 2, 2);
+    const [a, b] = meanPoolNormalize(hidden, [1, 1, 1, 0], 2, 2, 2);
     expect([...a]).toEqual([1, 0]);
     expect([...b]).toEqual([0, 1]);
   });
@@ -67,10 +67,10 @@ describe("passages", () => {
     expect(notePassages(note("k", { trashed: true, content: "w koszu" }), "t")).toBeNull();
   });
 
-  it("fragment ma prefiks e5 i tytuł, treść bez znaczników Markdown", () => {
+  it("fragment ma tytuł i treść bez znaczników Markdown (prefiks e5 dokłada Worker)", () => {
     const p = notePassages(note("a", { title: "Grzejnik", content: "## Odpowietrzanie\n\n**Odkręć** [[Zawór|zawór]] ![x](y.png)", labels: ["dom"] }), "t")!;
     expect(p.passages).toHaveLength(1);
-    expect(p.passages[0]).toBe("passage: Grzejnik\nOdpowietrzanie\n\nOdkręć zawór\n\n#dom");
+    expect(p.passages[0]).toBe("Grzejnik\nOdpowietrzanie\n\nOdkręć zawór\n\n#dom");
   });
 
   it("odcisk zależy od treści i znacznika modelu", () => {
@@ -82,7 +82,7 @@ describe("passages", () => {
 
   it("pusta notatka bez tytułu → brak; sam tytuł → jeden fragment", () => {
     expect(notePassages(note("a", { title: "" }), "t")).toBeNull();
-    expect(notePassages(note("a", { title: "Tylko tytuł" }), "t")!.passages).toEqual(["passage: Tylko tytuł"]);
+    expect(notePassages(note("a", { title: "Tylko tytuł" }), "t")!.passages).toEqual(["Tylko tytuł"]);
   });
 
   it("chunkText: akapity sklejane do limitu, długi akapit cięty, najwyżej MAX_CHUNKS", () => {
@@ -105,7 +105,6 @@ describe("passages", () => {
 
   it("plainText i pomocnicze", () => {
     expect(plainText("- [x] zrobione\n1. pierwszy\n> cytat")).toBe("zrobione\npierwszy\ncytat");
-    expect(queryText("  grzejnik ")).toBe("query: grzejnik");
     expect(fnv1a("abc")).toMatch(/^[0-9a-f]{8}$/);
   });
 });
@@ -120,9 +119,9 @@ describe("model", () => {
 });
 
 describe("suggestions", () => {
-  it("hasWikiLinkTo i appendWikiLink", () => {
-    expect(hasWikiLinkTo("zob. [[Plan budowy|plan]]", "plan budowy")).toBe(true);
-    expect(hasWikiLinkTo("zob. Plan budowy", "Plan budowy")).toBe(false);
+  it("linkedTitles i appendWikiLink", () => {
+    expect(linkedTitles("zob. [[Plan budowy|plan]]").has("plan budowy")).toBe(true);
+    expect(linkedTitles("zob. Plan budowy").size).toBe(0);
     expect(appendWikiLink("treść  \n", " Plan ")).toBe("treść\n\n[[Plan]]");
     expect(appendWikiLink("", "Plan")).toBe("[[Plan]]");
   });

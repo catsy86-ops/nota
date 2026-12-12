@@ -45,7 +45,3 @@ export const MODEL_FILES: readonly ModelFile[] = [
 ];
 
 export const MODEL_TOTAL_BYTES = MODEL_FILES.reduce((s, f) => s + f.bytes, 0);
-
-export function modelFileUrl(key: ModelFile["key"]): string {
-  return MODEL_FILES.find((f) => f.key === key)!.url;
-}

@@ -6,8 +6,8 @@ import { toastWithUndo } from "@/lib/undoToast";
 import { cn } from "@/lib/utils";
 import type { Note } from "@/lib/types/note";
 import { meaningStatus, similarNotes, subscribeMeaning } from "@/lib/ai/meaningIndex";
-import { appendWikiLink, DUPLICATE_SCORE, hasWikiLinkTo } from "@/lib/ai/suggestions";
-import { embeddable } from "@/lib/ai/passages";
+import { appendWikiLink, DUPLICATE_SCORE, linkedTitles } from "@/lib/ai/suggestions";
+import { useEmbeddableById } from "@/hooks/useEmbeddableById";
 import type { Scored } from "@/lib/ai/vectors";
 
 /**
@@ -21,12 +21,13 @@ export default function SimilarNotes({ note, canEdit, onOpen, className }: {
   onOpen: (id: string) => void;
   className?: string;
 }) {
-  const { notes, archivedNotes, updateNote } = useNotesContext();
+  const { updateNote } = useNotesContext();
   const status = useSyncExternalStore(subscribeMeaning, meaningStatus, meaningStatus);
   const [hits, setHits] = useState<{ id: string; list: Scored[] }>({ id: "", list: [] });
-  // Tylko jawne notatki poza koszem: sąsiad zablokowany albo usunięty po ostatnim zapytaniu znika od razu.
-  const byId = useMemo(() => new Map([...notes, ...archivedNotes].filter(embeddable).map((n) => [n.id, n] as const)), [notes, archivedNotes]);
-  // Odświeżenie po zakończeniu indeksowania i co 50 notatek w trakcie — nie przy każdej porcji.
+  const byId = useEmbeddableById();
+  const linked = useMemo(() => linkedTitles(note.content), [note.content]);
+  // Odświeżenie po zakończeniu indeksowania i co 50 notatek w trakcie — nie przy każdej porcji. Edycja tej notatki
+  // nie pyta od razu (wektor i tak jest stary): po jej ponownym osadzeniu faza wraca do „ready”, a `tick` do -1.
   const tick = status.phase === "ready" ? -1 : Math.floor(status.done / 50);
 
   const active = !note.locked && status.phase !== "off" && status.phase !== "loading";
@@ -35,7 +36,7 @@ export default function SimilarNotes({ note, canEdit, onOpen, className }: {
     let alive = true;
     void similarNotes(note.id, 6).then((r) => { if (alive) setHits({ id: note.id, list: r }); }, () => undefined);
     return () => { alive = false; };
-  }, [active, note.id, note.updatedAt, tick]);
+  }, [active, note.id, tick]);
 
   // Wynik innej notatki (przed odpowiedzią dla bieżącej) nie jest pokazywany.
   const rows = (active && hits.id === note.id ? hits.list : []).map((h) => ({ ...h, n: byId.get(h.id) })).filter((r): r is Scored & { n: Note } => !!r.n);
@@ -52,7 +53,7 @@ export default function SimilarNotes({ note, canEdit, onOpen, className }: {
       <p className="ui-hint font-semibold mb-2">Podobne notatki</p>
       <ul className="space-y-1">
         {rows.map(({ n, score }) => {
-          const linkable = canEdit && !note.locked && n.title.trim() !== "" && !hasWikiLinkTo(note.content, n.title);
+          const linkable = canEdit && !note.locked && n.title.trim() !== "" && !linked.has(n.title.trim().toLowerCase());
           return (
             <li key={n.id} className="flex items-center gap-2 rounded-field bg-muted/30 px-2.5 py-1.5">
               <Button

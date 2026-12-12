@@ -1,11 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useNotesContext } from "@/hooks/NotesProvider";
 import type { Note } from "@/lib/types/note";
-import { nearestForText, similarNotes } from "@/lib/ai/meaningIndex";
-import { embeddable, notePassages } from "@/lib/ai/passages";
-import { MODEL_TAG } from "@/lib/ai/model";
+import { nearestForText, passagesOf, similarNotes } from "@/lib/ai/meaningIndex";
+import { useEmbeddableById } from "@/hooks/useEmbeddableById";
 import { voteFromNeighbours } from "@/lib/ai/suggestions";
 
 /**
@@ -17,8 +16,11 @@ export default function TriageSuggest({ note, onFolder, onLabel }: {
   onFolder: (id: string) => void;
   onLabel: (label: string) => void;
 }) {
-  const { notes, archivedNotes, folders } = useNotesContext();
-  const byId = useMemo(() => new Map([...notes, ...archivedNotes].filter(embeddable).map((n) => [n.id, n] as const)), [notes, archivedNotes]);
+  const { folders } = useNotesContext();
+  // Czytane tylko przy liczeniu podpowiedzi (raz na notatkę) — ref, żeby akcje w Skrzynce nie liczyły jej od nowa.
+  const byId = useEmbeddableById();
+  const byIdRef = useRef(byId);
+  useEffect(() => { byIdRef.current = byId; }, [byId]);
   // Rodzic montuje komponent z `key={note.id}`, więc stan zaczyna się pusty przy każdej notatce.
   const [vote, setVote] = useState<ReturnType<typeof voteFromNeighbours> | null>(null);
 
@@ -29,13 +31,13 @@ export default function TriageSuggest({ note, onFolder, onLabel }: {
       let near = await similarNotes(note.id, 10);
       // Świeża notatka, jeszcze bez osadzenia: liczymy z jej tekstu.
       if (!near.length) {
-        const p = notePassages(note, MODEL_TAG);
-        if (p) near = (await nearestForText(p.passages[0].replace(/^passage: /, ""), 10)).filter((h) => h.id !== note.id);
+        const p = passagesOf(note);
+        if (p) near = (await nearestForText(p.passages[0], 10)).filter((h) => h.id !== note.id);
       }
-      if (alive) setVote(voteFromNeighbours(near, byId));
+      if (alive) setVote(voteFromNeighbours(near, byIdRef.current));
     })().catch(() => undefined);
     return () => { alive = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- tylko przy zmianie notatki; `byId` zmienia się przy każdej akcji w Skrzynce
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- tylko przy zmianie notatki (rodzic i tak montuje z `key={note.id}`)
   }, [note.id]);
 
   const folder = vote?.folderId && vote.folderId !== note.folderId ? folders.find((f) => f.id === vote.folderId) : undefined;

@@ -2,7 +2,7 @@ import type { Note } from "@/lib/types/note";
 
 /**
  * Faza 9: notatka → fragmenty do osadzenia. Każdy fragment to akapity sklejone do ~`CHUNK_CHARS` znaków
- * z tytułem na początku (krótki akapit bez tytułu niewiele mówi). Prefiks „passage: ” wymaga model e5.
+ * z tytułem na początku (krótki akapit bez tytułu niewiele mówi). Prefiks e5 („passage: ”) dokłada Worker (`embed`).
  * Notatki prywatne (`locked`, szyfrogram w `vault`) i kosz nie dają fragmentów — nie trafiają do indeksu.
  */
 export const CHUNK_CHARS = 900;
@@ -86,11 +86,6 @@ export function notePassages(n: Note, modelTag: string): NotePassages | null {
   ].filter(Boolean).join("\n\n");
   const chunks = chunkText(body);
   if (!chunks.length && !title) return null;
-  const passages = (chunks.length ? chunks : [""]).map((c) => `passage: ${title}${title && c ? "\n" : ""}${c}`);
+  const passages = (chunks.length ? chunks : [""]).map((c) => `${title}${title && c ? "\n" : ""}${c}`);
   return { id: n.id, fp: `${modelTag}:${fnv1a(passages.join("\u0000"))}`, passages };
-}
-
-/** Zapytanie użytkownika w postaci, której oczekuje e5. */
-export function queryText(q: string): string {
-  return `query: ${q.trim()}`;
 }

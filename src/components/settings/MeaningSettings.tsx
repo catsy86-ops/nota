@@ -10,9 +10,20 @@ import { MODEL_TOTAL_BYTES } from "@/lib/ai/model";
 import { deleteEmbeddings, deleteModel, downloadModel, isModelReady, type DownloadProgress } from "@/lib/ai/modelCache";
 import { AI_MODEL_EVENT } from "@/lib/ai/modelEvents";
 import { setFeature } from "@/lib/featureFlags";
-import { meaningStatus, SLOW_MS_PER_PASSAGE, stopMeaning, subscribeMeaning } from "@/lib/ai/meaningIndex";
+import { meaningStatus, SLOW_MS_PER_PASSAGE, stopMeaning, subscribeMeaning, type MeaningStatus } from "@/lib/ai/meaningIndex";
 
 const mb = (b: number) => `${Math.round(b / 1_000_000)} MB`;
+
+/** Jedno zdanie o stanie indeksu. */
+function phaseLabel(s: MeaningStatus): string {
+  switch (s.phase) {
+    case "loading": return "Wczytuję model…";
+    case "indexing": return `Indeksuję notatki: ${s.done} z ${s.total}. Działa w tle, możesz korzystać z aplikacji.`;
+    case "ready": return `Gotowe: ${s.total} ${pluralPl(s.total, ["notatka", "notatki", "notatek"])} w indeksie.`;
+    case "error": return `Nie działa: ${s.error ?? "nieznany błąd"}`;
+    default: return "Model pobrany.";
+  }
+}
 
 /**
  * Faza 9: pobranie, stan indeksu i usunięcie modelu. Przy wyłączonej fladze (`enabled` = false) zostaje tylko
@@ -93,11 +104,7 @@ export function MeaningSettings({ enabled = true }: { enabled?: boolean }) {
       {ready && (
         <>
           <p className="text-muted-foreground" role="status">
-            {status.phase === "loading" ? "Wczytuję model…"
-              : status.phase === "indexing" ? `Indeksuję notatki: ${status.done} z ${status.total}. Działa w tle, możesz korzystać z aplikacji.`
-              : status.phase === "ready" ? `Gotowe: ${status.total} ${pluralPl(status.total, ["notatka", "notatki", "notatek"])} w indeksie.`
-              : status.phase === "error" ? `Nie działa: ${status.error ?? "nieznany błąd"}`
-              : "Model pobrany."}
+            {phaseLabel(status)}
           </p>
           {slow && (
             <div className="rounded-field bg-warning/10 p-2 text-foreground" data-testid="meaning-slow">

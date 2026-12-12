@@ -9,9 +9,9 @@ import type { Scored } from "@/lib/ai/vectors";
 /** Od tego podobieństwa (środek notatki do najlepszego fragmentu drugiej) czytnik oznacza „podobna treść” (duplikat?). */
 export const DUPLICATE_SCORE = 0.95;
 
-export function hasWikiLinkTo(content: string, title: string): boolean {
-  const t = title.trim().toLowerCase();
-  return !!t && extractWikiLinks(content).includes(t);
+/** Tytuły (małymi literami), do których treść już linkuje — liczone raz na treść, nie raz na wiersz listy. */
+export function linkedTitles(content: string): Set<string> {
+  return new Set(extractWikiLinks(content));
 }
 
 /** Dopisuje `[[tytuł]]` w nowym akapicie na końcu treści. */

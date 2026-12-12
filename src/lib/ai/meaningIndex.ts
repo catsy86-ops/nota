@@ -1,6 +1,6 @@
 import type { Note } from "@/lib/types/note";
 import { MODEL_TAG } from "@/lib/ai/model";
-import { notePassages, queryText, type NotePassages } from "@/lib/ai/passages";
+import { notePassages, type NotePassages } from "@/lib/ai/passages";
 import { confidentHits, type Scored } from "@/lib/ai/vectors";
 import { createRpcClient, workerTransport, type RpcClient, type RpcTransport } from "@/workers/rpc";
 import type { EmbedHandlers } from "@/workers/embedHandlers";
@@ -8,7 +8,7 @@ import type { EmbedHandlers } from "@/workers/embedHandlers";
 /**
  * Faza 9: silnik znaczeniowy po stronie strony. Trzyma odciski notatek w indeksie Workera, w wolnych chwilach
  * (`requestIdleCallback`) wysyła zmienione notatki małymi porcjami i odpowiada na zapytania z pamięci podręcznej
- * (wynik dochodzi asynchronicznie — `version`/`subscribe` przeliczają widok, jak w `noteSearchEngine.ts`).
+ * (wynik dochodzi asynchronicznie — `subscribeMeaningQueries` przelicza listę, jak w `noteSearchEngine.ts`).
  * Ładowany leniwie, tylko przy włączonej fladze i pobranym modelu.
  */
 
@@ -36,21 +36,27 @@ let openTransport: () => RpcTransport = () =>
   workerTransport(new Worker(new URL("../../workers/embed.worker.ts", import.meta.url), { type: "module" }));
 
 let status: MeaningStatus = { phase: "off", done: 0, total: 0, msPerPassage: null };
-let version = 0;
 const listeners = new Set<() => void>();
-const emit = () => { version++; listeners.forEach((l) => l()); };
+const emit = () => listeners.forEach((l) => l());
 /** Osobno: wyszukiwarka przelicza listę tylko po nowym wyniku zapytania, nie po każdej porcji indeksu. */
 const queryListeners = new Set<() => void>();
 const emitQuery = () => queryListeners.forEach((l) => l());
 /** Numer uruchomienia: wyniki z poprzedniego (po `stopMeaning`) są ignorowane. */
 let epoch = 0;
-const setStatus = (s: Partial<MeaningStatus>) => { status = { ...status, ...s }; emit(); };
+const setStatus = (s: Partial<MeaningStatus>) => {
+  // Bez powiadomienia, gdy nic się nie zmieniło (np. edycja notatki, która już czeka w kolejce).
+  if ((Object.keys(s) as (keyof MeaningStatus)[]).every((k) => status[k] === s[k])) return;
+  status = { ...status, ...s };
+  emit();
+};
 
 /** id → odcisk tego, co jest w indeksie Workera. */
 const known = new Map<string, string>();
-/** Notatki do osadzenia (id → fragmenty), w kolejności od ostatnio zmienionych. */
+/** Notatki do osadzenia, od ostatnio zmienionych. */
 let queue: NotePassages[] = [];
+/** Bieżący zestaw notatek do indeksu (id → fragmenty) i czas zmiany każdej (kolejność kolejki). */
 let wanted = new Map<string, NotePassages>();
+let changedAt = new Map<string, number>();
 const passCache = new WeakMap<Note, NotePassages | null>();
 let started = false;
 /** Model wczytany i odciski znane — dopiero wtedy liczymy różnice i kolejkę. */
@@ -58,7 +64,8 @@ let live = false;
 let pumping = false;
 let samples: number[] = [];
 
-const queries = new Map<string, Scored[]>();
+/** Zapytanie → id pewnych trafień (już po `confidentHits`). */
+const queries = new Map<string, string[]>();
 const pendingQueries = new Set<string>();
 
 function rpc(): RpcClient<EmbedHandlers> {
@@ -75,7 +82,6 @@ export function setEmbedTransport(open: () => RpcTransport): void {
 }
 
 export function meaningStatus(): MeaningStatus { return status; }
-export function meaningVersion(): number { return version; }
 export function subscribeMeaning(cb: () => void): () => void {
   listeners.add(cb);
   return () => { listeners.delete(cb); };
@@ -104,11 +110,10 @@ export async function startMeaning(): Promise<void> {
   const my = ++epoch;
   setStatus({ phase: "loading", error: undefined });
   try {
-    const { fps } = await rpc().call("init");
+    const fps = await rpc().call("init");
     if (my !== epoch) return;
     known.clear();
     for (const [id, fp] of fps) known.set(id, fp);
-    if (!started) return;
     live = true;
     reconcile();
   } catch (e) {
@@ -139,12 +144,13 @@ export function stopMeaning(): void {
  */
 export function syncMeaning(notes: readonly Note[]): void {
   const next = new Map<string, NotePassages>();
-  const order = [...notes].sort((a, b) => b.updatedAt - a.updatedAt);
-  for (const n of order) {
+  const at = new Map<string, number>();
+  for (const n of notes) {
     const p = passagesOf(n);
-    if (p) next.set(n.id, p);
+    if (p) { next.set(n.id, p); at.set(n.id, n.updatedAt); }
   }
   wanted = next;
+  changedAt = at;
   if (live) reconcile();
 }
 
@@ -156,7 +162,8 @@ function reconcile(): void {
     queries.clear();
     void rpc().call("remove", removes).catch(() => undefined);
   }
-  queue = [...next.values()].filter((p) => known.get(p.id) !== p.fp);
+  queue = [...next.values()].filter((p) => known.get(p.id) !== p.fp)
+    .sort((a, b) => (changedAt.get(b.id) ?? 0) - (changedAt.get(a.id) ?? 0));
   setStatus({ total: next.size, done: next.size - queue.length, phase: queue.length ? "indexing" : "ready" });
   void pump();
 }
@@ -168,14 +175,14 @@ async function pump(): Promise<void> {
   try {
     while (live && queue.length) {
       await new Promise<void>((r) => idle(r));
-      const batch = queue.splice(0, BATCH_NOTES).filter((p) => wanted.get(p.id)?.fp === p.fp && known.get(p.id) !== p.fp);
+      const batch = queue.splice(0, BATCH_NOTES).filter((p) => wanted.get(p.id)?.fp === p.fp);
       if (!batch.length) continue;
       const ms = await rpc().call("index", batch);
       if (my !== epoch) return;
       // Notatka mogła w międzyczasie zniknąć albo stać się prywatna — wtedy od razu z indeksu.
-      const gone = batch.filter((p) => !wanted.has(p.id)).map((p) => p.id);
-      for (const p of batch) known.set(p.id, p.fp);
-      if (gone.length) { for (const id of gone) known.delete(id); await rpc().call("remove", gone); }
+      const gone: string[] = [];
+      for (const p of batch) if (wanted.has(p.id)) known.set(p.id, p.fp); else gone.push(p.id);
+      if (gone.length) void rpc().call("remove", gone).catch(() => undefined);
       const count = batch.reduce((s, p) => s + p.passages.length, 0);
       if (samples.length < 5) samples.push(ms / count);
       // Pamięć zapytań czyścimy po zakończeniu indeksu, nie po każdej porcji (pisane zapytanie nie liczy się od nowa).
@@ -201,16 +208,16 @@ export function lookupMeaning(text: string): string[] | null {
   const q = text.trim().toLowerCase();
   if (!live || q.length < 3) return null;
   const hit = queries.get(q);
-  if (hit) return confidentHits(hit).map((h) => h.id);
+  if (hit) return hit;
   if (!pendingQueries.has(q)) {
     pendingQueries.add(q);
     const my = epoch;
-    rpc().call("query", queryText(q), QUERY_K).then(
+    rpc().call("query", q, QUERY_K, "query").then(
       (res) => {
         pendingQueries.delete(q);
         if (my !== epoch) return;
         if (queries.size >= QUERY_CACHE) queries.delete(queries.keys().next().value!);
-        queries.set(q, res.filter((r) => wanted.has(r.id)));
+        queries.set(q, confidentHits(res.filter((r) => wanted.has(r.id))).map((h) => h.id));
         emitQuery();
       },
       () => { pendingQueries.delete(q); },
@@ -226,10 +233,13 @@ export async function similarNotes(id: string, k = 6): Promise<Scored[]> {
   return res.filter((r) => wanted.has(r.id)).slice(0, k);
 }
 
-/** Najbliższe notatki dla dowolnego tekstu (Skrzynka: podpowiedź etykiety i folderu). */
+/** Fragmenty notatki z pamięci podręcznej (ten sam obiekt notatki = bez ponownego liczenia). */
+export { passagesOf };
+
+/** Najbliższe notatki dla tekstu porównywanego jak fragment notatki (Skrzynka: podpowiedź etykiety i folderu). */
 export async function nearestForText(text: string, k = 8): Promise<Scored[]> {
   if (!live || !text.trim()) return [];
-  const res = await rpc().call("query", `passage: ${text.trim()}`, k + 4);
+  const res = await rpc().call("query", text.trim(), k + 4, "passage");
   return res.filter((r) => wanted.has(r.id)).slice(0, k);
 }
 

@@ -1,4 +1,4 @@
-import { createStore, del, entries, set, clear } from "idb-keyval";
+import { createStore, delMany, entries, setMany } from "idb-keyval";
 import { AI_MODEL, EMBED_DB, MODEL_TAG } from "@/lib/ai/model";
 import { readModelFile } from "@/lib/ai/modelCache";
 import { centroid, meanPoolNormalize, topNotes, type Scored } from "@/lib/ai/vectors";
@@ -56,32 +56,37 @@ function getEncoder(): Promise<Encoder> {
 
 async function loadStored(): Promise<void> {
   try {
+    const stale: string[] = [];
     for (const [id, v] of await entries<string, Stored>(store)) {
       if (v && v.model === MODEL_TAG && v.vecs instanceof Float32Array && v.vecs.length % AI_MODEL.dims === 0) notes.set(id, v);
-      else await del(id, store);
+      else stale.push(id);
     }
+    if (stale.length) await delMany(stale, store);
   } catch {
     notes.clear();
   }
 }
 
-/** Osadza teksty (z prefiksami e5) porcją z dopełnieniem; tokeny ponad limit modelu są ucinane. */
-async function embed(texts: string[]): Promise<Float32Array[]> {
+/** Rodzaj wejścia e5: zapytanie albo fragment tekstu — model wymaga prefiksu „query: ” / „passage: ”. */
+export type EmbedKind = "query" | "passage";
+
+/** Osadza teksty porcją z dopełnieniem (prefiks e5 dokłada się tutaj); tokeny ponad limit modelu są ucinane. */
+async function embed(texts: string[], kind: EmbedKind): Promise<Float32Array[]> {
   if (!texts.length) return [];
   const { ort, session, tokenizer, needsTypeIds } = await getEncoder();
   const enc = texts.map((t) => {
-    const e = tokenizer.encode(t);
+    const e = tokenizer.encode(`${kind}: ${t}`);
     const max = AI_MODEL.maxTokens;
     // Ucięcie z zachowaniem tokenu końca (`</s>`), jak `truncation: true` w transformers.
     return e.ids.length <= max ? e.ids : [...e.ids.slice(0, max - 1), e.ids[e.ids.length - 1]];
   });
   const len = Math.max(...enc.map((ids) => ids.length));
   const n = enc.length;
-  const ids = new BigInt64Array(n * len);
-  const mask = new BigInt64Array(n * len);
-  enc.forEach((row, b) => row.forEach((id, t) => { ids[b * len + t] = BigInt(id); mask[b * len + t] = 1n; }));
   // Dopełnienie: `<pad>` = 1 w XLM-R; i tak zakryte maską.
-  for (let i = 0; i < ids.length; i++) if (!mask[i]) ids[i] = 1n;
+  const ids = new BigInt64Array(n * len).fill(1n);
+  const mask = new BigInt64Array(n * len);
+  const ownMask = new Uint8Array(n * len);
+  enc.forEach((row, b) => row.forEach((id, t) => { const i = b * len + t; ids[i] = BigInt(id); mask[i] = 1n; ownMask[i] = 1; }));
   const feeds: Record<string, import("onnxruntime-web/wasm").Tensor> = {
     input_ids: new ort.Tensor("int64", ids, [n, len]),
     attention_mask: new ort.Tensor("int64", mask, [n, len]),
@@ -89,7 +94,7 @@ async function embed(texts: string[]): Promise<Float32Array[]> {
   if (needsTypeIds) feeds.token_type_ids = new ort.Tensor("int64", new BigInt64Array(n * len), [n, len]);
   const out = await session.run(feeds);
   const hidden = out[session.outputNames[0]];
-  const vecs = meanPoolNormalize(hidden.data as Float32Array, mask, n, len, AI_MODEL.dims);
+  const vecs = meanPoolNormalize(hidden.data as Float32Array, ownMask, n, len, AI_MODEL.dims);
   hidden.dispose?.();
   return vecs;
 }
@@ -108,11 +113,10 @@ function concat(vs: Float32Array[]): Float32Array {
 }
 
 export const embedHandlers = {
-  /** Wczytuje model i zapisane osadzenia; zwraca odciski (id → fp) i czas wczytania modelu w ms. */
-  init: async (): Promise<{ fps: [string, string][]; loadMs: number }> => {
-    const t0 = performance.now();
+  /** Wczytuje model i zapisane osadzenia; zwraca odciski (id → fp). */
+  init: async (): Promise<[string, string][]> => {
     await Promise.all([getEncoder(), ensureLoaded()]);
-    return { fps: [...notes].map(([id, v]) => [id, v.fp]), loadMs: Math.round(performance.now() - t0) };
+    return [...notes].map(([id, v]) => [id, v.fp]);
   },
   /** Osadza notatki (cała porcja naraz) i zapisuje. Zwraca czas w ms (pomiar „słaby telefon”). */
   index: async (items: NotePassages[]): Promise<number> => {
@@ -121,26 +125,25 @@ export const embedHandlers = {
     const flat = items.flatMap((it) => it.passages);
     // Porcje po 8 fragmentów: dłuższe dopełnienie w większej porcji kosztuje więcej niż zysk z jednego wywołania.
     const vecs: Float32Array[] = [];
-    for (let i = 0; i < flat.length; i += 8) vecs.push(...(await embed(flat.slice(i, i + 8))));
+    for (let i = 0; i < flat.length; i += 8) vecs.push(...(await embed(flat.slice(i, i + 8), "passage")));
     let at = 0;
-    for (const it of items) {
+    const rows: [string, Stored][] = items.map((it) => {
       const v: Stored = { model: MODEL_TAG, fp: it.fp, vecs: concat(vecs.slice(at, at + it.passages.length)) };
       at += it.passages.length;
       notes.set(it.id, v);
-      await set(it.id, v, store).catch(() => { /* brak miejsca: zostaje w pamięci do końca sesji */ });
-    }
+      return [it.id, v];
+    });
+    await setMany(rows, store).catch(() => { /* brak miejsca: zostaje w pamięci do końca sesji */ });
     return Math.round(performance.now() - t0);
   },
   remove: async (ids: string[]): Promise<void> => {
     await ensureLoaded();
-    for (const id of ids) {
-      notes.delete(id);
-      await del(id, store).catch(() => undefined);
-    }
+    for (const id of ids) notes.delete(id);
+    await delMany(ids, store).catch(() => undefined);
   },
-  /** Najbliższe notatki dla zapytania (tekst z prefiksem „query: ”). */
-  query: async (text: string, k: number): Promise<Scored[]> => {
-    const [[q]] = await Promise.all([embed([text]), ensureLoaded()]);
+  /** Najbliższe notatki dla zapytania (`query`) albo dla tekstu porównywanego jak fragment notatki (`passage`). */
+  query: async (text: string, k: number, kind: EmbedKind = "query"): Promise<Scored[]> => {
+    const [[q]] = await Promise.all([embed([text], kind), ensureLoaded()]);
     return topNotes(q, vectors(), k);
   },
   /** Notatki najbliższe danej (środek jej fragmentów); pusta lista, gdy notatki nie ma w indeksie. */
@@ -149,11 +152,6 @@ export const embedHandlers = {
     const own = notes.get(id);
     const c = own ? centroid(own.vecs, AI_MODEL.dims) : null;
     return c ? topNotes(c, vectors(), k, (x) => x === id) : [];
-  },
-  /** Czyści osadzenia (po „Usuń model”). */
-  clear: async (): Promise<void> => {
-    notes.clear();
-    await clear(store).catch(() => undefined);
   },
 };
 

@@ -31,12 +31,11 @@ function fakeWorker(initial: [string, string][] = []) {
   const removed: string[] = [];
   const seenPassages: string[] = [];
   const handlers = {
-    init: async () => ({ fps: [...indexed].map(([id, p]) => [id, p.fp] as [string, string]), loadMs: 1 }),
+    init: async () => [...indexed].map(([id, p]) => [id, p.fp] as [string, string]),
     index: async (items: NotePassages[]) => { for (const it of items) { indexed.set(it.id, it); seenPassages.push(...it.passages); } return 10 * items.length; },
     remove: async (ids: string[]) => { for (const id of ids) { indexed.delete(id); removed.push(id); } },
     query: async (text: string) => [...indexed.keys()].filter((id) => text.includes("grzejnik") ? id === "c" : true).map((id) => ({ id, score: 0.9 })),
     similar: async (id: string) => [...indexed.keys()].filter((x) => x !== id).map((x) => ({ id: x, score: 0.85 })),
-    clear: async () => { indexed.clear(); },
   };
   setEmbedTransport(() => {
     const p = pair();
