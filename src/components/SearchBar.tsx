@@ -110,8 +110,9 @@ export function SearchBar({ value: externalValue, onChange, className }: SearchB
 
   return (
     // Bez `layout`: animacja układu tego pola mierzyła przy każdym znaku wszystkie kafle (projekcja framer-motion).
+    // `z-raised`: skala przy fokusie robi z pola osobny kontekst warstw — bez z-index podpowiedzi lądowały pod kaflami.
     <motion.div
-      className={cn("relative w-full max-w-md", className)}
+      className={cn("relative z-raised w-full max-w-md", className)}
       animate={{ scale: focused && !reduced ? 1.01 : 1 }}
       transition={spring.snap}
     >

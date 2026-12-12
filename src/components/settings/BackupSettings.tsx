@@ -1,3 +1,4 @@
+import { isNativeShell } from "@/lib/native/platform";
 import { SiteStorageSettings } from "./SiteStorageSettings";
 import { yjsStore } from "@/lib/yjsStore";
 import { ignoreDocFormat, useDocFormatStatus } from "@/lib/docFormat";
@@ -72,18 +73,24 @@ function StoragePersistenceStatus() {
   }
 
   if (!info) return null;
+  // APK: dane są w pamięci aplikacji, nie przeglądarki — prośba o trwały magazyn nie ma tu sensu (Fala 1, emulator).
+  const native = isNativeShell();
 
   return (
-    <Section title="Trwałość danych w tej przeglądarce">
+    <Section title={native ? "Dane na tym telefonie" : "Trwałość danych w tej przeglądarce"}>
       <div className={cn(cardVariant("inset"), "p-3 text-xs space-y-2")}>
         <div className="flex items-center gap-2">
-          {info.persisted ? (
+          {native ? (
+            <ShieldCheck className="size-4 text-muted-foreground shrink-0" />
+          ) : info.persisted ? (
             <ShieldCheck className="size-4 text-success-ink shrink-0" />
           ) : (
             <ShieldAlert className="size-4 text-warning-ink shrink-0" />
           )}
           <p className="text-foreground">
-            {info.persisted
+            {native
+              ? "Notatki leżą w pamięci aplikacji. Odinstalowanie albo „Wyczyść dane” w ustawieniach Androida usuwa je razem z nią — dlatego rób kopie."
+              : info.persisted
               ? "Przeglądarka nie będzie automatycznie czyścić danych aplikacji pod presją miejsca."
               : "Przeglądarka może sama wyczyścić dane aplikacji, gdy zabraknie miejsca na dysku — to jedyna kopia notatek, jeśli nie robisz innych kopii."}
           </p>
@@ -106,7 +113,7 @@ function StoragePersistenceStatus() {
           <p role="alert" className="text-warning-ink">{storageWarning(info)}</p>
         )}
         <DailySnapshotHealth />
-        {!info.persisted && (
+        {!native && !info.persisted && (
           <Button size="sm" variant="outline" onClick={handleRequest} disabled={requesting} className="h-auto min-h-9 w-full whitespace-normal py-2 coarse:min-h-11">
             Poproś przeglądarkę o trwałe przechowywanie
           </Button>
