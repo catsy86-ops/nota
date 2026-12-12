@@ -125,14 +125,14 @@ Dział Praca to dziennik instalatora wod-kan połączony z nauką materiału G-H
 - `feb318e` (2026-10-15) — kształtki. `8725703` (2026-10-16) — własne pytania i punkty (N5).
 - `7740d29` (2026-10-16) — kalkulatory (`c2c112b` — skrócenie opisu rury).
 
-## Nauka — bez wbudowanych pytań z materiałów PDF (2026-12-11)
+## Nauka — pytania z dokumentacji KAN-therm (2026-12-11, 2026-12-12)
 
-- **Co robi.** Quiz, egzamin, powtórki i karta „Dziś” nie mają już 29 pytań zebranych z materiałów PDF G-HEAT — usunięte na prośbę właściciela. Zostają: 3 pytania obliczeniowe (`calcQuestions.ts`) i własne pytania („Moje pytania”, ręcznie albo importem `.md`). Tematy, lista kontrolna i tabela wysokości (też z materiałów G-HEAT) zostały bez zmian.
-- **Gdzie jest.** `src/lib/study/content.ts` (`QUESTIONS = []`, komentarz z datą); pula quizu w `studyLists` (`studyProjection.ts`) bez zmian w kodzie.
-- **Jak działa.** Postęp usuniętych pytań (powtórki FSRS w `studyReview`, błędy w `studyMissed`) zostaje w dokumencie Yjs, ale projekcja filtruje go do istniejących id — znika z widoku, bez migracji i bez zmiany kształtu danych. Przywrócenie pytań w kodzie przywróciłoby też ich postęp. Karta tematu liczy pełną pulę tematu (obliczeniowe + własne, `lists.questions`); podpowiedź „Mało pytań w tym temacie” z odnośnikiem do „Moich pytań” stoi tylko przy 1–2 pytaniach — przy zerze karta milczy, inaczej podpowiedź byłaby na każdym z 18 tematów.
-- **Ograniczenia i pułapki.** Runda quizu ma najwyżej tyle pytań, ile jest w puli (bez własnych — 3); egzamin pokazuje ostrzeżenie o małej puli (`exam-pool-warning`). Ponowne dodanie treści: import `.md` w „Moich pytaniach” (format `P:/A:/N:/X:`) albo wpisy w `QUESTIONS`.
-- **Testy.** `src/lib/study/study.test.ts` — logika losowania na własnej puli testowej, strażnik `QUESTIONS` puste; e2e quizu wczytują dawną pulę jako pytania własne: `importQuizQuestions` w `e2e/helpers.ts` + `e2e/fixtures/quiz-questions.md` (`exam`, `study`, `today-study`, `command-palette-study`); zestaw 12 plików e2e Nauki — 59/59.
-- **Commit.** zob. historię `src/lib/study/content.ts` (2026-12-11).
+- **Co robi.** Quiz, egzamin, powtórki i karta „Dziś” biorą 30 wbudowanych pytań z dokumentacji producenta na kan-therm.com/pl: ultraLINE (15), ultraPRESS (10) i PP (5). Zastąpiły 29 pytań z materiałów PDF G-HEAT, usuniętych 2026-12-11 na prośbę właściciela. Do tego 3 pytania obliczeniowe (`calcQuestions.ts`) i własne („Moje pytania”). Tematy, lista kontrolna i tabela wysokości (z materiałów G-HEAT) bez zmian.
+- **Gdzie jest.** `src/lib/study/content.ts` (`QUESTIONS`, stałe `UL`/`UP`/`PP` z adresami stron źródłowych); pula quizu w `studyLists` (`studyProjection.ts`) bez zmian w kodzie.
+- **Jak działa.** Pytania przypisane do istniejących tematów (najwięcej: „System UltraLine” 9, „Łączenie” 9, „Narzędzia” 5), więc tablica, egzamin i powtórki działają bez zmian. Id mają prefiks `kt-` — postęp dawnych pytań G-HEAT (`q-…`: powtórki FSRS w `studyReview`, błędy w `studyMissed`) zostaje w dokumencie Yjs, ale projekcja filtruje go do istniejących id, więc nie wraca; bez migracji i bez zmiany kształtu danych. Każde wyjaśnienie kończy się „Źródło: kan-therm.com/pl/system/…”. Podpowiedź „Mało pytań w tym temacie” stoi przy 1–2 pytaniach, przy zerze karta milczy.
+- **Ograniczenia i pułapki.** Publiczne strony KAN-therm nie podają ciśnień i czasów próby, współczynników wydłużenia ani rozstawu podpór (są w poradnikach dla zalogowanych) — tych pytań nie ma. Systemu Push nie ma już na polskiej stronie. W tabeli profili ultraPRESS część wierszy miała scalone komórki; pytanie o 50 mm opiera się na wierszu jednoznacznym (TH, kalibracja i fazowanie). Tematy kanalizacji (piony, spadki, uszczelki, napowietrzanie, próba na zalanie) i „Dokumentacja” nie mają pytań wbudowanych.
+- **Testy.** `src/lib/study/study.test.ts` — strażnik: 30 pytań `kt-…`, 4 różne opcje, źródło w wyjaśnieniu; logika losowania na własnej puli testowej. E2E quizu nadal wczytują dawną pulę jako pytania własne (`importQuizQuestions`, `e2e/fixtures/quiz-questions.md`); `study`, `exam`, `today-study`, `command-palette-study` — 44/44.
+- **Commit.** zob. historię `src/lib/study/content.ts` (2026-12-12).
 
 ## Praca → Dziennik budowy — stan aktualny (wpisy, problemy, karty budów, raporty, przypomnienia)
 

@@ -138,7 +138,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 ### Praca — [`docs/opis/praca.md`](docs/opis/praca.md)
 
 - Praca — stan aktualny (nauka, quiz, tablica, statystyki, zakładki)
-- Nauka — bez wbudowanych pytań z materiałów PDF (2026-12-11)
+- Nauka — pytania z dokumentacji KAN-therm (2026-12-11, 2026-12-12)
 - Praca → Dziennik budowy — stan aktualny (wpisy, problemy, karty budów, raporty, przypomnienia)
 - Klienci — kartoteka (plan wycen i klientów, Etap 1: 1.1–1.6 i Etap 2: 2.1–2.6, 2026-11-13)
 - Budowa — telefon hurtowni i ostrzeżenie przed kopią (U7, D3, 2026-10-20)

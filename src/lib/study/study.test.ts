@@ -54,8 +54,13 @@ describe("treść", () => {
     for (const q of CALC_QUESTIONS) expect(new Set(q.options).size, q.id).toBe(4);
   });
 
-  it("bez wbudowanych pytań z materiałów PDF (decyzja właściciela 2026-12-11)", () => {
-    expect(QUESTIONS).toEqual([]);
+  it("30 wbudowanych pytań z dokumentacji KAN-therm (kt-…), z różnymi opcjami i źródłem", () => {
+    expect(QUESTIONS).toHaveLength(30);
+    for (const q of QUESTIONS) {
+      expect(q.id.startsWith("kt-"), q.id).toBe(true);
+      expect(new Set(q.options).size, q.id).toBe(4);
+      expect(q.explanation, q.id).toContain("Źródło: kan-therm.com/pl/");
+    }
   });
 });
 
