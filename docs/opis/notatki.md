@@ -981,4 +981,4 @@ Na wolnym urządzeniu (średnio ponad 1,5 s na fragment) karta mówi to wprost i
 
 **Testy.** `src/lib/ai/ai.test.ts` (pooling z maską, ranking po fragmentach, środek, RRF, próg pewności, prywatne i kosz bez fragmentów, czyszczenie Markdown, 64 KB niedomkniętych nawiasów poniżej 0,5 s, odciski, cięcie na fragmenty, suma WASM z `node_modules`, linki, głosowanie sąsiadów), `src/lib/ai/meaningIndex.test.ts` (udawany Worker przez `serveRpc`: indeks bez prywatnych i kosza, zablokowana wypada od razu, bez ponownego liczenia przy tym samym odcisku, pamięć zapytań i powiadomienie, wynik po `stopMeaning` ignorowany, `searchNotes` z RRF tylko przy `meaning` i bez prywatnych), `e2e/meaning-search.spec.ts` (karta bez modelu nie łączy się z siecią; z `NOTKI_AI_MODEL_DIR` — prawdziwy model z lokalnego serwera: pobranie, indeks, „jak odpowietrzyć grzejnik” → „Kaloryfer w łazience”, podobne notatki i „Dodaj link”, po przeładowaniu z IndexedDB, usunięcie), `e2e/a11y/znaczenie.spec.ts` (axe WCAG 2.2 AA karty: 390/1440, jasny/ciemny), `e2e/bundle.spec.ts`.
 
-**Commit.** Faza 9, 2026-12-12.
+**Commit.** `342d6c2c`, 2026-12-12.
