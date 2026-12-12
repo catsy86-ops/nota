@@ -31,7 +31,10 @@ export function UpdateSettings() {
       <Section title="Aktualizacje">
         <div className="flex flex-wrap items-center gap-3">
           {sw.state === "off" ? (
-            <p className="ui-hint">Tutaj aktualizacja działa inaczej: w aplikacji na Androida nową wersją jest nowy plik APK, a w trybie deweloperskim pliki są zawsze świeże.</p>
+            <>
+              <p className="ui-hint">Tutaj aktualizacja działa inaczej: w aplikacji na Androida nową wersją jest nowy plik APK, a w trybie deweloperskim pliki są zawsze świeże.</p>
+              <span className="ui-meta">Wersja {APP_VERSION}</span>
+            </>
           ) : (
             <>
               <Button size="sm" onClick={() => void refresh()} disabled={busy} className="gap-1.5 coarse:h-11" data-testid="settings-refresh-update">
@@ -43,12 +46,13 @@ export function UpdateSettings() {
           )}
         </div>
       </Section>
-      <ToggleRow
+      {/* Bez workera (APK, tryb deweloperski) nie ma czego instalować w tle — przełącznik nic by nie zmieniał. */}
+      {sw.state !== "off" && <ToggleRow
         label="Aktualizuj automatycznie"
         desc="Nowa wersja instaluje się sama, gdy wyjdziesz z aplikacji albo przez minutę nic nie robisz — nigdy w trakcie pisania. Wyłączone: tylko dymek i przycisk wyżej."
         checked={auto}
         onCheck={setAutoUpdate}
-      />
+      />}
     </div>
   );
 }

@@ -21,6 +21,7 @@ import { FeatureFlagsSettings } from "./FeatureFlagsSettings";
 import { PushSettings } from "./PushSettings";
 import { getNotificationPermission } from "@/lib/notificationPermission";
 import { MOD_KEY } from "@/lib/platform";
+import { isNativeShell } from "@/lib/native/platform";
 import { hasDictationConsent, withdrawDictationConsent } from "@/hooks/useDictation";
 import { hasLocalSpeechApi, installLocalSpeech, localSpeechReady, localSpeechStatus, setLocalSpeechReady } from "@/lib/localSpeech";
 import { setBadgeEnabled, setInboxBadgeEnabled, useBadgeEnabled, useInboxBadgeEnabled } from "@/lib/overdueBadge";
@@ -99,6 +100,8 @@ function WorkSettingsLink() {
 
 function NotificationStatus() {
   const state = getNotificationPermission();
+  // APK: powiadomienia idą przez „Alarmy telefonu” niżej — karta o przeglądarce tylko by myliła.
+  if (isNativeShell()) return null;
   return (
     <Section title="Status powiadomień w przeglądarce">
       <p className={cn("text-xs", state === "denied" ? "text-destructive-ink" : "text-muted-foreground")}>

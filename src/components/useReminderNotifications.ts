@@ -21,6 +21,9 @@ import { parsePendingAction, withoutActionParam } from "@/lib/notificationAction
 import { leadKey, leadPhrase, loadFiredLeads, planLeadReminders, saveFiredLeads } from "@/lib/reminderLead";
 import { useLatestRef } from "@/hooks/useLatestRef";
 
+/** Dymek terminu w aplikacji — stały id na notatkę, żeby akcja z powiadomienia mogła go zamknąć. */
+const dueToastId = (noteId: string) => `reminder-due-${noteId}`;
+
 /**
  * „Gotowe” na przypomnieniu. Seria przechodzi do następnego wystąpienia (`doneTarget`); koniec serii
  * albo zwykłe przypomnienie zapisuje `null`. Nowy termin serii czyści odłożenie (brak `reminderBase`).
@@ -62,10 +65,19 @@ export function useReminderNotifications(
   // Wcześniejsze sygnały już pokazane (T 3.2): `id:termin`, żeby każde wystąpienie serii dostało swój.
   const firedLeadsRef = useRef(loadFiredLeads());
 
+  const handleFromNotification = (note: Note) => {
+    toast.dismiss(dueToastId(note.id));
+    if (note.reminder) handledRef.current.set(note.id, note.reminder);
+  };
+
   // Przyciski akcji z powiadomienia systemowego (public/sw-notifications.js).
   // T 1.5: odłożenie i „Gotowe” działają też na prywatnej notatce — zmieniają tylko pola terminu
   // (jawna projekcja), więc skarbiec nie musi być odblokowany. Treści nie czytamy ani nie zapisujemy.
   const applyActionRef = useRef((note: Note, action: string) => {
+    // Zimny start z przycisku w alarmie: w APK akcja przychodzi po wczytaniu danych, gdy sprawdzenie terminów
+    // zdążyło już pokazać dymek — zamykamy go. Z adresu `?akcja=` jest odwrotnie: sprawdzenie widzi jeszcze stary
+    // termin (zapis dochodzi w następnym renderze) — wpis „obsłużone” nie pozwala mu odpalić dymku.
+    handleFromNotification(note);
     // „Cofnij” w dymku przywraca poprzednie pola terminu, jak przy zbiorczym odłożeniu (plan 3.1).
     const restore = () => firedCbRef.current(note.id, note.reminder, note.reminderDay, note.reminderBase);
     // `snooze10` to przycisk „Odłóż” (nazwa z czasów jednej opcji): odkłada o rodzaj zapamiętany w C5, domyślnie 10 min.
@@ -109,6 +121,7 @@ export function useReminderNotifications(
       });
       return;
     }
+    handleFromNotification(note);
     const restore = () => firedCbRef.current(note.id, note.reminder, note.reminderDay, note.reminderBase);
     const t = snoozeTarget(note, at, now);
     firedCbRef.current(note.id, t.reminder, seriesDay(note), t.reminderBase);
@@ -248,6 +261,7 @@ export function useReminderNotifications(
             onDone: () => markDone(note, Date.now(), firedCbRef.current),
             onOpen: () => onOpenRef.current?.(note.id),
           }), {
+            id: dueToastId(note.id),
             duration: 30000,
             // Telefon: u góry, jak powiadomienia systemu — na dole zasłaniało
             // „Zapisz” w edytorze, dolną nawigację i bywało pod klawiaturą.

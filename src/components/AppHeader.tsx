@@ -74,7 +74,10 @@ function AppHeaderImpl({
       ref={headerRef}
       className={cn(
         "app-header sticky top-0 z-dropdown glass header-glow border-b border-border/50 transition-transform duration-base ease-out motion-reduce:transition-none",
-        hidden ? "-translate-y-full" : "translate-y-0"
+        // APK (Android 15+, edge-to-edge): pasek stanu leży na stronie — margines u góry i schowanie tylko do jego wysokości,
+        // żeby treść nie przewijała się pod ikonami. W PWA i przeglądarce `env(safe-area-inset-top)` = 0, więc bez zmian.
+        "pt-[env(safe-area-inset-top,0px)]",
+        hidden ? "translate-y-[calc(env(safe-area-inset-top,0px)-100%)]" : "translate-y-0"
       )}
     >
       {/* Stała wysokość: bez kontrolek widoku (kalendarz, grafik) nagłówek nie skacze przy przejściu. */}

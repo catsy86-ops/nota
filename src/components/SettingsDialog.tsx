@@ -14,6 +14,7 @@ import { SyncFileSection } from "@/components/settings/SyncFileSection";
 import { clearPairFromLocation, pairCodeFromLocation, pairTextIsV3 } from "@/lib/pairLink";
 import { useLatestRef } from "@/hooks/useLatestRef";
 import { onSettingsOpenPath, openAppPath } from "@/lib/settingsOpenPath";
+import { isNativeShell } from "@/lib/native/platform";
 
 // qrcode.react (used only here, for device pairing) kept out of the eager
 // main bundle — TabsContent below only mounts this once the Sync tab is active.
@@ -115,7 +116,7 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
             <Settings className="size-5 text-primary-ink" />
             Ustawienia
           </DialogTitle>
-          <DialogDescription>Zmiany zapisują się od razu w tej przeglądarce. Sync i kopia przenoszą dane na inne urządzenia.</DialogDescription>
+          <DialogDescription>Zmiany zapisują się od razu {isNativeShell() ? "w tej aplikacji" : "w tej przeglądarce"}. Sync i kopia przenoszą dane na inne urządzenia.</DialogDescription>
         </DialogHeader>
 
         <Tabs value={activeTab} onValueChange={chooseTab} className="flex-1 flex flex-col min-h-0">
