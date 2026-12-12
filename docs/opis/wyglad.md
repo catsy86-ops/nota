@@ -1434,3 +1434,13 @@ W galerii nad miniaturami jest filtr „Wszystkie / Jasne / Ciemne / Ruchome”.
 **Testy.** `e2e/phone-lab.spec.ts` (`PERF=1 SITE=1`, na żądanie), `e2e/site-mode.spec.ts`, `e2e/site-sections.spec.ts`, `e2e/touch-targets.spec.ts`, `e2e/mobile-layout.spec.ts`.
 
 **Commit.** `9ac3b31d` (2026-12-09).
+
+## Przejście motywu z zabezpieczeniem przed zawieszeniem (2026-12-12)
+
+- **Co robi.** Zmiana stylu albo jasności zawsze się stosuje, także gdy przeglądarka nie dokończy animacji odsłonięcia. Wtedy nowy wygląd pojawia się od razu, bez animacji.
+- **Gdzie jest.** `src/hooks/useTheme.ts`: `startGuardedTransition`, `VT_PAINT_TIMEOUT_MS` (500 ms); użyte w `applyAppearance`.
+- **Jak działa.** `startViewTransition` dostaje `paint` opakowane w „raz”. Jeśli `paint` nie ruszy w 500 ms, przejście jest pomijane (`skipTransition`), wygląd malowany od razu, a klasa `theme-reveal` zdjęta. Spóźnione wywołanie z przejścia nic nie robi, a samo `paint` sprawdza, czy jego styl i jasność to nadal `lastApplied` — stare przejście nie nadpisze nowszego wyboru (np. po „Cofnij”). Wyjątek z API (np. `InvalidStateError`) też kończy się natychmiastowym malowaniem.
+- **Dlaczego.** WebKit w CI (iPhone 14) czasem nie wywoływał funkcji zmiany: `data-skin` zostawał stary, `theme-reveal` wisiała — chwiejny `e2e/appearance-share.spec.ts:18` (przebiegi 2026-12-11). Motyw nadal używa przejść także w WebKit (świadomy wyjątek w `viewTransitionGuard.test.ts`).
+- **Ograniczenia i pułapki.** Na bardzo wolnym urządzeniu, gdy przejście startuje dłużej niż 500 ms, animacja zostanie pominięta — wygląd i tak się zmieni.
+- **Testy.** `src/hooks/useTheme.test.ts` (`startGuardedTransition`: zwykłe, zawieszone, wyjątek); e2e `appearance-share`, `appearance-code`, `appearance-quick` na iphone-14 ×5 — 20/20; zestaw motywów (`skins`, `skin-*`, `theme-toggle-skin`, `custom-theme`, `night-skin`) — 77 zielonych.
+- **Commit.** zob. historię `src/hooks/useTheme.ts` (2026-12-12).

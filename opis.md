@@ -13,7 +13,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 | Osobiste: Ćwiczenia, Długi, Skarbiec | [`docs/opis/osobiste.md`](docs/opis/osobiste.md) | 64 |
 | Dane, synchronizacja i kopie | [`docs/opis/dane.md`](docs/opis/dane.md) | 40 |
 | Powłoka, Ustawienia i telefon | [`docs/opis/powloka.md`](docs/opis/powloka.md) | 45 |
-| Wygląd i ruch | [`docs/opis/wyglad.md`](docs/opis/wyglad.md) | 68 |
+| Wygląd i ruch | [`docs/opis/wyglad.md`](docs/opis/wyglad.md) | 69 |
 | Wspólne | [`docs/opis/wspolne.md`](docs/opis/wspolne.md) | 30 |
 | Jakość, architektura i testy | [`docs/opis/jakosc.md`](docs/opis/jakosc.md) | 84 |
 
@@ -519,6 +519,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Wygląd — karta w karcie (W3.3, 2026-11-29)
 - Ruch: jedna funkcja `prefersReducedMotion` (P1.3, 2026-12-08)
 - Wygląd — tryb budowa: cele dotyku 52 px (P1.6 planu Pracy, 2026-12-09)
+- Przejście motywu z zabezpieczeniem przed zawieszeniem (2026-12-12)
 
 ### Wspólne — [`docs/opis/wspolne.md`](docs/opis/wspolne.md)
 

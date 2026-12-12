@@ -86,8 +86,33 @@ export function revealClip(skin: Skin | null, x: number, y: number, w: number, h
   }
 }
 
-type ViewTransition = { ready: Promise<void>; finished: Promise<void> };
+type ViewTransition = { ready: Promise<void>; finished: Promise<void>; skipTransition?: () => void };
 type DocWithVT = Document & { startViewTransition?: (cb: () => void) => ViewTransition };
+
+/** Po tylu ms bez wywołania `paint` przejście uznajemy za zawieszone. */
+export const VT_PAINT_TIMEOUT_MS = 500;
+
+/**
+ * `startViewTransition` z zabezpieczeniem: WebKit w CI potrafił nie wywołać funkcji zmiany (zostawała klasa `theme-reveal`,
+ * `data-skin` stary — `e2e/appearance-share.spec.ts` na iPhonie 14). Gdy `paint` nie ruszy w `timeoutMs`, przejście jest
+ * pomijane, wygląd ustawiany od razu i wołane `onStuck`; spóźnione wywołanie z przejścia nic już nie robi.
+ * `null` = API rzuciło wyjątek, wygląd ustawiony bez animacji.
+ */
+export function startGuardedTransition(
+  start: (cb: () => void) => ViewTransition, paint: () => void, onStuck: () => void, timeoutMs = VT_PAINT_TIMEOUT_MS,
+): ViewTransition | null {
+  let painted = false;
+  const once = () => { if (painted) return; painted = true; paint(); };
+  let t: ViewTransition;
+  try { t = start(once); } catch { once(); onStuck(); return null; }
+  window.setTimeout(() => {
+    if (painted) return;
+    try { t.skipTransition?.(); } catch { /* już zakończone */ }
+    once();
+    onStuck();
+  }, timeoutMs);
+  return t;
+}
 
 // Ostatnie dotknięcie/kliknięcie — z tego miejsca rozlewa się nowy motyw.
 let lastPointer: { x: number; y: number; t: number } | null = null;
@@ -105,6 +130,8 @@ function applyAppearance(dark: boolean, skin: Skin) {
   const skinChanged = lastApplied !== null && lastApplied.skin !== skin;
   lastApplied = { dark, skin };
   const paint = () => {
+    // Spóźnione wywołanie z przejścia (zob. `startGuardedTransition`) nie może nadpisać nowszego wyglądu.
+    if (lastApplied?.dark !== dark || lastApplied.skin !== skin) return;
     root.classList.toggle("dark", dark);
     root.dataset.skin = skin;
     root.style.colorScheme = dark ? "dark" : "light";
@@ -134,7 +161,8 @@ function applyAppearance(dark: boolean, skin: Skin) {
     const x = recent?.x ?? window.innerWidth / 2;
     const y = recent?.y ?? 0;
     root.classList.add(REVEAL_CLASS);
-    const t = doc.startViewTransition!(paint);
+    const t = startGuardedTransition((cb) => doc.startViewTransition!(cb), paint, () => root.classList.remove(REVEAL_CLASS));
+    if (!t) return;
     t.ready.then(() => {
       root.animate(
         { clipPath: revealClip(skinChanged ? skin : null, x, y, window.innerWidth, window.innerHeight) },

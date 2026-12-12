@@ -1,5 +1,5 @@
-import { describe, it, expect } from "vitest";
-import { resolveDark, revealClip, revealRadius, shouldUseViewTransition } from "./useTheme";
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { VT_PAINT_TIMEOUT_MS, resolveDark, revealClip, revealRadius, shouldUseViewTransition, startGuardedTransition } from "./useTheme";
 
 describe("shouldUseViewTransition", () => {
   const base = { supported: true, reduced: false, enabled: true, changed: true };
@@ -56,5 +56,42 @@ describe("revealClip — kształt wejścia stylu (plan motywów 2.4)", () => {
   it("pozostałe style i zmiana jasności — koło od miejsca kliknięcia", () => {
     expect(revealClip("neon", 0, 0, 300, 400)).toEqual(["circle(0px at 0px 0px)", "circle(500px at 0px 0px)"]);
     expect(revealClip(null, 0, 0, 300, 400)[1]).toBe("circle(500px at 0px 0px)");
+  });
+});
+
+describe("startGuardedTransition — przejście, które nie wywoła zmiany (WebKit w CI)", () => {
+  afterEach(() => { vi.useRealTimers(); });
+  const fakeVT = () => ({ ready: Promise.resolve(), finished: Promise.resolve(), skipTransition: vi.fn() });
+
+  it("zwykłe przejście: paint raz, bez awaryjnego wywołania", () => {
+    vi.useFakeTimers();
+    const paint = vi.fn(), stuck = vi.fn();
+    startGuardedTransition((cb) => { cb(); return fakeVT(); }, paint, stuck);
+    vi.advanceTimersByTime(VT_PAINT_TIMEOUT_MS + 1);
+    expect(paint).toHaveBeenCalledTimes(1);
+    expect(stuck).not.toHaveBeenCalled();
+  });
+
+  it("zawieszone przejście: po czasie pomija animację i maluje; spóźnione wywołanie nic nie robi", () => {
+    vi.useFakeTimers();
+    const paint = vi.fn(), stuck = vi.fn();
+    let late: () => void = () => {};
+    const vt = fakeVT();
+    startGuardedTransition((cb) => { late = cb; return vt; }, paint, stuck);
+    vi.advanceTimersByTime(VT_PAINT_TIMEOUT_MS - 1);
+    expect(paint).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(2);
+    expect(vt.skipTransition).toHaveBeenCalled();
+    expect(paint).toHaveBeenCalledTimes(1);
+    expect(stuck).toHaveBeenCalledTimes(1);
+    late();
+    expect(paint).toHaveBeenCalledTimes(1);
+  });
+
+  it("wyjątek z API: maluje od razu i zwraca null", () => {
+    const paint = vi.fn(), stuck = vi.fn();
+    expect(startGuardedTransition(() => { throw new Error("InvalidStateError"); }, paint, stuck)).toBeNull();
+    expect(paint).toHaveBeenCalledTimes(1);
+    expect(stuck).toHaveBeenCalledTimes(1);
   });
 });
