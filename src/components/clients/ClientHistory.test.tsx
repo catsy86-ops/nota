@@ -62,7 +62,7 @@ describe("karta klienta: historia i saldo z Długów (2.3, 2.4)", () => {
     const goDebts = vi.fn();
     render(<ClientsView onOpenDebts={goDebts} />);
     const card = openCard("Łukasz");
-    expect(within(card).getByTestId("client-debt")).toHaveTextContent(/winien Ci\s*250/);
+    expect(within(card).getByTestId("client-debt")).toHaveTextContent(/należy Ci się\s*250/);
     fireEvent.click(within(card).getByText("Otwórz Długi"));
     expect(goDebts).toHaveBeenCalled();
     expect(screen.queryByTestId("client-card")).toBeNull();
@@ -75,7 +75,7 @@ describe("karta klienta: historia i saldo z Długów (2.3, 2.4)", () => {
     addDebt({ person: "Ola", kind: "lent", amount: 5_000, at: "2026-11-01" });
     addDebt({ person: "Ola", kind: "repaid", amount: 5_000, at: "2026-11-02" });
     render(<ClientsView />);
-    expect(within(openCard("Marek")).getByTestId("client-debt")).toHaveTextContent(/jesteś winien\s*100/);
+    expect(within(openCard("Marek")).getByTestId("client-debt")).toHaveTextContent(/twój dług:\s*100/);
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
     cleanup();
     render(<ClientsView />);

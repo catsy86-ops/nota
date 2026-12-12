@@ -58,7 +58,7 @@ async function setUpVaultAndLock(page: Page): Promise<string> {
   await recovery.getByRole("button", { name: "Drukuj" }).click();
   await expect.poll(() => page.evaluate(() => (window as unknown as { __printSheet?: string }).__printSheet ?? "")).toContain(code.split("-").join(" "));
   await expect(recovery).toBeVisible();
-  await recovery.getByLabel("Zapisałem kod w bezpiecznym miejscu.").check();
+  await recovery.getByLabel("Kod jest zapisany w bezpiecznym miejscu.").check();
   await recovery.getByRole("button", { name: "Gotowe" }).click();
   await expect(page.getByText("Notatka zablokowana")).toBeVisible();
   return code;
@@ -333,7 +333,7 @@ test("kompozytor: notatka prywatna od pierwszego znaku, bez jawnego szkicu w loc
   await dialog.getByLabel("Rozumiem, że zapomnianego hasła nie da się odzyskać.").check();
   await dialog.getByRole("button", { name: "Ustaw hasło" }).click();
   const recovery = page.getByRole("dialog", { name: "Zapisz kod awaryjny" });
-  await recovery.getByLabel("Zapisałem kod w bezpiecznym miejscu.").check();
+  await recovery.getByLabel("Kod jest zapisany w bezpiecznym miejscu.").check();
   await recovery.getByRole("button", { name: "Gotowe" }).click();
 
   await expect(page.getByRole("button", { name: "Notatka prywatna", exact: true })).toHaveAttribute("aria-pressed", "true");
@@ -368,7 +368,7 @@ test("kompozytor: blokada skarbca w trakcie pisania zapisuje notatkę i zdejmuje
   await dialog.getByLabel("Rozumiem, że zapomnianego hasła nie da się odzyskać.").check();
   await dialog.getByRole("button", { name: "Ustaw hasło" }).click();
   const recovery = page.getByRole("dialog", { name: "Zapisz kod awaryjny" });
-  await recovery.getByLabel("Zapisałem kod w bezpiecznym miejscu.").check();
+  await recovery.getByLabel("Kod jest zapisany w bezpiecznym miejscu.").check();
   await recovery.getByRole("button", { name: "Gotowe" }).click();
 
   await page.getByPlaceholder("Tytuł").fill(TITLE_L);

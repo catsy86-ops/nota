@@ -58,7 +58,7 @@ export function SiteShortagesPanel({ site }: { site: SiteInfo }) {
     if (!label) return;
     const cur = listRef.current;
     const next = addShortage(cur, label, "", Date.now(), undefined, currentAuthor());
-    if (next.length === cur.length) { toast("Nie udało się dodać braku", { id: "shortage-dictation", description: `Usłyszałem: „${spoken}”.` }); return; }
+    if (next.length === cur.length) { toast("Nie udało się dodać braku", { id: "shortage-dictation", description: `Rozpoznano: „${spoken}”.` }); return; }
     listRef.current = next;
     setSiteShortages(site.id, next, cur);
     haptic("success");

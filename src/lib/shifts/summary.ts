@@ -408,7 +408,7 @@ export interface ShiftOccurrence {
   end: Date;
 }
 
-/** Zmiana z dnia `dayKey` albo `null` (dzień bez zmiany, urlop). Akcja „Skończyłem” z powiadomienia (G4.1). */
+/** Zmiana z dnia `dayKey` albo `null` (dzień bez zmiany, urlop). Akcja „Koniec zmiany” z powiadomienia (G4.1). */
 export function shiftOccurrenceOn(data: ShiftData, dayKey: string): ShiftOccurrence | null {
   return occurrence(data, dayKey, new Map(data.types.map((t) => [t.id, t])));
 }
@@ -445,12 +445,12 @@ export function currentAndNextShift(data: ShiftData, now: Date, horizonDays = 60
   return { current, next };
 }
 
-/** Ile po planowanym końcu zmiany nadal da się ją zamknąć przyciskiem „Skończyłem teraz” (nadgodziny). */
+/** Ile po planowanym końcu zmiany nadal da się ją zamknąć przyciskiem „Koniec zmiany teraz” (nadgodziny). */
 const FINISH_GRACE_MS = 4 * 60 * 60 * 1000;
 
 /**
  * Zmiana, która właśnie się skończyła (w oknie łaski) i nie trwa już teraz — ktoś zostaje dłużej,
- * więc karta ma nadal pokazać „Skończyłem teraz”. Najnowsza, jeśli takich kilka.
+ * więc karta ma nadal pokazać „Koniec zmiany teraz”. Najnowsza, jeśli takich kilka.
  */
 export function recentlyEndedShift(data: ShiftData, now: Date, graceMs = FINISH_GRACE_MS): ShiftOccurrence | null {
   const typesById = new Map(data.types.map((t) => [t.id, t]));

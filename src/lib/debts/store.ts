@@ -137,7 +137,7 @@ interface NewDebtInput {
   /** Dzień `YYYY-MM-DD`; domyślnie dziś. */
   at?: string;
   note?: string;
-  /** Wpis z „Oddał całość” (1.6). */
+  /** Wpis z „Zwrot całości” (1.6). */
   settle?: true;
 }
 

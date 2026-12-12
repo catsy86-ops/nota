@@ -289,7 +289,7 @@ export function SitePointsPanel({ site, journal }: { site: SiteInfo; journal: re
         ))}
       </div>
       {rooms.length > 0 && (
-        <p className="text-2xs text-muted-foreground">Kratki: podejście · próba · biały montaż. Wysokości startowe z tabeli G-HEAT.</p>
+        <p className="text-2xs text-muted-foreground">Kratki: podejście · próba · biały montaż. Wysokości startowe ze standardu firmy.</p>
       )}
       <PointHistoryDialog title={history?.title ?? null} points={history?.points ?? []} journal={journal} onClose={() => setHistory(null)} />
     </section>

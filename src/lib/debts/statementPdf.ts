@@ -11,7 +11,7 @@ export const debtStatementPdfName = (person: string) => pdfFileName("Rozliczenie
 
 const dmy = (key: string) => key.split("-").reverse().join(".");
 
-const balanceText = (b: number) => (b === 0 ? "Rozliczone" : b > 0 ? `Do oddania: ${formatAmount(b)}` : `Jestem winien: ${formatAmount(-b)}`);
+const balanceText = (b: number) => (b === 0 ? "Rozliczone" : b > 0 ? `Do oddania: ${formatAmount(b)}` : `Do zwrotu ode mnie: ${formatAmount(-b)}`);
 
 export async function buildDebtStatementPdf(p: PersonDebts, today: string): Promise<Blob> {
   const w = await PdfWriter.create();

@@ -127,11 +127,11 @@ describe("TodayShiftCard — Dziś 2.1, 2.2, 3.1", () => {
     expect(screen.getByTestId("today-shift").textContent).toBe("Urlop");
   });
 
-  it("po zmianie: „skończyła się o” i „Skończyłem teraz”", () => {
+  it("po zmianie: „skończyła się o” i „Koniec zmiany teraz”", () => {
     shiftsState.ended = { start: new Date(2026, 9, 27, 6, 0), end: new Date(2026, 9, 27, 14, 0), dayKey: "2026-10-27", entry: { type: "r" }, type: types[0] };
     render(<TodayShiftCard onOpenShifts={() => {}} onDailyNote={() => {}} />);
     expect(screen.getByTestId("today-timing").textContent).toBe("Zmiana skończyła się o 14:00");
-    expect(screen.getByRole("button", { name: "Skończyłem teraz" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Koniec zmiany teraz" })).toBeTruthy();
   });
 
   it("wieczorem wiersz „Jutro” z jutrzejszą zmianą i terminami; rano go nie ma", () => {

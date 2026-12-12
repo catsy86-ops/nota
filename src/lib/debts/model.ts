@@ -17,7 +17,7 @@ import { safeLine } from "@/lib/safeText";
 export type DebtKind = "lent" | "repaid" | "borrowed" | "returned";
 export const DEBT_KINDS: readonly DebtKind[] = ["lent", "repaid", "borrowed", "returned"];
 /** Nazwa rodzaju na ekranie, w wiadomości i w CSV. */
-export const DEBT_KIND_LABEL: Record<DebtKind, string> = { lent: "Pożyczyłem", repaid: "Oddał mi", borrowed: "Pożyczyłem od", returned: "Oddałem" };
+export const DEBT_KIND_LABEL: Record<DebtKind, string> = { lent: "Pożyczka dla", repaid: "Zwrot od", borrowed: "Pożyczka od", returned: "Zwrot dla" };
 
 /** Znak wpływu wpisu na saldo: dodatni = ta osoba jest nam winna więcej. */
 export const KIND_SIGN: Record<DebtKind, 1 | -1> = { lent: 1, repaid: -1, borrowed: -1, returned: 1 };
@@ -36,7 +36,7 @@ export interface DebtEntry {
   created: number;
   /** Notatka z przypomnieniem o zwrocie (termin ustawiony przy dodawaniu). Brak = bez terminu. */
   dueNoteId?: string;
-  /** Wpis z „Oddał całość / Oddałem całość” (1.6) — do wykrycia podwójnego rozliczenia z dwóch telefonów. */
+  /** Wpis z „Zwrot całości” (1.6) — do wykrycia podwójnego rozliczenia z dwóch telefonów. */
   settle?: true;
   /** Minimalna wersja czytelnika (Z-17.3): większa niż `DEBT_ENTRY_V` — wpis niewidoczny dla tej wersji. */
   v?: number;
@@ -246,7 +246,7 @@ const plDate = (day: string) => `${day.slice(8, 10)}.${day.slice(5, 7)}.${day.sl
  * idzie jedną linią (`safeLine`) — nowa linia w opisie nie udaje linii z danymi do przelewu.
  */
 export function personStatement(p: PersonDebts, payment?: string | null): string {
-  const head = p.balance === 0 ? "Rozliczone." : p.balance > 0 ? `Do oddania: ${formatAmount(p.balance)}` : `Jestem winien: ${formatAmount(-p.balance)}`;
+  const head = p.balance === 0 ? "Rozliczone." : p.balance > 0 ? `Do oddania: ${formatAmount(p.balance)}` : `Do zwrotu ode mnie: ${formatAmount(-p.balance)}`;
   const pay = payment && p.balance > 0 ? [payment] : [];
   const lines = p.entries.map((e) => { const note = e.note ? safeLine(e.note) : ""; return `${plDate(e.at)} · ${DEBT_KIND_LABEL[e.kind]} · ${formatAmount(e.amount)}${note ? ` · ${note}` : ""}`; });
   return [`${p.name} — rozliczenie`, head, ...pay, "", ...lines].join(String.fromCharCode(10));

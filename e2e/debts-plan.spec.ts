@@ -26,12 +26,12 @@ const inDays = (n: number) => dayKey(new Date(Date.now() + n * 86_400_000));
 async function addLent(page: Page, person: string, due?: string) {
   await page.goto("/dlugi");
   const form = await openDebtForm(page);
-  await form.getByRole("radio", { name: "Pożyczyłem", exact: true }).click();
+  await form.getByRole("radio", { name: "Pożyczka dla", exact: true }).click();
   await form.getByLabel("Kto").fill(person);
   await form.getByLabel("Kwota", { exact: true }).fill("120");
   if (due) await form.getByLabel(/Termin zwrotu/).fill(due);
   await form.getByRole("button", { name: "Zapisz wpis" }).click();
-  await expect(page.getByText(/Pożyczyłem: /).first()).toBeVisible();
+  await expect(page.getByText(/Pożyczka dla: /).first()).toBeVisible();
   // Zapisany wpis zostawia formularz otwarty; zwijamy go, żeby lista pod nim była klikalna.
   const collapse = page.getByRole("button", { name: "Zwiń formularz" });
   if (await collapse.isVisible()) await collapse.click();
@@ -49,13 +49,13 @@ test("1.2: notatka terminu zwrotu ma etykietę „długi” i nie ląduje w Skrz
 test("1.4: rodzaj wpisu strzałkami, jeden przystanek Tab; axe formularza", async ({ page }) => {
   await page.goto("/dlugi");
   const form = await openDebtForm(page);
-  const lent = form.getByRole("radio", { name: "Pożyczyłem", exact: true });
+  const lent = form.getByRole("radio", { name: "Pożyczka dla", exact: true });
   await lent.click();
   await expect(lent).toHaveAttribute("aria-checked", "true");
   await page.keyboard.press("ArrowRight");
-  await expect(form.getByRole("radio", { name: "Oddał mi" })).toBeFocused();
+  await expect(form.getByRole("radio", { name: "Zwrot od" })).toBeFocused();
   await page.keyboard.press(" ");
-  await expect(form.getByRole("radio", { name: "Oddał mi" })).toHaveAttribute("aria-checked", "true");
+  await expect(form.getByRole("radio", { name: "Zwrot od" })).toHaveAttribute("aria-checked", "true");
   const axe = await new AxeBuilder({ page }).include("form[aria-label='Nowy wpis']").withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();
   expect(axe.violations).toEqual([]);
 });
@@ -134,7 +134,7 @@ test("3.4: eksport CSV wszystkich wpisów", async ({ page }) => {
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Eksport CSV" }).click()]);
   expect(download.suggestedFilename()).toMatch(/^notki-dlugi-\d{4}-\d{2}-\d{2}\.csv$/);
   const text = await (await import("node:fs/promises")).readFile(await download.path(), "utf8");
-  expect(text).toContain(`;${person};Pożyczyłem;120,00;;120,00`);
+  expect(text).toContain(`;${person};Pożyczka dla;120,00;;120,00`);
 });
 
 test("4.4: pusty stan — „Dodaj pierwszy wpis” otwiera formularz z kursorem w „Kto” (też na telefonie)", async ({ page }) => {

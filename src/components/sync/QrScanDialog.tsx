@@ -65,7 +65,7 @@ export function QrScanDialog({ open, onOpenChange, onCode }: QrScanDialogProps) 
       const raw = await decodeQrImage(file);
       const code = raw ? codeFromScan(raw) : null;
       if (code && raw) { onCode(code, raw); onOpenChange(false); return; }
-      setStatus("Nie znalazłem kodu na tym zdjęciu. Spróbuj wyraźniejszego.");
+      setStatus("Na tym zdjęciu nie ma kodu QR. Spróbuj wyraźniejszego.");
     } catch {
       setStatus("Nie udało się odczytać zdjęcia.");
     }

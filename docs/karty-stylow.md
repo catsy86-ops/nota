@@ -8,6 +8,12 @@ Wspólne dla wszystkich stylów, więc w tabeli ich nie ma:
 - **Krój treści** wybiera użytkownik (`--app-font`, 6 krojów). Styl ustawia tylko krój nagłówków `h2` i ozdób.
 - **Skala cieni** jest jedna (`--elevation-1..3`). Styl zmienia barwę cienia (`--shadow-tint`) i w stylach świecących dokłada poświatę.
 
+## Style wspierane i zamrożone (W-2, decyzja 2026-12-12)
+
+- **W pełni wspierane:** Zeszyt, Hydraulika, Plan, Neon. Nowe efekty, poprawki wyglądu i przeglądy (zrzuty @visual, axe, pomiar klatek) robimy najpierw dla nich, w obu schematach.
+- **Zamrożone:** Zorza, Miedź, Matryca, Odblask, Kafle, Tablica, Warstwice, Akwarela, Wiśnia, Głębia, Witraż. Zostają w aplikacji i w dotychczasowych testach (axe obejmuje wszystkie style), ale bez nowych efektów i bez nowych stylów. Błędy czytelności (kontrast, niewidoczny tekst) poprawiamy także w nich.
+- **Do zrobienia:** zrzuty @visual mają dziś każdy styl tylko w schemacie jasnym, a Plan i Neon powstały jako ciemne — wzorce ciemnych Planu, Neonu i Hydrauliki (`EXTRA_LOOKS` w `e2e/visual.spec.ts`) dołożyć przy najbliższym odświeżaniu wzorców (obejrzeć każdy PNG).
+
 ## Tabela
 
 | Styl | Schemat | Tło | Karta | Akcent główny | Akcent 2 | Krój nagłówków | Kreska ikon | Kreska szkicu | Przycisk „+” |

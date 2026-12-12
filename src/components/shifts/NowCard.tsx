@@ -16,7 +16,7 @@ function when(occ: ShiftOccurrence): string {
   return `${format(occ.start, "EEEE d MMMM", { locale: pl })}, ${time}`;
 }
 
-/** Zakończona przed chwilą zmiana: „Skończyłem teraz” zapisze nadgodziny jednym stuknięciem. */
+/** Zakończona przed chwilą zmiana: „Koniec zmiany teraz” zapisze nadgodziny jednym stuknięciem. */
 function EndedCard({ occ }: { occ: ShiftOccurrence }) {
   return (
     <section aria-label="Zakończona zmiana" className={cn(cardVariant(), "relative overflow-hidden p-4 flex items-center gap-4")}>
@@ -30,7 +30,7 @@ function EndedCard({ occ }: { occ: ShiftOccurrence }) {
       </div>
       <Button type="button" onClick={() => finishNow(occ)}
         variant="outline" className="shrink-0 px-3 coarse:h-11">
-        Skończyłem teraz
+        Koniec zmiany teraz
       </Button>
     </section>
   );
@@ -39,7 +39,7 @@ function EndedCard({ occ }: { occ: ShiftOccurrence }) {
 /** Co teraz i co dalej — pierwsza rzecz, której szuka ktoś pracujący na zmiany. */
 export function NowCard({ data }: { data: ShiftData }) {
   const { now, current, next, ended } = useShiftNow(data);
-  // Komenda z palety „Skończyłem teraz” (plan 3.9): ta sama ścieżka co przycisk na karcie.
+  // Komenda z palety „Koniec zmiany teraz” (plan 3.9): ta sama ścieżka co przycisk na karcie.
   useEffect(() => {
     const onFinish = () => { if (current) finishNow(current); };
     window.addEventListener(FINISH_SHIFT_NOW_EVENT, onFinish);
@@ -86,7 +86,7 @@ export function NowCard({ data }: { data: ShiftData }) {
       {current && (
         <Button type="button" onClick={() => finishNow(current)}
           variant="outline" className="shrink-0 px-3 coarse:h-11">
-          Skończyłem teraz
+          Koniec zmiany teraz
         </Button>
       )}
       {current && next && (

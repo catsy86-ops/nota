@@ -93,7 +93,7 @@ export function useRestoreBackup(reload: () => void = () => window.location.relo
         } catch (err) {
           if (!local) {
             setBusy(false);
-            toast.error("Nie zapisałem kopii sprzed przywrócenia, więc przywracanie wstrzymane" + (err instanceof Error ? ": " + err.message : ""));
+            toast.error("Kopia sprzed przywrócenia się nie zapisała, więc przywracanie wstrzymane" + (err instanceof Error ? ": " + err.message : ""));
             return;
           }
         }

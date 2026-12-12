@@ -36,7 +36,7 @@ async function registerActions(label: string): Promise<void> {
       // A5: trzeci przycisk z polem tekstowym („piątek 8:00”) — Android pokazuje najwyżej trzy.
       { id: "note-snooze", actions: [{ id: "snooze10", title: label }, { id: "done", title: "Gotowe" }, { id: SNOOZE_AT_ACTION, title: "Odłóż do…", input: true }] },
       { id: "note", actions: [{ id: "done", title: "Gotowe" }] },
-      { id: "shift-end", actions: [{ id: "shift-done", title: "Skończyłem" }] },
+      { id: "shift-end", actions: [{ id: "shift-done", title: "Koniec zmiany" }] },
       { id: "capture", actions: [{ id: INBOX_ACTION, title: "Dopisz do Skrzynki", input: true }] },
     ],
   });

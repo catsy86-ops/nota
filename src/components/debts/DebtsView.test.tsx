@@ -66,7 +66,7 @@ describe("DebtsView — edycja wpisu", () => {
     fixture.entries = [debt("e1", "Ania", "lent", 10_000, { note: "zaliczka" })];
     render(<DebtsView />);
     fireEvent.click(screen.getByRole("button", { name: /Ania/ }));
-    fireEvent.click(screen.getByRole("button", { name: /Edytuj wpis: Pożyczyłem/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Edytuj wpis: Pożyczka dla/ }));
     const form = screen.getByRole("form", { name: "Edycja wpisu" });
     const amount = within(form).getByLabelText("Kwota") as HTMLInputElement;
     expect(amount.value).toBe("100,00");
@@ -93,18 +93,18 @@ describe("DebtsView — edycja wpisu", () => {
     fireEvent.click(screen.getByRole("button", { name: /Ania/ }));
     fireEvent.click(screen.getByRole("button", { name: /Edytuj wpis/ }));
     const form = screen.getByRole("form", { name: "Edycja wpisu" });
-    fireEvent.click(within(form).getByRole("radio", { name: "Oddał mi" }));
+    fireEvent.click(within(form).getByRole("radio", { name: "Zwrot od" }));
     fireEvent.click(within(form).getByRole("button", { name: "Zapisz zmiany" }));
     expect(updateMock).toHaveBeenCalledWith(expect.objectContaining({ kind: "repaid" }));
   });
 });
 
 describe("DebtsView — rozliczenie", () => {
-  it("„Oddał całość” dodaje wpis wyrównujący saldo", () => {
+  it("„Zwrot całości” dodaje wpis wyrównujący saldo", () => {
     fixture.entries = [debt("e1", "Ania", "lent", 10_000)];
     render(<DebtsView />);
     fireEvent.click(screen.getByRole("button", { name: /Ania/ }));
-    fireEvent.click(screen.getByRole("button", { name: /Oddał całość/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Zwrot całości/ }));
     expect(addMock).toHaveBeenCalledWith({ person: "Ania", kind: "repaid", amount: 10_000, settle: true });
   });
 });
@@ -123,7 +123,7 @@ describe("DebtsView — ukrywanie kwot (plan długów 3.3)", () => {
 });
 
 describe("DebtsView — plan Długów, Etap 1", () => {
-  it("1.3: pasek spłaty także przy samym „Pożyczyłem od”, z kwotą strony salda", () => {
+  it("1.3: pasek spłaty także przy samym „Pożyczka od”, z kwotą strony salda", () => {
     fixture.entries = [debt("1", "Marek", "borrowed", 4_000)];
     render(<DebtsView />);
     expect(screen.getByRole("img", { name: "Oddano 0% z 40,00 zł" })).toBeTruthy();
@@ -185,7 +185,7 @@ describe("DebtsView — plan Długów, Etap 1", () => {
     expect(within(form).getByLabelText("Kwota").getAttribute("aria-invalid")).toBe("true");
   });
 
-  it("przegląd: zmiana rodzaju na „Oddał mi” zdejmuje przypomnienie pożyczki", () => {
+  it("przegląd: zmiana rodzaju na „Zwrot od” zdejmuje przypomnienie pożyczki", () => {
     const at = new Date(2030, 0, 15, 9).getTime();
     fixture.entries = [debt("1", "Ania", "lent", 10_000, { dueNoteId: "n1" })];
     updateMock.mockImplementation((e: DebtEntry) => e);
@@ -194,7 +194,7 @@ describe("DebtsView — plan Długów, Etap 1", () => {
     fireEvent.click(screen.getByRole("button", { name: /Ania/ }));
     fireEvent.click(screen.getByRole("button", { name: /Edytuj wpis/ }));
     const form = screen.getByRole("form", { name: "Edycja wpisu" });
-    fireEvent.click(within(form).getByRole("radio", { name: "Oddał mi" }));
+    fireEvent.click(within(form).getByRole("radio", { name: "Zwrot od" }));
     fireEvent.click(within(form).getByRole("button", { name: "Zapisz zmiany" }));
     expect(reminders.clear).toHaveBeenCalledWith("n1");
   });
@@ -332,7 +332,7 @@ describe("DebtsView — plan Długów, Etap 4", () => {
   it("4.1: pasek proporcji z opisem, gdy są kwoty po obu stronach", () => {
     fixture.entries = [debt("1", "Ania", "lent", 15_000), debt("2", "Marek", "borrowed", 5_000)];
     render(<DebtsView />);
-    expect(screen.getByRole("img", { name: "Proporcja: 75% to, co nam winni, 25% to, co jesteś winien" })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Proporcja: 75% to, co nam winni, 25% to, co stanowi twój dług" })).toBeTruthy();
   });
 
   it("4.4: pusty stan ma jedno wezwanie „Dodaj pierwszy wpis”", () => {

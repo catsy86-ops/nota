@@ -41,7 +41,7 @@ test("dane do przelewu: zły BLIK nie zapisuje, dobre dane zostają po przełado
 
   const person = `Płatnik ${Date.now()}`;
   const form = await openDebtForm(page);
-  await form.getByRole("radio", { name: "Pożyczyłem", exact: true }).click();
+  await form.getByRole("radio", { name: "Pożyczka dla", exact: true }).click();
   await form.getByLabel("Kto").fill(person);
   await form.getByLabel("Kwota", { exact: true }).fill("50");
   await form.getByRole("button", { name: "Zapisz wpis" }).click();

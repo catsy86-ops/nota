@@ -37,7 +37,7 @@ async function addPrivateNote(page: Page) {
   await dialog.getByLabel("Rozumiem, że zapomnianego hasła nie da się odzyskać.").check();
   await dialog.getByRole("button", { name: "Ustaw hasło" }).click();
   const recovery = page.getByRole("dialog", { name: "Zapisz kod awaryjny" });
-  await recovery.getByLabel("Zapisałem kod w bezpiecznym miejscu.").check();
+  await recovery.getByLabel("Kod jest zapisany w bezpiecznym miejscu.").check();
   await recovery.getByRole("button", { name: "Gotowe" }).click();
   await expect(page.getByText("Notatka zablokowana")).toBeVisible();
 }

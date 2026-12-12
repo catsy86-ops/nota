@@ -69,7 +69,7 @@ describe("allocate i planState", () => {
     expect(planState(plan(), [old, loan, e("repaid", 20000, "2026-01-05")])!.paid).toBe(10000);
   });
 
-  it("plan na „Pożyczyłem od” lustrzanie", () => {
+  it("plan na „Pożyczka od” lustrzanie", () => {
     const loan = e("borrowed", 60000, "2026-01-01", { id: "loan" });
     expect(planState(plan(), [loan, e("returned", 10000)])!.done).toBe(1);
   });

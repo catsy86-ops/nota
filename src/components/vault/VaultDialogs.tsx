@@ -489,7 +489,7 @@ function RecoveryCodeStep({ code, onClose }: { code: string; onClose: () => void
       </div>
       <label className="flex items-start gap-2 text-sm">
         <Checkbox className="mt-0.5 coarse:h-6 coarse:w-6" checked={saved} onCheckedChange={(v) => setSaved(v === true)} />
-        <span>Zapisałem kod w bezpiecznym miejscu.</span>
+        <span>Kod jest zapisany w bezpiecznym miejscu.</span>
       </label>
       <ResponsiveDialogFooter>
         <Button type="button" disabled={!saved} onClick={onClose}>Gotowe</Button>

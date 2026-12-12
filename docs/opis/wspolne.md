@@ -231,6 +231,15 @@ Rzeczy wspólne dla wszystkich działów. Opis w stanie aktualnym: historia i ko
 - **Testy.** Brak (dokument).
 - **Commit.** zob. historię `docs/teksty.md` (2026-12-11).
 
+## Wspólne — teksty bez form męskich (O-5, 2026-12-12)
+
+- **Co robi.** Napisy z tabeli „Do poprawy w O-5” w `docs/teksty.md` przepisane na formy neutralne. Grafik: „Skończyłem teraz” → „Koniec zmiany teraz”, akcja powiadomienia „Skończyłem” → „Koniec zmiany”. Długi: rodzaje wpisów „Pożyczka dla”, „Zwrot od”, „Pożyczka od”, „Zwrot dla” (było: Pożyczyłem, Oddał mi, Pożyczyłem od, Oddałem), przycisk „Zwrot całości”, saldo „Twój dług” w aplikacji i „Do zwrotu ode mnie” w zestawieniu do wysłania. Reszta: „Kod jest zapisany w bezpiecznym miejscu.”, „Na tym zdjęciu nie ma kodu QR.”, „Nic nie słychać…”, „Rozpoznano: …”, „Kopia sprzed przywrócenia się nie zapisała…”, „ten, który był otwarty ostatnio”, „uwagi”, „co usunięto na tym urządzeniu”.
+- **Gdzie jest.** Grafik: `shifts/NowCard.tsx`, `review/TodayShiftCard.tsx`, `CommandPalette.tsx`, `lib/push/schedule.ts`, `lib/push/history.ts`, `lib/reminders/nativeSink.ts`, `public/sw-notifications.js`. Długi: `DEBT_KIND_LABEL` i `personStatement` w `lib/debts/model.ts`, `lib/debts/statementPdf.ts`, `lib/debts/settleFromNote.ts`, `debts/PersonSheet.tsx`, `debts/People.tsx`, `debts/Summary.tsx`, `clients/ClientHistory.tsx`.
+- **Jak działa.** Zmienione tylko napisy; dane bez zmian — rodzaj wpisu w Długach to nadal klucz `lent`/`repaid`/`borrowed`/`returned`, a id akcji powiadomienia to nadal `shift-done`. Paleta poleceń znajduje komendę także po starym słowie „skończyłem”.
+- **Ograniczenia i pułapki.** Eksport CSV i zestawienie PDF mają teraz nowe nazwy rodzajów — pliki wyeksportowane wcześniej mają stare. „Zwrot całości” wygląda tak samo w obie strony; kierunek widać z salda nad przyciskiem („Do oddania” / „Twój dług”). Powiadomienia już zaplanowane w systemie (APK, SW) pokażą stary napis do czasu ponownego zaplanowania. Formy z podmiotem „kto”/„ktoś” („kto ile jest winien”) zostały — to składnia, nie zwracanie się do użytkownika.
+- **Testy.** Vitest całość 5354 zielone (m.in. `lib/debts/model.test.ts`, `statementPdf.test.ts`, `DebtsView.test.tsx`, `ClientHistory.test.tsx`, `TodayShiftCard.test.tsx`, `push/schedule.test.ts`); e2e `debts-*`, `shift-end-action`, `private-notes`, `vault-files`, `sync-qr-scan`, `push`, `study`, `clients*` — 69/69 (chromium).
+- **Commit.** zob. historię `src/lib/debts/model.ts` (2026-12-12).
+
 ## Wspólne — bezpieczniki wyglądu (Faza 0 planu UI/UX, 2026-10-25)
 
 Plan: `docs-zrobione/plan-ui-ux-qol-2026-10-25.md`. Faza 0 nie zmienia wyglądu — zbiera narzędzia, które mają wyłapać rozjechanie w Fazie 1.

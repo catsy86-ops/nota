@@ -105,7 +105,7 @@ export const NOTIFY_EVENT_LABEL: Record<NotifyEvent, string> = {
   open: "otwarte",
   done: "Gotowe",
   snooze: "odłożone",
-  "shift-done": "Skończyłem",
+  "shift-done": "Koniec zmiany",
   inbox: "dopisane do Skrzynki",
 };
 

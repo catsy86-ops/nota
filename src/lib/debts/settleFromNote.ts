@@ -46,7 +46,7 @@ export function offerSettleFromNote(noteId: string): boolean {
   toast("Oznaczyć jako oddane?", {
     id: `debt-settle-${noteId}`,
     duration: 12_000,
-    description: `${person.name}: ${amountText(amount, getHideAmounts())} — ${person.balance > 0 ? "oddał całość" : "oddajesz całość"}`,
+    description: `${person.name}: ${amountText(amount, getHideAmounts())} — ${person.balance > 0 ? "zwrot całości od tej osoby" : "twój zwrot całości"}`,
     action: {
       label: "Oddane",
       onClick: () => {

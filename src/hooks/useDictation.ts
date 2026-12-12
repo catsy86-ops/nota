@@ -9,7 +9,7 @@ export { hasDictationConsent, withdrawDictationConsent } from "@/lib/dictationCo
 const ERRORS: Record<string, string> = {
   "not-allowed": "Brak zgody na mikrofon. Zezwól na nią w ustawieniach przeglądarki.",
   "service-not-allowed": "Przeglądarka zablokowała rozpoznawanie mowy.",
-  "no-speech": "Nic nie usłyszałem — spróbuj jeszcze raz.",
+  "no-speech": "Nic nie słychać — spróbuj jeszcze raz.",
   "audio-capture": "Nie znaleziono mikrofonu.",
   network: "Rozpoznawanie mowy wymaga połączenia z internetem.",
   "language-not-supported": "Polski nie jest już na urządzeniu — dyktuj z internetem albo pobierz go w Ustawienia → Ogólne.",

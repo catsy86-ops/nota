@@ -187,7 +187,7 @@ const atMinute = (dayKey: string, minute: number) => {
 };
 
 /**
- * Koniec zmiany (G4.1): push o planowanym końcu z akcją „Skończyłem” (SW, `public/sw-notifications.js`).
+ * Koniec zmiany (G4.1): push o planowanym końcu z akcją „Koniec zmiany” (SW, `public/sw-notifications.js`).
  * Dzień, który już ma odchylenie od planu (`extraMin`), jest zamknięty — bez przypomnienia.
  */
 /**
@@ -220,7 +220,7 @@ function shiftEndItems(input: PushInput, now: number): PushItem[] {
     out.push({
       key: pushKey.shiftEnd(key), at,
       title: `Koniec zmiany: ${t.name}`,
-      body: "Stuknij „Skończyłem”, żeby zapisać godzinę końca.",
+      body: "Stuknij „Koniec zmiany”, żeby zapisać godzinę końca.",
       url: "/grafik",
     });
   }

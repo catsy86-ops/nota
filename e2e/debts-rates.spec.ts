@@ -14,7 +14,7 @@ test("raty: plan, „Rata wpłacona” z „Cofnij”, notatka w Terminach", asy
   await page.goto("/dlugi");
   const form = page.getByRole("form", { name: "Nowy wpis" });
   if (!(await form.isVisible())) await page.getByRole("button", { name: /^(Nowy wpis|Dodaj pierwszy wpis)$/ }).first().click();
-  await form.getByRole("radio", { name: "Pożyczyłem", exact: true }).click();
+  await form.getByRole("radio", { name: "Pożyczka dla", exact: true }).click();
   await form.getByLabel("Kto").fill(person);
   await form.getByLabel("Kwota", { exact: true }).fill("600");
   await form.getByLabel("W ratach (co miesiąc)").check();
@@ -22,7 +22,7 @@ test("raty: plan, „Rata wpłacona” z „Cofnij”, notatka w Terminach", asy
   await expect(form.getByText("Rata: 100,00 zł")).toBeVisible();
   await form.getByLabel(/Pierwsza rata/).fill(first);
   await form.getByRole("button", { name: "Zapisz wpis" }).click();
-  await expect(page.getByText(/Pożyczyłem: /).first()).toBeVisible();
+  await expect(page.getByText(/Pożyczka dla: /).first()).toBeVisible();
 
   await page.getByRole("button", { name: new RegExp(`^${person}`) }).click();
   const sheet = page.getByRole("dialog");

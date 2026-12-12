@@ -39,7 +39,7 @@ export function EntryTextField({ textRef, text, onText, kind, emptyAttempt, onSu
             aria-describedby={emptyAttempt ? "journal-empty-hint" : undefined}
             onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); onSubmit(); } }}
             rows={4}
-            placeholder={kind === "problem" ? "Co poszło nie tak i co z tym zrobisz?" : "Krótko: gdzie, co zrobione, co zauważyłeś"}
+            placeholder={kind === "problem" ? "Co poszło nie tak i co z tym zrobisz?" : "Krótko: gdzie, co zrobione, uwagi"}
             className={cn(
               "shake-invalid w-full resize-none rounded-field border border-border bg-background px-3 py-2 text-base sm:text-sm text-foreground outline-hidden focus:ring-2 focus:ring-ring",
               dictation.supported && "pr-14",

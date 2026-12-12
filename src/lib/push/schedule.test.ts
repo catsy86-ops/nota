@@ -190,7 +190,7 @@ describe("buildPushSchedule — koniec zmiany (G4.1)", () => {
 
   it("push o planowanym końcu zmiany z kluczem dnia", () => {
     expect(ends(buildPushSchedule({ now: WED_NOON, notes: [], shifts }))).toEqual([
-      { key: "s:2026-10-15", at: at(15, 17), title: "Koniec zmiany: Budowa", body: "Stuknij „Skończyłem”, żeby zapisać godzinę końca.", url: "/grafik" },
+      { key: "s:2026-10-15", at: at(15, 17), title: "Koniec zmiany: Budowa", body: "Stuknij „Koniec zmiany”, żeby zapisać godzinę końca.", url: "/grafik" },
     ]);
   });
 

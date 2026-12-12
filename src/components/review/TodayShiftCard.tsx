@@ -19,7 +19,7 @@ import { weekDayMinutes } from "@/lib/shifts/yearCharts";
 
 /**
  * Pierwsza rzecz w widoku „Dziś”: dzisiejsza zmiana z Grafiku (albo „wolne”), obok skrótów
- * do Grafiku i notatki dnia. Dane z Grafiku są tylko do odczytu — poza „Skończyłem teraz” (Dziś 2.1),
+ * do Grafiku i notatki dnia. Dane z Grafiku są tylko do odczytu — poza „Koniec zmiany teraz” (Dziś 2.1),
  * które zapisuje koniec zmiany tak samo jak karta „Teraz” w Grafiku (`finishShiftNow`).
  * Dziś 3.1: karta jako bohater — data jako nagłówek, duży znaczek w kolorze zmiany, godziny w kroju mono;
  * dzień wolny i nieobecność mają spokojny, szary znaczek.
@@ -106,7 +106,7 @@ export function TodayShiftCard({ onOpenShifts, onDailyNote, dailyNote = null, re
         <div className="flex flex-wrap gap-2">
           {finishable && (
             <Button variant="outline" size="sm" onClick={() => finishShiftNow(finishable)} className="coarse:h-11">
-              Skończyłem teraz
+              Koniec zmiany teraz
             </Button>
           )}
           <Button variant="outline" size="sm" onClick={onOpenShifts} className="coarse:h-11">

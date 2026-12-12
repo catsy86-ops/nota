@@ -87,8 +87,8 @@ export function ClientHistory({ client, siteIds, onOpenSite, onOpenDebts }: {
         <div className="flex flex-wrap items-center gap-2 rounded-field bg-muted/60 px-3 py-2 text-sm" data-testid="client-debt">
           <HandCoins className="size-4 shrink-0 text-muted-foreground" aria-hidden />
           <span className="min-w-0 flex-1">
-            {person.balance > 0 ? <>W Długach winien Ci <span className="font-mono font-semibold tabular-nums">{formatAmount(person.balance)}</span></>
-              : person.balance < 0 ? <>W Długach jesteś winien <span className="font-mono font-semibold tabular-nums">{formatAmount(-person.balance)}</span></>
+            {person.balance > 0 ? <>W Długach należy Ci się <span className="font-mono font-semibold tabular-nums">{formatAmount(person.balance)}</span></>
+              : person.balance < 0 ? <>W Długach twój dług: <span className="font-mono font-semibold tabular-nums">{formatAmount(-person.balance)}</span></>
                 : "W Długach: rozliczone"}
           </span>
           {onOpenDebts && <button type="button" onClick={onOpenDebts} className="pressable text-xs underline underline-offset-2 hover:text-foreground coarse:min-h-11">Otwórz Długi</button>}

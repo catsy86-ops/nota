@@ -14,7 +14,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 | Dane, synchronizacja i kopie | [`docs/opis/dane.md`](docs/opis/dane.md) | 40 |
 | Powłoka, Ustawienia i telefon | [`docs/opis/powloka.md`](docs/opis/powloka.md) | 45 |
 | Wygląd i ruch | [`docs/opis/wyglad.md`](docs/opis/wyglad.md) | 69 |
-| Wspólne | [`docs/opis/wspolne.md`](docs/opis/wspolne.md) | 30 |
+| Wspólne | [`docs/opis/wspolne.md`](docs/opis/wspolne.md) | 31 |
 | Jakość, architektura i testy | [`docs/opis/jakosc.md`](docs/opis/jakosc.md) | 84 |
 
 ## Rozdziały
@@ -525,6 +525,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 
 - Wspólne — stan aktualny (stos UI, telefon, układ, stany, wygląd, ruch, dostępność, push, build)
 - Wspólne — przewodnik pisania tekstów (WS-1, 2026-12-11)
+- Wspólne — teksty bez form męskich (O-5, 2026-12-12)
 - Wspólne — bezpieczniki wyglądu (Faza 0 planu UI/UX, 2026-10-25)
 - Wspólne — szkielet strony (nowy plan 2026-11-05, Etap 1)
 - Wspólne — QA, Etap 7 (nowy plan 2026-11-05)

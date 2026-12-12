@@ -95,7 +95,7 @@ function PersonList({ people, onOpen, hidden, label }: { people: PersonDebts[]; 
                 )}
               </div>
               <div className="mt-2 flex items-center gap-3 text-xs text-muted-foreground">
-                <span className="shrink-0">{settled ? "Oddane w całości" : p.balance > 0 ? "Do oddania" : "Jesteś winien"}</span>
+                <span className="shrink-0">{settled ? "Oddane w całości" : p.balance > 0 ? "Do oddania" : "Twój dług"}</span>
                 {side > 0 && (
                   <div className="debt-bar h-1.5 flex-1 overflow-hidden rounded-full bg-muted" role="img" aria-label={`Oddano ${share}% z ${amountText(side, hidden)}`}>
                     <div className={cn("debt-bar-fill h-full rounded-full transition-[width] duration-slow motion-reduce:transition-none", p.balance < 0 ? "bg-warning" : "bg-success")} style={{ width: `${share}%` }} />

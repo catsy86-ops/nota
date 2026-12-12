@@ -140,11 +140,11 @@ self.addEventListener("push", (event) => {
     }
     // Przypomnienie z notatki (`n:<id>:<termin>`) dostaje te same przyciski co powiadomienie ze strony.
     const noteId = key.startsWith("n:") ? key.split(":")[1] || "" : "";
-    // Koniec zmiany (G4.1): klucz `s:<dzień>` dostaje „Skończyłem”, które zapisze godzinę końca tego dnia.
+    // Koniec zmiany (G4.1): klucz `s:<dzień>` dostaje „Koniec zmiany”, które zapisze godzinę końca tego dnia.
     const shiftDay = /^s:\d{4}-\d{2}-\d{2}$/.test(key) ? key.slice(2) : "";
     const actions = noteId
       ? [...(d.snooze === true ? [{ action: "snooze10", title: await snoozeLabel() }] : []), { action: "done", title: "Gotowe" }]
-      : shiftDay ? [{ action: "shift-done", title: "Skończyłem" }] : [];
+      : shiftDay ? [{ action: "shift-done", title: "Koniec zmiany" }] : [];
     await self.registration.showNotification(title, {
       body: typeof d.body === "string" ? d.body : "",
       icon: "/pwa-192.png",
@@ -167,7 +167,7 @@ self.addEventListener("notificationclick", (event) => {
   const action = event.action || "";
   const ev = action === "snooze10" ? "snooze" : action === "done" ? "done" : action === "shift-done" ? "shift-done" : "open";
   const logged = logNotify({ at: Date.now(), src: data.src === "push" ? "push" : "tab", ev, title: event.notification.title || "", url });
-  // „Skończyłem” przy końcu zmiany: aplikacja zapisuje godzinę (`hooks/useShiftEndAction.ts`). Bez otwartej karty
+  // „Koniec zmiany” przy końcu zmiany: aplikacja zapisuje godzinę (`hooks/useShiftEndAction.ts`). Bez otwartej karty
   // otwieramy Grafik z parametrami, a aplikacja wykonuje akcję po wczytaniu danych.
   if (action === "shift-done" && typeof data.shiftDay === "string") {
     const dayKey = data.shiftDay;

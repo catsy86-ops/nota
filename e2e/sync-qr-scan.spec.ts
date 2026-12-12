@@ -9,5 +9,5 @@ test("Dołącz do grupy: „Zeskanuj kod” otwiera okno, zdjęcie bez kodu poka
   const dialog = page.getByRole("dialog", { name: "Zeskanuj kod" });
   await expect(dialog).toBeVisible();
   await dialog.locator('input[type="file"]').setInputFiles("public/pwa-192.png");
-  await expect(dialog.getByRole("status")).toContainText("Nie znalazłem kodu na tym zdjęciu");
+  await expect(dialog.getByRole("status")).toContainText("Na tym zdjęciu nie ma kodu QR");
 });

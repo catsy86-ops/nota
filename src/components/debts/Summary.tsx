@@ -21,11 +21,11 @@ export function Summary({ owedToMe, iOwe, hidden, month }: { owedToMe: number; i
     <div className={cn(cardVariant("raised"), "p-card")} role="group" aria-label="Podsumowanie">
       <div className="grid grid-cols-2 gap-3">
         <Stat label="Są nam winni" value={money(owedToMe, "debts-owed")} tone="success" />
-        <Stat label="Jesteś winien" value={money(iOwe, "debts-owe")} tone="warning" align="end" />
+        <Stat label="Twój dług" value={money(iOwe, "debts-owe")} tone="warning" align="end" />
       </div>
       {total > 0 && (
         // 4.1: proporcja w jednym pasku — lewa część „nam winni”, prawa „Ty winien”.
-        <div className="mt-3 flex h-2 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={`Proporcja: ${owedShare}% to, co nam winni, ${100 - owedShare}% to, co jesteś winien`} data-testid="debts-ratio">
+        <div className="mt-3 flex h-2 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={`Proporcja: ${owedShare}% to, co nam winni, ${100 - owedShare}% to, co stanowi twój dług`} data-testid="debts-ratio">
           {owedToMe > 0 && <div className="h-full rounded-full bg-success transition-[flex-grow] duration-slow motion-reduce:transition-none" style={{ flexGrow: owedToMe }} />}
           {iOwe > 0 && <div className="h-full rounded-full bg-warning transition-[flex-grow] duration-slow motion-reduce:transition-none" style={{ flexGrow: iOwe }} />}
         </div>

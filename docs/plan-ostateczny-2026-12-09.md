@@ -154,7 +154,7 @@ Wg zasady 2 kolejność wynika z tabeli częstych zmian i wagi pliku: `privateNo
 | O-2 | **Zrobione 2026-12-11** (`VaultDialogs.test.tsx`, 16 testów). Testy komponentów `VaultDialogs.tsx` (499 linii): złe hasło, przerwane odblokowanie, zmiana hasła, passkey niedostępny | 0 testów jednostkowych UI Skarbca | `src/components/vault/` | [K] | S | P2 |
 | O-3 | Skarbiec na dwóch telefonach (prawdziwe `privateNotes`, K8) | Zbieżność sprawdzona tylko w testach | — | [W] | S | P1 |
 | O-4 | Health Connect (C5.1) i etykieta ze zdjęcia (C4.5) na telefonie; Długi Etap 5 QA | W kodzie, niesprawdzone na urządzeniu | `docs-zrobione/plan-zdrowie-c51.md` | [W] | S | P2 |
-| O-5 | Formy męskie w Długach („Oddał”, „Pożyczyłem”) — zamienić na neutralne („Oddano”, „Pożyczka”) w całym dziale | Aplikacja zwraca się do każdego; uwaga z 2026-12-06 | `src/components/debts/` | [D] | S | P3 |
+| O-5 | **Zrobione 2026-12-12** (decyzje: Grafik „Koniec zmiany”, Długi „Pożyczka/Zwrot”; opis w `docs/opis/wspolne.md`). Formy męskie w Długach („Oddał”, „Pożyczyłem”) — zamienić na neutralne („Oddano”, „Pożyczka”) w całym dziale | Aplikacja zwraca się do każdego; uwaga z 2026-12-06 | `src/components/debts/` | [D] | S | P3 |
 | O-6 | D-2, D-3 (Długi), C-3 (baza produktów) | Decyzje odłożone — zostają | — | [D] | — | — |
 
 ### 4.7 Dane, synchronizacja i kopie (`docs/opis/dane.md`, 38 rozdziałów)
@@ -188,7 +188,7 @@ Wg zasady 2 kolejność wynika z tabeli częstych zmian i wagi pliku: `privateNo
 | ID | Co | Dlaczego | Gdzie | Typ | Rozm. | Prio |
 |---|---|---|---|---|---|---|
 | W-1 | **Zrobione 2026-12-11** (karteczka z obrysem akcentu w `tabs.tsx`, `toggle-group.tsx`, `Segmented`; 55 wzorców `@visual` odświeżonych). Jeden wzorzec przełączników: dziś „pigułka” (`Segmented` w Ustawieniach i `ViewSheet`) obok zakładek z obrysem (`TabsList` w Pracy, Ćwiczeniach, Ustawieniach). Najpierw aktualne zrzuty, potem jeden styl aktywnego elementu w `ui/` | Wniosek nr 1 przeglądu wyglądu; spójność (heurystyka 4) | `src/components/ui/`, `docs/komponenty.md` | [K] | M | P2 |
-| W-2 | Ustalić 3–4 style w pełni wspierane (zrzuty, axe, pomiar klatek), resztę zamrozić — bez nowych stylów i bez nowych efektów w zamrożonych | Koszt utrzymania rośnie z każdym stylem | `docs/karty-stylow.md` | [D] | S | P2 |
+| W-2 | **Decyzja 2026-12-12:** wspierane Zeszyt, Hydraulika, Plan, Neon; reszta zamrożona (`docs/karty-stylow.md`; zostają wzorce ciemnych Planu/Neonu/Hydrauliki). Ustalić 3–4 style w pełni wspierane (zrzuty, axe, pomiar klatek), resztę zamrozić — bez nowych stylów i bez nowych efektów w zamrożonych | Koszt utrzymania rośnie z każdym stylem | `docs/karty-stylow.md` | [D] | S | P2 |
 | W-3 | Pomiar klatek na telefonie (Zorza, Poświata, pory roku) | Zaległe z planu motywów | — | [W] | S | P2 |
 | W-4 | `!important`: obniżać próg strażnika przy każdej zmianie pliku CSS | Zasada 2 | `src/styles/` | [K] | S | P3 |
 

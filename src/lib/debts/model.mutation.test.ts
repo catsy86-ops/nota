@@ -140,7 +140,7 @@ describe("personStatement i personReminder (mutanty: nagłówek, znak, granice)"
   it("nagłówek dla trzech stanów salda", () => {
     expect(personStatement(person(0)).split(nl)[1]).toBe("Rozliczone.");
     expect(personStatement(person(5000)).split(nl)[1]).toMatch(/^Do oddania: 50,00\s?zł$/);
-    expect(personStatement(person(-5000)).split(nl)[1]).toMatch(/^Jestem winien: 50,00\s?zł$/);
+    expect(personStatement(person(-5000)).split(nl)[1]).toMatch(/^Do zwrotu ode mnie: 50,00\s?zł$/);
   });
 
   it("przypomnienie tylko przy dodatnim saldzie; termin równy „teraz” to „do”", () => {

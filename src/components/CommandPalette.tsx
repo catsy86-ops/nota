@@ -320,7 +320,7 @@ export function CommandPalette({
           <>
             <CommandGroup heading="Grafik">
               <CommandItem value="grafik skończyłem teraz koniec zmiany" onSelect={() => run(() => window.dispatchEvent(new Event(FINISH_SHIFT_NOW_EVENT)))}>
-                <Clock className="size-4 mr-2" /> Skończyłem teraz
+                <Clock className="size-4 mr-2" /> Koniec zmiany teraz
               </CommandItem>
             </CommandGroup>
             <CommandSeparator />

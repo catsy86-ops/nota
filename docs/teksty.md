@@ -30,22 +30,7 @@ Krótki przewodnik dla każdego, kto pisze napis widoczny w NOTKI: etykietę, pr
 - Kwoty: przecinek dziesiętny, spacja tysięcy, „zł” po liczbie — gotowe formatery działów: `money` (`src/lib/study/billing.ts`, Praca), `formatAmount` (`src/lib/debts/model.ts`, grosze), `formatMoney` (`src/lib/shifts/time.ts`, Grafik). Nowy dział korzysta z jednego z nich.
 - Czas trwania: „12 s”, „3 min”, „2 h” (spacja przed jednostką).
 
-## Do poprawy w O-5 (stan 2026-12-11)
+## Poprawione w O-5 (2026-12-12)
 
-Teksty widoczne dla użytkownika, które łamią zasady wyżej. Zmiana wymaga przejrzenia testów e2e, które ich szukają.
+Wszystkie teksty z dawnej tabeli „Do poprawy” są przepisane — opis w `docs/opis/wspolne.md` („teksty bez form męskich”). Decyzje właściciela z 2026-12-12: Grafik „Koniec zmiany teraz” / „Koniec zmiany”; Długi „Pożyczka dla”, „Zwrot od”, „Pożyczka od”, „Zwrot dla”, „Zwrot całości”, saldo „Twój dług”, w zestawieniu „Do zwrotu ode mnie”.
 
-| Gdzie | Teraz | Kierunek |
-|---|---|---|
-| `vault/VaultDialogs.tsx` | „Zapisałem kod w bezpiecznym miejscu.” | „Kod jest zapisany w bezpiecznym miejscu.” |
-| `sync/QrScanDialog.tsx` | „Nie znalazłem kodu na tym zdjęciu.” | „Na tym zdjęciu nie ma kodu QR.” |
-| `hooks/useDictation.ts` | „Nic nie usłyszałem — spróbuj jeszcze raz.” | „Nic nie słychać — spróbuj jeszcze raz.” |
-| `study/SiteShortagesPanel.tsx` | „Usłyszałem: „…”.” | „Rozpoznano: „…”.” |
-| `settings/BackupSettings.tsx` | „Nie zapisałem kopii sprzed przywrócenia…” | „Kopia sprzed przywrócenia się nie zapisała…” |
-| `settings/AppearanceSettings.tsx` | „…ten, w którym skończyłeś” | „…ten, który był otwarty ostatnio” |
-| `study/entry/EntryTextField.tsx` | „co zauważyłeś” | „uwagi” |
-| `study/SitePackageDialogs.tsx` | „co usunąłeś u siebie” | „co usunięto na tym urządzeniu” |
-| Grafik: `NowCard`, `TodayShiftCard`, paleta, powiadomienie (`push/schedule.ts`, `push/history.ts`, `reminders/nativeSink.ts`) | „Skończyłem teraz”, „Skończyłem” | do decyzji właściciela, np. „Koniec zmiany teraz” / „Koniec zmiany” |
-| Długi: `personStatement` w `lib/debts/model.ts`, `lib/debts/statementPdf.ts` | „Jestem winien: …” | „Do zwrotu ode mnie: …” albo „Mój dług: …” |
-| Długi: `DEBT_KIND_LABEL` w `lib/debts/model.ts`, `PersonSheet.tsx` | „Pożyczyłem”, „Pożyczyłem od”, „Oddałem”, „Oddałem całość” | do decyzji właściciela, np. „Pożyczka dla”, „Pożyczka od”, „Zwrot”, „Zwrot całości” |
-
-Etykiety Grafiku i Długów są nazwami rodzajów wpisów, więc ich zmiana dotyka też komunikatów, raportów i słów w wyszukiwarce palety — osobny commit z przeglądem wszystkich miejsc.

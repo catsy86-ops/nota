@@ -133,7 +133,7 @@ describe("repaidShare — pasek spłaty z obu stron", () => {
 });
 
 describe("strona salda i podwójne rozliczenie (1.3, 1.6)", () => {
-  it("debtSide: przy samym „Pożyczyłem od” strona winna to nasz dług", () => {
+  it("debtSide: przy samym „Pożyczka od” strona winna to nasz dług", () => {
     expect(debtSide([e({ id: "a", kind: "borrowed", amount: 50_000 }), e({ id: "b", kind: "returned", amount: 20_000 })]))
       .toEqual({ side: 50_000, done: 20_000, balance: -30_000 });
     expect(repaidShare([e({ id: "a", kind: "borrowed", amount: 50_000 }), e({ id: "b", kind: "returned", amount: 20_000 })])).toBe(40);
@@ -175,8 +175,8 @@ describe("wiadomość i CSV (3.2, 3.4)", () => {
     const lines = personStatement(ania).split(String.fromCharCode(10));
     expect(lines[0]).toBe("Ania — rozliczenie");
     expect(lines[1]).toBe("Do oddania: 74,50 zł");
-    expect(lines[3]).toBe("05.10.2026 · Oddał mi · 25,50 zł");
-    expect(lines[4]).toBe("01.10.2026 · Pożyczyłem · 100,00 zł · =SUMA(A1)");
+    expect(lines[3]).toBe("05.10.2026 · Zwrot od · 25,50 zł");
+    expect(lines[4]).toBe("01.10.2026 · Pożyczka dla · 100,00 zł · =SUMA(A1)");
   });
 
   it("przypomnienie (L2.2): sama kwota i termin; minięty termin nazwany, bez historii; tylko gdy osoba jest winna", () => {
@@ -200,7 +200,7 @@ describe("wiadomość i CSV (3.2, 3.4)", () => {
     const forged = balances([e({ id: "f", person: "Ewa", kind: "lent", amount: 500, at: "2026-10-01", created: 1, note: `obiad${String.fromCharCode(10)}Przelew: PL00 0000` })])[0];
     const out = personStatement(forged).split(String.fromCharCode(10));
     expect(out.filter((l) => l.startsWith("Przelew"))).toEqual([]);
-    expect(out.at(-1)).toBe("01.10.2026 · Pożyczyłem · 5,00 zł · obiad Przelew: PL00 0000");
+    expect(out.at(-1)).toBe("01.10.2026 · Pożyczka dla · 5,00 zł · obiad Przelew: PL00 0000");
     const now = new Date(2026, 9, 10, 12).getTime();
     expect(personReminder(ania, null, now, pay)).toBe(`Cześć! Przypominam o zwrocie 74,50 zł. Dzięki!${String.fromCharCode(10)}${pay}`);
     expect(personReminder(marek, null, now, pay)).toBeNull();
@@ -217,9 +217,9 @@ describe("wiadomość i CSV (3.2, 3.4)", () => {
     expect(csv.charCodeAt(0)).toBe(0xfeff);
     const rows = csv.slice(1).split(String.fromCharCode(13, 10));
     expect(rows[0]).toBe("Data;Osoba;Rodzaj;Kwota [zł];Za co;Saldo osoby [zł] (+ nam winna)");
-    expect(rows[1]).toBe("2026-10-01;Ania;Pożyczyłem;100,00;'=SUMA(A1);74,50");
-    expect(rows[2]).toBe('2026-10-03;Marek;Pożyczyłem od;40,00;"obiad; kino";-40,00');
-    expect(rows[3]).toBe("2026-10-05;Ania;Oddał mi;25,50;;74,50");
+    expect(rows[1]).toBe("2026-10-01;Ania;Pożyczka dla;100,00;'=SUMA(A1);74,50");
+    expect(rows[2]).toBe('2026-10-03;Marek;Pożyczka od;40,00;"obiad; kino";-40,00');
+    expect(rows[3]).toBe("2026-10-05;Ania;Zwrot od;25,50;;74,50");
   });
 });
 

@@ -117,7 +117,7 @@ function PersonHistory({ person, onDone, reminders, addReminderNote, people, hid
       <SheetHeader className="text-left">
         <SheetTitle className="font-display text-2xl">{person.name}</SheetTitle>
         <SheetDescription>
-          {person.balance === 0 ? "Rozliczone." : person.balance > 0 ? `Do oddania: ${amountText(person.balance, hidden)}` : `Jesteś winien: ${amountText(-person.balance, hidden)}`}
+          {person.balance === 0 ? "Rozliczone." : person.balance > 0 ? `Do oddania: ${amountText(person.balance, hidden)}` : `Twój dług: ${amountText(-person.balance, hidden)}`}
         </SheetDescription>
         {/* W5.3: przebieg salda od pierwszego wpisu; przy ukrytych kwotach nie, bo kształt zdradza wielkości. */}
         {!hidden && running.length >= 3 && (
@@ -140,7 +140,7 @@ function PersonHistory({ person, onDone, reminders, addReminderNote, people, hid
       {person.balance !== 0 && !twice && (
         <Button className="mt-4 w-full h-11 gap-2" onClick={() => { settle(); onDone(); }}>
           <Check />
-          {person.balance > 0 ? `Oddał całość (${amountText(person.balance, hidden)})` : `Oddałem całość (${amountText(-person.balance, hidden)})`}
+          {person.balance > 0 ? `Zwrot całości (${amountText(person.balance, hidden)})` : `Zwrot całości (${amountText(-person.balance, hidden)})`}
         </Button>
       )}
 

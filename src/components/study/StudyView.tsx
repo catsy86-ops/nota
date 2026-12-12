@@ -382,7 +382,7 @@ function StudyScreen() {
       ) : (
         <header className="space-y-4" data-study-header="full">
           {/* Bez h2 „Nauka” (plan UI 2026-11-06, 3.1): pod h1 „Praca” od razu zakładki, trzeci poziom tytułu był szumem. */}
-          <p className="ui-hint">Poradnik „Woda użytkowa” i listy kontrolne G-HEAT, KAN-therm UltraLine.</p>
+          <p className="ui-hint">Standard firmy (woda, kanalizacja) i pytania z dokumentacji KAN-therm.</p>
           <MasteryStrip />
           <div className="flex flex-wrap items-center gap-2">
             <DueTodayChip onClick={() => { changeScope({ kind: "due" }); setTab("quiz"); }} />

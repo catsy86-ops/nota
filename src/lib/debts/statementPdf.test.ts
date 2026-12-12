@@ -35,8 +35,8 @@ describe("buildDebtStatementPdf (L4.4)", () => {
     expect(has(/^Ania$/)).toBe(true);
     expect(has(/Stan na 25\.11\.2026/)).toBe(true);
     expect(has(/^Do oddania: 74,50 zł$/)).toBe(true);
-    const newest = rec.texts.findIndex((t) => t.startsWith("05.10.2026 · Oddał mi · 25,50 zł · BLIK"));
-    const oldest = rec.texts.findIndex((t) => t.startsWith("01.10.2026 · Pożyczyłem · 100,00 zł"));
+    const newest = rec.texts.findIndex((t) => t.startsWith("05.10.2026 · Zwrot od · 25,50 zł · BLIK"));
+    const oldest = rec.texts.findIndex((t) => t.startsWith("01.10.2026 · Pożyczka dla · 100,00 zł"));
     expect(newest).toBeGreaterThan(-1);
     expect(oldest).toBeGreaterThan(newest);
     expect(rec.texts[newest + 1]).toBe("saldo po wpisie: 74,50 zł");

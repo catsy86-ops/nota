@@ -25,12 +25,12 @@ test("długi: termin zwrotu tworzy notatkę z przypomnieniem w Terminach", async
 
   await page.goto("/dlugi");
   const form = await openDebtForm(page);
-  await form.getByRole("radio", { name: "Pożyczyłem", exact: true }).click();
+  await form.getByRole("radio", { name: "Pożyczka dla", exact: true }).click();
   await form.getByLabel("Kto").fill(person);
   await form.getByLabel("Kwota", { exact: true }).fill("120");
   await form.getByLabel(/Termin zwrotu/).fill(due);
   await form.getByRole("button", { name: "Zapisz wpis" }).click();
-  await expect(page.getByText(/Pożyczyłem: /).first()).toBeVisible();
+  await expect(page.getByText(/Pożyczka dla: /).first()).toBeVisible();
 
   await gotoWhenSaved(page, "/przypomnienia");
   await expect(page.getByText(`Zwrot od ${person}: 120,00 zł`).first()).toBeVisible();
@@ -39,7 +39,7 @@ test("długi: termin zwrotu tworzy notatkę z przypomnieniem w Terminach", async
 test("długi: termin w przeszłości jest odrzucany", async ({ page }) => {
   await page.goto("/dlugi");
   const form = await openDebtForm(page);
-  await form.getByRole("radio", { name: "Pożyczyłem", exact: true }).click();
+  await form.getByRole("radio", { name: "Pożyczka dla", exact: true }).click();
   await form.getByLabel("Kto").fill("Przeszły");
   await form.getByLabel("Kwota", { exact: true }).fill("10");
   await form.getByLabel(/Termin zwrotu/).fill("2020-01-01");
@@ -52,12 +52,12 @@ async function addLentWithDue(page: import("@playwright/test").Page, person: str
   const due = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, "0")}-${String(tomorrow.getDate()).padStart(2, "0")}`;
   await page.goto("/dlugi");
   const form = await openDebtForm(page);
-  await form.getByRole("radio", { name: "Pożyczyłem", exact: true }).click();
+  await form.getByRole("radio", { name: "Pożyczka dla", exact: true }).click();
   await form.getByLabel("Kto").fill(person);
   await form.getByLabel("Kwota", { exact: true }).fill("120");
   await form.getByLabel(/Termin zwrotu/).fill(due);
   await form.getByRole("button", { name: "Zapisz wpis" }).click();
-  await expect(page.getByText(/Pożyczyłem: /).first()).toBeVisible();
+  await expect(page.getByText(/Pożyczka dla: /).first()).toBeVisible();
 }
 
 test("długi: oddanie w całości zdejmuje termin zwrotu z notatki (1.1)", async ({ page }) => {
@@ -68,7 +68,7 @@ test("długi: oddanie w całości zdejmuje termin zwrotu z notatki (1.1)", async
 
   await page.goto("/dlugi");
   await page.getByRole("button", { name: new RegExp(person) }).click();
-  await page.getByRole("button", { name: /Oddał całość/ }).click();
+  await page.getByRole("button", { name: /Zwrot całości/ }).click();
 
   await gotoWhenSaved(page, "/przypomnienia");
   await expect(page.getByText(`Zwrot od ${person}: 120,00 zł`)).toHaveCount(0);

@@ -5,9 +5,9 @@ import { shiftOccurrenceOn, useShifts, useShiftsReady } from "@/lib/shifts";
 import { finishShiftNow } from "@/lib/shifts/finishNow";
 
 /**
- * „Skończyłem” z powiadomienia o końcu zmiany (G4.1). Przy otwartej aplikacji przychodzi wiadomość
+ * „Koniec zmiany” z powiadomienia o końcu zmiany (G4.1). Przy otwartej aplikacji przychodzi wiadomość
  * z workera (`public/sw-notifications.js`); przy zamkniętej worker otwiera `/grafik?akcja=shift-done&dzien=…`.
- * Akcja czeka, aż dane Grafiku się wczytają, i zapisuje koniec tak jak przycisk „Skończyłem teraz”.
+ * Akcja czeka, aż dane Grafiku się wczytają, i zapisuje koniec tak jak przycisk „Koniec zmiany teraz”.
  */
 export function useShiftEndAction() {
   const ready = useShiftsReady();
