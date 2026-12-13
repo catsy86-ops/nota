@@ -8,7 +8,7 @@ describe("sha256Hex", () => {
     const bytes = new TextEncoder().encode("abc");
     expect(await sha256Hex("abc")).toBe(ABC);
     expect(await sha256Hex(bytes)).toBe(ABC);
-    expect(await sha256Hex(bytes.buffer)).toBe(ABC);
+    expect(await sha256Hex(bytes.buffer as ArrayBuffer)).toBe(ABC);
   });
 
   it("napis liczony jako UTF-8", async () => {
