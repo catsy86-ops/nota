@@ -15,6 +15,7 @@
 | `docs/plan-ksef-etap2.md` | Cały Etap 2 — czeka na token testowy KSeF i decyzje D-K3, D-K4. |
 | `docs/plan-praca-w-pracy-2026-12-06.md` | W0.3: tydzień liczników u właściciela, potem drugi przegląd kolejności ekranu Budowa. |
 | `docs/plan-co-zostalo-2026-12-02.md` | Zbiorczy spis rzeczy poza kodem (telefon, decyzje). |
+| `docs/plan-wyglad-ux-2026-12-13.md` | **Wygląd i UX:** fazy 0–8 (błędy układu, czytelność, hierarchia ekranów na telefonie, quiz jak gra, ruch „długopis”, marka, szerokie ekrany). Czeka na decyzje DW-1…DW-6; realizacja nie zaczęta. |
 
 Bieżące zadania i pytania bez planu: `TODO.md`.
 
