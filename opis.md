@@ -562,7 +562,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 ### Jakość, architektura i testy — [`docs/opis/jakosc.md`](docs/opis/jakosc.md)
 
 - Zestaw zbieżności i testy własności scalania (Z-17.9, L1.2, A4.5, Z-11, 2026-11-26)
-- Porządki po przeglądach Faz 7–9: SHA-256 i spis baz IndexedDB (2026-12-13)
+- Porządki po przeglądach Faz 7–9: SHA-256, spis baz IndexedDB, aliasy, top-k (2026-12-13)
 - Jakość — audyt axe w plikach na widok i pełne e2e w CI w czterech częściach (Q-2, 2026-12-11)
 - Dokumenty usunięte (2026-10-21)
 - Wydajność — paczka startowa i precache (2026-10-16)

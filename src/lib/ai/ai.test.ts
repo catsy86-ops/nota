@@ -40,6 +40,15 @@ describe("vectors", () => {
     expect(res[0].score).toBeGreaterThan(0.99);
   });
 
+  it("topNotes: k najlepszych jak przy pełnym sortowaniu, remis po id; k = 0 → pusto", () => {
+    const q = unit(1, 0);
+    // Wyniki z małego zbioru wartości, żeby były remisy; kolejność wejścia pomieszana.
+    const notes: [string, Float32Array][] = Array.from({ length: 60 }, (_, i) => [`n${(i * 37) % 60}`, Float32Array.from([(i * 7) % 5, 0])]);
+    const full = notes.map(([id, v]) => ({ id, score: v[0] })).sort((a, b) => b.score - a.score || (a.id < b.id ? -1 : 1));
+    for (const k of [1, 3, 10, 60, 100]) expect(topNotes(q, notes, k)).toEqual(full.slice(0, k));
+    expect(topNotes(q, notes, 0)).toEqual([]);
+  });
+
   it("centroid: średnia fragmentów, znormalizowana; pusta notatka → null", () => {
     const c = centroid(Float32Array.from([...unit(1, 0), ...unit(0, 1)]), 2)!;
     expect(c[0]).toBeCloseTo(Math.SQRT1_2);

@@ -1,6 +1,6 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react-swc";
-import path from "path";
+import { aliases } from "./vite.aliases";
 
 // Grafik liczy dni i zmianę czasu w strefie lokalnej — testy mają ją stałą,
 // także na CI w UTC.
@@ -28,9 +28,6 @@ export default defineConfig({
     },
   },
   resolve: {
-    alias: [
-      { find: "@", replacement: path.resolve(__dirname, "./src") },
-      { find: /^@ort-wasm\?url$/, replacement: `${path.resolve(__dirname, "node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm")}?url` },
-    ],
+    alias: aliases,
   },
 });

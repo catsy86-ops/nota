@@ -1,6 +1,7 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
+import { aliases } from "./vite.aliases";
 import { VitePWA } from "vite-plugin-pwa";
 import { execSync } from "child_process";
 import { readFileSync } from "fs";
@@ -197,11 +198,7 @@ export default defineConfig(() => ({
   ].filter(Boolean),
 
   resolve: {
-    alias: [
-      { find: "@", replacement: path.resolve(__dirname, "./src") },
-      // Faza 9: silnik WASM ONNX Runtime jako zasób (adres), bo `exports` paczki nie udostępnia `dist/`.
-      { find: /^@ort-wasm\?url$/, replacement: `${path.resolve(__dirname, "node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm")}?url` },
-    ],
+    alias: aliases,
     dedupe: ["react", "react-dom", "react/jsx-runtime", "react/jsx-dev-runtime"],
   },
 

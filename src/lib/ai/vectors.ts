@@ -47,17 +47,24 @@ export interface Scored {
  */
 export function topNotes(q: Float32Array, notes: Iterable<[string, Float32Array]>, k: number, skip?: (id: string) => boolean): Scored[] {
   const dims = q.length;
-  const all: Scored[] = [];
+  // Lista `k` najlepszych, malejąco (remis: id rosnąco) — bez sortowania wszystkich notatek.
+  const top: Scored[] = [];
+  const beats = (a: Scored, b: Scored) => a.score > b.score || (a.score === b.score && a.id < b.id);
+  if (k <= 0) return top;
   for (const [id, vecs] of notes) {
     if (skip?.(id)) continue;
     const rows = Math.floor(vecs.length / dims);
     if (!rows) continue;
     let best = -Infinity;
     for (let r = 0; r < rows; r++) best = Math.max(best, dotAt(q, vecs, r));
-    all.push({ id, score: best });
+    const hit = { id, score: best };
+    if (top.length === k && !beats(hit, top[k - 1])) continue;
+    let i = top.length;
+    while (i > 0 && beats(hit, top[i - 1])) i--;
+    top.splice(i, 0, hit);
+    if (top.length > k) top.pop();
   }
-  all.sort((a, b) => b.score - a.score || (a.id < b.id ? -1 : 1));
-  return all.slice(0, k);
+  return top;
 }
 
 /** Średnia fragmentów notatki (znormalizowana) — jeden wektor „o czym jest notatka”. */
