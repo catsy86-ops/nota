@@ -140,7 +140,7 @@ Wg zasady 2 kolejność wynika z tabeli częstych zmian i wagi pliku: `privateNo
 | P-4 | `SiteCardDialog.tsx` — wydzielić stan segmentów i nagłówka do hooka tylko przy następnej zmianie karty (okna już w `useSiteCardWindows`) | Plik nr 2 na liście częstych zmian | `SiteCardDialog.tsx` | [K] | M | P3 |
 | P-5 | Tydzień liczników (W0.3), potem drugi przegląd kolejności ekranu Budowa | Kolejność oparta na danych, nie na zgadywaniu | `docs/plan-praca-w-pracy-2026-12-06.md` | [W] | S | P2 |
 | P-6 | Test ze znajomymi (P5.3) | Jedyny sposób, żeby sprawdzić, czy obca osoba zrozumie Pracę | — | [W] | M | P2 |
-| P-7 | KSeF Etap 2: token testowy, D-K3 u księgowej, D-K4 | Blokuje wysyłkę faktur | `docs/plan-ksef-etap2.md` | [W] + [D] | L | P2 |
+| P-7 | KSeF Etap 2: token testowy, D-K3 u księgowej, D-K4 | Blokuje wysyłkę faktur | `docs/plan-ksef-etap2.md`, notatka do decyzji: `docs/decyzje-se1-p7-2026-12-13.md` | [W] + [D] | L | P2 |
 | P-8 | Więcej pytań do Nauki (P4.1, P4.4, P4.6) | ok. 29 pytań na 18 tematów | — | [W] | M | P3 |
 | P-9 | **Pomiar 2026-12-12:** wejściowy JS 509,5 KB gzip (71 plików), precache 4979 KiB — poniżej progu 515 KB, bez zmian. Połączyć małe moduły Pracy z paczki startowej w jeden chunk | Dług z `TECH-DEBT.md`; zysk mały — tylko jeśli paczka startowa dojdzie do 515 KB | `vite.config.ts` | [P] | S | P3 |
 
@@ -166,7 +166,7 @@ Wg zasady 2 kolejność wynika z tabeli częstych zmian i wagi pliku: `privateNo
 | DA-1 | **Zrobione 2026-12-10** (`releases.test.ts`, `release-2026.12.10.json`). Kopie z poprzednich wydań jako pliki wzorcowe: przy każdym wydaniu zapisać małą kopię do `src/test/fixtures/` i test, że bieżąca wersja ją wczytuje bez strat | Zgodność wstecz sprawdzona raz (Cykl 1), a format się zmienia co tydzień | `src/test/fixtures/`, `src/lib/backup/` | [K] | S | P1 |
 | DA-2 | **Zrobione 2026-12-11** (`useRestoreBackup.ts` + 11 testów, widok `RestoreBackup.tsx`; raport i limity bez logiki — zostały). Wydzielić z `BackupSettings.tsx` stan przywracania, raportu i limitów do hooka z testami Vitest; komponent zostaje widokiem | Plik nr 6 na liście zmian, logika kopii testowana tylko przez e2e | `BackupSettings.tsx`, `src/lib/backup/` | [K] | M | P2 |
 | DA-3 | QA na dwóch telefonach: zdjęcia i odhaczenia równocześnie (Etap 6 modelu Yjs) | Zaległe z `TODO.md` | — | [W] | S | P1 |
-| DA-4 | Hosting przekaźnika i `push-server` (SE-1) | Od niego zależą T-3 i KSeF z serwera | `deploy/README.md` | [D] | L | P3 |
+| DA-4 | Hosting przekaźnika i `push-server` (SE-1) | Od niego zależą T-3 i KSeF z serwera | `deploy/README.md`, notatka do decyzji: `docs/decyzje-se1-p7-2026-12-13.md` | [D] | L | P3 |
 | DA-5 | `yjsSync.ts` — podział (sygnalizacja, pokój, WebRTC) dopiero przy następnej zmianie synchronizacji, ze strażnikiem `npm run test:convergence` | Zasada 2 | `src/lib/yjsSync.ts` | [K] | M | P3 |
 
 ### 4.8 Powłoka, Ustawienia i telefon (`docs/opis/powloka.md`, 44 rozdziały)
