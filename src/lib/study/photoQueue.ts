@@ -10,6 +10,7 @@
  */
 import { createStore, del as idbDel, entries as idbEntries, get as idbGet, set as idbSet, type UseStore } from "idb-keyval";
 import { logDiag } from "@/lib/diagnostics";
+import { IDB } from "@/lib/storage/names";
 import { setSite } from "@/lib/study/store";
 import { attachPhotoEntry, storePhoto, type PhotoEntryResult } from "./photoEntry";
 import { imageStore } from "@/lib/imageStore";
@@ -35,7 +36,7 @@ const LOCK = "notki-photo-queue";
 /** Ponowienie nie bierze świeżych zdjęć: mogą być w toku w innej, otwartej karcie (ta pokaże ich wynik). */
 const RESUME_MIN_AGE_MS = 60_000;
 let db: UseStore | null = null;
-const store = () => (db ??= createStore("kaczy-photo-queue", "photos"));
+const store = () => (db ??= createStore(IDB.photoQueue, "photos"));
 
 let count = 0;
 let onCount: CountListener = () => {};

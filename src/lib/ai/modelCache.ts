@@ -1,5 +1,6 @@
 import { endpointFetch, sameOriginFetch } from "@/lib/net/endpoints";
 import { EMBED_DB, MODEL_CACHE, MODEL_FILES, MODEL_TOTAL_BYTES, type ModelFile } from "@/lib/ai/model";
+import { sha256Hex } from "@/lib/sha256";
 import { AI_CACHE_PREFIX, AI_MODEL_EVENT } from "@/lib/ai/modelEvents";
 
 /**
@@ -16,11 +17,6 @@ export interface DownloadProgress {
 function cachesApi(): CacheStorage {
   if (typeof caches === "undefined") throw new Error("Ta przeglądarka nie ma pamięci podręcznej (Cache Storage).");
   return caches;
-}
-
-async function hex256(buf: ArrayBuffer): Promise<string> {
-  const d = await crypto.subtle.digest("SHA-256", buf);
-  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 /** `true`, gdy wszystkie pliki modelu są w cache. */
@@ -59,7 +55,7 @@ async function fetchChecked(f: ModelFile, onBytes: (n: number) => void, signal?:
     buf = await res.arrayBuffer();
     onBytes(buf.byteLength);
   }
-  if (buf.byteLength !== f.bytes || (await hex256(buf)) !== f.sha256) throw new Error("Plik modelu nie zgadza się z sumą kontrolną — pobranie przerwane.");
+  if (buf.byteLength !== f.bytes || (await sha256Hex(buf)) !== f.sha256) throw new Error("Plik modelu nie zgadza się z sumą kontrolną — pobranie przerwane.");
   return buf;
 }
 

@@ -435,7 +435,7 @@ Jedno miejsce z obrazem całości. Szczegóły kolejnych kroków są w wpisach �
   |---|---|
   | `private/session.ts` | `VaultSession`, `createVaultSession(store)`: klucz, epoka, odcisk, flagi `locking`/`rekeying`/`ownMetaWrite`, `lockGen`, migawka, `cache`, `failed`, zegary zapisu, `removedBlobs`, `decrypting`, słuchacze; `meta()`, `phase()`, `isCorrupt()`, `emit()`, `sessionStill()` |
   | `private/types.ts` | typy i błędy (`VaultPhase`, `VaultSnapshot`, `Entry`, `LockNoteResult`, `RekeyOptions`, `ChainPolicy`, typy plików, `VaultThrottledError`, `VaultUnreadableError`) |
-  | `private/keyChain.ts` | bezstanowe: stałe łańcucha, `readChainOf`, `localChainOf`, `decryptWithAnyOf`, `writeRetiredLocal`, `sha256Hex`, `kdfMeta`, `refuseEpochOnly`, `keepPrevHeader` |
+  | `private/keyChain.ts` | bezstanowe: stałe łańcucha, `readChainOf`, `localChainOf`, `decryptWithAnyOf`, `writeRetiredLocal`, `kdfMeta`, `refuseEpochOnly`, `keepPrevHeader` |
   | `private/contentIO.ts` | sink zapisu z `yjsStore`, jedna kolejka zapisu (`enqueue`), `writeNow`, `flush`, `decryptOne`, `ensureDecrypted`, `decryptAll`, `migrateToV2`, `listBlobs`, `scheduleCompaction` |
   | `private/recovery.ts` | K3: `tryRetired`, `adoptRecovered`, `rewriteRecovered`, `loadRetired`, `reloadRetiredAndRetry`, `maintainRetired`, `clearRetiredSession`, `recoveredInfo`, `confirmRecovered`; na zewnątrz `openKeys()`, `retrying()`, `forgetSeen()` |
   | `private/foreign.ts` | K4: `foreignOffer`, `foreignHeaders`, `opensFailed`, `recoverForeign`; zbiór `offeredFps` |

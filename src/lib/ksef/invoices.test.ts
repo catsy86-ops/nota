@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import * as Y from "yjs";
 import { cleanSeries, findDuplicateNumbers, findGaps, formatInvoiceNumber, nextInvoiceNumber, parseInvoiceNumber } from "./numbering";
-import { cleanRecord, createYInvoices, sha256Hex, verifyRecord, type InvoiceRecord } from "./yInvoices";
+import { sha256Hex } from "@/lib/sha256";
+import { cleanRecord, createYInvoices, verifyRecord, type InvoiceRecord } from "./yInvoices";
 import { buildFa3Xml } from "./fa3";
 import type { Invoice } from "./invoice";
 import { getInvoices, issueCorrection, issueInvoice } from "./invoicesStore";

@@ -1,5 +1,5 @@
 import * as Y from "yjs";
-import { DANE } from "@/lib/storage/names";
+import { DANE, IDB } from "@/lib/storage/names";
 import { toast } from "@/lib/notify";
 import { METADATA_IN_CIPHERTEXT_SCHEMA, writeFormatAllowed } from "@/lib/formatSchema";
 import { applyTextEdit } from "./yTextEdit";
@@ -362,6 +362,6 @@ export function createYjsStore(dbName: string, images: ImageStore = defaultImage
 
 export type YjsStore = ReturnType<typeof createYjsStore>;
 
-export const yjsStore = createYjsStore("kaczy-yjs-v1", defaultImageStore, {
+export const yjsStore = createYjsStore(IDB.doc, defaultImageStore, {
   beforeOpen: (name) => startupReplace(name, replacePersistedDoc),
 });

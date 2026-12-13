@@ -1,4 +1,5 @@
 import * as Y from "yjs";
+import { sha256Hex } from "@/lib/sha256";
 import { extraOf, toStored } from "@/lib/extraFields";
 import { validateInvoice, VAT_RATES, type Invoice, type InvoiceCorrection, type InvoiceLine, type InvoicePayment, type Party, type VatRate } from "./invoice";
 
@@ -104,12 +105,6 @@ export function cleanRecord(raw: unknown): InvoiceRecord | null {
   } catch {
     return null;
   }
-}
-
-/** SHA-256 napisu (UTF-8) w hex. */
-export async function sha256Hex(text: string): Promise<string> {
-  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 /** Czy zapisany skrót zgadza się z XML-em (rekord nie został zmieniony po wystawieniu). */

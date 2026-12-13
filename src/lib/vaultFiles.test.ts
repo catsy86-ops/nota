@@ -1,6 +1,6 @@
 /** K6.1 planu Skarbca krypto (§4.2–4.3, testy z §6 pkt 10 i 10a): format `NV1`, limity, manifest. */
 import { describe, expect, it } from "vitest";
-import { sha256Hex } from "./imageStore";
+import { sha256Hex } from "@/lib/sha256";
 import { toB64u } from "./vault";
 import {
   MAX_VAULT_FILE_BYTES, MAX_VAULT_FILES_PER_NOTE, VAULT_FILE_OVERHEAD, canPreviewVaultFile, cleanVaultFileName, decryptVaultFile,

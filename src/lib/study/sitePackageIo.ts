@@ -1,4 +1,5 @@
-import { imageStore, isImageRef, sha256Hex } from "@/lib/imageStore";
+import { imageStore, isImageRef } from "@/lib/imageStore";
+import { sha256Hex } from "@/lib/sha256";
 import { yjsStore } from "@/lib/yjsStore";
 import { sniffImage } from "@/lib/plans/imageSniff";
 import { canCompress, compressBudowa, COMPRESS_MIN_BYTES, decompressBudowa } from "./budowaCompression";

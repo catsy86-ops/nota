@@ -3,7 +3,8 @@ import * as Y from "yjs";
 import { createYStudy, type JournalEntry } from "./yStudy";
 import { createYJobs } from "./yJobs";
 import { buildFa3Xml } from "@/lib/ksef/fa3";
-import { createYInvoices, sha256Hex, type InvoiceRecord } from "@/lib/ksef/yInvoices";
+import { createYInvoices, type InvoiceRecord } from "@/lib/ksef/yInvoices";
+import { sha256Hex } from "@/lib/sha256";
 import type { Invoice } from "@/lib/ksef/invoice";
 
 /**

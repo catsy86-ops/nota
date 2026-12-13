@@ -23,7 +23,8 @@ vi.mock("./qr", async (orig) => ({ ...(await orig<typeof import("./qr")>()), qrP
 import { buildInvoicePdf, invoicePdfName } from "./invoicePdf";
 import { buildFa3Xml } from "./fa3";
 import { hexToBase64Url, invoiceQrUrl } from "./qr";
-import { sha256Hex, type InvoiceRecord } from "./yInvoices";
+import type { InvoiceRecord } from "./yInvoices";
+import { sha256Hex } from "@/lib/sha256";
 import type { Invoice } from "./invoice";
 
 beforeEach(() => { rec.texts = []; rec.images = 0; rec.pages = 1; });

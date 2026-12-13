@@ -1,3 +1,4 @@
+import { IDB } from "@/lib/storage/names";
 import MiniSearch from "minisearch";
 import { createStore, del, get, set } from "idb-keyval";
 import { createNoteIndex, docFingerprint, INDEX_FORMAT, loadNoteIndex, type IndexDoc } from "@/lib/noteSearchCore";
@@ -11,7 +12,7 @@ import { createNoteIndex, docFingerprint, INDEX_FORMAT, loadNoteIndex, type Inde
  * pomija notatki, które się nie zmieniły, i usuwa te, których strona już nie ma. Dzięki temu start nie indeksuje
  * od zera np. 5000 notatek. Zrzut z innym `INDEX_FORMAT` albo uszkodzony jest odrzucany i indeks powstaje od nowa.
  */
-export const INDEX_DB = "kaczy-note-index-v1";
+export const INDEX_DB = IDB.noteIndex;
 const SNAPSHOT_KEY = "snapshot";
 /** Zapis zrzutu po ostatniej zmianie (opóźniony, żeby seria edycji dała jeden zapis). */
 const SAVE_DELAY_MS = 3000;

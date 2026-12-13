@@ -1,4 +1,6 @@
 import { createStore, get as idbGet, set as idbSet, del as idbDel, keys as idbKeys, type UseStore } from "idb-keyval";
+import { sha256Hex } from "@/lib/sha256";
+import { IDB } from "@/lib/storage/names";
 import { logDiag } from "@/lib/diagnostics";
 
 /**
@@ -82,11 +84,6 @@ export function bytesToDataUrl(bytes: ArrayBuffer, type: string): string {
   const CHUNK = 0x8000;
   for (let i = 0; i < view.length; i += CHUNK) bin += String.fromCharCode(...view.subarray(i, i + CHUNK));
   return `data:${type};base64,${btoa(bin)}`;
-}
-
-export async function sha256Hex(bytes: Uint8Array): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 /** Karencja GC: nieużywany obraz młodszy niż to zostaje (szkic, cofnij, sync w drodze). */
@@ -465,5 +462,4 @@ export function createImageStore(dbName: string) {
 
 export type ImageStore = ReturnType<typeof createImageStore>;
 
-const IMAGE_DB_NAME = "kaczy-images-v1";
-export const imageStore = createImageStore(IMAGE_DB_NAME);
+export const imageStore = createImageStore(IDB.images);

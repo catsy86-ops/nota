@@ -6,7 +6,8 @@ import { toast } from "@/lib/notify";
 import { pluralPl } from "@/lib/plural";
 import { decryptNoteString, limitRetired, metaFingerprint, openRetired, retiredMapKey, RETIRED_TTL_FAILED_MS, RETIRED_TTL_MS, type RetiredKey } from "@/lib/vault";
 import { REMOTE_LIMITS } from "@/lib/safeProjection";
-import { localChainOf, readChainOf, RETIRED_ATTEMPTS, RETIRED_CLEAN_MAX, RETIRED_YIELD_EVERY, sha256Hex, writeRetiredLocal, type ChainRead, type OpenRetired } from "@/lib/private/keyChain";
+import { sha256Hex } from "@/lib/sha256";
+import { localChainOf, readChainOf, RETIRED_ATTEMPTS, RETIRED_CLEAN_MAX, RETIRED_YIELD_EVERY, writeRetiredLocal, type ChainRead, type OpenRetired } from "@/lib/private/keyChain";
 import type { VaultSession } from "@/lib/private/session";
 
 export interface RecoveryDeps {

@@ -5,7 +5,8 @@ import { buildFa3Xml } from "./fa3";
 import { validateInvoice, type Invoice, type InvoiceLine, type InvoiceProblem } from "./invoice";
 import { nextInvoiceNumber } from "./numbering";
 import { getDeviceId, seriesStore } from "./sellerPrefs";
-import { createYInvoices, sha256Hex, type InvoiceRecord } from "./yInvoices";
+import { createYInvoices, type InvoiceRecord } from "./yInvoices";
+import { sha256Hex } from "@/lib/sha256";
 
 /** Wystawione faktury żyją w dokumencie Yjs notatek (`yInvoices.ts`); widoki dopisują je tylko przez `issueInvoice`. */
 const yInvoices = createYInvoices(yjsStore.doc);

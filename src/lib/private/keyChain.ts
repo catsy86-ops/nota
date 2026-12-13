@@ -50,11 +50,6 @@ export function readRetiredLocal(): unknown[] {
 /** Wycofany klucz otwarty w sesji — tylko w pamięci, czyszczony w `lock()`. */
 export interface OpenRetired { key: CryptoKey; epoch: number; mapKey: string }
 
-export async function sha256Hex(text: string): Promise<string> {
-  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
-  return Array.from(d, (b) => b.toString(16).padStart(2, "0")).join("");
-}
-
 export async function readChainOf(store: YjsStore, k: CryptoKey, fp: string, raw: readonly (readonly [string, unknown])[] = store.getRetiredEntries()): Promise<ChainRead> {
   const shaped: (readonly [string, RetiredKey])[] = [];
   const junk: string[] = [];

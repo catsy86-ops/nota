@@ -1,4 +1,5 @@
-import { imageStore as defaultStore, isImageRef, sha256Hex, type ImageStore } from "@/lib/imageStore";
+import { imageStore as defaultStore, isImageRef, type ImageStore } from "@/lib/imageStore";
+import { sha256Hex } from "@/lib/sha256";
 
 /**
  * Załączniki notatek (PDF, tekst, dokumenty — cokolwiek poza obrazami).

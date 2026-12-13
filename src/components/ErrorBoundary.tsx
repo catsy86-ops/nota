@@ -1,6 +1,7 @@
 import { cardVariant } from "@/components/ui/card";
 import { APP_NAME } from "@/lib/appName";
-import { AI_CACHE_PREFIX, EMBED_DB } from "@/lib/ai/modelEvents";
+import { AI_CACHE_PREFIX } from "@/lib/ai/modelEvents";
+import { IDB_RESET } from "@/lib/storage/names";
 import { cn } from "@/lib/utils";
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
@@ -42,11 +43,10 @@ export class ErrorBoundary extends Component<Props, State> {
     } catch {
       /* ignore */
     }
-    // Notes themselves live in IndexedDB (Yjs doc "kaczy-yjs-v1", image bytes in "kaczy-images-v1" — name
-    // hardcoded so this file does not open that DB by importing imageStore — and idb-keyval's default
-    // "keyval-store" for older data), not localStorage — a corrupted IndexedDB
-    // state is the most likely real crash cause, so the "nuclear reset" has to
-    // actually remove those databases or it fixes nothing.
+    // Notes themselves live in IndexedDB (Yjs doc, image bytes, idb-keyval's "keyval-store" for older data), not
+    // localStorage — a corrupted IndexedDB state is the most likely real crash cause, so the "nuclear reset" has to
+    // actually remove those databases or it fixes nothing. Names come from `names.ts`, not from the modules that
+    // own them, so this file does not open a DB by importing its store.
     const deleteDb = (name: string) =>
       new Promise<void>((resolve) => {
         const req = indexedDB.deleteDatabase(name);
@@ -54,7 +54,7 @@ export class ErrorBoundary extends Component<Props, State> {
         req.onerror = () => resolve();
         req.onblocked = () => resolve();
       });
-    Promise.all([deleteDb("kaczy-yjs-v1"), deleteDb("keyval-store"), deleteDb("kaczy-images-v1"), deleteDb("kaczy-note-index-v1"), deleteDb("kaczy-push-keys"), deleteDb(EMBED_DB),
+    Promise.all([...IDB_RESET.map(deleteDb),
       // Faza 9: model (~150 MB) w Cache Storage.
       typeof caches === "undefined" ? Promise.resolve() : caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith(AI_CACHE_PREFIX)).map((k) => caches.delete(k)))).then(() => undefined)])
       .catch(() => { /* ignore */ })

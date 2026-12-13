@@ -11,7 +11,8 @@
  * Ten moduł nie zapisuje niczego: przechowywanie (`vaultBlobs`, odśmiecanie) to K6.2,
  * interfejs — K6.3.
  */
-import { MAX_PEER_BLOB_BYTES, safeMime, sha256Hex } from "./imageStore";
+import { MAX_PEER_BLOB_BYTES, safeMime } from "./imageStore";
+import { sha256Hex } from "@/lib/sha256";
 import { IV_BYTES, VaultError, fromB64u, randomBytes, toB64u } from "./vault";
 import { MAX_VAULT_FILES_PER_NOTE, RAW_MAX, REF_RE } from "./vaultBlobRefs";
 

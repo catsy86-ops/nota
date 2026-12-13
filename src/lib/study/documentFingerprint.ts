@@ -1,3 +1,5 @@
+import { sha256Hex } from "@/lib/sha256";
+
 /**
  * B4.4: Odcisk dokumentu — skrót SHA-256 + data w stopce PDF.
  * To suma kontrolna: wykrywa przypadkowe zmiany treści względem odcisku podanego osobnym kanałem.
@@ -13,14 +15,7 @@ interface DocumentFingerprint {
 export async function computeDocumentHash(content: string): Promise<string> {
   // `crypto.subtle` bywa niedostępne w niezabezpieczonym kontekście (HTTP) — wtedy odmawiamy, zamiast zgadywać.
   if (!globalThis.crypto?.subtle) throw new Error("Brak Web Crypto (crypto.subtle) — nie można policzyć odcisku");
-
-  const encoder = new TextEncoder();
-  const data = encoder.encode(content);
-  const hashBuffer = await crypto.subtle.digest("SHA-256", data);
-
-  // Konwersja na hex
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
+  return sha256Hex(content);
 }
 
 export function formatFingerprint(fp: DocumentFingerprint): string {

@@ -4,6 +4,8 @@ Stan na 2026-11-23. Spisy do planu `docs-zrobione/plan-migracje-yjs-2026-11-15.m
 
 ## D0.2: bazy IndexedDB i pamięć podręczna
 
+Nazwy baz są w kodzie tylko w rejestrze `IDB` (`src/lib/storage/names.ts`). Awaryjny reset w `ErrorBoundary` kasuje `IDB_RESET`, czyli wszystkie bazy poza kolejką zdjęć. Strażnik `src/lib/storage/idbNames.test.ts` sprawdza, że żaden moduł nie otwiera bazy po literale i że każda baza z rejestru jest w tej tabeli.
+
 | Baza / magazyn | Moduł | Zawartość | Brak lub uszkodzenie |
 |---|---|---|---|
 | `kaczy-yjs-v1` (y-indexeddb) | `src/lib/yjsStore.ts`, podmiana: `src/lib/yjs/docFile.ts` | Cały dokument Yjs (notatki, Praca, Grafik, Długi…) | Pusty dokument; dane wracają z synchronizacji albo kopii. `ErrorBoundary` pozwala ją usunąć. |
@@ -16,7 +18,7 @@ Stan na 2026-11-23. Spisy do planu `docs-zrobione/plan-migracje-yjs-2026-11-15.m
 | ↳ `kaczy.backupFileHandle` | `src/lib/backupFileHandle.ts` | Uchwyt pliku kopii (File System Access) | Kopia pyta o plik od nowa. |
 | ↳ `kaczy.folderSyncHandle` | `src/lib/folderSync/controller.ts` | Uchwyt folderu `.md` (Faza 7, File System Access) | Karta prosi o wybór folderu od nowa; pliki i manifest `.notki/stan.json` w folderze zostają, więc ponowny wybór tego samego folderu niczego nie dubluje. |
 | `kaczy-photo-queue` / `photos` (idb-keyval) | `src/lib/study/photoQueue.ts` | Zdjęcia z przycisków „Zdjęcie” czekające na zmniejszenie i wpis (R4.2): `{ file, site, stage?, caption?, ok?, at }`, klucz `<at>-<uuid>`; wpis znika po zapisie | Kolejka pusta; zdjęcia jeszcze niezapisane przepadają. Uszkodzony wiersz jest usuwany przy ponowieniu. Poza kopią i synchronizacją; reset w `ErrorBoundary` jej nie kasuje (zaległe zdjęcia dopiszą się do nowego dokumentu). |
-| `kaczy-relay` / `state` | `src/lib/sync/relayRuntime.ts` | Stan przekaźnika E2E (kursory, kolejka) | Pełne pobranie z przekaźnika przy następnym połączeniu. |
+| `kaczy-relay` / `state` | `src/lib/sync/relayRuntime.ts` | Stan przekaźnika E2E (kursory, kolejka) | Pełne pobranie z przekaźnika przy następnym połączeniu. Reset w `ErrorBoundary` kasuje ją razem z dokumentem — stary kursor przy pustym dokumencie pominąłby pełne pobranie (do 2026-12-13 zostawała). |
 | `kaczy-note-index-v1` / `index` | `src/workers/noteSearchHandlers.ts` | Zrzut indeksu wyszukiwania (MiniSearch) z odciskami | Indeks budowany od nowa w Workerze. |
 | `notki-ai-embeddings-v1` / `vectors` (idb-keyval) | `src/workers/embedHandlers.ts` | Osadzenia notatek dla szukania po znaczeniu (Faza 9): `{ model, fp, vecs: Float32Array }`, klucz = id notatki; notatki prywatne i kosz nie trafiają | Indeks liczony od nowa w tle. Wpis z innym `model` usuwany przy wczytaniu. Poza kopią i synchronizacją; „Usuń model” go czyści. |
 | `kaczy-push-keys` / `keys` (wersja 1, gołe API) | `src/lib/push/seal.ts`, `public/sw-notifications.js` | Klucz do szyfrowania treści push (`content-v1`), kolejka ponowień (`resend`) | Powiadomienia push bez treści do czasu ponownego włączenia. |

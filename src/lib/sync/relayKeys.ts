@@ -1,4 +1,5 @@
 import { fromB64u, toB64u } from "@/lib/vault";
+import { toHex as hex } from "@/lib/sha256";
 
 /**
  * Klucze przekaźnika wyprowadzane z kodu synchronizacji. Wszystko idzie z jednego
@@ -36,10 +37,6 @@ function concat(...parts: Uint8Array[]): Uint8Array {
     at += p.length;
   }
   return out;
-}
-
-function hex(bytes: Uint8Array): string {
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 export async function deriveRelayKeys(code: string, iterations: number = RELAY_KDF_ITERATIONS): Promise<RelayKeys> {

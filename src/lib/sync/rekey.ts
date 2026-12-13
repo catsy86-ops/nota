@@ -1,5 +1,6 @@
 import * as Y from "yjs";
 import { SYNC } from "@/lib/storage/names";
+import { toHex as hex } from "@/lib/sha256";
 
 /**
  * Wymiana kodu synchronizacji z wyrzuceniem urządzenia (S2.1; projekt: `docs-zrobione/plan-wymiana-kodu.md` §3).
@@ -28,7 +29,6 @@ interface RekeyMarker {
   at: number;
 }
 
-const hex = (bytes: Uint8Array) => Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 
 export function newRekeyId(): string {
   return hex(crypto.getRandomValues(new Uint8Array(16)));

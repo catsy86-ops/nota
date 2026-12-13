@@ -105,7 +105,8 @@ describe("niezaufane dane obrazu (A03/A04)", () => {
   });
 
   it("odrzuca obraz od peera ponad limit rozmiaru", async () => {
-    const { createImageStore, MAX_PEER_BLOB_BYTES, sha256Hex } = await import("./imageStore");
+    const { createImageStore, MAX_PEER_BLOB_BYTES } = await import("./imageStore");
+    const { sha256Hex } = await import("./sha256");
     const store = createImageStore(`peer-limit-${crypto.randomUUID()}`);
     const big = new Uint8Array(MAX_PEER_BLOB_BYTES + 1);
     await expect(store.putBytes(big, "image/png", await sha256Hex(big))).rejects.toThrow(/zbyt duży/);

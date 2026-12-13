@@ -3,6 +3,7 @@ import { awayBatchActive } from "@/lib/sync/awayChanges";
 import { mayLeaveDevice, sizeCappedRefsIn } from "@/lib/plans/planRefs";
 import { createStore, get as idbGet, set as idbSet, del as idbDel, clear as idbClear, type UseStore } from "idb-keyval";
 import { yjsStore } from "@/lib/yjsStore";
+import { IDB } from "@/lib/storage/names";
 import { logDiag, logSecurity } from "@/lib/diagnostics";
 import { toast } from "@/lib/notify";
 import { deriveRelayKeys } from "@/lib/sync/relayKeys";
@@ -128,7 +129,7 @@ export function useRelayView(): RelayView {
 // ── trwały magazyn (IndexedDB) ───────────────────────────────────────────────
 
 let relayDb: UseStore | null = null;
-const db = () => (relayDb ??= createStore("kaczy-relay", "state"));
+const db = () => (relayDb ??= createStore(IDB.relay, "state"));
 
 /** Magazyn kursora i kolejki jednego pokoju; wymiana kodu (krok 2) zakłada nim nowy pokój z góry. */
 export function idbRelayStore(roomId: string): RelayStore {

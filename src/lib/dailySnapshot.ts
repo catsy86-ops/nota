@@ -1,5 +1,5 @@
 import { yjsStore } from "@/lib/yjsStore";
-import { sha256Hex } from "@/lib/imageStore";
+import { sha256Hex } from "@/lib/sha256";
 import { APP_VERSION } from "@/content/changelog";
 import { SCHEMA_VERSION } from "@/lib/formatSchema";
 import { MIGRATION_LOCK, withExclusiveLock, withLockIfFree } from "@/lib/tabLock";

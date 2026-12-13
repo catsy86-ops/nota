@@ -7,6 +7,7 @@ import type { WebrtcProvider } from "y-webrtc";
 import { chunkProvider, type PeerGuardHooks } from "@/lib/sync/peerChunks";
 import { DOC_LIMITS, MAX_AWARENESS_STATES, PeerCloseCounter, type GuardLimits } from "@/lib/sync/peerGuard";
 import * as Y from "yjs";
+import { toHex } from "@/lib/sha256";
 import { yjsStore } from "@/lib/yjsStore";
 import { startImageSync, stopImageSync } from "@/lib/imageSync";
 import { compareRelayHeads, forgetRelayRoom, onRelayHead, relayFirstPull, relayHeadClaim, setRelayGate, startRelay, stopRelay } from "@/lib/sync/relayRuntime";
@@ -247,8 +248,7 @@ export function roomNameFor(code: string): string {
  */
 export async function roomNameV2For(code: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`kaczy-room:${code}`));
-  const hex = Array.from(new Uint8Array(digest).slice(0, 16), (b) => b.toString(16).padStart(2, "0")).join("");
-  return `kaczy2-${hex}`;
+  return `kaczy2-${toHex(new Uint8Array(digest).slice(0, 16))}`;
 }
 
 /**

@@ -1,3 +1,4 @@
+import { IDB } from "@/lib/storage/names";
 import type { PushItem } from "./schedule";
 
 /**
@@ -7,7 +8,7 @@ import type { PushItem } from "./schedule";
  * (`public/sw-notifications.js`) kluczem z tej samej bazy IndexedDB.
  */
 
-export const PUSH_KEYS_DB = "kaczy-push-keys";
+export const PUSH_KEYS_DB = IDB.pushKeys;
 const STORE = "keys";
 const CONTENT_KEY = "content-v1";
 /** Wpis zostawiany przez worker, gdy nie odszyfrował powiadomienia: strona wysyła listę od nowa. */

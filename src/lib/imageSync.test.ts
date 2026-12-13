@@ -2,7 +2,8 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import * as Y from "yjs";
 import { yjsStore } from "@/lib/yjsStore";
 import { clearAllStorage } from "@/lib/notesStore";
-import { dataUrlToBytes, sha256Hex } from "@/lib/imageStore";
+import { dataUrlToBytes } from "@/lib/imageStore";
+import { sha256Hex } from "@/lib/sha256";
 import type { Note } from "@/lib/types/note";
 
 // NOTE: no vi.resetModules() in this file — imageSync.ts imports the yjsStore

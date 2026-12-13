@@ -250,6 +250,29 @@ export const SYNC = {
   syncDeviceName: "kaczy.sync.deviceName",
 } as const;
 
+/**
+ * Bazy IndexedDB aplikacji — moduły biorą nazwę stąd, nie z literału (strażnik: `idbNames.test.ts`). Zawartość
+ * i skutki braku każdej bazy: `docs/dane-spisy.md` (D0.2). Nowa baza = nowy wpis tutaj i w spisie.
+ */
+export const IDB = {
+  doc: "kaczy-yjs-v1",
+  keyval: "keyval-store",
+  images: "kaczy-images-v1",
+  thumbs: "kaczy-images-v1-thumbs",
+  photoQueue: "kaczy-photo-queue",
+  relay: "kaczy-relay",
+  noteIndex: "kaczy-note-index-v1",
+  embeddings: "notki-ai-embeddings-v1",
+  pushKeys: "kaczy-push-keys",
+} as const;
+
+/**
+ * Bazy kasowane przez awaryjny reset (`ErrorBoundary`). Zostaje tylko kolejka zdjęć: zaległe zdjęcia dopiszą się do
+ * nowego dokumentu. Kursor przekaźnika musi zniknąć razem z dokumentem, inaczej po ponownym sparowaniu tym samym
+ * kodem przekaźnik uznałby, że pusty dokument ma już wszystko.
+ */
+export const IDB_RESET: readonly string[] = Object.values(IDB).filter((n) => n !== IDB.photoQueue);
+
 /** Miejsca na zapisane zestawy wyglądu (poza kopią — dane tego urządzenia). */
 export const appearanceSlotKey = (n: number): string => `kaczy.appearance.slot.${n}.v1`;
 

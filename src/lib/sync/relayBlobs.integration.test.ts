@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { deriveRelayKeys } from "@/lib/sync/relayKeys";
 import { RelayBlobs, packBlob, unpackBlob, type BlobImages } from "@/lib/sync/relayBlobs";
-import { sha256Hex } from "@/lib/imageStore";
+import { sha256Hex } from "@/lib/sha256";
 
 /** Bloby przeciw prawdziwemu `relay-server/server.js` (proces), z prostym magazynem obrazów w pamięci. */
 
