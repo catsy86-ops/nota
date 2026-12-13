@@ -56,7 +56,7 @@ test("minutnik: start, odczyt, powrót po przeładowaniu, alert, blokada zapisu 
   // Zamknięcie okna i przeładowanie strony: licznik liczy się od zapisanego startu.
   await page.keyboard.press("Escape");
   await expect(timer).toHaveCount(0);
-  await expect(sheet.getByTestId("timer-badge")).toHaveText(/^· 15:0[0-5]$/); // zegar Playwrighta płynie dalej, pod obciążeniem mija kilka sekund
+  await expect(sheet.getByTestId("timer-badge")).toHaveText(/^· (15:00|14:[3-5]\d)$/); // minutnik odlicza w dół, a zegar Playwrighta płynie dalej — pod obciążeniem mija kilka sekund
   await page.reload();
   await page.getByRole("button", { name: "Dokończ wpis" }).click();
   await expect(sheet.getByTestId("timer-badge")).toHaveText(/^· 1[4-6]:\d\d$/); // po przeładowaniu licznik liczy od zapisanego startu
