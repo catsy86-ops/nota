@@ -5,7 +5,6 @@ import { legacyStudyMerged } from "./data";
 import { journalRefsIn } from "./journalRefs";
 import { journalEditImageRefs } from "./entrySheet";
 
-export { JOURNAL_DRAFT_KEY, STUDY_STORAGE_KEY };
 
 /**
  * Klucze obrazów używanych w dzienniku z budowy: wpisy w dokumencie (te zna też

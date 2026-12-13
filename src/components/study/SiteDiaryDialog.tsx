@@ -20,7 +20,7 @@ import { pdfFailed } from "@/lib/study/pdfOffline";
 const count = (n: number, forms: [string, string, string]) => `${n} ${pluralPl(n, forms)}`;
 
 /** Najwięcej miniatur w jednym PDF — dłuższy okres: zawęź daty albo weź paczkę ZIP. */
-export const DIARY_PDF_PHOTOS_MAX = 80;
+const DIARY_PDF_PHOTOS_MAX = 80;
 
 /**
  * P2.4 Dziennik budowy w PDF: cała budowa albo zakres dni, z miniaturami zdjęć albo bez. Odcisk SHA-256 w stopce

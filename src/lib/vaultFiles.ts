@@ -18,8 +18,8 @@ import { MAX_VAULT_FILES_PER_NOTE, RAW_MAX, REF_RE } from "./vaultBlobRefs";
 
 // Listy blobów i stałe współdzielone są w lekkim `vaultBlobRefs.ts` (ścieżka startowa); tu — szyfrowanie i podgląd.
 export {
-  MAX_VAULT_BLOBS, MAX_VAULT_FILES_PER_NOTE, VAULT_BLOB_MIME, VAULT_ORPHAN_HOLD_MS, cleanVaultBlobs, hasVaultFiles,
-  isVaultRecord, manifestRawRefs, mergeVaultManifests, vaultBlobRefsIn,
+  MAX_VAULT_BLOBS, MAX_VAULT_FILES_PER_NOTE, VAULT_BLOB_MIME, VAULT_ORPHAN_HOLD_MS, 
+  isVaultRecord, vaultBlobRefsIn,
 } from "./vaultBlobRefs";
 
 /** Nagłówek blobu: ASCII „NV1”. */

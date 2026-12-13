@@ -41,10 +41,9 @@ import { allowedEndpoint } from "@/lib/net/endpoints";
 const STORAGE_KEY = SYNC.sync;
 // Format kodu (krótki 12 / długi 28 znaków) i okno pokoju v2 mają własne moduły; tu zostają nazwy dla starszych importów.
 export {
-  CODE_ALPHABET, CODE_LENGTH, CODE_LENGTH_LONG, CODE_PATTERN, codeErrorText, codeFromPaste, codeKind, formatCode, generateCode,
+  CODE_LENGTH, codeFromPaste, codeKind, formatCode, generateCode,
   normalizeCode, parseCode, type CodeKind,
 } from "@/lib/sync/pairCode";
-export { V2_COMPAT_MS } from "@/lib/sync/v2Window";
 /**
  * Zgodność ze starszą wersją aplikacji (opt-in, domyślnie WYŁĄCZONA).
  * Starsza wersja zna tylko pokój o nazwie FNV-64 z kodu. Taka nazwa idzie

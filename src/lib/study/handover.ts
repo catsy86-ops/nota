@@ -204,7 +204,7 @@ export const signerLabel = (s: Pick<SiteSignature, "name">) => s.name || "inwest
 const shortDate = dateDmy;
 
 /** Tytuł protokołu: całość albo odbiór częściowy (P3.4). */
-export const handoverTitle = (h: Pick<Handover, "scope">) => (h.scope ? "Protokół odbioru częściowego instalacji wod-kan" : "Protokół odbioru instalacji wod-kan");
+const handoverTitle = (h: Pick<Handover, "scope">) => (h.scope ? "Protokół odbioru częściowego instalacji wod-kan" : "Protokół odbioru instalacji wod-kan");
 
 /** Protokół jako tekst (do notatki albo wiadomości) — ta sama treść co wydruk, bez zdjęć. */
 export function handoverText(h: Handover): string {

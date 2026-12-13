@@ -20,7 +20,7 @@ import { pluralPl } from "@/lib/plural";
 import { pushKey } from "./shown";
 import { cleanQuietHours, minutesOf, moveOutOfQuiet, QUIET_EXEMPT, TIME_RE, type QuietHours } from "./quiet";
 
-export { cleanQuietHours, cleanTime, moveOutOfQuiet, type QuietHours } from "./quiet";
+export { cleanQuietHours, moveOutOfQuiet, type QuietHours } from "./quiet";
 
 /**
  * Terminy dla serwera push (`push-server/`): to samo, co strona przypomina timerami przy otwartej

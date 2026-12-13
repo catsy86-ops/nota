@@ -81,7 +81,7 @@ export function snoozeMenuAt(now: number): { kind: SnoozeKind; label: string }[]
   return SNOOZE_MENU.filter((o) => o.kind !== "evening" || eveningTime(now) !== null);
 }
 
-export const SNOOZE_MESSAGE: Record<SnoozeKind, string> = {
+const SNOOZE_MESSAGE: Record<SnoozeKind, string> = {
   in10: "Przesunięto o 10 minut",
   inHour: "Przesunięto o godzinę",
   evening: "Przesunięto na wieczór, 18:00",

@@ -35,7 +35,7 @@ export interface NextActionInput {
   pointsWithPhoto: ReadonlySet<string>;
 }
 
-export const END_DAY_HOUR = 15;
+const END_DAY_HOUR = 15;
 const COVER_STAGE = "zakrycie";
 
 /** Punkty po podejściu bez zdjęcia — do zrobienia przed zakryciem. */

@@ -1,6 +1,6 @@
 import type { JournalEntry } from "./journalEntry";
 import { KIND_LABEL, entryHeadline } from "./journalView";
-import { POINT_STEPS, pointType, STEP_LABEL, type Room, type WaterPoint } from "./points";
+import { POINT_STEPS, pointType, STEP_LABEL, type WaterPoint } from "./points";
 
 /**
  * P4.2 „Wszystko o tym punkcie” (albo pomieszczeniu): kroki punktu (podejście, próba, biały montaż) i wpisy przypięte
@@ -42,6 +42,3 @@ export function pointHistory(
   }
   return out.sort((a, b) => a.at - b.at || (a.kind === b.kind ? 0 : a.kind === "step" ? -1 : 1));
 }
-
-/** Punkty pomieszczenia (do historii pomieszczenia). */
-export const roomPoints = <P extends Pick<WaterPoint, "room">>(room: Pick<Room, "id">, points: readonly P[]): P[] => points.filter((p) => p.room === room.id);

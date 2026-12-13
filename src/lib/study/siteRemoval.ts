@@ -8,7 +8,7 @@ import type { StudySiteCut } from "./yStudy";
  */
 
 const SEP = "\u0001";
-export const SITE_KEYED_MAPS = ["studyPoints", "studyBilling", "studyJobs", "studyEntryCheck"] as const;
+const SITE_KEYED_MAPS = ["studyPoints", "studyBilling", "studyJobs", "studyEntryCheck"] as const;
 const ORIGIN = "site-remove";
 
 export interface SiteCut {

@@ -54,7 +54,7 @@ export const DEBT_NOTE_LABEL = "długi";
 export const DEBT_PERSON_MAX = 40;
 export const DEBT_NOTE_MAX = 200;
 /** Limit jednej kwoty: 1 000 000 zł. */
-export const DEBT_MAX_AMOUNT = 100_000_000;
+const DEBT_MAX_AMOUNT = 100_000_000;
 export const DEBT_MAX_ENTRIES = 2000;
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -187,7 +187,7 @@ export function repaidShare(entries: readonly DebtEntry[]): number {
 }
 
 /** Dwa „całość” w ciągu minuty (dwa telefony naraz) — ten sam rodzaj i kwota. */
-export const DOUBLE_SETTLE_MS = 60_000;
+const DOUBLE_SETTLE_MS = 60_000;
 
 /**
  * Podwójne rozliczenie (1.6): dwa wpisy „całość” tej osoby w ciągu minuty, ten sam rodzaj i kwota,

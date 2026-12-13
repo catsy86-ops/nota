@@ -105,7 +105,7 @@ export interface JournalEntry {
 
 /** P2.2 / P2.1: limity pól decyzji i robót dodatkowych. */
 export const DECIDED_BY_MAX = 60;
-export const WORK_AMOUNT_MAX = 1_000_000;
+const WORK_AMOUNT_MAX = 1_000_000;
 
 /**
  * Ile zdjęć mieści jeden wpis (decyzja 2026-10-15: 5 — seria „przed zakryciem”).

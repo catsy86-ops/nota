@@ -870,11 +870,14 @@ W `Index.tsx` także: `openSettingsTab(tab)` dla pasków stanu danych i synchron
 **Ograniczenia i pułapki.**
 - `src/components/ui/` pominięte: to API komponentów shadcn (np. `DialogPortal`), które może się przydać bez zmiany pliku.
 - Import dynamiczny przez `await import()` z odwołaniem do pola (`mod.currentShiftPresets`) knip widzi, ale skrypt zdjął eksport — przywrócony; typecheck to wyłapuje.
-- Nowe pliki, które wczytuje tylko CSS albo skrypt (fonty, dane OCR), dopisuj do `ignoreDependencies`, inaczej knip zgłosi je jako nieużywane.
+- Nowe pliki, które wczytuje tylko CSS albo skrypt (fonty, dane OCR), dopisuj do `ignoreDependencies`, inaczej knip zgłosi je jako nieużywane. Alias `@ort-wasm` (`vite.aliases.ts`) też jest na tej liście, a `stryker` (instalowany `--no-save` w `mutation.yml`) jest w `ignoreBinaries`.
+- Funkcje pomocnicze w `src/test/` (`stable`, `firstDiff`, `stepsArb`) zostają eksportowane: to wspólne narzędzia testów zbieżności.
 
-**Testy.** `npm run typecheck`, `eslint src` (0 błędów), pełny Vitest 657 plików / 4851 testów.
+**Drugi przebieg (2026-12-13).** Po Fazach 7–9 i podziale Skarbca (O-1) przybyło 48 eksportów poza `ui/`, których nikt nie używał. Były to limity i stałe Kanwy, folderu `.md`, AI i Pracy, stałe łańcucha kluczy w `private/keyChain.ts` oraz re-eksporty w fasadach `vaultFiles.ts`, `yjsSync.ts`, `privateNotes.ts`, `yjsStore.ts` i `push/schedule.ts`. Słowo `export` zdjęto skryptem, a nazwy z list re-eksportu usunięto. Martwe deklaracje `folderSyncState` i `roomPoints` usunięto razem z osieroconymi importami. Z `knip.json` zniknęły zbędne wzorce `ignore` i wpis `src/main.tsx`, który knip wykrywa sam.
 
-**Commit.** `07c34818`, 2026-12-01.
+**Testy.** `npm run typecheck`, `eslint src` (0 błędów), pełny Vitest 657 plików / 4851 testów; w drugim przebiegu 728 plików / 5438 testów.
+
+**Commit.** `07c34818`, 2026-12-01; drugi przebieg: następny commit po `128b3375`, 2026-12-13.
 
 ## Jakość — testy mutacyjne Strykerem (A4.7, 2026-12-01/02)
 

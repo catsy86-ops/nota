@@ -11,7 +11,7 @@ import { REMOTE_LIMITS } from "@/lib/safeProjection";
  * jako argumenty; wartości domyślne (`raw`, `deadline`) liczą się przy wywołaniu, jak dawniej w domknięciu.
  */
 
-export const RETIRED_LOCAL_KEY = SKARBIEC.retired;
+const RETIRED_LOCAL_KEY = SKARBIEC.retired;
 
 /** Kopia lokalna łańcucha (§3.1): opakowana bieżącym kluczem, więc po zmianie hasła na innym urządzeniu bezużyteczna. */
 export function writeRetiredLocal(entries: readonly RetiredKey[]): void {
@@ -21,26 +21,26 @@ export function writeRetiredLocal(entries: readonly RetiredKey[]): void {
   } catch { /* bez kopii lokalnej łańcuch żyje tylko w dokumencie */ }
 }
 
-export const RETIRED_LOCAL_MAX = 8;
+const RETIRED_LOCAL_MAX = 8;
 export const FOREIGN_THROTTLE = SKARBIEC.foreignAttempts;
 /** K3 (§3.4): stały limit prób wycofanymi kluczami na odblokowanie, z oddaniem sterowania co 20. */
 export const RETIRED_ATTEMPTS = 200;
 export const RETIRED_YIELD_EVERY = 20;
 /** Sprzątanie (§3.6): ile surowych wpisów oglądać i ile najwyżej usunąć na odblokowanie. */
-export const RETIRED_SCAN_MAX = 64;
+const RETIRED_SCAN_MAX = 64;
 /**
  * Przegląd poprawek K7, H-1: tyle wpisów o poprawnym kształcie odpakowujemy (z oddawaniem sterowania co 20); dalsze
  * liczą się jako śmieci do sprzątnięcia. Przepełnienia, które blokuje zmianę hasła, już nie ma — o łańcuchu decyduje
  * to, co odpakowuje klucz (najwyżej 3 + 1), a nie liczba podrzuconych wpisów.
  */
-export const RETIRED_SHAPED_MAX = 4096;
+const RETIRED_SHAPED_MAX = 4096;
 /** Sprzątanie po odblokowaniu: wszystko, co dowodnie nie należy do łańcucha (zły kształt, obcy klucz, nadmiar), w jednej transakcji. */
 export const RETIRED_CLEAN_MAX = RETIRED_SHAPED_MAX + RETIRED_SCAN_MAX;
 /** Wynik `readChain`: łańcuch w limitach (od najnowszego) i klucze mapy do sprzątnięcia. */
 export type ChainRead = { valid: RetiredKey[]; bad: string[] };
 
 /** Kopia lokalna jako surowa lista (niezaufana — waliduje `parseRetired` i odpakowanie bieżącym kluczem). */
-export function readRetiredLocal(): unknown[] {
+function readRetiredLocal(): unknown[] {
   try {
     const raw = JSON.parse(localStorage.getItem(RETIRED_LOCAL_KEY) ?? "[]") as unknown;
     return Array.isArray(raw) ? raw.slice(0, RETIRED_LOCAL_MAX) : [];

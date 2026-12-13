@@ -13,11 +13,11 @@ import { localDayKey } from "@/lib/dayDone";
  * robi `WeatherFill.tsx`. Dane: Open-Meteo.com, CC BY 4.0 (`WEATHER_CREDIT`).
  */
 
-export const WEATHER_HOST = "https://api.open-meteo.com";
+const WEATHER_HOST = "https://api.open-meteo.com";
 /** Wpisy starsze niż tyle dni nie dostają pogody. */
-export const WEATHER_DAYS_BACK = 3;
+const WEATHER_DAYS_BACK = 3;
 /** Najwięcej zapytań na jedno przejście (budowa × dzień) — limit przy dużym imporcie albo wielu budowach. */
-export const WEATHER_JOBS_MAX = 10;
+const WEATHER_JOBS_MAX = 10;
 /** Uznanie autorstwa wymagane licencją danych (CC BY 4.0). */
 export const WEATHER_CREDIT = "Dane pogodowe: Open-Meteo.com (CC BY 4.0), model pogodowy — nie pomiar na budowie.";
 

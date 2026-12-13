@@ -28,7 +28,6 @@ import { replacePersistedDoc } from "./yjs/docFile";
 import { createFileRefsApi } from "./yjs/fileRefs";
 import { createBulkReplaceApi } from "./yjs/bulkReplace";
 
-export { FUTURE_CONTENT_KEY } from "./yjs/codec";
 export { readDocState, replacePersistedDoc, type DocState } from "./yjs/docFile";
 
 /**

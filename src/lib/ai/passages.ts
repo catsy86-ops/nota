@@ -21,7 +21,7 @@ export function embeddable(n: Pick<Note, "locked" | "vault" | "trashed">): boole
 }
 
 /** Więcej tekstu i tak nie trafi do fragmentów (`CHUNK_CHARS` × `MAX_CHUNKS`) — dłuższa treść jest ucinana przed regexami. */
-export const MAX_SOURCE_CHARS = 16_000;
+const MAX_SOURCE_CHARS = 16_000;
 
 /**
  * Markdown na prosty tekst: obrazy, adresy linków, znaczniki formatowania i HTML odpadają, `[[cel|tekst]]` zostaje tekstem.

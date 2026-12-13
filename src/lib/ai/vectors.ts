@@ -28,7 +28,7 @@ export function meanPoolNormalize(hidden: ArrayLike<number>, mask: ArrayLike<num
 }
 
 /** Iloczyn skalarny wektora `q` z wektorem nr `row` w spłaszczonej tablicy `flat`. */
-export function dotAt(q: Float32Array, flat: Float32Array, row: number): number {
+function dotAt(q: Float32Array, flat: Float32Array, row: number): number {
   const dims = q.length;
   const base = row * dims;
   let s = 0;

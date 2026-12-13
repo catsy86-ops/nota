@@ -3,7 +3,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Checkbox } from "@/components/ui/checkbox";
 import { Archive, Trash } from "lucide-react";
 import { getConfirmPrefs, setConfirmPref, type ConfirmKey } from "@/lib/confirmPrefs";
-import { confirmSkipped, runWithoutConfirm, type ConfirmRequest } from "@/lib/confirmGate";
+import { confirmSkipped, type ConfirmRequest } from "@/lib/confirmGate";
 
 type PendingAction = ConfirmRequest;
 
@@ -12,7 +12,6 @@ const META: Record<ConfirmKey, { heading: string; cta: string; icon: typeof Tras
   archive: { heading: "Zarchiwizować?", cta: "Archiwizuj", icon: Archive, tone: "text-primary-ink" },
 };
 
-export { runWithoutConfirm };
 
 /**
  * Friendly confirmation gate for destructive actions.

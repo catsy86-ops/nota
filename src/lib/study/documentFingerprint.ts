@@ -39,7 +39,7 @@ export function verifyDocumentFingerprint(content: string, fp: DocumentFingerpri
 }
 
 /** Długość kodu w stopce PDF: 24 znaki hex = 96 bitów (do porównania z zapisem na telefonie wystawcy). */
-export const FINGERPRINT_CODE_HEX = 24;
+const FINGERPRINT_CODE_HEX = 24;
 /** Najmniej znaków hex, jakie przyjmuje sprawdzanie (krótszy wpis pasowałby do zbyt wielu). */
 export const FINGERPRINT_MIN_HEX = 12;
 

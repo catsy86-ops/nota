@@ -11,7 +11,7 @@ export interface DirFs {
 }
 
 /** Plik większy niż to nie jest notatką (np. wklejony eksport) — pomijamy, zamiast wczytywać megabajty do Yjs. */
-export const MAX_NOTE_FILE_BYTES = 1024 * 1024;
+const MAX_NOTE_FILE_BYTES = 1024 * 1024;
 
 type Entries = { entries(): AsyncIterable<[string, FileSystemHandle]> };
 

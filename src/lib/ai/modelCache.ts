@@ -60,7 +60,7 @@ async function fetchChecked(f: ModelFile, onBytes: (n: number) => void, signal?:
 }
 
 /** Pobiera brakujące pliki modelu. Rzuca przy błędzie sieci, złej sumie albo przerwaniu (`AbortError`). */
-export async function downloadModel(onProgress: (p: DownloadProgress) => void, signal?: AbortSignal): Promise<void> {
+async function downloadModel(onProgress: (p: DownloadProgress) => void, signal?: AbortSignal): Promise<void> {
   const c = await cachesApi().open(MODEL_CACHE);
   let loaded = 0;
   const report = () => onProgress({ loaded: Math.min(loaded, MODEL_TOTAL_BYTES), total: MODEL_TOTAL_BYTES });

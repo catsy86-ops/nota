@@ -33,14 +33,13 @@ const HANDLE_KEY = DANE.folderSyncHandle;
 const INTERVAL_MS = 30_000;
 const AFTER_CHANGE_MS = 3_000;
 
-export const isFolderSyncSupported = () => typeof window !== "undefined" && typeof window.showDirectoryPicker === "function";
+const isFolderSyncSupported = () => typeof window !== "undefined" && typeof window.showDirectoryPicker === "function";
 
 let state: FolderSyncState = { phase: isFolderSyncSupported() ? "off" : "unsupported", folderName: null, lastAt: null, last: null, error: null };
 const listeners = new Set<() => void>();
 const set = (patch: Partial<FolderSyncState>) => { state = { ...state, ...patch }; listeners.forEach((l) => l()); };
 const subscribe = (l: () => void) => { listeners.add(l); return () => listeners.delete(l); };
 export const useFolderSyncState = () => useSyncExternalStore(subscribe, () => state, () => state);
-export const folderSyncState = () => state;
 
 let handle: FileSystemDirectoryHandle | null = null;
 /** Jeden adapter na folder — jego pamięć przeczytanych plików przeżywa między przebiegami. */

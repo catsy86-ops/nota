@@ -5,9 +5,9 @@ export const GRID = 20;
 export const snap = (v: number) => Math.round(v / GRID) * GRID;
 
 export interface View { x: number; y: number; scale: number }
-export const ZOOM_MIN = 0.25;
-export const ZOOM_MAX = 2.5;
-export const clampScale = (s: number) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, s));
+const ZOOM_MIN = 0.25;
+const ZOOM_MAX = 2.5;
+const clampScale = (s: number) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, s));
 
 /** Powiększenie wokół punktu ekranu (kursor, środek dwóch palców) — punkt zostaje pod palcem. */
 export function zoomAt(v: View, factor: number, sx: number, sy: number): View {
@@ -56,6 +56,6 @@ export function edgePath(e: CanvasEdge, from: CanvasNode, to: CanvasNode): { d: 
 }
 
 /** Kolory JSON Canvas 1–6 → paleta notatek aplikacji (`data-note-color`), więc pasują do każdego stylu i schematu. */
-export const CANVAS_COLOR_TO_NOTE: Record<string, string> = { "1": "rose", "2": "peach", "3": "sand", "4": "mint", "5": "sky", "6": "lavender" };
+const CANVAS_COLOR_TO_NOTE: Record<string, string> = { "1": "rose", "2": "peach", "3": "sand", "4": "mint", "5": "sky", "6": "lavender" };
 export const CANVAS_COLOR_LABEL: Record<string, string> = { "1": "czerwony", "2": "pomarańczowy", "3": "żółty", "4": "zielony", "5": "niebieski", "6": "fioletowy" };
 export const noteColorOf = (c: string | undefined) => (c && CANVAS_COLOR_TO_NOTE[c]) || undefined;

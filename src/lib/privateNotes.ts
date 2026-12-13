@@ -28,7 +28,6 @@ import type { PrivateNotesOptions } from "@/lib/private/types";
  */
 
 export type { PrivateContent, PrivateMeta } from "@/lib/private/content";
-export { NOTE_FORMAT_V2_SCHEMA } from "@/lib/private/noteCipher";
 export { throttleDelayMs } from "@/lib/private/throttle";
 export { VaultThrottledError, VaultUnreadableError } from "@/lib/private/types";
 export type { AddVaultFilesResult, VaultFileInput, VaultFileReject, VaultPhase, VaultSnapshot } from "@/lib/private/types";

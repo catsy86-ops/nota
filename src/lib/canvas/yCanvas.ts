@@ -8,9 +8,9 @@ import { cleanCanvas, cleanEdge, cleanNode, type CanvasData, type CanvasEdge, ty
  * zapis starszej (spis map: `EXEMPT`). Odczyt zawsze przez `cleanNode`/`cleanEdge`.
  */
 
-export const CANVASES_MAP = "canvases";
+const CANVASES_MAP = "canvases";
 /** Origin zapisów z kanwy — śledzi go `Y.UndoManager` (Cofnij/Ponów tylko własnych zmian, nie z synchronizacji). */
-export const CANVAS_ORIGIN = "canvas-local";
+const CANVAS_ORIGIN = "canvas-local";
 
 type YRecord = Y.Map<unknown>;
 

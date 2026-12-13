@@ -37,7 +37,7 @@ export interface CanvasEdge {
 
 export interface CanvasData { nodes: CanvasNode[]; edges: CanvasEdge[] }
 
-export const CANVAS_LIMITS = { nodes: 2000, edges: 4000, text: 20_000, label: 200, url: 2048, coord: 1_000_000, size: 20_000 } as const;
+const CANVAS_LIMITS = { nodes: 2000, edges: 4000, text: 20_000, label: 200, url: 2048, coord: 1_000_000, size: 20_000 } as const;
 const SIDES: readonly CanvasSide[] = ["top", "right", "bottom", "left"];
 const ENDS: readonly CanvasEnd[] = ["none", "arrow"];
 
@@ -45,7 +45,7 @@ const num = (v: unknown, min: number, max: number, fallback: number) => (typeof 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
 const idOk = (v: unknown): v is string => typeof v === "string" && /^[\w-]{1,64}$/.test(v);
 
-export function cleanColor(v: unknown): string | undefined {
+function cleanColor(v: unknown): string | undefined {
   if (typeof v !== "string") return undefined;
   return /^[1-6]$/.test(v) || /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : undefined;
 }
