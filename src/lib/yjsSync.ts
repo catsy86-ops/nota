@@ -7,7 +7,7 @@ import type { WebrtcProvider } from "y-webrtc";
 import { chunkProvider, type PeerGuardHooks } from "@/lib/sync/peerChunks";
 import { DOC_LIMITS, MAX_AWARENESS_STATES, PeerCloseCounter, type GuardLimits } from "@/lib/sync/peerGuard";
 import * as Y from "yjs";
-import { toHex } from "@/lib/sha256";
+import { sha256Hex, toHex } from "@/lib/sha256";
 import { yjsStore } from "@/lib/yjsStore";
 import { startImageSync, stopImageSync } from "@/lib/imageSync";
 import { compareRelayHeads, forgetRelayRoom, onRelayHead, relayFirstPull, relayHeadClaim, setRelayGate, startRelay, stopRelay } from "@/lib/sync/relayRuntime";
@@ -247,8 +247,7 @@ export function roomNameFor(code: string): string {
  * `password` (kod), nazwa ma tylko nie kolidować z cudzą grupą.
  */
 export async function roomNameV2For(code: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`kaczy-room:${code}`));
-  return `kaczy2-${toHex(new Uint8Array(digest).slice(0, 16))}`;
+  return `kaczy2-${(await sha256Hex(`kaczy-room:${code}`)).slice(0, 32)}`;
 }
 
 /**
@@ -273,8 +272,7 @@ async function deriveRoomV3(code: string): Promise<string> {
   const enc = new TextEncoder();
   const key = await crypto.subtle.importKey("raw", enc.encode(code), "PBKDF2", false, ["deriveBits"]);
   const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: enc.encode("kaczy-room-v3"), iterations: ROOM_V3_ITERATIONS }, key, 128);
-  const name = `kaczy3-${Array.from(new Uint8Array(bits), (b) => b.toString(16).padStart(2, "0")).join("")}`;
-  return name;
+  return `kaczy3-${toHex(new Uint8Array(bits))}`;
 }
 
 /**

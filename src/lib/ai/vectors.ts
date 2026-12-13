@@ -50,14 +50,15 @@ export function topNotes(q: Float32Array, notes: Iterable<[string, Float32Array]
   // Lista `k` najlepszych, malejąco (remis: id rosnąco) — bez sortowania wszystkich notatek.
   const top: Scored[] = [];
   const beats = (a: Scored, b: Scored) => a.score > b.score || (a.score === b.score && a.id < b.id);
-  if (k <= 0) return top;
+  if (!(k > 0)) return top;
   for (const [id, vecs] of notes) {
     if (skip?.(id)) continue;
     const rows = Math.floor(vecs.length / dims);
     if (!rows) continue;
     let best = -Infinity;
     for (let r = 0; r < rows; r++) best = Math.max(best, dotAt(q, vecs, r));
-    const hit = { id, score: best };
+    // NaN (wektor 0/0, zły wiersz z IndexedDB) na koniec — inaczej blokowałby wstawianie lepszych trafień.
+    const hit = { id, score: Number.isNaN(best) ? -Infinity : best };
     if (top.length === k && !beats(hit, top[k - 1])) continue;
     let i = top.length;
     while (i > 0 && beats(hit, top[i - 1])) i--;

@@ -1,7 +1,7 @@
 import { IDB } from "@/lib/storage/names";
 
 /**
- * Faza 9: nazwy bez zależności — do użycia w paczce startowej (`MeaningHost`, `ErrorBoundary`) bez ładowania
+ * Faza 9: nazwy bez zależności poza `storage/names.ts` (sam bez importów) — do użycia w paczce startowej (`MeaningHost`, `ErrorBoundary`) bez ładowania
  * modułów AI (`model.ts` ciągnie adres silnika WASM).
  */
 

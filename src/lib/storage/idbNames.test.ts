@@ -6,7 +6,11 @@ import { IDB, IDB_RESET } from "./names";
 /** Nazwa bazy IndexedDB żyje tylko w `IDB` (`names.ts`) — reset i spis nie mogą jej przeoczyć. */
 const ROOT = join(__dirname, "..", "..", "..");
 const SRC = join(ROOT, "src");
-const OPEN_WITH_LITERAL = /(?:createStore|indexedDB\.open|deleteDatabase|IndexeddbPersistence|createYjsStore|createImageStore)\(\s*(?:["']|`(?!\$\{))/;
+/**
+ * Pierwszy argument otwarcia lub skasowania bazy: `IDB.*`, parametr (`dbName`, `name`) albo stała-alias z rejestru.
+ * Literał albo inna stała (`const FOO_DB = "kaczy-foo"`) wywraca test.
+ */
+const OPEN_OUTSIDE_REGISTRY = /(?:createStore|indexedDB\.open|deleteDatabase|IndexeddbPersistence|createYjsStore|createImageStore)\(\s*(?!IDB\.|dbName\b|name\b|`\$\{dbName\}|EMBED_DB\b|PUSH_KEYS_DB\b|INDEX_DB\b)/;
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
@@ -19,7 +23,7 @@ function sourceFiles(dir: string): string[] {
 describe("nazwy baz IndexedDB", () => {
   it("kod otwiera i kasuje bazy tylko po nazwie z rejestru", () => {
     const offenders = sourceFiles(SRC)
-      .filter((p) => OPEN_WITH_LITERAL.test(readFileSync(p, "utf8")))
+      .filter((p) => OPEN_OUTSIDE_REGISTRY.test(readFileSync(p, "utf8")))
       .map((p) => relative(ROOT, p).replace(/\\/g, "/"));
     expect(offenders).toEqual([]);
   });
@@ -27,6 +31,10 @@ describe("nazwy baz IndexedDB", () => {
   it("miniatury to baza obrazów z przyrostkiem `-thumbs` (imageStore ją tak wylicza)", () => {
     expect(IDB.thumbs).toBe(`${IDB.images}-thumbs`);
     expect(readFileSync(join(SRC, "lib", "imageStore.ts"), "utf8")).toContain("`${dbName}-thumbs`");
+  });
+
+  it("Service Worker powiadomień otwiera tę samą bazę kluczy push co strona", () => {
+    expect(readFileSync(join(ROOT, "public", "sw-notifications.js"), "utf8")).toContain(`const PUSH_KEYS_DB = "${IDB.pushKeys}";`);
   });
 
   it("awaryjny reset kasuje wszystko poza kolejką zdjęć", () => {

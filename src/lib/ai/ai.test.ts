@@ -47,6 +47,13 @@ describe("vectors", () => {
     const full = notes.map(([id, v]) => ({ id, score: v[0] })).sort((a, b) => b.score - a.score || (a.id < b.id ? -1 : 1));
     for (const k of [1, 3, 10, 60, 100]) expect(topNotes(q, notes, k)).toEqual(full.slice(0, k));
     expect(topNotes(q, notes, 0)).toEqual([]);
+    expect(topNotes(q, notes, Number.NaN)).toEqual([]);
+    expect(topNotes(q, notes, -1)).toEqual([]);
+  });
+
+  it("topNotes: wektor z NaN nie blokuje lepszych trafień", () => {
+    const notes: [string, Float32Array][] = [["zly", Float32Array.from([Number.NaN, 0])], ["slaby", unit(1, 3)], ["mocny", unit(1, 0)]];
+    expect(topNotes(unit(1, 0), notes, 2).map((r) => r.id)).toEqual(["mocny", "slaby"]);
   });
 
   it("centroid: średnia fragmentów, znormalizowana; pusta notatka → null", () => {

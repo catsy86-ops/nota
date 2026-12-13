@@ -1,6 +1,6 @@
 import * as Y from "yjs";
 import { SYNC } from "@/lib/storage/names";
-import { toHex as hex } from "@/lib/sha256";
+import { sha256Hex, toHex as hex } from "@/lib/sha256";
 
 /**
  * Wymiana kodu synchronizacji z wyrzuceniem urządzenia (S2.1; projekt: `docs-zrobione/plan-wymiana-kodu.md` §3).
@@ -39,8 +39,7 @@ export function newRekeyId(): string {
  * więc z samego znacznika nie da się szybko zgadywać kodu.
  */
 export async function rekeyTag(roomV3Name: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`kaczy-rekey:${roomV3Name}`));
-  return hex(new Uint8Array(digest).subarray(0, 16));
+  return (await sha256Hex(`kaczy-rekey:${roomV3Name}`)).slice(0, 32);
 }
 
 /**
