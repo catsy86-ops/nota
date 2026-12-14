@@ -89,13 +89,16 @@ export function TodayShiftCard({ onOpenShifts, onDailyNote, dailyNote = null, re
       <p className="font-display text-base font-semibold first-letter:uppercase text-foreground @lg:text-lg">{dateLabel}</p>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <span aria-hidden data-testid="today-badge"
-            className={`grid size-12 shrink-0 place-items-center rounded-card font-display text-lg font-bold ${working ? "" : "bg-muted text-muted-foreground"}`}
-            style={badgeStyle}>
-            {badge}
-          </span>
+          {/* Pusty dzień zapisany „długopisem” zamiast szarego kwadratu z kreską (Faza 3 planu wyglądu, U7). */}
+          {!quiet && (
+            <span aria-hidden data-testid="today-badge"
+              className={`grid size-12 shrink-0 place-items-center rounded-card font-display text-lg font-bold ${working ? "" : "bg-muted text-muted-foreground"}`}
+              style={badgeStyle}>
+              {badge}
+            </span>
+          )}
           <p className="min-w-0 text-sm @lg:text-base" data-testid="today-shift">
-            {quiet ? <><span className="font-display font-semibold">Wolne. Nic nie czeka.</span><span className="sr-only"> Dziś nie ma zmiany w grafiku.</span></>
+            {quiet ? <><span className="-ml-0.5 inline-block -rotate-2 font-display text-xl font-semibold italic text-primary-ink">Wolny dzień.</span> <span className="text-muted-foreground">Nic nie czeka.</span><span className="sr-only"> Dziś nie ma zmiany w grafiku.</span></>
               : !entry ? "Dziś nie ma zmiany w grafiku."
               : !t ? "Zaplanowana zmiana (rodzaj usunięty)."
               // Godziny wpisane na ten dzień wygrywają z godzinami rodzaju (tak jak w Kalendarzu); nieobecność bez godzin.
@@ -104,15 +107,16 @@ export function TodayShiftCard({ onOpenShifts, onDailyNote, dailyNote = null, re
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {/* Jeden wypełniony przycisk na ekranie (Faza 3 planu wyglądu): w dzień zmiany jej koniec, w wolny — notatka dnia. */}
           {finishable && (
-            <Button variant="outline" size="sm" onClick={() => finishShiftNow(finishable)} className="coarse:h-11">
+            <Button size="sm" onClick={() => finishShiftNow(finishable)} className="coarse:h-11">
               Koniec zmiany teraz
             </Button>
           )}
           <Button variant="outline" size="sm" onClick={onOpenShifts} className="coarse:h-11">
             <CalendarClock className="mr-1.5 size-4" aria-hidden />Grafik
           </Button>
-          <Button variant={quiet && !dailyNote ? "default" : "outline"} size="sm" onClick={onDailyNote} className="coarse:h-11">
+          <Button variant={quiet && !dailyNote && !finishable ? "default" : "outline"} size="sm" onClick={onDailyNote} className="coarse:h-11">
             <NotebookPen className="mr-1.5 size-4" aria-hidden />{dailyNote ? "Dopisz" : "Notatka dnia"}
           </Button>
         </div>

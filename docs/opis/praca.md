@@ -659,6 +659,7 @@ Commit: brak (zmiany niezacommitowane, na prośbę).
 - **Jak działa.** Cel planu to ≤ 3 stuknięcia na krok. Limit w teście to stan na dzień zapisu, więc test pilnuje, żeby żadna ścieżka się nie wydłużyła; po poprawce limit schodzi. Szef jako odbiorca raportu jest ustawiany przez formularz przed liczeniem (jednorazowa konfiguracja) — stary zapis `kaczy.study.v1` nie przenosi `boss`.
 - **Wynik 2026-10-29:** wejście 2, zdjęcie 2, **kształtki 5 (powyżej celu)**, brak 2, etap 2, godziny 3, raport 2. Do poprawy: kształtki — pigułka „Kształtki” i „Dodaj kształtki” to dwa stuknięcia przed wyborem pozycji. **Po H1.5 (2026-10-29): kształtki 4** (pigułki widoczne od razu); limit w teście obniżony do 4.
 - **Wynik 2026-12-03 (P5.1 planu Budowa i Dziennik, chromium):** wejście 2, zdjęcie 2, kształtki 3, brak 3, etap 3, godziny 3, **roboty dodatkowe z podpisem 5 (cel 4)**, protokół próby 3, raport 2; przykładowa budowa 1. Brak i etap liczone przez kartę budowy (segment + akcja); z ekranu Budowa to 2 stuknięcia (P1.4, P1.5). Roboty dodatkowe: karta → „Pieniądze” → „Dodaj roboty dodatkowe” → „Podpis klienta” → „Zapisz podpis”; podpis klienta palcem się nie liczy. Do poprawy: jedno stuknięcie mniej, np. „Dodaj i podpisz” od razu otwiera okno podpisu.
+- **Zmiana 2026-12-14 (Faza 3 planu wyglądu):** na telefonie „Przed wejściem” jest na zakładce Budowa, więc wejście z Dziennika to 3 stuknięcia (zakładka, „Sprawdź listę”, „Wchodzę…”); limit kroku 3 = cel planu. Z Budowy, od której Praca startuje bez zapisanej zakładki, nadal 2.
 - **Pułapki.** PDF protokołu idzie przez podstawione `navigator.share` (test zapamiętuje nazwę pliku), jak na telefonie. Okno podpisu znika z animacją — Escape w trakcie trafia w nie, nie w kartę, więc krok czeka na `toHaveCount(0)` okna podpisu.
 - **Testy.** Sam test; przechodzi na `pixel-7` i `iphone-14`.
 
@@ -1992,3 +1993,15 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 **Testy.** `src/lib/study/failToast.test.ts`; e2e końca dnia, paczki dla księgowej, pliku budowy, menu wpisu, podpisów, dokumentów budowy 67/67.
 
 **Commit.** `e3205e25` (2026-12-09).
+
+## Quiz jak gra: start, runda, wynik (plan wyglądu i UX, Faza 4, 2026-12-14)
+
+- **Co robi.** Quiz w Nauce ma trzy ekrany.
+  - *Start.* Jeden duży przycisk „Zacznij rundę” (z dopiskiem „10 pytań”). Liczba powtórek na dziś jest zakreślona długopisem, obok „Powtórz”. Egzamin próbny, powtórka błędów i „Moje pytania” to linki pod przyciskiem. Zasady („Jak działają powtórki?”) są zwinięte. „Moje tematy” są w oknie „Moje pytania”.
+  - *Runda.* „✕” w rogu: pierwsze stuknięcie zmienia go w „Przerwać?”, drugie przerywa (po 4 s wraca do zwykłego stanu). Postęp to kratki zeszytu: odpowiedziane przekreślone kreską, bieżąca w ramce akcentu. Pytanie ma 24 px, odpowiedzi to kafle 64 px z dużą literą A–D na marginesie. Objaśnienie wjeżdża od dołu (`rise-in`). Klawiatura bez zmian: 1–4 albo A–D wybiera, Enter idzie dalej. Wibracja wg DW-5 (`haptic("success")` / `haptic("warn")`).
+  - *Wynik.* Osobny ekran: wynik zakreślony długopisem, „Dobrze. 2 pytania wrócą jutro.”, „Do poprawy: …” w jednej linii, „Jeszcze raz” i „Powtórka błędów (n)”. Wynik egzaminu ma ten sam wynik zakreślony i tematy z liczbami.
+- **Gdzie jest.** `src/components/study/QuizPanel.tsx` (stan rundy i egzaminu, klawiatura, fokus — logika bez zmian), `QuizStart.tsx`, `QuizRound.tsx`, `QuizResult.tsx` (`QuizResult`, `ExamResult`), `PenCircle.tsx` (zakreślenie); slot `extra` w `CustomQuestionsDialog.tsx`.
+- **Jak działa.** `QuizPanel` trzyma cały stan (`round`, `answers`, `grades`, `examEnd`, `result`) i przekazuje widokom gotowe wartości i akcje. Logika (`src/lib/study/quiz.ts`, powtórki SM-2, egzamin z czasem) się nie zmienia. „Wróci jutro” liczy pytania z oceną „Od nowa” (albo z błędną odpowiedzią bez oceny) — to te same pytania, którym powtórka ustawia następny dzień. Refy fokusu idą do `QuizRound` osobnymi propsami (React Compiler nie przepuszcza refów w obiekcie).
+- **Ograniczenia i pułapki.** Nazwa przycisku startu to dalej „Zacznij rundę”: dopisek „10 pytań” jest `aria-hidden`. Linia „Najlepszy wynik: N% · rund: N” zostaje w tym brzmieniu (testy i statystyki). Zakreślenie jest statyczne; rysowanie kreski w ruchu to Faza 5.
+- **Testy.** e2e quizu bez zmian asercji o logice: `study.spec.ts`, `exam.spec.ts`, `today-study.spec.ts`, `study-custom.spec.ts`; zmienione tylko kroki interfejsu: `quiz-abort-round.spec.ts` (drugie stuknięcie), `study-own-topic.spec.ts` (okno „Moje pytania”). Axe: `a11y-praca.spec.ts` („Quiz w trakcie rundy”). Wzorce @visual `quiz-*`.
+- **Commit.** (uzupełnić)

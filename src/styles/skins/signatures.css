@@ -487,9 +487,9 @@ html[data-skin="tablica"] .nav-active-bar {
   opacity: 0.85;
 }
 
-/* Neon — przycisk „+” jak wkręcona rurka: podwójna poświata w kolorze marki (wartość z tokenów). */
+/* Neon — przycisk „+” jak wkręcona rurka: podwójna poświata w kolorze akcentu (DW-3: jeden kolor główny). */
 html[data-skin="neon"] .fab-brand {
-  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--brand-to) 70%, transparent), 0 0 18px color-mix(in srgb, var(--brand-to) 55%, transparent);
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--primary) 70%, transparent), 0 0 18px color-mix(in srgb, var(--primary) 55%, transparent);
 }
 
 /* Długi 4.3 — w Zeszycie pasek spłaty to kreska długopisu: tor jako linijka (1 px), wypełnienie cieńsze, lekko

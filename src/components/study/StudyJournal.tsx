@@ -1,6 +1,6 @@
 import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { weekSeparators } from "@/lib/study/journalWeeks";
-import { Archive, Car, FileArchive, Clock, ChevronRight, FileText, Flag, Images, LayoutGrid, MapPin, PackageCheck, Plus, Search, Sunrise, Truck, Wrench, X } from "lucide-react";
+import { Archive, Car, FileArchive, Clock, ChevronRight, FileText, Flag, Images, LayoutGrid, MapPin, PackageCheck, Plus, Search, SlidersHorizontal, Sunrise, Truck, Wrench, X } from "lucide-react";
 import { studyReminders } from "@/lib/study/reminders";
 import { Button } from "@/components/ui/button";
 import { StatusPanel } from "@/components/StatusPanel";
@@ -11,7 +11,7 @@ import { useLatestRef } from "@/hooks/useLatestRef";
 import { TOPICS, topicTitle } from "@/lib/study/content";
 import { openProblems, setSite, useSiteDirectory, useStudyLists, useStudyJournal, useStudySites } from "@/lib/study/store";
 import {
-  cleanJournalFilter, contextSiteName, entriesPl, filterJournal, groupJournal, isFiltered, NO_FILTER, OLDER_STEP, problemsPl, RECENT_DAYS, splitRecent,
+  cleanJournalFilter, contextSiteName, entriesPl, filterJournal, groupJournal, isFiltered, activeFilterCount, NO_FILTER, OLDER_STEP, problemsPl, RECENT_DAYS, splitRecent,
   type JournalFilter, type KindFilter,
 } from "@/lib/study/journalView";
 import { patchJournalDraft, useHasJournalDraft } from "@/lib/study/draft";
@@ -58,6 +58,7 @@ import { entrySiteId } from "@/lib/study/sites";
 import { OnceHint } from "@/components/guide/OnceHint";
 import { IS_TOUCH } from "@/lib/platform";
 import { useNow } from "@/lib/dayClock";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -128,6 +129,9 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
     openJournalSheet();
   }
   const filtered = isFiltered(filter);
+  const chipFilters = activeFilterCount(filter);
+  const phone = useMediaQuery("(width < 40rem)");
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const dir = useSiteDirectory();
   const dirById = useMemo(() => new Map(dir.map((x) => [x.id, x] as const)), [dir]);
@@ -220,13 +224,12 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
       {/* Szeroki ekran (xl): wpisy w kolumnie do 48 rem, obok przyklejony panel filtrów — przewijanie
           dziennika nie zabiera wyszukiwarki ani „Otwarte” (plan UI 2.4). Węższe: jedna kolumna jak dotąd. */}
       <section aria-label="Wpisy" className="xl:grid xl:grid-cols-[minmax(0,48rem)_20rem] xl:grid-rows-[auto_auto_1fr] xl:justify-between xl:gap-x-10">
-        <header className="mb-3 flex items-center justify-between gap-3 xl:col-start-1 xl:row-start-1">
-          <div className="min-w-0">
-            <h3 className="font-display text-lg leading-tight">Dziennik</h3>
-            <p className="ui-meta font-mono" data-testid="journal-week">
-              7 dni: {entriesPl(week.all)}, {problemsPl(week.problems)}
-            </p>
-          </div>
+        {/* Podsumowanie tygodnia w osobnym wierszu na całą szerokość: obok trzech przycisków łamało się w trzy linijki. */}
+        <header className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 xl:col-start-1 xl:row-start-1">
+          <h3 className="min-w-0 font-display text-lg leading-tight">Dziennik</h3>
+          <p className="ui-meta order-last basis-full font-mono" data-testid="journal-week">
+            7 dni: {entriesPl(week.all)}, {problemsPl(week.problems)}
+          </p>
           <div className="flex shrink-0 gap-2">
             {journal.length > 0 && (
               <Button variant="outline" onClick={() => openReport()} className="max-sm:w-9 max-sm:px-0 coarse:h-11 max-sm:coarse:w-11" title="Raport dnia albo okresu dla budowy">
@@ -244,7 +247,8 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
           </div>
         </header>
 
-        <EntryCheckCard onNewEntry={openEntryAt} />
+        {/* Telefon: karta jest na zakładce Budowa (Faza 3 planu wyglądu). Warunek w JS, nie CSS: obie zakładki są zamontowane. */}
+        {!phone && <EntryCheckCard onNewEntry={openEntryAt} />}
 
         {reminders.length > 0 && (
           <ul aria-label="Przypomnienia" className="mb-4 space-y-2 xl:col-start-1" data-testid="journal-reminders">
@@ -274,9 +278,11 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
             <OnceHint id="journal-hold-hint" label="Wpisy" title="Wpis ma więcej opcji." testId="journal-hold-hint" className="mb-4 xl:col-start-1">
               {IS_TOUCH ? "Przytrzymaj wpis" : "Kliknij wpis prawym przyciskiem"}, żeby go skopiować, oznaczyć problem jako rozwiązany albo usunąć.
             </OnceHint>
-            <div className="mb-4 space-y-2 xl:col-start-2 xl:row-span-3 xl:row-start-1 xl:mb-0 xl:sticky xl:top-24 xl:self-start xl:rounded-card xl:border xl:border-border/60 xl:bg-card xl:p-4 xl:shadow-elevation-1" role="search" aria-label="Filtry dziennika">
+            <div className="mb-3 space-y-2 sm:mb-4 xl:col-start-2 xl:row-span-3 xl:row-start-1 xl:mb-0 xl:sticky xl:top-24 xl:self-start xl:rounded-card xl:border xl:border-border/60 xl:bg-card xl:p-4 xl:shadow-elevation-1" role="search" aria-label="Filtry dziennika">
               <h4 className="hidden xl:block section-caps">Filtry</h4>
-              <label className="relative block">
+              {/* Telefon (Faza 3 planu wyglądu): wyszukiwarka i „Filtry (n)” w jednym rzędzie; chipy rozwijają się pod nimi. */}
+              <div className="flex items-center gap-2">
+              <label className="relative block min-w-0 flex-1">
                 <span className="sr-only">Szukaj w dzienniku</span>
                 <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
                 <input
@@ -288,6 +294,12 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
                   className="h-9 w-full rounded-control border border-input bg-background pl-8 pr-3 text-base focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring coarse:h-11 md:text-sm"
                 />
               </label>
+              <Button type="button" variant="outline" aria-expanded={filtersOpen} aria-controls="journal-filter-chips" onClick={() => setFiltersOpen((o) => !o)}
+                className="shrink-0 gap-1.5 sm:hidden coarse:h-11">
+                <SlidersHorizontal className="size-4" aria-hidden />Filtry{chipFilters > 0 && <span className="font-mono tabular-nums">({chipFilters})</span>}
+              </Button>
+              </div>
+              <div id="journal-filter-chips" className={cn("space-y-2", !filtersOpen && "max-sm:hidden")}>
               <div className="-mx-1 flex gap-1.5 overflow-x-auto scroll-fade-x px-1 pb-0.5 scrollbar-none xl:flex-wrap xl:overflow-visible" role="group" aria-label="Rodzaj wpisu">
                 {KIND_CHIPS.map((c) => {
                   const on = filter.kind === c.value;
@@ -386,6 +398,7 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
                   {topics.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
                 </select>
               )}
+              </div>
               {filtered && (
                 <p className="ui-hint flex items-center justify-between gap-2" aria-live="polite" data-testid="journal-results">
                   <span className="font-mono tabular-nums">Pasuje: {entriesPl(view.shown)}</span>
@@ -409,7 +422,7 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
                 className="xl:col-start-1"
               />
             ) : (
-              <div className="space-y-5 xl:col-start-1">
+              <div className="space-y-5 xl:col-start-1" data-testid="journal-list">
                 {/* P4.3: kalendarz budowy przy wybranej budowie — dni z wpisami przewijają oś. */}
                 {filter.site && dirById.has(filter.site) && <SiteCalendar key={filter.site} entries={calendarEntries} />}
                 {view.days.map((d) => {

@@ -1,5 +1,7 @@
-import { Download, Keyboard, Printer } from "lucide-react";
+import { Download, Ellipsis, Keyboard, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { MonthNav } from "@/components/ui/month-nav";
 import { PageActions } from "@/components/PageActions";
 import { format, isSameDay, isSameMonth } from "date-fns";
@@ -53,12 +55,24 @@ export function CalendarHeader({ month, selectedDay, showKeys, onPrev, onNext, o
       >
         <Keyboard className="size-4" aria-hidden />
       </button>
-      {/* Druk i .ics są akcjami działu, więc stoją w główce (nowy plan 1.1); na telefonie jako rząd pod tytułem. */}
+      {/* Druk i .ics są akcjami działu, więc stoją w główce (nowy plan 1.1). Telefon: menu „⋯” obok tytułu, bez osobnego
+          rzędu nad siatką (Faza 3 planu wyglądu 2026-12-13). */}
       <PageActions>
-        <Button variant="ghost" size="sm" onClick={onPrint} aria-label="Drukuj terminy tego miesiąca" title="Drukuj terminy tego miesiąca" className="gap-1.5 coarse:min-h-11">
+        <div data-inline-actions className="sm:hidden">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <IconButton aria-label="Druk i eksport terminów"><Ellipsis className="size-5" aria-hidden /></IconButton>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={onPrint} className="coarse:min-h-11"><Printer className="size-4" aria-hidden />Drukuj terminy tego miesiąca</DropdownMenuItem>
+              <DropdownMenuItem onSelect={onExportAll} className="coarse:min-h-11"><Download className="size-4" aria-hidden />Eksportuj terminy do kalendarza (.ics)</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+        <Button variant="ghost" size="sm" onClick={onPrint} aria-label="Drukuj terminy tego miesiąca" title="Drukuj terminy tego miesiąca" className="gap-1.5 coarse:min-h-11 max-sm:hidden">
           <Printer className="size-4" aria-hidden />Drukuj
         </Button>
-        <Button variant="ghost" size="sm" onClick={onExportAll} aria-label="Eksportuj nadchodzące terminy do kalendarza, plik .ics" title="Eksportuj nadchodzące terminy do kalendarza (.ics)" className="gap-1.5 coarse:min-h-11">
+        <Button variant="ghost" size="sm" onClick={onExportAll} aria-label="Eksportuj nadchodzące terminy do kalendarza, plik .ics" title="Eksportuj nadchodzące terminy do kalendarza (.ics)" className="gap-1.5 coarse:min-h-11 max-sm:hidden">
           <Download className="size-4" aria-hidden />.ics
         </Button>
       </PageActions>

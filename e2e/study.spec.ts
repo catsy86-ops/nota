@@ -483,18 +483,18 @@ test.describe("dziennik na telefonie", () => {
     await expect(page.getByTestId("heights-sheet").getByRole("row", { name: /Prysznic/ })).toContainText("110");
   });
 
-  test("telefon bez zapisanej zakładki zaczyna od Budowy, a Dziennik ma nagłówek nauki w jednym wierszu @mobile", async ({ page }) => {
+  test("telefon bez zapisanej zakładki zaczyna od Budowy; nad Dziennikiem nie ma paska nauki, narzędzia są pod kluczem @mobile", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/praca");
     await expect(page.getByRole("tab", { name: "Budowa" })).toHaveAttribute("data-state", "active");
     await page.getByRole("tab", { name: "Dziennik" }).click();
     await expect(page.getByRole("tab", { name: "Dziennik" })).toHaveAttribute("data-state", "active");
-    // Na Dzienniku nagłówek nauki w jednym wierszu; licznik prowadzi do tablicy.
-    await expect(page.locator('[data-study-header="compact"]')).toBeVisible();
-    await expect(page.getByRole("group", { name: /^Opanowane tematy/ })).toHaveCount(0);
-    await page.getByRole("button", { name: /— otwórz tablicę$/ }).click();
-    await expect(page.getByRole("tab", { name: "Tablica" })).toHaveAttribute("data-state", "active");
-    await expect(page.locator('[data-study-header="full"]')).toBeVisible();
+    // Faza 3 planu wyglądu: postęp nauki zostaje na zakładkach Nauki; narzędzia Pracy rozwijają się spod klucza.
+    await expect(page.locator('[data-study-header="compact"]')).toBeHidden();
+    const tools = page.getByRole("button", { name: "Narzędzia Pracy" });
+    await expect(tools).toHaveAttribute("aria-expanded", "false");
+    await tools.click();
+    await expect(page.locator("#work-tools").getByRole("button", { name: "Przewodnik po Pracy" })).toBeVisible();
   });
 
   test("„+” w dolnym pasku i skrót z ekranu głównego otwierają arkusz wpisu od dołu", async ({ page }) => {

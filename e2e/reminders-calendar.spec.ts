@@ -382,16 +382,17 @@ test("terminy da się pobrać jako plik .ics", async ({ page }) => {
   expect(all.suggestedFilename()).toMatch(/^przypomnienia-.*\.ics$/);
 });
 
-test("telefon: .ics i Drukuj w rzędzie akcji pod tytułem @mobile", async ({ page }, testInfo) => {
+test("telefon: .ics i Drukuj w menu „⋯” obok tytułu @mobile", async ({ page }, testInfo) => {
   test.skip(!testInfo.project.name.includes("iphone"), "tylko układ telefonu");
   await page.goto("/kalendarz");
-  // Nowy plan 1.1: akcje działu w główce; na telefonie rząd pod tytułem zamiast menu „⋯”.
-  const actions = page.locator("[data-page-actions]");
-  await expect(actions.getByRole("button", { name: "Eksportuj nadchodzące terminy do kalendarza, plik .ics" })).toBeVisible();
-  await expect(actions.getByRole("button", { name: "Drukuj terminy tego miesiąca" })).toBeVisible();
+  // Faza 3 planu wyglądu 2026-12-13: na telefonie akcje działu w menu obok tytułu — bez osobnego rzędu nad siatką.
+  const more = page.locator("[data-page-actions]").getByRole("button", { name: "Druk i eksport terminów" });
   const title = await page.getByRole("heading", { level: 1 }).boundingBox();
-  const row = await actions.boundingBox();
-  expect(row!.y).toBeGreaterThan(title!.y + title!.height - 1);
+  const box = await more.boundingBox();
+  expect(box!.y).toBeLessThan(title!.y + title!.height);
+  await more.click();
+  await expect(page.getByRole("menuitem", { name: /Eksportuj terminy do kalendarza/ })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Drukuj terminy tego miesiąca" })).toBeVisible();
 });
 
 // Na 390 px komórka święta ma tylko kropkę — nazwa musi być w panelu wybranego dnia.

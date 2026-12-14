@@ -4,9 +4,9 @@ import { SHIFT_TEST_PATTERNS, SHIFT_TEST_TYPES, withLegacyShifts } from "./helpe
 
 // Plan wyglądu i UX 2026-12-13, Faza 0.2: „pierwszy ekran” przy 390 × 844. Dla każdego działu zapisuje, na jakiej
 // wysokości zaczyna się główna treść, i ile wypełnionych (kolorowych) przycisków widać bez przewijania.
-// Do Fazy 3 test tylko zapisuje wynik (załącznik `fold.json` i adnotacja); progi włącza `ENFORCE`.
+// Wynik idzie też do załącznika `fold.json` i adnotacji. Od Fazy 3 progi obowiązują (`ENFORCE`).
 
-const ENFORCE = false;
+const ENFORCE = true;
 const MAX_TOP = 420;
 const MAX_FILLED = 1;
 const T = new Date("2026-10-14T12:00:00").getTime();
@@ -33,11 +33,22 @@ async function prepare(page: Page) {
 /** Wypełniony przycisk = nasycone, kryjące tło (akcent, „+”, czerwony), w całości lub części w widocznym obszarze. */
 function countFilled(page: Page): Promise<number> {
   return page.evaluate(() => {
-    const parse = (c: string) => (c.match(/[\d.]+/g) ?? []).map(Number);
+    // Kolor przez płótno: style podają `oklch(…)`, a liczby z tego zapisu to nie RGB (kremowy kontur liczył się jako
+    // „nasycony”). Płótno zwraca zwykłe RGBA każdego zapisu koloru.
+    const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+    const parse = (c: string) => {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = c;
+      ctx.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+      return [r, g, b, a / 255];
+    };
     let n = 0;
     for (const el of document.querySelectorAll<HTMLElement>("button, a, [role=button], [role=tab]")) {
       const r = el.getBoundingClientRect();
       if (r.width === 0 || r.height === 0 || r.bottom <= 0 || r.top >= innerHeight) continue;
+      // Dolny pasek („+” i działy) jest wspólny dla całej aplikacji — liczymy przyciski samego ekranu.
+      if (el.closest("nav")) continue;
       const cs = getComputedStyle(el);
       if (cs.visibility === "hidden" || Number(cs.opacity) < 0.5) continue;
       const [rr, g, b, a = 1] = parse(cs.backgroundColor);
@@ -61,7 +72,8 @@ const VIEWS: { name: string; open: (page: Page) => Promise<void>; content: (page
   {
     name: "dziennik",
     open: async (page) => { await page.goto("/praca"); await page.getByRole("tab", { name: "Dziennik" }).click(); },
-    content: (page) => page.locator("[data-journal-entry]").first(),
+    // Początek listy (nagłówek tygodnia), nie pierwszy wiersz wpisu: plan mierzy, gdzie zaczyna się lista.
+    content: (page) => page.getByTestId("journal-list"),
   },
   { name: "dzis", open: async (page) => { await page.goto("/dzis"); }, content: (page) => page.getByTestId("today-card") },
 ];

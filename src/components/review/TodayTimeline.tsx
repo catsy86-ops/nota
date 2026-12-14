@@ -28,7 +28,7 @@ function readOpen(): boolean {
  * Dziś 2.4: oś dnia pod kartą zmiany — ta sama `DayTimeline` co w Kalendarzu: pasek zmiany (z nocką z wczoraj),
  * terminy w swoich godzinach i linia „teraz”. Zwijana; stan pamięta urządzenie. Klik w termin otwiera notatkę
  * (przesuwanie terminów jest w Kalendarzu). Ładowana leniwie z `TodayCards`. Pusty dzień (bez zmiany, nocki
- * z wczoraj i terminów w godzinach) jej nie pokazuje — „Wolne. Nic nie czeka.” mówi już to samo.
+ * z wczoraj i terminów w godzinach) jej nie pokazuje — „Wolny dzień. Nic nie czeka.” mówi już to samo.
  */
 export function TodayTimeline({ notes, onOpen }: { notes: Note[]; onOpen: (id: string) => void }) {
   const [open, setOpen] = useState(readOpen);

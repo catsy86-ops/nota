@@ -2,7 +2,6 @@ import { cardVariant } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { AnimatePresence, m as motion } from "framer-motion";
-import { NotkiLogo } from "@/components/NotkiLogo";
 import { Smartphone, X } from "lucide-react";
 import { usePwaInstall } from "@/hooks/usePwaInstall";
 import { InstallAppButton } from "@/components/InstallAppButton";
@@ -42,7 +41,8 @@ export function InstallBanner({ ready }: { ready: boolean }) {
             <Smartphone className="size-4" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold font-display leading-tight truncate">Zainstaluj <NotkiLogo size="sm" /></p>
+            {/* DW-4 (Faza 6 planu wyglądu): w zdaniu samo słowo „NOTKI” krojem interfejsu, bez logo-napisu. */}
+            <p className="text-sm font-semibold font-display leading-tight truncate">Zainstaluj NOTKI</p>
             <p className="text-xs text-muted-foreground truncate">Działa bez internetu</p>
           </div>
           <InstallAppButton variant="compact" onDone={dismiss} />

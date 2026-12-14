@@ -5,7 +5,7 @@ import { folderProgress } from "@/lib/folderProgress";
 import { m as motion, AnimatePresence } from "framer-motion";
 import { useDroppable } from "@dnd-kit/core";
 import {
-  Settings as SettingsIcon, Info, LayoutDashboard, CircleQuestionMark, Tag, Moon, Sun, FolderOpen, Command, RotateCcwClock, Trophy, Brain, BrainCircuit, ExternalLink, Ellipsis, ChevronDown, Funnel, Star,
+  Settings as SettingsIcon, Info, CircleQuestionMark, Moon, Sun, Command, RotateCcwClock, Trophy, Brain, BrainCircuit, ExternalLink, ChevronDown, Star,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { sectionIconClass } from "@/lib/sections";
@@ -85,9 +85,16 @@ function NavRow({ item, active, onClick }: { item: SidebarItem; active: boolean;
   );
 }
 
-/** Nagłówek sekcji paska (plan 3.7): grupy, Etykiety i Foldery mają ten sam przepis — zwijany, z szewronem. */
-function SidebarHeading({ label, icon, collapsed, onToggle, action }: {
-  label: string; icon?: React.ReactNode; collapsed: boolean; onToggle: () => void; action?: React.ReactNode;
+/** Klasy etykiety nagłówka grupy — wspólne dla zwijanego i stałego (U12). */
+const HEADING_LABEL = "section-caps flex min-w-0 items-center gap-1.5 rounded-control px-3 py-1";
+
+/**
+ * Nagłówek sekcji paska (plan 3.7; U12 w Fazie 6 planu wyglądu 2026-12-13): jeden przepis dla wszystkich grup —
+ * „Codziennie/Praca/Osobiste”, „Widoki/Etykiety/Foldery”, „Ostatnie” i „Narzędzia”: tekst zdaniem, bez ikony,
+ * zwijany szewronem po prawej. Grupy bez zwijania (Ulubione, Filtry) mają ten sam wygląd bez szewronu (`SidebarCaption`).
+ */
+function SidebarHeading({ label, collapsed, onToggle, action }: {
+  label: string; collapsed: boolean; onToggle: () => void; action?: React.ReactNode;
 }) {
   return (
     <div className="mb-1 flex min-h-7 items-center justify-between gap-1 pr-1">
@@ -95,14 +102,19 @@ function SidebarHeading({ label, icon, collapsed, onToggle, action }: {
         type="button"
         aria-expanded={!collapsed}
         onClick={onToggle}
-        className="section-caps flex min-w-0 flex-1 items-center justify-between gap-1.5 rounded-control px-3 py-1 hover:text-foreground outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+        className={cn(HEADING_LABEL, "flex-1 justify-between hover:text-foreground outline-hidden focus-visible:ring-2 focus-visible:ring-ring")}
       >
-        <span className="flex min-w-0 items-center gap-1.5">{icon}{label}</span>
+        <span className="min-w-0 truncate">{label}</span>
         <ChevronDown className={cn("size-3.5 shrink-0 transition-transform motion-reduce:transition-none", collapsed && "-rotate-90")} aria-hidden />
       </button>
       {action}
     </div>
   );
+}
+
+/** Nagłówek grupy bez zwijania — wygląd `SidebarHeading` bez szewronu (U12). */
+function SidebarCaption({ label }: { label: string }) {
+  return <p className={cn(HEADING_LABEL, "mb-1 min-h-7")}>{label}</p>;
 }
 
 /** Ikona w stopce paska (plan 3.7): nazwa w `aria-label`, podpowiedź skrótu w `title`. */
@@ -318,10 +330,7 @@ function AppSidebarImpl({
 
               {favorites.length > 0 && (
                 <div className="pt-5">
-                  <p className="section-caps px-3 mb-2 flex items-center gap-1.5">
-                    <Star className="size-3.5" />
-                    Ulubione
-                  </p>
+                  <SidebarCaption label="Ulubione" />
                   <div className="space-y-0.5" data-favorites>
                     {favorites.map((n) => (
                       <SidebarRow
@@ -341,7 +350,7 @@ function AppSidebarImpl({
 
               {hasRecent && (
                 <div className="pt-5" data-sidebar-recent>
-                  <SidebarHeading label="Ostatnie" icon={<RotateCcwClock className="size-3.5" />} collapsed={recentCollapsed}
+                  <SidebarHeading label="Ostatnie" collapsed={recentCollapsed}
                     onToggle={() => setGroupCollapsed("ostatnie", !recentCollapsed)} />
                   {!recentCollapsed && (
                     <div className="space-y-0.5">
@@ -361,10 +370,7 @@ function AppSidebarImpl({
 
               {filters.length > 0 && (
                 <div className="pt-5">
-                  <p className="section-caps px-3 mb-2 flex items-center gap-1.5">
-                    <Funnel className="size-3.5" />
-                    Filtry
-                  </p>
+                  <SidebarCaption label="Filtry" />
                   <div className="space-y-0.5" data-saved-filters>
                     {filters.map((f, i) => (
                       <SidebarFilterItem
@@ -384,7 +390,7 @@ function AppSidebarImpl({
 
               {/* Zapisane widoki (nowy plan 6.1): źródło, zapytanie, układ, sortowanie i filtry pod nazwą; w Yjs. */}
               <div className="pt-5" data-saved-views>
-                <SidebarHeading label="Widoki" icon={<LayoutDashboard className="size-3.5" />} collapsed={viewsCollapsed}
+                <SidebarHeading label="Widoki" collapsed={viewsCollapsed}
                   onToggle={() => setGroupCollapsed("widoki", !viewsCollapsed)}
                   action={<SidebarAddFolderButton kind="view" disabled={!viewSource} onAdd={(name) => {
                     if (!viewSource) return;
@@ -416,7 +422,7 @@ function AppSidebarImpl({
 
               {allLabels.length > 0 && (
                 <div className="pt-5">
-                  <SidebarHeading label="Etykiety" icon={<Tag className="size-3.5" />} collapsed={labelsCollapsed}
+                  <SidebarHeading label="Etykiety" collapsed={labelsCollapsed}
                     onToggle={() => setGroupCollapsed("etykiety", !labelsCollapsed)} />
                   <div className="space-y-0.5" hidden={labelsCollapsed}>
                     {buildLabelRows(allLabels).map((row) => (
@@ -436,7 +442,7 @@ function AppSidebarImpl({
               )}
 
               <div className="pt-5">
-                <SidebarHeading label="Foldery" icon={<FolderOpen className="size-3.5" />} collapsed={foldersCollapsed}
+                <SidebarHeading label="Foldery" collapsed={foldersCollapsed}
                   onToggle={() => setGroupCollapsed("foldery", !foldersCollapsed)}
                   action={<SidebarAddFolderButton onAdd={(name) => addFolder(name)} />} />
                 <div className="space-y-0.5" hidden={foldersCollapsed}>
@@ -477,13 +483,8 @@ function AppSidebarImpl({
                 </div>
 
                 {/* Akcje drugorzędne zwinięte — sidebar ma się mieścić na 900 px. */}
-                <SidebarRow
-                  icon={<Ellipsis className="size-icon-nav" />}
-                  label="Narzędzia"
-                  onClick={() => setMoreOpen((v) => !v)}
-                  buttonProps={{ "aria-expanded": moreOpen }}
-                  trailing={<ChevronDown className={cn("size-4 shrink-0 transition-transform duration-(--dur-fast)", moreOpen && "rotate-180")} />}
-                />
+                {/* Akcje drugorzędne zwinięte pod nagłówkiem grupy — ten sam przepis co reszta paska (U12). */}
+                <SidebarHeading label="Narzędzia" collapsed={!moreOpen} onToggle={() => setMoreOpen((v) => !v)} />
                 {moreOpen && (
                   <div className="space-y-0.5 pl-2">
                     <SidebarRow icon={<RotateCcwClock className="size-icon-nav" />} label="Ostatnie akcje" onClick={onOpenActions} />

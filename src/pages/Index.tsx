@@ -1,3 +1,4 @@
+import { PaperStamp } from "@/components/PaperStamp";
 import { countRender } from "@/lib/renderProbe";
 import { useFeatureFlags } from "@/lib/featureFlags";
 import { canViewTransition } from "@/lib/viewTransition";
@@ -450,8 +451,9 @@ const Index = () => {
         {/* `flex gap`, nie `space-y`: ukryta na sm+ wyszukiwarka nie dokłada marginesu nad treścią. */}
         {/* Dziś na telefonie: ciaśniejsze odstępy między kartami, mniej przewijania na 390 px. */}
         {/* Akcje widoków trafiają do główki przez portal (nowy plan 1.1). */}
+        {/* Telefon: 18 px nad główką zamiast 27 — treść działu wyżej w pierwszym ekranie (Faza 3 planu wyglądu). */}
         <PageActionsProvider>
-        <main ref={mainRef} className={`flex-1 max-w-[calc(var(--page-wide)+3rem)] mx-auto w-full px-page py-6 sm:py-8 flex flex-col pb-safe ${view === "today" ? "gap-4 sm:gap-stack" : "gap-stack"}`}>
+        <main ref={mainRef} className={`flex-1 max-w-[calc(var(--page-wide)+3rem)] mx-auto w-full px-page pt-4 sm:pt-8 flex flex-col pb-safe ${view === "today" ? "gap-4 sm:gap-stack" : "gap-stack"}`}>
           <RestoreInterruptedBanner onOpenBackup={() => openSettingsTab("backup")} />
           <DocFormatBanner />
           <DocReplaceNotice onOpenSync={() => openSettingsTab("sync")} />
@@ -707,9 +709,9 @@ const Index = () => {
             {!isAppView(view) && view !== "widget" && displayNotes.length === 0 && reminderRowCount === 0 && <EmptyState key="empty" view={view} search={deferredSearch} elsewhere={elsewhere} onGo={setView} onNew={view === "inbox" ? undefined : () => expandAddNote(view === "reminders" ? "reminder" : undefined)} onClearSearch={() => setSearch("")} />}
           </AnimatePresence>
           {view === "notes" && displayNotes.length > 0 && !deferredSearch && <DailyQuote />}
-          {/* Tabliczka rysunkowa na końcu kartki (nowy plan 1.4, NP-3): po ostatniej sekcji, a przy krótkiej treści
-              na dole ekranu (`margin-top: auto`). Napis wybiera `html[data-view]`, styl w `index.css`. */}
-          <span aria-hidden className="paper-stamp" />
+          {/* Tabliczka na końcu kartki (nowy plan 1.4, NP-3): po ostatniej sekcji, a przy krótkiej treści na dole ekranu
+              (`margin-top: auto`). Treść wg DW-2: stan zapisu i liczba notatek widoku (`PaperStamp`). */}
+          <PaperStamp count={isAppView(view) || view === "widget" ? null : displayNotes.length} />
         </main>
         </PageActionsProvider>
       </div>

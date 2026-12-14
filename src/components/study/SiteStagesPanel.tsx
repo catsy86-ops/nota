@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Fragment, useState } from "react";
-import { Check, ListChecks, Plus, X } from "lucide-react";
+import { ListChecks, Plus, X } from "lucide-react";
+import { StrikeText } from "@/components/ui/check-mark";
 import { toast } from "sonner";
 import { haptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
@@ -105,9 +106,12 @@ export function SiteStagesPanel({ site, journal = [] }: { site: SiteInfo; journa
                     isDone ? "border-success bg-success text-success-foreground" : "border-muted-foreground bg-background",
                   )}
                 >
-                  {isDone && <Check className="size-3.5" />}
+                  {/* R1 (Faza 5 planu wyglądu): ptaszek rysowany piórem i przekreślenie od lewej, jak na listach zadań. */}
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" className="check-tick size-3.5" data-on={isDone}>
+                    <path d="M4 12l5 5L20 6" pathLength={1} />
+                  </svg>
                 </span>
-                <span className={cn("min-w-0 flex-1 truncate", isDone && "text-muted-foreground line-through decoration-muted-foreground/50")}>{s.name}</span>
+                <span className={cn("min-w-0 flex-1 truncate", isDone && "text-muted-foreground")}><StrikeText checked={isDone}>{s.name}</StrikeText></span>
                 {isDone && <span className="shrink-0 font-mono text-2xs tabular-nums text-muted-foreground">{shortDate(s.done!)}</span>}
               </button>
               <Button

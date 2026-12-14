@@ -7,7 +7,10 @@ import { MODULES, TOPICS } from "@/lib/study/content";
 import { STUDY_TOPIC_PARAM } from "@/lib/study/questionSearch";
 import { columnOf, dueToday, useStudy } from "@/lib/study/store";
 import { pluralPl } from "@/lib/plural";
-import { ChartColumn, CircleQuestionMark, RotateCcw } from "lucide-react";
+import { ChartColumn, CircleQuestionMark, RotateCcw, Wrench } from "lucide-react";
+import { PageActions } from "@/components/PageActions";
+import { IconButton } from "@/components/ui/icon-button";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { openGuide } from "@/lib/guides";
 import { WorkGuide } from "@/components/guide/WorkGuide";
 import { HeightsButton } from "./HeightsSheet";
@@ -260,6 +263,10 @@ function StudyScreen() {
   const [scope, setScope] = useState<QuizScope>({ kind: "all" });
   const [statsOpen, setStatsOpen] = useState(false);
   const statsUsed = useLatch(statsOpen);
+  // Telefon (Faza 3 planu wyglądu): narzędzia Pracy za przyciskiem obok tytułu, rozwijane nad zakładkami — nie dwa rzędy
+  // pigułek nad treścią. Rozwijany rząd, nie okienko: Wysokości i Kalkulatory trzymają własne okna w swoim przycisku.
+  const phone = useMediaQuery("(width < 40rem)");
+  const [toolsOpen, setToolsOpen] = useState(false);
   const study = useStudy();
   const masteredCount = TOPICS.filter((t) => columnOf(study, t.id) === "done").length;
   // `run` wymusza świeży start, także gdy ćwiczysz ten sam temat drugi raz.
@@ -364,7 +371,7 @@ function StudyScreen() {
       {/* Plany nie mają nic wspólnego z nauką: bez paska opanowania nad nimi, edytor planu dostaje całą wysokość. */}
       {/* Budowa i Plany bez paska nauki: na Budowie od razu bieżąca budowa, narzędzia są pod nią. */}
       {tab === "plans" || tab === "site" || tab === "clients" ? null : tab === "journal" ? (
-        <header className="flex flex-wrap items-center gap-x-3 gap-y-2" data-study-header="compact">
+        <header className="flex flex-wrap items-center gap-x-3 gap-y-2 max-sm:hidden" data-study-header="compact">
           {learnShown && <button
             type="button"
             onClick={() => setTab("board")}
@@ -392,6 +399,18 @@ function StudyScreen() {
         </header>
       )}
 
+      {phone && (
+        <PageActions>
+          <div data-inline-actions>
+            <IconButton aria-label="Narzędzia Pracy" aria-expanded={toolsOpen} aria-controls="work-tools" onClick={() => setToolsOpen((o) => !o)}>
+              <Wrench className="size-5" aria-hidden />
+            </IconButton>
+          </div>
+        </PageActions>
+      )}
+      {phone && <div id="work-tools" hidden={!toolsOpen} className="-mt-2"><StudyTools onStats={() => setStatsOpen(true)} /></div>}
+      {/* Statystyki na zakładkach bez nagłówka nauki (tam okno jest w nagłówku, także ukrytym na telefonie). */}
+      {phone && statsUsed && (tab === "plans" || tab === "site" || tab === "clients") && <Suspense fallback={null}><StudyStatsDialog open={statsOpen} onOpenChange={setStatsOpen} onPractice={() => { setStatsOpen(false); changeScope({ kind: "all" }); setTab("quiz"); }} /></Suspense>}
       <PressureRunWatcher />
       <ReportNudgeCard onOpen={() => setTab("journal")} />
       <Tabs value={group} onValueChange={onGroup}>

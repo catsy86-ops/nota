@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Sketch } from "@/components/art/Sketch";
 import { EMPTY_GLYPHS } from "@/lib/emptyGlyphs";
@@ -9,7 +10,7 @@ import type { DayEntry } from "@/lib/shifts";
  * G2.2: pusty miesiąc i pusty tydzień mają ten sam pusty stan. Z wcześniejszymi dniami proponujemy
  * przedłużenie cyklu. Nic nie renderuje, gdy w widocznym okresie jest choć jeden wpis.
  */
-export function EmptyShifts({ days, isWeek, weekStart, monthKey, onPattern, onTemplate, onCopyPreviousMonth }: {
+export function EmptyShifts({ days, isWeek, weekStart, monthKey, onPattern, onTemplate, onCopyPreviousMonth, className }: {
   days: Record<string, DayEntry>;
   isWeek: boolean;
   weekStart: string;
@@ -18,6 +19,7 @@ export function EmptyShifts({ days, isWeek, weekStart, monthKey, onPattern, onTe
   onPattern: () => void;
   onTemplate: () => void;
   onCopyPreviousMonth: () => void;
+  className?: string;
 }) {
   const empty = isWeek
     ? !Array.from({ length: 7 }, (_, i) => addDaysToKey(weekStart, i)).some((k) => days[k])
@@ -26,7 +28,7 @@ export function EmptyShifts({ days, isWeek, weekStart, monthKey, onPattern, onTe
   const extend = !isWeek && Object.keys(days).some((k) => k < `${monthKey}-01`);
   return (
     // Ten sam pusty stan co w innych działach (`StatusPanel`, nowy plan 2.5): przerywana ramka, szkic kalendarza.
-    <section aria-label={isWeek ? "Pusty tydzień" : "Pusty miesiąc"} className="mb-3">
+    <section aria-label={isWeek ? "Pusty tydzień" : "Pusty miesiąc"} className={cn("mb-3", className)}>
       <StatusPanel size="inline" art={<Sketch paths={EMPTY_GLYPHS.week!} size="inline" />} className="p-4"
         title={isWeek ? "W tym tygodniu nie ma zmian." : "W tym miesiącu nie ma jeszcze zmian."}
         actions={

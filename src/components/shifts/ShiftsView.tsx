@@ -6,7 +6,6 @@ import { pl } from "date-fns/locale";
 import { CalendarRange, ChevronDown, Redo2, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MonthNav } from "@/components/ui/month-nav";
-import { PageActions } from "@/components/PageActions";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { toast } from "sonner";
 import { dayKey, expandOccurrences, groupByDay, type Occurrence } from "@/lib/reminderOccurrences";
@@ -43,6 +42,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { cn } from "@/lib/utils";
 import { ShiftSummary } from "./ShiftSummary";
 import { ScheduleSwitcher } from "./ScheduleSwitcher";
+import { PageActions } from "@/components/PageActions";
 import { ShiftSettingsDialog } from "./ShiftSettingsDialog";
 import { ShiftTypeDialog } from "./ShiftTypeDialog";
 import { DayDialog } from "./DayDialog";
@@ -387,7 +387,7 @@ function ShiftsScreen({ notes }: { notes: Note[] }) {
     // Telefon i laptop: jedna kolumna w dawnej kolejności (`contents` + `order`). Szeroki ekran (xl):
     // siatka po lewej, po prawej przyklejony panel — „Teraz”, paleta zmian i podsumowanie są pod ręką
     // przy malowaniu dni i przewijaniu (plan UI 2.3).
-    <div className="flex flex-col gap-5 xl:grid xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start xl:gap-8 short:grid short:grid-cols-[auto_minmax(0,1fr)_auto] short:items-center short:gap-x-3 short:gap-y-2">
+    <div className="flex flex-col gap-2 sm:gap-5 xl:grid xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start xl:gap-8 short:grid short:grid-cols-[auto_minmax(0,1fr)_auto] short:items-center short:gap-x-3 short:gap-y-2">
       <div className="contents xl:flex xl:flex-col xl:gap-5 xl:min-w-0">
         {/* Telefon: wiersz „Grafik: …” na całą szerokość, grafiki rozwijają się pod nim (5.5). Od sm — zawsze widoczne. */}
         <div className="order-0 w-full space-y-2">
@@ -395,9 +395,12 @@ function ShiftsScreen({ notes }: { notes: Note[] }) {
           <div className="flex items-center gap-2 sm:contents">
             <button type="button" aria-expanded={switcherOpen} aria-controls="shift-schedules" onClick={() => setSwitcherOpen((o) => !o)}
               className="sm:hidden pressable flex min-w-0 flex-1 items-center justify-between gap-2 h-10 coarse:h-11 px-3 rounded-control border border-border/60 bg-card text-sm font-medium outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
-              <span className="min-w-0 truncate">Grafik: {activeScheduleName}{effectiveOverlay ? ` · nakładka: ${overlayScheduleName}` : ""}</span>
+              {/* „Grafik:” tylko dla czytnika — obok stoi przełącznik widoku, a nazwa grafiku ma się zmieścić. */}
+              <span className="min-w-0 truncate"><span className="sr-only">Grafik: </span>{activeScheduleName}{effectiveOverlay ? ` · nakładka: ${overlayScheduleName}` : ""}</span>
               <ChevronDown className={cn("size-4 shrink-0 transition-transform", switcherOpen && "rotate-180")} aria-hidden />
             </button>
+            {/* Faza 3 planu wyglądu: Cofnij i Ponów w rzędzie z grafikiem, przełącznik widoku obok tytułu (wyżej). */}
+            {mobile && undoGroup}
           </div>
           <div id="shift-schedules" className={cn(!switcherOpen && "hidden", "sm:block")}>
             <ScheduleSwitcher overlayId={effectiveOverlay} onOverlayChange={setOverlayId} />
@@ -406,7 +409,7 @@ function ShiftsScreen({ notes }: { notes: Note[] }) {
         {commonFree !== null && (
           <p className="ui-hint order-0 w-full px-1">Wspólne wolne dni w tym miesiącu (w obu grafikach): <span className="font-semibold text-foreground tabular-nums">{commonFree}</span></p>
         )}
-        {/* Komputer: przełącznik widoku tutaj; telefon — w rzędzie akcji pod tytułem działu (`PageActions` niżej).
+        {/* Komputer: przełącznik widoku tutaj; telefon — w rzędzie z wyborem grafiku (wyżej).
             Pusty rząd na telefonie (miesiąc) dokładałby sam odstęp `gap-5`, więc go nie ma. */}
         {(!mobile || isWeek) && <div className="order-2 flex flex-wrap items-center justify-between gap-2">
           {!mobile && viewToggle}
@@ -442,24 +445,21 @@ function ShiftsScreen({ notes }: { notes: Note[] }) {
         >
           {!mobile && undoGroup}
         </MonthNav>
-        {mobile && (
-          <PageActions>
-            <div className="flex w-full items-center justify-between gap-2">
-              {viewToggle}
-              {undoGroup}
-            </div>
-          </PageActions>
-        )}
+        {mobile && <PageActions><div data-inline-actions>{viewToggle}</div></PageActions>}
 
-        <div className="order-7 space-y-5 short:col-span-full">
+        {/* Telefon: `contents` — podpowiedzi są tu tylko dla czytnika albo w dymku, pusty blok dokładałby odstęp nad siatką. */}
+        <div className="order-7 space-y-5 max-sm:contents short:col-span-full">
           <p role="status" aria-live="polite" className="sr-only">{announce}</p>
 
 
-          <p id="shift-brush-hint" className="ui-hint px-1 short:hidden">{brushHint(brush, typesById, activeHours)}</p>
+          {/* Telefon (Faza 3 planu wyglądu): obie podpowiedzi to jednorazowy dymek nad dolnym paskiem, nie dwa akapity nad
+              siatką. Po „Rozumiem” zostają tylko dla czytnika ekranu (aria-describedby siatki). Komputer bez zmian. */}
+          <div className={cn(mobile && (moveHintSeen ? "contents" : "fixed inset-x-3 bottom-[calc(150px+env(safe-area-inset-bottom))] z-overlay space-y-1 rounded-card border border-border bg-card p-3 shadow-elevation-3"))}>
+          <p id="shift-brush-hint" className={cn("ui-hint px-1 short:hidden", mobile && moveHintSeen && "sr-only")}>{brushHint(brush, typesById, activeHours)}</p>
 
           {/* Schowek jako osobny chip: widoczny także po „Rozumiem” i nie znika razem z podpowiedzią. */}
           {clip && (
-            <div className="flex flex-wrap items-center gap-2 px-1 text-xs">
+            <div className="order-7 flex flex-wrap items-center gap-2 px-1 text-xs">
               <span className="rounded-control bg-muted px-2 py-1 font-medium text-foreground">
                 Schowek: {typesById.get(clip.type)?.name ?? "wpis"}{clip.note ? " z notatką" : ""}
               </span>
@@ -482,10 +482,12 @@ function ShiftsScreen({ notes }: { notes: Note[] }) {
               </button>
             )}
           </p>
+          </div>
 
         </div>
-        <div className="order-8 short:col-span-full">
-          <EmptyShifts days={data.days} isWeek={isWeek} weekStart={weekStart} monthKey={monthKey}
+        <div className="order-8 flex flex-col short:col-span-full">
+          {/* Telefon: pusty miesiąc pod siatką — siatka zostaje w pierwszym ekranie (Faza 3 planu wyglądu). */}
+          <EmptyShifts className="max-sm:order-1 max-sm:mb-0 max-sm:mt-3" days={data.days} isWeek={isWeek} weekStart={weekStart} monthKey={monthKey}
             onPattern={() => setPatternOpen(true)} onTemplate={() => setTemplateOpen(true)} onCopyPreviousMonth={copyPreviousMonth} />
           <ShiftDnd days={data.days} typesById={typesById} onTransfer={onDrop}>
             {isWeek ? (
@@ -508,7 +510,8 @@ function ShiftsScreen({ notes }: { notes: Note[] }) {
       </div>
 
       <aside aria-label="Panel Grafiku" className="contents xl:flex xl:flex-col xl:gap-5 xl:sticky xl:top-24 xl:max-h-[calc(100dvh-7rem)] xl:overflow-y-auto xl:overscroll-contain xl:pb-2">
-        <div className="order-1 empty:hidden short:col-span-full">
+        {/* Telefon: „Następna zmiana” pod siatką — siatka zostaje w pierwszym ekranie (Faza 3 planu wyglądu). */}
+        <div className="order-1 max-sm:order-9 empty:hidden short:col-span-full">
           <NowCard data={data} />
         </div>
         {/* G2.5: na telefonie i tablecie pasek pędzli zostaje przy górze podczas przewijania siatki.
@@ -525,7 +528,8 @@ function ShiftsScreen({ notes }: { notes: Note[] }) {
           />
         </div>
         {brush.kind === "type" && isWorkType(typesById.get(brush.id)!) && typesById.has(brush.id) && (
-          <div className="order-4 short:col-span-full">
+          // Telefon: „Własne godziny” pod siatką (Faza 3 planu wyglądu) — nad nią odsuwały siatkę o rząd.
+          <div className="order-4 max-sm:order-8 short:col-span-full">
             <BrushHours key={brush.id} type={typesById.get(brush.id)!} hours={activeHours}
               onChange={(hours) => setBrushHours(hours ? { typeId: brush.id, hours } : null)} />
           </div>

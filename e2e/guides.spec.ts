@@ -62,6 +62,8 @@ test("przewodnik Pracy: sam przy pierwszym wejściu, raz; potem z „?” @mobil
   await expect(page.getByTestId("study-view")).toBeVisible();
   await page.waitForTimeout(900); // czas: sprawdzamy brak — dłużej niż opóźnienie pokazania przewodnika
   await expect(page.getByTestId("work-guide")).toHaveCount(0);
+  // Telefon: narzędzia Pracy (z przewodnikiem) rozwijają się spod klucza obok tytułu (Faza 3 planu wyglądu).
+  await page.getByRole("button", { name: "Narzędzia Pracy" }).click();
   await page.getByRole("button", { name: "Przewodnik po Pracy" }).click();
   await expect(page.getByTestId("work-guide").getByRole("heading", { name: "Wpis z budowy" })).toBeVisible();
 });

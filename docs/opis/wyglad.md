@@ -167,7 +167,7 @@ Nie zmienione (świadomie): amber domyślnego Zeszytu na papierze ma 2.65:1 — 
   - **Poświata zaznaczonej notatki** w stylach innych niż Zeszyt ma kolor stylu (`--primary`), nie pory roku; w Zeszycie dalej kolor pory roku. Opis pory roku w Ustawieniach mówi teraz, co naprawdę robi w innych stylach (plamy światła na tle).
   - **Odblask** nie ma już żadnego ruchu: ramka aktywnej notatki to pełny, nieruchomy obrys, poświata nie „oddycha”, kropka „teraz” i tło Dziś nie pulsują; fokus z klawiatury to gruba kreska 3 px.
   - **Bez mignięcia przy starcie:** styl, jasność i kolor paska stanu są ustawione, zanim wczyta się aplikacja.
-  - Tabliczka w rogu arkusza na komputerze: „NOTKI · ARKUSZ 1/1” zamiast starego „G”.
+  - Tabliczka w rogu arkusza na komputerze zamiast starego „G” (dziś pieczątka ze stanem zapisu, Faza 6).
 - **Gdzie.** `src/styles/skins/miedz.css` (`@supports (color: oklch(from …))`), `src/index.css` (`--glow-default`, `.paper-stamp`), `src/components/settings/AppearanceSettings.tsx` (opis pory roku), `src/styles/skins/odblask.css`, `public/prepaint.js` i `<script src="/prepaint.js">` w `index.html`.
 - **Jak działa.**
   - Miedź: jasny schemat — gradient od `--primary` w ciemniejsze (`l − 0,09`), więc biały tekst tylko zyskuje; ciemny — od jaśniejszego (`l + 0,08`) do `--primary`, więc ciemny tekst zyskuje. Odblask światła po najechaniu tylko w ciemnym. Przeglądarka bez kolorów względnych dostaje płaski `--primary`.
@@ -1496,4 +1496,49 @@ W galerii nad miniaturami jest filtr „Wszystkie / Jasne / Ciemne / Ruchome”.
   - `e2e/min-text.spec.ts` mierzy widoczne węzły tekstu na głównych ekranach, bez okien i arkuszy.
   - Zamiana klas na role idzie partiami po dziale. Zrobione: Dziś. Metryka `node scripts/ui-metrics.mjs`: `text-xs` 705 → 700, `text-sm` 746 → 743.
 - **Testy.** `src/lib/textSize.test.ts` (domyślny urządzenia), `e2e/text-size.spec.ts` (ekran dotykowy: 112,5 % bez zapisu, ręczne 100 % zostaje), `e2e/min-text.spec.ts` (najmniejszy tekst przy 390 px w 7 widokach), `e2e/editor-keys.spec.ts` (licznik na telefonie), `e2e/mobile-layout.spec.ts` (320 px bez przewijania w bok), `e2e/mobile.spec.ts` (podpisy dolnego paska przy 320 px), `e2e/site-sections.spec.ts` (pięć segmentów przy 390 px). Testy mierzące piksele (`dzis-phone`, `site-mode`) liczą od rozmiaru korzenia albo ustawiają 100 %.
+- **Commit.** (uzupełnić)
+
+## Hierarchia ekranów na telefonie (plan wyglądu i UX, Faza 3, 2026-12-14)
+
+- **Co robi.** Na telefonie każdy z czterech działów zaczyna główną treść w pierwszym ekranie (390 × 844: najwyżej 420 px od góry) i ma najwyżej jeden wypełniony przycisk. Zasada: na górze nawigacja widoku, potem treść, narzędzia w menu albo pod treścią.
+  - *Akcje obok tytułu.* Krótkie akcje działu stoją w rzędzie tytułu także na telefonie: przełącznik Miesiąc/Tydzień w Grafiku, „⋯” (Drukuj, .ics) w Kalendarzu, klucz „Narzędzia Pracy” w Pracy.
+  - *Grafik.* Rząd „Główny ▾” z Cofnij/Ponów, pod nim miesiąc i paleta zmian, potem siatka. Podpowiedzi „Stuknij dzień…” i „Przytrzymaj zmianę…” to jednorazowy dymek nad dolnym paskiem z „Rozumiem”; potem zostają dla czytnika ekranu. Pusty miesiąc, „Następna zmiana” i „Własne godziny” są pod siatką.
+  - *Kalendarz.* Miesiąc, potem Miesiąc/Tydzień/Lista z przyciskiem „Filtry (n)”: warstwy i szukanie terminów w okienku. „W tym miesiącu nie ma terminów” i „Dziś i jutro” są pod siatką. Poniżej 400 px przycisk „Filtry” pokazuje samą ikonę i licznik.
+  - *Praca.* Narzędzia (Statystyki, Wysokości, Kalkulatory, Przewodnik) rozwijają się spod klucza obok tytułu, nad zakładkami. Postęp Nauki i „na dziś” zostają na zakładkach Nauki; na telefonie nie ma ich nad Dziennikiem.
+  - *Dziennik.* Jeden wypełniony przycisk („+ Wpis”). Podsumowanie tygodnia w osobnej linii. Wyszukiwarka i „Filtry (n)” w jednym rzędzie, chipy rodzaju i budowy rozwijają się pod nimi. Karta „Przed wejściem” stoi na telefonie na zakładce Budowa, nie nad listą, w wersji `compact`: sama lista kontrolna, pieczątka wejścia i „Wychodzę” — plan na dziś, punkty i szybkie akcje Budowa ma własne. „Sprawdź listę” ma kontur. Narzędzia Budowy zostają też pod jej „Więcej narzędzi”.
+  - *Dziś.* W dzień zmiany wypełniony jest „Koniec zmiany teraz”, w wolny dzień „Notatka dnia”. Trening mózgu ma kontur. Pusty dzień to napis „Wolny dzień.” kursywą w kolorze akcentu zamiast szarego kwadratu z kreską.
+  - *Mniej odstępu nad główką.* `main` ma na telefonie 18 px nad główką (było 27 px).
+- **Gdzie jest.** `PageActionsSlot` w `src/components/ViewTitle.tsx` (wariant `has-data-inline-actions:`); `src/components/shifts/ShiftsView.tsx`, `EmptyShifts.tsx` (`className`), `BrushBar.tsx`; `src/components/calendar/CalendarHeader.tsx`, `ReminderCalendarView.tsx` (`layerControls`, `activeFilters`); `src/components/study/StudyView.tsx` (`phone`, `toolsOpen`, `#work-tools`), `StudyJournal.tsx` (`journal-filter-chips`, `journal-list`), `EntryCheck.tsx` (`className`), `SiteHome.tsx`; `activeFilterCount` w `src/lib/study/journalView.ts`; `src/components/review/TodayShiftCard.tsx`, `BrainTrainingCard.tsx`; `main` w `src/pages/Index.tsx`.
+- **Jak działa.**
+  - Element z `data-inline-actions` w treści `PageActions` przestawia miejsce akcji w siatce główki: kolumna obok tytułu także poniżej `sm`. Bez tego atrybutu akcje na telefonie idą rzędem pod tytułem, jak dotąd.
+  - Kolejność na telefonie zmieniają klasy `max-sm:order-*` w istniejących kolumnach `contents` (Grafik, Kalendarz). Na komputerze układ się nie zmienia.
+  - Narzędzia Pracy rozwijają się w miejscu, nie w okienku: Wysokości i Kalkulatory trzymają własne okna w swoim przycisku, a zamknięte okienko odmontowałoby je razem z oknem.
+  - Kalendarz renderuje warstwy i szukanie raz: w okienku na telefonie (`useMediaQuery("(width < 40rem)")`), w rzędzie nad siatką od `sm`. Jedno pole „Szukaj terminów” w drzewie.
+- **Ograniczenia i pułapki.**
+  - Pływający przycisk aparatu w Dzienniku zostaje. Plan przenosi go do wiersza „Plan na dziś”, ale ten wiersz jest teraz na zakładce Budowa; aparat w Dzienniku jest jedyną szybką drogą do zdjęcia z listy.
+  - Wejście na budowę z Dziennika kosztuje na telefonie jedno stuknięcie więcej (zakładka Budowa): 3 zamiast 2, nadal w celu planu hydraulika (≤ 3, `e2e/workday.spec.ts`). Bez zapisanej zakładki Praca na telefonie i tak startuje od Budowy.
+  - Wypełniony „+” w dolnym pasku nie liczy się do progu — to wspólny przycisk całej aplikacji, nie akcja ekranu.
+  - Kolejność czytnika ekranu idzie za DOM, nie za `order`: na telefonie elementy przeniesione pod siatkę są czytane przed nią.
+- **Testy.** `e2e/layout-fold.spec.ts` (progi włączone: `ENFORCE = true`; kolor tła przez płótno, bo style podają `oklch`; lista Dziennika = `journal-list`), `e2e/layout-edge.spec.ts`, `e2e/min-text.spec.ts`, `e2e/reminders-calendar.spec.ts` („⋯” obok tytułu), `e2e/inbox-today.spec.ts` („Wolny dzień.”).
+- **Commit.** (uzupełnić)
+
+## Ruch „długopis” (plan wyglądu i UX, Faza 5, 2026-12-14)
+
+- **Co robi.** Jeden motyw ruchu w siedmiu chwilach: pióro rysuje, kreśli i zakreśla.
+  - *R1 — odhaczenie.* Ptaszek rysowany kreską i przekreślenie od lewej, po 200 ms: listy zadań, „Gotowe” i teraz też etapy budowy.
+  - *R2 — odpowiedź w quizie.* Dobra: ptaszek rysowany piórem i lekkie uniesienie kafla (skala 1 → 1,02 → 1). Zła: skośna kreska i dwa drgnięcia po 4 px. 240 ms, tylko poza egzaminem.
+  - *R3 — wynik rundy.* Liczba odlicza w górę (400 ms), potem pióro ją zakreśla (300 ms).
+  - *R4 — wejście do działu.* Podkreślenie tytułu rysuje się od lewej w 280 ms (było 0,6 s).
+  - *R5 — nowa notatka.* Karta kładzie się na kratce: z 8 px wyżej i ze skali 0,98, w 220 ms; sąsiednie przesuwa `layout`.
+  - *R6 — licznik.* Nowa liczba w plakietce wjeżdża od dołu w 160 ms zamiast pulsu skali.
+  - *R7 — data na Dziś.* Podpis dnia w Zeszycie („14 paź”) pisze się od lewej raz dziennie, przy pierwszym otwarciu (700 ms).
+- **Gdzie jest.** `src/styles/motion.css` (blok „Ruch długopis”: `--pen`, `.quiz-ok`, `.quiz-bad`, `.pen-draw`, `@property --count` i `.count-up`, `.day-sig-pen[data-write]`; czasy `check-tick`/`check-strike`; `count-bump`); `src/styles/app/effects.css` (`.section-title::after`); `src/styles/skins/motion-per-skin.css` (bez `--bump-*`); `src/components/study/QuizRound.tsx`, `QuizResult.tsx`, `PenCircle.tsx` (`draw`); `src/components/study/SiteStagesPanel.tsx`; `src/components/NoteCard.tsx` (wejście); `src/components/skins/DaySignature.tsx`; klucz `DZIEN.daySigWritten` (`kaczy.daySig.written.v1`) w `src/lib/storage/names.ts` i `docs/dane-spisy.md`.
+- **Jak działa.**
+  - Rusza tylko `transform`/`scale`/`translate`, `opacity`, `stroke-dashoffset` i `clip-path` podpisu dnia. Czasy z tokenów albo z planu (200, 240, 280, 160, 700 ms).
+  - Kolor pióra `--pen` to ten sam atrament co podpis dnia: `--accent` zmieszany z tekstem (w Zeszycie granat). Zakreślenie wyniku ma kolor pióra.
+  - R3: cyfry w DOM są od razu końcowe (czytnik ekranu, kopiowanie, testy). Licznik widać z `::after` z `counter(n)`, a `--count` jest zarejestrowana przez `@property`, więc interpoluje się jak liczba. Przeglądarka bez `@property` pokaże wynik bez odliczania. W trybie wysokiego kontrastu licznika nie ma, widać zwykłe cyfry.
+  - R7: komponent czyta dzień z klucza przy montażu, a zapisuje go w efekcie po montażu. Drugie wejście tego samego dnia pokazuje gotowy napis.
+  - Ograniczony ruch (system albo „Ruch” w Ustawieniach): reguła `html[data-motion]` i `prefers-reduced-motion` dają stan końcowy od razu. Style zamrożone (wspierane są Zeszyt, Hydraulika, Plan i Neon, W-2) nie animują nowych chwil.
+- **Ograniczenia i pułapki.** Pomiar klatek na telefonie (W-3, ≥ 55 kl./s) czeka na prawdziwy telefon (Faza 8). Zmienne `--bump-scale` i `--bump-ease` stylów zniknęły razem z pulsem.
+- **Testy.** `e2e/pen-motion.spec.ts` (R7 raz dziennie; przy ograniczonym ruchu podpis dnia i wynik rundy bez animacji), e2e quizu i list zadań bez zmian asercji.
 - **Commit.** (uzupełnić)

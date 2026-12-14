@@ -90,7 +90,9 @@ export function ViewTitle({ view, title, count, lead, crumbs, className }: {
           </div>
         )}
         {leadText && <p data-page-lead className="col-span-2 mt-2 max-w-prose text-sm text-muted-foreground sm:col-span-1">{leadText}</p>}
-        <PageActionsSlot className="col-span-2 mt-3 flex flex-wrap items-center gap-2 empty:hidden sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:mt-0 sm:justify-end" />
+        {/* `data-inline-actions` w treści: akcje stoją obok tytułu także na telefonie (krótki przełącznik widoku —
+            Faza 3 planu wyglądu: o jeden rząd mniej nad treścią działu). */}
+        <PageActionsSlot className="col-span-2 mt-3 flex flex-wrap items-center gap-2 empty:hidden has-data-inline-actions:col-span-1 has-data-inline-actions:col-start-2 has-data-inline-actions:row-start-1 has-data-inline-actions:mt-0 has-data-inline-actions:self-center sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:mt-0 sm:justify-end" />
       </div>
     </header>
   );

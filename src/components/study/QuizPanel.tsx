@@ -1,9 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDayClock } from "@/lib/dayClock";
-import { ArrowRight, Check, RotateCcw, X } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import { TOPICS, topicTitle } from "@/lib/study/content";
 import { buildRound, examPoolSize, examRound, missedTopics, scoreRound, type RoundQuestion } from "@/lib/study/quiz";
 import { EXAM_SECONDS, EXAM_SIZE, examAnnouncement, examResult, weakTopicsOf } from "@/lib/study/exam";
@@ -14,12 +11,12 @@ import { ownTopicTitle, type CustomTopic } from "@/lib/study/custom";
 import { localDayKey } from "@/lib/dayDone";
 import { addDaysToKey } from "@/lib/week";
 import { haptic } from "@/lib/haptics";
-import { pluralPl } from "@/lib/plural";
-import { cardVariant } from "@/components/ui/card";
 import { smoothBehavior } from "@/lib/scrollBehavior";
+import { QuizStart } from "./QuizStart";
+import { QuizRound } from "./QuizRound";
+import { ExamResult, QuizResult } from "./QuizResult";
 
 const ROUND_SIZE = 10;
-const LETTERS = ["A", "B", "C", "D"];
 const topicName = (id: string) => topicTitle(id) ?? id;
 const streakLabel = (n: number) => `${n} ${n === 1 ? "dzień" : "dni"}`;
 
@@ -193,239 +190,94 @@ export function QuizPanel({ scope = { kind: "all" }, onScopeChange }: { scope?: 
   if (examDone && round) {
     const weak = weakTopicsOf(examDone.byTopic);
     return (
-      <section aria-label="Wynik egzaminu" className={cn(cardVariant(), "p-5 sm:p-7 space-y-5")}>
-        <div className="flex items-end gap-4">
-          <p className="font-mono text-6xl font-semibold leading-none tabular-nums text-primary-ink">{examDone.correct}<span className="text-2xl text-muted-foreground">/{examDone.total}</span></p>
-          <p className="pb-1 text-sm text-muted-foreground">Egzamin próbny · {Math.max(1, Math.round(examDone.seconds / 60))} min</p>
-        </div>
-        <div>
-          <h3 className="section-caps mb-2">Według tematów</h3>
-          <ul className="space-y-1.5">
-            {Object.entries(examDone.byTopic).map(([topic, [good, all]]) => (
-              <li key={topic} className="flex items-center justify-between gap-2 text-sm">
-                <span>{topicName(topic)}</span>
-                <span className="font-mono tabular-nums text-muted-foreground">{good}/{all}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <p className="ui-hint">Egzamin nie zmienia powtórek, tablicy ani serii.</p>
-        <div className="flex flex-wrap gap-2">
-          {weak.length > 0 && <Button onClick={() => start({ kind: "topics", topics: weak })}>Ćwicz słabe tematy</Button>}
-          <Button variant="outline" onClick={() => { setExamDone(null); setRound(null); }}>Zakończ</Button>
-        </div>
-      </section>
+      <ExamResult
+        correct={examDone.correct}
+        total={examDone.total}
+        minutes={Math.max(1, Math.round(examDone.seconds / 60))}
+        byTopic={examDone.byTopic}
+        topicName={topicName}
+        hasWeak={weak.length > 0}
+        onWeak={() => start({ kind: "topics", topics: weak })}
+        onClose={() => { setExamDone(null); setRound(null); }}
+      />
     );
   }
 
   if (result && round) {
-    const percent = Math.round((result.correct / round.length) * 100);
+    // Pytania ocenione jako „Od nowa” (albo z błędną odpowiedzią) wracają następnego dnia.
+    const again = round.filter((q, i) => !(grades[q.id] ?? (answers[i] === q.correct))).length;
     return (
-      <section aria-label="Wynik rundy" className={cn(cardVariant(), "p-5 sm:p-7 space-y-5")}>
-        <div className="flex items-end gap-4">
-          <p className="font-mono text-6xl font-semibold leading-none tabular-nums text-primary-ink">{result.correct}<span className="text-2xl text-muted-foreground">/{round.length}</span></p>
-          <p className="pb-1 text-sm text-muted-foreground">
-            {percent === 100 ? "Bezbłędnie." : percent >= 70 ? "Dobrze — zostało kilka tematów do powtórki." : "Warto wrócić do listy i tablicy."}
-          </p>
-        </div>
-        {result.streak > 1 && (
-          <p className="text-sm">
-            <span className="font-medium tabular-nums">{result.streakGrew ? `${result.streak}. dzień z rzędu` : `Seria: ${streakLabel(result.streak)}`}</span>
-            <span className="text-muted-foreground">{result.streakGrew ? " — seria trwa." : " — dzisiejsza runda już się liczy."}</span>
-          </p>
-        )}
-        {result.missed.length > 0 ? (
-          <div>
-            <h3 className="section-caps mb-2">Do powtórki</h3>
-            <ul className="space-y-1.5">
-              {result.missed.map((id) => (
-                <li key={id} className="flex items-center gap-2 text-sm">
-                  <X className="size-4 text-destructive-ink shrink-0" aria-hidden />
-                  {topicName(id)}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : (
-          <p className="text-sm text-muted-foreground">Wszystkie tematy z tej rundy zaliczone.</p>
-        )}
-        <div className="flex flex-wrap gap-2">
-          <Button onClick={() => start(scope)}><RotateCcw className="size-4 mr-1.5" />Jeszcze raz</Button>
-          {scope.kind !== "all" && <Button variant="outline" onClick={() => { onScopeChange?.({ kind: "all" }); setRound(null); setResult(null); }}>Wróć do wszystkich</Button>}
-          {scope.kind !== "due" && due.length > 0 && (
-            <Button variant="outline" onClick={() => onScopeChange?.({ kind: "due" })}>Na dziś: {due.length}</Button>
-          )}
-          {scope.kind === "all" && Object.keys(study.missed).length > 0 && (
-            <Button variant="outline" onClick={() => onScopeChange?.({ kind: "missed" })}>Powtórka błędów ({Object.keys(study.missed).length})</Button>
-          )}
-        </div>
-        {scope.kind === "due" && due.length === 0 && (
-          <p className="text-sm text-muted-foreground">Powtórki na dziś zrobione.{nextDue && <> Następne: {nextDue}.</>}</p>
-        )}
-      </section>
+      <QuizResult
+        correct={result.correct}
+        total={round.length}
+        again={again}
+        missedTopics={result.missed.map(topicName)}
+        streak={result.streak}
+        streakGrew={result.streakGrew}
+        missedCount={Object.keys(study.missed).length}
+        due={due.length}
+        scopeKind={scope.kind}
+        nextDue={nextDue}
+        onAgain={() => start(scope)}
+        onMissed={() => onScopeChange?.({ kind: "missed" })}
+        onDue={() => onScopeChange?.({ kind: "due" })}
+        onAll={() => { onScopeChange?.({ kind: "all" }); setRound(null); setResult(null); }}
+      />
     );
   }
 
   if (!round || !current) {
+    const ownQuestions = study.custom.filter((e) => e.kind === "question").length;
+    const last = study.exams?.[study.exams.length - 1];
+    const pool = examPoolSize(lists.questions, lists.checklist);
+    const streak = activeStreak(study);
     return (
-      <section aria-label="Quiz" className={cn(cardVariant(), "p-5 sm:p-7 space-y-4")}>
-        <h2 className="title-section">Sprawdź, co umiesz</h2>
-        <p className="text-sm text-muted-foreground max-w-prose">
-          {ROUND_SIZE} pytań z poradnika, list kontrolnych i Twoich własnych. Najpierw wypadają tematy, których jeszcze nie masz w kolumnie „Umiem”.
-          Błąd w temacie z kolumny „Umiem” cofa go do „W trakcie”. Każde pytanie wraca do powtórki: po dobrej odpowiedzi
-          coraz rzadziej, po błędzie — następnego dnia.
-        </p>
-        {due.length > 0 ? (
-          <div className={cn(cardVariant("status"), "flex flex-wrap items-center gap-3 bg-primary/5 px-3.5 py-3")} data-testid="due-today">
-            <p className="text-sm"><span className="font-semibold tabular-nums">{Math.min(ROUND_SIZE, due.length)} z {due.length} na dziś</span> <span className="text-muted-foreground">{pluralPl(Math.min(ROUND_SIZE, due.length), ["pytanie", "pytania", "pytań"])} w tej rundzie</span></p>
-            <Button size="sm" onClick={() => onScopeChange?.({ kind: "due" })}>Powtórz</Button>
-          </div>
-        ) : nextDue ? (
-          <p className="ui-hint" data-testid="due-today">Na dziś nic do powtórki. Następne: {nextDue}.</p>
-        ) : null}
-        {/* Nowy użytkownik: bez rund i bez zaległości nie wiadomo, od czego zacząć. */}
-        {study.rounds === 0 && due.length === 0 && !nextDue && (
-          <p className="text-sm text-muted-foreground" data-testid="quiz-first-run">Zacznij od pierwszej rundy: {ROUND_SIZE} pytań, bez oceny. Wyniki zapiszą się same i wrócą jako powtórki.</p>
-        )}
-        <div className="flex flex-wrap items-center gap-3">
-          <Button variant={due.length > 0 ? "outline" : "default"} onClick={() => start({ kind: "all" })}>Zacznij rundę</Button>
-          <Button variant="outline" onClick={startExam} data-testid="start-exam">Egzamin próbny</Button>
-          {Object.keys(study.missed).length > 0 && (
-            <Button variant="outline" onClick={() => onScopeChange?.({ kind: "missed" })}>
-              Powtórka błędów ({Object.keys(study.missed).length})
-            </Button>
-          )}
-          <Button variant="ghost" onClick={() => setOwnOpen(true)} data-testid="open-custom-questions">
-            Moje pytania{study.custom.some((e) => e.kind === "question") && <span className="ml-1 font-mono tabular-nums text-muted-foreground">({study.custom.filter((e) => e.kind === "question").length})</span>}
-          </Button>
-          <CustomQuestionsDialog open={ownOpen} onOpenChange={setOwnOpen} />
-          <OwnTopics topics={ownTopics} onPractice={(topic) => start({ kind: "topic", topic })} />
-          {study.exams && study.exams.length > 0 && (
-            <p className="ui-meta" data-testid="last-exam">
-              Ostatni egzamin: {study.exams[study.exams.length - 1].correct}/{study.exams[study.exams.length - 1].total}
-            </p>
-          )}
-          {examPoolSize(lists.questions, lists.checklist) < EXAM_SIZE && (
-            <p className="w-full text-xs text-warning-ink" data-testid="exam-pool-warning">
-              W puli jest tylko {examPoolSize(lists.questions, lists.checklist)} pytań — egzamin będzie krótszy niż {EXAM_SIZE}.
-            </p>
-          )}
-          {study.bestPercent !== null && (
-            <p className="ui-meta">
-              Najlepszy wynik: {study.bestPercent}% · rund: {study.rounds}
-              {activeStreak(study) > 1 && <> · seria: {streakLabel(activeStreak(study))}</>}
-            </p>
-          )}
-        </div>
-      </section>
+      <>
+        <QuizStart
+          roundSize={ROUND_SIZE}
+          due={due.length}
+          nextDue={nextDue}
+          firstRun={study.rounds === 0 && due.length === 0 && !nextDue}
+          missed={Object.keys(study.missed).length}
+          ownQuestions={ownQuestions}
+          stats={study.bestPercent !== null ? `Najlepszy wynik: ${study.bestPercent}% · rund: ${study.rounds}${streak > 1 ? ` · seria: ${streakLabel(streak)}` : ""}` : null}
+          lastExam={last ? `${last.correct}/${last.total}` : null}
+          examPoolShort={pool < EXAM_SIZE ? `W puli jest tylko ${pool} pytań — egzamin będzie krótszy niż ${EXAM_SIZE}.` : null}
+          onStart={() => start({ kind: "all" })}
+          onDue={() => onScopeChange?.({ kind: "due" })}
+          onExam={startExam}
+          onMissed={() => onScopeChange?.({ kind: "missed" })}
+          onOwn={() => setOwnOpen(true)}
+        />
+        <CustomQuestionsDialog
+          open={ownOpen}
+          onOpenChange={setOwnOpen}
+          extra={<OwnTopics topics={ownTopics} onPractice={(topic) => { setOwnOpen(false); start({ kind: "topic", topic }); }} />}
+        />
+      </>
     );
   }
 
-  const answered = picked !== null;
-  // Egzamin: odpowiedź nie pokazuje, czy była dobra, i nie ma wyjaśnienia do końca.
   const examMode = examEnd !== null;
-  const reveal = answered && !examMode;
-  const left = examEnd !== null ? Math.max(0, Math.ceil((examEnd - now) / 1000)) : 0;
   return (
-    <section aria-label="Quiz" className={cn(cardVariant(), "p-5 sm:p-7 space-y-5")}>
-      <div className="flex items-center justify-between gap-3 text-xs">
-        <span className="font-mono tabular-nums text-muted-foreground">
-          Pytanie {index + 1} z {round.length}
-          {examMode && (
-            <>
-              {" · zostało "}
-              <span role="timer" aria-label={`Pozostały czas: ${Math.floor(left / 60)} min ${left % 60} s`} data-testid="exam-timer">
-                {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}
-              </span>
-              <span className="sr-only" aria-live="polite" data-testid="exam-announce">{examAnnounce}</span>
-            </>
-          )}
-        </span>
-        <span className="rounded-full bg-muted px-2.5 py-0.5 text-muted-foreground truncate">
-          {scope.kind === "missed" ? "Powtórka błędów · " : scope.kind === "due" ? "Na dziś · " : ""}{ownTopicTitle(study.custom, current.topic) ?? topicName(current.topic)}
-        </span>
-      </div>
-      {/* Przerwanie rundy w połowie (§8 P3): wraca do startu; odpowiedzi już zapisane w powtórkach zostają. */}
-      <div className="flex justify-end">
-        <Button variant="ghost" size="sm" onClick={() => { setRound(null); setResult(null); setExamEnd(null); }} aria-label="Przerwij rundę" className="coarse:h-11">
-          Przerwij rundę
-        </Button>
-      </div>
-      {/* Postęp kratkami, jedna na pytanie w rundzie (§8 W2): wypełnione — odpowiedziane, jaśniejsza — bieżące. */}
-      <div className="flex gap-1" aria-hidden data-testid="quiz-progress">
-        {round.map((_, i) => (
-          <span
-            key={i}
-            className={cn(
-              "h-1.5 flex-1 rounded-full transition-colors duration-slow",
-              i < index + (answered ? 1 : 0) ? "bg-primary" : i === index ? "bg-primary/40" : "bg-muted",
-            )}
-          />
-        ))}
-      </div>
-      <h2 ref={questionRef} tabIndex={-1} className="font-display text-lg sm:text-xl leading-snug outline-hidden">{current.question}</h2>
-      <div role="group" aria-label="Odpowiedzi" className="grid gap-2">
-        {current.options.map((opt, i) => {
-          const isCorrect = i === current.correct;
-          const isPicked = i === picked;
-          return (
-            <button
-              key={opt}
-              type="button"
-              disabled={answered}
-              onClick={() => answer(i)}
-              aria-pressed={isPicked}
-              className={cn(
-                "pressable flex items-start gap-3 rounded-card border px-3.5 py-3 text-left text-sm transition-colors coarse:min-h-14 coarse:items-center coarse:text-base",
-                !answered && "border-border bg-background hover:border-primary/60 hover:bg-primary/5",
-                reveal && isCorrect && "border-success-ink/60 bg-success/10",
-                reveal && isPicked && !isCorrect && "border-destructive/60 bg-destructive/10",
-                reveal && !isCorrect && !isPicked && "border-border bg-background opacity-60",
-                examMode && answered && isPicked && "border-primary bg-primary/10",
-              )}
-            >
-              <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-control border border-border font-mono text-2xs text-muted-foreground">
-                {reveal && isCorrect ? <Check className="size-3.5 text-success-ink" role="img" aria-label="Poprawna" /> : reveal && isPicked ? <X className="size-3.5 text-destructive-ink" role="img" aria-label="Błędna" /> : LETTERS[i]}
-              </span>
-              <span className="flex-1">{opt}</span>
-            </button>
-          );
-        })}
-      </div>
-      {reveal && (
-        <p ref={explainRef} className="rounded-card bg-muted/60 px-3.5 py-3 text-sm leading-relaxed phone:scroll-mb-40" aria-live="polite">
-          <span className="font-medium">{picked === current.correct ? "Dobrze. " : "Nie tym razem. "}</span>
-          {current.explanation}
-        </p>
-      )}
-      {reveal && examEnd === null && current && (
-        <div ref={gradeRef} role="group" aria-label="Ocena powtórki" className="flex gap-2 phone:scroll-mb-40">
-          {([{ ok: false, label: "Od nowa" }, { ok: true, label: "Dobrze" }] as const).map(({ ok, label }) => (
-            <Button
-              key={label}
-              type="button"
-              variant={grade === ok ? "default" : "outline"}
-              aria-pressed={grade === ok}
-              onClick={() => setGrades((g) => ({ ...g, [current.id]: ok }))}
-              className="flex-1 coarse:h-11"
-            >
-              {label}
-            </Button>
-          ))}
-        </div>
-      )}
-      {/* Na telefonie przyklejone „Dalej” zasłania koniec długiego objaśnienia: przerwa tej wysokości pozwala przewinąć tekst ponad przycisk (§8 P4). */}
-      {answered && <div aria-hidden className="phone:h-16" />}
-      {/* Telefon: „Dalej” przyklejony nad dolnym paskiem — bez przewijania pod objaśnienie po każdej odpowiedzi.
-          Bezpośrednio w sekcji: `sticky` działa tylko w obrębie rodzica, a sekcja sięga pod dolny pasek. */}
-      {answered && (
-        <div data-sticky-action className="phone:sticky phone:bottom-[calc(5.5rem+env(safe-area-inset-bottom))] phone:z-raised phone:-mx-5 phone:bg-card/95 phone:px-5 phone:py-2 phone:backdrop-blur-sm">
-          <Button ref={nextBtnRef} onClick={next} className="phone:h-12 phone:w-full phone:text-base">
-            {index < round.length - 1 ? "Dalej" : "Zobacz wynik"}
-            <ArrowRight className="size-4 ml-1.5" />
-          </Button>
-        </div>
-      )}
-    </section>
+    <QuizRound
+      round={round}
+      index={index}
+      picked={picked}
+      answers={answers}
+      examMode={examMode}
+      secondsLeft={examMode ? Math.max(0, Math.ceil((examEnd - now) / 1000)) : 0}
+      examAnnounce={examAnnounce}
+      label={`${scope.kind === "missed" ? "Powtórka błędów · " : scope.kind === "due" ? "Na dziś · " : ""}${ownTopicTitle(study.custom, current.topic) ?? topicName(current.topic)}`}
+      grade={grade}
+      onAnswer={answer}
+      onGrade={(ok) => setGrades((g) => ({ ...g, [current.id]: ok }))}
+      onNext={next}
+      onAbort={() => { setRound(null); setResult(null); setExamEnd(null); }}
+      nextRef={nextBtnRef}
+      questionRef={questionRef}
+      explainRef={explainRef}
+      gradeRef={gradeRef}
+    />
   );
 }

@@ -58,7 +58,7 @@ export function BrushBar({ types, brush, onBrush, onEditType, onAddType, onPatte
 
   return (
     // Wygaszona krawędź, gdy pędzle jadą dalej: `scroll-fade-x` (sama CSS; od `sm` rząd się łamie, więc maski nie ma).
-    <div className="flex gap-2 overflow-x-auto scroll-fade-x py-1.5 -mx-4 px-4 sm:-mx-1 sm:px-1 sm:flex-wrap sm:overflow-visible short:flex-nowrap! short:overflow-x-auto!">
+    <div className="flex gap-2 overflow-x-auto scroll-fade-x py-1 sm:py-1.5 -mx-4 px-4 sm:-mx-1 sm:px-1 sm:flex-wrap sm:overflow-visible short:flex-nowrap! short:overflow-x-auto!">
       <button type="button" onClick={onPattern}
         className={cn("pressable shrink-0 flex items-center gap-1.5 px-3 h-12 rounded-card border border-border/60 bg-card hover:bg-muted text-sm font-medium font-display", focusRing)}>
         <Repeat className="size-4" /> Cykl

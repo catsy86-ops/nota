@@ -12,6 +12,8 @@ import { pointsProgress } from "@/lib/study/points";
 import { useSitePoints } from "@/lib/study/pointsStore";
 import { siteTally } from "@/lib/study/siteTally";
 import { setSite, useSiteDirectory, useStudyJournal, useStudySlice } from "@/lib/study/store";
+import { EntryCheckCard } from "./EntryCheck";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { readUsage, trackUse } from "@/lib/study/usage";
 import { dismissOneHandOffer, setOneHand, shouldOfferOneHand, useOneHand, useOneHandOffered } from "@/lib/study/oneHandPrefs";
 import { IS_TOUCH } from "@/lib/platform";
@@ -76,6 +78,8 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
   const check = useEntryCheck();
   const panelRef = useRef<HTMLDivElement>(null);
   const oneHand = useOneHand();
+  // Telefon: „Przed wejściem” w wersji skróconej na górze Budowy (Faza 3 planu wyglądu).
+  const phone = useMediaQuery("(width < 40rem)");
   const offered = useOneHandOffered();
   const setupDone = useWorkSetupDone();
 
@@ -198,6 +202,8 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
   return (
     <div className={cn("md:max-w-2xl", oneHand ? "flex flex-col gap-4" : "space-y-4")} data-testid="site-home" data-one-hand={oneHand || undefined}>
       {setup && <WorkSetupCard style={{ order: -1 }} />}
+      {/* Telefon: „Przed wejściem” (lista kontrolna, plan na dziś) stoi tutaj, nie nad listą Dziennika (Faza 3 planu wyglądu). */}
+      {phone && <EntryCheckCard compact className="mb-0" onNewEntry={(name) => { setSite(name); openJournalSheet(); }} />}
       {offer && (
         <div className={cn(cardVariant("inset"), "flex flex-col gap-2 p-3")} role="region" aria-label="Układ do jednej ręki" data-testid="one-hand-offer" style={{ order: -1 }}>
           <p className="text-sm font-medium">Włączyć układ do jednej ręki?</p>

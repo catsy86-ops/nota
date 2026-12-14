@@ -291,6 +291,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Praca — wycinki stanu zamiast całego `useStudy()` (P3.1, 2026-12-09)
 - Praca — wspólne formaty dat (P2.1, 2026-12-09)
 - Praca — błędy z przyczyną i „Ponów” (P2.2, 2026-12-09)
+- Quiz jak gra: start, runda, wynik (plan wyglądu i UX, Faza 4, 2026-12-14)
 
 ### Osobiste: Ćwiczenia, Długi, Skarbiec — [`docs/opis/osobiste.md`](docs/opis/osobiste.md)
 
@@ -526,6 +527,8 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Style wspierane: drugi schemat w zrzutach (W-2, 2026-12-12)
 - Błędy układu na telefonie (plan wyglądu i UX, Faza 1, 2026-12-14)
 - Czytelność i rozmiar tekstu (plan wyglądu i UX, Faza 2, 2026-12-14)
+- Hierarchia ekranów na telefonie (plan wyglądu i UX, Faza 3, 2026-12-14)
+- Ruch „długopis” (plan wyglądu i UX, Faza 5, 2026-12-14)
 
 ### Wspólne — [`docs/opis/wspolne.md`](docs/opis/wspolne.md)
 

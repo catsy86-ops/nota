@@ -8,6 +8,8 @@ test.beforeEach(async ({ page }) => {
 
 test("własny temat: dodanie, widoczny na liście, usunięcie z listy", async ({ page }) => {
   await page.goto("/praca");
+  // Faza 4 planu wyglądu: „Moje tematy” są w oknie „Moje pytania”.
+  await page.getByTestId("open-custom-questions").click();
   const own = page.getByRole("region", { name: "Moje tematy" });
   await own.getByLabel("Nazwa nowego tematu").fill("Pompy ciepła");
   await own.getByRole("button", { name: "Dodaj temat" }).click();

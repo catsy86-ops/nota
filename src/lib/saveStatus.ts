@@ -16,6 +16,8 @@ interface SaveStatus {
   phase: SavePhase;
   pendingWrites: number;
   dirtyDrafts: number;
+  /** Kiedy skończyła się ostatnia seria zapisów (ms) — pieczątka „ZAPISANO 14:02” (DW-2). `null` = jeszcze nic w tej sesji. */
+  savedAt: number | null;
 }
 
 /** Strukturalne typy — yjs / y-indexeddb wolno importować tylko w `yjsStore.ts`. */
@@ -29,7 +31,7 @@ interface PersistenceLike {
 
 const SAVED_VISIBLE_MS = 1600;
 
-let state: SaveStatus = { phase: "idle", pendingWrites: 0, dirtyDrafts: 0 };
+let state: SaveStatus = { phase: "idle", pendingWrites: 0, dirtyDrafts: 0, savedAt: null };
 const listeners = new Set<() => void>();
 const dirtyDraftIds = new Set<string>();
 let savedTimer: ReturnType<typeof setTimeout> | null = null;
@@ -91,7 +93,7 @@ function writeFinished(ok: boolean) {
     emit({ ...state, pendingWrites });
     return;
   }
-  emit({ ...state, phase: "saved", pendingWrites: 0 });
+  emit({ ...state, phase: "saved", pendingWrites: 0, savedAt: Date.now() });
   savedTimer = setTimeout(() => {
     savedTimer = null;
     if (state.phase === "saved") emit({ ...state, phase: "idle" });

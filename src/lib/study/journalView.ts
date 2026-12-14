@@ -84,6 +84,10 @@ export const NO_FILTER: JournalFilter = { kind: null, site: null, topic: null, q
 export const isFiltered = (f: JournalFilter) =>
   f.kind !== null || f.site !== null || f.topic !== null || f.query.trim() !== "" || f.stage !== null || f.room !== null || f.photos;
 
+/** Liczba włączonych filtrów poza wyszukiwarką — licznik na przycisku „Filtry” na telefonie (plan wyglądu, Faza 3). */
+export const activeFilterCount = (f: JournalFilter) =>
+  [f.kind !== null, f.site !== null, f.topic !== null, f.stage !== null, f.room !== null, f.photos].filter(Boolean).length;
+
 /** Filtr z pamięci sesji → poprawny albo `NO_FILTER` (stare pola, śmieci). */
 export function cleanJournalFilter(raw: unknown): JournalFilter {
   const f = raw as Partial<JournalFilter> | null;

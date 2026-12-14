@@ -69,6 +69,7 @@ Bez wersji schematu są wszystkie bazy `idb-keyval` (zawsze wersja 1). `docFile.
 | `kaczy.customTheme.v1` | `lib/appearanceCode.ts`, `lib/customTheme.ts` | tak |
 | `kaczy.data.cleared.v1` | `lib/docReplaceCore.ts` | — |
 | `kaczy.dataloss.dismissed.v1` | `components/DocReplaceBanners.tsx` | — |
+| `kaczy.daySig.written.v1` | `components/skins/DaySignature.tsx` | — |
 | `kaczy.dayDone.v1` | `lib/dayDone.ts` | — |
 | `kaczy.autoUpdate.v1` | `lib/storage/names.ts`, `lib/autoUpdate.ts` | tak |
 | `kaczy.debts.formOpen.v1` | `components/debts/DebtsView.tsx` | — |

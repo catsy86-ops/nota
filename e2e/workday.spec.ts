@@ -75,11 +75,15 @@ test("dzień hydraulika: wejście, zdjęcie, kształtki, brak, etap, godziny, ra
   await expect(form).toHaveCount(0);
   await closeOverlays(page);
 
-  await step("wejście na budowę", 2, async () => {
-    const check = page.getByTestId("entry-check");
+  // Faza 3 planu wyglądu: na telefonie „Przed wejściem” stoi na zakładce Budowa (od niej Praca startuje bez zapisanej
+  // zakładki). Z Dziennika to jedno stuknięcie więcej — liczymy je uczciwie, limit 3 = cel planu.
+  await step("wejście na budowę", 3, async () => {
+    await tap(page.getByRole("tab", { name: "Budowa" }));
+    const check = page.getByTestId("site-home").getByTestId("entry-check");
     await tap(check.getByRole("button", { name: "Sprawdź listę" }));
     await tap(page.getByTestId("entry-check-dialog").getByTestId("entry-check-enter"));
     await expect(check.getByTestId("entry-check-stamp")).toHaveText("Wejście 07:12");
+    await page.getByRole("tab", { name: "Dziennik" }).click();
   });
 
   await step("zdjęcie do wpisu", 2, async () => {

@@ -3,6 +3,10 @@ import { canViewTransition, withViewTransition } from "@/lib/viewTransition";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { filterChipClass } from "@/components/ui/chip";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Button } from "@/components/ui/button";
+import { SlidersHorizontal } from "lucide-react";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { flushSync } from "react-dom";
 import { CalendarLegend } from "./CalendarLegend";
 import { useNotesContext } from "@/hooks/NotesProvider";
@@ -165,6 +169,8 @@ export function ReminderCalendarView({ notes, onCreateNote, onSetReminder, onOpe
 
   // Szukanie terminów (K3.5): zostają wystąpienia notatek pasujących do zapytania (`searchNotes`).
   const [termQuery, setTermQuery] = useState("");
+  // Telefon: warstwy i szukanie w okienku „Filtry” (Faza 3 planu wyglądu) — jedno pole w drzewie, nie dwa o tej samej nazwie.
+  const mobile = useMediaQuery("(width < 40rem)");
   const searchVersion = useSearchVersion();
   const termMatches = useMemo(() => {
     const q = termQuery.trim();
@@ -329,6 +335,35 @@ export function ReminderCalendarView({ notes, onCreateNote, onSetReminder, onOpe
 
   const selectedOccurrences = byDay.get(dayKey(selectedDay)) ?? [];
 
+  // Warstwy (K3.3): Terminy · Grafik · Praca · Święta, z licznikami miesiąca, i szukanie terminów. G-2: zero bez liczby.
+  const layerControls = (
+    <div role="group" aria-label="Warstwy kalendarza" className="flex flex-wrap gap-1.5">
+      {CALENDAR_LAYERS.map((l) => (
+        <button
+          key={l}
+          type="button"
+          aria-pressed={layers[l]}
+          onClick={() => toggleLayer(l)}
+          className={filterChipClass(layers[l], layerCounts[l])}
+        >
+          {LAYER_LABEL[l]}{layerCounts[l] > 0 && <> <span className="font-mono tabular-nums">{layerCounts[l]}</span></>}
+        </button>
+      ))}
+      <input
+        type="search"
+        value={termQuery}
+        onChange={(e) => setTermQuery(e.target.value)}
+        placeholder="Szukaj terminów"
+        enterKeyHint="search"
+        autoComplete="off"
+        aria-label="Szukaj terminów w tym miesiącu"
+        className="h-8 coarse:h-11 min-w-0 flex-1 basis-40 rounded-field border border-border bg-background px-2 text-sm outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+      />
+    </div>
+  );
+  // Liczba na przycisku „Filtry”: wyłączone warstwy i wpisane szukanie.
+  const activeFilters = CALENDAR_LAYERS.filter((l) => !layers[l]).length + (termQuery.trim() ? 1 : 0);
+
   return (
     // Pierwsze wejście (leniwy moduł dochodzi po zmianie widoku) — te same 6 px
     // i krzywa co przejście między widokami w Index.
@@ -356,11 +391,26 @@ export function ReminderCalendarView({ notes, onCreateNote, onSetReminder, onOpe
         <p role="status" aria-live="polite" className="sr-only">
           {format(month, "LLLL yyyy", { locale: pl })}, wybrany dzień: {format(selectedDay, "EEEE, d MMMM", { locale: pl })}
         </p>
-        <ToggleGroup aria-label="Widok na telefonie" value={phoneView} onValueChange={(v) => setPhoneView(v as typeof phoneView)} className="order-3 sm:hidden">
-          <ToggleGroupItem value="month">Miesiąc</ToggleGroupItem>
-          <ToggleGroupItem value="week">Tydzień</ToggleGroupItem>
-          <ToggleGroupItem value="agenda">Lista</ToggleGroupItem>
-        </ToggleGroup>
+        {/* Telefon (Faza 3 planu wyglądu): przełącznik widoku i jeden przycisk „Filtry” (warstwy i szukanie) w jednym rzędzie
+            nad siatką — zamiast czterech chipów, pola szukania i zdania o pustym miesiącu. */}
+        <div className="order-3 flex items-center gap-2 sm:hidden">
+          <ToggleGroup aria-label="Widok na telefonie" value={phoneView} onValueChange={(v) => setPhoneView(v as typeof phoneView)} className="min-w-0 flex-1">
+            <ToggleGroupItem value="month">Miesiąc</ToggleGroupItem>
+            <ToggleGroupItem value="week">Tydzień</ToggleGroupItem>
+            <ToggleGroupItem value="agenda">Lista</ToggleGroupItem>
+          </ToggleGroup>
+          <Popover>
+            <PopoverTrigger asChild>
+              {/* Poniżej 400 px sama ikona i licznik — trzy segmenty widoku mają się zmieścić obok. */}
+              <Button type="button" variant="outline" size="sm" className="shrink-0 gap-1.5 coarse:h-11 coarse:min-w-11">
+                <SlidersHorizontal className="size-4" aria-hidden /><span className="max-[399px]:sr-only">Filtry</span>{activeFilters > 0 && <span className="font-mono tabular-nums">({activeFilters})</span>}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-[min(20rem,calc(100vw-2rem))]">
+              {layerControls}
+            </PopoverContent>
+          </Popover>
+        </div>
         {showKeys && (
           <p id="calendar-keys-hint" className="ui-hint order-2 -mt-2 px-1">
             Strzałki — przechodzenie po dniach · PgUp / PgDn — miesiąc · Enter — dodaj termin · Z — zmiana i godziny z Grafiku · Shift+←/→ — przesuń wybrany termin o dzień (albo przeciągnij go myszą).
@@ -369,32 +419,11 @@ export function ReminderCalendarView({ notes, onCreateNote, onSetReminder, onOpe
 
         {/* Warstwy (K3.3): Terminy · Grafik · Praca · Święta, z licznikami miesiąca. G-2: zero bez liczby — pusty miesiąc
             mówi zdanie niżej, a cztery „0” nad siatką tylko odsuwały ją w dół ekranu telefonu. */}
-        <div role="group" aria-label="Warstwy kalendarza" className="order-2 flex flex-wrap gap-1.5">
-          {CALENDAR_LAYERS.map((l) => (
-            <button
-              key={l}
-              type="button"
-              aria-pressed={layers[l]}
-              onClick={() => toggleLayer(l)}
-              className={filterChipClass(layers[l], layerCounts[l])}
-            >
-              {LAYER_LABEL[l]}{layerCounts[l] > 0 && <> <span className="font-mono tabular-nums">{layerCounts[l]}</span></>}
-            </button>
-          ))}
-          <input
-            type="search"
-            value={termQuery}
-            onChange={(e) => setTermQuery(e.target.value)}
-            placeholder="Szukaj terminów"
-            enterKeyHint="search"
-            autoComplete="off"
-            aria-label="Szukaj terminów w tym miesiącu"
-            className="h-8 coarse:h-11 min-w-0 flex-1 basis-40 rounded-field border border-border bg-background px-2 text-sm outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-          />
-        </div>
-        {/* Nowy plan 2.5: pusty miesiąc to jedna linijka nad siatką, nie 35 pustych kafli bez słowa. */}
+        {/* Od `sm` warstwy i szukanie w rzędzie nad siatką; telefon ma je w „Filtry” (wyżej). */}
+        {!mobile && <div className="order-2">{layerControls}</div>}
+        {/* Nowy plan 2.5: pusty miesiąc to jedna linijka nad siatką, nie 35 pustych kafli bez słowa. Telefon: pod siatką. */}
         {layerCounts.terms === 0 && (
-          <p className="order-2 px-1 text-sm text-muted-foreground" data-testid="calendar-month-empty">
+          <p className="order-2 max-sm:order-6 px-1 text-sm text-muted-foreground" data-testid="calendar-month-empty">
             W tym miesiącu nie ma terminów. Wybierz dzień i „Dodaj termin”.
           </p>
         )}
@@ -482,7 +511,8 @@ export function ReminderCalendarView({ notes, onCreateNote, onSetReminder, onOpe
       </div>
 
       <aside aria-label="Wybrany dzień i najbliższe terminy" className="contents xl:flex xl:flex-col xl:gap-4 xl:sticky xl:top-24 xl:max-h-[calc(100dvh-7rem)] xl:overflow-y-auto xl:overscroll-contain xl:pb-2">
-        <div className="order-3 empty:hidden">
+        {/* Telefon: „Dziś i jutro” pod siatką (Faza 3 planu wyglądu). */}
+        <div className="order-3 max-sm:order-6 empty:hidden">
           <UpcomingDays
             notes={notes}
             titleOf={titleOf}

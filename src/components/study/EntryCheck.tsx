@@ -71,7 +71,11 @@ function useSiteCheck(site: SiteInfo | null, today: string) {
  * pod spodem Nawiguj / Zadzwoń / + Wpis tutaj z karty budowy (1.2 planu Praca 2026-10-24).
  * Po „Wchodzę” karta zwija się do pieczątki z godziną wejścia — zostaje jako ślad na dziś.
  */
-export function EntryCheckCard({ onNewEntry }: { onNewEntry: (siteName: string) => void }) {
+/**
+ * `className` na kartę — np. `max-sm:hidden` w Dzienniku: na telefonie karta stoi na zakładce Budowa (Faza 3 planu wyglądu).
+ * `compact` (Budowa): sama lista kontrolna i „Wychodzę” — plan na dziś, punkty i szybkie akcje Budowa ma już własne.
+ */
+export function EntryCheckCard({ onNewEntry, className, compact = false }: { onNewEntry: (siteName: string) => void; className?: string; compact?: boolean }) {
   useDayClock();
   const today = localDayKey();
   const journal = useStudyJournal();
@@ -111,7 +115,7 @@ export function EntryCheckCard({ onNewEntry }: { onNewEntry: (siteName: string) 
     <section
       aria-label="Przed wejściem na budowę"
       data-testid="entry-check"
-      className={cn(cardVariant("raised"), "entry-pass relative mb-4 p-3 xl:col-start-1")}
+      className={cn(cardVariant("raised"), "entry-pass relative mb-4 p-3 xl:col-start-1", className)}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
@@ -153,9 +157,10 @@ export function EntryCheckCard({ onNewEntry }: { onNewEntry: (siteName: string) 
       <div className="mt-3 flex items-center gap-3">
         <Ticks done={status.done} total={status.total} />
         <span className="font-mono text-xs tabular-nums text-muted-foreground" data-testid="entry-check-progress">{status.done}/{status.total}</span>
+        {/* Kontur zawsze: wypełniony przycisk ekranu to „+ Wpis” (Dziennik) albo akcja dnia (Dziś) — Faza 3 planu wyglądu. */}
         <Button
           size="sm"
-          variant={status.entered ? "outline" : "default"}
+          variant="outline"
           onClick={() => setOpen(true)}
           className="ml-auto shrink-0 coarse:h-11"
         >
@@ -163,26 +168,28 @@ export function EntryCheckCard({ onNewEntry }: { onNewEntry: (siteName: string) 
         </Button>
       </div>
 
-      {todo && (
+      {todo && !compact && (
         <p className="mt-2 flex items-center gap-1.5 text-sm text-muted-foreground" data-testid="entry-check-points">
           <Droplets className="size-3.5 shrink-0 text-primary-ink" aria-hidden />Punkty: {todo}
         </p>
       )}
 
-      <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={`Szybkie akcje: ${site.name}`} data-testid="entry-check-actions">
+      {(!compact || (status.entered && status.leftAt === undefined)) && <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={`Szybkie akcje: ${site.name}`} data-testid="entry-check-actions">
         {status.entered && status.leftAt === undefined && (
           <Button size="sm" onClick={leave} className="pressable h-10 gap-1.5 coarse:h-11" data-testid="entry-check-leave">
             <DoorOpen className="size-4 shrink-0" aria-hidden />Wychodzę
           </Button>
         )}
-        {nav && <QuickLink href={nav} icon={Navigation}>Nawiguj</QuickLink>}
-        {call && <QuickLink href={call.href} icon={Phone} label={call.label}>Zadzwoń</QuickLink>}
-        <Button size="sm" variant="outline" onClick={() => onNewEntry(site.name)} className="pressable h-10 gap-1.5 coarse:h-11">
-          <Plus className="size-4 shrink-0 text-primary-ink" aria-hidden />Wpis tutaj
-        </Button>
-      </div>
+        {!compact && nav && <QuickLink href={nav} icon={Navigation}>Nawiguj</QuickLink>}
+        {!compact && call && <QuickLink href={call.href} icon={Phone} label={call.label}>Zadzwoń</QuickLink>}
+        {!compact && (
+          <Button size="sm" variant="outline" onClick={() => onNewEntry(site.name)} className="pressable h-10 gap-1.5 coarse:h-11">
+            <Plus className="size-4 shrink-0 text-primary-ink" aria-hidden />Wpis tutaj
+          </Button>
+        )}
+      </div>}
 
-      <SitePlan site={site} />
+      {!compact && <SitePlan site={site} />}
       {open && (
         <EntryCheckDialog
           site={site}

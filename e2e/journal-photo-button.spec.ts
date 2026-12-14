@@ -35,6 +35,8 @@ test("bez wybranej budowy przycisk „Zdjęcie” otwiera nowy wpis", async ({ p
 
 test("z wybraną budową zdjęcie z aparatu staje się wpisem tej budowy", async ({ page }) => {
   await page.goto("/praca");
+  // Faza 3 planu wyglądu: na telefonie chipy budów są pod „Filtry”.
+  await page.getByTestId("study-journal").getByRole("button", { name: /^Filtry/ }).click();
   await page.getByRole("group", { name: "Budowa" }).getByRole("button", { name: /Lipowa 5/ }).click();
 
   const chooser = page.waitForEvent("filechooser");

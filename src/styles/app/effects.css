@@ -208,7 +208,8 @@ html[data-skin="witraz"] { --sketch-w: 2.6; }
   background: var(--sec-notes);
   transform: scaleX(0);
   transform-origin: left center;
-  animation: section-rule 0.6s var(--ease-out) 0.05s forwards;
+  /* R4 (Faza 5 planu wyglądu): pióro rysuje podkreślenie od lewej raz, przy wejściu do działu — 280 ms. */
+  animation: section-rule 280ms var(--ease-out) 0.05s forwards;
 }
 html[data-view="today"] .section-title::after { background: var(--sec-notes); }
 html[data-view="calendar"] .section-title::after { background: var(--sec-calendar); }

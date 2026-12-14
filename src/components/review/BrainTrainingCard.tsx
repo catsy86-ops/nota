@@ -38,7 +38,8 @@ export function BrainTrainingCard({ onRemind, hasReminder }: { onRemind: (at: nu
               <BellRing className="mr-1.5 size-4" aria-hidden />Przypomnij
             </Button>
           )}
-          <Button size="sm" className="coarse:h-11" onClick={() => window.open(NEUROKLIK_URL, "_blank", "noopener,noreferrer")}>
+          {/* Kontur, nie wypełniony: wypełniony przycisk Dziś należy do karty dnia (Faza 3 planu wyglądu). */}
+          <Button size="sm" variant="outline" className="coarse:h-11" onClick={() => window.open(NEUROKLIK_URL, "_blank", "noopener,noreferrer")}>
             <ExternalLink className="mr-1.5 size-4" aria-hidden />Otwórz trening
           </Button>
       </>} />

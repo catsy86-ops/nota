@@ -202,6 +202,8 @@ export const DZIEN = {
   reviewDay: "kaczy:review.day",
   reviewSnoozeUntil: "kaczy:review.snoozeUntil",
   reviewClosed: "kaczy:review.closed",
+  /** R7 (Faza 5 planu wyglądu): dzień (`YYYY-MM-DD`), w którym podpis dnia na Dziś już się napisał — raz dziennie. */
+  daySigWritten: "kaczy.daySig.written.v1",
 } as const;
 
 /** Dane: kopie, odtwarzanie, migwawki, import, migracje, stare magazyny notatek i obrazów, dziennik bezpieczeństwa. (D6.2) */

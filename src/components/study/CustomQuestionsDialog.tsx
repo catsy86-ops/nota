@@ -1,5 +1,5 @@
 import { readTextFile } from "@/lib/readTextFile";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -55,7 +55,7 @@ function draftError(d: Draft): string | null {
  * Własne pytania do quizu (N5). Formularz jak w quizie: poprawna odpowiedź i trzy
  * błędne, quiz sam miesza kolejność. Pytanie dostaje powtórki SM-2 jak materiał.
  */
-export function CustomQuestionsDialog({ open, onOpenChange, prefill }: { open: boolean; onOpenChange: (open: boolean) => void; /** Szkic z rozwiązanego problemu (§4.2); nowy obiekt = nowe wypełnienie. */ prefill?: CustomPrefill | null }) {
+export function CustomQuestionsDialog({ open, onOpenChange, prefill, extra }: { open: boolean; onOpenChange: (open: boolean) => void; /** Szkic z rozwiązanego problemu (§4.2); nowy obiekt = nowe wypełnienie. */ prefill?: CustomPrefill | null; /** Dodatkowa sekcja na końcu okna — z quizu „Moje tematy” (plan wyglądu, Faza 4). */ extra?: ReactNode }) {
   const custom = useStudySlice((s) => s.custom);
   const questions = custom.filter((e): e is CustomQuestion => e.kind === "question");
   const [draft, setDraft] = useState<Draft>(() => EMPTY(TOPICS[0].id));
@@ -188,6 +188,7 @@ export function CustomQuestionsDialog({ open, onOpenChange, prefill }: { open: b
             </ul>
           )}
         </section>
+        {extra}
       </ResponsiveDialogContent>
     </Dialog>
   );

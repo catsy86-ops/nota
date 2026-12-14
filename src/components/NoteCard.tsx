@@ -164,12 +164,13 @@ export const NoteCard = memo(function NoteCard({ note, index, dragAttributes, dr
         ref={cardRef}
         layout={animateLayout}
         variants={cardVariants}
-        // Wejście osiada z 6 px; kaskada tylko dla pierwszych kart (`cascadeDelay`).
+        // R5 (Faza 5 planu wyglądu): karta kładzie się na kratce — z 8 px wyżej i skali 0,98; sąsiednie przesuwa `layout`.
+        // Kaskada tylko dla pierwszych kart (`cascadeDelay`).
         // Wyjście zależy od intencji (kosz/archiwum) — patrz `cardExit`.
         // Opóźnienie tylko dla wejścia: `layout` ma własny tor, więc rozciąganie kafla
         // w edycji i przesuwanie sąsiadów nie czekają w kolejce.
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
+        initial={{ opacity: 0, y: -8, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
         exit="exit"
         transition={{
           default: { ...tween.enter, delay: cascadeDelay(index, reduce) },

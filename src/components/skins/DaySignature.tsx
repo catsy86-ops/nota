@@ -1,4 +1,7 @@
+import { useEffect, useState } from "react";
 import { getDayOfYear, getDaysInYear, getISOWeek } from "date-fns";
+import { DZIEN } from "@/lib/storage/names";
+import { localDayKey } from "@/lib/dayDone";
 import { useSkin, type Skin } from "@/lib/skins";
 import { dayProgress, moonPhase, moonPath } from "@/lib/daySignature";
 
@@ -9,22 +12,34 @@ import { dayProgress, moonPhase, moonPath } from "@/lib/daySignature";
  */
 export default function DaySignature({ now = new Date() }: { now?: Date }) {
   const skin = useSkin();
+  // R7 (Faza 5 planu wyglądu): data pisze się odręcznie raz dziennie, przy pierwszym otwarciu Dziś. Odczyt przy
+  // montażu, zapis po nim — ponowne wejście tego samego dnia pokazuje gotowy napis.
+  const today = localDayKey(now);
+  const [write] = useState(() => readWritten() !== today);
+  useEffect(() => { if (write) saveWritten(today); }, [write, today]);
   return (
     <div aria-hidden data-day-sig={skin} className="day-sig shrink-0 select-none">
-      {render(skin, now)}
+      {render(skin, now, write)}
     </div>
   );
+}
+
+function readWritten(): string | null {
+  try { return localStorage.getItem(DZIEN.daySigWritten); } catch { return null; }
+}
+function saveWritten(day: string) {
+  try { localStorage.setItem(DZIEN.daySigWritten, day); } catch { /* bez pamięci — napisze się przy następnym wejściu */ }
 }
 
 const weekday = (d: Date) => d.toLocaleDateString("pl-PL", { weekday: "long" });
 const shortDate = (d: Date) => d.toLocaleDateString("pl-PL", { day: "numeric", month: "short" });
 const numDate = (d: Date) => d.toLocaleDateString("pl-PL", { day: "2-digit", month: "2-digit", year: "numeric" });
 
-function render(skin: Skin, now: Date) {
+function render(skin: Skin, now: Date, write: boolean) {
   switch (skin) {
     case "zeszyt":
       // Data dopisana długopisem na marginesie, krzywo i z podkreśleniem.
-      return <span className="day-sig-pen">{shortDate(now)}</span>;
+      return <span className="day-sig-pen" data-write={write || undefined}>{shortDate(now)}</span>;
     case "plan":
       // Tabliczka rysunkowa: cztery pola jak w rogu arkusza.
       return (

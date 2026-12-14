@@ -122,6 +122,7 @@ html[data-motion="reduced"] .now-bar-sheen { display: none; }
    malowanie małego prostokąta, a zawinięty tekst nie da się przekreślić
    transformem pseudoelementu. Przejścia grają tylko przy zmianie —
    zwykły montaż kafli niczego nie animuje. */
+/* R1 (Faza 5 planu wyglądu): ptaszek i przekreślenie od lewej — po 200 ms. */
 .check-tick path {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
@@ -130,9 +131,9 @@ html[data-motion="reduced"] .now-bar-sheen { display: none; }
 .check-tick[data-on="true"] path {
   stroke-dashoffset: 0;
   /* Najpierw wypełnia się kwadrat (150 ms), potem pióro. */
-  transition: stroke-dashoffset var(--dur-base) var(--ease-out) 60ms;
+  transition: stroke-dashoffset 200ms var(--ease-out) 60ms;
 }
-.check-tick-in[data-on="true"] path { animation: check-tick-in var(--dur-base) var(--ease-out) 60ms both; }
+.check-tick-in[data-on="true"] path { animation: check-tick-in 200ms var(--ease-out) 60ms both; }
 @keyframes check-tick-in { from { stroke-dashoffset: 1; } }
 
 .check-strike {
@@ -146,9 +147,9 @@ html[data-motion="reduced"] .now-bar-sheen { display: none; }
 }
 .check-strike[data-on="true"] {
   background-size: 100% 1px;
-  transition: background-size var(--dur-slow) var(--ease-out) 60ms;
+  transition: background-size 200ms var(--ease-out) 60ms;
 }
-.check-strike-in[data-on="true"] { animation: check-strike-in var(--dur-slow) var(--ease-out) 60ms both; }
+.check-strike-in[data-on="true"] { animation: check-strike-in 200ms var(--ease-out) 60ms both; }
 @keyframes check-strike-in { from { background-size: 0% 1px; } }
 /* Tryb wysokiego kontrastu wycina tła — wtedy zwykłe przekreślenie. */
 @media (forced-colors: active) {
@@ -160,10 +161,10 @@ html[data-motion="reduced"] .now-bar-sheen { display: none; }
   to { transform: scaleX(0); }
 }
 
-/* Puls licznika: liczba w plakietce podskakuje, gdy się zmieni (`useBump` —
-   nie przy pierwszym renderze). */
-@keyframes count-bump { 0% { transform: scale(1); } 40% { transform: scale(var(--bump-scale, 1.22)); } 100% { transform: scale(1); } }
-.count-bump { animation: count-bump var(--dur-base) var(--bump-ease, var(--ease-out)); }
+/* R6 (Faza 5 planu wyglądu): nowa liczba w plakietce wjeżdża od dołu, jak przewinięta cyfra licznika — 160 ms,
+   gdy się zmieni (`useBump` — nie przy pierwszym renderze). Dawniej puls skali. */
+@keyframes count-bump { from { transform: translateY(45%); opacity: 0.25; } }
+.count-bump { animation: count-bump 160ms var(--ease-out); }
 
 /* Drgnięcie pola przy błędzie: gra, gdy pole z `shake-invalid` dostaje
    `aria-invalid="true"` (próba zapisu). Czerwona ramka zostaje, ruch nie. */
@@ -192,3 +193,41 @@ html[data-motion="reduced"] .now-bar-sheen { display: none; }
 .today-stagger > :nth-child(5) { animation-delay: 160ms; }
 .today-stagger > :nth-child(n + 6) { animation-delay: 200ms; }
 
+/* ── Ruch „długopis” (plan wyglądu 2026-12-13, Faza 5) ───────────────────────
+   Jeden motyw: pióro rysuje, kreśli i zakreśla. Tylko transform, opacity, stroke-dashoffset (i clip-path podpisu dnia).
+   Kolor pióra: `--pen` — ten sam atrament co podpis dnia (akcent zmieszany z tekstem; w Zeszycie granat).
+   Ograniczony ruch: stan końcowy od razu (reguła `html[data-motion]` w features.css i media niżej).
+   Style zamrożone (W-2: wspierane są Zeszyt, Hydraulika, Plan, Neon) dostają stan końcowy bez animacji. */
+:root { --pen: color-mix(in srgb, var(--accent) 85%, var(--foreground)); }
+
+/* R2: odpowiedź w quizie. Dobra — kafel lekko się unosi; zła — dwa drgnięcia po 4 px. 240 ms. */
+@keyframes quiz-ok { 50% { scale: 1.02; } }
+@keyframes quiz-bad { 20%, 60% { translate: -4px 0; } 40%, 80% { translate: 4px 0; } }
+.quiz-ok { animation: quiz-ok 240ms var(--ease-out); }
+.quiz-bad { animation: quiz-bad 240ms var(--ease-std); }
+
+/* Kreska rysowana piórem: ścieżka z `pathLength="1"`; opóźnienie z `--pen-delay`. R1 (ptaszek) i R3 (zakreślenie). */
+@keyframes pen-draw { from { stroke-dashoffset: 1; } }
+.pen-draw { stroke-dasharray: 1; animation: pen-draw var(--pen-dur, 200ms) var(--ease-out) var(--pen-delay, 0ms) both; }
+
+/* R3: wynik liczy w górę (400 ms), potem pióro go zakreśla (300 ms) — razem 700 ms. Cyfry w DOM są od razu końcowe
+   (czytnik ekranu, testy, kopiowanie); widać licznik z pseudoelementu, liczony przez zarejestrowaną `--count`. */
+@property --count { syntax: "<integer>"; inherits: false; initial-value: 0; }
+@keyframes count-up { from { --count: 0; } }
+.count-up { position: relative; -webkit-text-fill-color: transparent; animation: count-up 400ms var(--ease-out); counter-reset: n var(--count); }
+.count-up::after { content: counter(n); position: absolute; inset: 0; -webkit-text-fill-color: currentcolor; text-align: inherit; }
+@media (forced-colors: active) {
+  .count-up { -webkit-text-fill-color: currentcolor; }
+  .count-up::after { content: none; }
+}
+
+/* R7: podpis dnia „14 paź” pisze się od lewej raz dziennie, przy pierwszym otwarciu Dziś (`data-write`). 700 ms. */
+@keyframes day-sig-write { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.day-sig-pen[data-write] { animation: day-sig-write 700ms var(--ease-out) 120ms both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .quiz-ok, .quiz-bad, .pen-draw, .count-up, .day-sig-pen[data-write] { animation: none; }
+}
+html:not([data-skin="zeszyt"], [data-skin="hydraulika"], [data-skin="plan"], [data-skin="neon"]) :is(.quiz-ok, .quiz-bad, .pen-draw, .count-up, .day-sig-pen[data-write]) {
+  animation: none;
+}
