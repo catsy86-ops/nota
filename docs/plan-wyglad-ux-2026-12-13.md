@@ -1,6 +1,6 @@
 # Plan wyglądu i UX 2026-12-13 — „Zeszyt, który się czyta”
 
-**Status:** decyzje DW-1…DW-6 podjęte 2026-12-14 (wszystkie wg rekomendacji, §3). Faza 0 zrobiona 2026-12-14 (wynik w §6 i w `docs/opis/jakosc.md`); dalej Faza 1.
+**Status:** decyzje DW-1…DW-6 podjęte 2026-12-14 (wszystkie wg rekomendacji, §3). Faza 0 (`8930d0bb`) i Faza 1 (`aacd3cd1`) zrobione 2026-12-14, lokalnie; dalej Faza 2. U2 okazało się paskiem przewijanym bez sygnału i uciętym tytułem miesiąca, nie elementem poza krawędzią (opis w `docs/opis/wyglad.md`).
 
 ## 1. Skąd plan i dokąd prowadzi
 
