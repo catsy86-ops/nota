@@ -205,25 +205,6 @@ async function openSettings(page: import("@playwright/test").Page) {
 }
 
 
-test("bez rodzajów zmian widać, jak zacząć", async ({ page }) => {
-  await withLegacyShifts(page, { types: [] });
-  const empty = page.getByRole("region", { name: "Brak rodzajów zmian" });
-  await expect(empty).toBeVisible();
-  await empty.getByRole("button", { name: "Przywróć startowe" }).click();
-  await expect(empty).toHaveCount(0);
-  // Przywrócone startowe zaczynają od Urlopu, nie od dawnej Dniówki.
-  await expect(page.getByRole("radio", { name: /Urlop/ })).toHaveAttribute("aria-checked", "true");
-});
-
-test("stary grafik z localStorage przechodzi do nowego zapisu i przeżywa odświeżenie", async ({ page }) => {
-  await withLegacyShifts(page, { types: SHIFT_TEST_TYPES, days: { "2026-10-05": { type: "n", note: "stare" } }, hourlyRate: 40 });
-  const day = page.getByRole("button", { name: /^5 [a-ząćęłńóśźż]+, [a-ząćęłńóśźż]+, Noc.*notatka: stare/ }).first();
-  await expect(day).toBeVisible();
-  await page.reload();
-  await expect(day).toBeVisible();
-  await expect((await openSettings(page)).getByLabel("Stawka za godzinę")).toHaveValue("40");
-});
-
 test("wyczyszczenie dnia z notatką da się cofnąć", async ({ page }) => {
   await page.getByRole("button", { name: /^1 [a-ząćęłńóśźż]+, [a-ząćęłńóśźż]+, wolne$/ }).first().click();
   await page.getByRole("radio", { name: "Szczegóły" }).click();

@@ -101,8 +101,10 @@ test("praca: „Przed wejściem” i karta budowy mają cele dotyku ≥ 44 px @m
 
   await page.getByTestId("study-journal").getByRole("button", { name: "Lipowa 5: karta budowy" }).click();
   const card = page.getByTestId("site-card");
-  // Okno otwiera się z lekkim powiększeniem — mierzymy po animacji, nie w jej trakcie.
-  await card.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
+  // Okno otwiera się z lekkim powiększeniem — mierzymy po animacji, nie w jej trakcie. Bez animacji przewijania
+  // (`scroll-fade-x` paska segmentów): jej `finished` nie spełnia się nigdy.
+  await card.evaluate((el) => Promise.all(el.getAnimations({ subtree: true })
+    .filter((a) => a.timeline instanceof DocumentTimeline).map((a) => a.finished)));
   await expectTarget(card.getByRole("button", { name: "Wpis tutaj" }));
   for (const name of [/^Etapy:/, /^Braki:/, /^Do zamówienia:/, "Wpisz godziny"]) {
     await expectTarget(card.getByRole("button", { name }));
