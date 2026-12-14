@@ -139,7 +139,7 @@ export default function ReviewWalkthrough({ queue, onArchive, onTrash, onFinish,
               <Button variant="outline" onClick={trash} className="coarse:h-11"><Trash className="size-4 mr-1.5" />Do kosza <kbd className="ml-1.5 font-mono text-2xs opacity-60">D</kbd></Button>
               <Button variant="ghost" onClick={skip} className="coarse:h-11">Dalej<ArrowRight className="size-4 ml-1.5" /></Button>
             </div>
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
+            <div className="flex items-center justify-between ui-meta">
               <Button type="button" onClick={back} disabled={index === 0} variant="ghost" size="sm" className="h-8 gap-1 px-2 text-xs text-muted-foreground coarse:min-h-11 [&_svg]:size-3.5">
                 <ArrowLeft className="size-3.5" />Wstecz
               </Button>

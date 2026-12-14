@@ -1,4 +1,6 @@
-import { memo, useDeferredValue, useEffect, useMemo, useState, type RefObject } from "react";
+import { memo, useDeferredValue, useEffect, useId, useMemo, useState, type RefObject } from "react";
+import { Info, Type } from "lucide-react";
+import { IconButton } from "@/components/ui/icon-button";
 import { cn } from "@/lib/utils";
 import { isTextControlFocused, type TextControl } from "@/lib/textControl";
 import { statsLabel } from "@/lib/textStats";
@@ -40,3 +42,32 @@ export const EditorStats = memo(function EditorStats({
 
   return <span data-testid="editor-stats" className={cn("truncate", className)}>{label}</span>;
 });
+
+/**
+ * Wiersz licznika pod edytorem. Na komputerze widoczny zawsze, z ikoną „T”. Na telefonie (poniżej `sm`) to tylko
+ * przycisk „i”, a liczby pokazują się po stuknięciu: pod edytorem w ręku liczy się miejsce, a licznik jest rzadko
+ * potrzebny (plan wyglądu 2026-12-13, Faza 2). Przełącznik w CSS (`max-sm:`), bez nasłuchu szerokości ekranu.
+ */
+export function EditorStatsLine({
+  textareaRef,
+  value,
+  className,
+}: {
+  textareaRef: RefObject<TextControl | null>;
+  value: string;
+  className?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <span className={cn("flex min-w-0 items-center gap-1 text-2xs text-muted-foreground", className)}>
+      <IconButton size="sm" className="sm:hidden" aria-label="Licznik słów" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)}>
+        <Info className="size-4" aria-hidden />
+      </IconButton>
+      <span id={id} className={cn("flex min-w-0 items-center gap-1 whitespace-nowrap", !open && "max-sm:hidden")}>
+        <Type className="size-3.5 shrink-0 max-sm:hidden" aria-hidden />
+        <EditorStats textareaRef={textareaRef} value={value} />
+      </span>
+    </span>
+  );
+}

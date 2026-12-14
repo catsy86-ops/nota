@@ -9,7 +9,9 @@ test("telefon: Dziś ma ciaśniejsze odstępy między kartami (16 px) @mobile", 
   await page.goto("/dzis");
   const main = page.locator("main").first();
   await expect(main).toBeVisible();
-  await expect(main).toHaveCSS("row-gap", "16px");
+  // `gap-4` = 1rem: 16 px przy 100 %, a na dotyku domyślnie 112,5 % (DW-6) — liczymy od rozmiaru korzenia.
+  const rem = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
+  await expect(main).toHaveCSS("row-gap", `${rem}px`);
 });
 
 test("komputer: Dziś zachowuje odstępy 40 px", async ({ page }, testInfo) => {

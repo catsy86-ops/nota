@@ -3,7 +3,11 @@ import { test, expect } from "@playwright/test";
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("kaczy.tour.seen.v1", "1"));
+  await page.addInitScript(() => {
+    localStorage.setItem("kaczy.tour.seen.v1", "1");
+    // Skala tekstu 100 %: test sprawdza sam mnożnik trybu budowy (18 px), a dotyk ma domyślnie 112,5 % (DW-6).
+    localStorage.setItem("kaczy.textSize.v1", "1");
+  });
   await page.goto("/");
 });
 

@@ -361,7 +361,7 @@ function NavItem({ active, current = active, label, onClick, children, badge, bu
         aria-current={current ? "page" : undefined}
         {...buttonProps}
         className={cn(
-          "pressable relative w-full flex flex-col items-center justify-center gap-1 py-2 rounded-card text-xs font-display outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+          "pressable relative w-full flex flex-col items-center justify-center gap-1 py-2 rounded-card text-[length:min(0.75rem,3.75vw)] font-display outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
           // Aktywna: kolor marki, pogrubiony podpis i grubsza kreska ikony — rozpoznawalna też bez koloru.
           active ? "text-primary-ink font-bold [&_svg]:stroke-[2.5]" : "text-muted-foreground font-medium hover:text-foreground"
         )}
@@ -384,6 +384,8 @@ function NavItem({ active, current = active, label, onClick, children, badge, bu
           </>
         )}
         <span className="relative z-raised">{children}</span>
+        {/* Podpis rośnie z „Rozmiarem tekstu” (13,5 px przy domyślnych 112,5 % na telefonie), ale nie ponad 3,75 % szerokości
+            ekranu: przy 320 px to 12 px i pięć kolumn się mieści (plan wyglądu, Faza 2 — 12 px tylko obok ikony). */}
         <span className="relative z-raised whitespace-nowrap leading-none tracking-tight">{label}</span>
         {!!badge && (
           <span key={bump} className={cn("absolute top-0.5 right-1/4 min-w-4 h-4 px-1 rounded-full bg-primary text-primary-foreground text-2xs font-semibold flex items-center justify-center z-raised", bump > 0 && "count-bump")}>

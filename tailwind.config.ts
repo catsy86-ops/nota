@@ -115,8 +115,9 @@ export default {
         },
       },
       fontSize: {
-        // Najmniejszy stopień w skali — tylko badge i liczniki. Niżej nie schodzimy.
-        "2xs": ["0.6875rem", { lineHeight: "1rem" }],
+        // Najmniejszy stopień w skali — tylko badge i liczniki. Niżej nie schodzimy. 11 px, na telefonie 12 px
+        // (`--text-2xs` w `text-size.css`): przy domyślnych 112,5 % na dotyku daje 13,5 px (plan wyglądu, Faza 2).
+        "2xs": ["var(--text-2xs, 0.6875rem)", { lineHeight: "1rem" }],
         // Tekst interfejsu z `--text-ui` (W2.1, WZ-1): 14 px, na telefonie 15 px (`text-size.css`).
         sm: ["var(--text-ui, 0.875rem)", { lineHeight: "var(--text-ui-lh, 1.25rem)" }],
       },

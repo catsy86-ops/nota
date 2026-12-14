@@ -73,6 +73,8 @@ test("na 390 px wszystkie pięć segmentów mieści się bez przewijania paska; 
   // Kontrast mierzony po wejściu karty: w trakcie animacji tekst ma częściowe krycie, a WebKit (iPhone) kończy ją
   // wolniej — axe widział wtedy wyblakłe kolory (np. 2,1:1), których w spoczynku nie ma. Tylko animacje czasowe:
   // maska `scroll-fade-x` paska segmentów idzie za przewijaniem i jest „running” zawsze.
+  // Dwie klatki: animacja wejścia musi już istnieć, zanim zapytamy, czy się skończyła.
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   await page.waitForFunction(() => document.getAnimations().every((a) => !(a.timeline instanceof DocumentTimeline) || a.playState !== "running"));
   const result = await new AxeBuilder({ page }).include('[data-testid="site-card"]').withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);

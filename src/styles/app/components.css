@@ -206,6 +206,12 @@ html[data-skin="zeszyt"][data-season] .paper-grid::after {
   .ui-label {
     @apply text-sm font-medium;
   }
+  /* Podtytuł pod nagłówkiem karty (`SectionCard`): stopień pod tekstem interfejsu (13 px, na telefonie 14 px), żeby
+     tytuł i podtytuł różniły się rozmiarem, nie samą grubością (plan wyglądu 2026-12-13, Faza 2). */
+  .ui-subtitle {
+    font-size: calc(var(--text-ui) - 0.0625rem); line-height: 1.125rem;
+    @apply text-muted-foreground;
+  }
   /* Data, licznik, jednostka — zerkane, więc 12 px i cyfry tabelaryczne. */
   .ui-meta {
     @apply text-xs tabular-nums text-muted-foreground;
@@ -218,13 +224,15 @@ html[data-skin="zeszyt"][data-season] .paper-grid::after {
     @apply font-display text-foreground;
   }
   /* Tytuł sekcji w widoku (h2 pod h1 główki), gdy nie jest kartą `SectionCard`. */
+  /* Faza 2 planu wyglądu: 19 px (było 17) — stopień nad nagłówkiem karty. */
   .title-section {
-    font-size: 1.0625rem; line-height: 1.5rem; font-weight: 650;
+    font-size: 1.1875rem; line-height: 1.625rem; font-weight: 650;
     @apply font-display text-foreground;
   }
-  /* Nagłówek karty (`SectionCard`): stopień nad tekstem interfejsu, nie ten sam rozmiar co on. */
+  /* Nagłówek karty (`SectionCard`): dwa stopnie nad tekstem interfejsu (16 px, na telefonie 17 px; Faza 2 planu
+     wyglądu — było +1 px i nagłówek ginął wśród treści). */
   .title-card {
-    font-size: calc(var(--text-ui) + 0.0625rem); line-height: 1.25rem; font-weight: 600;
+    font-size: calc(var(--text-ui) + 0.125rem); line-height: 1.375rem; font-weight: 600;
     @apply flex items-center gap-2 font-display text-foreground;
   }
   /* W2.4: role tytułów stoją też na `div`/`span`, więc równe łamanie dostają z roli, nie tylko z h1–h3. */

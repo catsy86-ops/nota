@@ -31,8 +31,9 @@ const Toaster = ({ ...props }: ToasterProps) => {
           content: "min-w-0! flex-[1_1_12rem]!",
           description: "text-muted-foreground!",
           // `!`: domyślne style Sonnera (czarny przycisk) są poza warstwami CSS. Na dotyku cel 44 px jak reszta aplikacji.
-          actionButton: "bg-primary! text-primary-foreground! font-medium! rounded-control! pressable coarse:min-h-11!",
-          cancelButton: "bg-muted! text-muted-foreground! coarse:min-h-11!",
+          // `text-xs!`: Sonner daje przyciskom 12 px w pikselach, które nie rosną z „Rozmiarem tekstu”.
+          actionButton: "bg-primary! text-primary-foreground! text-xs! font-medium! rounded-control! pressable coarse:min-h-11!",
+          cancelButton: "bg-muted! text-muted-foreground! text-xs! coarse:min-h-11!",
         },
       }}
       {...props}

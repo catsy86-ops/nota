@@ -17,6 +17,8 @@ async function openOnly(page: Page, notes: unknown[], requested: string[] = []) 
     localStorage.setItem("kaczy-notes-data", JSON.stringify(n));
   }, notes);
   await page.goto("/");
+  // Skróty działają dopiero przy wyrenderowanej siatce — bez tego Home trafiał w pustą stronę.
+  await expect(page.getByRole("article").first()).toBeVisible();
   await page.locator("body").click({ position: { x: 5, y: 5 } });
   await page.keyboard.press("Home");
   await page.keyboard.press(" ");

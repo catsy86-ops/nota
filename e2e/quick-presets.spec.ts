@@ -9,6 +9,10 @@ test.beforeEach(async ({ page }) => {
 
 test("telefon: przytrzymanie „Tryb ciemny” w Więcej → zestaw Noc, Cofnij @mobile", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  // 100 %: przy domyślnych 112,5 % na dotyku (DW-6) WebKit z Playwrighta na Windows zawiesza się w odsłonięciu motywu
+  // (View Transition) nad otwartym „Więcej” — styl już zmieniony, strona przestaje odpowiadać. Do sprawdzenia na
+  // prawdziwym iPhonie (plan wyglądu 2026-12-13, Faza 8); inne testy motywu na iphone-14 przy 112,5 % przechodzą.
+  await page.addInitScript(() => localStorage.setItem("kaczy.textSize.v1", "1"));
   await page.goto("/");
   await page.getByRole("button", { name: /^Więcej(: .+)?$/ }).click();
   const tile = page.getByRole("button", { name: "Tryb ciemny" });

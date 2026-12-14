@@ -26,7 +26,7 @@ export function TodayInvoiceDue() {
     <section aria-label="Do wystawienia" className={cn(cardVariant(), "p-4")} data-testid="today-invoice-due">
       <h2 className="mb-2 flex items-center gap-1.5 font-display text-base">
         <FileText className="size-4 text-primary-ink" aria-hidden />Do wystawienia
-        <span className="text-xs font-normal text-muted-foreground">{due.length} {pluralPl(due.length, ["zlecenie", "zlecenia", "zleceń"])} bez faktury</span>
+        <span className="ui-meta font-normal">{due.length} {pluralPl(due.length, ["zlecenie", "zlecenia", "zleceń"])} bez faktury</span>
       </h2>
       <ul className="space-y-1.5">
         {due.map(({ siteId }) => {

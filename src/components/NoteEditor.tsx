@@ -1,5 +1,5 @@
 import { RecoveredBanner } from "@/components/vault/RecoveredBanner";
-import { Bell, Eye, EyeOff, Expand, History, ListChecks, Minimize2, Redo2, Scissors, Type, Undo2, X } from "lucide-react";
+import { Bell, Eye, EyeOff, Expand, History, ListChecks, Minimize2, Redo2, Scissors, Undo2, X } from "lucide-react";
 import type { Note } from "@/hooks/useNotes";
 import type { NoteEditSession } from "@/hooks/useNoteEditSession";
 import { cn } from "@/lib/utils";
@@ -8,7 +8,7 @@ import { TitleField } from "./TitleField";
 import { MarkdownRenderer, FormatToolbar } from "./MarkdownRenderer";
 import { AttachmentsPanel } from "./AttachmentsPanel";
 import { ChecklistConvertButtons, ChecklistEditor } from "./ChecklistEditor";
-import { EditorStats } from "./EditorStats";
+import { EditorStatsLine } from "./EditorStats";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
@@ -310,10 +310,7 @@ export function NoteEditor({
       {!note.locked && <AttachmentsPanel attachments={note.attachments ?? []} onChange={(attachments) => onUpdate?.(note.id, { attachments })} showAddButton />}
 
       <div className="flex items-center justify-between">
-        <span className="text-2xs text-muted-foreground flex items-center gap-1 whitespace-nowrap min-w-0 truncate">
-          <Type className="size-3.5 shrink-0" />
-          <EditorStats textareaRef={textareaRef} value={editContent} />
-        </span>
+        <EditorStatsLine textareaRef={textareaRef} value={editContent} />
         <Button variant="ghost" size="sm" onClick={handleSave} className="h-8 text-primary-ink hover:bg-primary/10 hover:text-primary-ink coarse:h-11">Zapisz</Button>
       </div>
     </div>

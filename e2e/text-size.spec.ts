@@ -49,3 +49,23 @@ test("mniejszy rozmiar zmniejsza korzeń do 90 %", async ({ page }) => {
   const size = await page.evaluate(() => getComputedStyle(document.documentElement).fontSize);
   expect(parseFloat(size)).toBeCloseTo(16 * 0.9, 1);
 });
+
+// DW-6 (plan wyglądu 2026-12-13): ekran dotykowy bez zapisu startuje od 112,5 %; ręczny wybór zostaje.
+test.describe("ekran dotykowy", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  test("bez zapisu domyślny jest „Większy” (112,5 %) i nic nie trafia do zapisu", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("kaczy.tour.seen.v1", "1"));
+    await page.goto("/");
+    const root = page.locator("html");
+    await expect(root).toHaveAttribute("data-text-size", "2");
+    expect(parseFloat(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize))).toBeCloseTo(16 * 1.125, 1);
+    expect(await page.evaluate(() => localStorage.getItem("kaczy.textSize.v1"))).toBeNull();
+  });
+
+  test("ręcznie zapisane 100 % zostaje na telefonie", async ({ page }) => {
+    await withStep(page, 1);
+    await page.goto("/");
+    await expect(page.locator("html")).toHaveAttribute("data-text-size", "1");
+  });
+});

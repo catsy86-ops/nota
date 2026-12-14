@@ -82,7 +82,7 @@ function AppHeaderImpl({
     >
       {/* Stała wysokość: bez kontrolek widoku (kalendarz, grafik) nagłówek nie skacze przy przejściu. */}
       <div className="max-w-[calc(var(--page-wide)+3rem)] mx-auto px-4 sm:px-6 py-3 min-h-16.5 sm:min-h-17.5 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2">
           <Tooltip>
             <TooltipTrigger asChild>
               <IconButton
@@ -146,7 +146,7 @@ function AppHeaderImpl({
           </button>
         )}
 
-        <div className="flex items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1">
           {/* Szukanie na telefonie w grupie ikon po prawej, nie samotnie na środku paska. */}
           {!viewSearches && onOpenPalette && (
             <IconButton asChild className="sm:hidden">

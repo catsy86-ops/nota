@@ -57,7 +57,7 @@ export function TodayDueList({ notes, onOpen, onOpenReminders, onUpdate }: { not
       }>
 
       {total === 0 ? (
-        <p className="text-sm text-muted-foreground">
+        <p className="ui-hint">
           Nic nie czeka na dziś.
           {next && (
             <>
@@ -92,7 +92,7 @@ export function TodayDueList({ notes, onOpen, onOpenReminders, onUpdate }: { not
                         {n.locked && <Lock className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />}
                         <span className="truncate">{noteListTitle(n)}</span>
                       </span>
-                      <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
+                      <span className="shrink-0 font-mono ui-meta">
                         {n.reminder !== null ? formatReminderShort(n.reminder) : ""}
                       </span>
                     </button>

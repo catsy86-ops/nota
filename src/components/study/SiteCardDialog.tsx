@@ -323,10 +323,10 @@ export function SiteCardDialog({
 
             <Tabs value={section} onValueChange={(v) => isCardSection(v) && pickSection(v)}>
               {/* forceMount + Activity: panele zostają w drzewie (rozwinięte sekcje i wpisany tekst przeżywają zmianę segmentu), a ukryte renderują się z niskim priorytetem i bez efektów — karta otwiera się szybciej. */}
-              <div className="sticky top-0 z-raised border-b border-border bg-background px-5 pb-2 pt-3" data-testid="site-sections">
+              <div className="sticky top-0 z-raised border-b border-border bg-background px-3 pb-2 pt-3 sm:px-5" data-testid="site-sections">
                 <TabsList aria-label="Sekcje karty budowy" className="h-auto w-full justify-start overflow-x-auto scroll-fade-x scrollbar-none">
                   {sections.map((sec) => (
-                    <TabsTrigger key={sec} value={sec} className="min-w-fit flex-1 px-1.5 coarse:min-h-11">{SECTION_LABEL[sec]}</TabsTrigger>
+                    <TabsTrigger key={sec} value={sec} className="min-w-fit flex-1 px-1 sm:px-1.5 coarse:min-h-11">{SECTION_LABEL[sec]}</TabsTrigger>
                   ))}
                 </TabsList>
               </div>

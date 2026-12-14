@@ -149,6 +149,21 @@ test("licznik pokazuje słowa, znaki, czas czytania i liczby zaznaczenia", async
   await expect(stats).toHaveText("Zaznaczono 3 słowa · 11 znaków");
 });
 
+// Plan wyglądu 2026-12-13, Faza 2: na telefonie licznik jest schowany za przyciskiem „i”.
+test("na telefonie licznik pokazuje się dopiero po stuknięciu w „Licznik słów”", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Nowa notatka" }).click();
+  const body = editorBody(page);
+  await body.click();
+  await body.pressSequentially("ala ma kota");
+  const stats = page.getByTestId("editor-stats");
+  await expect(stats).toBeHidden();
+  const toggle = page.getByRole("button", { name: "Licznik słów" });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(stats).toHaveText("3 słowa · 11 znaków · ~1 min czytania");
+});
+
 test("w edytorze notatki: Ctrl+B, [[ + Enter i Ctrl+Enter zapisu", async ({ page }) => {
   const stamp = Date.now();
   const target = `Zakupy ${stamp}`;

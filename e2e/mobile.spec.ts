@@ -236,6 +236,7 @@ test("dolny pasek: podpisy 12 px mieszczą się w kolumnach także na 320 px (2.
       const b = el.getBoundingClientRect(), l = label.getBoundingClientRect();
       return { fontSize: getComputedStyle(label).fontSize, overflow: l.left < b.left - 0.5 || l.right > b.right + 0.5 };
     });
+    // 12 px przy 320 px: podpis ma `min(0.75rem, 3.75vw)` (plan wyglądu, Faza 2).
     expect(fontSize, name).toBe("12px");
     expect(overflow, `${name} wystaje poza kolumnę`).toBe(false);
   }

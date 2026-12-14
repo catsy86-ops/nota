@@ -199,6 +199,7 @@ Jeden motyw, siedem chwil. Każda chwila ma krótki czas, rusza tylko `transform
 - Skille `refactoring-ui` i `ux-heuristics` na zrzutach po Fazach 1–7. Poprawki tylko z listy przeglądu.
 - `design:accessibility-review` i pełne `e2e/a11y/`.
 - Nowa grupa w liście Fali 1 (artefakt `5BHyLtH3HDBwCTt9UAa9Q5`): czytelność w słońcu po Fazie 2, Grafik i Dziennik w rękawicach, quiz w ręku, płynność R1–R7.
+- Z Fazy 2: na iPhonie przy 112,5 % przytrzymać „Tryb ciemny” w „Więcej” i wybrać zestaw „Noc”. WebKit z Playwrighta na Windows zawiesza się wtedy w odsłonięciu motywu; sprawdzić, czy Safari też.
 
 ## 5. Kolejność i rozmiar
 

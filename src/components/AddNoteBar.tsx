@@ -42,7 +42,7 @@ import { pluralPl } from "@/lib/plural";
 import { parsePastedUrl } from "@/lib/urlTitle";
 import { linkOverSelection } from "@/lib/clipboardPaste";
 import { handleEditorKey } from "@/lib/editorKeysDom";
-import { EditorStats } from "./EditorStats";
+import { EditorStatsLine } from "./EditorStats";
 import { ComposerChipsRow, ComposerImages, ComposerLabelPicker, ComposerParentPicker } from "./composer/ComposerPickers";
 import { haptic } from "@/lib/haptics";
 import { pulseSkinSignal } from "@/lib/skinSignal";
@@ -636,7 +636,7 @@ export const AddNoteBar = forwardRef<{ expand: (action?: ComposerAction, prefill
                 className="w-full max-sm:min-h-[35dvh] bg-transparent text-sm max-sm:text-base text-foreground placeholder:text-muted-foreground outline-hidden resize-none" />
               {wiki.popup()}{slash.popup()}
             </div>
-            {content.length > 0 && <EditorStats textareaRef={textareaRef} value={content} className="block text-2xs text-muted-foreground" />}
+            {content.length > 0 && <EditorStatsLine textareaRef={textareaRef} value={content} />}
 
             {/* `#etykieta`, daty i `@folder` nie działają w notatce prywatnej — chipy obiecywałyby coś, czego zapis nie zrobi. */}
             {!isPrivate && <CaptureChips tokens={capture} ignored={ignored} onToggle={toggleIgnored} />}

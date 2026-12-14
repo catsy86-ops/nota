@@ -2,8 +2,8 @@ import { Button } from "@/components/ui/button";
 import {
   TEXT_SIZE_LABELS,
   TEXT_SIZE_STEPS,
-  DEFAULT_TEXT_SIZE_STEP,
   changeTextSize,
+  deviceTextSizeStep,
   resetTextSize,
   useTextSizeStep,
 } from "@/lib/textSize";
@@ -16,7 +16,7 @@ export function TextSizeControl() {
   const step = useTextSizeStep();
   const atMin = step === 0;
   const atMax = step === TEXT_SIZE_STEPS.length - 1;
-  const isDefault = step === DEFAULT_TEXT_SIZE_STEP;
+  const isDefault = step === deviceTextSizeStep();
 
   return (
     <div className="space-y-3">
@@ -29,7 +29,7 @@ export function TextSizeControl() {
         </Button>
         <p className="min-w-0 flex-1 text-sm" aria-live="polite">
           <span className="font-medium text-foreground">{TEXT_SIZE_LABELS[step]}</span>
-          <span className="ml-2 tabular-nums text-muted-foreground">{TEXT_SIZE_STEPS[step]}%</span>
+          <span className="ml-2 tabular-nums text-muted-foreground">{TEXT_SIZE_STEPS[step]}%{isDefault && " · domyślny"}</span>
         </p>
         <Button type="button" variant="ghost" size="sm" disabled={isDefault} onClick={resetTextSize} className="coarse:h-11">
           Przywróć

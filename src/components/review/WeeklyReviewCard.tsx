@@ -77,7 +77,7 @@ function FolderMenu({ note, folders, onMove }: { note: Note; folders: Folder[]; 
       </PopoverTrigger>
       <PopoverContent align="end" className="w-56 p-2 max-h-72 overflow-y-auto">
         <p className="ui-hint font-semibold px-2 pb-1">Przenieś do folderu</p>
-        {rows.length === 0 && <p className="px-2 py-1.5 text-sm text-muted-foreground">Nie masz jeszcze folderów.</p>}
+        {rows.length === 0 && <p className="ui-hint px-2 py-1.5">Nie masz jeszcze folderów.</p>}
         {rows.map(({ folder, depth }) => (
           <button
             key={folder.id}
@@ -112,8 +112,8 @@ function CategoryBlock({ cat, a }: { cat: ReviewCategory; a: WeeklyReviewActions
         {cat.examples.map((n) => (
           <li key={n.id} className="flex items-center gap-2 py-1.5" data-review-note={n.id}>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{noteName(n)}</p>
-              <p className="truncate text-xs text-muted-foreground">{detail(cat.key, n)}</p>
+              <p className="truncate ui-label">{noteName(n)}</p>
+              <p className="truncate ui-meta">{detail(cat.key, n)}</p>
             </div>
             <div className="flex items-center shrink-0">
               <Button type="button" aria-label="Otwórz" title="Otwórz" variant="ghost" size="icon-sm" className={rowBtn} onClick={() => a.onOpen(n.id)}>

@@ -525,6 +525,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Przejście motywu z zabezpieczeniem przed zawieszeniem (2026-12-12)
 - Style wspierane: drugi schemat w zrzutach (W-2, 2026-12-12)
 - Błędy układu na telefonie (plan wyglądu i UX, Faza 1, 2026-12-14)
+- Czytelność i rozmiar tekstu (plan wyglądu i UX, Faza 2, 2026-12-14)
 
 ### Wspólne — [`docs/opis/wspolne.md`](docs/opis/wspolne.md)
 
