@@ -1,6 +1,6 @@
 # Plan wyglądu i UX 2026-12-13 — „Zeszyt, który się czyta”
 
-**Status:** plan, realizacja nie zaczęta. Najpierw decyzje DW-1…DW-6 (§3), potem fazy po kolei (§4).
+**Status:** decyzje DW-1…DW-6 podjęte 2026-12-14 (wszystkie wg rekomendacji, §3). Faza 0 zrobiona 2026-12-14 (wynik w §6 i w `docs/opis/jakosc.md`); dalej Faza 1.
 
 ## 1. Skąd plan i dokąd prowadzi
 
@@ -42,7 +42,9 @@ Waga: **K** (krytyczne: psuje układ albo chowa główną treść), **W** (ważn
 
 ## 3. Decyzje właściciela
 
-| # | Pytanie | Rekomendacja |
+Wszystkie decyzje podjęte 2026-12-14 zgodnie z rekomendacją.
+
+| # | Pytanie | Decyzja |
 |---|---|---|
 | DW-1 | Dopracować Zeszyt czy zrobić nowy wygląd od zera? | **Dopracować.** Tożsamość działa, a błędy dotyczą układu. Nowy wygląd wymagałby przeróbki 4 wspieranych stylów i ok. 330 wzorców @visual bez zysku dla czytelności. |
 | DW-2 | Pieczątki w rogu (U11): usunąć czy dać im treść? | **Dać treść albo usunąć.** Treść, która coś mówi: „ZAPISANO 14:02 · 3 NOTATKI” (stan zapisu i liczba). Jeśli to za dużo — usunąć. |
@@ -208,9 +210,9 @@ Fazy 1 i 4 nie zależą od decyzji poza DW-1 i DW-5, więc mogą ruszyć pierwsz
 
 | Miara | Dziś | Cel |
 |---|---|---|
-| Początek głównej treści przy 390 × 844 (Grafik, Kalendarz, Dziennik, Dziś) | Grafik ok. 870 px, Kalendarz ok. 600 px | ≤ 420 px |
-| Wypełnione przyciski w widocznym obszarze | do 4 (Dziennik) | 1 |
-| Elementy poza krawędzią przy 360 px | co najmniej 2 (Grafik) | 0 |
+| Początek głównej treści przy 390 × 844 (Grafik, Kalendarz, Dziennik, Dziś) | Faza 0: 927 / 571 / 1149 / 225 px | ≤ 420 px |
+| Wypełnione przyciski w widocznym obszarze | Faza 0: 2 / 1 / 5 / 2 | 1 |
+| Elementy poza krawędzią przy 360 px | Faza 0: 0 („U ✎” i „Tydzień” leżą w pasku przewijanym bez sygnału — U5/U6) | 0 |
 | Najmniejszy tekst na telefonie przy domyślnym rozmiarze | 11 px | 12 px przy ikonie, 13 px poza tym |
 | axe WCAG 2.2 AA | 0 | 0 |
 | Wejściowy JS / precache | 509,5 KB / 5051 KiB | bez wzrostu |

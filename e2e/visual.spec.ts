@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { seedNotes, openJournalTool } from "./helpers";
+import { seedNotes, openJournalTool, openLearn, importQuizQuestions } from "./helpers";
 import { SKINS } from "../src/lib/skinList";
 import { SHIFT_TEST_PATTERNS, SHIFT_TEST_TYPES, withLegacyShifts } from "./helpers/shiftSeed";
 
@@ -345,6 +345,51 @@ for (const size of SIZES) {
         await expect(page.getByTestId("plan-canvas")).toHaveAttribute("data-tx", /\d/);
         await settle(page);
         await shoot(page, `plany-edytor-${size.name}-${tag}.png`);
+      });
+
+      // Plan wyglądu i UX 2026-12-13, Faza 0.1: quiz przed przebudową na trzy ekrany (Faza 4) — start, runda przed
+      // i po odpowiedzi, wynik. `Math.random` z ziarnem: kolejność pytań i odpowiedzi jest losowa.
+      test(`quiz — ${tag} @visual`, async ({ page }) => {
+        await page.addInitScript(() => {
+          let s = 20261213;
+          Math.random = () => {
+            s = (s + 0x6d2b79f5) | 0;
+            let t = Math.imul(s ^ (s >>> 15), 1 | s);
+            t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+          };
+        });
+        await prepare(page, look.skin, look.theme);
+        await page.addInitScript(() => localStorage.setItem("kaczy.tour.seen.v1", "1"));
+        await page.goto("/praca");
+        await openLearn(page, "Quiz");
+        await importQuizQuestions(page);
+        const quiz = page.getByRole("region", { name: "Quiz" });
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await settle(page);
+        await shoot(page, `quiz-start-${size.name}-${tag}.png`);
+
+        await quiz.getByRole("button", { name: /Zacznij|Start|Rozpocznij/ }).first().click();
+        const answers = page.getByRole("group", { name: "Odpowiedzi" });
+        await expect(answers).toBeVisible();
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await settle(page);
+        await shoot(page, `quiz-runda-${size.name}-${tag}.png`);
+
+        await answers.getByRole("button").first().click();
+        await expect(page.getByRole("button", { name: "Dalej" })).toBeVisible();
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await settle(page);
+        await shoot(page, `quiz-odpowiedz-${size.name}-${tag}.png`);
+
+        for (let i = 1; i <= 10; i++) {
+          if (i > 1) await answers.getByRole("button").first().click();
+          await page.getByRole("button", { name: i < 10 ? "Dalej" : "Zobacz wynik" }).click();
+        }
+        await expect(page.getByRole("region", { name: "Wynik rundy" })).toBeVisible();
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await settle(page);
+        await shoot(page, `quiz-wynik-${size.name}-${tag}.png`);
       });
     }
   });
