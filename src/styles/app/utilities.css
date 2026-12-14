@@ -168,6 +168,34 @@ html[data-skin="zeszyt"] .app-header {
   }
 }
 
+/* Plan wyglądu i UX 2026-12-13, Faza 1 (U5/U6): pasek zakładek albo filtrów przewijany w poziomie wygasza tę krawędź,
+   za którą jest coś jeszcze — widać, że pasek jedzie dalej. Maskę ustawia animacja napędzana przewijaniem samego
+   paska (klatki dyskretne): na początku tylko prawa krawędź, w środku obie, na końcu tylko lewa. Maska jest tylko
+   w klatkach, nie w regule: pasek, który się mieści (albo ma `overflow: visible` na szerokim ekranie), nie ma osi
+   przewijania, animacja nie działa i maski nie ma wcale — kryjąca maska w regule przycinałaby pierścień fokusu i
+   cienie do obrysu paska. Gradienty wprost, bez `var()`: zmienna w dyskretnie animowanej `mask-image` rozwijała się
+   ze stanu początkowego. Bez wsparcia `animation-timeline` — bez maski, jak dotąd. */
+@utility scroll-fade-x {
+  @supports (animation-timeline: scroll()) {
+    animation: scroll-fade-x linear both;
+    animation-timeline: scroll(self inline);
+  }
+}
+@keyframes scroll-fade-x {
+  0% {
+    -webkit-mask-image: linear-gradient(to right, oklch(0.0000 0.0000 0.00) calc(100% - 2rem), transparent);
+    mask-image: linear-gradient(to right, oklch(0.0000 0.0000 0.00) calc(100% - 2rem), transparent);
+  }
+  6%, 94% {
+    -webkit-mask-image: linear-gradient(to right, transparent, oklch(0.0000 0.0000 0.00) 2rem, oklch(0.0000 0.0000 0.00) calc(100% - 2rem), transparent);
+    mask-image: linear-gradient(to right, transparent, oklch(0.0000 0.0000 0.00) 2rem, oklch(0.0000 0.0000 0.00) calc(100% - 2rem), transparent);
+  }
+  100% {
+    -webkit-mask-image: linear-gradient(to right, transparent, oklch(0.0000 0.0000 0.00) 2rem);
+    mask-image: linear-gradient(to right, transparent, oklch(0.0000 0.0000 0.00) 2rem);
+  }
+}
+
 @utility stats-card {
   @apply rounded-card border border-border/50 p-4;
   background: linear-gradient(

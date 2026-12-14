@@ -524,6 +524,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Wygląd — tryb budowa: cele dotyku 52 px (P1.6 planu Pracy, 2026-12-09)
 - Przejście motywu z zabezpieczeniem przed zawieszeniem (2026-12-12)
 - Style wspierane: drugi schemat w zrzutach (W-2, 2026-12-12)
+- Błędy układu na telefonie (plan wyglądu i UX, Faza 1, 2026-12-14)
 
 ### Wspólne — [`docs/opis/wspolne.md`](docs/opis/wspolne.md)
 

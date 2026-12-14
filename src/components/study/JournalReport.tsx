@@ -214,7 +214,7 @@ export function JournalReportDialog({
                 )}
               </select>
             </label>
-            <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none]" role="group" aria-label="Okres raportu">
+            <div className="-mx-1 flex gap-1.5 overflow-x-auto scroll-fade-x px-1 pb-0.5 scrollbar-none" role="group" aria-label="Okres raportu">
               {REPORT_PRESETS.map((p) => {
                 const on = p.value === "custom" ? showDates : !custom && preset === p.value;
                 return (

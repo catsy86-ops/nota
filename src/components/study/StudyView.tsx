@@ -396,7 +396,7 @@ function StudyScreen() {
       <ReportNudgeCard onOpen={() => setTab("journal")} />
       <Tabs value={group} onValueChange={onGroup}>
         {/* Na wąskim ekranie (albo przy dużym tekście) zakładki przewijają się w bok zamiast łamać się w dwie linie. */}
-        <TabsList ref={tabsRef} className="h-auto w-full justify-start overflow-x-auto [scrollbar-width:none] sm:w-auto">
+        <TabsList ref={tabsRef} className="h-auto w-full justify-start overflow-x-auto scroll-fade-x scrollbar-none sm:w-auto">
           <TabsTrigger value="site" className={TAB}>Budowa</TabsTrigger>
           <TabsTrigger value="journal" className={TAB}>Dziennik</TabsTrigger>
           <TabsTrigger value="clients" className={TAB}>Klienci</TabsTrigger>
@@ -442,7 +442,7 @@ function StudyScreen() {
           <Activity mode={group === "learn" ? "visible" : "hidden"}>
           {learnUsed && <Suspense fallback={<div className="space-y-3"><CardSkeleton /><CardSkeleton /></div>}>
           <Tabs value={LEARN_TABS.includes(tab) ? tab : lastLearn} onValueChange={setTab}>
-            <TabsList className="h-auto w-full justify-start overflow-x-auto [scrollbar-width:none] sm:w-auto" aria-label="Nauka">
+            <TabsList className="h-auto w-full justify-start overflow-x-auto scroll-fade-x scrollbar-none sm:w-auto" aria-label="Nauka">
               <TabsTrigger value="quiz" className={TAB}>Quiz</TabsTrigger>
               <TabsTrigger value="board" className={TAB}>Tablica</TabsTrigger>
               <TabsTrigger value="list" className={TAB} aria-label="Lista kontrolna"><span className="sm:hidden">Lista</span><span className="max-sm:hidden">Lista kontrolna</span></TabsTrigger>

@@ -1100,4 +1100,4 @@ Sterta z notatkami 29,4 MB, po przejściu wszystkich działów 35,2 MB.
 - **Wynik z 2026-12-14** (początek treści / wypełnione przyciski): Grafik 927 px / 2, Kalendarz 571 px / 1, Dziennik 1149 px / 5, Dziś 225 px / 2. Przy 360 px żaden widok nie wystaje za krawędź. Znacznik „U ✎” i przełącznik „Tydzień” w Grafiku (U2 w planie) wyglądają na ucięte, ale leżą w pasku przewijanym w poziomie, który nie pokazuje, że jest coś dalej. To naprawia cieniowanie krawędzi z Fazy 1 (U5/U6).
 - **Ograniczenia i pułapki.** Zmienne z Node (np. `T`) nie istnieją w skrypcie `addInitScript`: wyjątek przerywa cały skrypt bez błędu w teście, a dane po prostu się nie wczytują. Daty dla przeglądarki trzeba liczyć w samym skrypcie albo przekazać argumentem. Pomiar wypełnionych przycisków jest heurystyką kolorów. Styl z nasyconym tłem zwykłych przycisków policzyłby za dużo, dlatego test działa tylko w Zeszycie.
 - **Testy.** Same pliki wyżej. Wzorce quizu: `npm run test:visual -- -g "quiz —"`.
-- **Commit.** Ten opis i testy w jednym commicie, 2026-12-14.
+- **Commit.** `8930d0bb`, 2026-12-14.

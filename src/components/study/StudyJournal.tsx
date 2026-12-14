@@ -288,7 +288,7 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
                   className="h-9 w-full rounded-control border border-input bg-background pl-8 pr-3 text-base focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring coarse:h-11 md:text-sm"
                 />
               </label>
-              <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] xl:flex-wrap xl:overflow-visible" role="group" aria-label="Rodzaj wpisu">
+              <div className="-mx-1 flex gap-1.5 overflow-x-auto scroll-fade-x px-1 pb-0.5 scrollbar-none xl:flex-wrap xl:overflow-visible" role="group" aria-label="Rodzaj wpisu">
                 {KIND_CHIPS.map((c) => {
                   const on = filter.kind === c.value;
                   // Jedno sterowanie „Otwarte” z licznikiem zamiast dawnej pigułki nad listą (3.7).
@@ -311,7 +311,7 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
               </div>
               {/* Filtr budów; narzędzia dziennika są w arkuszu „Narzędzia” w nagłówku (W2.3). */}
               {(
-                <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] xl:flex-wrap xl:overflow-visible">
+                <div className="-mx-1 flex gap-1.5 overflow-x-auto scroll-fade-x px-1 pb-0.5 scrollbar-none xl:flex-wrap xl:overflow-visible">
                   <div className="flex shrink-0 gap-1.5 xl:shrink xl:flex-wrap" role="group" aria-label="Budowa">
                     {[null, ...sites, ...(hasUnsited ? [""] : [])].map((x) => {
                       const id = typeof x === "object" && x !== null ? x.id : x;

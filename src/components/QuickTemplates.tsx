@@ -128,9 +128,9 @@ export function QuickTemplates({ onPick, onCreateLabel, onDailyNote, onPeriodNot
   return (
     <>
     <div
-      // Fade na prawej krawędzi mówi, że pasek przewija się w bok (na telefonie
-      // chipy nie mieszczą się w szerokości).
-      className="flex items-center gap-2 overflow-x-auto scrollbar-thin pb-1 -mx-1 px-1 mask-[linear-gradient(to_right,#000_88%,transparent)] sm:mask-none"
+      // Telefon: wygaszona krawędź (`scroll-fade-x`) mówi, że pasek przewija się w bok. Od `sm` bez maski, jak dotąd:
+      // widoczny cienki pasek przewijania wystarcza, a maska wygaszałaby jego końce.
+      className="flex items-center gap-2 overflow-x-auto scrollbar-thin scroll-fade-x sm:animate-none pb-1 -mx-1 px-1"
     >
       <span className="section-caps shrink-0 mr-1">
         Szablony

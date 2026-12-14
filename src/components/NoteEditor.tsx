@@ -187,7 +187,7 @@ export function NoteEditor({
             <History className="size-3.5" />
           </IconButton>
         )}
-        <FormatToolbar onInsert={handleFormatInsert} nowrap={!full} />
+        <FormatToolbar onInsert={handleFormatInsert} />
         <IconButton
           size="sm"
           onClick={handleExtractSelection}
@@ -284,12 +284,15 @@ export function NoteEditor({
 
       {/* Terminy 3.4: data w treści jako podpowiedź — nic nie ustawia się samo. */}
       {!note.locked && !note.trashed && note.reminder === null && onUpdate && dateHint && dismissedHint !== dateHint.phrase && (
-        <div data-testid="date-hint" className="flex flex-wrap items-center gap-2 rounded-control border border-border/60 bg-muted/40 px-2.5 py-1.5 text-xs text-muted-foreground">
-          <Bell className="size-3.5 shrink-0" aria-hidden />
-          <span className="min-w-0 flex-1">
-            W treści jest termin: „{dateHint.phrase}” — <span className="font-mono tabular-nums text-foreground">{formatReminderShort(dateHint.date.getTime())}</span>
-          </span>
-          <Button type="button" size="sm" variant="outline" className="h-7 coarse:h-11"
+        // Telefon: zdanie na cały rząd, przyciski pod nim (obok przycisku łamało się co słowo); od `sm` jeden rząd.
+        <div data-testid="date-hint" className="flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-control border border-border/60 bg-muted/40 px-2.5 py-1.5 text-xs text-muted-foreground">
+          <p className="flex min-w-0 basis-full items-start gap-2 sm:basis-0 sm:flex-1 sm:items-center">
+            <Bell className="mt-px size-3.5 shrink-0 sm:mt-0" aria-hidden />
+            <span className="min-w-0">
+              W treści jest termin: „{dateHint.phrase}” — <span className="font-mono tabular-nums text-foreground">{formatReminderShort(dateHint.date.getTime())}</span>
+            </span>
+          </p>
+          <Button type="button" size="sm" variant="outline" className="h-7 max-sm:ml-5.5 coarse:h-11"
             onClick={() => {
               const at = dateHint.date.getTime();
               onUpdate(note.id, { reminder: at });

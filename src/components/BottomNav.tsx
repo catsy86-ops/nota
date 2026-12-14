@@ -301,7 +301,7 @@ export function BottomNav({ view, onGo, onOpenPalette, onNew, onOpenSettings, on
             <SheetTitle className="font-display">Więcej</SheetTitle>
           </SheetHeader>
           <SheetGroup title="Szybko">
-            <SheetTile Icon={Plus} label="Dodaj…" onClick={() => { setMoreOpen(false); setQuickOpen(true); }} />
+            <SheetTile Icon={Plus} label="Dodaj notatkę" onClick={() => { setMoreOpen(false); setQuickOpen(true); }} />
             {/* Po zamknięciu arkusza fokus wraca na „Więcej” — kursor w wyszukiwarce dopiero po tym. */}
             <SheetTile Icon={Search} label="Szukaj" onClick={() => { searchAfterClose.current = true; setMoreOpen(false); onGo("notes"); }} />
           </SheetGroup>

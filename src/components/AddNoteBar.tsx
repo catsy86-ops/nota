@@ -677,7 +677,7 @@ export const AddNoteBar = forwardRef<{ expand: (action?: ComposerAction, prefill
             {/* Jeden rząd narzędzi z „Zamknij” — kolory pod ikoną palety, lista zadań jako przełącznik. */}
             <div className={cn("flex gap-2 pt-1", fullScreen ? "items-center sticky bottom-0 z-raised -mx-4 mt-auto border-t border-border/60 bg-inherit px-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2" : "items-end")}>
               {/* Na telefonie narzędzia przewijają się w jednym rzędzie, a „Zapisz” stoi po prawej, pod kciukiem. */}
-              <div className={cn("flex min-w-0 flex-1 items-center gap-1", fullScreen ? "flex-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden *:shrink-0" : "flex-wrap")}>
+              <div className={cn("flex min-w-0 flex-1 items-center gap-1", fullScreen ? "flex-nowrap overflow-x-auto scroll-fade-x scrollbar-none *:shrink-0" : "flex-wrap")}>
                 <IconButton size="sm" tone={showChecklist ? "active" : "muted"} onClick={() => setShowChecklist(!showChecklist)}
                   title="Lista zadań" aria-label="Lista zadań" aria-pressed={showChecklist}>
                   <ListChecks className="size-4" />

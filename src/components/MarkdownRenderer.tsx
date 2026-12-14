@@ -58,8 +58,9 @@ export const MarkdownRenderer = memo(function MarkdownRenderer(props: MarkdownRe
   );
 });
 
-/** `nowrap` — jeden przewijany rząd (wąski kafel), zamiast łamania na dwa. */
-export function FormatToolbar({ onInsert, nowrap = false }: { onInsert: (before: string, after: string) => void; nowrap?: boolean }) {
+/** Zawsze jeden przewijany rząd: łamany pasek zostawiał na telefonie sam „link” w drugim rzędzie (plan wyglądu, U3).
+ *  `py-1 -my-1`: przewijany pasek przycina też w pionie — bez zapasu pierścień fokusu przycisków był ucięty. */
+export function FormatToolbar({ onInsert }: { onInsert: (before: string, after: string) => void }) {
   // Ikony zamiast znaków Markdown („B I H • > </> [[ ]]” w 11 px były nieczytelne).
   const tools = [
     { Icon: Bold, before: "**", after: "**", title: "Pogrubienie" },
@@ -72,7 +73,7 @@ export function FormatToolbar({ onInsert, nowrap = false }: { onInsert: (before:
   ];
 
   return (
-    <div role="toolbar" aria-label="Formatowanie" className={cn("flex items-center gap-0.5 -ml-1.5", nowrap ? "flex-nowrap overflow-x-auto min-w-0 scrollbar-none" : "flex-wrap")}>
+    <div role="toolbar" aria-label="Formatowanie" className="-my-1 -ml-1.5 flex min-w-0 flex-nowrap items-center gap-0.5 overflow-x-auto py-1 scrollbar-none scroll-fade-x">
       {tools.map(({ Icon, ...t }) => (
         <IconButton key={t.title} size="sm" onClick={() => onInsert(t.before, t.after)} title={t.title} aria-label={t.title}>
           <Icon className="size-3.5" aria-hidden />

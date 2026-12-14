@@ -6,6 +6,8 @@ import { pl } from "date-fns/locale";
 import { CalendarRange, ChevronDown, Redo2, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MonthNav } from "@/components/ui/month-nav";
+import { PageActions } from "@/components/PageActions";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { toast } from "sonner";
 import { dayKey, expandOccurrences, groupByDay, type Occurrence } from "@/lib/reminderOccurrences";
 import type { Note } from "@/hooks/useNotes";
@@ -123,7 +125,10 @@ function ShiftsScreen({ notes }: { notes: Note[] }) {
   const [rangeOpen, setRangeOpen] = useState(false);
   const [imageTheme, setImageTheme] = useState<ImageTheme>("light");
   const [switcherOpen, setSwitcherOpen] = useState(false);
-  // Przełącznik Miesiąc/Tydzień — ten sam JSX w dwóch miejscach (telefon i od sm), jeden jest ukryty.
+  // Wąski telefon (U2): przełącznik i Cofnij/Ponów w rzędzie akcji pod tytułem działu, żeby tytuł miesiąca i nazwa
+  // grafiku mieściły się w całości. Hook, nie `sm:hidden` (ukryty wrapper w gniazdku zostawiłby odstęp); próg to
+  // dokładnie `sm` z Tailwinda (40rem, nie 640 px — inaczej przy powiększonym kroju JS i klasy `sm:` by się rozjechały).
+  const mobile = useMediaQuery("(width < 40rem)");
   const viewToggle = (
     // Przełącznik segmentowy (nowy plan 2.2) — ten sam co w Terminach i Kalendarzu.
     <ToggleGroup aria-label="Widok Grafiku" value={layout} onValueChange={(v) => setLayout(v as typeof layout)}>
@@ -188,6 +193,16 @@ function ShiftsScreen({ notes }: { notes: Note[] }) {
 
   const typesById = useMemo(() => new Map(data.types.map((t) => [t.id, t])), [data.types]);
   const isWeek = layout === "week";
+  const undoGroup = (
+    <div className="flex shrink-0 gap-1 sm:gap-2" role="group" aria-label="Cofnij i ponów zmiany w Grafiku">
+      <Button variant="toolbar" size="icon-lg" onClick={() => undoShifts()} disabled={!canUndo} aria-label="Cofnij zmianę w Grafiku">
+        <Undo2 aria-hidden />
+      </Button>
+      <Button variant="toolbar" size="icon-lg" onClick={() => redoShifts()} disabled={!canRedo} aria-label="Ponów zmianę w Grafiku">
+        <Redo2 aria-hidden />
+      </Button>
+    </div>
+  );
   // W tygodniu podsumowanie dotyczy miesiąca, w którym tydzień leży głównie (czwartek).
   const shownMonth = useMemo(() => (isWeek ? startOfMonth(parseDayKey(addDaysToKey(weekStart, 3))) : month), [isWeek, weekStart, month]);
   // Dni wolne w obu grafikach w oglądanym miesiącu.
@@ -374,9 +389,7 @@ function ShiftsScreen({ notes }: { notes: Note[] }) {
     // przy malowaniu dni i przewijaniu (plan UI 2.3).
     <div className="flex flex-col gap-5 xl:grid xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start xl:gap-8 short:grid short:grid-cols-[auto_minmax(0,1fr)_auto] short:items-center short:gap-x-3 short:gap-y-2">
       <div className="contents xl:flex xl:flex-col xl:gap-5 xl:min-w-0">
-        {/* Telefon: jeden wiersz „Grafik: …” i przełącznik Miesiąc/Tydzień, grafiki rozwijają się pod nim (5.5).
-            Od sm — zawsze widoczny. Na telefonie przełącznik siedzi tu, a nie w rzędzie nawigacji: tytuł miesiąca
-            („październik 2026”) nie mieści się obok strzałek i przełącznika na 390 px. */}
+        {/* Telefon: wiersz „Grafik: …” na całą szerokość, grafiki rozwijają się pod nim (5.5). Od sm — zawsze widoczne. */}
         <div className="order-0 w-full space-y-2">
           <ShiftsHint />
           <div className="flex items-center gap-2 sm:contents">
@@ -385,7 +398,6 @@ function ShiftsScreen({ notes }: { notes: Note[] }) {
               <span className="min-w-0 truncate">Grafik: {activeScheduleName}{effectiveOverlay ? ` · nakładka: ${overlayScheduleName}` : ""}</span>
               <ChevronDown className={cn("size-4 shrink-0 transition-transform", switcherOpen && "rotate-180")} aria-hidden />
             </button>
-            <div className="sm:hidden shrink-0">{viewToggle}</div>
           </div>
           <div id="shift-schedules" className={cn(!switcherOpen && "hidden", "sm:block")}>
             <ScheduleSwitcher overlayId={effectiveOverlay} onOverlayChange={setOverlayId} />
@@ -394,9 +406,10 @@ function ShiftsScreen({ notes }: { notes: Note[] }) {
         {commonFree !== null && (
           <p className="ui-hint order-0 w-full px-1">Wspólne wolne dni w tym miesiącu (w obu grafikach): <span className="font-semibold text-foreground tabular-nums">{commonFree}</span></p>
         )}
-        <div className="order-2 flex flex-wrap items-center justify-between gap-2">
-          {/* Od sm przełącznik widoku siedzi tutaj; na telefonie — w rzędzie nawigacji (5.5). */}
-          <div className="hidden sm:block">{viewToggle}</div>
+        {/* Komputer: przełącznik widoku tutaj; telefon — w rzędzie akcji pod tytułem działu (`PageActions` niżej).
+            Pusty rząd na telefonie (miesiąc) dokładałby sam odstęp `gap-5`, więc go nie ma. */}
+        {(!mobile || isWeek) && <div className="order-2 flex flex-wrap items-center justify-between gap-2">
+          {!mobile && viewToggle}
           {isWeek && (
             <div className="flex flex-wrap items-center gap-1">
               {weekStart !== thisWeek && (
@@ -414,7 +427,7 @@ function ShiftsScreen({ notes }: { notes: Note[] }) {
               </Button>
             </div>
           )}
-        </div>
+        </div>}
 
         <MonthNav
           className="order-3 justify-between sm:justify-center sm:gap-4"
@@ -427,15 +440,16 @@ function ShiftsScreen({ notes }: { notes: Note[] }) {
           onCurrent={() => (isWeek ? setWeekStart(thisWeek) : setMonth(startOfMonth(new Date())))}
           currentHint={isWeek ? "Wróć do bieżącego tygodnia" : "Wróć do bieżącego miesiąca"}
         >
-          <div className="flex shrink-0 gap-1 sm:gap-2" role="group" aria-label="Cofnij i ponów zmiany w Grafiku">
-            <Button variant="toolbar" size="icon-lg" onClick={() => undoShifts()} disabled={!canUndo} aria-label="Cofnij zmianę w Grafiku">
-              <Undo2 aria-hidden />
-            </Button>
-            <Button variant="toolbar" size="icon-lg" onClick={() => redoShifts()} disabled={!canRedo} aria-label="Ponów zmianę w Grafiku">
-              <Redo2 aria-hidden />
-            </Button>
-          </div>
+          {!mobile && undoGroup}
         </MonthNav>
+        {mobile && (
+          <PageActions>
+            <div className="flex w-full items-center justify-between gap-2">
+              {viewToggle}
+              {undoGroup}
+            </div>
+          </PageActions>
+        )}
 
         <div className="order-7 space-y-5 short:col-span-full">
           <p role="status" aria-live="polite" className="sr-only">{announce}</p>
