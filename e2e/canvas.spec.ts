@@ -173,3 +173,20 @@ test("kanwa: Shift+klik zaznacza kilka kart, przesuwają się razem jednym Cofni
   await page.keyboard.press("Delete");
   await expect(page.locator("[data-node-id]")).toHaveCount(0);
 });
+
+test("kanwa: minimapa pokazuje karty, stuknięcie przesuwa widok (K2 planu rozwoju)", async ({ page }) => {
+  await page.goto("/kanwa");
+  await page.getByTestId("canvas-view").getByRole("button", { name: "Nowa kanwa" }).click();
+  await expect(page.getByTestId("canvas-minimap")).toHaveCount(0); // pusta kanwa — bez minimapy
+  await page.getByRole("button", { name: "Tekst", exact: true }).click();
+  await page.getByLabel("Tekst karty").fill("Karta");
+  await page.getByTestId("canvas-board").click({ position: { x: 8, y: 8 } });
+  const map = page.getByTestId("canvas-minimap");
+  await expect(map).toBeVisible();
+  await expect(map.locator("rect")).toHaveCount(2); // karta + ramka widoku
+
+  const layer = page.getByTestId("canvas-board").locator("> div").first();
+  const before = await layer.getAttribute("style");
+  await map.click({ position: { x: 6, y: 6 } }); // przewija do minimapy (prawy dolny róg tablicy bywa pod krawędzią ekranu)
+  await expect.poll(() => layer.getAttribute("style")).not.toBe(before);
+});

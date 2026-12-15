@@ -8,6 +8,7 @@ import { useCanvasData } from "@/lib/canvas/useCanvas";
 import { canvasUndoManager, patchNodes, removeEdges, removeNodes, upsertEdges, upsertNodes } from "@/lib/canvas/yCanvas";
 import type { CanvasData, CanvasEdge, CanvasNode } from "@/lib/canvas/model";
 import type { Note } from "@/lib/types/note";
+import { CanvasMinimap } from "./CanvasMinimap";
 import { CANVAS_COLOR_LABEL, edgePath, fitView, GRID, noteColorOf, snap, zoomAt, type View } from "./canvasGeometry";
 import { CanvasAddDialog, type AddKind } from "./CanvasAddDialog";
 
@@ -452,6 +453,8 @@ export function CanvasBoard({ canvasId, notes, onOpenNote }: { canvasId: string;
             {connectFrom === "pick" ? "Stuknij kartę, z której wychodzi strzałka." : "Teraz stuknij kartę, do której prowadzi. Esc — anuluj."}
           </p>
         )}
+        <CanvasMinimap nodes={nodes} view={view} boardW={boardRef.current?.clientWidth ?? 0} boardH={boardRef.current?.clientHeight ?? 0}
+          onCenter={(wx, wy) => { const el = boardRef.current!; setView((v) => ({ ...v, x: el.clientWidth / 2 - wx * v.scale, y: el.clientHeight / 2 - wy * v.scale })); }} />
         {data.nodes.length === 0 && (
           <div className="pointer-events-none absolute inset-0 grid place-items-center p-6 text-center">
             <p className="ui-hint max-w-xs">Pusta kartka. Dodaj notatkę albo tekst z paska wyżej, potem połącz karty strzałką.</p>

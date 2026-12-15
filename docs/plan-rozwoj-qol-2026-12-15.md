@@ -58,7 +58,7 @@ Stan teraz: poprawki z przeglądu są niezacommitowane, a 70 wzorców @visual ju
 
 ### Kanwa (flaga `canvasBoard`; `src/components/canvas/CanvasBoard.tsx`, `src/lib/canvas/yCanvas.ts`)
 - **K1. Zaznaczanie wielu kart** ✅ 2026-12-15 (M; na dotyku bez Shift — dalej jedna karta). Shift+klik i ramka na tle. Stan `selected` w `CanvasBoard` zmieni się z jednego id na zbiór. Przesunięcie i usunięcie grupy to jeden krok Cofnij (`patchNodes`/`removeNodes` w jednym `transact` z `canvas-local`).
-- **K2. Minimapa** (M). Małe SVG z prostokątami kart (geometria z `canvasGeometry.ts`); klik przesuwa widok. Ładowana leniwie.
+- **K2. Minimapa** ✅ 2026-12-15 (M; od `sm`). Małe SVG z prostokątami kart (geometria z `canvasGeometry.ts`); klik przesuwa widok. Ładowana leniwie.
 - **K3. Eksport PNG** (M). Rysunek na `<canvas>` jak w `src/lib/shifts/monthImageDraw.ts`, zapis przez `downloadBlob` (`src/lib/downloadBlob.ts`).
 - **K4. Etykieta strzałki** ✅ 2026-12-15 (S). Pole `label` już jest w modelu (`model.ts`, limit 200) — dochodzi tylko edycja w aplikacji.
 
