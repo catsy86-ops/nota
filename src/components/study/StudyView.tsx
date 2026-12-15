@@ -10,7 +10,6 @@ import { pluralPl } from "@/lib/plural";
 import { ChartColumn, CircleQuestionMark, RotateCcw, Wrench } from "lucide-react";
 import { PageActions } from "@/components/PageActions";
 import { IconButton } from "@/components/ui/icon-button";
-import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { openGuide } from "@/lib/guides";
 import { WorkGuide } from "@/components/guide/WorkGuide";
 import { HeightsButton } from "./HeightsSheet";
@@ -265,7 +264,6 @@ function StudyScreen() {
   const statsUsed = useLatch(statsOpen);
   // Telefon (Faza 3 planu wyglądu): narzędzia Pracy za przyciskiem obok tytułu, rozwijane nad zakładkami — nie dwa rzędy
   // pigułek nad treścią. Rozwijany rząd, nie okienko: Wysokości i Kalkulatory trzymają własne okna w swoim przycisku.
-  const phone = useMediaQuery("(width < 40rem)");
   const [toolsOpen, setToolsOpen] = useState(false);
   const study = useStudy();
   const masteredCount = TOPICS.filter((t) => columnOf(study, t.id) === "done").length;
@@ -362,8 +360,9 @@ function StudyScreen() {
     tabsRef.current?.querySelector<HTMLElement>('[data-state="active"]')?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   }, [tab]);
 
-  // Nagłówek Nauki. Telefon (plan wyglądu, U5): leży w zakładce Nauka pod paskiem zakładek, bez skrótów narzędzi —
-  // te są w menu z kluczem obok tytułu. Komputer: nad zakładkami, ze skrótami.
+  // Nagłówek Nauki (plan wyglądu U5, P4 planu rozwoju): na każdym ekranie w zakładce Nauka pod paskiem zakładek, bez
+  // skrótów narzędzi — te są w rzędzie tytułu. Wcześniej na komputerze stał nad zakładkami ze skrótami,
+  // czyli narzędzia i postęp nauki były przed nawigacją działu.
   const learnHeader = (
     <header className="space-y-4" data-study-header="full">
       {/* Bez h2 „Nauka” (plan UI 2026-11-06, 3.1): pod h1 „Praca” od razu zakładki, trzeci poziom tytułu był szumem. */}
@@ -371,9 +370,7 @@ function StudyScreen() {
       <MasteryStrip />
       <div className="flex flex-wrap items-center gap-2 empty:hidden">
         <DueTodayChip onClick={() => { changeScope({ kind: "due" }); setTab("quiz"); }} />
-        {!phone && <StudyTools onStats={() => setStatsOpen(true)} />}
       </div>
-      {!phone && statsUsed && <Suspense fallback={null}><StudyStatsDialog open={statsOpen} onOpenChange={setStatsOpen} onPractice={() => { setStatsOpen(false); changeScope({ kind: "all" }); setTab("quiz"); }} /></Suspense>}
     </header>
   );
 
@@ -381,13 +378,11 @@ function StudyScreen() {
     <div className="space-y-6" data-testid="study-view">
       <WorkGuide />
       <CustomQuestionsDialog open={ownOpen} onOpenChange={setOwnOpen} prefill={prefill} />
-      {/* Na Dzienniku nauka schodzi do jednego wiersza — na budowie liczy się „+ Wpis” i lista, nie pasek opanowania.
+      {/* Na Dzienniku (komputer) nauka schodzi do jednego wiersza — na budowie liczy się „+ Wpis” i lista, nie pasek opanowania.
           Bez własnego tytułu: „Praca” jest w główce kartki, „Dziennik” w zakładce (plan wyglądu, Faza 1). */}
-      {/* Plany nie mają nic wspólnego z nauką: bez paska opanowania nad nimi, edytor planu dostaje całą wysokość. */}
-      {/* Budowa i Plany bez paska nauki: na Budowie od razu bieżąca budowa, narzędzia są pod nią. */}
-      {tab === "plans" || tab === "site" || tab === "clients" ? null : tab === "journal" ? (
+      {tab === "journal" && learnShown && (
         <header className="flex flex-wrap items-center gap-x-3 gap-y-2 max-sm:hidden" data-study-header="compact">
-          {learnShown && <button
+          <button
             type="button"
             onClick={() => setTab("board")}
             className="pressable inline-flex items-baseline rounded-full px-2 py-1 text-sm text-muted-foreground hover:bg-muted hover:text-foreground coarse:min-h-11 coarse:items-center"
@@ -396,25 +391,24 @@ function StudyScreen() {
             <span className="font-mono font-semibold tabular-nums text-primary-ink" data-testid="mastery-count">{masteredCount}</span>
             <span className="font-mono tabular-nums">/{TOPICS.length}</span>
             <span className="ml-1 text-xs">tematów</span>
-          </button>}
-          {learnShown && <DueTodayChip onClick={() => { changeScope({ kind: "due" }); setTab("quiz"); }} />}
-          <StudyTools onStats={() => setStatsOpen(true)} className="ml-auto" />
-          {!phone && statsUsed && <Suspense fallback={null}><StudyStatsDialog open={statsOpen} onOpenChange={setStatsOpen} onPractice={() => { setStatsOpen(false); changeScope({ kind: "all" }); setTab("quiz"); }} /></Suspense>}
+          </button>
+          <DueTodayChip onClick={() => { changeScope({ kind: "due" }); setTab("quiz"); }} />
         </header>
-      ) : phone ? null : learnHeader}
-
-      {phone && (
-        <PageActions>
-          <div data-inline-actions>
-            <IconButton aria-label="Narzędzia Pracy" aria-expanded={toolsOpen} aria-controls="work-tools" onClick={() => setToolsOpen((o) => !o)}>
-              <Wrench className="size-5" aria-hidden />
-            </IconButton>
-          </div>
-        </PageActions>
       )}
-      {phone && <div id="work-tools" hidden={!toolsOpen} className="-mt-2"><StudyTools onStats={() => setStatsOpen(true)} /></div>}
-      {/* Telefon: jedno okno statystyk dla wszystkich zakładek — otwiera je menu z kluczem. */}
-      {phone && statsUsed && <Suspense fallback={null}><StudyStatsDialog open={statsOpen} onOpenChange={setStatsOpen} onPractice={() => { setStatsOpen(false); changeScope({ kind: "all" }); setTab("quiz"); }} /></Suspense>}
+
+      {/* Rząd tytułu: na telefonie klucz rozwija narzędzia pod tytułem; od `sm` skróty stoją wprost obok tytułu
+          (P4 planu rozwoju — widoczne jednym kliknięciem, ale już nie nad zakładkami). */}
+      <PageActions>
+        <div data-inline-actions>
+          <IconButton className="sm:hidden" aria-label="Narzędzia Pracy" aria-expanded={toolsOpen} aria-controls="work-tools" onClick={() => setToolsOpen((o) => !o)}>
+            <Wrench className="size-5" aria-hidden />
+          </IconButton>
+          <div className="max-sm:hidden"><StudyTools onStats={() => setStatsOpen(true)} /></div>
+        </div>
+      </PageActions>
+      <div id="work-tools" hidden={!toolsOpen} className="-mt-2 sm:hidden"><StudyTools onStats={() => setStatsOpen(true)} /></div>
+      {/* Jedno okno statystyk dla wszystkich zakładek — otwiera je menu z kluczem. */}
+      {statsUsed && <Suspense fallback={null}><StudyStatsDialog open={statsOpen} onOpenChange={setStatsOpen} onPractice={() => { setStatsOpen(false); changeScope({ kind: "all" }); setTab("quiz"); }} /></Suspense>}
       <PressureRunWatcher />
       <ReportNudgeCard onOpen={() => setTab("journal")} />
       <Tabs value={group} onValueChange={onGroup}>
@@ -463,7 +457,7 @@ function StudyScreen() {
         {learnShown && (
         <TabsContent value="learn" forceMount className="mt-4 data-[state=inactive]:hidden">
           <Activity mode={group === "learn" ? "visible" : "hidden"}>
-          {learnUsed && phone && <div className="mb-4">{learnHeader}</div>}
+          {learnUsed && <div className="mb-4">{learnHeader}</div>}
           {learnUsed && <Suspense fallback={<div className="space-y-3"><CardSkeleton /><CardSkeleton /></div>}>
           <Tabs value={LEARN_TABS.includes(tab) ? tab : lastLearn} onValueChange={setTab}>
             <TabsList className="h-auto w-full justify-start overflow-x-auto scroll-fade-x scrollbar-none sm:w-auto" aria-label="Nauka">
