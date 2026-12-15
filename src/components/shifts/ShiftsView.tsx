@@ -5,6 +5,7 @@ import { addMonths, format, isSameMonth, startOfMonth } from "date-fns";
 import { pl } from "date-fns/locale";
 import { CalendarRange, ChevronDown, Redo2, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cardVariant } from "@/components/ui/card";
 import { MonthNav } from "@/components/ui/month-nav";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { toast } from "sonner";
@@ -454,7 +455,7 @@ function ShiftsScreen({ notes }: { notes: Note[] }) {
 
           {/* Telefon (Faza 3 planu wyglądu): obie podpowiedzi to jednorazowy dymek nad dolnym paskiem, nie dwa akapity nad
               siatką. Po „Rozumiem” zostają tylko dla czytnika ekranu (aria-describedby siatki). Komputer bez zmian. */}
-          <div className={cn(mobile && (moveHintSeen ? "contents" : "fixed inset-x-3 bottom-[calc(150px+env(safe-area-inset-bottom))] z-overlay space-y-1 rounded-card border border-border bg-card p-3 shadow-elevation-3"))}>
+          <div className={cn(mobile && (moveHintSeen ? "contents" : cn(cardVariant(), "fixed inset-x-3 bottom-[calc(150px+env(safe-area-inset-bottom))] z-overlay space-y-1 p-3 shadow-elevation-3")))}>
           <p id="shift-brush-hint" className={cn("ui-hint px-1 short:hidden", mobile && moveHintSeen && "sr-only")}>{brushHint(brush, typesById, activeHours)}</p>
 
           {/* Schowek jako osobny chip: widoczny także po „Rozumiem” i nie znika razem z podpowiedzią. */}

@@ -19,6 +19,8 @@ export default {
       // dialog — wyśrodkowane okno z przewijaną treścią, media — obraz w podglądzie (dowód, dokument budowy).
       // Q3.2: arkusz i okno kończą się nad klawiaturą ekranową (`--kb-inset` z `lib/keyboardInset.ts`; Android: 0).
       maxHeight: { sheet: "calc(92dvh - var(--kb-inset, 0px))", dialog: "calc(85dvh - var(--kb-inset, 0px))", media: "80dvh" },
+      // Faza 8 planu wyglądu: długość linii pola zapisu na szerokim ekranie (~70 znaków).
+      maxWidth: { line: "72ch" },
       // Skala warstw (plan UI/UX 1.3): nazwane zamiast wpisywanych `z-10…z-70`. Kolejność jak dotąd.
       // W1.4: skala warstw, od dołu. raised — element uniesiony w treści (przeciągana karta, przypięty pasek
       // w karcie); sticky — nagłówki przyklejone przy przewijaniu; dropdown — menu i podpowiedzi przy polu;
