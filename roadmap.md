@@ -51,4 +51,4 @@ Fazy 0–4 i 6 zrobione. Faza 5 (bazy) zrobiona bez formuł i relacji (N-2: odł
 - **Web Push:** serwer `push-server/` istnieje, ale zostaje lokalnie do decyzji o hostingu (SE-1); APK ma własne alarmy.
 - **Zgodność wersji:** przed zmianą formatu danych wszystkie urządzenia muszą mieć nową wersję (zasady w `docs/dane-wersje.md`).
 - **Odłożone decyzje działów (2026-10-26):** webcal (K-2), formuły i relacje w notatkach (N-2), długi za skarbcem i inna waluta (Długi D-2, D-3), baza produktów w Ćwiczeniach (C-3), React Compiler tylko przy poprawie INP lub renderów (UI D-2).
-- **Budżety paczki:** wejściowy JS ≤ 520 KB gzip, precache ≤ 4,95 MiB (`e2e/bundle.spec.ts`).
+- **Budżety paczki:** wejściowy JS ≤ 520 KB gzip, precache ≤ 5,0 MiB (`e2e/bundle.spec.ts`; 4,95 → 5,0 MiB 2026-12-15).
