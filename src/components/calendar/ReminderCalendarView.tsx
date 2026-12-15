@@ -421,9 +421,10 @@ export function ReminderCalendarView({ notes, onCreateNote, onSetReminder, onOpe
             mówi zdanie niżej, a cztery „0” nad siatką tylko odsuwały ją w dół ekranu telefonu. */}
         {/* Od `sm` warstwy i szukanie w rzędzie nad siatką; telefon ma je w „Filtry” (wyżej). */}
         {!mobile && <div className="order-2">{layerControls}</div>}
-        {/* Nowy plan 2.5: pusty miesiąc to jedna linijka nad siatką, nie 35 pustych kafli bez słowa. Telefon: pod siatką. */}
+        {/* Nowy plan 2.5: pusty miesiąc to jedna linijka, nie 35 pustych kafli bez słowa. Pod siatką (Faza 3 na telefonie,
+            D7 planu rozwoju na komputerze) — nad siatką rozdzielała filtry i przełącznik widoku. */}
         {layerCounts.terms === 0 && (
-          <p className="order-2 max-sm:order-6 px-1 text-sm text-muted-foreground" data-testid="calendar-month-empty">
+          <p className="order-6 px-1 text-sm text-muted-foreground" data-testid="calendar-month-empty">
             W tym miesiącu nie ma terminów. Wybierz dzień i „Dodaj termin”.
           </p>
         )}

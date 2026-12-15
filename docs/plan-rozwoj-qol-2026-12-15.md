@@ -41,7 +41,7 @@ Stan teraz: poprawki z przeglądu są niezacommitowane, a 70 wzorców @visual ju
 - **D2. „Cały dzień” przy tworzeniu terminu z kompozytora** ✅ 2026-12-15 (S; opcja już była — brakowało jej w szkicu: `Draft.reminderAllDay`). Dziś opcja nie wchodzi do okna tworzenia.
 - **D3. `.ics` z odłożonym wystąpieniem serii** — bez zmian: `RECURRENCE-ID` już jest (`src/lib/icsExport.ts`), a brak alarmu wyprzedzenia przy odłożonym wystąpieniu jest celowy, jak w aplikacji. Pierwotnie (S): Eksport ma dawać `RECURRENCE-ID`, którego dziś brakuje (`docs/opis/terminy.md`).
 - **D6. Dziś na szerokim ekranie** ✅ 2026-12-15 (S; notatki pod obiema kolumnami). Na 1920 px lewa kolumna jest prawie pusta, a notatki tłoczą się w prawej (zrzut `dzis-szeroki`). Wyrównać kolumny w `src/components/review/TodayCards.tsx`.
-- **D7. Kalendarz na komputerze** (S). „W tym miesiącu nie ma terminów” stoi między filtrami a przełącznikiem widoku. Przenieść pod siatkę, jak na telefonie (`ReminderCalendarView.tsx`).
+- **D7. Kalendarz na komputerze** ✅ 2026-12-15 (S). „W tym miesiącu nie ma terminów” stoi między filtrami a przełącznikiem widoku. Przenieść pod siatkę, jak na telefonie (`ReminderCalendarView.tsx`).
 
 ### Grafik
 - **G1. „Skończyłem teraz” w palecie poleceń** (S). Logikę wynieść z `NowCard` do `src/lib/shifts`, a paleta wywoła tę samą funkcję.
