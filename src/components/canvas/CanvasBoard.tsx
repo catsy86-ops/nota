@@ -15,7 +15,8 @@ type NoteRef = Pick<Note, "id" | "title" | "content" | "locked">;
 
 type Gesture =
   | { kind: "pan"; startX: number; startY: number; view: View }
-  | { kind: "move"; id: string; startX: number; startY: number; node: CanvasNode; moved: boolean }
+  | { kind: "move"; id: string; startX: number; startY: number; node: CanvasNode; moved: boolean; others: CanvasNode[] }
+  | { kind: "box"; x0: number; y0: number }
   | { kind: "resize"; id: string; startX: number; startY: number; node: CanvasNode }
   | { kind: "pinch"; dist: number; cx: number; cy: number; view: View };
 
@@ -39,6 +40,12 @@ export function CanvasBoard({ canvasId, notes, onOpenNote }: { canvasId: string;
   const setDraft = (d: CanvasNode | null) => { draftRef.current = d; setDraftState(d); };
   // Podwójne stuknięcie liczone samodzielnie — `detail` w zdarzeniach wskaźnika jest zawsze 0.
   const lastTap = useRef<{ id: string; at: number } | null>(null);
+  // K1 planu rozwoju: dodatkowe zaznaczone karty (Shift+klik, ramka) i ich wspólne przesunięcie przed zapisem.
+  const [extra, setExtra] = useState<ReadonlySet<string>>(() => new Set());
+  const [shift, setShiftState] = useState<{ ids: ReadonlySet<string>; dx: number; dy: number } | null>(null);
+  const shiftRef = useRef<typeof shift>(null);
+  const setShift = (v: typeof shift) => { shiftRef.current = v; setShiftState(v); };
+  const [box, setBox] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
   const [adding, setAdding] = useState<AddKind | null>(null);
   const gesture = useRef<Gesture | null>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
@@ -80,7 +87,7 @@ export function CanvasBoard({ canvasId, notes, onOpenNote }: { canvasId: string;
   }, [canvasId, data]);
 
   const noteById = useMemo(() => new Map(notes.map((n) => [n.id, n])), [notes]);
-  const nodes = useMemo(() => (data?.nodes ?? []).map((n) => (draft && n.id === draft.id ? draft : n)), [data, draft]);
+  const nodes = useMemo(() => (data?.nodes ?? []).map((n) => (draft && n.id === draft.id ? draft : shift?.ids.has(n.id) ? { ...n, x: n.x + shift.dx, y: n.y + shift.dy } : n)), [data, draft, shift]);
   const nodeById = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
 
   if (!data) return <p className="ui-hint p-4">Tej kanwy już nie ma — mogła zostać usunięta na innym urządzeniu.</p>;
@@ -122,13 +129,45 @@ export function CanvasBoard({ canvasId, notes, onOpenNote }: { canvasId: string;
         }
         return;
       }
+      // Shift+klik: karta dochodzi do zaznaczenia albo z niego wypada (bez przesuwania).
+      if (e.shiftKey && !resizeEl) {
+        const primary = selected?.kind === "node" ? selected.id : null;
+        if (!primary) { setSelected({ kind: "node", id }); setExtra(new Set()); }
+        else if (primary === id) {
+          const [next, ...rest] = [...extra];
+          setSelected(next ? { kind: "node", id: next } : null);
+          setExtra(new Set(rest));
+        } else {
+          const nextExtra = new Set(extra);
+          if (nextExtra.has(id)) nextExtra.delete(id); else nextExtra.add(id);
+          setExtra(nextExtra);
+        }
+        return;
+      }
+      const inSelection = (selected?.kind === "node" && selected.id === id) || extra.has(id);
+      const keep = inSelection ? [selected?.kind === "node" ? selected.id : null, ...extra].filter((x): x is string => !!x && x !== id) : [];
+      if (!inSelection) setExtra(new Set());
+      else setExtra(new Set(keep));
       setSelected({ kind: "node", id });
+      // Przesuwana grupa zabiera karty leżące w całości w jej ramce.
+      const inside = node.type === "group"
+        ? nodes.filter((o) => o.id !== id && o.x >= node.x && o.y >= node.y && o.x + o.width <= node.x + node.width && o.y + o.height <= node.y + node.height).map((o) => o.id)
+        : [];
+      const others = [...new Set([...keep, ...inside])].map((x) => nodeById.get(x)).filter((x): x is CanvasNode => !!x);
       gesture.current = resizeEl
         ? { kind: "resize", id, startX: e.clientX, startY: e.clientY, node }
-        : { kind: "move", id, startX: e.clientX, startY: e.clientY, node, moved: false };
+        : { kind: "move", id, startX: e.clientX, startY: e.clientY, node, moved: false, others };
       return;
     }
-    if (!hit.closest("[data-edge-id]")) setSelected(null);
+    if (e.shiftKey && !connectFrom) {
+      // Shift + przeciągnięcie po tle: ramka zaznaczenia.
+      const r = local(e.clientX, e.clientY);
+      const w = toWorld(r.sx, r.sy);
+      gesture.current = { kind: "box", x0: w.x, y0: w.y };
+      setBox({ x0: w.x, y0: w.y, x1: w.x, y1: w.y });
+      return;
+    }
+    if (!hit.closest("[data-edge-id]")) { setSelected(null); setExtra(new Set()); }
     gesture.current = { kind: "pan", startX: e.clientX, startY: e.clientY, view };
   }
 
@@ -149,7 +188,13 @@ export function CanvasBoard({ canvasId, notes, onOpenNote }: { canvasId: string;
       const dx = (e.clientX - g.startX) / view.scale, dy = (e.clientY - g.startY) / view.scale;
       if (!g.moved && Math.hypot(dx, dy) < 4) return;
       g.moved = true;
-      setDraft({ ...g.node, x: snap(g.node.x + dx), y: snap(g.node.y + dy) });
+      const x = snap(g.node.x + dx), y = snap(g.node.y + dy);
+      setDraft({ ...g.node, x, y });
+      if (g.others.length) setShift({ ids: new Set(g.others.map((o) => o.id)), dx: x - g.node.x, dy: y - g.node.y });
+    } else if (g.kind === "box") {
+      const r = local(e.clientX, e.clientY);
+      const w = toWorld(r.sx, r.sy);
+      setBox({ x0: g.x0, y0: g.y0, x1: w.x, y1: w.y });
     } else if (g.kind === "resize") {
       const dx = (e.clientX - g.startX) / view.scale, dy = (e.clientY - g.startY) / view.scale;
       setDraft({ ...g.node, width: Math.max(GRID * 4, snap(g.node.width + dx)), height: Math.max(GRID * 2, snap(g.node.height + dy)) });
@@ -162,8 +207,26 @@ export function CanvasBoard({ canvasId, notes, onOpenNote }: { canvasId: string;
     if (pointers.current.size > 0 && g?.kind === "pinch") return;
     gesture.current = null;
     const d = draftRef.current;
+    if (g?.kind === "box") {
+      // Koniec ramki z pozycji wskaźnika, nie ze stanu — ostatni ruch mógł się jeszcze nie wyrenderować (jak szkic karty).
+      const r = local(e.clientX, e.clientY);
+      const end = toWorld(r.sx, r.sy);
+      setBox(null);
+      const [x0, x1] = [Math.min(g.x0, end.x), Math.max(g.x0, end.x)], [y0, y1] = [Math.min(g.y0, end.y), Math.max(g.y0, end.y)];
+      const [first, ...rest] = nodes.filter((n) => n.x >= x0 && n.y >= y0 && n.x + n.width <= x1 && n.y + n.height <= y1).map((n) => n.id);
+      setSelected(first ? { kind: "node", id: first } : null);
+      setExtra(new Set(rest));
+      return;
+    }
     if (d && (g?.kind === "move" || g?.kind === "resize")) {
-      patchNodes(yjsStore.doc, canvasId, [{ id: d.id, fields: { x: d.x, y: d.y, width: d.width, height: d.height } }]);
+      // Jeden zapis (jeden krok Cofnij) dla przesuniętej karty i wszystkich, które jechały z nią.
+      const moved = g.kind === "move" ? g.others : [];
+      const sh = shiftRef.current;
+      patchNodes(yjsStore.doc, canvasId, [
+        { id: d.id, fields: { x: d.x, y: d.y, width: d.width, height: d.height } },
+        ...(sh ? moved.map((o) => ({ id: o.id, fields: { x: o.x + sh.dx, y: o.y + sh.dy } })) : []),
+      ]);
+      setShift(null);
       lastTap.current = null;
     } else if (g?.kind === "move" && !g.moved) {
       const now = e.timeStamp;
@@ -187,11 +250,15 @@ export function CanvasBoard({ canvasId, notes, onOpenNote }: { canvasId: string;
     if (n.type === "text" || n.type === "group") setEditing(n.id);
   }
 
+  /** Zaznaczone karty: główna i dodatkowe (K1). */
+  const selectedNodeIds = (): string[] => (selected?.kind === "node" ? [selected.id, ...extra].filter((x) => nodeById.has(x)) : []);
+
   function removeSelected() {
     if (!selected) return;
-    if (selected.kind === "node") removeNodes(yjsStore.doc, canvasId, [selected.id]);
+    if (selected.kind === "node") removeNodes(yjsStore.doc, canvasId, selectedNodeIds());
     else removeEdges(yjsStore.doc, canvasId, [selected.id]);
     setSelected(null);
+    setExtra(new Set());
   }
 
   function onKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
@@ -199,7 +266,7 @@ export function CanvasBoard({ canvasId, notes, onOpenNote }: { canvasId: string;
     const mod = e.ctrlKey || e.metaKey;
     if (mod && e.key.toLowerCase() === "z") { e.preventDefault(); if (e.shiftKey) undo?.redo(); else undo?.undo(); return; }
     if (mod && e.key.toLowerCase() === "y") { e.preventDefault(); undo?.redo(); return; }
-    if (e.key === "Escape") { setSelected(null); setConnectFrom(null); return; }
+    if (e.key === "Escape") { setSelected(null); setExtra(new Set()); setConnectFrom(null); return; }
     if (!selected) return;
     if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); removeSelected(); return; }
     const n = selected.kind === "node" ? nodeById.get(selected.id) : undefined;
@@ -207,14 +274,18 @@ export function CanvasBoard({ canvasId, notes, onOpenNote }: { canvasId: string;
     if (e.key === "Enter") { e.preventDefault(); openNode(n); return; }
     const step = e.shiftKey ? GRID * 5 : GRID;
     const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
-    if (d) { e.preventDefault(); patchNodes(yjsStore.doc, canvasId, [{ id: n.id, fields: { x: n.x + d[0], y: n.y + d[1] } }]); }
+    if (d) {
+      e.preventDefault();
+      const all = selectedNodeIds().map((id) => nodeById.get(id)!).filter(Boolean);
+      patchNodes(yjsStore.doc, canvasId, all.map((m) => ({ id: m.id, fields: { x: m.x + d[0], y: m.y + d[1] } })));
+    }
   }
 
   const sel = selected?.kind === "node" ? nodeById.get(selected.id) : undefined;
   const selectedColor = selected?.kind === "node" ? sel?.color : data.edges.find((x) => x.id === selected?.id)?.color;
   const setColor = (color: string | undefined) => {
     if (!selected) return;
-    if (selected.kind === "node") patchNodes(yjsStore.doc, canvasId, [{ id: selected.id, fields: { color } }]);
+    if (selected.kind === "node") patchNodes(yjsStore.doc, canvasId, selectedNodeIds().map((id) => ({ id, fields: { color } })));
     else {
       const edge = data.edges.find((x) => x.id === selected.id);
       if (edge) upsertEdges(yjsStore.doc, canvasId, [{ ...edge, color }]);
@@ -269,7 +340,7 @@ export function CanvasBoard({ canvasId, notes, onOpenNote }: { canvasId: string;
         ref={boardRef}
         tabIndex={0}
         role="application"
-        aria-label="Kanwa. Strzałki przesuwają zaznaczoną kartę, Enter ją otwiera, Delete usuwa."
+        aria-label="Kanwa. Strzałki przesuwają zaznaczone karty, Enter otwiera, Delete usuwa. Shift+klik dodaje kartę do zaznaczenia, Shift+przeciągnięcie po tle zaznacza ramką."
         data-testid="canvas-board"
         className="relative min-h-120 flex-1 touch-none select-none overflow-hidden rounded-card border border-border bg-background outline-none focus-visible:ring-2 focus-visible:ring-ring"
         style={{
@@ -308,8 +379,12 @@ export function CanvasBoard({ canvasId, notes, onOpenNote }: { canvasId: string;
             })}
           </svg>
 
+          {box && (
+            <div aria-hidden data-testid="canvas-box" className="pointer-events-none absolute rounded-control border-2 border-dashed border-primary bg-primary/5"
+              style={{ left: Math.min(box.x0, box.x1), top: Math.min(box.y0, box.y1), width: Math.abs(box.x1 - box.x0), height: Math.abs(box.y1 - box.y0) }} />
+          )}
           {nodes.map((n) => {
-            const isSel = selected?.kind === "node" && selected.id === n.id;
+            const isSel = (selected?.kind === "node" && selected.id === n.id) || extra.has(n.id);
             const note = n.type === "note" ? noteById.get(n.noteId) : undefined;
             const label = n.type === "note" ? `Notatka ${note?.locked ? "prywatna" : note?.title || "bez tytułu"}` : n.type === "text" ? `Tekst ${n.text.slice(0, 40)}` : n.type === "link" ? `Link ${n.url}` : `Grupa ${n.label ?? ""}`;
             return (

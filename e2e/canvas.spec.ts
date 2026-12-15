@@ -120,3 +120,56 @@ test("kanwa: przy wyłączonej fladze adres /kanwa mówi, jak ją włączyć (pr
   await expect(page.getByText("Kanwa jest wyłączona.", { exact: false })).toBeVisible();
   await expect(page.getByTestId("canvas-view")).toHaveCount(0);
 });
+
+test("kanwa: Shift+klik zaznacza kilka kart, przesuwają się razem jednym Cofnij, ramka i usuwanie kilku (K1 planu rozwoju)", async ({ page }) => {
+  await page.goto("/kanwa");
+  await page.getByTestId("canvas-view").getByRole("button", { name: "Nowa kanwa" }).click();
+  const board = page.getByTestId("canvas-board");
+  for (const text of ["Pierwsza", "Druga", "Trzecia"]) {
+    await page.getByRole("button", { name: "Tekst", exact: true }).click();
+    await page.getByLabel("Tekst karty").fill(text);
+    await board.click({ position: { x: 8, y: 8 } });
+  }
+  const a = page.getByRole("group", { name: /Tekst Pierwsza/ });
+  const b = page.getByRole("group", { name: /Tekst Druga/ });
+  const c = page.getByRole("group", { name: /Tekst Trzecia/ });
+  await expect(c).toBeVisible();
+
+  // Klik w A, Shift+klik w B: obie zaznaczone, C nie.
+  await a.click({ position: { x: 10, y: 10 } });
+  await page.keyboard.down("Shift");
+  await b.click({ position: { x: 10, y: 10 } });
+  await page.keyboard.up("Shift");
+  await expect(a).toHaveClass(/ring-2/);
+  await expect(b).toHaveClass(/ring-2/);
+  await expect(c).not.toHaveClass(/ring-2/);
+
+  // Przeciągnięcie A przesuwa też B o to samo; C zostaje.
+  const [a0, b0, c0] = [await a.boundingBox(), await b.boundingBox(), await c.boundingBox()];
+  await page.mouse.move(a0!.x + 20, a0!.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(a0!.x + 20 + 100, a0!.y + 20 + 60, { steps: 6 });
+  await page.mouse.up();
+  await expect.poll(async () => Math.round((await b.boundingBox())!.x - b0!.x)).toBe(Math.round((await a.boundingBox())!.x - a0!.x));
+  expect(Math.round((await a.boundingBox())!.x - a0!.x)).toBeGreaterThan(60);
+  expect((await c.boundingBox())!.x).toBeCloseTo(c0!.x, 0);
+
+  // Jeden krok Cofnij wraca obie karty.
+  await page.getByRole("button", { name: "Cofnij zmianę na kanwie" }).click();
+  await expect.poll(async () => Math.round((await a.boundingBox())!.x)).toBe(Math.round(a0!.x));
+  await expect.poll(async () => Math.round((await b.boundingBox())!.x)).toBe(Math.round(b0!.x));
+
+  // Ramka (Shift + przeciągnięcie po tle) obejmująca wszystko, potem Delete usuwa trzy karty naraz.
+  const box = (await board.boundingBox())!;
+  await page.keyboard.down("Shift");
+  await page.mouse.move(box.x + 12, box.y + 12); // róg tablicy jest zaokrąglony — punkt (2, 2) leży poza nią
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width - 12, box.y + box.height - 12, { steps: 6 });
+  await expect(page.getByTestId("canvas-box")).toBeVisible();
+  await page.mouse.up();
+  await page.keyboard.up("Shift");
+  await expect(page.getByTestId("canvas-box")).toHaveCount(0);
+  await board.focus();
+  await page.keyboard.press("Delete");
+  await expect(page.locator("[data-node-id]")).toHaveCount(0);
+});
