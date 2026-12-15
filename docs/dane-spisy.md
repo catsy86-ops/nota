@@ -80,8 +80,8 @@ Bez wersji schematu są wszystkie bazy `idb-keyval` (zawsze wersja 1). `docFile.
 | `kaczy.dictation.local.v1` | `lib/localSpeech.ts` | — |
 | `kaczy.doc.generation.v1` | `lib/docReplaceCore.ts` | — |
 | `kaczy.docformat.ignore.v1` | `lib/docFormat.ts` | — |
-| `kaczy.draft.v1` | `components/AddNoteBar.tsx` | — |
-| `kaczy.drafts.v1` | `components/AddNoteBar.tsx` | — |
+| `kaczy.draft.v1` | `components/AddNoteBar.tsx` | `Draft` (`lib/noteDraft.ts`); od 2026-12-15 opcjonalne `reminderAllDay: true` (starsza wersja pomija) |
+| `kaczy.drafts.v1` | `components/AddNoteBar.tsx` | odłożone szkice — ten sam `Draft` co `kaczy.draft.v1` |
 | `kaczy.effectsSettings.defaults2` | `lib/effectsSettings.ts` | — |
 | `kaczy.effectsSettings.v1` | `lib/effectsSettings.ts`, `lib/storage/names.ts` | tak |
 | `kaczy.fab.hint.v1` | `components/BottomNav.tsx` | — |

@@ -198,7 +198,7 @@ Dział opisany w jednym miejscu. Kalendarz pokazuje terminy przypomnień (`remin
 - Podpowiedzi skrótów nie są widoczne w interfejsie (tylko `aria-keyshortcuts` i zachowanie).
 - Szerokość komórki na 320 px to ok. 42 px, poniżej 44 px; pełne 44 px wymaga zmiany układu.
 - Wydruk na papierze: prognozy oznaczone tekstem.
-- Nie zrobione: całodniowe w dialogu przy tworzeniu z kompozytora, scalenie duplikatów, historia serii (decyzja właściciela).
+- „Cały dzień” jest w szybkim dodawaniu (`ReminderQuickAddDialog`) i w kompozytorze (2.5; w szkicu od 2026-12-15). Nie zrobione: scalenie duplikatów, historia serii (decyzja właściciela).
 
 ### Testy
 

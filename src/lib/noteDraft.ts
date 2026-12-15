@@ -26,6 +26,8 @@ export interface Draft {
   reminderRepeat: ReminderRepeat;
   reminderRule?: RepeatRule;
   reminderRepeatUntil?: number;
+  /** „Cały dzień” (D2 planu rozwoju, 2026-12-15): tylko przy terminie. Starsza wersja pole pomija — traci samą flagę. */
+  reminderAllDay?: true;
   parentId?: string;
   priority: NotePriority;
 }
@@ -51,7 +53,8 @@ export function sanitizeDraft(p: Partial<Draft>): Draft | null {
   const reminderRepeat = rule ? fallbackRepeat(rule) : reminder !== null && DRAFT_REPEATS.includes(p.reminderRepeat as ReminderRepeat) ? (p.reminderRepeat as ReminderRepeat) : "none";
   const until = typeof p.reminderRepeatUntil === "number" && Number.isFinite(p.reminderRepeatUntil) && reminderRepeat !== "none" ? p.reminderRepeatUntil : undefined;
   const parentId = typeof p.parentId === "string" && p.parentId.length > 0 && p.parentId.length <= 200 ? p.parentId : undefined;
-  return { title, content, checklist, color, labels, reminder, reminderRepeat, reminderRule: rule, ...(until !== undefined ? { reminderRepeatUntil: until } : {}), ...(parentId ? { parentId } : {}), priority };
+  const allDay = reminder !== null && p.reminderAllDay === true;
+  return { title, content, checklist, color, labels, reminder, reminderRepeat, reminderRule: rule, ...(until !== undefined ? { reminderRepeatUntil: until } : {}), ...(allDay ? { reminderAllDay: true as const } : {}), ...(parentId ? { parentId } : {}), priority };
 }
 
 /** Szkic nowej notatki z poprzedniej sesji; `null`, gdy nie ma niczego wartego przywrócenia. */
@@ -138,16 +141,18 @@ export function fieldsFromDraft(d: Draft | null): ComposerFields {
     ...EMPTY_FIELDS,
     title: d.title, content: d.content, checklist: d.checklist, color: d.color, labels: d.labels,
     reminder: d.reminder, reminderRepeat: d.reminderRepeat, reminderRule: d.reminderRule, reminderUntil: d.reminderRepeatUntil,
+    reminderAllDay: d.reminder !== null && d.reminderAllDay === true,
     parentId: d.parentId ?? null, priority: d.priority,
   };
 }
 
-/** Szkic do zapisu z pól kompozytora (bez zdjęć, plików i dodatków terminu). */
+/** Szkic do zapisu z pól kompozytora (bez zdjęć, plików i wyprzedzenia terminu). */
 export function draftFromFields(f: ComposerFields): Draft {
   return {
     title: f.title, content: f.content, checklist: f.checklist, color: f.color, labels: f.labels,
     reminder: f.reminder, reminderRepeat: f.reminderRepeat, reminderRule: f.reminderRule,
     ...(f.reminderUntil !== undefined ? { reminderRepeatUntil: f.reminderUntil } : {}),
+    ...(f.reminderAllDay && f.reminder !== null ? { reminderAllDay: true as const } : {}),
     ...(f.parentId ? { parentId: f.parentId } : {}),
     priority: f.priority,
   };

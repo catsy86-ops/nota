@@ -37,6 +37,16 @@ describe("sanitizeDraft (A3.2)", () => {
     expect(d).toMatchObject({ reminder: at, reminderRepeat: "weekly", reminderRepeatUntil: at + 1e9 });
   });
 
+  it("„Cały dzień” przeżywa szkic tylko przy terminie (D2 planu rozwoju)", () => {
+    const at = Date.now() + 60_000;
+    expect(sanitizeDraft({ title: "x", reminder: at, reminderAllDay: true })?.reminderAllDay).toBe(true);
+    expect(sanitizeDraft({ title: "x", reminder: null, reminderAllDay: true })).not.toHaveProperty("reminderAllDay");
+    expect(sanitizeDraft({ title: "x", reminder: Date.now() - 1000, reminderAllDay: true })).not.toHaveProperty("reminderAllDay");
+    const back = fieldsFromDraft(draftFromFields({ ...EMPTY_FIELDS, title: "x", reminder: at, reminderAllDay: true }));
+    expect(back.reminderAllDay).toBe(true);
+    expect(draftFromFields({ ...EMPTY_FIELDS, title: "x", reminder: null, reminderAllDay: true })).not.toHaveProperty("reminderAllDay");
+  });
+
   it("najwyżej 20 etykiet", () => {
     const labels = Array.from({ length: 30 }, (_, i) => `l${i}`);
     expect(sanitizeDraft({ title: "x", labels })?.labels).toHaveLength(20);
