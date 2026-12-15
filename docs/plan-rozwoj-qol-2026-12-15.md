@@ -37,7 +37,7 @@ Stan teraz: poprawki z przeglądu są niezacommitowane, a 70 wzorców @visual ju
 - **N5. Podpowiedź id bloku `^…`** ✅ 2026-12-15 (S; „/link” — „Link do tego akapitu” w menu „/”). Przy linkowaniu do bloku bez id zaproponować id z pierwszych słów zamiast wpisywania ręcznie.
 
 ### Dziś, Terminy, Kalendarz
-- **D1. „Jutro” z Pracą** (S). Wiersz podglądu jutra (`TodayShiftCard`) pokaże też dostawy, odbiory i zamówienia z Pracy, których dziś brakuje.
+- **D1. „Jutro” z Pracą** ✅ 2026-12-15 (S; leniwy dopisek `TomorrowWork`). Wiersz podglądu jutra (`TodayShiftCard`) pokaże też dostawy, odbiory i zamówienia z Pracy, których dziś brakuje.
 - **D2. „Cały dzień” przy tworzeniu terminu z kompozytora** (S). Dziś opcja nie wchodzi do okna tworzenia.
 - **D3. `.ics` z odłożonym wystąpieniem serii** (S). Eksport ma dawać `RECURRENCE-ID`, którego dziś brakuje (`docs/opis/terminy.md`).
 - **D6. Dziś na szerokim ekranie** (S). Na 1920 px lewa kolumna jest prawie pusta, a notatki tłoczą się w prawej (zrzut `dzis-szeroki`). Wyrównać kolumny w `src/components/review/TodayCards.tsx`.

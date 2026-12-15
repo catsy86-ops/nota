@@ -13,6 +13,10 @@ import { countDueToday } from "@/lib/reminderAgenda";
 import { format, formatDistanceStrict } from "date-fns";
 import { pl } from "date-fns/locale";
 import { CardSkeleton } from "@/components/ViewSkeleton";
+import { lazy, Suspense } from "react";
+
+// D1 planu rozwoju: dostawy i serwis na jutro z Pracy — leniwie, jak `StudyDueRows`.
+const TomorrowWork = lazy(() => import("@/components/review/TomorrowWork"));
 import { cardVariant } from "@/components/ui/card";
 import { ProgressRing, WeekBars } from "@/components/ui/mini-charts";
 import { weekDayMinutes } from "@/lib/shifts/yearCharts";
@@ -160,7 +164,7 @@ export function TodayShiftCard({ onOpenShifts, onDailyNote, dailyNote = null, re
       {tomorrow && (
         <button type="button" onClick={onOpenTomorrow} data-testid="today-tomorrow"
           className="pressable mt-3 flex w-full items-center justify-between gap-2 rounded-field border-t border-border/50 pt-3 text-left text-sm text-muted-foreground hover:text-foreground coarse:min-h-11 outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
-          <span className="min-w-0 truncate">{tomorrow}</span>
+          <span className="min-w-0 truncate">{tomorrow}<Suspense fallback={null}><TomorrowWork /></Suspense></span>
           <ChevronRight className="size-4 shrink-0" aria-hidden />
         </button>
       )}
