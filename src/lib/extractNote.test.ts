@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { EXTRACT_TITLE_FALLBACK, EXTRACT_TITLE_MAX, replaceSelectionWithLink, titleFromSelection, uniqueNoteTitle } from "./extractNote";
+import { EXTRACT_TITLE_FALLBACK, EXTRACT_TITLE_MAX, replaceSelectionWithLink, restoreExtractedSelection, titleFromSelection, uniqueNoteTitle } from "./extractNote";
 import { extractWikiLinks, resolveWikiTarget } from "./wikiLinks";
 import type { Note } from "@/lib/types/note";
 
@@ -61,5 +61,18 @@ describe("replaceSelectionWithLink", () => {
     const { content } = replaceSelectionWithLink("abc def", 4, 7, "Def");
     const note = { id: "n1", title: "Def", content: "def", aliases: [] } as unknown as Note;
     expect(resolveWikiTarget(extractWikiLinks(content)[0], [note])?.id).toBe("n1");
+  });
+});
+
+describe("restoreExtractedSelection (Cofnij po wyodrębnieniu)", () => {
+  it("odwraca podmianę: link wraca do tekstu, zaznaczenie obejmuje przywrócony fragment", () => {
+    const { content } = replaceSelectionWithLink("abc def ghi", 4, 7, "Def");
+    expect(restoreExtractedSelection(content, 4, "Def", "def")).toEqual({ content: "abc def ghi", start: 4, end: 7 });
+  });
+  it("tekst dopisany po wyodrębnieniu zostaje, także przed linkiem", () => {
+    expect(restoreExtractedSelection("NOWE abc [[Def]] ghi dalej", 4, "Def", "def")).toEqual({ content: "NOWE abc def ghi dalej", start: 9, end: 12 });
+  });
+  it("brak linku (usunięty albo zmieniony) → null", () => {
+    expect(restoreExtractedSelection("abc [[Inny]] ghi", 4, "Def", "def")).toBeNull();
   });
 });

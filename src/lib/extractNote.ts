@@ -55,3 +55,15 @@ export function replaceSelectionWithLink(content: string, start: number, end: nu
     caret: start + link.length,
   };
 }
+
+/**
+ * „Cofnij” po wyodrębnieniu: link `[[tytuł]]` wraca do wyodrębnionego tekstu. Szuka linku tam, gdzie go wstawiono
+ * (`start`), a gdy treść przed nim się zmieniła — pierwszego wystąpienia. Tekst dopisany po wyodrębnieniu zostaje.
+ * `null`, gdy linku już nie ma (usunięty albo zmieniony) — wtedy nie ma czego przywracać.
+ */
+export function restoreExtractedSelection(content: string, start: number, title: string, selected: string): { content: string; start: number; end: number } | null {
+  const link = `[[${title}]]`;
+  const at = content.startsWith(link, start) ? start : content.indexOf(link);
+  if (at < 0) return null;
+  return { content: content.slice(0, at) + selected + content.slice(at + link.length), start: at, end: at + selected.length };
+}

@@ -7,7 +7,9 @@ import { useWikiAutocomplete } from "@/hooks/useWikiAutocomplete";
 import { useSlashMenu } from "@/hooks/useSlashMenu";
 import { toast } from "sonner";
 import { haptic } from "@/lib/haptics";
-import { replaceSelectionWithLink } from "@/lib/extractNote";
+import { replaceSelectionWithLink, restoreExtractedSelection } from "@/lib/extractNote";
+import { toastWithUndo } from "@/lib/undoToast";
+import { yjsStore } from "@/lib/yjsStore";
 import { createNoteFromSelection } from "@/lib/wikiNoteActions";
 import { pulseSkinSignal } from "@/lib/skinSignal";
 import { isChecklistShortcut, selectionToChecklist } from "@/lib/checklistPaste";
@@ -324,7 +326,16 @@ export function useNoteEditSession({
     const created = createNoteFromSelection(selected);
     const { content, caret } = replaceSelectionWithLink(editContent, start, end, created.title);
     writeContent(content, [caret, caret]);
-    toast.success(`Wyodrębniono do notatki „${created.title}”`);
+    // N2 planu rozwoju: Cofnij usuwa nową notatkę i przywraca tekst w miejsce linku. Bierze bieżącą treść, więc to,
+    // co dopisano po wyodrębnieniu, zostaje. Gdy edytor jest już zamknięty albo linku nie ma, nic nie usuwamy.
+    toastWithUndo(`Wyodrębniono do notatki „${created.title}”`, () => {
+      const restored = textareaRef.current ? restoreExtractedSelection(draftRef.current.content, start, created.title, selected) : null;
+      if (!restored || !writeContent(restored.content, [restored.start, restored.end])) {
+        toast("Nie da się cofnąć — link do nowej notatki jest już zmieniony albo notatka zamknięta.");
+        return;
+      }
+      yjsStore.removeNote(created.id);
+    });
     setTimeout(() => {
       ta.focus();
       ta.setSelectionRange(caret, caret);

@@ -40,6 +40,24 @@ test("zaznaczenie wyodrębnia się do nowej notatki, a w bieżącej zostaje link
   await expect(card).toContainText("Alfa [[beta gamma]] delta");
 });
 
+test("„Cofnij” po wyodrębnieniu usuwa nową notatkę i przywraca tekst (N2 planu rozwoju)", async ({ page }) => {
+  const source = `Cofnij ${Date.now()}`;
+  await addNote(page, source, "Alfa beta gamma delta");
+
+  await page.getByText(source).click();
+  const body = editorBody(page);
+  await body.click();
+  await page.keyboard.press("Control+Home");
+  for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowRight");
+  for (let i = 0; i < 10; i++) await page.keyboard.press("Shift+ArrowRight");
+  await page.getByRole("button", { name: "Wyodrębnij zaznaczenie do nowej notatki" }).click();
+  await expect(page.getByRole("article", { name: "beta gamma" })).toHaveCount(1);
+
+  await page.locator("[data-sonner-toast]").filter({ hasText: "Wyodrębniono do notatki" }).getByRole("button", { name: "Cofnij" }).click();
+  await expectEditorText(body, "Alfa beta gamma delta");
+  await expect(page.getByRole("article", { name: "beta gamma" })).toHaveCount(0);
+});
+
 test("bez zaznaczenia nic się nie tworzy, tylko podpowiedź", async ({ page }) => {
   const source = `Bez zaznaczenia ${Date.now()}`;
   await addNote(page, source, "Tekst bez zaznaczenia");
