@@ -2,8 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } fro
 import { cn } from "@/lib/utils";
 import { getCaretCoords, type TextControl } from "@/lib/textControl";
 import { applyEdit } from "@/lib/editorKeysDom";
+import { toast } from "sonner";
 import {
-  applySlashCommand, filterSlashCommands, slashQueryAt, type SlashCommand, type SlashQuery,
+  applyBlockLink, applySlashCommand, BLOCK_LINK_COMMAND, filterSlashCommands, slashCommands, slashQueryAt, type SlashCommand, type SlashQuery,
 } from "@/lib/slashMenu";
 
 interface Options {
@@ -12,6 +13,8 @@ interface Options {
   value: string;
   /** Gdy inna lista podpowiedzi (np. `[[`) jest otwarta, menu „/” się nie pokazuje. */
   disabled?: boolean;
+  /** Tytuł edytowanej notatki: dokłada „Link do tego akapitu” (N5). Bez tytułu link nie miałby celu — komendy nie ma. */
+  blockLinkTitle?: string;
 }
 
 interface OpenQuery {
@@ -31,7 +34,7 @@ const MAX_VISIBLE = 6;
  * do czasu, aż zacznie się nowy ukośnik. Lista jest pozycjonowana przy karetce,
  * wewnątrz kontenera pola z `position: relative` (tak jak podpowiedzi `[[`).
  */
-export function useSlashMenu({ textareaRef, value, disabled = false }: Options) {
+export function useSlashMenu({ textareaRef, value, disabled = false, blockLinkTitle }: Options) {
   const [open, setOpen] = useState<OpenQuery | null>(null);
   const [active, setActive] = useState(0);
   const dismissedAt = useRef<number | null>(null);
@@ -60,9 +63,10 @@ export function useSlashMenu({ textareaRef, value, disabled = false }: Options) 
   }
 
   const query = open?.q.query ?? null;
+  const linkTitle = blockLinkTitle?.trim() ?? "";
   const commands = useMemo(
-    () => (query === null ? [] : filterSlashCommands(query)),
-    [query],
+    () => (query === null ? [] : filterSlashCommands(query, linkTitle ? [...slashCommands(), BLOCK_LINK_COMMAND] : undefined)),
+    [query, linkTitle],
   );
   const isOpen = !!open && commands.length > 0;
 
@@ -70,9 +74,20 @@ export function useSlashMenu({ textareaRef, value, disabled = false }: Options) 
     const ta = textareaRef.current;
     if (!ta || !open) return;
     ta.focus();
+    if (cmd.id === BLOCK_LINK_COMMAND.id) {
+      const r = applyBlockLink(ta.value, open.q, open.caret, linkTitle);
+      setOpen(null);
+      if (!r) { toast("Postaw kursor w akapicie, do którego ma prowadzić link."); return; }
+      applyEdit(ta, r.edit);
+      navigator.clipboard?.writeText(r.link).then(
+        () => toast.success(`Skopiowano ${r.link}`, { description: r.added ? "Akapit dostał znacznik na końcu linii." : undefined }),
+        () => toast(`Link: ${r.link}`, { description: "Schowek niedostępny — przepisz link ręcznie." }),
+      );
+      return;
+    }
     applyEdit(ta, applySlashCommand(ta.value, open.q, open.caret, cmd));
     setOpen(null);
-  }, [textareaRef, open]);
+  }, [textareaRef, open, linkTitle]);
 
   const dismiss = useCallback(() => {
     if (open) dismissedAt.current = open.q.start;

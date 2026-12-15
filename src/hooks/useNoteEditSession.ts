@@ -134,7 +134,7 @@ export function useNoteEditSession({
     titles: wikiTitles,
     exclude: editTitle,
   });
-  const slash = useSlashMenu({ textareaRef, value: editContent, disabled: wiki.isOpen });
+  const slash = useSlashMenu({ textareaRef, value: editContent, disabled: wiki.isOpen, blockLinkTitle: editTitle });
   function handleEditSelect() { wiki.textareaProps.onSelect(); slash.refresh(); }
 
   // NN-1: Cofnij / Ponów. Pole bez własnej historii (textarea) — stos migawek treści i listy w kolejności zmian.

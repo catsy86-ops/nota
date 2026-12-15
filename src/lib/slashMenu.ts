@@ -1,6 +1,7 @@
 import type { Edit } from "@/lib/editorKeys";
 import { dateTimePl, timeHm } from "@/lib/dateFormat";
 import { LIST_TEMPLATES, listTemplateMarkdown } from "@/lib/listTemplates";
+import { ensureBlockIdAt } from "@/lib/blockRefs";
 
 /** Otwarte `/zapytanie` przed karetką: `start` to pozycja ukośnika. */
 export interface SlashQuery {
@@ -117,4 +118,22 @@ export function applySlashCommand(text: string, q: SlashQuery, caret: number, cm
   const end = before.length + snippet.length;
   const pos = end - (cmd.caretFromEnd ?? 0);
   return { value, selStart: pos, selEnd: pos };
+}
+
+/**
+ * „Link do tego akapitu” (N5 planu rozwoju): komenda tylko w edytorze notatki z tytułem (`useSlashMenu`, `blockLinkTitle`).
+ * Nie wstawia tekstu — `applyBlockLink` usuwa `/zapytanie`, nadaje blokowi `^id` i zwraca link do skopiowania.
+ */
+export const BLOCK_LINK_COMMAND: SlashCommand = {
+  id: "block-link", label: "Link do tego akapitu", hint: "Kopiuje [[Tytuł#^id]]",
+  keywords: ["link", "akapit", "blok", "kopiuj", "odnosnik"], kind: "snippet", insert: "",
+};
+
+/** Edycja i link dla `BLOCK_LINK_COMMAND`; `null`, gdy po usunięciu `/zapytania` karetka stoi na pustej linii. */
+export function applyBlockLink(text: string, q: SlashQuery, caret: number, title: string): { edit: Edit; link: string; added: boolean } | null {
+  const without = text.slice(0, q.start) + text.slice(caret);
+  const r = ensureBlockIdAt(without, q.start);
+  if (!r) return null;
+  // `^id` dochodzi na końcu ostatniej linii bloku, czyli za karetką — jej pozycja się nie zmienia.
+  return { edit: { value: r.content, selStart: q.start, selEnd: q.start }, link: `[[${title}#^${r.id}]]`, added: r.added };
 }

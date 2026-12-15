@@ -34,7 +34,7 @@ Stan teraz: poprawki z przeglądu są niezacommitowane, a 70 wzorców @visual ju
 - **N2. „Cofnij” po „Wyodrębnij do nowej notatki”** ✅ 2026-12-15 (S). Dziś toast tylko informuje; zamienić go na `toastWithUndo` (`src/lib/undoToast.ts`).
 - **N3. Zwijanie gałęzi etykiet zagnieżdżonych w pasku bocznym** ✅ 2026-12-15 (S; bez nowego klucza — stan w `kaczy.sidebarGroups.v1`). Stan zwinięcia trzymany na urządzeniu w nowym kluczu `localStorage`, więc najpierw `docs/dane-wersje.md`.
 - **N4. Notatka tygodnia i miesiąca na Dziś** ✅ 2026-12-15 (S; wiersz tylko dla istniejących notatek okresu). Dziś nie ma do nich wiersza; dojdzie wiersz w stylu „Notatka dnia”.
-- **N5. Podpowiedź id bloku `^…`** (S). Przy linkowaniu do bloku bez id zaproponować id z pierwszych słów zamiast wpisywania ręcznie.
+- **N5. Podpowiedź id bloku `^…`** ✅ 2026-12-15 (S; „/link” — „Link do tego akapitu” w menu „/”). Przy linkowaniu do bloku bez id zaproponować id z pierwszych słów zamiast wpisywania ręcznie.
 
 ### Dziś, Terminy, Kalendarz
 - **D1. „Jutro” z Pracą** (S). Wiersz podglądu jutra (`TodayShiftCard`) pokaże też dostawy, odbiory i zamówienia z Pracy, których dziś brakuje.

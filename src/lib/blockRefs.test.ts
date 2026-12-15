@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { blockIdOfHeading, blockIdOfLine, blockRefQuery, findBlock, listBlockIds, stripBlockId } from "./blockRefs";
+import { blockIdOfHeading, blockIdOfLine, blockRefQuery, findBlock, listBlockIds, stripBlockId, blockIdFromText, ensureBlockIdAt } from "./blockRefs";
 
 const note = [
   "# Plan",
@@ -76,5 +76,36 @@ describe("blockRefQuery", () => {
     expect(blockRefQuery("Plan#^")).toEqual({ title: "Plan", prefix: "" });
     expect(blockRefQuery("Plan#Sekcja")).toBeNull();
     expect(blockRefQuery("Plan")).toBeNull();
+  });
+});
+
+describe("ensureBlockIdAt (N5: link do tego akapitu)", () => {
+  const text = ["Pierwszy akapit o szafce", "druga linia", "", "- punkt listy", "- drugi punkt"].join("\n");
+  it("blok bez id dostaje ^id z pierwszych słów na końcu ostatniej linii", () => {
+    const r = ensureBlockIdAt(text, 3);
+    expect(r?.id).toBe("pierwszy-akapit-o");
+    expect(r?.added).toBe(true);
+    expect(r?.content.split("\n")[1]).toBe("druga linia ^pierwszy-akapit-o");
+    expect(findBlock(r!.content, "pierwszy-akapit-o")).toBe(["Pierwszy akapit o szafce", "druga linia"].join("\n"));
+  });
+  it("punkt listy to osobny blok; znacznik listy nie trafia do id", () => {
+    const r = ensureBlockIdAt(text, text.indexOf("drugi"));
+    expect(r?.id).toBe("drugi-punkt");
+    expect(r?.content.endsWith("- drugi punkt ^drugi-punkt")).toBe(true);
+  });
+  it("istniejące id zostaje, treść bez zmian", () => {
+    const withId = "Pomysł na szafkę ^szafka";
+    expect(ensureBlockIdAt(withId, 2)).toEqual({ content: withId, id: "szafka", added: false });
+  });
+  it("id unikalne w notatce", () => {
+    const two = ["Kolano ^kolano", "", "Kolano"].join("\n");
+    expect(ensureBlockIdAt(two, two.length)?.id).toBe("kolano-2");
+  });
+  it("karetka na pustej linii → null", () => {
+    expect(ensureBlockIdAt(["a", "", "b"].join("\n"), 2)).toBeNull();
+  });
+  it("blockIdFromText: polskie litery zostają, puste → blok", () => {
+    expect(blockIdFromText("## Łazienka — płytki")).toBe("łazienka-płytki");
+    expect(blockIdFromText("—")).toBe("blok");
   });
 });

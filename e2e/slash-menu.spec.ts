@@ -82,3 +82,34 @@ test("menu „/” wstawia tabelę, callout i blok zwijany, a kafel je renderuje
   await expect(card.locator("table th")).toHaveCount(2);
   await expect(card.getByRole("note")).toContainText("Termin");
 });
+
+test("„/link” w notatce z tytułem nadaje akapitowi ^id i kopiuje [[Tytuł#^id]] (N5 planu rozwoju)", async ({ page, context, browserName }) => {
+  test.skip(browserName !== "chromium", "uprawnienia schowka tylko w Chromium");
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const title = `Akapity ${Date.now()}`;
+  await page.getByText("Zapisz notatkę...").click();
+  await page.getByPlaceholder("Tytuł").fill(title);
+  await page.getByRole("button", { name: "Zapisz", exact: true }).click();
+  await expect(page.getByText("Zapisz notatkę...")).toBeVisible();
+
+  await page.getByText(title).click();
+  const body = editorBody(page);
+  await body.click();
+  await body.pressSequentially("Zawór przy szafce /link");
+  const menu = page.getByRole("listbox", { name: "Wstaw blok" });
+  await expect(menu.getByRole("option", { name: /Link do tego akapitu/ })).toBeVisible();
+  await menu.getByRole("option", { name: /Link do tego akapitu/ }).click();
+
+  await expectEditorText(body, "Zawór przy szafce ^zawór-przy-szafce");
+  const link = `[[${title}#^zawór-przy-szafce]]`;
+  await expect(page.locator("[data-sonner-toast]").filter({ hasText: `Skopiowano ${link}` })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(link);
+});
+
+test("w kompozytorze nowej notatki „/link” nie ma (bez tytułu link nie ma celu)", async ({ page }) => {
+  await page.getByText("Zapisz notatkę...").click();
+  const body = editorBody(page);
+  await body.click();
+  await body.pressSequentially("Tekst /link");
+  await expect(page.getByRole("option", { name: /Link do tego akapitu/ })).toHaveCount(0);
+});

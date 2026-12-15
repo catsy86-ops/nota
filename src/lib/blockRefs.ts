@@ -88,3 +88,59 @@ export function blockRefQuery(query: string): { title: string; prefix: string } 
   if (i < 0) return null;
   return { title: query.slice(0, i).trim(), prefix: query.slice(i + 2).toLowerCase() };
 }
+
+/** Id z tekstu bloku: pierwsze słowa małymi literami, łączone myślnikiem (do 24 znaków); pusto → „blok”. */
+export function blockIdFromText(text: string): string {
+  const words = stripBlockId(text)
+    .replace(/^\s*(?:#{1,6}\s+|>\s*|[-*+]\s+(?:\[[ xX]\]\s+)?|\d+[.)]\s+)/, "")
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+  let id = "";
+  for (const w of words.slice(0, 3)) {
+    const next = id ? `${id}-${w}` : w;
+    if (next.length > 24) break;
+    id = next;
+  }
+  return id || (words[0]?.slice(0, 24) ?? "") || "blok";
+}
+
+/**
+ * „Link do tego akapitu” (N5 planu rozwoju): id bloku, w którym stoi karetka. Blok bez id dostaje `^id` na końcu
+ * ostatniej linii (z pierwszych słów, unikalne w notatce: `-2`, `-3`…). `null`, gdy karetka stoi na pustej linii.
+ */
+export function ensureBlockIdAt(content: string, caret: number): { content: string; id: string; added: boolean } | null {
+  const lines = content.split("\n");
+  // Zakresy bloków w numerach linii — ten sam podział co `splitBlocks`.
+  const ranges: { from: number; to: number }[] = [];
+  let start = -1;
+  const close = (end: number) => { if (start >= 0) ranges.push({ from: start, to: end }); start = -1; };
+  lines.forEach((line, i) => {
+    if (BREAK_RX.test(line)) {
+      close(i - 1);
+      if (line.trim() === "") return;
+    }
+    if (start < 0) start = i;
+    if (HEADING_RX.test(line)) close(i);
+  });
+  close(lines.length - 1);
+
+  let caretLine = 0;
+  for (let pos = 0, i = 0; i < lines.length; i++) {
+    if (caret <= pos + lines[i].length) { caretLine = i; break; }
+    pos += lines[i].length + 1;
+    caretLine = i + 1;
+  }
+  const block = ranges.find((r) => caretLine >= r.from && caretLine <= r.to);
+  if (!block) return null;
+  const blockLines = lines.slice(block.from, block.to + 1);
+  const existing = blockLines.map(blockIdOfLine).find((x): x is string => x !== null);
+  if (existing) return { content, id: existing, added: false };
+
+  const taken = new Set(listBlockIds(content).map((x) => x.toLowerCase()));
+  const base = blockIdFromText(blockLines.join(" "));
+  let id = base;
+  for (let n = 2; taken.has(id.toLowerCase()); n++) id = `${base.slice(0, 29)}-${n}`;
+  lines[block.to] = `${lines[block.to].replace(/\s+$/, "")} ^${id}`;
+  return { content: lines.join("\n"), id, added: true };
+}
