@@ -114,7 +114,8 @@ describe("W3.2 — ręczne karty poza components/ui", () => {
 // `.`: 112 → 114 (2026-11-23) — M3.1 zamienił w `SearchBar` dwa `motion.button` (wyrażenie ich nie liczyło) na zwykłe
 // `<button>` z `presence-pop`. To te same surowe ikony 16 px w polu, nie nowe; `IconButton` (≥ 28 px) zmieniłby układ pola.
 // `.`: 110 → 111 (2026-12-15) — U15: wybór stylu w samouczku to radio z podglądem (`role="radio"`, roving tabindex), jak wybór stylu w Ustawieniach.
-const RAW_BUTTON_MAX: Record<string, number> = { shifts: 26, review: 11, calendar: 14, debts: 3, cwiczenia: 8, clients: 8, vault: 5, sync: 1, settings: 22, sidebar: 6, plans: 10, study: 104, ".": 111 }; // 2026-11-30: study 106 → 104, `.` 114 → 110 (zrównane ze stanem)
+// `sidebar`: 6 → 7 (2026-12-15) — N3 planu rozwoju: chevron gałęzi etykiet, ten sam wyjątek co rozwijanie folderu (24 px w rzędzie paska).
+const RAW_BUTTON_MAX: Record<string, number> = { shifts: 26, review: 11, calendar: 14, debts: 3, cwiczenia: 8, clients: 8, vault: 5, sync: 1, settings: 22, sidebar: 7, plans: 10, study: 104, ".": 111 }; // 2026-11-30: study 106 → 104, `.` 114 → 110 (zrównane ze stanem)
 describe("W4.5 — surowe <button> w działach", () => {
   for (const [dir, max] of Object.entries(RAW_BUTTON_MAX)) {
     it(`components/${dir}: co najwyżej ${max} (zamiast tego: Button / IconButton)`, () => {

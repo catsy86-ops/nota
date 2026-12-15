@@ -153,11 +153,11 @@ export function TodayShiftCard({ onOpenShifts, onDailyNote, dailyNote = null, re
       {onOpenNote && periodNotes.length > 0 && (
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1" data-testid="today-period-notes">
           {periodNotes.map(({ label, note }) => (
-            <button key={note.id} type="button" onClick={() => onOpenNote(note.id)}
-              className="pressable inline-flex min-w-0 items-center gap-1.5 rounded-control text-sm text-muted-foreground hover:text-foreground coarse:min-h-11 outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+            <Button key={note.id} type="button" variant="ghost" size="sm" onClick={() => onOpenNote(note.id)}
+              className="h-auto min-w-0 justify-start gap-1.5 px-1.5 py-1 font-normal text-muted-foreground coarse:min-h-11">
               <CalendarRange className="size-4 shrink-0" aria-hidden />
               <span className="truncate">{label}: <span className="text-foreground">{note.locked ? "w skarbcu" : note.title || "bez tytułu"}</span></span>
-            </button>
+            </Button>
           ))}
         </div>
       )}
