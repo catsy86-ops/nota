@@ -452,7 +452,7 @@ Commit: brak (zmiany niezacommitowane, na prośbę).
 - **Co robi:** komunikaty po zapisie (nowy wpis, poprawka), cofnięcie tematu do powtórki po edycji i propozycja lokalizacji budowy są liczone w czystych funkcjach. Zachowanie bez zmian.
 - **Gdzie:** `src/lib/study/entrySheetRules.ts` (`newEntryMessage`, `editSavedMessage`, `editDemotesTopic`, `shouldOfferSiteGeo`); `src/components/study/JournalEntrySheet.tsx` (`submit`, `saveEdit` ich używają).
 - **Testy:** `src/lib/study/entrySheetRules.test.ts` 6/6; `e2e/journal-*.spec.ts`, `entry-sheet-focus`, `journal-geo` 9/9.
-- **Nie zrobione:** `JournalEntrySheet.tsx` nadal ma ok. 900 linii w jednym komponencie (funkcje dyktowania, zdjęć i szkiców). Kolejne wydzielenia to osobne kroki.
+- **Stan 2026-12-15:** `JournalEntrySheet.tsx` ma ok. 400 linii — dyktowanie, zdjęcia i szkice zostały wydzielone w późniejszych krokach (P5 planu rozwoju zamknięte bez zmian w kodzie).
 
 ## Praca — egzamin próbny i plan na dziś w raporcie (P-3, P-5, 2026-10-26)
 

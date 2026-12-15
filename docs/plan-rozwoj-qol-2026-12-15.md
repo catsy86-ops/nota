@@ -27,7 +27,7 @@ Stan teraz: poprawki z przeglądu są niezacommitowane, a 70 wzorców @visual ju
 - **F2. Mniejszy start.** ✅ zamknięte jako nieopłacalne: Vite 8 już scala drobne chunki, a reszta to moduły wspólne ze ścieżkami leniwymi (pomiar 512,1 z 520 KB, 75 plików; `docs/TECH-DEBT.md`).
 - **F3. Testy niestabilne.** ✅ relay-sync i editor-cm naprawione (odtworzone i sprawdzone w powtórkach), searchNotes z `retry: 2`, touch-audit już się pomijał; opis w `docs/opis/jakosc.md`.
 
-## Etap 2 — szybkie usprawnienia w działach (S–M, bez zmiany danych, chyba że zaznaczono)
+## Etap 2 — szybkie usprawnienia w działach (S–M, bez zmiany danych, chyba że zaznaczono) ✅ 2026-12-15
 
 ### Notatki i Skrzynka
 - **N1. Przeciąganie pozycji listy** ✅ już było (nowy plan 5.2, uchwyt dnd-kit); poprawione tylko nieaktualne zdanie w `docs/opis/notatki.md`. Pierwotnie (M): Lista na `@dnd-kit/sortable`, który już jest w zależnościach. Przyciski „Przesuń” i Alt+↑/↓ zostają (dostępność, telefon). Plik: `src/components/ChecklistEditor.tsx`.
@@ -52,7 +52,7 @@ Stan teraz: poprawki z przeglądu są niezacommitowane, a 70 wzorców @visual ju
 - **P1. Zestawienie materiałów** ✅ 2026-12-15 (M): ceny jednostkowe, suma kosztów, zapas na docinki w %, przypięcie analizy do budowy (`siteId` już jest w modelu). Pliki: `src/lib/plans/*`, okno braków. Nowe pola, więc najpierw `docs/dane-wersje.md`.
 - **P4. Narzędzia Pracy na komputerze** ✅ 2026-12-15 (S; skróty w rzędzie tytułu, nagłówek Nauki w zakładce). Skróty stoją nad zakładkami (zrzut `praca-komputer`). Ułożyć jak na telefonie: zakładki pod tytułem, nagłówek Nauki w zakładce Nauka (`learnHeader` w `StudyView.tsx` już to umie).
 - **P6. Ocena powtórki w quizie** ✅ 2026-12-15 (S, przegląd `ux-heuristics`, stopień 2). Po odpowiedzi przyciski „Od nowa” i „Dobrze” nie mają pytania, a „Od nowa” wygląda jak restart rundy. Dodać pytanie „Jak poszło?” i nazwy „Powtórz jutro” i „Umiem” (`QuizRound.tsx`; testy szukające „Od nowa” do poprawy). Zmiana tylko w tekście, bez zmiany danych.
-- **P5. Podział `JournalEntrySheet.tsx`** (M, dług). Plik ma ~900 linii; wydzielić dyktowanie, zdjęcia i szkice.
+- **P5. Podział `JournalEntrySheet.tsx`** ✅ już zrobione wcześniej — plik ma ~400 linii. Pierwotnie (M, dług): plik miał ~900 linii; wydzielić dyktowanie, zdjęcia i szkice.
 
 ## Etap 3 — odłożone kierunki (M–L, za istniejącymi flagami)
 
