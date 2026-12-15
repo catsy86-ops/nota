@@ -190,3 +190,19 @@ test("kanwa: minimapa pokazuje karty, stuknięcie przesuwa widok (K2 planu rozwo
   await map.click({ position: { x: 6, y: 6 } }); // przewija do minimapy (prawy dolny róg tablicy bywa pod krawędzią ekranu)
   await expect.poll(() => layer.getAttribute("style")).not.toBe(before);
 });
+
+test("kanwa: „Zapisz PNG” pobiera obraz PNG (K3 planu rozwoju)", async ({ page }) => {
+  await page.goto("/kanwa");
+  await page.getByTestId("canvas-view").getByRole("button", { name: "Nowa kanwa" }).click();
+  await page.getByRole("button", { name: "Zapisz PNG" }).click();
+  await expect(page.getByText("Kanwa jest pusta — nie ma czego zapisać.")).toBeVisible();
+
+  await page.getByRole("button", { name: "Tekst", exact: true }).click();
+  await page.getByLabel("Tekst karty").fill("Kolejność prac: rury, próba, zakrycie");
+  await page.getByTestId("canvas-board").click({ position: { x: 8, y: 8 } });
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Zapisz PNG" }).click()]);
+  expect(download.suggestedFilename()).toBe("Kanwa 1.png");
+  const bytes = await (await import("node:fs/promises")).readFile(await download.path());
+  expect([...bytes.subarray(0, 8)]).toEqual([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  expect(bytes.length).toBeGreaterThan(1000);
+});
