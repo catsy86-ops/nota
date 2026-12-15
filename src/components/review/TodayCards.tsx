@@ -17,6 +17,7 @@ const TodayTimeline = lazy(() => import("@/components/review/TodayTimeline").the
 const TodayDueList = lazy(() => import("@/components/review/TodayDueList").then((m) => ({ default: m.TodayDueList })));
 const TodayListsCard = lazy(() => import("@/components/review/TodayListsCard").then((m) => ({ default: m.TodayListsCard })));
 export const StudyDueRows = lazy(() => import("@/components/review/StudyDueRows"));
+const TodayHint = lazy(() => import("@/components/guide/TodayHint").then((m) => ({ default: m.TodayHint })));
 const TodaySiteCard = lazy(() => import("@/components/review/TodaySiteCard").then((m) => ({ default: m.TodaySiteCard })));
 const TodayInvoiceDue = lazy(() => import("@/components/review/TodayInvoiceDue").then((m) => ({ default: m.TodayInvoiceDue })));
 const TodayReceivables = lazy(() => import("@/components/review/TodayReceivables").then((m) => ({ default: m.TodayReceivables })));
@@ -56,6 +57,7 @@ export function TodayCards({ searching, go, notes, folders, reminderNotes, today
     // `today-stagger` (Dziś 3.5): karty wchodzą kolejno przy wejściu w widok (motion.css).
     <div className="today-stagger grid gap-4 lg:grid-cols-2 lg:items-start">
           {/* Każda karta Dziś ma własną granicę: błąd w danych Pracy nie kładzie całego widoku, który jest punktem wejścia. */}
+          {!searching && <Suspense fallback={null}><div className="empty:hidden lg:col-span-2"><TodayHint /></div></Suspense>}
           {!searching && (
             <div className="lg:col-span-2">
               <ViewErrorBoundary name="Grafik">

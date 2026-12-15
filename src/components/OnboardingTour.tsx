@@ -1,21 +1,29 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { INTERESTS, TOUR_SEEN_KEY, tourSteps, WELCOME_STEP, type Interest } from "@/lib/guides";
+import { INTERESTS, readyTips, TOUR_SEEN_KEY, TOUR_SKINS, TOUR_STEPS, type Interest } from "@/lib/guides";
 import { GuideDialog } from "@/components/guide/GuideDialog";
 import { SIGNALS } from "@/lib/storage/names";
 import { Button } from "@/components/ui/button";
 import { openSettingsTab } from "@/lib/settingsDeepLink";
+import { setSkin, useSkin, type Skin } from "@/lib/skins";
+import { SKIN_META } from "@/lib/skinGallery";
+import { moveRadio } from "@/components/settings/SettingsShared";
+import { haptic } from "@/lib/haptics";
+
+const PHONE_QUERY = "(max-width: 767px)";
 
 /**
- * Samouczek na start (pierwsze uruchomienie i „Więcej → Samouczek”): karta powitalna z wyborem działów,
- * potem karty Notatek, wybranych działów i kopii. Treść w `lib/guides.ts`.
+ * Samouczek na start (pierwsze uruchomienie i „Więcej → Samouczek”), U15: trzy karty — działy, styl, gotowe.
+ * Wybór działów decyduje, co wypisze karta „Gotowe”; opisy działów są w podpowiedziach przy pierwszym wejściu.
+ * Treść w `lib/guides.ts`.
  */
 export function OnboardingTour() {
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(0);
   const [interests, setInterests] = useState<Set<Interest>>(() => new Set(INTERESTS.map((i) => i.id)));
-  const steps = useMemo(() => [WELCOME_STEP, ...tourSteps(interests)], [interests]);
+  const skin = useSkin();
+  const id = TOUR_STEPS[step]?.id;
 
   useEffect(() => {
     let seen = true;
@@ -37,25 +45,25 @@ export function OnboardingTour() {
     setStep(0);
   }
 
-  function flip(id: Interest) {
+  function flip(i: Interest) {
     setInterests((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id); else next.add(id);
+      if (next.has(i)) next.delete(i); else next.add(i);
       return next;
     });
   }
 
-  const choose = step === 0 && (
-    <div className="flex flex-wrap justify-center gap-1.5" role="group" aria-label="Co Cię interesuje">
-      <span className="inline-flex items-center gap-1 rounded-full border border-primary bg-primary/10 px-3 py-1 text-sm font-medium coarse:min-h-11">
+  const chip = "pressable inline-flex items-center gap-1 rounded-full border px-3 py-1 text-sm coarse:min-h-11";
+  const choose = id === "welcome" && (
+    <div className="flex flex-wrap justify-center gap-1.5" role="group" aria-label="Czego używasz">
+      <span className={cn(chip, "border-primary bg-primary/10 font-medium")}>
         <Check className="size-3.5" aria-hidden />Notatki
       </span>
       {INTERESTS.map((i) => {
         const on = interests.has(i.id);
         return (
           <button key={i.id} type="button" onClick={() => flip(i.id)} aria-pressed={on}
-            className={cn("pressable inline-flex items-center gap-1 rounded-full border px-3 py-1 text-sm coarse:min-h-11",
-              on ? "border-primary bg-primary/10 font-medium text-foreground" : "border-border text-muted-foreground hover:text-foreground")}>
+            className={cn(chip, on ? "border-primary bg-primary/10 font-medium text-foreground" : "border-border text-muted-foreground hover:text-foreground")}>
             {on && <Check className="size-3.5" aria-hidden />}{i.label}
           </button>
         );
@@ -63,16 +71,55 @@ export function OnboardingTour() {
     </div>
   );
 
-  // U3.4: karta o danych — dwa wyjścia zamiast samego opisu, gdzie szukać kopii i synchronizacji.
-  const dataStep = steps[step]?.id === "sync" && (
-    <div className="flex flex-wrap justify-center gap-2" data-testid="tour-data-actions">
-      <Button type="button" variant="outline" className="coarse:h-11" onClick={() => {
-        close();
-        void import("@/lib/backup/actions").then((m) => m.exportNow(async () => { openSettingsTab("backup"); return false; }));
-      }}>Zrób kopię teraz</Button>
-      <Button type="button" variant="outline" className="coarse:h-11" onClick={() => { close(); openSettingsTab("sync"); }}>
-        Połącz drugie urządzenie
-      </Button>
+  // Cztery próbki zamiast całej galerii: kolory z miniatur galerii, wybór działa od razu (jak w Ustawieniach).
+  const pickSkin = (s: Skin) => { if (s !== skin) { haptic("selection"); setSkin(s); } };
+  const tabStop = (TOUR_SKINS as readonly string[]).includes(skin) ? skin : TOUR_SKINS[0];
+  const styles = id === "style" && (
+    <div role="radiogroup" aria-label="Styl aplikacji" className="grid grid-cols-4 gap-2" data-testid="tour-skins">
+      {TOUR_SKINS.map((s) => {
+        const meta = SKIN_META[s];
+        const p = meta.preview;
+        const on = s === skin;
+        return (
+          <button key={s} type="button" role="radio" aria-checked={on} tabIndex={s === tabStop ? 0 : -1}
+            onKeyDown={(e) => moveRadio<Skin>(e, TOUR_SKINS, skin, pickSkin)}
+            onClick={() => pickSkin(s)}
+            className={cn("pressable rounded-card p-1 outline-hidden focus-visible:ring-2 focus-visible:ring-ring", on && "bg-primary/10 ring-2 ring-primary")}>
+            <span aria-hidden className="relative block aspect-square rounded-control ring-1 ring-foreground/10" style={{ backgroundColor: p.bg, color: p.ink }}>
+              <span className="absolute left-1.5 top-1 text-base leading-none" style={{ fontFamily: meta.font, fontWeight: 600 }}>Aa</span>
+              <span className="absolute inset-x-1.5 bottom-1.5 block h-2 rounded-full" style={{ backgroundColor: p.accent }} />
+            </span>
+            <span className="mt-1 block truncate text-2xs font-medium">{meta.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const phone = typeof matchMedia !== "undefined" && matchMedia(PHONE_QUERY).matches;
+  const tips = readyTips(interests, phone);
+  // U3.4: dwa wyjścia o danych zostają na ostatniej karcie — dane są tylko na tym urządzeniu.
+  const ready = id === "ready" && (
+    <div className="space-y-3">
+      {tips.length > 0 && (
+        <dl className="mx-auto grid w-fit grid-cols-[auto_auto] gap-x-2 gap-y-0.5 text-left text-sm" aria-label="Gdzie co jest" data-testid="tour-where">
+          {tips.map((t) => (
+            <div key={t.id} className="contents"><dt className="font-semibold">{t.label}</dt><dd className="text-muted-foreground">{t.where}</dd></div>
+          ))}
+        </dl>
+      )}
+      <div className="space-y-1.5" data-testid="tour-data-actions">
+        <p className="ui-hint">Dane są tylko na tym urządzeniu.</p>
+        <div className="flex justify-center gap-2">
+          <Button type="button" variant="outline" size="sm" className="coarse:h-11" onClick={() => {
+            close();
+            void import("@/lib/backup/actions").then((m) => m.exportNow(async () => { openSettingsTab("backup"); return false; }));
+          }}>Zrób kopię</Button>
+          <Button type="button" variant="outline" size="sm" className="coarse:h-11" onClick={() => { close(); openSettingsTab("sync"); }}>
+            Połącz urządzenie
+          </Button>
+        </div>
+      </div>
     </div>
   );
 
@@ -80,11 +127,11 @@ export function OnboardingTour() {
     <GuideDialog
       open={open}
       label="Samouczek"
-      steps={steps}
+      steps={TOUR_STEPS}
       step={step}
       onStep={setStep}
       onClose={close}
-      extra={choose || dataStep || undefined}
+      extra={choose || styles || ready || undefined}
       doneLabel="Zaczynamy"
       testId="onboarding-tour"
     />

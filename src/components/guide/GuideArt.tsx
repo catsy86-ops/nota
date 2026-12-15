@@ -42,73 +42,15 @@ const SCENES: Record<GuideArtId, ReactNode> = {
       </g>
     </>
   ),
-  search: (
+  // Trzy próbki stylu wachlarzem; środkowa w akcencie, z ptaszkiem wyboru.
+  style: (
     <>
-      <Card />
-      <D d="M44 34H112" t={0.3} />
-      <rect x="40" y="44" width="62" height="12" rx="3" className="guide-pop fill-primary/30" style={at(0.9)} />
-      <D d="M44 50H98" t={0.45} />
-      <D d="M44 66H106" t={0.6} />
-      <g className="guide-slide" style={at(1.2)}>
-        <D d="M88 44A14 14 0 1 1 116 44A14 14 0 1 1 88 44M112 54L124 66" t={0.75} accent w={3} />
-      </g>
-    </>
-  ),
-  safe: (
-    <>
-      <Card x={22} w={70} />
-      <D d="M34 36H78M34 50H70" t={0.35} />
-      <D d="M108 46H140M112 46L114 84H134L136 46M118 38H130" t={0.55} />
-      <D d="M96 72Q80 96 58 82M58 82L66 78M58 82L60 90" t={0.95} accent />
-    </>
-  ),
-  today: (
-    <>
-      <Card />
-      {[34, 54, 74].map((y, i) => (
-        <g key={y}>
-          <D d={`M44 ${y - 6}h12v12h-12z`} t={0.25 + i * 0.15} />
-          <D d={`M66 ${y}H${108 - i * 10}`} t={0.3 + i * 0.15} />
-        </g>
-      ))}
-      <D d="M46 34l3.5 3.5 6-7" t={0.9} accent w={2.8} />
-      <D d="M46 54l3.5 3.5 6-7" t={1.1} accent w={2.8} />
-    </>
-  ),
-  terms: (
-    <>
-      <Card />
-      <D d="M30 34H130" t={0.3} />
-      {[0, 1, 2, 3].map((c) => [0, 1, 2].map((r) => (
-        <rect key={`${c}-${r}`} x={40 + c * 22} y={42 + r * 18} width="14" height="10" rx="2" className={`guide-pop ${c === 2 && r === 1 ? "fill-primary" : "fill-foreground/15"}`} style={at(0.4 + (c + r) * 0.06)} />
-      )))}
-      <circle cx="122" cy="20" r="5" className="guide-pop fill-destructive" style={at(1.1)} />
-    </>
-  ),
-  shifts: (
-    <>
-      <D d="M24 96H136" t={0} />
-      {[38, 58, 46, 62, 30, 0, 0].map((h, i) => h > 0 && (
-        <rect key={i} x={30 + i * 15} y={96 - h} width="10" height={h} rx="2" className={`guide-grow ${i === 3 ? "fill-primary" : "fill-primary/45"}`} style={at(0.2 + i * 0.08)} />
-      ))}
-      {[5, 6].map((i) => <circle key={i} cx={35 + i * 15} cy="90" r="2.5" className="guide-pop fill-foreground/30" style={at(0.8)} />)}
-    </>
-  ),
-  work: (
-    <>
-      <D d="M30 96V54L80 22L130 54V96Z" t={0} />
-      <D d="M48 96V70H64V96" t={0.4} />
-      <D d="M88 64H112M100 64V96" t={0.6} accent w={3} />
-      <circle cx="100" cy="64" r="4" className="guide-pop fill-sky-500" style={at(1)} />
-      <circle cx="112" cy="64" r="4" className="guide-pop fill-rose-500" style={at(1.1)} />
-    </>
-  ),
-  sync: (
-    <>
-      <D d="M26 22h34v68h-34z" t={0} />
-      <D d="M100 22h34v68h-34z" t={0.2} />
-      <D d="M64 44Q80 32 96 44M92 38L96 44L89 46" t={0.6} accent />
-      <D d="M96 68Q80 80 64 68M68 74L64 68L71 66" t={0.85} accent />
+      <g transform="rotate(-12 80 96)"><Card x={44} y={22} w={44} h={66} t={0} /></g>
+      <g transform="rotate(12 80 96)"><Card x={72} y={22} w={44} h={66} t={0.2} /></g>
+      <rect x="58" y="16" width="44" height="66" rx="8" className="guide-pop fill-card stroke-primary" strokeWidth={2.4} style={at(0.45)} />
+      <D d="M66 30H90M66 40H84" t={0.7} />
+      <rect x="66" y="60" width="18" height="7" rx="3.5" className="guide-pop fill-primary" style={at(0.9)} />
+      <D d="M90 96l6 6 12-14" t={1.05} accent w={3} />
     </>
   ),
   journal: (

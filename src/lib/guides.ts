@@ -6,7 +6,7 @@ import { POWLOKA, SIGNALS } from "@/lib/storage/names";
  */
 
 export type GuideArtId =
-  | "welcome" | "capture" | "search" | "safe" | "today" | "terms" | "shifts" | "work" | "sync"
+  | "welcome" | "style" | "capture"
   | "journal" | "site" | "points" | "material" | "billing";
 
 export interface GuideStep {
@@ -28,68 +28,38 @@ export const INTERESTS = [
 ] as const;
 export type Interest = (typeof INTERESTS)[number]["id"];
 
-const NOTES_STEPS: GuideStep[] = [
+/**
+ * U15 planu wyglądu (2026-12-13): trzy karty zamiast dziewięciu — działy, styl, gotowe.
+ * Opisy działów przeszły do jednorazowych podpowiedzi przy pierwszym wejściu (Dziś, Grafik, przewodnik Pracy).
+ */
+export const TOUR_STEPS: readonly GuideStep[] = [
   {
-    id: "capture", art: "capture", chip: "+", title: "Zapisz myśl w sekundę",
-    desc: "Kliknij pole „Zapisz notatkę…” na górze (albo duży + na dole) i po prostu pisz. Zapisuje się samo.",
-    phone: "Stuknij duży + na dole i po prostu pisz. Przytrzymaj go, a od razu dodasz listę, zdjęcie albo rysunek. Zapisuje się samo.",
+    id: "welcome", art: "welcome", title: "Witaj w notkach",
+    desc: "Notatki, terminy, grafik i dziennik budowy w jednym zeszycie. Zaznacz, czego używasz.",
   },
   {
-    id: "search", art: "search", chip: "#etykieta", title: "Znajdź wszystko",
-    desc: "Wyszukiwarka u góry przeszukuje tytuły i treść. Etykiety i foldery w panelu po lewej porządkują notatki.",
-    phone: "Wyszukiwarka u góry przeszukuje tytuły i treść. Foldery i etykiety są w panelu pod ikoną w lewym górnym rogu.",
+    id: "style", art: "style", title: "Wybierz wygląd",
+    desc: "Każdy styl ma wersję jasną i ciemną. Pozostałe style są w Ustawieniach, w części Wygląd.",
   },
   {
-    id: "safe", art: "safe", chip: "30 dni", title: "Nic nie ginie",
-    desc: "Notatkę możesz przypiąć, przenieść do archiwum albo do kosza. Z kosza wraca jednym kliknięciem przez 30 dni.",
-    phone: "Przesuń kafel w prawo, żeby go przypiąć, albo w lewo, żeby zarchiwizować. Kosz jest w menu „Więcej”; notatki wracają z niego przez 30 dni.",
+    id: "ready", art: "capture", title: "Gotowe, pisz",
+    desc: "Kliknij pole „Zapisz notatkę…” na górze i pisz. Zapisuje się samo.",
+    phone: "Stuknij duży + na dole i pisz. Zapisuje się samo.",
   },
 ];
 
-const INTEREST_STEPS: Record<Interest, GuideStep[]> = {
-  today: [
-    {
-      id: "today", art: "today", chip: "Dziś", title: "Dziś: wszystko na jednym ekranie",
-      desc: "Przypomnienia, terminy, zmiana z Grafiku i powtórki z Nauki na ten dzień. Odhaczasz i masz z głowy.",
-    },
-    {
-      id: "terms", art: "terms", chip: "8:00", title: "Terminy i Kalendarz",
-      desc: "Dodaj notatce przypomnienie, a trafi do Terminów i do Kalendarza. Powiadomienie przyjdzie o czasie, także offline.",
-    },
-  ],
-  shifts: [
-    {
-      id: "shifts", art: "shifts", chip: "8–16", title: "Grafik zmian",
-      desc: "Wybierz zmianę na palecie i klikaj dni w kalendarzu, tak nanosisz cały miesiąc. Podsumowanie liczy godziny, nadgodziny i zarobek.",
-      phone: "Wybierz zmianę na palecie i stukaj dni w kalendarzu, tak nanosisz cały miesiąc. Podsumowanie liczy godziny, nadgodziny i zarobek. Grafik jest w menu „Więcej”.",
-    },
-  ],
-  work: [
-    {
-      id: "work", art: "work", chip: "budowa", title: "Praca: dziennik budowy",
-      desc: "Wpisy z budowy ze zdjęciami, kształtkami i godzinami, karta każdej budowy i raport dla szefa. Przy pierwszym wejściu do Pracy pokażę krótki przewodnik.",
-      phone: "Wpisy z budowy ze zdjęciami, kształtkami i godzinami, karta każdej budowy i raport dla szefa. Praca jest w menu „Więcej”; przy pierwszym wejściu pokażę krótki przewodnik.",
-    },
-  ],
+/** Style do wyboru na karcie „Wybierz wygląd”: domyślny, jasny do słońca, ciemny i spokojny jasny. */
+export const TOUR_SKINS = ["zeszyt", "odblask", "plan", "kafle"] as const;
+
+/** Gdzie szukać wybranych działów — lista na karcie „Gotowe” (kolejność stała). */
+const WHERE: Record<Interest, { label: string; desc: string; phone: string }> = {
+  today: { label: "Dziś i Terminy", desc: "w panelu po lewej", phone: "na dolnym pasku" },
+  shifts: { label: "Grafik", desc: "w panelu po lewej", phone: "w menu „Więcej”" },
+  work: { label: "Praca", desc: "w panelu po lewej", phone: "w menu „Więcej”" },
 };
 
-const SYNC_STEP: GuideStep = {
-  id: "sync", art: "sync", chip: "offline", title: "Twoje dane, Twoje urządzenia",
-  desc: "Wszystko działa bez internetu, ale Twoje dane są tylko na tym urządzeniu. Zrób kopię albo połącz drugie urządzenie — później znajdziesz to w Ustawienia → Kopia i dane oraz Sync.",
-};
-
-export const WELCOME_STEP: GuideStep = {
-  id: "welcome", art: "welcome", title: "Witaj w notkach",
-  desc: "Notatki, terminy, grafik i dziennik budowy w jednym zeszycie. Zaznacz, co Cię interesuje, a pokażę tylko to.",
-};
-
-/** Karty przewodnika po wyborze działów (kolejność stała, niezależna od kolejności zaznaczania). */
-export function tourSteps(interests: ReadonlySet<Interest>): GuideStep[] {
-  return [
-    ...NOTES_STEPS,
-    ...INTERESTS.flatMap((i) => (interests.has(i.id) ? INTEREST_STEPS[i.id] : [])),
-    SYNC_STEP,
-  ];
+export function readyTips(interests: ReadonlySet<Interest>, phone: boolean): { id: Interest; label: string; where: string }[] {
+  return INTERESTS.filter((i) => interests.has(i.id)).map((i) => ({ id: i.id, label: WHERE[i.id].label, where: phone ? WHERE[i.id].phone : WHERE[i.id].desc }));
 }
 
 /** Przewodnik Pracy: od wpisu do rozliczenia, w kolejności dnia na budowie. */
@@ -128,7 +98,7 @@ export const GUIDES_SEEN_KEY = POWLOKA.guidesSeen;
 const GUIDES_FORCE_KEY = POWLOKA.guidesForce;
 
 /** P0.6 Pracy: trzy podpowiedzi przy pierwszym użyciu (przytrzymanie wpisu, segmenty karty, „Zakończ dzień”). */
-export type GuideId = "work" | "shifts-hint" | "journal-hold-hint" | "card-segments-hint" | "end-day-hint";
+export type GuideId = "work" | "today-hint" | "shifts-hint" | "journal-hold-hint" | "card-segments-hint" | "end-day-hint";
 
 function readSeen(): Record<string, unknown> {
   try {

@@ -1,29 +1,39 @@
 import { test, expect } from "@playwright/test";
 
-// Samouczek (2026-10-30): wybór działów na pierwszej karcie, Wstecz/Dalej, strzałki; przewodnik Pracy
+// Samouczek (2026-10-30, U15: trzy karty): wybór działów i stylu, Wstecz/Dalej, strzałki; przewodnik Pracy
 // przy pierwszym wejściu i z „?”; podpowiedź Grafiku raz. `kaczy.guides.force` — podpowiedzi także pod webdriverem.
 
 test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } });
 
-test("samouczek na start: wybór działów zmienia karty, Wstecz, strzałki, zamknięcie zapamiętane @mobile", async ({ page }) => {
+test("U15: samouczek na start w trzech kartach — działy, styl, gotowe; zamknięcie zapamiętane @mobile", async ({ page }) => {
   await page.goto("/");
   const tour = page.getByTestId("onboarding-tour");
   await expect(tour.getByRole("heading", { name: "Witaj w notkach" })).toBeVisible();
-  await expect(tour.getByRole("group", { name: "Karty przewodnika" }).getByRole("button")).toHaveCount(9);
+  await expect(tour.getByRole("group", { name: "Karty przewodnika" }).getByRole("button")).toHaveCount(3);
   await tour.getByRole("button", { name: "Grafik", exact: true }).click();
-  await tour.getByRole("button", { name: "Praca na budowie" }).click();
   await expect(tour.getByRole("button", { name: "Grafik", exact: true })).toHaveAttribute("aria-pressed", "false");
-  await expect(tour.getByRole("group", { name: "Karty przewodnika" }).getByRole("button")).toHaveCount(7);
 
   await tour.getByRole("button", { name: "Dalej" }).click();
-  await expect(tour.getByRole("heading", { name: "Zapisz myśl w sekundę" })).toBeVisible();
-  await expect(tour.getByText("Stuknij duży + na dole")).toBeVisible();
-  await page.keyboard.press("ArrowRight");
-  await expect(tour.getByRole("heading", { name: "Znajdź wszystko" })).toBeVisible();
+  await expect(tour.getByRole("heading", { name: "Wybierz wygląd" })).toBeVisible();
+  const skins = tour.getByRole("radiogroup", { name: "Styl aplikacji" });
+  await expect(skins.getByRole("radio", { name: "Zeszyt" })).toHaveAttribute("aria-checked", "true");
+  await skins.getByRole("radio", { name: "Kafle" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-skin", "kafle");
+  await expect(skins.getByRole("radio", { name: "Kafle" })).toHaveAttribute("aria-checked", "true");
+
   await tour.getByRole("button", { name: "Wstecz" }).click();
-  await expect(tour.getByRole("heading", { name: "Zapisz myśl w sekundę" })).toBeVisible();
-  await tour.getByRole("button", { name: /^Karta 7:/ }).click();
-  await expect(tour.getByRole("heading", { name: "Twoje dane, Twoje urządzenia" })).toBeVisible();
+  await expect(tour.getByRole("heading", { name: "Witaj w notkach" })).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await expect(tour.getByRole("heading", { name: "Gotowe, pisz" })).toBeVisible();
+  await expect(tour.getByText("Stuknij duży + na dole")).toBeVisible();
+  // Cała karta mieści się na ekranie telefonu (390×844) — „Zaczynamy” bez przewijania.
+  await expect(tour.getByRole("button", { name: "Zaczynamy" })).toBeInViewport({ ratio: 1 });
+  // Odznaczony Grafik nie trafia na listę „Gdzie co jest”.
+  const where = tour.getByTestId("tour-where");
+  await expect(where).toContainText("Dziś i Terminy");
+  await expect(where).toContainText("Praca");
+  await expect(where).not.toContainText("Grafik");
   await tour.getByRole("button", { name: "Zaczynamy" }).click();
   await expect(tour).toBeHidden();
 
@@ -32,14 +42,14 @@ test("samouczek na start: wybór działów zmienia karty, Wstecz, strzałki, zam
   await expect(page.getByTestId("onboarding-tour")).toHaveCount(0);
 });
 
-test("U3.4: karta o danych w samouczku — „Połącz drugie urządzenie” otwiera Ustawienia na Sync i zamyka samouczek @mobile", async ({ page }) => {
+test("U3.4: karta „Gotowe” w samouczku — „Połącz urządzenie” otwiera Ustawienia na Sync i zamyka samouczek @mobile", async ({ page }) => {
   await page.goto("/");
   const tour = page.getByTestId("onboarding-tour");
   await expect(tour.getByRole("heading", { name: "Witaj w notkach" })).toBeVisible();
-  await tour.getByRole("button", { name: /^Karta 9:/ }).click();
-  await expect(tour.getByRole("heading", { name: "Twoje dane, Twoje urządzenia" })).toBeVisible();
-  await expect(tour.getByRole("button", { name: "Zrób kopię teraz" })).toBeVisible();
-  await tour.getByRole("button", { name: "Połącz drugie urządzenie" }).click();
+  await tour.getByRole("button", { name: /^Karta 3:/ }).click();
+  await expect(tour.getByRole("heading", { name: "Gotowe, pisz" })).toBeVisible();
+  await expect(tour.getByRole("button", { name: "Zrób kopię" })).toBeVisible();
+  await tour.getByRole("button", { name: "Połącz urządzenie" }).click();
   await expect(tour).toBeHidden();
   await expect(page.getByRole("dialog").getByRole("heading", { name: "Mam już grupę" })).toBeVisible();
 });
@@ -81,6 +91,22 @@ test("podpowiedź Grafiku: raz, zamknięta nie wraca @mobile", async ({ page }) 
   await page.reload();
   await expect(page.getByRole("button", { name: /^Grafik:/ })).toBeVisible();
   await expect(page.getByTestId("shifts-hint")).toHaveCount(0);
+});
+
+test("U15: podpowiedź Dziś przy pierwszym wejściu, zamknięta nie wraca @mobile", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("kaczy.tour.seen.v1", "1");
+    localStorage.setItem("kaczy.guides.force", "1");
+  });
+  await page.goto("/dzis");
+  const hint = page.getByTestId("today-hint");
+  await expect(hint).toContainText("Pierwszy raz w Dziś?");
+  await hint.getByRole("button", { name: "Zamknij podpowiedź" }).click();
+  await expect(hint).toBeHidden();
+  await page.reload();
+  await expect(page.getByTestId("today-shift-card").or(page.locator("main").first())).toBeVisible();
+  await page.waitForTimeout(500); // czas: sprawdzamy brak — leniwa podpowiedź miałaby czas się wczytać
+  await expect(page.getByTestId("today-hint")).toHaveCount(0);
 });
 
 // P0.6 (plan Budowa i Dziennik): trzy podpowiedzi Pracy przy pierwszym użyciu, każda raz.
