@@ -39,7 +39,7 @@ function render(skin: Skin, now: Date, write: boolean) {
   switch (skin) {
     case "zeszyt":
       // Data dopisana długopisem na marginesie, krzywo i z podkreśleniem.
-      return <span className="day-sig-pen" data-write={write || undefined}>{shortDate(now)}</span>;
+      return <span className="day-sig-pen" data-write={write ? "" : undefined}>{shortDate(now)}</span>;
     case "plan":
       // Tabliczka rysunkowa: cztery pola jak w rogu arkusza.
       return (

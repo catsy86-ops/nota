@@ -529,6 +529,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Czytelność i rozmiar tekstu (plan wyglądu i UX, Faza 2, 2026-12-14)
 - Hierarchia ekranów na telefonie (plan wyglądu i UX, Faza 3, 2026-12-14)
 - Ruch „długopis” (plan wyglądu i UX, Faza 5, 2026-12-14)
+- Szerokie ekrany (plan wyglądu i UX, Faza 7, 2026-12-15)
 
 ### Wspólne — [`docs/opis/wspolne.md`](docs/opis/wspolne.md)
 

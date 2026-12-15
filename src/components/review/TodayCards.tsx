@@ -45,21 +45,19 @@ interface TodayCardsProps {
   restoreFromTrash: NotesApi["restoreFromTrash"];
   handleArchiveSingle: (id: string) => void;
   handleMoveToFolderGlow: (id: string, folderId: string | null) => void;
-  /** Dziś 4.4: notatki w Skrzynce (licznik z `Index`). */
-  inboxCount: number;
 }
 
 /** Karty widoku Dziś (Grafik, przypomnienia, Praca, powtórki, przegląd tygodnia). Każda ma własną granicę błędu. */
-export function TodayCards({ searching, go, notes, folders, reminderNotes, todayCards, openNote, openDailyNote, addNote, updateNote, togglePin, archiveNote, unarchiveNote, trashNote, restoreFromTrash, handleArchiveSingle, handleMoveToFolderGlow, inboxCount }: TodayCardsProps) {
+export function TodayCards({ searching, go, notes, folders, reminderNotes, todayCards, openNote, openDailyNote, addNote, updateNote, togglePin, archiveNote, unarchiveNote, trashNote, restoreFromTrash, handleArchiveSingle, handleMoveToFolderGlow }: TodayCardsProps) {
   const navigate = useNavigate();
   return (
-    // Od `lg` dwie kolumny (nowyplan.md, Etap 3.2): przy pustym dniu cały Dziś mieści się na 1440 px.
+    // Jedna kolumna: od `xl` to lewa kolumna Dziś (Faza 7 planu wyglądu, `Index`), prawą zajmują Skrzynka i notatki.
     // `today-stagger` (Dziś 3.5): karty wchodzą kolejno przy wejściu w widok (motion.css).
-    <div className="today-stagger grid gap-4 lg:grid-cols-2 lg:items-start">
+    <div className="today-stagger grid min-w-0 gap-4">
           {/* Każda karta Dziś ma własną granicę: błąd w danych Pracy nie kładzie całego widoku, który jest punktem wejścia. */}
-          {!searching && <Suspense fallback={null}><div className="empty:hidden lg:col-span-2"><TodayHint /></div></Suspense>}
+          {!searching && <Suspense fallback={null}><div className="empty:hidden"><TodayHint /></div></Suspense>}
           {!searching && (
-            <div className="lg:col-span-2">
+            <div>
               <ViewErrorBoundary name="Grafik">
                 <Suspense fallback={<CardSkeleton variant="hero" />}>
                   <TodayShiftCard onOpenShifts={() => go("shifts")} onDailyNote={openDailyNote} dailyNote={findDailyNote(notes, dailyKey()) ?? null}
@@ -122,14 +120,6 @@ export function TodayCards({ searching, go, notes, folders, reminderNotes, today
           )}
 
           {!searching && (
-            <ViewErrorBoundary name="Skrzynka i Ćwiczenia">
-              <Suspense fallback={null}>
-                <TodayPersonalRows inboxCount={inboxCount} onOpenInbox={() => go("inbox")} onOpenCwiczenia={() => go("cwiczenia")} onOpenDebts={() => go("debts")} />
-              </Suspense>
-            </ViewErrorBoundary>
-          )}
-
-          {!searching && (
             <ViewErrorBoundary name="Przegląd tygodnia">
               <Suspense fallback={<CardSkeleton />}>
                 {todayCards.weeklyReview && <WeeklyReviewCard
@@ -142,5 +132,16 @@ export function TodayCards({ searching, go, notes, folders, reminderNotes, today
           )}
 
     </div>
+  );
+}
+
+/** Skrzynka, Ćwiczenia i Długi na Dziś — w `Index` na górze prawej kolumny (od `xl`), pod kartami dnia na węższym ekranie. */
+export function TodayPersonalCard({ inboxCount, go }: { inboxCount: number; go: ReturnType<typeof useViewRoute>["go"] }) {
+  return (
+    <ViewErrorBoundary name="Skrzynka i Ćwiczenia">
+      <Suspense fallback={null}>
+        <TodayPersonalRows inboxCount={inboxCount} onOpenInbox={() => go("inbox")} onOpenCwiczenia={() => go("cwiczenia")} onOpenDebts={() => go("debts")} />
+      </Suspense>
+    </ViewErrorBoundary>
   );
 }

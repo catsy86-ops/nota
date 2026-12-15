@@ -81,7 +81,7 @@ import { BulkActionBar } from "@/components/BulkActionBar";
 import { undoLastAction } from "@/lib/actionHistory";
 import { BottomNav } from "@/components/BottomNav";
 import { VaultHost } from "@/components/vault/VaultHost";
-import { TodayCards } from "@/components/review/TodayCards";
+import { TodayCards, TodayPersonalCard } from "@/components/review/TodayCards";
 import { OlderDeviceBanner } from "@/components/sync/OlderDeviceBanner";
 import { NewCodeBanner } from "@/components/sync/NewCodeBanner";
 import { RestoreInterruptedBanner } from "@/components/RestoreInterruptedBanner";
@@ -378,6 +378,10 @@ const Index = () => {
 
   const hiddenViews = useHiddenViews();
   const todayCards = useTodayCards();
+  const todaySplit = view === "today" && !deferredSearch;
+  // Pusta lista widoku notatek; na Dziś (od `xl`) stoi w prawej kolumnie.
+  const listEmpty = !isAppView(view) && view !== "widget" && displayNotes.length === 0 && reminderRowCount === 0;
+  const emptyState = <EmptyState key="empty" view={view} search={deferredSearch} elsewhere={elsewhere} onGo={setView} onNew={view === "inbox" ? undefined : () => expandAddNote(view === "reminders" ? "reminder" : undefined)} onClearSearch={() => setSearch("")} />;
   const canvasOn = useFeatureFlags().canvasBoard;
   const canvasNotes = useMemo(() => [...notes, ...archivedNotes], [notes, archivedNotes]);
   const navItemsFresh = sidebarItems({ inbox: inboxCount, overdue: overdueCount, trash: trashedNotes.length }, { canvas: canvasOn }).filter((i) => isViewShown(hiddenViews, i.view));
@@ -495,11 +499,14 @@ const Index = () => {
           {view === "inbox" && !deferredSearch && <InboxBar count={inboxCount} onTriage={() => setTriageOpen(true)} />}
 
 
+          {/* Faza 7 planu wyglądu: Dziś od `xl` (1280 px; przy 1024 z paskiem bocznym prawa kolumna miała ~265 px) w dwóch kolumnach — po lewej dzień (karty, oś godzin), po prawej Skrzynka,
+              pole zapisu i notatki z dziś. Poza Dziś i przy szukaniu oba opakowania są `contents`, więc układ się nie zmienia. */}
+          <div data-today-split={todaySplit || undefined} className={todaySplit ? "contents xl:grid xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:items-start xl:gap-x-8" : "contents"}>
           {view === "today" && (
             <TodayCards searching={!!deferredSearch} go={go} notes={notes} folders={folders} reminderNotes={reminderNotes} todayCards={todayCards}
               openNote={openNote} openDailyNote={openDailyNote} addNote={addNote} updateNote={updateNote} togglePin={togglePin}
               archiveNote={archiveNote} unarchiveNote={unarchiveNote} trashNote={trashNote} restoreFromTrash={restoreFromTrash}
-              handleArchiveSingle={handleArchiveSingle} handleMoveToFolderGlow={handleMoveToFolderGlow} inboxCount={inboxCount} />
+              handleArchiveSingle={handleArchiveSingle} handleMoveToFolderGlow={handleMoveToFolderGlow} />
           )}
 
           {view === "widget" && (
@@ -509,6 +516,8 @@ const Index = () => {
               </Suspense>
             </ViewErrorBoundary>
           )}
+          <div data-today-side={todaySplit || undefined} className={todaySplit ? "contents xl:flex xl:flex-col xl:gap-stack" : "contents"}>
+          {todaySplit && <TodayPersonalCard inboxCount={inboxCount} go={go} />}
           {canCompose && (
             <motion.div initial={{ y: 6, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={tween.enter}
               // Zwinięty pasek jest pod `md` schowany — pusty pojemnik dokładał drugi odstęp `gap` nad notatkami (~50 px).
@@ -583,6 +592,9 @@ const Index = () => {
               </NoteGroupSection>
             );
           })}
+          {todaySplit && <AnimatePresence>{listEmpty && emptyState}</AnimatePresence>}
+          </div>
+          </div>
 
           {boardMode && (
             <NoteBoard
@@ -706,7 +718,7 @@ const Index = () => {
             {deferredSearch && !isAppView(view) ? `${displayNotes.length} ${pluralPl(displayNotes.length, ["wynik", "wyniki", "wyników"])}` : ""}
           </p>
           <AnimatePresence>
-            {!isAppView(view) && view !== "widget" && displayNotes.length === 0 && reminderRowCount === 0 && <EmptyState key="empty" view={view} search={deferredSearch} elsewhere={elsewhere} onGo={setView} onNew={view === "inbox" ? undefined : () => expandAddNote(view === "reminders" ? "reminder" : undefined)} onClearSearch={() => setSearch("")} />}
+            {!todaySplit && listEmpty && emptyState}
           </AnimatePresence>
           {view === "notes" && displayNotes.length > 0 && !deferredSearch && <DailyQuote />}
           {/* Tabliczka na końcu kartki (nowy plan 1.4, NP-3): po ostatniej sekcji, a przy krótkiej treści na dole ekranu

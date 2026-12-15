@@ -186,6 +186,19 @@ export function NoteGrid({
 
   useMasonrySpans(gridRef, prefs.layout === "masonry", "[data-note-id-wrap]");
 
+  // Faza 7 planu wyglądu: kolumna ma co najmniej 15rem, więc w wąskim miejscu (prawa kolumna Dziś, okno ~700 px)
+  // siatka ma jedną ścieżkę. Karta szeroka i edytowana rozpina się na dwie tylko przy 2+ ścieżkach (`data-multi`, features.css);
+  // `span 2` przy jednej ścieżce dokładał niejawną drugą kolumnę i rozpychał siatkę.
+  useLayoutEffect(() => {
+    const root = gridRef.current;
+    if (!root || prefs.layout === "list" || typeof ResizeObserver === "undefined") { if (root) delete root.dataset.multi; return; }
+    const mark = () => { root.toggleAttribute("data-multi", colsCount() > 1); };
+    mark();
+    const ro = new ResizeObserver(mark);
+    ro.observe(root);
+    return () => ro.disconnect();
+  }, [prefs.layout, prefs.columns, prefs.autoColumns, colsCount]);
+
   // Ta siatka tylko zgłasza swoje notatki i akcje; klawiszy nasłuchuje jeden
   // globalny właściciel w `gridKeyboardNav` — patrz komentarz w tym module.
   const noteIdsKey = noteIds.join(",");
@@ -261,7 +274,7 @@ export function NoteGrid({
   } else {
     // Na telefonie 3–4 kolumny się nie mieszczą — ręczny wybór 2+ daje tam 2, jak „Auto” (wcześniej spadał do 1).
     const cols = prefs.autoColumns
-      ? "grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(13rem,1fr))]"
+      ? "grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(15rem,1fr))]"
       : prefs.columns === 1 ? "grid-cols-1"
       : prefs.columns === 2 ? "grid-cols-2"
       : prefs.columns === 3 ? "grid-cols-2 lg:grid-cols-3"
@@ -273,8 +286,6 @@ export function NoteGrid({
       : `grid ${cols} ${columnGap} auto-rows-[4px] items-start`;
   }
 
-  // Edycja w kaflu ma ~210 px w wąskiej kolumnie — przy 2+ kolumnach zajmuje dwie (jedna kolumna: bez niejawnej drugiej).
-  const wideEditing = prefs.layout !== "list" && (prefs.autoColumns || prefs.columns !== 1);
 
   return (
     <NoteViewActionsProvider value={noteViewActions}>
@@ -288,7 +299,7 @@ export function NoteGrid({
       <div ref={gridRef} data-cv={prefs.layout !== "masonry" || undefined} className={cn(containerClass, "animate-in fade-in-0 duration-base transition-none")}>
         <AnimatePresence mode="popLayout" custom={exitIntent}>
           {renderedNotes.map((note, i) => (
-            <GridItem key={note.id} note={note} index={i} layout={prefs.layout} rowGap={rowGap} wideEditing={wideEditing} selected={selectedIds?.has(note.id) ?? false} />
+            <GridItem key={note.id} note={note} index={i} layout={prefs.layout} rowGap={rowGap} selected={selectedIds?.has(note.id) ?? false} />
           ))}
         </AnimatePresence>
       </div>
@@ -305,7 +316,7 @@ export function NoteGrid({
  * strzałka przerysowuje tylko kafel, który go stracił, i ten, który dostał.
  */
 // forwardRef: `AnimatePresence mode="popLayout"` mierzy bezpośrednie dziecko przez ref.
-const GridItem = memo(forwardRef<HTMLDivElement, SortableNoteCardProps & { rowGap: string; wideEditing: boolean }>(function GridItem({ note, index, layout, rowGap, wideEditing, selected }, ref) {
+const GridItem = memo(forwardRef<HTMLDivElement, SortableNoteCardProps & { rowGap: string }>(function GridItem({ note, index, layout, rowGap, selected }, ref) {
   const focused = useIsGridNavFocused(note.id);
   // Q5.1: przyciski nieaktywnego kafla poza kolejką Tab — do siatki wchodzi się jednym Tab, dalej strzałki.
   const tabStop = useIsGridNavTabStop(note.id);
@@ -320,13 +331,12 @@ const GridItem = memo(forwardRef<HTMLDivElement, SortableNoteCardProps & { rowGa
       }}
       data-note-idx={index}
       data-note-id-wrap={note.id}
+      data-note-wide={(note.wide && layout !== "list") || undefined}
       onClickCapture={() => setGridNavFocus(note.id)}
       // Q5.1: wejście na kafel klawiszem `Tab` ustawia fokus siatki — strzałki ruszają od niego.
       onFocus={(e) => { if (e.target.hasAttribute(GRID_TAB_ATTR)) setGridNavFocus(note.id); }}
       className={cn(
         "note-lift rounded-card transition-shadow",
-        note.wide && layout !== "list" && "sm:col-span-2",
-        wideEditing && "sm:has-data-tile-editing:col-span-2",
         // Odstęp pionowy mozaiki jako margines opakowania — `useMasonrySpans` wlicza go w wysokość.
         layout === "masonry" ? rowGap : layout === "grid" ? "h-full" : "",
         focused && "ring-2 ring-ring ring-offset-2 ring-offset-background"

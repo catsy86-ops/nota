@@ -111,6 +111,12 @@ html[data-motion="reduced"] .fab-ring[data-pressing="true"] { stroke-dashoffset:
 .note-grid-fill .note-card { display: flex; flex-direction: column; }
 .note-grid-fill .card-body { flex: 1 1 auto; display: flex; flex-direction: column; }
 .note-grid-fill .card-meta { margin-top: auto; padding-top: 0.375rem; }
+/* Faza 7 planu wyglądu: karta szeroka i edycja w kaflu na dwie kolumny — od `sm` i tylko przy 2+ ścieżkach siatki
+   (`data-multi` ustawia NoteGrid). Na telefonie siatka 2 kolumn zostaje bez rozpinania, jak dotąd. */
+@media (width >= 40rem) {
+  [data-multi] > [data-note-wide],
+  [data-multi] > :has([data-tile-editing]) { grid-column: span 2; }
+}
 /* Kafle poza ekranem bez stylów, układu i malowania: przeliczenie stylów przy 300 notatkach
    (np. zmiana motywu) ~1000 → ~80 ms przy CPU 4×. `content-visibility` przycina to, co wystaje
    poza opakowanie — `overflow-clip-margin` zostawia miejsce na cień i uniesienie kafla, więc

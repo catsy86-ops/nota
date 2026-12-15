@@ -266,7 +266,8 @@ html[data-skin="zeszyt"][data-season] .paper-grid::after {
     box-shadow: inset 0 0 0 3px var(--background), inset 0 0 0 4px color-mix(in srgb, var(--muted-foreground) 12%, transparent);
     font: 500 0.6875rem/1 var(--font-mono, ui-monospace, monospace);
     letter-spacing: 0.18em;
-    color: color-mix(in srgb, var(--muted-foreground) 70%, transparent);
+    /* Pieczątka mówi coś prawdziwego (DW-2: stan zapisu, liczba notatek), więc kontrast tekstu pomocniczego (AA), nie 70%. */
+    color: var(--muted-foreground);
     white-space: nowrap;
   }
   html[data-skin="plan"] .paper-stamp {
@@ -275,7 +276,7 @@ html[data-skin="zeszyt"][data-season] .paper-grid::after {
     letter-spacing: 0.22em;
     border-color: color-mix(in srgb, var(--grid) 30%, transparent);
     box-shadow: inset 0 0 0 3px var(--background), inset 0 0 0 4px color-mix(in srgb, var(--grid) 18%, transparent);
-    color: color-mix(in srgb, var(--grid) 45%, transparent);
+    color: var(--muted-foreground);
   }
   @media (max-width: 767px) {
     .paper-stamp { display: none; }

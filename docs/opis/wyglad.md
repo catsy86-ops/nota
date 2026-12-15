@@ -1542,3 +1542,22 @@ W galerii nad miniaturami jest filtr „Wszystkie / Jasne / Ciemne / Ruchome”.
 - **Ograniczenia i pułapki.** Pomiar klatek na telefonie (W-3, ≥ 55 kl./s) czeka na prawdziwy telefon (Faza 8). Zmienne `--bump-scale` i `--bump-ease` stylów zniknęły razem z pulsem.
 - **Testy.** `e2e/pen-motion.spec.ts` (R7 raz dziennie; przy ograniczonym ruchu podpis dnia i wynik rundy bez animacji), e2e quizu i list zadań bez zmian asercji.
 - **Commit.** (uzupełnić)
+
+## Szerokie ekrany (plan wyglądu i UX, Faza 7, 2026-12-15)
+
+- **Co robi.**
+  - *Notatki.* Kolumna siatki ma co najmniej 240 px (było 208 px), więc na 1440 px karty mają ok. 266 px w 4 kolumnach zamiast ok. 210 px w 5. Pole „Zapisz notatkę” ma szerokość siatki (było 768 px).
+  - *Dziś od 1280 px.* Dwie kolumny (3 : 2): po lewej dzień — karta zmiany, oś godzin, terminy, listy, Praca, powtórki, przegląd tygodnia; po prawej Skrzynka (z Ćwiczeniami i Długami), pole zapisu i notatki z dziś (przypięte i reszta) albo pusty stan. Poniżej 1280 px i przy szukaniu jedna kolumna jak dotąd; wiersz Skrzynki stoi wtedy między kartami dnia a polem zapisu (był przed przeglądem tygodnia).
+  - *Praca, Kalendarz, Grafik.* Bez zmian w kodzie: układ z Fazy 3 już zostawia na komputerze narzędzia w pasku (klucz „Narzędzia Pracy” i menu „⋯” Kalendarza są tylko na telefonie).
+- **Gdzie jest.** `src/components/NoteGrid.tsx` (`minmax(15rem,1fr)`, efekt z `ResizeObserver` ustawia `data-multi` na siatce, atrybut `data-note-wide` na kaflu); reguły rozpinania w `src/styles/app/features.css` (pod `.note-grid-fill`); `src/components/AddNoteBar.tsx` (bez `max-w-(--page-form)`); `src/pages/Index.tsx` (`todaySplit`, opakowania `data-today-split` i `data-today-side`, `listEmpty`/`emptyState`); `src/components/review/TodayCards.tsx` (jedna kolumna, nowy eksport `TodayPersonalCard`).
+- **Jak działa.**
+  - Karta szeroka i kafel w edycji rozpinają się na dwie kolumny regułą CSS `[data-multi] > [data-note-wide]` / `[data-multi] > :has([data-tile-editing])` od 640 px. `data-multi` = siatka ma 2+ ścieżki (liczone z `grid-template-columns`, jak `colsCount`). Dawne klasy `sm:col-span-2` przy jednej ścieżce (wąska treść, np. okno 800 px z paskiem bocznym) dokładały niejawną drugą kolumnę i rozpychały siatkę. Na telefonie siatka 2 kolumn dalej się nie rozpina.
+  - Opakowania Dziś mają `display: contents` poza Dziś, przy szukaniu i poniżej `xl`, więc dzieci zostają w kolumnie `flex` z odstępem `main` — inne widoki się nie zmieniają. Od `xl` zewnętrzne to siatka `minmax(0,3fr) minmax(0,2fr)`, wewnętrzne (prawa kolumna) to `flex-col` z `gap-stack`.
+  - Pusty stan stoi na Dziś w prawej kolumnie; w innych widokach jak dotąd na końcu `main`.
+- **Ograniczenia i pułapki.**
+  - Plan mówił o 1024 px. Przy 1024 px z paskiem bocznym prawa kolumna miała ok. 265 px, a „Skrzynka: 6 do posortowania” łamała się w trzy linie, dlatego próg to `xl` (1280 px). Zapytania kontenerowe odrzucone: `container-type` robi z kontenera blok zawierający dla elementów `fixed` w środku (edycja w kaflu, menu).
+  - Rozwinięte pole zapisu na 1440 px ma ok. 1100 px szerokości, więc linie tekstu są długie. Na razie zostaje (decyzja planu); ewentualne ograniczenie szerokości tekstu — w przeglądzie Fazy 8.
+  - Ręczny wybór 3–4 kolumn w prawej kolumnie Dziś daje wąskie karty — tak jak wcześniej na wąskim oknie.
+- **Testy.** `e2e/wide-screens.spec.ts` (Notatki 1440: kolumna ≥ 240 px, pole zapisu = szerokość siatki, karta szeroka na dwie; 800 px: jedna kolumna bez niejawnej drugiej i bez przewijania w bok; Dziś 1440 dwie kolumny, 1024 jedna). `e2e/note-wide-large.spec.ts` sprawdza teraz `grid-column-start: span 2` zamiast klasy. `e2e/masonry.spec.ts` (edycja w kaflu na dwie kolumny) bez zmian.
+- **Poprawki przy okazji.** Pieczątka `.paper-stamp` (Faza 6) ma pełny `--muted-foreground` zamiast 70% (kontrast 2,94:1 zatrzymywał `e2e/a11y/skrzynka.spec.ts`); podpis dnia R7 (`DaySignature.tsx`) ustawia `data-write=""` zamiast `"true"`, jak oczekuje `e2e/pen-motion.spec.ts`. Pełne `e2e/a11y/` i `pen-motion` zielone (374).
+- **Commit.** Zobacz commit Fazy 7 planu wyglądu (2026-12-15).

@@ -22,8 +22,8 @@ test("notatka „szeroka” zajmuje dwie kolumny, „większy tekst” zmienia r
 
   const wide = page.locator('[data-note-id-wrap="a"]');
   const plain = page.locator('[data-note-id-wrap="b"]');
-  await expect(wide).toHaveClass(/sm:col-span-2/);
-  await expect(plain).not.toHaveClass(/sm:col-span-2/);
+  await expect(wide).toHaveCSS("grid-column-start", "span 2");
+  await expect(plain).not.toHaveCSS("grid-column-start", "span 2");
   await expect(wide.locator(".card-body")).toHaveClass(/text-base/);
   await expect(plain.locator(".card-body")).not.toHaveClass(/text-base/);
 });
