@@ -350,6 +350,8 @@ test("paleta poleceń znajduje dzień grafiku i otwiera jego okno", async ({ pag
 test("telefon: eksporty Grafiku są w menu „Udostępnij” @mobile", async ({ page }, testInfo) => {
   test.skip(!testInfo.project.name.includes("iphone"), "tylko układ telefonu");
   await page.goto("/grafik");
+  // Zwinięty „Miesiąc w liczbach” skraca stronę — „Udostępnij” leży pod jednorazowym dymkiem podpowiedzi.
+  await page.getByRole("button", { name: "Rozumiem" }).click();
   await page.getByRole("button", { name: "Udostępnij", exact: true }).click();
   await expect(page.getByRole("menuitem", { name: /Do kalendarza \(\.ics\)/ })).toBeVisible();
   await expect(page.getByRole("menuitem", { name: /Karta czasu/ })).toBeVisible();

@@ -53,6 +53,8 @@ interface ShiftSummaryProps {
   estimate?: AbsenceEstimate | null;
   /** Saldo odbioru nadgodzin w okresie rozliczeniowym (3.2). */
   timeOff?: TimeOffBalance | null;
+  /** Telefon (plan wyglądu, Faza 3/8): karta zwinięta do jednego wiersza z godzinami, rozwijana. */
+  compact?: boolean;
 }
 
 /** Miejscownik („w marcu”) — date-fns go nie zna. */
@@ -65,7 +67,7 @@ const monthName = (year: number, month: number, pattern = "LLLL") => format(new 
  * Podsumowanie miesiąca. Sercem jest pasek normy: wypełnia się do wymiaru
  * czasu pracy, a nadwyżka (nadgodziny) dosuwa się za nim w kolorze akcentu.
  */
-export function ShiftSummary({ summary, hourlyRate, nightRate, workSystem, settlementMonths, fte, monthLabel, monthKey, onOpenSettings, onOpenDay, onOpenMonth, toDate, estimate, timeOff }: ShiftSummaryProps) {
+export function ShiftSummary({ summary, hourlyRate, nightRate, workSystem, settlementMonths, fte, monthLabel, monthKey, onOpenSettings, onOpenDay, onOpenMonth, toDate, estimate, timeOff, compact = false }: ShiftSummaryProps) {
   const [includeEstimate, setIncludeEstimate] = useState(true);
   // „Razem brutto” u góry: zarobek plus szacunki urlopu i L4, jeśli są włączone.
   const grossTotal = round2(summary.earnings + (includeEstimate && estimate ? estimate.leave.amount + estimate.sick.amount : 0));
@@ -82,8 +84,8 @@ export function ShiftSummary({ summary, hourlyRate, nightRate, workSystem, settl
   const today = useDayClock();
   const balance = useMemo(() => leaveBalance(data, year, new Date()), [data, year, today]); // eslint-disable-line react-hooks/exhaustive-deps -- `today`: przeliczenie po zmianie dnia
 
-  return (
-    <SectionCard level={3} aria-label="Podsumowanie miesiąca" title="Miesiąc w liczbach" bodyClassName="space-y-4">
+  const body = (
+    <>
       <div className="flex items-end justify-between gap-4 flex-wrap">
         <UiStat label="Przepracowane" size="lg" value={<AnimatedNumber value={minutes} format={formatHoursShort} />} unit="h"
           suffix={<>/ <AnimatedNumber value={normMinutes} format={formatHoursShort} /> h normy</>} />
@@ -223,7 +225,28 @@ export function ShiftSummary({ summary, hourlyRate, nightRate, workSystem, settl
       </button>
 
       <YearSummaryDialog open={yearOpen} onOpenChange={setYearOpen} data={data} initialYear={year} onOpenMonth={onOpenMonth} />
-    </SectionCard>
+    </>
+  );
+
+  if (!compact) {
+    return <SectionCard level={3} aria-label="Podsumowanie miesiąca" title="Miesiąc w liczbach" bodyClassName="space-y-4">{body}</SectionCard>;
+  }
+  // Zwinięta: tytuł, godziny z normą i chevron w jednym wierszu — siatka zostaje w pierwszym ekranie,
+  // a szczegóły są o jedno stuknięcie. Stan nie jest zapamiętywany (bez nowego klucza w danych).
+  return (
+    <section aria-label="Podsumowanie miesiąca" className={cn(cardVariant(), "p-card")}>
+      <details className="group">
+        <summary className="pressable flex cursor-pointer list-none items-center gap-3 rounded-control outline-hidden select-none focus-visible:ring-2 focus-visible:ring-ring coarse:min-h-11 [&::-webkit-details-marker]:hidden">
+          <h3 className="title-card">Miesiąc w liczbach</h3>
+          <span className="ml-auto font-mono text-sm tabular-nums">
+            <span className="font-semibold text-foreground">{formatHoursShort(minutes)}</span>
+            <span className="text-muted-foreground"> / {formatHoursShort(normMinutes)} h</span>
+          </span>
+          <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform duration-fast group-open:rotate-180" aria-hidden />
+        </summary>
+        <div className="mt-3 space-y-4">{body}</div>
+      </details>
+    </section>
   );
 }
 
