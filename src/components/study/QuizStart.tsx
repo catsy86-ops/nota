@@ -64,7 +64,7 @@ export function QuizStart({
       ) : null}
 
       {/* Nazwa przycisku to „Zacznij rundę”: liczba pytań jest dopiskiem dla oka (aria-hidden). */}
-      <Button onClick={onStart} className="h-16 w-full justify-between rounded-card px-5 text-lg font-display font-semibold">
+      <Button onClick={onStart} className="h-16 w-full sm:max-w-md justify-between rounded-card px-5 text-lg font-display font-semibold">
         Zacznij rundę
         <span aria-hidden className="flex items-center gap-1 text-sm font-normal opacity-90">{roundSize} pytań<ChevronRight className="size-5" /></span>
       </Button>

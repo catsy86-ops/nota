@@ -42,8 +42,8 @@ export function InstallBanner({ ready }: { ready: boolean }) {
           </span>
           <div className="min-w-0 flex-1">
             {/* DW-4 (Faza 6 planu wyglądu): w zdaniu samo słowo „NOTKI” krojem interfejsu, bez logo-napisu. */}
-            <p className="text-sm font-semibold font-display leading-tight truncate">Zainstaluj NOTKI</p>
-            <p className="text-xs text-muted-foreground truncate">Działa bez internetu</p>
+            <p className="text-sm font-semibold font-display leading-tight text-pretty">Zainstaluj NOTKI</p>
+            <p className="text-xs text-muted-foreground text-pretty">Działa bez internetu</p>
           </div>
           <InstallAppButton variant="compact" onDone={dismiss} />
           <button type="button" onClick={dismiss} aria-label="Ukryj baner instalacji" className="grid size-11 shrink-0 place-items-center rounded-field text-muted-foreground hover:text-foreground">

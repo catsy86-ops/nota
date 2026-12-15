@@ -1,0 +1,85 @@
+# Plan: ulepszenia, QoL i rozbudowa — kolejny etap (2026-12-15)
+
+## Kontekst
+
+Plan wyglądu i UX (Fazy 0–8) jest prawie zamknięty, a pozostałe plany czekają na telefon, hosting albo decyzje (`roadmap.md`, `docs/plan-co-zostalo-2026-12-02.md`). Właściciel chce kolejnego etapu rozwoju, nie zamrożenia. Ma on objąć cztery działy używane na co dzień (Notatki i Skrzynka; Dziś, Terminy i Kalendarz; Grafik; Praca) oraz trzy odłożone kierunki: Kanwę, folder `.md` i scalanie duplikatów. Budżet paczki wolno podnieść, gdy funkcja tego wymaga.
+
+Źródła pozycji: sekcje „Ograniczenia” i „Nie zrobione” w `docs/opis/*.md`, „Zostaje” w `roadmap.md`, `docs/TECH-DEBT.md` i przegląd zrzutów @visual z 2026-12-15. Każda pozycja to luka nazwana w dokumentacji albo widoczna na zrzucie, nie pomysł z powietrza.
+
+Po zatwierdzeniu plan trafia do repo jako `docs/plan-rozwoj-qol-2026-12-15.md`, z wierszem w `roadmap.md` („Plany w toku”).
+
+**Rozmiar:** S — do 1 h, M — pół dnia, L — dzień i więcej.
+**Każda pozycja kończy się tak:** Vitest, `npm run typecheck`, lint, e2e działu, wpis w `docs/opis/`, commit. Push po zamknięciu etapu z zielonymi testami.
+
+---
+
+## Etap 0 — domknięcie Fazy 8 (S)
+
+Stan teraz: poprawki z przeglądu są niezacommitowane, a 70 wzorców @visual już odświeżono (`--update-snapshots=changed`). Poprawki to `InstallBanner.tsx` (bez ucinania), `StudyView.tsx` (`MasteryStrip` z `max-w-xl`), `QuizStart.tsx` (`sm:max-w-md`) i opis w `docs/opis/wyglad.md`.
+
+1. Obejrzeć odświeżone zrzuty: `praca-komputer-*`, `quiz-*`, `notatki-telefon-*`, `paleta-telefon-*`. Potem commit poprawek i osobny commit wzorców.
+2. Przejść zrzuty skillem `ux-heuristics` (`refactoring-ui` już był). Z przeglądu zostały trzy pozycje układu, które idą do Etapu 2 (D6, D7, P4).
+3. Uzupełnić plan wyglądu: Faza 8 zamknięta poza ręcznym QA telefonu. Push.
+
+## Etap 1 — fundament (M)
+
+- **F1. Zasada budżetu.** Nowa funkcja ładuje się leniwie. Gdy pomiar (`e2e/bundle.spec.ts`) przekroczy próg, podnosimy go w teście i w `CLAUDE.md` z zapisanym powodem i liczbą. Nie usuwamy niczego po cichu.
+- **F2. Mniejszy start.** Połączyć małe moduły Pracy z paczki startowej w jeden chunk (`vite.config.ts`, `manualChunks`; wpis w `docs/TECH-DEBT.md`). Zmierzyć przed i po.
+- **F3. Testy niestabilne.** Ustabilizować `editor-cm.spec.ts:48`, `notification-action.spec.ts:19`, `relay-sync.spec.ts:25`, a11y „nauka — miedz”, `searchNotes.test.ts` (50 ms) i `yjsStore.chunked`. Do tego `touch-audit.spec.ts` (`@mobile`) w projekcie `chromium`: dodać tam `grepInvert: /@mobile/` w `playwright.config.ts`.
+
+## Etap 2 — szybkie usprawnienia w działach (S–M, bez zmiany danych, chyba że zaznaczono)
+
+### Notatki i Skrzynka
+- **N1. Przeciąganie pozycji listy** (M). Lista na `@dnd-kit/sortable`, który już jest w zależnościach. Przyciski „Przesuń” i Alt+↑/↓ zostają (dostępność, telefon). Plik: `src/components/ChecklistEditor.tsx`.
+- **N2. „Cofnij” po „Wyodrębnij do nowej notatki”** (S). Dziś toast tylko informuje; zamienić go na `toastWithUndo` (`src/lib/undoToast.ts`).
+- **N3. Zwijanie gałęzi etykiet zagnieżdżonych w pasku bocznym** (S). Stan zwinięcia trzymany na urządzeniu w nowym kluczu `localStorage`, więc najpierw `docs/dane-wersje.md`.
+- **N4. Notatka tygodnia i miesiąca na Dziś** (S). Dziś nie ma do nich wiersza; dojdzie wiersz w stylu „Notatka dnia”.
+- **N5. Podpowiedź id bloku `^…`** (S). Przy linkowaniu do bloku bez id zaproponować id z pierwszych słów zamiast wpisywania ręcznie.
+
+### Dziś, Terminy, Kalendarz
+- **D1. „Jutro” z Pracą** (S). Wiersz podglądu jutra (`TodayShiftCard`) pokaże też dostawy, odbiory i zamówienia z Pracy, których dziś brakuje.
+- **D2. „Cały dzień” przy tworzeniu terminu z kompozytora** (S). Dziś opcja nie wchodzi do okna tworzenia.
+- **D3. `.ics` z odłożonym wystąpieniem serii** (S). Eksport ma dawać `RECURRENCE-ID`, którego dziś brakuje (`docs/opis/terminy.md`).
+- **D6. Dziś na szerokim ekranie** (S). Na 1920 px lewa kolumna jest prawie pusta, a notatki tłoczą się w prawej (zrzut `dzis-szeroki`). Wyrównać kolumny w `src/components/review/TodayCards.tsx`.
+- **D7. Kalendarz na komputerze** (S). „W tym miesiącu nie ma terminów” stoi między filtrami a przełącznikiem widoku. Przenieść pod siatkę, jak na telefonie (`ReminderCalendarView.tsx`).
+
+### Grafik
+- **G1. „Skończyłem teraz” w palecie poleceń** (S). Logikę wynieść z `NowCard` do `src/lib/shifts`, a paleta wywoła tę samą funkcję.
+- **G2. Testy przełącznika grafików** (S). Brakuje testu komponentu `ScheduleSwitcher` i przepinania przez store.
+
+### Praca
+- **P1. Zestawienie materiałów** (M): ceny jednostkowe, suma kosztów, zapas na docinki w %, przypięcie analizy do budowy (`siteId` już jest w modelu). Pliki: `src/lib/plans/*`, okno braków. Nowe pola, więc najpierw `docs/dane-wersje.md`.
+- **P4. Narzędzia Pracy na komputerze** (S). Skróty stoją nad zakładkami (zrzut `praca-komputer`). Ułożyć jak na telefonie: zakładki pod tytułem, nagłówek Nauki w zakładce Nauka (`learnHeader` w `StudyView.tsx` już to umie).
+- **P5. Podział `JournalEntrySheet.tsx`** (M, dług). Plik ma ~900 linii; wydzielić dyktowanie, zdjęcia i szkice.
+
+## Etap 3 — odłożone kierunki (M–L, za istniejącymi flagami)
+
+### Kanwa (flaga `canvasBoard`; `src/components/canvas/CanvasBoard.tsx`, `src/lib/canvas/yCanvas.ts`)
+- **K1. Zaznaczanie wielu kart** (M). Shift+klik i ramka na tle. Stan `selected` w `CanvasBoard` zmieni się z jednego id na zbiór. Przesunięcie i usunięcie grupy to jeden krok Cofnij (`patchNodes`/`removeNodes` w jednym `transact` z `canvas-local`).
+- **K2. Minimapa** (M). Małe SVG z prostokątami kart (geometria z `canvasGeometry.ts`); klik przesuwa widok. Ładowana leniwie.
+- **K3. Eksport PNG** (M). Rysunek na `<canvas>` jak w `src/lib/shifts/monthImageDraw.ts`, zapis przez `downloadBlob` (`src/lib/downloadBlob.ts`).
+- **K4. Etykieta strzałki** (S). Pole `label` już jest w modelu (`model.ts`, limit 200) — dochodzi tylko edycja w aplikacji.
+
+### Folder `.md` (flaga `diskFolder`; `src/lib/folderSync/*`)
+- **F-1. Obrazy i załączniki do `_zalaczniki/`** (L). Nazwa pliku z SHA-256 (`src/lib/sha256.ts`), w `.md` link względny, bajty z magazynu obrazów. Kierunek dysk → aplikacja dopiero w drugim kroku. Zmiana manifestu `.notki/stan.json`, więc najpierw `docs/dane-wersje.md`. Testy: `reconcile.test.ts`, `run.test.ts` (na `memoryFs`), `e2e/folder-sync.spec.ts`.
+- **F-2. Pola własne z dysku** (S). Według `docs/opis/dane.md` pola już wracają z frontmattera (`parsePropInput`). Do zrobienia tylko test typów pól (data, liczba, lista) i dopisek w `roadmap.md`, że pozycja jest zamknięta.
+
+### Lokalne AI (flaga `meaningSearch`; `src/lib/ai/suggestions.ts`, `src/components/SimilarNotes.tsx`)
+- **A-1. Scalanie duplikatów** (M). Przy znaczniku „podobna treść” przycisk „Scal…” z podglądem. Scalanie przez istniejące `planMerge` (`src/lib/mergeNotes.ts`, to samo co w `useBulkNoteOps.ts`), z Cofnij. W porządkowaniu Skrzynki osobna lista par „Możliwe duplikaty”. Prywatne notatki wykluczone, jak w całej Fazie 9.
+
+## Etap 4 — większe rozbudowy (L, po Etapach 2–3)
+- **R1. Agenda (tryb „Lista”) w Kalendarzu na komputerze.** Dziś jest tylko na telefonie.
+- **R2. Oś godzin tygodnia w Kalendarzu.** Dziś oś jest tylko dla dnia.
+
+## Decyzje do podjęcia przy realizacji (nie blokują reszty)
+- **DQ-1.** Powiadomienie o zbliżającym się terminie usterki w Pracy. Dokumentacja mówi „osobna decyzja”. Rekomendacja: rano w dniu terminu, przez istniejące przypomnienia.
+- **DQ-2.** Pinezki na planie (P-10: „dopiero po użyciu”). Rozstrzyga licznik użycia (`trackUse`); bez danych zostaje poza planem.
+
+## Poza zakresem
+Telefon (QA, APK, Health Connect), hosting (SE-1, push, KSeF Etap 2) i źródła pytań do Nauki. Zostają w swoich planach.
+
+## Weryfikacja
+- Po każdej pozycji: `npx vitest run <pliki działu> --maxWorkers=4`, `npm run typecheck`, `npm run lint`, e2e działu (`npx playwright test e2e/<dział>*.spec.ts`), `e2e/a11y/` dla zmienionych ekranów.
+- Zmiana wyglądu: skill `frontend-design` przed kodem. Potem odświeżyć dotknięte wzorce (`npx playwright test -c playwright.visual.config.ts --update-snapshots=changed --grep <ekran>`) i je obejrzeć.
+- Zmiana danych (N3, P1, F-1): wpis w `docs/dane-wersje.md` i test zgodności ze starszą kopią.
+- Na koniec etapu: `npm run build` i `e2e/bundle.spec.ts` (ewentualne podniesienie progu z powodem), pełne e2e chromium, Pixel 7 `@mobile`, pełny Vitest. Przed commitem `/simplify` i `/code-review`. Przy Folderze i AI także `security-reviewer`.

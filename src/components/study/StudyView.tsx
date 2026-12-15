@@ -58,7 +58,7 @@ function MasteryStrip() {
   const done = TOPICS.filter((t) => columnOf(study, t.id) === "done").length;
   const doing = TOPICS.filter((t) => columnOf(study, t.id) === "doing").length;
   return (
-    <div className="space-y-3">
+    <div className="max-w-xl space-y-3">
       <Stat label="Opanowane tematy" size="lg" tone="primary" value={<span data-testid="mastery-count">{done}</span>}
         suffix={`z ${TOPICS.length}`} hint={doing > 0 ? `${doing} w trakcie` : undefined} />
       <div className="space-y-2" role="group" aria-label={`Opanowane tematy: ${done} z ${TOPICS.length}`}>
