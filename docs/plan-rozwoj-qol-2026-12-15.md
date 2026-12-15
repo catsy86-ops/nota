@@ -60,7 +60,7 @@ Stan teraz: poprawki z przeglądu są niezacommitowane, a 70 wzorców @visual ju
 - **K1. Zaznaczanie wielu kart** (M). Shift+klik i ramka na tle. Stan `selected` w `CanvasBoard` zmieni się z jednego id na zbiór. Przesunięcie i usunięcie grupy to jeden krok Cofnij (`patchNodes`/`removeNodes` w jednym `transact` z `canvas-local`).
 - **K2. Minimapa** (M). Małe SVG z prostokątami kart (geometria z `canvasGeometry.ts`); klik przesuwa widok. Ładowana leniwie.
 - **K3. Eksport PNG** (M). Rysunek na `<canvas>` jak w `src/lib/shifts/monthImageDraw.ts`, zapis przez `downloadBlob` (`src/lib/downloadBlob.ts`).
-- **K4. Etykieta strzałki** (S). Pole `label` już jest w modelu (`model.ts`, limit 200) — dochodzi tylko edycja w aplikacji.
+- **K4. Etykieta strzałki** ✅ 2026-12-15 (S). Pole `label` już jest w modelu (`model.ts`, limit 200) — dochodzi tylko edycja w aplikacji.
 
 ### Folder `.md` (flaga `diskFolder`; `src/lib/folderSync/*`)
 - **F-1. Obrazy i załączniki do `_zalaczniki/`** (L). Nazwa pliku z SHA-256 (`src/lib/sha256.ts`), w `.md` link względny, bajty z magazynu obrazów. Kierunek dysk → aplikacja dopiero w drugim kroku. Zmiana manifestu `.notki/stan.json`, więc najpierw `docs/dane-wersje.md`. Testy: `reconcile.test.ts`, `run.test.ts` (na `memoryFs`), `e2e/folder-sync.spec.ts`.

@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { yjsStore } from "@/lib/yjsStore";
 import { useCanvasData } from "@/lib/canvas/useCanvas";
 import { canvasUndoManager, patchNodes, removeEdges, removeNodes, upsertEdges, upsertNodes } from "@/lib/canvas/yCanvas";
-import type { CanvasData, CanvasNode } from "@/lib/canvas/model";
+import type { CanvasData, CanvasEdge, CanvasNode } from "@/lib/canvas/model";
 import type { Note } from "@/lib/types/note";
 import { CANVAS_COLOR_LABEL, edgePath, fitView, GRID, noteColorOf, snap, zoomAt, type View } from "./canvasGeometry";
 import { CanvasAddDialog, type AddKind } from "./CanvasAddDialog";
@@ -246,6 +246,23 @@ export function CanvasBoard({ canvasId, notes, onOpenNote }: { canvasId: string;
           ))}
         </div>
         <IconButton disabled={!selected} aria-label={selected?.kind === "edge" ? "Usuń połączenie" : "Usuń kartę"} onClick={removeSelected}><Trash2 /></IconButton>
+        {/* K4 planu rozwoju: opis zaznaczonej strzałki (pole `label` JSON Canvas, do 200 znaków); zapis po wyjściu z pola. */}
+        {selected?.kind === "edge" && (() => {
+          const edge = data.edges.find((x) => x.id === selected.id);
+          if (!edge) return null;
+          const save = (raw: string) => {
+            const label = raw.trim().slice(0, 200);
+            if (label === (edge.label ?? "")) return;
+            const next: CanvasEdge = { ...edge, label };
+            if (!label) delete next.label;
+            upsertEdges(yjsStore.doc, canvasId, [next]);
+          };
+          return (
+            <input key={`${edge.id}:${edge.label ?? ""}`} defaultValue={edge.label ?? ""} placeholder="Opis strzałki" aria-label="Opis strzałki" maxLength={200}
+              onBlur={(e) => save(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
+              className="h-9 w-40 rounded-field border border-border bg-background px-2 text-sm outline-hidden focus:ring-2 focus:ring-ring coarse:h-11" />
+          );
+        })()}
       </div>
 
       <div

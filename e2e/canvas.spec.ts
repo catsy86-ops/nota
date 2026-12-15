@@ -37,6 +37,12 @@ test("kanwa: notatka i tekst połączone strzałką, przeciąganie, Cofnij, po p
   await noteCard.click({ position: { x: 10, y: 40 } });
   await expect(page.locator("[data-edge-id]")).toHaveCount(1);
 
+  // K4 planu rozwoju: opis zaznaczonej strzałki z paska narzędzi.
+  await page.locator("[data-edge-id]").dispatchEvent("pointerdown");
+  await page.getByLabel("Opis strzałki").fill("najpierw to");
+  await page.getByLabel("Opis strzałki").press("Enter");
+  await expect(page.locator("svg text").filter({ hasText: "najpierw to" })).toHaveCount(1);
+
   // Przeciąganie: karta ląduje na kratce (wielokrotność 20 px).
   const before = await noteCard.boundingBox();
   await page.mouse.move(before!.x + 30, before!.y + 60);
