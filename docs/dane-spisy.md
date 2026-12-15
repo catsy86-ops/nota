@@ -132,7 +132,7 @@ Bez wersji schematu są wszystkie bazy `idb-keyval` (zawsze wersja 1). `docFile.
 | `kaczy.share.last` | `lib/shareTarget.ts` | — |
 | `kaczy.shifts.layout.v1` | `components/shifts/ShiftsView.tsx` | — |
 | `kaczy.shifts.moveHint.v1` | `components/shifts/ShiftsView.tsx` | — |
-| `kaczy.sidebarGroups.v1` | `components/AppSidebar.tsx` | — |
+| `kaczy.sidebarGroups.v1` | `components/AppSidebar.tsx` | rekord nazwa → zwinięta: grupy paska (`codziennie`, `etykiety`, …) i od 2026-12-15 gałęzie etykiet (`etykieta:<ścieżka>`); kształt bez zmian |
 | `kaczy.sig.dawn.v1` | `lib/skinSignal.ts` | — |
 | `kaczy.siteMode.v1` | `lib/appearanceCode.ts`, `lib/appearancePresets.ts`, `lib/storage/names.ts` … | tak |
 | `kaczy.skin.v1` | `lib/appearanceCode.ts`, `lib/appearancePresets.ts`, `lib/skins.ts` | tak |

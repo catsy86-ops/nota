@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { sectionIconClass } from "@/lib/sections";
 import { shortcutFor } from "@/lib/shortcuts";
 import { useNotesContext } from "@/hooks/NotesProvider";
-import { buildLabelRows, isUnderLabel, planLabelRename } from "@/lib/labelTree";
+import { buildLabelRows, isUnderLabel, planLabelRename, visibleLabelRows } from "@/lib/labelTree";
 import { pluralPl } from "@/lib/plural";
 import { SidebarLabelItem } from "@/components/sidebar/SidebarLabelItem";
 import { SidebarFolderItem } from "@/components/sidebar/SidebarFolderItem";
@@ -425,12 +425,15 @@ function AppSidebarImpl({
                   <SidebarHeading label="Etykiety" collapsed={labelsCollapsed}
                     onToggle={() => setGroupCollapsed("etykiety", !labelsCollapsed)} />
                   <div className="space-y-0.5" hidden={labelsCollapsed}>
-                    {buildLabelRows(allLabels).map((row) => (
+                    {visibleLabelRows(buildLabelRows(allLabels), (l) => !!collapsedGroups[`etykieta:${l}`], view === "label" ? activeLabel : null).map(({ row, open, aligned }) => (
                       <SidebarLabelItem
                         key={row.label}
                         label={row.label}
                         displayName={row.name}
                         depth={row.depth}
+                        expanded={open}
+                        onToggle={row.hasChildren ? () => setGroupCollapsed(`etykieta:${row.label}`, open) : undefined}
+                        alignToggle={aligned}
                         isActive={view === "label" && activeLabel === row.label}
                         onSelect={() => onGoLabel(row.label)}
                         onRename={(newName) => renameLabelWithUndo(row.label, newName)}

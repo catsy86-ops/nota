@@ -89,6 +89,23 @@ export function buildLabelRows(labels: readonly string[]): LabelRow[] {
   return rows.sort((x, y) => treeOrder(x.label, y.label));
 }
 
+/**
+ * Wiersze drzewa etykiet do pokazania (N3 planu rozwoju): bez potomków zwiniętych gałęzi. Gałąź z aktywną etykietą
+ * zostaje rozwinięta — wybrana etykieta nie znika z paska. `aligned`: w drzewie z gałęziami liście dostają miejsce
+ * na chevron, żeby nazwy stały w jednej linii.
+ */
+export function visibleLabelRows(rows: readonly LabelRow[], isCollapsed: (label: string) => boolean, active: string | null): { row: LabelRow; open: boolean; aligned: boolean }[] {
+  const anyBranch = rows.some((r) => r.hasChildren);
+  // Otwarta: nie zwinięta albo aktywna etykieta leży głębiej w tej gałęzi (zwinięcie samej aktywnej ją zwija).
+  const isOpen = (label: string) => !isCollapsed(label) || (!!active && active !== label && isUnderLabel(active, label));
+  const visible = (label: string) => {
+    const parts = label.split(LABEL_SEP);
+    for (let i = 1; i < parts.length; i++) if (!isOpen(parts.slice(0, i).join(LABEL_SEP))) return false;
+    return true;
+  };
+  return rows.filter((r) => visible(r.label)).map((row) => ({ row, open: isOpen(row.label), aligned: anyBranch && !row.hasChildren }));
+}
+
 /** Porządek drzewa: porównujemy segment po segmencie, więc dzieci nie mieszają się z rodzeństwem. */
 function treeOrder(a: string, b: string): number {
   const pa = a.split(LABEL_SEP);

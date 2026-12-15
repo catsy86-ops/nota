@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef } from "react";
-import { Tag, Pencil, Trash, Check, X } from "lucide-react";
+import { Tag, Pencil, Trash, Check, X, ChevronRight } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { SidebarRow, SidebarRowMenu } from "@/components/sidebar/SidebarRow";
 import { IconButton } from "@/components/ui/icon-button";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 
-export function SidebarLabelItem({ label, displayName = label, depth = 1, isActive, onSelect, onRename, onDelete }: {
+export function SidebarLabelItem({ label, displayName = label, depth = 1, isActive, onSelect, onRename, onDelete, expanded, onToggle, alignToggle = false }: {
   /** Pełna ścieżka etykiety (`budowa/łazienka`) — po niej filtrujemy i zmieniamy nazwę. */
   label: string;
   /** Ostatni segment, czyli to, co widać w wierszu. */
@@ -12,6 +13,11 @@ export function SidebarLabelItem({ label, displayName = label, depth = 1, isActi
   /** Głębokość w drzewie: wcięcie 12 px na poziom. */
   depth?: number;
   isActive: boolean; onSelect: () => void; onRename: (n: string) => void; onDelete: () => void;
+  /** Etykieta z podrzędnymi (N3 planu rozwoju): stan gałęzi i jej przełącznik. Bez `onToggle` — liść. */
+  expanded?: boolean;
+  onToggle?: () => void;
+  /** W drzewie z gałęziami liść dostaje puste miejsce na chevron, żeby nazwy stały w jednej linii. */
+  alignToggle?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(label);
@@ -43,6 +49,17 @@ export function SidebarLabelItem({ label, displayName = label, depth = 1, isActi
     <div style={{ paddingLeft: (depth - 1) * 12 }} title={label}>
     <SidebarRow
       menuId={`sidebar:label:${label}`}
+      before={onToggle ? (
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-label={expanded ? `Zwiń etykiety w ${displayName}` : `Rozwiń etykiety w ${displayName}`}
+          aria-expanded={expanded}
+          className="pressable relative grid size-6 coarse:h-9 coarse:w-9 place-items-center rounded-control coarse:after:absolute coarse:after:-inset-1 coarse:after:content-[''] outline-hidden hover:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <ChevronRight className={cn("size-3.5 transition-transform duration-(--dur-fast)", expanded && "rotate-90")} />
+        </button>
+      ) : alignToggle ? <span className="w-6 coarse:w-9" aria-hidden /> : undefined}
       icon={<Tag className="size-3.5" />}
       label={displayName}
       active={isActive}

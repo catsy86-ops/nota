@@ -32,7 +32,7 @@ Stan teraz: poprawki z przeglądu są niezacommitowane, a 70 wzorców @visual ju
 ### Notatki i Skrzynka
 - **N1. Przeciąganie pozycji listy** ✅ już było (nowy plan 5.2, uchwyt dnd-kit); poprawione tylko nieaktualne zdanie w `docs/opis/notatki.md`. Pierwotnie (M): Lista na `@dnd-kit/sortable`, który już jest w zależnościach. Przyciski „Przesuń” i Alt+↑/↓ zostają (dostępność, telefon). Plik: `src/components/ChecklistEditor.tsx`.
 - **N2. „Cofnij” po „Wyodrębnij do nowej notatki”** ✅ 2026-12-15 (S). Dziś toast tylko informuje; zamienić go na `toastWithUndo` (`src/lib/undoToast.ts`).
-- **N3. Zwijanie gałęzi etykiet zagnieżdżonych w pasku bocznym** (S). Stan zwinięcia trzymany na urządzeniu w nowym kluczu `localStorage`, więc najpierw `docs/dane-wersje.md`.
+- **N3. Zwijanie gałęzi etykiet zagnieżdżonych w pasku bocznym** ✅ 2026-12-15 (S; bez nowego klucza — stan w `kaczy.sidebarGroups.v1`). Stan zwinięcia trzymany na urządzeniu w nowym kluczu `localStorage`, więc najpierw `docs/dane-wersje.md`.
 - **N4. Notatka tygodnia i miesiąca na Dziś** (S). Dziś nie ma do nich wiersza; dojdzie wiersz w stylu „Notatka dnia”.
 - **N5. Podpowiedź id bloku `^…`** (S). Przy linkowaniu do bloku bez id zaproponować id z pierwszych słów zamiast wpisywania ręcznie.
 

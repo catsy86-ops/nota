@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  cleanLabelPath, labelDepth, parentLabel, isUnderLabel, noteMatchesLabel, renameLabelBranch, buildLabelRows, LABEL_MAX_DEPTH,
+  cleanLabelPath, labelDepth, parentLabel, isUnderLabel, noteMatchesLabel, renameLabelBranch, buildLabelRows, visibleLabelRows, LABEL_MAX_DEPTH,
 } from "./labelTree";
 
 describe("cleanLabelPath", () => {
@@ -76,5 +76,33 @@ describe("planLabelRename (Notatki 3.4)", () => {
     expect(planLabelRename(notes, all, "dom", "praca").merge).toBe(true);
     expect(planLabelRename(notes, all, "dom", "  dom ").target).toBeNull();
     expect(planLabelRename(notes, all, "dom", "").target).toBeNull();
+  });
+});
+
+describe("visibleLabelRows (N3: zwijanie gałęzi w pasku)", () => {
+  const rows = buildLabelRows(["budowa/łazienka/płytki", "budowa/kuchnia", "dom"]);
+  const labels = (r: ReturnType<typeof visibleLabelRows>) => r.map((x) => x.row.label);
+  it("bez zwiniętych — całe drzewo; liście w drzewie z gałęziami wyrównane", () => {
+    const r = visibleLabelRows(rows, () => false, null);
+    expect(labels(r)).toEqual(["budowa", "budowa/kuchnia", "budowa/łazienka", "budowa/łazienka/płytki", "dom"]);
+    expect(r.find((x) => x.row.label === "dom")?.aligned).toBe(true);
+    expect(r.find((x) => x.row.label === "budowa")?.aligned).toBe(false);
+  });
+  it("zwinięta gałąź chowa wszystkich potomków, nie siebie", () => {
+    const r = visibleLabelRows(rows, (l) => l === "budowa", null);
+    expect(labels(r)).toEqual(["budowa", "dom"]);
+    expect(r[0].open).toBe(false);
+  });
+  it("aktywna etykieta głębiej w zwiniętej gałęzi trzyma ją otwartą", () => {
+    const r = visibleLabelRows(rows, (l) => l === "budowa", "budowa/łazienka/płytki");
+    expect(labels(r)).toContain("budowa/łazienka/płytki");
+    expect(r[0].open).toBe(true);
+  });
+  it("zwinięcie samej aktywnej etykiety ją zwija", () => {
+    const r = visibleLabelRows(rows, (l) => l === "budowa/łazienka", "budowa/łazienka");
+    expect(labels(r)).not.toContain("budowa/łazienka/płytki");
+  });
+  it("płaska lista bez gałęzi — bez miejsca na chevron", () => {
+    expect(visibleLabelRows(buildLabelRows(["a", "b"]), () => false, null).every((x) => !x.aligned)).toBe(true);
   });
 });

@@ -437,7 +437,7 @@ Dział opisany w jednym miejscu. Refaktor `Index.tsx` i `NoteCard.tsx` (etapy 4 
   - `src/lib/yjs/taxonomy.ts` — `renameLabelEverywhere` przepina poddrzewo; `projectLabels` = zbiór etykiet + etykiety używane w notatkach.
   - `src/hooks/useNotes.ts` — `addLabel` i `renameLabel` czyszczą ścieżkę; `src/hooks/useFilteredNotes.ts` — filtr po rodzicu.
   - `src/components/AppSidebar.tsx` (lista z `buildLabelRows`), `src/components/sidebar/SidebarLabelItem.tsx` (prop `displayName`, `depth` → wcięcie 12 px na poziom).
-- **Ograniczenia:** brak składni `#budowa/łazienka` w treści (model etykiet to wybór z menu, nie parsowanie tekstu). Zwijania gałęzi w pasku bocznym jeszcze nie ma — drzewo jest zawsze rozwinięte.
+- **Ograniczenia:** brak składni `#budowa/łazienka` w treści (model etykiet to wybór z menu, nie parsowanie tekstu). Gałąź z etykietami podrzędnymi zwija się chevronem przed nazwą (N3 planu rozwoju, 2026-12-15): `visibleLabelRows` w `src/lib/labelTree.ts` chowa potomków zwiniętych gałęzi, a gałąź z aktywną etykietą głębiej zostaje otwarta. Stan zwinięcia jest w tym samym zapisie co grupy paska (`kaczy.sidebarGroups.v1`, klucze `etykieta:<ścieżka>`), więc przeżywa odświeżenie; liście w drzewie z gałęziami mają puste miejsce na chevron, żeby nazwy stały w jednej linii (`SidebarLabelItem`: `expanded`, `onToggle`, `alignToggle`). Testy: `src/lib/labelTree.test.ts`, `e2e/label-tree.spec.ts`.
 - **Testy:** `src/lib/labelTree.test.ts` (9); `src/lib/yjsStore.test.ts` (przepinanie gałęzi); `e2e/label-tree.spec.ts` (wcięcie dziecka, filtr po rodzicu).
 - **Commit:** w historii poniżej.
 

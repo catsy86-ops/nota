@@ -31,3 +31,20 @@ test("drzewo etykiet: dziecko z wcięciem, filtr po rodzicu pokazuje dzieci", as
   await expect(page.getByRole("heading", { name: "Płytki w łazience" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Zakupy z hurtowni" })).toHaveCount(0);
 });
+
+test("gałąź etykiet zwija się i rozwija chevronem; stan przeżywa odświeżenie (N3 planu rozwoju)", async ({ page }) => {
+  await seedNotes(page, [note("a", "Płytki w łazience", ["budowa/łazienka"])]);
+  await page.goto("/");
+  const sidebar = page.locator("aside, nav, [data-sidebar]");
+  const child = sidebar.getByText("łazienka", { exact: true }).first();
+  await expect(child).toBeVisible();
+
+  await sidebar.getByRole("button", { name: "Zwiń etykiety w budowa" }).click();
+  await expect(child).toBeHidden();
+  await page.reload();
+  await expect(sidebar.getByText("budowa", { exact: true }).first()).toBeVisible();
+  await expect(sidebar.getByText("łazienka", { exact: true })).toHaveCount(0);
+
+  await sidebar.getByRole("button", { name: "Rozwiń etykiety w budowa" }).click();
+  await expect(sidebar.getByText("łazienka", { exact: true }).first()).toBeVisible();
+});
