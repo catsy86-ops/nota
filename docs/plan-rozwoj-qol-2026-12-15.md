@@ -13,12 +13,12 @@ Po zatwierdzeniu plan trafia do repo jako `docs/plan-rozwoj-qol-2026-12-15.md`, 
 
 ---
 
-## Etap 0 — domknięcie Fazy 8 (S)
+## Etap 0 — domknięcie Fazy 8 (S) ✅ 2026-12-15
 
 Stan teraz: poprawki z przeglądu są niezacommitowane, a 70 wzorców @visual już odświeżono (`--update-snapshots=changed`). Poprawki to `InstallBanner.tsx` (bez ucinania), `StudyView.tsx` (`MasteryStrip` z `max-w-xl`), `QuizStart.tsx` (`sm:max-w-md`) i opis w `docs/opis/wyglad.md`.
 
 1. Obejrzeć odświeżone zrzuty: `praca-komputer-*`, `quiz-*`, `notatki-telefon-*`, `paleta-telefon-*`. Potem commit poprawek i osobny commit wzorców.
-2. Przejść zrzuty skillem `ux-heuristics` (`refactoring-ui` już był). Z przeglądu zostały trzy pozycje układu, które idą do Etapu 2 (D6, D7, P4).
+2. ✅ Przegląd `ux-heuristics` zrobiony (2026-12-15). Pozycje do Etapu 2: D6, D7, P4 (układ), G3, P6 (stopień 2).
 3. Uzupełnić plan wyglądu: Faza 8 zamknięta poza ręcznym QA telefonu. Push.
 
 ## Etap 1 — fundament (M)
@@ -46,10 +46,12 @@ Stan teraz: poprawki z przeglądu są niezacommitowane, a 70 wzorców @visual ju
 ### Grafik
 - **G1. „Skończyłem teraz” w palecie poleceń** (S). Logikę wynieść z `NowCard` do `src/lib/shifts`, a paleta wywoła tę samą funkcję.
 - **G2. Testy przełącznika grafików** (S). Brakuje testu komponentu `ScheduleSwitcher` i przepinania przez store.
+- **G3. Dymek podpowiedzi nie przykrywa siatki** (S, przegląd `ux-heuristics`, stopień 2). Jednorazowy dymek „Stuknij dzień…” przy pierwszym wejściu zasłania środek siatki, którą objaśnia. Przenieść go pod siatkę albo zwęzić do jednego wiersza z „Rozumiem” (`ShiftsView.tsx`).
 
 ### Praca
 - **P1. Zestawienie materiałów** (M): ceny jednostkowe, suma kosztów, zapas na docinki w %, przypięcie analizy do budowy (`siteId` już jest w modelu). Pliki: `src/lib/plans/*`, okno braków. Nowe pola, więc najpierw `docs/dane-wersje.md`.
 - **P4. Narzędzia Pracy na komputerze** (S). Skróty stoją nad zakładkami (zrzut `praca-komputer`). Ułożyć jak na telefonie: zakładki pod tytułem, nagłówek Nauki w zakładce Nauka (`learnHeader` w `StudyView.tsx` już to umie).
+- **P6. Ocena powtórki w quizie** (S, przegląd `ux-heuristics`, stopień 2). Po odpowiedzi przyciski „Od nowa” i „Dobrze” nie mają pytania, a „Od nowa” wygląda jak restart rundy. Dodać pytanie „Jak poszło?” i nazwy „Powtórz jutro” i „Umiem” (`QuizRound.tsx`; testy szukające „Od nowa” do poprawy). Zmiana tylko w tekście, bez zmiany danych.
 - **P5. Podział `JournalEntrySheet.tsx`** (M, dług). Plik ma ~900 linii; wydzielić dyktowanie, zdjęcia i szkice.
 
 ## Etap 3 — odłożone kierunki (M–L, za istniejącymi flagami)
