@@ -20,6 +20,32 @@ function pair() {
 }
 
 describe("analizy planów w Yjs", () => {
+  it("P1: ceny i zapas synchronizują się, przechodzą przez kopię i znikają razem z analizą", () => {
+    const { a, b, sync } = pair();
+    a.createProject(project("p1"));
+    a.setPrices("p1", { "rura|cold|16": 7.4, zle: -1 });
+    a.updateProject("p1", { wastePct: 10 }, 5);
+    sync();
+    expect(b.get("p1")?.prices).toEqual({ "rura|cold|16": 7.4 });
+    expect(b.get("p1")?.project.wastePct).toBe(10);
+    // Zmiana nazwy na drugim urządzeniu nie gubi zapasu (pole projektu przez `mergeStored`).
+    b.updateProject("p1", { name: "Parter" }, 6);
+    sync();
+    expect(a.get("p1")?.project.wastePct).toBe(10);
+
+    const dump = a.dump();
+    const removed = a.removeProject("p1");
+    expect(Object.keys(removed ?? {}).some((k) => k.startsWith("m\u0001"))).toBe(true);
+    expect(a.get("p1")).toBeNull();
+    a.mergeDump(dump);
+    expect(a.get("p1")?.prices).toEqual({ "rura|cold|16": 7.4 });
+
+    a.setPrices("p1", {});
+    expect(a.get("p1")?.prices).toEqual({});
+    a.updateProject("p1", { wastePct: 0 }, 7);
+    expect(a.get("p1")?.project).not.toHaveProperty("wastePct");
+  });
+
   it("trasy dodane na dwóch urządzeniach scalają się; kalibracja i nazwa nie nadpisują się nawzajem", () => {
     const { a, b, sync } = pair();
     a.createProject(project("p1"));

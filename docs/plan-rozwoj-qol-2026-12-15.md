@@ -49,7 +49,7 @@ Stan teraz: poprawki z przeglądu są niezacommitowane, a 70 wzorców @visual ju
 - **G3. Dymek podpowiedzi nie przykrywa siatki** ✅ 2026-12-15 — dymek 96 px nad dołem zamiast 150 px (S, przegląd `ux-heuristics`, stopień 2). Jednorazowy dymek „Stuknij dzień…” przy pierwszym wejściu zasłania środek siatki, którą objaśnia. Przenieść go pod siatkę albo zwęzić do jednego wiersza z „Rozumiem” (`ShiftsView.tsx`).
 
 ### Praca
-- **P1. Zestawienie materiałów** (M): ceny jednostkowe, suma kosztów, zapas na docinki w %, przypięcie analizy do budowy (`siteId` już jest w modelu). Pliki: `src/lib/plans/*`, okno braków. Nowe pola, więc najpierw `docs/dane-wersje.md`.
+- **P1. Zestawienie materiałów** ✅ 2026-12-15 (M): ceny jednostkowe, suma kosztów, zapas na docinki w %, przypięcie analizy do budowy (`siteId` już jest w modelu). Pliki: `src/lib/plans/*`, okno braków. Nowe pola, więc najpierw `docs/dane-wersje.md`.
 - **P4. Narzędzia Pracy na komputerze** ✅ 2026-12-15 (S; skróty w rzędzie tytułu, nagłówek Nauki w zakładce). Skróty stoją nad zakładkami (zrzut `praca-komputer`). Ułożyć jak na telefonie: zakładki pod tytułem, nagłówek Nauki w zakładce Nauka (`learnHeader` w `StudyView.tsx` już to umie).
 - **P6. Ocena powtórki w quizie** ✅ 2026-12-15 (S, przegląd `ux-heuristics`, stopień 2). Po odpowiedzi przyciski „Od nowa” i „Dobrze” nie mają pytania, a „Od nowa” wygląda jak restart rundy. Dodać pytanie „Jak poszło?” i nazwy „Powtórz jutro” i „Umiem” (`QuizRound.tsx`; testy szukające „Od nowa” do poprawy). Zmiana tylko w tekście, bez zmiany danych.
 - **P5. Podział `JournalEntrySheet.tsx`** (M, dług). Plik ma ~900 linii; wydzielić dyktowanie, zdjęcia i szkice.

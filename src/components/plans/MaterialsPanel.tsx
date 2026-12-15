@@ -8,8 +8,9 @@ import { ResponsiveDialogContent, ResponsiveDialogFooter } from "@/components/ui
 import { downloadBlob } from "@/lib/downloadBlob";
 import { summaryCsv, summaryFileName } from "@/lib/plans/csv";
 import { parseDecimal } from "@/lib/plans/geometry";
-import { PLAN_ITEMS_MAX, PLAN_LABEL_MAX, type MaterialItem } from "@/lib/plans/model";
-import { newPlanId, removePlanEntity, savePlanEntity, stopPlansCapture } from "@/lib/plans/plansStore";
+import { PLAN_ITEMS_MAX, PLAN_LABEL_MAX, PLAN_PRICE_MAX, PLAN_WASTE_MAX, type MaterialItem, type PlanPrices } from "@/lib/plans/model";
+import { newPlanId, pinPlanSite, removePlanEntity, savePlanEntity, setPlanPrices, setPlanWaste, stopPlansCapture } from "@/lib/plans/plansStore";
+import { costLines, moneyText, type CostLine } from "@/lib/plans/costs";
 import { buildSummary, metersText, PIPE_STATUS_LABEL, pipeLabel, shortageItems, symbolLabel, type PipeGroupStatus } from "@/lib/plans/summary";
 import { SYSTEM_META } from "@/lib/plans/systems";
 import type { PlanData } from "@/lib/plans/yPlans";
@@ -32,8 +33,10 @@ export function MaterialsPanel({ plan, highlight, onHighlight }: { plan: PlanDat
   const pid = plan.project.id;
   const certain = shortageItems(summary);
 
+  const costs = useMemo(() => costLines(summary, plan.prices, plan.project.wastePct ?? 0), [summary, plan.prices, plan.project.wastePct]);
+
   function exportCsv() {
-    downloadBlob(new Blob([summaryCsv(summary, plan.project.name)], { type: "text/csv;charset=utf-8" }), summaryFileName(plan.project.name));
+    downloadBlob(new Blob([summaryCsv(summary, plan.project.name, costs)], { type: "text/csv;charset=utf-8" }), summaryFileName(plan.project.name));
     toast.success("Zapisano zestawienie CSV");
   }
 
@@ -92,7 +95,9 @@ export function MaterialsPanel({ plan, highlight, onHighlight }: { plan: PlanDat
       })}
 
       <ManualItems pid={pid} items={plan.items} />
-      <SendToSiteDialog open={sending} onOpenChange={setSending} items={certain} defaultSite={plan.project.siteId} planName={plan.project.name} />
+      <CostsSection pid={pid} lines={costs.lines} total={costs.total} missing={costs.missing} prices={plan.prices} wastePct={plan.project.wastePct ?? 0} />
+      <SendToSiteDialog open={sending} onOpenChange={setSending} items={certain} defaultSite={plan.project.siteId} planName={plan.project.name}
+        onSent={(siteId) => { if (plan.project.siteId !== siteId) pinPlanSite(pid, siteId); }} />
     </div>
   );
 }
@@ -151,8 +156,10 @@ function ManualItems({ pid, items }: { pid: string; items: readonly MaterialItem
  * (`addShortagesFromDictation` — ta sama pozycja nie dubluje się, tylko aktualizuje ilość). Sklep Pracy
  * ładuje się dopiero przy otwarciu okna.
  */
-function SendToSiteDialog({ open, onOpenChange, items, defaultSite, planName }: {
+function SendToSiteDialog({ open, onOpenChange, items, defaultSite, planName, onSent }: {
   open: boolean; onOpenChange: (o: boolean) => void; items: readonly { text: string; qty: string }[]; defaultSite?: string; planName: string;
+  /** P1 planu rozwoju: wybrana budowa zostaje przy analizie — następnym razem jest już wybrana. */
+  onSent?: (siteId: string) => void;
 }) {
   const [sites, setSites] = useState<{ id: string; name: string }[] | null>(null);
   const [siteId, setSiteId] = useState(defaultSite ?? "");
@@ -179,6 +186,7 @@ function SendToSiteDialog({ open, onOpenChange, items, defaultSite, planName }: 
     const base = site.shortages ?? [];
     const { list, rejected } = addShortagesFromDictation(base, items, Date.now());
     setSiteShortages(site.id, list, base);
+    onSent?.(site.id);
     onOpenChange(false);
     toast.success(`Dodano do braków „${site.name}”: ${items.length - rejected} pozycji z „${planName}”${rejected ? ` (${rejected} nie zmieściło się — limit listy)` : ""}`);
   }
@@ -211,5 +219,61 @@ function SendToSiteDialog({ open, onOpenChange, items, defaultSite, planName }: 
         </div>
       </ResponsiveDialogContent>
     </Dialog>
+  );
+}
+
+/**
+ * Koszty (P1 planu rozwoju): zapas na docinki dla rur i cena jednostkowa przy każdej pewnej pozycji. Cena zapisuje się
+ * po wyjściu z pola i jest przypięta do materiału (ta sama rura w kilku grupach ma jedną cenę) — `lib/plans/costs.ts`.
+ */
+function CostsSection({ pid, lines, total, missing, prices, wastePct }: {
+  pid: string; lines: readonly CostLine[]; total: number; missing: number; prices: PlanPrices; wastePct: number;
+}) {
+  if (lines.length === 0) return null;
+  function savePrice(key: string, raw: string) {
+    const v = parseDecimal(raw);
+    const next = { ...prices };
+    if (raw.trim() === "") delete next[key];
+    else if (Number.isFinite(v) && v > 0 && v <= PLAN_PRICE_MAX) next[key] = v;
+    else { toast("Cena musi być liczbą większą od zera."); return; }
+    if (next[key] === prices[key] && (key in next) === (key in prices)) return;
+    stopPlansCapture();
+    setPlanPrices(pid, next);
+  }
+  function saveWaste(raw: string) {
+    const v = raw.trim() === "" ? 0 : Math.round(parseDecimal(raw));
+    if (!Number.isFinite(v) || v < 0 || v > PLAN_WASTE_MAX) { toast(`Zapas: od 0 do ${PLAN_WASTE_MAX} %.`); return; }
+    if (v !== wastePct) { stopPlansCapture(); setPlanWaste(pid, v); }
+  }
+  const blurOnEnter = (e: React.KeyboardEvent<HTMLInputElement>) => { if (e.key === "Enter") e.currentTarget.blur(); };
+  const numField = "h-9 rounded-field border border-border bg-background px-2 text-right font-mono text-sm tabular-nums text-foreground outline-hidden focus:ring-2 focus:ring-ring coarse:h-11";
+  return (
+    <section className={sectionCls} aria-label="Koszty" data-testid="plan-costs">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className={h3}>Koszty</h3>
+        <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          Zapas na docinki
+          <input key={`waste-${wastePct}`} defaultValue={wastePct || ""} inputMode="numeric" placeholder="0" aria-label="Zapas na docinki w procentach"
+            onBlur={(e) => saveWaste(e.target.value)} onKeyDown={blurOnEnter} className={cn(numField, "w-14")} />
+          %
+        </label>
+      </div>
+      <ul className="space-y-1">
+        {lines.map((l) => (
+          <li key={l.key} className="flex items-center gap-2 text-sm">
+            <span className="min-w-0 flex-1 truncate">{l.label}<span className="ui-meta"> · {l.unit === "m" ? `${metersText(l.qty)} m` : `${l.qty.toLocaleString("pl-PL")} szt.`}</span></span>
+            <input key={`${l.key}-${l.unitPrice ?? ""}`} defaultValue={l.unitPrice !== undefined ? String(l.unitPrice).replace(".", ",") : ""} inputMode="decimal" placeholder="cena"
+              aria-label={`Cena za ${l.unit === "m" ? "metr" : "sztukę"}: ${l.label}`}
+              onBlur={(e) => savePrice(l.key, e.target.value)} onKeyDown={blurOnEnter} className={cn(numField, "w-20")} />
+            <span className="w-24 shrink-0 text-right font-mono text-sm tabular-nums">{l.cost !== undefined ? moneyText(l.cost) : "—"}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="flex items-baseline justify-between gap-2 border-t border-border/60 pt-2 text-sm" data-testid="plan-costs-total">
+        <span className="ui-meta">{missing > 0 ? `Bez ceny: ${missing} ${pluralPl(missing, ["pozycja", "pozycje", "pozycji"])}` : "Wszystkie pozycje wycenione"}</span>
+        <span className="font-semibold tabular-nums">Razem {moneyText(total)}</span>
+      </p>
+      <p className="ui-meta">Liczą się ilości ze skalą (pomiar i szacunki) oraz zatwierdzone symbole i pozycje. Zapas dotyczy metrów rur.</p>
+    </section>
   );
 }

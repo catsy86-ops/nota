@@ -378,6 +378,20 @@ test("Plany (faza 7): zestawienie — bez skali w px, po kalibracji metry, pozyc
   await items.getByRole("button", { name: "Dodaj pozycję" }).click();
   await expect(items).toContainText("=Zawór kulowy");
 
+  // P1 planu rozwoju: ceny jednostkowe, zapas na docinki i suma.
+  const costs = materials.getByTestId("plan-costs");
+  await expect(costs.getByTestId("plan-costs-total")).toContainText("Bez ceny: 2 pozycje");
+  await costs.getByLabel("Cena za metr: Rura ZW Ø16").fill("2");
+  await costs.getByLabel("Cena za metr: Rura ZW Ø16").press("Enter");
+  await costs.getByLabel("Cena za sztukę: =Zawór kulowy").fill("5,5");
+  await costs.getByLabel("Cena za sztukę: =Zawór kulowy").press("Enter");
+  await expect(costs.getByTestId("plan-costs-total")).toContainText("Wszystkie pozycje wycenione");
+  await expect(costs.getByTestId("plan-costs-total")).toContainText(/Razem (3[56],\d\d) zł/); // ~10 m × 2 zł + 3 × 5,50 zł
+  await costs.getByLabel("Zapas na docinki w procentach").fill("10");
+  await costs.getByLabel("Zapas na docinki w procentach").press("Enter");
+  await expect(costs).toContainText(/Rura ZW Ø16 · (10,9\d|11,0\d) m/);
+  await expect(costs.getByTestId("plan-costs-total")).toContainText(/Razem (3[78],\d\d) zł/);
+
   const [download] = await Promise.all([page.waitForEvent("download"), materials.getByRole("button", { name: "CSV" }).click()]);
   expect(download.suggestedFilename()).toBe("Zestawienie - Zestawienie.csv");
   const csv = await (await import("node:fs/promises")).readFile(await download.path(), "utf8");
@@ -385,6 +399,9 @@ test("Plany (faza 7): zestawienie — bez skali w px, po kalibracji metry, pozyc
   expect(csv).toMatch(/Rury — pomiar potwierdzony;Rura ZW Ø16;Zimna woda;16;(9,9\d|10,0\d);m;1 tras/);
   // Opis zaczynający się od „=” nie staje się formułą w Excelu.
   expect(csv).toContain("Pozycje ręczne;'=Zawór kulowy;;;3;szt;ręczne");
+  expect(csv).toContain("Koszty;Pozycja;Ilość;Jednostka;Cena jedn. [zł];Wartość [zł]");
+  expect(csv).toContain("Koszty;'=Zawór kulowy;3;szt;5,5;16,5");
+  expect(csv).toMatch(/Koszty;Razem;;;;3[78],\d+/);
 
   await materials.getByRole("button", { name: "Do braków" }).click();
   const send = page.getByTestId("plan-send");

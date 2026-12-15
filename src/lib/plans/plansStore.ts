@@ -1,6 +1,6 @@
 import { useCallback, useSyncExternalStore } from "react";
 import { yjsStore } from "@/lib/yjsStore";
-import type { AnalysisProject, PlanCalibration, PlanColor, PlanImage } from "./model";
+import type { AnalysisProject, PlanCalibration, PlanColor, PlanImage, PlanPrices } from "./model";
 import { createYPlans, type EntityKind, type PlanData, type PlanEntries } from "./yPlans";
 
 /** Analizy planów żyją w dokumencie Yjs notatek (`yPlans.ts`); widoki zmieniają je tylko akcjami poniżej. */
@@ -34,6 +34,10 @@ export function createPlan(name: string, image: PlanImage, work?: PlanImage, sit
 
 export const renamePlan = (pid: string, name: string) => yPlans.updateProject(pid, { name });
 export const setPlanColors = (pid: string, list: PlanColor[]) => yPlans.setColors(pid, list);
+/** P1 planu rozwoju: ceny jednostkowe zestawienia, zapas na docinki, budowa analizy. */
+export const setPlanPrices = (pid: string, prices: PlanPrices) => yPlans.setPrices(pid, prices);
+export const setPlanWaste = (pid: string, wastePct: number) => yPlans.updateProject(pid, { wastePct });
+export const pinPlanSite = (pid: string, siteId: string) => yPlans.updateProject(pid, { siteId });
 export const setPlanCalibration = (pid: string, cal: PlanCalibration | null) => yPlans.setCalibration(pid, cal);
 export const removePlan = (pid: string) => yPlans.removeProject(pid);
 export const restorePlan = (entries: PlanEntries) => yPlans.restore(entries);

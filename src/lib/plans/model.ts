@@ -15,6 +15,11 @@ export const PLAN_SYMBOLS_MAX = 1000;
 export const PLAN_ITEMS_MAX = 200;
 export const PLAN_NAME_MAX = 80;
 export const PLAN_LABEL_MAX = 120;
+/** P1 planu rozwoju: ceny jednostkowe zestawienia (zł) — najwięcej pozycji i najwyższa cena. */
+export const PLAN_PRICES_MAX = 300;
+export const PLAN_PRICE_MAX = 1_000_000;
+/** Zapas na docinki w % (rury), 0 = bez zapasu. */
+export const PLAN_WASTE_MAX = 50;
 /** Największy bok obrazu, jaki przyjmujemy (px); plany z DWG FastView to zrzuty ekranu. */
 export const PLAN_IMAGE_SIDE_MAX = 12_000;
 /** Największa liczba pikseli (40 MP) — dekodowanie większych grozi brakiem pamięci na telefonie. */
@@ -41,6 +46,8 @@ export interface AnalysisProject {
   name: string;
   /** Budowa z działu Praca (`SiteCard.id`), jeśli analiza do niej należy. */
   siteId?: string;
+  /** Zapas na docinki w % do metrów rur w kosztach (P1 planu rozwoju); brak = 0. */
+  wastePct?: number;
   /** Oryginał — pomiary i współrzędne zawsze w jego układzie. */
   image: PlanImage;
   /** Kopia robocza (mniejsza) do wyświetlania i synchronizacji, gdy oryginał jest duży. */
@@ -135,6 +142,23 @@ export const cleanDiameter = (v: unknown) => (num(v) && v >= 6 && v <= 1000 ? Ma
 
 export const isPlanId = isId;
 
+/** Ceny jednostkowe zestawienia: klucz materiału (`costs.ts`, `priceKey*`) → zł za m albo szt. */
+export type PlanPrices = Record<string, number>;
+
+/** Ceny z dowolnego zapisu: klucz do 160 znaków, cena 0 < x ≤ milion, do 2 miejsc; najwyżej `PLAN_PRICES_MAX`. */
+export function cleanPrices(raw: unknown): PlanPrices {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const out: PlanPrices = {};
+  let n = 0;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (n >= PLAN_PRICES_MAX) break;
+    if (typeof k !== "string" || k.length === 0 || k.length > 160 || !num(v) || v <= 0 || v > PLAN_PRICE_MAX) continue;
+    out[k] = Math.round(v * 100) / 100;
+    n++;
+  }
+  return out;
+}
+
 export function cleanPlanImage(raw: unknown): PlanImage | undefined {
   const i = raw as Partial<PlanImage> | null;
   if (!i || typeof i !== "object" || typeof i.ref !== "string" || !isImageRef(i.ref)) return undefined;
@@ -154,6 +178,7 @@ export function cleanProject(raw: unknown): AnalysisProject | null {
     id: p.id,
     name: str(p.name, PLAN_NAME_MAX) || "Plan bez nazwy",
     ...(isId(p.siteId) ? { siteId: p.siteId } : {}),
+    ...(num(p.wastePct) && p.wastePct >= 1 && p.wastePct <= PLAN_WASTE_MAX ? { wastePct: Math.round(p.wastePct) } : {}),
     image,
     ...(work ? { work } : {}),
     status: oneOf(PLAN_STATUSES, p.status, "draft"),

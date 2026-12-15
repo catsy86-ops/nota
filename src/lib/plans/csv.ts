@@ -1,5 +1,6 @@
 import { metersText, PIPE_STATUS_LABEL, pipeLabel, symbolLabel, type PipeGroupStatus, type PlanSummary } from "./summary";
 import { SYSTEM_META } from "./systems";
+import type { CostLine } from "./costs";
 
 /**
  * Zestawienie jako CSV pod polski Excel (D9): separator „;”, BOM UTF-8, przecinek dziesiętny,
@@ -15,7 +16,8 @@ export function csvCell(v: string | number): string {
 
 const row = (cells: (string | number)[]) => cells.map(csvCell).join(";");
 
-export function summaryCsv(s: PlanSummary, planName: string): string {
+/** `costs` (P1 planu rozwoju): sekcja „Koszty” na końcu — pozycja, ilość, cena jednostkowa, wartość, suma. */
+export function summaryCsv(s: PlanSummary, planName: string, costs?: { lines: readonly CostLine[]; total: number }): string {
   const lines: string[] = [row(["Analiza", planName]), row(["Sekcja", "Pozycja", "Instalacja", "Średnica [mm]", "Ilość", "Jednostka", "Uwagi"])];
   for (const status of ["confirmed", "estimated", "noScale", "unverified"] as PipeGroupStatus[]) {
     for (const r of s.pipes[status]) {
@@ -31,6 +33,11 @@ export function summaryCsv(s: PlanSummary, planName: string): string {
   }
   for (const i of s.items) {
     lines.push(row(["Pozycje ręczne", i.description, i.system ? SYSTEM_META[i.system].label : "", i.diameterMm ?? "", i.quantity, i.unit, `${i.category}${i.verified ? "" : ", do weryfikacji"}`]));
+  }
+  if (costs && costs.lines.length > 0) {
+    lines.push("", row(["Koszty", "Pozycja", "Ilość", "Jednostka", "Cena jedn. [zł]", "Wartość [zł]"]));
+    for (const l of costs.lines) lines.push(row(["Koszty", l.label, l.qty, l.unit, l.unitPrice ?? "", l.cost ?? ""]));
+    lines.push(row(["Koszty", "Razem", "", "", "", costs.total]));
   }
   return `\uFEFF${lines.join("\r\n")}\r\n`;
 }

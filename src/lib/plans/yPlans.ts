@@ -1,8 +1,8 @@
 import * as Y from "yjs";
 import {
-  cleanCalibration, cleanColors, cleanItem, cleanProject, cleanRoute, cleanSymbol, cleanText, isPlanId,
+  cleanCalibration, cleanColors, cleanItem, cleanPrices, cleanProject, cleanRoute, cleanSymbol, cleanText, isPlanId,
   PLAN_ITEMS_MAX, PLAN_PROJECTS_MAX, PLAN_ROUTES_MAX, PLAN_SYMBOLS_MAX, PLAN_TEXTS_MAX,
-  type AnalysisProject, type DetectedSymbol, type PlanColor, type DetectedText, type MaterialItem, type PipeRoute, type PlanCalibration,
+  type AnalysisProject, type DetectedSymbol, type PlanColor, type PlanPrices, type DetectedText, type MaterialItem, type PipeRoute, type PlanCalibration,
 } from "./model";
 import { PLANS_MAP } from "./planRefs";
 import { mergeStored } from "@/lib/extraFields";
@@ -11,7 +11,8 @@ import { mergeStored } from "@/lib/extraFields";
  * Analizy planów w Y.Doc notatek — synchronizacja i kopia jak reszta danych. Jedna mapa `plans`,
  * każda encja pod własnym kluczem (wzór `yPoints.ts`):
  * `p␁pid` projekt, `c␁pid` kalibracja, `k␁pid` kolory warstw → instalacje, `r␁pid␁id` trasa, `t␁pid␁id` tekst OCR, `s␁pid␁id` symbol,
- * `i␁pid␁id` ręczna pozycja zestawienia. Wartość = zwykły obiekt; dwa urządzenia edytujące różne
+ * `i␁pid␁id` ręczna pozycja zestawienia, `m␁pid` ceny jednostkowe zestawienia (P1 planu rozwoju; starsza wersja klucz pomija przy odczycie,
+ * a przy usuwaniu analizy kasuje razem z resztą — wszystkie klucze z `pid`). Wartość = zwykły obiekt; dwa urządzenia edytujące różne
  * trasy scalają się bez strat, ta sama trasa — ostatni zapis wygrywa. Kalibracja osobno od projektu,
  * żeby zmiana nazwy na telefonie nie nadpisała kalibracji z komputera.
  */
@@ -32,6 +33,8 @@ export interface PlanData {
   calibration: PlanCalibration | null;
   /** Kolory warstw przypisane do instalacji (`k␁pid`). */
   colors: PlanColor[];
+  /** Ceny jednostkowe zestawienia (`m␁pid`), wymieniane w całości jak kolory. */
+  prices: PlanPrices;
   routes: PipeRoute[];
   texts: DetectedText[];
   symbols: DetectedSymbol[];
@@ -50,6 +53,9 @@ interface PlansDump {
 const projectKey = (pid: string) => ["p", pid].join(SEP);
 const calKey = (pid: string) => ["c", pid].join(SEP);
 const colorsKey = (pid: string) => ["k", pid].join(SEP);
+const pricesKey = (pid: string) => ["m", pid].join(SEP);
+/** Klucze analizy bez trzeciej części (projekt, kalibracja, kolory, ceny). */
+const TWO_PART = new Set(["p", "c", "k", "m"]);
 const entityKey = (kind: EntityKind, pid: string, id: string) => [kind, pid, id].join(SEP);
 
 const LIST_OF: Record<EntityKind, "routes" | "texts" | "symbols" | "items"> = { r: "routes", t: "texts", s: "symbols", i: "items" };
@@ -58,7 +64,7 @@ const LIST_OF: Record<EntityKind, "routes" | "texts" | "symbols" | "items"> = { 
  * D1.1: znane pola wpisów mapy `plans` — nieznane (z nowszej wersji) przechodzą przez zapis (`mergeStored`).
  * Kolory to tablica wymieniana w całości, bez pól do zachowania.
  */
-const PROJECT_KEYS = ["id", "name", "siteId", "image", "work", "status", "createdAt", "updatedAt"];
+const PROJECT_KEYS = ["id", "name", "siteId", "wastePct", "image", "work", "status", "createdAt", "updatedAt"];
 const CAL_KEYS = ["a", "b", "meters", "at"];
 const ENTITY_KEYS: Record<EntityKind, readonly string[]> = {
   r: ["id", "system", "diameterMm", "pts", "source", "confidence", "verified", "estimate", "label", "at"],
@@ -87,20 +93,23 @@ export function createYPlans(doc: Y.Doc) {
     const byId = new Map<string, PlanData>();
     const cals = new Map<string, PlanCalibration>();
     const colors = new Map<string, PlanColor[]>();
+    const prices = new Map<string, PlanPrices>();
     const entities: [EntityKind, string, string, unknown][] = [];
     for (const [k, v] of map.entries()) {
       const parts = k.split(SEP);
       const [kind, pid, id] = parts;
       // Tylko kanoniczne klucze (przegląd D2): wpis pod `r␁pid␁id␁x` byłby nieusuwalny przez `remove`.
-      if (!pid || parts.length !== (kind === "p" || kind === "c" || kind === "k" ? 2 : 3)) continue;
+      if (!pid || parts.length !== (TWO_PART.has(kind) ? 2 : 3)) continue;
       if (kind === "p") {
         const p = cleanProject(v);
-        if (p && p.id === pid) byId.set(pid, { project: p, calibration: null, colors: [], routes: [], texts: [], symbols: [], items: [], lastEdit: p.updatedAt });
+        if (p && p.id === pid) byId.set(pid, { project: p, calibration: null, colors: [], prices: {}, routes: [], texts: [], symbols: [], items: [], lastEdit: p.updatedAt });
       } else if (kind === "c") {
         const c = cleanCalibration(v);
         if (c) cals.set(pid, c);
       } else if (kind === "k") {
         colors.set(pid, cleanColors(v));
+      } else if (kind === "m") {
+        prices.set(pid, cleanPrices(v));
       } else if ((kind === "r" || kind === "t" || kind === "s" || kind === "i") && id) {
         entities.push([kind, pid, id, v]);
       }
@@ -112,6 +121,7 @@ export function createYPlans(doc: Y.Doc) {
       for (const pid of [...byId.keys()]) if (!keep.has(pid)) byId.delete(pid);
     }
     for (const [pid, c] of colors) { const d = byId.get(pid); if (d) d.colors = c; }
+    for (const [pid, c] of prices) { const d = byId.get(pid); if (d) d.prices = c; }
     for (const [pid, c] of cals) {
       const d = byId.get(pid);
       if (d) { d.calibration = c; d.lastEdit = Math.max(d.lastEdit, c.at); }
@@ -149,12 +159,13 @@ export function createYPlans(doc: Y.Doc) {
     return true;
   }
 
-  /** Zmiana pól projektu (nazwa, status, budowa); obraz i daty utworzenia zostają. */
-  function updateProject(pid: string, patch: Partial<Pick<AnalysisProject, "name" | "status" | "siteId">>, now = Date.now()): boolean {
+  /** Zmiana pól projektu (nazwa, status, budowa, zapas); obraz i daty utworzenia zostają. */
+  function updateProject(pid: string, patch: Partial<Pick<AnalysisProject, "name" | "status" | "siteId" | "wastePct">>, now = Date.now()): boolean {
     const cur = get(pid)?.project;
     if (!cur) return false;
     const next = { ...cur, ...patch, updatedAt: Math.max(now, cur.createdAt) };
     if ("siteId" in patch && !patch.siteId) delete next.siteId;
+    if ("wastePct" in patch && !patch.wastePct) delete next.wastePct;
     const p = cleanProject(next);
     if (!p) return false;
     doc.transact(() => map.set(projectKey(pid), mergeStored(p, map.get(projectKey(pid)), PROJECT_KEYS)), PLANS_ORIGIN);
@@ -175,6 +186,14 @@ export function createYPlans(doc: Y.Doc) {
     if (!get(pid)) return false;
     const clean = cleanColors(list);
     doc.transact(() => { if (clean.length) map.set(colorsKey(pid), clean); else map.delete(colorsKey(pid)); }, PLANS_ORIGIN);
+    return true;
+  }
+
+  /** Ceny jednostkowe (cała lista naraz; pusta usuwa klucz). */
+  function setPrices(pid: string, next: PlanPrices): boolean {
+    if (!get(pid)) return false;
+    const clean = cleanPrices(next);
+    doc.transact(() => { if (Object.keys(clean).length) map.set(pricesKey(pid), clean); else map.delete(pricesKey(pid)); }, PLANS_ORIGIN);
     return true;
   }
 
@@ -223,11 +242,12 @@ export function createYPlans(doc: Y.Doc) {
         if (onlyMissing && map.has(k)) continue;
         const parts = k.split(SEP);
         const [kind, pid, id] = parts;
-        if (!isPlanId(pid) || parts.length !== (kind === "p" || kind === "c" || kind === "k" ? 2 : 3)) continue;
+        if (!isPlanId(pid) || parts.length !== (TWO_PART.has(kind) ? 2 : 3)) continue;
         if (kind === "p" && !get(pid)) { if (projects >= PLAN_PROJECTS_MAX) continue; projects++; }
         if (kind === "p") { const p = cleanProject(v); if (p && p.id === pid && !id) map.set(k, p); }
         else if (kind === "c") { const c = cleanCalibration(v); if (c && !id) map.set(k, c); }
         else if (kind === "k") { const c = cleanColors(v); if (c.length && !id) map.set(k, c); }
+        else if (kind === "m") { const c = cleanPrices(v); if (Object.keys(c).length && !id) map.set(k, c); }
         else if ((kind === "r" || kind === "t" || kind === "s" || kind === "i") && isPlanId(id)) {
           const e = CLEAN[kind](v);
           if (e && e.id === id) map.set(k, e);
@@ -261,6 +281,6 @@ export function createYPlans(doc: Y.Doc) {
     subscribe: (cb: () => void) => { undoListeners.add(cb); return () => { undoListeners.delete(cb); }; },
   };
 
-  return { list, get, subscribe, history, createProject, updateProject, setCalibration, setColors, save, remove, removeProject, restore, dump, mergeDump };
+  return { list, get, subscribe, history, createProject, updateProject, setCalibration, setColors, setPrices, save, remove, removeProject, restore, dump, mergeDump };
 }
 
