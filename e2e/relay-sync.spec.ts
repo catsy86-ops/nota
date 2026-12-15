@@ -22,6 +22,28 @@ async function init(page: import("@playwright/test").Page, code: string) {
   );
 }
 
+/** Licznik wysyłek do przekaźnika na stronie: w locie, udane po zapisie i chwila ostatniej aktywności. */
+function trackRelayPosts(page: import("@playwright/test").Page) {
+  const isPost = (r: import("@playwright/test").Request) => r.url().startsWith(RELAY) && r.url().includes("/updates") && r.method() === "POST";
+  let inFlight = 0;
+  let okAfterSave = 0;
+  let saved = false;
+  let last = Date.now();
+  page.on("request", (r) => { if (isPost(r)) { inFlight++; last = Date.now(); } });
+  page.on("requestfailed", (r) => { if (isPost(r)) { inFlight--; last = Date.now(); } });
+  page.on("requestfinished", async (r) => {
+    if (!isPost(r)) return;
+    const ok = (await r.response())?.ok() ?? false;
+    inFlight--;
+    last = Date.now();
+    if (saved && ok) okAfterSave++;
+  });
+  return {
+    markSaved: () => { saved = true; },
+    drained: () => okAfterSave > 0 && inFlight === 0 && Date.now() - last > 3000, // > FLUSH_MS (1 s) z zapasem
+  };
+}
+
 test("notatka z A trafia na B przez przekaźnik, gdy A jest już wyłączone", async ({ browser }) => {
   const code = randomCode();
   const title = `Z przekaźnika ${code.slice(0, 4)}`;
@@ -32,13 +54,13 @@ test("notatka z A trafia na B przez przekaźnik, gdy A jest już wyłączone", a
   await a.goto("/");
   await a.getByText("Zapisz notatkę...").click();
   await a.getByPlaceholder("Tytuł").fill(title);
-  // Czekamy na POST wywołany PO zapisie notatki (pierwszy POST po starcie niesie stan początkowy).
-  const posted = a.waitForResponse(
-    (r) => r.url().startsWith(RELAY) && r.url().includes("/updates") && r.request().method() === "POST",
-    { timeout: 30_000 },
-  );
+  // A zamyka się dopiero, gdy przekaźnik dostał wszystko: po zapisie przyszedł udany POST, żaden nie jest w locie
+  // i przez 3 s nic nie wyszło. Samo czekanie na pierwszy POST łapało pod obciążeniem spóźniony POST stanu
+  // początkowego albo pierwszą z kilku wysyłek zapisu — reszta ginęła z zamknięciem kontekstu.
+  const relay = trackRelayPosts(a);
+  relay.markSaved();
   await a.getByRole("button", { name: "Zapisz", exact: true }).click();
-  expect((await posted).ok()).toBe(true);
+  await expect.poll(() => relay.drained(), { timeout: 30_000 }).toBe(true);
   await ctxA.close();
 
   const ctxB = await browser.newContext();

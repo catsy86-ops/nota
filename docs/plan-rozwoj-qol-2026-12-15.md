@@ -21,11 +21,11 @@ Stan teraz: poprawki z przeglądu są niezacommitowane, a 70 wzorców @visual ju
 2. ✅ Przegląd `ux-heuristics` zrobiony (2026-12-15). Pozycje do Etapu 2: D6, D7, P4 (układ), G3, P6 (stopień 2).
 3. Uzupełnić plan wyglądu: Faza 8 zamknięta poza ręcznym QA telefonu. Push.
 
-## Etap 1 — fundament (M)
+## Etap 1 — fundament (M) ✅ 2026-12-15
 
 - **F1. Zasada budżetu.** Nowa funkcja ładuje się leniwie. Gdy pomiar (`e2e/bundle.spec.ts`) przekroczy próg, podnosimy go w teście i w `CLAUDE.md` z zapisanym powodem i liczbą. Nie usuwamy niczego po cichu.
-- **F2. Mniejszy start.** Połączyć małe moduły Pracy z paczki startowej w jeden chunk (`vite.config.ts`, `manualChunks`; wpis w `docs/TECH-DEBT.md`). Zmierzyć przed i po.
-- **F3. Testy niestabilne.** Ustabilizować `editor-cm.spec.ts:48`, `notification-action.spec.ts:19`, `relay-sync.spec.ts:25`, a11y „nauka — miedz”, `searchNotes.test.ts` (50 ms) i `yjsStore.chunked`. Do tego `touch-audit.spec.ts` (`@mobile`) w projekcie `chromium`: dodać tam `grepInvert: /@mobile/` w `playwright.config.ts`.
+- **F2. Mniejszy start.** ✅ zamknięte jako nieopłacalne: Vite 8 już scala drobne chunki, a reszta to moduły wspólne ze ścieżkami leniwymi (pomiar 512,1 z 520 KB, 75 plików; `docs/TECH-DEBT.md`).
+- **F3. Testy niestabilne.** ✅ relay-sync i editor-cm naprawione (odtworzone i sprawdzone w powtórkach), searchNotes z `retry: 2`, touch-audit już się pomijał; opis w `docs/opis/jakosc.md`.
 
 ## Etap 2 — szybkie usprawnienia w działach (S–M, bez zmiany danych, chyba że zaznaczono)
 

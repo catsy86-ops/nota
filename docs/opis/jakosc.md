@@ -1101,3 +1101,15 @@ Sterta z notatkami 29,4 MB, po przejściu wszystkich działów 35,2 MB.
 - **Ograniczenia i pułapki.** Zmienne z Node (np. `T`) nie istnieją w skrypcie `addInitScript`: wyjątek przerywa cały skrypt bez błędu w teście, a dane po prostu się nie wczytują. Daty dla przeglądarki trzeba liczyć w samym skrypcie albo przekazać argumentem. Pomiar wypełnionych przycisków jest heurystyką kolorów. Styl z nasyconym tłem zwykłych przycisków policzyłby za dużo, dlatego test działa tylko w Zeszycie.
 - **Testy.** Same pliki wyżej. Wzorce quizu: `npm run test:visual -- -g "quiz —"`.
 - **Commit.** `8930d0bb`, 2026-12-14.
+
+## Niestabilne testy pod obciążeniem (plan rozwoju i QoL, Etap 1 F3, 2026-12-15)
+
+- **Co robi.** Testy, które padały tylko w pełnym przebiegu, przechodzą pod obciążeniem (10–8 powtórzeń na 2 workerach).
+- **Gdzie jest i jak działa.**
+  - `e2e/relay-sync.spec.ts` (A → przekaźnik → B): A zamykało się po pierwszym POST-cie, który przyszedł po „Zapisz”. Pod obciążeniem był to spóźniony POST stanu początkowego albo pierwsza z kilku wysyłek zapisu, więc reszta ginęła z zamknięciem kontekstu. `trackRelayPosts` liczy wysyłki do przekaźnika w locie i udane po zapisie; A zamyka się, gdy był udany POST po zapisie, nic nie jest w locie i od 3 s nic nie wyszło (`FLUSH_MS` = 1 s). Odtworzone 2/8 przed poprawką, 8/8 po.
+  - `e2e/editor-cm.spec.ts`: pierwsze otwarcie edytora pobiera leniwy chunk CodeMirror (do tego czasu pole to pusty blok z `aria-busy`); pod obciążeniem trwało to ponad 5 s. Czekanie na `.cm-editor` do 15 s. Odtworzone 3/16 przed, 16/16 po.
+  - `src/lib/searchNotes.test.ts`: test wydajności (5000 notatek, < 50 ms) ma `retry: 2` — regresja przekracza próg w każdej próbie.
+  - Bez zmian: `notification-action.spec.ts:19` i a11y „nauka — miedz” (nieodtworzone w 8 i 24 powtórzeniach), `yjsStore.chunked` (utwardzony 2026-12-10).
+  - Przy 4 workerach `page.goto` nadal przekracza czas (jeden `vite preview` na Windows, `TODO.md`) — to środowisko, nie testy.
+- **Testy.** Powyższe pliki.
+- **Commit.** Etap 1 planu rozwoju, 2026-12-15.

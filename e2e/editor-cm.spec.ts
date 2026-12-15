@@ -26,7 +26,8 @@ async function addNote(page: Page, title: string) {
 async function openEditor(page: Page, title: string): Promise<Locator> {
   await page.getByText(title).click();
   const body = page.getByRole("textbox", { name: "Treść notatki" });
-  await expect(page.locator(".cm-editor")).toHaveCount(1);
+  // Pierwsze otwarcie pobiera leniwy chunk CodeMirror; pod obciążeniem pełnego przebiegu trwa to ponad 5 s.
+  await expect(page.locator(".cm-editor")).toHaveCount(1, { timeout: 15_000 });
   await body.click();
   return body;
 }
