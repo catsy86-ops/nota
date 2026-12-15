@@ -530,6 +530,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Hierarchia ekranów na telefonie (plan wyglądu i UX, Faza 3, 2026-12-14)
 - Ruch „długopis” (plan wyglądu i UX, Faza 5, 2026-12-14)
 - Szerokie ekrany (plan wyglądu i UX, Faza 7, 2026-12-15)
+- Przegląd po Fazach 1–7 (plan wyglądu i UX, Faza 8, 2026-12-15, w toku)
 
 ### Wspólne — [`docs/opis/wspolne.md`](docs/opis/wspolne.md)
 

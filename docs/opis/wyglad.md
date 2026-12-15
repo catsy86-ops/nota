@@ -1561,3 +1561,13 @@ W galerii nad miniaturami jest filtr „Wszystkie / Jasne / Ciemne / Ruchome”.
 - **Testy.** `e2e/wide-screens.spec.ts` (Notatki 1440: kolumna ≥ 240 px, pole zapisu = szerokość siatki, karta szeroka na dwie; 800 px: jedna kolumna bez niejawnej drugiej i bez przewijania w bok; Dziś 1440 dwie kolumny, 1024 jedna). `e2e/note-wide-large.spec.ts` sprawdza teraz `grid-column-start: span 2` zamiast klasy. `e2e/masonry.spec.ts` (edycja w kaflu na dwie kolumny) bez zmian.
 - **Poprawki przy okazji.** Pieczątka `.paper-stamp` (Faza 6) ma pełny `--muted-foreground` zamiast 70% (kontrast 2,94:1 zatrzymywał `e2e/a11y/skrzynka.spec.ts`); podpis dnia R7 (`DaySignature.tsx`) ustawia `data-write=""` zamiast `"true"`, jak oczekuje `e2e/pen-motion.spec.ts`. Pełne `e2e/a11y/` i `pen-motion` zielone (374).
 - **Commit.** Zobacz commit Fazy 7 planu wyglądu (2026-12-15).
+
+## Przegląd po Fazach 1–7 (plan wyglądu i UX, Faza 8, 2026-12-15, w toku)
+
+- **Co robi.** Poprawki z przeglądu (skille `refactoring-ui`, `ux-heuristics`):
+  - *Odstęp między sekcjami notatek.* W mozaice margines ostatniego wiersza kart (16 px) dokładał się do odstępu sekcji — „Przypięte” i „Inne” dzieliło ok. 56 px. Kontener mozaiki ma ujemny margines dolny równy odstępowi wierszy (`rowTrail` w `DENSITY_GAPS`, `src/components/NoteGrid.tsx`), więc zostaje sam `gap-stack`.
+  - *Długość linii w polu zapisu.* Od Fazy 7 pole ma szerokość siatki; tytuł i treść rozwiniętego pola mają `max-w-[72ch]` (`src/components/AddNoteBar.tsx`).
+- **Dostępność.** Pełne `e2e/a11y/` zielone (374) po poprawce kontrastu pieczątki z Fazy 7.
+- **Telefon.** Grupa „Wygląd i czytelność” (WG.1–WG.8) w liście Fali 1 (artefakt `5BHyLtH3HDBwCTt9UAa9Q5`): słońce, rękawice (Grafik, Dziennik), quiz, ruch długopisu, samouczek, podpowiedź Dziś, zestaw „Noc” na iPhonie.
+- **Testy.** Pełne e2e chromium 2026-12-15: 1305 zielonych, 5 porażek — 4 niestabilne pod obciążeniem (osobno zielone: `editor-cm.spec.ts:48`, `notification-action.spec.ts:19`, `relay-sync.spec.ts:25`, a11y „nauka — miedz”), 1 test poprawiony (`editing.spec.ts:87` — tytuł wydłużony, bo kafel w edycji ma po Fazie 7 ok. 600 px i krótszy tytuł się nie zawijał). Pixel 7 (`@mobile`) 118 zielonych.
+- **Zostało.** Wzorce @visual raz dla Faz 2–8 (usunąć PNG, wygenerować, obejrzeć) i poprawki z tego przeglądu.

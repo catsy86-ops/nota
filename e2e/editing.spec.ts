@@ -85,7 +85,8 @@ test("pełnoekranowy edytor zapisuje treść po zamknięciu klawiszem Esc", asyn
 });
 
 test("długi tytuł w edytorze kafla jest widoczny w całości, Enter przechodzi do treści", async ({ page }) => {
-  const title = `E2E-długi tytuł notatki, który nie mieści się w jednej linii kafla ${Date.now()}`;
+  // Dość długi, żeby zawinąć się także w edycji na dwie kolumny siatki (Faza 7: kolumna ≥ 240 px, kafel ~600 px).
+  const title = `E2E-długi tytuł notatki, który nie mieści się w jednej linii kafla nawet wtedy, gdy edycja zajmuje dwie kolumny siatki ${Date.now()}`;
   await addNote(page, title);
 
   await page.getByText(title).click();

@@ -16,10 +16,11 @@ import { suppressTabStops } from "@/lib/rovingTabStops";
 import { useMasonrySpans } from "@/hooks/useMasonrySpans";
 
 /** Odstępy kafli dla każdej gęstości — jedna tabela zamiast czterech warunków. Domyślna na krok 4 px (12/16 px zamiast 10/12 px). */
-const DENSITY_GAPS: Record<string, { gap: string; listGap: string; columnGap: string; rowGap: string }> = {
-  compact: { gap: "gap-2", listGap: "space-y-2", columnGap: "gap-x-2", rowGap: "mb-2" },
-  normal: { gap: "gap-3 sm:gap-4", listGap: "space-y-3 sm:space-y-4", columnGap: "gap-x-3 sm:gap-x-4", rowGap: "mb-3 sm:mb-4" },
-  comfy: { gap: "gap-5", listGap: "space-y-5", columnGap: "gap-x-5", rowGap: "mb-5" },
+// `rowTrail`: ujemny margines mozaiki — margines ostatniego wiersza kart nie dokłada się do odstępu między sekcjami (Faza 8).
+const DENSITY_GAPS: Record<string, { gap: string; listGap: string; columnGap: string; rowGap: string; rowTrail: string }> = {
+  compact: { gap: "gap-2", listGap: "space-y-2", columnGap: "gap-x-2", rowGap: "mb-2", rowTrail: "-mb-2" },
+  normal: { gap: "gap-3 sm:gap-4", listGap: "space-y-3 sm:space-y-4", columnGap: "gap-x-3 sm:gap-x-4", rowGap: "mb-3 sm:mb-4", rowTrail: "-mb-3 sm:-mb-4" },
+  comfy: { gap: "gap-5", listGap: "space-y-5", columnGap: "gap-x-5", rowGap: "mb-5", rowTrail: "-mb-5" },
 };
 import { getPendingAnchorId } from "@/lib/viewChange";
 import { onNoteRenderRequest } from "@/lib/gridReveal";
@@ -265,7 +266,7 @@ export function NoteGrid({
   }, [navOrder, noteIdsKey]);
 
   // Domyślna gęstość na krok 4 px (12/16 px zamiast 10/12 px); zwarta i wygodna bez zmian.
-  const { gap, listGap, columnGap, rowGap } = DENSITY_GAPS[prefs.density] ?? DENSITY_GAPS.normal;
+  const { gap, listGap, columnGap, rowGap, rowTrail } = DENSITY_GAPS[prefs.density] ?? DENSITY_GAPS.normal;
 
   let containerClass: string;
   if (prefs.layout === "list") {
@@ -283,7 +284,7 @@ export function NoteGrid({
     containerClass = prefs.layout === "grid"
       // Wiersz ma wysokość swojego najwyższego kafla (nie najwyższego w całej siatce, jak przy `auto-rows-fr`).
       ? `grid ${cols} ${gap} note-grid-fill`
-      : `grid ${cols} ${columnGap} auto-rows-[4px] items-start`;
+      : `grid ${cols} ${columnGap} ${rowTrail} auto-rows-[4px] items-start`;
   }
 
 

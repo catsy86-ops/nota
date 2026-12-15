@@ -612,7 +612,7 @@ export const AddNoteBar = forwardRef<{ expand: (action?: ComposerAction, prefill
                 if (e.ctrlKey || e.metaKey) { if (e.shiftKey) saveAndNext(); else handleClose(); }
                 else textareaRef.current?.focus();
               }}
-              className="w-full bg-transparent text-lg font-display font-semibold text-foreground placeholder:text-muted-foreground outline-hidden" />
+              className="w-full max-w-[72ch] bg-transparent text-lg font-display font-semibold text-foreground placeholder:text-muted-foreground outline-hidden" />
             {duplicate && (
               <p className="ui-hint flex flex-wrap items-center gap-x-2" role="status" data-testid="composer-duplicate">
                 Masz już notatkę „{duplicate.title}”.
@@ -633,7 +633,8 @@ export const AddNoteBar = forwardRef<{ expand: (action?: ComposerAction, prefill
             }} />
             <div className={cn("relative", fullScreen && "flex-1")}>
               <textarea ref={textareaRef} value={content} onChange={(e) => setContent(e.target.value)} onPaste={handleContentPaste} aria-autocomplete="list" aria-expanded={wiki.isOpen} onSelect={() => { wiki.textareaProps.onSelect(); slash.refresh(); }} onKeyDown={handleContentKeyDown} placeholder="Treść notatki..." rows={3}
-                className="w-full max-sm:min-h-[35dvh] bg-transparent text-sm max-sm:text-base text-foreground placeholder:text-muted-foreground outline-hidden resize-none" />
+                // Pole zapisu ma od Fazy 7 szerokość siatki — linia treści najwyżej 72 znaki, żeby dało się ją czytać (Faza 8).
+                className="w-full max-w-[72ch] max-sm:min-h-[35dvh] bg-transparent text-sm max-sm:text-base text-foreground placeholder:text-muted-foreground outline-hidden resize-none" />
               {wiki.popup()}{slash.popup()}
             </div>
             {content.length > 0 && <EditorStatsLine textareaRef={textareaRef} value={content} />}
