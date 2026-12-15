@@ -2,6 +2,8 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from "@/components/ui/command";
 import { FINISH_SHIFT_NOW_EVENT } from "@/lib/shiftCommands";
+import { useShiftNow } from "@/lib/shifts/useShiftNow";
+import { finishShiftNow } from "@/lib/shifts/finishNow";
 import { Ruler, Inbox, StickyNote, Star, Archive, Bell, Trash, Plus, Settings, Calendar, CalendarRange, BriefcaseBusiness, HardHat, HandCoins, Dumbbell, RotateCcwClock, Bookmark, Copy, Heading, Hash, Pin, Clock, Camera, PackageSearch, FileText, Link2, FolderInput, Download, ArrowLeft, Folder as FolderIcon, UserRound } from "lucide-react";
 import type { Note } from "@/hooks/useNotes";
 import { searchNotes, useSearchVersion } from "@/lib/searchNotes";
@@ -176,6 +178,9 @@ export function CommandPalette({
   const studyLists = useStudyLists();
   const questionHits = useMemo(() => searchQuestions(studyLists.questions, search, 5), [studyLists.questions, search]);
   const shifts = useShifts();
+  // G1 planu rozwoju: „Koniec zmiany teraz” z każdego widoku, gdy zmiana trwa albo właśnie się skończyła (jak na Dziś).
+  const { current: shiftNowCurrent, ended: shiftNowEnded } = useShiftNow(shifts);
+  const finishable = shiftNowCurrent ?? shiftNowEnded;
   const shiftHits = useMemo(() => {
     const types = new Map(shifts.types.map((x) => [x.id, x]));
     return searchShiftDays(search, shifts.days, types);
@@ -312,6 +317,16 @@ export function CommandPalette({
                   <span className="truncate">{n.title || n.content.slice(0, 60) || "(bez tytułu)"}</span>
                 </CommandItem>
               ))}
+            </CommandGroup>
+            <CommandSeparator />
+          </>
+        )}
+        {view !== "shifts" && finishable && !search.trim() && (
+          <>
+            <CommandGroup heading="Grafik">
+              <CommandItem value="grafik skończyłem teraz koniec zmiany" onSelect={() => run(() => finishShiftNow(finishable))}>
+                <Clock className="size-4 mr-2" /> Koniec zmiany teraz
+              </CommandItem>
             </CommandGroup>
             <CommandSeparator />
           </>

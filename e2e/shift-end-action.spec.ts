@@ -14,3 +14,27 @@ test("przy zamkniętej aplikacji „Koniec zmiany” zapisuje koniec zmiany i cz
   await expect(page.getByText(/Zakończono zmianę/)).toBeVisible();
   await expect(page).not.toHaveURL(/akcja=/);
 });
+
+test("paleta poleceń poza Grafikiem: „Koniec zmiany teraz” przy trwającej zmianie (G1 planu rozwoju)", async ({ page }) => {
+  // Zmiana „Dzień” (06–14), zegar w jej trakcie.
+  await page.clock.setFixedTime(new Date(2026, 10, 6, 12, 0).getTime());
+  await page.addInitScript(() => localStorage.setItem("kaczy.tour.seen.v1", "1"));
+  await withLegacyShifts(page, { types: SHIFT_TEST_TYPES, days: { "2026-11-06": { type: "d" } } }, "shift-palette-seed");
+
+  await page.goto("/dzis");
+  await page.keyboard.press("Control+k");
+  const palette = page.getByRole("dialog");
+  await palette.getByRole("option", { name: "Koniec zmiany teraz" }).click();
+  await expect(page.getByText(/Zakończono zmianę/)).toBeVisible();
+});
+
+test("paleta bez trwającej zmiany nie pokazuje „Koniec zmiany teraz” poza Grafikiem", async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 10, 6, 20, 0).getTime());
+  await page.addInitScript(() => localStorage.setItem("kaczy.tour.seen.v1", "1"));
+  await withLegacyShifts(page, { types: SHIFT_TEST_TYPES, days: { "2026-11-07": { type: "d" } } }, "shift-palette-none");
+
+  await page.goto("/dzis");
+  await page.keyboard.press("Control+k");
+  await expect(page.getByRole("dialog").getByRole("option").first()).toBeVisible();
+  await expect(page.getByRole("dialog").getByRole("option", { name: "Koniec zmiany teraz" })).toHaveCount(0);
+});

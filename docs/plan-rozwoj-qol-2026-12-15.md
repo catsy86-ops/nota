@@ -44,7 +44,7 @@ Stan teraz: poprawki z przeglądu są niezacommitowane, a 70 wzorców @visual ju
 - **D7. Kalendarz na komputerze** ✅ 2026-12-15 (S). „W tym miesiącu nie ma terminów” stoi między filtrami a przełącznikiem widoku. Przenieść pod siatkę, jak na telefonie (`ReminderCalendarView.tsx`).
 
 ### Grafik
-- **G1. „Skończyłem teraz” w palecie poleceń** (S). Logikę wynieść z `NowCard` do `src/lib/shifts`, a paleta wywoła tę samą funkcję.
+- **G1. „Skończyłem teraz” w palecie poleceń** ✅ 2026-12-15 (S; w Grafiku już było — dodane z każdego widoku przy trwającej zmianie). Logikę wynieść z `NowCard` do `src/lib/shifts`, a paleta wywoła tę samą funkcję.
 - **G2. Testy przełącznika grafików** (S). Brakuje testu komponentu `ScheduleSwitcher` i przepinania przez store.
 - **G3. Dymek podpowiedzi nie przykrywa siatki** (S, przegląd `ux-heuristics`, stopień 2). Jednorazowy dymek „Stuknij dzień…” przy pierwszym wejściu zasłania środek siatki, którą objaśnia. Przenieść go pod siatkę albo zwęzić do jednego wiersza z „Rozumiem” (`ShiftsView.tsx`).
 
