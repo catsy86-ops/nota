@@ -457,7 +457,7 @@ test.describe("dziennik na telefonie", () => {
     await expect(page.getByTestId("checklist-progress")).toContainText("2/");
   });
 
-  test("telefon: „Dalej” w quizie bez przewijania, ściąga wysokości z nagłówka i z arkusza wpisu @mobile", async ({ page }) => {
+  test("telefon: „Dalej” w quizie bez przewijania, ściąga wysokości spod klucza i z arkusza wpisu @mobile", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 700 });
     await page.goto("/praca");
     await openLearn(page, "Quiz");
@@ -469,7 +469,10 @@ test.describe("dziennik na telefonie", () => {
       await page.getByRole("button", { name: "Dalej" }).click();
     }
 
-    await page.locator("[data-study-header]").getByRole("button", { name: "Wysokości", exact: true }).click();
+    // U5: na telefonie skróty narzędzi są pod kluczem obok tytułu, nie w nagłówku Nauki.
+    await expect(page.locator("[data-study-header]").getByRole("button", { name: "Wysokości", exact: true })).toHaveCount(0);
+    await page.getByRole("button", { name: "Narzędzia Pracy" }).click();
+    await page.locator("#work-tools").getByRole("button", { name: "Wysokości", exact: true }).click();
     const sheet = page.getByTestId("heights-sheet");
     await expect(sheet.getByRole("row", { name: /Umywalka/ })).toContainText("58");
     await page.keyboard.press("Escape");

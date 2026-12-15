@@ -28,7 +28,7 @@ test("U15: samouczek na start w trzech kartach — działy, styl, gotowe; zamkni
   await expect(tour.getByRole("heading", { name: "Gotowe, pisz" })).toBeVisible();
   await expect(tour.getByText("Stuknij duży + na dole")).toBeVisible();
   // Cała karta mieści się na ekranie telefonu (390×844) — „Zaczynamy” bez przewijania.
-  await expect(tour.getByRole("button", { name: "Zaczynamy" })).toBeInViewport({ ratio: 1 });
+  await expect(tour.getByRole("button", { name: "Zaczynamy" })).toBeInViewport({ ratio: 0.99 }); // WebKit liczy subpiksele (0,9999)
   // Odznaczony Grafik nie trafia na listę „Gdzie co jest”.
   const where = tour.getByTestId("tour-where");
   await expect(where).toContainText("Dziś i Terminy");

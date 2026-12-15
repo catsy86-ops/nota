@@ -362,6 +362,21 @@ function StudyScreen() {
     tabsRef.current?.querySelector<HTMLElement>('[data-state="active"]')?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   }, [tab]);
 
+  // Nagłówek Nauki. Telefon (plan wyglądu, U5): leży w zakładce Nauka pod paskiem zakładek, bez skrótów narzędzi —
+  // te są w menu z kluczem obok tytułu. Komputer: nad zakładkami, ze skrótami.
+  const learnHeader = (
+    <header className="space-y-4" data-study-header="full">
+      {/* Bez h2 „Nauka” (plan UI 2026-11-06, 3.1): pod h1 „Praca” od razu zakładki, trzeci poziom tytułu był szumem. */}
+      <p className="ui-hint">Standard firmy (woda, kanalizacja) i pytania z dokumentacji KAN-therm.</p>
+      <MasteryStrip />
+      <div className="flex flex-wrap items-center gap-2 empty:hidden">
+        <DueTodayChip onClick={() => { changeScope({ kind: "due" }); setTab("quiz"); }} />
+        {!phone && <StudyTools onStats={() => setStatsOpen(true)} />}
+      </div>
+      {!phone && statsUsed && <Suspense fallback={null}><StudyStatsDialog open={statsOpen} onOpenChange={setStatsOpen} onPractice={() => { setStatsOpen(false); changeScope({ kind: "all" }); setTab("quiz"); }} /></Suspense>}
+    </header>
+  );
+
   return (
     <div className="space-y-6" data-testid="study-view">
       <WorkGuide />
@@ -384,20 +399,9 @@ function StudyScreen() {
           </button>}
           {learnShown && <DueTodayChip onClick={() => { changeScope({ kind: "due" }); setTab("quiz"); }} />}
           <StudyTools onStats={() => setStatsOpen(true)} className="ml-auto" />
-          {statsUsed && <Suspense fallback={null}><StudyStatsDialog open={statsOpen} onOpenChange={setStatsOpen} onPractice={() => { setStatsOpen(false); changeScope({ kind: "all" }); setTab("quiz"); }} /></Suspense>}
+          {!phone && statsUsed && <Suspense fallback={null}><StudyStatsDialog open={statsOpen} onOpenChange={setStatsOpen} onPractice={() => { setStatsOpen(false); changeScope({ kind: "all" }); setTab("quiz"); }} /></Suspense>}
         </header>
-      ) : (
-        <header className="space-y-4" data-study-header="full">
-          {/* Bez h2 „Nauka” (plan UI 2026-11-06, 3.1): pod h1 „Praca” od razu zakładki, trzeci poziom tytułu był szumem. */}
-          <p className="ui-hint">Standard firmy (woda, kanalizacja) i pytania z dokumentacji KAN-therm.</p>
-          <MasteryStrip />
-          <div className="flex flex-wrap items-center gap-2">
-            <DueTodayChip onClick={() => { changeScope({ kind: "due" }); setTab("quiz"); }} />
-            <StudyTools onStats={() => setStatsOpen(true)} />
-          </div>
-          {statsUsed && <Suspense fallback={null}><StudyStatsDialog open={statsOpen} onOpenChange={setStatsOpen} onPractice={() => { setStatsOpen(false); changeScope({ kind: "all" }); setTab("quiz"); }} /></Suspense>}
-        </header>
-      )}
+      ) : phone ? null : learnHeader}
 
       {phone && (
         <PageActions>
@@ -409,8 +413,8 @@ function StudyScreen() {
         </PageActions>
       )}
       {phone && <div id="work-tools" hidden={!toolsOpen} className="-mt-2"><StudyTools onStats={() => setStatsOpen(true)} /></div>}
-      {/* Statystyki na zakładkach bez nagłówka nauki (tam okno jest w nagłówku, także ukrytym na telefonie). */}
-      {phone && statsUsed && (tab === "plans" || tab === "site" || tab === "clients") && <Suspense fallback={null}><StudyStatsDialog open={statsOpen} onOpenChange={setStatsOpen} onPractice={() => { setStatsOpen(false); changeScope({ kind: "all" }); setTab("quiz"); }} /></Suspense>}
+      {/* Telefon: jedno okno statystyk dla wszystkich zakładek — otwiera je menu z kluczem. */}
+      {phone && statsUsed && <Suspense fallback={null}><StudyStatsDialog open={statsOpen} onOpenChange={setStatsOpen} onPractice={() => { setStatsOpen(false); changeScope({ kind: "all" }); setTab("quiz"); }} /></Suspense>}
       <PressureRunWatcher />
       <ReportNudgeCard onOpen={() => setTab("journal")} />
       <Tabs value={group} onValueChange={onGroup}>
@@ -459,6 +463,7 @@ function StudyScreen() {
         {learnShown && (
         <TabsContent value="learn" forceMount className="mt-4 data-[state=inactive]:hidden">
           <Activity mode={group === "learn" ? "visible" : "hidden"}>
+          {learnUsed && phone && <div className="mb-4">{learnHeader}</div>}
           {learnUsed && <Suspense fallback={<div className="space-y-3"><CardSkeleton /><CardSkeleton /></div>}>
           <Tabs value={LEARN_TABS.includes(tab) ? tab : lastLearn} onValueChange={setTab}>
             <TabsList className="h-auto w-full justify-start overflow-x-auto scroll-fade-x scrollbar-none sm:w-auto" aria-label="Nauka">

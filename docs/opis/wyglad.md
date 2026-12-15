@@ -1496,7 +1496,7 @@ W galerii nad miniaturami jest filtr „Wszystkie / Jasne / Ciemne / Ruchome”.
   - `e2e/min-text.spec.ts` mierzy widoczne węzły tekstu na głównych ekranach, bez okien i arkuszy.
   - Zamiana klas na role idzie partiami po dziale. Zrobione: Dziś. Metryka `node scripts/ui-metrics.mjs`: `text-xs` 705 → 700, `text-sm` 746 → 743.
 - **Testy.** `src/lib/textSize.test.ts` (domyślny urządzenia), `e2e/text-size.spec.ts` (ekran dotykowy: 112,5 % bez zapisu, ręczne 100 % zostaje), `e2e/min-text.spec.ts` (najmniejszy tekst przy 390 px w 7 widokach), `e2e/editor-keys.spec.ts` (licznik na telefonie), `e2e/mobile-layout.spec.ts` (320 px bez przewijania w bok), `e2e/mobile.spec.ts` (podpisy dolnego paska przy 320 px), `e2e/site-sections.spec.ts` (pięć segmentów przy 390 px). Testy mierzące piksele (`dzis-phone`, `site-mode`) liczą od rozmiaru korzenia albo ustawiają 100 %.
-- **Commit.** (uzupełnić)
+- **Commit.** `908478a6`, 2026-12-14.
 
 ## Hierarchia ekranów na telefonie (plan wyglądu i UX, Faza 3, 2026-12-14)
 
@@ -1504,7 +1504,7 @@ W galerii nad miniaturami jest filtr „Wszystkie / Jasne / Ciemne / Ruchome”.
   - *Akcje obok tytułu.* Krótkie akcje działu stoją w rzędzie tytułu także na telefonie: przełącznik Miesiąc/Tydzień w Grafiku, „⋯” (Drukuj, .ics) w Kalendarzu, klucz „Narzędzia Pracy” w Pracy.
   - *Grafik.* Rząd „Główny ▾” z Cofnij/Ponów, pod nim miesiąc i paleta zmian, potem siatka. Podpowiedzi „Stuknij dzień…” i „Przytrzymaj zmianę…” to jednorazowy dymek nad dolnym paskiem z „Rozumiem”; potem zostają dla czytnika ekranu. Pusty miesiąc, „Następna zmiana” i „Własne godziny” są pod siatką.
   - *Kalendarz.* Miesiąc, potem Miesiąc/Tydzień/Lista z przyciskiem „Filtry (n)”: warstwy i szukanie terminów w okienku. „W tym miesiącu nie ma terminów” i „Dziś i jutro” są pod siatką. Poniżej 400 px przycisk „Filtry” pokazuje samą ikonę i licznik.
-  - *Praca.* Narzędzia (Statystyki, Wysokości, Kalkulatory, Przewodnik) rozwijają się spod klucza obok tytułu, nad zakładkami. Postęp Nauki i „na dziś” zostają na zakładkach Nauki; na telefonie nie ma ich nad Dziennikiem.
+  - *Praca.* Narzędzia (Statystyki, Wysokości, Kalkulatory, Przewodnik) rozwijają się spod klucza obok tytułu, nad zakładkami. Na telefonie pod tytułem od razu są zakładki: nagłówek Nauki (opis, postęp, „na dziś”) leży w zakładce Nauka nad Quiz/Tablica/Lista, bez skrótów narzędzi (są pod kluczem). Na komputerze nagłówek Nauki zostaje nad zakładkami, ze skrótami.
   - *Dziennik.* Jeden wypełniony przycisk („+ Wpis”). Podsumowanie tygodnia w osobnej linii. Wyszukiwarka i „Filtry (n)” w jednym rzędzie, chipy rodzaju i budowy rozwijają się pod nimi. Karta „Przed wejściem” stoi na telefonie na zakładce Budowa, nie nad listą, w wersji `compact`: sama lista kontrolna, pieczątka wejścia i „Wychodzę” — plan na dziś, punkty i szybkie akcje Budowa ma własne. „Sprawdź listę” ma kontur. Narzędzia Budowy zostają też pod jej „Więcej narzędzi”.
   - *Dziś.* W dzień zmiany wypełniony jest „Koniec zmiany teraz”, w wolny dzień „Notatka dnia”. Trening mózgu ma kontur. Pusty dzień to napis „Wolny dzień.” kursywą w kolorze akcentu zamiast szarego kwadratu z kreską.
   - *Mniej odstępu nad główką.* `main` ma na telefonie 18 px nad główką (było 27 px).
@@ -1512,6 +1512,7 @@ W galerii nad miniaturami jest filtr „Wszystkie / Jasne / Ciemne / Ruchome”.
 - **Jak działa.**
   - Element z `data-inline-actions` w treści `PageActions` przestawia miejsce akcji w siatce główki: kolumna obok tytułu także poniżej `sm`. Bez tego atrybutu akcje na telefonie idą rzędem pod tytułem, jak dotąd.
   - Kolejność na telefonie zmieniają klasy `max-sm:order-*` w istniejących kolumnach `contents` (Grafik, Kalendarz). Na komputerze układ się nie zmienia.
+  - Nagłówek Nauki to jedna stała `learnHeader` w `StudyView`, renderowana w jednym z dwóch miejsc (`phone`). Na telefonie okno Statystyk jest jedno dla wszystkich zakładek, bo ukryta zakładka Nauka (`<Activity>`) i schowany nagłówek Dziennika zamontowałyby drugie.
   - Narzędzia Pracy rozwijają się w miejscu, nie w okienku: Wysokości i Kalkulatory trzymają własne okna w swoim przycisku, a zamknięte okienko odmontowałoby je razem z oknem.
   - Kalendarz renderuje warstwy i szukanie raz: w okienku na telefonie (`useMediaQuery("(width < 40rem)")`), w rzędzie nad siatką od `sm`. Jedno pole „Szukaj terminów” w drzewie.
 - **Ograniczenia i pułapki.**
@@ -1520,7 +1521,7 @@ W galerii nad miniaturami jest filtr „Wszystkie / Jasne / Ciemne / Ruchome”.
   - Wypełniony „+” w dolnym pasku nie liczy się do progu — to wspólny przycisk całej aplikacji, nie akcja ekranu.
   - Kolejność czytnika ekranu idzie za DOM, nie za `order`: na telefonie elementy przeniesione pod siatkę są czytane przed nią.
 - **Testy.** `e2e/layout-fold.spec.ts` (progi włączone: `ENFORCE = true`; kolor tła przez płótno, bo style podają `oklch`; lista Dziennika = `journal-list`), `e2e/layout-edge.spec.ts`, `e2e/min-text.spec.ts`, `e2e/reminders-calendar.spec.ts` („⋯” obok tytułu), `e2e/inbox-today.spec.ts` („Wolny dzień.”).
-- **Commit.** (uzupełnić)
+- **Commit.** `4ea47841` (WIP Faz 3–6), 2026-12-15; U5 w Nauce: commit po tym wpisie, 2026-12-15.
 
 ## Ruch „długopis” (plan wyglądu i UX, Faza 5, 2026-12-14)
 
@@ -1541,7 +1542,7 @@ W galerii nad miniaturami jest filtr „Wszystkie / Jasne / Ciemne / Ruchome”.
   - Ograniczony ruch (system albo „Ruch” w Ustawieniach): reguła `html[data-motion]` i `prefers-reduced-motion` dają stan końcowy od razu. Style zamrożone (wspierane są Zeszyt, Hydraulika, Plan i Neon, W-2) nie animują nowych chwil.
 - **Ograniczenia i pułapki.** Pomiar klatek na telefonie (W-3, ≥ 55 kl./s) czeka na prawdziwy telefon (Faza 8). Zmienne `--bump-scale` i `--bump-ease` stylów zniknęły razem z pulsem.
 - **Testy.** `e2e/pen-motion.spec.ts` (R7 raz dziennie; przy ograniczonym ruchu podpis dnia i wynik rundy bez animacji), e2e quizu i list zadań bez zmian asercji.
-- **Commit.** (uzupełnić)
+- **Commit.** `4ea47841` (WIP Faz 3–6), 2026-12-15.
 
 ## Szerokie ekrany (plan wyglądu i UX, Faza 7, 2026-12-15)
 
