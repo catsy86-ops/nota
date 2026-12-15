@@ -55,6 +55,11 @@ test("Dziś 1440: dwie kolumny — dzień po lewej, Skrzynka i pole zapisu po pr
   expect(inbox.x).toBeGreaterThanOrEqual(side.x);
   const bar = await box(page, "[data-today-side] [data-add-note-bar]");
   expect(bar.y).toBeLessThan(day.y + day.height);
+  // D6 planu rozwoju: notatki z dziś pod obiema kolumnami, na całą szerokość.
+  const notes = await box(page, "main [data-note-id] >> nth=0");
+  const splitBox = await box(page, "[data-today-split]");
+  expect(notes.y).toBeGreaterThanOrEqual(splitBox.y + splitBox.height - 1);
+  expect(notes.x).toBeLessThan(side.x);
 });
 
 test("Dziś 1024: jedna kolumna, pole zapisu pod kartami dnia", async ({ page }) => {

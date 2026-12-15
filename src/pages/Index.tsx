@@ -499,8 +499,9 @@ const Index = () => {
           {view === "inbox" && !deferredSearch && <InboxBar count={inboxCount} onTriage={() => setTriageOpen(true)} />}
 
 
-          {/* Faza 7 planu wyglądu: Dziś od `xl` (1280 px; przy 1024 z paskiem bocznym prawa kolumna miała ~265 px) w dwóch kolumnach — po lewej dzień (karty, oś godzin), po prawej Skrzynka,
-              pole zapisu i notatki z dziś. Poza Dziś i przy szukaniu oba opakowania są `contents`, więc układ się nie zmienia. */}
+          {/* Faza 7 planu wyglądu: Dziś od `xl` (1280 px; przy 1024 z paskiem bocznym prawa kolumna miała ~265 px) w dwóch kolumnach — po lewej dzień (karty, oś godzin), po prawej Skrzynka
+              i pole zapisu. D6 planu rozwoju: notatki z dziś są pod obiema kolumnami na pełną szerokość — w prawej tłoczyły się
+              w dwóch wąskich kolumnach, a lewa stała pusta. Poza Dziś i przy szukaniu oba opakowania są `contents`, więc układ się nie zmienia. */}
           <div data-today-split={todaySplit || undefined} className={todaySplit ? "contents xl:grid xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:items-start xl:gap-x-8" : "contents"}>
           {view === "today" && (
             <TodayCards searching={!!deferredSearch} go={go} notes={notes} folders={folders} reminderNotes={reminderNotes} todayCards={todayCards}
@@ -536,6 +537,8 @@ const Index = () => {
               </div>
             </motion.div>
           )}
+          </div>
+          </div>
 
           {view === "trash" && trashedNotes.length > 0 && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-center justify-between mb-4 px-1">
@@ -593,8 +596,6 @@ const Index = () => {
             );
           })}
           {todaySplit && <AnimatePresence>{listEmpty && emptyState}</AnimatePresence>}
-          </div>
-          </div>
 
           {boardMode && (
             <NoteBoard

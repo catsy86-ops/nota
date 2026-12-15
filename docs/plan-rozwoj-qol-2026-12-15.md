@@ -39,8 +39,8 @@ Stan teraz: poprawki z przeglądu są niezacommitowane, a 70 wzorców @visual ju
 ### Dziś, Terminy, Kalendarz
 - **D1. „Jutro” z Pracą** ✅ 2026-12-15 (S; leniwy dopisek `TomorrowWork`). Wiersz podglądu jutra (`TodayShiftCard`) pokaże też dostawy, odbiory i zamówienia z Pracy, których dziś brakuje.
 - **D2. „Cały dzień” przy tworzeniu terminu z kompozytora** ✅ 2026-12-15 (S; opcja już była — brakowało jej w szkicu: `Draft.reminderAllDay`). Dziś opcja nie wchodzi do okna tworzenia.
-- **D3. `.ics` z odłożonym wystąpieniem serii** (S). Eksport ma dawać `RECURRENCE-ID`, którego dziś brakuje (`docs/opis/terminy.md`).
-- **D6. Dziś na szerokim ekranie** (S). Na 1920 px lewa kolumna jest prawie pusta, a notatki tłoczą się w prawej (zrzut `dzis-szeroki`). Wyrównać kolumny w `src/components/review/TodayCards.tsx`.
+- **D3. `.ics` z odłożonym wystąpieniem serii** — bez zmian: `RECURRENCE-ID` już jest (`src/lib/icsExport.ts`), a brak alarmu wyprzedzenia przy odłożonym wystąpieniu jest celowy, jak w aplikacji. Pierwotnie (S): Eksport ma dawać `RECURRENCE-ID`, którego dziś brakuje (`docs/opis/terminy.md`).
+- **D6. Dziś na szerokim ekranie** ✅ 2026-12-15 (S; notatki pod obiema kolumnami). Na 1920 px lewa kolumna jest prawie pusta, a notatki tłoczą się w prawej (zrzut `dzis-szeroki`). Wyrównać kolumny w `src/components/review/TodayCards.tsx`.
 - **D7. Kalendarz na komputerze** (S). „W tym miesiącu nie ma terminów” stoi między filtrami a przełącznikiem widoku. Przenieść pod siatkę, jak na telefonie (`ReminderCalendarView.tsx`).
 
 ### Grafik
