@@ -490,10 +490,10 @@ Commit: brak (zmiany niezacommitowane, na prośbę).
 - **Nie zrobione z planu 2.6:** „Zrobione” w raporcie dnia (raport nie czyta jeszcze planu). Przypomnienie „wieczorem dzień wcześniej” (plan jest dostępny o każdej porze, bez powiadomienia).
 - **Testy:** `src/lib/study/planItems.test.ts` (czyszczenie, widok dnia); `src/lib/study/siteItems.plan.test.ts` (składanie z mapy); e2e `e2e/site-plan.spec.ts` (dodanie, odhaczenie, zapis po przeładowaniu).
 
-## Praca — ocena powtórki „Od nowa / Dobrze” (plan mobile E1, 2026-10-28)
+## Praca — ocena powtórki „Powtórz jutro / Umiem” (plan mobile E1, 2026-10-28; nazwy P6 planu rozwoju, 2026-12-15)
 
 ### Co robi
-- Po odpowiedzi na pytanie quizu (runda, nie egzamin) pod objaśnieniem pojawiają się dwa przyciski: **Od nowa** i **Dobrze**. Domyślnie zaznaczony jest wynik odpowiedzi (poprawna = Dobrze). Stuknięcie drugiego przycisku zmienia ocenę, która trafia do powtórek (SRS).
+- Po odpowiedzi na pytanie quizu (runda, nie egzamin) pod objaśnieniem pojawia się pytanie „Jak poszło?” i dwa przyciski: **Powtórz jutro** i **Umiem** (do 2026-12-15 „Od nowa” i „Dobrze” — przegląd `ux-heuristics` pokazał, że „Od nowa” wyglądało jak restart rundy; P6 planu rozwoju). Domyślnie zaznaczony jest wynik odpowiedzi (poprawna = Umiem). Grupa ma nazwę z pytania (`aria-labelledby`, `QuizRound.tsx`). Stuknięcie drugiego przycisku zmienia ocenę, która trafia do powtórek (SRS).
 - Liczniki „poprawne” w wyniku rundy zostają takie jak dotąd (liczą odpowiedzi, nie oceny).
 
 ### Gdzie jest

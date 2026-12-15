@@ -165,19 +165,24 @@ export function QuizRound({
         </p>
       )}
       {reveal && !examMode && (
-        <div ref={gradeRef} role="group" aria-label="Ocena powtórki" className="flex gap-2 phone:scroll-mb-40">
-          {([{ ok: false, label: "Od nowa" }, { ok: true, label: "Dobrze" }] as const).map(({ ok, label: l }) => (
-            <Button
-              key={l}
-              type="button"
-              variant={grade === ok ? "default" : "outline"}
-              aria-pressed={grade === ok}
-              onClick={() => onGrade(ok)}
-              className="flex-1 coarse:h-11"
-            >
-              {l}
-            </Button>
-          ))}
+        // P6 planu rozwoju (przegląd `ux-heuristics`): pytanie nad przyciskami i nazwy mówiące, co ocena robi z powtórką —
+        // samo „Od nowa” wyglądało jak restart rundy. Wartości bez zmian (q 1 / q 4 w `srs.ts`).
+        <div ref={gradeRef} className="space-y-1.5 phone:scroll-mb-40">
+          <p id="quiz-grade-label" className="ui-meta">Jak poszło?</p>
+          <div role="group" aria-labelledby="quiz-grade-label" className="flex gap-2">
+            {([{ ok: false, label: "Powtórz jutro" }, { ok: true, label: "Umiem" }] as const).map(({ ok, label: l }) => (
+              <Button
+                key={l}
+                type="button"
+                variant={grade === ok ? "default" : "outline"}
+                aria-pressed={grade === ok}
+                onClick={() => onGrade(ok)}
+                className="flex-1 coarse:h-11"
+              >
+                {l}
+              </Button>
+            ))}
+          </div>
         </div>
       )}
       {/* Na telefonie przyklejone „Dalej” zasłania koniec długiego objaśnienia: przerwa tej wysokości pozwala przewinąć tekst ponad przycisk (§8 P4). */}

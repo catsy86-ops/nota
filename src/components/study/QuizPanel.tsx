@@ -39,7 +39,7 @@ export function QuizPanel({ scope = { kind: "all" }, onScopeChange }: { scope?: 
   const [ownOpen, setOwnOpen] = useState(false);
   const [round, setRound] = useState<RoundQuestion[] | null>(null);
   const [answers, setAnswers] = useState<(number | null)[]>([]);
-  // Ocena powtórki po odpowiedzi (q 4 „Dobrze” / q 1 „Od nowa”). Brak wpisu = wynik odpowiedzi.
+  // Ocena powtórki po odpowiedzi (q 4 „Umiem” / q 1 „Powtórz jutro”). Brak wpisu = wynik odpowiedzi.
   const [grades, setGrades] = useState<Record<string, boolean>>({});
   const [index, setIndex] = useState(0);
   const [result, setResult] = useState<{ correct: number; missed: string[]; demoted: string[]; streak: number; streakGrew: boolean } | null>(null);
@@ -204,7 +204,7 @@ export function QuizPanel({ scope = { kind: "all" }, onScopeChange }: { scope?: 
   }
 
   if (result && round) {
-    // Pytania ocenione jako „Od nowa” (albo z błędną odpowiedzią) wracają następnego dnia.
+    // Pytania ocenione jako „Powtórz jutro” (albo z błędną odpowiedzią) wracają następnego dnia.
     const again = round.filter((q, i) => !(grades[q.id] ?? (answers[i] === q.correct))).length;
     return (
       <QuizResult

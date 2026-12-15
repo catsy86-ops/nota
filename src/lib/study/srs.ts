@@ -3,7 +3,7 @@ import { addDaysToKey } from "@/lib/week";
 
 /**
  * Powtórki pytań quizu — FSRS (decyzja P-6, biblioteka `ts-fsrs`). Dwa wyniki: „Dobrze” = Good,
- * „Od nowa” = Again. Nie pytamy o samoocenę — na budowie liczy się jedno stuknięcie.
+ * „Powtórz jutro” (dawniej „Od nowa”) = Again. Nie pytamy o samoocenę — na budowie liczy się jedno stuknięcie.
  *
  * Bez losowości (`enable_fuzz` wyłączony) i bez kroków w ciągu dnia (`enable_short_term`): dane
  * synchronizują się przez Yjs, więc każde urządzenie ma policzyć to samo, a odstęp to co najmniej dzień.

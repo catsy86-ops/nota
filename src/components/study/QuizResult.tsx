@@ -43,7 +43,7 @@ export function QuizResult({
 }: {
   correct: number;
   total: number;
-  /** Pytania z tej rundy ocenione jako „Od nowa” — wrócą następnego dnia. */
+  /** Pytania z tej rundy ocenione jako „Powtórz jutro” — wrócą następnego dnia. */
   again: number;
   /** Nazwy tematów z błędem. */
   missedTopics: string[];
