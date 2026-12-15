@@ -586,7 +586,7 @@ Dział opisany w jednym miejscu. Refaktor `Index.tsx` i `NoteCard.tsx` (etapy 4 
   - Duplikaty (dwa urządzenia offline) — wygrywa starsza notatka, jak przy notatce dnia.
 - **Ograniczenia i pułapki:**
   - Brak szablonów zmiennych (`templateVars`) — szablon jest stały; plan przewidywał ewentualne zmienne, na razie nie są potrzebne.
-  - Brak wpisu w „Dziś” i w przypomnieniach. Notatka okresu nie dopisuje znacznika godziny (w przeciwieństwie do dziennej).
+  - Na Dziś (N4 planu rozwoju, 2026-12-15) karta zmiany ma pod notatką dnia wiersz „Tydzień: …” i „Miesiąc: …”, ale tylko dla notatek, które już istnieją — kto ich nie używa, nie dostaje nowego wiersza. Klik otwiera notatkę (`openNote`); zablokowana prywatna pokazuje „w skarbcu” zamiast tytułu (`periodNotesNow` w `src/components/review/TodayCards.tsx`, `periodNotes`/`onOpenNote` w `TodayShiftCard.tsx`; test `e2e/period-note.spec.ts`). W przypomnieniach notatek okresu nadal nie ma. Notatka okresu nie dopisuje znacznika godziny (w przeciwieństwie do dziennej).
   - Kosz się nie liczy (przy ponownym kliknięciu powstaje nowa notatka), Archiwum tak.
   - Stare wersje aplikacji nie pokazują pola `periodKey`, ale nie gubią notatki — pole jest po prostu nieznane.
 - **Testy:**

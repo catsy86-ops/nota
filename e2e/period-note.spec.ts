@@ -33,3 +33,19 @@ test("notatka miesiąca ma osobny klucz od tygodniowej", async ({ page }) => {
   await expect(page.locator("[data-note-id]").filter({ hasText: "Październik 2026" })).toHaveCount(1);
   await expect(page.locator("[data-note-id]").filter({ hasText: "Tydzień 43" })).toHaveCount(0);
 });
+
+test("Dziś pokazuje istniejącą notatkę tygodnia i otwiera ją (N4 planu rozwoju)", async ({ page }) => {
+  await page.goto("/dzis");
+  await expect(page.getByTestId("today-period-notes")).toHaveCount(0); // bez notatki okresu — bez wiersza
+
+  await page.goto("/");
+  await openPeriodNote(page, "Notatka tygodnia");
+  await expect(page.locator("[data-note-id]").getByPlaceholder("Treść notatki...")).toHaveValue(/Cele na ten tydzień/);
+  await page.goto("/dzis");
+  const row = page.getByTestId("today-period-notes");
+  await expect(row).toContainText("Tydzień: Tydzień 43 · 2026");
+  await expect(row).not.toContainText("Miesiąc");
+  await row.getByRole("button").click();
+  // Jak inne pozycje Dziś: `openNote` przechodzi do notatki (kafel w Notatkach).
+  await expect(page.getByRole("article", { name: "Tydzień 43 · 2026" })).toBeVisible();
+});

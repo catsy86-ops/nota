@@ -7,6 +7,7 @@ import type { useNotesContext } from "@/hooks/NotesProvider";
 import type { useViewRoute } from "@/hooks/useViewRoute";
 import type { useTodayCards } from "@/lib/todayCards";
 import { dailyKey, findDailyNote } from "@/lib/dailyNote";
+import { findPeriodNote, periodKey } from "@/lib/periodNote";
 import { localDayKey } from "@/lib/dayDone";
 
 type NotesApi = ReturnType<typeof useNotesContext>;
@@ -48,6 +49,16 @@ interface TodayCardsProps {
 }
 
 /** Karty widoku Dziś (Grafik, przypomnienia, Praca, powtórki, przegląd tygodnia). Każda ma własną granicę błędu. */
+/** Notatki tego tygodnia i miesiąca, jeśli są (N4 planu rozwoju). Zablokowana prywatna — „w skarbcu” zamiast tytułu. */
+function periodNotesNow(notes: Note[]): { label: string; note: Note }[] {
+  const out: { label: string; note: Note }[] = [];
+  const week = findPeriodNote(notes, periodKey("week"));
+  if (week) out.push({ label: "Tydzień", note: week });
+  const month = findPeriodNote(notes, periodKey("month"));
+  if (month) out.push({ label: "Miesiąc", note: month });
+  return out;
+}
+
 export function TodayCards({ searching, go, notes, folders, reminderNotes, todayCards, openNote, openDailyNote, addNote, updateNote, togglePin, archiveNote, unarchiveNote, trashNote, restoreFromTrash, handleArchiveSingle, handleMoveToFolderGlow }: TodayCardsProps) {
   const navigate = useNavigate();
   return (
@@ -61,7 +72,7 @@ export function TodayCards({ searching, go, notes, folders, reminderNotes, today
               <ViewErrorBoundary name="Grafik">
                 <Suspense fallback={<CardSkeleton variant="hero" />}>
                   <TodayShiftCard onOpenShifts={() => go("shifts")} onDailyNote={openDailyNote} dailyNote={findDailyNote(notes, dailyKey()) ?? null}
-                    reminderNotes={reminderNotes} onOpenTomorrow={() => navigate(`/kalendarz?dzien=${localDayKey(((d) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1))(new Date()))}`)} />
+                    reminderNotes={reminderNotes} periodNotes={periodNotesNow(notes)} onOpenNote={openNote} onOpenTomorrow={() => navigate(`/kalendarz?dzien=${localDayKey(((d) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1))(new Date()))}`)} />
                 </Suspense>
               </ViewErrorBoundary>
             </div>

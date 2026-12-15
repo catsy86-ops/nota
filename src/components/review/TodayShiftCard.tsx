@@ -1,4 +1,4 @@
-import { CalendarClock, ChevronRight, NotebookPen } from "lucide-react";
+import { CalendarClock, CalendarRange, ChevronRight, NotebookPen } from "lucide-react";
 import type { Note } from "@/hooks/useNotes";
 import { Button } from "@/components/ui/button";
 import { localDayKey } from "@/lib/dayDone";
@@ -35,7 +35,7 @@ function dailyPreview(n: Note): { lines: string[]; done: number; total: number }
   return { lines, done: items.filter((i) => i.checked).length, total: items.length };
 }
 
-export function TodayShiftCard({ onOpenShifts, onDailyNote, dailyNote = null, reminderNotes = [], onOpenTomorrow }: {
+export function TodayShiftCard({ onOpenShifts, onDailyNote, dailyNote = null, reminderNotes = [], onOpenTomorrow, periodNotes = [], onOpenNote }: {
   onOpenShifts: () => void;
   onDailyNote: () => void;
   /** Notatka dnia, jeśli już jest (dopisz zamiast zakładać). */
@@ -44,6 +44,9 @@ export function TodayShiftCard({ onOpenShifts, onDailyNote, dailyNote = null, re
   reminderNotes?: readonly Note[];
   /** Klik w wiersz „Jutro” (Kalendarz na jutrzejszym dniu); bez niego wiersza nie ma. */
   onOpenTomorrow?: () => void;
+  /** N4 planu rozwoju: istniejące notatki tego tygodnia i miesiąca — wiersz linków pod notatką dnia. */
+  periodNotes?: readonly { label: string; note: Note }[];
+  onOpenNote?: (id: string) => void;
 }) {
   const ready = useShiftsReady();
   const data = useShifts();
@@ -142,6 +145,18 @@ export function TodayShiftCard({ onOpenShifts, onDailyNote, dailyNote = null, re
           </div>
         );
       })()}
+      {/* Tylko istniejące: kto nie używa notatek okresu, nie dostaje nowego wiersza na Dziś (Faza 3 — mniej naraz). */}
+      {onOpenNote && periodNotes.length > 0 && (
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1" data-testid="today-period-notes">
+          {periodNotes.map(({ label, note }) => (
+            <button key={note.id} type="button" onClick={() => onOpenNote(note.id)}
+              className="pressable inline-flex min-w-0 items-center gap-1.5 rounded-control text-sm text-muted-foreground hover:text-foreground coarse:min-h-11 outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+              <CalendarRange className="size-4 shrink-0" aria-hidden />
+              <span className="truncate">{label}: <span className="text-foreground">{note.locked ? "w skarbcu" : note.title || "bez tytułu"}</span></span>
+            </button>
+          ))}
+        </div>
+      )}
       {tomorrow && (
         <button type="button" onClick={onOpenTomorrow} data-testid="today-tomorrow"
           className="pressable mt-3 flex w-full items-center justify-between gap-2 rounded-field border-t border-border/50 pt-3 text-left text-sm text-muted-foreground hover:text-foreground coarse:min-h-11 outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
