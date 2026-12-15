@@ -45,8 +45,8 @@ Stan teraz: poprawki z przeglądu są niezacommitowane, a 70 wzorców @visual ju
 
 ### Grafik
 - **G1. „Skończyłem teraz” w palecie poleceń** ✅ 2026-12-15 (S; w Grafiku już było — dodane z każdego widoku przy trwającej zmianie). Logikę wynieść z `NowCard` do `src/lib/shifts`, a paleta wywoła tę samą funkcję.
-- **G2. Testy przełącznika grafików** (S). Brakuje testu komponentu `ScheduleSwitcher` i przepinania przez store.
-- **G3. Dymek podpowiedzi nie przykrywa siatki** (S, przegląd `ux-heuristics`, stopień 2). Jednorazowy dymek „Stuknij dzień…” przy pierwszym wejściu zasłania środek siatki, którą objaśnia. Przenieść go pod siatkę albo zwęzić do jednego wiersza z „Rozumiem” (`ShiftsView.tsx`).
+- **G2. Testy przełącznika grafików** — już były (`ScheduleSwitcher.test.tsx`, `schedules.test.ts`); poprawiony nieaktualny opis. Brakuje testu komponentu `ScheduleSwitcher` i przepinania przez store.
+- **G3. Dymek podpowiedzi nie przykrywa siatki** ✅ 2026-12-15 — dymek 96 px nad dołem zamiast 150 px (S, przegląd `ux-heuristics`, stopień 2). Jednorazowy dymek „Stuknij dzień…” przy pierwszym wejściu zasłania środek siatki, którą objaśnia. Przenieść go pod siatkę albo zwęzić do jednego wiersza z „Rozumiem” (`ShiftsView.tsx`).
 
 ### Praca
 - **P1. Zestawienie materiałów** (M): ceny jednostkowe, suma kosztów, zapas na docinki w %, przypięcie analizy do budowy (`siteId` już jest w modelu). Pliki: `src/lib/plans/*`, okno braków. Nowe pola, więc najpierw `docs/dane-wersje.md`.

@@ -111,7 +111,7 @@ Dział opisany w jednym miejscu: rdzeń (dotąd nieopisany) i dodatki z 2026-10-
 - Eksport `.ics`, karta czasu i obraz dotyczą aktywnego grafiku, tak jak widok.
 - Aktywny grafik nie jest synchronizowany między urządzeniami (każde ma swój wybór).
 - Kopia: przywrócenie grafiku głównego zastępuje go w całości; dodatkowe grafiki są tylko dokładane. Premie z kopii bez pola `bonuses` nie kasują premii na telefonie (M8).
-- Brak testu komponentu przełącznika grafików i brak testu przepinania przez store (pokryte przez e2e, do uruchomienia później).
+- Przełącznik ma test komponentu (`src/components/shifts/ScheduleSwitcher.test.tsx`: start na głównym, nowy grafik i powrót, zmiana nazwy, lista nakładki) i testy magazynu (`src/lib/shifts/schedules.test.ts`); stan sprawdzony 2026-12-15.
 - Obraz miesiąca: rysowanie na canvasie nie ma testu jednostkowego (jsdom nie ma canvasa); sprawdzić na telefonie. Udostępnianie: `canvasToPng` jest synchroniczne, więc `navigator.share` jest wołane w tym samym kliknięciu.
 - Telefon w poziomie: zrzut `fullPage` w Playwright powiększa okno i wyłącza wariant `short:` — sprawdzaj zwykłym zrzutem 844×390.
 - Czytelność: strzałka nadgodzin i podpis pieczątki mają 11 px / 10 px (`text-2xs` jest najmniejszym tokenem; poniżej 11 px nieczytelne w słońcu).

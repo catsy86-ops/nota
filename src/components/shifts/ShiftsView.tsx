@@ -454,8 +454,10 @@ function ShiftsScreen({ notes }: { notes: Note[] }) {
 
 
           {/* Telefon (Faza 3 planu wyglądu): obie podpowiedzi to jednorazowy dymek nad dolnym paskiem, nie dwa akapity nad
-              siatką. Po „Rozumiem” zostają tylko dla czytnika ekranu (aria-describedby siatki). Komputer bez zmian. */}
-          <div className={cn(mobile && (moveHintSeen ? "contents" : cn(cardVariant(), "fixed inset-x-3 bottom-[calc(150px+env(safe-area-inset-bottom))] z-overlay space-y-1 p-3 shadow-elevation-3")))}>
+              siatką. Po „Rozumiem” zostają tylko dla czytnika ekranu (aria-describedby siatki). Komputer bez zmian.
+              G3 planu rozwoju: dymek tuż nad paskiem (96 px, jak aparat w Dzienniku), nie 150 px — wyżej zasłaniał środek
+              miesiąca, który właśnie objaśnia. */}
+          <div className={cn(mobile && (moveHintSeen ? "contents" : cn(cardVariant(), "fixed inset-x-3 bottom-[calc(96px+env(safe-area-inset-bottom))] z-overlay space-y-0.5 px-3 py-2.5 shadow-elevation-3")))}>
           <p id="shift-brush-hint" className={cn("ui-hint px-1 short:hidden", mobile && moveHintSeen && "sr-only")}>{brushHint(brush, typesById, activeHours)}</p>
 
           {/* Schowek jako osobny chip: widoczny także po „Rozumiem” i nie znika razem z podpowiedzią. */}
