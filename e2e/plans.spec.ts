@@ -110,6 +110,19 @@ test("Plany: skrót „g r” otwiera zakładkę Plany w Pracy i zdejmuje parame
   await expect(page).toHaveURL(/\/praca$/);
 });
 
+test("Plany (P1): litery narzędzi w edytorze, ale „g r” to skrót przejścia, nie narzędzie „Trasa”", async ({ page }) => {
+  await newPlan(page, "Skróty");
+  const editor = page.getByTestId("plan-editor");
+  await page.keyboard.press("s");
+  await expect(editor.getByRole("radio", { name: "Symbol", exact: true })).toHaveAttribute("aria-checked", "true");
+  await page.keyboard.press("g");
+  await page.keyboard.press("r");
+  // Przejście do Planów przy otwartej analizie zostawia ją w adresie — liczy się, że „r” nie przełączyło narzędzia.
+  await expect(editor.getByRole("radio", { name: "Symbol", exact: true })).toHaveAttribute("aria-checked", "true");
+  await page.keyboard.press("r");
+  await expect(editor.getByRole("radio", { name: "Trasa", exact: true })).toHaveAttribute("aria-checked", "true");
+});
+
 test("Plany: link z ?analiza= otwiera zakładkę, wyjście na inną zakładkę zdejmuje analizę z adresu", async ({ page }) => {
   await newPlan(page, "Link");
   await expect(page).toHaveURL(/\/praca\?analiza=plan-/);
@@ -217,6 +230,14 @@ test.describe("telefon", () => {
     await expect(editor.getByRole("heading", { name: "Łazienka" })).toBeVisible();
     const title = await editor.getByRole("heading", { name: "Łazienka" }).locator("span").first().evaluate((el) => el.scrollWidth <= el.clientWidth);
     expect(title, "nazwa analizy nie jest ucięta").toBe(true);
+    // Plan końcowy P1: pasek narzędzi i panel mieszczą się w 390 px — bez poziomego przewijania i uciętych etykiet narzędzi.
+    const overflow = await editor.evaluate((el) => {
+      const cut = [...el.querySelectorAll<HTMLElement>("[role=radio], button")].filter((b) => b.offsetParent && b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent);
+      return { wide: el.scrollWidth > el.clientWidth, cut };
+    });
+    expect(overflow).toEqual({ wide: false, cut: [] });
+    const axe = await new AxeBuilder({ page }).include("[data-testid='plan-editor']").withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
     await editor.getByRole("radio", { name: "Trasa", exact: true }).tap();
     const canvas = page.getByTestId("plan-canvas");
     const box = (await canvas.boundingBox())!;

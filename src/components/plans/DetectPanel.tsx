@@ -1,10 +1,13 @@
 import { LoaderCircle, Pipette, Plus, Sparkles, X } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
+import { Slider } from "@/components/ui/slider";
 import { lengthLabel, measureRoute } from "@/lib/plans/geometry";
 import type { SystemType } from "@/lib/plans/model";
 import { cn } from "@/lib/utils";
 import { SystemSelect } from "./PlanPanel";
-import { planSection, planHeading } from "./planUi";
+import { planSection, planHeading, pct } from "./planUi";
 
 /** Propozycja trasy z obrazu — żyje w edytorze; do analizy trafia po „Dodaj” jako trasa do weryfikacji. */
 export interface RouteProposal {
@@ -14,8 +17,6 @@ export interface RouteProposal {
 }
 
 export type DetectRun = { state: "idle" } | { state: "running" } | { state: "error"; message: string };
-
-const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 export function DetectSection({ picking, onPick, color, tolerance, onTolerance, system, onSystem, run, proposals, mpp, focusId, onFocus, onDetect, onCancel, onAdd, onReject, onAddAll }: {
   picking: boolean;
@@ -38,7 +39,7 @@ export function DetectSection({ picking, onPick, color, tolerance, onTolerance, 
 }) {
   return (
     <section className={planSection} aria-label="Propozycje tras" data-testid="plan-detect">
-      <h3 className={planHeading}><Sparkles className="size-4" aria-hidden />Propozycje tras <span className="rounded-full bg-muted px-1.5 py-0.5 text-2xs normal-case tracking-normal">eksperymentalne</span></h3>
+      <h3 className={planHeading}><Sparkles className="size-4" aria-hidden />Propozycje tras <Badge variant="secondary" className="px-1.5 py-0.5 text-2xs font-medium normal-case tracking-normal">eksperymentalne</Badge></h3>
       <p className="ui-hint">Wskaż pipetą kolor rury — program znajdzie linie w tym kolorze, inne pominie.</p>
       <div className="flex items-center gap-2">
         <Button type="button" variant={picking ? "default" : "outline"} onClick={() => onPick(!picking)} aria-pressed={picking} className="pressable flex-1 coarse:h-11">
@@ -48,14 +49,12 @@ export function DetectSection({ picking, onPick, color, tolerance, onTolerance, 
       </div>
       {color && (
         <>
-          <label className="block space-y-1 text-sm">
-            <span className="font-medium">Instalacja dla tego koloru</span>
-            <SystemSelect value={system} onChange={onSystem} />
-          </label>
-          <label className="block space-y-1 text-sm">
-            <span className="flex justify-between font-medium"><span>Tolerancja koloru</span><span className="font-mono text-xs tabular-nums text-muted-foreground">{pct(tolerance)}</span></span>
-            <input type="range" min={0.05} max={0.6} step={0.05} value={tolerance} onChange={(e) => onTolerance(Number(e.target.value))} className="w-full accent-[var(--primary)]" />
-          </label>
+          <Field label="Instalacja dla tego koloru">{(p) => <SystemSelect {...p} value={system} onChange={onSystem} />}</Field>
+          {/* Suwak nie jest polem formularza (`label for` nie trafi w kciuk) — nazwa idzie przez `aria-label` kciuka. */}
+          <div className="space-y-2.5">
+            <p className="flex justify-between ui-label" aria-hidden><span>Tolerancja koloru</span><span className="font-mono tabular-nums text-muted-foreground">{pct(tolerance)}</span></p>
+            <Slider min={0.05} max={0.6} step={0.05} value={[tolerance]} onValueChange={([v]) => onTolerance(v)} aria-label="Tolerancja koloru" className="coarse:py-2" />
+          </div>
           {run.state === "running" ? (
             <div className="grid grid-cols-[1fr_auto] gap-2" role="status" aria-live="polite">
               <p className="flex items-center gap-2 text-sm"><LoaderCircle className="size-4 animate-spin" aria-hidden />Szukam tras…</p>

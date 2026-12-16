@@ -33,6 +33,7 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { keys: ["g, s"], label: "Przejdź do „Pracy”" },
       { keys: ["g, l"], label: "Przejdź do „Długów”" },
       { keys: ["g, t"], label: "Przejdź do „Ćwiczeń”" },
+      { keys: ["g, r"], label: "Przejdź do „Planów” w Pracy" },
       { keys: ["Esc"], label: "Zamknij panel / wyczyść zaznaczenie" },
       { keys: ["?"], label: "Pokaż tę listę skrótów" },
     ],
@@ -45,6 +46,21 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { keys: ["P"], label: "Poprzedni miesiąc" },
       { keys: ["C"], label: "Nowy termin na wybrany dzień" },
       { keys: ["Enter"], label: "Nowy termin na wybrany dzień" },
+    ],
+  },
+  {
+    // Plan końcowy P1: litery jak w programach CAD; działają poza polami tekstowymi.
+    heading: "Plany (edytor analizy)",
+    items: [
+      { keys: ["V"], label: "Narzędzie: zaznacz" },
+      { keys: ["R"], label: "Narzędzie: trasa" },
+      { keys: ["S"], label: "Narzędzie: symbol" },
+      { keys: ["K"], label: "Narzędzie: skala" },
+      { keys: ["Spacja"], label: "Punkt w celowniku (trasa, symbol, skala)" },
+      { keys: ["Enter"], label: "Zakończ trasę" },
+      { keys: ["Backspace"], label: "Cofnij punkt trasy / usuń zaznaczone" },
+      { keys: ["+", "-", "0"], label: "Przybliż, oddal, dopasuj do ekranu" },
+      { keys: ["Esc"], label: "Wróć do zaznaczania" },
     ],
   },
   {

@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Trash } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Field, type FieldControlProps } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { calibrationError, distance, lengthLabel, measureRoute, parseDecimal, polylineLength } from "@/lib/plans/geometry";
 import { cleanDiameter, PLAN_LABEL_MAX, SYSTEM_TYPES, type PipeRoute, type PlanCalibration, type PlanPoint, type SystemType } from "@/lib/plans/model";
 import { COMMON_DIAMETERS, SYSTEM_META } from "@/lib/plans/systems";
@@ -11,12 +13,11 @@ import { planSection, planHeading, planField } from "./planUi";
 
 export type EditorMode = "select" | "route" | "calibrate" | "symbol";
 
-
 const fmt = (n: number, d = 2) => n.toLocaleString("pl-PL", { maximumFractionDigits: d });
 
-export function SystemSelect({ value, onChange, id }: { value: SystemType; onChange: (s: SystemType) => void; id?: string }) {
+export function SystemSelect({ value, onChange, className, ...control }: { value: SystemType; onChange: (s: SystemType) => void } & Partial<FieldControlProps>) {
   return (
-    <select id={id} value={value} onChange={(e) => onChange(e.target.value as SystemType)} className={planField}>
+    <select {...control} value={value} onChange={(e) => onChange(e.target.value as SystemType)} className={cn(planField, className)}>
       {SYSTEM_TYPES.map((s) => <option key={s} value={s}>{SYSTEM_META[s].label} ({SYSTEM_META[s].short})</option>)}
     </select>
   );
@@ -50,11 +51,9 @@ export function ScaleSection({ mode, calibration, calDraft, mpp, onStart, onSave
         </p>
         {calDraft.length === 2 && (
           <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); if (!err && Number.isFinite(value)) onSave(value); }}>
-            <label className="block space-y-1 text-sm">
-              <span className="font-medium">Długość w metrach</span>
-              <input value={meters} onChange={(e) => setMeters(e.target.value)} inputMode="decimal" autoFocus placeholder="np. 4,20" className={cn(planField, "font-mono tabular-nums")} aria-invalid={!!err} />
-            </label>
-            {err && <p role="alert" className="text-xs text-destructive-ink">{err === "short" ? "Odcinek jest za krótki — wybierz dłuższy wymiar (co najmniej 10 px)." : "Wpisz długość większą od zera, np. 4,20."}</p>}
+            <Field label="Długość w metrach" unit="m" error={err === "short" ? "Odcinek jest za krótki — wybierz dłuższy wymiar (co najmniej 10 px)." : err ? "Wpisz długość większą od zera, np. 4,20." : null}>
+              {(p) => <Input {...p} value={meters} onChange={(e) => setMeters(e.target.value)} inputMode="decimal" autoFocus placeholder="np. 4,20" className={cn("coarse:h-11", "font-mono tabular-nums", p.className)} />}
+            </Field>
             <Button type="submit" disabled={!Number.isFinite(value) || !!err} className="pressable w-full coarse:h-11">Zapisz skalę</Button>
           </form>
         )}
@@ -98,10 +97,7 @@ export function DraftSection({ draft, mpp, system, onSystem, snap, onSnap, onUnd
       <p className="text-sm">
         {n === 0 ? "Stuknij początek rury na planie, potem kolejne załamania." : <>Punkty: <span className="font-mono tabular-nums">{n}</span>{n >= 2 && <> · <span className="font-mono tabular-nums" data-testid="plan-draft-length">{lengthLabel(m)}</span></>}</>}
       </p>
-      <label className="block space-y-1 text-sm">
-        <span className="font-medium">Instalacja</span>
-        <SystemSelect value={system} onChange={onSystem} />
-      </label>
+      <Field label="Instalacja">{(p) => <SystemSelect {...p} value={system} onChange={onSystem} />}</Field>
       <label className="flex items-center gap-2 text-sm">
         <Checkbox checked={snap} onCheckedChange={(v) => onSnap(v === true)} />
         Prosto (co 45°)
@@ -161,17 +157,12 @@ export function RouteSection({ route, mpp, onChange, onDelete, suggestions, onFo
         <span className="font-mono text-sm tabular-nums" data-testid="plan-route-length">{lengthLabel(m)}</span>
       </div>
       <p className="ui-hint">{route.pts.length / 2} punktów · {Math.round(polylineLength(route.pts))} px. Przeciągnij biały punkt, żeby poprawić przebieg.</p>
-      <label className="block space-y-1 text-sm">
-        <span className="font-medium">Instalacja</span>
-        <SystemSelect value={route.system} onChange={(system) => onChange({ ...route, system })} />
-      </label>
-      <label className="block space-y-1 text-sm">
-        <span className="font-medium">Średnica (mm)</span>
-        <input value={diameter} onChange={(e) => setDiameter(e.target.value)} onBlur={commitDiameter} onKeyDown={(e) => { if (e.key === "Enter") commitDiameter(); }}
-          inputMode="decimal" list="plan-diameters" placeholder="np. 16" className={cn(planField, "font-mono tabular-nums")} aria-invalid={badDiameter} />
-        <datalist id="plan-diameters">{COMMON_DIAMETERS.map((v) => <option key={v} value={v} />)}</datalist>
-        {badDiameter && <span role="alert" className="block text-xs text-destructive-ink">Wpisz średnicę od 6 do 1000 mm.</span>}
-      </label>
+      <Field label="Instalacja">{(p) => <SystemSelect {...p} value={route.system} onChange={(system) => onChange({ ...route, system })} />}</Field>
+      <Field label="Średnica (mm)" error={badDiameter ? "Wpisz średnicę od 6 do 1000 mm." : null}>
+        {(p) => <Input {...p} value={diameter} onChange={(e) => setDiameter(e.target.value)} onBlur={commitDiameter} onKeyDown={(e) => { if (e.key === "Enter") commitDiameter(); }}
+          inputMode="decimal" list="plan-diameters" placeholder="np. 16" className={cn("coarse:h-11", "font-mono tabular-nums")} />}
+      </Field>
+      <datalist id="plan-diameters">{COMMON_DIAMETERS.map((v) => <option key={v} value={v} />)}</datalist>
       {suggestions.length > 0 && (
         <div className="space-y-1" data-testid="plan-diameter-suggestions">
           <p className="ui-hint">Z opisów przy trasie:</p>
@@ -185,10 +176,9 @@ export function RouteSection({ route, mpp, onChange, onDelete, suggestions, onFo
           ))}
         </div>
       )}
-      <label className="block space-y-1 text-sm">
-        <span className="font-medium">Opis</span>
-        <input value={label} onChange={(e) => setLabel(e.target.value)} onBlur={commitLabel} onKeyDown={(e) => { if (e.key === "Enter") commitLabel(); }} maxLength={PLAN_LABEL_MAX} placeholder="np. podejście do umywalki" className={planField} />
-      </label>
+      <Field label="Opis">
+        {(p) => <Input {...p} value={label} onChange={(e) => setLabel(e.target.value)} onBlur={commitLabel} onKeyDown={(e) => { if (e.key === "Enter") commitLabel(); }} maxLength={PLAN_LABEL_MAX} placeholder="np. podejście do umywalki" className="coarse:h-11" />}
+      </Field>
       <label className="flex items-center gap-2 text-sm">
         <Checkbox checked={route.verified} onCheckedChange={(v) => onChange({ ...route, verified: v === true })} />
         Zatwierdzona

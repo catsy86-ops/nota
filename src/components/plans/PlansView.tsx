@@ -7,7 +7,6 @@ import { PlanEditor } from "./PlanEditor";
 import { PlansList } from "./PlansList";
 import { PLAN_PARAM } from "@/lib/plans/planParam";
 
-
 /**
  * Zakładka „Plany” w Pracy (do 2026-11-05 osobny dział) — Analizator planów hydraulicznych
  * (`docs-zrobione/plan-analizator-planow-2026-11-01.md`): lista analiz albo edytor jednej. Ładowany leniwie, poza precache (D2). Otwarta analiza wynika z adresu
@@ -46,7 +45,8 @@ export default function PlansView() {
 
   return (
     <div className="w-full" data-testid="plans-view">
-      {plan ? <PlanEditor plan={plan} onBack={close} /> : <PlansList plans={plans} onOpen={open} onNew={() => setCreating(true)} />}
+      {/* `key`: narzędzia (szkice, propozycje OCR i tras) należą do jednej analizy — inna analiza to świeży edytor. */}
+      {plan ? <PlanEditor key={plan.project.id} plan={plan} onBack={close} /> : <PlansList plans={plans} loaded={loaded} onOpen={open} onNew={() => setCreating(true)} />}
       <NewAnalysisDialog open={creating} onOpenChange={setCreating} onCreated={open} />
     </div>
   );

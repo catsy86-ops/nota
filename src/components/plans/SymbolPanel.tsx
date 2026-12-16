@@ -1,17 +1,16 @@
 import { Plus, Trash, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Field, type FieldControlProps } from "@/components/ui/field";
 import type { FittingProposal } from "@/lib/plans/fittings";
 import { SYMBOL_TYPES, SYSTEM_TYPES, type DetectedSymbol, type SymbolType, type SystemType } from "@/lib/plans/model";
 import { SYMBOL_META, SYSTEM_META } from "@/lib/plans/systems";
 import { cn } from "@/lib/utils";
-import { planSection, planHeading, planField } from "./planUi";
+import { planSection, planHeading, planField, pct } from "./planUi";
 
-const pct = (v: number) => `${Math.round(v * 100)}%`;
-
-function OptionalSystem({ value, onChange }: { value: SystemType | undefined; onChange: (s: SystemType | undefined) => void }) {
+function OptionalSystem({ value, onChange, ...control }: { value: SystemType | undefined; onChange: (s: SystemType | undefined) => void } & Partial<FieldControlProps>) {
   return (
-    <select value={value ?? ""} onChange={(e) => onChange((e.target.value || undefined) as SystemType | undefined)} className={planField}>
+    <select {...control} value={value ?? ""} onChange={(e) => onChange((e.target.value || undefined) as SystemType | undefined)} className={planField}>
       <option value="">— bez instalacji —</option>
       {SYSTEM_TYPES.map((s) => <option key={s} value={s}>{SYSTEM_META[s].label} ({SYSTEM_META[s].short})</option>)}
     </select>
@@ -33,10 +32,7 @@ export function SymbolPlaceSection({ type, onType, system, onSystem }: { type: S
           </button>
         ))}
       </div>
-      <label className="block space-y-1 text-sm">
-        <span className="font-medium">Instalacja</span>
-        <OptionalSystem value={system} onChange={onSystem} />
-      </label>
+      <Field label="Instalacja">{(p) => <OptionalSystem {...p} value={system} onChange={onSystem} />}</Field>
     </section>
   );
 }
@@ -49,16 +45,16 @@ export function SymbolSection({ symbol, onChange, onDelete }: { symbol: Detected
         <h3 className={planHeading}>Symbol</h3>
         <span className="text-xs text-muted-foreground">{symbol.manual ? "dodany ręcznie" : `z ${symbol.confidence !== undefined ? `geometrii · ${pct(symbol.confidence)}` : "rozpoznania"}`}</span>
       </div>
-      <label className="block space-y-1 text-sm">
-        <span className="font-medium">Rodzaj</span>
-        <select value={symbol.type} onChange={(e) => onChange({ ...symbol, type: e.target.value as SymbolType })} className={planField}>
-          {SYMBOL_TYPES.map((t) => <option key={t} value={t}>{SYMBOL_META[t].label}</option>)}
-        </select>
-      </label>
-      <label className="block space-y-1 text-sm">
-        <span className="font-medium">Instalacja</span>
-        <OptionalSystem value={symbol.system} onChange={(system) => { const { system: _s, ...rest } = symbol; onChange(system ? { ...rest, system } : rest); }} />
-      </label>
+      <Field label="Rodzaj">
+        {(p) => (
+          <select {...p} value={symbol.type} onChange={(e) => onChange({ ...symbol, type: e.target.value as SymbolType })} className={planField}>
+            {SYMBOL_TYPES.map((t) => <option key={t} value={t}>{SYMBOL_META[t].label}</option>)}
+          </select>
+        )}
+      </Field>
+      <Field label="Instalacja">
+        {(p) => <OptionalSystem {...p} value={symbol.system} onChange={(system) => { const { system: _s, ...rest } = symbol; onChange(system ? { ...rest, system } : rest); }} />}
+      </Field>
       <label className="flex items-center gap-2 text-sm">
         <Checkbox checked={symbol.verified} onCheckedChange={(v) => onChange({ ...symbol, verified: v === true })} />
         Zatwierdzony

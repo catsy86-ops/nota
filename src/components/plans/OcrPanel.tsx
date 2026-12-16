@@ -1,9 +1,11 @@
 import { Check, LoaderCircle, ScanText, Trash, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Progress } from "@/components/ui/progress";
 import { interpretOcrText, meaningLabel, OCR_SURE } from "@/lib/plans/diameters";
 import type { DetectedText } from "@/lib/plans/model";
 import { cn } from "@/lib/utils";
-import { planSection, planHeading } from "./planUi";
+import { planSection, planHeading, pct } from "./planUi";
 
 /** Propozycja z OCR — żyje tylko w edytorze; do analizy trafia po „Zatwierdź”. */
 export interface OcrProposal {
@@ -19,11 +21,11 @@ export type OcrRun =
   | { state: "running"; label: string; value: number }
   | { state: "error"; message: string };
 
-const pct = (v: number) => `${Math.round(v * 100)}%`;
-
-export function OcrSection({ run, engineCached, proposals, texts, focusId, onFocus, onRun, onCancel, onEdit, onAccept, onReject, onAcceptSure, onRemoveText }: {
+export function OcrSection({ run, engineCached, primary, proposals, texts, focusId, onFocus, onRun, onCancel, onEdit, onAccept, onReject, onAcceptSure, onRemoveText }: {
   run: OcrRun;
   engineCached: boolean | null;
+  /** Czy „Rozpoznaj opisy” jest główną akcją panelu — bez skali jest nią „Ustaw skalę” (jeden wypełniony przycisk naraz). */
+  primary: boolean;
   proposals: readonly OcrProposal[];
   texts: readonly DetectedText[];
   focusId: string | null;
@@ -43,9 +45,8 @@ export function OcrSection({ run, engineCached, proposals, texts, focusId, onFoc
       {run.state === "running" ? (
         <div className="space-y-2" role="status" aria-live="polite">
           <p className="flex items-center gap-2 text-sm"><LoaderCircle className="size-4 animate-spin" aria-hidden />{run.label}</p>
-          <div className="h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={run.label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(run.value * 100)}>
-            <div className="h-full bg-primary transition-[width]" style={{ width: pct(run.value) }} />
-          </div>
+          {/* `Progress` przesuwa wskaźnik transformacją — animowanie `width` jest zabronione (`ruch.md`). */}
+          <Progress value={Math.round(run.value * 100)} aria-label={run.label} className="h-1.5 bg-muted" />
           <Button type="button" variant="outline" onClick={onCancel} className="pressable w-full coarse:h-11">Anuluj</Button>
         </div>
       ) : (
@@ -55,7 +56,7 @@ export function OcrSection({ run, engineCached, proposals, texts, focusId, onFoc
             {engineCached === false && " Pierwszy raz pobierze silnik (ok. 9 MB)."}
           </p>
           {run.state === "error" && <p role="alert" className="text-sm text-destructive-ink">{run.message}</p>}
-          <Button type="button" variant={proposals.length || texts.length ? "outline" : "default"} onClick={onRun} className="pressable w-full coarse:h-11">
+          <Button type="button" variant={primary && !proposals.length && !texts.length ? "default" : "outline"} onClick={onRun} className="pressable w-full coarse:h-11">
             <ScanText className="mr-1.5 size-4" aria-hidden />{run.state === "error" ? "Spróbuj ponownie" : proposals.length || texts.length ? "Rozpoznaj ponownie" : "Rozpoznaj opisy"}
           </Button>
         </>
@@ -74,8 +75,8 @@ export function OcrSection({ run, engineCached, proposals, texts, focusId, onFoc
                 <li key={p.id} className={cn("rounded-control border border-dashed border-primary/60 p-1.5", focusId === p.id && "bg-primary/10")}
                   onMouseEnter={() => onFocus(p.id)} onMouseLeave={() => onFocus(null)} onFocusCapture={() => onFocus(p.id)}>
                   <div className="flex items-center gap-1">
-                    <input value={p.text} onChange={(e) => onEdit(p.id, e.target.value)} aria-label={`Odczytany tekst: ${p.raw}`}
-                      className="h-9 min-w-0 flex-1 rounded-field border border-border bg-background px-2 font-mono text-sm outline-hidden focus:ring-2 focus:ring-ring coarse:h-11" />
+                    <Input value={p.text} onChange={(e) => onEdit(p.id, e.target.value)} aria-label={`Odczytany tekst: ${p.raw}`}
+                      className="min-w-0 flex-1 px-2 font-mono coarse:h-11" />
                     <Button type="button" onClick={() => onAccept(p)} disabled={!p.text.trim()} aria-label={`Zatwierdź „${p.text}”`}
                       variant="ghost" size="icon" className="shrink-0 text-primary-ink hover:bg-primary/10 hover:text-primary-ink">
                       <Check className="size-4" aria-hidden />

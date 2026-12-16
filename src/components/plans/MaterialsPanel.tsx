@@ -4,6 +4,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { ResponsiveDialogContent, ResponsiveDialogFooter } from "@/components/ui/responsive-dialog";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { summaryCsv, summaryFileName } from "@/lib/plans/csv";
@@ -136,8 +138,8 @@ function ManualItems({ pid, items }: { pid: string; items: readonly MaterialItem
       )}
       {items.length < PLAN_ITEMS_MAX && (
         <form className="grid grid-cols-[1fr_5rem_4.5rem] gap-1.5" onSubmit={(e) => { e.preventDefault(); add(); }}>
-          <input value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="np. Zawór kulowy ½”" aria-label="Opis pozycji" maxLength={PLAN_LABEL_MAX} className={cn(planField, "col-span-3")} />
-          <input value={qty} onChange={(e) => setQty(e.target.value)} inputMode="decimal" placeholder="Ilość" aria-label="Ilość" className={cn(planField, "col-span-1 font-mono")} />
+          <Input value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="np. Zawór kulowy ½”" aria-label="Opis pozycji" maxLength={PLAN_LABEL_MAX} className={cn("coarse:h-11", "col-span-3")} />
+          <Input value={qty} onChange={(e) => setQty(e.target.value)} inputMode="decimal" placeholder="Ilość" aria-label="Ilość" className={cn("coarse:h-11", "col-span-1 font-mono tabular-nums")} />
           <select value={unit} onChange={(e) => setUnit(e.target.value as MaterialItem["unit"])} aria-label="Jednostka" className={planField}>
             <option value="szt">szt.</option>
             <option value="m">m</option>
@@ -194,7 +196,7 @@ function SendToSiteDialog({ open, onOpenChange, items, defaultSite, planName, on
       <ResponsiveDialogContent className="gap-0 p-0 sm:max-w-md" data-testid="plan-send">
         <div className="space-y-1 border-b border-border px-5 pb-4 pt-5 pr-12">
           <DialogTitle className="font-display text-lg">Do braków budowy</DialogTitle>
-          <DialogDescription className="text-xs">Tylko pozycje pewne: rury z potwierdzonym pomiarem (ze skalą), zatwierdzone symbole i pozycje ręczne. Szacunki i trasy do weryfikacji zostają w zestawieniu.</DialogDescription>
+          <DialogDescription className="ui-hint">Tylko pozycje pewne: rury z potwierdzonym pomiarem (ze skalą), zatwierdzone symbole i pozycje ręczne. Szacunki i trasy do weryfikacji zostają w zestawieniu.</DialogDescription>
         </div>
         <div className="space-y-3 px-5 py-4">
           <ul className="max-h-40 space-y-0.5 overflow-y-auto text-sm">
@@ -203,12 +205,13 @@ function SendToSiteDialog({ open, onOpenChange, items, defaultSite, planName, on
           {sites === null ? <p className="text-sm text-muted-foreground">Wczytuję budowy…</p> : sites.length === 0 ? (
             <p className="text-sm text-muted-foreground">Brak budów w dziale Praca — dodaj kartę budowy, żeby przekazać braki.</p>
           ) : (
-            <label className="block space-y-1 text-sm">
-              <span className="font-medium">Budowa</span>
-              <select value={siteId} onChange={(e) => setSiteId(e.target.value)} className={planField}>
-                {sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-              </select>
-            </label>
+            <Field label="Budowa">
+              {(p) => (
+                <select {...p} value={siteId} onChange={(e) => setSiteId(e.target.value)} className={planField}>
+                  {sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                </select>
+              )}
+            </Field>
           )}
           <ResponsiveDialogFooter className="grid grid-cols-2 gap-2 sm:grid sm:space-x-0">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} className="pressable coarse:h-11">Anuluj</Button>
