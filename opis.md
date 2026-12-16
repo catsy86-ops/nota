@@ -230,6 +230,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Plany — zestawienie materiałów, CSV i braki budowy (faza 7, 2026-11-01)
 - Plany — koszty zestawienia, zapas na docinki, budowa analizy (P1 planu rozwoju, 2026-12-15)
 - Plany — pasek narzędzi, panele i lista (P1 planu końcowego, 2026-12-16)
+- Plany — podkład na płótnie, ostre kafle, papier, gesty (P2 planu końcowego, 2026-12-16)
 - Plany — przegląd bezpieczeństwa i zamknięcie działu (faza 8, 2026-11-01)
 - Praca → Dziennik budowy — sensory i media (Faza 3, 2026-11-10)
 - Praca → Dziennik budowy — pieniądze i papiery (Faza 4, 2026-11-10)

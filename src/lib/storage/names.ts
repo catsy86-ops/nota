@@ -143,6 +143,7 @@ export const POWLOKA = {
   installBannerDismissed: "kaczy.installBanner.dismissed.v1",
   logoDrawn: "kaczy.logo.drawn.v1",
   plansRotateHint: "kaczy.plans.rotateHint.v1",
+  plansInvert: "kaczy.plans.invert.v1",
   appearanceAdvanced: "kaczy.appearance.advanced.v1",
   olderDeviceBanner: "kaczy.olderDeviceBanner.v1",
   bottomSlot: "kaczy.bottomSlot.v1",

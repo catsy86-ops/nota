@@ -68,7 +68,7 @@ test("Plany: import zrzutu, edytor z zoomem, odświeżenie, powrót i usunięcie
   // Odświeżenie zostaje w edytorze (dane z IndexedDB, obraz z magazynu).
   await page.reload();
   await expect(page.getByTestId("plan-editor").getByRole("heading", { name: "Parter wod-kan" })).toBeVisible();
-  await expect(page.locator("[data-testid='plan-canvas'] image")).toHaveAttribute("href", /^blob:/);
+  await expect(page.getByTestId("plan-background")).toHaveAttribute("data-ready", "true");
 
   await page.getByRole("button", { name: "Wróć do listy analiz" }).click();
   await expect(page).toHaveURL(/\/praca$/);
@@ -123,6 +123,60 @@ test("Plany (P1): litery narzędzi w edytorze, ale „g r” to skrót przejści
   await expect(editor.getByRole("radio", { name: "Trasa", exact: true })).toHaveAttribute("aria-checked", "true");
 });
 
+/** Kolor podkładu w punkcie obrazu (piksele oryginału): z małego okna 5×5 bierze piksel najbardziej niebieski. */
+async function bluestAt(page: Page, x: number, y: number): Promise<[number, number, number]> {
+  return page.evaluate(([x, y]) => {
+    const cv = document.querySelector<HTMLElement>("[data-testid='plan-canvas']")!;
+    const bg = document.querySelector<HTMLCanvasElement>("[data-testid='plan-background']")!;
+    const [s, tx, ty] = [cv.dataset.scale, cv.dataset.tx, cv.dataset.ty].map(Number);
+    const dpr = bg.width / bg.clientWidth;
+    const d = bg.getContext("2d")!.getImageData(Math.round((tx + x * s) * dpr) - 2, Math.round((ty + y * s) * dpr) - 2, 5, 5).data;
+    let best: [number, number, number] = [d[0], d[1], d[2]];
+    for (let i = 0; i < d.length; i += 4) if (d[i + 2] - d[i] > best[2] - best[0]) best = [d[i], d[i + 1], d[i + 2]];
+    return best;
+  }, [x, y] as const);
+}
+
+test("Plany (P2): podkład na płótnie — piksele planu, ciemny/jasny papier, podwójne kliknięcie, ostre kafle z oryginału", async ({ page }) => {
+  // Plan szerszy niż 4096 px: import robi kopię roboczą, a przy powiększeniu ponad nią dochodzą kafle z oryginału.
+  await newPlan(page, "Duży", { w: 6000, h: 900 });
+  const editor = page.getByTestId("plan-editor");
+  const canvas = editor.getByTestId("plan-canvas");
+  const bg = page.getByTestId("plan-background");
+  await expect(bg).toHaveAttribute("data-ready", "true");
+
+  // Piksele jak w dawnym `<image>`: niebieska rura na y = 100 (po dopasowaniu ~1 px ekranu, więc wygładzona), biała kartka obok.
+  const pipe = await bluestAt(page, 700, 100);
+  expect(pipe[2] - pipe[0], `rura: ${pipe}`).toBeGreaterThan(40);
+  const paper = await bluestAt(page, 300, 500);
+  expect(Math.min(...paper), `kartka: ${paper}`).toBeGreaterThan(230);
+  expect(Math.max(...paper) - Math.min(...paper), `kartka: ${paper}`).toBeLessThan(8);
+
+  // Ciemny / jasny papier: filtr na podkładzie, zapamiętany po odświeżeniu.
+  const invert = editor.getByRole("button", { name: "Odwróć jasność planu" });
+  await invert.click();
+  await expect(invert).toHaveAttribute("aria-pressed", "true");
+  await expect(bg).toHaveCSS("filter", /invert/);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Odwróć jasność planu" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Odwróć jasność planu" }).click();
+  await expect(page.getByTestId("plan-background")).not.toHaveCSS("filter", /invert/);
+
+  // Podwójne kliknięcie w „Zaznacz” przybliża 2× wokół punktu.
+  await expect(canvas).toHaveAttribute("data-scale", /\d/);
+  const fitted = Number(await canvas.getAttribute("data-scale"));
+  const box = (await canvas.boundingBox())!;
+  await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2);
+  await expect.poll(async () => Number(await canvas.getAttribute("data-scale"))).toBeCloseTo(fitted * 2, 3);
+
+  // Powiększenie ponad kopię roboczą (4096 z 6000 px): ostre kafle z oryginału, rura dalej na miejscu.
+  await expect(page.getByTestId("plan-background")).toHaveAttribute("data-tiles", "0");
+  await canvas.focus();
+  for (let i = 0; i < 8; i++) await page.keyboard.press("+");
+  await expect.poll(async () => Number(await canvas.getAttribute("data-scale"))).toBeGreaterThan(1);
+  await expect.poll(async () => Number(await page.getByTestId("plan-background").getAttribute("data-tiles")), { timeout: 10_000 }).toBeGreaterThan(0);
+});
+
 test("Plany: link z ?analiza= otwiera zakładkę, wyjście na inną zakładkę zdejmuje analizę z adresu", async ({ page }) => {
   await newPlan(page, "Link");
   await expect(page).toHaveURL(/\/praca\?analiza=plan-/);
@@ -142,11 +196,11 @@ async function clickImage(page: Page, x: number, y: number) {
   await page.mouse.click(box.x + tx + x * s, box.y + ty + y * s);
 }
 
-async function newPlan(page: Page, name: string) {
+async function newPlan(page: Page, name: string, size?: { w: number; h: number }) {
   await page.goto("/plany");
   await page.getByRole("button", { name: "Nowa analiza" }).click();
   const dialog = page.getByTestId("plan-new");
-  await dialog.getByTestId("plan-file").setInputFiles({ name: `${name}.png`, mimeType: "image/png", buffer: await planPng(page) });
+  await dialog.getByTestId("plan-file").setInputFiles({ name: `${name}.png`, mimeType: "image/png", buffer: await planPng(page, size?.w, size?.h) });
   await dialog.getByRole("button", { name: "Utwórz analizę" }).click();
   await expect(page.getByTestId("plan-canvas")).toHaveAttribute("data-tx", /\d/);
 }

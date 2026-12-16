@@ -1,16 +1,17 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, CircleDot, ClipboardList, Minus, MousePointer2, Pencil, Plus, Redo2, RotateCw, Ruler, ScanSearch, Spline, Undo2, X } from "lucide-react";
+import { ArrowLeft, CircleDot, ClipboardList, Contrast, Minus, MousePointer2, Pencil, Plus, Redo2, RotateCw, Ruler, ScanSearch, Spline, Undo2, X } from "lucide-react";
 import { Segmented } from "@/components/ui/segmented";
-import { usePlanImageUrl } from "./usePlanImageUrl";
+import { usePlanBitmap, useRasterDetail } from "./planBitmap";
+import { PlanBackground } from "./PlanBackground";
 import { metersPerPixel, pickRoute, pickVertex } from "@/lib/plans/geometry";
 import { PLAN_NAME_MAX, type PlanPoint } from "@/lib/plans/model";
 import { clearPlansUndo, redoPlans, renamePlan, savePlanEntity, stopPlansCapture, undoPlans, usePlansUndo } from "@/lib/plans/plansStore";
 import type { PlanData } from "@/lib/plans/yPlans";
 import { modShortcut } from "@/lib/platform";
 import { cn } from "@/lib/utils";
-import { PlanCanvas, type PlanCanvasHandle } from "./PlanCanvas";
+import { PlanCanvas, type PlanCanvasHandle, type PlanImageStatus } from "./PlanCanvas";
 import { PlanOverlay } from "./PlanOverlay";
 import { OcrSection } from "./OcrPanel";
 import { DetectSection } from "./DetectPanel";
@@ -20,6 +21,7 @@ import { pickSymbol } from "@/lib/plans/fittings";
 import { suggestDiameters } from "@/lib/plans/assign";
 import { DraftSection, RouteSection, RoutesList, ScaleSection, type EditorMode } from "./PlanPanel";
 import { POWLOKA } from "@/lib/storage/names";
+import { defineKey, readKey, writeKey } from "@/lib/storage/keys";
 import { GO_CHORD_WINDOW_MS } from "@/lib/goChord";
 import { useCalibrateTool } from "./tools/useCalibrateTool";
 import { useDetectTool } from "./tools/useDetectTool";
@@ -55,13 +57,16 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
   const { project, routes, calibration } = plan;
   const pid = project.id;
   const canvas = useRef<PlanCanvasHandle>(null);
-  const workUrl = usePlanImageUrl(project.work);
-  // Oryginał wczytujemy tylko bez kopii roboczej albo gdy jej bajtów nie ma tu albo są złe — nie oba naraz.
-  const needOriginal = !project.work || workUrl === null || workUrl === "bad";
-  const imageUrl = usePlanImageUrl(needOriginal ? project.image : undefined);
-  const shown = needOriginal ? imageUrl : workUrl;
-  const url = shown === "bad" ? null : shown;
-  const badImage = shown === "bad";
+  const work = usePlanBitmap(project.work);
+  // Oryginał jako podkład tylko bez kopii roboczej albo gdy jej bajtów nie ma tu albo są złe — nie oba naraz.
+  const needOriginal = !project.work || work === null || work === "bad";
+  const original = usePlanBitmap(needOriginal ? project.image : undefined);
+  const base = needOriginal ? original : work;
+  const status: PlanImageStatus = base === undefined ? "loading" : base === null ? "missing" : base === "bad" ? "bad" : "ready";
+  // Podkładem jest kopia robocza — przy dużym powiększeniu ostre kafle z oryginału (plan końcowy P2).
+  const detail = useRasterDetail(needOriginal ? undefined : project.image);
+  const [invert, setInvert] = useState(() => readKey(INVERT_KEY));
+  const toggleInvert = () => { setInvert(!invert); writeKey(INVERT_KEY, !invert); };
 
   const [mode, setMode] = useState<EditorMode>("select");
   // Telefon (plan wyglądu, Faza 3): edytor na pełny ekran — dolny pasek chowa się po `data-plan-full`.
@@ -243,6 +248,8 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
         <Button type="button" onClick={() => canvas.current?.fit()} variant="ghost" className={toolAction} aria-label="Dopasuj do ekranu" title="Dopasuj do ekranu (0)">
           <ScanSearch className="size-4" aria-hidden />
         </Button>
+        {/* Na telefonie ten przycisk stoi w rogu planu — w pasku zabrałby miejsce na nazwę analizy. */}
+        <InvertButton on={invert} onToggle={toggleInvert} variant="ghost" className={cn(toolAction, "hidden sm:inline-flex")} />
       </div>
 
       {/* Narzędzia: przełącznik „jedna z kilku” (W-1) — na 390 px cztery pozycje i „Zestawienie” mieszczą się w jednym
@@ -270,10 +277,14 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
               </Button>
             </p>
           )}
+          <InvertButton on={invert} onToggle={toggleInvert} variant="outline" className="absolute bottom-2 right-2 z-raised size-11 bg-card/95 shadow-elevation-1 sm:hidden" />
           <PlanCanvas
             ref={canvas}
-            url={url}
-            badImage={badImage}
+            status={status}
+            background={(view, size) => base instanceof ImageBitmap && (
+              <PlanBackground base={base} width={project.image.w} height={project.image.h} view={view} size={size} invert={invert} detail={detail} />
+            )}
+            doubleTapZoom={mode === "select" && !detect.picking}
             width={project.image.w}
             height={project.image.h}
             onTap={onTap}
@@ -284,7 +295,7 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
             onKeyAction={onKeyAction}
             crosshair={mode !== "select"}
             cursor={detect.picking ? "copy" : mode === "select" ? "default" : "crosshair"}
-            label={`Plan ${project.name}. ${hint}. Przesuwaj palcem albo strzałkami, przybliżaj dwoma palcami, kółkiem albo klawiszami plus i minus, zero dopasowuje do ekranu.`}
+            label={`Plan ${project.name}. ${hint}. Przesuwaj palcem albo strzałkami, przybliżaj dwoma palcami, podwójnym stuknięciem, kółkiem albo klawiszami plus i minus, zero dopasowuje do ekranu.`}
           >
             {(scale) => (
               <PlanOverlay
@@ -360,4 +371,20 @@ function showRotateHint(w: number, h: number): boolean {
 }
 function dismissRotateHint() {
   try { localStorage.setItem(ROTATE_HINT_KEY, "1"); } catch { /* bez pamięci — podpowiedź wróci */ }
+}
+
+/**
+ * Ciemny / jasny papier (P2): preferencja widoku tego urządzenia, wspólna dla analiz — zrzut z FastView ma czarne tło,
+ * wydruk białe. W rejestrze kluczy (`storage/keys.ts`): zły zapis daje `false` i wpis w diagnostyce. Poza kopią.
+ */
+const INVERT_KEY = defineKey<boolean>({ key: POWLOKA.plansInvert, parse: (r) => (r === "1" ? true : r === "0" ? false : null), serialize: (v) => (v ? "1" : "0"), fallback: false });
+
+/** „Odwróć jasność planu” — w pasku na komputerze, w rogu planu na telefonie. */
+function InvertButton({ on, onToggle, variant, className }: { on: boolean; onToggle: () => void; variant: "ghost" | "outline"; className: string }) {
+  return (
+    <Button type="button" onClick={onToggle} aria-pressed={on} variant={variant} size={variant === "outline" ? "icon" : undefined}
+      className={cn(className, on && "text-primary-ink")} aria-label="Odwróć jasność planu" title="Ciemny / jasny papier">
+      <Contrast className="size-4" aria-hidden />
+    </Button>
+  );
 }

@@ -111,6 +111,7 @@ Bez wersji schematu są wszystkie bazy `idb-keyval` (zawsze wersja 1). `docFile.
 | `kaczy.motion.v1` | `lib/appearanceCode.ts`, `lib/appearancePresets.ts`, `lib/storage/names.ts` … | tak |
 | `kaczy.olderDeviceBanner.v1` | `components/sync/OlderDeviceBanner.tsx` | — |
 | `kaczy.oled.v1` | `lib/appearanceCode.ts`, `lib/appearancePresets.ts`, `lib/oled.ts` | tak |
+| `kaczy.plans.invert.v1` | `components/plans/PlanEditor.tsx` | — |
 | `kaczy.plans.rotateHint.v1` | `components/plans/PlanEditor.tsx` | — |
 | `kaczy.push.token.v1` | `lib/push/prefs.ts` | — |
 | `kaczy.push.v1` | `lib/push/prefs.ts` | tak (push wyłączany) |

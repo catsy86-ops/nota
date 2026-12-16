@@ -94,7 +94,8 @@ async function shoot(page: Page, name: string) {
     fullPage: true,
     animations: "disabled",
     // Kanwa Matrixa (deszcz znaków) i inne płótna animują się mimo ograniczonego ruchu — maskowane.
-    mask: [page.locator("[data-visual-mask], canvas")],
+    // Podkład planu (P2) rysuje się deterministycznie z obrazu — zostaje w zrzucie.
+    mask: [page.locator("[data-visual-mask], canvas:not([data-testid='plan-background'])")],
     maxDiffPixelRatio: 0.01,
   });
 }
@@ -343,6 +344,7 @@ for (const size of SIZES) {
         await dialog.getByTestId("plan-file").setInputFiles({ name: "Parter.png", mimeType: "image/png", buffer: await planPng(page) });
         await dialog.getByRole("button", { name: "Utwórz analizę" }).click();
         await expect(page.getByTestId("plan-canvas")).toHaveAttribute("data-tx", /\d/);
+        await expect(page.getByTestId("plan-background")).toHaveAttribute("data-ready", "true");
         await settle(page);
         await shoot(page, `plany-edytor-${size.name}-${tag}.png`);
       });

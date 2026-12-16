@@ -1,12 +1,24 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState, type ReactNode } from "react";
 import type { PlanPoint } from "@/lib/plans/model";
 import { clampView, fitView, panBy, pinchView, screenToImage, zoomAt, type Viewport } from "@/lib/plans/viewport";
+import { prefersReducedMotion } from "@/lib/motion";
 import { PAPER } from "@/lib/paint/colors";
 import { DelayedSpinner } from "@/components/DelayedSpinner";
 
 /** Ruch krótszy niż tyle pikseli ekranu to stuknięcie, nie przesunięcie. */
 const TAP_SLOP = 8;
 const KEY_PAN = 48;
+/** Drugie stuknięcie w tym czasie i promieniu to podwójne stuknięcie (powiększenie). */
+const DOUBLE_TAP_MS = 300;
+const DOUBLE_TAP_PX = 24;
+/** Bezwładność: prędkość z ostatnich ms ruchu, wygaszanie wykładnicze (stała czasu jak w przewijaniu iOS). */
+const FLING_SAMPLE_MS = 100;
+const FLING_TAU_MS = 325;
+const FLING_MIN_SPEED = 0.25;
+const FLING_STOP_SPEED = 0.02;
+
+/** Stan obrazu pod planem: wczytywanie, brak bajtów na urządzeniu, bajty niezgodne z analizą, gotowy. */
+export type PlanImageStatus = "loading" | "missing" | "bad" | "ready";
 
 export interface PlanCanvasHandle {
   fit(): void;
@@ -16,9 +28,12 @@ export interface PlanCanvasHandle {
 }
 
 interface Props {
-  /** Adres obrazu do wyświetlenia (kopia robocza albo oryginał); `null` = bajtów nie ma na urządzeniu. */
-  url: string | null | undefined;
-  /** Wymiary ORYGINAŁU — `viewBox` i wszystkie współrzędne nakładek są w jego pikselach. */
+  status: PlanImageStatus;
+  /** Podkład pod nakładkami (`PlanBackground`) — dostaje widok i rozmiar okna; rysowany tylko przy `status: "ready"`. */
+  background?: (view: Viewport, size: { w: number; h: number }) => ReactNode;
+  /** Podwójne stuknięcie przybliża 2× (w narzędziach rysowania stuknięcia to punkty, więc tam wyłączone). */
+  doubleTapZoom?: boolean;
+  /** Wymiary ORYGINAŁU — wszystkie współrzędne nakładek są w jego pikselach. */
   width: number;
   height: number;
   /** Nakładki w układzie obrazu; dostają skalę, żeby linie i uchwyty miały stałą grubość na ekranie. */
@@ -40,16 +55,15 @@ interface Props {
   crosshair?: boolean;
   label: string;
   cursor?: string;
-  /** Bajty obrazu niezgodne z analizą (nie są dekodowane) — komunikat zamiast planu. */
-  badImage?: boolean;
 }
 
 /**
- * Płótno planu: SVG z obrazem w układzie oryginału i transformacją widoku (`viewport.ts`). Jeden palec
- * albo mysz przesuwa, dwa palce przybliżają, kółko przybliża wokół kursora, klawiatura: strzałki,
- * `+`/`-`, `0` = dopasuj. Krótkie stuknięcie bez ruchu idzie do `onTap` (rysowanie, kalibracja).
+ * Płótno planu: podkład (`background`, płótno 2D) i nad nim SVG z nakładkami w układzie oryginału, oba z transformacją
+ * widoku (`viewport.ts`). Jeden palec albo mysz przesuwa (z bezwładnością po puszczeniu), dwa palce przybliżają,
+ * podwójne stuknięcie przybliża 2×, kółko przybliża wokół kursora, klawiatura: strzałki, `+`/`-`, `0` = dopasuj.
+ * Krótkie stuknięcie bez ruchu idzie do `onTap` (rysowanie, kalibracja).
  */
-export const PlanCanvas = forwardRef<PlanCanvasHandle, Props>(function PlanCanvas({ url, width, height, children, onTap, onHover, onPressStart, onPressMove, onPressEnd, onKeyAction, crosshair, label, cursor, badImage }, ref) {
+export const PlanCanvas = forwardRef<PlanCanvasHandle, Props>(function PlanCanvas({ status, background, doubleTapZoom, width, height, children, onTap, onHover, onPressStart, onPressMove, onPressEnd, onKeyAction, crosshair, label, cursor }, ref) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [view, setView] = useState<Viewport | null>(null);
@@ -57,14 +71,25 @@ export const PlanCanvas = forwardRef<PlanCanvasHandle, Props>(function PlanCanva
   viewRef.current = view;
   const pointers = useRef(new Map<number, PlanPoint>());
   const gesture = useRef<{ start: PlanPoint; moved: boolean; pinched: boolean; handle: boolean } | null>(null);
+  /** Ostatnie położenia palca przy przesuwaniu (do prędkości bezwładności). */
+  const trail = useRef<{ t: number; x: number; y: number }[]>([]);
+  const fling = useRef(0);
+  const lastTap = useRef<{ t: number; p: PlanPoint } | null>(null);
+  const stopFling = useCallback(() => { if (fling.current) cancelAnimationFrame(fling.current); fling.current = 0; }, []);
+  useEffect(() => stopFling, [stopFling]);
 
   const local = (e: { clientX: number; clientY: number }): PlanPoint => {
     const r = box.current!.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   };
 
-  const apply = useCallback((v: Viewport) => setView(clampView(v, width, height, size.w, size.h)), [width, height, size.w, size.h]);
-  const fit = useCallback(() => { if (size.w && size.h) setView(fitView(width, height, size.w, size.h)); }, [width, height, size.w, size.h]);
+  const clamp = (v: Viewport) => clampView(v, width, height, size.w, size.h);
+  /** Bieżące granice dla klatek bezwładności (okno mogło zmienić rozmiar w trakcie). */
+  const clampRef = useRef(clamp);
+  clampRef.current = clamp;
+  // Każda zmiana widoku spoza bezwładności (palec, kółko, klawisze, „Dopasuj”, przybliżanie) ją zatrzymuje.
+  const apply = useCallback((v: Viewport) => { stopFling(); setView(clampView(v, width, height, size.w, size.h)); }, [width, height, size.w, size.h, stopFling]);
+  const fit = useCallback(() => { stopFling(); if (size.w && size.h) setView(fitView(width, height, size.w, size.h)); }, [width, height, size.w, size.h, stopFling]);
 
   useEffect(() => {
     const el = box.current;
@@ -104,12 +129,14 @@ export const PlanCanvas = forwardRef<PlanCanvasHandle, Props>(function PlanCanva
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
     e.currentTarget.setPointerCapture(e.pointerId);
+    stopFling();
     const p = local(e);
     pointers.current.set(e.pointerId, p);
     const v = viewRef.current;
     if (pointers.current.size === 1) {
       const handle = !!(v && onPressStart?.(screenToImage(v, p), v.scale));
       gesture.current = { start: p, moved: false, pinched: false, handle };
+      trail.current = [{ t: e.timeStamp, ...p }];
     } else if (gesture.current) {
       // Drugi palec w trakcie przeciągania uchwytu: kończymy uchwyt, dalej szczypanie.
       if (gesture.current.handle) { gesture.current.handle = false; onPressEnd?.(); }
@@ -134,6 +161,8 @@ export const PlanCanvas = forwardRef<PlanCanvasHandle, Props>(function PlanCanva
     pointers.current.set(e.pointerId, p);
     const g = gesture.current;
     if (g?.handle) { g.moved = true; onPressMove?.(screenToImage(v, p)); return; }
+    trail.current.push({ t: e.timeStamp, ...p });
+    if (trail.current.length > 8) trail.current.shift();
     if (g && !g.moved && Math.hypot(p.x - g.start.x, p.y - g.start.y) < TAP_SLOP) return;
     if (g && !g.moved) { g.moved = true; apply(panBy(v, p.x - g.start.x, p.y - g.start.y)); return; }
     apply(panBy(v, p.x - prev.x, p.y - prev.y));
@@ -146,13 +175,53 @@ export const PlanCanvas = forwardRef<PlanCanvasHandle, Props>(function PlanCanva
       gesture.current = null;
       if (g?.handle) { onPressEnd?.(); if (g.moved) return; }
       const v = viewRef.current;
-      if (had && g && !g.moved && !g.pinched && v && onTap && e.type === "pointerup") onTap(screenToImage(v, local(e)));
+      if (!had || !g || g.pinched || !v || e.type !== "pointerup") return;
+      if (g.moved) { startFling(e.timeStamp); return; }
+      const p = local(e);
+      const prev = lastTap.current;
+      if (doubleTapZoom && prev && e.timeStamp - prev.t < DOUBLE_TAP_MS && Math.hypot(p.x - prev.p.x, p.y - prev.p.y) < DOUBLE_TAP_PX) {
+        lastTap.current = null;
+        apply(zoomAt(v, 2, p));
+        return;
+      }
+      lastTap.current = doubleTapZoom ? { t: e.timeStamp, p } : null;
+      onTap?.(screenToImage(v, p));
     }
   };
+
+  /**
+   * Po puszczeniu przesuwanego planu: dalszy ruch z prędkością palca, wygasający (bez, gdy ruch ograniczony). Palec, który
+   * zatrzymał się przed puszczeniem (brak ruchu od `FLING_SAMPLE_MS / 2`), nie rzuca planem.
+   */
+  function startFling(now: number) {
+    const pts = trail.current.filter((s) => now - s.t <= FLING_SAMPLE_MS);
+    trail.current = [];
+    if (pts.length < 2 || now - pts[pts.length - 1].t > FLING_SAMPLE_MS / 2 || prefersReducedMotion()) return;
+    const a = pts[0], b = pts[pts.length - 1];
+    const dt = Math.max(1, b.t - a.t);
+    let vx = (b.x - a.x) / dt, vy = (b.y - a.y) / dt;
+    if (Math.hypot(vx, vy) < FLING_MIN_SPEED) return;
+    let last = performance.now();
+    const step = (t: number) => {
+      const v = viewRef.current;
+      const d = Math.min(64, t - last);
+      last = t;
+      if (!v || Math.hypot(vx, vy) < FLING_STOP_SPEED) { fling.current = 0; return; }
+      const next = clampRef.current(panBy(v, vx * d, vy * d));
+      // Oparty o krawędź planu — koniec ruchu, zamiast przerysowywać ten sam widok do wygaśnięcia.
+      if (next.tx === v.tx && next.ty === v.ty) { fling.current = 0; return; }
+      setView(next);
+      const decay = Math.exp(-d / FLING_TAU_MS);
+      vx *= decay; vy *= decay;
+      fling.current = requestAnimationFrame(step);
+    };
+    fling.current = requestAnimationFrame(step);
+  }
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     const v = viewRef.current;
     if (!v) return;
+    stopFling();
     const center = { x: size.w / 2, y: size.h / 2 };
     if (onKeyAction?.(e.key, screenToImage(v, center))) { e.preventDefault(); return; }
     const step: Record<string, () => Viewport> = {
@@ -185,12 +254,12 @@ export const PlanCanvas = forwardRef<PlanCanvasHandle, Props>(function PlanCanva
       onPointerLeave={() => { if (pointers.current.size === 0) onHover?.(null); }}
       onKeyDown={onKeyDown}
     >
+      {view && status === "ready" && background?.(view, size)}
       {view && (
         <svg width={size.w} height={size.h} className="absolute inset-0" aria-hidden>
           <g transform={`translate(${view.tx} ${view.ty}) scale(${view.scale})`}>
-            {/* Plan zawsze na białej kartce — zrzuty z DWG FastView mają ciemne linie na jasnym tle. */}
-            <rect width={width} height={height} fill={PAPER} />
-            {url && <image href={url} width={width} height={height} preserveAspectRatio="none" style={{ imageRendering: view.scale > 2 ? "pixelated" : "auto" }} />}
+            {/* Bez obrazu (wczytywanie, brak bajtów, złe bajty) nakładki dalej leżą na kartce w granicach planu. */}
+            {status !== "ready" && <rect width={width} height={height} fill={PAPER} />}
             {children?.(view.scale)}
           </g>
         </svg>
@@ -201,19 +270,19 @@ export const PlanCanvas = forwardRef<PlanCanvasHandle, Props>(function PlanCanva
           <span className="absolute left-0 top-1/2 h-px w-full -translate-y-1/2 bg-foreground/70" />
         </span>
       )}
-      {badImage && (
+      {status === "bad" && (
         <p role="alert" className="absolute inset-x-4 top-4 rounded-card bg-card/95 p-3 text-sm text-destructive-ink shadow-elevation-1">
           Obraz planu na tym urządzeniu jest uszkodzony albo niezgodny z analizą — nie został otwarty. Trasy i opisy zostają.
         </p>
       )}
-      {url === undefined && !badImage && (
+      {status === "loading" && (
         // Wczytywanie bajtów obrazu: zamiast pustej kartki kółko po 300 ms (plan końcowy P1).
         <p role="status" className="pointer-events-none absolute inset-0 flex items-center justify-center gap-2 ui-hint" data-testid="plan-loading">
           <DelayedSpinner active className="size-5" />
           <span className="sr-only">Wczytuję plan…</span>
         </p>
       )}
-      {url === null && !badImage && (
+      {status === "missing" && (
         <p className="absolute inset-x-4 top-4 rounded-card bg-card/95 p-3 text-sm text-muted-foreground shadow-elevation-1">
           Obraz planu jeszcze nie dotarł na to urządzenie. Otwórz analizę na urządzeniu, na którym ją utworzono, albo poczekaj na synchronizację.
         </p>
