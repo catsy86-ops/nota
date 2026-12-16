@@ -1114,7 +1114,7 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 - **Testy.**
   - Vitest: `src/components/plans/PlansList.test.tsx` (kółko przed wczytaniem, pusty stan z akcją, karta otwiera analizę, szukanie bez ogonków i sortowanie), `PlanPanel.test.tsx` (błąd skali i średnicy przy polu, zapis długości z przecinkiem), `tools/usePanelHandle.test.ts`, `src/components/ui/segmented.test.tsx`; strażnik surowych `<button>` w `src/test/designTokens.test.ts` (`plans: 6`, było 10).
   - E2E `e2e/plans.spec.ts`: narzędzia przez `getByRole("radio")`; „P1” — litery narzędzi i „g r” bez zmiany narzędzia; telefon 390 px — edytor bez poziomego przewijania i uciętych etykiet, axe edytora. Zrzuty `plany-*` i `plany-edytor-*` w `e2e/visual.spec.ts` odświeżone. Axe listy: `e2e/a11y/plany.spec.ts`.
-- **Commit.** `abb8327a` (część 1: pasek, nagłówki, uchwyt, wczytywanie) i część 2 (panele, hooki narzędzi, lista, skróty) — 2026-12-16.
+- **Commit.** `abb8327a` (część 1: pasek, nagłówki, uchwyt, wczytywanie) i `888d8517` (część 2: panele, hooki narzędzi, lista, skróty) — 2026-12-16.
 
 ## Plany — podkład na płótnie, ostre kafle, papier, gesty (P2 planu końcowego, 2026-12-16)
 
@@ -1149,7 +1149,7 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
   - Vitest `src/lib/plans/render/tiles.test.ts`: fast-check — siatka pokrywa widoczną część bez dziur i nakładania przy każdej skali i przesunięciu, każdy punkt w dokładnie jednym kaflu, powrót ekran → obraz → ekran; poziomy, `needsDetail`, LRU (limity i zwalnianie, też fast-check).
   - E2E `e2e/plans.spec.ts` — „P2”: plan 6000 px z kopią roboczą, piksele rury i kartki z płótna, papier z odświeżeniem, podwójne kliknięcie 2×, kafle z oryginału po powiększeniu (`data-tiles`). Pozostałe testy Planów bez zmian (`data-scale`); `data-ready` zamiast `<image href>`.
   - Zrzuty `plany-edytor-*` odświeżone (podkład widoczny, przycisk papieru).
-- **Commit.** P2 planu końcowego, 2026-12-16.
+- **Commit.** `48d6e028` (2026-12-16).
 
 ## Plany — przegląd bezpieczeństwa i zamknięcie działu (faza 8, 2026-11-01)
 
