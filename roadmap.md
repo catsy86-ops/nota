@@ -1,6 +1,6 @@
 # Roadmap
 
-> Stan na 2026-12-15. Tylko to, co nadal otwarte, i decyzje, które dalej obowiązują.
+> Stan na 2026-12-16. Tylko to, co nadal otwarte, i decyzje, które dalej obowiązują.
 > **Opis działających funkcji:** `opis.md` i `docs/opis/`. **Historia audytów i decyzji od 2026-09-22:**
 > `docs-zrobione/roadmap-historia-2026-09-22-do-2026-12-09.md`. **Zrobione plany:** `docs-zrobione/README.md`.
 
@@ -16,7 +16,8 @@
 | `docs/plan-praca-w-pracy-2026-12-06.md` | W0.3: tydzień liczników u właściciela, potem drugi przegląd kolejności ekranu Budowa. |
 | `docs/plan-co-zostalo-2026-12-02.md` | Zbiorczy spis rzeczy poza kodem (telefon, decyzje). |
 | `docs/plan-wyglad-ux-2026-12-13.md` | **Wygląd i UX:** fazy 0–8 zrobione (2026-12-15); zostaje ręczne QA telefonu (grupa WG w liście Fali 1, klatki W-3, zestaw „Noc” w Safari). |
-| `docs/plan-rozwoj-qol-2026-12-15.md` | **Kolejny etap:** QoL w czterech działach, Kanwa (wiele kart, minimapa, PNG), folder `.md` (załączniki), scalanie duplikatów AI, agenda i oś tygodnia w Kalendarzu. Etap 0 w toku. |
+| `docs/plan-rozwoj-qol-2026-12-15.md` | Etapy 0–3 zrobione poza F-1, F-2, A-1 — przeniesione do planu końcowego. Etap 4 (R1, R2) już był (K3.2, K3.6). |
+| `docs/plan-koncowy-2026-12-16.md` | **Plan końcowy 1.0:** Plany jak DWG FastView (PDF i DXF wektorowo, warstwy, pomiar z przyciąganiem, pinezki → Dziennik, porównanie wersji; P1–P8), domknięcie (F-1, F-2, A-1, codzienne braki), szlif całej aplikacji, wydanie 1.0 i jedna sesja na telefonie. Start od P1. |
 
 Bieżące zadania i pytania bez planu: `TODO.md`.
 

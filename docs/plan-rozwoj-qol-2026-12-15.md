@@ -69,9 +69,11 @@ Stan teraz: poprawki z przeglądu są niezacommitowane, a 70 wzorców @visual ju
 ### Lokalne AI (flaga `meaningSearch`; `src/lib/ai/suggestions.ts`, `src/components/SimilarNotes.tsx`)
 - **A-1. Scalanie duplikatów** (M). Przy znaczniku „podobna treść” przycisk „Scal…” z podglądem. Scalanie przez istniejące `planMerge` (`src/lib/mergeNotes.ts`, to samo co w `useBulkNoteOps.ts`), z Cofnij. W porządkowaniu Skrzynki osobna lista par „Możliwe duplikaty”. Prywatne notatki wykluczone, jak w całej Fazie 9.
 
+> **2026-12-16:** F-1, F-2 i A-1 przeszły do `docs/plan-koncowy-2026-12-16.md` (Część B1). Ten plan jest zamknięty.
+
 ## Etap 4 — większe rozbudowy (L, po Etapach 2–3)
-- **R1. Agenda (tryb „Lista”) w Kalendarzu na komputerze.** Dziś jest tylko na telefonie.
-- **R2. Oś godzin tygodnia w Kalendarzu.** Dziś oś jest tylko dla dnia.
+- **R1. Agenda (tryb „Lista”) w Kalendarzu na komputerze.** ✅ już było (K3.2, `b1aac34f`, 2026-10-27; „Siatka | Lista”).
+- **R2. Oś godzin tygodnia w Kalendarzu.** ✅ już było (K3.6, `4e2ef529`, `WeekTimeline.tsx`).
 
 ## Decyzje do podjęcia przy realizacji (nie blokują reszty)
 - **DQ-1.** Powiadomienie o zbliżającym się terminie usterki w Pracy. Dokumentacja mówi „osobna decyzja”. Rekomendacja: rano w dniu terminu, przez istniejące przypomnienia.
