@@ -1,4 +1,4 @@
-import { Segmented } from "./Segmented";
+import { Segmented } from "@/components/ui/segmented";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

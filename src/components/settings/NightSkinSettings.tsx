@@ -3,7 +3,7 @@ import { CITIES } from "@/lib/sun";
 import { SKINS, type Skin } from "@/lib/skins";
 import { SKIN_META } from "@/lib/skinGallery";
 import { setSkinSchedule, skinScheduleStore, type SkinSchedule } from "@/lib/skinSchedule";
-import { Segmented } from "./Segmented";
+import { Segmented } from "@/components/ui/segmented";
 import { ToggleRow } from "./SettingsShared";
 
 const WHEN: { value: SkinSchedule["mode"]; label: string; Icon: LucideIcon }[] = [

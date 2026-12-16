@@ -9,7 +9,7 @@ import { spring } from "@/lib/motion";
 import { haptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 import { moveRadio } from "./SettingsShared";
-import { Segmented } from "./Segmented";
+import { Segmented } from "@/components/ui/segmented";
 
 interface SkinPickerProps {
   value: Skin;

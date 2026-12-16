@@ -17,10 +17,8 @@ import type { PlanData } from "@/lib/plans/yPlans";
 import { toastWithUndo } from "@/lib/undoToast";
 import { cn } from "@/lib/utils";
 import { pluralPl } from "@/lib/plural";
+import { planSection, planHeading, planField } from "./planUi";
 
-const sectionCls = "space-y-1.5 border-b border-border/60 px-3 py-3 last:border-b-0";
-const h3 = "text-xs font-semibold text-muted-foreground";
-const field = "h-10 w-full rounded-field border border-border bg-background px-2.5 text-base text-foreground outline-hidden focus:ring-2 focus:ring-ring coarse:h-11 sm:text-sm";
 const rowBtn = "flex min-h-10 w-full items-center gap-2 rounded-control px-2 text-left text-sm hover:bg-muted outline-hidden focus-visible:ring-2 focus-visible:ring-ring coarse:min-h-11";
 
 /**
@@ -42,9 +40,9 @@ export function MaterialsPanel({ plan, highlight, onHighlight }: { plan: PlanDat
 
   return (
     <div data-testid="plan-materials">
-      <section className={sectionCls} aria-label="Zestawienie — akcje">
+      <section className={planSection} aria-label="Zestawienie — akcje">
         <div className="flex items-center justify-between gap-2">
-          <h3 className={h3}>Zestawienie materiałów</h3>
+          <h3 className={planHeading}>Zestawienie materiałów</h3>
         </div>
         {!summary.hasScale && (
           <p className="rounded-control bg-muted/60 p-2 text-xs" role="note">Plan bez skali — rury są w pikselach, nie w metrach. Ustaw skalę (narzędzie „Skala”), żeby policzyć metry.</p>
@@ -59,8 +57,8 @@ export function MaterialsPanel({ plan, highlight, onHighlight }: { plan: PlanDat
       </section>
 
       {(["confirmed", "estimated", "noScale", "unverified"] as PipeGroupStatus[]).map((status) => summary.pipes[status].length > 0 && (
-        <section key={status} className={sectionCls} aria-label={PIPE_STATUS_LABEL[status]} data-testid={`plan-materials-${status}`}>
-          <h3 className={h3}>{PIPE_STATUS_LABEL[status]}</h3>
+        <section key={status} className={planSection} aria-label={PIPE_STATUS_LABEL[status]} data-testid={`plan-materials-${status}`}>
+          <h3 className={planHeading}>{PIPE_STATUS_LABEL[status]}</h3>
           <ul>
             {summary.pipes[status].map((r) => (
               <li key={r.key}>
@@ -78,8 +76,8 @@ export function MaterialsPanel({ plan, highlight, onHighlight }: { plan: PlanDat
       {([[true, "Symbole zatwierdzone"], [false, "Symbole do weryfikacji"]] as const).map(([verified, label]) => {
         const rows = verified ? summary.symbols.verified : summary.symbols.unverified;
         return rows.length > 0 && (
-          <section key={label} className={sectionCls} aria-label={label}>
-            <h3 className={h3}>{label}</h3>
+          <section key={label} className={planSection} aria-label={label}>
+            <h3 className={planHeading}>{label}</h3>
             <ul>
               {rows.map((r) => (
                 <li key={r.key}>
@@ -119,8 +117,8 @@ function ManualItems({ pid, items }: { pid: string; items: readonly MaterialItem
   }
 
   return (
-    <section className={sectionCls} aria-label="Pozycje ręczne" data-testid="plan-items">
-      <h3 className={h3}>Pozycje ręczne ({items.length})</h3>
+    <section className={planSection} aria-label="Pozycje ręczne" data-testid="plan-items">
+      <h3 className={planHeading}>Pozycje ręczne ({items.length})</h3>
       {items.length > 0 && (
         <ul className="space-y-1">
           {items.map((i) => (
@@ -138,9 +136,9 @@ function ManualItems({ pid, items }: { pid: string; items: readonly MaterialItem
       )}
       {items.length < PLAN_ITEMS_MAX && (
         <form className="grid grid-cols-[1fr_5rem_4.5rem] gap-1.5" onSubmit={(e) => { e.preventDefault(); add(); }}>
-          <input value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="np. Zawór kulowy ½”" aria-label="Opis pozycji" maxLength={PLAN_LABEL_MAX} className={cn(field, "col-span-3")} />
-          <input value={qty} onChange={(e) => setQty(e.target.value)} inputMode="decimal" placeholder="Ilość" aria-label="Ilość" className={cn(field, "col-span-1 font-mono")} />
-          <select value={unit} onChange={(e) => setUnit(e.target.value as MaterialItem["unit"])} aria-label="Jednostka" className={field}>
+          <input value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="np. Zawór kulowy ½”" aria-label="Opis pozycji" maxLength={PLAN_LABEL_MAX} className={cn(planField, "col-span-3")} />
+          <input value={qty} onChange={(e) => setQty(e.target.value)} inputMode="decimal" placeholder="Ilość" aria-label="Ilość" className={cn(planField, "col-span-1 font-mono")} />
+          <select value={unit} onChange={(e) => setUnit(e.target.value as MaterialItem["unit"])} aria-label="Jednostka" className={planField}>
             <option value="szt">szt.</option>
             <option value="m">m</option>
           </select>
@@ -207,7 +205,7 @@ function SendToSiteDialog({ open, onOpenChange, items, defaultSite, planName, on
           ) : (
             <label className="block space-y-1 text-sm">
               <span className="font-medium">Budowa</span>
-              <select value={siteId} onChange={(e) => setSiteId(e.target.value)} className={field}>
+              <select value={siteId} onChange={(e) => setSiteId(e.target.value)} className={planField}>
                 {sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select>
             </label>
@@ -248,9 +246,9 @@ function CostsSection({ pid, lines, total, missing, prices, wastePct }: {
   const blurOnEnter = (e: React.KeyboardEvent<HTMLInputElement>) => { if (e.key === "Enter") e.currentTarget.blur(); };
   const numField = "h-9 rounded-field border border-border bg-background px-2 text-right font-mono text-sm tabular-nums text-foreground outline-hidden focus:ring-2 focus:ring-ring coarse:h-11";
   return (
-    <section className={sectionCls} aria-label="Koszty" data-testid="plan-costs">
+    <section className={planSection} aria-label="Koszty" data-testid="plan-costs">
       <div className="flex items-center justify-between gap-2">
-        <h3 className={h3}>Koszty</h3>
+        <h3 className={planHeading}>Koszty</h3>
         <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
           Zapas na docinki
           <input key={`waste-${wastePct}`} defaultValue={wastePct || ""} inputMode="numeric" placeholder="0" aria-label="Zapas na docinki w procentach"

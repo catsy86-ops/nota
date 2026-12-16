@@ -7,18 +7,16 @@ import { cleanDiameter, PLAN_LABEL_MAX, SYSTEM_TYPES, type PipeRoute, type PlanC
 import { COMMON_DIAMETERS, SYSTEM_META } from "@/lib/plans/systems";
 import type { DiameterSuggestion } from "@/lib/plans/assign";
 import { cn } from "@/lib/utils";
+import { planSection, planHeading, planField } from "./planUi";
 
 export type EditorMode = "select" | "route" | "calibrate" | "symbol";
 
-const field = "h-10 w-full rounded-field border border-border bg-background px-3 text-base text-foreground outline-hidden focus:ring-2 focus:ring-ring coarse:h-11 sm:text-sm";
-const sectionCls = "space-y-2 border-b border-border/60 px-3 py-3 last:border-b-0";
-const h3 = "text-xs font-semibold text-muted-foreground";
 
 const fmt = (n: number, d = 2) => n.toLocaleString("pl-PL", { maximumFractionDigits: d });
 
 export function SystemSelect({ value, onChange, id }: { value: SystemType; onChange: (s: SystemType) => void; id?: string }) {
   return (
-    <select id={id} value={value} onChange={(e) => onChange(e.target.value as SystemType)} className={field}>
+    <select id={id} value={value} onChange={(e) => onChange(e.target.value as SystemType)} className={planField}>
       {SYSTEM_TYPES.map((s) => <option key={s} value={s}>{SYSTEM_META[s].label} ({SYSTEM_META[s].short})</option>)}
     </select>
   );
@@ -43,8 +41,8 @@ export function ScaleSection({ mode, calibration, calDraft, mpp, onStart, onSave
 
   if (mode === "calibrate") {
     return (
-      <section className={sectionCls} aria-label="Ustawianie skali" data-testid="plan-scale">
-        <h3 className={h3}>Ustaw skalę</h3>
+      <section className={planSection} aria-label="Ustawianie skali" data-testid="plan-scale">
+        <h3 className={planHeading}>Ustaw skalę</h3>
         <p className="text-sm">
           {calDraft.length === 0 && "Stuknij początek odcinka o znanej długości (np. wymiar ściany na planie)."}
           {calDraft.length === 1 && "Stuknij koniec tego odcinka."}
@@ -54,7 +52,7 @@ export function ScaleSection({ mode, calibration, calDraft, mpp, onStart, onSave
           <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); if (!err && Number.isFinite(value)) onSave(value); }}>
             <label className="block space-y-1 text-sm">
               <span className="font-medium">Długość w metrach</span>
-              <input value={meters} onChange={(e) => setMeters(e.target.value)} inputMode="decimal" autoFocus placeholder="np. 4,20" className={cn(field, "font-mono tabular-nums")} aria-invalid={!!err} />
+              <input value={meters} onChange={(e) => setMeters(e.target.value)} inputMode="decimal" autoFocus placeholder="np. 4,20" className={cn(planField, "font-mono tabular-nums")} aria-invalid={!!err} />
             </label>
             {err && <p role="alert" className="text-xs text-destructive-ink">{err === "short" ? "Odcinek jest za krótki — wybierz dłuższy wymiar (co najmniej 10 px)." : "Wpisz długość większą od zera, np. 4,20."}</p>}
             <Button type="submit" disabled={!Number.isFinite(value) || !!err} className="pressable w-full coarse:h-11">Zapisz skalę</Button>
@@ -65,8 +63,8 @@ export function ScaleSection({ mode, calibration, calDraft, mpp, onStart, onSave
     );
   }
   return (
-    <section className={sectionCls} aria-label="Skala" data-testid="plan-scale">
-      <h3 className={h3}>Skala</h3>
+    <section className={planSection} aria-label="Skala" data-testid="plan-scale">
+      <h3 className={planHeading}>Skala</h3>
       {mpp === null ? (
         <p className="text-sm text-muted-foreground">Bez skali długości są w pikselach — ustaw ją z jednego znanego wymiaru.</p>
       ) : (
@@ -95,8 +93,8 @@ export function DraftSection({ draft, mpp, system, onSystem, snap, onSnap, onUnd
   const n = draft.length / 2;
   const m = measureRoute({ pts: draft, verified: true }, mpp);
   return (
-    <section className={sectionCls} aria-label="Nowa trasa" data-testid="plan-draft-panel">
-      <h3 className={h3}>Nowa trasa</h3>
+    <section className={planSection} aria-label="Nowa trasa" data-testid="plan-draft-panel">
+      <h3 className={planHeading}>Nowa trasa</h3>
       <p className="text-sm">
         {n === 0 ? "Stuknij początek rury na planie, potem kolejne załamania." : <>Punkty: <span className="font-mono tabular-nums">{n}</span>{n >= 2 && <> · <span className="font-mono tabular-nums" data-testid="plan-draft-length">{lengthLabel(m)}</span></>}</>}
       </p>
@@ -157,9 +155,9 @@ export function RouteSection({ route, mpp, onChange, onDelete, suggestions, onFo
   }
 
   return (
-    <section className={sectionCls} aria-label="Zaznaczona trasa" data-testid="plan-route-panel">
+    <section className={planSection} aria-label="Zaznaczona trasa" data-testid="plan-route-panel">
       <div className="flex items-center justify-between gap-2">
-        <h3 className={h3}>Trasa</h3>
+        <h3 className={planHeading}>Trasa</h3>
         <span className="font-mono text-sm tabular-nums" data-testid="plan-route-length">{lengthLabel(m)}</span>
       </div>
       <p className="ui-hint">{route.pts.length / 2} punktów · {Math.round(polylineLength(route.pts))} px. Przeciągnij biały punkt, żeby poprawić przebieg.</p>
@@ -170,7 +168,7 @@ export function RouteSection({ route, mpp, onChange, onDelete, suggestions, onFo
       <label className="block space-y-1 text-sm">
         <span className="font-medium">Średnica (mm)</span>
         <input value={diameter} onChange={(e) => setDiameter(e.target.value)} onBlur={commitDiameter} onKeyDown={(e) => { if (e.key === "Enter") commitDiameter(); }}
-          inputMode="decimal" list="plan-diameters" placeholder="np. 16" className={cn(field, "font-mono tabular-nums")} aria-invalid={badDiameter} />
+          inputMode="decimal" list="plan-diameters" placeholder="np. 16" className={cn(planField, "font-mono tabular-nums")} aria-invalid={badDiameter} />
         <datalist id="plan-diameters">{COMMON_DIAMETERS.map((v) => <option key={v} value={v} />)}</datalist>
         {badDiameter && <span role="alert" className="block text-xs text-destructive-ink">Wpisz średnicę od 6 do 1000 mm.</span>}
       </label>
@@ -189,7 +187,7 @@ export function RouteSection({ route, mpp, onChange, onDelete, suggestions, onFo
       )}
       <label className="block space-y-1 text-sm">
         <span className="font-medium">Opis</span>
-        <input value={label} onChange={(e) => setLabel(e.target.value)} onBlur={commitLabel} onKeyDown={(e) => { if (e.key === "Enter") commitLabel(); }} maxLength={PLAN_LABEL_MAX} placeholder="np. podejście do umywalki" className={field} />
+        <input value={label} onChange={(e) => setLabel(e.target.value)} onBlur={commitLabel} onKeyDown={(e) => { if (e.key === "Enter") commitLabel(); }} maxLength={PLAN_LABEL_MAX} placeholder="np. podejście do umywalki" className={planField} />
       </label>
       <label className="flex items-center gap-2 text-sm">
         <Checkbox checked={route.verified} onCheckedChange={(v) => onChange({ ...route, verified: v === true })} />
@@ -207,8 +205,8 @@ export function RouteSection({ route, mpp, onChange, onDelete, suggestions, onFo
 /** Lista tras analizy: kolor instalacji, średnica, długość; stuknięcie zaznacza trasę na planie. */
 export function RoutesList({ routes, mpp, selectedId, onSelect }: { routes: readonly PipeRoute[]; mpp: number | null; selectedId: string | null; onSelect: (id: string) => void }) {
   return (
-    <section className={sectionCls} aria-label="Trasy" data-testid="plan-routes">
-      <h3 className={h3}>Trasy ({routes.length})</h3>
+    <section className={planSection} aria-label="Trasy" data-testid="plan-routes">
+      <h3 className={planHeading}>Trasy ({routes.length})</h3>
       {routes.length === 0 ? (
         <p className="text-sm text-muted-foreground">Brak tras. Wybierz „Trasa” i stukaj kolejne punkty rury na planie.</p>
       ) : (

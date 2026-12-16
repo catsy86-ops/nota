@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, CircleDot, ClipboardList, Maximize, Minus, MousePointer2, Pencil, Plus, Redo2, RotateCw, Ruler, Spline, Undo2, X } from "lucide-react";
+import { ArrowLeft, CircleDot, ClipboardList, Minus, MousePointer2, Pencil, Plus, Redo2, RotateCw, Ruler, ScanSearch, Spline, Undo2, X } from "lucide-react";
+import { Segmented } from "@/components/ui/segmented";
 import { toast } from "sonner";
 import { usePlanImageUrl } from "./usePlanImageUrl";
 import { checkStoredPlanImage } from "@/lib/plans/imageSniff";
@@ -30,19 +31,20 @@ import type { DetectedText } from "@/lib/plans/model";
 import { DraftSection, RouteSection, RoutesList, ScaleSection, type EditorMode } from "./PlanPanel";
 import { POWLOKA } from "@/lib/storage/names";
 
-const toolBtn = "pressable inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-control px-2.5 text-sm font-medium text-foreground hover:bg-muted outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40 disabled:hover:bg-transparent coarse:h-11 coarse:min-w-11";
-/** Dodatek do `<Button variant="ghost">` na pasku edytora (W4.5); przełączniki trybu zostają na `toolBtn`. */
+/** Dodatek do `<Button variant="ghost">` na pasku edytora (W4.5). */
 const toolAction = "h-10 min-w-10 gap-1.5 px-2.5 text-foreground coarse:h-11 coarse:min-w-11";
 /** Promień trafienia trasy i punktu w pikselach EKRANU (palec ~ 10 mm). */
 const HIT_ROUTE_PX = 14;
 const HIT_HANDLE_PX = 18;
 
-const MODES: { id: EditorMode; label: string; Icon: typeof Ruler }[] = [
-  { id: "select", label: "Zaznacz", Icon: MousePointer2 },
-  { id: "route", label: "Trasa", Icon: Spline },
-  { id: "symbol", label: "Symbol", Icon: CircleDot },
-  { id: "calibrate", label: "Skala", Icon: Ruler },
+/** Narzędzia w przełączniku (plan końcowy P1: wzór „jedna z kilku” zamiast wypełnionych przycisków) i ich klawisze. */
+const MODES: { value: EditorMode; label: string; Icon: typeof Ruler }[] = [
+  { value: "select", label: "Zaznacz", Icon: MousePointer2 },
+  { value: "route", label: "Trasa", Icon: Spline },
+  { value: "symbol", label: "Symbol", Icon: CircleDot },
+  { value: "calibrate", label: "Skala", Icon: Ruler },
 ];
+const MODE_KEYS: Record<string, EditorMode> = { v: "select", r: "route", s: "symbol", k: "calibrate" };
 /** Promień trafienia symbolu (piksele ekranu) — symbol ma pierwszeństwo przed trasą pod nim. */
 const HIT_SYMBOL_PX = 16;
 
@@ -72,6 +74,7 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
   }, []);
   // Wysokość panelu na telefonie: mały (sam pasek sekcji), średni, duży — uchwyt nad panelem przełącza po kolei.
   const [panelSize, setPanelSize] = useState<PanelSize>("m");
+  const panelHandle = usePanelHandle(setPanelSize);
   const [rotateHint, setRotateHint] = useState(() => showRotateHint(project.image.w, project.image.h));
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [draft, setDraft] = useState<number[]>([]);
@@ -242,13 +245,21 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
     return false;
   }, [mode, selectedId, selectedSymbolId, switchMode, addDraftPoint, finishRoute, deleteRoute, deleteSymbol, onTap]);
 
-  // Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y — poza polami tekstowymi (tam działa cofanie przeglądarki).
+  const switchModeRef = useRef(switchMode);
+  useEffect(() => { switchModeRef.current = switchMode; }, [switchMode]);
+  // Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y i litery narzędzi — poza polami tekstowymi (tam działa cofanie przeglądarki).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.closest("input, textarea, select, [contenteditable='true']"))) return;
       const k = e.key.toLowerCase();
+      // Pojedyncze litery wybierają narzędzie: V zaznacz, R trasa, S symbol, K skala (jak w programach CAD).
+      if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+        const m = MODE_KEYS[k];
+        if (m && !e.repeat) { e.preventDefault(); switchModeRef.current(m); }
+        return;
+      }
+      if (e.altKey) return;
       if (k === "z" && !e.shiftKey) { e.preventDefault(); undoPlans(); }
       else if ((k === "z" && e.shiftKey) || k === "y") { e.preventDefault(); redoPlans(); }
     };
@@ -389,7 +400,7 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
               autoFocus defaultValue={project.name} maxLength={PLAN_NAME_MAX} aria-label="Nazwa analizy"
               onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== project.name) renamePlan(pid, v); setRenaming(false); }}
               onKeyDown={(e) => { if (e.key === "Escape") { e.currentTarget.value = project.name; setRenaming(false); } }}
-              className="h-9 w-full rounded-field border border-border bg-background px-2 font-display text-base outline-hidden focus:ring-2 focus:ring-ring"
+              className="h-10 w-full rounded-field border border-border bg-background px-2 font-display text-base outline-hidden focus:ring-2 focus:ring-ring coarse:h-11"
             />
           </form>
         ) : (
@@ -407,23 +418,23 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
         <Button type="button" onClick={() => canvas.current?.zoomBy(0.8)} variant="ghost" className={cn(toolAction, "hidden sm:inline-flex")} aria-label="Oddal"><Minus className="size-4" aria-hidden /></Button>
         <Button type="button" onClick={() => canvas.current?.zoomBy(1.25)} variant="ghost" className={cn(toolAction, "hidden sm:inline-flex")} aria-label="Przybliż"><Plus className="size-4" aria-hidden /></Button>
         <Button type="button" onClick={() => canvas.current?.fit()} variant="ghost" className={toolAction} aria-label="Dopasuj do ekranu" title="Dopasuj do ekranu (0)">
-          <Maximize className="size-4" aria-hidden />
+          <ScanSearch className="size-4" aria-hidden />
         </Button>
       </div>
 
-      <div className="flex items-center gap-1 border-b border-border/60 px-1.5 py-1" role="group" aria-label="Narzędzie">
-        {MODES.map(({ id, label, Icon }) => (
-          <button key={id} type="button" aria-pressed={mode === id} onClick={() => switchMode(id)}
-            className={cn(toolBtn, "flex-1 sm:flex-none", mode === id && "bg-primary text-primary-foreground hover:bg-primary")}>
-            <Icon className="size-4" aria-hidden />{label}
-          </button>
-        ))}
-        <p className="ml-2 hidden min-w-0 flex-1 truncate text-xs text-muted-foreground md:block" aria-live="polite">{hint}</p>
-        <button type="button" aria-pressed={showSummary} onClick={() => { setShowSummary((v) => !v); setHighlight(null); }}
-          className={cn(toolBtn, "ml-auto shrink-0", showSummary && "bg-primary text-primary-foreground hover:bg-primary")}>
-          <ClipboardList className="size-4" aria-hidden /><span className="hidden sm:inline">Zestawienie</span>
-        </button>
+      {/* Narzędzia: przełącznik „jedna z kilku” (W-1) — na 390 px cztery pozycje i „Zestawienie” mieszczą się w jednym
+          wierszu (ikona nad krótką etykietą). Wypełniony kolor zostaje dla głównej akcji panelu. */}
+      <div className="flex items-stretch gap-1.5 border-b border-border/60 px-1.5 py-1.5">
+        <Segmented label="Narzędzie" options={MODES} value={mode} onChange={switchMode} className="min-w-0 flex-1 sm:max-w-md" />
+        <Button type="button" variant="ghost" aria-pressed={showSummary} onClick={() => { setShowSummary((v) => !v); setHighlight(null); }}
+          className={cn("h-auto shrink-0 flex-col gap-1 rounded-field border border-transparent px-2 py-2.5 text-xs font-semibold text-muted-foreground sm:ml-auto",
+            showSummary && "border-primary/40 bg-card text-primary-ink shadow-elevation-1")}>
+          <ClipboardList className="size-4" aria-hidden />Zestawienie
+        </Button>
       </div>
+      <p className="truncate border-b border-border/60 px-3 py-1.5 ui-hint" aria-live="polite" data-testid="plan-hint">
+        {hint}<span className="max-sm:hidden"> · klawisze V R S K</span>
+      </p>
 
       <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="relative min-h-0 flex-1">
@@ -466,14 +477,15 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
           </PlanCanvas>
         </div>
         <aside aria-label="Panel analizy" className={cn("shrink-0 overflow-y-auto border-t border-border/60 sm:max-h-[45%] lg:max-h-none lg:border-l lg:border-t-0", PANEL_HEIGHT[panelSize])}>
-          <button
+          <Button
             type="button"
-            onClick={() => setPanelSize((v) => (v === "s" ? "m" : v === "m" ? "l" : "s"))}
-            className="sticky top-0 z-raised flex h-6 w-full items-center justify-center bg-card sm:hidden"
+            variant="ghost"
+            {...panelHandle}
+            className="sticky top-0 z-raised flex h-11 w-full touch-none items-center justify-center rounded-none bg-card hover:bg-card sm:hidden"
             aria-label={`Wysokość panelu: ${PANEL_LABEL[panelSize]} — zmień`}
           >
             <span aria-hidden className="h-1 w-10 rounded-full bg-muted-foreground/40" />
-          </button>
+          </Button>
           {showSummary ? <MaterialsPanel plan={plan} highlight={highlight?.key ?? null} onHighlight={(key, ids) => setHighlight(key ? { key, ids } : null)} /> : <>
           {mode === "route" && (
             <DraftSection draft={draft} mpp={mpp} system={draftSystem} onSystem={setDraftSystem} snap={snap} onSnap={setSnap}
@@ -517,6 +529,32 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
 }
 
 type PanelSize = "s" | "m" | "l";
+const PANEL_ORDER: PanelSize[] = ["s", "m", "l"];
+
+/**
+ * Uchwyt panelu na telefonie: przeciągnięcie w górę powiększa, w dół zmniejsza (stopień na 40 px), stuknięcie
+ * przełącza po kolei jak dotąd. Klik po przeciągnięciu jest pomijany (`dragged`).
+ */
+function usePanelHandle(setSize: (f: (s: PanelSize) => PanelSize) => void) {
+  const start = useRef<number | null>(null);
+  const dragged = useRef(false);
+  return {
+    onPointerDown: (e: React.PointerEvent) => { start.current = e.clientY; dragged.current = false; },
+    onPointerUp: (e: React.PointerEvent) => {
+      const y0 = start.current;
+      start.current = null;
+      if (y0 === null) return;
+      const steps = Math.trunc((y0 - e.clientY) / 40);
+      if (!steps) return;
+      dragged.current = true;
+      setSize((s) => PANEL_ORDER[Math.max(0, Math.min(2, PANEL_ORDER.indexOf(s) + steps))]);
+    },
+    onClick: () => {
+      if (dragged.current) { dragged.current = false; return; }
+      setSize((v) => (v === "s" ? "m" : v === "m" ? "l" : "s"));
+    },
+  };
+}
 const PANEL_HEIGHT: Record<PanelSize, string> = { s: "max-sm:h-[18%]", m: "max-sm:h-[45%]", l: "max-sm:h-[75%]" };
 const PANEL_LABEL: Record<PanelSize, string> = { s: "mała", m: "średnia", l: "duża" };
 

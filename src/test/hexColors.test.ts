@@ -29,6 +29,7 @@ const KNOWN: Record<string, number> = {
   "src/lib/shifts/color.ts": 3,
   "src/lib/shifts/model.ts": 25,
   "src/lib/shifts/monthImageDraw.ts": 11,
+  "src/components/canvas/canvasImage.ts": 12, // K3: PNG kanwy rysowany poza DOM — stałe kolory jak monthImageDraw
   "src/lib/shifts/testShiftTypes.ts": 3,
   "src/lib/skinGallery.ts": 75, // 2026-12-01: +5 stylów × 5 kolorów miniatury
   "src/lib/skinList.ts": 57, // 2026-12-01: +5 stylów × 4 kolory (pasek, ikona tło i litera, drugi schemat)

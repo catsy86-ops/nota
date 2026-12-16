@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { interpretOcrText, meaningLabel, OCR_SURE } from "@/lib/plans/diameters";
 import type { DetectedText } from "@/lib/plans/model";
 import { cn } from "@/lib/utils";
+import { planSection, planHeading } from "./planUi";
 
 /** Propozycja z OCR — żyje tylko w edytorze; do analizy trafia po „Zatwierdź”. */
 export interface OcrProposal {
@@ -18,8 +19,6 @@ export type OcrRun =
   | { state: "running"; label: string; value: number }
   | { state: "error"; message: string };
 
-const sectionCls = "space-y-2 border-b border-border/60 px-3 py-3 last:border-b-0";
-const h3 = "text-xs font-semibold text-muted-foreground";
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 export function OcrSection({ run, engineCached, proposals, texts, focusId, onFocus, onRun, onCancel, onEdit, onAccept, onReject, onAcceptSure, onRemoveText }: {
@@ -39,8 +38,8 @@ export function OcrSection({ run, engineCached, proposals, texts, focusId, onFoc
 }) {
   const sure = proposals.filter((p) => p.confidence >= OCR_SURE && interpretOcrText(p.text)).length;
   return (
-    <section className={sectionCls} aria-label="Opisy z planu" data-testid="plan-ocr">
-      <h3 className={h3}>Opisy z planu (OCR)</h3>
+    <section className={planSection} aria-label="Opisy z planu" data-testid="plan-ocr">
+      <h3 className={planHeading}>Opisy z planu (OCR)</h3>
       {run.state === "running" ? (
         <div className="space-y-2" role="status" aria-live="polite">
           <p className="flex items-center gap-2 text-sm"><LoaderCircle className="size-4 animate-spin" aria-hidden />{run.label}</p>

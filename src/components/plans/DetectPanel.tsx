@@ -4,6 +4,7 @@ import { lengthLabel, measureRoute } from "@/lib/plans/geometry";
 import type { SystemType } from "@/lib/plans/model";
 import { cn } from "@/lib/utils";
 import { SystemSelect } from "./PlanPanel";
+import { planSection, planHeading } from "./planUi";
 
 /** Propozycja trasy z obrazu — żyje w edytorze; do analizy trafia po „Dodaj” jako trasa do weryfikacji. */
 export interface RouteProposal {
@@ -14,8 +15,6 @@ export interface RouteProposal {
 
 export type DetectRun = { state: "idle" } | { state: "running" } | { state: "error"; message: string };
 
-const sectionCls = "space-y-2 border-b border-border/60 px-3 py-3 last:border-b-0";
-const h3 = "text-xs font-semibold text-muted-foreground";
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 export function DetectSection({ picking, onPick, color, tolerance, onTolerance, system, onSystem, run, proposals, mpp, focusId, onFocus, onDetect, onCancel, onAdd, onReject, onAddAll }: {
@@ -38,8 +37,8 @@ export function DetectSection({ picking, onPick, color, tolerance, onTolerance, 
   onAddAll: () => void;
 }) {
   return (
-    <section className={sectionCls} aria-label="Propozycje tras" data-testid="plan-detect">
-      <h3 className={cn(h3, "flex items-center gap-1.5")}><Sparkles className="size-3.5" aria-hidden />Propozycje tras <span className="rounded-full bg-muted px-1.5 py-0.5 text-2xs normal-case tracking-normal">eksperymentalne</span></h3>
+    <section className={planSection} aria-label="Propozycje tras" data-testid="plan-detect">
+      <h3 className={planHeading}><Sparkles className="size-4" aria-hidden />Propozycje tras <span className="rounded-full bg-muted px-1.5 py-0.5 text-2xs normal-case tracking-normal">eksperymentalne</span></h3>
       <p className="ui-hint">Wskaż pipetą kolor rury — program znajdzie linie w tym kolorze, inne pominie.</p>
       <div className="flex items-center gap-2">
         <Button type="button" variant={picking ? "default" : "outline"} onClick={() => onPick(!picking)} aria-pressed={picking} className="pressable flex-1 coarse:h-11">

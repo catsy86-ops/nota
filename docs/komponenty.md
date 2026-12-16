@@ -24,7 +24,7 @@ Teksty w komponentach (kto mówi, przyciski, liczby i daty): `docs/teksty.md`.
 | Pigułka neutralna (`chip`) | obrys `border` | tło `muted` | pierścień | `pressable` | `aria-pressed`: obrys `primary`, tło `primary/10` | `text-faint` | jak `Button` |
 | Pigułka-podpowiedź (`chip-soft`) | tło `muted`, bez obrysu | tło `primary/10` | pierścień | `pressable` | — | `text-faint` | jak `Button` |
 | Pigułka „dodaj” (`chip-add`) | obrys przerywany, tekst wyciszony | obrys `primary`, tekst pełny | pierścień | `pressable` | — | `text-faint` | jak `Button` |
-| Przełącznik „jedna z kilku” (`ui/tabs.tsx`, `ui/toggle-group.tsx` wariant `segment`, `settings/Segmented.tsx`) | tor `bg-muted/60` (`rounded-card`, `p-1`), pozycja: tekst wyciszony, `border-transparent` | tekst `foreground` | pierścień | `pressable` (segment) | `data-state="active"` / `"on"`: karta `bg-card` + `shadow-elevation-1`, obrys `primary/40`, tekst `primary-ink` `font-semibold` (W-1) | wzór Radix (`data-disabled`) | — |
+| Przełącznik „jedna z kilku” (`ui/tabs.tsx`, `ui/toggle-group.tsx` wariant `segment`, `ui/segmented.tsx`) | tor `bg-muted/60` (`rounded-card`, `p-1`), pozycja: tekst wyciszony, `border-transparent` | tekst `foreground` | pierścień | `pressable` (segment) | `data-state="active"` / `"on"`: karta `bg-card` + `shadow-elevation-1`, obrys `primary/40`, tekst `primary-ink` `font-semibold` (W-1) | wzór Radix (`data-disabled`) | — |
 
 ## Czego jeszcze nie ma
 

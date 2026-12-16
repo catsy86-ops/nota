@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { Segmented } from "./Segmented";
+import { Segmented } from "@/components/ui/segmented";
 
 // WS-2: przełącznik używany w kilku działach — jeden błąd psuje wszystkie.
 const OPTIONS = [

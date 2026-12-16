@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { Section, SettingsGroup, ToggleRow } from "./SettingsShared";
 import { EffectsSettings } from "./EffectsSettings";
-import { Segmented } from "./Segmented";
+import { Segmented } from "@/components/ui/segmented";
 import { SkinPicker } from "./SkinPicker";
 import { AccentPicker } from "./AccentPicker";
 import { CustomThemeControl } from "./CustomThemeControl";

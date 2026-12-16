@@ -143,7 +143,7 @@ test("Plany (faza 3): trasa bez skali w pikselach, kalibracja daje metry, średn
   const editor = page.getByTestId("plan-editor");
 
   // Trasa 100,100 → 1400,100 → 1400,800 = 1300 + 700 = 2000 px.
-  await editor.getByRole("button", { name: "Trasa", exact: true }).click();
+  await editor.getByRole("radio", { name: "Trasa", exact: true }).click();
   await clickImage(page, 100, 100);
   await clickImage(page, 1400, 100);
   await clickImage(page, 1400, 800);
@@ -154,7 +154,7 @@ test("Plany (faza 3): trasa bez skali w pikselach, kalibracja daje metry, średn
   await expect(routeLen).toContainText("bez skali");
 
   // Skala: odcinek 0,0 → 1000,0 to 5 m, więc 2000 px = 10 m.
-  await editor.getByRole("button", { name: "Skala", exact: true }).click();
+  await editor.getByRole("radio", { name: "Skala", exact: true }).click();
   await clickImage(page, 0, 450);
   await clickImage(page, 1000, 450);
   await editor.getByLabel("Długość w metrach").fill("5");
@@ -198,7 +198,7 @@ test("Plany (faza 3): trasa bez skali w pikselach, kalibracja daje metry, średn
 test("Plany (faza 3): trasa z klawiatury — spacja w celowniku, Enter kończy", async ({ page }) => {
   await newPlan(page, "Klawiatura");
   const editor = page.getByTestId("plan-editor");
-  await editor.getByRole("button", { name: "Trasa", exact: true }).click();
+  await editor.getByRole("radio", { name: "Trasa", exact: true }).click();
   const canvas = page.getByTestId("plan-canvas");
   await canvas.focus();
   await page.keyboard.press(" ");
@@ -217,7 +217,7 @@ test.describe("telefon", () => {
     await expect(editor.getByRole("heading", { name: "Łazienka" })).toBeVisible();
     const title = await editor.getByRole("heading", { name: "Łazienka" }).locator("span").first().evaluate((el) => el.scrollWidth <= el.clientWidth);
     expect(title, "nazwa analizy nie jest ucięta").toBe(true);
-    await editor.getByRole("button", { name: "Trasa", exact: true }).tap();
+    await editor.getByRole("radio", { name: "Trasa", exact: true }).tap();
     const canvas = page.getByTestId("plan-canvas");
     const box = (await canvas.boundingBox())!;
     const [s, tx, ty] = await Promise.all(["data-scale", "data-tx", "data-ty"].map(async (a) => Number(await canvas.getAttribute(a))));
@@ -271,7 +271,7 @@ test("Plany (faza 4): OCR odczytuje średnice lokalnie — bez żądań na zewn�
   // Zatwierdzenie opisu z Ø16, potem trasa wzdłuż rury dostaje podpowiedź „Przypisz Ø16”.
   await proposals.getByRole("button", { name: /^Zatwierdź „.*16/ }).click();
   await expect(editor.getByTestId("plan-ocr-texts")).toContainText("16");
-  await editor.getByRole("button", { name: "Trasa", exact: true }).click();
+  await editor.getByRole("radio", { name: "Trasa", exact: true }).click();
   await clickImage(page, 100, 200);
   await clickImage(page, 1200, 200);
   await editor.getByRole("button", { name: "Zakończ trasę" }).click();
@@ -302,14 +302,14 @@ test("Plany (faza 5): pipeta koloru rury → propozycja trasy bez siatki i tekst
 test("Plany (faza 6): symbol ręczny — postawienie, zaznaczenie, zmiana rodzaju, usunięcie; kolano z załamania trasy", async ({ page }) => {
   await newPlan(page, "Symbole");
   const editor = page.getByTestId("plan-editor");
-  await editor.getByRole("button", { name: "Symbol", exact: true }).click();
+  await editor.getByRole("radio", { name: "Symbol", exact: true }).click();
   await editor.getByRole("radio", { name: "Punkt poboru" }).click();
   await clickImage(page, 300, 500);
   const symbols = editor.getByTestId("plan-symbols");
   await expect(symbols).toContainText("Punkt poboru");
   await expect(symbols).toContainText("ręczny");
 
-  await editor.getByRole("button", { name: "Zaznacz", exact: true }).click();
+  await editor.getByRole("radio", { name: "Zaznacz", exact: true }).click();
   await clickImage(page, 302, 498);
   const panel = editor.getByTestId("plan-symbol-panel");
   await expect(panel).toContainText("dodany ręcznie");
@@ -321,7 +321,7 @@ test("Plany (faza 6): symbol ręczny — postawienie, zaznaczenie, zmiana rodzaj
   await expect(symbols).toContainText("Zawór");
 
   // Trasa z jednym załamaniem 90° → jedna propozycja kolana.
-  await editor.getByRole("button", { name: "Trasa", exact: true }).click();
+  await editor.getByRole("radio", { name: "Trasa", exact: true }).click();
   await clickImage(page, 100, 100);
   await clickImage(page, 1400, 100);
   await clickImage(page, 1400, 800);
@@ -345,7 +345,7 @@ test("Plany (faza 7): zestawienie — bez skali w px, po kalibracji metry, pozyc
   });
   await newPlan(page, "Zestawienie");
   const editor = page.getByTestId("plan-editor");
-  await editor.getByRole("button", { name: "Trasa", exact: true }).click();
+  await editor.getByRole("radio", { name: "Trasa", exact: true }).click();
   await clickImage(page, 100, 100);
   await clickImage(page, 1400, 100);
   await clickImage(page, 1400, 800);
@@ -360,7 +360,7 @@ test("Plany (faza 7): zestawienie — bez skali w px, po kalibracji metry, pozyc
   await expect(materials.getByRole("button", { name: "Do braków" })).toBeDisabled();
 
   // Skala 1000 px = 5 m → trasa 2000 px = 10 m w sekcji potwierdzonej.
-  await editor.getByRole("button", { name: "Skala", exact: true }).click();
+  await editor.getByRole("radio", { name: "Skala", exact: true }).click();
   await expect(materials).toHaveCount(0);
   await clickImage(page, 0, 450);
   await clickImage(page, 1000, 450);

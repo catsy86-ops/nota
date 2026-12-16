@@ -5,15 +5,13 @@ import type { FittingProposal } from "@/lib/plans/fittings";
 import { SYMBOL_TYPES, SYSTEM_TYPES, type DetectedSymbol, type SymbolType, type SystemType } from "@/lib/plans/model";
 import { SYMBOL_META, SYSTEM_META } from "@/lib/plans/systems";
 import { cn } from "@/lib/utils";
+import { planSection, planHeading, planField } from "./planUi";
 
-const sectionCls = "space-y-2 border-b border-border/60 px-3 py-3 last:border-b-0";
-const h3 = "text-xs font-semibold text-muted-foreground";
-const field = "h-10 w-full rounded-field border border-border bg-background px-3 text-base text-foreground outline-hidden focus:ring-2 focus:ring-ring coarse:h-11 sm:text-sm";
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 function OptionalSystem({ value, onChange }: { value: SystemType | undefined; onChange: (s: SystemType | undefined) => void }) {
   return (
-    <select value={value ?? ""} onChange={(e) => onChange((e.target.value || undefined) as SystemType | undefined)} className={field}>
+    <select value={value ?? ""} onChange={(e) => onChange((e.target.value || undefined) as SystemType | undefined)} className={planField}>
       <option value="">— bez instalacji —</option>
       {SYSTEM_TYPES.map((s) => <option key={s} value={s}>{SYSTEM_META[s].label} ({SYSTEM_META[s].short})</option>)}
     </select>
@@ -23,8 +21,8 @@ function OptionalSystem({ value, onChange }: { value: SystemType | undefined; on
 /** Narzędzie „Symbol”: jaki symbol postawi stuknięcie. */
 export function SymbolPlaceSection({ type, onType, system, onSystem }: { type: SymbolType; onType: (t: SymbolType) => void; system: SystemType | undefined; onSystem: (s: SystemType | undefined) => void }) {
   return (
-    <section className={sectionCls} aria-label="Nowy symbol" data-testid="plan-symbol-place">
-      <h3 className={h3}>Nowy symbol</h3>
+    <section className={planSection} aria-label="Nowy symbol" data-testid="plan-symbol-place">
+      <h3 className={planHeading}>Nowy symbol</h3>
       <p className="text-sm">Stuknij miejsce na planie, żeby postawić symbol.</p>
       <div role="radiogroup" aria-label="Rodzaj symbolu" className="grid grid-cols-2 gap-1.5">
         {SYMBOL_TYPES.map((t) => (
@@ -46,14 +44,14 @@ export function SymbolPlaceSection({ type, onType, system, onSystem }: { type: S
 /** Zaznaczony symbol: rodzaj, instalacja, zatwierdzenie, pochodzenie, usunięcie. */
 export function SymbolSection({ symbol, onChange, onDelete }: { symbol: DetectedSymbol; onChange: (s: DetectedSymbol) => void; onDelete: () => void }) {
   return (
-    <section className={sectionCls} aria-label="Zaznaczony symbol" data-testid="plan-symbol-panel">
+    <section className={planSection} aria-label="Zaznaczony symbol" data-testid="plan-symbol-panel">
       <div className="flex items-center justify-between gap-2">
-        <h3 className={h3}>Symbol</h3>
+        <h3 className={planHeading}>Symbol</h3>
         <span className="text-xs text-muted-foreground">{symbol.manual ? "dodany ręcznie" : `z ${symbol.confidence !== undefined ? `geometrii · ${pct(symbol.confidence)}` : "rozpoznania"}`}</span>
       </div>
       <label className="block space-y-1 text-sm">
         <span className="font-medium">Rodzaj</span>
-        <select value={symbol.type} onChange={(e) => onChange({ ...symbol, type: e.target.value as SymbolType })} className={field}>
+        <select value={symbol.type} onChange={(e) => onChange({ ...symbol, type: e.target.value as SymbolType })} className={planField}>
           {SYMBOL_TYPES.map((t) => <option key={t} value={t}>{SYMBOL_META[t].label}</option>)}
         </select>
       </label>
@@ -85,8 +83,8 @@ export function FittingsSection({ proposals, symbols, routesCount, selectedId, f
   onSelect: (id: string) => void;
 }) {
   return (
-    <section className={sectionCls} aria-label="Symbole" data-testid="plan-symbols">
-      <h3 className={h3}>Symbole ({symbols.length})</h3>
+    <section className={planSection} aria-label="Symbole" data-testid="plan-symbols">
+      <h3 className={planHeading}>Symbole ({symbols.length})</h3>
       <Button type="button" variant="outline" onClick={onPropose} disabled={routesCount === 0} className="pressable w-full coarse:h-11">Zaproponuj kolana i trójniki z tras</Button>
       {proposals.length > 0 && (
         <div className="space-y-1" data-testid="plan-fitting-proposals">

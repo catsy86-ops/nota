@@ -2,6 +2,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useSta
 import type { PlanPoint } from "@/lib/plans/model";
 import { clampView, fitView, panBy, pinchView, screenToImage, zoomAt, type Viewport } from "@/lib/plans/viewport";
 import { PAPER } from "@/lib/paint/colors";
+import { DelayedSpinner } from "@/components/DelayedSpinner";
 
 /** Ruch krótszy niż tyle pikseli ekranu to stuknięcie, nie przesunięcie. */
 const TAP_SLOP = 8;
@@ -203,6 +204,13 @@ export const PlanCanvas = forwardRef<PlanCanvasHandle, Props>(function PlanCanva
       {badImage && (
         <p role="alert" className="absolute inset-x-4 top-4 rounded-card bg-card/95 p-3 text-sm text-destructive-ink shadow-elevation-1">
           Obraz planu na tym urządzeniu jest uszkodzony albo niezgodny z analizą — nie został otwarty. Trasy i opisy zostają.
+        </p>
+      )}
+      {url === undefined && !badImage && (
+        // Wczytywanie bajtów obrazu: zamiast pustej kartki kółko po 300 ms (plan końcowy P1).
+        <p role="status" className="pointer-events-none absolute inset-0 flex items-center justify-center gap-2 ui-hint" data-testid="plan-loading">
+          <DelayedSpinner active className="size-5" />
+          <span className="sr-only">Wczytuję plan…</span>
         </p>
       )}
       {url === null && !badImage && (

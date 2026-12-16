@@ -19,6 +19,7 @@ interface SegmentedProps<T extends string> {
   disabled?: boolean;
   /** Nazwa grupy dla czytnika ekranu. */
   label: string;
+  className?: string;
 }
 
 /**
@@ -26,7 +27,7 @@ interface SegmentedProps<T extends string> {
  * sprężyną (`layoutId`) zamiast przeskakiwać. Wygląd jak `ToggleGroup` i zakładki (W-1). Ruch transformacją — bez przeliczania
  * układu; przy ograniczonym ruchu MotionConfig (App.tsx) wyłącza animację.
  */
-export function Segmented<T extends string>({ options, value, onChange, disabled, label }: SegmentedProps<T>) {
+export function Segmented<T extends string>({ options, value, onChange, disabled, label, className }: SegmentedProps<T>) {
   const group = useId();
   return (
     <LayoutGroup id={group}>
@@ -36,7 +37,7 @@ export function Segmented<T extends string>({ options, value, onChange, disabled
         value={value}
         onValueChange={(v) => onChange(v as T)}
         disabled={disabled}
-        className={cn("grid gap-1 rounded-card bg-muted/60 p-1", disabled && "opacity-60")}
+        className={cn("grid gap-1 rounded-card bg-muted/60 p-1", disabled && "opacity-60", className)}
         style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
       >
         {options.map(({ value: v, label: l, Icon }) => (

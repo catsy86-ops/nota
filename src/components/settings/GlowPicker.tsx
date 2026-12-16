@@ -1,6 +1,6 @@
 import { CircleOff, Sparkles, Waves, Zap } from "lucide-react";
 import { GLOW_COLORS, GLOW_STRENGTH, setGlowColor, setGlowStrength, useGlowLook, type GlowColorId, type GlowStrength } from "@/lib/glowLook";
-import { Segmented } from "./Segmented";
+import { Segmented } from "@/components/ui/segmented";
 import { Swatches } from "./FrameLookPicker";
 import { cardVariant } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
