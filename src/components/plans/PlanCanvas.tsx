@@ -50,7 +50,7 @@ interface Props {
    * Naciśnięcie na planie: `true` = to uchwyt (np. punkt trasy) — dalszy ruch idzie do `onPressMove`
    * zamiast przesuwać plan, a puszczenie do `onPressEnd`. `scale` pozwala liczyć promień trafienia na ekranie.
    */
-  onPressStart?: (p: PlanPoint, scale: number) => boolean;
+  onPressStart?: (p: PlanPoint, scale: number, pointerType: string) => boolean;
   onPressMove?: (p: PlanPoint) => void;
   onPressEnd?: () => void;
   /** Klawisz na płótnie przed obsługą widoku: `true` = obsłużony. `center` = środek okna w pikselach obrazu (celownik). */
@@ -145,7 +145,7 @@ export const PlanCanvas = forwardRef<PlanCanvasHandle, Props>(function PlanCanva
     pointers.current.set(e.pointerId, p);
     const v = viewRef.current;
     if (pointers.current.size === 1) {
-      const handle = !!(v && onPressStart?.(screenToImage(v, p), v.scale));
+      const handle = !!(v && onPressStart?.(screenToImage(v, p), v.scale, e.pointerType));
       gesture.current = { start: p, moved: false, pinched: false, handle };
       trail.current = [{ t: e.timeStamp, ...p }];
     } else if (gesture.current) {
@@ -254,6 +254,7 @@ export const PlanCanvas = forwardRef<PlanCanvasHandle, Props>(function PlanCanva
       tabIndex={0}
       data-testid="plan-canvas"
       data-scale={view ? view.scale.toFixed(4) : undefined}
+      data-image-w={width}
       data-tx={view ? view.tx.toFixed(2) : undefined}
       data-ty={view ? view.ty.toFixed(2) : undefined}
       className="plan-canvas relative h-full w-full touch-none select-none overflow-hidden bg-muted outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"

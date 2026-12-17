@@ -1,8 +1,8 @@
 import * as Y from "yjs";
 import {
-  cleanCalibration, cleanColors, cleanItem, cleanPrices, cleanProject, cleanRoute, cleanSource, cleanSymbol, cleanText, isPlanId,
-  PLAN_ITEMS_MAX, PLAN_PROJECTS_MAX, PLAN_ROUTES_MAX, PLAN_SYMBOLS_MAX, PLAN_TEXTS_MAX,
-  type AnalysisProject, type DetectedSymbol, type PlanColor, type PlanPrices, type PlanSource, type DetectedText, type MaterialItem, type PipeRoute, type PlanCalibration,
+  cleanCalibration, cleanColors, cleanItem, cleanMark, cleanPrices, cleanProject, cleanRoute, cleanSource, cleanSymbol, cleanText, isPlanId,
+  PLAN_ITEMS_MAX, PLAN_MARKS_MAX, PLAN_PROJECTS_MAX, PLAN_ROUTES_MAX, PLAN_SYMBOLS_MAX, PLAN_TEXTS_MAX,
+  type AnalysisProject, type DetectedSymbol, type PlanColor, type PlanPrices, type PlanSource, type DetectedText, type MaterialItem, type PlanMark, type PipeRoute, type PlanCalibration,
 } from "./model";
 import { PLANS_MAP } from "./planRefs";
 import { mergeStored } from "@/lib/extraFields";
@@ -11,7 +11,7 @@ import { mergeStored } from "@/lib/extraFields";
  * Analizy planów w Y.Doc notatek — synchronizacja i kopia jak reszta danych. Jedna mapa `plans`,
  * każda encja pod własnym kluczem (wzór `yPoints.ts`):
  * `p␁pid` projekt, `c␁pid` kalibracja, `k␁pid` kolory warstw → instalacje, `r␁pid␁id` trasa, `t␁pid␁id` tekst OCR, `s␁pid␁id` symbol,
- * `i␁pid␁id` ręczna pozycja zestawienia, `m␁pid` ceny jednostkowe zestawienia (P1 planu rozwoju) i `x␁pid` źródło wektorowe (PDF,
+ * `i␁pid␁id` ręczna pozycja zestawienia, `a␁pid␁id` znacznik (pomiar, pinezka — P4/P5 planu końcowego), `m␁pid` ceny jednostkowe zestawienia (P1 planu rozwoju) i `x␁pid` źródło wektorowe (PDF,
  * P3 planu końcowego). Starsza wersja klucze `m` i `x` pomija przy odczycie, a przy usuwaniu analizy kasuje razem z resztą
  * (wszystkie klucze z `pid`). Wartość = zwykły obiekt; dwa urządzenia edytujące różne
  * trasy scalają się bez strat, ta sama trasa — ostatni zapis wygrywa. Kalibracja osobno od projektu,
@@ -23,11 +23,11 @@ const PLANS_ORIGIN = "plans";
 const IMPORT_ORIGIN = "plans-import";
 const SEP = "\u0001";
 
-export type EntityKind = "r" | "t" | "s" | "i";
-type EntityOf = { r: PipeRoute; t: DetectedText; s: DetectedSymbol; i: MaterialItem };
+export type EntityKind = "r" | "t" | "s" | "i" | "a";
+type EntityOf = { r: PipeRoute; t: DetectedText; s: DetectedSymbol; i: MaterialItem; a: PlanMark };
 
-const CLEAN: { [K in EntityKind]: (v: unknown) => EntityOf[K] | null } = { r: cleanRoute, t: cleanText, s: cleanSymbol, i: cleanItem };
-const LIMIT: Record<EntityKind, number> = { r: PLAN_ROUTES_MAX, t: PLAN_TEXTS_MAX, s: PLAN_SYMBOLS_MAX, i: PLAN_ITEMS_MAX };
+const CLEAN: { [K in EntityKind]: (v: unknown) => EntityOf[K] | null } = { r: cleanRoute, t: cleanText, s: cleanSymbol, i: cleanItem, a: cleanMark };
+const LIMIT: Record<EntityKind, number> = { r: PLAN_ROUTES_MAX, t: PLAN_TEXTS_MAX, s: PLAN_SYMBOLS_MAX, i: PLAN_ITEMS_MAX, a: PLAN_MARKS_MAX };
 
 export interface PlanData {
   project: AnalysisProject;
@@ -42,6 +42,8 @@ export interface PlanData {
   texts: DetectedText[];
   symbols: DetectedSymbol[];
   items: MaterialItem[];
+  /** Znaczniki (`a␁pid␁id`): zapisane pomiary (P4), pinezki i adnotacje (P5). */
+  marks: PlanMark[];
   /** Ostatnia zmiana czegokolwiek w analizie (projekt albo encja) — do sortowania listy. */
   lastEdit: number;
 }
@@ -62,7 +64,7 @@ const sourceKey = (pid: string) => ["x", pid].join(SEP);
 const TWO_PART = new Set(["p", "c", "k", "m", "x"]);
 const entityKey = (kind: EntityKind, pid: string, id: string) => [kind, pid, id].join(SEP);
 
-const LIST_OF: Record<EntityKind, "routes" | "texts" | "symbols" | "items"> = { r: "routes", t: "texts", s: "symbols", i: "items" };
+const LIST_OF: Record<EntityKind, "routes" | "texts" | "symbols" | "items" | "marks"> = { r: "routes", t: "texts", s: "symbols", i: "items", a: "marks" };
 
 /**
  * D1.1: znane pola wpisów mapy `plans` — nieznane (z nowszej wersji) przechodzą przez zapis (`mergeStored`).
@@ -74,6 +76,7 @@ const ENTITY_KEYS: Record<EntityKind, readonly string[]> = {
   r: ["id", "system", "diameterMm", "pts", "source", "confidence", "verified", "estimate", "label", "at"],
   t: ["id", "raw", "text", "box", "confidence", "verified", "at"],
   s: ["id", "type", "x", "y", "system", "confidence", "manual", "verified", "at"],
+  a: ["id", "type", "pts", "shape", "text", "color", "entryId", "at"],
   i: ["id", "category", "description", "system", "diameterMm", "quantity", "unit", "verified", "at"],
 };
 
@@ -107,7 +110,7 @@ export function createYPlans(doc: Y.Doc) {
       if (!pid || parts.length !== (TWO_PART.has(kind) ? 2 : 3)) continue;
       if (kind === "p") {
         const p = cleanProject(v);
-        if (p && p.id === pid) byId.set(pid, { project: p, calibration: null, colors: [], prices: {}, source: null, routes: [], texts: [], symbols: [], items: [], lastEdit: p.updatedAt });
+        if (p && p.id === pid) byId.set(pid, { project: p, calibration: null, colors: [], prices: {}, source: null, routes: [], texts: [], symbols: [], items: [], marks: [], lastEdit: p.updatedAt });
       } else if (kind === "c") {
         const c = cleanCalibration(v);
         if (c) cals.set(pid, c);
@@ -118,7 +121,7 @@ export function createYPlans(doc: Y.Doc) {
       } else if (kind === "x") {
         const s = cleanSource(v);
         if (s) sources.set(pid, s);
-      } else if ((kind === "r" || kind === "t" || kind === "s" || kind === "i") && id) {
+      } else if ((kind === "r" || kind === "t" || kind === "s" || kind === "i" || kind === "a") && id) {
         entities.push([kind, pid, id, v]);
       }
     }
@@ -265,7 +268,7 @@ export function createYPlans(doc: Y.Doc) {
         else if (kind === "k") { const c = cleanColors(v); if (c.length && !id) map.set(k, c); }
         else if (kind === "m") { const c = cleanPrices(v); if (Object.keys(c).length && !id) map.set(k, c); }
         else if (kind === "x") { const s = cleanSource(v); if (s && !id) map.set(k, s); }
-        else if ((kind === "r" || kind === "t" || kind === "s" || kind === "i") && isPlanId(id)) {
+        else if ((kind === "r" || kind === "t" || kind === "s" || kind === "i" || kind === "a") && isPlanId(id)) {
           const e = CLEAN[kind](v);
           if (e && e.id === id) map.set(k, e);
         }

@@ -1,6 +1,8 @@
 import { memo } from "react";
 import { lengthLabel, measureRoute } from "@/lib/plans/geometry";
-import type { DetectedSymbol, DetectedText, PipeRoute, PlanCalibration, PlanPoint, SymbolType } from "@/lib/plans/model";
+import type { DetectedSymbol, DetectedText, MeasureShape, PipeRoute, PlanCalibration, PlanMark, PlanPoint, SymbolType } from "@/lib/plans/model";
+import { formatMeasure, measure } from "@/lib/plans/measure";
+import type { SnapResult } from "@/lib/plans/snap";
 import { SYSTEM_META } from "@/lib/plans/systems";
 
 /** Grubości i promienie w pikselach EKRANU — dzielone przez skalę, żeby nie rosły z zoomem. */
@@ -68,10 +70,14 @@ interface Props {
   /** Trafienia „Szukaj na planie” (P3) — ramki w kolorze akcentu, wybrane wypełnione. */
   hits?: readonly { id: string; box: readonly [number, number, number, number] }[];
   hitId?: string | null;
+  /** Zapisane znaczniki (P4: pomiary) i szkic pomiaru z celownikiem przyciągania. */
+  marks?: readonly PlanMark[];
+  measureDraft?: { shape: MeasureShape; pts: readonly number[] } | null;
+  aim?: SnapResult | null;
 }
 
 /** Nakładka SVG w układzie oryginału: trasy, szkic, kalibracja, uchwyty zaznaczonej trasy. */
-export const PlanOverlay = memo(function PlanOverlay({ scale, routes, mpp, selectedId, draft, hover, draftSystem, calibration, calDraft, showHandles, texts, proposals, focusId, routeProposals, proposalColor, symbols, selectedSymbolId, fittings, highlightIds, hits, hitId }: Props) {
+export const PlanOverlay = memo(function PlanOverlay({ scale, routes, mpp, selectedId, draft, hover, draftSystem, calibration, calDraft, showHandles, texts, proposals, focusId, routeProposals, proposalColor, symbols, selectedSymbolId, fittings, highlightIds, hits, hitId, marks, measureDraft, aim }: Props) {
   const k = 1 / scale;
   const selected = routes.find((r) => r.id === selectedId) ?? null;
   const draftColor = SYSTEM_META[draftSystem].color;
@@ -149,6 +155,22 @@ export const PlanOverlay = memo(function PlanOverlay({ scale, routes, mpp, selec
         </g>
       )}
 
+      {marks && marks.some((m) => m.type === "measure") && (
+        <g pointerEvents="none" data-testid="plan-measures">
+          {marks.filter((m) => m.type === "measure").map((m) => <MeasureShapeMark key={m.id} shape={m.shape ?? "length"} pts={m.pts} k={k} scale={scale} mpp={mpp} />)}
+        </g>
+      )}
+      {measureDraft && (
+        <g pointerEvents="none" data-testid="plan-measure-draft">
+          <MeasureShapeMark shape={measureDraft.shape} pts={measureDraft.pts} k={k} scale={scale} mpp={mpp} draft />
+          {aim && measureDraft.pts.length >= 2 && (
+            <line x1={measureDraft.pts[measureDraft.pts.length - 2]} y1={measureDraft.pts[measureDraft.pts.length - 1]} x2={aim.x} y2={aim.y}
+              stroke={MEASURE} strokeWidth={1.5 * k} strokeDasharray={`${5 * k} ${4 * k}`} />
+          )}
+          {aim && <AimMark aim={aim} k={k} />}
+        </g>
+      )}
+
       {cal.length > 0 && (
         <g pointerEvents="none" data-testid="plan-calibration">
           {cal.length === 2 && <line x1={cal[0].x} y1={cal[0].y} x2={cal[1].x} y2={cal[1].y} stroke="#111827" strokeWidth={2 * k} strokeDasharray={`${10 * k} ${4 * k}`} />}
@@ -168,6 +190,42 @@ export const PlanOverlay = memo(function PlanOverlay({ scale, routes, mpp, selec
     </g>
   );
 });
+
+/** Kolor pomiarów — akcent motywu (nie hex, `designTokens.test.ts`). */
+const MEASURE = "var(--primary)";
+
+/** Pomiar: linia (pole — zamknięty wielokąt z wypełnieniem), punkty i wynik przy ostatnim punkcie. */
+function MeasureShapeMark({ shape, pts, k, scale, mpp, draft }: { shape: MeasureShape; pts: readonly number[]; k: number; scale: number; mpp: number | null; draft?: boolean }) {
+  if (pts.length < 2) return null;
+  const n = pts.length / 2;
+  const ready = n >= (shape === "area" || shape === "angle" ? 3 : 2);
+  const at = shape === "angle" && n >= 2 ? { x: pts[2], y: pts[3] } : { x: pts[pts.length - 2], y: pts[pts.length - 1] };
+  return (
+    <g data-measure={shape}>
+      {shape === "area" && n >= 3
+        ? <polygon points={points(pts)} fill={MEASURE} fillOpacity={0.12} stroke={MEASURE} strokeWidth={2 * k} strokeDasharray={draft ? `${6 * k} ${3 * k}` : undefined} />
+        : <polyline points={points(pts)} fill="none" stroke={MEASURE} strokeWidth={2 * k} strokeDasharray={draft ? `${6 * k} ${3 * k}` : undefined} strokeLinejoin="round" />}
+      {toPairs(pts).map((p, i) => <circle key={i} cx={p.x} cy={p.y} r={3.5 * k} fill={MEASURE} />)}
+      {ready && <Label at={at} scale={scale} color={MEASURE} text={formatMeasure(shape, measure(shape, pts), mpp)} />}
+    </g>
+  );
+}
+
+/** Celownik przyciągania: kwadrat — koniec, trójkąt — środek, krzyżyk — przecięcie, kółko — na linii, romb — kierunek. */
+function AimMark({ aim, k }: { aim: SnapResult; k: number }) {
+  const r = 7 * k;
+  const common = { fill: "none", stroke: MEASURE, strokeWidth: 2 * k };
+  return (
+    <g transform={`translate(${aim.x} ${aim.y})`} data-aim={aim.kind}>
+      {aim.kind === "end" && <rect x={-r} y={-r} width={2 * r} height={2 * r} {...common} />}
+      {aim.kind === "mid" && <polygon points={`0,${-r} ${r},${r} ${-r},${r}`} {...common} />}
+      {aim.kind === "intersection" && <><line x1={-r} y1={-r} x2={r} y2={r} {...common} /><line x1={-r} y1={r} x2={r} y2={-r} {...common} /></>}
+      {aim.kind === "nearest" && <circle r={r} {...common} />}
+      {aim.kind === "angle" && <polygon points={`0,${-r} ${r},0 0,${r} ${-r},0`} {...common} />}
+      <circle r={1.5 * k} fill={MEASURE} />
+    </g>
+  );
+}
 
 function toPairs(pts: readonly number[]): PlanPoint[] {
   const out: PlanPoint[] = [];

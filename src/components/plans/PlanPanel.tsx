@@ -11,7 +11,7 @@ import type { DiameterSuggestion } from "@/lib/plans/assign";
 import { cn } from "@/lib/utils";
 import { planSection, planHeading, planField } from "./planUi";
 
-export type EditorMode = "select" | "route" | "calibrate" | "symbol";
+export type EditorMode = "select" | "route" | "calibrate" | "symbol" | "measure";
 
 const fmt = (n: number, d = 2) => n.toLocaleString("pl-PL", { maximumFractionDigits: d });
 
@@ -122,7 +122,7 @@ export function DraftSection({ draft, mpp, system, onSystem, snap, onSnap, onUnd
 }
 
 /** Właściwości zaznaczonej trasy: instalacja, średnica, szacunek, zatwierdzenie, opis, usunięcie. */
-export function RouteSection({ route, mpp, onChange, onDelete, suggestions, onFocusText }: {
+export function RouteSection({ route, mpp, onChange, onDelete, suggestions, onFocusText, vertex, onInsertPoint, onDeletePoint }: {
   route: PipeRoute;
   mpp: number | null;
   onChange: (r: PipeRoute) => void;
@@ -130,6 +130,10 @@ export function RouteSection({ route, mpp, onChange, onDelete, suggestions, onFo
   /** Opisy ze średnicą przy tej trasie (`suggestDiameters`) — przypisanie dopiero po „Przypisz”. */
   suggestions: readonly DiameterSuggestion[];
   onFocusText: (id: string | null) => void;
+  /** Wybrany punkt trasy (po stuknięciu albo przeciągnięciu uchwytu) — wstawianie i usuwanie punktów (P4). */
+  vertex?: number | null;
+  onInsertPoint?: () => void;
+  onDeletePoint?: () => void;
 }) {
   const [diameter, setDiameter] = useState(route.diameterMm ? String(route.diameterMm).replace(".", ",") : "");
   const [label, setLabel] = useState(route.label ?? "");
@@ -196,6 +200,15 @@ export function RouteSection({ route, mpp, onChange, onDelete, suggestions, onFo
         <Checkbox checked={!!route.estimate} onCheckedChange={(v) => { const { estimate: _e, ...rest } = route; onChange(v === true ? { ...rest, estimate: true } : rest); }} />
         Długość szacunkowa
       </label>
+      {vertex != null && onInsertPoint && onDeletePoint && (
+        <div className="space-y-1" data-testid="plan-route-vertex">
+          <p className="text-sm">Punkt <span className="font-mono tabular-nums">{vertex + 1}</span> z <span className="font-mono tabular-nums">{route.pts.length / 2}</span></p>
+          <div className="grid grid-cols-2 gap-2">
+            <Button type="button" variant="outline" onClick={onInsertPoint} className="pressable coarse:h-11">Wstaw punkt obok</Button>
+            <Button type="button" variant="outline" onClick={onDeletePoint} disabled={route.pts.length <= 4} className="pressable coarse:h-11">Usuń punkt</Button>
+          </div>
+        </div>
+      )}
       <Button type="button" variant="outline" onClick={onDelete} className="pressable w-full text-destructive-ink coarse:h-11"><Trash className="mr-1.5 size-4" aria-hidden />Usuń trasę</Button>
     </section>
   );

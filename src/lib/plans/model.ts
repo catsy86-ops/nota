@@ -338,3 +338,57 @@ export function cleanColors(raw: unknown): PlanColor[] {
   }
   return out;
 }
+
+/**
+ * Znacznik na planie (plan końcowy P4/P5, klucz `a␁pid␁id`): zapisany pomiar, a od P5 pinezka, chmurka, strzałka
+ * i tekst. Punkty w pikselach oryginału jak trasy. Starsza wersja klucz `a` pomija (nie zna rodzaju encji).
+ */
+export const MARK_TYPES = ["measure", "pin", "cloud", "arrow", "text"] as const;
+export type MarkType = (typeof MARK_TYPES)[number];
+/** Rodzaj pomiaru: odcinek, ścieżka (suma odcinków), pole z obwodem, kąt w środkowym punkcie. */
+export const MEASURE_SHAPES = ["length", "path", "area", "angle"] as const;
+export type MeasureShape = (typeof MEASURE_SHAPES)[number];
+/** Kolor z tokenów motywu (nazwa, nie hex) — P5. */
+export const MARK_COLORS = ["primary", "danger", "warning", "success", "info"] as const;
+export type MarkColor = (typeof MARK_COLORS)[number];
+export const PLAN_MARKS_MAX = 500;
+export const PLAN_MARK_POINTS_MAX = 200;
+export const PLAN_MARK_TEXT_MAX = 200;
+
+export interface PlanMark {
+  id: string;
+  type: MarkType;
+  /** `[x0, y0, x1, y1, …]` w pikselach oryginału. */
+  pts: number[];
+  shape?: MeasureShape;
+  text?: string;
+  color?: MarkColor;
+  /** Pinezka powiązana z wpisem Dziennika (P5) — tylko identyfikator. */
+  entryId?: string;
+  at: number;
+}
+
+const MIN_POINTS: Record<MeasureShape, number> = { length: 2, path: 2, area: 3, angle: 3 };
+
+export function cleanMark(raw: unknown): PlanMark | null {
+  const m = raw as Partial<PlanMark> | null;
+  if (!m || typeof m !== "object" || !isId(m.id) || !MARK_TYPES.includes(m.type as MarkType)) return null;
+  if (!Array.isArray(m.pts) || m.pts.length < 2 || m.pts.length % 2 !== 0 || m.pts.length > PLAN_MARK_POINTS_MAX * 2) return null;
+  const pts: number[] = [];
+  for (const v of m.pts) { const c = coord(v); if (c === null) return null; pts.push(c); }
+  const type = m.type as MarkType;
+  const shape = type === "measure" ? oneOf(MEASURE_SHAPES, m.shape, "length") : undefined;
+  if (shape && pts.length / 2 < MIN_POINTS[shape]) return null;
+  if (shape === "length" || shape === "angle") pts.length = MIN_POINTS[shape] * 2;
+  const text = str(m.text, PLAN_MARK_TEXT_MAX);
+  return {
+    id: m.id,
+    type,
+    pts,
+    ...(shape ? { shape } : {}),
+    ...(text ? { text } : {}),
+    ...(MARK_COLORS.includes(m.color as MarkColor) ? { color: m.color as MarkColor } : {}),
+    ...(typeof m.entryId === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(m.entryId) ? { entryId: m.entryId } : {}),
+    at: num(m.at) ? m.at : 0,
+  };
+}

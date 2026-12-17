@@ -48,12 +48,12 @@ export function SearchSection({ query, onQuery, hits, hitId, onHit, searchable, 
             <ul className="max-h-48 space-y-0.5 overflow-y-auto">
               {hits.map((h) => (
                 <li key={h.id}>
-                  <button type="button" onClick={() => onHit(h)} aria-current={h.id === hitId || undefined}
-                    className={cn("flex min-h-10 w-full items-center gap-2 rounded-field px-2 text-left text-sm hover:bg-muted/60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring coarse:min-h-11",
+                  <Button type="button" variant="ghost" onClick={() => onHit(h)} aria-current={h.id === hitId || undefined}
+                    className={cn("h-auto min-h-10 w-full justify-start gap-2 px-2 text-left text-sm font-normal coarse:min-h-11",
                       h.id === hitId && "bg-primary/10 text-primary-ink")}>
                     <span className="min-w-0 flex-1 truncate">{h.text}</span>
-                    <span className="shrink-0 font-mono text-[11px] text-muted-foreground">{h.from === "pdf" ? "PDF" : "OCR"}</span>
-                  </button>
+                    <span className="shrink-0 font-mono text-2xs text-muted-foreground">{h.from === "pdf" ? "PDF" : "OCR"}</span>
+                  </Button>
                 </li>
               ))}
             </ul>

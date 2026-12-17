@@ -1216,6 +1216,35 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
   - E2E: `e2e/plans-pdf.spec.ts` (propozycja „1:50”, kalibracja ok. 21 m dla A3, szukanie „ø 20”), `e2e/site-docs.spec.ts` („Otwórz w Planach” z karty budowy).
 - **Commit.** `5cb923b0` (2026-12-17).
 
+## Plany — pomiar z przyciąganiem i lupą, edycja punktów (P4 planu końcowego, 2026-12-17)
+
+- **Co robi.**
+  - Narzędzie „Pomiar” (klawisz M): odcinek, ścieżka (suma odcinków), pole z obwodem i kąt. Wynik na żywo w metrach (m, m²) ze skalą, bez skali w pikselach z dopiskiem „bez skali”.
+  - Przyciąganie (domyślnie włączone): do końców, środków i przecięć linii, do najbliższego punktu na linii, a bez trafienia — kierunek co 15° od poprzedniego punktu. Linie to rysunek PDF, trasy i zapisane pomiary. Celownik pokazuje rodzaj trafienia (kwadrat — koniec, trójkąt — środek, krzyżyk — przecięcie, kółko — linia, romb — kierunek).
+  - Na telefonie przytrzymanie palca pokazuje lupę 3× nad palcem; puszczenie po ruchu stawia punkt w celowniku. Jeden palec w tym trybie celuje, dwa przesuwają i przybliżają.
+  - „Zapisz pomiar” tworzy znacznik widoczny na planie z wynikiem; lista „Zapisane pomiary” z usuwaniem (z „Cofnij”).
+  - Edycja trasy: stuknięty albo przeciągnięty punkt zaznaczonej trasy daje „Wstaw punkt obok” (w połowie odcinka) i „Usuń punkt” (trasa zostaje co najmniej dwupunktowa). Zaznaczony symbol da się przeciągnąć.
+- **Gdzie.**
+  - `src/lib/plans/measure.ts` (`pathLength`, `polygonArea` — wzór Gaussa, `angleAt`, `measure`, `formatMeasure`), `src/lib/plans/snap.ts` (`buildSnapIndex` — siatka kubełków, długie odcinki osobno; `snapPoint`, `intersect`, `polylineSegments`), `src/lib/plans/routeEdit.ts` (`insertPoint`, `deletePoint`).
+  - `src/lib/plans/pdf/pdfClient.ts` — `pageSegments`: odcinki z listy operatorów PDF.js 6.x (`constructPath` z buforem `DrawOPS`, macierz z `transform`/`save`/`restore`/formularzy; krzywe jako cięciwy; do 200 000 odcinków). Ładowane razem z tekstem w `usePlanText`.
+  - `src/lib/plans/model.ts` — `PlanMark`, `cleanMark`, `MARK_TYPES` (`measure`, a od P5 `pin`, `cloud`, `arrow`, `text`), `MEASURE_SHAPES`, `MARK_COLORS`, limity; `yPlans.ts` — rodzaj encji `a` (`PlanData.marks`).
+  - `src/components/plans/tools/useMeasureTool.ts`, `MeasurePanel.tsx` (`MeasureSection`), `Magnifier.tsx`, `PlanOverlay.tsx` (`MeasureShapeMark`, `AimMark`), `PlanCanvas.tsx` (`onPressStart` z `pointerType`, `data-image-w`), `PlanPanel.tsx` (`RouteSection`: `vertex`, `onInsertPoint`, `onDeletePoint`), `PlanEditor.tsx`.
+- **Jak działa.**
+  - Promień przyciągania to 14 px ekranu przeliczone przez skalę widoku. Wybór: najpierw rodzaj (koniec, środek, przecięcie, najbliższy), potem odległość. Przecięcia liczone parami tylko wśród najwyżej 60 odcinków w promieniu.
+  - Rysunek PDF ma osobny, stały indeks; trasy i pomiary — drugi, przebudowywany przy zmianie.
+  - Lupa rysuje z bitmapy podkładu w skali widoku × 3; widok i rozmiar okna są zapamiętane przy naciśnięciu (w trakcie celowania plan stoi).
+  - Kolor pomiarów i trafień szukania to akcent motywu (`var(--primary)`), nie hex.
+- **Ograniczenia i pułapki.**
+  - Adapter odcinków jest przypięty do formatu PDF.js 6.x — przy zmianie `PDF_VERSION` sprawdzić `pageSegments`.
+  - Krzywe w PDF przyciągają tylko do końców (cięciwa), nie do łuku.
+  - Lupa pokazuje podkład (kopię roboczą albo oryginał), nie ostre kafle z PDF.
+  - Analiza bez PDF przyciąga tylko do tras i pomiarów.
+  - Zgodność: `docs/dane-wersje.md` (klucz `a␁pid␁id`).
+- **Testy.**
+  - Vitest `src/lib/plans/measure.test.ts`: prostokąt, kąt prosty, pole niezmiennicze przy przesunięciu i obrocie, ścieżka = suma odcinków (fast-check), przyciąganie (kolejność rodzajów, kierunek 15°, wynik w promieniu, symetria przecięcia — fast-check), `cleanMark` (fuzz), wstawianie i usuwanie punktów.
+  - E2E `e2e/plans-pdf.spec.ts`: pole ramki rysunku 1110 × 760 pt w 1:50 (262,48 m² ±0,5 %) z kliknięciami obok narożników, zapis pomiaru, odcinek przyciągnięty do końców rury (8,82 m). Zrzuty `plany-edytor-*` odświeżone (piąte narzędzie).
+- **Commit.** COMMIT_HASH (2026-12-17).
+
 ## Plany — przegląd bezpieczeństwa i zamknięcie działu (faza 8, 2026-11-01)
 
 - **Przegląd `security-reviewer`.** Bez ustaleń krytycznych i bez XSS (teksty z OCR i od innych urządzeń idą do SVG/Reacta jako tekst; `<image href>` tylko z `blob:` magazynu). Obraz planu nie wychodzi poza własny adres. Poprawione:

@@ -5,14 +5,15 @@ import type { PageTextItem } from "@/lib/plans/pdf/pdfClient";
 import { parseScale } from "@/lib/plans/scale";
 
 /**
- * Tekst strony PDF analizy (P3 planu końcowego): do „Szukaj na planie” i propozycji skali „1:50”. PDF otwiera się na
+ * Tekst strony PDF analizy (P3 planu końcowego): do „Szukaj na planie” i propozycji skali „1:50”, oraz odcinki rysunku
+ * do przyciągania pomiarów (P4). PDF otwiera się na
  * chwilę (tekst, potem zamknięcie), a wynik zostaje w pamięci na czas sesji — teksty rysunku nie idą do Yjs.
  * `none` — analiza bez PDF albo pliku nie ma na urządzeniu (PDF ponad 2 MB nie jedzie do innych urządzeń).
  */
 export type PlanText =
   | { state: "none" }
   | { state: "loading" }
-  | { state: "ready"; items: readonly PageTextItem[]; scale: number | null };
+  | { state: "ready"; items: readonly PageTextItem[]; scale: number | null; segments: Float32Array };
 
 const CACHE_MAX = 4;
 const cache = new Map<string, Promise<PlanText>>();
@@ -22,8 +23,11 @@ async function load(source: PlanSource, imageW: number): Promise<PlanText> {
   const opened = await c.openSource(source);
   if (!opened) return { state: "none" };
   try {
-    const items = await c.pageText(opened.page, imageW / source.pageW);
-    return { state: "ready", items, scale: parseScale(items.map((i) => i.str).join(" ")) };
+    const k = imageW / source.pageW;
+    const items = await c.pageText(opened.page, k);
+    // Odcinki rysunku do przyciągania pomiarów (P4); błąd listy operatorów nie zabiera tekstu.
+    const segments = await c.pageSegments(opened.page, k).catch(() => new Float32Array());
+    return { state: "ready", items, scale: parseScale(items.map((i) => i.str).join(" ")), segments };
   } finally {
     c.closePdf(opened.doc);
   }

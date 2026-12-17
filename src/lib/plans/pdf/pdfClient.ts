@@ -250,3 +250,62 @@ export async function pageText(page: PDFPageProxy, k: number): Promise<PageTextI
   }
   return out;
 }
+
+/** Najwięcej odcinków rysunku do przyciągania — gęsty arkusz i tak nie potrzebuje więcej, a pamięć telefonu tak. */
+const SEGMENTS_MAX = 200_000;
+
+/** Kody `DrawOPS` w buforze ścieżki PDF.js 6.x (`moveTo` 0, `lineTo` 1, `curveTo` 2, `quadraticCurveTo` 3, `closePath` 4). */
+const DRAW = { moveTo: 0, lineTo: 1, curveTo: 2, quad: 3, close: 4 } as const;
+type M6 = [number, number, number, number, number, number];
+const mul = (m: M6, n: M6): M6 => [
+  m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3],
+  m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5],
+];
+
+/**
+ * Odcinki rysunku strony do przyciągania (P4) jako `[x1, y1, x2, y2, …]` w pikselach rastra. Jeden adapter przypięty
+ * do formatu listy operatorów PDF.js 6.x (`constructPath`: `[op, [Float32Array ścieżki], minMax]`, współrzędne w układzie
+ * użytkownika, macierz z `transform`/`save`/`restore` i formularzy). Krzywe dają cięciwę (koniec–koniec). Inna wersja
+ * PDF.js = sprawdzić ten adapter (`PDF_VERSION`).
+ */
+export async function pageSegments(page: PDFPageProxy, k: number): Promise<Float32Array> {
+  assertAlive(pageEpoch.get(page));
+  const { OPS } = await engine();
+  const { fnArray, argsArray } = await withTimeout(page.getOperatorList(), RENDER_TIMEOUT_MS, killEngine);
+  const vp = page.getViewport({ scale: k }).transform as M6;
+  const out = new Float32Array(SEGMENTS_MAX * 4);
+  let n = 0;
+  let ctm: M6 = [1, 0, 0, 1, 0, 0];
+  const stack: M6[] = [];
+  const push = (m: M6, x1: number, y1: number, x2: number, y2: number) => {
+    if (n >= SEGMENTS_MAX) return;
+    const t = mul(vp, m);
+    const o = n * 4;
+    out[o] = t[0] * x1 + t[2] * y1 + t[4]; out[o + 1] = t[1] * x1 + t[3] * y1 + t[5];
+    out[o + 2] = t[0] * x2 + t[2] * y2 + t[4]; out[o + 3] = t[1] * x2 + t[3] * y2 + t[5];
+    if (out.subarray(o, o + 4).every(Number.isFinite)) n++;
+  };
+  for (let i = 0; i < fnArray.length && n < SEGMENTS_MAX; i++) {
+    const fn = fnArray[i], args = argsArray[i] as unknown[] | null;
+    if (fn === OPS.save) stack.push(ctm);
+    else if (fn === OPS.restore) ctm = stack.pop() ?? ctm;
+    else if (fn === OPS.transform && args) ctm = mul(ctm, args as M6);
+    else if (fn === OPS.paintFormXObjectBegin && args) { stack.push(ctm); if (Array.isArray(args[0])) ctm = mul(ctm, args[0] as M6); }
+    else if (fn === OPS.paintFormXObjectEnd) ctm = stack.pop() ?? ctm;
+    else if (fn === OPS.constructPath && args) {
+      const data = (args[1] as unknown[] | undefined)?.[0];
+      if (!(data instanceof Float32Array)) continue;
+      let x = 0, y = 0, sx = 0, sy = 0;
+      for (let j = 0; j < data.length;) {
+        const op = data[j++];
+        if (op === DRAW.moveTo) { x = sx = data[j++]; y = sy = data[j++]; }
+        else if (op === DRAW.lineTo) { const nx = data[j++], ny = data[j++]; push(ctm, x, y, nx, ny); x = nx; y = ny; }
+        else if (op === DRAW.curveTo) { j += 4; const nx = data[j++], ny = data[j++]; push(ctm, x, y, nx, ny); x = nx; y = ny; }
+        else if (op === DRAW.quad) { j += 2; const nx = data[j++], ny = data[j++]; push(ctm, x, y, nx, ny); x = nx; y = ny; }
+        else if (op === DRAW.close) { if (x !== sx || y !== sy) push(ctm, x, y, sx, sy); x = sx; y = sy; }
+        else break;
+      }
+    }
+  }
+  return out.slice(0, n * 4);
+}

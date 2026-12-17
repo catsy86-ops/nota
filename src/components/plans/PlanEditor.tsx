@@ -1,12 +1,13 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, CircleDot, ClipboardList, Contrast, Minus, MousePointer2, Pencil, Plus, Redo2, RotateCw, Ruler, ScanSearch, Spline, Undo2, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, CircleDot, ClipboardList, Contrast, DraftingCompass, Minus, MousePointer2, Pencil, Plus, Redo2, RotateCw, Ruler, ScanSearch, Spline, Undo2, X } from "lucide-react";
 import { Segmented } from "@/components/ui/segmented";
 import { usePlanBitmap, usePlanDetail } from "./planBitmap";
 import { PlanBackground } from "./PlanBackground";
 import { metersPerPixel, pickRoute, pickVertex } from "@/lib/plans/geometry";
 import { PLAN_NAME_MAX, type PlanPoint } from "@/lib/plans/model";
+import type { Viewport } from "@/lib/plans/viewport";
 import { clearPlansUndo, redoPlans, renamePlan, savePlanEntity, setPlanCalibration, stopPlansCapture, undoPlans, usePlansUndo } from "@/lib/plans/plansStore";
 import { scaleCalibration } from "@/lib/plans/scale";
 import { searchPlan, type PlanHit } from "@/lib/plans/search";
@@ -34,6 +35,10 @@ import { usePanelHandle, type PanelSize } from "./tools/usePanelHandle";
 import { removeWithUndo } from "./tools/removeWithUndo";
 import { useRouteTool } from "./tools/useRouteTool";
 import { useSymbolTool } from "./tools/useSymbolTool";
+import { useMeasureTool } from "./tools/useMeasureTool";
+import { deletePoint, insertPoint } from "@/lib/plans/routeEdit";
+import { MeasureSection } from "./MeasurePanel";
+import { Magnifier } from "./Magnifier";
 
 /** Dodatek do `<Button variant="ghost">` na pasku edytora (W4.5). */
 const toolAction = "h-10 min-w-10 gap-1.5 px-2.5 text-foreground coarse:h-11 coarse:min-w-11";
@@ -47,8 +52,9 @@ const MODES: { value: EditorMode; label: string; Icon: typeof Ruler }[] = [
   { value: "route", label: "Trasa", Icon: Spline },
   { value: "symbol", label: "Symbol", Icon: CircleDot },
   { value: "calibrate", label: "Skala", Icon: Ruler },
+  { value: "measure", label: "Pomiar", Icon: DraftingCompass },
 ];
-const MODE_KEYS: Record<string, EditorMode> = { v: "select", r: "route", s: "symbol", k: "calibrate" };
+const MODE_KEYS: Record<string, EditorMode> = { v: "select", r: "route", s: "symbol", k: "calibrate", m: "measure" };
 /** Promień trafienia symbolu (piksele ekranu) — symbol ma pierwszeństwo przed trasą pod nim. */
 const HIT_SYMBOL_PX = 16;
 
@@ -86,6 +92,10 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
   const [selectedSymbolId, setSelectedSymbolId] = useState<string | null>(null);
   /** Przeciągany punkt zaznaczonej trasy: punkty na czas ruchu, zapis dopiero po puszczeniu. */
   const [drag, setDrag] = useState<{ index: number; pts: number[] } | null>(null);
+  /** Wybrany punkt zaznaczonej trasy (P4): „Wstaw punkt obok” i „Usuń punkt” w panelu. */
+  const [vertex, setVertex] = useState<{ routeId: string; index: number } | null>(null);
+  /** Przeciągany zaznaczony symbol (P4): pozycja na czas ruchu, zapis po puszczeniu. */
+  const [symDrag, setSymDrag] = useState<PlanPoint | null>(null);
   const [renaming, setRenaming] = useState(false);
   const [focusId, setFocusId] = useState<string | null>(null);
   // Zestawienie (faza 7) zamiast panelu narzędzi; wiersz podświetla swoje trasy i symbole na planie.
@@ -119,6 +129,15 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
   const sym = useSymbolTool(pid);
   const ocr = useOcrTool(project, plan.texts);
   const detect = useDetectTool(project, plan.texts, plan.colors);
+  // Pomiar (P4): przyciąganie do odcinków rysunku PDF, tras i zapisanych pomiarów.
+  const snapLines = useMemo(() => [...routes.map((r) => r.pts), ...plan.marks.map((m) => m.pts)], [routes, plan.marks]);
+  const measure = useMeasureTool(pid, snapLines, planText.state === "ready" ? planText.segments : null);
+  /** Celowanie palcem z lupą: naciśnięcie w trybie Pomiar zamiast przesuwania; puszczenie po ruchu stawia punkt. */
+  const aiming = useRef<{ moved: boolean } | null>(null);
+  /** Lupa: widok i rozmiar okna z chwili naciśnięcia (w trakcie celowania plan stoi). */
+  const [lens, setLens] = useState<{ view: Viewport; size: { w: number; h: number } } | null>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const viewScale = () => canvas.current?.view().scale ?? 1;
 
   // Każda analiza ma własny stos „Cofnij”.
   useEffect(() => { clearPlansUndo(); }, [pid]);
@@ -132,6 +151,18 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
   );
   const selected = routes.find((r) => r.id === selectedId) ?? null;
   const selectedSymbol = plan.symbols.find((s) => s.id === selectedSymbolId) ?? null;
+  const shownSymbols = useMemo(
+    () => (symDrag && selectedSymbolId ? plan.symbols.map((s) => (s.id === selectedSymbolId ? { ...s, x: symDrag.x, y: symDrag.y } : s)) : plan.symbols),
+    [plan.symbols, symDrag, selectedSymbolId],
+  );
+  const vertexIndex = vertex && selected && vertex.routeId === selected.id && vertex.index < selected.pts.length / 2 ? vertex.index : null;
+  const editPoints = (fn: (pts: number[], i: number) => { pts: number[]; index: number }) => {
+    if (!selected || vertexIndex === null) return;
+    const next = fn(selected.pts, vertexIndex);
+    stopPlansCapture();
+    savePlanEntity("r", pid, { ...selected, pts: next.pts, at: selected.at });
+    setVertex({ routeId: selected.id, index: next.index });
+  };
 
   const switchMode = (m: EditorMode) => {
     setMode(m);
@@ -142,6 +173,7 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
     setHighlight(null);
     route.reset();
     cal.reset();
+    measure.reset();
     if (m !== "select") setSelectedId(null);
   };
 
@@ -152,21 +184,35 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
     if (mode === "route") { route.addPoint(p); return; }
     if (mode === "calibrate") { cal.tap(p); return; }
     if (mode === "symbol") { sym.place(p); return; }
+    if (mode === "measure") { aiming.current = null; setLens(null); measure.add(p, viewScale()); return; }
     const scale = canvas.current?.view().scale ?? 1;
     const hit = pickSymbol(plan.symbols, p, HIT_SYMBOL_PX / scale);
     setSelectedSymbolId(hit);
     setSelectedId(hit ? null : pickRoute(routes, p, HIT_ROUTE_PX / scale));
   };
 
-  const onPressStart = useCallback((p: PlanPoint, scale: number) => {
-    if (mode !== "select" || !selected) return false;
+  const onPressStart = (p: PlanPoint, scale: number, pointerType: string) => {
+    if (mode === "measure") {
+      if (pointerType === "mouse") return false;
+      aiming.current = { moved: false };
+      const stage = stageRef.current;
+      if (canvas.current && stage) setLens({ view: canvas.current.view(), size: { w: stage.clientWidth, h: stage.clientHeight } });
+      measure.setAim(measure.resolve(p, scale));
+      return true;
+    }
+    if (mode !== "select") return false;
+    if (selectedSymbol && Math.hypot(selectedSymbol.x - p.x, selectedSymbol.y - p.y) <= HIT_SYMBOL_PX / scale) { setSymDrag({ x: selectedSymbol.x, y: selectedSymbol.y }); return true; }
+    if (!selected) return false;
     const index = pickVertex(selected.pts, p, HIT_HANDLE_PX / scale);
     if (index < 0) return false;
+    setVertex({ routeId: selected.id, index });
     setDrag({ index, pts: selected.pts.slice() });
     return true;
-  }, [mode, selected]);
+  };
 
-  const onPressMove = useCallback((p: PlanPoint) => {
+  const onPressMove = (p: PlanPoint) => {
+    if (aiming.current) { aiming.current.moved = true; measure.setAim(measure.resolve(p, viewScale())); return; }
+    if (symDrag) { setSymDrag({ x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 }); return; }
     setDrag((d) => {
       if (!d) return d;
       const pts = d.pts.slice();
@@ -174,9 +220,24 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
       pts[d.index * 2 + 1] = Math.round(p.y * 10) / 10;
       return { ...d, pts };
     });
-  }, []);
+  };
 
-  const onPressEnd = useCallback(() => {
+  const onPressEnd = () => {
+    if (aiming.current) {
+      // Bez ruchu punkt stawia `onTap` (stuknięcie); po ruchu — tutaj, w miejscu celownika.
+      if (aiming.current.moved && measure.aim) { measure.add(measure.aim, viewScale()); aiming.current = null; }
+      setLens(null);
+      measure.setAim(null);
+      return;
+    }
+    if (symDrag) {
+      if (selectedSymbol && (symDrag.x !== selectedSymbol.x || symDrag.y !== selectedSymbol.y)) {
+        stopPlansCapture();
+        savePlanEntity("s", pid, { ...selectedSymbol, x: symDrag.x, y: symDrag.y });
+      }
+      setSymDrag(null);
+      return;
+    }
     setDrag((d) => {
       if (d && selected) {
         stopPlansCapture();
@@ -184,13 +245,14 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
       }
       return null;
     });
-  }, [selected, pid]);
+  };
 
   const onKeyAction = (key: string, center: PlanPoint) => {
     if (key === "Escape") { if (mode !== "select" || selectedId) { switchMode("select"); setSelectedId(null); return true; } return false; }
     if (mode === "route") return route.onKey(key, center);
     if (mode === "symbol" && key === " ") { sym.place(center); return true; }
     if (mode === "calibrate" && key === " ") { cal.tap(center); return true; }
+    if (mode === "measure") return measure.onKey(key, center, viewScale());
     if (mode === "select" && selectedSymbolId && (key === "Delete" || key === "Backspace")) { sym.remove(selectedSymbolId); return true; }
     if (mode === "select" && selectedId && (key === "Delete" || key === "Backspace")) { deleteRoute(selectedId); return true; }
     return false;
@@ -234,7 +296,7 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
     if (window.matchMedia?.("(min-width: 640px)").matches) sectionRef.current?.scrollIntoView({ block: "start" });
   }, [project.id]);
 
-  const hint = detect.picking ? "Stuknij linię rury, żeby pobrać jej kolor" : mode === "symbol" ? "Stuknij miejsce symbolu" : mode === "route" ? "Stuknij kolejne punkty rury" : mode === "calibrate" ? "Stuknij dwa końce znanego wymiaru" : "Stuknij trasę, żeby ją zaznaczyć";
+  const hint = detect.picking ? "Stuknij linię rury, żeby pobrać jej kolor" : mode === "symbol" ? "Stuknij miejsce symbolu" : mode === "route" ? "Stuknij kolejne punkty rury" : mode === "calibrate" ? "Stuknij dwa końce znanego wymiaru" : mode === "measure" ? "Stuknij punkty pomiaru — przyciągają się do rysunku" : "Stuknij trasę, żeby ją zaznaczyć";
 
   return (
     // Na telefonie `fixed inset-0`: płótno nie dzieli ekranu z główką kartki, paskiem u góry i dolnym paskiem.
@@ -284,11 +346,14 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
         </Button>
       </div>
       <p className="truncate border-b border-border/60 px-3 py-1.5 ui-hint" aria-live="polite" data-testid="plan-hint">
-        {hint}<span className="max-sm:hidden"> · klawisze V R S K</span>
+        {hint}<span className="max-sm:hidden"> · klawisze V R S K M</span>
       </p>
 
       <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="relative min-h-0 flex-1">
+        <div ref={stageRef} className="relative min-h-0 flex-1">
+          {mode === "measure" && lens && measure.aim && base instanceof ImageBitmap && (
+            <Magnifier base={base} imageW={project.image.w} view={lens.view} at={measure.aim} invert={invert} size={lens.size} />
+          )}
           {rotateHint && (
             <p className="absolute inset-x-2 top-2 z-raised flex items-center gap-2 rounded-card border border-border/60 bg-card/95 px-3 py-2 text-xs shadow-elevation-2 sm:hidden" role="status">
               <RotateCw className="size-4 shrink-0 text-primary-ink" aria-hidden />
@@ -309,7 +374,7 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
             width={project.image.w}
             height={project.image.h}
             onTap={onTap}
-            onHover={mode === "route" && route.draft.length >= 2 ? route.setHover : undefined}
+            onHover={mode === "route" && route.draft.length >= 2 ? route.setHover : mode === "measure" ? (p) => measure.setAim(p ? measure.resolve(p, viewScale()) : null) : undefined}
             onPressStart={onPressStart}
             onPressMove={onPressMove}
             onPressEnd={onPressEnd}
@@ -325,8 +390,9 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
                 calibration={mode === "route" ? null : calibration} calDraft={mode === "calibrate" ? cal.points : []} showHandles={mode === "select"}
                 texts={plan.texts} proposals={ocr.proposals} focusId={focusId}
                 routeProposals={detect.proposals} proposalColor={detect.color}
-                symbols={plan.symbols} selectedSymbolId={selectedSymbolId} fittings={sym.fittings} highlightIds={highlight?.ids ?? null}
+                symbols={shownSymbols} selectedSymbolId={selectedSymbolId} fittings={sym.fittings} highlightIds={highlight?.ids ?? null}
                 hits={query.trim() ? hits : undefined} hitId={hitId}
+                marks={plan.marks} measureDraft={mode === "measure" ? { shape: measure.shape, pts: measure.pts } : null} aim={mode === "measure" ? measure.aim : null}
               />
             )}
           </PlanCanvas>
@@ -346,6 +412,11 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
             <DraftSection draft={route.draft} mpp={mpp} system={route.system} onSystem={route.setSystem} snap={route.snap} onSnap={route.setSnap}
               onUndoPoint={route.undoPoint} onFinish={route.finish} onCancel={() => switchMode("select")} />
           )}
+          {mode === "measure" && (
+            <MeasureSection shape={measure.shape} onShape={measure.setShape} points={measure.pts.length / 2} result={measure.result} ready={measure.ready} mpp={mpp}
+              snapOn={measure.snapOn} onSnap={measure.setSnapOn} onUndoPoint={measure.undoPoint} onSave={measure.save} onClear={measure.reset}
+              saved={plan.marks.filter((m) => m.type === "measure")} onRemove={(id) => removeWithUndo("a", pid, id, "Usunięto pomiar")} />
+          )}
           {mode !== "route" && (
             <ScaleSection mode={mode} calibration={calibration} calDraft={cal.points} mpp={mpp}
               onStart={() => switchMode("calibrate")} onSave={cal.save} onCancel={() => switchMode("select")} onClear={cal.clear}
@@ -362,7 +433,8 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
           )}
           {mode === "select" && selected && (
             <RouteSection route={selected} mpp={mpp} onChange={(r) => { stopPlansCapture(); savePlanEntity("r", pid, r); }} onDelete={() => deleteRoute(selected.id)}
-              suggestions={suggestions} onFocusText={setFocusId} />
+              suggestions={suggestions} onFocusText={setFocusId}
+              vertex={vertexIndex} onInsertPoint={() => editPoints(insertPoint)} onDeletePoint={() => editPoints((pts, i) => ({ pts: deletePoint(pts, i), index: Math.max(0, i - 1) }))} />
           )}
           {mode === "select" && (
             <DetectSection picking={detect.picking} onPick={detect.setPicking} color={detect.color} tolerance={detect.tolerance} onTolerance={detect.setTolerance}

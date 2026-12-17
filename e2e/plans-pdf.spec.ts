@@ -69,6 +69,27 @@ test("Plany z PDF: wybór strony, podkład, ostre kafle z wektora, odświeżenie
   await expect(editor.getByTestId("plan-search-hits").locator("rect")).toHaveCount(1);
   await search.getByRole("searchbox", { name: "Szukaj na planie" }).fill("");
 
+  // Pomiar (P4): pole ramki rysunku (1110 × 760 pt) — kliknięcia trochę obok narożników przyciągają się do końców linii PDF.
+  await editor.getByRole("button", { name: "Dopasuj do ekranu" }).click();
+  await editor.getByRole("radio", { name: "Pomiar", exact: true }).click();
+  const measure = editor.getByTestId("plan-measure");
+  await measure.getByRole("radio", { name: "Pole", exact: true }).click();
+  const k = Number(await canvas.getAttribute("data-image-w")) / 1190.55;
+  for (const [x, y] of [[40, 40], [1150, 40], [1150, 800], [40, 800]]) await clickImage(page, x * k + 6, y * k - 5);
+  const area = await measure.getByTestId("plan-measure-result").textContent();
+  // 1110 × 760 pt w skali 1:50 = 262,48 m² (±0,5 %).
+  const m2 = Number(/([\d\s,]+) m²/.exec(area ?? "")![1].replace(/\s/g, "").replace(",", "."));
+  expect(Math.abs(m2 - 262.48) / 262.48).toBeLessThan(0.005);
+  await measure.getByRole("button", { name: "Zapisz pomiar" }).click();
+  await expect(measure.getByTestId("plan-measure-saved").locator("li")).toHaveCount(1);
+  await expect(editor.getByTestId("plan-measures").locator("[data-measure='area']")).toHaveCount(1);
+  // Odcinek przyciąga się do końca linii rury (900, 200)–(900, 700) mimo kliknięcia obok.
+  await measure.getByRole("radio", { name: "Odcinek", exact: true }).click();
+  await clickImage(page, 900 * k + 7, 200 * k + 4);
+  await clickImage(page, 900 * k - 6, 700 * k - 7);
+  await expect(measure.getByTestId("plan-measure-result")).toHaveText(/^8,8[12] m$/);
+  await editor.getByRole("radio", { name: "Zaznacz", exact: true }).click();
+
   // Powiększenie: kafle z wektora (raster podglądu ma tylko kilka pikseli na punkt PDF).
   await canvas.focus();
   for (let i = 0; i < 10; i++) await page.keyboard.press("+");
@@ -96,3 +117,11 @@ test("Plany: uszkodzony PDF — czytelny błąd", async ({ page }) => {
   await dialog.getByTestId("plan-file").setInputFiles({ name: "Zly.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7\nto nie jest pdf\n") });
   await expect(dialog.getByRole("alert")).toContainText(/poprawny PDF|uszkodzony/, { timeout: 30_000 });
 });
+
+/** Klik w punkt obrazu (piksele rastra analizy) — przeliczenie przez widok z atrybutów płótna. */
+async function clickImage(page: Page, x: number, y: number) {
+  const canvas = page.getByTestId("plan-canvas");
+  const box = (await canvas.boundingBox())!;
+  const [s, tx, ty] = await Promise.all(["data-scale", "data-tx", "data-ty"].map(async (a) => Number(await canvas.getAttribute(a))));
+  await page.mouse.click(box.x + tx + x * s, box.y + ty + y * s);
+}
