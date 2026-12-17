@@ -1214,7 +1214,7 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 - **Testy.**
   - Vitest: `src/lib/plans/scale.test.ts` (skala, fuzz, kalibracja, szukanie), `src/lib/plans/pdf/pdfImport.test.ts` (WebView).
   - E2E: `e2e/plans-pdf.spec.ts` (propozycja „1:50”, kalibracja ok. 21 m dla A3, szukanie „ø 20”), `e2e/site-docs.spec.ts` („Otwórz w Planach” z karty budowy).
-- **Commit.** COMMIT_HASH (2026-12-17).
+- **Commit.** `5cb923b0` (2026-12-17).
 
 ## Plany — przegląd bezpieczeństwa i zamknięcie działu (faza 8, 2026-11-01)
 
