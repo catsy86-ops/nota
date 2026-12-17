@@ -703,7 +703,8 @@ Agent `security-reviewer` (przegląd tylko do odczytu, diff 913baaf..HEAD) potwi
 - **Co robi:** w karcie Trening przypomnienie i limit hantli są w zwijanym bloku „Ustawienia treningu” na dole, więc na górze zostają plan i zapis. Przy każdej odżywce jest ołówek „Edytuj”: zmiana nazwy, dawki, pory dnia i godziny przypomnienia w miejscu wiersza.
 - **Gdzie:** `TrainingSection.tsx` (`<details data-testid="training-settings">`), `CwiczeniaView.tsx` (`EditSupplementForm`, `editSupplement`), `src/lib/supplements/store.ts` (`updateSupplement`), `ySupplements.ts` (`replace`).
 - **Jak działa:** edycja zachowuje id, datę dodania i odhaczenia. Gdy zmienia się tylko nazwa lub dawka, notatka-przypomnienie dostaje nowy tytuł. Gdy zmienia się godzina albo przypomnienie jest włączane lub wyłączane, stara notatka idzie do kosza, a nowa powstaje (etykieta `ćwiczenia`, codzienne powtarzanie). Odrzucony zapis sprząta świeżo utworzoną notatkę.
-- **Ograniczenia:** edycji nie da się cofnąć dymkiem „Cofnij”; stara notatka-przypomnienie zostaje w koszu.
+- **Cofnij (B2.11 planu końcowego, 2026-12-17):** po zapisie dymek „Zapisano zmiany odżywki” z „Cofnij” — `editSupplement` zwraca funkcję cofania: przywraca poprzednie pola, wyrzuca nowo założone przypomnienie, a stare przywraca z kosza (albo przywraca jego tytuł). Test: `CwiczeniaView.test.tsx` („B2.11”).
+- **Ograniczenia:** bez „Cofnij” stara notatka-przypomnienie zostaje w koszu.
 - **Testy:** `CwiczeniaView.test.tsx`, `ySupplements.test.ts`.
 
 ## Ćwiczenia — „Wziąłem” zamyka przypomnienie (2.3, 2026-11-12)

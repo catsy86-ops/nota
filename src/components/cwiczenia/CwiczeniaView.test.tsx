@@ -12,6 +12,8 @@ const { notesMock, addSupplementMock, removeSupplementMock, updateSupplementMock
   removeSupplementMock: vi.fn((_id?: unknown) => null),
 }));
 vi.mock("@/hooks/NotesProvider", () => ({ useNotesContext: () => notesMock }));
+const undoToast = vi.fn();
+vi.mock("@/lib/undoToast", () => ({ toastWithUndo: (...a: unknown[]) => undoToast(...a) }));
 vi.mock("@/lib/diet/store", () => ({
   useMeals: () => [],
   useDietGoals: () => ({}),
@@ -167,6 +169,17 @@ describe("CwiczeniaView — odżywki", () => {
       expect(notesMock.addNote).toHaveBeenCalledWith("Kreatyna — 1 łyżka", expect.any(String), "default", ["ćwiczenia"], expect.any(Number));
       expect(notesMock.trashNote).toHaveBeenCalledWith("old-note");
       expect(updateSupplementMock).toHaveBeenCalledWith("s1", expect.objectContaining({ remindAt: "09:15", reminderNoteId: "note-1" }));
+    });
+
+    it("B2.11: „Cofnij” po zmianie godziny przywraca pola, starą notatkę z kosza i wyrzuca nową", () => {
+      openEdit();
+      fireEvent.change(screen.getByLabelText("Godzina przypomnienia"), { target: { value: "09:15" } });
+      fireEvent.click(screen.getByRole("button", { name: "Zapisz zmiany" }));
+      const undo = undoToast.mock.calls.at(-1)![1] as () => void;
+      undo();
+      expect(updateSupplementMock).toHaveBeenLastCalledWith("s1", expect.objectContaining({ remindAt: "07:30", reminderNoteId: "old-note" }));
+      expect(notesMock.restoreFromTrash).toHaveBeenCalledWith("old-note");
+      expect(notesMock.trashNote).toHaveBeenLastCalledWith("note-1");
     });
 
     it("wyłączenie przypomnienia wyrzuca notatkę i czyści pole", () => {

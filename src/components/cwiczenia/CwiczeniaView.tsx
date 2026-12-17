@@ -79,8 +79,12 @@ const reminderTitle = (name: string, dose: string) => (dose.trim() ? `${name.tri
  * tylko nowy tytuł; gdy się zmienia (albo przypomnienie jest włączane/wyłączane), stara notatka idzie do kosza,
  * a nowa powstaje z nową godziną — tak samo jak przy treningu.
  */
-function editSupplement(notes: NotesActions, s: Supplement, input: { name: string; dose: string; when: SupplementWhen; remindAt?: string }): boolean {
-  if (!input.name.trim()) return false;
+/**
+ * Zapis edycji odżywki; zwraca „Cofnij” (B2.11 planu końcowego): przywraca poprzednie pola, wyrzuca nowo założone
+ * przypomnienie i przywraca stare z kosza (albo jego tytuł). `null` — nic nie zapisano.
+ */
+function editSupplement(notes: NotesActions, s: Supplement, input: { name: string; dose: string; when: SupplementWhen; remindAt?: string }): (() => void) | null {
+  if (!input.name.trim()) return null;
   const remindAt = input.remindAt || undefined;
   let reminderNoteId = s.reminderNoteId;
   let created: string | undefined;
@@ -96,10 +100,16 @@ function editSupplement(notes: NotesActions, s: Supplement, input: { name: strin
   const next = updateSupplement(s.id, { ...input, remindAt, reminderNoteId });
   if (!next) {
     if (created) notes.trashNote(created);
-    return false;
+    return null;
   }
-  if (remindAt !== s.remindAt && s.reminderNoteId) notes.trashNote(s.reminderNoteId);
-  return true;
+  const trashedOld = remindAt !== s.remindAt && s.reminderNoteId ? s.reminderNoteId : undefined;
+  if (trashedOld) notes.trashNote(trashedOld);
+  return () => {
+    updateSupplement(s.id, { name: s.name, dose: s.dose, when: s.when, remindAt: s.remindAt, reminderNoteId: s.reminderNoteId });
+    if (created) notes.trashNote(created);
+    if (trashedOld) notes.restoreFromTrash(trashedOld);
+    else if (s.reminderNoteId) notes.updateNote(s.reminderNoteId, { title: reminderTitle(s.name, s.dose) });
+  };
 }
 
 /** Usuwa odżywkę i jej przypomnienie (trafia do kosza, skąd da się je przywrócić). */
@@ -372,7 +382,10 @@ function EditSupplementForm({ supplement: s, notes, onClose }: { supplement: Sup
 
   const save = () => {
     if (!canSave) return;
-    if (editSupplement(notes, s, { name, dose, when, remindAt: remind ? time : undefined })) onClose();
+    const undo = editSupplement(notes, s, { name, dose, when, remindAt: remind ? time : undefined });
+    if (!undo) return;
+    onClose();
+    toastWithUndo("Zapisano zmiany odżywki", undo, { description: name.trim() });
   };
 
   return (
