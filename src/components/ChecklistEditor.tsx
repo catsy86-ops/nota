@@ -180,6 +180,15 @@ export function ChecklistEditor({ items, onChange, readOnly }: ChecklistEditorPr
     if (prev) focusItem(prev.id);
   }
 
+  /** B2.3: lista wielokrotna (zakupy, pakowanie) — wszystkie ukończone wracają do zrobienia, z Cofnij. */
+  function uncheckAll() {
+    const before = items;
+    const n = items.filter((i) => i.checked).length;
+    if (n === 0) return;
+    onChange(items.map((i) => (i.checked ? { ...i, checked: false } : i)));
+    toastWithUndo(`Odznaczono (${n})`, () => onChange(before));
+  }
+
   function clearChecked() {
     const before = items;
     const removed = items.filter((i) => i.checked).length;
@@ -315,10 +324,16 @@ export function ChecklistEditor({ items, onChange, readOnly }: ChecklistEditorPr
               {checked.length} ukończone
             </p>
             {!readOnly && (
-              <Button type="button" variant="ghost" size="sm" onClick={clearChecked}
-                className="h-6 px-1 text-2xs font-normal text-muted-foreground coarse:h-11 coarse:text-xs">
-                Usuń ukończone
-              </Button>
+              <div className="flex items-center gap-1">
+                <Button type="button" variant="ghost" size="sm" onClick={uncheckAll}
+                  className="h-6 px-1 text-2xs font-normal text-muted-foreground coarse:h-11 coarse:text-xs">
+                  Odznacz wszystkie
+                </Button>
+                <Button type="button" variant="ghost" size="sm" onClick={clearChecked}
+                  className="h-6 px-1 text-2xs font-normal text-muted-foreground coarse:h-11 coarse:text-xs">
+                  Usuń ukończone
+                </Button>
+              </div>
             )}
           </div>
           {checked.map((item) => (
