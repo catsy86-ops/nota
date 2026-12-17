@@ -75,6 +75,8 @@ export default tseslint.config(
       // Analizator planów: mapa `plans` (wzór yPoints) i jej test scalania dwóch dokumentów.
       "src/lib/plans/yPlans.ts",
       "src/lib/plans/yPlans.test.ts",
+      // Zbieżność znaczników planu (P5 planu końcowego): dwie repliki mapy `plans`.
+      "src/lib/plans/convergence.marks.prop.test.ts",
       // Zapisane widoki (nowy plan 6.1): mapa `views` (jedna wartość LWW na widok) i test projekcji.
       "src/lib/savedViews.ts",
       "src/lib/savedViews.test.ts",

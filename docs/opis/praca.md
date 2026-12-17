@@ -1245,6 +1245,32 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
   - E2E `e2e/plans-pdf.spec.ts`: pole ramki rysunku 1110 × 760 pt w 1:50 (262,48 m² ±0,5 %) z kliknięciami obok narożników, zapis pomiaru, odcinek przyciągnięty do końców rury (8,82 m). Zrzuty `plany-edytor-*` odświeżone (piąte narzędzie).
 - **Commit.** `4dd1de8a` (2026-12-17).
 
+## Plany — znaczniki, pinezki → Dziennik, eksport (P5 planu końcowego, 2026-12-17)
+
+- **Co robi.**
+  - Narzędzie „Oznacz” (klawisz O): pinezka (jedno stuknięcie), chmurka (dwa narożniki), strzałka (początek i grot) i tekst (miejsce, potem treść). Kolor z pięciu kolorów motywu; pinezka domyślnie czerwona, chmurka żółta.
+  - Stuknięcie w znacznik go zaznacza (w trybie Zaznacz i Oznacz): opis, kolor, „Usuń znacznik” z „Cofnij”.
+  - Pinezka: „Dodaj usterkę” zapisuje wpis `problem` w Dzienniku z wycinkiem planu jako zdjęciem (pinezka obrysowana), przypisany do budowy analizy, i otwiera arkusz wpisu do uzupełnienia. „Połącz z wpisem” wiąże pinezkę z istniejącym wpisem (z budowy analizy). Połączona pinezka ma większe oczko i „Otwórz wpis” / „Odłącz wpis”.
+  - W arkuszu wpisu połączonego z pinezką: „Pokaż na planie” otwiera analizę z zaznaczoną pinezką na środku.
+  - „Pokaż znaczniki” (oko; na telefonie w rogu planu) chowa i pokazuje znaczniki i pomiary.
+  - „Eksport” (tryb Zaznacz): PNG albo PDF całego arkusza w rozdzielczości podkładu, z trasami, symbolami, pomiarami i widocznymi znacznikami. Pobranie, w APK arkusz udostępniania (`downloadBlob`).
+- **Gdzie.**
+  - `src/lib/plans/marks.ts` (`MARK_COLOR_VAR`, `MARK_POINTS`, `defaultMarkColor`, `markDistance`, `pickMark`, `cloudPath`), `src/lib/plans/pinJournal.ts` (`defectFromPin`: wycinek 1024 px przez `decodePlanImage`, `addJournalEntry`), `src/lib/plans/pinIndex.ts` (`pinsForEntry` — indeks odwrotny z mapy `plans` bez modułu Planów, `MARK_PARAM`), `src/lib/plans/planExport.ts` (`planPng`, `planPdf`, `exportName`).
+  - `src/components/plans/tools/useMarkTool.ts`, `MarksPanel.tsx` (`MarkSection`, `MarkEditSection`, wybór koloru), `PlanOverlay.tsx` (`MarkShape`, `showMarks`, `selectedMarkId`, `markDraft`), `PlanEditor.tsx` (tryb `mark`, `MarksToggle`, eksport, `?znacznik=`), `src/components/study/PinsOnPlan.tsx` w `JournalEntrySheet.tsx`.
+- **Jak działa.**
+  - Znaczniki to encje `a␁pid␁id` (model z P4: `type`, `pts`, `text`, `color`, `entryId`). Pinezka trzyma tylko `entryId` — wpis zostaje w Dzienniku, „Pokaż na planie” szuka pinezek po `entryId`.
+  - Kolor w danych to nazwa tokenu (`primary`, `danger`, `warning`, `success`, `info`), w nakładce `var(--primary|--destructive|--warning|--success|--accent)` — idzie za motywem.
+  - Eksport klonuje grupę `plan-overlay` z edytora, zamienia `var(--…)` na wartości z CSS (obraz SVG z pliku nie widzi stylów) i rysuje ją na płótnie nad podkładem. Grubości linii jak w bieżącym widoku.
+  - „Pokaż na planie” przechodzi przez `history.pushState` + `popstate` — arkusz wpisu bywa poza routerem (testy komponentu).
+- **Ograniczenia i pułapki.**
+  - „Dodaj usterkę” przełącza Pracę na Dziennik (tam żyje arkusz wpisu); powrót — „Pokaż na planie”.
+  - Eksport bierze rozdzielczość podkładu (kopia robocza do 4096 px), nie wybór DPI ani ostre kafle z PDF; czcionka napisów w pliku to zapasowa czcionka o stałej szerokości.
+  - Usunięcie wpisu w Dzienniku zostawia `entryId` w pinezce — panel pokazuje wtedy znów „Dodaj usterkę” / „Połącz z wpisem”.
+- **Testy.**
+  - Vitest: `src/lib/plans/convergence.marks.prop.test.ts` (zbieżność znaczników na dwóch urządzeniach, fast-check), `measure.test.ts` (`cleanMark` — fuzz), `imageWriters.test.ts` (nowy zapis obrazu: `pinJournal.ts`).
+  - E2E `e2e/plans.spec.ts` („Plany (P5)”): pinezka → usterka (treść wpisu) → „Pokaż na planie” → zaznaczona pinezka z połączonym wpisem, axe panelu, chmurka, ukrywanie znaczników, PNG z kolorem pinezki (`--destructive`). Zrzuty `plany-edytor-*` odświeżone.
+- **Commit.** COMMIT_HASH (2026-12-17).
+
 ## Plany — przegląd bezpieczeństwa i zamknięcie działu (faza 8, 2026-11-01)
 
 - **Przegląd `security-reviewer`.** Bez ustaleń krytycznych i bez XSS (teksty z OCR i od innych urządzeń idą do SVG/Reacta jako tekst; `<image href>` tylko z `blob:` magazynu). Obraz planu nie wychodzi poza własny adres. Poprawione:

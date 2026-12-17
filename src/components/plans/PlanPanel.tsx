@@ -11,7 +11,7 @@ import type { DiameterSuggestion } from "@/lib/plans/assign";
 import { cn } from "@/lib/utils";
 import { planSection, planHeading, planField } from "./planUi";
 
-export type EditorMode = "select" | "route" | "calibrate" | "symbol" | "measure";
+export type EditorMode = "select" | "route" | "calibrate" | "symbol" | "measure" | "mark";
 
 const fmt = (n: number, d = 2) => n.toLocaleString("pl-PL", { maximumFractionDigits: d });
 

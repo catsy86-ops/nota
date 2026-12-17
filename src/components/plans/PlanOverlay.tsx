@@ -2,6 +2,7 @@ import { memo } from "react";
 import { lengthLabel, measureRoute } from "@/lib/plans/geometry";
 import type { DetectedSymbol, DetectedText, MeasureShape, PipeRoute, PlanCalibration, PlanMark, PlanPoint, SymbolType } from "@/lib/plans/model";
 import { formatMeasure, measure } from "@/lib/plans/measure";
+import { cloudPath, MARK_COLOR_VAR } from "@/lib/plans/marks";
 import type { SnapResult } from "@/lib/plans/snap";
 import { SYSTEM_META } from "@/lib/plans/systems";
 
@@ -74,10 +75,14 @@ interface Props {
   marks?: readonly PlanMark[];
   measureDraft?: { shape: MeasureShape; pts: readonly number[] } | null;
   aim?: SnapResult | null;
+  /** P5: widoczność znaczników, zaznaczony znacznik i punkty stawianego znacznika. */
+  showMarks?: boolean;
+  selectedMarkId?: string | null;
+  markDraft?: { type: PlanMark["type"]; pts: readonly number[] } | null;
 }
 
 /** Nakładka SVG w układzie oryginału: trasy, szkic, kalibracja, uchwyty zaznaczonej trasy. */
-export const PlanOverlay = memo(function PlanOverlay({ scale, routes, mpp, selectedId, draft, hover, draftSystem, calibration, calDraft, showHandles, texts, proposals, focusId, routeProposals, proposalColor, symbols, selectedSymbolId, fittings, highlightIds, hits, hitId, marks, measureDraft, aim }: Props) {
+export const PlanOverlay = memo(function PlanOverlay({ scale, routes, mpp, selectedId, draft, hover, draftSystem, calibration, calDraft, showHandles, texts, proposals, focusId, routeProposals, proposalColor, symbols, selectedSymbolId, fittings, highlightIds, hits, hitId, marks, measureDraft, aim, showMarks = true, selectedMarkId, markDraft }: Props) {
   const k = 1 / scale;
   const selected = routes.find((r) => r.id === selectedId) ?? null;
   const draftColor = SYSTEM_META[draftSystem].color;
@@ -155,9 +160,19 @@ export const PlanOverlay = memo(function PlanOverlay({ scale, routes, mpp, selec
         </g>
       )}
 
-      {marks && marks.some((m) => m.type === "measure") && (
+      {showMarks && marks && marks.some((m) => m.type === "measure") && (
         <g pointerEvents="none" data-testid="plan-measures">
           {marks.filter((m) => m.type === "measure").map((m) => <MeasureShapeMark key={m.id} shape={m.shape ?? "length"} pts={m.pts} k={k} scale={scale} mpp={mpp} />)}
+        </g>
+      )}
+      {showMarks && marks && marks.some((m) => m.type !== "measure") && (
+        <g pointerEvents="none" data-testid="plan-marks">
+          {marks.filter((m) => m.type !== "measure").map((m) => <MarkShape key={m.id} mark={m} k={k} scale={scale} selected={m.id === selectedMarkId} />)}
+        </g>
+      )}
+      {markDraft && markDraft.pts.length >= 2 && (
+        <g pointerEvents="none" data-testid="plan-mark-draft">
+          {toPairs(markDraft.pts).map((p, i) => <circle key={i} cx={p.x} cy={p.y} r={5 * k} fill="none" stroke={MEASURE} strokeWidth={2 * k} strokeDasharray={`${3 * k} ${2 * k}`} />)}
         </g>
       )}
       {measureDraft && (
@@ -209,6 +224,36 @@ function MeasureShapeMark({ shape, pts, k, scale, mpp, draft }: { shape: Measure
       {ready && <Label at={at} scale={scale} color={MEASURE} text={formatMeasure(shape, measure(shape, pts), mpp)} />}
     </g>
   );
+}
+
+/** Znacznik P5: pinezka (kropla z kółkiem), chmurka, strzałka z grotem albo tekst; zaznaczony ma poświatę. */
+function MarkShape({ mark, k, scale, selected }: { mark: PlanMark; k: number; scale: number; selected: boolean }) {
+  const color = `var(${MARK_COLOR_VAR[mark.color ?? "primary"]})`;
+  const [x1, y1, x2 = x1, y2 = y1] = mark.pts;
+  const halo = selected ? { filter: "drop-shadow(0 0 3px var(--ring))" } : undefined;
+  if (mark.type === "pin") {
+    const s = 1.6 * k;
+    return (
+      <g transform={`translate(${x1} ${y1}) scale(${s})`} data-mark="pin" data-mark-color={mark.color ?? "primary"} data-entry={mark.entryId ? "1" : undefined} style={halo}>
+        <path d="M0 0 C-3 -6 -10 -10 -10 -17 A10 10 0 1 1 10 -17 C10 -10 3 -6 0 0 Z" fill={color} stroke="var(--card)" strokeWidth={1.5} />
+        <circle cy={-17} r={mark.entryId ? 4.5 : 3.5} fill="var(--card)" />
+      </g>
+    );
+  }
+  if (mark.type === "cloud") {
+    return <path d={cloudPath(x1, y1, x2, y2, 14 * k)} fill={color} fillOpacity={0.08} stroke={color} strokeWidth={2.5 * k} data-mark="cloud" style={halo} />;
+  }
+  if (mark.type === "arrow") {
+    const a = Math.atan2(y2 - y1, x2 - x1), h = 14 * k;
+    const head = `${x2},${y2} ${x2 - h * Math.cos(a - 0.45)},${y2 - h * Math.sin(a - 0.45)} ${x2 - h * Math.cos(a + 0.45)},${y2 - h * Math.sin(a + 0.45)}`;
+    return (
+      <g data-mark="arrow" style={halo}>
+        <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={color} strokeWidth={3 * k} strokeLinecap="round" />
+        <polygon points={head} fill={color} />
+      </g>
+    );
+  }
+  return <g data-mark="text" style={halo}><Label at={{ x: x1, y: y1 }} scale={scale} color={color} text={mark.text ?? ""} /></g>;
 }
 
 /** Celownik przyciągania: kwadrat — koniec, trójkąt — środek, krzyżyk — przecięcie, kółko — na linii, romb — kierunek. */

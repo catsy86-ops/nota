@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, CircleDot, ClipboardList, Contrast, DraftingCompass, Minus, MousePointer2, Pencil, Plus, Redo2, RotateCw, Ruler, ScanSearch, Spline, Undo2, X } from "lucide-react";
+import { ArrowLeft, CircleDot, ClipboardList, Contrast, Download, DraftingCompass, Eye, EyeOff, MapPin, Minus, MousePointer2, Pencil, Plus, Redo2, RotateCw, Ruler, ScanSearch, Spline, Undo2, X } from "lucide-react";
 import { Segmented } from "@/components/ui/segmented";
 import { usePlanBitmap, usePlanDetail } from "./planBitmap";
 import { PlanBackground } from "./PlanBackground";
@@ -39,6 +39,14 @@ import { useMeasureTool } from "./tools/useMeasureTool";
 import { deletePoint, insertPoint } from "@/lib/plans/routeEdit";
 import { MeasureSection } from "./MeasurePanel";
 import { Magnifier } from "./Magnifier";
+import { useMarkTool } from "./tools/useMarkTool";
+import { MarkEditSection, MarkSection } from "./MarksPanel";
+import { pickMark } from "@/lib/plans/marks";
+import { MARK_PARAM } from "@/lib/plans/pinIndex";
+import { useSiteDirectory, useStudySlice } from "@/lib/study/studyProjection";
+import { openJournalEdit } from "@/lib/study/entrySheet";
+import type { PlanMark } from "@/lib/plans/model";
+import { toast } from "sonner";
 
 /** Dodatek do `<Button variant="ghost">` na pasku edytora (W4.5). */
 const toolAction = "h-10 min-w-10 gap-1.5 px-2.5 text-foreground coarse:h-11 coarse:min-w-11";
@@ -53,8 +61,11 @@ const MODES: { value: EditorMode; label: string; Icon: typeof Ruler }[] = [
   { value: "symbol", label: "Symbol", Icon: CircleDot },
   { value: "calibrate", label: "Skala", Icon: Ruler },
   { value: "measure", label: "Pomiar", Icon: DraftingCompass },
+  { value: "mark", label: "Oznacz", Icon: MapPin },
 ];
-const MODE_KEYS: Record<string, EditorMode> = { v: "select", r: "route", s: "symbol", k: "calibrate", m: "measure" };
+const MODE_KEYS: Record<string, EditorMode> = { v: "select", r: "route", s: "symbol", k: "calibrate", m: "measure", o: "mark" };
+/** Promień trafienia znacznika (piksele ekranu) — znacznik leży nad trasą i symbolem, więc ma pierwszeństwo. */
+const HIT_MARK_PX = 16;
 /** Promień trafienia symbolu (piksele ekranu) — symbol ma pierwszeństwo przed trasą pod nim. */
 const HIT_SYMBOL_PX = 16;
 
@@ -132,6 +143,67 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
   // Pomiar (P4): przyciąganie do odcinków rysunku PDF, tras i zapisanych pomiarów.
   const snapLines = useMemo(() => [...routes.map((r) => r.pts), ...plan.marks.map((m) => m.pts)], [routes, plan.marks]);
   const measure = useMeasureTool(pid, snapLines, planText.state === "ready" ? planText.segments : null);
+  // Znaczniki (P5): narzędzie „Oznacz”, zaznaczony znacznik i widoczność wszystkich znaczników.
+  // Link z wpisu Dziennika („Pokaż na planie”): `?znacznik=<id>` zaznacza znacznik od razu, a pokazuje go, gdy plan jest gotowy.
+  const [markFromUrl] = useState(() => new URLSearchParams(window.location.search).get(MARK_PARAM));
+  const [selectedMarkId, setSelectedMarkId] = useState<string | null>(markFromUrl);
+  const [showMarks, setShowMarks] = useState(true);
+  const markTool = useMarkTool(pid, setSelectedMarkId);
+  const selectedMark = plan.marks.find((m) => m.id === selectedMarkId) ?? null;
+  const siteDir = useSiteDirectory();
+  const journal = useStudySlice((s) => s.journal);
+  const siteEntries = useMemo(
+    () => [...journal].filter((e) => !project.siteId || e.siteId === project.siteId).sort((a, b) => b.at - a.at),
+    [journal, project.siteId],
+  );
+  const linkedEntry = selectedMark?.entryId ? journal.find((e) => e.id === selectedMark.entryId) ?? null : null;
+  const [defectBusy, setDefectBusy] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  /** Eksport arkusza (P5): podkład z nakładką jako PNG albo PDF — pobranie, w APK arkusz udostępniania. */
+  const exportSheet = async (kind: "png" | "pdf") => {
+    if (!(base instanceof ImageBitmap)) return;
+    setExporting(true);
+    try {
+      const [{ planPdf, planPng, exportName }, { downloadBlob }] = await Promise.all([import("@/lib/plans/planExport"), import("@/lib/downloadBlob")]);
+      const input = { base, imageW: project.image.w, imageH: project.image.h, overlay: sectionRef.current?.querySelector<SVGGElement>("[data-testid='plan-overlay']") ?? null };
+      const blob = kind === "png" ? await planPng(input) : await planPdf(input, project.name);
+      downloadBlob(blob, exportName(project.name, kind));
+    } catch {
+      toast.error("Nie udało się wyeksportować planu — za mało pamięci na urządzeniu");
+    } finally {
+      setExporting(false);
+    }
+  };
+  const saveMark = (m: PlanMark) => { stopPlansCapture(); savePlanEntity("a", pid, m); };
+  const addDefect = async (m: PlanMark) => {
+    setDefectBusy(true);
+    try {
+      const { defectFromPin } = await import("@/lib/plans/pinJournal");
+      const siteName = project.siteId ? siteDir.find((s) => s.id === project.siteId)?.name : undefined;
+      const entry = await defectFromPin(project, m, siteName);
+      if (!entry) { toast.error("Nie udało się dodać usterki"); return; }
+      saveMark({ ...m, entryId: entry.id });
+      toast.success("Dodano usterkę do Dziennika — uzupełnij wpis");
+      openJournalEdit(entry);
+    } finally {
+      setDefectBusy(false);
+    }
+  };
+  const shownFromUrl = useRef(false);
+  useEffect(() => {
+    if (shownFromUrl.current || !markFromUrl || status !== "ready") return;
+    const m = plan.marks.find((x) => x.id === markFromUrl);
+    if (!m) return;
+    // Klatka później: płótno dopasowuje widok po pierwszym pomiarze okna.
+    const frame = requestAnimationFrame(() => {
+      shownFromUrl.current = true;
+      const xs = m.pts.filter((_, i) => i % 2 === 0), ys = m.pts.filter((_, i) => i % 2 === 1);
+      const x = Math.min(...xs), y = Math.min(...ys);
+      canvas.current?.show([x - 40, y - 60, Math.max(...xs) - x + 80, Math.max(...ys) - y + 100]);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [status, plan.marks, markFromUrl]);
+
   /** Celowanie palcem z lupą: naciśnięcie w trybie Pomiar zamiast przesuwania; puszczenie po ruchu stawia punkt. */
   const aiming = useRef<{ moved: boolean } | null>(null);
   /** Lupa: widok i rozmiar okna z chwili naciśnięcia (w trakcie celowania plan stoi). */
@@ -174,6 +246,8 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
     route.reset();
     cal.reset();
     measure.reset();
+    markTool.reset();
+    if (m !== "select" && m !== "mark") setSelectedMarkId(null);
     if (m !== "select") setSelectedId(null);
   };
 
@@ -186,6 +260,17 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
     if (mode === "symbol") { sym.place(p); return; }
     if (mode === "measure") { aiming.current = null; setLens(null); measure.add(p, viewScale()); return; }
     const scale = canvas.current?.view().scale ?? 1;
+    if (mode === "mark") {
+      // Stuknięcie w istniejący znacznik go zaznacza; w puste miejsce — stawia nowy.
+      const hitMark = markTool.pending.length === 0 && showMarks ? pickMark(plan.marks.filter((m) => m.type !== "measure"), p, HIT_MARK_PX / scale) : null;
+      if (hitMark) { setSelectedMarkId(hitMark); return; }
+      setSelectedMarkId(null);
+      markTool.tap(p);
+      return;
+    }
+    const hitMark = showMarks ? pickMark(plan.marks, p, HIT_MARK_PX / scale) : null;
+    setSelectedMarkId(hitMark);
+    if (hitMark) { setSelectedSymbolId(null); setSelectedId(null); return; }
     const hit = pickSymbol(plan.symbols, p, HIT_SYMBOL_PX / scale);
     setSelectedSymbolId(hit);
     setSelectedId(hit ? null : pickRoute(routes, p, HIT_ROUTE_PX / scale));
@@ -296,7 +381,7 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
     if (window.matchMedia?.("(min-width: 640px)").matches) sectionRef.current?.scrollIntoView({ block: "start" });
   }, [project.id]);
 
-  const hint = detect.picking ? "Stuknij linię rury, żeby pobrać jej kolor" : mode === "symbol" ? "Stuknij miejsce symbolu" : mode === "route" ? "Stuknij kolejne punkty rury" : mode === "calibrate" ? "Stuknij dwa końce znanego wymiaru" : mode === "measure" ? "Stuknij punkty pomiaru — przyciągają się do rysunku" : "Stuknij trasę, żeby ją zaznaczyć";
+  const hint = detect.picking ? "Stuknij linię rury, żeby pobrać jej kolor" : mode === "symbol" ? "Stuknij miejsce symbolu" : mode === "route" ? "Stuknij kolejne punkty rury" : mode === "calibrate" ? "Stuknij dwa końce znanego wymiaru" : mode === "measure" ? "Stuknij punkty pomiaru — przyciągają się do rysunku" : mode === "mark" ? "Stuknij miejsce znacznika albo istniejący znacznik" : "Stuknij trasę, żeby ją zaznaczyć";
 
   return (
     // Na telefonie `fixed inset-0`: płótno nie dzieli ekranu z główką kartki, paskiem u góry i dolnym paskiem.
@@ -328,6 +413,8 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
         {/* Na telefonie przybliża szczypanie — pasek zostawia miejsce na nazwę analizy. */}
         <Button type="button" onClick={() => canvas.current?.zoomBy(0.8)} variant="ghost" className={cn(toolAction, "hidden sm:inline-flex")} aria-label="Oddal"><Minus className="size-4" aria-hidden /></Button>
         <Button type="button" onClick={() => canvas.current?.zoomBy(1.25)} variant="ghost" className={cn(toolAction, "hidden sm:inline-flex")} aria-label="Przybliż"><Plus className="size-4" aria-hidden /></Button>
+        {/* Na telefonie ten przycisk stoi w rogu planu (obok papieru) — w pasku zabrałby miejsce na nazwę analizy. */}
+        <MarksToggle on={showMarks} onToggle={() => setShowMarks((v) => !v)} variant="ghost" className={cn(toolAction, "hidden sm:inline-flex")} />
         <Button type="button" onClick={() => canvas.current?.fit()} variant="ghost" className={toolAction} aria-label="Dopasuj do ekranu" title="Dopasuj do ekranu (0)">
           <ScanSearch className="size-4" aria-hidden />
         </Button>
@@ -342,11 +429,11 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
         <Button type="button" variant="ghost" aria-pressed={showSummary} onClick={() => { setShowSummary((v) => !v); setHighlight(null); }}
           className={cn("h-auto shrink-0 flex-col gap-1 rounded-field border border-transparent px-2 py-2.5 text-xs font-semibold text-muted-foreground sm:ml-auto",
             showSummary && "border-primary/40 bg-card text-primary-ink shadow-elevation-1")}>
-          <ClipboardList className="size-4" aria-hidden />Zestawienie
+          <ClipboardList className="size-4" aria-hidden /><span className="max-sm:sr-only">Zestawienie</span>
         </Button>
       </div>
       <p className="truncate border-b border-border/60 px-3 py-1.5 ui-hint" aria-live="polite" data-testid="plan-hint">
-        {hint}<span className="max-sm:hidden"> · klawisze V R S K M</span>
+        {hint}<span className="max-sm:hidden"> · klawisze V R S K M O</span>
       </p>
 
       <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_20rem]">
@@ -364,6 +451,7 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
             </p>
           )}
           <InvertButton on={invert} onToggle={toggleInvert} variant="outline" className="absolute bottom-2 right-2 z-raised size-11 bg-card/95 shadow-elevation-1 sm:hidden" />
+          <MarksToggle on={showMarks} onToggle={() => setShowMarks((v) => !v)} variant="outline" className="absolute bottom-2 right-15 z-raised size-11 bg-card/95 shadow-elevation-1 sm:hidden" />
           <PlanCanvas
             ref={canvas}
             status={status}
@@ -393,6 +481,7 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
                 symbols={shownSymbols} selectedSymbolId={selectedSymbolId} fittings={sym.fittings} highlightIds={highlight?.ids ?? null}
                 hits={query.trim() ? hits : undefined} hitId={hitId}
                 marks={plan.marks} measureDraft={mode === "measure" ? { shape: measure.shape, pts: measure.pts } : null} aim={mode === "measure" ? measure.aim : null}
+                showMarks={showMarks} selectedMarkId={selectedMarkId} markDraft={mode === "mark" ? { type: markTool.kind, pts: markTool.pending } : null}
               />
             )}
           </PlanCanvas>
@@ -411,6 +500,15 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
           {mode === "route" && (
             <DraftSection draft={route.draft} mpp={mpp} system={route.system} onSystem={route.setSystem} snap={route.snap} onSnap={route.setSnap}
               onUndoPoint={route.undoPoint} onFinish={route.finish} onCancel={() => switchMode("select")} />
+          )}
+          {mode === "mark" && (
+            <MarkSection kind={markTool.kind} onKind={markTool.setKind} color={markTool.color} onColor={markTool.setColor} pendingPoints={markTool.pending.length / 2}
+              text={markTool.text} onText={markTool.setText} onSaveText={markTool.saveText} onCancel={markTool.reset} />
+          )}
+          {(mode === "select" || mode === "mark") && selectedMark && (
+            <MarkEditSection key={selectedMark.id} mark={selectedMark} entries={siteEntries} linked={linkedEntry} busy={defectBusy}
+              onChange={saveMark} onDelete={() => { removeWithUndo("a", pid, selectedMark.id, "Usunięto znacznik"); setSelectedMarkId(null); }}
+              onDefect={() => void addDefect(selectedMark)} onOpenEntry={openJournalEdit} />
           )}
           {mode === "measure" && (
             <MeasureSection shape={measure.shape} onShape={measure.setShape} points={measure.pts.length / 2} result={measure.result} ready={measure.ready} mpp={mpp}
@@ -453,6 +551,16 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
               onAdd={(f) => sym.addFittings([f])} onReject={sym.rejectFitting} onAddAll={() => sym.addFittings(sym.fittings)} onSelect={(id) => { if (mode !== "select") switchMode("select"); setSelectedId(null); setSelectedSymbolId(id); }} />
           )}
           {mode === "select" && <RoutesList routes={routes} mpp={mpp} selectedId={selectedId} onSelect={setSelectedId} />}
+          {mode === "select" && (
+            <section className="space-y-2 px-3 py-3" aria-label="Eksport planu" data-testid="plan-export">
+              <h3 className="title-card">Eksport</h3>
+              <p className="ui-hint">Cały arkusz z trasami, symbolami, pomiarami i widocznymi znacznikami.</p>
+              <div className="grid grid-cols-2 gap-2">
+                <Button type="button" variant="outline" disabled={exporting || status !== "ready"} onClick={() => void exportSheet("png")} className="pressable gap-1.5 coarse:h-11"><Download className="size-4" aria-hidden />PNG</Button>
+                <Button type="button" variant="outline" disabled={exporting || status !== "ready"} onClick={() => void exportSheet("pdf")} className="pressable gap-1.5 coarse:h-11"><Download className="size-4" aria-hidden />PDF</Button>
+              </div>
+            </section>
+          )}
           </>}
         </aside>
       </div>
@@ -487,6 +595,16 @@ function InvertButton({ on, onToggle, variant, className }: { on: boolean; onTog
     <Button type="button" onClick={onToggle} aria-pressed={on} variant={variant} size={variant === "outline" ? "icon" : undefined}
       className={cn(className, on && "text-primary-ink")} aria-label="Odwróć jasność planu" title="Ciemny / jasny papier">
       <Contrast className="size-4" aria-hidden />
+    </Button>
+  );
+}
+
+/** „Pokaż znaczniki” (P5) — w pasku na komputerze, w rogu planu na telefonie. */
+function MarksToggle({ on, onToggle, variant, className }: { on: boolean; onToggle: () => void; variant: "ghost" | "outline"; className: string }) {
+  return (
+    <Button type="button" onClick={onToggle} aria-pressed={on} variant={variant} size={variant === "outline" ? "icon" : undefined}
+      className={className} aria-label="Pokaż znaczniki" title="Pokaż znaczniki">
+      {on ? <Eye className="size-4" aria-hidden /> : <EyeOff className="size-4" aria-hidden />}
     </Button>
   );
 }

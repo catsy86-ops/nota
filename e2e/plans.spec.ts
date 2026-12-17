@@ -484,3 +484,65 @@ test("Plany (faza 7): zestawienie — bez skali w px, po kalibracji metry, pozyc
   await send.getByRole("button", { name: "Dodaj do braków" }).click();
   await expect(page.getByText(/Dodano do braków „Lipowa 5”: 2 pozycji/)).toBeVisible();
 });
+
+test("Plany (P5): pinezka → usterka w Dzienniku → „Pokaż na planie”, chmurka, ukrywanie i eksport PNG z kolorem znacznika", async ({ page }) => {
+  await newPlan(page, "Usterki");
+  const editor = page.getByTestId("plan-editor");
+  await editor.getByRole("radio", { name: "Oznacz", exact: true }).click();
+  const tool = editor.getByTestId("plan-mark-tool");
+  await expect(tool.getByRole("radio", { name: "Pinezka", exact: true })).toHaveAttribute("aria-checked", "true");
+  await clickImage(page, 800, 450);
+  await expect(editor.getByTestId("plan-marks").locator("[data-mark='pin']")).toHaveCount(1);
+
+  // Zaznaczona pinezka: opis i „Dodaj usterkę” — wpis `problem` otwiera się do uzupełnienia.
+  const edit = editor.getByTestId("plan-mark-edit");
+  await edit.getByLabel("Opis").fill("przeciek przy pionie");
+  await edit.getByLabel("Opis").press("Enter");
+  await edit.getByRole("button", { name: "Dodaj usterkę" }).click();
+  const sheet = page.getByTestId("journal-entry-sheet");
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByRole("textbox").first()).toHaveValue(/Usterka na planie „Usterki”: przeciek przy pionie/);
+
+  // Arkusz wpisu otwiera się na zakładce Dziennik; „Pokaż na planie” wraca do analizy z zaznaczoną pinezką.
+  await sheet.getByTestId("entry-show-on-plan").click();
+  await expect(sheet).toBeHidden();
+  await expect(editor.getByTestId("plan-marks").locator("[data-entry='1']")).toHaveCount(1);
+  await expect(page.getByTestId("plan-mark-edit")).toContainText("Pinezka");
+  await expect(page.getByTestId("plan-pin-journal")).toContainText("Usterka");
+  const axeMarks = await new AxeBuilder({ page }).include("[data-testid='plan-editor'] aside").withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();
+  expect(axeMarks.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);
+
+  // Chmurka z dwóch narożników; „Pokaż znaczniki” chowa wszystkie.
+  await editor.getByRole("button", { name: "Dopasuj do ekranu" }).click();
+  await editor.getByRole("radio", { name: "Oznacz", exact: true }).click();
+  await tool.getByRole("radio", { name: "Chmurka", exact: true }).click();
+  await clickImage(page, 200, 200);
+  await clickImage(page, 500, 400);
+  await expect(editor.getByTestId("plan-marks").locator("[data-mark='cloud']")).toHaveCount(1);
+  await editor.getByRole("button", { name: "Pokaż znaczniki" }).click();
+  await expect(editor.getByTestId("plan-marks")).toHaveCount(0);
+  await editor.getByRole("button", { name: "Pokaż znaczniki" }).click();
+
+  // Eksport PNG: arkusz zawiera kolor pinezki (token --destructive).
+  await editor.getByRole("radio", { name: "Zaznacz", exact: true }).click();
+  const download = page.waitForEvent("download");
+  await editor.getByTestId("plan-export").getByRole("button", { name: "PNG" }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe("Usterki.png");
+  const b64 = (await import("node:fs")).readFileSync((await file.path())!).toString("base64");
+  const found = await page.evaluate(async (data) => {
+    const ctx = document.createElement("canvas").getContext("2d")!;
+    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--destructive").trim();
+    ctx.fillRect(0, 0, 1, 1);
+    const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+    const bmp = await createImageBitmap(new Blob([Uint8Array.from(atob(data), (ch) => ch.charCodeAt(0))], { type: "image/png" }));
+    const c = document.createElement("canvas");
+    c.width = bmp.width; c.height = bmp.height;
+    const x = c.getContext("2d")!;
+    x.drawImage(bmp, 0, 0);
+    const px = x.getImageData(0, 0, c.width, c.height).data;
+    for (let i = 0; i < px.length; i += 4) if (Math.abs(px[i] - r) < 12 && Math.abs(px[i + 1] - g) < 12 && Math.abs(px[i + 2] - b) < 12) return true;
+    return false;
+  }, b64);
+  expect(found).toBe(true);
+});

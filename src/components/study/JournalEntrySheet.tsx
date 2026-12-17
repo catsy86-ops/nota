@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { PinsOnPlan } from "./PinsOnPlan";
 import { TriangleAlert, CircleCheck, NotebookPen, Trash } from "lucide-react";
 import { EntryPhotoSection } from "./entry/EntryPhotoSection";
 import { pastedImageFiles } from "@/lib/clipboardPaste";
@@ -276,6 +277,7 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
           <SheetDescription className="sr-only">
             {isEdit ? "Popraw rodzaj, opis, zdjęcia, temat albo datę wpisu." : "Rodzaj, opis, zdjęcia i temat z materiału. Szkic zostaje po zamknięciu."}
           </SheetDescription>
+          {isEdit && editing && <div className="pt-1"><PinsOnPlan entryId={editing} /></div>}
         </SheetHeader>
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 pb-4">
