@@ -53,6 +53,14 @@ test("lista: Enter dodaje pozycję pod spodem, Tab robi podzadanie, Backspace na
   await page.keyboard.press("Tab");
   await expect(page.locator('input[data-checklist-item]').nth(1).locator("xpath=ancestor::div[contains(@class,'ml-6')]")).toHaveCount(1);
 
+  // B2.3: rodzic z podzadaniem da się zwinąć i rozwinąć.
+  await page.getByRole("button", { name: "Zwiń podzadania: mleko" }).click();
+  await expect(page.locator('input[data-checklist-item]')).toHaveCount(2);
+  await page.getByRole("button", { name: "Rozwiń podzadania: mleko" }).click();
+  await expect(page.locator('input[data-checklist-item]')).toHaveCount(3);
+  await page.locator('input[data-checklist-item]').nth(1).click();
+  await page.keyboard.press("End");
+
   // Pusta pozycja znika po Backspace.
   await page.keyboard.press("Enter");
   await expect(page.locator('input[data-checklist-item]').nth(2)).toBeFocused();

@@ -1001,3 +1001,10 @@ Na wolnym urządzeniu (średnio ponad 1,5 s na fragment) karta mówi to wprost i
 - **Jak działa.** Kolejność przy wklejeniu: pliki ze schowka (zrzut ekranu, PDF — `handleEditPaste`), potem adres na zaznaczenie (Q3.6), potem HTML. Gdy Markdown z HTML jest taki sam jak zwykły tekst ze schowka i nie ma obrazów, zostaje domyślne wklejanie. Obrazy `data:` dostają w tekście znacznik `[[obraz-wklejony-N]]`, który przed wstawieniem jest usuwany, a same obrazy idą przez `imageStore.putDataUrl`.
 - **Ograniczenia.** Obraz nie trafia w miejsce kursora jako `![[…]]` — `![[…]]` osadza dziś tylko notatki; obraz w treści wymaga F-1 (`_zalaczniki/`). Dlatego B2.2 (upuszczony lub wklejony obraz w miejscu kursora) czeka na F-1, a obrazy dalej trafiają do galerii notatki. Notatka prywatna nie przyjmuje obrazów z wklejenia (M-1). Komórki tabeli tracą łamanie wierszy.
 - **Testy.** `src/lib/htmlToMarkdown.test.ts` („B2.1”), `e2e/editor-cm.spec.ts` („B2.1”, oba tryby edytora).
+
+## Notatki — zwijanie podzadań i przeciąganie rodzica z dziećmi (B2.3 planu końcowego, 2026-12-17)
+
+- **Co robi.** Pozycja główna listy z otwartymi podzadaniami ma strzałkę „Zwiń/Rozwiń podzadania” (zwinięta pokazuje ich liczbę). Przeciągnięta pozycja główna jedzie razem ze swoimi otwartymi podzadaniami i ląduje przed blokiem, na który ją upuszczono (w górę) albo za nim (w dół) — nigdy w środku cudzych podzadań. Podzadanie przeciąga się samo, jak dawniej.
+- **Gdzie.** `src/lib/checklistOrder.ts` (`moveOpenItem` → `moveBlock`/`moveSingle`), `src/components/ChecklistEditor.tsx` (stan `collapsed`, `openChildren`, `hiddenIds`); dzieci z `childIds` (`checklistTree.ts`).
+- **Ograniczenia.** Zwinięcie żyje tylko w otwartym edytorze (bez zapisu w notatce, po zamknięciu wraca rozwinięte). Odhaczone podzadania stoją na swoich miejscach w tablicy (przeciąga się tylko otwarta część listy), więc po przeniesieniu rodzica mogą trafić pod inną pozycję w „Ukończonych”. Alt+↑/↓ dalej zamienia pojedyncze pozycje.
+- **Testy.** `src/lib/checklistOrder.test.ts` („B2.3”), `e2e/checklist.spec.ts` (zwiń/rozwiń).

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { localDayKey } from "@/lib/dayDone";
 import { addDaysToKey } from "@/lib/week";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { ENTRY_DAYS_BACK } from "@/lib/entryDay";
 
@@ -13,13 +14,12 @@ export function EntryDayPicker({ label, value, onChange }: { label: string; valu
   const yesterday = addDaysToKey(today, -1);
   const [other, setOther] = useState(false);
   const mode = value === undefined || value === today ? (other ? "other" : "today") : value === yesterday && !other ? "yesterday" : "other";
-  const chip = (on: boolean) => cn("pressable rounded-full border px-3 py-1 text-xs outline-hidden focus-visible:ring-2 focus-visible:ring-ring coarse:min-h-11",
-    on ? "border-primary bg-primary/10 font-medium" : "border-border text-muted-foreground");
+  const chip = (on: boolean) => cn("pressable rounded-full font-normal", on ? "border-primary bg-primary/10 font-medium" : "text-muted-foreground");
   return (
     <div role="group" aria-label={label} className="flex flex-wrap items-center gap-1.5">
-      <button type="button" aria-pressed={mode === "today"} onClick={() => { setOther(false); onChange(undefined); }} className={chip(mode === "today")}>Dziś</button>
-      <button type="button" aria-pressed={mode === "yesterday"} onClick={() => { setOther(false); onChange(yesterday); }} className={chip(mode === "yesterday")}>Wczoraj</button>
-      <button type="button" aria-pressed={mode === "other"} onClick={() => { setOther(true); onChange(value && value !== today ? value : addDaysToKey(today, -2)); }} className={chip(mode === "other")}>Inny dzień</button>
+      <Button type="button" variant="outline" size="chip" aria-pressed={mode === "today"} onClick={() => { setOther(false); onChange(undefined); }} className={chip(mode === "today")}>Dziś</Button>
+      <Button type="button" variant="outline" size="chip" aria-pressed={mode === "yesterday"} onClick={() => { setOther(false); onChange(yesterday); }} className={chip(mode === "yesterday")}>Wczoraj</Button>
+      <Button type="button" variant="outline" size="chip" aria-pressed={mode === "other"} onClick={() => { setOther(true); onChange(value && value !== today ? value : addDaysToKey(today, -2)); }} className={chip(mode === "other")}>Inny dzień</Button>
       {mode === "other" && (
         <input type="date" aria-label={`${label}: data`} value={value ?? today} min={addDaysToKey(today, -ENTRY_DAYS_BACK)} max={today}
           onChange={(e) => { const v = e.target.value; if (/^\d{4}-\d{2}-\d{2}$/.test(v) && v <= today) onChange(v === today ? undefined : v); }}
