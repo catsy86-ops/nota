@@ -9,6 +9,10 @@
       "destination": "/ocr-missing"
     },
     {
+      "source": "/pdf/(.*)",
+      "destination": "/pdf-missing"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
@@ -25,6 +29,15 @@
     },
     {
       "source": "/ocr/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/pdf/(.*)",
       "headers": [
         {
           "key": "Cache-Control",

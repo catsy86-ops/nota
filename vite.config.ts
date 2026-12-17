@@ -42,6 +42,12 @@ function previewSecurityHeaders(): Record<string, string> {
   return out;
 }
 
+/**
+ * Silniki ładowane na żądanie (OCR, Mermaid, PDF.js) leżą pod ścieżką z wersją w cache „immutable” — strona aplikacji
+ * (fallback SPA zamiast brakującego pliku) nie może tam trafić. Workbox wkleja treść funkcji do service workera.
+ */
+const notHtml = { cacheWillUpdate: async ({ response }: { response: Response }) => (response && !(response.headers.get("content-type") ?? "").includes("text/html") ? response : null) };
+
 // https://vitejs.dev/config/
 export default defineConfig(() => ({
   define: {
@@ -113,6 +119,9 @@ export default defineConfig(() => ({
           "**/ocr/**",
           // Mermaid (diagramy w notatkach, plan Notatek 5.5): ~24 MB w public/mermaid/<wersja>/, ładowany przy pierwszym diagramie.
           "**/mermaid/**",
+          // PDF.js (plany z PDF, plan końcowy P3): ~5,5 MB w public/pdf/<wersja>/ i klient `pdfClient` — dopiero przy pierwszym PDF.
+          "**/pdf/**",
+          "**/{pdfClient,pdfImport}-*.js",
           // Rolldown nazywa chunk tesseract.js „src-*” (od tesseract.js/src), a wasm-feature-detect „esm-*”;
           // `bundle.spec` sprawdza po zawartości, że żaden plik OCR nie wszedł do precache pod inną nazwą.
           "**/{ocrClient,src,esm}-*.js",
@@ -138,8 +147,7 @@ export default defineConfig(() => ({
               cacheName: "ocr-engine",
               expiration: { maxEntries: 10 },
               cacheableResponse: { statuses: [200] },
-              // Strona aplikacji (fallback SPA) zamiast pliku silnika nie trafia do cache „immutable”.
-              plugins: [{ cacheWillUpdate: async ({ response }) => (response && !(response.headers.get("content-type") ?? "").includes("text/html") ? response : null) }],
+              plugins: [notHtml],
             },
           },
           // Mermaid: ścieżka z wersją, więc CacheFirst; po pierwszym diagramie (z dowolnym typem) działa offline.
@@ -150,7 +158,18 @@ export default defineConfig(() => ({
               cacheName: "mermaid-engine",
               expiration: { maxEntries: 260 },
               cacheableResponse: { statuses: [200] },
-              plugins: [{ cacheWillUpdate: async ({ response }) => (response && !(response.headers.get("content-type") ?? "").includes("text/html") ? response : null) }],
+              plugins: [notHtml],
+            },
+          },
+          // PDF.js: ścieżka z wersją, więc CacheFirst; po pierwszym PDF plany z PDF działają offline (CMapy i czcionki na żądanie).
+          {
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith("/pdf/"),
+            handler: "CacheFirst",
+            options: {
+              cacheName: "pdf-engine",
+              expiration: { maxEntries: 220 },
+              cacheableResponse: { statuses: [200] },
+              plugins: [notHtml],
             },
           },
           // Czcionki protokołu PDF (`public/fonts/protokol-*.ttf`): poza precache (budżet), ale po pierwszym użyciu działają offline.

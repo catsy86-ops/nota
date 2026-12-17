@@ -25,6 +25,11 @@ export const PLAN_IMAGE_SIDE_MAX = 12_000;
 /** Największa liczba pikseli (40 MP) — dekodowanie większych grozi brakiem pamięci na telefonie. */
 export const PLAN_IMAGE_PIXELS_MAX = 40_000_000;
 export const PLAN_FILE_BYTES_MAX = 20 * 1024 * 1024;
+/** P3 planu końcowego: PDF z FastView — największy plik i liczba stron (bezpieczeństwo plików z zewnątrz). */
+export const PLAN_PDF_BYTES_MAX = 50 * 1024 * 1024;
+export const PLAN_PDF_PAGES_MAX = 300;
+/** Największy bok strony PDF w punktach (limit specyfikacji: 200 cali). */
+const PDF_PAGE_SIDE_MAX = 14_400;
 
 export type PlanStatus = "draft" | "active" | "done";
 const PLAN_STATUSES: readonly PlanStatus[] = ["draft", "active", "done"];
@@ -165,6 +170,35 @@ export function cleanPlanImage(raw: unknown): PlanImage | undefined {
   if (!PLAN_IMAGE_TYPES.includes(i.type as PlanImageType)) return undefined;
   if (!num(i.w) || !num(i.h) || i.w < 1 || i.h < 1 || i.w > PLAN_IMAGE_SIDE_MAX || i.h > PLAN_IMAGE_SIDE_MAX || i.w * i.h > PLAN_IMAGE_PIXELS_MAX) return undefined;
   return { ref: i.ref, type: i.type as PlanImageType, size: num(i.size) && i.size >= 0 ? Math.round(i.size) : 0, w: Math.round(i.w), h: Math.round(i.h) };
+}
+
+/**
+ * Źródło wektorowe analizy (P3 planu końcowego) — osobny klucz `x␁pid`, nie pole projektu: starsza wersja zgubiłaby
+ * obiekt przy zapisie projektu (`pickExtra` przyjmuje tylko proste wartości), a klucza `x` nie zna i go pomija.
+ * Raster `image` (i `work`) to ta strona wyrenderowana w skali `image.w / pageW` — wszystkie współrzędne zostają w jego pikselach.
+ */
+export interface PlanSource {
+  kind: "pdf";
+  /** Bajty pliku w `imageStore` (typ `application/pdf`). */
+  ref: string;
+  size: number;
+  /** Strona (od 1) i liczba stron pliku. */
+  page: number;
+  pages: number;
+  /** Rozmiar strony w punktach PDF, po obrocie strony. */
+  pageW: number;
+  pageH: number;
+}
+
+const int = (v: unknown, min: number, max: number): v is number => num(v) && Number.isInteger(v) && v >= min && v <= max;
+
+export function cleanSource(raw: unknown): PlanSource | null {
+  const s = raw as Partial<PlanSource> | null;
+  if (!s || typeof s !== "object" || s.kind !== "pdf" || typeof s.ref !== "string" || !isImageRef(s.ref)) return null;
+  if (!int(s.pages, 1, PLAN_PDF_PAGES_MAX) || !int(s.page, 1, s.pages)) return null;
+  if (!num(s.pageW) || !num(s.pageH) || s.pageW < 1 || s.pageH < 1 || s.pageW > PDF_PAGE_SIDE_MAX || s.pageH > PDF_PAGE_SIDE_MAX) return null;
+  const size = num(s.size) && s.size >= 0 && s.size <= PLAN_PDF_BYTES_MAX ? Math.round(s.size) : 0;
+  return { kind: "pdf", ref: s.ref, size, page: s.page, pages: s.pages, pageW: s.pageW, pageH: s.pageH };
 }
 
 export function cleanProject(raw: unknown): AnalysisProject | null {

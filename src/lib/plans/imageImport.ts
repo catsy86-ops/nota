@@ -1,7 +1,8 @@
 import { imageStore } from "@/lib/imageStore";
 import { fitWithin } from "@/lib/imagePrepare";
-import type { PlanImage } from "./model";
-import { checkPlanFile, IMPORT_ERROR_TEXT, type ImportError } from "./imageSniff";
+import { PLAN_PDF_BYTES_MAX, PLAN_PDF_PAGES_MAX, type PlanImage } from "./model";
+import { sniffVector, VECTOR_HEAD_BYTES, type VectorKind } from "./vectorSniff";
+import { checkPlanFile, IMPORT_ERROR_TEXT, sniffImage, type ImportError } from "./imageSniff";
 import { PLAN_SYNC_MAX_BYTES } from "./planRefs";
 import { PAPER } from "@/lib/paint/colors";
 
@@ -25,11 +26,32 @@ export interface ImportedPlan {
   previewUrl: string;
 }
 
+/** Kod błędu importu: obraz (`imageSniff`), zapis, rysunek, którego nie otwieramy (DWG, DXF), i PDF (P3 planu końcowego). */
+export type PlanImportCode = ImportError | "decode" | "storage" | Exclude<VectorKind, "pdf">
+  | "pdf-size" | "pdf-pages" | "pdf-password" | "pdf-invalid" | "pdf-engine" | "pdf-timeout" | "pdf-render";
+
+const PDF_EXPORT_HINT = "wyeksportuj z DWG FastView tylko potrzebne arkusze";
+
+/** Jeden tekst na kod — dialog pokazuje `message` tylko tego błędu (nigdy surowego błędu przeglądarki, np. po angielsku). */
+export const PLAN_IMPORT_TEXT: Record<PlanImportCode, string> = {
+  ...IMPORT_ERROR_TEXT,
+  decode: "Nie udało się odczytać obrazu — plik może być uszkodzony.",
+  storage: "Brak miejsca na urządzeniu — usuń stare analizy albo zdjęcia i spróbuj ponownie.",
+  dwg: "To plik DWG — NOTKI go nie otwierają. W DWG FastView wybierz Eksport → PDF (najlepiej wektorowy) i dodaj PDF.",
+  dxf: "Pliki DXF będą obsługiwane wkrótce. Na razie wyeksportuj rysunek do PDF w DWG FastView i dodaj PDF.",
+  "dxf-binary": "To binarny DXF — zapisz rysunek jako DXF tekstowy (ASCII) albo wyeksportuj go do PDF.",
+  "pdf-size": `PDF jest większy niż ${PLAN_PDF_BYTES_MAX / 1024 / 1024} MB — ${PDF_EXPORT_HINT}.`,
+  "pdf-pages": `PDF ma więcej niż ${PLAN_PDF_PAGES_MAX} stron — ${PDF_EXPORT_HINT}.`,
+  "pdf-password": "PDF jest chroniony hasłem. Zapisz go bez hasła (np. Drukuj → Zapisz jako PDF) i dodaj ponownie.",
+  "pdf-invalid": "To nie jest poprawny PDF albo plik jest uszkodzony.",
+  "pdf-engine": "Nie udało się uruchomić czytnika PDF — sprawdź połączenie przy pierwszym użyciu i spróbuj ponownie.",
+  "pdf-timeout": `Ten PDF jest zbyt złożony do otwarcia na tym urządzeniu — ${PDF_EXPORT_HINT} albo zapisz PDF ponownie.`,
+  "pdf-render": "Nie udało się wyrenderować strony — za mało pamięci na urządzeniu.",
+};
+
 export class PlanImportError extends Error {
-  constructor(readonly code: ImportError | "decode" | "storage") {
-    super(code === "decode" ? "Nie udało się odczytać obrazu — plik może być uszkodzony."
-      : code === "storage" ? "Brak miejsca na urządzeniu — usuń stare analizy albo zdjęcia i spróbuj ponownie."
-        : IMPORT_ERROR_TEXT[code]);
+  constructor(readonly code: PlanImportCode) {
+    super(PLAN_IMPORT_TEXT[code]);
   }
 }
 
@@ -62,13 +84,30 @@ async function workCopy(bitmap: ImageBitmap): Promise<Blob | null> {
   return null;
 }
 
+/**
+ * Rodzaj pliku planu po bajtach. Obraz ma pierwszeństwo — PNG z metadanymi XMP może mieć „%PDF-” w treści; nieznany plik
+ * idzie ścieżką obrazu, która zgłosi błąd `type`.
+ */
+export async function planFileKind(file: File): Promise<"image" | VectorKind> {
+  const head = new Uint8Array(await file.slice(0, HEAD_BYTES).arrayBuffer());
+  if (sniffImage(head)) return "image";
+  return sniffVector(head.subarray(0, VECTOR_HEAD_BYTES)) ?? "image";
+}
+
 export async function importPlanFile(file: File): Promise<ImportedPlan> {
   const head = new Uint8Array(await file.slice(0, HEAD_BYTES).arrayBuffer());
   const checked = checkPlanFile(file.size, head);
   if ("error" in checked) throw new PlanImportError(checked.error);
   const { type } = checked.ok;
   // Bajty jako Blob o typie z sygnatury (nie z `file.type`), dopiero potem dekodowanie.
-  const bytes = new Blob([await file.arrayBuffer()], { type });
+  return storePlanRaster(new Blob([await file.arrayBuffer()], { type }), type);
+}
+
+/**
+ * Zapis sprawdzonego rastra planu: oryginał bez zmian i — przy dużym — kopia robocza. Wspólne dla zrzutu ekranu
+ * i strony PDF wyrenderowanej do PNG (P3 planu końcowego).
+ */
+export async function storePlanRaster(bytes: Blob, type: PlanImage["type"]): Promise<ImportedPlan> {
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(bytes);

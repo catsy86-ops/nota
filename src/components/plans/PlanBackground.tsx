@@ -94,10 +94,12 @@ export function PlanBackground({ base, width, height, view, size, invert, detail
   }, [frame, base, width, height, view.tx, view.ty, size.w, size.h, cache, arrived]);
 
   // Po zatrzymaniu widoku: brakujące kafle, od środka, po kilka naraz. Nadejście kafli odświeża klatkę raz na ramkę animacji.
+  // Ruch widoku przerywa trwające rendery (`signal`) — kafel z wektora potrafi trwać długo, a widok poszedł dalej.
   useEffect(() => {
     const { rect, tiles } = frame;
     if (!detail || !rect || !tiles) return;
     let live = true;
+    const abort = new AbortController();
     let redraw = 0;
     const timer = setTimeout(() => {
       const queue = centerFirst(tiles.filter((t) => !cache.peek(tileId(t)) && !inflight.current.has(tileId(t))), rect);
@@ -109,7 +111,7 @@ export function PlanBackground({ base, width, height, view, size, invert, detail
         inflight.current.add(id);
         const px = tilePixels(t);
         try {
-          const bmp = await detail.tile(t, px);
+          const bmp = await detail.tile(t, px, abort.signal);
           // Kafel z poprzedniego położenia też zostaje — wraca się do niego, a pobranie kosztowało dekodowanie.
           if (bmp && source.current === from) {
             cache.set(id, bmp, px.w * px.h * 4);
@@ -121,7 +123,7 @@ export function PlanBackground({ base, width, height, view, size, invert, detail
       };
       for (let i = 0; i < PARALLEL; i++) void next();
     }, SETTLE_MS);
-    return () => { live = false; clearTimeout(timer); };
+    return () => { live = false; clearTimeout(timer); abort.abort(); };
   }, [detail, frame, cache]);
 
   return (

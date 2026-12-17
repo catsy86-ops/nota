@@ -5,75 +5,169 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { planField } from "./planUi";
 import { ResponsiveDialogContent, ResponsiveDialogFooter } from "@/components/ui/responsive-dialog";
-import { importPlanFile, PlanImportError, type ImportedPlan } from "@/lib/plans/imageImport";
-import { PLAN_FILE_BYTES_MAX, PLAN_NAME_MAX } from "@/lib/plans/model";
-import { createPlan } from "@/lib/plans/plansStore";
+import { importPlanFile, planFileKind, PlanImportError, type ImportedPlan } from "@/lib/plans/imageImport";
+import { PLAN_FILE_BYTES_MAX, PLAN_NAME_MAX, PLAN_PDF_BYTES_MAX, type PlanImage, type PlanSource } from "@/lib/plans/model";
+import { canCreatePlan, createPlan } from "@/lib/plans/plansStore";
+import type { PdfPick, PdfPreview } from "@/lib/plans/pdf/pdfImport";
 import { cn } from "@/lib/utils";
 
-const ACCEPT = "image/png,image/jpeg,image/webp";
+/** Obrazy i PDF; DWG i DXF też — żeby zamiast „nieznany plik” powiedzieć, jak je przekonwertować. */
+const ACCEPT = "image/png,image/jpeg,image/webp,application/pdf,.pdf,.dwg,.dxf";
 const mb = (bytes: number) => `${(bytes / 1024 / 1024).toLocaleString("pl-PL", { maximumFractionDigits: 1 })} MB`;
+const errorText = (e: unknown) => (e instanceof PlanImportError ? e.message : "Nie udało się wczytać pliku.");
+/** PDF.js i import PDF ładują się dopiero przy pierwszym PDF (poza paczką startową). */
+const pdfImport = () => import("@/lib/plans/pdf/pdfImport");
+
+/** Wybrany plik: obraz (już w magazynie) albo otwarty PDF z podglądem strony (do magazynu dopiero przy „Utwórz”). */
+type Picked = { kind: "image"; plan: ImportedPlan } | { kind: "pdf"; pick: PdfPick; preview: PdfPreview };
+
+const previewOf = (p: Picked) => (p.kind === "image" ? p.plan.previewUrl : p.preview.url);
+function release(p: Picked | null) {
+  if (!p) return;
+  URL.revokeObjectURL(previewOf(p));
+  if (p.kind === "pdf") p.pick.doc.loadingTask.destroy().catch(() => {});
+}
 
 /**
- * Nowa analiza: wybór pliku albo przeciągnięcie zrzutu z DWG FastView, podgląd, nazwa. Walidacja po
- * bajtach (`imageSniff.ts`) z czytelnym błędem; „Inny plik” zaczyna od nowa. Obraz trafia do magazynu
- * już przy imporcie — bez „Utwórz” zostaje bez odnośnika i sprząta go `collectGarbage`.
+ * Nowa analiza: wybór pliku albo przeciągnięcie zrzutu albo PDF z DWG FastView, podgląd, nazwa. Walidacja po
+ * bajtach (`imageSniff.ts`, `vectorSniff.ts`) z czytelnym błędem; „Inny plik” zaczyna od nowa. PDF wielostronicowy —
+ * wybór strony na małym podglądzie, pełny raster i zapis PDF dopiero przy „Utwórz” (P3 planu końcowego). Obraz trafia
+ * do magazynu już przy imporcie — bez „Utwórz” zostaje bez odnośnika i sprząta go `collectGarbage`. Każde wczytanie ma
+ * numer: wynik spóźniony (zamknięte okno, inny plik) jest zwalniany, nie pokazywany — dlatego okno da się zamknąć także
+ * w trakcie wczytywania.
  */
 export function NewAnalysisDialog({ open, onOpenChange, onCreated }: { open: boolean; onOpenChange: (o: boolean) => void; onCreated: (pid: string) => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [picked, setPicked] = useState<ImportedPlan | null>(null);
+  const [picked, setPicked] = useState<Picked | null>(null);
   const [name, setName] = useState("");
   const [over, setOver] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const gen = useRef(0);
+  /** Przerywa trwający import PDF przy zamknięciu okna (render, zapis rastra i PDF). */
+  const importing = useRef<AbortController | null>(null);
 
   useEffect(() => {
     if (open) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- zamknięcie zwalnia adres podglądu (URL.revokeObjectURL) razem z wyczyszczeniem stanu
-    setPicked((p) => { if (p) URL.revokeObjectURL(p.previewUrl); return null; });
+    gen.current++;
+    importing.current?.abort();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- zamknięcie zwalnia podgląd i dokument PDF razem z wyczyszczeniem stanu
+    setPicked((p) => { release(p); return null; });
+    setBusy(false);
     setError(null);
     setName("");
   }, [open]);
 
+  /** Wynik wczytania numer `my`: pokazany, gdy nadal aktualny; inaczej zwolniony. */
+  const show = (my: number, next: Picked) => {
+    if (gen.current !== my) { release(next); return false; }
+    setPicked((p) => { if (p !== next) release(p); return next; });
+    return true;
+  };
+
   async function take(file: File | undefined) {
     if (!file || busy) return;
+    const my = ++gen.current;
     setBusy(true);
     setError(null);
     try {
-      const result = await importPlanFile(file);
-      setPicked((p) => { if (p) URL.revokeObjectURL(p.previewUrl); return result; });
+      const kind = await planFileKind(file);
+      if (kind === "pdf") {
+        const { openPdfFile, previewPdfPage } = await pdfImport();
+        const pick = await openPdfFile(file);
+        let preview: PdfPreview;
+        try {
+          preview = await previewPdfPage(pick, 1);
+        } catch (e) {
+          pick.doc.loadingTask.destroy().catch(() => {});
+          throw e;
+        }
+        if (!show(my, { kind: "pdf", pick, preview })) return;
+      } else if (kind === "image") {
+        if (!show(my, { kind: "image", plan: await importPlanFile(file) })) return;
+      } else {
+        throw new PlanImportError(kind);
+      }
       setName((n) => n || file.name.replace(/\.[a-z0-9]{2,5}$/i, "").slice(0, PLAN_NAME_MAX));
     } catch (e) {
-      setError(e instanceof PlanImportError ? e.message : "Nie udało się wczytać pliku.");
+      if (gen.current === my) setError(errorText(e));
     } finally {
-      setBusy(false);
+      if (gen.current === my) setBusy(false);
       if (input.current) input.current.value = "";
     }
   }
 
-  function create() {
-    if (!picked) return;
-    const project = createPlan(name.trim() || "Plan bez nazwy", picked.image, picked.work);
-    if (!project) { toast.error("Osiągnięto limit 50 analiz — usuń starsze, żeby dodać nową"); return; }
+  async function choosePage(n: number) {
+    if (picked?.kind !== "pdf" || busy) return;
+    const { pick } = picked;
+    const my = ++gen.current;
+    setBusy(true);
+    setError(null);
+    try {
+      const { previewPdfPage } = await pdfImport();
+      const preview = await previewPdfPage(pick, n);
+      if (gen.current !== my) { URL.revokeObjectURL(preview.url); return; }
+      setPicked((p) => {
+        if (p?.kind !== "pdf" || p.pick !== pick) { URL.revokeObjectURL(preview.url); return p; }
+        URL.revokeObjectURL(p.preview.url);
+        return { ...p, preview };
+      });
+    } catch (e) {
+      if (gen.current === my) setError(errorText(e));
+    } finally {
+      if (gen.current === my) setBusy(false);
+    }
+  }
+
+  async function create() {
+    if (!picked || busy) return;
+    const limit = () => toast.error("Osiągnięto limit 50 analiz — usuń starsze, żeby dodać nową");
+    if (!canCreatePlan()) { limit(); return; }
+    let plan: { image: PlanImage; work?: PlanImage; source?: PlanSource };
+    if (picked.kind === "image") plan = picked.plan;
+    else {
+      const my = ++gen.current;
+      setBusy(true);
+      setError(null);
+      const abort = (importing.current = new AbortController());
+      try {
+        const { importPdfPage } = await pdfImport();
+        const done = await importPdfPage(picked.pick, picked.preview.page, abort.signal);
+        if (!done || gen.current !== my) return;
+        plan = done;
+      } catch (e) {
+        if (gen.current === my) { setError(errorText(e)); setBusy(false); }
+        return;
+      } finally {
+        if (importing.current === abort) importing.current = null;
+      }
+      setBusy(false);
+    }
+    const project = createPlan(name.trim() || "Plan bez nazwy", plan.image, plan.work, { source: plan.source });
+    if (!project) { limit(); return; }
     onOpenChange(false);
     onCreated(project.id);
   }
 
   return (
-    <Dialog open={open} onOpenChange={(o) => { if (!busy) onOpenChange(o); }}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="gap-0 p-0 sm:max-w-lg" data-testid="plan-new">
         <div className="space-y-1 border-b border-border px-5 pb-4 pt-5 pr-12">
           <DialogTitle className="font-display text-lg">Nowa analiza planu</DialogTitle>
           <DialogDescription className="ui-hint">
-            Zrzut ekranu z DWG FastView (PNG, JPG albo WebP, do {mb(PLAN_FILE_BYTES_MAX)}). Plik zostaje na urządzeniu — nic nie jest wysyłane do zewnętrznych usług.
+            PDF z DWG FastView (do {mb(PLAN_PDF_BYTES_MAX)}) albo zrzut ekranu (PNG, JPG, WebP, do {mb(PLAN_FILE_BYTES_MAX)}). Plik zostaje na urządzeniu — nic nie jest wysyłane do zewnętrznych usług.
           </DialogDescription>
         </div>
-        <form className="space-y-3 px-5 py-4" onSubmit={(e) => { e.preventDefault(); create(); }}>
+        <form className="space-y-3 px-5 py-4" onSubmit={(e) => { e.preventDefault(); void create(); }}>
           {picked ? (
             <figure className="space-y-1">
-              <img src={picked.previewUrl} alt="Podgląd planu" decoding="async" className="max-h-56 w-full rounded-card border border-border/60 bg-white object-contain" />
+              <img src={previewOf(picked)} alt="Podgląd planu" decoding="async" className="max-h-56 w-full rounded-card border border-border/60 bg-white object-contain" />
               <figcaption className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                <span className="font-mono tabular-nums">{picked.image.w}×{picked.image.h} px · {mb(picked.image.size)}{picked.work ? " · kopia robocza do synchronizacji" : ""}</span>
+                <span className="font-mono tabular-nums">
+                  {picked.kind === "pdf" ? `PDF · ${mb(picked.pick.file.size)} · ostry przy powiększeniu` : `${picked.plan.image.w}×${picked.plan.image.h} px · ${mb(picked.plan.image.size)}${picked.plan.work ? " · kopia robocza do synchronizacji" : ""}`}
+                </span>
                 <Button type="button" variant="ghost" size="sm" onClick={() => input.current?.click()} className="pressable h-9 px-2 text-primary-ink hover:bg-primary/10 hover:text-primary-ink coarse:h-11">
                   Inny plik
                 </Button>
@@ -90,19 +184,31 @@ export function NewAnalysisDialog({ open, onOpenChange, onCreated }: { open: boo
               )}
             >
               {busy ? <LoaderCircle className="size-6 animate-spin text-muted-foreground" aria-hidden /> : <ImageUp className="size-6 text-muted-foreground" aria-hidden />}
-              <span className="font-medium">{busy ? "Wczytuję obraz…" : "Wybierz zrzut planu albo przeciągnij go tutaj"}</span>
+              <span className="font-medium">{busy ? "Wczytuję plan…" : "Wybierz PDF albo zrzut planu, albo przeciągnij go tutaj"}</span>
               <span className="text-xs text-muted-foreground">Im większa rozdzielczość, tym dokładniejsze pomiary i odczyt opisów.</span>
               <input ref={input} type="file" accept={ACCEPT} className="sr-only" onChange={(e) => void take(e.target.files?.[0])} data-testid="plan-file" />
             </label>
           )}
           {picked && <input ref={input} type="file" accept={ACCEPT} className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => void take(e.target.files?.[0])} />}
+          {picked?.kind === "pdf" && picked.pick.pages > 1 && (
+            <Field label="Strona" hint="Każda strona to osobna analiza — inną stronę dodasz kolejną „Nową analizą”.">
+              {(p) => (
+                <select {...p} value={picked.preview.page} disabled={busy} onChange={(e) => void choosePage(Number(e.target.value))} className={planField}>
+                  {Array.from({ length: picked.pick.pages }, (_, i) => <option key={i + 1} value={i + 1}>Strona {i + 1} z {picked.pick.pages}</option>)}
+                </select>
+              )}
+            </Field>
+          )}
           {error && <p role="alert" className="text-sm text-destructive-ink">{error}</p>}
           <Field label="Nazwa analizy">
             {(p) => <Input {...p} value={name} onChange={(e) => setName(e.target.value.slice(0, PLAN_NAME_MAX))} placeholder="np. Parter — instalacja wod-kan" className="coarse:h-11" />}
           </Field>
           <ResponsiveDialogFooter className="grid grid-cols-2 gap-2 pt-1 sm:grid sm:space-x-0">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={busy} className="pressable coarse:h-11">Anuluj</Button>
-            <Button type="submit" disabled={!picked || busy} className="pressable coarse:h-11">Utwórz analizę</Button>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} className="pressable coarse:h-11">Anuluj</Button>
+            <Button type="submit" disabled={!picked || busy} className="pressable coarse:h-11">
+              {busy && picked && <LoaderCircle className="size-4 animate-spin" aria-hidden />}
+              Utwórz analizę
+            </Button>
           </ResponsiveDialogFooter>
         </form>
       </ResponsiveDialogContent>

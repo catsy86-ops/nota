@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { imageStore } from "@/lib/imageStore";
+import { PLAN_PDF_BYTES_MAX, type PlanSource } from "@/lib/plans/model";
 import { decodePlanImage, type PlanImageRef } from "@/lib/plans/planDecode";
 import type { Tile } from "@/lib/plans/render/tiles";
+import { sniffVector, VECTOR_HEAD_BYTES } from "@/lib/plans/vectorSniff";
 
-/** Oryginał zdekodowany do kafli zwalnia się po tylu ms bez prośby o kafel (oddalenie, koniec oglądania). */
+/** Oryginał zdekodowany do kafli zwalnia się (a otwarty PDF czyści pamięć renderu) po tylu ms bez prośby o kafel. */
 const ORIGINAL_IDLE_MS = 15_000;
 
 /**
@@ -51,9 +53,41 @@ export function usePlanBitmap(image: PlanImageRef | undefined): ImageBitmap | nu
 export interface DetailSource {
   /** Najwyższy sensowny poziom (`z`): raster — 0 (piksel oryginału), wektor — więcej. */
   maxLevel: number;
-  /** Bitmapa kafla o rozmiarze `px` (piksele urządzenia); `null`, gdy źródła nie ma. */
-  tile(t: Tile, px: { w: number; h: number }): Promise<ImageBitmap | null>;
+  /** Bitmapa kafla o rozmiarze `px` (piksele urządzenia); `null`, gdy źródła nie ma albo `signal` przerwał render. */
+  tile(t: Tile, px: { w: number; h: number }, signal?: AbortSignal): Promise<ImageBitmap | null>;
   close(): void;
+}
+
+/**
+ * Zasób otwierany przy pierwszej prośbie (oryginał rastra, dokument PDF). Po `ORIGINAL_IDLE_MS` bez próśb — `onIdle`
+ * (domyślnie zwolnienie). Wynik otwarcia sprzed `reset`/`close` jest zamykany, a nie zapamiętywany: porównanie obietnic
+ * działa jak numer pokolenia, więc zwolnienie w trakcie otwierania nie gubi dokumentu.
+ */
+function lazyResource<T>(open: () => Promise<T | null>, dispose: (v: T) => void, onIdle?: (v: T) => void) {
+  let current: Promise<T | null> | null = null;
+  let idle: ReturnType<typeof setTimeout> | undefined;
+  let closed = false;
+  const reset = () => {
+    clearTimeout(idle);
+    const was = current;
+    current = null;
+    void was?.then((v) => { if (v) dispose(v); });
+  };
+  return {
+    async get(): Promise<T | null> {
+      if (closed) return null;
+      clearTimeout(idle);
+      const p = (current ??= open().catch(() => null));
+      idle = setTimeout(() => {
+        if (!onIdle) reset();
+        else void p.then((v) => { if (v && current === p) onIdle(v); });
+      }, ORIGINAL_IDLE_MS);
+      const v = await p;
+      return !closed && current === p ? v : null;
+    },
+    reset,
+    close() { closed = true; reset(); },
+  };
 }
 
 /**
@@ -62,37 +96,119 @@ export interface DetailSource {
  * Po 15 s bez kafli oryginał (do 160 MB przy 40 MP) się zwalnia i przy następnym zbliżeniu dekoduje od nowa.
  */
 export function rasterDetail(image: PlanImageRef): DetailSource {
-  let original: Promise<ImageBitmap | null> | null = null;
-  let idle: ReturnType<typeof setTimeout> | undefined;
-  let closed = false;
-  const release = () => {
-    clearTimeout(idle);
-    const was = original;
-    original = null;
-    void was?.then((b) => b?.close());
-  };
+  const original = lazyResource(() => decodePlanImage(image).then((b) => (b instanceof ImageBitmap ? b : null)), (b) => b.close());
   return {
     maxLevel: 0,
     async tile(t, px) {
-      clearTimeout(idle);
-      idle = setTimeout(release, ORIGINAL_IDLE_MS);
-      const decoding = (original ??= decodePlanImage(image).then((b) => (b instanceof ImageBitmap ? b : null), () => null));
-      const src = await decoding;
-      // Zwolniony w trakcie (zamknięcie albo bezczynność) — bitmapa jest już zamknięta.
-      if (!src || closed || original !== decoding) return null;
-      return createImageBitmap(src, t.x, t.y, t.w, t.h, { resizeWidth: px.w, resizeHeight: px.h, resizeQuality: "high" });
+      const src = await original.get();
+      return src && createImageBitmap(src, t.x, t.y, t.w, t.h, { resizeWidth: px.w, resizeHeight: px.h, resizeQuality: "high" });
+    },
+    close: original.close,
+  };
+}
+
+/**
+ * Najwyższy poziom kafli z wektora: 2^4 = 16 pikseli urządzenia na piksel obrazu — największe powiększenie widoku (8×,
+ * `viewport.ts`) na ekranie o gęstości 2×. Wektor jest ostry przy każdym powiększeniu, więc limit wynika tylko z widoku.
+ */
+const PDF_LEVEL_MAX = 4;
+/** Najwięcej pikseli rastra na punkt PDF (raster 8192 px strony jednocalowej to ok. 114) — większe `k` to obce dane. */
+const PDF_K_MAX = 256;
+/** Tyle nieudanych renderów z rzędu i kafle idą już tylko z zapasu (do ponownego pojawienia się pliku). */
+const PDF_FAILURES_MAX = 3;
+
+type PdfClient = typeof import("@/lib/plans/pdf/pdfClient");
+
+/**
+ * Kafle z PDF (P3 planu końcowego): wycinek strony renderowany wprost z wektora w skali kafla — ostry przy każdym
+ * powiększeniu, także ponad oryginał rastra. PDF otwiera się przy pierwszym kaflu; po 15 s bezczynności zwalnia tylko
+ * pamięć podręczną renderu (`doc.cleanup()`), a zamyka się z edytorem. Kafle renderują się po jednym (worker i tak
+ * pracuje po kolei), a `signal` przerywa render, gdy widok się przesunie.
+ *
+ * Źródło przychodzi z danych synchronizacji, więc przed otwarciem: typ w magazynie, nagłówek PDF i limit rozmiaru; po
+ * otwarciu rozmiar strony musi się zgadzać z analizą. Gdy pliku nie ma na urządzeniu (PDF ponad 2 MB nie jedzie do
+ * innych urządzeń), nie przechodzi sprawdzeń albo render nie uda się 3 razy z rzędu, kafle idą z `fallback`
+ * (oryginał rastra) w jego poziomach. Plik, który dotrze później z synchronizacji, jest podchwytywany.
+ */
+export function pdfDetail(source: PlanSource, image: { w: number; h: number }, fallback?: DetailSource): DetailSource {
+  /** Piksele obrazu (rastra analizy) na punkt PDF — raster to ta strona w tej skali. */
+  const k = image.w / source.pageW;
+  const badShape = !(k > 0 && k <= PDF_K_MAX) || Math.abs(image.h / source.pageH - k) > k * 0.02;
+  /** Kolejne nieudane rendery — pojedynczy błąd (np. brak pamięci na jeden kafel) nie wyłącza PDF na całą sesję. */
+  let failures = 0;
+  /** PDF-a nie ma albo nie przeszedł sprawdzeń — wtedy poziomy zapasu, nie powiększone wycinki rastra. */
+  let missing = false;
+  const usable = () => !badShape && !missing && failures < PDF_FAILURES_MAX;
+  let client: PdfClient | null = null;
+  let queue: Promise<unknown> = Promise.resolve();
+  const pdf = lazyResource(async () => {
+    const rec = await imageStore.get(source.ref);
+    if (!rec || rec.type !== "application/pdf" || rec.bytes.byteLength > PLAN_PDF_BYTES_MAX) return null;
+    const bytes = new Uint8Array(rec.bytes);
+    if (sniffVector(bytes.subarray(0, VECTOR_HEAD_BYTES)) !== "pdf") return null;
+    const c = (client ??= await import("@/lib/plans/pdf/pdfClient"));
+    const doc = await c.openPdf(bytes);
+    try {
+      const page = await c.getPage(doc, source.page);
+      const { w, h } = c.pageSize(page);
+      if (Math.abs(w - source.pageW) > source.pageW * 0.01 || Math.abs(h - source.pageH) > source.pageH * 0.01) throw new Error("rozmiar strony");
+      return { doc, page };
+    } catch (e) {
+      c.closePdf(doc);
+      throw e;
+    }
+  }, ({ doc }) => client?.closePdf(doc), ({ doc }) => { void doc.cleanup().catch(() => {}); });
+  // PDF dotarł z synchronizacji po nieudanym otwarciu — następny kafel spróbuje jeszcze raz.
+  const off = imageStore.onAdded((hash) => { if (hash === source.ref) { missing = false; failures = 0; pdf.reset(); } });
+
+  /** Kafel z wektora; `undefined` — PDF niedostępny albo zepsuty (wtedy zapas). */
+  async function vector(t: Tile, px: { w: number; h: number }, signal?: AbortSignal): Promise<ImageBitmap | null | undefined> {
+    const opened = await pdf.get();
+    if (!opened || !client) { missing = true; return undefined; }
+    const { renderRegion } = client;
+    const s = 2 ** t.z;
+    const run = queue.then(() => (signal?.aborted ? null : renderRegion(opened.page, k * s, { x: t.x * s, y: t.y * s, w: px.w, h: px.h }, signal)));
+    queue = run.catch(() => {});
+    try {
+      const bmp = await run;
+      if (bmp) failures = 0;
+      return bmp;
+    } catch {
+      failures++;
+      pdf.reset();
+      return undefined;
+    }
+  }
+
+  return {
+    // Bez PDF — poziomy zapasu (raster: tylko z = 0); widok przelicza poziom przy następnej zmianie powiększenia.
+    get maxLevel() { return usable() ? PDF_LEVEL_MAX : fallback?.maxLevel ?? 0; },
+    async tile(t, px, signal) {
+      const own = usable() ? await vector(t, px, signal) : undefined;
+      if (own !== undefined || signal?.aborted) return own ?? null;
+      return fallback && t.z <= fallback.maxLevel ? fallback.tile(t, px, signal) : null;
     },
     close() {
-      closed = true;
-      release();
+      off();
+      pdf.close();
+      fallback?.close();
     },
   };
 }
 
-/** `rasterDetail` na czas edytora; bez obrazu (podkład to już oryginał) — brak kafli. */
-export function useRasterDetail(image: PlanImageRef | undefined): DetailSource | undefined {
-  const ref = image?.ref, w = image?.w ?? 0, h = image?.h ?? 0;
-  const source = useMemo(() => (ref ? rasterDetail({ ref, w, h }) : undefined), [ref, w, h]);
-  useEffect(() => () => source?.close(), [source]);
-  return source;
+/**
+ * Źródło ostrych kafli na czas edytora: PDF, gdy analiza go ma (z oryginałem rastra jako zapasem); bez PDF — oryginał
+ * rastra, gdy podkładem jest kopia robocza; inaczej brak kafli (podkład to już oryginał).
+ */
+export function usePlanDetail(image: PlanImageRef, baseIsWork: boolean, source: PlanSource | null): DetailSource | undefined {
+  const { ref, w, h } = image;
+  const src = source ? `${source.ref}|${source.page}|${source.pageW}|${source.pageH}` : "";
+  const detail = useMemo(() => {
+    const raster = baseIsWork ? rasterDetail({ ref, w, h }) : undefined;
+    return source ? pdfDetail(source, { w, h }, raster) : raster;
+    // `source` zmienia tożsamość przy każdej zmianie analizy — zależy od `src` (plik, strona, rozmiar).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ref, w, h, baseIsWork, src]);
+  useEffect(() => () => detail?.close(), [detail]);
+  return detail;
 }

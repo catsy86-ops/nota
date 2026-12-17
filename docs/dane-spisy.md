@@ -25,7 +25,7 @@ Nazwy baz są w kodzie tylko w rejestrze `IDB` (`src/lib/storage/names.ts`). Awa
 | Cache `share-inbox-v1` | `public/sw-share.js` | Pliki udostępnione do aplikacji, przed odebraniem | Udostępnienie przepada; użytkownik udostępnia ponownie. |
 | Cache `notki-ai-e5s-761b726d` | `src/lib/ai/modelCache.ts` | Pliki modelu e5 (ONNX, tokenizer, silnik WASM), sprawdzone SHA-256 przy pobraniu | Funkcja czeka na „Pobierz model”; przerwane pobranie zostawia tylko pliki już sprawdzone. |
 | Cache `notki-push` | `public/sw-notifications.js`, `src/lib/push/shown.ts` | Ostatnie 200 pokazanych powiadomień (bez dubli) | Możliwy dubel powiadomienia. |
-| Cache Workboxa (`ocr-engine`, `mermaid-engine`, `pdf-fonts`, `skin-fonts`, `html-navigations`, `static-assets`, `media-assets`) | `vite.config.ts` | Zasoby aplikacji | Pobierane z sieci. |
+| Cache Workboxa (`ocr-engine`, `mermaid-engine`, `pdf-engine`, `pdf-fonts`, `skin-fonts`, `html-navigations`, `static-assets`, `media-assets`) | `vite.config.ts` | Zasoby aplikacji | Pobierane z sieci. |
 
 Bez wersji schematu są wszystkie bazy `idb-keyval` (zawsze wersja 1). `docFile.ts` podnosi wersję bazy dokumentu tylko po to, żeby zamknąć ją w innych kartach przy podmianie — numer nic nie znaczy dla formatu.
 

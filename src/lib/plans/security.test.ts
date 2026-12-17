@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { mayLeaveDevice, sizeCappedRefsIn } from "./planRefs";
 import { checkStoredPlanImage } from "./imageSniff";
-import { cleanPlanImage } from "./model";
+import fc from "fast-check";
+import { cleanPlanImage, cleanSource, PLAN_PDF_BYTES_MAX, PLAN_PDF_PAGES_MAX } from "./model";
 import { joinPolylines } from "./detect/lines";
 
 const png = (w: number, h: number, size = 100) => {
@@ -55,5 +56,28 @@ describe("Plany — poprawki po przeglądzie bezpieczeństwa", () => {
     expect(performance.now() - t0).toBeLessThan(5000);
     expect(joined).toHaveLength(1);
     expect(joined[0].length).toBeCloseTo(99_999, 0);
+  });
+
+  it("P3: źródło PDF z obcych danych — tylko poprawny kształt, strona w zakresie, rozmiary skończone (fuzz)", () => {
+    fc.assert(fc.property(fc.anything(), (raw) => {
+      const s = cleanSource(raw);
+      if (!s) return;
+      expect(s.kind).toBe("pdf");
+      expect(s.ref).toMatch(/^[0-9a-f]{64}$/);
+      expect(Number.isInteger(s.page) && s.page >= 1 && s.page <= s.pages && s.pages <= PLAN_PDF_PAGES_MAX).toBe(true);
+      expect(Number.isFinite(s.pageW) && Number.isFinite(s.pageH) && s.pageW >= 1 && s.pageH >= 1).toBe(true);
+      expect(s.size >= 0 && s.size <= PLAN_PDF_BYTES_MAX).toBe(true);
+      expect(Object.keys(s).sort()).toEqual(["kind", "page", "pageH", "pageW", "pages", "ref", "size"]);
+    }));
+    const ok = { kind: "pdf", ref: "a".repeat(64), size: 10, page: 1, pages: 2, pageW: 842, pageH: 595 };
+    expect(cleanSource(ok)).toEqual(ok);
+    expect(cleanSource({ ...ok, kind: "dxf" })).toBeNull();
+    expect(cleanSource({ ...ok, page: 3 })).toBeNull();
+    expect(cleanSource({ ...ok, page: 1.5 })).toBeNull();
+    expect(cleanSource({ ...ok, pages: PLAN_PDF_PAGES_MAX + 1, page: 1 })).toBeNull();
+    expect(cleanSource({ ...ok, pageW: Infinity })).toBeNull();
+    expect(cleanSource({ ...ok, pageW: 1e9 })).toBeNull();
+    expect(cleanSource({ ...ok, ref: "../x" })).toBeNull();
+    expect(cleanSource({ ...ok, extra: "<script>" })).toEqual(ok);
   });
 });

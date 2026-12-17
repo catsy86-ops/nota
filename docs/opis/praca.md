@@ -1151,6 +1151,46 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
   - Zrzuty `plany-edytor-*` odświeżone (podkład widoczny, przycisk papieru).
 - **Commit.** `48d6e028` (2026-12-16).
 
+## Plany — import PDF i ostre kafle z wektora (P3 planu końcowego, część 1: 2026-12-17)
+
+- **Co robi.**
+  - „Nowa analiza” przyjmuje PDF (eksport z DWG FastView, do 50 MB i 300 stron) obok zrzutów PNG, JPG i WebP. Plik wielostronicowy pokazuje „Strona N z M” z małym podglądem — każda strona to osobna analiza.
+  - Dopiero „Utwórz analizę” renderuje wybraną stronę do rastra (dłuższy bok do 8192 px, do 16 MP) i zapisuje PDF. Raster jest zwykłym obrazem analizy: trasy, OCR, propozycje tras, miniatura i starsze wersje działają bez zmian.
+  - Przy powiększeniu kafle renderują się wprost z PDF — rysunek jest ostry przy każdym zbliżeniu (do 8× widoku na ekranie 2×), także ponad raster.
+  - Strona będąca jednym obrazem (eksport „jako obraz”) i strona większa niż 200 cali zapisują się jak zrzut, bez źródła PDF.
+  - DWG: komunikat, jak wyeksportować PDF w DWG FastView. DXF tekstowy: „wkrótce” (P6). DXF binarny: zapisz jako tekstowy albo PDF. PDF z hasłem: zapisz bez hasła. Uszkodzony, za duży, za długi albo zbyt złożony PDF: czytelny błąd po polsku.
+  - Okno da się zamknąć w trakcie wczytywania; spóźniony wynik jest zwalniany, nie pokazywany, a trwający import PDF przerywa się między krokami (`AbortSignal`). Limit 50 analiz jest sprawdzany przed importem (`canCreatePlan`).
+- **Gdzie.**
+  - `src/lib/plans/pdf/pdfClient.ts` — ładowanie PDF.js z `/pdf/<wersja>/` (`PDF_VERSION`), worker modułowy (`engine`, `killEngine`), `openPdf` (`PdfOpenError` z kodem: `password`, `invalid`, `engine`, `timeout`), `closePdf`, `pageSize`, `renderToCanvas` i `renderRegion` (z `AbortSignal` → `renderTask.cancel()`), `releaseCanvas`, `isImageOnlyPage`.
+  - `src/lib/plans/pdf/pdfImport.ts` — `openPdfFile` (limity, nagłówek, liczba stron), `previewPdfPage` (podgląd 1024 px, nic nie trafia do magazynu), `importPdfPage` (raster przez `storePlanRaster`, PDF do magazynu z `File`), `PdfPick`, `PdfPreview`.
+  - `src/lib/plans/imageImport.ts` — `PlanImportError` z kodem `PlanImportCode` i tabelą `PLAN_IMPORT_TEXT` (obraz, zapis, DWG/DXF, PDF), `planFileKind` (rodzaj pliku po bajtach), `storePlanRaster`.
+  - `src/lib/plans/vectorSniff.ts` — `sniffVector` (PDF, DWG, DXF tekstowy z komentarzami `999` i binarny).
+  - `src/lib/plans/model.ts` — `PlanSource`, `cleanSource`, `PLAN_PDF_BYTES_MAX`, `PLAN_PDF_PAGES_MAX`; `yPlans.ts` — klucz `x␁pid`, `PlanData.source`, `createProject(project, source)`; `plansStore.ts` — `createPlan(…, { source })`; `planRefs.ts` — PDF w kluczach plików.
+  - `src/components/plans/NewAnalysisDialog.tsx` (stan `Picked`: obraz albo PDF z podglądem; numer wczytania `gen`), `planBitmap.ts` (`lazyResource`, `rasterDetail`, `pdfDetail`, `usePlanDetail`), `PlanBackground.tsx` (`AbortController` na serię kafli), `PlanEditor.tsx`.
+  - `scripts/copy-pdf.mjs` (w `predev`/`prebuild`) kopiuje build „legacy”, CMapy, czcionki standardowe, WASM i profile ICC do `public/pdf/<wersja>/` (w `.gitignore`), bez QuickJS i dekoderów zapasowych bez WASM. Kopiowanie przez wspólne `copyIfChanged`/`copyTree` w `scripts/sameFile.mjs` (też `copy-mermaid.mjs`). `vite.config.ts`: `globIgnores` `**/pdf/**` i chunki `pdfClient`/`pdfImport`, reguła `pdf-engine` (CacheFirst) ze wspólną wtyczką `notHtml`. `netlify.toml`, `vercel.json`: `/pdf/*` niezmienne, brakujący plik to 404.
+- **Jak działa.**
+  - Rodzaj pliku po bajtach, nie po `file.type`: najpierw obraz (`sniffImage` — PNG z metadanymi XMP potrafi mieć „%PDF-” w treści), potem rysunek (`%PDF-` w pierwszych 1024 bajtach, DWG, DXF). Nieznany plik idzie ścieżką obrazu i dostaje błąd `type`.
+  - Bajty PDF idą do workera PDF.js bez kopii (bufor odłączony); do magazynu trafiają przy „Utwórz” z `File`. Używamy tylko renderu na płótno i listy operatorów, nigdy warstwy tekstu ani adnotacji jako HTML.
+  - Limity pliku z zewnątrz: obraz w PDF do 40 MP (`maxImageSize`), płótno pośrednie do 64 MB (`canvasMaxAreaInBytes`), otwarcie do 20 s, render do 30 s + 2 s na megapiksel. Po przekroczeniu czasu worker jest zabijany (`killEngine`), a następne otwarcie startuje nowy; dokumenty otwarte na zabitym workerze od razu zgłaszają `timeout` (numer pokolenia), zamiast czekać. `getPage` też ma limit czasu.
+  - Źródło `x␁pid` powstaje w tej samej transakcji co projekt (`createProject`), więc drugie urządzenie nie zobaczy analizy bez obiecanego PDF. Źródło niezgodne z `cleanSource` jest pomijane — analiza powstaje z samego rastra.
+  - `planRefsIn` liczy plik PDF tylko dla poprawnego źródła istniejącej analizy (osierocony albo obcy klucz `x` nie trzyma pliku ani nie wskazuje go do wysłania). Do innych urządzeń tylko do 2 MB (rozmiar z danych), a przy wysyłce i tak sprawdza się prawdziwy rozmiar.
+  - Kafel z PDF: skala renderu `k × 2^z`, gdzie `k` to piksele rastra na punkt PDF; wycinek przez `transform` w `page.render`. Kafle renderują się po jednym; ruch widoku przerywa trwające rendery. PDF otwiera się przy pierwszym kaflu, po 15 s bezczynności czyści pamięć renderu (`doc.cleanup()`), zamyka się z edytorem.
+  - Przed otwarciem źródła z danych: typ `application/pdf` w magazynie, rozmiar ≤ 50 MB, nagłówek PDF; po otwarciu rozmiar strony zgodny z analizą (±1 %), `k` ≤ 256 i zgodne proporcje rastra. Inaczej — oraz bez pliku na urządzeniu (PDF ponad 2 MB nie jedzie do innych urządzeń) albo po 3 nieudanych renderach z rzędu — `maxLevel` spada do poziomów zapasu i kafle idą z oryginału rastra (`fallback`). PDF, który dotrze później z synchronizacji, jest podchwytywany (`imageStore.onAdded`).
+  - `lazyResource` (wspólne dla oryginału rastra i PDF): zasób otwierany przy pierwszej prośbie; wynik otwarcia sprzed zwolnienia jest zamykany, nie zapamiętywany — zwolnienie w trakcie otwierania nie gubi dokumentu.
+  - Raster do 16 MP zamiast 40 MP: Safari na iOS nie tworzy większego płótna, a ostrość i tak dają kafle z PDF.
+- **Ograniczenia i pułapki.**
+  - Zmiana strony po utworzeniu analizy — nie; inna strona to nowa analiza.
+  - Pierwszy PDF wymaga sieci (PDF.js z plikami pomocniczymi), potem działa offline z `pdf-engine`.
+  - Kafle z PDF rysują się na płótnie w oknie (PDF.js parsuje w workerze) — przy bardzo gęstym rysunku pierwsze kafle po zatrzymaniu mogą przyjść z opóźnieniem.
+  - Zabicie workera po przekroczeniu czasu unieważnia wszystkie otwarte PDF; edytor przechodzi wtedy na kafle z rastra do zamknięcia.
+  - Hosting musi podawać `.mjs` jako JavaScript (worker modułowy); Netlify i Vercel robią to domyślnie.
+  - Odczyt skali „1:50”, szukanie w tekście PDF, „Do Planów” ze skrzynki i karty budowy oraz stary Android WebView — część 2 P3.
+  - Zgodność: `docs/dane-wersje.md` (klucz `x␁pid` bez zmiany `SCHEMA_VERSION`).
+- **Testy.**
+  - Vitest: `src/lib/plans/vectorSniff.test.ts` (PDF z bajtami przed nagłówkiem, DWG, DXF z CRLF, BOM i komentarzami, binarny, ucięty, pusty, fast-check; `planFileKind` — PNG z „%PDF-” w metadanych to obraz), `yPlans.test.ts` (źródło razem z analizą, złe źródło pominięte, synchronizacja, kopia, „Cofnij”, klucze plików do 2 MB, osierocone i obce źródło), `security.test.ts` (fuzz `cleanSource`), `pdf/pdfClient.test.ts` (wersja), `imageWriters.test.ts` (nowy zapis do magazynu).
+  - E2E `e2e/plans-pdf.spec.ts` (PDF z jsPDF: wybór strony, podkład, kafle z wektora, odświeżenie; DWG i binarny DXF; uszkodzony PDF), `e2e/bundle.spec.ts` (PDF.js poza precache i paczką startową, pliki w `dist/pdf/<wersja>/`, reguła `pdf-engine`).
+- **Commit.** COMMIT_HASH (2026-12-17).
+
 ## Plany — przegląd bezpieczeństwa i zamknięcie działu (faza 8, 2026-11-01)
 
 - **Przegląd `security-reviewer`.** Bez ustaleń krytycznych i bez XSS (teksty z OCR i od innych urządzeń idą do SVG/Reacta jako tekst; `<image href>` tylko z `blob:` magazynu). Obraz planu nie wychodzi poza własny adres. Poprawione:

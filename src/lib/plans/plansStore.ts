@@ -1,6 +1,6 @@
 import { useCallback, useSyncExternalStore } from "react";
 import { yjsStore } from "@/lib/yjsStore";
-import type { AnalysisProject, PlanCalibration, PlanColor, PlanImage, PlanPrices } from "./model";
+import { PLAN_PROJECTS_MAX, type AnalysisProject, PlanCalibration, PlanColor, PlanImage, PlanPrices, PlanSource } from "./model";
 import { createYPlans, type EntityKind, type PlanData, type PlanEntries } from "./yPlans";
 
 /** Analizy planów żyją w dokumencie Yjs notatek (`yPlans.ts`); widoki zmieniają je tylko akcjami poniżej. */
@@ -17,8 +17,12 @@ export function usePlan(pid: string | null): PlanData | null {
   return useSyncExternalStore(yPlans.subscribe, get);
 }
 
-/** Nowa analiza z zaimportowanego obrazu; `null` = limit analiz. */
-export function createPlan(name: string, image: PlanImage, work?: PlanImage, siteId?: string, now: number = Date.now()): AnalysisProject | null {
+/** Czy jest miejsce na nową analizę — sprawdzane przed kosztownym importem PDF. */
+export const canCreatePlan = () => yPlans.list().length < PLAN_PROJECTS_MAX;
+
+/** Nowa analiza z zaimportowanego obrazu (i źródła PDF, P3); `null` = limit analiz. */
+export function createPlan(name: string, image: PlanImage, work?: PlanImage, opts: { siteId?: string; source?: PlanSource; now?: number } = {}): AnalysisProject | null {
+  const { siteId, source, now = Date.now() } = opts;
   const project: AnalysisProject = {
     id: newPlanId("plan"),
     name,
@@ -29,7 +33,7 @@ export function createPlan(name: string, image: PlanImage, work?: PlanImage, sit
     createdAt: now,
     updatedAt: now,
   };
-  return yPlans.createProject(project) ? project : null;
+  return yPlans.createProject(project, source) ? project : null;
 }
 
 export const renamePlan = (pid: string, name: string) => yPlans.updateProject(pid, { name });

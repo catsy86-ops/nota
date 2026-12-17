@@ -1,8 +1,8 @@
 import * as Y from "yjs";
 import {
-  cleanCalibration, cleanColors, cleanItem, cleanPrices, cleanProject, cleanRoute, cleanSymbol, cleanText, isPlanId,
+  cleanCalibration, cleanColors, cleanItem, cleanPrices, cleanProject, cleanRoute, cleanSource, cleanSymbol, cleanText, isPlanId,
   PLAN_ITEMS_MAX, PLAN_PROJECTS_MAX, PLAN_ROUTES_MAX, PLAN_SYMBOLS_MAX, PLAN_TEXTS_MAX,
-  type AnalysisProject, type DetectedSymbol, type PlanColor, type PlanPrices, type DetectedText, type MaterialItem, type PipeRoute, type PlanCalibration,
+  type AnalysisProject, type DetectedSymbol, type PlanColor, type PlanPrices, type PlanSource, type DetectedText, type MaterialItem, type PipeRoute, type PlanCalibration,
 } from "./model";
 import { PLANS_MAP } from "./planRefs";
 import { mergeStored } from "@/lib/extraFields";
@@ -11,8 +11,9 @@ import { mergeStored } from "@/lib/extraFields";
  * Analizy planów w Y.Doc notatek — synchronizacja i kopia jak reszta danych. Jedna mapa `plans`,
  * każda encja pod własnym kluczem (wzór `yPoints.ts`):
  * `p␁pid` projekt, `c␁pid` kalibracja, `k␁pid` kolory warstw → instalacje, `r␁pid␁id` trasa, `t␁pid␁id` tekst OCR, `s␁pid␁id` symbol,
- * `i␁pid␁id` ręczna pozycja zestawienia, `m␁pid` ceny jednostkowe zestawienia (P1 planu rozwoju; starsza wersja klucz pomija przy odczycie,
- * a przy usuwaniu analizy kasuje razem z resztą — wszystkie klucze z `pid`). Wartość = zwykły obiekt; dwa urządzenia edytujące różne
+ * `i␁pid␁id` ręczna pozycja zestawienia, `m␁pid` ceny jednostkowe zestawienia (P1 planu rozwoju) i `x␁pid` źródło wektorowe (PDF,
+ * P3 planu końcowego). Starsza wersja klucze `m` i `x` pomija przy odczycie, a przy usuwaniu analizy kasuje razem z resztą
+ * (wszystkie klucze z `pid`). Wartość = zwykły obiekt; dwa urządzenia edytujące różne
  * trasy scalają się bez strat, ta sama trasa — ostatni zapis wygrywa. Kalibracja osobno od projektu,
  * żeby zmiana nazwy na telefonie nie nadpisała kalibracji z komputera.
  */
@@ -35,6 +36,8 @@ export interface PlanData {
   colors: PlanColor[];
   /** Ceny jednostkowe zestawienia (`m␁pid`), wymieniane w całości jak kolory. */
   prices: PlanPrices;
+  /** Źródło wektorowe (`x␁pid`), gdy analiza powstała z PDF; raster `project.image` to jego podgląd. */
+  source: PlanSource | null;
   routes: PipeRoute[];
   texts: DetectedText[];
   symbols: DetectedSymbol[];
@@ -54,8 +57,9 @@ const projectKey = (pid: string) => ["p", pid].join(SEP);
 const calKey = (pid: string) => ["c", pid].join(SEP);
 const colorsKey = (pid: string) => ["k", pid].join(SEP);
 const pricesKey = (pid: string) => ["m", pid].join(SEP);
-/** Klucze analizy bez trzeciej części (projekt, kalibracja, kolory, ceny). */
-const TWO_PART = new Set(["p", "c", "k", "m"]);
+const sourceKey = (pid: string) => ["x", pid].join(SEP);
+/** Klucze analizy bez trzeciej części (projekt, kalibracja, kolory, ceny, źródło). */
+const TWO_PART = new Set(["p", "c", "k", "m", "x"]);
 const entityKey = (kind: EntityKind, pid: string, id: string) => [kind, pid, id].join(SEP);
 
 const LIST_OF: Record<EntityKind, "routes" | "texts" | "symbols" | "items"> = { r: "routes", t: "texts", s: "symbols", i: "items" };
@@ -94,6 +98,7 @@ export function createYPlans(doc: Y.Doc) {
     const cals = new Map<string, PlanCalibration>();
     const colors = new Map<string, PlanColor[]>();
     const prices = new Map<string, PlanPrices>();
+    const sources = new Map<string, PlanSource>();
     const entities: [EntityKind, string, string, unknown][] = [];
     for (const [k, v] of map.entries()) {
       const parts = k.split(SEP);
@@ -102,7 +107,7 @@ export function createYPlans(doc: Y.Doc) {
       if (!pid || parts.length !== (TWO_PART.has(kind) ? 2 : 3)) continue;
       if (kind === "p") {
         const p = cleanProject(v);
-        if (p && p.id === pid) byId.set(pid, { project: p, calibration: null, colors: [], prices: {}, routes: [], texts: [], symbols: [], items: [], lastEdit: p.updatedAt });
+        if (p && p.id === pid) byId.set(pid, { project: p, calibration: null, colors: [], prices: {}, source: null, routes: [], texts: [], symbols: [], items: [], lastEdit: p.updatedAt });
       } else if (kind === "c") {
         const c = cleanCalibration(v);
         if (c) cals.set(pid, c);
@@ -110,6 +115,9 @@ export function createYPlans(doc: Y.Doc) {
         colors.set(pid, cleanColors(v));
       } else if (kind === "m") {
         prices.set(pid, cleanPrices(v));
+      } else if (kind === "x") {
+        const s = cleanSource(v);
+        if (s) sources.set(pid, s);
       } else if ((kind === "r" || kind === "t" || kind === "s" || kind === "i") && id) {
         entities.push([kind, pid, id, v]);
       }
@@ -122,6 +130,7 @@ export function createYPlans(doc: Y.Doc) {
     }
     for (const [pid, c] of colors) { const d = byId.get(pid); if (d) d.colors = c; }
     for (const [pid, c] of prices) { const d = byId.get(pid); if (d) d.prices = c; }
+    for (const [pid, s] of sources) { const d = byId.get(pid); if (d) d.source = s; }
     for (const [pid, c] of cals) {
       const d = byId.get(pid);
       if (d) { d.calibration = c; d.lastEdit = Math.max(d.lastEdit, c.at); }
@@ -151,11 +160,18 @@ export function createYPlans(doc: Y.Doc) {
     return () => listeners.delete(cb);
   }
 
-  /** Nowa analiza; `false` = odrzucona (limit, zły kształt). */
-  function createProject(project: AnalysisProject): boolean {
+  /**
+   * Nowa analiza; `false` = odrzucona (limit, zły kształt). `source` (PDF) zapisuje się w tej samej transakcji — drugie
+   * urządzenie nie zobaczy analizy bez źródła; źródło niezgodne z `cleanSource` jest pomijane (analiza z samego rastra).
+   */
+  function createProject(project: AnalysisProject, source?: PlanSource): boolean {
     const p = cleanProject(project);
     if (!p || get(p.id) || list().length >= PLAN_PROJECTS_MAX) return false;
-    doc.transact(() => map.set(projectKey(p.id), p), PLANS_ORIGIN);
+    const s = source ? cleanSource(source) : null;
+    doc.transact(() => {
+      map.set(projectKey(p.id), p);
+      if (s) map.set(sourceKey(p.id), s);
+    }, PLANS_ORIGIN);
     return true;
   }
 
@@ -248,6 +264,7 @@ export function createYPlans(doc: Y.Doc) {
         else if (kind === "c") { const c = cleanCalibration(v); if (c && !id) map.set(k, c); }
         else if (kind === "k") { const c = cleanColors(v); if (c.length && !id) map.set(k, c); }
         else if (kind === "m") { const c = cleanPrices(v); if (Object.keys(c).length && !id) map.set(k, c); }
+        else if (kind === "x") { const s = cleanSource(v); if (s && !id) map.set(k, s); }
         else if ((kind === "r" || kind === "t" || kind === "s" || kind === "i") && isPlanId(id)) {
           const e = CLEAN[kind](v);
           if (e && e.id === id) map.set(k, e);

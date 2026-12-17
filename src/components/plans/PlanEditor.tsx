@@ -3,7 +3,7 @@ import { Input } from "@/components/ui/input";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, CircleDot, ClipboardList, Contrast, Minus, MousePointer2, Pencil, Plus, Redo2, RotateCw, Ruler, ScanSearch, Spline, Undo2, X } from "lucide-react";
 import { Segmented } from "@/components/ui/segmented";
-import { usePlanBitmap, useRasterDetail } from "./planBitmap";
+import { usePlanBitmap, usePlanDetail } from "./planBitmap";
 import { PlanBackground } from "./PlanBackground";
 import { metersPerPixel, pickRoute, pickVertex } from "@/lib/plans/geometry";
 import { PLAN_NAME_MAX, type PlanPoint } from "@/lib/plans/model";
@@ -63,8 +63,8 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
   const original = usePlanBitmap(needOriginal ? project.image : undefined);
   const base = needOriginal ? original : work;
   const status: PlanImageStatus = base === undefined ? "loading" : base === null ? "missing" : base === "bad" ? "bad" : "ready";
-  // Podkładem jest kopia robocza — przy dużym powiększeniu ostre kafle z oryginału (plan końcowy P2).
-  const detail = useRasterDetail(needOriginal ? undefined : project.image);
+  // Ostre kafle przy dużym powiększeniu: z PDF (P3), a bez niego z oryginału, gdy podkładem jest kopia robocza (P2).
+  const detail = usePlanDetail(project.image, !needOriginal, plan.source);
   const [invert, setInvert] = useState(() => readKey(INVERT_KEY));
   const toggleInvert = () => { setInvert(!invert); writeKey(INVERT_KEY, !invert); };
 

@@ -202,3 +202,18 @@ test("Mermaid (diagramy w notatkach): poza precache, z własnego adresu, z regu�
   expect(statSync(path.join(distDir, "mermaid", version, "mermaid.esm.min.mjs")).size, "dist/mermaid (scripts/copy-mermaid.mjs)").toBeGreaterThan(0);
   expect(chunksMatching(eagerChunks(), /mermaid\.esm\.min|\/mermaid\//), "Mermaid poza paczką startową").toEqual([]);
 });
+
+test("PDF.js (plany z PDF, plan końcowy P3): poza precache i paczką startową, z własnego adresu, z regułą CacheFirst @smoke", () => {
+  const sw = readFileSync(path.join(distDir, "sw.js"), "utf8");
+  const precached = [...sw.matchAll(/url:"([^"]+)"/g)].map((m) => m[1]);
+  expect(precached.filter((u) => /(^|\/)pdf\/|pdfClient-|pdfImport-/.test(u)), "PDF.js i klient PDF pobierane przy pierwszym PDF").toEqual([]);
+  expect(sw, "reguła CacheFirst dla PDF.js").toContain("pdf-engine");
+  const version = JSON.parse(readFileSync(path.join(distDir, "..", "package.json"), "utf8")).dependencies["pdfjs-dist"] as string;
+  for (const f of ["pdf.min.mjs", "pdf.worker.min.mjs", "wasm/openjpeg.wasm"]) {
+    expect(statSync(path.join(distDir, "pdf", version, f)).size, `dist/pdf/${f} (scripts/copy-pdf.mjs)`).toBeGreaterThan(0);
+  }
+  expect(chunksMatching(eagerChunks(), /pdf\.min\.mjs|\/pdf\/\d/), "PDF.js poza paczką startową").toEqual([]);
+  const client = readdirSync(assetsDir).filter((f) => /^pdfClient-.*\.js$/.test(f));
+  expect(client.length, "osobny chunk pdfClient").toBeGreaterThan(0);
+  expect(chunksMatching(client, /\/pdf\//), "pdfClient wskazuje /pdf/<wersja>").toEqual(client);
+});

@@ -35,6 +35,8 @@ shots/
 public/ocr/
 # Mermaid (diagramy w notatkach) kopiowany z node_modules przez scripts/copy-mermaid.mjs (predev/prebuild)
 public/mermaid/
+# PDF.js (plany z PDF) kopiowany z node_modules przez scripts/copy-pdf.mjs (predev/prebuild)
+public/pdf/
 
 # Pamięć kompilatora TypeScript (tsc -b)
 *.tsbuildinfo

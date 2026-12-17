@@ -3,10 +3,10 @@
 // precache service workera (bundlowanie dawało ok. 5 MiB dodatkowego precache), jak silnik OCR (copy-ocr.mjs).
 // Plik o tej samej treści (rozmiar + SHA-256, `sameFile.mjs`) jest pomijany: repo leży w OneDrive, więc ~24 MB synchronizuje się raz na wersję.
 // public/mermaid/ jest w .gitignore — plików nie commitujemy. Uruchamiany w predev/prebuild.
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { sameFile } from "./sameFile.mjs";
+import { copyIfChanged, copyTree } from "./sameFile.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const pkgDir = join(root, "node_modules", "mermaid");
@@ -14,26 +14,8 @@ if (!existsSync(pkgDir)) throw new Error("copy-mermaid: brak node_modules/mermai
 const version = JSON.parse(readFileSync(join(pkgDir, "package.json"), "utf8")).version;
 const out = join(root, "public", "mermaid", version);
 
-let copied = 0;
-let kept = 0;
-function copyTree(srcDir, dstDir) {
-  mkdirSync(dstDir, { recursive: true });
-  for (const entry of readdirSync(srcDir, { withFileTypes: true })) {
-    const src = join(srcDir, entry.name);
-    const dst = join(dstDir, entry.name);
-    if (entry.isDirectory()) { copyTree(src, dst); continue; }
-    if (sameFile(src, dst)) { kept++; continue; }
-    copyFileSync(src, dst);
-    copied++;
-  }
-}
-
+const stats = { copied: 0, kept: 0 };
 // Wejście i jego chunki (ścieżki względne `./chunks/mermaid.esm.min/…` działają po skopiowaniu obok siebie).
-mkdirSync(out, { recursive: true });
-const entry = join(pkgDir, "dist", "mermaid.esm.min.mjs");
-if (!existsSync(entry)) throw new Error(`copy-mermaid: brak ${entry}`);
-const dstEntry = join(out, "mermaid.esm.min.mjs");
-if (sameFile(entry, dstEntry)) kept++;
-else { copyFileSync(entry, dstEntry); copied++; }
-copyTree(join(pkgDir, "dist", "chunks", "mermaid.esm.min"), join(out, "chunks", "mermaid.esm.min"));
-console.log(`copy-mermaid: ${version} — skopiowano ${copied}, aktualne ${kept}`);
+copyIfChanged(join(pkgDir, "dist", "mermaid.esm.min.mjs"), join(out, "mermaid.esm.min.mjs"), stats);
+copyTree(join(pkgDir, "dist", "chunks", "mermaid.esm.min"), join(out, "chunks", "mermaid.esm.min"), stats);
+console.log(`copy-mermaid: ${version} — skopiowano ${stats.copied}, aktualne ${stats.kept}`);

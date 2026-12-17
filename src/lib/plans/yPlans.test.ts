@@ -46,6 +46,45 @@ describe("analizy planów w Yjs", () => {
     expect(a.get("p1")?.project).not.toHaveProperty("wastePct");
   });
 
+  it("P3: źródło PDF (`x␁pid`) powstaje razem z analizą, synchronizuje się, przechodzi przez kopię i znika z analizą", () => {
+    const { a, b, sync } = pair();
+    const source = { kind: "pdf" as const, ref: H("d"), size: 3_000_000, page: 2, pages: 3, pageW: 2384, pageH: 1684 };
+    expect(a.createProject(project("p1"), source)).toBe(true);
+    // Złe źródło — analiza powstaje z samego rastra (import nie traci pracy przez źródło poza limitami).
+    expect(a.createProject(project("p2"), { ...source, page: 9 })).toBe(true);
+    expect(a.get("p2")?.source).toBeNull();
+    sync();
+    expect(b.get("p1")?.source).toEqual(source);
+    // Starsza wersja zapisuje projekt bez wiedzy o źródle — klucz `x` jest osobny, więc nic nie ginie.
+    b.updateProject("p1", { name: "Parter" }, 5);
+    sync();
+    expect(a.get("p1")?.source).toEqual(source);
+
+    const dump = a.dump();
+    const removed = a.removeProject("p1");
+    expect(Object.keys(removed ?? {}).some((k) => k.startsWith("x"))).toBe(true);
+    a.mergeDump(dump);
+    expect(a.get("p1")?.source).toEqual(source);
+    a.removeProject("p1");
+    a.restore(removed ?? {});
+    expect(a.get("p1")?.source?.page).toBe(2);
+  });
+
+  it("P3: PDF w kluczach plików — sprzątanie i kopia zawsze, do innych urządzeń tylko do 2 MB", () => {
+    const { a, docA } = pair();
+    a.createProject(project("p1"), { kind: "pdf", ref: H("d"), size: 3_000_000, page: 1, pages: 1, pageW: 842, pageH: 595 });
+    a.createProject(project("p2", { image: { ref: H("e"), type: "image/png", size: 1000, w: 2000, h: 1000 } }), { kind: "pdf", ref: H("f"), size: 500_000, page: 1, pages: 1, pageW: 842, pageH: 595 });
+    expect(planRefsIn(docA)).toEqual(new Set([H("a"), H("d"), H("e"), H("f")]));
+    expect(planRefsIn(docA, true)).toEqual(new Set([H("a"), H("e"), H("f")]));
+    // Źródło bez analizy (osierocone po starszej wersji) albo z obcym kształtem nie trzyma pliku.
+    docA.getMap("plans").set("x\u0001ghost", { kind: "pdf", ref: H("9"), size: 1, page: 1, pages: 1, pageW: 842, pageH: 595 });
+    docA.getMap("plans").set("x\u0001p2", { kind: "pdf", ref: H("8"), size: 1, page: 5, pages: 1, pageW: 842, pageH: 595 });
+    expect(planRefsIn(docA)).toEqual(new Set([H("a"), H("d"), H("e")]));
+    // Pusta wartość od innego urządzenia nie wywraca liczenia plików (sprzątanie, kopia, synchronizacja).
+    docA.getMap("plans").set("x\u0001p1", null);
+    expect(planRefsIn(docA, true)).toEqual(new Set([H("a"), H("e")]));
+  });
+
   it("trasy dodane na dwóch urządzeniach scalają się; kalibracja i nazwa nie nadpisują się nawzajem", () => {
     const { a, b, sync } = pair();
     a.createProject(project("p1"));

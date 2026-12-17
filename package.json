@@ -7,9 +7,9 @@
     "node": ">=18.18.0"
   },
   "scripts": {
-    "predev": "node scripts/copy-ocr.mjs && node scripts/copy-mermaid.mjs",
+    "predev": "node scripts/copy-ocr.mjs && node scripts/copy-mermaid.mjs && node scripts/copy-pdf.mjs",
     "dev": "vite",
-    "prebuild": "node scripts/copy-ocr.mjs && node scripts/copy-mermaid.mjs",
+    "prebuild": "node scripts/copy-ocr.mjs && node scripts/copy-mermaid.mjs && node scripts/copy-pdf.mjs",
     "build": "vite build && node scripts/sw-trusted-types.mjs",
     "build:android": "npm run build && node scripts/cap-prepare.mjs && cap sync android",
     "build:dev": "vite build --mode development",
@@ -95,6 +95,7 @@
     "mermaid": "12.4.1",
     "minisearch": "^7.2.0",
     "onnxruntime-web": "1.31.1",
+    "pdfjs-dist": "6.5.438",
     "qrcode.react": "^4.2.0",
     "react": "^19.3.1",
     "react-day-picker": "^10.0.2",

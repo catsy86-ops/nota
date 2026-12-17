@@ -1,0 +1,83 @@
+import { test, expect, type Page } from "@playwright/test";
+import { jsPDF } from "jspdf";
+
+// Plan końcowy P3: plany z PDF (eksport z DWG FastView). PDF powstaje w teście (jsPDF): dwie strony A3 poziomo,
+// na drugiej rura, opis „Ø20 ZW” i skala „1:50”. Import z wyborem strony, podkład z rastra strony, ostre kafle z wektora,
+// odświeżenie z zachowanym źródłem, DWG z instrukcją konwersji.
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("kaczy.tour.seen.v1", "1"));
+  await page.setViewportSize({ width: 1280, height: 900 });
+});
+
+function planPdf(): Buffer {
+  const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a3" });
+  doc.setFontSize(28);
+  doc.text("Strona tytulowa", 80, 120);
+  doc.addPage("a3", "landscape");
+  doc.setDrawColor(0, 0, 0);
+  doc.setLineWidth(2);
+  doc.rect(40, 40, 1110, 760);
+  doc.setDrawColor(21, 101, 192);
+  doc.setLineWidth(3);
+  doc.line(100, 200, 900, 200);
+  doc.line(900, 200, 900, 700);
+  doc.setFontSize(14);
+  doc.text("Ø20 ZW", 400, 190);
+  doc.text("Skala 1:50", 1000, 780);
+  return Buffer.from(doc.output("arraybuffer"));
+}
+
+async function openNew(page: Page) {
+  await page.goto("/plany");
+  await page.getByRole("button", { name: "Nowa analiza" }).click();
+  return page.getByTestId("plan-new");
+}
+
+test("Plany z PDF: wybór strony, podkład, ostre kafle z wektora, odświeżenie", async ({ page }) => {
+  test.setTimeout(90_000);
+  const dialog = await openNew(page);
+  await dialog.getByTestId("plan-file").setInputFiles({ name: "Instalacje.pdf", mimeType: "application/pdf", buffer: planPdf() });
+  const pageSelect = dialog.getByLabel("Strona");
+  await expect(pageSelect).toHaveValue("1", { timeout: 30_000 });
+  await expect(pageSelect.locator("option")).toHaveText(["Strona 1 z 2", "Strona 2 z 2"]);
+  await expect(dialog.getByText(/PDF · .* · ostry przy powiększeniu/)).toBeVisible();
+  await pageSelect.selectOption("2");
+  await expect(dialog.getByAltText("Podgląd planu")).toBeVisible();
+  await expect(dialog.getByLabel("Nazwa analizy")).toHaveValue("Instalacje");
+  await expect(dialog.getByRole("button", { name: "Utwórz analizę" })).toBeEnabled();
+  await dialog.getByRole("button", { name: "Utwórz analizę" }).click();
+
+  const editor = page.getByTestId("plan-editor");
+  const canvas = editor.getByTestId("plan-canvas");
+  await expect(page.getByTestId("plan-background")).toHaveAttribute("data-ready", "true");
+  // Raster strony A3 (1190 × 842 pt) ma dłuższy bok w granicach podglądu i proporcje strony.
+  await expect(canvas).toHaveAttribute("data-scale", /\d/);
+
+  // Powiększenie: kafle z wektora (raster podglądu ma tylko kilka pikseli na punkt PDF).
+  await canvas.focus();
+  for (let i = 0; i < 10; i++) await page.keyboard.press("+");
+  await expect.poll(async () => Number(await page.getByTestId("plan-background").getAttribute("data-tiles")), { timeout: 20_000 }).toBeGreaterThan(0);
+
+  // Źródło przeżywa odświeżenie — kafle dalej dochodzą z PDF.
+  await page.reload();
+  await expect(page.getByTestId("plan-background")).toHaveAttribute("data-ready", "true");
+  await page.getByTestId("plan-canvas").focus();
+  for (let i = 0; i < 10; i++) await page.keyboard.press("+");
+  await expect.poll(async () => Number(await page.getByTestId("plan-background").getAttribute("data-tiles")), { timeout: 20_000 }).toBeGreaterThan(0);
+});
+
+test("Plany: DWG i binarny DXF — instrukcja konwersji zamiast importu", async ({ page }) => {
+  const dialog = await openNew(page);
+  await dialog.getByTestId("plan-file").setInputFiles({ name: "Rzut.dwg", mimeType: "application/octet-stream", buffer: Buffer.from("AC1032\0\0\0\0\0\0", "latin1") });
+  await expect(dialog.getByRole("alert")).toContainText("Eksport → PDF");
+  await dialog.getByTestId("plan-file").setInputFiles({ name: "Rzut.dxf", mimeType: "application/octet-stream", buffer: Buffer.from("AutoCAD Binary DXF\r\n\x1a\0", "latin1") });
+  await expect(dialog.getByRole("alert")).toContainText("DXF tekstowy");
+  await expect(dialog.getByRole("button", { name: "Utwórz analizę" })).toBeDisabled();
+});
+
+test("Plany: uszkodzony PDF — czytelny błąd", async ({ page }) => {
+  const dialog = await openNew(page);
+  await dialog.getByTestId("plan-file").setInputFiles({ name: "Zly.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7\nto nie jest pdf\n") });
+  await expect(dialog.getByRole("alert")).toContainText(/poprawny PDF|uszkodzony/, { timeout: 30_000 });
+});
