@@ -233,6 +233,11 @@ Kafle 512 px na poziomach powiększenia co 2× (`lib/plans/render/tiles.ts`, czy
 12. Godziny ciszy z osobnym oknem na weekend.
 13. „Ostatnia synchronizacja” dla każdego urządzenia i karta-lider dla powiadomień i automatycznej kopii (Z-7.2, Z-7.3).
 
+**B4. Powiadomienia push w PWA/web (prośba właściciela 2026-12-17):** kod jest (Web Push z własnym serwerem `push-server/`, `src/lib/push/`, `public/sw-notifications.js`, ustawienia `PushSettings.tsx`), ale nie działa „z pudełka”:
+- wdrożyć `push-server` (`deploy/README.md`) i wpisać jego adres jako domyślny, z kluczami VAPID;
+- sprawdzić od początku do końca: Android (Chrome i APK), komputer, iPhone z PWA na ekranie głównym (iOS 16.4+) — powiadomienie przy zamkniętej aplikacji;
+- w ustawieniach jasny stan („Powiadomienia działają” / co zrobić na iPhonie), przycisk „Wyślij próbne”.
+
 **B3. Porządek dokumentacji:**
 - usunąć nieaktualne „Ograniczenia” z `docs/opis/*` (ok. 30 pozycji oznaczonych w przeglądzie, m.in. R1, R2, aliasy ZIP, wykres masy, PDF raportu);
 - poprawić `roadmap.md`: indeks wyszukiwania, Kanwa, „Etap 0 w toku”;
