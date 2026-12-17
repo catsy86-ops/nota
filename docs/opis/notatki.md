@@ -992,4 +992,4 @@ Na wolnym urządzeniu (średnio ponad 1,5 s na fragment) karta mówi to wprost i
 - **Jak działa.** Pary z lokalnego modelu (Faza 9): wynik podobieństwa ≥ `DUPLICATE_SCORE` (0,95). W Skrzynce do 8 par, po trzech sąsiadów na notatkę. Notatki prywatne pomijane (i odmawia ich sam `planMerge`), tak samo tylko do odczytu, w archiwum i z podstronami.
 - **Ograniczenia i pułapki.** Tylko przy włączonym szukaniu po znaczeniu (`meaningSearch`) i gotowym indeksie. Właściwości (`props`), kolor i przypięcie zostają z notatki, która zostaje.
 - **Testy.** `src/components/MergePairDialog.test.tsx` (podgląd, zamiana, scalenie i „Cofnij”, odmowa dla prywatnej), `src/lib/mergeNotes.test.ts`, testy `src/hooks`.
-- **Commit.** COMMIT_HASH (2026-12-17).
+- **Commit.** `3278543e` (2026-12-17).
