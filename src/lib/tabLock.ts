@@ -24,6 +24,8 @@ export const VAULT_LOCK = "notatnik-skarbiec";
 export const AUTO_BACKUP_LOCK = "notatnik-auto-kopia";
 /** Karta prowadząca przekaźnik: jeden kursor i jedna kolejka wysyłki na przeglądarkę. */
 export const RELAY_ROLE = "notatnik-przekaznik";
+/** B2.13 (Z-7.2): karta, która pokazuje powiadomienia systemowe przypomnień. */
+export const NOTIFY_ROLE = "notatnik-powiadomienia";
 
 /**
  * Uruchamia `fn` tylko wtedy, gdy blokada jest wolna; zajęta = `null` bez czekania.

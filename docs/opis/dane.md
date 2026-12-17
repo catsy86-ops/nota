@@ -822,7 +822,7 @@ Z-15.5, 2026-11-18 — commit po tym wpisie.
   - Bez `navigator.locks` każda karta prowadzi przekaźnik sama, jak dawniej.
   - Rola wymaga `BroadcastChannel`; obie funkcje są w tych samych wersjach przeglądarek, osobnego sprawdzenia nie ma.
   - Prowadząca karta w tle ma dławione liczniki czasu, więc wysyłka zmian z karty widocznej może się opóźnić (zwykle sekundy, w skrajnym razie do minuty).
-  - P2P (WebRTC) nadal działa w każdej karcie osobno. Powiadomienia i automatyczna kopia do pliku nie mają jeszcze roli (zlecenia Z-7.2, Z-7.3).
+  - P2P (WebRTC) nadal działa w każdej karcie osobno. Automatyczna kopia do pliku idzie pod blokadą `AUTO_BACKUP_LOCK` (`useBackupReminders.ts`, Z-7.3). Powiadomienie systemowe przypomnienia pokazuje tylko karta z rolą `NOTIFY_ROLE` (`notatnik-powiadomienia`, `useReminderNotifications.ts`, B2.13 planu końcowego / Z-7.2, 2026-12-17); dymek w aplikacji zostaje w każdej karcie. Do rozstrzygnięcia roli karta prowadzi — przy starcie dwóch kart naraz powiadomienie może wyjść dwa razy (system i tak scala je po `tag`).
   - Po zadziałaniu bezpiecznika śmieci zostają do czasu, aż kandydatów ubędzie; nie ma ręcznego „sprzątnij mimo to”.
   - Notatka prywatna nie może mieć plików (`privateNotes.lockNote` odmawia z powodem `has-files`), więc zablokowany skarbiec nie ukrywa żadnych odwołań przed odśmiecaniem.
 - **Testy:** istniejące `src/lib/imageStore.test.ts`, `tabLock.test.ts`, `tabSync.test.ts`, `src/lib/sync/*.test.ts` przechodzą. Nowych testów nie ma — przypadki są w zleceniach Z-6.T i Z-7.T (`docs-zrobione/zlecenia-fable-2026-11-15.md`).
@@ -1025,6 +1025,6 @@ Z-15.5, 2026-11-18 — commit po tym wpisie.
 - **Co robi.** Ustawienia → Synchronizacja → „Urządzenia w grupie”: przy połączonym urządzeniu „zsynchronizowano 5 min temu”, przy ostatnio widzianym „widziane … · zsynchronizowano …” — widać, czy telefon faktycznie dostał zmiany, a nie tylko był w pokoju.
 - **Gdzie.** `src/lib/syncSeen.ts` (`recordSyncedDevices`, `useSyncedDevices`, klucz `SYNC.syncSynced` = `kaczy.sync.synced.v1`), stempel w `yjsSync.ts` (zdarzenie `update` z pokoju y-webrtc), widok `SyncSettings.tsx`.
 - **Jak działa.** Każda zmiana przychodząca z pokoju P2P stempluje nazwy urządzeń połączonych w tej chwili (`state.devices`); zapis co najwyżej raz na minutę dla tego samego zestawu (`mergeSeen`), do 20 nazw. Tylko lokalnie — to wiedza tego urządzenia.
-- **Ograniczenia.** Zmiany z przekaźnika nie mają nadawcy, więc nie stemplują nikogo. Przy kilku połączonych urządzeniach stempel dostają wszystkie (Yjs nie mówi, od którego peera przyszła zmiana). Karta-lider dla powiadomień i automatycznej kopii (druga połowa B2.13) — osobno.
+- **Ograniczenia.** Zmiany z przekaźnika nie mają nadawcy, więc nie stemplują nikogo. Przy kilku połączonych urządzeniach stempel dostają wszystkie (Yjs nie mówi, od którego peera przyszła zmiana). Karta-lider dla powiadomień — opis przekaźnika wyżej („Ograniczenia”).
 - **Testy.** `src/lib/syncSeen.test.ts` („B2.13”).
 - **Commit.** zob. `git log` (2026-12-17).

@@ -1,4 +1,5 @@
 import { createElement, useEffect, useRef } from "react";
+import { holdTabRole, NOTIFY_ROLE } from "@/lib/tabLock";
 import { ReminderDueToast } from "@/components/ReminderDueToast";
 import { eveningTime, snoozeTimes } from "@/lib/reminderAgenda";
 import { notificationSnoozeAt, reminderFields } from "@/lib/reminderActions";
@@ -55,6 +56,12 @@ export function useReminderNotifications(
 ) {
   const showAllRef = useLatestRef(onShowAll);
   const firedRef = useRef(loadFired());
+  /**
+   * B2.13 planu końcowego (Z-7.2): powiadomienie systemowe pokazuje tylko karta z rolą `NOTIFY_ROLE` — przy kilku kartach
+   * nie dubluje się (dymek w aplikacji zostaje w każdej). Do rozstrzygnięcia roli karta prowadzi: lepiej raz za dużo niż wcale.
+   */
+  const leaderRef = useRef(true);
+  useEffect(() => holdTabRole(NOTIFY_ROLE, () => { leaderRef.current = true; }, () => { leaderRef.current = false; }), []);
   const onOpenRef = useLatestRef(onOpen);
   const notesRef = useLatestRef(notes);
   const firedCbRef = useLatestRef(onReminderFired);
@@ -191,7 +198,7 @@ export function useReminderNotifications(
           position: mobile ? "top-center" : undefined,
         });
         // Ten sam `tag` co termin: powiadomienie o samej porze zastąpi wcześniejsze, zamiast dokładać drugie.
-        showSystemNotification(title, {
+        if (leaderRef.current) showSystemNotification(title, {
           body: formatReminderShort(n.reminder!),
           tag: n.id,
           key: pushKey.noteLead(n.id, n.reminder!),
@@ -271,7 +278,7 @@ export function useReminderNotifications(
           // Przyciski w powiadomieniu działają przez SW → wiadomość do otwartej karty (niżej).
           // Przy zamkniętej aplikacji termin wysyła serwer push (`lib/push/`), jeśli jest włączony —
           // klucz `pushKey.note` nie pozwala pokazać go tu drugi raz.
-          showSystemNotification(note.locked ? "Przypomnienie z notatki prywatnej" : note.title || "NOTKI — Przypomnienie", {
+          if (leaderRef.current) showSystemNotification(note.locked ? "Przypomnienie z notatki prywatnej" : note.title || "NOTKI — Przypomnienie", {
             body: note.locked ? "Otwórz notki i odblokuj skarbiec, aby zobaczyć notatkę." : note.content || "Czas na tę notatkę!",
             tag: note.id,
             key: pushKey.note(note.id, note.reminder),
