@@ -1736,7 +1736,9 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Jak działa.** Częstość liczona z braków wszystkich budów, także dostarczonych (to historia zakupów), nazwy porównywane bez wielkości liter i podwójnych spacji, remis rozstrzyga ostatnio dopisana. Bez nowych danych — tylko odczyt list kart. Zapis przez różnicę jak przy innych zmianach braków.
 
-**Ograniczenia.** Katalog kształtek nie jest jeszcze źródłem podpowiedzi (plan wspomina „z katalogu”) — pierwsze użycie na nowej budowie pokazuje pozycje z innych budów, a na pierwszej budowie w ogóle pigułek nie ma, dopóki nie dopiszesz pierwszego braku.
+**Katalog (B2.8 planu końcowego, 2026-12-17).** Gdy historii braków jest mało (pierwsza budowa), pigułki dopełnia katalog wybranego systemu (`useCatalogPrefs`): dwie rury i kształtki rozmiaru (`catalogPipes`, `catalogFittings`) — `shortageSuggestions` w `shortages.ts`, najpierw częste z historii, bez powtórek, do 6. Test: `shortages.test.ts` („B2.8”).
+
+**Ograniczenia.** Podpowiedzi biorą katalog z ustawionego systemu i rozmiaru (jak pigułki kształtek we wpisie), nie z instalacji tej budowy.
 
 **Testy.** `src/lib/study/shortagesQuick.test.ts`, `e2e/site-home.spec.ts` („brak w 2 stuknięciach”), `site-shortages`, `site-card-mobile` bez zmian.
 

@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import { catalogFittings, catalogPipes, useCatalogPrefs } from "@/lib/study/catalog";
 import { Copy, Mic, PackageX, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,7 @@ import type { SiteInfo } from "@/lib/study/sites";
 import { currentAuthor, otherAuthor, useAuthor } from "@/lib/study/companyPrefs";
 import { cardVariant } from "@/components/ui/card";
 import {
-  addShortage, bumpShortage, clearDelivered, frequentShortages, dueDayValue, dueFromDayValue, nextStatus, removeShortage, setShortageDue, setShortageStatus,
+  addShortage, bumpShortage, clearDelivered, frequentShortages, shortageSuggestions, dueDayValue, dueFromDayValue, nextStatus, removeShortage, setShortageDue, setShortageStatus,
   shortagesText, spokenShortageLabel, SHORTAGE_QTY_MAX, SHORTAGE_TEXT_MAX, SHORTAGES_MAX, STATUS_LABEL, type ShortageStatus,
 } from "@/lib/study/shortages";
 import { useLatestRef } from "@/hooks/useLatestRef";
@@ -47,7 +48,12 @@ export function SiteShortagesPanel({ site }: { site: SiteInfo }) {
   const openLabel = [missing > 0 ? `${missing} brakuje` : null, ordered > 0 ? `${ordered} w drodze` : null].filter(Boolean).join(" · ");
   // P1.4: częste pozycje ze wszystkich budów — „+1” jednym stuknięciem, bez klawiatury.
   const dir = useSiteDirectory();
-  const frequent = useMemo(() => frequentShortages(dir.map((x) => x.shortages ?? [])), [dir]);
+  // B2.8: na pierwszej budowie (mało historii) pigułki uzupełnia katalog wybranego systemu: rura i kształtki.
+  const prefs = useCatalogPrefs();
+  const frequent = useMemo(() => shortageSuggestions(
+    frequentShortages(dir.map((x) => x.shortages ?? [])),
+    [...catalogPipes(prefs.system).slice(0, 2), ...catalogFittings(prefs.system, prefs.size)],
+  ), [dir, prefs.system, prefs.size]);
   const open = missing + ordered;
   const delivered = list.length - open;
 

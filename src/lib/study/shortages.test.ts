@@ -190,3 +190,11 @@ describe("addShortagesFromDictation", () => {
     expect(rejected).toBe(0);
   });
 });
+
+describe("pigułki braków z katalogu (B2.8)", () => {
+  it("historia najpierw, katalog dopełnia do limitu bez powtórek", async () => {
+    const { shortageSuggestions } = await import("./shortages");
+    expect(shortageSuggestions([], ["Rura PEX 16", "Kolano 16", "Trójnik 16"], 2)).toEqual(["Rura PEX 16", "Kolano 16"]);
+    expect(shortageSuggestions(["kolano 16", "Syfon 50"], ["Kolano 16", "Trójnik 16"], 6)).toEqual(["kolano 16", "Syfon 50", "Trójnik 16"]);
+  });
+});

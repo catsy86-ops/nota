@@ -266,3 +266,20 @@ export function addShortagesFromDictation(
 export function markMissingOrdered(list: readonly Shortage[], now: number): Shortage[] {
   return list.map((s) => (s.status === "missing" ? { ...s, status: "ordered" as const, changed: now } : { ...s }));
 }
+
+/**
+ * B2.8 planu końcowego: pigułki braków uzupełnione katalogiem kształtek i rur wybranego systemu, gdy historii jest mało
+ * (pierwsza budowa) — najpierw częste z historii, potem z katalogu, bez powtórek (porównanie jak w `frequentShortages`).
+ */
+export function shortageSuggestions(frequent: readonly string[], catalog: readonly string[], limit = 6): string[] {
+  const out = [...frequent.slice(0, limit)];
+  const seen = new Set(out.map(key));
+  for (const c of catalog) {
+    if (out.length >= limit) break;
+    const k = key(c);
+    if (!k || seen.has(k)) continue;
+    seen.add(k);
+    out.push(c);
+  }
+  return out;
+}
