@@ -1,4 +1,4 @@
-import { isNotePath, MANIFEST_PATH, type DiskFile, type Manifest } from "./reconcile";
+import { ATTACH_DIR, isNotePath, MANIFEST_PATH, type DiskFile, type Manifest } from "./reconcile";
 
 /** Folder notatek widziany przez synchronizację — osobno od File System Access, żeby testy szły na atrapie w pamięci. */
 export interface DirFs {
@@ -8,7 +8,14 @@ export interface DirFs {
   remove(path: string): Promise<void>;
   readManifest(): Promise<unknown>;
   writeManifest(manifest: Manifest): Promise<void>;
+  /** F-1: nazwy plików w `_zalaczniki/` (bez podkatalogów). */
+  listAttachments(): Promise<Set<string>>;
+  /** F-1: zapis pliku obrazu w `_zalaczniki/`; nazwa sprawdzona przez `isAttachmentName`. */
+  writeAttachment(name: string, data: Blob): Promise<void>;
 }
+
+/** Nazwa pliku w `_zalaczniki/` zapisywana przez aplikację: skrót SHA-256 i rozszerzenie obrazu. */
+export const isAttachmentName = (name: string) => /^[0-9a-f]{64}[.](png|jpg|webp|gif)$/.test(name);
 
 /** Plik większy niż to nie jest notatką (np. wklejony eksport) — pomijamy, zamiast wczytywać megabajty do Yjs. */
 const MAX_NOTE_FILE_BYTES = 1024 * 1024;
@@ -86,6 +93,21 @@ export function handleFs(root: FileSystemDirectoryHandle): DirFs {
     async writeManifest(manifest) {
       await writeText(root, MANIFEST_PATH, JSON.stringify(manifest));
     },
+    async listAttachments() {
+      const out = new Set<string>();
+      try {
+        const dir = await root.getDirectoryHandle(ATTACH_DIR);
+        for await (const [name, handle] of (dir as unknown as Entries).entries()) if (handle.kind === "file") out.add(name);
+      } catch { /* katalogu jeszcze nie ma */ }
+      return out;
+    },
+    async writeAttachment(name, data) {
+      if (!isAttachmentName(name)) throw new Error(`Zła nazwa załącznika: ${name}`);
+      const dir = await root.getDirectoryHandle(ATTACH_DIR, { create: true });
+      const writable = await (await dir.getFileHandle(name, { create: true })).createWritable();
+      await writable.write(data);
+      await writable.close();
+    },
   };
 }
 
@@ -104,5 +126,13 @@ export function memoryFs(initial: Record<string, string> = {}): DirFs & { files:
       return raw ? JSON.parse(raw) : null;
     },
     async writeManifest(manifest) { files.set(MANIFEST_PATH, JSON.stringify(manifest)); },
+    async listAttachments() {
+      const prefix = `${ATTACH_DIR}/`;
+      return new Set([...files.keys()].filter((p) => p.startsWith(prefix)).map((p) => p.slice(prefix.length)));
+    },
+    async writeAttachment(name, data) {
+      if (!isAttachmentName(name)) throw new Error(`Zła nazwa załącznika: ${name}`);
+      files.set(`${ATTACH_DIR}/${name}`, `[${data.type}, ${data.size} B]`);
+    },
   };
 }

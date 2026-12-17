@@ -41,6 +41,9 @@ describe("B2.1: tabele, listy zagnieżdżone, obrazy", async () => {
     expect(htmlToMarkdown("<table><tr><th>Rura</th><th>m</th></tr><tr><td>PEX|16</td><td>24</td></tr></table>"))
       .toBe("| Rura | m |\n| --- | --- |\n| PEX\\|16 | 24 |");
   });
+  it("link nie wychodzi poza [](): ] w tekście i ) w adresie są uciekane", () => {
+    expect(htmlToMarkdown('<p><a href="https://a.pl/x)y">a]b</a></p>')).toBe("[a\\]b](https://a.pl/x%29y)");
+  });
   it("lista zagnieżdżona wcięta o 2 spacje", () => {
     expect(htmlToMarkdown("<ul><li>A<ul><li>A1</li></ul></li><li>B</li></ul>")).toBe("- A\n  - A1\n- B");
     expect(htmlToMarkdown("<ol><li>X</li><li>Y<ol><li>Y1</li></ol></li></ol>")).toBe("1. X\n2. Y\n  1. Y1");

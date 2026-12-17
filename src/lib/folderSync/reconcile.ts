@@ -16,6 +16,26 @@ import { parseFrontmatter, parseMarkdownNote, parsePropsFrontmatter } from "@/li
 export const MANIFEST_PATH = ".notki/stan.json";
 /** Znacznik listy zadań w pliku: wszystko po nim to lista notatki, przed nim — treść (zadania w treści zostają treścią). */
 export const CHECKLIST_MARKER = "<!-- lista zadań -->";
+/**
+ * F-1 planu końcowego: obrazy notatki w pliku — po tym znaczniku osadzenia `![[_zalaczniki/<sha256>.<ext>]]` (ścieżka
+ * od korzenia folderu, jak w Obsidianie). Odczyt z dysku kończy treść na znaczniku; obrazy z dysku nie wracają (krok 2).
+ */
+export const IMAGES_MARKER = "<!-- obrazy -->";
+export const ATTACH_DIR = "_zalaczniki";
+/** Rozszerzenie pliku obrazu z magazynu (`png`, `jpg`…); `undefined` — jeszcze nieznane albo typ, którego nie zapisujemy. */
+export type ImageExt = (hash: string) => string | undefined;
+const IMAGE_REF_RE = /^[0-9a-f]{64}$/;
+
+/** Nazwy plików `_zalaczniki/` dla obrazów notatki (tylko klucze magazynu ze znanym rozszerzeniem). */
+export function imageFileNames(images: readonly string[], imageExt: ImageExt): string[] {
+  const out: string[] = [];
+  for (const h of images) {
+    const ext = IMAGE_REF_RE.test(h) ? imageExt(h) : undefined;
+    if (ext && !out.includes(`${h}.${ext}`)) out.push(`${h}.${ext}`);
+  }
+  return out;
+}
+const imageEmbeds = (images: readonly string[], imageExt: ImageExt) => imageFileNames(images, imageExt).map((f) => `![[${ATTACH_DIR}/${f}]]`);
 const ID_KEY = "notki-id";
 
 export interface ManifestEntry { path: string; hash: string }
@@ -95,11 +115,13 @@ const quote = (s: string) => `"${s.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"
  * Tekst pliku notatki: frontmatter eksportu ZIP + `notki-id` (+ `archived`), treść, a lista zadań po znaczniku
  * {@link CHECKLIST_MARKER} — komentarz HTML, którego Obsidian w podglądzie nie pokazuje.
  */
-export function noteFileText(note: Note, propDefs: PropDef[]): string {
+export function noteFileText(note: Note, propDefs: PropDef[], imageExt?: ImageExt): string {
   const head = noteToMarkdownFile({ ...note, checklist: [] }, propDefs);
   const extra = `${ID_KEY}: ${quote(note.id)}\n${note.archived ? "archived: true\n" : ""}`;
   // Pierwsze „\n---\n” to koniec frontmattera (otwierające „---” stoi na początku bez znaku nowej linii przed nim).
   let text = head.replace(/\n---\n/, `\n${extra}---\n`);
+  const embeds = imageExt ? imageEmbeds(note.images ?? [], imageExt) : [];
+  if (embeds.length) text = `${text.replace(/\n+$/, "\n")}\n${IMAGES_MARKER}\n${embeds.join("\n\n")}\n`;
   if (note.checklist.length) {
     const items = note.checklist.map((i) => `${i.indent ? "  " : ""}- [${i.checked ? "x" : " "}] ${i.text}`);
     text = `${text.replace(/\n+$/, "\n")}\n${CHECKLIST_MARKER}\n${items.join("\n")}\n`;
@@ -159,7 +181,9 @@ export function fieldsFromFile(text: string, path: string, prev: ChecklistItem[]
     title = (Array.isArray(t) ? t[0] ?? "" : t ?? "").trim();
     const lines = normalizeEol(body).split("\n");
     const at = lines.findIndex((l) => l.trim() === CHECKLIST_MARKER);
-    content = (at < 0 ? lines : lines.slice(0, at)).join("\n").trim();
+    const imgAt = lines.findIndex((l) => l.trim() === IMAGES_MARKER);
+    const cut = [at, imgAt].filter((i) => i >= 0);
+    content = (cut.length ? lines.slice(0, Math.min(...cut)) : lines).join("\n").trim();
     checklist = at < 0 ? [] : parseTasks(lines.slice(at + 1), prev, newId);
   } else {
     const lines = normalizeEol(body).split("\n");
@@ -226,9 +250,11 @@ interface ReconcileInput {
   /** Notatki otwarte w edytorze: w tym przebiegu ani zapis pliku, ani zmiana z dysku. */
   editing?: ReadonlySet<string>;
   now?: number;
+  /** F-1: rozszerzenia obrazów z magazynu; bez tego plik nie ma sekcji obrazów (jak przed F-1). */
+  imageExt?: ImageExt;
 }
 
-export function reconcile({ notes, folders, propDefs = [], manifest, disk, newId, editing = new Set(), now = Date.now() }: ReconcileInput): ReconcileResult {
+export function reconcile({ notes, folders, propDefs = [], manifest, disk, newId, editing = new Set(), now = Date.now(), imageExt }: ReconcileInput): ReconcileResult {
   const byFolder = new Map(folders.map((f) => [f.id, f]));
   const allIds = new Set(notes.map((n) => n.id));
   // Notatki prywatne i kosz nigdy nie trafiają na dysk (zasada przekrojowa 3).
@@ -266,7 +292,7 @@ export function reconcile({ notes, folders, propDefs = [], manifest, disk, newId
     return path;
   };
   const write = (n: Note, path: string, oldPath?: string) => {
-    const text = noteFileText(n, propDefs);
+    const text = noteFileText(n, propDefs, imageExt);
     ops.push({ kind: "write", id: n.id, path, text });
     if (oldPath && lc(oldPath) !== lc(path)) { ops.push({ kind: "remove", id: n.id, path: oldPath }); taken.delete(lc(oldPath)); }
     taken.add(lc(path));
@@ -281,11 +307,11 @@ export function reconcile({ notes, folders, propDefs = [], manifest, disk, newId
     if (file) consumed.add(file);
     if (editing.has(note.id)) { keepEntry(note.id); deferred++; continue; }
     if (!file) {
-      if (entry && textHash(noteFileText(note, propDefs)) === entry.hash) ops.push({ kind: "trash", id: note.id }); // usunięty na dysku
+      if (entry && textHash(noteFileText(note, propDefs, imageExt)) === entry.hash) ops.push({ kind: "trash", id: note.id }); // usunięty na dysku
       else write(note, freePath(note, entry?.path)); // nowa notatka albo zmieniona po usunięciu pliku — zmiana wygrywa
       continue;
     }
-    const appText = noteFileText(note, propDefs);
+    const appText = noteFileText(note, propDefs, imageExt);
     const appHash = textHash(appText);
     const diskHash = textHash(file.text);
     const moved = entry !== undefined && lc(entry.path) !== lc(file.path);
@@ -349,7 +375,7 @@ export function reconcile({ notes, folders, propDefs = [], manifest, disk, newId
     const at = file.lastModified > 0 ? file.lastModified : now;
     const draft = { id: noteId, color: "default", trashed: false, trashedAt: null, reminder: null, priority: "none", images: [], folderId: null, order: 0, createdAt: at, updatedAt: at, ...fields } as Note;
     // Plik dostaje `notki-id` przed utworzeniem notatki (kolejność w `syncFolder`) — przerwany przebieg jej nie zdubluje.
-    const text = noteFileText(draft, propDefs);
+    const text = noteFileText(draft, propDefs, imageExt);
     if (normalizeEol(text) !== normalizeEol(file.text)) ops.push({ kind: "write", id: noteId, path: file.path, text });
     ops.push({ kind: "create", id: noteId, path: file.path, fields, folderPath: dirOf(file.path), at });
     next.entries[noteId] = { path: file.path, hash: textHash(text) };

@@ -135,3 +135,34 @@ describe("syncFolder — przebieg na atrapie folderu", () => {
     expect([...fs.files.keys()]).toEqual([".notki/stan.json"]);
   });
 });
+
+describe("F-1: obrazy do _zalaczniki/", () => {
+  const H1 = "a".repeat(64), H2 = "b".repeat(64), HSVG = "c".repeat(64);
+  const blobs: Record<string, Blob> = {
+    [H1]: new Blob([new Uint8Array([1])], { type: "image/png" }),
+    [H2]: new Blob([new Uint8Array([2])], { type: "image/jpeg" }),
+    [HSVG]: new Blob(["<svg/>"], { type: "image/svg+xml" }),
+  };
+  it("zapisuje pliki obrazów i osadzenia w .md; edycja pliku nie wciąga osadzeń do treści; SVG i prywatne odpadają", async () => {
+    const fs = memoryFs();
+    const { store, notes } = fakeStore([
+      note({ id: "n1", images: [H1, H2, HSVG] }),
+      note({ id: "n2", title: "Sekret", locked: true, images: [H2] } as Partial<Note>),
+    ]);
+    store.image = async (h) => blobs[h];
+    const r = await syncFolder(fs, store, ids);
+    expect(r.attachments).toBe(2);
+    expect([...fs.files.keys()].filter((p) => p.startsWith("_zalaczniki/")).sort()).toEqual([`_zalaczniki/${H1}.png`, `_zalaczniki/${H2}.jpg`]);
+    const md = fs.files.get("Zakupy.md")!;
+    expect(md).toContain(`<!-- obrazy -->`);
+    expect(md).toContain(`![[_zalaczniki/${H1}.png]]`);
+    expect(md).not.toContain(HSVG);
+    // Edycja treści na dysku: obrazy zostają w notatce, a sekcja nie trafia do treści.
+    fs.files.set("Zakupy.md", md.replace("Mleko", "Mleko i chleb"));
+    await syncFolder(fs, store, ids);
+    expect(notes.get("n1")!.content).toBe("Mleko i chleb");
+    expect(notes.get("n1")!.images).toEqual([H1, H2, HSVG]);
+    // Drugi przebieg nie zapisuje plików obrazów ponownie.
+    expect((await syncFolder(fs, store, ids)).attachments).toBe(0);
+  });
+});

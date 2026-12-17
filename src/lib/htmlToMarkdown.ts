@@ -26,6 +26,10 @@ function safeHref(href: string | null): string | null {
   }
 }
 
+/** Tekst i adres linku Markdown nie mogą wyjść poza `[…](…)` (przegląd bezpieczeństwa F-1). */
+const linkText = (t: string) => t.replace(/[[\]]/g, (c) => `\\${c}`);
+const linkHref = (h: string) => h.replace(/[()\s]/g, (c) => encodeURIComponent(c).replace("(", "%28").replace(")", "%29"));
+
 /** Jeden węzeł jako tekst wewnątrz akapitu (pogrubienie, kursywa, linki, kod, łamanie wiersza). */
 function inlineNode(node: Node): string {
   if (node.nodeType === 3) return (node as Text).data.replace(/\s+/g, " ");
@@ -43,7 +47,7 @@ function inlineNode(node: Node): string {
   if (tag === "CODE") return `\`${text}\``;
   if (tag === "A") {
     const href = safeHref(el.getAttribute("href"));
-    return href ? `[${text}](${href})` : inner;
+    return href ? `[${linkText(text)}](${linkHref(href)})` : inner;
   }
   return inner;
 }
@@ -127,7 +131,7 @@ function imageText(el: HTMLElement): string {
     return marker;
   }
   const href = safeHref(src);
-  return href ? `[obraz${alt ? `: ${alt}` : ""}](${href})` : alt;
+  return href ? `[obraz${alt ? `: ${alt}` : ""}](${linkHref(href)})` : alt;
 }
 
 /** Lista jako wiersze Markdown; podlisty wcięte o 2 spacje na poziom. */

@@ -1,5 +1,6 @@
 import { yjsStore } from "@/lib/yjsStore";
 import { versionsStore } from "@/lib/versionsStore";
+import { imageStore } from "@/lib/imageStore";
 import { safeFileName } from "@/lib/exportZip";
 import type { Folder } from "@/lib/types/note";
 import type { FolderSyncStore } from "./run";
@@ -35,4 +36,9 @@ export const yjsFolderSyncStore: FolderSyncStore = {
   ensureFolder,
   saveVersion: (id, title, content) => versionsStore.add(id, title, content),
   isEditing: (id) => yjsStore.isTextEditOpen(id),
+  // F-1: bajty obrazu do `_zalaczniki/` (tylko odczyt magazynu).
+  image: async (hash) => {
+    const rec = await imageStore.get(hash);
+    return rec ? new Blob([rec.bytes], { type: rec.type }) : undefined;
+  },
 };

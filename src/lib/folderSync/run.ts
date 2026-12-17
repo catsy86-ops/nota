@@ -1,7 +1,7 @@
 import type { Folder, Note } from "@/lib/types/note";
 import type { PropDef } from "@/lib/noteProps";
 import type { DirFs } from "./dirFs";
-import { cleanManifest, reconcile, type FieldsFromDisk } from "./reconcile";
+import { cleanManifest, imageFileNames, reconcile, type FieldsFromDisk } from "./reconcile";
 import { logDiag } from "@/lib/diagnostics";
 
 /** Magazyn widziany przez synchronizację folderu — w aplikacji `yjsStore`, w testach atrapa. */
@@ -17,6 +17,8 @@ export interface FolderSyncStore {
   saveVersion(id: string, title: string, content: string): void;
   /** Notatka otwarta w edytorze: pomijana w obie strony, żeby nie przeskoczył kursor i nie powstał konflikt w trakcie pisania. */
   isEditing(id: string): boolean;
+  /** F-1: obraz z magazynu po kluczu (SHA-256); brak — nie ma go na tym urządzeniu (jeszcze nie dotarł). */
+  image?(hash: string): Promise<Blob | undefined>;
 }
 
 export interface FolderSyncReport {
@@ -30,7 +32,16 @@ export interface FolderSyncReport {
   deferred: number;
   /** Pliki, których nie udało się zapisać ani usunąć — ich notatki czekają na następny przebieg. */
   failed: number;
+  /** F-1: zapisane pliki obrazów w `_zalaczniki/`. */
+  attachments: number;
 }
+
+/** Typ obrazu → rozszerzenie pliku; SVG i inne typy nie trafiają na dysk. */
+const EXT_BY_TYPE: Readonly<Record<string, string>> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif" };
+/** Rozszerzenie po kluczu — klucz to skrót treści, więc wpis nigdy się nie zmienia. `""` — typ, którego nie zapisujemy. */
+const extCache = new Map<string, string>();
+/** Najwięcej nowych plików obrazów w jednym przebiegu (reszta w następnych — pierwszy przebieg nie blokuje karty). */
+const ATTACH_PER_PASS = 50;
 
 const fieldsToNote = (f: Partial<FieldsFromDisk>): Partial<Note> => {
   const out: Partial<Note> = {};
@@ -60,8 +71,42 @@ export async function syncFolder(fs: DirFs, store: FolderSyncStore, newId: () =>
   const disk = await fs.list();
   const notes = store.notes();
   const editing = new Set(notes.filter((n) => store.isEditing(n.id)).map((n) => n.id));
-  const { ops, manifest, deferred } = reconcile({ notes, folders: store.folders(), propDefs: store.propDefs(), manifest: before, disk, newId, editing });
-  const report: FolderSyncReport = { written: 0, removed: 0, imported: 0, created: 0, trashed: 0, conflicts: 0, deferred, failed: 0 };
+  // F-1: rozszerzenia obrazów notatek, które trafiają na dysk (prywatne i kosz — nigdy).
+  // Nowych kluczy czytamy najwyżej `ATTACH_PER_PASS` na przebieg i nie trzymamy bajtów (przegląd bezpieczeństwa F-1:
+  // duża biblioteka nie ładuje wszystkich obrazów naraz); reszta wejdzie w kolejnych przebiegach.
+  if (store.image) {
+    let read = 0;
+    outer: for (const n of notes) {
+      if (n.locked || n.trashed) continue;
+      for (const h of n.images ?? []) {
+        if (!/^[0-9a-f]{64}$/.test(h) || extCache.has(h)) continue;
+        if (read++ >= ATTACH_PER_PASS) break outer;
+        const blob = await store.image(h);
+        if (blob) extCache.set(h, EXT_BY_TYPE[blob.type] ?? "");
+      }
+    }
+  }
+  const imageExt = store.image ? (h: string) => extCache.get(h) || undefined : undefined;
+  const { ops, manifest, deferred } = reconcile({ notes, folders: store.folders(), propDefs: store.propDefs(), manifest: before, disk, newId, editing, imageExt });
+  const report: FolderSyncReport = { written: 0, removed: 0, imported: 0, created: 0, trashed: 0, conflicts: 0, deferred, failed: 0, attachments: 0 };
+
+  // Najpierw pliki obrazów, potem notatki, które je osadzają — przerwany przebieg nie zostawia pustych osadzeń.
+  if (imageExt && store.image) {
+    const present = await fs.listAttachments();
+    const wanted = new Set(notes.filter((n) => !n.locked && !n.trashed).flatMap((n) => imageFileNames(n.images ?? [], imageExt)));
+    for (const name of wanted) {
+      if (present.has(name) || report.attachments >= ATTACH_PER_PASS) continue;
+      const hash = name.slice(0, 64);
+      try {
+        const blob = await store.image(hash);
+        if (!blob) continue;
+        await fs.writeAttachment(name, blob);
+        report.attachments++;
+      } catch (err) {
+        logDiag("warn", "folderSync", `attachment write failed: ${name}`, err);
+      }
+    }
+  }
 
   for (const op of ops) {
     if (op.kind === "conflict") { store.saveVersion(op.id, op.diskTitle, op.diskContent); report.conflicts++; }
