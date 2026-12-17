@@ -78,3 +78,11 @@ describe("pozycje z robót dodatkowych (P2.1)", () => {
     expect(p.existing).toEqual(["Roboty dodatkowe: Zawór"]);
   });
 });
+
+describe("roboty „wg stawki” w wycenie (B2.10)", () => {
+  it("bez kwoty: 1 h × stawka budowy; bez stawki — dalej bez ceny", () => {
+    const works = [{ label: "Przesunięcie pionu", accepted: 1 }];
+    expect(itemsFromExtraWorks(works, [], 90).items).toEqual([{ kind: "labor", name: "Roboty dodatkowe: Przesunięcie pionu (wg stawki)", qty: 1, unit: "h", price: 90 }]);
+    expect(itemsFromExtraWorks(works, []).noPrice).toEqual(["Przesunięcie pionu"]);
+  });
+});

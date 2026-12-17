@@ -33,7 +33,7 @@ export function QuoteFromSite({ site, job }: { site: SiteInfo; job: Job }) {
   const fromUsage = useMemo(() => itemsFromUsage(usage, prices, job.items), [usage, prices, job.items]);
   const journal = useStudyJournal();
   const works = useMemo(() => siteExtraWorks(journal, site.id).filter((w) => w.accepted !== undefined), [journal, site.id]);
-  const fromWorks = useMemo(() => itemsFromExtraWorks(works, job.items), [works, job.items]);
+  const fromWorks = useMemo(() => itemsFromExtraWorks(works, job.items, site.rate), [works, job.items, site.rate]);
 
   function add(p: QuoteProposal, label: string) {
     const room = QUOTE_ITEMS_MAX - job.items.length;

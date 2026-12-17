@@ -1767,7 +1767,9 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Jak działa.** Oba rodzaje to zwykła notatka z dodatkowymi polami — bez nowego rodzaju wpisu, bo starsza wersja odrzuca nieznany `kind` (`cleanEntry`), a nieznane pola mapy wpisu zostawia (zasada 5 `docs/dane-wersje.md`), więc `SCHEMA_VERSION` bez zmian. Edycja wpisu w arkuszu zachowuje te pola (`updateJournalEntry`). Podpis to PNG w `imageStore`; klucz jest w `journalRefsIn` (odśmiecanie go nie usuwa) i nie jedzie w paczce `.budowa` (dane osobowe, jak podpis protokołu). Kwota w złotych, jak reszta rozliczenia. Wpis z pieczątką zapisuje się jednym zapisem (`addEntryWith`), więc inne urządzenie nie widzi chwilowo zwykłej notatki. Link SMS idzie przez `generateSMSLink` (oczyszczony numer). Niezaakceptowanych robót nie proponujemy do wyceny; drugi raz ta sama pozycja nie wchodzi (porównanie nazw jak w „Z punktów”).
 
-**Ograniczenia.** Roboty „wg stawki” (bez kwoty) nie przechodzą do wyceny — trzeba wpisać pozycję ręcznie. Starsza wersja aplikacji pokaże je jako zwykłą notatkę. Decyzja bez podpisu (opcjonalny w planie — nie zrobiony).
+**Wg stawki (B2.10 planu końcowego, 2026-12-17).** Zaakceptowane roboty bez kwoty wchodzą do wyceny („Z robót dodatkowych”) jako „… (wg stawki)” — 1 h × stawka godzinowa budowy (`rate` karty, `itemsFromExtraWorks` w `quoteFromSite.ts`); liczbę godzin poprawia się w wycenie. Test: `quoteFromSite.test.ts` („B2.10”).
+
+**Ograniczenia.** Bez stawki godzinowej budowy roboty „wg stawki” dalej nie przechodzą do wyceny (komunikat „bez ceny”). Starsza wersja aplikacji pokaże je jako zwykłą notatkę. Decyzja bez podpisu (opcjonalny w planie — nie zrobiony).
 
 **Testy.** `src/lib/study/journalMarks.test.ts`, `src/lib/study/extraWorks.test.ts`, `src/lib/study/quoteFromSite.test.ts`, `e2e/site-extra-works.spec.ts` (z axe panelu; drugi test: fucha → podpis → „Z robót dodatkowych”).
 

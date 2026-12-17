@@ -69,13 +69,16 @@ export function itemsFromUsage(usage: Pick<MaterialUsage, "total" | "totalPipes"
 
 /**
  * P2.1 Roboty dodatkowe → robocizna w wycenie (a z wyceny na fakturę): jedna pozycja „1 kpl.” na zaakceptowane roboty
- * z kwotą. Zaakceptowane bez kwoty („wg stawki”) trafiają do `noPrice`; niezaakceptowanych nie proponujemy — klient
- * jeszcze się nie zgodził.
+ * z kwotą. Zaakceptowane bez kwoty („wg stawki”) wchodzą jako „1 h × stawka godzinowa budowy” (B2.10 planu
+ * końcowego — ilość godzin poprawia się w wycenie); bez stawki budowy trafiają do `noPrice`. Niezaakceptowanych nie
+ * proponujemy — klient jeszcze się nie zgodził.
  */
-export function itemsFromExtraWorks(works: readonly Pick<ExtraWork, "label" | "amount" | "accepted">[], existing: readonly Pick<QuoteItem, "name">[]): QuoteProposal {
+export function itemsFromExtraWorks(works: readonly Pick<ExtraWork, "label" | "amount" | "accepted">[], existing: readonly Pick<QuoteItem, "name">[], rate?: number): QuoteProposal {
+  const hourly = rate !== undefined && rate > 0 ? rate : undefined;
   const candidates = works.filter((w) => w.accepted !== undefined).map((w) => {
     const name = trim(`Roboty dodatkowe: ${w.label}`);
-    return { name: w.label, item: w.amount === undefined ? null : { kind: "labor" as const, name, qty: 1, unit: "kpl.", price: w.amount } };
+    if (w.amount !== undefined) return { name: w.label, item: { kind: "labor" as const, name, qty: 1, unit: "kpl.", price: w.amount } };
+    return { name: w.label, item: hourly === undefined ? null : { kind: "labor" as const, name: trim(`${name} (wg stawki)`), qty: 1, unit: "h", price: hourly } };
   });
   return finish(candidates, existing);
 }
