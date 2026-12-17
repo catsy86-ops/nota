@@ -87,3 +87,12 @@ describe("buildHandoverPdf", () => {
     expect(has(/przed zakryciem i po montażu/)).toBe(false);
   });
 });
+
+describe("dopisek o pominiętych zdjęciach w PDF (B2.6)", () => {
+  it("brak pliku i limit PDF", async () => {
+    const { skippedPhotosNote } = await import("./pdfWriter");
+    expect(skippedPhotosNote(0, 0)).toBeUndefined();
+    expect(skippedPhotosNote(1, 0)).toBe("Pominięto: 1 zdjęcia nie ma na tym urządzeniu.");
+    expect(skippedPhotosNote(3, 5)).toBe("Pominięto: 3 zdjęć nie ma na tym urządzeniu, 5 ponad limit PDF (są w paczce ZIP).");
+  });
+});

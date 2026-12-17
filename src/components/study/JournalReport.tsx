@@ -126,16 +126,19 @@ export function JournalReportDialog({
   async function pdf() {
     try {
       // Generator PDF leniwie: rzadko używany, poza precache (jak sam jsPDF).
-      const [{ buildReportPdf, REPORT_PDF_PHOTOS_MAX, reportPdfName }, { blobToDataUrl, sharePdf }] = await Promise.all([import("@/lib/study/reportPdf"), import("@/lib/study/pdfWriter")]);
+      const [{ buildReportPdf, REPORT_PDF_PHOTOS_MAX, reportPdfName }, { blobToDataUrl, sharePdf, skippedPhotosNote }] = await Promise.all([import("@/lib/study/reportPdf"), import("@/lib/study/pdfWriter")]);
       const photos: PdfPhoto[] = [];
+      let missing = 0;
       for (const ref of report.images.slice(0, REPORT_PDF_PHOTOS_MAX)) {
         const rec = await imageStore.get(ref);
-        if (!rec) continue;
+        if (!rec) { missing++; continue; }
         photos.push({ dataUrl: await blobToDataUrl(new Blob([rec.bytes], { type: rec.type })), caption: report.captions[ref] ?? "" });
       }
       const blob = await buildReportPdf(report, { company: companyNameStore.get(), photos });
       const outcome = await sharePdf(blob, reportPdfName(report.title));
-      if (outcome === "downloaded") toast.success("Zapisano raport PDF");
+      const skipped = skippedPhotosNote(missing, Math.max(0, report.images.length - REPORT_PDF_PHOTOS_MAX));
+      if (outcome === "downloaded") toast.success("Zapisano raport PDF", skipped ? { description: skipped } : undefined);
+      else if (skipped) toast.warning(skipped);
     } catch {
       pdfFailed("Nie udało się przygotować PDF raportu");
     }

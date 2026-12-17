@@ -42,6 +42,18 @@ export function pdfFileName(prefix: string, subject: string): string {
   return `${prefix} - ${clean}.pdf`;
 }
 
+/**
+ * B2.6 planu końcowego: dopisek do komunikatu po PDF, gdy część zdjęć nie weszła — brak pliku na tym urządzeniu (zdjęcie
+ * ponad 2 MB zostaje na telefonie, który je zrobił) albo limit zdjęć w PDF. `undefined` — nic nie pominięto.
+ */
+export function skippedPhotosNote(missing: number, overLimit: number): string | undefined {
+  const parts = [
+    ...(missing > 0 ? [`${missing} ${missing === 1 ? "zdjęcia nie ma" : "zdjęć nie ma"} na tym urządzeniu`] : []),
+    ...(overLimit > 0 ? [`${overLimit} ponad limit PDF (są w paczce ZIP)`] : []),
+  ];
+  return parts.length ? `Pominięto: ${parts.join(", ")}.` : undefined;
+}
+
 /** Bajty z magazynu jako data URL (do `addImage`). */
 export const blobToDataUrl = (blob: Blob) => new Promise<string>((resolve, reject) => {
   const r = new FileReader();

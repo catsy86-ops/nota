@@ -29,13 +29,26 @@ export function restoreSections(backup: FullBackup): { key: RestoreSectionKey; l
  * Komunikat po przywróceniu. Błąd sekcji to nie „Przywrócono”: ostrzeżenie zamiast sukcesu (W8). Przy pominiętych
  * danych dłuższy czas przed odświeżeniem, żeby dało się przeczytać opis.
  */
-export function restoreSummary(noteCount: number, res: { studyDropped: number; schedulesSkipped: number; failed: string[] }): {
+/**
+ * B2.6 planu końcowego: pliki, których nie było w samej kopii (raport `skipped` zapisany przy jej tworzeniu) — zdjęcia
+ * i dokumenty ponad budżet, brakujące na urządzeniu, nagrania, obrazy planów, pliki skarbca. `0`, gdy wszystko weszło.
+ */
+export function skippedInBackup(s: { tooLarge?: number; missing?: number; journalPhotos?: number; siteDocs?: number; recordings?: number; plans?: number; vaultFiles?: number } | undefined): number {
+  if (!s) return 0;
+  const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
+  // `tooLarge` i `missing` to przyczyny tych samych plików co kategorie — liczymy kategorie, a bez nich przyczyny.
+  const byKind = n(s.journalPhotos) + n(s.siteDocs) + n(s.recordings) + n(s.plans) + n(s.vaultFiles);
+  return byKind || n(s.tooLarge) + n(s.missing);
+}
+
+export function restoreSummary(noteCount: number, res: { studyDropped: number; schedulesSkipped: number; failed: string[] }, skippedFiles = 0): {
   level: "success" | "warning"; title: string; description?: string; reloadMs: number;
 } {
   const notes: string[] = [];
   if (res.studyDropped > 0) notes.push(`Pominięto ${res.studyDropped} ${pluralPl(res.studyDropped, ["wpis Nauki", "wpisy Nauki", "wpisów Nauki"])} o nieznanym kształcie`);
   if (res.schedulesSkipped > 0) notes.push(`Nie przywrócono ${res.schedulesSkipped} ${pluralPl(res.schedulesSkipped, ["grafiku", "grafików", "grafików"])} (limit albo zły plik)`);
   if (res.failed.length > 0) notes.push(`Nie udało się przywrócić: ${res.failed.join(", ")}`);
+  if (skippedFiles > 0) notes.push(`W kopii brakowało ${skippedFiles} ${pluralPl(skippedFiles, ["pliku", "plików", "plików"])} (zdjęcia, dokumenty lub podpisy ponad limit kopii albo nieobecne przy jej tworzeniu) — zostają tam, gdzie były`);
   const failed = res.failed.length > 0;
   return {
     level: failed ? "warning" : "success",
@@ -107,7 +120,7 @@ export function useRestoreBackup(reload: () => void = () => window.location.relo
         signal: ctrl.signal,
         onProgress: (done, total) => setProgress({ done, total }),
       });
-      const s = restoreSummary(backup.notes.length, res);
+      const s = restoreSummary(backup.notes.length, res, skippedInBackup(backup.skipped));
       toast[s.level](s.title, s.description ? { description: s.description, duration: 8000 } : undefined);
       setTimeout(reload, s.reloadMs);
     } catch (err) {

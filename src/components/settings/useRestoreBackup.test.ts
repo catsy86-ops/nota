@@ -24,7 +24,7 @@ vi.mock("@/lib/docReplace", () => ({ inSyncGroup: m.inSyncGroup, saveCurrentLoca
 vi.mock("sonner", () => ({ toast }));
 
 import { RestoreCheckError } from "@/lib/backup/merge";
-import { ALL_SECTIONS, restoreSections, restoreSummary, useRestoreBackup } from "./useRestoreBackup";
+import { ALL_SECTIONS, restoreSections, restoreSummary, skippedInBackup, useRestoreBackup } from "./useRestoreBackup";
 
 const FILE = { notes: [{ id: "a" }, { id: "b" }], exportedAt: 1 } as unknown as FullBackup;
 const OK = { studyDropped: 0, schedulesSkipped: 0, failed: [] as string[] };
@@ -168,5 +168,16 @@ describe("useRestoreBackup", () => {
     expect(h.result.current.opts).toEqual(ALL_SECTIONS);
     await act(() => h.result.current.restore());
     expect(m.saveCurrentLocally).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("pominięte pliki w kopii (B2.6)", () => {
+  it("liczba z raportu kopii i dopisek w podsumowaniu przywracania", () => {
+    expect(skippedInBackup(undefined)).toBe(0);
+    expect(skippedInBackup({ tooLarge: 2, missing: 1, journalPhotos: 2, siteDocs: 1, recordings: 0 })).toBe(3);
+    expect(skippedInBackup({ tooLarge: 1, missing: 1, journalPhotos: 0, siteDocs: 0 })).toBe(2);
+    const s = restoreSummary(2, { studyDropped: 0, schedulesSkipped: 0, failed: [] }, 3);
+    expect(s.level).toBe("success");
+    expect(s.description).toMatch(/W kopii brakowało 3 plików/);
   });
 });
