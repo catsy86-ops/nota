@@ -34,3 +34,23 @@ describe("htmlToMarkdown", () => {
     expect(htmlToMarkdown("   ")).toBe("");
   });
 });
+
+describe("B2.1: tabele, listy zagnieżdżone, obrazy", async () => {
+  const { htmlToMarkdown, htmlToMarkdownWithImages } = await import("./htmlToMarkdown");
+  it("tabela z nagłówkiem i uciekanym |", () => {
+    expect(htmlToMarkdown("<table><tr><th>Rura</th><th>m</th></tr><tr><td>PEX|16</td><td>24</td></tr></table>"))
+      .toBe("| Rura | m |\n| --- | --- |\n| PEX\\|16 | 24 |");
+  });
+  it("lista zagnieżdżona wcięta o 2 spacje", () => {
+    expect(htmlToMarkdown("<ul><li>A<ul><li>A1</li></ul></li><li>B</li></ul>")).toBe("- A\n  - A1\n- B");
+    expect(htmlToMarkdown("<ol><li>X</li><li>Y<ol><li>Y1</li></ol></li></ol>")).toBe("1. X\n2. Y\n  1. Y1");
+  });
+  it("obraz http → link bez ładowania, data: → znacznik do zapisu, javascript: odpada", () => {
+    expect(htmlToMarkdown('<p><img src="https://a.pl/x.png" alt="Schemat"></p>')).toBe("[obraz: Schemat](https://a.pl/x.png)");
+    expect(htmlToMarkdown('<p>a<img src="javascript:alert(1)" alt="z">b</p>')).toBe("azb");
+    const r = htmlToMarkdownWithImages('<p>przed<img src="data:image/png;base64,AAAA">po</p>');
+    expect(r.images).toHaveLength(1);
+    expect(r.markdown).toBe(`przed${r.images[0].marker}po`);
+    expect(htmlToMarkdown('<p>przed<img src="data:image/png;base64,AAAA">po</p>')).toBe("przedpo");
+  });
+});

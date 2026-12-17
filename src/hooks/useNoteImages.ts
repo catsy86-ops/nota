@@ -93,6 +93,21 @@ export function useNoteImages({ note, onUpdate }: { note: Note } & Pick<ReturnTy
     if (newImages.length) onUpdate?.(note.id, { images: [...(note.images || []), ...newImages] });
   }
 
+  /** B2.1: obrazy osadzone w wklejonym HTML (`data:`) → obrazy notatki; prywatna notatka ich nie przyjmuje (M-1). */
+  async function addDataImages(dataUrls: string[]) {
+    if (note.locked || dataUrls.length === 0) return;
+    const refs: string[] = [];
+    try {
+      for (const url of dataUrls) refs.push(await imageStore.putDataUrl(url));
+    } catch {
+      toast.error("Nie udało się zapisać obrazka", { description: "Brakuje miejsca w pamięci przeglądarki. Usuń stare obrazy i spróbuj ponownie." });
+    }
+    if (refs.length) {
+      onUpdate?.(note.id, { images: [...(note.images || []), ...refs] });
+      toast.success(refs.length === 1 ? "Wklejony obraz dodano do obrazów notatki" : `Wklejone obrazy dodano do obrazów notatki: ${refs.length}`);
+    }
+  }
+
   /** Rysunek z płótna (data URL) zapisywany jak zwykły obraz. */
   function addDrawing(dataUrl: string) {
     imageStore.putDataUrl(dataUrl)
@@ -109,5 +124,5 @@ export function useNoteImages({ note, onUpdate }: { note: Note } & Pick<ReturnTy
     toast("Usunięto obrazek", { action: { label: "Cofnij", onClick: () => onUpdate?.(note.id, { images: before }) } });
   }
 
-  return { fileInputRef, handleImageUpload, handleEditPaste, handleEditDragOver, handleEditDrop, addDrawing, removeImage };
+  return { fileInputRef, handleImageUpload, handleEditPaste, handleEditDragOver, handleEditDrop, addDrawing, removeImage, addDataImages };
 }

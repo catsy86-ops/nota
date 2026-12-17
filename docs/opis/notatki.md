@@ -993,3 +993,11 @@ Na wolnym urządzeniu (średnio ponad 1,5 s na fragment) karta mówi to wprost i
 - **Ograniczenia i pułapki.** Tylko przy włączonym szukaniu po znaczeniu (`meaningSearch`) i gotowym indeksie. Właściwości (`props`), kolor i przypięcie zostają z notatki, która zostaje.
 - **Testy.** `src/components/MergePairDialog.test.tsx` (podgląd, zamiana, scalenie i „Cofnij”, odmowa dla prywatnej), `src/lib/mergeNotes.test.ts`, testy `src/hooks`.
 - **Commit.** `3278543e` (2026-12-17).
+
+## Notatki — wklejanie HTML do otwartej notatki (B2.1 planu końcowego, 2026-12-17)
+
+- **Co robi.** Tekst skopiowany ze strony albo dokumentu i wklejony do otwartej notatki (CodeMirror i zwykłe pole) zamienia się na Markdown w miejscu kursora — jak dotąd w kompozytorze. Nowe w konwerterze: tabele (tabela Markdown z `|`), listy zagnieżdżone (wcięcie 2 spacje na poziom), obrazy. Obraz z adresem http/https staje się linkiem `[obraz: opis](adres)` (bez ładowania z cudzego serwera); obraz osadzony (`data:image/png|jpeg|gif|webp`, do 10 na wklejenie) trafia do obrazów notatki z komunikatem.
+- **Gdzie.** `src/lib/htmlToMarkdown.ts` (`htmlToMarkdown`, `htmlToMarkdownWithImages`, `stripImageMarkers`, `listLines`, `tableText`, `imageText`), `src/components/editor/CmEditor.tsx` (`pasteHtmlAsMarkdown`, prop `onPasteImages`), `src/components/NoteEditor.tsx` (`pasteHtmlInTextarea`), `src/hooks/useNoteImages.ts` (`addDataImages`), `NoteCard.tsx`.
+- **Jak działa.** Kolejność przy wklejeniu: pliki ze schowka (zrzut ekranu, PDF — `handleEditPaste`), potem adres na zaznaczenie (Q3.6), potem HTML. Gdy Markdown z HTML jest taki sam jak zwykły tekst ze schowka i nie ma obrazów, zostaje domyślne wklejanie. Obrazy `data:` dostają w tekście znacznik `[[obraz-wklejony-N]]`, który przed wstawieniem jest usuwany, a same obrazy idą przez `imageStore.putDataUrl`.
+- **Ograniczenia.** Obraz nie trafia w miejsce kursora jako `![[…]]` — `![[…]]` osadza dziś tylko notatki; obraz w treści wymaga F-1 (`_zalaczniki/`). Dlatego B2.2 (upuszczony lub wklejony obraz w miejscu kursora) czeka na F-1, a obrazy dalej trafiają do galerii notatki. Notatka prywatna nie przyjmuje obrazów z wklejenia (M-1). Komórki tabeli tracą łamanie wierszy.
+- **Testy.** `src/lib/htmlToMarkdown.test.ts` („B2.1”), `e2e/editor-cm.spec.ts` („B2.1”, oba tryby edytora).

@@ -13,6 +13,7 @@ import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { findDateInText } from "@/lib/dateInText";
+import { htmlToMarkdownWithImages, stripImageMarkers } from "@/lib/htmlToMarkdown";
 import { formatReminderShort } from "@/lib/reminderTime";
 import { toastWithUndo } from "@/lib/undoToast";
 import { dateTimePl } from "@/lib/dateFormat";
@@ -41,6 +42,7 @@ export function NoteEditor({
   onWikiClick,
   onUpdate,
   onPaste,
+  onPasteImages,
   onFileDragOver,
   onFileDrop,
   versions,
@@ -55,6 +57,8 @@ export function NoteEditor({
   onWikiClick: ((title: string) => void) | undefined;
   onUpdate: ((id: string, updates: Partial<Omit<Note, "id" | "createdAt">>) => void) | undefined;
   onPaste: (e: React.ClipboardEvent<Element>) => void;
+  /** B2.1: obrazy `data:` z wklejonego HTML (do obrazów notatki). */
+  onPasteImages?: (dataUrls: string[]) => void;
   /** Pliki przeciągnięte na edytor (plan 2.6) — przechwytywane, zanim dojdą do pola tekstu. */
   onFileDragOver?: (e: React.DragEvent<Element>) => void;
   onFileDrop?: (e: React.DragEvent<Element>) => void;
@@ -102,6 +106,23 @@ export function NoteEditor({
   // Chunk CM ładujemy od razu przy otwarciu edytora, a nie dopiero przy pierwszym renderze pola —
   // inaczej szybki Enter w tytule trafia przed montażem i fokus nie wchodzi do treści.
   useEffect(() => { if (cmOn) void import("./editor/CmEditor"); }, [cmOn]);
+  /** B2.1: to samo co w CodeMirror — HTML ze schowka jako Markdown w miejscu kursora (tryb bez CM). */
+  function pasteHtmlInTextarea(e: React.ClipboardEvent<HTMLTextAreaElement>) {
+    const html = e.clipboardData.getData("text/html");
+    if (!html.trim()) return;
+    const { markdown, images } = htmlToMarkdownWithImages(html);
+    const md = stripImageMarkers(markdown).trim();
+    if ((!md && images.length === 0) || (md === e.clipboardData.getData("text/plain").trim() && images.length === 0)) return;
+    e.preventDefault();
+    const el = e.currentTarget;
+    const start = el.selectionStart, end = el.selectionEnd;
+    if (md) {
+      setEditContent(editContent.slice(0, start) + md + editContent.slice(end));
+      requestAnimationFrame(() => el.setSelectionRange(start + md.length, start + md.length));
+    }
+    if (images.length) onPasteImages?.(images.map((i) => i.src));
+  }
+
   function renderEditor(cls: string) {
     if (cmOn) {
       return (
@@ -113,6 +134,7 @@ export function NoteEditor({
             onSelect={handleEditSelect}
             onKeyDown={handleEditKeyDown}
             onPaste={onPaste}
+            onPasteImages={onPasteImages}
             textControlRef={textareaRef}
             autoFocus={bodyFocusPending}
             yText={collabText ?? undefined}
@@ -133,7 +155,7 @@ export function NoteEditor({
         {...wiki.textareaProps}
         onSelect={handleEditSelect}
         onKeyDown={handleEditKeyDown}
-        onPaste={onPaste}
+        onPaste={(e) => { onPaste(e); if (!e.defaultPrevented) pasteHtmlInTextarea(e); }}
         className={cls}
         placeholder="Treść notatki..."
       />

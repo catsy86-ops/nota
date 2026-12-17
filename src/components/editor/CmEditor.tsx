@@ -7,6 +7,7 @@ import { newNoteUndoManager, type NoteYText as YText } from "@/hooks/useNotes";
 import { buildCmExtensions, type CmExtensionOptions } from "./cmExtensions";
 import { createCmTextControl } from "./cmTextControl";
 import { linkOverSelection } from "@/lib/clipboardPaste";
+import { htmlToMarkdownWithImages, stripImageMarkers } from "@/lib/htmlToMarkdown";
 
 /** Zmiany zewnętrzne (z `value`) nie wracają jako `onChange` — to tylko odzwierciedlenie stanu. */
 const External = Annotation.define<boolean>();
@@ -27,6 +28,8 @@ interface CmEditorProps extends Omit<CmExtensionOptions, "onChange"> {
   onSelect?: () => void;
   onKeyDown?: (e: KeyboardEvent<HTMLDivElement>) => void;
   onPaste?: (e: ClipboardEvent<HTMLDivElement>) => void;
+  /** B2.1: obrazy osadzone (`data:`) z wklejonego HTML — zapisuje je wołający (bez tej funkcji są pomijane). */
+  onPasteImages?: (dataUrls: string[]) => void;
   /** Klik na `[[link]]` poza kursorem (Faza 1, podgląd na żywo). */
   onWikiClick?: (title: string) => void;
   /** Adapter `TextControl` widoku (ustawiany po montażu, zerowany przy odmontowaniu). */
@@ -48,7 +51,23 @@ function pasteLinkOverSelection(view: EditorView | null, e: ClipboardEvent<HTMLD
   view.dispatch({ changes: { from, to, insert: link }, selection: { anchor: from + link.length }, userEvent: "input.paste" });
 }
 
-export function CmEditor({ value, onChange, onSelect, onKeyDown, onPaste, onWikiClick, textControlRef, autoFocus, yText, className, ...opts }: CmEditorProps) {
+/**
+ * B2.1 planu końcowego: wklejenie z HTML (strona, dokument) → Markdown w miejscu kursora (tabele, listy zagnieżdżone,
+ * linki, obrazy). Zwykły tekst bez różnicy zostaje przy domyślnym wklejaniu CodeMirror.
+ */
+function pasteHtmlAsMarkdown(view: EditorView | null, e: ClipboardEvent<HTMLDivElement>, onImages?: (dataUrls: string[]) => void) {
+  if (!view || view.state.readOnly) return;
+  const html = e.clipboardData.getData("text/html");
+  if (!html.trim()) return;
+  const { markdown, images } = htmlToMarkdownWithImages(html);
+  const md = stripImageMarkers(markdown).trim();
+  if ((!md && images.length === 0) || (md === e.clipboardData.getData("text/plain").trim() && images.length === 0)) return;
+  e.preventDefault();
+  if (md) view.dispatch(view.state.replaceSelection(md), { userEvent: "input.paste", scrollIntoView: true });
+  if (images.length) onImages?.(images.map((i) => i.src));
+}
+
+export function CmEditor({ value, onChange, onSelect, onKeyDown, onPaste, onPasteImages, onWikiClick, textControlRef, autoFocus, yText, className, ...opts }: CmEditorProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const onChangeRef = useLatestRef(onChange);
@@ -57,6 +76,7 @@ export function CmEditor({ value, onChange, onSelect, onKeyDown, onPaste, onWiki
   const onWikiClickRef = useLatestRef(onWikiClick);
   const onKeyDownRef = useLatestRef(onKeyDown);
   const onPasteRef = useLatestRef(onPaste);
+  const onPasteImagesRef = useLatestRef(onPasteImages);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -128,6 +148,7 @@ export function CmEditor({ value, onChange, onSelect, onKeyDown, onPaste, onWiki
       onPasteCapture={(e) => {
         onPasteRef.current?.(e);
         if (!e.defaultPrevented) pasteLinkOverSelection(viewRef.current, e);
+        if (!e.defaultPrevented) pasteHtmlAsMarkdown(viewRef.current, e, onPasteImagesRef.current);
         if (e.defaultPrevented) e.stopPropagation();
       }}
     />

@@ -164,3 +164,23 @@ test("tabela GFM i obraz poza kursorem są renderowane, a kursor w nich pokazuje
   await expect(page.locator("table.cm-lp-table")).toHaveCount(0);
   await expect.poll(() => cmText(body)).toContain("| Ala | 7 |");
 });
+
+test("B2.1: wklejenie HTML z tabelą i listą zagnieżdżoną do otwartej notatki daje Markdown", async ({ page }) => {
+  const title = "Wklejka HTML";
+  await addNote(page, title);
+  const body = await openEditor(page, title);
+  await body.click();
+  await body.evaluate((el) => {
+    const dt = new DataTransfer();
+    dt.setData("text/html", "<table><tr><th>Rura</th><th>m</th></tr><tr><td>PEX 16</td><td>24</td></tr></table><ul><li>A<ul><li>A1</li></ul></li></ul>");
+    dt.setData("text/plain", "Rura m PEX 16 24 A A1");
+    el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+  });
+  // Bez CM: surowy Markdown w polu; w CM podgląd na żywo pokazuje tabelę jako <table>.
+  if (await body.evaluate((el) => el instanceof HTMLTextAreaElement)) {
+    await expect(body).toHaveValue("| Rura | m |\n| --- | --- |\n| PEX 16 | 24 |\n\n- A\n  - A1");
+  } else {
+    await expect(page.locator("table.cm-lp-table th")).toHaveText(["Rura", "m"]);
+    await expect.poll(() => cmText(body)).toContain("A1");
+  }
+});
