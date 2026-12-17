@@ -1243,7 +1243,7 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 - **Testy.**
   - Vitest `src/lib/plans/measure.test.ts`: prostokąt, kąt prosty, pole niezmiennicze przy przesunięciu i obrocie, ścieżka = suma odcinków (fast-check), przyciąganie (kolejność rodzajów, kierunek 15°, wynik w promieniu, symetria przecięcia — fast-check), `cleanMark` (fuzz), wstawianie i usuwanie punktów.
   - E2E `e2e/plans-pdf.spec.ts`: pole ramki rysunku 1110 × 760 pt w 1:50 (262,48 m² ±0,5 %) z kliknięciami obok narożników, zapis pomiaru, odcinek przyciągnięty do końców rury (8,82 m). Zrzuty `plany-edytor-*` odświeżone (piąte narzędzie).
-- **Commit.** COMMIT_HASH (2026-12-17).
+- **Commit.** `4dd1de8a` (2026-12-17).
 
 ## Plany — przegląd bezpieczeństwa i zamknięcie działu (faza 8, 2026-11-01)
 
