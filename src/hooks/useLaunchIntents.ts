@@ -7,6 +7,7 @@ import { useLatestRef } from "@/hooks/useLatestRef";
 import { claimShare, parseShare, SHARE_PATH } from "@/lib/shareTarget";
 import { sweepShareInbox, takeShareInbox } from "@/lib/shareInbox";
 import { importNoteFiles, warnImportedFiles } from "@/lib/inboxFiles";
+import { handOffToPlans, PLANS_URL } from "@/lib/plans/planHandoff";
 
 type AddNote = ReturnType<typeof useNotes>["addNote"];
 
@@ -64,6 +65,27 @@ export function useLaunchIntents(deps: LaunchIntentsDeps) {
           });
         });
         if (!saveIt) return;
+        // „Do Planów” (P3 planu końcowego): jeden PDF (np. eksport z DWG FastView) — nowa analiza albo notatka jak dotąd.
+        // Zamknięcie dymku zapisuje notatkę, więc plik nigdy nie przepada.
+        const only = received.files.length === 1 ? received.files[0] : null;
+        if (only && (only.type === "application/pdf" || /\.pdf$/i.test(only.name))) {
+          const toPlans = await new Promise<boolean>((resolve) => {
+            toast("Otworzyć PDF jako plan?", {
+              id: "share-plan-choice",
+              duration: 20_000,
+              description: only.name,
+              action: { label: "Do Planów", onClick: () => resolve(true) },
+              cancel: { label: "Notatka", onClick: () => resolve(false) },
+              onDismiss: () => resolve(false),
+              onAutoClose: () => resolve(false),
+            });
+          });
+          if (toPlans) {
+            handOffToPlans({ file: only });
+            latest.current.navigate(PLANS_URL);
+            return;
+          }
+        }
         const imported = await importNoteFiles(received.files);
         const text = preview ?? { title: "", content: "" };
         if (!text.title && !text.content && imported.images.length === 0 && imported.attachments.length === 0) {

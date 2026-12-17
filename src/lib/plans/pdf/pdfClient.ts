@@ -1,6 +1,9 @@
 import type * as Pdfjs from "pdfjs-dist";
 import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
 import { PAPER } from "@/lib/paint/colors";
+import { imageStore } from "@/lib/imageStore";
+import { PLAN_PDF_BYTES_MAX, type PlanSource } from "../model";
+import { sniffVector, VECTOR_HEAD_BYTES } from "../vectorSniff";
 
 /**
  * PDF.js dla Planów (plan końcowy P3). Biblioteka leży w `public/pdf/<wersja>/` (kopiuje `scripts/copy-pdf.mjs`) i ładuje
@@ -185,4 +188,65 @@ export async function isImageOnlyPage(page: PDFPageProxy): Promise<boolean> {
     if (images.has(op)) image = true;
   }
   return image;
+}
+
+/**
+ * Strona źródła analizy (`x␁pid`) z magazynu. Źródło przychodzi z danych synchronizacji, więc przed otwarciem: typ
+ * `application/pdf`, rozmiar w limicie i nagłówek PDF; po otwarciu rozmiar strony zgodny z analizą (±1 %).
+ * `null` — pliku nie ma na urządzeniu albo nie przeszedł sprawdzeń; błąd — PDF się nie otworzył.
+ */
+export async function openSource(source: PlanSource): Promise<{ doc: PDFDocumentProxy; page: PDFPageProxy } | null> {
+  const rec = await imageStore.get(source.ref);
+  if (!rec || rec.type !== "application/pdf" || rec.bytes.byteLength > PLAN_PDF_BYTES_MAX) return null;
+  const bytes = new Uint8Array(rec.bytes);
+  if (sniffVector(bytes.subarray(0, VECTOR_HEAD_BYTES)) !== "pdf") return null;
+  const doc = await openPdf(bytes);
+  try {
+    const page = await getPage(doc, source.page);
+    const { w, h } = pageSize(page);
+    if (Math.abs(w - source.pageW) > source.pageW * 0.01 || Math.abs(h - source.pageH) > source.pageH * 0.01) {
+      closePdf(doc);
+      return null;
+    }
+    return { doc, page };
+  } catch (e) {
+    closePdf(doc);
+    throw e;
+  }
+}
+
+/** Fragment tekstu strony: napis i prostokąt `[x, y, w, h]` w pikselach rastra analizy. */
+export interface PageTextItem {
+  str: string;
+  box: [number, number, number, number];
+}
+
+/** Najwięcej fragmentów tekstu ze strony i znaków na fragment — rysunek z obcego pliku nie zapcha pamięci. */
+const TEXT_ITEMS_MAX = 20_000;
+const TEXT_ITEM_CHARS = 200;
+
+/**
+ * Tekst strony (`getTextContent`) z położeniem w pikselach rastra (`k` — piksele na punkt PDF). Prostokąt obejmuje
+ * obrócony napis (rzuty na osie). Pismo SHX narysowane liniami nie ma tekstu — wtedy pusta lista (szukanie proponuje OCR).
+ */
+export async function pageText(page: PDFPageProxy, k: number): Promise<PageTextItem[]> {
+  assertAlive(pageEpoch.get(page));
+  const { Util } = await engine();
+  const vp = page.getViewport({ scale: k });
+  const { items } = await withTimeout(page.getTextContent(), RENDER_TIMEOUT_MS, killEngine);
+  const out: PageTextItem[] = [];
+  for (const it of items) {
+    if (out.length >= TEXT_ITEMS_MAX) break;
+    if (!("str" in it) || !it.str.trim()) continue;
+    const m = Util.transform(vp.transform, it.transform) as number[];
+    const len = Math.hypot(m[0], m[1]) || 1;
+    const ux = (m[0] / len) * it.width * k, uy = (m[1] / len) * it.width * k;
+    const xs = [m[4], m[4] + ux, m[4] + m[2], m[4] + ux + m[2]];
+    const ys = [m[5], m[5] + uy, m[5] + m[3], m[5] + uy + m[3]];
+    const x = Math.min(...xs), y = Math.min(...ys);
+    const w = Math.max(...xs) - x, h = Math.max(...ys) - y;
+    if (![x, y, w, h].every(Number.isFinite)) continue;
+    out.push({ str: it.str.slice(0, TEXT_ITEM_CHARS), box: [x, y, Math.max(w, 1), Math.max(h, 1)] });
+  }
+  return out;
 }

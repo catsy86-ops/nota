@@ -38,6 +38,7 @@ import { useDayClock } from "@/lib/dayClock";
 import { MOBILE_QUERY } from "@/hooks/use-mobile";
 import { ReportNudgeCard } from "./ReportNudgeCard";
 import { CLIENT_PARAM, CLIENTS_TAB_VALUE, LEARN_TABS, PLANS_TAB_VALUE, readStudyTab, STUDY_TAB_PARAM, studyTabGroup, learnShownStore, useLearnShown, writeStudyTab } from "@/lib/study/tab";
+import { onPlanHandoff } from "@/lib/plans/planHandoff";
 import type { QuizScope } from "./QuizPanel";
 import { useLatch } from "@/hooks/useLatch";
 import { StudyJournal } from "./StudyJournal";
@@ -230,6 +231,12 @@ function StudyScreen() {
     const rest = params.toString();
     navigate({ pathname: location.pathname, search: rest ? `?${rest}` : "" }, { replace: true });
   }, [tab, location.pathname, location.search, navigate]);
+  // „Do Planów” z karty budowy (P3 planu końcowego): plik odłożony w `planHandoff`, zakładka Plany go odbiera.
+  useEffect(() => onPlanHandoff(() => {
+    if (!plansShown) return;
+    setTabState("plans");
+    writeStudyTab("plans");
+  }), [plansShown]);
   // Plany z adresu: `?zakladka=plany` (go("plans"), paleta, `g r`), stary `/plany` albo link do analizy `?analiza=`.
   useEffect(() => {
     const params = new URLSearchParams(location.search);

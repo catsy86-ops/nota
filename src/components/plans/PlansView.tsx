@@ -6,6 +6,7 @@ import { NewAnalysisDialog } from "./NewAnalysisDialog";
 import { PlanEditor } from "./PlanEditor";
 import { PlansList } from "./PlansList";
 import { PLAN_PARAM } from "@/lib/plans/planParam";
+import { onPlanHandoff, takePlanHandoff, type PlanHandoff } from "@/lib/plans/planHandoff";
 
 /**
  * Zakładka „Plany” w Pracy (do 2026-11-05 osobny dział) — Analizator planów hydraulicznych
@@ -19,6 +20,13 @@ export default function PlansView() {
   const openId = new URLSearchParams(location.search).get(PLAN_PARAM);
   const [creating, setCreating] = useState(false);
   const plan = usePlan(openId);
+  // „Do Planów” ze skrzynki albo karty budowy: odłożony plik otwiera „Nową analizę” (także gdy widok już stoi).
+  const [handoff, setHandoff] = useState<PlanHandoff | null>(null);
+  useEffect(() => {
+    const check = () => { const h = takePlanHandoff(); if (h) { setHandoff(h); setCreating(true); } };
+    check();
+    return onPlanHandoff(check);
+  }, []);
 
   const open = useCallback((pid: string) => {
     const params = new URLSearchParams(window.location.search);
@@ -47,7 +55,7 @@ export default function PlansView() {
     <div className="w-full" data-testid="plans-view">
       {/* `key`: narzędzia (szkice, propozycje OCR i tras) należą do jednej analizy — inna analiza to świeży edytor. */}
       {plan ? <PlanEditor key={plan.project.id} plan={plan} onBack={close} /> : <PlansList plans={plans} loaded={loaded} onOpen={open} onNew={() => setCreating(true)} />}
-      <NewAnalysisDialog open={creating} onOpenChange={setCreating} onCreated={open} />
+      <NewAnalysisDialog open={creating} onOpenChange={(o) => { setCreating(o); if (!o) setHandoff(null); }} onCreated={open} handoff={handoff} />
     </div>
   );
 }

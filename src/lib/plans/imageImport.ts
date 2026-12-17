@@ -28,7 +28,7 @@ export interface ImportedPlan {
 
 /** Kod błędu importu: obraz (`imageSniff`), zapis, rysunek, którego nie otwieramy (DWG, DXF), i PDF (P3 planu końcowego). */
 export type PlanImportCode = ImportError | "decode" | "storage" | Exclude<VectorKind, "pdf">
-  | "pdf-size" | "pdf-pages" | "pdf-password" | "pdf-invalid" | "pdf-engine" | "pdf-timeout" | "pdf-render";
+  | "pdf-size" | "pdf-pages" | "pdf-webview" | "pdf-password" | "pdf-invalid" | "pdf-engine" | "pdf-timeout" | "pdf-render";
 
 const PDF_EXPORT_HINT = "wyeksportuj z DWG FastView tylko potrzebne arkusze";
 
@@ -42,6 +42,7 @@ export const PLAN_IMPORT_TEXT: Record<PlanImportCode, string> = {
   "dxf-binary": "To binarny DXF — zapisz rysunek jako DXF tekstowy (ASCII) albo wyeksportuj go do PDF.",
   "pdf-size": `PDF jest większy niż ${PLAN_PDF_BYTES_MAX / 1024 / 1024} MB — ${PDF_EXPORT_HINT}.`,
   "pdf-pages": `PDF ma więcej niż ${PLAN_PDF_PAGES_MAX} stron — ${PDF_EXPORT_HINT}.`,
+  "pdf-webview": "Ta wersja przeglądarki systemu (Android WebView) jest za stara na PDF — zaktualizuj „Android System WebView” w Sklepie Play albo wyeksportuj plan z DWG FastView jako PNG.",
   "pdf-password": "PDF jest chroniony hasłem. Zapisz go bez hasła (np. Drukuj → Zapisz jako PDF) i dodaj ponownie.",
   "pdf-invalid": "To nie jest poprawny PDF albo plik jest uszkodzony.",
   "pdf-engine": "Nie udało się uruchomić czytnika PDF — sprawdź połączenie przy pierwszym użyciu i spróbuj ponownie.",

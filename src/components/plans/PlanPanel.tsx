@@ -24,7 +24,7 @@ export function SystemSelect({ value, onChange, className, ...control }: { value
 }
 
 /** Skala: stan, wpisanie znanej długości po dwóch punktach, usunięcie. */
-export function ScaleSection({ mode, calibration, calDraft, mpp, onStart, onSave, onCancel, onClear }: {
+export function ScaleSection({ mode, calibration, calDraft, mpp, onStart, onSave, onCancel, onClear, drawingScale, onUseDrawingScale }: {
   mode: EditorMode;
   calibration: PlanCalibration | null;
   calDraft: readonly PlanPoint[];
@@ -33,6 +33,9 @@ export function ScaleSection({ mode, calibration, calDraft, mpp, onStart, onSave
   onSave: (meters: number) => void;
   onCancel: () => void;
   onClear: () => void;
+  /** Skala odczytana z tekstu rysunku PDF (np. 50 dla „1:50”) — propozycja do potwierdzenia, gdy jeszcze nie użyta. */
+  drawingScale?: number | null;
+  onUseDrawingScale?: () => void;
 }) {
   const [meters, setMeters] = useState("");
   // Wyjście z kalibracji czyści pole — w renderze, nie w efekcie (react-hooks/set-state-in-effect).
@@ -69,8 +72,14 @@ export function ScaleSection({ mode, calibration, calDraft, mpp, onStart, onSave
       ) : (
         <p className="text-sm"><span className="font-mono tabular-nums">1 m = {fmt(1 / mpp, 1)} px</span><span className="text-muted-foreground"> · z odcinka {fmt(calibration!.meters, 3)} m</span></p>
       )}
+      {drawingScale && onUseDrawingScale && (
+        <div className="flex items-center gap-2 rounded-field border border-primary/30 bg-primary/5 px-3 py-2" data-testid="plan-scale-drawing">
+          <p className="min-w-0 flex-1 text-sm">Na rysunku: <span className="font-mono tabular-nums">1:{drawingScale}</span><span className="block ui-hint">Sprawdź na jednym wymiarze po użyciu.</span></p>
+          <Button type="button" variant={mpp === null ? "default" : "outline"} onClick={onUseDrawingScale} className="pressable shrink-0 coarse:h-11">Użyj 1:{drawingScale}</Button>
+        </div>
+      )}
       <div className="flex gap-2">
-        <Button type="button" variant={mpp === null ? "default" : "outline"} onClick={onStart} className="pressable flex-1 coarse:h-11">{mpp === null ? "Ustaw skalę" : "Zmień skalę"}</Button>
+        <Button type="button" variant={mpp === null && !drawingScale ? "default" : "outline"} onClick={onStart} className="pressable flex-1 coarse:h-11">{mpp === null ? "Ustaw skalę" : "Zmień skalę"}</Button>
         {mpp !== null && <Button type="button" variant="ghost" onClick={onClear} className="pressable coarse:h-11">Usuń</Button>}
       </div>
     </section>

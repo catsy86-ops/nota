@@ -36,7 +36,19 @@ function importError(e: unknown, fallback: "pdf-invalid" | "pdf-render"): PlanIm
 }
 
 /** Sprawdza plik (po bajtach, limity) i otwiera PDF. Bufor przechodzi do workera PDF.js bez kopii. */
+/**
+ * Stary Android WebView (aplikacja APK na telefonie bez aktualizacji): build „legacy” PDF.js wymaga Chrome 125+ (jak `scripts/copy-pdf.mjs`).
+ * Wykrycie po `; wv)` i wersji Chrome w `userAgent` — import PNG działa dalej.
+ */
+export function isOldWebView(ua: string = typeof navigator === "undefined" ? "" : navigator.userAgent): boolean {
+  if (!/; wv\)/.test(ua)) return false;
+  const v = Number(/Chrome\/(\d+)/.exec(ua)?.[1] ?? 0);
+  return v > 0 && v < WEBVIEW_CHROME_MIN;
+}
+const WEBVIEW_CHROME_MIN = 125;
+
 export async function openPdfFile(file: File): Promise<PdfPick> {
+  if (isOldWebView()) throw new PlanImportError("pdf-webview");
   if (file.size > PLAN_PDF_BYTES_MAX) throw new PlanImportError("pdf-size");
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (sniffVector(bytes.subarray(0, VECTOR_HEAD_BYTES)) !== "pdf") throw new PlanImportError("pdf-invalid");

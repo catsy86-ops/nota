@@ -11,6 +11,8 @@ const KEY_PAN = 48;
 /** Drugie stuknięcie w tym czasie i promieniu to podwójne stuknięcie (powiększenie). */
 const DOUBLE_TAP_MS = 300;
 const DOUBLE_TAP_PX = 24;
+/** Największe powiększenie przy pokazywaniu trafienia (jak `SCALE_MAX` w `viewport.ts`). */
+const SHOW_SCALE_MAX = 8;
 /** Bezwładność: prędkość z ostatnich ms ruchu, wygaszanie wykładnicze (stała czasu jak w przewijaniu iOS). */
 const FLING_SAMPLE_MS = 100;
 const FLING_TAU_MS = 325;
@@ -23,6 +25,8 @@ export type PlanImageStatus = "loading" | "missing" | "bad" | "ready";
 export interface PlanCanvasHandle {
   fit(): void;
   zoomBy(factor: number): void;
+  /** Prostokąt `[x, y, w, h]` (piksele obrazu) na środku okna, przybliżony tak, żeby był czytelny (trafienie szukania). */
+  show(box: readonly [number, number, number, number]): void;
   /** Aktualny widok (do testów i paneli, które przeliczają współrzędne). */
   view(): Viewport;
 }
@@ -108,6 +112,13 @@ export const PlanCanvas = forwardRef<PlanCanvasHandle, Props>(function PlanCanva
   useImperativeHandle(ref, () => ({
     fit,
     zoomBy: (factor: number) => { const v = viewRef.current; if (v) apply(zoomAt(v, factor, { x: size.w / 2, y: size.h / 2 })); },
+    show: ([x, y, w, h]: readonly [number, number, number, number]) => {
+      const v = viewRef.current;
+      if (!v || !size.w || !size.h) return;
+      // Napis zajmuje ok. 1/6 okna; nie oddalamy, gdy już jest bliżej, i nie ponad największe powiększenie.
+      const s = Math.min(SHOW_SCALE_MAX, Math.max(v.scale, Math.min(size.w / Math.max(w * 6, 1), size.h / Math.max(h * 6, 1))));
+      apply({ scale: s, tx: size.w / 2 - (x + w / 2) * s, ty: size.h / 2 - (y + h / 2) * s });
+    },
     view: () => viewRef.current ?? { scale: 1, tx: 0, ty: 0 },
   }), [fit, apply, size.w, size.h]);
 

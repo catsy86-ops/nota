@@ -1184,12 +1184,37 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
   - Kafle z PDF rysują się na płótnie w oknie (PDF.js parsuje w workerze) — przy bardzo gęstym rysunku pierwsze kafle po zatrzymaniu mogą przyjść z opóźnieniem.
   - Zabicie workera po przekroczeniu czasu unieważnia wszystkie otwarte PDF; edytor przechodzi wtedy na kafle z rastra do zamknięcia.
   - Hosting musi podawać `.mjs` jako JavaScript (worker modułowy); Netlify i Vercel robią to domyślnie.
-  - Odczyt skali „1:50”, szukanie w tekście PDF, „Do Planów” ze skrzynki i karty budowy oraz stary Android WebView — część 2 P3.
   - Zgodność: `docs/dane-wersje.md` (klucz `x␁pid` bez zmiany `SCHEMA_VERSION`).
 - **Testy.**
   - Vitest: `src/lib/plans/vectorSniff.test.ts` (PDF z bajtami przed nagłówkiem, DWG, DXF z CRLF, BOM i komentarzami, binarny, ucięty, pusty, fast-check; `planFileKind` — PNG z „%PDF-” w metadanych to obraz), `yPlans.test.ts` (źródło razem z analizą, złe źródło pominięte, synchronizacja, kopia, „Cofnij”, klucze plików do 2 MB, osierocone i obce źródło), `security.test.ts` (fuzz `cleanSource`), `pdf/pdfClient.test.ts` (wersja), `imageWriters.test.ts` (nowy zapis do magazynu).
   - E2E `e2e/plans-pdf.spec.ts` (PDF z jsPDF: wybór strony, podkład, kafle z wektora, odświeżenie; DWG i binarny DXF; uszkodzony PDF), `e2e/bundle.spec.ts` (PDF.js poza precache i paczką startową, pliki w `dist/pdf/<wersja>/`, reguła `pdf-engine`).
 - **Commit.** `b9513f5f` (2026-12-17).
+
+## Plany — skala z rysunku, szukanie, „Do Planów” (P3 planu końcowego, część 2: 2026-12-17)
+
+- **Co robi.**
+  - Panel „Skala” w analizie z PDF pokazuje „Na rysunku: 1:50” i przycisk „Użyj 1:50”. Po użyciu skala jest zwykłą kalibracją (odcinek wzdłuż górnej krawędzi rastra = szerokość strony w terenie); propozycja znika.
+  - „Szukaj na planie” (tryb Zaznacz): tekst strony PDF i opisy z OCR, bez ogonków i spacji, „Ø” = „fi” = „φ”. Lista do 50 trafień; stuknięcie przybliża napis na środek i obrysowuje go. Bez tekstu do przeszukania: „Rysunek nie ma warstwy tekstu — rozpoznaj tekst (OCR)” z przyciskiem OCR.
+  - Karta budowy: przy PDF przycisk „Plany”, w powiększeniu zdjęcia „Otwórz w Planach” — plik otwiera „Nową analizę” przypisaną do budowy (`siteId`, decyzja D1 z 2026-11-01).
+  - Udostępnienie jednego PDF do NOTEK: po „Zapisz” wybór „Do Planów” albo „Notatka” (zamknięcie dymku = notatka jak dotąd).
+  - Stary Android WebView (Chrome < 125, PDF.js „legacy” go nie obsługuje): przy PDF komunikat z instrukcją (zaktualizuj WebView albo eksport PNG); import PNG działa.
+- **Gdzie.**
+  - `src/lib/plans/scale.ts` — `parseScale` (podpisana „Skala 1:50” wygrywa, mianownik 1–5000, bez godzin i ułamków), `scaleCalibration`.
+  - `src/lib/plans/search.ts` — `searchPlan`, `PlanHit`, `PLAN_HITS_MAX`.
+  - `src/lib/plans/pdf/pdfClient.ts` — `openSource` (wspólne otwarcie źródła z magazynu ze sprawdzeniami, też dla `pdfDetail`), `pageText` (`getTextContent` z prostokątami w pikselach rastra, do 20 000 fragmentów).
+  - `src/components/plans/usePlanText.ts` — tekst strony i skala; PDF otwierany na chwilę, wynik w pamięci sesji (4 ostatnie), teksty rysunku nie idą do Yjs.
+  - `src/components/plans/PlanSearch.tsx` (`SearchSection`), `PlanPanel.tsx` (`ScaleSection` z `drawingScale`), `PlanOverlay.tsx` (`hits`, `hitId`), `PlanCanvas.tsx` (`show(box)` w uchwycie), `PlanEditor.tsx`.
+  - `src/lib/plans/planHandoff.ts` — odłożony plik (`handOffToPlans`, `takePlanHandoff`, `onPlanHandoff`, `PLANS_URL`); `PlansView.tsx` odbiera i otwiera `NewAnalysisDialog` z `handoff`; `StudyView.tsx` przełącza zakładkę na Plany; `SiteDocsPanel.tsx`, `src/hooks/useLaunchIntents.ts`.
+  - `src/lib/plans/pdf/pdfImport.ts` — `isOldWebView`; `imageImport.ts` — kod `pdf-webview`.
+- **Ograniczenia i pułapki.**
+  - Skala z rysunku zakłada, że cały arkusz ma jedną skalę; detale w innej skali trzeba skalibrować ręcznie.
+  - Tekst PDF jest tylko dla analizy z plikiem PDF na tym urządzeniu (ponad 2 MB nie jedzie do innych urządzeń) — tam szukanie korzysta z OCR.
+  - „Do Planów” ze skrzynki tylko dla pojedynczego PDF; zdjęcia zostają przy wyborze „Wpis z budowy” / „Notatka”.
+  - Przekazany plik żyje w pamięci — odświeżenie strony przed otwarciem okna go gubi.
+- **Testy.**
+  - Vitest: `src/lib/plans/scale.test.ts` (skala, fuzz, kalibracja, szukanie), `src/lib/plans/pdf/pdfImport.test.ts` (WebView).
+  - E2E: `e2e/plans-pdf.spec.ts` (propozycja „1:50”, kalibracja ok. 21 m dla A3, szukanie „ø 20”), `e2e/site-docs.spec.ts` („Otwórz w Planach” z karty budowy).
+- **Commit.** COMMIT_HASH (2026-12-17).
 
 ## Plany — przegląd bezpieczeństwa i zamknięcie działu (faza 8, 2026-11-01)
 

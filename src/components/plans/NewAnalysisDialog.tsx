@@ -11,6 +11,7 @@ import { importPlanFile, planFileKind, PlanImportError, type ImportedPlan } from
 import { PLAN_FILE_BYTES_MAX, PLAN_NAME_MAX, PLAN_PDF_BYTES_MAX, type PlanImage, type PlanSource } from "@/lib/plans/model";
 import { canCreatePlan, createPlan } from "@/lib/plans/plansStore";
 import type { PdfPick, PdfPreview } from "@/lib/plans/pdf/pdfImport";
+import type { PlanHandoff } from "@/lib/plans/planHandoff";
 import { cn } from "@/lib/utils";
 
 /** Obrazy i PDF; DWG i DXF też — żeby zamiast „nieznany plik” powiedzieć, jak je przekonwertować. */
@@ -38,7 +39,13 @@ function release(p: Picked | null) {
  * numer: wynik spóźniony (zamknięte okno, inny plik) jest zwalniany, nie pokazywany — dlatego okno da się zamknąć także
  * w trakcie wczytywania.
  */
-export function NewAnalysisDialog({ open, onOpenChange, onCreated }: { open: boolean; onOpenChange: (o: boolean) => void; onCreated: (pid: string) => void }) {
+export function NewAnalysisDialog({ open, onOpenChange, onCreated, handoff }: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  onCreated: (pid: string) => void;
+  /** Plik ze skrzynki albo karty budowy („Do Planów”) — wczytuje się od razu; `siteId` przypisuje analizę do budowy. */
+  handoff?: PlanHandoff | null;
+}) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [picked, setPicked] = useState<Picked | null>(null);
@@ -46,6 +53,7 @@ export function NewAnalysisDialog({ open, onOpenChange, onCreated }: { open: boo
   const [over, setOver] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const gen = useRef(0);
+  const siteId = handoff?.siteId;
   /** Przerywa trwający import PDF przy zamknięciu okna (render, zapis rastra i PDF). */
   const importing = useRef<AbortController | null>(null);
 
@@ -59,6 +67,16 @@ export function NewAnalysisDialog({ open, onOpenChange, onCreated }: { open: boo
     setError(null);
     setName("");
   }, [open]);
+
+  // Przekazany plik wczytuje się po otwarciu okna (raz na przekazanie).
+  const taken = useRef<PlanHandoff | null>(null);
+  useEffect(() => {
+    if (!open || !handoff || taken.current === handoff) return;
+    taken.current = handoff;
+    void take(handoff.file);
+    // `take` zależy od stanu okna, ale wołamy go raz na przekazany plik.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, handoff]);
 
   /** Wynik wczytania numer `my`: pokazany, gdy nadal aktualny; inaczej zwolniony. */
   const show = (my: number, next: Picked) => {
@@ -145,7 +163,7 @@ export function NewAnalysisDialog({ open, onOpenChange, onCreated }: { open: boo
       }
       setBusy(false);
     }
-    const project = createPlan(name.trim() || "Plan bez nazwy", plan.image, plan.work, { source: plan.source });
+    const project = createPlan(name.trim() || "Plan bez nazwy", plan.image, plan.work, { source: plan.source, siteId });
     if (!project) { limit(); return; }
     onOpenChange(false);
     onCreated(project.id);

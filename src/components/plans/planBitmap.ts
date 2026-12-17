@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { imageStore } from "@/lib/imageStore";
-import { PLAN_PDF_BYTES_MAX, type PlanSource } from "@/lib/plans/model";
+import type { PlanSource } from "@/lib/plans/model";
 import { decodePlanImage, type PlanImageRef } from "@/lib/plans/planDecode";
 import type { Tile } from "@/lib/plans/render/tiles";
-import { sniffVector, VECTOR_HEAD_BYTES } from "@/lib/plans/vectorSniff";
 
 /** Oryginał zdekodowany do kafli zwalnia się (a otwarty PDF czyści pamięć renderu) po tylu ms bez prośby o kafel. */
 const ORIGINAL_IDLE_MS = 15_000;
@@ -142,21 +141,8 @@ export function pdfDetail(source: PlanSource, image: { w: number; h: number }, f
   let client: PdfClient | null = null;
   let queue: Promise<unknown> = Promise.resolve();
   const pdf = lazyResource(async () => {
-    const rec = await imageStore.get(source.ref);
-    if (!rec || rec.type !== "application/pdf" || rec.bytes.byteLength > PLAN_PDF_BYTES_MAX) return null;
-    const bytes = new Uint8Array(rec.bytes);
-    if (sniffVector(bytes.subarray(0, VECTOR_HEAD_BYTES)) !== "pdf") return null;
     const c = (client ??= await import("@/lib/plans/pdf/pdfClient"));
-    const doc = await c.openPdf(bytes);
-    try {
-      const page = await c.getPage(doc, source.page);
-      const { w, h } = c.pageSize(page);
-      if (Math.abs(w - source.pageW) > source.pageW * 0.01 || Math.abs(h - source.pageH) > source.pageH * 0.01) throw new Error("rozmiar strony");
-      return { doc, page };
-    } catch (e) {
-      c.closePdf(doc);
-      throw e;
-    }
+    return c.openSource(source);
   }, ({ doc }) => client?.closePdf(doc), ({ doc }) => { void doc.cleanup().catch(() => {}); });
   // PDF dotarł z synchronizacji po nieudanym otwarciu — następny kafel spróbuje jeszcze raz.
   const off = imageStore.onAdded((hash) => { if (hash === source.ref) { missing = false; failures = 0; pdf.reset(); } });

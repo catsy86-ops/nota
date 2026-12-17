@@ -7,7 +7,11 @@ import { usePlanBitmap, usePlanDetail } from "./planBitmap";
 import { PlanBackground } from "./PlanBackground";
 import { metersPerPixel, pickRoute, pickVertex } from "@/lib/plans/geometry";
 import { PLAN_NAME_MAX, type PlanPoint } from "@/lib/plans/model";
-import { clearPlansUndo, redoPlans, renamePlan, savePlanEntity, stopPlansCapture, undoPlans, usePlansUndo } from "@/lib/plans/plansStore";
+import { clearPlansUndo, redoPlans, renamePlan, savePlanEntity, setPlanCalibration, stopPlansCapture, undoPlans, usePlansUndo } from "@/lib/plans/plansStore";
+import { scaleCalibration } from "@/lib/plans/scale";
+import { searchPlan, type PlanHit } from "@/lib/plans/search";
+import { usePlanText } from "./usePlanText";
+import { SearchSection } from "./PlanSearch";
 import type { PlanData } from "@/lib/plans/yPlans";
 import { modShortcut } from "@/lib/platform";
 import { cn } from "@/lib/utils";
@@ -89,6 +93,23 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
   const [highlight, setHighlight] = useState<{ key: string; ids: string[] } | null>(null);
   const undo = usePlansUndo();
   const mpp = metersPerPixel(calibration);
+
+  // Tekst rysunku PDF (P3): szukanie i skala „1:50” z opisu arkusza.
+  const planText = usePlanText(plan.source, project.image.w);
+  const [query, setQuery] = useState("");
+  const [hitId, setHitId] = useState<string | null>(null);
+  const pdfItems = planText.state === "ready" ? planText.items : NO_TEXT;
+  const hits = useMemo(() => searchPlan(query, pdfItems, plan.texts), [query, pdfItems, plan.texts]);
+  const showHit = (h: PlanHit) => { setHitId(h.id); canvas.current?.show(h.box); };
+  const drawingScale = planText.state === "ready" ? planText.scale : null;
+  const drawingCal = drawingScale && plan.source ? scaleCalibration(drawingScale, project.image, plan.source.pageW, 0) : null;
+  // Propozycja znika, gdy kalibracja już jest z tej skali (ten sam odcinek i długość).
+  const drawingUsed = !!drawingCal && !!calibration && calibration.meters === drawingCal.meters
+    && calibration.a.x === 0 && calibration.a.y === 0 && calibration.b.x === drawingCal.b.x && calibration.b.y === 0;
+  const useDrawingScale = () => {
+    const c = drawingScale && plan.source ? scaleCalibration(drawingScale, project.image, plan.source.pageW) : null;
+    if (c) { stopPlansCapture(); setPlanCalibration(pid, c); }
+  };
 
   // Narzędzia (plan końcowy P1): każde trzyma własny stan i zapis w `tools/`, edytor tylko przełącza i rysuje.
   const route = useRouteTool(pid, (id) => { setMode("select"); setSelectedId(id); });
@@ -305,6 +326,7 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
                 texts={plan.texts} proposals={ocr.proposals} focusId={focusId}
                 routeProposals={detect.proposals} proposalColor={detect.color}
                 symbols={plan.symbols} selectedSymbolId={selectedSymbolId} fittings={sym.fittings} highlightIds={highlight?.ids ?? null}
+                hits={query.trim() ? hits : undefined} hitId={hitId}
               />
             )}
           </PlanCanvas>
@@ -326,7 +348,13 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
           )}
           {mode !== "route" && (
             <ScaleSection mode={mode} calibration={calibration} calDraft={cal.points} mpp={mpp}
-              onStart={() => switchMode("calibrate")} onSave={cal.save} onCancel={() => switchMode("select")} onClear={cal.clear} />
+              onStart={() => switchMode("calibrate")} onSave={cal.save} onCancel={() => switchMode("select")} onClear={cal.clear}
+              drawingScale={drawingCal && !drawingUsed ? drawingScale : null} onUseDrawingScale={useDrawingScale} />
+          )}
+          {mode === "select" && (
+            <SearchSection query={query} onQuery={(q) => { setQuery(q); setHitId(null); }} hits={hits} hitId={hitId} onHit={showHit}
+              searchable={pdfItems.length > 0 || plan.texts.length > 0} loading={planText.state === "loading"}
+              ocrBusy={ocr.run.state === "running"} onOcr={() => void ocr.start()} />
           )}
           {mode === "symbol" && <SymbolPlaceSection type={sym.type} onType={sym.setType} system={sym.system} onSystem={sym.setSystem} />}
           {mode === "select" && selectedSymbol && (
@@ -359,6 +387,8 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
     </section>
   );
 }
+
+const NO_TEXT: readonly never[] = [];
 
 const PANEL_HEIGHT: Record<PanelSize, string> = { s: "max-sm:h-[18%]", m: "max-sm:h-[45%]", l: "max-sm:h-[75%]" };
 const PANEL_LABEL: Record<PanelSize, string> = { s: "mała", m: "średnia", l: "duża" };

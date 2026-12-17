@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { FileText, FolderOpen, Maximize2, Minimize2, Pencil, Plus, X } from "lucide-react";
+import { FileText, FolderOpen, Maximize2, Minimize2, Pencil, Plus, Ruler, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -16,6 +16,7 @@ import { docLabel, isImageDoc, SITE_DOC_TYPES, SITE_DOCS_MAX, type SiteDoc } fro
 import type { SiteInfo } from "@/lib/study/sites";
 import { cardVariant } from "@/components/ui/card";
 import { failToast } from "@/lib/study/failToast";
+import { handOffToPlans } from "@/lib/plans/planHandoff";
 
 /**
  * Plany i dokumenty budowy (H3) w karcie: rzuty i zdjęcia tablic jako miniatury (powiększenie
@@ -92,6 +93,14 @@ export function SiteDocsPanel({ site }: { site: SiteInfo }) {
     toastWithUndo(`Usunięto „${docLabel(d)}”`, () => setSiteDocs(site.id, before, after));
   }
 
+  /** „Do Planów” (P3 planu końcowego, decyzja D1): plik budowy jako nowa analiza przypisana do tej budowy. */
+  async function toPlans(d: SiteDoc) {
+    const rec = await imageStore.get(d.id);
+    if (!rec) { toast.error("Tego pliku nie ma na tym urządzeniu — PDF powyżej 2 MB zostaje na telefonie, który go dodał"); return; }
+    setZoom(null);
+    handOffToPlans({ file: new File([rec.bytes], d.name || docLabel(d), { type: rec.type }), siteId: site.id });
+  }
+
   async function open(d: SiteDoc) {
     const ok = await downloadAttachment({ hash: d.id, name: d.name, size: d.size, type: d.type });
     if (!ok) toast.error("Tego pliku nie ma na tym urządzeniu — PDF powyżej 2 MB zostaje na telefonie, który go dodał");
@@ -156,6 +165,9 @@ export function SiteDocsPanel({ site }: { site: SiteInfo }) {
               <Button type="button" variant="outline" size="sm" className="pressable shrink-0 coarse:h-11" onClick={() => void open(d)} aria-label={`Otwórz: ${docLabel(d)}`}>
                 Otwórz
               </Button>
+              <Button type="button" variant="ghost" size="sm" className="pressable shrink-0 gap-1 px-2 text-primary-ink coarse:h-11" onClick={() => void toPlans(d)} aria-label={`Otwórz w Planach: ${docLabel(d)}`} title="Nowa analiza w Planach">
+                <Ruler className="size-4" aria-hidden /><span className="max-sm:sr-only">Plany</span>
+              </Button>
               <Button type="button" variant="ghost" size="sm" className="shrink-0 px-2 text-muted-foreground hover:text-destructive-ink coarse:h-11" onClick={() => remove(d)} aria-label={`Usuń: ${docLabel(d)}`}>
                 <X className="size-4" aria-hidden />
               </Button>
@@ -196,9 +208,16 @@ export function SiteDocsPanel({ site }: { site: SiteInfo }) {
               />
             </div>
           )}
-          <Button type="button" variant="outline" size="sm" className="pressable self-start coarse:h-11" onClick={() => setActual((v) => !v)}>
-            {actual ? <><Minimize2 className="mr-1.5 size-4" aria-hidden />Dopasuj</> : <><Maximize2 className="mr-1.5 size-4" aria-hidden />100%</>}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" size="sm" className="pressable coarse:h-11" onClick={() => setActual((v) => !v)}>
+              {actual ? <><Minimize2 className="mr-1.5 size-4" aria-hidden />Dopasuj</> : <><Maximize2 className="mr-1.5 size-4" aria-hidden />100%</>}
+            </Button>
+            {zoom && (
+              <Button type="button" variant="ghost" size="sm" className="pressable text-primary-ink coarse:h-11" onClick={() => void toPlans(zoom)}>
+                <Ruler className="mr-1.5 size-4" aria-hidden />Otwórz w Planach
+              </Button>
+            )}
+          </div>
         </DialogContent>
       </Dialog>
       <DrawingCanvas

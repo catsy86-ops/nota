@@ -82,3 +82,17 @@ test("plany i dokumenty na dotyku: przycisk usunięcia ma co najmniej 44 px @mob
   expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
   expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
 });
+
+test("„Otwórz w Planach” z karty budowy: plik budowy jako nowa analiza (P3 planu końcowego)", async ({ page }) => {
+  await page.goto("/praca");
+  await page.getByTestId("study-journal").getByRole("button", { name: "Lipowa 5: karta budowy" }).click();
+  const docs = await inCard(page, "site-docs");
+  await docs.getByLabel("Wybierz plany i dokumenty").setInputFiles([{ name: "Rzut parteru.png", mimeType: "image/png", buffer: PNG }]);
+  await docs.getByRole("button", { name: "Powiększ: Rzut parteru" }).click();
+  await page.getByRole("button", { name: "Otwórz w Planach" }).click();
+  const dialog = page.getByTestId("plan-new");
+  await expect(dialog.getByAltText("Podgląd planu")).toBeVisible({ timeout: 20_000 });
+  await expect(dialog.getByLabel("Nazwa analizy")).toHaveValue("Rzut parteru");
+  await dialog.getByRole("button", { name: "Utwórz analizę" }).click();
+  await expect(page.getByTestId("plan-editor")).toBeVisible();
+});

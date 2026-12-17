@@ -54,6 +54,21 @@ test("Plany z PDF: wybór strony, podkład, ostre kafle z wektora, odświeżenie
   // Raster strony A3 (1190 × 842 pt) ma dłuższy bok w granicach podglądu i proporcje strony.
   await expect(canvas).toHaveAttribute("data-scale", /\d/);
 
+  // Skala z opisu arkusza: propozycja „1:50”, po użyciu kalibracja z szerokości strony A3 (1190,55 pt → ok. 21 m).
+  const scale = editor.getByTestId("plan-scale");
+  await expect(scale.getByTestId("plan-scale-drawing")).toContainText("1:50", { timeout: 20_000 });
+  await scale.getByRole("button", { name: "Użyj 1:50" }).click();
+  await expect(scale).toContainText(/z odcinka 21(,00\d)? m/);
+  await expect(scale.getByTestId("plan-scale-drawing")).toHaveCount(0);
+
+  // Szukanie w tekście PDF: „ø 20” znajduje „Ø20 ZW”, stuknięcie pokazuje ramkę na planie.
+  const search = editor.getByTestId("plan-search");
+  await search.getByRole("searchbox", { name: "Szukaj na planie" }).fill("ø 20");
+  await expect(search.getByTestId("plan-search-count")).toHaveText("Trafienia: 1");
+  await search.getByRole("button", { name: /Ø20 ZW/ }).click();
+  await expect(editor.getByTestId("plan-search-hits").locator("rect")).toHaveCount(1);
+  await search.getByRole("searchbox", { name: "Szukaj na planie" }).fill("");
+
   // Powiększenie: kafle z wektora (raster podglądu ma tylko kilka pikseli na punkt PDF).
   await canvas.focus();
   for (let i = 0; i < 10; i++) await page.keyboard.press("+");

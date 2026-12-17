@@ -65,10 +65,13 @@ interface Props {
   fittings: readonly { id: string; type: SymbolType; x: number; y: number; system: PipeRoute["system"] }[];
   /** Trasy i symbole podświetlone z wiersza zestawienia. */
   highlightIds: readonly string[] | null;
+  /** Trafienia „Szukaj na planie” (P3) — ramki w kolorze akcentu, wybrane wypełnione. */
+  hits?: readonly { id: string; box: readonly [number, number, number, number] }[];
+  hitId?: string | null;
 }
 
 /** Nakładka SVG w układzie oryginału: trasy, szkic, kalibracja, uchwyty zaznaczonej trasy. */
-export const PlanOverlay = memo(function PlanOverlay({ scale, routes, mpp, selectedId, draft, hover, draftSystem, calibration, calDraft, showHandles, texts, proposals, focusId, routeProposals, proposalColor, symbols, selectedSymbolId, fittings, highlightIds }: Props) {
+export const PlanOverlay = memo(function PlanOverlay({ scale, routes, mpp, selectedId, draft, hover, draftSystem, calibration, calDraft, showHandles, texts, proposals, focusId, routeProposals, proposalColor, symbols, selectedSymbolId, fittings, highlightIds, hits, hitId }: Props) {
   const k = 1 / scale;
   const selected = routes.find((r) => r.id === selectedId) ?? null;
   const draftColor = SYSTEM_META[draftSystem].color;
@@ -83,6 +86,14 @@ export const PlanOverlay = memo(function PlanOverlay({ scale, routes, mpp, selec
             strokeDasharray={t.dashed ? `${4 * k} ${3 * k}` : undefined} />
         ))}
       </g>
+      {hits && hits.length > 0 && (
+        <g pointerEvents="none" data-testid="plan-search-hits">
+          {hits.map((h) => (
+            <rect key={h.id} x={h.box[0] - 3 * k} y={h.box[1] - 3 * k} width={h.box[2] + 6 * k} height={h.box[3] + 6 * k} rx={2 * k}
+              fill="var(--primary)" fillOpacity={h.id === hitId ? 0.22 : 0} stroke="var(--primary)" strokeWidth={(h.id === hitId ? 3 : 1.5) * k} />
+          ))}
+        </g>
+      )}
       {routes.map((r) => {
         const color = SYSTEM_META[r.system].color;
         const isSel = r.id === selectedId || !!highlightIds?.includes(r.id);
