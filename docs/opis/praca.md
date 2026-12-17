@@ -1302,7 +1302,7 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 - **Testy.**
   - Vitest `src/lib/plans/dxf/parse.test.ts`: warstwy, kolory, zasięg, jednostki; łuk, polilinia z „bulge”, tekst, MTEXT; blok ze skalą i obrotem, MINSERT, licznik, blok wstawiający sam siebie; losowe kody grup (fast-check); wygenerowane linie wracają w granicy ε (fast-check); limit elementów; ANSI_1250 i UTF-8; `%%c`; paleta ACI. `security.test.ts` (fuzz `cleanSource` dxf, `cleanLayers`), `yPlans.test.ts` (warstwy: synchronizacja, kopia, usunięcie).
   - E2E `e2e/plans-dxf.spec.ts`: DXF z testu (mm, 3 warstwy, ARCH wyłączona, rura 10 m, łuk, blok ×3, „%%c25 ZW”): skala z jednostek, kafle przy dopasowanym widoku, warstwy (2 z 3 → 3 z 3 → 0 z 3), szukanie „ø25”, pomiar 10,00 m z przyciąganiem do linii. `e2e/bundle.spec.ts` (budżet precache).
-- **Commit.** COMMIT_HASH (2026-12-17).
+- **Commit.** `69a40d6d` (2026-12-17).
 
 ## Plany — przegląd bezpieczeństwa i zamknięcie działu (faza 8, 2026-11-01)
 
