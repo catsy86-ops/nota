@@ -1354,7 +1354,7 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 - **Testy.**
   - Vitest: `src/lib/plans/vectorRoutes.test.ts` (łączenie w dowolnym kierunku, punkty na prostej, każdy odcinek w jednej trasie i limit punktów — fast-check, podział długiej polilinii), `summary.test.ts` (`planOrderText`), `yPlans.test.ts` (`plansForSite`, mapowanie bloków przez `cleanBlockMap` i synchronizację, `series`/`rev`).
   - E2E `e2e/plans-dxf.spec.ts`: trasy z warstwy ZW (7, średnica 25 z „%%c25 ZW”), bloki ZAWOR ×3 → 3 zawory, ponowne wstawienie bez duplikatów.
-- **Commit.** COMMIT_HASH (2026-12-17).
+- **Commit.** `41beada0` (2026-12-17).
 
 ## Plany — przegląd bezpieczeństwa i zamknięcie działu (faza 8, 2026-11-01)
 
