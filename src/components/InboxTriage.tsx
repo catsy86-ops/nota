@@ -21,6 +21,8 @@ import { lazyOptional } from "@/lib/lazyOptional";
 
 // Faza 9: podpowiedź folderu i etykiety z podobnych notatek — tylko przy fladze `meaningSearch`.
 const TriageSuggest = lazyOptional(() => import("@/components/TriageSuggest"));
+// A-1 planu końcowego: pary prawie identycznych notatek do scalenia — też tylko przy `meaningSearch`.
+const InboxDuplicates = lazyOptional(() => import("@/components/InboxDuplicates"));
 
 interface InboxTriageProps {
   open: boolean;
@@ -239,6 +241,10 @@ export function InboxTriage({ open, onOpenChange, onOpenNote }: InboxTriageProps
             </div>
           )}
         </DialogHeader>
+
+        {meaningOn && queue.length > 0 && (
+          <Suspense fallback={null}><InboxDuplicates notes={queue} /></Suspense>
+        )}
 
         {current && !done && (
           <div className="space-y-4 pt-2">

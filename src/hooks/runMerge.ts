@@ -1,0 +1,39 @@
+import { toast } from "@/lib/notify";
+import type { Note } from "@/lib/types/note";
+import { planMerge } from "@/lib/mergeNotes";
+import { isNoteTextEditOpen } from "@/hooks/useNotes";
+import { toastWithUndo } from "@/lib/undoToast";
+import { pushAction } from "@/lib/actionHistory";
+
+/** Operacje magazynu notatek potrzebne do scalenia i jego cofnięcia. */
+export interface MergeOps {
+  updateNote: (id: string, patch: Partial<Note>) => void;
+  bulkTrash: (ids: string[]) => void;
+  bulkRestore: (ids: string[]) => void;
+}
+
+/**
+ * Scalenie notatek (pierwsza zostaje, reszta do kosza) z „Cofnij” w dymku i w historii akcji (Ctrl+Z). Wspólne dla
+ * zaznaczenia wielu notatek (`useBulkNoteOps`) i par „podobna treść” (A-1 planu końcowego). `true` — scalono.
+ */
+export function runMerge(chosen: readonly Note[], all: readonly Note[], ops: MergeOps): boolean {
+  const res = planMerge(chosen, (id) => all.some((n) => n.parentId === id));
+  if (!res.ok) { toast.info("Nie scalono", { description: res.reason }); return false; }
+  const { targetId, patch, sourceIds } = res.plan;
+  const target = chosen.find((n) => n.id === targetId);
+  if (!target) return false;
+  if (isNoteTextEditOpen(targetId)) {
+    toast.info("Nie scalono", { description: "Zamknij edycję pierwszej notatki, zanim ją scalisz." });
+    return false;
+  }
+  // Poprzednie wartości tylko dla pól, które scalenie zmienia (brak załączników = pusta lista).
+  const keys = Object.keys(patch) as (keyof typeof patch)[];
+  const prev = Object.fromEntries(keys.map((k) => [k, k === "attachments" ? (target.attachments ?? []) : target[k]])) as typeof patch;
+  ops.updateNote(targetId, patch);
+  ops.bulkTrash(sourceIds);
+  const message = `Scalono ${chosen.length} notatek`;
+  const undo = () => { ops.updateNote(targetId, prev); ops.bulkRestore(sourceIds); };
+  toastWithUndo(message, undo, { icon: "🧩", description: `Pozostałe ${sourceIds.length} są w koszu. Cofnij je przywraca.` });
+  pushAction({ kind: "bulk", label: message, count: 1, noteIds: [], undo });
+  return true;
+}

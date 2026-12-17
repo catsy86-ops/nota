@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { Link2 } from "lucide-react";
+import { Combine, Link2 } from "lucide-react";
+import { MergePairDialog } from "@/components/MergePairDialog";
 import { Button } from "@/components/ui/button";
 import { useNotesContext } from "@/hooks/NotesProvider";
 import { toastWithUndo } from "@/lib/undoToast";
@@ -25,6 +26,8 @@ export default function SimilarNotes({ note, canEdit, onOpen, className }: {
   const status = useSyncExternalStore(subscribeMeaning, meaningStatus, meaningStatus);
   const [hits, setHits] = useState<{ id: string; list: Scored[] }>({ id: "", list: [] });
   const byId = useEmbeddableById();
+  /** A-1: para „podobna treść” do scalenia (bieżąca notatka zostaje). */
+  const [merging, setMerging] = useState<readonly [Note, Note] | null>(null);
   const linked = useMemo(() => linkedTitles(note.content), [note.content]);
   // Odświeżenie po zakończeniu indeksowania i co 50 notatek w trakcie — nie przy każdej porcji. Edycja tej notatki
   // nie pyta od razu (wektor i tak jest stary): po jej ponownym osadzeniu faza wraca do „ready”, a `tick` do -1.
@@ -69,6 +72,11 @@ export default function SimilarNotes({ note, canEdit, onOpen, className }: {
                   podobna treść
                 </span>
               )}
+              {score >= DUPLICATE_SCORE && canEdit && !n.locked && (
+                <Button size="sm" variant="ghost" className="h-7 shrink-0 gap-1 px-2 text-xs coarse:h-11" onClick={() => setMerging([note, n])} title="Podgląd scalenia tych dwóch notatek">
+                  <Combine className="size-3.5" aria-hidden /> Scal…
+                </Button>
+              )}
               {linkable && (
                 <Button size="sm" variant="ghost" className="h-7 shrink-0 gap-1 px-2 text-xs coarse:h-11" onClick={() => addLink(n)} title={`Dopisz [[${n.title.trim()}]] na końcu tej notatki`}>
                   <Link2 className="size-3.5" aria-hidden /> Dodaj link
@@ -78,6 +86,7 @@ export default function SimilarNotes({ note, canEdit, onOpen, className }: {
           );
         })}
       </ul>
+      <MergePairDialog pair={merging} onOpenChange={(o) => { if (!o) setMerging(null); }} />
     </div>
   );
 }

@@ -2,13 +2,12 @@ import type { MutableRefObject } from "react";
 import { toast } from "sonner";
 import type { Folder, Note } from "@/hooks/useNotes";
 import type { View } from "@/hooks/useFilteredNotes";
-import { isNoteTextEditOpen } from "@/hooks/useNotes";
 import type { GroupBy } from "@/lib/groupNotes";
 import { labelsForColumn, NONE_COLUMN, PINNED_COLUMN } from "@/lib/boardColumns";
 import { toastWithUndo } from "@/lib/undoToast";
 import { pushAction } from "@/lib/actionHistory";
 import type { NotePriority } from "@/lib/notePriority";
-import { planMerge } from "@/lib/mergeNotes";
+import { runMerge } from "@/hooks/runMerge";
 
 /** Toast „Cofnij” plus wpis w historii akcji, żeby Ctrl+Z cofał także zbiorcze zmiany (QoL). */
 function undoToast(message: string, undo: () => void, opts?: Parameters<typeof toastWithUndo>[2]) {
@@ -74,28 +73,7 @@ export function useBulkNoteOps({
    */
   function mergeSelected() {
     const all = notesRef.current;
-    const chosen = all.filter((n) => selectedIds.has(n.id));
-    const res = planMerge(chosen, (id) => all.some((n) => n.parentId === id));
-    if (!res.ok) { toast.info("Nie scalono", { description: res.reason }); return; }
-    const { targetId, patch, sourceIds } = res.plan;
-    const target = chosen.find((n) => n.id === targetId);
-    if (!target) return;
-    if (isNoteTextEditOpen(targetId)) {
-      toast.info("Nie scalono", { description: "Zamknij edycję pierwszej notatki, zanim ją scalisz." });
-      return;
-    }
-    // Poprzednie wartości tylko dla pól, które scalenie zmienia (brak załączników = pusta lista).
-    const keys = Object.keys(patch) as (keyof typeof patch)[];
-    const prev = Object.fromEntries(
-      keys.map((k) => [k, k === "attachments" ? (target.attachments ?? []) : target[k]]),
-    ) as typeof patch;
-    updateNote(targetId, patch);
-    bulkTrash(sourceIds);
-    clearSelection();
-    undoToast(`Scalono ${chosen.length} notatek`, () => {
-      updateNote(targetId, prev);
-      bulkRestore(sourceIds);
-    }, { icon: "🧩", description: `Pozostałe ${sourceIds.length} są w koszu. Cofnij je przywraca.` });
+    if (runMerge(all.filter((n) => selectedIds.has(n.id)), all, { updateNote, bulkTrash, bulkRestore })) clearSelection();
   }
 
   /** Przenieś zaznaczone do folderu (`null` = bez folderu), z „Cofnij”. */
