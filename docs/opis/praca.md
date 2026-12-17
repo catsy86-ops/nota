@@ -1189,7 +1189,7 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 - **Testy.**
   - Vitest: `src/lib/plans/vectorSniff.test.ts` (PDF z bajtami przed nagłówkiem, DWG, DXF z CRLF, BOM i komentarzami, binarny, ucięty, pusty, fast-check; `planFileKind` — PNG z „%PDF-” w metadanych to obraz), `yPlans.test.ts` (źródło razem z analizą, złe źródło pominięte, synchronizacja, kopia, „Cofnij”, klucze plików do 2 MB, osierocone i obce źródło), `security.test.ts` (fuzz `cleanSource`), `pdf/pdfClient.test.ts` (wersja), `imageWriters.test.ts` (nowy zapis do magazynu).
   - E2E `e2e/plans-pdf.spec.ts` (PDF z jsPDF: wybór strony, podkład, kafle z wektora, odświeżenie; DWG i binarny DXF; uszkodzony PDF), `e2e/bundle.spec.ts` (PDF.js poza precache i paczką startową, pliki w `dist/pdf/<wersja>/`, reguła `pdf-engine`).
-- **Commit.** COMMIT_HASH (2026-12-17).
+- **Commit.** `b9513f5f` (2026-12-17).
 
 ## Plany — przegląd bezpieczeństwa i zamknięcie działu (faza 8, 2026-11-01)
 
