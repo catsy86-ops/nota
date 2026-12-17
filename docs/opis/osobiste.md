@@ -257,7 +257,7 @@ Dział opisany w jednym miejscu; zmiany z przeglądu L1–L20 są już uwzględn
 
 ### Ograniczenia i pułapki
 
-- Przypomnienie jest w dwóch miejscach: odżywka odhacza się w Ćwiczeniach, a „Gotowe” w Przypomnieniach przesuwa tylko serię tej notatki. Nie zamykają się nawzajem.
+- Przypomnienie jest w dwóch miejscach: odżywka odhacza się w Ćwiczeniach, a „Gotowe” w Przypomnieniach przesuwa serię tej notatki i (od C1.4) odhacza odżywkę na dziś; odhaczenie w Ćwiczeniach przesuwa notatkę — zamykają się nawzajem.
 - Odhaczenia nie wracają przez „Cofnij” przy usunięciu odżywki (dzienny stan jest zbędny po usunięciu).
 - Notatka-przypomnienie jest zwykłą notatką: widać ją na liście i w koszu.
 - „Powtórz wczoraj” nie sprawdza, czy dziś już są te same posiłki — drugi raz doda drugie kopie (stąd „Cofnij”). Przy pełnej liście (`DIET_MAX_MEALS`) dodaje tyle, ile się zmieści, i podaje liczbę w dymku.
@@ -711,7 +711,7 @@ Agent `security-reviewer` (przegląd tylko do odczytu, diff 913baaf..HEAD) potwi
 
 - **Co robi:** odhaczenie odżywki na dziś przestawia jej notatkę-przypomnienie na następne wystąpienie (jak „Gotowe” w Terminach), więc po wzięciu przypomnienie nie dzwoni.
 - **Gdzie:** `CwiczeniaView.tsx` (`takeSupplement`), logika zmiany z `doneReminderUpdate` (`reminderActions.ts`); powiązanie przez `Supplement.reminderNoteId`.
-- **Ograniczenia:** działa tylko w jedną stronę — „Gotowe” w Terminach przy takiej notatce nie odhacza odżywki. Odznaczenie nie cofa przesunięcia terminu. Nic się nie dzieje, gdy termin notatki jest już na jutro albo notatki nie ma.
+- **Ograniczenia:** w drugą stronę działa od C1.4 — „Gotowe” w Terminach albo w powiadomieniu odhacza odżywkę (`afterReminderDone` w `reminderDoneHooks.ts` → `takenFromReminder`, test `takeFlow.test.ts`; sprawdzone przy B2.11, 2026-12-17). Odznaczenie nie cofa przesunięcia terminu. Nic się nie dzieje, gdy termin notatki jest już na jutro albo notatki nie ma.
 - **Testy:** `CwiczeniaView.test.tsx`.
 
 ## Ćwiczenia — czas przerwy do wyboru (1.2, 2026-11-12)
