@@ -3,7 +3,12 @@ import { cn } from "@/lib/utils";
 import { haptic } from "@/lib/haptics";
 import type { JournalKind } from "@/lib/study/store";
 import { siteStages, type SiteStage } from "@/lib/study/stages";
-import { hasCheckLine, stageTemplate, toggleCheckLine } from "@/lib/study/stageTemplates";
+import { hasCheckLine, stageTemplate, stageTemplateKey, toggleCheckLine } from "@/lib/study/stageTemplates";
+import { useStageTemplates } from "@/lib/study/stageTemplateStore";
+import { StageTemplateEditor } from "./StageTemplateEditor";
+import { useState } from "react";
+import { Pencil } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { cardVariant } from "@/components/ui/card";
 
 /**
@@ -23,7 +28,10 @@ export function EntryStageSection(p: {
   onStage: (id: string | null) => void;
 }) {
   const { entryStage } = p;
-  const tpl = entryStage ? stageTemplate(entryStage) : null;
+  const overrides = useStageTemplates();
+  const tpl = entryStage ? stageTemplate(entryStage, overrides) : null;
+  /** B2.9: edycja szablonu etapu (także dodanie listy etapowi bez szablonu). */
+  const [editing, setEditing] = useState(false);
   return (
     <>
       {entryStage && (
@@ -43,9 +51,24 @@ export function EntryStageSection(p: {
       )}
 
       {/* P2.9: lista kontrolna i podpowiedzi zdjęć dla etapu; punkt dopisuje „✓ …” do opisu (drugie stuknięcie usuwa). */}
-      {entryStage && tpl && (
+      {entryStage && editing && (
+        <div className={cn(cardVariant(), "px-3 py-2")}>
+          <StageTemplateEditor templateKey={stageTemplateKey(entryStage)} current={tpl} stageName={entryStage.name} onDone={() => setEditing(false)} />
+        </div>
+      )}
+      {entryStage && !tpl && !editing && (
+        <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(true)} className="pressable gap-1.5 self-start text-muted-foreground coarse:h-11">
+          <Pencil className="size-3.5" aria-hidden />Dodaj listę kontrolną dla etapu
+        </Button>
+      )}
+      {entryStage && tpl && !editing && (
         <div className={cn(cardVariant(), "space-y-1.5 px-3 py-2")} data-testid="journal-stage-template">
-          <p className="ui-hint">Na tym etapie potwierdź w opisie:</p>
+          <div className="flex items-center gap-2">
+            <p className="ui-hint flex-1">Na tym etapie potwierdź w opisie:</p>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(true)} aria-label={`Edytuj szablon etapu: ${entryStage.name}`} className="pressable h-7 gap-1 px-2 text-xs text-muted-foreground coarse:h-11">
+              <Pencil className="size-3.5" aria-hidden />Edytuj
+            </Button>
+          </div>
           <div className="flex flex-wrap gap-1.5" role="group" aria-label={`Lista kontrolna: ${entryStage.name}`}>
             {tpl.checklist.map((item) => {
               const on = hasCheckLine(p.text, item);
@@ -61,7 +84,7 @@ export function EntryStageSection(p: {
           </div>
           <p className="ui-hint flex items-start gap-1.5">
             <Camera className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-            <span>Zdjęcia: {tpl.photos.join(" · ")}</span>
+            <span>Zdjęcia: {tpl.photos.join(" · ") || "—"}</span>
           </p>
         </div>
       )}

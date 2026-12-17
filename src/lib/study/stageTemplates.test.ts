@@ -31,3 +31,18 @@ describe("lista kontrolna przed odbiorem (P3.3)", () => {
     expect(acceptanceChecklist([{ id: "woda", name: "Woda" }], [])).toBeNull();
   });
 });
+
+describe("własne szablony etapów (B2.9)", () => {
+  it("klucz: wbudowany, po słowie, a dla etapu bez dopasowania — po nazwie; własny wygrywa", async () => {
+    const { stageTemplate, stageTemplateKey, cleanStageTemplates } = await import("./stageTemplates");
+    expect(stageTemplateKey({ id: "proba", name: "Próba" })).toBe("proba");
+    expect(stageTemplateKey({ id: "x1", name: "Druga próba ciśnienia" })).toBe("proba");
+    expect(stageTemplateKey({ id: "x2", name: "Montaż pompy" })).toBe("name:montaz pompy");
+    const own = { checklist: ["Ciśnienie 10 bar"], photos: [] };
+    expect(stageTemplate({ id: "proba", name: "Próba" }, { proba: own })).toEqual(own);
+    expect(stageTemplate({ id: "x2", name: "Montaż pompy" })).toBeNull();
+    expect(stageTemplate({ id: "x2", name: "Montaż pompy" }, { "name:montaz pompy": own })).toEqual(own);
+    expect(cleanStageTemplates({ proba: { checklist: [" a  b ", 5, ""], photos: "x" }, __proto__: {} })).toEqual({ proba: { checklist: ["a b"], photos: [] } });
+    expect(cleanStageTemplates([])).toBeNull();
+  });
+});

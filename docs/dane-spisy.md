@@ -150,6 +150,7 @@ Bez wersji schematu są wszystkie bazy `idb-keyval` (zawsze wersja 1). `docFile.
 | `kaczy.study.companyName.v1` | `lib/storage/names.ts`, `lib/study/companyPrefs.ts` | tak |
 | `kaczy.study.draft.v1` | `lib/study/keys.ts` | — |
 | `kaczy.study.entryPick.v1` | `components/study/EntryCheck.tsx` | — |
+| `kaczy.study.stageTemplates.v1` | `lib/study/stageTemplateStore.ts` (B2.9: własne szablony wpisu per etap) | Wbudowane szablony. |
 | `kaczy.study.fingerprints.v1` | `lib/study/fingerprintStore.ts` | — |
 | `kaczy.study.learnShown.v1` | `lib/study/tab.ts` | — |
 | `kaczy.study.workSetupDone.v1` | `lib/study/workSetup.ts` | — |

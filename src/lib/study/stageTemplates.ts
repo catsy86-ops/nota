@@ -7,7 +7,7 @@ import type { SiteStage } from "./stages";
  * etap własny dostaje szablon po słowie w nazwie („próba”, „zakrycie”…), inaczej — żadnego.
  */
 
-interface StageTemplate {
+export interface StageTemplate {
   /** Punkty do potwierdzenia w opisie wpisu. */
   checklist: string[];
   /** Co sfotografować na tym etapie. */
@@ -37,11 +37,41 @@ const BY_WORD: [string, string][] = [
   ["pion", "kan-pion"], ["podejsc", "kan-pion"], ["podposadz", "kan-pod"], ["wod", "woda"],
 ];
 
-export function stageTemplate(stage: Pick<SiteStage, "id" | "name">): StageTemplate | null {
-  if (TEMPLATES[stage.id]) return TEMPLATES[stage.id];
+/**
+ * Klucz szablonu etapu (B2.9 planu końcowego): id szablonu wbudowanego (też po słowie w nazwie etapu własnego), a dla
+ * etapu bez dopasowania — `name:<nazwa bez ogonków>`, żeby własną listę dało się ustawić i dla niego.
+ */
+export function stageTemplateKey(stage: Pick<SiteStage, "id" | "name">): string {
+  if (TEMPLATES[stage.id]) return stage.id;
   const name = foldName(stage.name);
-  for (const [word, id] of BY_WORD) if (name.includes(word)) return TEMPLATES[id];
-  return null;
+  for (const [word, id] of BY_WORD) if (name.includes(word)) return id;
+  return `name:${name}`;
+}
+
+/** Szablon etapu: własny z ustawień urządzenia (`overrides`) ma pierwszeństwo przed wbudowanym. */
+export function stageTemplate(stage: Pick<SiteStage, "id" | "name">, overrides: Readonly<Record<string, StageTemplate>> = {}): StageTemplate | null {
+  const key = stageTemplateKey(stage);
+  return overrides[key] ?? TEMPLATES[key] ?? null;
+}
+
+/** Wbudowany szablon pod kluczem (do „Przywróć domyślne”). */
+export const builtinStageTemplate = (key: string): StageTemplate | null => TEMPLATES[key] ?? null;
+
+export const STAGE_TEMPLATE_ITEMS_MAX = 20;
+const ITEM_MAX = 120;
+const OVERRIDES_MAX = 100;
+
+/** Własne szablony z `localStorage` (niezaufane): klucz ≤ 200 znaków, do 20 pozycji po 120 znaków w każdej liście. */
+export function cleanStageTemplates(raw: unknown): Record<string, StageTemplate> | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const lines = (v: unknown) => (Array.isArray(v) ? v : []).filter((x): x is string => typeof x === "string").map((x) => x.replace(/\s+/g, " ").trim().slice(0, ITEM_MAX)).filter(Boolean).slice(0, STAGE_TEMPLATE_ITEMS_MAX);
+  const out: Record<string, StageTemplate> = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>).slice(0, OVERRIDES_MAX)) {
+    if (!k || k.length > 200 || k === "__proto__" || !v || typeof v !== "object") continue;
+    const t = v as { checklist?: unknown; photos?: unknown };
+    out[k] = { checklist: lines(t.checklist), photos: lines(t.photos) };
+  }
+  return out;
 }
 
 /**

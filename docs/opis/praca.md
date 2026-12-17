@@ -610,8 +610,9 @@ Commit: brak (zmiany niezacommitowane, na prośbę).
 - **Co robi.** Gdy wpis jest przypięty do etapu budowy, pod paskiem „Etap: …” pojawia się lista kontrolna tego etapu (np. przy próbie szczelności: „Ciśnienie próby (bar)”, „Czas trwania”, „Spadek ciśnienia i wynik”) i podpowiedź, co sfotografować („Manometr na początku · Manometr po próbie”). Stuknięcie punktu dopisuje do opisu linię „✓ punkt”, drugie stuknięcie ją usuwa.
 - **Gdzie.** `src/lib/study/stageTemplates.ts` (`stageTemplate`, `toggleCheckLine`, `hasCheckLine`), UI w `src/components/study/JournalEntrySheet.tsx` (blok `journal-stage-template`).
 - **Jak działa.** Szablony są wbudowane dla etapów domyślnych (`kan-pod`, `woda`, `kan-pion`, `proba`, `zakrycie`, `bialy`, `odbior`). Etap własny dostaje szablon po słowie w nazwie (np. „Druga próba ciśnienia” → próba); bez dopasowania — bez szablonu. Punkty to zwykły tekst w opisie, więc trafiają do raportu i protokołu bez zmian w modelu.
-- **Ograniczenia.** Szablonów nie da się jeszcze edytować. Podpowiedzi zdjęć są tylko tekstem (bez licznika zrobionych zdjęć).
-- **Testy.** Vitest: `src/lib/study/stageTemplates.test.ts`. E2E: `e2e/stage-template.spec.ts`; `site-stages` i `site-handover` przechodzą.
+- **Edycja (B2.9 planu końcowego, 2026-12-17).** „Edytuj” przy liście (albo „Dodaj listę kontrolną dla etapu”, gdy etap nie ma szablonu) otwiera `StageTemplateEditor.tsx`: lista kontrolna i zdjęcia, po jednej pozycji w linii (do 20), „Zapisz szablon”, „Przywróć domyślne” (gdy jest wbudowany). Klucz szablonu `stageTemplateKey`: id wbudowanego (też po słowie w nazwie), a dla etapu bez dopasowania `name:<nazwa bez ogonków>`. Własne szablony są ustawieniem urządzenia — `kaczy.study.stageTemplates.v1` (`stageTemplateStore.ts`, `cleanStageTemplates`), poza synchronizacją i kopią, jak katalog kształtek. Protokół odbioru (`acceptanceChecklist`) dalej bierze wbudowaną listę odbioru.
+- **Ograniczenia.** Szablony nie przechodzą na inne urządzenia. Podpowiedzi zdjęć są tylko tekstem (bez licznika zrobionych zdjęć).
+- **Testy.** Vitest: `src/lib/study/stageTemplates.test.ts` (z „B2.9”). E2E: `e2e/stage-template.spec.ts` (też własna lista i „Przywróć domyślne”); `site-stages` i `site-handover` przechodzą.
 
 ## Praca: miejsce zajęte przez budowę (P3.1)
 

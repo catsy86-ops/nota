@@ -34,3 +34,22 @@ test("szablon etapu: lista kontrolna przełącza linię w opisie, widać podpowi
   await tpl.getByRole("button", { name: "✓ Spadek przewodów min. 2%" }).click();
   await expect(text).not.toHaveValue(/✓ Spadek/);
 });
+
+test("szablon etapu (B2.9): własna lista zastępuje wbudowaną, „Przywróć domyślne” wraca", async ({ page }) => {
+  await page.goto("/praca");
+  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis)$/ }).click();
+  const sheet = page.getByTestId("journal-entry-sheet");
+  await sheet.getByRole("radio", { name: "Zrobione" }).click();
+  await sheet.getByRole("button", { name: "Odhacz etap: Kanalizacja podposadzkowa" }).click();
+  await sheet.getByRole("button", { name: "Edytuj szablon etapu: Kanalizacja podposadzkowa" }).click();
+  const editor = sheet.getByTestId("stage-template-editor");
+  await editor.getByLabel("Lista kontrolna").fill("Spadek 2%\nKamera w rurze");
+  await editor.getByLabel("Co sfotografować").fill("Wynik kamery");
+  await editor.getByRole("button", { name: "Zapisz szablon" }).click();
+  const tpl = sheet.getByTestId("journal-stage-template");
+  await expect(tpl.getByRole("button", { name: "Kamera w rurze" })).toBeVisible();
+  await expect(tpl).toContainText("Zdjęcia: Wynik kamery");
+  await sheet.getByRole("button", { name: "Edytuj szablon etapu: Kanalizacja podposadzkowa" }).click();
+  await sheet.getByTestId("stage-template-editor").getByRole("button", { name: "Przywróć domyślne" }).click();
+  await expect(tpl.getByRole("button", { name: "Spadek przewodów min. 2%" })).toBeVisible();
+});

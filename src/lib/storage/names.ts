@@ -43,6 +43,7 @@ export const PRACA = {
   ksefSeries: "kaczy.ksef.series.v1",
   ksefDeviceId: "kaczy.ksef.deviceId.v1",
   catalog: "kaczy.study.catalog.v1",
+  stageTemplates: "kaczy.study.stageTemplates.v1",
   companyName: "kaczy.study.companyName.v1",
   bankAccount: "kaczy.study.bankAccount.v1",
   quoteTerms: "kaczy.study.quoteTerms.v1",
