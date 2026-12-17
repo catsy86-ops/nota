@@ -55,3 +55,22 @@ export function getSeenDevices(): SeenMap {
 export function useSeenDevices(): SeenMap {
   return store.use();
 }
+
+/**
+ * B2.13 planu końcowego: „Ostatnia synchronizacja” per urządzenie — kiedy przyszła ostatnia zmiana z pokoju P2P, gdy to
+ * urządzenie było połączone. Przekaźnik nie mówi, od kogo jest zmiana, więc go tu nie liczymy. Tylko lokalnie.
+ */
+const syncedStore = createPersistedStore<SeenMap>(SYNC.syncSynced, {}, {
+  merge: (_d, stored) => (stored && typeof stored === "object" && !Array.isArray(stored)
+    ? Object.fromEntries(Object.entries(stored as Record<string, unknown>).filter((e): e is [string, number] => typeof e[1] === "number" && e[0].length <= 40))
+    : {}),
+});
+
+export function recordSyncedDevices(names: readonly string[], now = Date.now()): void {
+  const next = mergeSeen(syncedStore.get(), names, now);
+  if (next !== syncedStore.get()) syncedStore.set(next);
+}
+
+export function useSyncedDevices(): SeenMap {
+  return syncedStore.use();
+}

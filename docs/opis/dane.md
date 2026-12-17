@@ -1019,3 +1019,12 @@ Z-15.5, 2026-11-18 — commit po tym wpisie.
 **Testy.** `src/lib/folderSync/reconcile.test.ts` (22: wszystkie gałęzie, zbieżność, utracony manifest, edytor, przeniesienia z „(2)” i „:”, zmiana nazwy, kopia pliku, przerwany przebieg, nagłówek równy tytułowi, zadania w treści, bez tytułu, `_zalaczniki`, pola własne), `src/lib/folderSync/run.test.ts` (8: przebieg na `memoryFs`, konflikt do historii, edytor, kosz, prywatne, zablokowany plik bez duplikatów, utracony manifest), `e2e/folder-sync.spec.ts` (2: OPFS jako prawdziwy `FileSystemDirectoryHandle`), `e2e/bundle.spec.ts`. Przegląd kodu (`/code-review`, 10 ustaleń) — wszystkie poprawione.
 
 **Commit.** Faza 7, 2026-12-12.
+
+## Dane — „Ostatnia synchronizacja” per urządzenie (B2.13 planu końcowego, 2026-12-17)
+
+- **Co robi.** Ustawienia → Synchronizacja → „Urządzenia w grupie”: przy połączonym urządzeniu „zsynchronizowano 5 min temu”, przy ostatnio widzianym „widziane … · zsynchronizowano …” — widać, czy telefon faktycznie dostał zmiany, a nie tylko był w pokoju.
+- **Gdzie.** `src/lib/syncSeen.ts` (`recordSyncedDevices`, `useSyncedDevices`, klucz `SYNC.syncSynced` = `kaczy.sync.synced.v1`), stempel w `yjsSync.ts` (zdarzenie `update` z pokoju y-webrtc), widok `SyncSettings.tsx`.
+- **Jak działa.** Każda zmiana przychodząca z pokoju P2P stempluje nazwy urządzeń połączonych w tej chwili (`state.devices`); zapis co najwyżej raz na minutę dla tego samego zestawu (`mergeSeen`), do 20 nazw. Tylko lokalnie — to wiedza tego urządzenia.
+- **Ograniczenia.** Zmiany z przekaźnika nie mają nadawcy, więc nie stemplują nikogo. Przy kilku połączonych urządzeniach stempel dostają wszystkie (Yjs nie mówi, od którego peera przyszła zmiana). Karta-lider dla powiadomień i automatycznej kopii (druga połowa B2.13) — osobno.
+- **Testy.** `src/lib/syncSeen.test.ts` („B2.13”).
+- **Commit.** zob. `git log` (2026-12-17).

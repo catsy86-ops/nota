@@ -250,6 +250,7 @@ export const SYNC = {
   relay: "kaczy.relay.v1",
   syncV2only: "kaczy.sync.v2only.v1",
   syncSeen: "kaczy.sync.seen.v1",
+  syncSynced: "kaczy.sync.synced.v1",
   sync: "kaczy.sync.v1",
   syncDeviceName: "kaczy.sync.deviceName",
 } as const;

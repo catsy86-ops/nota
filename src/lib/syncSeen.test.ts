@@ -37,3 +37,13 @@ describe("ostatnio widziane urządzenia", () => {
     expect(seenOffline({ A: 1, B: 3, C: 2 }, ["B"])).toEqual([{ name: "C", at: 2 }, { name: "A", at: 1 }]);
   });
 });
+
+describe("ostatnia synchronizacja per urządzenie (B2.13)", () => {
+  it("stempluje połączone urządzenia i pokazuje je w hooku", async () => {
+    const { recordSyncedDevices, useSyncedDevices } = await import("./syncSeen");
+    const { renderHook } = await import("@testing-library/react");
+    recordSyncedDevices(["Telefon", "Laptop"], 5_000_000);
+    const { result } = renderHook(() => useSyncedDevices());
+    expect(result.current).toMatchObject({ Telefon: 5_000_000, Laptop: 5_000_000 });
+  });
+});

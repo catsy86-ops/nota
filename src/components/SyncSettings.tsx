@@ -23,7 +23,7 @@ import { format, formatDistanceToNow } from "date-fns";
 import { syncErrorText } from "@/lib/syncErrorText";
 import { relayErrorHint } from "@/lib/sync/relayErrorHint";
 import { LocalServerNote } from "@/components/settings/LocalServerNote";
-import { seenOffline, useSeenDevices } from "@/lib/syncSeen";
+import { seenOffline, useSeenDevices, useSyncedDevices } from "@/lib/syncSeen";
 import { pl } from "date-fns/locale";
 import {
   useSyncState, type SyncState, startPairing, joinWithCode, pauseSync, resumeSync, forgetPairing,
@@ -54,6 +54,8 @@ export function SyncSettings({ prefillCode, prefillV3 }: Props) {
   const proposal = useNewCodeProposal();
   const rekeyRecord = useRekeyRecord();
   const seen = useSeenDevices();
+  const synced = useSyncedDevices();
+  const syncedText = (name: string) => synced[name] ? ` · zsynchronizowano ${formatDistanceToNow(synced[name], { addSuffix: true, locale: pl })}` : "";
   const offline = seenOffline(seen, syncState.devices.map((d) => d.name));
   const [joinInput, setJoinInput] = useState("");
   const [joinLong, setJoinLong] = useState(false);
@@ -373,6 +375,7 @@ export function SyncSettings({ prefillCode, prefillV3 }: Props) {
                   <span className="size-2 rounded-full bg-success shrink-0" aria-hidden="true" />
                   {d.name}
                   {d.version && <span className="text-xs text-muted-foreground">· wersja {d.version}</span>}
+                  {synced[d.name] && <span className="text-xs text-muted-foreground">{syncedText(d.name)}</span>}
                 </li>
               ))}
             </ul>
@@ -387,7 +390,7 @@ export function SyncSettings({ prefillCode, prefillV3 }: Props) {
                   <li key={d.name} className="flex items-center gap-2">
                     <span className="size-2 rounded-full bg-muted-foreground/40 shrink-0" aria-hidden="true" />
                     {d.name}
-                    <span className="text-xs text-muted-foreground">· {formatDistanceToNow(d.at, { addSuffix: true, locale: pl })}</span>
+                    <span className="text-xs text-muted-foreground">· widziane {formatDistanceToNow(d.at, { addSuffix: true, locale: pl })}{syncedText(d.name)}</span>
                   </li>
                 ))}
               </ul>

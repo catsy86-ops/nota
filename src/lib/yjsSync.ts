@@ -1,6 +1,6 @@
 import { cleanSchemaClaim, cleanVersionClaim, localDeviceSchema, setDeviceSource, setRegistrySource, type DeviceSchema } from "@/lib/formatSchema";
 import { activeOtherDevices, recordLocalDevice } from "@/lib/deviceRegistry";
-import { cleanDeviceName, getSeenDevices, recordSeenDevices } from "@/lib/syncSeen";
+import { cleanDeviceName, getSeenDevices, recordSeenDevices, recordSyncedDevices } from "@/lib/syncSeen";
 import { clearLegacyIdle, legacyIdleExpired, markLegacyEnabled, markLegacySeen, readLegacyIdle } from "@/lib/legacyRoomIdle";
 import { useSyncExternalStore } from "react";
 import type { WebrtcProvider } from "y-webrtc";
@@ -788,6 +788,7 @@ yjsStore.doc.on("update", (_update: Uint8Array, origin: unknown) => {
   const awayBatch = away.onRemote();
   if (!origin || !providers.some((p) => origin === p.room)) { setState({ lastSyncedAt: Date.now() }); return; }
   const now = Date.now();
+  recordSyncedDevices(state.devices.map((d) => d.name), now);
   const changed = changedNoteTitle();
   if (awayBatch) { setState({ lastSyncedAt: now }); return; }
   if (state.lastSyncedAt && now - state.lastSyncedAt < SYNCED_AT_THROTTLE_MS) return;
