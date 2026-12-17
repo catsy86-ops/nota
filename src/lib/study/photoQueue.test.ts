@@ -12,7 +12,7 @@ vi.mock("./photoEntry", () => ({
 const setSite = vi.fn();
 vi.mock("@/lib/study/store", () => ({ setSite: (n: string) => setSite(n) }));
 
-const { enqueuePhoto, photoQueueIdle, resetPhotoQueueForTests, resumePhotoQueue, setPhotoQueueReporter } = await import("./photoQueue");
+const { cancelQueuedPhoto, enqueuePhoto, listQueuedPhotos, photoQueueIdle, resetPhotoQueueForTests, resumePhotoQueue, setPhotoQueueReporter } = await import("./photoQueue");
 
 const db = createStore("kaczy-photo-queue", "photos");
 const file = (name = "z.jpg") => new File([new Uint8Array([1, 2, 3])], name, { type: "image/jpeg" });
@@ -128,5 +128,18 @@ describe("kolejka zdjęć (R4.2)", () => {
     expect(await resumePhotoQueue()).toBe(0);
     await photoQueueIdle();
     expect(storePhoto).toHaveBeenCalledTimes(1);
+  });
+
+  it("B2.6: ekran kolejki — nieudane zdjęcie na liście jako „stalled”, „Anuluj” usuwa je z bazy", async () => {
+    storePhoto.mockRejectedValueOnce(new Error("QuotaExceeded"));
+    await enqueuePhoto(file(), "Lipowa 5");
+    await photoQueueIdle();
+    resetPhotoQueueForTests();
+    const [[key, row]] = await entries(db);
+    await set(key, { ...(row as object), file: new NodeBlob([new Uint8Array([1, 2, 3])], { type: "image/jpeg" }) }, db);
+    expect(await listQueuedPhotos()).toEqual([expect.objectContaining({ key, site: "Lipowa 5", size: 3, state: "stalled" })]);
+    expect(await cancelQueuedPhoto(key as string)).toBe(true);
+    expect(await listQueuedPhotos()).toEqual([]);
+    expect(await resumePhotoQueue({ now: true })).toBe(0);
   });
 });

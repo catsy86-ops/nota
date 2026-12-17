@@ -1,4 +1,6 @@
-import { useMemo, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { Images } from "lucide-react";
+import { PhotoQueueDialog } from "./PhotoQueueDialog";
 import { ShieldCheck, ShieldAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -6,7 +8,7 @@ import { useOnline } from "@/hooks/useOnline";
 import { useSaveStatus } from "@/lib/saveStatus";
 import { useSyncState } from "@/lib/yjsSync";
 import { syncTone } from "@/lib/sync/syncIndicator";
-import { getPhotoQueueCount, subscribePhotoQueueCount } from "@/lib/study/photoQueue";
+import { getPhotoQueueCount, listQueuedPhotos, subscribePhotoQueueCount } from "@/lib/study/photoQueue";
 import { dataStatusLine, snapshotState } from "@/lib/study/dataStatus";
 import { getSnapshotMarks, parseSnapshotMarks, subscribeSnapshotMarks } from "@/lib/snapshotMarks";
 import { useNow } from "@/lib/dayClock";
@@ -32,8 +34,17 @@ export function DataStatusLine() {
     photosQueued: photos,
     sync: sync.status === "disabled" ? null : syncTone(sync, online),
   });
+  // B2.6: zdjęcia w bazie kolejki (też nieudane z poprzedniego uruchomienia) — wejście do ekranu kolejki.
+  const [stored, setStored] = useState(0);
+  const [queueOpen, setQueueOpen] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void listQueuedPhotos().then((r) => { if (live) setStored(r.length); });
+    return () => { live = false; };
+  }, [photos, queueOpen]);
   const Icon = warn ? ShieldAlert : ShieldCheck;
   return (
+    <>
     <Button
       type="button"
       variant="ghost"
@@ -46,5 +57,13 @@ export function DataStatusLine() {
       <Icon aria-hidden />
       <span>{parts.join(" · ")}</span>
     </Button>
+    {stored > 0 && (
+      <Button type="button" variant="ghost" onClick={() => setQueueOpen(true)} data-testid="photo-queue-open"
+        className="ui-meta h-auto w-full justify-start gap-1.5 rounded-field px-1 py-0.5 font-normal text-warning-ink coarse:min-h-11 [&_svg]:size-3.5">
+        <Images aria-hidden />Kolejka zdjęć: {stored} — pokaż
+      </Button>
+    )}
+    <PhotoQueueDialog open={queueOpen} onOpenChange={setQueueOpen} />
+    </>
   );
 }

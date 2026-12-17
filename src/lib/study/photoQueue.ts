@@ -59,6 +59,8 @@ let chain: Promise<void> = Promise.resolve();
 /** Miniatury nowych zdjęć — po jednej, poza kolejką zapisu. */
 let thumbs: Promise<void> = Promise.resolve();
 let report: Report = () => {};
+/** Klucz zdjęcia, którego zapis właśnie trwa (do „Anuluj” na ekranie kolejki). */
+let working: string | null = null;
 
 /**
  * Kto pokazuje wyniki (komunikat „Dodano zdjęcie…”) i licznik („Zapisuję 2 zdjęcia…”). Ustawiany raz przez widok
@@ -78,6 +80,7 @@ function run(key: string, item: QueuedPhoto, persisted: boolean, resumed: boolea
     let ref: string | null = null;
     let failure: unknown;
     const work = async (): Promise<QueueOutcome | null> => {
+      working = key;
       // Druga karta mogła już to zdjęcie dokończyć (obie ponawiają kolejkę przy wejściu do Pracy).
       if (persisted && (await idbGet(key, store()).catch(() => item)) === undefined) return null;
       let outcome: QueueOutcome;
@@ -96,6 +99,7 @@ function run(key: string, item: QueuedPhoto, persisted: boolean, resumed: boolea
       return outcome;
     };
     const outcome = typeof navigator !== "undefined" && navigator.locks ? await navigator.locks.request(LOCK, work) : await work();
+    working = null;
     bump(-1);
     if (outcome) report(outcome, item, failure);
     // Miniatura w tle, po komunikacie i osobnym łańcuchem — nie opóźnia zapisu następnego zdjęcia z serii, a pierwsze
@@ -154,6 +158,40 @@ export async function resumePhotoQueue({ now = false }: { now?: boolean } = {}):
     n += 1;
   }
   return n;
+}
+
+/**
+ * Zdjęcie w kolejce do ekranu kolejki (B2.6 planu końcowego): `saving` — zapis trwa, `queued` — czeka w kolejce tej
+ * karty, `stalled` — zapis się nie udał albo aplikację zamknięto (wraca przy „Ponów” i przy wejściu do Pracy).
+ */
+export interface QueuedPhotoRow {
+  key: string;
+  site: string;
+  at: number;
+  size: number;
+  file: Blob;
+  state: "saving" | "queued" | "stalled";
+}
+
+/** Zdjęcia w bazie kolejki (także te, których zapis się nie udał i czekają na ponowienie), od najstarszego. */
+export async function listQueuedPhotos(): Promise<QueuedPhotoRow[]> {
+  let rows: [IDBValidKey, unknown][];
+  try { rows = await idbEntries(store()); } catch { return []; }
+  return rows
+    .filter((r): r is [string, QueuedPhoto] => typeof r[0] === "string" && isQueued(r[1]))
+    .map(([key, v]) => ({ key, site: v.site, at: v.at, size: v.file.size, file: v.file, state: key === working ? "saving" as const : taken.has(key) ? "queued" as const : "stalled" as const }))
+    .sort((a, b) => a.at - b.at);
+}
+
+/**
+ * „Anuluj” zdjęcie z kolejki (B2.6): usuwa plik z bazy kolejki. Zdjęcie właśnie zapisywane nie da się już cofnąć
+ * (`false`); czekające w łańcuchu tej karty zostanie pominięte (`run` sprawdza, czy plik jeszcze jest w bazie).
+ */
+export async function cancelQueuedPhoto(key: string): Promise<boolean> {
+  if (working === key) return false;
+  try { await idbDel(key, store()); } catch { return false; }
+  countListeners.forEach((l) => l());
+  return true;
 }
 
 /** Czeka, aż kolejka tej karty się opróżni (testy, „Zakończ dzień”). */
