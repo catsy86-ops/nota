@@ -1,6 +1,10 @@
 import { Button } from "@/components/ui/button";
 import { useId, useMemo, useRef, useState } from "react";
-import { Cylinder, Plus, Trash } from "lucide-react";
+import { Cylinder, Mic, Plus, Trash } from "lucide-react";
+import { toast } from "@/lib/notify";
+import { useDictation } from "@/hooks/useDictation";
+import { useLatestRef } from "@/hooks/useLatestRef";
+import { mergePipes, parseSpokenPipes } from "@/lib/study/spokenPipes";
 import { haptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 import { metersLabel, parseMeters, PIPE_NAME_MAX, PIPES_MAX, sumPipes, suggestPipeNames, type Pipe } from "@/lib/study/pipes";
@@ -47,6 +51,22 @@ export function PipesFields({ value, history, onChange }: { value: Pipe[]; histo
     setRow(i, { cm: parseMeters(text) ?? 0 });
   };
 
+  // B2.7: dyktowanie rur jak kształtek — „pex 16 dwadzieścia cztery metry, rura 20 dwanaście i pół”.
+  const valueRef = useLatestRef(value);
+  const dictation = useDictation((spoken) => {
+    const parsed = parseSpokenPipes(spoken, names);
+    if (parsed.length === 0) {
+      toast("Nie rozpoznano rur", { id: "pipes-dictation", description: `Rozpoznany tekst: „${spoken}”. Powiedz np. „pex 16 dwadzieścia cztery metry”.` });
+      return;
+    }
+    const next = mergePipes(valueRef.current, parsed);
+    valueRef.current = next;
+    onChange(next);
+    setTexts(next.map((p) => fieldText(p.cm)));
+    haptic("success");
+    toast.success(`Dodano: ${parsed.map((p) => `${p.name} ${metersLabel(p.cm)}`).join(", ")}`, { id: "pipes-dictation" });
+  });
+
   const chips = value.length < PIPES_MAX && (
     <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Dodaj rurę">
       {chipNames.map((n) => (
@@ -57,6 +77,12 @@ export function PipesFields({ value, history, onChange }: { value: Pipe[]; histo
       <Button type="button" onClick={() => add()} variant="chip" size="chip" className="text-muted-foreground">
         <Plus className="size-3.5" aria-hidden />Inna
       </Button>
+      {dictation.supported && (
+        <Button type="button" onClick={() => { haptic("tap"); dictation.toggle(); }} aria-pressed={dictation.listening} variant={dictation.listening ? "default" : "chip"} size="chip"
+          aria-label={dictation.listening ? "Zakończ dyktowanie rur" : "Dyktuj rury"} title="Powiedz np. „pex 16 dwadzieścia cztery metry, rura 20 dwanaście i pół”">
+          <Mic className={cn("size-3.5", dictation.listening && "animate-pulse")} aria-hidden />{dictation.listening ? "Słucham…" : "Dyktuj"}
+        </Button>
+      )}
     </div>
   );
 
