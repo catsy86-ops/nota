@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { localDayKey } from "@/lib/dayDone";
-import { afterLogged, afterSkipped, currentExerciseId, isFinished, sessionMinutes, startSession, type TrainingSession } from "@/lib/training/session";
+import { afterBack, afterLogged, afterSkipped, currentExerciseId, isFinished, sessionMinutes, startSession, type TrainingSession } from "@/lib/training/session";
 import { cn } from "@/lib/utils";
 import { CUSTOM_HINT_MAX, CUSTOM_NAME_MAX, CUSTOM_PREFIX, EQUIPMENT_LIST, EXERCISES, exerciseById, MUSCLE_GROUP_LABELS, MUSCLE_GROUPS, type Equipment, type MuscleGroup } from "@/lib/training/catalog";
 import { bestKg, byTrainingTime, overDumbbell, planLine, TRAINING_NOTE_MAX, TRAINING_REPS_MAX, TRAINING_RIR_MAX, TRAINING_SECONDS_MAX, volumeOf, type PlanDay, type TrainingEntry, type TrainingSet } from "@/lib/training/model";
@@ -62,7 +62,7 @@ function NewExerciseForm({ onCreated }: { onCreated: (id: string) => void }) {
 const EQUIPMENT_OPTIONS: Equipment[] = EQUIPMENT_LIST;
 
 /** 2.1: pasek prowadzonego treningu: „Klatka i triceps · 2/4” z pominięciem, a na końcu podsumowanie. */
-function SessionBanner({ session, onSkip, onClose }: { session: TrainingSession; onSkip: () => void; onClose: () => void }) {
+function SessionBanner({ session, onSkip, onBack, onClose }: { session: TrainingSession; onSkip: () => void; onBack: () => void; onClose: () => void }) {
   const total = session.exerciseIds.length;
   const now = useNow();
   if (isFinished(session)) {
@@ -81,6 +81,7 @@ function SessionBanner({ session, onSkip, onClose }: { session: TrainingSession;
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-field border border-primary/40 px-3 py-2 text-sm" data-testid="session-banner">
       <span className="min-w-0 flex-1"><span className="font-medium">{session.planName}</span> · ćwiczenie <span className="font-mono tabular-nums">{session.index + 1}/{total}</span>: {name}</span>
+      {session.index > 0 && <Button type="button" variant="ghost" size="sm" className="coarse:h-11" onClick={onBack}>Wstecz</Button>}
       <Button type="button" variant="ghost" size="sm" className="coarse:h-11" onClick={onSkip}>Pomiń ćwiczenie</Button>
       <Button type="button" variant="ghost" size="sm" className="coarse:h-11" onClick={onClose}>Zakończ plan</Button>
     </div>
@@ -175,6 +176,9 @@ export function LogForm({ entries, plans, onSaved }: { entries: TrainingEntry[];
     const i = rows.findIndex((x) => !x.reps.trim());
     if (i >= 0) setRows(rows.map((x, j) => (j === i ? row : x)));
     else if (rows.length < 30) setRows([...rows, row]);
+    else return;
+    // B2.11: przerwa startuje po każdej serii „Zrobione”, nie dopiero po zapisie całego ćwiczenia.
+    onSaved();
   };
 
   const save = () => {
@@ -214,6 +218,13 @@ export function LogForm({ entries, plans, onSaved }: { entries: TrainingEntry[];
     onSaved();
   };
 
+  const back = () => {
+    if (!session) return;
+    const next = afterBack(session);
+    setSession(next);
+    showCurrent(next);
+  };
+
   const skip = () => {
     if (!session) return;
     const next = afterSkipped(session);
@@ -237,7 +248,7 @@ export function LogForm({ entries, plans, onSaved }: { entries: TrainingEntry[];
           </select>
         </label>
       )}
-      {session && <SessionBanner session={session} onSkip={skip} onClose={() => setSession(null)} />}
+      {session && <SessionBanner session={session} onSkip={skip} onBack={back} onClose={() => setSession(null)} />}
       <label className="block text-sm">
         <span className="sr-only">Ćwiczenie</span>
         <select

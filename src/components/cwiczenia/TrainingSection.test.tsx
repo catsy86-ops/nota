@@ -83,6 +83,15 @@ describe("TrainingSection", () => {
     setRestSeconds(90);
   });
 
+  it("B2.11: przerwa startuje już po serii „Zrobione”, bez zapisu całego ćwiczenia", () => {
+    addEntryMock.mockClear();
+    render(<TrainingSection />);
+    expect(screen.queryByTestId("rest-timer")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Zrobione/ }));
+    expect(screen.getByTestId("rest-timer")).toBeTruthy();
+    expect(addEntryMock).not.toHaveBeenCalled();
+  });
+
   it("przerwa (4.4): „+30 s” wydłuża licznik, „Pomiń” go zamyka", () => {
     addEntryMock.mockReturnValue({ id: "t1" });
     render(<TrainingSection />);

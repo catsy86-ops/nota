@@ -718,7 +718,7 @@ Agent `security-reviewer` (przegląd tylko do odczytu, diff 913baaf..HEAD) potwi
 
 - **Co robi:** w „Ustawieniach treningu” można wybrać czas przerwy po zapisie serii: 1 min, 90 s, 2 min albo 3 min. Wybór jest zapamiętany; po „Zapisz serie” startuje licznik na ten czas.
 - **Gdzie:** `src/lib/training/restPrefs.ts` (`restStore`, klucz `kaczy.training.restSeconds.v1`, na urządzeniu, poza kopią), `TrainingSection.tsx` (`RestControl`, `RestTimer`).
-- **Ograniczenia:** przerwa startuje po zapisie całego wpisu, nie po każdej serii („✓ Zrobiona” przy serii nie powstało).
+- **Ograniczenia:** od B2.11 planu końcowego (2026-12-17) przerwa startuje też po każdej serii „Zrobione” (`logQuick` w `LogForm.tsx`, test `TrainingSection.test.tsx` „B2.11”); serie wpisane ręcznie w wiersze — dopiero po „Zapisz serie”.
 - **Testy:** `restPrefs.test.ts`, `TrainingSection.test.tsx`.
 
 ## Ćwiczenia — przerwa jako pierścień (4.4, 2026-11-12)
@@ -762,7 +762,8 @@ Agent `security-reviewer` (przegląd tylko do odczytu, diff 913baaf..HEAD) potwi
 - **Co robi:** wybór dnia planu w „Zapisz trening” rozpoczyna prowadzony trening: pasek „Ramiona · ćwiczenie 2/4: Uginanie młotkowe” z przyciskami „Pomiń ćwiczenie” i „Zakończ plan”. Po „Zapisz serie” formularz przechodzi na następne ćwiczenie planu z zaplanowaną liczbą serii i powtórzeń (przerwa startuje, jeśli jest jeszcze ćwiczenie). Na końcu podsumowanie: ile ćwiczeń zapisano z ilu, objętość, minuty i liczba rekordów.
 - **Gdzie:** `src/lib/training/session.ts` (`startSession`, `afterLogged`, `afterSkipped`, `sessionMinutes`), `TrainingSection.tsx` (`LogForm`, `SessionBanner`).
 - **Jak działa:** stan sesji żyje tylko w widoku (nie jest zapisywany); wpisy powstają jak zwykle. Sesja przesuwa się tylko po zapisie bieżącego ćwiczenia z planu — ręczna zmiana ćwiczenia w liście nie zalicza kroku.
-- **Ograniczenia:** odświeżenie strony kończy sesję; brak przycisku „wróć do poprzedniego ćwiczenia”.
+- **Wstecz (B2.11 planu końcowego, 2026-12-17):** od drugiego ćwiczenia pasek ma „Wstecz” (`afterBack`, przebieg `steps`): wraca do poprzedniego ćwiczenia i cofa licznik zapisanych albo pominiętych o ten krok; wpis w dzienniku i objętość zostają, ponowny zapis doda nowy wpis. Test: `session.test.ts` („B2.11”).
+- **Ograniczenia:** odświeżenie strony kończy sesję.
 - **Testy:** `src/lib/training/session.test.ts`, `TrainingSection.test.tsx`.
 
 ## Ćwiczenia — serie na czas i z obciążeniem przy masie ciała (2.7, 2026-11-12)
@@ -801,7 +802,7 @@ Agent `security-reviewer` (przegląd tylko do odczytu, diff 913baaf..HEAD) potwi
 - **Co robi:** nad wierszami serii w „Zapisz trening” jest blok z dużym przyciskiem „Zrobione: 10 × 20 kg” i krokami −/+ dla powtórzeń i ciężaru. Stuknięcie wpisuje serię do pierwszego pustego wiersza, a gdy wszystkie są pełne — do nowego (do 30). Pod przyciskiem: „Wpisanych serii: 2. Na koniec „Zapisz serie”.” (`role="status"`). Pola liczbowe zostają jako droga zapasowa; cały wpis dalej zapisuje „Zapisz serie”. Przy seriach na czas bloku nie ma.
 - **Gdzie jest:** `src/components/cwiczenia/QuickSet.tsx` (`QuickSet`, `Stepper`), `kgStep` i `stepKg` w `src/components/cwiczenia/trainingFormat.ts`, podpięcie w `LogForm.tsx` (`quickStart`, `logQuick`; `key={exerciseId}` — zmiana ćwiczenia ustawia wartości od nowa).
 - **Jak działa:** wartości startowe: podpowiedź progresji (C2.1), a bez niej pierwsza seria ostatniej sesji, a bez niej cel powtórzeń z planu (domyślnie 10) bez ciężaru. Krok ciężaru jak w podpowiedzi: 0,5 kg do 10 kg, wyżej 1 kg; w dół symetrycznie przez granicę; „−” przy 0,5 kg daje „bez kg”.
-- **Ograniczenia:** blok nie zapisuje wpisu sam — to celowe, bo jeden wpis to całe ćwiczenie z wieloma seriami. Przerwa (minutnik) startuje po „Zapisz serie”, nie po każdej serii.
+- **Ograniczenia:** blok nie zapisuje wpisu sam — to celowe, bo jeden wpis to całe ćwiczenie z wieloma seriami. Przerwa (minutnik) startuje po każdej serii „Zrobione” (B2.11) i po „Zapisz serie”.
 - **Testy:** `src/components/cwiczenia/trainingFormat.test.ts` (krok ciężaru), `src/components/cwiczenia/TrainingSection.test.tsx` (stuknięcia wypełniają kolejne wiersze, −/+), `e2e/cwiczenia-tydzien.spec.ts` (zapis dwóch serii i „Ostatnio”, axe bloku).
 - **Commit:** `02bd1cb0`, 2026-11-26.
 

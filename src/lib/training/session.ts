@@ -17,6 +17,8 @@ export interface TrainingSession {
   skipped: number;
   volume: number;
   records: number;
+  /** B2.11: przebieg kroków (zapisane/pominięte) — do „Wstecz”. */
+  steps?: ("logged" | "skipped")[];
 }
 
 export function startSession(plan: Pick<PlanDay, "name" | "exerciseIds" | "targetSets" | "targetReps">, now: number): TrainingSession | null {
@@ -29,12 +31,23 @@ export const currentExerciseId = (s: TrainingSession): string | undefined => s.e
 
 /** Zapisano bieżące ćwiczenie: dolicza objętość i rekord, przechodzi dalej. */
 export function afterLogged(s: TrainingSession, volume: number, record: boolean): TrainingSession {
-  return { ...s, index: s.index + 1, logged: s.logged + 1, volume: s.volume + volume, records: s.records + (record ? 1 : 0) };
+  return { ...s, index: s.index + 1, logged: s.logged + 1, volume: s.volume + volume, records: s.records + (record ? 1 : 0), steps: [...(s.steps ?? []), "logged"] };
 }
 
 /** „Pomiń ćwiczenie”: przechodzi dalej bez zapisu. */
 export function afterSkipped(s: TrainingSession): TrainingSession {
-  return isFinished(s) ? s : { ...s, index: s.index + 1, skipped: s.skipped + 1 };
+  return isFinished(s) ? s : { ...s, index: s.index + 1, skipped: s.skipped + 1, steps: [...(s.steps ?? []), "skipped"] };
+}
+
+/**
+ * B2.11 planu końcowego: „Wstecz” — wraca do poprzedniego ćwiczenia planu. Licznik zapisanych/pominiętych cofa się
+ * o ten krok; wpis w dzienniku i objętość zostają (to prawdziwie zrobione serie), ponowny zapis doda nowy wpis.
+ */
+export function afterBack(s: TrainingSession): TrainingSession {
+  if (s.index === 0) return s;
+  const steps = [...(s.steps ?? [])];
+  const last = steps.pop();
+  return { ...s, index: s.index - 1, steps, logged: s.logged - (last === "logged" ? 1 : 0), skipped: s.skipped - (last === "skipped" ? 1 : 0) };
 }
 
 /** Czas od startu w pełnych minutach (co najmniej 1). */

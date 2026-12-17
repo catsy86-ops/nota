@@ -29,3 +29,15 @@ describe("prowadzony trening", () => {
     expect(sessionMinutes(s, 25 * 60_000)).toBe(25);
   });
 });
+
+describe("„Wstecz” w treningu prowadzonym (B2.11)", () => {
+  it("cofa indeks i licznik ostatniego kroku; na pierwszym nic", async () => {
+    const { afterBack, afterLogged, afterSkipped, startSession } = await import("./session");
+    const s0 = startSession({ name: "A", exerciseIds: ["x", "y", "z"], targetSets: 3, targetReps: 10 }, 0)!;
+    expect(afterBack(s0)).toBe(s0);
+    const s2 = afterSkipped(afterLogged(s0, 100, false));
+    const b1 = afterBack(s2);
+    expect(b1).toMatchObject({ index: 1, logged: 1, skipped: 0, volume: 100 });
+    expect(afterBack(b1)).toMatchObject({ index: 0, logged: 0, skipped: 0, volume: 100 });
+  });
+});
