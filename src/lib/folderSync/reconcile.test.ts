@@ -186,6 +186,27 @@ describe("reconcile — folder .md w obie strony", () => {
     expect(op).toMatchObject({ kind: "patch", fields: { props: { "p-status": "gotowe" } } });
   });
 
+  it("F-2: typy pól własnych z dysku — liczba, data, wybór, wiele wyborów i pole wyboru; zła wartość odpada", () => {
+    const defs = [
+      { id: "p-num", name: "Metry", type: "number", order: 0 },
+      { id: "p-date", name: "Termin", type: "date", order: 1 },
+      { id: "p-sel", name: "Etap", type: "select", options: ["surowy", "biały"], order: 2 },
+      { id: "p-multi", name: "Instalacje", type: "multi", options: ["ZW", "CW", "KAN"], order: 3 },
+      { id: "p-check", name: "Odebrane", type: "checkbox", order: 4 },
+    ] as PropDef[];
+    const n = note({ props: { "p-num": 12.5, "p-date": "2026-12-20", "p-sel": "surowy", "p-multi": "ZW\nKAN", "p-check": 1 } });
+    const { text, manifest } = synced(n, "Zakupy.md", defs);
+    // Linia `props:` to mapa JSON po nazwach pól — edycja tak, jak zrobiłby to edytor tekstu na dysku.
+    const line = /^props: (.*)$/m.exec(text)![1];
+    const withProps = (patch: Record<string, unknown>) => text.replace(line, JSON.stringify({ ...JSON.parse(line), ...patch }));
+    const op = reconcile({ notes: [n], folders: [], propDefs: defs, manifest, disk: [file("Zakupy.md", withProps({ Metry: "14,25", Termin: "2026-12-31", Etap: "biały" }))], newId }).ops[0];
+    expect(op).toMatchObject({ kind: "patch", fields: { props: { "p-num": 14.25, "p-date": "2026-12-31", "p-sel": "biały", "p-multi": "ZW\nKAN", "p-check": 1 } } });
+    // Wartość spoza typu (data „jutro”, wybór spoza listy) nie przechodzi do notatki.
+    const bad = reconcile({ notes: [n], folders: [], propDefs: defs, manifest, disk: [file("Zakupy.md", withProps({ Termin: "jutro", Etap: "dach" }))], newId }).ops[0] as { fields?: { props?: Record<string, unknown> } };
+    expect(bad.fields?.props?.["p-date"]).toBeUndefined();
+    expect(bad.fields?.props?.["p-sel"]).toBeUndefined();
+  });
+
   it("archiwizacja przeżywa drogę tam i z powrotem", () => {
     const text = noteFileText(note({ archived: true }), []);
     expect(fieldsFromFile(text, "Zakupy.md", [], newId).archived).toBe(true);

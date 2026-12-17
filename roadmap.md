@@ -37,7 +37,7 @@ Bieżące zadania i pytania bez planu: `TODO.md`.
 
 Fazy 0–4 i 6 zrobione. Faza 5 (bazy) zrobiona bez formuł i relacji (N-2: odłożone). Zostają, każda jako osobny projekt po decyzji o kolejności:
 
-- **Faza 7** ✅ 2026-12-12 — folder `.md` na dysku w obie strony, za flagą `diskFolder` (`docs/opis/dane.md`). Zostaje: obrazy do `_zalaczniki/`, pola własne z dysku.
+- **Faza 7** ✅ 2026-12-12 — folder `.md` na dysku w obie strony, za flagą `diskFolder` (`docs/opis/dane.md`). Zostaje: obrazy do `_zalaczniki/` (plan końcowy B1, F-1). Pola własne z dysku wracają do notatki z typem (liczba, data, wybór, wiele wyborów, pole wyboru) — test F-2 w `src/lib/folderSync/reconcile.test.ts` (2026-12-17).
 - **Faza 8** ✅ 2026-12-12 — kanwa (JSON Canvas) za flagą `canvasBoard` (`docs/opis/notatki.md`). Zostaje: minimapa, eksport PNG, zaznaczanie wielu kart.
 - **Faza 9** ✅ 2026-12-12 — szukanie po znaczeniu za flagą `meaningSearch`: model `multilingual-e5-small` int8 pobierany po zgodzie (Cache Storage, SHA-256), Worker z ONNX Runtime WASM, osadzenia w IndexedDB; hybryda RRF w wyszukiwarce, „Podobne notatki” z „Dodaj link”, podpowiedź folderu i etykiet w Skrzynce (`docs/opis/notatki.md`). Zostaje: próba na telefonie (czas na fragment), WebGPU, duplikaty jako krok scalania. Osobno: streszczenie wpisu modelem przeglądarki w Pracy (`src/lib/aiModel.ts`, B3.6).
 
