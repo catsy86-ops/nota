@@ -1269,7 +1269,7 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 - **Testy.**
   - Vitest: `src/lib/plans/convergence.marks.prop.test.ts` (zbieżność znaczników na dwóch urządzeniach, fast-check), `measure.test.ts` (`cleanMark` — fuzz), `imageWriters.test.ts` (nowy zapis obrazu: `pinJournal.ts`).
   - E2E `e2e/plans.spec.ts` („Plany (P5)”): pinezka → usterka (treść wpisu) → „Pokaż na planie” → zaznaczona pinezka z połączonym wpisem, axe panelu, chmurka, ukrywanie znaczników, PNG z kolorem pinezki (`--destructive`). Zrzuty `plany-edytor-*` odświeżone.
-- **Commit.** COMMIT_HASH (2026-12-17).
+- **Commit.** `d11b8844` (2026-12-17).
 
 ## Plany — przegląd bezpieczeństwa i zamknięcie działu (faza 8, 2026-11-01)
 
