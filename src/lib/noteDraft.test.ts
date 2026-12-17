@@ -108,3 +108,13 @@ describe("composerReducer (A3.2)", () => {
     expect(draftFromFields(fieldsFromDraft(base))).toEqual(base);
   });
 });
+
+describe("szkic zachowuje alert „Wcześniej” (B2.4)", () => {
+  it("zapis i odczyt przy terminie; bez terminu i ze złą wartością — odpada", async () => {
+    const { draftFromFields, fieldsFromDraft, EMPTY_FIELDS } = await import("./noteDraft");
+    const d = draftFromFields({ ...EMPTY_FIELDS, title: "x", reminder: 1_000_000, reminderLead: 15 });
+    expect(d.reminderLead).toBe(15);
+    expect(fieldsFromDraft(d).reminderLead).toBe(15);
+    expect(draftFromFields({ ...EMPTY_FIELDS, title: "x", reminderLead: 15 }).reminderLead).toBeUndefined();
+  });
+});

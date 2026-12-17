@@ -97,3 +97,10 @@ export function saveFiredLeads(fired: Set<string>, now: number, added = false): 
     // Brak miejsca: najwyżej sygnał powtórzy się po przeładowaniu.
   }
 }
+
+/** Najkrócej na znaczniku terminu w kaflu (B2.4): „−15 min”, „−2 h”, „−1 d”. */
+export function leadTag(min: number): string {
+  if (min < 60) return `−${min} min`;
+  if (min < 1440) return `−${Math.round(min / 60)} h`;
+  return `−${Math.round(min / 1440)} d`;
+}

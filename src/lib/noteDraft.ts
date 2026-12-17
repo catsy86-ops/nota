@@ -2,6 +2,7 @@ import type { ChecklistItem, NoteColor } from "@/lib/types/note";
 import type { NotePriority } from "@/lib/notePriority";
 import { fallbackRepeat, type ReminderRepeat, type RepeatRule } from "@/lib/reminderRepeat";
 import { readRule } from "@/lib/reminderSpec";
+import { isLeadMinutes } from "@/lib/reminderLead";
 import { PARKED_MAX, type Parked } from "@/lib/parkedDrafts";
 import { NOTE_COLORS, PRIORITIES, REMINDER_REPEATS } from "@/lib/safeProjection";
 import { POWLOKA } from "@/lib/storage/names";
@@ -28,6 +29,8 @@ export interface Draft {
   reminderRepeatUntil?: number;
   /** „Cały dzień” (D2 planu rozwoju, 2026-12-15): tylko przy terminie. Starsza wersja pole pomija — traci samą flagę. */
   reminderAllDay?: true;
+  /** Alert „Wcześniej” (minuty przed terminem, B2.4 planu końcowego): tylko przy terminie. Starsza wersja pole pomija. */
+  reminderLead?: number;
   parentId?: string;
   priority: NotePriority;
 }
@@ -54,7 +57,8 @@ export function sanitizeDraft(p: Partial<Draft>): Draft | null {
   const until = typeof p.reminderRepeatUntil === "number" && Number.isFinite(p.reminderRepeatUntil) && reminderRepeat !== "none" ? p.reminderRepeatUntil : undefined;
   const parentId = typeof p.parentId === "string" && p.parentId.length > 0 && p.parentId.length <= 200 ? p.parentId : undefined;
   const allDay = reminder !== null && p.reminderAllDay === true;
-  return { title, content, checklist, color, labels, reminder, reminderRepeat, reminderRule: rule, ...(until !== undefined ? { reminderRepeatUntil: until } : {}), ...(allDay ? { reminderAllDay: true as const } : {}), ...(parentId ? { parentId } : {}), priority };
+  const lead = reminder !== null && isLeadMinutes(p.reminderLead) ? p.reminderLead : undefined;
+  return { title, content, checklist, color, labels, reminder, reminderRepeat, reminderRule: rule, ...(until !== undefined ? { reminderRepeatUntil: until } : {}), ...(allDay ? { reminderAllDay: true as const } : {}), ...(lead !== undefined ? { reminderLead: lead } : {}), ...(parentId ? { parentId } : {}), priority };
 }
 
 /** Szkic nowej notatki z poprzedniej sesji; `null`, gdy nie ma niczego wartego przywrócenia. */
@@ -108,7 +112,7 @@ export function clearDraft(): void {
   try { localStorage.removeItem(DRAFT_KEY); } catch { /* bez localStorage nie ma szkicu do usunięcia */ }
 }
 
-/** Pola kompozytora, które zeruje „wyczyść” i ładuje wznowienie szkicu. Zdjęcia, pliki i dodatki terminu nie idą do szkicu. */
+/** Pola kompozytora, które zeruje „wyczyść” i ładuje wznowienie szkicu. Zdjęcia i pliki nie idą do szkicu. */
 export interface ComposerFields {
   title: string;
   content: string;
@@ -142,17 +146,19 @@ export function fieldsFromDraft(d: Draft | null): ComposerFields {
     title: d.title, content: d.content, checklist: d.checklist, color: d.color, labels: d.labels,
     reminder: d.reminder, reminderRepeat: d.reminderRepeat, reminderRule: d.reminderRule, reminderUntil: d.reminderRepeatUntil,
     reminderAllDay: d.reminder !== null && d.reminderAllDay === true,
+    reminderLead: d.reminder !== null ? d.reminderLead : undefined,
     parentId: d.parentId ?? null, priority: d.priority,
   };
 }
 
-/** Szkic do zapisu z pól kompozytora (bez zdjęć, plików i wyprzedzenia terminu). */
+/** Szkic do zapisu z pól kompozytora (bez zdjęć i plików; alert „Wcześniej” zostaje — B2.4). */
 export function draftFromFields(f: ComposerFields): Draft {
   return {
     title: f.title, content: f.content, checklist: f.checklist, color: f.color, labels: f.labels,
     reminder: f.reminder, reminderRepeat: f.reminderRepeat, reminderRule: f.reminderRule,
     ...(f.reminderUntil !== undefined ? { reminderRepeatUntil: f.reminderUntil } : {}),
     ...(f.reminderAllDay && f.reminder !== null ? { reminderAllDay: true as const } : {}),
+    ...(f.reminderLead !== undefined && f.reminder !== null ? { reminderLead: f.reminderLead } : {}),
     ...(f.parentId ? { parentId: f.parentId } : {}),
     priority: f.priority,
   };

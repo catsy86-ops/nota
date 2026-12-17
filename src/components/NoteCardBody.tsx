@@ -124,10 +124,10 @@ export function NoteCardBody({
                     reminderAllDay={note.reminderAllDay}
                     reminderLead={note.reminderLead}
                     onSet={(r, repeat, until, allDay, lead) => onUpdate(note.id, { reminder: r, ...repeatUpdate(repeat), reminderRepeatUntil: until, reminderAllDay: allDay, reminderLead: lead })}
-                    trigger={<ReminderBadge interactive reminder={note.reminder} reminderRepeat={note.reminderRepeat} reminderAllDay={note.reminderAllDay} />}
+                    trigger={<ReminderBadge interactive reminder={note.reminder} reminderRepeat={note.reminderRepeat} reminderAllDay={note.reminderAllDay} reminderLead={note.reminderLead} />}
                   />
                 ) : (
-                  <ReminderBadge reminder={note.reminder} reminderRepeat={note.reminderRepeat} reminderAllDay={note.reminderAllDay} />
+                  <ReminderBadge reminder={note.reminder} reminderRepeat={note.reminderRepeat} reminderAllDay={note.reminderAllDay} reminderLead={note.reminderLead} />
                 )}
                 <PriorityBadge priority={note.priority ?? "none"} />
                 <AttachmentsBadge attachments={note.attachments} />

@@ -107,3 +107,10 @@ describe("wcześniejsze przypomnienie — push i .ics", () => {
     expect(buildIcs([note({ reminderLead: undefined })], at(1, 12))).not.toContain("-PT");
   });
 });
+
+describe("znacznik alertu na kaflu (B2.4)", () => {
+  it("najkrótszy zapis", async () => {
+    const { leadTag } = await import("./reminderLead");
+    expect([leadTag(15), leadTag(120), leadTag(1440), leadTag(2880)]).toEqual(["−15 min", "−2 h", "−1 d", "−2 d"]);
+  });
+});

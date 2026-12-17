@@ -15,7 +15,7 @@ import { composeReminderTimestamp, dayInputValue, isPastReminder, toTimeInputVal
 import { QuickReminderInput } from "@/components/QuickReminderInput";
 import { useReminderPassed } from "@/hooks/useReminderPassed";
 import { useShiftPresets } from "@/hooks/useShiftPresets";
-import { LEAD_OPTIONS, leadShort } from "@/lib/reminderLead";
+import { LEAD_OPTIONS, leadShort, leadTag } from "@/lib/reminderLead";
 import { IconButton } from "@/components/ui/icon-button";
 
 interface ReminderPickerProps {
@@ -43,6 +43,8 @@ interface ReminderBadgeProps {
   reminder: number | null;
   reminderRepeat?: ReminderRepeat;
   reminderAllDay?: boolean;
+  /** Alert „Wcześniej” (minuty przed terminem) — krótki dopisek na znaczniku (B2.4). */
+  reminderLead?: number;
   interactive?: boolean;
 }
 
@@ -359,7 +361,7 @@ export function ReminderPicker({ reminder, reminderRepeat, reminderRule, reminde
  * (edycja godziny z karty bez menu); bez tego zwykły `div` jak dotąd.
  */
 export const ReminderBadge = forwardRef<HTMLElement, ReminderBadgeProps & HTMLAttributes<HTMLElement>>(function ReminderBadge(
-  { reminder, reminderRepeat, interactive = false, onClick, ...rest },
+  { reminder, reminderRepeat, reminderLead, interactive = false, onClick, ...rest },
   ref,
 ) {
   // Klik w odznakę na kaflu nie może otwierać notatki w edytorze (przycisk żyje w kaflu, który ma własny klik).
@@ -377,6 +379,8 @@ export const ReminderBadge = forwardRef<HTMLElement, ReminderBadgeProps & HTMLAt
       {passed && <span className="sr-only">Zaległe: </span>}
       <span className="font-mono tabular-nums">{formatReminderShort(reminder)}</span>
       {reminderRepeat && reminderRepeat !== "none" && <Repeat className="size-2.5" />}
+      {/* B2.4: alert „Wcześniej” widoczny na znaczniku, nie tylko w oknie terminu. */}
+      {reminderLead !== undefined && !passed && <span className="font-mono tabular-nums opacity-80" title={`Sygnał ${leadShort(reminderLead)}`}><span aria-hidden>{leadTag(reminderLead)}</span><span className="sr-only">, sygnał {leadShort(reminderLead)}</span></span>}
     </>
   );
   if (interactive) {
