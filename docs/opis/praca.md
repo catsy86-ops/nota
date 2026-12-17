@@ -1327,7 +1327,7 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 - **Testy.**
   - Vitest `src/lib/plans/compare.test.ts`: diff(A, A) pusty i symetria diff(A, B)/diff(B, A) (fast-check), odwrócona linia, podobieństwo z dwóch par, domyślne wyrównanie, różnica pikseli, `cleanAlign` (fuzz).
   - E2E `e2e/plans-pdf.spec.ts` („Plany (P7)”): dwa PDF z jsPDF różniące się jedną linią — nowa wersja z nazwą, lista v1/v2, kurtyna, nakładka, różnica „dodane 1, usunięte 0”.
-- **Commit.** COMMIT_HASH (2026-12-17).
+- **Commit.** `7fceaa5b` (2026-12-17).
 
 ## Plany — przegląd bezpieczeństwa i zamknięcie działu (faza 8, 2026-11-01)
 
