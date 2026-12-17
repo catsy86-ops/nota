@@ -2,7 +2,7 @@ import type * as Pdfjs from "pdfjs-dist";
 import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
 import { PAPER } from "@/lib/paint/colors";
 import { imageStore } from "@/lib/imageStore";
-import { PLAN_PDF_BYTES_MAX, type PlanSource } from "../model";
+import { PLAN_PDF_BYTES_MAX, type PdfSource } from "../model";
 import { sniffVector, VECTOR_HEAD_BYTES } from "../vectorSniff";
 
 /**
@@ -195,7 +195,7 @@ export async function isImageOnlyPage(page: PDFPageProxy): Promise<boolean> {
  * `application/pdf`, rozmiar w limicie i nagłówek PDF; po otwarciu rozmiar strony zgodny z analizą (±1 %).
  * `null` — pliku nie ma na urządzeniu albo nie przeszedł sprawdzeń; błąd — PDF się nie otworzył.
  */
-export async function openSource(source: PlanSource): Promise<{ doc: PDFDocumentProxy; page: PDFPageProxy } | null> {
+export async function openSource(source: PdfSource): Promise<{ doc: PDFDocumentProxy; page: PDFPageProxy } | null> {
   const rec = await imageStore.get(source.ref);
   if (!rec || rec.type !== "application/pdf" || rec.bytes.byteLength > PLAN_PDF_BYTES_MAX) return null;
   const bytes = new Uint8Array(rec.bytes);

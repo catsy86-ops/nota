@@ -28,7 +28,7 @@ export interface ImportedPlan {
 
 /** Kod błędu importu: obraz (`imageSniff`), zapis, rysunek, którego nie otwieramy (DWG, DXF), i PDF (P3 planu końcowego). */
 export type PlanImportCode = ImportError | "decode" | "storage" | Exclude<VectorKind, "pdf">
-  | "pdf-size" | "pdf-pages" | "pdf-webview" | "pdf-password" | "pdf-invalid" | "pdf-engine" | "pdf-timeout" | "pdf-render";
+  | "pdf-size" | "pdf-pages" | "pdf-webview" | "dxf-size" | "dxf-invalid" | "dxf-empty" | "pdf-password" | "pdf-invalid" | "pdf-engine" | "pdf-timeout" | "pdf-render";
 
 const PDF_EXPORT_HINT = "wyeksportuj z DWG FastView tylko potrzebne arkusze";
 
@@ -37,8 +37,11 @@ export const PLAN_IMPORT_TEXT: Record<PlanImportCode, string> = {
   ...IMPORT_ERROR_TEXT,
   decode: "Nie udało się odczytać obrazu — plik może być uszkodzony.",
   storage: "Brak miejsca na urządzeniu — usuń stare analizy albo zdjęcia i spróbuj ponownie.",
-  dwg: "To plik DWG — NOTKI go nie otwierają. W DWG FastView wybierz Eksport → PDF (najlepiej wektorowy) i dodaj PDF.",
-  dxf: "Pliki DXF będą obsługiwane wkrótce. Na razie wyeksportuj rysunek do PDF w DWG FastView i dodaj PDF.",
+  dwg: "To plik DWG — NOTKI go nie otwierają. Zapisz go jako PDF w DWG FastView (Eksport → PDF) albo przekonwertuj na DXF w ODA File Converter i dodaj ten plik.",
+  dxf: "DXF otwiera się bezpośrednio — ten komunikat nie powinien się pojawić.",
+  "dxf-size": "Plik DXF jest większy niż 80 MB — zapisz w nim tylko potrzebne arkusze albo wyeksportuj PDF.",
+  "dxf-invalid": "To nie jest poprawny DXF tekstowy albo plik jest uszkodzony.",
+  "dxf-empty": "W pliku DXF nie ma rysunku w modelu (może jest tylko w arkuszu papieru) — wyeksportuj PDF w DWG FastView.",
   "dxf-binary": "To binarny DXF — zapisz rysunek jako DXF tekstowy (ASCII) albo wyeksportuj go do PDF.",
   "pdf-size": `PDF jest większy niż ${PLAN_PDF_BYTES_MAX / 1024 / 1024} MB — ${PDF_EXPORT_HINT}.`,
   "pdf-pages": `PDF ma więcej niż ${PLAN_PDF_PAGES_MAX} stron — ${PDF_EXPORT_HINT}.`,

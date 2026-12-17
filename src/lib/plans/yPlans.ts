@@ -1,6 +1,6 @@
 import * as Y from "yjs";
 import {
-  cleanCalibration, cleanColors, cleanItem, cleanMark, cleanPrices, cleanProject, cleanRoute, cleanSource, cleanSymbol, cleanText, isPlanId,
+  cleanCalibration, cleanColors, cleanItem, cleanLayers, cleanMark, cleanPrices, cleanProject, cleanRoute, cleanSource, cleanSymbol, cleanText, isPlanId,
   PLAN_ITEMS_MAX, PLAN_MARKS_MAX, PLAN_PROJECTS_MAX, PLAN_ROUTES_MAX, PLAN_SYMBOLS_MAX, PLAN_TEXTS_MAX,
   type AnalysisProject, type DetectedSymbol, type PlanColor, type PlanPrices, type PlanSource, type DetectedText, type MaterialItem, type PlanMark, type PipeRoute, type PlanCalibration,
 } from "./model";
@@ -38,6 +38,8 @@ export interface PlanData {
   prices: PlanPrices;
   /** Źródło wektorowe (`x␁pid`), gdy analiza powstała z PDF; raster `project.image` to jego podgląd. */
   source: PlanSource | null;
+  /** Ukryte warstwy DXF (`l␁pid`); `null` — domyślne z pliku. */
+  layers: string[] | null;
   routes: PipeRoute[];
   texts: DetectedText[];
   symbols: DetectedSymbol[];
@@ -60,8 +62,9 @@ const calKey = (pid: string) => ["c", pid].join(SEP);
 const colorsKey = (pid: string) => ["k", pid].join(SEP);
 const pricesKey = (pid: string) => ["m", pid].join(SEP);
 const sourceKey = (pid: string) => ["x", pid].join(SEP);
+const layersKey = (pid: string) => ["l", pid].join(SEP);
 /** Klucze analizy bez trzeciej części (projekt, kalibracja, kolory, ceny, źródło). */
-const TWO_PART = new Set(["p", "c", "k", "m", "x"]);
+const TWO_PART = new Set(["p", "c", "k", "m", "x", "l"]);
 const entityKey = (kind: EntityKind, pid: string, id: string) => [kind, pid, id].join(SEP);
 
 const LIST_OF: Record<EntityKind, "routes" | "texts" | "symbols" | "items" | "marks"> = { r: "routes", t: "texts", s: "symbols", i: "items", a: "marks" };
@@ -102,6 +105,7 @@ export function createYPlans(doc: Y.Doc) {
     const colors = new Map<string, PlanColor[]>();
     const prices = new Map<string, PlanPrices>();
     const sources = new Map<string, PlanSource>();
+    const layerSets = new Map<string, string[]>();
     const entities: [EntityKind, string, string, unknown][] = [];
     for (const [k, v] of map.entries()) {
       const parts = k.split(SEP);
@@ -110,7 +114,7 @@ export function createYPlans(doc: Y.Doc) {
       if (!pid || parts.length !== (TWO_PART.has(kind) ? 2 : 3)) continue;
       if (kind === "p") {
         const p = cleanProject(v);
-        if (p && p.id === pid) byId.set(pid, { project: p, calibration: null, colors: [], prices: {}, source: null, routes: [], texts: [], symbols: [], items: [], marks: [], lastEdit: p.updatedAt });
+        if (p && p.id === pid) byId.set(pid, { project: p, calibration: null, colors: [], prices: {}, source: null, layers: null, routes: [], texts: [], symbols: [], items: [], marks: [], lastEdit: p.updatedAt });
       } else if (kind === "c") {
         const c = cleanCalibration(v);
         if (c) cals.set(pid, c);
@@ -121,6 +125,9 @@ export function createYPlans(doc: Y.Doc) {
       } else if (kind === "x") {
         const s = cleanSource(v);
         if (s) sources.set(pid, s);
+      } else if (kind === "l") {
+        const l = cleanLayers(v);
+        if (l) layerSets.set(pid, l);
       } else if ((kind === "r" || kind === "t" || kind === "s" || kind === "i" || kind === "a") && id) {
         entities.push([kind, pid, id, v]);
       }
@@ -134,6 +141,7 @@ export function createYPlans(doc: Y.Doc) {
     for (const [pid, c] of colors) { const d = byId.get(pid); if (d) d.colors = c; }
     for (const [pid, c] of prices) { const d = byId.get(pid); if (d) d.prices = c; }
     for (const [pid, s] of sources) { const d = byId.get(pid); if (d) d.source = s; }
+    for (const [pid, l] of layerSets) { const d = byId.get(pid); if (d) d.layers = l; }
     for (const [pid, c] of cals) {
       const d = byId.get(pid);
       if (d) { d.calibration = c; d.lastEdit = Math.max(d.lastEdit, c.at); }
@@ -216,6 +224,14 @@ export function createYPlans(doc: Y.Doc) {
     return true;
   }
 
+  /** Ukryte warstwy DXF (P6); `null` — powrót do domyślnych z pliku. */
+  function setLayers(pid: string, hidden: string[] | null): boolean {
+    if (!get(pid)) return false;
+    const clean = hidden ? cleanLayers({ hidden }) : null;
+    doc.transact(() => { if (clean) map.set(layersKey(pid), { hidden: clean }); else map.delete(layersKey(pid)); }, PLANS_ORIGIN);
+    return true;
+  }
+
   /** Zapis encji (nowej albo zmienionej); `false` = odrzucona (limit, zły kształt, brak analizy). */
   function save<K extends EntityKind>(kind: K, pid: string, entity: EntityOf[K]): boolean {
     const d = get(pid);
@@ -268,6 +284,7 @@ export function createYPlans(doc: Y.Doc) {
         else if (kind === "k") { const c = cleanColors(v); if (c.length && !id) map.set(k, c); }
         else if (kind === "m") { const c = cleanPrices(v); if (Object.keys(c).length && !id) map.set(k, c); }
         else if (kind === "x") { const s = cleanSource(v); if (s && !id) map.set(k, s); }
+        else if (kind === "l") { const l = cleanLayers(v); if (l && !id) map.set(k, { hidden: l }); }
         else if ((kind === "r" || kind === "t" || kind === "s" || kind === "i" || kind === "a") && isPlanId(id)) {
           const e = CLEAN[kind](v);
           if (e && e.id === id) map.set(k, e);
@@ -301,6 +318,6 @@ export function createYPlans(doc: Y.Doc) {
     subscribe: (cb: () => void) => { undoListeners.add(cb); return () => { undoListeners.delete(cb); }; },
   };
 
-  return { list, get, subscribe, history, createProject, updateProject, setCalibration, setColors, setPrices, save, remove, removeProject, restore, dump, mergeDump };
+  return { list, get, subscribe, history, createProject, updateProject, setCalibration, setColors, setPrices, setLayers, save, remove, removeProject, restore, dump, mergeDump };
 }
 

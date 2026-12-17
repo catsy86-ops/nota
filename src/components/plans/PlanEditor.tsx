@@ -8,7 +8,7 @@ import { PlanBackground } from "./PlanBackground";
 import { metersPerPixel, pickRoute, pickVertex } from "@/lib/plans/geometry";
 import { PLAN_NAME_MAX, type PlanPoint } from "@/lib/plans/model";
 import type { Viewport } from "@/lib/plans/viewport";
-import { clearPlansUndo, redoPlans, renamePlan, savePlanEntity, setPlanCalibration, stopPlansCapture, undoPlans, usePlansUndo } from "@/lib/plans/plansStore";
+import { clearPlansUndo, redoPlans, renamePlan, savePlanEntity, setPlanCalibration, setPlanLayers, stopPlansCapture, undoPlans, usePlansUndo } from "@/lib/plans/plansStore";
 import { scaleCalibration } from "@/lib/plans/scale";
 import { searchPlan, type PlanHit } from "@/lib/plans/search";
 import { usePlanText } from "./usePlanText";
@@ -41,6 +41,8 @@ import { MeasureSection } from "./MeasurePanel";
 import { Magnifier } from "./Magnifier";
 import { useMarkTool } from "./tools/useMarkTool";
 import { MarkEditSection, MarkSection } from "./MarksPanel";
+import { LayersSection } from "./LayersPanel";
+import { useDxfLayers } from "./useDxfLayers";
 import { pickMark } from "@/lib/plans/marks";
 import { MARK_PARAM } from "@/lib/plans/pinIndex";
 import { useSiteDirectory, useStudySlice } from "@/lib/study/studyProjection";
@@ -85,7 +87,7 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
   const base = needOriginal ? original : work;
   const status: PlanImageStatus = base === undefined ? "loading" : base === null ? "missing" : base === "bad" ? "bad" : "ready";
   // Ostre kafle przy dużym powiększeniu: z PDF (P3), a bez niego z oryginału, gdy podkładem jest kopia robocza (P2).
-  const detail = usePlanDetail(project.image, !needOriginal, plan.source);
+  const detail = usePlanDetail(project.image, !needOriginal, plan.source, plan.layers);
   const [invert, setInvert] = useState(() => readKey(INVERT_KEY));
   const toggleInvert = () => { setInvert(!invert); writeKey(INVERT_KEY, !invert); };
 
@@ -116,19 +118,20 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
   const mpp = metersPerPixel(calibration);
 
   // Tekst rysunku PDF (P3): szukanie i skala „1:50” z opisu arkusza.
-  const planText = usePlanText(plan.source, project.image.w);
+  const planText = usePlanText(plan.source, project.image.w, plan.layers);
+  const dxfLayers = useDxfLayers(plan.source?.kind === "dxf" ? plan.source : null);
   const [query, setQuery] = useState("");
   const [hitId, setHitId] = useState<string | null>(null);
   const pdfItems = planText.state === "ready" ? planText.items : NO_TEXT;
   const hits = useMemo(() => searchPlan(query, pdfItems, plan.texts), [query, pdfItems, plan.texts]);
   const showHit = (h: PlanHit) => { setHitId(h.id); canvas.current?.show(h.box); };
   const drawingScale = planText.state === "ready" ? planText.scale : null;
-  const drawingCal = drawingScale && plan.source ? scaleCalibration(drawingScale, project.image, plan.source.pageW, 0) : null;
+  const drawingCal = drawingScale && plan.source?.kind === "pdf" ? scaleCalibration(drawingScale, project.image, plan.source.pageW, 0) : null;
   // Propozycja znika, gdy kalibracja już jest z tej skali (ten sam odcinek i długość).
   const drawingUsed = !!drawingCal && !!calibration && calibration.meters === drawingCal.meters
     && calibration.a.x === 0 && calibration.a.y === 0 && calibration.b.x === drawingCal.b.x && calibration.b.y === 0;
   const useDrawingScale = () => {
-    const c = drawingScale && plan.source ? scaleCalibration(drawingScale, project.image, plan.source.pageW) : null;
+    const c = drawingScale && plan.source?.kind === "pdf" ? scaleCalibration(drawingScale, project.image, plan.source.pageW) : null;
     if (c) { stopPlansCapture(); setPlanCalibration(pid, c); }
   };
 
@@ -519,6 +522,9 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
             <ScaleSection mode={mode} calibration={calibration} calDraft={cal.points} mpp={mpp}
               onStart={() => switchMode("calibrate")} onSave={cal.save} onCancel={() => switchMode("select")} onClear={cal.clear}
               drawingScale={drawingCal && !drawingUsed ? drawingScale : null} onUseDrawingScale={useDrawingScale} />
+          )}
+          {mode === "select" && dxfLayers && dxfLayers.length > 0 && (
+            <LayersSection layers={dxfLayers} hidden={plan.layers} onHidden={(names) => { stopPlansCapture(); setPlanLayers(pid, names); }} />
           )}
           {mode === "select" && (
             <SearchSection query={query} onQuery={(q) => { setQuery(q); setHitId(null); }} hits={hits} hitId={hitId} onHit={showHit}

@@ -67,7 +67,7 @@ describe("analizy planów w Yjs", () => {
     expect(a.get("p1")?.source).toEqual(source);
     a.removeProject("p1");
     a.restore(removed ?? {});
-    expect(a.get("p1")?.source?.page).toBe(2);
+    expect(a.get("p1")?.source).toMatchObject({ page: 2 });
   });
 
   it("P3: PDF w kluczach plików — sprzątanie i kopia zawsze, do innych urządzeń tylko do 2 MB", () => {
@@ -193,5 +193,24 @@ describe("analizy planów w Yjs", () => {
     for (let i = 0; i < 60; i++) entries[`p\u0001y${i}`] = project(`y${i}`);
     b.mergeDump({ entries });
     expect(b.list()).toHaveLength(50);
+  });
+});
+
+describe("P6: warstwy DXF (`l␁pid`)", () => {
+  it("ukryte warstwy synchronizują się, przechodzą przez kopię i znikają z analizą; null wraca do domyślnych", () => {
+    const { a, b, sync } = pair();
+    a.createProject(project("p1"), { kind: "dxf", ref: H("d"), size: 1, minX: 0, minY: 0, w: 100, h: 50, units: 4 });
+    expect(a.get("p1")?.layers).toBeNull();
+    a.setLayers("p1", ["ARCH", "KAN"]);
+    sync();
+    expect(b.get("p1")?.layers).toEqual(["ARCH", "KAN"]);
+    expect(b.get("p1")?.source).toMatchObject({ kind: "dxf", units: 4 });
+    const dump = a.dump();
+    const removed = a.removeProject("p1");
+    expect(Object.keys(removed ?? {}).some((k) => k.startsWith("l"))).toBe(true);
+    a.mergeDump(dump);
+    expect(a.get("p1")?.layers).toEqual(["ARCH", "KAN"]);
+    a.setLayers("p1", null);
+    expect(a.get("p1")?.layers).toBeNull();
   });
 });

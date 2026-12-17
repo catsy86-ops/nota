@@ -1271,6 +1271,39 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
   - E2E `e2e/plans.spec.ts` („Plany (P5)”): pinezka → usterka (treść wpisu) → „Pokaż na planie” → zaznaczona pinezka z połączonym wpisem, axe panelu, chmurka, ukrywanie znaczników, PNG z kolorem pinezki (`--destructive`). Zrzuty `plany-edytor-*` odświeżone.
 - **Commit.** `d11b8844` (2026-12-17).
 
+## Plany — import DXF, warstwy (P6 planu końcowego, 2026-12-17)
+
+- **Co robi.**
+  - „Nowa analiza” przyjmuje DXF tekstowy (np. z ODA File Converter albo eksport z programu CAD), do 80 MB. Rysunek z modelu staje się rastrem analizy (dłuższy bok do 8192 px, do 16 MP), a plik DXF — źródłem ostrych kafli.
+  - Skala z `$INSUNITS` (mm, cm, m, cal, stopa) ustawia się sama przy tworzeniu analizy (zwykła kalibracja — można ją zmienić). Bez jednostek okno mówi „ustaw skalę”.
+  - Kafle z wektora przy każdym powiększeniu (także oddalonym) — z pominięciem ukrytych warstw.
+  - Panel „Warstwy” (tryb Zaznacz): licznik „N z M”, szukanie (od 8 warstw), „Wszystkie” / „Żadna”, kolor i liczba linii. Domyślnie ukryte są warstwy wyłączone i zamrożone w pliku. Wybór zapisuje się w analizie i synchronizuje.
+  - Szukanie na planie, skala „1:50” z opisu i przyciąganie pomiarów działają na tekstach i liniach DXF (widoczne warstwy).
+  - DWG: komunikat „Zapisz jako PDF w DWG FastView albo przekonwertuj na DXF w ODA File Converter”. Binarny DXF: zapisz jako tekstowy.
+- **Gdzie.**
+  - `src/lib/plans/dxf/parse.ts` — `decodeDxf` (AC1021+ jako UTF-8, starsze ze strony kodowej `$DWGCODEPAGE`, np. ANSI_1250 → `windows-1250`; `\U+XXXX`), `parseDxf`, `stripMtext` (liniowo, bez wyrażeń z nawrotami), `dxfSymbols` (`%%c` Ø, `%%d` °, `%%p` ±), `DXF_LIMITS`, `INSUNITS_METERS`.
+  - `src/lib/plans/dxf/aci.ts` (paleta ACI jako liczby `0xRRGGBB`, `inkOnPaper`), `dxfDraw.ts` (`drawDxf`, `hiddenLayers`), `dxfClient.ts` (`parseDxfBytes` w workerze z limitem 30 s, `loadDxfSource` z pamięcią sesji i sprawdzeniami), `dxfImport.ts` (`importDxfFile`).
+  - `src/workers/dxf.worker.ts`, `dxfHandlers.ts` (wzór `rpc.ts`).
+  - `src/lib/plans/model.ts` — `PlanSource = PdfSource | DxfSource`, `cleanSource` (gałąź `dxf`), `PLAN_DXF_BYTES_MAX`, `cleanLayers`, `PLAN_LAYERS_MAX`; `yPlans.ts` — klucz `l␁pid` (`PlanData.layers`, `setLayers`); `plansStore.ts` — `setPlanLayers`.
+  - `src/components/plans/planBitmap.ts` (`dxfDetail`, `DetailSource.replacesBase`), `PlanBackground.tsx` (kafle przy każdym powiększeniu, także ujemne poziomy), `usePlanText.ts` (gałąź DXF), `LayersPanel.tsx`, `useDxfLayers.ts`, `NewAnalysisDialog.tsx`.
+- **Jak działa.**
+  - Parser czyta pary kodów grup: HEADER (`$INSUNITS`), TABLES/LAYER (ACI i truecolor 420, ujemny kolor = wyłączona, flaga 1 = zamrożona), BLOCKS, ENTITIES. Encje: LINE, LWPOLYLINE (łuki z „bulge”), POLYLINE/VERTEX, ARC, CIRCLE, ELLIPSE, SPLINE (de Boor albo punkty dopasowania), TEXT/ATTRIB, MTEXT, INSERT i MINSERT (skala, obrót, punkt bazowy), DIMENSION przez swój blok, HATCH (obrys: polilinie, odcinki, łuki), SOLID/TRACE/3DFACE. Przestrzeń papieru (67 = 1) pominięta; wytłoczenie (0, 0, −1) — lustro osi X.
+  - Elementy bloku na warstwie „0” dziedziczą warstwę wstawienia. Liczniki i pozycje wstawień bloków w modelu (`inserts`) — pod P8.
+  - Wynik: na warstwę `Float32Array` odcinków z odjętym rogiem zasięgu (precyzja przy dużych współrzędnych), teksty, zasięg. Łuki: cięciwa odchyla się o najwyżej 0,5 % promienia.
+  - Raster i kafle rysuje `drawDxf`: piksel = (współrzędna − róg)·k, oś Y odwrócona. Jasne kolory (biały ACI 7) na papierze są ciemne.
+  - Źródło `x␁pid` z `kind: "dxf"` trzyma zasięg (`minX`, `minY`, `w`, `h`) i `units`; `loadDxfSource` sprawdza nagłówek DXF, rozmiar i zgodność zasięgu z analizą (inaczej raster i kafle z oryginału).
+  - Moduły DXF i narzędzia Planów (`dxf.worker`, `dxfClient`, `dxfImport`, `dxfDraw`, `planExport`, `pinJournal`) są poza precache (`globIgnores`), jak widok Planów.
+- **Ograniczenia i pułapki.**
+  - Wynik parsowania żyje w pamięci sesji (2 ostatnie pliki) — po odświeżeniu rysunek parsuje się od nowa (na komputerze 50 tys. encji ≈ 0,25 s; pomiar na telefonie w części D).
+  - Paleta ACI 10–249 to przybliżenie (odcienie co 15°). Kolor encji (62/420 na encji) nie jest używany — liczy się kolor warstwy.
+  - Kreskowanie tylko jako obrys; elipsy i splajny w obrysie kreskowania są pomijane. POINT nie jest rysowany.
+  - Brak postępu i anulowania parsowania w oknie (limit 30 s zamyka worker).
+  - Zgodność: `docs/dane-wersje.md` (`x` z `kind: "dxf"`, klucz `l␁pid`).
+- **Testy.**
+  - Vitest `src/lib/plans/dxf/parse.test.ts`: warstwy, kolory, zasięg, jednostki; łuk, polilinia z „bulge”, tekst, MTEXT; blok ze skalą i obrotem, MINSERT, licznik, blok wstawiający sam siebie; losowe kody grup (fast-check); wygenerowane linie wracają w granicy ε (fast-check); limit elementów; ANSI_1250 i UTF-8; `%%c`; paleta ACI. `security.test.ts` (fuzz `cleanSource` dxf, `cleanLayers`), `yPlans.test.ts` (warstwy: synchronizacja, kopia, usunięcie).
+  - E2E `e2e/plans-dxf.spec.ts`: DXF z testu (mm, 3 warstwy, ARCH wyłączona, rura 10 m, łuk, blok ×3, „%%c25 ZW”): skala z jednostek, kafle przy dopasowanym widoku, warstwy (2 z 3 → 3 z 3 → 0 z 3), szukanie „ø25”, pomiar 10,00 m z przyciąganiem do linii. `e2e/bundle.spec.ts` (budżet precache).
+- **Commit.** COMMIT_HASH (2026-12-17).
+
 ## Plany — przegląd bezpieczeństwa i zamknięcie działu (faza 8, 2026-11-01)
 
 - **Przegląd `security-reviewer`.** Bez ustaleń krytycznych i bez XSS (teksty z OCR i od innych urządzeń idą do SVG/Reacta jako tekst; `<image href>` tylko z `blob:` magazynu). Obraz planu nie wychodzi poza własny adres. Poprawione:

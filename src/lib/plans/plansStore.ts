@@ -43,6 +43,7 @@ export const setPlanPrices = (pid: string, prices: PlanPrices) => yPlans.setPric
 export const setPlanWaste = (pid: string, wastePct: number) => yPlans.updateProject(pid, { wastePct });
 export const pinPlanSite = (pid: string, siteId: string) => yPlans.updateProject(pid, { siteId });
 export const setPlanCalibration = (pid: string, cal: PlanCalibration | null) => yPlans.setCalibration(pid, cal);
+export const setPlanLayers = (pid: string, hidden: string[] | null) => yPlans.setLayers(pid, hidden);
 export const removePlan = (pid: string) => yPlans.removeProject(pid);
 export const restorePlan = (entries: PlanEntries) => yPlans.restore(entries);
 export const savePlanEntity = yPlans.save;

@@ -64,6 +64,7 @@ describe("Plany — poprawki po przeglądzie bezpieczeństwa", () => {
       if (!s) return;
       expect(s.kind).toBe("pdf");
       expect(s.ref).toMatch(/^[0-9a-f]{64}$/);
+      if (s.kind !== "pdf") return;
       expect(Number.isInteger(s.page) && s.page >= 1 && s.page <= s.pages && s.pages <= PLAN_PDF_PAGES_MAX).toBe(true);
       expect(Number.isFinite(s.pageW) && Number.isFinite(s.pageH) && s.pageW >= 1 && s.pageH >= 1).toBe(true);
       expect(s.size >= 0 && s.size <= PLAN_PDF_BYTES_MAX).toBe(true);
@@ -79,5 +80,27 @@ describe("Plany — poprawki po przeglądzie bezpieczeństwa", () => {
     expect(cleanSource({ ...ok, pageW: 1e9 })).toBeNull();
     expect(cleanSource({ ...ok, ref: "../x" })).toBeNull();
     expect(cleanSource({ ...ok, extra: "<script>" })).toEqual(ok);
+  });
+});
+
+describe("Plany P6 — źródło DXF i warstwy z obcych danych", () => {
+  it("cleanSource (dxf) i cleanLayers: tylko poprawny kształt, skończone liczby, limity (fuzz)", async () => {
+    const { cleanSource: clean, cleanLayers, PLAN_LAYERS_MAX } = await import("./model");
+    fc.assert(fc.property(fc.anything(), (raw) => {
+      const s = clean(raw);
+      if (s?.kind === "dxf") {
+        expect([s.minX, s.minY, s.w, s.h].every(Number.isFinite)).toBe(true);
+        expect(s.w > 0 && s.h > 0).toBe(true);
+        expect(Object.keys(s).sort()).toEqual(["h", "kind", "minX", "minY", "ref", "size", "units", "w"]);
+      }
+      const l = cleanLayers(raw);
+      if (l) expect(l.length <= PLAN_LAYERS_MAX && l.every((n) => typeof n === "string" && n.length >= 1 && n.length <= 255)).toBe(true);
+    }));
+    const ok = { kind: "dxf", ref: "b".repeat(64), size: 10, minX: -5, minY: 0, w: 20000, h: 12000, units: 4 };
+    expect(clean(ok)).toEqual(ok);
+    expect(clean({ ...ok, w: 0 })).toBeNull();
+    expect(clean({ ...ok, minX: Infinity })).toBeNull();
+    expect(clean({ ...ok, units: 99 })).toEqual({ ...ok, units: 0 });
+    expect(cleanLayers({ hidden: ["ZW", "", 5, "ZW", "x".repeat(300)] })).toEqual(["ZW"]);
   });
 });

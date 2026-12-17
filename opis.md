@@ -235,6 +235,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Plany — skala z rysunku, szukanie, „Do Planów” (P3 planu końcowego, część 2: 2026-12-17)
 - Plany — pomiar z przyciąganiem i lupą, edycja punktów (P4 planu końcowego, 2026-12-17)
 - Plany — znaczniki, pinezki → Dziennik, eksport (P5 planu końcowego, 2026-12-17)
+- Plany — import DXF, warstwy (P6 planu końcowego, 2026-12-17)
 - Plany — przegląd bezpieczeństwa i zamknięcie działu (faza 8, 2026-11-01)
 - Praca → Dziennik budowy — sensory i media (Faza 3, 2026-11-10)
 - Praca → Dziennik budowy — pieniądze i papiery (Faza 4, 2026-11-10)

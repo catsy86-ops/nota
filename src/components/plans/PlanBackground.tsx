@@ -48,7 +48,8 @@ export function PlanBackground({ base, width, height, view, size, invert, detail
     const k = view.scale * dpr;
     const rect = visibleRect(view, size.w, size.h, width, height);
     const z = detail ? levelFor(k, detail.maxLevel) : 0;
-    const tiles = rect && detail && needsDetail(k, base.width / width, detail.maxLevel) ? tilesFor(z, rect, width, height) : null;
+    // DXF (P6): kafle przy każdym powiększeniu (także ujemne poziomy — kafel obejmuje wtedy więcej niż 512 px obrazu).
+    const tiles = rect && detail && (detail.replacesBase || needsDetail(k, base.width / width, detail.maxLevel)) ? tilesFor(z, rect, width, height) : null;
     return { dpr, k, rect, tiles, z };
   }, [view, size.w, size.h, width, height, detail, base]);
 

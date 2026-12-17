@@ -122,6 +122,9 @@ export default defineConfig(() => ({
           // PDF.js (plany z PDF, plan końcowy P3): ~5,5 MB w public/pdf/<wersja>/ i klient `pdfClient` — dopiero przy pierwszym PDF.
           "**/pdf/**",
           "**/{pdfClient,pdfImport}-*.js",
+          // DXF i narzędzia Planów (P4–P6 planu końcowego): parser w workerze, import, eksport, usterka z pinezki — części
+          // leniwego widoku Planów, pobierane razem z nim (`static-assets`).
+          "**/{dxf.worker,dxfClient,dxfImport,dxfHandlers,dxfDraw,planExport,pinJournal}-*.js",
           // Rolldown nazywa chunk tesseract.js „src-*” (od tesseract.js/src), a wasm-feature-detect „esm-*”;
           // `bundle.spec` sprawdza po zawartości, że żaden plik OCR nie wszedł do precache pod inną nazwą.
           "**/{ocrClient,src,esm}-*.js",

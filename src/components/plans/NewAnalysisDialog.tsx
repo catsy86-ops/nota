@@ -9,22 +9,24 @@ import { planField } from "./planUi";
 import { ResponsiveDialogContent, ResponsiveDialogFooter } from "@/components/ui/responsive-dialog";
 import { importPlanFile, planFileKind, PlanImportError, type ImportedPlan } from "@/lib/plans/imageImport";
 import { PLAN_FILE_BYTES_MAX, PLAN_NAME_MAX, PLAN_PDF_BYTES_MAX, type PlanImage, type PlanSource } from "@/lib/plans/model";
-import { canCreatePlan, createPlan } from "@/lib/plans/plansStore";
+import { canCreatePlan, createPlan, setPlanCalibration } from "@/lib/plans/plansStore";
+import type { DxfImport } from "@/lib/plans/dxf/dxfImport";
 import type { PdfPick, PdfPreview } from "@/lib/plans/pdf/pdfImport";
 import type { PlanHandoff } from "@/lib/plans/planHandoff";
 import { cn } from "@/lib/utils";
 
 /** Obrazy i PDF; DWG i DXF też — żeby zamiast „nieznany plik” powiedzieć, jak je przekonwertować. */
-const ACCEPT = "image/png,image/jpeg,image/webp,application/pdf,.pdf,.dwg,.dxf";
+const ACCEPT = "image/png,image/jpeg,image/webp,application/pdf,.pdf,.dxf,.dwg";
 const mb = (bytes: number) => `${(bytes / 1024 / 1024).toLocaleString("pl-PL", { maximumFractionDigits: 1 })} MB`;
 const errorText = (e: unknown) => (e instanceof PlanImportError ? e.message : "Nie udało się wczytać pliku.");
 /** PDF.js i import PDF ładują się dopiero przy pierwszym PDF (poza paczką startową). */
 const pdfImport = () => import("@/lib/plans/pdf/pdfImport");
 
 /** Wybrany plik: obraz (już w magazynie) albo otwarty PDF z podglądem strony (do magazynu dopiero przy „Utwórz”). */
-type Picked = { kind: "image"; plan: ImportedPlan } | { kind: "pdf"; pick: PdfPick; preview: PdfPreview };
+type Picked = { kind: "image"; plan: ImportedPlan } | { kind: "dxf"; plan: DxfImport } | { kind: "pdf"; pick: PdfPick; preview: PdfPreview };
 
-const previewOf = (p: Picked) => (p.kind === "image" ? p.plan.previewUrl : p.preview.url);
+const previewOf = (p: Picked) => (p.kind === "pdf" ? p.preview.url : p.plan.previewUrl);
+const UNIT_LABEL: Record<number, string> = { 1: "cale", 2: "stopy", 4: "mm", 5: "cm", 6: "m" };
 function release(p: Picked | null) {
   if (!p) return;
   URL.revokeObjectURL(previewOf(p));
@@ -103,10 +105,16 @@ export function NewAnalysisDialog({ open, onOpenChange, onCreated, handoff }: {
           throw e;
         }
         if (!show(my, { kind: "pdf", pick, preview })) return;
+      } else if (kind === "dxf") {
+        // Parser DXF w workerze i raster ładują się dopiero przy pierwszym DXF.
+        const { importDxfFile } = await import("@/lib/plans/dxf/dxfImport");
+        const plan = await importDxfFile(file);
+        if (!show(my, { kind: "dxf", plan })) return;
+        if (plan.warnings.length) toast.warning(plan.warnings.join(" "));
       } else if (kind === "image") {
         if (!show(my, { kind: "image", plan: await importPlanFile(file) })) return;
       } else {
-        throw new PlanImportError(kind);
+        throw new PlanImportError(kind === "dwg" ? "dwg" : "dxf-binary");
       }
       setName((n) => n || file.name.replace(/\.[a-z0-9]{2,5}$/i, "").slice(0, PLAN_NAME_MAX));
     } catch (e) {
@@ -144,7 +152,7 @@ export function NewAnalysisDialog({ open, onOpenChange, onCreated, handoff }: {
     const limit = () => toast.error("Osiągnięto limit 50 analiz — usuń starsze, żeby dodać nową");
     if (!canCreatePlan()) { limit(); return; }
     let plan: { image: PlanImage; work?: PlanImage; source?: PlanSource };
-    if (picked.kind === "image") plan = picked.plan;
+    if (picked.kind === "image" || picked.kind === "dxf") plan = picked.plan;
     else {
       const my = ++gen.current;
       setBusy(true);
@@ -165,6 +173,8 @@ export function NewAnalysisDialog({ open, onOpenChange, onCreated, handoff }: {
     }
     const project = createPlan(name.trim() || "Plan bez nazwy", plan.image, plan.work, { source: plan.source, siteId });
     if (!project) { limit(); return; }
+    // DXF z jednostkami: skala gotowa od razu (zwykła kalibracja — można ją zmienić).
+    if (picked.kind === "dxf" && picked.plan.calibration) setPlanCalibration(project.id, { ...picked.plan.calibration, at: Date.now() });
     onOpenChange(false);
     onCreated(project.id);
   }
@@ -175,7 +185,7 @@ export function NewAnalysisDialog({ open, onOpenChange, onCreated, handoff }: {
         <div className="space-y-1 border-b border-border px-5 pb-4 pt-5 pr-12">
           <DialogTitle className="font-display text-lg">Nowa analiza planu</DialogTitle>
           <DialogDescription className="ui-hint">
-            PDF z DWG FastView (do {mb(PLAN_PDF_BYTES_MAX)}) albo zrzut ekranu (PNG, JPG, WebP, do {mb(PLAN_FILE_BYTES_MAX)}). Plik zostaje na urządzeniu — nic nie jest wysyłane do zewnętrznych usług.
+            PDF z DWG FastView (do {mb(PLAN_PDF_BYTES_MAX)}), DXF albo zrzut ekranu (PNG, JPG, WebP, do {mb(PLAN_FILE_BYTES_MAX)}). Plik zostaje na urządzeniu — nic nie jest wysyłane do zewnętrznych usług.
           </DialogDescription>
         </div>
         <form className="space-y-3 px-5 py-4" onSubmit={(e) => { e.preventDefault(); void create(); }}>
@@ -184,7 +194,8 @@ export function NewAnalysisDialog({ open, onOpenChange, onCreated, handoff }: {
               <img src={previewOf(picked)} alt="Podgląd planu" decoding="async" className="max-h-56 w-full rounded-card border border-border/60 bg-white object-contain" />
               <figcaption className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
                 <span className="font-mono tabular-nums">
-                  {picked.kind === "pdf" ? `PDF · ${mb(picked.pick.file.size)} · ostry przy powiększeniu` : `${picked.plan.image.w}×${picked.plan.image.h} px · ${mb(picked.plan.image.size)}${picked.plan.work ? " · kopia robocza do synchronizacji" : ""}`}
+                  {picked.kind === "pdf" ? `PDF · ${mb(picked.pick.file.size)} · ostry przy powiększeniu`
+                    : picked.kind === "dxf" ? `DXF · warstwy: ${picked.plan.layers}${UNIT_LABEL[picked.plan.source.units] ? ` · skala z jednostek (${UNIT_LABEL[picked.plan.source.units]})` : " · bez jednostek — ustaw skalę"}` : `${picked.plan.image.w}×${picked.plan.image.h} px · ${mb(picked.plan.image.size)}${picked.plan.work ? " · kopia robocza do synchronizacji" : ""}`}
                 </span>
                 <Button type="button" variant="ghost" size="sm" onClick={() => input.current?.click()} className="pressable h-9 px-2 text-primary-ink hover:bg-primary/10 hover:text-primary-ink coarse:h-11">
                   Inny plik
@@ -202,7 +213,7 @@ export function NewAnalysisDialog({ open, onOpenChange, onCreated, handoff }: {
               )}
             >
               {busy ? <LoaderCircle className="size-6 animate-spin text-muted-foreground" aria-hidden /> : <ImageUp className="size-6 text-muted-foreground" aria-hidden />}
-              <span className="font-medium">{busy ? "Wczytuję plan…" : "Wybierz PDF albo zrzut planu, albo przeciągnij go tutaj"}</span>
+              <span className="font-medium">{busy ? "Wczytuję plan…" : "Wybierz PDF, DXF albo zrzut planu, albo przeciągnij go tutaj"}</span>
               <span className="text-xs text-muted-foreground">Im większa rozdzielczość, tym dokładniejsze pomiary i odczyt opisów.</span>
               <input ref={input} type="file" accept={ACCEPT} className="sr-only" onChange={(e) => void take(e.target.files?.[0])} data-testid="plan-file" />
             </label>

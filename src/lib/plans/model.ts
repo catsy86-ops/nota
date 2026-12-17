@@ -177,7 +177,9 @@ export function cleanPlanImage(raw: unknown): PlanImage | undefined {
  * obiekt przy zapisie projektu (`pickExtra` przyjmuje tylko proste wartości), a klucza `x` nie zna i go pomija.
  * Raster `image` (i `work`) to ta strona wyrenderowana w skali `image.w / pageW` — wszystkie współrzędne zostają w jego pikselach.
  */
-export interface PlanSource {
+export type PlanSource = PdfSource | DxfSource;
+
+export interface PdfSource {
   kind: "pdf";
   /** Bajty pliku w `imageStore` (typ `application/pdf`). */
   ref: string;
@@ -192,8 +194,37 @@ export interface PlanSource {
 
 const int = (v: unknown, min: number, max: number): v is number => num(v) && Number.isInteger(v) && v >= min && v <= max;
 
+/**
+ * Źródło DXF (P6 planu końcowego): plik w magazynie i zasięg rysunku w jednostkach rysunku (`minX`, `minY`, `w`, `h`).
+ * Raster analizy to zasięg w skali `image.w / w`, z osią Y w dół (`y_px = (minY + h − y) · k`). `units` — `$INSUNITS`.
+ */
+export interface DxfSource {
+  kind: "dxf";
+  ref: string;
+  size: number;
+  minX: number;
+  minY: number;
+  w: number;
+  h: number;
+  units: number;
+}
+
+/** Największy plik DXF (tekst — większy niż PDF tego samego rysunku). */
+export const PLAN_DXF_BYTES_MAX = 80 * 1024 * 1024;
+const WORLD_MAX = 1e9;
+
+function cleanDxfSource(s: Partial<DxfSource>): DxfSource | null {
+  if (typeof s.ref !== "string" || !isImageRef(s.ref)) return null;
+  if (![s.minX, s.minY, s.w, s.h].every((v) => num(v) && Math.abs(v) <= WORLD_MAX) || !(s.w! > 0) || !(s.h! > 0)) return null;
+  const size = num(s.size) && s.size >= 0 && s.size <= PLAN_DXF_BYTES_MAX ? Math.round(s.size) : 0;
+  const units = int(s.units, 0, 30) ? s.units : 0;
+  return { kind: "dxf", ref: s.ref, size, minX: s.minX!, minY: s.minY!, w: s.w!, h: s.h!, units };
+}
+
 export function cleanSource(raw: unknown): PlanSource | null {
-  const s = raw as Partial<PlanSource> | null;
+  const any = raw as { kind?: unknown } | null;
+  if (any && typeof any === "object" && any.kind === "dxf") return cleanDxfSource(any as Partial<DxfSource>);
+  const s = raw as Partial<PdfSource> | null;
   if (!s || typeof s !== "object" || s.kind !== "pdf" || typeof s.ref !== "string" || !isImageRef(s.ref)) return null;
   if (!int(s.pages, 1, PLAN_PDF_PAGES_MAX) || !int(s.page, 1, s.pages)) return null;
   if (!num(s.pageW) || !num(s.pageH) || s.pageW < 1 || s.pageH < 1 || s.pageW > PDF_PAGE_SIDE_MAX || s.pageH > PDF_PAGE_SIDE_MAX) return null;
@@ -391,4 +422,17 @@ export function cleanMark(raw: unknown): PlanMark | null {
     ...(typeof m.entryId === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(m.entryId) ? { entryId: m.entryId } : {}),
     at: num(m.at) ? m.at : 0,
   };
+}
+
+/** Ukryte warstwy DXF analizy (`l␁pid`, P6): nazwy warstw; brak klucza — domyślne z pliku (wyłączone i zamrożone ukryte). */
+export const PLAN_LAYERS_MAX = 2000;
+export function cleanLayers(raw: unknown): string[] | null {
+  const l = raw as { hidden?: unknown } | null;
+  if (!l || typeof l !== "object" || !Array.isArray(l.hidden)) return null;
+  const out = new Set<string>();
+  for (const v of l.hidden) {
+    if (out.size >= PLAN_LAYERS_MAX) break;
+    if (typeof v === "string" && v.length > 0 && v.length <= 255) out.add(v);
+  }
+  return [...out];
 }

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { imageStore } from "@/lib/imageStore";
-import type { PlanSource } from "@/lib/plans/model";
+import type { DxfSource, PdfSource, PlanSource } from "@/lib/plans/model";
+import { PAPER } from "@/lib/paint/colors";
 import { decodePlanImage, type PlanImageRef } from "@/lib/plans/planDecode";
 import type { Tile } from "@/lib/plans/render/tiles";
 
@@ -55,6 +56,11 @@ export interface DetailSource {
   /** Bitmapa kafla o rozmiarze `px` (piksele urządzenia); `null`, gdy źródła nie ma albo `signal` przerwał render. */
   tile(t: Tile, px: { w: number; h: number }, signal?: AbortSignal): Promise<ImageBitmap | null>;
   close(): void;
+  /**
+   * Kafle zastępują podkład przy każdym powiększeniu (DXF, P6): także oddalony widok idzie z wektora — z ukrytymi
+   * warstwami. Podkład zostaje pod spodem, dopóki kafle nie dotrą.
+   */
+  readonly replacesBase?: boolean;
 }
 
 /**
@@ -129,7 +135,7 @@ type PdfClient = typeof import("@/lib/plans/pdf/pdfClient");
  * innych urządzeń), nie przechodzi sprawdzeń albo render nie uda się 3 razy z rzędu, kafle idą z `fallback`
  * (oryginał rastra) w jego poziomach. Plik, który dotrze później z synchronizacji, jest podchwytywany.
  */
-export function pdfDetail(source: PlanSource, image: { w: number; h: number }, fallback?: DetailSource): DetailSource {
+export function pdfDetail(source: PdfSource, image: { w: number; h: number }, fallback?: DetailSource): DetailSource {
   /** Piksele obrazu (rastra analizy) na punkt PDF — raster to ta strona w tej skali. */
   const k = image.w / source.pageW;
   const badShape = !(k > 0 && k <= PDF_K_MAX) || Math.abs(image.h / source.pageH - k) > k * 0.02;
@@ -183,14 +189,61 @@ export function pdfDetail(source: PlanSource, image: { w: number; h: number }, f
 }
 
 /**
+ * Kafle z DXF (P6 planu końcowego): odcinki i teksty rysunku renderowane w skali kafla, bez warstw ukrytych w analizie
+ * (`l␁pid`, domyślnie wyłączone i zamrożone w pliku). Rysunek parsuje się w workerze raz na sesję (`loadDxfSource`);
+ * bez pliku na urządzeniu albo przy niezgodnym zasięgu — podkład rastrowy i kafle z jego oryginału (`fallback`).
+ */
+export function dxfDetail(source: DxfSource, image: { w: number; h: number }, hiddenNames: readonly string[] | null, fallback?: DetailSource): DetailSource {
+  const k = image.w / source.w;
+  let state: "loading" | "ready" | "missing" = "loading";
+  let closed = false;
+  type Loaded = { r: import("@/lib/plans/dxf/parse").DxfResult; hidden: Set<number>; draw: typeof import("@/lib/plans/dxf/dxfDraw").drawDxf };
+  const load: Promise<Loaded | null> = Promise.all([import("@/lib/plans/dxf/dxfClient"), import("@/lib/plans/dxf/dxfDraw")])
+    .then(async ([c, d]) => {
+      const r = await c.loadDxfSource(source);
+      return r ? { r, hidden: d.hiddenLayers(r, hiddenNames), draw: d.drawDxf } : null;
+    })
+    .catch(() => null);
+  void load.then((l) => { state = l ? "ready" : "missing"; });
+  return {
+    maxLevel: PDF_LEVEL_MAX,
+    get replacesBase() { return state !== "missing" && k > 0; },
+    async tile(t, px, signal) {
+      const l = await load;
+      if (closed || signal?.aborted) return null;
+      if (!l) return fallback && t.z <= fallback.maxLevel && t.z >= 0 ? fallback.tile(t, px, signal) : null;
+      const s = 2 ** t.z;
+      const canvas = document.createElement("canvas");
+      canvas.width = px.w;
+      canvas.height = px.h;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return null;
+      try {
+        ctx.fillStyle = PAPER;
+        ctx.fillRect(0, 0, px.w, px.h);
+        l.draw(ctx, l.r, l.hidden, { k: k * s, ox: t.x * s, oy: t.y * s, w: px.w, h: px.h }, Math.max(1, Math.min(2, s)));
+        return await createImageBitmap(canvas);
+      } finally {
+        canvas.width = canvas.height = 0;
+      }
+    },
+    close() {
+      closed = true;
+      fallback?.close();
+    },
+  };
+}
+
+/**
  * Źródło ostrych kafli na czas edytora: PDF, gdy analiza go ma (z oryginałem rastra jako zapasem); bez PDF — oryginał
  * rastra, gdy podkładem jest kopia robocza; inaczej brak kafli (podkład to już oryginał).
  */
-export function usePlanDetail(image: PlanImageRef, baseIsWork: boolean, source: PlanSource | null): DetailSource | undefined {
+export function usePlanDetail(image: PlanImageRef, baseIsWork: boolean, source: PlanSource | null, layers: readonly string[] | null = null): DetailSource | undefined {
   const { ref, w, h } = image;
-  const src = source ? `${source.ref}|${source.page}|${source.pageW}|${source.pageH}` : "";
+  const src = !source ? "" : source.kind === "pdf" ? `${source.ref}|${source.page}|${source.pageW}|${source.pageH}` : `${source.ref}|${source.w}|${source.h}|${layers?.join("\u0001") ?? "-"}`;
   const detail = useMemo(() => {
     const raster = baseIsWork ? rasterDetail({ ref, w, h }) : undefined;
+    if (source?.kind === "dxf") return dxfDetail(source, { w, h }, layers, raster);
     return source ? pdfDetail(source, { w, h }, raster) : raster;
     // `source` zmienia tożsamość przy każdej zmianie analizy — zależy od `src` (plik, strona, rozmiar).
     // eslint-disable-next-line react-hooks/exhaustive-deps

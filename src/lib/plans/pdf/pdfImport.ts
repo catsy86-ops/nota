@@ -1,6 +1,6 @@
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { imageStore } from "@/lib/imageStore";
-import { cleanSource, PLAN_PDF_BYTES_MAX, PLAN_PDF_PAGES_MAX, type PlanImage, type PlanSource } from "../model";
+import { cleanSource, PLAN_PDF_BYTES_MAX, PLAN_PDF_PAGES_MAX, type PdfSource, type PlanImage } from "../model";
 import { PlanImportError, storePlanRaster } from "../imageImport";
 import { sniffVector, VECTOR_HEAD_BYTES } from "../vectorSniff";
 import { closePdf, getPage, isImageOnlyPage, openPdf, pageSize, PdfOpenError, releaseCanvas, renderToCanvas } from "./pdfClient";
@@ -90,7 +90,7 @@ export async function previewPdfPage(pick: PdfPick, pageNo: number): Promise<Pdf
  * nie wyostrzyły) i strona poza limitami źródła (`cleanSource`) — analiza powstaje wtedy z samego rastra. `null` — przerwane
  * (`signal`, zamknięte okno) między krokami, zanim zapis do magazynu poszedł dalej.
  */
-export async function importPdfPage(pick: PdfPick, pageNo: number, signal?: AbortSignal): Promise<{ image: PlanImage; work?: PlanImage; source?: PlanSource } | null> {
+export async function importPdfPage(pick: PdfPick, pageNo: number, signal?: AbortSignal): Promise<{ image: PlanImage; work?: PlanImage; source?: PdfSource } | null> {
   // Limit czasu przy liście operatorów zabija worker — wtedy błąd od razu, nie render na martwym dokumencie.
   const imageOnly = await getPage(pick.doc, pageNo).then(isImageOnlyPage).catch((e: unknown) => {
     if (e instanceof PdfOpenError) throw importError(e, "pdf-render");
@@ -102,7 +102,7 @@ export async function importPdfPage(pick: PdfPick, pageNo: number, signal?: Abor
   const { previewUrl, ...raster } = await storePlanRaster(png, "image/png");
   URL.revokeObjectURL(previewUrl);
   if (imageOnly) return raster;
-  const draft: PlanSource = { kind: "pdf", ref: "0".repeat(64), size: pick.file.size, page: pageNo, pages: pick.pages, pageW: w, pageH: h };
+  const draft: PdfSource = { kind: "pdf", ref: "0".repeat(64), size: pick.file.size, page: pageNo, pages: pick.pages, pageW: w, pageH: h };
   if (!cleanSource(draft)) return raster;
   if (signal?.aborted) return null;
   // Plik zmieniony albo odebrany przez system od wyboru — to nie brak miejsca, tylko „wybierz ponownie”.
