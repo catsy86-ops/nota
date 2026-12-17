@@ -1329,6 +1329,33 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
   - E2E `e2e/plans-pdf.spec.ts` („Plany (P7)”): dwa PDF z jsPDF różniące się jedną linią — nowa wersja z nazwą, lista v1/v2, kurtyna, nakładka, różnica „dodane 1, usunięte 0”.
 - **Commit.** `7fceaa5b` (2026-12-17).
 
+## Plany — zestawienie z wektora, zamówienie, analizy w karcie budowy (P8 planu końcowego, 2026-12-17)
+
+- **Co robi.**
+  - „Z rysunku” (tryb Zaznacz, analizy z DXF): „Trasy z warstwy” łączy linie wybranej warstwy w trasy do weryfikacji z wybraną instalacją i średnicą z najbliższego opisu rysunku. Domyślnie wybrana jest warstwa z „ZW”, „CW”, „KAN”, „CO” itp. w nazwie.
+  - „Bloki → symbole”: lista bloków z liczbą wstawień i wyborem rodzaju symbolu (albo „Pomiń”); „Wstaw symbole (N)” stawia symbole do weryfikacji w miejscach wstawień, bez dublowania już oznaczonych. Mapowanie zapisuje się w analizie.
+  - Dalej działa zwykłe zestawienie (`summary.ts`, `costs.ts`, `fittings.ts`, „Do braków”).
+  - „Zamów” w zestawieniu (obok CSV i „Do braków”): pewne pozycje jako wiadomość do hurtowni — kopiowanie do schowka i „WhatsApp”.
+  - Karta budowy: wiersz „Analizy planów” z analizami tej budowy (z numerem wersji) — stuknięcie otwiera analizę w Planach.
+- **Gdzie.**
+  - `src/lib/plans/vectorRoutes.ts` (`chainSegments` — łączenie po stykających się końcach, usuwanie punktów na prostej, podział po `PLAN_ROUTE_POINTS_MAX`; `blockCounts`), `src/components/plans/DrawingToolsPanel.tsx` (`DrawingToolsSection`), `useDxfResult.ts` (wynik DXF z pamięci sesji).
+  - `src/lib/plans/model.ts` — `cleanBlockMap`, `PLAN_BLOCK_MAP_MAX`; `yPlans.ts` — klucz `b␁pid` (`PlanData.blocks`, `setBlocks`); `plansStore.ts` — `setPlanBlocks`.
+  - `src/lib/plans/summary.ts` — `planOrderText`; `MaterialsPanel.tsx` — „Zamów” (`whatsappOrderUrl` z `src/lib/study/order.ts`).
+  - `src/lib/plans/pinIndex.ts` — `plansForSite` (mapa `plans` wprost, bez modułu Planów); `src/components/study/SitePlansRow.tsx` w `SiteCardDialog.tsx`.
+- **Jak działa.**
+  - Odcinki warstwy z wyniku parsera przeliczone na piksele obrazu; tolerancja styku 0,5 px, pomijane linie krótsze niż 1 % szerokości obrazu. Trasy mają `source: "auto"`, `verified: false` — trafiają do „Do weryfikacji” w zestawieniu i nie idą do braków ani zamówienia, dopóki ich nie zatwierdzisz.
+  - Średnica: `suggestDiameters` na tekstach rysunku (jak dla opisów z OCR), w promieniu 3 % szerokości obrazu.
+  - Symbole z bloków: `manual: false`, `verified: false`; symbol tego samego rodzaju bliżej niż 3 px uznajemy za już wstawiony.
+- **Ograniczenia i pułapki.**
+  - Bloki zaworów narysowane liniami na warstwie instalacji (elementy na warstwie „0” dziedziczą warstwę wstawienia) też stają się trasami — do odrzucenia w weryfikacji.
+  - „Trasy z warstwy” i bloki tylko dla DXF; PDF nie ma warstw ani bloków (tam zostają propozycje tras z koloru).
+  - „Analizy planów” w karcie budowy pokazuje do 10 ostatnio zmienianych analiz.
+  - Zgodność: `docs/dane-wersje.md` (klucz `b␁pid`).
+- **Testy.**
+  - Vitest: `src/lib/plans/vectorRoutes.test.ts` (łączenie w dowolnym kierunku, punkty na prostej, każdy odcinek w jednej trasie i limit punktów — fast-check, podział długiej polilinii), `summary.test.ts` (`planOrderText`), `yPlans.test.ts` (`plansForSite`, mapowanie bloków przez `cleanBlockMap` i synchronizację, `series`/`rev`).
+  - E2E `e2e/plans-dxf.spec.ts`: trasy z warstwy ZW (7, średnica 25 z „%%c25 ZW”), bloki ZAWOR ×3 → 3 zawory, ponowne wstawienie bez duplikatów.
+- **Commit.** COMMIT_HASH (2026-12-17).
+
 ## Plany — przegląd bezpieczeństwa i zamknięcie działu (faza 8, 2026-11-01)
 
 - **Przegląd `security-reviewer`.** Bez ustaleń krytycznych i bez XSS (teksty z OCR i od innych urządzeń idą do SVG/Reacta jako tekst; `<image href>` tylko z `blob:` magazynu). Obraz planu nie wychodzi poza własny adres. Poprawione:

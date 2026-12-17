@@ -42,7 +42,8 @@ import { Magnifier } from "./Magnifier";
 import { useMarkTool } from "./tools/useMarkTool";
 import { MarkEditSection, MarkSection } from "./MarksPanel";
 import { LayersSection } from "./LayersPanel";
-import { useDxfLayers } from "./useDxfLayers";
+import { DrawingToolsSection } from "./DrawingToolsPanel";
+import { useDxfResult } from "./useDxfResult";
 import { CompareLayer, type CompareMode } from "./CompareLayer";
 import { CompareSection } from "./ComparePanel";
 import { compose, defaultAlign, segmentDiff, similarity, transformSegments, type Mat } from "@/lib/plans/compare";
@@ -130,7 +131,8 @@ export function PlanEditor({ plan, onBack, onOpenPlan, onNewVersion }: {
 
   // Tekst rysunku PDF (P3): szukanie i skala „1:50” z opisu arkusza.
   const planText = usePlanText(plan.source, project.image.w, plan.layers);
-  const dxfLayers = useDxfLayers(plan.source?.kind === "dxf" ? plan.source : null);
+  const dxf = useDxfResult(plan.source?.kind === "dxf" ? plan.source : null);
+  const dxfLayers = dxf?.layers ?? null;
 
   // Wersje i porównanie (P7): druga wersja nad podkładem, wyrównanie (`v␁pid`) i różnica.
   const plans = usePlans();
@@ -611,6 +613,10 @@ export function PlanEditor({ plan, onBack, onOpenPlan, onNewVersion }: {
               otherId={other ? other.project.id : null} onOther={(id) => { setOtherId(id); setAligning(null); }} mode={compareMode} onMode={setCompareMode}
               pos={curtain} onPos={setCurtain} aligning={aligning ? aligning.length : null} onAlign={(on) => setAligning(on ? [] : null)}
               onResetAlign={() => { stopPlansCapture(); setPlanAlign(pid, null); }} diffInfo={diffInfo} />
+          )}
+          {mode === "select" && dxf && plan.source?.kind === "dxf" && (
+            <DrawingToolsSection pid={pid} dxf={dxf} source={plan.source} imageW={project.image.w} routes={routes} symbols={plan.symbols}
+              texts={planText.state === "ready" ? planText.items : NO_TEXT} blockMap={plan.blocks} />
           )}
           {mode === "select" && dxfLayers && dxfLayers.length > 0 && (
             <LayersSection layers={dxfLayers} hidden={plan.layers} onHidden={(names) => { stopPlansCapture(); setPlanLayers(pid, names); }} />

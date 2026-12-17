@@ -1,4 +1,5 @@
 import { prefersReducedMotion } from "@/lib/motion";
+import { SitePlansRow } from "./SitePlansRow";
 import { Activity, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Archive, ArchiveRestore, BookOpen, Copy, Wrench, ChevronDown, Clock, ClipboardCheck, FileText, KeyRound, ListFilter, MapPin, MessageSquare, Navigation, Package, PenLine, Phone, Send, Share2, Plus, Camera, PackageX, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -386,6 +387,7 @@ export function SiteCardDialog({
               <div className="space-y-3 px-5 py-3">
                 <Suspense fallback={null}>
                 <SiteDocsPanel site={site} />
+                <SitePlansRow siteId={site.id} onOpen={() => onOpenChange(false)} />
                 <SiteServicePanel site={site} />
                 </Suspense>
               </div>

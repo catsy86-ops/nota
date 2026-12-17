@@ -78,4 +78,23 @@ test("Plany z DXF: skala z jednostek, kafle z wektora, warstwy, szukanie, pomiar
   await clickWorld(page, 1000, 1000, 6, -5);
   await clickWorld(page, 11000, 1000, -5, 6);
   await expect(measure.getByTestId("plan-measure-result")).toHaveText(/^10,00 m$/);
+
+  // P8: trasy z warstwy ZW (rura w kształcie L i krzyżyki trzech zaworów) — do weryfikacji, rura ze średnicą z opisu.
+  await editor.getByRole("radio", { name: "Zaznacz", exact: true }).click();
+  const tools = editor.getByTestId("plan-drawing-tools");
+  await expect(tools.getByLabel("Trasy z warstwy")).toHaveValue(/\d/);
+  await tools.getByRole("button", { name: "Utwórz trasy z warstwy" }).click();
+  await expect(editor.locator("[data-route]")).toHaveCount(7);
+  await editor.getByRole("button", { name: "Zestawienie" }).click();
+  await expect(editor.getByTestId("plan-materials")).toContainText("25");
+  await editor.getByRole("button", { name: "Zestawienie" }).click();
+
+  // Bloki → symbole: ZAWOR ×3 jako zawory; drugie „Wstaw” niczego nie dubluje.
+  const blocks = editor.getByTestId("plan-blocks");
+  await expect(blocks).toContainText("ZAWOR ×3");
+  await blocks.getByLabel("Symbol dla bloku ZAWOR").selectOption("valve");
+  await blocks.getByRole("button", { name: "Wstaw symbole (3)" }).click();
+  await expect(editor.locator("[data-symbol='valve']")).toHaveCount(3);
+  await blocks.getByRole("button", { name: "Wstaw symbole (3)" }).click();
+  await expect(editor.locator("[data-symbol='valve']")).toHaveCount(3);
 });

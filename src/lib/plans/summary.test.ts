@@ -70,3 +70,10 @@ describe("CSV zestawienia", () => {
     expect(summaryFileName("Dom: parter/łazienka")).toBe("Zestawienie - Dom parter łazienka.csv");
   });
 });
+
+describe("zamówienie z analizy (P8)", () => {
+  it("nazwa i pozycje w liniach", async () => {
+    const { planOrderText } = await import("./summary");
+    expect(planOrderText("Parter", [{ text: "Rura Ø16 ZW", qty: "12,5 m" }, { text: "Zawór", qty: "3 szt." }])).toBe("Zamówienie — Parter:\n• Rura Ø16 ZW: 12,5 m\n• Zawór: 3 szt.");
+  });
+});

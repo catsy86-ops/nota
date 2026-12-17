@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Download, Plus, Send, Trash } from "lucide-react";
+import { Download, Plus, Send, Trash, ShoppingCart } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -35,6 +35,18 @@ export function MaterialsPanel({ plan, highlight, onHighlight }: { plan: PlanDat
 
   const costs = useMemo(() => costLines(summary, plan.prices, plan.project.wastePct ?? 0), [summary, plan.prices, plan.project.wastePct]);
 
+  /**
+   * „Do zamówienia” (P8 planu końcowego): pewne pozycje jako wiadomość do hurtowni — kopiowanie do schowka i WhatsApp
+   * (ten sam format adresu co zamówienie z karty budowy, `whatsappOrderUrl`).
+   */
+  async function order() {
+    const { planOrderText } = await import("@/lib/plans/summary");
+    const { whatsappOrderUrl } = await import("@/lib/study/order");
+    const text = planOrderText(plan.project.name, certain);
+    try { await navigator.clipboard?.writeText(text); toast.success("Skopiowano zamówienie", { action: { label: "WhatsApp", onClick: () => window.open(whatsappOrderUrl(text), "_blank", "noopener") } }); }
+    catch { window.open(whatsappOrderUrl(text), "_blank", "noopener"); }
+  }
+
   function exportCsv() {
     downloadBlob(new Blob([summaryCsv(summary, plan.project.name, costs)], { type: "text/csv;charset=utf-8" }), summaryFileName(plan.project.name));
     toast.success("Zapisano zestawienie CSV");
@@ -49,8 +61,12 @@ export function MaterialsPanel({ plan, highlight, onHighlight }: { plan: PlanDat
         {!summary.hasScale && (
           <p className="rounded-control bg-muted/60 p-2 text-xs" role="note">Plan bez skali — rury są w pikselach, nie w metrach. Ustaw skalę (narzędzie „Skala”), żeby policzyć metry.</p>
         )}
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-3 gap-2">
           <Button type="button" variant="outline" onClick={exportCsv} className="pressable coarse:h-11"><Download className="mr-1.5 size-4" aria-hidden />CSV</Button>
+          <Button type="button" variant="outline" onClick={() => void order()} disabled={certain.length === 0} className="pressable coarse:h-11"
+            title={certain.length ? "Pewne pozycje jako wiadomość do hurtowni" : "Brak pewnych pozycji: zatwierdź trasy i ustaw skalę"}>
+            <ShoppingCart className="mr-1.5 size-4" aria-hidden />Zamów
+          </Button>
           <Button type="button" variant="outline" onClick={() => setSending(true)} disabled={certain.length === 0} className="pressable coarse:h-11"
             title={certain.length ? "Pewne pozycje jako braki wybranej budowy" : "Brak pewnych pozycji: zatwierdź trasy i ustaw skalę"}>
             <Send className="mr-1.5 size-4" aria-hidden />Do braków

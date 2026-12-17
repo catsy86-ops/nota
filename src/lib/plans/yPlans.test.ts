@@ -214,3 +214,17 @@ describe("P6: warstwy DXF (`l␁pid`)", () => {
     expect(a.get("p1")?.layers).toBeNull();
   });
 });
+
+describe("P8: analizy budowy i mapowanie bloków", () => {
+  it("plansForSite czyta mapę wprost; mapowanie bloków przechodzi przez clean i synchronizację", async () => {
+    const { plansForSite } = await import("./pinIndex");
+    const { a, b, docA, sync } = pair();
+    a.createProject(project("p1", { siteId: "s1", rev: 2, series: "p0", updatedAt: 5 }));
+    a.createProject(project("p2", { siteId: "s2" }));
+    expect(plansForSite("s1", docA)).toEqual([{ pid: "p1", name: "Plan p1", rev: 2 }]);
+    a.setBlocks("p1", { ZAWOR: "valve", ZLY: "rakieta" as never, __proto__: "valve" as never });
+    sync();
+    expect(b.get("p1")?.blocks).toEqual({ ZAWOR: "valve" });
+    expect(b.get("p1")?.project).toMatchObject({ series: "p0", rev: 2 });
+  });
+});

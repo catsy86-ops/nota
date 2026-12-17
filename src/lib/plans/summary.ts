@@ -110,3 +110,8 @@ export function shortageItems(s: PlanSummary): { text: string; qty: string }[] {
     ...s.items.filter((i) => i.verified).map((i) => ({ text: i.description, qty: `${i.quantity.toLocaleString("pl-PL")} ${i.unit === "szt" ? "szt." : "m"}` })),
   ];
 }
+
+/** Wiadomość zamówienia z analizy (P8 planu końcowego): nazwa analizy i pewne pozycje, bez formatowania. */
+export function planOrderText(planName: string, items: readonly { text: string; qty: string }[]): string {
+  return [`Zamówienie — ${planName}:`, ...items.map((i) => `• ${i.text}: ${i.qty}`)].join("\n");
+}

@@ -32,3 +32,25 @@ export function pinsForEntry(entryId: string, doc: { getMap(name: string): { for
 
 /** Parametr adresu edytora: znacznik do zaznaczenia i pokazania po otwarciu analizy (`?analiza=<pid>&znacznik=<id>`). */
 export const MARK_PARAM = "znacznik";
+
+/** Analiza planu przypisana do budowy — dla wiersza „Analizy planów” w karcie budowy (P8). */
+export interface SitePlanRef {
+  pid: string;
+  name: string;
+  rev?: number;
+}
+
+/** Analizy z `siteId` budowy, od najnowszej zmiany — z mapy `plans` wprost, bez modułu Planów (jak `pinsForEntry`). */
+export function plansForSite(siteId: string, doc: { getMap(name: string): { forEach(cb: (v: unknown, k: string) => void): void } } = yjsStore.doc): SitePlanRef[] {
+  if (!siteId) return [];
+  const out: (SitePlanRef & { at: number })[] = [];
+  doc.getMap(PLANS_MAP).forEach((v, k) => {
+    const [kind, pid, extra] = k.split(SEP);
+    if (kind !== "p" || !pid || extra !== undefined) return;
+    const p = v as { siteId?: unknown; name?: unknown; rev?: unknown; updatedAt?: unknown } | null;
+    if (p?.siteId !== siteId) return;
+    const name = typeof p.name === "string" ? p.name.slice(0, 120) : "Plan";
+    out.push({ pid, name, ...(typeof p.rev === "number" && Number.isInteger(p.rev) ? { rev: p.rev } : {}), at: typeof p.updatedAt === "number" ? p.updatedAt : 0 });
+  });
+  return out.sort((a, b) => b.at - a.at).map(({ at: _at, ...r }) => r);
+}

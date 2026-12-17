@@ -466,3 +466,22 @@ export function cleanAlign(raw: unknown): PlanAlign | null {
   if (!(Math.abs(det) >= 1e-4 && Math.abs(det) <= 1e4)) return null;
   return { to: a.to, m: [a.m[0], a.m[1], a.m[2], a.m[3], a.m[4], a.m[5]] };
 }
+
+/**
+ * Mapowanie nazw bloków DXF na rodzaje symboli (P8 planu końcowego, klucz `b␁pid`): „ZAWOR_KUL” → zawór. Zapisane
+ * w analizie, żeby „Wstaw symbole” przy kolejnej wersji rysunku znało wybór.
+ */
+export const PLAN_BLOCK_MAP_MAX = 500;
+export function cleanBlockMap(raw: unknown): Record<string, SymbolType> | null {
+  const m = (raw as { map?: unknown } | null)?.map;
+  if (!m || typeof m !== "object" || Array.isArray(m)) return null;
+  const out: Record<string, SymbolType> = {};
+  let n = 0;
+  for (const [k, v] of Object.entries(m as Record<string, unknown>)) {
+    if (n >= PLAN_BLOCK_MAP_MAX) break;
+    if (k.length < 1 || k.length > 255 || k === "__proto__" || !SYMBOL_TYPES.includes(v as SymbolType)) continue;
+    out[k] = v as SymbolType;
+    n++;
+  }
+  return out;
+}

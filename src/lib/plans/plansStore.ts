@@ -1,6 +1,6 @@
 import { useCallback, useSyncExternalStore } from "react";
 import { yjsStore } from "@/lib/yjsStore";
-import { PLAN_PROJECTS_MAX, type AnalysisProject, type PlanAlign, PlanCalibration, PlanColor, PlanImage, PlanPrices, PlanSource } from "./model";
+import { PLAN_PROJECTS_MAX, type AnalysisProject, type PlanAlign, type SymbolType, PlanCalibration, PlanColor, PlanImage, PlanPrices, PlanSource } from "./model";
 import { createYPlans, type EntityKind, type PlanData, type PlanEntries } from "./yPlans";
 
 /** Analizy planów żyją w dokumencie Yjs notatek (`yPlans.ts`); widoki zmieniają je tylko akcjami poniżej. */
@@ -48,6 +48,7 @@ export const pinPlanSite = (pid: string, siteId: string) => yPlans.updateProject
 export const setPlanCalibration = (pid: string, cal: PlanCalibration | null) => yPlans.setCalibration(pid, cal);
 export const setPlanLayers = (pid: string, hidden: string[] | null) => yPlans.setLayers(pid, hidden);
 export const setPlanAlign = (pid: string, align: PlanAlign | null) => yPlans.setAlign(pid, align);
+export const setPlanBlocks = (pid: string, blocks: Record<string, SymbolType> | null) => yPlans.setBlocks(pid, blocks);
 export const removePlan = (pid: string) => yPlans.removeProject(pid);
 export const restorePlan = (entries: PlanEntries) => yPlans.restore(entries);
 export const savePlanEntity = yPlans.save;

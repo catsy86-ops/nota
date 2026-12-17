@@ -1,8 +1,8 @@
 import * as Y from "yjs";
 import {
-  cleanAlign, cleanCalibration, cleanColors, cleanItem, cleanLayers, cleanMark, cleanPrices, cleanProject, cleanRoute, cleanSource, cleanSymbol, cleanText, isPlanId,
+  cleanAlign, cleanBlockMap, cleanCalibration, cleanColors, cleanItem, cleanLayers, cleanMark, cleanPrices, cleanProject, cleanRoute, cleanSource, cleanSymbol, cleanText, isPlanId,
   PLAN_ITEMS_MAX, PLAN_MARKS_MAX, PLAN_PROJECTS_MAX, PLAN_ROUTES_MAX, PLAN_SYMBOLS_MAX, PLAN_TEXTS_MAX,
-  type AnalysisProject, type DetectedSymbol, type PlanColor, type PlanPrices, type PlanSource, type DetectedText, type MaterialItem, type PlanAlign, type PlanMark, type PipeRoute, type PlanCalibration,
+  type AnalysisProject, type DetectedSymbol, type PlanColor, type PlanPrices, type PlanSource, type DetectedText, type MaterialItem, type PlanAlign, type SymbolType, type PlanMark, type PipeRoute, type PlanCalibration,
 } from "./model";
 import { PLANS_MAP } from "./planRefs";
 import { mergeStored } from "@/lib/extraFields";
@@ -42,6 +42,8 @@ export interface PlanData {
   layers: string[] | null;
   /** Wyrównanie do porównania z inną wersją (`v␁pid`, P7). */
   align: PlanAlign | null;
+  /** Mapowanie bloków DXF na symbole (`b␁pid`, P8). */
+  blocks: Record<string, SymbolType> | null;
   routes: PipeRoute[];
   texts: DetectedText[];
   symbols: DetectedSymbol[];
@@ -66,8 +68,9 @@ const pricesKey = (pid: string) => ["m", pid].join(SEP);
 const sourceKey = (pid: string) => ["x", pid].join(SEP);
 const layersKey = (pid: string) => ["l", pid].join(SEP);
 const alignKey = (pid: string) => ["v", pid].join(SEP);
+const blocksKey = (pid: string) => ["b", pid].join(SEP);
 /** Klucze analizy bez trzeciej części (projekt, kalibracja, kolory, ceny, źródło). */
-const TWO_PART = new Set(["p", "c", "k", "m", "x", "l", "v"]);
+const TWO_PART = new Set(["p", "c", "k", "m", "x", "l", "v", "b"]);
 const entityKey = (kind: EntityKind, pid: string, id: string) => [kind, pid, id].join(SEP);
 
 const LIST_OF: Record<EntityKind, "routes" | "texts" | "symbols" | "items" | "marks"> = { r: "routes", t: "texts", s: "symbols", i: "items", a: "marks" };
@@ -110,6 +113,7 @@ export function createYPlans(doc: Y.Doc) {
     const sources = new Map<string, PlanSource>();
     const layerSets = new Map<string, string[]>();
     const aligns = new Map<string, PlanAlign>();
+    const blockMaps = new Map<string, Record<string, SymbolType>>();
     const entities: [EntityKind, string, string, unknown][] = [];
     for (const [k, v] of map.entries()) {
       const parts = k.split(SEP);
@@ -118,7 +122,7 @@ export function createYPlans(doc: Y.Doc) {
       if (!pid || parts.length !== (TWO_PART.has(kind) ? 2 : 3)) continue;
       if (kind === "p") {
         const p = cleanProject(v);
-        if (p && p.id === pid) byId.set(pid, { project: p, calibration: null, colors: [], prices: {}, source: null, layers: null, align: null, routes: [], texts: [], symbols: [], items: [], marks: [], lastEdit: p.updatedAt });
+        if (p && p.id === pid) byId.set(pid, { project: p, calibration: null, colors: [], prices: {}, source: null, layers: null, align: null, blocks: null, routes: [], texts: [], symbols: [], items: [], marks: [], lastEdit: p.updatedAt });
       } else if (kind === "c") {
         const c = cleanCalibration(v);
         if (c) cals.set(pid, c);
@@ -135,6 +139,9 @@ export function createYPlans(doc: Y.Doc) {
       } else if (kind === "v") {
         const a = cleanAlign(v);
         if (a) aligns.set(pid, a);
+      } else if (kind === "b") {
+        const b = cleanBlockMap(v);
+        if (b) blockMaps.set(pid, b);
       } else if ((kind === "r" || kind === "t" || kind === "s" || kind === "i" || kind === "a") && id) {
         entities.push([kind, pid, id, v]);
       }
@@ -150,6 +157,7 @@ export function createYPlans(doc: Y.Doc) {
     for (const [pid, s] of sources) { const d = byId.get(pid); if (d) d.source = s; }
     for (const [pid, l] of layerSets) { const d = byId.get(pid); if (d) d.layers = l; }
     for (const [pid, a] of aligns) { const d = byId.get(pid); if (d) d.align = a; }
+    for (const [pid, b] of blockMaps) { const d = byId.get(pid); if (d) d.blocks = b; }
     for (const [pid, c] of cals) {
       const d = byId.get(pid);
       if (d) { d.calibration = c; d.lastEdit = Math.max(d.lastEdit, c.at); }
@@ -248,6 +256,14 @@ export function createYPlans(doc: Y.Doc) {
     return true;
   }
 
+  /** Mapowanie bloków na symbole (P8); `null` usuwa. */
+  function setBlocks(pid: string, blocks: Record<string, SymbolType> | null): boolean {
+    if (!get(pid)) return false;
+    const clean = blocks ? cleanBlockMap({ map: blocks }) : null;
+    doc.transact(() => { if (clean && Object.keys(clean).length) map.set(blocksKey(pid), { map: clean }); else map.delete(blocksKey(pid)); }, PLANS_ORIGIN);
+    return true;
+  }
+
   /** Zapis encji (nowej albo zmienionej); `false` = odrzucona (limit, zły kształt, brak analizy). */
   function save<K extends EntityKind>(kind: K, pid: string, entity: EntityOf[K]): boolean {
     const d = get(pid);
@@ -302,6 +318,7 @@ export function createYPlans(doc: Y.Doc) {
         else if (kind === "x") { const s = cleanSource(v); if (s && !id) map.set(k, s); }
         else if (kind === "l") { const l = cleanLayers(v); if (l && !id) map.set(k, { hidden: l }); }
         else if (kind === "v") { const a = cleanAlign(v); if (a && !id) map.set(k, a); }
+        else if (kind === "b") { const b = cleanBlockMap(v); if (b && !id) map.set(k, { map: b }); }
         else if ((kind === "r" || kind === "t" || kind === "s" || kind === "i" || kind === "a") && isPlanId(id)) {
           const e = CLEAN[kind](v);
           if (e && e.id === id) map.set(k, e);
@@ -335,6 +352,6 @@ export function createYPlans(doc: Y.Doc) {
     subscribe: (cb: () => void) => { undoListeners.add(cb); return () => { undoListeners.delete(cb); }; },
   };
 
-  return { list, get, subscribe, history, createProject, updateProject, setCalibration, setColors, setPrices, setLayers, setAlign, save, remove, removeProject, restore, dump, mergeDump };
+  return { list, get, subscribe, history, createProject, updateProject, setCalibration, setColors, setPrices, setLayers, setAlign, setBlocks, save, remove, removeProject, restore, dump, mergeDump };
 }
 
