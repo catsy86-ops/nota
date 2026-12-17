@@ -391,7 +391,7 @@ Pełna lista i statusy: `docs-zrobione/audyt-bledow-2026-11-11.md`. **Naprawione
 ## Audyt błędów, czwarta partia (2026-11-11): W12, W13, W16, W17
 
 - **W12 seria nauki:** `stateFromDump` (`studyDump.ts`) pomija dni późniejsze niż jutro (zapas na strefy), więc telefon z błędnym zegarem nie wyprzedza „dziś” i nie zeruje serii. Test: `studyStreak.test.ts`.
-- **W13 rozmiar kopii:** `exportFullBackup` zwraca `oversize` (kopia większa niż limit wczytywania 120 MB, `isBackupOversize`); `BackupSettings` i auto-kopia pokazują ostrzeżenie (`BACKUP_OVERSIZE_NOTE`) zamiast „zapisano”.
+- **W13 rozmiar kopii:** `exportFullBackup` zwraca `oversize` (kopia większa niż limit wczytywania 200 MB, `MAX_IMPORT_FILE_SIZE`, `isBackupOversize`); `BackupSettings` i auto-kopia pokazują ostrzeżenie (`BACKUP_OVERSIZE_NOTE`) zamiast „zapisano”.
 - **W16 zlecenia:** `touch()` (`yJobs.ts`) zapisuje znacznik zmiany wyceny w osobnym kluczu `c␁budowa` zamiast przepisywać cały wpis zlecenia, więc dopisanie pozycji nie cofa statusu zmienionego na drugim telefonie; `all()` bierze większy z `changedAt` wpisu i znacznika. Ograniczenie: `setMeta` nadal zapisuje cały wpis (ostatni zapis wygrywa).
 - **W17 czasy wpisów:** `cleanEntry` odrzuca wpis z `at` poza 1970…3000, a `resolved` poza zakresem tylko pomija (wpis zostaje otwarty); wpisów z zegarem do przodu nie gubi (`timeInRange`, `journalEntry.ts`).
 
