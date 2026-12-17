@@ -9,6 +9,8 @@ import { byMealOrder, favoriteId, mealKey, proteinRangeFor, rangeAverage, DIET_K
 import { addMeal, pinMeal, removeMeal, repinMeal, restoreMeal, setDietGoals, unpinMeal, useDietGoals, useMealFavorites, useMeals } from "@/lib/diet/store";
 import { useWeights } from "@/lib/weight/store";
 import { cn } from "@/lib/utils";
+import { EntryDayPicker } from "./EntryDayPicker";
+import { entryDayPhrase } from "@/lib/entryDay";
 import { pluralPl } from "@/lib/plural";
 import { useFeatureFlags } from "@/lib/featureFlags";
 import { parseNutritionLabel } from "@/lib/diet/labelParser";
@@ -151,8 +153,8 @@ function AddMealForm({ favorites, recent, yesterdayCount, onRepeatYesterday }: {
   const [time, setTime] = useState(nowHHMM);
   const [kcal, setKcal] = useState("");
   const [protein, setProtein] = useState("");
-  /** Dzień zapisu: dziś albo wczoraj (zapomniany posiłek). */
-  const [forYesterday, setForYesterday] = useState(false);
+  /** Dzień zapisu: dziś (`undefined`), wczoraj albo inny dzień (zapomniany posiłek, B2.11). */
+  const [day, setDay] = useState<string | undefined>(undefined);
   const kcalValue = parseAmountField(kcal, DIET_KCAL_MAX);
   const proteinValue = parseAmountField(protein, DIET_PROTEIN_MAX, 1);
   const valid = text.trim().length > 0 && kcalValue !== null && proteinValue !== null;
@@ -186,11 +188,11 @@ function AddMealForm({ favorites, recent, yesterdayCount, onRepeatYesterday }: {
 
   const save = () => {
     if (!valid) return;
-    const day = forYesterday ? addDaysToKey(localDayKey(), -1) : undefined;
+    const forDay = day;
     const meal = addMeal({ text, day, time: time || undefined, kcal: kcalValue ?? undefined, protein: proteinValue ?? undefined });
     if (!meal) return;
-    if (forYesterday) toast.success("Dodano posiłek do wczoraj");
-    setForYesterday(false);
+    if (forDay) toast.success(`Dodano posiłek${entryDayPhrase(forDay)}`);
+    setDay(undefined);
     setText("");
     setKcal("");
     setProtein("");
@@ -199,12 +201,12 @@ function AddMealForm({ favorites, recent, yesterdayCount, onRepeatYesterday }: {
 
   // C4.1: ulubiony zapisuje się od razu — z godziną i dniem z formularza; „Cofnij” usuwa wpis.
   const logFavorite = (f: MealFavorite) => {
-    const day = forYesterday ? addDaysToKey(localDayKey(), -1) : undefined;
+    const forDay = day;
     const meal = addMeal({ text: f.text, day, time: time || undefined, kcal: f.kcal, protein: f.protein });
     if (!meal) { toast.error("Nie udało się dodać posiłku", { description: "Lista posiłków może być pełna. Usuń stare wpisy i spróbuj ponownie." }); return; }
-    setForYesterday(false);
+    setDay(undefined);
     setTime(nowHHMM());
-    toastWithUndo(forYesterday ? "Dodano posiłek do wczoraj" : "Dodano posiłek", () => removeMeal(meal.id), { description: meal.text });
+    toastWithUndo(`Dodano posiłek${entryDayPhrase(forDay)}`, () => removeMeal(meal.id), { description: meal.text });
   };
 
   // Pigułka ostatniego posiłku wypełnia formularz; zapis i godzina zostają w rękach użytkownika.
@@ -228,15 +230,7 @@ function AddMealForm({ favorites, recent, yesterdayCount, onRepeatYesterday }: {
         <Input aria-label="Co zjedzono" placeholder="np. Owsianka z bananem" maxLength={DIET_TEXT_MAX} value={text} onChange={(e) => setText(e.target.value)} />
         <Input type="time" aria-label="Godzina posiłku" value={time} onChange={(e) => setTime(e.target.value)} className="w-auto coarse:h-11" />
       </div>
-      <div role="group" aria-label="Dzień posiłku" className="flex gap-1.5">
-        {([false, true] as const).map((y) => (
-          <button key={String(y)} type="button" aria-pressed={forYesterday === y} onClick={() => setForYesterday(y)}
-            className={cn("pressable rounded-full border px-3 py-1 text-xs outline-hidden focus-visible:ring-2 focus-visible:ring-ring coarse:min-h-11",
-              forYesterday === y ? "border-primary bg-primary/10 font-medium" : "border-border text-muted-foreground")}>
-            {y ? "Wczoraj" : "Dziś"}
-          </button>
-        ))}
-      </div>
+      <EntryDayPicker label="Dzień posiłku" value={day} onChange={setDay} />
       {favorites.length > 0 && (
         <div role="group" aria-label="Ulubione posiłki — stuknięcie zapisuje" className="flex flex-wrap gap-1.5" data-testid="diet-favorites">
           {favorites.map((f) => (

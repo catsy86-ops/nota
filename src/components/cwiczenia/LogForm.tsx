@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
+import { EntryDayPicker } from "./EntryDayPicker";
+import { entryDayPhrase } from "@/lib/entryDay";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { localDayKey } from "@/lib/dayDone";
 import { afterLogged, afterSkipped, currentExerciseId, isFinished, sessionMinutes, startSession, type TrainingSession } from "@/lib/training/session";
-import { addDaysToKey } from "@/lib/week";
 import { cn } from "@/lib/utils";
 import { CUSTOM_HINT_MAX, CUSTOM_NAME_MAX, CUSTOM_PREFIX, EQUIPMENT_LIST, EXERCISES, exerciseById, MUSCLE_GROUP_LABELS, MUSCLE_GROUPS, type Equipment, type MuscleGroup } from "@/lib/training/catalog";
 import { bestKg, byTrainingTime, overDumbbell, planLine, TRAINING_NOTE_MAX, TRAINING_REPS_MAX, TRAINING_RIR_MAX, TRAINING_SECONDS_MAX, volumeOf, type PlanDay, type TrainingEntry, type TrainingSet } from "@/lib/training/model";
@@ -93,7 +94,9 @@ export function LogForm({ entries, plans, onSaved }: { entries: TrainingEntry[];
   /** C2.3: zapas po ostatniej serii (0–4+), niewymagany; ponowne stuknięcie czyści. */
   const [rir, setRir] = useState<number | undefined>(undefined);
   /** Dzień zapisu: dziś albo wczoraj (zapomniany trening). */
-  const [forYesterday, setForYesterday] = useState(false);
+  /** Dzień zapisu: dziś (`undefined`), wczoraj albo inny dzień (B2.11). */
+  const [day, setDay] = useState<string | undefined>(undefined);
+  const forYesterday = day !== undefined;
   const custom = useCustomExercises();
   const all = useMemo(() => [...EXERCISES, ...custom], [custom]);
   const [newOpen, setNewOpen] = useState(false);
@@ -189,9 +192,9 @@ export function LogForm({ entries, plans, onSaved }: { entries: TrainingEntry[];
     }, undefined);
     const newBest = bestKg(sets);
     // Wczoraj: bez godziny — teraźniejsza godzina nic by nie znaczyła.
-    if (!addTrainingEntry(forYesterday ? { exerciseId, sets, note, day: addDaysToKey(localDayKey(), -1) } : { exerciseId, sets, note, time: nowHHMM() })) return;
-    if (forYesterday) toast.success("Zapisano trening do wczoraj");
-    setForYesterday(false);
+    if (!addTrainingEntry(day ? { exerciseId, sets, note, day } : { exerciseId, sets, note, time: nowHHMM() })) return;
+    if (day) toast.success(`Zapisano trening${entryDayPhrase(day)}`);
+    setDay(undefined);
     setRir(undefined);
     if (newBest !== undefined && prevBest !== undefined && newBest > prevBest) {
       haptic("success");
@@ -316,15 +319,7 @@ export function LogForm({ entries, plans, onSaved }: { entries: TrainingEntry[];
           Ciężar powyżej Twoich hantli ({equipment.dumbbellMaxKg} kg) — sprawdź wpis albo zmień ustawienie sprzętu.
         </p>
       )}
-      <div role="group" aria-label="Dzień treningu" className="flex gap-1.5">
-        {([false, true] as const).map((y) => (
-          <button key={String(y)} type="button" aria-pressed={forYesterday === y} onClick={() => setForYesterday(y)}
-            className={cn("pressable rounded-full border px-3 py-1 text-xs outline-hidden focus-visible:ring-2 focus-visible:ring-ring coarse:min-h-11",
-              forYesterday === y ? "border-primary bg-primary/10 font-medium" : "border-border text-muted-foreground")}>
-            {y ? "Wczoraj" : "Dziś"}
-          </button>
-        ))}
-      </div>
+      <EntryDayPicker label="Dzień treningu" value={day} onChange={setDay} />
       <Input aria-label="Uwagi do treningu" placeholder="Uwagi (opcjonalnie)" maxLength={TRAINING_NOTE_MAX} value={note} onChange={(e) => setNote(e.target.value)} />
       {badKg && <p role="alert" className="w-full text-xs text-destructive-ink">Ciężar wpisz co pół kilo, np. 22 albo 22,5.</p>}
       <Button type="submit" size="sm" disabled={!valid} className="coarse:h-11">Zapisz serie</Button>

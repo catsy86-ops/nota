@@ -694,7 +694,8 @@ Agent `security-reviewer` (przegląd tylko do odczytu, diff 913baaf..HEAD) potwi
 
 - **Co robi:** formularze „Dodaj posiłek” i „Zapisz trening” mają przełącznik „Dziś / Wczoraj”. „Wczoraj” zapisuje wpis na wczorajszy dzień (przydatne, gdy zapomniałeś zapisać); po zapisie przełącznik wraca na „Dziś”, a dymek potwierdza dzień. Wpis treningu na wczoraj nie dostaje godziny.
 - **Gdzie:** `DietSection.tsx` (`AddMealForm`), `TrainingSection.tsx` (formularz zapisu); magazyny (`addMeal`, `addTrainingEntry`) już przyjmowały pole `day`.
-- **Ograniczenia:** tylko dziś i wczoraj, bez wyboru dowolnej daty; posiłek z wczoraj widać w podsumowaniu 7 dni, a nie na liście „Dziś”.
+- **Dowolny dzień (B2.11 planu końcowego, 2026-12-17):** trzecia pigułka „Inny dzień” z polem daty (do 60 dni wstecz, nie w przyszłość) — wspólny `EntryDayPicker.tsx` dla posiłku i treningu; komunikat „Dodano posiłek na 5.12” (`entryDayPhrase` w `src/lib/entryDay.ts`). Test: `EntryDayPicker.test.tsx`.
+- **Ograniczenia:** posiłek z innego dnia widać w podsumowaniu 7 dni (starszy — tylko w historii), a nie na liście „Dziś”.
 - **Testy:** `DietSection.test.tsx`, `TrainingSection.test.tsx`.
 
 ## Ćwiczenia — ustawienia treningu niżej i edycja odżywki (2.2, 2.6, 2026-11-12)
