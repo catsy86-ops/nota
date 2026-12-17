@@ -44,6 +44,11 @@ export interface JobMeta {
   created: number;
   /** H3.5: ostatnia zmiana treści dla klienta (zakres, marża, pozycje); brak = od założenia. */
   changedAt?: number;
+  /**
+   * B2.10 planu końcowego: kwota wpłacona przy rozliczeniu (zł, po zaliczce), gdy klient zapłacił mniej niż „do zapłaty”.
+   * Brak = zapłacone w całości. Prosta liczba — starsza wersja ją zachowuje (`extraOf`) i liczy całość jako zapłaconą.
+   */
+  paidAmount?: number;
   /** Minimalna wersja czytelnika (Z-17.3); większa niż `JOB_ENTRY_V` — zlecenie niewidoczne. */
   v?: number;
   /** Pola z nowszej wersji — przeżywają zapis (`toStored`). */
@@ -52,7 +57,7 @@ export interface JobMeta {
 
 export const JOB_ENTRY_V = 1;
 // `items` i `doc` — `cleanJobMeta` dostaje też całe zlecenie (przywracanie, kopia); to nie są nieznane pola.
-const JOB_KNOWN = ["status", "statusAt", "scope", "term", "margin", "created", "changedAt", "items", "doc"] as const;
+const JOB_KNOWN = ["status", "statusAt", "scope", "term", "margin", "created", "changedAt", "paidAmount", "items", "doc"] as const;
 const QUOTE_ITEM_KNOWN = ["id", "kind", "name", "qty", "unit", "price", "order"] as const;
 
 export interface QuoteItem {
@@ -100,6 +105,7 @@ export function cleanJobMeta(raw: unknown): JobMeta | null {
   const term = typeof j.term === "string" && TERM_RE.test(j.term) ? j.term : undefined;
   const margin = cleanMargin(j.margin);
   const changedAt = time(j.changedAt);
+  const paidAmount = typeof j.paidAmount === "number" && Number.isFinite(j.paidAmount) && j.paidAmount >= 0 && j.paidAmount <= 1e9 ? round2(j.paidAmount) : undefined;
   const extra = extraOf(j, JOB_KNOWN);
   return {
     status: j.status,
@@ -109,6 +115,7 @@ export function cleanJobMeta(raw: unknown): JobMeta | null {
     ...(margin !== undefined ? { margin } : {}),
     created,
     ...(changedAt !== undefined ? { changedAt } : {}),
+    ...(paidAmount !== undefined ? { paidAmount } : {}),
     ...keepV(j),
     ...(extra ? { extra } : {}),
   };
@@ -185,10 +192,19 @@ export function itemClientPrice(item: QuoteItem, margin: number | undefined): nu
   return round2(item.kind === "material" ? item.price * (1 + (margin ?? 0) / 100) : item.price);
 }
 
-/** „Niezapłacone”: suma wycen zleceń zrobionych, a jeszcze niezapłaconych (po odjęciu wpłaconej zaliczki). */
+/** B2.10: ile brakuje po rozliczeniu „Zapłacone” z kwotą częściową (0 — zapłacone w całości albo inny status). */
+export function paidShortfall(job: Pick<Job, "status" | "paidAmount" | "items" | "margin" | "doc">): number {
+  if (job.status !== "paid" || job.paidAmount === undefined) return 0;
+  return round2(Math.max(0, quoteSummary(job).due - job.paidAmount));
+}
+
+/**
+ * „Niezapłacone”: suma wycen zleceń zrobionych, a jeszcze niezapłaconych (po odjęciu wpłaconej zaliczki), plus brakująca
+ * reszta zleceń „Zapłacone” z kwotą częściową (B2.10).
+ */
 export function unpaidTotal(jobs: Iterable<Job>): number {
   let sum = 0;
-  for (const j of jobs) if (j.status === "done") sum += quoteSummary(j).due;
+  for (const j of jobs) sum += j.status === "done" ? quoteSummary(j).due : paidShortfall(j);
   return round2(sum);
 }
 

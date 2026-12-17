@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { PaidAmountRow } from "./PaidAmountRow";
 import { toast } from "sonner";
 import { ChevronDown, Copy, FileCheck, FileCode2, FileText, PenLine, Plus, Wrench, X } from "lucide-react";
 import { InvoiceDialog } from "./InvoiceDialog";
@@ -395,6 +396,7 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
               )}
             </div>
           )}
+          {job.status === "paid" && <PaidAmountRow siteId={site.id} job={job} />}
           {invoiceOpen && <InvoiceDialog open={invoiceOpen} onOpenChange={setInvoiceOpen} site={site} job={job} />}
 
           {/* P2.1: fucha nie ma segmentu „Pieniądze” — roboty dodatkowe są tu, a „Z robót dodatkowych” przenosi je do wyceny. */}

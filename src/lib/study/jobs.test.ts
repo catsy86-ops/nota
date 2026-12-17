@@ -160,3 +160,16 @@ describe("potwierdzenie wykonania — poprawki po przeglądzie bezpieczeństwa (
     expect(signatureImageType(jpg)).toBe("image/jpeg");
   });
 });
+
+describe("częściowa zapłata (B2.10)", () => {
+  it("„Zapłacone” z kwotą mniejszą niż do zapłaty — reszta w „Niezapłacone”; zły zapis odpada", async () => {
+    const { paidShortfall } = await import("./jobs");
+    const it100 = { id: "i1", kind: "labor" as const, name: "Robota", qty: 1, unit: "szt", price: 100, order: 0 };
+    expect(paidShortfall(job({ status: "paid", items: [it100], paidAmount: 70 }))).toBe(30);
+    expect(paidShortfall(job({ status: "paid", items: [it100] }))).toBe(0);
+    expect(paidShortfall(job({ status: "done", items: [it100], paidAmount: 10 }))).toBe(0);
+    expect(unpaidTotal([job({ status: "paid", items: [it100], paidAmount: 70 }), job({ status: "done", items: [it100] })])).toBe(130);
+    expect(cleanJobMeta({ status: "paid", statusAt: 1, created: 1, paidAmount: 70.555 })?.paidAmount).toBe(70.56);
+    expect(cleanJobMeta({ status: "paid", statusAt: 1, created: 1, paidAmount: -5 })?.paidAmount).toBeUndefined();
+  });
+});

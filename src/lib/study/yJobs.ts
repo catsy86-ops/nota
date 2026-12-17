@@ -73,7 +73,7 @@ export function createYJobs(doc: Y.Doc) {
     if (!isId(site)) return false;
     const prev = get(site);
     const base: Partial<JobMeta> = prev
-      ? { status: prev.status, statusAt: prev.statusAt, scope: prev.scope, term: prev.term, margin: prev.margin, created: prev.created, changedAt: prev.changedAt, v: prev.v, extra: prev.extra }
+      ? { status: prev.status, statusAt: prev.statusAt, scope: prev.scope, term: prev.term, margin: prev.margin, created: prev.created, changedAt: prev.changedAt, paidAmount: prev.paidAmount, v: prev.v, extra: prev.extra }
       : { status: "quote", statusAt: now, created: now };
     const next = { ...base, ...patch };
     if (patch.status && patch.status !== prev?.status && patch.statusAt === undefined) next.statusAt = now;
