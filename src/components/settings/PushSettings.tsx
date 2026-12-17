@@ -289,6 +289,25 @@ function QuietHoursRow() {
           <input type="time" value={quiet.to} aria-label="Godziny ciszy: koniec" onChange={(e) => e.target.value && set({ to: e.target.value })} className={timeCls} />
         </div>
       )}
+      {quiet && (
+        <>
+          {/* B2.12: osobne okno na noce kończące się w sobotę i niedzielę (dłuższe spanie). */}
+          <ToggleRow
+            label="Inne godziny w weekend"
+            desc="Noc z piątku na sobotę i z soboty na niedzielę."
+            checked={!!quiet.weekend}
+            onCheck={(on) => setQuietHours({ ...quiet, weekend: on ? { from: quiet.from, to: "09:00" } : undefined })}
+          />
+          {quiet.weekend && (
+            <div className="flex flex-wrap items-center gap-2 px-1 text-xs text-muted-foreground">
+              <span>w weekend od</span>
+              <input type="time" value={quiet.weekend.from} aria-label="Cisza w weekend: początek" onChange={(e) => e.target.value && set({ weekend: { ...quiet.weekend!, from: e.target.value } })} className={timeCls} />
+              <span>do</span>
+              <input type="time" value={quiet.weekend.to} aria-label="Cisza w weekend: koniec" onChange={(e) => e.target.value && set({ weekend: { ...quiet.weekend!, to: e.target.value } })} className={timeCls} />
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 }
