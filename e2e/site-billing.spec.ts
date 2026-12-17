@@ -147,6 +147,12 @@ test("miesiąc razem (H3.3): gotowy punkt ze stawką widać w podsumowaniu Grafi
   await expect(page.getByText("Zapisano", { exact: true })).toBeVisible();
 
   await page.goto("/grafik");
+  // Na telefonie „Miesiąc w liczbach” jest zwinięty (plan wyglądu, Faza 8) — najpierw rozwinięcie.
+  // Jednorazowy dymek podpowiedzi Grafiku zasłania podsumowanie — najpierw „Rozumiem”.
+  const tip = page.getByRole("button", { name: "Rozumiem" });
+  // Pojawia się z opóźnieniem; bez dymka (już widziany) — po prostu dalej.
+  await tip.click({ timeout: 5_000 }).catch(() => undefined);
+  await page.getByRole("region", { name: "Podsumowanie miesiąca" }).locator("summary").first().click();
   const line = page.getByTestId("site-month-earnings");
   await expect(line.getByTestId("site-month-total")).toHaveText("400 zł");
   await line.locator("summary").click();
