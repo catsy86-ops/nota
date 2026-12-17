@@ -8,6 +8,8 @@ import { isImageRef } from "@/lib/imageStore";
  */
 
 export const PLAN_PROJECTS_MAX = 50;
+/** Najwyższy numer wersji arkusza (P7). */
+export const PLAN_REV_MAX = 999;
 export const PLAN_ROUTES_MAX = 500;
 export const PLAN_ROUTE_POINTS_MAX = 1000;
 export const PLAN_TEXTS_MAX = 1000;
@@ -53,6 +55,12 @@ export interface AnalysisProject {
   siteId?: string;
   /** Zapas na docinki w % do metrów rur w kosztach (P1 planu rozwoju); brak = 0. */
   wastePct?: number;
+  /**
+   * Seria wersji tego samego arkusza (P7 planu końcowego): id pierwszej analizy serii i numer wersji (1, 2, …). Proste
+   * pola — starsza wersja zachowuje je przy zapisie projektu (`mergeStored`).
+   */
+  series?: string;
+  rev?: number;
   /** Oryginał — pomiary i współrzędne zawsze w jego układzie. */
   image: PlanImage;
   /** Kopia robocza (mniejsza) do wyświetlania i synchronizacji, gdy oryginał jest duży. */
@@ -244,6 +252,8 @@ export function cleanProject(raw: unknown): AnalysisProject | null {
     name: str(p.name, PLAN_NAME_MAX) || "Plan bez nazwy",
     ...(isId(p.siteId) ? { siteId: p.siteId } : {}),
     ...(num(p.wastePct) && p.wastePct >= 1 && p.wastePct <= PLAN_WASTE_MAX ? { wastePct: Math.round(p.wastePct) } : {}),
+    ...(isId(p.series) ? { series: p.series } : {}),
+    ...(int(p.rev, 1, PLAN_REV_MAX) ? { rev: p.rev } : {}),
     image,
     ...(work ? { work } : {}),
     status: oneOf(PLAN_STATUSES, p.status, "draft"),
@@ -435,4 +445,24 @@ export function cleanLayers(raw: unknown): string[] | null {
     if (typeof v === "string" && v.length > 0 && v.length <= 255) out.add(v);
   }
   return [...out];
+}
+
+/**
+ * Wyrównanie do porównania (P7, klucz `v␁pid`): macierz `[a, b, c, d, e, f]` z pikseli obrazu analizy `to` do pikseli
+ * obrazu tej analizy (x' = a·x + c·y + e, y' = b·x + d·y + f). Podobieństwo (obrót, skala, przesunięcie) z dwóch par
+ * punktów albo dopasowanie rozmiaru. Brak — tożsamość przy tym samym rozmiarze obrazu, inaczej dopasowanie szerokości.
+ */
+export interface PlanAlign {
+  to: string;
+  m: [number, number, number, number, number, number];
+}
+
+export function cleanAlign(raw: unknown): PlanAlign | null {
+  const a = raw as Partial<PlanAlign> | null;
+  if (!a || typeof a !== "object" || !isId(a.to) || !Array.isArray(a.m) || a.m.length !== 6) return null;
+  if (!a.m.every((v) => num(v) && Math.abs(v) <= 1e6)) return null;
+  const det = a.m[0] * a.m[3] - a.m[1] * a.m[2];
+  // Skala między 1/100 a 100 — inaczej to nie jest ten sam arkusz, tylko zepsute dane.
+  if (!(Math.abs(det) >= 1e-4 && Math.abs(det) <= 1e4)) return null;
+  return { to: a.to, m: [a.m[0], a.m[1], a.m[2], a.m[3], a.m[4], a.m[5]] };
 }

@@ -9,7 +9,10 @@ import { planField } from "./planUi";
 import { ResponsiveDialogContent, ResponsiveDialogFooter } from "@/components/ui/responsive-dialog";
 import { importPlanFile, planFileKind, PlanImportError, type ImportedPlan } from "@/lib/plans/imageImport";
 import { PLAN_FILE_BYTES_MAX, PLAN_NAME_MAX, PLAN_PDF_BYTES_MAX, type PlanImage, type PlanSource } from "@/lib/plans/model";
-import { canCreatePlan, createPlan, setPlanCalibration } from "@/lib/plans/plansStore";
+import { canCreatePlan, createPlan, newPlanId, savePlanEntity, setPlanCalibration, setPlanSeries } from "@/lib/plans/plansStore";
+import { apply, defaultAlign } from "@/lib/plans/compare";
+import type { PlanData } from "@/lib/plans/yPlans";
+import { Checkbox } from "@/components/ui/checkbox";
 import type { DxfImport } from "@/lib/plans/dxf/dxfImport";
 import type { PdfPick, PdfPreview } from "@/lib/plans/pdf/pdfImport";
 import type { PlanHandoff } from "@/lib/plans/planHandoff";
@@ -41,12 +44,15 @@ function release(p: Picked | null) {
  * numer: wynik spóźniony (zamknięte okno, inny plik) jest zwalniany, nie pokazywany — dlatego okno da się zamknąć także
  * w trakcie wczytywania.
  */
-export function NewAnalysisDialog({ open, onOpenChange, onCreated, handoff }: {
+export function NewAnalysisDialog({ open, onOpenChange, onCreated, handoff, versionOf, nextRev }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   onCreated: (pid: string) => void;
   /** Plik ze skrzynki albo karty budowy („Do Planów”) — wczytuje się od razu; `siteId` przypisuje analizę do budowy. */
   handoff?: PlanHandoff | null;
+  /** „Nowa wersja planu” (P7): poprzednia wersja (seria, budowa, nazwa, znaczniki) i numer nowej wersji. */
+  versionOf?: PlanData | null;
+  nextRev?: number;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -55,7 +61,9 @@ export function NewAnalysisDialog({ open, onOpenChange, onCreated, handoff }: {
   const [over, setOver] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const gen = useRef(0);
-  const siteId = handoff?.siteId;
+  const siteId = handoff?.siteId ?? versionOf?.project.siteId;
+  const copyable = versionOf?.marks.filter((m) => m.type !== "measure").length ?? 0;
+  const [copyMarks, setCopyMarks] = useState(true);
   /** Przerywa trwający import PDF przy zamknięciu okna (render, zapis rastra i PDF). */
   const importing = useRef<AbortController | null>(null);
 
@@ -116,7 +124,7 @@ export function NewAnalysisDialog({ open, onOpenChange, onCreated, handoff }: {
       } else {
         throw new PlanImportError(kind === "dwg" ? "dwg" : "dxf-binary");
       }
-      setName((n) => n || file.name.replace(/\.[a-z0-9]{2,5}$/i, "").slice(0, PLAN_NAME_MAX));
+      setName((n) => n || versionOf?.project.name || file.name.replace(/\.[a-z0-9]{2,5}$/i, "").slice(0, PLAN_NAME_MAX));
     } catch (e) {
       if (gen.current === my) setError(errorText(e));
     } finally {
@@ -171,8 +179,22 @@ export function NewAnalysisDialog({ open, onOpenChange, onCreated, handoff }: {
       }
       setBusy(false);
     }
-    const project = createPlan(name.trim() || "Plan bez nazwy", plan.image, plan.work, { source: plan.source, siteId });
+    const series = versionOf ? versionOf.project.series ?? versionOf.project.id : undefined;
+    const rev = versionOf ? nextRev ?? (versionOf.project.rev ?? 1) + 1 : undefined;
+    const project = createPlan(name.trim() || "Plan bez nazwy", plan.image, plan.work, { source: plan.source, siteId, series, rev });
     if (!project) { limit(); return; }
+    if (versionOf && series) {
+      if (!versionOf.project.series) setPlanSeries(versionOf.project.id, series, 1);
+      // Znaczniki i pinezki przechodzą do nowej wersji (bez pomiarów — te zależą od rysunku); przeliczone na jej obraz.
+      if (copyMarks) {
+        const m = defaultAlign(plan.image, versionOf.project.image);
+        for (const mk of versionOf.marks) {
+          if (mk.type === "measure") continue;
+          const pts = mk.pts.map((_, i) => (i % 2 === 0 ? apply(m, mk.pts[i], mk.pts[i + 1])[0] : apply(m, mk.pts[i - 1], mk.pts[i])[1]));
+          savePlanEntity("a", project.id, { ...mk, id: newPlanId("mark"), pts });
+        }
+      }
+    }
     // DXF z jednostkami: skala gotowa od razu (zwykła kalibracja — można ją zmienić).
     if (picked.kind === "dxf" && picked.plan.calibration) setPlanCalibration(project.id, { ...picked.plan.calibration, at: Date.now() });
     onOpenChange(false);
@@ -183,7 +205,7 @@ export function NewAnalysisDialog({ open, onOpenChange, onCreated, handoff }: {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="gap-0 p-0 sm:max-w-lg" data-testid="plan-new">
         <div className="space-y-1 border-b border-border px-5 pb-4 pt-5 pr-12">
-          <DialogTitle className="font-display text-lg">Nowa analiza planu</DialogTitle>
+          <DialogTitle className="font-display text-lg">{versionOf ? `Nowa wersja: ${versionOf.project.name}` : "Nowa analiza planu"}</DialogTitle>
           <DialogDescription className="ui-hint">
             PDF z DWG FastView (do {mb(PLAN_PDF_BYTES_MAX)}), DXF albo zrzut ekranu (PNG, JPG, WebP, do {mb(PLAN_FILE_BYTES_MAX)}). Plik zostaje na urządzeniu — nic nie jest wysyłane do zewnętrznych usług.
           </DialogDescription>
@@ -227,6 +249,12 @@ export function NewAnalysisDialog({ open, onOpenChange, onCreated, handoff }: {
                 </select>
               )}
             </Field>
+          )}
+          {versionOf && copyable > 0 && (
+            <label className="flex items-center gap-2 text-sm">
+              <Checkbox checked={copyMarks} onCheckedChange={(v) => setCopyMarks(v === true)} />
+              Skopiuj znaczniki i pinezki ({copyable})
+            </label>
           )}
           {error && <p role="alert" className="text-sm text-destructive-ink">{error}</p>}
           <Field label="Nazwa analizy">

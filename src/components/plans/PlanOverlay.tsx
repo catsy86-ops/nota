@@ -79,10 +79,12 @@ interface Props {
   showMarks?: boolean;
   selectedMarkId?: string | null;
   markDraft?: { type: PlanMark["type"]; pts: readonly number[] } | null;
+  /** Różnica wektorowa wersji (P7): dodane (zielone) i usunięte (czerwone) odcinki w pikselach obrazu. */
+  diff?: { added: Float32Array; removed: Float32Array } | null;
 }
 
 /** Nakładka SVG w układzie oryginału: trasy, szkic, kalibracja, uchwyty zaznaczonej trasy. */
-export const PlanOverlay = memo(function PlanOverlay({ scale, routes, mpp, selectedId, draft, hover, draftSystem, calibration, calDraft, showHandles, texts, proposals, focusId, routeProposals, proposalColor, symbols, selectedSymbolId, fittings, highlightIds, hits, hitId, marks, measureDraft, aim, showMarks = true, selectedMarkId, markDraft }: Props) {
+export const PlanOverlay = memo(function PlanOverlay({ scale, routes, mpp, selectedId, draft, hover, draftSystem, calibration, calDraft, showHandles, texts, proposals, focusId, routeProposals, proposalColor, symbols, selectedSymbolId, fittings, highlightIds, hits, hitId, marks, measureDraft, aim, showMarks = true, selectedMarkId, markDraft, diff }: Props) {
   const k = 1 / scale;
   const selected = routes.find((r) => r.id === selectedId) ?? null;
   const draftColor = SYSTEM_META[draftSystem].color;
@@ -90,6 +92,12 @@ export const PlanOverlay = memo(function PlanOverlay({ scale, routes, mpp, selec
 
   return (
     <g data-testid="plan-overlay">
+      {diff && (
+        <g pointerEvents="none" data-testid="plan-diff" data-added={diff.added.length / 4} data-removed={diff.removed.length / 4}>
+          <path d={segPath(diff.removed)} stroke="var(--destructive)" strokeWidth={2.5 * k} strokeLinecap="round" fill="none" />
+          <path d={segPath(diff.added)} stroke="var(--success)" strokeWidth={2.5 * k} strokeLinecap="round" fill="none" />
+        </g>
+      )}
       <g pointerEvents="none" data-testid="plan-text-boxes">
         {[...texts.map((t) => ({ id: t.id, box: t.box, dashed: false })), ...proposals.map((p) => ({ id: p.id, box: p.box, dashed: true }))].map((t) => (
           <rect key={t.id} x={t.box[0] - 2 * k} y={t.box[1] - 2 * k} width={t.box[2] + 4 * k} height={t.box[3] + 4 * k} rx={2 * k}
@@ -205,6 +213,13 @@ export const PlanOverlay = memo(function PlanOverlay({ scale, routes, mpp, selec
     </g>
   );
 });
+
+/** Ścieżka SVG z odcinków `[x1, y1, x2, y2, …]` — najwyżej 20 000 odcinków (różnica gęstego rysunku). */
+function segPath(s: Float32Array): string {
+  const parts: string[] = [];
+  for (let i = 0; i < Math.min(s.length, 80_000); i += 4) parts.push(`M${s[i]} ${s[i + 1]}L${s[i + 2]} ${s[i + 3]}`);
+  return parts.join("");
+}
 
 /** Kolor pomiarów — akcent motywu (nie hex, `designTokens.test.ts`). */
 const MEASURE = "var(--primary)";

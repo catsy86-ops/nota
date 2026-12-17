@@ -8,7 +8,7 @@ import { PlanBackground } from "./PlanBackground";
 import { metersPerPixel, pickRoute, pickVertex } from "@/lib/plans/geometry";
 import { PLAN_NAME_MAX, type PlanPoint } from "@/lib/plans/model";
 import type { Viewport } from "@/lib/plans/viewport";
-import { clearPlansUndo, redoPlans, renamePlan, savePlanEntity, setPlanCalibration, setPlanLayers, stopPlansCapture, undoPlans, usePlansUndo } from "@/lib/plans/plansStore";
+import { clearPlansUndo, redoPlans, renamePlan, savePlanEntity, setPlanAlign, setPlanCalibration, setPlanLayers, usePlan, usePlans, stopPlansCapture, undoPlans, usePlansUndo } from "@/lib/plans/plansStore";
 import { scaleCalibration } from "@/lib/plans/scale";
 import { searchPlan, type PlanHit } from "@/lib/plans/search";
 import { usePlanText } from "./usePlanText";
@@ -43,6 +43,10 @@ import { useMarkTool } from "./tools/useMarkTool";
 import { MarkEditSection, MarkSection } from "./MarksPanel";
 import { LayersSection } from "./LayersPanel";
 import { useDxfLayers } from "./useDxfLayers";
+import { CompareLayer, type CompareMode } from "./CompareLayer";
+import { CompareSection } from "./ComparePanel";
+import { compose, defaultAlign, segmentDiff, similarity, transformSegments, type Mat } from "@/lib/plans/compare";
+import { fitWithin } from "@/lib/imagePrepare";
 import { pickMark } from "@/lib/plans/marks";
 import { MARK_PARAM } from "@/lib/plans/pinIndex";
 import { useSiteDirectory, useStudySlice } from "@/lib/study/studyProjection";
@@ -76,7 +80,14 @@ const HIT_SYMBOL_PX = 16;
  * przebieg), „Trasa” (stuknięcia dodają punkty, „Zakończ” zapisuje) i „Skala” (dwa punkty + znana długość).
  * Przesuwanie i przybliżanie działa w każdym trybie — krótkie stuknięcie to akcja, ruch to przesunięcie.
  */
-export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => void }) {
+export function PlanEditor({ plan, onBack, onOpenPlan, onNewVersion }: {
+  plan: PlanData;
+  onBack: () => void;
+  /** Otwarcie innej analizy (wersja z listy, P7). */
+  onOpenPlan?: (pid: string) => void;
+  /** „Nowa wersja planu” (P7) — okno importu w widoku Planów. */
+  onNewVersion?: () => void;
+}) {
   const { project, routes, calibration } = plan;
   const pid = project.id;
   const canvas = useRef<PlanCanvasHandle>(null);
@@ -120,6 +131,70 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
   // Tekst rysunku PDF (P3): szukanie i skala „1:50” z opisu arkusza.
   const planText = usePlanText(plan.source, project.image.w, plan.layers);
   const dxfLayers = useDxfLayers(plan.source?.kind === "dxf" ? plan.source : null);
+
+  // Wersje i porównanie (P7): druga wersja nad podkładem, wyrównanie (`v␁pid`) i różnica.
+  const plans = usePlans();
+  const [otherId, setOtherId] = useState<string | null>(null);
+  const [compareMode, setCompareMode] = useState<CompareMode>("curtain");
+  const [curtain, setCurtain] = useState(0.5);
+  const [aligning, setAligning] = useState<PlanPoint[] | null>(null);
+  const otherPlan = usePlan(otherId);
+  const other = otherPlan && otherPlan.project.id !== pid ? otherPlan : null;
+  const otherBase = usePlanBitmap(other ? (other.project.work ?? other.project.image) : undefined);
+  const otherText = usePlanText(other?.source ?? null, other?.project.image.w ?? 0, other?.layers ?? null);
+  const compareM: Mat = useMemo(
+    () => (other ? (plan.align?.to === other.project.id ? plan.align.m : defaultAlign(project.image, other.project.image)) : [1, 0, 0, 1, 0, 0]),
+    [other, plan.align, project.image],
+  );
+  const shownMode: CompareMode = aligning ? "overlay" : compareMode;
+  const vectorDiff = useMemo(() => {
+    if (!other || shownMode !== "diff" || planText.state !== "ready" || otherText.state !== "ready" || !planText.segments.length || !otherText.segments.length) return null;
+    return segmentDiff(planText.segments, transformSegments(otherText.segments, compareM), Math.max(1, project.image.w / 2000));
+  }, [other, shownMode, planText, otherText, compareM, project.image.w]);
+  const [rasterDiff, setRasterDiff] = useState<{ key: string; bmp: ImageBitmap } | null>(null);
+  const rasterKey = other && shownMode === "diff" && !vectorDiff && base instanceof ImageBitmap && otherBase instanceof ImageBitmap ? `${other.project.id}|${compareM.join(",")}` : "";
+  useEffect(() => {
+    if (!rasterKey || !(base instanceof ImageBitmap) || !(otherBase instanceof ImageBitmap) || !other) return;
+    let live = true;
+    void (async () => {
+      const { width, height } = fitWithin(project.image.w, project.image.h, 2048);
+      const draw = (fn: (ctx: CanvasRenderingContext2D) => void) => {
+        const c = document.createElement("canvas");
+        c.width = width; c.height = height;
+        const ctx = c.getContext("2d", { willReadFrequently: true })!;
+        ctx.fillStyle = "white"; ctx.fillRect(0, 0, width, height);
+        fn(ctx);
+        const data = ctx.getImageData(0, 0, width, height).data;
+        c.width = c.height = 0;
+        return data;
+      };
+      const s = width / project.image.w;
+      const cur = draw((ctx) => ctx.drawImage(base, 0, 0, width, height));
+      const oth = draw((ctx) => {
+        ctx.setTransform(s, 0, 0, s, 0, 0);
+        ctx.transform(...compareM);
+        const r = other.project.image.w / otherBase.width;
+        ctx.drawImage(otherBase, 0, 0, otherBase.width * r, otherBase.height * r);
+      });
+      const { diffInWorker } = await import("@/workers/planDetect");
+      const out = await diffInWorker(cur, oth);
+      const bmp = await createImageBitmap(new ImageData(new Uint8ClampedArray(out), width, height));
+      if (live) setRasterDiff((prev) => { prev?.bmp.close(); return { key: rasterKey, bmp }; }); else bmp.close();
+    })().catch(() => undefined);
+    return () => { live = false; };
+  }, [rasterKey, base, otherBase, other, compareM, project.image.w, project.image.h]);
+  const diffInfo = !other || shownMode !== "diff" ? null
+    : vectorDiff ? `Linie: dodane ${vectorDiff.added.length / 4}, usunięte ${vectorDiff.removed.length / 4}, bez zmian ${vectorDiff.same}`
+      : "Różnica obrazów: zielone — tylko w bieżącej wersji, czerwone — tylko w drugiej";
+  const alignTap = (p: PlanPoint) => {
+    const pts = [...(aligning ?? []), p];
+    if (pts.length < 4 || !other) { setAligning(pts); return; }
+    // Punkty 0 i 2 — na bieżącej wersji, 1 i 3 — te same miejsca na drugiej (w obecnym wyrównaniu).
+    const s = similarity(pts[1], pts[3], pts[0], pts[2]);
+    if (s) { stopPlansCapture(); setPlanAlign(pid, { to: other.project.id, m: compose(s, compareM) }); }
+    else toast.error("Wybierz dwa różne punkty");
+    setAligning(null);
+  };
   const [query, setQuery] = useState("");
   const [hitId, setHitId] = useState<string | null>(null);
   const pdfItems = planText.state === "ready" ? planText.items : NO_TEXT;
@@ -257,6 +332,7 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
   const deleteRoute = (id: string) => removeWithUndo("r", pid, id, "Usunięto trasę");
 
   const onTap = (p: PlanPoint) => {
+    if (aligning) { alignTap(p); return; }
     if (detect.picking) { detect.pickAt(p); return; }
     if (mode === "route") { route.addPoint(p); return; }
     if (mode === "calibrate") { cal.tap(p); return; }
@@ -459,7 +535,13 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
             ref={canvas}
             status={status}
             background={(view, size) => base instanceof ImageBitmap && (
-              <PlanBackground base={base} width={project.image.w} height={project.image.h} view={view} size={size} invert={invert} detail={detail} />
+              <>
+                <PlanBackground base={base} width={project.image.w} height={project.image.h} view={view} size={size} invert={invert} detail={detail} />
+                {other && (
+                  <CompareLayer mode={shownMode} other={otherBase instanceof ImageBitmap ? otherBase : null} otherImageW={other.project.image.w} m={compareM}
+                    diff={rasterDiff?.key === rasterKey ? rasterDiff.bmp : null} imageW={project.image.w} imageH={project.image.h} view={view} size={size} pos={curtain} invert={invert} />
+                )}
+              </>
             )}
             doubleTapZoom={mode === "select" && !detect.picking}
             width={project.image.w}
@@ -484,6 +566,7 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
                 symbols={shownSymbols} selectedSymbolId={selectedSymbolId} fittings={sym.fittings} highlightIds={highlight?.ids ?? null}
                 hits={query.trim() ? hits : undefined} hitId={hitId}
                 marks={plan.marks} measureDraft={mode === "measure" ? { shape: measure.shape, pts: measure.pts } : null} aim={mode === "measure" ? measure.aim : null}
+                diff={vectorDiff}
                 showMarks={showMarks} selectedMarkId={selectedMarkId} markDraft={mode === "mark" ? { type: markTool.kind, pts: markTool.pending } : null}
               />
             )}
@@ -522,6 +605,12 @@ export function PlanEditor({ plan, onBack }: { plan: PlanData; onBack: () => voi
             <ScaleSection mode={mode} calibration={calibration} calDraft={cal.points} mpp={mpp}
               onStart={() => switchMode("calibrate")} onSave={cal.save} onCancel={() => switchMode("select")} onClear={cal.clear}
               drawingScale={drawingCal && !drawingUsed ? drawingScale : null} onUseDrawingScale={useDrawingScale} />
+          )}
+          {mode === "select" && (
+            <CompareSection plan={plan} plans={plans} onOpen={(id) => onOpenPlan?.(id)} onNewVersion={() => onNewVersion?.()}
+              otherId={other ? other.project.id : null} onOther={(id) => { setOtherId(id); setAligning(null); }} mode={compareMode} onMode={setCompareMode}
+              pos={curtain} onPos={setCurtain} aligning={aligning ? aligning.length : null} onAlign={(on) => setAligning(on ? [] : null)}
+              onResetAlign={() => { stopPlansCapture(); setPlanAlign(pid, null); }} diffInfo={diffInfo} />
           )}
           {mode === "select" && dxfLayers && dxfLayers.length > 0 && (
             <LayersSection layers={dxfLayers} hidden={plan.layers} onHidden={(names) => { stopPlansCapture(); setPlanLayers(pid, names); }} />

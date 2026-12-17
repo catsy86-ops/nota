@@ -125,3 +125,46 @@ async function clickImage(page: Page, x: number, y: number) {
   const [s, tx, ty] = await Promise.all(["data-scale", "data-tx", "data-ty"].map(async (a) => Number(await canvas.getAttribute(a))));
   await page.mouse.click(box.x + tx + x * s, box.y + ty + y * s);
 }
+
+/** Arkusz A3 z ramką i rurą; wersja 2 ma dodatkową linię (nowy pion). */
+function versionPdf(extraLine: boolean): Buffer {
+  const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a3" });
+  doc.setLineWidth(2);
+  doc.rect(40, 40, 1110, 760);
+  doc.setDrawColor(21, 101, 192);
+  doc.line(100, 200, 900, 200);
+  if (extraLine) doc.line(600, 200, 600, 600);
+  return Buffer.from(doc.output("arraybuffer"));
+}
+
+test("Plany (P7): nowa wersja planu, lista wersji, porównanie — kurtyna, nakładka i różnica linii", async ({ page }) => {
+  test.setTimeout(120_000);
+  const dialog = await openNew(page);
+  await dialog.getByTestId("plan-file").setInputFiles({ name: "Parter.pdf", mimeType: "application/pdf", buffer: versionPdf(false) });
+  await expect(dialog.getByAltText("Podgląd planu")).toBeVisible({ timeout: 30_000 });
+  await dialog.getByRole("button", { name: "Utwórz analizę" }).click();
+  const editor = page.getByTestId("plan-editor");
+  await expect(page.getByTestId("plan-background")).toHaveAttribute("data-ready", "true");
+
+  const versions = editor.getByTestId("plan-versions");
+  await versions.getByRole("button", { name: "Nowa wersja planu" }).click();
+  const next = page.getByTestId("plan-new");
+  await expect(next.getByRole("heading", { name: "Nowa wersja: Parter" })).toBeVisible();
+  await next.getByTestId("plan-file").setInputFiles({ name: "Parter rev B.pdf", mimeType: "application/pdf", buffer: versionPdf(true) });
+  await expect(next.getByAltText("Podgląd planu")).toBeVisible({ timeout: 30_000 });
+  await expect(next.getByLabel("Nazwa analizy")).toHaveValue("Parter");
+  await next.getByRole("button", { name: "Utwórz analizę" }).click();
+  await expect(page.getByTestId("plan-background")).toHaveAttribute("data-ready", "true");
+
+  // Wersje 1 i 2 w jednej serii.
+  await expect(versions.getByTestId("plan-version-list").getByRole("button")).toHaveText(["v1 · Parter", "v2 · Parter (otwarta)"]);
+  await versions.getByLabel("Porównaj z…").selectOption({ label: "v1 · Parter" });
+  await expect(page.getByTestId("plan-compare")).toHaveAttribute("data-mode", "curtain");
+  await versions.getByRole("radio", { name: "Nakładka", exact: true }).click();
+  await expect(page.getByTestId("plan-compare")).toHaveAttribute("data-mode", "overlay");
+  // Różnica z wektora: jedna linia dodana w v2, nic nie ubyło.
+  await versions.getByRole("radio", { name: "Różnica", exact: true }).click();
+  await expect(editor.getByTestId("plan-diff")).toHaveAttribute("data-added", "1", { timeout: 20_000 });
+  await expect(editor.getByTestId("plan-diff")).toHaveAttribute("data-removed", "0");
+  await expect(versions.getByTestId("plan-compare-diff")).toContainText("dodane 1, usunięte 0");
+});

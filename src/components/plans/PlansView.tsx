@@ -7,6 +7,7 @@ import { PlanEditor } from "./PlanEditor";
 import { PlansList } from "./PlansList";
 import { PLAN_PARAM } from "@/lib/plans/planParam";
 import { onPlanHandoff, takePlanHandoff, type PlanHandoff } from "@/lib/plans/planHandoff";
+import type { PlanData } from "@/lib/plans/yPlans";
 
 /**
  * Zakładka „Plany” w Pracy (do 2026-11-05 osobny dział) — Analizator planów hydraulicznych
@@ -22,6 +23,8 @@ export default function PlansView() {
   const plan = usePlan(openId);
   // „Do Planów” ze skrzynki albo karty budowy: odłożony plik otwiera „Nową analizę” (także gdy widok już stoi).
   const [handoff, setHandoff] = useState<PlanHandoff | null>(null);
+  /** „Nowa wersja planu” (P7): analiza, której kolejną wersję tworzy okno importu. */
+  const [versionOf, setVersionOf] = useState<PlanData | null>(null);
   useEffect(() => {
     const check = () => { const h = takePlanHandoff(); if (h) { setHandoff(h); setCreating(true); } };
     check();
@@ -54,8 +57,9 @@ export default function PlansView() {
   return (
     <div className="w-full" data-testid="plans-view">
       {/* `key`: narzędzia (szkice, propozycje OCR i tras) należą do jednej analizy — inna analiza to świeży edytor. */}
-      {plan ? <PlanEditor key={plan.project.id} plan={plan} onBack={close} /> : <PlansList plans={plans} loaded={loaded} onOpen={open} onNew={() => setCreating(true)} />}
-      <NewAnalysisDialog open={creating} onOpenChange={(o) => { setCreating(o); if (!o) setHandoff(null); }} onCreated={open} handoff={handoff} />
+      {plan ? <PlanEditor key={plan.project.id} plan={plan} onBack={close} onOpenPlan={open} onNewVersion={() => { setVersionOf(plan); setCreating(true); }} /> : <PlansList plans={plans} loaded={loaded} onOpen={open} onNew={() => setCreating(true)} />}
+      <NewAnalysisDialog open={creating} onOpenChange={(o) => { setCreating(o); if (!o) { setHandoff(null); setVersionOf(null); } }} onCreated={open} handoff={handoff} versionOf={versionOf}
+        nextRev={versionOf ? Math.max(0, ...plans.filter((d) => (d.project.series ?? d.project.id) === (versionOf.project.series ?? versionOf.project.id)).map((d) => d.project.rev ?? 1)) + 1 : undefined} />
     </div>
   );
 }

@@ -1304,6 +1304,31 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
   - E2E `e2e/plans-dxf.spec.ts`: DXF z testu (mm, 3 warstwy, ARCH wyłączona, rura 10 m, łuk, blok ×3, „%%c25 ZW”): skala z jednostek, kafle przy dopasowanym widoku, warstwy (2 z 3 → 3 z 3 → 0 z 3), szukanie „ø25”, pomiar 10,00 m z przyciąganiem do linii. `e2e/bundle.spec.ts` (budżet precache).
 - **Commit.** `69a40d6d` (2026-12-17).
 
+## Plany — wersje i porównanie (P7 planu końcowego, 2026-12-17)
+
+- **Co robi.**
+  - „Wersje i porównanie” (tryb Zaznacz): lista wersji arkusza (v1, v2, … z otwieraniem) i „Nowa wersja planu” — okno importu dla tej samej serii, z nazwą, budową i opcją „Skopiuj znaczniki i pinezki” (bez pomiarów).
+  - „Porównaj z…” (najpierw wersje tej serii, potem inne analizy) w trzech trybach: „Kurtyna” (suwak: po lewej druga wersja), „Nakładka” (druga wersja półprzezroczysta, mieszanie „multiply”) i „Różnica”.
+  - Różnica: dla rysunków wektorowych (PDF, DXF) — linie dodane (zielone) i usunięte (czerwone) z licznikami; dla zrzutów — różnica obrazów (zielone tylko w bieżącej, czerwone tylko w drugiej).
+  - Wyrównanie: domyślnie tożsamość przy tym samym rozmiarze obrazu, inaczej dopasowanie szerokości; „Wyrównaj ręcznie” — dwa punkty na bieżącej i te same dwa na drugiej (w nakładce); „Wyrównanie domyślne” cofa ręczne.
+- **Gdzie.**
+  - `src/lib/plans/compare.ts` (`defaultAlign`, `similarity`, `compose`, `transformSegments`, `segmentDiff` — wielozbiór odcinków po zaokrąglonych końcach, `pixelDiff`), `src/workers/planDetectHandlers.ts` / `planDetect.ts` (`diff`, `diffInWorker` — w workerze propozycji tras).
+  - `src/lib/plans/model.ts` — pola projektu `series`, `rev` (`PLAN_REV_MAX`), `PlanAlign`, `cleanAlign`; `yPlans.ts` — klucz `v␁pid` (`PlanData.align`, `setAlign`), `series`/`rev` w `PROJECT_KEYS` i `updateProject`; `plansStore.ts` — `createPlan(…, { series, rev })`, `setPlanAlign`, `setPlanSeries`.
+  - `src/components/plans/CompareLayer.tsx`, `ComparePanel.tsx` (`CompareSection`), `PlanOverlay.tsx` (`diff`), `PlanEditor.tsx` (`onOpenPlan`, `onNewVersion`), `PlansView.tsx` (`versionOf`, numer następnej wersji), `NewAnalysisDialog.tsx` (`versionOf`, `nextRev`, kopiowanie znaczników).
+- **Jak działa.**
+  - Seria to id pierwszej analizy; przy drugiej wersji pierwsza dostaje `series` i `rev: 1`. Numer nowej wersji = najwyższy w serii + 1.
+  - Wyrównanie `v␁pid` = `{ to, m }`: macierz z pikseli obrazu drugiej analizy na piksele tej. Ręczne: podobieństwo z dwóch par punktów złożone z obecnym wyrównaniem.
+  - Różnica wektorowa porównuje odcinki rysunku (`usePlanText`: PDF z listy operatorów, DXF z warstw widocznych) po przekształceniu drugiej wersji; siatka zaokrąglenia ok. 1/2000 szerokości obrazu. Różnica rastrowa: oba obrazy wyrównane na płótnie do 2048 px, porównanie jasności w workerze.
+- **Ograniczenia i pułapki.**
+  - Porównanie nie zapisuje się poza wyrównaniem — po wyjściu z analizy trzeba je wybrać ponownie.
+  - Różnica wektorowa traktuje przesuniętą linię jako usuniętą i dodaną; tekst nie wchodzi do różnicy wektorowej.
+  - Ręczne wyrównanie nie obsługuje lustra (tylko obrót, skala, przesunięcie).
+  - Zgodność: `docs/dane-wersje.md` (`series`, `rev`, klucz `v␁pid`).
+- **Testy.**
+  - Vitest `src/lib/plans/compare.test.ts`: diff(A, A) pusty i symetria diff(A, B)/diff(B, A) (fast-check), odwrócona linia, podobieństwo z dwóch par, domyślne wyrównanie, różnica pikseli, `cleanAlign` (fuzz).
+  - E2E `e2e/plans-pdf.spec.ts` („Plany (P7)”): dwa PDF z jsPDF różniące się jedną linią — nowa wersja z nazwą, lista v1/v2, kurtyna, nakładka, różnica „dodane 1, usunięte 0”.
+- **Commit.** COMMIT_HASH (2026-12-17).
+
 ## Plany — przegląd bezpieczeństwa i zamknięcie działu (faza 8, 2026-11-01)
 
 - **Przegląd `security-reviewer`.** Bez ustaleń krytycznych i bez XSS (teksty z OCR i od innych urządzeń idą do SVG/Reacta jako tekst; `<image href>` tylko z `blob:` magazynu). Obraz planu nie wychodzi poza własny adres. Poprawione:

@@ -1,4 +1,5 @@
 import { detectLines, type DetectedPolyline, type DetectOptions } from "@/lib/plans/detect/lines";
+import { pixelDiff } from "@/lib/plans/compare";
 import { createRpcClient, workerTransport, type RpcClient } from "@/workers/rpc";
 import type { PlanDetectHandlers } from "@/workers/planDetectHandlers";
 
@@ -22,6 +23,16 @@ const MAIN_THREAD_PIXELS_MAX = 1_000_000;
 export function cancelDetect(): void {
   client?.dispose();
   client = null;
+}
+
+/** Różnica pikseli wersji planu (P7) w Workerze; bez Workerów — w wątku. */
+export async function diffInWorker(current: Uint8ClampedArray, other: Uint8ClampedArray): Promise<Uint8ClampedArray> {
+  if (typeof Worker === "undefined") return pixelDiff(current, other);
+  try {
+    return await getClient().call("diff", current, other);
+  } catch {
+    return pixelDiff(current, other);
+  }
 }
 
 /** Propozycje tras w Workerze; bez Workerów (jsdom) albo gdy się nie uruchomi — w wątku, ale tylko mały obraz. */

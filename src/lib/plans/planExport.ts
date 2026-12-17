@@ -18,9 +18,12 @@ export interface PlanExportInput {
 
 const VAR_RE = /var\((--[a-z0-9-]+)\)/gi;
 
+/** Tylko w atrybutach koloru — tekst znacznika (np. od innego urządzenia) z „var(--x)” zostaje dosłowny. */
+const COLOR_ATTR_RE = /(?<=<[^>]*\s)(fill|stroke|style|stop-color)="([^"]*)"/g;
+
 function resolveVars(svg: string): string {
   const css = getComputedStyle(document.documentElement);
-  return svg.replace(VAR_RE, (all, name: string) => css.getPropertyValue(name).trim() || all);
+  return svg.replace(COLOR_ATTR_RE, (_, attr: string, value: string) => `${attr}="${value.replace(VAR_RE, (all, name: string) => css.getPropertyValue(name).trim() || all)}"`);
 }
 
 async function overlayImage(overlay: SVGGElement, w: number, h: number, imageW: number, imageH: number): Promise<HTMLImageElement | null> {
