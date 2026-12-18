@@ -24,7 +24,8 @@ interface WeekTemplateDialogProps {
   weekSteps: (string | null)[] | null;
   /** Dokąd nałożyć szablon: pierwszy dzień zakresu i liczba dni (tydzień albo cały miesiąc). */
   target: { label: string; startKey: string; length: number };
-  onApply: (steps: (string | null)[], startKey: string, length: number, anchorKey: string, skipProtected: boolean) => void;
+  /** `what` — co nałożono, do dymku: „szablon „Standard”” (1.16). */
+  onApply: (steps: (string | null)[], startKey: string, length: number, anchorKey: string, skipProtected: boolean, what: string) => void;
 }
 
 /**
@@ -44,8 +45,8 @@ export function WeekTemplateDialog({ open, onOpenChange, types, templates, weekS
     setName("");
   }
 
-  function apply(steps: (string | null)[]) {
-    onApply(steps, target.startKey, target.length, weekTemplateAnchor(target.startKey), true);
+  function apply(p: ShiftPattern) {
+    onApply(p.steps, target.startKey, target.length, weekTemplateAnchor(target.startKey), true, `szablon „${p.name}”`);
     onOpenChange(false);
   }
 
@@ -65,7 +66,7 @@ export function WeekTemplateDialog({ open, onOpenChange, types, templates, weekS
                 const overlap = patternOverlapInStore(p.steps, target.startKey, target.length, weekTemplateAnchor(target.startKey));
                 return (
                   <li key={p.id} className="flex items-center gap-1">
-                    <button type="button" onClick={() => apply(p.steps)} aria-label={`Nałóż szablon ${p.name} na ${target.label}`}
+                    <button type="button" onClick={() => apply(p)} aria-label={`Nałóż szablon ${p.name} na ${target.label}`}
                       className={cn(cardVariant("interactive"), "flex-1 min-w-0 text-left px-3 py-2")}>
                       <span className="block font-medium truncate">{p.name}</span>
                       <span className="mt-1 flex gap-1" aria-hidden>

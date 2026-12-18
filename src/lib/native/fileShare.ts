@@ -24,30 +24,41 @@ export function safeFileName(name: string): string {
   return clean || "plik";
 }
 
-export async function blobToBase64(blob: Blob): Promise<string> {
-  // `FileReader`, nie `blob.arrayBuffer()`: starsze WebView (i jsdom) go nie mają.
-  const buf = await new Promise<ArrayBuffer>((resolve, reject) => {
+/**
+ * Base64 przez `readAsDataURL` (część po przecinku): kodowanie robi przeglądarka w jednym przejściu, do JS trafia
+ * tylko wynik — bez bufora bajtów i napisu binarnego po drodze. `FileReader`, bo starsze WebView nie mają `blob.arrayBuffer()`.
+ */
+export function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
     const r = new FileReader();
-    r.onload = () => resolve(r.result as ArrayBuffer);
+    r.onload = () => {
+      const url = r.result as string;
+      resolve(url.slice(url.indexOf(",") + 1));
+    };
     r.onerror = () => reject(r.error);
-    r.readAsArrayBuffer(blob);
+    r.readAsDataURL(blob);
   });
-  const bytes = new Uint8Array(buf);
-  let bin = "";
-  const STEP = 0x8000;
-  for (let i = 0; i < bytes.length; i += STEP) bin += String.fromCharCode(...bytes.subarray(i, i + STEP));
-  return btoa(bin);
 }
 
-/** Zapis do pamięci podręcznej; zwraca adres `file://` dla wtyczki udostępniania. */
+/**
+ * Porcja zapisu w bajtach (1.14). Wielokrotność 3 — base64 każdej porcji jest pełny, bez `=` w środku pliku.
+ * Wtyczka dostaje ~4 MB tekstu na wywołanie zamiast całej kopii naraz (100 MB ≈ 133 MB base64 w pamięci WebView).
+ */
+export const WRITE_CHUNK_BYTES = 3 * 1024 * 1024;
+
+/** Zapis do pamięci podręcznej porcjami (`writeFile`, potem `appendFile`); zwraca adres `file://` dla wtyczki udostępniania. */
 async function writeCacheFile(dir: string, blob: Blob, name: string, index: number): Promise<string> {
+  // Podkatalog na plik: dwie rzeczy o tej samej nazwie w jednym udostępnieniu się nie nadpisują.
+  const path = `${dir}/${index}/${safeFileName(name)}`;
   const { uri } = await Filesystem.writeFile({
-    // Podkatalog na plik: dwie rzeczy o tej samej nazwie w jednym udostępnieniu się nie nadpisują.
-    path: `${dir}/${index}/${safeFileName(name)}`,
-    data: await blobToBase64(blob),
+    path,
+    data: await blobToBase64(blob.slice(0, WRITE_CHUNK_BYTES)),
     directory: Directory.Cache,
     recursive: true,
   });
+  for (let at = WRITE_CHUNK_BYTES; at < blob.size; at += WRITE_CHUNK_BYTES) {
+    await Filesystem.appendFile({ path, data: await blobToBase64(blob.slice(at, at + WRITE_CHUNK_BYTES)), directory: Directory.Cache });
+  }
   return uri;
 }
 
@@ -74,7 +85,9 @@ async function nativeShare(data: ShareData): Promise<void> {
   const files = data.files ?? [];
   const dir = `${OUT_DIR}/${Date.now()}-${++shareSeq}`;
   try {
-    const uris = await Promise.all(files.map((f, i) => writeCacheFile(dir, f, f.name, i)));
+    // Po kolei, nie `Promise.all`: w pamięci naraz jest porcja jednego pliku, nie po porcji każdego.
+    const uris: string[] = [];
+    for (const [i, f] of files.entries()) uris.push(await writeCacheFile(dir, f, f.name, i));
     await Share.share({
       title: data.title,
       text: data.text,

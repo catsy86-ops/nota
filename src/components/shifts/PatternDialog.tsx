@@ -24,7 +24,8 @@ interface PatternDialogProps {
   /** Domyślny pierwszy dzień — początek oglądanego miesiąca. */
   defaultStart: string;
   /** `anchorKey` — dzień pierwszego kroku cyklu; faza każdego dnia liczy się od niego. `skipProtected` — zostawić urlop, L4 i notatki. */
-  onApply: (steps: (string | null)[], startKey: string, length: number, anchorKey: string, skipProtected: boolean) => void;
+  /** `what` — co nałożono, do dymku (1.16): tu zawsze „cykl”. */
+  onApply: (steps: (string | null)[], startKey: string, length: number, anchorKey: string, skipProtected: boolean, what: string) => void;
   /** Ile istniejących wpisów nałożenie by zmieniło (przed zatwierdzeniem). */
   overlapOf: (steps: (string | null)[], startKey: string, length: number, anchorKey: string) => Partial<Record<PatternOverlapKind, number>>;
 }
@@ -96,7 +97,7 @@ function PatternForm({ onOpenChange, types, patterns, defaultStart, onApply, ove
   function apply() {
     if (!valid) return;
     const meta = { anchor, appliedUntil: addDaysKey(start, length - 1) };
-    onApply(steps, start, length, anchor, skipProtected);
+    onApply(steps, start, length, anchor, skipProtected, "cykl");
     if (name.trim()) savePattern({ id: newShiftId("c"), name: name.trim(), steps, ...meta });
     else if (selected) savePattern({ ...selected, steps, ...meta });
     haptic("success");
@@ -112,7 +113,7 @@ function PatternForm({ onOpenChange, types, patterns, defaultStart, onApply, ove
     const from = extendKey;
     const len = daysUntilMonthEnd(from, RANGES[range].months);
     const kotwica = selected.anchor ?? selected.appliedUntil;
-    onApply(selected.steps, from, len, kotwica, skipProtected);
+    onApply(selected.steps, from, len, kotwica, skipProtected, "cykl");
     savePattern({ ...selected, anchor: kotwica, appliedUntil: addDaysKey(from, len - 1) });
     haptic("success");
     onOpenChange(false);

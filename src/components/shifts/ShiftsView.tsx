@@ -18,7 +18,7 @@ import { DEFAULT_SHIFT_TYPES, nightRateFor, activeScheduleId, addDefaultShiftTyp
 import { download } from "@/lib/downloadBlob";
 import { IS_TOUCH, TAP, modShortcut } from "@/lib/platform";
 import { createPersistedStore } from "@/lib/persistedStore";
-import { pluralPl } from "@/lib/plural";
+import { dniPl, pluralPl } from "@/lib/plural";
 import { toastWithUndo } from "@/lib/undoToast";
 import { NowCard } from "./NowCard";
 import { subscribeShiftAction, takeShiftAction } from "@/lib/shifts/shiftActions";
@@ -310,11 +310,12 @@ function ShiftsScreen({ notes }: { notes: Note[] }) {
     });
   }
 
-  function applyPattern(steps: (string | null)[], startKey: string, length: number, anchorKey: string, skipProtected: boolean) {
+  /** `what` — co nałożono, do dymku: „cykl” z `PatternDialog` albo „szablon „…”” z `WeekTemplateDialog` (1.16). */
+  function applyPattern(steps: (string | null)[], startKey: string, length: number, anchorKey: string, skipProtected: boolean, what: string) {
     const before = applyPatternToStore(steps, startKey, length, anchorKey, skipProtected);
     // Fala pieczątek po dniach, które cykl faktycznie zmienił (kolejność dat).
     setCycleWave(Object.keys(before).sort());
-    toast.success(`Nałożono cykl na ${length} ${pluralPl(length, ["dzień", "dni", "dni"])}`, {
+    toast.success(`Nałożono ${what} na ${dniPl(length)}`, {
       action: { label: "Cofnij", onClick: () => restoreDays(before) },
     });
     haptic("success");

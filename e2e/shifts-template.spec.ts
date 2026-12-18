@@ -39,6 +39,8 @@ test("szablon tygodnia: zapis z tygodnia i nałożenie na pusty tydzień (G4.6)"
   await page.getByRole("button", { name: "Szablon tygodnia", exact: true }).click();
   await dialog.getByRole("button", { name: "Nałóż szablon Standard na ten tydzień" }).click();
   await expect(dialog).toBeHidden();
+  // 1.16: dymek mówi o szablonie, nie o cyklu.
+  await expect(page.getByText("Nałożono szablon „Standard” na 7 dni")).toBeVisible();
 
   await expect(page.getByRole("button", { name: day(12, "Dniówka") })).toBeVisible();
   await expect(page.getByRole("button", { name: day(14, "Dniówka") })).toBeVisible();

@@ -42,7 +42,7 @@ Etapy P4–P6 oznaczono jako zrobione, ale części obietnic nie dowieziono. Dop
 
 ## Fala 1 — błędy i utrata danych (głównie S, najwyższa wartość)
 
-> **Stan 2026-12-18:** zrobione 1.1–1.7 i 1.9–1.13 (commity `fda22590` … `c00b134c`). Zostają 1.14–1.16 oraz **1.8 (czeka na decyzję właściciela)**: godziny na budowie pochodzą z Grafiku jednej osoby, a raporty je sumują — klucz „dzień × osoba” zmienia znaczenie raportu i format synchronizacji (kształt listy `hours` w mapie `studySiteItems`). 1.6 już było (numer liczy się z istniejących faktur). W 1.7 paczka `.budowa` nie niesie historii (świadomie). Fala 0 jeszcze nie ruszona.
+> **Stan 2026-12-18 (wieczór):** Fala 1 zamknięta. Zrobione 1.1–1.7 i 1.9–1.16 (commity `fda22590` … `c00b134c` oraz commit 1.14–1.16). 1.6 już było (numer liczy się z istniejących faktur). W 1.7 paczka `.budowa` nie niesie historii (świadomie). 1.15 okazało się nieaktualne: czytnik, paleta i kafel pomijają notatki prywatne, a ich projekcja jest pusta, więc do schowka nie trafia jawna treść — zamiast zmiany jest test regresji (`useReaderNav.test.ts`). **1.8 przeniesione do „Po 1.0” (decyzja właściciela 2026-12-18):** ekipę prowadzi dziś jeden telefon, a klucz „dzień × budowa × osoba” zmienia sens raportu i format `hours` w `studySiteItems`. Fala 0 jeszcze nie ruszona.
 
 | # | Dział | Błąd → poprawka | Pliki |
 |---|---|---|---|
@@ -53,14 +53,14 @@ Etapy P4–P6 oznaczono jako zrobione, ale części obietnic nie dowieziono. Dop
 | 1.5 | KSeF | Konto w XML czyszczone tylko `safeLine` → `cleanAccount` z `paymentDetails.ts` | `companyPrefs.ts:29` |
 | 1.6 ✅ już było | KSeF | Duplikat numeru wychodzi dopiero po wystawieniu → sprawdzenie przed wystawieniem i ostrzeżenie o serii „A” na drugim telefonie | `InvoiceDialog.tsx:85`, `sellerPrefs.ts:29` |
 | 1.7 | Praca | Historia zmian wpisu poza kopią JSON i `.budowa` → dodać `studyEntryVersions` do dumpu i scalania | `studyDump.ts` |
-| 1.8 | Praca | Godziny na budowie bez autora — pomocnik nadpisuje → klucz dzień×budowa×osoba (`by`), zgodność wstecz | `siteHours.ts` (M, dane) |
+| 1.8 ⏭ po 1.0 | Praca | Godziny na budowie bez autora — pomocnik nadpisuje → klucz dzień×budowa×osoba (`by`), zgodność wstecz | `siteHours.ts` (M, dane) |
 | 1.9 | Nauka | Przerwana runda gubi odpowiedzi → zapis po każdej odpowiedzi | `QuizPanel.tsx:151,276` |
 | 1.10 | Ćwiczenia | Trening w toku ginie przy ubiciu PWA → szkic w IDB po każdej serii (wzór Hevy/Strong) | `LogForm.tsx`, `session.ts` (M) |
 | 1.11 | Notatki | Cofnij zdejmuje tekst z drugiego urządzenia → wstawki peera poza stosem (`trackedOrigins`) | edytor/`useLiveNoteText` (M) |
 | 1.12 | Plany | Martwe `entryId` pinezki po usunięciu wpisu → oznaczenie i „Odłącz” | `lib/plans/pinIndex.ts` |
 | 1.13 | Terminy | `.ics` „co rok” z 29.02 → `BYMONTH=2;BYMONTHDAY=28,29;BYSETPOS=-1` | `icsExport.ts:82` |
 | 1.14 | Telefon | APK zapisuje plik jednym base64 (kopia 100 MB ≈ 133 MB w pamięci) → zapis porcjami `appendFile` | `native/fileShare.ts:44` |
-| 1.15 | Skarbiec | Kopiowanie notatki prywatnej nie czyści schowka → `scheduleClipboardClear` | `noteMarkdown.ts:40` |
+| 1.15 ✅ nieaktualne | Skarbiec | Kopiowanie notatki prywatnej nie czyści schowka → `scheduleClipboardClear` (sprawdzone: prywatna nie dociera do kopiowania; test regresji) | `noteMarkdown.ts:40` |
 | 1.16 | Grafik | Po szablonie tygodnia dymek mówi „Nałożono cykl” | `ShiftsView.tsx:317` |
 
 Agent: `testing-engineer` pisze test regresji do każdej pozycji. `security-reviewer` sprawdza 1.4–1.6 i 1.15.
@@ -228,6 +228,7 @@ Agent: `testing-engineer` pisze test regresji do każdej pozycji. `security-revi
 ## Po 1.0 albo po decyzji (zmiana danych, L, zależności zewnętrzne)
 
 - Czas trwania terminu, czyli blok na osi i DTEND w `.ics`.
+- Godziny na budowie per osoba (Fala 1 pkt 1.8, decyzja 2026-12-18): klucz dzień × budowa × osoba (`by`) w liście `hours` mapy `studySiteItems`, zgodność wstecz, raport jako suma ekipy. Do czasu zmiany godziny dnia wpisane na drugim telefonie nadpisują pierwsze.
 - Dwie zmiany w jednym dniu w Grafiku.
 - Stałe id osoby w Długach.
 - Argon2id w workerze dla Skarbca (PBKDF2 zostaje decyzją z 23.11, więc tylko do ponownego rozważenia).

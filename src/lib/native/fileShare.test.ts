@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const fs = vi.hoisted(() => ({
-  writeFile: vi.fn(async ({ path }: { path: string }) => ({ uri: `file:///cache/${path}` })),
+  writeFile: vi.fn(async ({ path }: { path: string; data: string }) => ({ uri: `file:///cache/${path}` })),
+  appendFile: vi.fn(async (_: { path: string; data: string }) => undefined),
   rmdir: vi.fn(async () => undefined),
 }));
 const share = vi.hoisted(() => ({ share: vi.fn(async () => ({})) }));
@@ -10,10 +11,11 @@ vi.mock("@capacitor/filesystem", () => ({ Filesystem: fs, Directory: { Cache: "C
 vi.mock("@capacitor/share", () => ({ Share: share }));
 vi.mock("@/lib/notify", () => ({ toast: { error: toastError } }));
 
-import { blobToBase64, installShareShim, safeFileName, saveBlob, SHARE_CLEANUP_MS } from "./fileShare";
+import { blobToBase64, installShareShim, safeFileName, saveBlob, SHARE_CLEANUP_MS, WRITE_CHUNK_BYTES } from "./fileShare";
 
 beforeEach(() => {
   fs.writeFile.mockClear();
+  fs.appendFile.mockReset().mockResolvedValue(undefined);
   fs.rmdir.mockClear();
   share.share.mockReset().mockResolvedValue({});
   toastError.mockClear();
@@ -44,6 +46,44 @@ describe("fileShare (Z-13.4)", () => {
     expect(new Set(paths).size).toBe(2);
     expect(fs.writeFile.mock.calls.every((c) => (c[0] as unknown as { directory: string }).directory === "CACHE")).toBe(true);
     expect(share.share).toHaveBeenCalledWith(expect.objectContaining({ title: "Raport", text: "tekst", files: paths.map((p) => `file:///cache/${p}`) }));
+  });
+
+  it("porcja zapisu jest wielokrotnością 3 (base64 bez dopełnienia w środku pliku)", () => {
+    expect(WRITE_CHUNK_BYTES % 3).toBe(0);
+  });
+
+  it("duży plik zapisywany porcjami: writeFile, potem appendFile; bajty składają się w całość (1.14)", async () => {
+    const bytes = new Uint8Array(2 * WRITE_CHUNK_BYTES + 5);
+    for (let i = 0; i < bytes.length; i++) bytes[i] = (i * 7) & 0xff;
+    const nav = {} as Navigator;
+    installShareShim(nav);
+    await nav.share({ files: [new File([bytes], "kopia.json")] });
+    expect(fs.writeFile).toHaveBeenCalledTimes(1);
+    expect(fs.appendFile).toHaveBeenCalledTimes(2);
+    const path = fs.writeFile.mock.calls[0][0].path;
+    expect(fs.appendFile.mock.calls.every((c) => c[0].path === path)).toBe(true);
+    const parts = [fs.writeFile.mock.calls[0][0].data, ...fs.appendFile.mock.calls.map((c) => c[0].data)];
+    // Każda porcja to osobny, pełny base64 — bez dopełnienia `=` poza ostatnią.
+    expect(parts.slice(0, -1).every((p) => !p.includes("="))).toBe(true);
+    const joined = Buffer.concat(parts.map((p) => Buffer.from(p, "base64")));
+    expect(joined.length).toBe(bytes.length);
+    expect(joined.equals(Buffer.from(bytes))).toBe(true);
+  });
+
+  it("mały plik — jedno writeFile, bez appendFile; pusty plik też powstaje", async () => {
+    const nav = {} as Navigator;
+    installShareShim(nav);
+    await nav.share({ files: [new File(["abc"], "a.txt"), new File([], "pusty.txt")] });
+    expect(fs.writeFile).toHaveBeenCalledTimes(2);
+    expect(fs.appendFile).not.toHaveBeenCalled();
+  });
+
+  it("błąd dopisywania porcji kończy udostępnianie błędem, arkusz się nie otwiera", async () => {
+    fs.appendFile.mockRejectedValueOnce(new Error("No space left on device"));
+    const nav = {} as Navigator;
+    installShareShim(nav);
+    await expect(nav.share({ files: [new File([new Uint8Array(WRITE_CHUNK_BYTES + 1)], "k.json")] })).rejects.toThrow(/No space/);
+    expect(share.share).not.toHaveBeenCalled();
   });
 
   it("anulowanie arkusza to AbortError, jak w przeglądarce", async () => {
