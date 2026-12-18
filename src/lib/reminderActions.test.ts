@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Note } from "@/lib/types/note";
 import { doneReminderUpdate, notificationSnoozeAt, reminderFields, snoozeAt, snoozeReminderUpdate } from "./reminderActions";
 import { cleanSnoozeKind } from "./snoozeChoice";
+import { mergeSpec, REMINDER_FIELDS } from "./reminderSpec";
 import { snoozeTimes } from "./reminderAgenda";
 
 const base = (over: Partial<Note>): Note => ({
@@ -47,7 +48,21 @@ describe("snoozeReminderUpdate", () => {
 describe("reminderFields", () => {
   it("zwraca pola do cofnięcia", () => {
     const note = base({ reminder: 5, reminderDay: 7, reminderBase: 9 });
-    expect(reminderFields(note)).toEqual({ reminder: 5, reminderDay: 7, reminderBase: 9 });
+    expect(reminderFields(note)).toEqual({ reminder: 5, reminderRepeat: "none", reminderDay: 7, reminderBase: 9 });
+  });
+
+  it("„Gotowe”, potem Cofnij przywraca też „Wcześniej” i cały dzień (mergeSpec)", () => {
+    const note = base({ reminder: NOW + 3_600_000, reminderLead: 15, reminderAllDay: true });
+    const before = reminderFields(note);
+    const done = mergeSpec(note, doneReminderUpdate(note, NOW).patch);
+    expect(done.reminderLead).toBeUndefined();
+    const restored = mergeSpec(done, before);
+    expect(restored).toEqual(mergeSpec(note, {}));
+    expect(restored.reminderLead).toBe(15);
+  });
+
+  it("migawka zawiera każde pole przypomnienia, także puste — cofnięcie czyści dodane", () => {
+    expect(Object.keys(reminderFields(base({ reminder: 5 }))).sort()).toEqual([...REMINDER_FIELDS].sort());
   });
 });
 

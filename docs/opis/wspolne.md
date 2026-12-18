@@ -1086,3 +1086,19 @@ Plan: `docs-zrobione/plan-ui-motywy-2026-10-27.md`. Faza 0 porządkuje, jak skó
 - **Ograniczenia i pułapki:** `body:has(> [nakładka])` było wolniejsze od stanu wyjściowego (`:has` na `body` przelicza całą stronę), więc tego nie używać. Menu bez nakładki (DropdownMenu, Select, Popover) nadal blokują kliknięcia obok, jak w Radixie, bo reguła działa tylko przy zamontowanej nakładce. Zmiennej `--removed-body-scroll-bar-size` używają wyłącznie klasy `width-before-scroll-bar` i `right-scroll-bar-position`, których aplikacja nie ma. Nakładka zamontowana na stałe (`forceMount`) zostawiłaby klasę na stronie; dziś takiej nie ma.
 - **Testy:** `src/hooks/useModalOpenMark.test.tsx` (okna zagnieżdżone); e2e @smoke 39/39 (chromium + pixel-7), `site-home`, `site-diary-pdf`, `journal-tools-sheet`, `settings-a11y`, `note-props`, `private-notes` 59/59; pomiar w `docs/PERFORMANCE.md`. Po zmianie pełne axe (`e2e/a11y.spec.ts` + `settings-a11y.spec.ts`, wszystkie style i rozmiary) 362/362; dwa przekroczenia czasu `page.goto` przy dwóch procesach przeszły w powtórce na jednym.
 - **Commit:** `fb07a1ad`, 2026-12-07; zmienna na stałe — `a89b6f97`, 2026-12-08.
+
+## Wspólne — Cofnij zgłasza porażkę, RPC Workerów nie wisi (Fala 1, 1.1 i 1.3 planu dopracowania, 2026-12-18)
+
+- **Co robi:** „Cofnij” w dymku pokazuje „Cofnięto” tylko wtedy, gdy cofnięcie naprawdę się udało. Gdy nie wyszło, pokazuje „Nie udało się cofnąć”. Gdy Worker padnie (wyszukiwanie, graf, AI, DXF), czekające wywołania kończą się błędem zamiast wisieć bez końca. Następne wywołanie uruchamia nowy Worker.
+- **Gdzie jest:** `src/lib/undoToast.ts` (`toastWithUndo`), `src/workers/rpc.ts` (`RpcTransport.onError`, `createRpcClient`, `workerTransport`).
+- **Jak działa:**
+  - `toastWithUndo` przyjmuje `undo: () => unknown`. Wyjątek z `undo` trafia do `logDiag("error", "undoToast", …)` i do `toast.error`. Gdy `undo` zwraca obietnicę, „Cofnięto” pojawia się dopiero po jej spełnieniu, a odrzucenie daje błąd.
+  - Transport ma opcjonalne `onError`. `workerTransport` słucha zdarzeń `error` i `messageerror` Workera.
+  - Klient po awarii odrzuca wszystkie oczekujące wywołania błędem „Worker przerwał pracę: …” i zamyka transport.
+  - `dxfClient` po takim błędzie przechodzi na parsowanie w wątku, gdy plik jest mały — tak jak przy braku Workerów.
+- **Ograniczenia i pułapki:**
+  - `onError` jest opcjonalne, więc transporty testowe i kanały bez zdarzeń błędu działają po staremu.
+  - Ogólnego limitu czasu wywołania nie ma. Limit czasu ma tylko klient DXF; wyszukiwanie i graf go nie potrzebują.
+  - Błąd w metodzie Workera dalej wraca zwykłą odpowiedzią `ok: false`, bo `onError` dotyczy tylko awarii całego Workera.
+- **Testy:** `src/lib/undoToast.test.ts` (sukces, wyjątek, obietnica), `src/workers/rpc.test.ts` („awaria Workera odrzuca oczekujące…”).
+- **Commit:** Fala 1 planu dopracowania, 2026-12-18.

@@ -9,6 +9,7 @@ import type { Note } from "@/hooks/useNotes";
 import { isInboxNote, triageHeadline } from "@/lib/inbox";
 import { cleanLabelPath } from "@/lib/labelTree";
 import { requestNotificationPermissionOnIntent } from "@/lib/notificationPermission";
+import { reminderFields } from "@/lib/reminderActions";
 import { filterTriageChips, hasExact, rankTriageChips, triageQuery, TRIAGE_TOP, type TriageChip } from "@/lib/triageChips";
 import { QuickReminderInput } from "@/components/QuickReminderInput";
 import { haptic } from "@/lib/haptics";
@@ -205,10 +206,11 @@ export function InboxTriage({ open, onOpenChange, onOpenNote }: InboxTriageProps
   function remind(at: number) {
     if (!current) return;
     const id = current.id;
-    const prev = current.reminder;
+    // Cała migawka terminu: nowy termin czyści m.in. `reminderBase`, więc Cofnij musi je przywrócić.
+    const prev = reminderFields(current);
     updateNote(id, { reminder: at });
     requestNotificationPermissionOnIntent();
-    advance(() => updateNote(id, { reminder: prev }));
+    advance(() => updateNote(id, prev));
   }
 
   // Skróty 1–9 działają tylko w otwartym oknie, a nie w polu tekstowym.

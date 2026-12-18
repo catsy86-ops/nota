@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { toast } from "@/lib/notify";
+import { logDiag } from "@/lib/diagnostics";
 import { undoToastDuration } from "@/lib/siteMode";
 
 interface UndoToastOptions {
@@ -19,7 +20,7 @@ interface UndoToastOptions {
  */
 export function toastWithUndo(
   message: string,
-  undo: () => void,
+  undo: () => unknown,
   opts: UndoToastOptions = {}
 ) {
   let called = false;
@@ -37,9 +38,16 @@ export function toastWithUndo(
       onClick: () => {
         if (called) return;
         called = true;
-        try { undo(); } catch { /* ignore */ }
         toast.dismiss(id);
-        toast.success("Cofnięto");
+        const failed = (err: unknown) => {
+          logDiag("error", "undoToast", "Cofnięcie nie powiodło się", err);
+          toast.error("Nie udało się cofnąć");
+        };
+        // `undo` bywa asynchroniczne (zwraca obietnicę) — „Cofnięto” dopiero po skończeniu.
+        let result: unknown;
+        try { result = undo(); } catch (err) { failed(err); return; }
+        if (result instanceof Promise) result.then(() => toast.success("Cofnięto"), failed);
+        else toast.success("Cofnięto");
       },
     },
   });

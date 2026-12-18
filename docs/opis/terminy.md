@@ -279,3 +279,12 @@ Dział opisany w jednym miejscu. Przypomnienie to termin na notatce; z jego zapi
 - **Jak działa:** parser `parseNaturalDate` jest wyrozumiały (np. dowolną liczbę bierze za godzinę), więc w zwykłym tekście szukamy tylko od wyraźnych słów: „jutro”, „pojutrze”, „dziś”, dzień tygodnia, „w piątek”, „za 2 h”, „12.11”, „12 listopada”. Z każdego takiego miejsca bierzemy najkrótszą frazę, którą parser rozumie (jak szybkie dodawanie w Kalendarzu), i dokładamy godzinę zaraz po niej („o 10”, „15:30”). Samotna liczba bez „o” nie jest godziną. Liczy się pierwszy termin w przyszłości.
 - **Ograniczenia:** tylko jeden (pierwszy) termin w treści; ukrycie trwa do zamknięcia edytora; brak podpowiedzi w notatce prywatnej i w koszu.
 - **Testy:** `src/lib/dateInText.test.ts`, `e2e/date-hint.spec.ts`.
+
+## Terminy — Cofnij przywraca całe przypomnienie (Fala 1, 1.2 planu dopracowania, 2026-12-18)
+
+- **Co robi:** po „Gotowe”, „Odłóż” albo terminie z porządkowania Skrzynki „Cofnij” przywraca całe przypomnienie: sygnał „Wcześniej”, cały dzień, regułę powtarzania i odłożone wystąpienie serii. Wcześniej wracały tylko termin, dzień serii, termin bazowy i koniec serii, a „Wcześniej” znikało.
+- **Gdzie jest:** `src/lib/reminderActions.ts` (`ReminderFields`, `reminderFields`), `src/components/InboxTriage.tsx` (`remind`).
+- **Jak działa:** `reminderFields` robi migawkę wszystkich pól z `REMINDER_FIELDS` (`reminderSpec.ts`), także pustych, jako jawne `undefined`. `mergeSpec` traktuje jawne `undefined` jako „wyczyść”, więc cofnięcie usuwa też pole, które akcja dodała. Porządkowanie Skrzynki używa tej samej migawki zamiast samego `reminder`.
+- **Ograniczenia i pułapki:** nowe pole przypomnienia trzeba dopisać do `REMINDER_FIELDS`, a migawka obejmie je wtedy sama.
+- **Testy:** `src/lib/reminderActions.test.ts` („Gotowe”, potem Cofnij…; migawka zawiera każde pole).
+- **Commit:** Fala 1 planu dopracowania, 2026-12-18.

@@ -21,6 +21,8 @@ export type RpcResponse =
 export interface RpcTransport {
   send(message: unknown): void;
   onMessage(listener: (message: unknown) => void): () => void;
+  /** Awaria kanału (Worker padł, wiadomość nie dała się odczytać) — klient odrzuca oczekujące wywołania. */
+  onError?(listener: (message: string) => void): () => void;
   close(): void;
 }
 
@@ -72,6 +74,7 @@ export function createRpcClient<H extends RpcHandlers>(
   let nextId = 1;
   let transport: RpcTransport | null = null;
   let unsubscribe: (() => void) | null = null;
+  let unsubscribeError: (() => void) | null = null;
   let idleTimer: ReturnType<typeof setTimeout> | null = null;
 
   function ensureTransport(): RpcTransport {
@@ -91,12 +94,25 @@ export function createRpcClient<H extends RpcHandlers>(
       else p.reject(new Error(res.error));
       scheduleIdle();
     });
+    // Padnięty Worker nie odpowie już nigdy: odrzucamy oczekujące i zamykamy go — następne wywołanie otworzy nowy.
+    unsubscribeError = t.onError?.((message) => {
+      if (transport !== t) return;
+      rejectAll(`Worker przerwał pracę: ${message}`);
+      closeTransport();
+    }) ?? null;
     return t;
+  }
+
+  function rejectAll(message: string) {
+    for (const [, p] of pending) p.reject(new Error(message));
+    pending.clear();
   }
 
   function closeTransport() {
     unsubscribe?.();
     unsubscribe = null;
+    unsubscribeError?.();
+    unsubscribeError = null;
     transport?.close();
     transport = null;
   }
@@ -122,8 +138,7 @@ export function createRpcClient<H extends RpcHandlers>(
     dispose() {
       if (idleTimer !== null) clearTimeout(idleTimer);
       idleTimer = null;
-      for (const [, p] of pending) p.reject(new Error("Worker zamknięty"));
-      pending.clear();
+      rejectAll("Worker zamknięty");
       closeTransport();
     },
   };
@@ -158,6 +173,16 @@ export function workerTransport(worker: Worker): RpcTransport {
       const h = (e: MessageEvent) => listener(e.data);
       worker.addEventListener("message", h);
       return () => worker.removeEventListener("message", h);
+    },
+    onError: (listener) => {
+      const onError = (e: ErrorEvent) => listener(e.message || "błąd skryptu");
+      const onMessageError = () => listener("nieczytelna wiadomość");
+      worker.addEventListener("error", onError);
+      worker.addEventListener("messageerror", onMessageError);
+      return () => {
+        worker.removeEventListener("error", onError);
+        worker.removeEventListener("messageerror", onMessageError);
+      };
     },
     close: () => worker.terminate(),
   };

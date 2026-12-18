@@ -120,6 +120,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Terminy — wcześniejsze przypomnienie (3.2, 2026-11-03)
 - Terminy — „Nowy termin” z kalendarzem dnia i godziny (2026-10-27)
 - Terminy — termin z treści jako podpowiedź (Terminy 3.4, Plan-nowy 2.5, 2026-11-05)
+- Terminy — Cofnij przywraca całe przypomnienie (Fala 1 planu dopracowania, 2026-12-18)
 
 ### Kalendarz i Grafik — [`docs/opis/kalendarz-grafik.md`](docs/opis/kalendarz-grafik.md)
 
@@ -576,6 +577,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Wspólne — ekran nie gaśnie przy treningu i kalkulatorach (Q3.1, 2026-11-25)
 - Okna z nakładką bez przeliczania całej strony (2026-12-07)
 - Wspólne — pola formularzy: `Field` (W4.6, 2026-11-30)
+- Wspólne — Cofnij zgłasza porażkę, RPC Workerów nie wisi (Fala 1 planu dopracowania, 2026-12-18)
 
 ### Jakość, architektura i testy — [`docs/opis/jakosc.md`](docs/opis/jakosc.md)
 

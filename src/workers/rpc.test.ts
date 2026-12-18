@@ -97,4 +97,23 @@ describe("rpc", () => {
     await expect(p).rejects.toThrow("Worker zamknięty");
     expect(pair.closed.count).toBe(1);
   });
+
+  it("awaria Workera odrzuca oczekujące wywołania i następne otwiera nowy transport", async () => {
+    let fail: (m: string) => void = () => {};
+    const pairs: ReturnType<typeof channelPair>[] = [];
+    const open = vi.fn(() => {
+      const p = channelPair();
+      pairs.push(p);
+      serveRpc({ never: () => new Promise(() => {}), ping: () => "pong" }, p.server);
+      return { ...p.client, onError: (l: (m: string) => void) => { fail = l; return () => { fail = () => {}; }; } };
+    });
+    const client = createRpcClient<{ never: () => Promise<void>; ping: () => string }>(open);
+    const p = client.call("never");
+    fail("out of memory");
+    await expect(p).rejects.toThrow("Worker przerwał pracę: out of memory");
+    expect(pairs[0].closed.count).toBe(1);
+    await expect(client.call("ping")).resolves.toBe("pong");
+    expect(open).toHaveBeenCalledTimes(2);
+    client.dispose();
+  });
 });

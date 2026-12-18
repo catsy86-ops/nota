@@ -1,6 +1,7 @@
 import type { Note } from "@/lib/types/note";
 import { eveningTime, snoozeTimes } from "@/lib/reminderAgenda";
 import { doneTarget, endOfDay, seriesDay, snoozeTarget } from "@/lib/reminderRepeat";
+import { REMINDER_FIELDS } from "@/lib/reminderSpec";
 
 /**
  * Akcje na terminie („Gotowe”, „Jutro”, „+1 h”) bez otwierania notatki. Wspólne dla kafla
@@ -8,8 +9,8 @@ import { doneTarget, endOfDay, seriesDay, snoozeTarget } from "@/lib/reminderRep
  * Funkcje tylko liczą zmianę; zapis, cofnięcie i komunikat robi `ReminderQuickActions`.
  */
 
-/** Pola przypomnienia, które te akcje zmieniają. */
-export type ReminderFields = Pick<Note, "reminder" | "reminderDay" | "reminderBase" | "reminderRepeatUntil">;
+/** Wszystkie pola przypomnienia — migawka do cofnięcia musi objąć każde, które akcja może zmienić lub wyczyścić. */
+export type ReminderFields = Pick<Note, (typeof REMINDER_FIELDS)[number]>;
 
 import type { SnoozeKind } from "@/lib/snoozeChoice";
 
@@ -23,7 +24,10 @@ interface ReminderUpdate {
 
 /** Stan sprzed akcji — do cofnięcia. */
 export function reminderFields(note: Note): ReminderFields {
-  return { reminder: note.reminder, reminderDay: note.reminderDay, reminderBase: note.reminderBase, reminderRepeatUntil: note.reminderRepeatUntil };
+  // Jawne `undefined` też trafia do migawki: przy cofnięciu czyści pole, które akcja dodała (`mergeSpec`).
+  const out: Record<string, unknown> = {};
+  for (const f of REMINDER_FIELDS) out[f] = note[f];
+  return out as ReminderFields;
 }
 
 /**
