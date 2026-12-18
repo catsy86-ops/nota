@@ -297,7 +297,7 @@ Dział opisany w jednym miejscu. Kalendarz pokazuje terminy przypomnień (`remin
 - **Jak działa.** Szablon to zwykły `ShiftPattern` z `kind: "week"` i 7 krokami (indeks 0 = poniedziałek), zapisywany w tej samej mapie Yjs `shiftPatterns` co cykle. Nakładanie używa istniejącego `applyPatternToStore` z kotwicą = poniedziałek tygodnia zawierającego start zakresu, więc krok zawsze trafia na właściwy dzień tygodnia, także w środku miesiąca. Nakładanie zawsze z `skipProtected = true`: urlopy, L4 i notatki zostają. Krok `null` czyści dzień. Cofnięcie idzie przez `applyPattern` w `ShiftsView` (toast „Cofnij”). `applyPattern` dostaje wymagany ostatni argument `what` — co nałożono: `PatternDialog` przekazuje „cykl”, `WeekTemplateDialog` „szablon „Standard””. Oba dialogi mają ten sam typ `onApply`, a bez domyślnej wartości nowe wywołanie nie powtórzy błędu z „Nałożono cykl” po szablonie (Fala 1 pkt 1.16).
 - **Ograniczenia i pułapki.** Szablon nie zapisuje nieobecności (urlop, L4) ani dni z rodzajem, którego już nie ma. Zapis tygodnia jest tylko w widoku tygodnia; w miesiącu `weekSteps` to `null` i sekcja zapisu się nie pokazuje. Wiersze „Cykl” nie pokazują szablonów, a szablony nie pokazują cykli.
 - **Testy.** Jednostkowe: `src/lib/shifts/weekTemplate.test.ts` (5 testów, zielone). E2E: `e2e/shifts-template.spec.ts` (zapis z tygodnia i nałożenie na pusty tydzień z dymkiem „Nałożono szablon „Standard” na 7 dni”; dialog w widoku miesiąca; 390 px — pasek przyklejony po przewinięciu). Wszystkie 3 zielone.
-- **Commit.** `c4f052c4` (2026-10-28); dymek szablonu (1.16) — commit z Fali 1, 2026-12-18.
+- **Commit.** `c4f052c4` (2026-10-28); dymek szablonu (1.16) — `1e515ec7`, 2026-12-18.
 
 ## Kalendarz: chipy terminów od 6 rem w komórce (naprawa przeciągania)
 

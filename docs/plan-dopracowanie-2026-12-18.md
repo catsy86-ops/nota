@@ -42,7 +42,7 @@ Etapy P4–P6 oznaczono jako zrobione, ale części obietnic nie dowieziono. Dop
 
 ## Fala 1 — błędy i utrata danych (głównie S, najwyższa wartość)
 
-> **Stan 2026-12-18 (wieczór):** Fala 1 zamknięta. Zrobione 1.1–1.7 i 1.9–1.16 (commity `fda22590` … `c00b134c` oraz commit 1.14–1.16). 1.6 już było (numer liczy się z istniejących faktur). W 1.7 paczka `.budowa` nie niesie historii (świadomie). 1.15 okazało się nieaktualne: czytnik, paleta i kafel pomijają notatki prywatne, a ich projekcja jest pusta, więc do schowka nie trafia jawna treść — zamiast zmiany jest test regresji (`useReaderNav.test.ts`). **1.8 przeniesione do „Po 1.0” (decyzja właściciela 2026-12-18):** ekipę prowadzi dziś jeden telefon, a klucz „dzień × budowa × osoba” zmienia sens raportu i format `hours` w `studySiteItems`. Fala 0 jeszcze nie ruszona.
+> **Stan 2026-12-18 (wieczór):** Fala 1 zamknięta. Zrobione 1.1–1.7 i 1.9–1.16 (commity `fda22590` … `c00b134c` oraz `1e515ec7` dla 1.14–1.16). 1.6 już było (numer liczy się z istniejących faktur). W 1.7 paczka `.budowa` nie niesie historii (świadomie). 1.15 okazało się nieaktualne: czytnik, paleta i kafel pomijają notatki prywatne, a ich projekcja jest pusta, więc do schowka nie trafia jawna treść — zamiast zmiany jest test regresji (`useReaderNav.test.ts`). **1.8 przeniesione do „Po 1.0” (decyzja właściciela 2026-12-18):** ekipę prowadzi dziś jeden telefon, a klucz „dzień × budowa × osoba” zmienia sens raportu i format `hours` w `studySiteItems`. Fala 0 jeszcze nie ruszona.
 
 | # | Dział | Błąd → poprawka | Pliki |
 |---|---|---|---|
