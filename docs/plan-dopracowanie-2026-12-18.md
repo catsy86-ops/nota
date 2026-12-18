@@ -49,7 +49,7 @@ Etapy P4–P6 oznaczono jako zrobione, ale części obietnic nie dowieziono. Dop
 | 1.3 | Wspólne | RPC Workerów wisi, gdy worker padnie → `error`/`messageerror` odrzuca oczekujące, opcjonalny limit czasu | `src/workers/rpc.ts` |
 | 1.4 | KSeF | Grosze przez `Math.round` → wspólne `toGr` (`billing.ts:40`); `linesFromJob` do `lib/study/toInvoice.ts` z testem | `InvoiceDialog.tsx:27`, `CorrectionDialog.tsx:85` |
 | 1.5 | KSeF | Konto w XML czyszczone tylko `safeLine` → `cleanAccount` z `paymentDetails.ts` | `companyPrefs.ts:29` |
-| 1.6 | KSeF | Duplikat numeru wychodzi dopiero po wystawieniu → sprawdzenie przed wystawieniem i ostrzeżenie o serii „A” na drugim telefonie | `InvoiceDialog.tsx:85`, `sellerPrefs.ts:29` |
+| 1.6 ✅ już było | KSeF | Duplikat numeru wychodzi dopiero po wystawieniu → sprawdzenie przed wystawieniem i ostrzeżenie o serii „A” na drugim telefonie | `InvoiceDialog.tsx:85`, `sellerPrefs.ts:29` |
 | 1.7 | Praca | Historia zmian wpisu poza kopią JSON i `.budowa` → dodać `studyEntryVersions` do dumpu i scalania | `studyDump.ts` |
 | 1.8 | Praca | Godziny na budowie bez autora — pomocnik nadpisuje → klucz dzień×budowa×osoba (`by`), zgodność wstecz | `siteHours.ts` (M, dane) |
 | 1.9 | Nauka | Przerwana runda gubi odpowiedzi → zapis po każdej odpowiedzi | `QuizPanel.tsx:151,276` |

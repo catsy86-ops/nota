@@ -81,15 +81,15 @@ describe("granice długości: dokładnie limit przechodzi, o jeden znak więcej 
     expect(fields(invoice({ correction: correction({ originalNumber: x(257), reason: x(257) }) }))).toEqual(["correction.number", "correction.reason"]);
   });
 
-  it("rachunek: 10–34 znaki bez spacji", () => {
+  it("rachunek: IBAN albo 26 cyfr z poprawną sumą kontrolną (Fala 1, 1.5)", () => {
     const acc = (account: string) => fields(invoice({ payment: { form: 6, account } as Invoice["payment"] }));
-    expect(acc("1234567890")).toEqual([]);
-    expect(acc("1".repeat(34))).toEqual([]);
-    expect(acc("123456789")).toEqual(["payment.account"]);
-    expect(acc("1".repeat(35))).toEqual(["payment.account"]);
-    expect(acc("12 34 56 78 90")).toEqual([]);
+    expect(acc("PL61 1090 1014 0000 0712 1981 2874")).toEqual([]);
+    expect(acc("61109010140000071219812874")).toEqual([]);
+    expect(acc("DE89 3704 0044 0532 0130 00")).toEqual([]);
+    expect(acc("PL61 1090 1014 0000 0712 1981 2875")).toEqual(["payment.account"]);
+    expect(acc("1234567890")).toEqual(["payment.account"]);
+    expect(acc("61109010140000071219812874<x>")).toEqual(["payment.account"]);
   });
-
   it("cena do 1e13 groszy włącznie", () => {
     expect(fields(invoice({ lines: [line({ qtyMilli: 1, unitPrice: 1e13 })] }))).toEqual([]);
     expect(fields(invoice({ lines: [line({ qtyMilli: 1, unitPrice: 1e13 + 1 })] }))).toEqual(["lines.0.price"]);

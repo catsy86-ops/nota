@@ -2285,3 +2285,25 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 - **Ograniczenia i pułapki.** Nazwa przycisku startu to dalej „Zacznij rundę”: dopisek „10 pytań” jest `aria-hidden`. Linia „Najlepszy wynik: N% · rund: N” zostaje w tym brzmieniu (testy i statystyki). Zakreślenie jest statyczne; rysowanie kreski w ruchu to Faza 5.
 - **Testy.** e2e quizu bez zmian asercji o logice: `study.spec.ts`, `exam.spec.ts`, `today-study.spec.ts`, `study-custom.spec.ts`; zmienione tylko kroki interfejsu: `quiz-abort-round.spec.ts` (drugie stuknięcie), `study-own-topic.spec.ts` (okno „Moje pytania”). Axe: `a11y-praca.spec.ts` („Quiz w trakcie rundy”). Wzorce @visual `quiz-*`.
 - **Commit.** `4ea47841` (WIP Faz 3–6), 2026-12-15.
+
+## Faktury — grosze bez błędu zapisu i sprawdzony numer konta (Fala 1, 1.4 i 1.5 planu dopracowania, 2026-12-18)
+
+- **Co robi:** ceny na fakturze i korekcie zaokrąglają się do grosza poprawnie. Na przykład 1,005 zł daje 1,01 zł, a wcześniej dawało 1,00 zł. Faktura z błędnym numerem konta (literówka, zła suma kontrolna, znaki spoza listy) nie wystawi się. Komunikat odsyła do Ustawień → Praca.
+- **Gdzie jest:**
+  - `src/lib/study/billing.ts`: `toGr` jest eksportowane; `round2` liczy przez `toGr`.
+  - `src/lib/study/toInvoice.ts`: `linesFromJob` przeniesione z `InvoiceDialog.tsx`.
+  - `src/components/study/CorrectionDialog.tsx`: cena i ilość pozycji.
+  - `src/lib/ksef/invoice.ts`: `validateInvoice`, pole `payment.account`.
+  - `src/components/study/InvoiceDialog.tsx`: konto w postaci kanonicznej.
+- **Jak działa:**
+  - `toGr` zaokrągla przez `toPrecision(15)` (B1 audytu 2), więc `Math.round(1.005 × 100)` nie zamienia 100,5 na 100.
+  - Z `toGr` korzystają ceny pozycji wyceny, ceny w korekcie i `round2`, którego używa m.in. `itemClientPrice`. Ilość w tysięcznych liczy się tak samo.
+  - Konto sprawdza `cleanAccount` z `paymentDetails.ts`, to samo co w Długach: lista dozwolonych znaków po NFKC, 26 cyfr (dopisywane „PL”) albo IBAN oraz suma kontrolna mod 97.
+  - Do XML trafia IBAN bez spacji. Zły numer trafia do szkicu surowy, żeby walidacja go pokazała.
+- **Ograniczenia i pułapki:**
+  - `round2` jest teraz dokładniejsze w całej Pracy. Kwoty na granicy pół grosza (np. 1,005) mogą wyjść o 1 grosz wyżej niż przed zmianą.
+  - Faktury już wystawione się nie zmieniają, bo są niezmienne.
+  - Korekta przejmuje płatność z oryginału, więc faktura sprzed zmiany z błędnym kontem wymaga poprawienia konta w korekcie.
+  - Duplikat numeru (1.6) był już zabezpieczony: numer liczy się z istniejących faktur, a okno ostrzega przed serią używaną na innym urządzeniu.
+- **Testy:** `src/lib/study/toInvoice.quote.test.ts` (przeniesiony `InvoiceDialog.quote.test.ts` oraz 1,005 i 2,675 zł), `src/lib/ksef/invoice.validation.mutation.test.ts` i `invoice.mutation.test.ts` (konto: IBAN, 26 cyfr, zła suma, znaki spoza listy). Vitest `src/lib/study`, `src/lib/ksef` i `src/components/study`: 1355 testów zielonych.
+- **Commit:** Fala 1 planu dopracowania, 2026-12-18.

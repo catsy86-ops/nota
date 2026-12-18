@@ -37,7 +37,7 @@ export interface SiteBilling {
  * Złote → grosze jako liczba całkowita. `toPrecision(15)` zdejmuje błąd zapisu binarnego
  * (1,005 × 100 = 100,49999… → 100,5 → 101), zanim zaokrąglenie go utrwali (B1 audytu 2).
  */
-const toGr = (zl: number) => Math.round(Number((zl * 100).toPrecision(15)));
+export const toGr = (zl: number) => Math.round(Number((zl * 100).toPrecision(15)));
 const fromGr = (gr: number) => gr / 100;
 
 /**
@@ -166,7 +166,8 @@ export interface BillingStatement {
 }
 
 /** Zaokrąglenie kwoty do groszy. */
-export const round2 = (n: number) => Math.round(n * 100) / 100;
+/** Do grosza, przez `toGr` — `Math.round(1.005 * 100)` dałoby 100, nie 101. */
+export const round2 = (n: number) => toGr(n) / 100;
 
 /** „2026-11-13” → „13.11.2026”. */
 export const dmyKey = (key: string) => key.split("-").reverse().join(".");

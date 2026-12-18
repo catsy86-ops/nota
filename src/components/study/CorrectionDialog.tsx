@@ -1,3 +1,4 @@
+import { toGr } from "@/lib/study/billing";
 import { useMemo, useState } from "react";
 import { FileCode2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -79,10 +80,10 @@ function CorrectionForm({ record, onClose }: { record: InvoiceRecord; onClose: (
               </div>
               <div className="grid grid-cols-3 gap-2">
                 <label className="space-y-0.5 text-xs text-muted-foreground">Ilość ({l.unit})
-                  <input inputMode="decimal" defaultValue={String(l.qtyMilli / 1000)} aria-label={`Ilość pozycji ${i + 1}`} onChange={(e) => { const n = parseNum(e.target.value); if (Number.isFinite(n)) patch(i, { qtyMilli: Math.round(n * 1000) }); }} className={cn(fieldCls, "font-mono")} />
+                  <input inputMode="decimal" defaultValue={String(l.qtyMilli / 1000)} aria-label={`Ilość pozycji ${i + 1}`} onChange={(e) => { const n = parseNum(e.target.value); if (Number.isFinite(n)) patch(i, { qtyMilli: Math.round(Number((n * 1000).toPrecision(15))) }); }} className={cn(fieldCls, "font-mono")} />
                 </label>
                 <label className="space-y-0.5 text-xs text-muted-foreground">Cena (zł)
-                  <input inputMode="decimal" defaultValue={String(l.unitPrice / 100)} aria-label={`Cena pozycji ${i + 1}`} onChange={(e) => { const n = parseNum(e.target.value); if (Number.isFinite(n)) patch(i, { unitPrice: Math.round(n * 100) }); }} className={cn(fieldCls, "font-mono")} />
+                  <input inputMode="decimal" defaultValue={String(l.unitPrice / 100)} aria-label={`Cena pozycji ${i + 1}`} onChange={(e) => { const n = parseNum(e.target.value); if (Number.isFinite(n)) patch(i, { unitPrice: toGr(n) }); }} className={cn(fieldCls, "font-mono")} />
                 </label>
                 <label className="space-y-0.5 text-xs text-muted-foreground">VAT
                   <select value={l.rate} aria-label={`Stawka VAT pozycji ${i + 1}`} onChange={(e) => patch(i, { rate: Number(e.target.value) as VatRate })} className={fieldCls}>

@@ -99,7 +99,7 @@ describe("walidacja: każde pole zgłasza własny błąd (mutanty: warunek zawsz
     expect(fields(invoice({ number: "x".repeat(256) }))).not.toContain("number");
     expect(fields(invoice({ lines: [line({ name: "x".repeat(256), qtyMilli: 1e12, unitPrice: 0 })] }))).toEqual([]);
     expect(fields(invoice({ lines: Array.from({ length: 200 }, () => line()) }))).toEqual([]);
-    expect(fields(invoice({ payment: { form: 6, account: "12 1020 1026 0000 0402 0123 4567" } }))).toEqual([]);
+    expect(fields(invoice({ payment: { form: 6, account: "61 1090 1014 0000 0712 1981 2874" } }))).toEqual([]);
     // Rachunek sprawdzany tylko przy przelewie.
     expect(fields(invoice({ payment: { form: 1, account: "1" } }))).toEqual([]);
   });

@@ -304,6 +304,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Praca — wspólne formaty dat (P2.1, 2026-12-09)
 - Praca — błędy z przyczyną i „Ponów” (P2.2, 2026-12-09)
 - Quiz jak gra: start, runda, wynik (plan wyglądu i UX, Faza 4, 2026-12-14)
+- Faktury — grosze bez błędu zapisu i sprawdzony numer konta (Fala 1 planu dopracowania, 2026-12-18)
 
 ### Osobiste: Ćwiczenia, Długi, Skarbiec — [`docs/opis/osobiste.md`](docs/opis/osobiste.md)
 

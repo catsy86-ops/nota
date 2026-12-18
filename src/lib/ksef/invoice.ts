@@ -1,3 +1,4 @@
+import { cleanAccount } from "@/lib/paymentDetails";
 import { isValidNip } from "./nip";
 
 /**
@@ -37,7 +38,7 @@ export interface InvoicePayment {
   dueDate?: string;
   /** 1 gotówka, 2 karta, 6 przelew, 7 mobilna. */
   form: 1 | 2 | 6 | 7;
-  /** Numer rachunku do przelewu (tylko cyfry i znaki, 10–34). */
+  /** Numer rachunku do przelewu: IBAN albo 26 cyfr (polskie konto) z poprawną sumą kontrolną (`cleanAccount`). */
   account?: string;
 }
 
@@ -233,8 +234,10 @@ export function validateInvoice(inv: Invoice): InvoiceProblem[] {
   }
   if (inv.payment?.dueDate && !validDate(inv.payment.dueDate)) add("payment.dueDate", "Termin płatności: RRRR-MM-DD.");
   if (inv.payment?.form === 6 && inv.payment.account) {
-    const acc = inv.payment.account.replace(/\s/g, "");
-    if (acc.length < 10 || acc.length > 34) add("payment.account", "Numer rachunku: 10–34 znaki.");
+    // Lista dozwolonych znaków i suma kontrolna IBAN (jak w Długach) — literówka w koncie na fakturze kosztuje więcej niż brak konta.
+    const { status } = cleanAccount(inv.payment.account);
+    if (status === "invalid") add("payment.account", "Numer rachunku: 26 cyfr albo IBAN, tylko litery i cyfry.");
+    else if (status === "badChecksum") add("payment.account", "Numer rachunku ma błędną sumę kontrolną — sprawdź cyfry w Ustawieniach → Praca.");
   }
   if (p.length === 0 && computeInvoice(inv).gross > 1e13) add("lines", "Kwota faktury jest zbyt duża.");
   return p;

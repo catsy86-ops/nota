@@ -8,11 +8,13 @@ import { haptic } from "@/lib/haptics";
 import { localDayKey } from "@/lib/dayDone";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { money } from "@/lib/study/billing";
+import { cleanAccount } from "@/lib/paymentDetails";
 import { bankAccountStore, companyNameStore } from "@/lib/study/companyPrefs";
-import { itemClientPrice, type Job } from "@/lib/study/jobs";
+import type { Job } from "@/lib/study/jobs";
+import { linesFromJob } from "@/lib/study/toInvoice";
 import type { SiteInfo } from "@/lib/study/sites";
 import { invoiceFileName } from "@/lib/ksef/fa3";
-import { computeInvoice, validateInvoice, VAT_RATES, type Invoice, type InvoiceLine, type PriceMode, type VatRate } from "@/lib/ksef/invoice";
+import { computeInvoice, validateInvoice, VAT_RATES, type Invoice, type PriceMode, type VatRate } from "@/lib/ksef/invoice";
 import { issueInvoice, seriesUsedElsewhere, useInvoices } from "@/lib/ksef/invoicesStore";
 import { findDuplicateNumbers } from "@/lib/ksef/numbering";
 import { getDeviceId, sellerStore, setSeller, useSeries } from "@/lib/ksef/sellerPrefs";
@@ -24,28 +26,11 @@ import { useTrackUse } from "@/lib/study/usage";
 import { pdfFailed } from "@/lib/study/pdfOffline";
 
 const fieldCls = "h-9 w-full rounded-field border border-input bg-background px-2 text-base text-foreground outline-hidden focus:ring-2 focus:ring-ring coarse:h-11 sm:text-sm";
-const gr = (zl: number) => Math.round(zl * 100);
 const fromGrosze = (g: number) => money(g / 100);
 
 const PAYMENT_FORMS: ReadonlyArray<{ id: 1 | 2 | 6 | 7; label: string }> = [
   { id: 6, label: "Przelew" }, { id: 1, label: "Gotówka" }, { id: 2, label: "Karta" }, { id: 7, label: "Płatność mobilna" },
 ];
-
-/**
- * Pozycje wyceny jako pozycje faktury: cena dla klienta (z marżą przy materiale), ilość w tysięcznych. Rabat z wyceny
- * (`doc.discount`) obniża ceny jednostkowe wszystkich pozycji o ten sam procent, bo faktura (`InvoiceLine`) nie ma osobnej
- * linii rabatu; cena jest zaokrąglana do grosza, więc suma faktury może różnić się od kwoty z wyceny o grosze na pozycję.
- */
-export function linesFromJob(job: Pick<Job, "items" | "margin" | "doc">, rate: VatRate): InvoiceLine[] {
-  const factor = 1 - (job.doc?.discount ?? 0) / 100;
-  return job.items.map((i) => ({
-    name: i.name,
-    unit: i.unit.trim() || (i.kind === "labor" ? "usł." : "szt."),
-    qtyMilli: Math.round(i.qty * 1000),
-    unitPrice: gr(itemClientPrice(i, job.margin) * factor),
-    rate,
-  }));
-}
 
 const addDays = (key: string, days: number) => {
   const d = new Date(`${key}T12:00:00`);
@@ -106,11 +91,13 @@ export function InvoiceDialog({ open, onOpenChange, site, job }: {
   const [correcting, setCorrecting] = useState<InvoiceRecord | null>(null);
   const [okMap, setOkMap] = useState<Record<string, boolean>>({});
 
+  // Konto w postaci kanonicznej (IBAN bez spacji); zły numer zostaje surowy, żeby `validateInvoice` go pokazał.
+  const account = useMemo(() => { const raw = bankAccountStore.get().trim(); return cleanAccount(raw).value || raw; }, []);
   const lines = useMemo(() => linesFromJob(job, rate).map((l, i) => (overrides[i] === undefined ? l : { ...l, rate: overrides[i] })), [job, rate, overrides]);
   const draft: Omit<Invoice, "number"> = useMemo(() => ({
     issueDate: today, saleDate, seller, buyer, priceMode, lines,
-    payment: { form, ...(form === 6 || form === 2 ? { dueDate: due } : {}), ...(form === 6 && bankAccountStore.get().trim() ? { account: bankAccountStore.get().trim() } : {}) },
-  }), [today, saleDate, seller, buyer, priceMode, lines, form, due]);
+    payment: { form, ...(form === 6 || form === 2 ? { dueDate: due } : {}), ...(form === 6 && account ? { account } : {}) },
+  }), [today, saleDate, seller, buyer, priceMode, lines, form, due, account]);
   const totals = useMemo(() => computeInvoice({ lines, priceMode }), [lines, priceMode]);
 
   async function issue() {

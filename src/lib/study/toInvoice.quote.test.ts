@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { linesFromJob } from "./InvoiceDialog";
+import { linesFromJob } from "./toInvoice";
 import { computeInvoice } from "@/lib/ksef/invoice";
 import { quoteSummary, type Job } from "@/lib/study/jobs";
 
@@ -44,5 +44,16 @@ describe("suma faktury z wyceny (3.2)", () => {
     const j = job({ items: [item("a", 100, 2)] });
     expect(linesFromJob(j, 23)[0]).toMatchObject({ unitPrice: 10000, qtyMilli: 2000, rate: 23 });
     expect(computeInvoice({ lines: linesFromJob(j, 23), priceMode: "gross" }).gross).toBe(grosze(quoteSummary(j).payable));
+  });
+});
+
+describe("linesFromJob — grosze bez błędu zapisu binarnego (Fala 1, 1.4)", () => {
+  it("1,005 zł to 101 gr, a 2,675 zł to 268 gr (Math.round(zł × 100) dawał 100 i 267)", () => {
+    const j = job({ items: [item("a", 1.005), item("b", 2.675)] });
+    expect(linesFromJob(j, 23).map((l) => l.unitPrice)).toEqual([101, 268]);
+  });
+
+  it("ilość 1,005 to 1005 tysięcznych", () => {
+    expect(linesFromJob(job({ items: [item("a", 10, 1.005)] }), 23)[0].qtyMilli).toBe(1005);
   });
 });
