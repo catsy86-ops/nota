@@ -46,6 +46,17 @@ describe("buildIcs", () => {
     expect(buildIcs([note({ reminderRepeat: "daily", reminderRule })], NOW)).toContain(`${rule}\r\n`);
   });
 
+  it("seria „co rok” od 29 lutego → 28 lub 29 lutego (nie 1 marca), od innych dat zwykły YEARLY (1.13)", () => {
+    const feb29 = new Date(2028, 1, 29, 9, 0).getTime();
+    expect(buildIcs([note({ reminder: feb29, reminderRepeat: "daily", reminderRule: { kind: "yearly" } })], NOW))
+      .toContain("RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=28,29;BYSETPOS=-1\r\n");
+    // Termin przesunięty na 28.02 w roku bez 29., seria nadal „29 lutego” (`reminderDay`).
+    const feb28 = new Date(2027, 1, 28, 9, 0).getTime();
+    expect(buildIcs([note({ reminder: feb28, reminderRepeat: "daily", reminderRule: { kind: "yearly" }, reminderDay: 29 })], NOW))
+      .toContain("RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=28,29;BYSETPOS=-1\r\n");
+    const mar29 = new Date(2028, 2, 29, 9, 0).getTime();
+    expect(buildIcs([note({ reminder: mar29, reminderRepeat: "daily", reminderRule: { kind: "yearly" } })], NOW)).toContain("RRULE:FREQ=YEARLY\r\n");
+  });
   it("seria miesięczna od 29.–31. → ostatni dostępny dzień, jak w aplikacji", () => {
     const jan31 = new Date(2026, 0, 31, 9, 0).getTime();
     expect(buildIcs([note({ reminder: jan31, reminderRepeat: "monthly" })], NOW))

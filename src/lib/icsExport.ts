@@ -80,12 +80,13 @@ const BYDAY = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
 
 /**
  * Reguła RFC 5545 dla rodzaju z notatki. „Wybrane dni” to `BYDAY`, „co N dni” to `INTERVAL`.
- * „Co rok” z 29 lutego zostaje zwykłym `FREQ=YEARLY`, bo RFC nie ma odpowiednika dla „28 albo 29”:
- * w roku bez tego dnia wystąpienie wypada 1 marca (aplikacja liczy 28 lutego).
+ * „Co rok” z 29 lutego (Fala 1, 1.13): sam `FREQ=YEARLY` pomijałby lata niezwykłe albo wypadał 1 marca, a aplikacja bierze
+ * 28 lutego. „Ostatni z dni 28–29 lutego” (`BYSETPOS=-1`) daje to samo, jak przy serii miesięcznej.
  */
-function rruleFor(rule: RepeatRule, day: number | undefined): string {
+function rruleFor(rule: RepeatRule, day: number | undefined, month: number | undefined): string {
   if (rule.kind === "weekdays") return `FREQ=WEEKLY;BYDAY=${weekdaysOf(rule).map((d) => BYDAY[d]).join(",")}`;
   if (rule.kind === "every") return `FREQ=DAILY;INTERVAL=${Math.max(1, Math.round(rule.every ?? 1))}`;
+  if (rule.kind === "yearly" && day === 29 && month === 1) return `${RRULE.yearly};BYMONTH=2;BYMONTHDAY=28,29;BYSETPOS=-1`;
   if (rule.kind !== "monthly" || !day || day <= 28) return RRULE[rule.kind];
   const days = Array.from({ length: day - 27 }, (_, i) => 28 + i).join(",");
   return `${RRULE.monthly};BYMONTHDAY=${days};BYSETPOS=-1`;
@@ -132,7 +133,7 @@ function vevent(note: Note, now: number, start: number, opts: { allDay: boolean;
       ? null
       : opts.allDay ? formatDay(note.reminderRepeatUntil) : formatLocal(note.reminderRepeatUntil);
     const until = untilValue ? `;UNTIL=${untilValue}` : "";
-    lines.push(`RRULE:${rruleFor(repeat, seriesDay(note))}${until}`);
+    lines.push(`RRULE:${rruleFor(repeat, seriesDay(note), new Date(note.reminderBase ?? note.reminder ?? start).getMonth())}${until}`);
   }
   // Notatka prywatna nie wychodzi z treścią, nawet gdyby projekcja podała ją jawnie (K0.1).
   const body = note.locked ? "" : note.content.trim();
