@@ -375,6 +375,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Ćwiczenia — dwie kolumny na szerokim ekranie (W7.4, 2026-11-29)
 - Skarbiec — stan aktualny (notatki prywatne; plan Skarbca 1.1, 2026-11-02, uzupełnione po K7 2026-11-29)
 - Ćwiczenia — dieta: ulubione posiłki (C4.1, 2026-11-26)
+- Ćwiczenia — trening w toku przeżywa ubicie aplikacji (Fala 1 planu dopracowania, 2026-12-18)
 
 ### Dane, synchronizacja i kopie — [`docs/opis/dane.md`](docs/opis/dane.md)
 

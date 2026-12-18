@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { localDayKey } from "@/lib/dayDone";
+import { loadSession, saveSession } from "@/lib/training/sessionDraft";
 import { afterBack, afterLogged, afterSkipped, currentExerciseId, isFinished, sessionMinutes, startSession, type TrainingSession } from "@/lib/training/session";
 import { cn } from "@/lib/utils";
 import { CUSTOM_HINT_MAX, CUSTOM_NAME_MAX, CUSTOM_PREFIX, EQUIPMENT_LIST, EXERCISES, exerciseById, MUSCLE_GROUP_LABELS, MUSCLE_GROUPS, type Equipment, type MuscleGroup } from "@/lib/training/catalog";
@@ -88,9 +89,14 @@ function SessionBanner({ session, onSkip, onBack, onClose }: { session: Training
   );
 }
 
+/** Puste serie na bieżące ćwiczenie sesji: tyle, ile zaplanowano, z docelową liczbą powtórzeń. */
+const sessionRows = (sess: TrainingSession): SetRow[] => Array.from({ length: sess.targetSets }, () => ({ reps: String(sess.targetReps), kg: "" }));
+
 export function LogForm({ entries, plans, onSaved }: { entries: TrainingEntry[]; plans: PlanDay[]; onSaved: () => void }) {
-  const [exerciseId, setExerciseId] = useState(EXERCISES[0].id);
-  const [rows, setRows] = useState<SetRow[]>([emptyRow(), emptyRow(), emptyRow()]);
+  // 1.10: trening w toku wraca po ubiciu aplikacji i po wyjściu z zakładki — ćwiczenie i serie ustawiamy od razu.
+  const [restored] = useState(loadSession);
+  const [exerciseId, setExerciseId] = useState(() => (restored && currentExerciseId(restored)) || EXERCISES[0].id);
+  const [rows, setRows] = useState<SetRow[]>(() => (restored ? sessionRows(restored) : [emptyRow(), emptyRow(), emptyRow()]));
   const [note, setNote] = useState("");
   /** C2.3: zapas po ostatniej serii (0–4+), niewymagany; ponowne stuknięcie czyści. */
   const [rir, setRir] = useState<number | undefined>(undefined);
@@ -102,11 +108,12 @@ export function LogForm({ entries, plans, onSaved }: { entries: TrainingEntry[];
   const all = useMemo(() => [...EXERCISES, ...custom], [custom]);
   const [newOpen, setNewOpen] = useState(false);
   /** 2.1: prowadzony trening — wybór dnia planu go rozpoczyna. */
-  const [session, setSession] = useState<TrainingSession | null>(null);
+  const [session, setSessionState] = useState<TrainingSession | null>(restored);
+  const setSession = (next: TrainingSession | null) => { setSessionState(next); saveSession(next); };
   // Q3.1: prowadzony trening — ekran nie gaśnie do końca planu.
   useWakeLock(session !== null && !isFinished(session));
   /** 2.7: serie liczone w sekundach (deska, zwis) zamiast powtórzeń; domyślnie wg ćwiczenia, do zmiany przełącznikiem. */
-  const [timed, setTimed] = useState(() => !!exerciseById(EXERCISES[0].id)?.timed);
+  const [timed, setTimed] = useState(() => !!exerciseById(exerciseId)?.timed);
   // Inne ćwiczenie: domyślny tryb na czas albo powtórzenia. Korekta w renderze (poprzedni klucz w stanie), nie setState w efekcie (react-hooks/set-state-in-effect).
   const [timedFor, setTimedFor] = useState(exerciseId);
   if (timedFor !== exerciseId) {
@@ -114,13 +121,12 @@ export function LogForm({ entries, plans, onSaved }: { entries: TrainingEntry[];
     setTimed(!!exerciseById(exerciseId)?.timed);
   }
 
-  const rowsFor = (sess: TrainingSession): SetRow[] => Array.from({ length: sess.targetSets }, () => ({ reps: String(sess.targetReps), kg: "" }));
   /** Ustawia formularz na bieżące ćwiczenie sesji (albo zostawia, gdy plan skończony). */
   const showCurrent = (sess: TrainingSession) => {
     const id = currentExerciseId(sess);
     if (id === undefined) return;
     setExerciseId(id);
-    setRows(rowsFor(sess));
+    setRows(sessionRows(sess));
     setNote("");
     setRir(undefined);
   };

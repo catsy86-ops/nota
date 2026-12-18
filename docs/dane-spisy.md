@@ -186,6 +186,7 @@ Bez wersji schematu są wszystkie bazy `idb-keyval` (zawsze wersja 1). `docFile.
 | `kaczy.tour.seen.v1` | `lib/guides.ts` | — |
 | `kaczy.training.deloadDismissed.v1` | `lib/training/deload.ts` (C2.5, poniedziałek tygodnia z odrzuconą podpowiedzią) | — |
 | `kaczy.training.restSeconds.v1` | `lib/training/restPrefs.ts` | — |
+| `kaczy.training.session.v1` | `lib/training/sessionDraft.ts` (1.10, trening w toku, wygasa po 12 h) | — |
 | `kaczy.uiDensity.v1` | `lib/appearanceCode.ts`, `lib/uiDensity.ts` | tak |
 | `kaczy.vault.attempts.v1` | `lib/privateNotes.ts` | — |
 | `kaczy.vault.foreignAttempts.v1` | `lib/privateNotes.ts` (K4: próby hasła drugiego skarbca, wrażliwe) | — |

@@ -1013,3 +1013,20 @@ Bez wpisów nie ma dwóch kolumn — pusty stan ma własny przycisk „Dodaj pie
 
 ### Commit
 `5477fa0a`, 2026-12-03.
+
+## Ćwiczenia — trening w toku przeżywa ubicie aplikacji (Fala 1, 1.10 planu dopracowania, 2026-12-18)
+
+- **Co robi:** prowadzony trening wraca tam, gdzie go zostawiłeś, także gdy system ubił kartę w czasie przerwy albo wyszedłeś z zakładki. Formularz ustawia się na bieżące ćwiczenie planu, z zaplanowaną liczbą serii. Wcześniej trening wracał do punktu wyjścia i trzeba go było zaczynać od nowa.
+- **Gdzie jest:** `src/lib/training/sessionDraft.ts` (`cleanSession`, `saveSession`, `loadSession`, `SESSION_TTL_MS`), `src/components/cwiczenia/LogForm.tsx` (`restored`, `setSession`, `sessionRows`), klucz `kaczy.training.session.v1` w `src/lib/storage/names.ts` (`CWICZENIA.session`).
+- **Jak działa:**
+  - Zapisujemy samą sesję (`TrainingSession`): nazwę planu, listę ćwiczeń, miejsce w planie, liczniki i czas startu. Serie są już w dzienniku, więc nie ma tu duplikatu.
+  - Każda zmiana sesji w `LogForm` idzie przez `setSession`, który zapisuje ją w `localStorage`. Przy montowaniu `loadSession` odczytuje zapis i ustawia ćwiczenie oraz puste serie.
+  - Zapis wygasa po 12 h od startu. Skończony trening kasuje zapis, żeby podsumowanie nie wracało po odświeżeniu.
+  - `cleanSession` sprawdza kształt (limity liczb, długość listy, nieznane kroki) i odrzuca datę startu z przyszłości.
+- **Ograniczenia i pułapki:**
+  - Wpisane, ale niezapisane serie (powtórzenia, ciężar, notatka) nie wracają. Wraca miejsce w planie.
+  - Klucz jest na urządzeniu, poza kopią i synchronizacją, jak ustawienia przerwy. Dwa telefony mają dwie niezależne sesje.
+  - Pamięć trzyma ostatni zapis przez cały czas życia strony, więc wyjście z zakładki i powrót też wznawia trening.
+  - Testy komponentów muszą zerować zapis (`saveSession(null)`), bo moduł przechowuje stan między testami.
+- **Testy:** `src/lib/training/sessionDraft.test.ts` (obieg, skończony trening, wygasanie, śmieci), `src/components/cwiczenia/TrainingSection.test.tsx` („wraca po ubiciu aplikacji”).
+- **Commit:** Fala 1 planu dopracowania, 2026-12-18.

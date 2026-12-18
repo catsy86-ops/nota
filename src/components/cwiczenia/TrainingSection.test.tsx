@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { PlanDay, TrainingEntry } from "@/lib/training/model";
 import { localDayKey } from "@/lib/dayDone";
 import { setRestSeconds } from "@/lib/training/restPrefs";
+import { saveSession } from "@/lib/training/sessionDraft";
 import { addDaysToKey } from "@/lib/week";
 
 const { fixture, addEntryMock, setReminderMock, setEquipmentMock, notesMock } = vi.hoisted(() => ({
@@ -40,6 +41,7 @@ import { TrainingSection } from "./TrainingSection";
 
 afterEach(() => {
   cleanup();
+  saveSession(null);
   fixture.entries = [];
   fixture.plans = [];
   fixture.reminder = null;
@@ -300,6 +302,27 @@ describe("TrainingSection", () => {
     expect(sum).toContain("objętość 120 kg");
     fireEvent.click(screen.getByRole("button", { name: "Zamknij" }));
     expect(screen.queryByTestId("session-summary")).toBeNull();
+  });
+
+  it("prowadzony trening wraca po ubiciu aplikacji: miejsce w planie i ćwiczenie (Fala 1, 1.10)", () => {
+    addEntryMock.mockReturnValue({ id: "t1" });
+    fixture.plans = [{ id: "p1", name: "Ramiona", exerciseIds: ["biceps-mlotkowe", "klatka-hantle-plasko"], targetSets: 2, targetReps: 10, created: 1 }];
+    const first = render(<TrainingSection />);
+    fireEvent.change(screen.getByRole("combobox", { name: "Dzień planu" }), { target: { value: "p1" } });
+    fireEvent.change(screen.getByLabelText("Ciężar kg, seria 1"), { target: { value: "12" } });
+    fireEvent.click(screen.getByRole("button", { name: "Zapisz serie" }));
+    expect(screen.getByTestId("session-banner").textContent).toContain("2/2");
+    first.unmount();
+
+    render(<TrainingSection />);
+    expect(screen.getByTestId("session-banner").textContent).toContain("2/2");
+    expect((screen.getByRole("combobox", { name: "Ćwiczenie" }) as HTMLSelectElement).value).toBe("klatka-hantle-plasko");
+    expect(screen.getByLabelText("Ciężar kg, seria 2")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Pomiń ćwiczenie" }));
+    fireEvent.click(screen.getByRole("button", { name: "Zamknij" }));
+    cleanup();
+    render(<TrainingSection />);
+    expect(screen.queryByTestId("session-banner")).toBeNull();
   });
 
   it("dzisiejsze wpisy są na liście, a progres pokazuje rekord", () => {
