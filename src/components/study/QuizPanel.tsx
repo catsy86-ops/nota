@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { TOPICS, topicTitle } from "@/lib/study/content";
 import { buildRound, examPoolSize, examRound, missedTopics, scoreRound, type RoundQuestion } from "@/lib/study/quiz";
 import { EXAM_SECONDS, EXAM_SIZE, examAnnouncement, examResult, weakTopicsOf } from "@/lib/study/exam";
-import { activeStreak, columnOf, dueToday, recordExam, recordRound, useStudy, useStudyLists } from "@/lib/study/store";
+import { activeStreak, columnOf, dueToday, recordAnswers, recordExam, recordRound, useStudy, useStudyLists } from "@/lib/study/store";
 import { CustomQuestionsDialog } from "./CustomQuestionsDialog";
 import { OwnTopics } from "./OwnTopics";
 import { ownTopicTitle, type CustomTopic } from "@/lib/study/custom";
@@ -42,6 +42,8 @@ export function QuizPanel({ scope = { kind: "all" }, onScopeChange }: { scope?: 
   // Ocena powtórki po odpowiedzi (q 4 „Umiem” / q 1 „Powtórz jutro”). Brak wpisu = wynik odpowiedzi.
   const [grades, setGrades] = useState<Record<string, boolean>>({});
   const [index, setIndex] = useState(0);
+  // Pytania już zapisane w trakcie rundy (`recordAnswers`) — przy końcu rundy nie idą do `recordRound` drugi raz.
+  const saved = useRef(new Set<string>());
   const [result, setResult] = useState<{ correct: number; missed: string[]; demoted: string[]; streak: number; streakGrew: boolean } | null>(null);
   // Egzamin próbny (P-3): koniec czasu w ms (null = nie trwa), wynik po zakończeniu i zegar do odświeżania.
   const [examEnd, setExamEnd] = useState<number | null>(null);
@@ -80,6 +82,7 @@ export function QuizPanel({ scope = { kind: "all" }, onScopeChange }: { scope?: 
     setRound(next);
     setAnswers(next.map(() => null));
     setGrades({});
+    saved.current = new Set();
     setIndex(0);
     setResult(null);
     setExamDone(null);
@@ -92,6 +95,7 @@ export function QuizPanel({ scope = { kind: "all" }, onScopeChange }: { scope?: 
     setRound(next);
     setAnswers(next.map(() => null));
     setGrades({});
+    saved.current = new Set();
     setIndex(0);
     setResult(null);
     setExamDone(null);
@@ -142,17 +146,38 @@ export function QuizPanel({ scope = { kind: "all" }, onScopeChange }: { scope?: 
     setAnswers((prev) => prev.map((a, i) => (i === index ? choice : a)));
   }, [round, answers, index]);
 
+  /** Wyniki (po ocenie „Od nowa / Dobrze”) pytań do `upTo` włącznie, na które odpowiedziano i których jeszcze nie zapisano. */
+  const unsavedResults = useCallback((upTo: number) => {
+    if (!round) return [];
+    const out: { id: string; ok: boolean }[] = [];
+    round.forEach((q, i) => {
+      if (i > upTo || answers[i] === null || saved.current.has(q.id)) return;
+      out.push({ id: q.id, ok: grades[q.id] ?? (answers[i] === q.correct) });
+    });
+    return out;
+  }, [round, answers, grades]);
+
+  /** Zapisuje odpowiedzi do pytania `upTo` włącznie (przejście dalej, przerwanie rundy) — egzamin niczego nie zapisuje. */
+  const flushAnswers = useCallback((upTo: number) => {
+    if (examEnd !== null) return;
+    const results = unsavedResults(upTo);
+    if (!results.length) return;
+    recordAnswers(results);
+    for (const r of results) saved.current.add(r.id);
+  }, [examEnd, unsavedResults]);
+
   const next = useCallback(() => {
     if (!round) return;
-    if (index < round.length - 1) { setIndex(index + 1); return; }
+    if (index < round.length - 1) { flushAnswers(index); setIndex(index + 1); return; }
     if (examEnd !== null) { finishExam(); return; }
     const correct = scoreRound(round, answers);
     const missed = missedTopics(round, answers);
-    const { demoted, streak, streakGrew } = recordRound(correct, round.length, missed, round.map((q, i) => ({ id: q.id, ok: grades[q.id] ?? (answers[i] === q.correct) })));
+    const { demoted, streak, streakGrew } = recordRound(correct, round.length, missed, unsavedResults(round.length - 1));
+    saved.current = new Set(round.map((q) => q.id));
     setResult({ correct, missed, demoted, streak, streakGrew });
     if (streakGrew && streak > 1) haptic("success");
     if (demoted.length) toast(`Wróciło do nauki: ${demoted.map(topicTitle).join(", ")}`);
-  }, [round, index, answers, grades, examEnd, finishExam]);
+  }, [round, index, answers, examEnd, finishExam, flushAnswers, unsavedResults]);
 
   // Klawiatura: A–D / 1–4 wybiera odpowiedź, Enter idzie dalej.
   useEffect(() => {
@@ -273,7 +298,7 @@ export function QuizPanel({ scope = { kind: "all" }, onScopeChange }: { scope?: 
       onAnswer={answer}
       onGrade={(ok) => setGrades((g) => ({ ...g, [current.id]: ok }))}
       onNext={next}
-      onAbort={() => { setRound(null); setResult(null); setExamEnd(null); }}
+      onAbort={() => { flushAnswers(round.length - 1); setRound(null); setResult(null); setExamEnd(null); }}
       nextRef={nextBtnRef}
       questionRef={questionRef}
       explainRef={explainRef}

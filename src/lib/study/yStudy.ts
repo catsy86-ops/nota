@@ -369,16 +369,28 @@ export function createYStudy(doc: Y.Doc) {
       rounds.set(device, mergeStored({ rounds: (prev?.rounds ?? 0) + 1, best: best === null ? percent : Math.max(best, percent) }, prev, ROUNDS_KNOWN) as DeviceRounds);
       if (DAY_RE.test(day) && !days.has(day)) days.set(day, true);
       for (const id of demote) if (board.get(id) === "done") board.set(id, "doing");
-      for (const r of results) toggleIn(missed, r.id, !r.ok);
-      if (DAY_RE.test(day)) {
-        for (const r of results) {
-          const prevCard = cleanCard(review.get(r.id)) ?? undefined;
-          const nextCard = reviewCard(prevCard, r.ok, day);
-          // Pola nowszej wersji karty (np. inny algorytm powtórek) zostają przy odpowiedzi na tej wersji (D1.1).
-          if (nextCard !== prevCard) review.set(r.id, mergeStored(nextCard, review.get(r.id), REVIEW_KNOWN) as ReviewCard);
-        }
-      }
+      applyAnswers(day, results);
     });
+  }
+
+  /** Lista „do powtórki błędów” i karty powtórek po odpowiedziach (w transakcji wołającego). */
+  function applyAnswers(day: string, results: { id: string; ok: boolean }[]): void {
+    for (const r of results) toggleIn(missed, r.id, !r.ok);
+    if (!DAY_RE.test(day)) return;
+    for (const r of results) {
+      const prevCard = cleanCard(review.get(r.id)) ?? undefined;
+      const nextCard = reviewCard(prevCard, r.ok, day);
+      // Pola nowszej wersji karty (np. inny algorytm powtórek) zostają przy odpowiedzi na tej wersji (D1.1).
+      if (nextCard !== prevCard) review.set(r.id, mergeStored(nextCard, review.get(r.id), REVIEW_KNOWN) as ReviewCard);
+    }
+  }
+
+  /**
+   * Odpowiedzi z trwającej rundy zapisane od razu (przerwana runda nie gubi ich): tylko „do powtórki błędów” i karty
+   * powtórek. Rekord, licznik rund i seria zostają przy zakończeniu rundy (`recordRound`).
+   */
+  function recordAnswers(day: string, results: { id: string; ok: boolean }[]): void {
+    if (results.length) transact(() => applyAnswers(day, results));
   }
 
   /**
@@ -632,7 +644,7 @@ export function createYStudy(doc: Y.Doc) {
 
   return {
     get, dump, subscribe, isMerged,
-    setColumn, setChecked, clearChecked, restoreChecked, recordRound, recordExam,
+    setColumn, setChecked, clearChecked, restoreChecked, recordRound, recordAnswers, recordExam,
     addEntry, updateEntry, setResolved, setSolution, setFault, restoreEntry, removeEntry, setSite, saveSite, setSiteList, removeSite, restoreSite, entryVersions, subscribeVersions, setBoss, setGroup,
     addCustom, updateCustom, removeCustom, restoreCustom,
     replaceAll, mergeIn,

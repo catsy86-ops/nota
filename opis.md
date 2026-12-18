@@ -306,6 +306,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Quiz jak gra: start, runda, wynik (plan wyglądu i UX, Faza 4, 2026-12-14)
 - Faktury — grosze bez błędu zapisu i sprawdzony numer konta (Fala 1 planu dopracowania, 2026-12-18)
 - Dziennik — historia zmian wpisu w kopii zapasowej (Fala 1 planu dopracowania, 2026-12-18)
+- Nauka — przerwana runda quizu zachowuje odpowiedzi (Fala 1 planu dopracowania, 2026-12-18)
 
 ### Osobiste: Ćwiczenia, Długi, Skarbiec — [`docs/opis/osobiste.md`](docs/opis/osobiste.md)
 

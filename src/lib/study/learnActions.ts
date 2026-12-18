@@ -70,6 +70,14 @@ export function recordRound(
   return { demoted, streak: activeStreak(getStudy(), today), streakGrew };
 }
 
+/**
+ * Odpowiedzi z trwającej rundy zapisane od razu: lista błędów i powtórki (SRS). Rekord, licznik rund i seria
+ * zostają przy `recordRound`, a pytania zapisane tu nie idą do niego drugi raz (inaczej karta liczyłaby się podwójnie).
+ */
+export function recordAnswers(results: { id: string; ok: boolean }[], today = localDayKey()): void {
+  yStudy.recordAnswers(today, results);
+}
+
 /** Temat wbudowany albo własny (P4.6). */
 function knownTopic(topic: string): boolean {
   return TOPICS.some((t) => t.id === topic) || getStudy().custom.some((e) => e.kind === "topic" && e.id === topic);

@@ -662,3 +662,24 @@ describe("kopia Nauki: wersje wpisów", () => {
     expect(cleanDump({}).versions).toBeUndefined();
   });
 });
+
+describe("recordAnswers — odpowiedzi z trwającej rundy (Fala 1, 1.9)", () => {
+  it("zapisuje błędy i karty powtórek, ale nie rundę ani serię", () => {
+    const a = createYStudy(new Y.Doc());
+    a.recordAnswers("2026-12-18", [{ id: "q1", ok: false }, { id: "q2", ok: true }]);
+    const d = a.dump();
+    expect(Object.keys(d.missed)).toEqual(["q1"]);
+    expect(Object.keys(d.review).sort()).toEqual(["q1", "q2"]);
+    expect(d.rounds).toEqual({});
+    expect(d.days).toEqual([]);
+  });
+
+  it("pytanie zapisane wcześniej i pominięte w recordRound nie liczy się podwójnie", () => {
+    const a = createYStudy(new Y.Doc());
+    a.recordAnswers("2026-12-18", [{ id: "q1", ok: true }]);
+    const once = JSON.stringify(a.dump().review.q1);
+    a.recordRound("d", 50, "2026-12-18", [], [{ id: "q2", ok: false }]);
+    expect(JSON.stringify(a.dump().review.q1)).toBe(once);
+    expect(a.dump().rounds.d.rounds).toBe(1);
+  });
+});

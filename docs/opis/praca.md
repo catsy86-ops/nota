@@ -2319,3 +2319,18 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
   - Paczka `.budowa` dla pomocnika nie niesie historii. To świadoma decyzja: pomocnik potrzebuje bieżącego stanu.
 - **Testy:** `src/lib/study/yStudy.test.ts` (obieg dump → replaceAll, limit 5, kopia bez pola), `src/lib/backup/backupSnapshot.test.ts` (niezmieniony kształt).
 - **Commit:** Fala 1 planu dopracowania, 2026-12-18.
+## Nauka — przerwana runda quizu zachowuje odpowiedzi (Fala 1, 1.9 planu dopracowania, 2026-12-18)
+
+- **Co robi:** odpowiedzi, od których przeszedłeś dalej, zapisują się od razu: trafiają do „Powtórki błędów” i dostają kartę powtórki (SRS). Przerwanie rundy ich nie kasuje. Wcześniej wszystko zapisywało się dopiero po ostatnim pytaniu, więc przerwana runda zostawiała po sobie nic.
+- **Gdzie jest:** `src/components/study/QuizPanel.tsx` (`flushAnswers`, `unsavedResults`, ref `saved`), `src/lib/study/learnActions.ts` (`recordAnswers`), `src/lib/study/yStudy.ts` (`recordAnswers`, `applyAnswers`).
+- **Jak działa:**
+  - Zapis idzie przy „Dalej” (wtedy ocena „Od nowa / Dobrze” jest już ostateczna) i przy przerwaniu rundy (odpowiedzi na wszystkie pytania, na które odpowiedziano).
+  - `recordAnswers` zapisuje tylko listę błędów i karty powtórek. Rekord, licznik rund, dzień serii i „wróciło do nauki” zostają przy końcu rundy (`recordRound`).
+  - Pytania zapisane w trakcie nie trafiają do `recordRound` drugi raz, bo karta liczyłaby odpowiedź podwójnie. Śledzi je ref `saved`, zerowany przy starcie rundy.
+- **Ograniczenia i pułapki:**
+  - Egzamin próbny niczego nie zapisuje w trakcie (jak dotąd: bez powtórek i serii).
+  - Przerwana runda nie liczy się do serii dni ani do licznika rund.
+  - Odpowiedź udzielona na bieżące pytanie, ale bez „Dalej”, zapisze się dopiero przy przerwaniu rundy. Zamknięcie karty bez przerwania ją gubi.
+  - Zmiana oceny po „Dalej” nie jest już możliwa.
+- **Testy:** `src/lib/study/yStudy.test.ts` (`recordAnswers`, brak podwójnego liczenia), `e2e/quiz-abort-round.spec.ts` (sprawdzone: bez poprawki pada).
+- **Commit:** Fala 1 planu dopracowania, 2026-12-18.

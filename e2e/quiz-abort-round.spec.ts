@@ -19,3 +19,17 @@ test("Przerwij rundę wraca do ekranu startowego quizu", async ({ page }) => {
   await expect(quiz.getByRole("button", { name: /przerwij rundę/i })).toHaveCount(0);
   await expect(quiz.getByText("Sprawdź, co umiesz")).toBeVisible();
 });
+
+// Fala 1, 1.9 planu dopracowania: odpowiedź, od której przeszliśmy dalej, jest zapisana mimo przerwania rundy —
+// pytanie dostaje kartę powtórki, więc ekran startowy pokazuje najbliższy termin.
+test("Przerwana runda zachowuje odpowiedzi, od których przeszedłeś dalej", async ({ page }) => {
+  await page.getByRole("tab", { name: "Quiz" }).click().catch(() => undefined);
+  const quiz = page.getByRole("region", { name: "Quiz" });
+  await quiz.getByRole("button", { name: "Zacznij rundę" }).click();
+  await quiz.getByRole("group", { name: "Odpowiedzi" }).getByRole("button").first().click();
+  await quiz.getByRole("button", { name: "Dalej" }).click();
+  await expect(quiz.getByText("Pytanie 2 z", { exact: false })).toBeVisible();
+  await quiz.getByRole("button", { name: "Przerwij rundę" }).click();
+  await quiz.getByRole("button", { name: "Potwierdź: przerwij rundę" }).click();
+  await expect(quiz.getByTestId("due-today")).toContainText("Następne");
+});
