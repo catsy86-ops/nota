@@ -42,6 +42,8 @@ Etapy P4–P6 oznaczono jako zrobione, ale części obietnic nie dowieziono. Dop
 
 ## Fala 1 — błędy i utrata danych (głównie S, najwyższa wartość)
 
+> **Stan 2026-12-18:** zrobione 1.1–1.7 i 1.9–1.13 (commity `fda22590` … `c00b134c`). Zostają 1.14–1.16 oraz **1.8 (czeka na decyzję właściciela)**: godziny na budowie pochodzą z Grafiku jednej osoby, a raporty je sumują — klucz „dzień × osoba” zmienia znaczenie raportu i format synchronizacji (kształt listy `hours` w mapie `studySiteItems`). 1.6 już było (numer liczy się z istniejących faktur). W 1.7 paczka `.budowa` nie niesie historii (świadomie). Fala 0 jeszcze nie ruszona.
+
 | # | Dział | Błąd → poprawka | Pliki |
 |---|---|---|---|
 | 1.1 | Wspólne | „Cofnięto” mimo wyjątku → `toast.error` + `logDiag`, test | `src/lib/undoToast.ts:40` |

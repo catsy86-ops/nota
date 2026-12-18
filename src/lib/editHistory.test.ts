@@ -105,7 +105,7 @@ describe("rebaseText — tekst z drugiego urządzenia poza stosem Cofnij (Fala 1
     h = recordEdit(h, "ab", "text", 5000);
     const u = undoEdit(h, "abc")!;
     const out = rebaseHistory(u.history, (s) => rebaseText(s, "abc", "abc+"));
-    expect(out.past).toEqual(["a+"].map((x) => rebaseText("a", "abc", "abc+")));
+    expect(out.past).toEqual([rebaseText("a", "abc", "abc+")]);
     expect(out.future).toEqual([rebaseText("abc", "abc", "abc+")]);
     expect(out.lastKind).toBe(u.history.lastKind);
   });
