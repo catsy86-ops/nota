@@ -97,4 +97,21 @@ test("Plany z DXF: skala z jednostek, kafle z wektora, warstwy, szukanie, pomiar
   await expect(editor.locator("[data-symbol='valve']")).toHaveCount(3);
   await blocks.getByRole("button", { name: "Wstaw symbole (3)" }).click();
   await expect(editor.locator("[data-symbol='valve']")).toHaveCount(3);
+
+  // Fala 0.3: rysunek z importu jest w pamięci urządzenia (IndexedDB) — po odświeżeniu kafle idą bez parsowania od nowa.
+  const cached = () => page.evaluate(() => new Promise<number>((resolve) => {
+    const req = indexedDB.open("notki-plan-vector-v1");
+    req.onerror = () => resolve(-1);
+    req.onsuccess = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains("vectors")) { db.close(); resolve(0); return; }
+      const count = db.transaction("vectors").objectStore("vectors").count();
+      count.onsuccess = () => { db.close(); resolve(count.result); };
+    };
+  }));
+  // Rysunek + klucz kolejności LRU.
+  await expect.poll(cached).toBe(2);
+  await page.reload();
+  await expect.poll(async () => Number(await page.getByTestId("plan-background").getAttribute("data-tiles")), { timeout: 20_000 }).toBeGreaterThan(0);
+  await expect(editor.getByTestId("plan-layers")).toContainText("3 z 3");
 });

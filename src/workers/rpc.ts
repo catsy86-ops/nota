@@ -4,7 +4,8 @@
  * Transport jest wstrzykiwany: w przeglądarce to `Worker`, w testach (jsdom nie ma
  * Workerów) para połączonych kanałów. Wiadomości są płaskie: żądanie `{ id, method, args }`,
  * odpowiedź `{ id, ok, result }` albo `{ id, ok: false, error }`. Błędy wracają jako tekst,
- * nie obiekt — Worker nie przenosi stack trace'ów ani klas.
+ * nie obiekt — Worker nie przenosi stack trace'ów ani klas. Długie metody mogą w trakcie
+ * wysyłać postęp `{ id, progress }` (`this.progress` w metodzie, `callWithProgress` u klienta).
  */
 
 export interface RpcRequest {
@@ -16,6 +17,14 @@ export interface RpcRequest {
 export type RpcResponse =
   | { id: number; ok: true; result: unknown }
   | { id: number; ok: false; error: string };
+
+/** Postęp wywołania `id` (0–1) — przed odpowiedzią, dowolnie wiele razy. */
+export interface RpcProgress { id: number; progress: number }
+
+/** `this` metody po stronie Workera: postęp do strony (bez `callWithProgress` po drugiej stronie nikt go nie słucha). */
+export interface RpcContext {
+  progress(done: number): void;
+}
 
 /** Dwukierunkowy kanał: `send` wysyła, `onMessage` podpina odbiorcę i zwraca odpięcie. */
 export interface RpcTransport {
@@ -37,12 +46,13 @@ export function serveRpc(handlers: RpcHandlers, transport: RpcTransport): () => 
       ? (handlers[req.method] as (...args: unknown[]) => unknown)
       : undefined;
     const reply = (res: RpcResponse) => transport.send(res);
+    const ctx: RpcContext = { progress: (done) => transport.send({ id: req.id, progress: done } satisfies RpcProgress) };
     if (!fn) {
       reply({ id: req.id, ok: false, error: `Nieznana metoda: ${req.method}` });
       return;
     }
     Promise.resolve()
-      .then(() => fn(...(Array.isArray(req.args) ? req.args : [])))
+      .then(() => fn.apply(ctx, Array.isArray(req.args) ? req.args : []))
       .then(
         (result) => reply({ id: req.id, ok: true, result }),
         (err: unknown) => reply({ id: req.id, ok: false, error: err instanceof Error ? err.message : String(err) }),
@@ -57,6 +67,8 @@ export interface RpcClientOptions {
 
 export interface RpcClient<H extends RpcHandlers> {
   call<K extends keyof H & string>(method: K, ...args: Parameters<H[K]>): Promise<Awaited<ReturnType<H[K]>>>;
+  /** Jak `call`, a postęp metody (`this.progress`) trafia do `onProgress`. */
+  callWithProgress<K extends keyof H & string>(method: K, onProgress: (done: number) => void, ...args: Parameters<H[K]>): Promise<Awaited<ReturnType<H[K]>>>;
   /** Zamyka transport i odrzuca oczekujące wywołania. */
   dispose(): void;
 }
@@ -69,7 +81,7 @@ export function createRpcClient<H extends RpcHandlers>(
   open: () => RpcTransport,
   { idleMs = 0 }: RpcClientOptions = {},
 ): RpcClient<H> {
-  type Pending = { resolve: (v: unknown) => void; reject: (e: Error) => void };
+  type Pending = { resolve: (v: unknown) => void; reject: (e: Error) => void; onProgress?: (done: number) => void };
   const pending = new Map<number, Pending>();
   let nextId = 1;
   let transport: RpcTransport | null = null;
@@ -86,9 +98,13 @@ export function createRpcClient<H extends RpcHandlers>(
     const t = open();
     transport = t;
     unsubscribe = t.onMessage((raw) => {
-      const res = raw as RpcResponse;
+      const res = raw as RpcResponse | RpcProgress;
       const p = pending.get(res?.id);
       if (!p) return;
+      if ("progress" in res) {
+        if (typeof res.progress === "number" && Number.isFinite(res.progress)) p.onProgress?.(Math.min(1, Math.max(0, res.progress)));
+        return;
+      }
       pending.delete(res.id);
       if (res.ok) p.resolve(res.result);
       else p.reject(new Error(res.error));
@@ -125,16 +141,19 @@ export function createRpcClient<H extends RpcHandlers>(
     }, idleMs);
   }
 
+  function send(method: string, args: unknown[], onProgress?: (done: number) => void): Promise<never> {
+    const t = ensureTransport();
+    const id = nextId++;
+    return new Promise((resolve, reject) => {
+      pending.set(id, { resolve: resolve as (v: unknown) => void, reject, onProgress });
+      const req: RpcRequest = { id, method, args };
+      t.send(req);
+    }) as Promise<never>;
+  }
+
   return {
-    call(method, ...args) {
-      const t = ensureTransport();
-      const id = nextId++;
-      return new Promise((resolve, reject) => {
-        pending.set(id, { resolve: resolve as (v: unknown) => void, reject });
-        const req: RpcRequest = { id, method, args };
-        t.send(req);
-      }) as Promise<never>;
-    },
+    call: (method, ...args) => send(method, args),
+    callWithProgress: (method, onProgress, ...args) => send(method, args, onProgress),
     dispose() {
       if (idleTimer !== null) clearTimeout(idleTimer);
       idleTimer = null;

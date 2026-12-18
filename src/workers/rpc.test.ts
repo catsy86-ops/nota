@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createRpcClient, serveRpc, type RpcTransport } from "./rpc";
+import { createRpcClient, serveRpc, type RpcContext, type RpcTransport } from "./rpc";
 
 /** Para połączonych kanałów w pamięci: to, co wyśle jedna strona, odbiera druga. */
 function channelPair(): { client: RpcTransport; server: RpcTransport; closed: { count: number } } {
@@ -114,6 +114,35 @@ describe("rpc", () => {
     expect(pairs[0].closed.count).toBe(1);
     await expect(client.call("ping")).resolves.toBe("pong");
     expect(open).toHaveBeenCalledTimes(2);
+    client.dispose();
+  });
+
+  it("postęp metody (this.progress) trafia do callWithProgress przed wynikiem; zwykłe call go pomija (Fala 0.3)", async () => {
+    const pair = channelPair();
+    const handlers = {
+      work(this: RpcContext, n: number) {
+        for (let i = 1; i <= n; i++) this.progress(i / n);
+        return n * 2;
+      },
+    };
+    serveRpc(handlers, pair.server);
+    const client = createRpcClient<typeof handlers>(() => pair.client);
+    const seen: number[] = [];
+    await expect(client.callWithProgress("work", (d) => seen.push(d), 4)).resolves.toBe(8);
+    expect(seen).toEqual([0.25, 0.5, 0.75, 1]);
+    await expect(client.call("work", 2)).resolves.toBe(4);
+    client.dispose();
+  });
+
+  it("postęp spoza 0–1 i nieliczbowy jest przycinany albo pomijany", async () => {
+    const pair = channelPair();
+    serveRpc({ x: () => new Promise(() => {}) }, pair.server);
+    const client = createRpcClient<{ x: () => Promise<void> }>(() => pair.client);
+    const seen: number[] = [];
+    void client.callWithProgress("x", (d) => seen.push(d)).catch(() => {});
+    for (const progress of [1.5, -2, "x", Number.NaN]) pair.server.send({ id: 1, progress });
+    await vi.runAllTimersAsync();
+    expect(seen).toEqual([1, 0]);
     client.dispose();
   });
 });

@@ -93,9 +93,13 @@ export function decodeDxf(bytes: Uint8Array): string {
 
 type Pair = [number, string];
 
-function* pairs(text: string): Generator<Pair> {
+/** Co tyle linii pliku — postęp czytania (rzadko, żeby wiadomości z Workera nie zalały strony). */
+const PROGRESS_LINES = 1 << 17;
+
+function* pairs(text: string, onProgress?: (done: number) => void): Generator<Pair> {
   const lines = text.split(/\r?\n/);
   for (let i = 0; i + 1 < lines.length; i += 2) {
+    if (onProgress && i % PROGRESS_LINES === 0) onProgress(i / lines.length);
     const code = Number(lines[i].trim());
     if (!Number.isInteger(code)) return;
     yield [code, lines[i + 1]];
@@ -211,7 +215,8 @@ export function stripMtext(s: string): string {
 
 // ---------- Parser ----------
 
-export function parseDxf(text: string): DxfResult {
+/** `onProgress` (0–1): czytanie par to 90 %, rozbicie bloków i zasięg — reszta (Fala 0.3). */
+export function parseDxf(text: string, onProgress?: (done: number) => void): DxfResult {
   const warnings = new Set<string>();
   const layerIndex = new Map<string, number>();
   const layers: DxfLayer[] = [];
@@ -249,7 +254,7 @@ export function parseDxf(text: string): DxfResult {
   };
 
   // --- odczyt sekcji ---
-  const it = pairs(text);
+  const it = pairs(text, onProgress && ((f) => onProgress(f * 0.9)));
   let section = "";
   let cur: Ent | null = null;
   let tableEnt: Ent | null = null;

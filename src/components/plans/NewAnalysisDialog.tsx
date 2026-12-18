@@ -64,8 +64,10 @@ export function NewAnalysisDialog({ open, onOpenChange, onCreated, handoff, vers
   const siteId = handoff?.siteId ?? versionOf?.project.siteId;
   const copyable = versionOf?.marks.filter((m) => m.type !== "measure").length ?? 0;
   const [copyMarks, setCopyMarks] = useState(true);
-  /** Przerywa trwający import PDF przy zamknięciu okna (render, zapis rastra i PDF). */
+  /** Przerywa trwający import przy zamknięciu okna: PDF (render, zapis rastra i PDF), DXF (Worker parsera, Fala 0.3). */
   const importing = useRef<AbortController | null>(null);
+  /** Postęp wczytywania DXF w procentach; `null` — bez licznika (PDF, obraz). */
+  const [progress, setProgress] = useState<number | null>(null);
 
   useEffect(() => {
     if (open) return;
@@ -74,6 +76,7 @@ export function NewAnalysisDialog({ open, onOpenChange, onCreated, handoff, vers
     // eslint-disable-next-line react-hooks/set-state-in-effect -- zamknięcie zwalnia podgląd i dokument PDF razem z wyczyszczeniem stanu
     setPicked((p) => { release(p); return null; });
     setBusy(false);
+    setProgress(null);
     setError(null);
     setName("");
   }, [open]);
@@ -116,7 +119,14 @@ export function NewAnalysisDialog({ open, onOpenChange, onCreated, handoff, vers
       } else if (kind === "dxf") {
         // Parser DXF w workerze i raster ładują się dopiero przy pierwszym DXF.
         const { importDxfFile } = await import("@/lib/plans/dxf/dxfImport");
-        const plan = await importDxfFile(file);
+        const abort = (importing.current = new AbortController());
+        setProgress(0);
+        let plan: DxfImport;
+        try {
+          plan = await importDxfFile(file, { signal: abort.signal, onProgress: (f) => { if (gen.current === my) setProgress(Math.round(f * 100)); } });
+        } finally {
+          if (importing.current === abort) importing.current = null;
+        }
         if (!show(my, { kind: "dxf", plan })) return;
         if (plan.warnings.length) toast.warning(plan.warnings.join(" "));
       } else if (kind === "image") {
@@ -126,9 +136,10 @@ export function NewAnalysisDialog({ open, onOpenChange, onCreated, handoff, vers
       }
       setName((n) => n || versionOf?.project.name || file.name.replace(/\.[a-z0-9]{2,5}$/i, "").slice(0, PLAN_NAME_MAX));
     } catch (e) {
-      if (gen.current === my) setError(errorText(e));
+      // Przerwane zamknięciem okna — bez komunikatu (okno i tak jest już zamknięte).
+      if (gen.current === my && (e as { name?: string })?.name !== "AbortError") setError(errorText(e));
     } finally {
-      if (gen.current === my) setBusy(false);
+      if (gen.current === my) { setBusy(false); setProgress(null); }
       if (input.current) input.current.value = "";
     }
   }
@@ -235,7 +246,7 @@ export function NewAnalysisDialog({ open, onOpenChange, onCreated, handoff, vers
               )}
             >
               {busy ? <LoaderCircle className="size-6 animate-spin text-muted-foreground" aria-hidden /> : <ImageUp className="size-6 text-muted-foreground" aria-hidden />}
-              <span className="font-medium">{busy ? "Wczytuję plan…" : "Wybierz PDF, DXF albo zrzut planu, albo przeciągnij go tutaj"}</span>
+              <span className="font-medium tabular-nums">{busy ? (progress !== null ? `Wczytuję rysunek DXF… ${progress} %` : "Wczytuję plan…") : "Wybierz PDF, DXF albo zrzut planu, albo przeciągnij go tutaj"}</span>
               <span className="text-xs text-muted-foreground">Im większa rozdzielczość, tym dokładniejsze pomiary i odczyt opisów.</span>
               <input ref={input} type="file" accept={ACCEPT} className="sr-only" onChange={(e) => void take(e.target.files?.[0])} data-testid="plan-file" />
             </label>

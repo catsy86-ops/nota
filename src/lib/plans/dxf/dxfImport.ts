@@ -3,7 +3,8 @@ import { PAPER } from "@/lib/paint/colors";
 import { PLAN_DXF_BYTES_MAX, type DxfSource, type PlanCalibration } from "../model";
 import { PlanImportError, storePlanRaster, type ImportedPlan } from "../imageImport";
 import { sniffVector, VECTOR_HEAD_BYTES } from "../vectorSniff";
-import { parseDxfBytes } from "./dxfClient";
+import { parseDxfBytes, type ParseOptions } from "./dxfClient";
+import { putVectors } from "./vectorCache";
 import { drawDxf, hiddenLayers } from "./dxfDraw";
 import { INSUNITS_METERS, type DxfResult } from "./parse";
 
@@ -11,6 +12,10 @@ import { INSUNITS_METERS, type DxfResult } from "./parse";
  * Import planu z DXF (plan końcowy P6): parsowanie w workerze, raster zasięgu rysunku (widoczne warstwy, dłuższy bok do
  * 8192 px, do 16 MP — jak strona PDF) jako zwykły obraz analizy, plik DXF w magazynie jako źródło (`x␁pid`, kind `dxf`).
  * Skala z `$INSUNITS` (mm, cm, m, cal, stopa) — kalibracja gotowa od razu.
+ *
+ * Fala 0.3: `onProgress` (parsowanie to 85 %, raster i zapis — reszta), `signal` przerywa parsowanie (zamyka Worker)
+ * i nie dopuszcza do zapisu rastra ani pliku po przerwaniu — zamknięte okno nie zostawia sierot w magazynie. Wynik
+ * parsowania trafia od razu do pamięci rysunków (`vectorCache.ts`), więc pierwsze otwarcie edytora nie parsuje drugi raz.
  */
 const RASTER_SIDE_MAX = 8192;
 const RASTER_PIXELS_MAX = 16_000_000;
@@ -37,18 +42,21 @@ function render(r: DxfResult): HTMLCanvasElement {
   return canvas;
 }
 
-export async function importDxfFile(file: File): Promise<DxfImport> {
+export async function importDxfFile(file: File, { signal, onProgress }: ParseOptions = {}): Promise<DxfImport> {
   if (file.size > PLAN_DXF_BYTES_MAX) throw new PlanImportError("dxf-size");
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (sniffVector(bytes.subarray(0, VECTOR_HEAD_BYTES)) !== "dxf") throw new PlanImportError("dxf-invalid");
   let r: DxfResult;
   try {
-    r = await parseDxfBytes(bytes);
-  } catch {
+    r = await parseDxfBytes(bytes, { signal, onProgress: onProgress && ((f) => onProgress(f * 0.85)) });
+  } catch (e) {
+    if (signal?.aborted) throw e;
     throw new PlanImportError("pdf-timeout");
   }
   if (!r.segs.some((s) => s.length) && r.texts.length === 0) throw new PlanImportError("dxf-empty");
+  signal?.throwIfAborted();
   const canvas = render(r);
+  onProgress?.(0.9);
   let png: Blob | null;
   try {
     png = await new Promise<Blob | null>((res) => canvas.toBlob(res, "image/png"));
@@ -56,6 +64,7 @@ export async function importDxfFile(file: File): Promise<DxfImport> {
     canvas.width = canvas.height = 0;
   }
   if (!png) throw new PlanImportError("pdf-render");
+  signal?.throwIfAborted();
   const raster = await storePlanRaster(png, "image/png");
   let ref: string;
   try {
@@ -63,6 +72,8 @@ export async function importDxfFile(file: File): Promise<DxfImport> {
   } catch {
     throw new PlanImportError("storage");
   }
+  void putVectors(ref, r);
+  onProgress?.(1);
   const w = r.maxX - r.minX || 1, h = r.maxY - r.minY || 1;
   const unit = INSUNITS_METERS[r.insunits];
   return {

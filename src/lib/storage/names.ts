@@ -270,6 +270,7 @@ export const IDB = {
   relay: "kaczy-relay",
   noteIndex: "kaczy-note-index-v1",
   embeddings: "notki-ai-embeddings-v1",
+  planVectors: "notki-plan-vector-v1",
   pushKeys: "kaczy-push-keys",
 } as const;
 
