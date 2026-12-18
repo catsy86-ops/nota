@@ -1,5 +1,6 @@
 import { PAPER } from "@/lib/paint/colors";
-import { detailTiles, tilePixels, tilesFor, type TileSource } from "@/lib/plans/render/tiles";
+import { needsDetail, type TileSource } from "@/lib/plans/render/tiles";
+import { safeLine } from "@/lib/safeText";
 
 /**
  * Eksport arkusza (plan końcowy P5, Fala 0.2): podkład z nakładką (trasy, symbole, pomiary, znaczniki) jako PNG w wybranej
@@ -58,31 +59,38 @@ async function overlayImage(overlay: SVGGElement, w: number, h: number, imageW: 
   }
 }
 
-/** Kafle źródła w skali `s` narysowane na płótno wyniku; kafel, który się nie udał, zostawia podkład pod spodem. */
-async function drawDetail(ctx: CanvasRenderingContext2D, detail: TileSource, s: number, baseRes: number, imageW: number, imageH: number, onProgress?: (done: number) => void): Promise<void> {
-  const full = { x: 0, y: 0, w: imageW, h: imageH };
-  if (!detailTiles(detail, s, full, baseRes, imageW, imageH)) return;
-  // Poziom dokładnie w skali wyniku (ułamkowy — źródła liczą `2 ** z`), najwyżej `maxLevel`: bez renderu 4× większego niż
-  // trzeba przy np. 300 DPI (s ≈ 1,04). Bok kafla to 2048 px wyniku, więc krawędzie kafli wypadają na całych pikselach.
-  const z = Math.min(detail.maxLevel, Math.log2(s));
-  const tiles = tilesFor(z, full, imageW, imageH, EXPORT_TILE_PX / 2 ** z);
+/**
+ * Arkusz na płótnie wyniku (`W`×`H`, skala `s`): bez ostrego źródła — podkład w całości; z nim — kafle 2048 px wyniku po
+ * kolei (jeden w pamięci naraz, PDF i tak renderuje w jednym wątku), krawędzie na całych pikselach. Podkład rysujemy
+ * tylko pod kaflem, który się nie udał — nie powiększamy go do 24 MP, żeby od razu zakryć kaflami.
+ */
+async function drawSheet(ctx: CanvasRenderingContext2D, base: ImageBitmap, imageW: number, imageH: number, s: number, detail: TileSource | undefined, onProgress?: (done: number) => void): Promise<void> {
+  const W = ctx.canvas.width, H = ctx.canvas.height;
+  const baseRes = base.width / imageW;
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
-  for (const [i, t] of tiles.entries()) {
-    // Po kolei: w pamięci jest jeden kafel naraz, a PDF i tak renderuje w jednym wątku.
-    const bmp = await detail.tile(t, tilePixels(t)).catch(() => null);
-    if (bmp) {
-      ctx.drawImage(bmp, t.x * s, t.y * s, t.w * s, t.h * s);
-      bmp.close();
+  /** Wycinek podkładu pod prostokątem wyniku. */
+  const drawBase = (x: number, y: number, w: number, h: number) => ctx.drawImage(base, (x / W) * base.width, (y / H) * base.height, (w / W) * base.width, (h / H) * base.height, x, y, w, h);
+  if (!detail || !(detail.replacesBase || needsDetail(s, baseRes, detail.maxLevel))) { drawBase(0, 0, W, H); return; }
+  const cols = Math.ceil(W / EXPORT_TILE_PX), rows = Math.ceil(H / EXPORT_TILE_PX);
+  for (let row = 0, done = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++, done++) {
+      const x = col * EXPORT_TILE_PX, y = row * EXPORT_TILE_PX;
+      const w = Math.min(EXPORT_TILE_PX, W - x), h = Math.min(EXPORT_TILE_PX, H - y);
+      const region = { x: x / s, y: y / s, w: w / s, h: h / s };
+      const bmp = await detail.render(region, s, { w, h }).catch(() => null);
+      if (bmp) {
+        ctx.drawImage(bmp, x, y, w, h);
+        bmp.close();
+      } else drawBase(x, y, w, h);
+      onProgress?.((done + 1) / (cols * rows));
     }
-    onProgress?.((i + 1) / tiles.length);
   }
 }
 
 /** Arkusz jako PNG w skali `scale` (domyślnie rozdzielczość podkładu). */
 export async function planPng({ base, imageW, imageH, overlay, scale, detail, onProgress }: PlanExportInput): Promise<Blob> {
-  const baseRes = base.width / imageW;
-  const s = scale ?? baseRes;
+  const s = scale ?? base.width / imageW;
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.round(imageW * s));
   canvas.height = Math.max(1, Math.round(imageH * s));
@@ -91,9 +99,7 @@ export async function planPng({ base, imageW, imageH, overlay, scale, detail, on
   try {
     ctx.fillStyle = PAPER;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(base, 0, 0, canvas.width, canvas.height);
-    if (detail) await drawDetail(ctx, detail, s, baseRes, imageW, imageH, onProgress);
+    await drawSheet(ctx, base, imageW, imageH, s, detail, onProgress);
     const img = overlay ? await overlayImage(overlay, canvas.width, canvas.height, imageW, imageH) : null;
     if (img) ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
     const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, "image/png"));
@@ -113,13 +119,11 @@ export async function planPdf(input: PlanExportInput, title: string, page?: { w:
   const { default: jsPDF } = await import("jspdf");
   const s = input.scale ?? input.base.width / input.imageW;
   const w = page?.w ?? Math.round(input.imageW * s), h = page?.h ?? Math.round(input.imageH * s);
-  const doc = page
-    ? new jsPDF({ orientation: w >= h ? "landscape" : "portrait", unit: "pt", format: [w, h] })
-    : new jsPDF({ orientation: w >= h ? "landscape" : "portrait", unit: "px", format: [w, h], hotfixes: ["px_scaling"] });
+  const doc = new jsPDF({ orientation: w >= h ? "landscape" : "portrait", unit: page ? "pt" : "px", format: [w, h], ...(page ? {} : { hotfixes: ["px_scaling"] }) });
   doc.setProperties({ title });
   doc.addImage(new Uint8Array(await png.arrayBuffer()), "PNG", 0, 0, w, h);
   return doc.output("blob");
 }
 
 /** Bezpieczna nazwa pliku z nazwy analizy. */
-export const exportName = (name: string, ext: "png" | "pdf") => `${(name.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim() || "plan").slice(0, 80)}.${ext}`;
+export const exportName = (name: string, ext: "png" | "pdf") => `${(safeLine(name.replace(/[\\/:*?"<>|]+/g, " ")) || "plan").slice(0, 80)}.${ext}`;

@@ -3,7 +3,7 @@ import { PAPER } from "@/lib/paint/colors";
 import { detailTiles, visibleRect, type Rect, type Tile } from "@/lib/plans/render/tiles";
 import type { Viewport } from "@/lib/plans/viewport";
 import type { DetailSource } from "./planBitmap";
-import { drawTiles, PIXELATED_FROM, useDetailTiles } from "./useDetailTiles";
+import { drawPlan, useDetailTiles } from "./useDetailTiles";
 
 /** Ok. 64 kafle po 1 MB (512 × 512 × 4) — limit z planu; więcej nie trzyma się na telefonie. */
 const CACHE_LIMITS = { count: 64, bytes: 64 * 1024 * 1024 };
@@ -57,11 +57,7 @@ export function PlanBackground({ base, width, height, view, size, invert, detail
       // Kartka pod planem: przezroczysty PNG ma tło jak papier.
       ctx.fillStyle = PAPER;
       ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
-      const rx = base.width / width, ry = base.height / height;
-      ctx.imageSmoothingEnabled = k / rx < PIXELATED_FROM;
-      ctx.imageSmoothingQuality = "high";
-      ctx.drawImage(base, rect.x * rx, rect.y * ry, rect.w * rx, rect.h * ry, rect.x, rect.y, rect.w, rect.h);
-      if (tiles) drawnTiles = drawTiles(ctx, tiles, cache, k, rx);
+      drawnTiles = drawPlan(ctx, base, width, height, rect, k, tiles, cache);
     }
     // Stan rysowania do testów — wprost na elemencie, bez dodatkowego renderu.
     c.dataset.ready = "true";

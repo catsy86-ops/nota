@@ -20,8 +20,12 @@ const DETECT_TIMEOUT_MS = 30_000;
 const MAIN_THREAD_PIXELS_MAX = 1_000_000;
 
 /** Przerywa liczenie: zamyka worker (następne wywołanie otworzy nowy). */
-export function cancelDetect(): void {
-  client?.dispose();
+/**
+ * Zamyka Worker; oczekujące wywołanie kończy się błędem `reason` — „Przerwano…” przy „Anuluj”, limit czasu przy nim.
+ * Bez przyczyny odrzucenie brzmiałoby „Worker zamknięty” i `detectInWorker` uznałby je za nieudany start (Fala 0, przegląd).
+ */
+export function cancelDetect(reason: Error = new Error("Przerwano wyszukiwanie.")): void {
+  client?.dispose(reason);
   client = null;
 }
 
@@ -38,12 +42,10 @@ export async function diffInWorker(current: Uint8ClampedArray, other: Uint8Clamp
 /** Propozycje tras w Workerze; bez Workerów (jsdom) albo gdy się nie uruchomi — w wątku, ale tylko mały obraz. */
 export async function detectInWorker(rgba: Uint8ClampedArray, w: number, h: number, opts: DetectOptions): Promise<DetectedPolyline[]> {
   if (typeof Worker === "undefined") return detectLines(rgba, w, h, opts);
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  const pending = getClient().call("detect", rgba, w, h, opts);
+  const timer = setTimeout(() => cancelDetect(new Error("Wyszukiwanie trwało za długo — zmniejsz tolerancję.")), DETECT_TIMEOUT_MS);
   try {
-    return await Promise.race([
-      getClient().call("detect", rgba, w, h, opts),
-      new Promise<never>((_, reject) => { timer = setTimeout(() => { cancelDetect(); reject(new Error("Wyszukiwanie trwało za długo — zmniejsz tolerancję.")); }, DETECT_TIMEOUT_MS); }),
-    ]);
+    return await pending;
   } catch (e) {
     const msg = (e as Error).message ?? "";
     // Błąd z algorytmu albo limit czasu — przekazujemy dalej; nieudany start Workera — w wątku, jeśli obraz mały.

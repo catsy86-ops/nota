@@ -3,7 +3,7 @@ import { imageStore } from "@/lib/imageStore";
 import type { DxfSource, PdfSource, PlanSource } from "@/lib/plans/model";
 import { PAPER } from "@/lib/paint/colors";
 import { decodePlanImage, type PlanImageRef } from "@/lib/plans/planDecode";
-import type { Tile, TileSource } from "@/lib/plans/render/tiles";
+import type { Rect, TileSource } from "@/lib/plans/render/tiles";
 
 /** Oryginał zdekodowany do kafli zwalnia się (a otwarty PDF czyści pamięć renderu) po tylu ms bez prośby o kafel. */
 const ORIGINAL_IDLE_MS = 15_000;
@@ -95,9 +95,11 @@ export function rasterDetail(image: PlanImageRef): DetailSource {
   const original = lazyResource(() => decodePlanImage(image).then((b) => (b instanceof ImageBitmap ? b : null)), (b) => b.close());
   return {
     maxLevel: 0,
-    async tile(t, px) {
+    async render(r, scale, px) {
+      // Ponad piksel oryginału raster nic nie wyostrzy — wtedy podkład (wołający rysuje go pod spodem).
+      if (scale > 1.001) return null;
       const src = await original.get();
-      return src && createImageBitmap(src, t.x, t.y, t.w, t.h, { resizeWidth: px.w, resizeHeight: px.h, resizeQuality: "high" });
+      return src && createImageBitmap(src, r.x, r.y, r.w, r.h, { resizeWidth: px.w, resizeHeight: px.h, resizeQuality: "high" });
     },
     close: original.close,
   };
@@ -144,13 +146,12 @@ export function pdfDetail(source: PdfSource, image: { w: number; h: number }, fa
   // PDF dotarł z synchronizacji po nieudanym otwarciu — następny kafel spróbuje jeszcze raz.
   const off = imageStore.onAdded((hash) => { if (hash === source.ref) { missing = false; failures = 0; pdf.reset(); } });
 
-  /** Kafel z wektora; `undefined` — PDF niedostępny albo zepsuty (wtedy zapas). */
-  async function vector(t: Tile, px: { w: number; h: number }, signal?: AbortSignal): Promise<ImageBitmap | null | undefined> {
+  /** Wycinek z wektora; `undefined` — PDF niedostępny albo zepsuty (wtedy zapas). */
+  async function vector(r: Rect, s: number, px: { w: number; h: number }, signal?: AbortSignal): Promise<ImageBitmap | null | undefined> {
     const opened = await pdf.get();
     if (!opened || !client) { missing = true; return undefined; }
     const { renderRegion } = client;
-    const s = 2 ** t.z;
-    const run = queue.then(() => (signal?.aborted ? null : renderRegion(opened.page, k * s, { x: t.x * s, y: t.y * s, w: px.w, h: px.h }, signal)));
+    const run = queue.then(() => (signal?.aborted ? null : renderRegion(opened.page, k * s, { x: r.x * s, y: r.y * s, w: px.w, h: px.h }, signal)));
     queue = run.catch(() => {});
     try {
       const bmp = await run;
@@ -166,10 +167,10 @@ export function pdfDetail(source: PdfSource, image: { w: number; h: number }, fa
   return {
     // Bez PDF — poziomy zapasu (raster: tylko z = 0); widok przelicza poziom przy następnej zmianie powiększenia.
     get maxLevel() { return usable() ? PDF_LEVEL_MAX : fallback?.maxLevel ?? 0; },
-    async tile(t, px, signal) {
-      const own = usable() ? await vector(t, px, signal) : undefined;
+    async render(r, s, px, signal) {
+      const own = usable() ? await vector(r, s, px, signal) : undefined;
       if (own !== undefined || signal?.aborted) return own ?? null;
-      return fallback && t.z <= fallback.maxLevel ? fallback.tile(t, px, signal) : null;
+      return fallback ? fallback.render(r, s, px, signal) : null;
     },
     close() {
       off();
@@ -199,11 +200,11 @@ export function dxfDetail(source: DxfSource, image: { w: number; h: number }, hi
   return {
     maxLevel: PDF_LEVEL_MAX,
     get replacesBase() { return state !== "missing" && k > 0; },
-    async tile(t, px, signal) {
+    async render(r, s, px, signal) {
       const l = await load;
       if (closed || signal?.aborted) return null;
-      if (!l) return fallback && t.z <= fallback.maxLevel && t.z >= 0 ? fallback.tile(t, px, signal) : null;
-      const s = 2 ** t.z;
+      // Bez rysunku: oryginał rastra, ale nie przy oddaleniu (podkład wystarcza, a kafel objąłby pół obrazu).
+      if (!l) return fallback && s >= 0.999 ? fallback.render(r, s, px, signal) : null;
       const canvas = document.createElement("canvas");
       canvas.width = px.w;
       canvas.height = px.h;
@@ -212,7 +213,7 @@ export function dxfDetail(source: DxfSource, image: { w: number; h: number }, hi
       try {
         ctx.fillStyle = PAPER;
         ctx.fillRect(0, 0, px.w, px.h);
-        l.draw(ctx, l.r, l.hidden, { k: k * s, ox: t.x * s, oy: t.y * s, w: px.w, h: px.h }, Math.max(1, Math.min(2, s)));
+        l.draw(ctx, l.r, l.hidden, { k: k * s, ox: r.x * s, oy: r.y * s, w: px.w, h: px.h }, Math.max(1, Math.min(2, s)));
         return await createImageBitmap(canvas);
       } finally {
         canvas.width = canvas.height = 0;

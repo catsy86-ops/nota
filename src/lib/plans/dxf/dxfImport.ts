@@ -3,8 +3,7 @@ import { PAPER } from "@/lib/paint/colors";
 import { PLAN_DXF_BYTES_MAX, type DxfSource, type PlanCalibration } from "../model";
 import { PlanImportError, storePlanRaster, type ImportedPlan } from "../imageImport";
 import { sniffVector, VECTOR_HEAD_BYTES } from "../vectorSniff";
-import { parseDxfBytes, type ParseOptions } from "./dxfClient";
-import { putVectors } from "./vectorCache";
+import { parseDxfBytes, rememberDxf, type ParseOptions } from "./dxfClient";
 import { drawDxf, hiddenLayers } from "./dxfDraw";
 import { INSUNITS_METERS, type DxfResult } from "./parse";
 
@@ -14,8 +13,9 @@ import { INSUNITS_METERS, type DxfResult } from "./parse";
  * Skala z `$INSUNITS` (mm, cm, m, cal, stopa) — kalibracja gotowa od razu.
  *
  * Fala 0.3: `onProgress` (parsowanie to 85 %, raster i zapis — reszta), `signal` przerywa parsowanie (zamyka Worker)
- * i nie dopuszcza do zapisu rastra ani pliku po przerwaniu — zamknięte okno nie zostawia sierot w magazynie. Wynik
- * parsowania trafia od razu do pamięci rysunków (`vectorCache.ts`), więc pierwsze otwarcie edytora nie parsuje drugi raz.
+ * i jest sprawdzany przed zapisem rastra i przed zapisem pliku — przerwanie zostawia najwyżej raster do zwykłego
+ * odśmiecania. Wynik parsowania trafia od razu do pamięci rysunków (`rememberDxf`: sesja i IndexedDB), więc pierwsze
+ * otwarcie edytora nie parsuje drugi raz.
  */
 const RASTER_SIDE_MAX = 8192;
 const RASTER_PIXELS_MAX = 16_000_000;
@@ -66,13 +66,14 @@ export async function importDxfFile(file: File, { signal, onProgress }: ParseOpt
   if (!png) throw new PlanImportError("pdf-render");
   signal?.throwIfAborted();
   const raster = await storePlanRaster(png, "image/png");
+  signal?.throwIfAborted();
   let ref: string;
   try {
     ref = await imageStore.putBytes(bytes, "application/dxf");
   } catch {
     throw new PlanImportError("storage");
   }
-  void putVectors(ref, r);
+  rememberDxf(ref, r);
   onProgress?.(1);
   const w = r.maxX - r.minX || 1, h = r.maxY - r.minY || 1;
   const unit = INSUNITS_METERS[r.insunits];

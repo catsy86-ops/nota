@@ -2,7 +2,8 @@ import { clear, createStore } from "idb-keyval";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { IDB } from "@/lib/storage/names";
 import { parseDxf } from "./parse";
-import { dropVectors, getVectors, putVectors, VECTOR_CACHE_MAX } from "./vectorCache";
+import { imageStore } from "@/lib/imageStore";
+import { getVectors, putVectors, VECTOR_CACHE_MAX } from "./vectorCache";
 
 /** Najmniejszy DXF tekstowy: jedna linia 100 × 50 w warstwie „0”. */
 const LINE_DXF = ["0", "SECTION", "2", "ENTITIES", "0", "LINE", "8", "0", "10", "0", "20", "0", "11", "100", "21", "50", "0", "ENDSEC", "0", "EOF"].join("\n");
@@ -17,38 +18,61 @@ afterEach(() => {
   vi.resetModules();
 });
 
+/** Plik w magazynie (rysunek żyje tylko tak długo jak jego plik) — treść bez znaczenia, liczy się klucz. */
+const fileRef = (n: string) => imageStore.putBytes(bytesOf(`plik ${n}`), "application/dxf");
+const tick = (ms = 3) => new Promise((res) => setTimeout(res, ms));
+
 describe("pamięć rysunków DXF w IndexedDB (Fala 0.3)", () => {
-  it("zapis i odczyt z odcinkami jako Float32Array; usunięcie", async () => {
+  it("zapis i odczyt z odcinkami jako Float32Array", async () => {
     const r = parseDxf(LINE_DXF);
-    await putVectors("ref-a", r);
-    const back = await getVectors("ref-a");
+    const ref = await fileRef("a");
+    await putVectors(ref, r);
+    const back = await getVectors(ref);
     // Bez `toBeInstanceOf`: fake-indexeddb klonuje w kontekście Node, nie jsdom.
     expect(Object.prototype.toString.call(back?.segs[0])).toBe("[object Float32Array]");
     expect(Array.from(back!.segs[0])).toEqual(Array.from(r.segs[0]));
     expect(back?.maxX).toBe(r.maxX);
-    await dropVectors("ref-a");
-    expect(await getVectors("ref-a")).toBeNull();
   });
 
   it("LRU: ponad limit wypada najdawniej używany, a odczyt odświeża kolejność", async () => {
     const r = parseDxf(LINE_DXF);
+    const refs: string[] = [];
     for (let i = 0; i < VECTOR_CACHE_MAX; i++) {
-      await putVectors(`lru-${i}`, r);
-      await new Promise((res) => setTimeout(res, 2));
+      refs.push(await fileRef(`lru-${i}`));
+      await putVectors(refs[i], r);
+      await tick();
     }
-    // Odczyt najstarszego — teraz najświeższy.
-    expect(await getVectors("lru-0")).not.toBeNull();
-    await new Promise((res) => setTimeout(res, 20));
-    await putVectors("lru-new", r);
-    expect(await getVectors("lru-0")).not.toBeNull();
-    expect(await getVectors("lru-1")).toBeNull();
-    expect(await getVectors("lru-new")).not.toBeNull();
+    // Odczyt najstarszego — teraz najświeższy (znacznik idzie w tle).
+    expect(await getVectors(refs[0])).not.toBeNull();
+    await tick(30);
+    await putVectors(await fileRef("lru-new"), r);
+    expect(await getVectors(refs[0])).not.toBeNull();
+    expect(await getVectors(refs[1])).toBeNull();
+  });
+
+  it("równoległe zapisy nie gubią sobie znaczników — żaden rysunek nie zostaje poza LRU", async () => {
+    const r = parseDxf(LINE_DXF);
+    const refs = await Promise.all(["x", "y", "z"].map(fileRef));
+    await Promise.all(refs.map((ref) => putVectors(ref, r)));
+    const { get, keys } = await import("idb-keyval");
+    const store = createStore(IDB.planVectors, "vectors");
+    const lru = (await get<Record<string, number>>("lru", store)) ?? {};
+    expect(Object.keys(lru).sort()).toEqual([...refs].sort());
+    expect((await keys(store)).length).toBe(refs.length + 1);
+  });
+
+  it("rysunek pliku, którego nie ma w magazynie (usunięta analiza), znika przy następnym zapisie", async () => {
+    const r = parseDxf(LINE_DXF);
+    await putVectors("sha-usunietego-pliku", r);
+    await putVectors(await fileRef("zywy"), r);
+    expect(await getVectors("sha-usunietego-pliku")).toBeNull();
   });
 
   it("wpis w obcym kształcie jest pomijany", async () => {
     const { set } = await import("idb-keyval");
-    await set("ref-bad", { v: 1, r: { layers: [], segs: [[1, 2, 3, 4]] } }, createStore(IDB.planVectors, "vectors"));
-    expect(await getVectors("ref-bad")).toBeNull();
+    const ref = await fileRef("zly");
+    await set(ref, { v: 1, r: { layers: [], segs: [[1, 2, 3, 4]] } }, createStore(IDB.planVectors, "vectors"));
+    expect(await getVectors(ref)).toBeNull();
   });
 });
 
@@ -75,6 +99,28 @@ describe("klient DXF: przerwanie i limit (Fala 0.3)", () => {
     abort.abort();
     await expect(p).rejects.toMatchObject({ name: "AbortError" });
     expect(terminate).toHaveBeenCalledTimes(1);
+  });
+
+  it("„Anuluj” importu nie przerywa parsowania, które w tym czasie robi edytor (osobne Workery)", async () => {
+    const workers: { terminate: ReturnType<typeof vi.fn> }[] = [];
+    class StuckWorker {
+      terminate = vi.fn();
+      constructor() { workers.push(this); }
+      postMessage() {}
+      addEventListener() {}
+      removeEventListener() {}
+    }
+    vi.stubGlobal("Worker", StuckWorker);
+    const { parseDxfBytes } = await import("./dxfClient");
+    const editor = parseDxfBytes(bytesOf(LINE_DXF));
+    const abort = new AbortController();
+    const imported = parseDxfBytes(bytesOf(LINE_DXF), { signal: abort.signal });
+    abort.abort();
+    await expect(imported).rejects.toMatchObject({ name: "AbortError" });
+    expect(workers).toHaveLength(2);
+    expect(workers[0].terminate).not.toHaveBeenCalled();
+    expect(workers[1].terminate).toHaveBeenCalledTimes(1);
+    void editor.catch(() => {});
   });
 
   it("rysunek z pamięci urządzenia: po przeładowaniu (nowe moduły) bez parsowania", async () => {

@@ -67,10 +67,13 @@ export interface RpcClientOptions {
 
 export interface RpcClient<H extends RpcHandlers> {
   call<K extends keyof H & string>(method: K, ...args: Parameters<H[K]>): Promise<Awaited<ReturnType<H[K]>>>;
-  /** Jak `call`, a postęp metody (`this.progress`) trafia do `onProgress`. */
-  callWithProgress<K extends keyof H & string>(method: K, onProgress: (done: number) => void, ...args: Parameters<H[K]>): Promise<Awaited<ReturnType<H[K]>>>;
-  /** Zamyka transport i odrzuca oczekujące wywołania. */
-  dispose(): void;
+  /** Jak `call`, a postęp metody (`this.progress`) trafia do `onProgress` (bez niego — jak `call`). */
+  callWithProgress<K extends keyof H & string>(method: K, onProgress: ((done: number) => void) | undefined, ...args: Parameters<H[K]>): Promise<Awaited<ReturnType<H[K]>>>;
+  /**
+   * Zamyka transport i odrzuca oczekujące wywołania — błędem `reason` (np. `AbortError`, limit czasu), domyślnie
+   * „Worker zamknięty”. Wołający nie musi ścigać się z odrzuceniem, żeby zachować przyczynę.
+   */
+  dispose(reason?: Error): void;
 }
 
 /**
@@ -119,8 +122,8 @@ export function createRpcClient<H extends RpcHandlers>(
     return t;
   }
 
-  function rejectAll(message: string) {
-    for (const [, p] of pending) p.reject(new Error(message));
+  function rejectAll(reason: Error | string) {
+    for (const [, p] of pending) p.reject(typeof reason === "string" ? new Error(reason) : reason);
     pending.clear();
   }
 
@@ -154,10 +157,10 @@ export function createRpcClient<H extends RpcHandlers>(
   return {
     call: (method, ...args) => send(method, args),
     callWithProgress: (method, onProgress, ...args) => send(method, args, onProgress),
-    dispose() {
+    dispose(reason) {
       if (idleTimer !== null) clearTimeout(idleTimer);
       idleTimer = null;
-      rejectAll("Worker zamknięty");
+      rejectAll(reason ?? "Worker zamknięty");
       closeTransport();
     },
   };

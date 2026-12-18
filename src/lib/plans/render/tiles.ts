@@ -46,12 +46,19 @@ export function visibleRect(v: Viewport, viewW: number, viewH: number, imageW: n
   return x1 > x0 && y1 > y0 ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : null;
 }
 
-/** Źródło ostrych kafli (PDF, DXF, oryginał rastra) — bez zależności od komponentów; pełny typ to `DetailSource`. */
+/**
+ * Źródło ostrych kafli (PDF, DXF, oryginał rastra) — bez zależności od komponentów; pełny typ to `DetailSource`.
+ * `render` rysuje dowolny prostokąt obrazu w dowolnej skali: kafel siatki to `render(t, 2 ** t.z, tilePixels(t))`,
+ * eksport (Fala 0.2) bierze własną siatkę w pikselach wyniku — bez udawania poziomu `z` ułamkiem.
+ */
 export interface TileSource {
   /** Najwyższy sensowny poziom (`z`): raster — 0 (piksel oryginału), wektor — więcej. */
   maxLevel: number;
-  /** Bitmapa kafla o rozmiarze `px` (piksele urządzenia); `null`, gdy źródła nie ma albo `signal` przerwał render. */
-  tile(t: Tile, px: { w: number; h: number }, signal?: AbortSignal): Promise<ImageBitmap | null>;
+  /**
+   * Bitmapa `px` (piksele wyniku) z prostokąta `region` obrazu w skali `scale` (piksele wyniku na piksel obrazu); `null`,
+   * gdy źródła nie ma, skala przekracza jego rozdzielczość albo `signal` przerwał render.
+   */
+  render(region: Rect, scale: number, px: { w: number; h: number }, signal?: AbortSignal): Promise<ImageBitmap | null>;
   /** Kafle zastępują podkład przy każdym powiększeniu (DXF). */
   readonly replacesBase?: boolean;
 }
@@ -60,7 +67,7 @@ export interface TileSource {
  * Kafle źródła `src` dla klatki w skali urządzenia `k` albo `null`, gdy wystarcza podkład (`baseRes` — piksele podkładu
  * na piksel obrazu). Ta sama zasada dla podkładu planu i lupy (Fala 0.1).
  */
-export function detailTiles(src: { maxLevel: number; replacesBase?: boolean } | undefined, k: number, rect: Rect | null, baseRes: number, imageW: number, imageH: number): Tile[] | null {
+export function detailTiles(src: Pick<TileSource, "maxLevel" | "replacesBase"> | undefined, k: number, rect: Rect | null, baseRes: number, imageW: number, imageH: number): Tile[] | null {
   if (!src || !rect || !(src.replacesBase || needsDetail(k, baseRes, src.maxLevel))) return null;
   return tilesFor(levelFor(k, src.maxLevel), rect, imageW, imageH);
 }

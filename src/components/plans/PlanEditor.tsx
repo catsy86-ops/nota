@@ -3,6 +3,7 @@ import { Input } from "@/components/ui/input";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, CircleDot, ClipboardList, Contrast, Download, DraftingCompass, Eye, EyeOff, MapPin, Minus, MousePointer2, Pencil, Plus, Redo2, RotateCw, Ruler, ScanSearch, Spline, Undo2, X } from "lucide-react";
 import { Segmented } from "@/components/ui/segmented";
+import { Progress } from "@/components/ui/progress";
 import { usePlanBitmap, usePlanDetail } from "./planBitmap";
 import { PlanBackground } from "./PlanBackground";
 import { metersPerPixel, pickRoute, pickVertex } from "@/lib/plans/geometry";
@@ -11,6 +12,7 @@ import type { Viewport } from "@/lib/plans/viewport";
 import { clearPlansUndo, redoPlans, renamePlan, savePlanEntity, setPlanAlign, setPlanCalibration, setPlanLayers, usePlan, usePlans, stopPlansCapture, undoPlans, usePlansUndo } from "@/lib/plans/plansStore";
 import { scaleCalibration } from "@/lib/plans/scale";
 import { defaultResolution, exportResolutions } from "@/lib/plans/exportResolution";
+import { imageStore } from "@/lib/imageStore";
 import { searchPlan, type PlanHit } from "@/lib/plans/search";
 import { usePlanText } from "./usePlanText";
 import { SearchSection } from "./PlanSearch";
@@ -250,9 +252,11 @@ export function PlanEditor({ plan, onBack, onOpenPlan, onNewVersion }: {
   const [defectBusy, setDefectBusy] = useState(false);
   const [exporting, setExporting] = useState<{ kind: "png" | "pdf"; pct: number } | null>(null);
   // Rozdzielczość eksportu (Fala 0.2): PDF w DPI arkusza, raster i DXF względem podkładu; wybór na czas edytora.
-  const exportOptions = base instanceof ImageBitmap ? exportResolutions(project.image, base.width / project.image.w, plan.source, !!detail) : [];
+  // Opcje ponad podkład tylko z plikiem źródła na urządzeniu — bez niego „300 DPI” byłoby powiększonym podkładem.
+  const sharpExport = !!detail && (!plan.source || imageStore.has(plan.source.ref));
+  const exportOptions = base instanceof ImageBitmap ? exportResolutions(project.image, base.width / project.image.w, plan.source, sharpExport) : [];
   const [exportResId, setExportResId] = useState<string | null>(null);
-  const exportRes = exportOptions.find((o) => o.id === exportResId) ?? (exportOptions.length ? defaultResolution(exportOptions) : null);
+  const exportRes = exportOptions.find((o) => o.id === exportResId) ?? defaultResolution(exportOptions);
   /** Eksport arkusza (P5): podkład z nakładką jako PNG albo PDF — pobranie, w APK arkusz udostępniania. */
   const exportSheet = async (kind: "png" | "pdf") => {
     if (!(base instanceof ImageBitmap)) return;
@@ -538,8 +542,9 @@ export function PlanEditor({ plan, onBack, onOpenPlan, onNewVersion }: {
 
       <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div ref={stageRef} className="relative min-h-0 flex-1">
-          {mode === "measure" && lens && measure.aim && base instanceof ImageBitmap && (
-            <Magnifier base={base} imageW={project.image.w} imageH={project.image.h} view={lens.view} at={measure.aim} invert={invert} size={lens.size} detail={detail} />
+          {/* Lupa zamontowana przez cały tryb Pomiaru — jej pamięć kafli przeżywa kolejne celowania. */}
+          {mode === "measure" && base instanceof ImageBitmap && (
+            <Magnifier base={base} imageW={project.image.w} imageH={project.image.h} lens={lens} at={lens ? measure.aim : null} invert={invert} detail={detail} />
           )}
           {rotateHint && (
             <p className="absolute inset-x-2 top-2 z-raised flex items-center gap-2 rounded-card border border-border/60 bg-card/95 px-3 py-2 text-xs shadow-elevation-2 sm:hidden" role="status">
@@ -686,11 +691,13 @@ export function PlanEditor({ plan, onBack, onOpenPlan, onNewVersion }: {
               <div className="grid grid-cols-2 gap-2">
                 {(["png", "pdf"] as const).map((kind) => (
                   <Button key={kind} type="button" variant="outline" disabled={!!exporting || status !== "ready"} onClick={() => void exportSheet(kind)}
-                    aria-busy={exporting?.kind === kind || undefined} className="pressable gap-1.5 tabular-nums coarse:h-11">
-                    <Download className="size-4" aria-hidden />{exporting?.kind === kind ? `${exporting.pct} %` : kind.toUpperCase()}
+                    aria-busy={exporting?.kind === kind || undefined} className="pressable gap-1.5 coarse:h-11">
+                    <Download className="size-4" aria-hidden />{kind.toUpperCase()}
                   </Button>
                 ))}
               </div>
+              {/* `Progress` przesuwa wskaźnik transformacją — animowanie `width` jest zabronione (`ruch.md`). */}
+              {exporting && <Progress value={exporting.pct} aria-label={`Eksport ${exporting.kind.toUpperCase()}`} className="h-1.5 bg-muted" data-testid="plan-export-progress" />}
             </section>
           )}
           </>}

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Progress } from "@/components/ui/progress";
 import { planField } from "./planUi";
 import { ResponsiveDialogContent, ResponsiveDialogFooter } from "@/components/ui/responsive-dialog";
 import { importPlanFile, planFileKind, PlanImportError, type ImportedPlan } from "@/lib/plans/imageImport";
@@ -246,7 +247,8 @@ export function NewAnalysisDialog({ open, onOpenChange, onCreated, handoff, vers
               )}
             >
               {busy ? <LoaderCircle className="size-6 animate-spin text-muted-foreground" aria-hidden /> : <ImageUp className="size-6 text-muted-foreground" aria-hidden />}
-              <span className="font-medium tabular-nums">{busy ? (progress !== null ? `Wczytuję rysunek DXF… ${progress} %` : "Wczytuję plan…") : "Wybierz PDF, DXF albo zrzut planu, albo przeciągnij go tutaj"}</span>
+              <span className="font-medium">{busy ? (progress !== null ? "Wczytuję rysunek DXF…" : "Wczytuję plan…") : "Wybierz PDF, DXF albo zrzut planu, albo przeciągnij go tutaj"}</span>
+              {busy && progress !== null && <Progress value={progress} aria-label="Wczytywanie rysunku DXF" className="h-1.5 w-40 bg-muted" />}
               <span className="text-xs text-muted-foreground">Im większa rozdzielczość, tym dokładniejsze pomiary i odczyt opisów.</span>
               <input ref={input} type="file" accept={ACCEPT} className="sr-only" onChange={(e) => void take(e.target.files?.[0])} data-testid="plan-file" />
             </label>

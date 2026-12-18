@@ -55,7 +55,13 @@ export function exportResolutions(image: { w: number; h: number }, baseRes: numb
   return out;
 }
 
-/** Domyślna opcja: 300 DPI dla PDF, inaczej najostrzejsza bez przycięcia, a gdy każda jest przycięta — podkład. */
-export function defaultResolution(options: readonly ExportResolution[]): ExportResolution {
-  return options.find((o) => o.id === "dpi300") ?? [...options].reverse().find((o) => !o.capped) ?? options[0];
+/**
+ * Domyślna opcja: 300 DPI dla PDF, chyba że to mniej niż podkład (mały arkusz zaimportowany gęściej) — wtedy podkład;
+ * inaczej najostrzejsza bez przycięcia, a gdy każda jest przycięta — podkład. Pusta lista — `undefined`.
+ */
+export function defaultResolution(options: readonly ExportResolution[]): ExportResolution | undefined {
+  const base = options.find((o) => o.id === "base");
+  const dpi300 = options.find((o) => o.id === "dpi300");
+  if (dpi300) return base && dpi300.s < base.s * 0.98 ? base : dpi300;
+  return [...options].reverse().find((o) => !o.capped) ?? options[0];
 }

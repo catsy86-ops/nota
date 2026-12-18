@@ -21,7 +21,16 @@ describe("rozdzielczość eksportu (Fala 0.2)", () => {
     expect(max.w * max.h).toBeLessThanOrEqual(EXPORT_MAX_PIXELS * 1.001);
     expect(max.dpi).toBeGreaterThan(300);
     expect(max.dpi).toBeLessThan(600);
-    expect(defaultResolution(opts).id).toBe("dpi300");
+    expect(defaultResolution(opts)?.id).toBe("dpi300");
+  });
+
+  it("mały arkusz zaimportowany gęściej niż 300 DPI: domyślnie podkład, nie gorszy eksport; pusta lista — brak", () => {
+    // A4 (595 × 842 pt) z rastrem 3300 px ≈ 400 DPI.
+    const a4: PlanSource = { kind: "pdf", ref: "r", size: 1, page: 1, pages: 1, pageW: 595.28, pageH: 841.89 };
+    const opts = exportResolutions({ w: 3300, h: 4667 }, 1, a4, true);
+    expect(opts.find((o) => o.id === "dpi300")!.s).toBeLessThan(1);
+    expect(defaultResolution(opts)?.id).toBe("base");
+    expect(defaultResolution([])).toBeUndefined();
   });
 
   it("bez ostrego źródła tylko podkład; raster z kopią roboczą — także oryginał", () => {
@@ -37,7 +46,7 @@ describe("rozdzielczość eksportu (Fala 0.2)", () => {
     const dxf: PlanSource = { kind: "dxf", ref: "r", size: 1, minX: 0, minY: 0, w: 3000, h: 2000, units: 4 };
     const opts = exportResolutions({ w: 3000, h: 2000 }, 0.8, dxf, true);
     expect(opts.map((o) => o.label)).toEqual(["Podkład", "Pełna", "2×"]);
-    expect(defaultResolution(opts).id).toBe("x2");
+    expect(defaultResolution(opts)?.id).toBe("x2");
   });
 
   it("każda opcja mieści się w limicie pikseli i boku; przycięte opcje się nie powtarzają (fast-check)", () => {
