@@ -35,7 +35,8 @@ const VAR_RE = /var\((--[a-z0-9-]+)\)/gi;
 /** Tylko w atrybutach koloru — tekst znacznika (np. od innego urządzenia) z „var(--x)” zostaje dosłowny. */
 const COLOR_ATTR_RE = /(?<=<[^>]*\s)(fill|stroke|style|stop-color)="([^"]*)"/g;
 
-function resolveVars(svg: string): string {
+/** Wartości `var(--…)` z CSS strony — tylko w atrybutach koloru (eksportowane do testu). */
+export function resolveVars(svg: string): string {
   const css = getComputedStyle(document.documentElement);
   return svg.replace(COLOR_ATTR_RE, (_, attr: string, value: string) => `${attr}="${value.replace(VAR_RE, (all, name: string) => css.getPropertyValue(name).trim() || all)}"`);
 }
@@ -121,4 +122,4 @@ export async function planPdf(input: PlanExportInput, title: string, page?: { w:
 }
 
 /** Bezpieczna nazwa pliku z nazwy analizy. */
-export const exportName = (name: string, ext: "png" | "pdf") => `${(name.replace(/[\\/:*?"<>|]+/g, " ").trim() || "plan").slice(0, 80)}.${ext}`;
+export const exportName = (name: string, ext: "png" | "pdf") => `${(name.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim() || "plan").slice(0, 80)}.${ext}`;

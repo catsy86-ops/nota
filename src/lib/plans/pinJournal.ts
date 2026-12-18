@@ -10,6 +10,19 @@ const CROP_SIDE = 1024;
 const CROP_SPAN = 900;
 
 /**
+ * Kwadrat wycinka wokół pinezki `(x, y)` w pikselach obrazu analizy: bok `CROP_SPAN` (mniejszy obraz — jego krótszy
+ * bok), przesunięty tak, żeby nie wychodził poza obraz — pinezka przy krawędzi jest wtedy poza środkiem, ale w kadrze.
+ */
+export function pinCropRect(image: { w: number; h: number }, x: number, y: number): { sx: number; sy: number; span: number } {
+  const span = Math.min(CROP_SPAN, image.w, image.h);
+  return {
+    sx: Math.max(0, Math.min(image.w - span, x - span / 2)),
+    sy: Math.max(0, Math.min(image.h - span, y - span / 2)),
+    span,
+  };
+}
+
+/**
  * Wycinek planu wokół pinezki jako zdjęcie wpisu (JPEG w magazynie): z kopii roboczej, a bez niej z oryginału; pinezka
  * zaznaczona kółkiem w kolorze usterki. `null`, gdy obrazu nie ma na urządzeniu — wpis powstaje wtedy bez zdjęcia.
  */
@@ -20,8 +33,7 @@ async function pinCrop(project: AnalysisProject, mark: PlanMark): Promise<string
   try {
     const r = src.w / project.image.w;
     const [x, y] = mark.pts;
-    const span = Math.min(CROP_SPAN, project.image.w, project.image.h);
-    const sx = Math.max(0, Math.min(project.image.w - span, x - span / 2)), sy = Math.max(0, Math.min(project.image.h - span, y - span / 2));
+    const { sx, sy, span } = pinCropRect(project.image, x, y);
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = CROP_SIDE;
     const ctx = canvas.getContext("2d");
