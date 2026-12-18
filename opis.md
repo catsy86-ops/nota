@@ -77,6 +77,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Notatki — Kanwa (Faza 8, 2026-12-12)
 - Notatki — Szukanie po znaczeniu, lokalne AI (Faza 9, 2026-12-12)
 - Notatki — scalanie duplikatów (A-1 planu końcowego, 2026-12-17)
+- Notatki — tekst z drugiego urządzenia poza stosem Cofnij (Fala 1 planu dopracowania, 2026-12-18)
 
 ### Dziś i Skrzynka — [`docs/opis/dzis.md`](docs/opis/dzis.md)
 

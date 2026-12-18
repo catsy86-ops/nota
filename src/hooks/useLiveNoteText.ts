@@ -11,6 +11,8 @@ interface LiveNoteTextOptions {
   /** Bieżący szkic treści — czytany w chwili zdarzenia, nie z domknięcia. */
   getDraft: () => string;
   setDraft: (text: string) => void;
+  /** Tekst peera wszedł do szkicu (`before` → `after`) — historia Cofnij nanosi go na starsze migawki (1.11). */
+  onRemote?: (before: string, after: string) => void;
 }
 
 /**
@@ -18,9 +20,10 @@ interface LiveNoteTextOptions {
  * a nie dopiero po zapisie. Szkic jest najpierw scalany (bez utraty
  * niczego z żadnej strony), a karetka zostaje przy tym samym znaku.
  */
-export function useLiveNoteText({ noteId, active, textareaRef, getDraft, setDraft }: LiveNoteTextOptions) {
+export function useLiveNoteText({ noteId, active, textareaRef, getDraft, setDraft, onRemote }: LiveNoteTextOptions) {
   const getDraftRef = useLatestRef(getDraft);
   const setDraftRef = useLatestRef(setDraft);
+  const onRemoteRef = useLatestRef(onRemote);
   const pendingSelection = useRef<[number, number] | null>(null);
 
   useEffect(() => {
@@ -28,12 +31,14 @@ export function useLiveNoteText({ noteId, active, textareaRef, getDraft, setDraf
     return onRemoteNoteTextChange(noteId, () => {
       const ta = textareaRef.current;
       const sel: [number, number] = ta ? [ta.selectionStart, ta.selectionEnd] : [0, 0];
-      const res = rebaseNoteTextEdit(noteId, getDraftRef.current(), sel);
+      const before = getDraftRef.current();
+      const res = rebaseNoteTextEdit(noteId, before, sel);
       if (!res) return;
+      onRemoteRef.current?.(before, res.text);
       if (ta && isTextControlFocused(ta)) pendingSelection.current = res.selection;
       setDraftRef.current(res.text);
     });
-  }, [active, noteId, textareaRef, getDraftRef, setDraftRef]);
+  }, [active, noteId, textareaRef, getDraftRef, setDraftRef, onRemoteRef]);
 
   // Po wlaniu nowej wartości przywracamy zaznaczenie przed malowaniem.
   useLayoutEffect(() => {

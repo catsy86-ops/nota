@@ -18,7 +18,7 @@ import { useFeatureFlags } from "@/lib/featureFlags";
 import type { TextControl } from "@/lib/textControl";
 import { rebaseSplice } from "@/lib/yTextEdit";
 import { useLatestRef } from "@/hooks/useLatestRef";
-import { emptyHistory, recordEdit, redoEdit, undoEdit, type EditHistory } from "@/lib/editHistory";
+import { emptyHistory, rebaseHistory, rebaseText, recordEdit, redoEdit, undoEdit, type EditHistory } from "@/lib/editHistory";
 
 /** Stan szkicu w historii „Cofnij / Ponów” (NN-1). */
 type EditSnap = { content: string; checklist: ChecklistItem[] };
@@ -115,6 +115,8 @@ export function useNoteEditSession({
     textareaRef,
     getDraft: () => draftRef.current.content,
     setDraft: setEditContent,
+    // 1.11: tekst peera nie jest krokiem Cofnij — wchodzi do migawek, więc własne cofnięcie go nie zdejmuje.
+    onRemote: (before, after) => rebaseHistoryForRemote(before, after),
   });
 
   // W trybie wiązania szkic nadąża za dokumentem także wtedy, gdy edytor CM nie jest zamontowany
@@ -156,6 +158,13 @@ export function useNoteEditSession({
     historyRef.current = recordEdit(historyRef.current, last, last.checklist !== editChecklist ? "list" : "text", Date.now());
     syncHistoryFlags();
   }, [isEditing, collab, editContent, editChecklist]);
+
+  /** Zmiana peera w szkicu: nanosi ją na stos i na „ostatnią migawkę”, żeby efekt wyżej nie zapisał jej jako kroku. */
+  function rebaseHistoryForRemote(before: string, after: string) {
+    const map = (snap: EditSnap): EditSnap => ({ ...snap, content: rebaseText(snap.content, before, after) });
+    historyRef.current = rebaseHistory(historyRef.current, map);
+    lastSnapRef.current = map(lastSnapRef.current);
+  }
 
   /** Krok historii; `false` = nie było czego cofnąć/ponowić (Ctrl+Z oddaje wtedy klawisz przeglądarce). */
   function stepHistory(dir: "undo" | "redo"): boolean {
