@@ -1266,7 +1266,7 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 - **Ograniczenia i pułapki.**
   - „Dodaj usterkę” przełącza Pracę na Dziennik (tam żyje arkusz wpisu); powrót — „Pokaż na planie”.
   - Eksport bierze rozdzielczość podkładu (kopia robocza do 4096 px), nie wybór DPI ani ostre kafle z PDF; czcionka napisów w pliku to zapasowa czcionka o stałej szerokości.
-  - Usunięcie wpisu w Dzienniku zostawia `entryId` w pinezce — panel pokazuje wtedy znów „Dodaj usterkę” / „Połącz z wpisem”.
+  - Usunięcie wpisu w Dzienniku zostawia `entryId` w pinezce (zapis w Yjs bez zmian, więc „Cofnij” wpisu przywraca połączenie). Panel pokazuje wtedy znów „Dodaj usterkę” / „Połącz z wpisem”, a na planie pinezka jest rysowana jak niepołączona (`withoutDeadLinks` w `pinIndex.ts`, użyte w `PlanEditor.tsx`; dopiero gdy Nauka jest wczytana, żeby pinezki nie migały przy starcie). Testy: `src/lib/plans/pinIndex.test.ts`.
 - **Testy.**
   - Vitest: `src/lib/plans/convergence.marks.prop.test.ts` (zbieżność znaczników na dwóch urządzeniach, fast-check), `measure.test.ts` (`cleanMark` — fuzz), `imageWriters.test.ts` (nowy zapis obrazu: `pinJournal.ts`).
   - E2E `e2e/plans.spec.ts` („Plany (P5)”): pinezka → usterka (treść wpisu) → „Pokaż na planie” → zaznaczona pinezka z połączonym wpisem, axe panelu, chmurka, ukrywanie znaczników, PNG z kolorem pinezki (`--destructive`). Zrzuty `plany-edytor-*` odświeżone.

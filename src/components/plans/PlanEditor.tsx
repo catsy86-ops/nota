@@ -50,6 +50,8 @@ import { compose, defaultAlign, segmentDiff, similarity, transformSegments, type
 import { fitWithin } from "@/lib/imagePrepare";
 import { pickMark } from "@/lib/plans/marks";
 import { MARK_PARAM } from "@/lib/plans/pinIndex";
+import { withoutDeadLinks } from "@/lib/plans/pinIndex";
+import { useStudyReady } from "@/lib/study/data";
 import { useSiteDirectory, useStudySlice } from "@/lib/study/studyProjection";
 import { openJournalEdit } from "@/lib/study/entrySheet";
 import type { PlanMark } from "@/lib/plans/model";
@@ -237,6 +239,13 @@ export function PlanEditor({ plan, onBack, onOpenPlan, onNewVersion }: {
     [journal, project.siteId],
   );
   const linkedEntry = selectedMark?.entryId ? journal.find((e) => e.id === selectedMark.entryId) ?? null : null;
+  // Wpis usunięty z Dziennika zostawia w pinezce martwe `entryId` — rysujemy ją wtedy jak niepołączoną (zapis w Yjs bez zmian).
+  const studyReady = useStudyReady();
+  const marksShown = useMemo(() => {
+    if (!studyReady) return plan.marks;
+    const live = new Set(journal.map((e) => e.id));
+    return withoutDeadLinks(plan.marks, live);
+  }, [plan.marks, journal, studyReady]);
   const [defectBusy, setDefectBusy] = useState(false);
   const [exporting, setExporting] = useState(false);
   /** Eksport arkusza (P5): podkład z nakładką jako PNG albo PDF — pobranie, w APK arkusz udostępniania. */
@@ -567,7 +576,7 @@ export function PlanEditor({ plan, onBack, onOpenPlan, onNewVersion }: {
                 routeProposals={detect.proposals} proposalColor={detect.color}
                 symbols={shownSymbols} selectedSymbolId={selectedSymbolId} fittings={sym.fittings} highlightIds={highlight?.ids ?? null}
                 hits={query.trim() ? hits : undefined} hitId={hitId}
-                marks={plan.marks} measureDraft={mode === "measure" ? { shape: measure.shape, pts: measure.pts } : null} aim={mode === "measure" ? measure.aim : null}
+                marks={marksShown} measureDraft={mode === "measure" ? { shape: measure.shape, pts: measure.pts } : null} aim={mode === "measure" ? measure.aim : null}
                 diff={vectorDiff}
                 showMarks={showMarks} selectedMarkId={selectedMarkId} markDraft={mode === "mark" ? { type: markTool.kind, pts: markTool.pending } : null}
               />

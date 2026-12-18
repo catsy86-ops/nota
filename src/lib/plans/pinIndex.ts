@@ -54,3 +54,13 @@ export function plansForSite(siteId: string, doc: { getMap(name: string): { forE
   });
   return out.sort((a, b) => b.at - a.at).map(({ at: _at, ...r }) => r);
 }
+
+/**
+ * Znaczniki do narysowania: pinezka wskazująca wpis, którego już nie ma w Dziennika, wygląda jak niepołączona
+ * (Fala 1, 1.12). Tylko widok — zapis w Yjs zostaje, więc wpis przywrócony przez „Cofnij” odzyskuje połączenie.
+ */
+export function withoutDeadLinks<M extends { entryId?: string }>(marks: readonly M[], liveEntryIds: ReadonlySet<string>): readonly M[] {
+  return marks.some((m) => m.entryId && !liveEntryIds.has(m.entryId))
+    ? marks.map((m) => (m.entryId && !liveEntryIds.has(m.entryId) ? { ...m, entryId: undefined } : m))
+    : marks;
+}
