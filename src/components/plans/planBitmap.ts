@@ -3,7 +3,7 @@ import { imageStore } from "@/lib/imageStore";
 import type { DxfSource, PdfSource, PlanSource } from "@/lib/plans/model";
 import { PAPER } from "@/lib/paint/colors";
 import { decodePlanImage, type PlanImageRef } from "@/lib/plans/planDecode";
-import type { Tile } from "@/lib/plans/render/tiles";
+import type { Tile, TileSource } from "@/lib/plans/render/tiles";
 
 /** Oryginał zdekodowany do kafli zwalnia się (a otwarty PDF czyści pamięć renderu) po tylu ms bez prośby o kafel. */
 const ORIGINAL_IDLE_MS = 15_000;
@@ -50,17 +50,8 @@ export function usePlanBitmap(image: PlanImageRef | undefined): ImageBitmap | nu
 }
 
 /** Źródło ostrych kafli ponad rozdzielczość podkładu (P2: oryginał rastra; P3/P6: strona PDF, wektor DXF). */
-export interface DetailSource {
-  /** Najwyższy sensowny poziom (`z`): raster — 0 (piksel oryginału), wektor — więcej. */
-  maxLevel: number;
-  /** Bitmapa kafla o rozmiarze `px` (piksele urządzenia); `null`, gdy źródła nie ma albo `signal` przerwał render. */
-  tile(t: Tile, px: { w: number; h: number }, signal?: AbortSignal): Promise<ImageBitmap | null>;
+export interface DetailSource extends TileSource {
   close(): void;
-  /**
-   * Kafle zastępują podkład przy każdym powiększeniu (DXF, P6): także oddalony widok idzie z wektora — z ukrytymi
-   * warstwami. Podkład zostaje pod spodem, dopóki kafle nie dotrą.
-   */
-  readonly replacesBase?: boolean;
 }
 
 /**

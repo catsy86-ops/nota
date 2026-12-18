@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
 import { jsPDF } from "jspdf";
 
 // Plan końcowy P3: plany z PDF (eksport z DWG FastView). PDF powstaje w teście (jsPDF): dwie strony A3 poziomo,
@@ -107,6 +108,24 @@ test("Plany z PDF: wybór strony, podkład, ostre kafle z wektora, odświeżenie
     await expect(lens).toHaveCount(0);
   }
   await editor.getByRole("radio", { name: "Zaznacz", exact: true }).click();
+
+  // Eksport (Fala 0.2): rozdzielczość w DPI arkusza, domyślnie 300 DPI — PNG 4961 × 3508 px z kafli PDF, a PDF ma wymiar A3
+  // w punktach (wydruk w 100 % zachowuje skalę).
+  const exp = editor.getByTestId("plan-export");
+  await expect(exp.getByRole("radio", { name: "300 DPI" })).toBeChecked();
+  await expect(exp.getByTestId("plan-export-size")).toHaveText("4961 × 3508 px · 300 DPI");
+  const pngDownload = page.waitForEvent("download");
+  await exp.getByRole("button", { name: "PNG" }).click();
+  const png = readFileSync((await (await pngDownload).path())!);
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([4961, 3508]);
+  const pdfDownload = page.waitForEvent("download");
+  await exp.getByRole("button", { name: "PDF" }).click();
+  const pdf = readFileSync((await (await pdfDownload).path())!).toString("latin1");
+  expect(pdf).toMatch(/\/MediaBox \[0 0 1190\.\d+ 841\.\d+\]/);
+  expect(pdf).toContain("/Width 4961");
+  // Podkład — bez kafli, rozdzielczość rastra.
+  await exp.getByRole("radio", { name: "Podkład" }).click();
+  await expect(exp.getByTestId("plan-export-size")).toHaveText(/^4096 × \d+ px · \d+ DPI$/);
 
   // Powiększenie: kafle z wektora (raster podglądu ma tylko kilka pikseli na punkt PDF).
   await canvas.focus();

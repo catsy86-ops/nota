@@ -46,6 +46,16 @@ export function visibleRect(v: Viewport, viewW: number, viewH: number, imageW: n
   return x1 > x0 && y1 > y0 ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : null;
 }
 
+/** Źródło ostrych kafli (PDF, DXF, oryginał rastra) — bez zależności od komponentów; pełny typ to `DetailSource`. */
+export interface TileSource {
+  /** Najwyższy sensowny poziom (`z`): raster — 0 (piksel oryginału), wektor — więcej. */
+  maxLevel: number;
+  /** Bitmapa kafla o rozmiarze `px` (piksele urządzenia); `null`, gdy źródła nie ma albo `signal` przerwał render. */
+  tile(t: Tile, px: { w: number; h: number }, signal?: AbortSignal): Promise<ImageBitmap | null>;
+  /** Kafle zastępują podkład przy każdym powiększeniu (DXF). */
+  readonly replacesBase?: boolean;
+}
+
 /**
  * Kafle źródła `src` dla klatki w skali urządzenia `k` albo `null`, gdy wystarcza podkład (`baseRes` — piksele podkładu
  * na piksel obrazu). Ta sama zasada dla podkładu planu i lupy (Fala 0.1).
@@ -62,9 +72,11 @@ export function lensRect(at: { x: number; y: number }, span: number, imageW: num
   return x1 > x0 && y1 > y0 ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : null;
 }
 
-/** Kafle poziomu `z` pokrywające `rect` (w pikselach obrazu), wierszami — do rysowania kolejność nie ma znaczenia. */
-export function tilesFor(z: number, rect: Rect, imageW: number, imageH: number): Tile[] {
-  const span = tileSpan(z);
+/**
+ * Kafle poziomu `z` pokrywające `rect` (w pikselach obrazu), wierszami — do rysowania kolejność nie ma znaczenia. `span` —
+ * bok kafla w pikselach obrazu (domyślnie kafel 512 px; eksport bierze większe, Fala 0.2).
+ */
+export function tilesFor(z: number, rect: Rect, imageW: number, imageH: number, span = tileSpan(z)): Tile[] {
   const c0 = Math.max(0, Math.floor(rect.x / span)), r0 = Math.max(0, Math.floor(rect.y / span));
   const c1 = Math.min(Math.ceil(imageW / span), Math.ceil((rect.x + rect.w) / span));
   const r1 = Math.min(Math.ceil(imageH / span), Math.ceil((rect.y + rect.h) / span));

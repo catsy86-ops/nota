@@ -10,6 +10,7 @@ import { PLAN_NAME_MAX, type PlanPoint } from "@/lib/plans/model";
 import type { Viewport } from "@/lib/plans/viewport";
 import { clearPlansUndo, redoPlans, renamePlan, savePlanEntity, setPlanAlign, setPlanCalibration, setPlanLayers, usePlan, usePlans, stopPlansCapture, undoPlans, usePlansUndo } from "@/lib/plans/plansStore";
 import { scaleCalibration } from "@/lib/plans/scale";
+import { defaultResolution, exportResolutions } from "@/lib/plans/exportResolution";
 import { searchPlan, type PlanHit } from "@/lib/plans/search";
 import { usePlanText } from "./usePlanText";
 import { SearchSection } from "./PlanSearch";
@@ -247,20 +248,29 @@ export function PlanEditor({ plan, onBack, onOpenPlan, onNewVersion }: {
     return withoutDeadLinks(plan.marks, live);
   }, [plan.marks, journal, studyReady]);
   const [defectBusy, setDefectBusy] = useState(false);
-  const [exporting, setExporting] = useState(false);
+  const [exporting, setExporting] = useState<{ kind: "png" | "pdf"; pct: number } | null>(null);
+  // Rozdzielczość eksportu (Fala 0.2): PDF w DPI arkusza, raster i DXF względem podkładu; wybór na czas edytora.
+  const exportOptions = base instanceof ImageBitmap ? exportResolutions(project.image, base.width / project.image.w, plan.source, !!detail) : [];
+  const [exportResId, setExportResId] = useState<string | null>(null);
+  const exportRes = exportOptions.find((o) => o.id === exportResId) ?? (exportOptions.length ? defaultResolution(exportOptions) : null);
   /** Eksport arkusza (P5): podkład z nakładką jako PNG albo PDF — pobranie, w APK arkusz udostępniania. */
   const exportSheet = async (kind: "png" | "pdf") => {
     if (!(base instanceof ImageBitmap)) return;
-    setExporting(true);
+    setExporting({ kind, pct: 0 });
     try {
       const [{ planPdf, planPng, exportName }, { downloadBlob }] = await Promise.all([import("@/lib/plans/planExport"), import("@/lib/downloadBlob")]);
-      const input = { base, imageW: project.image.w, imageH: project.image.h, overlay: sectionRef.current?.querySelector<SVGGElement>("[data-testid='plan-overlay']") ?? null };
-      const blob = kind === "png" ? await planPng(input) : await planPdf(input, project.name);
+      const input = {
+        base, imageW: project.image.w, imageH: project.image.h,
+        overlay: sectionRef.current?.querySelector<SVGGElement>("[data-testid='plan-overlay']") ?? null,
+        scale: exportRes?.s, detail, onProgress: (done: number) => setExporting({ kind, pct: Math.round(done * 100) }),
+      };
+      const page = plan.source?.kind === "pdf" ? { w: plan.source.pageW, h: plan.source.pageH } : undefined;
+      const blob = kind === "png" ? await planPng(input) : await planPdf(input, project.name, page);
       downloadBlob(blob, exportName(project.name, kind));
     } catch {
-      toast.error("Nie udało się wyeksportować planu — za mało pamięci na urządzeniu");
+      toast.error("Nie udało się wyeksportować planu — za mało pamięci na urządzeniu. Wybierz mniejszą rozdzielczość.");
     } finally {
-      setExporting(false);
+      setExporting(null);
     }
   };
   const saveMark = (m: PlanMark) => { stopPlansCapture(); savePlanEntity("a", pid, m); };
@@ -665,9 +675,21 @@ export function PlanEditor({ plan, onBack, onOpenPlan, onNewVersion }: {
             <section className="space-y-2 px-3 py-3" aria-label="Eksport planu" data-testid="plan-export">
               <h3 className="title-card">Eksport</h3>
               <p className="ui-hint">Cały arkusz z trasami, symbolami, pomiarami i widocznymi znacznikami.</p>
+              {exportOptions.length > 1 && exportRes && (
+                <Segmented label="Rozdzielczość eksportu" options={exportOptions.map((o) => ({ value: o.id, label: o.label }))} value={exportRes.id} onChange={setExportResId} disabled={!!exporting} />
+              )}
+              {exportRes && (
+                <p className="font-mono text-xs tabular-nums text-muted-foreground" data-testid="plan-export-size">
+                  {exportRes.w} × {exportRes.h} px{exportRes.dpi ? ` · ${exportRes.dpi} DPI` : ""}{exportRes.capped ? " · największy, jaki zmieści się w pamięci" : ""}
+                </p>
+              )}
               <div className="grid grid-cols-2 gap-2">
-                <Button type="button" variant="outline" disabled={exporting || status !== "ready"} onClick={() => void exportSheet("png")} className="pressable gap-1.5 coarse:h-11"><Download className="size-4" aria-hidden />PNG</Button>
-                <Button type="button" variant="outline" disabled={exporting || status !== "ready"} onClick={() => void exportSheet("pdf")} className="pressable gap-1.5 coarse:h-11"><Download className="size-4" aria-hidden />PDF</Button>
+                {(["png", "pdf"] as const).map((kind) => (
+                  <Button key={kind} type="button" variant="outline" disabled={!!exporting || status !== "ready"} onClick={() => void exportSheet(kind)}
+                    aria-busy={exporting?.kind === kind || undefined} className="pressable gap-1.5 tabular-nums coarse:h-11">
+                    <Download className="size-4" aria-hidden />{exporting?.kind === kind ? `${exporting.pct} %` : kind.toUpperCase()}
+                  </Button>
+                ))}
               </div>
             </section>
           )}
