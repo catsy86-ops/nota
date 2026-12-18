@@ -88,6 +88,24 @@ test("Plany z PDF: wybór strony, podkład, ostre kafle z wektora, odświeżenie
   await clickImage(page, 900 * k + 7, 200 * k + 4);
   await clickImage(page, 900 * k - 6, 700 * k - 7);
   await expect(measure.getByTestId("plan-measure-result")).toHaveText(/^8,8[12] m$/);
+  // Lupa (Fala 0.1): celowanie palcem pokazuje ostre kafle z PDF na poziomie lupy, nie sam podkład. Przy dopasowaniu do
+  // ekranu raster jeszcze wystarcza (lupa ma mniej niż piksel rastra na piksel) — najpierw powiększenie.
+  if (test.info().project.name === "chromium") {
+    const box = (await canvas.boundingBox())!;
+    const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    const fit = Number(await canvas.getAttribute("data-scale"));
+    await page.mouse.move(at.x, at.y);
+    for (let i = 0; i < 2; i++) await page.mouse.wheel(0, -600);
+    await expect.poll(async () => Number(await canvas.getAttribute("data-scale"))).toBeGreaterThan(fit * 4);
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [at] });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: at.x + 2, y: at.y + 2 }] });
+    const lens = editor.getByTestId("plan-magnifier");
+    await expect(lens).toBeVisible();
+    await expect.poll(async () => Number(await lens.getAttribute("data-tiles")), { timeout: 20_000 }).toBeGreaterThan(0);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await expect(lens).toHaveCount(0);
+  }
   await editor.getByRole("radio", { name: "Zaznacz", exact: true }).click();
 
   // Powiększenie: kafle z wektora (raster podglądu ma tylko kilka pikseli na punkt PDF).

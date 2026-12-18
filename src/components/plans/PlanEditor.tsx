@@ -529,7 +529,7 @@ export function PlanEditor({ plan, onBack, onOpenPlan, onNewVersion }: {
       <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div ref={stageRef} className="relative min-h-0 flex-1">
           {mode === "measure" && lens && measure.aim && base instanceof ImageBitmap && (
-            <Magnifier base={base} imageW={project.image.w} view={lens.view} at={measure.aim} invert={invert} size={lens.size} />
+            <Magnifier base={base} imageW={project.image.w} imageH={project.image.h} view={lens.view} at={measure.aim} invert={invert} size={lens.size} detail={detail} />
           )}
           {rotateHint && (
             <p className="absolute inset-x-2 top-2 z-raised flex items-center gap-2 rounded-card border border-border/60 bg-card/95 px-3 py-2 text-xs shadow-elevation-2 sm:hidden" role="status">

@@ -1126,10 +1126,11 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
   - Podwójne stuknięcie (albo podwójne kliknięcie) w „Zaznacz” przybliża 2× wokół punktu. W narzędziach rysowania stuknięcia to punkty, więc tam nie przybliża.
   - Puszczony w ruchu plan jedzie dalej i zwalnia (bezwładność). Przy ograniczonym ruchu — bez bezwładności. Palec zatrzymany przed puszczeniem nie rzuca planem. Każda inna zmiana widoku (dotknięcie, kółko, klawisze, „Dopasuj”, przybliżanie) zatrzymuje ruch, a oparcie o krawędź planu go kończy.
 - **Gdzie.**
-  - `src/lib/plans/render/tiles.ts` — czysta logika: `TILE_PX`, `levelFor`, `needsDetail`, `visibleRect`, `tilesFor`, `centerFirst` (kolejka pobierania od środka), `tilePixels`, `parentOf`, `tileId`, `TileCache` (LRU z limitem liczby i bajtów, `onEvict`); `Rect` wspólny z kaflami OCR (`lib/plans/tiles.ts`).
+  - `src/lib/plans/render/tiles.ts` — czysta logika: `TILE_PX`, `levelFor`, `needsDetail`, `detailTiles` (kafle klatki albo `null`, gdy wystarcza podkład — wspólne dla podkładu i lupy), `lensRect`, `visibleRect`, `tilesFor`, `centerFirst` (kolejka pobierania od środka), `tilePixels`, `parentOf`, `tileId`, `TileCache` (LRU z limitem liczby i bajtów, `onEvict`); `Rect` wspólny z kaflami OCR (`lib/plans/tiles.ts`).
   - `src/lib/plans/planDecode.ts` — `decodePlanImage` (sprawdzenie bajtów przed dekodowaniem, W2) i `decodePlanBase` (kopia robocza, a bez niej oryginał); używa ich też wyszukiwanie tras (`detect/detectClient.ts`).
   - `src/components/plans/planBitmap.ts` — `usePlanBitmap`, `DetailSource`, `rasterDetail` i `useRasterDetail` (kafle z oryginału).
-  - `src/components/plans/PlanBackground.tsx` — rysowanie podkładu i kafli, zastępstwa w trakcie gestu, pobieranie brakujących kafli (po 3 naraz), filtr papieru.
+  - `src/components/plans/PlanBackground.tsx` — rysowanie podkładu i kafli, filtr papieru.
+  - `src/components/plans/useDetailTiles.ts` — `useDetailTiles` (pamięć LRU kafli, pobieranie brakujących po 120 ms bezruchu, po 3 naraz, od środka; przerwanie przy zmianie kafli; czyszczenie przy zmianie źródła) i `drawTiles` (kafle z pamięci, zastępstwa poziom niżej w trakcie gestu), `PIXELATED_FROM`. Używają ich podkład i lupa (Fala 0.1).
   - `src/components/plans/PlanCanvas.tsx` — `status` (`loading`, `missing`, `bad`, `ready`) zamiast `url`/`badImage`, `background`, `doubleTapZoom`, bezwładność (`startFling`).
   - `src/components/plans/PlanEditor.tsx` — wybór podkładu (kopia robocza albo oryginał), `useRasterDetail`, przycisk papieru (`InvertButton`, `INVERT_KEY`).
   - Klucz `kaczy.plans.invert.v1`: nazwa w `src/lib/storage/names.ts` (`POWLOKA.plansInvert`), definicja w rejestrze `defineKey` (`storage/keys.ts`, poza kopią), wiersz w `docs/dane-spisy.md`.
@@ -1233,18 +1234,18 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 - **Jak działa.**
   - Promień przyciągania to 14 px ekranu przeliczone przez skalę widoku. Wybór: najpierw rodzaj (koniec, środek, przecięcie, najbliższy), potem odległość. Przecięcia liczone parami tylko wśród najwyżej 60 odcinków w promieniu.
   - Rysunek PDF ma osobny, stały indeks; trasy i pomiary — drugi, przebudowywany przy zmianie.
-  - Lupa rysuje z bitmapy podkładu w skali widoku × 3; widok i rozmiar okna są zapamiętane przy naciśnięciu (w trakcie celowania plan stoi).
+  - Lupa rysuje podkład w skali widoku × 3, a nad nim ostre kafle z tego samego źródła co plan (`DetailSource`: PDF, DXF albo oryginał rastra przy kopii roboczej) — z poziomu lupy, nie widoku (Fala 0.1). Te same funkcje co podkład: `detailTiles` decyduje, czy kafle są potrzebne (przy dopasowaniu do ekranu raster zwykle wystarcza), `useDetailTiles` pobiera brakujące po zatrzymaniu palca, `drawTiles` rysuje. Bok lupy (132 px) jest mniejszy od kafla, więc widać najwyżej 2 × 2 kafle; pamięć lupy to 12 kafli (12 MB), zwalniana z zamknięciem lupy. Przesunięcie palca w obrębie tych samych kafli nie przerywa pobierania (stan `want` w `Magnifier.tsx` zmienia się tylko z listą kafli). Widok i rozmiar okna są zapamiętane przy naciśnięciu (w trakcie celowania plan stoi).
   - Kolor pomiarów i trafień szukania to akcent motywu (`var(--primary)`), nie hex.
 - **Ograniczenia i pułapki.**
   - Adapter odcinków jest przypięty do formatu PDF.js 6.x — przy zmianie `PDF_VERSION` sprawdzić `pageSegments`.
   - Krzywe w PDF przyciągają tylko do końców (cięciwa), nie do łuku.
-  - Lupa pokazuje podkład (kopię roboczą albo oryginał), nie ostre kafle z PDF.
+  - Kafle lupy dochodzą po zatrzymaniu palca (120 ms) — w ruchu lupa pokazuje podkład i kafle już pobrane. Każde celowanie zaczyna z pustą pamięcią lupy (PDF renderuje 1–4 kafle od nowa).
   - Analiza bez PDF przyciąga tylko do tras i pomiarów.
   - Zgodność: `docs/dane-wersje.md` (klucz `a␁pid␁id`).
 - **Testy.**
   - Vitest `src/lib/plans/measure.test.ts`: prostokąt, kąt prosty, pole niezmiennicze przy przesunięciu i obrocie, ścieżka = suma odcinków (fast-check), przyciąganie (kolejność rodzajów, kierunek 15°, wynik w promieniu, symetria przecięcia — fast-check), `cleanMark` (fuzz), wstawianie i usuwanie punktów.
-  - E2E `e2e/plans-pdf.spec.ts`: pole ramki rysunku 1110 × 760 pt w 1:50 (262,48 m² ±0,5 %) z kliknięciami obok narożników, zapis pomiaru, odcinek przyciągnięty do końców rury (8,82 m). Zrzuty `plany-edytor-*` odświeżone (piąte narzędzie).
-- **Commit.** `4dd1de8a` (2026-12-17).
+  - E2E `e2e/plans-pdf.spec.ts`: pole ramki rysunku 1110 × 760 pt w 1:50 (262,48 m² ±0,5 %) z kliknięciami obok narożników, zapis pomiaru, odcinek przyciągnięty do końców rury (8,82 m). Lupa (Fala 0.1, tylko Chromium — dotyk przez CDP `Input.dispatchTouchEvent`): po powiększeniu kółkiem celowanie palcem pokazuje w lupie kafle z PDF (`data-tiles` > 0), a puszczenie ją chowa. Vitest `src/lib/plans/render/tiles.test.ts`: `lensRect` (przycięcie, poza obrazem), `detailTiles` (bez źródła, raster bez zysku, poziom lupy, DXF przy małym powiększeniu), najwyżej 2 × 2 kafle lupy (fast-check). Zrzuty `plany-edytor-*` odświeżone (piąte narzędzie).
+- **Commit.** `4dd1de8a` (2026-12-17); lupa z ostrych kafli (Fala 0.1) — commit po tym wpisie, 2026-12-18.
 
 ## Plany — znaczniki, pinezki → Dziennik, eksport (P5 planu końcowego, 2026-12-17)
 

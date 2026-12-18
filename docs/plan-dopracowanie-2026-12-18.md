@@ -33,7 +33,7 @@ Kodu bazowego jest dużo: 2078 plików, 749 testów jednostkowych, 337 specyfika
 ## Fala 0 — „plan a kod” (S, najpierw)
 
 Etapy P4–P6 oznaczono jako zrobione, ale części obietnic nie dowieziono. Dopisać je do planu końcowego jako P-dług albo zamknąć świadomie:
-- **0.1** Lupa z ostrych kafli, nie z podkładu (P4; praca.md:1241).
+- **0.1** ✅ Lupa z ostrych kafli, nie z podkładu (P4) — wspólne `useDetailTiles`/`drawTiles`/`detailTiles` z podkładem, e2e lupy w `plans-pdf.spec.ts`.
 - **0.2** Eksport z wyborem DPI i ostrymi kaflami PDF (P5; `planExport.ts:70-72`).
 - **0.3** DXF: postęp i prawdziwe „Anuluj”, limit czasu 60 s zamiast 30 s (`dxfClient.ts:41`), pamięć wektorów w IDB `notki-plan-vector-v1` z LRU (P6).
 - **0.4** Testy nieruszonych modułów: `pinIndex.ts`, `pinJournal.ts`, `planExport.ts`, `routeEdit.ts`.

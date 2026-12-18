@@ -46,6 +46,22 @@ export function visibleRect(v: Viewport, viewW: number, viewH: number, imageW: n
   return x1 > x0 && y1 > y0 ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : null;
 }
 
+/**
+ * Kafle źródła `src` dla klatki w skali urządzenia `k` albo `null`, gdy wystarcza podkład (`baseRes` — piksele podkładu
+ * na piksel obrazu). Ta sama zasada dla podkładu planu i lupy (Fala 0.1).
+ */
+export function detailTiles(src: { maxLevel: number; replacesBase?: boolean } | undefined, k: number, rect: Rect | null, baseRes: number, imageW: number, imageH: number): Tile[] | null {
+  if (!src || !rect || !(src.replacesBase || needsDetail(k, baseRes, src.maxLevel))) return null;
+  return tilesFor(levelFor(k, src.maxLevel), rect, imageW, imageH);
+}
+
+/** Kwadrat o boku `span` pikseli obrazu wokół `at`, przycięty do obrazu — wycinek lupy; `null` poza obrazem. */
+export function lensRect(at: { x: number; y: number }, span: number, imageW: number, imageH: number): Rect | null {
+  const x0 = Math.max(0, at.x - span / 2), y0 = Math.max(0, at.y - span / 2);
+  const x1 = Math.min(imageW, at.x + span / 2), y1 = Math.min(imageH, at.y + span / 2);
+  return x1 > x0 && y1 > y0 ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : null;
+}
+
 /** Kafle poziomu `z` pokrywające `rect` (w pikselach obrazu), wierszami — do rysowania kolejność nie ma znaczenia. */
 export function tilesFor(z: number, rect: Rect, imageW: number, imageH: number): Tile[] {
   const span = tileSpan(z);

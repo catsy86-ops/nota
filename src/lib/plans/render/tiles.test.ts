@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { imageToScreen, screenToImage, type Viewport } from "../viewport";
-import { centerFirst, levelFor, needsDetail, parentOf, TileCache, tileId, tilePixels, tilesFor, tileSpan, visibleRect } from "./tiles";
+import { centerFirst, detailTiles, lensRect, levelFor, needsDetail, parentOf, TileCache, tileId, tilePixels, tilesFor, tileSpan, visibleRect } from "./tiles";
 
 const arbImage = fc.record({ w: fc.integer({ min: 1, max: 20000 }), h: fc.integer({ min: 1, max: 20000 }) });
 const arbView = fc.record({
@@ -124,5 +124,44 @@ describe("pamięć kafli (LRU)", () => {
       }
       expect(live.size).toBe(c.size);
     }));
+  });
+});
+
+describe("kafle lupy (Fala 0.1)", () => {
+  it("lensRect: kwadrat wokół punktu, przycięty do obrazu; poza obrazem — null", () => {
+    expect(lensRect({ x: 500, y: 400 }, 20, 1000, 800)).toEqual({ x: 490, y: 390, w: 20, h: 20 });
+    expect(lensRect({ x: 2, y: 799 }, 20, 1000, 800)).toEqual({ x: 0, y: 789, w: 12, h: 11 });
+    expect(lensRect({ x: -50, y: 10 }, 20, 1000, 800)).toBeNull();
+  });
+
+  it("detailTiles: bez źródła albo gdy podkład wystarcza — null; PDF przy lupie — kafle poziomu lupy", () => {
+    const rect = lensRect({ x: 500, y: 400 }, 132 * 2 / 6, 1000, 800);
+    expect(detailTiles(undefined, 6, rect, 0.5, 1000, 800)).toBeNull();
+    // Oryginał rastra (poziom 0) przy podkładzie w pełnej rozdzielczości nic nie dodaje.
+    expect(detailTiles({ maxLevel: 0 }, 6, rect, 1, 1000, 800)).toBeNull();
+    // Widok 1× × lupa 3× × gęstość 2 = 6 pikseli na piksel obrazu → poziom 3 (8 px), nie poziom widoku.
+    const tiles = detailTiles({ maxLevel: 4 }, 6, rect, 0.5, 1000, 800)!;
+    expect(tiles.length).toBeGreaterThan(0);
+    expect(tiles.length).toBeLessThanOrEqual(4);
+    expect(tiles.every((t) => t.z === 3)).toBe(true);
+  });
+
+  it("detailTiles: DXF (replacesBase) daje kafle także przy małym powiększeniu", () => {
+    const rect = { x: 0, y: 0, w: 1000, h: 800 };
+    expect(detailTiles({ maxLevel: 4 }, 0.3, rect, 0.5, 1000, 800)).toBeNull();
+    expect(detailTiles({ maxLevel: 4, replacesBase: true }, 0.3, rect, 0.5, 1000, 800)?.length).toBeGreaterThan(0);
+  });
+
+  it("lupa mniejsza od kafla: najwyżej 2 × 2 kafle przy każdym powiększeniu i położeniu (fast-check)", () => {
+    fc.assert(fc.property(
+      fc.double({ min: 0.05, max: 8, noNaN: true }), fc.constantFrom(1, 2, 3),
+      fc.double({ min: 0, max: 5000, noNaN: true }), fc.double({ min: 0, max: 5000, noNaN: true }),
+      (scale, dpr, x, y) => {
+        const k = scale * 3 * dpr;
+        const rect = lensRect({ x, y }, Math.round(132 * dpr) / k, 5000, 5000);
+        const tiles = detailTiles({ maxLevel: 4 }, k, rect, 0.25, 5000, 5000);
+        expect((tiles ?? []).length).toBeLessThanOrEqual(4);
+      },
+    ));
   });
 });
