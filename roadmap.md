@@ -18,6 +18,7 @@
 | `docs/plan-wyglad-ux-2026-12-13.md` | **Wygląd i UX:** fazy 0–8 zrobione (2026-12-15); zostaje ręczne QA telefonu (grupa WG w liście Fali 1, klatki W-3, zestaw „Noc” w Safari). |
 | `docs/plan-rozwoj-qol-2026-12-15.md` | Etapy 0–3 zrobione poza F-1, F-2, A-1 — przeniesione do planu końcowego. Etap 4 (R1, R2) już był (K3.2, K3.6). |
 | `docs/plan-koncowy-2026-12-16.md` | **Plan końcowy 1.0:** Plany jak DWG FastView (PDF i DXF wektorowo, warstwy, pomiar z przyciąganiem, pinezki → Dziennik, porównanie wersji; P1–P8 zrobione 2026-12-17), domknięcie (F-2 zrobione; F-1, A-1, codzienne braki, B4 powiadomienia push), szlif całej aplikacji, wydanie 1.0 i jedna sesja na telefonie. Czeka: prawdziwy PDF/DXF z FastView od właściciela. |
+| `docs/plan-dopracowanie-2026-12-18.md` | **Dopracowanie wszystkich działów przed 1.0:** przegląd 11 działów agentami i wzorcami (Obsidian, Things, Todoist, Fieldwire, inFakt, Anki, Strong). Fale 0–5: obietnice P4–P6, błędy i utrata danych, wspólne fundamenty (dzień, kwoty, daty, parser terminów, szyfrowana kopia), usprawnienia działów razem z C1–C3, architektura i testy, wydajność. Decyzje 18.12: cały plan przed 1.0; notatka z terminem wychodzi ze Skrzynki. |
 
 Bieżące zadania i pytania bez planu: `TODO.md`.
 

@@ -320,6 +320,8 @@ Hosting (SE-1, push tor B, przekaźnik, zawężenie `connect-src`), KSeF Etap 2 
 
 ## Kolejność i rozmiar
 
+> 2026-12-18: przed częścią C wchodzi `docs/plan-dopracowanie-2026-12-18.md` (Fale 0–2), a jego Fale 3–5 idą razem z C1–C5. Wydanie (D) — po nim.
+
 P1 (M) → P2 (M) → P3 (L) → P4 (M) → P5 (L) → P6 (L) → P7 (M) → P8 (M) → B1 → B2 → B3 → C1 → C2 → C3 → C4 → C5 → D1–D5.
 
 Punkt kontrolny po P5: przeglądarka PDF jest już kompletna dla głównej ścieżki „DWG → PDF z FastView”. Push i krótka sesja z właścicielem na prawdziwym pliku, zanim zacznie się DXF.
