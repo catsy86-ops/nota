@@ -6,6 +6,7 @@ import { cleanCard, type ReviewCard } from "./srs";
 import { cleanBoss, cleanGroup, type Boss, type WaGroup } from "./boss";
 import { cleanExam, keepLatestExams, type ExamResult } from "./exam";
 import { cleanCustomList, type CustomEntry } from "./custom";
+import { cleanVersion, storedVersion, versionKey, versionKeysOverLimit, type EntryVersion } from "./entryVersions";
 
 /**
  * Nauka i dziennik jako zwykły obiekt: stan widoku (`StudyState`), zrzut kopii (`StudyDump`)
@@ -80,6 +81,11 @@ export interface StudyDump {
   exams?: Record<string, ExamResult>;
   /** Własne pytania i punkty listy po id; brak w kopiach sprzed N5. */
   custom: Record<string, CustomEntry>;
+  /**
+   * Poprzednie wersje wpisów (P2.3, mapa `studyEntryVersions`) pod kluczem `wpis␁czas zapisu`. Brak w kopiach sprzed
+   * Fali 1 planu dopracowania (2026-12-18); starsza wersja aplikacji pole pomija (jej `cleanDump` go nie zna).
+   */
+  versions?: Record<string, ReturnType<typeof storedVersion>>;
 }
 
 const isColumn = (v: unknown): v is Column => v === "todo" || v === "doing" || v === "done";
@@ -100,6 +106,8 @@ function cleanExamRecord(raw: unknown): Record<string, ExamResult> {
 
 export function cleanDump(raw: unknown): StudyDump {
   const s = (raw && typeof raw === "object" ? raw : {}) as Partial<Record<keyof StudyDump, unknown>>;
+  // Pole tylko przy niepustej historii — kopia bez poprawek wygląda jak dawniej (migawka kształtu kopii).
+  const versions = cleanVersions(s.versions);
   const board: Record<string, Column> = {};
   if (s.board && typeof s.board === "object") {
     for (const [k, v] of Object.entries(s.board)) if (isColumn(v) && v !== "todo") board[k] = v;
@@ -126,7 +134,29 @@ export function cleanDump(raw: unknown): StudyDump {
     exams: cleanExamRecord(s.exams),
     group: cleanGroup(s.group),
     custom: Object.fromEntries(cleanCustomList(s.custom).map((e) => [e.id, e])),
+    ...(Object.keys(versions).length > 0 ? { versions } : {}),
   };
+}
+
+/** Wersje z kopii: klucz i treść jak w mapie, najwyżej `ENTRY_VERSIONS_MAX` najnowszych na wpis (tak samo jak zapis). */
+function cleanVersions(raw: unknown): Record<string, ReturnType<typeof storedVersion>> {
+  const out: Record<string, ReturnType<typeof storedVersion>> = {};
+  if (!raw || typeof raw !== "object") return out;
+  const byEntry = new Map<string, EntryVersion[]>();
+  for (const [k, v] of Object.entries(raw)) {
+    const ver = k !== "__proto__" ? cleanVersion(k, v) : null;
+    if (!ver) continue;
+    const list = byEntry.get(ver.entryId);
+    if (list) list.push(ver); else byEntry.set(ver.entryId, [ver]);
+  }
+  for (const list of byEntry.values()) {
+    const over = new Set(versionKeysOverLimit(list.map((v) => versionKey(v.entryId, v.savedAt))));
+    for (const v of list) {
+      const k = versionKey(v.entryId, v.savedAt);
+      if (!over.has(k)) out[k] = storedVersion(v);
+    }
+  }
+  return out;
 }
 
 function cleanReviews(raw: unknown): Record<string, ReviewCard> {

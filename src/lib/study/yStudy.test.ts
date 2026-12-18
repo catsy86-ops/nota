@@ -3,6 +3,7 @@ import * as Y from "yjs";
 import { cleanDump, createYStudy, dumpFromLegacy, journalRefsIn, type JournalEntry } from "./yStudy";
 import { EXAM_KEEP } from "./exam";
 import { signatureRefsIn } from "./journalRefs";
+import { ENTRY_VERSIONS_MAX, versionKey } from "./entryVersions";
 
 /** Dwa „telefony” i wymiana stanu w obie strony — jak po spotkaniu w sieci. */
 function pair() {
@@ -633,3 +634,31 @@ describe("wpis dziennika: listy i słowniki przy równoległych zmianach (W11)",
   });
 });
 
+const ver = (text: string) => ({ text, kind: "note", at: 1_700_000_000_000 });
+
+describe("kopia Nauki: wersje wpisów", () => {
+  it("dump niesie wersje, replaceAll je przywraca, a historia wpisu jest ta sama", () => {
+    const a = createYStudy(new Y.Doc());
+    const versions = { [versionKey("w1", 1_700_000_100_000)]: ver("stara"), [versionKey("w1", 1_700_000_200_000)]: ver("starsza") };
+    a.replaceAll(cleanDump({ journal: [{ id: "w1", at: 1_700_000_000_000, kind: "note", topic: null, text: "nowa", site: "", checked: [], images: [] }], versions }));
+    const dump = a.dump();
+    expect(Object.keys(dump.versions ?? {})).toHaveLength(2);
+
+    const b = createYStudy(new Y.Doc());
+    b.replaceAll(JSON.parse(JSON.stringify(dump)));
+    expect(b.entryVersions().get("w1")?.map((v) => v.text)).toEqual(["starsza", "stara"]);
+  });
+
+  it("czyszczenie: śmieci odpadają, na wpis zostaje najwyżej 5 najnowszych", () => {
+    const raw: Record<string, unknown> = { "bez-separatora": ver("x"), [versionKey("w2", 5)]: { text: 1 } };
+    for (let i = 1; i <= 7; i++) raw[versionKey("w1", 1000 + i)] = ver(`v${i}`);
+    const out = cleanDump({ versions: raw }).versions!;
+    expect(Object.keys(out)).toHaveLength(ENTRY_VERSIONS_MAX);
+    expect(out[versionKey("w1", 1001)]).toBeUndefined();
+    expect(out[versionKey("w1", 1007)]?.text).toBe("v7");
+  });
+
+  it("kopia sprzed zmiany (bez pola) daje pustą historię", () => {
+    expect(cleanDump({}).versions).toBeUndefined();
+  });
+});

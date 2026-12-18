@@ -2307,3 +2307,15 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
   - Duplikat numeru (1.6) był już zabezpieczony: numer liczy się z istniejących faktur, a okno ostrzega przed serią używaną na innym urządzeniu.
 - **Testy:** `src/lib/study/toInvoice.quote.test.ts` (przeniesiony `InvoiceDialog.quote.test.ts` oraz 1,005 i 2,675 zł), `src/lib/ksef/invoice.validation.mutation.test.ts` i `invoice.mutation.test.ts` (konto: IBAN, 26 cyfr, zła suma, znaki spoza listy). Vitest `src/lib/study`, `src/lib/ksef` i `src/components/study`: 1355 testów zielonych.
 - **Commit:** Fala 1 planu dopracowania, 2026-12-18.
+## Dziennik — historia zmian wpisu w kopii zapasowej (Fala 1, 1.7 planu dopracowania, 2026-12-18)
+
+- **Co robi:** poprzednie wersje poprawianych wpisów (P2.3) wchodzą do kopii pełnej i wracają przy jej przywróceniu. Wcześniej po przywróceniu kopii historia znikała.
+- **Gdzie jest:** `src/lib/study/studyDump.ts` (`StudyDump.versions`, `cleanVersions`), `src/lib/study/yStudy.ts` (`dump`, `replaceAll`), `src/lib/study/entryVersions.ts` (bez zmian).
+- **Jak działa:** `dump` dokłada zawartość mapy `studyEntryVersions` pod tymi samymi kluczami `wpis␁czas zapisu`. `cleanDump` odrzuca śmieci i zostawia najwyżej 5 najnowszych wersji na wpis. `replaceAll` czyści mapę i zapisuje wersje z kopii.
+- **Ograniczenia i pułapki:**
+  - Pole `versions` pojawia się w kopii tylko przy niepustej historii, więc kopia bez poprawek ma ten sam kształt co dawniej (test migawki).
+  - Starsza wersja aplikacji pole pomija, bo jej `cleanDump` go nie zna. Koperta kopii się nie zmienia.
+  - Scalanie z dawnego zapisu (`mergeIn`) wersji nie przenosi: dawne kopie ich nie miały.
+  - Paczka `.budowa` dla pomocnika nie niesie historii. To świadoma decyzja: pomocnik potrzebuje bieżącego stanu.
+- **Testy:** `src/lib/study/yStudy.test.ts` (obieg dump → replaceAll, limit 5, kopia bez pola), `src/lib/backup/backupSnapshot.test.ts` (niezmieniony kształt).
+- **Commit:** Fala 1 planu dopracowania, 2026-12-18.

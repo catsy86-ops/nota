@@ -269,6 +269,7 @@ export function createYStudy(doc: Y.Doc) {
       boss: meta.get("boss"),
       group: meta.get("waGroup"),
       custom: Object.fromEntries(custom.entries()),
+      versions: Object.fromEntries(versions.entries()),
     });
   }
 
@@ -573,7 +574,7 @@ export function createYStudy(doc: Y.Doc) {
   function replaceAll(data: StudyDump): void {
     const d = cleanDump(data);
     transact(() => {
-      for (const m of [journal, board, checked, missed, days, rounds, exams, sites, review, custom, siteItems] as Y.Map<unknown>[]) for (const k of Array.from(m.keys())) m.delete(k);
+      for (const m of [journal, board, checked, missed, days, rounds, exams, sites, review, custom, siteItems, versions] as Y.Map<unknown>[]) for (const k of Array.from(m.keys())) m.delete(k);
       for (const e of d.journal) writeEntry(e.id, e);
       for (const [k, v] of Object.entries(d.board)) board.set(k, v);
       for (const k of Object.keys(d.checked)) checked.set(k, true);
@@ -585,6 +586,7 @@ export function createYStudy(doc: Y.Doc) {
       for (const [k, v] of Object.entries(d.sites)) { migrateCardLists(k, v); writeCard(k, stripLists(v)); }
       for (const [k, v] of Object.entries(d.review)) review.set(k, v);
       for (const [k, v] of Object.entries(d.custom)) custom.set(k, v);
+      for (const [k, v] of Object.entries(d.versions ?? {})) versions.set(k, v);
       meta.set("site", d.site);
       if (d.boss) meta.set("boss", d.boss); else meta.delete("boss");
       if (d.group) meta.set("waGroup", d.group); else meta.delete("waGroup");
