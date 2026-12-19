@@ -984,7 +984,7 @@ Sterta z notatkami 29,4 MB, po przejściu wszystkich działów 35,2 MB.
 - **Dlaczego.** Oba budżety były przekroczone już po Fali 0 planu dopracowania (`17d86365`): wejściowy JS 532 740 B (o 260 B), precache 5 254 516 B (o ~11 KiB). B2.2 (obraz w miejscu kursora) dołożył +1,9 KB gzip (kod kafla i sesji edycji, liczenie obrazów z treści w `fileRefs`) i +5 KiB precache — zmierzone 534 621 B i 5 259 755 B (377 plików). Pomiar bazy: osobny worktree na HEAD, ten sam algorytm co test. Właściciel wybrał próg w górę zamiast odchudzania.
 - **Pułapka.** Zapas to ok. 2,9 KB w JS i ok. 36 KiB w precache. Kolejne przekroczenie wymaga znów decyzji właściciela; `CLAUDE.md` i `roadmap.md` podają bieżące progi.
 - **Testy.** `e2e/bundle.spec.ts` (9 testów zielonych 2026-12-19).
-- **Commit.** (uzupełnić po zapisie)
+- **Commit.** `c12b6a84`, 2026-12-19.
 
 ## Budżety paczki — próg precache 4,95 MiB (decyzja właściciela, 2026-12-07)
 
