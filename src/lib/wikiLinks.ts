@@ -2,6 +2,16 @@ import type { Note } from "@/lib/types/note";
 import { buildSubpageIndex, type SubpageInfo } from "@/lib/subpages";
 
 const RX = /\[\[([^[\]\n]+?)\]\]/g;
+/** Katalog plików (obrazów) w folderze notatek na dysku, od korzenia jak w Obsidianie (F-1, B2.2). */
+export const ATTACH_DIR = "_zalaczniki";
+
+/**
+ * Cel `[[_zalaczniki/…]]` to plik, nie notatka: nie jest linkiem (wykres, linki zwrotne, czytnik, edytor). Tylko ten
+ * katalog — notatka o tytule „Plan.png” zostaje celem linku.
+ */
+export function isAttachmentTarget(title: string): boolean {
+  return title.trim().toLowerCase().startsWith(`${ATTACH_DIR}/`);
+}
 
 interface WikiTarget {
   /** Tytuł albo alias notatki, do której link prowadzi. */
@@ -26,13 +36,13 @@ export function splitWikiTarget(raw: string): WikiTarget {
   return { title: head.slice(0, i).trim(), heading: heading || null, display };
 }
 
-/** Extract note titles referenced via [[Title]] or [[Title#Heading]] syntax. */
+/** Extract note titles referenced via [[Title]] or [[Title#Heading]] syntax. Pliki z `_zalaczniki/` (B2.2) to nie notatki. */
 export function extractWikiLinks(content: string): string[] {
   const out = new Set<string>();
   let m: RegExpExecArray | null;
   while ((m = RX.exec(content)) !== null) {
     const t = splitWikiTarget(m[1]).title;
-    if (t) out.add(t.toLowerCase());
+    if (t && !isAttachmentTarget(t)) out.add(t.toLowerCase());
   }
   return Array.from(out);
 }

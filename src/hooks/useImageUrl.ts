@@ -17,28 +17,7 @@ export function useImageUrl(imageRef: string, thumb = false): string | null | un
     setUrl(isDataUrl(imageRef) ? imageRef : undefined);
   }
 
-  useEffect(() => {
-    if (isDataUrl(imageRef)) return;
-    let cancelled = false;
-    let acquired = false;
-
-    const acquire = () => {
-      (thumb ? imageStore.acquireThumbUrl(imageRef) : imageStore.acquireUrl(imageRef)).then((u) => {
-        if (!u) { if (!cancelled) setUrl(null); return; }
-        if (cancelled) { (thumb ? imageStore.releaseThumbUrl : imageStore.releaseUrl)(imageRef); return; }
-        acquired = true;
-        setUrl(u);
-      });
-    };
-    acquire();
-    const off = imageStore.onAdded((hash) => { if (hash === imageRef && !acquired && !cancelled) acquire(); });
-
-    return () => {
-      cancelled = true;
-      off();
-      if (acquired) (thumb ? imageStore.releaseThumbUrl : imageStore.releaseUrl)(imageRef);
-    };
-  }, [imageRef, thumb]);
+  useEffect(() => (isDataUrl(imageRef) ? undefined : imageStore.watchUrl(imageRef, setUrl, thumb)), [imageRef, thumb]);
 
   return url;
 }

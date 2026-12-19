@@ -2,6 +2,7 @@ import type { Folder, Note } from "@/lib/types/note";
 import type { PropDef } from "@/lib/noteProps";
 import type { DirFs } from "./dirFs";
 import { cleanManifest, imageFileNames, reconcile, type FieldsFromDisk } from "./reconcile";
+import { IMAGE_EXT_BY_TYPE } from "@/lib/imageEmbeds";
 import { logDiag } from "@/lib/diagnostics";
 
 /** Magazyn widziany przez synchronizację folderu — w aplikacji `yjsStore`, w testach atrapa. */
@@ -36,8 +37,6 @@ export interface FolderSyncReport {
   attachments: number;
 }
 
-/** Typ obrazu → rozszerzenie pliku; SVG i inne typy nie trafiają na dysk. */
-const EXT_BY_TYPE: Readonly<Record<string, string>> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif" };
 /** Rozszerzenie po kluczu — klucz to skrót treści, więc wpis nigdy się nie zmienia. `""` — typ, którego nie zapisujemy. */
 const extCache = new Map<string, string>();
 /** Najwięcej nowych plików obrazów w jednym przebiegu (reszta w następnych — pierwszy przebieg nie blokuje karty). */
@@ -82,7 +81,7 @@ export async function syncFolder(fs: DirFs, store: FolderSyncStore, newId: () =>
         if (!/^[0-9a-f]{64}$/.test(h) || extCache.has(h)) continue;
         if (read++ >= ATTACH_PER_PASS) break outer;
         const blob = await store.image(h);
-        if (blob) extCache.set(h, EXT_BY_TYPE[blob.type] ?? "");
+        if (blob) extCache.set(h, IMAGE_EXT_BY_TYPE[blob.type] ?? "");
       }
     }
   }

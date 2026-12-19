@@ -1,9 +1,12 @@
 import { ensureSyntaxTree, syntaxTree } from "@codemirror/language";
 import { EditorState, StateField, type Extension, type Range } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView, WidgetType, ViewPlugin, type ViewUpdate } from "@codemirror/view";
-import { splitWikiTarget } from "@/lib/wikiLinks";
+import { isAttachmentTarget, splitWikiTarget } from "@/lib/wikiLinks";
 import { getQueryBlockData, parseQueryBlock, runQueryBlock } from "@/lib/queryBlock";
 import { embedPreview } from "@/lib/embeds";
+import { embedLineTarget } from "@/lib/embedLines";
+import { imageEmbedRef } from "@/lib/imageEmbeds";
+import { imageStore } from "@/lib/imageStore";
 import { propDisplayText, propValueFor } from "@/lib/noteProps";
 
 /**
@@ -19,6 +22,7 @@ import { propDisplayText, propValueFor } from "@/lib/noteProps";
  * więc strzałki przeskakują przez nie zamiast wchodzić do środka.
  *
  * Obraz `![alt](…)` poza kursorem to etykieta „obraz: opis” (nic nie ładujemy z sieci, jak w czytniku).
+ * Osadzenie `![[…]]` w osobnej linii to podgląd notatki albo obraz z magazynu (`_zalaczniki/…`, B2.2).
  * Tabela GFM poza kursorem to prawdziwa tabela (blok, liczy ją `tableField`).
  * Blok ` ```zapytanie ` poza kursorem to tabela wyników (plan Notatek 6.4), tylko do odczytu — pola edytuje się w czytniku.
  * Świadomie bez widżetu: podgląd wzoru (KaTeX, Faza 6 — wymaga nowej zależności).
@@ -98,6 +102,14 @@ class RuleWidget extends WidgetType {
   }
 }
 
+/** Wciśnięcie na widżecie stawia kursor w jego miejscu (znaczniki wracają do edycji) zamiast zaznaczać DOM widżetu. */
+function caretOnPress(view: EditorView, el: HTMLElement) {
+  el.addEventListener("mousedown", (e) => {
+    e.preventDefault();
+    view.dispatch({ selection: { anchor: view.posAtDOM(el) } });
+  });
+}
+
 /**
  * Obraz `![alt](adres)` poza kursorem. Tak jak czytnik, nic nie ładuje z sieci (piksel śledzący),
  * więc pokazuje etykietę „obraz: opis”. Klik przenosi kursor w znaczniki, żeby dało się je edytować.
@@ -115,10 +127,7 @@ class ImageWidget extends WidgetType {
     const chip = document.createElement("span");
     chip.className = "cm-lp-image";
     chip.textContent = `obraz: ${this.alt || "zdalny obraz"}`;
-    chip.addEventListener("mousedown", (e) => {
-      e.preventDefault();
-      view.dispatch({ selection: { anchor: view.posAtDOM(chip) } });
-    });
+    caretOnPress(view, chip);
     return chip;
   }
 }
@@ -163,10 +172,7 @@ class TableWidget extends WidgetType {
       for (const cell of row) tr.insertCell().textContent = cell;
     }
     wrap.appendChild(table);
-    wrap.addEventListener("mousedown", (e) => {
-      e.preventDefault();
-      view.dispatch({ selection: { anchor: view.posAtDOM(wrap) } });
-    });
+    caretOnPress(view, wrap);
     return wrap;
   }
 }
@@ -211,10 +217,7 @@ class QueryWidget extends WidgetType {
       }
       wrap.appendChild(table);
     }
-    wrap.addEventListener("mousedown", (e) => {
-      e.preventDefault();
-      view.dispatch({ selection: { anchor: view.posAtDOM(wrap) } });
-    });
+    caretOnPress(view, wrap);
     return wrap;
   }
 }
@@ -248,18 +251,49 @@ class EmbedWidget extends WidgetType {
       body.textContent = preview.lines.join("\n") + (preview.more ? "\n…" : "");
       wrap.appendChild(body);
     }
-    wrap.addEventListener("mousedown", (e) => {
-      e.preventDefault();
-      view.dispatch({ selection: { anchor: view.posAtDOM(wrap) } });
-    });
+    caretOnPress(view, wrap);
     return wrap;
   }
 }
 
-/** Osadzenie zajmujące całą linię (bez innego tekstu): cel `![[cel]]` albo `null`. */
-export function embedLineTarget(text: string): string | null {
-  const m = /^\s*!\[\[([^[\]\n]+)\]\]\s*$/.exec(text);
-  return m ? m[1] : null;
+/** Sprzątanie po widżecie obrazu, przypięte do jego DOM: CM przekazuje DOM nowemu widżetowi, a `destroy` woła ten, który go ma. */
+const imageCleanup = new WeakMap<HTMLElement, () => void>();
+
+/**
+ * B2.2: obraz z magazynu (`![[_zalaczniki/<sha>.<ext>]]`) sam w linii, poza linią z kursorem — jak w czytniku.
+ * Adres to współdzielony object URL z `imageStore`, oddawany w `destroy`; obraz, którego jeszcze nie ma na tym
+ * urządzeniu, pokazuje się, gdy dotrze. Stuknięcie stawia kursor w linii, więc znacznik wraca do edycji.
+ */
+class ImageEmbedWidget extends WidgetType {
+  constructor(readonly ref: string) {
+    super();
+  }
+
+  eq(other: ImageEmbedWidget) {
+    return other.ref === this.ref;
+  }
+
+  toDOM(view: EditorView) {
+    const wrap = document.createElement("div");
+    wrap.className = "cm-lp-image-embed";
+    wrap.dataset.imageEmbed = "";
+    const img = document.createElement("img");
+    img.alt = "Obraz w notatce";
+    img.decoding = "async";
+    wrap.appendChild(img);
+    imageCleanup.set(wrap, imageStore.watchUrl(this.ref, (url) => {
+      if (!url) { wrap.title = "Obraz jeszcze nie dotarł na to urządzenie"; return; }
+      wrap.removeAttribute("title");
+      img.src = url;
+    }));
+    caretOnPress(view, wrap);
+    return wrap;
+  }
+
+  destroy(dom: HTMLElement) {
+    imageCleanup.get(dom)?.();
+    imageCleanup.delete(dom);
+  }
 }
 
 /** Blok ` ```zapytanie … ``` ` zajmujący całe linie i domknięty; zwraca treść zapytania albo `null`. */
@@ -301,7 +335,9 @@ function buildTables(state: EditorState): DecorationSet {
     if (!line.text.includes("![[")) continue;
     const target = embedLineTarget(line.text);
     if (target === null || insideCode(tree, line.from + line.text.indexOf("!"))) continue;
-    ranges.push(Decoration.replace({ widget: new EmbedWidget(target, getQueryBlockData().version), block: true }).range(line.from, line.to));
+    const imageRef = imageEmbedRef(target);
+    const widget = imageRef ? new ImageEmbedWidget(imageRef) : new EmbedWidget(target, getQueryBlockData().version);
+    ranges.push(Decoration.replace({ widget, block: true }).range(line.from, line.to));
   }
   tree.iterate({
     enter: (node) => {
@@ -370,7 +406,9 @@ export function wikiTargetAt(state: EditorState, pos: number): string | null {
     const end = start + m[0].length;
     if (pos < start || pos > end) continue;
     if (insideCode(syntaxTree(state), start)) return null;
-    return splitWikiTarget(m[0].slice(2, -2)).title || null;
+    const title = splitWikiTarget(m[0].slice(2, -2)).title;
+    // Plik z `_zalaczniki/` (obraz w środku zdania) to nie notatka — klik tylko ustawia kursor.
+    return title && !isAttachmentTarget(title) ? title : null;
   }
   return null;
 }
@@ -483,8 +521,9 @@ export function buildLivePreview(state: EditorState, from = 0, to = state.doc.le
     },
   });
 
-  // Poza kursorem nawiasy wikilinku znikają, a cel dostaje styl.
+  // Poza kursorem nawiasy wikilinku znikają, a cel dostaje styl. Plik z `_zalaczniki/` w środku zdania zostaje zwykłym tekstem.
   for (const [start, end] of wikiAt) {
+    if (isAttachmentTarget(splitWikiTarget(doc.sliceString(start + 2, end - 2)).title)) continue;
     if (active.has(doc.lineAt(start).number)) {
       ranges.push(WIKI.range(start, end));
     } else {
@@ -593,6 +632,9 @@ const livePreviewTheme = EditorView.baseTheme({
   },
   ".cm-lp-embed-caption": { fontSize: "0.8em", fontWeight: "600", color: "var(--muted-foreground)" },
   ".cm-lp-embed-body": { whiteSpace: "pre-wrap", color: "var(--foreground)" },
+  ".cm-lp-image-embed": { margin: "0.25em 0", cursor: "text" },
+  ".cm-lp-image-embed img": { display: "block", maxWidth: "100%", maxHeight: "20rem", borderRadius: "var(--radius-field, 0.5rem)" },
+  ".cm-lp-image-embed img:not([src])": { width: "min(100%, 24rem)", aspectRatio: "16 / 9", backgroundColor: "var(--muted)" },
   ".cm-lp-quote": {
     borderLeft: "3px solid var(--border)",
     paddingLeft: "0.75em",

@@ -165,4 +165,21 @@ describe("F-1: obrazy do _zalaczniki/", () => {
     // Drugi przebieg nie zapisuje plików obrazów ponownie.
     expect((await syncFolder(fs, store, ids)).attachments).toBe(0);
   });
+
+  it("B2.2: obraz osadzony w treści zostaje w swoim miejscu i nie powtarza się po znaczniku; edycja na dysku go zachowuje", async () => {
+    const fs = memoryFs();
+    const inline = `Przed\n![[_zalaczniki/${H1}.png]]\nPo`;
+    const { store, notes } = fakeStore([note({ id: "n1", content: inline, images: [H1, H2] })]);
+    store.image = async (h) => blobs[h];
+    const r = await syncFolder(fs, store, ids);
+    expect(r.attachments).toBe(2);
+    const md = fs.files.get("Zakupy.md")!;
+    expect(md.split(`![[_zalaczniki/${H1}.png]]`)).toHaveLength(2);
+    expect(md.indexOf(`![[_zalaczniki/${H1}.png]]`)).toBeLessThan(md.indexOf("<!-- obrazy -->"));
+    expect(md.slice(md.indexOf("<!-- obrazy -->"))).toContain(`![[_zalaczniki/${H2}.jpg]]`);
+    fs.files.set("Zakupy.md", md.replace("Po", "Po zmianie"));
+    await syncFolder(fs, store, ids);
+    expect(notes.get("n1")!.content).toBe(`Przed\n![[_zalaczniki/${H1}.png]]\nPo zmianie`);
+    expect(notes.get("n1")!.images).toEqual([H1, H2]);
+  });
 });

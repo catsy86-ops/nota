@@ -21,6 +21,8 @@ export interface TextControl {
   readonly focused?: boolean;
   /** Współrzędne karetki względem lewego górnego rogu pola. Brak = mierzy lustro (textarea). */
   caretCoords?(pos: number): { top: number; left: number; height: number };
+  /** B2.2: pozycja w tekście pod punktem ekranu (upuszczony plik). Brak albo `null` = nie wiadomo (textarea). */
+  posAtCoords?(x: number, y: number): number | null;
   /** Cofnij / Ponów z historii silnika (CM: Y.UndoManager albo historia CM). Brak = historię prowadzi sesja edycji (NN-1). */
   undo?(): void;
   redo?(): void;

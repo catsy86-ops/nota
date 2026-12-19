@@ -1,4 +1,4 @@
-import { useState, useRef, memo, useEffect, lazy, Suspense } from "react";
+import { useState, useRef, memo, useEffect, useMemo, lazy, Suspense } from "react";
 import { markNoteOpened } from "@/lib/lastOpened";
 import { m as motion, AnimatePresence } from "framer-motion";
 import { tween, dur, ease } from "@/lib/motion";
@@ -7,6 +7,7 @@ import { Check } from "lucide-react";
 import { Pin, PinOff, Archive, ArchiveRestore, X, Ellipsis } from "lucide-react";
 import { ColorPicker, colorClasses } from "./ColorPicker";
 import { useNoteImages } from "@/hooks/useNoteImages";
+import { galleryImages } from "@/lib/imageEmbeds";
 import { haptic } from "@/lib/haptics";
 import { ActionBtn, MoreActions, PrimaryActions } from "./NoteCardActions";
 import { NoteEditor } from "./NoteEditor";
@@ -84,7 +85,11 @@ export const NoteCard = memo(function NoteCard({ note, index, dragAttributes, dr
   const deleteMounted = useLatch(showDeleteConfirm);
   const drawingMounted = useLatch(showDrawing);
   const sheetMounted = useLatch(sheetOpen);
-  const { fileInputRef, handleImageUpload, handleEditPaste, handleEditDragOver, handleEditDrop, addDrawing, removeImage, addDataImages } = useNoteImages({ note, onUpdate });
+  const { fileInputRef, handleImageUpload, handleEditPaste, handleEditDragOver, handleEditDrop, addDrawing, removeImage, addDataImages } = useNoteImages({ note, onUpdate, session });
+  // B2.2: galeria kafla pokazuje obrazy, których widok nie rysuje w treści. Kafel i zwykłe pole edycji ich nie rysują
+  // (w polu osadzenie to tekst), więc wtedy galeria ma wszystkie; edytor CM rysuje je w treści sam.
+  const galleryContent = isEditing && session.showsInlineImages ? session.editContent : "";
+  const shownImages = useMemo(() => galleryImages(note.images, galleryContent), [note.images, galleryContent]);
   const cardRef = useRef<HTMLDivElement>(null);
 
   const wordCount = note.content.trim() ? note.content.trim().split(/\s+/).length : 0;
@@ -269,31 +274,31 @@ export const NoteCard = memo(function NoteCard({ note, index, dragAttributes, dr
         )}
 
         {/* Images */}
-        {note.images && note.images.length > 0 && (
+        {shownImages.length > 0 && (
           // Poza edycją jedna miniatura 16:9 i „+N” — siatka czterech zdjęć wydłużała kafel.
           // W edycji wszystkie (do 4), bo każde ma przycisk usuwania.
-          <div className={cn("grid gap-0.5", isEditing && note.images.length > 1 && "grid-cols-2")}>
-            {note.images.slice(0, isEditing ? note.images.length : 1).map((img, i) => (
+          <div className={cn("grid gap-0.5", isEditing && shownImages.length > 1 && "grid-cols-2")}>
+            {shownImages.slice(0, isEditing ? shownImages.length : 1).map(({ ref: img, index }, i) => (
               <div
-                key={i}
+                key={index}
                 className="relative group/img cursor-pointer overflow-hidden rounded-control focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                 onClick={() => setPreviewImage(img)}
                 role={isEditing ? undefined : "button"}
                 tabIndex={isEditing ? undefined : tabStop ? 0 : -1}
-                aria-label={isEditing ? undefined : `Powiększ obraz ${i + 1} z ${note.images.length}`}
+                aria-label={isEditing ? undefined : `Powiększ obraz ${i + 1} z ${shownImages.length}`}
                 onKeyDown={(e) => {
                   if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); setPreviewImage(img); }
                 }}
               >
-                <NoteImage imageRef={img} alt={`Obraz ${i + 1} z ${note.images.length}`} className={cn("w-full object-cover transition-transform duration-base group-hover/img:scale-105 motion-reduce:transition-none", isEditing ? "h-24" : "aspect-video")} />
-                {!isEditing && note.images.length > 1 && (
+                <NoteImage imageRef={img} alt={`Obraz ${i + 1} z ${shownImages.length}`} className={cn("w-full object-cover transition-transform duration-base group-hover/img:scale-105 motion-reduce:transition-none", isEditing ? "h-24" : "aspect-video")} />
+                {!isEditing && shownImages.length > 1 && (
                   <span className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded-control bg-foreground/60 text-background text-2xs font-semibold tabular-nums">
-                    +{note.images.length - 1}
+                    +{shownImages.length - 1}
                   </span>
                 )}
                 {isEditing && (
                   <button
-                    onClick={(e) => { e.stopPropagation(); removeImage(i); }}
+                    onClick={(e) => { e.stopPropagation(); removeImage(index); }}
                     aria-label="Usuń obrazek"
                     className="absolute top-1 right-1 p-1 coarse:p-3 rounded-full bg-foreground/60 text-background opacity-0 coarse:opacity-100 group-hover/img:opacity-100 focus-visible:opacity-100 transition-opacity"
                   >

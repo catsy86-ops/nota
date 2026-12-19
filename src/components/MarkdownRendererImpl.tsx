@@ -21,6 +21,10 @@ interface MarkdownRendererProps {
   embed?: EmbedContext;
   /** Przesunięcie poziomu nagłówków: na karcie tytuł to `h3`, więc `#` z treści ma być niżej (np. 3 → `h4`). */
   headingOffset?: number;
+  /** B2.2: stuknięcie w obraz osadzony w treści (klucz z magazynu) — np. galeria w czytniku. Bez tego obraz nie jest przyciskiem. */
+  onImageClick?: (ref: string) => void;
+  /** B2.2: `false` — linie obrazów z magazynu znikają z treści (kafel: pełne obrazy w treści ucięłaby wysokość podglądu). */
+  inlineImages?: boolean;
 }
 
 const CALLOUT_STYLE: Record<CalloutKind, { box: string; icon: typeof Info; label: string }> = {
@@ -58,10 +62,28 @@ function Callout({ kind, collapse, title, children }: { kind: CalloutKind; colla
   );
 }
 
-import { splitWikiTarget } from "@/lib/wikiLinks";
+import { isAttachmentTarget, splitWikiTarget } from "@/lib/wikiLinks";
 import { splitEmbedTarget, type EmbedContext } from "@/lib/embeds";
+import { embedLineTargets } from "@/lib/embedLines";
 import { blockIdOfLine, stripBlockId } from "@/lib/blockRefs";
+import { imageEmbedRef } from "@/lib/imageEmbeds";
 import { WikiEmbed } from "@/components/WikiEmbed";
+import { NoteImage } from "@/components/NoteImage";
+
+/** B2.2: obraz z magazynu osadzony w treści (`![[_zalaczniki/<sha>.<ext>]]`). W podglądzie edycji kafla niższy. */
+function ImageEmbed({ imageRef, onClick }: { imageRef: string; onClick?: (ref: string) => void }) {
+  const img = <NoteImage imageRef={imageRef} alt="Obraz w notatce" className="max-h-media max-w-full rounded-field in-[.note-card]:max-h-40" placeholderClassName="aspect-video w-full max-w-sm" />;
+  return (
+    <figure data-image-embed="" className="my-2">
+      {onClick ? (
+        <button type="button" onClick={(e) => { e.stopPropagation(); onClick(imageRef); }} aria-label="Powiększ obraz"
+          className="block cursor-zoom-in rounded-field outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+          {img}
+        </button>
+      ) : img}
+    </figure>
+  );
+}
 
 /** `[[link]]` w tekście; osadzenia `![[…]]` są osobnymi blokami (patrz `MarkdownRendererImpl`). */
 const WIKI_RX = /\[\[([^[\]\n]+?)\]\]/g;
@@ -76,8 +98,9 @@ function renderWithWiki(text: string, onWikiClick?: (t: string) => void, known?:
   while ((m = WIKI_RX.exec(text)) !== null) {
     if (m.index > last) parts.push(text.slice(last, m.index));
     const { title, heading, display } = splitWikiTarget(m[1]);
-    const exists = known?.has(title.toLowerCase());
-    parts.push(<WikiLink key={`w-${idx++}`} title={title} heading={heading} label={display} exists={!!exists} onWikiClick={onWikiClick} />);
+    // Plik z `_zalaczniki/` w środku zdania (obraz po złączeniu linii) to nie link do notatki — zostaje tekstem.
+    if (isAttachmentTarget(title)) parts.push(m[0]);
+    else parts.push(<WikiLink key={`w-${idx++}`} title={title} heading={heading} label={display} exists={!!known?.has(title.toLowerCase())} onWikiClick={onWikiClick} />);
     last = m.index + m[0].length;
   }
   if (last < text.length) parts.push(text.slice(last));
@@ -212,16 +235,15 @@ function MarkdownBlocks({ content, className, onWikiClick, knownTitles, headingO
   );
 }
 
-/** Linia, która jest tylko osadzeniem: `![[Tytuł]]` albo `![[Tytuł#Nagłówek]]`. */
-const EMBED_LINE_RX = /^[ \t]*!\[\[([^[\]\n]+?)\]\][ \t]*$/;
-
 /**
  * Markdown notatki. Linie będące wyłącznie osadzeniem wycinamy przed parsowaniem i renderujemy
- * `WikiEmbed`; reszta idzie przez zwykły renderer. Osadzenie w środku zdania zostaje tekstem.
+ * `WikiEmbed` (obraz z magazynu — `ImageEmbed`); reszta idzie przez zwykły renderer. Osadzenie w środku zdania
+ * i w bloku kodu zostaje tekstem.
  */
-export const MarkdownRendererImpl = memo(function MarkdownRendererImpl({ content, className, onWikiClick, knownTitles, embed = { depth: 0, chain: [] }, headingOffset }: MarkdownRendererProps) {
+export const MarkdownRendererImpl = memo(function MarkdownRendererImpl({ content, className, onWikiClick, knownTitles, embed = { depth: 0, chain: [] }, headingOffset, onImageClick, inlineImages = true }: MarkdownRendererProps) {
   const lines = content.split("\n");
-  if (!lines.some((l) => EMBED_LINE_RX.test(l))) {
+  const targets = embedLineTargets(lines);
+  if (targets.every((t) => t === null)) {
     return <MarkdownBlocks content={content} className={className} onWikiClick={onWikiClick} knownTitles={knownTitles} headingOffset={headingOffset} />;
   }
   const blocks: ReactNode[] = [];
@@ -232,16 +254,22 @@ export const MarkdownRendererImpl = memo(function MarkdownRendererImpl({ content
     if (text.trim()) blocks.push(<MarkdownBlocks key={`m-${blocks.length}`} content={text} onWikiClick={onWikiClick} knownTitles={knownTitles} headingOffset={headingOffset} />);
     chunk = [];
   };
-  for (const line of lines) {
-    const m = EMBED_LINE_RX.exec(line);
-    if (!m) {
+  lines.forEach((line, i) => {
+    const target = targets[i];
+    if (target === null) {
       chunk.push(line);
-      continue;
+      return;
     }
+    const imageRef = imageEmbedRef(target);
+    if (imageRef && !inlineImages) return;
     flush();
-    const { title, heading } = splitEmbedTarget(m[1]);
+    if (imageRef) {
+      blocks.push(<ImageEmbed key={`i-${blocks.length}`} imageRef={imageRef} onClick={onImageClick} />);
+      return;
+    }
+    const { title, heading } = splitEmbedTarget(target);
     blocks.push(<WikiEmbed key={`e-${blocks.length}`} title={title} heading={heading} embed={embed} onWikiClick={onWikiClick} knownTitles={knownTitles} />);
-  }
+  });
   flush();
   return <div className={cn("prose-note leading-relaxed", className)}>{blocks}</div>;
 });

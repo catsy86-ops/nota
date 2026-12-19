@@ -88,6 +88,8 @@ export function bytesToDataUrl(bytes: ArrayBuffer, type: string): string {
 
 /** Karencja GC: nieużywany obraz młodszy niż to zostaje (szkic, cofnij, sync w drodze). */
 export const GC_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
+/** Jak długo object URL bez użytkowników czeka na ponowne wzięcie, zanim zostanie unieważniony. */
+export const REVOKE_DELAY_MS = 5000;
 /** Ponowne dodanie obrazu starszego niż to odnawia jego datę — karencja liczy się od ostatniego użycia. */
 const TOUCH_REFRESH_MS = 24 * 60 * 60 * 1000;
 /** Bezpiecznik odśmiecania: tylu kandydatów naraz, stanowiących ponad połowę magazynu, to raczej błąd listy używanych. */
@@ -114,7 +116,7 @@ export function createImageStore(dbName: string) {
   let touched = new Set<string>();
   /** Usunięcia w toku: zapis tego samego hasha czeka, żeby nie uznać zdjęcia za obecne tuż przed jego skasowaniem. */
   const deleting = new Map<string, Promise<void>>();
-  const urls = new Map<string, { url: string; refs: number }>();
+  const urls = new Map<string, { url: string; refs: number; revoke?: ReturnType<typeof setTimeout> }>();
   const pendingUrls = new Map<string, Promise<string | null>>();
 
   /**
@@ -264,14 +266,22 @@ export function createImageStore(dbName: string) {
     return url;
   }
 
+  /**
+   * Adres bez użytkowników żyje jeszcze chwilę ({@link REVOKE_DELAY_MS}): widok, który zaraz weźmie go znowu (obraz
+   * w edytorze przy ruchu kursora, przewijana lista), nie czyta bajtów z IndexedDB od nowa.
+   */
   function releaseKey(key: string): void {
     const entry = urls.get(key);
     if (!entry) return;
     entry.refs--;
-    if (entry.refs <= 0) {
+    if (entry.refs > 0) return;
+    // Jeden licznik na adres: starszy (sprzed ponownego wzięcia) nie unieważni go przed czasem.
+    clearTimeout(entry.revoke);
+    entry.revoke = setTimeout(() => {
+      if (entry.refs > 0 || urls.get(key) !== entry) return;
       urls.delete(key);
       URL.revokeObjectURL(entry.url);
-    }
+    }, REVOKE_DELAY_MS);
   }
 
   const releaseUrl = releaseKey;
@@ -443,6 +453,41 @@ export function createImageStore(dbName: string) {
     else releaseUrl(hash);
   }
 
+  /**
+   * Adres obrazu do pokazania (`useImageUrl`, widżet edytora): `onUrl` dostaje adres albo `null` — obrazu nie ma na tym
+   * urządzeniu, a gdy dotrze (P2P, plik synchronizacji), przychodzi adres. Zwraca sprzątanie, które oddaje adres.
+   */
+  function watchUrl(hash: string, onUrl: (url: string | null) => void, thumb = false): () => void {
+    let cancelled = false;
+    let acquired = false;
+    // Obraz dotarł w trakcie pobierania: drugie pobranie dopiero po pierwszym (dwa dałyby dwa odwołania i jedno zwolnienie).
+    let pending = false;
+    let retry = false;
+    const release = thumb ? releaseThumbUrl : releaseUrl;
+    const acquire = () => {
+      pending = true;
+      retry = false;
+      void (thumb ? acquireThumbUrl(hash) : acquireUrl(hash)).then((url) => {
+        pending = false;
+        if (cancelled) { if (url) release(hash); return; }
+        if (url) { acquired = true; onUrl(url); return; }
+        if (retry) acquire();
+        else onUrl(null);
+      });
+    };
+    acquire();
+    const off = onAdded((h) => {
+      if (h !== hash || acquired || cancelled) return;
+      if (pending) retry = true;
+      else acquire();
+    });
+    return () => {
+      cancelled = true;
+      off();
+      if (acquired) release(hash);
+    };
+  }
+
   /** Test-only. */
   async function resetForTests(): Promise<void> {
     for (const k of await idbKeys(db)) await idbDel(k, db);
@@ -456,7 +501,7 @@ export function createImageStore(dbName: string) {
 
   return {
     load, has, putBytes, putDataUrl, putBlob, ingest, get: getRecord, getDataUrl, resolve,
-    acquireUrl, releaseUrl, acquireThumbUrl, releaseThumbUrl, warmThumb, onAdded, collectGarbage, unusedFiles, totalBytes, touch, resetForTests,
+    acquireUrl, releaseUrl, acquireThumbUrl, releaseThumbUrl, watchUrl, warmThumb, onAdded, collectGarbage, unusedFiles, totalBytes, touch, resetForTests,
   };
 }
 

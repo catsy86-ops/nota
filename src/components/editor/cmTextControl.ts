@@ -44,6 +44,9 @@ export function createCmTextControl(view: EditorView, undoManager?: NoteUndoMana
     // Z Yjs historia należy do Y.UndoManager (cofa tylko własne zmiany, nie tekst z innego urządzenia).
     undo() { if (undoManager) undoManager.undo(); else undo(view); },
     redo() { if (undoManager) undoManager.redo(); else redo(view); },
+    posAtCoords(x: number, y: number) {
+      return view.posAtCoords({ x, y });
+    },
     caretCoords(pos: number) {
       const dom = view.dom.getBoundingClientRect();
       const c = view.coordsAtPos(clamp(pos));

@@ -1,11 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { EditorState, type Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { GFM } from "@lezer/markdown";
 import { buildCmExtensions } from "./cmExtensions";
-import { buildLivePreview, embedLineTarget, tableCells, wikiTargetAt } from "./livePreview";
+import { buildLivePreview, tableCells, wikiTargetAt } from "./livePreview";
+import { embedLineTarget } from "@/lib/embedLines";
 import { setQueryBlockData } from "@/lib/queryBlock";
+import { imageStore } from "@/lib/imageStore";
 import type { Note } from "@/lib/types/note";
 
 /** Stan z Markdownem i kursorem na podanej pozycji (domyślnie koniec dokumentu). */
@@ -242,5 +244,52 @@ describe("livePreview — osadzenie ![[…]] w widoku CodeMirror", () => {
     expect(boxes).toHaveLength(1);
     expect(boxes[0].textContent).toBe("Nie ma notatki „Nieznana”.");
     view.destroy();
+  });
+});
+
+describe("livePreview — obraz z magazynu ![[_zalaczniki/…]] (B2.2)", () => {
+  const ref = "c".repeat(64);
+  const view = (doc: string, anchor = doc.length) => new EditorView({
+    state: EditorState.create({ doc, selection: { anchor }, extensions: buildCmExtensions() }),
+  });
+
+  it("poza kursorem pokazuje obraz z adresu magazynu i oddaje adres po zniknięciu widżetu", () => {
+    const release = vi.fn();
+    const watch = vi.spyOn(imageStore, "watchUrl").mockImplementation((_h, onUrl) => { onUrl("blob:obraz"); return release; });
+    const doc = `Wstęp\n![[_zalaczniki/${ref}.png]]\nkoniec`;
+    const v = view(doc);
+    expect(v.contentDOM.querySelector(".cm-lp-embed")).toBeNull();
+    expect(watch).toHaveBeenCalledWith(ref, expect.any(Function));
+    expect(v.contentDOM.querySelector(".cm-lp-image-embed img")?.getAttribute("src")).toBe("blob:obraz");
+    // Kursor w linii: wraca tekst, a adres jest oddany.
+    v.dispatch({ selection: { anchor: 8 } });
+    expect(v.contentDOM.querySelector(".cm-lp-image-embed")).toBeNull();
+    expect(release).toHaveBeenCalledTimes(1);
+    expect(v.state.doc.toString()).toBe(doc);
+    v.destroy();
+    watch.mockRestore();
+  });
+
+  it("obraz, którego nie ma na urządzeniu, ma podpowiedź, a pojawia się, gdy dotrze", () => {
+    let push: ((url: string | null) => void) | undefined;
+    const watch = vi.spyOn(imageStore, "watchUrl").mockImplementation((_h, onUrl) => { push = onUrl; onUrl(null); return () => {}; });
+    const v = view(`![[_zalaczniki/${ref}.webp]]\n\nkoniec`);
+    const wrap = v.contentDOM.querySelector<HTMLElement>(".cm-lp-image-embed");
+    expect(wrap?.title).toBe("Obraz jeszcze nie dotarł na to urządzenie");
+    push?.("blob:dotarl");
+    expect(wrap?.querySelector("img")?.getAttribute("src")).toBe("blob:dotarl");
+    expect(wrap?.title).toBe("");
+    v.destroy();
+    watch.mockRestore();
+  });
+
+  it("plik obrazu w środku zdania nie jest linkiem do notatki", () => {
+    const doc = `zdjęcie ![[_zalaczniki/${ref}.png]] i [[Plan]]\n\nkoniec`;
+    const state = stateAt(doc);
+    expect(wikiTargetAt(state, 12)).toBeNull();
+    expect(wikiTargetAt(state, doc.indexOf("Plan") + 1)).toBe("Plan");
+    const v = view(doc);
+    expect([...v.contentDOM.querySelectorAll(".cm-lp-wiki")].map((n) => n.textContent)).toEqual(["Plan"]);
+    v.destroy();
   });
 });

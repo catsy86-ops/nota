@@ -3,6 +3,7 @@ import { pl } from "date-fns/locale";
 import jsPDF from "jspdf";
 import type { Note } from "@/lib/types/note";
 import { embeddableImages } from "@/lib/backup/build";
+import { stripImageEmbeds } from "@/lib/imageEmbeds";
 import { addPdfFonts, PDF_FONT, PDF_MARGIN_MM, PDF_TYPE } from "@/lib/pdfType";
 
 // Split out from the backup export (src/lib/backup/): jsPDF (+ the html2canvas it dynamically
@@ -87,11 +88,12 @@ export async function exportToPDF(notes: Note[]) {
       y += 5;
     }
 
-    // Content
-    if (note.content) {
+    // Content — linie obrazów z treści (B2.2) bez znacznika: obrazy idą niżej, jak reszta obrazów notatki.
+    const content = stripImageEmbeds(note.content);
+    if (content) {
       doc.setFont(PDF_FONT, "normal");
       doc.setFontSize(PDF_TYPE.body);
-      const lines = doc.splitTextToSize(note.content, contentW);
+      const lines = doc.splitTextToSize(content, contentW);
       for (const line of lines) {
         if (y > 275) { doc.addPage(); y = 20; }
         doc.text(line, margin, y);

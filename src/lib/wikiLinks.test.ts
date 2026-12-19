@@ -29,6 +29,9 @@ function makeNote(overrides: Partial<Note> = {}): Note {
 }
 
 describe("extractWikiLinks", () => {
+  it("B2.2: plik z `_zalaczniki/` to nie link do notatki; notatka „Plan.png” zostaje celem", () => {
+    expect(extractWikiLinks(`![[_zalaczniki/${"a".repeat(64)}.png]]\n[[Plan.png]] i [[Plan]]`)).toEqual(["plan.png", "plan"]);
+  });
   it("extracts titles referenced via [[Title]] syntax, lowercased", () => {
     expect(extractWikiLinks("Zobacz [[Zakupy]] i [[Plan dnia]]")).toEqual(["zakupy", "plan dnia"]);
   });

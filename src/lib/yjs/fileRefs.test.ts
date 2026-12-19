@@ -25,6 +25,14 @@ beforeEach(async () => {
 });
 
 describe("fileRefs — referencedImages i syncableRefs", () => {
+  it("B2.2: obraz osadzony w treści jest używany i jedzie do innych urządzeń, nawet spoza listy obrazów", () => {
+    const s = createYjsStore(`refs-${crypto.randomUUID()}`);
+    s.upsertNote(note({ id: "a", content: `Przed\n![[_zalaczniki/${IMG2}.png]]\nPo`, images: [IMG] }));
+    expect(s.referencedImages()).toEqual(new Set([IMG, IMG2]));
+    expect(s.syncableRefs().has(IMG2)).toBe(true);
+    expect(s.noteFileRefs(["a"]).sort()).toEqual([IMG, IMG2].sort());
+  });
+
   it("obrazy i załączniki notatek, także w Koszu i współdzielone, są używane", () => {
     const s = createYjsStore(`refs-${crypto.randomUUID()}`);
     s.upsertNote(note({ id: "a", images: [IMG, IMG2], attachments: [{ hash: SMALL, name: "a.pdf", size: 10, type: "application/pdf" }] }));

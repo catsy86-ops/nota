@@ -4,12 +4,24 @@ import { planRefsIn } from "@/lib/plans/planRefs";
 import { debtProofRefsIn } from "@/lib/debts/proofs";
 import { cleanVaultBlobs, vaultBlobRefsIn } from "@/lib/vaultBlobRefs";
 import { plainAttachments } from "./codec";
+import { inlineImageRefs } from "@/lib/imageEmbeds";
 import type { StoreCtx } from "./context";
 
 /**
  * Odwołania do bajtów w `imageStore` (F3): obrazy i załączniki notatek, zdjęcia dziennika budowy, plany i dowody
  * długów. Wejście dla GC (co jest używane) i synchronizacji plików (co wolno wysłać).
  */
+
+/**
+ * Obrazy notatki: `imageHashes` i obrazy osadzone w treści (B2.2). Linia w treści chroni bajty przed odśmiecaniem
+ * i pozwala je dociągnąć z innego urządzenia także wtedy, gdy klucz wypadł z listy (przywrócona wersja, plik z dysku).
+ */
+function addNoteImages(y: { get(key: string): unknown }, refs: Set<string>): void {
+  const list = y.get("imageHashes");
+  if (Array.isArray(list)) for (const r of list) if (typeof r === "string") refs.add(r);
+  const content = y.get("content");
+  if (content != null) for (const r of inlineImageRefs(String(content))) refs.add(r);
+}
 
 export function createFileRefsApi(ctx: StoreCtx) {
   const { doc, notesMap } = ctx;
@@ -22,8 +34,7 @@ export function createFileRefsApi(ctx: StoreCtx) {
   function referencedImages(): Set<string> {
     const refs = new Set<string>();
     notesMap.forEach((y) => {
-      const list = y.get("imageHashes");
-      if (Array.isArray(list)) for (const r of list) if (typeof r === "string") refs.add(r);
+      addNoteImages(y, refs);
       for (const a of plainAttachments(y.get("attachments"))) refs.add(a.hash);
     });
     // Zdjęcia dziennika z budowy (Nauka) — te same bajty w `imageStore`.
@@ -41,8 +52,7 @@ export function createFileRefsApi(ctx: StoreCtx) {
     for (const id of ids) {
       const y = notesMap.get(id);
       if (!y) continue;
-      const list = y.get("imageHashes");
-      if (Array.isArray(list)) for (const r of list) if (typeof r === "string") refs.add(r);
+      addNoteImages(y, refs);
       for (const a of plainAttachments(y.get("attachments"))) refs.add(a.hash);
       // K6.2: bloby plików skarbca też dostają świeżą karencję (ten sam blob może mieć duplikat notatki).
       if (y.get("locked") === true) for (const r of cleanVaultBlobs(y.get("vaultBlobs"))) refs.add(r);
@@ -66,10 +76,7 @@ export function createFileRefsApi(ctx: StoreCtx) {
    */
   function plainSyncableRefs(): Set<string> {
     const refs = new Set<string>();
-    notesMap.forEach((y) => {
-      const list = y.get("imageHashes");
-      if (Array.isArray(list)) for (const r of list) if (typeof r === "string") refs.add(r);
-    });
+    notesMap.forEach((y) => addNoteImages(y, refs));
     referencedAttachments().forEach((a, hash) => { if (isAttachmentSyncable(a)) refs.add(hash); });
     for (const r of journalRefsIn(doc, true)) refs.add(r);
     // Plany: kopia robocza zawsze, oryginał tylko do 2 MB (D3).

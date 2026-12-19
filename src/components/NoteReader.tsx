@@ -40,6 +40,7 @@ import { useOverlayHistory } from "@/hooks/useOverlayHistory";
 import { PropCell } from "@/components/NoteTable";
 import { useFeatureFlags } from "@/lib/featureFlags";
 import { lazyOptional } from "@/lib/lazyOptional";
+import { galleryImages } from "@/lib/imageEmbeds";
 import type { PropDef } from "@/lib/noteProps";
 
 // Lokalny graf ładujemy dopiero przy czytaniu (osobny kawałek bundla).
@@ -142,6 +143,13 @@ export function NoteReader({ note, mode, searchQuery, knownTitles, wikiIndex, on
   const wide = useMediaQuery("(min-width: 1280px)") && !present;
   const [sideTab, setSideTab] = useState<SideTab>("links");
   const [gallery, setGallery] = useState<{ refs: string[]; index: number } | null>(null);
+  // B2.2: obrazy osadzone w treści stoją w treści; galeria pod nią pokazuje resztę. Galeria w oknie przegląda wszystkie.
+  const shownImages = useMemo(() => galleryImages(note.images, note.content), [note.images, note.content]);
+  const openImage = (ref: string) => {
+    const refs = note.images ?? [];
+    const index = refs.indexOf(ref);
+    setGallery(index < 0 ? { refs: [ref], index: 0 } : { refs, index });
+  };
   // 6.3 „Opisz na zdjęciu”: rysunek po obrazie notatki zapisuje się jako nowy obraz tuż za oryginałem.
   const [annotate, setAnnotate] = useState<{ ref: string; url: string } | null>(null);
   const [sideEl, setSideEl] = useState<HTMLDivElement | null>(null);
@@ -445,7 +453,7 @@ export function NoteReader({ note, mode, searchQuery, knownTitles, wikiIndex, on
               <>
               <ReaderToc rootRef={contentRef} resetKey={note.id} />
               <div ref={contentRef} onClickCapture={(e) => { splitClickRef.current = e.ctrlKey || e.metaKey; }} className={cn(!present && "prose prose-sm dark:prose-invert max-w-none")}>
-                <MarkdownRenderer content={note.content} knownTitles={knownTitles} onWikiClick={handleWiki} />
+                <MarkdownRenderer content={note.content} knownTitles={knownTitles} onWikiClick={handleWiki} onImageClick={openImage} />
               </div>
               </>
             ) : (
@@ -472,14 +480,14 @@ export function NoteReader({ note, mode, searchQuery, knownTitles, wikiIndex, on
               </ul>
             )}
 
-            {note.images && note.images.length > 0 && (
+            {shownImages.length > 0 && (
               <div className={cn("grid gap-2 mt-4", present ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-2")}>
-                {note.images.map((img, i) => (
+                {shownImages.map(({ ref: img, index }, i) => (
                   // 5.5: stuknięcie otwiera galerię (ta sama co zdjęcia z budowy: przesuwanie, szczypanie).
-                  <button key={i} type="button" onClick={() => setGallery({ refs: note.images, index: i })}
-                    aria-label={`Powiększ obraz ${i + 1} z ${note.images.length}`}
+                  <button key={index} type="button" onClick={() => setGallery({ refs: note.images, index })}
+                    aria-label={`Powiększ obraz ${i + 1} z ${shownImages.length}`}
                     className="block cursor-zoom-in rounded-field outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
-                    <NoteImage imageRef={img} alt={`Obraz ${i + 1} z ${note.images.length}`} className="w-full rounded-field" placeholderClassName="aspect-video" />
+                    <NoteImage imageRef={img} alt={`Obraz ${i + 1} z ${shownImages.length}`} className="w-full rounded-field" placeholderClassName="aspect-video" />
                   </button>
                 ))}
               </div>

@@ -14,6 +14,10 @@ interface MarkdownRendererProps {
   embed?: EmbedContext;
   /** Przesunięcie poziomu nagłówków: na karcie tytuł to `h3`, więc `#` z treści ma być niżej (np. 3 → `h4`). */
   headingOffset?: number;
+  /** B2.2: stuknięcie w obraz osadzony w treści (klucz z magazynu). */
+  onImageClick?: (ref: string) => void;
+  /** B2.2: `false` — linie obrazów z magazynu znikają z treści (kafel pokazuje obrazy w swojej galerii). */
+  inlineImages?: boolean;
 }
 
 // react-markdown z ekosystemem mdast/micromark/hast to kilkadziesiąt KB — ładujemy je

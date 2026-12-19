@@ -1,4 +1,5 @@
-import { ATTACH_DIR, isNotePath, MANIFEST_PATH, type DiskFile, type Manifest } from "./reconcile";
+import { isNotePath, MANIFEST_PATH, type DiskFile, type Manifest } from "./reconcile";
+import { ATTACH_DIR } from "@/lib/imageEmbeds";
 
 /** Folder notatek widziany przez synchronizację — osobno od File System Access, żeby testy szły na atrapie w pamięci. */
 export interface DirFs {
@@ -30,7 +31,7 @@ async function walk(dir: FileSystemDirectoryHandle, prefix: string, out: DiskFil
     const path = prefix + name;
     if (handle.kind === "directory") {
       // Katalogi ukryte (`.notki`, `.obsidian`, `.git`) i załączniki nie są notatkami.
-      if (name.startsWith(".") || name === "_zalaczniki") continue;
+      if (name.startsWith(".") || name === ATTACH_DIR) continue;
       await walk(handle as FileSystemDirectoryHandle, `${path}/`, out, cache, seen);
     } else if (isNotePath(path)) {
       const file = await (handle as FileSystemFileHandle).getFile();

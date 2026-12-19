@@ -101,3 +101,43 @@ test("długi tytuł w edytorze kafla jest widoczny w całości, Enter przechodzi
   await expect(field).toHaveValue(title);
   await expect(editorBody(page.locator("[data-note-id]"))).toBeFocused();
 });
+
+test("B2.2: wklejony obraz staje w miejscu kursora jako osadzenie, a kafel pokazuje go w treści zamiast w galerii", async ({ page }) => {
+  const title = `E2E-obraz-w-tresci ${Date.now()}`;
+  await addNote(page, title);
+  await page.getByText(title).click();
+  const body = editorBody(page);
+  await body.fill("Przed\nPo");
+  await body.press("Control+Home");
+  await body.press("End");
+  // 1×1 px PNG ze schowka (zrzut ekranu), wklejony na końcu pierwszej linii.
+  await body.evaluate((el) => {
+    const b64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+    const dt = new DataTransfer();
+    dt.items.add(new File([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], "kropka.png", { type: "image/png" }));
+    el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+  });
+  const card = page.locator("[data-note-id]").filter({ hasText: title });
+  if (await body.evaluate((el) => el instanceof HTMLTextAreaElement)) {
+    // Zwykłe pole: osadzenie tekstem w osobnej linii, a obraz w galerii edycji (z przyciskiem „Usuń obrazek”).
+    await expect(body).toHaveValue(/^Przed\n!\[\[_zalaczniki\/[0-9a-f]{64}\.png\]\]\nPo$/);
+    await expect(card.getByRole("button", { name: "Usuń obrazek" })).toHaveCount(1);
+  } else {
+    // CodeMirror: obraz w miejscu linii, galeria edycji pusta.
+    await expect(page.locator('.cm-lp-image-embed img[src^="blob:"]')).toHaveCount(1);
+    await expect(card.getByRole("button", { name: "Usuń obrazek" })).toHaveCount(0);
+  }
+  await card.getByRole("button", { name: "Zapisz", exact: true }).click();
+
+  // Po zapisie i przeładowaniu kafel pokazuje obraz w swojej galerii (pełny obraz w treści ucięłaby wysokość podglądu)…
+  await page.reload();
+  await expect(card.getByRole("button", { name: "Powiększ obraz 1 z 1" })).toHaveCount(1);
+  await expect(card.locator("[data-image-embed]")).toHaveCount(0);
+  // …a czytnik — między liniami treści, bez powtórki w galerii pod treścią.
+  await page.locator("body").click({ position: { x: 5, y: 5 } });
+  await page.keyboard.press("Home");
+  await page.keyboard.press(" ");
+  const reader = page.getByRole("dialog", { name: title });
+  await expect(reader.locator('[data-image-embed] img[src^="blob:"]')).toHaveCount(1);
+  await expect(reader.getByRole("button", { name: /Powiększ obraz 1 z/ })).toHaveCount(0);
+});

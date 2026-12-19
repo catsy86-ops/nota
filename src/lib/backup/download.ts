@@ -7,6 +7,7 @@ import { tryWriteBackupToFile } from "@/lib/backupFileHandle";
 import { formatFileSize } from "@/lib/attachments";
 import { download } from "@/lib/downloadBlob";
 import { APP_NAME } from "@/lib/appName";
+import { stripImageEmbeds } from "@/lib/imageEmbeds";
 import { buildFullBackupWithReport, describeSkippedAttachments, embeddableImages, withEmbeddedImages, withStoredImages, type BackupAttachmentReport } from "./build";
 import { MAX_IMPORT_FILE_SIZE, isBackupOversize, loadSchemas, parseFullBackup } from "./parse";
 
@@ -102,7 +103,8 @@ export async function exportToMarkdown(notes: Note[], propDefs: PropDef[] = []) 
     if (note.reminder) lines.push(`*Przypomnienie: ${format(new Date(note.reminder), "d MMM yyyy, HH:mm", { locale: pl })}*`);
     const fields = filledPropEntries(propDefs, note.props);
     if (fields.length) lines.push(`*${fields.map(([name, text]) => `${name}: ${text}`).join(" · ")}*`);
-    if (note.content) lines.push("", note.content);
+    // Linie obrazów z treści (B2.2) to w eksporcie martwe odnośniki do `_zalaczniki/` — bez nich.
+    if (note.content) lines.push("", stripImageEmbeds(note.content));
     if (note.checklist?.length) {
       lines.push("");
       note.checklist.forEach((item) => {
@@ -164,7 +166,7 @@ h1{font-size:1.8rem;margin-bottom:.2rem}
     if (note.title) html += `<h2>${escape(note.title)}</h2>`;
     if (note.labels.length) html += `<p class="labels">Etykiety: ${escape(note.labels.join(", "))}</p>`;
     if (note.reminder) html += `<p class="reminder">Przypomnienie: ${escape(format(new Date(note.reminder), "d MMM yyyy, HH:mm", { locale: pl }))}</p>`;
-    if (note.content) html += `<div class="content">${escape(note.content)}</div>`;
+    if (note.content) html += `<div class="content">${escape(stripImageEmbeds(note.content))}</div>`;
     if (note.checklist?.length) {
       html += `<ul class="checklist">`;
       note.checklist.forEach((item) => {

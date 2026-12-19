@@ -132,6 +132,17 @@ export function mapOffset(from: TextBase, offset: number, to: TextBase): number 
 export interface TextSplice { at: number; remove: number; insert: string }
 
 /**
+ * Początek zakresu `[start, end)` tekstu `prev` w tekście `current` po zmianach poza tym zakresem: zmiana tylko za nim
+ * zostawia go w miejscu, zmiana tylko przed nim liczy go od końca tekstu. `null` — zmieniono sam zakres albo nie da się
+ * go jednoznacznie odnaleźć. Gdy zmiana pasuje do obu odczytów, wygrywa „za zakresem”.
+ */
+export function rebaseOffset(prev: string, current: string, start: number, end: number): number | null {
+  if (current === prev || current.startsWith(prev.slice(0, end))) return start;
+  const tail = prev.slice(start);
+  return current.endsWith(tail) ? current.length - tail.length : null;
+}
+
+/**
  * Zmiana `prev → next` jako jedno wycięcie i wstawka, przeniesiona na tekst `current` (to, co jest teraz
  * w dokumencie). Dla zapisów bez zamontowanego edytora i bez bazy znaków: do `Y.Text` trafia tylko
  * zmieniony zakres, więc tekst dopisany przez peera poza nim zostaje, a reszta znaków zachowuje tożsamość.
@@ -142,11 +153,7 @@ export function rebaseSplice(prev: string, next: string, current: string): TextS
   const { start, endPrev, endNext } = changedRange(prev, next);
   const removed = prev.slice(start, endPrev);
   const insert = next.slice(start, endNext);
-  if (current === prev) return { at: start, remove: removed.length, insert };
-  // Peer pisał za zakresem: początek i sam zakres stoją tam, gdzie były.
-  if (current.startsWith(prev.slice(0, endPrev))) return { at: start, remove: removed.length, insert };
-  // Peer pisał przed zakresem: zakres i koniec liczymy od końca tekstu.
-  const tail = prev.slice(start);
-  if (current.endsWith(tail)) return { at: current.length - tail.length, remove: removed.length, insert };
-  return null;
+  // Peer pisał za zakresem — zakres stoi, gdzie był; przed zakresem — liczymy go od końca tekstu.
+  const at = rebaseOffset(prev, current, start, endPrev);
+  return at === null ? null : { at, remove: removed.length, insert };
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { createImageStore, dataUrlToBytes, bytesToDataUrl, isImageRef, GC_GRACE_MS } from "./imageStore";
+import { createImageStore, dataUrlToBytes, bytesToDataUrl, isImageRef, GC_GRACE_MS, REVOKE_DELAY_MS } from "./imageStore";
 
 const PNG = "data:image/png;base64,iVBORw0KGgo=";
 const GIF = "data:image/gif;base64,R0lGODlhAQABAAAAACw=";
@@ -122,6 +122,38 @@ describe("niezaufane dane obrazu (A03/A04)", () => {
     store.releaseThumbUrl(ref);
     store.releaseUrl(ref);
     expect(await store.acquireThumbUrl("a".repeat(64))).toBeNull(); // brak obrazu
+  });
+
+  it("adres zwolniony i wzięty znowu w ciągu chwili to ten sam adres; po REVOKE_DELAY_MS jest unieważniany", async () => {
+    const ref = await store.putDataUrl(PNG);
+    const revoke = vi.spyOn(URL, "revokeObjectURL");
+    const u1 = await store.acquireUrl(ref);
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    try {
+      store.releaseUrl(ref);
+      expect(await store.acquireUrl(ref)).toBe(u1);
+      store.releaseUrl(ref);
+      vi.advanceTimersByTime(REVOKE_DELAY_MS - 1);
+      expect(revoke).not.toHaveBeenCalledWith(u1);
+      vi.advanceTimersByTime(1);
+      expect(revoke).toHaveBeenCalledWith(u1);
+    } finally {
+      vi.useRealTimers();
+      revoke.mockRestore();
+    }
+  });
+
+  it("watchUrl: brak obrazu → null, a gdy dotrze — adres; sprzątanie oddaje adres i kończy nasłuch", async () => {
+    const seen: (string | null)[] = [];
+    const missing = "d".repeat(64);
+    const stop = store.watchUrl(missing, (u) => seen.push(u));
+    await vi.waitFor(() => expect(seen).toEqual([null]));
+    const ref = await store.putDataUrl(PNG);
+    const stopReal = store.watchUrl(ref, (u) => seen.push(u));
+    await vi.waitFor(() => expect(seen).toHaveLength(2));
+    expect(seen[1]).toMatch(/^blob:/);
+    stop();
+    stopReal();
   });
 
   it("warmThumb robi miniaturę z góry — pokazanie już jej nie tworzy; brak obrazu nie rzuca", async () => {

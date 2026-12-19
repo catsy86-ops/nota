@@ -2,6 +2,7 @@ import type { ChecklistItem, Folder, Note } from "@/lib/types/note";
 import { parsePropInput, propNameKey, type NoteProps, type PropDef } from "@/lib/noteProps";
 import { noteToMarkdownFile, safeFileName } from "@/lib/exportZip";
 import { parseFrontmatter, parseMarkdownNote, parsePropsFrontmatter } from "@/lib/import/markdown";
+import { attachEmbed, galleryImages } from "@/lib/imageEmbeds";
 
 /**
  * Faza 7 (plan rozbudowy 2026-10-23): folder `.md` na dysku w obie strony. Czysta logika uzgadniania — bez systemu
@@ -21,7 +22,6 @@ export const CHECKLIST_MARKER = "<!-- lista zadań -->";
  * od korzenia folderu, jak w Obsidianie). Odczyt z dysku kończy treść na znaczniku; obrazy z dysku nie wracają (krok 2).
  */
 export const IMAGES_MARKER = "<!-- obrazy -->";
-export const ATTACH_DIR = "_zalaczniki";
 /** Rozszerzenie pliku obrazu z magazynu (`png`, `jpg`…); `undefined` — jeszcze nieznane albo typ, którego nie zapisujemy. */
 export type ImageExt = (hash: string) => string | undefined;
 const IMAGE_REF_RE = /^[0-9a-f]{64}$/;
@@ -35,7 +35,9 @@ export function imageFileNames(images: readonly string[], imageExt: ImageExt): s
   }
   return out;
 }
-const imageEmbeds = (images: readonly string[], imageExt: ImageExt) => imageFileNames(images, imageExt).map((f) => `![[${ATTACH_DIR}/${f}]]`);
+/** Osadzenia obrazów po {@link IMAGES_MARKER} — bez tych, które treść już osadza w swoim miejscu (B2.2). */
+const imageEmbeds = (note: Note, imageExt: ImageExt) =>
+  imageFileNames(galleryImages(note.images, note.content).map((g) => g.ref), imageExt).map(attachEmbed);
 const ID_KEY = "notki-id";
 
 export interface ManifestEntry { path: string; hash: string }
@@ -120,7 +122,7 @@ export function noteFileText(note: Note, propDefs: PropDef[], imageExt?: ImageEx
   const extra = `${ID_KEY}: ${quote(note.id)}\n${note.archived ? "archived: true\n" : ""}`;
   // Pierwsze „\n---\n” to koniec frontmattera (otwierające „---” stoi na początku bez znaku nowej linii przed nim).
   let text = head.replace(/\n---\n/, `\n${extra}---\n`);
-  const embeds = imageExt ? imageEmbeds(note.images ?? [], imageExt) : [];
+  const embeds = imageExt ? imageEmbeds(note, imageExt) : [];
   if (embeds.length) text = `${text.replace(/\n+$/, "\n")}\n${IMAGES_MARKER}\n${embeds.join("\n\n")}\n`;
   if (note.checklist.length) {
     const items = note.checklist.map((i) => `${i.indent ? "  " : ""}- [${i.checked ? "x" : " "}] ${i.text}`);

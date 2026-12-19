@@ -16,7 +16,8 @@ import { isChecklistShortcut, selectionToChecklist } from "@/lib/checklistPaste"
 import { applyEdit, handleEditorKey } from "@/lib/editorKeysDom";
 import { useFeatureFlags } from "@/lib/featureFlags";
 import type { TextControl } from "@/lib/textControl";
-import { rebaseSplice } from "@/lib/yTextEdit";
+import { rebaseOffset, rebaseSplice } from "@/lib/yTextEdit";
+import { insertBlockAt, missingImageRefs, type InsertPoint } from "@/lib/imageEmbeds";
 import { useLatestRef } from "@/hooks/useLatestRef";
 import { emptyHistory, rebaseHistory, rebaseText, recordEdit, redoEdit, undoEdit, type EditHistory } from "@/lib/editHistory";
 
@@ -88,7 +89,11 @@ export function useNoteEditSession({
     // W trybie wiązania treść już jest w dokumencie: porównujemy z chwilą otwarcia, a zapisu treści nie ponawiamy
     // (obcięcie spacji na końcu cofnęłoby pisanie w trakcie edycji).
     const contentChanged = collab ? draft.content !== savedContentRef.current : note.content !== content;
-    if (note.title === title && !contentChanged && !checklistChanged) return;
+    // B2.2: obraz osadzony w treści musi być w `images` (kopia, synchronizacja i odśmiecanie magazynu liczą tylko stamtąd) —
+    // linia mogła wrócić przez Cofnij albo przyjść wklejona z innej notatki. Prywatna notatka obrazów nie przyjmuje (M-1).
+    const missing = note.locked ? [] : missingImageRefs(note.images, draft.content);
+    const images = missing.length ? { images: [...(note.images ?? []), ...missing] } : {};
+    if (note.title === title && !contentChanged && !checklistChanged && !missing.length) return;
 
     if (onSaveVersion && !versionSavedRef.current) {
       onSaveVersion(note.id, note.title, collab ? openContentRef.current : note.content);
@@ -96,10 +101,10 @@ export function useNoteEditSession({
     }
     if (collab) {
       savedContentRef.current = draft.content;
-      onUpdate?.(note.id, { title, checklist: draft.checklist });
+      onUpdate?.(note.id, { title, checklist: draft.checklist, ...images });
     }
-    else onUpdate?.(note.id, { title, content, checklist: draft.checklist });
-  }, [note.id, note.title, note.content, note.checklist, onSaveVersion, onUpdate, collab, draftRef]);
+    else onUpdate?.(note.id, { title, content, checklist: draft.checklist, ...images });
+  }, [note.id, note.title, note.content, note.checklist, note.images, note.locked, onSaveVersion, onUpdate, collab, draftRef]);
 
   useDraftAutosave({
     active: isEditing,
@@ -303,6 +308,32 @@ export function useNoteEditSession({
     syncHistoryFlags();
   }
 
+  /**
+   * B2.2: blok w osobnych liniach w miejscu `point` (zapamiętanym przed przygotowaniem obrazu); tekst dopisany
+   * w międzyczasie przed tym miejscem albo za nim przesuwa je (`rebaseOffset`), a tekst usunięty wokół niego stawia blok
+   * na końcu.
+   * Kursor idzie za blok tylko wtedy, gdy stał w tym miejscu (ktoś, kto pisze dalej, nie traci karetki).
+   * `false` — edytor jest już zamknięty albo zapis odrzucono.
+   */
+  function insertBlock(point: InsertPoint, block: string): boolean {
+    const ta = textareaRef.current;
+    if (!ta) return false;
+    const current = ta.value;
+    const at = rebaseOffset(point.text, current, point.at, point.at) ?? current.length;
+    const caretHere = ta.selectionStart === ta.selectionEnd && ta.selectionEnd === at;
+    const { text, caret } = insertBlockAt(current, at, block);
+    // Zaznaczenie kończące się w tym miejscu zostaje bez bloku (nie rośnie o nową linię); dalsze pozycje idą za blok.
+    const shift = (p: number) => (p > at ? p + text.length - current.length : p);
+    return replaceText(text, caretHere ? [caret, caret] : [shift(ta.selectionStart), shift(ta.selectionEnd)]);
+  }
+
+  /** Nowa treść z zaznaczeniem `sel`. Zwykłe pole po zmianie `value` stawia karetkę na końcu — wraca po renderze. */
+  function replaceText(text: string, sel: [number, number]): boolean {
+    if (!writeContent(text, sel)) return false;
+    requestAnimationFrame(() => textareaRef.current?.setSelectionRange(sel[0], sel[1]));
+    return true;
+  }
+
   /** Pogrubienie, kursywa itd. z paska: otacza zaznaczenie i ustawia kursor w środku. */
   function handleFormatInsert(before: string, after: string) {
     const textarea = textareaRef.current;
@@ -368,6 +399,13 @@ export function useNoteEditSession({
     handleFormatInsert,
     handleExtractSelection,
     writeContent,
+    insertBlock,
+    replaceText,
+    /**
+     * B2.2: pole edycji rysuje obrazy z treści (edytor CM) — galeria kafla pokazuje wtedy tylko resztę. „Podgląd” się
+     * nie liczy: na telefonie zakładka „Edycja” go chowa.
+     */
+    showsInlineImages: cmOn,
     undo,
     redo,
     /** W edytorze CM historia jest w silniku — przyciski zawsze aktywne. */

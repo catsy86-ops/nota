@@ -1,9 +1,30 @@
-import { useRef } from "react";
+import { createElement, useRef } from "react";
 import { toast } from "sonner";
 import type { Note } from "@/hooks/useNotes";
 import type { useNoteViewActions } from "@/hooks/NoteViewActionsContext";
+import type { NoteEditSession } from "@/hooks/useNoteEditSession";
+import { useLatestRef } from "@/hooks/useLatestRef";
 import { prepareImage } from "@/lib/imagePrepare";
 import { imageStore } from "@/lib/imageStore";
+import { IMAGE_EXT_BY_TYPE, imageEmbedLine, removeImageEmbed, type InsertPoint } from "@/lib/imageEmbeds";
+import { isTextControlFocused } from "@/lib/textControl";
+import { pastedImageFiles } from "@/lib/clipboardPaste";
+import { isShareableImage } from "@/lib/shareInbox";
+import { toastWithUndo } from "@/lib/undoToast";
+
+const PROGRESS_TOAST = "note-images-progress";
+/** Pasek postępu pokazuje się dopiero, gdy przygotowanie trwa dłużej (mały zrzut ekranu wchodzi bez migania). */
+const PROGRESS_DELAY_MS = 300;
+
+const isImageFile = (f: File) => isShareableImage(f.type);
+
+/** Pasek postępu w opisie tościka, wyglądem jak `ui/progress` — zwykłe elementy, bo hooki nie importują komponentów. */
+const progressBar = (value: number) =>
+  createElement(
+    "div",
+    { role: "progressbar", "aria-label": "Postęp dodawania obrazów", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": value, className: "mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-secondary" },
+    createElement("div", { className: "h-full bg-primary transition-[width] motion-reduce:transition-none", style: { width: `${value}%` } }),
+  );
 
 /**
  * Obrazy notatki w kaflu: dodawanie z pliku, wklejanie do pola treści, rysunek i usuwanie.
@@ -11,13 +32,16 @@ import { imageStore } from "@/lib/imageStore";
  * Wyciągnięte z `NoteCard` bez zmiany zachowania; testy: `e2e/note-look.spec.ts`
  * i `e2e/editing.spec.ts` (edycja z obrazem), plus `e2e/paste-html.spec.ts` dla wklejania tekstu.
  */
-export function useNoteImages({ note, onUpdate }: { note: Note } & Pick<ReturnType<typeof useNoteViewActions>, "onUpdate">) {
+export function useNoteImages({ note, onUpdate, session }: { note: Note; session: Pick<NoteEditSession, "insertBlock" | "textareaRef" | "replaceText"> } & Pick<ReturnType<typeof useNoteViewActions>, "onUpdate">) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  // Po `await` liczy się bieżąca notatka i bieżąca sesja (obrazy dodane w międzyczasie, nowy szkic), nie te z renderu.
+  const noteRef = useLatestRef(note);
+  const sessionRef = useLatestRef(session);
 
   async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const files = e.target.files;
     if (!files) return;
-    await addImages(Array.from(files));
+    await addImages(Array.from(files), null);
     if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
@@ -32,25 +56,89 @@ export function useNoteImages({ note, onUpdate }: { note: Note } & Pick<ReturnTy
       void addFiles(files);
       return;
     }
-    const pasted = files.filter((f) => f.type.startsWith("image/"));
+    const pasted = pastedImageFiles(e.clipboardData);
     if (pasted.length === 0) return;
     e.preventDefault();
-    void addImages(pasted);
+    const ta = session.textareaRef.current;
+    void addImages(pasted, ta && { text: ta.value, at: ta.selectionEnd });
   }
 
   /**
-   * Plan Notatek 2.6: pliki przeciągnięte na otwarty edytor — obrazy do zdjęć notatki, PDF do załączników. Łapane
-   * w fazie przechwytywania, zanim CodeMirror wstawi zawartość pliku jako tekst. Przeciągany tekst idzie dalej bez zmian.
+   * Plan Notatek 2.6: pliki przeciągnięte na otwarty edytor — obrazy w miejscu upuszczenia (B2.2), PDF do załączników.
+   * Łapane w fazie przechwytywania, zanim CodeMirror wstawi zawartość pliku jako tekst. Przeciągany tekst idzie dalej bez zmian.
    */
   function handleEditDragOver(e: React.DragEvent<Element>) {
     if (Array.from(e.dataTransfer.types).includes("Files")) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; }
   }
   function handleEditDrop(e: React.DragEvent<Element>) {
     const files = Array.from(e.dataTransfer.files);
-    if (files.length === 0) return;
+    // Notatka prywatna: jak przy wklejaniu (M-1) — `NoteEditor` i tak nie podpina wtedy upuszczania.
+    if (files.length === 0 || note.locked) return;
     e.preventDefault();
     e.stopPropagation();
-    void addFiles(files);
+    const images = files.filter(isImageFile);
+    const rest = files.filter((f) => !isImageFile(f));
+    if (images.length) void addImages(images, dropPoint(e));
+    if (rest.length) void addFiles(rest);
+  }
+
+  /** Miejsce upuszczenia: pozycja pod kursorem myszy (CodeMirror); poza tekstem — karetka w polu z fokusem, inaczej koniec. */
+  function dropPoint(e: React.DragEvent<Element>): InsertPoint | null {
+    const ta = session.textareaRef.current;
+    if (!ta) return null;
+    return { text: ta.value, at: ta.posAtCoords?.(e.clientX, e.clientY) ?? (isTextControlFocused(ta) ? ta.selectionEnd : ta.value.length) };
+  }
+
+  /**
+   * Obrazy → magazyn (większe niż limit są skalowane; gdy się nie da — komunikat) → `note.images` (kopia, synchronizacja,
+   * sprzątanie magazynu). B2.2: z `point` (wklejenie, upuszczenie) także `![[_zalaczniki/…]]` w tym miejscu treści,
+   * w osobnych liniach. Bez `point` („Dodaj obrazek”), dla typów, których nie zapisujemy na dysk (SVG…), i przy edytorze
+   * zamkniętym w trakcie — obraz trafia tylko do galerii notatki.
+   */
+  async function addImages(files: File[], point: InsertPoint | null) {
+    const refs: string[] = [];
+    const lines: string[] = [];
+    let skipped = 0;
+    let done = 0;
+    let shown = false;
+    const showProgress = () => {
+      shown = true;
+      const value = Math.round((done / files.length) * 100);
+      toast.loading(files.length === 1 ? "Dodaję obraz…" : `Dodaję obrazy: ${done} z ${files.length}`, {
+        id: PROGRESS_TOAST,
+        description: progressBar(value),
+      });
+    };
+    const timer = setTimeout(showProgress, PROGRESS_DELAY_MS);
+    try {
+      for (const file of files) {
+        const prepared = await prepareImage(file);
+        if (!prepared) skipped++;
+        else {
+          const ref = await imageStore.putBlob(prepared);
+          refs.push(ref);
+          const ext = IMAGE_EXT_BY_TYPE[prepared.type.toLowerCase()];
+          if (ext) lines.push(imageEmbedLine(ref, ext));
+        }
+        done++;
+        if (shown) showProgress();
+      }
+    } catch {
+      toast.error("Nie udało się zapisać obrazka", { description: "Brakuje miejsca w pamięci przeglądarki. Usuń stare notatki z obrazkami i spróbuj ponownie." });
+    } finally {
+      clearTimeout(timer);
+      if (shown) toast.dismiss(PROGRESS_TOAST);
+    }
+    if (skipped > 0) {
+      toast.error(skipped === 1 ? "Obrazek jest za duży (max 2 MB)" : `${skipped} obrazków jest za dużych (max 2 MB)`, {
+        description: refs.length > 0 ? "Pozostałe zostały dodane." : undefined,
+      });
+    }
+    if (refs.length === 0) return;
+    const current = noteRef.current.images || [];
+    const added = [...new Set(refs)].filter((r) => !current.includes(r));
+    if (added.length) onUpdate?.(note.id, { images: [...current, ...added] });
+    if (lines.length && point) sessionRef.current.insertBlock(point, lines.join("\n"));
   }
 
   /** Obrazy i PDF tą samą drogą co udostępnianie i Skrzynka (limity, zmniejszanie, komunikaty o odrzuconych). */
@@ -70,27 +158,6 @@ export function useNoteImages({ note, onUpdate }: { note: Note } & Pick<ReturnTy
     } catch {
       toast.error("Nie udało się dodać plików", { description: "Sprawdź połączenie i spróbuj jeszcze raz." });
     }
-  }
-
-  /** Obrazy większe niż limit są skalowane; dopiero gdy się nie da, trafiają na listę pominiętych. */
-  async function addImages(files: File[]) {
-    const newImages: string[] = [];
-    let skipped = 0;
-    try {
-      for (const file of files) {
-        const prepared = await prepareImage(file);
-        if (!prepared) { skipped++; continue; }
-        newImages.push(await imageStore.putBlob(prepared));
-      }
-    } catch {
-      toast.error("Nie udało się zapisać obrazka", { description: "Brakuje miejsca w pamięci przeglądarki. Usuń stare notatki z obrazkami i spróbuj ponownie." });
-    }
-    if (skipped > 0) {
-      toast.error(skipped === 1 ? "Obrazek jest za duży (max 2 MB)" : `${skipped} obrazków jest za dużych (max 2 MB)`, {
-        description: newImages.length > 0 ? "Pozostałe zostały dodane." : undefined,
-      });
-    }
-    if (newImages.length) onUpdate?.(note.id, { images: [...(note.images || []), ...newImages] });
   }
 
   /** B2.1: obrazy osadzone w wklejonym HTML (`data:`) → obrazy notatki; prywatna notatka ich nie przyjmuje (M-1). */
@@ -115,13 +182,27 @@ export function useNoteImages({ note, onUpdate }: { note: Note } & Pick<ReturnTy
       .catch(() => toast.error("Nie udało się zapisać rysunku", { description: "Brakuje miejsca w pamięci przeglądarki. Usuń stare obrazy albo zrób kopię zapasową i spróbuj ponownie." }));
   }
 
-  /** Usunięcie z „Cofnij” — poprzednia lista obrazów wraca bez zmian. */
+  /**
+   * Usunięcie z „Cofnij” — poprzednia lista obrazów wraca bez zmian. B2.2: obraz osadzony w treści szkicu znika też
+   * z treści (w treści nie może zostać klucz spoza `images`), a „Cofnij” wstawia jego linię z powrotem.
+   */
   function removeImage(idx: number) {
     const before = [...(note.images || [])];
     const updated = [...before];
-    updated.splice(idx, 1);
+    const [ref] = updated.splice(idx, 1);
+    const ta = session.textareaRef.current;
+    const cut = ta && ref ? removeImageEmbed(ta.value, ref) : null;
+    if (cut && ta) {
+      // Karetka za usuniętą linią cofa się o jej długość (inaczej trafiłaby w inną linię).
+      const removed = ta.value.length - cut.text.length;
+      const keep = (p: number) => (p <= cut.at ? p : Math.max(cut.at, p - removed));
+      if (!session.replaceText(cut.text, [keep(ta.selectionStart), keep(ta.selectionEnd)])) return;
+    }
     onUpdate?.(note.id, { images: updated });
-    toast("Usunięto obrazek", { action: { label: "Cofnij", onClick: () => onUpdate?.(note.id, { images: before }) } });
+    toastWithUndo("Usunięto obrazek", () => {
+      onUpdate?.(note.id, { images: before });
+      if (cut) sessionRef.current.insertBlock(cut, cut.line);
+    });
   }
 
   return { fileInputRef, handleImageUpload, handleEditPaste, handleEditDragOver, handleEditDrop, addDrawing, removeImage, addDataImages };

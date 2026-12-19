@@ -220,7 +220,7 @@ Kafle 512 px na poziomach powiększenia co 2× (`lib/plans/render/tiles.ts`, czy
 
 **B2. Codzienne braki** (z „Ograniczeń” w `docs/opis/*`):
 1. Wklejanie do otwartej notatki z zamianą HTML → MD, z tabelami, zagnieżdżonymi listami i obrazami (dziś robi to tylko kompozytor).
-2. Obraz upuszczony lub wklejony trafia w miejsce kursora jako `![[…]]`, z paskiem postępu.
+2. Obraz upuszczony lub wklejony trafia w miejsce kursora jako `![[…]]`, z paskiem postępu. ✅ 2026-12-19 (`docs/opis/notatki.md`, „obraz w miejscu kursora”).
 3. Listy wielokrotne: „Odznacz wszystko”, zwijanie podzadań, przeciąganie rodzica z dziećmi.
 4. Alert „Wcześniej” przeżywa szkic i jest widoczny na znaczniku terminu.
 5. Przeliczenie o północy: licznik Pracy w Terminach i prognoza serii.
