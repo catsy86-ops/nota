@@ -7,6 +7,7 @@ import { ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
 import { Button } from "@/components/ui/button";
 import { searchNotes, useSearchVersion } from "@/lib/searchNotes";
 import { parseNaturalDate } from "@/lib/parseNaturalDate";
+import { parseRepeat } from "@/lib/parseRepeat";
 import { requestNotificationPermissionOnIntent } from "@/lib/notificationPermission";
 import { composeReminderTimestamp, dayInputValue, isPastReminder, toTimeInputValue, formatReminderShort, defaultReminderTimeFor, DEFAULT_REMINDER_TIME } from "@/lib/reminderTime";
 import { endOfDay, REPEAT_KIND_LABELS, type RepeatInput, type RepeatRule } from "@/lib/reminderRepeat";
@@ -112,7 +113,9 @@ export function ReminderQuickAddDialog({
     for (let take = 1; take <= Math.min(3, words.length); take++) {
       const head = words.slice(0, take).join(" ");
       const date = parseNaturalDate(head);
-      if (!date) continue;
+      // Fala 2.8: „codziennie”, „co 2 tygodnie”, „w każdy poniedziałek” — reguła powtarzania, a dzień tylko gdy fraza go ma.
+      const rep = date ? null : parseRepeat(head);
+      if (!date && !rep) continue;
       // Godzina zaraz po dacie („jutro 15:00 dentysta”, „jutro o 15 dentysta”) zostaje w polu czasu, nie w tytule.
       // Samotna liczba („jutro 2 kupić”) to nie godzina — wymagamy „:” / minut albo słowa „o”.
       let end = take;
@@ -124,11 +127,13 @@ export function ReminderQuickAddDialog({
         clock = `${m[1].padStart(2, "0")}:${m[2] ?? "00"}`;
         end = at + 1;
       }
-      return { date, title: words.slice(end).join(" "), clock };
+      return { date: date ?? rep?.date ?? null, rule: rep?.rule ?? null, title: words.slice(end).join(" "), clock };
     }
     return null;
   }, [query]);
 
+  // Reguła z wpisu obowiązuje, dopóki nie wybrano ręcznie innej niż „Nigdy”.
+  const effectiveRepeat: RepeatRule = repeat.kind === "none" && parsed?.rule ? parsed.rule : repeat;
   const effectiveDay = dayOverride ?? parsed?.date ?? day;
   const title = (parsed ? parsed.title : query).trim();
   // Pole pokazuje dokładnie tę godzinę, którą zapisze (K0.2).
@@ -139,7 +144,7 @@ export function ReminderQuickAddDialog({
   const workShift = timestamp !== null && shiftOf ? shiftOf(dayKey(new Date(timestamp))) : undefined;
   const inWorkHours = timestamp !== null && atWorkingHours(timestamp, workShift);
   const [uy, um, ud] = untilText.split("-").map(Number);
-  const until = repeat.kind !== "none" && untilText ? endOfDay(new Date(uy, um - 1, ud)) : undefined;
+  const until = effectiveRepeat.kind !== "none" && untilText ? endOfDay(new Date(uy, um - 1, ud)) : undefined;
   const untilTooEarly = until !== undefined && timestamp !== null && until < timestamp;
 
   const searchVersion = useSearchVersion();
@@ -172,21 +177,21 @@ export function ReminderQuickAddDialog({
   function handleCreate() {
     if (timestamp === null || !title || untilTooEarly) return;
     requestNotificationPermissionOnIntent();
-    onCreateNote(title, timestamp, repeat, allDay, until);
+    onCreateNote(title, timestamp, effectiveRepeat, allDay, until);
     close();
   }
 
   function handleAttach(noteId: string) {
     if (timestamp === null || untilTooEarly) return;
     requestNotificationPermissionOnIntent();
-    onAttachReminder(noteId, timestamp, repeat, allDay, undefined, until);
+    onAttachReminder(noteId, timestamp, effectiveRepeat, allDay, undefined, until);
     close();
   }
 
   function handleSaveEdit() {
     if (!edit || timestamp === null || untilTooEarly) return;
     requestNotificationPermissionOnIntent();
-    onAttachReminder(edit.noteId, timestamp, repeat, allDay, edit.base, until);
+    onAttachReminder(edit.noteId, timestamp, effectiveRepeat, allDay, edit.base, until);
     close();
   }
 
@@ -246,7 +251,8 @@ export function ReminderQuickAddDialog({
             />
             {parsed && (
               <p className="ui-hint">
-                Rozpoznano datę: <span className="text-primary-ink font-medium">{format(parsed.date, "d MMMM", { locale: pl })}</span>
+                {parsed.date ? <>Rozpoznano datę: <span className="text-primary-ink font-medium">{format(parsed.date, "d MMMM", { locale: pl })}</span></> : "Rozpoznano powtarzanie"}
+                {parsed.rule && <>, <span className="text-primary-ink font-medium">{REPEAT_KIND_LABELS[parsed.rule.kind].toLowerCase()}</span></>}
                 {parsed.clock && !timeTouched && <> o <span className="text-primary-ink font-medium tabular-nums">{parsed.clock}</span></>}
               </p>
             )}
@@ -289,7 +295,7 @@ export function ReminderQuickAddDialog({
             <span className="sr-only">Powtarzanie</span>
             <RepeatRuleSelect
               id="quick-add-repeat"
-              value={repeat}
+              value={effectiveRepeat}
               onChange={setRepeat}
               date={timestamp !== null ? new Date(timestamp) : day}
               ariaLabel="Powtarzanie"
@@ -297,9 +303,9 @@ export function ReminderQuickAddDialog({
             />
           </label>
         </div>
-        <RepeatRuleExtras id="quick-add-repeat" value={repeat} onChange={setRepeat} />
+        <RepeatRuleExtras id="quick-add-repeat" value={effectiveRepeat} onChange={setRepeat} />
 
-        {repeat.kind !== "none" && (
+        {effectiveRepeat.kind !== "none" && (
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <label htmlFor="quick-add-until">Do kiedy:</label>
             <input
@@ -318,7 +324,7 @@ export function ReminderQuickAddDialog({
             )}
           </div>
         )}
-        {repeat.kind !== "none" && (
+        {effectiveRepeat.kind !== "none" && (
           <p id="quick-add-until-hint" className={cn("text-2xs", untilTooEarly ? "text-destructive-ink" : "text-muted-foreground")}>
             {untilTooEarly ? "Koniec serii musi być po pierwszym terminie." : untilText ? "Ostatni termin serii najpóźniej tego dnia." : "Puste pole — seria bez końca."}
           </p>

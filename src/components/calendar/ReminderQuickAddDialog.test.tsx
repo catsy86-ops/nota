@@ -1,0 +1,40 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { ReminderQuickAddDialog } from "./ReminderQuickAddDialog";
+
+function setup() {
+  const onCreateNote = vi.fn();
+  render(
+    <ReminderQuickAddDialog open onOpenChange={() => {}} day={new Date(2030, 5, 3)} notes={[]} onCreateNote={onCreateNote} onAttachReminder={vi.fn()} />,
+  );
+  return onCreateNote;
+}
+
+describe("ReminderQuickAddDialog — powtarzanie z wpisu (Fala 2.8)", () => {
+  it("„codziennie 9:30 leki” tworzy notatkę z regułą daily i tytułem „leki”", () => {
+    const onCreateNote = setup();
+    fireEvent.change(screen.getByPlaceholderText("Co masz do zrobienia?"), { target: { value: "codziennie 9:30 leki" } });
+    fireEvent.click(screen.getByRole("button", { name: /Utwórz notatkę z terminem/ }));
+    expect(onCreateNote).toHaveBeenCalledTimes(1);
+    const [title, , repeat] = onCreateNote.mock.calls[0];
+    expect(title).toBe("leki");
+    expect(repeat).toEqual({ kind: "daily" });
+  });
+
+  it("„w każdy poniedziałek siłownia” ustawia dzień tygodnia i wypada w poniedziałek", () => {
+    const onCreateNote = setup();
+    fireEvent.change(screen.getByPlaceholderText("Co masz do zrobienia?"), { target: { value: "w każdy poniedziałek siłownia" } });
+    fireEvent.click(screen.getByRole("button", { name: /Utwórz notatkę z terminem/ }));
+    const [title, at, repeat] = onCreateNote.mock.calls[0];
+    expect(title).toBe("siłownia");
+    expect(repeat).toEqual({ kind: "weekdays", days: [1] });
+    expect(new Date(at).getDay()).toBe(1);
+  });
+
+  it("zwykły tytuł bez frazy zostaje bez powtarzania", () => {
+    const onCreateNote = setup();
+    fireEvent.change(screen.getByPlaceholderText("Co masz do zrobienia?"), { target: { value: "kupić chleb" } });
+    fireEvent.click(screen.getByRole("button", { name: /Utwórz notatkę z terminem/ }));
+    expect(onCreateNote.mock.calls[0][2]).toEqual({ kind: "none" });
+  });
+});

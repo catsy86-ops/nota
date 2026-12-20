@@ -1,6 +1,7 @@
 import { fold } from "./fold";
 
-const WEEKDAYS: Record<string, number> = {
+/** Dni tygodnia po złożeniu ogonków (0 = niedziela); używa też `parseRepeat.ts`. */
+export const WEEKDAYS: Record<string, number> = {
   "niedziela": 0, "niedziele": 0,
   "poniedzialek": 1,
   "wtorek": 2,
@@ -9,7 +10,7 @@ const WEEKDAYS: Record<string, number> = {
   "piatek": 5,
   "sobota": 6, "sobote": 6,
   // Skróty z pola terminu (Q3): „pt 9:30”. Dopasowanie tylko na cały wyraz (patrz niżej).
-  "pn": 1, "wt": 2, "sr": 3, "czw": 4, "pt": 5, "sb": 6, "nd": 0,
+  "pon": 1, "sob": 6, "niedz": 0, "pn": 1, "wt": 2, "sr": 3, "czw": 4, "pt": 5, "sb": 6, "nd": 0,
 };
 
 /** Miesiące w dopełniaczu („12 listopada”), bez polskich znaków (tekst już je zdejmuje). */
@@ -103,6 +104,41 @@ export function parseNaturalDate(input: string, now: Date = new Date()): Date | 
     const d = new Date(now);
     d.setDate(d.getDate() + 7);
     return hours !== null ? withTime(d, hours, minutes ?? 0) : d;
+  }
+
+  // "w weekend" / "na weekend" — najbliższa sobota (jeśli dziś sobota, to dziś, o ile godzina nie minęła; w niedzielę — jutro w sobotę za tydzień).
+  if (/^(w|na)\s+weekend\b/.test(raw)) {
+    const d = new Date(now);
+    d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7));
+    const { h, m } = hourFor(9);
+    const at = withTime(d, h, m);
+    if (at.getTime() <= now.getTime()) at.setDate(at.getDate() + 7);
+    return at;
+  }
+
+  // "koniec miesiąca" — ostatni dzień tego miesiąca (gdy godzina minęła, następnego).
+  if (/^(na\s+)?koniec\s+miesiaca\b/.test(raw)) {
+    const { h, m } = hourFor(9);
+    let at = withTime(new Date(now.getFullYear(), now.getMonth() + 1, 0), h, m);
+    if (at.getTime() <= now.getTime()) at = withTime(new Date(now.getFullYear(), now.getMonth() + 2, 0), h, m);
+    return at;
+  }
+
+  // "za 2 tygodnie", "za 3 tygodni" — N × 7 dni, godzina z tekstu albo ta sama co teraz.
+  const weeksMatch = raw.match(/^za\s+(\d+)\s+tygod(?:nie|ni|nia)\b/);
+  if (weeksMatch) {
+    const d = new Date(now);
+    d.setDate(d.getDate() + 7 * Number(weeksMatch[1]));
+    return hours !== null ? withTime(d, hours, minutes ?? 0) : d;
+  }
+
+  // "za miesiąc", "za 2 miesiące" — ten sam dzień miesiąca (krótszy miesiąc: jego ostatni dzień).
+  const monthsMatch = raw.match(/^za\s+(?:(\d+)\s+)?(?:miesiac|miesiace|miesiecy)\b/);
+  if (monthsMatch) {
+    const n = monthsMatch[1] ? Number(monthsMatch[1]) : 1;
+    const target = new Date(now.getFullYear(), now.getMonth() + n, 1, now.getHours(), now.getMinutes());
+    target.setDate(Math.min(now.getDate(), new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate()));
+    return hours !== null ? withTime(target, hours, minutes ?? 0) : target;
   }
 
   // "za godzinę" (bez liczby) — godzina od teraz.
