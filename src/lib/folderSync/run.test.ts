@@ -185,17 +185,18 @@ describe("F-1: obrazy do _zalaczniki/", () => {
   });
 
   it("F-1 krok 2: obraz dopisany w Obsidianie trafia do magazynu i do notatki; fałszywa nazwa i obcy typ odpadają", async () => {
-    const bytes = new Uint8Array([9, 8, 7]);
+    const bytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 8, 7]);
+    const png = () => Object.assign(new Blob([bytes], { type: "image/png" }), { arrayBuffer: async () => bytes.buffer as ArrayBuffer });
     const good = await sha256Hex(bytes);
     const fake = "d".repeat(64);
     const stored = new Map<string, Blob>();
     const fs = memoryFs();
     const { store, notes } = fakeStore([note({ id: "n1" })]);
-    store.hasImage = (h) => stored.has(h);
+    store.hasImage = async (h) => stored.has(h);
     store.putImage = async (b) => { const h = await sha256Hex(bytes); stored.set(h, b); return h; };
     await syncFolder(fs, store, ids);
-    await fs.writeAttachment(`${good}.png`, new Blob([bytes], { type: "image/png" }));
-    await fs.writeAttachment(`${fake}.png`, new Blob([bytes], { type: "image/png" }));
+    await fs.writeAttachment(`${good}.png`, png());
+    await fs.writeAttachment(`${fake}.png`, png());
     const md = fs.files.get("Zakupy.md")!;
     fs.files.set("Zakupy.md", `${md.trimEnd()}
 

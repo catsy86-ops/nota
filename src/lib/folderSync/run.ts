@@ -4,6 +4,7 @@ import type { DirFs } from "./dirFs";
 import { cleanManifest, imageFileNames, reconcile, type FieldsFromDisk } from "./reconcile";
 import { IMAGE_EXT_BY_TYPE } from "@/lib/imageEmbeds";
 import { logDiag } from "@/lib/diagnostics";
+import { sha256Hex } from "@/lib/sha256";
 
 /** Magazyn widziany przez synchronizację folderu — w aplikacji `yjsStore`, w testach atrapa. */
 export interface FolderSyncStore {
@@ -21,7 +22,7 @@ export interface FolderSyncStore {
   /** F-1: obraz z magazynu po kluczu (SHA-256); brak — nie ma go na tym urządzeniu (jeszcze nie dotarł). */
   image?(hash: string): Promise<Blob | undefined>;
   /** F-1 krok 2: czy magazyn ma już bajty obrazu (klucz SHA-256). */
-  hasImage?(hash: string): boolean;
+  hasImage?(hash: string): Promise<boolean>;
   /** F-1 krok 2: zapis obrazu z dysku; zwraca klucz (SHA-256 bajtów). */
   putImage?(blob: Blob): Promise<string>;
 }
@@ -62,6 +63,12 @@ const fieldsToNote = (f: Partial<FieldsFromDisk>): Partial<Note> => {
   return out;
 };
 
+/** Nagłówek PNG, JPEG, GIF albo WebP — typ z rozszerzenia pliku nie wystarcza. */
+function looksLikeImage(b: Uint8Array): boolean {
+  const at = (i: number, s: string) => [...s].every((c, k) => b[i + k] === c.charCodeAt(0));
+  return (b[0] === 0x89 && at(1, "PNG")) || (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) || at(0, "GIF8") || (at(0, "RIFF") && at(8, "WEBP"));
+}
+
 /**
  * F-1 krok 2: z kluczy osadzonych w pliku zostają te, których bajty są w magazynie albo leżą w `_zalaczniki/`
  * (wtedy trafiają do magazynu — tylko typy z {@link IMAGE_EXT_BY_TYPE}, nazwa musi zgadzać się z SHA-256 treści).
@@ -69,11 +76,14 @@ const fieldsToNote = (f: Partial<FieldsFromDisk>): Partial<Note> => {
 async function acceptDiskImages(fs: DirFs, store: FolderSyncStore, refs: readonly string[]): Promise<string[]> {
   const out: string[] = [];
   for (const ref of refs) {
-    if (store.hasImage?.(ref)) { out.push(ref); continue; }
+    if (await store.hasImage?.(ref)) { out.push(ref); continue; }
     if (!store.putImage) continue;
     try {
       const file = await fs.readAttachment(ref);
       if (!file || !IMAGE_EXT_BY_TYPE[file.type]) continue;
+      // Skrót i nagłówek sprawdzamy przed zapisem: obcy plik nie zostawia osieroconego wpisu w magazynie.
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      if (!looksLikeImage(bytes) || (await sha256Hex(bytes)) !== ref) continue;
       if ((await store.putImage(file)) === ref) out.push(ref);
     } catch (err) {
       logDiag("warn", "folderSync", `attachment read failed: ${ref}`, err);
@@ -165,7 +175,7 @@ export async function syncFolder(fs: DirFs, store: FolderSyncStore, newId: () =>
       const updates = fieldsToNote(op.fields);
       if (updates.images) {
         // Tylko dodajemy: obrazu usuniętego z pliku nie zdejmujemy z notatki (galeria, obrazy bez pliku na dysku).
-        const have = notes.find((n) => n.id === op.id)?.images ?? [];
+        const have = store.notes().find((n) => n.id === op.id)?.images ?? [];
         const add = updates.images.filter((h) => !have.includes(h));
         if (add.length) updates.images = [...have, ...add]; else delete updates.images;
       }

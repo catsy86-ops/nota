@@ -159,6 +159,7 @@ export function memoryFs(initial: Record<string, string> = {}): DirFs & { files:
       blobs.set(name, data);
     },
     async readAttachment(hash) {
+      if (!/^[0-9a-f]{64}$/.test(hash)) return undefined;
       for (const ext of READ_EXTS) {
         const b = blobs.get(`${hash}.${ext}`);
         if (b) return b.size <= MAX_ATTACH_READ_BYTES ? b : undefined;
