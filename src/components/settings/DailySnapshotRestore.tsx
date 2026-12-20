@@ -1,3 +1,4 @@
+import { dateDm, dateTimeDm } from "@/lib/dateFormat";
 import { useEffect, useId, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -14,12 +15,12 @@ import { pluralPl } from "@/lib/plural";
 import { cardVariant } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
-const dayLabel = (at: number) => new Date(at).toLocaleDateString("pl-PL", { day: "2-digit", month: "2-digit" });
+const dayLabel = (at: number) => dateDm(new Date(at));
 const fullTime = (at: number) => {
   const d = new Date(at);
   return `${dayLabel(at)}, godz. ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
 };
-const changedAt = (at: number) => new Date(at).toLocaleString("pl-PL", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+const changedAt = (at: number) => dateTimeDm(new Date(at));
 
 function titleOf(item: SnapshotItem): string {
   if (item.note.locked || (item.sealed && item.privacy !== "ok")) return "Notatka prywatna";

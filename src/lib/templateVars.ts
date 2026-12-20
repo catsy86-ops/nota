@@ -1,4 +1,4 @@
-import { dateWeekdayLong } from "@/lib/dateFormat";
+import { dateWeekdayLong, weekdayLong } from "@/lib/dateFormat";
 /**
  * Zmienne w szablonach notatek: `{{data}}`, `{{dzień}}`, `{{godzina}}` itd.
  * Podstawiane w chwili tworzenia notatki; nieznana zmienna zostaje bez zmian,
@@ -41,7 +41,7 @@ function values(now: Date): Record<string, string> {
   return {
     "data": longDate(now),
     "data_iso": `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,
-    "dzień": now.toLocaleDateString("pl-PL", { weekday: "long" }),
+    "dzień": weekdayLong(now),
     "godzina": `${pad(now.getHours())}:${pad(now.getMinutes())}`,
     "jutro": longDate(shift(1)),
     "wczoraj": longDate(shift(-1)),

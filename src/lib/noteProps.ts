@@ -5,6 +5,8 @@
  * Moduł jest czysty: walidacja działa tak samo dla Y.Doc, kopii zapasowej i wpisu z formularza.
  */
 
+import { dateTimeMedium } from "@/lib/dateFormat";
+
 export const PROP_TYPES = ["text", "number", "date", "select", "checkbox", "url", "multi", "created", "updated"] as const;
 export type PropType = (typeof PROP_TYPES)[number];
 
@@ -184,7 +186,7 @@ export function propDisplayText(def: PropDef, value: PropValue | undefined): str
   if (def.type === "checkbox") return "Tak";
   if (def.type === "multi") return String(value).split("\n").join(", ");
   if (isReadOnlyPropType(def.type)) {
-    return typeof value === "number" ? new Date(value).toLocaleString("pl-PL", { dateStyle: "medium", timeStyle: "short" }) : "";
+    return typeof value === "number" ? dateTimeMedium(new Date(value)) : "";
   }
   return String(value);
 }

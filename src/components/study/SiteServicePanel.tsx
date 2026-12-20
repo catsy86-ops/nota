@@ -13,14 +13,14 @@ import {
 import type { SiteInfo } from "@/lib/study/sites";
 import { cardVariant } from "@/components/ui/card";
 import { useNow } from "@/lib/dayClock";
-import { dateDmy } from "@/lib/dateFormat";
+import { dateDmy, dateWdDm } from "@/lib/dateFormat";
 
 const fieldClass =
   "h-10 min-w-0 rounded-field border border-border bg-background px-3 text-base text-foreground outline-hidden focus:ring-2 focus:ring-ring coarse:h-11 sm:text-sm";
 
 const shortDay = (key: string) => {
   const [y, m, d] = key.split("-").map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString("pl-PL", { weekday: "short", day: "2-digit", month: "2-digit" });
+  return dateWdDm(new Date(y, m - 1, d));
 };
 const shortDate = dateDmy;
 const daysPl = (n: number) => `${n} ${pluralPl(n, ["dzień", "dni", "dni"])}`;

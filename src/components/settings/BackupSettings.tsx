@@ -1,4 +1,4 @@
-import { timeHm } from "@/lib/dateFormat";
+import { dateLocal, dateTimeLong, timeHm } from "@/lib/dateFormat";
 import { isNativeShell } from "@/lib/native/platform";
 import { SiteStorageSettings } from "./SiteStorageSettings";
 import { yjsStore } from "@/lib/yjsStore";
@@ -190,7 +190,7 @@ function DailySnapshots() {
         <ul className={cn(cardVariant("inset"), "divide-y divide-border/60 text-xs")} aria-label="Kopie dzienne">
           {list.map((e) => (
             <li key={e.ref} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
-              <span className="font-medium text-foreground tabular-nums">{new Date(e.createdAt).toLocaleDateString("pl-PL")}</span>
+              <span className="font-medium text-foreground tabular-nums">{dateLocal(new Date(e.createdAt))}</span>
               {e.kind === "before" && <span className="text-muted-foreground">sprzed przywrócenia, {timeHm(new Date(e.createdAt))}</span>}
               <span className="text-muted-foreground tabular-nums">
                 {e.notes !== null && `${notesLabel(e.notes)} · `}{formatBytes(e.bytes)}
@@ -199,7 +199,7 @@ function DailySnapshots() {
               {e.state === "newer" && <span className="text-warning-ink">zapisana przez nowszą wersję aplikacji</span>}
               {e.state === "ok" && (
                 <Button type="button" size="sm" variant="outline" className={e.pinned ? "" : "ml-auto"} onClick={() => setRestoreFrom(e)}
-                  aria-label={`Przywróć notatki z kopii ${e.kind === "before" ? "sprzed przywrócenia, " : "z "}${new Date(e.createdAt).toLocaleDateString("pl-PL")}`}>
+                  aria-label={`Przywróć notatki z kopii ${e.kind === "before" ? "sprzed przywrócenia, " : "z "}${dateLocal(new Date(e.createdAt))}`}>
                   Przywróć…
                 </Button>
               )}
@@ -280,7 +280,7 @@ function BackupFileTarget() {
 function LastFileWrite() {
   const last = readLastFileWrite();
   if (!last) return <p className="ui-meta" data-testid="backup-file-last">Jeszcze nie zapisano do tego pliku.</p>;
-  const when = new Date(last.at).toLocaleString("pl-PL", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+  const when = dateTimeLong(new Date(last.at));
   const size = last.bytes >= 1024 * 1024 ? `${(last.bytes / 1024 / 1024).toFixed(1).replace(".", ",")} MB` : `${Math.max(1, Math.round(last.bytes / 1024))} KB`;
   return <p className="ui-meta tabular-nums" data-testid="backup-file-last">Ostatni zapis: {when} · {size}</p>;
 }

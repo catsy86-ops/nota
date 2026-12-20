@@ -1,3 +1,4 @@
+import { dateLocal } from "@/lib/dateFormat";
 import { Segmented } from "@/components/ui/segmented";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -125,7 +126,7 @@ function VaultState() {
   const unlocked = vault.phase === "unlocked";
   // Przegląd K6.2, L-5: odśmiecanie plików skarbca czeka, dopóki któraś notatka jest nieczytelna.
   const waiting = unlocked ? privateNotes.vaultFilesWaiting() : null;
-  const checked = check.checkedAt ? new Date(check.checkedAt).toLocaleDateString("pl-PL") : "nigdy";
+  const checked = check.checkedAt ? dateLocal(new Date(check.checkedAt)) : "nigdy";
   return (
     <div className="space-y-2" data-testid="vault-state">
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">

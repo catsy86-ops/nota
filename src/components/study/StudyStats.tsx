@@ -1,3 +1,4 @@
+import { dateTimeDMon } from "@/lib/dateFormat";
 import { useMemo } from "react";
 import { toast } from "sonner";
 import { Copy, Download } from "lucide-react";
@@ -97,7 +98,7 @@ function StatsBody() {
             {[...study.exams].reverse().map((e) => (
               <BarRow
                 key={e.id}
-                label={new Date(e.at).toLocaleString("pl-PL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                label={dateTimeDMon(new Date(e.at))}
                 ratio={e.total > 0 ? e.correct / e.total : 0}
                 value={`${e.correct}/${e.total}`}
                 detail={`${Math.max(1, Math.round(e.seconds / 60))} min`}

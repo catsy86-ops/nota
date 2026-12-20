@@ -1,3 +1,4 @@
+import { dateLocal } from "@/lib/dateFormat";
 import { useMemo, useState } from "react";
 import { ExternalLink, Link2, Link2Off, MapPin, Trash, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -122,7 +123,7 @@ export function MarkEditSection({ mark, entries, linked, onChange, onDelete, onD
                   {(p) => (
                     <select {...p} defaultValue="" onChange={(e) => { if (e.target.value) { onChange({ ...mark, entryId: e.target.value }); setLinking(false); } }} className={planField}>
                       <option value="" disabled>Wybierz wpis…</option>
-                      {options.map((e) => <option key={e.id} value={e.id}>{new Date(e.at).toLocaleDateString("pl-PL")} · {e.kind === "problem" ? "usterka" : "wpis"} · {(e.text || "bez opisu").slice(0, 60)}</option>)}
+                      {options.map((e) => <option key={e.id} value={e.id}>{dateLocal(new Date(e.at))} · {e.kind === "problem" ? "usterka" : "wpis"} · {(e.text || "bez opisu").slice(0, 60)}</option>)}
                     </select>
                   )}
                 </Field>

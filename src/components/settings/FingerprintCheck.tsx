@@ -1,10 +1,11 @@
+import { dateDmy } from "@/lib/dateFormat";
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { lookupFingerprint, useFingerprints } from "@/lib/study/fingerprintStore";
 import { FINGERPRINT_MIN_HEX } from "@/lib/study/documentFingerprint";
 
-const day = (at: number) => new Date(at).toLocaleDateString("pl-PL", { day: "2-digit", month: "2-digit", year: "numeric" });
+const day = (at: number) => dateDmy(new Date(at));
 
 /**
  * B4.4 Sprawdzanie odcisku: kod ze stopki PDF („Odcisk dokumentu: …”) porównywany z dokumentami, które

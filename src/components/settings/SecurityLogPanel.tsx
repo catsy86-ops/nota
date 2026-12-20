@@ -1,3 +1,4 @@
+import { dateTimeDMon } from "@/lib/dateFormat";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { getSecurityEvents, type SecurityEvent, type SecurityEventKind } from "@/lib/diagnostics";
@@ -24,7 +25,7 @@ export const SECURITY_KIND_TEXT: Record<SecurityEventKind, string> = {
   "doc-format-claim": "Dane z nowszej wersji aplikacji",
 };
 
-const fmt = (at: number) => new Date(at).toLocaleString("pl-PL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const fmt = (at: number) => dateTimeDMon(new Date(at));
 
 export function SecurityLogPanel({ events = getSecurityEvents() }: { events?: readonly SecurityEvent[] }) {
   const [all, setAll] = useState(false);

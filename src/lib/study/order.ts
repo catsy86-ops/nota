@@ -1,3 +1,4 @@
+import { dateLocal } from "@/lib/dateFormat";
 import type { JournalEntry } from "./journalEntry";
 import { entrySiteId } from "./sites";
 import { sumFittings, type Fitting } from "./fittings";
@@ -43,7 +44,7 @@ export function orderText(siteName: string, order: SiteOrder): string {
   const lines = [...order.items.map((f) => `- ${f.name}: ${f.qty} szt.`), ...pipeLines(order)];
   const since = order.since === null
     ? "Liczone od początku budowy."
-    : `Liczone od ${new Date(order.since).toLocaleDateString("pl-PL")} (${order.entries} ${order.entries === 1 ? "wpis" : "wpisów"}).`;
+    : `Liczone od ${dateLocal(new Date(order.since))} (${order.entries} ${order.entries === 1 ? "wpis" : "wpisów"}).`;
   return [head, ...lines, since].join("\n");
 }
 
@@ -73,7 +74,7 @@ export function supplierOrderText(siteName: string, order: SiteOrder, shortages:
     lines.push("Kształtki:", ...order.items.map((f) => `- ${f.name}: ${f.qty} szt.`));
     lines.push(order.since === null
       ? "Kształtki liczone od początku budowy."
-      : `Kształtki liczone od ${new Date(order.since).toLocaleDateString("pl-PL")}.`);
+      : `Kształtki liczone od ${dateLocal(new Date(order.since))}.`);
   }
   return lines.join("\n");
 }

@@ -1123,11 +1123,11 @@ Plan: `docs-zrobione/plan-ui-motywy-2026-10-27.md`. Faza 0 porządkuje, jak skó
 - **Commit.** zob. `git log` (2026-12-20).
 
 
-## Wspólne — daty przez `dateFormat.ts` i strażnik (Fala 2.3 planu dopracowania, 2026-12-20; część)
+## Wspólne — daty przez `dateFormat.ts` i strażnik (Fala 2.3 planu dopracowania, 2026-12-20)
 
 - **Co robi.** Te same daty i godziny wyglądają tak samo w całej aplikacji; nowy widok nie wymyśla własnego formatu.
-- **Gdzie.** `src/lib/dateFormat.ts`: do dawnych `dateDmy`, `dateDm`, `timeHm`, `dateTimePl` doszły `dateWeekdayLong`, `dateMonthYear`, `dateLong` (po jednym `Intl.DateTimeFormat("pl-PL")` tworzonym raz). 26 plików (m.in. `ViewTitle`, `dailyNote`, `periodNote`, `PaperStamp`, `journalView`, `syncIndicator`, `monthImage`) woła je zamiast `toLocale*String`. Strażnik: `src/test/dateFormatGuard.test.ts`.
-- **Jak działa.** Wynik jest taki sam jak z `toLocaleDateString("pl-PL", {…})` — to ten sam silnik `Intl`. Strażnik zlicza `toLocaleDateString`, `toLocaleTimeString` i `toLocaleString` z opcjami daty w każdym pliku poza `dateFormat.ts` i pilnuje, żeby liczba nie rosła (lista `KNOWN`: 35 plików, 48 wywołań sprzed 2.3 — o innych kształtach opcji).
-- **Ograniczenia i pułapki.** Nie zrobione: te 48 wywołań (formaty z dniem tygodnia skróconym, `dateStyle`, data z godziną) oraz 111 importów `date-fns`. Scalenie `date-fns` i zdjęcie `KNOWN` do zera to dalszy ciąg 2.3. `Intl` w pl-PL daje „9 grudnia 2026” (dopełniacz) tylko przy pełnej dacie; samo `month: "long"` daje mianownik.
+- **Gdzie.** `src/lib/dateFormat.ts`: dawne `dateDmy`, `dateDm`, `timeHm`, `dateTimePl` oraz formatery na `Intl.DateTimeFormat("pl-PL")` tworzonym raz — słowne (`dateWeekdayLong`, `dateMonthYear`, `dateLong`, `weekdayLong`, `monthShort`), krótkie (`dateLocal`, `dateDMonY`, `dateDMon`, `dateDMnum`, `dateWdNum`, `dateWdDm`) i z godziną (`dateTimeDMon`, `dateTimeLong`, `dateTimeLongY`, `dateTimeDm`, `dateTimeNumeric`, `dateTimeWdMon`, `dateTimeMedium`), a do wariantu z rokiem tylko w innym roku — `dateWeekdayLongY`, `dateWeekdayShortY`. Ponad 60 plików woła je zamiast `toLocale*String`. Strażnik: `src/test/dateFormatGuard.test.ts` — poza `dateFormat.ts` żadnego `toLocaleDateString`, `toLocaleTimeString` ani `toLocaleString` z opcjami daty (lista wyjątków jest pusta).
+- **Jak działa.** Wynik jak z `toLocaleDateString("pl-PL", {…})` — ten sam silnik `Intl`, więc teksty w widokach się nie zmieniły.
+- **Ograniczenia i pułapki.** `date-fns` zostaje: ok. 60 wywołań `format` z lokalizacją `pl` (m.in. `EEEEEE` — dwuliterowy dzień tygodnia, którego `Intl` nie ma) oraz arytmetyka dat (`addDays`, `isSameDay`, `startOfWeek`…). Zamiana formatów to zmiana widocznych tekstów, więc wymaga zrzutów wizualnych. Pułapka narzędziowa: skrypt podmieniający wstawiał import przed pierwszym „import ” w pliku, także w komentarzu (`noteProps.ts`) — typecheck tego nie wykrywa, sprawdzać różnicę.
 - **Testy.** `src/test/dateFormatGuard.test.ts`; istniejące testy modułów (wyniki bez zmian).
 - **Commit.** zob. `git log` (2026-12-20).

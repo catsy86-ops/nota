@@ -1,3 +1,4 @@
+import { dateLocal } from "@/lib/dateFormat";
 import { useState } from "react";
 import { toast } from "sonner";
 import { readUsage, unusedFeatures, usageLabel, usageReportLines, usageRows, USAGE_KEY } from "@/lib/study/usage";
@@ -15,7 +16,7 @@ export function StudyUsageStats() {
   const rows = usageRows(map);
   const unused = unusedFeatures(map);
   const send = async () => {
-    const text = [`Użycie funkcji Pracy (${new Date().toLocaleDateString("pl-PL")}):`, ...usageReportLines(map)].join("\n");
+    const text = [`Użycie funkcji Pracy (${dateLocal(new Date())}):`, ...usageReportLines(map)].join("\n");
     const outcome = await shareOrCopy({ title: "Użycie funkcji Pracy", text });
     if (outcome === "copied") toast.success("Skopiowano raport użycia");
     else if (outcome === "failed") toast.error("Nie udało się wysłać ani skopiować raportu");
@@ -32,7 +33,7 @@ export function StudyUsageStats() {
             {rows.map((r) => (
               <li key={r.feature} className="flex justify-between gap-3">
                 <span>{usageLabel(r.feature)}</span>
-                <span className="ui-meta shrink-0">{r.n}× · {new Date(r.last).toLocaleDateString("pl-PL")}{r.idle ? " · nieużywane od 30 dni" : ""}</span>
+                <span className="ui-meta shrink-0">{r.n}× · {dateLocal(new Date(r.last))}{r.idle ? " · nieużywane od 30 dni" : ""}</span>
               </li>
             ))}
           </ul>

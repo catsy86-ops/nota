@@ -1,3 +1,4 @@
+import { dateDMonY } from "@/lib/dateFormat";
 import { useMemo, useState } from "react";
 import { HardHat, ImagePlus, Plus, Ruler, Search, Spline, Trash } from "lucide-react";
 import { DelayedSpinner } from "@/components/DelayedSpinner";
@@ -19,7 +20,7 @@ import { useSiteDirectory } from "@/lib/study/studyProjection";
 import { toastWithUndo } from "@/lib/undoToast";
 import { cn } from "@/lib/utils";
 
-const dateLabel = (at: number) => new Date(at).toLocaleDateString("pl-PL", { day: "numeric", month: "short", year: "numeric" });
+const dateLabel = (at: number) => dateDMonY(new Date(at));
 
 const EMPTY_STEPS = [
   { Icon: ImagePlus, title: "Zrzut planu", text: "Zrób zrzut ekranu w DWG FastView i dodaj go przez „Nowa analiza”." },

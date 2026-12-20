@@ -1,3 +1,4 @@
+import { dateLocal } from "@/lib/dateFormat";
 import { useState } from "react";
 import { toast } from "sonner";
 import { shareOrCopy } from "@/lib/shareOrCopy";
@@ -106,7 +107,7 @@ export function useSiteCardActions({
         if (!rec) continue;
         const entry = journal.find((e) => e.images.includes(ref));
         const dataUrl = await blobToDataUrl(new Blob([rec.bytes], { type: rec.type }));
-        const base = entry?.captions?.[ref] ?? (entry ? new Date(entry.at).toLocaleDateString("pl-PL") : "");
+        const base = entry?.captions?.[ref] ?? (entry ? dateLocal(new Date(entry.at)) : "");
         // B3.3: wymiary zdjęcia trafiają do podpisu w protokole („… · wymiary: 35 cm, 120 cm”).
         const dims = dimensionsLine(entry?.dimensions?.[ref]);
         photos.push({ dataUrl, caption: dims ? `${base}${base ? " · " : ""}wymiary: ${dims}` : base });
@@ -119,8 +120,8 @@ export function useSiteCardActions({
         if (!b || !a) continue;
         const label = `${room.name} — ${p.label}`;
         pairPhotos.push(
-          { dataUrl: await blobToDataUrl(new Blob([b.bytes], { type: b.type })), caption: `${label}: przed zakryciem, ${new Date(p.pair.before.at).toLocaleDateString("pl-PL")}` },
-          { dataUrl: await blobToDataUrl(new Blob([a.bytes], { type: a.type })), caption: `${label}: po montażu, ${new Date(p.pair.after.at).toLocaleDateString("pl-PL")}` },
+          { dataUrl: await blobToDataUrl(new Blob([b.bytes], { type: b.type })), caption: `${label}: przed zakryciem, ${dateLocal(new Date(p.pair.before.at))}` },
+          { dataUrl: await blobToDataUrl(new Blob([a.bytes], { type: a.type })), caption: `${label}: po montażu, ${dateLocal(new Date(p.pair.after.at))}` },
         );
       }
       // Generator PDF leniwie: rzadko używany, poza precache (jak sam jsPDF).

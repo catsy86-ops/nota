@@ -1,3 +1,4 @@
+import { dateLocal } from "@/lib/dateFormat";
 import { useCallback, useRef, useState } from "react";
 import { toast } from "sonner";
 import { NoteImage } from "@/components/NoteImage";
@@ -126,7 +127,7 @@ export function TestProtocolDialog({ entry, open, onOpenChange }: { entry: Journ
             <SignaturePad ref={pad} onChange={onPadChange} label="Pole podpisu — podpis palcem albo myszą nad linią" />
           ) : (
             <p className="ui-hint flex flex-wrap items-center gap-2" data-testid="test-protocol-signed">
-              Podpisano{entry.testSigned ? ` ${new Date(entry.testSigned).toLocaleDateString("pl-PL")}` : ""}.
+              Podpisano{entry.testSigned ? ` ${dateLocal(new Date(entry.testSigned))}` : ""}.
               <Button type="button" size="sm" variant="outline" onClick={() => setResign(true)} className="coarse:h-11">Podpisz ponownie</Button>
             </p>
           )}

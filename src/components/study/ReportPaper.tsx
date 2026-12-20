@@ -16,7 +16,7 @@ import { entryHeadline } from "@/lib/study/journalView";
 import { shortageLine } from "@/lib/study/shortages";
 import { PrintRoot } from "./PrintRoot";
 import { KindIcon } from "./JournalEntrySheet";
-import { dateDm } from "@/lib/dateFormat";
+import { dateDm, dateLocal } from "@/lib/dateFormat";
 
 
 export function ReportPaper({ report, print = false }: { report: Report; print?: boolean }) {
@@ -221,7 +221,7 @@ export function ReportPaper({ report, print = false }: { report: Report; print?:
             <div className="h-10 border-b border-dashed border-foreground/50" />
             <p className="mt-1">Odbierający / kierownik (podpis)</p>
           </div>
-          <p className="col-span-2 font-mono tabular-nums">Sporządzono: {new Date().toLocaleDateString("pl-PL")}</p>
+          <p className="col-span-2 font-mono tabular-nums">Sporządzono: {dateLocal(new Date())}</p>
         </footer>
       )}
     </article>

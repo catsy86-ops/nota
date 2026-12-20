@@ -1,3 +1,4 @@
+import { dateDMnum } from "@/lib/dateFormat";
 import { ChevronLeft, ChevronRight, FilePlusCorner, NotebookPen, Play, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { useState } from "react";
@@ -125,7 +126,7 @@ function TopicCard({ topic, column, study, practice, due, onPractice, onJournal 
           <TriangleAlert className="mt-px size-3.5 shrink-0 text-warning-ink" aria-hidden />
           <span className="min-w-0">
             <span className="font-medium">{practice.lastProblem.resolved === undefined ? "Problem na budowie" : "Rozwiązany problem"}</span>
-            {" "}({new Date(practice.lastProblem.at).toLocaleDateString("pl-PL", { day: "numeric", month: "numeric" })}): {practice.lastProblem.text.trim().split("\n")[0] || "bez opisu"}
+            {" "}({dateDMnum(new Date(practice.lastProblem.at))}): {practice.lastProblem.text.trim().split("\n")[0] || "bez opisu"}
           </span>
         </p>
       )}
@@ -139,7 +140,7 @@ function TopicCard({ topic, column, study, practice, due, onPractice, onJournal 
             {practice.solutions.map((s) => (
               <li key={s.id} className="leading-snug">
                 <span className="text-muted-foreground">
-                  {new Date(s.at).toLocaleDateString("pl-PL", { day: "numeric", month: "numeric" })} · {s.text.trim().split("\n")[0] || "bez opisu"}
+                  {dateDMnum(new Date(s.at))} · {s.text.trim().split("\n")[0] || "bez opisu"}
                 </span>
                 <span className="block text-foreground">→ {s.solution}</span>
               </li>

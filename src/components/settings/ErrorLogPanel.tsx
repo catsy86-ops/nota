@@ -1,3 +1,4 @@
+import { dateTimeDMon } from "@/lib/dateFormat";
 import { useState } from "react";
 import { Copy, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -9,7 +10,7 @@ import { clearErrorLog, ERROR_LOG_MAX, errorLogText, getErrorLog, type ErrorLogE
  * Tylko nazwa i komunikat błędu, bez treści notatek. Nic nie wychodzi z urządzenia bez „Skopiuj”.
  */
 
-const fmt = (at: number) => new Date(at).toLocaleString("pl-PL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const fmt = (at: number) => dateTimeDMon(new Date(at));
 
 export function ErrorLogPanel({ initial = getErrorLog() }: { initial?: readonly ErrorLogEntry[] }) {
   const [entries, setEntries] = useState(initial);

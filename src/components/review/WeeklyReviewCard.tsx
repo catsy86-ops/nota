@@ -1,3 +1,4 @@
+import { dateDMon } from "@/lib/dateFormat";
 import { cardVariant } from "@/components/ui/card";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -44,7 +45,7 @@ const ICONS: Record<ReviewCategoryKey, typeof BellRing> = {
 
 function detail(key: ReviewCategoryKey, n: Note): string {
   if (key === "overdue" && n.reminder !== null) {
-    return `termin: ${new Date(n.reminder).toLocaleDateString("pl-PL", { day: "numeric", month: "short" })}`;
+    return `termin: ${dateDMon(new Date(n.reminder))}`;
   }
   const days = Math.max(0, Math.floor((Date.now() - n.updatedAt) / DAY_MS));
   if (key === "openLists") {

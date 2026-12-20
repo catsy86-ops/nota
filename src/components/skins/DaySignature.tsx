@@ -1,3 +1,4 @@
+import { dateDMon, dateDmy, monthShort, weekdayLong } from "@/lib/dateFormat";
 import { useEffect, useState } from "react";
 import { getDayOfYear, getDaysInYear, getISOWeek } from "date-fns";
 import { DZIEN } from "@/lib/storage/names";
@@ -31,9 +32,9 @@ function saveWritten(day: string) {
   try { localStorage.setItem(DZIEN.daySigWritten, day); } catch { /* bez pamięci — napisze się przy następnym wejściu */ }
 }
 
-const weekday = (d: Date) => d.toLocaleDateString("pl-PL", { weekday: "long" });
-const shortDate = (d: Date) => d.toLocaleDateString("pl-PL", { day: "numeric", month: "short" });
-const numDate = (d: Date) => d.toLocaleDateString("pl-PL", { day: "2-digit", month: "2-digit", year: "numeric" });
+const weekday = (d: Date) => weekdayLong(d);
+const shortDate = (d: Date) => dateDMon(d);
+const numDate = (d: Date) => dateDmy(d);
 
 function render(skin: Skin, now: Date, write: boolean) {
   switch (skin) {
@@ -81,7 +82,7 @@ function render(skin: Skin, now: Date, write: boolean) {
       return (
         <span className="day-sig-tile">
           <span className="day-sig-tile-day">{now.getDate()}</span>
-          <span>{now.toLocaleDateString("pl-PL", { month: "short" })}</span>
+          <span>{monthShort(now)}</span>
         </span>
       );
     case "tablica":

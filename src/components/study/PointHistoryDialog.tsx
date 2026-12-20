@@ -1,3 +1,4 @@
+import { dateLocal, dateTimeNumeric } from "@/lib/dateFormat";
 import { useMemo } from "react";
 import { NoteImage } from "@/components/NoteImage";
 import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -6,7 +7,7 @@ import type { JournalEntry } from "@/lib/study/journalEntry";
 import { pointHistory } from "@/lib/study/pointHistory";
 import type { WaterPoint } from "@/lib/study/points";
 
-const when = (at: number) => new Date(at).toLocaleString("pl-PL", { day: "numeric", month: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" });
+const when = (at: number) => dateTimeNumeric(new Date(at));
 
 /**
  * P4.2 „Wszystko o tym punkcie” / „Historia pomieszczenia”: kroki i wpisy z punktów od najstarszego, ze zdjęciami
@@ -39,7 +40,7 @@ export function PointHistoryDialog({ title, points, journal, onClose }: {
                   {ev.text && <p className="whitespace-pre-wrap wrap-break-word text-sm">{ev.text}</p>}
                   {ev.problem && (
                     <p className={ev.problem.resolved !== undefined ? "text-xs text-success-ink" : "text-xs text-warning-ink"}>
-                      {ev.problem.resolved !== undefined ? `Rozwiązany ${new Date(ev.problem.resolved).toLocaleDateString("pl-PL")}${ev.problem.solution ? `: ${ev.problem.solution}` : ""}` : "Problem otwarty"}
+                      {ev.problem.resolved !== undefined ? `Rozwiązany ${dateLocal(new Date(ev.problem.resolved))}${ev.problem.solution ? `: ${ev.problem.solution}` : ""}` : "Problem otwarty"}
                     </p>
                   )}
                   {ev.images.length > 0 && (

@@ -1,3 +1,4 @@
+import { dateTimeWdMon } from "@/lib/dateFormat";
 import type { Note } from "@/lib/types/note";
 import { eveningTime, snoozeTimes } from "@/lib/reminderAgenda";
 import { doneTarget, endOfDay, seriesDay, snoozeTarget } from "@/lib/reminderRepeat";
@@ -112,6 +113,6 @@ export function snoozeToUpdate(note: Note, at: number, now: number): ReminderUpd
   const snz = snoozeTarget(note, at, now);
   return {
     patch: { reminder: snz.reminder, reminderDay: note.reminderDay, reminderBase: snz.reminderBase },
-    message: `Odłożono do ${new Date(at).toLocaleString("pl-PL", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`,
+    message: `Odłożono do ${dateTimeWdMon(new Date(at))}`,
   };
 }

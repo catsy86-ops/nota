@@ -1,3 +1,4 @@
+import { dateLocal } from "@/lib/dateFormat";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Plus, ScanLine, Trash2 } from "lucide-react";
@@ -178,7 +179,7 @@ export function VanDialog({ open, onOpenChange, journal }: { open: boolean; onOp
                 <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                   {s.item.min !== undefined && <span>min. {vanQtyLabel(s.item.min, s.item.unit)}</span>}
                   {s.item.code && <span className="font-mono" title="Kod z opakowania">· {s.item.code}</span>}
-                  {s.countedAt && <span>· policzone {new Date(s.countedAt).toLocaleDateString("pl-PL")}</span>}
+                  {s.countedAt && <span>· policzone {dateLocal(new Date(s.countedAt))}</span>}
                   {s.qty < 0 && <span className="text-warning-ink">· zużycie większe niż stan — policz</span>}
                   <span className="flex-1" />
                   <Button type="button" size="sm" variant="outline" className="h-7 coarse:h-11" onClick={() => { setAction({ item: s.item.id, kind: "in" }); setQty(""); }}>+ Przyjęcie</Button>

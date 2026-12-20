@@ -1,3 +1,4 @@
+import { dateDMon } from "@/lib/dateFormat";
 import { cleanAmount, round2 } from "./billing";
 import { safeLine } from "@/lib/safeText";
 import { extraOf, keepV, tooNew } from "@/lib/extraFields";
@@ -241,5 +242,5 @@ export function parseMargin(raw: string): number | null | undefined {
 export function termLabel(term: string): string {
   const d = new Date(term);
   if (Number.isNaN(d.getTime())) return term;
-  return `${d.toLocaleDateString("pl-PL", { day: "numeric", month: "short" })}, ${term.slice(11)}`;
+  return `${dateDMon(d)}, ${term.slice(11)}`;
 }

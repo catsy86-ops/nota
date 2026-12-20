@@ -1,3 +1,4 @@
+import { dateLocal } from "@/lib/dateFormat";
 import { sha256Hex } from "@/lib/sha256";
 
 /**
@@ -19,7 +20,7 @@ export async function computeDocumentHash(content: string): Promise<string> {
 }
 
 export function formatFingerprint(fp: DocumentFingerprint): string {
-  const date = new Date(fp.date).toLocaleDateString("pl-PL");
+  const date = dateLocal(new Date(fp.date));
   const shortHash = fp.hash.substring(0, 16).toUpperCase();
   return `${date} • ${shortHash}…`;
 }

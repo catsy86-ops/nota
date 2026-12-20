@@ -1,4 +1,4 @@
-import { timeHm } from "@/lib/dateFormat";
+import { dateWeekdayLongY, dateWeekdayShortY, timeHm } from "@/lib/dateFormat";
 import { pluralPl } from "@/lib/plural";
 import { entryNewestFirst, type JournalEntry, type JournalKind } from "./journalEntry";
 import { entrySiteId, fold } from "./sites";
@@ -12,7 +12,7 @@ export const KIND_LABEL: Record<JournalKind, string> = { ok: "Zrobione", problem
 export function dayLabel(at: number, now: number = Date.now()): string {
   const d = new Date(at);
   const otherYear = d.getFullYear() !== new Date(now).getFullYear();
-  return d.toLocaleDateString("pl-PL", { weekday: "long", day: "numeric", month: "long", ...(otherYear ? { year: "numeric" } : {}) });
+  return dateWeekdayLongY(d, otherYear);
 }
 
 /**
@@ -59,7 +59,7 @@ export function whenLabel(at: number, now: number = Date.now()): string {
   if (diff === 0) return `dziś, ${time}`;
   if (diff === 1) return `wczoraj, ${time}`;
   const otherYear = d.getFullYear() !== new Date(now).getFullYear();
-  const date = d.toLocaleDateString("pl-PL", { weekday: "short", day: "numeric", month: "short", ...(otherYear ? { year: "numeric" } : {}) });
+  const date = dateWeekdayShortY(d, otherYear);
   return `${date}, ${time}`;
 }
 

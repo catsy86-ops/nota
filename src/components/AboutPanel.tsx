@@ -1,3 +1,4 @@
+import { dateTimeLongY } from "@/lib/dateFormat";
 import { useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -13,7 +14,7 @@ function formatBuild(raw: string | undefined): string {
   const [sha, iso] = raw.split(" ");
   const at = iso ? new Date(`${iso}Z`) : null;
   const when = at && !Number.isNaN(at.getTime())
-    ? at.toLocaleString("pl-PL", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })
+    ? dateTimeLongY(at)
     : "";
   return when ? `${sha}, ${when}` : sha;
 }

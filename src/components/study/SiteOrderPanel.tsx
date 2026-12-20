@@ -1,3 +1,4 @@
+import { dateLocal } from "@/lib/dateFormat";
 import { useMemo } from "react";
 import { metersLabel } from "@/lib/study/pipes";
 import { PackageCheck, Copy, Check, MessageCircle } from "lucide-react";
@@ -25,7 +26,7 @@ export function SiteOrderPanel({ site }: { site: SiteInfo }) {
   const empty = order.items.length === 0 && order.pipes.length === 0 && missing === 0;
   const text = () => supplierOrderText(site.name, order, site.shortages ?? []);
   const since = site.orderedAt
-    ? `od ${new Date(site.orderedAt).toLocaleDateString("pl-PL")} (od ostatniego zamówienia)`
+    ? `od ${dateLocal(new Date(site.orderedAt))} (od ostatniego zamówienia)`
     : "od początku budowy";
 
   async function copy() {

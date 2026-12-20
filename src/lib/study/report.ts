@@ -1,3 +1,4 @@
+import { weekdayLong } from "@/lib/dateFormat";
 import { dayKey } from "@/lib/dayKey";
 import { pluralPl } from "@/lib/plural";
 import { fittingsLine, sumFittings, type Fitting } from "./fittings";
@@ -156,7 +157,7 @@ export function periodLabel(from: string, to: string): string {
 
 const dayTitle = (key: string) => {
   const d = dateOf(key);
-  return `${d.toLocaleDateString("pl-PL", { weekday: "long" })}, ${d.getDate()} ${MONTH_GEN[d.getMonth()]}`;
+  return `${weekdayLong(d)}, ${d.getDate()} ${MONTH_GEN[d.getMonth()]}`;
 };
 
 const shortDate = (at: number) => {

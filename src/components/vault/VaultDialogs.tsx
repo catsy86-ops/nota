@@ -1,3 +1,4 @@
+import { dateLocal } from "@/lib/dateFormat";
 import { useEffect, useId, useRef, useState } from "react";
 import { scheduleClipboardClear } from "@/lib/clipboardClear";
 import { MissingHint } from "@/components/ui/missing-hint";
@@ -36,7 +37,7 @@ export function VaultDialog({ kind, onDone }: { kind: VaultUiKind; onDone?: () =
       toast("Masz zapisany kod awaryjny?", {
         id: "vault-recovery-nudge",
         duration: 12_000,
-        description: `Ostatnio sprawdzany: ${checked ? new Date(checked).toLocaleDateString("pl-PL") : "nigdy"}. Sprawdzenie nie zmienia hasła.`,
+        description: `Ostatnio sprawdzany: ${checked ? dateLocal(new Date(checked)) : "nigdy"}. Sprawdzenie nie zmienia hasła.`,
         action: { label: "Sprawdź", onClick: () => vaultUi.open("checkRecovery") },
       });
     }

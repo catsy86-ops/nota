@@ -1,4 +1,4 @@
-import { timeHm } from "@/lib/dateFormat";
+import { dateDmy, timeHm } from "@/lib/dateFormat";
 import { PDF_TYPE } from "@/lib/pdfType";
 import { PdfWriter, pdfFileName, type PdfPhoto } from "./pdfWriter";
 import type { TestProtocol } from "./testProtocol";
@@ -7,7 +7,7 @@ import type { TestProtocol } from "./testProtocol";
 
 export const testProtocolPdfName = (site: string) => pdfFileName("Protokol proby", site);
 
-const date = (at: number) => new Date(at).toLocaleDateString("pl-PL", { day: "2-digit", month: "2-digit", year: "numeric" });
+const date = (at: number) => dateDmy(new Date(at));
 const time = (at: number) => timeHm(new Date(at));
 
 export async function buildTestProtocolPdf(p: TestProtocol, opts: { company: string; photo?: PdfPhoto; signatureDataUrl?: string; footer?: string }): Promise<Blob> {

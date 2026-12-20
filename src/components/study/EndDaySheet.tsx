@@ -1,4 +1,4 @@
-import { timeHm } from "@/lib/dateFormat";
+import { dateLocal, timeHm } from "@/lib/dateFormat";
 import { useEffect, useMemo, useState } from "react";
 import { Clock, FileText, HardDrive, PackageCheck, Square, Volume2, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -102,7 +102,7 @@ function EndDayBody({ onOpenChange, journal, wholesaleCount, onHours, onReport, 
         },
     backup: stale
       ? {
-          text: lastBackup ? `Ostatnia kopia jest starsza niż 3 dni (${new Date(lastBackup).toLocaleDateString("pl-PL")}).` : "Nie masz jeszcze żadnej kopii zapasowej.",
+          text: lastBackup ? `Ostatnia kopia jest starsza niż 3 dni (${dateLocal(new Date(lastBackup))}).` : "Nie masz jeszcze żadnej kopii zapasowej.",
           action: { label: "Zrób kopię", run: () => void backup() },
         }
       : { text: backedUp ? "Kopia zrobiona." : "Kopia jest świeża (z ostatnich 3 dni)." },

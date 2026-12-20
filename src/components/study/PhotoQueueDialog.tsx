@@ -1,3 +1,4 @@
+import { dateTimeDMon } from "@/lib/dateFormat";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { RotateCcw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -48,7 +49,7 @@ export function PhotoQueueDialog({ open, onOpenChange }: { open: boolean; onOpen
                   <Thumb file={r.file} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{r.site}</span>
-                    <span className="ui-meta">{new Date(r.at).toLocaleString("pl-PL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} · {formatFileSize(r.size)} · {STATE_LABEL[r.state]}</span>
+                    <span className="ui-meta">{dateTimeDMon(new Date(r.at))} · {formatFileSize(r.size)} · {STATE_LABEL[r.state]}</span>
                   </span>
                   {r.state !== "saving" && (
                     <Button type="button" variant="ghost" size="icon" className="size-9 shrink-0 text-muted-foreground hover:text-destructive-ink coarse:size-11" aria-label={`Anuluj zdjęcie: ${r.site}`}
