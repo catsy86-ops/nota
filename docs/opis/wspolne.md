@@ -1111,3 +1111,13 @@ Plan: `docs-zrobione/plan-ui-motywy-2026-10-27.md`. Faza 0 porządkuje, jak skó
 - **Ograniczenia i pułapki.** Zostały kopie niepasujące do wzorca (np. `holidays.ts`, `dailyQuote.ts`, `skinSignal.ts` — inne postaci klucza) oraz formaty `DD.MM` i `YYYYMMDD` (ICS) — to inne funkcje i trafią do 2.3 (moduł dat na `Intl`).
 - **Testy.** `src/lib/dayKey.test.ts` (zera, przejścia czasu wiosną i jesienią), dotychczasowe testy modułów.
 - **Commit.** zob. `git log` (2026-12-20).
+
+
+## Wspólne — jeden moduł kwot `format/money` (Fala 2.2 planu dopracowania, 2026-12-20)
+
+- **Co robi.** Kwoty i liczby do CSV mają jedno źródło formatu, więc ta sama kwota wygląda tak samo w Pracy, Terminach i eksportach.
+- **Gdzie.** `src/lib/format/money.ts`: `groszeToZl`, `zlToGrosze` (zaokrąglenie do całości), `formatGrosze` („12 345,50 zł”), `formatZlAuto` (bez ułamka dla całych), `csvFixed2` (dwa miejsca, przecinek, bez separatora tysięcy). Używają go `debts/model.ts` (`formatAmount`), `study/billing.ts` (`money`), `accountantExport.ts`, `mileage.ts`, `monthlySummary.ts`, `siteTime.ts`, `siteTimesheet.ts`, `materialUsage.ts`, `shifts/timesheet.ts`, `EditDebtForm.tsx`.
+- **Jak działa.** Zachowanie wszystkich podmienionych funkcji zostało bez zmian — to samo `Intl`/`toFixed`, tylko w jednym miejscu.
+- **Ograniczenia i pułapki.** `Intl` dla pl-PL grupuje tysiące od pięciu cyfr („1234,50”, ale „12 345,50”). `shifts/time.ts` (`formatMoney`, styl waluty), `invoicePdf.ts` (`zl`) i `csvNum` w `billing.ts`/`mileage.ts` (bez dwóch miejsc) zostały osobno — inny format widoczny dla użytkownika, więc ich scalenie wymaga decyzji o wyglądzie (przy 2.3).
+- **Testy.** `src/lib/format/money.test.ts`, istniejące testy modułów.
+- **Commit.** zob. `git log` (2026-12-20).

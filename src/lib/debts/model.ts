@@ -1,3 +1,4 @@
+import { formatGrosze } from "@/lib/format/money";
 import { extraOf, keepV, tooNew } from "@/lib/extraFields";
 import { csvDocument, csvNumber, csvText } from "@/lib/csv";
 import { safeLine } from "@/lib/safeText";
@@ -119,11 +120,9 @@ export function parseAmount(input: string): number | null {
   return grosze;
 }
 
-const moneyFmt = new Intl.NumberFormat("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
 /** 123450 → „1 234,50 zł” (Intl daje twardą spację jako separator tysięcy). */
 export function formatAmount(grosze: number): string {
-  return `${moneyFmt.format(grosze / 100)} zł`;
+  return formatGrosze(grosze);
 }
 
 export interface PersonDebts {

@@ -3,6 +3,7 @@
  * Miesięczne zestawienie i CSV dla księgowej.
  */
 
+import { csvFixed2 } from "@/lib/format/money";
 import { cell } from "@/lib/shifts/timesheet";
 import { distanceM } from "./geo";
 import { localDayKey } from "@/lib/dayDone";
@@ -65,11 +66,11 @@ const dayIso = (t: number) => localDayKey(new Date(t));
 export function exportMileageCSV(month: MileageMonth, siteName: (id: string) => string = (id) => id): string {
   const rows: string[][] = [["Data", "Trasa", "Liczba budów", "Dystans (km)", "Stawka (zł/km)", "Koszt (zł)"]];
   for (const e of month.entries) {
-    rows.push([dayIso(e.date), e.siteIds.map(siteName).join(" → "), String(e.siteIds.length), csvNum(e.distance), csvNum(e.rate), mileageCost(e.distance, e.rate).toFixed(2).replace(".", ",")]);
+    rows.push([dayIso(e.date), e.siteIds.map(siteName).join(" → "), String(e.siteIds.length), csvNum(e.distance), csvNum(e.rate), csvFixed2(mileageCost(e.distance, e.rate))]);
   }
   const t = mileageTotals(month.entries);
   rows.push([]);
-  rows.push(["Razem", "", "", csvNum(t.km), "", t.cost.toFixed(2).replace(".", ",")]);
+  rows.push(["Razem", "", "", csvNum(t.km), "", csvFixed2(t.cost)]);
   return "\uFEFF" + rows.map((r) => r.map(cell).join(";")).join("\r\n") + "\r\n";
 }
 

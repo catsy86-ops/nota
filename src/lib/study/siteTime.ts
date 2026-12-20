@@ -1,3 +1,4 @@
+import { csvFixed2 } from "@/lib/format/money";
 import { cell } from "@/lib/shifts/timesheet";
 
 /**
@@ -17,7 +18,7 @@ export function durationLabel(min: number): string {
   return h > 0 ? `${h} h ${String(m).padStart(2, "0")} min` : `${m} min`;
 }
 
-const num = (n: number) => n.toFixed(2).replace(".", ",");
+const num = csvFixed2;
 
 interface MonthHours {
   minutes: number;

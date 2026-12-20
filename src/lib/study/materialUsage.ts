@@ -1,3 +1,4 @@
+import { csvFixed2 } from "@/lib/format/money";
 import { format } from "date-fns";
 import { pl } from "date-fns/locale";
 import { formatMoney } from "@/lib/shifts/time";
@@ -118,7 +119,7 @@ export function materialText(u: MaterialUsage, site: string, prices: PriceList):
 
 /** CSV (separator `;`, BOM — polski Excel). Kształtki i rury (metry) z ceną i wartością, dostawy jako osobne wiersze. */
 export function materialCsv(u: MaterialUsage, prices: PriceList): string {
-  const num = (n: number) => n.toFixed(2).replace(".", ",");
+  const num = (n: number) => csvFixed2(n);
   const rows: (string | number)[][] = [["Miesiąc", "Rodzaj", "Pozycja", "Ilość", "Cena jedn. (zł)", "Wartość (zł)"]];
   for (const m of [...u.months].reverse()) {
     for (const f of m.fittings) {

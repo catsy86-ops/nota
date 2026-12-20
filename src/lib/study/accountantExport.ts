@@ -1,3 +1,4 @@
+import { csvFixed2 } from "@/lib/format/money";
 import { computeInvoice } from "@/lib/ksef/invoice";
 import { invoiceFileName } from "@/lib/ksef/fa3";
 import type { InvoiceRecord } from "@/lib/ksef/yInvoices";
@@ -21,7 +22,7 @@ interface AccountantInput {
 
 interface TextFile { name: string; text: string }
 
-const zl = (grosze: number) => (grosze / 100).toFixed(2).replace(".", ",");
+const zl = (grosze: number) => csvFixed2(grosze / 100);
 const csv = (rows: readonly (readonly (string | number)[])[]) => "﻿" + rows.map((r) => r.map(cell).join(";")).join("\r\n") + "\r\n";
 
 /** „RRRR-MM” z poprawnym miesiącem. */

@@ -1,3 +1,4 @@
+import { csvFixed2 } from "@/lib/format/money";
 import { useId, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -30,7 +31,7 @@ export function EditDebtForm({ entry, people, reminders, addReminderNote, hidden
   const uid = useId();
   const [person, setPerson] = useState(entry.person);
   const [kind, setKind] = useState<DebtKind>(entry.kind);
-  const [amount, setAmount] = useState((entry.amount / 100).toFixed(2).replace(".", ","));
+  const [amount, setAmount] = useState(csvFixed2(entry.amount / 100));
   const [at, setAt] = useState(entry.at);
   const [note, setNote] = useState(entry.note);
   // Notatka terminu, która jeszcze istnieje; usunięta liczy się jak brak notatki (nowy termin = nowa notatka).

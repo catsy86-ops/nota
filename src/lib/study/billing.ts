@@ -1,3 +1,4 @@
+import { formatZlAuto } from "@/lib/format/money";
 import { cell } from "@/lib/shifts/timesheet";
 import { extraOf } from "@/lib/extraFields";
 import { dateDmy, dayKeyDmy } from "@/lib/dateFormat";
@@ -72,7 +73,7 @@ const own = (o: Record<string, number>, k: string): number | undefined => (Objec
 export const pointRateFor = (b: Pick<SiteBilling, "pointRate" | "typeRates">, typeId: string): number | undefined => own(b.typeRates, typeId) ?? b.pointRate;
 
 /** „1 250,50 zł” / „8 000 zł”. */
-export const money = (n: number) => `${n.toLocaleString("pl-PL", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })} zł`;
+export const money = formatZlAuto;
 
 /** Kwota w polu do edycji: „1250,5”. */
 export const amountInput = (n: number | undefined) => (n === undefined ? "" : String(n).replace(".", ","));

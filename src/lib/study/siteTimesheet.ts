@@ -1,3 +1,4 @@
+import { csvFixed2 } from "@/lib/format/money";
 import type { ShiftData } from "@/lib/shifts/model";
 import { cell } from "@/lib/shifts/timesheet";
 import type { JournalEntry } from "./journalEntry";
@@ -22,8 +23,8 @@ interface SiteTimesheetInput {
   exclude?: ReadonlySet<string>;
 }
 
-const hoursText = (min: number) => (min / 60).toFixed(2).replace(".", ",");
-const moneyText = (zl: number) => zl.toFixed(2).replace(".", ",");
+const hoursText = (min: number) => csvFixed2(min / 60);
+const moneyText = (zl: number) => csvFixed2(zl);
 const pad = (n: number) => String(n).padStart(2, "0");
 
 export function buildSiteTimesheetCsv({ shifts, sites: allSites, journal: allJournal, year, month, exclude }: SiteTimesheetInput): string {

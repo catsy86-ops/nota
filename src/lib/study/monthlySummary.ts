@@ -1,3 +1,4 @@
+import { csvFixed2 } from "@/lib/format/money";
 import { cell } from "@/lib/shifts/timesheet";
 
 /**
@@ -32,7 +33,7 @@ interface MonthlySummary {
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
-const csvNum = (n: number) => n.toFixed(2).replace(".", ",");
+const csvNum = csvFixed2;
 
 export function createMonthlySummary(monthKey: string, lines: MonthlySummaryLine[] = [], payments: MonthlyPayment[] = []): MonthlySummary {
   return {
