@@ -1131,3 +1131,13 @@ Plan: `docs-zrobione/plan-ui-motywy-2026-10-27.md`. Faza 0 porządkuje, jak skó
 - **Ograniczenia i pułapki.** `date-fns` zostaje: ok. 60 wywołań `format` z lokalizacją `pl` (m.in. `EEEEEE` — dwuliterowy dzień tygodnia, którego `Intl` nie ma) oraz arytmetyka dat (`addDays`, `isSameDay`, `startOfWeek`…). Zamiana formatów to zmiana widocznych tekstów, więc wymaga zrzutów wizualnych. Pułapka narzędziowa: skrypt podmieniający wstawiał import przed pierwszym „import ” w pliku, także w komentarzu (`noteProps.ts`) — typecheck tego nie wykrywa, sprawdzać różnicę.
 - **Testy.** `src/test/dateFormatGuard.test.ts`; istniejące testy modułów (wyniki bez zmian).
 - **Commit.** zob. `git log` (2026-12-20).
+
+
+## Wspólne — jeden `fold` do porównań bez ogonków (Fala 2.4 planu dopracowania, 2026-12-20)
+
+- **Co robi.** Wyszukiwanie, polecenia „/”, daty w tekście, nazwy budów i etapy traktują „Łódź”, „lodz” i „ŁÓDŹ” tak samo; wcześniej część kopii nie rozpoznawała wielkiego „Ł”.
+- **Gdzie.** `src/lib/fold.ts` (`fold`). Używają go: `dateInText.ts`, `parseNaturalDate.ts`, `shifts/searchDays.ts`, `slashMenu.ts`, `study/stages.ts` (`foldStage` = `fold` + białe znaki), `study/siteKey.ts` i `study/spokenFittings.ts` (oba nadal re-eksportują `fold`, bo importują go inne moduły).
+- **Jak działa.** NFD, zdjęcie znaków łączących, małe litery, potem „ł” → „l” (kolejność ważna: dla „Ł” zamiana przed zmniejszeniem liter nic nie robiła).
+- **Ograniczenia i pułapki.** Zostały osobno: `quickCapture.ts` (`fold` zachowuje długość tekstu, bo służy do pozycji w napisie), `searchHighlight.ts` (mapa znaków) i `debts/model.ts` (`foldName` — klucz osoby po `personKey`).
+- **Testy.** istniejące testy modułów (`dateInText`, `parseNaturalDate`, `slashMenu`, `siteKey`, `spokenFittings`, `stages`, `searchDays`).
+- **Commit.** zob. `git log` (2026-12-20).

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { csvFixed2, formatGrosze, formatZlAuto, groszeToZl, zlToGrosze } from "./money";
 
-const plain = (s: string) => s.replace(/[  ]/g, " ");
+const plain = (s: string) => s.replace(/[\u00a0\u202f]/g, " ");
 
 describe("money", () => {
   it("grosze ↔ złote, zaokrąglenie bez błędu zmiennoprzecinkowego", () => {

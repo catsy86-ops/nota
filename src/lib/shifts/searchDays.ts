@@ -1,5 +1,6 @@
 import { format } from "date-fns";
 import { pl } from "date-fns/locale";
+import { fold } from "../fold";
 import { dayType, type DayEntry, type ShiftType } from "./model";
 import { holidayName } from "./holidays";
 import { shiftLabel } from "./eveningNudge";
@@ -18,7 +19,6 @@ interface ShiftDayHit {
 const MIN_QUERY = 2;
 const LIMIT = 8;
 
-const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ł/g, "l");
 const words = (s: string) => fold(s).split(/[^a-z0-9]+/).filter(Boolean);
 
 /** Słowo zapytania pasuje do początku słowa dnia albo odwrotnie („nocka” ↔ „Noc”). */

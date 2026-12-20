@@ -5,6 +5,8 @@
  * Czysta logika — zapis w `store.ts`, widok w `SiteStagesPanel.tsx`.
  */
 
+import { fold } from "../fold";
+
 export interface SiteStage {
   /** Stałe id etapu (domyślne: czytelne, własne: `s-…`). */
   id: string;
@@ -91,7 +93,7 @@ export function removeStage(stages: readonly SiteStage[], id: string): SiteStage
   return stages.filter((s) => s.id !== id).map((s) => ({ ...s }));
 }
 
-const foldStage = (s: string) => s.toLocaleLowerCase("pl").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ł/g, "l").replace(/\s+/g, " ").trim();
+const foldStage = (s: string) => fold(s).replace(/\s+/g, " ").trim();
 
 /**
  * Etap z wypowiedzianej nazwy („próba szczelności”, „biały montaż”, „kanalizacja”): najpierw dokładnie,

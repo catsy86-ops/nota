@@ -1,3 +1,4 @@
+import { fold } from "@/lib/fold";
 import { parseNaturalDate } from "@/lib/parseNaturalDate";
 
 /** Termin znaleziony w treści notatki (Terminy 3.4): tylko podpowiedź, nic nie ustawia się samo. */
@@ -7,7 +8,6 @@ interface DateInText {
   date: Date;
 }
 
-const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ł/g, "l").toLowerCase();
 const clean = (w: string) => fold(w).replace(/^[([„"']+|[)\].,;:!?”"']+$/g, "");
 
 const WEEKDAYS = /^(poniedzialek|poniedzialku|wtorek|sroda|srode|czwartek|piatek|sobota|sobote|niedziela|niedziele)$/;

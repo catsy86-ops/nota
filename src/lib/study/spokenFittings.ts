@@ -1,3 +1,4 @@
+import { fold } from "../fold";
 import { FITTING_NAME_MAX, FITTING_QTY_MAX, FITTINGS_MAX, fittingKey, type Fitting } from "./fittings";
 
 /**
@@ -42,7 +43,7 @@ export const SINGULAR: Record<string, string> = {
 
 export const QTY_WORD = /^(sztuk[ai]?|szt\.?|razy|x)$/;
 
-export const fold = (s: string) => s.toLocaleLowerCase("pl").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ł/g, "l");
+export { fold };
 
 /** Słowa liczebników → cyfry („dwadzieścia pięć” → „25”); reszta bez zmian. */
 export function wordsToDigits(text: string): string {

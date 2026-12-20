@@ -1,4 +1,5 @@
 import { dayKey } from "@/lib/dayKey";
+import { fold } from "@/lib/fold";
 import type { Edit } from "@/lib/editorKeys";
 import { dateTimePl, timeHm } from "@/lib/dateFormat";
 import { LIST_TEMPLATES, listTemplateMarkdown } from "@/lib/listTemplates";
@@ -69,10 +70,6 @@ export function slashCommands(now: Date = new Date()): SlashCommand[] {
       keywords: ["lista", "szablon", fold(t.label)], kind: "snippet", insert: `${listTemplateMarkdown(t)}\n`,
     })),
   ];
-}
-
-function fold(s: string): string {
-  return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ł/g, "l");
 }
 
 /** Komendy pasujące do zapytania: najpierw początek nazwy, potem słowa kluczowe, potem fragment. */

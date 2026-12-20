@@ -1,3 +1,5 @@
+import { fold } from "./fold";
+
 const WEEKDAYS: Record<string, number> = {
   "niedziela": 0, "niedziele": 0,
   "poniedzialek": 1,
@@ -15,10 +17,6 @@ const MONTHS: Record<string, number> = {
   "stycznia": 1, "lutego": 2, "marca": 3, "kwietnia": 4, "maja": 5, "czerwca": 6,
   "lipca": 7, "sierpnia": 8, "wrzesnia": 9, "pazdziernika": 10, "listopada": 11, "grudnia": 12,
 };
-
-function stripDiacritics(s: string): string {
-  return s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ł/g, "l");
-}
 
 function withTime(base: Date, hours: number, minutes: number): Date {
   const d = new Date(base);
@@ -77,7 +75,7 @@ function takeExplicitDate(raw: string, now: Date): { date: Date | null; rest: st
  * na konkretną datę. Zwraca null, jeśli wyrażenie nie zostało rozpoznane albo data jest nieistniejąca.
  */
 export function parseNaturalDate(input: string, now: Date = new Date()): Date | null {
-  let raw = stripDiacritics(input.trim().toLowerCase());
+  let raw = fold(input.trim());
   if (!raw) return null;
 
   // Data wprost wychodzi z tekstu najpierw, żeby „12.11” czy „12 listopada” nie były godziną.

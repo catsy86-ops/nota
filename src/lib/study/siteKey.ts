@@ -2,9 +2,10 @@
  * Klucze budów i nazw bez zależności od reszty działu Praca. Wydzielone z `sites.ts`,
  * żeby `siteHours.ts` nie musiał importować `sites.ts` (cykl w czasie działania).
  */
+import { fold } from "../fold";
 import type { JournalEntry } from "./journalEntry";
 
-export const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ł/g, "l").replace(/Ł/g, "l").toLowerCase();
+export { fold };
 
 /** Nazwa do porównań: bez ogonków, wielkości liter i podwójnych spacji. */
 export const foldName = (s: string) => fold(s).replace(/\s+/g, " ").trim();
