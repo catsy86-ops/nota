@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { Input } from "@/components/ui/input";
 import { Database } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -14,12 +16,15 @@ import { restoreSections, useRestoreBackup } from "./useRestoreBackup";
  */
 export function RestoreBackup() {
   const r = useRestoreBackup();
+  const [password, setPassword] = useState("");
   const { backup, opts, busy, broken, askSaved, syncAsk, progress, abort } = r;
   const sections = backup ? restoreSections(backup) : [];
 
   return (
     <>
-      <Button onClick={r.pick} variant="outline" className="w-full gap-2">
+      <Input type="password" autoComplete="off" value={password} onChange={(e) => setPassword(e.target.value)}
+        aria-label="Hasło do zaszyfrowanej kopii" placeholder="Hasło (tylko dla kopii szyfrowanej)" data-testid="restore-password" />
+      <Button onClick={() => void r.pick(password).finally(() => setPassword(""))} variant="outline" className="w-full gap-2">
         <Database className="size-4" /> Przywróć z pliku kopii
       </Button>
       <AlertDialog open={!!backup} onOpenChange={(o) => { if (!o) r.dismiss(); }}>

@@ -13,6 +13,8 @@ import { describeSkippedAttachments } from "@/lib/backup/build";
 import { imageStore } from "@/lib/imageStore";
 import { dniPl, pluralPl } from "@/lib/plural";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { MIN_PASSWORD_LENGTH, passwordStrength } from "@/lib/vault";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { daysSinceBackup, LAST_AUTO_EXPORT_KEY } from "@/lib/backupReminder";
 import { requestPersistentStorage, getStorageInfo, storageBreakdown, storageWarning, type StorageBreakdown, type StorageInfo } from "@/lib/storagePersistence";
@@ -308,6 +310,11 @@ const FolderSyncSettings = lazy(() => import("./FolderSyncSettings").then((m) =>
 export function BackupSettings() {
   const prefs = useViewPrefs();
   const folderSyncOn = useFeatureFlags().diskFolder;
+  const [backupPassword, setBackupPassword] = useState("");
+  const [encryptBackup, setEncryptBackup] = useState(false);
+  const pwStrength = passwordStrength(backupPassword);
+  const sealWith = encryptBackup ? backupPassword : undefined;
+  const sealBlocked = encryptBackup && !pwStrength.ok;
   const [skipPrompt, setSkipPrompt] = useState<{ text: string; resolve: (ok: boolean) => void } | null>(null);
   const askSkip: SkipConfirm = (report) => new Promise<boolean>((resolve) => {
     setSkipPrompt({ text: describeSkippedAttachments(report) ?? "", resolve: (ok) => { setSkipPrompt(null); resolve(ok); } });
@@ -374,11 +381,24 @@ export function BackupSettings() {
         </span>
       </label>
 
-      <Button onClick={() => exportNow(askSkip)} className="w-full gap-2">
+      <label className="flex items-start gap-2.5 text-sm">
+        <Checkbox className="mt-0.5" checked={encryptBackup} onCheckedChange={(v) => { setEncryptBackup(!!v); if (!v) setBackupPassword(""); }} data-testid="backup-encrypt" />
+        <span>
+          Zaszyfruj tę kopię hasłem
+          <span className="block text-xs text-muted-foreground">Dotyczy „Pobierz” i „Wyślij” poniżej (min. {MIN_PASSWORD_LENGTH} znaków). Hasła nie da się odzyskać, a bez niego kopii nie wczytasz. Kopia zaszyfrowana nie trafia do zapamiętanego pliku. Kopie automatyczne, dzienne i „przed przywróceniem” są jawne.</span>
+        </span>
+      </label>
+      {encryptBackup && (
+        <div className="space-y-1">
+          <Input type="password" autoComplete="new-password" value={backupPassword} onChange={(e) => setBackupPassword(e.target.value)} aria-label="Hasło do kopii" placeholder="Hasło do kopii" data-testid="backup-password" />
+          {backupPassword && <p className="ui-hint" role="status">{pwStrength.label}</p>}
+        </div>
+      )}
+      <Button onClick={() => void exportNow(askSkip, sealWith).finally(() => setBackupPassword(""))} disabled={sealBlocked} className="w-full gap-2">
         <Download className="size-4" /> Pobierz pełną kopię teraz
       </Button>
       {canShareBackupFile() && (
-        <Button variant="outline" onClick={() => shareNow(askSkip)} className="w-full gap-2">
+        <Button variant="outline" onClick={() => void shareNow(askSkip, sealWith).finally(() => setBackupPassword(""))} disabled={sealBlocked} className="w-full gap-2">
           <Share2 className="size-4" /> Wyślij kopię
         </Button>
       )}

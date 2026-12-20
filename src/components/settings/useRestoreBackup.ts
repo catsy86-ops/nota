@@ -77,9 +77,10 @@ export function useRestoreBackup(reload: () => void = () => window.location.relo
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [abort, setAbort] = useState<AbortController | null>(null);
 
-  async function pick() {
+  /** `password` — tylko dla kopii zaszyfrowanej hasłem (Fala 2.6); jawna go nie potrzebuje. */
+  async function pick(password?: string) {
     try {
-      setBackup(await pickFullBackup());
+      setBackup(await pickFullBackup(password || undefined));
       setOpts(ALL_SECTIONS);
       setSavedCurrent(false);
       setSyncOk(false);

@@ -28,26 +28,31 @@ export async function exportToJSON(notes: Note[], filename?: string): Promise<{ 
  */
 export async function exportFullBackup(
   filename?: string,
-  { allowDownload = true, confirm }: { allowDownload?: boolean; confirm?: (report: BackupAttachmentReport) => Promise<boolean> } = {},
+  { allowDownload = true, confirm, password }: { allowDownload?: boolean; confirm?: (report: BackupAttachmentReport) => Promise<boolean>; /** Fala 2.6: kopia szyfrowana hasłem — tylko pobranie, bez zapisu do zapamiętanego pliku. */ password?: string } = {},
 ): Promise<{ filename: string; size: number; savedToFile: boolean; downloaded: boolean; attachments: BackupAttachmentReport; cancelled: boolean; oversize: boolean }> {
   const { backup, attachments } = await buildFullBackupWithReport();
   // D3: gdy kopia pominie załączniki, pytamy przed zapisem (kopia jest już zbudowana, nic nie buduje się drugi raz).
   if (confirm && describeSkippedAttachments(attachments) && !(await confirm(attachments))) {
     return { filename: "", size: 0, savedToFile: false, downloaded: false, attachments, cancelled: true, oversize: false };
   }
-  const data = JSON.stringify(backup, null, 2);
-  const name = filename || `notki-kopia-${format(new Date(), "yyyy-MM-dd-HHmm")}.json`;
-  const savedToFile = await tryWriteBackupToFile(data);
+  const plain = JSON.stringify(backup, null, 2);
+  const plainName = filename || `notki-kopia-${format(new Date(), "yyyy-MM-dd-HHmm")}.json`;
+  // Zapamiętany plik to cel kopii automatycznych (jawnych) — zaszyfrowanej kopii tam nie wpisujemy.
+  const enc = password !== undefined ? await import("./encrypted") : null;
+  const data = enc && password !== undefined ? await enc.encryptBackupText(plain, password) : plain;
+  const name = enc ? enc.encryptedBackupName(plainName) : plainName;
+  const savedToFile = enc ? false : await tryWriteBackupToFile(data);
   // Pobranie bez gestu użytkownika przeglądarki blokują albo o nie pytają —
   // auto-backup przekazuje `allowDownload: false` i prosi o kliknięcie.
   const downloaded = !savedToFile && allowDownload;
   if (downloaded) download(data, name, "application/json");
   const size = new Blob([data]).size;
-  return { filename: name, size, savedToFile, downloaded, attachments, cancelled: false, oversize: isBackupOversize(size) };
+  // Limit wczytywania liczy się od jawnej kopii: zaszyfrowany plik ma wyższy limit rozmiaru.
+  return { filename: name, size, savedToFile, downloaded, attachments, cancelled: false, oversize: isBackupOversize(enc ? new Blob([plain]).size : size) };
 }
 
 /** Wybór i walidacja pliku pełnego backupu — jeszcze bez żadnych zmian w danych. */
-export function pickFullBackup(): Promise<FullBackup> {
+export function pickFullBackup(password?: string): Promise<FullBackup> {
   return new Promise((resolve, reject) => {
     const input = document.createElement("input");
     input.type = "file";
@@ -55,11 +60,19 @@ export function pickFullBackup(): Promise<FullBackup> {
     input.onchange = async (e) => {
       const file = (e.target as HTMLInputElement).files?.[0];
       if (!file) return reject(new Error("Nie wybrano pliku"));
-      if (file.size > MAX_IMPORT_FILE_SIZE) {
-        return reject(new Error(`Plik jest zbyt duży (max ${MAX_IMPORT_FILE_SIZE / (1024 * 1024)} MB)`));
-      }
       try {
-        resolve(await parseFullBackup(await file.text()));
+        // Zaszyfrowana kopia jest większa od jawnej o ⅓, więc jej limit jest wyższy; rozpoznajemy ją po początku pliku.
+        const { decryptBackupText, isEncryptedBackup, MAX_ENCRYPTED_FILE_SIZE } = await import("./encrypted");
+        const encrypted = isEncryptedBackup(await file.slice(0, 200).text());
+        if (file.size > (encrypted ? MAX_ENCRYPTED_FILE_SIZE : MAX_IMPORT_FILE_SIZE)) throw new Error(`Plik jest zbyt duży (max ${MAX_IMPORT_FILE_SIZE / (1024 * 1024)} MB)`);
+        let text = await file.text();
+        if (encrypted) {
+          if (!password) throw new Error("Ta kopia jest zaszyfrowana — wpisz hasło i wybierz plik ponownie");
+          try { text = await decryptBackupText(text, password); } catch (err) {
+            throw new Error((err as { code?: string }).code === "decrypt-failed" ? "Złe hasło albo uszkodzony plik" : "Nieprawidłowy plik zaszyfrowanej kopii");
+          }
+        }
+        resolve(await parseFullBackup(text));
       } catch (err) {
         reject(err instanceof Error ? err : new Error("Nieprawidłowy plik backupu"));
       }
@@ -72,11 +85,13 @@ export function pickFullBackup(): Promise<FullBackup> {
  * C3 planu mobile: pełny backup jako plik w arkuszu udostępniania (`navigator.share`), bez zapisu na dysku.
  * Te same pytania o pominięte załączniki co przy zapisie. `unsupported`, gdy przeglądarka nie udostępnia plików.
  */
-export async function shareFullBackup(confirm?: (report: BackupAttachmentReport) => Promise<boolean>): Promise<"shared" | "cancelled" | "unsupported"> {
+export async function shareFullBackup(confirm?: (report: BackupAttachmentReport) => Promise<boolean>, password?: string): Promise<"shared" | "cancelled" | "unsupported"> {
   const { backup, attachments } = await buildFullBackupWithReport();
   if (confirm && describeSkippedAttachments(attachments) && !(await confirm(attachments))) return "cancelled";
-  const name = `notki-kopia-${format(new Date(), "yyyy-MM-dd-HHmm")}.json`;
-  const file = new File([JSON.stringify(backup)], name, { type: "application/json" });
+  const plainName = `notki-kopia-${format(new Date(), "yyyy-MM-dd-HHmm")}.json`;
+  const json = JSON.stringify(backup);
+  const enc = password !== undefined ? await import("./encrypted") : null;
+  const file = new File([enc && password !== undefined ? await enc.encryptBackupText(json, password) : json], enc ? enc.encryptedBackupName(plainName) : plainName, { type: "application/json" });
   if (typeof navigator.canShare !== "function" || !navigator.canShare({ files: [file] })) return "unsupported";
   try {
     await navigator.share({ title: "Kopia NOTKI", files: [file] });
