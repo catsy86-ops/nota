@@ -1,8 +1,9 @@
+import { dayKey } from "@/lib/dayKey";
 import { currentAndNextShift } from "@/lib/shifts/summary";
 import type { ShiftData } from "@/lib/shifts/model";
 import { shiftStore } from "@/lib/shifts/store";
 
-const dayKeyOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const dayKeyOf = (d: Date) => dayKey(d);
 
 /**
  * Terminy względem grafiku (T-2): zwykłe terminy, bez powiązania z grafikiem. Liczone w chwili otwarcia pickera;

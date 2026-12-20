@@ -1,3 +1,4 @@
+import { dayKey } from "@/lib/dayKey";
 import type { ChecklistItem } from "@/lib/types/note";
 import { DZIEN } from "@/lib/storage/names";
 
@@ -16,7 +17,7 @@ export function allTodayTasksDone(notes: { checklist?: ChecklistItem[] }[]): boo
 }
 
 export function localDayKey(d = new Date()): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  return dayKey(d);
 }
 
 /** Nagroda raz na dzień: czy ostatnio nagrodzony dzień jest inny niż dziś. */

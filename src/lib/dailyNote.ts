@@ -1,3 +1,4 @@
+import { dayKey } from "@/lib/dayKey";
 import type { Note } from "@/lib/types/note";
 
 /**
@@ -15,8 +16,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 
 /** Lokalna data `YYYY-MM-DD` — o północy zaczyna się nowa notatka dnia. */
 export function dailyKey(now: number = Date.now()): string {
-  const d = new Date(now);
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  return dayKey(now);
 }
 
 export function dailyTitle(now: number = Date.now()): string {

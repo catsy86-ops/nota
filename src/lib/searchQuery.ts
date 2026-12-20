@@ -1,3 +1,4 @@
+import { dayKey } from "@/lib/dayKey";
 import { propDisplayText, propValueFor, type NoteProps, type PropDef } from "@/lib/noteProps";
 import { extractWikiLinks } from "@/lib/wikiLinks";
 import { fold } from "@/lib/fold";
@@ -242,8 +243,7 @@ function matchesPropCompare(note: MatchNote, name: string, op: CompareOp, want: 
   let order: number;
   if (def.type === "created" || def.type === "updated") {
     // Daty notatki porównujemy jako dzień `YYYY-MM-DD` (czas lokalny), jak pole daty: `pole:Utworzono>2026-01-01`.
-    const d = new Date(Number(raw));
-    const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const day = dayKey(Number(raw));
     const want2 = want.trim();
     order = day < want2 ? -1 : day > want2 ? 1 : 0;
   } else if (def.type === "number") {

@@ -1,3 +1,4 @@
+import { dayKey } from "@/lib/dayKey";
 import { addDays } from "date-fns";
 import { dayType, isWorkType, type DayEntry, type ShiftType } from "./model";
 import { GRAFIK } from "@/lib/storage/names";
@@ -15,8 +16,7 @@ export const EVENING_NUDGE_HOURS = [18, 19, 20, 21, 22] as const;
 
 const TIME = /^(\d{1,2}):(\d{2})$/;
 
-const pad = (n: number) => String(n).padStart(2, "0");
-const keyOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const keyOf = (d: Date) => dayKey(d);
 
 /** Zmiana jako tekst: nazwa nieobecności lub dnia wolnego albo nazwa z godzinami. */
 export function shiftLabel(shift: Pick<ShiftType, "kind" | "dayOff" | "name" | "start" | "end">): string {

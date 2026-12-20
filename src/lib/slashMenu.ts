@@ -1,3 +1,4 @@
+import { dayKey } from "@/lib/dayKey";
 import type { Edit } from "@/lib/editorKeys";
 import { dateTimePl, timeHm } from "@/lib/dateFormat";
 import { LIST_TEMPLATES, listTemplateMarkdown } from "@/lib/listTemplates";
@@ -43,8 +44,7 @@ export function slashQueryAt(text: string, caret: number): SlashQuery | null {
 }
 
 function localIsoDate(d: Date): string {
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  return dayKey(d);
 }
 
 export function slashCommands(now: Date = new Date()): SlashCommand[] {

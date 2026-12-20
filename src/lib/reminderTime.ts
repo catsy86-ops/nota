@@ -1,3 +1,4 @@
+import { dayKey } from "@/lib/dayKey";
 import { addDays, format, isSameDay } from "date-fns";
 import { pl } from "date-fns/locale";
 import { DZIEN } from "@/lib/storage/names";
@@ -55,8 +56,7 @@ export function isPastReminder(timestamp: number | null, now: number = Date.now(
 
 /** Timestamp → wartość dla `<input type="date">`: lokalny dzień `YYYY-MM-DD`. */
 export function dayInputValue(timestamp: number): string {
-  const d = new Date(timestamp);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  return dayKey(timestamp);
 }
 
 /** Timestamp → wartość dla `<input type="time">`. */

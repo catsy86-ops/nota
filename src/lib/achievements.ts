@@ -1,3 +1,4 @@
+import { dayKey } from "@/lib/dayKey";
 import { useEffect, useInsertionEffect, useRef, useSyncExternalStore } from "react";
 import type { Note } from "@/lib/types/note";
 import { DANE } from "@/lib/storage/names";
@@ -60,11 +61,6 @@ export function computeStats(notes: Note[], archivedNotes: Note[], allLabels: st
 }
 
 // ------------------ Activity streaks ------------------
-
-function dayKey(ts: number): string {
-  const d = new Date(ts);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
 
 /** Parses a `dayKey` string back into a local-midnight Date (avoids UTC-parsing off-by-one). */
 export function parseDayKey(key: string): Date {

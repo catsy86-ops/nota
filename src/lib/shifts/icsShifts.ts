@@ -4,6 +4,7 @@
  * nietknięty. Zdarzenia cykliczne (RRULE) rozwijamy do wystąpień: DAILY/WEEKLY/MONTHLY z INTERVAL,
  * COUNT i UNTIL. Bez COUNT i UNTIL rozwijamy najwyżej rok od dziś, co najwyżej 400 wystąpień.
  */
+import { dayKey } from "@/lib/dayKey";
 import { format } from "date-fns";
 import { pl } from "date-fns/locale";
 import { parseIcs, type IcsEvent } from "@/lib/icsImport";
@@ -42,11 +43,9 @@ type Candidate = { key: string; entry: DayEntry };
 /** Dni i (opcjonalnie) rodzaje — bez rodzajów podgląd pokaże id zamiast nazwy. */
 type PlanData = Pick<ShiftData, "days"> & { types?: ShiftData["types"] };
 
-const pad = (n: number) => String(n).padStart(2, "0");
 /** Dzień lokalny z milisekund; całodniowe zdarzenia są już ustawione na 9:00 lokalnie (icsImport). */
 const localDayKey = (ms: number): string => {
-  const d = new Date(ms);
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  return dayKey(ms);
 };
 
 interface Rule {

@@ -1102,3 +1102,12 @@ Plan: `docs-zrobione/plan-ui-motywy-2026-10-27.md`. Faza 0 porządkuje, jak skó
   - Błąd w metodzie Workera dalej wraca zwykłą odpowiedzią `ok: false`, bo `onError` dotyczy tylko awarii całego Workera.
 - **Testy:** `src/lib/undoToast.test.ts` (sukces, wyjątek, obietnica), `src/workers/rpc.test.ts` („awaria Workera odrzuca oczekujące…”).
 - **Commit:** Fala 1 planu dopracowania, 2026-12-18.
+
+## Wspólne — jeden klucz dnia `dayKey` (Fala 2.1 planu dopracowania, 2026-12-20)
+
+- **Co robi.** Wszystkie widoki liczą „ten sam dzień” jedną regułą: lokalny dzień `YYYY-MM-DD`. Zmiana czasu letniego i okolice północy nie przesuwają dnia.
+- **Gdzie.** `src/lib/dayKey.ts` (`dayKey(at?)` — data albo znacznik czasu, domyślnie dziś; `dayKeyOfParts`). Dawne kopie delegują do niego, a ich nazwy zostały: `dailyKey` (`dailyNote.ts`), `localDayKey` (`dayDone.ts`), `dayInputValue` (`reminderTime.ts`), `dayKey` (re-eksport w `reminderOccurrences.ts`), `keyOf`/`localKey`/`toKey`/`localDayKey` w `shifts/*` i `study/report.ts`, `searchQuery.ts`, `slashMenu.ts`, `achievements.ts`.
+- **Jak działa.** Składowe daty (`getFullYear`, `getMonth`, `getDate`), nie `toISOString` (UTC) i nie dzielenie przez 24 h.
+- **Ograniczenia i pułapki.** Zostały kopie niepasujące do wzorca (np. `holidays.ts`, `dailyQuote.ts`, `skinSignal.ts` — inne postaci klucza) oraz formaty `DD.MM` i `YYYYMMDD` (ICS) — to inne funkcje i trafią do 2.3 (moduł dat na `Intl`).
+- **Testy.** `src/lib/dayKey.test.ts` (zera, przejścia czasu wiosną i jesienią), dotychczasowe testy modułów.
+- **Commit.** zob. `git log` (2026-12-20).

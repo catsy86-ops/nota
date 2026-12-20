@@ -1,9 +1,10 @@
+import { dayKey } from "@/lib/dayKey";
 import { absenceKindOf, type AbsenceKind, type ShiftData } from "./model";
 import { monthSummary } from "./summary";
 
 const DAY_KEY = /^(\d{4})-(\d{2})-\d{2}$/;
 
-const localKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const localKey = (d: Date) => dayKey(d);
 
 /** Klucze dni z wpisem nieobecności danego rodzaju. */
 function absenceDays(data: ShiftData, kind: AbsenceKind): string[] {

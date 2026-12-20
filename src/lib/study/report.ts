@@ -1,3 +1,4 @@
+import { dayKey } from "@/lib/dayKey";
 import { pluralPl } from "@/lib/plural";
 import { fittingsLine, sumFittings, type Fitting } from "./fittings";
 import { metersLabel, pipesLine, sumPipes, type Pipe } from "./pipes";
@@ -126,7 +127,7 @@ export interface JournalReport {
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
-const keyOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const keyOf = (d: Date) => dayKey(d);
 const dateOf = (key: string) => {
   const [y, m, d] = key.split("-").map(Number);
   return new Date(y, m - 1, d);

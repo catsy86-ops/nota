@@ -1,3 +1,4 @@
+import { dayKey } from "@/lib/dayKey";
 import { nextOccurrence, ruleOf, type RepeatRule } from "@/lib/reminderRepeat";
 import type { Note } from "@/lib/types/note";
 
@@ -93,12 +94,7 @@ export function expandOccurrences(notes: Note[], rangeStart: number, rangeEnd: n
 }
 
 /** Klucz dnia w czasie **lokalnym** — kalendarz rysuje dni użytkownika, nie UTC. */
-export function dayKey(at: number | Date): string {
-  const d = at instanceof Date ? at : new Date(at);
-  const month = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${d.getFullYear()}-${month}-${day}`;
-}
+export { dayKey };
 
 /** Wystąpienia pogrupowane w dni, każdy dzień posortowany po godzinie. */
 export function groupByDay(occurrences: Occurrence[]): Map<string, Occurrence[]> {

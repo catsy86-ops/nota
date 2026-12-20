@@ -1,3 +1,4 @@
+import { dayKey } from "@/lib/dayKey";
 import type { DayEntry } from "./model";
 
 function parseKey(dayKey: string): Date {
@@ -6,7 +7,7 @@ function parseKey(dayKey: string): Date {
 }
 
 function toKey(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  return dayKey(d);
 }
 
 /** Dayk `n` dni po `dayKey` (n może być ujemne). Składowe daty, nie +24 h — zmiana czasu nie przesuwa dni. */
