@@ -13,7 +13,14 @@ export interface DirFs {
   listAttachments(): Promise<Set<string>>;
   /** F-1: zapis pliku obrazu w `_zalaczniki/`; nazwa sprawdzona przez `isAttachmentName`. */
   writeAttachment(name: string, data: Blob): Promise<void>;
+  /** F-1 krok 2: plik obrazu z `_zalaczniki/` po kluczu (rozszerzenia z {@link READ_EXTS}); brak albo ponad limit — `undefined`. */
+  readAttachment(hash: string): Promise<Blob | undefined>;
 }
+
+/** Rozszerzenia czytane z dysku (Obsidian nazywa pliki JPEG też `.jpeg`). */
+const READ_EXTS = ["png", "jpg", "jpeg", "webp", "gif"];
+/** Obraz z dysku większy niż to nie wchodzi do magazynu (limit jak przy wklejaniu). */
+export const MAX_ATTACH_READ_BYTES = 2 * 1024 * 1024;
 
 /** Nazwa pliku w `_zalaczniki/` zapisywana przez aplikację: skrót SHA-256 i rozszerzenie obrazu. */
 export const isAttachmentName = (name: string) => /^[0-9a-f]{64}[.](png|jpg|webp|gif)$/.test(name);
@@ -109,14 +116,29 @@ export function handleFs(root: FileSystemDirectoryHandle): DirFs {
       await writable.write(data);
       await writable.close();
     },
+    async readAttachment(hash) {
+      if (!/^[0-9a-f]{64}$/.test(hash)) return undefined;
+      let dir: FileSystemDirectoryHandle;
+      try { dir = await root.getDirectoryHandle(ATTACH_DIR); } catch { return undefined; }
+      for (const ext of READ_EXTS) {
+        try {
+          const file = await (await dir.getFileHandle(`${hash}.${ext}`)).getFile();
+          return file.size <= MAX_ATTACH_READ_BYTES ? file : undefined;
+        } catch { /* inne rozszerzenie */ }
+      }
+      return undefined;
+    },
   };
 }
 
 /** Atrapa w pamięci: testy i e2e bez dostępu do dysku. */
-export function memoryFs(initial: Record<string, string> = {}): DirFs & { files: Map<string, string> } {
+export function memoryFs(initial: Record<string, string> = {}): DirFs & { files: Map<string, string>; blobs: Map<string, Blob> } {
   const files = new Map(Object.entries(initial));
+  /** Bajty plików z `_zalaczniki/` (nazwa → Blob) — do testów odczytu obrazów z dysku. */
+  const blobs = new Map<string, Blob>();
   return {
     files,
+    blobs,
     async list() {
       return [...files].filter(([p]) => isNotePath(p)).map(([path, text]) => ({ path, text, lastModified: 0 }));
     },
@@ -134,6 +156,14 @@ export function memoryFs(initial: Record<string, string> = {}): DirFs & { files:
     async writeAttachment(name, data) {
       if (!isAttachmentName(name)) throw new Error(`Zła nazwa załącznika: ${name}`);
       files.set(`${ATTACH_DIR}/${name}`, `[${data.type}, ${data.size} B]`);
+      blobs.set(name, data);
+    },
+    async readAttachment(hash) {
+      for (const ext of READ_EXTS) {
+        const b = blobs.get(`${hash}.${ext}`);
+        if (b) return b.size <= MAX_ATTACH_READ_BYTES ? b : undefined;
+      }
+      return undefined;
     },
   };
 }

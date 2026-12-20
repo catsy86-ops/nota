@@ -37,6 +37,8 @@ export const yjsFolderSyncStore: FolderSyncStore = {
   saveVersion: (id, title, content) => versionsStore.add(id, title, content),
   isEditing: (id) => yjsStore.isTextEditOpen(id),
   // F-1: bajty obrazu do `_zalaczniki/` (tylko odczyt magazynu).
+  hasImage: (hash) => imageStore.has(hash),
+  putImage: (blob) => imageStore.putBlob(blob),
   image: async (hash) => {
     const rec = await imageStore.get(hash);
     return rec ? new Blob([rec.bytes], { type: rec.type }) : undefined;

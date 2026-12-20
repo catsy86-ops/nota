@@ -2,7 +2,8 @@ import type { ChecklistItem, Folder, Note } from "@/lib/types/note";
 import { parsePropInput, propNameKey, type NoteProps, type PropDef } from "@/lib/noteProps";
 import { noteToMarkdownFile, safeFileName } from "@/lib/exportZip";
 import { parseFrontmatter, parseMarkdownNote, parsePropsFrontmatter } from "@/lib/import/markdown";
-import { attachEmbed, galleryImages } from "@/lib/imageEmbeds";
+import { attachEmbed, galleryImages, imageEmbedRef } from "@/lib/imageEmbeds";
+import { embedLineTargets } from "@/lib/embedLines";
 
 /**
  * Faza 7 (plan rozbudowy 2026-10-23): folder `.md` na dysku w obie strony. Czysta logika uzgadniania — bez systemu
@@ -56,6 +57,8 @@ export interface FieldsFromDisk {
   archived: boolean;
   icon?: string;
   props: NoteProps;
+  /** F-1 krok 2: klucze obrazów osadzonych w pliku (`![[_zalaczniki/<sha>.<ext>]]`) — do dodania do `note.images`. */
+  images: string[];
 }
 
 export type FolderSyncOp =
@@ -166,6 +169,14 @@ function propsFrom(raw: string, defs: PropDef[]): NoteProps {
   return out;
 }
 
+/** Klucze obrazów z osadzeń w osobnych liniach pliku (poza kodem, przed listą zadań), bez powtórzeń. */
+function fileImageRefs(lines: string[]): string[] {
+  const at = lines.findIndex((l) => l.trim() === CHECKLIST_MARKER);
+  const head = at < 0 ? lines : lines.slice(0, at);
+  const refs = embedLineTargets(head).flatMap((t) => (t === null ? [] : [imageEmbedRef(t)]));
+  return [...new Set(refs.filter((r): r is string => r !== null))];
+}
+
 /**
  * Pola z pliku. Plik aplikacji (`notki-id`): tytuł tylko z frontmattera, treść w całości przed znacznikiem listy,
  * lista po nim. Plik spoza aplikacji: jak import Markdown (tytuł z nazwy, końcowe zadania = lista). Id pozycji listy
@@ -206,6 +217,7 @@ export function fieldsFromFile(text: string, path: string, prev: ChecklistItem[]
     favorite: parsed.favorite === true,
     archived: parsed.archived,
     ...(parsed.icon ? { icon: parsed.icon } : {}),
+    images: fileImageRefs(normalizeEol(body).split("\n")),
     props: propsFrom(Array.isArray(rawProps) ? rawProps[0] ?? "" : rawProps ?? "", propDefs),
   };
 }
@@ -375,7 +387,7 @@ export function reconcile({ notes, folders, propDefs = [], manifest, disk, newId
     const noteId = id && !allIds.has(id) ? id : newId();
     const fields = fieldsFromFile(file.text, file.path, [], newId, propDefs);
     const at = file.lastModified > 0 ? file.lastModified : now;
-    const draft = { id: noteId, color: "default", trashed: false, trashedAt: null, reminder: null, priority: "none", images: [], folderId: null, order: 0, createdAt: at, updatedAt: at, ...fields } as Note;
+    const draft = { id: noteId, color: "default", trashed: false, trashedAt: null, reminder: null, priority: "none", folderId: null, order: 0, createdAt: at, updatedAt: at, ...fields } as Note;
     // Plik dostaje `notki-id` przed utworzeniem notatki (kolejność w `syncFolder`) — przerwany przebieg jej nie zdubluje.
     const text = noteFileText(draft, propDefs, imageExt);
     if (normalizeEol(text) !== normalizeEol(file.text)) ops.push({ kind: "write", id: noteId, path: file.path, text });

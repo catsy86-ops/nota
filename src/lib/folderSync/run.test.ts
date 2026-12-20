@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Folder, Note } from "@/lib/types/note";
+import { sha256Hex } from "@/lib/sha256";
 import { memoryFs } from "./dirFs";
 import { syncFolder, type FolderSyncStore } from "./run";
 
@@ -181,5 +182,32 @@ describe("F-1: obrazy do _zalaczniki/", () => {
     await syncFolder(fs, store, ids);
     expect(notes.get("n1")!.content).toBe(`Przed\n![[_zalaczniki/${H1}.png]]\nPo zmianie`);
     expect(notes.get("n1")!.images).toEqual([H1, H2]);
+  });
+
+  it("F-1 krok 2: obraz dopisany w Obsidianie trafia do magazynu i do notatki; fałszywa nazwa i obcy typ odpadają", async () => {
+    const bytes = new Uint8Array([9, 8, 7]);
+    const good = await sha256Hex(bytes);
+    const fake = "d".repeat(64);
+    const stored = new Map<string, Blob>();
+    const fs = memoryFs();
+    const { store, notes } = fakeStore([note({ id: "n1" })]);
+    store.hasImage = (h) => stored.has(h);
+    store.putImage = async (b) => { const h = await sha256Hex(bytes); stored.set(h, b); return h; };
+    await syncFolder(fs, store, ids);
+    await fs.writeAttachment(`${good}.png`, new Blob([bytes], { type: "image/png" }));
+    await fs.writeAttachment(`${fake}.png`, new Blob([bytes], { type: "image/png" }));
+    const md = fs.files.get("Zakupy.md")!;
+    fs.files.set("Zakupy.md", `${md.trimEnd()}
+
+![[_zalaczniki/${good}.png]]
+
+![[_zalaczniki/${fake}.png]]
+`);
+    expect((await syncFolder(fs, store, ids)).imported).toBe(1);
+    expect(notes.get("n1")!.images).toEqual([good]);
+    expect(stored.has(good)).toBe(true);
+    // Drugi przebieg niczego nie dubluje.
+    await syncFolder(fs, store, ids);
+    expect(notes.get("n1")!.images).toEqual([good]);
   });
 });

@@ -20,6 +20,10 @@ export interface FolderSyncStore {
   isEditing(id: string): boolean;
   /** F-1: obraz z magazynu po kluczu (SHA-256); brak — nie ma go na tym urządzeniu (jeszcze nie dotarł). */
   image?(hash: string): Promise<Blob | undefined>;
+  /** F-1 krok 2: czy magazyn ma już bajty obrazu (klucz SHA-256). */
+  hasImage?(hash: string): boolean;
+  /** F-1 krok 2: zapis obrazu z dysku; zwraca klucz (SHA-256 bajtów). */
+  putImage?(blob: Blob): Promise<string>;
 }
 
 export interface FolderSyncReport {
@@ -54,8 +58,29 @@ const fieldsToNote = (f: Partial<FieldsFromDisk>): Partial<Note> => {
   if (f.archived !== undefined) out.archived = f.archived;
   if (f.icon !== undefined) out.icon = f.icon;
   if (f.props !== undefined) out.props = f.props;
+  if (f.images !== undefined) out.images = f.images;
   return out;
 };
+
+/**
+ * F-1 krok 2: z kluczy osadzonych w pliku zostają te, których bajty są w magazynie albo leżą w `_zalaczniki/`
+ * (wtedy trafiają do magazynu — tylko typy z {@link IMAGE_EXT_BY_TYPE}, nazwa musi zgadzać się z SHA-256 treści).
+ */
+async function acceptDiskImages(fs: DirFs, store: FolderSyncStore, refs: readonly string[]): Promise<string[]> {
+  const out: string[] = [];
+  for (const ref of refs) {
+    if (store.hasImage?.(ref)) { out.push(ref); continue; }
+    if (!store.putImage) continue;
+    try {
+      const file = await fs.readAttachment(ref);
+      if (!file || !IMAGE_EXT_BY_TYPE[file.type]) continue;
+      if ((await store.putImage(file)) === ref) out.push(ref);
+    } catch (err) {
+      logDiag("warn", "folderSync", `attachment read failed: ${ref}`, err);
+    }
+  }
+  return out;
+}
 
 /**
  * Jeden przebieg: manifest i pliki → plan (`reconcile`) → wykonanie w kolejności, która przeżywa przerwanie:
@@ -111,6 +136,11 @@ export async function syncFolder(fs: DirFs, store: FolderSyncStore, newId: () =>
     if (op.kind === "conflict") { store.saveVersion(op.id, op.diskTitle, op.diskContent); report.conflicts++; }
   }
 
+  // Obrazy dopisane w pliku: do magazynu zanim notatka dostanie ich klucze.
+  for (const op of ops) {
+    if ((op.kind === "patch" || op.kind === "create") && op.fields.images?.length) op.fields.images = await acceptDiskImages(fs, store, op.fields.images);
+  }
+
   const failed = new Set<string>();
   for (const op of ops) {
     if (op.kind !== "write" && op.kind !== "remove") continue;
@@ -133,6 +163,12 @@ export async function syncFolder(fs: DirFs, store: FolderSyncStore, newId: () =>
     if (failed.has(op.id)) continue;
     if (op.kind === "patch") {
       const updates = fieldsToNote(op.fields);
+      if (updates.images) {
+        // Tylko dodajemy: obrazu usuniętego z pliku nie zdejmujemy z notatki (galeria, obrazy bez pliku na dysku).
+        const have = notes.find((n) => n.id === op.id)?.images ?? [];
+        const add = updates.images.filter((h) => !have.includes(h));
+        if (add.length) updates.images = [...have, ...add]; else delete updates.images;
+      }
       if (op.folderPath) updates.folderId = store.ensureFolder(op.folderPath);
       store.patch(op.id, updates);
       report.imported++;
