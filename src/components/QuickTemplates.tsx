@@ -1,3 +1,4 @@
+import { dateWeekdayLong } from "@/lib/dateFormat";
 import { lazy, Suspense, useState } from "react";
 import { Lightbulb, ListChecks, Users, BookOpen, CalendarRange, Plane, Coffee, Plus, Pencil, ShoppingCart, ChevronDown } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -22,7 +23,7 @@ interface Template {
 
 function uid() { return crypto.randomUUID(); }
 
-const today = () => new Date().toLocaleDateString("pl-PL", { weekday: "long", day: "numeric", month: "long" });
+const today = () => dateWeekdayLong(new Date());
 
 const TEMPLATES: Template[] = [
   {

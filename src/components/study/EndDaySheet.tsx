@@ -1,3 +1,4 @@
+import { timeHm } from "@/lib/dateFormat";
 import { useEffect, useMemo, useState } from "react";
 import { Clock, FileText, HardDrive, PackageCheck, Square, Volume2, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -15,7 +16,7 @@ import type { JournalEntry } from "@/lib/study/journalEntry";
 import { useTrackUse } from "@/lib/study/usage";
 import { failToast } from "@/lib/study/failToast";
 
-const clock = (at: number) => new Date(at).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
+const clock = (at: number) => timeHm(new Date(at));
 
 interface Step { id: string; icon: LucideIcon; title: string }
 const STEPS: readonly Step[] = [

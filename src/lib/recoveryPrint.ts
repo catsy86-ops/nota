@@ -1,3 +1,4 @@
+import { dateLong } from "@/lib/dateFormat";
 /**
  * Skarbiec 1.7: wydruk kodu awaryjnego. Kartka powstaje w osobnej, niewidocznej ramce (`iframe` bez skryptów
  * strony), żeby kod nie trafiał do DOM aplikacji ani do zrzutów; ramka znika po wydruku.
@@ -14,7 +15,7 @@ export function printRecoveryCode(code: string, now: Date = new Date()): void {
   document.body.appendChild(frame);
   const doc = frame.contentDocument;
   if (!doc) { frame.remove(); return; }
-  const day = now.toLocaleDateString("pl-PL", { day: "numeric", month: "long", year: "numeric" });
+  const day = dateLong(now);
   const groups = code.split("-");
   const page = doc.createElement("main");
   page.style.cssText = "font: 14px/1.5 system-ui, sans-serif; color: #111; padding: 32px; max-width: 560px";

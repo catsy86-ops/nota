@@ -586,6 +586,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Wspólne — Cofnij zgłasza porażkę, RPC Workerów nie wisi (Fala 1 planu dopracowania, 2026-12-18)
 - Wspólne — jeden klucz dnia `dayKey` (Fala 2.1, 2026-12-20)
 - Wspólne — jeden moduł kwot `format/money` (Fala 2.2, 2026-12-20)
+- Wspólne — daty przez `dateFormat.ts` i strażnik (Fala 2.3, 2026-12-20)
 
 ### Jakość, architektura i testy — [`docs/opis/jakosc.md`](docs/opis/jakosc.md)
 

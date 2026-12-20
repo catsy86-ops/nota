@@ -1,3 +1,4 @@
+import { dateWeekdayLong } from "@/lib/dateFormat";
 import { dayKey } from "@/lib/dayKey";
 import type { Note } from "@/lib/types/note";
 
@@ -20,7 +21,7 @@ export function dailyKey(now: number = Date.now()): string {
 }
 
 export function dailyTitle(now: number = Date.now()): string {
-  return new Date(now).toLocaleDateString("pl-PL", { weekday: "long", day: "numeric", month: "long" });
+  return dateWeekdayLong(new Date(now));
 }
 
 /**

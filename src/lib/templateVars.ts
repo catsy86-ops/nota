@@ -1,3 +1,4 @@
+import { dateWeekdayLong } from "@/lib/dateFormat";
 /**
  * Zmienne w szablonach notatek: `{{data}}`, `{{dzień}}`, `{{godzina}}` itd.
  * Podstawiane w chwili tworzenia notatki; nieznana zmienna zostaje bez zmian,
@@ -23,7 +24,7 @@ export const TEMPLATE_VARIABLES: TemplateVariable[] = [
 const pad = (n: number) => String(n).padStart(2, "0");
 
 function longDate(d: Date): string {
-  return d.toLocaleDateString("pl-PL", { weekday: "long", day: "numeric", month: "long" });
+  return dateWeekdayLong(d);
 }
 
 /** Numer tygodnia ISO 8601. */

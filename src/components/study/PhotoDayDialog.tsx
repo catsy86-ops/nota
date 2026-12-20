@@ -1,3 +1,4 @@
+import { timeHm } from "@/lib/dateFormat";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ImagePlus } from "lucide-react";
 import { toast } from "sonner";
@@ -46,7 +47,7 @@ function siteChoices(name: string) {
 
 type Pin = { stage?: string; point?: string };
 
-const time = (at: number) => new Date(at).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
+const time = (at: number) => timeHm(new Date(at));
 
 /** Budowy z godzinami albo wpisami danego dnia — podpowiedź dla zdjęć bez lokalizacji. */
 function daySitesOf(day: string): string[] {

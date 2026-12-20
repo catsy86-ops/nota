@@ -1,3 +1,4 @@
+import { dateWeekdayLong, timeHm } from "@/lib/dateFormat";
 import { SitePlan } from "@/components/study/SitePlan";
 import { useSitePoints } from "@/lib/study/pointsStore";
 import { pointsTodo } from "@/lib/study/points";
@@ -27,7 +28,7 @@ import { formatHoursShort } from "@/lib/shifts/time";
 import { cardVariant } from "@/components/ui/card";
 import { PRACA } from "@/lib/storage/names";
 
-const hhmm = (at: number) => new Date(at).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
+const hhmm = (at: number) => timeHm(new Date(at));
 const pointsPl = (n: number) => `${n} ${pluralPl(n, ["punktu", "punktów", "punktów"])}`;
 const endOfToday = () => { const d = new Date(); d.setHours(23, 59, 59, 999); return d.getTime(); };
 
@@ -258,7 +259,7 @@ function EntryCheckDialog({ site, today, onEntered, onOpenChange }: {
   const [editing, setEditing] = useState(false);
   const done = new Set(record?.done ?? []);
   const left = status.total - status.done;
-  const dateLabel = new Date().toLocaleDateString("pl-PL", { weekday: "long", day: "numeric", month: "long" });
+  const dateLabel = dateWeekdayLong(new Date());
 
   function toggle(id: string) {
     haptic(done.has(id) ? "tap" : "success");

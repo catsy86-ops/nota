@@ -1,3 +1,4 @@
+import { dateMonthYear } from "@/lib/dateFormat";
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, FileSpreadsheet, X } from "lucide-react";
 import { toast } from "sonner";
@@ -20,7 +21,7 @@ import { useTrackUse } from "@/lib/study/usage";
 const fieldCls = "h-9 w-full rounded-field border border-input bg-background px-2 text-sm text-foreground outline-hidden focus:ring-2 focus:ring-ring coarse:h-11";
 const newId = () => `km-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const num = (n: number) => n.toLocaleString("pl-PL", { maximumFractionDigits: 2 });
-const monthLabel = (y: number, m: number) => new Date(y, m - 1, 1).toLocaleDateString("pl-PL", { month: "long", year: "numeric" });
+const monthLabel = (y: number, m: number) => dateMonthYear(new Date(y, m - 1, 1));
 const dayLabel = (t: number) => new Date(t).toLocaleDateString("pl-PL", { weekday: "short", day: "numeric", month: "numeric" });
 
 /**

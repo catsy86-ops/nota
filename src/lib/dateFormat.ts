@@ -32,3 +32,17 @@ export const dateTimePl = (at: number | Date): string => {
   const d = new Date(at);
   return `${d.getDate()} ${MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}, ${timeHm(d)}`;
 };
+
+// Fala 2.3: formaty słowne na jednym `Intl.DateTimeFormat` (tworzony raz) — dawniej `toLocale*String("pl-PL", {…})` w każdym pliku.
+const WEEKDAY_LONG = new Intl.DateTimeFormat("pl-PL", { weekday: "long", day: "numeric", month: "long" });
+const MONTH_YEAR = new Intl.DateTimeFormat("pl-PL", { month: "long", year: "numeric" });
+const DATE_LONG = new Intl.DateTimeFormat("pl-PL", { day: "numeric", month: "long", year: "numeric" });
+
+/** „środa, 9 grudnia” — nagłówki dnia. */
+export const dateWeekdayLong = (at: number | Date): string => WEEKDAY_LONG.format(at);
+
+/** „grudzień 2026” — nagłówki miesiąca. */
+export const dateMonthYear = (at: number | Date): string => MONTH_YEAR.format(at);
+
+/** „9 grudnia 2026” — data w tekście i na wydrukach. */
+export const dateLong = (at: number | Date): string => DATE_LONG.format(at);

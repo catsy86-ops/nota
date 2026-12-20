@@ -1,3 +1,4 @@
+import { dateWeekdayLong } from "@/lib/dateFormat";
 import { CalendarClock, CalendarRange, ChevronRight, NotebookPen } from "lucide-react";
 import type { Note } from "@/hooks/useNotes";
 import { Button } from "@/components/ui/button";
@@ -55,7 +56,7 @@ export function TodayShiftCard({ onOpenShifts, onDailyNote, dailyNote = null, re
   const ready = useShiftsReady();
   const data = useShifts();
   const today = new Date();
-  const dateLabel = today.toLocaleDateString("pl-PL", { weekday: "long", day: "numeric", month: "long" });
+  const dateLabel = dateWeekdayLong(today);
   const entry = ready ? data.days[localDayKey(today)] : undefined;
   const type = entry ? data.types.find((t) => t.id === entry.type) : undefined;
   // G2.1: „trwa teraz” albo „za X” liczone jak w karcie Teraz w Grafiku (ten sam zegar i te same zmiany).

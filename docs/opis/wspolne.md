@@ -1121,3 +1121,13 @@ Plan: `docs-zrobione/plan-ui-motywy-2026-10-27.md`. Faza 0 porządkuje, jak skó
 - **Ograniczenia i pułapki.** `Intl` dla pl-PL grupuje tysiące od pięciu cyfr („1234,50”, ale „12 345,50”). `shifts/time.ts` (`formatMoney`, styl waluty), `invoicePdf.ts` (`zl`) i `csvNum` w `billing.ts`/`mileage.ts` (bez dwóch miejsc) zostały osobno — inny format widoczny dla użytkownika, więc ich scalenie wymaga decyzji o wyglądzie (przy 2.3).
 - **Testy.** `src/lib/format/money.test.ts`, istniejące testy modułów.
 - **Commit.** zob. `git log` (2026-12-20).
+
+
+## Wspólne — daty przez `dateFormat.ts` i strażnik (Fala 2.3 planu dopracowania, 2026-12-20; część)
+
+- **Co robi.** Te same daty i godziny wyglądają tak samo w całej aplikacji; nowy widok nie wymyśla własnego formatu.
+- **Gdzie.** `src/lib/dateFormat.ts`: do dawnych `dateDmy`, `dateDm`, `timeHm`, `dateTimePl` doszły `dateWeekdayLong`, `dateMonthYear`, `dateLong` (po jednym `Intl.DateTimeFormat("pl-PL")` tworzonym raz). 26 plików (m.in. `ViewTitle`, `dailyNote`, `periodNote`, `PaperStamp`, `journalView`, `syncIndicator`, `monthImage`) woła je zamiast `toLocale*String`. Strażnik: `src/test/dateFormatGuard.test.ts`.
+- **Jak działa.** Wynik jest taki sam jak z `toLocaleDateString("pl-PL", {…})` — to ten sam silnik `Intl`. Strażnik zlicza `toLocaleDateString`, `toLocaleTimeString` i `toLocaleString` z opcjami daty w każdym pliku poza `dateFormat.ts` i pilnuje, żeby liczba nie rosła (lista `KNOWN`: 35 plików, 48 wywołań sprzed 2.3 — o innych kształtach opcji).
+- **Ograniczenia i pułapki.** Nie zrobione: te 48 wywołań (formaty z dniem tygodnia skróconym, `dateStyle`, data z godziną) oraz 111 importów `date-fns`. Scalenie `date-fns` i zdjęcie `KNOWN` do zera to dalszy ciąg 2.3. `Intl` w pl-PL daje „9 grudnia 2026” (dopełniacz) tylko przy pełnej dacie; samo `month: "long"` daje mianownik.
+- **Testy.** `src/test/dateFormatGuard.test.ts`; istniejące testy modułów (wyniki bez zmian).
+- **Commit.** zob. `git log` (2026-12-20).

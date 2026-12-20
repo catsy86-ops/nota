@@ -1,3 +1,4 @@
+import { timeHm } from "@/lib/dateFormat";
 import type { ShiftData } from "@/lib/shifts/model";
 import { currentAndNextShift, recentlyEndedShift } from "@/lib/shifts/summary";
 import { NEUROKLIK_URL } from "@/lib/neuroklik";
@@ -23,7 +24,7 @@ interface BrainPlan {
   remindLabel: string | null;
 }
 
-const HM = (d: Date) => d.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
+const HM = (d: Date) => timeHm(d);
 
 /** Plan treningu względem dzisiejszej zmiany z Grafiku; `now` z zewnątrz, żeby test był deterministyczny. */
 export function brainPlan(data: ShiftData, now: Date): BrainPlan {

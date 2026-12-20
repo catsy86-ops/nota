@@ -1,3 +1,4 @@
+import { timeHm } from "@/lib/dateFormat";
 import { formatMoney } from "@/lib/shifts/time";
 import { useEffect, useState } from "react";
 import { Clock, FileSpreadsheet } from "lucide-react";
@@ -56,7 +57,7 @@ export function SiteTimePanel({ site, today, monthLabel, monthDays }: {
       <h3 className="flex items-center gap-1.5 text-sm font-semibold"><Clock className="size-4" aria-hidden />Czas na budowie</h3>
       {live !== null && record?.at && (
         <p className="text-sm" aria-live="polite">
-          Na budowie od <span className="font-mono tabular-nums">{new Date(record.at).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" })}</span>
+          Na budowie od <span className="font-mono tabular-nums">{timeHm(new Date(record.at))}</span>
           {" · "}<span className="font-semibold tabular-nums">{durationLabel(live)}</span>
         </p>
       )}

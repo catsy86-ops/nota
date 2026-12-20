@@ -1,3 +1,4 @@
+import { dateMonthYear } from "@/lib/dateFormat";
 import { formatDayKey } from "@/lib/week";
 import type { ShiftData } from "./model";
 import { monthSummary } from "./summary";
@@ -78,7 +79,7 @@ export function monthImageLayout(data: ShiftData, year: number, month: number, t
     .filter((t) => usedTypes.has(t.id))
     .map((t) => ({ short: t.short, name: t.name, color: t.color }));
 
-  const monthName = new Date(year, month, 1).toLocaleDateString("pl-PL", { month: "long", year: "numeric" });
+  const monthName = dateMonthYear(new Date(year, month, 1));
   return { title: monthName.charAt(0).toUpperCase() + monthName.slice(1), weekdays: WEEKDAY_SHORT, weeks, footer, legend };
 }
 

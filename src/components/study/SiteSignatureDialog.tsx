@@ -1,3 +1,4 @@
+import { dateLong } from "@/lib/dateFormat";
 import { useCallback, useRef, useState } from "react";
 import { PenLine } from "lucide-react";
 import { toast } from "sonner";
@@ -13,7 +14,7 @@ import { toastWithUndo } from "@/lib/undoToast";
 import { SignaturePad, type SignaturePadHandle } from "./SignaturePad";
 import { failToast } from "@/lib/study/failToast";
 
-const longDate = (at: number) => new Date(at).toLocaleDateString("pl-PL", { day: "numeric", month: "long", year: "numeric" });
+const longDate = (at: number) => dateLong(new Date(at));
 
 /**
  * P2.4: podpis klienta na protokole odbioru. Klient podpisuje palcem na telefonie wykonawcy; obraz

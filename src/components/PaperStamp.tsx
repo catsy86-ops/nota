@@ -1,7 +1,8 @@
+import { timeHm } from "@/lib/dateFormat";
 import { useSaveStatus } from "@/lib/saveStatus";
 import { pluralPl } from "@/lib/plural";
 
-const hhmm = (ms: number) => new Date(ms).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
+const hhmm = (ms: number) => timeHm(new Date(ms));
 
 /** Treść pieczątki: stan zapisu i liczba notatek widoku, np. „ZAPISANO 14:02 · 3 NOTATKI”. Czysta — do testów. */
 export function stampText(save: { phase: string; pendingWrites: number; savedAt: number | null }, count: number | null): string {

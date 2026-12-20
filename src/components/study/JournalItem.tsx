@@ -1,3 +1,4 @@
+import { timeHm } from "@/lib/dateFormat";
 import { money } from "@/lib/study/billing";
 import { contextMenuTrigger } from "@/hooks/useContextMenu";
 import { lazy, memo, Suspense, useState } from "react";
@@ -67,7 +68,7 @@ function JournalItemRow({ entry: e, total, stage, onPractice, onTopic, onZoom }:
         dateTime={new Date(e.at).toISOString()}
         className="border-r border-primary/30 pr-2 pt-0.5 text-right font-mono text-xs tabular-nums text-muted-foreground"
       >
-        {new Date(e.at).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" })}
+        {timeHm(new Date(e.at))}
       </time>
       <div className="flex min-w-0 items-start gap-2.5">
         {resolved ? <CircleCheck className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden /> : <KindIcon kind={e.kind} />}

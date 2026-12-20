@@ -1,3 +1,4 @@
+import { dateMonthYear } from "@/lib/dateFormat";
 import type { Note } from "@/lib/types/note";
 
 /**
@@ -46,7 +47,7 @@ export function periodTitle(kind: PeriodKind, now: number = Date.now()): string 
     const { year, week } = isoWeek(now);
     return `Tydzień ${week} · ${year}`;
   }
-  const text = new Date(now).toLocaleDateString("pl-PL", { month: "long", year: "numeric" });
+  const text = dateMonthYear(new Date(now));
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 

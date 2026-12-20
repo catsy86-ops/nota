@@ -26,7 +26,7 @@ Krótki przewodnik dla każdego, kto pisze napis widoczny w NOTKI: etykietę, pr
 
 ## Liczby, daty, godziny
 
-- Daty i godziny tylko przez `src/lib/dateFormat.ts`: `dateDmy` (11.12.2026), `dateDm` (11.12), `dayKeyDmy` (klucz dnia → 11.12.2026), `timeHm` (07:30), `dateTimePl` (data z godziną). Nie składać ręcznie z `getDate()`.
+- Daty i godziny tylko przez `src/lib/dateFormat.ts`: `dateDmy` (11.12.2026), `dateDm` (11.12), `dayKeyDmy` (klucz dnia → 11.12.2026), `timeHm` (07:30), `dateTimePl` (data z godziną), `dateWeekdayLong` (środa, 9 grudnia), `dateMonthYear` (grudzień 2026), `dateLong` (9 grudnia 2026). Nie składać ręcznie z `getDate()`.
 - Kwoty: przecinek dziesiętny, spacja tysięcy, „zł” po liczbie — gotowe formatery działów: `money` (`src/lib/study/billing.ts`, Praca), `formatAmount` (`src/lib/debts/model.ts`, grosze), `formatMoney` (`src/lib/shifts/time.ts`, Grafik). Nowy dział korzysta z jednego z nich.
 - Czas trwania: „12 s”, „3 min”, „2 h” (spacja przed jednostką).
 

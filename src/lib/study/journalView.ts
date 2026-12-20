@@ -1,3 +1,4 @@
+import { timeHm } from "@/lib/dateFormat";
 import { pluralPl } from "@/lib/plural";
 import { entryNewestFirst, type JournalEntry, type JournalKind } from "./journalEntry";
 import { entrySiteId, fold } from "./sites";
@@ -52,7 +53,7 @@ export function fromLocalInput(value: string): number | null {
 /** Krótko, kiedy był wpis: „dziś, 14:30”, „wczoraj, 9:05”, „pon., 12 paź, 7:40”. */
 export function whenLabel(at: number, now: number = Date.now()): string {
   const d = new Date(at);
-  const time = d.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
+  const time = timeHm(d);
   const day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const diff = Math.round((day(new Date(now)) - day(d)) / 86_400_000);
   if (diff === 0) return `dziś, ${time}`;

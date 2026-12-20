@@ -1,3 +1,4 @@
+import { dateMonthYear } from "@/lib/dateFormat";
 import { prefersReducedMotion } from "@/lib/motion";
 import { useMemo, useState } from "react";
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
@@ -27,7 +28,7 @@ export function SiteCalendar({ entries }: { entries: readonly JournalEntry[] }) 
   const [open, setOpen] = useState(false);
   const [month, setMonth] = useState(() => latestMonth(entries, Date.now()));
   const weeks = useMemo(() => monthGrid(month.year, month.month, entries), [month, entries]);
-  const title = new Date(month.year, month.month, 1).toLocaleDateString("pl-PL", { month: "long", year: "numeric" });
+  const title = dateMonthYear(new Date(month.year, month.month, 1));
 
   return (
     <section aria-label="Kalendarz budowy" className={cardVariant()} data-testid="site-calendar">

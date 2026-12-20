@@ -1,3 +1,4 @@
+import { dateWeekdayLong } from "@/lib/dateFormat";
 import { lazy, Suspense, useEffect, useRef, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { pluralPl } from "@/lib/plural";
@@ -54,7 +55,7 @@ export function ViewTitle({ view, title, count, lead, crumbs, className }: {
     return () => { io.disconnect(); root.removeAttribute("data-head-out"); };
   }, [view]);
 
-  const date = DATED_VIEWS.has(view) ? new Date().toLocaleDateString("pl-PL", { weekday: "long", day: "numeric", month: "long" }) : null;
+  const date = DATED_VIEWS.has(view) ? dateWeekdayLong(new Date()) : null;
   const kicker = [kickerGroup(view), date, count !== undefined ? `${count} ${pluralPl(count, ["notatka", "notatki", "notatek"])}` : null].filter(Boolean);
 
   return (

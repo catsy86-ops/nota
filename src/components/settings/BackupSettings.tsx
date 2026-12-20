@@ -1,3 +1,4 @@
+import { timeHm } from "@/lib/dateFormat";
 import { isNativeShell } from "@/lib/native/platform";
 import { SiteStorageSettings } from "./SiteStorageSettings";
 import { yjsStore } from "@/lib/yjsStore";
@@ -190,7 +191,7 @@ function DailySnapshots() {
           {list.map((e) => (
             <li key={e.ref} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
               <span className="font-medium text-foreground tabular-nums">{new Date(e.createdAt).toLocaleDateString("pl-PL")}</span>
-              {e.kind === "before" && <span className="text-muted-foreground">sprzed przywrócenia, {new Date(e.createdAt).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" })}</span>}
+              {e.kind === "before" && <span className="text-muted-foreground">sprzed przywrócenia, {timeHm(new Date(e.createdAt))}</span>}
               <span className="text-muted-foreground tabular-nums">
                 {e.notes !== null && `${notesLabel(e.notes)} · `}{formatBytes(e.bytes)}
               </span>

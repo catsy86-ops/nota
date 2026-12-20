@@ -1,3 +1,4 @@
+import { dateLong, dateMonthYear } from "@/lib/dateFormat";
 import { useId, useMemo, useState } from "react";
 import { AnimatePresence, m as motion } from "framer-motion";
 import { listItemMotion } from "@/lib/cardMotion";
@@ -215,7 +216,7 @@ function PersonHistory({ person, onDone, reminders, addReminderNote, people, hid
 }
 
 /** „2026-11” → „listopad 2026”. */
-const monthLabel = (key: string) => new Date(`${key}-01T12:00:00`).toLocaleDateString("pl-PL", { month: "long", year: "numeric" });
+const monthLabel = (key: string) => dateMonthYear(new Date(`${key}-01T12:00:00`));
 
 /**
  * 3.1–3.2 Narzędzia osoby: „Wyślij” (wiadomość albo schowek), „Zmień nazwę” (wszystkie wpisy naraz)
@@ -344,4 +345,4 @@ function PersonTools({ person, others, onRekey, reminders }: { person: PersonDeb
   );
 }
 
-const formatDay = (at: string) => new Date(`${at}T12:00:00`).toLocaleDateString("pl-PL", { day: "numeric", month: "long", year: "numeric" });
+const formatDay = (at: string) => dateLong(new Date(`${at}T12:00:00`));

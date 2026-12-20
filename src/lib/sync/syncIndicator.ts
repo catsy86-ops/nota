@@ -1,9 +1,10 @@
+import { timeHm } from "@/lib/dateFormat";
 import type { SyncState } from "@/lib/yjsSync";
 import { devicesPl } from "@/lib/plural";
 
 type SyncTone = "connected" | "connecting" | "offline" | "error" | "rekeyed";
 
-const hm = (at: number) => new Date(at).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
+const hm = (at: number) => timeHm(new Date(at));
 
 /** Stan wskaźnika z danych synchronizacji i sieci — kolejność ważności: wstrzymanie, offline, błąd, połączenie. */
 export function syncTone(state: Pick<SyncState, "status" | "lastError">, online: boolean): SyncTone {

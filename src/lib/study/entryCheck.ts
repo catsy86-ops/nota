@@ -1,3 +1,4 @@
+import { timeHm } from "@/lib/dateFormat";
 import type { JournalEntry } from "./journalEntry";
 import type { SiteCard } from "./sites";
 import { entrySiteId } from "./siteKey";
@@ -220,7 +221,7 @@ export function keepFrom(today: string, days = CHECK_KEEP_DAYS): string {
   return localDayKey(dt);
 }
 
-const hhmm = (at: number) => new Date(at).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
+const hhmm = (at: number) => timeHm(new Date(at));
 
 /** Linia do raportu dnia: „Lista przed wejściem: 8/8, wejście 07:12, wyjście 15:30”. */
 export function checkLine(status: CheckStatus): string {

@@ -1,3 +1,4 @@
+import { dateMonthYear } from "@/lib/dateFormat";
 import type { ComponentProps } from "react";
 import type { JournalEntry } from "@/lib/study/store";
 import { SiteStagesPanel } from "../SiteStagesPanel";
@@ -26,7 +27,7 @@ export function SiteTodaySegment({ site, journal, hours }: {
       <SiteStagesPanel site={site} journal={journal} />
       <SiteDecisionButton site={site} />
       <SiteFaultsPanel site={site} journal={journal} />
-      {hours && <SiteTimePanel site={site} today={hours.today} monthLabel={new Date(`${hours.today}T12:00`).toLocaleDateString("pl-PL", { month: "long", year: "numeric" })} monthDays={hours.monthDays} />}
+      {hours && <SiteTimePanel site={site} today={hours.today} monthLabel={dateMonthYear(new Date(`${hours.today}T12:00`))} monthDays={hours.monthDays} />}
     </>
   );
 }
