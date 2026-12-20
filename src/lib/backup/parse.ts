@@ -14,6 +14,15 @@ export const MAX_IMPORT_FILE_SIZE = 200 * 1024 * 1024; // 200 MB
 export const isBackupOversize = (bytes: number): boolean => bytes > MAX_IMPORT_FILE_SIZE;
 export const BACKUP_OVERSIZE_NOTE = `Kopia jest większa niż ${MAX_IMPORT_FILE_SIZE / (1024 * 1024)} MB, więc aplikacja nie da rady jej wczytać. Zmniejsz załączniki albo zdjęcia (Praca → zmniejsz zdjęcia) i zrób kopię jeszcze raz.`;
 
+/** Rozpoznanie kopii zaszyfrowanej hasłem (Fala 2.6) leży tu, żeby zwykłe wczytanie nie ładowało modułu szyfrowania (`encrypted.ts`, a z nim `vault`). */
+export const ENCRYPTED_BACKUP_FORMAT = "notki-backup-enc";
+/** Szyfrogram w base64 jest o ⅓ większy od kopii, więc plik zaszyfrowany ma wyższy limit niż jawny. */
+export const MAX_ENCRYPTED_FILE_SIZE = Math.ceil((MAX_IMPORT_FILE_SIZE * 4) / 3) + 4096;
+const HEAD = new RegExp(`^\\s*\\{\\s*"format"\\s*:\\s*"${ENCRYPTED_BACKUP_FORMAT}"`);
+
+/** Czy tekst pliku to zaszyfrowana kopia (po początku, bez parsowania całości). */
+export const isEncryptedBackup = (text: string): boolean => HEAD.test(text.slice(0, 200));
+
 /** Najwyższa wersja kopii, którą ta aplikacja umie wczytać; nowsza ma sekcje, które po cichu by zgubiła. */
 export const MAX_BACKUP_VERSION = 3;
 

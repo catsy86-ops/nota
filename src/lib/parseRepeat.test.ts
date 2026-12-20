@@ -72,8 +72,16 @@ describe("parseNaturalDate — nowe wyrażenia (Fala 2.8)", () => {
     const d = parseNaturalDate("za miesiąc", new Date(2026, 0, 31, 10, 0))!;
     expect([d.getMonth(), d.getDate()]).toEqual([1, 28]);
   });
-  it("skrót „pon” i „sob” działa jak pełna nazwa", () => {
-    expect(parseNaturalDate("pon", NOW)?.getDay()).toBe(1);
-    expect(parseNaturalDate("sob 10:00", NOW)?.getDay()).toBe(6);
+  it("skróty „pon”, „sob” nie są datą (tytuł nie zniknie), ale działają w powtarzaniu", () => {
+    expect(parseNaturalDate("pon", NOW)).toBeNull();
+    expect(parseNaturalDate("sob 10:00", NOW)).toBeNull();
+    expect(parseRepeat("co pon.", NOW)?.rule).toEqual({ kind: "weekdays", days: [1] });
+  });
+  it("słowa jak „constructor” nie są frazą powtarzania", () => {
+    for (const w of ["constructor", "valueOf", "toString", "co constructor", "w każdy hasOwnProperty"]) expect(parseRepeat(w, NOW)).toBeNull();
+  });
+  it("„co 7 dni” i „co 1 tydzień” to weekly", () => {
+    expect(parseRepeat("co 7 dni", NOW)?.rule).toEqual({ kind: "weekly" });
+    expect(parseRepeat("co 1 tydzien", NOW)?.rule).toEqual({ kind: "weekly" });
   });
 });

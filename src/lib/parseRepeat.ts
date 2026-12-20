@@ -38,6 +38,15 @@ const FIXED: Record<string, RepeatRule> = {
 /** Dopełniacz („każdego wtorku”) — mianownik i biernik ma `WEEKDAYS`. */
 const GENITIVE: Record<string, number> = { poniedzialku: 1, wtorku: 2, czwartku: 4, piatku: 5 };
 
+/** Skróty tylko dla powtarzania („co pon.”) — `parseNaturalDate` ich nie zna, żeby tytuł zaczynający się od „sob” czy „pon” nie stał się datą. */
+const ABBREVIATIONS: Record<string, number> = { pon: 1, sob: 6, niedz: 0 };
+
+/** Dzień tygodnia (0 = niedziela) z nazwy po złożeniu ogonków albo `undefined`; tylko własne klucze tabel. */
+function weekdayOf(word: string): number | undefined {
+  for (const table of [WEEKDAYS, GENITIVE, ABBREVIATIONS]) if (Object.hasOwn(table, word)) return table[word];
+  return undefined;
+}
+
 /** Najbliższy dzień tygodnia `weekday` o 9:00; dziś tylko wtedy, gdy ta godzina jeszcze nie minęła. */
 function nextWeekday(weekday: number, now: Date): Date {
   const d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), DEFAULT_HOUR, 0, 0, 0);
@@ -51,20 +60,20 @@ export function parseRepeat(input: string, now: Date = new Date()): ParsedRepeat
   const raw = fold(input).replace(/[.,;!]+/g, " ").replace(/\s+/g, " ").trim();
   if (!raw) return null;
 
-  const fixed = FIXED[raw];
-  if (fixed) return { rule: { ...fixed }, date: null };
+  // `Object.hasOwn`: tekst użytkownika („constructor”, „valueOf”) nie może trafić w odziedziczone klucze obiektu.
+  if (Object.hasOwn(FIXED, raw)) return { rule: { ...FIXED[raw] }, date: null };
 
   // „co 3 dni”, „co 2 tygodnie”: tygodnie to N × 7 dni, a znane rodzaje (codziennie, co 2 tygodnie) dostają własną nazwę.
-  const every = raw.match(/^co (\d+) (?:(dni|dzien)|tygod(?:nie|ni|nia))$/);
+  const every = raw.match(/^co (\d+) (?:(dni|dzien)|tydzien|tygod(?:nie|ni|nia))$/);
   if (every) {
     const n = Number(every[1]) * (every[2] ? 1 : 7);
     if (n < 1 || n > EVERY_MAX) return null;
-    return { rule: n === 1 ? { kind: "daily" } : n === 14 ? { kind: "biweekly" } : { kind: "every", every: n }, date: null };
+    return { rule: n === 1 ? { kind: "daily" } : n === 7 ? { kind: "weekly" } : n === 14 ? { kind: "biweekly" } : { kind: "every", every: n }, date: null };
   }
 
   // „w każdy poniedziałek”, „w każdą środę”, „co pt”, „każdego wtorku” — jeden dzień tygodnia.
   const weekday = raw.match(/^(?:w kazd[aey]|co|kazdego|kazda|kazdy) ([a-z]+)$/);
-  const wd = weekday ? (WEEKDAYS[weekday[1]] ?? GENITIVE[weekday[1]]) : undefined;
+  const wd = weekday ? weekdayOf(weekday[1]) : undefined;
   if (wd !== undefined) return { rule: { kind: "weekdays", days: [wd] }, date: nextWeekday(wd, now) };
   return null;
 }

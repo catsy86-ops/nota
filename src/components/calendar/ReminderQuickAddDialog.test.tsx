@@ -37,4 +37,15 @@ describe("ReminderQuickAddDialog — powtarzanie z wpisu (Fala 2.8)", () => {
     fireEvent.click(screen.getByRole("button", { name: /Utwórz notatkę z terminem/ }));
     expect(onCreateNote.mock.calls[0][2]).toEqual({ kind: "none" });
   });
+
+  it("po rozpoznaniu „codziennie” można ręcznie wybrać „Nigdy” i reguła z wpisu nie wraca", () => {
+    const onCreateNote = setup();
+    fireEvent.change(screen.getByPlaceholderText("Co masz do zrobienia?"), { target: { value: "codziennie leki" } });
+    const select = screen.getByLabelText("Powtarzanie") as HTMLSelectElement;
+    expect(select.value).toBe("daily");
+    fireEvent.change(select, { target: { value: "none" } });
+    expect((screen.getByLabelText("Powtarzanie") as HTMLSelectElement).value).toBe("none");
+    fireEvent.click(screen.getByRole("button", { name: /Utwórz notatkę z terminem/ }));
+    expect(onCreateNote.mock.calls[0][2]).toEqual({ kind: "none" });
+  });
 });

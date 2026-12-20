@@ -10,7 +10,7 @@ export const WEEKDAYS: Record<string, number> = {
   "piatek": 5,
   "sobota": 6, "sobote": 6,
   // Skróty z pola terminu (Q3): „pt 9:30”. Dopasowanie tylko na cały wyraz (patrz niżej).
-  "pon": 1, "sob": 6, "niedz": 0, "pn": 1, "wt": 2, "sr": 3, "czw": 4, "pt": 5, "sb": 6, "nd": 0,
+  "pn": 1, "wt": 2, "sr": 3, "czw": 4, "pt": 5, "sb": 6, "nd": 0,
 };
 
 /** Miesiące w dopełniaczu („12 listopada”), bez polskich znaków (tekst już je zdejmuje). */
@@ -108,7 +108,7 @@ export function parseNaturalDate(input: string, now: Date = new Date()): Date | 
     return atClock(d);
   }
 
-  // "w weekend" / "na weekend" — najbliższa sobota (jeśli dziś sobota, to dziś, o ile godzina nie minęła; w niedzielę — jutro w sobotę za tydzień).
+  // "w weekend" / "na weekend" — najbliższa sobota (w sobotę dziś, o ile godzina nie minęła, inaczej za tydzień; w niedzielę — sobota za 6 dni).
   if (/^(w|na)\s+weekend\b/.test(raw)) {
     const d = new Date(now);
     d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7));

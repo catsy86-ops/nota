@@ -315,8 +315,8 @@ export function BackupSettings() {
   const pwStrength = passwordStrength(backupPassword);
   const sealWith = encryptBackup ? backupPassword : undefined;
   const sealBlocked = encryptBackup && !pwStrength.ok;
-  /** „Pobierz”/„Wyślij” z hasłem z pola; hasło znika ze stanu po zakończeniu (także po błędzie). */
-  const runSealed = (action: typeof exportNow) => void action(askSkip, sealWith).finally(() => setBackupPassword(""));
+  /** „Pobierz”/„Wyślij” z hasłem z pola; hasło znika ze stanu po udanym zapisie, a przy anulowaniu albo błędzie zostaje do ponowienia. */
+  const runSealed = (action: typeof exportNow) => void action(askSkip, sealWith).then((done) => { if (done) setBackupPassword(""); });
   const [skipPrompt, setSkipPrompt] = useState<{ text: string; resolve: (ok: boolean) => void } | null>(null);
   const askSkip: SkipConfirm = (report) => new Promise<boolean>((resolve) => {
     setSkipPrompt({ text: describeSkippedAttachments(report) ?? "", resolve: (ok) => { setSkipPrompt(null); resolve(ok); } });

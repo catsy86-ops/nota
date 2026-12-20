@@ -79,7 +79,10 @@ export function ReminderQuickAddDialog({
 
   const [query, setQuery] = useState("");
   const [time, setTime] = useState(() => (edit ? toTimeInputValue(edit.at) : defaultReminderTimeFor(day)));
-  const [repeat, setRepeat] = useState<RepeatRule>(() => edit?.repeat ?? { kind: "none" });
+  const [repeat, setRepeatState] = useState<RepeatRule>(() => edit?.repeat ?? { kind: "none" });
+  // Reguła z wpisu obowiązuje do pierwszego ręcznego wyboru w polu „Powtarzanie” — także wyboru „Nigdy”.
+  const [repeatTouched, setRepeatTouched] = useState(false);
+  const setRepeat = (rule: RepeatRule) => { setRepeatState(rule); setRepeatTouched(true); };
   // Cały dzień: termin stoi na 9:00 i nie pokazuje godziny (2d planu, jak w `ReminderPicker`).
   const [allDay, setAllDay] = useState(() => edit?.allDay === true);
   // Koniec serii jak w `ReminderPicker`: pusty = bez końca, dzień włącznie.
@@ -132,8 +135,7 @@ export function ReminderQuickAddDialog({
     return null;
   }, [query]);
 
-  // Reguła z wpisu obowiązuje, dopóki nie wybrano ręcznie innej niż „Nigdy”.
-  const effectiveRepeat: RepeatRule = repeat.kind === "none" && parsed?.rule ? parsed.rule : repeat;
+  const effectiveRepeat: RepeatRule = !repeatTouched && repeat.kind === "none" && parsed?.rule ? parsed.rule : repeat;
   const effectiveDay = dayOverride ?? parsed?.date ?? day;
   const title = (parsed ? parsed.title : query).trim();
   // Pole pokazuje dokładnie tę godzinę, którą zapisze (K0.2).
@@ -163,7 +165,8 @@ export function ReminderQuickAddDialog({
     setQuery("");
     setTime(defaultReminderTimeFor(day));
     setTimeTouched(false);
-    setRepeat({ kind: "none" });
+    setRepeatState({ kind: "none" });
+    setRepeatTouched(false);
     setAllDay(false);
     setUntilText("");
     setDayOverride(null);

@@ -9,7 +9,7 @@ import { download, downloadBlob } from "@/lib/downloadBlob";
 import { APP_NAME } from "@/lib/appName";
 import { stripImageEmbeds } from "@/lib/imageEmbeds";
 import { buildFullBackupWithReport, describeSkippedAttachments, embeddableImages, withEmbeddedImages, withStoredImages, type BackupAttachmentReport } from "./build";
-import { MAX_IMPORT_FILE_SIZE, isBackupOversize, loadSchemas, parseFullBackup } from "./parse";
+import { MAX_ENCRYPTED_FILE_SIZE, MAX_IMPORT_FILE_SIZE, isBackupOversize, isEncryptedBackup, loadSchemas, parseFullBackup } from "./parse";
 
 /** Zapis i odczyt plików (DOM: `<input type=file>`, pobieranie, `navigator.share`) — jedyne miejsce kopii, które dotyka przeglądarki. */
 export { download };
@@ -64,12 +64,14 @@ export async function exportFullBackup(
  * o ⅓, więc jej limit rozmiaru jest wyższy; rozpoznajemy ją po początku pliku, zanim wczytamy całość.
  */
 async function readBackupText(file: File, password: string | undefined): Promise<string> {
-  const { decryptBackupText, isEncryptedBackup, MAX_ENCRYPTED_FILE_SIZE } = await import("./encrypted");
   const encrypted = isEncryptedBackup(await file.slice(0, 200).text());
-  if (file.size > (encrypted ? MAX_ENCRYPTED_FILE_SIZE : MAX_IMPORT_FILE_SIZE)) throw new Error(`Plik jest zbyt duży (max ${MAX_IMPORT_FILE_SIZE / (1024 * 1024)} MB)`);
+  const limit = encrypted ? MAX_ENCRYPTED_FILE_SIZE : MAX_IMPORT_FILE_SIZE;
+  if (file.size > limit) throw new Error(`Plik jest zbyt duży (max ${Math.floor(limit / (1024 * 1024))} MB)`);
   const text = await file.text();
   if (!encrypted) return text;
   if (!password) throw new Error("Ta kopia jest zaszyfrowana — wpisz hasło i wybierz plik ponownie");
+  // Moduł szyfrowania (z `vault`) ładuje się dopiero dla kopii zaszyfrowanej.
+  const { decryptBackupText } = await import("./encrypted");
   try { return await decryptBackupText(text, password); } catch (err) {
     throw new Error((err as { code?: string }).code === "decrypt-failed" ? "Złe hasło albo uszkodzony plik" : "Nieprawidłowy plik zaszyfrowanej kopii");
   }

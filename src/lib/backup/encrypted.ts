@@ -1,5 +1,7 @@
 import { deriveKek, decryptString, encryptString, fromB64u, KDF_ITERATIONS, MAX_KDF_ITERATIONS, passwordStrength, randomBytes, SALT_BYTES, toB64u, VaultError } from "@/lib/vault";
-import { MAX_IMPORT_FILE_SIZE } from "./parse";
+import { ENCRYPTED_BACKUP_FORMAT } from "./parse";
+
+export { ENCRYPTED_BACKUP_FORMAT, isEncryptedBackup, MAX_ENCRYPTED_FILE_SIZE } from "./parse";
 
 /**
  * Kopia pełna zaszyfrowana hasłem (Fala 2.6 planu dopracowania). Plik to JSON z polami jawnymi (format, wersja, sól,
@@ -8,11 +10,7 @@ import { MAX_IMPORT_FILE_SIZE } from "./parse";
  * ani notatki. Pole `format` stoi pierwsze, żeby `isEncryptedBackup` rozpoznawało plik po początku tekstu.
  */
 
-export const ENCRYPTED_BACKUP_FORMAT = "notki-backup-enc";
 const AAD = "notki:backup:v1";
-
-/** Szyfrogram w base64 jest o ⅓ większy od kopii, więc plik zaszyfrowany ma wyższy limit niż jawny. */
-export const MAX_ENCRYPTED_FILE_SIZE = Math.ceil((MAX_IMPORT_FILE_SIZE * 4) / 3) + 4096;
 
 interface EncryptedBackupFile {
   format: typeof ENCRYPTED_BACKUP_FORMAT;
@@ -22,11 +20,6 @@ interface EncryptedBackupFile {
   iter: number;
   data: string;
 }
-
-const HEAD = new RegExp(`^\\s*\\{\\s*"format"\\s*:\\s*"${ENCRYPTED_BACKUP_FORMAT}"`);
-
-/** Czy tekst pliku to zaszyfrowana kopia (po początku, bez parsowania całości). */
-export const isEncryptedBackup = (text: string): boolean => HEAD.test(text.slice(0, 200));
 
 /** Nazwa pliku zaszyfrowanej kopii: ta sama co jawnej, z dopiskiem. */
 export const encryptedBackupName = (plainName: string): string => plainName.replace(/\.json$/i, "") + "-szyfrowana.json";

@@ -15,10 +15,11 @@ export { canShareBackupFile } from "./canShare";
 export type SkipConfirm = (report: BackupAttachmentReport) => Promise<boolean>;
 
 /** `password` (Fala 2.6): kopia szyfrowana hasłem, tylko pobranie — bez zapisu do zapamiętanego pliku. */
-export async function exportNow(confirm: SkipConfirm, password?: string): Promise<void> {
+/** `true`, gdy kopia została zapisana (nie anulowana i bez błędu). */
+export async function exportNow(confirm: SkipConfirm, password?: string): Promise<boolean> {
   try {
     const res = await exportFullBackup(undefined, { confirm, password });
-    if (res.cancelled) return;
+    if (res.cancelled) return false;
     const { savedToFile, attachments, encrypted } = res;
     try { localStorage.setItem(LAST_AUTO_EXPORT_KEY, String(Date.now())); } catch { /* ignore */ }
     const skipped = describeSkippedAttachments(attachments);
@@ -26,15 +27,20 @@ export async function exportNow(confirm: SkipConfirm, password?: string): Promis
     else toast.success(savedToFile ? "Kopia zapisana 💾" : encrypted ? "Kopia zaszyfrowana i pobrana 🔒" : "Kopia pobrana 💾", skipped ? { description: skipped, duration: 12000 } : undefined);
   } catch {
     toast.error("Nie udało się zrobić kopii");
+    return false;
   }
+  return true;
 }
 
-export async function shareNow(confirm: SkipConfirm, password?: string): Promise<void> {
+/** `true`, gdy kopia została wysłana (nie anulowana, nie „unsupported” i bez błędu). */
+export async function shareNow(confirm: SkipConfirm, password?: string): Promise<boolean> {
   try {
     const res = await shareFullBackup(confirm, password);
     if (res === "unsupported") toast.error("Ta przeglądarka nie udostępnia plików — pobierz kopię");
     else if (res === "shared") toast.success("Wysłano kopię");
+    return res === "shared";
   } catch {
     toast.error("Nie udało się wysłać kopii");
+    return false;
   }
 }
