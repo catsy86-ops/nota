@@ -315,6 +315,8 @@ export function BackupSettings() {
   const pwStrength = passwordStrength(backupPassword);
   const sealWith = encryptBackup ? backupPassword : undefined;
   const sealBlocked = encryptBackup && !pwStrength.ok;
+  /** „Pobierz”/„Wyślij” z hasłem z pola; hasło znika ze stanu po zakończeniu (także po błędzie). */
+  const runSealed = (action: typeof exportNow) => void action(askSkip, sealWith).finally(() => setBackupPassword(""));
   const [skipPrompt, setSkipPrompt] = useState<{ text: string; resolve: (ok: boolean) => void } | null>(null);
   const askSkip: SkipConfirm = (report) => new Promise<boolean>((resolve) => {
     setSkipPrompt({ text: describeSkippedAttachments(report) ?? "", resolve: (ok) => { setSkipPrompt(null); resolve(ok); } });
@@ -394,11 +396,11 @@ export function BackupSettings() {
           {backupPassword && <p className="ui-hint" role="status">{pwStrength.label}</p>}
         </div>
       )}
-      <Button onClick={() => void exportNow(askSkip, sealWith).finally(() => setBackupPassword(""))} disabled={sealBlocked} className="w-full gap-2">
+      <Button onClick={() => runSealed(exportNow)} disabled={sealBlocked} className="w-full gap-2">
         <Download className="size-4" /> Pobierz pełną kopię teraz
       </Button>
       {canShareBackupFile() && (
-        <Button variant="outline" onClick={() => void shareNow(askSkip, sealWith).finally(() => setBackupPassword(""))} disabled={sealBlocked} className="w-full gap-2">
+        <Button variant="outline" onClick={() => runSealed(shareNow)} disabled={sealBlocked} className="w-full gap-2">
           <Share2 className="size-4" /> Wyślij kopię
         </Button>
       )}

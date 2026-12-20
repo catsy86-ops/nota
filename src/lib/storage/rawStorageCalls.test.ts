@@ -1,6 +1,7 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
+import { codeOf, sourceFiles } from "@/test/sourceScan";
 import { RAW_STORAGE_BASELINE } from "./rawStorageCalls.baseline";
 
 /**
@@ -12,23 +13,14 @@ import { RAW_STORAGE_BASELINE } from "./rawStorageCalls.baseline";
 const ROOT = join(__dirname, "..", "..", "..");
 const CALL = /\blocalStorage\s*\.\s*(?:getItem|setItem|removeItem)\b/g;
 
-function sourceFiles(dir: string): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
-    const path = join(dir, e.name);
-    if (e.isDirectory()) return e.name === "test" ? [] : sourceFiles(path);
-    return /\.tsx?$/.test(e.name) && !/\.test\.tsx?$/.test(e.name) ? [path] : [];
-  });
-}
-
-const codeOf = (text: string) =>
-  text.split("\n").filter((l) => !/^\s*(\*|\/\/|\/\*)/.test(l)).map((l) => l.replace(/\s\/\/.*$/, "")).join("\n");
-
 describe("bezpośrednie wywołania localStorage poza rejestrem (Fala 2.7)", () => {
   const counts = new Map<string, number>();
   for (const p of sourceFiles(join(ROOT, "src"))) {
     const rel = relative(ROOT, p).split("\\").join("/");
     if (rel === "src/lib/storage/keys.ts") continue;
-    const n = codeOf(readFileSync(p, "utf8")).match(CALL)?.length ?? 0;
+    const text = readFileSync(p, "utf8");
+    // Większość plików nie dotyka `localStorage` — pomijamy je przed kosztownym czyszczeniem komentarzy.
+    const n = text.includes("localStorage") ? (codeOf(text).match(CALL)?.length ?? 0) : 0;
     if (n > 0) counts.set(rel, n);
   }
 

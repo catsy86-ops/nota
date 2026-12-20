@@ -1,6 +1,7 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
+import { codeOf, sourceFiles } from "@/test/sourceScan";
 import { KEY_LITERAL_EXEMPT } from "./keyLiterals.exempt";
 
 /**
@@ -11,18 +12,6 @@ import { KEY_LITERAL_EXEMPT } from "./keyLiterals.exempt";
 const ROOT = join(__dirname, "..", "..", "..");
 const SRC = join(ROOT, "src");
 const LITERAL = /["'`]kaczy[.:]/;
-
-function sourceFiles(dir: string): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
-    const path = join(dir, e.name);
-    if (e.isDirectory()) return e.name === "test" ? [] : sourceFiles(path);
-    return /\.tsx?$/.test(e.name) && !/\.test\.tsx?$/.test(e.name) ? [path] : [];
-  });
-}
-
-/** Kod bez komentarzy — opis klucza w komentarzu nie jest użyciem. */
-const codeOf = (text: string) =>
-  text.split("\n").filter((l) => !/^\s*(\*|\/\/|\/\*)/.test(l)).map((l) => l.replace(/\s\/\/.*$/, "")).join("\n");
 
 describe("literały kluczy localStorage (D6.2)", () => {
   const withLiteral = sourceFiles(SRC)

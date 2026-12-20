@@ -54,16 +54,12 @@ export function parseRepeat(input: string, now: Date = new Date()): ParsedRepeat
   const fixed = FIXED[raw];
   if (fixed) return { rule: { ...fixed }, date: null };
 
-  const weeks = raw.match(/^co (\d+) tygod(?:nie|ni|nia)$/);
-  if (weeks) {
-    const n = Number(weeks[1]);
-    if (n === 2) return { rule: { kind: "biweekly" }, date: null };
-    return n >= 1 && n * 7 <= EVERY_MAX ? { rule: { kind: "every", every: n * 7 }, date: null } : null;
-  }
-  const days = raw.match(/^co (\d+) (?:dni|dzien)$/);
-  if (days) {
-    const n = Number(days[1]);
-    return n >= 1 && n <= EVERY_MAX ? { rule: n === 1 ? { kind: "daily" } : { kind: "every", every: n }, date: null } : null;
+  // „co 3 dni”, „co 2 tygodnie”: tygodnie to N × 7 dni, a znane rodzaje (codziennie, co 2 tygodnie) dostają własną nazwę.
+  const every = raw.match(/^co (\d+) (?:(dni|dzien)|tygod(?:nie|ni|nia))$/);
+  if (every) {
+    const n = Number(every[1]) * (every[2] ? 1 : 7);
+    if (n < 1 || n > EVERY_MAX) return null;
+    return { rule: n === 1 ? { kind: "daily" } : n === 14 ? { kind: "biweekly" } : { kind: "every", every: n }, date: null };
   }
 
   // „w każdy poniedziałek”, „w każdą środę”, „co pt”, „każdego wtorku” — jeden dzień tygodnia.

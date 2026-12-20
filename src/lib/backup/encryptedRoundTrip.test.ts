@@ -4,7 +4,10 @@ const PW = "koparka-na-budowie-2026";
 
 // Przechwytujemy `download`, żeby dostać bajty, które trafiłyby do pliku.
 const saved: { data: string; name: string }[] = [];
-vi.mock("@/lib/downloadBlob", () => ({ download: (data: string, name: string) => { saved.push({ data, name }); }, downloadBlob: vi.fn() }));
+vi.mock("@/lib/downloadBlob", () => ({
+  download: vi.fn(),
+  downloadBlob: (blob: Blob, name: string) => { void blob.text().then((data) => saved.push({ data, name })); },
+}));
 const writeToHandle = vi.fn(async (_data: string) => false);
 vi.mock("@/lib/backupFileHandle", () => ({ tryWriteBackupToFile: (d: string) => writeToHandle(d) }));
 
@@ -36,7 +39,7 @@ describe("kopia zaszyfrowana hasłem — eksport i wczytanie (Fala 2.6)", () => 
     const res = await exportFullBackup("kopia.json", { password: PW });
     expect(writeToHandle).not.toHaveBeenCalled();
     expect(res.filename).toBe("kopia-szyfrowana.json");
-    expect(saved).toHaveLength(1);
+    await vi.waitFor(() => expect(saved).toHaveLength(1));
     expect(saved[0].data).toContain("notki-backup-enc");
     expect(saved[0].data).not.toContain('"notes"');
 
@@ -47,6 +50,7 @@ describe("kopia zaszyfrowana hasłem — eksport i wczytanie (Fala 2.6)", () => 
 
   it("wczytanie bez hasła i ze złym hasłem odmawia czytelnym komunikatem", async () => {
     await exportFullBackup("kopia.json", { password: PW });
+    await vi.waitFor(() => expect(saved).toHaveLength(1));
     const text = saved[0].data;
     chooseFile(text);
     await expect(pickFullBackup()).rejects.toThrow("zaszyfrowana");

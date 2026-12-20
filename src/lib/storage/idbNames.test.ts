@@ -1,6 +1,7 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
+import { sourceFiles } from "@/test/sourceScan";
 import { IDB, IDB_RESET } from "./names";
 
 /** Nazwa bazy IndexedDB żyje tylko w `IDB` (`names.ts`) — reset i spis nie mogą jej przeoczyć. */
@@ -11,14 +12,6 @@ const SRC = join(ROOT, "src");
  * Literał albo inna stała (`const FOO_DB = "kaczy-foo"`) wywraca test.
  */
 const OPEN_OUTSIDE_REGISTRY = /(?:createStore|indexedDB\.open|deleteDatabase|IndexeddbPersistence|createYjsStore|createImageStore)\(\s*(?!IDB\.|dbName\b|name\b|`\$\{dbName\}|EMBED_DB\b|PUSH_KEYS_DB\b|INDEX_DB\b)/;
-
-function sourceFiles(dir: string): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
-    const path = join(dir, e.name);
-    if (e.isDirectory()) return e.name === "test" ? [] : sourceFiles(path);
-    return /\.tsx?$/.test(e.name) && !/\.test\.tsx?$/.test(e.name) ? [path] : [];
-  });
-}
 
 describe("nazwy baz IndexedDB", () => {
   it("kod otwiera i kasuje bazy tylko po nazwie z rejestru", () => {

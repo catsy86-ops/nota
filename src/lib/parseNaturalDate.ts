@@ -93,6 +93,8 @@ export function parseNaturalDate(input: string, now: Date = new Date()): Date | 
   const part = partOfDayHour(raw);
   // Godzina z liczby, a jeśli jej brak — pora dnia, a jeśli i jej brak — domyślna.
   const hourFor = (fallback: number) => ({ h: hours ?? part ?? fallback, m: minutes ?? 0 });
+  /** Data z godziną z tekstu, a bez niej — bez zmiany godziny. */
+  const atClock = (d: Date) => (hours !== null ? withTime(d, hours, minutes ?? 0) : d);
 
   if (explicit.date) {
     const { h, m } = hourFor(9);
@@ -103,7 +105,7 @@ export function parseNaturalDate(input: string, now: Date = new Date()): Date | 
   if (/^za\s+tydzien\b/.test(raw)) {
     const d = new Date(now);
     d.setDate(d.getDate() + 7);
-    return hours !== null ? withTime(d, hours, minutes ?? 0) : d;
+    return atClock(d);
   }
 
   // "w weekend" / "na weekend" — najbliższa sobota (jeśli dziś sobota, to dziś, o ile godzina nie minęła; w niedzielę — jutro w sobotę za tydzień).
@@ -129,7 +131,7 @@ export function parseNaturalDate(input: string, now: Date = new Date()): Date | 
   if (weeksMatch) {
     const d = new Date(now);
     d.setDate(d.getDate() + 7 * Number(weeksMatch[1]));
-    return hours !== null ? withTime(d, hours, minutes ?? 0) : d;
+    return atClock(d);
   }
 
   // "za miesiąc", "za 2 miesiące" — ten sam dzień miesiąca (krótszy miesiąc: jego ostatni dzień).
@@ -138,7 +140,7 @@ export function parseNaturalDate(input: string, now: Date = new Date()): Date | 
     const n = monthsMatch[1] ? Number(monthsMatch[1]) : 1;
     const target = new Date(now.getFullYear(), now.getMonth() + n, 1, now.getHours(), now.getMinutes());
     target.setDate(Math.min(now.getDate(), new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate()));
-    return hours !== null ? withTime(target, hours, minutes ?? 0) : target;
+    return atClock(target);
   }
 
   // "za godzinę" (bez liczby) — godzina od teraz.

@@ -19,11 +19,11 @@ export async function exportNow(confirm: SkipConfirm, password?: string): Promis
   try {
     const res = await exportFullBackup(undefined, { confirm, password });
     if (res.cancelled) return;
-    const { savedToFile, attachments } = res;
+    const { savedToFile, attachments, encrypted } = res;
     try { localStorage.setItem(LAST_AUTO_EXPORT_KEY, String(Date.now())); } catch { /* ignore */ }
     const skipped = describeSkippedAttachments(attachments);
     if (res.oversize) toast.warning(savedToFile ? "Kopia zapisana, ale jest za duża do wczytania" : "Kopia pobrana, ale jest za duża do wczytania", { description: BACKUP_OVERSIZE_NOTE, duration: 15000 });
-    else toast.success(savedToFile ? "Kopia zapisana 💾" : password !== undefined ? "Kopia zaszyfrowana i pobrana 🔒" : "Kopia pobrana 💾", skipped ? { description: skipped, duration: 12000 } : undefined);
+    else toast.success(savedToFile ? "Kopia zapisana 💾" : encrypted ? "Kopia zaszyfrowana i pobrana 🔒" : "Kopia pobrana 💾", skipped ? { description: skipped, duration: 12000 } : undefined);
   } catch {
     toast.error("Nie udało się zrobić kopii");
   }
