@@ -1,0 +1,33 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { TOUR_SEEN_KEY } from "@/lib/guides";
+import { SIGNALS } from "@/lib/storage/names";
+import { OnboardingTour } from "./OnboardingTour";
+
+const openSettingsTab = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/settingsDeepLink", () => ({ openSettingsTab }));
+
+const open = () => {
+  render(<OnboardingTour />);
+  act(() => { window.dispatchEvent(new Event(SIGNALS.tour)); });
+};
+
+describe("samouczek: przeniesienie danych do aplikacji Android (PW2)", () => {
+  beforeEach(() => { openSettingsTab.mockClear(); });
+  afterEach(() => { delete (window as { Capacitor?: unknown }).Capacitor; localStorage.removeItem(TOUR_SEEN_KEY); });
+
+  it("w przeglądarce pierwsza karta nie wspomina o przenoszeniu", () => {
+    open();
+    expect(screen.getByTestId("onboarding-tour")).toBeInTheDocument();
+    expect(screen.queryByTestId("tour-move-in")).toBeNull();
+  });
+
+  it.each([["Zeskanuj kod QR", "sync"], ["Wczytaj plik kopii", "backup"]])("w aplikacji „%s” zamyka samouczek i otwiera właściwe ustawienia", (name, tab) => {
+    (window as { Capacitor?: unknown }).Capacitor = { isNativePlatform: () => true };
+    open();
+    fireEvent.click(screen.getByRole("button", { name }));
+    expect(openSettingsTab).toHaveBeenCalledWith(tab);
+    expect(screen.queryByTestId("onboarding-tour")).toBeNull();
+    expect(localStorage.getItem(TOUR_SEEN_KEY)).toBe("1");
+  });
+});

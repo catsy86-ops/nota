@@ -39,6 +39,10 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- PW2: podgląd aparatu w skanerze kodu QR (dołączanie do synchronizacji) i kodów kreskowych. Bez tego wpisu WebView
+         odmawia getUserMedia. System pyta o zgodę przy pierwszym użyciu; aparat nie jest wymagany do instalacji. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
     <!-- Alarmy przypomnień (F1). Android 13+: prośba o zgodę na powiadomienia przy włączeniu w Ustawieniach. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Dokładne alarmy: od Androida 13 bez pytania (aplikacja przypomnień, dystrybucja poza sklepem — decyzja N-2);

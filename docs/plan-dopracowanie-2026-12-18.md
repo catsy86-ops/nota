@@ -152,19 +152,19 @@ Agent: `testing-engineer` pisze test regresji do każdej pozycji. `security-revi
 
 ### Skarbiec (wzorce: Bitwarden, Standard Notes)
 - ✅ (23.12) SK1 Usuwanie passkeyów w interfejsie (wszystkie naraz); PRF sprawdzony na wirtualnym kluczu Chromium, prawdziwy telefon w sesji D4. S–M.
-- SK2 Kreator naprawy uszkodzonego skarbca (pin → poprzedni nagłówek → kopia). M.
+- ✅ (23.12) SK2 Kreator naprawy uszkodzonego skarbca (pin → poprzedni nagłówek → kopia). M.
 - ⏸ SK3 Szyfrowanie plików w workerze — odłożone po pomiarze (23.12, Chromium): plik 20 MB blokuje ekran na 39 ms, a przy procesorze spowolnionym 4× i 6× na 169 i 308 ms, raz na plik. Wrócić, jeśli telefon w sesji D pokaże dłuższe przycięcie. M.
 - ✅ (23.12) SK4 „Prywatne” w pasku bocznym. S.
 
 ### Dane i synchronizacja (local-first, praktyki Yjs)
 - ✅ (23.12) DA1 Rozmiar dokumentu Yjs (`encodeStateAsUpdateV2`) w „Co zajmuje miejsce” i w diagnozie, z ostrzeżeniem przy połowie limitu. S.
 - ✅ (23.12) DA2 Kropka synchronizacji pokazuje „brak wymiany od N dni” (`syncIndicator.ts`). S.
-- DA3 Eksport ZIP `.md` z obrazami w `_zalaczniki/`, z logiką z F-1 (`exportZip.ts`). M.
+- ✅ (23.12) DA3 Eksport ZIP `.md` z obrazami w `_zalaczniki/`, z logiką z F-1 (`exportZip.ts`). M.
 
 ### Powłoka i telefon (PWA, Material)
 - ✅ (23.12) PW1 `scroll-padding-block` pod sticky nagłówkiem i dolnym paskiem (WCAG 2.4.11) z testem Tab. S.
-- PW2 APK: „Przenieś dane z przeglądarki” przy pierwszym starcie (kod QR lub plik). S.
-- PW3 APK: `version.json` przy wydaniu i baner nowej wersji. M, razem z D5.
+- ✅ (23.12) PW2 APK: „Przenieś dane z przeglądarki” przy pierwszym starcie (kod QR lub plik). S.
+- ⏸ PW3 (przy wydaniu 1.0, D5: najpierw miejsce pobierania pliku) APK: `version.json` przy wydaniu i baner nowej wersji. M, razem z D5.
 
 ---
 

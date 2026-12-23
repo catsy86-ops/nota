@@ -10,6 +10,7 @@ import { setSkin, useSkin, type Skin } from "@/lib/skins";
 import { SKIN_META } from "@/lib/skinGallery";
 import { moveRadio } from "@/components/settings/SettingsShared";
 import { haptic } from "@/lib/haptics";
+import { isNativeShell } from "@/lib/native/platform";
 
 const PHONE_QUERY = "(max-width: 767px)";
 
@@ -53,8 +54,20 @@ export function OnboardingTour() {
     });
   }
 
+  /** PW2: aplikacja Android ma osobną bazę (`https://localhost`), więc pierwszy start wygląda, jakby notatki zniknęły. */
+  const moveIn = id === "welcome" && isNativeShell() && (
+    <div className="space-y-1.5" role="group" aria-label="Przenieś dane z przeglądarki" data-testid="tour-move-in">
+      <p className="ui-hint">Masz już notatki w przeglądarce? Aplikacja ich nie widzi, przenieś je tutaj.</p>
+      <div className="flex justify-center gap-2">
+        <Button type="button" variant="outline" size="sm" className="coarse:h-11" onClick={() => { close(); openSettingsTab("sync"); }}>Zeskanuj kod QR</Button>
+        <Button type="button" variant="outline" size="sm" className="coarse:h-11" onClick={() => { close(); openSettingsTab("backup"); }}>Wczytaj plik kopii</Button>
+      </div>
+    </div>
+  );
+
   const chip = "pressable inline-flex items-center gap-1 rounded-full border px-3 py-1 text-sm coarse:min-h-11";
   const choose = id === "welcome" && (
+    <div className="space-y-4">
     <div className="flex flex-wrap justify-center gap-1.5" role="group" aria-label="Czego używasz">
       <span className={cn(chip, "border-primary bg-primary/10 font-medium")}>
         <Check className="size-3.5" aria-hidden />Notatki
@@ -68,6 +81,8 @@ export function OnboardingTour() {
           </button>
         );
       })}
+    </div>
+    {moveIn}
     </div>
   );
 

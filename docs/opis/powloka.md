@@ -20,6 +20,15 @@ Część opisu technicznego Notatnika (spis: [`opis.md`](../../opis.md)). Stan b
 - **Testy.** Brak nowych (zlecenia Z-13.1–Z-13.3 w `docs-zrobione/zlecenia-fable-2026-11-15.md`). Istniejące `src/lib/push/*.test.ts` i `securityHeaders.test.ts` przechodzą bez zmian; `npm run typecheck`, eslint i `npm run build` czyste.
 - **Commit.** Niezacommitowane (2026-11-16).
 
+## Telefon — przeniesienie danych do aplikacji Android (PW2, 2026-12-23)
+
+- **Co robi.** Pierwsza karta samouczka w aplikacji Android pyta, czy masz już notatki w przeglądarce, i daje dwa przyciski: „Zeskanuj kod QR” (Ustawienia → Synchronizacja) i „Wczytaj plik kopii” (Ustawienia → Kopia). W przeglądarce karta wygląda jak dotąd.
+- **Gdzie.** `src/components/OnboardingTour.tsx` (`moveIn`), `android/app/src/main/AndroidManifest.xml` (`CAMERA`).
+- **Jak działa.** Aplikacja ma inne pochodzenie niż PWA (`https://localhost`), więc osobną, pustą bazę. Zgoda na aparat w manifeście jest potrzebna, bo bez niej WebView odmawia `getUserMedia` i podgląd w skanerze (kod QR, kody kreskowe) się nie włącza; o zgodę pyta Capacitor przy pierwszym użyciu.
+- **Ograniczenia i pułapki.** Skoro manifest wymienia aparat, system zapyta o zgodę także przy zwykłym „Zrób zdjęcie”. Nagrania głosowe w aplikacji Android nie mają zgody na mikrofon (`RECORD_AUDIO`). Nie sprawdzone na telefonie; wymaga nowego APK.
+- **Testy.** `src/components/OnboardingTour.test.tsx`.
+- **Commit.** zob. `git log` (PW2), 2026-12-23.
+
 ## Telefon — próba APK na emulatorze (Fala 1, 2026-12-12)
 
 - **Co robi.** Nic nowego dla użytkownika: zamyka część listy z `docs/plan-apk-2026-12-04.md` §5/§5a bez telefonu i poprawia cztery błędy znalezione w tej próbie.
