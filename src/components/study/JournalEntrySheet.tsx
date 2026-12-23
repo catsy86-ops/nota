@@ -24,7 +24,7 @@ import { cn } from "@/lib/utils";
 import { haptic } from "@/lib/haptics";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useDictation } from "@/hooks/useDictation";
-import { addJournalEntry, columnOf, getStudy, removeJournalEntry, restoreJournalEntry, setSiteGeo, setSiteStages, updateJournalEntry, useSiteDirectory, type JournalKind, useStudyJournal, useStudySlice } from "@/lib/study/store";
+import { addJournalEntry, columnOf, getStudy, removeJournalEntry, restoreJournalEntry, revertJournalEntry, setSiteGeo, setSiteStages, updateJournalEntry, useSiteDirectory, type JournalKind, useStudyJournal, useStudySlice } from "@/lib/study/store";
 import { clearJournalDraft, EMPTY_DRAFT, getJournalDraft, patchJournalDraft, useJournalDraft } from "@/lib/study/draft";
 import { closeJournalSheet, openJournalEdit, getJournalEditBase, getJournalEditForm, markFreshEntry, patchJournalEditForm, takeVoiceRequest, useJournalEditForm, useJournalSheet } from "@/lib/study/entrySheet";
 import { KIND_LABEL, recentSiteTexts, yesterdaySiteText } from "@/lib/study/journalView";
@@ -245,7 +245,11 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
     }
     haptic("success");
     closeJournalSheet();
-    toast.success(editSavedMessage(demotes));
+    if (prev?.testSignature && !saved.testSignature) {
+      toastWithUndo("Zapisano zmiany. Podpis protokołu próby zdjęty", () => revertJournalEntry(prev), {
+        description: "Klient podpisał inne wartości — poproś o podpis jeszcze raz.", duration: 10_000,
+      });
+    } else toast.success(editSavedMessage(demotes));
   }
 
   function remove() {

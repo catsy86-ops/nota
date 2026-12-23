@@ -5,6 +5,7 @@ import { dayKeyOf, periodLabel } from "./report";
 import { siteStages, type SiteStage } from "./stages";
 import { entryOldestFirst, type JournalEntry } from "./journalEntry";
 import type { SiteSignature } from "./signature";
+import { fnv1a } from "@/lib/ai/passages";
 import { acceptanceChecklist } from "./stageTemplates";
 import { pointPhotoPairs, pointsProgress, pointType, POINT_STEPS, sidesLabel, STEP_LABEL, type PointShot, type Room, type WaterPoint } from "./points";
 import { dateDmy } from "@/lib/dateFormat";
@@ -98,18 +99,55 @@ export interface Handover {
   pointsDone: { done: number; total: number } | null;
   /** P2.4: podpis klienta z karty (klucz obrazu, imię, moment); `null` = puste pole na podpis. */
   signature: SiteSignature | null;
+  /** A3: protokół zmienił się po podpisie — mówi o tym wydruk, PDF i tekst. */
+  signatureStale: boolean;
   /** P3.4 Odbiór częściowy: nazwy pomieszczeń w zakresie; `null` = cała budowa. */
   scope: string[] | null;
   /** P3.3 Lista kontrolna przed odbiorem (etap „Odbiór”); `null` = budowa bez etapu odbioru. */
   checklist: { item: string; done: boolean }[] | null;
 }
 
+type SitePoints = { rooms: readonly Room[]; points: readonly WaterPoint[] };
+
+/**
+ * Odcisk treści protokołu całej budowy (A3 planu Pracy 2026-12-23): etapy, próby, spadki, uwagi, lista kontrolna, liczba
+ * zdjęć i punkty. Liczony z danych, nie z gotowych napisów — zmiana sformułowania w nowej wersji aplikacji nie może
+ * udawać zmiany po podpisie. Zdjęcia tylko liczbą, bo archiwizacja podmienia ich klucze na miniatury.
+ */
+export function handoverPrint(journal: readonly JournalEntry[], site: Pick<SiteCard, "id" | "stages">, sitePoints?: SitePoints): string {
+  const entries = journal.filter((e) => entrySiteId(e) === site.id).sort(entryOldestFirst);
+  return fnv1a(JSON.stringify([
+    site.stages?.map((s) => [s.name, s.done ?? 0]) ?? [],
+    entries.filter((e) => e.test).map((e) => [e.at, e.test!.medium, e.test!.bar, e.test!.minutes, e.test!.drop, e.test!.ok]),
+    entries.filter((e) => e.level !== undefined).map((e) => [e.at, e.level]),
+    entries.filter((e) => e.kind === "problem" && e.resolved === undefined).map((e) => [e.at, e.text.trim()]),
+    acceptanceChecklist(siteStages(site), entries)?.filter((c) => c.done).length ?? 0,
+    entries.reduce((n, e) => n + e.images.length, 0),
+    (sitePoints?.points ?? []).map((p) => [p.id, p.room, p.type, p.height ?? 0, ...POINT_STEPS.map((s) => p.steps[s] ?? 0)]),
+    (sitePoints?.rooms ?? []).map((r) => [r.id, r.name]),
+  ]));
+}
+
+/** Czy treść protokołu zmieniła się po podpisie. Podpis bez odcisku (starszy) — po datach: coś zapisano później. */
+export function signatureStale(journal: readonly JournalEntry[], site: Pick<SiteCard, "id" | "stages" | "signature">, sitePoints?: SitePoints): boolean {
+  const sig = site.signature;
+  if (!sig) return false;
+  if (sig.print) return sig.print !== handoverPrint(journal, site, sitePoints);
+  const later = (t: number | undefined) => t !== undefined && t > sig.at;
+  return (site.stages ?? []).some((s) => later(s.done))
+    || (sitePoints?.points ?? []).some((p) => POINT_STEPS.some((s) => later(p.steps[s])))
+    || journal.some((e) => entrySiteId(e) === site.id && (later(e.resolved)
+      || (later(e.added ?? e.at) && (!!e.test || e.level !== undefined || e.kind === "problem" || e.images.length > 0))));
+}
+
+export const STALE_SIGNATURE = "treść zmieniono po podpisie";
+
 export function buildHandover(
   journal: readonly JournalEntry[],
   site: Pick<SiteCard, "id" | "name" | "address" | "investor" | "stages" | "signature">,
   now: number = Date.now(),
   /** Pomieszczenia i punkty budowy (`pointsStore.ts`); brak = protokół bez sekcji punktów. */
-  sitePoints?: { rooms: readonly Room[]; points: readonly WaterPoint[] },
+  sitePoints?: SitePoints,
   /** P3.4 Odbiór częściowy: id pomieszczeń; pusty albo brak = cała budowa. */
   scopeRooms?: readonly string[],
 ): Handover {
@@ -164,6 +202,7 @@ export function buildHandover(
     morePhotos: Math.max(0, photos.length - HANDOVER_PHOTOS_MAX),
     ...handoverPoints(entries, scoped ?? sitePoints),
     signature: site.signature ? { ...site.signature } : null,
+    signatureStale: signatureStale(journal, site, sitePoints),
     scope: scoped ? scoped.rooms.map((r) => r.name) : null,
     checklist: acceptanceChecklist(stageList, entries),
   };
@@ -247,6 +286,6 @@ export function handoverText(h: Handover): string {
     lines.push("", `Dokumentacja zdjęciowa: ${h.photos.length + h.morePhotos} zdjęć${byStage.length ? ` (${byStage.join(", ")})` : ""}.`);
   }
   // Sam fakt podpisu — obraz podpisu nie wychodzi w tekście (dane osobowe, wiadomość idzie dalej).
-  if (h.signature) lines.push("", `Odbiór podpisał: ${signerLabel(h.signature)}, ${shortDate(h.signature.at)}`);
+  if (h.signature) lines.push("", `Odbiór podpisał: ${signerLabel(h.signature)}, ${shortDate(h.signature.at)}${h.signatureStale ? ` (${STALE_SIGNATURE})` : ""}`);
   return lines.join("\n");
 }

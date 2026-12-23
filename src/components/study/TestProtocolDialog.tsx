@@ -97,7 +97,7 @@ export function TestProtocolDialog({ entry, open, onOpenChange }: { entry: Journ
             <p className="ui-label" id={`sys-${entry.id}`}>Instalacja</p>
             <div className="flex flex-wrap gap-1.5" role="group" aria-labelledby={`sys-${entry.id}`}>
               {TEST_SYSTEMS.map((s) => (
-                <Button key={s} type="button" variant="chip" size="chip-md" aria-pressed={system === s} onClick={() => setSystem(s)} className={system === s ? "font-medium" : "text-muted-foreground"}>{TEST_SYSTEM_LABEL[s]}</Button>
+                <Button key={s} type="button" variant="chip" size="chip-md" aria-pressed={system === s} onClick={() => { setSystem(s); if (entry.testSystem && s !== entry.testSystem) setResign(true); }} className={system === s ? "font-medium" : "text-muted-foreground"}>{TEST_SYSTEM_LABEL[s]}</Button>
               ))}
             </div>
             {system === "gaz" && <p className="ui-hint" data-testid="test-protocol-gas">{GAS_NOTICE}</p>}
@@ -124,7 +124,12 @@ export function TestProtocolDialog({ entry, open, onOpenChange }: { entry: Journ
             {(p) => <Input {...p} value={signer} maxLength={SIGNER_MAX} onChange={(e) => setSigner(e.currentTarget.value)} placeholder="np. Anna Nowak" />}
           </Field>
           {resign ? (
-            <SignaturePad ref={pad} onChange={onPadChange} label="Pole podpisu — podpis palcem albo myszą nad linią" />
+            <>
+              {entry.testSignature && entry.testSystem && system !== entry.testSystem && (
+                <p className="text-xs text-warning-ink" role="status" data-testid="test-protocol-resign">Zmieniono instalację — poprzedni podpis nie obejmie tego protokołu. Poproś o podpis jeszcze raz.</p>
+              )}
+              <SignaturePad ref={pad} onChange={onPadChange} label="Pole podpisu — podpis palcem albo myszą nad linią" />
+            </>
           ) : (
             <p className="ui-hint flex flex-wrap items-center gap-2" data-testid="test-protocol-signed">
               Podpisano{entry.testSigned ? ` ${dateLocal(new Date(entry.testSigned))}` : ""}.

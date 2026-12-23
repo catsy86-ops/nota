@@ -52,7 +52,7 @@ import { useCardSection, useSiteCardWindows } from "./useSiteCardWindows";
 import { QuickLink } from "./QuickLink";
 import { DayHoursDialog } from "./DayHoursDialog";
 import { RecipientsForm } from "./RecipientsForm";
-import { buildHandover } from "@/lib/study/handover";
+import { buildHandover, signatureStale } from "@/lib/study/handover";
 import { canViewTransition, withViewTransition } from "@/lib/viewTransition";
 import { mapsHref, prettyPhone, smsHref, telHref } from "@/lib/study/contact";
 import { useWakeLock } from "@/hooks/useWakeLock";
@@ -193,6 +193,7 @@ export function SiteCardDialog({
   const tally = useMemo(() => (site ? siteTally(site, journal) : null), [site, journal]);
   const sitePoints = useSitePoints(site?.id ?? "");
   const sitePointsProgress = useMemo(() => pointsProgress(sitePoints.points), [sitePoints]);
+  const signStale = useMemo(() => !!site?.signature && signatureStale(journal, site, sitePoints), [site, journal, sitePoints]);
   // P5.1: okładka karty — pierwszy plan albo najnowsze zdjęcie budowy; bez zdjęcia nagłówek jak dawniej.
   const cover = useMemo(() => (site ? siteCoverRef(journal, site) : null), [site, journal]);
   // Godziny budowy (1.4): łącznie i w bieżącym miesiącu, do dziś — Grafik ma zmiany zaplanowane naprzód.
@@ -465,10 +466,10 @@ export function SiteCardDialog({
                   variant="outline"
                   onClick={() => win.show("sign")}
                   title={site.signature ? "Podpis klienta jest na protokole — obejrzyj, złóż od nowa albo usuń" : "Klient podpisuje palcem na telefonie; podpis trafia na wydruk i PDF protokołu"}
-                  className="coarse:h-11"
+                  className={cn("coarse:h-11", signStale && "col-span-2")}
                   data-testid="site-signature-open"
                 >
-                  <PenLine className="mr-1.5 size-4" aria-hidden />{site.signature ? "Podpisany" : "Podpis klienta"}
+                  <PenLine className="mr-1.5 size-4" aria-hidden />{signStale ? "Podpis: zmieniono po podpisie" : site.signature ? "Podpisany" : "Podpis klienta"}
                 </Button>
                 <Button
                   variant="outline"
@@ -534,7 +535,7 @@ export function SiteCardDialog({
       {site && (
         <DayHoursDialog day={win.open.hours ? localDayKey() : null} siteId={site.id} onOpenChange={win.toggler("hours")} />
       )}
-      {site && <SiteSignatureDialog site={site} open={win.open.sign} onOpenChange={win.toggler("sign")} />}
+      {site && <SiteSignatureDialog site={site} stale={signStale} open={win.open.sign} onOpenChange={win.toggler("sign")} />}
       {site && <SitePackageExportDialog site={site} open={win.open.send} onOpenChange={win.toggler("send")} />}
       {win.handover && (
         <PrintRoot testId="handover-print" onDone={win.endHandover}>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { yjsStore } from "@/lib/yjsStore";
-import { addJournalEntry, setTestProtocol, updateJournalEntry } from "./journalActions";
+import { addJournalEntry, revertJournalEntry, setTestProtocol, updateJournalEntry } from "./journalActions";
 import { cleanTestMarks } from "./journalEntry";
 import { journalRefsIn } from "./journalRefs";
 import { getStudy } from "./studyProjection";
@@ -33,6 +33,24 @@ describe("protokół próby we wpisie (P3.1, P3.2)", () => {
     expect(cleared.testSignature).toBeUndefined();
     expect(cleared.testSigned).toBeUndefined();
     expect(cleared.testPhoto).toBeUndefined();
+  });
+
+  it("A2: zmiana wyniku, daty albo instalacji zdejmuje podpis; „Cofnij” go przywraca", () => {
+    const e = addJournalEntry({ kind: "ok", topic: null, text: "Próba", site: "Protokół C", test }, T0)!;
+    const signed = setTestProtocol(e.id, { system: "woda", photo: null, signer: "Anna", signature: SIG }, T0 + 1000)!;
+    const edit = (over: object) => updateJournalEntry(e.id, { kind: "ok", topic: null, text: "Próba", site: signed.site, at: signed.at, resolved: null, test, base: signed, ...over }, T0 + 2000)!;
+    // Ta sama próba z inną kolejnością pól to nie zmiana.
+    expect(edit({ test: { ok: true, drop: 0, minutes: 30, bar: 9, medium: "water" } }).testSignature).toBe(SIG);
+    const changed = edit({ test: { ...test, drop: 1, ok: false } });
+    expect(changed).not.toHaveProperty("testSignature");
+    expect(changed).not.toHaveProperty("testSigner");
+    expect(changed).not.toHaveProperty("testSigned");
+    expect(changed.testSystem).toBe("woda");
+    revertJournalEntry(signed);
+    expect(getStudy().journal.find((x) => x.id === e.id)).toMatchObject({ testSignature: SIG, testSigned: T0 + 1000, test });
+    expect(edit({ at: T0 - 5000 })).not.toHaveProperty("testSignature");
+    revertJournalEntry(signed);
+    expect(setTestProtocol(e.id, { system: "co", photo: null, signer: "Anna" }, T0 + 3000)!.testSignature).toBeUndefined();
   });
 
   it("wpis bez próby — nic", () => {

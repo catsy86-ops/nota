@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { InvoiceRecord } from "@/lib/ksef/yInvoices";
 import type { BillingStatement } from "./billing";
-import type { Job } from "./jobs";
+import { unpaidTotal, type Job } from "./jobs";
 import { receivables, REMIND_AFTER_DAYS } from "./receivables";
 
 const DAY = 86_400_000;
@@ -70,6 +70,14 @@ describe("receivables (R3.1, R3.4)", () => {
       jobs: new Map([["k1", job({ status: "done", doc: { depositPaid: 250 } as Job["doc"] })]]),
     });
     expect(deposit.rows[0]).toMatchObject({ total: 1000, paid: 250, due: 750, paidPct: 25 });
+  });
+
+  it("zlecenie „zapłacone” z niepełną wpłatą: wiersz z resztą, ta sama kwota co „Niezapłacone”", () => {
+    const j = job({ status: "paid", statusAt: NOW - 2 * DAY, paidAmount: 700, doc: { depositPaid: 100 } as Job["doc"] });
+    const r = receivables({ now: NOW, statements: new Map(), jobs: new Map([["k1", j]]), invoices: [invoice("k1", 1000, NOW - 4 * DAY)] });
+    expect(r.rows).toHaveLength(1);
+    expect(r.rows[0]).toMatchObject({ kind: "job", total: 1000, paid: 800, due: 200, days: 2, invoiceNumber: "FV/1/k1" });
+    expect(r.due).toBe(unpaidTotal([j]));
   });
 
   it("faktura przed „zrobione” albo bez zlecenia — wiersz faktury", () => {

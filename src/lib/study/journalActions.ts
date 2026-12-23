@@ -1,4 +1,4 @@
-import { mergeEdit } from "./editMerge";
+import { mergeEdit, stable } from "./editMerge";
 import { versionBeforeEdit } from "./entryVersions";
 import { entrySiteId } from "./siteKey";
 import type { Fitting } from "./fittings";
@@ -132,6 +132,20 @@ interface JournalEdit extends NewJournalEntry {
   base?: JournalEntry;
 }
 
+/**
+ * A2 planu Pracy 2026-12-23: podpis pod protokołem próby dotyczy wartości, które klient widział. Zmiana próby albo daty
+ * wpisu zdejmuje podpis, osobę i moment podpisu; sam tekst i zdjęcia ich nie ruszają.
+ */
+function dropStaleTestSign(next: JournalEntry, prev: JournalEntry | undefined): JournalEntry {
+  if (!prev || (!prev.testSignature && !prev.testSigner)) return next;
+  if (stable(next.test) === stable(prev.test) && next.at === prev.at) return next;
+  const { testSigner: _n, testSigned: _t, testSignature: _g, ...rest } = next;
+  return rest;
+}
+
+/** Przywraca wpis sprzed poprawki („Cofnij” po zapisie, który zdjął podpis próby). */
+export const revertJournalEntry = (before: JournalEntry) => yStudy.updateEntry(before);
+
 /** Zapisuje zmiany wpisu z arkusza; `null` = pusty wpis (nic się nie zmienia). */
 export function updateJournalEntry(id: string, input: JournalEdit, now: number = Date.now()): JournalEntry | null {
   const fields = entryFields(input, now);
@@ -162,7 +176,7 @@ export function updateJournalEntry(id: string, input: JournalEdit, now: number =
     ...(fields.kind === "problem" && input.resolved !== null ? { resolved: input.resolved } : {}),
     ...Object.fromEntries(Object.entries(kept).filter(([, v]) => v !== undefined)),
   };
-  const merged = mergeEdit(input.base, entry, prev);
+  const merged = dropStaleTestSign(mergeEdit(input.base, entry, prev), prev);
   // P2.3: poprawka wpisu starszego niż 24 h zostawia poprzednią wersję (tym samym zapisem co poprawka).
   yStudy.updateEntry(merged, card, versionBeforeEdit(prev, merged, now));
   return merged;
@@ -193,7 +207,9 @@ export function setTestProtocol(
   const prev = getStudy().journal.find((e) => e.id === id);
   if (!prev?.test) return null;
   const { testSystem: _s, testPhoto: _p, testSigner: _n, testSigned: _t, testSignature: _g, ...rest } = prev;
-  const signature = p.signature === undefined ? prev.testSignature : p.signature ?? undefined;
+  // Inna instalacja to inny dokument: stary podpis pod nim nie zostaje.
+  const kept = prev.testSystem === undefined || prev.testSystem === p.system ? prev.testSignature : undefined;
+  const signature = p.signature === undefined ? kept : p.signature ?? undefined;
   const signer = p.signer.trim() || undefined;
   const changedSign = signature !== prev.testSignature || signer !== prev.testSigner;
   const next: JournalEntry = {

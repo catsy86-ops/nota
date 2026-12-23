@@ -15,6 +15,8 @@ export interface SiteSignature {
   name: string;
   /** Moment podpisu (ms). */
   at: number;
+  /** Odcisk treści protokołu w chwili podpisu (`handoverPrint`); brak = podpis sprzed 2026-12-23. */
+  print?: string;
 }
 
 export const SIGNATURE_NAME_MAX = 80;
@@ -28,5 +30,6 @@ export function cleanSignature(raw: unknown): SiteSignature | undefined {
   const name = typeof s.name === "string"
     ? safeLine(s.name).slice(0, SIGNATURE_NAME_MAX)
     : "";
-  return { image: s.image, name, at: s.at };
+  const print = typeof s.print === "string" && /^[0-9a-f]{8}$/.test(s.print) ? s.print : undefined;
+  return { image: s.image, name, at: s.at, ...(print ? { print } : {}) };
 }

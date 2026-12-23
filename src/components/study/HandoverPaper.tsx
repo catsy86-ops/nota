@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { MapPin } from "lucide-react";
 import { NoteImage } from "@/components/NoteImage";
-import { signerLabel, type Handover } from "@/lib/study/handover";
+import { signerLabel, STALE_SIGNATURE, type Handover } from "@/lib/study/handover";
 import { handoverThumbBlob } from "@/lib/study/handoverThumb";
 import { dateDmy } from "@/lib/dateFormat";
 
@@ -176,7 +176,7 @@ export function HandoverPaper({ handover: h }: { handover: Handover }) {
               className="mx-auto -mb-1 h-16 w-auto max-w-full object-contain" placeholderClassName="h-16" />
           )}
           <div className="border-t border-foreground/70 pt-1">
-            {h.signature ? `Inwestor — ${signerLabel(h.signature)}, ${shortDate(h.signature.at)}` : "Inwestor — data i podpis"}
+            {h.signature ? `Inwestor — ${signerLabel(h.signature)}, ${shortDate(h.signature.at)}${h.signatureStale ? ` (${STALE_SIGNATURE})` : ""}` : "Inwestor — data i podpis"}
           </div>
         </div>
       </section>

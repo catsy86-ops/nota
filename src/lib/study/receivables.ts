@@ -1,7 +1,7 @@
 import { computeInvoice } from "@/lib/ksef/invoice";
 import type { InvoiceRecord } from "@/lib/ksef/yInvoices";
 import { round2, type BillingStatement } from "./billing";
-import { quoteSummary, type Job } from "./jobs";
+import { paidShortfall, quoteSummary, type Job } from "./jobs";
 import { daysWaiting } from "./paymentReminder";
 
 /**
@@ -12,7 +12,7 @@ import { daysWaiting } from "./paymentReminder";
  * punkty, ryczałt minus wpłaty) i własne zlecenie dla klienta (`jobs.ts`: wycena minus zaliczka).
  * Faktura nie ma własnego pola „zapłacona” — rozlicza ją status zlecenia tej samej budowy.
  * Żeby nie policzyć tej samej kwoty dwa razy, strona zlecenia daje najwyżej jeden wiersz na budowę:
- *   zlecenie „zapłacone” → nic;
+ *   zlecenie „zapłacone” → nic, a przy niepełnej wpłacie wiersz z brakującą resztą (jak `unpaidTotal`);
  *   zlecenie „zrobione” → wiersz zlecenia (z numerem i terminem faktury, jeśli jest);
  *   faktura wystawiona przed „zrobione” albo bez zlecenia → wiersz faktury.
  */
@@ -109,8 +109,12 @@ export function receivables(input: ReceivablesInput): Receivables {
 
   for (const siteId of new Set([...jobs.keys(), ...bySite.keys()])) {
     const job = jobs.get(siteId);
-    if (job?.status === "paid") continue;
     const inv = invoiceState(bySite.get(siteId) ?? []);
+    if (job?.status === "paid") {
+      const missing = paidShortfall(job);
+      if (missing > 0) { const { payable } = quoteSummary(job); rows.push(row("job", siteId, payable, payable - missing, job.statusAt, now, inv ?? undefined)); }
+      continue;
+    }
     if (job?.status === "done") {
       const q = quoteSummary(job);
       if (q.due > 0) rows.push(row("job", siteId, q.payable, q.paid, job.statusAt, now, inv ?? undefined));

@@ -4,7 +4,9 @@ Analiza na `c1efa39d`: kod Budowy, karty budowy, usterek, braków, rozliczeń, w
 
 Rozmiar: S/M/L. [D] — decyzja właściciela.
 
-## 1. Błędy (odtworzone testem)
+## 1. Błędy (odtworzone testem) — ✅ A1, A2, A3 zrobione 2026-12-23
+
+Decyzja właściciela do A3: stary podpis zostaje, z ostrzeżeniem i „Podpisz ponownie”.
 
 | Nr | Co się dzieje | Poprawka | Gdzie | Rozmiar |
 |---|---|---|---|---|

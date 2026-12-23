@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { cleanSignature, SIGNATURE_NAME_MAX } from "./signature";
 import { cleanSite, siteKey } from "./sites";
-import { buildHandover, handoverText } from "./handover";
+import { buildHandover, handoverPrint, handoverText, signatureStale } from "./handover";
+import type { JournalEntry } from "./journalEntry";
 
 const IMG = "a".repeat(64);
 const sig = { image: IMG, name: "Jan Kowalski", at: new Date(2026, 10, 1, 15).getTime() };
@@ -41,5 +42,42 @@ describe("podpis klienta — imię bez znaków sterujących", () => {
   it("usuwa przełączniki kierunku tekstu i znaki sterujące", () => {
     expect(cleanSignature({ ...sig, name: "Jan\u202E ikswoloK\u0007" })?.name).toBe("Jan ikswoloK");
     expect(cleanSignature({ ...sig, name: "Anna\u2066 Nowak\u2069" })?.name).toBe("Anna Nowak");
+  });
+});
+
+describe("A3: protokół zmieniony po podpisie", () => {
+  const AT = new Date(2026, 10, 1, 15).getTime();
+  const card = { id: siteKey("Lipowa 5"), name: "Lipowa 5", address: "", investor: "Jan", stages: [{ id: "a", name: "Rozprowadzenie", done: AT - 5000 }, { id: "b", name: "Montaż" }] };
+  const entry = (over: object) => ({ id: "e", at: AT - 9000, added: AT - 9000, kind: "ok", topic: null, text: "Próba", site: "Lipowa 5", siteId: card.id, checked: [], images: [], ...over }) as JournalEntry;
+  const test = { medium: "water" as const, bar: 9, minutes: 30, drop: 0, ok: true };
+  const points = { rooms: [{ id: "r", name: "Łazienka", order: 0 }], points: [{ id: "p", room: "r", type: "umywalka", sides: [], steps: { podejscie: AT - 100 }, order: 0 }] } as never;
+  const journal = [entry({ test })];
+  const signed = { ...card, signature: { ...sig, at: AT, print: handoverPrint(journal, card, points) } };
+
+  it("odcisk jest stały między wersjami aplikacji (zmiana tej liczby fałszywie unieważni stare podpisy)", () => {
+    expect(handoverPrint(journal, { ...card, stages: [{ id: "a", name: "Etap", done: 5 }] }, undefined)).toMatch(/^[0-9a-f]{8}$/);
+    expect(handoverPrint([], { id: "s", stages: [{ id: "a", name: "Etap", done: 5 }] })).toBe("b3f13f72");
+  });
+
+  it("bez zmian — ważny; zmiana próby, uwaga, etap, punkt i zdjęcie — nieważny", () => {
+    expect(signatureStale(journal, signed, points)).toBe(false);
+    expect(signatureStale([entry({ test: { ...test, ok: false } })], signed, points)).toBe(true);
+    expect(signatureStale([...journal, entry({ id: "f", kind: "problem", text: "Przeciek" })], signed, points)).toBe(true);
+    expect(signatureStale([entry({ test, images: [IMG] })], signed, points)).toBe(true);
+    expect(signatureStale(journal, { ...signed, stages: [card.stages[0], { ...card.stages[1], done: AT + 1 }] }, points)).toBe(true);
+    expect(signatureStale(journal, signed, undefined)).toBe(true);
+    // Zwykła notatka nie jest na protokole; wpis innej budowy też nie.
+    expect(signatureStale([...journal, entry({ id: "n", kind: "note", text: "Kawa" }), entry({ id: "i", kind: "problem", siteId: "inna", site: "Inna" })], signed, points)).toBe(false);
+  });
+
+  it("starszy podpis bez odcisku — po datach; protokół i tekst o tym mówią, podpis zostaje", () => {
+    const old = { ...card, signature: { ...sig, at: AT } };
+    expect(signatureStale(journal, old, points)).toBe(false);
+    const later = [...journal, entry({ id: "f", at: AT + 9, added: AT + 9, kind: "problem", text: "Przeciek" })];
+    const h = buildHandover(later, old, AT + 99, points);
+    expect(h).toMatchObject({ signatureStale: true, signature: { name: "Jan Kowalski" } });
+    expect(handoverText(h)).toContain("(treść zmieniono po podpisie)");
+    expect(cleanSignature({ ...sig, print: "zły" })).toEqual(sig);
+    expect(cleanSignature({ ...sig, print: "0a1b2c3d" })?.print).toBe("0a1b2c3d");
   });
 });

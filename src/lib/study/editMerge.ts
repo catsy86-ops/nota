@@ -1,7 +1,7 @@
 import type { JournalEntry } from "./journalEntry";
 
 /** JSON z posortowanymi kluczami — porównanie wartości niezależne od kolejności pól obiektu. */
-function stable(v: unknown): string {
+export function stable(v: unknown): string {
   return JSON.stringify(v, (_k, x) => (x && typeof x === "object" && !Array.isArray(x)
     ? Object.fromEntries(Object.entries(x as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b)))
     : x));

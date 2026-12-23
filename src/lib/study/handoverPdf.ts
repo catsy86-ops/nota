@@ -1,4 +1,4 @@
-import { handoverPointLine, signerLabel, type Handover } from "./handover";
+import { handoverPointLine, signerLabel, STALE_SIGNATURE, type Handover } from "./handover";
 import { PdfWriter, pdfFileName, photoPages, sharePdf, signatureDataUrl, type PdfPhoto } from "./pdfWriter";
 import { PDF_TYPE } from "@/lib/pdfType";
 import { dateDmy } from "@/lib/dateFormat";
@@ -90,7 +90,7 @@ export async function buildHandoverPdf(h: Handover, opts: HandoverPdfOptions): P
   }
 
   const signed = h.signature
-    ? { dataUrl: opts.signatureDataUrl, caption: `${signerLabel(h.signature)}, ${shortDate(h.signature.at)}${opts.signatureDataUrl ? "" : " (obraz podpisu niedostępny)"}` }
+    ? { dataUrl: opts.signatureDataUrl, caption: `${signerLabel(h.signature)}, ${shortDate(h.signature.at)}${opts.signatureDataUrl ? "" : " (obraz podpisu niedostępny)"}${h.signatureStale ? ` — ${STALE_SIGNATURE}` : ""}` }
     : undefined;
   w.signatures(["Wykonawca", "Inwestor"], signed);
   return w.finish(opts.footer);

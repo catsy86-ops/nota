@@ -13,6 +13,9 @@ import type { SiteInfo } from "@/lib/study/store";
 import { toastWithUndo } from "@/lib/undoToast";
 import { SignaturePad, type SignaturePadHandle } from "./SignaturePad";
 import { failToast } from "@/lib/study/failToast";
+import { handoverPrint } from "@/lib/study/handover";
+import { getSitePoints } from "@/lib/study/pointsStore";
+import { getStudy } from "@/lib/study/studyProjection";
 
 const longDate = (at: number) => dateLong(new Date(at));
 
@@ -21,7 +24,7 @@ const longDate = (at: number) => dateLong(new Date(at));
  * idzie do `imageStore`, karta budowy dostaje klucz, imię i moment (`setSiteSignature`). Gotowy podpis
  * można obejrzeć, złożyć od nowa albo usunąć (z „Cofnij” — bajty zostają do sprzątania, najpóźniej 7 dni od zapisu).
  */
-export function SiteSignatureDialog({ site, open, onOpenChange }: { site: SiteInfo; open: boolean; onOpenChange: (open: boolean) => void }) {
+export function SiteSignatureDialog({ site, stale, open, onOpenChange }: { site: SiteInfo; /** A3: protokół zmienił się po podpisie. */ stale: boolean; open: boolean; onOpenChange: (open: boolean) => void }) {
   const current = site.signature;
   const [redo, setRedo] = useState(false);
   const [name, setName] = useState("");
@@ -50,7 +53,7 @@ export function SiteSignatureDialog({ site, open, onOpenChange }: { site: SiteIn
     setSaving(true);
     try {
       const image = await imageStore.putBlob(blob);
-      setSiteSignature(site.id, { image, name: name.trim(), at: Date.now() });
+      setSiteSignature(site.id, { image, name: name.trim(), at: Date.now(), print: handoverPrint(getStudy().journal, site, getSitePoints(site.id)) });
       toast.success("Zapisano podpis — jest na protokole");
       onOpenChange(false);
     } catch (err) {
@@ -112,6 +115,11 @@ export function SiteSignatureDialog({ site, open, onOpenChange }: { site: SiteIn
           </form>
         ) : (
           <div className="space-y-3 px-5 py-4">
+            {stale && (
+              <p className="rounded-field bg-warning/10 px-3 py-2 text-sm text-foreground" role="status" data-testid="site-signature-stale">
+                <span className="font-medium">Zmieniono po podpisie.</span> Protokół wygląda dziś inaczej niż wtedy, gdy klient go podpisał, i mówi o tym na wydruku. Stary podpis zostaje, dopóki nie zapiszesz nowego.
+              </p>
+            )}
             <figure className="rounded-card border border-border/70 bg-white px-4 pb-2 pt-3" data-testid="site-signature-current">
               <NoteImage imageRef={current.image} loading="eager" alt={`Podpis: ${current.name || "inwestor"}`}
                 className="mx-auto h-24 w-auto max-w-full object-contain" placeholderClassName="h-24" />
@@ -121,7 +129,7 @@ export function SiteSignatureDialog({ site, open, onOpenChange }: { site: SiteIn
             </figure>
             <ResponsiveDialogFooter className="grid grid-cols-2 gap-2 sm:grid sm:space-x-0">
               <Button type="button" variant="outline" onClick={() => remove(current)} className="pressable coarse:h-11">Usuń podpis</Button>
-              <Button type="button" onClick={() => setRedo(true)} className="pressable coarse:h-11">Podpisz od nowa</Button>
+              <Button type="button" onClick={() => setRedo(true)} className="pressable coarse:h-11">Podpisz ponownie</Button>
             </ResponsiveDialogFooter>
           </div>
         )}
