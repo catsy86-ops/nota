@@ -35,7 +35,7 @@ interface FilterArgs {
   propDefs?: PropDef[];
 }
 
-function filterNotes(list: Note[], source: Note[], { view, activeLabel, activeFolder, folders, search, propDefs }: Pick<FilterArgs, "view" | "activeLabel" | "activeFolder" | "folders" | "search" | "propDefs">) {
+function filterNotes(list: Note[], source: Note[], { view, activeLabel, activeFolder, folders, search, propDefs, linkNotes }: Pick<FilterArgs, "view" | "activeLabel" | "activeFolder" | "folders" | "search" | "propDefs"> & { linkNotes: Note[] }) {
   let filtered = list;
   if (activeLabel && view === "label") {
     filtered = filtered.filter((n) => noteMatchesLabel(n.labels, activeLabel));
@@ -60,7 +60,7 @@ function filterNotes(list: Note[], source: Note[], { view, activeLabel, activeFo
     filtered = filtered.filter((n) => n.folderId && folderIds.has(n.folderId));
   }
   if (search) {
-    filtered = searchNotes(filtered, search, { folders, propDefs, meaning: true }, source);
+    filtered = searchNotes(filtered, search, { folders, propDefs, linkNotes, meaning: true }, source);
   }
   return filtered;
 }
@@ -126,11 +126,13 @@ export function useFilteredNotes({ notes, archivedNotes, trashedNotes, folders, 
     // z siatki notatek — nie ma po co filtrować ani przeszukiwać indeksu.
     if (isAppView(view) || view === "widget") return { displayNotes: [], pinned: [], others: [], elsewhere: NO_ELSEWHERE };
 
+    // Linki prowadzą też do archiwum (jak `useWikiLinkIndex`), niezależnie od oglądanego widoku.
+    const linkNotes = search ? [...notes, ...archivedNotes] : notes;
     const baseNotes = view === "archive"
-      ? filterNotes(archivedNotes, archivedNotes, { view, activeLabel, activeFolder, folders, search, propDefs })
+      ? filterNotes(archivedNotes, archivedNotes, { view, activeLabel, activeFolder, folders, search, propDefs, linkNotes })
       : view === "trash"
-        ? filterNotes(trashedNotes, trashedNotes, { view, activeLabel, activeFolder, folders, search, propDefs })
-        : filterNotes(notes, notes, { view, activeLabel, activeFolder, folders, search, propDefs });
+        ? filterNotes(trashedNotes, trashedNotes, { view, activeLabel, activeFolder, folders, search, propDefs, linkNotes })
+        : filterNotes(notes, notes, { view, activeLabel, activeFolder, folders, search, propDefs, linkNotes });
 
     const filteredByPrefs = view === "trash" ? baseNotes : baseNotes.filter((n) => {
       if (prefs.filterColor !== "all" && n.color !== prefs.filterColor) return false;
@@ -157,9 +159,9 @@ export function useFilteredNotes({ notes, archivedNotes, trashedNotes, folders, 
     // Liczymy tylko przy pustym wyniku — tylko wtedy EmptyState pokazuje przejścia, a trzy
     // dodatkowe wyszukiwania przy każdej edycji notatki były kosztem bez odbiorcy.
     const elsewhere: Elsewhere = !search || displayNotes.length > 0 ? NO_ELSEWHERE : {
-      notes: view === "notes" ? 0 : searchNotes(notes, search, { folders, meaning: true }).length,
-      archive: view === "archive" ? 0 : searchNotes(archivedNotes, search, { folders, meaning: true }).length,
-      trash: view === "trash" ? 0 : searchNotes(trashedNotes, search, { folders, meaning: true }).length,
+      notes: view === "notes" ? 0 : searchNotes(notes, search, { folders, linkNotes, meaning: true }).length,
+      archive: view === "archive" ? 0 : searchNotes(archivedNotes, search, { folders, linkNotes, meaning: true }).length,
+      trash: view === "trash" ? 0 : searchNotes(trashedNotes, search, { folders, linkNotes, meaning: true }).length,
     };
 
     return { displayNotes, pinned, others, elsewhere };

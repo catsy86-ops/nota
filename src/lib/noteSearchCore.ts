@@ -18,13 +18,17 @@ export interface IndexDoc {
   aliases: string;
   labels: string;
   checklist: string;
+  /** Nazwy załączonych plików (N3). */
+  files: string;
+  /** Wartości własnych pól (N3), bez zaznaczonych pól „Tak/nie”. */
+  props: string;
   content: string;
 }
 
-const FIELDS: (keyof Omit<IndexDoc, "id">)[] = ["title", "aliases", "labels", "checklist", "content"];
+const FIELDS: (keyof Omit<IndexDoc, "id">)[] = ["title", "aliases", "labels", "checklist", "files", "props", "content"];
 
 /** Waga pól przy trafności (BM25 per pole, sumowane). */
-const BOOST: Record<(typeof FIELDS)[number], number> = { title: 4, aliases: 3, labels: 2, checklist: 1.5, content: 1 };
+const BOOST: Record<(typeof FIELDS)[number], number> = { title: 4, aliases: 3, labels: 2, checklist: 1.5, files: 1.5, props: 1.5, content: 1 };
 
 /**
  * Podział na słowa po zdjęciu ogonków: „Żółta, kartka” → `zolta`, `kartka`. Ten sam podział
@@ -34,7 +38,15 @@ function tokenize(text: string): string[] {
   return fold(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 }
 
-type DocSource = Pick<Note, "id" | "title" | "content" | "labels" | "aliases" | "checklist">;
+type DocSource = Pick<Note, "id" | "title" | "content" | "labels" | "aliases" | "checklist" | "attachments" | "props">;
+
+/**
+ * Wartości pól jako tekst. Bez definicji pól nie odróżnimy zaznaczonego „Tak/nie” (zapisane jako liczba `1`) od liczby 1,
+ * więc samej jedynki nie indeksujemy — inaczej „1” trafiałoby w każdą odhaczoną notatkę.
+ */
+export function propsText(props: Note["props"]): string {
+  return Object.values(props ?? {}).filter((v) => v !== 1).join("\n");
+}
 
 export function toDoc(n: DocSource): IndexDoc {
   return {
@@ -43,6 +55,8 @@ export function toDoc(n: DocSource): IndexDoc {
     aliases: (n.aliases ?? []).join("\n"),
     labels: n.labels.join("\n"),
     checklist: (n.checklist ?? []).map((c) => c.text).join("\n"),
+    files: (n.attachments ?? []).map((a) => a.name).join("\n"),
+    props: propsText(n.props),
     content: n.content,
   };
 }

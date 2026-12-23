@@ -36,6 +36,11 @@ export function splitWikiTarget(raw: string): WikiTarget {
   return { title: head.slice(0, i).trim(), heading: heading || null, display };
 }
 
+/** Wszystkie cele `[[…]]` w treści, w kolejności, z nagłówkiem albo `^id` bloku. */
+export function wikiTargets(content: string): WikiTarget[] {
+  return Array.from(content.matchAll(RX), (m) => splitWikiTarget(m[1]));
+}
+
 /** Extract note titles referenced via [[Title]] or [[Title#Heading]] syntax. Pliki z `_zalaczniki/` (B2.2) to nie notatki. */
 export function extractWikiLinks(content: string): string[] {
   const out = new Set<string>();

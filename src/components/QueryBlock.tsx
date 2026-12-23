@@ -16,10 +16,10 @@ export function QueryBlock({ source, onWikiClick }: { source: string; onWikiClic
   const searchVersion = useSearchVersion();
   const spec = useMemo(() => parseQueryBlock(source), [source]);
   const result = useMemo(
-    () => (ctx ? runQueryBlock(spec, ctx.notes, { folders: ctx.folders, propDefs: ctx.propDefs }) : null),
+    () => (ctx ? runQueryBlock(spec, ctx.notes, { folders: ctx.folders, propDefs: ctx.propDefs, linkNotes: [...ctx.notes, ...ctx.archivedNotes] }) : null),
     // `searchVersion`: wynik wyszukiwania tekstu może dojść z Workera po chwili.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [spec, ctx?.notes, ctx?.folders, ctx?.propDefs, searchVersion],
+    [spec, ctx?.notes, ctx?.archivedNotes, ctx?.folders, ctx?.propDefs, searchVersion],
   );
 
   if (!ctx || !result) {

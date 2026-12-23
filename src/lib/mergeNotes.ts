@@ -1,13 +1,14 @@
 import type { ChecklistItem, Note } from "@/lib/types/note";
 import type { Attachment } from "@/lib/attachments";
 import { PRIORITY_ORDER, type NotePriority } from "@/lib/notePriority";
+import { cleanAliases } from "@/lib/wikiLinks";
 
 /** Oddziela treść kolejnych notatek od treści pierwszej (Markdown: pozioma linia). */
 export const MERGE_SEPARATOR = "\n\n---\n\n";
 
 /** Pola, które scalenie zapisuje w notatce docelowej. Tylko te, które faktycznie się zmieniają. */
 type MergePatch = Partial<Pick<Note,
-  "title" | "content" | "checklist" | "labels" | "images" | "attachments" | "priority" | "favorite" | "folderId"
+  "title" | "aliases" | "content" | "checklist" | "labels" | "images" | "attachments" | "priority" | "favorite" | "folderId"
   | "reminder" | "reminderRepeat" | "reminderRepeatUntil" | "reminderDay" | "reminderAllDay" | "reminderBase" | "reminderLead" | "reminderTime"
 >>;
 
@@ -48,6 +49,7 @@ function unique<T>(items: readonly T[], key: (t: T) => string): T[] {
  *
  * Zasady: treść = treść pierwszej + kolejne z tytułem pogrubionym, checklisty i etykiety
  * sumowane, obrazy i załączniki bez powtórzeń, priorytet najwyższy, ulubiona gdy którakolwiek.
+ * Tytuły i aliasy scalonych notatek stają się aliasami pierwszej, więc `[[linki]]` do nich dalej działają (N1).
  * Termin: zostaje pierwszej, a gdy go nie ma — najwcześniejszy z pozostałych (z serią).
  * Kolor, przypięcie i właściwości (`props`) zostają przy pierwszej notatce.
  */
@@ -63,6 +65,10 @@ export function planMerge(notes: readonly Note[], hasChildren: (id: string) => b
 
   const title = target.title.trim() ? target.title : (rest.find((n) => n.title.trim())?.title ?? target.title);
   if (title !== target.title) patch.title = title;
+
+  const ownAliases = target.aliases ?? [];
+  const aliases = cleanAliases([...ownAliases, ...rest.flatMap((n) => [n.title, ...(n.aliases ?? [])])], title);
+  if (aliases.join("\n") !== ownAliases.join("\n")) patch.aliases = aliases;
 
   const content = [target.content.trim(), ...rest.map(sectionOf)].filter(Boolean).join(MERGE_SEPARATOR);
   if (content !== target.content) patch.content = content;

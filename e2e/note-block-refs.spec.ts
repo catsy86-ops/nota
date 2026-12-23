@@ -60,3 +60,17 @@ test("nieistniejący blok pokazuje komunikat, a nie pustą ramkę", async ({ pag
   await expect(reader).toBeVisible();
   await expect(reader.locator("[data-embed-notice]").filter({ hasText: "Nie ma bloku ^brak" })).toBeVisible();
 });
+
+test("czytnik pokazuje, które akapity są celem linków, i prowadzi do źródła (N6)", async ({ page }) => {
+  await seed(page, [
+    { ...base, id: "z", title: "Zakupy", order: 0, updatedAt: NOW, content: "Wstęp\n\nPomysł na szafkę ^szafka" },
+    { ...base, id: "p", title: "Plan", order: 3, updatedAt: NOW - 5000, content: "Patrz [[Zakupy#^szafka]] i [[Zakupy#^stary]]" },
+  ]);
+  await page.goto("/");
+  await openFirstInReader(page);
+  const links = page.getByRole("dialog", { name: "Zakupy" }).locator("[data-block-backlinks]");
+  await expect(links.getByRole("button", { name: "Pomysł na szafkę" })).toBeVisible();
+  await expect(links).toContainText("Akapitu ^stary już nie ma");
+  await links.getByRole("button", { name: "Plan" }).first().click();
+  await expect(page.getByRole("dialog", { name: "Plan" })).toBeVisible();
+});

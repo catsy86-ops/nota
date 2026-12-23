@@ -22,6 +22,7 @@ import type { Note } from "@/hooks/useNotes";
 import { Button } from "@/components/ui/button";
 import { MarkdownRenderer } from "@/components/MarkdownRenderer";
 import { backlinksOf, type WikiIndex } from "@/lib/wikiLinks";
+import { blockBacklinks } from "@/lib/blockBacklinks";
 import { readingTimeMin, useViewPrefs } from "@/lib/viewPrefs";
 import { setGridNavPreviewScrollEl } from "@/lib/gridKeyboardNav";
 import { cn } from "@/lib/utils";
@@ -200,7 +201,7 @@ export function NoteReader({ note, mode, searchQuery, knownTitles, wikiIndex, on
   const tokens = highlightTokens(searchQuery);
   const snippets = buildSnippets(note.content || "", tokens);
   const titleHits = tokens.some((t) => note.title.toLowerCase().includes(t.toLowerCase())) ? 1 : 0;
-  const backlinks = showBacklinks ? backlinksOf(note, wikiIndex) : [];
+  const backlinks = useMemo(() => (showBacklinks ? backlinksOf(note, wikiIndex) : []), [showBacklinks, note, wikiIndex]);
   const words = note.content.trim() ? note.content.trim().split(/\s+/).length : 0;
   const { notes: liveNotes, archivedNotes, updateNote, addSubpage, folders } = useNotesContext();
 
@@ -248,6 +249,11 @@ export function NoteReader({ note, mode, searchQuery, knownTitles, wikiIndex, on
       .slice(0, 300),
     [liveNotes, treeNotes, note.id],
   );
+  // N6: które akapity (`^id`) są celem — szukamy tylko w notatkach, które w ogóle tu linkują.
+  const blockLinks = useMemo(() => {
+    const ids = new Set(backlinks.map((b) => b.id));
+    return ids.size > 0 ? blockBacklinks(note, treeNotes.filter((n) => ids.has(n.id))) : [];
+  }, [note, treeNotes, backlinks]);
   const mentions = useMemo(
     () => (showBacklinks ? findUnlinkedMentions(note, [...liveNotes, ...archivedNotes], 20) : []),
     [showBacklinks, note, liveNotes, archivedNotes],
@@ -540,6 +546,41 @@ export function NoteReader({ note, mode, searchQuery, knownTitles, wikiIndex, on
                     </button>
                   ))}
                 </div>
+                {blockLinks.length > 0 && (
+                  <div className="mt-3" data-block-backlinks="">
+                    <p className="ui-hint font-semibold mb-2">Do konkretnych akapitów ({blockLinks.length})</p>
+                    <ul className="space-y-1.5">
+                      {blockLinks.map((b) => (
+                        <li key={b.id} className="rounded-field bg-muted/30 px-2.5 py-1.5">
+                          {b.text === null ? (
+                            <p className="text-xs text-muted-foreground">Akapitu ^{b.id} już nie ma, a link do niego został.</p>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => scrollToHeading(contentRef.current, `^${b.id}`)}
+                              title="Pokaż ten akapit"
+                              className="block w-full rounded-control text-left text-xs leading-snug text-foreground/80 wrap-break-word outline-hidden hover:underline focus-visible:ring-2 focus-visible:ring-ring coarse:min-h-11"
+                            >
+                              {b.text}
+                            </button>
+                          )}
+                          <p className="mt-0.5 flex flex-wrap gap-x-2 text-xs">
+                            {b.refs.map((r) => (
+                              <button
+                                key={r.id}
+                                type="button"
+                                onClick={() => onShow(r.id, mode)}
+                                className="max-w-full truncate rounded-control font-medium text-primary-ink outline-hidden hover:underline focus-visible:ring-2 focus-visible:ring-ring coarse:min-h-11"
+                              >
+                                {r.title || "Bez tytułu"}
+                              </button>
+                            ))}
+                          </p>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </div>
             ))}
 

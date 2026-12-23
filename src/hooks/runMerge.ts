@@ -26,9 +26,9 @@ export function runMerge(chosen: readonly Note[], all: readonly Note[], ops: Mer
     toast.info("Nie scalono", { description: "Zamknij edycję pierwszej notatki, zanim ją scalisz." });
     return false;
   }
-  // Poprzednie wartości tylko dla pól, które scalenie zmienia (brak załączników = pusta lista).
+  // Poprzednie wartości tylko dla pól, które scalenie zmienia (brak załączników i aliasów = pusta lista).
   const keys = Object.keys(patch) as (keyof typeof patch)[];
-  const prev = Object.fromEntries(keys.map((k) => [k, k === "attachments" ? (target.attachments ?? []) : target[k]])) as typeof patch;
+  const prev = Object.fromEntries(keys.map((k) => [k, k === "attachments" || k === "aliases" ? (target[k] ?? []) : target[k]])) as typeof patch;
   ops.updateNote(targetId, patch);
   ops.bulkTrash(sourceIds);
   const message = `Scalono ${chosen.length} notatek`;

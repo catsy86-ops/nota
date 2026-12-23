@@ -5,6 +5,7 @@ import { DndContext, PointerSensor, closestCenter, useSensor, useSensors, type D
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { moveOpenItem } from "@/lib/checklistOrder";
 import { childIds, toggleChecklistItem } from "@/lib/checklistTree";
+import { useChecklistFolds } from "@/lib/checklistFolds";
 import { cn } from "@/lib/utils";
 import { CheckMark, StrikeText } from "@/components/ui/check-mark";
 import { emojiShower } from "@/lib/celebrate";
@@ -21,6 +22,8 @@ interface ChecklistEditorProps {
   items: ChecklistItem[];
   onChange: (items: ChecklistItem[]) => void;
   readOnly?: boolean;
+  /** Notatka, dla której zapamiętać zwinięte podzadania; nowa notatka jeszcze jej nie ma. */
+  noteId?: string;
 }
 
 /**
@@ -41,14 +44,13 @@ function SortableOpenRow({ id, children }: { id: string; children: (handle: Reac
   );
 }
 
-export function ChecklistEditor({ items, onChange, readOnly }: ChecklistEditorProps) {
+export function ChecklistEditor({ items, onChange, readOnly, noteId }: ChecklistEditorProps) {
   const [newItem, setNewItem] = useState("");
   // 5.2: w trakcie przeciągania i chwilę po upuszczeniu `layout` framer-motion jest wyłączony —
   // inaczej po zmianie kolejności wiersz wróciłby na stare miejsce i animował się drugi raz.
   const [dragging, setDragging] = useState(false);
-  /** B2.3 planu końcowego: zwinięte pozycje główne (tylko w tym widoku, bez zapisu w notatce). */
-  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
-  const toggleCollapsed = (id: string) => setCollapsed((prev) => { const next = new Set(prev); if (!next.delete(id)) next.add(id); return next; });
+  /** B2.3 planu końcowego: zwinięte pozycje główne (N5: pamiętane na urządzeniu, bez zapisu w notatce). */
+  const [collapsed, toggleCollapsed] = useChecklistFolds(noteId);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }));
   function handleDragEnd(e: DragEndEvent) {
     if (e.over) {
@@ -205,7 +207,7 @@ export function ChecklistEditor({ items, onChange, readOnly }: ChecklistEditorPr
   }
 
   const openChildren = (id: string) => childIds(items, id).filter((c) => items.some((i) => i.id === c && !i.checked));
-  const hiddenIds = new Set([...collapsed].flatMap((id) => openChildren(id)));
+  const hiddenIds = new Set(collapsed.flatMap((id) => openChildren(id)));
   const unchecked = items.filter((i) => !i.checked && !hiddenIds.has(i.id));
   const checked = items.filter((i) => i.checked);
 
@@ -249,10 +251,10 @@ export function ChecklistEditor({ items, onChange, readOnly }: ChecklistEditorPr
               <CheckMark checked={false} />
             </button>
             {item.indent !== 1 && openChildren(item.id).length > 0 && (
-              <Button type="button" variant="ghost" size="icon-sm" onClick={() => toggleCollapsed(item.id)} aria-expanded={!collapsed.has(item.id)}
-                aria-label={`${collapsed.has(item.id) ? "Rozwiń" : "Zwiń"} podzadania: ${item.text || "pozycja"}`}
+              <Button type="button" variant="ghost" size="icon-sm" onClick={() => toggleCollapsed(item.id)} aria-expanded={!collapsed.includes(item.id)}
+                aria-label={`${collapsed.includes(item.id) ? "Rozwiń" : "Zwiń"} podzadania: ${item.text || "pozycja"}`}
                 className="pressable -mx-1 w-auto min-w-6 shrink-0 px-0.5 text-muted-foreground hover:text-foreground">
-                {collapsed.has(item.id)
+                {collapsed.includes(item.id)
                   ? <span className="flex items-center text-2xs tabular-nums"><ChevronRight className="size-3.5" aria-hidden />{openChildren(item.id).length}</span>
                   : <ChevronDown className="size-3.5" aria-hidden />}
               </Button>

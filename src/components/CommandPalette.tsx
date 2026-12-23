@@ -142,7 +142,7 @@ export function CommandPalette({
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `searchVersion`: przeliczenie po wczytaniu silnika i odpowiedzi Workera
   const matched = useMemo(() => searchNotes(publicNotes, search, { folders, meaning: true }), [publicNotes, search, folders, searchVersion]);
   // Nagłówki i bloki pasujące do tekstu (bez operatorów): skok prosto do sekcji.
-  const sections = useMemo(() => sectionHits(publicNotes, search, { folders }), [publicNotes, search, folders]);
+  const sections = useMemo(() => sectionHits(publicNotes, search, { folders, linkNotes: publicNotes }), [publicNotes, search, folders]);
   // 5.3: wyniki według rodzaju — notatki z terminem idą do grupy „Terminy” (z datą), reszta do „Notatki”.
   const dueHits = useMemo(() => matched.filter((n) => n.reminder !== null && !n.trashed), [matched]);
   const noteHits = useMemo(() => matched.filter((n) => n.reminder === null || n.trashed), [matched]);

@@ -1006,8 +1006,9 @@ Na wolnym urządzeniu (średnio ponad 1,5 s na fragment) karta mówi to wprost i
 
 - **Co robi.** Pozycja główna listy z otwartymi podzadaniami ma strzałkę „Zwiń/Rozwiń podzadania” (zwinięta pokazuje ich liczbę). Przeciągnięta pozycja główna jedzie razem ze swoimi otwartymi podzadaniami i ląduje przed blokiem, na który ją upuszczono (w górę) albo za nim (w dół) — nigdy w środku cudzych podzadań. Podzadanie przeciąga się samo, jak dawniej.
 - **Gdzie.** `src/lib/checklistOrder.ts` (`moveOpenItem` → `moveBlock`/`moveSingle`), `src/components/ChecklistEditor.tsx` (stan `collapsed`, `openChildren`, `hiddenIds`); dzieci z `childIds` (`checklistTree.ts`).
-- **Ograniczenia.** Zwinięcie żyje tylko w otwartym edytorze (bez zapisu w notatce, po zamknięciu wraca rozwinięte). Odhaczone podzadania stoją na swoich miejscach w tablicy (przeciąga się tylko otwarta część listy), więc po przeniesieniu rodzica mogą trafić pod inną pozycję w „Ukończonych”. Alt+↑/↓ dalej zamienia pojedyncze pozycje.
-- **Testy.** `src/lib/checklistOrder.test.ts` („B2.3”), `e2e/checklist.spec.ts` (zwiń/rozwiń).
+- **Zapamiętanie (N5).** `src/lib/checklistFolds.ts` (`useChecklistFolds`, `toggleFold`): zwinięte pozycje każdej notatki w `kaczy.checklistFolds.v1` (id notatki → id pozycji), tylko na tym urządzeniu. Zwinięcie to sposób patrzenia, więc nie rusza `updatedAt`, synchronizacji ani kopii. Limit 200 notatek po 100 pozycji; ponad limit wypadają najdawniej zmieniane. Nowa notatka (kompozytor) nie ma jeszcze id, więc jej zwinięcia żyją do zapisu.
+- **Ograniczenia.** Odhaczone podzadania stoją na swoich miejscach w tablicy (przeciąga się tylko otwarta część listy), więc po przeniesieniu rodzica mogą trafić pod inną pozycję w „Ukończonych”. Alt+↑/↓ dalej zamienia pojedyncze pozycje.
+- **Testy.** `src/lib/checklistOrder.test.ts` („B2.3”), `src/lib/checklistFolds.test.tsx` (limit, ponowne otwarcie), `e2e/checklist.spec.ts` (zwiń/rozwiń).
 
 ## Notatki — tekst z drugiego urządzenia poza stosem Cofnij (Fala 1, 1.11 planu dopracowania, 2026-12-18)
 
@@ -1057,3 +1058,33 @@ Na wolnym urządzeniu (średnio ponad 1,5 s na fragment) karta mówi to wprost i
   - Osadzenie dopisane na dysku w Obsidianie jest chronione przed odśmiecaniem od razu (z treści), a do `note.images` wchodzi przy następnym przebiegu synchronizacji folderu (F-1 krok 2, opis w `dane.md`) albo przy edycji notatki w aplikacji.
 - **Testy.** `src/lib/imageEmbeds.test.ts` (postać, cel-plik, bloki kodu, galeria, brakujące, eksport, wstawianie, usuwanie, własność przesunięcia pozycji z fast-check), `src/hooks/useNoteImages.test.ts` (upuszczenie, wklejenie, „Dodaj obrazek”, kilka obrazów, duplikat, pasek postępu, usunięcie z „Cofnij” i karetką), `src/components/MarkdownRenderer.images.test.tsx` (czytnik, kafel, blok kodu, obraz w środku zdania), `src/lib/yjs/fileRefs.test.ts` („B2.2”), `src/components/editor/livePreview.test.ts` („B2.2”), `src/lib/imageStore.test.ts` (`watchUrl`, opóźnione unieważnianie), `src/lib/wikiLinks.test.ts`, `src/lib/folderSync/run.test.ts` („B2.2”), e2e `e2e/editing.spec.ts` („B2.2”, oba tryby edytora: projekty `chromium` i `chromium-cm`; kafel i czytnik po przeładowaniu).
 - **Commit.** `ca673853` (2026-12-19).
+
+## Notatki — linki po scaleniu, sieroty i linki do akapitów (Fala 3: N1, N4, N6, 2026-12-23)
+
+- **Co robi.**
+  - Scalenie dopisuje tytuły i aliasy scalonych notatek jako aliasy tej, która zostaje. Linki `[[…]]` do nich dalej prowadzą do treści. „Cofnij” zdejmuje dopisane aliasy.
+  - Wyszukiwarka zna `brak:linków` (notatka z nikim niepołączona) i `ma:pusty-link` (link do notatki, której nie ma). Oba są w podpowiedziach, działają z negacją, w zapisanych filtrach i w bloku `zapytanie`.
+  - Panel „Linki” w czytniku ma listę „Do konkretnych akapitów”: tekst akapitu z `^id` i notatki, które na niego wskazują. Stuknięcie w tekst przewija do akapitu. Link do usuniętego akapitu jest nazwany wprost.
+- **Gdzie jest.** `src/lib/mergeNotes.ts` (`planMerge`), `src/hooks/runMerge.ts`; `src/lib/linkState.ts` (`linkStateOf`), `src/lib/searchQuery.ts` (klauzule `noLinks`, `danglingLink`, pole kontekstu `linkNotes`), `src/lib/searchSuggest.ts`; `src/lib/blockBacklinks.ts`, `wikiTargets` w `src/lib/wikiLinks.ts`, `src/components/NoteReader.tsx` (`data-block-backlinks`).
+- **Jak działa.**
+  - `linkStateOf` liczy stan raz na tablicę notatek, a cele linków raz na obiekt notatki (`WeakMap`). Cel to najpierw tytuł, potem alias, jak w `resolveWikiTarget`.
+  - `linkNotes` to notatki aktywne i archiwum, niezależnie od oglądanego widoku. Bez niego liczy się tablica `source` z `searchNotes`.
+  - `blockBacklinks` przeszukuje tylko notatki z `backlinksOf`, więc nie skanuje całej bazy.
+- **Ograniczenia i pułapki.** Aliasów jest najwyżej 20 po 200 znaków (`cleanAliases`); własne aliasy notatki mają pierwszeństwo. Notatki prywatne nie są sierotami ani celem linku, bo ich treść jest zaszyfrowana. Link do samej siebie nie łączy notatki z niczym.
+- **Testy.** `src/lib/mergeNotes.test.ts` („aliasy”), `src/lib/linkState.test.ts`, `src/lib/blockBacklinks.test.ts`, `e2e/note-block-refs.spec.ts` („N6”).
+
+## Notatki — szukanie w nazwach plików i polach (Fala 3: N3, 2026-12-23)
+
+- **Co robi.** Wyszukiwanie znajduje notatkę także po nazwie załączonego pliku i po wartości własnego pola.
+- **Gdzie jest.** `src/lib/noteSearchCore.ts` (pola `files` i `props` w `IndexDoc`, `propsText`), `src/lib/searchNotes.ts` (`hayOf` — dokładne trafienia do czasu odpowiedzi Workera, teraz też z aliasami).
+- **Jak działa.** Oba pola mają wagę 1,5. Lista pól jest częścią `INDEX_FORMAT`, więc zapisany zrzut indeksu sam się unieważnia i Worker buduje go od nowa.
+- **Ograniczenia.** Zaznaczone pole „Tak/nie” i liczba 1 są zapisane tak samo, więc samej jedynki nie indeksujemy. Daty pól są w postaci `RRRR-MM-DD`. Nazw obrazów nie ma w danych notatki.
+- **Testy.** `src/lib/searchNotes.test.ts` („N3”).
+
+## Notatki — własny szablon notatki dnia, tygodnia i miesiąca (Fala 3: N2, 2026-12-23)
+
+- **Co robi.** W oknie własnego szablonu przełącznik „Używaj jako” (Zwykły, Dzień, Tydzień, Miesiąc) sprawia, że nowa notatka dnia albo okresu powstaje z tego szablonu, ze zmiennymi `{{data}}` itd. Podpowiedź mówi, który szablon straci tę rolę.
+- **Gdzie jest.** `src/lib/customTemplates.ts` (`role`, `TemplateRole`, `templateForRole`), `src/lib/roleTemplate.ts` (`roleDraft`), `src/hooks/useNoteNavigation.ts` (`openDailyNote`, `openPeriodNote`), `src/components/CustomTemplateDialog.tsx`.
+- **Jak działa.** `role` to opcjonalne pole wpisu w `kaczy.templates.v1`. Rolę ma najwyżej jeden szablon: zapis zabiera ją poprzedniemu, a odczyt zostawia pierwszemu. Pusty tytuł szablonu zostawia tytuł wbudowany, a etykieta wbudowana („dziennik”, „tydzień”, „miesiąc”) zostaje zawsze.
+- **Ograniczenia.** Szablon jest lokalny dla urządzenia (wchodzi do pełnej kopii). Starsza wersja aplikacji odrzuca `role` przy zapisie szablonów i wraca do układu wbudowanego. Istniejąca notatka dnia się nie zmienia.
+- **Testy.** `src/lib/roleTemplate.test.ts`, `e2e/daily-note.spec.ts` („N2”).

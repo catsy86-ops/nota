@@ -22,9 +22,9 @@ export function NotesProvider({ children }: { children: ReactNode }) {
     yjsStore.ready().then(initSync);
   }, []);
 
-  const { folders, allLabels, addLabel, notes, propDefs } = value;
+  const { folders, allLabels, addLabel, notes, archivedNotes, propDefs } = value;
   // Podgląd bloków ` ```zapytanie ` w edytorze (CodeMirror) czyta dane z tego magazynu, nie z Reacta (plan Notatek 6.4).
-  useEffect(() => { setQueryBlockData({ notes, folders, propDefs }); }, [notes, folders, propDefs]);
+  useEffect(() => { setQueryBlockData({ notes, archivedNotes, folders, propDefs }); }, [notes, archivedNotes, folders, propDefs]);
   const meta = useMemo(() => ({ folders, allLabels, addLabel }), [folders, allLabels, addLabel]);
 
   return (

@@ -223,3 +223,17 @@ describe("searchNotes — indeks przyrostowy i wydajność", () => {
     expect(ms).toBeLessThan(50);
   });
 });
+
+describe("searchNotes — nazwy plików i wartości pól (N3)", () => {
+  const plik = makeNote({ id: "plik", title: "Umowa", attachments: [{ hash: "h", name: "Protokół odbioru.pdf", size: 1, type: "application/pdf" }] });
+  const pole = makeNote({ id: "pole", title: "Klient", props: { f1: "Gdańsk Wrzeszcz", f2: 1 } });
+  const ids = (q: string) => searchNotes([plik, pole], q).map((n) => n.id);
+  it("znajduje po nazwie załącznika i po wartości pola", async () => {
+    await loadSearchIndex();
+    expect(ids("protokol")).toEqual(["plik"]);
+    expect(ids("wrzeszcz")).toEqual(["pole"]);
+  });
+  it("zaznaczone pole „Tak/nie” nie trafia na „1”", () => {
+    expect(ids("1")).toEqual([]);
+  });
+});

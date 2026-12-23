@@ -28,6 +28,8 @@ const OPERATORS: Suggestion[] = [
   { label: "brak:przypomnienia", insert: "brak:przypomnienia ", hint: "bez przypomnienia" },
   { label: "brak:etykiety", insert: "brak:etykiety ", hint: "bez etykiety" },
   { label: "brak:folderu", insert: "brak:folderu ", hint: "poza folderami" },
+  { label: "brak:linków", insert: "brak:linków ", hint: "z niczym niepołączone" },
+  { label: "ma:pusty-link", insert: "ma:pusty-link ", hint: "z linkiem do notatki, której nie ma" },
   { label: "priorytet:wysoki", insert: "priorytet:wysoki ", hint: "ważne" },
   { label: "przypięte", insert: "przypięte ", hint: "przypięte na górze" },
   { label: "lista:otwarte", insert: "lista:otwarte ", hint: "z nieodhaczonym zadaniem" },

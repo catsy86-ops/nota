@@ -135,6 +135,8 @@ export function runQueryBlock(spec: QueryBlockSpec, notes: Note[], ctx: SearchCo
  */
 interface QueryBlockData {
   notes: Note[];
+  /** Archiwum — tylko jako cele linków (`brak:linków`, `ma:pusty-link`). */
+  archivedNotes?: Note[];
   folders: SearchContext["folders"];
   propDefs: PropDef[];
 }
@@ -143,7 +145,7 @@ let data: QueryBlockData = { notes: [], folders: [], propDefs: [] };
 let dataVersion = 0;
 
 export function setQueryBlockData(next: QueryBlockData): void {
-  if (next.notes === data.notes && next.folders === data.folders && next.propDefs === data.propDefs) return;
+  if (next.notes === data.notes && next.archivedNotes === data.archivedNotes && next.folders === data.folders && next.propDefs === data.propDefs) return;
   data = next;
   dataVersion++;
 }

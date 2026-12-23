@@ -177,6 +177,7 @@ Bez wersji schematu są wszystkie bazy `idb-keyval` (zawsze wersja 1). `docFile.
 | `kaczy.sync.seen.v1` | `lib/syncSeen.ts` | — |
 | `kaczy.sync.v1` | `lib/storage/names.ts`, `lib/yjsSync.ts` | — |
 | `kaczy.sync.v2only.v1` | `lib/sync/v2Window.ts` | — |
+| `kaczy.checklistFolds.v1` | `lib/checklistFolds.ts` (id zwiniętych podzadań, do 200 notatek) | — |
 | `kaczy.templates.v1` | `lib/customTemplates.ts`, `lib/storage/names.ts` | tak |
 | `kaczy.textSize.v1` | `lib/appearanceCode.ts`, `lib/appearancePresets.ts`, `lib/textSize.ts` | tak |
 | `kaczy.themeHours.v1` | `lib/themeHours.ts`, `lib/appearanceCode.ts`, `public/prepaint.js` | tak |

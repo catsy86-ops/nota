@@ -31,3 +31,19 @@ test("notatka dnia powstaje raz, a kolejne otwarcie dopisuje godzinę", async ({
   await page.reload();
   await expect(cards).toHaveCount(1); // bez duplikatu z tym samym tytułem
 });
+
+test("notatka dnia z własnego szablonu z rolą „Dzień” (N2)", async ({ page }) => {
+  await page.getByRole("button", { name: "Zapisz notatkę..." }).click();
+  await page.getByRole("button", { name: "Własny" }).click();
+  const dialog = page.getByRole("dialog", { name: "Nowy szablon" });
+  await dialog.getByLabel("Nazwa szablonu").fill("Mój dzień");
+  await dialog.getByLabel("Tytuł notatki").fill("Dzień {{data_iso}}");
+  await dialog.getByLabel("Treść").fill("Plan na {{dzień}}");
+  await dialog.getByRole("radio", { name: "Dzień" }).click();
+  await expect(dialog).toContainText("Każda nowa notatka dnia powstanie z tego szablonu.");
+  await dialog.getByRole("button", { name: "Zapisz szablon" }).click();
+  await page.getByRole("button", { name: "Notatka dnia" }).click();
+  await expect(page.locator("[data-note-id]").getByPlaceholder("Treść notatki...")).toHaveValue(/Plan na poniedziałek/);
+  await page.reload();
+  await expect(page.locator("[data-note-id]").filter({ hasText: "Dzień 2026-09-28" })).toHaveCount(1);
+});

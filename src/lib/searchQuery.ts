@@ -1,6 +1,7 @@
 import { dayKey } from "@/lib/dayKey";
 import { propDisplayText, propValueFor, type NoteProps, type PropDef } from "@/lib/noteProps";
 import { extractWikiLinks } from "@/lib/wikiLinks";
+import { linkStateOf, type LinkSource } from "@/lib/linkState";
 import { fold } from "@/lib/fold";
 
 /**
@@ -17,6 +18,8 @@ import { fold } from "@/lib/fold";
  *   lista:otwarte             (checklista z nieodhaczoną pozycją)
  *   starsze:30d  nowsze:7d    (d = dni, t = tygodnie, m = miesiące; sama liczba = dni)
  *   priorytet:wysoki|sredni|niski   ma:zalacznik   brak:etykiety  brak:folderu
+ *   brak:linków               (notatka z nikim niepołączona: nie linkuje i nikt nie linkuje do niej)
+ *   ma:pusty-link             (jest w niej [[link]] do notatki, której nie ma)
  *   ma:prywatne               (notatka zablokowana w skarbcu — sam kafel, treść nadal poza wyszukiwaniem)
  *   pole:Nazwa=wartość        (własne pole notatki; bez „=” = pole ma jakąkolwiek wartość;
  *                             wartość ze spacją: pole:"Status=w toku")
@@ -46,6 +49,8 @@ type Clause =
   | { type: "private" }
   | { type: "noLabel" }
   | { type: "noFolder" }
+  | { type: "noLinks" }
+  | { type: "danglingLink" }
   | { type: "prop"; name: string; value?: string }
   | { type: "propCompare"; name: string; op: CompareOp; value: string }
   | { type: "path"; value: string }
@@ -113,11 +118,13 @@ function clauseFor(key: string, rawValue: string): Clause | null {
       if (["lista", "checklista", "checklist"].includes(v)) return { type: "checklist" };
       if (["zalacznik", "zalaczniki", "plik", "pliki", "attachment", "attachments"].includes(v)) return { type: "attachment" };
       if (["prywatne", "prywatna", "private", "zablokowane"].includes(v)) return { type: "private" };
+      if (["pusty-link", "puste-linki", "pusty-odnosnik"].includes(v)) return { type: "danglingLink" };
       return null;
     case "brak":
       if (["przypomnienia", "przypomnienie", "reminder"].includes(v)) return { type: "noReminder" };
       if (["etykiety", "etykieta", "label", "labels"].includes(v)) return { type: "noLabel" };
       if (["folderu", "folder"].includes(v)) return { type: "noFolder" };
+      if (["linkow", "linki", "link", "odnosnikow", "links"].includes(v)) return { type: "noLinks" };
       return null;
     case "priorytet": case "priority": {
       const map: Record<string, "low" | "medium" | "high"> = { niski: "low", low: "low", sredni: "medium", medium: "medium", wysoki: "high", high: "high" };
@@ -183,6 +190,9 @@ export function highlightTokens(query: string | undefined): string[] {
 }
 
 export interface MatchNote {
+  /** Potrzebne operatorom `brak:linków` i `ma:pusty-link`. */
+  id?: string;
+  trashed?: boolean;
   labels: string[];
   /** Potrzebne operatorom `alias:` i `link:`. */
   aliases?: string[];
@@ -203,7 +213,7 @@ export interface MatchNote {
   locked?: boolean;
 }
 export interface MatchFolder { id: string; name: string; parentId?: string | null }
-export interface MatchContext { folders?: MatchFolder[]; now?: number; propDefs?: PropDef[] }
+export interface MatchContext { folders?: MatchFolder[]; now?: number; propDefs?: PropDef[]; linkNotes?: readonly LinkSource[] }
 
 const DAY_MS = 86_400_000;
 
@@ -293,6 +303,9 @@ export function matchesClauses(note: MatchNote, clauses: Clause[], ctx: MatchCon
       case "private": return note.locked === true;
       case "noLabel": return note.labels.length === 0;
       case "noFolder": return !note.folderId;
+      // Prywatna: treść zaszyfrowana, więc o jej linkach nic nie wiemy. W koszu linków się nie liczy.
+      case "noLinks": return !!note.id && !note.locked && !note.trashed && !linkStateOf(ctx.linkNotes ?? []).linked.has(note.id);
+      case "danglingLink": return !!note.id && linkStateOf(ctx.linkNotes ?? []).dangling.has(note.id);
       case "label": { const v = fold(c.value); return note.labels.some((l) => fold(l) === v); }
       case "alias": { const v = fold(c.value); return (note.aliases ?? []).some((a) => fold(a) === v); }
       case "link": { const v = fold(c.value); return extractWikiLinks(note.content ?? "").some((t) => fold(t) === v); }

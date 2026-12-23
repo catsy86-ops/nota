@@ -195,7 +195,7 @@ class QueryWidget extends WidgetType {
     const wrap = document.createElement("div");
     wrap.className = "cm-lp-table-wrap cm-lp-query";
     const { data } = getQueryBlockData();
-    const result = runQueryBlock(parseQueryBlock(this.source), data.notes, { folders: data.folders, propDefs: data.propDefs });
+    const result = runQueryBlock(parseQueryBlock(this.source), data.notes, { folders: data.folders, propDefs: data.propDefs, linkNotes: [...data.notes, ...(data.archivedNotes ?? [])] });
     const caption = document.createElement("div");
     caption.className = "cm-lp-query-caption";
     caption.textContent = `Zapytanie: ${parseQueryBlock(this.source).query || "wszystkie notatki"} — ${result.rows.length < result.total ? `${result.rows.length} z ${result.total}` : result.total}`;

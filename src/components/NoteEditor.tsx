@@ -298,7 +298,7 @@ export function NoteEditor({
 
       {showChecklist && (
         <div className={full ? "flex-1 min-h-0 overflow-y-auto" : undefined}>
-          <ChecklistEditor items={editChecklist} onChange={setEditChecklist} />
+          <ChecklistEditor noteId={note.id} items={editChecklist} onChange={setEditChecklist} />
         </div>
       )}
 

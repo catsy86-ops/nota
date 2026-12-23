@@ -7,6 +7,7 @@ import { requestNoteRender } from "@/lib/gridReveal";
 import { whenNotesReady, isNoteTextEditOpen } from "@/hooks/useNotes";
 import { DAILY_LABEL, DAILY_TEMPLATE, appendTimestamp, dailyKey, dailyTitle, findDailyNote } from "@/lib/dailyNote";
 import { PERIOD_LABEL, PERIOD_TEMPLATE, findPeriodNote, periodKey, periodTitle, type PeriodKind } from "@/lib/periodNote";
+import { roleDraft } from "@/lib/roleTemplate";
 import type { SavedView } from "@/lib/savedViews";
 import { toast } from "sonner";
 import type { MutableRefObject } from "react";
@@ -131,8 +132,9 @@ export function useNoteNavigation({ route, folders, notes, archivedNotes, notesR
       openNote(existing.id, false, true);
       return;
     }
-    addLabel(DAILY_LABEL);
-    const id = addNote(dailyTitle(now), DAILY_TEMPLATE, "lavender", [DAILY_LABEL]);
+    const draft = roleDraft("day", { title: dailyTitle(now), content: DAILY_TEMPLATE, labels: [DAILY_LABEL] }, now);
+    draft.labels.forEach((l) => addLabel(l));
+    const id = addNote(draft.title, draft.content, "lavender", draft.labels);
     updateNote(id, { dailyDate: key });
     revealNote(id, "notes", false, true);
   }, [notes, archivedNotes, updateNote, openNote, addLabel, addNote, revealNote]);
@@ -149,8 +151,9 @@ export function useNoteNavigation({ route, folders, notes, archivedNotes, notesR
       openNote(existing.id, false, true);
       return;
     }
-    addLabel(PERIOD_LABEL[kind]);
-    const id = addNote(periodTitle(kind, now), PERIOD_TEMPLATE[kind], "lavender", [PERIOD_LABEL[kind]]);
+    const draft = roleDraft(kind, { title: periodTitle(kind, now), content: PERIOD_TEMPLATE[kind], labels: [PERIOD_LABEL[kind]] }, now);
+    draft.labels.forEach((l) => addLabel(l));
+    const id = addNote(draft.title, draft.content, "lavender", draft.labels);
     updateNote(id, { periodKey: key });
     revealNote(id, "notes", false, true);
   }, [notes, archivedNotes, updateNote, openNote, addLabel, addNote, revealNote]);

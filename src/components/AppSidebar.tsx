@@ -234,9 +234,13 @@ function AppSidebarImpl({
   // Liczniki od startu — po wczytaniu silnika (wyszukiwanie rozmyte) liczone jeszcze raz.
   const searchVersion = useSearchVersion();
   const counts = useMemo(
-    () => filters.map((f) => searchNotes(notes, f.query, { folders }).length),
+    () => {
+      if (filters.length === 0) return [];
+      const linkNotes = [...notes, ...archivedNotes];
+      return filters.map((f) => searchNotes(notes, f.query, { folders, linkNotes }).length);
+    },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [filters, notes, folders, searchVersion],
+    [filters, notes, archivedNotes, folders, searchVersion],
   );
   const favoriteTotal = useMemo(() => notes.filter((n) => n.favorite).length, [notes]);
   const favorites = useMemo(() => notes.filter((n) => n.favorite).slice(0, MAX_FAVORITES), [notes]);

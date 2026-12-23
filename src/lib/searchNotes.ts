@@ -3,7 +3,8 @@ import type MiniSearch from "minisearch";
 import type { Note } from "@/lib/types/note";
 import { parseSearchQuery, matchesClauses, fold, type MatchFolder } from "@/lib/searchQuery";
 import type { PropDef } from "@/lib/noteProps";
-import { createNoteIndex, sameDoc, toDoc, type IndexDoc } from "@/lib/noteSearchCore";
+import type { LinkSource } from "@/lib/linkState";
+import { createNoteIndex, propsText, sameDoc, toDoc, type IndexDoc } from "@/lib/noteSearchCore";
 import { createNoteSearchEngine, type NoteSearchEngine } from "@/lib/noteSearchEngine";
 import { workerTransport } from "@/workers/rpc";
 // Czysta matematyka bez importów — nie wciąga modelu ani Workera do paczki startowej.
@@ -15,6 +16,8 @@ export interface SearchContext {
   now?: number;
   /** Potrzebne operatorowi `pole:`. */
   propDefs?: PropDef[];
+  /** Notatki, do których mogą prowadzić linki (`brak:linków`, `ma:pusty-link`); bez tego — `source`. */
+  linkNotes?: readonly LinkSource[];
   /** Faza 9: dołącz trafienia znaczeniowe (gdy silnik działa) — tylko główna lista i paleta poleceń. */
   meaning?: boolean;
 }
@@ -104,12 +107,12 @@ export function useSearchVersion(): number {
   return useSyncExternalStore(subscribeReady, () => localVersion + (workerEngine ? workerEngine.version() : 0), () => 0);
 }
 
-/** Przed załadowaniem silnika: każde słowo musi wystąpić w tytule, treści, etykietach albo liście. */
+/** Przed załadowaniem silnika: każde słowo musi wystąpić w którymś z pól indeksu (`toDoc`). */
 /** Tekst bez ogonków liczony raz na obiekt notatki: `fold` 3000 treści to ~0,4 s przy dławieniu ×4, a `exactHits` woła się przy każdym znaku, zanim odpowie Worker. */
 const hayCache = new WeakMap<Note, string>();
 function hayOf(n: Note): string {
   let hay = hayCache.get(n);
-  if (hay === undefined) { hay = fold([n.title, n.content, ...n.labels, ...(n.checklist ?? []).map((c) => c.text)].join("\n")); hayCache.set(n, hay); }
+  if (hay === undefined) { hay = fold([n.title, ...(n.aliases ?? []), n.content, ...n.labels, ...(n.checklist ?? []).map((c) => c.text), ...(n.attachments ?? []).map((a) => a.name), propsText(n.props)].join("\n")); hayCache.set(n, hay); }
   return hay;
 }
 
@@ -192,7 +195,7 @@ export function searchNotes(notes: Note[], query: string, ctx: SearchContext = {
   if (!q) return notes;
 
   const { clauses, text } = parseSearchQuery(q);
-  const pool = clauses.length ? notes.filter((n) => matchesClauses(n, clauses, ctx)) : notes;
+  const pool = clauses.length ? notes.filter((n) => matchesClauses(n, clauses, { ...ctx, linkNotes: ctx.linkNotes ?? source })) : notes;
 
   const free = text.trim();
   if (!free) return pool;

@@ -155,6 +155,7 @@ export const POWLOKA = {
   startViewSession: "kaczy.startView.session",
   confirmPrefs: "kaczy.confirmPrefs.v1",
   templates: "kaczy.templates.v1",
+  checklistFolds: "kaczy.checklistFolds.v1",
   debtsHideAmounts: "kaczy.debtsHideAmounts.v1",
   dictationConsent: "kaczy.dictation.consent",
   effectsSettingsDefaults2: "kaczy.effectsSettings.defaults2",

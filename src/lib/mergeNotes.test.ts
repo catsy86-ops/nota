@@ -135,3 +135,21 @@ describe("planMerge — metadane", () => {
     expect(r.plan.patch.folderId).toBe("f1");
   });
 });
+
+describe("planMerge — aliasy (N1)", () => {
+  it("tytuły i aliasy scalonych stają się aliasami pierwszej, bez powtórzeń i bez jej własnego tytułu", () => {
+    const r = planMerge([
+      note({ id: "a", title: "Plan", aliases: ["Stary"] }),
+      note({ id: "b", title: "Budowa", aliases: ["stary", "Dom"] }),
+      note({ id: "c", title: "plan" }),
+    ], noChildren);
+    if (!r.ok) throw new Error(r.reason);
+    expect(r.plan.patch.aliases).toEqual(["Stary", "Budowa", "Dom"]);
+  });
+  it("tytuł przejęty przez pierwszą nie staje się jej aliasem", () => {
+    const r = planMerge([note({ id: "a", content: "x" }), note({ id: "b", title: "Drugi" })], noChildren);
+    if (!r.ok) throw new Error(r.reason);
+    expect(r.plan.patch.title).toBe("Drugi");
+    expect(r.plan.patch.aliases).toBeUndefined();
+  });
+});

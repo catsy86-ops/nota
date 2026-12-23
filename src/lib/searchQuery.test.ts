@@ -97,7 +97,7 @@ describe("suggestOperators", () => {
     expect(suggestOperators("folder:", ctx).items.map((i) => i.label)).toEqual(["Projekty", "Dom"]);
   });
   it("podpowiada operatory po pierwszych literach", () => {
-    expect(suggestOperators("br", ctx).items.map((i) => i.label)).toEqual(["brak:przypomnienia", "brak:etykiety", "brak:folderu"]);
+    expect(suggestOperators("br", ctx).items.map((i) => i.label)).toEqual(["brak:przypomnienia", "brak:etykiety", "brak:folderu", "brak:linków"]);
     expect(suggestOperators("zakupy ", ctx).items).toEqual([]);
   });
 });

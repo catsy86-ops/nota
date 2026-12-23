@@ -5,7 +5,7 @@ import type { IndexDoc } from "@/lib/noteSearchCore";
 // Plan Notatek 3.2: zrzut indeksu w IndexedDB. „Start Workera” to świeży import handlerów (`vi.resetModules`),
 // a baza jest wspólna (fake-indexeddb), więc drugi start widzi zrzut zapisany przez pierwszy.
 
-const doc = (id: string, title: string, content = ""): IndexDoc => ({ id, title, aliases: "", labels: "", checklist: "", content });
+const doc = (id: string, title: string, content = ""): IndexDoc => ({ id, title, aliases: "", labels: "", checklist: "", files: "", props: "", content });
 
 async function startWorker() {
   vi.resetModules();
