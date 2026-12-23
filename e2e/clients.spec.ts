@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
-import { whenSaved } from "./helpers";
+import { whenSaved, reloadWhenSaved } from "./helpers";
 
 // Plan wycen i klientów, Etapy 1–2: kartoteka klientów w Pracy, walidacja NIP, wyszukiwanie, „Nowa wycena” z karty klienta,
 // nabywca na fakturze z danych klienta, klient w palecie poleceń.
@@ -81,8 +81,7 @@ test("klienci: dodanie, skróty kontaktu, walidacja NIP i wyszukiwanie @mobile",
   await expect(page.getByTestId("clients-none")).toBeVisible();
 
   // Po odświeżeniu klienci zostają (Yjs); przeładowanie dopiero po zapisie do IndexedDB.
-  await whenSaved(page);
-  await page.reload();
+  await reloadWhenSaved(page);
   await page.getByRole("tab", { name: "Klienci" }).click();
   await expect(page.getByTestId("client-row")).toHaveCount(2);
 });

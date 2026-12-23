@@ -3,6 +3,7 @@ import { APP_NAME } from "@/lib/appName";
 import { AI_CACHE_PREFIX } from "@/lib/ai/modelEvents";
 import { IDB_RESET } from "@/lib/storage/names";
 import { cn } from "@/lib/utils";
+import { isChunkError } from "@/lib/chunkError";
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { TriangleAlert, RotateCcw, Trash } from "lucide-react";
@@ -63,6 +64,8 @@ export class ErrorBoundary extends Component<Props, State> {
 
   render() {
     if (!this.state.error) return this.props.children;
+    // Ponowienie nic nie da (React pamięta nieudane `lazy`), a kasowanie danych byłoby tu czystą stratą.
+    const chunk = isChunkError(this.state.error.message);
 
     return (
       <div className="min-h-screen flex items-center justify-center p-6 bg-background">
@@ -71,26 +74,32 @@ export class ErrorBoundary extends Component<Props, State> {
             <TriangleAlert className="size-7 text-destructive-ink" />
           </div>
           <div className="space-y-1">
-            <h1 className="text-xl font-display font-bold">Coś poszło nie tak</h1>
+            <h1 className="text-xl font-display font-bold">{chunk ? "Nie wczytała się część aplikacji" : "Coś poszło nie tak"}</h1>
             <p className="text-sm text-muted-foreground">
-              Aplikacja napotkała nieoczekiwany błąd. Spróbuj ponownie lub odśwież stronę.
+              {chunk
+                ? "Sprawdź internet i odśwież stronę. Zapisane notatki są bezpieczne."
+                : "Aplikacja napotkała nieoczekiwany błąd. Spróbuj ponownie lub odśwież stronę."}
             </p>
           </div>
-          {this.state.error.message && (
+          {!chunk && this.state.error.message && (
             <pre className="text-left text-xs bg-muted/50 rounded-control p-2 overflow-auto max-h-32 text-muted-foreground">
               {this.state.error.message}
             </pre>
           )}
           <div className="flex flex-col gap-2">
-            <Button onClick={this.handleReset} className="gap-2">
-              <RotateCcw className="size-4" /> Spróbuj ponownie
-            </Button>
-            <Button onClick={this.handleReload} variant="outline" className="gap-2">
+            {!chunk && (
+              <Button onClick={this.handleReset} className="gap-2">
+                <RotateCcw className="size-4" /> Spróbuj ponownie
+              </Button>
+            )}
+            <Button onClick={this.handleReload} variant={chunk ? "default" : "outline"} className="gap-2">
               <RotateCcw className="size-4" /> Odśwież stronę
             </Button>
-            <Button onClick={this.handleClearAndReload} variant="ghost" size="sm" className="gap-2 text-muted-foreground hover:text-destructive-ink">
-              <Trash className="size-3.5" /> Wyczyść dane lokalne i odśwież
-            </Button>
+            {!chunk && (
+              <Button onClick={this.handleClearAndReload} variant="ghost" size="sm" className="gap-2 text-muted-foreground hover:text-destructive-ink">
+                <Trash className="size-3.5" /> Wyczyść dane lokalne i odśwież
+              </Button>
+            )}
           </div>
         </div>
       </div>

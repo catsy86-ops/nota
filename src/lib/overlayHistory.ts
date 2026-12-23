@@ -13,6 +13,10 @@ interface Entry {
   close: () => void;
   /** Wpis został już zużyty przez „wstecz” — przy zamknięciu nie cofamy drugi raz. */
   popped: boolean;
+  /** Znacznik wpisu, na którym otwarto tę warstwę — wpis tuż pod nią w historii. */
+  under: number | undefined;
+  /** Ile wpisów zdejmuje zamknięcie: własny i przejęte po warstwach zamkniętych pod nią. */
+  depth: number;
 }
 
 const stack: Entry[] = [];
@@ -55,6 +59,7 @@ function onPopState(e: PopStateEvent) {
   const top = stack[stack.length - 1];
   if (top) {
     top.popped = true;
+    if (top.depth > 1) goBack(top.depth - 1);
     top.close();
     return;
   }
@@ -64,13 +69,18 @@ function onPopState(e: PopStateEvent) {
 
 if (typeof window !== "undefined") window.addEventListener("popstate", onOwnBack);
 
+function goBack(steps: number) {
+  ignore.push(window.location.href);
+  window.history.go(-steps);
+}
+
 export function registerOverlay(close: () => void): () => void {
   if (typeof window === "undefined") return () => {};
   if (!listening) {
     window.addEventListener("popstate", onPopState);
     listening = true;
   }
-  const entry: Entry = { id: ++seq, close, popped: false };
+  const entry: Entry = { id: ++seq, close, popped: false, under: currentMark(), depth: 1 };
   stack.push(entry);
   try {
     window.history.pushState({ ...(window.history.state ?? {}), [KEY]: entry.id }, "");
@@ -79,10 +89,12 @@ export function registerOverlay(close: () => void): () => void {
   return () => {
     const i = stack.indexOf(entry);
     if (i >= 0) stack.splice(i, 1);
-    if (!entry.popped && currentMark() === entry.id) {
-      ignore.push(window.location.href);
-      window.history.back();
-    }
+    if (entry.popped) return;
+    if (currentMark() === entry.id) { goBack(entry.depth); return; }
+    // Okno zamknięte, gdy następne już stoi na jego wpisie („Nowy klient” → karta klienta). Tamto przejmuje wpis;
+    // inaczej zostawał w historii i jedno „wstecz” nic nie robiło.
+    const above = stack.find((o) => !o.popped && o.under === entry.id);
+    if (above) { above.under = entry.under; above.depth += entry.depth; }
   };
 }
 

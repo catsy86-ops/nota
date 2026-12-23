@@ -164,11 +164,21 @@ export async function waitForSaved(page: Page): Promise<void> {
  * starcie `goto` i przerywa go (`net::ERR_ABORTED`, Q-1 2026-12-10).
  */
 export async function gotoWhenSaved(page: Page, url: string): Promise<void> {
+  await settled(page);
+  await page.goto(url);
+}
+
+/** `page.reload` z tych samych powodów co `gotoWhenSaved`. Tylko przy zamkniętych oknach: otwarte ma swój wpis w historii. */
+export async function reloadWhenSaved(page: Page): Promise<void> {
+  await settled(page);
+  await page.reload();
+}
+
+async function settled(page: Page): Promise<void> {
   await waitForSaved(page);
   await expect.poll(() => page.evaluate(() => (history.state as Record<string, unknown> | null)?.__overlay ?? null), {
     message: "wpis okna w historii (cofnięcie po zamknięciu arkusza w toku)",
   }).toBeNull();
-  await page.goto(url);
 }
 
 /**

@@ -1,5 +1,6 @@
 import { toast } from "@/lib/notify";
 import { logDiag } from "@/lib/diagnostics";
+import { isChunkError } from "@/lib/chunkError";
 
 /**
  * Błędy Pracy z przyczyną i wyjściem (P2.2 planu Pracy 2026-12-08). Zamiast samego „Nie udało się…”
@@ -14,7 +15,7 @@ export const isQuota = (err: unknown) => {
 /** Nie dało się pobrać kawałka aplikacji (leniwy import) — zwykle brak sieci przy pierwszym użyciu. */
 const isChunkLoad = (err: unknown) => {
   const m = err instanceof Error ? err.message : "";
-  return /dynamically imported module|Importing a module script failed|error loading dynamically imported/i.test(m);
+  return isChunkError(m);
 };
 
 /** Opis przyczyny błędu dla komunikatu. */

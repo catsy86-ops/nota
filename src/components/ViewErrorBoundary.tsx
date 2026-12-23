@@ -2,6 +2,7 @@ import { Component, type ErrorInfo, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { StatusPanel } from "@/components/StatusPanel";
 import { logDiag } from "@/lib/diagnostics";
+import { isChunkError } from "@/lib/chunkError";
 
 interface Props {
   /** Nazwa widoku w komunikacie i dzienniku, np. „Grafik”. */
@@ -32,7 +33,7 @@ export class ViewErrorBoundary extends Component<Props, State> {
   render() {
     if (!this.state.error) return this.props.children;
     // `lazy` pamięta odrzucony import, więc po błędzie ładowania pomaga tylko odświeżenie.
-    const chunk = /dynamically imported module|Loading chunk|Failed to fetch/i.test(this.state.error.message);
+    const chunk = isChunkError(this.state.error.message);
     const offline = chunk && typeof navigator !== "undefined" && navigator.onLine === false;
     const reload = (
       <Button size="sm" variant={chunk ? "default" : "outline"} onClick={() => window.location.reload()}>Odśwież stronę</Button>

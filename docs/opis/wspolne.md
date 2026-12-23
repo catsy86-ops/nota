@@ -63,6 +63,7 @@ Rzeczy wspólne dla wszystkich działów. Opis w stanie aktualnym: historia i ko
 - Jeden wygląd dla pustego widoku, „nic nie znaleziono”, błędu i braku sieci: rysunek kreską długopisu, nagłówek, jedno zdanie, co zrobić, opcjonalnie przycisk. Tony: `empty`, `no-results`, `error`, `offline`; kolor kreski koduje rodzaj. Rozmiary: `page` (cały widok) i `inline` (fragment, przerywana ramka).
 - Dostępność: błąd z `role="alert"`, brak sieci z `role="status"`, pustka i brak wyników bez roli. Każdy panel ma `data-status`.
 - Brak sieci w `ViewErrorBoundary`: błąd pobrania paczki przy `navigator.onLine === false` pokazuje, że widok czeka na internet, a notatki działają dalej.
+- Nieudane wczytanie pliku aplikacji rozpoznaje `isChunkError` (`src/lib/chunkError.ts`, komunikaty Chrome, Safari i Firefoksa) — wspólnie dla `ErrorBoundary`, `ViewErrorBoundary` i `failToast`. Ekran proponuje wtedy tylko „Odśwież stronę”: ponowienie nic nie da, bo `lazy` pamięta błąd, a „Wyczyść dane lokalne” skasowałoby notatki bez powodu. Test: `ErrorBoundary.test.tsx`.
 - Nowy pusty stan: `StatusPanel`, nie własny `<p>` w ramce. Bardzo małe miejsca (kolumna tablicy, „Brak terminów”, paleta) zostają tekstem.
 
 ### Ładowanie widoków i animacje w tle
@@ -1141,3 +1142,12 @@ Plan: `docs-zrobione/plan-ui-motywy-2026-10-27.md`. Faza 0 porządkuje, jak skó
 - **Ograniczenia i pułapki.** Zostały osobno: `quickCapture.ts` (`fold` zachowuje długość tekstu, bo służy do pozycji w napisie), `searchHighlight.ts` (mapa znaków) i `debts/model.ts` (`foldName` — klucz osoby po `personKey`).
 - **Testy.** istniejące testy modułów (`dateInText`, `parseNaturalDate`, `slashMenu`, `siteKey`, `spokenFittings`, `stages`, `searchDays`).
 - **Commit.** zob. `git log` (2026-12-20).
+
+## Wspólne — fokus wraca po zamknięciu okna (audyt E5, 2026-12-23)
+
+- **Co robi.** Po zamknięciu okna, arkusza albo potwierdzenia fokus wraca do elementu, który je otworzył. Wcześniej spadał na `<body>` i następny Tab zaczynał od góry strony (WCAG 2.4.3).
+- **Gdzie.** `src/components/ui/focus-return.tsx` (`FocusReturn`, `returnFocus`), podpięte w `dialog.tsx`, `sheet.tsx` i `alert-dialog.tsx`.
+- **Jak działa.** Okna są sterowane stanem, bez `Trigger`, więc Radix nie zna otwierającego. `FocusReturn` zapamiętuje `document.activeElement` w renderze treści, zanim pole z `autoFocus` go przejmie. Gdy okno otwarto z menu, liczy się przycisk menu. Gdy otwierającego już nie ma, fokus dostaje okno pod spodem albo `<main>`.
+- **Ograniczenia i pułapki.** Własne `onCloseAutoFocus` z `preventDefault()` ma pierwszeństwo. Jeśli kod zdążył postawić fokus gdzie indziej, nic się nie zmienia. Safari nie ustawia fokusu na stukniętym przycisku, tylko na najbliższym panelu nad nim, więc tam fokus wraca. Na telefonie fokus nie wraca do pola tekstowego, bo wysunąłby klawiaturę.
+- **Testy.** `e2e/work-screens.spec.ts` („E5”) i testy fokusu w pozostałych plikach e2e.
+- **Commit.** zob. `git log` („audyt E”), 2026-12-23.

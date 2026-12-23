@@ -41,4 +41,45 @@ describe("overlayHistory — router nie dostaje cofnięcia bez zmiany adresu (M2
     await done;
     expect(router).toHaveBeenCalledTimes(1);
   });
+
+  const mark = () => (window.history.state as { __overlay?: number } | null)?.__overlay;
+
+  it("okno zamknięte pod następnym nie zostawia wpisu: zamknięcie z interfejsu", async () => {
+    window.history.pushState(null, "", "/klienci");
+    const closeForm = registerOverlay(() => {});
+    const closeCard = registerOverlay(() => {});
+    closeForm();
+    closeCard();
+    await popped();
+    expect(mark()).toBeUndefined();
+    expect(window.location.pathname).toBe("/klienci");
+    expect(router).not.toHaveBeenCalled();
+  });
+
+  it("okno zamknięte pod następnym nie zostawia wpisu: „wstecz” systemowe", async () => {
+    window.history.pushState(null, "", "/klienci");
+    const close = vi.fn();
+    const closeForm = registerOverlay(() => {});
+    const closeCard = registerOverlay(close);
+    closeForm();
+    window.history.back();
+    await popped();
+    closeCard();
+    await popped();
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(mark()).toBeUndefined();
+    expect(window.location.pathname).toBe("/klienci");
+  });
+
+  it("przejście na inny adres między oknami: zamknięcie drugiego nie cofa za ten adres", async () => {
+    window.history.pushState(null, "", "/klienci");
+    const closeForm = registerOverlay(() => {});
+    window.history.pushState(null, "", "/praca");
+    const closeCard = registerOverlay(() => {});
+    closeForm();
+    closeCard();
+    await popped();
+    expect(window.location.pathname).toBe("/praca");
+    expect(mark()).toBeUndefined();
+  });
 });
