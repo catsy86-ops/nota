@@ -200,11 +200,11 @@ function SendToSiteDialog({ open, onOpenChange, items, defaultSite, planName, on
     const site = siteDirectoryOf(getStudy()).find((s) => s.id === siteId);
     if (!site) return;
     const base = site.shortages ?? [];
-    const { list, rejected } = addShortagesFromDictation(base, items, Date.now());
+    const { list, left } = addShortagesFromDictation(base, items, Date.now());
     setSiteShortages(site.id, list, base);
     onSent?.(site.id);
     onOpenChange(false);
-    toast.success(`Dodano do braków „${site.name}”: ${items.length - rejected} pozycji z „${planName}”${rejected ? ` (${rejected} nie zmieściło się — limit listy)` : ""}`);
+    toast.success(`Dodano do braków „${site.name}”: ${items.length - left.length} pozycji z „${planName}”${left.length ? ` (${left.length} nie zmieściło się — limit listy)` : ""}`);
   }
 
   return (

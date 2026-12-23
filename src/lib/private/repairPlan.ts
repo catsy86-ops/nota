@@ -2,6 +2,7 @@ import { logDiag } from "@/lib/diagnostics";
 import { parseContent } from "@/lib/private/content";
 import { REMOTE_LIMITS } from "@/lib/safeProjection";
 import { decryptNoteString, isValidMeta, unlockWithPassword, unlockWithRecovery, vaultIdOf, VaultError, type VaultMeta } from "@/lib/vault";
+import { yieldToMain } from "@/lib/yieldToMain";
 import { comparePin, pinHeaderMeta, prevHeaderMeta, withPinnedIter, type PrevHeader, type VaultPin } from "@/lib/vaultPin";
 
 /**
@@ -109,7 +110,7 @@ async function countOpened(key: CryptoKey, epoch: number, notes: readonly (reado
   let opened = 0;
   let n = 0;
   for (const [id, token] of notes) {
-    if (++n % YIELD_EVERY === 0) await new Promise((r) => setTimeout(r, 0));
+    if (++n % YIELD_EVERY === 0) await yieldToMain();
     if (token.length > REMOTE_LIMITS.vault) continue;
     try { parseContent(await decryptNoteString(key, token, id, epoch)); opened++; } catch { /* inny klucz albo uszkodzona notatka */ }
   }

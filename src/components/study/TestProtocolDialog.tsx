@@ -13,7 +13,7 @@ import { imageStore } from "@/lib/imageStore";
 import { companyNameStore } from "@/lib/study/companyPrefs";
 import { addEntryImage, setTestProtocol } from "@/lib/study/journalActions";
 import { JOURNAL_MAX_IMAGES, type JournalEntry } from "@/lib/study/journalEntry";
-import { prepareImage } from "@/lib/imagePrepare";
+import { storePhoto } from "@/lib/study/photoEntry";
 import { useSiteDirectory } from "@/lib/study/store";
 import { entrySiteId } from "@/lib/study/siteKey";
 import { buildTestProtocol, defaultSystem, GAS_NOTICE, SIGNER_MAX, TEST_SYSTEM_LABEL, TEST_SYSTEMS, type TestSystem } from "@/lib/study/testProtocol";
@@ -55,9 +55,8 @@ export function TestProtocolDialog({ entry, open, onOpenChange }: { entry: Journ
   async function onPhoto(file: File) {
     setBusy(true);
     try {
-      const fitted = await prepareImage(file);
-      if (!fitted) { toast.error("Nie udało się zmniejszyć zdjęcia do 2 MB"); return; }
-      const ref = await imageStore.putBlob(fitted);
+      const ref = await storePhoto(file);
+      if (!ref) { toast.error("Nie udało się zmniejszyć zdjęcia do 2 MB"); return; }
       if (!addEntryImage(entry.id, ref)) { toast.error("Nie dodano zdjęcia do wpisu"); return; }
       setPhoto(ref);
       haptic("success");

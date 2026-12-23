@@ -7,7 +7,7 @@ import type { Note } from "@/hooks/useNotes";
 import { groupReminders, type AgendaGroupKey } from "@/lib/reminderAgenda";
 import { formatReminderShort } from "@/lib/reminderTime";
 import { ReminderQuickActions } from "@/components/ReminderQuickActions";
-import { rescheduleOverdue } from "@/lib/reminderActions";
+import { bulkReminderChanges } from "@/lib/reminderBulk";
 import { haptic } from "@/lib/haptics";
 import { pluralPl } from "@/lib/plural";
 import { toastWithUndo } from "@/lib/undoToast";
@@ -53,11 +53,11 @@ export function TodayDueList({ notes, onOpen, onOpenReminders, onUpdate }: { not
   function rescheduleAll(e: React.MouseEvent<HTMLElement>) {
     if (!onUpdate) return;
     const heading = e.currentTarget.closest("section")?.querySelector<HTMLElement>("h2");
-    const moved = rescheduleOverdue(late, now);
+    const moved = bulkReminderChanges(late, "tomorrow9", now);
     haptic("tap");
-    for (const m of moved) onUpdate(m.id, m.patch);
+    for (const m of moved) onUpdate(m.note.id, m.patch);
     toastWithUndo(`Przełożono ${moved.length} ${pluralPl(moved.length, ["termin", "terminy", "terminów"])} na jutro, 9:00`,
-      () => { for (const m of moved) onUpdate(m.id, m.prev); }, { id: "rem-reschedule-all" });
+      () => { for (const m of moved) onUpdate(m.note.id, m.prev); }, { id: "rem-reschedule-all" });
     // Przycisk znika razem z zaległymi — fokus idzie na nagłówek karty, nie na początek strony.
     if (heading) { heading.tabIndex = -1; heading.focus(); }
   }

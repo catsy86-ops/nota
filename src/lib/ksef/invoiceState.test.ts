@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as Y from "yjs";
-import { invoiceBalance, invoicedBySite, ksefNumberProblem, ksefState, ksefTodo, normalizeKsefNumber, receivedBySite } from "./invoiceState";
+import { invoiceBalances, invoicedBySite, ksefNumberProblem, ksefState, ksefTodo, latestInChain, normalizeKsefNumber, receivedBySite, type OutsideMoney, type Statuses } from "./invoiceState";
 import { createYInvoiceStatus } from "./yInvoiceStatus";
 import type { InvoiceRecord } from "./yInvoices";
 
@@ -22,6 +22,8 @@ function inv(id: string, zl: number, over: { nip?: string; issueDate?: string; d
   };
 }
 const store = () => createYInvoiceStatus(new Y.Doc());
+const balanceOf = (r: InvoiceRecord, records: InvoiceRecord[], statuses: Statuses, job: ReturnType<OutsideMoney["job"]>, now: number) =>
+  invoiceBalances(records, statuses, { job: () => job, sitePaid: () => 0 }, now).get(r.id) ?? null;
 
 describe("numer KSeF", () => {
   it("przykład z dokumentacji MF przechodzi, literówka i cudzy NIP nie", () => {
@@ -64,10 +66,10 @@ describe("wpłaty i saldo", () => {
     const all = [b, fix2, fix, a];
     expect(s.addPayment("a", { id: "p1", day: "2027-01-10", amount: 30_000 })).toBe(true);
     const job = { status: "done", doc: { depositPaid: 100 } };
-    expect(invoiceBalance(a, all, s.all(), job, NOW)).toEqual({ gross: 70_000, paid: 40_000, due: 30_000, overdueDays: 5, settledByJob: false });
-    expect(invoiceBalance(b, all, s.all(), job, NOW)).toMatchObject({ paid: 0, due: 50_000, overdueDays: 0 });
-    expect(invoiceBalance(fix, all, s.all(), job, NOW)).toBeNull();
-    expect(invoiceBalance(a, all, s.all(), { status: "paid" }, NOW)).toMatchObject({ due: 0, overdueDays: 0, settledByJob: true });
+    expect(balanceOf(a, all, s.all(), job, NOW)).toEqual({ gross: 70_000, paid: 40_000, due: 30_000, overdueDays: 5, settledByJob: false });
+    expect(balanceOf(b, all, s.all(), job, NOW)).toMatchObject({ paid: 0, due: 50_000, overdueDays: 0 });
+    expect(balanceOf(fix, all, s.all(), job, NOW)).toBeNull();
+    expect(balanceOf(a, all, s.all(), { status: "paid" }, NOW)).toMatchObject({ due: 0, overdueDays: 0, settledByJob: true });
     expect(receivedBySite(all, s.all())).toEqual(new Map([["s", 300]]));
   });
 
@@ -77,8 +79,8 @@ describe("wpłaty i saldo", () => {
     const zero = inv("k", 1000, { corrects: "FV/a", at: 2 });
     const b = inv("b", 800, { at: 3 });
     const job = { status: "done", doc: { depositPaid: 100 } };
-    expect(invoiceBalance(a, [a, zero, b], s.all(), job, NOW)).toMatchObject({ gross: 0, paid: 0, due: 0 });
-    expect(invoiceBalance(b, [a, zero, b], s.all(), job, NOW)).toMatchObject({ paid: 10_000, due: 70_000 });
+    expect(balanceOf(a, [a, zero, b], s.all(), job, NOW)).toMatchObject({ gross: 0, paid: 0, due: 0 });
+    expect(balanceOf(b, [a, zero, b], s.all(), job, NOW)).toMatchObject({ paid: 10_000, due: 70_000 });
     expect(invoicedBySite([a, zero, b], s.all())).toEqual(new Map([["s", { corrected: 800, billed: 1000 }]]));
     // Sama anulowana faktura nie zeruje długu ze zlecenia; bez korekty liczy się wycena.
     expect(invoicedBySite([a, zero], s.all()).size).toBe(0);
@@ -91,10 +93,20 @@ describe("wpłaty i saldo", () => {
     expect(invoicedBySite([fix, b, a], s.all())).toEqual(new Map([["s", { corrected: 900, billed: 1000 }]]));
   });
 
+  it("korekta zostaje przy swojej fakturze: ten sam numer na innej budowie i wcześniejszy zegar drugiego telefonu", () => {
+    const a = inv("a", 1000, { at: 5 }), early = inv("k", 200, { corrects: "FV/a", at: 1 });
+    const other = { ...inv("a", 300, { siteId: "t", at: 2 }), id: "a-t" };
+    const none = store().all();
+    expect(balanceOf(a, [other, early, a], none, undefined, NOW)).toMatchObject({ gross: 80_000 });
+    expect(balanceOf(other, [other, early, a], none, undefined, NOW)).toMatchObject({ gross: 30_000 });
+    expect(latestInChain(a, [other, early, a]).id).toBe("k");
+    expect(latestInChain(other, [other, early, a]).id).toBe("a-t");
+  });
+
   it("złe wpłaty odpadają; termin dziś to jeszcze nie po terminie", () => {
     const s = store();
     for (const bad of [{ id: "x", day: "2027-13-01", amount: 5 }, { id: "x", day: "2027-01-01", amount: 0 }, { id: "x", day: "2027-01-01", amount: 1.5 }]) expect(s.addPayment("a", bad)).toBe(false);
-    expect(invoiceBalance(inv("a", 10, { dueDate: "2027-01-20" }), [], s.all(), undefined, NOW)).toMatchObject({ due: 1000, overdueDays: 0 });
+    expect(balanceOf(inv("a", 10), [inv("a", 10, { dueDate: "2027-01-20" })], s.all(), undefined, NOW)).toMatchObject({ due: 1000, overdueDays: 0 });
   });
 });
 

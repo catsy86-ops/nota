@@ -66,9 +66,9 @@ export function applySpokenEntry(spoken: string, deps: SpokenEntryDeps): void {
     const now = Date.now();
     const base = card.shortages ?? [];
     // Pełna lista (SHORTAGES_MAX) odrzuca nowe pozycje — helper liczy je, żeby komunikat mówił prawdę.
-    const { list: result, rejected, left } = addShortagesFromDictation(base, parsed.shortages, now);
+    const { list: result, left } = addShortagesFromDictation(base, parsed.shortages, now);
     setSiteShortages(card.id, result, base);
-    if (rejected > 0) toast.error(`Nie dodano ${rejected} ${rejected === 1 ? "braku" : "braków"}: lista braków budowy jest pełna (${SHORTAGES_MAX})`, { description: "Zostały w treści wpisu.", id: "entry-dictation-full" });
+    if (left.length > 0) toast.error(`Nie dodano ${left.length} ${left.length === 1 ? "braku" : "braków"}: lista braków budowy jest pełna (${SHORTAGES_MAX})`, { description: "Zostały w treści wpisu.", id: "entry-dictation-full" });
     unsaved = left;
     const saved = parsed.shortages.filter((x) => !left.includes(x));
     if (saved.length > 0) done.push(`braki (${card.name}): ${items(saved)}`);

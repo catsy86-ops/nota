@@ -9,7 +9,7 @@ import { useNow } from "@/lib/dayClock";
 import { pluralPl } from "@/lib/plural";
 import { eveningTime } from "@/lib/reminderAgenda";
 import { bulkReminderChanges, type BulkReminderAction } from "@/lib/reminderBulk";
-import { afterReminderDone } from "@/lib/reminderDoneHooks";
+import { runDoneEffects } from "@/lib/reminderDoneEffects";
 
 const terminy = (n: number) => `${n} ${pluralPl(n, ["termin", "terminy", "terminów"])}`;
 
@@ -24,13 +24,10 @@ export function BulkReminderMenu({ notes, onUpdate, onDone }: { notes: Note[]; o
   function run(action: BulkReminderAction) {
     const changes = bulkReminderChanges(notes, action, Date.now());
     changes.forEach((c) => onUpdate(c.note.id, c.patch));
-    // Skutki w działach (spłata długu, odhaczenie odżywki) jak przy „Gotowe” na kaflu.
-    const effects = action === "done"
-      ? changes.map(({ note }) => afterReminderDone(note, note.reminderBase ?? note.reminder ?? Date.now(), "tile").catch(() => undefined))
-      : [];
+    const undoEffects = action === "done" ? changes.map((c) => runDoneEffects(c.note)) : [];
     undoToast(message(action, changes.length), () => {
       changes.forEach((c) => onUpdate(c.note.id, c.prev));
-      effects.forEach((e) => void e.then((undo) => undo?.()));
+      undoEffects.forEach((undo) => undo());
     });
     onDone();
   }

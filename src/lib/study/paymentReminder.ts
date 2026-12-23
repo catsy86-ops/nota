@@ -1,4 +1,4 @@
-import { pluralPl } from "@/lib/plural";
+import { dniPl } from "@/lib/plural";
 import { money } from "./billing";
 
 /**
@@ -26,7 +26,7 @@ export function daysWaiting(dueDate: number, now = Date.now()): number {
 }
 
 export function formatPaymentMessage(siteName: string, amount: number, days: number, account?: BankAccount): string {
-  const message = `${siteName}: ${money(amount)} czeka ${days} ${pluralPl(days, ["dzień", "dni", "dni"])}`;
+  const message = `${siteName}: ${money(amount)} czeka ${dniPl(days)}`;
   if (account) {
     return `${message}\nKonto: ${account.number}`;
   }

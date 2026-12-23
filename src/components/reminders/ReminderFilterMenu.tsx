@@ -2,7 +2,7 @@ import { ListFilter } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import type { Note } from "@/hooks/useNotes";
-import type { ReminderFilter } from "@/lib/reminderFilter";
+import { isFiltering, type ReminderFilter } from "@/lib/reminderFilter";
 import { cn } from "@/lib/utils";
 
 const KINDS: { value: ReminderFilter["kind"]; label: string }[] = [
@@ -16,7 +16,7 @@ const KINDS: { value: ReminderFilter["kind"]; label: string }[] = [
 export function ReminderFilterMenu({ notes, value, onChange }: { notes: Note[]; value: ReminderFilter; onChange: (f: ReminderFilter) => void }) {
   // Wybrana etykieta zostaje na liście także wtedy, gdy zniknął jej ostatni termin.
   const labels = [...new Set([...notes.filter((n) => n.reminder !== null).flatMap((n) => n.labels), ...(value.label ? [value.label] : [])])].sort((a, b) => a.localeCompare(b, "pl"));
-  const active = value.kind !== "all" || value.label !== null;
+  const active = isFiltering(value);
   const parts = [value.kind === "all" ? null : KINDS.find((k) => k.value === value.kind)?.label, value.label && `#${value.label}`].filter(Boolean);
 
   return (

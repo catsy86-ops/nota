@@ -17,6 +17,7 @@ import { haptic } from "@/lib/haptics";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { progressionText, repeatSets, suggestNext, targetRepsFor, targetSetsFor, warmupSets, warmupText } from "@/lib/training/progression";
 import { newRecords } from "@/lib/training/records";
+import { amountText } from "./dietFormat";
 import { QuickSet } from "./QuickSet";
 import { emptyRow, nowHHMM, parseKg, parseNum, rirLabel, setsLine, shortDay, type SetRow } from "./trainingFormat";
 import { useNow } from "@/lib/dayClock";
@@ -175,7 +176,7 @@ export function LogForm({ entries, plans, onSaved }: { entries: TrainingEntry[];
   const useLast = () => {
     if (!last) return;
     setTimed(last.sets.some((s) => s.seconds !== undefined));
-    setRows(repeatSets(last.sets, plannedSets).map((s) => ({ reps: String(s.seconds ?? s.reps), kg: s.kg !== undefined ? String(s.kg).replace(".", ",") : "" })));
+    setRows(repeatSets(last.sets, plannedSets).map((s) => ({ reps: String(s.seconds ?? s.reps), kg: amountText(s.kg) })));
     setRir(last.sets.findLast((s) => s.rir !== undefined)?.rir);
   };
   const hint = useMemo(
@@ -294,7 +295,7 @@ export function LogForm({ entries, plans, onSaved }: { entries: TrainingEntry[];
       {last && hint ? (
         <div className="flex flex-wrap items-center gap-2 text-xs" data-testid="progression-hint">
           <span className="font-medium text-primary-ink">{progressionText(hint)}</span>
-          <Button type="button" variant="outline" size="sm" className="coarse:h-11" onClick={() => setRows(repeatSets(last.sets, plannedSets).map(() => ({ reps: String(hint.reps), kg: String(hint.kg).replace(".", ",") })))}>
+          <Button type="button" variant="outline" size="sm" className="coarse:h-11" onClick={() => setRows(repeatSets(last.sets, plannedSets).map(() => ({ reps: String(hint.reps), kg: amountText(hint.kg) })))}>
             Wpisz
           </Button>
         </div>

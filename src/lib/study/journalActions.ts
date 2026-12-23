@@ -1,4 +1,4 @@
-import { mergeEdit, stable } from "./editMerge";
+import { mergeEdit } from "./editMerge";
 import { versionBeforeEdit } from "./entryVersions";
 import { entrySiteId } from "./siteKey";
 import type { FaultPatch } from "./faults";
@@ -125,6 +125,8 @@ function addEntryWith(input: NewJournalEntry, now: number, finish: (e: JournalEn
   return entry;
 }
 
+const entryById = (id: string): JournalEntry | undefined => getStudy().journal.find((e) => e.id === id);
+
 interface JournalEdit extends NewJournalEntry {
   site: string;
   /** Problem rozwiązany: moment rozwiązania; `null` = otwarty. Inny rodzaj gubi rozwiązanie. */
@@ -139,7 +141,7 @@ interface JournalEdit extends NewJournalEntry {
  */
 function dropStaleTestSign(next: JournalEntry, prev: JournalEntry | undefined): JournalEntry {
   if (!prev || (!prev.testSignature && !prev.testSigner)) return next;
-  if (stable(next.test) === stable(prev.test) && next.at === prev.at) return next;
+  if (testPrint(next) === testPrint(prev)) return next;
   const { testSigner: _n, testSigned: _t, testSignature: _g, testPrint: _p, ...rest } = next;
   return rest;
 }
@@ -162,7 +164,7 @@ export function updateJournalEntry(id: string, input: JournalEdit, now: number =
   const { siteId, site, card } = resolveSite(siteDirectoryOf(s), input.site, now);
   // Opis rozwiązania i pola usterki (P2.3: odpowiedzialny, termin, zdjęcia po naprawie) nie są w formularzu
   // arkusza — zostają z zapisanego wpisu, dopóki to problem. Bez tego poprawka tekstu je kasowała.
-  const prev = s.journal.find((e) => e.id === id);
+  const prev = entryById(id);
   const kept = {
     // Punkt zdjęcia (H2.3) nie jest w formularzu arkusza — zostaje przy każdym rodzaju wpisu.
     point: prev?.point,
@@ -205,7 +207,7 @@ export function addMarkedNote(
 
 /** PR4: dopisuje zdjęcie do zapisanego wpisu (manometr z okna protokołu); `false` = nie ma wpisu albo jest już komplet zdjęć. */
 export function addEntryImage(id: string, ref: string): boolean {
-  const prev = getStudy().journal.find((e) => e.id === id);
+  const prev = entryById(id);
   if (!prev) return false;
   if (prev.images.includes(ref)) return true;
   if (prev.images.length >= JOURNAL_MAX_IMAGES) return false;
@@ -218,7 +220,7 @@ export function addEntryImage(id: string, ref: string): boolean {
  * się (D5 audytu 2026-12-23). `false` = nie ma usterki albo jest już komplet zdjęć.
  */
 export function addFaultAfter(id: string, ref: string): boolean {
-  const prev = getStudy().journal.find((e) => e.id === id);
+  const prev = entryById(id);
   if (!prev || prev.kind !== "problem") return false;
   const after = prev.after ?? [];
   if (after.includes(ref)) return true;
@@ -228,7 +230,7 @@ export function addFaultAfter(id: string, ref: string): boolean {
 }
 
 /** Wpis z podmienionymi kluczami zdjęć (stary → nowy) wszędzie, gdzie wskazują na zdjęcia wpisu; reszta pól bez zmian. */
-export function withSwappedImages(e: JournalEntry, map: ReadonlyMap<string, string>): JournalEntry {
+function withSwappedImages(e: JournalEntry, map: ReadonlyMap<string, string>): JournalEntry {
   const to = (r: string) => map.get(r) ?? r;
   const rekey = <T,>(rec: Record<string, T>) => Object.fromEntries(Object.entries(rec).map(([r, v]) => [to(r), v]));
   return {
@@ -244,7 +246,7 @@ export function withSwappedImages(e: JournalEntry, map: ReadonlyMap<string, stri
 
 /** Zmniejszenie zdjęć przy archiwizacji: na świeżym wpisie podmienia tylko klucze zdjęć (bez wersji poprawki). */
 export function swapEntryImages(id: string, map: ReadonlyMap<string, string>): void {
-  const prev = getStudy().journal.find((e) => e.id === id);
+  const prev = entryById(id);
   if (prev) yStudy.updateEntry(withSwappedImages(prev, map));
 }
 
@@ -257,7 +259,7 @@ export function setTestProtocol(
   p: { system: TestSystem; photo: string | null; signer: string; signature?: string | null },
   now: number = Date.now(),
 ): JournalEntry | null {
-  const prev = getStudy().journal.find((e) => e.id === id);
+  const prev = entryById(id);
   if (!prev?.test) return null;
   const { testSystem: _s, testPhoto: _p, testSigner: _n, testSigned: _t, testSignature: _g, testPrint: _pr, ...rest } = prev;
   // Inna instalacja to inny dokument: stary podpis pod nim nie zostaje.
@@ -281,7 +283,7 @@ export function setTestProtocol(
  * gdy wpis w międzyczasie się zmienił, nic nie zapisujemy. `null`, gdy wpisu nie ma, nie pasuje albo wartości są złe.
  */
 export function setEntryWeather(id: string, w: { wTemp: number; wRain: number }, expect: { at: number; siteId: string }): JournalEntry | null {
-  const prev = getStudy().journal.find((e) => e.id === id);
+  const prev = entryById(id);
   const weather = cleanWeather(w);
   if (!prev || weather.wTemp === undefined || prev.at !== expect.at || entrySiteId(prev) !== expect.siteId) return null;
   if (prev.wTemp === weather.wTemp && prev.wRain === weather.wRain) return prev;
@@ -292,7 +294,7 @@ export function setEntryWeather(id: string, w: { wTemp: number; wRain: number },
 
 /** P2.1 Akceptacja robót dodatkowych przez klienta (podpis albo zgoda SMS); `null` cofa akceptację. */
 export function setWorkAccepted(id: string, accept: { via: "sign" | "sms"; signature?: string; at?: number } | null): JournalEntry | null {
-  const prev = getStudy().journal.find((e) => e.id === id);
+  const prev = entryById(id);
   if (!prev?.extraWork) return null;
   const { workAccepted: _a, workAcceptVia: _v, workSignature: _s, workPrint: _p, ...rest } = prev;
   const next: JournalEntry = accept
@@ -312,7 +314,7 @@ export function setProblemResolved(id: string, resolved: boolean, now: number = 
  * Zwraca wpis sprzed otwarcia (dla „Cofnij”, razem z datą naprawy); `null`, gdy nie jest rozwiązany.
  */
 export function reopenProblem(id: string): JournalEntry | null {
-  const prev = getStudy().journal.find((e) => e.id === id);
+  const prev = entryById(id);
   if (!prev || prev.kind !== "problem" || prev.resolved === undefined) return null;
   const { resolved: _r, faultStage: _s, faultStageAt: _a, ...rest } = prev;
   yStudy.updateEntry(rest);

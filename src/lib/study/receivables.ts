@@ -1,4 +1,5 @@
 import { computeInvoice } from "@/lib/ksef/invoice";
+import { byIssued } from "@/lib/ksef/invoiceState";
 import type { InvoiceRecord } from "@/lib/ksef/yInvoices";
 import { round2, type BillingStatement } from "./billing";
 import { jobDue, jobPayable, quoteSummary, type Job, type JobInvoiced } from "./jobs";
@@ -86,9 +87,9 @@ function row(kind: ReceivableKind, siteId: string, total: number, paid: number, 
  * Faktury budowy jako jedna kwota brutto (zł): faktury zwykłe plus różnice z korekt (suma może spaść do zera).
  * Numer i termin bierzemy z ostatniej faktury zwykłej — korekta nie zmienia terminu zapłaty pierwotnej.
  */
-function invoiceState(list: readonly InvoiceRecord[]): { gross: number; number: string; dueDate?: string; issuedAt: number } | null {
+function jobInvoice(list: readonly InvoiceRecord[]): { gross: number; number: string; dueDate?: string; issuedAt: number } | null {
   if (list.length === 0) return null;
-  const sorted = [...list].sort((a, b) => a.issuedAt - b.issuedAt || a.id.localeCompare(b.id));
+  const sorted = [...list].sort(byIssued);
   const main = [...sorted].reverse().find((r) => !r.invoice.correction) ?? sorted[sorted.length - 1];
   const grosze = sorted.reduce((s, r) => s + computeInvoice(r.invoice).gross, 0);
   return { gross: grosze / 100, number: main.number, dueDate: main.invoice.payment?.dueDate, issuedAt: main.issuedAt };
@@ -115,7 +116,7 @@ export function receivables(input: ReceivablesInput): Receivables {
 
   for (const siteId of new Set([...jobs.keys(), ...bySite.keys()])) {
     const job = jobs.get(siteId);
-    const inv = invoiceState(bySite.get(siteId) ?? []);
+    const inv = jobInvoice(bySite.get(siteId) ?? []);
     const money = input.received?.get(siteId);
     if (job?.status === "paid" || job?.status === "done") {
       const due = jobDue(job, money);

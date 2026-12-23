@@ -10,7 +10,7 @@ import type { SiteInfo } from "./sites";
 /** PR3 planu Pracy 2026-12-23: lista usterek budowy jako PDF, ze zdjęciami przed i po naprawie. */
 
 /** Tyle zdjęć trafia do pliku (4 na „przed” i 4 na „po” przy usterce) — więcej robi PDF nie do wysłania z telefonu. */
-export const FAULT_PDF_PHOTOS = { each: 4, total: 80 } as const;
+const FAULT_PDF_PHOTOS = { each: 4, total: 80 } as const;
 
 /** Dłuższy bok zdjęcia w pliku (D11): miniatura ma ok. 43 mm, więc 640 px to ponad 300 dpi i zapas na powiększenie. */
 export const FAULT_PDF_PHOTO_MAX_SIDE = 640;

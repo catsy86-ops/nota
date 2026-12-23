@@ -4,13 +4,13 @@ import { ReminderListGroups } from "@/components/reminders/ReminderListGroups";
 import { DoneHistory } from "@/components/reminders/DoneHistory";
 import { ReminderFilterMenu } from "@/components/reminders/ReminderFilterMenu";
 import { Button } from "@/components/ui/button";
-import { NO_REMINDER_FILTER, type ReminderFilter } from "@/lib/reminderFilter";
+import { isFiltering, NO_REMINDER_FILTER, type ReminderFilter } from "@/lib/reminderFilter";
 import { NoteGroupSection } from "@/components/NoteGroupSection";
 import { PageActions } from "@/components/PageActions";
 import { StudyDueRows } from "@/components/review/TodayCards";
 import { setRemindersLayout, effectiveRemindersLayout } from "@/lib/remindersLayout";
 import type { AgendaGroup } from "@/lib/reminderAgenda";
-import type { RepeatInput } from "@/lib/reminderRepeat";
+import type { AttachReminder, CreateReminder } from "@/lib/reminderWriters";
 import type { Note } from "@/hooks/useNotes";
 import type { useViewRoute } from "@/hooks/useViewRoute";
 import type { useNotesContext } from "@/hooks/NotesProvider";
@@ -35,15 +35,15 @@ interface RemindersViewProps {
   remindersLayout: ReturnType<typeof effectiveRemindersLayout>;
   openNote: (id: string) => void;
   updateNote: NotesApi["updateNote"];
-  createReminderNote: (title: string, reminder: number, repeat: RepeatInput, allDay: boolean, until?: number, lead?: number | null) => void;
-  attachReminder: (id: string, reminder: number, repeat: RepeatInput, allDay: boolean, base: number | undefined, until?: number, lead?: number | null) => void;
+  createReminderNote: CreateReminder;
+  attachReminder: AttachReminder;
   /** Siatka kafli notatek z obsługą klawiatury — ta sama, co w widokach notatek. */
   renderGrid: (gridNotes: Note[], navOrder: number) => ReactNode;
 }
 
 /** Widok Terminy: nowy termin, układ (kafle / lista), grupy według terminu i prognoza serii. */
 export function RemindersView({ go, filter, onFilter, shownNotes, reminderNotes, reminderGroups, archivedRows, remindersLayout, openNote, updateNote, createReminderNote, attachReminder, renderGrid }: RemindersViewProps) {
-  const filtered = filter.kind !== "all" || filter.label !== null;
+  const filtered = isFiltering(filter);
   return (
     <>
           {/* Terminy z Pracy nie mają etykiet ani serii, więc przy filtrze ich nie ma. Historia „Zrobione” też jest tylko w pełnym widoku. */}

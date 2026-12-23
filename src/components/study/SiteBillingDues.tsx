@@ -7,15 +7,15 @@ import { haptic } from "@/lib/haptics";
 import { localDayKey } from "@/lib/dayDone";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { shareOrCopy } from "@/lib/shareOrCopy";
-import { billingCsv, billingStatement, billingText, money, parseAmount, PAYMENT_NOTE_MAX, type SiteBilling } from "@/lib/study/billing";
+import { billingCsv, billingText, money, parseAmount, PAYMENT_NOTE_MAX, type SiteBilling } from "@/lib/study/billing";
 import { addPayment, removePayment } from "@/lib/study/billingStore";
 import { bankAccountStore, companyNameStore } from "@/lib/study/companyPrefs";
 import { billedInvoices, leftToInvoice } from "@/lib/study/billingInvoice";
 import { useInvoices, useInvoiceStatuses } from "@/lib/ksef/invoicesStore";
 import { InvoiceDialog } from "./InvoiceDialog";
 import { PaymentReminderButton } from "./PaymentReminderButton";
-import { pointStage, pointType, POINT_STEPS, type WaterPoint } from "@/lib/study/points";
-import { siteStages } from "@/lib/study/stages";
+import type { WaterPoint } from "@/lib/study/points";
+import { siteStatement } from "@/lib/study/siteStatement";
 import { siteExtraWorks } from "@/lib/study/extraWorks";
 import { useStudyJournal } from "@/lib/study/store";
 import type { SiteInfo } from "@/lib/study/sites";
@@ -42,12 +42,7 @@ export function SiteBillingDues({ site, billing, hours, points }: {
   const records = useInvoices();
   const statuses = useInvoiceStatuses();
   const invoiced = useMemo(() => billedInvoices(records, statuses, site.id), [records, statuses, site.id]);
-  const st = useMemo(() => billingStatement({
-    billing, rate: site.rate, minutes: hours?.minutes ?? 0, unsplit: hours?.unsplit ?? 0,
-    points: points.map((p) => ({ type: p.type, done: pointStage(p) === POINT_STEPS.length, rate: p.rate })),
-    stages: siteStages(site), typeLabel: (id) => pointType(id).label,
-    extras: siteExtraWorks(journal, site.id), invoiced,
-  }), [billing, site, hours, points, journal, invoiced]);
+  const st = useMemo(() => siteStatement({ site, billing, hours, points, extras: siteExtraWorks(journal, site.id), invoiced }), [billing, site, hours, points, journal, invoiced]);
   const [invoiceOpen, setInvoiceOpen] = useState(false);
   const toInvoice = leftToInvoice(st, invoiced);
   const [adding, setAdding] = useState(false);

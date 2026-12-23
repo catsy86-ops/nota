@@ -163,7 +163,7 @@ export async function resumePhotoQueue({ now = false }: { now?: boolean } = {}):
     return 0;
   }
   const todo = rows
-    .filter(([k, v]) => typeof k === "string" && !taken.has(k) && (now || !(v as QueuedPhoto)?.unreadable) && (now || !(Date.now() - ((v as QueuedPhoto)?.at ?? 0) < RESUME_MIN_AGE_MS)))
+    .filter(([k, v]) => typeof k === "string" && !taken.has(k) && (now || (!(v as QueuedPhoto)?.unreadable && !(Date.now() - ((v as QueuedPhoto)?.at ?? 0) < RESUME_MIN_AGE_MS))))
     .sort(([, a], [, b]) => ((a as QueuedPhoto)?.at ?? 0) - ((b as QueuedPhoto)?.at ?? 0));
   let n = 0;
   for (const [k, v] of todo) {

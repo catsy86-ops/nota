@@ -5,6 +5,7 @@ import { collapseRowThen } from "@/lib/collapseRow";
 import { SnoozeUntilDialog } from "@/components/SnoozeUntilDialog";
 import type { Note } from "@/hooks/useNotes";
 import { haptic } from "@/lib/haptics";
+import { runDoneEffects } from "@/lib/reminderDoneEffects";
 import { toastWithUndo } from "@/lib/undoToast";
 import { setSnoozeChoice } from "@/lib/push/prefs";
 import { doneReminderUpdate, reminderFields, endSeriesUpdate, snoozeMenuAt, snoozeReminderUpdate, snoozeToUpdate, type ReminderFields, type SnoozeKind } from "@/lib/reminderActions";
@@ -65,10 +66,8 @@ export function ReminderQuickActions({ note, onUpdate, className }: ReminderQuic
             const { patch, message } = doneReminderUpdate(note, Date.now());
             onUpdate(id, patch);
             setDone(false);
-            let undoAfter: (() => void) | void;
-            toastWithUndo(message, () => { onUpdate(id, prev); undoAfter?.(); }, { id: `rem-done-${id}` });
-            // Skutki w działach (spłata długu, odhaczenie odżywki) — wspólny punkt z powiadomieniem (C1.4).
-            void import("@/lib/reminderDoneHooks").then((m) => m.afterReminderDone(note, note.reminderBase ?? note.reminder ?? Date.now(), "tile")).then((u) => { undoAfter = u; }, () => {});
+            const undoEffects = runDoneEffects(note);
+            toastWithUndo(message, () => { onUpdate(id, prev); undoEffects(); }, { id: `rem-done-${id}` });
             focus();
           });
         }}

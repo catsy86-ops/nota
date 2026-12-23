@@ -35,6 +35,8 @@ export function journalRefsIn(doc: { getMap(name: string): MapLike }, syncable =
   const refs = new Set<string>();
   doc.getMap("studyJournal").forEach((e) => {
     const entry = journalFields(e) as { images?: unknown; after?: unknown; drawnFrom?: unknown; recordings?: unknown } | null;
+    // Podpisy klientów (roboty dodatkowe P2.1, protokół próby P3.1) — małe PNG, jadą zawsze.
+    addEntrySignatures(refs, e);
     // Zdjęcia wpisu, zdjęcia usterki po naprawie (P2.3) i oryginały narysowanych zdjęć (H0.1).
     const drawn = entry?.drawnFrom && typeof entry.drawnFrom === "object" ? Object.values(entry.drawnFrom) : [];
     for (const list of [entry?.images, entry?.after, drawn]) {
@@ -60,27 +62,36 @@ export function journalRefsIn(doc: { getMap(name: string): MapLike }, syncable =
     if (syncable && !image && !(typeof d?.size === "number" && d.size <= DOC_SYNC_MAX_BYTES)) return;
     refs.add(id);
   });
-  // Podpisy klientów (karta budowy P2.4, roboty dodatkowe P2.1, protokół próby P3.1) — małe PNG, jadą zawsze.
-  for (const id of signatureRefsIn(doc)) refs.add(id);
+  addCardSignatures(refs, doc);
   return refs;
 }
 
+/** Pole wpisu albo karty: bywają mapą pól albo starszym obiektem. Jedno pole bez przepisywania całego wpisu. */
+const fieldOf = (v: unknown, key: string): unknown =>
+  typeof (v as { get?: unknown } | null)?.get === "function" ? (v as { get(k: string): unknown }).get(key) : (v as Record<string, unknown> | null)?.[key];
+
+function addCardSignatures(refs: Set<string>, doc: { getMap(name: string): MapLike }): void {
+  doc.getMap("studySites").forEach((card) => {
+    const image = (fieldOf(card, "signature") as { image?: unknown } | null | undefined)?.image;
+    if (typeof image === "string" && isImageRef(image)) refs.add(image);
+  });
+}
+
+function addEntrySignatures(refs: Set<string>, entry: unknown): void {
+  for (const key of ["workSignature", "testSignature"]) {
+    const r = fieldOf(entry, key);
+    if (typeof r === "string" && isImageRef(r)) refs.add(r);
+  }
+}
+
 /**
- * Klucze wszystkich podpisów klientów: z kart budów (`SiteCard.signature.image`; karta bywa mapą pól albo starszym
- * obiektem) i z wpisów — roboty dodatkowe (`workSignature`) i protokół próby (`testSignature`). Wyłączenie podpisów
+ * Klucze wszystkich podpisów klientów: z kart budów (`SiteCard.signature.image`) i z wpisów — roboty dodatkowe (`workSignature`) i protokół próby (`testSignature`). Wyłączenie podpisów
  * z kopii ma objąć każdy z nich (D6 audytu 2026-12-23).
  */
 export function signatureRefsIn(doc: { getMap(name: string): MapLike }): Set<string> {
   const refs = new Set<string>();
-  doc.getMap("studySites").forEach((card) => {
-    const c = card as { get?: (k: string) => unknown; signature?: unknown } | null;
-    const sig = (typeof c?.get === "function" ? c.get("signature") : c?.signature) as { image?: unknown } | null | undefined;
-    if (typeof sig?.image === "string" && isImageRef(sig.image)) refs.add(sig.image);
-  });
-  doc.getMap("studyJournal").forEach((e) => {
-    const entry = journalFields(e) as { workSignature?: unknown; testSignature?: unknown } | null;
-    for (const r of [entry?.workSignature, entry?.testSignature]) if (typeof r === "string" && isImageRef(r)) refs.add(r);
-  });
+  addCardSignatures(refs, doc);
+  doc.getMap("studyJournal").forEach((e) => addEntrySignatures(refs, e));
   return refs;
 }
 

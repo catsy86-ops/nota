@@ -4,12 +4,12 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
 import { useNow } from "@/lib/dayClock";
-import { invoiceBalance, ksefState } from "@/lib/ksef/invoiceState";
+import { invoiceBalances, ksefState } from "@/lib/ksef/invoiceState";
 import { useInvoices, useInvoiceStatuses } from "@/lib/ksef/invoicesStore";
 import { findDuplicateNumbers } from "@/lib/ksef/numbering";
 import type { InvoiceRecord } from "@/lib/ksef/yInvoices";
 import { money } from "@/lib/study/billing";
-import { getSiteBilling } from "@/lib/study/billingStore";
+import { useSitePaid } from "@/lib/study/billingStore";
 import { useJobs } from "@/lib/study/jobsStore";
 import type { SiteInfo } from "@/lib/study/sites";
 import { CorrectionDialog } from "./CorrectionDialog";
@@ -26,17 +26,20 @@ export function InvoicesDialog({ open, onOpenChange, dir, initialFilter = "all" 
   const records = useInvoices();
   const statuses = useInvoiceStatuses();
   const jobs = useJobs();
+  const sitePaid = useSitePaid();
   const now = useNow(0);
   const [filter, setFilter] = useState<InvoiceFilter>(initialFilter);
   const [limit, setLimit] = useState(PAGE);
   const [correcting, setCorrecting] = useState<InvoiceRecord | null>(null);
   const names = useMemo(() => new Map(dir.map((s) => [s.id, s.name])), [dir]);
   const duplicates = useMemo(() => new Set(findDuplicateNumbers(records.map((r) => r.number))), [records]);
-  const rows = useMemo(() => records.map((record) => {
-    const status = statuses.get(record.id);
-    const balance = invoiceBalance(record, records, statuses, jobs.get(record.siteId), now, record.source === "site" ? getSiteBilling(record.siteId).payments.reduce((n, p) => n + p.amount, 0) : 0);
-    return { record, status, balance, todo: ksefState(record, status) === "todo" };
-  }), [records, statuses, jobs, now]);
+  const rows = useMemo(() => {
+    const balances = invoiceBalances(records, statuses, { job: (id) => jobs.get(id), sitePaid }, now);
+    return records.map((record) => {
+      const status = statuses.get(record.id);
+      return { record, status, balance: balances.get(record.id) ?? null, todo: ksefState(record, status) === "todo" };
+    });
+  }, [records, statuses, jobs, sitePaid, now]);
   const match = (f: InvoiceFilter) => rows.filter((r) => f === "all" || (f === "ksef" ? r.todo : (r.balance?.due ?? 0) > 0));
   const shown = match(filter);
   const due = rows.reduce((n, r) => n + (r.balance?.due ?? 0), 0);

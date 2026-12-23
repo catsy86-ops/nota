@@ -31,7 +31,7 @@ describe("historia „Zrobione” (T4)", () => {
   });
 
   it("wspólny punkt „po Gotowe” dopisuje historię i oddaje cofnięcie, a tytułu nie zapisuje", async () => {
-    const undo = await afterReminderDone(note("sekret", { title: "Tajne" }), 7, "tile");
+    const undo = await afterReminderDone(note("sekret", { title: "Tajne" }), 7);
     expect(reminderDoneStore.get()).toMatchObject([{ noteId: "sekret", due: 7 }]);
     expect(JSON.stringify(reminderDoneStore.get())).not.toContain("Tajne");
     undo?.();

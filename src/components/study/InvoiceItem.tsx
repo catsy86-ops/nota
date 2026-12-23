@@ -8,7 +8,8 @@ import { localDayKey } from "@/lib/dayDone";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { haptic } from "@/lib/haptics";
 import { toast } from "@/lib/notify";
-import { pluralPl } from "@/lib/plural";
+import { zlToGrosze } from "@/lib/format/money";
+import { dniPl } from "@/lib/plural";
 import { shareOrCopy } from "@/lib/shareOrCopy";
 import { toastWithUndo } from "@/lib/undoToast";
 import { amountInput, money, parseAmount } from "@/lib/study/billing";
@@ -86,7 +87,7 @@ export function InvoiceItem({ record: r, status, balance, job, duplicate, siteNa
   const payText = !balance ? null
     : balance.gross <= 0 ? "anulowana korektą"
     : balance.due === 0 ? "zapłacona"
-    : overdue ? `po terminie ${balance.overdueDays} ${pluralPl(balance.overdueDays, ["dzień", "dni", "dni"])}`
+    : overdue ? `po terminie ${dniPl(balance.overdueDays)}`
     : r.invoice.payment?.dueDate ? `do zapłaty do ${day(r.invoice.payment.dueDate)}` : "do zapłaty";
   const KSEF_TEXT = { consumer: "bez NIP nabywcy", todo: "do wgrania", sent: "wgrana", numbered: "ma numer" } as const;
 
@@ -199,7 +200,7 @@ function PaymentsPanel({ record: r, status, balance, job }: { record: InvoiceRec
     // Puste pole = całość, którą zostało zapłacić (kwota jest w podpowiedzi).
     const v = text.trim() === "" ? balance.due / 100 : parseAmount(text);
     if (!v) { toast.error("Kwota: wpisz liczbę, np. 800 albo 799,50"); return; }
-    const amount = Math.round(v * 100);
+    const amount = zlToGrosze(v);
     const p = addInvoicePayment(r.id, amount, when);
     if (!p) { toast.error("Nie zapisano wpłaty: sprawdź kwotę i datę"); return; }
     setText("");

@@ -3,12 +3,12 @@ import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ReminderQuickAddDialog } from "@/components/calendar/ReminderQuickAddDialog";
 import type { Note } from "@/hooks/useNotes";
-import type { RepeatInput } from "@/lib/reminderRepeat";
+import type { AttachReminder, CreateReminder } from "@/lib/reminderWriters";
 
 interface NewReminderButtonProps {
   notes: Note[];
-  onCreateNote: (title: string, reminder: number, repeat: RepeatInput, allDay: boolean, until?: number, lead?: number | null) => void;
-  onAttachReminder: (noteId: string, reminder: number, repeat: RepeatInput, allDay: boolean, base: number | undefined, until?: number, lead?: number | null) => void;
+  onCreateNote: CreateReminder;
+  onAttachReminder: AttachReminder;
 }
 
 /**

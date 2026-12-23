@@ -13,10 +13,7 @@ export const isQuota = (err: unknown) => {
 };
 
 /** Nie dało się pobrać kawałka aplikacji (leniwy import) — zwykle brak sieci przy pierwszym użyciu. */
-const isChunkLoad = (err: unknown) => {
-  const m = err instanceof Error ? err.message : "";
-  return isChunkError(m);
-};
+const isChunkLoad = (err: unknown) => isChunkError(err instanceof Error ? err.message : "");
 
 /** Opis przyczyny błędu dla komunikatu. */
 export function failureReason(err: unknown): string {

@@ -319,6 +319,30 @@ function overtimeSpansOf(data: ShiftData): OvertimeSpan[] {
   return spans;
 }
 
+/** Godziny ponad granicę całego okresu rozliczeniowego; już uznane za nadgodziny dobowe nie liczą się drugi raz. */
+const periodOvertimeOf = (cores: readonly MonthCore[]): number =>
+  Math.max(0, cores.reduce((n, m) => n + m.minutes - m.dailyOvertime - m.overtimeNormMinutes, 0));
+
+/** Suma `monthSummary().overtimeMinutes` od stycznia do `toMonth` włącznie: każdy miesiąc liczony raz, bez kwot i odpoczynków. */
+export function yearOvertimeMinutes(data: ShiftData, year: number, toMonth: number): number {
+  const otSpans = overtimeSpansOf(data);
+  const days = premiumRules(data);
+  const cores = new Map<number, MonthCore>();
+  const coreAt = (abs: number): MonthCore => {
+    let c = cores.get(abs);
+    if (!c) cores.set(abs, c = monthCore(data, Math.floor(abs / 12), abs % 12, otSpans, days));
+    return c;
+  };
+  let minutes = 0;
+  for (let m = 0; m <= toMonth; m++) {
+    minutes += coreAt(year * 12 + m).dailyOvertime;
+    const p = settlementPeriod(year, m, data.settlementMonths, data.settlementStart);
+    const first = p.year * 12 + p.startMonth;
+    if (year * 12 + m === first + p.months - 1) minutes += periodOvertimeOf(Array.from({ length: p.months }, (_, i) => coreAt(first + i)));
+  }
+  return minutes;
+}
+
 /**
  * Podsumowanie miesiąca (`month` od 0). Dzień należy do miesiąca, w którym
  * zmiana się zaczęła. Nadgodziny = dobowe (`dailyOvertimeSpans`) plus
@@ -347,7 +371,7 @@ export function monthSummary(data: ShiftData, year: number, month: number): Mont
   const worked = sum((m) => m.minutes - m.dailyOvertime);
   // Przy niepełnym etacie nadgodziny zaczynają się ponad normę pełnego etatu albo ponad granicę
   // z umowy (art. 151 § 5 KP); między normą etatu a tą granicą są godziny ponadwymiarowe.
-  const periodOvertime = isLast ? Math.max(0, worked - sum((m) => m.overtimeNormMinutes)) : 0;
+  const periodOvertime = isLast ? periodOvertimeOf(cores) : 0;
   const extraTime = isLast ? Math.max(0, worked - periodNorm) - periodOvertime : 0;
   // Przekroczenie normy okresu zawsze 100% (art. 151¹ § 2 KP).
   // M6: nadgodziny okresowe wyceniamy średnią stawką godzinową okresu (zarobek z godzin / godziny),

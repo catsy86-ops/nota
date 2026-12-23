@@ -1065,7 +1065,7 @@ Na wolnym urządzeniu (średnio ponad 1,5 s na fragment) karta mówi to wprost i
   - Scalenie dopisuje tytuły i aliasy scalonych notatek jako aliasy tej, która zostaje. Linki `[[…]]` do nich dalej prowadzą do treści. „Cofnij” zdejmuje dopisane aliasy.
   - Wyszukiwarka zna `brak:linków` (notatka z nikim niepołączona) i `ma:pusty-link` (link do notatki, której nie ma). Oba są w podpowiedziach, działają z negacją, w zapisanych filtrach i w bloku `zapytanie`.
   - Panel „Linki” w czytniku ma listę „Do konkretnych akapitów”: tekst akapitu z `^id` i notatki, które na niego wskazują. Stuknięcie w tekst przewija do akapitu. Link do usuniętego akapitu jest nazwany wprost.
-- **Gdzie jest.** `src/lib/mergeNotes.ts` (`planMerge`), `src/hooks/runMerge.ts`; `src/lib/linkState.ts` (`linkStateOf`), `src/lib/searchQuery.ts` (klauzule `noLinks`, `danglingLink`, pole kontekstu `linkNotes`), `src/lib/searchSuggest.ts`; `src/lib/blockBacklinks.ts`, `wikiTargets` w `src/lib/wikiLinks.ts`, `src/components/NoteReader.tsx` (`data-block-backlinks`).
+- **Gdzie jest.** `src/lib/mergeNotes.ts` (`planMerge`), `src/hooks/runMerge.ts`; `src/lib/linkState.ts` (`linkStateOf`, `linkTargetsByName` — wspólne z grafem), `src/lib/searchQuery.ts` (klauzule `noLinks`, `danglingLink`, pole kontekstu `linkNotes`), `src/lib/searchSuggest.ts`; `src/lib/blockBacklinks.ts`, `wikiTargets` w `src/lib/wikiLinks.ts`, `src/components/NoteReader.tsx` (`data-block-backlinks`).
 - **Jak działa.**
   - `linkStateOf` liczy stan raz na tablicę notatek, a cele linków raz na obiekt notatki (`WeakMap`). Cel to najpierw tytuł, potem alias, jak w `resolveWikiTarget`.
   - `linkNotes` to notatki aktywne i archiwum, niezależnie od oglądanego widoku. Bez niego liczy się tablica `source` z `searchNotes`.

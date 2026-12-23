@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import type { DragEndEvent } from "@dnd-kit/core";
 import { composeReminderTimestamp } from "@/lib/reminderTime";
 import { nextInSeries, ruleOf, seriesDay, seriesMinutes, skipTarget, type RepeatInput, type RepeatRule } from "@/lib/reminderRepeat";
+import type { SetReminder } from "@/lib/reminderWriters";
 import { dayKey, type Occurrence } from "@/lib/reminderOccurrences";
 import { toastWithUndo } from "@/lib/undoToast";
 import type { Note } from "@/hooks/useNotes";
@@ -12,7 +13,7 @@ import { retimedAt } from "@/lib/weekAxis";
 
 interface CalendarMovesArgs {
   notesById: Map<string, Note>;
-  onSetReminder: (noteId: string, reminder: number | null, repeat: RepeatInput, reminderDay?: number, reminderBase?: number, reminderAllDay?: boolean, until?: number, lead?: number | null) => void;
+  onSetReminder: SetReminder;
   month: Date;
   setMonth: (month: Date) => void;
   selectedDay: Date;

@@ -1,4 +1,5 @@
 import { localDayKey } from "@/lib/dayDone";
+import { zlToGrosze } from "@/lib/format/money";
 import { computeInvoice, KSEF_NUMBER_RE } from "./invoice";
 import type { InvoiceRecord } from "./yInvoices";
 import type { InvoiceStatus } from "./yInvoiceStatus";
@@ -7,7 +8,7 @@ import type { InvoiceStatus } from "./yInvoiceStatus";
 
 export const DAY_KEY_RE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 /** Od tego dnia obowiązek KSeF obejmuje także najmniejsze firmy (MF, stan na 2026-12-23) — od niego liczy Dziś. */
-export const KSEF_DUTY_FROM = "2027-01-01";
+const KSEF_DUTY_FROM = "2027-01-01";
 
 export type Statuses = ReadonlyMap<string, InvoiceStatus>;
 
@@ -33,7 +34,7 @@ export function ksefNumberProblem(n: string, sellerNip: string): string | null {
   return null;
 }
 
-export type KsefState = "consumer" | "todo" | "sent" | "numbered";
+type KsefState = "consumer" | "todo" | "sent" | "numbered";
 
 /** Faktura bez NIP nabywcy (konsument) nie musi iść do KSeF, ale może: oznaczona pokazuje się jak każda inna. */
 export function ksefState(r: InvoiceRecord, s: InvoiceStatus | undefined): KsefState {
@@ -50,6 +51,39 @@ export function ksefTodo(records: readonly InvoiceRecord[], statuses: Statuses):
 }
 
 const sum = (list: readonly { amount: number }[]) => list.reduce((n, p) => n + p.amount, 0);
+
+/** Kolejność wystawienia; przy tej samej chwili po id, żeby była stała. */
+export const byIssued = (a: Pick<InvoiceRecord, "issuedAt" | "id">, b: Pick<InvoiceRecord, "issuedAt" | "id">): number => a.issuedAt - b.issuedAt || a.id.localeCompare(b.id);
+
+/** Faktura razem z jej korektami. Korekta, której faktury tu nie ma, jest początkiem własnej sprawy. */
+interface InvoiceCase {
+  root: InvoiceRecord;
+  /** Od najstarszej: faktura, potem korekty. */
+  docs: InvoiceRecord[];
+  /** Kwota brutto po korektach (gr). */
+  gross: number;
+}
+
+/**
+ * Wszystkie sprawy, od najstarszej faktury. Jedyne miejsce, które wie, jak korekty łączą się z fakturą: po numerze, w obrębie budowy i źródła,
+ * a korekta korekty wskazuje numer korekty.
+ */
+function invoiceCases(records: readonly InvoiceRecord[]): InvoiceCase[] {
+  const cases: InvoiceCase[] = [];
+  const byNumber = new Map<string, InvoiceCase>();
+  const keyOf = (r: InvoiceRecord, number: string) => JSON.stringify([r.siteId, r.source ?? "", number]);
+  const sorted = [...records].sort(byIssued);
+  // Najpierw same faktury: zegar drugiego telefonu mógł dać korekcie wcześniejszą chwilę.
+  for (const r of [...sorted.filter((x) => !x.invoice.correction), ...sorted.filter((x) => x.invoice.correction)]) {
+    const { gross } = computeInvoice(r.invoice);
+    let own = r.invoice.correction && byNumber.get(keyOf(r, r.invoice.correction.originalNumber));
+    if (own) { own.docs.push(r); own.gross += gross; }
+    else cases.push(own = { root: r, docs: [r], gross });
+    const key = keyOf(r, r.number);
+    if (!byNumber.has(key)) byNumber.set(key, own);
+  }
+  return cases;
+}
 
 /** Suma wpłat do faktur zlecenia każdej budowy (zł). Wpłaty do faktur z rozliczenia liczy samo rozliczenie (KW1). */
 export function receivedBySite(records: readonly InvoiceRecord[], statuses: Statuses): Map<string, number> {
@@ -69,20 +103,20 @@ export function receivedBySite(records: readonly InvoiceRecord[], statuses: Stat
  */
 export function invoicedBySite(records: readonly InvoiceRecord[], statuses: Statuses): Map<string, { received?: number; corrected?: number; billed?: number }> {
   const out = new Map<string, { received?: number; corrected?: number; billed?: number }>([...receivedBySite(records, statuses)].map(([id, received]) => [id, { received }]));
-  const corrected = new Set(records.filter((r) => r.source !== "site" && r.invoice.correction).map((r) => r.siteId));
-  for (const id of corrected) {
-    const site = records.filter((r) => r.siteId === id && r.source !== "site").sort((a, b) => a.issuedAt - b.issuedAt || a.id.localeCompare(b.id));
-    const gr = site.reduce((n, r) => n + computeInvoice(r.invoice).gross, 0);
-    if (gr <= 0) continue;
+  const sites = new Map<string, { gross: number; live: number; cancelled: number; corrected: boolean }>();
+  for (const c of invoiceCases(records.filter((r) => r.source !== "site"))) {
+    let s = sites.get(c.root.siteId);
+    if (!s) sites.set(c.root.siteId, s = { gross: 0, live: 0, cancelled: 0, corrected: false });
+    s.gross += c.gross;
+    s.corrected ||= c.docs.some((r) => r.invoice.correction);
+    if (c.root.invoice.correction) continue;
     // Faktura anulowana i wystawiona od nowa to ta sama robota: liczy się większa z nich, nie suma.
-    let live = 0, cancelled = 0;
-    for (const r of site) {
-      if (r.invoice.correction) continue;
-      const own = computeInvoice(r.invoice).gross;
-      if (chainGross(r, site) > 0) live += own;
-      else cancelled = Math.max(cancelled, own);
-    }
-    out.set(id, { ...out.get(id), corrected: gr / 100, billed: Math.max(live, cancelled, gr) / 100 });
+    const own = computeInvoice(c.root.invoice).gross;
+    if (c.gross > 0) s.live += own;
+    else s.cancelled = Math.max(s.cancelled, own);
+  }
+  for (const [id, s] of sites) {
+    if (s.corrected && s.gross > 0) out.set(id, { ...out.get(id), corrected: s.gross / 100, billed: Math.max(s.live, s.cancelled, s.gross) / 100 });
   }
   return out;
 }
@@ -100,29 +134,46 @@ export interface InvoiceBalance {
 
 interface JobMoney { status: string; doc?: { depositPaid?: number } }
 
-/** Saldo faktury z rozliczenia: wpłaty zapisane w rozliczeniu (`sitePaid`, zł) idą na faktury od najstarszej. */
-function siteInvoiceBalance(r: InvoiceRecord, records: readonly InvoiceRecord[], statuses: Statuses, sitePaid: number, now: number): InvoiceBalance | null {
-  let pool = Math.round(sitePaid * 100);
-  const older = records.filter((x) => x.siteId === r.siteId && x.source === "site" && !x.invoice.correction).sort((a, b) => a.issuedAt - b.issuedAt || a.id.localeCompare(b.id));
-  for (const x of older) {
-    const own = chainBalance(x, records, statuses, now);
-    const used = Math.min(Math.max(0, pool), own.due);
-    if (x.id === r.id) {
-      const due = own.due - used;
-      return { ...own, paid: own.paid + used, due, overdueDays: due > 0 ? own.overdueDays : 0 };
-    }
-    pool -= used;
-  }
-  return null;
+/** Pieniądze spoza faktur: zlecenie budowy i wpłaty zapisane w jej rozliczeniu (zł). */
+export interface OutsideMoney {
+  job: (siteId: string) => JobMoney | undefined;
+  sitePaid: (siteId: string) => number;
 }
 
 /**
- * Saldo zwykłej faktury; dla korekty `null`, bo korekta zmienia kwotę faktury, której dotyczy. Zaliczka ze zlecenia
- * pomniejsza pierwszą fakturę budowy, a zlecenie „Zapłacone” rozlicza wszystkie (resztę trzyma wtedy samo zlecenie).
+ * Salda zwykłych faktur po id; korekty nie mają własnego, bo zmieniają kwotę faktury, której dotyczą.
+ * Faktura zlecenia: zaliczka pomniejsza pierwszą, której korekty nie wyzerowały (audyt P9), a zlecenie „Zapłacone” rozlicza wszystkie
+ * (resztę trzyma wtedy samo zlecenie). Faktura z rozliczenia budowy: wpłaty z rozliczenia idą na faktury od najstarszej.
  */
-export function invoiceBalance(r: InvoiceRecord, records: readonly InvoiceRecord[], statuses: Statuses, job: JobMoney | undefined, now: number = Date.now(), sitePaid = 0): InvoiceBalance | null {
-  if (r.invoice.correction) return null;
-  return r.source === "site" ? siteInvoiceBalance(r, records, statuses, sitePaid, now) : chainBalance(r, records, statuses, now, job);
+export function invoiceBalances(records: readonly InvoiceRecord[], statuses: Statuses, { job: jobOf, sitePaid }: OutsideMoney, now: number = Date.now()): Map<string, InvoiceBalance> {
+  const out = new Map<string, InvoiceBalance>();
+  const today = localDayKey(new Date(now));
+  /** Ile (gr) zostało z zaliczki albo wpłat budowy na kolejne faktury. */
+  const pools = new Map<string, number>();
+  for (const { root, docs, gross } of invoiceCases(records)) {
+    if (root.invoice.correction) continue;
+    const { siteId } = root;
+    const ofSite = root.source === "site";
+    const job = ofSite ? undefined : jobOf(siteId);
+    let paid = docs.reduce((n, r) => n + sum(statuses.get(r.id)?.payments ?? []), 0);
+    const key = `${root.source ?? ""}:${siteId}`;
+    if (ofSite) {
+      const pool = pools.get(key) ?? zlToGrosze(sitePaid(siteId));
+      const used = Math.min(Math.max(0, pool), Math.max(0, gross - paid));
+      pools.set(key, pool - used);
+      paid += used;
+    } else if (gross > 0 && !pools.has(key)) {
+      pools.set(key, 0);
+      paid += zlToGrosze(job?.doc?.depositPaid ?? 0);
+    }
+    const settledByJob = job?.status === "paid";
+    const due = settledByJob ? 0 : Math.max(0, gross - paid);
+    const term = root.invoice.payment?.dueDate;
+    // Południe obu dni: różnica nie zależy od godziny ani zmiany czasu.
+    const overdueDays = due > 0 && term && term < today ? Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${term}T12:00:00Z`)) / 86_400_000) : 0;
+    out.set(root.id, { gross, paid, due, overdueDays, settledByJob });
+  }
+  return out;
 }
 
 /**
@@ -130,57 +181,5 @@ export function invoiceBalance(r: InvoiceRecord, records: readonly InvoiceRecord
  * pozycji oryginału odjęłaby tę samą różnicę drugi raz. Działa też od środka łańcucha (stuknięta korekta).
  */
 export function latestInChain(r: InvoiceRecord, records: readonly InvoiceRecord[]): InvoiceRecord {
-  const own = records.filter((x) => x.siteId === r.siteId && x.source === r.source);
-  let root = r;
-  for (const seen = new Set([r.id]); root.invoice.correction;) {
-    const up = own.find((x) => x.number === root.invoice.correction!.originalNumber);
-    if (!up || seen.has(up.id)) break;
-    seen.add(up.id);
-    root = up;
-  }
-  const numbers = new Set([root.number]);
-  let last = root;
-  for (const x of own.sort((a, b) => a.issuedAt - b.issuedAt || a.id.localeCompare(b.id))) {
-    if (!x.invoice.correction || !numbers.has(x.invoice.correction.originalNumber)) continue;
-    numbers.add(x.number);
-    last = x;
-  }
-  return last;
-}
-
-/** Kwota faktury razem z jej korektami (gr); `site` od najstarszej. */
-function chainGross(r: InvoiceRecord, site: readonly InvoiceRecord[]): number {
-  const chain = new Set([r.number]);
-  let gross = computeInvoice(r.invoice).gross;
-  for (const x of site) {
-    if (!x.invoice.correction || !chain.has(x.invoice.correction.originalNumber)) continue;
-    chain.add(x.number);
-    gross += computeInvoice(x.invoice).gross;
-  }
-  return gross;
-}
-
-function chainBalance(r: InvoiceRecord, records: readonly InvoiceRecord[], statuses: Statuses, now: number, job?: JobMoney): InvoiceBalance {
-  const chain = new Set([r.number]);
-  let gross = computeInvoice(r.invoice).gross;
-  let paid = sum(statuses.get(r.id)?.payments ?? []);
-  // Korekta korekty wskazuje numer korekty, więc łańcuch zbiera się od najstarszej.
-  const site = records.filter((x) => x.siteId === r.siteId && x.source === r.source).sort((a, b) => a.issuedAt - b.issuedAt || a.id.localeCompare(b.id));
-  for (const x of site) {
-    const c = x.invoice.correction;
-    if (!c || !chain.has(c.originalNumber)) continue;
-    chain.add(x.number);
-    gross += computeInvoice(x.invoice).gross;
-    paid += sum(statuses.get(x.id)?.payments ?? []);
-  }
-  // Zaliczka idzie na pierwszą fakturę, której korekty nie wyzerowały — po anulowaniu przechodzi na następną (audyt P9).
-  const first = site.find((x) => !x.invoice.correction && chainGross(x, site) > 0);
-  if (first?.id === r.id) paid += Math.round((job?.doc?.depositPaid ?? 0) * 100);
-  const settledByJob = job?.status === "paid";
-  const due = settledByJob ? 0 : Math.max(0, gross - paid);
-  const term = r.invoice.payment?.dueDate;
-  const today = localDayKey(new Date(now));
-  // Południe obu dni: różnica nie zależy od godziny ani zmiany czasu.
-  const overdueDays = due > 0 && term && term < today ? Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${term}T12:00:00Z`)) / 86_400_000) : 0;
-  return { gross, paid, due, overdueDays, settledByJob };
+  return invoiceCases(records.filter((x) => x.siteId === r.siteId)).find((c) => c.docs.some((x) => x.id === r.id))?.docs.at(-1) ?? r;
 }

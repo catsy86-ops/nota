@@ -40,7 +40,7 @@ export interface OrderLogEntry {
 
 export const SHORTAGE_TEXT_MAX = 80;
 export const SHORTAGE_QTY_MAX = 20;
-export const SHORTAGE_PLACE_MAX = 80;
+const SHORTAGE_PLACE_MAX = 80;
 export const SHORTAGES_MAX = 40;
 export const ORDER_LOG_MAX = 20;
 /** Zamówienie bez daty dostawy jest zaległe po tylu dniach od zmiany statusu. */
@@ -270,7 +270,7 @@ export function spokenShortageLabel(spoken: string): string {
 }
 
 /**
- * Dopisuje braki z wypowiedzi do listy budowy. Zwraca nową listę i liczbę pozycji, których nie weszło
+ * Dopisuje braki z wypowiedzi do listy budowy. Zwraca nową listę i pozycje, które nie weszły (`left`)
  * przez limit `SHORTAGES_MAX` (duplikaty łączą się z istniejącą pozycją i nie liczą się jako odrzucone).
  */
 export function addShortagesFromDictation(
@@ -278,14 +278,14 @@ export function addShortagesFromDictation(
   items: readonly { text: string; qty: string }[],
   now: number,
   makeId: () => string = newId,
-): { list: Shortage[]; rejected: number; left: { text: string; qty: string }[] } {
+): { list: Shortage[]; left: { text: string; qty: string }[] } {
   const left: { text: string; qty: string }[] = [];
   const list = items.reduce((cur, x) => {
     const next = addShortage(cur, x.text, x.qty, now, makeId);
     if (next.length === cur.length && cur.length >= SHORTAGES_MAX && !cur.some((s) => s.status !== "delivered" && key(s.text) === key(x.text))) left.push(x);
     return next;
   }, [...base]);
-  return { list, rejected: left.length, left };
+  return { list, left };
 }
 
 /** „Oznacz jako zamówione” w karcie: braki „Brakuje” przechodzą na „Zamówione” z datą zmiany (1.7 planu Praca 2026-10-24). */

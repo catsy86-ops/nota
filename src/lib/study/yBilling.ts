@@ -141,5 +141,5 @@ export function createYBilling(doc: Y.Doc) {
     }, BILLING_ORIGIN);
   }
 
-  return { get, subscribe, setModes, setPointRate, setLump, setStageAmount, addPayment, removePayment, dump, mergeDump };
+  return { get, all: all as () => ReadonlyMap<string, Pick<SiteBilling, "payments">>, subscribe, setModes, setPointRate, setLump, setStageAmount, addPayment, removePayment, dump, mergeDump };
 }

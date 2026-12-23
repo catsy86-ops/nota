@@ -1,6 +1,6 @@
 import { isImageRef } from "@/lib/imageStore";
 import { safeLine } from "@/lib/safeText";
-import { timeInRange } from "./journalEntry";
+import { isPrint, timeInRange } from "./journalEntry";
 
 /**
  * P2.4: podpis klienta na protokole odbioru. Obraz (PNG z pola podpisu) leży w `imageStore` jak
@@ -39,7 +39,7 @@ export function cleanSignature(raw: unknown): SiteSignature | undefined {
   const name = typeof s.name === "string"
     ? safeLine(s.name).slice(0, SIGNATURE_NAME_MAX)
     : "";
-  const print = typeof s.print === "string" && /^[0-9a-f]{8}$/.test(s.print) ? s.print : undefined;
+  const print = isPrint(s.print) ? s.print : undefined;
   const scope = Array.isArray(s.scope) ? s.scope.filter((id): id is string => typeof id === "string" && id.length > 0 && id.length <= 80).slice(0, SIGNATURE_SCOPE_MAX) : [];
   return { image: s.image, name, at: s.at, ...(print ? { print } : {}), ...(scope.length > 0 ? { scope } : {}) };
 }

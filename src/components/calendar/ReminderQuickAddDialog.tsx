@@ -10,7 +10,8 @@ import { parseNaturalDate } from "@/lib/parseNaturalDate";
 import { parseRepeat } from "@/lib/parseRepeat";
 import { requestNotificationPermissionOnIntent } from "@/lib/notificationPermission";
 import { composeReminderTimestamp, dayInputValue, isPastReminder, toTimeInputValue, formatReminderShort, defaultReminderTimeFor, DEFAULT_REMINDER_TIME } from "@/lib/reminderTime";
-import { endOfDay, REPEAT_KIND_LABELS, type RepeatInput, type RepeatRule } from "@/lib/reminderRepeat";
+import { endOfDay, REPEAT_KIND_LABELS, type RepeatRule } from "@/lib/reminderRepeat";
+import type { AttachReminder, CreateReminder } from "@/lib/reminderWriters";
 import { RepeatRuleExtras, RepeatRuleSelect } from "@/components/RepeatRuleFields";
 import { ReminderLeadChips } from "@/components/ReminderLeadChips";
 import { ReminderUntilField } from "@/components/ReminderUntilField";
@@ -59,6 +60,51 @@ export interface ReminderEditTarget {
   lead?: number;
 }
 
+/**
+ * Język naturalny bierzemy z **początku** wpisu: „jutro zadzwonić do Ani” ma dać termin na jutro i tytuł „zadzwonić do
+ * Ani”. Gdy nic się nie parsuje (`null`), całość zostaje tytułem — nie zgadujemy.
+ */
+function parseQuickAdd(query: string): { date: Date | null; rule: RepeatRule | null; title: string; clock: string | null } | null {
+  const words = query.trim().split(/\s+/).filter(Boolean);
+  const head = repeatHead(words) ?? dateHead(words);
+  if (!head) return null;
+  const { date, rule } = head;
+  // Godzina zaraz po dacie („jutro 15:00 dentysta”, „jutro o 15 dentysta”) zostaje w polu czasu, nie w tytule.
+  // Samotna liczba („jutro 2 kupić”) to nie godzina — wymagamy „:” / minut albo słowa „o”.
+  const withO = /^o$/i.test(words[head.take] ?? "");
+  const at = withO ? head.take + 1 : head.take;
+  const m = /^(\d{1,2})(?::(\d{2}))?$/.exec(words[at] ?? "");
+  if (!m || Number(m[1]) > 23 || (m[2] === undefined && !withO)) return { date, rule, title: words.slice(head.take).join(" "), clock: null };
+  return { date, rule, title: words.slice(at + 1).join(" "), clock: `${m[1].padStart(2, "0")}:${m[2] ?? "00"}` };
+}
+
+interface QuickAddHead { take: number; date: Date | null; rule: RepeatRule | null }
+
+/**
+ * Powtarzanie od najdłuższego początku i przed datą: „co 10 dni od wykonania” to nie „co 10 dni”, a w „w pierwszy
+ * poniedziałek miesiąca” sam poniedziałek jest też datą. `parseRepeat` wymaga całej frazy, więc nie zje tytułu.
+ */
+function repeatHead(words: readonly string[]): QuickAddHead | null {
+  for (let take = Math.min(REPEAT_WORDS_MAX, words.length); take > 0; take--) {
+    const rep = parseRepeat(words.slice(0, take).join(" "));
+    // Fala 2.8: przy regule powtarzania dzień jest tylko wtedy, gdy fraza go ma.
+    if (rep) return { take, date: rep.date ?? null, rule: rep.rule };
+  }
+  return null;
+}
+
+/**
+ * Data od najkrótszego początku: `parseNaturalDate` znajduje ją także w dłuższym zdaniu, więc szukanie od najdłuższego
+ * zjadłoby cały wpis jako „datę” i zostawiło notatkę bez tytułu.
+ */
+function dateHead(words: readonly string[]): QuickAddHead | null {
+  for (let take = 1; take <= Math.min(3, words.length); take++) {
+    const date = parseNaturalDate(words.slice(0, take).join(" "));
+    if (date) return { take, date, rule: null };
+  }
+  return null;
+}
+
 interface ReminderQuickAddDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -69,9 +115,8 @@ interface ReminderQuickAddDialogProps {
   /** Ustawiony, gdy dialog edytuje istniejący termin zamiast dodawać nowy. */
   edit?: ReminderEditTarget | null;
   notes: Note[];
-  /** `lead` — sygnał „Wcześniej” w minutach, `null` = bez niego. */
-  onCreateNote: (title: string, reminder: number, repeat: RepeatInput, allDay: boolean, until?: number, lead?: number | null) => void;
-  onAttachReminder: (noteId: string, reminder: number, repeat: RepeatInput, allDay: boolean, base: number | undefined, until?: number, lead?: number | null) => void;
+  onCreateNote: CreateReminder;
+  onAttachReminder: AttachReminder;
   /** Tylko w edycji istniejącego terminu; w nowym brak. */
   onClearReminder?: (noteId: string) => void;
   /** Pomija najbliższe wystąpienie serii, przesuwając termin na kolejne. */
@@ -114,40 +159,7 @@ export function ReminderQuickAddDialog({
     if (open && !edit) setTime(startTime ?? defaultReminderTimeFor(day));
   }
 
-  /**
-   * Język naturalny bierzemy z **początku** wpisu: „jutro zadzwonić do Ani”
-   * ma dać termin na jutro i tytuł „zadzwonić do Ani”. Gdy nic się nie parsuje,
-   * całość zostaje tytułem — nie zgadujemy.
-   */
-  const parsed = useMemo(() => {
-    const words = query.trim().split(/\s+/).filter(Boolean);
-    // Powtarzanie od najdłuższego prefiksu i przed datą: „co 10 dni od wykonania” to nie „co 10 dni”, a w „w pierwszy
-    // poniedziałek miesiąca” sam poniedziałek jest też datą. `parseRepeat` wymaga całej frazy, więc nie zje tytułu.
-    let repLen = Math.min(REPEAT_WORDS_MAX, words.length);
-    let rep = parseRepeat(words.slice(0, repLen).join(" "));
-    while (!rep && --repLen > 0) rep = parseRepeat(words.slice(0, repLen).join(" "));
-    // Od najkrótszego prefiksu: `parseNaturalDate` znajduje datę także w dłuższym
-    // zdaniu, więc szukanie od najdłuższego zjadłoby cały wpis jako „datę”
-    // i zostawiło notatkę bez tytułu.
-    for (let take = rep ? repLen : 1; take <= Math.min(rep ? repLen : 3, words.length); take++) {
-      // Fala 2.8: przy regule powtarzania dzień jest tylko wtedy, gdy fraza go ma.
-      const date = rep ? null : parseNaturalDate(words.slice(0, take).join(" "));
-      if (!date && !rep) continue;
-      // Godzina zaraz po dacie („jutro 15:00 dentysta”, „jutro o 15 dentysta”) zostaje w polu czasu, nie w tytule.
-      // Samotna liczba („jutro 2 kupić”) to nie godzina — wymagamy „:” / minut albo słowa „o”.
-      let end = take;
-      let clock: string | null = null;
-      const withO = /^o$/i.test(words[end] ?? "");
-      const at = withO ? end + 1 : end;
-      const m = at < words.length ? /^(\d{1,2})(?::(\d{2}))?$/.exec(words[at]) : null;
-      if (m && Number(m[1]) <= 23 && (m[2] !== undefined || withO)) {
-        clock = `${m[1].padStart(2, "0")}:${m[2] ?? "00"}`;
-        end = at + 1;
-      }
-      return { date: date ?? rep?.date ?? null, rule: rep?.rule ?? null, title: words.slice(end).join(" "), clock };
-    }
-    return null;
-  }, [query]);
+  const parsed = useMemo(() => parseQuickAdd(query), [query]);
 
   const effectiveRepeat: RepeatRule = !repeatTouched && repeat.kind === "none" && parsed?.rule ? parsed.rule : repeat;
   const effectiveDay = dayOverride ?? parsed?.date ?? day;

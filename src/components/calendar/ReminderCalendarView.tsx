@@ -19,7 +19,8 @@ import { CalendarPrintList } from "./CalendarPrintList";
 import { addDays, differenceInCalendarDays, format, startOfWeek } from "date-fns";
 import { pl } from "date-fns/locale";
 import { expandOccurrences, groupByDay, dayKey } from "@/lib/reminderOccurrences";
-import { ruleOf, type RepeatInput } from "@/lib/reminderRepeat";
+import { ruleOf } from "@/lib/reminderRepeat";
+import type { CreateReminder, SetReminder } from "@/lib/reminderWriters";
 import { toast } from "sonner";
 import { dayType, setDayEntry, useShifts, type ShiftType } from "@/lib/shifts";
 import { useStudyDayMarks } from "./useStudyDayMarks";
@@ -84,13 +85,8 @@ function writePhoneView(view: PhoneView) {
 interface ReminderCalendarViewProps {
   /** Notatki z terminami — bez kosza, tak samo jak karmione są powiadomienia. */
   notes: Note[];
-  /** `until` — koniec serii, `undefined` = bez końca. */
-  onCreateNote: (title: string, reminder: number, repeat: RepeatInput, allDay: boolean, until?: number, lead?: number | null) => void;
-  /** `reminderDay` podany = przesunięcie w obrębie serii (bez zmiany jej dnia); brak = nowy termin. */
-  /** `reminderBase` — termin serii przy odłożonym wystąpieniu (`undefined` = zwykły termin, czyści odłożenie).
-   *  `lead` — „Wcześniej”: `undefined` zostawia, jak jest, `null` zdejmuje.
-   *  `until` — koniec serii; każde wywołanie podaje go jawnie (ruch, pominięcie, cofnięcie zachowują stary), bo `undefined` czyści. */
-  onSetReminder: (noteId: string, reminder: number | null, repeat: RepeatInput, reminderDay?: number, reminderBase?: number, reminderAllDay?: boolean, until?: number, lead?: number | null) => void;
+  onCreateNote: CreateReminder;
+  onSetReminder: SetReminder;
   /** Otwiera notatkę z panelu dnia (K2.1). */
   onOpenNote?: (noteId: string) => void;
 }

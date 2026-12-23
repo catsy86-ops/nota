@@ -1,5 +1,5 @@
 import { exifOrientation } from "@/lib/exif";
-import { crc32 } from "@/lib/exportZip";
+import { cat, crc32 } from "@/lib/exportZip";
 
 /**
  * Usuwa metadane ze zdjęcia, które wychodzi z aplikacji (D8 audytu Pracy 2026-12-23): GPS i resztę EXIF, XMP, IPTC,
@@ -21,13 +21,6 @@ export function stripImageMetadata(b: Bytes): Bytes {
 }
 
 const tag = (b: Uint8Array, at: number, n: number) => String.fromCharCode(...b.subarray(at, at + n));
-
-function concat(parts: readonly Uint8Array[]): Bytes {
-  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
-  let at = 0;
-  for (const p of parts) { out.set(p, at); at += p.length; }
-  return out;
-}
 
 /** Najmniejszy EXIF (TIFF z jednym polem): sama orientacja. */
 const orientationTiff = (o: number) => new Uint8Array([0x4d, 0x4d, 0, 42, 0, 0, 0, 8, 0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, o, 0, 0, 0, 0, 0, 0]);
@@ -71,7 +64,7 @@ function stripJpeg(b: Bytes): Bytes {
     }
     p = end;
   }
-  return concat(out);
+  return cat(out);
 }
 
 /** Koniec danych skanu od `from`: pierwszy znacznik, który nie jest bajtem FF z danych (FF 00) ani RST. */
@@ -104,7 +97,7 @@ function stripPng(b: Bytes): Bytes {
     if (type === "IEND") break;
     p = end;
   }
-  return concat(out);
+  return cat(out);
 }
 
 function pngChunk(type: string, body: Uint8Array): Uint8Array {
@@ -143,7 +136,7 @@ function stripWebp(b: Bytes): Bytes {
     }
     p = end;
   }
-  const file = concat(out);
+  const file = cat(out);
   new DataView(file.buffer).setUint32(4, file.length - 8, true);
   return file;
 }

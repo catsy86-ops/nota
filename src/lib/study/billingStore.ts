@@ -11,6 +11,12 @@ export function useSiteBilling(site: string): SiteBilling {
   return useSyncExternalStore(yBilling.subscribe, get);
 }
 
+/** Suma wpłat zapisanych w rozliczeniu, po budowie (zł); odświeża się po każdej zmianie rozliczeń. */
+export function useSitePaid(): (site: string) => number {
+  const all = useSyncExternalStore(yBilling.subscribe, yBilling.all);
+  return useCallback((site) => (all.get(site)?.payments ?? []).reduce((n, p) => n + p.amount, 0), [all]);
+}
+
 export const getSiteBilling = (site: string) => yBilling.get(site);
 export const setBillingModes = (site: string, modes: readonly BillingMode[]) => yBilling.setModes(site, modes);
 export const setPointRate = (site: string, typeId: string | null, amount: number | null) => yBilling.setPointRate(site, typeId, amount);

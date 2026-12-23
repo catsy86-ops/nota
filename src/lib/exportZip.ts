@@ -29,7 +29,8 @@ export interface ZipEntry { name: string; data: Uint8Array }
 
 const u16 = (v: number) => new Uint8Array([v & 0xff, (v >>> 8) & 0xff]);
 const u32 = (v: number) => new Uint8Array([v & 0xff, (v >>> 8) & 0xff, (v >>> 16) & 0xff, (v >>> 24) & 0xff]);
-function cat(parts: readonly Uint8Array[]): Uint8Array {
+/** Skleja kawałki bajtów w jeden. */
+export function cat(parts: readonly Uint8Array[]): Uint8Array<ArrayBuffer> {
   const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
   let o = 0;
   for (const p of parts) { out.set(p, o); o += p.length; }

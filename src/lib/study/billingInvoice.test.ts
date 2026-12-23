@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { InvoiceStatus } from "@/lib/ksef/yInvoiceStatus";
 import type { InvoiceRecord } from "@/lib/ksef/yInvoices";
-import { invoiceBalance, invoicedBySite, receivedBySite } from "@/lib/ksef/invoiceState";
+import { invoiceBalances, invoicedBySite, receivedBySite } from "@/lib/ksef/invoiceState";
 import { billedInvoices, leftToInvoice, linesFromBilling, monthPayments, settlesJob } from "./billingInvoice";
 import type { Job } from "./jobs";
 import { billingStatement, type SiteBilling } from "./billing";
@@ -65,7 +65,7 @@ describe("ta sama kwota nie liczy się dwa razy (KW1)", () => {
 
   it("wpłaty z rozliczenia pokrywają faktury od najstarszej; zaliczka i status zlecenia ich nie ruszają", () => {
     const two = [inv("1", 1000, { dueDate: "2026-12-15" }), inv("2", 500, { issuedAt: 2 })];
-    const bal = (i: number, site: number) => invoiceBalance(two[i], two, new Map(), { status: "paid", doc: { depositPaid: 999 } }, NOW, site)!;
+    const bal = (i: number, site: number) => invoiceBalances(two, new Map(), { job: () => ({ status: "paid", doc: { depositPaid: 999 } }), sitePaid: () => site }, NOW).get(two[i].id)!;
     expect([bal(0, 0).due, bal(0, 0).overdueDays, bal(1, 0).due]).toEqual([100_000, 8, 50_000]);
     expect([bal(0, 1200).due, bal(0, 1200).overdueDays, bal(1, 1200).due]).toEqual([0, 0, 30_000]);
   });

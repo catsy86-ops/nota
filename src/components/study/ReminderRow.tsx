@@ -3,7 +3,7 @@
  * Wydzielony z `StudyJournal.tsx`.
  */
 import { ClipboardCheck, FileText, Gauge, Package, TriangleAlert, Truck, Wrench } from "lucide-react";
-import { pluralPl } from "@/lib/plural";
+import { dniPl, pluralPl } from "@/lib/plural";
 import { type StudyReminder } from "@/lib/study/reminders";
 import { CoverPhotoButton } from "./CoverPhotoButton";
 import { cardVariant } from "@/components/ui/card";
@@ -35,7 +35,7 @@ export function ReminderRow({ reminder: r, onShow, coverPhotos = 0 }: { reminder
           : r.kind === "delivery-today"
             ? `Dostawa dziś na „${short(r.site)}”: ${r.items.slice(0, 3).join(", ")}${r.items.length > 3 ? ` i ${r.items.length - 3} więcej` : ""}.`
             : r.kind === "quote-silent"
-            ? `Wycena „${short(r.site)}” wysłana ${r.days} ${pluralPl(r.days, ["dzień", "dni", "dni"])} temu i bez odpowiedzi klienta. Zadzwoń albo oznacz ją jako przyjętą lub odrzuconą.`
+            ? `Wycena „${short(r.site)}” wysłana ${dniPl(r.days)} temu i bez odpowiedzi klienta. Zadzwoń albo oznacz ją jako przyjętą lub odrzuconą.`
             : r.kind === "pre-cover-test"
             ? `Budowa „${short(r.site)}”: instalacja odhaczona, a protokołu próby nie ma. Zrób próbę przed zakryciem.`
             : `Budowa „${short(r.site)}”: montaż bez protokołu próby. Zapisz próbę przed zakryciem.`;

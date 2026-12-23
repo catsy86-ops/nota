@@ -1,8 +1,6 @@
 import { localDayKey } from "@/lib/dayDone";
 import { KIND_SIGN, personKey, type PersonDebts } from "./model";
-import { allocate, planState, type DebtPlan } from "./plans";
-
-const dayMs = (d: string) => Date.UTC(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, Number(d.slice(8, 10)));
+import { allocate, daysLateOn, planState, type DebtPlan } from "./plans";
 
 /**
  * O ile dni osoba (albo my wobec niej) jest po najstarszym niespłaconym terminie; 0 = nic nie zalega (DL2).
@@ -23,7 +21,7 @@ export function daysOverdue(person: PersonDebts, plans: readonly DebtPlan[], rem
       const at = reminderOf(e.dueNoteId);
       due = at === null ? null : localDayKey(new Date(at));
     }
-    if (due && due < today) worst = Math.max(worst, Math.round((dayMs(today) - dayMs(due)) / 86_400_000));
+    if (due && due < today) worst = Math.max(worst, daysLateOn(due, today));
   }
   return worst;
 }

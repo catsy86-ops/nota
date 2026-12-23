@@ -119,7 +119,7 @@ export interface JournalEntry {
  */
 export const workPrint = (e: Pick<JournalEntry, "text" | "workAmount">): string => fnv1a(JSON.stringify([e.text.trim(), e.workAmount ?? 0]));
 export const testPrint = (e: Pick<JournalEntry, "at" | "test">): string => fnv1a(JSON.stringify([e.at, stable(e.test)]));
-const isPrint = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f]{8}$/.test(v);
+export const isPrint = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f]{8}$/.test(v);
 
 /** P2.2 / P2.1: limity pól decyzji i robót dodatkowych. */
 export const DECIDED_BY_MAX = 60;
@@ -134,7 +134,7 @@ export const JOURNAL_MAX_IMAGES = 5;
  * Ile zdjęć i nagrań wpis czyta i trzyma: więcej niż wolno dodać, bo po scaleniu dwóch urządzeń bywa ich ponad limit,
  * a obcięte przy odczycie zniknęłyby z dokumentu przy następnym zapisie (D4 audytu 2026-12-23).
  */
-export const JOURNAL_KEEP_IMAGES = 20;
+const JOURNAL_KEEP_IMAGES = 20;
 const JOURNAL_KEEP_RECORDINGS = 12;
 /** Nagrania w jednym wpisie (U8: osobny załącznik, nie zdjęcie). */
 export const JOURNAL_MAX_RECORDINGS = 3;
@@ -147,7 +147,7 @@ export const FAULT_AFTER_MAX = 20;
 export const FAULT_AFTER_KEEP = 40;
 /** Stany usterki między zgłoszeniem a naprawą (PR2). */
 export type FaultStage = "fixing" | "check";
-export const isFaultStage = (v: unknown): v is FaultStage => v === "fixing" || v === "check";
+const isFaultStage = (v: unknown): v is FaultStage => v === "fixing" || v === "check";
 export const SITE_MAX = 120;
 
 export const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;

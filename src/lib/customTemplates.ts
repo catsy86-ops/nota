@@ -2,7 +2,7 @@ import { createPersistedStore } from "@/lib/persistedStore";
 import { POWLOKA } from "@/lib/storage/names";
 
 /** Notatka, która powstaje z szablonu sama: dnia, tygodnia albo miesiąca (N2). Każda ma najwyżej jeden szablon. */
-export const TEMPLATE_ROLES = ["day", "week", "month"] as const;
+const TEMPLATE_ROLES = ["day", "week", "month"] as const;
 export type TemplateRole = (typeof TEMPLATE_ROLES)[number];
 
 /** Własny szablon notatki: tytuł i treść mogą zawierać zmienne (`lib/templateVars.ts`). */

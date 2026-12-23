@@ -300,7 +300,7 @@ Dział opisany w jednym miejscu. Przypomnienie to termin na notatce; z jego zapi
 ## Terminy — historia „Zrobione” z 30 dni (Fala 3: T4, 2026-12-23)
 
 - **Co robi:** na dole Terminów jest zwinięta lista „Zrobione (N)”: tytuł notatki, kiedy ją odhaczono i jaki był termin. Kliknięcie otwiera notatkę. „Cofnij” po „Gotowe” zdejmuje też wpis z historii.
-- **Gdzie jest:** `src/lib/reminderDone.ts` (`recordDone`, `doneRows`), `src/components/reminders/DoneHistory.tsx`, zapis w `afterReminderDone` (`src/lib/reminderDoneHooks.ts`).
+- **Gdzie jest:** `src/lib/reminderDone.ts` (`recordDone`, `doneRows`), `src/components/reminders/DoneHistory.tsx`, zapis w `afterReminderDone` (`src/lib/reminderDoneHooks.ts`), wołane przez `runDoneEffects` (`src/lib/reminderDoneEffects.ts`).
 - **Jak działa:** klucz `kaczy.reminderDone.v1` trzyma do 300 wpisów `{ noteId, due, at }`, bez tytułów, żeby tytuł notatki prywatnej albo usuniętej nie został w `localStorage`. Zapis jest we wspólnym punkcie „po Gotowe”, przez który przechodzą: kafel, pasek zaznaczenia, dymek w aplikacji i powiadomienie systemowe.
 - **Naprawione przy okazji:** „Gotowe” w dymku w aplikacji omijało `afterReminderDone`, więc nie proponowało spłaty długu i nie odhaczało odżywki.
 - **Ograniczenia:** historia jest tylko na tym urządzeniu, poza kopią i synchronizacją. Notatka w koszu albo usunięta nie ma wiersza. Przy włączonym filtrze listy nie widać.

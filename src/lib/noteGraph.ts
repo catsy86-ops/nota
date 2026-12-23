@@ -1,4 +1,5 @@
 import type { Note } from "@/lib/types/note";
+import { linkTargetsByName } from "@/lib/linkState";
 import { extractWikiLinks } from "@/lib/wikiLinks";
 import { noteMatchesLabel } from "@/lib/labelTree";
 
@@ -34,27 +35,17 @@ function liveNotes(notes: Note[]): Note[] {
  * Cel linku: tytuł, a dopiero potem alias — tak jak `resolveWikiTarget`.
  */
 function collectEdges(live: Note[]): { edges: GraphEdge[]; degree: Map<string, number> } {
-  const byTitle = new Map<string, Note>();
-  for (const n of live) {
-    const t = n.title.trim().toLowerCase();
-    if (t && !byTitle.has(t)) byTitle.set(t, n);
-  }
-  for (const n of live) {
-    for (const a of n.aliases ?? []) {
-      const t = a.trim().toLowerCase();
-      if (t && !byTitle.has(t)) byTitle.set(t, n);
-    }
-  }
+  const byName = linkTargetsByName(live);
   const seen = new Set<string>();
   const edges: GraphEdge[] = [];
   for (const n of live) {
     for (const t of extractWikiLinks(n.content)) {
-      const target = byTitle.get(t);
-      if (!target || target.id === n.id) continue;
-      const key = n.id < target.id ? `${n.id}|${target.id}` : `${target.id}|${n.id}`;
+      const target = byName.get(t);
+      if (!target || target === n.id) continue;
+      const key = n.id < target ? `${n.id}|${target}` : `${target}|${n.id}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      edges.push({ a: n.id, b: target.id });
+      edges.push({ a: n.id, b: target });
     }
   }
   const degree = new Map<string, number>();

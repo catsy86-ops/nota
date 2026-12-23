@@ -5,7 +5,7 @@ import { DZIEN } from "@/lib/storage/names";
  * Karty na Dziś (D-2, plan Dziś 4.1; DZ5: wszystkie i ich kolejność). Zapis tylko na tym urządzeniu: telefon na budowie
  * i komputer w domu mogą mieć inne karty, więc nie idą przez synchronizację.
  */
-export const TODAY_CARD_KEYS = [
+const TODAY_CARD_KEYS = [
   "shift", "timeline", "due", "lists", "workDue", "site", "invoiceDue", "receivables", "study", "brainTraining", "weeklyReview",
 ] as const;
 /** Karty, które można ustawiać w kolejności. */

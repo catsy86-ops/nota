@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ShiftData } from "./model";
 import { sundaysWithoutBreak, yearOvertimeWarning } from "./lawWarnings";
+import { monthSummary, yearOvertimeMinutes } from "./summary";
 import { TEST_EMPTY_SHIFT_DATA, TEST_SHIFT_TYPES } from "./testShiftTypes";
 
 const withDays = (days: ShiftData["days"]): ShiftData => ({ ...TEST_EMPTY_SHIFT_DATA, types: TEST_SHIFT_TYPES, days });
@@ -36,6 +37,19 @@ describe("roczny limit 150 h nadgodzin (art. 151 § 3 KP)", () => {
     expect(yearOvertimeWarning(year(20, 120), 2026, 11)).toBeNull();
     expect(yearOvertimeWarning(year(65, 120), 2026, 11)).toEqual({ minutes: 130 * 60, over: false });
     expect(yearOvertimeWarning(year(80, 120), 2026, 11)).toEqual({ minutes: 160 * 60, over: true });
+  });
+
+  it("suma roku to suma podsumowań miesięcy, także gdy okres przechodzi przez Nowy Rok", () => {
+    const days = Object.fromEntries(Array.from({ length: 600 }, (_, i) => new Date(2025, 5, 1 + i)).filter((d) => d.getDay() !== 0)
+      .map((d) => [`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`, { type: "d", extraMin: d.getDate() % 3 === 0 ? 45 : 0 }]));
+    for (const [settlementMonths, settlementStart] of [[1, 0], [3, 1], [4, 2]] as const) {
+      const data = { ...withDays(days), settlementMonths, settlementStart };
+      for (const to of [0, 5, 11]) {
+        const months = Array.from({ length: to + 1 }, (_, m) => monthSummary(data, 2026, m).overtimeMinutes);
+        expect(yearOvertimeMinutes(data, 2026, to)).toBe(months.reduce((a, b) => a + b, 0));
+      }
+      expect(yearOvertimeMinutes(data, 2026, 11)).toBeGreaterThan(0);
+    }
   });
 
   it("liczy tylko do pokazanego miesiąca", () => {

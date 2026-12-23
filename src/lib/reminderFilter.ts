@@ -9,8 +9,11 @@ export interface ReminderFilter {
 
 export const NO_REMINDER_FILTER: ReminderFilter = { kind: "all", label: null };
 
+/** Czy filtr coś ukrywa. */
+export const isFiltering = (f: ReminderFilter): boolean => f.kind !== "all" || f.label !== null;
+
 export function filterReminders(notes: Note[], f: ReminderFilter): Note[] {
-  if (f.kind === "all" && f.label === null) return notes;
+  if (!isFiltering(f)) return notes;
   return notes.filter((n) => {
     if (f.label !== null && !n.labels.includes(f.label)) return false;
     if (f.kind === "important") return n.priority === "high";

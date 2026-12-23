@@ -276,7 +276,7 @@ Testy: `src/lib/brainTraining.test.ts` (4 przypadki). Budżet paczki startowej: 
 ## Dziś — „Wszystkie na jutro” przy zaległych (Fala 3: DZ4, 2026-12-23)
 
 - **Co robi:** przy co najmniej dwóch zaległych terminach karta „Terminy” ma przycisk „Wszystkie na jutro”. Przekłada wszystkie zaległe i przegapione na jutro 9:00, także te spoza widocznej czwórki. Jedno „Cofnij” przywraca wszystkie.
-- **Gdzie jest:** `src/components/review/TodayDueList.tsx` (`rescheduleAll`), `rescheduleOverdue` w `src/lib/reminderActions.ts`. Karta jest też w widżecie (`WidgetPanel`).
+- **Gdzie jest:** `src/components/review/TodayDueList.tsx` (`rescheduleAll`), `bulkReminderChanges` w `src/lib/reminderBulk.ts` (wspólne z akcjami zbiorczymi Terminów). Karta jest też w widżecie (`WidgetPanel`).
 - **Jak działa:** każdy termin idzie tą samą regułą co „Jutro” przy wierszu (`snoozeReminderUpdate`), więc seria przesuwa jedno wystąpienie. Przycisk znika razem z zaległymi, a fokus przechodzi na nagłówek karty.
 - **Ograniczenia:** nie zmienia ostatniego wyboru odłożenia używanego w powiadomieniach (`setSnoozeChoice`). Terminy Pracy mają własną kartę i nie są przekładane.
 - **Testy:** `src/components/review/TodayDueList.test.tsx` („DZ4”).

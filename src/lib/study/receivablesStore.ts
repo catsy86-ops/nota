@@ -2,17 +2,16 @@ import { useEffect, useMemo, useReducer } from "react";
 import { useInvoices, useInvoiceStatuses, useInvoicedBySite } from "@/lib/ksef/invoicesStore";
 import { useShifts } from "@/lib/shifts/store";
 import { localDayKey } from "@/lib/dayDone";
-import { billingStatement, type BillingStatement, type SiteBilling } from "./billing";
+import type { BillingStatement, SiteBilling } from "./billing";
 import { billedInvoices } from "./billingInvoice";
 import { getSiteBilling, subscribeBilling } from "./billingStore";
 import { worksOutsideQuote } from "./quoteFromSite";
 import { useJobs } from "./jobsStore";
-import { pointStage, pointType, POINT_STEPS } from "./points";
 import { getSitePoints, subscribePoints } from "./pointsStore";
 import { receivables, type Receivables } from "./receivables";
 import { dayKeyOf, workOn } from "./report";
 import { siteMinutesInRange } from "./siteHours";
-import { siteStages } from "./stages";
+import { siteStatement } from "./siteStatement";
 import { siteExtraWorks } from "./extraWorks";
 import { useSiteDirectory, useStudyJournal } from "./studyProjection";
 import { useNow } from "@/lib/dayClock";
@@ -64,12 +63,7 @@ export function useReceivables(): Receivables {
       const invoiced = job ? undefined : billedInvoices(invoices, statuses, site.id);
       if (invoiced) siteInvoices.set(site.id, invoiced.last);
       const hours = siteMinutesInRange(journal, cards, site.id, "0000-01-01", today, workOf, dayKeyOf);
-      statements.set(site.id, billingStatement({
-        billing, rate: site.rate, minutes: hours.minutes, unsplit: hours.unsplit,
-        points: getSitePoints(site.id).points.map((p) => ({ type: p.type, done: pointStage(p) === POINT_STEPS.length, rate: p.rate })),
-        stages: siteStages(site), typeLabel: (id) => pointType(id).label,
-        extras, invoiced,
-      }));
+      statements.set(site.id, siteStatement({ site, billing, hours, points: getSitePoints(site.id).points, extras, invoiced }));
     }
     const created = new Map(dir.map((s) => [s.id, s.created]));
     return receivables({ now: dayNow, statements, siteInvoices, siteCreated: (id) => created.get(id), jobs, invoices, received });

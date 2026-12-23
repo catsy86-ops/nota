@@ -461,7 +461,7 @@ export function createYStudy(doc: Y.Doc) {
   }
 
   /** Usterka (P2.3): odpowiedzialny, termin i zdjęcia po naprawie. Pusta wartość kasuje pole; inny rodzaj wpisu — nic. */
-  function setFault(id: string, patch: FaultPatch, now: number = Date.now()): void {
+  function setFault(id: string, patch: FaultPatch): void {
     const e = readEntry(id);
     if (!e || e.kind !== "problem") return;
     const next: JournalEntry = { ...e };
@@ -471,7 +471,7 @@ export function createYStudy(doc: Y.Doc) {
     if (patch.text !== undefined) next.text = patch.text.trim().slice(0, JOURNAL_MAX_TEXT);
     if (patch.stage !== undefined && patch.stage !== (e.faultStage ?? null)) {
       delete next.faultStage; delete next.faultStageAt;
-      if (patch.stage) { next.faultStage = patch.stage; next.faultStageAt = now; }
+      if (patch.stage) { next.faultStage = patch.stage; next.faultStageAt = Date.now(); }
     }
     transact(() => writeEntry(id, next));
   }

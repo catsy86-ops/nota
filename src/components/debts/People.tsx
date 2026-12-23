@@ -8,7 +8,7 @@ import { amountText } from "@/lib/debts/hideAmounts";
 import { avatarHue, initialOf, debtSide, foldName, repaidShare, type PersonDebts } from "@/lib/debts/model";
 import { cardVariant } from "@/components/ui/card";
 import { overdueFirst } from "@/lib/debts/overdue";
-import { pluralPl } from "@/lib/plural";
+import { dniPl } from "@/lib/plural";
 
 /** Powyżej tylu osób nad listą jest pole szukania (2.5). */
 const SEARCH_FROM = 8;
@@ -101,7 +101,7 @@ function PersonList({ people, overdue, onOpen, hidden, label }: { people: Person
                 <span className="shrink-0">{settled ? "Oddane w całości" : p.balance > 0 ? "Do oddania" : "Twój dług"}</span>
                 {late > 0 && (
                   <span className="shrink-0 rounded-full bg-warning/15 px-2 py-0.5 font-medium text-warning-ink" data-testid="debt-overdue">
-                    {late} {pluralPl(late, ["dzień", "dni", "dni"])} po terminie
+                    {dniPl(late)} po terminie
                   </span>
                 )}
                 {side > 0 && (

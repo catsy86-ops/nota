@@ -12,7 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { isCardSection, sectionOfPanel, SECTION_LABEL } from "@/lib/study/cardSection";
 import { haptic } from "@/lib/haptics";
 import { useShifts } from "@/lib/shifts";
-import { pluralPl } from "@/lib/plural";
+import { dniPl } from "@/lib/plural";
 import { saveSiteCard, useSiteDirectory, useStudyJournal, useStudySlice } from "@/lib/study/store";
 import { proposeClient } from "@/lib/clients/siteClient";
 import { enqueuePhoto } from "@/lib/study/photoQueue";
@@ -263,7 +263,7 @@ export function SiteCardDialog({
                   <span className="text-foreground">{formatHoursShort(hours.total.minutes)} h</span> łącznie
                   {" · "}<span className="text-foreground">{formatHoursShort(hours.month.minutes)} h</span> w tym miesiącu
                   {hours.total.unsplit > 0 && (
-                    <span className="text-warning-ink">{` · ${hours.total.unsplit} ${pluralPl(hours.total.unsplit, ["dzień", "dni", "dni"])} bez podziału godzin`}</span>
+                    <span className="text-warning-ink">{` · ${dniPl(hours.total.unsplit)} bez podziału godzin`}</span>
                   )}
                 </p>
               ) : (

@@ -5,6 +5,7 @@ import { eveningTime, snoozeTimes } from "@/lib/reminderAgenda";
 import { notificationSnoozeAt, reminderFields } from "@/lib/reminderActions";
 import { pushPrefs } from "@/lib/push/prefs";
 import { SNOOZE_BUTTON_LABEL } from "@/lib/snoozeChoice";
+import { runDoneEffects } from "@/lib/reminderDoneEffects";
 import { toastWithUndo } from "@/lib/undoToast";
 import { doneTarget, snoozeTarget } from "@/lib/reminderRepeat";
 import { formatReminderShort } from "@/lib/reminderTime";
@@ -96,10 +97,8 @@ export function useReminderNotifications(
       toastWithUndo(`Odłożono do ${formatReminderShort(at)}`, restore, { id: `reminder-snooze-${note.id}` });
     } else if (action === "done") {
       markDone(note, Date.now(), firedCbRef.current);
-      let undoAfter: (() => void) | void;
-      toastWithUndo("Przypomnienie odhaczone", () => { restore(); undoAfter?.(); }, { id: `reminder-done-${note.id}` });
-      // Te same skutki co „Gotowe” na kaflu: spłata długu (R-19), odhaczenie odżywki (C1.4).
-      void import("@/lib/reminderDoneHooks").then((m) => m.afterReminderDone(note, note.reminderBase ?? note.reminder ?? Date.now(), "notification")).then((u) => { undoAfter = u; }, () => {});
+      const undoEffects = runDoneEffects(note);
+      toastWithUndo("Przypomnienie odhaczone", () => { restore(); undoEffects(); }, { id: `reminder-done-${note.id}` });
     }
   });
   useEffect(() => {
@@ -267,8 +266,7 @@ export function useReminderNotifications(
             onSnoozeEvening: evening === null ? undefined : () => { const t = snoozeTarget(note, evening, now); firedCbRef.current(note.id, t.reminder, seriesDay(note), t.reminderBase); },
             onDone: () => {
               markDone(note, Date.now(), firedCbRef.current);
-              // Jak „Gotowe” na kaflu i w powiadomieniu: skutki w działach i historia „Zrobione”.
-              void import("@/lib/reminderDoneHooks").then((m) => m.afterReminderDone(note, note.reminderBase ?? note.reminder ?? Date.now(), "notification")).catch(() => {});
+              runDoneEffects(note);
             },
             onOpen: () => onOpenRef.current?.(note.id),
           }), {

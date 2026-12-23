@@ -1,6 +1,7 @@
 import { computeInvoice, type InvoiceLine, type PriceMode, type VatRate } from "@/lib/ksef/invoice";
-import type { Statuses } from "@/lib/ksef/invoiceState";
+import { byIssued, type Statuses } from "@/lib/ksef/invoiceState";
 import type { InvoiceRecord } from "@/lib/ksef/yInvoices";
+import { zlToGrosze } from "@/lib/format/money";
 import type { BilledInvoices, BillingLine, BillingStatement, Payment } from "./billing";
 import { jobDue, type Job, type JobInvoiced } from "./jobs";
 
@@ -9,11 +10,10 @@ import { jobDue, type Job, type JobInvoiced } from "./jobs";
  * którą rozliczenie już liczy, a nie osobna należność — dlatego Należności i lista zleceń takie faktury pomijają,
  * a rozliczenie dostaje z nich tylko VAT doliczony do cen netto i wpłaty zapisane przy fakturze.
  */
-export const isSiteInvoice = (r: Pick<InvoiceRecord, "source">): boolean => r.source === "site";
 
 /** To, co faktury budowy wnoszą do jej rozliczenia; `undefined` = nie ma takich faktur. */
 export function billedInvoices(records: readonly InvoiceRecord[], statuses: Statuses, siteId: string): BilledInvoices | undefined {
-  const mine = records.filter((r) => r.siteId === siteId && isSiteInvoice(r)).sort((a, b) => a.issuedAt - b.issuedAt || a.id.localeCompare(b.id));
+  const mine = records.filter((r) => r.siteId === siteId && r.source === "site").sort(byIssued);
   if (mine.length === 0) return undefined;
   let base = 0;
   const vat: BilledInvoices["vat"] = [];
@@ -41,7 +41,7 @@ export function monthPayments(payments: readonly Pick<Payment, "day" | "amount">
  * otwarte (audyt P21), a faktura z rozliczenia budowy w ogóle go nie dotyczy.
  */
 export const settlesJob = (r: Pick<InvoiceRecord, "source">, job: Job | undefined, invoiced: JobInvoiced | undefined, zl: number): boolean =>
-  !isSiteInvoice(r) && job?.status === "done" && jobDue(job, invoiced) <= zl;
+  r.source !== "site" && job?.status === "done" && jobDue(job, invoiced) <= zl;
 
 const lineName = (l: BillingLine): string => {
   switch (l.kind) {
@@ -55,8 +55,8 @@ const lineName = (l: BillingLine): string => {
 
 /** Kwota (zł) naliczona i jeszcze nie na fakturze; VAT doliczony przez faktury netto nie jest nową robotą. */
 export function leftToInvoice(st: Pick<BillingStatement, "lines">, billed: Pick<BilledInvoices, "base"> | undefined): number {
-  const gr = st.lines.reduce((s, l) => s + (l.kind === "vat" ? 0 : Math.round(l.amount * 100)), 0);
-  return Math.max(0, gr - Math.round((billed?.base ?? 0) * 100)) / 100;
+  const gr = st.lines.reduce((s, l) => s + (l.kind === "vat" ? 0 : zlToGrosze(l.amount)), 0);
+  return Math.max(0, gr - zlToGrosze(billed?.base ?? 0)) / 100;
 }
 
 /**
@@ -64,7 +64,7 @@ export function leftToInvoice(st: Pick<BillingStatement, "lines">, billed: Pick<
  * i punkty rosną między fakturami, więc nie da się wskazać, która ich część jest już na poprzedniej.
  */
 export function linesFromBilling(st: Pick<BillingStatement, "lines">, billed: Pick<BilledInvoices, "base"> | undefined, rate: VatRate): InvoiceLine[] {
-  const one = (name: string, zl: number): InvoiceLine => ({ name: name.slice(0, 200), unit: "usł.", qtyMilli: 1000, unitPrice: Math.round(zl * 100), rate });
+  const one = (name: string, zl: number): InvoiceLine => ({ name: name.slice(0, 200), unit: "usł.", qtyMilli: 1000, unitPrice: zlToGrosze(zl), rate });
   const left = leftToInvoice(st, billed);
   if (left <= 0) return [];
   if (billed && billed.base !== 0) return [one("Roboty instalacyjne: dalsza część rozliczenia", left)];

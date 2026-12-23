@@ -75,16 +75,6 @@ export function snoozeReminderUpdate(note: Note, kind: SnoozeKind, now: number):
   };
 }
 
-/**
- * „Wszystkie na jutro” (DZ4): zaległe terminy na jutro 9:00, każdy tą samą regułą co „Jutro” przy wierszu
- * (seria przesuwa tylko jedno wystąpienie). `prev` to migawki do jednego wspólnego „Cofnij”.
- */
-export function rescheduleOverdue(notes: readonly Note[], now: number): { id: string; patch: Partial<ReminderFields>; prev: ReminderFields }[] {
-  return notes
-    .filter((n) => n.reminder !== null && n.reminder <= now)
-    .map((n) => ({ id: n.id, patch: snoozeReminderUpdate(n, "tomorrow9", now).patch, prev: reminderFields(n) }));
-}
-
 /** Pozycje menu „Odłóż” poza przyciskami w rzędzie (2.1): nazwa i chwila odłożenia. */
 const SNOOZE_MENU: { kind: SnoozeKind; label: string }[] = [
   { kind: "in10", label: "Za 10 minut" },
