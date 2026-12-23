@@ -1,7 +1,7 @@
 import { computeInvoice } from "@/lib/ksef/invoice";
 import type { InvoiceRecord } from "@/lib/ksef/yInvoices";
 import { round2, type BillingStatement } from "./billing";
-import { jobDue, quoteSummary, type Job, type JobInvoiced } from "./jobs";
+import { jobDue, jobPayable, quoteSummary, type Job, type JobInvoiced } from "./jobs";
 import { daysWaiting } from "./paymentReminder";
 
 /**
@@ -119,7 +119,7 @@ export function receivables(input: ReceivablesInput): Receivables {
     const money = input.received?.get(siteId);
     if (job?.status === "paid" || job?.status === "done") {
       const due = jobDue(job, money);
-      const payable = money?.corrected ?? quoteSummary(job).payable;
+      const payable = jobPayable(job, money);
       if (due > 0) rows.push(row("job", siteId, payable, payable - due, job.statusAt, now, inv ?? undefined));
       continue;
     }

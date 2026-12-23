@@ -26,4 +26,9 @@ describe("zdjęcia w PDF usterek (D11 audytu Pracy 2026-12-23)", () => {
     expect(out).not.toContain("Exif");
     expect(out).not.toContain(XMP_MARK);
   });
+
+  it("zdjęcie, którego nie da się odczytać, odpada, a reszta listy zostaje", async () => {
+    const read = async (ref: string) => { if (ref === "zepsute") throw new DOMException("uszkodzony rekord", "DataError"); return { bytes: new Uint8Array(10).buffer, type: "image/jpeg" }; };
+    expect([...(await faultPhotoUrls({ open: [row(["a", "zepsute", "b"])], fixed: [] }, read, async () => null)).keys()]).toEqual(["a", "b"]);
+  });
 });

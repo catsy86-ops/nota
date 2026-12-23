@@ -20,6 +20,11 @@ describe("zdjęcia w plikach .md eksportu ZIP", () => {
     expect(md).not.toMatch(/!\[|data:/);
   });
 
+  it("notatka, w której pominięto wszystkie zdjęcia, też wraca do osadzeń", () => {
+    const text = `Przed\n![[_zalaczniki/${C}.png|300]]\nPo`;
+    expect(restoreZipImages(write(text, []))).toEqual({ content: text, files: [] });
+  });
+
   it("blok kodu i osadzenie w środku zdania zostają tekstem", () => {
     const code = `\`\`\`\n![[_zalaczniki/${A}.png]]\n\`\`\`\nzdanie ![[_zalaczniki/${A}.png]] dalej`;
     expect(write(code, [])).toBe(code);

@@ -1,5 +1,5 @@
 import { dmyKey, money, round2 } from "./billing";
-import { itemClientPrice, itemClientTotal, QUOTE_KIND_LABEL, QUOTE_KINDS, jobDue, quoteSummary, signatureConfirmsWork, signatureValidFor, type Job, type JobInvoiced } from "./jobs";
+import { itemClientPrice, itemClientTotal, QUOTE_KIND_LABEL, QUOTE_KINDS, jobDue, jobPayable, quoteSummary, signatureConfirmsWork, signatureValidFor, type Job, type JobInvoiced } from "./jobs";
 import { effectiveValidUntil } from "./quoteDoc";
 import { PdfWriter, pdfFileName, type PdfColumn } from "./pdfWriter";
 import type { SiteSignature } from "./signature";
@@ -160,7 +160,7 @@ export async function buildJobDonePdf(
   w.gap(4);
   const s = quoteSummary(job);
   const finished = job.status === "done" || job.status === "paid";
-  const total = opts.invoiced?.corrected ?? s.payable;
+  const total = jobPayable(job, opts.invoiced);
   const due = finished ? jobDue(job, opts.invoiced) : s.due;
   const paid = Math.round((total - due) * 100) / 100;
   if (total > 0) {

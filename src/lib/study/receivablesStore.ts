@@ -60,7 +60,8 @@ export function useReceivables(): Receivables {
       const works = siteExtraWorks(journal, site.id);
       const extras = !job ? works : job.status === "paid" ? [] : worksOutsideQuote(works, job.items);
       if (billing.modes.length === 0 && !extras.some((w) => w.accepted !== undefined && w.amount !== undefined)) continue;
-      const invoiced = billedInvoices(invoices, statuses, site.id);
+      // Faktury z dawnego rozliczenia opłacały dawną robotę: ich wpłaty nie mogą pokryć robót dodatkowych zlecenia.
+      const invoiced = job ? undefined : billedInvoices(invoices, statuses, site.id);
       if (invoiced) siteInvoices.set(site.id, invoiced.last);
       const hours = siteMinutesInRange(journal, cards, site.id, "0000-01-01", today, workOf, dayKeyOf);
       statements.set(site.id, billingStatement({

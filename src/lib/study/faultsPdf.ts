@@ -54,7 +54,7 @@ type ReadImage = (ref: string) => Promise<Pick<StoredImage, "bytes" | "type"> | 
 
 /**
  * Zdjęcia listy jako data URL, zmniejszone, po jednym naraz (80 zdjęć w pełnym rozmiarze to do 160 MB w pamięci).
- * Zdjęcie, którego nie trzeba albo nie da się zmniejszyć, idzie w oryginale; brakujące na tym urządzeniu odpada.
+ * Zdjęcie, którego nie trzeba albo nie da się zmniejszyć, idzie w oryginale; brakujące na tym urządzeniu albo nie do odczytania odpada.
  */
 export async function faultPhotoUrls(
   rows: Pick<ReturnType<typeof faultRows>, "open" | "fixed">,
@@ -63,7 +63,7 @@ export async function faultPhotoUrls(
 ): Promise<Map<string, string>> {
   const photos = new Map<string, string>();
   for (const ref of [...rows.open, ...rows.fixed].flatMap((r) => [...r.before, ...r.after])) {
-    const rec = await read(ref);
+    const rec = await read(ref).catch(() => undefined);
     if (!rec) continue;
     const blob = new Blob([rec.bytes], { type: rec.type });
     photos.set(ref, await blobToDataUrl((await shrink(blob, FAULT_PDF_PHOTO_MAX_SIDE).catch(() => null)) ?? blob));

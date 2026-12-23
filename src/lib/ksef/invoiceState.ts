@@ -64,14 +64,25 @@ export function receivedBySite(records: readonly InvoiceRecord[], statuses: Stat
 
 /**
  * Pieniądze z faktur zlecenia po budowie: wpłaty, a gdy była korekta — kwota po korektach. Faktura wyzerowana korektą i niewystawiona
- * na nowo nie zeruje długu: liczy się wtedy dalej wycena.
+ * na nowo nie zeruje długu: liczy się wtedy dalej wycena. `billed` to kwota zafakturowana przed korektami — wycena ponad nią
+ * to robota, której na fakturach jeszcze nie ma (`jobPayable`).
  */
-export function invoicedBySite(records: readonly InvoiceRecord[], statuses: Statuses): Map<string, { received?: number; corrected?: number }> {
-  const out = new Map<string, { received?: number; corrected?: number }>([...receivedBySite(records, statuses)].map(([id, received]) => [id, { received }]));
+export function invoicedBySite(records: readonly InvoiceRecord[], statuses: Statuses): Map<string, { received?: number; corrected?: number; billed?: number }> {
+  const out = new Map<string, { received?: number; corrected?: number; billed?: number }>([...receivedBySite(records, statuses)].map(([id, received]) => [id, { received }]));
   const corrected = new Set(records.filter((r) => r.source !== "site" && r.invoice.correction).map((r) => r.siteId));
   for (const id of corrected) {
-    const gr = records.reduce((n, r) => (r.siteId === id && r.source !== "site" ? n + computeInvoice(r.invoice).gross : n), 0);
-    if (gr > 0) out.set(id, { ...out.get(id), corrected: gr / 100 });
+    const site = records.filter((r) => r.siteId === id && r.source !== "site").sort((a, b) => a.issuedAt - b.issuedAt || a.id.localeCompare(b.id));
+    const gr = site.reduce((n, r) => n + computeInvoice(r.invoice).gross, 0);
+    if (gr <= 0) continue;
+    // Faktura anulowana i wystawiona od nowa to ta sama robota: liczy się większa z nich, nie suma.
+    let live = 0, cancelled = 0;
+    for (const r of site) {
+      if (r.invoice.correction) continue;
+      const own = computeInvoice(r.invoice).gross;
+      if (chainGross(r, site) > 0) live += own;
+      else cancelled = Math.max(cancelled, own);
+    }
+    out.set(id, { ...out.get(id), corrected: gr / 100, billed: Math.max(live, cancelled, gr) / 100 });
   }
   return out;
 }

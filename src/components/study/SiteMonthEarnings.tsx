@@ -11,6 +11,8 @@ import { getSitePoints, subscribePoints } from "@/lib/study/pointsStore";
 import { money, monthSiteEarnings } from "@/lib/study/billing";
 import { siteStages } from "@/lib/study/stages";
 import { useJobs } from "@/lib/study/jobsStore";
+import { billedInvoices, monthPayments } from "@/lib/study/billingInvoice";
+import { useInvoices, useInvoiceStatuses } from "@/lib/ksef/invoicesStore";
 import { quoteSummary } from "@/lib/study/jobs";
 import { createMonthlySummary, exportMonthlySummaryCSV, type MonthlySummaryLine } from "@/lib/study/monthlySummary";
 
@@ -46,6 +48,8 @@ export function SiteMonthEarnings({ monthKey, base }: {
   const t = useSyncExternalStore(subscribe, getTick);
   const jobs = useJobs();
   const journal = useStudyJournal();
+  const invoices = useInvoices();
+  const statuses = useInvoiceStatuses();
   const [from, to] = useMemo(() => {
     const [y, m] = monthKey.split("-").map(Number);
     return [new Date(y, m - 1, 1).getTime(), new Date(y, m, 1).getTime()];
@@ -71,14 +75,13 @@ export function SiteMonthEarnings({ monthKey, base }: {
     }
     return { sum: Math.round(sum * 100) / 100, count };
   }, [jobs, from, to]);
-  // Wpłaty z rozliczeń budów (poza fuchami, te mają własny status „zapłacone”), które wpłynęły w oglądanym miesiącu.
+  // Wpłaty z rozliczeń budów i z ich faktur (poza fuchami, te mają własny status „zapłacone”), które wpłynęły w oglądanym miesiącu.
   const paid = useMemo(() => {
     void t;
-    const items = dir.flatMap((s) => jobs.has(s.id) ? [] : getSiteBilling(s.id).payments
-      .filter((p) => p.day.startsWith(`${monthKey}-`))
-      .map((p) => ({ day: p.day, site: s.name, amount: p.amount })));
+    const items = dir.flatMap((s) => jobs.has(s.id) ? [] : monthPayments(getSiteBilling(s.id).payments, billedInvoices(invoices, statuses, s.id), monthKey)
+      .map((p) => ({ ...p, site: s.name })));
     return { items, sum: round2(items.reduce((n, p) => n + p.amount, 0)) };
-  }, [dir, jobs, monthKey, t]);
+  }, [dir, jobs, invoices, statuses, monthKey, t]);
   if (!ready || (rows.length === 0 && own.count === 0 && paid.items.length === 0)) return null;
   const ownLine = own.count > 0 && (
     <p className="flex items-baseline gap-2 px-3 text-sm" data-testid="own-month-earnings">

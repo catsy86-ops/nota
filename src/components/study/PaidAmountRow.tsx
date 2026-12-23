@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { amountInput, money, parseAmount } from "@/lib/study/billing";
-import { paidShortfall, quoteSummary, type Job } from "@/lib/study/jobs";
+import { jobPayableLeft, paidShortfall, type Job } from "@/lib/study/jobs";
 import { useInvoicedBySite } from "@/lib/ksef/invoicesStore";
 import { setJobMeta } from "@/lib/study/jobsStore";
 import { toast } from "@/lib/notify";
@@ -13,7 +13,7 @@ import { toast } from "@/lib/notify";
  */
 export function PaidAmountRow({ siteId, job }: { siteId: string; job: Job }) {
   const invoiced = useInvoicedBySite().get(siteId);
-  const due = invoiced?.corrected === undefined ? quoteSummary(job).due : Math.max(0, invoiced.corrected - quoteSummary(job).paid);
+  const due = jobPayableLeft(job, invoiced);
   const [text, setText] = useState(amountInput(job.paidAmount));
   const [shown, setShown] = useState(job.paidAmount);
   // Zmiana z innego urządzenia odświeża pole (w renderze, nie w efekcie).

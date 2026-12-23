@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { yjsStore } from "@/lib/yjsStore";
 import { resetStudyForTests, yStudy } from "./data";
 import { saveQuoteItem, setJobMeta } from "./jobsStore";
+import { addInvoicePayment, issueInvoice } from "@/lib/ksef/invoicesStore";
 import { useReceivables } from "./receivablesStore";
 import { saveSiteCard } from "./store";
 
@@ -35,5 +36,18 @@ describe("Należności zlecenia własnego z robotą dodatkową (audyt P1)", () =
     setJobMeta("f", { status: "paid" });
     rerender();
     expect(result.current.due).toBe(0);
+  });
+
+  it("zapłacona faktura z dawnego rozliczenia budowy nie pokrywa robót dodatkowych zlecenia", async () => {
+    const made = await issueInvoice("f", {
+      issueDate: "2026-11-02", saleDate: "2026-11-02", priceMode: "gross",
+      seller: { name: "Ja", nip: "5265877635", address1: "ul. Lipowa 5", address2: "30-001 Kraków" }, buyer: { name: "Szef", nip: "", address1: "ul. Polna 1", address2: "30-001 Kraków" },
+      lines: [{ name: "Praca", unit: "usł.", qtyMilli: 1000, unitPrice: 300_000, rate: 23 }],
+    }, T0, "site");
+    if (!("record" in made)) throw new Error(JSON.stringify(made));
+    expect(addInvoicePayment(made.record.id, 300_000, "2026-11-20")).not.toBeNull();
+    setJobMeta("f", { status: "done" });
+    const { result } = renderHook(() => useReceivables());
+    expect(result.current.rows.map((r) => [r.kind, r.due]).sort()).toEqual([["job", 1000], ["site", 500]]);
   });
 });

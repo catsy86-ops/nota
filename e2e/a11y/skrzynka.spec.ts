@@ -9,6 +9,8 @@ test("a11y: Skrzynka z paskiem i oknem porządkowania (filtr, termin, postęp)",
     { id: "ib1", title: "Oddzwonić", content: "do hurtowni", color: "default", pinned: false, archived: false, labels: [], createdAt: 1, updatedAt: 1 },
     { id: "ib2", title: "Zamówić", content: "", color: "default", pinned: false, archived: false, labels: ["dom"], createdAt: 2, updatedAt: 2 },
   ]);
+  // Kontrast w trakcie wjazdu paska wychodzi za niski — bez animacji axe widzi stan docelowy.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/skrzynka");
   await expect(page.getByTestId("inbox-bar")).toBeVisible();
   const view = await new AxeBuilder({ page }).withTags(TAGS).analyze();

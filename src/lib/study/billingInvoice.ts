@@ -1,7 +1,8 @@
 import { computeInvoice, type InvoiceLine, type PriceMode, type VatRate } from "@/lib/ksef/invoice";
 import type { Statuses } from "@/lib/ksef/invoiceState";
 import type { InvoiceRecord } from "@/lib/ksef/yInvoices";
-import type { BilledInvoices, BillingLine, BillingStatement } from "./billing";
+import type { BilledInvoices, BillingLine, BillingStatement, Payment } from "./billing";
+import { jobDue, type Job, type JobInvoiced } from "./jobs";
 
 /**
  * KW1 planu Pracy 2026-12-23: faktura z rozliczenia budowy (`InvoiceRecord.source === "site"`). To dokument do kwoty,
@@ -29,6 +30,18 @@ export function billedInvoices(records: readonly InvoiceRecord[], statuses: Stat
     last: { number: main.number, priceMode: main.invoice.priceMode, ...(main.invoice.payment?.dueDate ? { dueDate: main.invoice.payment.dueDate } : {}) },
   };
 }
+
+/** Wpłaty budowy z miesiąca „RRRR-MM”: z rozliczenia i zapisane przy fakturach z rozliczenia. */
+export function monthPayments(payments: readonly Pick<Payment, "day" | "amount">[], billed: BilledInvoices | undefined, monthKey: string): { day: string; amount: number }[] {
+  return [...payments, ...(billed?.payments ?? [])].filter((p) => p.day.startsWith(`${monthKey}-`)).map(({ day, amount }) => ({ day, amount }));
+}
+
+/**
+ * Czy wpłata `zl` do tej faktury domyka też zlecenie budowy. Druga niezapłacona faktura albo reszta z wyceny zostawia je
+ * otwarte (audyt P21), a faktura z rozliczenia budowy w ogóle go nie dotyczy.
+ */
+export const settlesJob = (r: Pick<InvoiceRecord, "source">, job: Job | undefined, invoiced: JobInvoiced | undefined, zl: number): boolean =>
+  !isSiteInvoice(r) && job?.status === "done" && jobDue(job, invoiced) <= zl;
 
 const lineName = (l: BillingLine): string => {
   switch (l.kind) {

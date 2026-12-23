@@ -201,30 +201,39 @@ export function itemClientPrice(item: QuoteItem, margin: number | undefined): nu
 export const doneTime = (job: Pick<JobMeta, "status" | "statusAt" | "doneAt">): number | undefined =>
   job.status === "done" ? job.doneAt ?? job.statusAt : job.status === "paid" ? job.doneAt : undefined;
 
-/** Pieniądze z faktur zlecenia (zł): wpłaty i — gdy była korekta — kwota po korektach (audyt P8, P10). */
-export interface JobInvoiced { received?: number; corrected?: number }
+/** Pieniądze z faktur zlecenia (zł): wpłaty, a gdy była korekta — kwota po korektach i zafakturowana przed nimi (audyt P8, P10). */
+export interface JobInvoiced { received?: number; corrected?: number; billed?: number }
 
-/** Ile klient ma zapłacić po zaliczce: z wyceny, a po korekcie faktury — z faktury. */
-function owed(job: Pick<Job, "items" | "margin" | "doc">, corrected: number | undefined): number {
-  const q = quoteSummary(job);
-  return corrected === undefined ? q.due : round2(Math.max(0, corrected - q.paid));
+/** Różnica do złotówki między wyceną a fakturą to zaokrąglenia VAT i pozycji, nie nowa robota. */
+const ROUNDING = 1;
+
+/** Ile klient ma zapłacić za całość: z wyceny, a po korekcie — z faktury i z tego, co doszło do wyceny ponad zafakturowaną kwotę. */
+export function jobPayable(job: Pick<Job, "items" | "margin" | "doc">, { corrected, billed }: JobInvoiced = {}): number {
+  const { payable } = quoteSummary(job);
+  if (corrected === undefined) return payable;
+  const added = billed === undefined ? 0 : payable - billed;
+  return round2(corrected + (added >= ROUNDING ? added : 0));
 }
+
+/** To samo po odjęciu zaliczki. */
+export const jobPayableLeft = (job: Pick<Job, "items" | "margin" | "doc">, inv?: JobInvoiced): number =>
+  round2(Math.max(0, jobPayable(job, inv) - quoteSummary(job).paid));
 
 /**
  * B2.10: ile brakuje po rozliczeniu „Zapłacone” z kwotą częściową (0 — zapłacone w całości albo inny status). Wpłaty
  * dopisane potem do faktury też się liczą: bierzemy większą z dwóch kwot, bo ta wpisana przy rozliczeniu bywa ich sumą.
  */
-export function paidShortfall(job: Pick<Job, "status" | "paidAmount" | "items" | "margin" | "doc">, { received = 0, corrected }: JobInvoiced = {}): number {
+export function paidShortfall(job: Pick<Job, "status" | "paidAmount" | "items" | "margin" | "doc">, inv: JobInvoiced = {}): number {
   if (job.status !== "paid" || job.paidAmount === undefined) return 0;
-  return round2(Math.max(0, owed(job, corrected) - Math.max(job.paidAmount, received)));
+  return round2(Math.max(0, jobPayableLeft(job, inv) - Math.max(job.paidAmount, inv.received ?? 0)));
 }
 
 /**
  * Ile klient jest jeszcze winien za zlecenie: „Zrobione” — do zapłaty minus zaliczka i wpłaty do faktur; „Zapłacone” —
- * brakująca reszta (`paidShortfall`); inny status — 0. Po korekcie faktury liczy się kwota z faktury, nie z wyceny.
+ * brakująca reszta (`paidShortfall`); inny status — 0. Po korekcie faktury liczy się kwota z `jobPayable`, nie sama wycena.
  */
 export function jobDue(job: Pick<Job, "status" | "paidAmount" | "items" | "margin" | "doc">, inv: JobInvoiced = {}): number {
-  return job.status === "done" ? round2(Math.max(0, owed(job, inv.corrected) - (inv.received ?? 0))) : paidShortfall(job, inv);
+  return job.status === "done" ? round2(Math.max(0, jobPayableLeft(job, inv) - (inv.received ?? 0))) : paidShortfall(job, inv);
 }
 
 /**

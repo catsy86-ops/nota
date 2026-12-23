@@ -26,7 +26,7 @@ export function SitePickDialog({ sites, currentId, onPick, onOpenChange }: { sit
           <DialogTitle className="font-display">Zmień budowę</DialogTitle>
           <DialogDescription>Od ostatnio używanej.</DialogDescription>
         </DialogHeader>
-        <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Nazwa albo adres" aria-label="Szukaj budowy" className="coarse:h-11" />
+        <Input type="search" enterKeyHint="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Nazwa albo adres" aria-label="Szukaj budowy" className="coarse:h-11" />
         {shown.length === 0 && <p role="status" className="text-sm text-muted-foreground">Żadna budowa nie pasuje do „{query.trim()}”.</p>}
         <ul className="-mx-1 max-h-96 space-y-1 overflow-y-auto px-1" aria-label="Budowy">
           {shown.map((s) => (

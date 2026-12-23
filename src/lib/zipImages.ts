@@ -54,6 +54,7 @@ export function withZipImages(content: string, images: readonly string[], depth:
 const EXTS = [...Object.values(ZIP_IMAGE_EXT), "jpeg"].join("|");
 /** Opis obrazu może być dowolny (poprawiony w innym programie); znaczenie ma tylko rozmiar po `|`. */
 const LINK_RE = new RegExp(`^\\s*!\\[([^\\]\\n]*)\\]\\((?:\\.\\.?/)*${ATTACH_DIR}/([0-9a-f]{64}\\.(?:${EXTS}))\\)\\s*$`, "i");
+const SKIPPED_MARK = "*Pominięte zdjęcie (";
 const SKIPPED_RE = /^\s*\*Pominięte zdjęcie \([^)\n]*\): (.+)\*\s*$/;
 
 /** Linia zapisana przez {@link withZipImages} → osadzenie z aplikacji i nazwa pliku w paczce; `null` — zwykły tekst. */
@@ -73,7 +74,7 @@ function readLine(line: string): { embed: string; file: string | null } | null {
  * znika z treści tylko wtedy, gdy po znaczniku nie ma nic poza zdjęciami. Bloki kodu zostają nietknięte.
  */
 export function restoreZipImages(content: string): { content: string; files: string[] } {
-  if (!content.includes(ATTACH_DIR) && !content.includes(IMAGES_MARKER)) return { content, files: [] };
+  if (![ATTACH_DIR, IMAGES_MARKER, SKIPPED_MARK].some((mark) => content.includes(mark))) return { content, files: [] };
   let lines = content.split("\n");
   const files = new Set<string>();
 

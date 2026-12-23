@@ -1,6 +1,5 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import { editorBody, readEditorText } from "./helpers/editor";
-import { whenSaved } from "./helpers";
 
 /**
  * Edytor CodeMirror 6 za flagą `cmEditor` (plan rozbudowy, Faza 1a).
@@ -103,10 +102,10 @@ test("tekst trafia do notatki bez „Zapisz” (zapis przez dokument Yjs)", asyn
   await addNote(page, title);
   const body = await openEditor(page, title);
   await body.pressSequentially("nie kliknięto Zapisz");
-  // Zamknięcie edycji klawiszem Esc, bez przycisku „Zapisz”.
+  // Esc wychodzi z pola, ale edycja na kaflu zostaje otwarta — stan zapisu to dalej „draft”, więc `whenSaved` tu nie pasuje.
   await body.press("Escape");
   // Yjs zapisuje każdą zmianę do IndexedDB; przeładowanie dopiero po zapisie.
-  await whenSaved(page);
+  await expect(page.getByText("Zapisano", { exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
   await page.getByRole("heading", { name: title, exact: true }).click();

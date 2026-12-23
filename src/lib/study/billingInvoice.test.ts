@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { InvoiceStatus } from "@/lib/ksef/yInvoiceStatus";
 import type { InvoiceRecord } from "@/lib/ksef/yInvoices";
 import { invoiceBalance, invoicedBySite, receivedBySite } from "@/lib/ksef/invoiceState";
-import { billedInvoices, leftToInvoice, linesFromBilling } from "./billingInvoice";
+import { billedInvoices, leftToInvoice, linesFromBilling, monthPayments, settlesJob } from "./billingInvoice";
+import type { Job } from "./jobs";
 import { billingStatement, type SiteBilling } from "./billing";
 import { receivables } from "./receivables";
 import { jobsToInvoice } from "./toInvoice";
@@ -67,5 +68,22 @@ describe("ta sama kwota nie liczy się dwa razy (KW1)", () => {
     const bal = (i: number, site: number) => invoiceBalance(two[i], two, new Map(), { status: "paid", doc: { depositPaid: 999 } }, NOW, site)!;
     expect([bal(0, 0).due, bal(0, 0).overdueDays, bal(1, 0).due]).toEqual([100_000, 8, 50_000]);
     expect([bal(0, 1200).due, bal(0, 1200).overdueDays, bal(1, 1200).due]).toEqual([0, 0, 30_000]);
+  });
+});
+
+describe("wpłata do faktury z rozliczenia (przegląd 2026-12-23)", () => {
+  const job = { status: "done", statusAt: 1, items: [{ id: "a", kind: "labor", name: "Kran", qty: 1, unit: "kpl.", price: 500, order: 0 }] } as unknown as Job;
+
+  it("nie domyka zlecenia tej samej budowy; faktura zlecenia domyka", () => {
+    expect(settlesJob(inv("1", 3000), job, undefined, 3000)).toBe(false);
+    expect(settlesJob(inv("2", 500, { source: undefined }), job, undefined, 500)).toBe(true);
+    expect(settlesJob(inv("2", 500, { source: undefined }), job, undefined, 400)).toBe(false);
+  });
+
+  it("wchodzi do wpłat miesiąca obok wpłat z rozliczenia", () => {
+    const { invoiced } = statement(billing(), [inv("1", 3000)], new Map([["1", paid(3000)]]));
+    const own = [{ id: "x", day: "2026-12-01", amount: 200 }, { id: "y", day: "2026-11-30", amount: 50 }];
+    expect(monthPayments(own, invoiced, "2026-12")).toEqual([{ day: "2026-12-01", amount: 200 }, { day: "2026-12-10", amount: 3000 }]);
+    expect(monthPayments(own, invoiced, "2026-11")).toEqual([{ day: "2026-11-30", amount: 50 }]);
   });
 });

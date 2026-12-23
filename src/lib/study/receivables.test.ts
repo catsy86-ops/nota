@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { InvoiceRecord } from "@/lib/ksef/yInvoices";
 import type { BillingStatement } from "./billing";
-import { unpaidTotal, type Job } from "./jobs";
+import { jobDue, unpaidTotal, type Job } from "./jobs";
 import { receivables, REMIND_AFTER_DAYS } from "./receivables";
 
 const unpaidOf = (jobs: Job[]) => unpaidTotal(new Map(jobs.map((j, i) => [String(i), j])));
@@ -100,6 +100,20 @@ describe("receivables (R3.1, R3.4)", () => {
     const received = new Map([["k1", { corrected: 700 }], ["k2", { received: 1000 }]]);
     const r = receivables({ now: NOW, statements: new Map(), jobs, invoices: [], received });
     expect(r.rows.map((x) => [x.siteId, x.total, x.due])).toEqual([["k1", 700, 700]]);
+  });
+
+  it("po korekcie liczy się też to, co dopisano do wyceny ponad zafakturowaną kwotę (przegląd 2026-12-23)", () => {
+    const due = (quote: number, inv: { corrected: number; billed: number }) =>
+      jobDue(job({ status: "done", items: [{ id: "a", kind: "labor", name: "Kran", qty: 1, unit: "kpl.", price: quote, order: 0 }] }), inv);
+    // Dopisane 500 zł, korekta nie zmieniła kwoty; potem to samo z korektą o 300 zł w dół.
+    expect(due(1500, { corrected: 1000, billed: 1000 })).toBe(1500);
+    expect(due(1500, { corrected: 700, billed: 1000 })).toBe(1200);
+    // Sama korekta, wycena wyrównana do faktury i grosze z zaokrągleń niczego nie dokładają.
+    expect(due(1000, { corrected: 700, billed: 1000 })).toBe(700);
+    expect(due(700, { corrected: 700, billed: 1000 })).toBe(700);
+    expect(due(1000.4, { corrected: 700, billed: 1000 })).toBe(700);
+    // Korekta w górę i wycena podniesiona tak samo.
+    expect(due(1200, { corrected: 1200, billed: 1200 })).toBe(1200);
   });
 
   it("faktura przed „zrobione” albo bez zlecenia — wiersz faktury", () => {

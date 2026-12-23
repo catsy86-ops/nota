@@ -14,7 +14,8 @@ import { toastWithUndo } from "@/lib/undoToast";
 import { amountInput, money, parseAmount } from "@/lib/study/billing";
 import { bankAccountStore } from "@/lib/study/companyPrefs";
 import { setJobMeta } from "@/lib/study/jobsStore";
-import { jobDue, type Job } from "@/lib/study/jobs";
+import { settlesJob } from "@/lib/study/billingInvoice";
+import type { Job } from "@/lib/study/jobs";
 import { pdfFailed } from "@/lib/study/pdfOffline";
 import { invoiceFileName } from "@/lib/ksef/fa3";
 import { computeInvoice } from "@/lib/ksef/invoice";
@@ -204,8 +205,7 @@ function PaymentsPanel({ record: r, status, balance, job }: { record: InvoiceRec
     setText("");
     haptic("success");
     const full = amount >= balance.due;
-    // Druga niezapłacona faktura albo reszta z wyceny: zlecenie nie jest jeszcze zapłacone (audyt P21).
-    if (full && job?.status === "done" && jobDue(job, invoiced) <= amount / 100) {
+    if (full && settlesJob(r, job, invoiced, amount / 100)) {
       toast.success("Faktura zapłacona w całości", { duration: 10_000, action: { label: "Zlecenie: Zapłacone", onClick: () => setJobMeta(r.siteId, { status: "paid" }) } });
     } else toastWithUndo(full ? "Faktura zapłacona w całości" : `Zapisano wpłatę ${zl(amount)}`, () => removeInvoicePayment(r.id, p.id));
   }

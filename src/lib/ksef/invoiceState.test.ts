@@ -79,10 +79,16 @@ describe("wpłaty i saldo", () => {
     const job = { status: "done", doc: { depositPaid: 100 } };
     expect(invoiceBalance(a, [a, zero, b], s.all(), job, NOW)).toMatchObject({ gross: 0, paid: 0, due: 0 });
     expect(invoiceBalance(b, [a, zero, b], s.all(), job, NOW)).toMatchObject({ paid: 10_000, due: 70_000 });
-    expect(invoicedBySite([a, zero, b], s.all())).toEqual(new Map([["s", { corrected: 800 }]]));
+    expect(invoicedBySite([a, zero, b], s.all())).toEqual(new Map([["s", { corrected: 800, billed: 1000 }]]));
     // Sama anulowana faktura nie zeruje długu ze zlecenia; bez korekty liczy się wycena.
     expect(invoicedBySite([a, zero], s.all()).size).toBe(0);
     expect(invoicedBySite([a], s.all()).size).toBe(0);
+  });
+
+  it("zafakturowane przed korektami: dwie faktury razem, korekta w górę podnosi", () => {
+    const s = store();
+    const a = inv("a", 500, { at: 1 }), b = inv("b", 500, { at: 2 }), fix = inv("k", 100, { corrects: "FV/b", at: 3 });
+    expect(invoicedBySite([fix, b, a], s.all())).toEqual(new Map([["s", { corrected: 900, billed: 1000 }]]));
   });
 
   it("złe wpłaty odpadają; termin dziś to jeszcze nie po terminie", () => {
