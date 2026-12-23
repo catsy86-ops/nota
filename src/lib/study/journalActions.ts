@@ -12,7 +12,7 @@ import type { PressureTest } from "./pressureTest";
 import { type GeoPoint } from "./geo";
 import { BOSS_NAME_MAX, normalizeGroupLink, normalizePhone } from "./boss";
 import { resolveSite } from "./sites";
-import { cleanEntryParts, cleanNoteMarks, cleanTestMarks, cleanWeather, type JournalEntry, type JournalKind } from "./journalEntry";
+import { cleanEntryParts, cleanNoteMarks, cleanTestMarks, cleanWeather, JOURNAL_MAX_IMAGES, type JournalEntry, type JournalKind } from "./journalEntry";
 import type { TestSystem } from "./testProtocol";
 import { getStudy, siteDirectoryOf, studyLists } from "./studyProjection";
 
@@ -194,6 +194,16 @@ export function addMarkedNote(
   const marks = "decidedBy" in input ? { decidedBy: input.decidedBy.trim() || "Inwestor" } : { extraWork: true as const, ...(input.workAmount ? { workAmount: input.workAmount } : {}) };
   return addEntryWith({ kind: "note", topic: null, text: input.text, images: input.images ?? [], site: input.site }, now,
     (e) => ({ ...e, ...cleanNoteMarks({ ...e, ...marks }) }));
+}
+
+/** PR4: dopisuje zdjęcie do zapisanego wpisu (manometr z okna protokołu); `false` = nie ma wpisu albo jest już komplet zdjęć. */
+export function addEntryImage(id: string, ref: string): boolean {
+  const prev = getStudy().journal.find((e) => e.id === id);
+  if (!prev) return false;
+  if (prev.images.includes(ref)) return true;
+  if (prev.images.length >= JOURNAL_MAX_IMAGES) return false;
+  yStudy.updateEntry({ ...prev, images: [...prev.images, ref] });
+  return true;
 }
 
 /**

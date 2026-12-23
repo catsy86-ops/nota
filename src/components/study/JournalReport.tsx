@@ -17,6 +17,8 @@ import { topicTitle } from "@/lib/study/content";
 import { type JournalEntry, type SiteInfo, useStudySlice } from "@/lib/study/store";
 import { whatsappUrl } from "@/lib/study/boss";
 import { entrySiteId } from "@/lib/study/sites";
+import { reportGeoStore } from "@/lib/study/reportPrefs";
+import { Checkbox } from "@/components/ui/checkbox";
 import { buildJournalReport, dayKeyOf, reportText, reportWhatsApp } from "@/lib/study/report";
 import { presetOf, presetRange, REPORT_PRESETS } from "@/lib/study/reportPresets";
 import type { JournalReportRequest } from "@/lib/study/reportLink";
@@ -90,10 +92,16 @@ export function JournalReportDialog({
     if (site !== null || jobs.size === 0) return journal;
     return journal.filter((e) => jobs.has(entrySiteId(e)) === allJobs);
   }, [journal, site, jobs, allJobs]);
+  const withGeo = reportGeoStore.use();
   const report = useMemo(
-    () => buildJournalReport(scoped, { siteId: site, siteCard: card, sites: cards, from: range[0], to: range[1], shifts, topicTitle }),
-    [scoped, site, card, cards, range, shifts],
+    () => buildJournalReport(scoped, { siteId: site, siteCard: card, sites: cards, from: range[0], to: range[1], shifts, topicTitle, geo: withGeo }),
+    [scoped, site, card, cards, range, shifts, withGeo],
   );
+  /** Przełącznik ma sens tylko wtedy, gdy któryś wpis z tego zakresu ma lokalizację. */
+  const hasGeo = useMemo(() => {
+    const ids = new Set(report.days.flatMap((d) => d.entries.map((r) => r.entry.id)));
+    return scoped.some((e) => e.geo && ids.has(e.id));
+  }, [report, scoped]);
   const preset = presetOf(range[0], range[1], today);
   const showDates = custom || preset === "custom";
 
@@ -251,6 +259,11 @@ export function JournalReportDialog({
                   <input type="date" value={range[1]} max={today} onChange={(ev) => ev.target.value && setRange(([a]) => [a, ev.target.value])} className={cn(fieldClass, "mt-1 font-mono tabular-nums")} />
                 </label>
               </div>
+            )}
+            {hasGeo && (
+              <label className="flex items-center gap-2 text-sm coarse:min-h-11">
+                <Checkbox checked={withGeo} onCheckedChange={(v) => reportGeoStore.set(v === true)} />Linki do map przy wpisach
+              </label>
             )}
           </div>
 

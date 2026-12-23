@@ -34,6 +34,9 @@ test("protokół próby: instalacja, gaz bez wyniku, podpis i plik PDF", async (
   await dialog.getByRole("button", { name: "C.o." }).click();
   await expect(dialog.getByTestId("test-protocol-gas")).toHaveCount(0);
   await dialog.getByLabel(/Podpisuje/).fill("Anna Nowak");
+  // PR4: manometr z aparatu trafia do wpisu i od razu jest wybrany.
+  await dialog.getByTestId("test-protocol-camera").setInputFiles({ name: "m.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64") });
+  await expect(dialog.getByRole("group", { name: "Zdjęcie manometru" }).locator("[aria-pressed='true']")).toHaveCount(1);
 
   const axe = await new AxeBuilder({ page }).include("[data-testid=test-protocol]").withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
   expect(axe.violations.map((v) => v.id)).toEqual([]);

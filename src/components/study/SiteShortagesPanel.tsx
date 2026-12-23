@@ -13,9 +13,11 @@ import type { SiteInfo } from "@/lib/study/sites";
 import { currentAuthor, otherAuthor, useAuthor } from "@/lib/study/companyPrefs";
 import { cardVariant } from "@/components/ui/card";
 import {
-  addShortage, bumpShortage, clearDelivered, frequentShortages, shortageSuggestions, dueDayValue, dueFromDayValue, nextStatus, removeShortage, setShortageDue, setShortageStatus,
+  addShortage, bumpShortage, clearDelivered, frequentShortages, shortageSuggestions, dueDayValue, dueFromDayValue, nextStatus, removeShortage, setShortageDue, setShortagePlace, setShortageStatus, shortagePlaces,
   shortagesText, spokenShortageLabel, SHORTAGE_QTY_MAX, SHORTAGE_TEXT_MAX, SHORTAGES_MAX, STATUS_LABEL, type ShortageStatus,
 } from "@/lib/study/shortages";
+import { useSitePoints } from "@/lib/study/pointsStore";
+import { pointType } from "@/lib/study/points";
 import { useLatestRef } from "@/hooks/useLatestRef";
 
 const STATUS_CLASS: Record<ShortageStatus, string> = {
@@ -37,6 +39,8 @@ export function SiteShortagesPanel({ site }: { site: SiteInfo }) {
   const list = site.shortages ?? [];
   // Pozycje ponad limit od innego urządzenia: nie są widoczne (zostają najstarsze), więc mówimy o tym wprost.
   const dropped = useStudySlice((s) => s.shortagesDropped?.[site.id] ?? 0);
+  const { rooms, points } = useSitePoints(site.id);
+  const places = useMemo(() => shortagePlaces(rooms, points.map((p) => ({ room: p.room, label: pointType(p.type).label }))), [rooms, points]);
   const [text, setText] = useState("");
   const [qty, setQty] = useState("");
   // Fokus wraca do pola dodawania po usunięciu (wiersz znika); komunikat dla czytnika po zmianie statusu.
@@ -150,6 +154,18 @@ export function SiteShortagesPanel({ site }: { site: SiteInfo }) {
               <span className={cn("min-w-40 flex-1 text-sm", s.status === "delivered" && "text-muted-foreground line-through decoration-muted-foreground/50")}>
                 {s.text}{s.qty && <span className="text-muted-foreground"> · {s.qty}</span>}
                 {otherAuthor(s.by, me) && <span className="text-2xs text-muted-foreground" data-testid="shortage-by"> · {s.by}</span>}
+                {(places.length > 0 || s.place) && s.status !== "delivered" && (
+                  <select
+                    value={s.place ?? ""}
+                    onChange={(e) => { haptic("selection"); setSiteShortages(site.id, setShortagePlace(list, s.id, e.target.value), list); }}
+                    aria-label={`Miejsce: ${s.text}`}
+                    className="-ml-1 block max-w-full truncate rounded-field bg-transparent py-0.5 text-xs text-muted-foreground outline-hidden hover:text-foreground focus:ring-2 focus:ring-ring coarse:min-h-11"
+                  >
+                    <option value="">Miejsce: cała budowa</option>
+                    {s.place && !places.includes(s.place) && <option value={s.place}>{s.place}</option>}
+                    {places.map((p) => <option key={p} value={p}>{p}</option>)}
+                  </select>
+                )}
               </span>
               <span className="ml-auto flex shrink-0 items-center gap-1.5">
                 {s.status === "ordered" && (

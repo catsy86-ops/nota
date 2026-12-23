@@ -159,6 +159,7 @@ Bez wersji schematu są wszystkie bazy `idb-keyval` (zawsze wersja 1). `docFile.
 | `kaczy.study.mileage.v1` | `lib/storage/names.ts`, `lib/study/companyPrefs.ts` | tak |
 | `kaczy.study.sitePatterns.v1` | `lib/study/sitePatterns.ts` (R4.4, wzorce budów) | tak |
 | `kaczy.study.prices.v1` | `lib/storage/names.ts`, `lib/study/pricingStore.ts` | tak |
+| `kaczy.study.reportGeo.v1` | `lib/study/reportPrefs.ts` (PR5, linki do map w raporcie) | — |
 | `kaczy.study.oneHand.v1` | `lib/study/oneHandPrefs.ts` (R4.1) | — |
 | `kaczy.study.oneHandOffered.v1` | `lib/study/oneHandPrefs.ts` (R4.1) | — |
 | `kaczy.study.pricing.v1` | `lib/storage/names.ts`, `lib/study/pricingStore.ts` | tak |

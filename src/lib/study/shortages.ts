@@ -28,6 +28,8 @@ export interface Shortage {
   due?: number;
   /** H5.1: kto dopisał brak; brak = nie ustawiono. */
   by?: string;
+  /** PR6: do czego to jest — nazwa pomieszczenia albo „pomieszczenie, punkt”. Tekst, nie id: zostaje w raporcie po zmianie punktów. */
+  place?: string;
 }
 
 export interface OrderLogEntry {
@@ -38,6 +40,7 @@ export interface OrderLogEntry {
 
 export const SHORTAGE_TEXT_MAX = 80;
 export const SHORTAGE_QTY_MAX = 20;
+export const SHORTAGE_PLACE_MAX = 80;
 export const SHORTAGES_MAX = 40;
 export const ORDER_LOG_MAX = 20;
 /** Zamówienie bez daty dostawy jest zaległe po tylu dniach od zmiany statusu. */
@@ -77,6 +80,7 @@ export function cleanShortagesCounted(raw: unknown): { list: Shortage[] | undefi
       ...(typeof s.changed === "number" && Number.isFinite(s.changed) ? { changed: s.changed } : {}),
       ...(typeof s.due === "number" && Number.isFinite(s.due) ? { due: s.due } : {}),
       ...(cleanAuthor(s.by) ? { by: cleanAuthor(s.by) } : {}),
+      ...(clip(s.place, SHORTAGE_PLACE_MAX) ? { place: clip(s.place, SHORTAGE_PLACE_MAX) } : {}),
     });
   }
   if (out.length > SHORTAGES_MAX) {
@@ -209,6 +213,28 @@ export function dueFromDayValue(v: string): number | undefined {
   return Number.isFinite(t) ? t : undefined;
 }
 
+/** PR6: przypisuje brak do miejsca; pusty tekst zdejmuje przypisanie. */
+export const setShortagePlace = (list: readonly Shortage[], id: string, place: string): Shortage[] =>
+  list.map((s) => {
+    if (s.id !== id) return { ...s };
+    const { place: _old, ...rest } = s;
+    const p = clip(place, SHORTAGE_PLACE_MAX);
+    return p ? { ...rest, place: p } : rest;
+  });
+
+/** Miejsca do wyboru: każde pomieszczenie, a pod nim jego punkty („Łazienka, Umywalka”); powtórki z numerem. */
+export function shortagePlaces(rooms: readonly { id: string; name: string }[], points: readonly { room: string; label: string }[]): string[] {
+  return rooms.flatMap((r) => {
+    const seen = new Map<string, number>();
+    const labels = points.filter((p) => p.room === r.id).map((p) => {
+      const n = (seen.get(p.label) ?? 0) + 1;
+      seen.set(p.label, n);
+      return `${r.name}, ${p.label}${n > 1 ? ` ${n}` : ""}`;
+    });
+    return [r.name, ...labels];
+  });
+}
+
 export const removeShortage = (list: readonly Shortage[], id: string): Shortage[] => list.filter((s) => s.id !== id).map((s) => ({ ...s }));
 export const clearDelivered = (list: readonly Shortage[]): Shortage[] => list.filter((s) => s.status !== "delivered").map((s) => ({ ...s }));
 /** To, co jeszcze nie dojechało: brakuje i zamówione — kolejność: brakuje najpierw, potem wg dopisania. */
@@ -224,7 +250,7 @@ export function shortageLine(s: Shortage): string {
     : s.status === "ordered"
       ? `zamówione${s.changed ? ` ${shortDate(s.changed)}` : ""}${s.due !== undefined ? `, dostawa ${shortDate(s.due)}` : ""}`
       : "dostarczone";
-  return `${s.text}${s.qty ? `: ${s.qty}` : ""} — ${status}`;
+  return `${s.text}${s.qty ? `: ${s.qty}` : ""}${s.place ? ` (${s.place})` : ""} — ${status}`;
 }
 
 /** Tekst listy braków do wysłania (dostawca, szef, grupa). */

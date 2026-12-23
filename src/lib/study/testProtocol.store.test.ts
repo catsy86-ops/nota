@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { yjsStore } from "@/lib/yjsStore";
-import { addJournalEntry, revertJournalEntry, setTestProtocol, updateJournalEntry } from "./journalActions";
+import { addEntryImage, addJournalEntry, revertJournalEntry, setTestProtocol, updateJournalEntry } from "./journalActions";
 import { cleanTestMarks } from "./journalEntry";
 import { journalRefsIn } from "./journalRefs";
 import { getStudy } from "./studyProjection";
@@ -15,6 +15,16 @@ describe("protokół próby we wpisie (P3.1, P3.2)", () => {
     expect(cleanTestMarks({ testSystem: "co" })).toEqual({});
     expect(cleanTestMarks({ test, images: [IMG], testSystem: "co", testPhoto: IMG, testSigner: " Anna ", testSigned: T0 })).toEqual({ testSystem: "co", testPhoto: IMG, testSigner: "Anna", testSigned: T0 });
     expect(cleanTestMarks({ test, images: [], testSystem: "pary" as never, testPhoto: IMG, testSigned: T0 })).toEqual({});
+  });
+
+  it("zdjęcie manometru z okna protokołu dopisuje się do wpisu, do limitu zdjęć (PR4)", () => {
+    const e = addJournalEntry({ kind: "ok", topic: null, text: "Próba", site: "Protokół M", images: [], test }, T0)!;
+    for (const c of "12345") expect(addEntryImage(e.id, c.repeat(64))).toBe(true);
+    expect(addEntryImage(e.id, "1".repeat(64))).toBe(true);
+    expect(addEntryImage(e.id, "6".repeat(64))).toBe(false);
+    expect(getStudy().journal.find((x) => x.id === e.id)!.images).toHaveLength(5);
+    expect(setTestProtocol(e.id, { system: "co", photo: "5".repeat(64), signer: "" }, T0)).toMatchObject({ testPhoto: "5".repeat(64) });
+    expect(addEntryImage("nie-ma", IMG)).toBe(false);
   });
 
   it("zapis z podpisem; poprawka treści zostawia protokół; podpis chroniony przed odśmiecaniem", () => {

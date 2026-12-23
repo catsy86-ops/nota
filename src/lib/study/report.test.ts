@@ -193,6 +193,10 @@ describe("raport: „Tu jestem” w treści", () => {
     const body = reportBody(buildJournalReport(withGeo, { siteId: null, from: "2026-10-14", to: "2026-10-14" }));
     expect(body).toContain("Mapa (±12 m): https://www.google.com/maps/search/?api=1&query=52.22977,21.01178");
     expect(reportWhatsApp(buildJournalReport(withGeo, { siteId: null, from: "2026-10-14", to: "2026-10-14" }))).toContain("Mapa (±12 m)");
+    // PR5: raport bez lokalizacji — z wpisu znikają same współrzędne.
+    const hidden = buildJournalReport(withGeo, { siteId: null, from: "2026-10-14", to: "2026-10-14", geo: false });
+    expect(reportBody(hidden)).toContain("Pion w łazience");
+    expect(JSON.stringify(hidden)).not.toContain("52.22977");
 
     const plain = reportBody(buildJournalReport(journal, { siteId: null, from: "2026-10-14", to: "2026-10-14" }));
     expect(plain).not.toContain("Mapa (");

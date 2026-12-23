@@ -9,7 +9,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 | Dziś i Skrzynka | [`docs/opis/dzis.md`](docs/opis/dzis.md) | 18 |
 | Terminy, przypomnienia i powiadomienia | [`docs/opis/terminy.md`](docs/opis/terminy.md) | 27 |
 | Kalendarz i Grafik | [`docs/opis/kalendarz-grafik.md`](docs/opis/kalendarz-grafik.md) | 14 |
-| Praca | [`docs/opis/praca.md`](docs/opis/praca.md) | 170 |
+| Praca | [`docs/opis/praca.md`](docs/opis/praca.md) | 171 |
 | Osobiste: Ćwiczenia, Długi, Skarbiec | [`docs/opis/osobiste.md`](docs/opis/osobiste.md) | 64 |
 | Dane, synchronizacja i kopie | [`docs/opis/dane.md`](docs/opis/dane.md) | 40 |
 | Powłoka, Ustawienia i telefon | [`docs/opis/powloka.md`](docs/opis/powloka.md) | 45 |
@@ -185,6 +185,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Nauka — ostrzeżenie o małej puli w egzaminie (plan mobile C2 / P4.3, 2026-10-28)
 - Praca — pierścień postępu serii (plan mobile D3, 2026-10-28)
 - Praca: „Jesteś przy budowie” (P2.10, decyzja P-11 — włączana w Ustawieniach)
+- Praca: brak przypisany do miejsca i raport bez lokalizacji (PR5, PR6, 2026-12-23)
 - Praca: usterki ze statusem (P2.3, decyzja P-7: rozbudowany problem)
 - Praca: zaznaczanie na planie (P2.7, decyzja P-10 — pinezki dopiero po użyciu)
 - Praca: protokół odbioru jako PDF (P2.5, decyzja P-8 — jspdf)

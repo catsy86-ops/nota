@@ -8,6 +8,7 @@ import { topicTitle } from "@/lib/study/content";
 import { setSiteArchived, useSiteDirectory, type JournalEntry } from "@/lib/study/store";
 import type { SiteInfo } from "@/lib/study/sites";
 import { buildJournalReport, dayKeyOf } from "@/lib/study/report";
+import { reportGeoStore } from "@/lib/study/reportPrefs";
 import { downloadSiteZip } from "@/lib/study/siteZip";
 import { shrinkSitePhotos } from "@/lib/study/photoShrink";
 import { buildHandover, handoverText } from "@/lib/study/handover";
@@ -64,6 +65,7 @@ export function useSiteCardActions({
         to: dayKeyOf(site.last),
         shifts,
         topicTitle,
+        geo: reportGeoStore.get(),
       });
       const res = await downloadSiteZip(report, site.docs ?? []);
       haptic("success");

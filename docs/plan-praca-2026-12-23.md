@@ -59,7 +59,7 @@ Procore i Fieldwire też prowadzą usterkę przez stany, z osobnym „do sprawdz
 
 ## 6. Reszta z planu dopracowania
 
-PR4 (aparat w protokole próby), PR5 (raport bez lokalizacji), PR6 (brak przypisany do punktu), PL3 (import wszystkich arkuszy PDF), NA1–NA4 (Nauka). Bez zmian.
+✅ PR4 (aparat w protokole próby), ✅ PR5 (raport bez lokalizacji), ✅ PR6 (brak przypisany do punktu). Zostają: PL3 (import wszystkich arkuszy PDF), NA1–NA4 (Nauka).
 
 ## Czego nie robić teraz
 

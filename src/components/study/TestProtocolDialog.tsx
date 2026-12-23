@@ -1,5 +1,6 @@
 import { dateLocal } from "@/lib/dateFormat";
 import { useCallback, useRef, useState } from "react";
+import { Camera } from "lucide-react";
 import { toast } from "sonner";
 import { NoteImage } from "@/components/NoteImage";
 import { Button } from "@/components/ui/button";
@@ -10,13 +11,15 @@ import { ResponsiveDialogContent, ResponsiveDialogFooter } from "@/components/ui
 import { haptic } from "@/lib/haptics";
 import { imageStore } from "@/lib/imageStore";
 import { companyNameStore } from "@/lib/study/companyPrefs";
-import { setTestProtocol } from "@/lib/study/journalActions";
-import type { JournalEntry } from "@/lib/study/journalEntry";
+import { addEntryImage, setTestProtocol } from "@/lib/study/journalActions";
+import { JOURNAL_MAX_IMAGES, type JournalEntry } from "@/lib/study/journalEntry";
+import { prepareImage } from "@/lib/imagePrepare";
 import { useSiteDirectory } from "@/lib/study/store";
 import { entrySiteId } from "@/lib/study/siteKey";
 import { buildTestProtocol, defaultSystem, GAS_NOTICE, SIGNER_MAX, TEST_SYSTEM_LABEL, TEST_SYSTEMS, type TestSystem } from "@/lib/study/testProtocol";
 import { cn } from "@/lib/utils";
 import { SignaturePad, type SignaturePadHandle } from "./SignaturePad";
+import { photoSaveFailed } from "./useJournalPhotoEdits";
 import { pdfFailed } from "@/lib/study/pdfOffline";
 import { failToast } from "@/lib/study/failToast";
 
@@ -34,6 +37,7 @@ export function TestProtocolDialog({ entry, open, onOpenChange }: { entry: Journ
   const [padEmpty, setPadEmpty] = useState(true);
   const [busy, setBusy] = useState(false);
   const pad = useRef<SignaturePadHandle>(null);
+  const camera = useRef<HTMLInputElement>(null);
   const onPadChange = useCallback((e: boolean) => setPadEmpty(e), []);
   if (!test) return null;
 
@@ -45,6 +49,23 @@ export function TestProtocolDialog({ entry, open, onOpenChange }: { entry: Journ
       if (blob) signature = await imageStore.putBlob(blob);
     }
     return setTestProtocol(entry.id, { system, photo, signer, ...(signature !== undefined ? { signature } : {}) });
+  }
+
+  /** PR4: manometr prosto z aparatu. Zdjęcie trafia do wpisu od razu, a do protokołu razem z „Zapisz”. */
+  async function onPhoto(file: File) {
+    setBusy(true);
+    try {
+      const fitted = await prepareImage(file);
+      if (!fitted) { toast.error("Nie udało się zmniejszyć zdjęcia do 2 MB"); return; }
+      const ref = await imageStore.putBlob(fitted);
+      if (!addEntryImage(entry.id, ref)) { toast.error("Nie dodano zdjęcia do wpisu"); return; }
+      setPhoto(ref);
+      haptic("success");
+    } catch (err) {
+      photoSaveFailed(err);
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function onSave() {
@@ -90,7 +111,7 @@ export function TestProtocolDialog({ entry, open, onOpenChange }: { entry: Journ
       <ResponsiveDialogContent className="gap-0 p-0 sm:max-w-md" data-testid="test-protocol">
         <div className="space-y-1 border-b border-border px-5 pb-4 pt-5 pr-12">
           <DialogTitle className="font-display text-lg">Protokół próby szczelności</DialogTitle>
-          <DialogDescription className="text-xs">Wartości z protokołu wpisu. Zdjęcie manometru wybierz spośród zdjęć wpisu; podpis składa inwestor albo kierownik palcem na ekranie.</DialogDescription>
+          <DialogDescription className="text-xs">Wartości z protokołu wpisu. Zdjęcie manometru zrób teraz albo wybierz spośród zdjęć wpisu; podpis składa inwestor albo kierownik palcem na ekranie.</DialogDescription>
         </div>
         <form className="space-y-3 px-5 py-4" onSubmit={(e) => { e.preventDefault(); void onSave(); }}>
           <div className="space-y-1">
@@ -105,9 +126,9 @@ export function TestProtocolDialog({ entry, open, onOpenChange }: { entry: Journ
 
           <div className="space-y-1">
             <p className="ui-label" id={`gauge-${entry.id}`}>Zdjęcie manometru</p>
-            {entry.images.length === 0 ? (
-              <p className="ui-hint">Wpis nie ma zdjęć — dodaj zdjęcie manometru w „Edytuj wpis”.</p>
-            ) : (
+            <input ref={camera} type="file" accept="image/*" capture="environment" className="hidden" tabIndex={-1} aria-hidden data-testid="test-protocol-camera"
+              onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void onPhoto(f); }} />
+            {entry.images.length > 0 && (
               <div className="flex flex-wrap gap-1.5" role="group" aria-labelledby={`gauge-${entry.id}`}>
                 {entry.images.map((ref, i) => (
                   <Button key={ref} type="button" variant="ghost" aria-pressed={photo === ref} onClick={() => setPhoto(photo === ref ? null : ref)}
@@ -118,6 +139,9 @@ export function TestProtocolDialog({ entry, open, onOpenChange }: { entry: Journ
                 ))}
               </div>
             )}
+            {entry.images.length < JOURNAL_MAX_IMAGES
+              ? <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => camera.current?.click()} className="coarse:h-11"><Camera className="size-4" aria-hidden />Zrób zdjęcie</Button>
+              : <p className="ui-hint">Wpis ma już {JOURNAL_MAX_IMAGES} zdjęć. Wybierz jedno z nich.</p>}
           </div>
 
           <Field label="Podpisuje (inwestor albo kierownik)" optional>

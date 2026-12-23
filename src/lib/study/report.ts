@@ -38,6 +38,8 @@ export interface ReportOptions {
   to: string;
   shifts?: ShiftData | null;
   topicTitle?: (id: string) => string | null;
+  /** `false` = bez współrzędnych wpisów (PR5): tekst, wydruk i ZIP nie mają wtedy linków do map. */
+  geo?: boolean;
   /** Dzisiejszy dzień lokalny — dni bez wpisu liczą się tylko do dziś (Grafik ma zmiany zaplanowane naprzód). */
   today?: string;
 }
@@ -223,7 +225,9 @@ export function buildJournalReport(journal: readonly JournalEntry[], opts: Repor
 
   const days: ReportDay[] = [];
   const open: ReportEntry[] = [];
-  for (const e of picked) {
+  for (const raw of picked) {
+    const { geo: _geo, ...bare } = raw;
+    const e: JournalEntry = opts.geo === false ? bare : raw;
     const key = dayKeyOf(e.at);
     let day = days[days.length - 1];
     if (!day || day.key !== key) days.push((day = { key, label: dayTitle(key), work: splitWork(journal, opts, key), entries: [], done: [] }));

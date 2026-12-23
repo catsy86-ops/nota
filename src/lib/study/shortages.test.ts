@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   addShortage, cleanOrderLog, cleanShortages, clearDelivered, dueDayValue, dueFromDayValue, logOrder, nextStatus, openShortages,
   orderLateFrom, orderLogLine, ORDER_LATE_DAYS, ORDER_LOG_MAX, removeShortage, setShortageDue, setShortageStatus, shortageLine,
-  shortagesText, SHORTAGES_MAX, spokenShortageLabel, cleanShortagesCounted, addShortagesFromDictation,
+  setShortagePlace, shortagePlaces, shortagesText, SHORTAGES_MAX, spokenShortageLabel, cleanShortagesCounted, addShortagesFromDictation,
 } from "./shortages";
 import { cleanSite } from "./sites";
 
@@ -196,5 +196,18 @@ describe("pigułki braków z katalogu (B2.8)", () => {
     const { shortageSuggestions } = await import("./shortages");
     expect(shortageSuggestions([], ["Rura PEX 16", "Kolano 16", "Trójnik 16"], 2)).toEqual(["Rura PEX 16", "Kolano 16"]);
     expect(shortageSuggestions(["kolano 16", "Syfon 50"], ["Kolano 16", "Trójnik 16"], 6)).toEqual(["kolano 16", "Syfon 50", "Trójnik 16"]);
+  });
+});
+
+describe("miejsce braku (PR6)", () => {
+  it("lista miejsc: pomieszczenie i jego punkty, powtórki z numerem", () => {
+    expect(shortagePlaces([{ id: "l", name: "Łazienka" }, { id: "k", name: "Kuchnia" }], [{ room: "l", label: "Umywalka" }, { room: "l", label: "Umywalka" }])).toEqual(["Łazienka", "Łazienka, Umywalka", "Łazienka, Umywalka 2", "Kuchnia"]);
+  });
+  it("przypisanie przeżywa czyszczenie, trafia do tekstu i daje się zdjąć", () => {
+    const list = addShortage([], "Syfon", "2", 1, () => "a");
+    const placed = setShortagePlace(list, "a", "Łazienka, Umywalka");
+    expect(cleanShortages(placed)![0].place).toBe("Łazienka, Umywalka");
+    expect(shortagesText("Lipowa 5", placed)).toContain("- Syfon: 2 (Łazienka, Umywalka) — brakuje");
+    expect(setShortagePlace(placed, "a", " ")[0]).not.toHaveProperty("place");
   });
 });

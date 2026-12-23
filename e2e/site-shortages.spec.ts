@@ -120,3 +120,33 @@ test("braki: po zmianie statusu czytnik dostaje komunikat, po usunięciu fokus w
   await panel.getByRole("button", { name: "Usuń brak: Złączka 20" }).click();
   await expect(panel.getByLabel("Czego brakuje")).toBeFocused();
 });
+
+test("brak przypisany do punktu i raport bez linków do map (PR5, PR6) @mobile", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem("seeded-geo")) return;
+    sessionStorage.setItem("seeded-geo", "1");
+    const s = JSON.parse(localStorage.getItem("kaczy.study.v1")!);
+    s.journal[0].geo = { lat: 52.22977, lng: 21.01178, acc: 12 };
+    localStorage.setItem("kaczy.study.v1", JSON.stringify(s));
+  });
+  await page.goto("/praca");
+  await page.getByRole("tab", { name: "Dziennik" }).click();
+  await page.getByTestId("study-journal").getByRole("button", { name: "Lipowa 5: karta budowy" }).click();
+  const card = page.getByTestId("site-card");
+  await (await inCard(card, "site-points")).getByRole("button", { name: /^\+ Łazienka/ }).click();
+  const panel = await inCard(card, "site-shortages");
+  await panel.getByLabel("Czego brakuje").fill("Syfon");
+  await panel.getByRole("button", { name: "Dodaj brak" }).click();
+  await panel.getByLabel("Miejsce: Syfon").selectOption({ label: "Łazienka, Umywalka" });
+  await panel.getByRole("button", { name: "Kopiuj braki" }).click();
+  expect(await page.evaluate(() => (window as unknown as { __copied: string }).__copied)).toContain("- Syfon (Łazienka, Umywalka) — brakuje");
+  expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+
+  await card.getByRole("button", { name: "Raport", exact: true }).click();
+  const report = page.getByTestId("journal-report");
+  await expect(report.locator("[data-report-geo]").first()).toBeVisible();
+  await report.getByRole("checkbox", { name: "Linki do map przy wpisach" }).click();
+  await expect(report.locator("[data-report-geo]")).toHaveCount(0);
+  await expect(report.getByRole("checkbox", { name: "Linki do map przy wpisach" })).toBeVisible();
+});

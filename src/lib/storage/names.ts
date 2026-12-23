@@ -63,6 +63,7 @@ export const PRACA = {
   /** P4.1: filtry osi dziennika — w `sessionStorage` (pamiętane do zamknięcia karty). */
   journalFilter: "kaczy.study.journalFilter.v1",
   oneHand: "kaczy.study.oneHand.v1",
+  reportGeo: "kaczy.study.reportGeo.v1",
   oneHandOffered: "kaczy.study.oneHandOffered.v1",
   tab: "kaczy.study.tab.v1",
   /** D-2 planu „Praca w pracy”: zakładka Nauka (i powtórki na Dziś) widoczna albo ukryta. */
