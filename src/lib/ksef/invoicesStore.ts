@@ -7,7 +7,7 @@ import { nextInvoiceNumber } from "./numbering";
 import { getDeviceId, seriesStore } from "./sellerPrefs";
 import { createYInvoices, type InvoiceRecord, type InvoicesDump } from "./yInvoices";
 import { createYInvoiceStatus, type InvoicePaid } from "./yInvoiceStatus";
-import { receivedBySite, type Statuses } from "./invoiceState";
+import { latestInChain, receivedBySite, type Statuses } from "./invoiceState";
 import { sha256Hex } from "@/lib/sha256";
 
 /** Wystawione faktury żyją w dokumencie Yjs notatek (`yInvoices.ts`); widoki dopisują je tylko przez `issueInvoice`. */
@@ -102,8 +102,8 @@ interface CorrectionInput {
 }
 
 /**
- * Wystawia fakturę korygującą do zapisanej faktury: stan „przed” to pozycje korygowanej (dla korekty korekty — jej
- * stan po), strony i tryb cen zostają, numer ma przedrostek FK z osobnym licznikiem. Oryginał pozostaje bez zmian.
+ * Wystawia fakturę korygującą do zapisanej faktury: stan „przed” to pozycje po ostatniej korekcie tej faktury
+ * (`latestInChain`; bez korekt — pozycje oryginału), strony i tryb cen zostają, numer ma przedrostek FK z osobnym licznikiem. Oryginał pozostaje bez zmian.
  */
 export function issueCorrection(original: InvoiceRecord, input: CorrectionInput, now: number = Date.now()): Promise<IssueResult> {
   const o = original.invoice;
@@ -119,7 +119,7 @@ export function issueCorrection(original: InvoiceRecord, input: CorrectionInput,
       ...(input.ksefNumber?.trim() ? { ksefNumber: input.ksefNumber.trim() } : {}),
       reason: input.reason.trim(),
       type: input.type,
-      linesBefore: o.lines,
+      linesBefore: latestInChain(original, yInvoices.all()).invoice.lines,
     },
   }, now, original.source);
 }

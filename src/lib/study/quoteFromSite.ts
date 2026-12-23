@@ -67,6 +67,14 @@ export function itemsFromUsage(usage: Pick<MaterialUsage, "total" | "totalPipes"
   return finish(candidates, existing);
 }
 
+const workItemName = (w: Pick<ExtraWork, "label">) => trim(`Roboty dodatkowe: ${w.label}`);
+
+/** Zaakceptowane roboty z kwotą, których nie ma jeszcze w wycenie — klient jest je winien poza kwotą zlecenia. */
+export function worksOutsideQuote<T extends Pick<ExtraWork, "label" | "amount" | "accepted">>(works: readonly T[], items: readonly Pick<QuoteItem, "name">[]): T[] {
+  const have = new Set(items.map((i) => fittingKey(i.name)));
+  return works.filter((w) => w.accepted !== undefined && w.amount !== undefined && !have.has(fittingKey(workItemName(w))));
+}
+
 /**
  * P2.1 Roboty dodatkowe → robocizna w wycenie (a z wyceny na fakturę): jedna pozycja „1 kpl.” na zaakceptowane roboty
  * z kwotą. Zaakceptowane bez kwoty („wg stawki”) wchodzą jako „1 h × stawka godzinowa budowy” (B2.10 planu
@@ -76,7 +84,7 @@ export function itemsFromUsage(usage: Pick<MaterialUsage, "total" | "totalPipes"
 export function itemsFromExtraWorks(works: readonly Pick<ExtraWork, "label" | "amount" | "accepted">[], existing: readonly Pick<QuoteItem, "name">[], rate?: number): QuoteProposal {
   const hourly = rate !== undefined && rate > 0 ? rate : undefined;
   const candidates = works.filter((w) => w.accepted !== undefined).map((w) => {
-    const name = trim(`Roboty dodatkowe: ${w.label}`);
+    const name = workItemName(w);
     if (w.amount !== undefined) return { name: w.label, item: { kind: "labor" as const, name, qty: 1, unit: "kpl.", price: w.amount } };
     return { name: w.label, item: hourly === undefined ? null : { kind: "labor" as const, name: trim(`${name} (wg stawki)`), qty: 1, unit: "h", price: hourly } };
   });

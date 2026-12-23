@@ -9,7 +9,8 @@ import { haptic } from "@/lib/haptics";
 import { localDayKey } from "@/lib/dayDone";
 import { money } from "@/lib/study/billing";
 import { computeInvoice, VAT_RATES, type InvoiceLine, type VatRate } from "@/lib/ksef/invoice";
-import { getInvoiceStatuses, issueCorrection } from "@/lib/ksef/invoicesStore";
+import { latestInChain } from "@/lib/ksef/invoiceState";
+import { getInvoices, getInvoiceStatuses, issueCorrection } from "@/lib/ksef/invoicesStore";
 import type { InvoiceRecord } from "@/lib/ksef/yInvoices";
 
 const fieldCls = "h-9 w-full rounded-field border border-input bg-background px-2 text-base text-foreground outline-hidden focus:ring-2 focus:ring-ring coarse:h-11 sm:text-sm";
@@ -31,8 +32,11 @@ export function CorrectionDialog({ record, onClose }: { record: InvoiceRecord | 
 
 function CorrectionForm({ record, onClose }: { record: InvoiceRecord; onClose: () => void }) {
   const inv = record.invoice;
+  // Punkt wyjścia: stan po ostatniej korekcie. Zapamiętany przy otwarciu, jak wiersze formularza.
+  const [last] = useState(() => latestInChain(record, getInvoices()));
+  const before = last.invoice.lines;
   /** `uid` utrzymuje pola formularza przy usuwaniu pozycji (klucz nie może być indeksem). */
-  const [rows, setRows] = useState(() => inv.lines.map((l, uid) => ({ uid, line: { ...l } })));
+  const [rows, setRows] = useState(() => before.map((l, uid) => ({ uid, line: { ...l } })));
   const lines: InvoiceLine[] = useMemo(() => rows.map((r) => r.line), [rows]);
   const [reason, setReason] = useState("");
   const [type, setType] = useState<1 | 2>(1);
@@ -41,7 +45,7 @@ function CorrectionForm({ record, onClose }: { record: InvoiceRecord; onClose: (
   const [busy, setBusy] = useState(false);
   const [problems, setProblems] = useState<string[]>([]);
 
-  const totals = useMemo(() => computeInvoice({ lines, priceMode: inv.priceMode, correction: { originalNumber: "", originalIssueDate: "", reason: "", type, linesBefore: inv.lines } }), [lines, inv.priceMode, inv.lines, type]);
+  const totals = useMemo(() => computeInvoice({ lines, priceMode: inv.priceMode, correction: { originalNumber: "", originalIssueDate: "", reason: "", type, linesBefore: before } }), [lines, inv.priceMode, before, type]);
   const patch = (i: number, p: Partial<InvoiceLine>) => setRows((rs) => rs.map((r, k) => (k === i ? { ...r, line: { ...r.line, ...p } } : r)));
 
   async function issue() {
@@ -64,6 +68,7 @@ function CorrectionForm({ record, onClose }: { record: InvoiceRecord; onClose: (
         <DialogTitle className="font-display">Korekta faktury {record.number}</DialogTitle>
         <DialogDescription>
           Zmień pozycje tak, jak mają wyglądać po korekcie. Faktura {record.number} zostaje bez zmian; powstaje nowa faktura korygująca z różnicą.
+          {last.id !== record.id && <> Pozycje poniżej są już po korekcie {last.number}.</>}
         </DialogDescription>
       </DialogHeader>
 

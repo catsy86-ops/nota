@@ -100,6 +100,29 @@ export function invoiceBalance(r: InvoiceRecord, records: readonly InvoiceRecord
   return r.source === "site" ? siteInvoiceBalance(r, records, statuses, sitePaid, now) : chainBalance(r, records, statuses, now, job);
 }
 
+/**
+ * Ostatni dokument sprawy: faktura albo jej najnowsza korekta. Kolejna korekta zaczyna od stanu po poprzedniej — od
+ * pozycji oryginału odjęłaby tę samą różnicę drugi raz. Działa też od środka łańcucha (stuknięta korekta).
+ */
+export function latestInChain(r: InvoiceRecord, records: readonly InvoiceRecord[]): InvoiceRecord {
+  const own = records.filter((x) => x.siteId === r.siteId && x.source === r.source);
+  let root = r;
+  for (const seen = new Set([r.id]); root.invoice.correction;) {
+    const up = own.find((x) => x.number === root.invoice.correction!.originalNumber);
+    if (!up || seen.has(up.id)) break;
+    seen.add(up.id);
+    root = up;
+  }
+  const numbers = new Set([root.number]);
+  let last = root;
+  for (const x of own.sort((a, b) => a.issuedAt - b.issuedAt || a.id.localeCompare(b.id))) {
+    if (!x.invoice.correction || !numbers.has(x.invoice.correction.originalNumber)) continue;
+    numbers.add(x.number);
+    last = x;
+  }
+  return last;
+}
+
 function chainBalance(r: InvoiceRecord, records: readonly InvoiceRecord[], statuses: Statuses, now: number, job?: JobMoney): InvoiceBalance {
   const chain = new Set([r.number]);
   let gross = computeInvoice(r.invoice).gross;

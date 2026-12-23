@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { FileCode2 } from "lucide-react";
 import { toast } from "sonner";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -92,7 +93,12 @@ export function InvoiceDialog({ open, onOpenChange, site, job, billing }: {
   }), [today, saleDate, seller, buyer, priceMode, lines, form, due, account]);
   const totals = useMemo(() => computeInvoice({ lines, priceMode }), [lines, priceMode]);
 
+  /** Zlecenie ma już fakturę, której korekty nie wyzerowały: druga na to samo to zwykle podwójne stuknięcie (audyt P4). */
+  const already = job ? mine.find((r) => !r.invoice.correction && (invoiceBalance(r, mine, statuses, undefined, now)?.gross ?? 0) > 0) : undefined;
+  const [askAgain, setAskAgain] = useState(false);
+
   async function issue() {
+    setAskAgain(false);
     setBusy(true);
     setProblems([]);
     try {
@@ -232,7 +238,7 @@ export function InvoiceDialog({ open, onOpenChange, site, job, billing }: {
           </div>
         )}
 
-        <Button type="button" onClick={() => void issue()} disabled={busy || lines.length === 0} className="w-full coarse:h-11" data-testid="invoice-issue">
+        <Button type="button" onClick={() => { if (already) setAskAgain(true); else void issue(); }} disabled={busy || lines.length === 0} className="w-full coarse:h-11" data-testid="invoice-issue">
           <FileCode2 className="size-4" aria-hidden />Wystaw fakturę{quickProblems > 0 && " (uzupełnij dane)"}
         </Button>
 
@@ -247,6 +253,20 @@ export function InvoiceDialog({ open, onOpenChange, site, job, billing }: {
           </section>
         )}
       </DialogContent>
+      <AlertDialog open={askAgain} onOpenChange={setAskAgain}>
+        <AlertDialogContent data-testid="invoice-again">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Wystawić drugą fakturę?</AlertDialogTitle>
+            <AlertDialogDescription>
+              To zlecenie ma już fakturę {already?.number}. Nowa będzie na całą kwotę z wyceny ({fromGrosze(totals.gross)}), a wystawionej faktury nie da się usunąć. Żeby coś zmienić, użyj „Koryguj” przy {already?.number}.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Nie wystawiaj</AlertDialogCancel>
+            <AlertDialogAction onClick={() => void issue()}>Wystaw drugą fakturę</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <CorrectionDialog record={correcting} onClose={() => setCorrecting(null)} />
     </Dialog>
   );

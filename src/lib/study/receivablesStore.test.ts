@@ -1,0 +1,39 @@
+import { renderHook } from "@testing-library/react";
+import { beforeEach, describe, expect, it } from "vitest";
+import { yjsStore } from "@/lib/yjsStore";
+import { resetStudyForTests, yStudy } from "./data";
+import { saveQuoteItem, setJobMeta } from "./jobsStore";
+import { useReceivables } from "./receivablesStore";
+import { saveSiteCard } from "./store";
+
+const T0 = new Date(2026, 11, 2, 10).getTime();
+const item = (id: string, name: string, price: number, order: number) => ({ id, kind: "labor" as const, name, qty: 1, unit: "kpl.", price, order });
+
+beforeEach(async () => {
+  localStorage.clear();
+  await yjsStore.resetForTests();
+  resetStudyForTests();
+  saveSiteCard("f", { name: "Fucha", address: "", investor: "" });
+  setJobMeta("f", { status: "quote" });
+  saveQuoteItem("f", item("a", "Łazienka", 1000, 0));
+  yStudy.addEntry({ id: "x", at: T0, kind: "note", topic: null, text: "Dodatkowy zawór", site: "Fucha", siteId: "f", checked: [], images: [], extraWork: true, workAmount: 500, workAccepted: T0, workAcceptVia: "sms" });
+});
+
+describe("Należności zlecenia własnego z robotą dodatkową (audyt P1)", () => {
+  it("robota przeniesiona do wyceny liczy się raz", () => {
+    saveQuoteItem("f", item("b", "Roboty dodatkowe: Dodatkowy zawór", 500, 1));
+    setJobMeta("f", { status: "done" });
+    const { result } = renderHook(() => useReceivables());
+    expect(result.current.due).toBe(1500);
+    expect(result.current.rows.map((r) => r.kind)).toEqual(["job"]);
+  });
+
+  it("robota spoza wyceny zostaje osobnym wierszem, a po „Zapłacone” znika", () => {
+    setJobMeta("f", { status: "done" });
+    const { result, rerender } = renderHook(() => useReceivables());
+    expect(result.current.rows.map((r) => [r.kind, r.due]).sort()).toEqual([["job", 1000], ["site", 500]]);
+    setJobMeta("f", { status: "paid" });
+    rerender();
+    expect(result.current.due).toBe(0);
+  });
+});

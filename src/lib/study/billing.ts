@@ -304,9 +304,9 @@ interface MonthSiteEarnings {
   pointsNoRate: number;
   /** Etapy odhaczone w miesiącu, z kwotą etapu. */
   stages: { count: number; amount: number };
-  /** Ryczałt za całość, gdy budowa skończyła się w tym miesiącu (ostatni etap odhaczony, a bez etapów — archiwizacja); inaczej 0. */
+  /** Ryczałt za całość, gdy budowa skończyła się w tym miesiącu (ostatni etap odhaczony, a bez odhaczenia wszystkich — archiwizacja); inaczej 0. */
   lump: number;
-  /** B3/D-A3: ryczałt budowy bez etapów, która jeszcze trwa — pokazywany jako „nierozliczony”, poza sumą. */
+  /** B3/D-A3: ryczałt budowy, która jeszcze trwa — pokazywany jako „nierozliczony”, poza sumą. */
   lumpPending: number;
   total: number;
 }
@@ -314,7 +314,7 @@ interface MonthSiteEarnings {
 /**
  * Zarobek budowy w miesiącu `[from, to)` (ms) bez godzin — godziny liczy Grafik, więc tu ich nie ma
  * (H3.3: nic dwa razy). Punkt liczy się w miesiącu białego montażu, etap — w miesiącu odhaczenia,
- * ryczałt za całość — w miesiącu odhaczenia ostatniego etapu, a przy budowie bez etapów w miesiącu jej zakończenia
+ * ryczałt za całość — w miesiącu odhaczenia ostatniego etapu, a gdy etapów nie ma albo nie wszystkie są odhaczone, w miesiącu zakończenia budowy
  * (archiwizacji, decyzja D-A3; do tej pory `lumpPending`). Tylko włączone sposoby.
  */
 export function monthSiteEarnings(
@@ -340,7 +340,8 @@ export function monthSiteEarnings(
     }
     const finished = stages.length > 0 && stages.every((s) => s.done !== undefined);
     if (b.lump !== undefined && finished && inMonth(Math.max(...stages.map((s) => s.done!)))) out.lump = b.lump;
-    if (b.lump !== undefined && stages.length === 0) {
+    // Bez etapów albo z nieodhaczonymi (karta bez własnej listy ma domyślne): liczy się miesiąc archiwizacji.
+    if (b.lump !== undefined && !finished) {
       if (input.archived === undefined) out.lumpPending = b.lump;
       else if (inMonth(input.archived)) out.lump = b.lump;
     }

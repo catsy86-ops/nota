@@ -269,6 +269,10 @@ describe("miesiąc razem (H3.3)", () => {
     expect(done).toMatchObject({ lump: 12000, lumpPending: 0, total: 12000 });
     const other = monthSiteEarnings({ billing: b, points: [], stages: [], archived: d(20, 10) }, ...oct);
     expect(other).toMatchObject({ lump: 0, lumpPending: 0 });
+    // Karta z domyślnymi, nieodhaczonymi etapami liczy się tak samo (audyt P5).
+    const open = [{ id: "a", done: d(5) }, { id: "b" }];
+    expect(monthSiteEarnings({ billing: b, points: [], stages: open }, ...oct)).toMatchObject({ lump: 0, lumpPending: 12000 });
+    expect(monthSiteEarnings({ billing: b, points: [], stages: open, archived: d(20) }, ...oct)).toMatchObject({ lump: 12000, lumpPending: 0 });
     // Bez sposobu „ryczałt” nic.
     expect(monthSiteEarnings({ billing: bill({ lump: 12000 }), points: [], stages: [] }, ...oct).lumpPending).toBe(0);
   });

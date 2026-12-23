@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
-import { whenSaved, openJournalTool } from "./helpers";
+import { waitForSaved, whenSaved, openJournalTool } from "./helpers";
 
 // KSeF Etap 1 (ADR-6): wystawianie faktury z wyceny zlecenia własnego, pobranie XML FA(3), niezmienność i numeracja.
 
@@ -86,7 +86,12 @@ test("faktura z wyceny: dane sprzedawcy, numer z serii, XML do pobrania, druga f
   await dialog.getByRole("button", { name: "Sprawdź" }).click();
   await expect(dialog.getByTestId("invoice-item").first()).toContainText("skrót zgodny");
 
+  // Zlecenie ma już fakturę: drugie stuknięcie najpierw pyta (P4 audytu 2026-12-23).
   await dialog.getByTestId("invoice-issue").click();
+  await page.getByRole("button", { name: "Nie wystawiaj" }).click();
+  await expect(dialog.getByTestId("invoice-item")).toHaveCount(1);
+  await dialog.getByTestId("invoice-issue").click();
+  await page.getByRole("button", { name: "Wystaw drugą fakturę" }).click();
   await expect(dialog.getByTestId("invoice-item")).toHaveCount(2);
   await expect(dialog.getByTestId("invoice-list")).toContainText("FV/A/2026/002");
 
@@ -154,7 +159,8 @@ test("stan faktury: numer KSeF, wpłata częściowa i całość, wspólna lista 
   await expect(item.getByTestId("invoice-ksef")).toHaveText("KSeF: ma numer");
   await item.getByTestId("invoice-correct").click();
   await expect(page.getByLabel("Numer KSeF faktury korygowanej")).toHaveValue("5265877635-20250826-0100001AF629-AF");
-  await page.keyboard.press("Escape");
+  // Krzyżyk, nie Escape: klawisz wysłany tuż po otwarciu trafia jeszcze też w okno pod spodem (Radix zdejmuje jego nasłuch po chwili).
+  await page.getByTestId("correction-dialog").getByRole("button", { name: "Zamknij" }).click();
 
   await item.getByTestId("invoice-pay").click();
   await item.getByLabel("Kwota (zł)").fill("23");
@@ -165,7 +171,7 @@ test("stan faktury: numer KSeF, wpłata częściowa i całość, wspólna lista 
   expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
 
   // Wspólna lista: po odświeżeniu stan zostaje, a puste pole kwoty znaczy „całość”.
-  await whenSaved(page);
+  await waitForSaved(page);
   await page.reload();
   await page.getByRole("tab", { name: "Dziennik" }).click();
   await openJournalTool(page, "invoices-open");

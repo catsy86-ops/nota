@@ -6,6 +6,7 @@ import { cleanRecord, createYInvoices, verifyRecord, type InvoiceRecord } from "
 import { buildFa3Xml } from "./fa3";
 import type { Invoice } from "./invoice";
 import { getInvoices, issueCorrection, issueInvoice } from "./invoicesStore";
+import { latestInChain } from "./invoiceState";
 import { computeInvoice } from "./invoice";
 import { seriesStore, setSeries } from "./sellerPrefs";
 
@@ -171,6 +172,19 @@ describe("faktura korygująca", () => {
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.problems.some((p) => p.field === "correction.lines")).toBe(true);
   });
+  it("druga korekta zaczyna od stanu po pierwszej, więc nie odejmuje różnicy drugi raz (audyt P2)", async () => {
+    const o = await original();
+    const at = (unitPrice: number) => [{ ...o.invoice.lines[0], unitPrice }];
+    const k1 = await issueCorrection(o, { lines: at(10000), reason: "Rabat", type: 2, issueDate: "2026-11-12" }, now + 1000);
+    const k2 = await issueCorrection(o, { lines: at(9000), reason: "Rabat 2", type: 2, issueDate: "2026-11-12" }, now + 2000);
+    if (!k1.ok || !k2.ok) throw new Error("korekty");
+    expect(k2.record.invoice.correction!.linesBefore[0].unitPrice).toBe(10000);
+    expect([o, k1.record, k2.record].reduce((s, r) => s + computeInvoice(r.invoice).gross, 0)).toBe(9000);
+    // Stuknięta korekta albo oryginał — punkt wyjścia ten sam; powtórzenie obecnego stanu jest odrzucane.
+    expect(latestInChain(k1.record, getInvoices()).id).toBe(k2.record.id);
+    expect((await issueCorrection(o, { lines: at(9000), reason: "Nic", type: 2, issueDate: "2026-11-12" }, now + 3000)).ok).toBe(false);
+  });
+
   it("numer FK ma własny licznik, nie rusza numeracji FV", async () => {
     const o = await original();
     const k1 = await issueCorrection(o, { lines: [{ ...o.invoice.lines[0], unitPrice: 10000 }], reason: "Rabat", type: 2, issueDate: "2026-11-12" }, now + 1000);

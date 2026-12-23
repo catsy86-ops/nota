@@ -2,9 +2,10 @@ import { useEffect, useMemo, useReducer } from "react";
 import { useInvoices, useInvoiceStatuses, useReceivedBySite } from "@/lib/ksef/invoicesStore";
 import { useShifts } from "@/lib/shifts/store";
 import { localDayKey } from "@/lib/dayDone";
-import { billingStatement, type BillingStatement } from "./billing";
+import { billingStatement, type BillingStatement, type SiteBilling } from "./billing";
 import { billedInvoices } from "./billingInvoice";
 import { getSiteBilling, subscribeBilling } from "./billingStore";
+import { worksOutsideQuote } from "./quoteFromSite";
 import { useJobs } from "./jobsStore";
 import { pointStage, pointType, POINT_STEPS } from "./points";
 import { getSitePoints, subscribePoints } from "./pointsStore";
@@ -15,6 +16,9 @@ import { siteStages } from "./stages";
 import { siteExtraWorks } from "./extraWorks";
 import { useSiteDirectory, useStudyJournal } from "./studyProjection";
 import { useNow } from "@/lib/dayClock";
+
+/** Rozliczenie zlecenia własnego: karta nie ma wtedy „Pieniędzy”, więc sposób sprzed zmiany rodzaju się nie liczy. */
+const NO_BILLING: SiteBilling = { modes: [], typeRates: {}, stageAmounts: {}, payments: [] };
 
 /**
  * R3.1 „Należności” dla widoku: zestawienia budów (jak w `SiteBillingDues` — godziny do dziś z dziennika i Grafiku,
@@ -48,9 +52,13 @@ export function useReceivables(): Receivables {
     const siteInvoices = new Map<string, { number: string; dueDate?: string }>();
     for (const site of dir) {
       if (site.archived) continue;
-      const billing = getSiteBilling(site.id);
+      // Pieniądze zlecenia własnego liczy zlecenie (`receivables`); karta nie ma wtedy rozliczenia z szefem. Zostają tylko
+      // roboty dodatkowe spoza wyceny — przeniesione do niej byłyby policzone drugi raz (audyt P1).
+      const job = jobs.get(site.id);
+      const billing = job ? NO_BILLING : getSiteBilling(site.id);
       // P2.1: zaakceptowane roboty dodatkowe liczą się niezależnie od sposobu rozliczenia (jak w karcie, `SiteBillingDues`).
-      const extras = siteExtraWorks(journal, site.id);
+      const works = siteExtraWorks(journal, site.id);
+      const extras = !job ? works : job.status === "paid" ? [] : worksOutsideQuote(works, job.items);
       if (billing.modes.length === 0 && !extras.some((w) => w.accepted !== undefined && w.amount !== undefined)) continue;
       const invoiced = billedInvoices(invoices, statuses, site.id);
       if (invoiced) siteInvoices.set(site.id, invoiced.last);
