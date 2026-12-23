@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { Receipt } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { LinkButton } from "@/components/ui/link-button";
 import { useNow } from "@/lib/dayClock";
 import { invoiceBalance, ksefState } from "@/lib/ksef/invoiceState";
 import { useInvoices, useInvoiceStatuses } from "@/lib/ksef/invoicesStore";
@@ -54,11 +55,9 @@ export function InvoicesDialog({ open, onOpenChange, dir, initialFilter = "all" 
             {due > 0 && <p className="rounded-field bg-primary/10 px-3 py-2 text-sm" data-testid="invoices-due">Do zapłaty z faktur: <span className="font-mono font-semibold tabular-nums">{money(due / 100)}</span></p>}
             <div className="flex flex-wrap gap-1" role="group" aria-label="Filtr faktur">
               {FILTERS.map((f) => (
-                <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => { setFilter(f.id); setLimit(PAGE); }}
-                  className={cn("pressable rounded-full border px-2.5 py-0.5 text-xs coarse:min-h-11 coarse:px-3 coarse:text-sm",
-                    filter === f.id ? "border-primary bg-primary/10 font-medium text-foreground" : "border-border text-muted-foreground hover:text-foreground")}>
+                <Button key={f.id} type="button" variant="chip" size="chip" aria-pressed={filter === f.id} onClick={() => { setFilter(f.id); setLimit(PAGE); }}>
                   {f.label} ({match(f.id).length})
-                </button>
+                </Button>
               ))}
             </div>
             {shown.length === 0 && <p className="ui-hint">{filter === "ksef" ? "Wszystkie faktury z NIP-em nabywcy są już wgrane." : "Wszystkie faktury są zapłacone."}</p>}
@@ -67,7 +66,7 @@ export function InvoicesDialog({ open, onOpenChange, dir, initialFilter = "all" 
                 <InvoiceItem key={record.id} record={record} status={status} balance={balance} job={jobs.get(record.siteId)} duplicate={duplicates.has(record.number)} siteName={names.get(record.siteId)} onCorrect={() => setCorrecting(record)} />
               ))}
             </ul>
-            {shown.length > limit && <button type="button" onClick={() => setLimit((n) => n + PAGE)} className="pressable text-sm text-muted-foreground underline underline-offset-2 hover:text-foreground coarse:min-h-11">Pokaż starsze ({shown.length - limit})</button>}
+            {shown.length > limit && <LinkButton onClick={() => setLimit((n) => n + PAGE)} className="text-sm text-muted-foreground underline underline-offset-2 hover:text-foreground">Pokaż starsze ({shown.length - limit})</LinkButton>}
           </>
         )}
       </DialogContent>

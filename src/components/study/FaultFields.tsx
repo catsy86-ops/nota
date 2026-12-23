@@ -1,7 +1,7 @@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { haptic } from "@/lib/haptics";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { FAULT_STAGES, faultStageText, faultTitle } from "@/lib/study/faults";
 import { setProblemFault, type JournalEntry } from "@/lib/study/store";
 
@@ -21,10 +21,9 @@ export function FaultFields({ fault: f }: { fault: JournalEntry }) {
         {FAULT_STAGES.map((s) => {
           const on = (f.faultStage ?? null) === s.id;
           return (
-            <button key={s.label} type="button" aria-pressed={on} onClick={() => { haptic("selection"); setProblemFault(f.id, { stage: s.id }); }}
-              className={cn("pressable min-w-0 rounded-field border px-1 py-1.5 text-xs coarse:min-h-11", on ? "border-primary bg-primary/10 font-medium text-foreground" : "border-border text-muted-foreground hover:text-foreground")}>
+            <Button key={s.label} type="button" variant="chip" size="chip" aria-pressed={on} onClick={() => { haptic("selection"); setProblemFault(f.id, { stage: s.id }); }} className="min-w-0 px-1 coarse:px-1 coarse:text-xs">
               {s.label}
-            </button>
+            </Button>
           );
         })}
       </div>

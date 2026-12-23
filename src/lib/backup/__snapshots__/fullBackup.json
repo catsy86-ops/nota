@@ -76,7 +76,7 @@
   "points": "{\"sites\":{}}",
   "billing": "{\"sites\":{}}",
   "jobs": "{\"jobs\":{}}",
-  "invoices": "{\"invoices\":[]}",
+  "invoices": "{\"invoices\":[],\"status\":{}}",
   "clients": "{\"clients\":[],\"sites\":{}}",
   "pricing": "{\"labor\":[],\"materials\":{},\"templates\":[]}",
   "van": "{\"items\":[],\"events\":[]}",

@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { ChevronDown, CircleCheckBig } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { LinkButton } from "@/components/ui/link-button";
 import { ListRow } from "@/components/ui/list-row";
 import type { Note } from "@/hooks/useNotes";
 import { useNow } from "@/lib/dayClock";
@@ -36,9 +37,7 @@ export function DoneHistory({ notes, onOpen }: { notes: Note[]; onOpen: (id: str
                 key={`${entry.noteId}-${entry.at}`}
                 as="li"
                 title={
-                  <button type="button" onClick={() => onOpen(note.id)} className="block max-w-full truncate rounded-control text-left outline-hidden hover:underline focus-visible:ring-2 focus-visible:ring-ring coarse:min-h-11">
-                    {noteListTitle(note)}
-                  </button>
+                  <LinkButton onClick={() => onOpen(note.id)} className="block truncate">{noteListTitle(note)}</LinkButton>
                 }
                 description={`Zrobione ${formatReminderShort(entry.at)}, termin był ${formatReminderShort(entry.due)}`}
               />

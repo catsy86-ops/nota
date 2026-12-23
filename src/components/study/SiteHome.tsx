@@ -39,13 +39,21 @@ import { siteStages, toggleStage } from "@/lib/study/stages";
 import { setSiteStages } from "@/lib/study/siteActions";
 import { requestCardSection } from "@/lib/study/cardSection";
 import { dayKey } from "@/lib/reminderOccurrences";
-import { CircleCheck, Flag, Images, Sunrise } from "lucide-react";
+import { CircleCheck, Flag, Images, Sunrise, type LucideIcon } from "lucide-react";
 import { toastWithUndo } from "@/lib/undoToast";
 import { toast } from "sonner";
 import { failToast } from "@/lib/study/failToast";
 
 // W3.2: kafel to klikalna karta; nieaktywny jak w `docs/komponenty.md` (`--faint`, bez `opacity`).
 const TILE = cn(cardVariant("interactive"), "flex min-h-24 min-w-0 flex-col items-center justify-center gap-1.5 px-1 py-3 text-center text-xs font-medium sm:text-sm text-foreground hover:bg-muted disabled:pointer-events-none disabled:text-faint coarse:min-h-28");
+
+function QuickTile({ icon: Icon, label, onClick, testId }: { icon: LucideIcon; label: string; onClick: () => void; testId: string }) {
+  return (
+    <button type="button" onClick={onClick} className={TILE} data-testid={testId}>
+      <Icon className="size-6 text-primary-ink" aria-hidden />{label}
+    </button>
+  );
+}
 
 /**
  * Zakładka „Budowa” (plan Pracy na budowie, B2.1): bieżąca budowa na jednym ekranie — trzy duże przyciski
@@ -311,18 +319,10 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
         />
         <input ref={faultInput} type="file" accept="image/*" capture="environment" className="hidden" tabIndex={-1} aria-hidden data-testid="site-home-fault-input"
           onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) onFault(f); }} />
-        <button type="button" onClick={first.onClick} className={TILE} data-testid={first.testId}>
-          <first.Icon className="size-6 text-primary-ink" aria-hidden />{first.label}
-        </button>
-        <button type="button" onClick={voice} className={TILE} data-testid="site-home-voice">
-          <Mic className="size-6 text-primary-ink" aria-hidden />Wpis głosem
-        </button>
-        <button type="button" onClick={shortage} className={TILE} data-testid="site-home-shortage">
-          <PackageX className="size-6 text-primary-ink" aria-hidden />Brak
-        </button>
-        <button type="button" onClick={() => faultInput.current?.click()} className={TILE} data-testid="site-home-fault">
-          <Wrench className="size-6 text-primary-ink" aria-hidden />Usterka
-        </button>
+        <QuickTile icon={first.Icon} label={first.label} onClick={first.onClick} testId={first.testId} />
+        <QuickTile icon={Mic} label="Wpis głosem" onClick={voice} testId="site-home-voice" />
+        <QuickTile icon={PackageX} label="Brak" onClick={shortage} testId="site-home-shortage" />
+        <QuickTile icon={Wrench} label="Usterka" onClick={() => faultInput.current?.click()} testId="site-home-fault" />
       </div>
 
       {/* W3.1: czy zapisane rzeczy są bezpieczne — też bez zasięgu. Pod szybkimi akcjami, żeby nie spychała ich z ekranu. */}

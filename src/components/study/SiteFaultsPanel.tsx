@@ -42,9 +42,9 @@ function FaultPhotos({ label, refs, onZoom }: { label: string; refs: string[]; o
       <ul className="flex min-w-0 flex-wrap gap-1.5" aria-label={`Zdjęcia ${label.toLowerCase()} naprawie`}>
         {refs.map((ref, index) => (
           <li key={ref}>
-            <button type="button" onClick={() => onZoom({ refs, index })} aria-label={`Powiększ zdjęcie ${index + 1} z ${refs.length} (${label.toLowerCase()})`} className="pressable block overflow-hidden rounded-field outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+            <Button type="button" variant="ghost" onClick={() => onZoom({ refs, index })} aria-label={`Powiększ zdjęcie ${index + 1} z ${refs.length} (${label.toLowerCase()})`} className="block h-auto overflow-hidden p-0">
               <NoteImage thumb imageRef={ref} alt="" className="size-14 object-cover" placeholderClassName="size-14" />
-            </button>
+            </Button>
           </li>
         ))}
       </ul>

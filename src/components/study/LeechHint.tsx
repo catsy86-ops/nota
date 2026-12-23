@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { pluralPl } from "@/lib/plural";
 import { topicById, topicNoteId, topicToNote } from "@/lib/study/toNote";
 import { notePath } from "@/lib/viewRoute";
@@ -24,11 +25,11 @@ export function LeechHint({ lapses, topicId }: { lapses: number; topicId: string
     });
   }
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-border px-3.5 py-3 text-sm" data-testid="leech-hint">
+    <Card className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-3 text-sm" data-testid="leech-hint">
       <p className="min-w-0 flex-1 basis-56">
         Często mylone: {lapses} {pluralPl(lapses, ["pomyłka", "pomyłki", "pomyłek"])}. Przeczytaj temat, zanim wrócisz do pytania.
       </p>
       {topic && <Button type="button" variant="outline" size="sm" onClick={toNote} className="coarse:h-11">Notatka tematu</Button>}
-    </div>
+    </Card>
   );
 }

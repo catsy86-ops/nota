@@ -43,7 +43,7 @@ function CardRow({ id, on, hint, move }: {
   return (
     <li className="flex min-h-11 items-center gap-2 py-1.5">
       <div className="min-w-0 flex-1">
-        <p id={labelId} className="text-sm font-medium">{label}</p>
+        <p id={labelId} className="title-card">{label}</p>
         {hint && <p className="ui-hint">{hint}</p>}
       </div>
       {move && ([-1, 1] as const).map((dir) => {

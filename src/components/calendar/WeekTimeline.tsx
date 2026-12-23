@@ -126,7 +126,7 @@ export function WeekTimeline({ from: firstDay, dayCount, byDay, titleOf, shiftOf
     <div className={cn(cardVariant(), "overflow-x-auto")}>
       <div className="flex items-center justify-between gap-2 border-b border-border/50 px-1 py-1">
         <Button type="button" variant="ghost" size="icon-sm" onClick={() => onShift(-1)} aria-label={`Poprzedni zakres: ${span}`} className="coarse:size-11"><ChevronLeft className="size-4" aria-hidden /></Button>
-        <p className="text-sm font-medium" aria-live="polite" data-testid="axis-range">
+        <p className="title-card" aria-live="polite" data-testid="axis-range">
           {format(firstDay, isSameMonth(firstDay, last) ? "d" : "d MMMM", { locale: pl })}–{format(last, "d MMMM", { locale: pl })}
         </p>
         <Button type="button" variant="ghost" size="icon-sm" onClick={() => onShift(1)} aria-label={`Następny zakres: ${span}`} className="coarse:size-11"><ChevronRight className="size-4" aria-hidden /></Button>

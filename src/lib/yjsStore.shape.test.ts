@@ -17,6 +17,7 @@ describe("yjsStore — kształt API (F3)", () => {
         "deletePropDef:function",
         "diagStats:function",
         "doc:object",
+        "documentBytes:function",
         "encodeStateVector:function",
         "encodeSyncState:function",
         "endTextEdit:function",

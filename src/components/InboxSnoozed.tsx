@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { ChevronDown, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { LinkButton } from "@/components/ui/link-button";
 import { ListRow } from "@/components/ui/list-row";
 import type { Note } from "@/hooks/useNotes";
 import { snoozedInboxNotes, triageHeadline } from "@/lib/inbox";
@@ -42,9 +43,7 @@ export function InboxSnoozed({ notes, onOpen, onUpdate }: {
               key={n.id}
               as="li"
               title={
-                <button type="button" onClick={() => onOpen(n.id)} className="block max-w-full truncate rounded-control text-left outline-hidden hover:underline focus-visible:ring-2 focus-visible:ring-ring coarse:min-h-11">
-                  {triageHeadline(n).title}
-                </button>
+                <LinkButton onClick={() => onOpen(n.id)} className="block truncate">{triageHeadline(n).title}</LinkButton>
               }
               description={`Wraca ${formatSnoozeUntil(n.snoozedUntil ?? 0)}`}
               action={<Button type="button" variant="outline" size="sm" className="coarse:h-11" onClick={() => bringBack(n)}>Wróć teraz</Button>}

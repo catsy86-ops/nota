@@ -10,6 +10,7 @@ import { TriangleAlert, CalendarRange, Settings2, Trash, ChevronDown } from "luc
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
+import { LinkButton } from "@/components/ui/link-button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { toastWithUndo } from "@/lib/undoToast";
@@ -177,10 +178,9 @@ export function ShiftSummary({ summary, sundays, yearOvertime, hourlyRate, night
               return (
                 <span key={key}>
                   {i > 0 && ", "}
-                  <button type="button" onClick={() => onOpenDay?.(key)} disabled={!onOpenDay}
-                    className="underline underline-offset-2 font-medium text-destructive-ink outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:no-underline disabled:text-inherit coarse:py-1">
+                  <LinkButton onClick={() => onOpenDay?.(key)} disabled={!onOpenDay} className="font-medium text-destructive-ink underline underline-offset-2 disabled:text-inherit coarse:min-h-0 coarse:py-1">
                     {format(new Date(y, m - 1, d), "d MMMM", { locale: pl })}
-                  </button>
+                  </LinkButton>
                 </span>
               );
             })}

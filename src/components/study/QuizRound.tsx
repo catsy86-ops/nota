@@ -130,7 +130,7 @@ export function QuizRound({
       )}
       {flash && shown && (
         <div className="space-y-3" aria-live="polite">
-          <p className="rise-in rounded-card border border-border bg-background px-4 py-4 text-lg leading-relaxed wrap-break-word" data-testid="flash-answer">{current.options[0]}</p>
+          <p className={cn(cardVariant(), "rise-in px-4 py-4 text-lg wrap-break-word")} data-testid="flash-answer">{current.options[0]}</p>
           {!answered && (
             <div role="group" aria-label="Znasz odpowiedź?" className="grid grid-cols-2 gap-2.5">
               <Button type="button" variant="outline" onClick={() => onAnswer(FLASH_MISS)} className="h-14 text-base">Nie umiem</Button>

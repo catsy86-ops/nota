@@ -20,6 +20,7 @@ import { format } from "date-fns";
 import { pl } from "date-fns/locale";
 import type { Note } from "@/hooks/useNotes";
 import { Button } from "@/components/ui/button";
+import { LinkButton } from "@/components/ui/link-button";
 import { MarkdownRenderer } from "@/components/MarkdownRenderer";
 import { backlinksOf, type WikiIndex } from "@/lib/wikiLinks";
 import { blockBacklinks } from "@/lib/blockBacklinks";
@@ -555,25 +556,13 @@ export function NoteReader({ note, mode, searchQuery, knownTitles, wikiIndex, on
                           {b.text === null ? (
                             <p className="text-xs text-muted-foreground">Akapitu ^{b.id} już nie ma, a link do niego został.</p>
                           ) : (
-                            <button
-                              type="button"
-                              onClick={() => scrollToHeading(contentRef.current, `^${b.id}`)}
-                              title="Pokaż ten akapit"
-                              className="block w-full rounded-control text-left text-xs leading-snug text-foreground/80 wrap-break-word outline-hidden hover:underline focus-visible:ring-2 focus-visible:ring-ring coarse:min-h-11"
-                            >
+                            <LinkButton onClick={() => scrollToHeading(contentRef.current, `^${b.id}`)} title="Pokaż ten akapit" className="block w-full text-xs text-foreground/80 wrap-break-word">
                               {b.text}
-                            </button>
+                            </LinkButton>
                           )}
                           <p className="mt-0.5 flex flex-wrap gap-x-2 text-xs">
                             {b.refs.map((r) => (
-                              <button
-                                key={r.id}
-                                type="button"
-                                onClick={() => onShow(r.id, mode)}
-                                className="max-w-full truncate rounded-control font-medium text-primary-ink outline-hidden hover:underline focus-visible:ring-2 focus-visible:ring-ring coarse:min-h-11"
-                              >
-                                {r.title || "Bez tytułu"}
-                              </button>
+                              <LinkButton key={r.id} onClick={() => onShow(r.id, mode)} className="truncate font-medium text-primary-ink">{r.title || "Bez tytułu"}</LinkButton>
                             ))}
                           </p>
                         </li>

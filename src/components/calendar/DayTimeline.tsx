@@ -6,6 +6,7 @@ import type { Occurrence } from "@/lib/reminderOccurrences";
 import { carryPieces, clockOf, hourBackground, minutesOfDay, shiftPieces, timelineHours } from "@/lib/dayTimeline";
 import type { ShiftType } from "@/lib/shifts";
 import { useNow } from "@/lib/dayClock";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 /**
@@ -132,10 +133,9 @@ export function DayTimeline({ showNow = false, occurrences, titleOf, shift, prev
               <span aria-hidden className="w-2 shrink-0 rounded-sm" style={bg ? { background: bg } : undefined} />
               {/* Poza kolejnością Tab: klawiatura ma „Dodaj termin” nad osią, a 14 przystanków zasłaniałoby terminy. */}
               {onAddAt && (
-                <button type="button" tabIndex={-1} onClick={() => onAddAt(h)} aria-label={`Dodaj termin o ${pad(h)}`}
-                  className="group/add absolute inset-y-0 left-12 right-0 rounded-field text-right transition-colors hover:bg-muted/50">
-                  <Plus className="mr-2 inline size-3.5 text-muted-foreground opacity-0 transition-opacity group-hover/add:opacity-100" aria-hidden />
-                </button>
+                <Button type="button" variant="ghost" tabIndex={-1} onClick={() => onAddAt(h)} aria-label={`Dodaj termin o ${pad(h)}`} className="group/add absolute inset-y-0 left-12 right-0 h-auto justify-end px-2 py-0 hover:bg-muted/50">
+                  <Plus className="text-muted-foreground opacity-0 transition-opacity group-hover/add:opacity-100" aria-hidden />
+                </Button>
               )}
               <div className={cn("flex-1 min-w-0 py-1 space-y-1.5", onAddAt && "pointer-events-none relative *:pointer-events-auto")}>
                 {/* Przerwa jako znacznik z godzinami, nie tylko jaśniejszy pasek (K2.7). */}
