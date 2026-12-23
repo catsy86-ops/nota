@@ -171,3 +171,13 @@ test("miesiąc razem (H3.3): gotowy punkt ze stawką widać w podsumowaniu Grafi
   expect(csv).toContain("Wpłata;Lipowa 5 (2026-10-22);1;150,00");
   expect(csv.at(-1)).toBe("Razem;Wpłacone w miesiącu;;150,00");
 });
+
+test("archiwizacja nierozliczonej budowy pokazuje kwotę, która zniknie z Należności (B2)", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { card, panel } = await openBilling(page);
+  await panel.getByRole("button", { name: "Ryczałt", exact: true }).click();
+  await amount(panel, "Za całą budowę (zł)", "1200");
+  await openSection(card, "Papiery");
+  await card.getByRole("button", { name: "Do archiwum" }).click();
+  await expect(page.getByRole("alertdialog").getByTestId("archive-due")).toContainText("Nierozliczone: 1200 zł");
+});

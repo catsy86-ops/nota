@@ -273,13 +273,6 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
         </div>
       )}
 
-      {isDemoSite(current.id) && (
-        <div className={cn(cardVariant("inset"), "flex flex-wrap items-center justify-between gap-2 p-3")} data-testid="demo-site-note" {...at(6)}>
-          <p className="ui-hint min-w-0 flex-1">Przykładowa budowa do obejrzenia. Zmieniaj ją śmiało, a gdy nie będzie potrzebna — usuń.</p>
-          <Button type="button" size="sm" variant="outline" onClick={() => void removeDemo()} className="coarse:min-h-11" data-testid="demo-site-remove">Usuń przykład</Button>
-        </div>
-      )}
-
       <div className="space-y-1.5" {...at(7)}>
         <Button type="button" size="lg" onClick={runMain} className={cn("h-auto min-h-14 w-full justify-start gap-3 px-4 py-3 text-base", oneHand && "min-h-16")} data-testid="site-home-main" data-kind={main.kind}>
           <MainIcon className="size-5 shrink-0" aria-hidden />
@@ -336,6 +329,13 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
           <span className="min-w-0 flex-1">{shortageLine}</span>
           <ChevronRight className="text-muted-foreground" aria-hidden />
         </Button>
+      )}
+      {/* B6: na dole, żeby na telefonie nie spychała głównej akcji pod pasek nawigacji. */}
+      {isDemoSite(current.id) && (
+        <div className={cn(cardVariant("inset"), "flex flex-wrap items-center justify-between gap-2 p-3")} data-testid="demo-site-note" {...at(3)}>
+          <p className="ui-hint min-w-0 flex-1">Przykładowa budowa do obejrzenia. Zmieniaj ją śmiało, a gdy nie będzie potrzebna — usuń.</p>
+          <Button type="button" size="sm" variant="outline" onClick={() => void removeDemo()} className="coarse:min-h-11" data-testid="demo-site-remove">Usuń przykład</Button>
+        </div>
       )}
       {/* P0.4 (decyzja PR-1): rzadkie narzędzia schowane, nie usunięte — na wierzchu zostają Zdjęcie, Wpis, Brak, karta. */}
       {tools && (

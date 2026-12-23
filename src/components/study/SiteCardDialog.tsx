@@ -53,6 +53,8 @@ import { QuickLink } from "./QuickLink";
 import { DayHoursDialog } from "./DayHoursDialog";
 import { RecipientsForm } from "./RecipientsForm";
 import { buildHandover, signatureStale } from "@/lib/study/handover";
+import { money } from "@/lib/study/billing";
+import { useReceivables } from "@/lib/study/receivablesStore";
 import { canViewTransition, withViewTransition } from "@/lib/viewTransition";
 import { mapsHref, prettyPhone, smsHref, telHref } from "@/lib/study/contact";
 import { useWakeLock } from "@/hooks/useWakeLock";
@@ -507,6 +509,7 @@ export function SiteCardDialog({
                       <AlertDialogTitle>Zarchiwizować „{site.name}”?</AlertDialogTitle>
                       <AlertDialogDescription>Wpisy zostają. Archiwum nie jest na liście budów; cofnąć można przyciskiem „Przywróć z archiwum”.</AlertDialogDescription>
                     </AlertDialogHeader>
+                    <ArchiveDueNote siteId={site.id} />
                     <label className="flex items-start gap-2 text-sm">
                       <Checkbox checked={shrinkWithZip} onCheckedChange={(v) => setShrinkWithZip(v === true)} className="mt-0.5" />
                       <span>Zapisz paczkę ZIP i zmniejsz zdjęcia do miniatur (800 px)<span className="block text-xs text-muted-foreground">Oryginały zostaną tylko w paczce. Tej zmiany nie da się cofnąć, dlatego najpierw powstaje ZIP.</span></span>
@@ -543,6 +546,17 @@ export function SiteCardDialog({
         </PrintRoot>
       )}
     </Dialog>
+  );
+}
+
+/** B2: nierozliczona kwota w oknie archiwizacji — należności pomijają budowy z archiwum. Osobny komponent, żeby liczyć tylko przy otwartym oknie. */
+function ArchiveDueNote({ siteId }: { siteId: string }) {
+  const due = useReceivables().rows.find((r) => r.kind === "site" && r.siteId === siteId)?.due ?? 0;
+  if (due <= 0) return null;
+  return (
+    <p className="rounded-field bg-warning/10 px-3 py-2 text-sm text-foreground" data-testid="archive-due">
+      Nierozliczone: <span className="font-mono font-semibold tabular-nums">{money(due)}</span>. Po archiwizacji kwota zniknie z Należności na Dziś; zostanie w karcie, w Pieniądzach.
+    </p>
   );
 }
 

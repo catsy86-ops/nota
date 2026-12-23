@@ -37,7 +37,7 @@ export function SiteTallyBar({ tally, points, onSelect }: { tally: SiteTally; /*
           key={c.id}
           type="button"
           onClick={() => { if (!onSelect) { scrollToPanel(c.id); return; } onSelect(c.id); requestAnimationFrame(() => scrollToPanel(c.id)); }}
-          className="pressable flex min-w-0 flex-col items-start gap-1 px-3 py-2 text-left first:rounded-l-xl last:rounded-r-xl hover:bg-muted/60 coarse:min-h-11"
+          className="pressable flex min-w-0 flex-col items-start gap-1 px-2 py-2 text-left sm:px-3 first:rounded-l-xl last:rounded-r-xl hover:bg-muted/60 coarse:min-h-11"
         >
           {/* Nazwa z treści, nie z aria-label: skrót „0/7” na ekranie, pełne zdanie dla czytnika (WCAG 2.5.3). */}
           <span className="sr-only">{c.aria}</span>

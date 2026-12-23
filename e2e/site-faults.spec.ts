@@ -40,7 +40,7 @@ test("usterka: odpowiedzialny i termin zapisują się, po terminie jest czerwony
   await expect(faults).toContainText("po terminie 4 dni");
 
   await faults.locator('input[type="file"]').setInputFiles({ name: "po.png", mimeType: "image/png", buffer: Buffer.from(PNG_B64, "base64") });
-  await expect(faults).toContainText("po naprawie: 1");
+  await expect(faults.getByRole("list", { name: "Zdjęcia po naprawie" }).getByRole("listitem")).toHaveCount(1);
 
   // Przeładowanie przed końcem zapisu do IndexedDB gubi ostatnią zmianę (przerwana transakcja), więc czekamy jak użytkownik.
   await expect(page.getByText("Zapisano", { exact: true })).toBeVisible();
@@ -50,5 +50,16 @@ test("usterka: odpowiedzialny i termin zapisują się, po terminie jest czerwony
   await page.getByRole("button", { name: "Lipowa 5: karta budowy" }).click();
   const again = (await inCard(page, "site-faults"));
   await expect(again.getByLabel("Odpowiedzialny")).toHaveValue("Marek");
-  await expect(again).toContainText("po naprawie: 1");
+  await expect(again.getByRole("list", { name: "Zdjęcia po naprawie" }).getByRole("listitem")).toHaveCount(1);
+
+  // B1: zamknięcie w panelu, zwinięta lista naprawionych i powrót do otwartych.
+  await again.getByRole("button", { name: "Naprawione: Nieszczelna rewizja w łazience" }).click();
+  await expect(again).toContainText("Usterki (0)");
+  await again.getByRole("button", { name: "Naprawione (1)" }).click();
+  await expect(again).toContainText("naprawiona 14.10.2026");
+  await again.getByRole("button", { name: "Powiększ zdjęcie 1 z 1 (po)" }).click();
+  await expect(page.getByRole("dialog", { name: "Zdjęcie usterki" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await again.getByRole("button", { name: "Otwórz ponownie: Nieszczelna rewizja w łazience" }).click();
+  await expect(again).toContainText("Usterki (1)");
 });

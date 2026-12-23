@@ -9,7 +9,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 | Dziś i Skrzynka | [`docs/opis/dzis.md`](docs/opis/dzis.md) | 18 |
 | Terminy, przypomnienia i powiadomienia | [`docs/opis/terminy.md`](docs/opis/terminy.md) | 27 |
 | Kalendarz i Grafik | [`docs/opis/kalendarz-grafik.md`](docs/opis/kalendarz-grafik.md) | 14 |
-| Praca | [`docs/opis/praca.md`](docs/opis/praca.md) | 167 |
+| Praca | [`docs/opis/praca.md`](docs/opis/praca.md) | 168 |
 | Osobiste: Ćwiczenia, Długi, Skarbiec | [`docs/opis/osobiste.md`](docs/opis/osobiste.md) | 64 |
 | Dane, synchronizacja i kopie | [`docs/opis/dane.md`](docs/opis/dane.md) | 40 |
 | Powłoka, Ustawienia i telefon | [`docs/opis/powloka.md`](docs/opis/powloka.md) | 45 |
@@ -225,6 +225,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Praca: po wycenie — przypomnienie, wykonanie, zaliczka, przegląd (plan wycen i klientów, Etap 5: 5.1–5.4, 2026-11-13)
 - Klienci i wyceny — jakość (plan wycen i klientów, Etap 6: 6.1–6.5, 2026-11-13)
 - Praca: podpis a późniejsze zmiany, reszta długu w Należnościach (A1–A3 planu Pracy 2026-12-23)
+- Praca: archiwizacja nierozliczonej budowy i drobne układy na telefonie (B2, B6, B7 planu Pracy 2026-12-23)
 - Praca: potwierdzenie wykonania fuchy z podpisem (H3.5, plan 2026-10-29)
 - Praca: „Dla szefa” i „Moje” (H3.6, plan 2026-10-29)
 - Praca: licznik użycia i pomiar wydajności (B0.1, B0.4, plan Pracy na budowie 2026-11-10)

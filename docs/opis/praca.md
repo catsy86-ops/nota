@@ -549,10 +549,10 @@ Commit: brak (zmiany niezacommitowane, na prośbę).
 
 ## Praca: usterki ze statusem (P2.3, decyzja P-7: rozbudowany problem)
 
-- **Co robi.** Problem (wpis `problem`, nierozwiązany) dostaje odpowiedzialnego, termin i zdjęcia przed (zdjęcia wpisu) i po naprawie. W karcie budowy jest sekcja „Usterki (N)” z listą otwartych usterek tej budowy: pole „Odpowiedzialny” (zapis po wyjściu z pola), data „Termin” (zapis od razu), status terminu („termin za N dni”, „dziś”, „po terminie N dni” — czerwony), licznik „Przed / po naprawie” i przycisk „Zdjęcie po naprawie” (aparat). W protokole odbioru każda uwaga ma odpowiedzialnego, termin i liczbę zdjęć po naprawie.
+- **Co robi.** Problem (wpis `problem`, nierozwiązany) dostaje odpowiedzialnego, termin i zdjęcia przed (zdjęcia wpisu) i po naprawie. W karcie budowy jest sekcja „Usterki (N)” z listą otwartych usterek tej budowy: pole „Odpowiedzialny” (zapis po wyjściu z pola), data „Termin” (zapis od razu), status terminu („termin za N dni”, „dziś”, „po terminie N dni” — czerwony), miniatury „Przed” i „Po” (stuknięcie otwiera galerię), przycisk „Zdjęcie po naprawie” (aparat) i „Naprawione”, które zamyka usterkę z „Cofnij” (B1, 2026-12-23). Zamknięte są w zwiniętej liście „Naprawione (N)” z datą i „Otwórz ponownie” (`fixedFaults` w `faults.ts`). W protokole odbioru każda uwaga ma odpowiedzialnego, termin i liczbę zdjęć po naprawie.
 - **Gdzie.** Model: `src/lib/study/yStudy.ts` (`JournalEntry.owner`, `due`, `after`; `FAULT_OWNER_MAX`, `FAULT_AFTER_MAX`; `setFault`; `cleanEntry` i `JOURNAL_ENTRY_KEYS`). Logika: `src/lib/study/faults.ts` (`openFaults`, `faultStatus`, `daysToDue`). Zapis: `src/lib/study/store.ts` (`setProblemFault`). UI: `src/components/study/SiteFaultsPanel.tsx`, montowany w `SiteCardDialog.tsx` pod panelem braków. Protokół: `src/lib/study/handover.ts` (`HandoverRemark` z `owner`, `due`, `photosBefore`, `photosAfter`; tekst w `handoverText`), `src/components/study/HandoverPaper.tsx`.
 - **Jak działa.** Zdjęcie „po” idzie tą samą drogą co zdjęcie wpisu (`prepareImage` do 2 MB, `imageStore.putBlob`) i trafia do `after`, a `images` zostaje zdjęciami przed. Pusty odpowiedzialny i zły termin (nie `YYYY-MM-DD`) kasują pole zamiast zapisywać śmieć. Usterka bez terminu nie jest przeterminowana.
-- **Ograniczenia.** Zdjęć po naprawie najwyżej 20 na usterkę. Usterka jest otwarta, dopóki nie ma `resolved` — rozwiązanie nadal idzie przez „Oznacz jako rozwiązany”. Termin to data bez godziny. Brak powiadomień o zbliżającym się terminie (to osobna decyzja).
+- **Ograniczenia.** Zdjęć po naprawie najwyżej 20 na usterkę. Usterka jest otwarta, dopóki nie ma `resolved`; „Naprawione” w karcie i „Oznacz jako rozwiązany” w dzienniku ustawiają to samo pole. Termin to data bez godziny. Brak powiadomień o zbliżającym się terminie (to osobna decyzja).
 - **Testy.** Vitest: `src/lib/study/faults.test.ts` (otwarte usterki, status terminu, dni do terminu, czyszczenie pól), `src/lib/study/handover.test.ts` (uwagi z nowymi polami). E2E: `e2e/site-faults.spec.ts` (odpowiedzialny i termin po przeładowaniu, czerwony status po terminie, zdjęcie po naprawie).
 
 ## Praca: zaznaczanie na planie (P2.7, decyzja P-10 — pinezki dopiero po użyciu)
@@ -920,6 +920,14 @@ Commit: brak (zmiany niezacommitowane, na prośbę).
 - **Decyzja (właściciel, 2026-12-23).** Podpis odbioru nie znika sam, bo jest dowodem, że klient coś podpisał.
 - **Ograniczenia i pułapki.** Podpis sprzed tej zmiany nie ma odcisku, więc porównują się daty: poprawka starego wpisu nie zostanie wykryta. Odbiór częściowy też porównuje się z całą budową. Poprawka samego tekstu wpisu nie zdejmuje podpisu próby. Zmiana składu odcisku unieważni wszystkie stare podpisy; pilnuje tego przypięta wartość w teście.
 - **Testy.** `receivables.test.ts`, `testProtocol.store.test.ts` („A2”), `signature.test.ts` („A3”).
+
+## Praca: archiwizacja nierozliczonej budowy i drobne układy na telefonie (B2, B6, B7 planu Pracy 2026-12-23)
+
+- **Co robi.** Okno „Do archiwum” pokazuje nierozliczoną kwotę, bo po archiwizacji budowa znika z Należności na Dziś. Notka „Usuń przykład” jest na dole ekranu Budowa, więc główny przycisk mieści się na pierwszym ekranie telefonu. Kafle liczb w karcie mają na telefonie mniejszy odstęp boczny, żeby „w drodze N” się nie obcinało.
+- **Gdzie jest.** `SiteCardDialog.tsx` (`ArchiveDueNote`), `SiteHome.tsx`, `SiteTallyBar.tsx`.
+- **Jak działa.** `ArchiveDueNote` bierze kwotę z `useReceivables`, więc jest równa tej na Dziś; to osobny komponent, żeby liczyć ją tylko przy otwartym oknie.
+- **Ograniczenia.** Kwota dotyczy rozliczenia budowy (`kind: "site"`). Zlecenia własnego archiwizacja nie ukrywa, więc okno o nim nie ostrzega.
+- **Testy.** `e2e/site-billing.spec.ts` („B2”), `e2e/site-home.spec.ts`.
 
 ## Praca: potwierdzenie wykonania fuchy z podpisem (H3.5, plan 2026-10-29)
 

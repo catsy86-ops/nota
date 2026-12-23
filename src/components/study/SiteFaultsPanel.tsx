@@ -1,14 +1,20 @@
 import { useState } from "react";
-import { Camera, Wrench } from "lucide-react";
+import { Camera, Check, ChevronRight, RotateCcw, Wrench } from "lucide-react";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NoteImage } from "@/components/NoteImage";
 import { Label } from "@/components/ui/label";
 import { prepareImage } from "@/lib/imagePrepare";
 import { imageStore } from "@/lib/imageStore";
 import { cn } from "@/lib/utils";
 import { dayKeyOf } from "@/lib/study/report";
-import { daysToDue, faultStatus, openFaults } from "@/lib/study/faults";
-import { setProblemFault } from "@/lib/study/store";
+import { daysToDue, faultStatus, fixedFaults, openFaults } from "@/lib/study/faults";
+import { setProblemFault, setProblemResolved } from "@/lib/study/store";
+import { dateLocal } from "@/lib/dateFormat";
+import { haptic } from "@/lib/haptics";
+import { toastWithUndo } from "@/lib/undoToast";
+import { PhotoGalleryDialog } from "./PhotoGallery";
 import type { JournalEntry } from "@/lib/study/journalEntry";
 import type { SiteInfo } from "@/lib/study/sites";
 import { pluralPl } from "@/lib/plural";
@@ -24,14 +30,41 @@ function dueText(n: number | null): string {
   return `po terminie ${-n} ${pluralPl(-n, ["dzień", "dni", "dni"])}`;
 }
 
+const titleOf = (f: JournalEntry) => f.text.trim().split("\n")[0] || "bez opisu";
+
+interface Zoom { refs: string[]; index: number }
+
+/** Miniatury „przed” i „po” (B1): stuknięcie otwiera galerię tych zdjęć. */
+function FaultPhotos({ label, refs, onZoom }: { label: string; refs: string[]; onZoom: (z: Zoom) => void }) {
+  if (refs.length === 0) return null;
+  return (
+    <div className="flex items-start gap-2">
+      <span className="w-8 shrink-0 pt-1 text-xs text-muted-foreground">{label}</span>
+      <ul className="flex min-w-0 flex-wrap gap-1.5" aria-label={`Zdjęcia ${label.toLowerCase()} naprawie`}>
+        {refs.map((ref, index) => (
+          <li key={ref}>
+            <button type="button" onClick={() => onZoom({ refs, index })} aria-label={`Powiększ zdjęcie ${index + 1} z ${refs.length} (${label.toLowerCase()})`} className="pressable block overflow-hidden rounded-field outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+              <NoteImage thumb imageRef={ref} alt="" className="size-14 object-cover" placeholderClassName="size-14" />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /**
  * P2.3 Usterki w karcie budowy: otwarte problemy z odpowiedzialnym, terminem i zdjęciami przed (wpis)
  * i po naprawie. Termin po terminie jest czerwony. Zmiany zapisują się od razu (bez „Zapisz”).
+ * B1: „Naprawione” zamyka usterkę tutaj (z „Cofnij”), a zamknięte zostają w zwiniętej liście.
  */
 /** `journal` z rodzica (karta ma już stan Nauki) — bez własnej subskrypcji, bo ta psuła kolejny widok w teście. */
 export function SiteFaultsPanel({ site, journal }: { site: SiteInfo; journal: JournalEntry[] }) {
   const today = dayKeyOf(useNow(0));
   const faults = openFaults(journal, site.id);
+  const fixed = fixedFaults(journal, site.id);
+  const [zoom, setZoom] = useState<Zoom | null>(null);
+  const [fixedOpen, setFixedOpen] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
 
   async function addAfterPhoto(id: string, file: File, current: string[] | undefined) {
@@ -49,18 +82,22 @@ export function SiteFaultsPanel({ site, journal }: { site: SiteInfo; journal: Jo
     }
   }
 
-  if (faults.length === 0) return null;
+  function markFixed(f: JournalEntry) {
+    haptic("success");
+    setProblemResolved(f.id, true);
+    toastWithUndo(`Naprawione: ${titleOf(f)}`, () => setProblemResolved(f.id, false));
+  }
+
+  if (faults.length === 0 && fixed.length === 0) return null;
 
   return (
     <section aria-label="Usterki budowy" data-testid="site-faults" className={cn(cardVariant(), "space-y-2 p-3")}>
       <h3 className="flex items-center gap-1.5 text-sm font-semibold"><Wrench className="size-4" aria-hidden />Usterki ({faults.length})</h3>
-      <ul className="space-y-2.5">
+      {faults.length > 0 && <ul className="space-y-2.5">
         {faults.map((f) => {
           const status = faultStatus(f, today);
           const n = daysToDue(f.due, today);
-          const title = f.text.trim().split("\n")[0] || "bez opisu";
-          const before = f.images.length;
-          const after = f.after?.length ?? 0;
+          const title = titleOf(f);
           return (
             <li key={f.id} className="space-y-2 rounded-field border border-border/50 p-2.5">
               <div className="flex items-start justify-between gap-2">
@@ -81,18 +118,49 @@ export function SiteFaultsPanel({ site, journal }: { site: SiteInfo; journal: Jo
                     onChange={(e) => setProblemFault(f.id, { due: e.target.value || null })} />
                 </div>
               </div>
-              <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                <span className="tabular-nums">Przed: {before} · po naprawie: {after}</span>
+              <FaultPhotos label="Przed" refs={f.images} onZoom={setZoom} />
+              <FaultPhotos label="Po" refs={f.after ?? []} onZoom={setZoom} />
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
                 <label className={cn("pressable inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-control border border-border/60 px-2.5 text-xs font-medium hover:bg-muted coarse:h-11", busy === f.id && "pointer-events-none opacity-60")}>
                   <Camera className="size-4" aria-hidden />{busy === f.id ? "Zapisuję…" : "Zdjęcie po naprawie"}
                   <input type="file" accept="image/*" capture="environment" className="sr-only" disabled={busy !== null}
                     onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void addAfterPhoto(f.id, file, f.after); }} />
                 </label>
+                <Button type="button" size="sm" onClick={() => markFixed(f)} aria-label={`Naprawione: ${title}`} className="coarse:h-11">
+                  <Check className="size-4" aria-hidden />Naprawione
+                </Button>
               </div>
             </li>
           );
         })}
-      </ul>
+      </ul>}
+      {fixed.length > 0 && (
+        <div data-testid="site-faults-fixed">
+          <Button type="button" variant="ghost" size="sm" aria-expanded={fixedOpen} onClick={() => setFixedOpen((v) => !v)} className="-ml-2 text-muted-foreground coarse:h-11">
+            <ChevronRight className={cn("size-4 transition-transform motion-reduce:transition-none", fixedOpen && "rotate-90")} aria-hidden />Naprawione ({fixed.length})
+          </Button>
+          {fixedOpen && (
+            <ul className="space-y-2.5 pt-1">
+              {fixed.map((f) => (
+                <li key={f.id} className="space-y-2 border-t border-border/50 pt-2 first:border-t-0">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="break-words text-sm">{titleOf(f)}</p>
+                      <p className="ui-meta">{["naprawiona " + dateLocal(new Date(f.resolved!)), f.owner, f.solution?.trim()].filter(Boolean).join(" · ")}</p>
+                    </div>
+                    <Button type="button" variant="ghost" size="icon-sm" onClick={() => setProblemResolved(f.id, false)} aria-label={`Otwórz ponownie: ${titleOf(f)}`} title="Otwórz ponownie" className="shrink-0 text-muted-foreground">
+                      <RotateCcw className="size-4" aria-hidden />
+                    </Button>
+                  </div>
+                  <FaultPhotos label="Przed" refs={f.images} onZoom={setZoom} />
+                  <FaultPhotos label="Po" refs={f.after ?? []} onZoom={setZoom} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+      <PhotoGalleryDialog zoom={zoom} label="Zdjęcie usterki" onIndex={(index) => setZoom((z) => (z ? { ...z, index } : z))} onClose={() => setZoom(null)} />
     </section>
   );
 }

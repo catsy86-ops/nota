@@ -49,3 +49,11 @@ describe("zapis pól usterki (P2.3)", () => {
     expect(clean.due).toBeUndefined();
   });
 });
+
+describe("naprawione usterki (B1)", () => {
+  it("tylko zamknięte tej budowy, ostatnio naprawiona pierwsza", async () => {
+    const { fixedFaults } = await import("./faults");
+    const p = (id: string, resolved: number | undefined, siteId = "s") => ({ id, at: 1, kind: "problem", topic: null, text: id, site: "S", siteId, checked: [], images: [], ...(resolved ? { resolved } : {}) }) as never;
+    expect(fixedFaults([p("a", 10), p("b", 20), p("c", undefined), p("d", 30, "inna")], "s").map((f) => f.id)).toEqual(["b", "a"]);
+  });
+});

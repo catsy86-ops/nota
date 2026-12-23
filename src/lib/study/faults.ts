@@ -16,6 +16,13 @@ export function openFaults(journal: readonly JournalEntry[], siteId: string): Jo
     .sort(entryOldestFirst);
 }
 
+/** Naprawione usterki budowy, od ostatnio naprawionej. */
+export function fixedFaults(journal: readonly JournalEntry[], siteId: string): JournalEntry[] {
+  return journal
+    .filter((e) => e.kind === "problem" && e.resolved !== undefined && entrySiteId(e) === siteId)
+    .sort((a, b) => b.resolved! - a.resolved! || a.id.localeCompare(b.id));
+}
+
 /** Status terminu względem dnia `today` (`YYYY-MM-DD`). Brak terminu nie jest przeterminowany. */
 export function faultStatus(e: Pick<JournalEntry, "due">, today: string): FaultStatus {
   if (!e.due) return "no-date";

@@ -44,7 +44,7 @@ Procore i Fieldwire też prowadzą usterkę przez stany, z osobnym „do sprawdz
 |---|---|---|
 | KW1 | Faktura z rozliczenia budowy, nie tylko z fuchy. Uwaga: ta sama kwota nie może wejść do Należności dwa razy (rozliczenie i faktura). | M |
 | KW2 | Wpłaty do faktury i przypomnienie po terminie. Razem z A4, bo to ta sama nowa mapa. | M, dane |
-| B2 | Archiwizacja budowy z nierozliczoną kwotą: dziś budowa znika z Należności bez słowa. Okno archiwizacji ma pokazać kwotę. | S |
+| B2 ✅ | Archiwizacja budowy z nierozliczoną kwotą: dziś budowa znika z Należności bez słowa. Okno archiwizacji ma pokazać kwotę. | S |
 | B3 | Jedna lista wszystkich faktur (numer, klient, kwota, stan). Dziś lista jest tylko w oknie faktury danego zlecenia. | M, po A4 |
 | KW3, KW4 | Przypomnienie o terminie fuchy; przegląd wycen z wyborem miesiąca. | S–M |
 
@@ -54,8 +54,8 @@ Procore i Fieldwire też prowadzą usterkę przez stany, z osobnym „do sprawdz
 |---|---|---|
 | B4 | „Papiery”: protokół ma cztery osobne przyciski (wydruk, tekst, PDF, podpis), a na 390 px „Protokół odbioru” i „Tekst protokołu” nie mieszczą się w ramce. Jeden „Protokół odbioru” z oknem: zakres, podpis, wyślij jako PDF, tekst albo wydruk. | M |
 | B5 | „Papiery”: podział na „Dokumenty”, „Serwis i gwarancja” i „Budowa” (pomocnik, wzorzec, archiwum). | S |
-| B6 | Przykładowa budowa: notka „Usuń przykład” spycha główny przycisk pod dolny pasek. Przenieść ją na dół ekranu. | S |
-| B7 | Kafel „Braki” w karcie obcina „w drodze”. | S |
+| B6 ✅ | Przykładowa budowa: notka „Usuń przykład” spycha główny przycisk pod dolny pasek. Przenieść ją na dół ekranu. | S |
+| B7 ✅ | Kafel „Braki” w karcie obcina „w drodze”. | S |
 
 ## 6. Reszta z planu dopracowania
 
