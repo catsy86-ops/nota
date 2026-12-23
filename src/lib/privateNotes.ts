@@ -14,7 +14,8 @@ import { createRecovery } from "@/lib/private/recovery";
 import { createForeign } from "@/lib/private/foreign";
 import { createLifecycle } from "@/lib/private/lifecycle";
 import { createRekey } from "@/lib/private/rekey";
-import { createRepair } from "@/lib/private/repair";
+import { storeHeaderState } from "@/lib/private/headerState";
+import type { RepairCandidate, RepairPlan, RepairSecret } from "@/lib/private/repairPlan";
 import type { PrivateNotesOptions } from "@/lib/private/types";
 
 /**
@@ -94,9 +95,8 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     clearRetiredSession, dropSession, checkThrottle, recordFailure, recordSuccess,
   });
 
-  const { headerState, repairCandidates, previewRepair, applyRepair } = createRepair(s, store, {
-    minIterations, snapshotEnv: opts.snapshotEnv, checkThrottle, recordFailure,
-  });
+  // SK2: naprawa zdarza się raz na nigdy, więc jej kod dochodzi dopiero przy użyciu (budżet startowego JS).
+  const repair = () => import("@/lib/private/repair").then((m) => m.createRepair(s, store, { minIterations, snapshotEnv: opts.snapshotEnv, checkThrottle, recordFailure }));
 
   const { addVaultFiles, removeVaultFile, restoreVaultFile, readVaultFile, vaultOrphans, vaultFilesWaiting, vaultGcView } =
     createVaultFileOps(s, store, { writeNow });
@@ -138,7 +138,10 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     setup, unlock, unlockWithRecoveryCode, unlockWithPasskey, addPasskey, removePasskeys, hasPasskeys, passkeyCount, lock, flush,
     lockNote, removeLock, duplicate, reencryptCopy, sealCopy, copySession, adoptCopy, createNote, changePassword, resetPasswordWithRecovery,
     retryInMs,
-    headerState, repairCandidates, previewRepair, applyRepair,
+    headerState: () => storeHeaderState(store),
+    repairCandidates: async () => (await repair()).repairCandidates(),
+    previewRepair: async (candidates: readonly RepairCandidate[], secret: RepairSecret) => (await repair()).previewRepair(candidates, secret),
+    applyRepair: async (plan: RepairPlan) => (await repair()).applyRepair(plan),
   };
 }
 

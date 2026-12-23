@@ -1,11 +1,11 @@
 import type { SnapshotEnv } from "@/lib/dailySnapshot";
 import type { YjsStore } from "@/lib/yjsStore";
 import { logDiag, logSecurity } from "@/lib/diagnostics";
-import { docFormatStatus } from "@/lib/docFormat";
 import { VAULT_LOCK, withExclusiveLock } from "@/lib/tabLock";
-import { VaultError, vaultHeaderState, type VaultHeaderState } from "@/lib/vault";
+import { VaultError } from "@/lib/vault";
 import { readPrevHeaders, readVaultPin } from "@/lib/vaultPin";
-import type { RepairCandidate, RepairPlan, RepairSecret } from "@/lib/private/repairPlan";
+import { storeHeaderState } from "@/lib/private/headerState";
+import { buildRepairCandidates, chooseRepair, type RepairCandidate, type RepairPlan, type RepairSecret } from "@/lib/private/repairPlan";
 import type { VaultSession } from "@/lib/private/session";
 
 export interface RepairDeps {
@@ -33,21 +33,14 @@ const errorName = (err: unknown) => (err instanceof Error ? err.name : "error");
  * SK2: naprawa skarbca z uszkodzonym nagłówkiem. Trzy kroki: kandydaci → podgląd (hasło albo kod, nic nie zapisuje) →
  * zapis planu. Zapis to jedna synchroniczna zmiana klucza `meta`, po kopii całego dokumentu w OPFS
  * (`kopie-przed-przywroceniem/`) — uszkodzony nagłówek jest w tej kopii, a przerwanie wcześniej zostawia go na miejscu.
+ * Moduł ładuje się dopiero przy naprawie (`privateNotes.ts`), żeby nie dokładać do startu aplikacji.
  * Szyfrogramy, łańcuch `retired:*` i pin zostają bez zmian; po naprawie skarbiec otwiera zwykłe odblokowanie.
  */
 export function createRepair(s: VaultSession, store: YjsStore, deps: RepairDeps) {
   const { minIterations, snapshotEnv, checkThrottle, recordFailure } = deps;
 
-  /** Nieczytelny nagłówek w dokumencie, który wymaga nowszej aplikacji (`docFormat`), też jest `newer`. */
-  function headerState(): VaultHeaderState {
-    const state = vaultHeaderState(store.getVaultMeta());
-    if (state !== "corrupt") return state;
-    const format = docFormatStatus(store.doc);
-    return format.tooNew.length > 0 && !format.ignored ? "newer" : "corrupt";
-  }
-
   function refusal(): RepairRefusal | null {
-    const state = headerState();
+    const state = storeHeaderState(store);
     if (state === "newer") return "newer";
     if (state !== "corrupt") return "not-corrupt";
     return s.key || s.locking || s.rekeying || store.isBulkWriting() ? "busy" : null;
@@ -70,8 +63,7 @@ export function createRepair(s: VaultSession, store: YjsStore, deps: RepairDeps)
 
   /** Nagłówki, z których można próbować. Czyta wszystkie kopie dzienne — wołać raz na otwarcie kreatora. */
   async function repairCandidates(): Promise<RepairCandidate[]> {
-    if (headerState() !== "corrupt") return [];
-    const { buildRepairCandidates } = await import("@/lib/private/repairPlan");
+    if (storeHeaderState(store) !== "corrupt") return [];
     const snapshots = await snapshotHeaders();
     return buildRepairCandidates({ pin: readVaultPin(), prev: readPrevHeaders(), snapshots, minIterations });
   }
@@ -92,7 +84,6 @@ export function createRepair(s: VaultSession, store: YjsStore, deps: RepairDeps)
       checkThrottle();
       const damaged = store.getVaultMeta();
       const notes = store.lockedNoteIds().map((id) => [id, store.getVault(id) ?? ""] as const);
-      const { chooseRepair } = await import("@/lib/private/repairPlan");
       const choice = await chooseRepair(usable, secret, notes, minIterations);
       if (choice.ok === false) {
         if (choice.reason === "opens-nothing") return { ok: false, reason: "opens-nothing" };
@@ -132,5 +123,5 @@ export function createRepair(s: VaultSession, store: YjsStore, deps: RepairDeps)
     });
   }
 
-  return { headerState, repairCandidates, previewRepair, applyRepair };
+  return { repairCandidates, previewRepair, applyRepair };
 }

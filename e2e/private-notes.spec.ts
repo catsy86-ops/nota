@@ -474,6 +474,7 @@ test("uszkodzony skarbiec: naprawa z danych na urządzeniu otwiera notatkę tym 
   await page.locator("[data-private-tile]").click();
   await expect(page.getByText("Skarbiec jest uszkodzony")).toBeVisible();
   await page.getByRole("button", { name: "Ustawienia" }).first().click();
+  await page.getByRole("tab", { name: "Ogólne" }).click();
   const repair = page.getByTestId("vault-repair");
   await repair.getByRole("button", { name: "Znajdź dane do naprawy" }).click();
   await repair.getByLabel("Hasło uszkodzonego skarbca").fill(PASSWORD);

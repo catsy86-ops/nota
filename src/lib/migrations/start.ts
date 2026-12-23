@@ -1,5 +1,4 @@
 import { APP_VERSION } from "@/content/changelog";
-import { saveBeforeReplace } from "@/lib/dailySnapshot";
 import { logDiag } from "@/lib/diagnostics";
 import { createPersistedStore } from "@/lib/persistedStore";
 import { MIGRATION_LOCK, withExclusiveLock } from "@/lib/tabLock";
@@ -27,7 +26,10 @@ export async function startDocMigrations(): Promise<void> {
   await runDocMigrations(yjsStore.doc as never, DOC_MIGRATIONS, {
     lock: (fn) => withExclusiveLock(MIGRATION_LOCK, fn),
     // D2.4: kopia w katalogu „przed przywróceniem” (30 dni) — przywracana z Ustawień → Kopia i dane.
+    // Doładowanie przy migracji: ten moduł jest też w paczce startowej (`DocFormatBanner`), a kopia dzienna nie musi.
+    // Nieudane pobranie przerywa migrację tak samo jak nieudana kopia.
     snapshot: async () => {
+      const { saveBeforeReplace } = await import("@/lib/dailySnapshot");
       await saveBeforeReplace({
         encode: () => yjsStore.encodeSyncState(),
         stateVector: () => yjsStore.encodeStateVector(),
