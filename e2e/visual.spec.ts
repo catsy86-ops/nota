@@ -290,6 +290,8 @@ for (const size of SIZES) {
         const doc = card.getByTestId("quote-doc");
         await expect(doc).toBeVisible();
         await settle(page);
+        // Pasek przy kciuku przykleja się do dołu karty i zasłaniał w kadrze ostatnie przyciski dokumentu.
+        await page.addStyleTag({ content: "[data-testid='site-thumb-bar'] { display: none !important }" });
         // Sam dokument wyceny, nie cała strona po przewinięciu (kadr ze środka zależał od wysokości karty — TODO 30.11).
         await expect(doc).toHaveScreenshot(`praca-wycena-${size.name}-${tag}.png`, { animations: "disabled", maxDiffPixelRatio: 0.01 });
       });
