@@ -10,13 +10,13 @@ import { dayKeyOf } from "@/lib/study/report";
 import { daysToDue, faultStatus, faultTitle as titleOf, fixedFaults, openFaults } from "@/lib/study/faults";
 import { companyNameStore } from "@/lib/study/companyPrefs";
 import { pdfFailed } from "@/lib/study/pdfOffline";
-import { setProblemFault, setProblemResolved } from "@/lib/study/store";
+import { addFaultAfter, reopenProblem, revertJournalEntry, setProblemResolved } from "@/lib/study/store";
 import { dateLocal } from "@/lib/dateFormat";
 import { haptic } from "@/lib/haptics";
 import { toastWithUndo } from "@/lib/undoToast";
 import { FaultFields } from "./FaultFields";
 import { PhotoGalleryDialog } from "./PhotoGallery";
-import type { JournalEntry } from "@/lib/study/journalEntry";
+import { FAULT_AFTER_MAX, type JournalEntry } from "@/lib/study/journalEntry";
 import type { SiteInfo } from "@/lib/study/sites";
 import { pluralPl } from "@/lib/plural";
 import { photoSaveFailed } from "@/components/study/useJournalPhotoEdits";
@@ -68,13 +68,13 @@ export function SiteFaultsPanel({ site, journal }: { site: SiteInfo; journal: Jo
   const [busy, setBusy] = useState<string | null>(null);
   const [making, setMaking] = useState(false);
 
-  async function addAfterPhoto(id: string, file: File, current: string[] | undefined) {
+  async function addAfterPhoto(id: string, file: File) {
     setBusy(id);
     try {
       const prepared = await prepareImage(file);
       if (!prepared) { toast.error("Nie udało się zmniejszyć zdjęcia do 2 MB"); return; }
       const ref = await imageStore.putBlob(prepared);
-      setProblemFault(id, { after: [...(current ?? []), ref] });
+      if (!addFaultAfter(id, ref)) { toast.error(`Usterka mieści najwyżej ${FAULT_AFTER_MAX} zdjęć po naprawie`); return; }
       toast.success("Dodano zdjęcie po naprawie");
     } catch {
       photoSaveFailed();
@@ -108,6 +108,11 @@ export function SiteFaultsPanel({ site, journal }: { site: SiteInfo; journal: Jo
     toastWithUndo(`Naprawione: ${titleOf(f)}`, () => setProblemResolved(f.id, false));
   }
 
+  function reopen(f: JournalEntry) {
+    const before = reopenProblem(f.id);
+    if (before) toastWithUndo(`Znów do naprawy: ${titleOf(f)}`, () => revertJournalEntry(before));
+  }
+
   if (faults.length === 0 && fixed.length === 0) return null;
 
   return (
@@ -138,7 +143,7 @@ export function SiteFaultsPanel({ site, journal }: { site: SiteInfo; journal: Jo
                 <label className={cn("pressable inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-control border border-border/60 px-2.5 text-xs font-medium hover:bg-muted coarse:h-11", busy === f.id && "pointer-events-none opacity-60")}>
                   <Camera className="size-4" aria-hidden />{busy === f.id ? "Zapisuję…" : "Zdjęcie po naprawie"}
                   <input type="file" accept="image/*" capture="environment" className="sr-only" disabled={busy !== null}
-                    onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void addAfterPhoto(f.id, file, f.after); }} />
+                    onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void addAfterPhoto(f.id, file); }} />
                 </label>
                 <Button type="button" size="sm" onClick={() => markFixed(f)} aria-label={`Naprawione: ${title}`} className="coarse:h-11">
                   <Check className="size-4" aria-hidden />Naprawione
@@ -162,7 +167,7 @@ export function SiteFaultsPanel({ site, journal }: { site: SiteInfo; journal: Jo
                       <p className="break-words text-sm">{titleOf(f)}</p>
                       <p className="ui-meta">{["naprawiona " + dateLocal(new Date(f.resolved!)), f.owner, f.solution?.trim()].filter(Boolean).join(" · ")}</p>
                     </div>
-                    <Button type="button" variant="ghost" size="icon-sm" onClick={() => setProblemResolved(f.id, false)} aria-label={`Otwórz ponownie: ${titleOf(f)}`} title="Otwórz ponownie" className="shrink-0 text-muted-foreground">
+                    <Button type="button" variant="ghost" size="icon-sm" onClick={() => reopen(f)} aria-label={`Otwórz ponownie: ${titleOf(f)}`} title="Otwórz ponownie" className="shrink-0 text-muted-foreground">
                       <RotateCcw className="size-4" aria-hidden />
                     </Button>
                   </div>

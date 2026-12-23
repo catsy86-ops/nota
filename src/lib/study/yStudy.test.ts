@@ -567,6 +567,33 @@ describe("podpis klienta w karcie budowy (P2.4)", () => {
     expect(signatureRefsIn(docA).size).toBe(0);
   });
 
+  it("D4, D5: zdjęcia dodane na dwóch telefonach zostają wszystkie, także ponad limit wpisu i po następnym zapisie", () => {
+    const ref = (c: string) => c.repeat(64);
+    const docA = new Y.Doc(), docB = new Y.Doc();
+    const a = createYStudy(docA), b = createYStudy(docB);
+    const base = { id: "p", at: 1, kind: "problem" as const, topic: null, text: "cieknie", site: "S", checked: [], images: [ref("1"), ref("2"), ref("3")] };
+    a.addEntry(base);
+    Y.applyUpdate(docB, Y.encodeStateAsUpdate(docA));
+    a.updateEntry({ ...base, images: [...base.images, ref("4"), ref("5")] });
+    a.setFault("p", { after: [ref("a")] });
+    b.updateEntry({ ...base, images: [...base.images, ref("6"), ref("7")] });
+    b.setFault("p", { after: [ref("b")] });
+    Y.applyUpdate(docB, Y.encodeStateAsUpdate(docA));
+    Y.applyUpdate(docA, Y.encodeStateAsUpdate(docB));
+    a.setFault("p", { owner: "Marek" });
+    const out = a.get().journal[0];
+    expect([...out.images].sort()).toEqual(["1", "2", "3", "4", "5", "6", "7"].map(ref));
+    expect([...(out.after ?? [])].sort()).toEqual([ref("a"), ref("b")]);
+  });
+
+  it("D6: podpis robót dodatkowych i protokołu próby też jest na liście podpisów", () => {
+    const doc = new Y.Doc();
+    const OTHER = "b".repeat(64);
+    doc.getMap("studyJournal").set("w", { id: "w", workSignature: IMG, testSignature: OTHER });
+    expect(signatureRefsIn(doc)).toEqual(new Set([IMG, OTHER]));
+    expect(journalRefsIn(doc)).toEqual(new Set([IMG, OTHER]));
+  });
+
 });
 
 describe("autor wpisu (H5.1)", () => {

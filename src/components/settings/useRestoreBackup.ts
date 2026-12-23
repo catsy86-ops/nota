@@ -33,11 +33,11 @@ export function restoreSections(backup: FullBackup): { key: RestoreSectionKey; l
  * B2.6 planu końcowego: pliki, których nie było w samej kopii (raport `skipped` zapisany przy jej tworzeniu) — zdjęcia
  * i dokumenty ponad budżet, brakujące na urządzeniu, nagrania, obrazy planów, pliki skarbca. `0`, gdy wszystko weszło.
  */
-export function skippedInBackup(s: { tooLarge?: number; missing?: number; journalPhotos?: number; siteDocs?: number; recordings?: number; plans?: number; vaultFiles?: number } | undefined): number {
+export function skippedInBackup(s: { tooLarge?: number; missing?: number; journalPhotos?: number; siteDocs?: number; recordings?: number; plans?: number; vaultFiles?: number; signatures?: number } | undefined): number {
   if (!s) return 0;
   const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
   // `tooLarge` i `missing` to przyczyny tych samych plików co kategorie — liczymy kategorie, a bez nich przyczyny.
-  const byKind = n(s.journalPhotos) + n(s.siteDocs) + n(s.recordings) + n(s.plans) + n(s.vaultFiles);
+  const byKind = n(s.journalPhotos) + n(s.siteDocs) + n(s.recordings) + n(s.plans) + n(s.vaultFiles) + n(s.signatures);
   return byKind || n(s.tooLarge) + n(s.missing);
 }
 

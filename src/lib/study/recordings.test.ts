@@ -30,9 +30,10 @@ describe("cleanRecordings — nagrania wpisu", () => {
     expect(out.map((r) => r.hash)).toEqual([H4]);
   });
 
-  it("ogranicza liczbę nagrań w wpisie", () => {
-    const many = Array.from({ length: JOURNAL_MAX_RECORDINGS + 2 }, (_, i) => rec(String(i).padStart(64, "e")));
-    expect(cleanRecordings(many)).toHaveLength(JOURNAL_MAX_RECORDINGS);
+  it("D4: nagrania ponad limit dodawania (po scaleniu dwóch urządzeń) zostają, obca długa lista jest obcięta", () => {
+    const many = (n: number) => Array.from({ length: n }, (_, i) => rec(String(i).padStart(64, "e")));
+    expect(cleanRecordings(many(JOURNAL_MAX_RECORDINGS + 2))).toHaveLength(JOURNAL_MAX_RECORDINGS + 2);
+    expect(cleanRecordings(many(50))).toHaveLength(12);
   });
 
   it("śmieci zamiast listy dają pustą listę", () => {

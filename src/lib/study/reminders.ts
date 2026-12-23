@@ -64,7 +64,8 @@ export function studyReminders(
     const s = sites.get(id) ?? { site: e.site.trim(), at: e.at, install: false, tested: false };
     if (e.at >= s.at) { s.site = e.site.trim(); s.at = e.at; }
     if ((e.fittings?.length ?? 0) > 0 || (e.topic !== null && TEST_TOPICS.has(e.topic))) s.install = true;
-    if (e.test) s.tested = true;
+    // Nieszczelna albo jeszcze trwająca próba (`startedAt`) nie zamyka sprawy (B11 audytu 2026-12-23).
+    if (e.test?.ok && e.test.startedAt === undefined) s.tested = true;
     sites.set(id, s);
   }
   // Budowa w archiwum albo z odhaczoną na karcie próbą lub zakryciem — protokół już nie grozi.

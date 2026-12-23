@@ -76,7 +76,7 @@ export function createYPoints(doc: Y.Doc) {
 
   // D1.1: pola nowszej wersji pomieszczenia i punktu zostają przy zapisie na tej.
   const ROOM_KNOWN = ["id", "name", "order"];
-  const POINT_KNOWN = ["id", "room", "type", "sides", "height", "steps", "order", "by"];
+  const POINT_KNOWN = ["id", "room", "type", "sides", "height", "steps", "order", "by", "rate"];
 
   function renameRoom(site: string, id: string, name: string): void {
     const prev = get(site).rooms.find((r) => r.id === id);

@@ -10,8 +10,8 @@ const METERS_PER_PT = 0.0254 / 72;
 const DENOM_MIN = 1;
 const DENOM_MAX = 5000;
 
-/** „1:50”, „1 : 100” — bez części innych liczb (np. „21:50”, „1:50,5”, godzin „11:30”). */
-const SCALE_RE = /(?<![\d.,:/])1\s*:\s*(\d{1,5})(?![\d.,:/])/g;
+/** „1:50”, „1 : 100” — bez części innych liczb (np. „21:50”, „1:50,5”, godzin „11:30”); przecinek i kropka po skali nie przeszkadzają. */
+const SCALE_RE = /(?<!\d|\d[.,:/])1\s*:\s*(\d{1,5})(?!\d|:|[.,/]\d)/g;
 /** Słowo „skala”/„scale”/„M” tuż przed liczbą — taki zapis wygrywa z przypadkowym „1:20” w opisie. */
 const LABEL_RE = /(?:skal[a-ząęóść]*|scale|\bm)\s*[:.]?\s*$/i;
 

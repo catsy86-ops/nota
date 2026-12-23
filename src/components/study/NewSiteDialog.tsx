@@ -6,7 +6,7 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import { findSiteByName, siteKey, SITE_FIELD_MAX, SITE_NAME_MAX, type SiteInfo } from "@/lib/study/sites";
+import { findSiteByName, freeSiteId, SITE_FIELD_MAX, SITE_NAME_MAX, type SiteInfo } from "@/lib/study/sites";
 import { SITE_PHONE_MAX, hasContactPicker, pickContact } from "@/lib/study/contact";
 import { toast } from "sonner";
 import { ClientDatalist } from "@/components/clients/ClientDatalist";
@@ -37,8 +37,8 @@ const PATTERN_PREFIX = "w:";
 const EMPTY = { name: "", client: "", phone: "", address: "", scope: "", templateSiteId: "" };
 
 /**
- * „Nowa budowa” bez wpisu: sama nazwa, reszta na karcie. Id to `siteKey(nazwa)`, więc ta sama
- * budowa ma to samo id na każdym urządzeniu. Nazwa zajęta przez inną budowę jest odrzucana.
+ * „Nowa budowa” bez wpisu: sama nazwa, reszta na karcie. Id daje `freeSiteId`: zwykle z nazwy, więc
+ * ta sama budowa ma to samo id na każdym urządzeniu, a zajęte przez przemianowaną kartę — losowe. Nazwa zajęta przez inną budowę jest odrzucana.
  * „Zlecenie własne” (H3.4) to ta sama karta z wpisem w mapie zleceń; szybkie założenie: klient,
  * telefon, adres i co zrobić — wycenę dopisuje się na karcie.
  */
@@ -70,7 +70,7 @@ export function NewSiteDialog({ open, onOpenChange, dir, onCreated, initialJob =
 
   function create() {
     if (!trimmed || error) return;
-    const id = siteKey(trimmed);
+    const id = freeSiteId(dir, trimmed);
     const base = job
       ? { name: trimmed, address: form.address.trim(), investor: form.client.trim(), ...(form.phone.trim() ? { phone: form.phone.trim() } : {}) }
       : { name: trimmed, address: "", investor: "" };

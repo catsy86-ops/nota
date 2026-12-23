@@ -1,7 +1,7 @@
 import { getClientLinks, linkSiteToClient } from "@/lib/clients/store";
 import type { Job, QuoteItem } from "./jobs";
 import { saveQuoteItem, setJobMeta, setQuoteDoc } from "./jobsStore";
-import { freeSiteName, siteKey, type SiteInfo } from "./sites";
+import { freeSiteId, freeSiteName, type SiteInfo } from "./sites";
 import { saveSiteCard } from "./store";
 
 /**
@@ -17,8 +17,7 @@ export const copyName = (name: string, taken: readonly Pick<SiteInfo, "name" | "
 /** Nowe zlecenie z wyceny; zwraca id i nazwę kopii albo `null`, gdy karty nie udało się zapisać. */
 export function duplicateJob(site: SiteInfo, job: Job, dir: readonly SiteInfo[], newId: () => string, now: number = Date.now()): { id: string; name: string } | null {
   const name = copyName(site.name, dir);
-  const id = siteKey(name);
-  if (dir.some((s) => s.id === id)) return null;
+  const id = freeSiteId(dir, name);
   if (!saveSiteCard(id, { name, address: site.address, investor: site.investor, ...(site.phone ? { phone: site.phone } : {}) }, now)) return null;
   setJobMeta(id, { status: "quote", ...(job.scope ? { scope: job.scope } : {}), ...(job.margin !== undefined ? { margin: job.margin } : {}) });
   const items: QuoteItem[] = [...job.items].sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));

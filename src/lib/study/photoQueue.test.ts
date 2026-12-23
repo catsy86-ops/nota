@@ -37,7 +37,7 @@ describe("kolejka zdjęć (R4.2)", () => {
     await photoQueueIdle();
     expect(attachPhotoEntry).toHaveBeenCalledWith("b".repeat(64), "Lipowa 5", expect.objectContaining({ once: false }));
     expect(setSite).toHaveBeenCalledWith("Lipowa 5");
-    expect(report).toHaveBeenCalledWith("ok", expect.objectContaining({ site: "Lipowa 5" }), undefined);
+    expect(report).toHaveBeenCalledWith("ok", expect.objectContaining({ site: "Lipowa 5" }), undefined, false);
     expect(await keys(db)).toHaveLength(0);
   });
 
@@ -56,7 +56,7 @@ describe("kolejka zdjęć (R4.2)", () => {
     setPhotoQueueReporter(report);
     await enqueuePhoto(file(), "Lipowa 5");
     await photoQueueIdle();
-    expect(report).toHaveBeenCalledWith("error", expect.anything(), expect.any(Error));
+    expect(report).toHaveBeenCalledWith("error", expect.anything(), expect.any(Error), true);
     expect(await keys(db)).toHaveLength(1);
 
     // Nowe uruchomienie aplikacji: kolejka tej karty jest pusta, plik czeka w bazie.
@@ -92,14 +92,14 @@ describe("kolejka zdjęć (R4.2)", () => {
     setPhotoQueueReporter(report);
     await enqueuePhoto(file(), "Lipowa 5");
     await photoQueueIdle();
-    expect(report).toHaveBeenCalledWith("error", expect.anything(), quota);
+    expect(report).toHaveBeenCalledWith("error", expect.anything(), quota, true);
     // jsdom zapisuje swój `File` jako pusty obiekt — podstawiamy Blob z Node, czas zostaje świeży.
     const [[key, row]] = await entries(db);
     await set(key, { ...(row as object), file: new NodeBlob([new Uint8Array([1])]) }, db);
     expect(await resumePhotoQueue()).toBe(0);
     expect(await resumePhotoQueue({ now: true })).toBe(1);
     await photoQueueIdle();
-    expect(report).toHaveBeenLastCalledWith("ok", expect.anything(), undefined);
+    expect(report).toHaveBeenLastCalledWith("ok", expect.anything(), undefined, false);
     expect(await keys(db)).toHaveLength(0);
   });
 
@@ -112,14 +112,21 @@ describe("kolejka zdjęć (R4.2)", () => {
     expect(counts).toEqual([1, 2, 1, 0]);
   });
 
-  it("za duże zdjęcie odpada z kolejki z wynikiem too-big", async () => {
-    storePhoto.mockResolvedValue(null);
+  it("B4: zdjęcie, którego telefon nie zmniejszył, zostaje w kolejce; samo się nie ponawia, „Ponów” je bierze", async () => {
+    storePhoto.mockResolvedValueOnce(null);
     const report = vi.fn();
     setPhotoQueueReporter(report);
     await enqueuePhoto(file(), "Lipowa 5");
     await photoQueueIdle();
-    expect(report).toHaveBeenCalledWith("too-big", expect.anything(), undefined);
+    expect(report).toHaveBeenCalledWith("too-big", expect.anything(), undefined, true);
     expect(attachPhotoEntry).not.toHaveBeenCalled();
+    const [[key, row]] = await entries(db);
+    await set(key, { ...(row as object), file: new NodeBlob([new Uint8Array([1])]), at: Date.now() - 120_000 }, db);
+    expect(await listQueuedPhotos()).toEqual([expect.objectContaining({ key, state: "unreadable" })]);
+    expect(await resumePhotoQueue()).toBe(0);
+    expect(await resumePhotoQueue({ now: true })).toBe(1);
+    await photoQueueIdle();
+    expect(attachPhotoEntry).toHaveBeenCalledTimes(1);
     expect(await keys(db)).toHaveLength(0);
   });
 

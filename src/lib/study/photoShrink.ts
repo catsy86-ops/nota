@@ -1,5 +1,5 @@
 import { imageStore } from "@/lib/imageStore";
-import { updateJournalEntry } from "@/lib/study/store";
+import { swapEntryImages } from "@/lib/study/store";
 import type { JournalEntry } from "@/lib/study/journalEntry";
 import { PAPER } from "@/lib/paint/colors";
 
@@ -45,14 +45,7 @@ export async function shrinkSitePhotos(entries: readonly JournalEntry[]): Promis
     map.set(ref, await imageStore.putBlob(small));
   }
   for (const e of entries) {
-    if (!e.images.some((r) => map.has(r))) continue;
-    const images = e.images.map((r) => map.get(r) ?? r);
-    const captions = Object.fromEntries(Object.entries(e.captions ?? {}).map(([r, t]) => [map.get(r) ?? r, t]));
-    updateJournalEntry(e.id, {
-      kind: e.kind, topic: e.topic, text: e.text, checked: e.checked, images, captions,
-      recordings: e.recordings, at: e.at, test: e.test ?? null, fittings: e.fittings, pipes: e.pipes, stage: e.stage ?? null,
-      geo: e.geo ?? null, site: e.site, resolved: e.resolved ?? null,
-    });
+    if (e.images.some((r) => map.has(r))) swapEntryImages(e.id, map);
   }
   return { shrunk: map.size, skipped };
 }

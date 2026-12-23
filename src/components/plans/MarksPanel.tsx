@@ -8,7 +8,7 @@ import { Segmented } from "@/components/ui/segmented";
 import { MARK_COLORS, PLAN_MARK_TEXT_MAX, type MarkColor, type PlanMark } from "@/lib/plans/model";
 import { MARK_COLOR_LABEL, MARK_COLOR_VAR } from "@/lib/plans/marks";
 import type { JournalEntry } from "@/lib/study/journalEntry";
-import { setProblemResolved } from "@/lib/study/store";
+import { reopenProblem, setProblemResolved } from "@/lib/study/store";
 import { FaultFields } from "@/components/study/FaultFields";
 import { cn } from "@/lib/utils";
 import type { MarkKind } from "./tools/useMarkTool";
@@ -128,7 +128,7 @@ export function MarkEditSection({ mark, entries, linked, onChange, onDelete, onD
                 ) : (
                   <div className="flex items-center justify-between gap-2 text-sm">
                     <span>Naprawiona {dateLocal(new Date(linked.resolved))}</span>
-                    <Button type="button" variant="ghost" size="sm" onClick={() => setProblemResolved(linked.id, false)} className="coarse:h-11">Otwórz ponownie</Button>
+                    <Button type="button" variant="ghost" size="sm" onClick={() => reopenProblem(linked.id)} className="coarse:h-11">Otwórz ponownie</Button>
                   </div>
                 )}
               </div>

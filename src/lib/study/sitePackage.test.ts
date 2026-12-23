@@ -50,6 +50,30 @@ describe("buildSitePackage", () => {
     expect(p.format).toBe(SITE_PACKAGE_FORMAT);
   });
 
+  it("bez kwot, akceptacji, podpisów i nazwisk — przy eksporcie i z obcego pliku (audyt D2)", () => {
+    const secret = {
+      extraWork: true as const, workAmount: 1500, workAccepted: NOW, workAcceptVia: "sign" as const, workSignature: IMG2,
+      test: { medium: "water" as const, bar: 9, minutes: 30, drop: 0, ok: true }, testSystem: "co" as const, testPhoto: IMG,
+      testSigner: "Anna Nowak", testSigned: NOW, testSignature: IMG2,
+    };
+    const src = { entries: [entry(secret), entry({ id: "e2", decidedBy: "Pan Kowalski" })], rooms: [{ id: "r1", name: "Łazienka", order: 0 }],
+      points: [{ id: "pt1", room: "r1", type: "umywalka", sides: [], steps: { podejscie: NOW - DAY }, order: 0, rate: 120 }] };
+    const out = JSON.stringify(buildSitePackage(card, src, { now: NOW, access: false }));
+    for (const s of ["1500", "workAccept", "Anna", "Signature", "rate", "Kowalski"]) expect(out).not.toContain(s);
+    // Obcy plik z tymi polami: po odczycie też ich nie ma, a opis próby i zdjęcie manometru zostają.
+    const r = parse({ ...pkg(), entries: src.entries, points: src.points });
+    if (!r.ok) throw new Error(r.error);
+    expect(r.pkg.entries[0]).toMatchObject({ extraWork: true, testSystem: "co", testPhoto: IMG });
+    expect(r.pkg.entries[0].workAmount ?? r.pkg.entries[0].testSigner ?? r.pkg.points[0].rate).toBeUndefined();
+    expect(r.pkg.entries[1].decidedBy).toBe("Inwestor");
+  });
+
+  it("nowszy punkt z pliku nie kasuje stawki zapisanej u mnie", () => {
+    const local = { id: "pt1", room: "r1", type: "umywalka", sides: [], steps: { podejscie: NOW - 3 * DAY }, order: 0, rate: 120 };
+    const plan = planImport(pkg(), { id: "lipowa-5", name: "Lipowa 5" }, { journalIds: new Set(), stages: [], shortages: [], plan: [], rooms: [{ id: "r1", name: "Łazienka", order: 0 }], points: [local] });
+    expect(plan.points[0]).toMatchObject({ id: "pt1", rate: 120 });
+  });
+
   it("kod dostępu tylko na wyraźny wybór", () => {
     const p = buildSitePackage(card, { entries: [], rooms: [], points: [] }, { now: NOW, access: true });
     expect(p.site.access).toBe("brama 1234");

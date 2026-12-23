@@ -1,13 +1,14 @@
 import { dateTimeDMon } from "@/lib/dateFormat";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { RotateCcw, X } from "lucide-react";
+import { Download, RotateCcw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
 import { formatFileSize } from "@/lib/attachments";
+import { downloadBlob } from "@/lib/downloadBlob";
 import { cancelQueuedPhoto, getPhotoQueueCount, listQueuedPhotos, resumePhotoQueue, subscribePhotoQueueCount, type QueuedPhotoRow } from "@/lib/study/photoQueue";
 
-const STATE_LABEL: Record<QueuedPhotoRow["state"], string> = { saving: "Zapisuję…", queued: "W kolejce", stalled: "Nie zapisano — czeka" };
+const STATE_LABEL: Record<QueuedPhotoRow["state"], string> = { saving: "Zapisuję…", queued: "W kolejce", stalled: "Nie zapisano — czeka", unreadable: "Telefon nie odczytał zdjęcia" };
 
 /** Miniatura z pliku kolejki (adres obiektu zwalniany przy odmontowaniu). */
 function Thumb({ file }: { file: Blob }) {
@@ -31,7 +32,8 @@ export function PhotoQueueDialog({ open, onOpenChange }: { open: boolean; onOpen
     return () => { live = false; };
   }, [open, tick, version]);
 
-  const stalled = rows?.filter((r) => r.state === "stalled").length ?? 0;
+  const unreadable = rows?.some((r) => r.state === "unreadable") ?? false;
+  const stalled = rows?.filter((r) => r.state === "stalled" || r.state === "unreadable").length ?? 0;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="gap-0 p-0 sm:max-w-md" data-testid="photo-queue">
@@ -51,6 +53,12 @@ export function PhotoQueueDialog({ open, onOpenChange }: { open: boolean; onOpen
                     <span className="block truncate font-medium">{r.site}</span>
                     <span className="ui-meta">{dateTimeDMon(new Date(r.at))} · {formatFileSize(r.size)} · {STATE_LABEL[r.state]}</span>
                   </span>
+                  {r.state === "unreadable" && (
+                    <Button type="button" variant="ghost" size="icon" className="size-9 shrink-0 text-muted-foreground coarse:size-11" aria-label={`Pobierz zdjęcie: ${r.site}`}
+                      onClick={() => downloadBlob(r.file, r.file instanceof File && r.file.name ? r.file.name : `zdjecie-${r.at}.jpg`)}>
+                      <Download className="size-4" aria-hidden />
+                    </Button>
+                  )}
                   {r.state !== "saving" && (
                     <Button type="button" variant="ghost" size="icon" className="size-9 shrink-0 text-muted-foreground hover:text-destructive-ink coarse:size-11" aria-label={`Anuluj zdjęcie: ${r.site}`}
                       onClick={() => void cancelQueuedPhoto(r.key).then(() => setVersion((v) => v + 1))}>
@@ -61,6 +69,7 @@ export function PhotoQueueDialog({ open, onOpenChange }: { open: boolean; onOpen
               ))}
             </ul>
           )}
+          {unreadable && <p className="ui-hint">Zdjęcie jest całe, ale telefon nie zdołał go zmniejszyć. Ponów zapis, a gdy znowu się nie uda, pobierz je i dodaj w innym formacie.</p>}
           {stalled > 0 && (
             <Button type="button" onClick={() => void resumePhotoQueue({ now: true }).then(() => setVersion((v) => v + 1))} className="pressable w-full gap-1.5 coarse:h-11">
               <RotateCcw className="size-4" aria-hidden />Ponów zapis ({stalled})

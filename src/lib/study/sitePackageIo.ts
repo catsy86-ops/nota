@@ -54,7 +54,7 @@ const blobToDataUrl = (blob: Blob) => new Promise<string>((resolve, reject) => {
  * (W3) przechodzą na nowe klucze, a wszystko, czego zdjęcia nie trafiły do paczki, odpada. Pusta mapa = paczka bez zdjęć.
  */
 export function remapEntryImages(e: JournalEntry, renamed: ReadonlyMap<string, string>): JournalEntry {
-  const { captions, dimensions, after, ...rest } = e;
+  const { captions, dimensions, after, testPhoto, ...rest } = e;
   const list = (refs: readonly string[]) => refs.filter((r) => renamed.has(r)).map((r) => renamed.get(r)!);
   const rekey = <T,>(rec: Record<string, T> | undefined): Record<string, T> | undefined => {
     if (!rec) return undefined;
@@ -68,6 +68,7 @@ export function remapEntryImages(e: JournalEntry, renamed: ReadonlyMap<string, s
     ...rest,
     images: list(e.images),
     ...(afterList.length ? { after: afterList } : {}),
+    ...(testPhoto && renamed.has(testPhoto) ? { testPhoto: renamed.get(testPhoto)! } : {}),
     ...(caps ? { captions: caps } : {}),
     ...(dims ? { dimensions: dims } : {}),
   };

@@ -19,6 +19,16 @@ describe("mergeEdit (W4)", () => {
     expect(out.stage).toBe("etap-1");
   });
 
+  it("B3: zdjęcia i kształtki zmienione po obu stronach scalają się po pozycjach", () => {
+    const base = e({ images: ["i1", "i2"], fittings: [{ name: "Kolano 16", qty: 2 }], captions: { i1: "a" } });
+    const mine = e({ images: ["i1", "i3"], fittings: [{ name: "Kolano 16", qty: 5 }], captions: { i1: "moje" } }); // i2 usunięte, i3 dodane
+    const current = e({ images: ["i1", "i2", "i4"], fittings: [{ name: "Kolano 16", qty: 2 }, { name: "Mufa 20", qty: 1 }], captions: { i1: "a", i4: "cudze" } });
+    const out = mergeEdit(base, mine, current);
+    expect(out.images).toEqual(["i1", "i3", "i4"]);
+    expect(out.fittings).toEqual([{ name: "Kolano 16", qty: 5 }, { name: "Mufa 20", qty: 1 }]);
+    expect(out.captions).toEqual({ i1: "moje", i4: "cudze" });
+  });
+
   it("pole zmienione po obu stronach: wygrywa arkusz; usunięte w arkuszu zostaje usunięte", () => {
     const base = e({ text: "a", due: "2026-11-20" });
     const mine = e({ text: "moje" }); // due usunięte w arkuszu

@@ -13,6 +13,13 @@ describe("skala z tekstu rysunku", () => {
     expect(parseScale("detal 1:5 detal 1:5 rzut 1:50")).toBe(5);
   });
 
+  it("B12: przecinek, kropka i ukośnik po skali nie przeszkadzają", () => {
+    expect(parseScale("Rzut 1:50, detal 1:20")).toBe(50);
+    expect(parseScale("Skala 1:100. Detal 1:20")).toBe(100);
+    expect(parseScale("Skala:1:50/A3")).toBe(50);
+    expect(parseScale("1:50,5")).toBeNull();
+  });
+
   it("nie myli godzin, ułamków i dłuższych liczb", () => {
     expect(parseScale("spotkanie 11:30")).toBeNull();
     expect(parseScale("21:50")).toBeNull();

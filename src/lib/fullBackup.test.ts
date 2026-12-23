@@ -401,6 +401,29 @@ describe("pełny backup v3 — załączniki", () => {
   });
 });
 
+describe("D7: kolejność bajtów budowy w kopii", () => {
+  it("przy ciasnym budżecie podpis i plik budowy wchodzą przed zdjęciem, a pominięty podpis ma własny licznik", async () => {
+    const png = (c: string, n: number) => `data:image/png;base64,${c.repeat(n)}`;
+    const photo = await imageStore.putDataUrl(png("G", 400));
+    const sig = await imageStore.putDataUrl(png("H", 40));
+    const plan = await imageStore.putDataUrl(png("I", 40));
+    yStudy.addEntry({ id: "d7", at: 9, kind: "ok", topic: null, text: "x", site: "", checked: [], images: [photo] });
+    yjsStore.doc.getMap("studySites").set("budowa-d7", { id: "budowa-d7", name: "Leśna", signature: { image: sig, name: "Jan", at: 5 } });
+    yStudy.setSiteList("budowa-d7", "docs", [{ id: plan, name: "rzut.png", size: 30, type: "image/png", at: 1 }], []);
+
+    const tight = await buildFullBackupWithReport({ attachmentBudget: 200 });
+    expect(Object.keys(tight.backup.attachmentBlobs ?? {})).toEqual(expect.arrayContaining([sig, plan]));
+    expect(Object.keys(tight.backup.attachmentBlobs ?? {})).not.toContain(photo);
+    expect(tight.attachments.signaturesSkipped).toBeUndefined();
+
+    const none = await buildFullBackupWithReport({ attachmentBudget: 0 });
+    expect(none.attachments.signaturesSkipped).toBe(1);
+    expect(none.attachments.journalPhotos).toBe(1);
+    expect(describeSkippedAttachments(none.attachments)).toContain("podpisy klientów: 1");
+    expect(describeBackupSkipped(none.backup.skipped)).toContain("podpisy klientów: 1");
+  });
+});
+
 describe("Nauka w pełnej kopii", () => {
   const entry = { id: "j1", at: 5, kind: "problem" as const, topic: "spadki", text: "Za mały spadek", site: "Leśna 4", checked: [], images: [] };
 

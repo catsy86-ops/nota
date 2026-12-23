@@ -278,14 +278,14 @@ export function addShortagesFromDictation(
   items: readonly { text: string; qty: string }[],
   now: number,
   makeId: () => string = newId,
-): { list: Shortage[]; rejected: number } {
-  let rejected = 0;
+): { list: Shortage[]; rejected: number; left: { text: string; qty: string }[] } {
+  const left: { text: string; qty: string }[] = [];
   const list = items.reduce((cur, x) => {
     const next = addShortage(cur, x.text, x.qty, now, makeId);
-    if (next.length === cur.length && cur.length >= SHORTAGES_MAX && !cur.some((s) => s.status !== "delivered" && key(s.text) === key(x.text))) rejected++;
+    if (next.length === cur.length && cur.length >= SHORTAGES_MAX && !cur.some((s) => s.status !== "delivered" && key(s.text) === key(x.text))) left.push(x);
     return next;
   }, [...base]);
-  return { list, rejected };
+  return { list, rejected: left.length, left };
 }
 
 /** „Oznacz jako zamówione” w karcie: braki „Brakuje” przechodzą na „Zamówione” z datą zmiany (1.7 planu Praca 2026-10-24). */

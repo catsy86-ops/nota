@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { NoteImage } from "@/components/NoteImage";
 import { haptic } from "@/lib/haptics";
 import { topicTitle } from "@/lib/study/content";
-import { JOURNAL_SOLUTION_MAX, setProblemResolved, setProblemSolution, type JournalEntry } from "@/lib/study/store";
+import { JOURNAL_SOLUTION_MAX, reopenProblem, setProblemResolved, setProblemSolution, type JournalEntry } from "@/lib/study/store";
 import { entryHeadline, KIND_LABEL, sameJournalEntry } from "@/lib/study/journalView";
 import { KindIcon } from "./JournalEntrySheet";
 import { JournalItemMenu } from "./JournalItemMenu";
@@ -56,7 +56,8 @@ function JournalItemRow({ entry: e, total, stage, onPractice, onTopic, onZoom }:
 
   function toggleResolved() {
     haptic(resolved ? "tap" : "success");
-    setProblemResolved(e.id, !resolved);
+    if (resolved) reopenProblem(e.id);
+    else setProblemResolved(e.id, true);
     setSolving(!resolved && !e.solution);
   }
 

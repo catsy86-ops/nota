@@ -12,7 +12,7 @@ import type { PressureTest } from "./pressureTest";
 import { type GeoPoint } from "./geo";
 import { BOSS_NAME_MAX, normalizeGroupLink, normalizePhone } from "./boss";
 import { resolveSite } from "./sites";
-import { cleanEntryParts, cleanNoteMarks, cleanTestMarks, cleanWeather, JOURNAL_MAX_IMAGES, type JournalEntry, type JournalKind } from "./journalEntry";
+import { cleanEntryParts, cleanNoteMarks, cleanTestMarks, cleanWeather, FAULT_AFTER_MAX, JOURNAL_MAX_IMAGES, type JournalEntry, type JournalKind } from "./journalEntry";
 import type { TestSystem } from "./testProtocol";
 import { getStudy, siteDirectoryOf, studyLists } from "./studyProjection";
 
@@ -207,6 +207,41 @@ export function addEntryImage(id: string, ref: string): boolean {
 }
 
 /**
+ * Zdjęcie po naprawie dopisane do świeżego wpisu — dwa szybkie zdjęcia albo zdjęcie z drugiego telefonu nie nadpisują
+ * się (D5 audytu 2026-12-23). `false` = nie ma usterki albo jest już komplet zdjęć.
+ */
+export function addFaultAfter(id: string, ref: string): boolean {
+  const prev = getStudy().journal.find((e) => e.id === id);
+  if (!prev || prev.kind !== "problem") return false;
+  const after = prev.after ?? [];
+  if (after.includes(ref)) return true;
+  if (after.length >= FAULT_AFTER_MAX) return false;
+  yStudy.setFault(id, { after: [...after, ref] });
+  return true;
+}
+
+/** Wpis z podmienionymi kluczami zdjęć (stary → nowy) wszędzie, gdzie wskazują na zdjęcia wpisu; reszta pól bez zmian. */
+export function withSwappedImages(e: JournalEntry, map: ReadonlyMap<string, string>): JournalEntry {
+  const to = (r: string) => map.get(r) ?? r;
+  const rekey = <T,>(rec: Record<string, T>) => Object.fromEntries(Object.entries(rec).map(([r, v]) => [to(r), v]));
+  return {
+    ...e,
+    images: e.images.map(to),
+    ...(e.captions ? { captions: rekey(e.captions) } : {}),
+    ...(e.dimensions ? { dimensions: rekey(e.dimensions) } : {}),
+    // Klucz to zdjęcie z wpisu, wartość to oryginał sprzed rysunku — oryginału nie ruszamy, w paczce ZIP go nie ma.
+    ...(e.drawnFrom ? { drawnFrom: rekey(e.drawnFrom) } : {}),
+    ...(e.testPhoto ? { testPhoto: to(e.testPhoto) } : {}),
+  };
+}
+
+/** Zmniejszenie zdjęć przy archiwizacji: na świeżym wpisie podmienia tylko klucze zdjęć (bez wersji poprawki). */
+export function swapEntryImages(id: string, map: ReadonlyMap<string, string>): void {
+  const prev = getStudy().journal.find((e) => e.id === id);
+  if (prev) yStudy.updateEntry(withSwappedImages(prev, map));
+}
+
+/**
  * P3.1 / P3.2 Protokół próby we wpisie z próbą: instalacja, zdjęcie manometru (`null` = bez), osoba podpisująca
  * i podpis (`null` usuwa; brak pola = bez zmiany). Nowy podpis albo osoba ustawiają moment podpisu.
  */
@@ -263,6 +298,18 @@ export function setWorkAccepted(id: string, accept: { via: "sign" | "sms"; signa
 /** Problem rozwiązany albo z powrotem otwarty — z listy, bez otwierania arkusza. */
 export function setProblemResolved(id: string, resolved: boolean, now: number = Date.now()) {
   yStudy.setResolved(id, resolved ? now : null);
+}
+
+/**
+ * „Otwórz ponownie”: naprawa nie wyszła, więc usterka wraca jako „do naprawy”, bez dawnego „do sprawdzenia”.
+ * Zwraca wpis sprzed otwarcia (dla „Cofnij”, razem z datą naprawy); `null`, gdy nie jest rozwiązany.
+ */
+export function reopenProblem(id: string): JournalEntry | null {
+  const prev = getStudy().journal.find((e) => e.id === id);
+  if (!prev || prev.kind !== "problem" || prev.resolved === undefined) return null;
+  const { resolved: _r, faultStage: _s, faultStageAt: _a, ...rest } = prev;
+  yStudy.updateEntry(rest);
+  return prev;
 }
 
 /** Jak problem rozwiązano — baza własnych rozwiązań; pusty tekst usuwa opis. */

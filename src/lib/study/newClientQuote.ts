@@ -1,7 +1,7 @@
 import { clientAddress, type Client } from "@/lib/clients/model";
 import { linkSiteToClient } from "@/lib/clients/store";
 import { setJobMeta } from "./jobsStore";
-import { freeSiteName, siteKey, type SiteInfo } from "./sites";
+import { freeSiteId, freeSiteName, type SiteInfo } from "./sites";
 import { saveSiteCard } from "./store";
 
 /**
@@ -17,8 +17,7 @@ export const quoteSiteName = (clientName: string, taken: readonly SiteInfo[]): s
 /** Zakłada zlecenie dla klienta; zwraca id i nazwę albo `null`, gdy karty nie udało się zapisać. */
 export function newQuoteForClient(client: Client, dir: readonly SiteInfo[]): { id: string; name: string } | null {
   const name = quoteSiteName(client.name, dir);
-  const id = siteKey(name);
-  if (dir.some((s) => s.id === id)) return null;
+  const id = freeSiteId(dir, name);
   if (!saveSiteCard(id, { name, address: clientAddress(client), investor: client.name, ...(client.phone ? { phone: client.phone } : {}) })) return null;
   setJobMeta(id, { status: "quote" });
   linkSiteToClient(id, client.id);

@@ -202,7 +202,11 @@ function splitWork(journal: readonly JournalEntry[], opts: ReportOptions, key: s
     const set = setMinutesOn(opts, key);
     return set > 0 ? { label: opts.siteId ? "Godziny na budowie" : "Godziny na budowach", minutes: set } : null;
   }
-  if (work.minutes <= 0) return work;
+  if (work.minutes <= 0) {
+    // Dzień wolny w Grafiku, ale godziny wpisane ręcznie przy budowie (B10 audytu 2026-12-23) — liczą się godziny.
+    const set = opts.siteId === "" ? 0 : setMinutesOn(opts, key);
+    return set > 0 ? { label: opts.siteId ? "Godziny na budowie" : "Godziny na budowach", minutes: set } : work;
+  }
   const day = dayHours(journal, hoursCards(opts), work.minutes, key, dayKeyOf);
   if (opts.siteId === null) {
     return day.sites.length > 1 ? { ...work, bySite: day.sites.map((s) => ({ site: s.site, minutes: s.minutes })) } : work;

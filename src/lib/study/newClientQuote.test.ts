@@ -3,7 +3,7 @@ import { newQuoteForClient, quoteSiteName } from "./newClientQuote";
 import { addClient, archiveClient, getClientLinks } from "@/lib/clients/store";
 import { getJobs } from "./jobsStore";
 import { resetStudyForTests } from "./data";
-import { getStudy, siteDirectoryOf } from "./store";
+import { getStudy, saveSiteCard, siteDirectoryOf } from "./store";
 import type { SiteInfo } from "./sites";
 import { yjsStore } from "@/lib/yjsStore";
 
@@ -30,6 +30,16 @@ describe("quoteSiteName", () => {
 });
 
 describe("newQuoteForClient (4.6)", () => {
+  it("działa po zmianie nazwy poprzedniej wyceny i nie rusza jej karty (audyt P12)", () => {
+    const klient = addClient({ name: "Jan Kowalski", address1: "ul. Lipowa 5" })!;
+    const first = newQuoteForClient(klient, dir())!;
+    saveSiteCard(first.id, { name: "Łazienka Lipowa", address: "ul. Lipowa 5", investor: "Jan Kowalski" });
+    const second = newQuoteForClient(klient, dir())!;
+    expect(second.name).toBe("Jan Kowalski — wycena");
+    expect(second.id).not.toBe(first.id);
+    expect(dir().find((x) => x.id === first.id)!.name).toBe("Łazienka Lipowa");
+  });
+
   it("zakłada kartę budowy z danymi klienta, zlecenie w stanie „Wycena” i powiązanie z kartoteką", () => {
     const klient = addClient({ name: "Jan Kowalski", phone: "600 100 200", address1: "ul. Lipowa 5", address2: "30-001 Kraków" })!;
     const made = newQuoteForClient(klient, dir())!;

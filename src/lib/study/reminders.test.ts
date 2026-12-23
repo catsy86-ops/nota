@@ -124,6 +124,14 @@ describe("próba przed zakryciem z etapów karty (U1)", () => {
     expect(studyReminders([], NOW, { k1: card("k1", [installed, cover], { archived: NOW }) })).toEqual([]);
   });
 
+  it("B11: nieszczelna albo trwająca próba nie zamyka przypomnienia", () => {
+    const t = { medium: "air" as const, bar: 6, minutes: 30, drop: 0, ok: true };
+    const kinds = (test: object) => studyReminders([entry({ siteId: "k1", site: "Lipowa 5", topic: "proba-wody", test: { ...t, ...test } })], NOW).map((r) => r.kind);
+    expect(kinds({ ok: false })).toEqual(["no-test"]);
+    expect(kinds({ startedAt: NOW })).toEqual(["no-test"]);
+    expect(kinds({})).toEqual([]);
+  });
+
   it("budowa z wpisem o montażu bez próby dostaje tylko przypomnienie „no-test”, bez duplikatu", () => {
     const r = studyReminders([entry({ siteId: "k1", site: "Lipowa 5", topic: "proba-wody" })], NOW, { k1: card("k1", [installed, cover]) });
     expect(r).toEqual([{ kind: "no-test", siteId: "k1", site: "Lipowa 5" }]);

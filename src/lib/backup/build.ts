@@ -53,6 +53,8 @@ export interface BackupAttachmentReport {
   plansExcluded?: number;
   /** P2.4: obrazy podpisów klientów pominięte z wyboru (Ustawienia → Kopia, `backupSignatures`) — bez ostrzeżenia przed zapisem. */
   signaturesExcluded?: number;
+  /** Podpisy klientów, które nie weszły (budżet albo brak bajtów) — osobno od zdjęć (D7 audytu 2026-12-23). */
+  signaturesSkipped?: number;
   /** Zdjęcia dowodów długów, które nie weszły (budżet albo brak bajtów). */
   proofs?: number;
   /** Zdjęcia dowodów pominięte, bo kwoty długów są ukryte (L4.3) — bez ostrzeżenia przed zapisem. */
@@ -67,14 +69,15 @@ export function describeSkippedAttachments(r?: BackupAttachmentReport): string |
   const n = r.tooLarge.length + r.missing.length;
   const photos = r.journalPhotos;
   const docs = r.siteDocs;
-  if (!n && !photos && !docs && !r.recordings && !r.plans && !r.proofs && !r.vaultFiles) return null;
+  if (!n && !photos && !docs && !r.recordings && !r.plans && !r.proofs && !r.vaultFiles && !r.signaturesSkipped) return null;
   const photosPart = photos ? `Pominięte zdjęcia dziennika z budowy: ${photos} — zostaną tylko na tym urządzeniu.` : null;
   const docsPart = docs ? `Pominięte pliki budów (plany, PDF): ${docs} — zostaną tylko na tym urządzeniu.` : null;
   const recPart = r.recordings ? `Pominięte nagrania głosowe: ${r.recordings} — zostaną tylko na tym urządzeniu.` : null;
+  const sigPart = r.signaturesSkipped ? `Pominięte podpisy klientów: ${r.signaturesSkipped} — zostaną tylko na tym urządzeniu.` : null;
   const plansPart = r.plans ? `Pominięte obrazy analiz planów: ${r.plans} — zostaną tylko na tym urządzeniu.` : null;
   const proofsPart = r.proofs ? `Pominięte zdjęcia dowodów długów: ${r.proofs} — zostaną tylko na tym urządzeniu.` : null;
   const vaultPart = r.vaultFiles ? `Pominięte zaszyfrowane pliki notatek prywatnych: ${r.vaultFiles} — zostaną tylko na tym urządzeniu.` : null;
-  const extra = [photosPart, docsPart, recPart, plansPart, proofsPart, vaultPart].filter(Boolean).join(" ") || null;
+  const extra = [photosPart, sigPart, docsPart, recPart, plansPart, proofsPart, vaultPart].filter(Boolean).join(" ") || null;
   if (!n) return extra;
   const parts: string[] = [];
   if (r.tooLarge.length) parts.push(`${r.tooLarge.length} za duże na backup (limit ${formatFileSize(BACKUP_ATTACHMENTS_BUDGET_BYTES)} na wszystkie pliki)`);
@@ -99,24 +102,25 @@ async function collectAttachmentBlobs(budget: number, planImages: boolean, signa
   // Zdjęcia dziennika z budowy: te same bajty co w `imageStore`, razem z załącznikami w budżecie.
   const docs = siteDocRefsIn(yjsStore.doc);
   const recordings = recordingRefsIn(yjsStore.doc);
-  // Każdy pominięty bajt liczony w swojej kategorii: plik budowy, nagranie albo zdjęcie dziennika.
+  const { journalImageOrderIn, signatureRefsIn } = await import("@/lib/study/journalRefs");
+  const sigs = signatureRefsIn(yjsStore.doc);
+  // Każdy pominięty bajt liczony w swojej kategorii: podpis, plik budowy, nagranie albo zdjęcie dziennika.
   const skip = (hash: string) => {
-    if (docs.has(hash)) report.siteDocs++;
+    if (sigs.has(hash)) report.signaturesSkipped = (report.signaturesSkipped ?? 0) + 1;
+    else if (docs.has(hash)) report.siteDocs++;
     else if (recordings.has(hash)) report.recordings++;
     else report.journalPhotos++;
   };
   const { journalImageRefs } = await import("@/lib/study/images");
-  // P0.2: przy braku miejsca wypadają najpierw zdjęcia z budów w archiwum i najstarsze, nie z bieżącej budowy.
-  const { journalImageOrderIn } = await import("@/lib/study/journalRefs");
   const journalRefs = journalImageRefs();
   // P2.4: plik kopii nie jest szyfrowany — podpisy klientów (dane osobowe) można z niego wyłączyć; klucz na karcie zostaje.
   if (!signatures) {
-    const { signatureRefsIn } = await import("@/lib/study/journalRefs");
-    const sigs = signatureRefsIn(yjsStore.doc);
     for (const h of sigs) journalRefs.delete(h);
     if (sigs.size) report.signaturesExcluded = sigs.size;
   }
-  const ordered = journalImageOrderIn(yjsStore.doc).filter((h) => journalRefs.has(h));
+  // Najpierw podpisy (małe i nie do odtworzenia), potem dokumenty i nagrania, na końcu zdjęcia. P0.2: przy braku miejsca
+  // wypadają najpierw zdjęcia z budów w archiwum i najstarsze, nie z bieżącej budowy.
+  const ordered = [...sigs, ...docs, ...recordings, ...journalImageOrderIn(yjsStore.doc)].filter((h) => journalRefs.has(h));
   for (const hash of new Set([...ordered, ...journalRefs])) {
     if (blobs[hash]) continue;
     const dataUrl = await imageStore.getDataUrl(hash);
@@ -270,7 +274,7 @@ export async function buildFullBackupWithReport(opts: { attachmentBudget?: numbe
     plans: JSON.stringify(plansDump()),
     ...(Object.keys(blobs).length ? { attachmentBlobs: blobs } : {}),
     // Same liczby (bez treści) — okno przywracania mówi, czego w pliku nie ma; zera = nic nie pominięto.
-    skipped: { tooLarge: report.tooLarge.length, missing: report.missing.length, journalPhotos: report.journalPhotos, siteDocs: report.siteDocs, recordings: report.recordings, plans: report.plans + (report.plansExcluded ?? 0), ...(report.vaultFiles ? { vaultFiles: report.vaultFiles } : {}) },
+    skipped: { tooLarge: report.tooLarge.length, missing: report.missing.length, journalPhotos: report.journalPhotos, siteDocs: report.siteDocs, recordings: report.recordings, plans: report.plans + (report.plansExcluded ?? 0), ...(report.vaultFiles ? { vaultFiles: report.vaultFiles } : {}), ...(report.signaturesSkipped ? { signatures: report.signaturesSkipped } : {}) },
   };
   // Z-18.2: spis sekcji w samej kopii — starsza wersja aplikacji wymieni te, których nie zna (bez zmiany koperty 3).
   backup.sections = Object.keys(backup).filter((k) => k !== "sections");

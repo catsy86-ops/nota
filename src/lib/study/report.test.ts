@@ -243,6 +243,13 @@ describe("raport: godziny w dniach bez wpisu (Etap 0.1)", () => {
     expect(r.workMinutes).toBe(300 + 240);
   });
 
+  it("B10: godziny wpisane ręcznie liczą się także w dniu wolnym w Grafiku", () => {
+    const siteCard = { name: "Lipowa 5", address: "", investor: "", hours: [{ id: "2026-10-15", minutes: 180 }] };
+    const r = buildJournalReport([], { siteId: lipowa, siteCard, from: "2026-10-15", to: "2026-10-15", shifts, today: "2026-10-24" });
+    expect(r.days[0].work).toEqual({ label: "Godziny na budowie", minutes: 180 });
+    expect(r.workMinutes).toBe(180);
+  });
+
   it("jedna budowa bez wpisanych godzin: dzień z samą zmianą w Grafiku nie trafia do raportu", () => {
     const r = buildJournalReport(journal, { siteId: lipowa, from: "2026-10-16", to: "2026-10-16", shifts, today: "2026-10-24" });
     expect(r.days).toEqual([]);

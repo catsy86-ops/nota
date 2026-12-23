@@ -10,17 +10,33 @@ import { isQuota } from "@/lib/study/failToast";
 
 
 /**
+ * Zdjęcie z kolejki, którego telefon nie zmniejszył (B4). `kept` — plik leży w kolejce zdjęć i można go stamtąd pobrać.
+ */
+export function photoUnreadable(kept: boolean) {
+  toast.error("Telefon nie odczytał zdjęcia", {
+    description: kept
+      ? "Zdjęcie nie przepadło: jest w „Kolejka zdjęć” na Budowie. Tam ponowisz zapis albo je pobierzesz."
+      : "Zrób je jeszcze raz albo dodaj z galerii w formacie JPEG.",
+    duration: 10_000,
+  });
+}
+
+/**
  * Błąd zapisu zdjęcia — wspólny komunikat dla kolejki, podpisu i rysunku. Opis według przyczyny (P0.3): brak miejsca
  * mówi, co zwolnić; inny błąd (zamknięta baza, przerwany zapis) nie straszy brakiem miejsca. `retry` dodaje „Ponów”.
+ * `atRisk` (B5): zdjęcia nie ma nawet w bazie kolejki — komunikat zostaje na ekranie i mówi, żeby nie zamykać aplikacji.
  */
-export function photoSaveFailed(err?: unknown, retry?: { label?: string; run: () => void; queued?: boolean }) {
-  const description = isQuota(err)
+export function photoSaveFailed(err?: unknown, retry?: { label?: string; run: () => void; queued?: boolean; atRisk?: boolean }) {
+  const description = retry?.atRisk
+    ? `Zdjęcie jest tylko w pamięci aplikacji — nie zamykaj jej. ${isQuota(err) ? "Zwolnij miejsce i stuknij" : "Stuknij"} „Ponów”.`
+    : isQuota(err)
     ? "Brakuje miejsca w pamięci przeglądarki. Usuń stare zdjęcia albo zrób kopię zapasową i spróbuj ponownie."
     : retry?.queued
       ? "Zdjęcie czeka w kolejce na telefonie — nie przepadło. Ponów teraz albo wróć do Pracy później."
       : "Zapis został przerwany. Spróbuj ponownie.";
   toast.error("Nie udało się zapisać zdjęcia", {
     description,
+    ...(retry?.atRisk ? { duration: Infinity } : {}),
     ...(retry ? { action: { label: retry.label ?? "Ponów", onClick: retry.run } } : {}),
   });
 }

@@ -45,8 +45,8 @@ import type { QuizScope } from "./QuizPanel";
 import { useLatch } from "@/hooks/useLatch";
 import { StudyJournal } from "./StudyJournal";
 import { PressureRunWatcher } from "./PressureRunWatcher";
-import { photoEntryToast, photoSaveFailed } from "./useJournalPhotoEdits";
-import { resumePhotoQueue, setPhotoQueueReporter } from "@/lib/study/photoQueue";
+import { photoEntryToast, photoSaveFailed, photoUnreadable } from "./useJournalPhotoEdits";
+import { enqueuePhoto, resumePhotoQueue, setPhotoQueueReporter } from "@/lib/study/photoQueue";
 import { toast } from "sonner";
 
 /**
@@ -224,8 +224,13 @@ function StudyScreen() {
   // R4.2: wyniki kolejki zdjęć jako komunikaty; zdjęcia zostawione przez zamkniętą aplikację dokańczają się tutaj.
   useEffect(() => {
     setPhotoQueueReporter(
-      (outcome, item, err) => {
-        if (outcome === "error") photoSaveFailed(err, { queued: true, run: () => { void resumePhotoQueue({ now: true }); } });
+      (outcome, item, err, kept) => {
+        if (outcome === "error") {
+          // Bez pliku w bazie kolejki (brak miejsca, tryb prywatny) „Ponów” wysyła zdjęcie z pamięci jeszcze raz.
+          photoSaveFailed(err, kept
+            ? { queued: true, run: () => { void resumePhotoQueue({ now: true }); } }
+            : { atRisk: true, run: () => { void enqueuePhoto(item.file, item.site, item); } });
+        } else if (outcome === "too-big") photoUnreadable(kept);
         else if (item.fault) photoEntryToast(outcome, `Dodano usterkę: ${item.site}`, { label: "Opisz", onClick: () => openFaultsRef.current(item.site) });
         else photoEntryToast(outcome, item.ok ?? `Dodano zdjęcie do budowy „${item.site}”`);
       },

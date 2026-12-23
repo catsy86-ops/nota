@@ -57,19 +57,24 @@ export function applySpokenEntry(spoken: string, deps: SpokenEntryDeps): void {
     }
   }
   // „brakuje …” — braki idą od razu do karty budowy (wskazanej w wypowiedzi albo bieżącej), nie do wpisu.
-  // Bez budowy braki się nie zapiszą, ale treść wpisu ma się dopisać — błąd pokazujemy dopiero po niej.
-  let shortageError = false;
-  if (parsed.shortages.length > 0 && !card) shortageError = true;
+  const items = (list: readonly { text: string; qty: string }[]) => list.map((x) => (x.qty ? `${x.text} ${x.qty}` : x.text)).join(", ");
+  // Braki, których nie da się zapisać na liście (bez budowy albo lista pełna), zostają w treści wpisu — podyktowane
+  // słowa nie mogą przepaść (B6 audytu 2026-12-23).
+  let unsaved: readonly { text: string; qty: string }[] = [];
+  if (parsed.shortages.length > 0 && !card) unsaved = parsed.shortages;
   else if (parsed.shortages.length > 0 && card) {
     const now = Date.now();
     const base = card.shortages ?? [];
     // Pełna lista (SHORTAGES_MAX) odrzuca nowe pozycje — helper liczy je, żeby komunikat mówił prawdę.
-    const { list: result, rejected } = addShortagesFromDictation(base, parsed.shortages, now);
+    const { list: result, rejected, left } = addShortagesFromDictation(base, parsed.shortages, now);
     setSiteShortages(card.id, result, base);
-    if (rejected > 0) toast.error(`Nie dodano ${rejected} ${rejected === 1 ? "braku" : "braków"}: lista braków budowy jest pełna (${SHORTAGES_MAX})`, { id: "entry-dictation-full" });
-    done.push(`braki (${card.name}): ${parsed.shortages.map((x) => (x.qty ? `${x.text} ${x.qty}` : x.text)).join(", ")}`);
+    if (rejected > 0) toast.error(`Nie dodano ${rejected} ${rejected === 1 ? "braku" : "braków"}: lista braków budowy jest pełna (${SHORTAGES_MAX})`, { description: "Zostały w treści wpisu.", id: "entry-dictation-full" });
+    unsaved = left;
+    const saved = parsed.shortages.filter((x) => !left.includes(x));
+    if (saved.length > 0) done.push(`braki (${card.name}): ${items(saved)}`);
   }
   append(parsed.text);
-  if (shortageError) toast.error("Braki zapisują się w karcie budowy", { description: "Najpierw wybierz budowę wpisu albo powiedz jej nazwę na początku.", id: "entry-dictation" });
-  else toast.success(`Z wypowiedzi: ${done.join(" · ")}`, { id: "entry-dictation" });
+  if (unsaved.length > 0) append(`Braki: ${items(unsaved)}`);
+  if (parsed.shortages.length > 0 && !card) toast.error("Braki są tylko w treści wpisu", { description: "Na listę braków trafią, gdy najpierw wybierzesz budowę albo powiesz jej nazwę na początku.", id: "entry-dictation" });
+  else if (done.length > 0) toast.success(`Z wypowiedzi: ${done.join(" · ")}`, { id: "entry-dictation" });
 }

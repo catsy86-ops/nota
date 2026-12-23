@@ -116,6 +116,12 @@ const WORK_AMOUNT_MAX = 1_000_000;
  * Starsza wersja aplikacji (limit 4) pokaże 4, a przy edycji wpisu piąte zgubi.
  */
 export const JOURNAL_MAX_IMAGES = 5;
+/**
+ * Ile zdjęć i nagrań wpis czyta i trzyma: więcej niż wolno dodać, bo po scaleniu dwóch urządzeń bywa ich ponad limit,
+ * a obcięte przy odczycie zniknęłyby z dokumentu przy następnym zapisie (D4 audytu 2026-12-23).
+ */
+export const JOURNAL_KEEP_IMAGES = 20;
+const JOURNAL_KEEP_RECORDINGS = 12;
 /** Nagrania w jednym wpisie (U8: osobny załącznik, nie zdjęcie). */
 export const JOURNAL_MAX_RECORDINGS = 3;
 export const JOURNAL_MAX_TEXT = 2000;
@@ -124,6 +130,7 @@ export const JOURNAL_SOLUTION_MAX = 500;
 /** Usterka (P2.3): najdłuższa nazwa odpowiedzialnego i liczba zdjęć po naprawie. */
 export const FAULT_OWNER_MAX = 60;
 export const FAULT_AFTER_MAX = 20;
+export const FAULT_AFTER_KEEP = 40;
 /** Stany usterki między zgłoszeniem a naprawą (PR2). */
 export type FaultStage = "fixing" | "check";
 export const isFaultStage = (v: unknown): v is FaultStage => v === "fixing" || v === "check";
@@ -139,7 +146,7 @@ export const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 export function cleanEntryParts(e: { text?: unknown; checked?: unknown; images?: unknown; captions?: unknown; drawnFrom?: unknown; dimensions?: unknown; level?: unknown; barcode?: unknown; summary?: unknown; recordings?: unknown; test?: unknown; fittings?: unknown; pipes?: unknown; stage?: unknown; geo?: unknown }) {
   const text = typeof e.text === "string" ? e.text.slice(0, JOURNAL_MAX_TEXT) : "";
   const checked = Array.isArray(e.checked) ? e.checked.filter((id): id is string => typeof id === "string" && id.length <= 64).slice(0, 60) : [];
-  const images = Array.isArray(e.images) ? e.images.filter((r): r is string => typeof r === "string" && isImageRef(r)).slice(0, JOURNAL_MAX_IMAGES) : [];
+  const images = Array.isArray(e.images) ? e.images.filter((r): r is string => typeof r === "string" && isImageRef(r)).slice(0, JOURNAL_KEEP_IMAGES) : [];
   const captions = cleanCaptions(e.captions, images);
   const drawnFrom = cleanDrawnFrom(e.drawnFrom, images);
   const dimensions = cleanDimensions(e.dimensions, images);
@@ -173,7 +180,7 @@ export function cleanRecordings(raw: unknown): Attachment[] {
     if (typeof a.size !== "number" || !Number.isFinite(a.size) || a.size <= 0) continue;
     if (typeof a.type !== "string" || !a.type.startsWith("audio/")) continue;
     out.push({ hash: a.hash, name: a.name.slice(0, 120), size: a.size, type: a.type });
-    if (out.length >= JOURNAL_MAX_RECORDINGS) break;
+    if (out.length >= JOURNAL_KEEP_RECORDINGS) break;
   }
   return out;
 }
@@ -207,7 +214,7 @@ export function cleanEntry(raw: unknown): JournalEntry | null {
     ...(e.kind === "problem" && typeof e.solution === "string" && e.solution.trim() ? { solution: e.solution.trim().slice(0, JOURNAL_SOLUTION_MAX) } : {}),
     ...(e.kind === "problem" && typeof e.owner === "string" && e.owner.trim() ? { owner: e.owner.trim().slice(0, FAULT_OWNER_MAX) } : {}),
     ...(e.kind === "problem" && typeof e.due === "string" && DAY_RE.test(e.due) ? { due: e.due } : {}),
-    ...(e.kind === "problem" && Array.isArray(e.after) && e.after.length ? { after: e.after.filter((r): r is string => typeof r === "string" && isImageRef(r)).slice(0, FAULT_AFTER_MAX) } : {}),
+    ...(e.kind === "problem" && Array.isArray(e.after) && e.after.length ? { after: e.after.filter((r): r is string => typeof r === "string" && isImageRef(r)).slice(0, FAULT_AFTER_KEEP) } : {}),
     ...(e.kind === "problem" && isFaultStage(e.faultStage) ? { faultStage: e.faultStage, ...(timeInRange(e.faultStageAt) ? { faultStageAt: e.faultStageAt } : {}) } : {}),
     ...(test ? { test } : {}),
     ...(fittings.length ? { fittings } : {}),
@@ -270,7 +277,7 @@ const timeInRange = (v: unknown): v is number => typeof v === "number" && Number
 const cleanEntryStage = (v: unknown): string | undefined => (typeof v === "string" && v && v.length <= 40 ? v : undefined);
 
 /** Pola wpisu, które są uporządkowanymi listami `Y.Array` (wersja 2 kopii). */
-export const ORDERED_ENTRY_LISTS = new Set<string>(["images", "fittings", "recordings", "pipes"]);
+export const ORDERED_ENTRY_LISTS = new Set<string>(["images", "fittings", "recordings", "pipes", "after"]);
 /**
  * Pola wpisu będące słownikami „klucz zdjęcia → wartość” (podpisy, oryginały rysunków, wymiary). Zapisane jako `Y.Map`
  * z osobnym wpisem na klucz: dwa telefony opisujące różne zdjęcia tego samego wpisu nie nadpisują się (W11).

@@ -180,9 +180,10 @@ describe("addShortagesFromDictation", () => {
   const item = (i: number) => ({ id: `d${i}`, text: `Brak ${i}`, qty: "", status: "missing" as const, at: i });
   it("przy pełnej liście liczy tylko nowe pozycje, nie duplikaty", () => {
     const full = Array.from({ length: 40 }, (_, i) => item(i + 1));
-    const { list, rejected } = addShortagesFromDictation(full, [{ text: "Brak 1", qty: "" }, { text: "Nowy", qty: "" }], 99, () => "n1");
+    const { list, rejected, left } = addShortagesFromDictation(full, [{ text: "Brak 1", qty: "" }, { text: "Nowy", qty: "" }], 99, () => "n1");
     expect(list).toHaveLength(40);
     expect(rejected).toBe(1);
+    expect(left).toEqual([{ text: "Nowy", qty: "" }]);
   });
   it("przy wolnym miejscu nic nie odrzuca", () => {
     const { list, rejected } = addShortagesFromDictation([], [{ text: "Rura", qty: "2" }], 5, () => "r1");

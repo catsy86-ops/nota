@@ -184,6 +184,15 @@ export function freeSiteName(base: string, suffix: (attempt: number) => string, 
 }
 
 /**
+ * Id nowej budowy: zwykle `siteKey(nazwa)` (ta sama nazwa na dwóch urządzeniach daje jedną kartę). Gdy to id trzyma karta,
+ * której nazwę potem zmieniono, nowa budowa dostaje losowe — inaczej jej zapis nadpisałby cudzą kartę.
+ */
+export function freeSiteId(dir: readonly Pick<SiteInfo, "id">[], name: string): string {
+  const key = siteKey(name);
+  return dir.some((s) => s.id === key) ? `s-${crypto.randomUUID().slice(0, 13)}` : key;
+}
+
+/**
  * Nazwa z arkusza → budowa wpisu. Nowa nazwa zakłada kartę (`card`); id ze starej nazwy,
  * chyba że zajęła je karta, której nazwę potem zmieniono.
  */
@@ -196,7 +205,6 @@ export function resolveSite(
   if (!clean) return { siteId: undefined, site: "" };
   const found = findSiteByName(dir, clean);
   if (found) return { siteId: found.id, site: found.name };
-  const key = siteKey(clean);
-  const id = dir.some((s) => s.id === key) ? `s-${crypto.randomUUID().slice(0, 13)}` : key;
+  const id = freeSiteId(dir, clean);
   return { siteId: id, site: clean, card: { id, name: clean, address: "", investor: "", created: now } };
 }

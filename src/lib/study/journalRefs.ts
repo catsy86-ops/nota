@@ -34,11 +34,7 @@ export function siteDocRefsIn(doc: { getMap(name: string): MapLike }): Set<strin
 export function journalRefsIn(doc: { getMap(name: string): MapLike }, syncable = false): Set<string> {
   const refs = new Set<string>();
   doc.getMap("studyJournal").forEach((e) => {
-    const entry = journalFields(e) as { images?: unknown; after?: unknown; drawnFrom?: unknown; recordings?: unknown; workSignature?: unknown; testSignature?: unknown } | null;
-    // P3.1: podpis pod protokołem próby — jak podpis robót dodatkowych.
-    if (typeof entry?.testSignature === "string" && isImageRef(entry.testSignature)) refs.add(entry.testSignature);
-    // P2.1: podpis klienta pod robotami dodatkowymi — mały PNG, jedzie zawsze.
-    if (typeof entry?.workSignature === "string" && isImageRef(entry.workSignature)) refs.add(entry.workSignature);
+    const entry = journalFields(e) as { images?: unknown; after?: unknown; drawnFrom?: unknown; recordings?: unknown } | null;
     // Zdjęcia wpisu, zdjęcia usterki po naprawie (P2.3) i oryginały narysowanych zdjęć (H0.1).
     const drawn = entry?.drawnFrom && typeof entry.drawnFrom === "object" ? Object.values(entry.drawnFrom) : [];
     for (const list of [entry?.images, entry?.after, drawn]) {
@@ -64,18 +60,26 @@ export function journalRefsIn(doc: { getMap(name: string): MapLike }, syncable =
     if (syncable && !image && !(typeof d?.size === "number" && d.size <= DOC_SYNC_MAX_BYTES)) return;
     refs.add(id);
   });
-  // P2.4: podpis klienta na karcie budowy (`signature.ts`) — mały PNG, jedzie zawsze.
+  // Podpisy klientów (karta budowy P2.4, roboty dodatkowe P2.1, protokół próby P3.1) — małe PNG, jadą zawsze.
   for (const id of signatureRefsIn(doc)) refs.add(id);
   return refs;
 }
 
-/** Klucze podpisów klientów z kart budów (`SiteCard.signature.image`); karta bywa mapą pól albo starszym obiektem. */
+/**
+ * Klucze wszystkich podpisów klientów: z kart budów (`SiteCard.signature.image`; karta bywa mapą pól albo starszym
+ * obiektem) i z wpisów — roboty dodatkowe (`workSignature`) i protokół próby (`testSignature`). Wyłączenie podpisów
+ * z kopii ma objąć każdy z nich (D6 audytu 2026-12-23).
+ */
 export function signatureRefsIn(doc: { getMap(name: string): MapLike }): Set<string> {
   const refs = new Set<string>();
   doc.getMap("studySites").forEach((card) => {
     const c = card as { get?: (k: string) => unknown; signature?: unknown } | null;
     const sig = (typeof c?.get === "function" ? c.get("signature") : c?.signature) as { image?: unknown } | null | undefined;
     if (typeof sig?.image === "string" && isImageRef(sig.image)) refs.add(sig.image);
+  });
+  doc.getMap("studyJournal").forEach((e) => {
+    const entry = journalFields(e) as { workSignature?: unknown; testSignature?: unknown } | null;
+    for (const r of [entry?.workSignature, entry?.testSignature]) if (typeof r === "string" && isImageRef(r)) refs.add(r);
   });
   return refs;
 }

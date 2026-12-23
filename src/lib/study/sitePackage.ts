@@ -10,7 +10,8 @@ import { safeLine } from "@/lib/safeText";
  * H5.2 Paczka budowy `.budowa` — wymiana jednej budowy z pomocnikiem bez serwera (WhatsApp, plik).
  * Czyste funkcje: budowa paczki, odczyt (dane niezaufane — wszystko przez `clean*`) i plan scalenia.
  * Zapis do danych i zdjęcia: `sitePackageIo.ts`. Przegląd `security-reviewer` 2026-11-02 przed kodem.
- * W pliku nie ma pieniędzy (stawki, rozliczenia, fuchy), kontaktów i telefonów (H-7), podpisu klienta,
+ * W pliku nie ma pieniędzy (stawki, także punktów, rozliczenia, fuchy, kwoty i akceptacje robót dodatkowych), kontaktów
+ * i telefonów (H-7), podpisów i nazwisk podpisujących,
  * lokalizacji wpisów, nagrań, oryginałów narysowanych zdjęć, danych Nauki (temat, odhaczenia) ani
  * odpowiedzialnego za usterkę. Kod dostępu (brama, klucze) tylko na wyraźny wybór.
  */
@@ -49,11 +50,26 @@ export interface SitePackage {
   entriesSkipped?: number;
 }
 
-/** Wpis w paczce: bez lokalizacji, nagrań, oryginałów rysunków, danych Nauki i odpowiedzialnego. */
+/**
+ * Pola wpisu, które jadą w paczce. Lista dozwolonych, nie zakazanych: nowe pole (kwota, podpis, osoba) nie wyjdzie z
+ * urządzenia, dopóki ktoś go tu świadomie nie dopisze. Ta sama lista działa przy odczycie obcego pliku.
+ */
+const PACKAGE_ENTRY_KEYS = [
+  "id", "at", "added", "kind", "text", "site", "images", "captions", "dimensions", "level", "barcode", "summary",
+  "resolved", "solution", "due", "after", "faultStage", "faultStageAt", "test", "testSystem", "testPhoto",
+  "fittings", "pipes", "supply", "stage", "point", "by", "extraWork", "wTemp", "wRain",
+] as const satisfies readonly (keyof JournalEntry)[];
+
+/** Wpis w paczce: bez lokalizacji, nagrań, oryginałów rysunków, danych Nauki, osób, podpisów, kwot i akceptacji klienta. */
 function packageEntry(e: JournalEntry): JournalEntry {
-  // P2.1: podpis klienta pod robotami dodatkowymi to dane osobowe — jak podpis protokołu, nie jedzie w paczce.
-  const { geo: _g, recordings: _r, drawnFrom: _d, owner: _o, siteId: _s, workSignature: _w, ...rest } = e;
-  return { ...rest, topic: null, checked: [] };
+  const rest = Object.fromEntries(PACKAGE_ENTRY_KEYS.filter((k) => e[k] !== undefined).map((k) => [k, e[k]])) as unknown as JournalEntry;
+  // Decyzja zostaje decyzją, ale bez nazwiska.
+  return { ...rest, topic: null, checked: [], ...(e.decidedBy ? { decidedBy: "Inwestor" } : {}) };
+}
+
+/** Punkt w paczce: bez zamrożonej stawki. */
+function packagePoint({ rate: _r, ...p }: WaterPoint): WaterPoint {
+  return p;
 }
 
 export function buildSitePackage(
@@ -71,7 +87,7 @@ export function buildSitePackage(
     shortages: card.shortages ?? [],
     plan: card.plan ?? [],
     rooms: [...data.rooms],
-    points: [...data.points],
+    points: data.points.map(packagePoint),
     entries: data.entries.map(packageEntry),
   };
 }
@@ -125,7 +141,8 @@ export function parseSitePackage(raw: string, now: number): ParseResult {
   const rooms = (Array.isArray(d.rooms) ? d.rooms.slice(0, ROOMS_MAX) : []).map(cleanRoom).filter((r): r is Room => !!r);
   const points = (Array.isArray(d.points) ? d.points.slice(0, POINTS_MAX) : [])
     .map(cleanPoint)
-    .filter((p): p is WaterPoint => !!p && POINT_STEPS.every((st) => p.steps[st] === undefined || timeOk(p.steps[st], now)));
+    .filter((p): p is WaterPoint => !!p && POINT_STEPS.every((st) => p.steps[st] === undefined || timeOk(p.steps[st], now)))
+    .map(packagePoint);
 
   const refs = packageImageRefs(entries);
   const images: Record<string, string> = {};
@@ -219,7 +236,7 @@ export function planImport(
   for (const p of pkg.points) {
     if (!roomIds.has(p.room)) { pointsDropped++; continue; }
     const l = localPoints.get(p.id);
-    if (l) { if (pointStamp(p) > pointStamp(l)) points.push({ ...p, room: l.room, by }); continue; }
+    if (l) { if (pointStamp(p) > pointStamp(l)) points.push({ ...p, room: l.room, by, ...(l.rate !== undefined ? { rate: l.rate } : {}) }); continue; }
     if (pointSlots <= 0) { pointsDropped++; continue; }
     pointSlots--;
     points.push({ ...p, by });

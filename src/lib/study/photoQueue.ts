@@ -26,12 +26,17 @@ export interface QueuedPhoto {
   fault?: boolean;
   /** Moment wybrania zdjęcia; kolejność przetwarzania po ponownym uruchomieniu. */
   at: number;
+  /** Telefon nie zdołał zmniejszyć zdjęcia (za mało pamięci, nieznany format): plik zostaje, ponawia tylko „Ponów”. */
+  unreadable?: true;
 }
 
 /** Wynik jednego zdjęcia z kolejki; `error` = wyjątek zapisu (brak miejsca, baza zamknięta). */
 export type QueueOutcome = PhotoEntryResult | "error";
-/** `err` tylko przy `error` — przyczyna do komunikatu (brak miejsca czy inny błąd). */
-type Report = (outcome: QueueOutcome, item: QueuedPhoto, err?: unknown) => void;
+/**
+ * `err` tylko przy `error` — przyczyna do komunikatu (brak miejsca czy inny błąd). `kept`: niezapisane zdjęcie nadal
+ * leży w bazie kolejki; `false` = jest tylko w pamięci tej karty i przepadnie po jej zamknięciu (B5).
+ */
+type Report = (outcome: QueueOutcome, item: QueuedPhoto, err: unknown, kept: boolean) => void;
 type CountListener = (pending: number) => void;
 
 const LOCK = "notki-photo-queue";
@@ -81,6 +86,7 @@ function run(key: string, item: QueuedPhoto, persisted: boolean, resumed: boolea
   chain = chain.then(async () => {
     let ref: string | null = null;
     let failure: unknown;
+    let kept = false;
     const work = async (): Promise<QueueOutcome | null> => {
       working = key;
       // Druga karta mogła już to zdjęcie dokończyć (obie ponawiają kolejkę przy wejściu do Pracy).
@@ -95,15 +101,19 @@ function run(key: string, item: QueuedPhoto, persisted: boolean, resumed: boolea
         outcome = "error";
       }
       // Błąd zapisu zostawia plik w kolejce — następne wejście do Pracy spróbuje znowu (też w tej karcie: klucz
-      // wraca do puli ponowienia). Zdjęcie za duże odpada.
-      if (outcome === "error") taken.delete(key);
-      else if (persisted) await idbDel(key, store()).catch(() => {});
+      // wraca do puli ponowienia). Zdjęcie, którego telefon nie zmniejszył, też zostaje (B4 audytu 2026-12-23): to może być
+      // jedyny egzemplarz, a przyczyną bywa chwilowy brak pamięci. Znacznik wyłącza je z samoczynnych ponowień.
+      if (outcome === "error" || outcome === "too-big") {
+        taken.delete(key);
+        kept = persisted;
+        if (persisted && outcome === "too-big") await idbSet(key, { ...item, unreadable: true }, store()).catch(() => {});
+      } else if (persisted) await idbDel(key, store()).catch(() => {});
       return outcome;
     };
     const outcome = typeof navigator !== "undefined" && navigator.locks ? await navigator.locks.request(LOCK, work) : await work();
     working = null;
     bump(-1);
-    if (outcome) report(outcome, item, failure);
+    if (outcome) report(outcome, item, failure, kept);
     // Miniatura w tle, po komunikacie i osobnym łańcuchem — nie opóźnia zapisu następnego zdjęcia z serii, a pierwsze
     // wejście do Dziennika nie robi ich wszystkich naraz.
     if (ref) { const r = ref; thumbs = thumbs.then(() => imageStore.warmThumb(r)); }
@@ -114,8 +124,8 @@ function run(key: string, item: QueuedPhoto, persisted: boolean, resumed: boolea
  * Przyjmuje zdjęcie do kolejki i wraca od razu po zapisie pliku (bez zmniejszania). Gdy baza kolejki nie działa
  * (tryb prywatny, brak miejsca), zdjęcie i tak przechodzi przez kolejkę, tylko bez ochrony przed zamknięciem.
  */
-export async function enqueuePhoto(file: File, site: string, extra: { stage?: string; caption?: string; ok?: string; fault?: boolean } = {}): Promise<void> {
-  const item: QueuedPhoto = { file, site, at: Date.now() };
+export async function enqueuePhoto(file: Blob, site: string, extra: { stage?: string; caption?: string; ok?: string; fault?: boolean; at?: number } = {}): Promise<void> {
+  const item: QueuedPhoto = { file, site, at: extra.at ?? Date.now() };
   if (extra.stage) item.stage = extra.stage;
   if (extra.caption) item.caption = extra.caption;
   if (extra.ok) item.ok = extra.ok;
@@ -151,7 +161,7 @@ export async function resumePhotoQueue({ now = false }: { now?: boolean } = {}):
     return 0;
   }
   const todo = rows
-    .filter(([k, v]) => typeof k === "string" && !taken.has(k) && (now || !(Date.now() - ((v as QueuedPhoto)?.at ?? 0) < RESUME_MIN_AGE_MS)))
+    .filter(([k, v]) => typeof k === "string" && !taken.has(k) && (now || !(v as QueuedPhoto)?.unreadable) && (now || !(Date.now() - ((v as QueuedPhoto)?.at ?? 0) < RESUME_MIN_AGE_MS)))
     .sort(([, a], [, b]) => ((a as QueuedPhoto)?.at ?? 0) - ((b as QueuedPhoto)?.at ?? 0));
   let n = 0;
   for (const [k, v] of todo) {
@@ -165,7 +175,8 @@ export async function resumePhotoQueue({ now = false }: { now?: boolean } = {}):
 
 /**
  * Zdjęcie w kolejce do ekranu kolejki (B2.6 planu końcowego): `saving` — zapis trwa, `queued` — czeka w kolejce tej
- * karty, `stalled` — zapis się nie udał albo aplikację zamknięto (wraca przy „Ponów” i przy wejściu do Pracy).
+ * karty, `stalled` — zapis się nie udał albo aplikację zamknięto (wraca przy „Ponów” i przy wejściu do Pracy), `unreadable` — telefon nie
+ * zmniejszył zdjęcia (wraca tylko przy „Ponów”; plik można pobrać).
  */
 export interface QueuedPhotoRow {
   key: string;
@@ -173,7 +184,7 @@ export interface QueuedPhotoRow {
   at: number;
   size: number;
   file: Blob;
-  state: "saving" | "queued" | "stalled";
+  state: "saving" | "queued" | "stalled" | "unreadable";
 }
 
 /** Zdjęcia w bazie kolejki (także te, których zapis się nie udał i czekają na ponowienie), od najstarszego. */
@@ -182,7 +193,7 @@ export async function listQueuedPhotos(): Promise<QueuedPhotoRow[]> {
   try { rows = await idbEntries(store()); } catch { return []; }
   return rows
     .filter((r): r is [string, QueuedPhoto] => typeof r[0] === "string" && isQueued(r[1]))
-    .map(([key, v]) => ({ key, site: v.site, at: v.at, size: v.file.size, file: v.file, state: key === working ? "saving" as const : taken.has(key) ? "queued" as const : "stalled" as const }))
+    .map(([key, v]) => ({ key, site: v.site, at: v.at, size: v.file.size, file: v.file, state: key === working ? "saving" as const : taken.has(key) ? "queued" as const : v.unreadable ? "unreadable" as const : "stalled" as const }))
     .sort((a, b) => a.at - b.at);
 }
 
