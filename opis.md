@@ -6,7 +6,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 | Dział | Plik | Rozdziałów |
 | --- | --- | --- |
 | Notatki | [`docs/opis/notatki.md`](docs/opis/notatki.md) | 63 |
-| Dziś i Skrzynka | [`docs/opis/dzis.md`](docs/opis/dzis.md) | 17 |
+| Dziś i Skrzynka | [`docs/opis/dzis.md`](docs/opis/dzis.md) | 18 |
 | Terminy, przypomnienia i powiadomienia | [`docs/opis/terminy.md`](docs/opis/terminy.md) | 21 |
 | Kalendarz i Grafik | [`docs/opis/kalendarz-grafik.md`](docs/opis/kalendarz-grafik.md) | 14 |
 | Praca | [`docs/opis/praca.md`](docs/opis/praca.md) | 152 |
@@ -102,6 +102,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Dziś — „Należności” (R3.1, R3.4, decyzja PR-2, 2026-11-23)
 - Dziś i Terminy na telefonie 390 px — wiersze terminów i dymek przypomnień (2026-12-07)
 - Dziś — „Wszystkie na jutro” przy zaległych (Fala 3: DZ4, 2026-12-23)
+- Skrzynka — własne sortowanie (Fala 3: DZ6, 2026-12-23)
 
 ### Terminy, przypomnienia i powiadomienia — [`docs/opis/terminy.md`](docs/opis/terminy.md)
 

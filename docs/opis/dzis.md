@@ -182,6 +182,7 @@ Testy: `src/lib/brainTraining.test.ts` (4 przypadki). Budżet paczki startowej: 
 - **Co robi:** w porządkowaniu Skrzynki (`InboxTriage`) przyciski „Jutro” i „Za tydzień” odkładają notatkę do północy wskazanego dnia. Znika wtedy ze Skrzynki i z jej licznika, a po terminie wraca sama. „Cofnij” zdejmuje odłożenie.
 - **Dane:** nowe pole `snoozedUntil` (ms) w notatce. Brak albo `0` = nieodłożona. Zapis w Yjs jako zwykłe pole notatki (`src/lib/yjs/codec.ts`, `NOTE_SCALAR_FIELDS`), odczyt odrzuca wartości niedodatnie i nieskończone, schemat w `noteSchema.ts` (`catch(undefined)`), typ `Note` w `useNotes.ts`. Starsze dokumenty bez pola działają bez zmian.
 - **Reguła:** `isSnoozed` i `isInboxNote` w `src/lib/inbox.ts`. Notatka odłożona jest też poza filtrem Skrzynki w `useFilteredNotes.ts`.
+- **„Odłóż do…” i „Odłożone (N)” (DZ2, 2026-12-23):** trzeci przycisk w porządkowaniu otwiera `SnoozeUntilDialog` z tym samym parserem co terminy („piątek 8:00”). Pod paskiem Skrzynki zwinięta sekcja `src/components/InboxSnoozed.tsx` pokazuje odłożone notatki (`snoozedInboxNotes`), kiedy wrócą (`formatSnoozeUntil`; północ = sam dzień) i „Wróć teraz” z „Cofnij”. W innych widokach kafel odłożonej notatki zamiast daty zmiany ma „wraca jutro” (`data-snoozed` w `NoteCardBody`). Notatka z własną godziną wraca przy najbliższym odświeżeniu widoku po tej godzinie, nie co do minuty.
 - **Ograniczenie:** pole nie jest scalane przez `mergeNotes.ts` (ta lista dotyczy przypomnień). Dwa urządzenia edytujące tę samą notatkę jednocześnie mogą wybrać inne odłożenie, zwykła zasada „ostatni zapis wygrywa”.
 - **Testy:** `src/lib/inbox.test.ts` (odłożenie i powrót po terminie), e2e `e2e/inbox-triage.spec.ts` („Jutro” i „Cofnij”).
 
@@ -276,3 +277,13 @@ Testy: `src/lib/brainTraining.test.ts` (4 przypadki). Budżet paczki startowej: 
 - **Jak działa:** każdy termin idzie tą samą regułą co „Jutro” przy wierszu (`snoozeReminderUpdate`), więc seria przesuwa jedno wystąpienie. Przycisk znika razem z zaległymi, a fokus przechodzi na nagłówek karty.
 - **Ograniczenia:** nie zmienia ostatniego wyboru odłożenia używanego w powiadomieniach (`setSnoozeChoice`). Terminy Pracy mają własną kartę i nie są przekładane.
 - **Testy:** `src/components/review/TodayDueList.test.tsx` („DZ4”).
+- **Commit:** `6f91eaea`, 2026-12-23.
+
+## Skrzynka — własne sortowanie (Fala 3: DZ6, 2026-12-23)
+
+- **Co robi:** Skrzynka pamięta sortowanie osobno od Notatek. Domyślnie najstarsze są pierwsze. Zmiana w Skrzynce nie rusza innych list i odwrotnie. Menu nazywa się wtedy „Sortuj Skrzynkę wg”.
+- **Gdzie jest:** `src/lib/viewPrefs.ts` (`inboxSortKey`, `inboxSortDir`, `withViewSort`, `setViewSort`). Z tych dwóch funkcji korzystają `ViewControls`, `ViewSheet`, `NoteTable`, `useNoteDnd`, `useFilteredNotes` i `useNotesScreen`.
+- **Jak działa:** `withViewSort(prefs, inbox)` podstawia sortowanie Skrzynki pod `sortKey` i `sortDir`, więc reszta kodu czyta jedno miejsce. Przeciągnięcie kafla w Skrzynce włącza sortowanie ręczne tylko w Skrzynce.
+- **Zgodność:** dwa nowe pola w `kaczy.viewPrefs.v1`. Starszy zapis dostaje wartości domyślne. Kto miał wspólne sortowanie inne niż „ostatnio zmienione”, zobaczy w Skrzynce znów najstarsze pierwsze.
+- **Ograniczenia:** układ, grupowanie i filtry są dalej wspólne. Ręczna kolejność (`order`) też jest jedna dla notatki.
+- **Testy:** `src/hooks/useFilteredNotes.test.ts` („DZ6”).

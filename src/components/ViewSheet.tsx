@@ -2,7 +2,7 @@ import { Check, Columns2, GalleryHorizontal, Kanban, LayoutGrid, List, Table2 } 
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
-import { setViewPref, useViewPrefs, type Density, type Layout, type SortDir, type SortKey } from "@/lib/viewPrefs";
+import { setViewPref, setViewSort, useViewPrefs, withViewSort, type Density, type Layout, type SortDir, type SortKey } from "@/lib/viewPrefs";
 import { useNotesContext } from "@/hooks/NotesProvider";
 import { sortOptions } from "@/lib/sortOptions";
 import { changeView } from "@/lib/viewChange";
@@ -79,8 +79,8 @@ function Segmented<T extends string | number>({ label, options, value, onChange 
  * „Widok i kolumny” na telefonie: arkusz od dołu zamiast małego menu — układ z opisem,
  * kolumny tylko tam, gdzie mają sens (mozaika, siatka; na telefonie najwyżej 2), gęstość i grupowanie.
  */
-export function ViewSheet({ open, onOpenChange, groupable = true }: { open: boolean; onOpenChange: (open: boolean) => void; groupable?: boolean }) {
-  const prefs = useViewPrefs();
+export function ViewSheet({ open, onOpenChange, groupable = true, inbox = false }: { open: boolean; onOpenChange: (open: boolean) => void; groupable?: boolean; /** Skrzynka ma własne sortowanie (DZ6). */ inbox?: boolean }) {
+  const prefs = withViewSort(useViewPrefs(), inbox);
   const { propDefs } = useNotesContext();
   const columns: ColumnsChoice = prefs.autoColumns ? "auto" : prefs.columns <= 1 ? 1 : 2;
 
@@ -148,18 +148,18 @@ export function ViewSheet({ open, onOpenChange, groupable = true }: { open: bool
 
         {groupable && (
           // Na telefonie nie ma menu „Sortuj wg” z komputera — bez tej sekcji własnych pól nie da się posortować.
-          <Section title="Sortuj wg">
+          <Section title={inbox ? "Sortuj Skrzynkę wg" : "Sortuj wg"}>
             <select
               aria-label="Sortuj wg"
               value={prefs.sortKey}
-              onChange={(e) => setViewPref("sortKey", e.target.value as SortKey)}
+              onChange={(e) => setViewSort(inbox, { key: e.target.value as SortKey })}
               className="h-11 w-full rounded-field border border-input bg-background px-3 text-sm"
             >
               {sortOptions(propDefs).map((o) => <option key={o.v} value={o.v}>{o.label}</option>)}
             </select>
             {prefs.sortKey !== "manual" && (
               <div className="mt-2">
-                <Segmented label="Kierunek sortowania" options={DIRS} value={prefs.sortDir} onChange={(v) => setViewPref("sortDir", v)} />
+                <Segmented label="Kierunek sortowania" options={DIRS} value={prefs.sortDir} onChange={(v) => setViewSort(inbox, { dir: v })} />
               </div>
             )}
           </Section>

@@ -191,7 +191,7 @@ function AppHeaderImpl({
           {/* W kalendarzu układ, sortowanie i filtry notatek nie robią nic —
               kalendarz rysuje własną projekcję terminów. Poza tym, że kontrolki
               tam kłamią, na 320 px rozpychały nagłówek w poziomie. */}
-          {!isAppView(view) && <ViewControls allLabels={allLabels} sortable={view !== "reminders"} />}
+          {!isAppView(view) && <ViewControls allLabels={allLabels} sortable={view !== "reminders"} inbox={view === "inbox"} />}
         </div>
       </div>
     </header>

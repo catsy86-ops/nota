@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { PointerSensor, TouchSensor, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from "@dnd-kit/core";
 import type { Folder } from "@/hooks/useNotes";
 import { glowStreak, glowPulse, pointOfNote } from "@/lib/glowTrail";
-import { getViewPrefs, setViewPref } from "@/lib/viewPrefs";
+import { getViewPrefs, setViewSort, withViewSort } from "@/lib/viewPrefs";
 import { toastWithUndo } from "@/lib/undoToast";
 import { columnKeyFromDropId } from "@/lib/boardColumns";
 import { haptic } from "@/lib/haptics";
@@ -16,6 +16,8 @@ interface NoteDndDeps {
   /** Zaznaczone notatki: przeciągnięcie jednej z nich na folder przenosi wszystkie. */
   selectedIds?: Set<string>;
   clearSelection?: () => void;
+  /** Skrzynka ma własne sortowanie (DZ6). */
+  inbox?: boolean;
   /** Bieżący folder notatki — potrzebny do „Cofnij”. */
   folderOf?: (noteId: string) => string | null;
   /**
@@ -34,7 +36,7 @@ const POINTER_OPTIONS = { activationConstraint: { distance: 8 } };
 const TOUCH_OPTIONS = { activationConstraint: { delay: 200, tolerance: 5 } };
 
 /** @dnd-kit sensors + drop handling: reorder within the grid, or drop onto a folder/root. */
-export function useNoteDnd({ displayNoteIds, folders, moveNoteToFolder, reorderNotes, selectedIds, clearSelection, folderOf, board }: NoteDndDeps) {
+export function useNoteDnd({ displayNoteIds, folders, moveNoteToFolder, reorderNotes, selectedIds, clearSelection, inbox = false, folderOf, board }: NoteDndDeps) {
   const sensors = useSensors(
     useSensor(PointerSensor, POINTER_OPTIONS),
     useSensor(TouchSensor, TOUCH_OPTIONS)
@@ -112,8 +114,8 @@ export function useNoteDnd({ displayNoteIds, folders, moveNoteToFolder, reorderN
         newIds.splice(newIndex, 0, active.id as string);
         reorderNotes(newIds);
         haptic("success");
-        if (getViewPrefs().sortKey !== "manual") {
-          setViewPref("sortKey", "manual");
+        if (withViewSort(getViewPrefs(), inbox).sortKey !== "manual") {
+          setViewSort(inbox, { key: "manual" });
           toast.message("Przełączono na sortowanie ręczne", { description: "Kolejność notatek ustalasz teraz przeciąganiem." });
         }
       }

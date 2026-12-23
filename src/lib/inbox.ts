@@ -4,7 +4,7 @@
  * sortowanie (folder, etykieta albo termin) od razu ją opróżnia.
  */
 /** „Odłożona” (S-1): termin odłożenia jeszcze nie minął, więc notatki nie ma w Skrzynce. */
-function isSnoozed(n: { snoozedUntil?: number }, now: number = Date.now()): boolean {
+export function isSnoozed(n: { snoozedUntil?: number }, now: number = Date.now()): boolean {
   return n.snoozedUntil !== undefined && n.snoozedUntil > now;
 }
 
@@ -14,7 +14,18 @@ function isSnoozed(n: { snoozedUntil?: number }, now: number = Date.now()): bool
  * miejsce w Terminach; gdy termin zniknie (zrobione, usunięty), wraca do Skrzynki.
  */
 export function isInboxNote(n: { folderId?: string | null; labels: readonly string[]; parentId?: string | null; locked?: boolean; snoozedUntil?: number; reminder?: number | null }): boolean {
-  return !n.locked && !n.reminder && !n.folderId && n.labels.length === 0 && !n.parentId && !isSnoozed(n);
+  return isUnsorted(n) && !isSnoozed(n);
+}
+
+type InboxFields = Parameters<typeof isInboxNote>[0];
+
+function isUnsorted(n: InboxFields): boolean {
+  return !n.locked && !n.reminder && !n.folderId && n.labels.length === 0 && !n.parentId;
+}
+
+/** Odłożone ze Skrzynki (DZ2): wrócą do niej w swoim terminie, najbliższe pierwsze. */
+export function snoozedInboxNotes<T extends InboxFields>(notes: readonly T[]): T[] {
+  return notes.filter((n) => isUnsorted(n) && isSnoozed(n)).sort((a, b) => (a.snoozedUntil ?? 0) - (b.snoozedUntil ?? 0));
 }
 
 export const INBOX_TITLE_MAX = 120;

@@ -11,7 +11,7 @@ import { useMotionPref } from "@/hooks/useMotionPref";
 import { dur, ease } from "@/lib/motion";
 import type { Folder, Note } from "@/hooks/useNotes";
 import { PRIORITY_COLOR_CLASS, PRIORITY_LABELS } from "@/lib/notePriority";
-import { getViewPrefs, setViewPref, useViewPrefs, type SortDir, type SortKey } from "@/lib/viewPrefs";
+import { getViewPrefs, setViewPref, setViewSort, useViewPrefs, type SortDir, type SortKey } from "@/lib/viewPrefs";
 import { safeHref } from "@/lib/safeUrl";
 import {
   filledPropEntries,
@@ -29,6 +29,8 @@ interface NoteTableProps {
   folders: Folder[];
   sortKey: SortKey;
   sortDir: SortDir;
+  /** Skrzynka zapisuje sortowanie osobno (DZ6). */
+  inbox?: boolean;
   onOpen: (id: string) => void;
   selectedIds?: Set<string>;
   /** Własne właściwości: kolumna na każde pole. Pusta lista = tabela jak dotąd. */
@@ -176,15 +178,15 @@ export function PropCell({ def, note, onUpdate }: { def: PropDef; note: Note; on
  * Przegląd wszystkich notatek jako tabela: jeden wiersz = jedna notatka. Nagłówki z
  * sortowaniem korzystają z tych samych preferencji co menu „Sortowanie”. Wiersz otwiera czytnik.
  */
-export function NoteTable({ notes, folders, sortKey, sortDir, onOpen, selectedIds, propDefs = [], onUpdate, actions }: NoteTableProps) {
+export function NoteTable({ notes, folders, sortKey, sortDir, inbox = false, onOpen, selectedIds, propDefs = [], onUpdate, actions }: NoteTableProps) {
   const folderName = (id: string | null) => (id ? folders.find((f) => f.id === id)?.name ?? "" : "");
   const { reduced } = useMotionPref();
   const rowTransition = reduced ? { duration: 0 } : { duration: dur.base, ease: ease.out };
   const rowExit = reduced ? { duration: 0 } : { duration: dur.fast, ease: ease.in };
 
   const sortBy = (key: SortKey) => {
-    if (sortKey === key) setViewPref("sortDir", sortDir === "asc" ? "desc" : "asc");
-    else { setViewPref("sortKey", key); setViewPref("sortDir", key === "title" || key.startsWith("prop:") ? "asc" : "desc"); }
+    if (sortKey === key) setViewSort(inbox, { dir: sortDir === "asc" ? "desc" : "asc" });
+    else setViewSort(inbox, { key, dir: key === "title" || key.startsWith("prop:") ? "asc" : "desc" });
   };
 
   // Pola właściwości wchodzą przed „Zmieniono” (ostatnia kolumna zostaje na końcu).

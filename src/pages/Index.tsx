@@ -13,6 +13,7 @@ import { effectiveRemindersLayout, useRemindersLayoutChoice } from "@/lib/remind
 import { ViewErrorBoundary } from "@/components/ViewErrorBoundary";
 import { InboxCapture } from "@/components/InboxCapture";
 import { InboxBar } from "@/components/InboxBar";
+import { InboxSnoozed } from "@/components/InboxSnoozed";
 import { useReaderNav } from "@/hooks/useReaderNav";
 import { isInboxNote } from "@/lib/inbox";
 import { useNotesContext } from "@/hooks/NotesProvider";
@@ -21,7 +22,7 @@ import type { NoteVersion } from "@/hooks/useNoteVersions";
 import { useReminderNotifications } from "@/components/useReminderNotifications";
 import { useOverdueBadge } from "@/hooks/useOverdueBadge";
 import { useTheme } from "@/hooks/useTheme";
-import { useViewPrefs, toggleGroupCollapsed } from "@/lib/viewPrefs";
+import { useViewPrefs, toggleGroupCollapsed, withViewSort } from "@/lib/viewPrefs";
 import { useViewRoute } from "@/hooks/useViewRoute";
 import { useStudyOverdueCount } from "@/lib/studyOverdueCount";
 import { splitWikiTarget } from "@/lib/wikiLinks";
@@ -329,6 +330,7 @@ const Index = () => {
     reorderNotes,
     selectedIds,
     clearSelection,
+    inbox: view === "inbox",
     folderOf: (id) => notesRef.current.find((n) => n.id === id)?.folderId ?? null,
     board: boardMode
       ? {
@@ -497,6 +499,7 @@ const Index = () => {
           {view === "notes" && <InstallBanner ready={notes.length >= 3} />}
           {view === "inbox" && !deferredSearch && <InboxCapture onCapture={captureToInbox} onFiles={captureFilesToInbox} labels={allLabels} folders={folders} />}
           {view === "inbox" && !deferredSearch && <InboxBar count={inboxCount} onTriage={() => setTriageOpen(true)} />}
+          {view === "inbox" && !deferredSearch && <InboxSnoozed notes={notes} onOpen={openNote} onUpdate={updateNote} />}
 
 
           {/* Faza 7 planu wyglądu: Dziś od `xl` (1280 px; przy 1024 z paskiem bocznym prawa kolumna miała ~265 px) w dwóch kolumnach — po lewej dzień (karty, oś godzin), po prawej Skrzynka
@@ -644,8 +647,9 @@ const Index = () => {
                 }
                 notes={[...(showPinned ? pinned : []), ...others]}
                 folders={folders}
-                sortKey={prefs.sortKey}
-                sortDir={prefs.sortDir}
+                sortKey={withViewSort(prefs, view === "inbox").sortKey}
+                sortDir={withViewSort(prefs, view === "inbox").sortDir}
+                inbox={view === "inbox"}
                 selectedIds={selectedIds}
                 onOpen={(id) => openPreviewFromCard(id)}
                 propDefs={propDefs}

@@ -33,7 +33,7 @@ const basePrefs: ViewPrefs = {
   layout: "masonry",
   columns: 0,
   autoColumns: true,
-  sortKey: "updated",
+  sortKey: "updated", inboxSortKey: "updated", inboxSortDir: "asc",
   sortDir: "desc",
   groupBy: "none",
   collapsedGroups: [],
@@ -143,7 +143,7 @@ describe("useFilteredNotes", () => {
     expect(result.current.displayNotes.map((n) => n.id)).toEqual(["sky"]);
   });
 
-  it("Skrzynka (S-3): domyślnie najstarsze najpierw; jawne sortowanie w Skrzynce działa normalnie", () => {
+  it("Skrzynka (S-3): domyślnie najstarsze najpierw; ma własne sortowanie, niezależne od Notatek (DZ6)", () => {
     const notes = [
       makeNote({ id: "nowa", updatedAt: 3, folderId: null, labels: [] }),
       makeNote({ id: "stara", updatedAt: 1, folderId: null, labels: [] }),
@@ -153,7 +153,7 @@ describe("useFilteredNotes", () => {
     expect(result.current.displayNotes.map((n) => n.id)).toEqual(["stara", "nowa"]);
     const notesView = renderHook(() => useFilteredNotes({ ...args, view: "notes", prefs: basePrefs }));
     expect(notesView.result.current.displayNotes.map((n) => n.id)).toEqual(["nowa", "stara"]);
-    const explicit = renderHook(() => useFilteredNotes({ ...args, prefs: { ...basePrefs, sortDir: "asc", sortKey: "title" } }));
+    const explicit = renderHook(() => useFilteredNotes({ ...args, prefs: { ...basePrefs, inboxSortDir: "desc" } }));
     expect(explicit.result.current.displayNotes.map((n) => n.id)).toEqual(["nowa", "stara"]);
   });
 

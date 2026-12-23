@@ -17,6 +17,9 @@ export interface ViewPrefs {
   autoColumns: boolean;
   sortKey: SortKey;
   sortDir: SortDir;
+  /** DZ6: Skrzynka sortuje się osobno — to kolejka, domyślnie najstarsze najpierw. */
+  inboxSortKey: SortKey;
+  inboxSortDir: SortDir;
   /** Podział widoku na sekcje (nagłówki w stylu zeszytu). */
   groupBy: GroupBy;
   /** Zwinięte sekcje: `pinned` albo `<groupBy>:<klucz grupy>`. */
@@ -55,6 +58,8 @@ const DEFAULTS: ViewPrefs = {
   autoColumns: true,
   sortKey: "updated",
   sortDir: "desc",
+  inboxSortKey: "updated",
+  inboxSortDir: "asc",
   groupBy: "none",
   collapsedGroups: [],
   filterColor: "all",
@@ -93,6 +98,19 @@ export function setViewPref<K extends keyof ViewPrefs>(key: K, value: ViewPrefs[
   store.set({ ...store.get(), [key]: value });
 }
 
+/** Ustawienia, w których `sortKey` i `sortDir` to sortowanie oglądanego widoku (w Skrzynce jej własne, DZ6). */
+export function withViewSort(prefs: ViewPrefs, inbox: boolean): ViewPrefs {
+  return inbox ? { ...prefs, sortKey: prefs.inboxSortKey, sortDir: prefs.inboxSortDir } : prefs;
+}
+
+/** Zapis sortowania oglądanego widoku: Skrzynki albo pozostałych list. */
+export function setViewSort(inbox: boolean, sort: { key?: SortKey; dir?: SortDir }) {
+  const cur = store.get();
+  store.set(inbox
+    ? { ...cur, inboxSortKey: sort.key ?? cur.inboxSortKey, inboxSortDir: sort.dir ?? cur.inboxSortDir }
+    : { ...cur, sortKey: sort.key ?? cur.sortKey, sortDir: sort.dir ?? cur.sortDir });
+}
+
 /** Zwija / rozwija sekcję; stan trzymany w prefsach, więc przeżywa przeładowanie. */
 export function toggleGroupCollapsed(key: string) {
   const cur = store.get().collapsedGroups;
@@ -121,6 +139,8 @@ export const VIEW_PREF_LABELS: Record<keyof ViewPrefs, string> = {
   autoColumns: "automatyczne kolumny",
   sortKey: "sortowanie",
   sortDir: "kierunek sortowania",
+  inboxSortKey: "sortowanie Skrzynki",
+  inboxSortDir: "kierunek sortowania Skrzynki",
   groupBy: "grupowanie",
   collapsedGroups: "zwinięte grupy",
   filterColor: "filtr koloru",

@@ -184,3 +184,23 @@ test("skrzynka DZ3: porządkowanie z klawiatury — A, K, J, D, R i Ctrl+Z; w po
   await page.keyboard.press("r");
   await expect(dialog.getByRole("group", { name: "Termin przypomnienia" })).toBeVisible();
 });
+
+test("skrzynka DZ2: „Odłóż do…” chowa notatkę do „Odłożone”, a „Wróć teraz” oddaje ją do Skrzynki", async ({ page }) => {
+  const stamp = Date.now();
+  await capture(page, `Później ${stamp}`);
+  await page.getByRole("button", { name: /Porządkuj skrzynkę \(1\)/ }).click();
+  await page.getByRole("dialog", { name: "Porządkowanie skrzynki" }).getByRole("button", { name: "Odłóż do…" }).click();
+  const until = page.getByRole("dialog", { name: "Odłóż do…" });
+  // Litery wpisywane w tym oknie nie mogą uruchamiać skrótów porządkowania pod spodem.
+  await until.getByLabel("Kiedy").pressSequentially("jutro 8:00");
+  await until.getByRole("button", { name: "Odłóż", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Porządkowanie skrzynki" })).toContainText("Gotowe — skrzynka opróżniona");
+  await page.keyboard.press("Escape");
+
+  const snoozed = page.getByTestId("inbox-snoozed");
+  await snoozed.getByRole("button", { name: "Odłożone (1)" }).click();
+  await expect(snoozed).toContainText("Wraca jutro, 08:00");
+  await snoozed.getByRole("button", { name: "Wróć teraz" }).click();
+  await expect(snoozed).toHaveCount(0);
+  await expect(page.getByTestId("inbox-count")).toHaveText("1");
+});

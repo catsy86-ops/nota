@@ -16,6 +16,7 @@ import { haptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 import { tween } from "@/lib/motion";
 import { useImageUrl } from "@/hooks/useImageUrl";
+import { SnoozeUntilDialog } from "@/components/SnoozeUntilDialog";
 import { SortedStamp } from "@/components/SortedStamp";
 import { useFeatureFlags } from "@/lib/featureFlags";
 import { lazyOptional } from "@/lib/lazyOptional";
@@ -92,6 +93,7 @@ export function InboxTriage({ open, onOpenChange, onOpenNote }: InboxTriageProps
   const [query, setQuery] = useState("");
   const [showAll, setShowAll] = useState(false);
   const [reminderOpen, setReminderOpen] = useState(false);
+  const [snoozeOpen, setSnoozeOpen] = useState(false);
   const baseChips = useMemo<Chip[]>(() => [
     ...folders.map((f) => ({ kind: "folder" as const, id: f.id, label: f.name })),
     ...allLabels.map((l) => ({ kind: "label" as const, label: l })),
@@ -169,13 +171,18 @@ export function InboxTriage({ open, onOpenChange, onOpenNote }: InboxTriageProps
 
   /** S-1 „Odłóż”: notatka znika ze Skrzynki do północy wskazanego dnia; „Cofnij” zdejmuje odłożenie. */
   function snooze(days: number) {
-    if (!current) return;
-    const id = current.id;
-    const prev = current.snoozedUntil ?? 0;
     const until = new Date();
     until.setDate(until.getDate() + days);
     until.setHours(0, 0, 0, 0);
-    updateNote(id, { snoozedUntil: until.getTime() });
+    snoozeTo(until.getTime());
+  }
+
+  /** DZ2 „Odłóż do…”: wybrana chwila z tego samego parsera co terminy. */
+  function snoozeTo(at: number) {
+    if (!current) return;
+    const id = current.id;
+    const prev = current.snoozedUntil ?? 0;
+    updateNote(id, { snoozedUntil: at });
     advance(() => updateNote(id, { snoozedUntil: prev }));
   }
 
@@ -220,6 +227,8 @@ export function InboxTriage({ open, onOpenChange, onOpenNote }: InboxTriageProps
 
   // Skróty 1–9 i litery (DZ3) działają tylko w otwartym oknie, a nie w polu tekstowym.
   function onKeyDown(e: React.KeyboardEvent) {
+    // Zdarzenia z „Odłóż do…” dochodzą tu przez drzewo Reacta, choć okno stoi w osobnym portalu.
+    if (snoozeOpen) return;
     const t = e.target as HTMLElement | null;
     if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
     if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "z") {
@@ -359,6 +368,9 @@ export function InboxTriage({ open, onOpenChange, onOpenNote }: InboxTriageProps
               <Button type="button" variant="ghost" size="sm" className="coarse:h-11 gap-1.5" onClick={() => snooze(7)}>
                 <Clock className="size-4" aria-hidden /> Za tydzień
               </Button>
+              <Button type="button" variant="ghost" size="sm" className="coarse:h-11 gap-1.5" onClick={() => setSnoozeOpen(true)}>
+                <Clock className="size-4" aria-hidden /> Odłóż do…
+              </Button>
               <Button type="button" variant="ghost" size="sm" className="coarse:h-11 gap-1.5" aria-expanded={reminderOpen} aria-keyshortcuts="r" onClick={() => setReminderOpen((o) => !o)}>
                 <Bell className="size-4" aria-hidden /> Przypomnij… <Key k="R" />
               </Button>
@@ -387,6 +399,8 @@ export function InboxTriage({ open, onOpenChange, onOpenNote }: InboxTriageProps
             )}
           </div>
         )}
+
+        <SnoozeUntilDialog open={snoozeOpen} onOpenChange={setSnoozeOpen} onPick={snoozeTo} effect="Do tego czasu notatki nie będzie w Skrzynce." />
 
         {done && (
           <div className="space-y-3 pt-2">

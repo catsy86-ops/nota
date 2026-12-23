@@ -1072,6 +1072,7 @@ Na wolnym urządzeniu (średnio ponad 1,5 s na fragment) karta mówi to wprost i
   - `blockBacklinks` przeszukuje tylko notatki z `backlinksOf`, więc nie skanuje całej bazy.
 - **Ograniczenia i pułapki.** Aliasów jest najwyżej 20 po 200 znaków (`cleanAliases`); własne aliasy notatki mają pierwszeństwo. Notatki prywatne nie są sierotami ani celem linku, bo ich treść jest zaszyfrowana. Link do samej siebie nie łączy notatki z niczym.
 - **Testy.** `src/lib/mergeNotes.test.ts` („aliasy”), `src/lib/linkState.test.ts`, `src/lib/blockBacklinks.test.ts`, `e2e/note-block-refs.spec.ts` („N6”).
+- **Commit.** `d490904b`, 2026-12-23.
 
 ## Notatki — szukanie w nazwach plików i polach (Fala 3: N3, 2026-12-23)
 
@@ -1080,6 +1081,7 @@ Na wolnym urządzeniu (średnio ponad 1,5 s na fragment) karta mówi to wprost i
 - **Jak działa.** Oba pola mają wagę 1,5. Lista pól jest częścią `INDEX_FORMAT`, więc zapisany zrzut indeksu sam się unieważnia i Worker buduje go od nowa.
 - **Ograniczenia.** Zaznaczone pole „Tak/nie” i liczba 1 są zapisane tak samo, więc samej jedynki nie indeksujemy. Daty pól są w postaci `RRRR-MM-DD`. Nazw obrazów nie ma w danych notatki.
 - **Testy.** `src/lib/searchNotes.test.ts` („N3”).
+- **Commit.** `d490904b`, 2026-12-23.
 
 ## Notatki — własny szablon notatki dnia, tygodnia i miesiąca (Fala 3: N2, 2026-12-23)
 
@@ -1088,3 +1090,4 @@ Na wolnym urządzeniu (średnio ponad 1,5 s na fragment) karta mówi to wprost i
 - **Jak działa.** `role` to opcjonalne pole wpisu w `kaczy.templates.v1`. Rolę ma najwyżej jeden szablon: zapis zabiera ją poprzedniemu, a odczyt zostawia pierwszemu. Pusty tytuł szablonu zostawia tytuł wbudowany, a etykieta wbudowana („dziennik”, „tydzień”, „miesiąc”) zostaje zawsze.
 - **Ograniczenia.** Szablon jest lokalny dla urządzenia (wchodzi do pełnej kopii). Starsza wersja aplikacji odrzuca `role` przy zapisie szablonów i wraca do układu wbudowanego. Istniejąca notatka dnia się nie zmienia.
 - **Testy.** `src/lib/roleTemplate.test.ts`, `e2e/daily-note.spec.ts` („N2”).
+- **Commit.** `d490904b`, 2026-12-23.

@@ -1,7 +1,7 @@
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuCheckboxItem } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ArrowDownAZ, ArrowUpAZ, Funnel, LayoutGrid, List, Columns2, SlidersHorizontal, Flag, Kanban, Table2, GalleryHorizontal } from "lucide-react";
-import { type Layout, type SortKey, type SortDir, type Density, useViewPrefs, setViewPref } from "@/lib/viewPrefs";
+import { type Layout, type SortKey, type SortDir, type Density, useViewPrefs, setViewPref, setViewSort, withViewSort } from "@/lib/viewPrefs";
 import { changeView } from "@/lib/viewChange";
 import { colorClasses } from "@/components/ColorPicker";
 import { noteColorLabel, SWATCH_PLAIN_BORDER } from "@/lib/noteColors";
@@ -20,6 +20,8 @@ interface Props {
   allLabels: string[];
   /** `false` chowa menu sortowania (widok z własnym, stałym porządkiem). */
   sortable?: boolean;
+  /** Skrzynka ma własne sortowanie (DZ6). */
+  inbox?: boolean;
 }
 
 const LAYOUTS: { v: Layout; label: string; icon: typeof LayoutGrid }[] = [
@@ -41,8 +43,8 @@ const GROUPS: { v: GroupBy; label: string }[] = [
 const COLOR_OPTIONS: NoteColor[] = ["default", "coral", "peach", "sand", "mint", "sage", "sky", "lavender", "rose"];
 const PRIORITY_OPTIONS: NotePriority[] = ["high", "medium", "low", "none"];
 
-export function ViewControls({ allLabels, sortable = true }: Props) {
-  const prefs = useViewPrefs();
+export function ViewControls({ allLabels, sortable = true, inbox = false }: Props) {
+  const prefs = withViewSort(useViewPrefs(), inbox);
   const { propDefs } = useNotesContext();
   const isMobile = useIsMobile();
   const [viewSheetOpen, setViewSheetOpen] = useState(false);
@@ -60,7 +62,7 @@ export function ViewControls({ allLabels, sortable = true }: Props) {
           <IconButton tone="segment" aria-label="Widok i kolumny" aria-haspopup="dialog" onClick={() => setViewSheetOpen(true)}>
             <LayoutIcon className="size-5" />
           </IconButton>
-          <ViewSheet open={viewSheetOpen} onOpenChange={setViewSheetOpen} groupable={sortable} />
+          <ViewSheet open={viewSheetOpen} onOpenChange={setViewSheetOpen} groupable={sortable} inbox={inbox} />
         </>
       ) : (
       <DropdownMenu>
@@ -137,8 +139,8 @@ export function ViewControls({ allLabels, sortable = true }: Props) {
           <TooltipContent side="bottom" className="text-xs">Sortowanie</TooltipContent>
         </Tooltip>
         <DropdownMenuContent align="end" className="w-52">
-          <DropdownMenuLabel className="text-xs">Sortuj wg</DropdownMenuLabel>
-          <DropdownMenuRadioGroup value={prefs.sortKey} onValueChange={(v) => setViewPref("sortKey", v as SortKey)}>
+          <DropdownMenuLabel className="text-xs">{inbox ? "Sortuj Skrzynkę wg" : "Sortuj wg"}</DropdownMenuLabel>
+          <DropdownMenuRadioGroup value={prefs.sortKey} onValueChange={(v) => setViewSort(inbox, { key: v as SortKey })}>
             {sortOptions(propDefs).map((s) => (
               <DropdownMenuRadioItem key={s.v} value={s.v}>{s.label}</DropdownMenuRadioItem>
             ))}
@@ -146,7 +148,7 @@ export function ViewControls({ allLabels, sortable = true }: Props) {
           {prefs.sortKey !== "manual" && (
             <>
               <DropdownMenuSeparator />
-              <DropdownMenuRadioGroup value={prefs.sortDir} onValueChange={(v) => setViewPref("sortDir", v as SortDir)}>
+              <DropdownMenuRadioGroup value={prefs.sortDir} onValueChange={(v) => setViewSort(inbox, { dir: v as SortDir })}>
                 <DropdownMenuRadioItem value="desc">Malejąco</DropdownMenuRadioItem>
                 <DropdownMenuRadioItem value="asc">Rosnąco</DropdownMenuRadioItem>
               </DropdownMenuRadioGroup>

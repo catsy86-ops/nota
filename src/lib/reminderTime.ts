@@ -78,6 +78,11 @@ export function formatReminderShort(timestamp: number, now: Date = new Date()): 
   return format(d, "d MMM, HH:mm", { locale: pl });
 }
 
+/** Kiedy wraca odłożona notatka: „jutro”, „26 gru”, a przy własnej godzinie „jutro, 08:00”. Odłożenie na dzień to północ. */
+export function formatSnoozeUntil(timestamp: number, now: Date = new Date()): string {
+  return formatReminderShort(timestamp, now).replace(/, 00:00$/, "");
+}
+
 /**
  * Ostatnio zapisana godzina terminu (plan FAB, Q2): nowy termin w pickerze zaczyna od niej, a bez
  * historii od 09:00. Per urządzenie; błąd dostępu do `localStorage` = 09:00.

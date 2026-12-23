@@ -2,7 +2,7 @@ import { useCallback, useMemo, useRef, type MutableRefObject } from "react";
 import { isAppView } from "@/lib/viewMeta";
 import type { Note, Folder, NoteColor } from "@/hooks/useNotes";
 import type { View } from "@/lib/types/view";
-import type { ViewPrefs } from "@/lib/viewPrefs";
+import { withViewSort, type ViewPrefs } from "@/lib/viewPrefs";
 import type { PropDef } from "@/lib/noteProps";
 import { useFilteredNotes } from "@/hooks/useFilteredNotes";
 import { useLatestRef } from "@/hooks/useLatestRef";
@@ -82,8 +82,8 @@ export function useNotesScreen({ notes, archivedNotes, trashedNotes, folders, pr
   // Grupy po dacie („Dziś”, „Wczoraj”…) zmieniają się z dniem: chwila z granicy terminu albo z zegara doby (powrót na kartę).
   const dayNow = Math.max(useNow(0), boundaryTick);
   const groups = useMemo(
-    () => groupNotes(others, groupBy, { now: dayNow, dateField: prefs.sortKey === "created" ? "createdAt" : "updatedAt", folders }),
-    [others, groupBy, prefs.sortKey, folders, dayNow],
+    () => groupNotes(others, groupBy, { now: dayNow, dateField: withViewSort(prefs, view === "inbox").sortKey === "created" ? "createdAt" : "updatedAt", folders }),
+    [others, groupBy, prefs, view, folders, dayNow],
   );
   // `visibleNotes` = to, co faktycznie jest na ekranie (bez zwiniętych) w kolejności widoku.
   const visibleNotes = useMemo(() => {

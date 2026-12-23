@@ -2,7 +2,7 @@ import { useEffect, useMemo } from "react";
 import { isAppView } from "@/lib/viewMeta";
 import type { Note, Folder } from "@/hooks/useNotes";
 import { getDescendantFolderIds } from "@/hooks/useNotes";
-import type { ViewPrefs } from "@/lib/viewPrefs";
+import { withViewSort, type ViewPrefs } from "@/lib/viewPrefs";
 import { searchNotes, useSearchReady, useSearchVersion, loadSearchIndex } from "@/lib/searchNotes";
 import { getTodayRange, getWeekRange, inRange } from "@/lib/dateRanges";
 import { PRIORITY_ORDER } from "@/lib/notePriority";
@@ -65,16 +65,6 @@ function filterNotes(list: Note[], source: Note[], { view, activeLabel, activeFo
   return filtered;
 }
 
-/**
- * Skrzynka (S-3, plan Skrzynka 4.3): kolejka do opróżnienia, więc domyślnie „najstarsze najpierw”.
- * Domyślne sortowanie to ten sam zapis co reszta aplikacji (`updated` / `desc`), więc gdy jest ustawione,
- * w Skrzynce zamieniamy kierunek na rosnący. Jawny wybór innego sortowania działa normalnie.
- */
-function inboxPrefs(view: View, prefs: ViewPrefs): ViewPrefs {
-  if (view === "inbox" && prefs.sortKey === "updated" && prefs.sortDir === "desc") return { ...prefs, sortDir: "asc" };
-  return prefs;
-}
-
 function sortNotes(list: Note[], prefs: ViewPrefs, opened: LastOpenedMap, propDefs: PropDef[]): Note[] {
   const dir = prefs.sortDir === "asc" ? 1 : -1;
   if (prefs.sortKey.startsWith("prop:")) {
@@ -107,7 +97,8 @@ export function useFilteredNotes({ notes, archivedNotes, trashedNotes, folders, 
   // elsewhere, a note being edited, etc.).
   // Mapa „ostatnio otwierane” zmienia się przy każdym otwarciu notatki — nasłuchujemy jej tylko przy tym sortowaniu.
   const lastOpened = useLastOpened();
-  const opened = prefs.sortKey === "opened" ? lastOpened : NO_OPENED;
+  const sortPrefs = useMemo(() => withViewSort(prefs, view === "inbox"), [prefs, view]);
+  const opened = sortPrefs.sortKey === "opened" ? lastOpened : NO_OPENED;
   // Granice „Dziś” i „Ten tydzień” liczy filtr — po północy i po powrocie do karty
   // muszą się przeliczyć mimo niezmienionych notatek.
   const dayTick = useDayClock();
@@ -147,7 +138,7 @@ export function useFilteredNotes({ notes, archivedNotes, trashedNotes, folders, 
     const agenda = view === "reminders";
     const displayNotes = agenda
       ? [...filteredByPrefs].sort(byReminderAsc)
-      : sortNotes(filteredByPrefs, inboxPrefs(view, prefs), opened, propDefs);
+      : sortNotes(filteredByPrefs, sortPrefs, opened, propDefs);
     // Archiwum też bez „Przypiętych”: archiwizacja odpina, ale stara kopia/import może mieć oba pola —
     // bez tego taka notatka znikałaby z widoku (sekcji przypiętych archiwum nie pokazuje).
     const flat = view === "trash" || view === "archive" || agenda;

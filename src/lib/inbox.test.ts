@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { captureParts, inboxAgeDays, inboxAgeLabel, INBOX_TITLE_MAX, isInboxNote, linkCapture, triageHeadline } from "./inbox";
+import { captureParts, inboxAgeDays, inboxAgeLabel, INBOX_TITLE_MAX, isInboxNote, linkCapture, snoozedInboxNotes, triageHeadline } from "./inbox";
 
 describe("isInboxNote", () => {
   it("skrzynka to notatki bez folderu, bez etykiet i nie będące podnotatką", () => {
@@ -17,6 +17,18 @@ describe("isInboxNote — termin (DZ1)", () => {
   it("notatka z terminem nie czeka w Skrzynce, po zdjęciu terminu wraca", () => {
     expect(isInboxNote({ folderId: null, labels: [], parentId: null, reminder: 1_800_000_000_000 })).toBe(false);
     expect(isInboxNote({ folderId: null, labels: [], parentId: null, reminder: null })).toBe(true);
+  });
+});
+
+describe("snoozedInboxNotes (DZ2)", () => {
+  it("daje odłożone, które wrócą do Skrzynki, najbliższe pierwsze", () => {
+    const later = Date.now() + 3_600_000;
+    const n = (id: string, over = {}) => ({ id, labels: [] as string[], folderId: null, snoozedUntil: later, ...over });
+    const got = snoozedInboxNotes([
+      n("b", { snoozedUntil: later + 1 }), n("a"), n("minął", { snoozedUntil: Date.now() - 1 }),
+      n("folder", { folderId: "f" }), n("termin", { reminder: later }), n("prywatna", { locked: true }), n("nigdy", { snoozedUntil: undefined }),
+    ]);
+    expect(got.map((x) => x.id)).toEqual(["a", "b"]);
   });
 });
 

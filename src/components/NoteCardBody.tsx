@@ -1,7 +1,8 @@
 import type { ComponentProps } from "react";
 import { formatNoteDate } from "@/lib/noteDate";
-import { CornerLeftUp, ExternalLink, Hourglass, Link2, Lock, RotateCcw, Trash } from "lucide-react";
-import { inboxAgeDays, inboxAgeLabel, INBOX_STALE_DAYS } from "@/lib/inbox";
+import { Clock, CornerLeftUp, ExternalLink, Hourglass, Link2, Lock, RotateCcw, Trash } from "lucide-react";
+import { inboxAgeDays, inboxAgeLabel, INBOX_STALE_DAYS, isSnoozed } from "@/lib/inbox";
+import { formatSnoozeUntil } from "@/lib/reminderTime";
 import { format } from "date-fns";
 import { pl } from "date-fns/locale";
 import type { Note } from "@/hooks/useNotes";
@@ -206,6 +207,11 @@ export function NoteCardBody({
                     title={`Zapisano ${format(new Date(note.createdAt), "d MMM, HH:mm", { locale: pl })}`} data-inbox-age>
                     {inboxAgeDays(note.createdAt) >= INBOX_STALE_DAYS && <><Hourglass className="size-3.5" aria-hidden /><span className="sr-only">Czeka długo: </span></>}
                     {inboxAgeLabel(note.createdAt)}
+                  </span>
+                ) : note.snoozedUntil && isSnoozed(note) ? (
+                  // DZ2: odłożona ze Skrzynki — zamiast daty zmiany mówi, kiedy wróci.
+                  <span className="inline-flex items-center gap-1 tabular-nums" data-snoozed>
+                    <Clock className="size-3.5" aria-hidden />wraca {formatSnoozeUntil(note.snoozedUntil)}
                   </span>
                 ) : (
                   <time dateTime={new Date(note.updatedAt).toISOString()} className="tabular-nums">{formatNoteDate(note.updatedAt)}</time>
