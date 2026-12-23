@@ -65,7 +65,7 @@ export function clientHistory(
       archived: site.archived !== undefined,
       ...(job ? {
         job: { status: job.status, total },
-        timeline: { job, signed: signatureValidFor(job, site.signature), warranty: site.warranty, invoiced: siteInvoices.some((r) => !r.invoice?.correction) },
+        timeline: { job, signed: signatureValidFor(job, site.signature), warranty: site.warranty, invoiced: siteInvoices.some((r) => r.source !== "site" && !r.invoice?.correction) },
       } : {}),
       invoices: mine,
       ...(site.warranty ? { warranty: site.warranty } : {}),

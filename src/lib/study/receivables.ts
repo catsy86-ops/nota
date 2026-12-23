@@ -10,7 +10,8 @@ import { daysWaiting } from "./paymentReminder";
  *
  * Budowa ma dwa niezależne źródła pieniędzy: rozliczenie z szefem/inwestorem (`billing.ts`: godziny,
  * punkty, ryczałt minus wpłaty) i własne zlecenie dla klienta (`jobs.ts`: wycena minus zaliczka).
- * Fakturę rozlicza status zlecenia tej samej budowy, a wpłaty zapisane przy fakturze (KW2) pomniejszają należność.
+ * Faktura z rozliczenia budowy (KW1) nie daje wiersza: jej kwota jest już w rozliczeniu, a wiersz budowy pokazuje numer i termin.
+ * Fakturę ze zlecenia rozlicza status zlecenia tej samej budowy, a wpłaty zapisane przy fakturze (KW2) pomniejszają należność.
  * Żeby nie policzyć tej samej kwoty dwa razy, strona zlecenia daje najwyżej jeden wiersz na budowę:
  *   zlecenie „zapłacone” → nic, a przy niepełnej wpłacie wiersz z brakującą resztą (jak `unpaidTotal`);
  *   zlecenie „zrobione” → wiersz zlecenia (z numerem i terminem faktury, jeśli jest);
@@ -44,6 +45,8 @@ interface ReceivablesInput {
   now: number;
   /** Zestawienia budów (`billingStatement`) — liczy je wywołujący, bo potrzebują godzin z Grafiku. */
   statements?: ReadonlyMap<string, BillingStatement>;
+  /** Ostatnia faktura z rozliczenia budowy (KW1): numer i termin do wiersza budowy. */
+  siteInvoices?: ReadonlyMap<string, { number: string; dueDate?: string }>;
   /** Chwila założenia karty budowy — od niej liczy się czekanie budowy bez żadnej wpłaty. */
   siteCreated?: (siteId: string) => number | undefined;
   jobs: ReadonlyMap<string, Job>;
@@ -99,11 +102,12 @@ export function receivables(input: ReceivablesInput): Receivables {
     if (st.due <= 0) continue;
     const lastPay = st.payments.reduce((m, p) => (p.day > m ? p.day : m), "");
     const since = lastPay ? noon(lastPay) : input.siteCreated?.(siteId) ?? now;
-    rows.push(row("site", siteId, st.accrued, st.paid, since, now));
+    rows.push(row("site", siteId, st.accrued, st.paid, since, now, input.siteInvoices?.get(siteId)));
   }
 
   const bySite = new Map<string, InvoiceRecord[]>();
   for (const r of invoices) {
+    if (r.source === "site") continue;
     const list = bySite.get(r.siteId);
     if (list) list.push(r);
     else bySite.set(r.siteId, [r]);

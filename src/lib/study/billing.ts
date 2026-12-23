@@ -127,7 +127,7 @@ export function cleanPayment(raw: unknown, id: string): Payment | null {
 export const sortPayments = (list: Payment[]) => list.sort((a, b) => a.day.localeCompare(b.day) || a.id.localeCompare(b.id));
 
 export interface BillingLine {
-  kind: "hours" | "points" | "lump" | "stage" | "extra";
+  kind: "hours" | "points" | "lump" | "stage" | "extra" | "vat";
   /** „Godziny”, „Umywalka”, „Ryczałt za budowę”, nazwa etapu. */
   label: string;
   /** „42 h 30 min × 45 zł/h”, „3 × 150 zł”, „odhaczony 20.10.2026”. */
@@ -137,7 +137,19 @@ export interface BillingLine {
   minutes?: number;
 }
 
+/** KW1: co wnoszą do rozliczenia faktury z niego wystawione (`billingInvoice.ts`, kwoty w zł). */
+export interface BilledInvoices {
+  /** Naliczone kwoty już na fakturach (w ich trybie cen), po korektach. */
+  base: number;
+  /** VAT doliczony ponad naliczoną kwotę — tylko faktury w cenach netto. */
+  vat: { number: string; amount: number }[];
+  /** Wpłaty zapisane przy fakturach. */
+  payments: Payment[];
+  last: { number: string; priceMode: "net" | "gross"; dueDate?: string };
+}
+
 export interface BillingInput {
+  invoiced?: BilledInvoices;
   billing: SiteBilling;
   /** Stawka godzinowa karty (`SiteCard.rate`). */
   rate?: number;
@@ -243,7 +255,9 @@ export function billingStatement(input: BillingInput): BillingStatement {
   const noAmount = extras.filter((x) => x.accepted !== undefined && x.amount === undefined).length;
   if (noAmount > 0) warnings.push(`Zaakceptowane roboty dodatkowe „wg stawki” bez kwoty: ${noAmount}`);
 
-  const payments = sortPayments([...b.payments]);
+  for (const v of input.invoiced?.vat ?? []) lines.push({ kind: "vat", label: "VAT", detail: `faktura ${v.number}`, amount: v.amount });
+
+  const payments = sortPayments([...b.payments, ...(input.invoiced?.payments ?? [])]);
   // Po pozycji, potem suma — w groszach, żeby suma zgadzała się z pozycjami, które odbiorca widzi w zestawieniu.
   const accruedGr = sumGr(lines.map((l) => l.amount));
   const paidGr = sumGr(payments.map((p) => p.amount));

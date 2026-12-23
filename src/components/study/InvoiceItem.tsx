@@ -213,7 +213,7 @@ function PaymentsPanel({ record: r, status, balance, job }: { record: InvoiceRec
       {balance.settledByJob ? (
         <p className="ui-meta">Zlecenie ma status „Zapłacone”, więc faktura jest rozliczona. Resztę poprawisz w zleceniu.</p>
       ) : (
-        <p className="ui-meta">Wpłacono <span className="font-mono tabular-nums">{zl(balance.paid)}</span> z <span className="font-mono tabular-nums">{zl(balance.gross)}</span>{balance.paid > own && ", w tym zaliczka ze zlecenia"}</p>
+        <p className="ui-meta">Wpłacono <span className="font-mono tabular-nums">{zl(balance.paid)}</span> z <span className="font-mono tabular-nums">{zl(balance.gross)}</span>{balance.paid > own && (r.source === "site" ? ", w tym wpłaty z rozliczenia budowy" : ", w tym zaliczka ze zlecenia")}</p>
       )}
       {payments.length > 0 && (
         <ul aria-label="Wpłaty do faktury">

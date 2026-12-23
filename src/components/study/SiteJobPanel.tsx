@@ -81,7 +81,7 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
   /** Podpis z karty złożony po ostatniej zmianie wyceny (H3.5). */
   const signed = signatureValidFor(job, site.signature);
   const invoices = useInvoices();
-  const invoiced = useMemo(() => invoices.some((r) => r.siteId === site.id && !r.invoice.correction), [invoices, site.id]);
+  const invoiced = useMemo(() => invoices.some((r) => r.siteId === site.id && r.source !== "site" && !r.invoice.correction), [invoices, site.id]);
 
   function timelineStep(step: TimelineStep) {
     if (step === "work") setStatus("done");

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useReducer } from "react";
-import { useInvoices, useReceivedBySite } from "@/lib/ksef/invoicesStore";
+import { useInvoices, useInvoiceStatuses, useReceivedBySite } from "@/lib/ksef/invoicesStore";
 import { useShifts } from "@/lib/shifts/store";
 import { localDayKey } from "@/lib/dayDone";
 import { billingStatement, type BillingStatement } from "./billing";
+import { billedInvoices } from "./billingInvoice";
 import { getSiteBilling, subscribeBilling } from "./billingStore";
 import { useJobs } from "./jobsStore";
 import { pointStage, pointType, POINT_STEPS } from "./points";
@@ -27,6 +28,7 @@ export function useReceivables(): Receivables {
   const jobs = useJobs();
   const invoices = useInvoices();
   const received = useReceivedBySite();
+  const statuses = useInvoiceStatuses();
   // Chwila z zegara doby: terminy płatności przechodzą w „po terminie” z dniem, bez `Date.now()` w memo.
   const dayNow = useNow(0);
   // Rozliczenia i punkty to osobne mapy dokumentu bez stabilnego zrzutu całości — licznik wersji przelicza je przy zmianie.
@@ -43,21 +45,24 @@ export function useReceivables(): Receivables {
     const today = localDayKey();
     const workOf = (key: string) => workOn(shifts, key)?.minutes ?? 0;
     const statements = new Map<string, BillingStatement>();
+    const siteInvoices = new Map<string, { number: string; dueDate?: string }>();
     for (const site of dir) {
       if (site.archived) continue;
       const billing = getSiteBilling(site.id);
       // P2.1: zaakceptowane roboty dodatkowe liczą się niezależnie od sposobu rozliczenia (jak w karcie, `SiteBillingDues`).
       const extras = siteExtraWorks(journal, site.id);
       if (billing.modes.length === 0 && !extras.some((w) => w.accepted !== undefined && w.amount !== undefined)) continue;
+      const invoiced = billedInvoices(invoices, statuses, site.id);
+      if (invoiced) siteInvoices.set(site.id, invoiced.last);
       const hours = siteMinutesInRange(journal, cards, site.id, "0000-01-01", today, workOf, dayKeyOf);
       statements.set(site.id, billingStatement({
         billing, rate: site.rate, minutes: hours.minutes, unsplit: hours.unsplit,
         points: getSitePoints(site.id).points.map((p) => ({ type: p.type, done: pointStage(p) === POINT_STEPS.length, rate: p.rate })),
         stages: siteStages(site), typeLabel: (id) => pointType(id).label,
-        extras,
+        extras, invoiced,
       }));
     }
     const created = new Map(dir.map((s) => [s.id, s.created]));
-    return receivables({ now: dayNow, statements, siteCreated: (id) => created.get(id), jobs, invoices, received });
-  }, [journal, dir, shifts, jobs, invoices, received, dayNow, version]);
+    return receivables({ now: dayNow, statements, siteInvoices, siteCreated: (id) => created.get(id), jobs, invoices, received });
+  }, [journal, dir, shifts, jobs, invoices, statuses, received, dayNow, version]);
 }

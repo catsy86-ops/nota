@@ -9,9 +9,9 @@ import { itemClientPrice, type Job } from "./jobs";
  */
 export function jobsToInvoice(
   jobs: ReadonlyMap<string, Job>,
-  invoices: readonly { siteId: string; invoice: { correction?: unknown } }[],
+  invoices: readonly { siteId: string; source?: "site"; invoice: { correction?: unknown } }[],
 ): { siteId: string; job: Job }[] {
-  const invoiced = new Set(invoices.filter((r) => !r.invoice.correction).map((r) => r.siteId));
+  const invoiced = new Set(invoices.filter((r) => !r.invoice.correction && r.source !== "site").map((r) => r.siteId));
   return [...jobs.entries()]
     .filter(([siteId, job]) => job.status === "done" && job.items.length > 0 && !invoiced.has(siteId))
     .map(([siteId, job]) => ({ siteId, job }))

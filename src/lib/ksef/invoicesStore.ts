@@ -50,8 +50,8 @@ type IssueResult = { ok: true; record: InvoiceRecord } | { ok: false; problems: 
  * Wystawia fakturę: nadaje numer z serii tego urządzenia, waliduje, składa XML FA(3), liczy SHA-256 i zapisuje
  * niezmienny rekord. Numer jest ostatni w kolejce (wyliczany tuż przed zapisem), więc szkic nie rezerwuje numeru.
  */
-export function issueInvoice(siteId: string, draft: Omit<Invoice, "number">, now: number = Date.now()): Promise<IssueResult> {
-  return inCriticalSection(() => issueLocked(siteId, draft, now));
+export function issueInvoice(siteId: string, draft: Omit<Invoice, "number">, now: number = Date.now(), source?: InvoiceRecord["source"]): Promise<IssueResult> {
+  return inCriticalSection(() => issueLocked(siteId, draft, now, source));
 }
 
 /** Wystawianie jedno po drugim: `navigator.locks` między kartami, a w module kolejka obietnic (też gdy `locks` nie ma). */
@@ -62,7 +62,7 @@ function inCriticalSection<T>(fn: () => Promise<T>): Promise<T> {
   return run;
 }
 
-async function issueLocked(siteId: string, draft: Omit<Invoice, "number">, now: number): Promise<IssueResult> {
+async function issueLocked(siteId: string, draft: Omit<Invoice, "number">, now: number, source: InvoiceRecord["source"]): Promise<IssueResult> {
   const kind = draft.correction ? "FK" : "FV";
   const series = seriesStore.get();
   // Rok numeru to rok daty wystawienia na fakturze (nie zegara urządzenia).
@@ -86,7 +86,7 @@ async function issueLocked(siteId: string, draft: Omit<Invoice, "number">, now: 
     ({ invoice, xml } = build(nextInvoiceNumber(series, year, yInvoices.numbers(), kind)));
     hash = await sha256Hex(xml);
   }
-  const record: InvoiceRecord = { id: newId(), number: invoice.number, issuedAt: now, siteId, invoice, xml, hash, device: series, deviceId: getDeviceId() };
+  const record: InvoiceRecord = { id: newId(), number: invoice.number, issuedAt: now, siteId, invoice, xml, hash, device: series, deviceId: getDeviceId(), ...(source ? { source } : {}) };
   if (!yInvoices.add(record)) return { ok: false, problems: [{ field: "store", message: "Nie udało się zapisać faktury (limit, zajęty numer albo uszkodzone dane)." }] };
   return { ok: true, record };
 }
@@ -121,7 +121,7 @@ export function issueCorrection(original: InvoiceRecord, input: CorrectionInput,
       type: input.type,
       linesBefore: o.lines,
     },
-  }, now);
+  }, now, original.source);
 }
 
 /** Czy w serii tego telefonu są faktury z innego urządzenia (ryzyko duplikatów numerów po synchronizacji). */

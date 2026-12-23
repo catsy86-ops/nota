@@ -31,6 +31,8 @@ export interface InvoiceRecord {
   device?: string;
   /** Losowy identyfikator urządzenia (wykrywanie tej samej serii na dwóch telefonach). */
   deviceId?: string;
+  /** KW1: faktura z rozliczenia budowy, nie ze zlecenia (`billingInvoice.ts`); brak = ze zlecenia. */
+  source?: "site";
   /**
    * Pola rekordu z nowszej wersji (Z-17.3) — przeżywają kopię. Rekord jest niezmienny, więc stan wysyłki do KSeF
    * i numer KSeF **nie mogą** być jego polami: są w osobnej mapie `studyInvoiceStatus` (`yInvoiceStatus.ts`).
@@ -38,7 +40,7 @@ export interface InvoiceRecord {
   extra?: Record<string, unknown>;
 }
 
-const RECORD_KNOWN = ["id", "number", "issuedAt", "siteId", "invoice", "xml", "hash", "device", "deviceId"] as const;
+const RECORD_KNOWN = ["id", "number", "issuedAt", "siteId", "invoice", "xml", "hash", "device", "deviceId", "source"] as const;
 
 const isId = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.length <= 64;
 const isStr = (v: unknown, max: number): v is string => typeof v === "string" && v.length <= max;
@@ -102,7 +104,7 @@ export function cleanRecord(raw: unknown): InvoiceRecord | null {
     const invoice = cleanInvoice(r.invoice, r.number);
     if (!invoice) return null;
     const extra = extraOf(r, RECORD_KNOWN);
-    return { id: r.id, number: r.number, issuedAt: r.issuedAt, siteId: r.siteId, invoice, xml: r.xml, hash: r.hash, ...(typeof r.device === "string" ? { device: r.device.slice(0, 6) } : {}), ...(typeof r.deviceId === "string" ? { deviceId: r.deviceId.slice(0, 32) } : {}), ...(extra ? { extra } : {}) };
+    return { id: r.id, number: r.number, issuedAt: r.issuedAt, siteId: r.siteId, invoice, xml: r.xml, hash: r.hash, ...(typeof r.device === "string" ? { device: r.device.slice(0, 6) } : {}), ...(typeof r.deviceId === "string" ? { deviceId: r.deviceId.slice(0, 32) } : {}), ...(r.source === "site" ? { source: r.source } : {}), ...(extra ? { extra } : {}) };
   } catch {
     return null;
   }

@@ -6,11 +6,13 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { cn } from "@/lib/utils";
 import { haptic } from "@/lib/haptics";
 import { localDayKey } from "@/lib/dayDone";
-import { money } from "@/lib/study/billing";
+import { money, type BilledInvoices, type BillingStatement } from "@/lib/study/billing";
 import { cleanAccount } from "@/lib/paymentDetails";
 import { bankAccountStore, companyNameStore } from "@/lib/study/companyPrefs";
 import type { Job } from "@/lib/study/jobs";
 import { linesFromJob } from "@/lib/study/toInvoice";
+import { billingPriceMode, linesFromBilling } from "@/lib/study/billingInvoice";
+import { useSiteBilling } from "@/lib/study/billingStore";
 import type { SiteInfo } from "@/lib/study/sites";
 import { computeInvoice, validateInvoice, VAT_RATES, type Invoice, type PriceMode, type VatRate } from "@/lib/ksef/invoice";
 import { issueInvoice, seriesUsedElsewhere, useInvoices, useInvoiceStatuses } from "@/lib/ksef/invoicesStore";
@@ -43,20 +45,23 @@ const addDays = (key: string, days: number) => {
  * (netto/brutto) i stawki VAT; po wystawieniu faktura jest niezmienna, a XML FA(3) do pobrania i wgrania do KSeF
  * (aplikacja niczego nie wysyła). Lista poniżej pokazuje faktury tej budowy ze znacznikiem zgodności skrótu.
  */
-export function InvoiceDialog({ open, onOpenChange, site, job }: {
+export function InvoiceDialog({ open, onOpenChange, site, job, billing }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   site: SiteInfo;
-  job: Job;
+  /** Zlecenie, z którego wyceny są pozycje; bez niego — rozliczenie budowy (`billing`, KW1). */
+  job?: Job;
+  billing?: { statement: BillingStatement; billed: BilledInvoices | undefined };
 }) {
   useTrackUse("faktura", open);
   const series = useSeries();
   const all = useInvoices();
   const statuses = useInvoiceStatuses();
   const now = useNow(0);
-  const mine = useMemo(() => all.filter((r) => r.siteId === site.id), [all, site.id]);
+  const mine = useMemo(() => all.filter((r) => r.siteId === site.id && (r.source === "site") === !job), [all, site.id, job]);
   const duplicates = useMemo(() => new Set(findDuplicateNumbers(all.map((r) => r.number))), [all]);
   const today = localDayKey();
+  const sitePaid = useSiteBilling(site.id).payments.reduce((n, p) => n + p.amount, 0);
   const seriesShared = useMemo(() => seriesUsedElsewhere(all, series, getDeviceId()), [all, series]);
 
   const [seller, setSellerState] = useState(() => {
@@ -67,20 +72,20 @@ export function InvoiceDialog({ open, onOpenChange, site, job }: {
   const client = useSiteClient(site.id);
   const [buyer, setBuyer] = useState(() => (client ? buyerFromClient(client) : { name: site.investor || site.name, nip: "", address1: site.address, address2: "" }));
   // Tryb cen i stawka z wyceny (3.2): „Ceny netto + VAT” → netto, „brutto” albo bez VAT → brutto jak dotąd.
-  const [priceMode, setPriceMode] = useState<PriceMode>(job.doc?.vatMode === "net" ? "net" : "gross");
-  const [rate, setRate] = useState<VatRate>(job.doc?.vatRate ?? 23);
+  const [priceMode, setPriceMode] = useState<PriceMode>(job ? (job.doc?.vatMode === "net" ? "net" : "gross") : billingPriceMode(billing?.billed));
+  const [rate, setRate] = useState<VatRate>(job?.doc?.vatRate ?? 23);
   /** Stawki ustawione osobno dla pozycji (indeks → stawka); zmiana stawki ogólnej je zeruje. */
   const [overrides, setOverrides] = useState<Record<number, VatRate>>({});
   const [form, setForm] = useState<1 | 2 | 6 | 7>(6);
   const [due, setDue] = useState(() => addDays(today, 14));
-  const [saleDate, setSaleDate] = useState(() => localDayKey(new Date(job.statusAt)));
+  const [saleDate, setSaleDate] = useState(() => (job ? localDayKey(new Date(job.statusAt)) : today));
   const [busy, setBusy] = useState(false);
   const [problems, setProblems] = useState<string[]>([]);
   const [correcting, setCorrecting] = useState<InvoiceRecord | null>(null);
 
   // Konto w postaci kanonicznej (IBAN bez spacji); zły numer zostaje surowy, żeby `validateInvoice` go pokazał.
   const account = useMemo(() => { const raw = bankAccountStore.get().trim(); return cleanAccount(raw).value || raw; }, []);
-  const lines = useMemo(() => linesFromJob(job, rate).map((l, i) => (overrides[i] === undefined ? l : { ...l, rate: overrides[i] })), [job, rate, overrides]);
+  const lines = useMemo(() => (job ? linesFromJob(job, rate) : billing ? linesFromBilling(billing.statement, billing.billed, rate) : []).map((l, i) => (overrides[i] === undefined ? l : { ...l, rate: overrides[i] })), [job, billing, rate, overrides]);
   const draft: Omit<Invoice, "number"> = useMemo(() => ({
     issueDate: today, saleDate, seller, buyer, priceMode, lines,
     payment: { form, ...(form === 6 || form === 2 ? { dueDate: due } : {}), ...(form === 6 && account ? { account } : {}) },
@@ -91,7 +96,7 @@ export function InvoiceDialog({ open, onOpenChange, site, job }: {
     setBusy(true);
     setProblems([]);
     try {
-      const res = await issueInvoice(site.id, draft);
+      const res = await issueInvoice(site.id, draft, undefined, job ? undefined : "site");
       if (!res.ok) { setProblems(res.problems.map((p) => p.message)); haptic("warn"); return; }
       setSeller(seller);
       haptic("success");
@@ -123,7 +128,7 @@ export function InvoiceDialog({ open, onOpenChange, site, job }: {
         <DialogHeader>
           <DialogTitle className="font-display">Faktura dla „{site.name}”</DialogTitle>
           <DialogDescription>
-            Pozycje z wyceny. Po wystawieniu faktury nie da się zmienić — poprawia ją tylko korekta (przycisk „Koryguj” przy fakturze). Aplikacja zapisuje plik XML (FA(3)),
+            {job ? "Pozycje z wyceny." : "Pozycje z rozliczenia budowy, bez tego, co już jest na fakturach."} Po wystawieniu faktury nie da się zmienić — poprawia ją tylko korekta (przycisk „Koryguj” przy fakturze). Aplikacja zapisuje plik XML (FA(3)),
             który wgrasz do KSeF albo przekażesz księgowej; niczego sama nie wysyła.
           </DialogDescription>
         </DialogHeader>
@@ -168,10 +173,10 @@ export function InvoiceDialog({ open, onOpenChange, site, job }: {
 
         <fieldset className="space-y-2">
           <legend className="section-caps">Ceny i VAT</legend>
-          {job.doc?.discount !== undefined && (
+          {job?.doc?.discount !== undefined && (
             <p className="ui-hint" data-testid="invoice-discount">Rabat z wyceny ({job.doc.discount}%) jest wliczony w ceny pozycji.</p>
           )}
-          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Ceny w wycenie są">
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label={job ? "Ceny w wycenie są" : "Kwoty w rozliczeniu są"}>
             {(["gross", "net"] as const).map((m) => (
               <button key={m} type="button" aria-pressed={priceMode === m} onClick={() => setPriceMode(m)}
                 className={cn("pressable rounded-full border px-3 py-1 text-sm coarse:min-h-11", priceMode === m ? "border-primary bg-primary/10 font-medium" : "border-border text-muted-foreground")}>
@@ -236,7 +241,7 @@ export function InvoiceDialog({ open, onOpenChange, site, job }: {
             <h4 className="section-caps">Wystawione</h4>
             <ul className="space-y-2">
               {mine.map((r) => (
-                <InvoiceItem key={r.id} record={r} status={statuses.get(r.id)} balance={invoiceBalance(r, mine, statuses, job, now)} job={job} duplicate={duplicates.has(r.number)} onCorrect={() => setCorrecting(r)} />
+                <InvoiceItem key={r.id} record={r} status={statuses.get(r.id)} balance={invoiceBalance(r, mine, statuses, job, now, sitePaid)} job={job} duplicate={duplicates.has(r.number)} onCorrect={() => setCorrecting(r)} />
               ))}
             </ul>
           </section>

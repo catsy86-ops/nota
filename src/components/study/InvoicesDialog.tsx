@@ -8,6 +8,7 @@ import { useInvoices, useInvoiceStatuses } from "@/lib/ksef/invoicesStore";
 import { findDuplicateNumbers } from "@/lib/ksef/numbering";
 import type { InvoiceRecord } from "@/lib/ksef/yInvoices";
 import { money } from "@/lib/study/billing";
+import { getSiteBilling } from "@/lib/study/billingStore";
 import { useJobs } from "@/lib/study/jobsStore";
 import type { SiteInfo } from "@/lib/study/sites";
 import { CorrectionDialog } from "./CorrectionDialog";
@@ -32,7 +33,7 @@ export function InvoicesDialog({ open, onOpenChange, dir, initialFilter = "all" 
   const duplicates = useMemo(() => new Set(findDuplicateNumbers(records.map((r) => r.number))), [records]);
   const rows = useMemo(() => records.map((record) => {
     const status = statuses.get(record.id);
-    const balance = invoiceBalance(record, records, statuses, jobs.get(record.siteId), now);
+    const balance = invoiceBalance(record, records, statuses, jobs.get(record.siteId), now, record.source === "site" ? getSiteBilling(record.siteId).payments.reduce((n, p) => n + p.amount, 0) : 0);
     return { record, status, balance, todo: ksefState(record, status) === "todo" };
   }), [records, statuses, jobs, now]);
   const match = (f: InvoiceFilter) => rows.filter((r) => f === "all" || (f === "ksef" ? r.todo : (r.balance?.due ?? 0) > 0));
@@ -44,10 +45,10 @@ export function InvoicesDialog({ open, onOpenChange, dir, initialFilter = "all" 
       <DialogContent className="max-h-dialog overflow-y-auto sm:max-w-lg" data-testid="invoices-dialog">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-1.5 font-display"><Receipt className="size-5 shrink-0 text-primary-ink" aria-hidden />Faktury</DialogTitle>
-          <DialogDescription>Wszystkie wystawione faktury. Nową wystawisz w zleceniu, które ma status „Zrobione”.</DialogDescription>
+          <DialogDescription>Wszystkie wystawione faktury. Nową wystawisz w zleceniu ze statusem „Zrobione” albo w rozliczeniu budowy.</DialogDescription>
         </DialogHeader>
         {records.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nie ma jeszcze żadnej faktury. Oznacz zlecenie jako „Zrobione” i wybierz „Faktura”.</p>
+          <p className="text-sm text-muted-foreground">Nie ma jeszcze żadnej faktury. Oznacz zlecenie jako „Zrobione” i wybierz „Faktura” albo wystaw ją z rozliczenia w karcie budowy.</p>
         ) : (
           <>
             {due > 0 && <p className="rounded-field bg-primary/10 px-3 py-2 text-sm" data-testid="invoices-due">Do zapłaty z faktur: <span className="font-mono font-semibold tabular-nums">{money(due / 100)}</span></p>}

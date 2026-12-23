@@ -51,10 +51,11 @@ export function ksefTodo(records: readonly InvoiceRecord[], statuses: Statuses):
 
 const sum = (list: readonly { amount: number }[]) => list.reduce((n, p) => n + p.amount, 0);
 
-/** Suma wpłat do faktur każdej budowy (zł) — pomniejsza należność zlecenia. */
+/** Suma wpłat do faktur zlecenia każdej budowy (zł). Wpłaty do faktur z rozliczenia liczy samo rozliczenie (KW1). */
 export function receivedBySite(records: readonly InvoiceRecord[], statuses: Statuses): Map<string, number> {
   const gr = new Map<string, number>();
   for (const r of records) {
+    if (r.source === "site") continue;
     const paid = sum(statuses.get(r.id)?.payments ?? []);
     if (paid > 0) gr.set(r.siteId, (gr.get(r.siteId) ?? 0) + paid);
   }
@@ -74,17 +75,37 @@ export interface InvoiceBalance {
 
 interface JobMoney { status: string; doc?: { depositPaid?: number } }
 
+/** Saldo faktury z rozliczenia: wpłaty zapisane w rozliczeniu (`sitePaid`, zł) idą na faktury od najstarszej. */
+function siteInvoiceBalance(r: InvoiceRecord, records: readonly InvoiceRecord[], statuses: Statuses, sitePaid: number, now: number): InvoiceBalance | null {
+  let pool = Math.round(sitePaid * 100);
+  const older = records.filter((x) => x.siteId === r.siteId && x.source === "site" && !x.invoice.correction).sort((a, b) => a.issuedAt - b.issuedAt || a.id.localeCompare(b.id));
+  for (const x of older) {
+    const own = chainBalance(x, records, statuses, now);
+    const used = Math.min(Math.max(0, pool), own.due);
+    if (x.id === r.id) {
+      const due = own.due - used;
+      return { ...own, paid: own.paid + used, due, overdueDays: due > 0 ? own.overdueDays : 0 };
+    }
+    pool -= used;
+  }
+  return null;
+}
+
 /**
  * Saldo zwykłej faktury; dla korekty `null`, bo korekta zmienia kwotę faktury, której dotyczy. Zaliczka ze zlecenia
  * pomniejsza pierwszą fakturę budowy, a zlecenie „Zapłacone” rozlicza wszystkie (resztę trzyma wtedy samo zlecenie).
  */
-export function invoiceBalance(r: InvoiceRecord, records: readonly InvoiceRecord[], statuses: Statuses, job: JobMoney | undefined, now: number = Date.now()): InvoiceBalance | null {
+export function invoiceBalance(r: InvoiceRecord, records: readonly InvoiceRecord[], statuses: Statuses, job: JobMoney | undefined, now: number = Date.now(), sitePaid = 0): InvoiceBalance | null {
   if (r.invoice.correction) return null;
+  return r.source === "site" ? siteInvoiceBalance(r, records, statuses, sitePaid, now) : chainBalance(r, records, statuses, now, job);
+}
+
+function chainBalance(r: InvoiceRecord, records: readonly InvoiceRecord[], statuses: Statuses, now: number, job?: JobMoney): InvoiceBalance {
   const chain = new Set([r.number]);
   let gross = computeInvoice(r.invoice).gross;
   let paid = sum(statuses.get(r.id)?.payments ?? []);
   // Korekta korekty wskazuje numer korekty, więc łańcuch zbiera się od najstarszej.
-  const site = records.filter((x) => x.siteId === r.siteId).sort((a, b) => a.issuedAt - b.issuedAt || a.id.localeCompare(b.id));
+  const site = records.filter((x) => x.siteId === r.siteId && x.source === r.source).sort((a, b) => a.issuedAt - b.issuedAt || a.id.localeCompare(b.id));
   for (const x of site) {
     const c = x.invoice.correction;
     if (!c || !chain.has(c.originalNumber)) continue;

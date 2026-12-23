@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { FileSpreadsheet, FileText, MessageCircle, Plus, X } from "lucide-react";
+import { FileSpreadsheet, FileText, MessageCircle, Plus, Receipt, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { haptic } from "@/lib/haptics";
@@ -10,6 +10,9 @@ import { shareOrCopy } from "@/lib/shareOrCopy";
 import { billingCsv, billingStatement, billingText, money, parseAmount, PAYMENT_NOTE_MAX, type SiteBilling } from "@/lib/study/billing";
 import { addPayment, removePayment } from "@/lib/study/billingStore";
 import { bankAccountStore, companyNameStore } from "@/lib/study/companyPrefs";
+import { billedInvoices, leftToInvoice } from "@/lib/study/billingInvoice";
+import { useInvoices, useInvoiceStatuses } from "@/lib/ksef/invoicesStore";
+import { InvoiceDialog } from "./InvoiceDialog";
 import { PaymentReminderButton } from "./PaymentReminderButton";
 import { pointStage, pointType, POINT_STEPS, type WaterPoint } from "@/lib/study/points";
 import { siteStages } from "@/lib/study/stages";
@@ -36,13 +39,19 @@ export function SiteBillingDues({ site, billing, hours, points }: {
 }) {
   const today = localDayKey();
   const journal = useStudyJournal();
+  const records = useInvoices();
+  const statuses = useInvoiceStatuses();
+  const invoiced = useMemo(() => billedInvoices(records, statuses, site.id), [records, statuses, site.id]);
   const st = useMemo(() => billingStatement({
     billing, rate: site.rate, minutes: hours?.minutes ?? 0, unsplit: hours?.unsplit ?? 0,
     points: points.map((p) => ({ type: p.type, done: pointStage(p) === POINT_STEPS.length, rate: p.rate })),
     stages: siteStages(site), typeLabel: (id) => pointType(id).label,
-    extras: siteExtraWorks(journal, site.id),
-  }), [billing, site, hours, points, journal]);
+    extras: siteExtraWorks(journal, site.id), invoiced,
+  }), [billing, site, hours, points, journal, invoiced]);
+  const [invoiceOpen, setInvoiceOpen] = useState(false);
+  const toInvoice = leftToInvoice(st, invoiced);
   const [adding, setAdding] = useState(false);
+  const manual = useMemo(() => new Set(billing.payments.map((p) => p.id)), [billing.payments]);
   // Liczymy czekanie od ostatniej wpłaty, a bez wpłat od założenia karty.
   const lastPayDay = st.payments.reduce((m, p) => (p.day > m ? p.day : m), "");
   const reminderSince = lastPayDay ? new Date(`${lastPayDay}T12:00:00`).getTime() : site.created;
@@ -106,10 +115,11 @@ export function SiteBillingDues({ site, billing, hours, points }: {
           <li key={p.id} className="flex items-center gap-2">
             <span className="min-w-0 flex-1 truncate"><span className="font-mono text-xs tabular-nums">{dmy(p.day)}</span>{p.note && <span className="text-muted-foreground"> · {p.note}</span>}</span>
             <span className="shrink-0 font-mono tabular-nums">−{money(p.amount)}</span>
-            <Button type="button" onClick={() => remove(p.id)} aria-label={`Usuń wpłatę ${money(p.amount)} z ${dmy(p.day)}`}
+            {/* Wpłatę zapisaną przy fakturze usuwa się przy fakturze. */}
+            {manual.has(p.id) && <Button type="button" onClick={() => remove(p.id)} aria-label={`Usuń wpłatę ${money(p.amount)} z ${dmy(p.day)}`}
               variant="ghost" size="icon-sm" className="-mr-1 shrink-0 rounded-full text-muted-foreground">
               <X className="size-4" aria-hidden />
-            </Button>
+            </Button>}
           </li>
         ))}
       </ul>
@@ -150,6 +160,12 @@ export function SiteBillingDues({ site, billing, hours, points }: {
         </ul>
       )}
 
+      {(toInvoice > 0 || invoiced) && (
+        <Button type="button" variant="outline" size="sm" onClick={() => setInvoiceOpen(true)} className="w-full" data-testid="billing-invoice">
+          <Receipt className="size-4" aria-hidden />{toInvoice > 0 ? `Faktura na ${money(toInvoice)}` : "Faktury tej budowy"}
+        </Button>
+      )}
+      {invoiceOpen && <InvoiceDialog open onOpenChange={setInvoiceOpen} site={site} billing={{ statement: st, billed: invoiced }} />}
       <div className="grid grid-cols-3 gap-1.5 pt-1" role="group" aria-label="Wyślij rozliczenie">
         <Button type="button" variant="outline" size="sm" onClick={sendText}><MessageCircle className="size-4" aria-hidden />Tekst</Button>
         <Button type="button" variant="outline" size="sm" onClick={sendPdf}><FileText className="size-4" aria-hidden />PDF</Button>

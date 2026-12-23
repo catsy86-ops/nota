@@ -181,3 +181,31 @@ test("archiwizacja nierozliczonej budowy pokazuje kwotę, która zniknie z Nale�
   await card.getByRole("button", { name: "Do archiwum" }).click();
   await expect(page.getByRole("alertdialog").getByTestId("archive-due")).toContainText("Nierozliczone: 1200 zł");
 });
+
+test("faktura z rozliczenia: wpłata przy fakturze pomniejsza rozliczenie, kwota liczy się raz (KW1) @mobile", async ({ page }) => {
+  const { panel } = await openBilling(page);
+  await panel.getByRole("button", { name: "Ryczałt" }).click();
+  await panel.getByLabel("Za całą budowę (zł)").fill("1000");
+  await panel.getByLabel("Za całą budowę (zł)").blur();
+  await panel.getByRole("button", { name: /^Faktura na 1\s?000/ }).click();
+
+  const dialog = page.getByTestId("invoice-dialog");
+  await dialog.getByLabel("Nazwa sprzedawcy").fill("Hydro Jan");
+  await dialog.getByLabel("NIP sprzedawcy").fill("5265877635");
+  await dialog.getByLabel("Adres sprzedawcy", { exact: true }).fill("Prosta 1");
+  await dialog.getByLabel("Kod i miejscowość sprzedawcy").fill("00-001 Warszawa");
+  await dialog.getByLabel("Adres nabywcy", { exact: true }).fill("Lipowa 5");
+  await dialog.getByLabel("Kod i miejscowość nabywcy").fill("00-002 Warszawa");
+  await expect(dialog.getByTestId("invoice-line")).toHaveCount(1);
+  await dialog.getByTestId("invoice-issue").click();
+  await expect(dialog.getByTestId("invoice-list").getByRole("listitem")).toHaveCount(1);
+  await expect(dialog.getByTestId("invoice-line")).toHaveCount(0);
+
+  await dialog.getByRole("button", { name: /^Wpłat/ }).click();
+  await dialog.getByLabel("Kwota (zł)").fill("400");
+  await dialog.getByRole("button", { name: "Zapisz wpłatę" }).click();
+  await page.keyboard.press("Escape");
+  await expect(panel.getByTestId("billing-due")).toContainText(/600/);
+  await expect(panel.getByRole("list", { name: "Wpłaty" })).toContainText("faktura FV/");
+  await expect(panel.getByRole("button", { name: "Faktury tej budowy" })).toBeVisible();
+});
