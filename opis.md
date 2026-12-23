@@ -83,6 +83,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Notatki — szukanie w nazwach plików i polach (Fala 3: N3, 2026-12-23)
 - Notatki — własny szablon notatki dnia, tygodnia i miesiąca (Fala 3: N2, 2026-12-23)
 - Notatki — panel „Pola” w edytorze i zmiana typu pola (Fala 3: N7, 2026-12-23)
+- Notatki — eksport ZIP ze zdjęciami (DA3 planu dopracowania, 2026-12-23)
 
 ### Dziś i Skrzynka — [`docs/opis/dzis.md`](docs/opis/dzis.md)
 
@@ -396,6 +397,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Skarbiec — stan aktualny (notatki prywatne; plan Skarbca 1.1, 2026-11-02, uzupełnione po K7 2026-11-29)
 - Ćwiczenia — dieta: ulubione posiłki (C4.1, 2026-11-26)
 - Ćwiczenia — trening w toku przeżywa ubicie aplikacji (Fala 1 planu dopracowania, 2026-12-18)
+- Skarbiec: naprawa uszkodzonych danych (SK2 planu dopracowania, 2026-12-23)
 
 ### Dane, synchronizacja i kopie — [`docs/opis/dane.md`](docs/opis/dane.md)
 

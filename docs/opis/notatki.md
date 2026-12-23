@@ -1052,7 +1052,7 @@ Na wolnym urządzeniu (średnio ponad 1,5 s na fragment) karta mówi to wprost i
   - Usunięcie samej linii z treści nie usuwa obrazu z notatki — wraca do galerii. Obraz z notatki usuwa „Usuń obrazek”.
   - Obrazy z wklejonego HTML (`data:`, B2.1) trafiają do galerii, nie do treści.
   - Notatka prywatna nie przyjmuje wklejonych ani upuszczonych obrazów (M-1).
-  - Eksport ZIP (Markdown) zostawia linię `![[_zalaczniki/…]]` bez pliku obrazu — ZIP nie zawiera obrazów.
+  - Eksport ZIP zamienia linię `![[_zalaczniki/…]]` na zwykły odnośnik względny i dokłada plik obrazu (DA3, rozdział „Notatki — eksport ZIP ze zdjęciami”).
   - Bloki kodu rozpoznaje prosta reguła (linie ``` i ~~~ od początku linii, do 3 spacji wcięcia); kod wcięty 4 spacjami edytor CM traktuje jako kod, a czytnik i galeria — nie.
   - Starsza wersja aplikacji pokaże linię `![[_zalaczniki/…]]` jako brakującą notatkę, a obraz w galerii.
   - Osadzenie dopisane na dysku w Obsidianie jest chronione przed odśmiecaniem od razu (z treści), a do `note.images` wchodzi przy następnym przebiegu synchronizacji folderu (F-1 krok 2, opis w `dane.md`) albo przy edycji notatki w aplikacji.
@@ -1101,3 +1101,17 @@ Na wolnym urządzeniu (średnio ponad 1,5 s na fragment) karta mówi to wprost i
 - **Ograniczenia:** „Utworzono” i „Zmieniono” nie zmieniają typu i nie są celem zmiany. Opcji wyboru jest najwyżej 20, po 40 znaków; wartości ponad limit liczą się jako niepasujące. Notatka prywatna nie ma pól. Kształt danych się nie zmienił.
 - **Testy:** `src/lib/noteProps.retype.test.ts`, `e2e/note-props.spec.ts` („N7”).
 - **Commit:** `0aab0993`, 2026-12-23.
+
+## Notatki — eksport ZIP ze zdjęciami (DA3 planu dopracowania, 2026-12-23)
+
+- **Co robi.** „Eksportuj jako ZIP z plikami .md” (menu Import/Eksport) i „Eksportuj zaznaczone” (pasek zaznaczonych) dołączają zdjęcia notatek. Obraz wstawiony w treść stoi w pliku w swoim miejscu, pozostałe są na końcu treści. Import tej paczki (Importuj → Markdown) wczytuje zdjęcia z powrotem. Komunikat podaje liczbę notatek i zdjęć oraz to, co pominięto.
+- **Gdzie jest.** `src/lib/notesZip.ts` (`buildNotesZip`, `notesZipMessage`, `exportNotesZip`; ładowany przy eksporcie), `src/lib/zipImages.ts` (`withZipImages` — zapis, `restoreZipImages` — odczyt, `ZIP_IMAGE_EXT`), `createZipWriter`, `folderDirName` i `IMAGES_MARKER` w `src/lib/exportZip.ts`, odczyt w `src/lib/import/plan.ts`.
+- **Jak działa.**
+  - Notatki leżą w `Folder/Podfolder/Tytuł.md`, zdjęcia raz w `_zalaczniki/<sha256>.<ext>` — ta sama nazwa co w folderze na dysku (F-1). Odnośnik jest względny (`![obraz](../_zalaczniki/…)`), więc działa w każdym programie.
+  - Zdjęcia spoza treści stoją po znaczniku `<!-- obrazy -->`, przed listą zadań.
+  - Każde zdjęcie po odczycie od razu staje się osobną częścią pliku, więc w pamięci nie leży cała paczka.
+  - Notatki prywatne są pomijane, zanim cokolwiek z nich zostanie odczytane.
+  - Zdjęcie bez bajtów na tym urządzeniu zostawia w pliku linię „Pominięte zdjęcie (powód): nazwa” i liczy się w komunikacie.
+- **Ograniczenia i pułapki.** SVG i nieznane typy nie wchodzą do paczki, HEIC wchodzi, ale import go nie przyjmuje. Import nie przyjmuje ZIP ponad 300 MB — komunikat o tym mówi. Inne załączniki (PDF) nadal nie są dołączane. Import własnej paczki na tym samym urządzeniu zwykle powiela notatki, bo data utworzenia w pliku ma dokładność do minuty, a porównanie do sekundy (stan sprzed DA3). Zdjęcia w tej paczce zachowują metadane aparatu, także lokalizację.
+- **Testy.** `src/lib/notesZip.test.ts`, `src/lib/zipImages.test.ts`, `src/lib/exportZip.test.ts`; `e2e/import-external.spec.ts` („eksport ZIP: zdjęcie w _zalaczniki/…”).
+- **Commit.** `b5913f76` — 2026-12-23.

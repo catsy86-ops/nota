@@ -1,6 +1,6 @@
 # Audyt działu Praca (2026-12-23, agenci, tylko odczyt)
 
-Stan: `1a78f6ba`. Gotowe są trzy z czterech raportów: pieniądze i dokumenty (P), dane, bezpieczeństwo i wydajność (D) oraz robota na budowie, Plany i Nauka (B). Raport „ekrany i dostępność” przerwano na limicie użycia — do wznowienia. **Poprawione 2026-12-23:** D1 (= B2), D2 (= B17), D3 (= B9), P1, P2, P4, P5, P6, P12, B1, B8, D4, D5 (= B3), D6, D7, B4, B5, B6, B10, B11, B12, P3, P7–P11, P13–P16, P18–P22. Reszta czeka.
+Stan: `1a78f6ba`. Gotowe są cztery raporty: pieniądze i dokumenty (P), dane, bezpieczeństwo i wydajność (D), robota na budowie, Plany i Nauka (B) oraz ekrany i dostępność (E). **Poprawione 2026-12-23:** D1 (= B2), D2 (= B17), D3 (= B9), P1, P2, P4, P5, P6, P12, B1, B8, D4, D5 (= B3), D6, D7, B4, B5, B6, B10, B11, B12, P3, P7–P11, P13–P16, P18–P22, B7, B13–B16, B18, D8, D11, D12. Reszta czeka.
 
 „Kod” w kolumnie Pewność: sprawdzone drugi raz w kodzie po raporcie. Reszta to wynik agenta (test albo prześledzenie kodu), do potwierdzenia przed poprawką.
 
@@ -76,3 +76,39 @@ Złe stany i liczby (rozmiar S, chyba że podano inaczej):
 Drobne: „Zdjęcia z dnia” pokazuje sukces mimo błędu; 21. zdjęcie po naprawie cicho odrzucane; „Odpowiedzialny” może przywrócić starą wartość; problemy zarchiwizowanych budów liczą się w otwartych; usterka z planu usuniętej budowy trafia do bieżącej; przy ponad 60 odczytach próby wypada początkowy.
 
 Rozbudowa: przeniesienie wpisu do innej budowy i scalanie budów, kosz wpisów na 30 dni, bramka przed zakryciem, odbiór napraw z podpisem, poranne pytanie o brakujące wyjście z budowy.
+
+## Ekrany i dostępność (raport E)
+
+Pomiary w Chromium na buildzie z paczką kwot (`6beaef82`): 390×844 z dotykiem i 1440×900, jasny i ciemny motyw. Wszystkie pozycje potwierdzone zrzutem albo pomiarem i miejscem w kodzie. Automat axe znalazł tylko E22; reszta to układ, fokus i kolejność na ekranie.
+
+| Nr | Co się dzieje | Gdzie | Poprawka | Rozm. |
+|---|---|---|---|---|
+| E1 | Faktura i korekta z długą nazwą pozycji: kwoty i stawki VAT są poza oknem, da się wystawić fakturę bez widocznej sumy | `InvoiceDialog.tsx:182`, `CorrectionDialog.tsx:75` | `min-w-0` na `<fieldset>` | S |
+| E2 | Pozycje wyceny na telefonie nie mają widocznej nazwy (0 px), × wychodzi poza panel | `SiteJobPanel.tsx:275` | Nazwa w osobnym wierszu | S |
+| E3 | Pole ceny nowej pozycji ma ok. 20 px, „Dodaj” wystaje | `SiteJobPanel.tsx:332` | „Dodaj” w osobnym wierszu | S |
+| E4 | Usunięcie zadania z „Planu na dziś” bez „Cofnij” | `SitePlan.tsx:41` | `toastWithUndo` | S |
+| E5 | Po zamknięciu okna fokus spada na `<body>` (WCAG 2.4.3) | `ui/dialog.tsx`, `ui/sheet.tsx`, `ui/alert-dialog.tsx` | Zapamiętać element przy otwarciu i oddać fokus | S–M |
+| E6 | Przyciski miniatury we wpisie stoją schodkami pod zdjęciem | `PhotoStrip.tsx:51–96` | Usunąć `relative` obok `absolute` | S |
+| E7 | „Zrób zdjęcie” na Budowie chowa się pod dolnym paskiem od 3 budów | `SiteHome.tsx:218–291`, `EntryCheck.tsx:127` | Jeden wybór budowy, akcja nad „Przed wejściem” | S–M |
+| E8 | Kilometrówka na telefonie: czwarta budowa poza oknem | `MileageDialog.tsx:116` | `min-w-0` na `<fieldset>` | S |
+| E9 | Tytuł „Praca” i „Przewodnik” nachodzą na siebie przy 768–820 px i powiększeniu 200% | `StudyView.tsx:433`, `ViewTitle.tsx` | Skróty obok tytułu od `lg` | S |
+| E10 | „Czego brakuje” ma na telefonie ok. 54 px na tekst | `SiteShortagesPanel.tsx:227` | Pole na całą szerokość | S |
+| E11 | Plik, który nie jest obrazem, zapisuje się jako zdjęcie (do 2 MB bez dekodowania) | `imagePrepare.ts:44` | Sprawdzić też mały plik | S |
+| E12 | Zadania planu, etapy i roboty dodatkowe ucięte w jednym wierszu | `SitePlan.tsx:59`, `SiteStagesPanel.tsx:116`, `SiteExtraWorksPanel.tsx:69` | Zawijać | S |
+| E13 | Punkty na telefonie: nazwa pomieszczenia ma 89 px, nazwy punktów ucięte | `SitePointsPanel.tsx:166, 205` | Akcje do „⋯”, nazwa w osobnym wierszu | S–M |
+| E14 | Lista zleceń na telefonie: nazwa ma 57 px | `JobsDialog.tsx:94` | Status i kwota w drugim wierszu | S |
+| E15 | Dziennik na telefonie: przy 3 przypomnieniach pierwszy wpis na y=1383 | `ReminderRow.tsx:46`, `StudyJournal.tsx:258` | Zwijany wiersz „3 przypomnienia” | S–M |
+| E16 | Zakładki karty budowy częściowo pod dolnym paskiem; w zleceniu nad nimi ok. 2400 px | `SiteCardDialog.tsx:322–491` | Niższa okładka, zlecenie zwinięte albo jako zakładka | M |
+| E17 | „Zacznij dzień”, „Zakończ dzień”, „Dla księgowej”, „Do hurtowni”: przycisk przy krawędzi albo poza oknem | `features.css:515`, `WholesaleOrderDialog.tsx:105` | Ujemny margines tylko dla okien z odstępem | S |
+| E18 | Pod przyklejonym paskiem karty i raportu widać ok. 27 px przewijanej treści | `ui/dialog.tsx:60`, `SiteCardDialog.tsx:491`, `JournalReport.tsx:278` | `phone:pb-0` | S |
+| E19 | Quiz na telefonie: pierwsze pytanie z odpowiedziami pod ekranem | `QuizPanel.tsx:217` | Przewinąć i ustawić fokus także na starcie | S |
+| E20 | Aparat w Dzienniku zasłania tekst i „⋯” | `JournalPhotoButton.tsx:36` | Chować przy przewijaniu | S–M |
+| E21 | Błędy faktury na dole, bez `aria-invalid` i fokusu; pusty NIP jako „niepoprawny” | `InvoiceDialog.tsx:153–236` | Błąd przy polu, „Wpisz NIP” | S |
+| E22 | Nazwa dla czytnika bez widocznego napisu: „KSeF: do wgrania”, „Analizy” (WCAG 2.5.3) | `InvoiceItem.tsx:109`, `PlanEditor.tsx:503` | `aria-label` od widocznego napisu | S |
+| E23 | 30 budów: wybór to ok. 10 800 px przewijania w bok | `SiteHome.tsx:231` | Od ok. 6 budów lista z szukaniem | M |
+| E24 | Tekst 140%: „Zrób zdjęcia” i data usterki wystają | `SiteStagesPanel.tsx:133`, `CoverPhotoButton.tsx:36`, `SiteFaultsPanel.tsx` | `flex-wrap` | S |
+| E25 | Dwa przyciski „Podpis klienta” w zleceniu „Zrobione”; statusy ucięte | `SiteJobPanel.tsx:237, 387` | „Podpis pod wyceną” i „Podpis odbioru”, statusy 2×2 | S |
+| E26 | Niejasne napisy: „0 + 0 + 0 h”, „14 dni do podziału”, „pytań” bez liczby | `StudyJournal.tsx:456`, `SiteCardDialog.tsx:266`, `CustomQuestionsDialog.tsx:169` | Pominąć zera, nazwać podział, dodać liczbę | S |
+| E27 | Tytuł karty klienta pod ×, wąski baner klientów, adres źródła poza ramką, małe cele | `ClientCard.tsx:131`, `ClientsView.tsx:187`, `QuizRound.tsx:184`, `PhotoStrip.tsx:96` | `pr-8`, przyciski pod tekstem, `break-words`, 44 px | S |
+
+Nieobejrzane: fiszki, okno kolejki zdjęć, działający minutnik próby, plan z trasami i znacznikami, prawdziwy telefon, Safari i czytnik ekranu.
