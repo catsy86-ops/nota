@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import * as Y from "yjs";
-import { RelayProvider, COMPACT_AFTER, KEEPALIVE_MS, MAX_ENTRY_CHARS, MAX_ENTRY_RAW_BYTES, packPending, splitByAuthor, takeBatch, type RelayState, type RelayStatus, type RelayStore } from "@/lib/sync/relayProvider";
+import { RelayProvider, COMPACT_AFTER, KEEPALIVE_MS, packPending, splitByAuthor, takeBatch, type RelayState, type RelayStatus, type RelayStore } from "@/lib/sync/relayProvider";
+import { MAX_ENTRY_CHARS, MAX_ENTRY_RAW_BYTES } from "@/lib/sync/relayLimits";
 import { deriveRelayKeys, relayAad, sealBytes, type RelayKeys } from "@/lib/sync/relayKeys";
 
 /** Atrapa serwera o tym samym protokole co `relay-server/server.js` (bez limitów rozmiaru). */

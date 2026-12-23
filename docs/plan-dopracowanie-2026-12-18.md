@@ -157,12 +157,12 @@ Agent: `testing-engineer` pisze test regresji do każdej pozycji. `security-revi
 - ✅ (23.12) SK4 „Prywatne” w pasku bocznym. S.
 
 ### Dane i synchronizacja (local-first, praktyki Yjs)
-- DA1 Rozmiar dokumentu Yjs (`encodeStateAsUpdateV2`) w „Co zajmuje miejsce” i w diagnozie, z ostrzeżeniem przy połowie limitu. S.
-- DA2 Kropka synchronizacji pokazuje „brak wymiany od N dni” (`syncIndicator.ts`). S.
+- ✅ (23.12) DA1 Rozmiar dokumentu Yjs (`encodeStateAsUpdateV2`) w „Co zajmuje miejsce” i w diagnozie, z ostrzeżeniem przy połowie limitu. S.
+- ✅ (23.12) DA2 Kropka synchronizacji pokazuje „brak wymiany od N dni” (`syncIndicator.ts`). S.
 - DA3 Eksport ZIP `.md` z obrazami w `_zalaczniki/`, z logiką z F-1 (`exportZip.ts`). M.
 
 ### Powłoka i telefon (PWA, Material)
-- PW1 `scroll-padding-block` pod sticky nagłówkiem i dolnym paskiem (WCAG 2.4.11) z testem Tab. S.
+- ✅ (23.12) PW1 `scroll-padding-block` pod sticky nagłówkiem i dolnym paskiem (WCAG 2.4.11) z testem Tab. S.
 - PW2 APK: „Przenieś dane z przeglądarki” przy pierwszym starcie (kod QR lub plik). S.
 - PW3 APK: `version.json` przy wydaniu i baner nowej wersji. M, razem z D5.
 

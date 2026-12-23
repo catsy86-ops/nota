@@ -45,6 +45,18 @@
     interpolate-size: allow-keywords;
   }
 
+  /* PW1 (WCAG 2.4.11): strona, przewijając się za fokusem albo do kotwicy, zostawia miejsce na przyklejony nagłówek
+     (jego wysokość mierzy `AppHeader`) i dolny pasek. Dolny pasek jest tylko w układzie telefonu — zapytanie jak `phone:`. */
+  html {
+    scroll-padding-top: calc(var(--app-header-h, 0px) + 0.5rem);
+    scroll-padding-bottom: 0.5rem;
+  }
+  @media (max-width: 767px), (max-height: 500px) and (pointer: coarse) {
+    html {
+      scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+    }
+  }
+
   /* Selektor `html`, nie `:root`: testy kontrastu czytają pierwszy blok z selektorem :root jako tokeny schematu jasnego.
      W1.5: odstępy semantyczne — aliasy skali, nie nowa skala. Liczone od `--spacing`, więc idą za gęstością
      (`html[data-ui-density]`). Tailwind: `p-card`, `px-page`, `gap-stack`, `py-row`. */

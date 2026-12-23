@@ -267,6 +267,8 @@ export interface DiagSnapshot {
   storage: { usage: number | null; quota: number | null; persisted: boolean | null };
   counts: { notes: number; archived: number; trashed: number; folders: number; labels: number };
   stateVectorBytes: number;
+  /** DA1: pełny stan dokumentu (bez zdjęć i plików). */
+  documentBytes: number;
   sync: {
     status: string;
     peerCount: number;
@@ -303,7 +305,7 @@ export function buildDiagReport(snapshot: DiagSnapshot, log: readonly DiagEntry[
     `service worker: ${snapshot.serviceWorker}`,
     `pamięć: ${fmtBytes(snapshot.storage.usage)} z ${fmtBytes(snapshot.storage.quota)}, trwała: ${snapshot.storage.persisted ?? "?"}`,
     `notatki: ${snapshot.counts.notes}, archiwum: ${snapshot.counts.archived}, kosz: ${snapshot.counts.trashed}, foldery: ${snapshot.counts.folders}, etykiety: ${snapshot.counts.labels}`,
-    `wektor stanu Yjs: ${snapshot.stateVectorBytes} B`,
+    `dokument Yjs: ${fmtBytes(snapshot.documentBytes)}, wektor stanu: ${snapshot.stateVectorBytes} B`,
     `sync: ${snapshot.sync.status}, urządzenia: ${snapshot.sync.peerCount}, sparowano: ${snapshot.sync.paired}`,
     `ostatnia synchronizacja: ${snapshot.sync.lastSyncedAt ? new Date(snapshot.sync.lastSyncedAt).toISOString() : "nigdy"}`,
     `ostatni błąd sync: ${snapshot.sync.lastError ?? "brak"}`,

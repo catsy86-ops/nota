@@ -17,7 +17,8 @@ import { Input } from "@/components/ui/input";
 import { MIN_PASSWORD_LENGTH, passwordStrength } from "@/lib/vault";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { daysSinceBackup, LAST_AUTO_EXPORT_KEY } from "@/lib/backupReminder";
-import { requestPersistentStorage, getStorageInfo, storageBreakdown, storageWarning, type StorageBreakdown, type StorageInfo } from "@/lib/storagePersistence";
+import { MAX_ENTRY_RAW_BYTES } from "@/lib/sync/relayLimits";
+import { documentWarning, requestPersistentStorage, getStorageInfo, storageBreakdown, storageWarning, type StorageBreakdown, type StorageInfo } from "@/lib/storagePersistence";
 import { isFileSystemAccessSupported, pickBackupFile, clearBackupFile, getBackupFileName, readLastFileWrite } from "@/lib/backupFileHandle";
 import { toast } from "sonner";
 import { ResetSectionButton, Section } from "./SettingsShared";
@@ -48,7 +49,7 @@ function StoragePersistenceStatus() {
   const [info, setInfo] = useState<StorageInfo | null>(null);
   const [requesting, setRequesting] = useState(false);
   // U3.3: podział liczony na żądanie — czyta każdy plik z magazynu, na telefonie z setkami zdjęć to chwila.
-  const [split, setSplit] = useState<StorageBreakdown | "busy" | null>(null);
+  const [split, setSplit] = useState<(StorageBreakdown & { doc: number }) | "busy" | null>(null);
 
   useEffect(() => {
     getStorageInfo().then(setInfo);
@@ -59,7 +60,7 @@ function StoragePersistenceStatus() {
     try {
       const [files, fresh] = await Promise.all([imageStore.totalBytes(), getStorageInfo()]);
       setInfo(fresh);
-      setSplit(storageBreakdown(fresh.usageBytes ?? files.bytes, files.bytes, fresh.cachesBytes));
+      setSplit({ ...storageBreakdown(fresh.usageBytes ?? files.bytes, files.bytes, fresh.cachesBytes), doc: yjsStore.documentBytes() });
     } catch {
       setSplit(null);
       toast.error("Nie udało się policzyć zajętego miejsca");
@@ -103,7 +104,7 @@ function StoragePersistenceStatus() {
           Zajęte: {formatBytes(info.usageBytes)} {info.quotaBytes !== null && `z ${formatBytes(info.quotaBytes)} dostępnych`}
           {split && split !== "busy" && (
             <span data-testid="storage-split">
-              {" "}(zdjęcia i pliki {formatBytes(split.files)}, notatki i pozostałe dane {formatBytes(split.data)}{split.app !== undefined && `, pliki aplikacji ${formatBytes(split.app)}`})
+              {" "}(zdjęcia i pliki {formatBytes(split.files)}, notatki i pozostałe dane {formatBytes(split.data)}, w tym same notatki {formatBytes(split.doc)}{split.app !== undefined && `, pliki aplikacji ${formatBytes(split.app)}`})
             </span>
           )}
         </p>
@@ -113,6 +114,9 @@ function StoragePersistenceStatus() {
           </Button>
         )}
         {split === "busy" && <p className="text-muted-foreground" role="status">Liczę zdjęcia i pliki…</p>}
+        {split && split !== "busy" && documentWarning(split.doc, MAX_ENTRY_RAW_BYTES) && (
+          <p role="alert" className="text-warning-ink">{documentWarning(split.doc, MAX_ENTRY_RAW_BYTES)}</p>
+        )}
         {storageWarning(info) && (
           <p role="alert" className="text-warning-ink">{storageWarning(info)}</p>
         )}

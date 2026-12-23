@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 import { useOnline } from "@/hooks/useOnline";
 import { useSyncState } from "@/lib/yjsSync";
-import { syncIndicatorText, syncTone } from "@/lib/sync/syncIndicator";
+import { exchangeIdleDays, syncIndicatorText, syncTone } from "@/lib/sync/syncIndicator";
+import { getRelayUrl } from "@/lib/sync/relayRuntime";
+import { useSeenDevices } from "@/lib/syncSeen";
+import { useNow } from "@/lib/dayClock";
 import { cn } from "@/lib/utils";
 
 /** Chwila przejścia w offline (dla „Offline od 14:02”); `null`, gdy jesteśmy online. */
@@ -22,17 +25,21 @@ export function SyncStatusDot({ onOpenSync }: { onOpenSync: () => void }) {
   const state = useSyncState();
   const online = useOnline();
   const offlineSince = useOfflineSince(online);
+  const seen = useSeenDevices();
+  const now = useNow(0);
   if (state.status === "disabled") return null;
 
   const tone = syncTone(state, online);
-  const { short, label } = syncIndicatorText(tone, state.peerCount, offlineSince);
-  const color = { connected: "bg-success", connecting: "bg-muted-foreground motion-safe:animate-pulse", offline: "bg-warning", error: "bg-destructive", rekeyed: "bg-destructive" }[tone];
+  // DA2: z przekaźnikiem zmiany idą przez serwer bez spotkania urządzeń, więc dni od spotkania nic nie mówią.
+  const idleDays = state.peerCount > 0 || getRelayUrl() ? null : exchangeIdleDays(seen, now);
+  const { short, label } = syncIndicatorText(tone, state.peerCount, offlineSince, idleDays);
+  const color = idleDays !== null && (tone === "connected" || tone === "connecting") ? "bg-warning" : { connected: "bg-success", connecting: "bg-muted-foreground motion-safe:animate-pulse", offline: "bg-warning", error: "bg-destructive", rekeyed: "bg-destructive" }[tone];
 
   return (
     <button type="button" onClick={onOpenSync} aria-label={label} title={label} data-tone={tone}
       className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-1 text-xs text-muted-foreground outline-hidden hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring sm:px-2">
       <span className={cn("size-2.5 shrink-0 rounded-full", color)} aria-hidden />
-      <span className="hidden max-w-40 truncate sm:inline" aria-hidden>{short}</span>
+      <span className="hidden max-w-52 truncate sm:inline" aria-hidden>{short}</span>
     </button>
   );
 }

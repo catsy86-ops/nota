@@ -137,6 +137,17 @@ test("budżet: wejściowy JS (gzip) @smoke", () => {
   expect(total, `wejściowy JS ${Math.round(total / KB)} KB gzip: ${sizes.map(([f, n]) => `${f} ${Math.round(n / KB)}`).join(", ")}`).toBeLessThanOrEqual(BUDGET.eagerJsGzip);
 });
 
+test("wykresy (recharts) poza precache i paczką startową @smoke", () => {
+  const sw = readFileSync(path.join(distDir, "sw.js"), "utf8");
+  const precachedJs = [...sw.matchAll(/url:"assets\/([^"]+\.js)"/g)].map((m) => m[1]);
+  // Po zawartości, nie po nazwie: chunk zmienił nazwę i niepostrzeżenie dołożył ok. 360 KB do plików offline.
+  const marker = /recharts-responsive-container/;
+  const all = chunksMatching(readdirSync(assetsDir).filter((f) => f.endsWith(".js")), marker);
+  expect(all, "znacznik recharts musi gdzieś być, inaczej test nic nie sprawdza").not.toEqual([]);
+  expect(all.filter((f) => precachedJs.includes(f)), "recharts w precache").toEqual([]);
+  expect(all.filter((f) => eagerChunks().includes(f)), "recharts w paczce startowej").toEqual([]);
+});
+
 test("budżet: precache service workera @smoke", () => {
   const sw = readFileSync(path.join(distDir, "sw.js"), "utf8");
   const urls = [...sw.matchAll(/url:"([^"]+)"/g)].map((m) => m[1]);

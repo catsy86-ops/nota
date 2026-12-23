@@ -52,6 +52,18 @@ export function storageWarning(info: StorageInfo): string | null {
   return `Zajęte ${Math.round(fill * 100)}% miejsca dostępnego dla aplikacji. Zrób kopię i zmniejsz zdjęcia, zanim zapis zacznie się nie udawać.`;
 }
 
+/**
+ * DA1: ostrzeżenie od połowy limitu, w którym mieści się pełny stan dokumentu (jeden wpis przekaźnika). Powyżej limitu
+ * przekaźnik nie przyjmie skróconej historii, a pełny pokój przestanie przyjmować zmiany.
+ */
+export function documentWarning(bytes: number, limit: number): string | null {
+  if (bytes < limit / 2) return null;
+  const mb = (n: number) => `${(n / 1024 / 1024).toLocaleString("pl-PL", { maximumFractionDigits: 1 })} MB`;
+  return bytes < limit
+    ? `Same notatki mają ${mb(bytes)}. Od ${mb(limit)} synchronizacja przez przekaźnik może przestać działać. Zrób kopię i opróżnij Kosz.`
+    : `Same notatki mają ${mb(bytes)}, a przekaźnik przyjmuje do ${mb(limit)}. Synchronizacja przez przekaźnik może nie działać. Zrób kopię i opróżnij Kosz.`;
+}
+
 export interface StorageBreakdown {
   /** Zdjęcia, nagrania i dokumenty z magazynu plików. */
   files: number;

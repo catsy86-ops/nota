@@ -49,6 +49,7 @@ export async function collectDiagReport(): Promise<string> {
     serviceWorker: await serviceWorkerState(),
     storage: await storageInfo(),
     ...yjsStore.diagStats(),
+    documentBytes: yjsStore.documentBytes(),
     sync: {
       status: sync.status,
       peerCount: sync.peerCount,

@@ -10,4 +10,7 @@ test("podział zajętego miejsca na żądanie", async ({ page }) => {
   await dialog.getByRole("button", { name: "Pokaż, co zajmuje miejsce" }).click();
   await expect(dialog.getByTestId("storage-split")).toContainText("zdjęcia i pliki");
   await expect(dialog.getByTestId("storage-split")).toContainText("notatki i pozostałe dane");
+  // DA1: rozmiar samego dokumentu notatek; mały nie ostrzega.
+  await expect(dialog.getByTestId("storage-split")).toContainText(/w tym same notatki \d+ (B|KB)/);
+  await expect(dialog.getByText(/Same notatki mają/)).toHaveCount(0);
 });

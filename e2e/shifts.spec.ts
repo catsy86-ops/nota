@@ -383,8 +383,9 @@ test("cztery przepracowane niedziele z rzędu dają ostrzeżenie, a „Drukuj al
       window.dispatchEvent(new Event("afterprint"));
     };
   });
-  const days = Object.fromEntries(["2026-10-04", "2026-10-11", "2026-10-18", "2026-10-25"].map((k) => [k, { type: "d" }]));
-  await withLegacyShifts(page, { types: SHIFT_TEST_TYPES, days }, "sundays");
+  // Własny `window.print` wchodzi po przeładowaniu; dni nanosimy kliknięciem, bo drugi stary zapis Grafiku ścigał się z migracją pierwszego.
+  await page.reload();
+  for (const d of [4, 11, 18, 25]) await page.getByRole("button", { name: `${d} października, niedziela, wolne` }).click();
 
   const warning = page.getByTestId("sunday-warning");
   await expect(warning).toContainText("25 października");

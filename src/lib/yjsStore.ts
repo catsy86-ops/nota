@@ -105,6 +105,14 @@ export function createYjsStore(dbName: string, images: ImageStore = defaultImage
     };
   }
 
+  /**
+   * DA1: rozmiar pełnego stanu dokumentu bez zdjęć i plików. Format V1 — ten sam, który mierzy limit przekaźnika
+   * (`compactTask`) i który leży w IndexedDB. Koduje cały dokument, więc liczony na żądanie.
+   */
+  function documentBytes(): number {
+    return Y.encodeStateAsUpdate(doc).byteLength;
+  }
+
   function ready(): Promise<void> {
     if (!readyPromise) {
       readyPromise = (async () => {
@@ -351,7 +359,7 @@ export function createYjsStore(dbName: string, images: ImageStore = defaultImage
     upsertNote, patchNote, patchNotes, setNoteOrder, removeNote, removeNotes, importBatch, noteFileRefs,
     upsertFolder, patchFolder, removeFolder, insertNoteCopies,
     addLabel, removeLabelEverywhere, renameLabelEverywhere,
-    replaceAll, replaceAllChunked, isBulkWriting, onBulkWriteEnd, resetForTests, diagStats, encodeSyncState, encodeStateVector, mergeSyncState,
+    replaceAll, replaceAllChunked, isBulkWriting, onBulkWriteEnd, resetForTests, diagStats, documentBytes, encodeSyncState, encodeStateVector, mergeSyncState,
     referencedImages, referencedAttachments, syncableRefs, vaultOnlyRefs, remapImageRefs,
     beginTextEdit, endTextEdit, isTextEditOpen, rebaseTextEdit, onRemoteTextChange, getNoteText,
     readPlainNote, isLocked, lockedNoteIds, getVault, lockNote, setVault, unlockNote, getVaultBlobs, addVaultBlobs, getFutureContent,

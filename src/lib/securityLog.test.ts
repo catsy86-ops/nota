@@ -10,6 +10,7 @@ const snapshot: DiagSnapshot = {
   storage: { usage: 1, quota: 2, persisted: true },
   counts: { notes: 0, archived: 0, trashed: 0, folders: 0, labels: 0 },
   stateVectorBytes: 0,
+  documentBytes: 0,
   sync: { status: "disabled", peerCount: 0, paired: false, lastSyncedAt: null, lastError: null },
 };
 

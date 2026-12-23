@@ -396,7 +396,8 @@ function ShiftsScreen({ notes }: { notes: Note[] }) {
     // Telefon i laptop: jedna kolumna w dawnej kolejności (`contents` + `order`). Szeroki ekran (xl):
     // siatka po lewej, po prawej przyklejony panel — „Teraz”, paleta zmian i podsumowanie są pod ręką
     // przy malowaniu dni i przewijaniu (plan UI 2.3).
-    <div className="flex flex-col gap-2 sm:gap-5 xl:grid xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start xl:gap-8 short:grid short:grid-cols-[auto_minmax(0,1fr)_auto] short:items-center short:gap-x-3 short:gap-y-2">
+    // PW1: pod nagłówkiem jest jeszcze przyklejona paleta zmian (na tablecie bywa w dwóch rzędach) — fokus ma się zatrzymać pod nią.
+    <div className="max-xl:[&_:is(a,button,input,select)]:scroll-mt-17 sm:max-xl:[&_:is(a,button,input,select)]:scroll-mt-32 flex flex-col gap-2 sm:gap-5 xl:grid xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start xl:gap-8 short:grid short:grid-cols-[auto_minmax(0,1fr)_auto] short:items-center short:gap-x-3 short:gap-y-2">
       <div className="contents xl:flex xl:flex-col xl:gap-5 xl:min-w-0">
         {/* Telefon: wiersz „Grafik: …” na całą szerokość, grafiki rozwijają się pod nim (5.5). Od sm — zawsze widoczne. */}
         <div className="order-0 w-full space-y-2">

@@ -1,6 +1,7 @@
 import * as Y from "yjs";
 import { openBytes, relayAad, sealBytes, type RelayKeys } from "@/lib/sync/relayKeys";
 import { endpointFetch } from "@/lib/net/endpoints";
+import { MAX_ENTRY_CHARS, MAX_ENTRY_RAW_BYTES } from "@/lib/sync/relayLimits";
 
 /**
  * Przekaźnik E2E po stronie przeglądarki (serwer: `relay-server/`). Zmiany z `Y.Doc`
@@ -105,10 +106,6 @@ export const KEEPALIVE_MS = 20_000;
  * po tym czasie traktujemy je jak błąd sieci i ponawiamy (Z-5.T).
  */
 const REQUEST_TIMEOUT_MS = 30_000;
-/** Limit wpisu serwera (`relay-server/core.js` `MAX_ENTRY_CHARS`, ~16 MB po odkodowaniu). */
-export const MAX_ENTRY_CHARS = 22_400_000;
-/** U2.5: surowe bajty, które po zaszyfrowaniu (IV 12 B + znacznik 16 B) i base64url zmieszczą się w `MAX_ENTRY_CHARS`. */
-export const MAX_ENTRY_RAW_BYTES = Math.floor(MAX_ENTRY_CHARS / 4) * 3 - 64;
 /** `fetch(..., { keepalive })` przyjmuje ciało do 64 KiB — większe idą zwykłą drogą. */
 const KEEPALIVE_MAX_BODY = 60_000;
 

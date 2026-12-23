@@ -574,7 +574,8 @@ Z-15.5, 2026-11-18 — commit po tym wpisie.
 - **Gdzie jest:** `StoragePersistenceStatus` w `src/components/settings/BackupSettings.tsx`; `storageBreakdown` i `cachesBytes` w `src/lib/storagePersistence.ts`; `imageStore.totalBytes()` w `src/lib/imageStore.ts`.
 - **Jak działa:** pliki = suma bajtów wszystkich wpisów magazynu plików; pliki aplikacji = `estimate().usageDetails.caches` (tylko Chromium); dane = całość − pliki − pamięć podręczna, nie mniej niż 0.
 - **Ograniczenia:** liczone na żądanie, nie przy otwarciu — `totalBytes` czyta każdy plik, przy setkach zdjęć na telefonie to chwila. Szacunek przeglądarki jest zaokrąglany, więc „pozostałe dane” są przybliżone.
-- **Testy:** `src/lib/storagePersistence.test.ts` („storageBreakdown”), `e2e/storage-split.spec.ts`.
+- **Rozmiar samych notatek (DA1, 2026-12-23):** podział pokazuje też „w tym same notatki” — pełny stan dokumentu Yjs bez zdjęć i plików (`yjsStore.documentBytes`, format V1, bo ten mierzy limit przekaźnika). Od połowy limitu jednego wpisu przekaźnika (`MAX_ENTRY_RAW_BYTES` w `src/lib/sync/relayLimits.ts`, ok. 16 MB) jest ostrzeżenie (`documentWarning`). Rozmiar jest też w raporcie diagnostycznym. Kodowanie całego dokumentu kosztuje, więc tylko na żądanie.
+- **Testy:** `src/lib/storagePersistence.test.ts` („storageBreakdown”, „documentWarning”), `e2e/storage-split.spec.ts`.
 
 ## Kopia zapasowa — podgląd przed przywróceniem (U3.2, 2026-11-27)
 
