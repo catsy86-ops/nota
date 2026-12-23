@@ -15,6 +15,11 @@ export const PLAN_ROUTE_POINTS_MAX = 1000;
 export const PLAN_TEXTS_MAX = 1000;
 export const PLAN_SYMBOLS_MAX = 1000;
 export const PLAN_ITEMS_MAX = 200;
+/** „Parter — str. 3”: nazwa analizy z jednej strony wielostronicowego PDF; długa nazwa jest skracana, numer zostaje (PL3). */
+export const sheetName = (name: string, page: number): string => {
+  const tail = ` — str. ${page}`;
+  return name.trim().slice(0, PLAN_NAME_MAX - tail.length).trimEnd() + tail;
+};
 export const PLAN_NAME_MAX = 80;
 export const PLAN_LABEL_MAX = 120;
 /** P1 planu rozwoju: ceny jednostkowe zestawienia (zł) — najwięcej pozycji i najwyższa cena. */

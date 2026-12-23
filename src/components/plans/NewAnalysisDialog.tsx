@@ -9,8 +9,8 @@ import { Progress } from "@/components/ui/progress";
 import { planField } from "./planUi";
 import { ResponsiveDialogContent, ResponsiveDialogFooter } from "@/components/ui/responsive-dialog";
 import { importPlanFile, planFileKind, PlanImportError, type ImportedPlan } from "@/lib/plans/imageImport";
-import { PLAN_FILE_BYTES_MAX, PLAN_NAME_MAX, PLAN_PDF_BYTES_MAX, type PlanImage, type PlanSource } from "@/lib/plans/model";
-import { canCreatePlan, createPlan, newPlanId, savePlanEntity, setPlanCalibration, setPlanSeries } from "@/lib/plans/plansStore";
+import { PLAN_FILE_BYTES_MAX, PLAN_NAME_MAX, PLAN_PDF_BYTES_MAX, sheetName, type PlanImage, type PlanSource } from "@/lib/plans/model";
+import { canCreatePlan, createPlan, freePlanSlots, newPlanId, savePlanEntity, setPlanCalibration, setPlanSeries } from "@/lib/plans/plansStore";
 import { apply, defaultAlign } from "@/lib/plans/compare";
 import type { PlanData } from "@/lib/plans/yPlans";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -65,6 +65,10 @@ export function NewAnalysisDialog({ open, onOpenChange, onCreated, handoff, vers
   const siteId = handoff?.siteId ?? versionOf?.project.siteId;
   const copyable = versionOf?.marks.filter((m) => m.type !== "measure").length ?? 0;
   const [copyMarks, setCopyMarks] = useState(true);
+  /** PL3: każda strona PDF jako osobna analiza. */
+  const [allPages, setAllPages] = useState(false);
+  const pages = picked?.kind === "pdf" ? picked.pick.pages : 1;
+  const sheets = allPages && pages > 1 && !versionOf;
   /** Przerywa trwający import przy zamknięciu okna: PDF (render, zapis rastra i PDF), DXF (Worker parsera, Fala 0.3). */
   const importing = useRef<AbortController | null>(null);
   /** Postęp wczytywania DXF w procentach; `null` — bez licznika (PDF, obraz). */
@@ -80,6 +84,7 @@ export function NewAnalysisDialog({ open, onOpenChange, onCreated, handoff, vers
     setProgress(null);
     setError(null);
     setName("");
+    setAllPages(false);
   }, [open]);
 
   // Przekazany plik wczytuje się po otwarciu okna (raz na przekazanie).
@@ -167,8 +172,40 @@ export function NewAnalysisDialog({ open, onOpenChange, onCreated, handoff, vers
     }
   }
 
+  /** PL3: najpierw wszystkie strony do magazynu, potem analizy — przerwanie albo błąd nie zostawia części arkuszy. */
+  async function createAll(pick: PdfPick) {
+    if (pick.pages > freePlanSlots()) { setError(`Zmieści się jeszcze ${freePlanSlots()} z 50 analiz, a plik ma ${pick.pages} stron.`); return; }
+    const my = ++gen.current;
+    const abort = (importing.current = new AbortController());
+    setBusy(true);
+    setError(null);
+    setProgress(0);
+    try {
+      const { importPdfPage } = await pdfImport();
+      const done: { image: PlanImage; work?: PlanImage; source?: PlanSource }[] = [];
+      for (let n = 1; n <= pick.pages; n++) {
+        const sheet = await importPdfPage(pick, n, abort.signal);
+        if (!sheet || gen.current !== my) return;
+        done.push(sheet);
+        setProgress(Math.round((n / pick.pages) * 100));
+      }
+      const base = name.trim() || "Plan bez nazwy";
+      // Lista pokazuje najnowsze na górze, więc strona 1 dostaje najpóźniejszy czas i zostaje pierwsza.
+      const now = Date.now();
+      done.forEach((s, i) => createPlan(sheetName(base, i + 1), s.image, s.work, { source: s.source, siteId, now: now + done.length - i }));
+      onOpenChange(false);
+      toast.success(`Utworzono analizy: ${done.length}`);
+    } catch (e) {
+      if (gen.current === my) setError(errorText(e));
+    } finally {
+      if (importing.current === abort) importing.current = null;
+      if (gen.current === my) { setBusy(false); setProgress(null); }
+    }
+  }
+
   async function create() {
     if (!picked || busy) return;
+    if (sheets && picked.kind === "pdf") { await createAll(picked.pick); return; }
     const limit = () => toast.error("Osiągnięto limit 50 analiz — usuń starsze, żeby dodać nową");
     if (!canCreatePlan()) { limit(); return; }
     let plan: { image: PlanImage; work?: PlanImage; source?: PlanSource };
@@ -254,8 +291,15 @@ export function NewAnalysisDialog({ open, onOpenChange, onCreated, handoff, vers
             </label>
           )}
           {picked && <input ref={input} type="file" accept={ACCEPT} className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => void take(e.target.files?.[0])} />}
-          {picked?.kind === "pdf" && picked.pick.pages > 1 && (
-            <Field label="Strona" hint="Każda strona to osobna analiza — inną stronę dodasz kolejną „Nową analizą”.">
+          {pages > 1 && !versionOf && (
+            <label className="flex items-center gap-2 text-sm coarse:min-h-11">
+              <Checkbox checked={allPages} disabled={busy} onCheckedChange={(v) => { setAllPages(v === true); setError(null); }} />
+              Wszystkie strony ({pages}), każda jako osobna analiza
+            </label>
+          )}
+          {sheets && busy && progress !== null && <Progress value={progress} aria-label="Wczytywanie stron PDF" className="h-1.5 w-full bg-muted" />}
+          {picked?.kind === "pdf" && picked.pick.pages > 1 && !sheets && (
+            <Field label="Strona">
               {(p) => (
                 <select {...p} value={picked.preview.page} disabled={busy} onChange={(e) => void choosePage(Number(e.target.value))} className={planField}>
                   {Array.from({ length: picked.pick.pages }, (_, i) => <option key={i + 1} value={i + 1}>Strona {i + 1} z {picked.pick.pages}</option>)}
@@ -277,7 +321,7 @@ export function NewAnalysisDialog({ open, onOpenChange, onCreated, handoff, vers
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} className="pressable coarse:h-11">Anuluj</Button>
             <Button type="submit" disabled={!picked || busy} className="pressable coarse:h-11">
               {busy && picked && <LoaderCircle className="size-4 animate-spin" aria-hidden />}
-              Utwórz analizę
+              {sheets ? `Utwórz analizy (${pages})` : "Utwórz analizę"}
             </Button>
           </ResponsiveDialogFooter>
         </form>

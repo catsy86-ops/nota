@@ -1199,7 +1199,7 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 ## Plany — import PDF i ostre kafle z wektora (P3 planu końcowego, część 1: 2026-12-17)
 
 - **Co robi.**
-  - „Nowa analiza” przyjmuje PDF (eksport z DWG FastView, do 50 MB i 300 stron) obok zrzutów PNG, JPG i WebP. Plik wielostronicowy pokazuje „Strona N z M” z małym podglądem — każda strona to osobna analiza.
+  - „Nowa analiza” przyjmuje PDF (eksport z DWG FastView, do 50 MB i 300 stron) obok zrzutów PNG, JPG i WebP. Plik wielostronicowy pokazuje „Strona N z M” z małym podglądem — każda strona to osobna analiza. Pole „Wszystkie strony (M), każda jako osobna analiza” (PL3, 2026-12-23; `createAll` w `NewAnalysisDialog.tsx`, `sheetName` w `model.ts`, `freePlanSlots`) zakłada je naraz z nazwami „Parter — str. 3” i przypisaniem do tej samej budowy. Analizy powstają dopiero po wczytaniu wszystkich stron, więc przerwanie nie zostawia części arkuszy. Nie tworzą serii, bo seria to kolejne wersje jednego rysunku. Gdy strony nie zmieszczą się w limicie 50 analiz, okno mówi, ile jest miejsca. Przy „Nowej wersji” pola nie ma.
   - Dopiero „Utwórz analizę” renderuje wybraną stronę do rastra (dłuższy bok do 8192 px, do 16 MP) i zapisuje PDF. Raster jest zwykłym obrazem analizy: trasy, OCR, propozycje tras, miniatura i starsze wersje działają bez zmian.
   - Przy powiększeniu kafle renderują się wprost z PDF — rysunek jest ostry przy każdym zbliżeniu (do 8× widoku na ekranie 2×), także ponad raster.
   - Strona będąca jednym obrazem (eksport „jako obraz”) i strona większa niż 200 cali zapisują się jak zrzut, bez źródła PDF.

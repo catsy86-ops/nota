@@ -46,7 +46,7 @@ Procore i Fieldwire też prowadzą usterkę przez stany, z osobnym „do sprawdz
 | KW2 ✅ | Wpłaty do faktury i przypomnienie po terminie. Razem z A4, bo to ta sama nowa mapa. | M, dane |
 | B2 ✅ | Archiwizacja budowy z nierozliczoną kwotą: dziś budowa znika z Należności bez słowa. Okno archiwizacji ma pokazać kwotę. | S |
 | B3 ✅ | Jedna lista wszystkich faktur (numer, klient, kwota, stan). Dziś lista jest tylko w oknie faktury danego zlecenia. | M, po A4 |
-| KW3, KW4 | Przypomnienie o terminie fuchy; przegląd wycen z wyborem miesiąca. | S–M |
+| KW3 ✅, KW4 ✅ | Przypomnienie o terminie fuchy; przegląd wycen z wyborem miesiąca. | S–M |
 
 ## 5. Ekrany
 
@@ -59,7 +59,7 @@ Procore i Fieldwire też prowadzą usterkę przez stany, z osobnym „do sprawdz
 
 ## 6. Reszta z planu dopracowania
 
-✅ PR4 (aparat w protokole próby), ✅ PR5 (raport bez lokalizacji), ✅ PR6 (brak przypisany do punktu). Zostają: PL3 (import wszystkich arkuszy PDF), NA1–NA4 (Nauka).
+✅ PR4 (aparat w protokole próby), ✅ PR5 (raport bez lokalizacji), ✅ PR6 (brak przypisany do punktu). ✅ PL3 (import wszystkich arkuszy PDF). Zostają: NA1–NA4 (Nauka).
 
 ## Czego nie robić teraz
 

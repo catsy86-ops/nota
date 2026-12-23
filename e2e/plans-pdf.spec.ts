@@ -140,6 +140,24 @@ test("Plany z PDF: wybór strony, podkład, ostre kafle z wektora, odświeżenie
   await expect.poll(async () => Number(await page.getByTestId("plan-background").getAttribute("data-tiles")), { timeout: 20_000 }).toBeGreaterThan(0);
 });
 
+test("Plany z PDF: wszystkie strony naraz, każda jako osobna analiza (PL3)", async ({ page }) => {
+  test.setTimeout(90_000);
+  const dialog = await openNew(page);
+  await dialog.getByTestId("plan-file").setInputFiles({ name: "Instalacje.pdf", mimeType: "application/pdf", buffer: planPdf() });
+  await dialog.getByRole("checkbox", { name: /Wszystkie strony \(2\)/ }).click({ timeout: 30_000 });
+  await expect(dialog.getByLabel("Strona", { exact: true })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Utwórz analizy (2)" }).click();
+  await expect(page.getByText("Utworzono analizy: 2")).toBeVisible({ timeout: 40_000 });
+  const list = page.getByTestId("plans-list");
+  await expect(list.getByText("Instalacje — str. 1")).toBeVisible();
+  await expect(list.getByText("Instalacje — str. 2")).toBeVisible();
+  // Druga strona ma swój rysunek: tekst ze strony 2 daje się znaleźć.
+  await list.getByText("Instalacje — str. 2").click();
+  const search = page.getByTestId("plan-editor").getByTestId("plan-search");
+  await search.getByRole("searchbox", { name: "Szukaj na planie" }).fill("ø 20");
+  await expect(search.getByTestId("plan-search-count")).toHaveText("Trafienia: 1", { timeout: 20_000 });
+});
+
 test("Plany: DWG i binarny DXF — instrukcja konwersji zamiast importu", async ({ page }) => {
   const dialog = await openNew(page);
   await dialog.getByTestId("plan-file").setInputFiles({ name: "Rzut.dwg", mimeType: "application/octet-stream", buffer: Buffer.from("AC1032\0\0\0\0\0\0", "latin1") });

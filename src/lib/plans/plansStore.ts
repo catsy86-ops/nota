@@ -19,6 +19,8 @@ export function usePlan(pid: string | null): PlanData | null {
 
 /** Czy jest miejsce na nową analizę — sprawdzane przed kosztownym importem PDF. */
 export const canCreatePlan = () => yPlans.list().length < PLAN_PROJECTS_MAX;
+/** Ile analiz jeszcze się zmieści (PL3: wszystkie strony PDF naraz). */
+export const freePlanSlots = () => Math.max(0, PLAN_PROJECTS_MAX - yPlans.list().length);
 
 /** Nowa analiza z zaimportowanego obrazu (i źródła PDF, P3); `null` = limit analiz. */
 export function createPlan(name: string, image: PlanImage, work?: PlanImage, opts: { siteId?: string; source?: PlanSource; now?: number; series?: string; rev?: number } = {}): AnalysisProject | null {
