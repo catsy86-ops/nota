@@ -13,7 +13,7 @@ const H = 120;
  * Recharts (mały, bez ładowania paczki). Oś X od dnia, Y z zapasem 0,5 kg. Podsumowanie liczbowe
  * jest w `aria-label`, a lista ważeń pod wykresem to jednocześnie tabela dla czytnika.
  */
-export function WeightChart({ entries, unit = "kg", label = "Masa ciała", noun = ["ważenie", "ważenia", "ważeń"], empty = "Brak ważeń" }: {
+export function WeightChart({ entries, unit = "kg", label = "Masa ciała", noun = ["ważenie", "ważenia", "ważeń"], empty = "Brak ważeń", ranges = [30, 90] }: {
   entries: WeightEntry[];
   /** C3.4: ten sam wykres dla obwodów (cm) — jednostka, nazwa serii i rzeczownik do opisu dla czytnika. */
   unit?: string;
@@ -21,10 +21,11 @@ export function WeightChart({ entries, unit = "kg", label = "Masa ciała", noun 
   /** Odmiana rzeczownika (1, 2–4, 5+) — „1 ważenie”, „3 pomiary”. */
   noun?: [string, string, string];
   empty?: string;
+  /** Okna do wyboru; pierwsze jest domyślne (CW1: progres ćwiczeń ma 90 dni i rok). */
+  ranges?: WeightRange[];
 }) {
-  const [range, setRange] = useState<WeightRange>(30);
+  const [range, setRange] = useState<WeightRange>(ranges[0]);
   const series = weightSeries(entries, range, localDayKey(), W, H);
-  const ranges: WeightRange[] = [30, 90];
 
   return (
     <div className="space-y-2" data-testid="weight-chart">
@@ -39,7 +40,7 @@ export function WeightChart({ entries, unit = "kg", label = "Masa ciała", noun 
               aria-pressed={range === r}
               onClick={() => setRange(r)}
             >
-              {r} dni
+              {r === 365 ? "Rok" : `${r} dni`}
             </Button>
           ))}
         </div>

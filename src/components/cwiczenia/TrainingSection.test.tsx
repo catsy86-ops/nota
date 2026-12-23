@@ -127,7 +127,7 @@ describe("TrainingSection", () => {
     fireEvent.change(screen.getByLabelText("Powtórki, seria 1"), { target: { value: "8" } });
     fireEvent.change(screen.getByLabelText("Ciężar kg, seria 1"), { target: { value: "22,5" } });
     fireEvent.click(screen.getByRole("button", { name: "Zapisz serie" }));
-    expect(vi.mocked(toast.success)).toHaveBeenCalledWith(expect.stringContaining("Nowy rekord"));
+    expect(vi.mocked(toast.success)).toHaveBeenCalledWith(expect.stringMatching(/^Nowy rekord: .* — 22,5 kg$/), { description: expect.stringContaining("szacowane maksimum") });
   });
 
   it("lżejsza seria albo pierwsze ćwiczenie — bez komunikatu o rekordzie", async () => {
@@ -139,7 +139,7 @@ describe("TrainingSection", () => {
     fireEvent.change(screen.getByLabelText("Powtórki, seria 1"), { target: { value: "8" } });
     fireEvent.change(screen.getByLabelText("Ciężar kg, seria 1"), { target: { value: "15" } });
     fireEvent.click(screen.getByRole("button", { name: "Zapisz serie" }));
-    expect(vi.mocked(toast.success)).not.toHaveBeenCalledWith(expect.stringContaining("Nowy rekord"));
+    expect(vi.mocked(toast.success).mock.calls.filter(([m]) => String(m).startsWith("Nowy rekord"))).toEqual([]);
   });
 
   it("powtórki ułamkowe blokują zapis", () => {
@@ -159,6 +159,45 @@ describe("TrainingSection", () => {
     fireEvent.click(screen.getByRole("button", { name: "Użyj ostatnich" }));
     expect((screen.getByLabelText("Powtórki, seria 2") as HTMLInputElement).value).toBe("8");
     expect((screen.getByLabelText("Ciężar kg, seria 2") as HTMLInputElement).value).toBe("22");
+  });
+
+  it("CW3: „Użyj ostatnich” bierze liczbę serii z planu i przenosi zapas", () => {
+    const id = "klatka-hantle-plasko";
+    fixture.plans = [{ id: "p", name: "A", exerciseIds: [id], targetSets: 3, targetReps: 10, created: 1 }];
+    fixture.entries = [{ id: "old", day: "2026-10-18", exerciseId: id, note: "", created: 1, sets: [{ reps: 10, kg: 20 }, { reps: 8, kg: 22.5, rir: 2 }] }];
+    addEntryMock.mockReturnValue({ id: "t9" });
+    render(<TrainingSection />);
+    fireEvent.click(screen.getByRole("button", { name: "Użyj ostatnich" }));
+    expect((screen.getByLabelText("Ciężar kg, seria 3") as HTMLInputElement).value).toBe("22,5");
+    expect(screen.queryByLabelText("Ciężar kg, seria 4")).toBeNull();
+    expect(screen.getByRole("button", { name: "Zapas 2 powtórzeń" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Zapisz serie" }));
+    expect(addEntryMock.mock.calls[0][0].sets).toEqual([{ reps: 10, kg: 20 }, { reps: 8, kg: 22.5 }, { reps: 8, kg: 22.5, rir: 2 }]);
+  });
+
+  it("CW2: jeden dymek z najważniejszym rekordem, reszta w opisie", async () => {
+    const { toast } = await import("sonner");
+    fixture.entries = [{ id: "old", day: "2026-10-01", exerciseId: "klatka-hantle-plasko", sets: [{ reps: 8, kg: 20 }], note: "", created: 1 }];
+    addEntryMock.mockReturnValue({ id: "t2" });
+    render(<TrainingSection />);
+    fireEvent.change(screen.getByLabelText("Powtórki, seria 1"), { target: { value: "10" } });
+    fireEvent.change(screen.getByLabelText("Ciężar kg, seria 1"), { target: { value: "20" } });
+    fireEvent.click(screen.getByRole("button", { name: "Zapisz serie" }));
+    expect(vi.mocked(toast.success)).toHaveBeenLastCalledWith(expect.stringMatching(/^Nowy rekord: .* — szacowane maksimum 26,5 kg$/), { description: "Także: powtórzenia 10 × 20 kg, objętość 200 kg" });
+  });
+
+  it("CW1: historia ćwiczenia ma wykres z osią dat i przełącznik miary", () => {
+    const at = (n: number) => addDaysToKey(localDayKey(), -n);
+    fixture.entries = [
+      { id: "a", day: at(20), exerciseId: "klatka-hantle-plasko", note: "", created: 1, sets: [{ reps: 10, kg: 20 }] },
+      { id: "b", day: at(3), exerciseId: "klatka-hantle-plasko", note: "", created: 2, sets: [{ reps: 5, kg: 24 }] },
+    ];
+    render(<TrainingSection />);
+    fireEvent.click(screen.getByRole("button", { name: /^Historia:/ }));
+    expect(screen.getByRole("img", { name: /Najcięższa seria, ostatnie 90 dni: 2 treningi od 20\.0 kg do 24\.0 kg/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Szacowane maksimum" }));
+    fireEvent.click(screen.getByRole("button", { name: "Rok" }));
+    expect(screen.getByRole("img", { name: /Szacowane maksimum na 1 powtórzenie, ostatnie 365 dni/ })).toBeTruthy();
   });
 
   it("przypomnienie o 18:00 tworzy notatkę z dziennym powtarzaniem i zapisuje jej id", () => {

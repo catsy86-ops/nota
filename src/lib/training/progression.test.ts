@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { progressionText, suggestNext, targetRepsFor, warmupSets, warmupText } from "./progression";
+import { progressionText, repeatSets, suggestNext, targetRepsFor, targetSetsFor, warmupSets, warmupText } from "./progression";
 import type { PlanDay, TrainingEntry, TrainingSet } from "./model";
 
 const entry = (id: string, day: string, sets: TrainingSet[], exerciseId = "bench"): TrainingEntry => ({ id, day, exerciseId, sets, note: "", created: Number(id) });
@@ -56,6 +56,18 @@ describe("suggestNext (C2.1)", () => {
     expect(progressionText({ kind: "add", kg: 8.5, reps: 12 })).toBe("Dołóż: 8,5 kg × 12");
     expect(progressionText({ kind: "reps", kg: 40, reps: 9, capped: false })).toBe("Te same 40 kg, o powtórkę więcej: 9");
     expect(progressionText({ kind: "reps", kg: 20, reps: 13, capped: true })).toBe("Hantle już na maksimum — zostań przy 20 kg, celuj w 13 powtórzeń");
+  });
+});
+
+describe("targetSetsFor i repeatSets (CW3)", () => {
+  it("liczba serii z sesji, potem z planu; serie dopełnione ostatnią albo ucięte", () => {
+    const plans = [{ id: "p", name: "A", exerciseIds: ["x"], targetSets: 4, targetReps: 8, created: 1 }];
+    expect([targetSetsFor("x", plans, 5), targetSetsFor("x", plans), targetSetsFor("y", plans)]).toEqual([5, 4, undefined]);
+    const sets = [{ reps: 10, kg: 20 }, { reps: 8, kg: 22 }];
+    expect(repeatSets(sets, 3).map((s) => s.reps)).toEqual([10, 8, 8]);
+    expect(repeatSets(sets, 1).map((s) => s.reps)).toEqual([10]);
+    expect(repeatSets(sets)).toEqual(sets);
+    expect(repeatSets([], 3)).toEqual([]);
   });
 });
 

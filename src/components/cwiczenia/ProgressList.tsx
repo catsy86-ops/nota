@@ -1,17 +1,33 @@
 import { useState } from "react";
 import { exerciseById } from "@/lib/training/catalog";
-import { bestKgSeries, estimateOneRepMax, byTrainingTime, progressByExercise, volumeOf, type TrainingEntry } from "@/lib/training/model";
+import { bestKgSeries, byTrainingTime, progressByExercise, volumeOf, type TrainingEntry } from "@/lib/training/model";
+import { exerciseRecords } from "@/lib/training/records";
+import { ExerciseChart } from "./ExerciseChart";
 import { setsLine, shortDay } from "./trainingFormat";
 
 /** C1.2: wydzielone z `TrainingSection.tsx` bez zmian zachowania. */
 
-/** 3.4: sesje jednego ćwiczenia od najnowszej: dzień, serie, objętość i szacowany 1RM (Epley) jako informacja. */
+/** 3.4: rekordy (CW2), wykres z osią dat (CW1) i sesje jednego ćwiczenia od najnowszej: dzień, serie, objętość. */
 function ExerciseHistory({ entries }: { entries: TrainingEntry[] }) {
   const sessions = [...entries].sort(byTrainingTime).reverse();
-  const best = estimateOneRepMax(sessions.flatMap((e) => e.sets));
+  const records = exerciseRecords(entries);
   return (
-    <div className="mt-2 space-y-1 rounded-field bg-muted/40 px-3 py-2" data-testid="exercise-history">
-      {best !== undefined && <p className="ui-hint">Szacowane maksimum na 1 powtórzenie: <span className="font-mono tabular-nums text-foreground">{best} kg</span> (wzór Epleya, orientacyjnie)</p>}
+    <div className="mt-2 space-y-3 rounded-field bg-muted/40 px-3 py-2" data-testid="exercise-history">
+      {records.length > 0 && (
+        <div>
+          <dl className="grid grid-cols-[auto_1fr_auto] gap-x-3 gap-y-0.5 text-xs" data-testid="exercise-records">
+            {records.map((r) => (
+              <div key={r.label} className="contents">
+                <dt className="text-muted-foreground">{r.label}</dt>
+                <dd className="font-mono tabular-nums">{r.value}</dd>
+                <dd className="font-mono tabular-nums text-muted-foreground">{shortDay(r.day)}</dd>
+              </div>
+            ))}
+          </dl>
+          {records.some((r) => r.label === "Szacowane maksimum") && <p className="ui-hint mt-1">Szacowane maksimum na 1 powtórzenie: wzór Epleya, orientacyjnie.</p>}
+        </div>
+      )}
+      <ExerciseChart entries={entries} />
       <ul className="divide-y divide-border/50 text-xs">
         {sessions.map((e) => {
           const volume = volumeOf(e.sets);

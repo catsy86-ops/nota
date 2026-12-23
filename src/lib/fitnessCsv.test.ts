@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mealsCsv, trainingCsv, weightsCsv } from "./fitnessCsv";
+import { mealsCsv, supplementsCsv, trainingCsv, weightsCsv } from "./fitnessCsv";
 import type { TrainingEntry } from "@/lib/training/model";
 import type { Meal } from "@/lib/diet/model";
 
@@ -16,6 +16,13 @@ describe("fitnessCsv (C3.5)", () => {
       "2026-11-01;;Wyciskanie;1;10;;40,5;'=ciężko",
       "2026-11-01;;Wyciskanie;2;8;;40,5;",
       "2026-11-02;18:00;deska;1;;60;;",
+    ]);
+  });
+
+  it("CW5 odżywki: odhaczenie na wiersz, od najstarszego, w dniu wg pory; obcy klucz odpada", () => {
+    const list = [{ id: "o", name: "Omega", dose: "", when: "wieczorem" as const, created: 1 }, { id: "k", name: "Kreatyna", dose: "1 łyżka", when: "rano" as const, created: 2 }];
+    expect(lines(supplementsCsv(list, new Set(["2026-11-02|o", "2026-11-02|k", "2026-11-01|k", "2026-11-01|brak", "zepsuty"])))).toEqual([
+      "Data;Odżywka;Dawka;Pora", "2026-11-01;Kreatyna;1 łyżka;Rano", "2026-11-02;Kreatyna;1 łyżka;Rano", "2026-11-02;Omega;;Wieczorem",
     ]);
   });
 

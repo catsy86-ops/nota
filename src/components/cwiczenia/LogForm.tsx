@@ -15,7 +15,8 @@ import { toastWithUndo } from "@/lib/undoToast";
 import { toast } from "sonner";
 import { haptic } from "@/lib/haptics";
 import { useWakeLock } from "@/hooks/useWakeLock";
-import { progressionText, suggestNext, targetRepsFor, warmupSets, warmupText } from "@/lib/training/progression";
+import { progressionText, repeatSets, suggestNext, targetRepsFor, targetSetsFor, warmupSets, warmupText } from "@/lib/training/progression";
+import { newRecords } from "@/lib/training/records";
 import { QuickSet } from "./QuickSet";
 import { emptyRow, nowHHMM, parseKg, parseNum, rirLabel, setsLine, shortDay, type SetRow } from "./trainingFormat";
 import { useNow } from "@/lib/dayClock";
@@ -167,7 +168,16 @@ export function LogForm({ entries, plans, onSaved }: { entries: TrainingEntry[];
   // C2.4: przed pierwszym ćwiczeniem dnia — rozgrzewka z ciężaru roboczego (podpowiedź progresji albo ostatnia sesja).
   const firstToday = !entries.some((e) => e.day === localDayKey());
   // C2.1: podpowiedź podwójnej progresji z ostatniej sesji; cel powtórek z sesji albo z planu z tym ćwiczeniem.
-  const sessionTarget = session && !isFinished(session) && exerciseId === currentExerciseId(session) ? session.targetReps : undefined;
+  const running = session && !isFinished(session) && exerciseId === currentExerciseId(session) ? session : undefined;
+  const sessionTarget = running?.targetReps;
+  // CW3: „Użyj ostatnich” i „Wpisz” dają tyle serii, ile jest w planie; bez planu — tyle, ile ostatnio.
+  const plannedSets = targetSetsFor(exerciseId, plans, running?.targetSets);
+  const useLast = () => {
+    if (!last) return;
+    setTimed(last.sets.some((s) => s.seconds !== undefined));
+    setRows(repeatSets(last.sets, plannedSets).map((s) => ({ reps: String(s.seconds ?? s.reps), kg: s.kg !== undefined ? String(s.kg).replace(".", ",") : "" })));
+    setRir(last.sets.findLast((s) => s.rir !== undefined)?.rir);
+  };
   const hint = useMemo(
     () => (timed ? null : suggestNext(entries, exerciseId, targetRepsFor(exerciseId, plans, sessionTarget), exercise?.equipment ?? [], equipment)),
     [timed, entries, exerciseId, plans, sessionTarget, exercise?.equipment, equipment],
@@ -194,25 +204,19 @@ export function LogForm({ entries, plans, onSaved }: { entries: TrainingEntry[];
       ...(p.kg !== undefined && p.kg !== null ? { kg: p.kg } : {}),
       ...(!timed && rir !== undefined && i === filled.length - 1 ? { rir } : {}),
     }));
-    // 3.3: nowy rekord — cięższa seria niż dotychczasowy najcięższy ciężar tego ćwiczenia (pierwszy zapis
-    // rekordem nie jest, bo nie ma czego pobić).
-    const prevBest = entries.filter((e) => e.exerciseId === exerciseId).reduce<number | undefined>((best, e) => {
-      const b = bestKg(e.sets);
-      return b !== undefined && (best === undefined || b > best) ? b : best;
-    }, undefined);
-    const newBest = bestKg(sets);
+    // 3.3 / CW2: nowe rekordy ciężaru, maksimum, powtórzeń i objętości (pierwszy zapis nie ma czego pobić).
+    const [record, ...moreRecords] = newRecords(entries.filter((e) => e.exerciseId === exerciseId), sets);
     // Wczoraj: bez godziny — teraźniejsza godzina nic by nie znaczyła.
     if (!addTrainingEntry(day ? { exerciseId, sets, note, day } : { exerciseId, sets, note, time: nowHHMM() })) return;
     if (day) toast.success(`Zapisano trening${entryDayPhrase(day)}`);
     setDay(undefined);
     setRir(undefined);
-    if (newBest !== undefined && prevBest !== undefined && newBest > prevBest) {
+    if (record) {
       haptic("success");
-      toast.success(`Nowy rekord: ${exerciseById(exerciseId)?.name ?? "ćwiczenie"} — ${newBest} kg`);
+      toast.success(`Nowy rekord: ${exerciseById(exerciseId)?.name ?? "ćwiczenie"} — ${record}`, moreRecords.length > 0 ? { description: `Także: ${moreRecords.join(", ")}` } : undefined);
     }
-    const record = newBest !== undefined && prevBest !== undefined && newBest > prevBest;
     if (session && !isFinished(session) && exerciseId === currentExerciseId(session)) {
-      const next = afterLogged(session, volumeOf(sets), record);
+      const next = afterLogged(session, volumeOf(sets), record !== undefined);
       setSession(next);
       if (isFinished(next)) { setRows([emptyRow(), emptyRow(), emptyRow()]); setNote(""); } else showCurrent(next);
       // Przerwa tylko wtedy, gdy jest jeszcze ćwiczenie do zrobienia.
@@ -280,7 +284,7 @@ export function LogForm({ entries, plans, onSaved }: { entries: TrainingEntry[];
       {last ? (
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <span>Ostatnio ({shortDay(last.day)}): {setsLine(last.sets)}</span>
-          <Button type="button" variant="outline" size="sm" className="coarse:h-11" onClick={() => { setTimed(last.sets.some((s) => s.seconds !== undefined)); setRows(last.sets.map((s) => ({ reps: String(s.seconds ?? s.reps), kg: s.kg !== undefined ? String(s.kg) : "" }))); }}>
+          <Button type="button" variant="outline" size="sm" className="coarse:h-11" onClick={useLast}>
             Użyj ostatnich
           </Button>
         </div>
@@ -290,7 +294,7 @@ export function LogForm({ entries, plans, onSaved }: { entries: TrainingEntry[];
       {last && hint ? (
         <div className="flex flex-wrap items-center gap-2 text-xs" data-testid="progression-hint">
           <span className="font-medium text-primary-ink">{progressionText(hint)}</span>
-          <Button type="button" variant="outline" size="sm" className="coarse:h-11" onClick={() => setRows(last.sets.map(() => ({ reps: String(hint.reps), kg: String(hint.kg).replace(".", ",") })))}>
+          <Button type="button" variant="outline" size="sm" className="coarse:h-11" onClick={() => setRows(repeatSets(last.sets, plannedSets).map(() => ({ reps: String(hint.reps), kg: String(hint.kg).replace(".", ",") })))}>
             Wpisz
           </Button>
         </div>

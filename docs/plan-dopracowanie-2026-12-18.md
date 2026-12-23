@@ -139,11 +139,11 @@ Agent: `testing-engineer` pisze test regresji do każdej pozycji. `security-revi
 - NA4 Ustabilizować `today-study.spec.ts` (dopisać do D3). S.
 
 ### Ćwiczenia (wzorce: Strong, Hevy)
-- CW1 Wykres e1RM i ciężaru z osią dat. M.
-- CW2 Rekordy powtórzeń, objętości i e1RM. S.
-- CW3 „Użyj ostatnich” przenosi RIR, a liczbę serii bierze z planu. S.
-- CW4 Logika odżywek z `CwiczeniaView.tsx:52-136` do `lib/supplements/actions.ts` z testem. S–M.
-- CW5 „Powtórz wczoraj” bez dublowania; edycja ulubionych; CSV odżywek. S.
+- ✅ (23.12) CW1 Wykres e1RM i ciężaru z osią dat. M.
+- ✅ (23.12) CW2 Rekordy powtórzeń, objętości i e1RM. S.
+- ✅ (23.12) CW3 „Użyj ostatnich” przenosi RIR, a liczbę serii bierze z planu. S.
+- ✅ (23.12) CW4 Logika odżywek z `CwiczeniaView.tsx:52-136` do `lib/supplements/actions.ts` z testem. S–M.
+- ✅ (23.12) CW5 „Powtórz wczoraj” bez dublowania; edycja ulubionych; CSV odżywek. S.
 
 ### Długi (wzorzec: Splitwise)
 - ✅ (23.12) DL1 Trwająca pożyczka ratalna z datą w przeszłości (`AddForm.tsx:184` `min={today}`). S–M.

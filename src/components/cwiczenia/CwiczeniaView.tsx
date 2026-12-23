@@ -1,6 +1,5 @@
 import { smoothBehavior } from "@/lib/scrollBehavior";
 import { cn } from "@/lib/utils";
-import { EXERCISE_LABEL } from "@/lib/exerciseLabel";
 import { useId, useMemo, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SectionCard } from "@/components/ui/section-card";
@@ -14,10 +13,9 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { localDayKey } from "@/lib/dayDone";
-import { nextReminderAt } from "@/lib/timeOfDay";
-import { setTaken } from "@/lib/supplements/takeFlow";
+import { createSupplement, deleteSupplement, editSupplement, SUPPLEMENT_DEFAULT_TIME, takeSupplement, type SupplementNotes } from "@/lib/supplements/actions";
 import { logKey, weekAdherence, SUPPLEMENT_DOSE_MAX, SUPPLEMENT_NAME_MAX, SUPPLEMENT_WHEN, SUPPLEMENT_WHEN_LABEL, type Supplement, type SupplementWhen } from "@/lib/supplements/model";
-import { addSupplement, removeSupplement, restoreSupplement, supplementTakeDeps, updateSupplement, useSupplements, useSupplementsTaken } from "@/lib/supplements/store";
+import { useSupplements, useSupplementsTaken } from "@/lib/supplements/store";
 import { toastWithUndo } from "@/lib/undoToast";
 import { useNotesContext } from "@/hooks/NotesProvider";
 import { useMeals, useDietGoals } from "@/lib/diet/store";
@@ -36,88 +34,6 @@ import { exerciseById } from "@/lib/training/catalog";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { shareOrCopy } from "@/lib/shareOrCopy";
 import { RegularityGrid } from "./RegularityGrid";
-
-/** Domyślna godzina przypomnienia dla pory dnia (edytowalna w formularzu). */
-const DEFAULT_TIME: Record<SupplementWhen, string> = { rano: "07:30", w_ciagu_dnia: "12:00", wieczorem: "20:00" };
-
-type NotesActions = Pick<ReturnType<typeof useNotesContext>, "addNote" | "updateNote" | "trashNote" | "restoreFromTrash"> & {
-  /** Lista notatek (do 2.3); w testach może jej nie być. */
-  notes?: ReturnType<typeof useNotesContext>["notes"];
-};
-
-/**
- * Dodaje odżywkę. Z przypomnieniem tworzy notatkę z dziennym powtarzaniem (system Przypomnień),
- * a jej id zapisuje w odżywce, żeby usunięcie odżywki mogło sprzątnąć przypomnienie.
- */
-function createSupplement(notes: NotesActions, input: { name: string; dose: string; when: SupplementWhen; remindAt?: string }): Supplement | null {
-  const name = input.name.trim();
-  if (!name) return null;
-  let reminderNoteId: string | undefined;
-  if (input.remindAt) {
-    const title = input.dose.trim() ? `${name} — ${input.dose.trim()}` : name;
-    reminderNoteId = notes.addNote(title, "Odżywka — przypomnienie codzienne. Odhacz ją w dziale Ćwiczenia.", "default", [EXERCISE_LABEL], nextReminderAt(input.remindAt, Date.now()));
-    notes.updateNote(reminderNoteId, { reminderRepeat: "daily" });
-  }
-  const s = addSupplement({ name, dose: input.dose, when: input.when, remindAt: input.remindAt, reminderNoteId });
-  // Zapis odrzucony (np. pełna lista): przypomnienie nie może zostać osierocone.
-  if (!s && reminderNoteId) notes.trashNote(reminderNoteId);
-  return s;
-}
-
-/**
- * 2.3 / C1.4: „Wziąłem” na dziś zamyka dzisiejsze wystąpienie przypomnienia odżywki — notatka przechodzi do następnego
- * dnia (jak „Gotowe” w Terminach), w tej samej transakcji co odhaczenie (`takeFlow.setTaken`).
- */
-function takeSupplement(notes: NotesActions, s: Supplement, on: boolean, day: string) {
-  setTaken(supplementTakeDeps({ getNote: (id) => notes.notes?.find((n) => n.id === id), updateNote: notes.updateNote }), s, day, on);
-}
-
-const reminderTitle = (name: string, dose: string) => (dose.trim() ? `${name.trim()} — ${dose.trim()}` : name.trim());
-
-/**
- * 2.6: zmiana nazwy, dawki, pory i godziny przypomnienia. Gdy godzina się nie zmienia, notatka-przypomnienie dostaje
- * tylko nowy tytuł; gdy się zmienia (albo przypomnienie jest włączane/wyłączane), stara notatka idzie do kosza,
- * a nowa powstaje z nową godziną — tak samo jak przy treningu.
- */
-/**
- * Zapis edycji odżywki; zwraca „Cofnij” (B2.11 planu końcowego): przywraca poprzednie pola, wyrzuca nowo założone
- * przypomnienie i przywraca stare z kosza (albo jego tytuł). `null` — nic nie zapisano.
- */
-function editSupplement(notes: NotesActions, s: Supplement, input: { name: string; dose: string; when: SupplementWhen; remindAt?: string }): (() => void) | null {
-  if (!input.name.trim()) return null;
-  const remindAt = input.remindAt || undefined;
-  let reminderNoteId = s.reminderNoteId;
-  let created: string | undefined;
-  if (remindAt !== s.remindAt) {
-    if (remindAt) {
-      created = notes.addNote(reminderTitle(input.name, input.dose), "Odżywka — przypomnienie codzienne. Odhacz ją w dziale Ćwiczenia.", "default", [EXERCISE_LABEL], nextReminderAt(remindAt, Date.now()));
-      notes.updateNote(created, { reminderRepeat: "daily" });
-    }
-    reminderNoteId = created;
-  } else if (reminderNoteId) {
-    notes.updateNote(reminderNoteId, { title: reminderTitle(input.name, input.dose) });
-  }
-  const next = updateSupplement(s.id, { ...input, remindAt, reminderNoteId });
-  if (!next) {
-    if (created) notes.trashNote(created);
-    return null;
-  }
-  const trashedOld = remindAt !== s.remindAt && s.reminderNoteId ? s.reminderNoteId : undefined;
-  if (trashedOld) notes.trashNote(trashedOld);
-  return () => {
-    updateSupplement(s.id, { name: s.name, dose: s.dose, when: s.when, remindAt: s.remindAt, reminderNoteId: s.reminderNoteId });
-    if (created) notes.trashNote(created);
-    if (trashedOld) notes.restoreFromTrash(trashedOld);
-    else if (s.reminderNoteId) notes.updateNote(s.reminderNoteId, { title: reminderTitle(s.name, s.dose) });
-  };
-}
-
-/** Usuwa odżywkę i jej przypomnienie (trafia do kosza, skąd da się je przywrócić). */
-function deleteSupplement(notes: NotesActions, s: Supplement): Supplement | null {
-  const prev = removeSupplement(s.id);
-  if (prev?.reminderNoteId) notes.trashNote(prev.reminderNoteId);
-  return prev;
-}
 
 /**
  * Dział Ćwiczenia (osobna pozycja w menu): odżywki (lista, dzienne odhaczenia, przypomnienia), trening
@@ -230,19 +146,28 @@ export function CwiczeniaView() {
   );
 }
 
-/** C3.5: trening, dieta i masa jako CSV (jeden plik na rodzaj); przycisk tylko przy danych tego rodzaju. C3.3: podsumowanie miesiąca. */
+type CsvKind = "trening" | "dieta" | "waga" | "odzywki";
+
+/** C3.5: trening, dieta, masa i odżywki (CW5) jako CSV (jeden plik na rodzaj); przycisk tylko przy danych tego rodzaju. C3.3: podsumowanie miesiąca. */
 function ExportCsv() {
   const training = useTrainingEntries();
   const meals = useMeals();
   const weights = useWeights();
-  if (training.length + meals.length + weights.length === 0) return null;
-  const save = async (kind: "trening" | "dieta" | "waga") => {
-    const { trainingCsv, mealsCsv, weightsCsv } = await import("@/lib/fitnessCsv");
-    const text = kind === "trening" ? trainingCsv(training, (id) => exerciseById(id)?.name) : kind === "dieta" ? mealsCsv(meals) : weightsCsv(weights);
+  const supplements = useSupplements();
+  const taken = useSupplementsTaken();
+  if (training.length + meals.length + weights.length + taken.size === 0) return null;
+  const save = async (kind: CsvKind) => {
+    const { trainingCsv, mealsCsv, weightsCsv, supplementsCsv } = await import("@/lib/fitnessCsv");
+    const text = {
+      trening: () => trainingCsv(training, (id) => exerciseById(id)?.name),
+      dieta: () => mealsCsv(meals),
+      waga: () => weightsCsv(weights),
+      odzywki: () => supplementsCsv(supplements, taken),
+    }[kind]();
     downloadBlob(new Blob([text], { type: "text/csv;charset=utf-8" }), `notki-${kind}-${localDayKey()}.csv`);
     toast.success("Zapisano plik CSV");
   };
-  const button = (kind: "trening" | "dieta" | "waga", label: string) => (
+  const button = (kind: CsvKind, label: string) => (
     <Button key={kind} variant="ghost" size="sm" className="tap-target gap-1.5 text-muted-foreground" onClick={() => void save(kind)}>
       <Download className="size-4" aria-hidden />{label}
     </Button>
@@ -263,11 +188,12 @@ function ExportCsv() {
       {training.length > 0 && button("trening", "Trening CSV")}
       {meals.length > 0 && button("dieta", "Dieta CSV")}
       {weights.length > 0 && button("waga", "Waga CSV")}
+      {taken.size > 0 && button("odzywki", "Odżywki CSV")}
     </div>
   );
 }
 
-function EmptyList({ notes, onAdd }: { notes: NotesActions; onAdd: () => void }) {
+function EmptyList({ notes, onAdd }: { notes: SupplementNotes; onAdd: () => void }) {
   // Pusty stan jak w innych działach (plan UI 2026-11-06, 3.5): ikona, zdanie i akcje w jednym panelu.
   return (
     <StatusPanel
@@ -282,7 +208,7 @@ function EmptyList({ notes, onAdd }: { notes: NotesActions; onAdd: () => void })
           variant="ghost"
           size="sm"
           className="coarse:h-11"
-          onClick={() => createSupplement(notes, { name: "Kreatyna", dose: "1 łyżka", when: "rano", remindAt: DEFAULT_TIME.rano })}
+          onClick={() => createSupplement(notes, { name: "Kreatyna", dose: "1 łyżka", when: "rano", remindAt: SUPPLEMENT_DEFAULT_TIME.rano })}
         >
           Dodaj kreatynę (rano, 1 łyżka)
         </Button>
@@ -291,7 +217,7 @@ function EmptyList({ notes, onAdd }: { notes: NotesActions; onAdd: () => void })
   );
 }
 
-function SupplementList({ supplements, taken, day, notes }: { supplements: Supplement[]; taken: Set<string>; day: string; notes: NotesActions }) {
+function SupplementList({ supplements, taken, day, notes }: { supplements: Supplement[]; taken: Set<string>; day: string; notes: SupplementNotes }) {
   const rowMotion = listItemMotion(useMotionPref().reduced);
   const [editingId, setEditingId] = useState<string | null>(null);
   // Grupy w kolejności pory dnia; pusta grupa się nie pokazuje.
@@ -362,22 +288,18 @@ function WeekDots({ days }: { days: boolean[] }) {
 }
 
 /** Usunięcie z „Cofnij”: wraca odżywka i jej przypomnienie z kosza; odhaczeń nie przywracamy (patrz `restoreSupplement`). */
-function removeWithUndo(notes: NotesActions, s: Supplement) {
-  const prev = deleteSupplement(notes, s);
-  if (!prev) return;
-  toastWithUndo("Usunięto odżywkę", () => {
-    restoreSupplement(prev);
-    if (prev.reminderNoteId) notes.restoreFromTrash(prev.reminderNoteId);
-  }, { description: prev.name });
+function removeWithUndo(notes: SupplementNotes, s: Supplement) {
+  const undo = deleteSupplement(notes, s);
+  if (undo) toastWithUndo("Usunięto odżywkę", undo, { description: s.name });
 }
 
 /** Edycja odżywki w miejscu wiersza (2.6). */
-function EditSupplementForm({ supplement: s, notes, onClose }: { supplement: Supplement; notes: NotesActions; onClose: () => void }) {
+function EditSupplementForm({ supplement: s, notes, onClose }: { supplement: Supplement; notes: SupplementNotes; onClose: () => void }) {
   const [name, setName] = useState(s.name);
   const [dose, setDose] = useState(s.dose);
   const [when, setWhen] = useState<SupplementWhen>(s.when);
   const [remind, setRemind] = useState(!!s.remindAt);
-  const [time, setTime] = useState(s.remindAt ?? DEFAULT_TIME[s.when]);
+  const [time, setTime] = useState(s.remindAt ?? SUPPLEMENT_DEFAULT_TIME[s.when]);
   const canSave = name.trim().length > 0 && (!remind || /^([01]\d|2[0-3]):[0-5]\d$/.test(time));
 
   const save = () => {
@@ -397,7 +319,7 @@ function EditSupplementForm({ supplement: s, notes, onClose }: { supplement: Sup
       <div role="radiogroup" aria-label="Pora dnia" className="flex flex-wrap gap-2">
         {SUPPLEMENT_WHEN.map((w) => (
           <Button key={w} type="button" role="radio" aria-checked={when === w} variant={when === w ? "default" : "outline"} size="sm" className="coarse:h-11"
-            onClick={() => { setWhen(w); if (!s.remindAt) setTime(DEFAULT_TIME[w]); }}>
+            onClick={() => { setWhen(w); if (!s.remindAt) setTime(SUPPLEMENT_DEFAULT_TIME[w]); }}>
             {SUPPLEMENT_WHEN_LABEL[w]}
           </Button>
         ))}
@@ -417,18 +339,18 @@ function EditSupplementForm({ supplement: s, notes, onClose }: { supplement: Sup
   );
 }
 
-function AddSupplementForm({ notes }: { notes: NotesActions }) {
+function AddSupplementForm({ notes }: { notes: SupplementNotes }) {
   const [name, setName] = useState("");
   const [dose, setDose] = useState("");
   const [when, setWhen] = useState<SupplementWhen>("rano");
   const [remind, setRemind] = useState(true);
-  const [time, setTime] = useState(DEFAULT_TIME.rano);
+  const [time, setTime] = useState(SUPPLEMENT_DEFAULT_TIME.rano);
   const canSave = useMemo(() => name.trim().length > 0, [name]);
   const hintId = useId();
 
   const pickWhen = (w: SupplementWhen) => {
     setWhen(w);
-    setTime(DEFAULT_TIME[w]);
+    setTime(SUPPLEMENT_DEFAULT_TIME[w]);
   };
 
   const save = () => {

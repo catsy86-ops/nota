@@ -1,7 +1,7 @@
 import type { WeightEntry } from "./model";
 
-/** Okno wykresu w dniach (D2): 30 albo 90 ostatnich dni kalendarzowych do dziś. */
-export type WeightRange = 30 | 90;
+/** Okno wykresu w dniach (D2): 30, 90 albo 365 (progres ćwiczeń, CW1) ostatnich dni kalendarzowych do dziś. */
+export type WeightRange = 30 | 90 | 365;
 
 interface WeightPoint { day: string; kg: number; x: number; y: number }
 

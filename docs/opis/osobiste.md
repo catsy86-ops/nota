@@ -216,15 +216,15 @@ Dział opisany w jednym miejscu; zmiany z przeglądu L1–L20 są już uwzględn
     „Usuń limit” czyści ustawienie. Zapis wymaga wartości > 0.
   - **Wykres progresu:** przy ćwiczeniu z co najmniej dwiema sesjami z ciężarem — sparklajn (SVG) rekordów kolejnych sesji.
   - **Przypomnienie o treningu:** pole wyboru i godzina (domyślnie 18:00, okno do 20:00). Tworzy notatkę z dziennym powtarzaniem.
-  - **Podpowiedź:** „Ostatnio (DD.MM): 10×20 kg, 8×22 kg” i przycisk „Użyj ostatnich”, który wypełnia serie.
+  - **Podpowiedź:** „Ostatnio (DD.MM): 10×20 kg, 8×22 kg” i przycisk „Użyj ostatnich”, który wypełnia serie (tyle, ile jest w planie) i zapas po ostatniej serii.
   - **Dziś:** dzisiejsze wpisy z sumą serii i objętością (suma powtórek × kg).
-  - **Progres:** per ćwiczenie — rekord ciężaru (kg, dzień) i liczba sesji.
+  - **Progres:** per ćwiczenie — rekord ciężaru (kg, dzień) i liczba sesji; po rozwinięciu rekordy, wykres z osią dat i lista sesji.
   - Katalog startowy: klatka (wyciskanie hantli na płaskiej i skosie, rozpiętki), biceps (uginanie ze sztangielkami, młotkowe, na ławce skośnej), triceps (wyprost nad głową, w opadzie, prostowanie leżąc). Treść wskazówek do sprawdzenia przez właściciela.
 - **Dieta** (karta na dole):
   - **Dziś:** suma kcal i białka z dzisiejszych posiłków, z celem (jeśli ustawiony) i liczbą posiłków bez wartości.
   - **Lista posiłków dnia** wg godziny. Usuwanie z „Cofnij”.
   - **Dodawanie:** opis, godzina (domyślnie teraz), kalorie i białko (oba opcjonalne). Nie-liczba lub wartość poza zakresem blokuje przycisk i oznacza pole.
-  - **Szybki posiłek (2.4, 2026-11-06):** pod opisem pigułki 5 ostatnich różnych posiłków (z kcal); stuknięcie wypełnia opis, kcal i białko, a zapis zostaje przyciskiem. „Powtórz wczoraj · N posiłków” (tylko gdy wczoraj coś było) kopiuje wczorajsze posiłki na dziś z tymi samymi godzinami; „Cofnij” usuwa wszystkie dodane.
+  - **Szybki posiłek (2.4, 2026-11-06):** pod opisem pigułki 5 ostatnich różnych posiłków (z kcal); stuknięcie wypełnia opis, kcal i białko, a zapis zostaje przyciskiem. „Powtórz wczoraj · N posiłków” kopiuje na dziś, z tymi samymi godzinami, wczorajsze posiłki, których dziś jeszcze nie ma; gdy nic nie brakuje, przycisku nie ma. „Cofnij” usuwa wszystkie dodane.
   - **Cele dzienne:** kcal i białko, puste = bez celu.
   - **Ostatnie 7 dni:** dzień (DD.MM), suma kcal i białka; dni bez posiłków to „—”.
 
@@ -235,9 +235,10 @@ Dział opisany w jednym miejscu; zmiany z przeglądu L1–L20 są już uwzględn
   - `src/lib/timeOfDay.ts` — `nextReminderAt(hhmm, now)`: najbliższy moment „HH:MM” (dziś, a jeśli minął — jutro). Wspólne dla Odżywek i Treningu.
   - `src/lib/supplements/ySupplements.ts` — `createYSupplements(doc)`: mapy Y `supplements` (id → odżywka) i `supplementLog` (`dzień|id` → true), origin `SUPPLEMENTS_ORIGIN`, `dump()` / `mergeSupplementDump`.
   - `src/lib/supplements/store.ts` — `useSupplements()`, `useSupplementsTaken()`, `addSupplement`, `removeSupplement`, `restoreSupplement`, `setSupplementTaken`, `supplementDump`, `mergeSupplementDump`.
-  - `src/components/cwiczenia/CwiczeniaView.tsx` — widok, `createSupplement` (odżywka + notatka-przypomnienie), `deleteSupplement`, `removeWithUndo`, `AddSupplementForm`.
+  - `src/lib/supplements/actions.ts` (CW4, 2026-12-23; wcześniej w widoku) — odżywka razem z notatką-przypomnieniem: `createSupplement`, `editSupplement`, `deleteSupplement` (dwie ostatnie zwracają „Cofnij” albo `null`), `takeSupplement`, `SUPPLEMENT_DEFAULT_TIME`, typ `SupplementNotes`.
+  - `src/components/cwiczenia/CwiczeniaView.tsx` — widok, `removeWithUndo`, `AddSupplementForm`, `EditSupplementForm`, `ExportCsv`.
 - **Dieta:**
-  - `src/lib/diet/model.ts` — `Meal`, `DietGoals`, `cleanMeal`, `cleanGoals`, `cleanAmount`, `byMealOrder`, `summarizeDay`, `summarizeRange(meals, endDay, days, addDays)` (funkcja dat wstrzykiwana, model czysty), `recentMeals(meals, limit)` (różne po opisie bez wielkości liter i nadmiarowych spacji, zostaje najnowszy wpis), `repeatDayInputs(meals, from, to)` (posiłki dnia jako nowe wpisy, w kolejności dnia).
+  - `src/lib/diet/model.ts` — `Meal`, `DietGoals`, `cleanMeal`, `cleanGoals`, `cleanAmount`, `byMealOrder`, `summarizeDay`, `summarizeRange(meals, endDay, days, addDays)` (funkcja dat wstrzykiwana, model czysty), `recentMeals(meals, limit)` (różne po opisie bez wielkości liter i nadmiarowych spacji, zostaje najnowszy wpis), `repeatDayInputs(meals, from, to)` (posiłki dnia, których w dniu `to` brakuje, jako nowe wpisy w kolejności dnia; porównanie po `mealKey`, sztuka za sztukę).
   - `src/lib/diet/yDiet.ts` — `createYDiet(doc)`: mapa `dietMeals` (id → posiłek), `dietMeta` (`goals`), `dietFavorites` (ulubione, C4.1), origin `DIET_ORIGIN`. `getGoals()` zwraca zamrożony obiekt z cache (stabilny dla `useSyncExternalStore`). `restore` pilnuje limitu `DIET_MAX_MEALS` (ponad limit posiłek nie wchodzi, zwraca `false`).
   - `src/lib/diet/store.ts` — `useMeals()`, `useDietGoals()`, `addMeal`, `removeMeal`, `restoreMeal`, `setDietGoals`, `dietDump`, `mergeDietDump`.
   - `src/components/cwiczenia/DietSection.tsx` — sekcja (podsumowanie, lista, formularze, tydzień); `repeatYesterday` (dodaje przez `addMeal`, „Cofnij” przez `removeMeal`), pigułki w `AddMealForm` (`data-testid="diet-recent"`).
@@ -246,7 +247,7 @@ Dział opisany w jednym miejscu; zmiany z przeglądu L1–L20 są już uwzględn
   - `src/lib/training/model.ts` — `TrainingSet`, `TrainingEntry`, `PlanDay`, `TrainingReminder`, `TrainingEquipment`, `cleanKg`, `cleanSet`, `cleanEntry`, `cleanPlanDay`, `cleanTrainingReminder`, `cleanEquipment`, `overDumbbell`, `bestKg`, `bestKgSeries`, `volumeOf`, `byTrainingTime`, `progressByExercise`, `planLine`.
   - `src/lib/training/yTraining.ts` — `createYTraining(doc)`: mapy `trainingLog` (id → wpis) i `trainingPlans` (id → plan); meta `reminder` i `equipment` (typ `unknown`, odczyt przez `metaSnapshot` z cache). Origin `TRAINING_ORIGIN`. `setReminder` czyści przez `cleanTrainingReminder`. `mergeDump(raw, hasNote?)`.
   - `src/lib/training/store.ts` — `useTrainingEntries()`, `useTrainingPlans()`, `addTrainingEntry`, `removeTrainingEntry`, `restoreTrainingEntry`, `addPlanDay`, `removePlanDay`, `restorePlanDay`, `trainingDump`, `mergeTrainingDump(raw, hasNote?)`.
-  - `src/components/cwiczenia/` (podział C1.2, `27fd0b5b`, 2026-11-25; wcześniej jeden plik 743 linie): `TrainingSection.tsx` (karta, `WeekSummary`, `EntryRow`, `TrainingReminderControl`), `LogForm.tsx` (`LogForm`, `NewExerciseForm`, `SessionBanner`), `RestTimer.tsx` (`RestTimer`, `RestControl`), `ProgressList.tsx` (`ProgressList`, `ExerciseHistory`, `Sparkline`), `PlanForms.tsx` (`PlanList`, `AddPlanForm`), `EquipmentForm.tsx`, `trainingFormat.ts` (`setsLine`, `parseNum`, `parseKg`, `emptyRow`, `SetRow`, `nowHHMM`, `shortDay`). Bez zmian zachowania.
+  - `src/components/cwiczenia/` (podział C1.2, `27fd0b5b`, 2026-11-25; wcześniej jeden plik 743 linie): `TrainingSection.tsx` (karta, `WeekSummary`, `EntryRow`, `TrainingReminderControl`), `LogForm.tsx` (`LogForm`, `NewExerciseForm`, `SessionBanner`), `RestTimer.tsx` (`RestTimer`, `RestControl`), `ProgressList.tsx` (`ProgressList`, `ExerciseHistory`, `Sparkline`), `ExerciseChart.tsx` (CW1), `PlanForms.tsx` (`PlanList`, `AddPlanForm`), `EquipmentForm.tsx`, `trainingFormat.ts` (`setsLine`, `parseNum`, `parseKg`, `emptyRow`, `SetRow`, `nowHHMM`, `shortDay`). Bez zmian zachowania.
 - **Kopia:** `src/lib/noteSchema.ts` (pola `supplements`, `diet`, `training` w `fullBackupSchema`, zod z `.catch(undefined)`), `src/lib/exportNotes.ts` (zapis w `buildFullBackupWithReport`, scalanie w `restoreFullBackup`; oba przez dynamiczny import, żeby nie dokładać do paczki startowej).
 - **Podłączenie działu:** `src/hooks/useFilteredNotes.ts` (typ `View`), `src/hooks/useSelectionGestures.ts`, `src/lib/viewRoute.ts` (`/cwiczenia`), `src/components/sidebar/sidebarItems.ts`, `src/components/BottomNav.tsx`, `src/components/CommandPalette.tsx`, `src/components/AppHeader.tsx`, `src/components/EmptyState.tsx`, `src/pages/Index.tsx` (leniwy import, render w `ViewErrorBoundary`).
 
@@ -268,19 +269,20 @@ Dział opisany w jednym miejscu; zmiany z przeglądu L1–L20 są już uwzględn
 - Przypomnienie jest w dwóch miejscach: odżywka odhacza się w Ćwiczeniach, a „Gotowe” w Przypomnieniach przesuwa serię tej notatki i (od C1.4) odhacza odżywkę na dziś; odhaczenie w Ćwiczeniach przesuwa notatkę — zamykają się nawzajem.
 - Odhaczenia nie wracają przez „Cofnij” przy usunięciu odżywki (dzienny stan jest zbędny po usunięciu).
 - Notatka-przypomnienie jest zwykłą notatką: widać ją na liście i w koszu.
-- „Powtórz wczoraj” nie sprawdza, czy dziś już są te same posiłki — drugi raz doda drugie kopie (stąd „Cofnij”). Przy pełnej liście (`DIET_MAX_MEALS`) dodaje tyle, ile się zmieści, i podaje liczbę w dymku.
+- „Powtórz wczoraj” rozpoznaje ten sam posiłek po opisie (bez wielkości liter i nadmiarowych spacji), nie po kaloriach ani godzinie. Przy pełnej liście (`DIET_MAX_MEALS`) dodaje tyle, ile się zmieści, i podaje liczbę w dymku.
 - Brak bazy produktów; kalorie i białko wpisujesz ręcznie. Limity: opis posiłku 200 znaków, kcal do 10 000, białko do 1 000 g; wartości zaokrąglane do całości.
 - Limity danych: 5 000 posiłków, 5 000 wpisów treningu, 20 planów.
 - Wpisy treningu: ciężar co 0,5 kg, powtórki całkowite. Wybór dnia planu tylko ustawia ćwiczenie i serie; ciężary wpisujesz ręcznie.
 - Przerwa (licznik 1:30) startuje po zapisie serii, tylko na tym ekranie; nie zapisuje się w danych.
 - Wibracja tylko tam, gdzie przeglądarka ma `navigator.vibrate` (Android). Respektuje „Wibracje na telefonie” w ustawieniach efektów.
-- Wykres to sparklajn bez osi i dat — pokazuje kierunek; dokładne liczby są w „rekord … kg”.
+- Mały wykres przy nazwie ćwiczenia (sparklajn) nie ma osi i dat; wykres z osią dat jest w rozwiniętej historii.
 - Przypomnienie o treningu: domyślnie 18:00, opis podaje okno do 20:00.
 - Kopia: sekcje `supplements`, `diet`, `training` są opcjonalne; plik sprzed tych zmian przywraca się bez zmian.
 
 ### Testy
 
 - `src/lib/supplements/model.test.ts` (czyszczenie, klucze, kolejność, przypomnienie; `nextReminderAt` z `lib/timeOfDay.ts`).
+- `src/lib/supplements/actions.test.ts` (CW4: dodanie, edycja, usunięcie i „Cofnij” na prawdziwym magazynie; brak osieroconej notatki po odrzuconym zapisie).
 - `src/lib/supplements/ySupplements.test.ts` (dodawanie, duplikaty, odhaczenia, usuwanie z odhaczeniami, śmieci od peera, origin).
 - `src/components/cwiczenia/CwiczeniaView.test.tsx` (pusty stan, grupy i postęp, odhaczenie, formularz, przypomnienie, sprzątanie po odrzuconym zapisie).
 - `src/lib/diet/model.test.ts`, `src/lib/diet/yDiet.test.ts` (w tym regresja: dwa odczyty celów to ten sam obiekt), `src/components/cwiczenia/DietSection.test.tsx`.
@@ -288,7 +290,7 @@ Dział opisany w jednym miejscu; zmiany z przeglądu L1–L20 są już uwzględn
 - `src/components/cwiczenia/TrainingSection.test.tsx` (pusty plan, zapis serii, walidacja ułamków, „Użyj ostatnich”, dziś i progres).
 - `src/lib/fullBackup.test.ts` (odżywki, posiłki, cele i trening w kopii; przywracanie scala).
 - `src/test/setup.ts` — stub `ResizeObserver` dla Radix (Checkbox), którego jsdom nie ma.
-- E2E tego działu nie uruchamiano (pełne e2e odłożone).
+- E2E: `e2e/cwiczenia-tydzien.spec.ts`, `e2e/cwiczenia-progres.spec.ts`, `e2e/cwiczenia-wlasne.spec.ts`, `e2e/cwiczenia-zakladki.spec.ts`.
 
 ### Budżet paczki i lint
 
@@ -758,13 +760,22 @@ Agent `security-reviewer` (przegląd tylko do odczytu, diff 913baaf..HEAD) potwi
 - **Ograniczenia:** bez nazwy zaplanowanego dnia treningowego i licznika „2/4” (to część 2.1); kalorie bez pasków postępu.
 - **Testy:** `CwiczeniaView.test.tsx`.
 
-## Ćwiczenia — historia ćwiczenia i szacowany 1RM (3.4, 2026-11-12)
+## Ćwiczenia — historia ćwiczenia: rekordy, wykres i szacowany 1RM (3.4, CW1, CW2, 2026-12-23)
 
-- **Co robi:** stuknięcie w ćwiczenie w „Progres” rozwija jego historię: sesje od najnowszej (dzień, serie, objętość) i orientacyjne maksimum na 1 powtórzenie ze wzoru Epleya.
-- **Gdzie:** `TrainingSection.tsx` (`ProgressList`, `ExerciseHistory`), `src/lib/training/model.ts` (`estimateOneRepMax`).
-- **Jak działa:** 1RM = kg × (1 + powtórki / 30) z najlepszej serii, zaokrąglone do 0,5 kg; serie bez ciężaru i powyżej 12 powtórzeń są pomijane (wzór zawyża). Przy 1 powtórzeniu wynik to sam ciężar.
-- **Ograniczenia:** historia to lista, bez wykresu z osią dat (zostaje mały wykres rekordów 4.3); rozwinięte jest jedno ćwiczenie naraz.
-- **Testy:** `src/lib/training/model.test.ts`, `TrainingSection.test.tsx`.
+- **Co robi:** stuknięcie w ćwiczenie w „Progres” rozwija jego historię:
+  - **Rekordy:** ciężar, szacowane maksimum, powtórzenia (np. „12 × 20 kg”) i objętość sesji, każdy z dniem, w którym padł.
+  - **Wykres z osią dat:** najcięższa seria albo szacowane maksimum, po jednym punkcie na dzień treningu, z ostatnich 90 dni albo roku.
+  - **Sesje** od najnowszej: dzień, serie, objętość.
+
+  Po zapisie serii dymek „Nowy rekord: … — 22,5 kg” podaje najważniejszy pobity rekord, a pozostałe są w opisie („Także: …”).
+- **Gdzie:** `src/lib/training/records.ts` (`newRecords`, `exerciseRecords`, `dailyBest`), `src/lib/training/model.ts` (`estimateOneRepMax`), `src/components/cwiczenia/`: `ProgressList.tsx` (`ExerciseHistory`), `ExerciseChart.tsx`, `WeightChart.tsx` (wspólny z masą ciała, okna w `ranges`), `LogForm.tsx` (`save`).
+- **Jak działa:**
+  - 1RM = kg × (1 + powtórki / 30) z najlepszej serii, zaokrąglone do 0,5 kg; serie bez ciężaru i powyżej 12 powtórzeń są pomijane (wzór zawyża). Przy 1 powtórzeniu wynik to sam ciężar.
+  - Rekord powtórzeń pada, gdy seria ma więcej powtórzeń niż każda wcześniejsza z co najmniej takim samym ciężarem. Bez takiej wcześniejszej serii to rekord ciężaru, nie powtórzeń.
+  - Kolejność w dymku: ciężar, szacowane maksimum, powtórzenia, objętość. Pierwszy zapis ćwiczenia rekordem nie jest.
+  - Wszystko liczy się z dziennika serii, nic nowego się nie zapisuje.
+- **Ograniczenia:** wykres wymaga dwóch dni z daną miarą; przełącznik miary jest tylko wtedy, gdy obie ją mają. Serie na czas nie mają rekordu sekund. Wpis dodany z datą wsteczną porównujemy z całą historią, także późniejszą. Rozwinięte jest jedno ćwiczenie naraz.
+- **Testy:** `src/lib/training/records.test.ts`, `src/lib/training/model.test.ts`, `TrainingSection.test.tsx`, `e2e/cwiczenia-progres.spec.ts` (z axe).
 
 ## Ćwiczenia — prowadzony trening (2.1, 2026-11-12)
 
@@ -798,11 +809,11 @@ Agent `security-reviewer` (przegląd tylko do odczytu, diff 913baaf..HEAD) potwi
   - „Te same 40 kg, o powtórkę więcej: 9” — nie doszła;
   - „Hantle już na maksimum — zostań przy 20 kg, celuj w 13 powtórzeń” — dołożenie przekroczyłoby hantle z „Sprzętu”.
 - **Gdzie jest:** `src/lib/training/progression.ts` (`suggestNext`, `targetRepsFor`, `progressionText`, typ `ProgressionHint`); `LogForm` w `src/components/cwiczenia/LogForm.tsx` (`progression-hint`).
-- **Jak działa:** podwójna progresja liczona tylko z ostatniej sesji ćwiczenia (`byTrainingTime`). Serie robocze to te z największym ciężarem, więc lżejsze rozgrzewkowe nie zmieniają wyniku. Krok: 0,5 kg poniżej 10 kg, wyżej 1 kg; przy hantlach sprawdzany przez `overDumbbell`. Cel powtórek bierze się z prowadzonej sesji, a bez niej z pierwszego dnia planu, który zawiera ćwiczenie. Bez celu podpowiedzi nie ma, żeby nie zgadywać zakresu.
+- **Jak działa:** podwójna progresja liczona tylko z ostatniej sesji ćwiczenia (`byTrainingTime`). Serie robocze to te z największym ciężarem, więc lżejsze rozgrzewkowe nie zmieniają wyniku. Krok: 0,5 kg poniżej 10 kg, wyżej 1 kg; przy hantlach sprawdzany przez `overDumbbell`. Cel powtórek bierze się z prowadzonej sesji, a bez niej z pierwszego dnia planu, który zawiera ćwiczenie. Bez celu podpowiedzi nie ma, żeby nie zgadywać zakresu. Liczba serii po „Wpisz” i „Użyj ostatnich” (CW3, 2026-12-23): z prowadzonej sesji, potem z planu, a bez planu z ostatniej sesji (`targetSetsFor`, `repeatSets`); brakujące serie powtarzają ostatnią.
 - **Rozgrzewka (C2.4, `a572f848`, 2026-11-25):** gdy dziś nie ma jeszcze żadnego wpisu treningu, pod „Ostatnio” jest zdanie „Rozgrzewka: 20,5 kg × 8, 30,5 kg × 5 — przed pierwszym ćwiczeniem dnia, bez zapisu” (`warmup-hint`). Liczy 50% i 75% ciężaru roboczego (z podpowiedzi progresji, a bez niej z najcięższej serii ostatniej sesji), w dół do 0,5 kg, 8 i 5 powtórzeń (`warmupSets`, `warmupText` w `progression.ts`). Nic nie zapisuje, więc nie wpływa na rekordy. Bez rozgrzewki: ciężar roboczy poniżej 10 kg, serie na czas, zapis „do wczoraj”.
 - **Zapas po ostatniej serii (C2.3, 2026-11-26):** pod seriami jest rząd pigułek „Zapas po ostatniej serii: 0 1 2 3 4+” (`rir-picker`, `aria-pressed`). Jedno stuknięcie wybiera, drugie na tej samej pigułce czyści; wybór jest niewymagany i czyści się po zapisie i przy przejściu do kolejnego ćwiczenia sesji. Zapis trafia do pola `rir` (0–4, 4 = „4 i więcej”) **tylko ostatniej** wypełnionej serii — RIR podaje się zwykle po najcięższej, końcowej serii, a wpisanie tej samej liczby we wszystkie serie fałszowałoby dane. Przy seriach na czas pigułek nie ma. W „Ostatnio” seria pokazuje się jako „8×20 kg (zapas 3)” (`setsLine`, `rirLabel` w `trainingFormat.ts`). W `suggestNext` zapas 3+ po ostatniej serii daje „Dołóż”, nawet gdy powtórek zabrakło; limit hantli nadal wygrywa.
 - **Model danych (C2.3):** `TrainingSet.rir?: number`, czyszczone przez `cleanRir` (całkowite 0–`TRAINING_RIR_MAX`; złe znika, seria zostaje) w `src/lib/training/model.ts`; `rir` jest w `SET_KNOWN`, więc nie ląduje w `extra`. Zgodność: klienci od 2026-11-18 (zasada 5 z `docs/dane-wersje.md`) przechowują `rir` jako nieznane pole i go nie gubią; liczba mieści się w limitach `pickExtra`, więc `SCHEMA_VERSION` bez zmian. Starsi klienci zgubią pole przy ponownym zapisie wpisu.
-- **Ograniczenia i pułapki:** brak podpowiedzi dla serii na czas, ćwiczeń bez ciężaru i sesji mieszanej (część serii bez kg). „Wpisz” i „Użyj ostatnich” nie przenoszą zapasu. Eksport CSV treningu nie ma kolumny zapasu. „Wpisz” bierze liczbę serii z ostatniej sesji, nie z planu. Ćwiczeń nie ma w `e2e/a11y.spec.ts`.
+- **Ograniczenia i pułapki:** brak podpowiedzi dla serii na czas, ćwiczeń bez ciężaru i sesji mieszanej (część serii bez kg). „Wpisz” nie przenosi zapasu, „Użyj ostatnich” tak (CW3) — popraw go, jeśli dziś było inaczej. Eksport CSV treningu nie ma kolumny zapasu. Ćwiczeń nie ma w `e2e/a11y.spec.ts`.
 - **Testy:** `src/lib/training/progression.test.ts` (dołożenie, powtórki, rozgrzewka, limit hantli, zapas 3+/0–2, przypadki `null`, cel z sesji/planu, teksty), `src/lib/training/model.test.ts` (`cleanSet` z `rir`), `src/lib/training/extra.test.ts` (`rir` znany obok nieznanego `tempo` przez scalenie, „Cofnij” i kopię), `src/components/cwiczenia/TrainingSection.test.tsx` (podpowiedź i „Wpisz”, brak bez celu), `e2e/cwiczenia-tydzien.spec.ts` (wybór zapasu, „Ostatnio”, czyszczenie po zapisie).
 - **Commit:** `22550d6c`, 2026-11-25; zapas C2.3: `61cf9395`, 2026-11-26.
 
@@ -840,12 +851,12 @@ Agent `security-reviewer` (przegląd tylko do odczytu, diff 913baaf..HEAD) potwi
 - **Wzorce:** odświeżone 16 zrzutów po przejrzeniu różnic — Ćwiczenia (komputer), Ustawienia → Ogólne (blok „Aktualizacje”), Kopia i dane (słownik „kopia” z U1.2 i zawijany przycisk), puste wyszukiwanie na telefonie (baner instalacji i przycisk „Wyczyść wyszukiwanie” z wcześniejszych commitów). Przebieg 227/227.
 - **Commit:** `2382e280`, 2026-11-26.
 
-## Ćwiczenia — eksport CSV treningu, diety i masy; wspólny CSV z Długami (C3.5, 2026-11-25)
+## Ćwiczenia — eksport CSV treningu, diety, masy i odżywek; wspólny CSV z Długami (C3.5, 2026-11-25; CW5, 2026-12-23)
 
-- **Co robi:** na dole widoku Ćwiczeń są przyciski „Trening CSV”, „Dieta CSV” i „Waga CSV”, każdy widoczny tylko wtedy, gdy są dane tego rodzaju. Każdy zapisuje plik `notki-<rodzaj>-<dzień>.csv` do otwarcia w polskim Excelu. Trening ma jedną serię na wiersz (data, godzina, ćwiczenie, seria, powtórzenia albo sekundy, ciężar, notatka przy pierwszej serii), dieta jeden posiłek na wiersz (kcal i białko), waga jedno ważenie na wiersz.
-- **Gdzie jest:** `src/lib/csv.ts` (`csvText`, `csvNumber`, `csvDocument`) — wspólny format; `src/lib/fitnessCsv.ts` (`trainingCsv`, `mealsCsv`, `weightsCsv`); `ExportCsv` w `src/components/cwiczenia/CwiczeniaView.tsx` (`cwiczenia-export`). `debtsCsv` w `src/lib/debts/model.ts` korzysta teraz z `csv.ts` zamiast własnej kopii; wynik bez zmian.
+- **Co robi:** na dole widoku Ćwiczeń są przyciski „Trening CSV”, „Dieta CSV”, „Waga CSV” i „Odżywki CSV”, każdy widoczny tylko wtedy, gdy są dane tego rodzaju. Każdy zapisuje plik `notki-<rodzaj>-<dzień>.csv` do otwarcia w polskim Excelu. Trening ma jedną serię na wiersz (data, godzina, ćwiczenie, seria, powtórzenia albo sekundy, ciężar, notatka przy pierwszej serii), dieta jeden posiłek na wiersz (kcal i białko), waga jedno ważenie na wiersz, odżywki jedno odhaczenie na wiersz (data, nazwa, dawka, pora).
+- **Gdzie jest:** `src/lib/csv.ts` (`csvText`, `csvNumber`, `csvDocument`) — wspólny format; `src/lib/fitnessCsv.ts` (`trainingCsv`, `mealsCsv`, `weightsCsv`, `supplementsCsv`); `ExportCsv` w `src/components/cwiczenia/CwiczeniaView.tsx` (`cwiczenia-export`). `debtsCsv` w `src/lib/debts/model.ts` korzysta teraz z `csv.ts` zamiast własnej kopii; wynik bez zmian.
 - **Jak działa:** separator „;”, BOM UTF-8, CRLF, przecinek dziesiętny. Tekst z wpisu zaczynający się od `=`, `+`, `-`, `@`, tabulatora albo CR dostaje apostrof, żeby arkusz nie wykonał go jako formuły. Liczby idą osobno (`csvNumber`) i nie dostają apostrofu, bo minus w liczbie to znak, nie formuła. Generator ładuje się dopiero po kliknięciu (`import("@/lib/fitnessCsv")`).
-- **Ograniczenia i pułapki:** inne eksporty CSV (Grafik, Plany, Praca) mają wciąż własne funkcje. `csvCell` w `src/lib/plans/csv.ts` dodaje apostrof także przed liczbą ujemną. Przejście ich na `csv.ts` to osobny krok, z porównaniem plików przed i po. Odżywki nie mają eksportu.
+- **Ograniczenia i pułapki:** inne eksporty CSV (Grafik, Plany, Praca) mają wciąż własne funkcje. `csvCell` w `src/lib/plans/csv.ts` dodaje apostrof także przed liczbą ujemną. Przejście ich na `csv.ts` to osobny krok, z porównaniem plików przed i po. Odżywki: nazwa i dawka są dzisiejsze, bo odhaczenie ich nie zapamiętuje; usunięta odżywka znika z pliku razem z odhaczeniami.
 - **Testy:** `src/lib/csv.test.ts`, `src/lib/fitnessCsv.test.ts`, dotychczasowe testy CSV Długów w `src/lib/debts/model.test.ts`.
 - **Commit:** `dfbc1e3f`, 2026-11-25.
 
@@ -860,10 +871,10 @@ Agent `security-reviewer` (przegląd tylko do odczytu, diff 913baaf..HEAD) potwi
 
 ## Ćwiczenia — dieta: ulubione posiłki (C4.1, 2026-11-26)
 
-- **Co robi:** przy każdym dzisiejszym posiłku jest gwiazdka „Ulubiony: …” (`aria-pressed`). Stuknięcie przypina posiłek z kaloriami i białkiem, a ponowne stuknięcie go odpina. Przypięte posiłki są pigułkami z gwiazdką nad „ostatnimi” (`diet-favorites`). Stuknięcie w pigułkę od razu zapisuje posiłek z godziną i dniem (Dziś/Wczoraj) z formularza, z toastem „Dodano posiłek” i „Cofnij”. Przycisk × obok pigułki odpina posiłek, też z „Cofnij”. Przypięte posiłki nie powtarzają się w „ostatnich”.
-- **Gdzie jest:** `src/lib/diet/model.ts` (`MealFavorite`, `FAVORITE_KNOWN`, `favoriteId`, `cleanFavorite`, `mealKey`, `DIET_MAX_FAVORITES`, `recentMeals(meals, limit, skip)`); `src/lib/diet/yDiet.ts` (`getFavorites`, `pin`, `unpin`, `repin`, zrzut i scalenie); `src/lib/diet/store.ts` (`useMealFavorites`, `pinMeal`, `unpinMeal`, `repinMeal`); `src/components/cwiczenia/DietSection.tsx` (`MealRow` z gwiazdką, `togglePin`, `unpinWithUndo`, `logFavorite` w `AddMealForm`).
+- **Co robi:** przy każdym dzisiejszym posiłku jest gwiazdka „Ulubiony: …” (`aria-pressed`). Stuknięcie przypina posiłek z kaloriami i białkiem, a ponowne stuknięcie go odpina. Przypięte posiłki są pigułkami z gwiazdką nad „ostatnimi” (`diet-favorites`). Stuknięcie w pigułkę od razu zapisuje posiłek z godziną i dniem (Dziś/Wczoraj) z formularza, z toastem „Dodano posiłek” i „Cofnij”. Przycisk × obok pigułki odpina posiłek, też z „Cofnij”. Przypięte posiłki nie powtarzają się w „ostatnich”. „Popraw ulubione” (CW5, 2026-12-23) zmienia stuknięcie w pigułkę na poprawkę opisu, kalorii i białka; „Gotowe” wraca do zapisywania.
+- **Gdzie jest:** `src/lib/diet/model.ts` (`MealFavorite`, `FAVORITE_KNOWN`, `favoriteId`, `cleanFavorite`, `mealKey`, `DIET_MAX_FAVORITES`, `recentMeals(meals, limit, skip)`); `src/lib/diet/yDiet.ts` (`getFavorites`, `pin`, `unpin`, `repin`, zrzut i scalenie); `src/lib/diet/store.ts` (`useMealFavorites`, `pinMeal`, `unpinMeal`, `repinMeal`); `src/components/cwiczenia/DietSection.tsx` (`MealRow` z gwiazdką, `togglePin`, `logFavorite` w `AddMealForm`), `FavoriteMeals.tsx` (pigułki, `FavoriteEdit`), `favoriteActions.ts` (`unpinWithUndo`), `dietFormat.ts` (pola liczb). Poprawka: `editFavorite` w `yDiet.ts` i `store.ts`.
 - **Jak działa:** nowa mapa Yjs `dietFavorites`, jeden klucz na posiłek: `{ id, text, kcal?, protein?, created }`. Id to `f-` plus FNV-1a 32 bit z opisu po `mealKey` (bez wielkości liter i nadmiarowych spacji). Ten sam posiłek przypięty na dwóch telefonach daje więc po scaleniu jeden wpis, a nie dwa. Ponowne przypięcie tego samego opisu niczego nie zmienia. Kolejność pigułek: według `created`, czyli w kolejności przypięcia. W kopii zapasowej ulubione są polem `favorites` w sekcji „Dieta” (`DietDump`). Pole jest dodawane tylko wtedy, gdy coś jest przypięte, więc kopia bez ulubionych wygląda tak jak dotąd (zrzut w `src/lib/backup/__snapshots__` bez zmian). Scalenie z kopii dodaje brakujące posiłki i nic nie kasuje. Mapa jest w `PRESERVES` spisu map (`docMapsInventory.test.ts`) i w `docs/dane-mapa.md`.
-- **Ograniczenia i pułapki:** najwyżej 12 ulubionych (`DIET_MAX_FAVORITES`); nadmiar kończy się toastem z prośbą o odpięcie. Zmiana kalorii przypiętego posiłku wymaga odpięcia i przypięcia innego wpisu, bo edycji ulubionych nie ma. Starsza wersja aplikacji nie zna mapy: nie pokaże pigułek, ale ich nie skasuje, a z kopii przywróci tylko posiłki i cele. `SCHEMA_VERSION` bez zmian, bo nowa mapa nie zmienia znaczenia istniejących danych (`docs/dane-wersje.md`, lista kontrolna, punkt 1).
+- **Ograniczenia i pułapki:** najwyżej 12 ulubionych (`DIET_MAX_FAVORITES`); nadmiar kończy się toastem z prośbą o odpięcie. Id wynika z opisu, więc zmiana opisu to nowy klucz (z tym samym `created`, czyli miejscem na liście); opis zajęty przez inny ulubiony jest odrzucany. Zmiana opisu na jednym telefonie i kalorii na drugim bez sieci da po scaleniu dwa wpisy. Poprawka ulubionego nie zmienia zapisanych już posiłków. Starsza wersja aplikacji nie zna mapy: nie pokaże pigułek, ale ich nie skasuje, a z kopii przywróci tylko posiłki i cele. `SCHEMA_VERSION` bez zmian, bo nowa mapa nie zmienia znaczenia istniejących danych (`docs/dane-wersje.md`, lista kontrolna, punkt 1).
 - **Testy:** `src/lib/diet/model.test.ts` (`favoriteId`, `cleanFavorite`, `recentMeals` z pominięciem), `src/lib/diet/yDiet.test.ts` (ponowne przypięcie, scalenie dwóch urządzeń, limit, „Cofnij”, kopia z polem i bez niego), `src/lib/exerciseExtra.test.ts` (nieznane pole ulubionego przez „Cofnij” i kopię), `src/components/cwiczenia/DietSection.test.tsx` (gwiazdka, pigułka zapisuje, ×, brak w „ostatnich”), `e2e/cwiczenia-tydzien.spec.ts` (przypięcie, zapis jednym stuknięciem, odpięcie).
 - **Commit:** `24caffd2`, 2026-11-26.
 

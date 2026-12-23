@@ -1,4 +1,4 @@
-import { byTrainingTime, overDumbbell, type PlanDay, type TrainingEntry, type TrainingEquipment } from "./model";
+import { byTrainingTime, overDumbbell, type PlanDay, type TrainingEntry, type TrainingEquipment, type TrainingSet } from "./model";
 
 /**
  * C2.1 Podwójna progresja: gdy w ostatniej sesji ćwiczenia każda seria z ciężarem doszła do celu powtórek —
@@ -40,6 +40,20 @@ export function suggestNext(
 /** Cel powtórek dla ćwiczenia: z prowadzonej sesji, a bez niej z pierwszego dnia planu, który je zawiera. */
 export function targetRepsFor(exerciseId: string, plans: readonly PlanDay[], sessionTarget?: number): number | undefined {
   return sessionTarget ?? plans.find((p) => p.exerciseIds.includes(exerciseId))?.targetReps;
+}
+
+/** CW3: ile serii zaplanowano — z prowadzonej sesji, a bez niej z pierwszego dnia planu z tym ćwiczeniem. */
+export function targetSetsFor(exerciseId: string, plans: readonly PlanDay[], sessionTarget?: number): number | undefined {
+  return sessionTarget ?? plans.find((p) => p.exerciseIds.includes(exerciseId))?.targetSets;
+}
+
+/**
+ * CW3 „Użyj ostatnich”: serie ostatniej sesji w liczbie z planu. Plan dłuższy — brakujące powtarzają ostatnią serię;
+ * krótszy — nadmiar odpada. Bez planu zostaje tyle, ile było.
+ */
+export function repeatSets(sets: readonly TrainingSet[], count?: number): TrainingSet[] {
+  if (sets.length === 0) return [];
+  return Array.from({ length: count ?? sets.length }, (_, i) => sets[Math.min(i, sets.length - 1)]);
 }
 
 const kgText = (kg: number) => String(kg).replace(".", ",");

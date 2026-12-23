@@ -35,6 +35,16 @@ export function repinMeal(f: MealFavorite): void {
   yDiet.repin(f);
 }
 
+/** CW5: poprawka ulubionego; zwraca „Cofnij” albo `null`, gdy opis jest pusty lub zajęty przez inny ulubiony. */
+export function editFavorite(id: string, t: MealTemplate): (() => void) | null {
+  const done = yDiet.editFavorite(id, t);
+  if (!done) return null;
+  return () => {
+    if (done.next.id !== done.prev.id) yDiet.unpin(done.next.id);
+    yDiet.repin(done.prev);
+  };
+}
+
 interface NewMealInput {
   text: string;
   /** Dzień `YYYY-MM-DD`; domyślnie dziś. */

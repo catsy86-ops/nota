@@ -80,6 +80,23 @@ export function createYDiet(doc: Y.Doc) {
     return prev;
   }
 
+  /**
+   * CW5: poprawka ulubionego (opis, kcal, białko) z zachowaniem miejsca na liście. Id wynika z opisu, więc nowy opis to
+   * nowy klucz. `null` — nie ma go, opis jest pusty albo taki ulubiony już istnieje.
+   */
+  function editFavorite(id: string, t: MealTemplate): { prev: MealFavorite; next: MealFavorite } | null {
+    const prev = cleanFavorite(favorites.get(id));
+    if (!prev) return null;
+    const next = cleanFavorite({ ...t, id: favoriteId(t.text), created: prev.created });
+    if (!next || (next.id !== id && favorites.has(next.id))) return null;
+    if (prev.extra) next.extra = prev.extra;
+    doc.transact(() => {
+      if (next.id !== id) favorites.delete(id);
+      favorites.set(next.id, toStored(next) as MealFavorite);
+    }, DIET_ORIGIN);
+    return { prev, next };
+  }
+
   /** „Cofnij” odpięcia: wraca z tym samym id i miejscem. */
   function repin(f: MealFavorite): boolean {
     if (favorites.size >= DIET_MAX_FAVORITES && !favorites.has(f.id)) return false;
@@ -140,5 +157,5 @@ export function createYDiet(doc: Y.Doc) {
     }, DIET_ORIGIN);
   }
 
-  return { get, getGoals, getFavorites, subscribe, add, remove, restore, pin, unpin, repin, setGoals, dump, mergeDump };
+  return { get, getGoals, getFavorites, subscribe, add, remove, restore, pin, unpin, repin, editFavorite, setGoals, dump, mergeDump };
 }

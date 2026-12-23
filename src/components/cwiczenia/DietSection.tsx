@@ -1,15 +1,18 @@
 import { useMemo, useRef, useState } from "react";
 import { SectionCard } from "@/components/ui/section-card";
-import { Camera, Salad, Star, Trash, X } from "lucide-react";
+import { Camera, Salad, Star, Trash } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { localDayKey } from "@/lib/dayDone";
 import { addDaysToKey } from "@/lib/week";
 import { byMealOrder, favoriteId, mealKey, proteinRangeFor, rangeAverage, DIET_KCAL_MAX, DIET_PROTEIN_MAX, DIET_TEXT_MAX, recentMeals, repeatDayInputs, summarizeDay, summarizeRange, type DaySummary, type DietGoals, type Meal, type MealFavorite, type MealTemplate } from "@/lib/diet/model";
-import { addMeal, pinMeal, removeMeal, repinMeal, restoreMeal, setDietGoals, unpinMeal, useDietGoals, useMealFavorites, useMeals } from "@/lib/diet/store";
+import { addMeal, pinMeal, removeMeal, restoreMeal, setDietGoals, useDietGoals, useMealFavorites, useMeals } from "@/lib/diet/store";
 import { useWeights } from "@/lib/weight/store";
 import { cn } from "@/lib/utils";
 import { EntryDayPicker } from "./EntryDayPicker";
+import { FavoriteMeals } from "./FavoriteMeals";
+import { unpinWithUndo } from "./favoriteActions";
+import { amountText, parseAmountField } from "./dietFormat";
 import { entryDayPhrase } from "@/lib/entryDay";
 import { pluralPl } from "@/lib/plural";
 import { useFeatureFlags } from "@/lib/featureFlags";
@@ -32,7 +35,8 @@ export function DietSection() {
   // C4.1: przypięte nie powtarzają się w „ostatnich”.
   const recent = useMemo(() => recentMeals(meals, 5, new Set(favorites.map((f) => mealKey(f.text)))), [meals, favorites]);
   const yesterday = addDaysToKey(today, -1);
-  const yesterdayCount = useMemo(() => meals.filter((m) => m.day === yesterday).length, [meals, yesterday]);
+  // CW5: tylko te, których dziś jeszcze nie ma — przycisk znika, gdy wszystko już jest.
+  const yesterdayCount = useMemo(() => repeatDayInputs(meals, yesterday, today).length, [meals, yesterday, today]);
 
   return (
     <SectionCard icon={Salad} title="Dieta" bodyClassName="space-y-4">
@@ -118,12 +122,7 @@ function togglePin(meal: Meal, pinned: boolean) {
   if (!pinMeal(t)) toast.error("Nie udało się przypiąć", { description: "Ulubionych jest już 12. Odepnij któryś (×) i spróbuj ponownie." });
 }
 
-function unpinWithUndo(id: string) {
-  const prev = unpinMeal(id);
-  if (prev) toastWithUndo("Odpięto z ulubionych", () => repinMeal(prev), { description: prev.text });
-}
-
-/** „Powtórz wczoraj” (2.4): wczorajsze posiłki jako nowe wpisy na dziś; „Cofnij” usuwa wszystkie dodane. */
+/** „Powtórz wczoraj” (2.4): wczorajsze posiłki, których dziś brakuje (CW5), jako nowe wpisy; „Cofnij” usuwa wszystkie dodane. */
 function repeatYesterday(meals: readonly Meal[], yesterday: string, today: string) {
   const added = repeatDayInputs(meals, yesterday, today).map((input) => addMeal(input)).filter((m): m is Meal => m !== null);
   if (added.length === 0) {
@@ -131,16 +130,6 @@ function repeatYesterday(meals: readonly Meal[], yesterday: string, today: strin
     return;
   }
   toastWithUndo(`Skopiowano ${added.length} ${pluralPl(added.length, MEAL_FORMS)} z wczoraj`, () => { for (const m of added) removeMeal(m.id); });
-}
-
-/** Liczba z pola: pusta = brak wartości; poza zakresem lub nie-liczba = `null` (pole pokazuje błąd). */
-function parseAmountField(text: string, max: number, decimals = 0): number | undefined | null {
-  const t = text.trim();
-  if (!t) return undefined;
-  const n = Number(t.replace(",", "."));
-  if (!Number.isFinite(n) || n < 0 || n > max) return null;
-  const f = 10 ** decimals;
-  return Math.round(n * f) / f;
 }
 
 function nowHHMM(): string {
@@ -212,8 +201,8 @@ function AddMealForm({ favorites, recent, yesterdayCount, onRepeatYesterday }: {
   // Pigułka ostatniego posiłku wypełnia formularz; zapis i godzina zostają w rękach użytkownika.
   const fill = (m: MealTemplate) => {
     setText(m.text);
-    setKcal(m.kcal !== undefined ? String(m.kcal) : "");
-    setProtein(m.protein !== undefined ? String(m.protein) : "");
+    setKcal(amountText(m.kcal));
+    setProtein(amountText(m.protein));
   };
 
   return (
@@ -231,24 +220,7 @@ function AddMealForm({ favorites, recent, yesterdayCount, onRepeatYesterday }: {
         <Input type="time" aria-label="Godzina posiłku" value={time} onChange={(e) => setTime(e.target.value)} className="w-auto coarse:h-11" />
       </div>
       <EntryDayPicker label="Dzień posiłku" value={day} onChange={setDay} />
-      {favorites.length > 0 && (
-        <div role="group" aria-label="Ulubione posiłki — stuknięcie zapisuje" className="flex flex-wrap gap-1.5" data-testid="diet-favorites">
-          {favorites.map((f) => (
-            <span key={f.id} className="inline-flex max-w-72 items-stretch overflow-hidden rounded-full border border-primary/50 bg-primary/10 text-xs">
-              <Button type="button" variant="ghost" size="chip" onClick={() => logFavorite(f)} aria-label={`Zapisz ${f.text}`}
-                className="min-w-0 rounded-none pl-2.5 pr-1.5 font-normal text-foreground hover:bg-primary/15 focus-visible:ring-inset focus-visible:ring-offset-0">
-                <Star className="fill-primary text-primary" aria-hidden />
-                <span className="truncate">{f.text}</span>
-                {f.kcal !== undefined && <span className="shrink-0 text-muted-foreground">· {f.kcal} kcal</span>}
-              </Button>
-              <Button type="button" variant="ghost" size="chip" onClick={() => unpinWithUndo(f.id)} aria-label={`Odepnij: ${f.text}`}
-                className="rounded-none border-l border-primary/30 px-1.5 text-muted-foreground hover:bg-primary/15 focus-visible:ring-inset focus-visible:ring-offset-0 coarse:min-w-9 coarse:px-1.5">
-                <X aria-hidden />
-              </Button>
-            </span>
-          ))}
-        </div>
-      )}
+      <FavoriteMeals favorites={favorites} onLog={logFavorite} />
       {recent.length > 0 && (
         <div role="group" aria-label="Ostatnie posiłki" className="flex flex-wrap gap-1.5" data-testid="diet-recent">
           {recent.map((m) => (

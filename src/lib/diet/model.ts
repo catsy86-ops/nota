@@ -167,9 +167,20 @@ export function recentMeals(meals: readonly Meal[], limit = 5, skip: ReadonlySet
   return out;
 }
 
-/** Ćwiczenia 2.4, „Powtórz wczoraj”: posiłki dnia `from` jako nowe wpisy na dzień `to`, z tymi samymi godzinami. */
+/**
+ * Ćwiczenia 2.4, „Powtórz wczoraj”: posiłki dnia `from` jako nowe wpisy na dzień `to`, z tymi samymi godzinami.
+ * CW5: posiłek, który w dniu `to` już jest (ten sam opis), pomijamy — sztuka za sztukę, więc dwie wczorajsze kawy
+ * przy jednej dzisiejszej dodają jeszcze jedną.
+ */
 export function repeatDayInputs(meals: readonly Meal[], from: string, to: string): { text: string; day: string; time?: string; kcal?: number; protein?: number }[] {
-  return meals.filter((m) => m.day === from).sort(byMealOrder).map((m) => ({
+  const present = new Map<string, number>();
+  for (const m of meals) if (m.day === to) present.set(mealKey(m.text), (present.get(mealKey(m.text)) ?? 0) + 1);
+  const missing = meals.filter((m) => m.day === from).sort(byMealOrder).filter((m) => {
+    const left = present.get(mealKey(m.text)) ?? 0;
+    if (left > 0) present.set(mealKey(m.text), left - 1);
+    return left === 0;
+  });
+  return missing.map((m) => ({
     text: m.text,
     day: to,
     ...(m.time ? { time: m.time } : {}),

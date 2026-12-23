@@ -6,7 +6,8 @@ import { addDaysToKey } from "@/lib/week";
 import { setFeature } from "@/lib/featureFlags";
 
 // Magazyn diety podmieniamy atrapą: test sprawdza sekcję, nie Yjs.
-const { fixture, addMealMock, setGoalsMock, removeMock, pinMock, unpinMock } = vi.hoisted(() => ({
+const { fixture, addMealMock, setGoalsMock, removeMock, pinMock, unpinMock, editMock } = vi.hoisted(() => ({
+  editMock: vi.fn((_id?: unknown, _t?: unknown): (() => void) | null => () => {}),
   fixture: { meals: [] as Meal[], goals: {} as DietGoals, weights: [] as { day: string; kg: number; created: number }[], favorites: [] as MealFavorite[] },
   pinMock: vi.fn((_t?: unknown) => ({})),
   unpinMock: vi.fn((_id?: unknown) => null),
@@ -25,6 +26,7 @@ vi.mock("@/lib/diet/store", () => ({
   pinMeal: (t: unknown) => pinMock(t),
   unpinMeal: (id: unknown) => unpinMock(id),
   repinMeal: vi.fn(),
+  editFavorite: (id: unknown, t: unknown) => editMock(id, t),
 }));
 
 vi.mock("@/lib/weight/store", () => ({ useWeights: () => fixture.weights }));
@@ -119,6 +121,30 @@ describe("DietSection", () => {
     expect(addMealMock).toHaveBeenCalledTimes(2);
     expect(addMealMock).toHaveBeenNthCalledWith(1, { text: "Jajecznica", day: today(), time: "08:00", kcal: 300 });
     expect(addMealMock).toHaveBeenNthCalledWith(2, { text: "Zupa", day: today(), time: "14:00" });
+  });
+
+  it("CW5: „Powtórz wczoraj” liczy i dodaje tylko brakujące, a gdy nic nie brakuje — znika", () => {
+    const yesterday = addDaysToKey(today(), -1);
+    fixture.meals = [meal("a", { day: yesterday, text: "Kawa" }), meal("b", { day: yesterday, text: "Zupa" }), meal("c", { text: "kawa " })];
+    const { rerender } = render(<DietSection />);
+    fireEvent.click(screen.getByRole("button", { name: /Powtórz wczoraj · 1 posiłek/ }));
+    expect(addMealMock.mock.calls).toEqual([[{ text: "Zupa", day: today() }]]);
+    fixture.meals = [...fixture.meals, meal("d", { text: "Zupa" })];
+    rerender(<DietSection />);
+    expect(screen.queryByRole("button", { name: /Powtórz wczoraj/ })).toBeNull();
+  });
+
+  it("CW5: „Popraw ulubione” otwiera poprawkę zamiast zapisywać posiłek", () => {
+    fixture.favorites = [{ id: "f-1", text: "Owsianka", kcal: 350, protein: 12.5, created: 1 }];
+    render(<DietSection />);
+    fireEvent.click(screen.getByRole("button", { name: "Popraw ulubione" }));
+    fireEvent.click(screen.getByRole("button", { name: "Popraw Owsianka" }));
+    expect(addMealMock).not.toHaveBeenCalled();
+    expect((screen.getByLabelText("Białko ulubionego (g)") as HTMLInputElement).value).toBe("12,5");
+    fireEvent.change(screen.getByLabelText("Kalorie ulubionego (kcal)"), { target: { value: "400" } });
+    fireEvent.keyDown(screen.getByLabelText("Kalorie ulubionego (kcal)"), { key: "Enter" });
+    expect(editMock).toHaveBeenCalledWith("f-1", { text: "Owsianka", kcal: 400, protein: 12.5 });
+    expect(screen.queryByTestId("favorite-edit")).toBeNull();
   });
 
   it("bez wczorajszych posiłków nie ma „Powtórz wczoraj”", () => {

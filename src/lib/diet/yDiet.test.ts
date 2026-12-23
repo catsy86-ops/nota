@@ -13,6 +13,22 @@ describe("createYDiet", () => {
     expect(y.get().map((m) => m.id)).toEqual(["sniad", "obiad"]);
   });
 
+  it("CW5: poprawka ulubionego zachowuje miejsce i pola nowszej wersji; zajęty albo pusty opis — null", () => {
+    const y = createYDiet(new Y.Doc());
+    y.pin({ text: "Owsianka", kcal: 300 }, 1);
+    y.pin({ text: "Kawa" }, 2);
+    y.repin({ ...y.getFavorites()[0], extra: { nowe: 1 } });
+    const id = favoriteId("Owsianka");
+    expect(y.editFavorite(id, { text: "Kawa" })).toBeNull();
+    expect(y.editFavorite(id, { text: "  " })).toBeNull();
+    expect(y.editFavorite("f-brak", { text: "Zupa" })).toBeNull();
+    expect(y.editFavorite(id, { text: "Owsianka z bananem", kcal: 420 })?.prev).toMatchObject({ id, kcal: 300 });
+    expect(y.getFavorites()).toEqual([
+      { id: favoriteId("Owsianka z bananem"), text: "Owsianka z bananem", kcal: 420, created: 1, extra: { nowe: 1 } },
+      { id: favoriteId("Kawa"), text: "Kawa", created: 2 },
+    ]);
+  });
+
   it("nie dodaje duplikatu id", () => {
     const y = createYDiet(new Y.Doc());
     y.add(meal("a"));

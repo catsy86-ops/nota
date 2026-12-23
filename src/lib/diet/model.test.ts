@@ -106,6 +106,17 @@ describe("repeatDayInputs (2.4)", () => {
       { text: "Obiad", day: "2026-10-21", time: "13:00", kcal: 700 },
     ]);
   });
+
+  it("CW5: pomija to, co w dniu docelowym już jest, sztuka za sztukę", () => {
+    const meals = [
+      meal("k1", "2026-10-20", { text: "Kawa", time: "08:00" }),
+      meal("k2", "2026-10-20", { text: "Kawa", time: "15:00" }),
+      meal("z", "2026-10-20", { text: "Zupa" }),
+      meal("dzis", "2026-10-21", { text: " kawa" }),
+      meal("dzis2", "2026-10-21", { text: "Zupa" }),
+    ];
+    expect(repeatDayInputs(meals, "2026-10-20", "2026-10-21")).toEqual([{ text: "Kawa", day: "2026-10-21", time: "15:00" }]);
+  });
 });
 
 describe("rangeAverage i proteinRangeFor (C4.4, C4.3)", () => {
