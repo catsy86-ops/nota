@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from "react";
 import { cn } from "@/lib/utils";
 import { getCaretCoords, type TextControl } from "@/lib/textControl";
 import { completeWikiLink, suggestWikiTitles, wikiQueryAt, type WikiQuery } from "@/lib/wikiLinks";
@@ -44,6 +44,7 @@ const POPUP_W = 224;
 export function useWikiAutocomplete({ textareaRef, value, onChange, titles, exclude, skipMention }: Options) {
   const [open, setOpen] = useState<OpenQuery | null>(null);
   const [active, setActive] = useState(0);
+  const listId = useId();
   const dismissedAt = useRef<number | null>(null);
 
   const refresh = useCallback(() => {
@@ -128,7 +129,9 @@ export function useWikiAutocomplete({ textareaRef, value, onChange, titles, excl
     onKeyDown,
     onSelect: refresh,
     "aria-autocomplete": "list" as const,
-    "aria-expanded": isOpen,
+    // Pole tekstowe nie może mieć `aria-expanded` (axe: aria-allowed-attr) — otwartą listę wskazują te dwa atrybuty.
+    "aria-controls": isOpen ? listId : undefined,
+    "aria-activedescendant": isOpen ? `${listId}-${active}` : undefined,
   };
 
   function popup() {
@@ -141,6 +144,7 @@ export function useWikiAutocomplete({ textareaRef, value, onChange, titles, excl
     const maxLeft = Math.max(0, containerWidth - POPUP_W - 4);
     return (
       <div
+        id={listId}
         role="listbox"
         aria-label={open.kind === "mention" ? "Wzmianki: daty i notatki" : "Podpowiedzi linków do notatek"}
         className="absolute z-dropdown rounded-field border border-border bg-popover text-popover-foreground shadow-elevation-3 py-1"
@@ -152,6 +156,7 @@ export function useWikiAutocomplete({ textareaRef, value, onChange, titles, excl
           <button
             key={t.key}
             type="button"
+            id={`${listId}-${i}`}
             role="option"
             aria-selected={i === active}
             onClick={() => pick(t)}

@@ -59,7 +59,7 @@ export function GuideDialog({ open, label, steps, step, onStep, onClose, extra, 
         }}
       >
         <p className="sr-only" aria-live="polite">{`${label}: karta ${step + 1} z ${steps.length}`}</p>
-        <DialogHeader className="items-center space-y-3">
+        <DialogHeader className="items-center space-y-3 text-center">
           <GuideArt key={s.id} art={s.art} chip={s.chip} />
           <DialogTitle>{s.title}</DialogTitle>
           <DialogDescription className="text-sm leading-relaxed">{(phone && s.phone) || s.desc}</DialogDescription>

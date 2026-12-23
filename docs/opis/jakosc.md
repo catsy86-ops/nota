@@ -875,6 +875,8 @@ W `Index.tsx` także: `openSettingsTab(tab)` dla pasków stanu danych i synchron
 
 **Drugi przebieg (2026-12-13).** Po Fazach 7–9 i podziale Skarbca (O-1) przybyło 48 eksportów poza `ui/`, których nikt nie używał. Były to limity i stałe Kanwy, folderu `.md`, AI i Pracy, stałe łańcucha kluczy w `private/keyChain.ts` oraz re-eksporty w fasadach `vaultFiles.ts`, `yjsSync.ts`, `privateNotes.ts`, `yjsStore.ts` i `push/schedule.ts`. Słowo `export` zdjęto skryptem, a nazwy z list re-eksportu usunięto. Martwe deklaracje `folderSyncState` i `roomPoints` usunięto razem z osieroconymi importami. Z `knip.json` zniknęły zbędne wzorce `ignore` i wpis `src/main.tsx`, który knip wykrywa sam.
 
+**Bramka w CI (4.8 planu dopracowania, 2026-12-23).** `npm run knip` (knip 6.57.0 w `devDependencies`) jest krokiem `build-and-test` w `ci.yml`: nowy martwy plik, eksport albo zależność zatrzymuje budowanie. `ignoreExportsUsedInFile` przepuszcza eksport używany we własnym pliku (nieszkodliwy), `src/components/ui/**` jest pominięte, a `ws` w `relay-server/server.js` ma wyjątek, bo serwer ma własny `package.json`. Przy włączaniu bramki usunięto 11 martwych pozycji, m.in. podwójną nazwę `CODE_LENGTH` (zostało `CODE_LENGTH_SHORT`).
+
 **Testy.** `npm run typecheck`, `eslint src` (0 błędów), pełny Vitest 657 plików / 4851 testów; w drugim przebiegu 728 plików / 5438 testów.
 
 **Commit.** `07c34818`, 2026-12-01; drugi przebieg: następny commit po `128b3375`, 2026-12-13.
@@ -1129,5 +1131,30 @@ Sterta z notatkami 29,4 MB, po przejściu wszystkich działów 35,2 MB.
 - **Audyt axe.** `e2e/a11y/wypelnione.spec.ts`: Dziś, Tydzień, Archiwum, Kosz, otwarta notatka, Budowa, Dziennik, karta budowy, Długi, Ćwiczenia, okno terminu, okno cyklu i cztery karty Ustawień. Zeszyt jasny i ciemny na 390 i 1440 px, a Hydraulika, Plan i Neon na 390 px (style wspierane, W-2). Test wypisuje regułę i element.
 - **Zrzuty.** `e2e/visual-wypelnione.spec.ts`: Budowa, Dziennik, Dziś, cztery układy notatek i pusta lista zleceń (Zeszyt, oba motywy), a do tego 360 i 768 px z kontrolą, czy strona nie przewija się w bok. Wspólne funkcje obu plików zrzutów są w `e2e/helpers/visual.ts`.
 - **Co znalazł od razu.** Pola list zadań w treści notatki (`MarkdownRendererImpl.tsx`) nie miały nazwy: mają „Zrobione” albo „Do zrobienia”. Przycisk „+1 h” miał opis bez widocznego tekstu, więc sterowanie głosem go nie znajdowało (`ReminderQuickActions.tsx`).
+- **Co znalazł pierwszy pełny przebieg.**
+  - Pole treści notatki miało niedozwolone `aria-expanded`. Otwartą listę podpowiedzi `[[` i `@` wskazują teraz `aria-controls` i `aria-activedescendant` (`useWikiAutocomplete.tsx`).
+  - Zakładki Ćwiczeń wskazywały nieistniejące panele, bo panele mają własne `id` (`CwiczeniaView.tsx`: `aria-controls`).
+  - Nazwa przycisku różniła się od tekstu na ekranie: progres ćwiczeń (`ProgressList.tsx`), termin na osi dnia i w panelu dnia („20:27Odbiór” bez spacji, `ReminderChip.tsx`, `DayPanel.tsx`).
+  - Kwota „sukces” była nieczytelna na ciemnych kartach oraz w jasnej Miedzi i Odblasku: `--success-ink-base` (`docs/opis/wyglad.md`). Podpis dnia w Neonie ma jasny rdzeń (`day-signature.css`).
+- **Co pokazały zrzuty po C1–C3.** Trzy regresje, wszystkie poprawione: opis w oknie „Witaj w notkach” bez wyśrodkowania (`GuideDialog.tsx`), podtytuł działu uciekający na prawą krawędź, gdy dział nie ma akcji (`ViewTitle.tsx`), i „Netto + VAT” łamane na dwie linie (`QuoteDocPanel.tsx`).
+- **Pułapka.** Praca na komputerze otwiera się na Nauce, a karta budowy stoi ukryta w innej zakładce. `toContainText` przechodzi także na ukrytym elemencie, więc scena najpierw klika zakładkę i sprawdza `toBeVisible`.
 - **Wymuszone kolory (5.5).** Wybrana pozycja z `aria-checked` ma obrys w `Highlight` (`src/styles/preferences.css`); wcześniej miały go tylko `aria-pressed`, `aria-selected` i `aria-current`.
 - **Ograniczenia.** Kanwa ma własny plik (`e2e/a11y/kanwa.spec.ts`), a narzędzia Planów tylko zrzut edytora z `visual.spec.ts`.
+
+## Jakość — testy modułów bez testów i strażnicy spisów (4.4 i 4.8 planu dopracowania, 2026-12-23)
+
+- **Co robi.** Nic widocznego dla użytkownika. Moduły, które dotąd sprawdzało tylko e2e albo nic, mają testy, a spisy pisane ręcznie nie rozjadą się z kodem.
+- **Nowe testy modułów.** Leżą obok plików:
+  - `folderSync/controller.test.ts`: zgoda na folder, jeden przebieg naraz, błąd i powrót;
+  - `folderSync/yjsPort.test.ts`: historia przed nadpisaniem z dysku, Kosz zamiast usunięcia, foldery bez dubli;
+  - `sync/rekeyRuntime.test.ts`: zapis wymiany kodu;
+  - `migrations/start.test.ts`: migawka i licznik porażek;
+  - `reminders/sink.test.ts`: wybór push albo alarmów systemowych;
+  - `training/restRun.test.ts` i `training/deload.test.ts`.
+- **Strażnicy.**
+  - `src/lib/storage/keysInventory.test.ts`: każdy klucz z `names.ts` jest w `docs/dane-spisy.md` (brakowało 7);
+  - `src/lib/accentMeta.test.ts`: próbki akcentów równe kolorom z `accents.css`;
+  - `src/test/lintExceptions.test.ts`: każde `eslint-disable` ma powód;
+  - progi pokrycia `src/lib/**` w `vitest.config.ts`: `npm run test:coverage` (CI) pada, gdy pokrycie logiki spadnie;
+  - `src/lib/skinContrast.test.ts` sprawdza też `success-ink` we wszystkich stylach.
+- **Ograniczenia.** Strażnik kluczy sprawdza obecność nazwy, a nie poprawność opisu. Z 4.8 zostaje test koszyków precache.

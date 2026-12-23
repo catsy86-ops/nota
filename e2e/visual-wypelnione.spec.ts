@@ -39,7 +39,12 @@ const layout = (value: string) => (page: Page) => page.addInitScript((v) => {
 }, value);
 
 const FILLED: Screen[] = [
-  { name: "budowa", path: "/praca?zakladka=budowa", seed: seedStudy, open: async (p) => { await expect(p.getByTestId("site-home-card")).toContainText("Lipowa 5"); } },
+  { name: "budowa", path: "/praca", seed: seedStudy, open: async (p) => {
+    // Na komputerze Praca otwiera się na Nauce, a karta budowy czeka ukryta — stąd klik i `toBeVisible`.
+    await p.getByRole("tab", { name: "Budowa", exact: true }).click();
+    await expect(p.getByTestId("site-home-card")).toBeVisible();
+    await expect(p.getByTestId("site-home-card")).toContainText("Lipowa 5");
+  } },
   { name: "dziennik", path: "/praca", seed: seedStudy, open: async (p) => { await p.getByRole("tab", { name: "Dziennik" }).click(); await expect(p.getByText("Cieknie złączka przy pionie").first()).toBeVisible(); } },
   { name: "dzis", path: "/dzis", seed: seedStudy },
   ...(["list", "board", "table", "gallery"] as const).map((l): Screen => ({ name: `notatki-${l}`, path: "/", seed: layout(l) })),

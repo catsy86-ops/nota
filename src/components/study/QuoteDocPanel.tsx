@@ -155,7 +155,7 @@ export function QuoteDocPanel({ siteId, job, signed, onSign }: {
       <div className="space-y-1.5">
         <ToggleGroup aria-label="VAT na wycenie" value={vatMode ?? "none"} onValueChange={(v) => setVat(v === "net" || v === "gross" ? v : undefined)}>
           <ToggleGroupItem value="none">Bez VAT</ToggleGroupItem>
-          <ToggleGroupItem value="net">Netto + VAT</ToggleGroupItem>
+          <ToggleGroupItem value="net" className="whitespace-nowrap px-1">Netto + VAT</ToggleGroupItem>
           <ToggleGroupItem value="gross">Brutto</ToggleGroupItem>
         </ToggleGroup>
         {vatMode && (

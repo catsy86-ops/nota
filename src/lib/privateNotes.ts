@@ -29,12 +29,12 @@ import type { PrivateNotesOptions } from "@/lib/private/types";
  * Treść widzi wyłącznie karta (przez `PrivateNoteGate`), po odblokowaniu.
  */
 
-export type { PrivateContent, PrivateMeta } from "@/lib/private/content";
+export type { PrivateContent } from "@/lib/private/content";
 export { throttleDelayMs } from "@/lib/private/throttle";
 export { VaultThrottledError, VaultUnreadableError } from "@/lib/private/types";
 export type { RepairCandidate, RepairPlan, RepairSecret } from "@/lib/private/repairPlan";
 export type { RepairPreview, RepairResult } from "@/lib/private/repair";
-export type { AddVaultFilesResult, VaultFileInput, VaultFileReject, VaultPhase, VaultSnapshot } from "@/lib/private/types";
+export type { VaultFileReject, VaultPhase, VaultSnapshot } from "@/lib/private/types";
 
 
 export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = {}) {

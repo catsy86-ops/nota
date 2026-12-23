@@ -7,7 +7,7 @@ const fixture: { journal: JournalEntry[]; sites: Record<string, unknown> } = { j
 vi.mock("@/lib/study/data", () => ({ useStudyReady: () => true }));
 vi.mock("@/lib/study/store", () => ({ useStudy: () => fixture, useStudyJournal: () => fixture.journal, useStudySites: () => fixture.sites, useStudySlice: (sel: (s: never) => unknown) => sel(fixture as never) }));
 
-import { StudyDueRows } from "./StudyDueRows";
+import StudyDueRows from "./StudyDueRows";
 
 // Stała godzina: serwis z terminem „dziś” (lokalnie) jest należny.
 const now = new Date(2026, 9, 19, 12, 0).getTime();

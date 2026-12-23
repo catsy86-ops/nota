@@ -64,6 +64,8 @@ export function ReminderChip({ occurrence, title, detailed = false, className, s
       <span className="font-medium tabular-nums shrink-0">
         {occurrence.allDay ? "cały dzień" : format(new Date(occurrence.at), "HH:mm")}
       </span>
+      {/* Spacja dla czytnika i sterowania głosem: bez niej nazwa brzmi „20:27Odbiór”; w układzie flex jej nie widać. */}
+      {" "}
       <span className="truncate">{title.trim() || "Bez tytułu"}</span>
       {occurrence.isSeries && <Repeat className={cn("shrink-0", detailed ? "size-3.5" : "size-2.5")} />}
     </span>

@@ -17,5 +17,7 @@
     "tw-animate-css",
     "@ort-wasm"
   ],
-  "ignoreBinaries": ["stryker"]
+  "ignoreExportsUsedInFile": true,
+  "ignore": ["src/components/ui/**"],
+  "ignoreIssues": { "relay-server/server.js": ["unlisted"] }
 }

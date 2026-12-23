@@ -28,7 +28,7 @@ import { pl } from "date-fns/locale";
 import {
   useSyncState, type SyncState, startPairing, joinWithCode, pauseSync, resumeSync, forgetPairing,
   getSignalingServers, setSignalingServers, parseSignalingList, wasShortCodeDropped, getLegacyRoom, setLegacyRoom, expireLegacyRoomIfIdle,
-  codeFromPaste, codeKind, parseCode, CODE_LENGTH, getDeviceName, setDeviceName, groupIsV3Only, useNewCodeProposal, restartRelay,
+  codeFromPaste, codeKind, parseCode, CODE_LENGTH_SHORT, getDeviceName, setDeviceName, groupIsV3Only, useNewCodeProposal, restartRelay,
 } from "@/lib/yjsSync";
 import { cardVariant } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -93,7 +93,7 @@ export function SyncSettings({ prefillCode, prefillV3 }: Props) {
   /** Kod z linku, skanu albo wklejenia: pole przełącza się na długi kod, `v=3` zostaje przy tym kodzie. */
   function fillJoin(code: string, v3: boolean) {
     setJoinInput(code);
-    setJoinLong(code.length > CODE_LENGTH);
+    setJoinLong(code.length > CODE_LENGTH_SHORT);
     setV3For(v3 ? code : null);
   }
 

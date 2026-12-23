@@ -14,7 +14,7 @@ import { useNow } from "@/lib/dayClock";
  * Ładowany leniwie z Dziś i z Terminów, żeby dane Pracy nie weszły do paczki startowej.
  * Bez wierszy nic nie pokazuje.
  */
-export function StudyDueRows({ onOpenStudy }: { onOpenStudy: (siteId?: string) => void }) {
+function StudyDueRows({ onOpenStudy }: { onOpenStudy: (siteId?: string) => void }) {
   const ready = useStudyReady();
   if (!ready) return null;
   return <StudyDueRowsList onOpenStudy={onOpenStudy} />;

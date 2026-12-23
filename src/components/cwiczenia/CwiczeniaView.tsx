@@ -102,7 +102,7 @@ export function CwiczeniaView() {
       <Tabs value={tab} onValueChange={(v) => setTab(v as CwiczeniaTab)}>
       <TabsList aria-label="Dział Ćwiczeń" className="mb-4 flex h-auto w-full sm:hidden">
         {CWICZENIA_TABS.map((t) => (
-          <TabsTrigger key={t.id} value={t.id} className="h-11 flex-1">{t.label}</TabsTrigger>
+          <TabsTrigger key={t.id} value={t.id} aria-controls={`cwiczenia-${t.id}`} className="h-11 flex-1">{t.label}</TabsTrigger>
         ))}
       </TabsList>
 

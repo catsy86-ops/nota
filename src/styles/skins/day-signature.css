@@ -54,6 +54,9 @@
   box-shadow: 0 0 10px color-mix(in srgb, var(--primary) 50%, transparent), inset 0 0 8px color-mix(in srgb, var(--primary) 35%, transparent);
 }
 
+/* Rurka świeci prawie bielą, a kolor niesie poświata — tekst w kolorze własnej poświaty zlewał się z nią (axe: kontrast). */
+.dark .day-sig-neon { color: color-mix(in oklab, var(--primary) 30%, white); }
+
 /* Zorza — faza Księżyca. */
 .day-sig-moon {
   display: inline-flex;

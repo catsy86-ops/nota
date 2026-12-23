@@ -81,13 +81,15 @@ function checkAll(t: Record<string, Oklch | number>, scheme: "light" | "dark") {
       expect(contrast(sectionInk(token), rgb(t, surface)), `ikona ${token} na ${surface}`).toBeGreaterThanOrEqual(3);
     }
   }
-  // `primary-ink` i `warning-ink` = kolor zmieszany z czernią w proporcji z tailwind.config.ts.
+  // `primary-ink`, `warning-ink` i `success-ink` = kolor zmieszany z czernią w proporcji z tailwind.config.ts.
   const inkMix = (t["ink-mix"] ?? 62) as number;
   const primaryInk = rgb(t, "primary").map((c) => c * inkMix / 100) as [number, number, number];
   const warningMix = (t["warning-ink-mix"] ?? inkMix) as number;
   const warningBase = (t["warning-ink-base"] ? rgb(t, "warning-ink-base") : rgb(t, "warning"));
   const warningInk = warningBase.map((c) => c * warningMix / 100) as [number, number, number];
+  const successInk = (t["success-ink-base"] ? rgb(t, "success-ink-base") : rgb(t, "success")).map((c) => c * inkMix / 100) as [number, number, number];
   for (const surface of ["background", "card"]) {
+    expect(contrast(successInk, rgb(t, surface)), `success-ink na ${surface}`).toBeGreaterThanOrEqual(4.5);
     expect(contrast(primaryInk, rgb(t, surface)), `primary-ink na ${surface}`).toBeGreaterThanOrEqual(4.5);
     expect(contrast(warningInk, rgb(t, surface)), `warning-ink na ${surface}`).toBeGreaterThanOrEqual(4.5);
   }

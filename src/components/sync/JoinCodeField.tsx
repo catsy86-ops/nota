@@ -1,7 +1,7 @@
 import type { ClipboardEvent } from "react";
 import { Input } from "@/components/ui/input";
 import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from "@/components/ui/input-otp";
-import { CODE_LENGTH, CODE_LENGTH_LONG, CODE_PATTERN, codeErrorText, codeFromPaste, formatCode, parseCode } from "@/lib/sync/pairCode";
+import { CODE_LENGTH_SHORT, CODE_LENGTH_LONG, CODE_PATTERN, codeErrorText, codeFromPaste, formatCode, parseCode } from "@/lib/sync/pairCode";
 
 export const JOIN_CODE_INPUT_ID = "sync-join-code";
 
@@ -26,7 +26,7 @@ export function JoinCodeField({ value, long, onChange, onPasteText }: Props) {
     const text = e.clipboardData.getData("text");
     onPasteText?.(text);
     const code = codeFromPaste(text);
-    if (code.length <= CODE_LENGTH) return;
+    if (code.length <= CODE_LENGTH_SHORT) return;
     e.preventDefault();
     e.stopPropagation();
     onChange(code, true);
@@ -51,7 +51,7 @@ export function JoinCodeField({ value, long, onChange, onPasteText }: Props) {
       ) : (
         <InputOTP
           id={JOIN_CODE_INPUT_ID}
-          maxLength={CODE_LENGTH}
+          maxLength={CODE_LENGTH_SHORT}
           pattern={CODE_PATTERN}
           pasteTransformer={codeFromPaste}
           value={value}
@@ -86,7 +86,7 @@ export function GroupedCode({ code }: { code: string }) {
   const groups = formatCode(code).split(" ");
   return (
     <code
-      className={`flex flex-wrap justify-center gap-x-2 font-mono font-bold tracking-widest ${code.length > CODE_LENGTH ? "text-base" : "text-lg"}`}
+      className={`flex flex-wrap justify-center gap-x-2 font-mono font-bold tracking-widest ${code.length > CODE_LENGTH_SHORT ? "text-base" : "text-lg"}`}
     >
       {groups.map((g, i) => <span key={i}>{g}</span>)}
     </code>

@@ -40,7 +40,8 @@ export async function prepare(page: Page, skin: string, theme: "light" | "dark",
 }
 
 export async function settle(page: Page) {
-  await expect(page.locator("main").first()).toBeVisible();
+  // Start aplikacji przy dwóch workerach bywa dłuższy niż domyślne 5 s.
+  await expect(page.locator("main").first()).toBeVisible({ timeout: 20_000 });
   await page.waitForLoadState("networkidle");
   await expect(page.locator(".view-skeleton")).toHaveCount(0);
   await page.evaluate(() => document.fonts.ready);

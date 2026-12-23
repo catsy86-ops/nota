@@ -32,7 +32,7 @@ Bez wersji schematu są wszystkie bazy `idb-keyval` (zawsze wersja 1). `docFile.
 
 ## D0.3: klucze `localStorage`
 
-146 kluczy z literałów w `src/` (bez testów), wygenerowane skryptem; nazwy z `${…}` to rodziny kluczy. Kolumna „W kopii” mówi, czy klucz wchodzi do pełnej kopii JSON (`SETTINGS_KEYS` w `src/lib/backup/build.ts` z `APPEARANCE_KEYS` z `src/lib/appearanceCode.ts`). Walidację przy odczycie każdego klucza opisze rejestr kluczy (D6.1) — tu jej nie spisano, bo wymaga przeczytania każdego czytnika.
+Klucze z literałów w `src/` (bez testów); że niczego nie brakuje, pilnuje `src/lib/storage/keysInventory.test.ts` (rejestr `names.ts`); nazwy z `${…}` to rodziny kluczy. Kolumna „W kopii” mówi, czy klucz wchodzi do pełnej kopii JSON (`SETTINGS_KEYS` w `src/lib/backup/build.ts` z `APPEARANCE_KEYS` z `src/lib/appearanceCode.ts`). Walidację przy odczycie każdego klucza opisze rejestr kluczy (D6.1) — tu jej nie spisano, bo wymaga przeczytania każdego czytnika.
 
 | Klucz | Moduły | W kopii |
 |---|---|---|
@@ -50,10 +50,12 @@ Bez wersji schematu są wszystkie bazy `idb-keyval` (zawsze wersja 1). `docFile.
 | `kaczy:shifts.active` | `lib/shifts/store.ts` | — |
 | `kaczy:shifts.eveningNudge` | `lib/shifts/eveningNudge.ts` | — |
 | `kaczy:shifts.eveningNudged` | `lib/shifts/eveningNudge.ts` | — |
+| `kaczy:shifts.icsExported` | `lib/shifts/ics.ts` | — |
 | `kaczy:tour` | `components/AppSidebar.tsx`, `components/BottomNav.tsx`, `components/OnboardingTour.tsx` | — |
 | `kaczy.accent.v1` | `lib/accent.ts`, `lib/appearanceCode.ts` | tak |
 | `kaczy.achievements.v1` | `lib/achievements.ts`, `lib/storage/names.ts` | tak (osobne pole) |
 | `kaczy.alarms.v1` | `lib/reminders/sink.ts` | — |
+| `kaczy.alarms.plan.v1` | `lib/reminders/nativeSink.ts` (postawione alarmy systemowe, APK) | — |
 | `kaczy.appearance.advanced.v1` | `components/settings/AppearanceSettings.tsx` | — |
 | `kaczy.appearance.slot.${n}.v1` | `lib/appearancePresets.ts` | — |
 | `kaczy.autoBackupDone` | `hooks/useBackupReminders.ts` | — |
@@ -115,6 +117,7 @@ Bez wersji schematu są wszystkie bazy `idb-keyval` (zawsze wersja 1). `docFile.
 | `kaczy.plans.invert.v1` | `components/plans/PlanEditor.tsx` | — |
 | `kaczy.plans.rotateHint.v1` | `components/plans/PlanEditor.tsx` | — |
 | `kaczy.push.token.v1` | `lib/push/prefs.ts` | — |
+| `kaczy.push.summary.v1` | `lib/push/summary.ts` | — |
 | `kaczy.push.v1` | `lib/push/prefs.ts` | tak (push wyłączany) |
 | `kaczy.recentCommands.v1` | `lib/recentCommands.ts` | — |
 | `kaczy.recentSearches.v1` | `lib/recentSearches.ts` | — |
@@ -166,6 +169,7 @@ Bez wersji schematu są wszystkie bazy `idb-keyval` (zawsze wersja 1). `docFile.
 | `kaczy.study.pricing.v1` | `lib/storage/names.ts`, `lib/study/pricingStore.ts` | tak |
 | `kaczy.study.quoteTerms.v1` | `lib/storage/names.ts`, `lib/study/companyPrefs.ts` | tak |
 | `kaczy.study.reportNudges.v1` | `lib/study/reportNudgePrefs.ts` | — |
+| `kaczy.study.reportNudged.v1`, `kaczy.study.weekReportNudged.v1` | `lib/study/reportNudge.ts` (dzień i tydzień ostatniego przypomnienia o raporcie) | — |
 | `kaczy.study.seller.v1` | `lib/storage/names.ts`, `lib/ksef/sellerPrefs.ts` | tak |
 | `kaczy.study.siteArrival.v1` | `lib/study/siteArrivalPrefs.ts` | — |
 | `kaczy.study.siteArrivalAsked.v1` | `components/study/SiteArrivalPrompt.tsx` | — |
@@ -178,6 +182,7 @@ Bez wersji schematu są wszystkie bazy `idb-keyval` (zawsze wersja 1). `docFile.
 | `kaczy.sync.deviceName` | `lib/yjsSync.ts` | — |
 | `kaczy.sync.rekey.v1` | `lib/sync/rekey.ts` | — |
 | `kaczy.sync.seen.v1` | `lib/syncSeen.ts` | — |
+| `kaczy.sync.synced.v1` | `lib/syncSeen.ts` (ostatnia wymiana z każdym urządzeniem) | — |
 | `kaczy.sync.v1` | `lib/storage/names.ts`, `lib/yjsSync.ts` | — |
 | `kaczy.sync.v2only.v1` | `lib/sync/v2Window.ts` | — |
 | `kaczy.checklistFolds.v1` | `lib/checklistFolds.ts` (id zwiniętych podzadań, do 200 notatek) | — |
@@ -192,6 +197,7 @@ Bez wersji schematu są wszystkie bazy `idb-keyval` (zawsze wersja 1). `docFile.
 | `kaczy.training.deloadDismissed.v1` | `lib/training/deload.ts` (C2.5, poniedziałek tygodnia z odrzuconą podpowiedzią) | — |
 | `kaczy.training.restSeconds.v1` | `lib/training/restPrefs.ts` | — |
 | `kaczy.training.session.v1` | `lib/training/sessionDraft.ts` (1.10, trening w toku, wygasa po 12 h) | — |
+| `kaczy.health.v1` | `lib/health/store.ts` (kroki i tętno, APK; `sensitive`: też poza raportem diagnostycznym) | — |
 | `kaczy.uiDensity.v1` | `lib/appearanceCode.ts`, `lib/uiDensity.ts` | tak |
 | `kaczy.vault.attempts.v1` | `lib/privateNotes.ts` | — |
 | `kaczy.vault.foreignAttempts.v1` | `lib/privateNotes.ts` (K4: próby hasła drugiego skarbca, wrażliwe) | — |

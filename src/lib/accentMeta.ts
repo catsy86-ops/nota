@@ -1,7 +1,7 @@
 import type { Skin } from "@/lib/skinList";
 
 // Osobno od `accent.ts`, żeby nazwy i próbki nie trafiały do paczki startowej (wołają je tylko Ustawienia).
-/** Nazwy i próbki odcieni. Próbka = `--primary` z `accents.css` w jasnym schemacie, w hex (w ciemnym schemacie odcień jest jaśniejszy: np. markery Tablicy stają się kredą). Indeks = numer akcentu. */
+/** Nazwy i próbki odcieni. Próbka = `--primary` z `accents.css` w hex, w całym stylu z jednego schematu: Plan, Neon, Zorza, Matrix i Hydraulika z ciemnego, pozostałe z jasnego (w drugim odcień jest inny: np. markery Tablicy stają się kredą); zgodność sprawdza `accentMeta.test.ts`. Indeks = numer akcentu. */
 export const ACCENT_META: Record<Skin, { label: string; swatch: string }[]> = {
   zeszyt: [
     { label: "Bursztyn", swatch: "#d57a00" },

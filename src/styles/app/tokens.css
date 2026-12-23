@@ -213,6 +213,8 @@
     --glow-primary: 0 10px 28px -8px color-mix(in srgb, var(--primary) 45%, transparent);
 
     --success: oklch(0.6109 0.1221 157.56);
+    /* Tekst „sukces” na ciemnych kartach (≥4,5:1 w każdym stylu): `--success` jest na to za ciemny (Plan: 3,4:1). */
+    --success-ink-base: oklch(0.7600 0.1300 157.56);
     --success-foreground: oklch(1.0000 0.0000 0.00);
     --warning: oklch(0.6888 0.1410 73.42);
     --warning-foreground: oklch(1.0000 0.0000 0.00);

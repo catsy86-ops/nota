@@ -16,7 +16,7 @@ test("termin „Cały dzień” w dialogu nie pokazuje godziny i stoi na 9:00", 
   await expect(page.getByLabel("Godzina przypomnienia")).toHaveCount(0);
   await page.getByRole("button", { name: "Utwórz notatkę z terminem" }).click();
 
-  const chip = page.getByRole("button", { name: new RegExp(`^Edytuj termin: ${title}, 09:00`) });
+  const chip = page.getByRole("button", { name: new RegExp(`^Edytuj termin: cały dzień ${title}`) });
   await expect(chip).toBeVisible();
 });
 

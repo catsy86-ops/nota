@@ -37,7 +37,7 @@ async function downloadPdf(r: InvoiceRecord, ksefNumber: string | undefined) {
   }
 }
 
-// eslint-disable-next-line react-refresh/only-export-components
+// eslint-disable-next-line react-refresh/only-export-components -- jedna funkcja obok wiersza, którego dotyczy
 export function downloadInvoiceXml(r: InvoiceRecord) {
   downloadBlob(new Blob([r.xml], { type: "application/xml;charset=utf-8" }), invoiceFileName(r.number));
 }

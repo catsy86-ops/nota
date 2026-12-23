@@ -41,7 +41,7 @@ import { allowedEndpoint } from "@/lib/net/endpoints";
 const STORAGE_KEY = SYNC.sync;
 // Format kodu (krótki 12 / długi 28 znaków) i okno pokoju v2 mają własne moduły; tu zostają nazwy dla starszych importów.
 export {
-  CODE_LENGTH, codeFromPaste, codeKind, formatCode, generateCode,
+  CODE_LENGTH_SHORT, codeFromPaste, codeKind, formatCode, generateCode,
   normalizeCode, parseCode, type CodeKind,
 } from "@/lib/sync/pairCode";
 /**

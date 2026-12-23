@@ -16,10 +16,9 @@ test("w edycji terminu pole „Dzień” przenosi go na inny dzień", async ({ p
   await page.getByLabel("Treść nowej notatki z terminem").fill(title);
   await page.getByRole("button", { name: "Utwórz notatkę z terminem" }).click();
 
-  const chip = page.getByRole("button", { name: new RegExp(`^Edytuj termin: ${title}`) });
+  // Etykieta czytnika podaje godzinę (1e planu), w kolejności z ekranu.
+  const chip = page.getByRole("button", { name: new RegExp(`^Edytuj termin: \\d{2}:\\d{2} ${title}`) });
   await expect(chip).toBeVisible();
-  // Etykieta czytnika podaje godzinę (1e planu).
-  await expect(chip).toHaveAccessibleName(/\d{2}:\d{2}$/);
 
   await chip.click();
   const dialog = page.getByRole("dialog", { name: "Termin przypomnienia" });

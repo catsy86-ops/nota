@@ -184,11 +184,11 @@ Agent: `testing-engineer` pisze test regresji do każdej pozycji. `security-revi
   Jeden plik na commit, z testami charakteryzującymi przed podziałem. M każdy.
 - **4.2 `yjsSync.ts` (1114 linii)** — po D4, gdy każde urządzenie ma ≥ 2026.12.10, usunąć pokoje v2/FNV i rozdzielić resztę: pokoje, zmiana kodu, połączenia bezpośrednie. Najpierw agent `architect`. M.
 - **4.3 Testy komponentów** (testing trophy): PlanEditor, CommandPalette, SiteCardDialog, AppearanceSettings, AppSidebar, BackupSettings, dialogi Kalendarza i Grafiku. M.
-- **4.4 Moduły bez testów:** `folderSync/controller.ts`, `yjsPort.ts`, `sync/rekeyRuntime.ts`, `migrations/start.ts`, `training/restRun.ts`, `deload.ts`, `reminders/sink.ts`. S–M.
+- **4.4 ✅ Moduły bez testów:** `folderSync/controller.ts`, `yjsPort.ts`, `sync/rekeyRuntime.ts`, `migrations/start.ts`, `training/restRun.ts`, `deload.ts`, `reminders/sink.ts`. S–M.
 - **4.5 ✅ a11y na wypełnionych danych:** `e2e/a11y/shared.ts:55` wstawia dziś puste dane. Do sprawdzenia: otwarta notatka i edytor, `/tydzien`, `/archiwum`, `/kosz` oraz okna DayDialog, PatternDialog i ReminderQuickAdd. Uzupełnia C4. S–M.
 - **4.6 Wzorce dokumentu 1–4 z prawdziwymi kształtami danych.** Dziś wszystkie 4 są identyczne; brakuje Długów, Pracy, Ćwiczeń, skarbca i `plans` x/a. M.
 - **4.7 Zbieżność i własności** dla folderów, etykiet, scalania kopii JSON, wiadomości przekaźnika i XML KSeF (fast-check). M.
-- **4.8 Bramki CI:**
+- **4.8 Bramki CI** (✅ knip, powody `eslint-disable`, spis kluczy, `accentMeta`; progi pokrycia; zostają koszyki precache):
   - progi pokrycia jako zapadka dla `src/lib` (`vitest.config.ts`);
   - knip w `ci.yml`;
   - `eslint-comments/require-description` (85 `eslint-disable`);
@@ -204,7 +204,7 @@ Agent: `testing-engineer` pisze test regresji do każdej pozycji. `security-revi
   
   Uzupełnia C1. M.
 - **4.10 ✅ Teksty:** strażnik słownika (`settingsVocabulary.test.ts`) również w `src/lib` („backup” w 7 tekstach, „Czekam na urządzenia”). S.
-- **4.11 `SECURITY.md`:** zakres `android/`, `ksef-server/`, `signaling-server/` oraz `/health` w signaling. S.
+- **4.11 ✅ `SECURITY.md`:** zakres `android/`, `ksef-server/`, `signaling-server/` oraz `/health` w signaling. S.
 
 ---
 

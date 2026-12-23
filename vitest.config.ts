@@ -17,6 +17,9 @@ export default defineConfig({
       provider: "v8",
       reporter: ["text", "html"],
       include: ["src/**/*.{ts,tsx}"],
+      // Zapadka (4.8 planu dopracowania): logika w `src/lib` nie może stracić pokrycia. Progi = pomiar z 2026-12-23
+      // bez 1–2 punktów zapasu; podnosić, gdy pokrycie urośnie, nie obniżać.
+      thresholds: { "src/lib/**": { lines: 88, statements: 84, functions: 82, branches: 80 } },
       exclude: [
         "src/components/ui/**",
         "src/test/**",

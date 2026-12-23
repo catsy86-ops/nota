@@ -239,7 +239,7 @@ function AppSidebarImpl({
       const linkNotes = [...notes, ...archivedNotes];
       return filters.map((f) => searchNotes(notes, f.query, { folders, linkNotes }).length);
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `searchVersion`: przeliczenie po odpowiedzi Workera wyszukiwania
     [filters, notes, archivedNotes, folders, searchVersion],
   );
   const favoriteTotal = useMemo(() => notes.filter((n) => n.favorite).length, [notes]);

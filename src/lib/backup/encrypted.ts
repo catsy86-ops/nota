@@ -1,7 +1,7 @@
 import { deriveKek, decryptString, encryptString, fromB64u, KDF_ITERATIONS, MAX_KDF_ITERATIONS, passwordStrength, randomBytes, SALT_BYTES, toB64u, VaultError } from "@/lib/vault";
 import { ENCRYPTED_BACKUP_FORMAT } from "./parse";
 
-export { ENCRYPTED_BACKUP_FORMAT, isEncryptedBackup, MAX_ENCRYPTED_FILE_SIZE } from "./parse";
+export { ENCRYPTED_BACKUP_FORMAT, isEncryptedBackup } from "./parse";
 
 /**
  * Kopia pełna zaszyfrowana hasłem (Fala 2.6 planu dopracowania). Plik to JSON z polami jawnymi (format, wersja, sól,

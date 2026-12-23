@@ -15,7 +15,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 | Powłoka, Ustawienia i telefon | [`docs/opis/powloka.md`](docs/opis/powloka.md) | 45 |
 | Wygląd i ruch | [`docs/opis/wyglad.md`](docs/opis/wyglad.md) | 70 |
 | Wspólne | [`docs/opis/wspolne.md`](docs/opis/wspolne.md) | 31 |
-| Jakość, architektura i testy | [`docs/opis/jakosc.md`](docs/opis/jakosc.md) | 85 |
+| Jakość, architektura i testy | [`docs/opis/jakosc.md`](docs/opis/jakosc.md) | 86 |
 
 ## Rozdziały
 
@@ -706,4 +706,5 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Niestabilne testy e2e — T-2 i Q-1 (Fala 0 planu ostatecznego, 2026-12-10)
 - Miary układu przed przebudową wyglądu (plan wyglądu i UX, Faza 0, 2026-12-14)
 - Dostępność i zrzuty ekranów z danymi (C4 planu końcowego i 4.5 planu dopracowania, 2026-12-23)
+- Jakość — testy modułów bez testów i strażnicy spisów (4.4 i 4.8 planu dopracowania, 2026-12-23)
 

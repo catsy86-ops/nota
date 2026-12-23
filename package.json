@@ -24,7 +24,8 @@
     "test:visual": "playwright test --config=playwright.visual.config.ts",
     "test:e2e:mobile": "playwright test --project=iphone-14 --project=pixel-7",
     "typecheck": "tsc --noEmit -p tsconfig.app.json",
-    "check": "npm run typecheck && npm run lint && npm test && npm run test:e2e:smoke"
+    "check": "npm run typecheck && npm run lint && npm test && npm run test:e2e:smoke",
+    "knip": "knip"
   },
   "dependencies": {
     "@capacitor/android": "8.6.3",
@@ -143,6 +144,7 @@
     "fast-check": "^4.11.0",
     "globals": "^15.15.0",
     "jsdom": "^20.0.3",
+    "knip": "6.57.0",
     "postcss": "^8.5.34",
     "tailwindcss": "^4.3.3",
     "tesseract.js-core": "7.0.0",

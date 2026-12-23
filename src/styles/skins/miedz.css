@@ -1,5 +1,7 @@
 /* ─────────────────────────── MIEDŹ (Beton i patyna) — beton i patyna na miedzi ─────────────────────────── */
 html[data-skin="miedz"] {
+  /* Tekst „sukces”: `--ink-mix` tego stylu go nie przyciemnia, więc baza jest ciemna sama (≥4,5:1). */
+  --success-ink-base: oklch(0.4400 0.1050 156.00);
   /* Ostrzeżenie na jasnej karcie: ciemniejszy tekst (WCAG AA, 6,0:1 na karcie, 4,8:1 na tle). */
   --warning-ink-mix: 55%;
   --background: oklch(0.9167 0.0034 67.78);
@@ -44,6 +46,7 @@ html[data-skin="miedz"] {
 /* Drugi schemat (plan motywów 4.1) — ciemny. Warsztat nocą: grafitowy beton, miedź i patyna w świetle lampy.
    Pełny komplet tokenów (kontrakt w skinContract.test.ts). */
 html[data-skin="miedz"].dark {
+  --success-ink-base: oklch(0.7600 0.1300 157.56);
   --warning-ink-mix: 100%;
   --background: oklch(0.2200 0.0080 55.00);
   --foreground: oklch(0.9300 0.0100 75.00);

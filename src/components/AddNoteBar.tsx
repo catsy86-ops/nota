@@ -50,7 +50,7 @@ import { useLatch } from "@/hooks/useLatch";
 import { clearDraft, composerReducer, draftFromFields, fieldsFromDraft, isTextEmpty, readDraft, readParked, writeDraft, writeParked, type ComposerFields, type Draft, type FieldsAction } from "@/lib/noteDraft";
 import type { ComposerAction, ComposerExtras } from "@/lib/composerTypes";
 
-export type { ComposerAction, ComposerExtras };
+export type { ComposerAction };
 
 interface AddNoteBarProps {
   onAdd: (title: string, content: string, color: NoteColor, labels: string[], reminder: number | null, images: string[], checklist: ChecklistItem[], priority: NotePriority, folderId?: string | null, attachments?: Attachment[], extras?: ComposerExtras) => void;
@@ -632,7 +632,7 @@ export const AddNoteBar = forwardRef<{ expand: (action?: ComposerAction, prefill
               setContent(content.slice(0, s) + before + sel + after + content.slice(e2));
             }} />
             <div className={cn("relative", fullScreen && "flex-1")}>
-              <textarea ref={textareaRef} value={content} onChange={(e) => setContent(e.target.value)} onPaste={handleContentPaste} aria-autocomplete="list" aria-expanded={wiki.isOpen} onSelect={() => { wiki.textareaProps.onSelect(); slash.refresh(); }} onKeyDown={handleContentKeyDown} placeholder="Treść notatki..." rows={3}
+              <textarea ref={textareaRef} value={content} onChange={(e) => setContent(e.target.value)} onPaste={handleContentPaste} {...wiki.textareaProps} onSelect={() => { wiki.textareaProps.onSelect(); slash.refresh(); }} onKeyDown={handleContentKeyDown} placeholder="Treść notatki..." rows={3}
                 // Pole zapisu ma od Fazy 7 szerokość siatki — linia treści najwyżej 72 znaki, żeby dało się ją czytać (Faza 8).
                 className="w-full max-w-line max-sm:min-h-[35dvh] bg-transparent text-sm max-sm:text-base text-foreground placeholder:text-muted-foreground outline-hidden resize-none" />
               {wiki.popup()}{slash.popup()}

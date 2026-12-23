@@ -49,7 +49,12 @@ const SCENES: Scene[] = [
     await p.locator("[data-note-id-wrap]").getByRole("heading", { name: "Zakupy" }).click();
     await expect(p.getByRole("button", { name: "Zapisz", exact: true })).toBeVisible();
   } },
-  { name: "budowa", path: "/praca?zakladka=budowa", seed: seedStudy, open: async (p) => { await expect(p.getByTestId("site-home-card")).toContainText("Lipowa 5"); } },
+  { name: "budowa", path: "/praca", seed: seedStudy, open: async (p) => {
+    // Na komputerze Praca otwiera się na Nauce, a karta budowy czeka ukryta — stąd klik i `toBeVisible`.
+    await p.getByRole("tab", { name: "Budowa", exact: true }).click();
+    await expect(p.getByTestId("site-home-card")).toBeVisible();
+    await expect(p.getByTestId("site-home-card")).toContainText("Lipowa 5");
+  } },
   { name: "dziennik", path: "/praca", seed: seedStudy, open: async (p) => {
     await p.getByRole("tab", { name: "Dziennik" }).click();
     await expect(p.getByText("Cieknie złączka przy pionie").first()).toBeVisible();
@@ -119,7 +124,7 @@ for (const { skin, theme, sizes } of LOOKS) {
           await scene.open?.(page);
           await page.waitForLoadState("networkidle");
           const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
-          expect(violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
+          expect(violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => `${n.target.join(" ")} [${n.any[0]?.message ?? n.html.slice(0, 160)}]`).join(" | ")}`)).toEqual([]);
         });
       }
     });

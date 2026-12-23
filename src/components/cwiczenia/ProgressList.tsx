@@ -56,10 +56,10 @@ export function ProgressList({ progress, entries }: { progress: ReturnType<typeo
           const series = bestKgSeries(entries, p.exerciseId);
           return (
             <li key={p.exerciseId}>
-              <button type="button" aria-expanded={openId === p.exerciseId} aria-label={`Historia: ${exerciseById(p.exerciseId)?.name ?? p.exerciseId}`}
+              <button type="button" aria-expanded={openId === p.exerciseId}
                 onClick={() => setOpenId(openId === p.exerciseId ? null : p.exerciseId)}
                 className="pressable flex w-full justify-between gap-3 rounded-field text-left outline-hidden focus-visible:ring-2 focus-visible:ring-ring coarse:min-h-11 coarse:items-center">
-                <span className="min-w-0 truncate">{exerciseById(p.exerciseId)?.name ?? p.exerciseId}</span>
+                <span className="min-w-0 truncate"><span className="sr-only">Historia: </span>{exerciseById(p.exerciseId)?.name ?? p.exerciseId}</span>
                 <span className="shrink-0 font-mono tabular-nums text-muted-foreground">
                   {p.bestKg !== undefined ? `rekord ${p.bestKg} kg (${shortDay(p.bestDay ?? "")})` : "bez ciężaru"} · {p.sessions}×
                 </span>

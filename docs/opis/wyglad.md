@@ -517,6 +517,8 @@ W3.1 — 573c83d1; W3.4 — commit po tym wpisie (2026-11-19).
 
 W6.1 — 8f01f30c; W6.3 i W6.6 — commit po tym wpisie (2026-11-19).
 
+**Tekst „sukces” (2026-12-23).** `text-success-ink` miesza z czernią `--success-ink-base` (gdy go brak, `--success`). Ciemne schematy mają jaśniejszą bazę w `tokens.css`, a Miedź i Odblask własną ciemną, bo ich `--ink-mix` koloru nie przyciemnia. Wcześniej kontrast spadał do 3,4:1 w Planie, 2,9:1 w Miedzi i 2,1:1 w Odblasku; `skinContrast.test.ts` wymaga ≥ 4,5:1.
+
 ## Wygląd — odstępy semantyczne (W1.5, 2026-11-19)
 
 ### Co robi

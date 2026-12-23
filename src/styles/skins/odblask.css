@@ -2,6 +2,8 @@
    Kolor kamizelki, czarny tekst, kontrast co najmniej 7:1 (AAA) dla tekstu na tle i karcie. Bez ruchu tła,
    bez przezroczystości i rozmyć; jedyna ozdoba to pasy ostrzegawcze na górnej krawędzi nagłówka. */
 html[data-skin="odblask"] {
+  /* Tekst „sukces”: `--ink-mix` tego stylu go nie przyciemnia, więc baza jest ciemna sama (≥4,5:1). */
+  --success-ink-base: oklch(0.4400 0.1050 156.00);
   --background: oklch(0.9300 0.1900 112.00);
   --foreground: oklch(0.1600 0.0000 0.00);
   --card: oklch(1.0000 0.0000 0.00);
@@ -49,6 +51,7 @@ html[data-skin="odblask"] {
 
 /* Drugi schemat (4.1) — ciemny. Odblask nocą: czarne tło, fluo świeci jak taśma w światłach samochodu. */
 html[data-skin="odblask"].dark {
+  --success-ink-base: oklch(0.7600 0.1300 157.56);
   --background: oklch(0.1500 0.0000 0.00);
   --foreground: oklch(0.9700 0.0000 0.00);
   --card: oklch(0.2100 0.0000 0.00);

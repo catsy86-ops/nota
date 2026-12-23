@@ -13,8 +13,7 @@
 
 export const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 /** Kod krótki. Nazwa bez przyrostka zostaje dla zgodności z resztą kodu. */
-export const CODE_LENGTH = 12;
-export const CODE_LENGTH_SHORT = CODE_LENGTH;
+export const CODE_LENGTH_SHORT = 12;
 export const CODE_LENGTH_LONG = 28;
 const LONG_RANDOM = CODE_LENGTH_LONG - 2;
 const MOD = CODE_ALPHABET.length; // 31, liczba pierwsza
