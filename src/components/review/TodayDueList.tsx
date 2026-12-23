@@ -7,6 +7,10 @@ import type { Note } from "@/hooks/useNotes";
 import { groupReminders, type AgendaGroupKey } from "@/lib/reminderAgenda";
 import { formatReminderShort } from "@/lib/reminderTime";
 import { ReminderQuickActions } from "@/components/ReminderQuickActions";
+import { rescheduleOverdue } from "@/lib/reminderActions";
+import { haptic } from "@/lib/haptics";
+import { pluralPl } from "@/lib/plural";
+import { toastWithUndo } from "@/lib/undoToast";
 import { cn } from "@/lib/utils";
 import { useNextBoundary } from "@/hooks/useNextBoundary";
 import { useNow } from "@/lib/dayClock";
@@ -44,6 +48,20 @@ export function TodayDueList({ notes, onOpen, onOpenReminders, onUpdate }: { not
   // Dziś 2.3: przy pustym dniu najbliższy termin (najwcześniejszy przyszły, poza koszem).
   const next = total > 0 ? null : notes.reduce<Note | null>((best, n) => (!n.trashed && n.reminder !== null && n.reminder > now && (!best || n.reminder < best.reminder!) ? n : best), null);
 
+  // DZ4: zaległe i przegapione razem — także te, które nie mieszczą się na liście.
+  const late = groups.filter((g) => g.key !== "today").flatMap((g) => g.notes);
+  function rescheduleAll(e: React.MouseEvent<HTMLElement>) {
+    if (!onUpdate) return;
+    const heading = e.currentTarget.closest("section")?.querySelector<HTMLElement>("h2");
+    const moved = rescheduleOverdue(late, now);
+    haptic("tap");
+    for (const m of moved) onUpdate(m.id, m.patch);
+    toastWithUndo(`Przełożono ${moved.length} ${pluralPl(moved.length, ["termin", "terminy", "terminów"])} na jutro, 9:00`,
+      () => { for (const m of moved) onUpdate(m.id, m.prev); }, { id: "rem-reschedule-all" });
+    // Przycisk znika razem z zaległymi — fokus idzie na nagłówek karty, nie na początek strony.
+    if (heading) { heading.tabIndex = -1; heading.focus(); }
+  }
+
   // Dziś 3.6: bez dzisiejszych i bez przyszłych terminów karta nic nie mówi — pusty dzień pokazuje karta zmiany.
   if (total === 0 && !next) return null;
 
@@ -69,17 +87,24 @@ export function TodayDueList({ notes, onOpen, onOpenReminders, onUpdate }: { not
           )}
         </p>
       ) : (
-        groups.map((g) => {
+        groups.map((g, i) => {
           const key = g.key as "overdue" | "missed" | "today";
           const shown = g.notes.slice(0, SHOWN_PER_GROUP);
           const rest = g.notes.length - shown.length;
           return (
             <div key={g.key} data-due-group={g.key}>
+              <div className="flex flex-wrap items-center justify-between gap-x-2">
               <h3 className={cn("section-label text-xs", GROUP_TONE[key])}>
                 <span aria-hidden className={cn("size-1.5 rounded-full", GROUP_DOT[key])} />
                 {g.label}
                 <span className="font-mono font-normal tabular-nums text-muted-foreground">{g.notes.length}</span>
               </h3>
+              {i === 0 && onUpdate && late.length > 1 && (
+                <Button variant="ghost" size="sm" onClick={rescheduleAll} title="Przełóż wszystkie zaległe terminy na jutro, 9:00" className="h-7 px-2 text-xs coarse:h-11">
+                  Wszystkie na jutro
+                </Button>
+              )}
+              </div>
               <ul className="mt-1 divide-y divide-border/50">
                 {shown.map((n) => (
                   <li key={n.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 py-2">

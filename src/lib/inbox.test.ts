@@ -13,6 +13,13 @@ describe("isInboxNote", () => {
   });
 });
 
+describe("isInboxNote — termin (DZ1)", () => {
+  it("notatka z terminem nie czeka w Skrzynce, po zdjęciu terminu wraca", () => {
+    expect(isInboxNote({ folderId: null, labels: [], parentId: null, reminder: 1_800_000_000_000 })).toBe(false);
+    expect(isInboxNote({ folderId: null, labels: [], parentId: null, reminder: null })).toBe(true);
+  });
+});
+
 describe("isInboxNote — prywatność", () => {
   it("zablokowana (prywatna) notatka bez folderu nie trafia do skrzynki ani do licznika", () => {
     expect(isInboxNote({ folderId: null, labels: [], parentId: null, locked: true })).toBe(false);

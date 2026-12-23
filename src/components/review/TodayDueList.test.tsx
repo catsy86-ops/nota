@@ -1,9 +1,12 @@
 import { describe, it, expect, afterEach, beforeAll, afterAll, vi } from "vitest";
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { TodayDueList } from "./TodayDueList";
 import type { Note } from "@/hooks/useNotes";
 
-afterEach(cleanup);
+const undoToast = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/undoToast", () => ({ toastWithUndo: undoToast }));
+
+afterEach(() => { cleanup(); undoToast.mockClear(); });
 
 const HOUR = 3600_000;
 // Stały „teraz” — wynik nie zależy od godziny uruchomienia testów.
@@ -38,6 +41,24 @@ describe("TodayDueList", () => {
     expect(screen.queryByText("T-week")).toBeNull();
     expect(screen.queryByText("T-bin")).toBeNull();
     expect(screen.getByTestId("today-due-count").textContent).toBe("3");
+  });
+
+  it("„Wszystkie na jutro” przekłada zaległe i przegapione, a jedno Cofnij przywraca je wszystkie (DZ4)", () => {
+    const onUpdate = vi.fn();
+    render(<TodayDueList notes={[note("a", now - HOUR), note("b", now - 30 * HOUR), note("dzis", now + HOUR)]} onOpen={() => {}} onOpenReminders={() => {}} onUpdate={onUpdate} />);
+    fireEvent.click(screen.getByRole("button", { name: "Wszystkie na jutro" }));
+    const tomorrow9 = new Date(2026, 9, 15, 9, 0).getTime();
+    expect(onUpdate.mock.calls.map(([id, p]) => [id, p.reminder]).sort()).toEqual([["a", tomorrow9], ["b", tomorrow9]]);
+    expect(undoToast).toHaveBeenCalledTimes(1);
+    expect(undoToast.mock.calls[0][0]).toBe("Przełożono 2 terminy na jutro, 9:00");
+    onUpdate.mockClear();
+    (undoToast.mock.calls[0][1] as () => void)();
+    expect(onUpdate.mock.calls.map(([id, p]) => [id, p.reminder]).sort()).toEqual([["a", now - HOUR], ["b", now - 30 * HOUR]]);
+  });
+
+  it("przy jednym zaległym nie ma „Wszystkie na jutro” — wystarcza „Jutro” w wierszu", () => {
+    render(<TodayDueList notes={[note("a", now - HOUR)]} onOpen={() => {}} onOpenReminders={() => {}} onUpdate={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: "Wszystkie na jutro" })).toBeNull();
   });
 
   it("gdy nic nie czeka, mówi to wprost i podaje najbliższy termin (Dziś 2.3)", () => {

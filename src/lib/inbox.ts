@@ -1,7 +1,7 @@
 /**
- * Skrzynka: notatki „do posortowania” — bez folderu, bez etykiet i nie będące podnotatką.
+ * Skrzynka: notatki „do posortowania” — bez folderu, bez etykiet, bez terminu i nie będące podnotatką.
  * Bez osobnego pola w danych: skrzynka to reguła nad istniejącymi notatkami, więc
- * sortowanie (przeniesienie do folderu albo nadanie etykiety) od razu ją opróżnia.
+ * sortowanie (folder, etykieta albo termin) od razu ją opróżnia.
  */
 /** „Odłożona” (S-1): termin odłożenia jeszcze nie minął, więc notatki nie ma w Skrzynce. */
 function isSnoozed(n: { snoozedUntil?: number }, now: number = Date.now()): boolean {
@@ -10,10 +10,11 @@ function isSnoozed(n: { snoozedUntil?: number }, now: number = Date.now()): bool
 
 /**
  * Notatka prywatna (zablokowana) nigdy nie jest w skrzynce: ani na liście, ani w liczniku.
- * Odłożona (S-1) też nie, aż do swojego terminu.
+ * Odłożona (S-1) też nie, aż do swojego terminu. Notatka z terminem (DZ1, decyzja właściciela 2026-12-18) ma już swoje
+ * miejsce w Terminach; gdy termin zniknie (zrobione, usunięty), wraca do Skrzynki.
  */
-export function isInboxNote(n: { folderId?: string | null; labels: readonly string[]; parentId?: string | null; locked?: boolean; snoozedUntil?: number }): boolean {
-  return !n.locked && !n.folderId && n.labels.length === 0 && !n.parentId && !isSnoozed(n);
+export function isInboxNote(n: { folderId?: string | null; labels: readonly string[]; parentId?: string | null; locked?: boolean; snoozedUntil?: number; reminder?: number | null }): boolean {
+  return !n.locked && !n.reminder && !n.folderId && n.labels.length === 0 && !n.parentId && !isSnoozed(n);
 }
 
 export const INBOX_TITLE_MAX = 120;

@@ -37,6 +37,11 @@ interface InboxTriageProps {
 const SHORTCUT_COUNT = TRIAGE_TOP;
 
 type Chip = TriageChip;
+/** DZ3: skróty akcji — pierwsza litera nazwy na przycisku (D = „dalej”, czyli Zostaw). */
+function Key({ k }: { k: string }) {
+  return <kbd className="font-mono text-2xs text-muted-foreground coarse:hidden" aria-hidden>{k}</kbd>;
+}
+
 const chipKey = (c: Chip) => (c.kind === "folder" ? `f-${c.id}` : `l-${c.label}`);
 
 /** Szybkie terminy „Przypomnij…” (3.4): dziś 18:00 (tylko przed 18:00) i jutro 9:00. */
@@ -202,7 +207,7 @@ export function InboxTriage({ open, onOpenChange, onOpenNote }: InboxTriageProps
     tagLabel(label);
   }
 
-  /** 3.4: termin z porządkowania. Notatka z samym terminem zostaje w Skrzynce (reguła `isInboxNote`), kolejka idzie dalej. */
+  /** 3.4: termin z porządkowania. Notatka z terminem wychodzi ze Skrzynki (DZ1, reguła `isInboxNote`), kolejka idzie dalej. */
   function remind(at: number) {
     if (!current) return;
     const id = current.id;
@@ -213,11 +218,21 @@ export function InboxTriage({ open, onOpenChange, onOpenNote }: InboxTriageProps
     advance(() => updateNote(id, prev));
   }
 
-  // Skróty 1–9 działają tylko w otwartym oknie, a nie w polu tekstowym.
+  // Skróty 1–9 i litery (DZ3) działają tylko w otwartym oknie, a nie w polu tekstowym.
   function onKeyDown(e: React.KeyboardEvent) {
     const t = e.target as HTMLElement | null;
     if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "z") {
+      // Okno ma własny stos: bez zatrzymania zdarzenia cofnęłaby się też ostatnia akcja aplikacji.
+      e.preventDefault();
+      e.stopPropagation();
+      undo();
+      return;
+    }
+    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    const actions: Record<string, () => void> = { a: archive, k: trash, j: () => snooze(1), d: leave, r: () => setReminderOpen((o) => !o) };
+    const act = current ? actions[e.key.toLowerCase()] : undefined;
+    if (act) { e.preventDefault(); act(); return; }
     const n = Number(e.key);
     if (Number.isInteger(n) && n >= 1 && n <= Math.min(SHORTCUT_COUNT, visible.length)) {
       e.preventDefault();
@@ -332,30 +347,30 @@ export function InboxTriage({ open, onOpenChange, onOpenNote }: InboxTriageProps
             </div>
 
             <div className="flex flex-wrap items-center gap-2 border-t border-border/50 pt-3">
-              <Button type="button" variant="ghost" size="sm" className="coarse:h-11 gap-1.5" onClick={archive}>
-                <Archive className="size-4" aria-hidden /> Archiwizuj
+              <Button type="button" variant="ghost" size="sm" className="coarse:h-11 gap-1.5" onClick={archive} aria-keyshortcuts="a">
+                <Archive className="size-4" aria-hidden /> Archiwizuj <Key k="A" />
               </Button>
-              <Button type="button" variant="ghost" size="sm" className="coarse:h-11 gap-1.5 text-destructive-ink" onClick={trash}>
-                <Trash className="size-4" aria-hidden /> Kosz
+              <Button type="button" variant="ghost" size="sm" className="coarse:h-11 gap-1.5 text-destructive-ink" onClick={trash} aria-keyshortcuts="k">
+                <Trash className="size-4" aria-hidden /> Kosz <Key k="K" />
               </Button>
-              <Button type="button" variant="ghost" size="sm" className="coarse:h-11 gap-1.5" onClick={() => snooze(1)}>
-                <Clock className="size-4" aria-hidden /> Jutro
+              <Button type="button" variant="ghost" size="sm" className="coarse:h-11 gap-1.5" onClick={() => snooze(1)} aria-keyshortcuts="j">
+                <Clock className="size-4" aria-hidden /> Jutro <Key k="J" />
               </Button>
               <Button type="button" variant="ghost" size="sm" className="coarse:h-11 gap-1.5" onClick={() => snooze(7)}>
                 <Clock className="size-4" aria-hidden /> Za tydzień
               </Button>
-              <Button type="button" variant="ghost" size="sm" className="coarse:h-11 gap-1.5" aria-expanded={reminderOpen} onClick={() => setReminderOpen((o) => !o)}>
-                <Bell className="size-4" aria-hidden /> Przypomnij…
+              <Button type="button" variant="ghost" size="sm" className="coarse:h-11 gap-1.5" aria-expanded={reminderOpen} aria-keyshortcuts="r" onClick={() => setReminderOpen((o) => !o)}>
+                <Bell className="size-4" aria-hidden /> Przypomnij… <Key k="R" />
               </Button>
-              <Button type="button" variant="ghost" size="sm" className="coarse:h-11" onClick={leave}>
-                Zostaw w skrzynce
+              <Button type="button" variant="ghost" size="sm" className="coarse:h-11 gap-1.5" onClick={leave} aria-keyshortcuts="d">
+                Zostaw w skrzynce <Key k="D" />
               </Button>
               {onOpenNote && (
                 <Button type="button" variant="ghost" size="sm" className="coarse:h-11 gap-1.5" onClick={() => { const id = current.id; onOpenChange(false); onOpenNote(id); }}>
                   <PencilLine className="size-4" aria-hidden /> Otwórz notatkę
                 </Button>
               )}
-              <Button type="button" variant="ghost" size="sm" className="coarse:h-11 gap-1.5 ml-auto" onClick={undo} disabled={undoStack.length === 0}>
+              <Button type="button" variant="ghost" size="sm" className="coarse:h-11 gap-1.5 ml-auto" onClick={undo} disabled={undoStack.length === 0} aria-keyshortcuts="Control+Z">
                 <RotateCcw className="size-4" aria-hidden /> Cofnij
               </Button>
             </div>
@@ -367,7 +382,7 @@ export function InboxTriage({ open, onOpenChange, onOpenNote }: InboxTriageProps
                   ))}
                 </div>
                 <QuickReminderInput onParsed={(d) => remind(d.getTime())} />
-                <p className="ui-hint">Notatka z terminem zostaje w Skrzynce, dopóki nie dostanie folderu albo etykiety.</p>
+                <p className="ui-hint">Notatka z terminem wychodzi ze Skrzynki. Znajdziesz ją w Terminach.</p>
               </div>
             )}
           </div>
@@ -377,7 +392,7 @@ export function InboxTriage({ open, onOpenChange, onOpenNote }: InboxTriageProps
           <div className="space-y-3 pt-2">
             {/* 4.4: pieczątka, gdy Skrzynka naprawdę jest pusta („Zostaw” zostawia notatki — wtedy bez pieczątki). */}
             {!notes.some(isInboxNote) && <SortedStamp />}
-            <p className="text-sm text-muted-foreground">Wszystko, co było w skrzynce, ma już folder, etykietę albo zostało zarchiwizowane.</p>
+            <p className="text-sm text-muted-foreground">Wszystko, co było w skrzynce, ma już folder, etykietę, termin albo zostało zarchiwizowane.</p>
             {undoStack.length > 0 && (
               <Button type="button" variant="outline" size="sm" className="coarse:h-11 gap-1.5" onClick={undo}>
                 <RotateCcw className="size-4" aria-hidden /> Cofnij ostatnią akcję

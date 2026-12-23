@@ -5,8 +5,8 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 
 | Dział | Plik | Rozdziałów |
 | --- | --- | --- |
-| Notatki | [`docs/opis/notatki.md`](docs/opis/notatki.md) | 53 |
-| Dziś i Skrzynka | [`docs/opis/dzis.md`](docs/opis/dzis.md) | 16 |
+| Notatki | [`docs/opis/notatki.md`](docs/opis/notatki.md) | 63 |
+| Dziś i Skrzynka | [`docs/opis/dzis.md`](docs/opis/dzis.md) | 17 |
 | Terminy, przypomnienia i powiadomienia | [`docs/opis/terminy.md`](docs/opis/terminy.md) | 21 |
 | Kalendarz i Grafik | [`docs/opis/kalendarz-grafik.md`](docs/opis/kalendarz-grafik.md) | 14 |
 | Praca | [`docs/opis/praca.md`](docs/opis/praca.md) | 152 |
@@ -79,6 +79,9 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Notatki — scalanie duplikatów (A-1 planu końcowego, 2026-12-17)
 - Notatki — tekst z drugiego urządzenia poza stosem Cofnij (Fala 1 planu dopracowania, 2026-12-18)
 - Notatki — obraz w miejscu kursora (B2.2 planu końcowego, 2026-12-19)
+- Notatki — linki po scaleniu, sieroty i linki do akapitów (Fala 3: N1, N4, N6, 2026-12-23)
+- Notatki — szukanie w nazwach plików i polach (Fala 3: N3, 2026-12-23)
+- Notatki — własny szablon notatki dnia, tygodnia i miesiąca (Fala 3: N2, 2026-12-23)
 
 ### Dziś i Skrzynka — [`docs/opis/dzis.md`](docs/opis/dzis.md)
 
@@ -98,6 +101,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Skrzynka — błysk nowej notatki i ikona linku (1.2, 2.4, 2026-11-12)
 - Dziś — „Należności” (R3.1, R3.4, decyzja PR-2, 2026-11-23)
 - Dziś i Terminy na telefonie 390 px — wiersze terminów i dymek przypomnień (2026-12-07)
+- Dziś — „Wszystkie na jutro” przy zaległych (Fala 3: DZ4, 2026-12-23)
 
 ### Terminy, przypomnienia i powiadomienia — [`docs/opis/terminy.md`](docs/opis/terminy.md)
 

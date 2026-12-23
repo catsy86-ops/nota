@@ -124,7 +124,7 @@ test("skrzynka 3.1: filtr chipów — Enter wybiera pierwszy, „Nowa etykieta�
   await expect(dialog).toContainText("Gotowe — skrzynka opróżniona.");
 });
 
-test("skrzynka 3.4: „Przypomnij…” → „Jutro 9:00” ustawia termin, notatka zostaje w Skrzynce", async ({ page }) => {
+test("skrzynka 3.4: „Przypomnij…” → „Jutro 9:00” ustawia termin, notatka wychodzi ze Skrzynki do Terminów (DZ1)", async ({ page }) => {
   const stamp = Date.now();
   await capture(page, `Oddzwonić ${stamp}`);
   await page.getByRole("button", { name: /Porządkuj skrzynkę \(1\)/ }).click();
@@ -133,9 +133,9 @@ test("skrzynka 3.4: „Przypomnij…” → „Jutro 9:00” ustawia termin, not
   await dialog.getByRole("group", { name: "Termin przypomnienia" }).getByRole("button", { name: "Jutro 9:00" }).click();
   await expect(dialog).toContainText("Gotowe — skrzynka opróżniona.");
   await page.keyboard.press("Escape");
-  const card = page.locator("[data-note-id]").filter({ hasText: `Oddzwonić ${stamp}` });
-  await expect(card).toHaveCount(1);
-  await expect(card).toContainText(/jutro|9:00/i);
+  await expect(page.locator("[data-note-id]").filter({ hasText: `Oddzwonić ${stamp}` })).toHaveCount(0);
+  await page.goto("/przypomnienia");
+  await expect(page.getByText(`Oddzwonić ${stamp}`).first()).toBeVisible();
 });
 
 test("skrzynka 4.2–4.4: pasek z licznikiem, wiek na kaflu, pieczątka „Posortowane” po opróżnieniu", async ({ page }) => {
@@ -156,4 +156,31 @@ test("skrzynka 4.2–4.4: pasek z licznikiem, wiek na kaflu, pieczątka „Posor
   await expect(dialog).toHaveCount(0);
   await expect(page.getByTestId("sorted-stamp")).toBeVisible();
   await expect(bar).toHaveCount(0);
+});
+
+test("skrzynka DZ3: porządkowanie z klawiatury — A, K, J, D, R i Ctrl+Z; w polu szukania litery piszą", async ({ page }) => {
+  const stamp = Date.now();
+  await capture(page, `Pierwsza ${stamp}`);
+  await capture(page, `Druga ${stamp}`);
+  await page.getByRole("button", { name: /Porządkuj skrzynkę \(2\)/ }).click();
+  const dialog = page.getByRole("dialog", { name: "Porządkowanie skrzynki" });
+
+  const filter = dialog.getByLabel("Szukaj folderu lub etykiety");
+  await filter.click();
+  await page.keyboard.type("ak");
+  await expect(filter).toHaveValue("ak");
+  await expect(dialog).toContainText("1 z 2");
+  await filter.fill("");
+  await dialog.getByRole("button", { name: "Zostaw w skrzynce" }).focus();
+
+  for (const key of ["a", "k", "j", "d"]) {
+    await page.keyboard.press(key);
+    await expect(dialog).toContainText("2 z 2");
+    // „Zostaw” niczego nie zmienia, więc nie ma czego cofać.
+    if (key === "d") break;
+    await page.keyboard.press("Control+z");
+    await expect(dialog).toContainText("1 z 2");
+  }
+  await page.keyboard.press("r");
+  await expect(dialog.getByRole("group", { name: "Termin przypomnienia" })).toBeVisible();
 });
