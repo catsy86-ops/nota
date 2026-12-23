@@ -146,9 +146,31 @@ export function createLifecycle(s: VaultSession, store: YjsStore, deps: Lifecycl
     }
   }
 
-  /** Czy skarbiec ma zapisany choć jeden passkey (V-4). */
-  function hasPasskeys(): boolean {
-    return (s.meta()?.passkeys?.entries.length ?? 0) > 0;
+  /** Ile odblokowań biometrią (passkeyów) jest zapisanych w skarbcu (V-4). */
+  function passkeyCount(): number {
+    return s.meta()?.passkeys?.entries.length ?? 0;
+  }
+  const hasPasskeys = () => passkeyCount() > 0;
+
+  /**
+   * SK1: usuwa wszystkie odblokowania biometrią ze skarbca — wpisy nie mają nazw, więc nie wiadomo, który jest z którego
+   * telefonu. Klucz danych się nie zmienia: kto ma starszą kopię dokumentu i passkey, otworzy ją dalej (pełne odcięcie
+   * daje zmiana hasła). Wymaga odblokowanej sesji i nagłówka zgodnego z pinem — zapis pinu przyjąłby inaczej
+   * niepotwierdzoną hasłem zmianę z dokumentu (np. podmieniony kod awaryjny).
+   */
+  function removePasskeys(): void {
+    const m = s.meta();
+    if (!m?.passkeys) return;
+    if (!s.key || !s.sessionStill(s.key, s.sessionFingerprint) || s.rekeying) throw new Error("Odblokuj skarbiec, żeby usunąć biometrię");
+    const verdict = comparePin(readVaultPin(), m);
+    if (verdict === "changed" || verdict === "epoch-only") {
+      throw new VaultError("bad-format", "Skarbiec zmienił się na innym urządzeniu. Zablokuj go, odblokuj hasłem i spróbuj ponownie.");
+    }
+    const next: VaultMeta = { ...kdfMeta(m) };
+    delete next.passkeys;
+    store.setVaultMeta(next);
+    writeVaultPin(next, { iterVerified: false });
+    s.emit();
   }
 
   /**
@@ -287,7 +309,7 @@ export function createLifecycle(s: VaultSession, store: YjsStore, deps: Lifecycl
   }
 
   return {
-    checkThrottle, recordFailure, recordSuccess, retryInMs, setup, unlock, hasPasskeys, addPasskey, unlockWithPasskey,
+    checkThrottle, recordFailure, recordSuccess, retryInMs, setup, unlock, hasPasskeys, passkeyCount, addPasskey, removePasskeys, unlockWithPasskey,
     unlockWithRecoveryCode, verifyRecoveryCode, lock, dropSession,
   };
 }

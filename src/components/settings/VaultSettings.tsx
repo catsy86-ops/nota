@@ -7,10 +7,11 @@ import { toast } from "sonner";
 import { privateNotes } from "@/lib/privateNotes";
 import { passkeyApiAvailable, platformAuthenticatorAvailable, PasskeyError } from "@/lib/passkey";
 import { VaultError } from "@/lib/vault";
-import { KeyRound, Lock, ShieldCheck } from "lucide-react";
+import { Fingerprint, KeyRound, Lock, ShieldCheck } from "lucide-react";
 import { useVault } from "@/hooks/usePrivateNotes";
 import { AUTOLOCK_CHOICES, HIDDEN_LOCK_CHOICES, lockEverywhere, setAutoLockMinutes, setHiddenLockMinutes, useAutoLockMinutes, useHiddenLockMinutes } from "@/lib/vaultAutoLock";
 import { vaultUi } from "@/lib/vaultUi";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { setRecoveryNudgeOff, useRecoveryCheck } from "@/lib/vaultRecoveryCheck";
 import { Section } from "./SettingsShared";
@@ -123,6 +124,7 @@ function VaultState() {
   const check = useRecoveryCheck();
   const hasRecovery = privateNotes.hasRecovery();
   const { locked, undecryptable } = privateNotes.stats();
+  const passkeys = privateNotes.passkeyCount();
   const unlocked = vault.phase === "unlocked";
   // Przegląd K6.2, L-5: odśmiecanie plików skarbca czeka, dopóki któraś notatka jest nieczytelna.
   const waiting = unlocked ? privateNotes.vaultFilesWaiting() : null;
@@ -132,6 +134,12 @@ function VaultState() {
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">
         <dt className="text-muted-foreground">Kod awaryjny</dt>
         <dd>{hasRecovery ? `jest · sprawdzony: ${checked}` : "brak — wygenerujesz go przy zmianie hasła"}</dd>
+        {passkeys > 0 && (
+          <>
+            <dt className="text-muted-foreground">Biometria</dt>
+            <dd>{passkeys} {pluralPl(passkeys, ["klucz dostępu", "klucze dostępu", "kluczy dostępu"])}{!unlocked && <span className="text-muted-foreground"> · usuniesz po odblokowaniu</span>}</dd>
+          </>
+        )}
         <dt className="text-muted-foreground">Notatki prywatne</dt>
         <dd>{locked}{locked > 0 && <span className="text-muted-foreground"> · w wyszukiwarce: <code className="font-mono text-xs">ma:prywatne</code></span>}</dd>
         {unlocked && undecryptable > 0 && (
@@ -149,6 +157,7 @@ function VaultState() {
           </>
         )}
       </dl>
+      {unlocked && passkeys > 0 && <PasskeyRemove />}
       {unlocked && undecryptable > 0 && <ForeignVaultRecover />}
       {hasRecovery && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -222,6 +231,38 @@ function ForeignVaultRecover() {
         <Button type="submit" size="sm" variant="outline" disabled={busy || !secret} className="coarse:h-11">Odzyskaj notatki</Button>
       </div>
     </form>
+  );
+}
+
+/** SK1: usunięcie odblokowania biometrią na wszystkich urządzeniach; hasło i kod awaryjny zostają. */
+function PasskeyRemove() {
+  const remove = () => {
+    try {
+      privateNotes.removePasskeys();
+      toast.success("Usunięto odblokowanie biometrią");
+    } catch (err) {
+      toast.error("Nie usunięto biometrii", { description: err instanceof Error ? err.message : undefined });
+    }
+  };
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button type="button" size="sm" variant="outline"><Fingerprint className="size-3.5 mr-1.5" />Usuń biometrię</Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Usunąć odblokowanie biometrią?</AlertDialogTitle>
+          <AlertDialogDescription>
+            Na każdym urządzeniu skarbiec otworzy tylko hasło albo kod awaryjny. Biometrię możesz dodać ponownie.
+            <span className="mt-2 block">Klucz dostępu zapisany w telefonie lub przeglądarce usuń w ich ustawieniach haseł. Po kradzieży telefonu zmień też hasło skarbca.</span>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Anuluj</AlertDialogCancel>
+          <AlertDialogAction onClick={remove}>Usuń biometrię</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
 

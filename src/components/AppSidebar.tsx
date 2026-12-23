@@ -63,10 +63,10 @@ function readCollapsedGroups(): Partial<Record<string, boolean>> {
 
 // „Notatki” przyjmują upuszczoną notatkę (wyjęcie z folderu); pozostałe pozycje nie.
 function NavRow({ item, active, onClick }: { item: SidebarItem; active: boolean; onClick: () => void }) {
-  const droppableId = item.view === "notes" ? "notes-drop-root" : undefined;
+  const droppableId = item.view === "notes" && !item.query ? "notes-drop-root" : undefined;
   // Działy z własnym odcieniem (plan 3.7): pigułka aktywnego wiersza w tym kolorze.
   const section = sectionIconClass(item.view);
-  const { setNodeRef, isOver } = useDroppable({ id: droppableId || `nav-${item.view}`, disabled: !droppableId });
+  const { setNodeRef, isOver } = useDroppable({ id: droppableId || `nav-${item.query ?? item.view}`, disabled: !droppableId });
   return (
     <div data-folder-drop-root={droppableId ? "" : undefined}>
       <SidebarRow
@@ -260,6 +260,10 @@ function AppSidebarImpl({
   const activeViewId = viewSource ? savedViews.find((v) => sameSource(v.source, viewSource) && sameQuery(v.query, search) && v.layout === prefsNow.layout && v.sortKey === prefsNow.sortKey && v.groupBy === prefsNow.groupBy)?.id ?? null : null;
   // Jedna pigułka aktywna naraz: gdy zapytanie jest zapisanym filtrem, „Notatki” gasną.
   const activeFilterId = view === "notes" ? filters.find((f) => sameQuery(search, f.query))?.id ?? null : null;
+  // SK4: „Prywatne” to Notatki z zapytaniem, więc przy nim „Notatki” gasną tak samo jak przy zapisanym filtrze.
+  const activeQueryItem = view === "notes" && !activeFilterId ? sidebarItems.find((i) => i.query && sameQuery(search, i.query)) : undefined;
+  const isItemActive = (item: SidebarItem) =>
+    item.query ? item === activeQueryItem : view === item.view && !(item.view === "notes" && (activeFilterId || activeQueryItem));
   // Jak w grupach: otwarty wpis zawsze widać, zwinięcie go nie chowa.
   const labelsCollapsed = !!collapsedGroups.etykiety && view !== "label";
   const foldersCollapsed = !!collapsedGroups.foldery && view !== "folder";
@@ -309,15 +313,16 @@ function AppSidebarImpl({
               <div className="space-y-2">
                 {groupSidebarItems(sidebarItems).map((g) => {
                   // Grupa z otwartym działem zawsze widoczna — zwinięcie nie chowa miejsca, w którym jesteś.
-                  const collapsed = !!collapsedGroups[g.key] && !g.items.some((item) => item.view === view);
+                  const collapsed = !!collapsedGroups[g.key] && !g.items.some(isItemActive);
                   const rows = (
                     <div className="space-y-0.5" hidden={collapsed}>
                       {g.items.map((item) => (
                         <NavRow
-                          key={item.view}
+                          key={item.query ?? item.view}
                           item={item}
-                          active={view === item.view && view !== "label" && !(item.view === "notes" && activeFilterId)}
-                          onClick={() => onGoView(item.view)}
+                          active={isItemActive(item)}
+                          // „Notatki” przy filtrze z paska zdejmują go — widok jest ten sam, więc samo przejście nic by nie zmieniło.
+                          onClick={() => (item.query ? onGoFilter(item.query) : item.view === "notes" && (activeFilterId || activeQueryItem) ? onGoFilter("") : onGoView(item.view))}
                         />
                       ))}
                     </div>

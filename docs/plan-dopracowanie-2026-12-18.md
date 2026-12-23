@@ -151,10 +151,10 @@ Agent: `testing-engineer` pisze test regresji do każdej pozycji. `security-revi
 - ✅ (23.12) DL3 „Przypomnij ponownie za 7 dni”. S.
 
 ### Skarbiec (wzorce: Bitwarden, Standard Notes)
-- SK1 Usuwanie passkeyów w interfejsie; PRF do sesji D4. S–M.
+- ✅ (23.12) SK1 Usuwanie passkeyów w interfejsie (wszystkie naraz); PRF sprawdzony na wirtualnym kluczu Chromium, prawdziwy telefon w sesji D4. S–M.
 - SK2 Kreator naprawy uszkodzonego skarbca (pin → poprzedni nagłówek → kopia). M.
-- SK3 Szyfrowanie plików w workerze (do 20 MB, dziś na wątku głównym). M.
-- SK4 „Prywatne” w pasku bocznym. S.
+- ⏸ SK3 Szyfrowanie plików w workerze — odłożone po pomiarze (23.12, Chromium): plik 20 MB blokuje ekran na 39 ms, a przy procesorze spowolnionym 4× i 6× na 169 i 308 ms, raz na plik. Wrócić, jeśli telefon w sesji D pokaże dłuższe przycięcie. M.
+- ✅ (23.12) SK4 „Prywatne” w pasku bocznym. S.
 
 ### Dane i synchronizacja (local-first, praktyki Yjs)
 - DA1 Rozmiar dokumentu Yjs (`encodeStateAsUpdateV2`) w „Co zajmuje miejsce” i w diagnozie, z ostrzeżeniem przy połowie limitu. S.

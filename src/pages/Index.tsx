@@ -387,9 +387,10 @@ const Index = () => {
   const emptyState = <EmptyState key="empty" view={view} search={deferredSearch} elsewhere={elsewhere} onGo={setView} onNew={view === "inbox" ? undefined : () => expandAddNote(view === "reminders" ? "reminder" : undefined)} onClearSearch={() => setSearch("")} />;
   const canvasOn = useFeatureFlags().canvasBoard;
   const canvasNotes = useMemo(() => [...notes, ...archivedNotes], [notes, archivedNotes]);
-  const navItemsFresh = sidebarItems({ inbox: inboxCount, overdue: overdueCount, trash: trashedNotes.length }, { canvas: canvasOn }).filter((i) => isViewShown(hiddenViews, i.view));
+  const hasPrivate = useMemo(() => notes.some((n) => n.locked), [notes]);
+  const navItemsFresh = sidebarItems({ inbox: inboxCount, overdue: overdueCount, trash: trashedNotes.length }, { canvas: canvasOn, hasPrivate }).filter((i) => isViewShown(hiddenViews, i.view));
   // Nowa tablica przy każdym renderze unieważniałaby `memo` paska — odświeżamy ją tylko, gdy zmienią się działy lub liczniki.
-  const navItems = useStableByKey(navItemsFresh, navItemsFresh.map((i) => `${i.view}:${i.count ?? ""}`).join("|"));
+  const navItems = useStableByKey(navItemsFresh, navItemsFresh.map((i) => `${i.query ?? i.view}:${i.count ?? ""}`).join("|"));
 
   // Nagłówek i pasek boczny są w `memo`: handlery mają stałą tożsamość (`useStableFn`), więc zmiana notatki ich nie renderuje (A2.5).
   const closeSidebar = useStableFn(() => setSidebarOpen(false));

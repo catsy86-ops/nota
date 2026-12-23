@@ -184,10 +184,11 @@ Budżet paczki startowej: po tej zmianie 411 696 B (próg 410 624 B). Przekrocze
 ## Pasek boczny — grupy i nazwa „Terminy” (PW-1, PW-4, 2026-10-26)
 
 - **Co robi:** działy na pasku są w grupach: „Codziennie” (Notatki, Skrzynka, Dziś, Terminy, Kalendarz), „Praca” (Grafik, Praca, Plany), „Osobiste” (Długi, Ćwiczenia), a na dole Archiwum i Kosz bez nagłówka. Nagłówek grupy zwija i rozwija listę (`aria-expanded`); stan zapamiętany w `localStorage` pod `kaczy.sidebarGroups.v1`.
+- **„Prywatne” (SK4, 2026-12-23):** w „Osobistych”, przed Archiwum, tylko gdy jest notatka prywatna (`hasPrivate`). To nie osobny dział, lecz Notatki z zapytaniem: `SidebarItem.query` (`PRIVATE_QUERY = "ma:prywatne"`), otwierane przez `onGoFilter`. Przy tym zapytaniu podświetlone jest „Prywatne”, a nie „Notatki”; kliknięcie „Notatki” zdejmuje wtedy filtr (tak samo przy filtrze zapisanym), bo widok jest ten sam i zwykłe przejście nic by nie zmieniło. Paleta i „Więcej” na telefonie tej pozycji nie mają.
 - **Domyślnie zwinięte „Osobiste”** (plan wyglądu, Faza 7, 2026-11-02): bez zapisanego stanu (i przy błędzie dostępu do pamięci) `readCollapsedGroups` zwraca `DEFAULT_COLLAPSED_GROUPS = { osobiste: true }` — pasek mieści się na 900 px bez przewijania. Kto już zwijał grupy, ma swój zapis i nic się nie zmienia. Grupa z otwartym działem (np. jesteś w `/dlugi`) jest zawsze rozwinięta; kliknięcie nagłówka zapisuje stan przeciwny do widocznego (`setGroupCollapsed`), więc nie trzeba klikać dwa razy.
 - **Nazwa:** dział przypomnień nazywa się wszędzie „Terminy” (PW-1): pasek, paleta, skrót `g` + `p`, nagłówek widoku. Adres `/przypomnienia` bez zmian. Nagłówek „Przypomnienia” w ustawieniach powiadomień i „Przypomnienia notatek” w Push zostają, bo dotyczą powiadomień, nie działu.
 - **Gdzie:** `src/components/sidebar/sidebarItems.ts` (pole `group`, `groupSidebarItems`), `src/components/AppSidebar.tsx` (render grup, `readCollapsedGroups`), `src/lib/goChord.ts`, `src/components/AppHeader.tsx`, `src/components/CommandPalette.tsx`.
-- **Testy:** `src/components/sidebar/sidebarItems.test.ts`; e2e `desktop-columns.spec.ts` (zwijanie i zapamiętanie), `reminders-*.spec.ts`, `routes.spec.ts`.
+- **Testy:** `src/components/sidebar/sidebarItems.test.ts`; e2e `private-notes.spec.ts` („SK4”), `desktop-columns.spec.ts` (zwijanie i zapamiętanie), `reminders-*.spec.ts`, `routes.spec.ts`.
 
 ## Ukrywanie działów (PW-3, 2026-10-26)
 

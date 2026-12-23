@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupSidebarItems, sidebarItems } from "./sidebarItems";
+import { groupSidebarItems, PRIVATE_QUERY, sidebarItems } from "./sidebarItems";
 import { VIEW_GROUP } from "@/lib/viewMeta";
 
 const counts = { inbox: 0, overdue: 0, trash: 0 };
@@ -15,6 +15,13 @@ describe("grupy paska bocznego (PW-4)", () => {
     expect(groups[0].items.map((i) => i.label)).toEqual(["Notatki", "Skrzynka", "Dziś", "Terminy", "Kalendarz"]);
     expect(groups[1].items.map((i) => i.label)).toEqual(["Grafik", "Praca"]); // Plany są zakładką Pracy (2026-11-05).
     expect(groups[2].items.map((i) => i.label)).toEqual(["Długi", "Ćwiczenia", "Archiwum", "Kosz"]);
+  });
+
+  it("SK4: „Prywatne” tylko przy notatce prywatnej, w Osobistych przed Archiwum", () => {
+    expect(sidebarItems(counts).some((i) => i.query)).toBe(false);
+    const osobiste = groupSidebarItems(sidebarItems(counts, { hasPrivate: true }))[2].items;
+    expect(osobiste.map((i) => i.label)).toEqual(["Długi", "Ćwiczenia", "Prywatne", "Archiwum", "Kosz"]);
+    expect(osobiste[2]).toMatchObject({ view: "notes", query: PRIVATE_QUERY });
   });
 
   it("każdy dział jest dokładnie w jednej grupie", () => {

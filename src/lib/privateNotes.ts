@@ -78,7 +78,7 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
   const { offeredFps, foreignOffer, recoverForeign } = createForeign(s, store, { now, minIterations, readChain, localChain, retrying, forgetSeen, reloadRetiredAndRetry });
 
   const {
-    checkThrottle, recordFailure, recordSuccess, retryInMs, setup, unlock, hasPasskeys, addPasskey, unlockWithPasskey,
+    checkThrottle, recordFailure, recordSuccess, retryInMs, setup, unlock, hasPasskeys, passkeyCount, addPasskey, removePasskeys, unlockWithPasskey,
     unlockWithRecoveryCode, verifyRecoveryCode, lock, dropSession,
   } = createLifecycle(s, store, {
     iterations, minIterations, now, loadRetired, decryptAll, migrateToV2, maintainRetired, flush, clearRetiredSession, foreignOffer, offeredFps,
@@ -128,7 +128,7 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     addVaultFiles, removeVaultFile, restoreVaultFile, readVaultFile, vaultOrphans, vaultFilesWaiting,
     vaultGcView, backupRetired,
     recoveredInfo, confirmRecovered, foreignOffer, recoverForeign,
-    setup, unlock, unlockWithRecoveryCode, unlockWithPasskey, addPasskey, hasPasskeys, lock, flush,
+    setup, unlock, unlockWithRecoveryCode, unlockWithPasskey, addPasskey, removePasskeys, hasPasskeys, passkeyCount, lock, flush,
     lockNote, removeLock, duplicate, reencryptCopy, sealCopy, copySession, adoptCopy, createNote, changePassword, resetPasswordWithRecovery,
     retryInMs,
   };

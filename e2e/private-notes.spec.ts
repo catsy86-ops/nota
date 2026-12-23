@@ -289,6 +289,56 @@ test("kłódka skarbca w nagłówku: odblokowany → stuknięcie blokuje; zablok
   await expect(page.getByRole("button", { name: /^Skarbiec odblokowany/ })).toBeVisible();
 });
 
+test("SK4: „Prywatne” w pasku bocznym pokazuje tylko notatki prywatne", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "chromium", "układ komputera — pasek boczny stale widoczny");
+  await addNote(page, TITLE, `Treść z ${SECRET} do ukrycia`);
+  await addNote(page, "Zwykła notatka", "jawna treść");
+  const sidebar = page.locator("aside");
+  await sidebar.getByRole("button", { name: "Osobiste" }).click();
+  await expect(sidebar.getByRole("button", { name: "Archiwum" })).toBeVisible();
+  await expect(sidebar.getByRole("button", { name: "Prywatne" })).toHaveCount(0);
+  await setUpVaultAndLock(page);
+  await sidebar.getByRole("button", { name: "Prywatne" }).click();
+  await expect(card(page, TITLE)).toBeVisible();
+  await expect(card(page, "Zwykła notatka")).toHaveCount(0);
+  await expect(page.getByRole("searchbox").first()).toHaveValue("ma:prywatne");
+  await sidebar.getByRole("button", { name: "Notatki", exact: true }).click();
+  await expect(card(page, "Zwykła notatka")).toBeVisible();
+});
+
+test("SK1: biometria na wirtualnym kluczu z PRF — dodanie, odblokowanie, usunięcie", async ({ page, context, browserName }, testInfo) => {
+  test.skip(browserName !== "chromium" || testInfo.project.name !== "chromium", "wirtualny klucz (CDP) ma tylko Chromium");
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("WebAuthn.enable");
+  await cdp.send("WebAuthn.addVirtualAuthenticator", {
+    options: { protocol: "ctap2", ctap2Version: "ctap2_1", transport: "internal", hasResidentKey: true, hasUserVerification: true, hasPrf: true, isUserVerified: true, automaticPresenceSimulation: true },
+  });
+  await addNote(page, TITLE, `Treść z ${SECRET} do ukrycia`);
+  await setUpVaultAndLock(page);
+  await page.getByRole("button", { name: "Ustawienia" }).first().click();
+  await page.getByRole("tab", { name: "Ogólne" }).click();
+  const state = page.getByTestId("vault-state");
+  await expect(state).not.toContainText("Biometria");
+  await page.getByLabel("Hasło skarbca do dodania odblokowania").fill(PASSWORD);
+  await page.getByRole("button", { name: "Dodaj biometrię" }).click();
+  await expect(state).toContainText("1 klucz dostępu");
+
+  // Zablokowany skarbiec otwiera sam odcisk, bez hasła.
+  await page.getByRole("button", { name: "Zablokuj teraz" }).click();
+  await expect(state).toContainText("usuniesz po odblokowaniu");
+  await expect(page.getByRole("button", { name: "Usuń biometrię" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Odblokuj", exact: true }).click();
+  await page.getByRole("dialog", { name: "Odblokuj" }).getByRole("button", { name: /biometrią/ }).click();
+  await expect(page.getByTestId("vault-status")).toContainText("odblokowany");
+
+  await page.getByRole("button", { name: "Usuń biometrię" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Usuń biometrię" }).click();
+  await expect(state).not.toContainText("klucz dostępu");
+  await page.getByRole("button", { name: "Zablokuj teraz" }).click();
+  await page.getByRole("button", { name: "Odblokuj", exact: true }).click();
+  await expect(page.getByRole("button", { name: /biometrią/ })).toHaveCount(0);
+});
+
 test("Skarbiec 2.3–2.5: karta stanu, sprawdzenie kodu awaryjnego i filtr ma:prywatne", async ({ page }) => {
   await addNote(page, TITLE, `Treść z ${SECRET} do ukrycia`);
   await addNote(page, "Zwykła notatka", "jawna treść");

@@ -1,5 +1,5 @@
 import type { ElementType } from "react";
-import { StickyNote, Archive, Bell, Trash, Calendar, CalendarRange, BriefcaseBusiness, HardHat, HandCoins, Inbox, Dumbbell, Shapes } from "lucide-react";
+import { StickyNote, Archive, Bell, Trash, Calendar, CalendarRange, BriefcaseBusiness, HardHat, HandCoins, Inbox, Dumbbell, Lock, Shapes } from "lucide-react";
 import type { View } from "@/hooks/useFilteredNotes";
 import { viewLabel, type ViewGroup } from "@/lib/viewMeta";
 
@@ -15,7 +15,12 @@ export interface SidebarItem {
   count?: number;
   /** Licznik oznacza coś pilnego (np. zaległe przypomnienia). */
   alert?: boolean;
+  /** SK4: pozycja to widok z gotowym zapytaniem wyszukiwarki, nie osobny dział. */
+  query?: string;
 }
+
+/** SK4: zapytanie pozycji „Prywatne” — ten sam operator działa po wpisaniu w wyszukiwarkę. */
+export const PRIVATE_QUERY = "ma:prywatne";
 
 export const SIDEBAR_GROUP_LABELS: Record<SidebarGroupKey, string> = {
   codziennie: "Codziennie",
@@ -25,7 +30,7 @@ export const SIDEBAR_GROUP_LABELS: Record<SidebarGroupKey, string> = {
 };
 
 /** Działy w pasku bocznym; liczniki tylko przy tym, co wymaga uwagi (Skrzynka, zaległe przypomnienia, Kosz). */
-export function sidebarItems(counts: { inbox: number; overdue: number; trash: number }, extra: { canvas?: boolean } = {}): SidebarItem[] {
+export function sidebarItems(counts: { inbox: number; overdue: number; trash: number }, extra: { canvas?: boolean; hasPrivate?: boolean } = {}): SidebarItem[] {
   return [
     { icon: StickyNote, label: viewLabel("notes"), view: "notes", group: "codziennie" },
     { icon: Inbox, label: viewLabel("inbox"), view: "inbox", group: "codziennie", count: counts.inbox },
@@ -38,6 +43,8 @@ export function sidebarItems(counts: { inbox: number; overdue: number; trash: nu
     { icon: HardHat, label: viewLabel("study"), view: "study", group: "praca" },
     { icon: HandCoins, label: viewLabel("debts"), view: "debts", group: "osobiste" },
     { icon: Dumbbell, label: viewLabel("cwiczenia"), view: "cwiczenia", group: "osobiste" },
+    // SK4: tylko gdy jest notatka prywatna; kafle są zablokowane, dopóki skarbiec jest zamknięty.
+    ...(extra.hasPrivate ? [{ icon: Lock, label: "Prywatne", view: "notes" as View, group: "osobiste" as const, query: PRIVATE_QUERY }] : []),
     // NP-4 (plan 3.7): Archiwum i Kosz na końcu grupy „Osobiste”.
     { icon: Archive, label: viewLabel("archive"), view: "archive", group: "osobiste" },
     { icon: Trash, label: viewLabel("trash"), view: "trash", group: "osobiste", count: counts.trash },
