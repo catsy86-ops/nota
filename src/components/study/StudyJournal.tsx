@@ -1,6 +1,6 @@
 import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { weekSeparators } from "@/lib/study/journalWeeks";
-import { Archive, Car, FileArchive, Clock, ChevronRight, FileText, Flag, Images, LayoutGrid, MapPin, PackageCheck, Plus, Search, SlidersHorizontal, Sunrise, Truck, Wrench, X } from "lucide-react";
+import { Archive, Car, FileArchive, Clock, ChevronRight, FileText, Flag, Images, LayoutGrid, MapPin, PackageCheck, Receipt, Plus, Search, SlidersHorizontal, Sunrise, Truck, Wrench, X } from "lucide-react";
 import { studyReminders } from "@/lib/study/reminders";
 import { Button } from "@/components/ui/button";
 import { StatusPanel } from "@/components/StatusPanel";
@@ -32,6 +32,7 @@ import { useJournalDialogs } from "./useJournalDialogs";
 import { JobsDialog } from "./JobsDialog";
 import { WholesaleOrderDialog } from "./WholesaleOrderDialog";
 
+const InvoicesDialog = lazy(() => import("./InvoicesDialog").then((m) => ({ default: m.InvoicesDialog })));
 const AccountantExportDialog = lazy(() => import("./AccountantExportDialog").then((m) => ({ default: m.AccountantExportDialog })));
 const VanDialog = lazy(() => import("./VanDialog").then((m) => ({ default: m.VanDialog })));
 const MileageDialog = lazy(() => import("./MileageDialog").then((m) => ({ default: m.MileageDialog })));
@@ -44,6 +45,7 @@ import { wholesaleGroups } from "@/lib/study/order";
 import { useJobs } from "@/lib/study/jobsStore";
 import { money } from "@/lib/study/billing";
 import { unpaidTotal } from "@/lib/study/jobs";
+import { useInvoices, useReceivedBySite } from "@/lib/ksef/invoicesStore";
 import { DayHoursDialog } from "./DayHoursDialog";
 import { EntryCheckCard } from "./EntryCheck";
 import { useShifts } from "@/lib/shifts";
@@ -156,7 +158,9 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
   // Budowy z wpisami i zapisane karty bez wpisów (nowa budowa), żeby nowa była od razu na liście.
   const used = useMemo(() => dir.filter((x) => x.count > 0 || x.stored), [dir]);
   const jobs = useJobs();
-  const unpaid = useMemo(() => unpaidTotal(jobs.values()), [jobs]);
+  const received = useReceivedBySite();
+  const invoiceCount = useInvoices().length;
+  const unpaid = useMemo(() => unpaidTotal(jobs, received), [jobs, received]);
   // H1.4: wspólna lista do hurtowni ze wszystkich budów w toku.
   const wholesale = useMemo(() => wholesaleGroups(journal, dir), [journal, dir]);
   // H1.3: materiał w aucie — poniżej minimum idzie do listy hurtowni jako „Do auta”.
@@ -175,6 +179,7 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
     { testId: "van-open", group: "Materiał", label: "Auto", icon: <Truck />, badge: vanBuy.length > 0 ? <span className="text-warning-ink">dokupić {vanBuy.length}</span> : undefined, onSelect: () => show("van") },
     ...(wholesaleCount > 0 ? [{ testId: "wholesale-open", group: "Materiał" as const, label: `Do hurtowni (${wholesaleCount})`, icon: <PackageCheck />, onSelect: () => show("wholesale") }] : []),
     { testId: "jobs-open", group: "Pieniądze", label: jobs.size > 0 ? `Zlecenia (${jobs.size})` : "Zlecenia", icon: <Wrench />, badge: unpaid > 0 ? <span className="font-mono tabular-nums text-primary-ink">{money(unpaid)}</span> : undefined, onSelect: () => show("jobs") },
+    ...(invoiceCount > 0 ? [{ testId: "invoices-open", group: "Pieniądze" as const, label: `Faktury (${invoiceCount})`, icon: <Receipt />, onSelect: () => show("invoices") }] : []),
     { testId: "accountant-open", group: "Pieniądze", label: "Dla księgowej", icon: <FileArchive />, onSelect: () => show("accountant") },
   ];
   const archivedCount = used.filter((x) => x.archived !== undefined).length;
@@ -536,6 +541,11 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
       <JournalPhotoButton siteName={photoSite} onNoSite={() => openJournalSheet()} />
       <NewSiteDialog key={dlg.newSiteJob ? "job" : "site"} open={is.newSite} onOpenChange={toggler("newSite")} dir={dir} initialJob={dlg.newSiteJob} onCreated={(id) => setCard(id)} onPackage={dlg.setSitePackage} />
       <SitePackageImportDialog pkg={dlg.sitePackage} onClose={() => dlg.setSitePackage(null)} onDone={(id) => { dlg.setSitePackage(null); setCard(id); }} />
+      {is.invoices && (
+        <Suspense fallback={null}>
+          <InvoicesDialog open onOpenChange={toggler("invoices")} dir={dir} />
+        </Suspense>
+      )}
       {is.accountant && (
         <Suspense fallback={null}>
           <AccountantExportDialog open onOpenChange={toggler("accountant")} dir={dir} />

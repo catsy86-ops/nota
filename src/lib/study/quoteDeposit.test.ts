@@ -6,6 +6,8 @@ import { quoteSummary, unpaidTotal, type Job } from "./jobs";
 import { cleanQuoteDoc, CONTENT_FIELDS } from "./quoteDoc";
 import { yjsStore } from "@/lib/yjsStore";
 
+const unpaidOf = (jobs: Job[]) => unpaidTotal(new Map(jobs.map((j, i) => [String(i), j])));
+
 beforeEach(async () => {
   await yjsStore.resetForTests();
   setJobMeta("s1", { status: "done" });
@@ -29,7 +31,7 @@ describe("zaliczka w dokumencie wyceny (5.3)", () => {
     expect(quoteSummary({ ...base, doc: { depositPaid: 5000 } })).toMatchObject({ paid: 1000, due: 0 });
     // Zaliczka tylko zażądana (jeszcze niewpłacona) niczego nie odejmuje.
     expect(quoteSummary({ ...base, doc: { deposit: 400 } })).toMatchObject({ paid: 0, due: 1000 });
-    expect(unpaidTotal([{ ...base, doc: { depositPaid: 300 } }, { ...base, status: "paid", doc: { depositPaid: 300 } }])).toBe(700);
+    expect(unpaidOf([{ ...base, doc: { depositPaid: 300 } }, { ...base, status: "paid", doc: { depositPaid: 300 } }])).toBe(700);
   });
 
   it("z rabatem i VAT: zaliczka odejmowana od kwoty brutto do zapłaty", () => {

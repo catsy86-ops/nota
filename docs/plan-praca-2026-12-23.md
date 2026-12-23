@@ -22,15 +22,15 @@ Aplikacja robi XML do ręcznego wgrania, ale nie wie, co się z nim dalej stało
 
 | Nr | Zmiana | Rozmiar |
 |---|---|---|
-| A4 | Przy fakturze stan „do wgrania / wgrana” i pole na numer KSeF, w osobnej mapie (rekord faktury jest niezmienny). Numer trafia na PDF zamiast „OFFLINE” i sam wypełnia korektę. | M, dane |
-| A5 | Na Dziś „Do wgrania do KSeF: N”. Tylko faktury z NIP nabywcy; zakres potwierdza księgowa. | S, po A4 |
+| A4 ✅ | Przy fakturze stan „do wgrania / wgrana” i pole na numer KSeF, w osobnej mapie (rekord faktury jest niezmienny). Numer trafia na PDF zamiast „OFFLINE” i sam wypełnia korektę. | M, dane |
+| A5 ✅ | Na Dziś „Do wgrania do KSeF: N”. Tylko faktury z NIP nabywcy; zakres potwierdza księgowa. | S, po A4 |
 | — | Wysyłka z aplikacji (Etap 2) dalej czeka na token testowy i decyzje D-K3, D-K4. | L |
 
 ## 3. Usterki: najsłabsza ścieżka działu
 
 Panel „Usterki” w karcie pokazuje opis, osobę i termin, ale usterki nie da się w nim zamknąć (trzeba znaleźć wpis w Dzienniku), zdjęcia są tylko liczbą, a naprawione znikają bez śladu. Kolejność:
 
-1. **B1** „Naprawione” w panelu, miniatury przed i po, zwinięte „Naprawione (N)”. S
+1. ✅ **B1** „Naprawione” w panelu, miniatury przed i po, zwinięte „Naprawione (N)”. S
 2. **PR1** Kafel „Usterka” na Budowie: aparat i gotowe. S–M
 3. **PR2** Stany „w naprawie” i „do sprawdzenia”. S–M
 4. **PR3** Lista usterek jako PDF ze zdjęciami przed i po. M
@@ -43,9 +43,9 @@ Procore i Fieldwire też prowadzą usterkę przez stany, z osobnym „do sprawdz
 | Nr | Zmiana | Rozmiar |
 |---|---|---|
 | KW1 | Faktura z rozliczenia budowy, nie tylko z fuchy. Uwaga: ta sama kwota nie może wejść do Należności dwa razy (rozliczenie i faktura). | M |
-| KW2 | Wpłaty do faktury i przypomnienie po terminie. Razem z A4, bo to ta sama nowa mapa. | M, dane |
+| KW2 ✅ | Wpłaty do faktury i przypomnienie po terminie. Razem z A4, bo to ta sama nowa mapa. | M, dane |
 | B2 ✅ | Archiwizacja budowy z nierozliczoną kwotą: dziś budowa znika z Należności bez słowa. Okno archiwizacji ma pokazać kwotę. | S |
-| B3 | Jedna lista wszystkich faktur (numer, klient, kwota, stan). Dziś lista jest tylko w oknie faktury danego zlecenia. | M, po A4 |
+| B3 ✅ | Jedna lista wszystkich faktur (numer, klient, kwota, stan). Dziś lista jest tylko w oknie faktury danego zlecenia. | M, po A4 |
 | KW3, KW4 | Przypomnienie o terminie fuchy; przegląd wycen z wyborem miesiąca. | S–M |
 
 ## 5. Ekrany

@@ -66,6 +66,7 @@ const EXEMPT: Record<string, string> = {
   studySites: "Y.Map na kartę; `writeCard` kasuje tylko pola z `SITE_CARD_KEYS`",
   studyEntryVersions: "wersja wpisu (P2.3) zapisywana raz pod własnym kluczem, bez edycji — kasowana tylko ponad limit albo z budową",
   studyEntryCheck: "`setRecord` scala pola obce (`foreign`) z nowymi",
+  studyInvoiceStatus: "pole na klucz (`id␁pole`, `id␁pay␁wpłata`) — pole nowszej wersji to osobny klucz (test w src/lib/ksef/invoiceState.test.ts)",
   studyBoard: "wartości to nazwy kolumn",
   studyChecked: "wartości `true`",
   studyMissed: "wartości `true`",

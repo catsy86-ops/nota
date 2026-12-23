@@ -69,7 +69,7 @@ Statusy sesji: 100 otwarta, 170 zamknięta, 200 przetworzona, 415 błąd odszyfr
 ```
 PWA (telefon)  ──HTTPS + sekret──►  ksef-server  ──HTTPS──►  API KSeF
   rekord w studyInvoices            stan na fakturę            sesja, status, UPO
-  status w studyInvoiceStatus       token KSeF w sekretach
+  status w studyInvoiceStatus*      token KSeF w sekretach
 ```
 
 - Nowy katalog `ksef-server/`, układ jak `relay-server/`: `core.js` (czyste funkcje: walidacja, maszyna stanów, szyfrowanie), `ksefClient.js` (wywołania API z wstrzykiwanym `fetch`), `server.js` (HTTP, plik stanu, pętla robocza), testy `node --test`. Node ≥ 18.18, bez zależności — `node:crypto` ma RSA-OAEP i AES-256-CBC.

@@ -45,7 +45,9 @@ export async function decryptInvoices(file: unknown, password: string, minIterat
   try { raw = JSON.parse(text); } catch { throw new VaultError("bad-format"); }
   const list = (raw as Partial<InvoicesDump> | null)?.invoices;
   if (!Array.isArray(list)) throw new VaultError("bad-format");
-  return { invoices: list.flatMap((r) => { const c = cleanRecord(r); return c ? [c] : []; }) };
+  // Stan przechodzi bez zmian: `mergeInvoicesDump` sprawdza każde pole osobno.
+  const status = (raw as InvoicesDump).status;
+  return { invoices: list.flatMap((r) => { const c = cleanRecord(r); return c ? [c] : []; }), ...(status ? { status } : {}) };
 }
 
 /** Wszystkie faktury z tego telefonu jako zaszyfrowany plik JSON (Blob). */

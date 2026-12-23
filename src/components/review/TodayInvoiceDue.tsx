@@ -1,18 +1,51 @@
 import { cardVariant } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { useMemo, useState } from "react";
-import { FileText } from "lucide-react";
+import { lazy, Suspense, useMemo, useState } from "react";
+import { CloudUpload, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { InvoiceDialog } from "@/components/study/InvoiceDialog";
 import { useStudyReady } from "@/lib/study/data";
 import { useJobs } from "@/lib/study/jobsStore";
 import { useSiteDirectory } from "@/lib/study/studyProjection";
 import { jobsToInvoice } from "@/lib/study/toInvoice";
-import { useInvoices } from "@/lib/ksef/invoicesStore";
+import { ksefTodo } from "@/lib/ksef/invoiceState";
+import { useInvoices, useInvoiceStatuses } from "@/lib/ksef/invoicesStore";
 import { pluralPl } from "@/lib/plural";
 
-/** R3.3: zlecenia „zrobione” bez faktury, z przyciskiem „Wystaw fakturę” (pozycje z wyceny przenosi okno faktury). */
+const InvoicesDialog = lazy(() => import("@/components/study/InvoicesDialog").then((m) => ({ default: m.InvoicesDialog })));
+
+/** Karta faktur na Dziś: co wystawić (R3.3) i co jeszcze wgrać do KSeF (A5). */
 export function TodayInvoiceDue() {
+  return (
+    <>
+      <InvoicesToIssue />
+      <InvoicesToUpload />
+    </>
+  );
+}
+
+/** A5 planu Pracy 2026-12-23: faktury z NIP nabywcy, wystawione od 1 stycznia 2027 i jeszcze niewgrane do KSeF. */
+function InvoicesToUpload() {
+  const records = useInvoices();
+  const statuses = useInvoiceStatuses();
+  const dir = useSiteDirectory();
+  const [open, setOpen] = useState(false);
+  const count = useMemo(() => ksefTodo(records, statuses).length, [records, statuses]);
+  // Otwarte okno zostaje po wgraniu ostatniej faktury — inaczej zniknęłoby w trakcie wpisywania numeru.
+  if (count === 0 && !open) return null;
+  return (
+    <section aria-label="Do wgrania do KSeF" className={cn(cardVariant(), "flex items-center justify-between gap-3 p-4")} data-testid="today-ksef-todo">
+      <h2 className="flex min-w-0 items-center gap-1.5 font-display text-base">
+        <CloudUpload className="size-4 shrink-0 text-primary-ink" aria-hidden />Do wgrania do KSeF: {count}
+      </h2>
+      <Button type="button" size="sm" variant="outline" className="shrink-0 coarse:h-11" onClick={() => setOpen(true)}>Pokaż faktury</Button>
+      {open && <Suspense fallback={null}><InvoicesDialog open onOpenChange={setOpen} dir={dir} initialFilter="ksef" /></Suspense>}
+    </section>
+  );
+}
+
+/** R3.3: zlecenia „zrobione” bez faktury, z przyciskiem „Wystaw fakturę” (pozycje z wyceny przenosi okno faktury). */
+function InvoicesToIssue() {
   const ready = useStudyReady();
   const jobs = useJobs();
   const invoices = useInvoices();

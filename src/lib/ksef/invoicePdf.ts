@@ -7,8 +7,8 @@ import { PDF_TYPE } from "@/lib/pdfType";
 
 /**
  * Wizualizacja faktury w PDF (KSeF Etap 1, ADR-6) — czytelna kopia dla klienta; prawnie obowiązuje plik XML. Zawiera
- * KOD I (adres z NIP, datą i skrótem XML) z podpisem „OFFLINE”, bo faktura nie została jeszcze wgrana do KSeF
- * (numeru KSeF aplikacja nie zna). Ładowana leniwie.
+ * KOD I (adres z NIP, datą i skrótem XML) z numerem KSeF, a dopóki aplikacja go nie zna — z podpisem „OFFLINE”.
+ * Ładowana leniwie.
  */
 
 export const invoicePdfName = (number: string) => pdfFileName("Faktura", number);
@@ -17,7 +17,7 @@ const zl = (grosze: number) => money(grosze / 100);
 const dmy = (key: string) => key.split("-").reverse().join(".");
 const PAY_LABEL: Record<number, string> = { 1: "gotówka", 2: "karta", 6: "przelew", 7: "płatność mobilna" };
 
-export async function buildInvoicePdf(r: InvoiceRecord): Promise<Blob> {
+export async function buildInvoicePdf(r: InvoiceRecord, ksefNumber?: string): Promise<Blob> {
   const inv = r.invoice;
   const t = computeInvoice(inv);
   const w = await PdfWriter.create();
@@ -73,9 +73,10 @@ export async function buildInvoicePdf(r: InvoiceRecord): Promise<Blob> {
   if (png) {
     w.doc.addImage(png, "PNG", 15, w.y, 34, 34);
     w.y += 36;
-    w.line("OFFLINE", PDF_TYPE.small, "bold");
+    w.line(ksefNumber ?? "OFFLINE", PDF_TYPE.small, "bold");
   }
-  w.line("Kod QR i skrót prowadzą do tej faktury w KSeF po wgraniu pliku XML. Obowiązującą wersją faktury jest plik XML (FA(3)).", PDF_TYPE.small);
+  if (ksefNumber && !png) w.line(`Numer KSeF: ${ksefNumber}`, PDF_TYPE.small, "bold");
+  w.line(ksefNumber ? "Kod QR prowadzi do tej faktury w KSeF. Obowiązującą wersją jest faktura w KSeF." : "Kod QR i skrót prowadzą do tej faktury w KSeF po wgraniu pliku XML. Obowiązującą wersją faktury jest plik XML (FA(3)).", PDF_TYPE.small);
   w.line(`SHA-256 pliku XML: ${r.hash}`, PDF_TYPE.small);
   return w.finish();
 }

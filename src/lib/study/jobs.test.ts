@@ -37,7 +37,7 @@ describe("zlecenia własne — model (H3.4)", () => {
 
   it("„Niezapłacone” liczy tylko zrobione; lista: umówione po terminie, potem wyceny, zrobione, zapłacone", () => {
     const item = { id: "a", kind: "labor" as const, name: "X", qty: 1, unit: "usł.", price: 100, order: 0 };
-    expect(unpaidTotal([job({ status: "done", items: [item] }), job({ status: "paid", items: [item] }), job({ status: "quote", items: [item] })])).toBe(100);
+    expect(unpaidOf([job({ status: "done", items: [item] }), job({ status: "paid", items: [item] }), job({ status: "quote", items: [item] })])).toBe(100);
     const list = sortJobs([
       job({ status: "paid", statusAt: 9 }),
       job({ status: "booked", term: "2026-11-07T08:00" }),
@@ -161,6 +161,8 @@ describe("potwierdzenie wykonania — poprawki po przeglądzie bezpieczeństwa (
   });
 });
 
+const unpaidOf = (jobs: Job[]) => unpaidTotal(new Map(jobs.map((j, i) => [String(i), j])));
+
 describe("częściowa zapłata (B2.10)", () => {
   it("„Zapłacone” z kwotą mniejszą niż do zapłaty — reszta w „Niezapłacone”; zły zapis odpada", async () => {
     const { paidShortfall } = await import("./jobs");
@@ -168,7 +170,7 @@ describe("częściowa zapłata (B2.10)", () => {
     expect(paidShortfall(job({ status: "paid", items: [it100], paidAmount: 70 }))).toBe(30);
     expect(paidShortfall(job({ status: "paid", items: [it100] }))).toBe(0);
     expect(paidShortfall(job({ status: "done", items: [it100], paidAmount: 10 }))).toBe(0);
-    expect(unpaidTotal([job({ status: "paid", items: [it100], paidAmount: 70 }), job({ status: "done", items: [it100] })])).toBe(130);
+    expect(unpaidOf([job({ status: "paid", items: [it100], paidAmount: 70 }), job({ status: "done", items: [it100] })])).toBe(130);
     expect(cleanJobMeta({ status: "paid", statusAt: 1, created: 1, paidAmount: 70.555 })?.paidAmount).toBe(70.56);
     expect(cleanJobMeta({ status: "paid", statusAt: 1, created: 1, paidAmount: -5 })?.paidAmount).toBeUndefined();
   });

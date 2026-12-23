@@ -110,6 +110,8 @@ export default tseslint.config(
       "src/lib/diet/yDiet.ts",
       // Faktury KSeF: niezmienne rekordy w mapie Yjs i test scalania dwóch dokumentów.
       "src/lib/ksef/yInvoices.ts",
+      "src/lib/ksef/yInvoiceStatus.ts",
+      "src/lib/ksef/invoiceState.test.ts",
       "src/lib/ksef/invoices.test.ts",
       "src/lib/diet/yDiet.test.ts",
       // Trening: warstwa Yjs w dokumencie notatek (ten sam wzorzec), testy na własnym Y.Doc.

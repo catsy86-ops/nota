@@ -1,20 +1,46 @@
-import { useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { localDayKey } from "@/lib/dayDone";
 import { yjsStore } from "@/lib/yjsStore";
 import { buildFa3Xml } from "./fa3";
 import { validateInvoice, type Invoice, type InvoiceLine, type InvoiceProblem } from "./invoice";
 import { nextInvoiceNumber } from "./numbering";
 import { getDeviceId, seriesStore } from "./sellerPrefs";
-import { createYInvoices, type InvoiceRecord } from "./yInvoices";
+import { createYInvoices, type InvoiceRecord, type InvoicesDump } from "./yInvoices";
+import { createYInvoiceStatus, type InvoicePaid } from "./yInvoiceStatus";
+import { receivedBySite, type Statuses } from "./invoiceState";
 import { sha256Hex } from "@/lib/sha256";
 
 /** Wystawione faktury żyją w dokumencie Yjs notatek (`yInvoices.ts`); widoki dopisują je tylko przez `issueInvoice`. */
 const yInvoices = createYInvoices(yjsStore.doc);
+const yStatus = createYInvoiceStatus(yjsStore.doc);
 
 export const useInvoices = (): InvoiceRecord[] => useSyncExternalStore(yInvoices.subscribe, yInvoices.all);
 export const getInvoices = (): InvoiceRecord[] => yInvoices.all();
-export const invoicesDump = () => yInvoices.dump();
-export const mergeInvoicesDump = (raw: unknown) => yInvoices.mergeDump(raw);
+/** Faktury razem z ich stanem (KSeF, wpłaty) — jedna sekcja kopii, bo stan bez faktury nic nie znaczy. */
+export const invoicesDump = (): InvoicesDump => ({ ...yInvoices.dump(), status: yStatus.dump() });
+export function mergeInvoicesDump(raw: unknown): void {
+  yInvoices.mergeDump(raw);
+  yStatus.mergeDump((raw as Partial<InvoicesDump> | null)?.status);
+}
+
+export const useInvoiceStatuses = (): Statuses => useSyncExternalStore(yStatus.subscribe, yStatus.all);
+export const getInvoiceStatuses = (): Statuses => yStatus.all();
+/** „Wgrana do KSeF”; `null` cofa oznaczenie. */
+export const setInvoiceSent = (id: string, at: number | null) => yStatus.setSent(id, at);
+export const setInvoiceKsefNumber = (id: string, n: string | null) => yStatus.setKsefNumber(id, n);
+export const removeInvoicePayment = (id: string, payId: string) => yStatus.removePayment(id, payId);
+export const restoreInvoicePayment = (id: string, p: InvoicePaid) => yStatus.addPayment(id, p);
+export function addInvoicePayment(id: string, amount: number, day: string = localDayKey()): InvoicePaid | null {
+  const p = { id: newId().slice(4), day, amount };
+  return yStatus.addPayment(id, p) ? p : null;
+}
+
+/** Wpłaty do faktur po budowie (zł): pomniejszają „Niezapłacone” i Należności. */
+export function useReceivedBySite(): ReadonlyMap<string, number> {
+  const records = useInvoices();
+  const statuses = useInvoiceStatuses();
+  return useMemo(() => receivedBySite(records, statuses), [records, statuses]);
+}
 
 const newId = () => `inv-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 

@@ -40,10 +40,12 @@ export function clientHistory(
   sites: readonly SiteInfo[],
   jobs: ReadonlyMap<string, Job>,
   invoices: readonly InvoiceRecord[],
+  /** Wpłaty do faktur po budowie (KW2). */
+  received?: ReadonlyMap<string, number>,
 ): ClientHistory {
   const byId = new Map(sites.map((s) => [s.id, s]));
   const rows: ClientSiteRow[] = [];
-  const doneJobs: Job[] = [];
+  const own = new Map<string, Job>();
   let invoiceCount = 0;
   let openService = 0;
   for (const id of new Set(siteIds)) {
@@ -51,7 +53,7 @@ export function clientHistory(
     if (!site) continue;
     const job = jobs.get(id);
     const total = job ? quoteSummary(job).payable : 0;
-    if (job?.status === "done") doneJobs.push(job);
+    if (job) own.set(id, job);
     const siteInvoices = invoices.filter((r) => r.siteId === id);
     const mine = siteInvoices.map((r) => ({ id: r.id, number: r.number, issuedAt: r.issuedAt })).sort((a, b) => b.issuedAt - a.issuedAt);
     invoiceCount += mine.length;
@@ -72,5 +74,5 @@ export function clientHistory(
     });
   }
   rows.sort((a, b) => Number(a.archived) - Number(b.archived) || b.last - a.last || a.name.localeCompare(b.name, "pl"));
-  return { rows, unpaid: unpaidTotal(doneJobs), invoiceCount, openService };
+  return { rows, unpaid: unpaidTotal(own, received), invoiceCount, openService };
 }

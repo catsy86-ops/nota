@@ -4,6 +4,8 @@ import type { BillingStatement } from "./billing";
 import { unpaidTotal, type Job } from "./jobs";
 import { receivables, REMIND_AFTER_DAYS } from "./receivables";
 
+const unpaidOf = (jobs: Job[]) => unpaidTotal(new Map(jobs.map((j, i) => [String(i), j])));
+
 const DAY = 86_400_000;
 const NOW = new Date("2026-11-23T12:00:00").getTime();
 
@@ -77,7 +79,15 @@ describe("receivables (R3.1, R3.4)", () => {
     const r = receivables({ now: NOW, statements: new Map(), jobs: new Map([["k1", j]]), invoices: [invoice("k1", 1000, NOW - 4 * DAY)] });
     expect(r.rows).toHaveLength(1);
     expect(r.rows[0]).toMatchObject({ kind: "job", total: 1000, paid: 800, due: 200, days: 2, invoiceNumber: "FV/1/k1" });
-    expect(r.due).toBe(unpaidTotal([j]));
+    expect(r.due).toBe(unpaidOf([j]));
+  });
+
+  it("KW2: wpłaty do faktury pomniejszają zlecenie „zrobione” i fakturę, a „zapłacone” trzyma własną kwotę", () => {
+    const received = new Map([["k1", 300], ["k2", 1000], ["k3", 300], ["k4", 250]]);
+    const jobs = new Map([["k1", job({ status: "done" })], ["k2", job({ status: "done" })], ["k3", job({ status: "paid", paidAmount: 900 })]]);
+    const r = receivables({ now: NOW, statements: new Map(), jobs, invoices: [invoice("k4", 1000, NOW)], received });
+    expect(Object.fromEntries(r.rows.map((x) => [x.siteId, [x.paid, x.due]]))).toEqual({ k1: [300, 700], k3: [900, 100], k4: [250, 750] });
+    expect(unpaidTotal(jobs, received)).toBe(800);
   });
 
   it("faktura przed „zrobione” albo bez zlecenia — wiersz faktury", () => {

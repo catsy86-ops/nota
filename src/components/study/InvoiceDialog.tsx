@@ -1,29 +1,29 @@
 import { useMemo, useState } from "react";
-import { Download, FileCode2, FilePen, FileText } from "lucide-react";
+import { FileCode2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { haptic } from "@/lib/haptics";
 import { localDayKey } from "@/lib/dayDone";
-import { downloadBlob } from "@/lib/downloadBlob";
 import { money } from "@/lib/study/billing";
 import { cleanAccount } from "@/lib/paymentDetails";
 import { bankAccountStore, companyNameStore } from "@/lib/study/companyPrefs";
 import type { Job } from "@/lib/study/jobs";
 import { linesFromJob } from "@/lib/study/toInvoice";
 import type { SiteInfo } from "@/lib/study/sites";
-import { invoiceFileName } from "@/lib/ksef/fa3";
 import { computeInvoice, validateInvoice, VAT_RATES, type Invoice, type PriceMode, type VatRate } from "@/lib/ksef/invoice";
-import { issueInvoice, seriesUsedElsewhere, useInvoices } from "@/lib/ksef/invoicesStore";
+import { issueInvoice, seriesUsedElsewhere, useInvoices, useInvoiceStatuses } from "@/lib/ksef/invoicesStore";
 import { findDuplicateNumbers } from "@/lib/ksef/numbering";
 import { getDeviceId, sellerStore, setSeller, useSeries } from "@/lib/ksef/sellerPrefs";
 import { CorrectionDialog } from "./CorrectionDialog";
+import { downloadInvoiceXml, InvoiceItem } from "./InvoiceItem";
 import { useSiteClient } from "@/lib/clients/store";
 import { buyerDiffers, buyerFromClient, createClientFromBuyer, saveBuyerToClient } from "@/lib/clients/siteClient";
-import { verifyRecord, type InvoiceRecord } from "@/lib/ksef/yInvoices";
+import { invoiceBalance } from "@/lib/ksef/invoiceState";
+import type { InvoiceRecord } from "@/lib/ksef/yInvoices";
+import { useNow } from "@/lib/dayClock";
 import { useTrackUse } from "@/lib/study/usage";
-import { pdfFailed } from "@/lib/study/pdfOffline";
 
 const fieldCls = "h-9 w-full rounded-field border border-input bg-background px-2 text-base text-foreground outline-hidden focus:ring-2 focus:ring-ring coarse:h-11 sm:text-sm";
 const fromGrosze = (g: number) => money(g / 100);
@@ -37,20 +37,6 @@ const addDays = (key: string, days: number) => {
   d.setDate(d.getDate() + days);
   return localDayKey(d);
 };
-
-async function downloadPdf(r: InvoiceRecord) {
-  try {
-    const [{ buildInvoicePdf, invoicePdfName }, { sharePdf }] = await Promise.all([import("@/lib/ksef/invoicePdf"), import("@/lib/study/pdfWriter")]);
-    const blob = await buildInvoicePdf(r);
-    if ((await sharePdf(blob, invoicePdfName(r.number))) === "downloaded") toast.success("Pobrano PDF faktury");
-  } catch {
-    pdfFailed("Nie udało się zrobić PDF faktury");
-  }
-}
-
-function download(r: InvoiceRecord) {
-  downloadBlob(new Blob([r.xml], { type: "application/xml;charset=utf-8" }), invoiceFileName(r.number));
-}
 
 /**
  * KSeF Etap 1 (ADR-6): wystawianie faktury VAT z wyceny zlecenia. Dane sprzedawcy i nabywcy do uzupełnienia, wybór cen
@@ -66,6 +52,8 @@ export function InvoiceDialog({ open, onOpenChange, site, job }: {
   useTrackUse("faktura", open);
   const series = useSeries();
   const all = useInvoices();
+  const statuses = useInvoiceStatuses();
+  const now = useNow(0);
   const mine = useMemo(() => all.filter((r) => r.siteId === site.id), [all, site.id]);
   const duplicates = useMemo(() => new Set(findDuplicateNumbers(all.map((r) => r.number))), [all]);
   const today = localDayKey();
@@ -89,7 +77,6 @@ export function InvoiceDialog({ open, onOpenChange, site, job }: {
   const [busy, setBusy] = useState(false);
   const [problems, setProblems] = useState<string[]>([]);
   const [correcting, setCorrecting] = useState<InvoiceRecord | null>(null);
-  const [okMap, setOkMap] = useState<Record<string, boolean>>({});
 
   // Konto w postaci kanonicznej (IBAN bez spacji); zły numer zostaje surowy, żeby `validateInvoice` go pokazał.
   const account = useMemo(() => { const raw = bankAccountStore.get().trim(); return cleanAccount(raw).value || raw; }, []);
@@ -108,18 +95,10 @@ export function InvoiceDialog({ open, onOpenChange, site, job }: {
       if (!res.ok) { setProblems(res.problems.map((p) => p.message)); haptic("warn"); return; }
       setSeller(seller);
       haptic("success");
-      toast.success(`Wystawiono fakturę ${res.record.number}`, { action: { label: "Pobierz XML", onClick: () => download(res.record) } });
+      toast.success(`Wystawiono fakturę ${res.record.number}`, { action: { label: "Pobierz XML", onClick: () => downloadInvoiceXml(res.record) } });
     } finally {
       setBusy(false);
     }
-  }
-
-  async function check(r: InvoiceRecord) {
-    setOkMap((m) => ({ ...m, [r.id]: false }));
-    const ok = await verifyRecord(r);
-    setOkMap((m) => ({ ...m, [r.id]: ok }));
-    if (!ok) toast.error(`Faktura ${r.number}: skrót XML się nie zgadza — dane zostały zmienione po wystawieniu`);
-    else toast.success(`Faktura ${r.number}: skrót zgodny`);
   }
 
   const set = (k: "name" | "nip" | "address1" | "address2") => (e: React.ChangeEvent<HTMLInputElement>) => setSellerState((s) => ({ ...s, [k]: e.target.value }));
@@ -255,27 +234,9 @@ export function InvoiceDialog({ open, onOpenChange, site, job }: {
         {mine.length > 0 && (
           <section aria-label="Wystawione faktury tej budowy" className="space-y-1 border-t border-dashed border-border pt-2" data-testid="invoice-list">
             <h4 className="section-caps">Wystawione</h4>
-            <ul className="space-y-1 text-sm">
+            <ul className="space-y-2">
               {mine.map((r) => (
-                <li key={r.id} className="flex items-center gap-2" data-testid="invoice-item">
-                  <span className="min-w-0 flex-1">
-                    <span className="font-mono">{r.number}</span>
-                    {r.invoice.correction && <span className="ml-1 text-xs text-muted-foreground">korekta do {r.invoice.correction.originalNumber}</span>}
-                    {duplicates.has(r.number) && <span className="ml-1 text-xs text-warning-ink">powtórzony numer</span>}
-                    {okMap[r.id] === true && <span className="ml-1 text-xs text-success-ink">skrót zgodny</span>}
-                  </span>
-                  <span className="shrink-0 font-mono tabular-nums">{fromGrosze(computeInvoice(r.invoice).gross)}</span>
-                  <Button type="button" variant="ghost" size="sm" onClick={() => void check(r)} className="coarse:h-11">Sprawdź</Button>
-                  <Button type="button" variant="outline" size="sm" onClick={() => setCorrecting(r)} className="coarse:h-11" aria-label={`Koryguj fakturę ${r.number}`} data-testid="invoice-correct">
-                    <FilePen className="size-4" aria-hidden />Koryguj
-                  </Button>
-                  <Button type="button" variant="outline" size="sm" onClick={() => void downloadPdf(r)} className="coarse:h-11" aria-label={`Pobierz PDF faktury ${r.number}`}>
-                    <FileText className="size-4" aria-hidden />PDF
-                  </Button>
-                  <Button type="button" variant="outline" size="sm" onClick={() => download(r)} className="coarse:h-11" aria-label={`Pobierz XML faktury ${r.number}`}>
-                    <Download className="size-4" aria-hidden />XML
-                  </Button>
-                </li>
+                <InvoiceItem key={r.id} record={r} status={statuses.get(r.id)} balance={invoiceBalance(r, mine, statuses, job, now)} job={job} duplicate={duplicates.has(r.number)} onCorrect={() => setCorrecting(r)} />
               ))}
             </ul>
           </section>

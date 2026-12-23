@@ -1,5 +1,6 @@
 import * as Y from "yjs";
 import { sha256Hex } from "@/lib/sha256";
+import type { InvoiceStatusDump } from "./yInvoiceStatus";
 import { extraOf, toStored } from "@/lib/extraFields";
 import { validateInvoice, VAT_RATES, type Invoice, type InvoiceCorrection, type InvoiceLine, type InvoicePayment, type Party, type VatRate } from "./invoice";
 
@@ -32,7 +33,7 @@ export interface InvoiceRecord {
   deviceId?: string;
   /**
    * Pola rekordu z nowszej wersji (Z-17.3) — przeżywają kopię. Rekord jest niezmienny, więc stan wysyłki do KSeF
-   * i numer KSeF (Etap 2) **nie mogą** być jego polami: idą do osobnej mapy z kluczem = id faktury (mapa boczna, §1.4).
+   * i numer KSeF **nie mogą** być jego polami: są w osobnej mapie `studyInvoiceStatus` (`yInvoiceStatus.ts`).
    */
   extra?: Record<string, unknown>;
 }
@@ -125,6 +126,8 @@ interface Snapshot {
 
 export interface InvoicesDump {
   invoices: InvoiceRecord[];
+  /** Stan faktur (`yInvoiceStatus.ts`); brak w kopiach sprzed 2026-12-23. */
+  status?: InvoiceStatusDump;
 }
 
 export function createYInvoices(doc: Y.Doc) {

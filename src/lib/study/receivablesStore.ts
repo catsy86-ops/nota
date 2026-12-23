@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useReducer } from "react";
-import { useInvoices } from "@/lib/ksef/invoicesStore";
+import { useInvoices, useReceivedBySite } from "@/lib/ksef/invoicesStore";
 import { useShifts } from "@/lib/shifts/store";
 import { localDayKey } from "@/lib/dayDone";
 import { billingStatement, type BillingStatement } from "./billing";
@@ -26,6 +26,7 @@ export function useReceivables(): Receivables {
   const shifts = useShifts();
   const jobs = useJobs();
   const invoices = useInvoices();
+  const received = useReceivedBySite();
   // Chwila z zegara doby: terminy płatności przechodzą w „po terminie” z dniem, bez `Date.now()` w memo.
   const dayNow = useNow(0);
   // Rozliczenia i punkty to osobne mapy dokumentu bez stabilnego zrzutu całości — licznik wersji przelicza je przy zmianie.
@@ -57,6 +58,6 @@ export function useReceivables(): Receivables {
       }));
     }
     const created = new Map(dir.map((s) => [s.id, s.created]));
-    return receivables({ now: dayNow, statements, siteCreated: (id) => created.get(id), jobs, invoices });
-  }, [journal, dir, shifts, jobs, invoices, dayNow, version]);
+    return receivables({ now: dayNow, statements, siteCreated: (id) => created.get(id), jobs, invoices, received });
+  }, [journal, dir, shifts, jobs, invoices, received, dayNow, version]);
 }

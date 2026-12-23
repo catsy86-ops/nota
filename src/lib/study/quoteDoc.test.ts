@@ -7,6 +7,8 @@ import { quoteSummary, signatureValidFor, unpaidTotal, type Job } from "./jobs";
 import { createYJobs } from "./yJobs";
 import type { QuoteDoc } from "./quoteDoc";
 
+const unpaidOf = (jobs: Job[]) => unpaidTotal(new Map(jobs.map((j, i) => [String(i), j])));
+
 const job = (over: Partial<Job> = {}): Job => ({ status: "done", statusAt: 1, created: 1, items: [], ...over });
 const item = (price: number, over = {}) => ({ id: "a", kind: "labor" as const, name: "Montaż", qty: 1, unit: "usł.", price, order: 0, ...over });
 
@@ -60,7 +62,7 @@ describe("applyQuoteDoc i quoteSummary", () => {
     const j = job({ margin: 20, items: [item(100), item(100, { id: "b", kind: "material" })], doc: { discount: 50 } });
     // 100 robocizna + 120 materiał z marżą = 220, rabat 50% → 110.
     expect(quoteSummary(j)).toMatchObject({ subtotal: 220, discount: 110, payable: 110 });
-    expect(unpaidTotal([j, job({ status: "paid", items: [item(999)] })])).toBe(110);
+    expect(unpaidOf([j, job({ status: "paid", items: [item(999)] })])).toBe(110);
   });
 });
 

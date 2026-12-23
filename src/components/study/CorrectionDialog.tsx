@@ -9,7 +9,7 @@ import { haptic } from "@/lib/haptics";
 import { localDayKey } from "@/lib/dayDone";
 import { money } from "@/lib/study/billing";
 import { computeInvoice, VAT_RATES, type InvoiceLine, type VatRate } from "@/lib/ksef/invoice";
-import { issueCorrection } from "@/lib/ksef/invoicesStore";
+import { getInvoiceStatuses, issueCorrection } from "@/lib/ksef/invoicesStore";
 import type { InvoiceRecord } from "@/lib/ksef/yInvoices";
 
 const fieldCls = "h-9 w-full rounded-field border border-input bg-background px-2 text-base text-foreground outline-hidden focus:ring-2 focus:ring-ring coarse:h-11 sm:text-sm";
@@ -36,7 +36,8 @@ function CorrectionForm({ record, onClose }: { record: InvoiceRecord; onClose: (
   const lines: InvoiceLine[] = useMemo(() => rows.map((r) => r.line), [rows]);
   const [reason, setReason] = useState("");
   const [type, setType] = useState<1 | 2>(1);
-  const [ksef, setKsef] = useState("");
+  // A4: numer KSeF zapisany przy fakturze wypełnia pole sam.
+  const [ksef, setKsef] = useState(() => getInvoiceStatuses().get(record.id)?.ksefNumber ?? "");
   const [busy, setBusy] = useState(false);
   const [problems, setProblems] = useState<string[]>([]);
 

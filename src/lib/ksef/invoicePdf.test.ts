@@ -75,6 +75,12 @@ describe("PDF faktury", () => {
     expect(rec.images).toBe(1);
   });
 
+  it("z numerem KSeF: numer pod kodem zamiast „OFFLINE”", async () => {
+    await buildInvoicePdf(await record(), "5260250274-20261112-0100001AF629-AF");
+    expect(rec.texts).toContain("5260250274-20261112-0100001AF629-AF");
+    expect(rec.texts).not.toContain("OFFLINE");
+  });
+
   it("nazwa pliku", () => {
     expect(invoicePdfName("FV/A/2026/001")).toBe("Faktura - FV A 2026 001.pdf");
   });

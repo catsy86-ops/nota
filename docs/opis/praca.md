@@ -929,6 +929,16 @@ Commit: brak (zmiany niezacommitowane, na prośbę).
 - **Ograniczenia.** Kwota dotyczy rozliczenia budowy (`kind: "site"`). Zlecenia własnego archiwizacja nie ukrywa, więc okno o nim nie ostrzega.
 - **Testy.** `e2e/site-billing.spec.ts` („B2”), `e2e/site-home.spec.ts`.
 
+## Praca: stan faktury — KSeF, wpłaty i wspólna lista (A4, A5, B3, KW2 planu Pracy 2026-12-23)
+
+- **Co robi.** Przy każdej fakturze widać, czy jest „do wgrania”, „wgrana” albo „ma numer” KSeF, oraz czy jest zapłacona, ile zostało i ile dni jest po terminie. Numer KSeF z potwierdzenia wpisuje się przy fakturze; trafia na PDF zamiast „OFFLINE”, do rejestru dla księgowej i sam wypełnia korektę. Wpłaty (kwota i dzień; puste pole znaczy całość) pomniejszają „Niezapłacone” i Należności. Po terminie jest „Przypomnij” z gotowym tekstem. „Faktury (N)” w Narzędziach dziennika to jedna lista z filtrem „Niezapłacone” i „Do KSeF”. Dziś pokazuje „Do wgrania do KSeF: N”.
+- **Gdzie jest.** `src/lib/ksef/yInvoiceStatus.ts` (magazyn), `invoiceState.ts` (`ksefState`, `ksefTodo`, `ksefNumberProblem`, `invoiceBalance`, `receivedBySite`), `invoicesStore.ts` (hooki i zapis); `src/components/study/InvoiceItem.tsx`, `InvoicesDialog.tsx`; `src/components/review/TodayInvoiceDue.tsx`; `jobDue` w `src/lib/study/jobs.ts`.
+- **Jak działa.** Rekord faktury jest niezmienny (ADR-6), więc stan jest w osobnej mapie Yjs `studyInvoiceStatus`: jeden klucz na pole (`id␁sentAt`, `id␁ksef`) i jeden na wpłatę (`id␁pay␁idWpłaty`). Dwa telefony nie nadpisują sobie wpłat, a pola Etapu 2 (stan wysyłki, UPO) dojdą jako nowe klucze. Kwoty wpłat są w groszach. Stan idzie w kopii w sekcji `invoices` (pole `status`) i w zaszyfrowanym eksporcie faktur. Przy wczytaniu dopisuje się tylko to, czego brakuje.
+- **Kontrola numeru.** Wzorzec z FA(3), suma CRC-8 (wielomian 0x07) dla numerów 35-znakowych i zgodność NIP-u ze sprzedawcą na fakturze.
+- **Saldo.** Do kwoty faktury dolicza się łańcuch jej korekt, a zaliczka ze zlecenia pomniejsza pierwszą fakturę budowy. Zlecenie „Zapłacone” rozlicza wszystkie faktury; brakującą resztę trzyma wtedy samo zlecenie (`paidShortfall`), a wpłaty do faktur już się nie odejmują, żeby nie policzyć ich dwa razy.
+- **Ograniczenia i pułapki.** Aplikacja niczego nie wysyła, stan KSeF oznacza użytkownik. Dziś liczy tylko faktury z NIP-em nabywcy wystawione od 2027-01-01 (`KSEF_DUTY_FROM`). Firma, którą obowiązek objął wcześniej, widzi starsze faktury w filtrze „Do KSeF”; zakres trzeba potwierdzić z księgową. „Zarobek w miesiącu” liczy zlecenie dopiero po statusie „Zapłacone”, nie po wpłacie do faktury.
+- **Testy.** `src/lib/ksef/invoiceState.test.ts`, `invoicePdf.test.ts`, `receivables.test.ts` („KW2”), `e2e/invoice.spec.ts` (stan faktury, Dziś).
+
 ## Praca: potwierdzenie wykonania fuchy z podpisem (H3.5, plan 2026-10-29)
 
 - **Co robi.** Gdy fucha ma status „Zrobione” albo „Zapłacone”, panel zlecenia pokazuje **„Podpis klienta”** (to samo okno podpisu co przy protokole odbioru) i **„Potwierdzenie wykonania”** — PDF z zakresem, pozycjami, kwotą („Do zapłaty” albo „Zapłacono”), zdaniem „Klient potwierdza wykonanie prac bez zastrzeżeń” i podpisem klienta z imieniem i datą. Po zmianie zakresu, marży albo pozycji przycisk mówi „Podpisz ponownie”, a PDF ma puste miejsce na podpis.

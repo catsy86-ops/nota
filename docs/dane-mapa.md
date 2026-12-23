@@ -42,6 +42,7 @@ Mapy Grafiku (`shift*`) istnieją dla każdego grafiku z prefiksem identyfikator
 | `studyEntryCheck` | `lib/study/yEntryCheck.ts` | wyjęta | `setRecord` scala pola obce (`foreign`) z nowymi |
 | `studyExams` | `lib/study/yStudy.ts` | wyjęta | wynik zapisywany raz, bez edycji |
 | `studyInvoices` | `lib/ksef/yInvoices.ts` | zachowuje nieznane pola | test: `src/lib/study/extra.test.ts` |
+| `studyInvoiceStatus` | `lib/ksef/yInvoiceStatus.ts` | wyjęta | pole na klucz (`id␁pole`, `id␁pay␁wpłata`): KSeF i wpłaty do faktury; test: `src/lib/ksef/invoiceState.test.ts` |
 | `studyJobs` | `lib/study/yJobs.ts` | zachowuje nieznane pola | test: `src/lib/study/extra.test.ts` |
 | `studyJournal` | `lib/study/journalRefs.ts`, `lib/study/yStudy.ts` | wyjęta | Y.Map na wpis; `writeEntry` zmienia tylko pola znane tej wersji |
 | `studyKits` | `lib/study/yKits.ts` | zachowuje nieznane pola | test: `src/lib/study/extraD11.test.ts` |

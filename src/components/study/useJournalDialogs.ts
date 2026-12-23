@@ -5,11 +5,11 @@ import type { SitePackage } from "@/lib/study/sitePackage";
 
 /** Okna dziennika otwierane przyciskiem (tak/nie) — narzędzia z arkusza „Narzędzia” i nowa budowa. */
 export type JournalDialog =
-  | "tools" | "startDay" | "endDay" | "photoDay" | "mileage" | "van" | "wholesale" | "jobs" | "accountant" | "newSite";
+  | "tools" | "startDay" | "endDay" | "photoDay" | "mileage" | "van" | "wholesale" | "jobs" | "invoices" | "accountant" | "newSite";
 
 const CLOSED: Record<JournalDialog, boolean> = {
   tools: false, startDay: false, endDay: false, photoDay: false, mileage: false,
-  van: false, wholesale: false, jobs: false, accountant: false, newSite: false,
+  van: false, wholesale: false, jobs: false, invoices: false, accountant: false, newSite: false,
 };
 
 /**

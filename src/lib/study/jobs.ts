@@ -200,12 +200,20 @@ export function paidShortfall(job: Pick<Job, "status" | "paidAmount" | "items" |
 }
 
 /**
- * „Niezapłacone”: suma wycen zleceń zrobionych, a jeszcze niezapłaconych (po odjęciu wpłaconej zaliczki), plus brakująca
- * reszta zleceń „Zapłacone” z kwotą częściową (B2.10).
+ * Ile klient jest jeszcze winien za zlecenie: „Zrobione” — do zapłaty minus zaliczka i wpłaty do faktur; „Zapłacone” —
+ * brakująca reszta, a wpłaty do faktur już się nie liczą, bo kwotę z rozliczenia wpisał sam użytkownik; inny status — 0.
  */
-export function unpaidTotal(jobs: Iterable<Job>): number {
+export function jobDue(job: Pick<Job, "status" | "paidAmount" | "items" | "margin" | "doc">, received = 0): number {
+  return job.status === "done" ? round2(Math.max(0, quoteSummary(job).due - received)) : paidShortfall(job);
+}
+
+/**
+ * „Niezapłacone”: suma wycen zleceń zrobionych, a jeszcze niezapłaconych (po odjęciu wpłaconej zaliczki), plus brakująca
+ * reszta zleceń „Zapłacone” z kwotą częściową (B2.10). `received` to wpłaty do faktur po budowie (KW2).
+ */
+export function unpaidTotal(jobs: ReadonlyMap<string, Job>, received?: ReadonlyMap<string, number>): number {
   let sum = 0;
-  for (const j of jobs) sum += j.status === "done" ? quoteSummary(j).due : paidShortfall(j);
+  for (const [id, j] of jobs) sum += jobDue(j, received?.get(id));
   return round2(sum);
 }
 

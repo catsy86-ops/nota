@@ -1,7 +1,7 @@
 import { computeInvoice } from "@/lib/ksef/invoice";
 import type { InvoiceRecord } from "@/lib/ksef/yInvoices";
 import { round2, type BillingStatement } from "./billing";
-import { paidShortfall, quoteSummary, type Job } from "./jobs";
+import { jobDue, quoteSummary, type Job } from "./jobs";
 import { daysWaiting } from "./paymentReminder";
 
 /**
@@ -10,7 +10,7 @@ import { daysWaiting } from "./paymentReminder";
  *
  * Budowa ma dwa niezależne źródła pieniędzy: rozliczenie z szefem/inwestorem (`billing.ts`: godziny,
  * punkty, ryczałt minus wpłaty) i własne zlecenie dla klienta (`jobs.ts`: wycena minus zaliczka).
- * Faktura nie ma własnego pola „zapłacona” — rozlicza ją status zlecenia tej samej budowy.
+ * Fakturę rozlicza status zlecenia tej samej budowy, a wpłaty zapisane przy fakturze (KW2) pomniejszają należność.
  * Żeby nie policzyć tej samej kwoty dwa razy, strona zlecenia daje najwyżej jeden wiersz na budowę:
  *   zlecenie „zapłacone” → nic, a przy niepełnej wpłacie wiersz z brakującą resztą (jak `unpaidTotal`);
  *   zlecenie „zrobione” → wiersz zlecenia (z numerem i terminem faktury, jeśli jest);
@@ -48,6 +48,8 @@ interface ReceivablesInput {
   siteCreated?: (siteId: string) => number | undefined;
   jobs: ReadonlyMap<string, Job>;
   invoices: readonly InvoiceRecord[];
+  /** Wpłaty do faktur po budowie (zł, `receivedBySite`). */
+  received?: ReadonlyMap<string, number>;
 }
 
 export interface Receivables {
@@ -110,19 +112,16 @@ export function receivables(input: ReceivablesInput): Receivables {
   for (const siteId of new Set([...jobs.keys(), ...bySite.keys()])) {
     const job = jobs.get(siteId);
     const inv = invoiceState(bySite.get(siteId) ?? []);
-    if (job?.status === "paid") {
-      const missing = paidShortfall(job);
-      if (missing > 0) { const { payable } = quoteSummary(job); rows.push(row("job", siteId, payable, payable - missing, job.statusAt, now, inv ?? undefined)); }
-      continue;
-    }
-    if (job?.status === "done") {
-      const q = quoteSummary(job);
-      if (q.due > 0) rows.push(row("job", siteId, q.payable, q.paid, job.statusAt, now, inv ?? undefined));
+    const received = input.received?.get(siteId) ?? 0;
+    if (job?.status === "paid" || job?.status === "done") {
+      const due = jobDue(job, received);
+      const { payable } = quoteSummary(job);
+      if (due > 0) rows.push(row("job", siteId, payable, payable - due, job.statusAt, now, inv ?? undefined));
       continue;
     }
     // Faktura przed końcem roboty (albo bez zlecenia): czeka kwota z faktury; zaliczka ze zlecenia ją pomniejsza.
     if (!inv || inv.gross <= 0) continue;
-    const paid = job ? Math.min(quoteSummary(job).paid, inv.gross) : 0;
+    const paid = Math.min((job ? quoteSummary(job).paid : 0) + received, inv.gross);
     if (inv.gross - paid > 0) rows.push(row("invoice", siteId, inv.gross, paid, inv.issuedAt, now, inv));
   }
 

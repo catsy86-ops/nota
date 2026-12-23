@@ -18,6 +18,8 @@ interface AccountantInput {
   invoices: readonly InvoiceRecord[];
   mileage: readonly MileageEntry[];
   siteName: (id: string) => string;
+  /** Numer KSeF po id faktury, jeśli jest wpisany (A4). */
+  ksefNumber?: (id: string) => string | undefined;
 }
 
 interface TextFile { name: string; text: string }
@@ -59,20 +61,20 @@ interface AccountantPlan {
 }
 
 /** Co wejdzie do paczki za miesiąc — to samo liczy okno (liczniki) i ZIP. Zły albo pusty miesiąc = `null`. */
-export function accountantPlan({ monthKey, invoices, mileage, siteName }: AccountantInput): AccountantPlan | null {
+export function accountantPlan({ monthKey, invoices, mileage, siteName, ksefNumber }: AccountantInput): AccountantPlan | null {
   if (!isMonthKey(monthKey)) return null;
   const list = monthInvoices(invoices, monthKey);
   const [y, m] = monthKey.split("-").map(Number);
   const trips = monthEntries(mileage, y, m);
   if (list.length === 0 && trips.length === 0) return null;
   const names = uniqueNames(list);
-  const register: (string | number)[][] = [["Numer", "Data wystawienia", "Data sprzedaży", "Nabywca", "NIP nabywcy", "Netto (zł)", "VAT (zł)", "Brutto (zł)", "Korekta"]];
+  const register: (string | number)[][] = [["Numer", "Data wystawienia", "Data sprzedaży", "Nabywca", "NIP nabywcy", "Netto (zł)", "VAT (zł)", "Brutto (zł)", "Korekta", "Numer KSeF"]];
   const xml: TextFile[] = [];
   let net = 0, vat = 0, gross = 0;
   for (const r of list) {
     const t = computeInvoice(r.invoice);
     net += t.net; vat += t.vat; gross += t.gross;
-    register.push([r.number, r.invoice.issueDate, r.invoice.saleDate, r.invoice.buyer.name, r.invoice.buyer.nip, zl(t.net), zl(t.vat), zl(t.gross), r.invoice.correction ? "tak" : ""]);
+    register.push([r.number, r.invoice.issueDate, r.invoice.saleDate, r.invoice.buyer.name, r.invoice.buyer.nip, zl(t.net), zl(t.vat), zl(t.gross), r.invoice.correction ? "tak" : "", ksefNumber?.(r.id) ?? ""]);
     xml.push({ name: `faktury/${names.get(r.id)}.xml`, text: r.xml });
   }
   register.push([]);

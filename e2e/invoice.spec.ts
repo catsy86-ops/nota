@@ -128,3 +128,81 @@ test("stawka VAT osobno dla pozycji zmienia sumy, a zmiana stawki ogólnej je ze
   await dialog.getByLabel("Stawka VAT dla wszystkich").selectOption("8");
   await expect(dialog.getByLabel("Stawka VAT pozycji 1")).toHaveValue("8");
 });
+
+test("stan faktury: numer KSeF, wpłata częściowa i całość, wspólna lista (A4, KW2, B3) @mobile", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const card = await jobWithItem(page);
+  await card.getByTestId("job-invoice").click();
+  const dialog = page.getByTestId("invoice-dialog");
+  await dialog.getByLabel("Nazwa sprzedawcy").fill("Jan Kowalski Hydraulik");
+  await dialog.getByLabel("NIP sprzedawcy").fill("5265877635");
+  await dialog.getByLabel("Adres sprzedawcy").fill("ul. Lipowa 5");
+  await dialog.getByLabel("Kod i miejscowość sprzedawcy").fill("30-001 Kraków");
+  await dialog.getByLabel("NIP nabywcy").fill("5260250274");
+  await dialog.getByTestId("invoice-issue").click();
+  const item = dialog.getByTestId("invoice-item");
+  await expect(item.getByTestId("invoice-ksef")).toHaveText("KSeF: do wgrania");
+
+  // Zły numer mówi, co jest nie tak; dobry zapisuje się i trafia do korekty.
+  await item.getByTestId("invoice-ksef").click();
+  const number = item.getByLabel("Numer KSeF z potwierdzenia");
+  await number.fill("5265877635-20250826-0100001AF628-AF");
+  await item.getByRole("button", { name: "Zapisz", exact: true }).click();
+  await expect(item.getByRole("alert")).toContainText("suma kontrolna");
+  await number.fill(" 5265877635-20250826-0100001af629-af ");
+  await item.getByRole("button", { name: "Zapisz", exact: true }).click();
+  await expect(item.getByTestId("invoice-ksef")).toHaveText("KSeF: ma numer");
+  await item.getByTestId("invoice-correct").click();
+  await expect(page.getByLabel("Numer KSeF faktury korygowanej")).toHaveValue("5265877635-20250826-0100001AF629-AF");
+  await page.keyboard.press("Escape");
+
+  await item.getByTestId("invoice-pay").click();
+  await item.getByLabel("Kwota (zł)").fill("23");
+  await item.getByRole("button", { name: "Zapisz wpłatę" }).click();
+  await expect(item).toContainText("zostało 100 zł");
+  const axe = await new AxeBuilder({ page }).include("[data-testid='invoice-list']").withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();
+  expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
+  expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+
+  // Wspólna lista: po odświeżeniu stan zostaje, a puste pole kwoty znaczy „całość”.
+  await whenSaved(page);
+  await page.reload();
+  await page.getByRole("tab", { name: "Dziennik" }).click();
+  await openJournalTool(page, "invoices-open");
+  const list = page.getByTestId("invoices-dialog");
+  await expect(list.getByTestId("invoices-due")).toContainText("100 zł");
+  await list.getByRole("button", { name: "Do KSeF (0)" }).click();
+  await expect(list).toContainText("są już wgrane");
+  await list.getByRole("button", { name: "Niezapłacone (1)" }).click();
+  await list.getByTestId("invoice-pay").click();
+  await list.getByRole("button", { name: "Zapisz wpłatę" }).click();
+  await expect(list).toContainText("Wszystkie faktury są zapłacone");
+  await page.getByRole("button", { name: "Zlecenie: Zapłacone" }).click();
+  await list.getByRole("button", { name: "Wszystkie (1)" }).click();
+  await expect(list.getByTestId("invoice-pay-state")).toHaveText("zapłacona");
+});
+
+test("Dziś: „Do wgrania do KSeF” liczy faktury z NIP-em od 1 stycznia 2027 (A5)", async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2027, 0, 5, 12, 0).getTime());
+  const card = await jobWithItem(page);
+  await card.getByTestId("job-invoice").click();
+  const dialog = page.getByTestId("invoice-dialog");
+  await dialog.getByLabel("Nazwa sprzedawcy").fill("Jan Kowalski Hydraulik");
+  await dialog.getByLabel("NIP sprzedawcy").fill("5265877635");
+  await dialog.getByLabel("Adres sprzedawcy").fill("ul. Lipowa 5");
+  await dialog.getByLabel("Kod i miejscowość sprzedawcy").fill("30-001 Kraków");
+  await dialog.getByLabel("NIP nabywcy").fill("5260250274");
+  await dialog.getByTestId("invoice-issue").click();
+  await expect(dialog.getByTestId("invoice-item")).toHaveCount(1);
+  await whenSaved(page);
+  await page.goto("/dzis");
+  const todo = page.getByTestId("today-ksef-todo");
+  await expect(todo).toContainText("Do wgrania do KSeF: 1");
+  await todo.getByRole("button", { name: "Pokaż faktury" }).click();
+  const list = page.getByTestId("invoices-dialog");
+  await list.getByTestId("invoice-ksef").click();
+  await list.getByRole("button", { name: "Oznacz jako wgraną" }).click();
+  await expect(list).toContainText("są już wgrane");
+  await page.keyboard.press("Escape");
+  await expect(todo).toHaveCount(0);
+});

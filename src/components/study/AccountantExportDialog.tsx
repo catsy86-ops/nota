@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ResponsiveDialogContent, ResponsiveDialogFooter } from "@/components/ui/responsive-dialog";
 import { downloadBlob } from "@/lib/downloadBlob";
-import { useInvoices } from "@/lib/ksef/invoicesStore";
+import { useInvoices, useInvoiceStatuses } from "@/lib/ksef/invoicesStore";
 import { pluralPl } from "@/lib/plural";
 import { accountantPasswordOk, accountantPlan, accountantZipName, buildAccountantZip } from "@/lib/study/accountantExport";
 import { monthKeyOf } from "@/lib/study/quoteReview";
@@ -29,6 +29,7 @@ function previousMonth(now = new Date()): string {
 export function AccountantExportDialog({ open, onOpenChange: setOpen, dir }: { open: boolean; onOpenChange: (o: boolean) => void; dir: readonly SiteInfo[] }) {
   useTrackUse("eksport-ksiegowa", open);
   const invoices = useInvoices();
+  const statuses = useInvoiceStatuses();
   const mileage = useMileage();
   const [monthKey, setMonthKey] = useState(previousMonth);
   const [password, setPassword] = useState("");
@@ -39,8 +40,8 @@ export function AccountantExportDialog({ open, onOpenChange: setOpen, dir }: { o
   // Ten sam plan liczy liczniki w oknie i pliki w ZIP-ie — nie mogą się rozjechać.
   const plan = useMemo(() => {
     const names = new Map(dir.map((s) => [s.id, s.name]));
-    return accountantPlan({ monthKey, invoices, mileage: mileage.entries, siteName: (id) => names.get(id) ?? id });
-  }, [monthKey, invoices, mileage, dir]);
+    return accountantPlan({ monthKey, invoices, mileage: mileage.entries, siteName: (id) => names.get(id) ?? id, ksefNumber: (id) => statuses.get(id)?.ksefNumber });
+  }, [monthKey, invoices, statuses, mileage, dir]);
   const count = plan?.invoices.length ?? 0;
   const trips = plan?.trips.length ?? 0;
 
@@ -48,7 +49,7 @@ export function AccountantExportDialog({ open, onOpenChange: setOpen, dir }: { o
     setBusy(true);
     try {
       const { buildInvoicePdf } = await import("@/lib/ksef/invoicePdf");
-      const zip = await buildAccountantZip(plan!, password, async (r) => new Uint8Array(await (await buildInvoicePdf(r)).arrayBuffer()));
+      const zip = await buildAccountantZip(plan!, password, async (r) => new Uint8Array(await (await buildInvoicePdf(r, statuses.get(r.id)?.ksefNumber)).arrayBuffer()));
       downloadBlob(new Blob([zip as BlobPart], { type: "application/zip" }), accountantZipName(monthKey));
       toast.success("Zapisano paczkę dla księgowej", { description: "Hasło przekaż osobno, np. telefonicznie." });
       onOpenChange(false);
