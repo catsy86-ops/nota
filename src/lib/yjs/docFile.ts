@@ -40,6 +40,17 @@ export function readDocState(update: Uint8Array): DocState {
   }
 }
 
+/** SK2: sam nagłówek skarbca z kopii (update V2) — bez projekcji notatek. Niezaufany; uszkodzona aktualizacja rzuca. */
+export function readDocVaultMeta(update: Uint8Array): unknown {
+  const doc = new Y.Doc();
+  try {
+    Y.applyUpdateV2(doc, update);
+    return doc.getMap<unknown>("vault").get("meta");
+  } finally {
+    doc.destroy();
+  }
+}
+
 /** Czas na zamknięcie połączeń innych kart przy podniesieniu wersji bazy. */
 const BLOCKED_TIMEOUT_MS = 10_000;
 

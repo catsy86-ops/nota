@@ -368,10 +368,10 @@ export async function readSnapshotFile(ref: string, env: SnapshotEnv = browserEn
 
 /**
  * Kopia bieżącego stanu przed wymianą dokumentu (§1.6 p. 1), w osobnym katalogu poza rotacją. Zapis, odczyt
- * i sprawdzenie skrótu; kopie starsze niż 30 dni są przy okazji usuwane. Zwraca `ref`. Każdy błąd rzuca —
+ * i sprawdzenie skrótu; kopie starsze niż 30 dni są przy okazji usuwane (`prune: false` — zostają). Zwraca `ref`. Każdy błąd rzuca —
  * bez tej kopii wymiany nie wolno zacząć.
  */
-export async function saveBeforeReplace(src: SnapshotSource, env: SnapshotEnv = browserEnv): Promise<string> {
+export async function saveBeforeReplace(src: SnapshotSource, env: SnapshotEnv = browserEnv, { prune = true }: { prune?: boolean } = {}): Promise<string> {
   const dir = await snapshotDir(env, BEFORE_DIR);
   if (!dir) throw new Error("Brak miejsca na kopię w tej przeglądarce");
   const now = env.now();
@@ -384,6 +384,7 @@ export async function saveBeforeReplace(src: SnapshotSource, env: SnapshotEnv = 
     await remove(dir, name);
     throw new Error("Kopia obecnych danych nie przeszła sprawdzenia");
   }
+  if (!prune) return `${BEFORE_DIR}/${name}`;
   // Wiek z nazwy pliku (bez czytania i liczenia skrótu każdej kopii — mogą mieć dziesiątki MB).
   const cutoff = `${BEFORE_PREFIX}${stamp(new Date(now.getTime() - BEFORE_KEEP_MS))}`;
   for (const file of await fileNames(dir)) {

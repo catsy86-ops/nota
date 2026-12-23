@@ -14,6 +14,7 @@ import { createRecovery } from "@/lib/private/recovery";
 import { createForeign } from "@/lib/private/foreign";
 import { createLifecycle } from "@/lib/private/lifecycle";
 import { createRekey } from "@/lib/private/rekey";
+import { createRepair } from "@/lib/private/repair";
 import type { PrivateNotesOptions } from "@/lib/private/types";
 
 /**
@@ -30,6 +31,8 @@ import type { PrivateNotesOptions } from "@/lib/private/types";
 export type { PrivateContent, PrivateMeta } from "@/lib/private/content";
 export { throttleDelayMs } from "@/lib/private/throttle";
 export { VaultThrottledError, VaultUnreadableError } from "@/lib/private/types";
+export type { RepairCandidate, RepairPlan, RepairSecret } from "@/lib/private/repairPlan";
+export type { RepairPreview, RepairResult } from "@/lib/private/repair";
 export type { AddVaultFilesResult, VaultFileInput, VaultFileReject, VaultPhase, VaultSnapshot } from "@/lib/private/types";
 
 
@@ -91,6 +94,10 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     clearRetiredSession, dropSession, checkThrottle, recordFailure, recordSuccess,
   });
 
+  const { headerState, repairCandidates, previewRepair, applyRepair } = createRepair(s, store, {
+    minIterations, snapshotEnv: opts.snapshotEnv, checkThrottle, recordFailure,
+  });
+
   const { addVaultFiles, removeVaultFile, restoreVaultFile, readVaultFile, vaultOrphans, vaultFilesWaiting, vaultGcView } =
     createVaultFileOps(s, store, { writeNow });
 
@@ -131,6 +138,7 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     setup, unlock, unlockWithRecoveryCode, unlockWithPasskey, addPasskey, removePasskeys, hasPasskeys, passkeyCount, lock, flush,
     lockNote, removeLock, duplicate, reencryptCopy, sealCopy, copySession, adoptCopy, createNote, changePassword, resetPasswordWithRecovery,
     retryInMs,
+    headerState, repairCandidates, previewRepair, applyRepair,
   };
 }
 

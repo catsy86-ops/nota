@@ -3,42 +3,9 @@ import {
   encodeSnapshot, listDailySnapshots, parseSnapshot, readSnapshotStatus, snapshotFileName, takeDailySnapshot, unpinDailySnapshot,
   SNAPSHOT_DIR, SNAPSHOT_KEEP, SNAPSHOT_LAST_KEY, type SnapshotEnv, type SnapshotSource,
 } from "./dailySnapshot";
+import { FakeDir } from "@/test/fakeOpfs";
 
 // Z-16.1 część A (`docs-zrobione/plan-dane-lokalne.md` §1.3–1.4): kopie dzienne w OPFS — atrapa katalogu zamiast przeglądarki.
-
-const notFound = () => new DOMException("brak", "NotFoundError");
-
-class FakeDir {
-  files = new Map<string, Uint8Array>();
-  dirs = new Map<string, FakeDir>();
-  async getDirectoryHandle(name: string, opts?: { create?: boolean }) {
-    if (!this.dirs.has(name)) {
-      if (!opts?.create) throw notFound();
-      this.dirs.set(name, new FakeDir());
-    }
-    return this.dirs.get(name)!;
-  }
-  async getFileHandle(name: string, opts?: { create?: boolean }) {
-    if (!this.files.has(name)) {
-      if (!opts?.create) throw notFound();
-      this.files.set(name, new Uint8Array());
-    }
-    return {
-      getFile: async () => {
-        const b = this.files.get(name);
-        if (!b) throw notFound();
-        const copy = b.slice();
-        return { size: copy.length, arrayBuffer: async () => copy.buffer };
-      },
-    };
-  }
-  async removeEntry(name: string) {
-    if (!this.files.delete(name)) throw notFound();
-  }
-  async *keys() {
-    for (const k of [...this.files.keys()]) yield k;
-  }
-}
 
 const enc = new TextEncoder();
 let root: FakeDir;

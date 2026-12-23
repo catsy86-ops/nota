@@ -244,6 +244,18 @@ export function isValidMeta(m: unknown): m is VaultMeta {
     && typeof x.epoch === "number" && Number.isSafeInteger(x.epoch) && x.epoch >= 1 && x.epoch <= MAX_EPOCH;
 }
 
+/**
+ * SK2: stan surowej wartości pod kluczem `meta`. `newer` — numer formatu wyższy niż znany (`v` > 1): nagłówek zapisała
+ * nowsza aplikacja i nie jest uszkodzony, więc naprawa nie może go zastąpić.
+ */
+export type VaultHeaderState = "none" | "ok" | "corrupt" | "newer";
+export function vaultHeaderState(raw: unknown): VaultHeaderState {
+  if (raw === undefined || raw === null) return "none";
+  if (isValidMeta(raw)) return "ok";
+  const v = typeof raw === "object" ? (raw as { v?: unknown }).v : undefined;
+  return typeof v === "number" && v > 1 ? "newer" : "corrupt";
+}
+
 /** `vid` z metadanych, jeśli ma poprawny kształt; zły albo brak — `undefined` (nie unieważnia metadanych). */
 export function vaultIdOf(m: unknown): string | undefined {
   const v = m && typeof m === "object" ? (m as { vid?: unknown }).vid : undefined;

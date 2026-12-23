@@ -69,6 +69,8 @@ export type SecurityEventKind =
   | "vault-blobs-restored"
   /** Przegląd K8 (L): blokada wymuszona obcym nagłówkiem zgubiła niezapisane zmiany — szczegół = sama liczba notatek. */
   | "vault-lost-edits"
+  /** SK2: uszkodzony nagłówek skarbca zastąpiony sprawdzonym — szczegół = źródło i liczby notatek. */
+  | "vault-header-repaired"
   | "rejected-peer-blob"
   | "rejected-share-link"
   | "rejected-import"

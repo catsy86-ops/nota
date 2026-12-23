@@ -1,3 +1,4 @@
+import type { SnapshotEnv } from "@/lib/dailySnapshot";
 import { pluralPl } from "@/lib/plural";
 import type { VersionsStore } from "@/lib/versionsStore";
 import type { PrivateContent } from "@/lib/private/content";
@@ -72,6 +73,8 @@ export interface PrivateNotesOptions {
   writeDelayMs?: number;
   versions?: VersionsStore;
   now?: () => number;
+  /** SK2: katalog kopii dziennych (testy — atrapa OPFS); domyślnie przeglądarka. */
+  snapshotEnv?: SnapshotEnv;
 }
 
 /** K6.3: plik do dodania — bajty już przeczytane; miniatura (WebP) opcjonalna, robi ją interfejs. */

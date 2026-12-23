@@ -1,4 +1,4 @@
-import { isValidMeta, KDF_ITERATIONS, MAX_KDF_ITERATIONS, vaultIdOf, type VaultMeta } from "@/lib/vault";
+import { isValidMeta, isValidPasskeyMeta, KDF_ITERATIONS, MAX_KDF_ITERATIONS, vaultIdOf, type VaultMeta } from "@/lib/vault";
 import { SKARBIEC } from "@/lib/storage/names";
 
 /**
@@ -6,7 +6,7 @@ import { SKARBIEC } from "@/lib/storage/names";
  * i zmianie hasła. Metadane w dokumencie Yjs są niezaufane — insider z kodem synchronizacji może je podmienić.
  * Pin wykrywa taką zmianę, zanim urządzenie jej zaufa.
  */
-interface VaultPin {
+export interface VaultPin {
   epoch: number;
   salt: string;
   wrapped: string;
@@ -104,7 +104,7 @@ export function withPinnedIter(m: VaultMeta, pin: VaultPin | null = readVaultPin
 // ── Poprzednie nagłówki (K1 → odzysk w K4, plan Skarbca krypto §3.5.2) ─────────────────────────────────────
 
 /** Nagłówek skarbca sprzed werdyktu `changed`: do odzysku notatek drugiego skarbca hasłem albo kodem awaryjnym. */
-interface PrevHeader {
+export interface PrevHeader {
   epoch: number;
   salt: string;
   wrapped: string;
@@ -205,11 +205,31 @@ export function trimPrevHeaders(failedEmpty: boolean, now = Date.now()): void {
  * Bez `iter` (pin sprzed K1) — stała `KDF_ITERATIONS`. Kod awaryjny z `extra` (pin sprzed tego pola go nie ma).
  */
 export function prevHeaderMeta(h: PrevHeader): VaultMeta | null {
-  let recovery: string | undefined;
-  try {
-    const x = JSON.parse(h.extra) as { recovery?: unknown } | null;
-    if (x && typeof x.recovery === "string") recovery = x.recovery;
-  } catch { /* stary pin bez `extra` */ }
+  const { recovery } = readExtra(h.extra);
   const m = { v: 1 as const, salt: h.salt, iter: h.iter ?? KDF_ITERATIONS, wrapped: h.wrapped, check: h.check, epoch: h.epoch, ...(recovery ? { recovery } : {}) };
   return isValidMeta(m) ? m : null;
+}
+
+/**
+ * SK2: cały nagłówek odtworzony z pinu — kandydat przy naprawie uszkodzonego skarbca. Razem z passkeyami i `vid`, więc
+ * po wpisaniu do dokumentu `comparePin` daje `same`. Pin bez `iter` albo `extra` — jak w `prevHeaderMeta`.
+ */
+export function pinHeaderMeta(pin: VaultPin): VaultMeta | null {
+  const { recovery, passkeys } = readExtra(pin.extra);
+  const m = {
+    v: 1 as const, salt: pin.salt, iter: pin.iter ?? KDF_ITERATIONS, wrapped: pin.wrapped, check: pin.check, epoch: pin.epoch,
+    ...(recovery ? { recovery } : {}), ...(passkeys ? { passkeys } : {}), ...(pin.vid ? { vid: pin.vid } : {}),
+  };
+  return isValidMeta(m) ? m : null;
+}
+
+/** Odwrotność `extraOf`; stary pin bez `extra` albo zepsuty napis — pusty wynik. */
+function readExtra(extra: string): Pick<VaultMeta, "recovery" | "passkeys"> {
+  try {
+    const x = JSON.parse(extra) as { recovery?: unknown; passkeys?: unknown } | null;
+    return {
+      ...(typeof x?.recovery === "string" ? { recovery: x.recovery } : {}),
+      ...(isValidPasskeyMeta(x?.passkeys) ? { passkeys: x.passkeys } : {}),
+    };
+  } catch { return {}; }
 }
