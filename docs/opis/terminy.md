@@ -297,10 +297,19 @@ Dział opisany w jednym miejscu. Przypomnienie to termin na notatce; z jego zapi
 - **Testy.** `src/lib/parseRepeat.test.ts` (tabela przypadków, odrzucenia, property „nigdy nie rzuca”, nowe frazy dat), `src/components/calendar/ReminderQuickAddDialog.test.tsx`, `src/lib/parseNaturalDate.test.ts`.
 - **Commit.** zob. `git log` (2026-12-20).
 
+## Terminy — powtarzanie „pierwszy poniedziałek miesiąca” i „co N dni od wykonania” (Fala 3: T2, 2026-12-23)
+
+- **Co robi:** lista powtarzania ma dwa nowe rodzaje. „Dzień tygodnia w miesiącu” to 1., 2., 3., 4. albo ostatni wybrany dzień (np. ostatni piątek). „Co N dni od wykonania” liczy następny termin od dnia, w którym stuknięto „Gotowe”; do tego czasu termin zostaje zaległy. Działają też frazy „w pierwszy poniedziałek miesiąca” i „co 10 dni od wykonania”.
+- **Gdzie jest:** `src/lib/reminderRepeat.ts` (rodzaje `nthWeekday` z polem `nth` i `afterDone`, `toNextNthWeekday`, `skipTarget`, `NTH_OPTIONS`), `readRule` w `src/lib/reminderSpec.ts`, pola w `src/components/RepeatRuleFields.tsx`, frazy w `src/lib/parseRepeat.ts`, odpalanie w `src/lib/reminderDue.ts`, eksport w `src/lib/icsExport.ts`.
+- **Jak działa:** `nextInSeries` dla `afterDone` zwraca `null`, więc Kalendarz i push pokazują tylko zapisany termin, a nie daty zależne od wykonania. Następny termin liczy `doneTarget` (dzień wykonania + N, godzina z serii). „Pomiń” liczy N dni od pominiętego terminu (`skipTarget`), żeby nie kończyć serii. Schemat importu (`noteSchema`) używa tego samego `readRule` co odczyt z dokumentu.
+- **Ograniczenia:** starsza wersja aplikacji widzi „Co miesiąc” albo „Codziennie”, a gdy sama przesunie termin, reguła zostaje taka na stałe (`docs/dane-wersje.md`). Piątego takiego dnia miesiąca nie ma na liście, bo nie wypada co miesiąc; wybór z 29.–31. dnia ustawia „ostatni”. W `.ics` seria „od wykonania” to jeden termin bez `RRULE`.
+- **Testy:** `src/lib/reminderRulesT2.test.ts`.
+
 ## Terminy — „Wcześniej” w oknie „Nowy termin” i termin z palety (Fala 3: T1 część, T5, 2026-12-23)
 
 - **Co robi:** okno „Nowy termin” (Terminy, Kalendarz, paleta) ma wybór „Wcześniej: Nie / 15 min / 1 h / Dzień”, taki sam jak picker na kaflu. W palecie są polecenia „Nowy termin…” i „Przypomnij o tej notatce…”. Drugie widać tylko przy bieżącej notatce spoza kosza.
-- **Gdzie jest:** `src/components/ReminderLeadChips.tsx` (wspólne z `ReminderPicker`), `src/components/calendar/ReminderQuickAddDialog.tsx` (`lead`), `src/components/reminders/PaletteReminderDialog.tsx`, `reminderWriters` w `src/pages/useNotesScreen.ts`, `reminderFor` w `src/hooks/useAppDialogs.ts`, polecenia `akcje.nowy-termin` i `akcje.przypomnij` w `src/lib/commands/builtin.ts`.
+- **Gdzie jest:** `src/components/ReminderLeadChips.tsx` (wspólne z `ReminderPicker`), `src/components/calendar/ReminderQuickAddDialog.tsx` (`lead`), `src/components/reminders/PaletteReminderDialog.tsx`, `src/lib/reminderWriters.ts`, `reminderFor` w `src/hooks/useAppDialogs.ts`, polecenia `akcje.nowy-termin` i `akcje.przypomnij` w `src/lib/commands/builtin.ts`.
 - **Jak działa:** `setReminder(…, lead)` rozróżnia trzy wartości: `undefined` zostawia zapisany sygnał (przesunięcie w Kalendarzu), `null` go zdejmuje, liczba ustawia. Zapis z palety kończy się dymkiem z „Cofnij”, bo wyniku nie widać w bieżącym widoku. „Cofnij” po nowym terminie przenosi utworzoną notatkę do kosza.
 - **Ograniczenia:** `ReminderQuickAddDialog` i `ReminderPicker` to nadal dwa okna. Wspólne są powtarzanie i „Wcześniej”, a pełne scalenie z planu (T1) czeka.
-- **Testy:** `src/pages/useNotesScreen.test.ts` i `ReminderQuickAddDialog.test.tsx` („T1”), `src/lib/commands/registry.test.ts`, `e2e/palette-reminder.spec.ts`.
+- **Testy:** `src/lib/reminderWriters.test.ts` i `ReminderQuickAddDialog.test.tsx` („T1”), `src/lib/commands/registry.test.ts`, `e2e/palette-reminder.spec.ts`.
+- **Commit.** `f54cefd3`, 2026-12-23.

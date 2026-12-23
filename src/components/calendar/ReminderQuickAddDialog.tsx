@@ -19,6 +19,9 @@ import { atWorkingHours } from "@/lib/shifts/reminderConflict";
 import type { ShiftType } from "@/lib/shifts";
 import { cn } from "@/lib/utils";
 
+/** Najdłuższa fraza powtarzania w słowach: „w pierwszy poniedziałek każdego miesiąca”. */
+const REPEAT_WORDS_MAX = 5;
+
 /**
  * Dodawanie i edycja terminu z poziomu kalendarza.
  *
@@ -115,14 +118,17 @@ export function ReminderQuickAddDialog({
    */
   const parsed = useMemo(() => {
     const words = query.trim().split(/\s+/).filter(Boolean);
+    // Powtarzanie od najdłuższego prefiksu i przed datą: „co 10 dni od wykonania” to nie „co 10 dni”, a w „w pierwszy
+    // poniedziałek miesiąca” sam poniedziałek jest też datą. `parseRepeat` wymaga całej frazy, więc nie zje tytułu.
+    let repLen = Math.min(REPEAT_WORDS_MAX, words.length);
+    let rep = parseRepeat(words.slice(0, repLen).join(" "));
+    while (!rep && --repLen > 0) rep = parseRepeat(words.slice(0, repLen).join(" "));
     // Od najkrótszego prefiksu: `parseNaturalDate` znajduje datę także w dłuższym
     // zdaniu, więc szukanie od najdłuższego zjadłoby cały wpis jako „datę”
     // i zostawiło notatkę bez tytułu.
-    for (let take = 1; take <= Math.min(3, words.length); take++) {
-      const head = words.slice(0, take).join(" ");
-      const date = parseNaturalDate(head);
-      // Fala 2.8: „codziennie”, „co 2 tygodnie”, „w każdy poniedziałek” — reguła powtarzania, a dzień tylko gdy fraza go ma.
-      const rep = date ? null : parseRepeat(head);
+    for (let take = rep ? repLen : 1; take <= Math.min(rep ? repLen : 3, words.length); take++) {
+      // Fala 2.8: przy regule powtarzania dzień jest tylko wtedy, gdy fraza go ma.
+      const date = rep ? null : parseNaturalDate(words.slice(0, take).join(" "));
       if (!date && !rep) continue;
       // Godzina zaraz po dacie („jutro 15:00 dentysta”, „jutro o 15 dentysta”) zostaje w polu czasu, nie w tytule.
       // Samotna liczba („jutro 2 kupić”) to nie godzina — wymagamy „:” / minut albo słowa „o”.

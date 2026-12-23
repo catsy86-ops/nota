@@ -5,13 +5,17 @@ export type ReminderRepeat = "none" | "daily" | "weekly" | "monthly";
  * Rodzaje z nowszych wersji (3.1). Zapisane w `reminderRule` (`reminderSpec`), a zapasowo w `reminderRepeat`
  * jako najbliższy znany rodzaj (`FALLBACK_REPEAT`), żeby starsza wersja przypomniała częściej, ale nie zgubiła terminu.
  */
-export type RepeatKind = ReminderRepeat | "workdays" | "biweekly" | "yearly" | "weekdays" | "every";
+export type RepeatKind = ReminderRepeat | "workdays" | "biweekly" | "yearly" | "weekdays" | "every" | "nthWeekday" | "afterDone";
 
-/** Reguła powtarzania: rodzaj i jego parametry. `days` — dni tygodnia (0 = niedziela), `every` — co ile dni. */
+/**
+ * Reguła powtarzania: rodzaj i jego parametry. `days` — dni tygodnia (0 = niedziela), `every` — co ile dni,
+ * `nth` — który taki dzień miesiąca (1–4, -1 = ostatni; tylko `nthWeekday`, z jednym dniem w `days`).
+ */
 export interface RepeatRule {
   kind: RepeatKind;
   days?: number[];
   every?: number;
+  nth?: number;
 }
 
 const REMINDER_REPEAT_LABELS: Record<ReminderRepeat, string> = {
@@ -28,6 +32,8 @@ export const REPEAT_KIND_LABELS: Record<RepeatKind, string> = {
   yearly: "Co rok",
   weekdays: "Wybrane dni tygodnia",
   every: "Co N dni",
+  nthWeekday: "Dzień tygodnia w miesiącu",
+  afterDone: "Co N dni od wykonania",
 };
 
 /** Najbliższy znany starszym wersjom rodzaj — zapisywany w `reminderRepeat` obok nowej reguły. */
@@ -41,6 +47,8 @@ const FALLBACK_REPEAT: Record<RepeatKind, ReminderRepeat> = {
   yearly: "monthly",
   weekdays: "weekly",
   every: "daily",
+  nthWeekday: "monthly",
+  afterDone: "daily",
 };
 
 export function fallbackRepeat(rule: RepeatRule): ReminderRepeat {
@@ -66,6 +74,26 @@ export function weekdaysOf(rule: RepeatRule): number[] {
 
 function daysInMonth(year: number, month: number): number {
   return new Date(year, month + 1, 0).getDate();
+}
+
+/** Dzień miesiąca, w który wypada `nth`-ty (-1 = ostatni) dzień tygodnia `weekday`. */
+function nthWeekdayOf(year: number, month: number, weekday: number, nth: number): number {
+  if (nth === -1) {
+    const last = daysInMonth(year, month);
+    return last - ((new Date(year, month, last).getDay() - weekday + 7) % 7);
+  }
+  return 1 + ((weekday - new Date(year, month, 1).getDay() + 7) % 7) + (nth - 1) * 7;
+}
+
+/** Pierwszy termin `nthWeekday` po dniu `d`: jeszcze w tym miesiącu albo w następnym. */
+function toNextNthWeekday(d: Date, rule: RepeatRule): void {
+  const weekday = weekdaysOf(rule)[0] ?? d.getDay();
+  const nth = rule.nth ?? 1;
+  const day = nthWeekdayOf(d.getFullYear(), d.getMonth(), weekday, nth);
+  if (day > d.getDate()) { d.setDate(day); return; }
+  d.setDate(1);
+  d.setMonth(d.getMonth() + 1);
+  d.setDate(nthWeekdayOf(d.getFullYear(), d.getMonth(), weekday, nth));
 }
 
 /** Ustawia godzinę serii (jak dotąd: z zapisu, nie z poprzedniego wystąpienia — T 1.2). */
@@ -125,7 +153,11 @@ export function getNextReminderTime(current: number, repeat: RepeatKind | Repeat
       }
       break;
     }
+    case "nthWeekday":
+      toNextNthWeekday(d, rule);
+      break;
     case "every":
+    case "afterDone":
       d.setDate(d.getDate() + Math.max(1, Math.round(rule.every ?? 1)));
       break;
     case "none":
@@ -140,8 +172,12 @@ export function getNextReminderTime(current: number, repeat: RepeatKind | Repeat
  * Następny termin serii albo `null`, gdy wypadłby po końcu serii (`until`).
  * Jedyne miejsce, które decyduje, czy seria jeszcze trwa — powiadomienia,
  * kalendarz i „pomiń” liczą to samo.
+ *
+ * `afterDone` („co N dni od wykonania”) nie ma następnego terminu, dopóki nie ma „Gotowe” (`doneTarget`): termin zostaje
+ * zaległy, a Kalendarz i push nie rysują dat, które zależą od dnia wykonania.
  */
 export function nextInSeries(current: number, repeat: RepeatKind | RepeatRule, anchorDay?: number, until?: number, anchorMinutes?: number): number | null {
+  if (toRule(repeat).kind === "afterDone") return null;
   const next = getNextReminderTime(current, repeat, anchorDay, anchorMinutes);
   return until !== undefined && next > until ? null : next;
 }
@@ -193,11 +229,27 @@ export function doneTarget(
 ): number | null {
   const rule = ruleOf(note);
   if (note.reminder === null || rule.kind === "none") return null;
+  if (rule.kind === "afterDone") {
+    // Liczy się dzień wykonania, a godzina jest z serii.
+    const at = getNextReminderTime(now, rule, undefined, seriesMinutes(note));
+    return note.reminderRepeatUntil !== undefined && at > note.reminderRepeatUntil ? null : at;
+  }
   let next = nextOccurrence(note, note.reminder);
   for (let i = 0; next !== null && next <= now && i < MAX_SERIES_STEPS; i++) {
     next = nextInSeries(next, rule, seriesDay(note), note.reminderRepeatUntil, seriesMinutes(note));
   }
   return next;
+}
+
+/**
+ * „Pomiń to wystąpienie”: następny termin serii albo `null`, gdy seria się kończy. „Co N dni od wykonania” liczy N dni
+ * od pominiętego terminu — wykonania nie było, a pominięcie nie ma kończyć serii.
+ */
+export function skipTarget(note: Parameters<typeof nextOccurrence>[0], at: number): number | null {
+  const rule = ruleOf(note);
+  if (rule.kind !== "afterDone") return nextOccurrence(note, at);
+  const next = getNextReminderTime(note.reminderBase ?? at, rule, undefined, seriesMinutes(note));
+  return note.reminderRepeatUntil !== undefined && next > note.reminderRepeatUntil ? null : next;
 }
 
 /** Zabezpieczenie pętli przy bardzo starym terminie (jak `MAX_CATCH_UP` w `reminderDue.ts`). */
@@ -272,9 +324,9 @@ export function repeatUpdate(input: RepeatInput): { reminderRepeat: ReminderRepe
   return { reminderRepeat: fallbackRepeat(rule), reminderRule: rule };
 }
 
-/** Rodzaje z nowszych wersji (3.1), a nie te, które zna każda wersja. */
+/** Rodzaje z nowszych wersji (3.1, T2), a nie te, które zna każda wersja. */
 function isNewKind(kind: RepeatKind): boolean {
-  return kind === "workdays" || kind === "biweekly" || kind === "yearly" || kind === "weekdays" || kind === "every";
+  return !Object.hasOwn(REMINDER_REPEAT_LABELS, kind);
 }
 
 /** Kolejność dni tygodnia pn–nd (w `Date.getDay()` niedziela to 0). */
@@ -287,9 +339,19 @@ export function changeRepeatKind(kind: RepeatKind, prev: RepeatRule, date?: Date
     const days = weekdaysOf(prev);
     return { kind, days: days.length > 0 ? days : [date ? date.getDay() : 1] };
   }
-  if (kind === "every") return { kind, every: prev.every ?? 2 };
+  if (kind === "every" || kind === "afterDone") return { kind, every: prev.every ?? 2 };
+  // Z dnia terminu: 14.10 to druga środa. Piąty taki dzień nie wypada co miesiąc, więc staje się „ostatnim”.
+  if (kind === "nthWeekday") {
+    const nth = date ? Math.ceil(date.getDate() / 7) : 1;
+    return { kind, days: [date ? date.getDay() : 1], nth: nth > 4 ? -1 : nth };
+  }
   return { kind };
 }
+
+/** Który dzień miesiąca w „Dzień tygodnia w miesiącu”; -1 = ostatni. Liczebniki bez rodzaju („pierwsza środa” = „1.”). */
+export const NTH_OPTIONS: { value: number; label: string }[] = [
+  { value: 1, label: "1." }, { value: 2, label: "2." }, { value: 3, label: "3." }, { value: 4, label: "4." }, { value: -1, label: "ostatni" },
+];
 
 /** Przełącza dzień; ostatniego wybranego nie da się odznaczyć, bo seria bez dni nie ma terminów. */
 export function toggleWeekday(days: number[], day: number): number[] {

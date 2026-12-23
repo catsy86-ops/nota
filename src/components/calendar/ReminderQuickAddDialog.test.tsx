@@ -31,6 +31,18 @@ describe("ReminderQuickAddDialog — powtarzanie z wpisu (Fala 2.8)", () => {
     expect(new Date(at).getDay()).toBe(1);
   });
 
+  it.each([
+    ["co 10 dni od wykonania filtr wody", "filtr wody", { kind: "afterDone", every: 10 }],
+    ["co 10 dni filtr wody", "filtr wody", { kind: "every", every: 10 }],
+    ["w pierwszy poniedziałek miesiąca przegląd auta", "przegląd auta", { kind: "nthWeekday", days: [1], nth: 1 }],
+  ])("T2: „%s”", (text, title, rule) => {
+    const onCreateNote = setup();
+    fireEvent.change(screen.getByPlaceholderText("Co masz do zrobienia?"), { target: { value: text } });
+    fireEvent.click(screen.getByRole("button", { name: /Utwórz notatkę z terminem/ }));
+    expect(onCreateNote.mock.calls[0][0]).toBe(title);
+    expect(onCreateNote.mock.calls[0][2]).toEqual(rule);
+  });
+
   it("T1: „Wcześniej” idzie z nowym terminem", () => {
     const onCreateNote = setup();
     fireEvent.change(screen.getByPlaceholderText("Co masz do zrobienia?"), { target: { value: "dentysta" } });

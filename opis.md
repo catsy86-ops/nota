@@ -7,7 +7,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 | --- | --- | --- |
 | Notatki | [`docs/opis/notatki.md`](docs/opis/notatki.md) | 64 |
 | Dziś i Skrzynka | [`docs/opis/dzis.md`](docs/opis/dzis.md) | 18 |
-| Terminy, przypomnienia i powiadomienia | [`docs/opis/terminy.md`](docs/opis/terminy.md) | 24 |
+| Terminy, przypomnienia i powiadomienia | [`docs/opis/terminy.md`](docs/opis/terminy.md) | 25 |
 | Kalendarz i Grafik | [`docs/opis/kalendarz-grafik.md`](docs/opis/kalendarz-grafik.md) | 14 |
 | Praca | [`docs/opis/praca.md`](docs/opis/praca.md) | 152 |
 | Osobiste: Ćwiczenia, Długi, Skarbiec | [`docs/opis/osobiste.md`](docs/opis/osobiste.md) | 64 |
@@ -130,6 +130,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Terminy — termin z treści jako podpowiedź (Terminy 3.4, Plan-nowy 2.5, 2026-11-05)
 - Terminy — Cofnij przywraca całe przypomnienie (Fala 1 planu dopracowania, 2026-12-18)
 - Terminy — powtarzanie i nowe frazy w języku naturalnym (Fala 2.8 planu dopracowania, 2026-12-20)
+- Terminy — powtarzanie „pierwszy poniedziałek miesiąca” i „co N dni od wykonania” (Fala 3: T2, 2026-12-23)
 - Terminy — „Wcześniej” w oknie „Nowy termin” i termin z palety (Fala 3: T1 część, T5, 2026-12-23)
 
 ### Kalendarz i Grafik — [`docs/opis/kalendarz-grafik.md`](docs/opis/kalendarz-grafik.md)

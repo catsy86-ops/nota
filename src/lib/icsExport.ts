@@ -85,6 +85,7 @@ const BYDAY = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
  */
 function rruleFor(rule: RepeatRule, day: number | undefined, month: number | undefined): string {
   if (rule.kind === "weekdays") return `FREQ=WEEKLY;BYDAY=${weekdaysOf(rule).map((d) => BYDAY[d]).join(",")}`;
+  if (rule.kind === "nthWeekday") return `FREQ=MONTHLY;BYDAY=${rule.nth ?? 1}${BYDAY[weekdaysOf(rule)[0] ?? 1]}`;
   if (rule.kind === "every") return `FREQ=DAILY;INTERVAL=${Math.max(1, Math.round(rule.every ?? 1))}`;
   if (rule.kind === "yearly" && day === 29 && month === 1) return `${RRULE.yearly};BYMONTH=2;BYMONTHDAY=28,29;BYSETPOS=-1`;
   if (rule.kind !== "monthly" || !day || day <= 28) return RRULE[rule.kind];
@@ -113,6 +114,12 @@ function endOfAllDay(ts: number): number {
   return d.getTime();
 }
 
+/** Seria, którą da się zapisać w `.ics`. „Od wykonania” nie ma znanych dat, więc wychodzi jako jeden termin (T2). */
+function exportsSeries(note: Note): boolean {
+  const { kind } = ruleOf(note);
+  return kind !== "none" && kind !== "afterDone";
+}
+
 /** Wydarzenie jednego terminu. `recurrenceId` — wystąpienie serii, które to wydarzenie zmienia (odłożone). */
 function vevent(note: Note, now: number, start: number, opts: { allDay: boolean; withSeries: boolean; recurrenceId?: number }): string[] {
   const repeat = ruleOf(note);
@@ -127,7 +134,7 @@ function vevent(note: Note, now: number, start: number, opts: { allDay: boolean;
     timeProp("DTEND", opts.allDay ? endOfAllDay(start) : start + EVENT_MINUTES * 60_000, opts.allDay),
     `SUMMARY:${escapeText(titleOf(note))}`,
   );
-  if (opts.withSeries && repeat.kind !== "none") {
+  if (opts.withSeries && exportsSeries(note)) {
     // UNTIL musi mieć ten sam typ co DTSTART (RFC 5545): data dla „cały dzień”, lokalny czas inaczej.
     const untilValue = note.reminderRepeatUntil === undefined
       ? null
@@ -165,7 +172,7 @@ function eventLines(note: Note, now: number): string[] {
   const start = note.reminder!;
   const allDay = note.reminderAllDay === true;
   const base = note.reminderBase;
-  const series = ruleOf(note).kind !== "none";
+  const series = exportsSeries(note);
   // Odłożone wystąpienie serii (K1.3): seria zostaje od swojego terminu (`reminderBase`), a to jedno
   // wystąpienie dostaje własne wydarzenie z RECURRENCE-ID — inaczej przesunięcie zmieniłoby całą serię.
   const deferred = series && base !== undefined && base !== start;
@@ -179,7 +186,7 @@ function eventLines(note: Note, now: number): string[] {
 export function exportableReminders(notes: Note[], now = Date.now()): Note[] {
   return notes.filter((n) => {
     if (n.trashed || n.reminder === null) return false;
-    if (ruleOf(n).kind === "none") return n.reminder >= now;
+    if (!exportsSeries(n)) return n.reminder >= now;
     return n.reminderRepeatUntil === undefined || n.reminderRepeatUntil >= now;
   });
 }

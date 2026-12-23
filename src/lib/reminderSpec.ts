@@ -14,7 +14,7 @@ import { fallbackRepeat, weekdaysOf, type RepeatKind, type RepeatRule, type Remi
  */
 
 const REPEATS: readonly ReminderRepeat[] = ["none", "daily", "weekly", "monthly"];
-const RULE_KINDS: readonly RepeatKind[] = [...REPEATS, "workdays", "biweekly", "yearly", "weekdays", "every"];
+const RULE_KINDS: readonly RepeatKind[] = [...REPEATS, "workdays", "biweekly", "yearly", "weekdays", "every", "nthWeekday", "afterDone"];
 
 export const REMINDER_FIELDS = ["reminder", "reminderRepeat", "reminderRule", "reminderDay", "reminderRepeatUntil", "reminderAllDay", "reminderBase", "reminderLead"] as const;
 
@@ -106,7 +106,11 @@ export function readRule(raw: unknown): RepeatRule | undefined {
     const days = Array.isArray(r.days) ? weekdaysOf({ kind, days: r.days.filter((d): d is number => typeof d === "number") }) : [];
     return days.length > 0 ? { kind, days } : undefined;
   }
-  if (kind === "every") {
+  if (kind === "nthWeekday") {
+    const days = Array.isArray(r.days) ? weekdaysOf({ kind, days: r.days.filter((d): d is number => typeof d === "number") }) : [];
+    return days.length === 1 && (r.nth === -1 || r.nth === 1 || r.nth === 2 || r.nth === 3 || r.nth === 4) ? { kind, days, nth: r.nth } : undefined;
+  }
+  if (kind === "every" || kind === "afterDone") {
     return typeof r.every === "number" && Number.isInteger(r.every) && r.every >= 1 && r.every <= 366 ? { kind, every: r.every } : undefined;
   }
   return { kind };

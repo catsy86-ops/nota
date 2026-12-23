@@ -3,7 +3,7 @@ import { pl } from "date-fns/locale";
 import { toast } from "sonner";
 import type { DragEndEvent } from "@dnd-kit/core";
 import { composeReminderTimestamp } from "@/lib/reminderTime";
-import { nextInSeries, nextOccurrence, ruleOf, seriesDay, seriesMinutes, type RepeatInput, type RepeatRule } from "@/lib/reminderRepeat";
+import { nextInSeries, ruleOf, seriesDay, seriesMinutes, skipTarget, type RepeatInput, type RepeatRule } from "@/lib/reminderRepeat";
 import { dayKey, type Occurrence } from "@/lib/reminderOccurrences";
 import { toastWithUndo } from "@/lib/undoToast";
 import type { Note } from "@/hooks/useNotes";
@@ -62,8 +62,8 @@ export function useCalendarMoves({ notesById, onSetReminder, month, setMonth, se
   function handleSkip(noteId: string, at: number, repeat: RepeatRule) {
     const before = previousOf(noteId);
     const note = notesById.get(noteId);
-    // Odłożone wystąpienie: kolejny termin liczy się od serii (`nextOccurrence`), nie od odłożonej chwili.
-    const next = note ? nextOccurrence(note, at) : nextInSeries(at, repeat, before.day, before.until, before.minutes);
+    // Odłożone wystąpienie: kolejny termin liczy się od serii (`skipTarget`), nie od odłożonej chwili.
+    const next = note ? skipTarget(note, at) : nextInSeries(at, repeat, before.day, before.until, before.minutes);
     // Pominięcie ostatniego terminu serii kończy ją — nie ma już czego przypominać.
     if (next === null) onSetReminder(noteId, null, "none", undefined, undefined, undefined, undefined);
     else onSetReminder(noteId, next, repeat, before.day, undefined, before.allDay, before.until);

@@ -13,7 +13,7 @@ import { nextOccurrence, ruleOf } from "@/lib/reminderRepeat";
 
 interface DueStep {
   note: Note;
-  /** Jednorazowe („nigdy”) trafiają do rejestru „już odpalone”, serie dostają `next`. */
+  /** Jednorazowe („nigdy”) i „od wykonania” trafiają do rejestru „już odpalone”, serie dostają `next`. */
   kind: "once" | "series";
   /** Serie: najbliższy wystąpienie w przyszłości; `null` = seria się skończyła. Jednorazowe: `null`. */
   next: number | null;
@@ -42,7 +42,8 @@ export function planDueReminders(
     if (handled.get(note.id) === note.reminder) continue;
 
     const repeat = ruleOf(note).kind;
-    if (repeat === "none") {
+    // „Co N dni od wykonania” zostaje zaległe do „Gotowe” — jak termin jednorazowy.
+    if (repeat === "none" || repeat === "afterDone") {
       steps.push({ note, kind: "once", next: null, missed: 0 });
       continue;
     }

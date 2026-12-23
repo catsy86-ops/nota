@@ -1,3 +1,4 @@
+import { readRule } from "@/lib/reminderSpec";
 import { z } from "zod/mini";
 import type { Note, Folder, NoteColor, FolderColor, ChecklistItem } from "@/lib/types/note";
 import type { NoteVersion } from "@/lib/versionsStore";
@@ -18,12 +19,8 @@ const checklistItemSchema = z.object({
   indent: z.catch(z.optional(z.literal(1)), undefined),
 }) satisfies z.ZodMiniType<ChecklistItem, unknown>;
 
-/** Reguła powtarzania z nowszych wersji (dni robocze, co 2 tyg., rok, wybrane dni, co N dni) — bez niej kopia i import ją gubiły. */
-const repeatRuleSchema = z.object({
-  kind: z.enum(["none", "daily", "weekly", "monthly", "workdays", "biweekly", "yearly", "weekdays", "every"]),
-  days: z.optional(z.array(z.int().check(z.gte(0), z.lte(6))).check(z.maxLength(7))),
-  every: z.optional(z.int().check(z.gte(1), z.lte(365))),
-});
+/** Reguła powtarzania z nowszych wersji — ta sama walidacja co przy odczycie z dokumentu (`readRule`). */
+const repeatRuleSchema = z.pipe(z.unknown(), z.transform((raw) => readRule(raw)));
 
 /** Validates one imported note, filling in safe fallbacks for missing/malformed fields. */
 export const noteSchema = z.object({
