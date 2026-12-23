@@ -33,6 +33,10 @@ describe("paymentReminder", () => {
     expect(msg).toBe("Lipowa: 2400 zł czeka 14 dni");
   });
 
+  it("formatPaymentMessage: kwota po polsku i odmiana dnia (P18)", () => {
+    expect(formatPaymentMessage("Lipowa", 1234.5, 1).replace(/\s/g, " ")).toMatch(/^Lipowa: 1 ?234,50 zł czeka 1 dzień$/);
+  });
+
   it("formatPaymentMessage: dodaje numer konta jeśli podany", () => {
     const msg = formatPaymentMessage("Lipowa", 2400, 14, {
       number: "PL12345678901234567890123456",

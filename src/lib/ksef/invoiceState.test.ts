@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as Y from "yjs";
-import { invoiceBalance, ksefNumberProblem, ksefState, ksefTodo, normalizeKsefNumber, receivedBySite } from "./invoiceState";
+import { invoiceBalance, invoicedBySite, ksefNumberProblem, ksefState, ksefTodo, normalizeKsefNumber, receivedBySite } from "./invoiceState";
 import { createYInvoiceStatus } from "./yInvoiceStatus";
 import type { InvoiceRecord } from "./yInvoices";
 
@@ -69,6 +69,20 @@ describe("wpłaty i saldo", () => {
     expect(invoiceBalance(fix, all, s.all(), job, NOW)).toBeNull();
     expect(invoiceBalance(a, all, s.all(), { status: "paid" }, NOW)).toMatchObject({ due: 0, overdueDays: 0, settledByJob: true });
     expect(receivedBySite(all, s.all())).toEqual(new Map([["s", 300]]));
+  });
+
+  it("zaliczka przechodzi z faktury wyzerowanej korektą na nową, a kwota po korektach idzie do zlecenia (P8, P9)", () => {
+    const s = store();
+    const a = inv("a", 1000, { at: 1 });
+    const zero = inv("k", 1000, { corrects: "FV/a", at: 2 });
+    const b = inv("b", 800, { at: 3 });
+    const job = { status: "done", doc: { depositPaid: 100 } };
+    expect(invoiceBalance(a, [a, zero, b], s.all(), job, NOW)).toMatchObject({ gross: 0, paid: 0, due: 0 });
+    expect(invoiceBalance(b, [a, zero, b], s.all(), job, NOW)).toMatchObject({ paid: 10_000, due: 70_000 });
+    expect(invoicedBySite([a, zero, b], s.all())).toEqual(new Map([["s", { corrected: 800 }]]));
+    // Sama anulowana faktura nie zeruje długu ze zlecenia; bez korekty liczy się wycena.
+    expect(invoicedBySite([a, zero], s.all()).size).toBe(0);
+    expect(invoicedBySite([a], s.all()).size).toBe(0);
   });
 
   it("złe wpłaty odpadają; termin dziś to jeszcze nie po terminie", () => {

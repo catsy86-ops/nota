@@ -1,3 +1,4 @@
+import { dateMonthYear } from "@/lib/dateFormat";
 import { round2 } from "./billing";
 import { quoteSummary, type Job } from "./jobs";
 import { quoteState, type QuoteState } from "./quoteDoc";
@@ -34,7 +35,7 @@ export const shiftMonth = (month: string, by: number): string => {
 };
 
 /** „listopad 2026” */
-export const monthLabel = (month: string): string => new Date(`${month}-01T12:00:00`).toLocaleDateString("pl-PL", { month: "long", year: "numeric" });
+export const monthLabel = (month: string): string => dateMonthYear(new Date(`${month}-01T12:00:00`));
 
 export function quoteReview(jobs: Iterable<Pick<Job, "items" | "margin" | "doc">>, month: string): QuoteReview {
   const buckets = { sent: { count: 0, total: 0 }, accepted: { count: 0, total: 0 }, rejected: { count: 0, total: 0 } };
@@ -44,6 +45,9 @@ export function quoteReview(jobs: Iterable<Pick<Job, "items" | "margin" | "doc">
     const payable = quoteSummary(job).payable;
     for (const [field, bucket] of [["sentAt", buckets.sent], ["acceptedAt", buckets.accepted], ["rejectedAt", buckets.rejected]] as const) {
       const at = d[field];
+      // Decyzja jest jedna: gdy klient zmienił zdanie, liczy się późniejsza (audyt P19).
+      if (field === "acceptedAt" && (d.rejectedAt ?? 0) > (at ?? 0)) continue;
+      if (field === "rejectedAt" && (d.acceptedAt ?? 0) >= (at ?? 0)) continue;
       if (at !== undefined && monthKeyOf(at) === month) { bucket.count += 1; bucket.total = round2(bucket.total + payable); }
     }
   }

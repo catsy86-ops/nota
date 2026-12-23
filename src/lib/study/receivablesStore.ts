@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useReducer } from "react";
-import { useInvoices, useInvoiceStatuses, useReceivedBySite } from "@/lib/ksef/invoicesStore";
+import { useInvoices, useInvoiceStatuses, useInvoicedBySite } from "@/lib/ksef/invoicesStore";
 import { useShifts } from "@/lib/shifts/store";
 import { localDayKey } from "@/lib/dayDone";
 import { billingStatement, type BillingStatement, type SiteBilling } from "./billing";
@@ -31,7 +31,7 @@ export function useReceivables(): Receivables {
   const shifts = useShifts();
   const jobs = useJobs();
   const invoices = useInvoices();
-  const received = useReceivedBySite();
+  const received = useInvoicedBySite();
   const statuses = useInvoiceStatuses();
   // Chwila z zegara doby: terminy płatności przechodzą w „po terminie” z dniem, bez `Date.now()` w memo.
   const dayNow = useNow(0);

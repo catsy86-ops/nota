@@ -1,7 +1,7 @@
 import { computeInvoice } from "@/lib/ksef/invoice";
 import type { InvoiceRecord } from "@/lib/ksef/yInvoices";
 import { round2, type BillingStatement } from "./billing";
-import { jobDue, quoteSummary, type Job } from "./jobs";
+import { jobDue, quoteSummary, type Job, type JobInvoiced } from "./jobs";
 import { daysWaiting } from "./paymentReminder";
 
 /**
@@ -51,8 +51,8 @@ interface ReceivablesInput {
   siteCreated?: (siteId: string) => number | undefined;
   jobs: ReadonlyMap<string, Job>;
   invoices: readonly InvoiceRecord[];
-  /** Wpłaty do faktur po budowie (zł, `receivedBySite`). */
-  received?: ReadonlyMap<string, number>;
+  /** Pieniądze z faktur po budowie (`invoicedBySite`). */
+  received?: ReadonlyMap<string, JobInvoiced>;
 }
 
 export interface Receivables {
@@ -67,11 +67,11 @@ export interface Receivables {
 export const REMIND_AFTER_DAYS = 14;
 
 const pct = (paid: number, total: number) => (total > 0 ? Math.max(0, Math.min(100, Math.round((paid / total) * 100))) : 0);
-/** Południe dnia: bezpieczne przy zmianie czasu i niezależne od godziny wystawienia. */
-const noon = (day: string) => new Date(`${day}T12:00:00`).getTime();
+/** Początek dnia lokalnie: dzień po terminie to 1 dzień po terminie od samej północy (audyt P15; zmianę czasu znosi `daysWaiting`). */
+const dayStart = (day: string) => new Date(`${day}T00:00:00`).getTime();
 
 function row(kind: ReceivableKind, siteId: string, total: number, paid: number, since: number, now: number, inv?: { number: string; dueDate?: string }): Receivable {
-  const dueAt = inv?.dueDate ? noon(inv.dueDate) : NaN;
+  const dueAt = inv?.dueDate ? dayStart(inv.dueDate) : NaN;
   return {
     id: `${kind}:${siteId}`, kind, siteId,
     total: round2(total), paid: round2(paid), due: round2(total - paid), paidPct: pct(paid, total),
@@ -101,7 +101,7 @@ export function receivables(input: ReceivablesInput): Receivables {
   for (const [siteId, st] of input.statements ?? []) {
     if (st.due <= 0) continue;
     const lastPay = st.payments.reduce((m, p) => (p.day > m ? p.day : m), "");
-    const since = lastPay ? noon(lastPay) : input.siteCreated?.(siteId) ?? now;
+    const since = lastPay ? dayStart(lastPay) : input.siteCreated?.(siteId) ?? now;
     rows.push(row("site", siteId, st.accrued, st.paid, since, now, input.siteInvoices?.get(siteId)));
   }
 
@@ -116,16 +116,16 @@ export function receivables(input: ReceivablesInput): Receivables {
   for (const siteId of new Set([...jobs.keys(), ...bySite.keys()])) {
     const job = jobs.get(siteId);
     const inv = invoiceState(bySite.get(siteId) ?? []);
-    const received = input.received?.get(siteId) ?? 0;
+    const money = input.received?.get(siteId);
     if (job?.status === "paid" || job?.status === "done") {
-      const due = jobDue(job, received);
-      const { payable } = quoteSummary(job);
+      const due = jobDue(job, money);
+      const payable = money?.corrected ?? quoteSummary(job).payable;
       if (due > 0) rows.push(row("job", siteId, payable, payable - due, job.statusAt, now, inv ?? undefined));
       continue;
     }
     // Faktura przed końcem roboty (albo bez zlecenia): czeka kwota z faktury; zaliczka ze zlecenia ją pomniejsza.
     if (!inv || inv.gross <= 0) continue;
-    const paid = Math.min((job ? quoteSummary(job).paid : 0) + received, inv.gross);
+    const paid = Math.min((job ? quoteSummary(job).paid : 0) + (money?.received ?? 0), inv.gross);
     if (inv.gross - paid > 0) rows.push(row("invoice", siteId, inv.gross, paid, inv.issuedAt, now, inv));
   }
 

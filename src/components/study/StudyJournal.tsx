@@ -45,7 +45,7 @@ import { wholesaleGroups } from "@/lib/study/order";
 import { useJobs } from "@/lib/study/jobsStore";
 import { money } from "@/lib/study/billing";
 import { unpaidTotal } from "@/lib/study/jobs";
-import { useInvoices, useReceivedBySite } from "@/lib/ksef/invoicesStore";
+import { useInvoices, useInvoicedBySite } from "@/lib/ksef/invoicesStore";
 import { DayHoursDialog } from "./DayHoursDialog";
 import { EntryCheckCard } from "./EntryCheck";
 import { useShifts } from "@/lib/shifts";
@@ -158,7 +158,7 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
   // Budowy z wpisami i zapisane karty bez wpisów (nowa budowa), żeby nowa była od razu na liście.
   const used = useMemo(() => dir.filter((x) => x.count > 0 || x.stored), [dir]);
   const jobs = useJobs();
-  const received = useReceivedBySite();
+  const received = useInvoicedBySite();
   const invoiceCount = useInvoices().length;
   const unpaid = useMemo(() => unpaidTotal(jobs, received), [jobs, received]);
   // H1.4: wspólna lista do hurtowni ze wszystkich budów w toku.

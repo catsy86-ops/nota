@@ -10,11 +10,12 @@ import { localDayKey } from "@/lib/dayDone";
 import { money, type BilledInvoices, type BillingStatement } from "@/lib/study/billing";
 import { cleanAccount } from "@/lib/paymentDetails";
 import { bankAccountStore, companyNameStore } from "@/lib/study/companyPrefs";
-import type { Job } from "@/lib/study/jobs";
+import { doneTime, type Job } from "@/lib/study/jobs";
 import { linesFromJob } from "@/lib/study/toInvoice";
 import { billingPriceMode, linesFromBilling } from "@/lib/study/billingInvoice";
 import { useSiteBilling } from "@/lib/study/billingStore";
 import type { SiteInfo } from "@/lib/study/sites";
+import { DEMO_SITE_ID } from "@/lib/study/siteKey";
 import { computeInvoice, validateInvoice, VAT_RATES, type Invoice, type PriceMode, type VatRate } from "@/lib/ksef/invoice";
 import { issueInvoice, seriesUsedElsewhere, useInvoices, useInvoiceStatuses } from "@/lib/ksef/invoicesStore";
 import { findDuplicateNumbers } from "@/lib/ksef/numbering";
@@ -79,7 +80,7 @@ export function InvoiceDialog({ open, onOpenChange, site, job, billing }: {
   const [overrides, setOverrides] = useState<Record<number, VatRate>>({});
   const [form, setForm] = useState<1 | 2 | 6 | 7>(6);
   const [due, setDue] = useState(() => addDays(today, 14));
-  const [saleDate, setSaleDate] = useState(() => (job ? localDayKey(new Date(job.statusAt)) : today));
+  const [saleDate, setSaleDate] = useState(() => { const done = job && doneTime(job); return done ? localDayKey(new Date(done)) : today; });
   const [busy, setBusy] = useState(false);
   const [problems, setProblems] = useState<string[]>([]);
   const [correcting, setCorrecting] = useState<InvoiceRecord | null>(null);
@@ -96,6 +97,7 @@ export function InvoiceDialog({ open, onOpenChange, site, job, billing }: {
   /** Zlecenie ma już fakturę, której korekty nie wyzerowały: druga na to samo to zwykle podwójne stuknięcie (audyt P4). */
   const already = job ? mine.find((r) => !r.invoice.correction && (invoiceBalance(r, mine, statuses, undefined, now)?.gross ?? 0) > 0) : undefined;
   const [askAgain, setAskAgain] = useState(false);
+  const demo = site.id === DEMO_SITE_ID;
 
   async function issue() {
     setAskAgain(false);
@@ -238,7 +240,8 @@ export function InvoiceDialog({ open, onOpenChange, site, job, billing }: {
           </div>
         )}
 
-        <Button type="button" onClick={() => { if (already) setAskAgain(true); else void issue(); }} disabled={busy || lines.length === 0} className="w-full coarse:h-11" data-testid="invoice-issue">
+        {demo && <p className="ui-hint" data-testid="invoice-demo">To przykładowa budowa. Faktura dostałaby prawdziwy numer i nie dałoby się jej usunąć, więc wystawisz ją dopiero we własnej budowie.</p>}
+        <Button type="button" onClick={() => { if (already) setAskAgain(true); else void issue(); }} disabled={busy || demo || lines.length === 0} className="w-full coarse:h-11" data-testid="invoice-issue">
           <FileCode2 className="size-4" aria-hidden />Wystaw fakturę{quickProblems > 0 && " (uzupełnij dane)"}
         </Button>
 

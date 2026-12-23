@@ -1,5 +1,5 @@
 import { dmyKey, money, round2 } from "./billing";
-import { itemClientPrice, itemClientTotal, QUOTE_KIND_LABEL, QUOTE_KINDS, quoteSummary, signatureValidFor, type Job } from "./jobs";
+import { itemClientPrice, itemClientTotal, QUOTE_KIND_LABEL, QUOTE_KINDS, jobDue, quoteSummary, signatureConfirmsWork, signatureValidFor, type Job, type JobInvoiced } from "./jobs";
 import { effectiveValidUntil } from "./quoteDoc";
 import { PdfWriter, pdfFileName, type PdfColumn } from "./pdfWriter";
 import type { SiteSignature } from "./signature";
@@ -140,7 +140,8 @@ export async function buildJobPdf(
 export async function buildJobDonePdf(
   job: Job,
   card: { name: string; address: string; investor: string; phone?: string; signature?: SiteSignature },
-  opts: { company: string; today: string; signatureDataUrl?: string },
+  /** `invoiced` — wpłaty do faktur i kwota po korekcie: PDF pokazuje to samo „do zapłaty” co ekran (audyt P11). */
+  opts: { company: string; today: string; signatureDataUrl?: string; invoiced?: JobInvoiced },
 ): Promise<Blob> {
   const w = await PdfWriter.create();
   if (opts.company.trim()) w.line(opts.company.trim(), PDF_TYPE.table, "bold");
@@ -158,19 +159,23 @@ export async function buildJobDonePdf(
   if (!job.scope && job.items.length === 0) w.line("Zakres jak w zleceniu.", PDF_TYPE.body, "normal", 2);
   w.gap(4);
   const s = quoteSummary(job);
-  const total = s.payable;
+  const finished = job.status === "done" || job.status === "paid";
+  const total = opts.invoiced?.corrected ?? s.payable;
+  const due = finished ? jobDue(job, opts.invoiced) : s.due;
+  const paid = Math.round((total - due) * 100) / 100;
   if (total > 0) {
     // Rabat i VAT z wyceny, żeby kwota na potwierdzeniu zgadzała się z wyceną (bez ostatniego wiersza — ten jest niżej).
     for (const r of summaryParts(job).detail) w.keyValue(r.label, r.value);
-    if (job.status === "paid") w.line(`Zapłacono: ${money(total)}`, PDF_TYPE.subtitle, "bold");
+    if (opts.invoiced?.corrected !== undefined && total !== s.payable) w.keyValue("Po korekcie faktury", money(total));
+    if (due <= 0) w.line(`Zapłacono: ${money(total)}`, PDF_TYPE.subtitle, "bold");
     else {
       // Wpłacona zaliczka pomniejsza „do zapłaty” (5.3): klient widzi, co już wpłacił i ile zostało.
-      if (s.paid > 0) { w.keyValue("Razem", money(total)); w.keyValue("Wpłacono (zaliczka)", `−${money(s.paid)}`); }
-      w.line(`Do zapłaty: ${money(s.due)}`, PDF_TYPE.subtitle, "bold");
+      if (paid > 0) { w.keyValue("Razem", money(total)); w.keyValue(paid === s.paid ? "Wpłacono (zaliczka)" : "Wpłacono", `−${money(paid)}`); }
+      w.line(`Do zapłaty: ${money(due)}`, PDF_TYPE.subtitle, "bold");
     }
   }
   w.line("Klient potwierdza wykonanie prac bez zastrzeżeń.", PDF_TYPE.body);
-  const sig = signatureValidFor(job, card.signature) ? card.signature : undefined;
+  const sig = signatureConfirmsWork(job, card.signature) ? card.signature : undefined;
   w.signatures(["Wykonawca", "Klient"], sig
     ? { dataUrl: opts.signatureDataUrl, caption: `${sig.name || "klient"}, ${shortDate(sig.at)}${opts.signatureDataUrl ? "" : " (obraz podpisu niedostępny)"}` }
     : undefined);

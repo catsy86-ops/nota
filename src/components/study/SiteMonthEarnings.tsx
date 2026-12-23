@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { pluralPl } from "@/lib/plural";
 import { studyReady, useStudyReady } from "@/lib/study/data";
-import { useSiteDirectory } from "@/lib/study/store";
+import { useSiteDirectory, useStudyJournal } from "@/lib/study/store";
+import { siteExtraWorks } from "@/lib/study/extraWorks";
 import { getSiteBilling, subscribeBilling } from "@/lib/study/billingStore";
 import { getSitePoints, subscribePoints } from "@/lib/study/pointsStore";
 import { money, monthSiteEarnings } from "@/lib/study/billing";
@@ -44,6 +45,7 @@ export function SiteMonthEarnings({ monthKey, base }: {
   const dir = useSiteDirectory();
   const t = useSyncExternalStore(subscribe, getTick);
   const jobs = useJobs();
+  const journal = useStudyJournal();
   const [from, to] = useMemo(() => {
     const [y, m] = monthKey.split("-").map(Number);
     return [new Date(y, m - 1, 1).getTime(), new Date(y, m, 1).getTime()];
@@ -54,10 +56,10 @@ export function SiteMonthEarnings({ monthKey, base }: {
     return dir.flatMap((s) => {
       if (jobs.has(s.id)) return [];
       const points = getSitePoints(s.id).points.map((p) => ({ type: p.type, doneAt: p.steps.montaz, rate: p.rate }));
-      const e = monthSiteEarnings({ billing: getSiteBilling(s.id), points, stages: siteStages(s), archived: s.archived }, from, to);
+      const e = monthSiteEarnings({ billing: getSiteBilling(s.id), points, stages: siteStages(s), archived: s.archived, extras: siteExtraWorks(journal, s.id) }, from, to);
       return e.total > 0 || e.pointsNoRate > 0 || e.lumpPending > 0 ? [{ site: s, e }] : [];
     });
-  }, [dir, from, to, jobs, t]);
+  }, [dir, journal, from, to, jobs, t]);
   const own = useMemo(() => {
     let sum = 0, count = 0;
     for (const j of jobs.values()) {
@@ -95,6 +97,7 @@ export function SiteMonthEarnings({ monthKey, base }: {
       ...(e.points.count > 0 ? [{ label: `${site.name} — punkty`, quantity: e.points.count, total: e.points.amount }] : []),
       ...(e.stages.count > 0 ? [{ label: `${site.name} — etapy`, quantity: e.stages.count, total: e.stages.amount }] : []),
       ...(e.lump > 0 ? [{ label: `${site.name} — ryczałt (koniec budowy)`, quantity: 1, total: e.lump }] : []),
+      ...(e.extras.count > 0 ? [{ label: `${site.name} — roboty dodatkowe`, quantity: e.extras.count, total: e.extras.amount }] : []),
     ]);
     if (own.count > 0) lines.push({ label: "Moje zlecenia (zapłacone)", quantity: own.count, total: own.sum });
     downloadBlob(new Blob([exportMonthlySummaryCSV(createMonthlySummary(monthKey, lines, paid.items))], { type: "text/csv;charset=utf-8" }), `Zestawienie ${monthKey}.csv`);
@@ -118,6 +121,7 @@ export function SiteMonthEarnings({ monthKey, base }: {
                 e.points.count > 0 && `${e.points.count} ${pluralPl(e.points.count, ["punkt", "punkty", "punktów"])}`,
                 e.stages.count > 0 && `${e.stages.count} ${pluralPl(e.stages.count, ["etap", "etapy", "etapów"])}`,
                 e.lump > 0 && "ryczałt (koniec budowy)",
+                e.extras.count > 0 && `${e.extras.count} ${pluralPl(e.extras.count, ["robota dodatkowa", "roboty dodatkowe", "robót dodatkowych"])}`,
               ].filter(Boolean).join(" · ")}</span>
               {e.lumpPending > 0 && (
                 <span className="block text-muted-foreground" data-testid="lump-pending">ryczałt nierozliczony: {money(e.lumpPending)} (budowa w toku — policzy się w miesiącu zakończenia)</span>

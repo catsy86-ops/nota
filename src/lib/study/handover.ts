@@ -4,7 +4,7 @@ import { slopeLabel } from "./slope";
 import { dayKeyOf, periodLabel } from "./report";
 import { siteStages, type SiteStage } from "./stages";
 import { entryOldestFirst, type JournalEntry } from "./journalEntry";
-import type { SiteSignature } from "./signature";
+import { signatureCovers, type SiteSignature } from "./signature";
 import { fnv1a } from "@/lib/ai/passages";
 import { acceptanceChecklist } from "./stageTemplates";
 import { pointPhotoPairs, pointsProgress, pointType, POINT_STEPS, sidesLabel, STEP_LABEL, type PointShot, type Room, type WaterPoint } from "./points";
@@ -97,7 +97,7 @@ export interface Handover {
   rooms: HandoverRoom[] | null;
   /** Gotowe punkty (po białym montażu) z wszystkich; `null` bez punktów. */
   pointsDone: { done: number; total: number } | null;
-  /** P2.4: podpis klienta z karty (klucz obrazu, imię, moment); `null` = puste pole na podpis. */
+  /** P2.4: podpis klienta z karty (klucz obrazu, imię, moment); `null` = puste pole na podpis, także gdy podpis dotyczy innego zakresu. */
   signature: SiteSignature | null;
   /** A3: protokół zmienił się po podpisie — mówi o tym wydruk, PDF i tekst. */
   signatureStale: boolean;
@@ -109,22 +109,37 @@ export interface Handover {
 
 type SitePoints = { rooms: readonly Room[]; points: readonly WaterPoint[] };
 
+/** P3.4: pomieszczenia i punkty odbioru częściowego; `null` = cała budowa. */
+const scopedPoints = (sp: SitePoints | undefined, scope: readonly string[] | undefined): SitePoints | null =>
+  sp && scope && scope.length > 0
+    ? { rooms: sp.rooms.filter((r) => scope.includes(r.id)), points: sp.points.filter((p) => scope.includes(p.room)) }
+    : null;
+
+/** Wpisy, których zdjęcia są na protokole: w odbiorze częściowym tylko z punktów wybranych pomieszczeń. */
+function photoEntriesOf(entries: JournalEntry[], scoped: SitePoints | null): JournalEntry[] {
+  if (!scoped) return entries;
+  const ids = new Set(scoped.points.map((p) => p.id));
+  return entries.filter((e) => e.point !== undefined && ids.has(e.point));
+}
+
 /**
- * Odcisk treści protokołu całej budowy (A3 planu Pracy 2026-12-23): etapy, próby, spadki, uwagi, lista kontrolna, liczba
+ * Odcisk treści protokołu (A3 planu Pracy 2026-12-23), całej budowy albo zakresu odbioru częściowego: etapy, próby, spadki, uwagi, lista kontrolna, liczba
  * zdjęć i punkty. Liczony z danych, nie z gotowych napisów — zmiana sformułowania w nowej wersji aplikacji nie może
  * udawać zmiany po podpisie. Zdjęcia tylko liczbą, bo archiwizacja podmienia ich klucze na miniatury.
  */
-export function handoverPrint(journal: readonly JournalEntry[], site: Pick<SiteCard, "id" | "stages">, sitePoints?: SitePoints): string {
+export function handoverPrint(journal: readonly JournalEntry[], site: Pick<SiteCard, "id" | "stages">, sitePoints?: SitePoints, scope?: readonly string[]): string {
   const entries = journal.filter((e) => entrySiteId(e) === site.id).sort(entryOldestFirst);
+  const scoped = scopedPoints(sitePoints, scope);
+  const shown = scoped ?? sitePoints;
   return fnv1a(JSON.stringify([
     site.stages?.map((s) => [s.name, s.done ?? 0]) ?? [],
     entries.filter((e) => e.test).map((e) => [e.at, e.test!.medium, e.test!.bar, e.test!.minutes, e.test!.drop, e.test!.ok]),
     entries.filter((e) => e.level !== undefined).map((e) => [e.at, e.level]),
     entries.filter((e) => e.kind === "problem" && e.resolved === undefined).map((e) => [e.at, e.text.trim()]),
     acceptanceChecklist(siteStages(site), entries)?.filter((c) => c.done).length ?? 0,
-    entries.reduce((n, e) => n + e.images.length, 0),
-    (sitePoints?.points ?? []).map((p) => [p.id, p.room, p.type, p.height ?? 0, ...POINT_STEPS.map((s) => p.steps[s] ?? 0)]),
-    (sitePoints?.rooms ?? []).map((r) => [r.id, r.name]),
+    photoEntriesOf(entries, scoped).reduce((n, e) => n + e.images.length, 0),
+    (shown?.points ?? []).map((p) => [p.id, p.room, p.type, p.height ?? 0, ...POINT_STEPS.map((s) => p.steps[s] ?? 0)]),
+    (shown?.rooms ?? []).map((r) => [r.id, r.name]),
   ]));
 }
 
@@ -132,7 +147,7 @@ export function handoverPrint(journal: readonly JournalEntry[], site: Pick<SiteC
 export function signatureStale(journal: readonly JournalEntry[], site: Pick<SiteCard, "id" | "stages" | "signature">, sitePoints?: SitePoints): boolean {
   const sig = site.signature;
   if (!sig) return false;
-  if (sig.print) return sig.print !== handoverPrint(journal, site, sitePoints);
+  if (sig.print) return sig.print !== handoverPrint(journal, site, sitePoints, sig.scope);
   const later = (t: number | undefined) => t !== undefined && t > sig.at;
   return (site.stages ?? []).some((s) => later(s.done))
     || (sitePoints?.points ?? []).some((p) => POINT_STEPS.some((s) => later(p.steps[s])))
@@ -153,11 +168,9 @@ export function buildHandover(
 ): Handover {
   const entries = journal.filter((e) => entrySiteId(e) === site.id).sort(entryOldestFirst);
   // P3.4: w odbiorze częściowym punkty i zdjęcia tylko z wybranych pomieszczeń; próby, spadki i uwagi zostają z całej budowy.
-  const scoped = sitePoints && scopeRooms && scopeRooms.length > 0
-    ? { rooms: sitePoints.rooms.filter((r) => scopeRooms.includes(r.id)), points: sitePoints.points.filter((p) => scopeRooms.includes(p.room)) }
-    : null;
-  const scopePoints = scoped ? new Set(scoped.points.map((p) => p.id)) : null;
-  const photoEntries = scopePoints ? entries.filter((e) => e.point !== undefined && scopePoints.has(e.point)) : entries;
+  const scoped = scopedPoints(sitePoints, scopeRooms);
+  const photoEntries = photoEntriesOf(entries, scoped);
+  const signature = site.signature && signatureCovers(site.signature, scopeRooms) ? site.signature : null;
   // Najpierw zdjęcia przypięte do etapów (w kolejności etapów), potem reszta — limit wydruku tnie od końca.
   // Karta bez własnej listy ma domyślne etapy — wpis mógł zostać przypięty do jednego z nich.
   const stageList = siteStages(site);
@@ -201,8 +214,8 @@ export function buildHandover(
     photoGroups,
     morePhotos: Math.max(0, photos.length - HANDOVER_PHOTOS_MAX),
     ...handoverPoints(entries, scoped ?? sitePoints),
-    signature: site.signature ? { ...site.signature } : null,
-    signatureStale: signatureStale(journal, site, sitePoints),
+    signature: signature ? { ...signature } : null,
+    signatureStale: !!signature && signatureStale(journal, site, sitePoints),
     scope: scoped ? scoped.rooms.map((r) => r.name) : null,
     checklist: acceptanceChecklist(stageList, entries),
   };

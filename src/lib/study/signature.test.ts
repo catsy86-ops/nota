@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanSignature, SIGNATURE_NAME_MAX } from "./signature";
+import { cleanSignature, SIGNATURE_NAME_MAX, signatureCovers } from "./signature";
 import { cleanSite, siteKey } from "./sites";
 import { buildHandover, handoverPrint, handoverText, signatureStale } from "./handover";
 import type { JournalEntry } from "./journalEntry";
@@ -68,6 +68,22 @@ describe("A3: protokół zmieniony po podpisie", () => {
     expect(signatureStale(journal, signed, undefined)).toBe(true);
     // Zwykła notatka nie jest na protokole; wpis innej budowy też nie.
     expect(signatureStale([...journal, entry({ id: "n", kind: "note", text: "Kawa" }), entry({ id: "i", kind: "problem", siteId: "inna", site: "Inna" })], signed, points)).toBe(false);
+  });
+
+  it("odbiór częściowy: podpis jest tylko na protokole swojego zakresu, a zmiana w innym pomieszczeniu go nie rusza (P13)", () => {
+    const two = { rooms: [{ id: "r", name: "Łazienka", order: 0 }, { id: "k", name: "Kuchnia", order: 1 }], points: [{ id: "p", room: "r", type: "umywalka", sides: [], steps: {}, order: 0 }, { id: "q", room: "k", type: "zlew", sides: [], steps: {}, order: 1 }] };
+    const part = { ...card, signature: { ...sig, at: AT, scope: ["r"], print: handoverPrint(journal, card, two as never, ["r"]) } };
+    const signedOn = (scope: string[]) => buildHandover(journal, part, AT, two as never, scope).signature?.name;
+    expect(signedOn(["r"])).toBe("Jan Kowalski");
+    expect(signedOn([])).toBeUndefined();
+    expect(signedOn(["r", "k"])).toBeUndefined();
+    expect(signatureCovers({}, ["r"])).toBe(true);
+    const kitchen = { ...two, points: [two.points[0], { ...two.points[1], steps: { podejscie: AT + 5 } }] };
+    expect(signatureStale(journal, part, kitchen as never)).toBe(false);
+    const bath = { ...two, points: [{ ...two.points[0], steps: { podejscie: AT + 5 } }, two.points[1]] };
+    expect(signatureStale(journal, part, bath as never)).toBe(true);
+    expect(cleanSignature({ ...sig, scope: ["r", 5, ""] })?.scope).toEqual(["r"]);
+    expect(cleanSignature({ ...sig, scope: [] })).toEqual(sig);
   });
 
   it("starszy podpis bez odcisku — po datach; protokół i tekst o tym mówią, podpis zostaje", () => {

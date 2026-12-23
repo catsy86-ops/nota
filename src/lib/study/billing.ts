@@ -308,6 +308,8 @@ interface MonthSiteEarnings {
   lump: number;
   /** B3/D-A3: ryczałt budowy, która jeszcze trwa — pokazywany jako „nierozliczony”, poza sumą. */
   lumpPending: number;
+  /** Roboty dodatkowe z kwotą, zaakceptowane w miesiącu (audyt P14) — niezależnie od sposobu rozliczenia, jak w karcie. */
+  extras: { count: number; amount: number };
   total: number;
 }
 
@@ -318,12 +320,12 @@ interface MonthSiteEarnings {
  * (archiwizacji, decyzja D-A3; do tej pory `lumpPending`). Tylko włączone sposoby.
  */
 export function monthSiteEarnings(
-  input: { billing: SiteBilling; points: readonly { type: string; doneAt?: number; rate?: number }[]; stages: readonly { id: string; done?: number }[]; archived?: number },
+  input: { billing: SiteBilling; points: readonly { type: string; doneAt?: number; rate?: number }[]; stages: readonly { id: string; done?: number }[]; archived?: number; extras?: readonly { accepted?: number; amount?: number }[] },
   from: number, to: number,
 ): MonthSiteEarnings {
   const { billing: b, points, stages } = input;
   const inMonth = (t: number | undefined) => t !== undefined && t >= from && t < to;
-  const out: MonthSiteEarnings = { points: { count: 0, amount: 0 }, pointsNoRate: 0, stages: { count: 0, amount: 0 }, lump: 0, lumpPending: 0, total: 0 };
+  const out: MonthSiteEarnings = { points: { count: 0, amount: 0 }, pointsNoRate: 0, stages: { count: 0, amount: 0 }, lump: 0, lumpPending: 0, extras: { count: 0, amount: 0 }, total: 0 };
   if (b.modes.includes("points")) {
     for (const p of points) {
       if (!inMonth(p.doneAt)) continue;
@@ -346,6 +348,11 @@ export function monthSiteEarnings(
       else if (inMonth(input.archived)) out.lump = b.lump;
     }
   }
-  out.total = fromGr(sumGr([out.points.amount, out.stages.amount, out.lump]));
+  for (const w of input.extras ?? []) {
+    if (w.amount === undefined || !inMonth(w.accepted)) continue;
+    out.extras.count++;
+    out.extras.amount = fromGr(toGr(out.extras.amount) + toGr(w.amount));
+  }
+  out.total = fromGr(sumGr([out.points.amount, out.stages.amount, out.lump, out.extras.amount]));
   return out;
 }

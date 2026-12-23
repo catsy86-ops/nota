@@ -35,9 +35,10 @@ export async function buildTestProtocolPdf(p: TestProtocol, opts: { company: str
     w.photos([opts.photo]);
   }
 
-  const signed = p.signer || p.signature
-    ? { dataUrl: opts.signatureDataUrl, caption: `${p.signer ?? "bez imienia"}${p.signedAt !== undefined ? `, ${date(p.signedAt)}` : ""}${p.signature && !opts.signatureDataUrl ? " (obraz podpisu niedostępny)" : ""}` }
+  // Samo imię to nie podpis (audyt P16): bez obrazu zostaje puste miejsce, a imię stoi przy roli.
+  const signed = p.signature
+    ? { dataUrl: opts.signatureDataUrl, caption: `${p.signer ?? "bez imienia"}${p.signedAt !== undefined ? `, ${date(p.signedAt)}` : ""}${!opts.signatureDataUrl ? " (obraz podpisu niedostępny)" : ""}` }
     : undefined;
-  w.signatures(["Wykonawca", "Inwestor / kierownik"], signed);
+  w.signatures(["Wykonawca", p.signer && !p.signature ? `Inwestor / kierownik: ${p.signer}` : "Inwestor / kierownik"], signed);
   return w.finish(opts.footer);
 }

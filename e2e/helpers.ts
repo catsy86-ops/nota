@@ -98,11 +98,11 @@ export async function openHandover(from: Page | Locator): Promise<Locator> {
 }
 
 /**
- * A4.3: przed przeładowaniem dokument musi być już w IndexedDB. Pigułka stanu (`OfflineStatus`) pokazuje „Zapisano”
- * po zakończonym zapisie zmian — zamiast stałego odczekania.
+ * A4.3: przed przeładowaniem dokument musi być już w IndexedDB. Do 2026-12-23 czekało na dymek „Zapisano”, ale ten gaśnie
+ * po chwili i wolniejszy WebKit go nie zdążał zobaczyć — teraz czyta stan zapisu (`waitForSaved`).
  */
 export async function whenSaved(page: Page): Promise<void> {
-  await expect(page.getByText("Zapisano", { exact: true })).toBeVisible();
+  await waitForSaved(page);
 }
 
 /** A4.3: element przestał się ruszać (wjazd okna, dopasowanie płótna) — prostokąt taki sam w dwóch kolejnych odczytach. */

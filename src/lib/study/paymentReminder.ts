@@ -1,3 +1,6 @@
+import { pluralPl } from "@/lib/plural";
+import { money } from "./billing";
+
 /**
  * B4.2: Przypomnienie o należności. Na Dziś: „Lipowa: 2 400 zł czeka 14 dni".
  * Wysyłanie SMS/WhatsApp z kwotą i numerem konta.
@@ -23,7 +26,7 @@ export function daysWaiting(dueDate: number, now = Date.now()): number {
 }
 
 export function formatPaymentMessage(siteName: string, amount: number, days: number, account?: BankAccount): string {
-  const message = `${siteName}: ${amount} zł czeka ${days} dni`;
+  const message = `${siteName}: ${money(amount)} czeka ${days} ${pluralPl(days, ["dzień", "dni", "dni"])}`;
   if (account) {
     return `${message}\nKonto: ${account.number}`;
   }

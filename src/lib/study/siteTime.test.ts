@@ -21,4 +21,11 @@ describe("czas na budowie (P2.8)", () => {
     expect(csv).toContain("2026-10-02;;;;kilka budów bez podziału godzin");
     expect(csv).toContain("Razem;12,50;45,00;562,50;dni bez podziału: 1");
   });
+
+  it("CSV: kwoty dni sumują się co do grosza do „Razem” (P20)", () => {
+    const csv = siteMonthCsv([1, 2, 3].map((n) => ({ day: `2026-10-0${n}`, minutes: 5 })), 50);
+    const cents = csv.split("\r\n").filter((l) => l.startsWith("2026")).map((l) => Math.round(Number(l.split(";")[3].replace(",", ".")) * 100));
+    expect(cents.reduce((a, b) => a + b, 0)).toBe(1250);
+    expect(csv).toContain("Razem;0,25;50,00;12,50;");
+  });
 });

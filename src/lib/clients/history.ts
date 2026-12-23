@@ -1,5 +1,5 @@
 import type { InvoiceRecord } from "@/lib/ksef/yInvoices";
-import { quoteSummary, signatureValidFor, unpaidTotal, type Job, type JobStatus } from "@/lib/study/jobs";
+import { quoteSummary, signatureConfirmsWork, unpaidTotal, type Job, type JobInvoiced, type JobStatus } from "@/lib/study/jobs";
 import type { TimelineInput } from "@/lib/study/jobTimeline";
 import type { SiteInfo } from "@/lib/study/sites";
 
@@ -40,8 +40,8 @@ export function clientHistory(
   sites: readonly SiteInfo[],
   jobs: ReadonlyMap<string, Job>,
   invoices: readonly InvoiceRecord[],
-  /** Wpłaty do faktur po budowie (KW2). */
-  received?: ReadonlyMap<string, number>,
+  /** Pieniądze z faktur po budowie (KW2). */
+  received?: ReadonlyMap<string, JobInvoiced>,
 ): ClientHistory {
   const byId = new Map(sites.map((s) => [s.id, s]));
   const rows: ClientSiteRow[] = [];
@@ -65,7 +65,7 @@ export function clientHistory(
       archived: site.archived !== undefined,
       ...(job ? {
         job: { status: job.status, total },
-        timeline: { job, signed: signatureValidFor(job, site.signature), warranty: site.warranty, invoiced: siteInvoices.some((r) => r.source !== "site" && !r.invoice?.correction) },
+        timeline: { job, signed: signatureConfirmsWork(job, site.signature), warranty: site.warranty, invoiced: siteInvoices.some((r) => r.source !== "site" && !r.invoice?.correction) },
       } : {}),
       invoices: mine,
       ...(site.warranty ? { warranty: site.warranty } : {}),

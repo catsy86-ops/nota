@@ -14,12 +14,12 @@ import { toastWithUndo } from "@/lib/undoToast";
 import { amountInput, money, parseAmount } from "@/lib/study/billing";
 import { bankAccountStore } from "@/lib/study/companyPrefs";
 import { setJobMeta } from "@/lib/study/jobsStore";
-import type { Job } from "@/lib/study/jobs";
+import { jobDue, type Job } from "@/lib/study/jobs";
 import { pdfFailed } from "@/lib/study/pdfOffline";
 import { invoiceFileName } from "@/lib/ksef/fa3";
 import { computeInvoice } from "@/lib/ksef/invoice";
 import { ksefNumberProblem, ksefState, normalizeKsefNumber, type InvoiceBalance } from "@/lib/ksef/invoiceState";
-import { addInvoicePayment, removeInvoicePayment, restoreInvoicePayment, setInvoiceKsefNumber, setInvoiceSent } from "@/lib/ksef/invoicesStore";
+import { addInvoicePayment, removeInvoicePayment, restoreInvoicePayment, setInvoiceKsefNumber, setInvoiceSent, useInvoicedBySite } from "@/lib/ksef/invoicesStore";
 import { verifyRecord, type InvoiceRecord } from "@/lib/ksef/yInvoices";
 import type { InvoiceStatus } from "@/lib/ksef/yInvoiceStatus";
 
@@ -190,6 +190,7 @@ function KsefPanel({ record: r, status, consumer }: { record: InvoiceRecord; sta
 function PaymentsPanel({ record: r, status, balance, job }: { record: InvoiceRecord; status: InvoiceStatus | undefined; balance: InvoiceBalance; job: Job | undefined }) {
   const [text, setText] = useState("");
   const [when, setWhen] = useState(() => localDayKey());
+  const invoiced = useInvoicedBySite().get(r.siteId);
   const payments = status?.payments ?? [];
   const own = payments.reduce((n, p) => n + p.amount, 0);
 
@@ -203,7 +204,8 @@ function PaymentsPanel({ record: r, status, balance, job }: { record: InvoiceRec
     setText("");
     haptic("success");
     const full = amount >= balance.due;
-    if (full && job?.status === "done") {
+    // Druga niezapłacona faktura albo reszta z wyceny: zlecenie nie jest jeszcze zapłacone (audyt P21).
+    if (full && job?.status === "done" && jobDue(job, invoiced) <= amount / 100) {
       toast.success("Faktura zapłacona w całości", { duration: 10_000, action: { label: "Zlecenie: Zapłacone", onClick: () => setJobMeta(r.siteId, { status: "paid" }) } });
     } else toastWithUndo(full ? "Faktura zapłacona w całości" : `Zapisano wpłatę ${zl(amount)}`, () => removeInvoicePayment(r.id, p.id));
   }

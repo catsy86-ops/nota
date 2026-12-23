@@ -36,6 +36,8 @@ export interface JobMeta {
   status: JobStatus;
   /** Kiedy ustawiono obecny status (ms). */
   statusAt: number;
+  /** Kiedy robota została oznaczona jako zrobiona (ms); zostaje po „Zapłacone”, znika po cofnięciu do wyceny. Czytaj przez `doneTime`. */
+  doneAt?: number;
   /** Co zrobić: „Wymiana baterii w kuchni, przeciek pod zlewem”. */
   scope?: string;
   /** Umówiony termin, czas lokalny „2026-11-05T14:00” (pokazywany w Kalendarzu). */
@@ -58,7 +60,7 @@ export interface JobMeta {
 
 export const JOB_ENTRY_V = 1;
 // `items` i `doc` — `cleanJobMeta` dostaje też całe zlecenie (przywracanie, kopia); to nie są nieznane pola.
-const JOB_KNOWN = ["status", "statusAt", "scope", "term", "margin", "created", "changedAt", "paidAmount", "items", "doc"] as const;
+const JOB_KNOWN = ["status", "statusAt", "doneAt", "scope", "term", "margin", "created", "changedAt", "paidAmount", "items", "doc"] as const;
 const QUOTE_ITEM_KNOWN = ["id", "kind", "name", "qty", "unit", "price", "order"] as const;
 
 export interface QuoteItem {
@@ -106,11 +108,13 @@ export function cleanJobMeta(raw: unknown): JobMeta | null {
   const term = typeof j.term === "string" && TERM_RE.test(j.term) ? j.term : undefined;
   const margin = cleanMargin(j.margin);
   const changedAt = time(j.changedAt);
+  const doneAt = time(j.doneAt);
   const paidAmount = typeof j.paidAmount === "number" && Number.isFinite(j.paidAmount) && j.paidAmount >= 0 && j.paidAmount <= 1e9 ? round2(j.paidAmount) : undefined;
   const extra = extraOf(j, JOB_KNOWN);
   return {
     status: j.status,
     statusAt: time(j.statusAt) ?? created,
+    ...(doneAt !== undefined ? { doneAt } : {}),
     ...(scope ? { scope } : {}),
     ...(term ? { term } : {}),
     ...(margin !== undefined ? { margin } : {}),
@@ -193,27 +197,43 @@ export function itemClientPrice(item: QuoteItem, margin: number | undefined): nu
   return round2(item.kind === "material" ? item.price * (1 + (margin ?? 0) / 100) : item.price);
 }
 
-/** B2.10: ile brakuje po rozliczeniu „Zapłacone” z kwotą częściową (0 — zapłacone w całości albo inny status). */
-export function paidShortfall(job: Pick<Job, "status" | "paidAmount" | "items" | "margin" | "doc">): number {
+/** Chwila wykonania: zapisana, a przy zleceniu „Zrobione” sprzed tego pola — chwila statusu. Przed końcem roboty brak. */
+export const doneTime = (job: Pick<JobMeta, "status" | "statusAt" | "doneAt">): number | undefined =>
+  job.status === "done" ? job.doneAt ?? job.statusAt : job.status === "paid" ? job.doneAt : undefined;
+
+/** Pieniądze z faktur zlecenia (zł): wpłaty i — gdy była korekta — kwota po korektach (audyt P8, P10). */
+export interface JobInvoiced { received?: number; corrected?: number }
+
+/** Ile klient ma zapłacić po zaliczce: z wyceny, a po korekcie faktury — z faktury. */
+function owed(job: Pick<Job, "items" | "margin" | "doc">, corrected: number | undefined): number {
+  const q = quoteSummary(job);
+  return corrected === undefined ? q.due : round2(Math.max(0, corrected - q.paid));
+}
+
+/**
+ * B2.10: ile brakuje po rozliczeniu „Zapłacone” z kwotą częściową (0 — zapłacone w całości albo inny status). Wpłaty
+ * dopisane potem do faktury też się liczą: bierzemy większą z dwóch kwot, bo ta wpisana przy rozliczeniu bywa ich sumą.
+ */
+export function paidShortfall(job: Pick<Job, "status" | "paidAmount" | "items" | "margin" | "doc">, { received = 0, corrected }: JobInvoiced = {}): number {
   if (job.status !== "paid" || job.paidAmount === undefined) return 0;
-  return round2(Math.max(0, quoteSummary(job).due - job.paidAmount));
+  return round2(Math.max(0, owed(job, corrected) - Math.max(job.paidAmount, received)));
 }
 
 /**
  * Ile klient jest jeszcze winien za zlecenie: „Zrobione” — do zapłaty minus zaliczka i wpłaty do faktur; „Zapłacone” —
- * brakująca reszta, a wpłaty do faktur już się nie liczą, bo kwotę z rozliczenia wpisał sam użytkownik; inny status — 0.
+ * brakująca reszta (`paidShortfall`); inny status — 0. Po korekcie faktury liczy się kwota z faktury, nie z wyceny.
  */
-export function jobDue(job: Pick<Job, "status" | "paidAmount" | "items" | "margin" | "doc">, received = 0): number {
-  return job.status === "done" ? round2(Math.max(0, quoteSummary(job).due - received)) : paidShortfall(job);
+export function jobDue(job: Pick<Job, "status" | "paidAmount" | "items" | "margin" | "doc">, inv: JobInvoiced = {}): number {
+  return job.status === "done" ? round2(Math.max(0, owed(job, inv.corrected) - (inv.received ?? 0))) : paidShortfall(job, inv);
 }
 
 /**
  * „Niezapłacone”: suma wycen zleceń zrobionych, a jeszcze niezapłaconych (po odjęciu wpłaconej zaliczki), plus brakująca
- * reszta zleceń „Zapłacone” z kwotą częściową (B2.10). `received` to wpłaty do faktur po budowie (KW2).
+ * reszta zleceń „Zapłacone” z kwotą częściową (B2.10). `invoiced` to pieniądze z faktur po budowie (`invoicedBySite`).
  */
-export function unpaidTotal(jobs: ReadonlyMap<string, Job>, received?: ReadonlyMap<string, number>): number {
+export function unpaidTotal(jobs: ReadonlyMap<string, Job>, invoiced?: ReadonlyMap<string, JobInvoiced>): number {
   let sum = 0;
-  for (const [id, j] of jobs) sum += jobDue(j, received?.get(id));
+  for (const [id, j] of jobs) sum += jobDue(j, invoiced?.get(id));
   return round2(sum);
 }
 
@@ -228,10 +248,20 @@ export function sortJobs<T extends Pick<Job, "status" | "term" | "statusAt">>(li
 /**
  * H3.5 (przegląd bezpieczeństwa M1): podpis z karty ważny na potwierdzeniu fuchy tylko, gdy złożono go po
  * ostatniej zmianie zakresu, marży albo pozycji — inaczej klient „potwierdzałby” treść, której nie widział.
- * Podpis jest jeden na kartę (ten sam co na protokole odbioru).
+ * Podpis jest jeden na kartę (ten sam co na protokole odbioru); złożony pod odbiorem części pomieszczeń nie dotyczy zlecenia.
  */
-export const signatureValidFor = (job: Pick<JobMeta, "created" | "changedAt">, sig: { at: number } | null | undefined) =>
-  !!sig && sig.at >= (job.changedAt ?? job.created);
+export const signatureValidFor = (job: Pick<JobMeta, "created" | "changedAt">, sig: { at: number; scope?: readonly string[] } | null | undefined) =>
+  !!sig && !sig.scope && sig.at >= (job.changedAt ?? job.created);
+
+/**
+ * Podpis ważny jako potwierdzenie wykonania: dodatkowo złożony po oznaczeniu „Zrobione” — podpis pod samą wyceną nie może
+ * stać się odbiorem robót (audyt P3). Zlecenie zapłacone przed tą zmianą nie ma chwili wykonania i zostaje przy dawnej zasadzie.
+ */
+export function signatureConfirmsWork(job: Pick<JobMeta, "status" | "statusAt" | "doneAt" | "created" | "changedAt">, sig: { at: number; scope?: readonly string[] } | null | undefined): boolean {
+  if (!sig || !signatureValidFor(job, sig)) return false;
+  const done = doneTime(job);
+  return done === undefined ? job.status === "paid" : sig.at >= done;
+}
 
 /** Ilość w polu: „2,5” → 2.5; pusty albo zły tekst → `undefined`. */
 export function parseQty(raw: string): number | undefined {

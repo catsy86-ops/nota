@@ -36,6 +36,8 @@ describe("quoteReview (5.4)", () => {
     expect(r.rejected).toEqual({ count: 1, total: 500 });
     // Skuteczność: 2 przyjęte na 3 rozstrzygnięte.
     expect(r.rate).toBe(67);
+    // Odrzucona, a potem przyjęta: jedna decyzja, ta późniejsza (audyt P19).
+    expect(quoteReview([job(100, { sentAt: at(11), rejectedAt: at(11, 12), acceptedAt: at(11, 14) })], "2026-11")).toMatchObject({ accepted: { count: 1 }, rejected: { count: 0 }, rate: 100 });
     expect(quoteReview(jobs, "2026-10")).toMatchObject({ sent: { count: 2 }, accepted: { count: 0 }, rejected: { count: 1 }, rate: 0 });
   });
 

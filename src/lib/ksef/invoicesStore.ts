@@ -7,7 +7,7 @@ import { nextInvoiceNumber } from "./numbering";
 import { getDeviceId, seriesStore } from "./sellerPrefs";
 import { createYInvoices, type InvoiceRecord, type InvoicesDump } from "./yInvoices";
 import { createYInvoiceStatus, type InvoicePaid } from "./yInvoiceStatus";
-import { latestInChain, receivedBySite, type Statuses } from "./invoiceState";
+import { invoicedBySite, latestInChain, type Statuses } from "./invoiceState";
 import { sha256Hex } from "@/lib/sha256";
 
 /** Wystawione faktury żyją w dokumencie Yjs notatek (`yInvoices.ts`); widoki dopisują je tylko przez `issueInvoice`. */
@@ -35,11 +35,11 @@ export function addInvoicePayment(id: string, amount: number, day: string = loca
   return yStatus.addPayment(id, p) ? p : null;
 }
 
-/** Wpłaty do faktur po budowie (zł): pomniejszają „Niezapłacone” i Należności. */
-export function useReceivedBySite(): ReadonlyMap<string, number> {
+/** Wpłaty do faktur i kwoty po korektach, po budowie (zł): z nich liczą się „Niezapłacone” i Należności. */
+export function useInvoicedBySite(): ReturnType<typeof invoicedBySite> {
   const records = useInvoices();
   const statuses = useInvoiceStatuses();
-  return useMemo(() => receivedBySite(records, statuses), [records, statuses]);
+  return useMemo(() => invoicedBySite(records, statuses), [records, statuses]);
 }
 
 const newId = () => `inv-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;

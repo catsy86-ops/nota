@@ -8,9 +8,10 @@ import { ResponsiveDialogContent, ResponsiveDialogFooter } from "@/components/ui
 import { NoteImage } from "@/components/NoteImage";
 import { imageStore } from "@/lib/imageStore";
 import { setSiteSignature } from "@/lib/study/store";
-import { SIGNATURE_NAME_MAX, type SiteSignature } from "@/lib/study/signature";
+import { SIGNATURE_NAME_MAX, signatureCovers, type SiteSignature } from "@/lib/study/signature";
 import type { SiteInfo } from "@/lib/study/store";
 import { toastWithUndo } from "@/lib/undoToast";
+import { signedRooms } from "./HandoverDialog";
 import { SignaturePad, type SignaturePadHandle } from "./SignaturePad";
 import { failToast } from "@/lib/study/failToast";
 import { handoverPrint } from "@/lib/study/handover";
@@ -24,8 +25,10 @@ const longDate = (at: number) => dateLong(new Date(at));
  * idzie do `imageStore`, karta budowy dostaje klucz, imię i moment (`setSiteSignature`). Gotowy podpis
  * można obejrzeć, złożyć od nowa albo usunąć (z „Cofnij” — bajty zostają do sprzątania, najpóźniej 7 dni od zapisu).
  */
-export function SiteSignatureDialog({ site, stale, open, onOpenChange }: { site: SiteInfo; /** A3: protokół zmienił się po podpisie. */ stale: boolean; open: boolean; onOpenChange: (open: boolean) => void }) {
-  const current = site.signature;
+export function SiteSignatureDialog({ site, rooms, scope, stale, open, onOpenChange }: { site: SiteInfo; rooms: readonly { id: string; name: string }[]; /** Zakres protokołu z okna odbioru; pusty = cała budowa. */ scope: readonly string[]; /** A3: protokół zmienił się po podpisie. */ stale: boolean; open: boolean; onOpenChange: (open: boolean) => void }) {
+  const saved = site.signature;
+  /** Podpis pod tym zakresem; podpis innego zakresu zostaje w karcie, dopóki nie zapiszesz nowego. */
+  const current = saved && signatureCovers(saved, scope) ? saved : undefined;
   const [redo, setRedo] = useState(false);
   const [name, setName] = useState("");
   const [empty, setEmpty] = useState(true);
@@ -41,7 +44,7 @@ export function SiteSignatureDialog({ site, stale, open, onOpenChange }: { site:
     if (open) {
       setRedo(false);
       setEmpty(true);
-      setName(current?.name || site.investor);
+      setName(saved?.name || site.investor);
     }
   }
 
@@ -53,7 +56,7 @@ export function SiteSignatureDialog({ site, stale, open, onOpenChange }: { site:
     setSaving(true);
     try {
       const image = await imageStore.putBlob(blob);
-      setSiteSignature(site.id, { image, name: name.trim(), at: Date.now(), print: handoverPrint(getStudy().journal, site, getSitePoints(site.id)) });
+      setSiteSignature(site.id, { image, name: name.trim(), at: Date.now(), print: handoverPrint(getStudy().journal, site, getSitePoints(site.id), scope), ...(scope.length > 0 ? { scope: [...scope] } : {}) });
       toast.success("Zapisano podpis — jest na protokole");
       onOpenChange(false);
     } catch (err) {
@@ -77,12 +80,17 @@ export function SiteSignatureDialog({ site, stale, open, onOpenChange }: { site:
             <PenLine className="size-5 shrink-0 text-primary-ink" aria-hidden />Podpis klienta
           </DialogTitle>
           <DialogDescription className="text-xs">
-            Podpis trafia na protokół odbioru „{site.name}” (wydruk i PDF). Zostaje w karcie budowy i w kopii danych, nie w paczce ZIP. Usunięcie zdejmie go z protokołu na wszystkich urządzeniach, ale nie z kopii danych ani PDF-ów zapisanych wcześniej.
+            Podpis trafia na protokół odbioru „{site.name}”{scope.length > 0 && <>, tylko zakres: {signedRooms(scope, rooms)}</>} (wydruk i PDF). Zostaje w karcie budowy i w kopii danych, nie w paczce ZIP. Usunięcie zdejmie go z protokołu na wszystkich urządzeniach, ale nie z kopii danych ani PDF-ów zapisanych wcześniej.
           </DialogDescription>
         </div>
 
         {signing ? (
           <form className="space-y-3 px-5 py-4" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+            {saved && !current && (
+              <p className="rounded-field bg-warning/10 px-3 py-2 text-sm text-foreground" role="status" data-testid="site-signature-other">
+                Karta trzyma jeden podpis. Nowy zastąpi ten z {longDate(saved.at)} ({signedRooms(saved.scope, rooms)}), więc najpierw wyślij tamten protokół jako PDF.
+              </p>
+            )}
             <label className="block space-y-1 text-sm">
               <span className="font-medium">Imię i nazwisko podpisującego</span>
               <input

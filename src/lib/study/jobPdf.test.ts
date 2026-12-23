@@ -131,6 +131,16 @@ describe("zaliczka w PDF (5.3)", () => {
     expect(has("140 zł")).toBe(true);
   });
 
+  it("potwierdzenie pokazuje te same kwoty co ekran: brak po „Zapłacone”, wpłata do faktury i korekta (P11)", async () => {
+    await buildJobDonePdf(job({ status: "paid", items: [labor], paidAmount: 150 }), card, opts);
+    expect(has("Do zapłaty: 50 zł")).toBe(true);
+    expect(has("Zapłacono: 200 zł")).toBe(false);
+    rec.texts = [];
+    await buildJobDonePdf(job({ status: "done", items: [labor] }), card, { ...opts, invoiced: { received: 30, corrected: 180 } });
+    expect(has("Po korekcie faktury")).toBe(true);
+    expect(has("Do zapłaty: 150 zł")).toBe(true);
+  });
+
   it("zaliczka większa od kwoty jest przycinana do kwoty, a pozostało nie jest ujemne", () => {
     expect(depositRows(job({ items: [labor], doc: { deposit: 900 } }))).toEqual([{ label: "Zaliczka przed rozpoczęciem prac", value: "200 zł" }, { label: "Pozostało po zaliczce", value: "0 zł" }]);
   });

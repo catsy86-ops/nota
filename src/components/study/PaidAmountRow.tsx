@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { amountInput, money, parseAmount } from "@/lib/study/billing";
 import { paidShortfall, quoteSummary, type Job } from "@/lib/study/jobs";
+import { useInvoicedBySite } from "@/lib/ksef/invoicesStore";
 import { setJobMeta } from "@/lib/study/jobsStore";
 import { toast } from "@/lib/notify";
 
@@ -11,7 +12,8 @@ import { toast } from "@/lib/notify";
  * zapłacone w całości.
  */
 export function PaidAmountRow({ siteId, job }: { siteId: string; job: Job }) {
-  const due = quoteSummary(job).due;
+  const invoiced = useInvoicedBySite().get(siteId);
+  const due = invoiced?.corrected === undefined ? quoteSummary(job).due : Math.max(0, invoiced.corrected - quoteSummary(job).paid);
   const [text, setText] = useState(amountInput(job.paidAmount));
   const [shown, setShown] = useState(job.paidAmount);
   // Zmiana z innego urządzenia odświeża pole (w renderze, nie w efekcie).
@@ -22,7 +24,7 @@ export function PaidAmountRow({ siteId, job }: { siteId: string; job: Job }) {
     if (v === undefined || v === null) { toast.error("Kwota: wpisz liczbę, np. 800 albo 799,50"); return; }
     if (v !== job.paidAmount) setJobMeta(siteId, { paidAmount: v });
   };
-  const short = paidShortfall(job);
+  const short = paidShortfall(job, invoiced);
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm" data-testid="job-paid-amount">
       <label htmlFor={`paid-${siteId}`} className="text-muted-foreground">Wpłacono przy rozliczeniu</label>

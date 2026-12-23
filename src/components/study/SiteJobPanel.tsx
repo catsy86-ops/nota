@@ -21,7 +21,7 @@ import { materialChips, suggestPrice } from "@/lib/study/quoteSuggest";
 import type { PricingItem } from "@/lib/pricing";
 import {
   itemClientTotal, JOB_SCOPE_MAX, newQuoteItemId, JOB_STATUS_LABEL, JOB_STATUSES, parseMargin, parseQty, QUOTE_KIND_LABEL, QUOTE_KINDS,
-  QUOTE_NAME_MAX, QUOTE_UNIT_MAX, quoteSummary, quoteTotals, signatureValidFor, type Job, type QuoteKind,
+  QUOTE_NAME_MAX, QUOTE_UNIT_MAX, quoteSummary, quoteTotals, signatureConfirmsWork, signatureValidFor, type Job, type QuoteKind,
 } from "@/lib/study/jobs";
 import { ensureQuoteNumber, getJobs, markQuoteSent, removeJob, removeQuoteItem, restoreJob, saveQuoteItem, setJobMeta } from "@/lib/study/jobsStore";
 import { duplicateJob } from "@/lib/study/duplicateJob";
@@ -31,7 +31,7 @@ import { getClient, getClientLinks } from "@/lib/clients/store";
 import { useStudyJournal } from "@/lib/study/store";
 import type { SiteInfo } from "@/lib/study/sites";
 import { cardVariant } from "@/components/ui/card";
-import { useInvoices } from "@/lib/ksef/invoicesStore";
+import { useInvoicedBySite, useInvoices } from "@/lib/ksef/invoicesStore";
 import { smoothBehavior } from "@/lib/scrollBehavior";
 import type { TimelineStep } from "@/lib/study/jobTimeline";
 import { pdfFailed } from "@/lib/study/pdfOffline";
@@ -80,7 +80,10 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
   const sum = quoteSummary(job);
   /** Podpis z karty złożony po ostatniej zmianie wyceny (H3.5). */
   const signed = signatureValidFor(job, site.signature);
+  /** Podpis złożony już po wykonaniu — tylko taki potwierdza robotę (audyt P3). */
+  const confirmed = signatureConfirmsWork(job, site.signature);
   const invoices = useInvoices();
+  const invoiceMoney = useInvoicedBySite().get(site.id);
   const invoiced = useMemo(() => invoices.some((r) => r.siteId === site.id && r.source !== "site" && !r.invoice.correction), [invoices, site.id]);
 
   function timelineStep(step: TimelineStep) {
@@ -97,7 +100,7 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
 
   function setStatus(status: Job["status"]) {
     if (status === job.status) return;
-    const prev = { status: job.status, statusAt: job.statusAt };
+    const prev = { status: job.status, statusAt: job.statusAt, doneAt: job.doneAt };
     setJobMeta(site.id, { status });
     haptic(status === "paid" ? "success" : "selection");
     toastWithUndo(`Status: ${JOB_STATUS_LABEL[status]}`, () => setJobMeta(site.id, prev));
@@ -190,10 +193,10 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
   async function sendDonePdf() {
     try {
       const [{ buildJobDonePdf, jobDonePdfName }, { sharePdf, signatureDataUrl }] = await Promise.all([import("@/lib/study/jobPdf"), import("@/lib/study/pdfWriter")]);
-      const dataUrl = signed ? await signatureDataUrl(site.signature) : undefined;
-      if (site.signature && !signed) toast.warning("Podpis jest sprzed zmiany wyceny — podpisz ponownie, bo w PDF zostanie puste miejsce");
-      else if (signed && !dataUrl) toast.warning("Obraz podpisu jeszcze nie dotarł na to urządzenie — w PDF jest tylko imię i data");
-      const blob = await buildJobDonePdf(job, site, { company: companyNameStore.get(), today: localDayKey(), signatureDataUrl: dataUrl });
+      const dataUrl = confirmed ? await signatureDataUrl(site.signature) : undefined;
+      if (site.signature && !confirmed) toast.warning(site.signature.scope ? "Klient podpisał tylko odbiór części pomieszczeń — do potwierdzenia potrzebny jest podpis całości" : signed ? "Klient podpisał przed oznaczeniem „Zrobione” — podpisz ponownie, bo w PDF zostanie puste miejsce" : "Podpis jest sprzed zmiany wyceny — podpisz ponownie, bo w PDF zostanie puste miejsce");
+      else if (confirmed && !dataUrl) toast.warning("Obraz podpisu jeszcze nie dotarł na to urządzenie — w PDF jest tylko imię i data");
+      const blob = await buildJobDonePdf(job, site, { company: companyNameStore.get(), today: localDayKey(), signatureDataUrl: dataUrl, invoiced: invoiceMoney });
       if ((await sharePdf(blob, jobDonePdfName(site.name))) === "downloaded") toast.success("Pobrano potwierdzenie wykonania");
     } catch {
       pdfFailed("Nie udało się zrobić PDF-u potwierdzenia");

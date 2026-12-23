@@ -62,6 +62,20 @@ export function receivedBySite(records: readonly InvoiceRecord[], statuses: Stat
   return new Map([...gr].map(([id, v]) => [id, v / 100]));
 }
 
+/**
+ * Pieniądze z faktur zlecenia po budowie: wpłaty, a gdy była korekta — kwota po korektach. Faktura wyzerowana korektą i niewystawiona
+ * na nowo nie zeruje długu: liczy się wtedy dalej wycena.
+ */
+export function invoicedBySite(records: readonly InvoiceRecord[], statuses: Statuses): Map<string, { received?: number; corrected?: number }> {
+  const out = new Map<string, { received?: number; corrected?: number }>([...receivedBySite(records, statuses)].map(([id, received]) => [id, { received }]));
+  const corrected = new Set(records.filter((r) => r.source !== "site" && r.invoice.correction).map((r) => r.siteId));
+  for (const id of corrected) {
+    const gr = records.reduce((n, r) => (r.siteId === id && r.source !== "site" ? n + computeInvoice(r.invoice).gross : n), 0);
+    if (gr > 0) out.set(id, { ...out.get(id), corrected: gr / 100 });
+  }
+  return out;
+}
+
 export interface InvoiceBalance {
   /** Do zapłaty z faktury razem z jej korektami. */
   gross: number;
@@ -123,6 +137,18 @@ export function latestInChain(r: InvoiceRecord, records: readonly InvoiceRecord[
   return last;
 }
 
+/** Kwota faktury razem z jej korektami (gr); `site` od najstarszej. */
+function chainGross(r: InvoiceRecord, site: readonly InvoiceRecord[]): number {
+  const chain = new Set([r.number]);
+  let gross = computeInvoice(r.invoice).gross;
+  for (const x of site) {
+    if (!x.invoice.correction || !chain.has(x.invoice.correction.originalNumber)) continue;
+    chain.add(x.number);
+    gross += computeInvoice(x.invoice).gross;
+  }
+  return gross;
+}
+
 function chainBalance(r: InvoiceRecord, records: readonly InvoiceRecord[], statuses: Statuses, now: number, job?: JobMoney): InvoiceBalance {
   const chain = new Set([r.number]);
   let gross = computeInvoice(r.invoice).gross;
@@ -136,7 +162,9 @@ function chainBalance(r: InvoiceRecord, records: readonly InvoiceRecord[], statu
     gross += computeInvoice(x.invoice).gross;
     paid += sum(statuses.get(x.id)?.payments ?? []);
   }
-  if (site.find((x) => !x.invoice.correction)?.id === r.id) paid += Math.round((job?.doc?.depositPaid ?? 0) * 100);
+  // Zaliczka idzie na pierwszą fakturę, której korekty nie wyzerowały — po anulowaniu przechodzi na następną (audyt P9).
+  const first = site.find((x) => !x.invoice.correction && chainGross(x, site) > 0);
+  if (first?.id === r.id) paid += Math.round((job?.doc?.depositPaid ?? 0) * 100);
   const settledByJob = job?.status === "paid";
   const due = settledByJob ? 0 : Math.max(0, gross - paid);
   const term = r.invoice.payment?.dueDate;

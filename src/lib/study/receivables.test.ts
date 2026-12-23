@@ -83,11 +83,23 @@ describe("receivables (R3.1, R3.4)", () => {
   });
 
   it("KW2: wpłaty do faktury pomniejszają zlecenie „zrobione” i fakturę, a „zapłacone” trzyma własną kwotę", () => {
-    const received = new Map([["k1", 300], ["k2", 1000], ["k3", 300], ["k4", 250]]);
+    const received = new Map([["k1", { received: 300 }], ["k2", { received: 1000 }], ["k3", { received: 300 }], ["k4", { received: 250 }]]);
     const jobs = new Map([["k1", job({ status: "done" })], ["k2", job({ status: "done" })], ["k3", job({ status: "paid", paidAmount: 900 })]]);
     const r = receivables({ now: NOW, statements: new Map(), jobs, invoices: [invoice("k4", 1000, NOW)], received });
     expect(Object.fromEntries(r.rows.map((x) => [x.siteId, [x.paid, x.due]]))).toEqual({ k1: [300, 700], k3: [900, 100], k4: [250, 750] });
     expect(unpaidTotal(jobs, received)).toBe(800);
+  });
+
+  it("dzień po terminie to 1 dzień po terminie od północy (P15)", () => {
+    const days = (h: number) => receivables({ now: new Date(2026, 10, 21, h).getTime(), statements: new Map(), jobs: new Map(), invoices: [invoice("k", 100, NOW - 9 * DAY, "2026-11-20")] }).rows[0].overdueDays;
+    expect([days(0), days(9), days(23)]).toEqual([1, 1, 1]);
+  });
+
+  it("po korekcie faktury dług liczy się z faktury, a wpłata dopisana po „Zapłacone” domyka brak (P8, P10)", () => {
+    const jobs = new Map([["k1", job({ status: "done" })], ["k2", job({ status: "paid", paidAmount: 900 })]]);
+    const received = new Map([["k1", { corrected: 700 }], ["k2", { received: 1000 }]]);
+    const r = receivables({ now: NOW, statements: new Map(), jobs, invoices: [], received });
+    expect(r.rows.map((x) => [x.siteId, x.total, x.due])).toEqual([["k1", 700, 700]]);
   });
 
   it("faktura przed „zrobione” albo bez zlecenia — wiersz faktury", () => {

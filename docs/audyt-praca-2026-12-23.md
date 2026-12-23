@@ -1,6 +1,6 @@
 # Audyt działu Praca (2026-12-23, agenci, tylko odczyt)
 
-Stan: `1a78f6ba`. Gotowe są trzy z czterech raportów: pieniądze i dokumenty (P), dane, bezpieczeństwo i wydajność (D) oraz robota na budowie, Plany i Nauka (B). Raport „ekrany i dostępność” przerwano na limicie użycia — do wznowienia. **Poprawione 2026-12-23:** D1 (= B2), D2 (= B17), D3 (= B9), P1, P2, P4, P5, P6, P12, B1, B8, D4, D5 (= B3), D6, D7, B4, B5, B6, B10, B11, B12. Reszta czeka.
+Stan: `1a78f6ba`. Gotowe są trzy z czterech raportów: pieniądze i dokumenty (P), dane, bezpieczeństwo i wydajność (D) oraz robota na budowie, Plany i Nauka (B). Raport „ekrany i dostępność” przerwano na limicie użycia — do wznowienia. **Poprawione 2026-12-23:** D1 (= B2), D2 (= B17), D3 (= B9), P1, P2, P4, P5, P6, P12, B1, B8, D4, D5 (= B3), D6, D7, B4, B5, B6, B10, B11, B12, P3, P7–P11, P13–P16, P18–P22. Reszta czeka.
 
 „Kod” w kolumnie Pewność: sprawdzone drugi raz w kodzie po raporcie. Reszta to wynik agenta (test albo prześledzenie kodu), do potwierdzenia przed poprawką.
 

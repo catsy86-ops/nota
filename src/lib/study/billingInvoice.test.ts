@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { InvoiceStatus } from "@/lib/ksef/yInvoiceStatus";
 import type { InvoiceRecord } from "@/lib/ksef/yInvoices";
-import { invoiceBalance, receivedBySite } from "@/lib/ksef/invoiceState";
+import { invoiceBalance, invoicedBySite, receivedBySite } from "@/lib/ksef/invoiceState";
 import { billedInvoices, leftToInvoice, linesFromBilling } from "./billingInvoice";
 import { billingStatement, type SiteBilling } from "./billing";
 import { receivables } from "./receivables";
@@ -50,7 +50,7 @@ describe("ta sama kwota nie liczy się dwa razy (KW1)", () => {
   it("Należności: jeden wiersz budowy z numerem i terminem; wpłata przy fakturze go pomniejsza", () => {
     const statuses = new Map([["1", paid(400)]]);
     const { st, invoiced } = statement(billing(), records, statuses);
-    const r = receivables({ now: NOW, statements: new Map([["s", st]]), siteInvoices: new Map([["s", invoiced!.last]]), jobs: new Map(), invoices: records, received: receivedBySite(records, statuses) });
+    const r = receivables({ now: NOW, statements: new Map([["s", st]]), siteInvoices: new Map([["s", invoiced!.last]]), jobs: new Map(), invoices: records, received: invoicedBySite(records, statuses) });
     expect(r.rows).toHaveLength(1);
     expect(r.rows[0]).toMatchObject({ kind: "site", due: 600, paid: 400, invoiceNumber: "FV/1", dueDate: "2026-12-15", overdueDays: 8 });
     expect(receivedBySite(records, statuses).size).toBe(0);

@@ -273,6 +273,9 @@ describe("miesiąc razem (H3.3)", () => {
     const open = [{ id: "a", done: d(5) }, { id: "b" }];
     expect(monthSiteEarnings({ billing: b, points: [], stages: open }, ...oct)).toMatchObject({ lump: 0, lumpPending: 12000 });
     expect(monthSiteEarnings({ billing: b, points: [], stages: open, archived: d(20) }, ...oct)).toMatchObject({ lump: 12000, lumpPending: 0 });
+    // Robota dodatkowa liczy się w miesiącu akceptacji, bez kwoty albo zgody nie (audyt P14).
+    expect(monthSiteEarnings({ billing: bill({}), points: [], stages: [], extras: [{ accepted: d(3), amount: 500 }, { accepted: d(3, 10), amount: 70 }, { amount: 90 }, { accepted: d(4) }] }, ...oct))
+      .toMatchObject({ extras: { count: 1, amount: 500 }, total: 500 });
     // Bez sposobu „ryczałt” nic.
     expect(monthSiteEarnings({ billing: bill({ lump: 12000 }), points: [], stages: [] }, ...oct).lumpPending).toBe(0);
   });

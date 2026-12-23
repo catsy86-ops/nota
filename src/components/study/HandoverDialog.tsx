@@ -3,7 +3,12 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { dateDmy } from "@/lib/dateFormat";
 import { signerLabel, STALE_SIGNATURE } from "@/lib/study/handover";
+import { signatureCovers } from "@/lib/study/signature";
 import type { SiteInfo } from "@/lib/study/sites";
+
+/** „Łazienka, Kuchnia” — pomieszczenia z podpisu częściowego; usuniętych nie ma już jak nazwać. */
+export const signedRooms = (scope: readonly string[] | undefined, rooms: readonly { id: string; name: string }[]) =>
+  rooms.filter((r) => scope?.includes(r.id)).map((r) => r.name).join(", ") || "część budowy";
 
 /**
  * B4 planu Pracy 2026-12-23: protokół odbioru w jednym oknie zamiast czterech przycisków w „Papierach” — zakres, podpis
@@ -25,7 +30,9 @@ export function HandoverDialog({ site, rooms, scope, onScope, stale, busy, open,
   onText: () => void;
   onPrint: () => void;
 }) {
-  const sig = site.signature;
+  // Podpis złożony pod innym zakresem nie trafia na ten protokół (audyt P13).
+  const other = site.signature && !signatureCovers(site.signature, scope) ? site.signature : undefined;
+  const sig = other ? undefined : site.signature;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-dialog overflow-y-auto sm:max-w-md" data-testid="handover-dialog">
@@ -57,7 +64,7 @@ export function HandoverDialog({ site, rooms, scope, onScope, stale, busy, open,
           <div className="min-w-0">
             <p className="ui-label">Podpis klienta</p>
             <p className="break-words text-sm text-muted-foreground">
-              {!sig ? "Jeszcze niepodpisany" : <>{signerLabel(sig)}, {dateDmy(sig.at)}{stale && <span className="block text-warning-ink">{STALE_SIGNATURE}</span>}</>}
+              {other ? <>Ten zakres nie jest podpisany. {signerLabel(other)} podpisał(a) {dateDmy(other.at)}: {signedRooms(other.scope, rooms)}.</> : !sig ? "Jeszcze niepodpisany" : <>{signerLabel(sig)}, {dateDmy(sig.at)}{stale && <span className="block text-warning-ink">{STALE_SIGNATURE}</span>}</>}
             </p>
           </div>
           <Button type="button" variant="outline" onClick={onSign} className="shrink-0 coarse:h-11" data-testid="site-signature-open">

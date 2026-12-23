@@ -6,7 +6,7 @@ import { JOB_STATUS_LABEL } from "@/lib/study/jobs";
 import { useJobs } from "@/lib/study/jobsStore";
 import { useSiteDirectory } from "@/lib/study/studyProjection";
 import { foldName } from "@/lib/study/siteKey";
-import { useInvoices, useReceivedBySite } from "@/lib/ksef/invoicesStore";
+import { useInvoices, useInvoicedBySite } from "@/lib/ksef/invoicesStore";
 import { balances, formatAmount } from "@/lib/debts/model";
 import { useDebts } from "@/lib/debts/store";
 import { clientHistory } from "@/lib/clients/history";
@@ -32,7 +32,7 @@ export function ClientHistory({ client, siteIds, onOpenSite, onOpenDebts }: {
   const dir = useSiteDirectory();
   const jobs = useJobs();
   const invoices = useInvoices();
-  const received = useReceivedBySite();
+  const received = useInvoicedBySite();
   const debts = useDebts();
   const history = useMemo(() => clientHistory(siteIds, dir, jobs, invoices, received), [siteIds, dir, jobs, invoices, received]);
   const person = useMemo(() => {

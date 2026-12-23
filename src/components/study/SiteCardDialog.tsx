@@ -319,7 +319,7 @@ export function SiteCardDialog({
                 </Button>
               </div>
               {tally && <SiteTallyBar tally={tally} points={sitePointsProgress} onSelect={(id) => { const sec = sectionOfPanel(id); if (sec && sections.includes(sec)) pickSection(sec); }} />}
-              {job && <Suspense fallback={null}><SiteJobPanel site={site} job={job} onSign={() => win.show("sign")} /></Suspense>}
+              {job && <Suspense fallback={null}><SiteJobPanel site={site} job={job} onSign={() => { setScope([]); win.show("sign"); }} /></Suspense>}
               <OnceHint id="card-segments-hint" label="Karta budowy" title={job ? "Karta ma cztery części." : "Karta ma pięć części."} testId="card-segments-hint">
                 {/* Fucha nie ma „Pieniędzy” — rozlicza się wyceną w panelu zlecenia. */}
                 {job ? "Dziś (etapy, godziny, usterki), Materiał, Punkty i Papiery; pieniądze są w zleceniu." : "Dziś (etapy, godziny, usterki), Materiał, Punkty, Pieniądze i Papiery."} Karta otwiera się tam, gdzie skończyłeś.
@@ -507,7 +507,7 @@ export function SiteCardDialog({
           onPdf={() => void pdfHandover(scope)} onText={() => void shareHandover(scope)}
           onPrint={() => win.setHandover(buildHandover(journal, site, Date.now(), sitePoints, scope))} />
       )}
-      {site && <SiteSignatureDialog site={site} stale={signStale} open={win.open.sign} onOpenChange={win.toggler("sign")} />}
+      {site && <SiteSignatureDialog site={site} rooms={sitePoints.rooms} scope={scope} stale={signStale} open={win.open.sign} onOpenChange={win.toggler("sign")} />}
       {site && <SitePackageExportDialog site={site} open={win.open.send} onOpenChange={win.toggler("send")} />}
       {win.handover && (
         <PrintRoot testId="handover-print" onDone={win.endHandover}>

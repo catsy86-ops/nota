@@ -1,5 +1,5 @@
 import * as Y from "yjs";
-import { cleanJobMeta, cleanQuoteItem, QUOTE_ITEMS_MAX, type Job, type JobMeta, type QuoteItem } from "./jobs";
+import { cleanJobMeta, cleanQuoteItem, doneTime, QUOTE_ITEMS_MAX, type Job, type JobMeta, type QuoteItem } from "./jobs";
 import { toStored } from "@/lib/extraFields";
 import { CONTENT_FIELDS, cleanQuoteDoc, QUOTE_DOC_FIELDS, type QuoteDoc } from "./quoteDoc";
 
@@ -73,10 +73,14 @@ export function createYJobs(doc: Y.Doc) {
     if (!isId(site)) return false;
     const prev = get(site);
     const base: Partial<JobMeta> = prev
-      ? { status: prev.status, statusAt: prev.statusAt, scope: prev.scope, term: prev.term, margin: prev.margin, created: prev.created, changedAt: prev.changedAt, paidAmount: prev.paidAmount, v: prev.v, extra: prev.extra }
+      ? { status: prev.status, statusAt: prev.statusAt, doneAt: prev.doneAt, scope: prev.scope, term: prev.term, margin: prev.margin, created: prev.created, changedAt: prev.changedAt, paidAmount: prev.paidAmount, v: prev.v, extra: prev.extra }
       : { status: "quote", statusAt: now, created: now };
     const next = { ...base, ...patch };
     if (patch.status && patch.status !== prev?.status && patch.statusAt === undefined) next.statusAt = now;
+    // Chwila wykonania (audyt P3, P7): raz ustawiona przeżywa „Zapłacone”; cofnięcie do wyceny albo umówienia ją zdejmuje.
+    if (patch.status && patch.status !== prev?.status && !("doneAt" in patch)) {
+      next.doneAt = patch.status === "done" || patch.status === "paid" ? (prev ? doneTime(prev) : undefined) ?? now : undefined;
+    }
     // Zmiana treści dla klienta unieważnia wcześniejszy podpis na potwierdzeniu (H3.5).
     if (prev && (("scope" in patch && patch.scope !== prev.scope) || ("margin" in patch && patch.margin !== prev.margin))) next.changedAt = now;
     const clean = cleanJobMeta(next);

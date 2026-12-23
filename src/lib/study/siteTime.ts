@@ -37,10 +37,14 @@ export function monthHours(days: readonly { minutes: number | null }[], rate: nu
 /** CSV miesiąca (separator `;`, BOM): dzień, godziny, stawka, kwota; na końcu suma. */
 export function siteMonthCsv(days: readonly { day: string; minutes: number | null }[], rate: number | undefined): string {
   const rows: (string | number)[][] = [["Data", "Godziny", "Stawka (zł/h)", "Kwota (zł)", "Uwagi"]];
+  // Kwota dnia to przyrost zaokrąglonej sumy, więc kolumna sumuje się co do grosza do „Razem” (audyt P20).
+  let minutes = 0;
+  const upTo = () => Math.round((minutes / 60) * (rate ?? 0) * 100);
   for (const d of days) {
     if (d.minutes === null) { rows.push([d.day, "", "", "", "kilka budów bez podziału godzin"]); continue; }
-    const h = d.minutes / 60;
-    rows.push([d.day, num(h), rate ? num(rate) : "", rate ? num(h * rate) : "", ""]);
+    const before = upTo();
+    minutes += d.minutes;
+    rows.push([d.day, num(d.minutes / 60), rate ? num(rate) : "", rate ? num((upTo() - before) / 100) : "", ""]);
   }
   const sum = monthHours(days, rate);
   rows.push([]);

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import * as Y from "yjs";
-import { cleanJobMeta, cleanQuoteItem, itemClientTotal, parseMargin, parseQty, quoteTotals, signatureValidFor, sortJobs, unpaidTotal, type Job } from "./jobs";
+import { cleanJobMeta, cleanQuoteItem, itemClientTotal, parseMargin, parseQty, quoteTotals, doneTime, signatureConfirmsWork, signatureValidFor, sortJobs, unpaidTotal, type Job } from "./jobs";
 import { signatureImageType } from "./pdfWriter";
 import { safeLine } from "@/lib/safeText";
 import { createYJobs } from "./yJobs";
@@ -137,6 +137,34 @@ describe("potwierdzenie wykonania — poprawki po przeglądzie bezpieczeństwa (
     expect(y.get("s")!.changedAt).toBe(after);
     y.setMeta("s", { scope: "Inny zakres" }, after + 20);
     expect(y.get("s")!.changedAt).toBe(after + 20);
+  });
+
+  it("P3, P7: podpis pod wyceną nie potwierdza wykonania; chwila wykonania przeżywa „Zapłacone”, a cofnięcie ją zdejmuje", () => {
+    const y = createYJobs(new Y.Doc());
+    y.setMeta("s", { scope: "Kran" }, 100);
+    y.setMeta("s", { status: "booked" }, 200);
+    expect(signatureConfirmsWork(y.get("s")!, { at: 150 })).toBe(false);
+    y.setMeta("s", { status: "done" }, 300);
+    expect(signatureValidFor(y.get("s")!, { at: 150 })).toBe(true);
+    expect(signatureConfirmsWork(y.get("s")!, { at: 150 })).toBe(false);
+    expect(signatureConfirmsWork(y.get("s")!, { at: 300 })).toBe(true);
+    // Podpis pod odbiorem części pomieszczeń nie potwierdza zlecenia (P13).
+    expect(signatureConfirmsWork(y.get("s")!, { at: 300, scope: ["r"] })).toBe(false);
+    const before = { status: y.get("s")!.status, statusAt: y.get("s")!.statusAt, doneAt: y.get("s")!.doneAt };
+    y.setMeta("s", { status: "paid" }, 900);
+    expect(doneTime(y.get("s")!)).toBe(300);
+    y.setMeta("s", before, 950);
+    expect(y.get("s")).toMatchObject({ status: "done", statusAt: 300, doneAt: 300 });
+    y.setMeta("s", { status: "booked" }, 960);
+    expect(y.get("s")).not.toHaveProperty("doneAt");
+    y.setMeta("s", { status: "paid" }, 970);
+    expect(doneTime(y.get("s")!)).toBe(970);
+  });
+
+  it("zlecenia sprzed pola doneAt: „Zrobione” liczy od statusu, „Zapłacone” zostaje przy dawnej zasadzie", () => {
+    expect(doneTime(job({ status: "done", statusAt: 50 }))).toBe(50);
+    expect(doneTime(job({ status: "paid", statusAt: 50 }))).toBeUndefined();
+    expect(signatureConfirmsWork(job({ status: "paid", statusAt: 50 }), { at: 20 })).toBe(true);
   });
 
   it("L1/L2: znaki sterujące i przełączniki kierunku znikają z tekstu do PDF", () => {
