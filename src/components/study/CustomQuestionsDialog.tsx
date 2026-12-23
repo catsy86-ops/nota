@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import { ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
 import { pluralPl } from "@/lib/plural";
 import { TOPICS } from "@/lib/study/content";
@@ -35,16 +36,16 @@ async function importQuestionsMd(file: File, topic: string) {
   if (added === 0 && skipped === 0) toast("W pliku nie ma pytań w formacie P: / A: / N:");
 }
 
-type Draft = { topic: string; question: string; correct: string; wrong: [string, string, string]; explanation: string };
-const EMPTY = (topic: string): Draft => ({ topic, question: "", correct: "", wrong: ["", "", ""], explanation: "" });
+type Draft = { topic: string; question: string; correct: string; wrong: [string, string, string]; explanation: string; /** NA3: fiszka, bez błędnych odpowiedzi. */ flash: boolean };
+const EMPTY = (topic: string, flash = false): Draft => ({ topic, question: "", correct: "", wrong: ["", "", ""], explanation: "", flash });
 
 /** Walidacja po stronie formularza: komunikat przy polu, zanim zapis w ogóle pójdzie. */
 function draftError(d: Draft): string | null {
   if (!d.question.trim()) return "Wpisz treść pytania.";
-  if (!d.correct.trim()) return "Wpisz poprawną odpowiedź.";
-  if (d.wrong.some((w) => !w.trim())) return "Wypełnij wszystkie trzy błędne odpowiedzi.";
-  const all = [d.correct, ...d.wrong].map((x) => x.trim());
-  if (new Set(all).size !== 4) return "Odpowiedzi muszą być różne.";
+  if (!d.correct.trim()) return d.flash ? "Wpisz odpowiedź." : "Wpisz poprawną odpowiedź.";
+  if (!d.flash && d.wrong.some((w) => !w.trim())) return "Wypełnij wszystkie trzy błędne odpowiedzi.";
+  const all = [d.correct, ...(d.flash ? [] : d.wrong)].map((x) => x.trim());
+  if (new Set(all).size !== all.length) return "Odpowiedzi muszą być różne.";
   if (d.question.trim().length > CUSTOM_TEXT_MAX) return `Pytanie ma najwyżej ${CUSTOM_TEXT_MAX} znaków.`;
   if (all.some((x) => x.length > CUSTOM_ANSWER_MAX)) return `Odpowiedź ma najwyżej ${CUSTOM_ANSWER_MAX} znaków.`;
   if (d.explanation.trim().length > CUSTOM_EXPLANATION_MAX) return `Wyjaśnienie ma najwyżej ${CUSTOM_EXPLANATION_MAX} znaków.`;
@@ -67,7 +68,7 @@ export function CustomQuestionsDialog({ open, onOpenChange, prefill, extra }: { 
   const startEdit = (q: CustomQuestion) => {
     setEditingId(q.id);
     setError(null);
-    setDraft({ topic: q.topic, question: q.question, correct: q.correct, wrong: [...q.wrong] as Draft["wrong"], explanation: q.explanation });
+    setDraft({ topic: q.topic, question: q.question, correct: q.correct, wrong: q.wrong.length ? [...q.wrong] : ["", "", ""], explanation: q.explanation, flash: q.wrong.length === 0 });
   };
   const cancelEdit = () => { setEditingId(null); setError(null); setDraft(EMPTY(TOPICS[0].id)); };
 
@@ -99,23 +100,23 @@ export function CustomQuestionsDialog({ open, onOpenChange, prefill, extra }: { 
       topic: draft.topic,
       question: draft.question.trim(),
       correct: draft.correct.trim(),
-      wrong: draft.wrong.map((w) => w.trim()) as Draft["wrong"],
+      wrong: draft.flash ? [] as [] : draft.wrong.map((w) => w.trim()) as Draft["wrong"],
       explanation: draft.explanation.trim(),
     };
     if (editingId) {
       const updated = updateCustomQuestion(editingId, input);
       if (!updated) { setError("Nie udało się zapisać zmian."); return; }
       setEditingId(null);
-      setDraft(EMPTY(draft.topic));
+      setDraft(EMPTY(draft.topic, draft.flash));
       setError(null);
       toast.success("Zapisano zmiany w pytaniu");
       return;
     }
     const saved = addCustomQuestion(input);
     if (!saved) { setError("Nie udało się zapisać. Może są już 200 własnych wpisów."); return; }
-    setDraft(EMPTY(draft.topic));
+    setDraft(EMPTY(draft.topic, draft.flash));
     setError(null);
-    toast.success("Dodano pytanie do quizu");
+    toast.success(draft.flash ? "Dodano fiszkę do quizu" : "Dodano pytanie do quizu");
   }
 
   return (
@@ -124,7 +125,7 @@ export function CustomQuestionsDialog({ open, onOpenChange, prefill, extra }: { 
         <div className="pr-8">
           <DialogTitle className="font-display text-lg">Moje pytania</DialogTitle>
           <DialogDescription className="text-xs">
-            Pytania z czterema odpowiedziami. Quiz miesza kolejność, a pytanie wraca do powtórki jak każde inne.
+            Pytania z czterema odpowiedziami albo fiszki z jedną. Wracają do powtórki jak każde inne.
           </DialogDescription>
         </div>
 
@@ -136,13 +137,17 @@ export function CustomQuestionsDialog({ open, onOpenChange, prefill, extra }: { 
           <Field label="Temat">
             {(c) => <TopicSelect id={c.id} value={draft.topic} onChange={(t) => set("topic", t)} ariaLabel="Temat pytania" />}
           </Field>
+          <label className="flex items-center gap-2 text-sm coarse:min-h-11">
+            <Checkbox checked={draft.flash} onCheckedChange={(v) => set("flash", v === true)} />
+            Fiszka: tylko odpowiedź do odsłonięcia, bez błędnych
+          </label>
           <Field label="Pytanie">
             {(c) => <Input {...c} value={draft.question} maxLength={CUSTOM_TEXT_MAX} onChange={(e) => set("question", e.target.value)} />}
           </Field>
-          <Field label="Poprawna odpowiedź">
+          <Field label={draft.flash ? "Odpowiedź" : "Poprawna odpowiedź"}>
             {(c) => <Input {...c} value={draft.correct} maxLength={CUSTOM_ANSWER_MAX} onChange={(e) => set("correct", e.target.value)} />}
           </Field>
-          {draft.wrong.map((w, i) => (
+          {!draft.flash && draft.wrong.map((w, i) => (
             <Field key={i} label={`Błędna odpowiedź ${i + 1}`}>
               {(c) => <Input {...c} value={w} maxLength={CUSTOM_ANSWER_MAX} onChange={(e) => setWrong(i, e.target.value)} />}
             </Field>

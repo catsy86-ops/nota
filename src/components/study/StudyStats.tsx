@@ -1,3 +1,4 @@
+import { LEECH_LAPSES } from "@/lib/study/srs";
 import { dateTimeDMon } from "@/lib/dateFormat";
 import { useMemo } from "react";
 import { toast } from "sonner";
@@ -131,7 +132,7 @@ function StatsBody() {
               return (
                 <li key={h.id} className="flex items-baseline gap-2">
                   <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">{h.lapses}×</span>
-                  <span className="min-w-0">{q?.question ?? h.id}</span>
+                  <span className="min-w-0">{q?.question ?? h.id}{h.lapses >= LEECH_LAPSES && <span className="ui-meta"> · często mylone</span>}</span>
                 </li>
               );
             })}

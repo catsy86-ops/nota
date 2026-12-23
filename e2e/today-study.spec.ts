@@ -1,10 +1,13 @@
 import { test, expect } from "@playwright/test";
-import { importQuizQuestions } from "./helpers";
+import { gotoWhenSaved, importQuizQuestions, waitForSaved } from "./helpers";
 
 // Powtórki z działu Praca na stronie „Dziś”: karta tylko przy pytaniach na dziś, „Powtórz” → quiz „Na dziś”.
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
+    // Stały los: ta sama runda i te same odpowiedzi przy każdym uruchomieniu (NA4).
+    let seed = 7;
+    Math.random = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
     localStorage.setItem("kaczy.tour.seen.v1", "1");
     localStorage.setItem("kaczy.study.tab.v1", "quiz");
   });
@@ -26,10 +29,11 @@ test("„Dziś”: karta powtórek następnego dnia po rundzie, „Powtórz” o
   const correct = Number(/^(\d+)\s*\/\s*10/.exec((await resultRegion.locator("p").first().innerText()).trim())?.[1]);
   const wrong = 10 - correct;
   expect(wrong, "pierwsza odpowiedź w każdym pytaniu: co najmniej jedna pomyłka, żeby było co powtarzać").toBeGreaterThan(0);
-  await expect(page.getByText("Zapisano", { exact: true })).toBeVisible();
+  // Napis „Zapisano” bywał jeszcze z importu pytań; stan zapisu czeka na wynik rundy.
+  await waitForSaved(page);
 
   // Tego samego dnia nic nie czeka — karty nie ma.
-  await page.goto("/dzis");
+  await gotoWhenSaved(page, "/dzis");
   await expect(page.getByTestId("today-card")).toBeVisible();
   await expect(page.getByTestId("today-study")).toHaveCount(0);
 

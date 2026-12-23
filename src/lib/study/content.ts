@@ -109,8 +109,8 @@ export interface Question {
   id: string;
   topic: string;
   question: string;
-  /** Pierwsza opcja jest poprawna — kolejność miesza `quiz.ts`. */
-  options: [string, string, string, string];
+  /** Pierwsza opcja jest poprawna — kolejność miesza `quiz.ts`. Jedna opcja = fiszka (NA3), nie wchodzi do egzaminu. */
+  options: [string, string, string, string] | [string];
   explanation: string;
 }
 

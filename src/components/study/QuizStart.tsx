@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { cardVariant } from "@/components/ui/card";
 import { pluralPl } from "@/lib/plural";
+import { NEW_PER_DAY } from "@/lib/study/learnPrefs";
 import { PenCircle } from "./PenCircle";
 
 /**
@@ -12,6 +13,9 @@ import { PenCircle } from "./PenCircle";
 export function QuizStart({
   roundSize,
   due,
+  fresh,
+  perDay,
+  onPerDay,
   nextDue,
   firstRun,
   missed,
@@ -28,6 +32,10 @@ export function QuizStart({
   roundSize: number;
   /** Liczba pytań do powtórki na dziś. */
   due: number;
+  /** Nowe pytania, które dziś dochodzą do rundy „Na dziś” (NA1), i ustawiony limit dzienny. */
+  fresh: number;
+  perDay: number;
+  onPerDay: (n: number) => void;
   /** „jutro”, „za 3 dni” — gdy na dziś nic nie ma. */
   nextDue: string | null;
   firstRun: boolean;
@@ -45,19 +53,20 @@ export function QuizStart({
   onMissed: () => void;
   onOwn: () => void;
 }) {
-  const inRound = Math.min(roundSize, due);
+  const inRound = Math.min(roundSize, due + fresh);
+  const newInRound = Math.max(0, inRound - due);
   return (
     <section aria-label="Quiz" className={cn(cardVariant(), "space-y-5 p-5 sm:p-7")}>
       <h2 className="title-section">Sprawdź, co umiesz</h2>
 
-      {due > 0 ? (
+      {due > 0 || fresh > 0 ? (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2" data-testid="due-today">
           <p className="flex items-center gap-3 text-base">
-            Na dziś do powtórki:
-            <PenCircle className="font-display text-2xl font-semibold tabular-nums text-primary-ink">{due}</PenCircle>
+            {due > 0 ? "Na dziś do powtórki:" : "Nowe na dziś:"}
+            <PenCircle className="font-display text-2xl font-semibold tabular-nums text-primary-ink">{due > 0 ? due : fresh}</PenCircle>
           </p>
-          <Button size="sm" variant="outline" onClick={onDue} className="coarse:h-11">Powtórz</Button>
-          <p className="ui-meta basis-full">{inRound} z {due} {pluralPl(inRound, ["pytanie", "pytania", "pytań"])} w jednej rundzie</p>
+          <Button size="sm" variant="outline" onClick={onDue} className="coarse:h-11">{due > 0 ? "Powtórz" : "Ucz się nowych"}</Button>
+          <p className="ui-meta basis-full">{inRound} z {due + fresh} {pluralPl(inRound, ["pytanie", "pytania", "pytań"])} w jednej rundzie{due > 0 && newInRound > 0 && `, w tym ${newInRound} ${pluralPl(newInRound, ["nowe", "nowe", "nowych"])}`}</p>
         </div>
       ) : nextDue ? (
         <p className="ui-hint" data-testid="due-today">Na dziś nic do powtórki. Następne: {nextDue}.</p>
@@ -85,6 +94,14 @@ export function QuizStart({
         {lastExam && <p className="ui-meta ml-auto px-2" data-testid="last-exam">Ostatni egzamin: {lastExam}</p>}
       </nav>
       {examPoolShort && <p className="text-xs text-warning-ink" data-testid="exam-pool-warning">{examPoolShort}</p>}
+
+      <label className="flex flex-wrap items-center gap-2 text-sm">
+        Nowe pytania dziennie
+        <select value={perDay} onChange={(e) => onPerDay(Number(e.target.value))} data-testid="new-per-day"
+          className="h-9 rounded-field border border-border bg-background px-2 text-sm outline-hidden focus:ring-2 focus:ring-ring coarse:h-11">
+          {NEW_PER_DAY.map((n) => <option key={n} value={n}>{n === 0 ? "bez nowych" : n}</option>)}
+        </select>
+      </label>
 
       <details className="group text-sm">
         <summary className="cursor-pointer list-none rounded-control py-1 font-medium text-muted-foreground hover:text-foreground coarse:min-h-11 coarse:py-3 [&::-webkit-details-marker]:hidden">

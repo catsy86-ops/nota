@@ -10,6 +10,10 @@ export interface RoundQuestion {
   explanation: string;
 }
 
+/** Fiszka (NA3): jedna odpowiedź do odsłonięcia. „Umiem” zapisuje się jako trafienie, „Nie umiem” jako `FLASH_MISS`. */
+export const isFlash = (q: { options: readonly string[] }): boolean => q.options.length === 1;
+export const FLASH_MISS = -1;
+
 type Rng = () => number;
 
 function shuffle<T>(items: readonly T[], rng: Rng): T[] {
@@ -22,7 +26,7 @@ function shuffle<T>(items: readonly T[], rng: Rng): T[] {
 }
 
 function toRoundQuestion(q: Question, rng: Rng): RoundQuestion {
-  const tagged = q.options.map((text, i) => ({ text, right: i === 0 }));
+  const tagged = [...q.options].map((text, i) => ({ text, right: i === 0 }));
   const options = shuffle(tagged, rng);
   return {
     id: q.id,
@@ -85,7 +89,7 @@ function checklistQuestion(item: ChecklistItem & { wrong: [string, string, strin
  * listy kontrolnej, które mają trzy błędne zdania. Krótszy egzamin zostaje, gdy zabraknie i jednych, i drugich.
  */
 export function examRound(size: number, questions: readonly Question[], checklist: readonly ChecklistItem[], rng: Rng = Math.random): RoundQuestion[] {
-  const base = buildRound(size, new Set(), rng, questions);
+  const base = buildRound(size, new Set(), rng, questions.filter((q) => !isFlash(q)));
   const fillable = checklist.filter((i): i is ChecklistItem & { wrong: [string, string, string] } => i.wrong?.length === 3);
   const fill = shuffle(fillable, rng).slice(0, Math.max(0, size - base.length)).map((item) => checklistQuestion(item, rng));
   return shuffle([...base, ...fill], rng);
@@ -93,5 +97,5 @@ export function examRound(size: number, questions: readonly Question[], checklis
 
 /** Ile pytań egzaminu da się złożyć z puli działu i listy kontrolnej. */
 export function examPoolSize(questions: readonly Question[], checklist: readonly ChecklistItem[]): number {
-  return questions.length + checklist.filter((i) => i.wrong?.length === 3).length;
+  return questions.filter((q) => !isFlash(q)).length + checklist.filter((i) => i.wrong?.length === 3).length;
 }

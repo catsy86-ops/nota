@@ -1,5 +1,5 @@
 import { TOPICS } from "./content";
-import { CUSTOM_MAX, CUSTOM_PREFIX, CUSTOM_TEXT_MAX, cleanCustom, type CustomEntry, type CustomItem, type CustomQuestion, type CustomTopic } from "./custom";
+import { CUSTOM_MAX, CUSTOM_PREFIX, CUSTOM_TEXT_MAX, cleanCustom, isCustomId, type CustomEntry, type CustomItem, type CustomQuestion, type CustomTopic } from "./custom";
 import { localDayKey } from "@/lib/dayDone";
 import { addDaysToKey } from "@/lib/week";
 import { studyDevice, yStudy } from "./data";
@@ -19,6 +19,18 @@ export function activeStreak(state: Pick<StudyState, "streak" | "lastDay">, toda
 /** Pytania do powtórki na dziś (termin minął), od najbardziej zaległych — „Na dziś: N”. */
 export function dueToday(state: Pick<StudyState, "review">, today = localDayKey()): string[] {
   return dueIds(state.review, today);
+}
+
+/**
+ * NA1: pytania jeszcze bez karty powtórek, które dziś dochodzą do rundy „Na dziś” — własne przed wbudowanymi, najwyżej
+ * `limit` dziennie. Zaczęte dziś (pierwsza odpowiedź dzisiaj, także w zwykłej rundzie) zmniejszają limit.
+ */
+export function newToday(state: Pick<StudyState, "review">, ids: readonly string[], limit: number, today = localDayKey()): string[] {
+  const started = Object.values(state.review).filter((c) => c.last === today && c.seen === 1).length;
+  const left = Math.max(0, limit - started);
+  if (left === 0) return [];
+  const fresh = ids.filter((id) => !state.review[id]);
+  return [...fresh.filter(isCustomId), ...fresh.filter((id) => !isCustomId(id))].slice(0, left);
 }
 
 export function columnOf(state: StudyState, topicId: string): Column {
@@ -101,7 +113,8 @@ interface CustomQuestionInput {
   topic: string;
   question: string;
   correct: string;
-  wrong: [string, string, string];
+  /** Puste = fiszka (NA3). */
+  wrong: CustomQuestion["wrong"];
   explanation: string;
 }
 

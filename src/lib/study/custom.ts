@@ -13,14 +13,17 @@ export const CUSTOM_TEXT_MAX = 300;
 export const CUSTOM_ANSWER_MAX = 200;
 export const CUSTOM_EXPLANATION_MAX = 500;
 
-/** Pytanie z czterema odpowiedziami; `correct` to pierwsza odpowiedź przed mieszaniem (jak w materiale). */
+/**
+ * Pytanie z czterema odpowiedziami; `correct` to pierwsza odpowiedź przed mieszaniem (jak w materiale). Puste `wrong` = fiszka
+ * (NA3): odpowiedź do odsłonięcia i samoocena. Wersja sprzed NA3 fiszki nie pokazuje, ale jej nie usuwa.
+ */
 export interface CustomQuestion {
   kind: "question";
   id: string;
   topic: string;
   question: string;
   correct: string;
-  wrong: [string, string, string];
+  wrong: [string, string, string] | [];
   explanation: string;
 }
 
@@ -73,9 +76,10 @@ export function cleanCustom(raw: unknown): CustomEntry | null {
     const question = str(e.question, CUSTOM_TEXT_MAX);
     const correct = str(e.correct, CUSTOM_ANSWER_MAX);
     const w = Array.isArray(e.wrong) ? e.wrong.map((x) => str(x, CUSTOM_ANSWER_MAX)) : [];
-    if (!question || !correct || w.length !== 3 || w.some((x) => x === null)) return null;
-    const wrong = w as [string, string, string];
-    if (new Set([correct, ...wrong]).size !== 4) return null;
+    const flash = Array.isArray(e.wrong) && w.length === 0;
+    if (!question || !correct || (!flash && w.length !== 3) || w.some((x) => x === null)) return null;
+    const wrong = w as CustomQuestion["wrong"];
+    if (new Set([correct, ...wrong]).size !== wrong.length + 1) return null;
     // Wyjaśnienie nie jest krytyczne: za długie przycinamy, zamiast odrzucać całe pytanie.
     const explanation = typeof e.explanation === "string" ? e.explanation.trim().slice(0, CUSTOM_EXPLANATION_MAX) : "";
     return { kind: "question", id: e.id, topic, question, correct, wrong, explanation };
@@ -99,7 +103,7 @@ export function cleanCustomList(raw: unknown): CustomEntry[] {
 }
 
 /** Odpowiedzi w kolejności materiału: poprawna pierwsza (`quiz.ts` miesza je sam). */
-export function questionOptions(q: CustomQuestion): [string, string, string, string] {
+export function questionOptions(q: CustomQuestion): [string, string, string, string] | [string] {
   return [q.correct, ...q.wrong];
 }
 

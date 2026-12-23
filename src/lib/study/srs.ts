@@ -98,6 +98,9 @@ export function reviewCard(prev: ReviewCard | undefined, ok: boolean, today: str
   };
 }
 
+/** NA2: od tylu pomyłek łącznie pytanie jest „często mylone” — same powtórki nie pomagają, lepiej wrócić do tematu. */
+export const LEECH_LAPSES = 4;
+
 /** Pytania należne do powtórki (termin dziś lub wcześniej), od najbardziej zaległych. */
 export function dueIds(reviews: Readonly<Record<string, ReviewCard>>, today: string): string[] {
   return Object.entries(reviews)

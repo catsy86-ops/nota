@@ -2,12 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDayClock } from "@/lib/dayClock";
 import { toast } from "sonner";
 import { TOPICS, topicTitle } from "@/lib/study/content";
-import { buildRound, examPoolSize, examRound, missedTopics, scoreRound, type RoundQuestion } from "@/lib/study/quiz";
+import { buildRound, examPoolSize, examRound, isFlash, missedTopics, scoreRound, type RoundQuestion } from "@/lib/study/quiz";
 import { EXAM_SECONDS, EXAM_SIZE, examAnnouncement, examResult, weakTopicsOf } from "@/lib/study/exam";
-import { activeStreak, columnOf, dueToday, recordAnswers, recordExam, recordRound, useStudy, useStudyLists } from "@/lib/study/store";
+import { activeStreak, columnOf, dueToday, newToday, recordAnswers, recordExam, recordRound, useStudy, useStudyLists } from "@/lib/study/store";
 import { CustomQuestionsDialog } from "./CustomQuestionsDialog";
 import { OwnTopics } from "./OwnTopics";
 import { ownTopicTitle, type CustomTopic } from "@/lib/study/custom";
+import { newPerDayStore } from "@/lib/study/learnPrefs";
+import { LEECH_LAPSES } from "@/lib/study/srs";
 import { localDayKey } from "@/lib/dayDone";
 import { addDaysToKey } from "@/lib/week";
 import { haptic } from "@/lib/haptics";
@@ -57,6 +59,8 @@ export function QuizPanel({ scope = { kind: "all" }, onScopeChange }: { scope?: 
 
   const day = useDayClock();
   const due = useMemo(() => { void day; return dueToday(study); }, [study, day]);
+  const perDay = newPerDayStore.use();
+  const fresh = useMemo(() => { void day; return newToday(study, lists.questions.map((q) => q.id), perDay); }, [study, lists, perDay, day]);
   // Najbliższy termin, gdy na dziś nic nie ma — żeby było wiadomo, kiedy wrócić.
   const nextDue = useMemo(() => {
     const today = localDayKey();
@@ -65,8 +69,8 @@ export function QuizPanel({ scope = { kind: "all" }, onScopeChange }: { scope?: 
   }, [study.review]);
 
   const start = useCallback((s: QuizScope = scope) => {
-    // Powtórki: najbardziej zaległe pierwsze, reszta czeka na następną rundę.
-    const dueIds = new Set(due.slice(0, ROUND_SIZE));
+    // Powtórki: najbardziej zaległe pierwsze, potem nowe na dziś (NA1); reszta czeka na następną rundę.
+    const dueIds = new Set([...due, ...fresh].slice(0, ROUND_SIZE));
     const all = lists.questions;
     const pool = s.kind === "topic" ? all.filter((q) => q.topic === s.topic)
       : s.kind === "missed" ? all.filter((q) => study.missed[q.id])
@@ -87,7 +91,7 @@ export function QuizPanel({ scope = { kind: "all" }, onScopeChange }: { scope?: 
     setResult(null);
     setExamDone(null);
     setExamEnd(null);
-  }, [weak, scope, study.missed, due, onScopeChange, lists]);
+  }, [weak, scope, study.missed, due, fresh, onScopeChange, lists]);
 
   // Egzamin: ta sama runda, ale bez wyjaśnień w trakcie, bez powtórek (SRS), tablicy i serii, z limitem czasu.
   const startExam = useCallback(() => {
@@ -182,13 +186,14 @@ export function QuizPanel({ scope = { kind: "all" }, onScopeChange }: { scope?: 
   // Klawiatura: A–D / 1–4 wybiera odpowiedź, Enter idzie dalej.
   useEffect(() => {
     if (!current || result) return;
+    const flash = isFlash(current);
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
       const k = e.key.toLowerCase();
       const i = "abcd".indexOf(k) >= 0 ? "abcd".indexOf(k) : "1234".indexOf(k);
-      if (i >= 0 && i < current.options.length && k.length === 1) { e.preventDefault(); answer(i); }
+      if (!flash && i >= 0 && i < current.options.length && k.length === 1) { e.preventDefault(); answer(i); }
       else if (e.key === "Enter" && picked !== null) { e.preventDefault(); next(); }
     };
     window.addEventListener("keydown", onKey);
@@ -261,6 +266,9 @@ export function QuizPanel({ scope = { kind: "all" }, onScopeChange }: { scope?: 
         <QuizStart
           roundSize={ROUND_SIZE}
           due={due.length}
+          fresh={fresh.length}
+          perDay={perDay}
+          onPerDay={(n) => newPerDayStore.set(n)}
           nextDue={nextDue}
           firstRun={study.rounds === 0 && due.length === 0 && !nextDue}
           missed={Object.keys(study.missed).length}
@@ -284,6 +292,8 @@ export function QuizPanel({ scope = { kind: "all" }, onScopeChange }: { scope?: 
   }
 
   const examMode = examEnd !== null;
+  // NA2: pomyłki łącznie z tą odpowiedzią (karta zapisuje się dopiero przy „Dalej”).
+  const lapses = (study.review[current.id]?.lapses ?? 0) + (picked !== null && !grade ? 1 : 0);
   return (
     <QuizRound
       round={round}
@@ -295,6 +305,7 @@ export function QuizPanel({ scope = { kind: "all" }, onScopeChange }: { scope?: 
       examAnnounce={examAnnounce}
       label={`${scope.kind === "missed" ? "Powtórka błędów · " : scope.kind === "due" ? "Na dziś · " : ""}${ownTopicTitle(study.custom, current.topic) ?? topicName(current.topic)}`}
       grade={grade}
+      leech={!examMode && lapses >= LEECH_LAPSES ? { lapses, topic: current.topic } : null}
       onAnswer={answer}
       onGrade={(ok) => setGrades((g) => ({ ...g, [current.id]: ok }))}
       onNext={next}

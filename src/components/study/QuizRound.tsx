@@ -3,7 +3,8 @@ import { ArrowRight, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { cardVariant } from "@/components/ui/card";
-import type { RoundQuestion } from "@/lib/study/quiz";
+import { FLASH_MISS, isFlash, type RoundQuestion } from "@/lib/study/quiz";
+import { LeechHint } from "./LeechHint";
 
 const LETTERS = ["A", "B", "C", "D"];
 /** Ile czeka drugie stuknięcie w „✕”, zanim przycisk wróci do zwykłego stanu. */
@@ -24,6 +25,7 @@ export function QuizRound({
   examAnnounce,
   label,
   grade,
+  leech,
   onAnswer,
   onGrade,
   onNext,
@@ -43,6 +45,8 @@ export function QuizRound({
   /** Zakres i temat bieżącego pytania, np. „Na dziś · Woda użytkowa”. */
   label: string;
   grade: boolean;
+  /** Pytanie często mylone (NA2): liczba pomyłek i temat do przeczytania; `null` = bez podpowiedzi. */
+  leech: { lapses: number; topic: string } | null;
   onAnswer: (choice: number) => void;
   onGrade: (ok: boolean) => void;
   onNext: () => void;
@@ -56,6 +60,10 @@ export function QuizRound({
   const answered = picked !== null;
   // Egzamin: odpowiedź nie pokazuje, czy była dobra, i nie ma wyjaśnienia do końca.
   const reveal = answered && !examMode;
+  // Fiszka (NA3): najpierw odsłonięcie odpowiedzi, potem samoocena; ocena jest odpowiedzią na pytanie.
+  const flash = isFlash(current);
+  const [shownId, setShownId] = useState<string | null>(null);
+  const shown = answered || shownId === current.id;
   const [armed, setArmed] = useState(false);
   useEffect(() => {
     if (!armed) return;
@@ -117,7 +125,21 @@ export function QuizRound({
 
       <h2 ref={questionRef} tabIndex={-1} className="font-display text-2xl leading-snug outline-hidden text-balance">{current.question}</h2>
 
-      <div role="group" aria-label="Odpowiedzi" className="grid gap-2.5">
+      {flash && !shown && (
+        <Button type="button" variant="outline" onClick={() => setShownId(current.id)} className="h-16 w-full rounded-card text-base">Pokaż odpowiedź</Button>
+      )}
+      {flash && shown && (
+        <div className="space-y-3" aria-live="polite">
+          <p className="rise-in rounded-card border border-border bg-background px-4 py-4 text-lg leading-relaxed wrap-break-word" data-testid="flash-answer">{current.options[0]}</p>
+          {!answered && (
+            <div role="group" aria-label="Znasz odpowiedź?" className="grid grid-cols-2 gap-2.5">
+              <Button type="button" variant="outline" onClick={() => onAnswer(FLASH_MISS)} className="h-14 text-base">Nie umiem</Button>
+              <Button type="button" onClick={() => onAnswer(current.correct)} className="h-14 text-base">Umiem</Button>
+            </div>
+          )}
+        </div>
+      )}
+      {!flash && <div role="group" aria-label="Odpowiedzi" className="grid gap-2.5">
         {current.options.map((opt, i) => {
           const isCorrect = i === current.correct;
           const isPicked = i === picked;
@@ -156,15 +178,16 @@ export function QuizRound({
             </button>
           );
         })}
-      </div>
+      </div>}
 
       {reveal && (
         <p ref={explainRef} className="rise-in rounded-card bg-muted/60 px-3.5 py-3 text-sm leading-relaxed phone:scroll-mb-40" aria-live="polite">
-          <span className="font-medium">{picked === current.correct ? "Dobrze. " : "Nie tym razem. "}</span>
+          <span className="font-medium">{flash ? (picked === current.correct ? "Umiesz. " : "Wróci jutro. ") : picked === current.correct ? "Dobrze. " : "Nie tym razem. "}</span>
           {current.explanation}
         </p>
       )}
-      {reveal && !examMode && (
+      {reveal && leech && <LeechHint lapses={leech.lapses} topicId={leech.topic} />}
+      {reveal && !examMode && !flash && (
         // P6 planu rozwoju (przegląd `ux-heuristics`): pytanie nad przyciskami i nazwy mówiące, co ocena robi z powtórką —
         // samo „Od nowa” wyglądało jak restart rundy. Wartości bez zmian (q 1 / q 4 w `srs.ts`).
         <div ref={gradeRef} className="space-y-1.5 phone:scroll-mb-40">

@@ -547,6 +547,14 @@ Commit: brak (zmiany niezacommitowane, na prośbę).
 - **Ograniczenia.** Budowy bez zapisanej lokalizacji są pomijane. Promień 300 m (`NEAR_SITE_M`). Przy słabym GPS (`accuracy`) wybór może być przypadkowy; dymek zawsze pyta, więc użytkownik decyduje.
 - **Testy.** Vitest: `src/lib/study/siteArrival.test.ts` (5 testów). E2E: `e2e/site-arrival.spec.ts` (zapis budowy z lokalizacją przez UI, włączenie, przeładowanie, „Wchodzę”; oraz brak dymku, gdy wyłączone).
 
+## Praca: Nauka — nowe pytania dziennie, często mylone, fiszki (NA1–NA4, 2026-12-23)
+
+- **Co robi.** Na ekranie quizu wybierasz „Nowe pytania dziennie” (bez nowych, 3, 5 albo 10); dochodzą do rundy „Na dziś” po zaległych powtórkach. Pytanie z czterema i więcej pomyłkami pokazuje po odpowiedzi podpowiedź „Często mylone” z przyciskiem „Notatka tematu”, a w statystykach dopisek „często mylone”. W „Moich pytaniach” można dodać fiszkę: samo pytanie i odpowiedź. W quizie jest „Pokaż odpowiedź”, potem „Nie umiem” albo „Umiem”.
+- **Gdzie.** `learnActions.ts` (`newToday`), `learnPrefs.ts` (`newPerDayStore`, klucz `kaczy.study.newPerDay.v1`), `srs.ts` (`LEECH_LAPSES`), `custom.ts` (puste `wrong` = fiszka), `quiz.ts` (`isFlash`, `FLASH_MISS`); `QuizPanel.tsx`, `QuizStart.tsx`, `QuizRound.tsx`, `LeechHint.tsx`, `CustomQuestionsDialog.tsx`, `StudyStats.tsx`.
+- **Jak działa.** Nowe to pytania bez karty powtórek, własne przed wbudowanymi. Limit zmniejszają pytania zaczęte dziś, także w zwykłej rundzie. Ocena fiszki jest odpowiedzią na pytanie, więc liczy się do wyniku rundy i powtórek. Fiszki nie wchodzą do egzaminu próbnego. „Notatka tematu” zakłada notatkę, a otwiera ją dopiero przycisk w dymku, żeby nie przerwać rundy.
+- **Ograniczenia.** Karta nie ma daty pierwszej odpowiedzi, więc pytanie zaczęte dziś i powtórzone tego samego dnia przestaje zajmować limit. Licznik „Na dziś” na innych ekranach pokazuje same powtórki. Wersja aplikacji sprzed NA3 nie pokazuje fiszek, ale ich nie usuwa. Własny temat nie ma gotowej notatki, więc zostaje sama podpowiedź. Import .md nie obsługuje fiszek.
+- **Testy.** `learnQueue.test.ts`; e2e `study-flashcards.spec.ts` (390 px, axe). `today-study.spec.ts` ma stały los i czeka na stan zapisu zamiast na napis „Zapisano” (NA4).
+
 ## Praca: przypomnienie o terminie zlecenia i miesiąc w przeglądzie wycen (KW3, KW4, 2026-12-23)
 
 - **Co robi.** Umówione zlecenie własne z terminem daje powiadomienie o 18:00 dnia poprzedniego: „Jutro 14:00: Kowalski kran”; stuknięcie otwiera kartę budowy. W „Zleceniach” strzałki przy podsumowaniu wycen pokazują poprzednie miesiące.
