@@ -45,7 +45,8 @@ test("powiadomienia przy zamkniętej aplikacji: włączenie wysyła harmonogram,
   // Zły token: serwer odpowiada 401, a aplikacja mówi, co poprawić, i zostaje wyłączona.
   await page.getByLabel("Token serwera powiadomień").fill("zly-token");
   await page.getByRole("button", { name: "Włącz", exact: true }).click();
-  await expect(page.getByText("Serwer odrzucił token")).toBeVisible();
+  // Włączenie czeka na instalację service workera (kilka MB plików), stąd dłuższy limit.
+  await expect(page.getByText("Serwer odrzucił token")).toBeVisible({ timeout: 15000 });
   await expect(page.getByRole("status").filter({ hasText: "Wyłączone" })).toBeVisible();
 
   await page.getByLabel("Token serwera powiadomień").fill(TOKEN);
@@ -91,11 +92,13 @@ test("godziny ciszy: włączenie, zmiana godziny i zapis w ustawieniach urządze
   await page.getByRole("button", { name: "Ustawienia" }).first().click();
   await page.getByRole("tab", { name: "Ogólne" }).click();
   const row = page.getByTestId("quiet-hours");
-  await row.getByRole("switch").click();
+  // Po włączeniu dochodzi drugi przełącznik („Inne godziny w weekend”), więc wybieramy po nazwie.
+  const quiet = row.getByRole("switch", { name: "Godziny ciszy" });
+  await quiet.click();
   await expect(row.getByLabel("Godziny ciszy: początek")).toHaveValue("22:00");
   await row.getByLabel("Godziny ciszy: koniec").fill("06:30");
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("kaczy.push.v1") ?? "{}").quiet)).toEqual({ from: "22:00", to: "06:30" });
-  await row.getByRole("switch").click();
+  await quiet.click();
   await expect(row.getByLabel("Godziny ciszy: początek")).toHaveCount(0);
 });
 

@@ -87,6 +87,8 @@ test("„+” chowa się przy przewijaniu w dół i wraca w górę", async ({ pa
   await settledFab(page);
   const li = page.locator('li[data-fab-hidden]');
   await expect(li).toHaveAttribute("data-fab-hidden", "false");
+  // Bez narysowanych notatek strona nie ma czego przewijać.
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight)).toBeGreaterThan(2000);
   await page.evaluate(() => window.scrollTo(0, 600));
   await page.evaluate(() => window.scrollTo(0, 900));
   await expect(li).toHaveAttribute("data-fab-hidden", "true");

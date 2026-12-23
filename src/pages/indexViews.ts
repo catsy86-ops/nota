@@ -6,6 +6,10 @@ import { loadCalendarView, loadShiftsView, loadStudyView } from "@/lib/viewPrelo
 export const VIEW_ORDER: View[] = ["notes", "today", "week", "reminders", "calendar", "canvas", "shifts", "study", "debts", "cwiczenia", "plans", "archive", "trash", "inbox", "label", "folder", "widget"];
 
 export const ShortcutsDialog = lazy(() => import("@/components/ShortcutsDialog").then((m) => ({ default: m.ShortcutsDialog })));
+// Układ tabeli i pasek zaznaczenia: na start zbędne, doczytują się przy pierwszym użyciu.
+export const NoteTable = lazy(() => import("@/components/NoteTable").then((m) => ({ default: m.NoteTable })));
+export const BulkActionBar = lazy(() => import("@/components/BulkActionBar").then((m) => ({ default: m.BulkActionBar })));
+export const InboxTop = lazy(() => import("@/components/InboxTop").then((m) => ({ default: m.InboxTop })));
 export const PaletteReminderDialog = lazy(() => import("@/components/reminders/PaletteReminderDialog").then((m) => ({ default: m.PaletteReminderDialog })));
 export const PropDefsDialog = lazy(() => import("@/components/PropDefsDialog").then((m) => ({ default: m.PropDefsDialog })));
 export const WidgetPanel = lazy(() => import("@/components/WidgetPanel").then((m) => ({ default: m.WidgetPanel })));

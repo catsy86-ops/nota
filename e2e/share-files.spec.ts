@@ -34,6 +34,8 @@ test("udostępnienie z PDF-em trafia do załącznika notatki przez service worke
 
   // S6: udostępnione pliki zapisują się dopiero po „Zapisz”.
   await page.locator("[data-sonner-toast]").filter({ hasText: "Zapisać udostępnione w NOTKACH?" }).getByRole("button", { name: "Zapisz" }).click();
+  // Jeden PDF: pytanie, czy otworzyć go w Planach (P3b planu końcowego) — tu wybieramy notatkę.
+  await page.locator("[data-sonner-toast]").filter({ hasText: "Otworzyć PDF jako plan?" }).getByRole("button", { name: "Notatka" }).click();
   await expect(page.getByText("Zapisano w NOTKACH")).toBeVisible();
   expect(new URL(page.url()).search).toBe("");
   const card = page.locator("[data-note-id]").filter({ hasText: "Faktura maj" });

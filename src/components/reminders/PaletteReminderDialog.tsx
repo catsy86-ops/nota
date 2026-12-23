@@ -6,7 +6,7 @@ import { ruleOf } from "@/lib/reminderRepeat";
 import { defaultReminderTimeFor, composeReminderTimestamp, formatReminderShort } from "@/lib/reminderTime";
 import { toastWithUndo } from "@/lib/undoToast";
 import { getViewPrefs } from "@/lib/viewPrefs";
-import { reminderWriters } from "@/pages/useNotesScreen";
+import { reminderWriters } from "@/lib/reminderWriters";
 
 /**
  * T5: termin z palety poleceń, z każdego widoku — nowy (`noteId: null`) albo dla bieżącej notatki. To samo okno co

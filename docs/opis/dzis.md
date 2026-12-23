@@ -21,6 +21,7 @@ Dział opisany w jednym miejscu. Skrzynka to widok „do posortowania”: notatk
 
 ### Gdzie jest
 
+- `src/components/InboxTop.tsx` — góra Skrzynki w jednym leniwym module (`InboxCapture`, `InboxBar`, `InboxSnoozed`), ładowana przy wejściu do widoku.
 - `src/components/InboxBar.tsx` (pasek i pieczątka w widoku), `src/components/SortedStamp.tsx`. Wiek na kaflu: `inboxAgeDays`, `inboxAgeLabel`, `INBOX_STALE_DAYS` w `src/lib/inbox.ts`; flaga `inboxAge` idzie z `Index.tsx` przez `NoteGrid` i `NoteViewActionsContext` do `NoteCard` i `NoteCardBody` (jak `reminderActions`).
 - `src/lib/inbox.ts` — `isInboxNote` (reguła; warunek `!n.locked`), `captureParts` (tekst → tytuł i treść), `linkCapture` (sam adres → tytuł i treść, 2.4; test `inbox.test.ts`), `INBOX_TITLE_MAX`.
 - `src/components/InboxCapture.tsx` — pole na górze widoku (`InboxCaptureExtras`: etykiety, nowe etykiety, folder, priorytet, termin; props `labels`, `folders`). Frazy: `extractCapture`/`applyCapture` z `src/lib/quickCapture.ts` na wyniku `captureParts`, chipy we wspólnym `src/components/CaptureChips.tsx`. Zapis i dymek: `captureToInbox` w `src/pages/Index.tsx`. Testy: `InboxCapture.test.tsx` (frazy, „zignoruj”), `e2e/inbox-triage.spec.ts` („skrzynka 2.1”).

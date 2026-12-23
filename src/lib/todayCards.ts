@@ -11,21 +11,6 @@ export const TODAY_CARD_KEYS = [
 /** Karty, które można ustawiać w kolejności. */
 export type TodayCardKey = (typeof TODAY_CARD_KEYS)[number];
 
-export const TODAY_CARD_LABELS: Record<TodayCardKey | "personal", string> = {
-  shift: "Zmiana i notatka dnia",
-  timeline: "Oś dnia",
-  due: "Zaległe i dzisiejsze terminy",
-  lists: "Listy na dziś",
-  workDue: "Terminy z Pracy",
-  site: "Dzisiejsza budowa",
-  invoiceDue: "Do wystawienia",
-  receivables: "Należności",
-  study: "Powtórki na dziś",
-  brainTraining: "Trening mózgu",
-  weeklyReview: "Przegląd tygodnia",
-  personal: "Skrzynka, Ćwiczenia i raty",
-};
-
 /** `personal` stoi w stałym miejscu (na szerokim ekranie w prawej kolumnie), więc nie ma jej w `order`. */
 export type TodayCards = Record<TodayCardKey | "personal", boolean> & { order: TodayCardKey[] };
 

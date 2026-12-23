@@ -118,10 +118,12 @@ test("materiał na start z punktów: szacunek z zestawów i „Dodaj do braków�
   await expect(est).toContainText("Bez zestawu: Prysznic ×1, Pralka ×1");
   await est.getByRole("button", { name: "Dodaj do braków" }).click();
   const shortages = (await inCard(card, "site-shortages"));
-  await expect(shortages).toContainText("Kolano naścienne 16");
-  await expect(shortages).toContainText("3 szt.");
+  // Wiersz listy, nie pigułka z katalogu („+1: Kolano naścienne 16”), która stoi tam zawsze (B2.8).
+  const row = shortages.getByRole("listitem").filter({ hasText: "Kolano naścienne 16" });
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText("3 szt.");
   await page.getByRole("button", { name: "Cofnij" }).click();
-  await expect(shortages).not.toContainText("Kolano naścienne 16");
+  await expect(row).toHaveCount(0);
 });
 
 // Jednopikselowy PNG — wystarczy, żeby `prepareImage` zapisał zdjęcie.

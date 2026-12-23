@@ -66,6 +66,8 @@ test("podsumowanie roku pokazuje miesiące, sumę i przełącza rok", async ({ p
 test("podsumowanie roku nie przewija się poziomo na telefonie", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await seed(page, { days: DAYS, hourlyRate: 30 });
+  // Na telefonie podsumowanie miesiąca jest zwinięte (3.4) — „Rok” jest w środku.
+  await page.getByRole("region", { name: "Podsumowanie miesiąca" }).locator("summary").first().click();
   await page.getByRole("button", { name: "Podsumowanie roku" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("Rok 2026");

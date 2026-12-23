@@ -48,7 +48,8 @@ function countFilled(page: Page): Promise<number> {
       const r = el.getBoundingClientRect();
       if (r.width === 0 || r.height === 0 || r.bottom <= 0 || r.top >= innerHeight) continue;
       // Dolny pasek („+” i działy) jest wspólny dla całej aplikacji — liczymy przyciski samego ekranu.
-      if (el.closest("nav")) continue;
+      // Dymek (np. „Nowa odznaka” z „Zobacz”) znika sam i nie należy do ekranu.
+      if (el.closest("nav, [data-sonner-toast]")) continue;
       const cs = getComputedStyle(el);
       if (cs.visibility === "hidden" || Number(cs.opacity) < 0.5) continue;
       const [rr, g, b, a = 1] = parse(cs.backgroundColor);

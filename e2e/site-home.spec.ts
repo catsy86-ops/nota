@@ -44,10 +44,10 @@ test("telefon bez zapisu zaczyna od Budowy; zdjęcie, brak i przejście do karty
   await expect(page.getByText("Dodano zdjęcie do budowy „Lipowa 5”")).toBeVisible();
   await expect(home).toBeVisible();
 
-  // Brak: panel pojawia się i ma fokus w polu „Czego brakuje”.
+  // Brak: panel pojawia się z fokusem na pierwszej częstej pozycji (P1.4: „+1” bez klawiatury); pole do wpisania jest obok.
   await page.getByTestId("site-home-shortage").click();
   const shortages = home.getByTestId("site-shortages");
-  await expect(shortages.getByLabel("Czego brakuje")).toBeFocused();
+  await expect(shortages.getByTestId("shortage-quick").getByRole("button").first()).toBeFocused();
   await shortages.getByLabel("Czego brakuje").fill("Rura PEX 16×2");
   // Enter wysyła formularz braku; na telefonie przycisk „Dodaj brak” bywa pod dymkami „Dodano zdjęcie” i „Raport dnia gotowy”.
   await shortages.getByLabel("Czego brakuje").press("Enter");

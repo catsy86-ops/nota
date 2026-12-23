@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { reminderWriters } from "./useNotesScreen";
+import { reminderWriters } from "@/lib/reminderWriters";
 
 describe("reminderWriters (Terminy i Kalendarz)", () => {
   it("nowy termin bez powtarzania: tylko addNote, bez patcha", () => {

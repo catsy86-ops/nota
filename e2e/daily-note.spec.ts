@@ -39,7 +39,7 @@ test("notatka dnia z własnego szablonu z rolą „Dzień” (N2)", async ({ pag
   await dialog.getByLabel("Nazwa szablonu").fill("Mój dzień");
   await dialog.getByLabel("Tytuł notatki").fill("Dzień {{data_iso}}");
   await dialog.getByLabel("Treść").fill("Plan na {{dzień}}");
-  await dialog.getByRole("radio", { name: "Dzień" }).click();
+  await dialog.getByRole("radio", { name: "Dzień", exact: true }).click();
   await expect(dialog).toContainText("Każda nowa notatka dnia powstanie z tego szablonu.");
   await dialog.getByRole("button", { name: "Zapisz szablon" }).click();
   await page.getByRole("button", { name: "Notatka dnia" }).click();

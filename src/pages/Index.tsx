@@ -11,9 +11,6 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { useWhatsNew } from "@/hooks/useWhatsNew";
 import { effectiveRemindersLayout, useRemindersLayoutChoice } from "@/lib/remindersLayout";
 import { ViewErrorBoundary } from "@/components/ViewErrorBoundary";
-import { InboxCapture } from "@/components/InboxCapture";
-import { InboxBar } from "@/components/InboxBar";
-import { InboxSnoozed } from "@/components/InboxSnoozed";
 import { useReaderNav } from "@/hooks/useReaderNav";
 import { isInboxNote } from "@/lib/inbox";
 import { useNotesContext } from "@/hooks/NotesProvider";
@@ -50,7 +47,6 @@ import { PageActionsProvider } from "@/components/PageActions";
 import { NoteGrid } from "@/components/NoteGrid";
 import { BoardColumn } from "@/components/BoardColumn";
 import { NoteBoard } from "@/components/NoteBoard";
-import { NoteTable } from "@/components/NoteTable";
 import { NoteGallery } from "@/components/NoteGallery";
 import { columnOfNote, NONE_COLUMN, PINNED_COLUMN } from "@/lib/boardColumns";
 import { NoteGroupSection } from "@/components/NoteGroupSection";
@@ -78,7 +74,6 @@ import { DailyQuote } from "@/components/DailyQuote";
 import { PaperBackdrop } from "@/components/PaperBackdrop";
 import { QuickTemplates } from "@/components/QuickTemplates";
 import { useConfirmAction } from "@/components/ConfirmActionDialog";
-import { BulkActionBar } from "@/components/BulkActionBar";
 import { undoLastAction } from "@/lib/actionHistory";
 import { BottomNav } from "@/components/BottomNav";
 import { VaultHost } from "@/components/vault/VaultHost";
@@ -90,11 +85,12 @@ import { DocFormatBanner } from "@/components/DocFormatBanner";
 import { DataLossBanner, DocReplaceNotice } from "@/components/DocReplaceBanners";
 import { RemindersView } from "@/components/reminders/RemindersView";
 // Nasłuch „O aplikacji” od startu — leniwy host gubiłby kliknięcie sprzed doładowania; samo okno jest leniwe.
-import { WidgetPanel, StudyView, DebtsView, CwiczeniaView, CanvasView, ShiftsView, ReminderCalendarView } from "./indexViews";
+import { BulkActionBar, InboxTop, NoteTable, WidgetPanel, StudyView, DebtsView, CwiczeniaView, CanvasView, ShiftsView, ReminderCalendarView } from "./indexViews";
 import { IndexBackground, IndexHosts } from "./IndexHosts";
 import { useShiftsUndo, useSidebarOpen } from "./indexHooks";
 import { IndexOverlays } from "./IndexOverlays";
-import { reminderWriters, useComposer, useNoteScreenActions, useNotesScreen } from "./useNotesScreen";
+import { reminderWriters } from "@/lib/reminderWriters";
+import { useComposer, useNoteScreenActions, useNotesScreen } from "./useNotesScreen";
 
 // Dialogs that aren't part of the initial view (opened via keyboard shortcut,
 // note action or explicit toggle) — kept out of the eager main bundle so
@@ -131,6 +127,9 @@ const Index = () => {
   const { paletteOpen, setPaletteOpen, setActionsOpen, setSettingsOpen, setStatsOpen, setQuickInboxOpen, setShortcutsOpen, setPropDefsOpen, setFocusModeOpen, setTriageOpen, setConfirmEmptyTrash, setConfirmDeleteIds } = dialogs;
   const [presentingNoteId, setPresentingNoteId] = useState<string | null>(null);
   const { selectedIds, setSelectedIds, selectionMode, lastSelectedRef, clearSelection } = useSelection({ view, activeLabel, activeFolder });
+  // Pasek zaznaczenia zostaje po pierwszym użyciu, żeby animacja chowania miała co chować.
+  const [bulkUsed, setBulkUsed] = useState(false);
+  if (!bulkUsed && selectedIds.size > 0) setBulkUsed(true);
 
   function handleLogoClick() {
     const now = Date.now();
@@ -497,9 +496,13 @@ const Index = () => {
             </div>
           )}
           {view === "notes" && <InstallBanner ready={notes.length >= 3} />}
-          {view === "inbox" && !deferredSearch && <InboxCapture onCapture={captureToInbox} onFiles={captureFilesToInbox} labels={allLabels} folders={folders} />}
-          {view === "inbox" && !deferredSearch && <InboxBar count={inboxCount} onTriage={() => setTriageOpen(true)} />}
-          {view === "inbox" && !deferredSearch && <InboxSnoozed notes={notes} onOpen={openNote} onUpdate={updateNote} />}
+          {view === "inbox" && !deferredSearch && (
+            // Miejsce na pole zapisu, żeby lista nie skoczyła po doładowaniu.
+            <Suspense fallback={<div className="min-h-18" aria-busy="true" />}>
+              <InboxTop onCapture={captureToInbox} onFiles={captureFilesToInbox} labels={allLabels} folders={folders}
+                count={inboxCount} onTriage={() => setTriageOpen(true)} notes={notes} onOpen={openNote} onUpdate={updateNote} />
+            </Suspense>
+          )}
 
 
           {/* Faza 7 planu wyglądu: Dziś od `xl` (1280 px; przy 1024 z paskiem bocznym prawa kolumna miała ~265 px) w dwóch kolumnach — po lewej dzień (karty, oś godzin), po prawej Skrzynka
@@ -639,22 +642,24 @@ const Index = () => {
 
           {tableMode && displayNotes.length > 0 && (
             <>
-              <NoteTable
-                actions={
-                  <Button variant="outline" size="sm" onClick={() => setPropDefsOpen(true)} className="coarse:h-11">
-                    Pola{propDefs.length ? ` (${propDefs.length})` : ""}
-                  </Button>
-                }
-                notes={[...(showPinned ? pinned : []), ...others]}
-                folders={folders}
-                sortKey={withViewSort(prefs, view === "inbox").sortKey}
-                sortDir={withViewSort(prefs, view === "inbox").sortDir}
-                inbox={view === "inbox"}
-                selectedIds={selectedIds}
-                onOpen={(id) => openPreviewFromCard(id)}
-                propDefs={propDefs}
-                onUpdate={updateNote}
-              />
+              <Suspense fallback={<CardSkeleton />}>
+                <NoteTable
+                  actions={
+                    <Button variant="outline" size="sm" onClick={() => setPropDefsOpen(true)} className="coarse:h-11">
+                      Pola{propDefs.length ? ` (${propDefs.length})` : ""}
+                    </Button>
+                  }
+                  notes={[...(showPinned ? pinned : []), ...others]}
+                  folders={folders}
+                  sortKey={withViewSort(prefs, view === "inbox").sortKey}
+                  sortDir={withViewSort(prefs, view === "inbox").sortDir}
+                  inbox={view === "inbox"}
+                  selectedIds={selectedIds}
+                  onOpen={(id) => openPreviewFromCard(id)}
+                  propDefs={propDefs}
+                  onUpdate={updateNote}
+                />
+              </Suspense>
             </>
           )}
 
@@ -760,29 +765,33 @@ const Index = () => {
       dark={dark}
       onToggleTheme={toggleTheme}
     />
-    <BulkActionBar
-      count={selectedIds.size}
-      totalVisible={visibleNotes.length}
-      onSelectAll={handleSelectAll}
-      onClear={clearSelection}
-      onArchive={handleBulkArchive}
-      onTrash={handleBulkTrash}
-      onColor={handleBulkColor}
-      folders={folders}
-      allLabels={allLabels}
-      onPin={pinSelected}
-      onMoveToFolder={moveSelectedToFolder}
-      onAddLabel={labelSelected}
-      onMerge={mergeSelected}
-      onFavorite={favoriteSelected}
-      onExportHtml={() => void exportSelectedAs("html")}
-      onExportPdf={() => void exportSelectedAs("pdf")}
-      onPriority={prioritySelected}
-      view={view === "trash" ? "trash" : view === "archive" ? "archive" : "other"}
-      onRestore={restoreSelected}
-      onDeleteForever={() => setConfirmDeleteIds(Array.from(selectedIds))}
-      onExport={exportSelectedZip}
-    />
+    {bulkUsed && (
+      <Suspense fallback={null}>
+        <BulkActionBar
+          count={selectedIds.size}
+          totalVisible={visibleNotes.length}
+          onSelectAll={handleSelectAll}
+          onClear={clearSelection}
+          onArchive={handleBulkArchive}
+          onTrash={handleBulkTrash}
+          onColor={handleBulkColor}
+          folders={folders}
+          allLabels={allLabels}
+          onPin={pinSelected}
+          onMoveToFolder={moveSelectedToFolder}
+          onAddLabel={labelSelected}
+          onMerge={mergeSelected}
+          onFavorite={favoriteSelected}
+          onExportHtml={() => void exportSelectedAs("html")}
+          onExportPdf={() => void exportSelectedAs("pdf")}
+          onPriority={prioritySelected}
+          view={view === "trash" ? "trash" : view === "archive" ? "archive" : "other"}
+          onRestore={restoreSelected}
+          onDeleteForever={() => setConfirmDeleteIds(Array.from(selectedIds))}
+          onExport={exportSelectedZip}
+        />
+      </Suspense>
+    )}
     <IndexHosts openNote={(id) => openNote(id, false, true)} />
     {confirmDialog}
     <VaultHost />

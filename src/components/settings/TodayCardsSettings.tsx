@@ -2,7 +2,22 @@ import { useId } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { IconButton } from "@/components/ui/icon-button";
 import { Switch } from "@/components/ui/switch";
-import { moveTodayCard, setTodayCard, TODAY_CARD_LABELS, useTodayCards, type TodayCardKey } from "@/lib/todayCards";
+import { moveTodayCard, setTodayCard, useTodayCards, type TodayCardKey } from "@/lib/todayCards";
+
+const LABELS: Record<TodayCardKey | "personal", string> = {
+  shift: "Zmiana i notatka dnia",
+  timeline: "Oś dnia",
+  due: "Zaległe i dzisiejsze terminy",
+  lists: "Listy na dziś",
+  workDue: "Terminy z Pracy",
+  site: "Dzisiejsza budowa",
+  invoiceDue: "Do wystawienia",
+  receivables: "Należności",
+  study: "Powtórki na dziś",
+  brainTraining: "Trening mózgu",
+  weeklyReview: "Przegląd tygodnia",
+  personal: "Skrzynka, Ćwiczenia i raty",
+};
 
 /** DZ5: karty na Dziś w kolejności z ekranu — przełącznik ukrywa kartę, strzałki ją przesuwają. */
 export function TodayCardsSettings() {
@@ -24,7 +39,7 @@ function CardRow({ id, on, hint, move }: {
   move?: { key: TodayCardKey; first: boolean; last: boolean };
 }) {
   const labelId = useId();
-  const label = TODAY_CARD_LABELS[id];
+  const label = LABELS[id];
   return (
     <li className="flex min-h-11 items-center gap-2 py-1.5">
       <div className="min-w-0 flex-1">
