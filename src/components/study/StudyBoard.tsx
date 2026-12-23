@@ -157,7 +157,7 @@ function TopicCard({ topic, column, study, practice, due, onPractice, onJournal 
       {questions > 0 && questions <= 2 && (
         <p className="ui-hint mt-2">
           Mało pytań w tym temacie ({questions}).{" "}
-          <button type="button" onClick={() => setOwnOpen(true)} className="text-primary-ink underline-offset-2 hover:underline">Dodaj własne</button>
+          <button type="button" onClick={() => setOwnOpen(true)} className="text-primary-ink underline-offset-2 hover:underline coarse:min-h-11">Dodaj własne</button>
         </p>
       )}
       <CustomQuestionsDialog open={ownOpen} onOpenChange={setOwnOpen} />

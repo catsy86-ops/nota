@@ -66,7 +66,7 @@ export function SiteExtraWorksPanel({ site, journal }: { site: SiteInfo; journal
           {works.map((w) => (
             <li key={w.id} className="space-y-1.5 border-b border-dashed border-border/70 pb-2 last:border-b-0" data-extra-work={w.accepted ? "accepted" : "waiting"}>
               <div className="flex items-baseline justify-between gap-2 text-sm">
-                <span className="min-w-0 truncate">{w.label}</span>
+                <span className="min-w-0 break-words">{w.label}</span>
                 <span className="shrink-0 font-mono tabular-nums">{w.amount !== undefined ? money(w.amount) : "wg stawki"}</span>
               </div>
               {w.accepted ? (

@@ -88,9 +88,9 @@ export function JobsDialog({ open, onOpenChange, jobs, dir, onOpen, onNew }: {
               return (
                 <motion.li key={r.id} {...rowMotion}>
                   <button type="button" onClick={() => onOpen(r.id)}
-                    className="pressable flex w-full items-center gap-2 rounded-field border border-border px-3 py-2 text-left hover:bg-muted coarse:min-h-11">
+                    className="pressable flex w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-field border border-border px-3 py-2 text-left hover:bg-muted coarse:min-h-11 sm:flex-nowrap">
                     <Wrench className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                    <span className="min-w-0 flex-1">
+                    <span className="min-w-0 flex-1 phone:basis-[calc(100%-1.5rem)]">
                       <span className="block truncate text-sm font-medium">{r.site!.name}</span>
                       <span className="block truncate text-xs text-muted-foreground">
                         {r.status === "booked" && r.term ? termLabel(r.term) : r.status === "quote" && quoteState(r.doc) !== "draft"
@@ -98,11 +98,11 @@ export function JobsDialog({ open, onOpenChange, jobs, dir, onOpen, onNew }: {
                           : r.site!.investor || r.scope || "—"}
                       </span>
                     </span>
-                    <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-2xs",
+                    <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-2xs phone:ml-6",
                       r.status === "done" ? "bg-primary/15 font-medium text-primary-ink" : r.status === "paid" ? "text-muted-foreground" : "bg-muted text-foreground")}>
                       {JOB_STATUS_LABEL[r.status]}
                     </span>
-                    <span className="w-20 shrink-0 text-right font-mono text-xs tabular-nums">{total > 0 ? money(total) : "—"}</span>
+                    <span className="w-20 shrink-0 text-right font-mono text-xs tabular-nums phone:ml-auto">{total > 0 ? money(total) : "—"}</span>
                   </button>
                 </motion.li>
               );

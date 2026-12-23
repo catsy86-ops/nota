@@ -229,6 +229,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Praca: po wycenie — przypomnienie, wykonanie, zaliczka, przegląd (plan wycen i klientów, Etap 5: 5.1–5.4, 2026-11-13)
 - Klienci i wyceny — jakość (plan wycen i klientów, Etap 6: 6.1–6.5, 2026-11-13)
 - Praca: podpis a późniejsze zmiany, reszta długu w Należnościach (A1–A3 planu Pracy 2026-12-23)
+- Praca: poprawki ekranów po audycie (E1–E27, 2026-12-23)
 - Praca: archiwizacja nierozliczonej budowy i drobne układy na telefonie (B2, B6, B7 planu Pracy 2026-12-23)
 - Praca: stan faktury — KSeF, wpłaty i wspólna lista (A4, A5, B3, KW2 planu Pracy 2026-12-23)
 - Praca: potwierdzenie wykonania fuchy z podpisem (H3.5, plan 2026-10-29)
@@ -456,6 +457,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Telefon — odpowiedź z pola powiadomienia: „Odłóż do…”, „Dopisz do Skrzynki” (A5 planu powiadomień, 2026-12-04)
 - Telefon — pilne jak budzik (A6 planu powiadomień, 2026-12-04)
 - Telefon — aplikacja Android (APK) z alarmami telefonu (F1, ADR-8, 2026-11-16)
+- Telefon — przeniesienie danych do aplikacji Android (PW2, 2026-12-23)
 - Telefon — zapis i udostępnianie plików w aplikacji Android (Z-13.4, F1.4, 2026-11-18)
 - Telefon — przyciski w powiadomieniach i jedno okno aplikacji (plan mobilny M1.1, M1.2, 2026-10-18)
 - Telefon — notatka głosowa (plan mobilny M1.3, 2026-10-18)
@@ -607,6 +609,8 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Wspólne — jeden klucz dnia `dayKey` (Fala 2.1, 2026-12-20)
 - Wspólne — jeden moduł kwot `format/money` (Fala 2.2, 2026-12-20)
 - Wspólne — daty przez `dateFormat.ts` i strażnik (Fala 2.3, 2026-12-20)
+- Wspólne — jeden `fold` do porównań bez ogonków (Fala 2.4, 2026-12-20)
+- Wspólne — fokus wraca po zamknięciu okna (audyt E5, 2026-12-23)
 
 ### Jakość, architektura i testy — [`docs/opis/jakosc.md`](docs/opis/jakosc.md)
 

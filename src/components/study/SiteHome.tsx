@@ -19,6 +19,7 @@ import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { readUsage, trackUse } from "@/lib/study/usage";
 import { dismissOneHandOffer, setOneHand, shouldOfferOneHand, useOneHand, useOneHandOffered } from "@/lib/study/oneHandPrefs";
 import { IS_TOUCH } from "@/lib/platform";
+import { PICK_FROM, PICK_RECENT, SitePickDialog } from "./SitePickDialog";
 import { SitePlan } from "./SitePlan";
 import { SiteShortagesPanel } from "./SiteShortagesPanel";
 import { isDemoSite } from "@/lib/study/demoSite";
@@ -83,6 +84,7 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
   const input = useRef<HTMLInputElement>(null);
   const faultInput = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const [picking, setPicking] = useState(false);
   const [addShortage, setAddShortage] = useState(false);
   const [newSiteOpen, setNewSiteOpen] = useState(false);
   const [hoursOpen, setHoursOpen] = useState(false);
@@ -219,13 +221,11 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
   const late = faults.filter((f) => faultStatus(f, today) === "overdue").length;
   const toCheck = faults.filter((f) => f.faultStage === "check").length;
   const faultLine = faults.length > 0 ? [`${faults.length} ${pluralPl(faults.length, ["usterka", "usterki", "usterek"])}`, late > 0 ? `${late} po terminie` : null, toCheck > 0 ? `${toCheck} do sprawdzenia` : null].filter(Boolean).join(" · ") : "";
+  const many = sites.length >= PICK_FROM;
   const openMaterial = () => { requestCardSection("material"); onOpenCard(current.id); };
 
   return (
     <div className={cn("md:max-w-2xl", oneHand ? "flex flex-col gap-4" : "space-y-4")} data-testid="site-home" data-one-hand={oneHand || undefined}>
-      {setup && <WorkSetupCard style={{ order: -1 }} />}
-      {/* Telefon: „Przed wejściem” (lista kontrolna, plan na dziś) stoi tutaj, nie nad listą Dziennika (Faza 3 planu wyglądu). */}
-      {phone && <EntryCheckCard compact className="mb-0" onNewEntry={(name) => { setSite(name); openJournalSheet(); }} />}
       {offer && (
         <div className={cn(cardVariant("inset"), "flex flex-col gap-2 p-3")} role="region" aria-label="Układ do jednej ręki" data-testid="one-hand-offer" style={{ order: -1 }}>
           <p className="text-sm font-medium">Włączyć układ do jednej ręki?</p>
@@ -237,15 +237,16 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
         </div>
       )}
       {sites.length > 1 && (
-        <div className="-mx-1 flex gap-1.5 overflow-x-auto scroll-fade-x px-1 pb-0.5 scrollbar-none" role="group" aria-label="Budowa" {...at(5)}>
-          {sites.map((s) => (
+        <div className="flex items-center gap-1.5" {...at(5)}>
+        <div className="-ml-1 flex min-w-0 flex-1 gap-1.5 overflow-x-auto scroll-fade-x px-1 pb-0.5 scrollbar-none" role="group" aria-label="Budowa">
+          {(many ? sites.filter((s, i) => i < PICK_RECENT || s.id === current.id) : sites).map((s) => (
             <button
               key={s.id}
               type="button"
               aria-pressed={s.id === current.id}
               onClick={() => select(s)}
               className={cn(
-                "pressable shrink-0 rounded-full border px-3 py-1 text-sm coarse:min-h-11", oneHand && "coarse:min-h-14",
+                "pressable max-w-64 shrink-0 truncate rounded-full border px-3 py-1 text-sm coarse:min-h-11", oneHand && "coarse:min-h-14",
                 s.id === current.id ? "border-primary/50 bg-primary/10 font-medium text-foreground" : "border-border text-muted-foreground hover:bg-muted",
               )}
             >
@@ -253,7 +254,15 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
             </button>
           ))}
         </div>
+          {/* Obok rzędu, nie na jego końcu: za długą nazwą budowy przycisk był poza ekranem telefonu. */}
+          {many && (
+            <Button type="button" variant="outline" size="sm" onClick={() => setPicking(true)} className={cn("shrink-0 rounded-full coarse:min-h-11", oneHand && "coarse:min-h-14")} data-testid="site-home-pick">
+              Wszystkie ({sites.length})
+            </Button>
+          )}
+        </div>
       )}
+      {picking && <SitePickDialog sites={sites} currentId={current.id} onPick={select} onOpenChange={setPicking} />}
 
       <button
         type="button"
@@ -324,6 +333,10 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
         <QuickTile icon={PackageX} label="Brak" onClick={shortage} testId="site-home-shortage" />
         <QuickTile icon={Wrench} label="Usterka" onClick={() => faultInput.current?.click()} testId="site-home-fault" />
       </div>
+
+      {/* Telefon: „Przed wejściem” stoi tutaj, nie nad listą Dziennika (Faza 3 planu wyglądu), i pod główną akcją: nad nią spychał ją pod dolny pasek (audyt E7). */}
+      {phone && <EntryCheckCard compact forSite={current.id} className="mb-0" onNewEntry={(name) => { setSite(name); openJournalSheet(); }} />}
+      {setup && <WorkSetupCard />}
 
       {/* W3.1: czy zapisane rzeczy są bezpieczne — też bez zasięgu. Pod szybkimi akcjami, żeby nie spychała ich z ekranu. */}
       <div {...at(7)}><DataStatusLine /></div>

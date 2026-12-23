@@ -224,7 +224,7 @@ export function SiteShortagesPanel({ site }: { site: SiteInfo }) {
         </div>
       )}
       {list.length < SHORTAGES_MAX && (
-        <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); add(); }}>
+        <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); add(); }}>
           <input
             ref={addRef}
             value={text}
@@ -233,7 +233,7 @@ export function SiteShortagesPanel({ site }: { site: SiteInfo }) {
             placeholder="Czego brakuje, np. Rura PEX 16"
             aria-label="Czego brakuje"
             autoComplete="off"
-            className="h-9 min-w-0 flex-1 rounded-field border border-input bg-background px-2.5 text-base outline-hidden focus:ring-2 focus:ring-ring coarse:h-11 sm:text-sm"
+            className="h-9 min-w-0 flex-1 rounded-field border border-input bg-background px-2.5 text-base outline-hidden focus:ring-2 focus:ring-ring coarse:h-11 phone:basis-full sm:text-sm"
           />
           <input
             value={qty}
@@ -242,7 +242,7 @@ export function SiteShortagesPanel({ site }: { site: SiteInfo }) {
             placeholder="Ile"
             aria-label="Ile"
             autoComplete="off"
-            className="h-9 w-20 shrink-0 rounded-field border border-input bg-background px-2.5 text-base outline-hidden focus:ring-2 focus:ring-ring coarse:h-11 sm:text-sm"
+            className="h-9 w-20 shrink-0 rounded-field phone:min-w-0 phone:flex-1 border border-input bg-background px-2.5 text-base outline-hidden focus:ring-2 focus:ring-ring coarse:h-11 sm:text-sm"
           />
           {dictation.supported && (
             <button

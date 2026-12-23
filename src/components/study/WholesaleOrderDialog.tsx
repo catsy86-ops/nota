@@ -109,7 +109,7 @@ export function WholesaleOrderDialog({ open, onOpenChange, groups, van, dir }: {
           <Button variant="outline" size="sm" onClick={sendWhatsApp} disabled={empty} className="coarse:h-11">
             <MessageCircle className="size-4" aria-hidden />WhatsApp
           </Button>
-          <Button size="sm" onClick={markAll} disabled={groups.length === 0} className="coarse:h-11">
+          <Button size="sm" onClick={markAll} disabled={groups.length === 0} className="h-auto min-h-9 max-w-full whitespace-normal coarse:min-h-11 phone:w-full">
             <Check className="size-4" aria-hidden />Oznacz wszystko jako zamówione
           </Button>
         </div>

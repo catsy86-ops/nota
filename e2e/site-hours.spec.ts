@@ -60,10 +60,10 @@ test("błędna liczba godzin nie zapisuje", async ({ page }) => {
   await expect(dialog.getByRole("button", { name: "Zapisz" })).toBeDisabled();
 });
 
-test("karta budowy: dzień z dwiema budowami bez podziału jest „do podziału”", async ({ page }) => {
+test("karta budowy: dzień z dwiema budowami bez podziału jest „bez podziału godzin”", async ({ page }) => {
   await page.goto("/praca");
   await page.getByTestId("study-journal").getByRole("button", { name: "Lipowa 5: karta budowy" }).click();
-  await expect(page.getByTestId("site-card-hours")).toHaveText("0 h łącznie · 0 h w tym miesiącu · 1 dzień do podziału");
+  await expect(page.getByTestId("site-card-hours")).toHaveText("0 h łącznie · 0 h w tym miesiącu · 1 dzień bez podziału godzin");
 });
 
 test("karta budowy: „Wpisz godziny” na dzień bez wpisu, karta zostaje otwarta (1.5)", async ({ page }) => {
@@ -80,5 +80,5 @@ test("karta budowy: „Wpisz godziny” na dzień bez wpisu, karta zostaje otwar
   await dialog.getByRole("button", { name: "Zapisz" }).click();
   await expect(dialog).toBeHidden();
   await expect(card).toBeVisible();
-  await expect(page.getByTestId("site-card-hours")).toHaveText("4 h łącznie · 4 h w tym miesiącu · 1 dzień do podziału");
+  await expect(page.getByTestId("site-card-hours")).toHaveText("4 h łącznie · 4 h w tym miesiącu · 1 dzień bez podziału godzin");
 });

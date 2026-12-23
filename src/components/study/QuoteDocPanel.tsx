@@ -222,7 +222,7 @@ export function QuoteDocPanel({ siteId, job, signed, onSign }: {
       {job.items.length > 0 && (
         <div className="flex flex-wrap items-center gap-2" data-testid="quote-actions">
           <Button type="button" variant="outline" size="sm" onClick={sign} className="coarse:h-11" data-testid="quote-sign">
-            <PenLine className="size-4" aria-hidden />{signed ? "Podpisana przez klienta" : "Podpis klienta"}
+            <PenLine className="size-4" aria-hidden />{signed ? "Podpisana przez klienta" : "Podpis pod wyceną"}
           </Button>
           {state !== "accepted" && (
             <Button type="button" variant="outline" size="sm" onClick={() => mark({ acceptedAt: Date.now() })} className="coarse:h-11" data-testid="quote-accept">

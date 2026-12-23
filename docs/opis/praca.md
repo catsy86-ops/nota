@@ -957,7 +957,9 @@ Commit: brak (zmiany niezacommitowane, na prośbę).
 - **Decyzja (właściciel, 2026-12-23).** Podpis odbioru nie znika sam, bo jest dowodem, że klient coś podpisał.
 - **Ograniczenia i pułapki.** Podpis sprzed tej zmiany nie ma odcisku, więc porównują się daty: poprawka starego wpisu nie zostanie wykryta. Poprawka samego tekstu wpisu nie zdejmuje podpisu próby. Zmiana składu odcisku unieważni wszystkie stare podpisy; pilnuje tego przypięta wartość w teście.
 - **Testy.** `receivables.test.ts`, `testProtocol.store.test.ts` („A2”), `signature.test.ts` („A3”).
-- **Commit.** `29893d40`, 2026-12-23.
+- **Zgoda na robotę dodatkową i podpis próby po scaleniu (audyt D9, P17, 2026-12-23).** Zmiana treści albo kwoty roboty dodatkowej cofa ją do „czeka na zgodę”; dymek mówi o tym i ma „Cofnij”. Wpis trzyma odcisk tego, na co klient się zgodził (`workPrint`), i odcisk próby z datą pod podpisem (`testPrint`), oba w `journalEntry.ts`. Gdy dwa telefony niezależnie zmienią wpis i zbiorą podpis, `cleanEntry` po scaleniu widzi inny odcisk i nie pokazuje zgody ani podpisu: trzeba zapytać klienta jeszcze raz. Zgody bez odcisku (sprzed tej daty) są ważne jak dotąd. Test: `consent.store.test.ts`.
+- **Podpis z datą spoza kalendarza** (uszkodzony plik) odpada w `cleanSignature`, zamiast wywracać okno podpisu (D13).
+- **Commit.** `29893d40`, 2026-12-23; zgoda i odciski: `git log` (audyt D9).
 
 ## Praca: archiwizacja nierozliczonej budowy i drobne układy na telefonie (B2, B6, B7 planu Pracy 2026-12-23)
 
@@ -1039,7 +1041,7 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 ## Praca: zakładka „Budowa” i grupa „Nauka” (B2.1, plan Pracy na budowie 2026-11-10)
 
-- **Co robi.** Pasek zakładek Pracy ma cztery pozycje: **Budowa · Dziennik · Plany · Nauka**. „Nauka” grupuje Quiz, Tablicę i Listę kontrolną jako podzakładki. Telefon bez zapamiętanej zakładki zaczyna od Budowy (komputer nadal od Quizu). Budowa pokazuje bieżącą budowę (pigułki budów od ostatnio używanej), kartę z postępem („Etapy 2/6 · Punkty 3/14 · Braki 1”), trzy duże przyciski — **Zdjęcie** (aparat, jeden wybór = nowy wpis tej budowy, bez opuszczania ekranu), **Wpis głosem** (arkusz wpisu z dyktowaniem) i **Brak** (otwiera panel braków z fokusem w polu) — oraz „Plan na dziś” i „Braki materiału”. Pod spodem Wysokości, Kalkulatory i Przewodnik. Stuknięcie karty otwiera kartę budowy w Dzienniku.
+- **Co robi.** Pasek zakładek Pracy ma cztery pozycje: **Budowa · Dziennik · Plany · Nauka**. „Nauka” grupuje Quiz, Tablicę i Listę kontrolną jako podzakładki. Telefon bez zapamiętanej zakładki zaczyna od Budowy (komputer nadal od Quizu). Budowa pokazuje bieżącą budowę (pigułki budów od ostatnio używanej), kartę z postępem („Etapy 2/6 · Punkty 3/14 · Braki 1”), duże przyciski — **Zdjęcie** (aparat, jeden wybór = nowy wpis tej budowy, bez opuszczania ekranu), **Wpis głosem** (arkusz wpisu z dyktowaniem) i **Brak** (otwiera panel braków z fokusem w polu) — oraz „Plan na dziś” i „Braki materiału”. Pod spodem Wysokości, Kalkulatory i Przewodnik. Stuknięcie karty otwiera kartę budowy w Dzienniku.
 - **Gdzie jest.** `src/components/study/SiteHome.tsx`, `src/components/study/StudyView.tsx` (`onGroup`, `openCard`, zagnieżdżone `Tabs` w „Nauce”), `src/lib/study/tab.ts` (`STUDY_TABS` z `site`, `LEARN_TABS`, `studyTabGroup`), `src/lib/study/siteRecency.ts` (`activeSitesByRecency`).
 - **Jak działa.** Model zakładek się nie zmienił: nadal jedna zapamiętana wartość (`kaczy.study.tab.v1`) — dochodzi `site`; Quiz/Tablica/Lista zostają osobnymi wartościami, a główny pasek pokazuje je jako „learn”. Powrót do „Nauki” wraca do ostatniej podzakładki. Quiz jest `forceMount` w grupie „learn”, więc runda w toku przeżywa wizytę na Budowie i w Dzienniku. Bieżąca budowa to `study.site` (ta sama, której używa „+ Wpis”); wybór pigułki zapisuje ją przez `setSite`. Karta budowy mieszka w Dzienniku, więc „otwórz kartę” to `?budowa=<id>` + przejście do Dziennika (istniejący mechanizm z „Dziś”). Pasek nauki (opanowane tematy, „Na dziś”, Statystyki) nie wyświetla się na Budowie i w Planach.
 - **Ograniczenia i pułapki.** Szybka akcja „Brak” używa istniejącego panelu braków (z jego limitem 40 i statusami). Stare testy e2e klikające Quiz/Tablica/Lista z innych zakładek używają `openLearn` z `e2e/helpers.ts`. Zakładka „Lista” ma nazwę dostępną „Lista kontrolna”. Test `today-study.spec.ts` (liczba powtórek po rundzie, 5–10 zamiast 10) jest niestabilny niezależnie od tej zmiany (losowa kolejność odpowiedzi w rundzie).
@@ -2273,6 +2275,8 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Kolejność przy pełnym limicie (D7 audytu, 2026-12-23).** Najpierw wchodzą podpisy, potem dokumenty budów i nagrania, na końcu zdjęcia od najnowszych, bo jednego podpisu nie da się zrobić od nowa, a zdjęć jest najwięcej. Podpisy pominięte z braku miejsca mają własny licznik (`signaturesSkipped` w raporcie, `skipped.signatures` w pliku kopii).
 
+**Faktury nieczytelne dla tej wersji (D14 audytu, 2026-12-23).** Faktura zapisana przez nowszą wersję aplikacji albo uszkodzona nie wchodzi do kopii, bo ta wersja nie umie jej sprawdzić. Komunikat po zapisie kopii i okno przywracania podają teraz ich liczbę (`unreadableInvoices` w `invoicesStore.ts`, `skipped.invoices` w pliku).
+
 **Commit.** `49bb835e` (2026-12-08).
 
 ## Praca — axe dla okien Pracy i testy akcji (P1.4, P1.5, 2026-12-08)
@@ -2312,7 +2316,9 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 - `src/lib/study/studyProjection.ts` — `getStudy()` przepuszcza nową projekcję przez `structuralShare`; `useStudySlice(select)` (przerysowanie tylko przy zmianie wyniku), `useStudyJournal()`, `useStudySites()`; `siteDirectoryOf` liczy spis raz na parę `sites` + `journal` (dawniej raz na cały stan); `useSiteDirectory` i `useStudyLists` na wycinkach.
 - Przepięte komponenty: Dziennik (`StudyJournal`, `JournalEntrySheet`, `EntryCheck`, `DayHoursDialog`, `JournalReport`, `WeatherFill`), karta budowy (`SiteCardDialog`, `useSiteCardActions` — dostaje `journal`, nie cały stan; `SiteOrderPanel`, `SiteShortagesPanel`, `SiteJobPanel`, `SiteBillingDues`, `QuoteFromSite`, `useSiteMaterialUsage`), `SiteHome`, `useReceivables`, Dziś (`StudyDueRows`, `StudyOverdueSync`), Kalendarz (`useStudyDayMarks`), paleta poleceń, Grafik (`ShiftsView` — czyta `getStudy()` przy eksporcie CSV), ustawienia miejsca, listy własne Nauki.
 
-**Jak działa.** Projekcja nadal powstaje od zera przy każdej zmianie dokumentu (`sanitizeStudy`), ale potem `structuralShare` podmienia niezmienione wpisy, karty i pola na poprzednie obiekty. Selektor zwraca pole stanu, więc `useSyncExternalStore` widzi „bez zmian” i nie przerysowuje. Odczyty potrzebne tylko w obsłudze zdarzenia (`columnOf` przy zapisie wpisu, CSV godzin) idą przez `getStudy()` w chwili kliknięcia.
+**Wpisy Dziennika (audyt D10, 2026-12-23).** Oczyszczone wpisy czekają w pamięci: `cleanJournal` w `yStudy.ts` czyści ponownie tylko wpis, którego dotyczy zdarzenie Yjs, a `sanitizeStudy` oddaje dla niezmienionego wpisu ten sam obiekt (`WeakMap` `shown`). Zmiana jednego wpisu przy 5000 wpisów spadła z ok. 450 ms do ok. 11 ms (Vitest, obciążony komputer). Wpisów ze stanu nie wolno zmieniać w miejscu, bo są wspólne dla kolejnych odczytów. Test: `yStudy.test.ts` („D10”) porównuje wynik z liczonym od zera po każdej zmianie, także po scaleniu.
+
+**Jak działa.** Pozostałe części projekcji powstają od zera przy każdej zmianie dokumentu (`sanitizeStudy`), ale potem `structuralShare` podmienia niezmienione wpisy, karty i pola na poprzednie obiekty. Selektor zwraca pole stanu, więc `useSyncExternalStore` widzi „bez zmian” i nie przerysowuje. Odczyty potrzebne tylko w obsłudze zdarzenia (`columnOf` przy zapisie wpisu, CSV godzin) idą przez `getStudy()` w chwili kliknięcia.
 
 **Ograniczenia i pułapki.**
 - Selektor nie może tworzyć nowego obiektu ani tablicy (np. `s => s.journal.filter(...)`) — wtedy każdy render widzi zmianę; liczyć w `useMemo` na wycinku.
@@ -2422,3 +2428,18 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 - **Ograniczenia i pułapki.** Kwoty w rozliczeniu są domyślnie brutto. Miesięczne zestawienie „Z budów” liczy tylko wpłaty wpisane w rozliczeniu. Starsza wersja aplikacji nie zna `source` i pokaże taką fakturę w Należnościach drugi raz.
 - **Testy.** `src/lib/study/billingInvoice.test.ts`; e2e `e2e/site-billing.spec.ts` („KW1”).
 - **Commit.** `f2007ee9`, 2026-12-23.
+
+## Praca: poprawki ekranów po audycie (E1–E27, 2026-12-23)
+
+- **Co robi.** Na telefonie wiersze list Pracy mają nazwę w całości, a liczby i przyciski pod nią: pozycje wyceny i faktury, braki, zlecenia, punkty, plan na dziś, etapy, roboty dodatkowe. Faktura, korekta i kilometrówka mieszczą się w oknie także z długą nazwą. „Zrób zdjęcie” na Budowie jest nad dolnym paskiem, a „Przed wejściem” i „Ustaw Pracę pod robotę” stoją pod szybkimi akcjami. Usunięcie zadania z planu ma „Cofnij”.
+- **Wybór budowy.** Od 7 budów Budowa pokazuje 4 ostatnie i „Wszystkie (N)”: listę z szukaniem po nazwie i adresie (`SitePickDialog.tsx`, progi `PICK_FROM`, `PICK_RECENT`). Przycisk stoi obok przewijanego rzędu, nie na jego końcu, a długa nazwa w rzędzie jest ucinana (`max-w-64`), bo inaczej na telefonie wypychała go poza ekran. Karta „Przed wejściem” na telefonie idzie za budową z ekranu (`forSite` w `EntryCheck.tsx`), więc nie ma drugiego rzędu wyboru.
+- **Pomieszczenia.** Historia, zmiana nazwy i usunięcie są w menu „⋯” (`SitePointsPanel.tsx`). Pole nazwy pojawia się dopiero po zamknięciu menu, bo otwarte menu zabrałoby mu fokus.
+- **Karta zlecenia.** Wycena, status i faktura są w zakładce „Zlecenie” (`cardSection.ts`, `visibleSections`), od której karta zlecenia zaczyna; wcześniej panel stał nad zakładkami i spychał je o ok. 2400 px. „To zlecenie własne” w Papierach przełącza na nią od razu (`pickSection` w obsłudze przycisku, żeby zakładka była też zapamiętana). Zlecenie nie ma „Pieniędzy”, budowa szefa nie ma „Zlecenia”.
+- **Faktura z błędami.** Fokus idzie na pierwsze złe pole, pola mają `aria-invalid` i `aria-describedby` do zdania na liście. Pusty NIP to „Wpisz NIP sprzedawcy.”, a nie „niepoprawny”.
+- **Dziennik.** Na telefonie od dwóch przypomnień jest jeden wiersz „N przypomnień” do rozwinięcia. Pływający aparat znika przy przewijaniu w dół razem z górnym paskiem (klasa `header-hidden` z `AppHeader`).
+- **Zdjęcia.** Plik, którego przeglądarka nie umie otworzyć, nie zapisuje się jako zdjęcie, także gdy jest mały (`prepareImage` w `src/lib/imagePrepare.ts`). GIF i SVG zostają bez sprawdzania.
+- **Ograniczenia i pułapki.** `<fieldset>` ma domyślnie `min-inline-size: min-content`: w oknie zawsze dodawać `min-w-0`. Skróty narzędzi obok tytułu są od 1024 px, węziej pod kluczem.
+- **Drobne z raportu B.** „Zdjęcia z dnia” po błędzie zostawiają w oknie tylko niezapisane zdjęcia, więc ponowienie nie dubluje wpisów. Próba z ponad 60 odczytami zachowuje pierwszy (ciśnienie początkowe). Budowa w archiwum nie przypomina o starych problemach. Usterka z planu usuniętej budowy powstaje bez budowy, z komunikatem, a nie w bieżącej. „Odpowiedzialny” pokazuje zmianę z drugiego urządzenia.
+- **Usunięcie budowy (D15).** Zrzut do „Cofnij” obejmuje też wpisy w starym formacie (zwykły obiekt zamiast `Y.Map`) i takie, których ta wersja nie umie przeczytać (`removeSite` w `yStudy.ts`).
+- **Testy.** `e2e/work-screens.spec.ts` (wystawanie okien, główna akcja, wybór budowy, fokus, „Cofnij”, zły plik), `e2e/site-points.spec.ts`, `e2e/invoice.spec.ts`.
+- **Commit.** zob. `git log` („audyt E”), 2026-12-23.

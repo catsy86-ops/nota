@@ -70,7 +70,7 @@ test("Plany: import zrzutu, edytor z zoomem, odświeżenie, powrót i usunięcie
   await expect(page.getByTestId("plan-editor").getByRole("heading", { name: "Parter wod-kan" })).toBeVisible();
   await expect(page.getByTestId("plan-background")).toHaveAttribute("data-ready", "true");
 
-  await page.getByRole("button", { name: "Wróć do listy analiz" }).click();
+  await page.getByRole("button", { name: "Analizy: wróć do listy" }).click();
   await expect(page).toHaveURL(/\/praca$/);
   await expect(list.getByText("1 analiza")).toBeVisible();
   await expect(list.getByText(/0 tras · bez skali/)).toBeVisible();

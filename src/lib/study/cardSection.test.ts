@@ -12,9 +12,10 @@ describe("sekcje karty budowy", () => {
     expect(sectionOfPanel("nieznany")).toBeNull();
   });
 
-  it("fucha nie ma segmentu Pieniądze", () => {
-    expect(visibleSections(false)).toEqual([...CARD_SECTIONS]);
-    expect(visibleSections(true)).not.toContain("pieniadze");
+  it("fucha zaczyna od Zlecenia i nie ma Pieniędzy; budowa szefa odwrotnie (audyt E16)", () => {
+    expect(visibleSections(false)).toEqual(CARD_SECTIONS.filter((s) => s !== "zlecenie"));
+    expect(visibleSections(true)).toEqual(CARD_SECTIONS.filter((s) => s !== "pieniadze"));
+    expect(startSection("nowa", visibleSections(true))).toBe("zlecenie");
   });
 
   it("start: żądanie raz, potem zapamiętany segment budowy, potem Dziś", () => {
@@ -28,9 +29,11 @@ describe("sekcje karty budowy", () => {
     expect(startSection("a", all)).toBe("punkty");
   });
 
-  it("zapamiętany segment, którego fucha nie ma, wraca do Dziś", () => {
+  it("zapamiętany segment, którego karta nie ma, wraca do pierwszego", () => {
     rememberSection("a", "pieniadze");
-    expect(startSection("a", visibleSections(true))).toBe("dzis");
+    expect(startSection("a", visibleSections(true))).toBe("zlecenie");
+    rememberSection("a", "zlecenie");
+    expect(startSection("a", visibleSections(false))).toBe("dzis");
   });
 
   it("isCardSection odrzuca śmieci", () => {

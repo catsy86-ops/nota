@@ -4,6 +4,7 @@ import * as AlertDialogPrimitive from "@radix-ui/react-alert-dialog";
 
 import { OVERLAY_FADE } from "./overlay-motion";
 import { cn } from "@/lib/utils";
+import { FocusReturn, returnFocus } from "@/components/ui/focus-return";
 import { OverlayBackEscape } from "@/components/ui/overlay-back";
 import { buttonVariants } from "@/components/ui/button";
 
@@ -35,7 +36,9 @@ AlertDialogOverlay.displayName = AlertDialogPrimitive.Overlay.displayName;
 const AlertDialogContent = React.forwardRef<
   React.ElementRef<typeof AlertDialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Content>
->(({ className, ...props }, ref) => (
+>(({ className, onCloseAutoFocus, ...props }, ref) => {
+  const openerRef = React.useRef<HTMLElement | null>(null);
+  return (
   <AlertDialogPortal>
     <AlertDialogOverlay />
     <AlertDialogPrimitive.Content
@@ -46,13 +49,16 @@ const AlertDialogContent = React.forwardRef<
         "max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-card max-sm:max-w-[calc(100%-2rem)]",
         className,
       )}
+      onCloseAutoFocus={(e) => { onCloseAutoFocus?.(e); returnFocus(e, openerRef); }}
       {...props}
     >
+      <FocusReturn openerRef={openerRef} />
       {props.children}
       <OverlayBackEscape />
     </AlertDialogPrimitive.Content>
   </AlertDialogPortal>
-));
+  );
+});
 AlertDialogContent.displayName = AlertDialogPrimitive.Content.displayName;
 
 const AlertDialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (

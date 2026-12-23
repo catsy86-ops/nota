@@ -113,7 +113,7 @@ export function SiteStagesPanel({ site, journal = [] }: { site: SiteInfo; journa
                     <path d="M4 12l5 5L20 6" pathLength={1} />
                   </svg>
                 </span>
-                <span className={cn("min-w-0 flex-1 truncate", isDone && "text-muted-foreground")}><StrikeText checked={isDone}>{s.name}</StrikeText></span>
+                <span className={cn("min-w-0 flex-1 break-words", isDone && "text-muted-foreground")}><StrikeText checked={isDone}>{s.name}</StrikeText></span>
                 {isDone && <span className="shrink-0 font-mono text-2xs tabular-nums text-muted-foreground">{shortDate(s.done!)}</span>}
               </button>
               <Button
@@ -126,7 +126,7 @@ export function SiteStagesPanel({ site, journal = [] }: { site: SiteInfo; journa
               </Button>
             </li>
             {s.id === COVER_STAGE_ID && !isDone && (
-              <li className="flex items-center justify-between gap-2 pb-1 pl-9" data-testid="cover-photos">
+              <li className="flex flex-wrap items-center justify-between gap-2 pb-1 pl-9" data-testid="cover-photos">
                 <span className="text-xs text-muted-foreground">
                   Zdjęcia przed zakryciem: <span className="font-mono tabular-nums text-foreground">{coverPhotos}</span>
                 </span>

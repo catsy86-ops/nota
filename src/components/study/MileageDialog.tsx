@@ -113,7 +113,7 @@ export function MileageDialog({ open, onOpenChange, dir }: {
             </label>
           </div>
 
-          <fieldset className="space-y-1.5">
+          <fieldset className="min-w-0 space-y-1.5">
             <legend className="text-xs text-muted-foreground">Budowy po kolei</legend>
             {active.length === 0 ? (
               <p className="ui-hint">Nie masz jeszcze budów. Dodaj wpis w Dzienniku, a pojawią się tutaj.</p>

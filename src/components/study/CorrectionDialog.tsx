@@ -72,14 +72,14 @@ function CorrectionForm({ record, onClose }: { record: InvoiceRecord; onClose: (
         </DialogDescription>
       </DialogHeader>
 
-      <fieldset className="space-y-2">
+      <fieldset className="min-w-0 space-y-2">
         <legend className="section-caps">Pozycje po korekcie ({inv.priceMode === "gross" ? "ceny brutto" : "ceny netto"})</legend>
         {lines.length === 0 && <p className="text-sm text-muted-foreground">Brak pozycji — korekta anuluje całą fakturę.</p>}
         <ul className="space-y-2">
           {rows.map(({ uid, line: l }, i) => (
             <li key={uid} className="space-y-1 rounded-field border border-border p-2" data-testid="correction-line">
               <div className="flex items-center gap-2">
-                <span className="min-w-0 flex-1 truncate text-sm font-medium">{l.name}</span>
+                <span className="min-w-0 flex-1 break-words text-sm font-medium">{l.name}</span>
                 <Button type="button" variant="ghost" size="sm" onClick={() => setRows((rs) => rs.filter((_, k) => k !== i))} className="coarse:h-11" aria-label={`Usuń pozycję ${i + 1}`}>
                   <Trash2 className="size-4" aria-hidden />
                 </Button>
@@ -107,7 +107,7 @@ function CorrectionForm({ record, onClose }: { record: InvoiceRecord; onClose: (
         </dl>
       </fieldset>
 
-      <fieldset className="space-y-2">
+      <fieldset className="min-w-0 space-y-2">
         <legend className="section-caps">Powód i skutek</legend>
         <input aria-label="Przyczyna korekty" placeholder="Przyczyna korekty, np. rabat, błąd w cenie" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={256} className={fieldCls} />
         <label className="space-y-1 text-xs text-muted-foreground">Skutek w ewidencji VAT

@@ -128,7 +128,7 @@ export function ClientCard({ client, siteIds, onClose, onOpenSite, onOpenDebts }
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
       <ResponsiveDialogContent className="sm:max-w-md" data-testid="client-card">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 font-display"><UserRound className="size-5 shrink-0" aria-hidden /><span className="min-w-0 truncate">{c.name}</span></DialogTitle>
+          <DialogTitle className="flex items-center gap-2 pr-8 font-display"><UserRound className="size-5 shrink-0" aria-hidden /><span className="min-w-0 truncate">{c.name}</span></DialogTitle>
           <DialogDescription>{CLIENT_KIND_LABEL[c.kind]}{c.archived ? " · w archiwum" : ""}{siteIds.length > 0 ? ` · budowy: ${siteIds.length}` : ""}</DialogDescription>
         </DialogHeader>
 

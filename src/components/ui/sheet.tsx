@@ -7,6 +7,7 @@ import * as React from "react";
 
 import { OVERLAY_FADE } from "./overlay-motion";
 import { cn } from "@/lib/utils";
+import { FocusReturn, returnFocus } from "@/components/ui/focus-return";
 import { OverlayBack } from "@/components/ui/overlay-back";
 import { SNAP_MAX_HEIGHT, snapDecision, type SheetSnap } from "@/components/ui/sheet-snap";
 import { isMotionReduced } from "@/lib/motionPref";
@@ -175,8 +176,9 @@ interface SheetContentProps
 }
 
 const SheetContent = React.forwardRef<React.ElementRef<typeof SheetPrimitive.Content>, SheetContentProps>(
-  ({ side = "right", className, children, onInteractOutside, snap = false, style, ...props }, ref) => {
+  ({ side = "right", className, children, onInteractOutside, onCloseAutoFocus, snap = false, style, ...props }, ref) => {
     const closeRef = React.useRef<HTMLButtonElement>(null);
+    const openerRef = React.useRef<HTMLElement | null>(null);
     const contentRef = React.useRef<HTMLDivElement | null>(null);
     const setRefs = React.useCallback((el: HTMLDivElement | null) => {
       contentRef.current = el;
@@ -202,10 +204,12 @@ const SheetContent = React.forwardRef<React.ElementRef<typeof SheetPrimitive.Con
           if (fromToast(e)) e.preventDefault();
           onInteractOutside?.(e);
         }}
+        onCloseAutoFocus={(e) => { onCloseAutoFocus?.(e); returnFocus(e, openerRef); }}
         {...props}
         // Q3.2: limit punktu zatrzymania liczony od widocznej części ekranu — klawiatura (iOS) go zmniejsza.
         style={useSnap ? { ...style, maxHeight: `min(${SNAP_MAX_HEIGHT[snapState]}, calc(92dvh - var(--kb-inset, 0px)))` } : style}
       >
+        <FocusReturn openerRef={openerRef} />
         {side === "bottom" && <BottomSheetMarker />}
         {side === "bottom" && (
           // Uchwyt naprawdę działa: przeciągnięcie w dół zamyka arkusz (próg odległości albo szybki ruch).

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { haptic } from "@/lib/haptics";
+import { toastWithUndo } from "@/lib/undoToast";
 import { activePlanItems, cleanPlanItems, PLAN_MAX, PLAN_TEXT_MAX, type PlanItem } from "@/lib/study/planItems";
 import { setSitePlan } from "@/lib/study/store";
 import type { SiteInfo } from "@/lib/study/sites";
@@ -39,8 +40,13 @@ export function SitePlan({ site }: { site: SiteInfo }) {
   }
 
   function remove(id: string) {
-    write(all.filter((i) => i.id !== id));
+    const gone = all.find((i) => i.id === id);
+    if (!gone) return;
+    const after = cleanPlanItems(all.filter((i) => i.id !== id));
+    setSitePlan(site.id, after, all);
     haptic("tap");
+    // Trzecia wartość jak przy etapach: „Cofnij” oddaje samo usunięte zadanie, a zmiany z innego urządzenia zostają.
+    toastWithUndo(`Usunięto z planu „${gone.text}”`, () => setSitePlan(site.id, cleanPlanItems(all), after));
   }
 
   return (
@@ -54,9 +60,9 @@ export function SitePlan({ site }: { site: SiteInfo }) {
       ) : (
         <ul className="space-y-1.5">
           {items.map((i) => (
-            <li key={i.id} className="flex items-center gap-2">
-              <Checkbox checked={i.doneAt !== undefined} onCheckedChange={(v) => toggle(i.id, v === true)} aria-label={`Zrobione: ${i.text}`} className="coarse:h-6 coarse:w-6" />
-              <span className={i.doneAt !== undefined ? "min-w-0 flex-1 truncate text-sm line-through text-muted-foreground" : "min-w-0 flex-1 truncate text-sm"}>{i.text}</span>
+            <li key={i.id} className="flex items-start gap-2">
+              <Checkbox checked={i.doneAt !== undefined} onCheckedChange={(v) => toggle(i.id, v === true)} aria-label={`Zrobione: ${i.text}`} className="mt-2.5 coarse:h-6 coarse:w-6" />
+              <span className={cn("min-w-0 flex-1 break-words py-2 text-sm coarse:py-3", i.doneAt !== undefined && "text-muted-foreground line-through")}>{i.text}</span>
               <Button variant="ghost" size="icon" onClick={() => remove(i.id)} aria-label={`Usuń: ${i.text}`} className="coarse:h-11 coarse:w-11">
                 <Trash2 className="size-4" aria-hidden />
               </Button>

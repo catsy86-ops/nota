@@ -181,7 +181,7 @@ export default function ClientsView({ onOpenSite, onOpenDebts, requestedId, onRe
 
       {showImport && (
         <div className="flex flex-wrap items-center gap-2 rounded-card border border-primary/40 bg-primary/10 px-3 py-2" data-testid="client-import-banner">
-          <p className="min-w-0 flex-1 text-sm">
+          <p className="min-w-0 flex-1 text-sm phone:basis-full">
             W kartach budów jest {proposals.length} {pluralPl(proposals.length, ["inwestor", "inwestorzy", "inwestorów"])} bez klienta w kartotece.
           </p>
           <Button type="button" size="sm" onClick={() => setImportOpen(true)} className="coarse:h-11" data-testid="client-import-open">Przejrzyj</Button>

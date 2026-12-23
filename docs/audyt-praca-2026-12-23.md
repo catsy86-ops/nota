@@ -1,6 +1,6 @@
 # Audyt działu Praca (2026-12-23, agenci, tylko odczyt)
 
-Stan: `1a78f6ba`. Gotowe są cztery raporty: pieniądze i dokumenty (P), dane, bezpieczeństwo i wydajność (D), robota na budowie, Plany i Nauka (B) oraz ekrany i dostępność (E). **Poprawione 2026-12-23:** D1 (= B2), D2 (= B17), D3 (= B9), P1, P2, P4, P5, P6, P12, B1, B8, D4, D5 (= B3), D6, D7, B4, B5, B6, B10, B11, B12, P3, P7–P11, P13–P16, P18–P22, B7, B13–B16, B18, D8, D11, D12. Reszta czeka.
+Stan: `1a78f6ba`. Gotowe są cztery raporty: pieniądze i dokumenty (P), dane, bezpieczeństwo i wydajność (D), robota na budowie, Plany i Nauka (B) oraz ekrany i dostępność (E). **Poprawione 2026-12-23:** D1 (= B2), D2 (= B17), D3 (= B9), P1, P2, P4, P5, P6, P12, B1, B8, D4, D5 (= B3), D6, D7, B4, B5, B6, B10, B11, B12, P3, P7–P11, P13–P16, P18–P22, B7, B13–B16, B18, D8–D15, P17, E1–E27 i „Drobne” z raportu B. Otwarte zostają tylko propozycje rozbudowy.
 
 „Kod” w kolumnie Pewność: sprawdzone drugi raz w kodzie po raporcie. Reszta to wynik agenta (test albo prześledzenie kodu), do potwierdzenia przed poprawką.
 
@@ -73,7 +73,7 @@ Złe stany i liczby (rozmiar S, chyba że podano inaczej):
 - B16 po północy nie da się zapisać wyjścia z budowy (`EntryCheck.tsx:81`), S–M.
 - B17 = część D2. B18 odznaczenie etapu w karcie i usunięcie własnego tematu w Nauce bez „Cofnij”.
 
-Drobne: „Zdjęcia z dnia” pokazuje sukces mimo błędu; 21. zdjęcie po naprawie cicho odrzucane; „Odpowiedzialny” może przywrócić starą wartość; problemy zarchiwizowanych budów liczą się w otwartych; usterka z planu usuniętej budowy trafia do bieżącej; przy ponad 60 odczytach próby wypada początkowy.
+Drobne (poprawione 2026-12-23; odrzucenie 21. zdjęcia miało już komunikat): „Zdjęcia z dnia” pokazuje sukces mimo błędu; 21. zdjęcie po naprawie cicho odrzucane; „Odpowiedzialny” może przywrócić starą wartość; problemy zarchiwizowanych budów liczą się w otwartych; usterka z planu usuniętej budowy trafia do bieżącej; przy ponad 60 odczytach próby wypada początkowy.
 
 Rozbudowa: przeniesienie wpisu do innej budowy i scalanie budów, kosz wpisów na 30 dni, bramka przed zakryciem, odbiór napraw z podpisem, poranne pytanie o brakujące wyjście z budowy.
 

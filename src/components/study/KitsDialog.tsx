@@ -68,7 +68,7 @@ export function KitsDialog({ open, onOpenChange, fittingHistory, pipeHistory }: 
             <div className={cn(cardVariant(), "p-3")}>
               <PipesFields value={editing.pipes} history={pipeHistory} onChange={(pipes) => { setEditing({ ...editing, pipes }); setError(null); }} />
             </div>
-            <fieldset className="space-y-1.5">
+            <fieldset className="min-w-0 space-y-1.5">
               <legend className="text-sm font-medium">Podejście dla punktów</legend>
               <p className="ui-hint">Z tych punktów karta budowy policzy szacunek materiału na start.</p>
               <div className="flex flex-wrap gap-1.5">

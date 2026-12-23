@@ -75,8 +75,9 @@ function useSiteCheck(site: SiteInfo | null, today: string) {
 /**
  * `className` na kartę — np. `max-sm:hidden` w Dzienniku: na telefonie karta stoi na zakładce Budowa (Faza 3 planu wyglądu).
  * `compact` (Budowa): sama lista kontrolna i „Wychodzę” — plan na dziś, punkty i szybkie akcje Budowa ma już własne.
+ * `forSite` (Budowa): karta idzie za budową wybraną na ekranie i nie pokazuje drugiego rzędu wyboru.
  */
-export function EntryCheckCard({ onNewEntry, className, compact = false }: { onNewEntry: (siteName: string) => void; className?: string; compact?: boolean }) {
+export function EntryCheckCard({ onNewEntry, className, compact = false, forSite }: { onNewEntry: (siteName: string) => void; className?: string; compact?: boolean; forSite?: string }) {
   useDayClock();
   const calendarDay = localDayKey();
   const journal = useStudyJournal();
@@ -88,7 +89,7 @@ export function EntryCheckCard({ onNewEntry, className, compact = false }: { onN
   const [open, setOpen] = useState(false);
   /** Pieczątka wbita przed chwilą — tylko wtedy animacja. */
   const [fresh, setFresh] = useState(false);
-  const siteId = picked && active.some((s) => s.id === picked) ? picked : defaultSite(active, dir, journal, draftSite, calendarDay);
+  const siteId = forSite ?? (picked && active.some((s) => s.id === picked) ? picked : defaultSite(active, dir, journal, draftSite, calendarDay));
   const site = active.find((s) => s.id === siteId) ?? null;
   const records = useEntryCheck().records;
   // eslint-disable-next-line react-hooks/purity -- `useDayClock` odświeża kartę; godzina decyduje tylko, czy trwa jeszcze wczorajsze wejście
@@ -126,7 +127,7 @@ export function EntryCheckCard({ onNewEntry, className, compact = false }: { onN
           <h4 className="flex items-center gap-1.5 font-display text-base leading-tight">
             <HardHat className="size-4 shrink-0 text-primary-ink" aria-hidden />Przed wejściem
           </h4>
-          {choices.length > 1 ? (
+          {choices.length > 1 && !forSite ? (
             <div className="mt-1.5 flex flex-wrap gap-1.5" role="group" aria-label="Wybór budowy na dziś">
               {choices.map((s) => (
                 <button

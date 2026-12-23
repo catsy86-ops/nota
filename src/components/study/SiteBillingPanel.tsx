@@ -102,14 +102,14 @@ export function SiteBillingPanel({ site, hours }: { site: SiteInfo; /** Godziny 
           {billing.modes.length === 0 && <p className="ui-hint">Wybierz, jak jesteś rozliczany na tej budowie. Sposoby można łączyć.</p>}
 
           {on("hours") && (
-            <fieldset className="space-y-1.5" data-testid="billing-hours">
+            <fieldset className="min-w-0 space-y-1.5" data-testid="billing-hours">
               <legend className="mb-1 section-caps">{MODE_LABEL.hours}</legend>
               <AmountField label="Stawka godzinowa" unit="zł/h" value={site.rate} onSave={saveRate} placeholder="np. 45" />
             </fieldset>
           )}
 
           {on("points") && (
-            <fieldset className="space-y-1.5" data-testid="billing-points">
+            <fieldset className="min-w-0 space-y-1.5" data-testid="billing-points">
               <legend className="mb-1 section-caps">{MODE_LABEL.points}</legend>
               <AmountField label="Za punkt (domyślnie)" value={billing.pointRate} onSave={(n) => setPointRate(site.id, null, n)} placeholder="np. 150" />
               {used.map((t) => (
@@ -124,7 +124,7 @@ export function SiteBillingPanel({ site, hours }: { site: SiteInfo; /** Godziny 
           )}
 
           {on("lump") && (
-            <fieldset className="space-y-1.5" data-testid="billing-lump">
+            <fieldset className="min-w-0 space-y-1.5" data-testid="billing-lump">
               <legend className="mb-1 section-caps">{MODE_LABEL.lump}</legend>
               <AmountField label="Za całą budowę" value={billing.lump} onSave={(n) => setLump(site.id, n)} />
               <p className="ui-hint pt-1">Albo za etapy — kwota należy się po odhaczeniu etapu:</p>

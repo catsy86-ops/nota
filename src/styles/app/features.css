@@ -523,6 +523,8 @@ html[data-motion="reduced"] .entry-stamp[data-fresh] { animation: none; }
     border-top: 1px solid var(--border);
     gap: 0.5rem;
   }
+  /* Okno bez własnego odstępu (`p-0`): stopka i tak sięga krawędzi, ujemny margines wypychałby przyciski poza nie. */
+  [data-dialog-sheet].p-0 [data-dialog-footer] { margin-inline: 0; }
   [data-dialog-sheet] [data-dialog-footer] > * { min-height: 2.75rem; }
 }
 

@@ -76,7 +76,8 @@ test("usunięcie pomieszczenia z „Cofnij”; własna nazwa; 320 px bez przewij
   const wide = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
   expect(wide, "przewijanie w bok przy 320 px").toBe(false);
 
-  await panel.getByRole("button", { name: "Usuń pomieszczenie Kotłownia" }).click();
+  await panel.getByRole("button", { name: "Opcje pomieszczenia: Kotłownia" }).click();
+  await page.getByRole("menuitem", { name: "Usuń pomieszczenie" }).click();
   await expect(panel.getByTestId("site-room")).toHaveCount(1);
   await page.getByRole("button", { name: "Cofnij" }).click();
   await expect(panel.getByTestId("site-room")).toHaveCount(2);
@@ -89,21 +90,23 @@ test("zmiana nazwy pomieszczenia: Enter zapisuje, Esc anuluje, nazwa zostaje po 
   const panel = (await inCard(card, "site-points"));
   await panel.getByRole("button", { name: /^\+ Łazienka/ }).click();
 
-  await panel.getByRole("button", { name: "Zmień nazwę: Łazienka" }).click();
+  await panel.getByRole("button", { name: "Opcje pomieszczenia: Łazienka" }).click();
+  await page.getByRole("menuitem", { name: "Zmień nazwę" }).click();
   const field = panel.getByLabel("Nowa nazwa: Łazienka");
   await field.fill("Łazienka piętro");
   await field.press("Enter");
-  await expect(panel.getByRole("button", { name: "Zmień nazwę: Łazienka piętro" })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Opcje pomieszczenia: Łazienka piętro" })).toBeVisible();
 
-  await panel.getByRole("button", { name: "Zmień nazwę: Łazienka piętro" }).click();
+  await panel.getByRole("button", { name: "Opcje pomieszczenia: Łazienka piętro" }).click();
+  await page.getByRole("menuitem", { name: "Zmień nazwę" }).click();
   await panel.getByLabel("Nowa nazwa: Łazienka piętro").fill("Coś innego");
   await panel.getByLabel("Nowa nazwa: Łazienka piętro").press("Escape");
   await expect(card).toBeVisible();
-  await expect(panel.getByRole("button", { name: "Zmień nazwę: Łazienka piętro" })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Opcje pomieszczenia: Łazienka piętro" })).toBeVisible();
 
   await page.reload();
   const again = await openCard(page);
-  await expect((await inCard(again, "site-points")).getByRole("button", { name: "Zmień nazwę: Łazienka piętro" })).toBeVisible();
+  await expect((await inCard(again, "site-points")).getByRole("button", { name: "Opcje pomieszczenia: Łazienka piętro" })).toBeVisible();
 });
 
 test("materiał na start z punktów: szacunek z zestawów i „Dodaj do braków” (H2.5) @mobile", async ({ page }) => {

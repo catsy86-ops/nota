@@ -1,12 +1,13 @@
 import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { weekSeparators } from "@/lib/study/journalWeeks";
-import { Archive, Car, FileArchive, Clock, ChevronRight, FileText, Flag, Images, LayoutGrid, MapPin, PackageCheck, Receipt, Plus, Search, SlidersHorizontal, Sunrise, Truck, Wrench, X } from "lucide-react";
+import { Archive, Car, FileArchive, Clock, ChevronDown, ChevronRight, FileText, Flag, Images, LayoutGrid, MapPin, PackageCheck, Receipt, Plus, Search, SlidersHorizontal, Sunrise, TriangleAlert, Truck, Wrench, X } from "lucide-react";
 import { studyReminders } from "@/lib/study/reminders";
 import { Button } from "@/components/ui/button";
 import { StatusPanel } from "@/components/StatusPanel";
 import { EmptySketch } from "@/components/EmptyIllustration";
 import { JOURNAL_GLYPH } from "@/lib/emptyGlyphs";
 import { cn } from "@/lib/utils";
+import { pluralPl } from "@/lib/plural";
 import { useLatestRef } from "@/hooks/useLatestRef";
 import { TOPICS, topicTitle } from "@/lib/study/content";
 import { openProblems, setSite, useSiteDirectory, useStudyLists, useStudyJournal, useStudySites } from "@/lib/study/store";
@@ -133,6 +134,7 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
   const filtered = isFiltered(filter);
   const chipFilters = activeFilterCount(filter);
   const phone = useMediaQuery("(width < 40rem)");
+  const [remindersOpen, setRemindersOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const dir = useSiteDirectory();
@@ -255,7 +257,14 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
         {/* Telefon: karta jest na zakładce Budowa (Faza 3 planu wyglądu). Warunek w JS, nie CSS: obie zakładki są zamontowane. */}
         {!phone && <EntryCheckCard onNewEntry={openEntryAt} />}
 
-        {reminders.length > 0 && (
+        {/* Telefon: od dwóch przypomnień jeden wiersz, inaczej pierwszy wpis zaczynał się pod ekranem (audyt E15). */}
+        {phone && reminders.length > 1 && (
+          <Button type="button" variant="outline" onClick={() => setRemindersOpen((o) => !o)} aria-expanded={remindersOpen} className="mb-3 w-full justify-start gap-2 border-warning/60 bg-warning/10 coarse:h-11" data-testid="journal-reminders-toggle">
+            <TriangleAlert className="size-4 text-warning-ink" aria-hidden />{reminders.length} {pluralPl(reminders.length, ["przypomnienie", "przypomnienia", "przypomnień"])}
+            <ChevronDown className={cn("ml-auto size-4 text-muted-foreground transition-transform motion-reduce:transition-none", !remindersOpen && "-rotate-90")} aria-hidden />
+          </Button>
+        )}
+        {reminders.length > 0 && (!phone || reminders.length === 1 || remindersOpen) && (
           <ul aria-label="Przypomnienia" className="mb-4 space-y-2 xl:col-start-1" data-testid="journal-reminders">
             {reminders.map((r) => (
               <ReminderRow
@@ -456,7 +465,7 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
                           const shown = unsplit
                             ? "podziel godziny"
                             : detailed
-                              ? [...h.sites].sort((x, y) => order(x.siteId) - order(y.siteId)).map((s) => formatHoursShort(s.minutes ?? 0)).join(" + ") + " h"
+                              ? ([...h.sites].filter((s) => s.minutes).sort((x, y) => order(x.siteId) - order(y.siteId)).map((s) => formatHoursShort(s.minutes ?? 0)).join(" + ") || "0") + " h"
                               : sum > 0 ? `${formatHoursShort(sum)} h` : "";
                           return (
                             <button

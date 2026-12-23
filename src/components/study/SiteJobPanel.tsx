@@ -231,7 +231,7 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
       {open && (
         <div id={`job-${site.id}`} className="space-y-3 border-t border-dashed border-border px-3 pb-3 pt-2.5">
           <JobTimeline input={{ job, signed, warranty: site.warranty, invoiced }} actionable={TIMELINE_ACTIONS} onStep={timelineStep} />
-          <div className="grid grid-cols-4 gap-1" role="group" aria-label="Status zlecenia">
+          <div className="grid grid-cols-2 gap-1 sm:grid-cols-4" role="group" aria-label="Status zlecenia">
             {JOB_STATUSES.map((s) => (
               <button key={s} type="button" onClick={() => setStatus(s)} aria-pressed={job.status === s}
                 className={cn("pressable min-w-0 truncate rounded-field border px-1.5 py-1.5 text-xs coarse:min-h-11 sm:text-sm",
@@ -272,12 +272,13 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
           ) : (
             <ul className="space-y-1" data-testid="job-items">
               {job.items.map((i) => (
-                <li key={i.id} className="flex items-center gap-2 text-sm" data-testid="job-item">
+                <li key={i.id} className="flex flex-wrap items-center gap-x-2 text-sm" data-testid="job-item">
                   <span className={cn("shrink-0 rounded-full px-1.5 text-2xs", i.kind === "labor" ? "bg-primary/12 text-primary-ink" : "bg-muted text-muted-foreground")}>
                     {i.kind === "labor" ? "R" : "M"}<span className="sr-only">{QUOTE_KIND_LABEL[i.kind]}</span>
                   </span>
-                  <span className="min-w-0 flex-1 truncate">{i.name}</span>
-                  <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">{qtyText(i.qty)} {i.unit} × {money(i.price)}</span>
+                  {/* Nazwa w pierwszym wierszu, liczby i „×” pod nią: karta jest wąska także na komputerze i w jednym wierszu nie zostawało na nią miejsca. */}
+                  <span className="min-w-0 flex-1 basis-[calc(100%-2.5rem)] break-words">{i.name}</span>
+                  <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground ml-auto">{qtyText(i.qty)} {i.unit} × {money(i.price)}</span>
                   <span className="w-20 shrink-0 text-right font-mono text-xs font-semibold tabular-nums">{money(itemClientTotal(i, job.margin))}</span>
                   <Button type="button" onClick={() => dropItem(i.id)} aria-label={`Usuń pozycję ${i.name}`}
                     variant="ghost" size="icon-sm" className="shrink-0 text-muted-foreground">
@@ -328,7 +329,7 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
             )}
             <input value={name} onChange={(e) => changeName(e.target.value)} maxLength={QUOTE_NAME_MAX} aria-label="Nazwa pozycji"
               placeholder={kind === "labor" ? "np. Wymiana baterii" : "np. Bateria zlewozmywakowa"} className={cn(fieldCls, "w-full")} />
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <input value={qty} onChange={(e) => setQty(e.target.value)} inputMode="decimal" aria-label="Ilość" className={cn(fieldCls, "w-16 text-right font-mono tabular-nums")} />
               <input value={unit} onChange={(e) => setUnit(e.target.value)} maxLength={QUOTE_UNIT_MAX} aria-label="Jednostka"
                 placeholder={kind === "labor" ? "usł." : "szt."} className={cn(fieldCls, "w-16")} />
@@ -336,7 +337,7 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
               <input value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" aria-label="Cena za jednostkę (zł)"
                 placeholder="cena" className={cn(fieldCls, "min-w-0 flex-1 text-right font-mono tabular-nums")} />
               <span className="text-xs text-muted-foreground">zł</span>
-              <Button type="submit" size="sm" variant="outline" disabled={!name.trim()} className="shrink-0 coarse:h-11">
+              <Button type="submit" size="sm" variant="outline" disabled={!name.trim()} className="shrink-0 coarse:h-11 phone:w-full">
                 <Plus className="size-4" aria-hidden />Dodaj
               </Button>
             </div>
@@ -389,7 +390,7 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
           {(job.status === "done" || job.status === "paid") && (
             <div className="flex flex-wrap items-center gap-2 rounded-field bg-muted/40 p-2" data-testid="job-done">
               <Button type="button" variant="outline" size="sm" onClick={onSign} className="coarse:h-11" data-testid="job-sign">
-                <PenLine className="size-4" aria-hidden />{signed ? "Podpisane" : site.signature ? "Podpisz ponownie" : "Podpis klienta"}
+                <PenLine className="size-4" aria-hidden />{signed ? "Podpisane" : site.signature ? "Podpisz ponownie" : "Podpis odbioru"}
               </Button>
               <Button type="button" size="sm" onClick={sendDonePdf} className="coarse:h-11"><FileCheck className="size-4" aria-hidden />Potwierdzenie wykonania</Button>
               {job.items.length > 0 && (

@@ -36,7 +36,7 @@ export function RecipientsForm({ boss, group, onDone, className }: { boss: Boss 
       aria-label="Odbiorcy raportu w WhatsApp"
       onSubmit={(ev) => { ev.preventDefault(); save(); }}
     >
-      <fieldset className="space-y-2">
+      <fieldset className="min-w-0 space-y-2">
         <legend className="text-sm font-medium">Szef</legend>
         <div className="grid gap-2 sm:grid-cols-2">
           <label className="text-xs text-muted-foreground">
@@ -61,7 +61,7 @@ export function RecipientsForm({ boss, group, onDone, className }: { boss: Boss 
             : "Raport otworzy się w czacie z szefem — wysyłasz Ty. Pusty numer usuwa szefa."}
         </p>
       </fieldset>
-      <fieldset className="space-y-2">
+      <fieldset className="min-w-0 space-y-2">
         <legend className="text-sm font-medium">Grupa</legend>
         <div className="grid gap-2 sm:grid-cols-2">
           <label className="text-xs text-muted-foreground">

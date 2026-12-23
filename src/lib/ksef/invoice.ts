@@ -214,7 +214,8 @@ export function validateInvoice(inv: Invoice): InvoiceProblem[] {
   if (!validDate(inv.issueDate)) add("issueDate", "Data wystawienia: RRRR-MM-DD, od 2025-09-01.");
   if (!validDate(inv.saleDate)) add("saleDate", "Data wykonania usługi: RRRR-MM-DD.");
   if (!inv.seller.name.trim() || inv.seller.name.length > PARTY_TEXT_MAX) add("seller.name", `Podaj nazwę sprzedawcy (do ${PARTY_TEXT_MAX} znaków).`);
-  if (!isValidNip(inv.seller.nip)) add("seller.nip", "NIP sprzedawcy jest niepoprawny (10 cyfr, suma kontrolna).");
+  if (!inv.seller.nip.trim()) add("seller.nip", "Wpisz NIP sprzedawcy.");
+  else if (!isValidNip(inv.seller.nip)) add("seller.nip", "NIP sprzedawcy jest niepoprawny (10 cyfr, suma kontrolna).");
   if (!inv.seller.address1.trim() || inv.seller.address1.length > PARTY_TEXT_MAX || (inv.seller.address2?.length ?? 0) > PARTY_TEXT_MAX) add("seller.address", `Podaj adres sprzedawcy (wiersz do ${PARTY_TEXT_MAX} znaków).`);
   if (!inv.buyer.name.trim() || inv.buyer.name.length > PARTY_TEXT_MAX) add("buyer.name", `Podaj nazwę nabywcy (do ${PARTY_TEXT_MAX} znaków).`);
   if (inv.buyer.address1.length > PARTY_TEXT_MAX || (inv.buyer.address2?.length ?? 0) > PARTY_TEXT_MAX) add("buyer.address", `Adres nabywcy: wiersz do ${PARTY_TEXT_MAX} znaków.`);

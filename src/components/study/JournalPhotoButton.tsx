@@ -6,6 +6,7 @@ import { enqueuePhoto } from "@/lib/study/photoQueue";
  * Pływający przycisk „Zdjęcie” na osi dziennika (P2.1): jedno stuknięcie otwiera aparat i zdjęcie
  * od razu staje się wpisem wybranej budowy. Bez budowy w filtrach otwiera zwykły arkusz wpisu,
  * bo nie wiadomo, do której budowy zdjęcie należy. Na komputerze schowany: jest „Wpis” w nagłówku.
+ * Przy przewijaniu w dół znika razem z górnym paskiem (`header-hidden` z `AppHeader`), bo zasłaniał tekst i menu wpisu.
  * Cichy, bez koloru akcentu: główny „+” w dolnej nawigacji zostaje jedynym jaskrawym przyciskiem.
  */
 export function JournalPhotoButton({ siteName, onNoSite }: { siteName: string | null; onNoSite: () => void }) {
@@ -33,7 +34,7 @@ export function JournalPhotoButton({ siteName, onNoSite }: { siteName: string | 
         aria-label={label}
         title={label}
         onClick={() => (siteName ? input.current?.click() : onNoSite())}
-        className="pressable fixed right-4 bottom-[calc(env(safe-area-inset-bottom)+96px)] z-raised flex size-12 items-center justify-center rounded-full border border-border bg-card text-primary-ink shadow-elevation-2 coarse:h-14 coarse:w-14 md:hidden"
+        className="pressable transition in-[.header-hidden]:not-focus-visible:pointer-events-none in-[.header-hidden]:not-focus-visible:translate-y-24 in-[.header-hidden]:not-focus-visible:opacity-0 fixed right-4 bottom-[calc(env(safe-area-inset-bottom)+96px)] z-raised flex size-12 items-center justify-center rounded-full border border-border bg-card text-primary-ink shadow-elevation-2 coarse:h-14 coarse:w-14 md:hidden"
       >
         <Camera className="size-5" aria-hidden />
       </button>

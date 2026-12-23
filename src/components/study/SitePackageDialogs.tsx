@@ -114,7 +114,7 @@ export function SitePackageImportDialog({ pkg, onClose, onDone }: { pkg: SitePac
           </DialogDescription>
         </DialogHeader>
         {targets && (
-          <fieldset className="space-y-1.5">
+          <fieldset className="min-w-0 space-y-1.5">
             <legend className="mb-1 section-caps">Scal z</legend>
             {targets.options.map((o, i) => (
               <button key={o.id} type="button" aria-pressed={i === index} onClick={() => setPick(i)}

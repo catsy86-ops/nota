@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { FileCode2 } from "lucide-react";
 import { toast } from "sonner";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -16,7 +16,7 @@ import { billingPriceMode, linesFromBilling } from "@/lib/study/billingInvoice";
 import { useSiteBilling } from "@/lib/study/billingStore";
 import type { SiteInfo } from "@/lib/study/sites";
 import { DEMO_SITE_ID } from "@/lib/study/siteKey";
-import { computeInvoice, validateInvoice, VAT_RATES, type Invoice, type PriceMode, type VatRate } from "@/lib/ksef/invoice";
+import { computeInvoice, validateInvoice, VAT_RATES, type Invoice, type InvoiceProblem, type PriceMode, type VatRate } from "@/lib/ksef/invoice";
 import { issueInvoice, seriesUsedElsewhere, useInvoices, useInvoiceStatuses } from "@/lib/ksef/invoicesStore";
 import { findDuplicateNumbers } from "@/lib/ksef/numbering";
 import { getDeviceId, sellerStore, setSeller, useSeries } from "@/lib/ksef/sellerPrefs";
@@ -29,7 +29,7 @@ import type { InvoiceRecord } from "@/lib/ksef/yInvoices";
 import { useNow } from "@/lib/dayClock";
 import { useTrackUse } from "@/lib/study/usage";
 
-const fieldCls = "h-9 w-full rounded-field border border-input bg-background px-2 text-base text-foreground outline-hidden focus:ring-2 focus:ring-ring coarse:h-11 sm:text-sm";
+const fieldCls = "h-9 w-full rounded-field border border-input bg-background px-2 text-base text-foreground outline-hidden focus:ring-2 focus:ring-ring aria-invalid:border-destructive coarse:h-11 sm:text-sm";
 const fromGrosze = (g: number) => money(g / 100);
 
 const PAYMENT_FORMS: ReadonlyArray<{ id: 1 | 2 | 6 | 7; label: string }> = [
@@ -82,7 +82,10 @@ export function InvoiceDialog({ open, onOpenChange, site, job, billing }: {
   const [due, setDue] = useState(() => addDays(today, 14));
   const [saleDate, setSaleDate] = useState(() => { const done = job && doneTime(job); return done ? localDayKey(new Date(done)) : today; });
   const [busy, setBusy] = useState(false);
-  const [problems, setProblems] = useState<string[]>([]);
+  const [problems, setProblems] = useState<InvoiceProblem[]>([]);
+  const formRef = useRef<HTMLDivElement>(null);
+  /** Pole z błędem: zaznaczone i powiązane ze zdaniem na liście pod formularzem. */
+  const mark = (field: string) => ({ "data-field": field, ...(problems.some((p) => p.field === field) ? { "aria-invalid": true, "aria-describedby": `invoice-${field}` } : {}) });
   const [correcting, setCorrecting] = useState<InvoiceRecord | null>(null);
 
   // Konto w postaci kanonicznej (IBAN bez spacji); zły numer zostaje surowy, żeby `validateInvoice` go pokazał.
@@ -105,7 +108,14 @@ export function InvoiceDialog({ open, onOpenChange, site, job, billing }: {
     setProblems([]);
     try {
       const res = await issueInvoice(site.id, draft, undefined, job ? undefined : "site");
-      if (!res.ok) { setProblems(res.problems.map((p) => p.message)); haptic("warn"); return; }
+      if (!res.ok) { 
+        setProblems(res.problems);
+        haptic("warn");
+        // Fokus na pierwszym polu z błędem w kolejności formularza; reszta błędów jest na liście obok przycisku.
+        const bad = new Set(res.problems.map((p) => p.field));
+        [...(formRef.current?.querySelectorAll<HTMLElement>("[data-field]") ?? [])].find((el) => bad.has(el.dataset.field!))?.focus();
+        return;
+      }
       setSeller(seller);
       haptic("success");
       toast.success(`Wystawiono fakturę ${res.record.number}`, { action: { label: "Pobierz XML", onClick: () => downloadInvoiceXml(res.record) } });
@@ -132,7 +142,7 @@ export function InvoiceDialog({ open, onOpenChange, site, job, billing }: {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-dialog overflow-y-auto sm:max-w-lg" data-testid="invoice-dialog">
+      <DialogContent ref={formRef} className="max-h-dialog overflow-y-auto sm:max-w-lg" data-testid="invoice-dialog">
         <DialogHeader>
           <DialogTitle className="font-display">Faktura dla „{site.name}”</DialogTitle>
           <DialogDescription>
@@ -141,27 +151,27 @@ export function InvoiceDialog({ open, onOpenChange, site, job, billing }: {
           </DialogDescription>
         </DialogHeader>
 
-        <fieldset className="space-y-2">
+        <fieldset className="min-w-0 space-y-2">
           <legend className="section-caps">Sprzedawca (seria numeracji tego telefonu: {series})</legend>
           {seriesShared && (
             <p role="alert" className="rounded-control bg-warning/15 px-2 py-1.5 text-xs text-warning-ink">
               W serii {series} są faktury z innego urządzenia. Ustaw w Ustawieniach inną serię na tym telefonie, inaczej numery mogą się powtórzyć.
             </p>
           )}
-          <input aria-label="Nazwa sprzedawcy"placeholder="Nazwa firmy" value={seller.name} onChange={set("name")} className={fieldCls} />
+          <input {...mark("seller.name")} aria-label="Nazwa sprzedawcy" placeholder="Nazwa firmy" value={seller.name} onChange={set("name")} className={fieldCls} />
           <div className="grid grid-cols-2 gap-2">
-            <input aria-label="NIP sprzedawcy" placeholder="NIP" inputMode="numeric" value={seller.nip} onChange={set("nip")} className={cn(fieldCls, "font-mono")} />
-            <input aria-label="Adres sprzedawcy" placeholder="Ulica i numer" value={seller.address1} onChange={set("address1")} className={fieldCls} />
+            <input {...mark("seller.nip")} aria-label="NIP sprzedawcy" placeholder="NIP" inputMode="numeric" value={seller.nip} onChange={set("nip")} className={cn(fieldCls, "font-mono")} />
+            <input {...mark("seller.address")} aria-label="Adres sprzedawcy" placeholder="Ulica i numer" value={seller.address1} onChange={set("address1")} className={fieldCls} />
           </div>
           <input aria-label="Kod i miejscowość sprzedawcy" placeholder="Kod pocztowy i miejscowość" value={seller.address2 ?? ""} onChange={set("address2")} className={fieldCls} />
         </fieldset>
 
-        <fieldset className="space-y-2">
+        <fieldset className="min-w-0 space-y-2">
           <legend className="section-caps">Nabywca</legend>
-          <input aria-label="Nazwa nabywcy" placeholder="Imię i nazwisko albo firma" value={buyer.name} onChange={setB("name")} className={fieldCls} />
+          <input {...mark("buyer.name")} aria-label="Nazwa nabywcy" placeholder="Imię i nazwisko albo firma" value={buyer.name} onChange={setB("name")} className={fieldCls} />
           <div className="grid grid-cols-2 gap-2">
-            <input aria-label="NIP nabywcy" placeholder="NIP (puste = konsument)" inputMode="numeric" value={buyer.nip} onChange={setB("nip")} className={cn(fieldCls, "font-mono")} />
-            <input aria-label="Adres nabywcy" placeholder="Adres" value={buyer.address1} onChange={setB("address1")} className={fieldCls} />
+            <input {...mark("buyer.nip")} aria-label="NIP nabywcy" placeholder="NIP (puste = konsument)" inputMode="numeric" value={buyer.nip} onChange={setB("nip")} className={cn(fieldCls, "font-mono")} />
+            <input {...mark("buyer.address")} aria-label="Adres nabywcy" placeholder="Adres" value={buyer.address1} onChange={setB("address1")} className={fieldCls} />
           </div>
           <input aria-label="Kod i miejscowość nabywcy" placeholder="Kod pocztowy i miejscowość" value={buyer.address2} onChange={setB("address2")} className={fieldCls} />
           {client ? (
@@ -179,7 +189,7 @@ export function InvoiceDialog({ open, onOpenChange, site, job, billing }: {
           ) : null}
         </fieldset>
 
-        <fieldset className="space-y-2">
+        <fieldset className="min-w-0 space-y-2">
           <legend className="section-caps">Ceny i VAT</legend>
           {job?.doc?.discount !== undefined && (
             <p className="ui-hint" data-testid="invoice-discount">Rabat z wyceny ({job.doc.discount}%) jest wliczony w ceny pozycji.</p>
@@ -200,8 +210,8 @@ export function InvoiceDialog({ open, onOpenChange, site, job, billing }: {
           </div>
           <ul className="space-y-1 text-sm" aria-label="Pozycje faktury">
             {lines.map((l, i) => (
-              <li key={i} className="flex items-baseline gap-2" data-testid="invoice-line">
-                <span className="min-w-0 flex-1 truncate">{l.name}</span>
+              <li key={i} className="flex flex-wrap items-baseline justify-end gap-x-2 gap-y-1 sm:flex-nowrap" data-testid="invoice-line">
+                <span className="min-w-0 flex-1 break-words phone:basis-full">{l.name}</span>
                 <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">{l.qtyMilli / 1000} {l.unit}</span>
                 <select aria-label={`Stawka VAT pozycji ${i + 1}`} value={l.rate} onChange={(e) => setOverrides((o) => ({ ...o, [i]: Number(e.target.value) as VatRate }))} className={cn(fieldCls, "h-8 w-auto shrink-0 px-1 coarse:h-11")}>
                   {VAT_RATES.map((r) => <option key={r} value={r}>{r === 0 ? "0%" : `${r}%`}</option>)}
@@ -217,7 +227,7 @@ export function InvoiceDialog({ open, onOpenChange, site, job, billing }: {
           </dl>
         </fieldset>
 
-        <fieldset className="grid grid-cols-2 gap-2">
+        <fieldset className="min-w-0 grid grid-cols-2 gap-2">
           <legend className="mb-1 section-caps">Płatność i data</legend>
           <label className="space-y-1 text-xs text-muted-foreground">Forma płatności
             <select aria-label="Forma płatności" value={form} onChange={(e) => setForm(Number(e.target.value) as 1 | 2 | 6 | 7)} className={fieldCls}>
@@ -225,17 +235,17 @@ export function InvoiceDialog({ open, onOpenChange, site, job, billing }: {
             </select>
           </label>
           <label className="space-y-1 text-xs text-muted-foreground">Termin płatności
-            <input type="date" value={due} onChange={(e) => setDue(e.target.value)} disabled={form === 1 || form === 7} className={fieldCls} />
+            <input {...mark("payment.dueDate")} type="date" value={due} onChange={(e) => setDue(e.target.value)} disabled={form === 1 || form === 7} className={fieldCls} />
           </label>
           <label className="col-span-2 space-y-1 text-xs text-muted-foreground">Data wykonania usługi
-            <input type="date" value={saleDate} max={today} onChange={(e) => setSaleDate(e.target.value)} className={fieldCls} />
+            <input {...mark("saleDate")} type="date" value={saleDate} max={today} onChange={(e) => setSaleDate(e.target.value)} className={fieldCls} />
           </label>
         </fieldset>
 
         {problems.length > 0 && (
           <div className="rounded-field border border-destructive/40 bg-destructive/5 p-2 text-sm text-destructive-ink" role="alert" data-testid="invoice-problems">
             <ul className="space-y-0.5">
-              {problems.map((p) => <li key={p}>{p}</li>)}
+              {problems.map((p) => <li key={`${p.field}-${p.message}`} id={`invoice-${p.field}`}>{p.message}</li>)}
             </ul>
           </div>
         )}

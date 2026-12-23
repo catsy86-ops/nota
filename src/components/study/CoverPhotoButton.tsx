@@ -33,7 +33,7 @@ export function CoverPhotoButton({ siteName }: { siteName: string }) {
         size="sm"
         aria-label={`Zrób zdjęcia przed zakryciem: ${siteName}`}
         onClick={() => input.current?.click()}
-        className="shrink-0 coarse:min-h-11"
+        className="max-w-full coarse:min-h-11"
       >
         <Camera className="mr-1.5 size-4" aria-hidden />Zrób zdjęcia
       </Button>

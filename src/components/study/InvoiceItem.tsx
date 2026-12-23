@@ -106,7 +106,7 @@ export function InvoiceItem({ record: r, status, balance, job, duplicate, siteNa
         {balance && balance.paid > 0 && balance.due > 0 && <> · zostało <span className="font-mono tabular-nums">{zl(balance.due)}</span></>}
       </p>
       <div className="flex flex-wrap gap-1.5">
-        <Button type="button" variant="outline" size="sm" aria-expanded={panel === "ksef"} onClick={() => setPanel((p) => (p === "ksef" ? null : "ksef"))} className={cn("coarse:h-11", ksef === "todo" && "border-warning/60 bg-warning/10")} aria-label={`KSeF faktury ${r.number}: ${KSEF_TEXT[ksef]}`} data-testid="invoice-ksef">
+        <Button type="button" variant="outline" size="sm" aria-expanded={panel === "ksef"} onClick={() => setPanel((p) => (p === "ksef" ? null : "ksef"))} className={cn("coarse:h-11", ksef === "todo" && "border-warning/60 bg-warning/10")} aria-label={`KSeF: ${KSEF_TEXT[ksef]} (faktura ${r.number})`} data-testid="invoice-ksef">
           {ksef === "todo" || ksef === "consumer" ? <CloudUpload className="size-4" aria-hidden /> : <Check className="size-4" aria-hidden />}KSeF: {KSEF_TEXT[ksef]}
         </Button>
         {balance && balance.gross > 0 && (

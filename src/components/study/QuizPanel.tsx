@@ -214,8 +214,12 @@ export function QuizPanel({ scope = { kind: "all" }, onScopeChange }: { scope?: 
     (gradeRef.current ?? explainRef.current)?.scrollIntoView({ block: "nearest", behavior: smoothBehavior() });
   }, [picked]);
   useEffect(() => {
-    if (index > 0 && picked === null) questionRef.current?.focus();
-  }, [index]); // eslint-disable-line react-hooks/exhaustive-deps -- fokus tylko przy przejściu do następnego pytania, nie przy wyborze odpowiedzi
+    const el = questionRef.current;
+    if (!el || picked !== null) return;
+    el.focus({ preventScroll: index === 0 });
+    // Początek rundy: przycisk startu stał niżej niż pytanie, więc na telefonie odpowiedzi zostawały pod ekranem.
+    if (index === 0) el.scrollIntoView({ block: window.matchMedia("(width < 40rem)").matches ? "start" : "nearest", behavior: smoothBehavior() });
+  }, [index, round]); // eslint-disable-line react-hooks/exhaustive-deps -- fokus na początku rundy i przy przejściu do następnego pytania, nie przy wyborze odpowiedzi
 
   if (examDone && round) {
     const weak = weakTopicsOf(examDone.byTopic);

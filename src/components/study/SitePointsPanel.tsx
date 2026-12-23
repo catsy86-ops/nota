@@ -1,7 +1,8 @@
 import { Button } from "@/components/ui/button";
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Camera, Check, ChevronDown, Droplets, History, Pencil, Plus, Trash2 } from "lucide-react";
+import { Camera, Check, ChevronDown, Droplets, Ellipsis, History, Pencil, Plus, Trash2 } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { PointHistoryDialog } from "./PointHistoryDialog";
 import { NoteImage } from "@/components/NoteImage";
 import { prepareImage } from "@/lib/imagePrepare";
@@ -44,6 +45,8 @@ export function SitePointsPanel({ site, journal }: { site: SiteInfo; journal: re
   /** Pomieszczenie, któremu zmieniasz nazwę (H2.2): wiersz staje się polem; Enter albo wyjście z pola zapisuje, Esc anuluje. */
   const [renaming, setRenaming] = useState<string | null>(null);
   const renameCancelled = useRef(false);
+  /** Zmiana nazwy wybrana w menu: pole pojawia się dopiero po jego zamknięciu, bo otwarte menu zabrałoby mu fokus. */
+  const renameNext = useRef<string | null>(null);
 
   function takePhoto(point: WaterPoint, room: string) {
     photoFor.current = { point, room };
@@ -163,23 +166,34 @@ export function SitePointsPanel({ site, journal }: { site: SiteInfo; journal: re
                   <button type="button" onClick={() => flip(room.id)} aria-expanded={expanded} aria-controls={`room-${room.id}`}
                     className="pressable flex min-w-0 flex-1 items-center gap-2 px-3 py-2 text-left coarse:min-h-11">
                     <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none", !expanded && "-rotate-90")} aria-hidden />
-                    <span className="min-w-0 flex-1 truncate text-sm font-medium">{room.name}</span>
+                    <span className="min-w-0 flex-1 break-words text-sm font-medium">{room.name}</span>
                     <span className="font-mono text-xs tabular-nums text-muted-foreground" aria-label={`${rp.done} z ${rp.total} gotowe`}>{rp.done}/{rp.total}</span>
                   </button>
-                  <Button type="button" onClick={() => setHistory({ title: `Historia: ${room.name}`, points: points.filter((x) => x.room === room.id) })}
-                    aria-label={`Historia pomieszczenia: ${room.name}`} variant="ghost" size="icon" className="shrink-0 text-muted-foreground">
-                    <History className="size-4" aria-hidden />
-                  </Button>
-                  <Button type="button" onClick={() => setRenaming(room.id)} aria-label={`Zmień nazwę: ${room.name}`}
-                    variant="ghost" size="icon" className="shrink-0 text-muted-foreground">
-                    <Pencil className="size-4" aria-hidden />
-                  </Button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button type="button" aria-label={`Opcje pomieszczenia: ${room.name}`} variant="ghost" size="icon" className="shrink-0 text-muted-foreground">
+                        <Ellipsis className="size-4" aria-hidden />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="min-w-48" onCloseAutoFocus={(e) => {
+                      if (renameNext.current !== room.id) return;
+                      e.preventDefault();
+                      renameNext.current = null;
+                      setRenaming(room.id);
+                    }}>
+                      <DropdownMenuItem onSelect={() => setHistory({ title: `Historia: ${room.name}`, points: points.filter((x) => x.room === room.id) })} className="gap-2 coarse:min-h-11">
+                        <History className="size-4" aria-hidden />Historia pomieszczenia
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => { renameNext.current = room.id; }} className="gap-2 coarse:min-h-11">
+                        <Pencil className="size-4" aria-hidden />Zmień nazwę
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => dropRoom(room.id)} className="gap-2 text-destructive-ink coarse:min-h-11">
+                        <Trash2 className="size-4" aria-hidden />Usuń pomieszczenie
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </>
               )}
-              <Button type="button" onClick={() => dropRoom(room.id)} aria-label={`Usuń pomieszczenie ${room.name}`}
-                variant="ghost" size="icon" className="shrink-0 text-muted-foreground">
-                <Trash2 className="size-4" aria-hidden />
-              </Button>
             </div>
             {expanded && (
               <div id={`room-${room.id}`} className="space-y-2 border-t border-dashed border-border px-3 py-2">
@@ -190,7 +204,8 @@ export function SitePointsPanel({ site, journal }: { site: SiteInfo; journal: re
                     const stage = pointStage(p);
                     return (
                       <li key={p.id} className="space-y-1" data-testid="site-point">
-                        <div className="flex items-center gap-2">
+                        {/* Telefon: nazwa punktu w pierwszym wierszu, wysokość i przyciski pod nią. */}
+                        <div className="flex flex-wrap items-center justify-end gap-x-2 sm:flex-nowrap">
                           {pairs.get(p.id) ? (
                             <span className="flex shrink-0 items-center gap-0.5" data-testid="point-photo-pair" title="Przed zakryciem i po montażu">
                               <NoteImage thumb imageRef={pairs.get(p.id)!.before.ref} alt={`Przed zakryciem: ${t.label}`} className="size-9 rounded-field object-cover" placeholderClassName="size-9 rounded-field" />
@@ -202,7 +217,7 @@ export function SitePointsPanel({ site, journal }: { site: SiteInfo; journal: re
                           )}
                           <Button type="button" variant="link" onClick={() => setHistory({ title: `${room.name} — ${t.label}`, points: [p] })}
                             aria-label={`Wszystko o punkcie: ${t.label}`} title="Wszystko o tym punkcie"
-                            className="h-auto min-w-0 flex-1 justify-start truncate p-0 text-left font-normal text-foreground coarse:min-h-11">
+                            className={cn("h-auto min-w-0 flex-1 justify-start whitespace-normal p-0 text-left font-normal text-foreground coarse:min-h-11", photos.get(p.id) ? "phone:basis-[calc(100%-6rem)]" : "phone:basis-full")}>
                             {t.label}
                           </Button>
                           {p.sides.length > 0 && <span className="font-mono text-2xs text-muted-foreground" aria-label={`Podłączenia: ${sidesName(p.sides)}`} title={sidesName(p.sides)}>{sidesLabel(p.sides)}</span>}

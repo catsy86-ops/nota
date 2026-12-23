@@ -38,11 +38,17 @@ async function encode(bitmap: ImageBitmap, maxSide: number, quality: number): Pr
 
 /**
  * Zwraca blob gotowy do zapisu albo `null`, gdy obrazu nie da się zmieścić w limicie
- * (nieobsługiwany format, uszkodzony plik, GIF/SVG ponad limit).
+ * albo otworzyć (nieobsługiwany format, uszkodzony plik, GIF/SVG ponad limit).
  */
 export async function prepareImage(file: File, maxBytes: number = MAX_IMAGE_BYTES): Promise<Blob | null> {
-  if (file.size <= maxBytes) return file;
-  if (KEEP_AS_IS.test(file.type) || typeof createImageBitmap !== "function") return null;
+  const canDecode = !KEEP_AS_IS.test(file.type) && typeof createImageBitmap === "function";
+  if (file.size <= maxBytes) {
+    // Mały plik zostaje bez zmian, ale musi się otwierać: tekst z końcówką .jpg albo HEIC, którego przeglądarka nie czyta,
+    // zapisywał się jako „zdjęcie” z pustą ramką.
+    if (!canDecode || !file.type.startsWith("image/")) return file;
+    try { (await createImageBitmap(file)).close(); return file; } catch { return null; }
+  }
+  if (!canDecode) return null;
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file);

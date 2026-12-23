@@ -223,7 +223,7 @@ export function SiteCardDialog({
   return (
     <Dialog open={!!site} onOpenChange={close}>
       <ResponsiveDialogContent
-        className="max-h-sheet gap-0 overflow-y-auto p-0 sm:max-w-md"
+        className="max-h-sheet gap-0 overflow-y-auto p-0 phone:pb-0 sm:max-w-md"
         data-testid="site-card"
         // Esc w polu z własną obsługą (np. zmiana nazwy pomieszczenia) anuluje edycję, nie zamyka karty.
         onEscapeKeyDown={(e) => { if (e.target instanceof Element && e.target.closest("[data-own-escape]")) e.preventDefault(); }}
@@ -233,7 +233,7 @@ export function SiteCardDialog({
             <div className={cover ? "space-y-2 border-b border-border px-5 pb-4 pt-12" : "space-y-1 border-b border-border px-5 pb-4 pt-5 pr-12"}>
               {cover ? (
                 // P5.1: okładka ze zdjęcia budowy — pod rzędem z przyciskiem zamknięcia, żeby „×” był czytelny.
-                <div className="relative -mx-1 aspect-[16/7] overflow-hidden rounded-card bg-muted" data-testid="site-cover">
+                <div className="relative -mx-1 aspect-[16/7] overflow-hidden phone:aspect-[16/6] rounded-card bg-muted" data-testid="site-cover">
                   <NoteImage imageRef={cover} alt="" className="absolute inset-0 h-full w-full object-cover" placeholderClassName="absolute inset-0 h-full w-full" />
                   <div className="absolute inset-x-0 bottom-0 space-y-1.5 bg-gradient-to-t from-black/80 via-black/45 to-transparent px-4 pb-3 pt-12 text-white">
                     <DialogTitle className="truncate font-display text-xl leading-tight text-white">{site.name}</DialogTitle>
@@ -263,7 +263,7 @@ export function SiteCardDialog({
                   <span className="text-foreground">{formatHoursShort(hours.total.minutes)} h</span> łącznie
                   {" · "}<span className="text-foreground">{formatHoursShort(hours.month.minutes)} h</span> w tym miesiącu
                   {hours.total.unsplit > 0 && (
-                    <span className="text-warning-ink">{` · ${hours.total.unsplit} ${pluralPl(hours.total.unsplit, ["dzień", "dni", "dni"])} do podziału`}</span>
+                    <span className="text-warning-ink">{` · ${hours.total.unsplit} ${pluralPl(hours.total.unsplit, ["dzień", "dni", "dni"])} bez podziału godzin`}</span>
                   )}
                 </p>
               ) : (
@@ -319,10 +319,9 @@ export function SiteCardDialog({
                 </Button>
               </div>
               {tally && <SiteTallyBar tally={tally} points={sitePointsProgress} onSelect={(id) => { const sec = sectionOfPanel(id); if (sec && sections.includes(sec)) pickSection(sec); }} />}
-              {job && <Suspense fallback={null}><SiteJobPanel site={site} job={job} onSign={() => { setScope([]); win.show("sign"); }} /></Suspense>}
-              <OnceHint id="card-segments-hint" label="Karta budowy" title={job ? "Karta ma cztery części." : "Karta ma pięć części."} testId="card-segments-hint">
-                {/* Fucha nie ma „Pieniędzy” — rozlicza się wyceną w panelu zlecenia. */}
-                {job ? "Dziś (etapy, godziny, usterki), Materiał, Punkty i Papiery; pieniądze są w zleceniu." : "Dziś (etapy, godziny, usterki), Materiał, Punkty, Pieniądze i Papiery."} Karta otwiera się tam, gdzie skończyłeś.
+              <OnceHint id="card-segments-hint" label="Karta budowy" title="Karta ma pięć części." testId="card-segments-hint">
+                {/* Fucha nie ma „Pieniędzy” — rozlicza się wyceną w „Zleceniu”. */}
+                {job ? "Zlecenie (wycena, status, faktura), Dziś (etapy, godziny, usterki), Materiał, Punkty i Papiery." : "Dziś (etapy, godziny, usterki), Materiał, Punkty, Pieniądze i Papiery."} Karta otwiera się tam, gdzie skończyłeś.
               </OnceHint>
             </div>
 
@@ -335,6 +334,13 @@ export function SiteCardDialog({
                   ))}
                 </TabsList>
               </div>
+              {job && (
+                <TabsContent value="zlecenie" forceMount className="mt-0 data-[state=inactive]:hidden space-y-3 px-5 pt-3 pb-3">
+                  <Activity mode={section === "zlecenie" ? "visible" : "hidden"}>
+                  <Suspense fallback={null}><SiteJobPanel site={site} job={job} onSign={() => { setScope([]); win.show("sign"); }} /></Suspense>
+                  </Activity>
+                </TabsContent>
+              )}
               <TabsContent value="dzis" forceMount className="mt-0 data-[state=inactive]:hidden space-y-3 px-5 pt-3 pb-3">
                 <Activity mode={section === "dzis" ? "visible" : "hidden"}>
                 <SiteTodaySegment site={site} journal={journal} hours={hours} />
@@ -456,7 +462,7 @@ export function SiteCardDialog({
                 </Button>
                 <SavePatternDialog site={site} open={win.open.pattern} onOpenChange={win.toggler("pattern")} />
                 {!job && (
-                  <Button variant="ghost" onClick={() => { setJobMeta(site.id, {}); toastWithUndo(`„${site.name}” to teraz zlecenie własne`, () => { removeJob(site.id); }); }} className="col-span-2 text-muted-foreground coarse:h-11"
+                  <Button variant="ghost" onClick={() => { setJobMeta(site.id, {}); pickSection("zlecenie"); toastWithUndo(`„${site.name}” to teraz zlecenie własne`, () => { removeJob(site.id); }); }} className="col-span-2 text-muted-foreground coarse:h-11"
                     title="Twoje zlecenie, nie budowa szefa: wycena, status, termin i PDF dla klienta">
                     <Wrench className="mr-1.5 size-4" aria-hidden />To zlecenie własne (fucha)
                   </Button>

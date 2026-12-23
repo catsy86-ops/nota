@@ -56,7 +56,8 @@ test("punkt: zdjęcie przed zakryciem, biały montaż, zdjęcie po — para w wi
   expect(histAxe.violations.map((v) => v.id)).toEqual([]);
   await page.keyboard.press("Escape");
   await expect(history).toHaveCount(0);
-  await points.getByRole("button", { name: "Historia pomieszczenia: Łazienka" }).click();
+  await points.getByRole("button", { name: "Opcje pomieszczenia: Łazienka" }).click();
+  await page.getByRole("menuitem", { name: "Historia pomieszczenia" }).click();
   await expect(page.getByTestId("point-history").getByRole("heading")).toHaveText("Historia: Łazienka");
   await page.keyboard.press("Escape");
 

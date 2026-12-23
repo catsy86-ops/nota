@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
-import { inCard, inPapiery, whenSaved, openJournalTool, journalTool } from "./helpers";
+import { inCard, inPapiery, openJournalTool, journalTool, reloadWhenSaved } from "./helpers";
 
 // H3.4 Zlecenia własne (fuchy): założenie z listy „Zlecenia”, wycena z marżą, statusy, „Niezapłacone”,
 // PDF wyceny, termin w Kalendarzu, „To nie jest fucha” z „Cofnij”.
@@ -81,8 +81,7 @@ test("fucha: wycena z marżą, status „Zrobione” liczy się do niezapłacony
 
   // Po odświeżeniu wszystko zostaje (Yjs). Pod obciążeniem odświeżenie tuż po kliknięciu gubiło ostatnią zmianę —
   // przeładowanie dopiero po „Zapisano”.
-  await whenSaved(page);
-  await page.reload();
+  await reloadWhenSaved(page);
   await page.getByRole("tab", { name: "Dziennik" }).click();
   await openJournalTool(page, "jobs-open");
   await expect(page.getByTestId("jobs-dialog").getByRole("button", { name: /Kowalski kran.*Zapłacone.*450 zł/ })).toBeVisible();

@@ -423,17 +423,17 @@ function StudyScreen() {
         </header>
       )}
 
-      {/* Rząd tytułu: na telefonie klucz rozwija narzędzia pod tytułem; od `sm` skróty stoją wprost obok tytułu
+      {/* Rząd tytułu: na telefonie i tablecie klucz rozwija narzędzia pod tytułem; od `lg` skróty stoją wprost obok tytułu (węziej na niego nachodziły)
           (P4 planu rozwoju — widoczne jednym kliknięciem, ale już nie nad zakładkami). */}
       <PageActions>
         <div data-inline-actions>
-          <IconButton className="sm:hidden" aria-label="Narzędzia Pracy" aria-expanded={toolsOpen} aria-controls="work-tools" onClick={() => setToolsOpen((o) => !o)}>
+          <IconButton className="lg:hidden" aria-label="Narzędzia Pracy" aria-expanded={toolsOpen} aria-controls="work-tools" onClick={() => setToolsOpen((o) => !o)}>
             <Wrench className="size-5" aria-hidden />
           </IconButton>
-          <div className="max-sm:hidden"><StudyTools onStats={() => setStatsOpen(true)} /></div>
+          <div className="max-lg:hidden"><StudyTools onStats={() => setStatsOpen(true)} /></div>
         </div>
       </PageActions>
-      <div id="work-tools" hidden={!toolsOpen} className="-mt-2 sm:hidden"><StudyTools onStats={() => setStatsOpen(true)} /></div>
+      <div id="work-tools" hidden={!toolsOpen} className="-mt-2 lg:hidden"><StudyTools onStats={() => setStatsOpen(true)} /></div>
       {/* Jedno okno statystyk dla wszystkich zakładek — otwiera je menu z kluczem. */}
       {statsUsed && <Suspense fallback={null}><StudyStatsDialog open={statsOpen} onOpenChange={setStatsOpen} onPractice={() => { setStatsOpen(false); changeScope({ kind: "all" }); setTab("quiz"); }} /></Suspense>}
       <PressureRunWatcher />

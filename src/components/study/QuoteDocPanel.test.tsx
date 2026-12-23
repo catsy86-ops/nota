@@ -135,7 +135,7 @@ describe("QuoteDocPanel: rabat, VAT, uwagi (3.2, 3.3)", () => {
 });
 
 describe("QuoteDocPanel: akceptacja podpisem (3.6)", () => {
-  it("bez podpisu: „Podpis klienta” nadaje numer i otwiera okno podpisu", () => {
+  it("bez podpisu: „Podpis pod wyceną” nadaje numer i otwiera okno podpisu", () => {
     const onSign = vi.fn();
     render(<Host onSign={onSign} />);
     fireEvent.click(screen.getByTestId("quote-sign"));

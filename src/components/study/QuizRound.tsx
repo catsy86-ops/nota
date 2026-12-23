@@ -181,7 +181,7 @@ export function QuizRound({
       </div>}
 
       {reveal && (
-        <p ref={explainRef} className="rise-in rounded-card bg-muted/60 px-3.5 py-3 text-sm leading-relaxed phone:scroll-mb-40" aria-live="polite">
+        <p ref={explainRef} className="rise-in break-words rounded-card bg-muted/60 px-3.5 py-3 text-sm leading-relaxed phone:scroll-mb-40" aria-live="polite">
           <span className="font-medium">{flash ? (picked === current.correct ? "Umiesz. " : "Wróci jutro. ") : picked === current.correct ? "Dobrze. " : "Nie tym razem. "}</span>
           {current.explanation}
         </p>
