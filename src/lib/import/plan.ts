@@ -1,6 +1,7 @@
 import { IMPORT_LIMITS } from "./limits";
 import { imageMimeFromName, looksLikeKeepHtml, parseKeepHtml, parseKeepJson } from "./keep";
 import { countImageEmbeds, parseMarkdownNote } from "./markdown";
+import { restoreZipImages } from "@/lib/zipImages";
 import type { ParsedNote, SourceFile } from "./types";
 
 /** Notatka gotowa do zapisu: sparsowana + znalezione pliki obrazów. */
@@ -123,6 +124,7 @@ export async function buildImportPlan(sources: SourceFile[], existing: ExistingN
     }
 
     let parsed: ParsedNote | null;
+    let mdText = "";
     try {
       const text = await src.text();
       if (isMd) {
@@ -131,7 +133,10 @@ export async function buildImportPlan(sources: SourceFile[], existing: ExistingN
         const folderPath = rel.slice(0, IMPORT_LIMITS.maxFolderDepth);
         if (rel.length > IMPORT_LIMITS.maxFolderDepth) folderPath[IMPORT_LIMITS.maxFolderDepth - 1] = rel.slice(IMPORT_LIMITS.maxFolderDepth - 1).join(" / ");
         parsed = parseMarkdownNote(text, { path: src.path, lastModified: src.lastModified, folderPath });
-        mdImageEmbeds += countImageEmbeds(text);
+        // DA3: odnośniki eksportu ZIP wracają do postaci z aplikacji, a pliki zdjęć — do notatki.
+        const restored = restoreZipImages(parsed.content);
+        parsed = { ...parsed, content: restored.content, attachments: restored.files.map((f) => ({ filePath: f, mimeType: "" })) };
+        mdText = text;
       } else if (ext === "json") {
         parsed = parseKeepJson(text, src.path);
         if (!parsed) { nonKeepJson++; continue; }
@@ -153,14 +158,18 @@ export async function buildImportPlan(sources: SourceFile[], existing: ExistingN
     for (const att of parsed.attachments) {
       const base = att.filePath.split("/").pop() ?? att.filePath;
       const isImage = !!imageMimeFromName(base) || att.mimeType.startsWith("image/");
-      if (!isImage) { nonImageAttachments++; continue; }
+      if (!isImage) { if (!isMd) nonImageAttachments++; continue; }
       const candidates = imagesByName.get(base.toLowerCase()) ?? [];
       const noteDir = dirOf(src.path).join("/");
       const found = candidates.find((c) => dirOf(c.path).join("/") === noteDir) ?? candidates[0];
-      if (!found) { unresolvedAttachments++; continue; }
-      if (found.size > IMPORT_LIMITS.maxImageBytes) { unresolvedAttachments++; continue; }
+      if (!found || found.size > IMPORT_LIMITS.maxImageBytes) {
+        if (!isMd) unresolvedAttachments++; // plik .md: liczy to `countImageEmbeds` niżej
+        continue;
+      }
       if (!images.includes(found)) images.push(found);
     }
+
+    if (isMd) mdImageEmbeds += countImageEmbeds(mdText, images.map((i) => i.name));
 
     if (!parsed.title.trim() && !parsed.content.trim() && parsed.checklist.length === 0 && images.length === 0) {
       plan.counts.empty++;

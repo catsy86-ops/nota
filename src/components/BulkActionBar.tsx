@@ -24,7 +24,7 @@ interface Props {
   onRestore?: () => void;
   /** Trwałe usunięcie (tylko Kosz) — po potwierdzeniu. */
   onDeleteForever?: () => void;
-  /** Eksport zaznaczonych do ZIP z osobnymi plikami `.md`. */
+  /** Eksport zaznaczonych do ZIP z osobnymi plikami `.md` i zdjęciami. */
   onExport?: () => void;
   /** Foldery i etykiety do zbiorczego przenoszenia / etykietowania (tylko na liście notatek). */
   folders?: Folder[];
@@ -171,7 +171,7 @@ export function BulkActionBar({ count, totalVisible, onSelectAll, onClear, onArc
             </IconButton>
           )}
           {onExport && (
-            <IconButton onClick={onExport} title="Eksportuj zaznaczone (ZIP z plikami .md)" aria-label="Eksportuj zaznaczone">
+            <IconButton onClick={onExport} title="Eksportuj zaznaczone (ZIP z plikami .md i zdjęciami)" aria-label="Eksportuj zaznaczone">
               <Download className="size-4" />
             </IconButton>
           )}

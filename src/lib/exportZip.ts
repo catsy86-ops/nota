@@ -1,14 +1,11 @@
 import { format } from "date-fns";
-import type { Folder, Note } from "@/lib/types/note";
+import type { Note } from "@/lib/types/note";
 import { filledPropEntries, type PropDef } from "@/lib/noteProps";
-import { downloadBlob } from "@/lib/downloadBlob";
-import { yieldToMain } from "@/lib/yieldToMain";
+import { ATTACH_DIR } from "@/lib/wikiLinks";
 
 /**
- * Eksport notatek jako ZIP z osobnymi plikami `.md` (frontmatter zgodny z importem
- * z Obsidiana/Markdown — `import/markdown.ts`), więc da się je wczytać z powrotem.
- * Foldery notatek stają się katalogami. Obrazy i załączniki nie są dołączane
- * (to eksport tekstowy); notatki prywatne są pomijane — ich treść jest w szyfrogramie.
+ * Klocki eksportu do plików: zapis archiwum ZIP, bezpieczne nazwy i notatka jako plik `.md` (frontmatter zgodny
+ * z importem z Obsidiana/Markdown — `import/markdown.ts`). Eksport notatek ze zdjęciami składa z nich `notesZip.ts`.
  */
 
 const TEXT = new TextEncoder();
@@ -30,46 +27,70 @@ export function crc32(bytes: Uint8Array): number {
 
 export interface ZipEntry { name: string; data: Uint8Array }
 
-/** Archiwum ZIP bez kompresji (metoda 0), nazwy w UTF-8. */
-export function buildZip(entries: ZipEntry[], now: Date = new Date()): Uint8Array {
+const u16 = (v: number) => new Uint8Array([v & 0xff, (v >>> 8) & 0xff]);
+const u32 = (v: number) => new Uint8Array([v & 0xff, (v >>> 8) & 0xff, (v >>> 16) & 0xff, (v >>> 24) & 0xff]);
+function cat(parts: readonly Uint8Array[]): Uint8Array {
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let o = 0;
+  for (const p of parts) { out.set(p, o); o += p.length; }
+  return out;
+}
+
+interface ZipWriter {
+  /** `listLast` — wpis na końcu spisu treści: import czyta spis po kolei i przy limicie plików ucina koniec. */
+  add(name: string, data: Uint8Array, opts?: { listLast?: boolean }): void;
+  /** Spis treści i zakończenie archiwum. */
+  finish(): void;
+}
+
+/**
+ * Archiwum ZIP bez kompresji (metoda 0 — zdjęcia są już skompresowane), nazwy w UTF-8, bez ZIP64. Kawałki idą do `push`
+ * od razu, w kolejności w pliku, więc wołający nie musi trzymać wszystkich wpisów w pamięci naraz.
+ */
+export function createZipWriter(push: (chunk: Uint8Array) => void, now: Date = new Date()): ZipWriter {
   const dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
   const dosDate = ((Math.max(1980, now.getFullYear()) - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
-  const chunks: Uint8Array[] = [];
+  const flags = 0x0800; // nazwy UTF-8
   const central: Uint8Array[] = [];
+  const centralLast: Uint8Array[] = [];
   let offset = 0;
+  let count = 0;
 
-  const u16 = (v: number) => new Uint8Array([v & 0xff, (v >>> 8) & 0xff]);
-  const u32 = (v: number) => new Uint8Array([v & 0xff, (v >>> 8) & 0xff, (v >>> 16) & 0xff, (v >>> 24) & 0xff]);
-  const cat = (...parts: Uint8Array[]) => {
-    const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
-    let o = 0;
-    for (const p of parts) { out.set(p, o); o += p.length; }
-    return out;
+  return {
+    add(rawName, data, opts) {
+      const name = TEXT.encode(rawName);
+      const crc = crc32(data);
+      const local = cat([
+        u32(0x04034b50), u16(20), u16(flags), u16(0), u16(dosTime), u16(dosDate),
+        u32(crc), u32(data.length), u32(data.length), u16(name.length), u16(0), name,
+      ]);
+      // Bez ZIP64 większe liczby zawinęłyby się po cichu i plik byłby uszkodzony.
+      if (count + 1 >= 0xffff || offset + local.length + data.length >= 0xffffffff) throw new Error("Za dużo danych na jedno archiwum ZIP");
+      push(local);
+      push(data);
+      (opts?.listLast ? centralLast : central).push(cat([
+        u32(0x02014b50), u16(20), u16(20), u16(flags), u16(0), u16(dosTime), u16(dosDate),
+        u32(crc), u32(data.length), u32(data.length), u16(name.length), u16(0), u16(0),
+        u16(0), u16(0), u32(0), u32(offset), name,
+      ]));
+      offset += local.length + data.length;
+      count++;
+    },
+    finish() {
+      const list = cat([...central, ...centralLast]);
+      push(list);
+      push(cat([u32(0x06054b50), u16(0), u16(0), u16(count), u16(count), u32(list.length), u32(offset), u16(0)]));
+    },
   };
+}
 
-  for (const e of entries) {
-    const name = TEXT.encode(e.name);
-    const crc = crc32(e.data);
-    const flags = 0x0800; // nazwy UTF-8
-    const local = cat(
-      u32(0x04034b50), u16(20), u16(flags), u16(0), u16(dosTime), u16(dosDate),
-      u32(crc), u32(e.data.length), u32(e.data.length), u16(name.length), u16(0), name,
-    );
-    chunks.push(local, e.data);
-    central.push(cat(
-      u32(0x02014b50), u16(20), u16(20), u16(flags), u16(0), u16(dosTime), u16(dosDate),
-      u32(crc), u32(e.data.length), u32(e.data.length), u16(name.length), u16(0), u16(0),
-      u16(0), u16(0), u32(0), u32(offset), name,
-    ));
-    offset += local.length + e.data.length;
-  }
-
-  const centralBytes = cat(...central);
-  const end = cat(
-    u32(0x06054b50), u16(0), u16(0), u16(entries.length), u16(entries.length),
-    u32(centralBytes.length), u32(offset), u16(0),
-  );
-  return cat(...chunks, centralBytes, end);
+/** Całe archiwum naraz, w jednym buforze. */
+export function buildZip(entries: ZipEntry[], now: Date = new Date()): Uint8Array {
+  const chunks: Uint8Array[] = [];
+  const zip = createZipWriter((c) => { chunks.push(c); }, now);
+  for (const e of entries) zip.add(e.name, e.data);
+  zip.finish();
+  return cat(chunks);
 }
 
 /** Nazwa pliku/katalogu bez znaków zakazanych w systemach plików. */
@@ -79,6 +100,18 @@ export function safeFileName(raw: string, fallback = "Bez tytułu"): string {
   const cleaned = raw.replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().replace(/^\.+/, "").slice(0, 80).trim();
   return cleaned || fallback;
 }
+
+/** Nazwa katalogu folderu notatek: `safeFileName`, a `_zalaczniki` (zarezerwowany na obrazy) dostaje podkreślnik na końcu. */
+export function folderDirName(name: string): string {
+  const s = safeFileName(name, "Folder");
+  return s.toLowerCase() === ATTACH_DIR ? `${s}_` : s;
+}
+
+/**
+ * Obrazy notatki spoza treści stoją w pliku `.md` po tym znaczniku (folder na dysku F-1 i eksport ZIP). Komentarz HTML,
+ * więc podgląd Obsidiana go nie pokazuje.
+ */
+export const IMAGES_MARKER = "<!-- obrazy -->";
 
 const quote = (s: string) => `"${s.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
 const stamp = (ms: number) => format(new Date(ms), "yyyy-MM-dd HH:mm");
@@ -106,60 +139,4 @@ export function noteToMarkdownFile(note: Note, propDefs: PropDef[] = []): string
     for (const i of note.checklist) body.push(`${i.indent ? "  " : ""}- [${i.checked ? "x" : " "}] ${i.text}`);
   }
   return fm.join("\n") + body.join("\n") + "\n";
-}
-
-interface NotesZip { bytes: Uint8Array; count: number; skippedPrivate: number }
-
-/** Archiwum z podanych notatek; foldery jako katalogi, powtórzone tytuły dostają numer. */
-export function buildNotesZip(notes: Note[], folders: Folder[], now: Date = new Date(), propDefs: PropDef[] = []): NotesZip {
-  const steps = notesZipSteps(notes, folders, propDefs);
-  let r = steps.next();
-  while (!r.done) r = steps.next();
-  return { bytes: buildZip(r.value.entries, now), count: r.value.entries.length, skippedPrivate: r.value.skippedPrivate };
-}
-
-/** Q3.8: jak `buildNotesZip`, ale co {@link ZIP_YIELD_EVERY} notatek oddaje wątek — przy tysiącach notatek ekran nie stoi. */
-export const ZIP_YIELD_EVERY = 100;
-export async function buildNotesZipAsync(notes: Note[], folders: Folder[], now: Date = new Date(), propDefs: PropDef[] = []): Promise<NotesZip> {
-  const steps = notesZipSteps(notes, folders, propDefs);
-  let r = steps.next();
-  while (!r.done) { await yieldToMain(); r = steps.next(); }
-  return { bytes: buildZip(r.value.entries, now), count: r.value.entries.length, skippedPrivate: r.value.skippedPrivate };
-}
-
-/** Pliki `.md` notatek porcjami: generator zatrzymuje się co `ZIP_YIELD_EVERY` notatek. */
-function* notesZipSteps(notes: Note[], folders: Folder[], propDefs: PropDef[]): Generator<void, { entries: ZipEntry[]; skippedPrivate: number }> {
-  const byId = new Map(folders.map((f) => [f.id, f]));
-  const pathOf = (id: string | null | undefined): string => {
-    const parts: string[] = [];
-    let cur = id ? byId.get(id) : undefined;
-    for (let guard = 0; cur && guard < 20; guard++) {
-      parts.unshift(safeFileName(cur.name, "Folder"));
-      cur = cur.parentId ? byId.get(cur.parentId) : undefined;
-    }
-    return parts.length ? `${parts.join("/")}/` : "";
-  };
-
-  const used = new Set<string>();
-  const entries: ZipEntry[] = [];
-  let skippedPrivate = 0;
-  for (let k = 0; k < notes.length; k++) {
-    if (k > 0 && k % ZIP_YIELD_EVERY === 0) yield;
-    const n = notes[k];
-    if (n.locked) { skippedPrivate++; continue; }
-    const dir = pathOf(n.folderId);
-    const base = safeFileName(n.title || n.content.split("\n")[0] || "");
-    let name = `${dir}${base}.md`;
-    for (let i = 2; used.has(name.toLowerCase()); i++) name = `${dir}${base} (${i}).md`;
-    used.add(name.toLowerCase());
-    entries.push({ name, data: TEXT.encode(noteToMarkdownFile(n, propDefs)) });
-  }
-  return { entries, skippedPrivate };
-}
-
-/** Pobranie archiwum jako pliku; potwierdza toastem i zwraca liczbę zapisanych notatek. */
-export async function downloadNotesZip(notes: Note[], folders: Folder[], filename: string, propDefs: PropDef[] = []): Promise<NotesZip> {
-  const zip = await buildNotesZipAsync(notes, folders, new Date(), propDefs);
-  downloadBlob(new Blob([zip.bytes as unknown as BlobPart], { type: "application/zip" }), filename);
-  return zip;
 }

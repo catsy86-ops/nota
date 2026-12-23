@@ -1,8 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
-import { buildNotesZip, buildNotesZipAsync, buildZip, noteToMarkdownFile, safeFileName, ZIP_YIELD_EVERY } from "./exportZip";
-import * as yielding from "./yieldToMain";
+import { describe, expect, it } from "vitest";
+import { buildZip, createZipWriter, folderDirName, noteToMarkdownFile, safeFileName } from "./exportZip";
 import { listZip } from "./import/zip";
-import type { Folder, Note } from "@/lib/types/note";
+import type { Note } from "@/lib/types/note";
 import type { PropDef } from "@/lib/noteProps";
 
 const note = (o: Partial<Note>): Note => ({
@@ -27,20 +26,21 @@ describe("exportZip", () => {
     expect(md).toContain("- [ ] jedno\n  - [x] pod");
   });
 
-  it("archiwum da się odczytać czytnikiem ZIP z importu; foldery jako katalogi, duplikaty numerowane, prywatne pominięte", async () => {
-    const folders: Folder[] = [{ id: "f1", name: "Praca", parentId: null } as Folder];
-    const { bytes, count, skippedPrivate } = buildNotesZip([
-      note({ id: "1", title: "Raport", content: "A", folderId: "f1" }),
-      note({ id: "2", title: "Raport", content: "B", folderId: "f1" }),
-      note({ id: "3", title: "Sekret", locked: true }),
-      note({ id: "4", title: "Żółć", content: "ą" }),
-    ], folders);
-    expect(count).toBe(3);
-    expect(skippedPrivate).toBe(1);
-    const { entries } = listZip(bytes);
-    expect(entries.map((e) => e.name).sort()).toEqual(["Praca/Raport (2).md", "Praca/Raport.md", "Żółć.md"]);
-    const zolc = entries.find((e) => e.name === "Żółć.md")!;
-    expect(new TextDecoder().decode(await zolc.read())).toContain("ą");
+  it("katalog folderu o zarezerwowanej nazwie `_zalaczniki` dostaje podkreślnik", () => {
+    expect(folderDirName("_Zalaczniki")).toBe("_Zalaczniki_");
+    expect(folderDirName("Praca / dom")).toBe("Praca dom");
+  });
+
+  it("wpis `listLast` stoi na końcu spisu, a każdy wpis dalej czyta się ze swojego miejsca", async () => {
+    const chunks: Uint8Array[] = [];
+    const zip = createZipWriter((c) => { chunks.push(c); });
+    zip.add("foto.png", new Uint8Array([1, 2, 3]), { listLast: true });
+    zip.add("a.md", new Uint8Array([4]));
+    zip.finish();
+    const { entries } = listZip(Uint8Array.from(chunks.flatMap((c) => [...c])));
+    expect(entries.map((e) => e.name)).toEqual(["a.md", "foto.png"]);
+    expect([...await entries[0].read()]).toEqual([4]);
+    expect([...await entries[1].read()]).toEqual([1, 2, 3]);
   });
 
   it("pusty zestaw daje poprawne puste archiwum", () => {
@@ -80,20 +80,6 @@ describe("ikona w frontmatterze", () => {
     const { parseFrontmatter } = await import("./import/markdown");
     const parsed = parseFrontmatter(md).data;
     expect(parsed.title).toBe("Ofert");
-  });
-});
-
-describe("buildNotesZipAsync (Q3.8)", () => {
-  it("te same bajty co wersja synchroniczna; oddaje wątek co ZIP_YIELD_EVERY notatek", async () => {
-    const spy = vi.spyOn(yielding, "yieldToMain").mockResolvedValue(undefined);
-    const notes = Array.from({ length: ZIP_YIELD_EVERY * 2 + 5 }, (_, i) => note({ id: String(i), title: `N${i}`, content: "x" }));
-    const now = new Date(2026, 10, 25, 12);
-    const sync = buildNotesZip(notes, [], now);
-    const async_ = await buildNotesZipAsync(notes, [], now);
-    expect(async_.count).toBe(sync.count);
-    expect(Array.from(async_.bytes)).toEqual(Array.from(sync.bytes));
-    expect(spy).toHaveBeenCalledTimes(2);
-    spy.mockRestore();
   });
 });
 

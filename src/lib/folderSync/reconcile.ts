@@ -1,6 +1,6 @@
 import type { ChecklistItem, Folder, Note } from "@/lib/types/note";
 import { parsePropInput, propNameKey, type NoteProps, type PropDef } from "@/lib/noteProps";
-import { noteToMarkdownFile, safeFileName } from "@/lib/exportZip";
+import { folderDirName, IMAGES_MARKER, noteToMarkdownFile, safeFileName } from "@/lib/exportZip";
 import { parseFrontmatter, parseMarkdownNote, parsePropsFrontmatter } from "@/lib/import/markdown";
 import { attachEmbed, galleryImages, imageEmbedRef } from "@/lib/imageEmbeds";
 import { embedLineTargets } from "@/lib/embedLines";
@@ -18,11 +18,6 @@ import { embedLineTargets } from "@/lib/embedLines";
 export const MANIFEST_PATH = ".notki/stan.json";
 /** Znacznik listy zadań w pliku: wszystko po nim to lista notatki, przed nim — treść (zadania w treści zostają treścią). */
 export const CHECKLIST_MARKER = "<!-- lista zadań -->";
-/**
- * F-1 planu końcowego: obrazy notatki w pliku — po tym znaczniku osadzenia `![[_zalaczniki/<sha256>.<ext>]]` (ścieżka
- * od korzenia folderu, jak w Obsidianie). Odczyt z dysku kończy treść na znaczniku; obrazy z dysku nie wracają (krok 2).
- */
-export const IMAGES_MARKER = "<!-- obrazy -->";
 /** Rozszerzenie pliku obrazu z magazynu (`png`, `jpg`…); `undefined` — jeszcze nieznane albo typ, którego nie zapisujemy. */
 export type ImageExt = (hash: string) => string | undefined;
 const IMAGE_REF_RE = /^[0-9a-f]{64}$/;
@@ -36,7 +31,10 @@ export function imageFileNames(images: readonly string[], imageExt: ImageExt): s
   }
   return out;
 }
-/** Osadzenia obrazów po {@link IMAGES_MARKER} — bez tych, które treść już osadza w swoim miejscu (B2.2). */
+/**
+ * F-1 planu końcowego: osadzenia `![[_zalaczniki/<sha256>.<ext>]]` (ścieżka od korzenia folderu, jak w Obsidianie)
+ * po {@link IMAGES_MARKER}; odczyt z dysku kończy treść na znaczniku. Bez tych, które treść już osadza w swoim miejscu (B2.2).
+ */
 const imageEmbeds = (note: Note, imageExt: ImageExt) =>
   imageFileNames(galleryImages(note.images, note.content).map((g) => g.ref), imageExt).map(attachEmbed);
 const ID_KEY = "notki-id";
@@ -222,18 +220,12 @@ export function fieldsFromFile(text: string, path: string, prev: ChecklistItem[]
   };
 }
 
-/** Nazwa katalogu folderu: `safeFileName`, a `_zalaczniki` (zarezerwowany) dostaje podkreślnik na końcu. */
-const dirName = (name: string) => {
-  const s = safeFileName(name, "Folder");
-  return s.toLowerCase() === "_zalaczniki" ? `${s}_` : s;
-};
-
 /** Katalogi notatki od korzenia. */
 function folderDirs(folderId: string | null | undefined, byId: Map<string, Folder>): string[] {
   const parts: string[] = [];
   let cur = folderId ? byId.get(folderId) : undefined;
   for (let guard = 0; cur && guard < 20; guard++) {
-    parts.unshift(dirName(cur.name));
+    parts.unshift(folderDirName(cur.name));
     cur = cur.parentId ? byId.get(cur.parentId) : undefined;
   }
   return parts;

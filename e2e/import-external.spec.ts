@@ -1,5 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
 import { buildZip } from "../src/lib/import/__fixtures__/zipBuilder";
+import { listZip } from "../src/lib/import/zip";
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("kaczy.tour.seen.v1", "1"));
@@ -82,4 +84,41 @@ test("import: ZIP z Takeout z obrazem i ponowny import pomija duplikaty", async 
   await expect(dialog.getByRole("button", { name: "Importuj 0" })).toBeDisabled();
   await dialog.getByRole("button", { name: "Anuluj" }).click();
   await expect(dialog).toHaveCount(0);
+});
+
+test("eksport ZIP: zdjęcie w _zalaczniki/ z działającym odnośnikiem wraca przez import (DA3)", async ({ page }) => {
+  const title = `Zdjęcie ${Date.now()}`;
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+  const note = JSON.parse(keepNote(title));
+  note.attachments = [{ filePath: "foto.png", mimetype: "image/png" }];
+  const takeout = buildZip([
+    { name: "Takeout/Keep/Nota.json", data: JSON.stringify(note) },
+    { name: "Takeout/Keep/foto.png", data: png, method: 0 },
+  ]);
+  let dialog = await openImportDialog(page);
+  await dialog.getByTestId("import-files-input").setInputFiles({ name: "takeout.zip", mimeType: "application/zip", buffer: takeout });
+  await dialog.getByRole("button", { name: "Importuj 1" }).click();
+  await expect(page.locator("[data-note-id]").filter({ hasText: title }).locator("img")).toHaveCount(1);
+
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Import / Eksport" }).click();
+  await page.getByRole("menuitem", { name: "Eksportuj jako ZIP z plikami .md" }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/^notatki-.*\.zip$/);
+  await expect(page.getByText(/i 1 zdjęcie \(ZIP z plikami \.md\)/)).toBeVisible();
+
+  const zip = readFileSync(await file.path());
+  const { entries } = listZip(new Uint8Array(zip));
+  const image = entries.find((e) => e.name.startsWith("_zalaczniki/"))!;
+  expect(Buffer.from(await image.read()).equals(png)).toBe(true);
+  const md = entries.find((e) => e.name === `${title}.md`)!;
+  expect(new TextDecoder().decode(await md.read())).toContain(`](${image.name})`);
+
+  dialog = await openImportDialog(page);
+  await dialog.getByTestId("import-files-input").setInputFiles({ name: "notatki.zip", mimeType: "application/zip", buffer: zip });
+  await expect(dialog.getByTestId("import-summary")).toContainText("Obrazy");
+  await dialog.getByRole("button", { name: "Importuj 1" }).click();
+  const cards = page.locator("[data-note-id]").filter({ hasText: title });
+  await expect(cards).toHaveCount(2);
+  await expect(cards.locator("img")).toHaveCount(2);
 });

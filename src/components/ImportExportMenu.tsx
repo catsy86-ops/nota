@@ -4,9 +4,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { useNotesContext } from "@/hooks/NotesProvider";
 /** Eksport poza paczką startową (Plan-nowy 1.5). Ładowany przy otwarciu menu, żeby klik działał w geście użytkownika. */
 const loadExport = () => import("@/lib/backup/download");
+const loadNotesZip = () => import("@/lib/notesZip");
 import { markBackup } from "@/lib/backupReminder";
-import { downloadNotesZip } from "@/lib/exportZip";
-import { toast } from "sonner";
 import { OPEN_EXTERNAL_IMPORT_EVENT } from "@/hooks/useImportExport";
 
 interface ImportExportMenuProps {
@@ -24,7 +23,7 @@ export function ImportExportMenu({ children, onImport, onDone, align = "end" }: 
   const all = () => [...notes, ...archivedNotes];
   const run = (fn: () => void) => () => { fn(); onDone?.(); };
   return (
-    <DropdownMenu onOpenChange={(open) => { if (open) void loadExport(); }}>
+    <DropdownMenu onOpenChange={(open) => { if (open) { void loadExport(); void loadNotesZip(); } }}>
       <DropdownMenuTrigger asChild>{children}</DropdownMenuTrigger>
       <DropdownMenuContent align={align} className="w-60">
         <DropdownMenuItem onClick={run(() => { void loadExport().then((m) => m.exportToJSON(all())).then(markBackup); })}>
@@ -39,12 +38,7 @@ export function ImportExportMenu({ children, onImport, onDone, align = "end" }: 
           <FileText className="size-4 mr-2" />
           Eksportuj jako Markdown
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={run(async () => {
-          const zip = await downloadNotesZip(all(), folders, `notatki-${new Date().toISOString().slice(0, 10)}.zip`, propDefs);
-          toast.success(`Pobrano ${zip.count} notatek (ZIP z plikami .md)`, {
-            description: zip.skippedPrivate ? `Pominięto ${zip.skippedPrivate} prywatnych — ich treść jest zaszyfrowana.` : "Foldery jako katalogi; bez obrazów i załączników.",
-          });
-        })}>
+        <DropdownMenuItem onClick={run(() => { void loadNotesZip().then((m) => m.exportNotesZip(all(), folders, propDefs)); })}>
           <FileText className="size-4 mr-2" />
           Eksportuj jako ZIP z plikami .md
         </DropdownMenuItem>

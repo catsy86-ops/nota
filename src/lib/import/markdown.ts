@@ -181,9 +181,9 @@ export function parseMarkdownNote(text: string, ctx: MarkdownContext): ParsedNot
   };
 }
 
-/** Liczba osadzeń obrazów w treści (`![[x.png]]`, `![](x.png)`), których import nie przenosi. */
-export function countImageEmbeds(text: string): number {
-  const wiki = text.match(/!\[\[[^\]\n]+\.(?:png|jpe?g|gif|webp|bmp|avif|svg)(?:\|[^\]\n]*)?\]\]/gi)?.length ?? 0;
-  const md = text.match(/!\[[^\]\n]*\]\((?!https?:|data:)[^)\n]+\)/gi)?.length ?? 0;
-  return wiki + md;
+/** Liczba osadzeń obrazów w treści (`![[x.png]]`, `![](x.png)`), których import nie przenosi; bez plików z `imported`. */
+export function countImageEmbeds(text: string, imported: readonly string[] = []): number {
+  const wiki = text.match(/!\[\[[^\]\n]+\.(?:png|jpe?g|gif|webp|bmp|avif|svg)(?:\|[^\]\n]*)?\]\]/gi) ?? [];
+  const md = text.match(/!\[[^\]\n]*\]\((?!https?:|data:)[^)\n]+\)/gi) ?? [];
+  return [...wiki, ...md].filter((embed) => !imported.some((name) => embed.includes(name))).length;
 }

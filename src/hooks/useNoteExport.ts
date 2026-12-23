@@ -1,7 +1,6 @@
 import { toast } from "sonner";
 import type { Folder, Note } from "@/hooks/useNotes";
 import type { PropDef } from "@/lib/noteProps";
-import { downloadNotesZip } from "@/lib/exportZip";
 
 interface Args {
   notes: Note[];
@@ -14,7 +13,7 @@ interface Args {
 
 /**
  * Eksport zaznaczonych notatek z paska zbiorczego: HTML i PDF (biblioteki ładowane leniwie, prywatne pomijane, bo ich
- * treść jest zaszyfrowana) oraz ZIP z plikami `.md`. Wyciągnięte z `Index.tsx` bez zmiany zachowania.
+ * treść jest zaszyfrowana) oraz ZIP z plikami `.md` i zdjęciami (też leniwie).
  */
 export function useNoteExport({ notes, archivedNotes, trashedNotes, selectedIds, folders, propDefs }: Args) {
   async function exportSelectedAs(kind: "html" | "pdf") {
@@ -27,10 +26,7 @@ export function useNoteExport({ notes, archivedNotes, trashedNotes, selectedIds,
   async function exportSelectedZip() {
     const ids = selectedIds;
     const chosen = [...notes, ...archivedNotes, ...trashedNotes].filter((n) => ids.has(n.id));
-    const zip = await downloadNotesZip(chosen, folders, `notatki-${new Date().toISOString().slice(0, 10)}.zip`, propDefs);
-    toast.success(`Pobrano ${zip.count} ${zip.count === 1 ? "notatkę" : "notatek"} (ZIP z plikami .md)`, {
-      description: zip.skippedPrivate ? `Pominięto ${zip.skippedPrivate} prywatnych — ich treść jest zaszyfrowana.` : "Bez obrazów i załączników. Da się je wczytać z powrotem przez Importuj → Markdown.",
-    });
+    await (await import("@/lib/notesZip")).exportNotesZip(chosen, folders, propDefs);
   }
 
   return { exportSelectedAs, exportSelectedZip };
