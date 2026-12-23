@@ -41,6 +41,10 @@ export const LockedNoteTile = memo(function LockedNoteTile({ note, index, select
   const busy = phase === "locking" || decrypting;
 
   function unlock() {
+    if (noVault && privateNotes.headerState() === "corrupt") {
+      toast.info("Skarbiec jest uszkodzony", { description: "Naprawisz go w Ustawieniach, w części „Prywatne notatki”. Notatki nie zginęły." });
+      return;
+    }
     if (noVault) {
       toast.info("Brak skarbca na tym urządzeniu", { description: "Zsynchronizuj urządzenia albo przywróć pełną kopię — wtedy pojawi się okno odblokowania." });
       return;

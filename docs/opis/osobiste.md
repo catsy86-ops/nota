@@ -1053,3 +1053,18 @@ Bez wpisów nie ma dwóch kolumn — pusty stan ma własny przycisk „Dodaj pie
   - Testy komponentów muszą zerować zapis (`saveSession(null)`), bo moduł przechowuje stan między testami.
 - **Testy:** `src/lib/training/sessionDraft.test.ts` (obieg, skończony trening, wygasanie, śmieci), `src/components/cwiczenia/TrainingSection.test.tsx` („wraca po ubiciu aplikacji”).
 - **Commit:** Fala 1 planu dopracowania, 2026-12-18.
+## Skarbiec: naprawa uszkodzonych danych (SK2 planu dopracowania, 2026-12-23)
+
+- **Co robi.** Gdy dane skarbca (nagłówek z opakowanym kluczem) są uszkodzone, Ustawienia → Prywatne notatki pokazują ramkę naprawy. „Znajdź dane do naprawy” szuka sprawnych danych na tym urządzeniu, hasło albo kod awaryjny sprawdza, ile notatek się otworzy, i dopiero „Napraw skarbiec” zapisuje. Po naprawie skarbiec od razu się odblokowuje. Kafel notatki prywatnej mówi wtedy „Skarbiec jest uszkodzony” i kieruje do Ustawień. Gdy skarbiec zapisała nowsza wersja aplikacji, zamiast naprawy jest prośba o aktualizację.
+- **Gdzie jest.** `src/components/settings/VaultRepair.tsx` (ekran), `VaultSettings.tsx` (stan i wpięcie), `LockedNoteTile.tsx` (komunikat); logika: `src/lib/private/repair.ts` (`createRepair`: `headerState`, `repairCandidates`, `previewRepair`, `applyRepair` — dostępne na `privateNotes`), `src/lib/private/repairPlan.ts` (`buildRepairCandidates`, `chooseRepair`), `vaultHeaderState` w `vault.ts`, `pinHeaderMeta` w `vaultPin.ts`, `readDocVaultMeta` w `yjs/docFile.ts`.
+- **Jak działa.**
+  - Źródła po kolei: pin z urządzenia, do 4 poprzednich nagłówków, kopie dzienne i sprzed wymiany dokumentu. Wygrywa nagłówek, który otwiera najwięcej notatek; przy remisie wcześniejszy na tej liście.
+  - Zapis zmienia tylko klucz `meta` w mapie `vault`. Najpierw powstaje kopia całego dokumentu w `kopie-przed-przywroceniem/`; bez niej nie ma zapisu.
+  - Stan jest sprawdzany ponownie tuż przed zapisem, więc poprawny nagłówek, który właśnie dotarł z innego urządzenia, nie zostanie nadpisany.
+  - Limit prób jest wspólny z odblokowaniem. Udany podgląd go nie zeruje, bo stare hasło pozwalałoby wtedy zgadywać bieżące.
+  - Biometria wraca tylko z pinu; starsza kopia mogłaby przywrócić klucz usunięty po kradzieży telefonu.
+  - Dane sprzed zmiany hasła są oznaczone (`superseded`) i ekran prosi o ustawienie nowego hasła.
+  - Dziennik bezpieczeństwa dostaje zdarzenie `vault-header-repaired` ze źródłem i liczbami, bez haseł i treści.
+- **Ograniczenia i pułapki.** Bez miejsca na kopie w przeglądarce (OPFS) naprawa odmawia. Kopie dzienne powstają też przy uszkodzonym skarbcu, więc po ok. 7 dniach wypchną te ze sprawnym nagłówkiem — ramka prosi o pośpiech. Całkiem brakujący nagłówek nie uruchamia naprawy. Osoba z kodem synchronizacji może wpisać numer nowszej wersji i zablokować naprawę; zostaje wtedy przywrócenie kopii. Nie sprawdzono na telefonie ani z dwoma urządzeniami.
+- **Testy.** `src/lib/private/repairPlan.test.ts`, `src/lib/privateNotes.repair.test.ts`, `src/components/settings/VaultRepair.test.tsx`; `e2e/private-notes.spec.ts` („uszkodzony skarbiec”).
+- **Commit.** `6e9920dc` (logika) i commit „ekran naprawy skarbca” — 2026-12-23.

@@ -15,6 +15,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Checkbox } from "@/components/ui/checkbox";
 import { setRecoveryNudgeOff, useRecoveryCheck } from "@/lib/vaultRecoveryCheck";
 import { Section } from "./SettingsShared";
+import { VaultRepair } from "./VaultRepair";
 import { APP_NAME } from "@/lib/appName";
 import { cardVariant } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -26,7 +27,8 @@ const CHOICE_LABEL = (m: number) => (m === 0 ? "Nigdy (do zamknięcia karty)" : 
 
 const STATUS = {
   none: "Skarbiec nie jest jeszcze ustawiony. Pojawi się przy pierwszym zablokowaniu notatki.",
-  corrupt: "Metadane skarbca w dokumencie są uszkodzone. Nie założę nowego skarbca, żeby nie nadpisać starego i nie stracić notatek prywatnych. Przywróć pełną kopię albo zsynchronizuj urządzenie, na którym skarbiec działa.",
+  corrupt: "Metadane skarbca w dokumencie są uszkodzone. Nie założę nowego skarbca, żeby nie nadpisać starego i nie stracić notatek prywatnych. Napraw go poniżej, zsynchronizuj urządzenie, na którym skarbiec działa, albo przywróć pełną kopię.",
+  newer: "Skarbiec zapisała nowsza wersja aplikacji. Zaktualizuj aplikację na tym urządzeniu, a notatki prywatne wrócą.",
   locked: "Skarbiec jest zablokowany — prywatne notatki pokazują się jako kłódki.",
   locking: "Blokuję skarbiec…",
   unlocked: "Skarbiec jest odblokowany w tej karcie.",
@@ -38,14 +40,17 @@ export function VaultSettings() {
   const minutes = useAutoLockMinutes();
   const hiddenMinutes = useHiddenLockMinutes();
   const has = vault.phase !== "none";
+  // SK2: `corrupt` ze stanu sesji obejmuje też nagłówek z nowszej wersji, którego nie wolno naprawiać.
+  const newer = vault.corrupt && privateNotes.headerState() === "newer";
 
   return (
     <Section title="Prywatne notatki">
       <div className={cn(cardVariant("inset"), "px-4 py-3 space-y-3")}>
         <p role="status" className="ui-hint flex items-start gap-2" data-testid="vault-status">
           <ShieldCheck className="size-4 shrink-0 text-primary-ink" aria-hidden />
-          <span>{vault.corrupt ? STATUS.corrupt : STATUS[vault.phase]}</span>
+          <span>{newer ? STATUS.newer : vault.corrupt ? STATUS.corrupt : STATUS[vault.phase]}</span>
         </p>
+        {vault.corrupt && !newer && <VaultRepair />}
 
         {has && <VaultState />}
         {has && <PasskeyEnroll />}

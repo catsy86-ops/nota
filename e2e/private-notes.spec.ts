@@ -1,5 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+// eslint-disable-next-line no-restricted-imports -- test buduje uszkodzoną aktualizację dokumentu poza aplikacją
+import * as Y from "yjs";
+import { waitForSaved } from "./helpers";
 
 const SECRET = "ZNACZNIKSEKRET8841";
 const TITLE = "Zebranie jutrzejsze";
@@ -432,4 +435,52 @@ test("kompozytor: blokada skarbca w trakcie pisania zapisuje notatkę i zdejmuje
   expect(await page.content()).not.toContain(SECRET);
   await unlockViaTile(page, PASSWORD);
   await expect(card(page, TITLE_L)).toContainText(SECRET);
+});
+
+test("uszkodzony skarbiec: naprawa z danych na urządzeniu otwiera notatkę tym samym hasłem (SK2)", async ({ page }) => {
+  await addNote(page, TITLE, `Treść z ${SECRET} do ukrycia`);
+  await setUpVaultAndLock(page);
+  await lockNowFromPalette(page);
+  await waitForSaved(page);
+
+  // Uszkodzenie jak z obcego urządzenia: poprawna aktualizacja Yjs, która wpisuje śmieć zamiast nagłówka.
+  const updates = await page.evaluate(() => new Promise<number[][]>((resolve, reject) => {
+    const open = indexedDB.open("kaczy-yjs-v1");
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const req = open.result.transaction("updates").objectStore("updates").getAll();
+      req.onsuccess = () => { open.result.close(); resolve((req.result as Uint8Array[]).map((u) => Array.from(u))); };
+      req.onerror = () => reject(req.error);
+    };
+  }));
+  const doc = new Y.Doc();
+  for (const u of updates) Y.applyUpdate(doc, new Uint8Array(u));
+  expect(doc.getMap("vault").get("meta")).toBeTruthy();
+  const before = Y.encodeStateVector(doc);
+  doc.getMap("vault").set("meta", "śmieć");
+  const damage = Array.from(Y.encodeStateAsUpdate(doc, before));
+  await page.evaluate((bytes) => new Promise<void>((resolve, reject) => {
+    const open = indexedDB.open("kaczy-yjs-v1");
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const tx = open.result.transaction("updates", "readwrite");
+      tx.objectStore("updates").add(new Uint8Array(bytes));
+      tx.oncomplete = () => { open.result.close(); resolve(); };
+      tx.onerror = () => reject(tx.error);
+    };
+  }), damage);
+  await page.reload();
+
+  await page.locator("[data-private-tile]").click();
+  await expect(page.getByText("Skarbiec jest uszkodzony")).toBeVisible();
+  await page.getByRole("button", { name: "Ustawienia" }).first().click();
+  const repair = page.getByTestId("vault-repair");
+  await repair.getByRole("button", { name: "Znajdź dane do naprawy" }).click();
+  await repair.getByLabel("Hasło uszkodzonego skarbca").fill(PASSWORD);
+  await repair.getByRole("button", { name: "Sprawdź" }).click();
+  await expect(page.getByTestId("vault-repair-plan")).toHaveText("Otworzy się 1 z 1 notatki.");
+  await repair.getByRole("button", { name: "Napraw skarbiec" }).click();
+  await expect(page.getByText("Skarbiec naprawiony")).toBeVisible();
+  await expect(repair).toHaveCount(0);
+  await expect(page.getByTestId("vault-status")).toContainText("odblokowany");
 });
