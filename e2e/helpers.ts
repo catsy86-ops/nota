@@ -69,7 +69,7 @@ const PANEL_SECTION: Record<string, CardSectionName> = {
   "site-shortages": "Materiał", "site-material": "Materiał", "site-order": "Materiał",
   "site-points": "Punkty", "site-billing": "Pieniądze", "site-extra-works": "Pieniądze", "site-decision-open": "Dziś",
   "site-docs": "Papiery", "site-service": "Papiery", "site-data": "Papiery", "site-recipients": "Papiery",
-  "site-signature-open": "Papiery", "site-package-open": "Papiery",
+  "handover-open": "Papiery", "site-package-open": "Papiery",
 };
 const cardOf = (from: Page | Locator): Locator => ("goto" in from ? from.getByTestId("site-card") : from);
 
@@ -86,6 +86,15 @@ export async function inPapiery(from: Page | Locator): Promise<Locator> {
   const card = cardOf(from);
   await openSection(card, "Papiery");
   return card;
+}
+
+/** Okno „Protokół odbioru” z karty (B4): zakres, podpis, PDF, tekst i druk. Bezpieczne, gdy okno jest już otwarte. */
+export async function openHandover(from: Page | Locator): Promise<Locator> {
+  const page = "goto" in from ? from : from.page();
+  const dialog = page.getByTestId("handover-dialog");
+  if (!(await dialog.isVisible())) await (await inPapiery(from)).getByTestId("handover-open").click();
+  await dialog.waitFor();
+  return dialog;
 }
 
 /**

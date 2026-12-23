@@ -6,9 +6,9 @@ import { useTrackUse } from "@/lib/study/usage";
 import type { Handover } from "@/lib/study/handover";
 
 /** Okna nad kartą budowy otwierane przyciskiem (tak/nie). */
-export type SiteCardWindow = "hours" | "sign" | "send" | "pattern" | "diary";
+export type SiteCardWindow = "hours" | "sign" | "send" | "pattern" | "diary" | "handover";
 
-const CLOSED: Record<SiteCardWindow, boolean> = { hours: false, sign: false, send: false, pattern: false, diary: false };
+const CLOSED: Record<SiteCardWindow, boolean> = { hours: false, sign: false, send: false, pattern: false, diary: false, handover: false };
 
 /**
  * Stan okien nad kartą budowy (P2.3), wydzielony z `SiteCardDialog` jak akcje w `useSiteCardActions`:

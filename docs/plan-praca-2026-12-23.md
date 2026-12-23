@@ -52,8 +52,8 @@ Procore i Fieldwire też prowadzą usterkę przez stany, z osobnym „do sprawdz
 
 | Nr | Zmiana | Rozmiar |
 |---|---|---|
-| B4 | „Papiery”: protokół ma cztery osobne przyciski (wydruk, tekst, PDF, podpis), a na 390 px „Protokół odbioru” i „Tekst protokołu” nie mieszczą się w ramce. Jeden „Protokół odbioru” z oknem: zakres, podpis, wyślij jako PDF, tekst albo wydruk. | M |
-| B5 | „Papiery”: podział na „Dokumenty”, „Serwis i gwarancja” i „Budowa” (pomocnik, wzorzec, archiwum). | S |
+| B4 ✅ | „Papiery”: protokół ma cztery osobne przyciski (wydruk, tekst, PDF, podpis), a na 390 px „Protokół odbioru” i „Tekst protokołu” nie mieszczą się w ramce. Jeden „Protokół odbioru” z oknem: zakres, podpis, wyślij jako PDF, tekst albo wydruk. | M |
+| B5 ✅ | „Papiery”: podział na „Dokumenty”, „Serwis i gwarancja” i „Budowa” (pomocnik, wzorzec, archiwum). | S |
 | B6 ✅ | Przykładowa budowa: notka „Usuń przykład” spycha główny przycisk pod dolny pasek. Przenieść ją na dół ekranu. | S |
 | B7 ✅ | Kafel „Braki” w karcie obcina „w drodze”. | S |
 

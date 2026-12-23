@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { inPapiery } from "./helpers";
+import { openHandover } from "./helpers";
 
 // P2.5: protokół odbioru jako plik PDF (nazwa firmy z Ustawień, nazwa pliku z budowy, rozmiar > 0).
 test.beforeEach(async ({ page }) => {
@@ -27,7 +27,7 @@ test("PDF protokołu: pobiera plik nazwany od budowy i z rozmiarem dokumentu", a
   await page.getByTestId("study-journal").getByRole("button", { name: "Lipowa 5: karta budowy" }).click();
   const card = page.getByTestId("site-card");
   const download = page.waitForEvent("download", { timeout: 30000 });
-  await (await inPapiery(card)).getByRole("button", { name: "PDF protokołu" }).click();
+  await (await openHandover(card)).getByRole("button", { name: "Wyślij PDF" }).click();
   const file = await download;
   expect(file.suggestedFilename()).toBe("Protokol odbioru - Lipowa 5.pdf");
   const path = await file.path();
@@ -42,7 +42,7 @@ test("odcisk protokołu (B4.4): PDF zapisuje odcisk na telefonie, a Ustawienia g
   await page.getByRole("tab", { name: "Dziennik" }).click();
   await page.getByTestId("study-journal").getByRole("button", { name: "Lipowa 5: karta budowy" }).click();
   const download = page.waitForEvent("download", { timeout: 30000 });
-  await (await inPapiery(page.getByTestId("site-card"))).getByRole("button", { name: "PDF protokołu" }).click();
+  await (await openHandover(page.getByTestId("site-card"))).getByRole("button", { name: "Wyślij PDF" }).click();
   await download;
 
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("kaczy.study.fingerprints.v1") ?? "[]"));

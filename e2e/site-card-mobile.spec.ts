@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
-import { inCard, inPapiery } from "./helpers";
+import { inCard, openHandover } from "./helpers";
 
 // Karta budowy na telefonie: etapy, „Do zamówienia”, braki i przyciski protokołu mieszczą się w 320/390 px,
 // a nowe przyciski mają cel dotyku ≥ 44 px.
@@ -75,8 +75,8 @@ for (const width of [320, 390]) {
     await expectTarget((await inCard(card, "site-order")).getByRole("button", { name: "Oznacz jako zamówione" }), "oznacz jako zamówione");
     await expectTarget((await inCard(card, "site-shortages")).getByRole("button", { name: /Zmień status/ }), "status braku");
     await expectTarget((await inCard(card, "site-shortages")).getByRole("button", { name: "Dodaj brak" }), "dodaj brak");
-    await expectTarget((await inPapiery(card)).getByRole("button", { name: "Protokół odbioru" }), "protokół odbioru");
-    await expectTarget((await inPapiery(card)).getByRole("button", { name: "Tekst protokołu" }), "tekst protokołu");
+    await expectTarget((await openHandover(card)).getByRole("button", { name: "Drukuj" }), "protokół odbioru");
+    await expectTarget((await openHandover(card)).getByRole("button", { name: "Wyślij tekst" }), "tekst protokołu");
   });
 }
 

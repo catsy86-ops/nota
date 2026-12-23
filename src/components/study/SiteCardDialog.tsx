@@ -1,7 +1,7 @@
 import { prefersReducedMotion } from "@/lib/motion";
 import { SitePlansRow } from "./SitePlansRow";
 import { Activity, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { Archive, ArchiveRestore, BookOpen, Copy, Wrench, ChevronDown, Clock, ClipboardCheck, FileText, KeyRound, ListFilter, MapPin, MessageSquare, Navigation, Package, PenLine, Phone, Send, Share2, Plus, Camera, PackageX, type LucideIcon } from "lucide-react";
+import { Archive, ArchiveRestore, BookOpen, Copy, Wrench, ChevronDown, Clock, ClipboardCheck, FileText, KeyRound, ListFilter, MapPin, MessageSquare, Navigation, Package, Phone, Send, Plus, Camera, PackageX, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -44,6 +44,7 @@ import { siteStages } from "@/lib/study/stages";
 import { siteCoverRef } from "@/lib/study/siteCover";
 import { PrintRoot } from "./PrintRoot";
 import { HandoverPaper } from "./HandoverPaper";
+import { HandoverDialog } from "./HandoverDialog";
 import { SiteSignatureDialog } from "./SiteSignatureDialog";
 import { SavePatternDialog } from "./SavePatternDialog";
 import { SiteDiaryDialog } from "./SiteDiaryDialog";
@@ -387,71 +388,22 @@ export function SiteCardDialog({
                 )}
               </div>
 
-              <div className="space-y-3 px-5 py-3">
+              <section aria-labelledby="papiery-docs" className="space-y-3 px-5 pt-4">
+                <h3 id="papiery-docs" className="section-caps">Dokumenty</h3>
                 <Suspense fallback={null}>
                 <SiteDocsPanel site={site} />
                 <SitePlansRow siteId={site.id} onOpen={() => onOpenChange(false)} />
-                <SiteServicePanel site={site} />
                 </Suspense>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 border-t border-border px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+                <div className="grid grid-cols-2 gap-2">
                 <Button
                   variant="outline"
-                  onClick={zip}
-                  disabled={site.count === 0 || zipping}
-                  title="Raport i zdjęcia całej budowy w jednym pliku ZIP"
-                  className="col-span-2 coarse:h-11"
-                >
-                  <Package className="mr-1.5 size-4" aria-hidden />{zipping ? "Pakuję…" : "Paczka ZIP"}
-                </Button>
-                <SiteStorageLine site={site} journal={journal} />
-                {sitePoints.rooms.length > 1 && (
-                  <div className="col-span-2 space-y-1" data-testid="handover-scope-pick">
-                    <p className="ui-label" id="handover-scope-label">Zakres protokołu odbioru</p>
-                    <div className="flex flex-wrap gap-1.5" role="group" aria-labelledby="handover-scope-label">
-                      <Button type="button" variant="chip" size="chip-md" aria-pressed={scope.length === 0} onClick={() => setScope([])}
-                        className={scope.length === 0 ? "font-medium" : "text-muted-foreground"}>
-                        Cała budowa
-                      </Button>
-                      {sitePoints.rooms.map((r) => {
-                        const on = scope.includes(r.id);
-                        return (
-                          <Button key={r.id} type="button" variant="chip" size="chip-md" aria-pressed={on} onClick={() => setScope((s) => (on ? s.filter((x) => x !== r.id) : [...s, r.id]))}
-                            className={on ? "font-medium" : "text-muted-foreground"}>
-                            {r.name}
-                          </Button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-                <Button
-                  variant="outline"
-                  onClick={() => win.setHandover(buildHandover(journal, site, Date.now(), sitePoints, scope))}
+                  onClick={() => win.show("handover")}
                   disabled={site.count === 0 && !site.stages}
-                  title="Etapy, próby szczelności, uwagi i zdjęcia na jednej kartce z miejscem na podpisy — wydruk albo PDF"
-                  className="coarse:h-11"
+                  className="col-span-2 coarse:h-11"
+                  data-testid="handover-open"
                 >
                   <ClipboardCheck className="mr-1.5 size-4" aria-hidden />Protokół odbioru
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => void shareHandover(scope)}
-                  disabled={site.count === 0 && !site.stages}
-                  title="Ten sam protokół jako tekst — do wiadomości dla inwestora albo szefa"
-                  className="coarse:h-11"
-                >
-                  <Share2 className="mr-1.5 size-4" aria-hidden />Tekst protokołu
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => void pdfHandover(scope)}
-                  disabled={(site.count === 0 && !site.stages) || pdfBusy}
-                  title="Protokół jako plik PDF z nagłówkiem firmy, zdjęciami i numerami stron — do wysłania albo wydruku"
-                  className="coarse:h-11"
-                >
-                  <FileText className="mr-1.5 size-4" aria-hidden />{pdfBusy ? "Przygotowuję…" : "PDF protokołu"}
+                  {site.signature && <span className={cn("ml-1 text-xs", signStale ? "text-warning-ink" : "text-muted-foreground")}>{signStale ? "zmieniono po podpisie" : "podpisany"}</span>}
                 </Button>
                 <Button
                   variant="outline"
@@ -466,13 +418,24 @@ export function SiteCardDialog({
                 {win.diaryMounted && <SiteDiaryDialog site={site} journal={journal} open={win.open.diary} onOpenChange={win.toggler("diary")} />}
                 <Button
                   variant="outline"
-                  onClick={() => win.show("sign")}
-                  title={site.signature ? "Podpis klienta jest na protokole — obejrzyj, złóż od nowa albo usuń" : "Klient podpisuje palcem na telefonie; podpis trafia na wydruk i PDF protokołu"}
-                  className={cn("coarse:h-11", signStale && "col-span-2")}
-                  data-testid="site-signature-open"
+                  onClick={zip}
+                  disabled={site.count === 0 || zipping}
+                  title="Raport i zdjęcia całej budowy w jednym pliku ZIP"
+                  className="col-span-2 coarse:h-11"
                 >
-                  <PenLine className="mr-1.5 size-4" aria-hidden />{signStale ? "Podpis: zmieniono po podpisie" : site.signature ? "Podpisany" : "Podpis klienta"}
+                  <Package className="mr-1.5 size-4" aria-hidden />{zipping ? "Pakuję…" : "Paczka ZIP"}
                 </Button>
+                <SiteStorageLine site={site} journal={journal} />
+                </div>
+              </section>
+
+              <section aria-labelledby="papiery-service" className="space-y-3 px-5 pt-5">
+                <h3 id="papiery-service" className="section-caps">Serwis i gwarancja</h3>
+                <Suspense fallback={null}><SiteServicePanel site={site} /></Suspense>
+              </section>
+
+              <section aria-labelledby="papiery-site" className="grid grid-cols-2 gap-2 px-5 pt-5 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+                <h3 id="papiery-site" className="col-span-2 section-caps">Budowa</h3>
                 <Button
                   variant="outline"
                   onClick={() => win.show("send")}
@@ -520,7 +483,7 @@ export function SiteCardDialog({
                     </AlertDialogFooter>
                   </AlertDialogContent>
                 </AlertDialog>
-              </div>
+              </section>
                 </Activity>
               </TabsContent>
             </Tabs>
@@ -537,6 +500,12 @@ export function SiteCardDialog({
       </ResponsiveDialogContent>
       {site && (
         <DayHoursDialog day={win.open.hours ? localDayKey() : null} siteId={site.id} onOpenChange={win.toggler("hours")} />
+      )}
+      {site && (
+        <HandoverDialog site={site} rooms={sitePoints.rooms} scope={scope} onScope={setScope} stale={signStale} busy={pdfBusy}
+          open={win.open.handover} onOpenChange={win.toggler("handover")} onSign={() => win.show("sign")}
+          onPdf={() => void pdfHandover(scope)} onText={() => void shareHandover(scope)}
+          onPrint={() => win.setHandover(buildHandover(journal, site, Date.now(), sitePoints, scope))} />
       )}
       {site && <SiteSignatureDialog site={site} stale={signStale} open={win.open.sign} onOpenChange={win.toggler("sign")} />}
       {site && <SitePackageExportDialog site={site} open={win.open.send} onOpenChange={win.toggler("send")} />}
