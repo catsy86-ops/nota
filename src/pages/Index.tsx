@@ -521,7 +521,7 @@ const Index = () => {
             </ViewErrorBoundary>
           )}
           <div data-today-side={todaySplit || undefined} className={todaySplit ? "contents xl:flex xl:flex-col xl:gap-stack" : "contents"}>
-          {todaySplit && <TodayPersonalCard inboxCount={inboxCount} go={go} />}
+          {todaySplit && todayCards.personal && <TodayPersonalCard inboxCount={inboxCount} go={go} />}
           {canCompose && (
             <motion.div initial={{ y: 6, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={tween.enter}
               // Zwinięty pasek jest pod `md` schowany — pusty pojemnik dokładał drugi odstęp `gap` nad notatkami (~50 px).

@@ -4,6 +4,7 @@ import type { Note } from "@/hooks/useNotes";
 import type { NoteEditSession } from "@/hooks/useNoteEditSession";
 import { cn } from "@/lib/utils";
 import { useFeatureFlags } from "@/lib/featureFlags";
+import { useNotesContextOptional } from "@/hooks/NotesProvider";
 import { TitleField } from "./TitleField";
 import { MarkdownRenderer, FormatToolbar } from "./MarkdownRenderer";
 import { AttachmentsPanel } from "./AttachmentsPanel";
@@ -26,6 +27,9 @@ const FindReplaceBar = lazy(() => import("./FindReplaceBar").then((m) => ({ defa
 const CmEditor = lazy(() => import("./editor/CmEditor").then((m) => ({ default: m.CmEditor })));
 // K6.3: pliki skarbca — szyfrowanie i podgląd poza paczką startową.
 const VaultFilesPanel = lazy(() => import("./vault/VaultFilesPanel"));
+
+// N7: pola notatki — komórki tabeli poza paczką startową.
+const NotePropsPanel = lazy(() => import("./NotePropsPanel").then((m) => ({ default: m.NotePropsPanel })));
 
 /**
  * Edytor notatki: tytuł, pasek narzędzi, treść (z podglądem), lista zadań, załączniki
@@ -101,6 +105,7 @@ export function NoteEditor({
   // Pole treści: zwykłe `textarea` albo CodeMirror za flagą `cmEditor` (plan rozbudowy, Faza 1a).
   // Oba dostają to samo `textareaRef` (`TextControl`) i te same zdarzenia, więc reszta edytora nie zależy od silnika.
   const cmOn = useFeatureFlags().cmEditor;
+  const propDefs = useNotesContextOptional()?.propDefs ?? [];
   // Enter w tytule zanim CM zamontuje się (chunk ładuje się leniwie): fokus wejdzie przy montażu.
   const [bodyFocusPending, setBodyFocusPending] = useState(false);
   // Chunk CM ładujemy od razu przy otwarciu edytora, a nie dopiero przy pierwszym renderze pola —
@@ -330,6 +335,11 @@ export function NoteEditor({
 
       {note.locked && <Suspense fallback={null}><VaultFilesPanel noteId={note.id} editable={!note.trashed} /></Suspense>}
       {!note.locked && <AttachmentsPanel attachments={note.attachments ?? []} onChange={(attachments) => onUpdate?.(note.id, { attachments })} showAddButton />}
+
+      {/* Notatka prywatna nie ma pól: zamknięcie w skarbcu je usuwa. */}
+      {!note.locked && propDefs.length > 0 && onUpdate && (
+        <Suspense fallback={null}><NotePropsPanel note={note} defs={propDefs} onUpdate={onUpdate} /></Suspense>
+      )}
 
       <div className="flex items-center justify-between">
         <EditorStatsLine textareaRef={textareaRef} value={editContent} />

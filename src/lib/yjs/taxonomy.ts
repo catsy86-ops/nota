@@ -1,6 +1,6 @@
 import * as Y from "yjs";
 import type { Folder } from "@/lib/types/note";
-import { cleanPropDefs, type PropDef } from "@/lib/noteProps";
+import { cleanPropDefs, retypePropDef, retypeValue, type PropDef, type PropType, type PropValue } from "@/lib/noteProps";
 import { cleanLabelPath, isUnderLabel, renameLabelBranch } from "@/lib/labelTree";
 import {
   FOLDER_SCALAR_FIELDS, yPropDefFromPlain, plainPropDefFromY, FOLDER_KEYS, PROP_DEF_KEYS, keepForeignKeys,
@@ -43,11 +43,38 @@ export function createTaxonomyApi(ctx: StoreCtx) {
     return cleanPropDefs(list);
   }
 
-  /** Dodaje albo zmienia definicję (nazwa, opcje). Typ nie zmienia się po utworzeniu. */
+  /** Dodaje albo zmienia definicję (nazwa, opcje). Zmiana typu: `changePropType`, bo dotyka też wartości. */
   function upsertPropDef(def: PropDef): void {
     doc.transact(() => {
       propDefsMap.set(def.id, keepForeignKeys(propDefsMap.get(def.id), yPropDefFromPlain(def), PROP_DEF_KEYS));
     });
+  }
+
+  /**
+   * N7: zmiana typu pola razem z przeliczeniem wartości we wszystkich notatkach — w jednej transakcji.
+   * Wartości, które nie pasują do nowego typu, zostają w dokumencie nietknięte (odczyt traktuje je jak puste).
+   */
+  function changePropType(id: string, type: PropType): boolean {
+    const y = propDefsMap.get(id);
+    const def = y ? plainPropDefFromY(id, y) : null;
+    if (!def || def.type === type) return false;
+    const held: { props: Y.Map<PropValue>; raw: PropValue }[] = [];
+    notesMap.forEach((n) => {
+      const props = n.get("props");
+      if (!(props instanceof Y.Map)) return;
+      const raw: unknown = props.get(id);
+      if (typeof raw === "string" || typeof raw === "number") held.push({ props: props as Y.Map<PropValue>, raw });
+    });
+    const next = retypePropDef(def, type, held.map((h) => h.raw));
+    if (!next) return false;
+    doc.transact(() => {
+      upsertPropDef(next);
+      for (const { props, raw } of held) {
+        const value = retypeValue(def, next, raw);
+        if (value !== undefined && value !== raw) props.set(id, value);
+      }
+    });
+    return true;
   }
 
   /** Usuwa definicję i jej wartości we wszystkich notatkach — w jednej transakcji. */
@@ -123,5 +150,5 @@ export function createTaxonomyApi(ctx: StoreCtx) {
     });
   }
 
-  return { projectFolders, projectLabels, projectPropDefs, upsertPropDef, deletePropDef, upsertFolder, patchFolder, removeFolder, addLabel, removeLabelEverywhere, renameLabelEverywhere };
+  return { projectFolders, projectLabels, projectPropDefs, upsertPropDef, changePropType, deletePropDef, upsertFolder, patchFolder, removeFolder, addLabel, removeLabelEverywhere, renameLabelEverywhere };
 }

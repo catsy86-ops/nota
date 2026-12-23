@@ -186,13 +186,14 @@ Testy: `src/lib/brainTraining.test.ts` (4 przypadki). Budżet paczki startowej: 
 - **Ograniczenie:** pole nie jest scalane przez `mergeNotes.ts` (ta lista dotyczy przypomnień). Dwa urządzenia edytujące tę samą notatkę jednocześnie mogą wybrać inne odłożenie, zwykła zasada „ostatni zapis wygrywa”.
 - **Testy:** `src/lib/inbox.test.ts` (odłożenie i powrót po terminie), e2e `e2e/inbox-triage.spec.ts` („Jutro” i „Cofnij”).
 
-## Dziś — karty opcjonalne per urządzenie (D-2, 2026-10-26)
+## Dziś — karty: widoczność i kolejność per urządzenie (D-2, DZ5, 2026-12-23)
 
-- **Co robi:** w Ustawieniach → Wygląd, sekcja „Karty na Dziś”, przełączniki „Trening mózgu” i „Przegląd tygodnia”. Wyłączona karta znika z widoku Dziś. Domyślnie obie są włączone.
-- **Zakres na tym urządzeniu:** zapis tylko lokalnie (klucz `kaczy.todayCards.v1`), bez synchronizacji. Telefon na budowie i komputer mogą mieć inne karty. Decyzja D-2 z planu.
-- **Gdzie:** `src/lib/todayCards.ts` (`todayCardsStore`, `setTodayCard`, `useTodayCards`); bramki przy kartach w `src/pages/Index.tsx` (widok „today”); przełączniki w `src/components/settings/AppearanceSettings.tsx`.
-- **Odłożone z planu 4.1:** kolejność kart przeciąganiem (`@dnd-kit/sortable`) i „oś dnia”. Oś dnia jest w Kalendarzu (`DayTimeline`), nie na Dziś, więc nie ma tu czego ustawiać. Kolejność zostaje jak dziś.
-- **Testy:** `src/lib/todayCards.test.ts`; e2e `e2e/today-cards-settings.spec.ts`.
+- **Co robi:** w Ustawieniach → Wygląd, sekcja „Karty na Dziś”, każdą kartę można ukryć przełącznikiem i przesunąć strzałkami. Domyślnie wszystkie są włączone, w dotychczasowej kolejności.
+- **Gdzie jest:** `src/lib/todayCards.ts` (`TODAY_CARD_KEYS`, `todayCardsStore`, `setTodayCard`, `moveTodayCard`), `src/components/settings/TodayCardsSettings.tsx`, `src/components/review/TodayCards.tsx` (rysuje karty według `order`).
+- **Jak działa:** klucz `kaczy.todayCards.v1` trzyma `true`/`false` dla każdej karty i listę `order`. Zapis jest tylko na tym urządzeniu, bez synchronizacji i kopii: telefon na budowie i komputer mogą mieć inne karty. Każda karta ma własną granicę błędu, więc błąd jednej karty Pracy nie zabiera pozostałych.
+- **Zgodność:** starszy zapis (tylko `brainTraining` i `weeklyReview`) dostaje domyślną kolejność, a ukryte karty zostają ukryte. Obce i powtórzone klucze wypadają. Karta dodana w nowszej wersji trafia na koniec.
+- **Ograniczenia:** „Skrzynka, Ćwiczenia i raty” da się ukryć, ale nie przesunąć, bo na szerokim ekranie stoi w prawej kolumnie. Włączona karta bez treści i tak się nie pokazuje. Podpowiedź startowa (`TodayHint`) jest zawsze pierwsza.
+- **Testy:** `src/lib/todayCards.test.ts`, `e2e/today-cards-settings.spec.ts`.
 
 ## Dziś — notatka dnia na karcie: podgląd i „Dopisz” (2.6, 2026-11-02)
 
@@ -287,3 +288,4 @@ Testy: `src/lib/brainTraining.test.ts` (4 przypadki). Budżet paczki startowej: 
 - **Zgodność:** dwa nowe pola w `kaczy.viewPrefs.v1`. Starszy zapis dostaje wartości domyślne. Kto miał wspólne sortowanie inne niż „ostatnio zmienione”, zobaczy w Skrzynce znów najstarsze pierwsze.
 - **Ograniczenia:** układ, grupowanie i filtry są dalej wspólne. Ręczna kolejność (`order`) też jest jedna dla notatki.
 - **Testy:** `src/hooks/useFilteredNotes.test.ts` („DZ6”).
+- **Commit:** `23dcd70f`, 2026-12-23.

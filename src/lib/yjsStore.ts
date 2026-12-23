@@ -70,7 +70,7 @@ export function createYjsStore(dbName: string, images: ImageStore = defaultImage
     getFutureContent, getVaultMeta, setVaultMeta, getRetiredEntries, updateRetired, replaceRetired, observeVaultMeta, rekeyVault, setLockedWriteSink,
   } = createVaultApi(ctx, textBases);
   const {
-    projectFolders, projectLabels, projectPropDefs, upsertPropDef, deletePropDef, upsertFolder, patchFolder,
+    projectFolders, projectLabels, projectPropDefs, upsertPropDef, changePropType, deletePropDef, upsertFolder, patchFolder,
     removeFolder, addLabel, removeLabelEverywhere, renameLabelEverywhere,
   } = createTaxonomyApi(ctx);
   const { referencedImages, noteFileRefs, referencedAttachments, syncableRefs, vaultOnlyRefs } = createFileRefsApi(ctx);
@@ -347,7 +347,7 @@ export function createYjsStore(dbName: string, images: ImageStore = defaultImage
 
   return {
     doc, notesMap, foldersMap, labelsMap, images, isPersistenceOrigin,
-    ready, projectNotes, projectFolders, projectLabels, projectPropDefs, upsertPropDef, deletePropDef, propDefsMap,
+    ready, projectNotes, projectFolders, projectLabels, projectPropDefs, upsertPropDef, changePropType, deletePropDef, propDefsMap,
     upsertNote, patchNote, patchNotes, setNoteOrder, removeNote, removeNotes, importBatch, noteFileRefs,
     upsertFolder, patchFolder, removeFolder, insertNoteCopies,
     addLabel, removeLabelEverywhere, renameLabelEverywhere,

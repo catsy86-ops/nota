@@ -235,6 +235,42 @@ export function cleanPropDefs(raw: unknown): PropDef[] {
   return out.sort((a, b) => a.order - b.order || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)).slice(0, PROP_LIMITS.defs);
 }
 
+/** Typy, między którymi można przełączać istniejące pole (N7). Daty liczone z notatki nie mają własnych wartości. */
+export const RETYPE_TYPES = PROP_TYPES.filter((t) => !isReadOnlyPropType(t));
+
+/**
+ * Wartość pola po zmianie typu (N7): tekst, jaki było widać, czytany według nowego typu. `undefined` = nie pasuje.
+ * Wartość, która nie pasowała już do starego typu, bierzemy surową — dlatego powrót do poprzedniego typu ją odzyskuje.
+ */
+export function retypeValue(from: PropDef, to: PropDef, raw: PropValue): PropValue | undefined {
+  const shown = coerce(from, raw);
+  return coerce(to, shown === undefined ? String(raw) : propDisplayText(from, shown));
+}
+
+/**
+ * Definicja z nowym typem (N7). Pole, które dopiero dostaje listę opcji, bierze je z wpisanych wartości
+ * (do limitu), żeby nie zniknęły po zmianie z tekstu na wybór.
+ */
+export function retypePropDef(def: PropDef, type: PropType, values: readonly PropValue[]): PropDef | null {
+  if (isReadOnlyPropType(def.type) || isReadOnlyPropType(type)) return null;
+  if (!hasPropOptions(type)) return cleanPropDef({ ...def, type, options: undefined });
+  const own = def.options ?? [];
+  const seen = own.length ? own : values.flatMap((v) => {
+    const shown = coerce(def, v);
+    const text = shown === undefined ? "" : propDisplayText(def, shown);
+    return type === "multi" ? text.split(",") : [text];
+  }).map((t) => t.trim()).filter((t) => t && t.length <= PROP_LIMITS.option);
+  return cleanPropDef({ ...def, type, options: seen });
+}
+
+/** Ile wpisanych wartości przejdzie do nowego typu, a ile się nie zmieści (te zostają w danych, pole jest puste). */
+export function retypePreview(def: PropDef, type: PropType, notes: readonly { props?: NoteProps }[]): { fit: number; unfit: number } {
+  const values = notes.flatMap((n) => (n.props && Object.hasOwn(n.props, def.id) ? [n.props[def.id]] : []));
+  const next = retypePropDef(def, type, values);
+  const fit = next ? values.filter((v) => retypeValue(def, next, v) !== undefined).length : 0;
+  return { fit, unfit: values.length - fit };
+}
+
 /** Klucz porównania nazw pól: bez spacji na brzegach i bez wielkości liter. */
 export function propNameKey(name: string): string {
   return name.trim().toLocaleLowerCase("pl");

@@ -798,7 +798,7 @@ Dział opisany w jednym miejscu. Refaktor `Index.tsx` i `NoteCard.tsx` (etapy 4 
 - **Gdzie:** `src/lib/noteProps.ts` (`PROP_TYPES`, `coerce`, `parsePropInput`, `cleanPropDef`, `isReadOnlyPropType`, `hasPropOptions`, `NoteTimes`), `src/components/NoteTable.tsx` (`PropCell`), `src/components/PropDefsDialog.tsx`, `src/lib/searchQuery.ts` (`matchesProp`, `matchesPropCompare`), `src/lib/import/commit.ts` (`inferPropType`), `src/lib/yjsStore.ts` i `src/hooks/useNotes.ts` (opcje także dla wielu wyborów), `src/hooks/useFilteredNotes.ts`.
 - **Jak działa:** model danych bez zmiany kształtu (`PropValue` to nadal tekst lub liczba, więc Yjs, kopia i schemat nie potrzebują migracji). Tak/nie to `1` (odznaczone = brak klucza); wiele wyborów to opcje złączone znakiem nowej linii w kolejności opcji pola (opcje tracą przecinki i nowe linie); odnośnik przyjmuje tylko `http(s)://` albo gołą domenę (dostaje `https://`) — `javascript:` i `data:` są odrzucane także przy odczycie z dokumentu. „Utworzono” i „Zmieniono” nie trafiają do `props`: `propValueFor` bierze je z `createdAt`/`updatedAt` notatki (trzeci argument `NoteTimes`). Limit zapisanego tekstu `PROP_LIMITS.stored` (1000) pozwala na 20 opcji po 40 znaków.
 - **Eksport i import:** pola tylko do odczytu nie trafiają do eksportu `.md`/ZIP (są w metadanych notatki). Tak/nie jest eksportowane jako „Tak”, a import rozpoznaje pole, w którym wszystkie wartości to „Tak” (tak/nie) albo adresy `http(s)://` (odnośnik); wiele wyborów wraca jako tekst, chyba że istnieje pole o tej samej nazwie (wartości po przecinku są wtedy dopasowywane do opcji).
-- **Ograniczenia:** zmiana typu istniejącego pola nadal niemożliwa (typ jest stały). Wartość wielu wyborów z opcją usuniętą z pola pokazuje tylko pozostałe opcje. Wpis wielu wyborów z jedną nieznaną opcją jest odrzucany w całości (nie zapisuje się po cichu bez literówki).
+- **Ograniczenia:** typ pola zmienia się według rozdziału „Notatki — panel „Pola” w edytorze i zmiana typu pola” (N7). Wartość wielu wyborów z opcją usuniętą z pola pokazuje tylko pozostałe opcje. Wpis wielu wyborów z jedną nieznaną opcją jest odrzucany w całości (nie zapisuje się po cichu bez literówki).
 - **Testy:** `src/lib/noteProps.types6.test.ts`, `src/lib/noteProps.test.ts`, `e2e/note-props.spec.ts`.
 
 ## Notatki — układ „Galeria” (plan 6.3, 2026-11-13)
@@ -1091,3 +1091,12 @@ Na wolnym urządzeniu (średnio ponad 1,5 s na fragment) karta mówi to wprost i
 - **Ograniczenia.** Szablon jest lokalny dla urządzenia (wchodzi do pełnej kopii). Starsza wersja aplikacji odrzuca `role` przy zapisie szablonów i wraca do układu wbudowanego. Istniejąca notatka dnia się nie zmienia.
 - **Testy.** `src/lib/roleTemplate.test.ts`, `e2e/daily-note.spec.ts` („N2”).
 - **Commit.** `d490904b`, 2026-12-23.
+
+## Notatki — panel „Pola” w edytorze i zmiana typu pola (Fala 3: N7, 2026-12-23)
+
+- **Co robi:** edytor notatki ma zwinięty przycisk „Pola (N)”; po rozwinięciu wartości wpisuje się tak jak w tabeli. W oknie „Pola notatek” można zmienić typ istniejącego pola. Jeśli pole ma już wartości, okno mówi najpierw, ile z nich pasuje do nowego typu.
+- **Gdzie jest:** `src/components/NotePropsPanel.tsx` (leniwie z `NoteEditor`), `src/components/PropDefsDialog.tsx`, `src/lib/noteProps.ts` (`retypeValue`, `retypePropDef`, `retypePreview`, `RETYPE_TYPES`), `changePropType` w `src/lib/yjs/taxonomy.ts`.
+- **Jak działa:** nowa wartość powstaje z tekstu, który było widać („12,5” → 12,5). Definicja i wartości zmieniają się w jednej transakcji Yjs, także w archiwum i koszu. Tekst zmieniany na wybór dostaje opcje z wpisanych wartości. Panel używa `PropCell`, więc walidacja jest jedna w tabeli, czytniku i edytorze.
+- **Wartości, które nie pasują:** zostają w dokumencie, a pole wygląda na puste. Wracają po przywróceniu poprzedniego typu, o ile nikt nie wpisał w to miejsce nowej wartości.
+- **Ograniczenia:** „Utworzono” i „Zmieniono” nie zmieniają typu i nie są celem zmiany. Opcji wyboru jest najwyżej 20, po 40 znaków; wartości ponad limit liczą się jako niepasujące. Notatka prywatna nie ma pól. Kształt danych się nie zmienił.
+- **Testy:** `src/lib/noteProps.retype.test.ts`, `e2e/note-props.spec.ts` („N7”).

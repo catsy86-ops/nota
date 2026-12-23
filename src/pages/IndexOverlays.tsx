@@ -57,7 +57,7 @@ interface Props {
  * dopiero po otwarciu. „Wstecz” zamyka je przez `overlayHistory` (`NoteReader` i `ui/overlay-back` w oknach Radix).
  */
 export function IndexOverlays(p: Props) {
-  const { notes, archivedNotes, trashedNotes, allLabels, folders, propDefs, addPropDef, updatePropDef, deletePropDef, addNote, updateNote, togglePin, duplicateNote, emptyTrash } = useNotesContext();
+  const { notes, archivedNotes, trashedNotes, allLabels, folders, propDefs, addPropDef, updatePropDef, changePropType, deletePropDef, addNote, updateNote, togglePin, duplicateNote, emptyTrash } = useNotesContext();
   const { dialogs, reader, noteActions } = p;
   const { paletteOpen, setPaletteOpen, setSettingsOpen, setStatsOpen, setQuickInboxOpen, setFocusModeOpen, setShortcutsOpen } = dialogs;
   const { readerNote, copyTarget } = reader;
@@ -118,7 +118,7 @@ export function IndexOverlays(p: Props) {
       <IndexDialogs
         dialogs={dialogs}
         notes={notes} archivedNotes={archivedNotes} trashedNotes={trashedNotes} allLabels={allLabels} folders={folders}
-        propDefs={propDefs} addPropDef={addPropDef} updatePropDef={updatePropDef} deletePropDef={deletePropDef}
+        propDefs={propDefs} addPropDef={addPropDef} updatePropDef={updatePropDef} changePropType={changePropType} deletePropDef={deletePropDef}
         addNote={addNote} externalImport={p.externalImport} captureToInbox={p.captureToInbox} captureFilesToInbox={p.captureFilesToInbox} openNote={p.openNote}
       />
       <AnimatePresence>

@@ -128,3 +128,24 @@ test("właściwości: tak/nie, wiele wyborów i „Utworzono” w tabeli (6.1)",
   await expect(page.getByLabel("Zapłacone: Beta")).not.toBeChecked();
   await expect(page.getByLabel("Tagi: Alfa")).toContainText("pilne, praca");
 });
+
+test("właściwości N7: zmiana typu pyta przy wpisanych wartościach i chowa niepasujące", async ({ page }) => {
+  await seed(page);
+  await page.getByRole("button", { name: /^Pola/ }).click();
+  await page.getByLabel("Nazwa nowego pola").fill("Kwota");
+  await page.getByRole("button", { name: "Dodaj pole" }).click();
+  await page.keyboard.press("Escape");
+  await page.getByLabel("Kwota: Alfa").fill("12,5");
+  await page.getByLabel("Kwota: Alfa").blur();
+  await page.getByLabel("Kwota: Beta").fill("dużo");
+  await page.getByLabel("Kwota: Beta").blur();
+
+  await page.getByRole("button", { name: /^Pola/ }).click();
+  await page.getByLabel("Typ pola Kwota").selectOption("number");
+  await expect(page.getByText("Pasuje 1 z 2 wartości.")).toBeVisible();
+  await page.getByRole("button", { name: "Zmień typ" }).click();
+  await expect(page.getByLabel("Typ pola Kwota")).toHaveValue("number");
+  await page.keyboard.press("Escape");
+  await expect(page.getByLabel("Kwota: Alfa")).toHaveValue("12,5");
+  await expect(page.getByLabel("Kwota: Beta")).toHaveValue("");
+});

@@ -12,6 +12,7 @@ describe("yjsStore — kształt API (F3)", () => {
         "addLabel:function",
         "addVaultBlobs:function",
         "beginTextEdit:function",
+        "changePropType:function",
         "compactPersistence:function",
         "deletePropDef:function",
         "diagStats:function",

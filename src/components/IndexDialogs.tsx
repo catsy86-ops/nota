@@ -18,6 +18,7 @@ interface Props {
   propDefs: Notes["propDefs"];
   addPropDef: Notes["addPropDef"];
   updatePropDef: Notes["updatePropDef"];
+  changePropType: Notes["changePropType"];
   deletePropDef: Notes["deletePropDef"];
   addNote: Notes["addNote"];
   externalImport: ReturnType<typeof useExternalImport>;
@@ -31,7 +32,7 @@ interface Props {
  * Statystyki, Ustawienia, import z innych aplikacji, Skróty, Pola notatek, Tryb skupienia i Ostatnie działania.
  * Stan „otwarte” trzyma `useAppDialogs`; tu tylko montowanie po otwarciu. Wyciągnięte z `Index.tsx` bez zmiany zachowania.
  */
-export function IndexDialogs({ dialogs, notes, archivedNotes, trashedNotes, allLabels, folders, propDefs, addPropDef, updatePropDef, deletePropDef, addNote, externalImport, captureToInbox, captureFilesToInbox, openNote }: Props) {
+export function IndexDialogs({ dialogs, notes, archivedNotes, trashedNotes, allLabels, folders, propDefs, addPropDef, updatePropDef, changePropType, deletePropDef, addNote, externalImport, captureToInbox, captureFilesToInbox, openNote }: Props) {
   const { quickInboxOpen, setQuickInboxOpen, statsOpen, setStatsOpen, settingsOpen, setSettingsOpen, shortcutsOpen, setShortcutsOpen, propDefsOpen, setPropDefsOpen, focusModeOpen, setFocusModeOpen, actionsOpen, setActionsOpen } = dialogs;
   return (
     <>
@@ -86,6 +87,8 @@ export function IndexDialogs({ dialogs, notes, archivedNotes, trashedNotes, allL
           defs={propDefs}
           onAdd={addPropDef}
           onUpdate={updatePropDef}
+          notes={[...notes, ...archivedNotes, ...trashedNotes]}
+          onChangeType={changePropType}
           onDelete={deletePropDef}
         />
       </Suspense>

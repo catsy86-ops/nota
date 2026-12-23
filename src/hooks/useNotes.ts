@@ -368,7 +368,7 @@ export function useNotes() {
     return def;
   }, [propDefsRef]);
 
-  /** Zmiana nazwy albo opcji wyboru (typ jest stały). */
+  /** Zmiana nazwy albo opcji wyboru (typ zmienia `changePropType`). */
   const updatePropDef = useCallback((id: string, updates: { name?: string; options?: string[] }): boolean => {
     const current = propDefsRef.current.find((d) => d.id === id);
     if (!current) return false;
@@ -380,12 +380,14 @@ export function useNotes() {
     return true;
   }, [propDefsRef]);
 
+  const changePropType = useCallback((id: string, type: PropType) => { yjsStore.changePropType(id, type); }, []);
+
   const deletePropDef = useCallback((id: string) => {
     yjsStore.deletePropDef(id);
   }, []);
 
-  const actions = useMemo(() => ({ setParent, addSubpage, addNote, updateNote, deleteNote, trashNote, restoreFromTrash, emptyTrash, togglePin, duplicateNote, archiveNote, unarchiveNote, addLabel, removeLabel, renameLabel, importNotes, reorderNotes, addFolder, updateFolder, deleteFolder, moveNoteToFolder, bulkTrash, bulkArchive, bulkSetColor, bulkRestore, addPropDef, updatePropDef, deletePropDef }),
-    [setParent, addSubpage, addNote, updateNote, deleteNote, trashNote, restoreFromTrash, emptyTrash, togglePin, duplicateNote, archiveNote, unarchiveNote, addLabel, removeLabel, renameLabel, importNotes, reorderNotes, addFolder, updateFolder, deleteFolder, moveNoteToFolder, bulkTrash, bulkArchive, bulkSetColor, bulkRestore, addPropDef, updatePropDef, deletePropDef]);
+  const actions = useMemo(() => ({ setParent, addSubpage, addNote, updateNote, deleteNote, trashNote, restoreFromTrash, emptyTrash, togglePin, duplicateNote, archiveNote, unarchiveNote, addLabel, removeLabel, renameLabel, importNotes, reorderNotes, addFolder, updateFolder, deleteFolder, moveNoteToFolder, bulkTrash, bulkArchive, bulkSetColor, bulkRestore, addPropDef, updatePropDef, changePropType, deletePropDef }),
+    [setParent, addSubpage, addNote, updateNote, deleteNote, trashNote, restoreFromTrash, emptyTrash, togglePin, duplicateNote, archiveNote, unarchiveNote, addLabel, removeLabel, renameLabel, importNotes, reorderNotes, addFolder, updateFolder, deleteFolder, moveNoteToFolder, bulkTrash, bulkArchive, bulkSetColor, bulkRestore, addPropDef, updatePropDef, changePropType, deletePropDef]);
 
   return useMemo(() => ({ notes: activeNotes, archivedNotes, trashedNotes, allLabels, folders, propDefs, ...actions }),
     [activeNotes, archivedNotes, trashedNotes, allLabels, folders, propDefs, actions]);

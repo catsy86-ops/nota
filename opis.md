@@ -5,7 +5,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 
 | Dział | Plik | Rozdziałów |
 | --- | --- | --- |
-| Notatki | [`docs/opis/notatki.md`](docs/opis/notatki.md) | 63 |
+| Notatki | [`docs/opis/notatki.md`](docs/opis/notatki.md) | 64 |
 | Dziś i Skrzynka | [`docs/opis/dzis.md`](docs/opis/dzis.md) | 18 |
 | Terminy, przypomnienia i powiadomienia | [`docs/opis/terminy.md`](docs/opis/terminy.md) | 21 |
 | Kalendarz i Grafik | [`docs/opis/kalendarz-grafik.md`](docs/opis/kalendarz-grafik.md) | 14 |
@@ -82,6 +82,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Notatki — linki po scaleniu, sieroty i linki do akapitów (Fala 3: N1, N4, N6, 2026-12-23)
 - Notatki — szukanie w nazwach plików i polach (Fala 3: N3, 2026-12-23)
 - Notatki — własny szablon notatki dnia, tygodnia i miesiąca (Fala 3: N2, 2026-12-23)
+- Notatki — panel „Pola” w edytorze i zmiana typu pola (Fala 3: N7, 2026-12-23)
 
 ### Dziś i Skrzynka — [`docs/opis/dzis.md`](docs/opis/dzis.md)
 
@@ -92,7 +93,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Dziś — ciaśniejsze odstępy na telefonie (Fala 4, 2026-10-22)
 - Skrzynka — tryb porządkowania (Fala 5, pkt 2, 2026-10-22; 3.1 i 3.4, 2026-11-03)
 - Skrzynka — „Odłóż” (S-1, 2026-10-26)
-- Dziś — karty opcjonalne per urządzenie (D-2, 2026-10-26)
+- Dziś — karty: widoczność i kolejność per urządzenie (D-2, DZ5, 2026-12-23)
 - Dziś — notatka dnia na karcie: podgląd i „Dopisz” (2.6, 2026-11-02)
 - Najmniejsze punkty planów: przegląd tygodnia i nowy rekord (Skrzynka 5.2, Ćwiczenia 3.3, 2026-11-02)
 - Dziś — prywatna notatka, czas powtórek, najbliższy termin, trening bez duplikatów, Skrzynka i Ćwiczenia (1.2–1.5, 2.3, 4.3, 4.4, 2026-11-02)

@@ -54,7 +54,7 @@ const BOTTOM_SLOT_OPTIONS: { value: BottomSlotView; label: string; Icon: typeof 
   { value: "calendar", label: "Kalendarz", Icon: CalendarRange },
   { value: "inbox", label: "Skrzynka", Icon: Inbox },
 ];
-import { setTodayCard, useTodayCards } from "@/lib/todayCards";
+import { TodayCardsSettings } from "@/components/settings/TodayCardsSettings";
 
 const HIDEABLE_LABELS: Record<HideableView, string> = {
   inbox: "Skrzynka",
@@ -180,7 +180,6 @@ export function AppearanceSettings() {
   const { schemeMode, setMode: setThemeMode, skin } = useTheme();
   const skinScheme = SKIN_SCHEME[skin];
   const hiddenViews = useHiddenViews();
-  const todayCards = useTodayCards();
   const bottomSlot = useBottomSlot();
   const startView = useStartView();
   const learnShown = useLearnShown();
@@ -388,9 +387,8 @@ export function AppearanceSettings() {
           <Segmented label="Czwarta pozycja dolnego paska" options={BOTTOM_SLOT_OPTIONS} value={bottomSlot} onChange={(v) => setBottomSlot(v)} />
         </Section>
 
-        <Section title="Karty na Dziś" description="Zapisuje się tylko na tym urządzeniu, więc telefon i komputer mogą mieć inne karty.">
-          <ToggleRow label="Trening mózgu" desc={todayCards.brainTraining ? "Pokazana" : "Ukryta"} checked={todayCards.brainTraining} onCheck={(on) => setTodayCard("brainTraining", on)} />
-          <ToggleRow label="Przegląd tygodnia" desc={todayCards.weeklyReview ? "Pokazany" : "Ukryty"} checked={todayCards.weeklyReview} onCheck={(on) => setTodayCard("weeklyReview", on)} />
+        <Section title="Karty na Dziś" description="Zapisuje się tylko na tym urządzeniu, więc telefon i komputer mogą mieć inne karty i inną kolejność. Karta bez treści i tak się nie pokazuje.">
+          <TodayCardsSettings />
         </Section>
 
         <Section title="Własny styl (eksperyment)">

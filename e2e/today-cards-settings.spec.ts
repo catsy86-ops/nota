@@ -16,3 +16,16 @@ test("wyłączenie „Trening mózgu” na Dziś ukrywa kartę i zostaje po odś
   await page.reload();
   await expect(page.getByRole("region", { name: "Trening mózgu" })).toHaveCount(0);
 });
+
+test("DZ5: ukryta karta terminów znika z Dziś, a przesunięcie zmienia kolejność po odświeżeniu", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("kaczy.tour.seen.v1", "1"));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/?settings=wyglad");
+  await page.getByRole("switch", { name: "Zaległe i dzisiejsze terminy" }).click();
+  await page.getByRole("button", { name: "Przesuń w górę: Przegląd tygodnia" }).click();
+  await page.goto("/dzis");
+  await expect(page.getByRole("heading", { name: "Dziś", level: 1 }).first()).toBeVisible();
+  await expect(page.getByTestId("today-due")).toHaveCount(0);
+  const order = await page.evaluate(() => JSON.parse(localStorage.getItem("kaczy.todayCards.v1") ?? "{}").order);
+  expect(order.slice(-2)).toEqual(["weeklyReview", "brainTraining"]);
+});
