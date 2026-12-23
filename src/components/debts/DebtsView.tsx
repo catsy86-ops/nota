@@ -7,7 +7,8 @@ import { haptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 import { localDayKey } from "@/lib/dayDone";
 import { useDayClock } from "@/lib/dayClock";
-import { useDebts } from "@/lib/debts/store";
+import { useDebtPlans, useDebts } from "@/lib/debts/store";
+import { overdueByPerson } from "@/lib/debts/overdue";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { setHideAmounts, useHideAmounts } from "@/lib/debts/hideAmounts";
 import { PageActions } from "@/components/PageActions";
@@ -38,7 +39,10 @@ export function DebtsView({ addReminderNote, reminders }: { addReminderNote?: Ad
   const sums = useMemo(() => totals(people), [people]);
   // Po północy na przełomie miesiąca sekcja przechodzi na nowy miesiąc (jak dzień w formularzu).
   useDayClock();
-  const thisMonth = localDayKey().slice(0, 7);
+  const today = localDayKey();
+  const plans = useDebtPlans();
+  const overdue = useMemo(() => overdueByPerson(people, plans, (id) => reminders?.get(id) ?? null, today), [people, plans, reminders, today]);
+  const thisMonth = today.slice(0, 7);
   const month = useMemo(() => monthNumbers(entries, thisMonth), [entries, thisMonth]);
   const [openKey, setOpenKey] = useState<string | null>(null);
   const openPerson = people.find((p) => p.key === openKey) ?? null;
@@ -95,7 +99,7 @@ export function DebtsView({ addReminderNote, reminders }: { addReminderNote?: Ad
       {/* Gdy formularz otwarty, pusty stan z własnym przyciskiem znikałby pod nim — zostaje sam formularz. */}
       {!(entries.length === 0 && formOpen) && (
         // W7.4: w dwóch kolumnach nie ma przycisku formularza, który dawał odstęp od podsumowania.
-        <div className={cn(wide && "@5xl:mt-4")}><People people={people} onOpen={setOpenKey} hidden={hidden} onStart={startFirst} /></div>
+        <div className={cn(wide && "@5xl:mt-4")}><People people={people} overdue={overdue} onOpen={setOpenKey} hidden={hidden} onStart={startFirst} /></div>
       )}
       {entries.length > 0 && (
         <div className="mt-6 flex justify-end">

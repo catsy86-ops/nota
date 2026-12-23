@@ -56,6 +56,13 @@ export function rateDue(plan: Pick<DebtPlan, "first" | "day">, k: number): strin
   return `${y}-${pad(m + 1)}-${pad(Math.min(plan.day, daysIn(y, m)))}`;
 }
 
+/** Ile rat miało termin przed `today` — podpowiedź „już wpłacone” przy trwającej pożyczce (DL1). */
+export function ratesBefore(plan: Pick<DebtPlan, "first" | "day" | "count">, today: string): number {
+  let n = 0;
+  while (n < plan.count && rateDue(plan, n + 1) < today) n++;
+  return n;
+}
+
 /** Kwoty rat w groszach: równe `floor(total / count)`, ostatnia dopełnia do `total`. `base = 0` — formularz odrzuca. */
 export function rateAmounts(total: number, count: number): number[] {
   const base = Math.floor(total / count);

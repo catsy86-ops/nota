@@ -9,13 +9,16 @@ import { useDayClock } from "@/lib/dayClock";
 import { haptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 import { localDayKey } from "@/lib/dayDone";
-import { addDebtFromText, addDebtPlan, attachPlanNote, removeDebt, updateDebt } from "@/lib/debts/store";
+import { addDebtFromText, addDebtPlan, addPaidRates, attachPlanNote, removeDebt, updateDebt } from "@/lib/debts/store";
 import { amountText } from "@/lib/debts/hideAmounts";
 import { DEBT_KIND_LABEL, DEBT_NOTE_LABEL, DEBT_NOTE_MAX, DEBT_PERSON_MAX, formatAmount, knownPeople, parseAmount, type DebtEntry, type DebtKind } from "@/lib/debts/model";
 import { cardVariant } from "@/components/ui/card";
-import { PLAN_MAX_RATES, PLAN_MIN_RATES, rateAmounts } from "@/lib/debts/plans";
+import { PLAN_MAX_RATES, PLAN_MIN_RATES, rateAmounts, rateDue, ratesBefore } from "@/lib/debts/plans";
 import { KindPicker } from "./KindPicker";
 import { type AddReminderNote, dueAt, dueTitle, hasDue } from "./debtTypes";
+
+/** Wcześniejsza data to literówka w roku. */
+const OLDEST_FIRST_RATE = "2000-01-01";
 
 /** Dodawanie: osoba, rodzaj, kwota, dzień i notatka. Po zapisie zostaje osoba — kolejne pozycje dopisuje się szybciej. */
 export function AddForm({ entries, addReminderNote, hidden, initialPerson, focusAmount, focusPerson }: {
@@ -35,14 +38,20 @@ export function AddForm({ entries, addReminderNote, hidden, initialPerson, focus
   useDayClock();
   const today = localDayKey();
   const [pickedAt, setPickedAt] = useState<string | null>(null);
-  const at = pickedAt ?? today;
   const [note, setNote] = useState("");
   // Termin zwrotu (dzień, 9:00) — tylko przy pożyczce i długu; zapisuje się jako notatka z przypomnieniem.
   const [due, setDue] = useState("");
   // L2.1: „w ratach” — liczba rat i termin pierwszej (dzień miesiąca z tej daty); zamiast jednego terminu zwrotu.
   const [inRates, setInRates] = useState(false);
   const [rates, setRates] = useState("6");
-  const [error, setError] = useState<{ field: "person" | "amount" | "due" | "rates"; text: string } | null>(null);
+  // DL1: pierwsza rata w przeszłości = pożyczka już trwa. Dzień wpisu idzie wtedy za pierwszą ratą, a liczbę wpłaconych
+  // rat podpowiada kalendarz (wszystkie z minionym terminem), dopóki nie wpisano innej.
+  const [paidText, setPaidText] = useState<string | null>(null);
+  const running = hasDue(kind) && inRates && !!due && due < today;
+  const at = pickedAt ?? (running ? due : today);
+  const suggestedPaid = running ? Math.min(Math.max(0, Number(rates) - 1), ratesBefore({ first: due, day: Number(due.slice(8, 10)), count: Math.min(PLAN_MAX_RATES, Number(rates)) }, today)) : 0;
+  const paidRates = paidText ?? String(suggestedPaid);
+  const [error, setError] = useState<{ field: "person" | "amount" | "due" | "rates" | "paid"; text: string } | null>(null);
   const amountRef = useRef<HTMLInputElement>(null);
   const uid = useId();
   const people = useMemo(() => knownPeople(entries), [entries]);
@@ -67,16 +76,24 @@ export function AddForm({ entries, addReminderNote, hidden, initialPerson, focus
       if (rateAmounts(parseAmount(amount)!, count)[0] <= 0) { haptic("warn"); setError({ field: "rates", text: "Rata wyszłaby 0 zł — mniej rat albo większa kwota." }); return; }
       if (!due) { haptic("warn"); setError({ field: "due", text: "Podaj termin pierwszej raty." }); return; }
     }
-    if (withDue && due < today) { setError({ field: "due", text: planned ? "Pierwsza rata nie może być w przeszłości." : "Termin zwrotu nie może być w przeszłości." }); return; }
+    if (withDue && !planned && due < today) { haptic("warn"); setError({ field: "due", text: "Termin zwrotu nie może być w przeszłości." }); return; }
+    if (planned && due < OLDEST_FIRST_RATE) { haptic("warn"); setError({ field: "due", text: "Sprawdź rok pierwszej raty." }); return; }
+    const alreadyPaid = running ? Number(paidRates || "0") : 0;
+    if (alreadyPaid >= count && planned) { haptic("warn"); setError({ field: "paid", text: `Najwyżej ${count - 1} — przy wszystkich wpłaconych pożyczka jest już oddana.` }); return; }
     const entry = addDebtFromText(person, kind, amount, note, at || undefined);
     if (!entry) { setError({ field: "person", text: "Nie udało się zapisać — sprawdź nazwę i datę." }); return; }
     const plan = planned ? addDebtPlan({ entryId: entry.id, count, day: Number(due.slice(8, 10)), first: due }) : null;
+    const paidEntry = plan && alreadyPaid > 0 ? addPaidRates(plan, alreadyPaid) : null;
     if (withDue && addReminderNote) {
       // Notatka z przypomnieniem trafia do Dziś, Terminów i powiadomień; wpis pamięta jej id.
       const title = dueTitle(kind, entry.person, plan ? rateAmounts(entry.amount, count)[0] : entry.amount, hidden);
-      const noteId = addReminderNote(plan ? `${title} (rata)` : title, entry.note, dueAt(due), [DEBT_NOTE_LABEL]);
-      updateDebt({ ...entry, dueNoteId: noteId });
-      if (plan) attachPlanNote(noteId, plan);
+      // Trwająca pożyczka: dzwoni najbliższa rata, która nie minęła; zaległe pokazuje lista osób i Dziś.
+      const nextRate = plan ? Math.max(alreadyPaid, ratesBefore(plan, today)) + 1 : 1;
+      if (!plan || nextRate <= plan.count) {
+        const noteId = addReminderNote(plan ? `${title} (rata)` : title, entry.note, dueAt(plan ? rateDue(plan, nextRate) : due), [DEBT_NOTE_LABEL]);
+        updateDebt({ ...entry, dueNoteId: noteId });
+        if (plan) attachPlanNote(noteId, plan);
+      }
     }
     setInRates(false);
     setError(null);
@@ -84,9 +101,10 @@ export function AddForm({ entries, addReminderNote, hidden, initialPerson, focus
     setNote("");
     setDue("");
     setPickedAt(null);
+    setPaidText(null);
     haptic("success");
     toast.success(`${DEBT_KIND_LABEL[kind]}: ${entry.person}, ${formatAmount(entry.amount)}`, {
-      action: { label: "Cofnij", onClick: () => { removeDebt(entry.id); } },
+      action: { label: "Cofnij", onClick: () => { if (paidEntry) removeDebt(paidEntry.id); removeDebt(entry.id); } },
     });
     amountRef.current?.focus();
   };
@@ -173,7 +191,7 @@ export function AddForm({ entries, addReminderNote, hidden, initialPerson, focus
         <Field
           label={inRates ? "Pierwsza rata" : "Termin zwrotu"}
           optional={!inRates}
-          hint={inRates ? "Kolejne tego dnia miesiąca, przypomnienie o 9:00." : "Przypomnienie o 9:00."}
+          hint={inRates ? "Kolejne tego dnia miesiąca, przypomnienie o 9:00. Pożyczka już trwa? Wpisz dawną datę." : "Przypomnienie o 9:00."}
           error={err("due")}
         >
           {(c) => (
@@ -181,9 +199,23 @@ export function AddForm({ entries, addReminderNote, hidden, initialPerson, focus
               {...c}
               type="date"
               value={due}
-              min={today}
+              min={inRates ? OLDEST_FIRST_RATE : today}
               className={cn("shake-invalid", c.className)}
               onChange={(e) => { setDue(e.target.value); setError(null); }}
+            />
+          )}
+        </Field>
+      )}
+
+      {running && (
+        <Field label="Raty już wpłacone" error={err("paid")} hint="Zapisze je jako jedną spłatę. 0 — jeszcze żadna.">
+          {(c) => (
+            <Input
+              {...c}
+              inputMode="numeric"
+              value={paidRates}
+              className={cn("shake-invalid tabular-nums", c.className)}
+              onChange={(e) => { setPaidText(e.target.value.replace(/\D/g, "").slice(0, 2)); setError(null); }}
             />
           )}
         </Field>

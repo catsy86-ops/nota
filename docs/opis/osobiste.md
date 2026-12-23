@@ -151,6 +151,14 @@ Dział opisany w jednym miejscu; zmiany z 2026-10-20 (kopia, edycja, cofnięcie 
 - `892b4fd` (2026-11-02) — plan Długów, Etap 4 (4.1–4.5, wygląd).
 - `6f6ccf4` (2026-11-02) — plan Długów, Etap 3 (3.1, 3.2, 3.4).
 
+### Trwająca pożyczka, plakietka „po terminie” i „Ponów za 7 dni” (DL1–DL3, 2026-12-23)
+
+- **Trwająca pożyczka (DL1).** Przy „W ratach” pierwsza rata może mieć dawną datę. Formularz pokazuje wtedy „Raty już wpłacone” z podpowiedzią (raty z minionym terminem), a „Dzień” wpisu idzie za pierwszą ratą, dopóki nie wybrano innego. Zapis dodaje pożyczkę, plan i jedną spłatę „Raty 1–3 z 12, wpłacone wcześniej” (`addPaidRates` w `store.ts`) z dniem ostatniej z nich; „Cofnij” usuwa oba wpisy. Przypomnienie dzwoni przy najbliższej racie, która nie minęła. Gdy wszystkie terminy minęły, notatka nie powstaje i zostaje sama zaległość.
+- **Plakietka „N dni po terminie” (DL2)** przy osobie na liście; zaległe są na górze, od najdłużej czekających. `src/lib/debts/overdue.ts` (`daysOverdue`, `overdueByPerson`, `overdueFirst`): liczy stronę bieżącego salda i pożyczki niepokryte spłatami (`allocate`). Termin bierze z planu rat albo z notatki zwrotu, więc odłożenie notatki przesuwa zaległość, a jej „Gotowe” ją zdejmuje.
+- **„Ponów za 7 dni” (DL3)** w dymku po „Przypomnij” tworzy osobną notatkę „Przypomnij o zwrocie: Jan” na 9:00 za tydzień, z etykietą `długi`. Termin zwrotu się nie zmienia.
+- **Ograniczenia.** Spłaty zaliczają się „najstarszy dług pierwszy”, więc wcześniej wpłacone raty pokryją najpierw starszą otwartą pożyczkę tej osoby.
+- **Testy:** `src/lib/debts/overdue.test.ts`, `plans.test.ts` (`ratesBefore`), `e2e/debts-rates.spec.ts`.
+
 ### Raty (L2.1, Z-17.4, DL-1: jedna seria, 2026-11-18)
 
 - **Co robi:** przy „Pożyczyłem” i „Pożyczyłem od” pole „W ratach (co miesiąc)”: liczba rat (2–60) i termin pierwszej raty (dzień miesiąca kolejnych rat z tej daty), podgląd „Rata: 100,00 zł, ostatnia …”. Powstaje jedna notatka z etykietą `długi`, serią miesięczną do dnia ostatniej raty. W arkuszu osoby blok „Rata 2 z 6 · 100,00 zł · do 10.02.2026”, wpłacona część, „Zaległe raty: N” i przycisk „Rata wpłacona (…)” z „Cofnij”. „Gotowe” na notatce planu pyta „Rata wpłacona?” zamiast „Oznaczyć jako oddane?”.

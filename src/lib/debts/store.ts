@@ -82,6 +82,24 @@ export function attachPlanNote(noteId: string, plan: DebtPlan): void {
   yjsStore.patchNote(noteId, { reminderRepeat: "monthly", reminderDay: plan.day, reminderRepeatUntil: end });
 }
 
+/**
+ * Raty 1…`paid` wpłacone przed zapisaniem pożyczki w aplikacji (DL1) — jeden wpis spłaty z dniem ostatniej z nich
+ * (najpóźniej dziś). `null` — nie ma czego dopisać albo zapis odrzucony.
+ */
+export function addPaidRates(plan: DebtPlan, paid: number): DebtEntry | null {
+  const loan = yDebts.get(true).find((e) => e.id === plan.entryId);
+  if (!loan || paid < 1 || paid > plan.count) return null;
+  const today = localDayKey();
+  const last = rateDue(plan, paid);
+  return addDebt({
+    person: loan.person,
+    kind: loan.kind === "lent" ? "repaid" : "returned",
+    amount: rateAmounts(loan.amount, plan.count).slice(0, paid).reduce((a, b) => a + b, 0),
+    at: last < today ? last : today,
+    note: paid === 1 ? `Rata 1 z ${plan.count}, wpłacona wcześniej` : `Raty 1–${paid} z ${plan.count}, wpłacone wcześniej`,
+  });
+}
+
 /** Stan planu (rata k z n, wpłacone, zaległe). */
 export function debtPlanState(plan: DebtPlan): PlanState | null {
   return planState(plan, yDebts.get());

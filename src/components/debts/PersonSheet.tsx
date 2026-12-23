@@ -19,12 +19,12 @@ import { paymentLine } from "@/lib/paymentDetails";
 import { useDebtPayment } from "@/lib/debts/payment";
 import { Checkbox } from "@/components/ui/checkbox";
 import { amountText } from "@/lib/debts/hideAmounts";
-import { doubleSettle, openEntries, personKey, personReminder, personStatement, reminderDue, runningBalances, DEBT_KIND_LABEL, DEBT_PERSON_MAX, formatAmount, KIND_SIGN, knownPeople, normalizeName, type DebtEntry, type PersonDebts } from "@/lib/debts/model";
+import { doubleSettle, openEntries, personKey, personReminder, personStatement, reminderDue, runningBalances, DEBT_KIND_LABEL, DEBT_NOTE_LABEL, DEBT_PERSON_MAX, formatAmount, KIND_SIGN, knownPeople, normalizeName, type DebtEntry, type PersonDebts } from "@/lib/debts/model";
 import { cardVariant } from "@/components/ui/card";
 import { localDayKey } from "@/lib/dayDone";
 import { DebtPlans } from "./DebtPlans";
 import { EditDebtForm } from "./EditDebtForm";
-import type { AddReminderNote, DebtReminderApi } from "./debtTypes";
+import { dueAt, type AddReminderNote, type DebtReminderApi } from "./debtTypes";
 import { pdfFailed } from "@/lib/study/pdfOffline";
 
 interface HistoryProps {
@@ -126,7 +126,7 @@ function PersonHistory({ person, onDone, reminders, addReminderNote, people, hid
             className={cn("mt-1 h-7 w-full max-w-60", person.balance > 0 ? "text-success-ink" : person.balance < 0 ? "text-warning-ink" : "text-muted-foreground")} />
         )}
       </SheetHeader>
-      <PersonTools person={person} others={others} onRekey={onRekey} reminders={reminders} />
+      <PersonTools person={person} others={others} onRekey={onRekey} reminders={reminders} addReminderNote={addReminderNote} />
       <DebtPlans person={person} hidden={hidden} />
 
       {twice && (
@@ -218,11 +218,20 @@ function PersonHistory({ person, onDone, reminders, addReminderNote, people, hid
 /** „2026-11” → „listopad 2026”. */
 const monthLabel = (key: string) => dateMonthYear(new Date(`${key}-01T12:00:00`));
 
+/** DL3: osobna notatka z terminem, a nie przesunięcie terminu zwrotu — inaczej zaległość znikałaby z listy osób. */
+function remindInWeek(name: string, addReminderNote: AddReminderNote, reminders?: DebtReminderApi): void {
+  const day = new Date();
+  day.setDate(day.getDate() + 7);
+  const noteId = addReminderNote(`Przypomnij o zwrocie: ${name}`, "", dueAt(localDayKey(day)), [DEBT_NOTE_LABEL]);
+  haptic("success");
+  toast.success(`Przypomnę ${dateLong(day)} o 9:00`, reminders ? { action: { label: "Cofnij", onClick: () => reminders.remove(noteId) } } : undefined);
+}
+
 /**
  * 3.1–3.2 Narzędzia osoby: „Wyślij” (wiadomość albo schowek), „Zmień nazwę” (wszystkie wpisy naraz)
  * i „Połącz z…” (wpisy innej osoby pod tę nazwę). Zmiany jedną transakcją Yjs, z „Cofnij”.
  */
-function PersonTools({ person, others, onRekey, reminders }: { person: PersonDebts; others: PersonDebts[]; onRekey?: (key: string) => void; reminders?: DebtReminderApi }) {
+function PersonTools({ person, others, onRekey, reminders, addReminderNote }: { person: PersonDebts; others: PersonDebts[]; onRekey?: (key: string) => void; reminders?: DebtReminderApi; addReminderNote?: AddReminderNote }) {
   const uid = useId();
   const [renaming, setRenaming] = useState(false);
   const [name, setName] = useState(person.name);
@@ -259,8 +268,12 @@ function PersonTools({ person, others, onRekey, reminders }: { person: PersonDeb
     const text = personReminder(person, reminderDue(dues, now), now, pay);
     if (!text) return;
     const outcome = await shareOrCopy({ title: `${person.name} — przypomnienie`, text });
-    if (outcome === "copied") toast.success("Skopiowano przypomnienie — wklej je w wiadomości");
-    else if (outcome === "failed") toast.error("Nie udało się wysłać ani skopiować");
+    if (outcome === "failed") { toast.error("Nie udało się wysłać ani skopiować"); return; }
+    if (outcome === "cancelled") return;
+    toast.success(outcome === "copied" ? "Skopiowano przypomnienie — wklej je w wiadomości" : "Wysłano przypomnienie", {
+      duration: 12_000,
+      action: addReminderNote ? { label: "Ponów za 7 dni", onClick: () => remindInWeek(person.name, addReminderNote, reminders) } : undefined,
+    });
   };
 
   const rename = () => {

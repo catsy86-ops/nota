@@ -4,7 +4,7 @@ import * as Y from "yjs";
 import { getNextReminderTime } from "@/lib/reminderRepeat";
 import { localDayKey } from "@/lib/dayDone";
 import { balances, DEBT_KINDS, KIND_SIGN, type DebtEntry, type DebtKind } from "./model";
-import { allocate, cleanPlan, overdueRates, planState, rateAmounts, rateDue, rateEntryId, syncPlanNote, type DebtPlan } from "./plans";
+import { allocate, cleanPlan, overdueRates, planState, rateAmounts, rateDue, rateEntryId, ratesBefore, syncPlanNote, type DebtPlan } from "./plans";
 import { createYDebts } from "./yDebts";
 
 const plan = (over: Partial<DebtPlan> = {}): DebtPlan => ({ id: "p-1", entryId: "loan", count: 6, day: 10, first: "2026-01-10", created: 1, ...over });
@@ -24,6 +24,12 @@ describe("rateDue", () => {
       }
     }
   });
+});
+
+it("ratesBefore: raty z minionym terminem, dzisiejsza nie, najwyżej wszystkie (DL1)", () => {
+  expect(ratesBefore(plan(), "2026-04-10")).toBe(3);
+  expect(ratesBefore(plan(), "2026-01-10")).toBe(0);
+  expect(ratesBefore(plan(), "2030-01-01")).toBe(6);
 });
 
 describe("rateAmounts", () => {

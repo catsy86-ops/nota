@@ -7,11 +7,13 @@ import { cn } from "@/lib/utils";
 import { amountText } from "@/lib/debts/hideAmounts";
 import { avatarHue, initialOf, debtSide, foldName, repaidShare, type PersonDebts } from "@/lib/debts/model";
 import { cardVariant } from "@/components/ui/card";
+import { overdueFirst } from "@/lib/debts/overdue";
+import { pluralPl } from "@/lib/plural";
 
 /** Powyżej tylu osób nad listą jest pole szukania (2.5). */
 const SEARCH_FROM = 8;
 
-export function People({ people, onOpen, hidden, onStart }: { people: PersonDebts[]; onOpen: (key: string) => void; hidden: boolean; onStart?: () => void }) {
+export function People({ people, overdue, onOpen, hidden, onStart }: { people: PersonDebts[]; /** Dni po terminie według klucza osoby (DL2). */ overdue: ReadonlyMap<string, number>; onOpen: (key: string) => void; hidden: boolean; onStart?: () => void }) {
   const [query, setQuery] = useState("");
   const [showSettled, setShowSettled] = useState(false);
   const settledId = useId();
@@ -29,7 +31,7 @@ export function People({ people, onOpen, hidden, onStart }: { people: PersonDebt
   // 2.5: szukanie przy dłuższej liście; wynik obejmuje też rozliczonych (bez zwijania).
   const q = foldName(query);
   const found = q ? people.filter((p) => foldName(p.name).includes(q)) : people;
-  const active = found.filter((p) => p.balance !== 0);
+  const active = overdueFirst(found.filter((p) => p.balance !== 0), overdue);
   const settled = found.filter((p) => p.balance === 0);
   return (
     <div className="space-y-2">
@@ -41,7 +43,7 @@ export function People({ people, onOpen, hidden, onStart }: { people: PersonDebt
         </label>
       )}
       {q && found.length === 0 && <p className="py-4 text-center text-sm text-muted-foreground" role="status">Nikogo takiego — sprawdź imię.</p>}
-      {active.length > 0 && <PersonList people={active} onOpen={onOpen} hidden={hidden} label="Osoby i salda" />}
+      {active.length > 0 && <PersonList people={active} overdue={overdue} onOpen={onOpen} hidden={hidden} label="Osoby i salda" />}
       {settled.length > 0 && (q ? (
         <PersonList people={settled} onOpen={onOpen} hidden={hidden} label="Rozliczeni" />
       ) : (
@@ -66,7 +68,7 @@ export function People({ people, onOpen, hidden, onStart }: { people: PersonDebt
   );
 }
 
-function PersonList({ people, onOpen, hidden, label }: { people: PersonDebts[]; onOpen: (key: string) => void; hidden: boolean; label: string }) {
+function PersonList({ people, overdue, onOpen, hidden, label }: { people: PersonDebts[]; overdue?: ReadonlyMap<string, number>; onOpen: (key: string) => void; hidden: boolean; label: string }) {
   return (
     <ul className="space-y-2" aria-label={label}>
       {people.map((p) => {
@@ -74,6 +76,7 @@ function PersonList({ people, onOpen, hidden, label }: { people: PersonDebts[]; 
         const { side } = debtSide(p.entries);
         const share = repaidShare(p.entries);
         const settled = p.balance === 0;
+        const late = overdue?.get(p.key) ?? 0;
         return (
           <li key={p.key}>
             <button
@@ -96,6 +99,11 @@ function PersonList({ people, onOpen, hidden, label }: { people: PersonDebts[]; 
               </div>
               <div className="mt-2 flex items-center gap-3 text-xs text-muted-foreground">
                 <span className="shrink-0">{settled ? "Oddane w całości" : p.balance > 0 ? "Do oddania" : "Twój dług"}</span>
+                {late > 0 && (
+                  <span className="shrink-0 rounded-full bg-warning/15 px-2 py-0.5 font-medium text-warning-ink" data-testid="debt-overdue">
+                    {late} {pluralPl(late, ["dzień", "dni", "dni"])} po terminie
+                  </span>
+                )}
                 {side > 0 && (
                   <div className="debt-bar h-1.5 flex-1 overflow-hidden rounded-full bg-muted" role="img" aria-label={`Oddano ${share}% z ${amountText(side, hidden)}`}>
                     <div className={cn("debt-bar-fill h-full rounded-full transition-[width] duration-slow motion-reduce:transition-none", p.balance < 0 ? "bg-warning" : "bg-success")} style={{ width: `${share}%` }} />
