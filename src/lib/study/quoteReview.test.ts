@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchesQuoteFilter, monthKeyOf, quoteReview } from "./quoteReview";
+import { matchesQuoteFilter, monthKeyOf, monthLabel, quoteReview, shiftMonth } from "./quoteReview";
 import type { Job } from "./jobs";
 import type { QuoteDoc } from "./quoteDoc";
 
@@ -13,6 +13,12 @@ describe("quoteReview (5.4)", () => {
   it("miesiąc lokalny z chwili", () => {
     expect(monthKeyOf(new Date(2026, 10, 30, 23, 59).getTime())).toBe("2026-11");
     expect(monthKeyOf(new Date(2026, 11, 1, 0, 1).getTime())).toBe("2026-12");
+  });
+
+  it("przesunięcie miesiąca przechodzi przez rok; nazwa po polsku (KW4)", () => {
+    expect(shiftMonth("2026-01", -1)).toBe("2025-12");
+    expect(shiftMonth("2026-12", 1)).toBe("2027-01");
+    expect(monthLabel("2026-11")).toBe("listopad 2026");
   });
 
   it("liczy wysłane, przyjęte i odrzucone w miesiącu z sumami kwot do zapłaty", () => {

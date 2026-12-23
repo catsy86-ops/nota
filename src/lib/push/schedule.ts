@@ -63,6 +63,7 @@ export const PUSH_CATEGORIES = [
   { id: "raporty", label: "Raport dnia i tygodnia", prefixes: ["rd:", "rw:"] },
   { id: "problemy", label: "Problem w dzienniku budowy", prefixes: ["p:"] },
   { id: "serwis", label: "Serwis dziś i zaległy", prefixes: ["v:"] },
+  { id: "zlecenia", label: "Jutro termin zlecenia własnego", prefixes: ["j:"] },
   { id: "zamowienia", label: "Materiał zamówiony, a nie dojechał; dostawa dziś", prefixes: ["o:", "d:"] },
   { id: "proby", label: "Koniec próby szczelności", prefixes: ["t:"] },
   { id: "przerwa", label: "Koniec przerwy w treningu (przy zgaszonym ekranie)", prefixes: ["c:"] },
@@ -81,6 +82,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** Przypomnienia „od N dni” nie budzą w nocy: między 21:00 a 7:00 przesuwamy na 7:00. */
 const QUIET_FROM = 21;
 const QUIET_TO = 7;
+/** O tej godzinie przychodzi „Jutro termin zlecenia” (KW3). */
+const JOB_EVE_HOUR = 18;
 
 export interface PushNote {
   id: string;
@@ -115,6 +118,8 @@ interface PushInput {
   notes: readonly PushNote[];
   journal?: readonly JournalEntry[];
   sites?: Readonly<Record<string, PushSite>>;
+  /** Zlecenia własne: umówione z terminem dostają powiadomienie wieczorem dnia poprzedniego (KW3). */
+  jobs?: ReadonlyMap<string, { status: string; term?: string }>;
   shifts?: ShiftData | null;
   /** Godzina wieczornego przypomnienia Grafiku („20:00”) albo `null` — wyłączone. */
   eveningTime?: string | null;
@@ -360,6 +365,15 @@ function studyItems(input: PushInput, now: number, end: number): PushItem[] {
       key: pushKey.problem(e.id), at, title: `Problem otwarty od ${REMINDER_PROBLEM_DAYS} dni`,
       body: clip(`${where ? `${where}: ` : ""}${firstLine(e.text) || "bez opisu"}`, 200), url: "/praca",
     });
+  }
+  // KW3: umówione zlecenie — wieczór wcześniej, żeby zdążyć spakować narzędzia i materiał.
+  for (const [siteId, job] of input.jobs ?? []) {
+    const site = input.sites?.[siteId];
+    if (job.status !== "booked" || !job.term || !site || site.archived !== undefined) continue;
+    const [y, m, d] = job.term.slice(0, 10).split("-").map(Number);
+    const at = new Date(y, m - 1, d - 1, JOB_EVE_HOUR).getTime();
+    if (at <= now || at > end) continue;
+    out.push({ key: pushKey.job(siteId, job.term), at, title: clip(`Jutro ${job.term.slice(11)}: ${site.name}`, PUSH_TITLE_MAX), body: "Umówione zlecenie. Sprawdź materiał i adres.", url: siteCardUrl(siteId) });
   }
   // Serwis: rano w dniu wizyty — także budowy w archiwum (serwis jest po odbiorze).
   // Wizyta wciąż otwarta następnego dnia rano dostaje drugie przypomnienie („zaległy”) z osobnym kluczem.

@@ -27,6 +27,15 @@ const pad = (n: number) => String(n).padStart(2, "0");
 /** Miesiąc „RRRR-MM” z chwili w czasie lokalnym. */
 export const monthKeyOf = (at: number): string => { const d = new Date(at); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
 
+/** Miesiąc „RRRR-MM” przesunięty o `by` miesięcy. */
+export const shiftMonth = (month: string, by: number): string => {
+  const [y, m] = month.split("-").map(Number);
+  return monthKeyOf(new Date(y, m - 1 + by, 1, 12).getTime());
+};
+
+/** „listopad 2026” */
+export const monthLabel = (month: string): string => new Date(`${month}-01T12:00:00`).toLocaleDateString("pl-PL", { month: "long", year: "numeric" });
+
 export function quoteReview(jobs: Iterable<Pick<Job, "items" | "margin" | "doc">>, month: string): QuoteReview {
   const buckets = { sent: { count: 0, total: 0 }, accepted: { count: 0, total: 0 }, rejected: { count: 0, total: 0 } };
   for (const job of jobs) {

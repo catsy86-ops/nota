@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Plus, Wrench } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Wrench } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -7,7 +7,7 @@ import { money } from "@/lib/study/billing";
 import { useReceivedBySite } from "@/lib/ksef/invoicesStore";
 import { JOB_STATUS_LABEL, quoteSummary, sortJobs, termLabel, unpaidTotal, type Job } from "@/lib/study/jobs";
 import { QUOTE_STATE_LABEL, quoteStamp, quoteState, sinceLabel } from "@/lib/study/quoteDoc";
-import { matchesQuoteFilter, monthKeyOf, QUOTE_FILTERS, quoteReview, type QuoteFilter } from "@/lib/study/quoteReview";
+import { matchesQuoteFilter, monthKeyOf, QUOTE_FILTERS, monthLabel, quoteReview, shiftMonth, type QuoteFilter } from "@/lib/study/quoteReview";
 import type { SiteInfo } from "@/lib/study/sites";
 import { AnimatePresence, m as motion } from "framer-motion";
 import { listItemMotion } from "@/lib/cardMotion";
@@ -37,7 +37,10 @@ export function JobsDialog({ open, onOpenChange, jobs, dir, onOpen, onNew }: {
   const anySent = useMemo(() => [...jobs.values()].some((j) => quoteState(j.doc) !== "draft"), [jobs]);
   // Miesiąc z zegara doby (północ, powrót na kartę) — 1. dnia sumy przechodzą na nowy miesiąc.
   const now = useNow(0);
-  const review = useMemo(() => quoteReview(jobs.values(), monthKeyOf(now)), [jobs, now]);
+  // KW4: przesunięcie od bieżącego miesiąca, więc 1. dnia „bieżący” sam się przesuwa.
+  const [back, setBack] = useState(0);
+  const month = shiftMonth(monthKeyOf(now), -back);
+  const review = useMemo(() => quoteReview(jobs.values(), month), [jobs, month]);
   const shown = anySent && filter !== "all" ? rows.filter((r) => matchesQuoteFilter(r, filter)) : rows;
 
   return (
@@ -52,11 +55,16 @@ export function JobsDialog({ open, onOpenChange, jobs, dir, onOpen, onNew }: {
             Niezapłacone: <span className="font-mono font-semibold tabular-nums">{money(unpaid)}</span>
           </p>
         )}
-        {(review.sent.count > 0 || review.accepted.count > 0 || review.rejected.count > 0) && (
-          <p className="ui-meta rounded-field bg-muted/50 px-3 py-2" data-testid="jobs-review">
-            W tym miesiącu: wysłane {review.sent.count} ({money(review.sent.total)}) · przyjęte {review.accepted.count} · odrzucone {review.rejected.count}
+        {anySent && (
+          <div className="flex items-center gap-1 rounded-field bg-muted/50 px-1 py-1" data-testid="jobs-review">
+            <Button type="button" variant="ghost" size="icon-sm" aria-label="Poprzedni miesiąc" onClick={() => setBack((n) => n + 1)} className="shrink-0 coarse:size-11"><ChevronLeft className="size-4" aria-hidden /></Button>
+            <p className="ui-meta min-w-0 flex-1 py-1 text-center" aria-live="polite">
+            <span className="block font-medium text-foreground first-letter:uppercase">{back === 0 ? "W tym miesiącu" : monthLabel(month)}</span>
+            wysłane {review.sent.count} ({money(review.sent.total)}) · przyjęte {review.accepted.count} · odrzucone {review.rejected.count}
             {review.rate !== null && <> · skuteczność <span className="font-semibold text-foreground">{review.rate}%</span></>}
-          </p>
+            </p>
+            <Button type="button" variant="ghost" size="icon-sm" aria-label="Następny miesiąc" disabled={back === 0} onClick={() => setBack((n) => Math.max(0, n - 1))} className="shrink-0 coarse:size-11"><ChevronRight className="size-4" aria-hidden /></Button>
+          </div>
         )}
         {anySent && (
           <div className="flex flex-wrap gap-1" role="group" aria-label="Filtr stanu wyceny" data-testid="jobs-filter">

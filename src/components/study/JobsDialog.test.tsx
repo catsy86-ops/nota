@@ -42,6 +42,19 @@ describe("JobsDialog: przegląd wycen (5.4)", () => {
     expect(screen.getByTestId("jobs-review")).toHaveTextContent("skuteczność 50%");
   });
 
+  it("strzałki zmieniają miesiąc przeglądu; dalej niż bieżący się nie da (KW4)", () => {
+    open();
+    const review = screen.getByTestId("jobs-review");
+    const next = within(review).getByRole("button", { name: "Następny miesiąc" });
+    expect(next).toBeDisabled();
+    fireEvent.click(within(review).getByRole("button", { name: "Poprzedni miesiąc" }));
+    expect(review).toHaveTextContent("październik 2026");
+    expect(review).toHaveTextContent("wysłane 1");
+    fireEvent.click(next);
+    expect(review).toHaveTextContent("W tym miesiącu");
+    expect(review).toHaveTextContent("wysłane 3");
+  });
+
   it("filtr stanu zawęża listę, „Wszystkie” ją przywraca, a pusty wynik mówi wprost", () => {
     open();
     expect(names()).toHaveLength(5);

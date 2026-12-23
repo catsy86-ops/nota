@@ -143,6 +143,7 @@ const GROUP_NOUN: Record<string, string> = {
   raporty: "Raporty",
   problemy: "Problemy w dzienniku",
   serwis: "Serwis",
+  zlecenia: "Terminy zleceń własnych",
   zamowienia: "Zamówienia i dostawy",
   proby: "Próby szczelności",
   przerwa: "Przerwy w treningu",

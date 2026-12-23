@@ -281,6 +281,27 @@ describe("poranne podsumowanie (C2 planu powiadomień)", () => {
   });
 });
 
+describe("termin zlecenia własnego (KW3)", () => {
+  const sites = { s: { id: "s", name: "Kowalski kran" }, old: { id: "old", name: "Stare", archived: 1 } } as never;
+  const run = (jobs: [string, { status: string; term?: string }][], off?: string[]) =>
+    buildPushSchedule({ now: WED_NOON, notes: [], sites, jobs: new Map(jobs), off }).filter((i) => i.key.startsWith("j:"));
+
+  it("umówione zlecenie przypomina o 18:00 dnia poprzedniego", () => {
+    expect(run([["s", { status: "booked", term: "2026-10-16T14:00" }]])).toEqual([
+      expect.objectContaining({ key: "j:s:2026-10-16T14:00", at: at(15, 18), title: "Jutro 14:00: Kowalski kran" }),
+    ]);
+  });
+
+  it("wycena, zlecenie bez terminu, archiwum, nieznana budowa, miniony wieczór i wyłączona kategoria — nic", () => {
+    const term = "2026-10-16T14:00";
+    expect(run([["s", { status: "quote", term }]])).toEqual([]);
+    expect(run([["s", { status: "booked" }]])).toEqual([]);
+    expect(run([["old", { status: "booked", term }], ["brak", { status: "booked", term }]])).toEqual([]);
+    expect(run([["s", { status: "booked", term: "2026-10-14T16:00" }]])).toEqual([]);
+    expect(run([["s", { status: "booked", term }]], ["zlecenia"])).toEqual([]);
+  });
+});
+
 describe("pilne terminy (A6 planu powiadomień)", () => {
   it("notatka z wysokim priorytetem jest pilna, zapowiedź i zwykła — nie", () => {
     const items = buildPushSchedule({ now: WED_NOON, notes: [

@@ -8,6 +8,7 @@ import { writeSnoozeLabel } from "@/lib/push/shown";
 import { SNOOZE_BUTTON_LABEL } from "@/lib/snoozeChoice";
 import { EVENING_NUDGED_KEY, readEveningNudgeTime, useShifts, useShiftsReady } from "@/lib/shifts";
 import { useStudyReady, yStudy } from "@/lib/study/data";
+import { useJobs } from "@/lib/study/jobsStore";
 import { getJournalDraft } from "@/lib/study/draft";
 import { runEndsAt } from "@/lib/study/pressureTest";
 import { REPORT_NUDGE_KEY, WEEK_REPORT_NUDGE_KEY } from "@/lib/study/reportNudge";
@@ -29,9 +30,11 @@ export default function PushScheduleSync({ notes }: { notes: readonly PushNote[]
   const studyReady = useStudyReady();
   const shifts = useShifts();
   const study = useSyncExternalStore(yStudy.subscribe, yStudy.get);
+  const jobs = useJobs();
   const notesRef = useLatestRef(notes);
   const shiftsRef = useLatestRef(shifts);
   const studyRef = useLatestRef(study);
+  const jobsRef = useLatestRef(jobs);
   // `snooze`: zmiana napisu „Odłóż” planuje alarmy telefonu od nowa (C5).
   const { off, quiet, morning, snooze } = pushPrefs.use();
   // A6: przełączenie „Pilne jak budzik” przeplanowuje pilne alarmy telefonu.
@@ -62,6 +65,7 @@ export default function PushScheduleSync({ notes }: { notes: readonly PushNote[]
         notes: notesRef.current,
         journal: withoutDemoEntries(studyRef.current.journal),
         sites: studyRef.current.sites,
+        jobs: jobsRef.current,
         shifts: shiftsRef.current,
         eveningTime: readEveningNudgeTime(),
         eveningNudged: read(EVENING_NUDGED_KEY),
@@ -94,7 +98,7 @@ export default function PushScheduleSync({ notes }: { notes: readonly PushNote[]
       clearInterval(hourly);
       document.removeEventListener("visibilitychange", onHide);
     };
-  }, [ready, notes, shifts, study, off, quiet, morning, snooze, urgent, notesRef, shiftsRef, studyRef]);
+  }, [ready, notes, shifts, study, jobs, off, quiet, morning, snooze, urgent, notesRef, shiftsRef, studyRef, jobsRef]);
 
   return null;
 }

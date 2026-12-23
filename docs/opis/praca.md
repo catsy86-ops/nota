@@ -547,6 +547,14 @@ Commit: brak (zmiany niezacommitowane, na prośbę).
 - **Ograniczenia.** Budowy bez zapisanej lokalizacji są pomijane. Promień 300 m (`NEAR_SITE_M`). Przy słabym GPS (`accuracy`) wybór może być przypadkowy; dymek zawsze pyta, więc użytkownik decyduje.
 - **Testy.** Vitest: `src/lib/study/siteArrival.test.ts` (5 testów). E2E: `e2e/site-arrival.spec.ts` (zapis budowy z lokalizacją przez UI, włączenie, przeładowanie, „Wchodzę”; oraz brak dymku, gdy wyłączone).
 
+## Praca: przypomnienie o terminie zlecenia i miesiąc w przeglądzie wycen (KW3, KW4, 2026-12-23)
+
+- **Co robi.** Umówione zlecenie własne z terminem daje powiadomienie o 18:00 dnia poprzedniego: „Jutro 14:00: Kowalski kran”; stuknięcie otwiera kartę budowy. W „Zleceniach” strzałki przy podsumowaniu wycen pokazują poprzednie miesiące.
+- **Gdzie.** `src/lib/push/schedule.ts` (`PushInput.jobs`, `JOB_EVE_HOUR`, kategoria `zlecenia`), `push/shown.ts` (`pushKey.job`, prefiks `j:`), `PushScheduleSync.tsx`, `reminders/nativePlan.ts` (nazwa grupy w Androidzie); `quoteReview.ts` (`shiftMonth`, `monthLabel`), `JobsDialog.tsx`.
+- **Jak działa.** Klucz powiadomienia zawiera termin, więc przełożone zlecenie przypomina od nowa. Kategorię „Jutro termin zlecenia własnego” można wyłączyć w Ustawieniach; godziny ciszy obowiązują jak przy innych. Przegląd pamięta przesunięcie od bieżącego miesiąca, nie sam miesiąc, i nie idzie w przyszłość.
+- **Ograniczenia.** Zlecenie umówione po 18:00 na następny dzień nie dostaje przypomnienia. Powiadomienie wymaga włączonych powiadomień na urządzeniu. Podsumowanie wycen jest widoczne od pierwszej wysłanej wyceny, także w miesiącu z samymi zerami.
+- **Testy.** `push/schedule.test.ts` („termin zlecenia własnego”), `quoteReview.test.ts`, `JobsDialog.test.tsx`; e2e `quote.spec.ts`.
+
 ## Praca: brak przypisany do miejsca i raport bez lokalizacji (PR5, PR6, 2026-12-23)
 
 - **Co robi.** Przy braku materiału, gdy budowa ma pomieszczenia, jest wybór miejsca: cała budowa, pomieszczenie albo punkt („Łazienka, Umywalka”). Miejsce trafia do kopiowanej listy i do raportu: „Syfon: 2 (Łazienka, Umywalka) — brakuje”. W oknie raportu, gdy któryś wpis ma lokalizację, jest przełącznik „Linki do map przy wpisach”; wyłączony usuwa współrzędne z tekstu, wydruku i paczki ZIP.
