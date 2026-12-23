@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { format } from "date-fns";
 import { pl } from "date-fns/locale";
-import { Repeat, Trash, StickyNote, Plus, Bell, SkipForward, X } from "lucide-react";
+import { Repeat, Trash, StickyNote, Plus, Bell, SkipForward } from "lucide-react";
 import { Dialog, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import { composeReminderTimestamp, dayInputValue, isPastReminder, toTimeInputVal
 import { endOfDay, REPEAT_KIND_LABELS, type RepeatInput, type RepeatRule } from "@/lib/reminderRepeat";
 import { RepeatRuleExtras, RepeatRuleSelect } from "@/components/RepeatRuleFields";
 import { ReminderLeadChips } from "@/components/ReminderLeadChips";
+import { ReminderUntilField } from "@/components/ReminderUntilField";
 import type { Note } from "@/hooks/useNotes";
 import { dayKey } from "@/lib/reminderOccurrences";
 import { atWorkingHours } from "@/lib/shifts/reminderConflict";
@@ -63,6 +64,8 @@ interface ReminderQuickAddDialogProps {
   onOpenChange: (open: boolean) => void;
   /** Dzień klikniętej komórki — punkt startowy dla nowego terminu. */
   day: Date;
+  /** Godzina „15:00” ze stuknięcia w oś (K1); brak = domyślna dla tego dnia. */
+  startTime?: string;
   /** Ustawiony, gdy dialog edytuje istniejący termin zamiast dodawać nowy. */
   edit?: ReminderEditTarget | null;
   notes: Note[];
@@ -80,12 +83,12 @@ interface ReminderQuickAddDialogProps {
 }
 
 export function ReminderQuickAddDialog({
-  open, onOpenChange, day, edit, notes, onCreateNote, onAttachReminder, onClearReminder, onSkipOccurrence, onOpenNote, shiftOf,
+  open, onOpenChange, day, startTime, edit, notes, onCreateNote, onAttachReminder, onClearReminder, onSkipOccurrence, onOpenNote, shiftOf,
 }: ReminderQuickAddDialogProps) {
   const editedNote = edit ? notes.find((n) => n.id === edit.noteId) : undefined;
 
   const [query, setQuery] = useState("");
-  const [time, setTime] = useState(() => (edit ? toTimeInputValue(edit.at) : defaultReminderTimeFor(day)));
+  const [time, setTime] = useState(() => (edit ? toTimeInputValue(edit.at) : startTime ?? defaultReminderTimeFor(day)));
   const [repeat, setRepeatState] = useState<RepeatRule>(() => edit?.repeat ?? { kind: "none" });
   // Reguła z wpisu obowiązuje do pierwszego ręcznego wyboru w polu „Powtarzanie” — także wyboru „Nigdy”.
   const [repeatTouched, setRepeatTouched] = useState(false);
@@ -103,12 +106,12 @@ export function ReminderQuickAddDialog({
   const isEdit = !!edit;
 
   // Dialog zostaje zamontowany: przy każdym otwarciu na nowy dzień godzina startowa liczy się od nowa.
-  const timeKey = `${open}|${day.getTime()}|${edit ? "e" : ""}`;
+  const timeKey = `${open}|${day.getTime()}|${edit ? "e" : ""}|${startTime ?? ""}`;
   // Otwarcie albo inny dzień ustawia domyślną godzinę. Korekta w renderze (poprzedni klucz w stanie), nie setState w efekcie (react-hooks/set-state-in-effect).
   const [seenTimeKey, setSeenTimeKey] = useState(timeKey);
   if (seenTimeKey !== timeKey) {
     setSeenTimeKey(timeKey);
-    if (open && !edit) setTime(defaultReminderTimeFor(day));
+    if (open && !edit) setTime(startTime ?? defaultReminderTimeFor(day));
   }
 
   /**
@@ -174,7 +177,7 @@ export function ReminderQuickAddDialog({
 
   function reset() {
     setQuery("");
-    setTime(defaultReminderTimeFor(day));
+    setTime(startTime ?? defaultReminderTimeFor(day));
     setTimeTouched(false);
     setRepeatState({ kind: "none" });
     setRepeatTouched(false);
@@ -321,28 +324,7 @@ export function ReminderQuickAddDialog({
         <RepeatRuleExtras id="quick-add-repeat" value={effectiveRepeat} onChange={setRepeat} />
 
         {effectiveRepeat.kind !== "none" && (
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <label htmlFor="quick-add-until">Do kiedy:</label>
-            <input
-              id="quick-add-until"
-              type="date"
-              value={untilText}
-              min={timestamp !== null ? dayInputValue(timestamp) : undefined}
-              onChange={(e) => setUntilText(e.target.value)}
-              aria-describedby="quick-add-until-hint"
-              className="text-xs bg-muted/60 border border-border rounded-field px-2 py-1 coarse:min-h-11 outline-hidden focus-visible:ring-2 focus-visible:ring-ring text-foreground"
-            />
-            {untilText && (
-              <Button type="button" onClick={() => setUntilText("")} aria-label="Bez końca serii" variant="ghost" size="icon-sm" className="text-muted-foreground [&_svg]:size-3">
-                <X className="size-3.5" />
-              </Button>
-            )}
-          </div>
-        )}
-        {effectiveRepeat.kind !== "none" && (
-          <p id="quick-add-until-hint" className={cn("text-2xs", untilTooEarly ? "text-destructive-ink" : "text-muted-foreground")}>
-            {untilTooEarly ? "Koniec serii musi być po pierwszym terminie." : untilText ? "Ostatni termin serii najpóźniej tego dnia." : "Puste pole — seria bez końca."}
-          </p>
+          <ReminderUntilField id="quick-add-until" value={untilText} onChange={setUntilText} first={timestamp} tooEarly={untilTooEarly} />
         )}
 
         <ReminderLeadChips value={lead} onChange={setLead} />
@@ -373,7 +355,7 @@ export function ReminderQuickAddDialog({
             )}
             {edit?.isSeries && (
               <p className="ui-hint">
-                To najbliższy termin serii „{REPEAT_KIND_LABELS[edit.repeat.kind].toLowerCase()}”.
+                To najbliższy termin serii „{REPEAT_KIND_LABELS[edit.repeat.kind].toLowerCase()}”.{" "}
                 {edit.base !== undefined
                   ? "Zmiana zostaje w tym jednym wystąpieniu, reszta serii bez zmian."
                   : "Zmiana godziny lub dnia przesuwa całą serię — model zapisuje jeden termin, a kolejne wylicza od niego."}

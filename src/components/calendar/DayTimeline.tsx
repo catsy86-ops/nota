@@ -1,11 +1,12 @@
 import { prefersReducedMotion } from "@/lib/motion";
 import { useEffect, useRef, type RefObject } from "react";
-import { ArrowRight, Pencil } from "lucide-react";
+import { ArrowRight, Pencil, Plus } from "lucide-react";
 import { ReminderChip } from "./ReminderChip";
 import type { Occurrence } from "@/lib/reminderOccurrences";
 import { carryPieces, clockOf, hourBackground, minutesOfDay, shiftPieces, timelineHours } from "@/lib/dayTimeline";
 import type { ShiftType } from "@/lib/shifts";
 import { useNow } from "@/lib/dayClock";
+import { cn } from "@/lib/utils";
 
 /**
  * Widok dnia z osią godzin (drugi widok panelu dnia, obok listy).
@@ -31,6 +32,8 @@ interface DayTimelineProps {
   onEdit: (occurrence: Occurrence) => void;
   onMoveByDays: (occurrence: Occurrence, days: number) => void;
   onOpenSeriesSource: (occurrence: Occurrence) => void;
+  /** Stuknięcie w pusty fragment godziny (K1): nowy termin o `hour`:00. Brak = oś tylko do odczytu. */
+  onAddAt?: (hour: number) => void;
 }
 
 const itemClass = "group w-full flex items-center gap-2 rounded-field hover:bg-muted/60 transition-colors p-0.5 -m-0.5 coarse:min-h-11 outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
@@ -78,7 +81,7 @@ function TimelineItem({ occ, title, onEdit, onMoveByDays, onOpenSeriesSource }: 
 
 const pad = (h: number) => `${String(h).padStart(2, "0")}:00`;
 
-export function DayTimeline({ showNow = false, occurrences, titleOf, shift, prevShift, scrollWithin, onEdit, onMoveByDays, onOpenSeriesSource }: DayTimelineProps) {
+export function DayTimeline({ showNow = false, occurrences, titleOf, shift, prevShift, scrollWithin, onEdit, onMoveByDays, onOpenSeriesSource, onAddAt }: DayTimelineProps) {
   const nowRef = useRef<HTMLSpanElement>(null);
   // Linia „teraz” idzie co minutę (K4.4): minutowy sygnał przerysowuje oś tylko dla dzisiejszego dnia.
   const now = useNow(showNow ? 60_000 : 0);
@@ -127,7 +130,14 @@ export function DayTimeline({ showNow = false, occurrences, titleOf, shift, prev
             <li key={h} className="relative flex items-stretch gap-2 min-h-9 border-t border-border/50 first:border-t-0">
               <span className="w-10 shrink-0 pt-1.5 font-mono text-2xs tabular-nums text-muted-foreground">{pad(h)}</span>
               <span aria-hidden className="w-2 shrink-0 rounded-sm" style={bg ? { background: bg } : undefined} />
-              <div className="flex-1 min-w-0 py-1 space-y-1.5">
+              {/* Poza kolejnością Tab: klawiatura ma „Dodaj termin” nad osią, a 14 przystanków zasłaniałoby terminy. */}
+              {onAddAt && (
+                <button type="button" tabIndex={-1} onClick={() => onAddAt(h)} aria-label={`Dodaj termin o ${pad(h)}`}
+                  className="group/add absolute inset-y-0 left-12 right-0 rounded-field text-right transition-colors hover:bg-muted/50">
+                  <Plus className="mr-2 inline size-3.5 text-muted-foreground opacity-0 transition-opacity group-hover/add:opacity-100" aria-hidden />
+                </button>
+              )}
+              <div className={cn("flex-1 min-w-0 py-1 space-y-1.5", onAddAt && "pointer-events-none relative *:pointer-events-auto")}>
                 {/* Przerwa jako znacznik z godzinami, nie tylko jaśniejszy pasek (K2.7). */}
                 {pieces.filter((p) => !p.work && Math.floor(p.from / 60) === h).map((p) => (
                   <span key={`break-${p.from}`} className="block text-2xs italic text-muted-foreground">

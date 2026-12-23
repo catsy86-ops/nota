@@ -18,13 +18,25 @@ export function cell(v: string | number): string {
   return /[;"\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-/**
- * Karta czasu miesiąca jako CSV (separator `;` i BOM — polski Excel otwiera ją od razu).
- * Dni bez wpisu są pomijane; na końcu wiersze sum z `monthSummary`.
- */
-export function buildTimesheetCsv(data: ShiftData, year: number, month: number): string {
+export interface TimesheetDay {
+  key: string;
+  name: string;
+  work: boolean;
+  start: string;
+  /** Koniec z odchyleniem; `plannedEnd` — z rodzaju zmiany. */
+  end: string;
+  plannedEnd: string;
+  breakMin: number;
+  minutes: number;
+  nightMinutes: number;
+  extraMin: number;
+  note: string;
+}
+
+/** Dni miesiąca z wpisem, po kolei — wspólne dla karty czasu CSV i wydruku (K4). */
+export function timesheetDays(data: ShiftData, year: number, month: number): TimesheetDay[] {
   const typesById = new Map(data.types.map((t) => [t.id, t]));
-  const rows: (string | number)[][] = [["Data", "Zmiana", "Od", "Do", "Do (plan)", "Przerwa (min)", "Godziny", "Z tego noc", "Odchylenie (min)", "Notatka"]];
+  const out: TimesheetDay[] = [];
   const last = new Date(year, month + 1, 0).getDate();
   for (let d = 1; d <= last; d++) {
     const key = `${year}-${pad(month + 1)}-${pad(d)}`;
@@ -32,19 +44,25 @@ export function buildTimesheetCsv(data: ShiftData, year: number, month: number):
     const base = entry && typesById.get(entry.type);
     if (!base) continue;
     const t = dayType(base, entry);
-    const absence = !isWorkType(t);
-    rows.push([
-      key,
-      t.name,
-      absence ? "" : t.start,
-      absence ? "" : clock(parseHm(t.end) + (entry.extraMin ?? 0)),
-      absence ? "" : t.end,
-      absence ? "" : t.breakMin,
-      absence ? "" : hours(entryMinutesOn(t, entry, key)),
-      absence ? "" : hours(nightMinutes(t, data.nightFrom)),
-      absence ? "" : entry.extraMin ?? 0,
-      entry.note ?? "",
-    ]);
+    out.push({
+      key, name: t.name, work: isWorkType(t), start: t.start, end: clock(parseHm(t.end) + (entry.extraMin ?? 0)), plannedEnd: t.end,
+      breakMin: t.breakMin, minutes: entryMinutesOn(t, entry, key), nightMinutes: nightMinutes(t, data.nightFrom),
+      extraMin: entry.extraMin ?? 0, note: entry.note ?? "",
+    });
+  }
+  return out;
+}
+
+/**
+ * Karta czasu miesiąca jako CSV (separator `;` i BOM — polski Excel otwiera ją od razu).
+ * Dni bez wpisu są pomijane; na końcu wiersze sum z `monthSummary`.
+ */
+export function buildTimesheetCsv(data: ShiftData, year: number, month: number): string {
+  const rows: (string | number)[][] = [["Data", "Zmiana", "Od", "Do", "Do (plan)", "Przerwa (min)", "Godziny", "Z tego noc", "Odchylenie (min)", "Notatka"]];
+  for (const d of timesheetDays(data, year, month)) {
+    rows.push(d.work
+      ? [d.key, d.name, d.start, d.end, d.plannedEnd, d.breakMin, hours(d.minutes), hours(d.nightMinutes), d.extraMin, d.note]
+      : [d.key, d.name, "", "", "", "", "", "", "", d.note]);
   }
   const s = monthSummary(data, year, month);
   rows.push([]);

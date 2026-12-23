@@ -116,6 +116,8 @@ export function ShiftSettingsDialog({ open, onOpenChange, settings: s }: ShiftSe
             <li>Przerwa bez godziny skraca koniec zmiany.</li>
             <li>Licznik urlopu liczy dni nieobecności typu „Urlop” w dni robocze (pon–pt bez świąt) — tak jak norma miesiąca.</li>
             <li>Odpoczynek dobowy: co najmniej 11 h (art. 132 KP).</li>
+            <li>Wolna niedziela: co najmniej raz na 4 tygodnie (art. 151¹² KP). Nie dotyczy umowy o pracę weekendową.</li>
+            <li>Nadgodziny w roku kalendarzowym: ostrzeżenie od 120 h, limit 150 h (art. 151 § 3 KP).</li>
           </ul>
         </details>
       </ResponsiveDialogContent>

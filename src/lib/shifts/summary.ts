@@ -212,7 +212,7 @@ function premium100Minutes({ from, to }: Pick<OvertimeSpan, "from" | "to">, days
  * ale przy jednej zmianie na dzień to ta sama przerwa między zmianami.
  */
 /** Przedziały czasu pracy (ms, czas lokalny), posortowane wg początku; bez nieobecności. */
-function shiftSpansMs(data: ShiftData): { key: string; start: number; end: number }[] {
+export function shiftSpansMs(data: ShiftData): { key: string; start: number; end: number }[] {
   const typesById = new Map(data.types.map((t) => [t.id, t]));
   const spans: { key: string; start: number; end: number }[] = [];
   for (const [key, entry] of Object.entries(data.days)) {

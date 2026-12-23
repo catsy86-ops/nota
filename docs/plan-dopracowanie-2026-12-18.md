@@ -100,17 +100,17 @@ Agent: `testing-engineer` pisze test regresji do każdej pozycji. `security-revi
 - DZ6 Osobna preferencja sortowania Skrzynki. S.
 
 ### Terminy (wzorce: Todoist, TickTick, Things Logbook)
-- T1 Jeden formularz terminu: `ReminderQuickAddDialog` przechodzi na `ReminderPicker` z „Wcześniej”. M.
+- ✅ (23.12, wspólne pola zamiast jednego okna) T1 Jeden formularz terminu: `ReminderQuickAddDialog` przechodzi na `ReminderPicker` z „Wcześniej”. M.
 - T2 Reguły „pierwszy pon. / ostatni pt. miesiąca” i „co N dni od wykonania”. Nowy `RepeatKind` z `FALLBACK_REPEAT` dla starszych wersji (dane-wersje). M.
 - T3 Akcje zbiorcze terminów w `BulkActionBar` i filtry w `RemindersView`. M.
 - T4 Historia „Zrobione” z 30 dni. M (dane lokalne).
 - T5 Paleta: „Nowy termin…”, „Przypomnij o tej notatce” (`commands/builtin.ts`). S.
 
 ### Kalendarz i Grafik (wzorce: Google Calendar, Supershift)
-- K1 Stuknięcie w pustą godzinę tworzy termin na tę godzinę (`DayTimeline.tsx`, `WeekTimeline.tsx`). S.
-- K2 Przeciąganie z krokiem 15 min i widok 3 dni na tablecie. M.
-- K3 Ostrzeżenia Kodeksu pracy w rachunku: wolna niedziela co 4 tygodnie (art. 151¹²) i 150 h nadgodzin rocznie (`shifts/summary.ts`). S–M.
-- K4 Druk i PDF Grafiku na wzór `CalendarPrintList`. S.
+- ✅ (23.12) K1 Stuknięcie w pustą godzinę tworzy termin na tę godzinę (`DayTimeline.tsx`, `WeekTimeline.tsx`). S.
+- ✅ (23.12) K2 Przeciąganie z krokiem 15 min i widok 3 dni na tablecie. M.
+- ✅ (23.12) K3 Ostrzeżenia Kodeksu pracy w rachunku: wolna niedziela co 4 tygodnie (art. 151¹²) i 150 h nadgodzin rocznie (`shifts/summary.ts`). S–M.
+- ✅ (23.12) K4 Druk i PDF Grafiku na wzór `CalendarPrintList`. S.
 
 ### Praca → Budowa i Dziennik (wzorce: Fieldwire, Procore)
 - PR1 Kafel „Usterka” na `SiteHome`: aparat → usterka w 1–2 stuknięciach. S–M.
@@ -146,9 +146,9 @@ Agent: `testing-engineer` pisze test regresji do każdej pozycji. `security-revi
 - CW5 „Powtórz wczoraj” bez dublowania; edycja ulubionych; CSV odżywek. S.
 
 ### Długi (wzorzec: Splitwise)
-- DL1 Trwająca pożyczka ratalna z datą w przeszłości (`AddForm.tsx:184` `min={today}`). S–M.
-- DL2 Plakietka „po terminie” na liście osób i sortowanie po zaległości. S.
-- DL3 „Przypomnij ponownie za 7 dni”. S.
+- ✅ (23.12) DL1 Trwająca pożyczka ratalna z datą w przeszłości (`AddForm.tsx:184` `min={today}`). S–M.
+- ✅ (23.12) DL2 Plakietka „po terminie” na liście osób i sortowanie po zaległości. S.
+- ✅ (23.12) DL3 „Przypomnij ponownie za 7 dni”. S.
 
 ### Skarbiec (wzorce: Bitwarden, Standard Notes)
 - SK1 Usuwanie passkeyów w interfejsie; PRF do sesji D4. S–M.

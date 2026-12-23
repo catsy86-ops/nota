@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { CalendarArrowDown, FileSpreadsheet, Image as ImageIcon, Share2 } from "lucide-react";
+import { CalendarArrowDown, FileSpreadsheet, Image as ImageIcon, Printer, Share2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import type { ImageTheme } from "@/lib/shifts/monthImageDraw";
 import { TOOLBAR_BTN } from "./shiftControlStyles";
@@ -11,12 +11,14 @@ interface ShiftExportHandlers {
   onCsv: () => void;
   onSiteCsv: () => void;
   onIcs: () => void;
+  /** Wydruk miesiąca albo PDF z okna druku (K4). */
+  onPrint: () => void;
   /** Motyw `undefined` = motyw ustawiony w pasku. */
   onImage: (theme?: ImageTheme) => void;
 }
 
 /** Telefon: wszystkie eksporty w jednym menu „Udostępnij” (K-…, G3.2). */
-export function ShiftExportMenu({ onCsv, onSiteCsv, onIcs, onImage }: ShiftExportHandlers) {
+export function ShiftExportMenu({ onCsv, onSiteCsv, onIcs, onPrint, onImage }: ShiftExportHandlers) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -34,6 +36,9 @@ export function ShiftExportMenu({ onCsv, onSiteCsv, onIcs, onImage }: ShiftExpor
         <DropdownMenuItem onSelect={() => onIcs()}>
           <CalendarArrowDown className="size-4 mr-2" aria-hidden /> Do kalendarza (.ics)
         </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => onPrint()}>
+          <Printer className="size-4 mr-2" aria-hidden /> Drukuj albo PDF
+        </DropdownMenuItem>
         {(["light", "dark", "style"] as const).map((t) => (
           <DropdownMenuItem key={t} onSelect={() => { onImage(t); }}>
             <ImageIcon className="size-4 mr-2" aria-hidden /> Obraz miesiąca — {IMAGE_THEME_LABEL[t]} (.png)
@@ -45,7 +50,7 @@ export function ShiftExportMenu({ onCsv, onSiteCsv, onIcs, onImage }: ShiftExpor
 }
 
 /** Komputer: eksporty w pasku z wyborem motywu obrazu. */
-export function ShiftExportToolbar({ imageTheme, onImageTheme, onCsv, onSiteCsv, onIcs, onImage }: ShiftExportHandlers & { imageTheme: ImageTheme; onImageTheme: (t: ImageTheme) => void }) {
+export function ShiftExportToolbar({ imageTheme, onImageTheme, onCsv, onSiteCsv, onIcs, onPrint, onImage }: ShiftExportHandlers & { imageTheme: ImageTheme; onImageTheme: (t: ImageTheme) => void }) {
   return (
     <>
       <Button type="button" onClick={onCsv}
@@ -59,6 +64,10 @@ export function ShiftExportToolbar({ imageTheme, onImageTheme, onCsv, onSiteCsv,
       <Button type="button" onClick={onIcs}
         variant="ghost" className={TOOLBAR_BTN}>
         <CalendarArrowDown className="size-4" /> Do kalendarza (.ics)
+      </Button>
+      <Button type="button" onClick={onPrint}
+        variant="ghost" className={TOOLBAR_BTN}>
+        <Printer className="size-4" /> Drukuj albo PDF
       </Button>
       <select aria-label="Motyw obrazu miesiąca" value={imageTheme} onChange={(e) => onImageTheme(e.target.value as ImageTheme)}
         className="h-9 coarse:h-11 rounded-control border border-input bg-background px-2 text-sm">

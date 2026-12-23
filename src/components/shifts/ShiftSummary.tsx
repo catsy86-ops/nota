@@ -32,6 +32,10 @@ const SiteMonthEarnings = lazy(() => import("@/components/study/SiteMonthEarning
 
 interface ShiftSummaryProps {
   summary: MonthSummary;
+  /** Czwarta i dalsze przepracowane niedziele z rzędu (K3). */
+  sundays: string[];
+  /** Nadgodziny od początku roku blisko limitu 150 h albo ponad nim (K3). */
+  yearOvertime: { minutes: number; over: boolean } | null;
   hourlyRate: number;
   /** Stawka dodatku nocnego (zł/h) już rozstrzygnięta: ręczna albo 20% minimalnej stawki roku. */
   nightRate: number;
@@ -67,7 +71,7 @@ const monthName = (year: number, month: number, pattern = "LLLL") => format(new 
  * Podsumowanie miesiąca. Sercem jest pasek normy: wypełnia się do wymiaru
  * czasu pracy, a nadwyżka (nadgodziny) dosuwa się za nim w kolorze akcentu.
  */
-export function ShiftSummary({ summary, hourlyRate, nightRate, workSystem, settlementMonths, fte, monthLabel, monthKey, onOpenSettings, onOpenDay, onOpenMonth, toDate, estimate, timeOff, compact = false }: ShiftSummaryProps) {
+export function ShiftSummary({ summary, sundays, yearOvertime, hourlyRate, nightRate, workSystem, settlementMonths, fte, monthLabel, monthKey, onOpenSettings, onOpenDay, onOpenMonth, toDate, estimate, timeOff, compact = false }: ShiftSummaryProps) {
   const [includeEstimate, setIncludeEstimate] = useState(true);
   // „Razem brutto” u góry: zarobek plus szacunki urlopu i L4, jeśli są włączone.
   const grossTotal = round2(summary.earnings + (includeEstimate && estimate ? estimate.leave.amount + estimate.sick.amount : 0));
@@ -158,6 +162,39 @@ export function ShiftSummary({ summary, hourlyRate, nightRate, workSystem, settl
                 </span>
               );
             })}
+          </p>
+        </div>
+      )}
+
+      {sundays.length > 0 && (
+        <div role="note" className="flex gap-2.5 rounded-card bg-destructive/10 px-3 py-2.5 text-sm" data-testid="sunday-warning">
+          <TriangleAlert className="size-4 text-destructive-ink shrink-0 mt-0.5" aria-hidden />
+          <p>
+            <span className="font-semibold">Czwarta niedziela pracy z rzędu</span>{" "}
+            <span className="text-muted-foreground">(wolna należy się co najmniej raz na 4 tygodnie, art. 151¹² KP): </span>
+            {sundays.map((key, i) => {
+              const [y, m, d] = key.split("-").map(Number);
+              return (
+                <span key={key}>
+                  {i > 0 && ", "}
+                  <button type="button" onClick={() => onOpenDay?.(key)} disabled={!onOpenDay}
+                    className="underline underline-offset-2 font-medium text-destructive-ink outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:no-underline disabled:text-inherit coarse:py-1">
+                    {format(new Date(y, m - 1, d), "d MMMM", { locale: pl })}
+                  </button>
+                </span>
+              );
+            })}
+          </p>
+        </div>
+      )}
+
+      {yearOvertime && (
+        <div role="note" className={cn("flex gap-2.5 rounded-card px-3 py-2.5 text-sm", yearOvertime.over ? "bg-destructive/10" : "bg-muted/60")} data-testid="year-overtime">
+          <TriangleAlert className={cn("size-4 shrink-0 mt-0.5", yearOvertime.over ? "text-destructive-ink" : "text-muted-foreground")} aria-hidden />
+          <p>
+            <span className="font-semibold">{yearOvertime.over ? "Ponad 150 h nadgodzin w roku" : "Blisko limitu 150 h nadgodzin w roku"}</span>{" "}
+            <span className="text-muted-foreground">(art. 151 § 3 KP; regulamin pracy może podać inny limit): </span>
+            {formatDuration(yearOvertime.minutes)}
           </p>
         </div>
       )}

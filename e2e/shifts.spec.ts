@@ -374,3 +374,24 @@ test("cykl: „Przedłuż cykl” zaczyna od dnia po ostatnim nałożonym", asyn
   await expect(dialog).toBeHidden();
   await expect(page.getByText(/Nałożono cykl na \d+ dni/).first()).toBeVisible();
 });
+
+test("cztery przepracowane niedziele z rzędu dają ostrzeżenie, a „Drukuj albo PDF” drukuje sam grafik (K3, K4)", async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __printed?: string | null };
+    window.print = () => {
+      w.__printed = document.documentElement.classList.contains("printing-report") ? document.getElementById("report-print")?.textContent : null;
+      window.dispatchEvent(new Event("afterprint"));
+    };
+  });
+  const days = Object.fromEntries(["2026-10-04", "2026-10-11", "2026-10-18", "2026-10-25"].map((k) => [k, { type: "d" }]));
+  await withLegacyShifts(page, { types: SHIFT_TEST_TYPES, days }, "sundays");
+
+  const warning = page.getByTestId("sunday-warning");
+  await expect(warning).toContainText("25 października");
+  await expect(warning).not.toContainText("18 października");
+
+  await page.getByRole("button", { name: "Drukuj albo PDF" }).click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __printed?: string | null }).__printed)).toContain("Grafik: październik 2026");
+  expect(await page.evaluate(() => (window as unknown as { __printed: string }).__printed)).toContain("06:00–14:00");
+  await expect(page.getByTestId("shifts-print")).toHaveCount(0);
+});

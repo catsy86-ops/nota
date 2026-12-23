@@ -26,9 +26,23 @@ export function axisPercent(minute: number, from: number, to: number): number {
   return ((minute - from * 60) / ((to - from) * 60)) * 100;
 }
 
+/** Krok przeciągania na osi (K2). */
+export const DRAG_STEP_MIN = 15;
+
+/**
+ * Minuta dnia po przeciągnięciu o `dy` pikseli: zaokrąglona do kwadransa i zamknięta w zakresie osi. Ruch mniejszy niż pół
+ * kroku nie zmienia godziny, więc przeciągnięcie tylko w bok zachowuje np. 15:07.
+ */
+export function draggedMinute(minute: number, dy: number, hourPx: number, from: number, to: number): number {
+  const delta = (dy / hourPx) * 60;
+  if (Math.abs(delta) < DRAG_STEP_MIN / 2) return minute;
+  const snapped = Math.round((minute + delta) / DRAG_STEP_MIN) * DRAG_STEP_MIN;
+  return Math.min(to * 60 - DRAG_STEP_MIN, Math.max(from * 60, snapped));
+}
+
 /**
  * Nowy termin po przeciągnięciu: ten sam dzień i minuta co dotąd, ale w dniu `day`
- * i w godzinie `hour` (pełna godzina). `null`, gdy tej godziny nie ma (zmiana czasu) —
+ * i w godzinie `hour`. `null`, gdy tej godziny nie ma (zmiana czasu) —
  * wtedy nic nie przesuwamy po cichu.
  */
 export function retimedAt(day: Date, hour: number, minute: number): number | null {

@@ -16,7 +16,7 @@ import {
 } from "@dnd-kit/core";
 import { PrintRoot } from "@/components/study/PrintRoot";
 import { CalendarPrintList } from "./CalendarPrintList";
-import { addDays, format, startOfWeek } from "date-fns";
+import { addDays, differenceInCalendarDays, format, startOfWeek } from "date-fns";
 import { pl } from "date-fns/locale";
 import { expandOccurrences, groupByDay, dayKey } from "@/lib/reminderOccurrences";
 import { ruleOf, type RepeatInput } from "@/lib/reminderRepeat";
@@ -118,13 +118,20 @@ export function ReminderCalendarView({ notes, onCreateNote, onSetReminder, onOpe
   }, []);
   const [showKeys, setShowKeys] = useState(false);
   const [dialogDay, setDialogDay] = useState<Date | null>(null);
+  const [dialogTime, setDialogTime] = useState<string | undefined>(undefined);
   // Telefon: miesiąc (siatka) albo tydzień (pasek 7 dni). Na większym ekranie oba są zawsze.
   const [phoneView, setPhoneView] = useState<PhoneView>(readPhoneView);
   // Komputer: siatka albo lista miesiąca (K3.2). Telefon ma własny przełącznik `phoneView`.
   const [desktopAgenda, setDesktopAgenda] = useState(false);
-  // Oś tygodnia (K3.6) — tylko od xl; lista ma pierwszeństwo.
+  // Oś godzin: tydzień od xl (K3.6), na tablecie 3 dni (K2); lista ma pierwszeństwo.
+  const wide = useMediaQuery("(min-width: 1280px)");
   const [weekAxis, setWeekAxis] = useState(false);
   const axisShown = weekAxis && !desktopAgenda;
+  // Okno 3 dni stoi w miejscu, dopóki wybrany dzień się w nim mieści; dzień spoza okna zaczyna nowe.
+  const [threeFrom, setThreeFrom] = useState(selectedDay);
+  const offset3 = differenceInCalendarDays(selectedDay, threeFrom);
+  if (offset3 < 0 || offset3 > 2) setThreeFrom(selectedDay);
+  const axisFrom = wide ? startOfWeek(selectedDay, { weekStartsOn: 1 }) : threeFrom;
   // Warstwy (K3.3): wybór zapamiętany w przeglądarce; wyłączona warstwa znika z siatki, paska i listy miesiąca.
   const [layers, setLayers] = useState<CalendarLayerState>(readLayers);
   useEffect(() => { writeLayers(layers); }, [layers]);
@@ -286,11 +293,17 @@ export function ReminderCalendarView({ notes, onCreateNote, onSetReminder, onOpe
     onOpenNote?.(noteId);
   }, [onOpenNote, selectedDay]);
 
-  const openAdd = useCallback((day: Date) => {
+  const openAdd = useCallback((day: Date, time?: string) => {
     setSelectedDay(day);
     setEditTarget(null);
+    setDialogTime(time);
     setDialogDay(day);
   }, []);
+
+  function selectAxisDay(day: Date) {
+    pickDay(day);
+    setMonth((m) => (m.getFullYear() === day.getFullYear() && m.getMonth() === day.getMonth() ? m : new Date(day.getFullYear(), day.getMonth(), 1)));
+  }
 
   function openEdit(occ: Occurrence) {
     const note = notesById.get(occ.noteId);
@@ -298,7 +311,7 @@ export function ReminderCalendarView({ notes, onCreateNote, onSetReminder, onOpe
     setDialogDay(new Date(occ.at));
   }
 
-  const { handleAttach, handleSkip, handleClear, moveToDay, moveToHour, handleDragEnd } = useCalendarMoves({
+  const { handleAttach, handleSkip, handleClear, moveToDay, moveToMinute, handleDragEnd } = useCalendarMoves({
     notesById, onSetReminder, month, setMonth, selectedDay, setSelectedDay,
   });
 
@@ -448,14 +461,14 @@ export function ReminderCalendarView({ notes, onCreateNote, onSetReminder, onOpe
 
         {/* K-3 (plan Kalendarza 3.4): agenda miesiąca na telefonie — trzeci widok, bez pustych dni. */}
         {/* K3.2: agenda na komputerze (przełącznik „Siatka | Lista”) i na telefonie (widok Lista). Stuknięcie dnia pokazuje panel, nie zmienia widoku. */}
-        {/* Przełącznik segmentowy (nowy plan 2.2); „Oś tygodnia” tylko od xl. */}
+        {/* Przełącznik segmentowy (nowy plan 2.2); oś godzin od md: 3 dni, od xl cały tydzień. */}
         <div className="order-4 hidden sm:flex justify-end">
           <ToggleGroup aria-label="Widok dni" className="w-auto"
             value={axisShown ? "axis" : desktopAgenda ? "list" : "grid"}
             onValueChange={(v) => { setDesktopAgenda(v === "list"); setWeekAxis(v === "axis"); }}>
             <ToggleGroupItem value="grid" className="px-3">Siatka</ToggleGroupItem>
             <ToggleGroupItem value="list" className="px-3">Lista</ToggleGroupItem>
-            <ToggleGroupItem value="axis" className="px-3 max-xl:hidden">Oś tygodnia</ToggleGroupItem>
+            <ToggleGroupItem value="axis" className="px-3 max-md:hidden">{wide ? "Oś tygodnia" : "3 dni"}</ToggleGroupItem>
           </ToggleGroup>
         </div>
         <div className={cn(phoneView === "agenda" ? "order-5 sm:hidden" : "hidden", desktopAgenda && "sm:block sm:order-5")}>
@@ -469,7 +482,7 @@ export function ReminderCalendarView({ notes, onCreateNote, onSetReminder, onOpe
             onSelectDay={(key) => { const [y, m, d] = key.split("-").map(Number); selectGridDay(new Date(y, m - 1, d)); }}
           />
         </div>
-        <div className={cn(phoneView === "month" ? "order-5" : "order-5 max-sm:hidden", desktopAgenda && "sm:hidden", axisShown && "xl:hidden")}>
+        <div className={cn(phoneView === "month" ? "order-5" : "order-5 max-sm:hidden", desktopAgenda && "sm:hidden", axisShown && "md:hidden")}>
           <DndContext sensors={sensors} collisionDetection={pointerWithin} onDragEnd={handleDragEnd}>
           <div className="contents" onPointerDown={onSwipeStart} onPointerUp={onSwipeEnd} onPointerCancel={() => { swipeStart.current = null; }}>
           <MonthGrid
@@ -492,20 +505,20 @@ export function ReminderCalendarView({ notes, onCreateNote, onSetReminder, onOpe
         </div>
 
         {weekAxis && (
-          <div className={cn("order-5 hidden", axisShown && "xl:block")}>
+          <div className={cn("order-5 hidden", axisShown && "md:block")}>
             <Suspense fallback={<ViewSkeleton view="week" />}>
               <WeekTimeline
-                weekStart={startOfWeek(selectedDay, { weekStartsOn: 1 })}
+                from={axisFrom}
+                dayCount={wide ? 7 : 3}
                 byDay={shownByDay}
                 titleOf={titleOf}
                 shiftOf={shownShiftOf}
                 onEdit={openEdit}
                 onOpenSeriesSource={openSeriesSource}
-                onMoveToHour={moveToHour}
-                onSelectDay={(day) => {
-                  pickDay(day);
-                  setMonth((m) => (m.getFullYear() === day.getFullYear() && m.getMonth() === day.getMonth() ? m : new Date(day.getFullYear(), day.getMonth(), 1)));
-                }}
+                onMoveToMinute={moveToMinute}
+                onAddAt={openAdd}
+                onSelectDay={selectAxisDay}
+                onShift={(dir) => selectAxisDay(wide ? addDays(selectedDay, dir * 7) : addDays(threeFrom, dir * 3))}
               />
             </Suspense>
           </div>
@@ -542,7 +555,7 @@ export function ReminderCalendarView({ notes, onCreateNote, onSetReminder, onOpe
             onEditShift={shifts.types.length > 0 ? () => setShiftDay(dayKey(selectedDay)) : undefined}
             onCopyPrevShift={shifts.types.length > 0 && !shifts.days[dayKey(selectedDay)] && prevShiftEntry(dayKey(selectedDay))
               ? () => copyPrevShift(dayKey(selectedDay)) : undefined}
-            onAdd={() => openAdd(selectedDay)}
+            onAdd={(time) => openAdd(selectedDay, time)}
             onEdit={openEdit}
             onExport={exportOne}
             onOpenNote={onOpenNote ? openNoteFromCalendar : undefined}
@@ -568,6 +581,7 @@ export function ReminderCalendarView({ notes, onCreateNote, onSetReminder, onOpe
           open
           onOpenChange={(v) => { if (!v) { setDialogDay(null); setEditTarget(null); } }}
           day={dialogDay}
+          startTime={dialogTime}
           edit={editTarget}
           notes={notes}
           onCreateNote={onCreateNote}

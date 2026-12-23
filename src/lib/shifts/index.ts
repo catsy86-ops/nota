@@ -4,6 +4,7 @@ export * from "./holidays";
 export * from "./pattern";
 export * from "./move";
 export * from "./summary";
+export * from "./lawWarnings";
 export * from "./leave";
 export * from "./store";
 export * from "./ics";

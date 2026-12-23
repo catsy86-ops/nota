@@ -95,11 +95,11 @@ export function useCalendarMoves({ notesById, onSetReminder, month, setMonth, se
     moveToInstant(occ, new Date(ts));
   }
 
-  /** Przeciągnięcie w pionie na oś tygodnia (K3.6): ten sam dzień i minuta, nowa pełna godzina. */
-  function moveToHour(occ: Occurrence, day: Date, hour: number) {
+  /** Przeciągnięcie na osi godzin (K3.6, K2): dzień i minuta od północy (krok 15 min liczy `draggedMinute`). */
+  function moveToMinute(occ: Occurrence, day: Date, minute: number) {
     const from = new Date(occ.at);
-    if (isSameDay(from, day) && from.getHours() === hour) return;
-    const ts = retimedAt(day, hour, from.getMinutes());
+    if (isSameDay(from, day) && from.getHours() * 60 + from.getMinutes() === minute) return;
+    const ts = retimedAt(day, Math.floor(minute / 60), minute % 60);
     if (ts === null) {
       toast.error("Tej godziny nie ma tego dnia", { description: "Przestawiono zegar (zmiana czasu). Zmień godzinę w edycji." });
       return;
@@ -121,7 +121,7 @@ export function useCalendarMoves({ notesById, onSetReminder, month, setMonth, se
     setSelectedDay(to);
     if (!isSameMonth(to, month)) setMonth(new Date(to.getFullYear(), to.getMonth(), 1));
     toastWithUndo(
-      `Termin przeniesiony na ${format(to, "d MMMM", { locale: pl })}`,
+      `Termin przeniesiony na ${format(to, occ.allDay ? "d MMMM" : "d MMMM, HH:mm", { locale: pl })}`,
       () => onSetReminder(occ.noteId, before.reminder, before.repeat, before.day, before.base, before.allDay, before.until),
       { icon: "📅", description: keepSeries ? "Przesunięte tylko to wystąpienie; seria zostaje." : occ.isSeries ? "Cała seria liczy się od nowego terminu." : undefined },
     );
@@ -134,5 +134,5 @@ export function useCalendarMoves({ notesById, onSetReminder, month, setMonth, se
     if (occ && day) moveToDay(occ, day);
   }
 
-  return { handleAttach, handleSkip, handleClear, moveToDay, moveToHour, handleDragEnd };
+  return { handleAttach, handleSkip, handleClear, moveToDay, moveToMinute, handleDragEnd };
 }

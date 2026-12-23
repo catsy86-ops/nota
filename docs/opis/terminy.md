@@ -305,6 +305,7 @@ Dział opisany w jednym miejscu. Przypomnienie to termin na notatce; z jego zapi
 - **Naprawione przy okazji:** „Gotowe” w dymku w aplikacji omijało `afterReminderDone`, więc nie proponowało spłaty długu i nie odhaczało odżywki.
 - **Ograniczenia:** historia jest tylko na tym urządzeniu, poza kopią i synchronizacją. Notatka w koszu albo usunięta nie ma wiersza. Przy włączonym filtrze listy nie widać.
 - **Testy:** `src/lib/reminderDone.test.ts`, `e2e/reminders-bulk.spec.ts` („T4”).
+- **Commit.** `c1efa39d`, 2026-12-23.
 
 ## Terminy — akcje na zaznaczonych i filtr (Fala 3: T3, 2026-12-23)
 
@@ -313,6 +314,7 @@ Dział opisany w jednym miejscu. Przypomnienie to termin na notatce; z jego zapi
 - **Jak działa:** akcje zbiorcze liczą zmianę tą samą regułą co przyciski na kaflu, więc odłożenie serii przesuwa jedno wystąpienie, a „Gotowe” uruchamia skutki w działach (`afterReminderDone`). Filtr działa w `useNotesScreen`, przed grupami i `visibleNotes`, żeby „Zaznacz wszystko” objęło tylko widoczne terminy. Zmiana filtra czyści zaznaczenie.
 - **Ograniczenia:** zaznaczać można w układzie kafli; układ „Lista” nie ma pól wyboru. Filtr nie jest zapisywany i znika po odświeżeniu strony. Przy włączonym filtrze nie widać terminów z Pracy, bo nie mają etykiet ani serii. `RemindersView` jest leniwy (budżet startowego JS).
 - **Testy:** `src/lib/reminderBulk.test.ts`, `e2e/reminders-bulk.spec.ts`.
+- **Commit.** `c1efa39d`, 2026-12-23.
 
 ## Terminy — powtarzanie „pierwszy poniedziałek miesiąca” i „co N dni od wykonania” (Fala 3: T2, 2026-12-23)
 
@@ -328,6 +330,6 @@ Dział opisany w jednym miejscu. Przypomnienie to termin na notatce; z jego zapi
 - **Co robi:** okno „Nowy termin” (Terminy, Kalendarz, paleta) ma wybór „Wcześniej: Nie / 15 min / 1 h / Dzień”, taki sam jak picker na kaflu. W palecie są polecenia „Nowy termin…” i „Przypomnij o tej notatce…”. Drugie widać tylko przy bieżącej notatce spoza kosza.
 - **Gdzie jest:** `src/components/ReminderLeadChips.tsx` (wspólne z `ReminderPicker`), `src/components/calendar/ReminderQuickAddDialog.tsx` (`lead`), `src/components/reminders/PaletteReminderDialog.tsx`, `src/lib/reminderWriters.ts`, `reminderFor` w `src/hooks/useAppDialogs.ts`, polecenia `akcje.nowy-termin` i `akcje.przypomnij` w `src/lib/commands/builtin.ts`.
 - **Jak działa:** `setReminder(…, lead)` rozróżnia trzy wartości: `undefined` zostawia zapisany sygnał (przesunięcie w Kalendarzu), `null` go zdejmuje, liczba ustawia. Zapis z palety kończy się dymkiem z „Cofnij”, bo wyniku nie widać w bieżącym widoku. „Cofnij” po nowym terminie przenosi utworzoną notatkę do kosza.
-- **Ograniczenia:** `ReminderQuickAddDialog` i `ReminderPicker` to nadal dwa okna. Wspólne są powtarzanie i „Wcześniej”, a pełne scalenie z planu (T1) czeka.
+- **Wspólne pola zamiast jednego okna:** `ReminderQuickAddDialog` tworzy notatkę albo wybiera istniejącą, a `ReminderPicker` ustawia termin otwartej notatki, więc zostają dwoma oknami. Wspólne są powtarzanie (`RepeatRuleFields`), „Wcześniej” (`ReminderLeadChips`) i koniec serii (`ReminderUntilField`). Nowe pole terminu dodawaj jako taki wspólny komponent.
 - **Testy:** `src/lib/reminderWriters.test.ts` i `ReminderQuickAddDialog.test.tsx` („T1”), `src/lib/commands/registry.test.ts`, `e2e/palette-reminder.spec.ts`.
 - **Commit.** `f54cefd3`, 2026-12-23.

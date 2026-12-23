@@ -554,6 +554,7 @@ Commit: brak (zmiany niezacommitowane, na prośbę).
 - **Jak działa.** Nowe to pytania bez karty powtórek, własne przed wbudowanymi. Limit zmniejszają pytania zaczęte dziś, także w zwykłej rundzie. Ocena fiszki jest odpowiedzią na pytanie, więc liczy się do wyniku rundy i powtórek. Fiszki nie wchodzą do egzaminu próbnego. „Notatka tematu” zakłada notatkę, a otwiera ją dopiero przycisk w dymku, żeby nie przerwać rundy.
 - **Ograniczenia.** Karta nie ma daty pierwszej odpowiedzi, więc pytanie zaczęte dziś i powtórzone tego samego dnia przestaje zajmować limit. Licznik „Na dziś” na innych ekranach pokazuje same powtórki. Wersja aplikacji sprzed NA3 nie pokazuje fiszek, ale ich nie usuwa. Własny temat nie ma gotowej notatki, więc zostaje sama podpowiedź. Import .md nie obsługuje fiszek.
 - **Testy.** `learnQueue.test.ts`; e2e `study-flashcards.spec.ts` (390 px, axe). `today-study.spec.ts` ma stały los i czeka na stan zapisu zamiast na napis „Zapisano” (NA4).
+- **Commit.** `6823213c`, 2026-12-23.
 
 ## Praca: przypomnienie o terminie zlecenia i miesiąc w przeglądzie wycen (KW3, KW4, 2026-12-23)
 
@@ -562,6 +563,7 @@ Commit: brak (zmiany niezacommitowane, na prośbę).
 - **Jak działa.** Klucz powiadomienia zawiera termin, więc przełożone zlecenie przypomina od nowa. Kategorię „Jutro termin zlecenia własnego” można wyłączyć w Ustawieniach; godziny ciszy obowiązują jak przy innych. Przegląd pamięta przesunięcie od bieżącego miesiąca, nie sam miesiąc, i nie idzie w przyszłość.
 - **Ograniczenia.** Zlecenie umówione po 18:00 na następny dzień nie dostaje przypomnienia. Powiadomienie wymaga włączonych powiadomień na urządzeniu. Podsumowanie wycen jest widoczne od pierwszej wysłanej wyceny, także w miesiącu z samymi zerami.
 - **Testy.** `push/schedule.test.ts` („termin zlecenia własnego”), `quoteReview.test.ts`, `JobsDialog.test.tsx`; e2e `quote.spec.ts`.
+- **Commit.** `6c93bc15`, 2026-12-23.
 
 ## Praca: brak przypisany do miejsca i raport bez lokalizacji (PR5, PR6, 2026-12-23)
 
@@ -570,6 +572,7 @@ Commit: brak (zmiany niezacommitowane, na prośbę).
 - **Jak działa.** Miejsce jest zapisane jako tekst, nie id, więc zostaje w raporcie po usunięciu punktu. Współrzędne odpadają przy składaniu raportu, więc żaden wariant ich nie dostaje.
 - **Ograniczenia.** Zmiana nazwy pomieszczenia nie zmienia miejsca w zapisanych brakach. Przełącznik map działa na tym urządzeniu i domyślnie jest włączony. Samo zdjęcie zapisane przez aplikację nie jest tu zmieniane.
 - **Testy.** `shortages.test.ts`, `report.test.ts`; e2e `site-shortages.spec.ts` („PR6”).
+- **Commit.** `b4f47d4a`, 2026-12-23.
 
 ## Praca: usterki ze statusem (P2.3, decyzja P-7: rozbudowany problem)
 
@@ -944,6 +947,7 @@ Commit: brak (zmiany niezacommitowane, na prośbę).
 - **Decyzja (właściciel, 2026-12-23).** Podpis odbioru nie znika sam, bo jest dowodem, że klient coś podpisał.
 - **Ograniczenia i pułapki.** Podpis sprzed tej zmiany nie ma odcisku, więc porównują się daty: poprawka starego wpisu nie zostanie wykryta. Odbiór częściowy też porównuje się z całą budową. Poprawka samego tekstu wpisu nie zdejmuje podpisu próby. Zmiana składu odcisku unieważni wszystkie stare podpisy; pilnuje tego przypięta wartość w teście.
 - **Testy.** `receivables.test.ts`, `testProtocol.store.test.ts` („A2”), `signature.test.ts` („A3”).
+- **Commit.** `29893d40`, 2026-12-23.
 
 ## Praca: archiwizacja nierozliczonej budowy i drobne układy na telefonie (B2, B6, B7 planu Pracy 2026-12-23)
 
@@ -952,6 +956,7 @@ Commit: brak (zmiany niezacommitowane, na prośbę).
 - **Jak działa.** `ArchiveDueNote` bierze kwotę z `useReceivables`, więc jest równa tej na Dziś; to osobny komponent, żeby liczyć ją tylko przy otwartym oknie.
 - **Ograniczenia.** Kwota dotyczy rozliczenia budowy (`kind: "site"`). Zlecenia własnego archiwizacja nie ukrywa, więc okno o nim nie ostrzega.
 - **Testy.** `e2e/site-billing.spec.ts` („B2”), `e2e/site-home.spec.ts`.
+- **Commit.** `327ea0c6`, 2026-12-23.
 
 ## Praca: stan faktury — KSeF, wpłaty i wspólna lista (A4, A5, B3, KW2 planu Pracy 2026-12-23)
 
@@ -962,6 +967,7 @@ Commit: brak (zmiany niezacommitowane, na prośbę).
 - **Saldo.** Do kwoty faktury dolicza się łańcuch jej korekt, a zaliczka ze zlecenia pomniejsza pierwszą fakturę budowy. Zlecenie „Zapłacone” rozlicza wszystkie faktury; brakującą resztę trzyma wtedy samo zlecenie (`paidShortfall`), a wpłaty do faktur już się nie odejmują, żeby nie policzyć ich dwa razy.
 - **Ograniczenia i pułapki.** Aplikacja niczego nie wysyła, stan KSeF oznacza użytkownik. Dziś liczy tylko faktury z NIP-em nabywcy wystawione od 2027-01-01 (`KSEF_DUTY_FROM`). Firma, którą obowiązek objął wcześniej, widzi starsze faktury w filtrze „Do KSeF”; zakres trzeba potwierdzić z księgową. „Zarobek w miesiącu” liczy zlecenie dopiero po statusie „Zapłacone”, nie po wpłacie do faktury.
 - **Testy.** `src/lib/ksef/invoiceState.test.ts`, `invoicePdf.test.ts`, `receivables.test.ts` („KW2”), `e2e/invoice.spec.ts` (stan faktury, Dziś).
+- **Commit.** `d83a7c44`, 2026-12-23.
 
 ## Praca: potwierdzenie wykonania fuchy z podpisem (H3.5, plan 2026-10-29)
 
@@ -2401,3 +2407,4 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 - **Jak działa.** Rekord faktury ma `source: "site"`; korekta przejmuje to pole. Faktura z rozliczenia to dokument do kwoty, którą rozliczenie już liczy, więc Należności, lista zleceń i „Do zafakturowania” ją pomijają — wiersz budowy pokazuje tylko jej numer i termin. Pierwsza faktura ma pozycje z rozliczenia, każda kolejna jedną pozycję z różnicą, bo godziny i punkty rosną i nie da się wskazać, która część była na poprzedniej. Przy cenach netto rozliczenie dostaje pozycję „VAT” z faktury. Wpłaty wpisane w rozliczeniu pokrywają faktury od najstarszej.
 - **Ograniczenia i pułapki.** Kwoty w rozliczeniu są domyślnie brutto. Miesięczne zestawienie „Z budów” liczy tylko wpłaty wpisane w rozliczeniu. Starsza wersja aplikacji nie zna `source` i pokaże taką fakturę w Należnościach drugi raz.
 - **Testy.** `src/lib/study/billingInvoice.test.ts`; e2e `e2e/site-billing.spec.ts` („KW1”).
+- **Commit.** `f2007ee9`, 2026-12-23.

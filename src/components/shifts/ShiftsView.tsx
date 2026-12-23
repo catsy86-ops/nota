@@ -31,6 +31,8 @@ import { timeOffBalance } from "@/lib/shifts/timeOff";
 import { BrushBar, type Brush } from "./BrushBar";
 import { TransferChooser } from "./TransferChooser";
 import { ShiftExportMenu, ShiftExportToolbar } from "./ShiftExportControls";
+import { ShiftPrintList } from "./ShiftPrintList";
+import { PrintRoot } from "@/components/study/PrintRoot";
 import { NoShiftTypes } from "./NoShiftTypes";
 import { shortDate, useShiftPaint } from "./useShiftPaint";
 import { TOOLBAR_BTN } from "./shiftControlStyles";
@@ -50,7 +52,7 @@ import { DayDialog } from "./DayDialog";
 import { PatternDialog } from "./PatternDialog";
 import { ShiftsHint } from "@/components/guide/ShiftsHint";
 import { WeekTemplateDialog } from "./WeekTemplateDialog";
-import { cyclePatterns, weekTemplates, weekTemplateSteps } from "@/lib/shifts";
+import { cyclePatterns, sundaysWithoutBreak, yearOvertimeWarning, weekTemplates, weekTemplateSteps } from "@/lib/shifts";
 import { RangeCopyDialog } from "./RangeCopyDialog";
 import { EmptyShifts } from "./EmptyShifts";
 import { GRAFIK } from "@/lib/storage/names";
@@ -219,6 +221,8 @@ function ShiftsScreen({ notes }: { notes: Note[] }) {
     return n;
   }, [overlayData, data, shownMonth]);
   const summary = useMemo(() => monthSummary(data, shownMonth.getFullYear(), shownMonth.getMonth()), [data, shownMonth]);
+  const sundays = useMemo(() => sundaysWithoutBreak(data, shownMonth.getFullYear(), shownMonth.getMonth()), [data, shownMonth]);
+  const yearOvertime = useMemo(() => yearOvertimeWarning(data, shownMonth.getFullYear(), shownMonth.getMonth()), [data, shownMonth]);
   // „Do dziś” tylko w bieżącym miesiącu; w innych nie ma czego porównywać. `dayTick` zmienia się po północy (G0.4).
   const toDate = useMemo(() => (isSameMonth(shownMonth, new Date()) ? monthSummaryToDate(data, shownMonth.getFullYear(), shownMonth.getMonth(), dayKey(new Date())) : null), [data, shownMonth, dayTick]); // eslint-disable-line react-hooks/exhaustive-deps -- dzień zmienia wynik bez zmiany danych
   // Szacunek urlopu i L4 w zarobku (3.6): tylko gdy w miesiącu jest urlop albo L4.
@@ -379,6 +383,9 @@ function ShiftsScreen({ notes }: { notes: Note[] }) {
     toast.success("Pobrano godziny na budowach (.csv)", { description: "Z kosztem robocizny wg stawki z Grafiku." });
   }
 
+  const [printing, setPrinting] = useState(false);
+  const endPrint = useCallback(() => setPrinting(false), []);
+
   function exportCsv() {
     const csv = buildTimesheetCsv(data, shownMonth.getFullYear(), shownMonth.getMonth());
     download(csv, `karta-czasu-${format(shownMonth, "yyyy-MM")}.csv`, "text/csv;charset=utf-8");
@@ -505,10 +512,10 @@ function ShiftsScreen({ notes }: { notes: Note[] }) {
         </div>
         {/* Telefon: eksporty w jednym menu „Udostępnij” — pod siatką nie ma trzech wrapujących się przycisków. */}
         <div className="order-9 flex justify-end sm:hidden short:col-span-full">
-          <ShiftExportMenu onCsv={exportCsv} onSiteCsv={exportSiteCsv} onIcs={exportIcs} onImage={(t) => { void exportImage(t); }} />
+          <ShiftExportMenu onCsv={exportCsv} onSiteCsv={exportSiteCsv} onIcs={exportIcs} onPrint={() => setPrinting(true)} onImage={(t) => { void exportImage(t); }} />
         </div>
         <div className="order-9 hidden sm:flex flex-wrap justify-end gap-1 short:col-span-full">
-          <ShiftExportToolbar imageTheme={imageTheme} onImageTheme={setImageTheme} onCsv={exportCsv} onSiteCsv={exportSiteCsv} onIcs={exportIcs} onImage={(t) => { void exportImage(t); }} />
+          <ShiftExportToolbar imageTheme={imageTheme} onImageTheme={setImageTheme} onCsv={exportCsv} onSiteCsv={exportSiteCsv} onIcs={exportIcs} onPrint={() => setPrinting(true)} onImage={(t) => { void exportImage(t); }} />
         </div>
 
       </div>
@@ -545,9 +552,15 @@ function ShiftsScreen({ notes }: { notes: Note[] }) {
 
         </div>
         <div className="order-10 @container short:col-span-full">
-          <ShiftSummary summary={summary} hourlyRate={data.hourlyRate} nightRate={nightRateFor(shownMonth.getFullYear(), shownMonth.getMonth(), data.nightRate)} workSystem={data.workSystem} settlementMonths={data.settlementMonths} fte={data.fte} monthLabel={format(shownMonth, "LLLL yyyy", { locale: pl })} monthKey={format(shownMonth, "yyyy-MM")} onOpenSettings={() => setSettingsOpen(true)} onOpenDay={setOpenDay} onOpenMonth={(key) => { const [y, mo] = key.split("-").map(Number); setMonth(new Date(y, mo - 1, 1)); }} toDate={toDate} estimate={estimate} timeOff={timeOff} compact={mobile} />
+          <ShiftSummary summary={summary} sundays={sundays} yearOvertime={yearOvertime} hourlyRate={data.hourlyRate} nightRate={nightRateFor(shownMonth.getFullYear(), shownMonth.getMonth(), data.nightRate)} workSystem={data.workSystem} settlementMonths={data.settlementMonths} fte={data.fte} monthLabel={format(shownMonth, "LLLL yyyy", { locale: pl })} monthKey={format(shownMonth, "yyyy-MM")} onOpenSettings={() => setSettingsOpen(true)} onOpenDay={setOpenDay} onOpenMonth={(key) => { const [y, mo] = key.split("-").map(Number); setMonth(new Date(y, mo - 1, 1)); }} toDate={toDate} estimate={estimate} timeOff={timeOff} compact={mobile} />
         </div>
       </aside>
+
+      {printing && (
+        <PrintRoot testId="shifts-print" onDone={endPrint}>
+          <ShiftPrintList data={data} month={shownMonth} />
+        </PrintRoot>
+      )}
 
       <TransferChooser
         pending={asking}

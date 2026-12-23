@@ -47,6 +47,26 @@ test.describe("komputer (xl)", () => {
     await expect(wed.locator('[aria-label^="Edytuj termin: spotkanie test"]')).toHaveCount(0);
   });
 
+  test("stuknięcie w puste miejsce dodaje termin na tę godzinę, Shift+↓ przesuwa o 15 min, strzałka zmienia tydzień (K1, K2)", async ({ page }) => {
+    await page.goto("/kalendarz");
+    await page.getByRole("radio", { name: "Oś tygodnia" }).click();
+    const fri = page.locator('[data-week-col="4"]');
+    await fri.scrollIntoViewIfNeeded();
+    // Oś od 7:00, wiersz 44 px: środek wiersza 13:00.
+    await fri.click({ position: { x: 40, y: (13 - 7) * 44 + 22 } });
+    await expect(page.getByLabel("Godzina przypomnienia")).toHaveValue("13:00");
+    await page.getByLabel("Treść nowej notatki z terminem").fill("hurtownia");
+    await page.getByRole("button", { name: /Utwórz notatkę z terminem/ }).click();
+    const chip = fri.locator('[aria-label^="Edytuj termin: hurtownia"]');
+    await expect(chip).toHaveAttribute("aria-label", "Edytuj termin: hurtownia, 13:00");
+    await chip.press("Shift+ArrowDown");
+    await expect(chip).toHaveAttribute("aria-label", "Edytuj termin: hurtownia, 13:15");
+
+    await expect(page.getByTestId("axis-range")).toHaveText("12–18 października");
+    await page.getByRole("button", { name: "Następny zakres: tydzień" }).click();
+    await expect(page.getByTestId("axis-range")).toHaveText("19–25 października");
+  });
+
   test("oś tygodnia przechodzi axe (WCAG 2.2 AA)", async ({ page }) => {
     await page.goto("/kalendarz");
     await page.getByRole("radio", { name: "Oś tygodnia" }).click();
@@ -56,11 +76,31 @@ test.describe("komputer (xl)", () => {
   });
 });
 
+test.describe("tablet", () => {
+  test.use({ viewport: { width: 834, height: 1112 } });
+
+  test("oś 3 dni: trzy kolumny od wybranego dnia, okno stoi przy wyborze dnia w środku, axe (K2)", async ({ page }) => {
+    await page.goto("/kalendarz");
+    await page.getByRole("radio", { name: "3 dni" }).click();
+    await expect(page.locator("[data-week-col]")).toHaveCount(3);
+    await expect(page.getByTestId("axis-range")).toHaveText("14–16 października");
+    await page.getByRole("button", { name: "piątek, 16 października" }).first().click();
+    await expect(page.getByTestId("axis-range")).toHaveText("14–16 października");
+    await page.getByRole("button", { name: "Następny zakres: 3 dni" }).click();
+    await expect(page.getByTestId("axis-range")).toHaveText("17–19 października");
+    const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();
+    expect(result.violations.map((v) => v.id)).toEqual([]);
+  });
+});
+
 test.describe("telefon", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("oś tygodnia nie pojawia się poniżej xl", async ({ page }) => {
+  test("osi kilku dni nie ma, a stuknięcie w godzinę na osi dnia dodaje termin (K1) @mobile", async ({ page }) => {
     await page.goto("/kalendarz");
-    await expect(page.getByRole("radio", { name: "Oś tygodnia" })).toBeHidden();
+    await expect(page.getByRole("radio", { name: /Oś tygodnia|3 dni/ })).toHaveCount(0);
+    await page.getByRole("radio", { name: "Oś godzin" }).or(page.getByRole("button", { name: "Oś godzin" })).first().click();
+    await page.getByRole("button", { name: "Dodaj termin o 16:00" }).click();
+    await expect(page.getByLabel("Godzina przypomnienia")).toHaveValue("16:00");
   });
 });

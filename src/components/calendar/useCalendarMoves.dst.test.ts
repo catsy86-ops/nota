@@ -27,7 +27,7 @@ describe("useCalendarMoves przez zmianę czasu (Z-8.2)", () => {
 
     // 30.03 2:45 jest już po następnym terminie serii (30.03 2:30), więc przeniesienie przestawia całą serię.
     // Bez godziny serii następny termin wyszedłby 30.03 3:30 i zostałby stary `reminderBase`.
-    result.current.moveToHour(occ, new Date(2026, 2, 30), 2);
+    result.current.moveToMinute(occ, new Date(2026, 2, 30), 2 * 60 + 45);
     expect(onSetReminder).toHaveBeenCalledTimes(1);
     const [, reminder, , , base] = onSetReminder.mock.calls[0];
     expect(reminder).toBe(local(30, 2, 45));

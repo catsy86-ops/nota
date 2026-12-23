@@ -17,7 +17,7 @@ import { useReminderPassed } from "@/hooks/useReminderPassed";
 import { useShiftPresets } from "@/hooks/useShiftPresets";
 import { leadShort, leadTag } from "@/lib/reminderLead";
 import { ReminderLeadChips } from "@/components/ReminderLeadChips";
-import { IconButton } from "@/components/ui/icon-button";
+import { ReminderUntilField } from "@/components/ReminderUntilField";
 
 interface ReminderPickerProps {
   reminder: number | null;
@@ -298,28 +298,7 @@ export function ReminderPicker({ reminder, reminderRepeat, reminderRule, reminde
         </div>
         <RepeatRuleExtras id={uid} value={repeat} onChange={setRepeat} />
         {repeat.kind !== "none" && (
-          <div className="flex items-center gap-2">
-            <label htmlFor={`${uid}-until`} className="text-xs text-muted-foreground">Do kiedy:</label>
-            <input
-              id={`${uid}-until`}
-              type="date"
-              value={untilText}
-              min={timestamp !== null ? dayInputValue(timestamp) : undefined}
-              onChange={(e) => setUntilText(e.target.value)}
-              aria-describedby={`${uid}-until-hint`}
-              className="max-sm:h-11 text-xs bg-muted/60 border border-border rounded-field px-2 py-1 outline-hidden focus:ring-2 focus:ring-ring text-foreground"
-            />
-            {untilText && (
-              <IconButton size="sm" onClick={() => setUntilText("")} aria-label="Bez końca serii">
-                <X className="size-3.5" />
-              </IconButton>
-            )}
-          </div>
-        )}
-        {repeat.kind !== "none" && (
-          <p id={`${uid}-until-hint`} aria-live="polite" className={cn("text-2xs", untilTooEarly ? "text-destructive-ink" : "text-muted-foreground")}>
-            {untilTooEarly ? "Koniec serii musi być po pierwszym terminie." : untilText ? "Ostatni termin serii najpóźniej tego dnia." : "Puste pole — seria bez końca."}
-          </p>
+          <ReminderUntilField id={`${uid}-until`} value={untilText} onChange={setUntilText} first={timestamp} tooEarly={untilTooEarly} />
         )}
         {/* T 3.2: drugi sygnał przed terminem; termin dalej dzwoni o swojej porze. */}
         <ReminderLeadChips value={lead} onChange={setLead} />

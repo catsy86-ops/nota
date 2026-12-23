@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import { ReminderQuickActions } from "@/components/ReminderQuickActions";
 import type { Note } from "@/hooks/useNotes";
 import { format, isSameDay } from "date-fns";
+import { clockOf } from "@/lib/dayTimeline";
 import { pl } from "date-fns/locale";
 import { useState } from "react";
 import { CalendarPlus, Plus, Pencil, ArrowRight, Download, Clock, Copy, List, HardHat, SkipForward, StickyNote } from "lucide-react";
@@ -38,7 +39,8 @@ interface DayPanelProps {
   prevShift?: ShiftType;
   /** Wizyty i dostawy z Pracy tego dnia — w komórce są tylko liczniki, tu pełna informacja (1d planu). */
   study?: StudyDayMarks;
-  onAdd: () => void;
+  /** `time` — godzina „15:00” ze stuknięcia w oś (K1). */
+  onAdd: (time?: string) => void;
   onEdit: (occurrence: Occurrence) => void;
   /** Shift+←/→ na terminie — klawiaturowy odpowiednik przeciągania (WCAG 2.5.7). */
   onMoveByDays: (occurrence: Occurrence, days: number) => void;
@@ -98,7 +100,7 @@ export function DayPanel({ day, holiday, occurrences, titleOf, shift, prevShift,
           {holiday && <p className="text-xs text-destructive-ink" data-testid="day-panel-holiday">{holiday}</p>}
         </div>
         <Button
-          onClick={onAdd}
+          onClick={() => onAdd()}
           variant="ghost" size="sm" className="ml-auto text-primary-ink hover:bg-primary/10 hover:text-primary-ink h-8 gap-1 px-2 text-xs coarse:min-h-11 coarse:px-3 [&_svg]:size-3.5"
         >
           <Plus className="size-3.5" />
@@ -188,6 +190,7 @@ export function DayPanel({ day, holiday, occurrences, titleOf, shift, prevShift,
             onEdit={onEdit}
             onMoveByDays={onMoveByDays}
             onOpenSeriesSource={onOpenSeriesSource}
+            onAddAt={(h) => onAdd(clockOf(h * 60))}
           />
         </>
       ) : occurrences.length === 0 ? (
