@@ -112,16 +112,18 @@ type UpdateNote = (id: string, patch: Partial<Note>) => void;
  * `addNote` nie przyjmuje powtarzania, więc serię dostawiamy patchem po utworzeniu.
  */
 export function reminderWriters(addNote: AddNote, updateNote: UpdateNote, color: NoteColor) {
-  const createReminderNote = (title: string, reminder: number, repeat: RepeatInput, allDay: boolean, until?: number) => {
+  const createReminderNote = (title: string, reminder: number, repeat: RepeatInput, allDay: boolean, until?: number, lead?: number | null) => {
     const id = addNote(title, "", color, [], reminder);
     const repeats = toRule(repeat).kind !== "none";
-    if (repeats || allDay) updateNote(id, { ...repeatUpdate(repeat), ...(repeats && until !== undefined ? { reminderRepeatUntil: until } : {}), ...(allDay ? { reminderAllDay: true } : {}) });
+    if (repeats || allDay || lead) updateNote(id, { ...repeatUpdate(repeat), ...(repeats && until !== undefined ? { reminderRepeatUntil: until } : {}), ...(allDay ? { reminderAllDay: true } : {}), ...(lead ? { reminderLead: lead } : {}) });
+    return id;
   };
+  // „Wcześniej” (T1): `undefined` zostawia zapisany sygnał (przesunięcie w Kalendarzu), `null` go zdejmuje.
   // Koniec serii idzie z wywołania (K0.4). Bez powtarzania czyścimy go, żeby nie wrócił przy następnej serii.
-  const setReminder = (id: string, reminder: number | null, repeat: RepeatInput, reminderDay?: number, reminderBase?: number, reminderAllDay?: boolean, until?: number) =>
-    updateNote(id, { reminder, ...repeatUpdate(repeat), reminderRepeatUntil: toRule(repeat).kind === "none" ? undefined : until, ...(reminderDay === undefined ? {} : { reminderDay }), reminderBase, reminderAllDay: reminderAllDay === true ? true : undefined });
-  const attachReminder = (id: string, reminder: number, repeat: RepeatInput, allDay: boolean, base: number | undefined, until?: number) =>
-    setReminder(id, reminder, repeat, undefined, base, allDay, until);
+  const setReminder = (id: string, reminder: number | null, repeat: RepeatInput, reminderDay?: number, reminderBase?: number, reminderAllDay?: boolean, until?: number, lead?: number | null) =>
+    updateNote(id, { reminder, ...repeatUpdate(repeat), reminderRepeatUntil: toRule(repeat).kind === "none" ? undefined : until, ...(reminderDay === undefined ? {} : { reminderDay }), reminderBase, reminderAllDay: reminderAllDay === true ? true : undefined, ...(lead === undefined ? {} : { reminderLead: lead ?? undefined }) });
+  const attachReminder = (id: string, reminder: number, repeat: RepeatInput, allDay: boolean, base: number | undefined, until?: number, lead?: number | null) =>
+    setReminder(id, reminder, repeat, undefined, base, allDay, until, lead);
   return { createReminderNote, setReminder, attachReminder };
 }
 

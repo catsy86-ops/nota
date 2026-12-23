@@ -18,6 +18,10 @@ export interface CommandContext {
   go: (view: GoView) => void;
   newNote: () => void;
   quickInbox: () => void;
+  /** T5: okno „Nowy termin” nad bieżącym widokiem. */
+  newReminder: () => void;
+  /** T5: termin dla bieżącej notatki; tylko gdy taka jest. */
+  remindNote?: () => void;
   dailyNote: () => void;
   periodNote: (kind: PeriodKind) => void;
   openSettings: () => void;

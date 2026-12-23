@@ -1,6 +1,6 @@
 import { addDays } from "date-fns";
 import type { SchemePref } from "@/lib/skinScheme";
-import { BookOpen, Brain, Calendar, CalendarRange, Copy, Download, HardHat, Inbox, Keyboard, Lock, LockOpen, Moon, Network, Palette, Plus, RotateCcw, Settings, Share2, SunMoon, Trophy, Type, ZoomIn, ZoomOut } from "lucide-react";
+import { Bell, BellPlus, BookOpen, Brain, Calendar, CalendarRange, Copy, Download, HardHat, Inbox, Keyboard, Lock, LockOpen, Moon, Network, Palette, Plus, RotateCcw, Settings, Share2, SunMoon, Trophy, Type, ZoomIn, ZoomOut } from "lucide-react";
 import { APP_FONTS, APP_FONT_META, setAppFont } from "@/lib/appFont";
 import { canShareBackupFile } from "@/lib/backup/canShare";
 import { toast } from "@/lib/notify";
@@ -98,6 +98,8 @@ export function registerBuiltinCommands(): void {
     commands: [
       { id: "akcje.nowa-notatka", label: "Nowa notatka", icon: Plus, shortcut: () => shortcutFor("Nowa notatka"), run: (c) => c.newNote() },
       { id: "akcje.do-skrzynki", label: "Do skrzynki…", icon: Inbox, keywords: "do skrzynki zapisz pomysl przechwyc", shortcut: () => shortcutFor("Do skrzynki (z każdego miejsca)"), run: (c) => c.quickInbox() },
+      { id: "akcje.nowy-termin", label: "Nowy termin…", icon: BellPlus, keywords: "nowy termin przypomnienie przypomnij dodaj", run: (c) => c.newReminder() },
+      { id: "akcje.przypomnij", label: "Przypomnij o tej notatce…", icon: Bell, keywords: "przypomnij o tej notatce termin przypomnienie", when: (c) => !!c.remindNote, run: (c) => c.remindNote?.() },
       { id: "akcje.notatka-dnia", label: "Notatka dnia", icon: BookOpen, run: (c) => c.dailyNote() },
       { id: "akcje.notatka-tygodnia", label: "Notatka tygodnia", icon: CalendarRange, keywords: "notatka tygodnia", run: (c) => c.periodNote("week") },
       { id: "akcje.notatka-miesiaca", label: "Notatka miesiąca", icon: CalendarRange, keywords: "notatka miesiaca", run: (c) => c.periodNote("month") },

@@ -4,7 +4,7 @@ import type { Folder, Note, useNotes } from "@/hooks/useNotes";
 import type { InboxCaptureExtras } from "@/components/InboxCapture";
 import type { useExternalImport } from "@/hooks/useImportExport";
 import type { AppDialogs } from "@/hooks/useAppDialogs";
-import { ShortcutsDialog, PropDefsDialog, RecentActionsPanel, ImportExternalDialog, SettingsDialog, StatsDialog, QuickInboxDialog, FocusMode } from "@/pages/indexViews";
+import { ShortcutsDialog, PaletteReminderDialog, PropDefsDialog, RecentActionsPanel, ImportExternalDialog, SettingsDialog, StatsDialog, QuickInboxDialog, FocusMode } from "@/pages/indexViews";
 
 type Notes = ReturnType<typeof useNotes>;
 
@@ -91,6 +91,11 @@ export function IndexDialogs({ dialogs, notes, archivedNotes, trashedNotes, allL
           onChangeType={changePropType}
           onDelete={deletePropDef}
         />
+      </Suspense>
+    )}
+    {dialogs.reminderFor && (
+      <Suspense fallback={null}>
+        <PaletteReminderDialog key={dialogs.reminderFor.noteId ?? "nowy"} noteId={dialogs.reminderFor.noteId} onClose={() => dialogs.setReminderFor(null)} />
       </Suspense>
     )}
     {focusModeOpen && (

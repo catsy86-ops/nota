@@ -7,8 +7,8 @@ import type { RepeatInput } from "@/lib/reminderRepeat";
 
 interface NewReminderButtonProps {
   notes: Note[];
-  onCreateNote: (title: string, reminder: number, repeat: RepeatInput, allDay: boolean, until?: number) => void;
-  onAttachReminder: (noteId: string, reminder: number, repeat: RepeatInput, allDay: boolean, base: number | undefined, until?: number) => void;
+  onCreateNote: (title: string, reminder: number, repeat: RepeatInput, allDay: boolean, until?: number, lead?: number | null) => void;
+  onAttachReminder: (noteId: string, reminder: number, repeat: RepeatInput, allDay: boolean, base: number | undefined, until?: number, lead?: number | null) => void;
 }
 
 /**

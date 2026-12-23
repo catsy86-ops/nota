@@ -25,6 +25,17 @@ describe("reminderWriters (Terminy i Kalendarz)", () => {
     expect(patch).not.toHaveProperty("reminderDay");
   });
 
+  it("T1: „Wcześniej” zapisuje się przy nowym terminie, null je zdejmuje, a brak zostawia, jak było", () => {
+    const updateNote = vi.fn();
+    const w = reminderWriters(() => "n1", updateNote, "default");
+    w.createReminderNote("X", 1000, "none", false, undefined, 60);
+    expect(updateNote).toHaveBeenLastCalledWith("n1", expect.objectContaining({ reminderLead: 60 }));
+    w.attachReminder("a", 2000, "none", false, undefined, undefined, null);
+    expect(updateNote.mock.lastCall?.[1]).toHaveProperty("reminderLead", undefined);
+    w.setReminder("a", 2000, "none");
+    expect(updateNote.mock.lastCall?.[1]).not.toHaveProperty("reminderLead");
+  });
+
   it("setReminder z Kalendarza przenosi reminderDay", () => {
     const updateNote = vi.fn();
     reminderWriters(() => "", updateNote, "default").setReminder("a", 2000, "none", 15, undefined, true);

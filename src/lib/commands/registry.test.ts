@@ -5,7 +5,7 @@ import { registerBuiltinCommands } from "./builtin";
 // A3.4: rejestr poleceń palety — kolejność grup, `when`, duplikaty, wycofanie źródła, skróty dla ściągi.
 
 const ctx = (over: Partial<CommandContext> = {}): CommandContext => ({
-  navigate: vi.fn(), go: vi.fn(), newNote: vi.fn(), quickInbox: vi.fn(), dailyNote: vi.fn(), periodNote: vi.fn(),
+  navigate: vi.fn(), go: vi.fn(), newNote: vi.fn(), quickInbox: vi.fn(), newReminder: vi.fn(), dailyNote: vi.fn(), periodNote: vi.fn(),
   openSettings: vi.fn(), openStats: vi.fn(), openFocusMode: vi.fn(), openShortcuts: vi.fn(), toggleTheme: vi.fn(), setThemeMode: vi.fn(),
   vaultPhase: "none", skin: "zeszyt", hasQuery: false, font: "default", ...over,
 });
@@ -20,6 +20,8 @@ describe("rejestr poleceń (A3.4)", () => {
   it("`when`: kopiowanie tylko przy bieżącej notatce, blokada i odblokowanie wg skarbca", () => {
     const ids = (c: CommandContext) => commandGroups(c).flatMap((g) => g.commands.map((x) => x.id));
     expect(ids(ctx())).not.toContain("akcje.kopiuj-md");
+    expect(ids(ctx())).not.toContain("akcje.przypomnij");
+    expect(ids(ctx({ remindNote: vi.fn() }))).toContain("akcje.przypomnij");
     expect(ids(ctx({ copyNote: vi.fn() }))).toContain("akcje.kopiuj-md");
     expect(ids(ctx({ vaultPhase: "unlocked" }))).toContain("akcje.zablokuj");
     expect(ids(ctx({ vaultPhase: "unlocked" }))).not.toContain("akcje.odblokuj");

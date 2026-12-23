@@ -194,6 +194,7 @@ Testy: `src/lib/brainTraining.test.ts` (4 przypadki). Budżet paczki startowej: 
 - **Zgodność:** starszy zapis (tylko `brainTraining` i `weeklyReview`) dostaje domyślną kolejność, a ukryte karty zostają ukryte. Obce i powtórzone klucze wypadają. Karta dodana w nowszej wersji trafia na koniec.
 - **Ograniczenia:** „Skrzynka, Ćwiczenia i raty” da się ukryć, ale nie przesunąć, bo na szerokim ekranie stoi w prawej kolumnie. Włączona karta bez treści i tak się nie pokazuje. Podpowiedź startowa (`TodayHint`) jest zawsze pierwsza.
 - **Testy:** `src/lib/todayCards.test.ts`, `e2e/today-cards-settings.spec.ts`.
+- **Commit:** `0aab0993`, 2026-12-23.
 
 ## Dziś — notatka dnia na karcie: podgląd i „Dopisz” (2.6, 2026-11-02)
 

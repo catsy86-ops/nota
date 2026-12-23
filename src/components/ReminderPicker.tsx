@@ -15,7 +15,8 @@ import { composeReminderTimestamp, dayInputValue, isPastReminder, toTimeInputVal
 import { QuickReminderInput } from "@/components/QuickReminderInput";
 import { useReminderPassed } from "@/hooks/useReminderPassed";
 import { useShiftPresets } from "@/hooks/useShiftPresets";
-import { LEAD_OPTIONS, leadShort, leadTag } from "@/lib/reminderLead";
+import { leadShort, leadTag } from "@/lib/reminderLead";
+import { ReminderLeadChips } from "@/components/ReminderLeadChips";
 import { IconButton } from "@/components/ui/icon-button";
 
 interface ReminderPickerProps {
@@ -321,15 +322,7 @@ export function ReminderPicker({ reminder, reminderRepeat, reminderRule, reminde
           </p>
         )}
         {/* T 3.2: drugi sygnał przed terminem; termin dalej dzwoni o swojej porze. */}
-        <div role="group" aria-label="Przypomnij wcześniej" className="flex flex-wrap items-center gap-1.5">
-          <span aria-hidden className="text-xs text-muted-foreground">Wcześniej:</span>
-          <Button type="button" variant="chip" size="chip" aria-pressed={lead === undefined} onClick={() => setLead(undefined)}>Nie</Button>
-          {LEAD_OPTIONS.map((o) => (
-            <Button key={o.min} type="button" variant="chip" size="chip" aria-pressed={lead === o.min} onClick={() => setLead(o.min)}>
-              {o.label}
-            </Button>
-          ))}
-        </div>
+        <ReminderLeadChips value={lead} onChange={setLead} />
         {pastTime && (
           <p aria-live="polite" className="text-2xs text-destructive-ink">Ten termin jest w przeszłości — przypomnienie odezwie się przy najbliższym otwarciu aplikacji.</p>
         )}

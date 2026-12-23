@@ -1100,3 +1100,4 @@ Na wolnym urządzeniu (średnio ponad 1,5 s na fragment) karta mówi to wprost i
 - **Wartości, które nie pasują:** zostają w dokumencie, a pole wygląda na puste. Wracają po przywróceniu poprzedniego typu, o ile nikt nie wpisał w to miejsce nowej wartości.
 - **Ograniczenia:** „Utworzono” i „Zmieniono” nie zmieniają typu i nie są celem zmiany. Opcji wyboru jest najwyżej 20, po 40 znaków; wartości ponad limit liczą się jako niepasujące. Notatka prywatna nie ma pól. Kształt danych się nie zmienił.
 - **Testy:** `src/lib/noteProps.retype.test.ts`, `e2e/note-props.spec.ts` („N7”).
+- **Commit:** `0aab0993`, 2026-12-23.

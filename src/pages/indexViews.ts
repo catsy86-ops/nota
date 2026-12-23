@@ -6,6 +6,7 @@ import { loadCalendarView, loadShiftsView, loadStudyView } from "@/lib/viewPrelo
 export const VIEW_ORDER: View[] = ["notes", "today", "week", "reminders", "calendar", "canvas", "shifts", "study", "debts", "cwiczenia", "plans", "archive", "trash", "inbox", "label", "folder", "widget"];
 
 export const ShortcutsDialog = lazy(() => import("@/components/ShortcutsDialog").then((m) => ({ default: m.ShortcutsDialog })));
+export const PaletteReminderDialog = lazy(() => import("@/components/reminders/PaletteReminderDialog").then((m) => ({ default: m.PaletteReminderDialog })));
 export const PropDefsDialog = lazy(() => import("@/components/PropDefsDialog").then((m) => ({ default: m.PropDefsDialog })));
 export const WidgetPanel = lazy(() => import("@/components/WidgetPanel").then((m) => ({ default: m.WidgetPanel })));
 export const RecentActionsPanel = lazy(() => import("@/components/RecentActionsPanel").then((m) => ({ default: m.RecentActionsPanel })));

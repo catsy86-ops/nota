@@ -12,6 +12,7 @@ import { requestNotificationPermissionOnIntent } from "@/lib/notificationPermiss
 import { composeReminderTimestamp, dayInputValue, isPastReminder, toTimeInputValue, formatReminderShort, defaultReminderTimeFor, DEFAULT_REMINDER_TIME } from "@/lib/reminderTime";
 import { endOfDay, REPEAT_KIND_LABELS, type RepeatInput, type RepeatRule } from "@/lib/reminderRepeat";
 import { RepeatRuleExtras, RepeatRuleSelect } from "@/components/RepeatRuleFields";
+import { ReminderLeadChips } from "@/components/ReminderLeadChips";
 import type { Note } from "@/hooks/useNotes";
 import { dayKey } from "@/lib/reminderOccurrences";
 import { atWorkingHours } from "@/lib/shifts/reminderConflict";
@@ -50,6 +51,8 @@ export interface ReminderEditTarget {
   base?: number;
   /** Koniec serii (`reminderRepeatUntil`); `undefined` = bez końca. */
   until?: number;
+  /** Sygnał „Wcześniej” w minutach (T1). */
+  lead?: number;
 }
 
 interface ReminderQuickAddDialogProps {
@@ -60,8 +63,9 @@ interface ReminderQuickAddDialogProps {
   /** Ustawiony, gdy dialog edytuje istniejący termin zamiast dodawać nowy. */
   edit?: ReminderEditTarget | null;
   notes: Note[];
-  onCreateNote: (title: string, reminder: number, repeat: RepeatInput, allDay: boolean, until?: number) => void;
-  onAttachReminder: (noteId: string, reminder: number, repeat: RepeatInput, allDay: boolean, base: number | undefined, until?: number) => void;
+  /** `lead` — sygnał „Wcześniej” w minutach, `null` = bez niego. */
+  onCreateNote: (title: string, reminder: number, repeat: RepeatInput, allDay: boolean, until?: number, lead?: number | null) => void;
+  onAttachReminder: (noteId: string, reminder: number, repeat: RepeatInput, allDay: boolean, base: number | undefined, until?: number, lead?: number | null) => void;
   /** Tylko w edycji istniejącego terminu; w nowym brak. */
   onClearReminder?: (noteId: string) => void;
   /** Pomija najbliższe wystąpienie serii, przesuwając termin na kolejne. */
@@ -87,6 +91,7 @@ export function ReminderQuickAddDialog({
   const [allDay, setAllDay] = useState(() => edit?.allDay === true);
   // Koniec serii jak w `ReminderPicker`: pusty = bez końca, dzień włącznie.
   const [untilText, setUntilText] = useState(() => (edit?.until !== undefined ? dayInputValue(edit.until) : ""));
+  const [lead, setLead] = useState(edit?.lead);
   // Dzień może przesunąć język naturalny („jutro”, „w piątek”) wpisany w pole.
   const [dayOverride, setDayOverride] = useState<Date | null>(null);
   // Ręczna zmiana pola godziny wygrywa z godziną z języka naturalnego („jutro 15:00”) — K0.2.
@@ -169,6 +174,7 @@ export function ReminderQuickAddDialog({
     setRepeatTouched(false);
     setAllDay(false);
     setUntilText("");
+    setLead(undefined);
     setDayOverride(null);
   }
 
@@ -180,21 +186,21 @@ export function ReminderQuickAddDialog({
   function handleCreate() {
     if (timestamp === null || !title || untilTooEarly) return;
     requestNotificationPermissionOnIntent();
-    onCreateNote(title, timestamp, effectiveRepeat, allDay, until);
+    onCreateNote(title, timestamp, effectiveRepeat, allDay, until, lead ?? null);
     close();
   }
 
   function handleAttach(noteId: string) {
     if (timestamp === null || untilTooEarly) return;
     requestNotificationPermissionOnIntent();
-    onAttachReminder(noteId, timestamp, effectiveRepeat, allDay, undefined, until);
+    onAttachReminder(noteId, timestamp, effectiveRepeat, allDay, undefined, until, lead ?? null);
     close();
   }
 
   function handleSaveEdit() {
     if (!edit || timestamp === null || untilTooEarly) return;
     requestNotificationPermissionOnIntent();
-    onAttachReminder(edit.noteId, timestamp, effectiveRepeat, allDay, edit.base, until);
+    onAttachReminder(edit.noteId, timestamp, effectiveRepeat, allDay, edit.base, until, lead ?? null);
     close();
   }
 
@@ -333,6 +339,8 @@ export function ReminderQuickAddDialog({
           </p>
         )}
 
+        <ReminderLeadChips value={lead} onChange={setLead} />
+
         {/* Godzina wpisana poprawnie, ale nieistniejąca tego dnia (przeskok zmiany czasu): zapis jest zablokowany, więc mówimy dlaczego. */}
         {time && timestamp === null && /^\d{1,2}:\d{2}$/.test(time) && (
           <p className="text-xs text-destructive-ink">Tej godziny nie ma tego dnia — przestawiono zegar (zmiana czasu). Wybierz inną.</p>
@@ -369,21 +377,23 @@ export function ReminderQuickAddDialog({
               Zapisz termin
             </Button>
             <div className="flex flex-col sm:flex-row gap-2">
-              {edit?.isSeries && (
+              {edit?.isSeries && onSkipOccurrence && (
                 <Button size="sm" variant="outline" onClick={handleSkip} className="flex-1">
                   <SkipForward className="size-3.5 mr-1" />
                   Pomiń to wystąpienie
                 </Button>
               )}
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={handleDelete}
-                className="flex-1 text-destructive-ink hover:text-destructive-ink"
-              >
-                <Trash className="size-3.5 mr-1" />
-                {edit?.isSeries ? "Usuń całą serię" : "Usuń termin"}
-              </Button>
+              {onClearReminder && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={handleDelete}
+                  className="flex-1 text-destructive-ink hover:text-destructive-ink"
+                >
+                  <Trash className="size-3.5 mr-1" />
+                  {edit?.isSeries ? "Usuń całą serię" : "Usuń termin"}
+                </Button>
+              )}
             </div>
           </div>
         ) : (

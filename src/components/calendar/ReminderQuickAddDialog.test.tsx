@@ -31,6 +31,14 @@ describe("ReminderQuickAddDialog — powtarzanie z wpisu (Fala 2.8)", () => {
     expect(new Date(at).getDay()).toBe(1);
   });
 
+  it("T1: „Wcześniej” idzie z nowym terminem", () => {
+    const onCreateNote = setup();
+    fireEvent.change(screen.getByPlaceholderText("Co masz do zrobienia?"), { target: { value: "dentysta" } });
+    fireEvent.click(screen.getByRole("button", { name: "1 h" }));
+    fireEvent.click(screen.getByRole("button", { name: /Utwórz notatkę z terminem/ }));
+    expect(onCreateNote.mock.calls[0][5]).toBe(60);
+  });
+
   it("zwykły tytuł bez frazy zostaje bez powtarzania", () => {
     const onCreateNote = setup();
     fireEvent.change(screen.getByPlaceholderText("Co masz do zrobienia?"), { target: { value: "kupić chleb" } });

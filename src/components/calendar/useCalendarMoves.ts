@@ -12,7 +12,7 @@ import { retimedAt } from "@/lib/weekAxis";
 
 interface CalendarMovesArgs {
   notesById: Map<string, Note>;
-  onSetReminder: (noteId: string, reminder: number | null, repeat: RepeatInput, reminderDay?: number, reminderBase?: number, reminderAllDay?: boolean, until?: number) => void;
+  onSetReminder: (noteId: string, reminder: number | null, repeat: RepeatInput, reminderDay?: number, reminderBase?: number, reminderAllDay?: boolean, until?: number, lead?: number | null) => void;
   month: Date;
   setMonth: (month: Date) => void;
   selectedDay: Date;
@@ -47,10 +47,11 @@ export function useCalendarMoves({ notesById, onSetReminder, month, setMonth, se
     requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-day-key="${dayKey(day)}"]`)?.focus());
   }
 
-  function handleAttach(noteId: string, reminder: number, repeat: RepeatInput, allDay: boolean, base?: number, until?: number) {
+  function handleAttach(noteId: string, reminder: number, repeat: RepeatInput, allDay: boolean, base?: number, until?: number, lead?: number | null) {
     const before = previousOf(noteId);
-    onSetReminder(noteId, reminder, repeat, undefined, base, allDay, until);
-    toastWithUndo("Zapisano termin", () => onSetReminder(noteId, before.reminder, before.repeat, before.day, before.base, before.allDay, before.until), { icon: "🔔" });
+    const leadBefore = notesById.get(noteId)?.reminderLead ?? null;
+    onSetReminder(noteId, reminder, repeat, undefined, base, allDay, until, lead);
+    toastWithUndo("Zapisano termin", () => onSetReminder(noteId, before.reminder, before.repeat, before.day, before.base, before.allDay, before.until, leadBefore), { icon: "🔔" });
   }
 
   /**

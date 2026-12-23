@@ -12,10 +12,13 @@ export interface DialogsState {
   triageMounted: boolean;
   /** Notatki czekające na potwierdzenie trwałego usunięcia (Kosz); `null` = okno zamknięte. */
   deleteIds: string[] | null;
+  /** T5: okno terminu z palety — nowy (`noteId: null`) albo dla notatki; `null` = zamknięte. */
+  reminderFor: { noteId: string | null } | null;
 }
 
 type DialogsAction =
   | { type: "set"; name: DialogName; open: SetStateAction<boolean> }
+  | { type: "reminder"; target: DialogsState["reminderFor"] }
   | { type: "confirmDelete"; ids: string[] | null };
 
 const CLOSED: Record<DialogName, boolean> = {
@@ -24,6 +27,7 @@ const CLOSED: Record<DialogName, boolean> = {
 
 export function dialogsReducer(state: DialogsState, action: DialogsAction): DialogsState {
   if (action.type === "confirmDelete") return state.deleteIds === action.ids ? state : { ...state, deleteIds: action.ids };
+  if (action.type === "reminder") return { ...state, reminderFor: action.target };
   const prev = state.open[action.name];
   const next = typeof action.open === "function" ? action.open(prev) : action.open;
   if (next === prev) return state;
@@ -39,7 +43,7 @@ function initialState(): DialogsState {
   // się dopiero po otwarciu. Link `?settings=<karta>` (faza 3c) otwiera Ustawienia od razu na tej karcie.
   const params = new URLSearchParams(window.location.search);
   const settings = pairCodeFromLocation(window.location.search, window.location.hash) !== null || settingsTabFromParam(params.get(SETTINGS_PARAM)) !== null;
-  return { open: { ...CLOSED, settings }, triageMounted: false, deleteIds: null };
+  return { open: { ...CLOSED, settings }, triageMounted: false, deleteIds: null, reminderFor: null };
 }
 
 /**
@@ -62,6 +66,7 @@ export function useAppDialogs() {
     setFocusModeOpen: setter("focusMode"),
     setTriageOpen: setter("triage"),
     setConfirmEmptyTrash: setter("emptyTrash"),
+    setReminderFor: (target: DialogsState["reminderFor"]) => dispatch({ type: "reminder", target }),
     setConfirmDeleteIds: (ids: string[] | null) => dispatch({ type: "confirmDelete", ids }),
   }), [setter]);
   // U3.4: samouczek (i inne miejsca poza `Index`) otwierają Ustawienia na karcie sygnałem.
@@ -79,7 +84,7 @@ export function useAppDialogs() {
     ...setters,
     paletteOpen: open.palette, actionsOpen: open.actions, settingsOpen: open.settings, statsOpen: open.stats,
     quickInboxOpen: open.quickInbox, shortcutsOpen: open.shortcuts, propDefsOpen: open.propDefs, focusModeOpen: open.focusMode,
-    triageOpen: open.triage, triageMounted: state.triageMounted, confirmEmptyTrash: open.emptyTrash, confirmDeleteIds: state.deleteIds,
+    triageOpen: open.triage, triageMounted: state.triageMounted, confirmEmptyTrash: open.emptyTrash, confirmDeleteIds: state.deleteIds, reminderFor: state.reminderFor,
   };
 }
 

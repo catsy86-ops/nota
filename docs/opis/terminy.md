@@ -296,3 +296,11 @@ Dział opisany w jednym miejscu. Przypomnienie to termin na notatce; z jego zapi
 - **Ograniczenia i pułapki.** „Po zmianie” z planu NIE jest zrobione — zależy od Grafiku (jaka zmiana, kiedy kończy), wymaga osobnej decyzji. Powtarzanie rozpoznaje tylko okno „Nowy termin”; pozostałe pola terminu (Skrzynka, „Odłóż do…”, kompozytor) dostały frazy dat, ale nie reguły, bo nie mają pola reguły. „Co 2 tygodnie” nie ma wariantu z dniem („co 2 tygodnie w piątek”). „Za 5 m” to nadal minuty, „za 5 miesięcy” — miesiące. Pułapka narzędziowa: `\b` w skrypcie z heredoc zmienia się w znak backspace — sprawdzać diff regexów.
 - **Testy.** `src/lib/parseRepeat.test.ts` (tabela przypadków, odrzucenia, property „nigdy nie rzuca”, nowe frazy dat), `src/components/calendar/ReminderQuickAddDialog.test.tsx`, `src/lib/parseNaturalDate.test.ts`.
 - **Commit.** zob. `git log` (2026-12-20).
+
+## Terminy — „Wcześniej” w oknie „Nowy termin” i termin z palety (Fala 3: T1 część, T5, 2026-12-23)
+
+- **Co robi:** okno „Nowy termin” (Terminy, Kalendarz, paleta) ma wybór „Wcześniej: Nie / 15 min / 1 h / Dzień”, taki sam jak picker na kaflu. W palecie są polecenia „Nowy termin…” i „Przypomnij o tej notatce…”. Drugie widać tylko przy bieżącej notatce spoza kosza.
+- **Gdzie jest:** `src/components/ReminderLeadChips.tsx` (wspólne z `ReminderPicker`), `src/components/calendar/ReminderQuickAddDialog.tsx` (`lead`), `src/components/reminders/PaletteReminderDialog.tsx`, `reminderWriters` w `src/pages/useNotesScreen.ts`, `reminderFor` w `src/hooks/useAppDialogs.ts`, polecenia `akcje.nowy-termin` i `akcje.przypomnij` w `src/lib/commands/builtin.ts`.
+- **Jak działa:** `setReminder(…, lead)` rozróżnia trzy wartości: `undefined` zostawia zapisany sygnał (przesunięcie w Kalendarzu), `null` go zdejmuje, liczba ustawia. Zapis z palety kończy się dymkiem z „Cofnij”, bo wyniku nie widać w bieżącym widoku. „Cofnij” po nowym terminie przenosi utworzoną notatkę do kosza.
+- **Ograniczenia:** `ReminderQuickAddDialog` i `ReminderPicker` to nadal dwa okna. Wspólne są powtarzanie i „Wcześniej”, a pełne scalenie z planu (T1) czeka.
+- **Testy:** `src/pages/useNotesScreen.test.ts` i `ReminderQuickAddDialog.test.tsx` („T1”), `src/lib/commands/registry.test.ts`, `e2e/palette-reminder.spec.ts`.

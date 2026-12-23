@@ -5,7 +5,7 @@ import { dialogsReducer, useAppDialogs, type DialogsState } from "./useAppDialog
 const base = (): DialogsState => ({
   open: { palette: false, actions: false, settings: false, stats: false, quickInbox: false, shortcuts: false, propDefs: false, focusMode: false, triage: false, emptyTrash: false },
   triageMounted: false,
-  deleteIds: null,
+  deleteIds: null, reminderFor: null,
 });
 
 describe("dialogsReducer (A2.4)", () => {

@@ -62,6 +62,8 @@ interface Props {
   onOpenStats: () => void;
   /** Skrzynka 2.3: okno „Do skrzynki” bez zmiany widoku. */
   onQuickInbox: () => void;
+  /** T5: okno terminu; z identyfikatorem — dla tej notatki. */
+  onReminder: (noteId: string | null) => void;
   onOpenFocusMode: () => void;
   onOpenShortcuts: () => void;
   onGoFilter: (query: string) => void;
@@ -116,6 +118,7 @@ export function CommandPalette({
   onOpenSettings,
   onOpenStats,
   onQuickInbox,
+  onReminder,
   onOpenFocusMode,
   onOpenShortcuts,
   onGoFilter,
@@ -202,7 +205,8 @@ export function CommandPalette({
   const font = useAppFont();
 
   const cmdCtx: CommandContext = {
-    navigate, go: onGo, newNote: () => onNewNote(), quickInbox: onQuickInbox, dailyNote: onDailyNote, periodNote: onPeriodNote,
+    navigate, go: onGo, newNote: () => onNewNote(), quickInbox: onQuickInbox,
+    newReminder: () => onReminder(null), remindNote: currentNote && !currentNote.trashed ? () => onReminder(currentNote.id) : undefined, dailyNote: onDailyNote, periodNote: onPeriodNote,
     openSettings: onOpenSettings, openStats: onOpenStats, openFocusMode: onOpenFocusMode, openShortcuts: onOpenShortcuts,
     toggleTheme: onToggleTheme, setThemeMode, copyNote: onCopyNote, vaultPhase: vault.phase, skin, view, hasQuery: !!search.trim(), font,
   };

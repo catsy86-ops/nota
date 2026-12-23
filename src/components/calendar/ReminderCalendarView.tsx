@@ -85,11 +85,12 @@ interface ReminderCalendarViewProps {
   /** Notatki z terminami — bez kosza, tak samo jak karmione są powiadomienia. */
   notes: Note[];
   /** `until` — koniec serii, `undefined` = bez końca. */
-  onCreateNote: (title: string, reminder: number, repeat: RepeatInput, allDay: boolean, until?: number) => void;
+  onCreateNote: (title: string, reminder: number, repeat: RepeatInput, allDay: boolean, until?: number, lead?: number | null) => void;
   /** `reminderDay` podany = przesunięcie w obrębie serii (bez zmiany jej dnia); brak = nowy termin. */
   /** `reminderBase` — termin serii przy odłożonym wystąpieniu (`undefined` = zwykły termin, czyści odłożenie).
+   *  `lead` — „Wcześniej”: `undefined` zostawia, jak jest, `null` zdejmuje.
    *  `until` — koniec serii; każde wywołanie podaje go jawnie (ruch, pominięcie, cofnięcie zachowują stary), bo `undefined` czyści. */
-  onSetReminder: (noteId: string, reminder: number | null, repeat: RepeatInput, reminderDay?: number, reminderBase?: number, reminderAllDay?: boolean, until?: number) => void;
+  onSetReminder: (noteId: string, reminder: number | null, repeat: RepeatInput, reminderDay?: number, reminderBase?: number, reminderAllDay?: boolean, until?: number, lead?: number | null) => void;
   /** Otwiera notatkę z panelu dnia (K2.1). */
   onOpenNote?: (noteId: string) => void;
 }
@@ -293,7 +294,7 @@ export function ReminderCalendarView({ notes, onCreateNote, onSetReminder, onOpe
 
   function openEdit(occ: Occurrence) {
     const note = notesById.get(occ.noteId);
-    setEditTarget({ noteId: occ.noteId, at: occ.at, repeat: occ.repeat, isSeries: occ.isSeries, allDay: occ.allDay, base: note?.reminderBase, until: note?.reminderRepeatUntil });
+    setEditTarget({ noteId: occ.noteId, at: occ.at, repeat: occ.repeat, isSeries: occ.isSeries, allDay: occ.allDay, base: note?.reminderBase, until: note?.reminderRepeatUntil, lead: note?.reminderLead });
     setDialogDay(new Date(occ.at));
   }
 
@@ -311,7 +312,7 @@ export function ReminderCalendarView({ notes, onCreateNote, onSetReminder, onOpe
     const source = new Date(note.reminder);
     setMonth(new Date(source.getFullYear(), source.getMonth(), 1));
     setSelectedDay(source);
-    setEditTarget({ noteId: note.id, at: note.reminder, repeat: ruleOf(note), isSeries: true, allDay: note.reminderAllDay === true, until: note.reminderRepeatUntil });
+    setEditTarget({ noteId: note.id, at: note.reminder, repeat: ruleOf(note), isSeries: true, allDay: note.reminderAllDay === true, until: note.reminderRepeatUntil, lead: note.reminderLead });
     setDialogDay(source);
     toast("To była prognoza serii", {
       description: `Otwarty został najbliższy zapisany termin: ${format(source, "d MMMM, HH:mm", { locale: pl })}.`,

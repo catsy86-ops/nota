@@ -26,8 +26,8 @@ interface RemindersViewProps {
   remindersLayout: ReturnType<typeof effectiveRemindersLayout>;
   openNote: (id: string) => void;
   updateNote: NotesApi["updateNote"];
-  createReminderNote: (title: string, reminder: number, repeat: RepeatInput, allDay: boolean, until?: number) => void;
-  attachReminder: (id: string, reminder: number, repeat: RepeatInput, allDay: boolean, base: number | undefined, until?: number) => void;
+  createReminderNote: (title: string, reminder: number, repeat: RepeatInput, allDay: boolean, until?: number, lead?: number | null) => void;
+  attachReminder: (id: string, reminder: number, repeat: RepeatInput, allDay: boolean, base: number | undefined, until?: number, lead?: number | null) => void;
   /** Siatka kafli notatek z obsługą klawiatury — ta sama, co w widokach notatek. */
   renderGrid: (gridNotes: Note[], navOrder: number) => ReactNode;
 }

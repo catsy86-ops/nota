@@ -101,6 +101,7 @@ export function IndexOverlays(p: Props) {
             onOpenSettings={() => setSettingsOpen(true)}
             onOpenStats={() => setStatsOpen(true)}
             onQuickInbox={() => setQuickInboxOpen(true)}
+            onReminder={(noteId) => dialogs.setReminderFor({ noteId })}
             onOpenFocusMode={() => setFocusModeOpen(true)}
             onOpenShortcuts={() => setShortcutsOpen(true)}
             onCopyNote={copyTarget ? (fmt) => { void copyNoteToClipboard(copyTarget, fmt); } : undefined}
