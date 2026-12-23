@@ -48,6 +48,8 @@ export function SiteStagesPanel({ site, journal = [] }: { site: SiteInfo; journa
     const nowDone = next.find((s) => s.id === id)?.done !== undefined;
     haptic(nowDone ? "success" : "tap");
     setSiteStages(site.id, next, stages);
+    // Odznaczenie kasuje datę wykonania, więc da się je cofnąć (audyt B18).
+    if (!nowDone) toastWithUndo(`Etap znów do zrobienia: ${stages.find((s) => s.id === id)?.name ?? "etap"}`, () => setSiteStages(site.id, stages, next));
   }
 
   function remove(id: string) {

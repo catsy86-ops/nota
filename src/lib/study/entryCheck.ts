@@ -6,6 +6,7 @@ import { openShortages } from "./shortages";
 import { stageProgress } from "./stages";
 import { dueServiceCalls } from "./service";
 import { localDayKey } from "@/lib/dayDone";
+import { addDaysToKey } from "@/lib/week";
 
 /**
  * Lista przed wejściem na budowę: stałe punkty (BHP, narzędzia, materiał) — wspólne dla wszystkich
@@ -62,6 +63,21 @@ const SEP = "\u0001";
 
 export const recordKey = (site: string, day: string) => ["r", site, day].join(SEP);
 export const isRecordKey = (key: string) => key.startsWith(`r${SEP}`);
+
+/** Do której godziny po północy wejście z wczoraj uznajemy za trwające. */
+const NIGHT_END_HOUR = 5;
+
+/**
+ * Dzień listy „teraz”: zwykle dzisiejszy, a w nocy (do 5:00) wczorajszy, jeśli wczoraj zapisano wejście bez wyjścia
+ * i dziś jeszcze nie ma nowego (audyt B16: po północy „Wychodzę” znikało, a godziny z nocnej roboty przepadały).
+ */
+export function openCheckDay(records: ReadonlyMap<string, CheckRecord>, site: string, now: number): string {
+  const today = localDayKey(new Date(now));
+  if (new Date(now).getHours() >= NIGHT_END_HOUR || records.get(recordKey(site, today))?.at !== undefined) return today;
+  const yesterday = addDaysToKey(today, -1);
+  const last = records.get(recordKey(site, yesterday));
+  return last?.at !== undefined && last.leftAt === undefined ? yesterday : today;
+}
 
 const text = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
 

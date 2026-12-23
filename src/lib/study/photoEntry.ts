@@ -11,6 +11,9 @@ import { getStudy, siteDirectoryOf } from "./studyProjection";
 
 export type PhotoEntryResult = "ok" | "too-big" | "failed";
 
+/** Id budowy o tej nazwie (bez karty — klucz z nazwy). */
+export const photoSiteId = (name: string): string => findSiteByName(siteDirectoryOf(getStudy()), name)?.id ?? siteKey(name);
+
 /**
  * Zmniejsza zdjęcie i zapisuje bajty w magazynie obrazów; zwraca klucz albo `null`, gdy nie mieści się w limicie.
  * R4.2: czas od wybrania zdjęcia do zapisu bajtów (zmniejszanie + IndexedDB) — do raportu diagnostyki z telefonu.
@@ -36,12 +39,15 @@ export async function storePhoto(file: Blob): Promise<string | null> {
  */
 export function attachPhotoEntry(
   ref: string,
-  siteName: string,
-  extra: { stage?: string; caption?: string; once?: boolean; at?: number; fault?: boolean } = {},
+  name: string,
+  extra: { siteId?: string; stage?: string; caption?: string; once?: boolean; at?: number; fault?: boolean } = {},
 ): PhotoEntryResult {
   const at = extra.at ?? Date.now();
   const s = getStudy();
-  const siteId = findSiteByName(siteDirectoryOf(s), siteName)?.id ?? siteKey(siteName);
+  // Id z chwili zdjęcia ma pierwszeństwo, dopóki ta budowa istnieje: nazwa mogła się w tym czasie zmienić.
+  const known = extra.siteId ? siteDirectoryOf(s).find((x) => x.id === extra.siteId) : undefined;
+  const siteName = known?.name ?? name;
+  const siteId = known?.id ?? photoSiteId(name);
   if (extra.once && s.journal.some((e) => entrySiteId(e) === siteId && e.images.includes(ref))) return "ok";
   if (!extra.stage && !extra.caption && !extra.fault) {
     const target = photoSeriesTarget(s.journal, siteId, currentAuthor(), at);

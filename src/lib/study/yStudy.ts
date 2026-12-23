@@ -21,7 +21,7 @@ import { mergeStored } from "@/lib/extraFields";
 
 /** Pola znane tej wersji (D1.1): reszta wpisu z dokumentu przechodzi przy nadpisaniu (`mergeStored`). */
 const ROUNDS_KNOWN = ["rounds", "best"] as const;
-const REVIEW_KNOWN = ["reps", "interval", "ease", "due", "last", "lapses", "seen", "right", "stability", "difficulty", "state"] as const;
+const REVIEW_KNOWN = ["reps", "interval", "ease", "due", "last", "lapses", "seen", "right", "first", "stability", "difficulty", "state"] as const;
 const BOSS_KNOWN = ["name", "phone"] as const;
 const GROUP_KNOWN = ["name", "link"] as const;
 const CUSTOM_KNOWN = ["kind", "id", "topic", "question", "correct", "wrong", "explanation", "text", "title"] as const;
@@ -583,9 +583,14 @@ export function createYStudy(doc: Y.Doc) {
     if (custom.has(entry.id)) custom.set(entry.id, mergeStored(entry, custom.get(entry.id), CUSTOM_KNOWN) as CustomEntry);
   }
 
-  /** Cofnięcie usunięcia: wpis wraca z tym samym id (powtórki już nie wrócą). */
-  function restoreCustom(entry: CustomEntry): void {
-    custom.set(entry.id, entry);
+  /** Cofnięcie usunięcia: wpis wraca z tym samym id, a z `marks` także jego powtórka, błąd i odhaczenie. */
+  function restoreCustom(entry: CustomEntry, marks: { review?: ReviewCard; missed?: boolean; checked?: boolean } = {}): void {
+    transact(() => {
+      custom.set(entry.id, entry);
+      if (marks.review) review.set(entry.id, marks.review);
+      if (marks.missed) missed.set(entry.id, true);
+      if (marks.checked) checked.set(entry.id, true);
+    });
   }
 
   /** Cała Nauka naraz (przywrócenie kopii) — zastępuje, nie scala. */

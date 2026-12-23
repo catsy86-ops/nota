@@ -6,6 +6,7 @@ const storePhoto = vi.fn<(f: File) => Promise<string | null>>();
 const attachPhotoEntry = vi.fn<(ref: string, site: string, extra?: { once?: boolean }) => string>();
 vi.mock("./photoEntry", () => ({
   storePhoto: (f: File) => storePhoto(f),
+  photoSiteId: (name: string) => `id:${name}`,
   attachPhotoEntry: (ref: string, site: string, extra?: { once?: boolean }) => attachPhotoEntry(ref, site, extra),
 }));
 

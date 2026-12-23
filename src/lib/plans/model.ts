@@ -8,6 +8,11 @@ import { isImageRef } from "@/lib/imageStore";
  */
 
 export const PLAN_PROJECTS_MAX = 50;
+/**
+ * Tyle analiz czytamy, pokazujemy i bierzemy do kopii, gdy po scaleniu dwóch urządzeń jest ich ponad `PLAN_PROJECTS_MAX`
+ * (audyt B7: nadmiar był ukryty i nie trafiał do kopii). Nowej nadal nie da się wtedy dodać.
+ */
+export const PLAN_PROJECTS_READ_MAX = 200;
 /** Najwyższy numer wersji arkusza (P7). */
 export const PLAN_REV_MAX = 999;
 export const PLAN_ROUTES_MAX = 500;

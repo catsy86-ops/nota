@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { CUSTOM_TOPIC_MAX, type CustomTopic } from "@/lib/study/custom";
 import { addCustomTopic, removeCustomTopic } from "@/lib/study/learnActions";
 import { cardVariant } from "@/components/ui/card";
+import { toastWithUndo } from "@/lib/undoToast";
 import { cn } from "@/lib/utils";
 
 /**
@@ -25,8 +26,7 @@ export function OwnTopics({ topics, onPractice }: { topics: readonly CustomTopic
   }
 
   function remove(t: CustomTopic) {
-    removeCustomTopic(t.id);
-    toast(`Usunięto temat „${t.title}” razem z jego pytaniami i punktami`);
+    toastWithUndo(`Usunięto temat „${t.title}” razem z jego pytaniami i punktami`, removeCustomTopic(t.id));
   }
 
   return (

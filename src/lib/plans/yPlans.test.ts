@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import * as Y from "yjs";
 import { createYPlans } from "./yPlans";
 import { planRefsIn } from "./planRefs";
-import { PLAN_PROJECTS_MAX, type AnalysisProject, type PipeRoute } from "./model";
+import { PLAN_PROJECTS_MAX, PLAN_PROJECTS_READ_MAX, type AnalysisProject, type PipeRoute } from "./model";
 
 const H = (c: string) => c.repeat(64);
 const project = (id: string, over: Partial<AnalysisProject> = {}): AnalysisProject => ({
@@ -183,16 +183,18 @@ describe("analizy planów w Yjs", () => {
     a.createProject(project("p1"));
     docA.getMap("plans").set("r\u0001p1\u0001r1\u0001x", route("r1"));
     expect(a.get("p1")!.routes).toEqual([]);
-    // Obce dane: 60 analiz wprost w mapie — widać 50 ostatnio zmienianych.
-    docA.transact(() => { for (let i = 0; i < 60; i++) docA.getMap("plans").set(`p\u0001x${i}`, project(`x${i}`, { updatedAt: i + 10 })); });
-    expect(a.list()).toHaveLength(50);
+    // Po scaleniu urządzeń bywa ich ponad 50: widać wszystkie (audyt B7), a obce dane tnie dopiero limit odczytu.
+    docA.transact(() => { for (let i = 0; i < PLAN_PROJECTS_READ_MAX + 10; i++) docA.getMap("plans").set(`p\u0001x${i}`, project(`x${i}`, { updatedAt: i + 10 })); });
+    expect(a.list()).toHaveLength(PLAN_PROJECTS_READ_MAX);
     expect(a.get("x0")).toBeNull();
-    expect(a.get("x59")).not.toBeNull();
-    // Scalanie kopii z 60 analizami: dochodzi tylko do limitu.
+    expect(a.get(`x${PLAN_PROJECTS_READ_MAX + 9}`)).not.toBeNull();
+    // Kopia z 60 analizami wraca cała, ale nowej ponad 50 nie da się dodać.
     const entries: Record<string, unknown> = {};
     for (let i = 0; i < 60; i++) entries[`p\u0001y${i}`] = project(`y${i}`);
     b.mergeDump({ entries });
-    expect(b.list()).toHaveLength(50);
+    expect(b.list().length).toBeGreaterThanOrEqual(60);
+    expect(Object.keys(b.dump().entries).filter((k) => k.startsWith("p\u0001y"))).toHaveLength(60);
+    expect(b.createProject(project("nowa"))).toBe(false);
   });
 });
 

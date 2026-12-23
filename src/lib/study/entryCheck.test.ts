@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addCheckItem, checkLine, checkStatus, cleanCheckItems, cleanRecord, DEFAULT_CHECK_ITEMS, enterSite, keepFrom,
-  leaveSite, presenceMinutes, reopenCheck, runningPresence, siteContextItems, toggleCheck, unleaveSite, CHECK_ITEMS_MAX,
+  leaveSite, openCheckDay, presenceMinutes, recordKey, reopenCheck, runningPresence, siteContextItems, toggleCheck, unleaveSite, CHECK_ITEMS_MAX,
 } from "./entryCheck";
 import type { JournalEntry } from "./yStudy";
 
@@ -122,6 +122,19 @@ describe("„Wychodzę” (1.6 planu Praca 2026-10-24)", () => {
     expect(presenceMinutes(leaveSite(entered, t(15, 31)))).toBe(8 * 60 + 20);
     expect(presenceMinutes(entered)).toBeNull();
     expect(checkLine(checkStatus([], leaveSite(entered, t(15, 30))))).toBe("Lista przed wejściem: 0/0, wejście 07:12, wyjście 15:30");
+  });
+});
+
+describe("openCheckDay (audyt B16)", () => {
+  const at = (day: number, h: number) => new Date(2026, 11, day, h, 30).getTime();
+  const yesterday = { site: "s", day: "2026-12-05", done: [], at: at(5, 16) };
+  const map = (...list: { site: string; day: string; done: string[]; at?: number; leftAt?: number }[]) => new Map(list.map((r) => [recordKey(r.site, r.day), r]));
+  it("po północy trwa wczorajsze wejście bez wyjścia; od 5:00 i po wyjściu liczy się dziś", () => {
+    expect(openCheckDay(map(yesterday), "s", at(6, 1))).toBe("2026-12-05");
+    expect(openCheckDay(map(yesterday), "s", at(6, 5))).toBe("2026-12-06");
+    expect(openCheckDay(map({ ...yesterday, leftAt: at(5, 22) }), "s", at(6, 1))).toBe("2026-12-06");
+    expect(openCheckDay(map(yesterday, { site: "s", day: "2026-12-06", done: [], at: at(6, 0) }), "s", at(6, 1))).toBe("2026-12-06");
+    expect(openCheckDay(map(yesterday), "inna", at(6, 1))).toBe("2026-12-06");
   });
 });
 

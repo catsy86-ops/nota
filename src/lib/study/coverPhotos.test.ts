@@ -13,9 +13,10 @@ describe("zdjęcia przed zakryciem (P2.2)", () => {
       entry("b", { stage: COVER_STAGE_ID, images: ["x3"] }),
       entry("c", { stage: "proba", images: ["x4"] }),
       entry("d", { images: ["x5"] }),
+      entry("p", { point: "pt1", images: ["x7"] }),
       entry("e", { site: "Polna 2", stage: COVER_STAGE_ID, images: ["x6"] }),
     ];
-    expect(coverPhotoCount(journal, siteKey("Lipowa 5"))).toBe(3);
+    expect(coverPhotoCount(journal, siteKey("Lipowa 5"))).toBe(4);
     expect(coverPhotoCount(journal, siteKey("Polna 2"))).toBe(1);
     expect(coverPhotoCount([], siteKey("Lipowa 5"))).toBe(0);
   });

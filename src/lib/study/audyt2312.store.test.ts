@@ -3,6 +3,8 @@ import { yjsStore } from "@/lib/yjsStore";
 import { resetStudyForTests, yStudy } from "./data";
 import type { JournalEntry } from "./journalEntry";
 import { reopenProblem, revertJournalEntry, swapEntryImages } from "./journalActions";
+import { addCustomTopic, removeCustomTopic } from "./learnActions";
+import { attachPhotoEntry, photoSiteId } from "./photoEntry";
 import { getSitePoints, restoreRoom, savePoint } from "./pointsStore";
 import { freeSiteId, siteKey } from "./sites";
 import { remapEntryImages } from "./sitePackageIo";
@@ -89,5 +91,33 @@ describe("ponowne otwarcie usterki (B8)", () => {
     revertJournalEntry(before);
     expect(entryOf("u")).toMatchObject({ resolved: T0 + 5, faultStage: "check" });
     expect(reopenProblem("nie-ma")).toBeNull();
+  });
+});
+
+describe("zdjęcie z kolejki po zmianie nazwy budowy (B13)", () => {
+  it("trafia do tej samej budowy pod nową nazwą, a nie do nowej o starej nazwie", () => {
+    saveSiteCard("b-1", { name: "Lipowa", address: "", investor: "" });
+    const id = photoSiteId("Lipowa");
+    saveSiteCard("b-1", { name: "Lipowa 5 m. 2", address: "", investor: "" });
+    expect(attachPhotoEntry(ref("a"), "Lipowa", { siteId: id, at: T0 })).toBe("ok");
+    expect(getStudy().journal[0]).toMatchObject({ siteId: "b-1", site: "Lipowa 5 m. 2", images: [ref("a")] });
+    // Budowa w międzyczasie usunięta: zdjęcie nie ginie, zostaje pod nazwą z chwili zrobienia.
+    expect(attachPhotoEntry(ref("b"), "Polna", { siteId: "nie-ma", at: T0 + 3_600_000 })).toBe("ok");
+    expect(getStudy().journal.find((e) => e.images[0] === ref("b"))?.site).toBe("Polna");
+  });
+});
+
+describe("„Cofnij” usunięcia własnego tematu (B18)", () => {
+  it("wraca temat z pytaniami, ich powtórkami i błędami", () => {
+    const topic = addCustomTopic("Pompy ciepła")!;
+    const q = { kind: "question" as const, id: "c-pytanie", topic: topic.id, question: "COP?", correct: "4", wrong: [] as [], explanation: "" };
+    yStudy.addCustom(q as never);
+    yStudy.recordAnswers("2026-12-23", [{ id: q.id, ok: false }]);
+    const undo = removeCustomTopic(topic.id);
+    expect(getStudy().custom).toHaveLength(0);
+    undo();
+    expect(getStudy().custom.map((c) => c.id).sort()).toEqual([topic.id, q.id].sort());
+    expect(getStudy().review[q.id]).toMatchObject({ lapses: 1 });
+    expect(getStudy().missed[q.id]).toBeTruthy();
   });
 });

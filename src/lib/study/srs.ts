@@ -27,6 +27,8 @@ export interface ReviewCard {
   /** Odpowiedzi łącznie i dobre odpowiedzi — trafność (statystyki); brak w kartach sprzed N4. */
   seen: number;
   right: number;
+  /** Dzień pierwszej odpowiedzi — limit nowych pytań dziennie; brak w kartach sprzed 2026-12-23. */
+  first?: string;
   /** Stan FSRS: stabilność w dniach, trudność 1–10, stan (0 nowa, 1 nauka, 2 powtórka, 3 ponowna nauka). Brak w kartach sprzed FSRS. */
   stability?: number;
   difficulty?: number;
@@ -92,6 +94,7 @@ export function reviewCard(prev: ReviewCard | undefined, ok: boolean, today: str
     lapses: ok ? base.lapses : base.lapses + 1,
     seen,
     right: ok ? base.right + 1 : base.right,
+    ...(!prev ? { first: today } : prev.first ? { first: prev.first } : {}),
     stability: next.stability,
     difficulty: next.difficulty,
     state: next.state,
@@ -135,6 +138,7 @@ export function cleanCard(raw: unknown): ReviewCard | null {
     // Karty sprzed N4 bez liczników: odpowiedzi co najmniej tyle, ile pomyłek + dobre z rzędu.
     seen: Math.floor(num(c.seen, 0, 100_000, num(c.lapses, 0, 10_000, 0) + num(c.reps, 0, 10_000, 0))),
     right: Math.floor(num(c.right, 0, 100_000, num(c.reps, 0, 10_000, 0))),
+    ...(typeof c.first === "string" && DAY_RE.test(c.first) ? { first: c.first } : {}),
     ...fsrsPart,
   };
 }

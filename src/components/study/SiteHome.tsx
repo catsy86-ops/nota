@@ -33,7 +33,7 @@ import { entrySiteId } from "@/lib/study/siteKey";
 import { nextAction, type NextActionKind } from "@/lib/study/nextAction";
 import { dayStrip } from "@/lib/study/dayStrip";
 import { enterEntryCheck, useEntryCheck } from "@/lib/study/entryCheckStore";
-import { recordKey } from "@/lib/study/entryCheck";
+import { openCheckDay, recordKey } from "@/lib/study/entryCheck";
 import { latestPointPhotos } from "@/lib/study/points";
 import { siteStages, toggleStage } from "@/lib/study/stages";
 import { setSiteStages } from "@/lib/study/siteActions";
@@ -128,7 +128,7 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
   const now = new Date();
   const today = dayKey(now);
   const siteEntries = journal.filter((e) => entrySiteId(e) === current.id);
-  const record = check.records.get(recordKey(current.id, today));
+  const record = check.records.get(recordKey(current.id, openCheckDay(check.records, current.id, now.getTime())));
   const todayEntries = siteEntries.filter((e) => dayKey(e.at) === today);
   const strip = dayStrip({ now: now.getTime(), record, today: todayEntries, all: siteEntries, shortages: current.shortages ?? [] });
   const main = nextAction({

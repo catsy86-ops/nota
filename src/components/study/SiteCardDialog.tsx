@@ -24,7 +24,7 @@ import { formatHoursShort } from "@/lib/shifts/time";
 import { localDayKey } from "@/lib/dayDone";
 import { useDayClock, useNow } from "@/lib/dayClock";
 import { useEntryCheck } from "@/lib/study/entryCheckStore";
-import { recordKey, runningPresence } from "@/lib/study/entryCheck";
+import { openCheckDay, recordKey, runningPresence } from "@/lib/study/entryCheck";
 import { siteTally } from "@/lib/study/siteTally";
 import { SiteTallyBar } from "./SiteTallyBar";
 import { SitePointsPanel } from "./SitePointsPanel";
@@ -549,7 +549,9 @@ function ThumbButton({ label, aria, icon: Icon, primary = false, disabled = fals
 
 /** Q2: po „Wchodzę” kafel „Godziny” pokazuje biegnący czas na budowie; zegar minutowy tylko, gdy liczenie trwa. */
 function HoursThumb({ siteId, onClick }: { siteId: string; onClick: () => void }) {
-  const record = useEntryCheck().records.get(recordKey(siteId, localDayKey()));
+  const { records } = useEntryCheck();
+  // eslint-disable-next-line react-hooks/purity -- godzina decyduje tylko, czy trwa jeszcze wczorajsze wejście
+  const record = records.get(recordKey(siteId, openCheckDay(records, siteId, Date.now())));
   return record?.at !== undefined && record.leftAt === undefined
     ? <RunningHoursThumb at={record.at} onClick={onClick} />
     : <ThumbButton label="Godziny" aria="Wpisz godziny" icon={Clock} onClick={onClick} />;

@@ -12,12 +12,14 @@ import { createStore, del as idbDel, entries as idbEntries, get as idbGet, set a
 import { logDiag } from "@/lib/diagnostics";
 import { IDB } from "@/lib/storage/names";
 import { setSite } from "@/lib/study/store";
-import { attachPhotoEntry, storePhoto, type PhotoEntryResult } from "./photoEntry";
+import { attachPhotoEntry, photoSiteId, storePhoto, type PhotoEntryResult } from "./photoEntry";
 import { imageStore } from "@/lib/imageStore";
 
 export interface QueuedPhoto {
   file: Blob;
   site: string;
+  /** Id budowy z chwili zrobienia zdjęcia: po zmianie jej nazwy zdjęcie nadal trafia do niej, nie do nowej (audyt B13). */
+  siteId?: string;
   stage?: string;
   caption?: string;
   /** Komunikat po udanym zapisie; bez niego „Dodano zdjęcie do budowy „…””. */
@@ -94,7 +96,7 @@ function run(key: string, item: QueuedPhoto, persisted: boolean, resumed: boolea
       let outcome: QueueOutcome;
       try {
         ref = await storePhoto(item.file);
-        outcome = ref ? attachPhotoEntry(ref, item.site, { stage: item.stage, caption: item.caption, fault: item.fault, at: item.at, once: resumed }) : "too-big";
+        outcome = ref ? attachPhotoEntry(ref, item.site, { siteId: item.siteId, stage: item.stage, caption: item.caption, fault: item.fault, at: item.at, once: resumed }) : "too-big";
       } catch (err) {
         logDiag("error", "photoQueue", "cannot save photo", err);
         failure = err;
@@ -124,8 +126,8 @@ function run(key: string, item: QueuedPhoto, persisted: boolean, resumed: boolea
  * Przyjmuje zdjęcie do kolejki i wraca od razu po zapisie pliku (bez zmniejszania). Gdy baza kolejki nie działa
  * (tryb prywatny, brak miejsca), zdjęcie i tak przechodzi przez kolejkę, tylko bez ochrony przed zamknięciem.
  */
-export async function enqueuePhoto(file: Blob, site: string, extra: { stage?: string; caption?: string; ok?: string; fault?: boolean; at?: number } = {}): Promise<void> {
-  const item: QueuedPhoto = { file, site, at: extra.at ?? Date.now() };
+export async function enqueuePhoto(file: Blob, site: string, extra: { siteId?: string; stage?: string; caption?: string; ok?: string; fault?: boolean; at?: number } = {}): Promise<void> {
+  const item: QueuedPhoto = { file, site, siteId: extra.siteId ?? photoSiteId(site), at: extra.at ?? Date.now() };
   if (extra.stage) item.stage = extra.stage;
   if (extra.caption) item.caption = extra.caption;
   if (extra.ok) item.ok = extra.ok;

@@ -1,7 +1,7 @@
 import * as Y from "yjs";
 import {
   cleanAlign, cleanBlockMap, cleanCalibration, cleanColors, cleanItem, cleanLayers, cleanMark, cleanPrices, cleanProject, cleanRoute, cleanSource, cleanSymbol, cleanText, isPlanId,
-  PLAN_ITEMS_MAX, PLAN_MARKS_MAX, PLAN_PROJECTS_MAX, PLAN_ROUTES_MAX, PLAN_SYMBOLS_MAX, PLAN_TEXTS_MAX,
+  PLAN_ITEMS_MAX, PLAN_MARKS_MAX, PLAN_PROJECTS_MAX, PLAN_PROJECTS_READ_MAX, PLAN_ROUTES_MAX, PLAN_SYMBOLS_MAX, PLAN_TEXTS_MAX,
   type AnalysisProject, type DetectedSymbol, type PlanColor, type PlanPrices, type PlanSource, type DetectedText, type MaterialItem, type PlanAlign, type SymbolType, type PlanMark, type PipeRoute, type PlanCalibration,
 } from "./model";
 import { PLANS_MAP } from "./planRefs";
@@ -147,9 +147,9 @@ export function createYPlans(doc: Y.Doc) {
       }
     }
     // Limit analiz PRZED dołączaniem encji (przegląd D3): obce dane z tysiącami projektów nie przeliczają
-    // wszystkich tras przy każdej zmianie — zostaje 50 ostatnio zmienianych.
-    if (byId.size > PLAN_PROJECTS_MAX) {
-      const keep = new Set([...byId.values()].sort((a, b) => b.project.updatedAt - a.project.updatedAt).slice(0, PLAN_PROJECTS_MAX).map((d) => d.project.id));
+    // wszystkich tras przy każdej zmianie — zostaje 200 ostatnio zmienianych.
+    if (byId.size > PLAN_PROJECTS_READ_MAX) {
+      const keep = new Set([...byId.values()].sort((a, b) => b.project.updatedAt - a.project.updatedAt).slice(0, PLAN_PROJECTS_READ_MAX).map((d) => d.project.id));
       for (const pid of [...byId.keys()]) if (!keep.has(pid)) byId.delete(pid);
     }
     for (const [pid, c] of colors) { const d = byId.get(pid); if (d) d.colors = c; }
@@ -174,7 +174,7 @@ export function createYPlans(doc: Y.Doc) {
       d.lastEdit = Math.max(d.lastEdit, e.at);
     }
     for (const d of byId.values()) for (const k of ["routes", "texts", "symbols", "items"] as const) (d[k] as { at: number; id: string }[]).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
-    const list = [...byId.values()].sort((a, b) => b.lastEdit - a.lastEdit).slice(0, PLAN_PROJECTS_MAX);
+    const list = [...byId.values()].sort((a, b) => b.lastEdit - a.lastEdit);
     snapshot = { byId, list };
     return snapshot;
   }
@@ -303,14 +303,14 @@ export function createYPlans(doc: Y.Doc) {
   /** Wpisy (z „Cofnij” albo z kopii) wracają przez `clean*` — tylko znane klucze i kształty. */
   function restore(entries: PlanEntries, onlyMissing = false, origin: string = PLANS_ORIGIN): void {
     doc.transact(() => {
-      // Limit analiz także przy scalaniu kopii (przegląd D3): nowe projekty tylko do 50 łącznie.
+      // Limit analiz także przy scalaniu kopii (przegląd D3): nowe projekty tylko do 200 łącznie, żeby kopia wróciła cała.
       let projects = list().length;
       for (const [k, v] of Object.entries(entries)) {
         if (onlyMissing && map.has(k)) continue;
         const parts = k.split(SEP);
         const [kind, pid, id] = parts;
         if (!isPlanId(pid) || parts.length !== (TWO_PART.has(kind) ? 2 : 3)) continue;
-        if (kind === "p" && !get(pid)) { if (projects >= PLAN_PROJECTS_MAX) continue; projects++; }
+        if (kind === "p" && !get(pid)) { if (projects >= PLAN_PROJECTS_READ_MAX) continue; projects++; }
         if (kind === "p") { const p = cleanProject(v); if (p && p.id === pid && !id) map.set(k, p); }
         else if (kind === "c") { const c = cleanCalibration(v); if (c && !id) map.set(k, c); }
         else if (kind === "k") { const c = cleanColors(v); if (c.length && !id) map.set(k, c); }

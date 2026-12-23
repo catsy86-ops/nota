@@ -20,6 +20,13 @@ describe("nowe pytania dziennie (NA1)", () => {
     expect(newToday({ review }, ids, 3, TODAY)).toEqual(["c-moje", "d"]);
     expect(newToday({ review }, ids, 1, TODAY)).toEqual([]);
   });
+
+  it("pytanie powtórzone tego samego dnia dalej liczy się do limitu, a wczorajsze nie (audyt B14)", () => {
+    const twice = reviewCard(reviewCard(undefined, false, TODAY), true, TODAY);
+    const old = reviewCard(reviewCard(undefined, false, YESTERDAY), true, TODAY);
+    expect(newToday({ review: { a: twice } }, ids, 1, TODAY)).toEqual([]);
+    expect(newToday({ review: { a: old } }, ids, 1, TODAY)).toEqual(["c-moje"]);
+  });
 });
 
 describe("fiszka (NA3)", () => {

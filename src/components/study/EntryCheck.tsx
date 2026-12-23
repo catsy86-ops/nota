@@ -14,7 +14,7 @@ import { haptic } from "@/lib/haptics";
 import { pluralPl } from "@/lib/plural";
 import { cn } from "@/lib/utils";
 import {
-  addCheckItem, checkStatus, CHECK_ITEM_MAX, CHECK_ITEMS_MAX, presenceMinutes, recordKey, siteContextItems, type CheckItem,
+  addCheckItem, checkStatus, openCheckDay, CHECK_ITEM_MAX, CHECK_ITEMS_MAX, presenceMinutes, recordKey, siteContextItems, type CheckItem,
 } from "@/lib/study/entryCheck";
 import {
   enterEntryCheck, leaveEntryCheck, reopenEntryCheck, resetEntryCheckItems, saveEntryCheckItems, toggleEntryCheck, unleaveEntryCheck, useEntryCheck,
@@ -78,7 +78,7 @@ function useSiteCheck(site: SiteInfo | null, today: string) {
  */
 export function EntryCheckCard({ onNewEntry, className, compact = false }: { onNewEntry: (siteName: string) => void; className?: string; compact?: boolean }) {
   useDayClock();
-  const today = localDayKey();
+  const calendarDay = localDayKey();
   const journal = useStudyJournal();
   const draftSite = useStudySlice((s) => s.site);
   const dir = useSiteDirectory();
@@ -88,8 +88,11 @@ export function EntryCheckCard({ onNewEntry, className, compact = false }: { onN
   const [open, setOpen] = useState(false);
   /** Pieczątka wbita przed chwilą — tylko wtedy animacja. */
   const [fresh, setFresh] = useState(false);
-  const siteId = picked && active.some((s) => s.id === picked) ? picked : defaultSite(active, dir, journal, draftSite, today);
+  const siteId = picked && active.some((s) => s.id === picked) ? picked : defaultSite(active, dir, journal, draftSite, calendarDay);
   const site = active.find((s) => s.id === siteId) ?? null;
+  const records = useEntryCheck().records;
+  // eslint-disable-next-line react-hooks/purity -- `useDayClock` odświeża kartę; godzina decyduje tylko, czy trwa jeszcze wczorajsze wejście
+  const today = site ? openCheckDay(records, site.id, Date.now()) : calendarDay;
   const { status, record } = useSiteCheck(site, today);
   // H2.2: co zostało na punktach tej budowy — jedna linijka pod listą kontrolną.
   const todo = pointsTodo(useSitePoints(site?.id ?? "").points);

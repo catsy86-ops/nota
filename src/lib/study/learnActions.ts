@@ -26,7 +26,7 @@ export function dueToday(state: Pick<StudyState, "review">, today = localDayKey(
  * `limit` dziennie. Zaczęte dziś (pierwsza odpowiedź dzisiaj, także w zwykłej rundzie) zmniejszają limit.
  */
 export function newToday(state: Pick<StudyState, "review">, ids: readonly string[], limit: number, today = localDayKey()): string[] {
-  const started = Object.values(state.review).filter((c) => c.last === today && c.seen === 1).length;
+  const started = Object.values(state.review).filter((c) => c.first === today || (c.first === undefined && c.last === today && c.seen === 1)).length;
   const left = Math.max(0, limit - started);
   if (left === 0) return [];
   const fresh = ids.filter((id) => !state.review[id]);
@@ -148,8 +148,11 @@ export function addCustomTopic(title: string): CustomTopic | null {
   return addCustomEntry(cleanCustom({ kind: "topic", id: CUSTOM_PREFIX + crypto.randomUUID(), title: title.trim() })) as CustomTopic | null;
 }
 
-/** Usuwa własny temat razem z jego pytaniami i punktami (powtórki, błędy i odhaczenia też). */
-export function removeCustomTopic(id: string): void {
-  for (const e of getStudy().custom) if (e.kind !== "topic" && e.topic === id) yStudy.removeCustom(e.id);
-  yStudy.removeCustom(id);
+/** Usuwa własny temat razem z jego pytaniami i punktami (powtórki, błędy i odhaczenia też). Zwraca „Cofnij”, które przywraca to wszystko. */
+export function removeCustomTopic(id: string): () => void {
+  const s = getStudy();
+  const gone = s.custom.filter((e) => e.id === id || (e.kind !== "topic" && e.topic === id))
+    .map((entry) => ({ entry, marks: { review: s.review[entry.id], missed: !!s.missed[entry.id], checked: !!s.checked[entry.id] } }));
+  for (const g of gone) yStudy.removeCustom(g.entry.id);
+  return () => { for (const g of gone) yStudy.restoreCustom(g.entry, g.marks); };
 }
