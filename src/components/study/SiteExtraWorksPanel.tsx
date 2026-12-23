@@ -125,7 +125,7 @@ function ExtraWorkSignDialog({ work, siteName, onClose, onSigned }: { work: Extr
     <Dialog open={!!work} onOpenChange={(o) => { if (!o && !saving) onClose(); }}>
       <ResponsiveDialogContent className="gap-0 p-0 sm:max-w-md" data-testid="extra-work-sign">
         <div className="space-y-1 border-b border-border px-5 pb-4 pt-5 pr-12">
-          <DialogTitle className="font-display text-lg">Akceptacja robót dodatkowych</DialogTitle>
+          <DialogTitle>Akceptacja robót dodatkowych</DialogTitle>
           <DialogDescription className="text-xs">
             {work ? `${siteName}: ${work.label} — ${work.amount !== undefined ? money(work.amount) : "rozliczenie wg stawki"}.` : ""} Podpis zostaje w dzienniku i w kopii danych, nie w paczce budowy.
           </DialogDescription>

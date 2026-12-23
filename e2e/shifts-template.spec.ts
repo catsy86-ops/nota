@@ -52,7 +52,7 @@ test("szablon tygodnia: w widoku miesiąca nie ma zapisu tygodnia", async ({ pag
   const dialog = page.getByRole("dialog", { name: "Szablony tygodnia" });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Zapisz ten tydzień jako szablon" })).toHaveCount(0);
-  await expect(dialog.getByText("Nie ma jeszcze szablonów.")).toBeVisible();
+  await expect(dialog.getByText("Nie masz jeszcze szablonów")).toBeVisible();
 });
 
 test("390 px: pasek pędzli zostaje pod nagłówkiem, gdy przewijam Grafik (G2.5)", async ({ page }) => {

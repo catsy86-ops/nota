@@ -1,3 +1,4 @@
+import { Select } from "@/components/ui/select";
 import { cardVariant } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { useEffect, useId, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
@@ -155,29 +156,29 @@ export default function NoteGraph({ notes, onOpenNote, centerId, folders = [], c
       {labels.length > 0 && (
         <label className="flex min-w-0 items-center gap-1.5">
           Etykieta
-          <select
+          <Select
             value={label ?? ""}
             onChange={(e) => setLabel(e.target.value || null)}
             data-testid="graph-filter-label"
-            className="min-w-0 max-w-44 truncate rounded-control border border-border bg-background px-2 py-1 text-xs text-foreground"
+            size="sm" className="max-w-44 truncate"
           >
             <option value="">Wszystkie</option>
             {labels.map((l) => <option key={l} value={l}>{l}</option>)}
-          </select>
+          </Select>
         </label>
       )}
       {folders.length > 0 && (
         <label className="flex min-w-0 items-center gap-1.5">
           Folder
-          <select
+          <Select
             value={folderId ?? ""}
             onChange={(e) => setFolderId(e.target.value || null)}
             data-testid="graph-filter-folder"
-            className="min-w-0 max-w-44 truncate rounded-control border border-border bg-background px-2 py-1 text-xs text-foreground"
+            size="sm" className="max-w-44 truncate"
           >
             <option value="">Wszystkie</option>
             {folders.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
-          </select>
+          </Select>
         </label>
       )}
     </div>
@@ -191,12 +192,12 @@ export default function NoteGraph({ notes, onOpenNote, centerId, folders = [], c
           {centerId ? (
             <>
               <p className="text-sm font-medium">{label || folderId ? "Brak połączeń w wybranych filtrach" : "Ta notatka nie ma jeszcze połączeń"}</p>
-              <p className="mt-1 text-xs text-muted-foreground">Dopisz <code className="rounded bg-muted/60 px-1">[[tytuł]]</code>, żeby pojawiła się tu jako kreska.</p>
+              <p className="mt-1 ui-hint">Dopisz <code className="rounded bg-muted/60 px-1">[[tytuł]]</code>, żeby pojawiła się tu jako kreska.</p>
             </>
           ) : (
             <>
               <p className="text-sm font-medium">Nic jeszcze nie jest połączone</p>
-              <p className="mt-1 text-xs text-muted-foreground">Wpisz <code className="rounded bg-muted/60 px-1">[[tytuł]]</code> w notatce, a pojawi się tu jako kreska między dwiema notatkami.</p>
+              <p className="mt-1 ui-hint">Wpisz <code className="rounded bg-muted/60 px-1">[[tytuł]]</code> w notatce, a pojawi się tu jako kreska między dwiema notatkami.</p>
             </>
           )}
         </div>

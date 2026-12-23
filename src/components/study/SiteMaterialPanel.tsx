@@ -98,7 +98,7 @@ export function SiteMaterialPanel({ site, journal }: { site: SiteInfo; journal: 
               </ul>
             </div>
           ))}
-          <p className="text-2xs text-muted-foreground">Ceny są wspólne dla wszystkich budów i zostają na tym urządzeniu.</p>
+          <p className="ui-hint">Ceny są wspólne dla wszystkich budów i zostają na tym urządzeniu.</p>
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="outline" size="sm" onClick={() => void copy()} className="coarse:h-11"><Copy className="mr-1.5 size-4" aria-hidden />Kopiuj</Button>
             <Button type="button" variant="outline" size="sm" onClick={csv} className="coarse:h-11"><FileSpreadsheet className="mr-1.5 size-4" aria-hidden />CSV</Button>

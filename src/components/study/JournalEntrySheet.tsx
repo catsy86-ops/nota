@@ -281,7 +281,7 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
         }}
       >
         <SheetHeader className="shrink-0 px-5 pb-2 pt-5 text-left">
-          <SheetTitle ref={titleRef} tabIndex={-1} className="font-display outline-hidden">{isEdit ? "Edytuj wpis" : "Wpis z budowy"}</SheetTitle>
+          <SheetTitle ref={titleRef} tabIndex={-1} className="outline-hidden">{isEdit ? "Edytuj wpis" : "Wpis z budowy"}</SheetTitle>
           <SheetDescription className="sr-only">
             {isEdit ? "Popraw rodzaj, opis, zdjęcia, temat albo datę wpisu." : "Rodzaj, opis, zdjęcia i temat z materiału. Szkic zostaje po zamknięciu."}
           </SheetDescription>
@@ -393,7 +393,7 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
         {/* Przycisk poza przewijaną treścią: z klawiaturą na ekranie (`resizes-content`) wisi tuż nad nią. */}
         <div className="shrink-0 border-t border-border bg-background px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
           {emptyAttempt && (
-            <p id="journal-empty-hint" role="alert" className="text-xs text-destructive-ink">
+            <p id="journal-empty-hint" role="alert" className="text-sm text-destructive-ink">
               Wpisz, co się dzieje, albo dodaj zdjęcie, nagranie, próbę, kształtki, etap, pomiar spadku albo kod.
             </p>
           )}

@@ -64,10 +64,10 @@ export function AccountantExportDialog({ open, onOpenChange: setOpen, dir }: { o
     <Dialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="gap-0 p-0 sm:max-w-sm" data-testid="accountant-export">
         <div className="space-y-1 border-b border-border px-5 pb-4 pt-5 pr-12">
-          <DialogTitle className="flex items-center gap-1.5 font-display text-lg">
+          <DialogTitle className="flex items-center gap-1.5">
             <FileArchive className="size-5 shrink-0 text-primary-ink" aria-hidden />Dla księgowej
           </DialogTitle>
-          <DialogDescription className="text-xs">Faktury (XML i PDF), rejestr faktur i kilometrówka za miesiąc w jednym ZIP-ie z hasłem.</DialogDescription>
+          <DialogDescription>Faktury (XML i PDF), rejestr faktur i kilometrówka za miesiąc w jednym ZIP-ie z hasłem.</DialogDescription>
         </div>
         <div className="space-y-3 px-5 py-4">
           <label className="flex items-center justify-between gap-3 text-sm">

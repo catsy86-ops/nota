@@ -21,7 +21,7 @@ export function NotifyHistory() {
 
   const rows = log ? [...log].reverse() : [];
   return (
-    <details className="group" data-testid="notify-history">
+    <details className="disclosure group" data-testid="notify-history">
       <summary className="cursor-pointer text-sm font-medium coarse:min-h-11 coarse:flex coarse:items-center">
         Historia powiadomień{log ? ` (${log.length})` : ""}
       </summary>

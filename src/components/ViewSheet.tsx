@@ -1,4 +1,5 @@
 import { Check, Columns2, GalleryHorizontal, Kanban, LayoutGrid, List, Table2 } from "lucide-react";
+import { Select } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
@@ -89,7 +90,7 @@ export function ViewSheet({ open, onOpenChange, groupable = true, inbox = false 
       {/* Punkty „pół” i „pełny” (3.10): wysokość ustala `SheetContent`, więc bez własnego max-h. */}
       <SheetContent side="bottom" snap className="overflow-y-auto rounded-t-3xl border-t border-border/60 pb-[calc(env(safe-area-inset-bottom)+16px)]">
         <SheetHeader className="text-left pr-10">
-          <SheetTitle className="font-display">Widok</SheetTitle>
+          <SheetTitle>Widok</SheetTitle>
           <SheetDescription className="sr-only">Układ notatek, liczba kolumn, gęstość i grupowanie</SheetDescription>
         </SheetHeader>
 
@@ -149,14 +150,14 @@ export function ViewSheet({ open, onOpenChange, groupable = true, inbox = false 
         {groupable && (
           // Na telefonie nie ma menu „Sortuj wg” z komputera — bez tej sekcji własnych pól nie da się posortować.
           <Section title={inbox ? "Sortuj Skrzynkę wg" : "Sortuj wg"}>
-            <select
+            <Select
               aria-label="Sortuj wg"
               value={prefs.sortKey}
               onChange={(e) => setViewSort(inbox, { key: e.target.value as SortKey })}
-              className="h-11 w-full rounded-field border border-input bg-background px-3 text-sm"
+              className="w-full"
             >
               {sortOptions(propDefs).map((o) => <option key={o.v} value={o.v}>{o.label}</option>)}
-            </select>
+            </Select>
             {prefs.sortKey !== "manual" && (
               <div className="mt-2">
                 <Segmented label="Kierunek sortowania" options={DIRS} value={prefs.sortDir} onChange={(v) => setViewSort(inbox, { dir: v })} />

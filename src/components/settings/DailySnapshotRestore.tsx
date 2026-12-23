@@ -244,7 +244,7 @@ export function DailySnapshotRestore({ snapshotRef, createdAt, open, onOpenChang
               </Group>
               <Group title="Zmienione od tamtej pory" items={state.cmp.changed} selected={selected} toggle={toggle} />
               {state.cmp.unchanged.length > 0 && (
-                <details className="text-sm">
+                <details className="disclosure text-sm">
                   <summary className="cursor-pointer text-muted-foreground">Bez zmian ({state.cmp.unchanged.length})</summary>
                   <ul className={cn(cardVariant("inset"), "mt-1.5 max-h-48 overflow-auto px-3 py-2 text-xs text-muted-foreground")}>
                     {state.cmp.unchanged.map((i) => <li key={i.note.id}>{titleOf(i)}</li>)}

@@ -242,7 +242,7 @@ export function SiteCardDialog({
                   </div>
                 </div>
               ) : (
-                <DialogTitle className="flex items-center gap-1.5 font-display text-lg">
+                <DialogTitle className="flex items-center gap-1.5">
                   <MapPin className="size-5 shrink-0 text-primary-ink" aria-hidden />
                   <span className="truncate">{site.name}</span>
                 </DialogTitle>
@@ -481,7 +481,7 @@ export function SiteCardDialog({
                     <ArchiveDueNote siteId={site.id} />
                     <label className="flex items-start gap-2 text-sm">
                       <Checkbox checked={shrinkWithZip} onCheckedChange={(v) => setShrinkWithZip(v === true)} className="mt-0.5" />
-                      <span>Zapisz paczkę ZIP i zmniejsz zdjęcia do miniatur (800 px)<span className="block text-xs text-muted-foreground">Oryginały zostaną tylko w paczce. Tej zmiany nie da się cofnąć, dlatego najpierw powstaje ZIP.</span></span>
+                      <span>Zapisz paczkę ZIP i zmniejsz zdjęcia do miniatur (800 px)<span className="ui-hint block">Oryginały zostaną tylko w paczce. Tej zmiany nie da się cofnąć, dlatego najpierw powstaje ZIP.</span></span>
                     </label>
                     <AlertDialogFooter>
                       <AlertDialogCancel disabled={archiving}>Anuluj</AlertDialogCancel>

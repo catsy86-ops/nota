@@ -18,7 +18,7 @@ test.beforeEach(async ({ page }) => {
 
 test("rura w metrach: 3 stuknięcia od arkusza do zapisu, linia na osi, zła liczba z komunikatem @mobile", async ({ page }) => {
   await page.goto("/praca");
-  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis)$/ }).click();
+  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis|Dodaj wpis)$/ }).click();
   const sheet = page.getByTestId("journal-entry-sheet");
 
   await sheet.getByRole("button", { name: "+ Rury" }).click();
@@ -42,7 +42,7 @@ test("rura w metrach: 3 stuknięcia od arkusza do zapisu, linia na osi, zła lic
 
 test("katalog systemów: kanalizacja pokazuje rury PVC, wybór zostaje po odświeżeniu (H1.5) @mobile", async ({ page }) => {
   await page.goto("/praca");
-  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis)$/ }).click();
+  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis|Dodaj wpis)$/ }).click();
   const sheet = page.getByTestId("journal-entry-sheet");
   await sheet.getByRole("button", { name: "+ Rury" }).click();
   const pipes = sheet.getByTestId("pipes");
@@ -55,7 +55,7 @@ test("katalog systemów: kanalizacja pokazuje rury PVC, wybór zostaje po odświ
   await expect(page.getByTestId("journal-pipes").first()).toHaveText("Rura PVC 110: 3 m");
 
   await page.reload();
-  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis)$/ }).click();
+  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis|Dodaj wpis)$/ }).click();
   await sheet.getByRole("button", { name: "+ Rury" }).click();
   await expect(sheet.getByTestId("pipes").getByRole("button", { name: "Kanalizacja (PVC/PP)" })).toHaveAttribute("aria-pressed", "true");
 });

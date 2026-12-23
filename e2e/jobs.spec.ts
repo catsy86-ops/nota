@@ -26,7 +26,7 @@ async function newJob(page: Page) {
     await openJournalTool(page, "jobs-open");
     await expect(list).toBeVisible({ timeout: 1000 });
   }).toPass();
-  await expect(list.getByText("Nie masz jeszcze zleceń własnych.", { exact: false })).toBeVisible();
+  await expect(list.getByText("Nie masz jeszcze zleceń własnych", { exact: false })).toBeVisible();
   await list.getByRole("button", { name: "Nowe zlecenie" }).click();
   await page.getByLabel("Nazwa zlecenia").fill("Kowalski kran");
   await page.getByLabel("Klient", { exact: true }).fill("Jan Kowalski");

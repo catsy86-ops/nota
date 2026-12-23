@@ -11,7 +11,7 @@ export const HEADINGS: Record<View, string> = {
   notes: "Zacznij tworzyć",
   archive: "Archiwum jest puste",
   trash: "Kosz jest pusty",
-  reminders: "Brak przypomnień",
+  reminders: "Nie masz żadnych terminów",
   calendar: "Pusty miesiąc",
   shifts: "Pusty grafik",
   study: "",
@@ -34,7 +34,7 @@ export const DESCRIPTIONS: Record<View, string> = {
     : `${TAP} „Zapisz notatkę…” powyżej (są tam też szablony) lub naciśnij ` + modShortcut("N"),
   archive: "Odłóż notatkę tutaj: wybierz „Archiwizuj” w jej menu, a na telefonie przesuń kafel w lewo.",
   trash: "Usunięte notatki czekają tu 30 dni, potem znikają na dobre. Przywrócisz je z menu notatki.",
-  reminders: "Dodaj przypomnienie w edytorze notatki albo wpisz w tekście, np. „jutro 9:00”.",
+  reminders: "Dodaj termin przyciskiem albo wpisz go w treści notatki, np. „jutro 9:00”.",
   calendar: `${TAP} dzień, aby dodać przypomnienie`,
   shifts: `Wybierz zmianę i ${TAP.toLowerCase()} dni`,
   study: "",
@@ -124,7 +124,7 @@ export function EmptyState({ view, search, elsewhere, onGo, onNew, onClearSearch
         // Przycisk otwiera nową notatkę (1d planu).
         <div className="mt-6 flex justify-center">
           <Button type="button" onClick={onNew} className="coarse:h-11">
-            {view === "notes" ? "Napisz pierwszą notatkę" : "Nowa notatka"}
+            {view === "notes" ? "Napisz pierwszą notatkę" : view === "reminders" ? "Nowy termin" : "Nowa notatka"}
           </Button>
         </div>
       )}

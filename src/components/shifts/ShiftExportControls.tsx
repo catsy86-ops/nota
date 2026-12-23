@@ -1,3 +1,4 @@
+import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { CalendarArrowDown, FileSpreadsheet, Image as ImageIcon, Printer, Share2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -69,10 +70,10 @@ export function ShiftExportToolbar({ imageTheme, onImageTheme, onCsv, onSiteCsv,
         variant="ghost" className={TOOLBAR_BTN}>
         <Printer className="size-4" /> Drukuj albo PDF
       </Button>
-      <select aria-label="Motyw obrazu miesiąca" value={imageTheme} onChange={(e) => onImageTheme(e.target.value as ImageTheme)}
-        className="h-9 coarse:h-11 rounded-control border border-input bg-background px-2 text-sm">
+      <Select aria-label="Motyw obrazu miesiąca" value={imageTheme} onChange={(e) => onImageTheme(e.target.value as ImageTheme)}
+        size="sm">
         {(["light", "dark", "style"] as const).map((t) => <option key={t} value={t}>{IMAGE_THEME_LABEL[t]}</option>)}
-      </select>
+      </Select>
       <Button type="button" onClick={() => onImage()}
         variant="ghost" className={TOOLBAR_BTN}>
         <ImageIcon className="size-4" /> Obraz miesiąca (.png)

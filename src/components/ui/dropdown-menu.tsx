@@ -80,7 +80,7 @@ const DropdownMenuItem = React.forwardRef<
   <DropdownMenuPrimitive.Item
     ref={ref}
     className={cn(
-      "relative flex cursor-default select-none items-center rounded-field px-2.5 py-1.5 min-h-9 coarse:min-h-11 text-sm outline-hidden transition-colors duration-fast data-disabled:pointer-events-none data-disabled:opacity-50 focus:bg-muted focus:text-foreground",
+      "relative flex cursor-default select-none items-center rounded-field px-2.5 py-1.5 min-h-9 coarse:min-h-11 text-sm outline-hidden transition-colors duration-fast data-disabled:pointer-events-none data-disabled:text-faint focus:bg-muted focus:text-foreground",
       inset && "pl-8",
       className,
     )}
@@ -96,7 +96,7 @@ const DropdownMenuCheckboxItem = React.forwardRef<
   <DropdownMenuPrimitive.CheckboxItem
     ref={ref}
     className={cn(
-      "relative flex cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 min-h-9 coarse:min-h-11 text-sm outline-hidden transition-colors duration-fast data-disabled:pointer-events-none data-disabled:opacity-50 focus:bg-muted focus:text-foreground",
+      "relative flex cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 min-h-9 coarse:min-h-11 text-sm outline-hidden transition-colors duration-fast data-disabled:pointer-events-none data-disabled:text-faint focus:bg-muted focus:text-foreground",
       className,
     )}
     checked={checked}
@@ -119,7 +119,7 @@ const DropdownMenuRadioItem = React.forwardRef<
   <DropdownMenuPrimitive.RadioItem
     ref={ref}
     className={cn(
-      "relative flex cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 min-h-9 coarse:min-h-11 text-sm outline-hidden transition-colors duration-fast data-disabled:pointer-events-none data-disabled:opacity-50 focus:bg-muted focus:text-foreground",
+      "relative flex cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 min-h-9 coarse:min-h-11 text-sm outline-hidden transition-colors duration-fast data-disabled:pointer-events-none data-disabled:text-faint focus:bg-muted focus:text-foreground",
       className,
     )}
     {...props}

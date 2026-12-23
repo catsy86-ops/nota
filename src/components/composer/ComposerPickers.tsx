@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Bell, CornerDownRight, Plus, Repeat, Tag, X } from "lucide-react";
+import { Select } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { IconButton } from "@/components/ui/icon-button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -93,7 +94,7 @@ export function ComposerLabelPicker({ allLabels, labels, onToggle, onCreate, isP
           ))}
         </div>
         {isPrivate ? (
-          <p className="text-2xs text-muted-foreground">W notatce prywatnej wybierz istniejącą etykietę. Nazwy nowych etykiet nie są szyfrowane.</p>
+          <p className="ui-hint">W notatce prywatnej wybierz istniejącą etykietę. Nazwy nowych etykiet nie są szyfrowane.</p>
         ) : (
           <div className="flex gap-1.5">
             <input enterKeyHint="done" autoComplete="off" value={newLabel} onChange={(e) => setNewLabel(e.target.value)} onKeyDown={(e) => e.key === "Enter" && create()}
@@ -123,15 +124,15 @@ export function ComposerParentPicker({ parentId, options, onChange }: {
       </PopoverTrigger>
       <PopoverContent className="w-64 p-3 space-y-2" align="start">
         <p className="ui-hint font-semibold font-display">Podstrona w</p>
-        <select
+        <Select
           value={parentId ?? ""}
           onChange={(e) => onChange(e.target.value || null)}
           aria-label="Notatka nadrzędna"
-          className="w-full rounded-field border border-border bg-muted/60 px-2 py-1.5 text-sm text-foreground outline-hidden focus:ring-2 focus:ring-ring"
+          size="sm" className="w-full"
         >
           <option value="">Poziom główny</option>
           {options.map((o) => <option key={o.id} value={o.id}>{o.title.trim() || "Bez tytułu"}</option>)}
-        </select>
+        </Select>
       </PopoverContent>
     </Popover>
   );

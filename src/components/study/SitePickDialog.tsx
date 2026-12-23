@@ -23,7 +23,7 @@ export function SitePickDialog({ sites, currentId, onPick, onOpenChange }: { sit
     <Dialog open onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="sm:max-w-md" data-testid="site-pick">
         <DialogHeader>
-          <DialogTitle className="font-display">Zmień budowę</DialogTitle>
+          <DialogTitle>Zmień budowę</DialogTitle>
           <DialogDescription>Od ostatnio używanej.</DialogDescription>
         </DialogHeader>
         <Input type="search" enterKeyHint="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Nazwa albo adres" aria-label="Szukaj budowy" className="coarse:h-11" />

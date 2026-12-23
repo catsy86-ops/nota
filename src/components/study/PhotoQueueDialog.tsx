@@ -38,7 +38,7 @@ export function PhotoQueueDialog({ open, onOpenChange }: { open: boolean; onOpen
     <Dialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="gap-0 p-0 sm:max-w-md" data-testid="photo-queue">
         <div className="space-y-1 border-b border-border px-5 pb-4 pt-5 pr-12">
-          <DialogTitle className="font-display text-lg">Kolejka zdjęć</DialogTitle>
+          <DialogTitle>Kolejka zdjęć</DialogTitle>
           <DialogDescription className="ui-hint">Zdjęcia zapisują się w tle, jedno po drugim. Zamknięcie aplikacji ich nie gubi.</DialogDescription>
         </div>
         <div className="space-y-3 px-5 py-4">

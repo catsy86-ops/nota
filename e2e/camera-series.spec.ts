@@ -45,7 +45,7 @@ async function openSheetWithPoints(page: Page) {
   const card = page.getByTestId("site-card");
   await (await inCard(card, "site-points")).getByRole("button", { name: /^\+ Łazienka/ }).click();
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis)$/ }).click();
+  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis|Dodaj wpis)$/ }).click();
   const sheet = page.getByTestId("journal-entry-sheet");
   await sheet.getByLabel("Co się dzieje?").fill("Szacht za łazienką");
   return sheet;

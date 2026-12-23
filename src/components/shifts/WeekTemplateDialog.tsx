@@ -1,3 +1,4 @@
+import { StatusPanel } from "@/components/StatusPanel";
 import { cardVariant } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
@@ -54,7 +55,7 @@ export function WeekTemplateDialog({ open, onOpenChange, types, templates, weekS
     <Dialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="max-w-md max-h-dialog overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="font-display">Szablony tygodnia</DialogTitle>
+          <DialogTitle>Szablony tygodnia</DialogTitle>
           <DialogDescription>Układ pn–nd nakładany na {target.label}. Urlopy i L4 zostają.</DialogDescription>
         </DialogHeader>
 
@@ -91,7 +92,7 @@ export function WeekTemplateDialog({ open, onOpenChange, types, templates, weekS
             </ul>
           </fieldset>
         ) : (
-          <p className="text-sm text-muted-foreground">Nie ma jeszcze szablonów. Ułóż zmiany w tym tygodniu i zapisz go poniżej.</p>
+          <StatusPanel size="inline" title="Nie masz jeszcze szablonów" description="Ułóż zmiany w tym tygodniu i zapisz go poniżej." />
         )}
 
         {weekSteps !== null && (

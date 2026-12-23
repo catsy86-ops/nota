@@ -250,14 +250,14 @@ Kafle 512 px na poziomach powiększenia co 2× (`lib/plans/render/tiles.ts`, czy
 
 Przed każdym działem: `frontend-design`. Po nim przegląd skillami `refactoring-ui` i `ux-heuristics`, na końcu `steve-jobs-design-review` na zrzutach.
 
-- **C1. Wzorce wspólne.**
+- **C1 ✅ (23.12). Wzorce wspólne.**
   - Jeden pusty stan: `StatusPanel` z tytułem, opisem, akcją i rysunkiem (`Sketch`). Do ujednolicenia Plany, Ćwiczenia, Budowa (`SiteHome.tsx`) i ok. 30 linii „Brak …”. Akcja Terminów ma brzmieć „Nowy termin”.
   - Jeden wzór wyboru (W-1: `Segmented`/`ToggleGroup`), także w Grafiku, wycenie i Ustawieniach.
   - Natywne `select` zamienić na `ui/Select`.
   - `disabled:opacity` zamienić na `text-faint` w `tabs`, `toggle-group` i `checkbox`.
   - Podwójna obwódka zaznaczonej zakładki (akcent + pierścień fokusu, `ui/tabs.tsx`).
-- **C2. Typografia według ról** we wszystkich działach poza Dziś (`text-xs` 705 → role `ui-meta`/`ui-hint`; najmniejszy tekst na telefonie 13 px). Tytuły okien jednym stylem (`title-page`). `.app-title` w Zeszycie bezszeryfowy, jak tytuł strony.
-- **C3. Poprawki ekranów** (z przeglądu zrzutów, od najbardziej widocznych):
+- **C2 ✅ (23.12). Typografia według ról** we wszystkich działach poza Dziś (`text-xs` 705 → role `ui-meta`/`ui-hint`; najmniejszy tekst na telefonie 13 px). Tytuły okien jednym stylem (`title-page`). `.app-title` w Zeszycie bezszeryfowy, jak tytuł strony.
+- **C3 ✅ (23.12). Poprawki ekranów** (z przeglądu zrzutów, od najbardziej widocznych):
   - **Praca:** zakładki ucięte na 390 px; chip „0/18” przeskakuje nad paskiem zakładek.
   - **Grafik:**
     - chip „U” ucięty, bez znaku przewijania;

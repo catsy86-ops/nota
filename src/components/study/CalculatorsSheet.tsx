@@ -1,3 +1,4 @@
+import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { Plus, X } from "lucide-react";
@@ -145,11 +146,11 @@ function VolumeCalc() {
           <li key={r.id} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2">
             <label className="space-y-1 text-xs text-muted-foreground">
               Rura {i + 1}
-              <select value={r.pipe} onChange={(e) => patch(r.id, { pipe: e.target.value })} className={cn(fieldClass, "font-sans")} aria-label={`Rura ${i + 1}`}>
+              <Select value={r.pipe} onChange={(e) => patch(r.id, { pipe: e.target.value })} className="h-11 w-full text-base" aria-label={`Rura ${i + 1}`}>
                 {/* Krótko — na telefonie pole ma ~165 px; „wewn.” jest w podpisie pod kalkulatorem. */}
                 {PIPES.map((p) => <option key={p.id} value={p.id}>{p.label} · {p.innerMm} mm</option>)}
                 <option value="custom">Inna rura</option>
-              </select>
+              </Select>
             </label>
             {r.pipe === "custom" ? (
               <label className="space-y-1 text-xs text-muted-foreground">
@@ -254,9 +255,9 @@ function PressureCalc() {
           Ciśnienie
           <input inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} placeholder="np. 6" className={fieldClass} />
         </label>
-        <select value={unit} onChange={(e) => setUnit(e.target.value as PressureUnit)} aria-label="Jednostka" className={cn(fieldClass, "w-auto font-sans")}>
+        <Select value={unit} onChange={(e) => setUnit(e.target.value as PressureUnit)} aria-label="Jednostka" className="h-11 text-base">
           {PRESSURE_UNITS.map((u) => <option key={u} value={u}>{PRESSURE_LABEL[u]}</option>)}
-        </select>
+        </Select>
       </div>
       <dl className="grid grid-cols-2 gap-x-3 gap-y-1 rounded-field bg-muted/50 px-3 py-2 sm:grid-cols-4" data-testid="calc-pressure-result">
         {PRESSURE_UNITS.filter((u) => u !== unit).map((u) => {

@@ -115,7 +115,7 @@ function AppHeaderImpl({
           <div className={!sidebarOpen && view === "notes" ? "hidden sm:block" : "min-w-0"}>
             {/* Tytuł działu jest w główce kartki (h1 na stronie). Tu tylko mała kopia, gdy główka zniknie
                 pod paskiem (`data-head-out` z `ViewTitle`) — ukryta dla czytnika, żeby h1 był jeden. */}
-            <p aria-hidden className="app-title truncate text-lg font-display leading-tight tracking-tight text-foreground opacity-0 transition-opacity duration-base in-data-head-out:opacity-100 motion-reduce:transition-none">
+            <p aria-hidden className="app-title truncate text-lg font-display font-semibold leading-tight tracking-tight text-foreground opacity-0 transition-opacity duration-base in-data-head-out:opacity-100 motion-reduce:transition-none">
               {view === "folder" && (
                 <span className="flex items-center gap-1.5">
                   <FolderOpen className="size-4 text-primary-ink" />

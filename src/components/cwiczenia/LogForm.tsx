@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { EntryDayPicker } from "./EntryDayPicker";
 import { entryDayPhrase } from "@/lib/entryDay";
+import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -46,9 +47,9 @@ function NewExerciseForm({ onCreated }: { onCreated: (id: string) => void }) {
       <Input aria-label="Nazwa ćwiczenia" placeholder="np. Pompki na poręczach" maxLength={CUSTOM_NAME_MAX} value={name} onChange={(e) => setName(e.target.value)}
         onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); save(); } }} />
       <div className="flex flex-wrap items-center gap-3">
-        <select aria-label="Partia mięśniowa" value={group} onChange={(e) => setGroup(e.target.value as MuscleGroup)} className="rounded-control border border-input bg-background px-3 py-2 text-sm coarse:h-11">
+        <Select aria-label="Partia mięśniowa" value={group} onChange={(e) => setGroup(e.target.value as MuscleGroup)}>
           {MUSCLE_GROUPS.map((g) => <option key={g} value={g}>{MUSCLE_GROUP_LABELS[g]}</option>)}
-        </select>
+        </Select>
         {(EQUIPMENT_OPTIONS).map((eq) => (
           <label key={eq} className="flex items-center gap-1.5 text-sm">
             <Checkbox checked={equipment.includes(eq)} onCheckedChange={(v) => setEquipment(v === true ? [...equipment, eq] : equipment.filter((x) => x !== eq))} />
@@ -249,30 +250,30 @@ export function LogForm({ entries, plans, onSaved }: { entries: TrainingEntry[];
       {plans.length > 0 && (
         <label className="block text-sm">
           <span className="sr-only">Dzień planu</span>
-          <select
+          <Select
             defaultValue=""
             onChange={(e) => pickPlan(e.target.value)}
-            className="w-full rounded-control border border-input bg-background px-3 py-2 text-sm coarse:h-11"
+            className="w-full"
           >
             <option value="" disabled>Wybierz dzień planu (opcjonalnie)</option>
             {plans.map((p) => <option key={p.id} value={p.id}>{planLine(p)}</option>)}
-          </select>
+          </Select>
         </label>
       )}
       {session && <SessionBanner session={session} onSkip={skip} onBack={back} onClose={() => setSession(null)} />}
       <label className="block text-sm">
         <span className="sr-only">Ćwiczenie</span>
-        <select
+        <Select
           value={exerciseId}
           onChange={(e) => setExerciseId(e.target.value)}
-          className="w-full rounded-control border border-input bg-background px-3 py-2 text-sm coarse:h-11"
+          className="w-full"
         >
           {MUSCLE_GROUPS.map((g: MuscleGroup) => (
             <optgroup key={g} label={g[0].toUpperCase() + g.slice(1)}>
               {all.filter((e) => e.group === g).map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
             </optgroup>
           ))}
-        </select>
+        </Select>
       </label>
       <p className="ui-hint">{exerciseById(exerciseId)?.hint}</p>
       <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -343,7 +344,7 @@ export function LogForm({ entries, plans, onSaved }: { entries: TrainingEntry[];
       )}
       <EntryDayPicker label="Dzień treningu" value={day} onChange={setDay} />
       <Input aria-label="Uwagi do treningu" placeholder="Uwagi (opcjonalnie)" maxLength={TRAINING_NOTE_MAX} value={note} onChange={(e) => setNote(e.target.value)} />
-      {badKg && <p role="alert" className="w-full text-xs text-destructive-ink">Ciężar wpisz co pół kilo, np. 22 albo 22,5.</p>}
+      {badKg && <p role="alert" className="text-sm w-full text-destructive-ink">Ciężar wpisz co pół kilo, np. 22 albo 22,5.</p>}
       <Button type="submit" size="sm" disabled={!valid} className="coarse:h-11">Zapisz serie</Button>
     </form>
   );

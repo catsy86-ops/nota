@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
+import { StatusPanel } from "@/components/StatusPanel";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -49,8 +50,8 @@ export function KitsDialog({ open, onOpenChange, fittingHistory, pipeHistory }: 
     <Dialog open={open} onOpenChange={(o) => { if (!o) setEditing(null); onOpenChange(o); }}>
       <ResponsiveDialogContent className="max-h-sheet overflow-y-auto sm:max-w-xl" data-testid="kits-dialog" data-reminder-sheet>
         <div className="pr-8">
-          <DialogTitle className="font-display text-lg">Zestawy materiału</DialogTitle>
-          <DialogDescription className="text-xs">
+          <DialogTitle>Zestawy materiału</DialogTitle>
+          <DialogDescription>
             Jedno stuknięcie w zestaw dopisuje do wpisu wszystkie kształtki i rury.{!own && " Na start są przykłady — zmień je pod swoją robotę."}
           </DialogDescription>
         </div>
@@ -111,7 +112,7 @@ export function KitsDialog({ open, onOpenChange, fittingHistory, pipeHistory }: 
                 </li>
               ))}
             </ul>
-            {kits.length === 0 && <p className="text-sm text-muted-foreground">Nie masz zestawów. Dodaj pierwszy — np. podejście, które robisz najczęściej.</p>}
+            {kits.length === 0 && <StatusPanel size="inline" title="Nie masz jeszcze zestawów" description="Dodaj pierwszy, np. podejście, które robisz najczęściej." />}
             <Button type="button" variant="outline" onClick={() => startEdit(newKit())} className="coarse:h-11">
               <Plus className="mr-1.5 size-4" aria-hidden />Nowy zestaw
             </Button>

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Trash2, Plus } from "lucide-react";
+import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
@@ -61,18 +62,17 @@ export function PricingManager({ pricing, onUpdate }: PricingManagerProps) {
           step="10"
           className="text-sm"
         />
-        <select
+        <Select
           value={pointType}
           onChange={(e) => setPointType(e.target.value)}
           aria-label="Rodzaj punktu"
-          className="rounded-field border border-input bg-background px-3 py-2 text-sm"
         >
           <option value="H-4">H-4 (hydraulika)</option>
           <option value="E-4">E-4 (elektryka)</option>
           <option value="G-4">G-4 (CO)</option>
           <option value="sanitarny">Sanitarny</option>
           <option value="ogólny">Ogólny</option>
-        </select>
+        </Select>
       </div>
 
       <Button onClick={add} size="sm" className="w-full coarse:h-11">

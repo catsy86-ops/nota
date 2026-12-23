@@ -59,7 +59,7 @@ export function CanvasAddDialog({ kind, notes, onClose, onAddNote, onAddLink }: 
               <DialogDescription>Adres strony, np. karta katalogowa albo instrukcja montażu.</DialogDescription>
             </DialogHeader>
             <Input autoFocus value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" aria-label="Adres strony" inputMode="url" />
-            {url.trim() && !okUrl && <p className="text-xs text-destructive-ink">To nie wygląda na adres strony. Wpisz np. kan-therm.com/pl.</p>}
+            {url.trim() && !okUrl && <p className="text-sm text-destructive-ink">To nie wygląda na adres strony. Wpisz np. kan-therm.com/pl.</p>}
             <ResponsiveDialogFooter>
               <Button type="button" variant="ghost" onClick={close}>Anuluj</Button>
               <Button type="submit" disabled={!okUrl}>Dodaj link</Button>

@@ -36,7 +36,7 @@ export function BrushBar({ types, brush, onBrush, onEditType, onAddType, onPatte
   const mounted = useRef(false);
   useEffect(() => {
     if (!mounted.current) { mounted.current = true; return; }
-    radios.current[activeIndex]?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    radios.current[activeIndex]?.scrollIntoView({ block: "nearest", inline: "center" });
   }, [activeIndex]);
 
   function onRadioKey(e: React.KeyboardEvent) {
@@ -65,7 +65,7 @@ export function BrushBar({ types, brush, onBrush, onEditType, onAddType, onPatte
       </button>
       <button type="button" onClick={onTemplate}
         className={cn("pressable shrink-0 flex items-center gap-1.5 px-3 h-12 rounded-card border border-border/60 bg-card hover:bg-muted text-sm font-medium font-display", focusRing)}>
-        <LayoutTemplate className="size-4" /> Szablon
+        <LayoutTemplate className="size-4" aria-hidden /> <span className="max-sm:sr-only">Szablon</span>
       </button>
       <button type="button" onClick={onAddType} aria-label="Dodaj rodzaj zmiany"
         className={cn("pressable shrink-0 size-12 rounded-card border border-dashed border-border flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted", focusRing)}>

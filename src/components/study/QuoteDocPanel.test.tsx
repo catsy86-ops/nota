@@ -107,13 +107,13 @@ describe("QuoteDocPanel: rabat, VAT, uwagi (3.2, 3.3)", () => {
   it("VAT: tryb netto z domyślną stawką 23, zmiana stawki, wyłączenie zdejmuje oba pola", () => {
     render(<Host />);
     expect(screen.queryByLabelText("Stawka VAT")).toBeNull();
-    fireEvent.click(within(screen.getByRole("group", { name: "VAT na wycenie" })).getByRole("button", { name: "Netto + VAT" }));
+    fireEvent.click(within(screen.getByRole("radiogroup", { name: "VAT na wycenie" })).getByRole("radio", { name: "Netto + VAT" }));
     expect(doc()).toMatchObject({ vatMode: "net", vatRate: 23 });
     fireEvent.change(screen.getByLabelText("Stawka VAT"), { target: { value: "8" } });
     expect(doc()?.vatRate).toBe(8);
-    fireEvent.click(within(screen.getByRole("group", { name: "VAT na wycenie" })).getByRole("button", { name: "Brutto" }));
+    fireEvent.click(within(screen.getByRole("radiogroup", { name: "VAT na wycenie" })).getByRole("radio", { name: "Brutto" }));
     expect(doc()).toMatchObject({ vatMode: "gross", vatRate: 8 });
-    fireEvent.click(within(screen.getByRole("group", { name: "VAT na wycenie" })).getByRole("button", { name: "Bez VAT" }));
+    fireEvent.click(within(screen.getByRole("radiogroup", { name: "VAT na wycenie" })).getByRole("radio", { name: "Bez VAT" }));
     expect(doc()?.vatMode).toBeUndefined();
     expect(doc()?.vatRate).toBeUndefined();
   });
@@ -166,7 +166,7 @@ describe("SiteJobPanel: sumy z rabatem i VAT", () => {
     expect(screen.queryByTestId("job-discount")).toBeNull();
 
     act(() => { fireEvent.change(screen.getByLabelText("Rabat na całość (%)"), { target: { value: "10" } }); fireEvent.blur(screen.getByLabelText("Rabat na całość (%)")); });
-    fireEvent.click(screen.getByRole("button", { name: "Netto + VAT" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Netto + VAT" }));
     expect(screen.getByTestId("job-discount")).toHaveTextContent("Rabat 10%");
     expect(screen.getByTestId("job-net")).toHaveTextContent("900 zł");
     expect(screen.getByTestId("job-vat")).toHaveTextContent("207 zł");

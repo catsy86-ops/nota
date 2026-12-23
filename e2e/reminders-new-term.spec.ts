@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
 
 test("Terminy: „Nowy termin” z datą i godziną tworzy notatkę z przypomnieniem", async ({ page }) => {
   await page.getByRole("button", { name: "Terminy" }).first().click();
-  await page.getByRole("button", { name: "Nowy termin" }).click();
+  await page.getByRole("button", { name: "Nowy termin" }).first().click();
 
   const dialog = page.getByRole("dialog", { name: "Nowy termin" });
   await expect(dialog).toBeVisible();
@@ -28,7 +28,7 @@ test("Terminy: „Nowy termin” z datą i godziną tworzy notatkę z przypomnie
 
 test("powtarzanie „od wykonania”: zaległy termin czeka, a „Gotowe” liczy dni od dziś (T2)", async ({ page }) => {
   await page.getByRole("button", { name: "Terminy" }).first().click();
-  await page.getByRole("button", { name: "Nowy termin" }).click();
+  await page.getByRole("button", { name: "Nowy termin" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Nowy termin" });
   await dialog.getByLabel("Treść nowej notatki z terminem").fill("co 10 dni od wykonania 15:00 filtr wody");
   await dialog.getByRole("button", { name: "Utwórz notatkę z terminem" }).click();

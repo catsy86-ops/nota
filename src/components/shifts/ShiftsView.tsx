@@ -462,11 +462,10 @@ function ShiftsScreen({ notes }: { notes: Note[] }) {
           <p role="status" aria-live="polite" className="sr-only">{announce}</p>
 
 
-          {/* Telefon (Faza 3 planu wyglądu): obie podpowiedzi to jednorazowy dymek nad dolnym paskiem, nie dwa akapity nad
-              siatką. Po „Rozumiem” zostają tylko dla czytnika ekranu (aria-describedby siatki). Komputer bez zmian.
-              G3 planu rozwoju: dymek tuż nad paskiem (96 px, jak aparat w Dzienniku), nie 150 px — wyżej zasłaniał środek
-              miesiąca, który właśnie objaśnia. */}
-          <div className={cn(mobile && (moveHintSeen ? "contents" : cn(cardVariant(), "fixed inset-x-3 bottom-[calc(96px+env(safe-area-inset-bottom))] z-overlay space-y-0.5 px-3 py-2.5 shadow-elevation-3")))}>
+          {/* Telefon: obie podpowiedzi to jednorazowa karteczka nad siatką (C3). Wcześniej był to dymek nad dolnym paskiem,
+              ale zasłaniał dwa tygodnie miesiąca, który objaśniał. Po „Rozumiem” zostają tylko dla czytnika ekranu
+              (aria-describedby siatki). */}
+          <div className={cn(mobile && (moveHintSeen ? "contents" : cn(cardVariant("inset"), "order-7 space-y-0.5 px-3 py-2")))}>
           <p id="shift-brush-hint" className={cn("ui-hint px-1 short:hidden", mobile && moveHintSeen && "sr-only")}>{brushHint(brush, typesById, activeHours)}</p>
 
           {/* Schowek jako osobny chip: widoczny także po „Rozumiem” i nie znika razem z podpowiedzią. */}
@@ -485,8 +484,9 @@ function ShiftsScreen({ notes }: { notes: Note[] }) {
           {/* Podpowiedź o przenoszeniu: po „Rozumiem” zostaje tylko dla czytnika ekranu (aria-describedby siatki). */}
           <p id="shift-move-hint" className={cn("ui-hint px-1 short:hidden", moveHintSeen && "sr-only")}>
             {IS_TOUCH
-              ? "Przytrzymaj zmianę i przeciągnij na inny dzień — zapytam, czy przenieść, czy skopiować."
-              : `Przeciągnij zmianę na inny dzień, żeby ją przenieść (z Alt — skopiować). Klawiatura: Shift+strzałki przenoszą zmianę, Alt+Shift+strzałki kopiują, ${modShortcut("C")} / ${modShortcut("V")} kopiuje wpis dnia (zmiana, odchylenie, notatka).`}
+              ? "Przytrzymaj zmianę, żeby ją przenieść albo skopiować."
+              // C3: skróty klawiatury są na liście pod „?”; przy siatce słyszy je tylko czytnik ekranu.
+              : <>Przeciągnij zmianę na inny dzień, żeby ją przenieść (z Alt — skopiować). Skróty klawiatury: „?”.<span className="sr-only"> Shift+strzałki przenoszą zmianę, Alt+Shift+strzałki kopiują, {modShortcut("C")} i {modShortcut("V")} kopiują wpis dnia.</span></>}
             {!moveHintSeen && (
               <button type="button" onClick={dismissMoveHint}
                 className="relative ml-1 inline-flex items-center rounded-control px-1.5 py-0.5 coarse:py-2 coarse:after:absolute coarse:after:-inset-y-1.5 coarse:after:inset-x-0 coarse:after:content-[''] font-medium text-primary-ink hover:bg-primary/10 outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
@@ -499,7 +499,7 @@ function ShiftsScreen({ notes }: { notes: Note[] }) {
         </div>
         <div className="order-8 flex flex-col short:col-span-full">
           {/* Telefon: pusty miesiąc pod siatką — siatka zostaje w pierwszym ekranie (Faza 3 planu wyglądu). */}
-          <EmptyShifts className="max-sm:order-1 max-sm:mb-0 max-sm:mt-3" days={data.days} isWeek={isWeek} weekStart={weekStart} monthKey={monthKey}
+          <EmptyShifts className="max-sm:order-1 max-sm:mb-0 max-sm:mt-3" days={data.days} isWeek={isWeek} weekStart={weekStart} monthKey={monthKey} hasTemplates={weekTemplates(data.patterns).length > 0}
             onPattern={() => setPatternOpen(true)} onTemplate={() => setTemplateOpen(true)} onCopyPreviousMonth={copyPreviousMonth} />
           <ShiftDnd days={data.days} typesById={typesById} onTransfer={onDrop}>
             {isWeek ? (
@@ -521,7 +521,7 @@ function ShiftsScreen({ notes }: { notes: Note[] }) {
 
       </div>
 
-      <aside aria-label="Panel Grafiku" className="contents xl:flex xl:flex-col xl:gap-5 xl:sticky xl:top-24 xl:max-h-[calc(100dvh-7rem)] xl:overflow-y-auto xl:overscroll-contain xl:pb-2">
+      <aside aria-label="Panel Grafiku" className="contents xl:flex xl:flex-col xl:gap-5 xl:sticky xl:top-24 xl:max-h-[calc(100dvh-7rem)] xl:overflow-y-auto xl:overscroll-contain xl:scroll-fade-y xl:pb-2">
         {/* Telefon: „Następna zmiana” pod siatką — siatka zostaje w pierwszym ekranie (Faza 3 planu wyglądu). */}
         <div className="order-1 max-sm:order-9 empty:hidden short:col-span-full">
           <NowCard data={data} />

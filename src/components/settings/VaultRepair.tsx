@@ -108,7 +108,7 @@ export function VaultRepair() {
           {plan.opened < plan.total && " Pozostałe notatki zostaną zaszyfrowane, nic nie zostanie usunięte."}
         </p>
         {plan.superseded && <p className="text-sm">To dane sprzed zmiany hasła. Po naprawie ustaw nowe hasło skarbca.</p>}
-        <p className="text-2xs text-muted-foreground">Przed zmianą zapisze się kopia wszystkich notatek na tym urządzeniu.</p>
+        <p className="ui-hint">Przed zmianą zapisze się kopia wszystkich notatek na tym urządzeniu.</p>
         {message}
         <div className="flex flex-wrap gap-2">
           <Button type="button" size="sm" disabled={busy} onClick={() => void apply()} className="coarse:h-11">{busy ? "Naprawiam…" : "Napraw skarbiec"}</Button>

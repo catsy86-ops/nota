@@ -105,7 +105,7 @@ export function BarcodeScanner({ open, onOpenChange, onDetected, autoUse = false
     <Dialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="gap-0 p-0 sm:max-w-sm" data-testid="barcode-scanner">
         <div className="border-b border-border px-5 pb-4 pt-5">
-          <DialogTitle className="flex items-center gap-2 font-display text-lg">
+          <DialogTitle className="flex items-center gap-2">
             <Camera className="size-5 shrink-0 text-primary-ink" aria-hidden />
             {title}
           </DialogTitle>

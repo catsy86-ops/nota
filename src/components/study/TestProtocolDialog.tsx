@@ -109,8 +109,8 @@ export function TestProtocolDialog({ entry, open, onOpenChange }: { entry: Journ
     <Dialog open={open} onOpenChange={(o) => { if (!busy) onOpenChange(o); }}>
       <ResponsiveDialogContent className="gap-0 p-0 sm:max-w-md" data-testid="test-protocol">
         <div className="space-y-1 border-b border-border px-5 pb-4 pt-5 pr-12">
-          <DialogTitle className="font-display text-lg">Protokół próby szczelności</DialogTitle>
-          <DialogDescription className="text-xs">Wartości z protokołu wpisu. Zdjęcie manometru zrób teraz albo wybierz spośród zdjęć wpisu; podpis składa inwestor albo kierownik palcem na ekranie.</DialogDescription>
+          <DialogTitle>Protokół próby szczelności</DialogTitle>
+          <DialogDescription>Wartości z protokołu wpisu. Zdjęcie manometru zrób teraz albo wybierz spośród zdjęć wpisu; podpis składa inwestor albo kierownik palcem na ekranie.</DialogDescription>
         </div>
         <form className="space-y-3 px-5 py-4" onSubmit={(e) => { e.preventDefault(); void onSave(); }}>
           <div className="space-y-1">
@@ -149,7 +149,7 @@ export function TestProtocolDialog({ entry, open, onOpenChange }: { entry: Journ
           {resign ? (
             <>
               {entry.testSignature && entry.testSystem && system !== entry.testSystem && (
-                <p className="text-xs text-warning-ink" role="status" data-testid="test-protocol-resign">Zmieniono instalację — poprzedni podpis nie obejmie tego protokołu. Poproś o podpis jeszcze raz.</p>
+                <p className="text-sm text-warning-ink" role="status" data-testid="test-protocol-resign">Zmieniono instalację — poprzedni podpis nie obejmie tego protokołu. Poproś o podpis jeszcze raz.</p>
               )}
               <SignaturePad ref={pad} onChange={onPadChange} label="Pole podpisu — podpis palcem albo myszą nad linią" />
             </>

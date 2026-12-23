@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Trash } from "lucide-react";
+import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, type FieldControlProps } from "@/components/ui/field";
@@ -9,7 +10,7 @@ import { cleanDiameter, PLAN_LABEL_MAX, SYSTEM_TYPES, type PipeRoute, type PlanC
 import { COMMON_DIAMETERS, SYSTEM_META } from "@/lib/plans/systems";
 import type { DiameterSuggestion } from "@/lib/plans/assign";
 import { cn } from "@/lib/utils";
-import { planSection, planHeading, planField } from "./planUi";
+import { planSection, planHeading } from "./planUi";
 
 export type EditorMode = "select" | "route" | "calibrate" | "symbol" | "measure" | "mark";
 
@@ -17,9 +18,9 @@ const fmt = (n: number, d = 2) => n.toLocaleString("pl-PL", { maximumFractionDig
 
 export function SystemSelect({ value, onChange, className, ...control }: { value: SystemType; onChange: (s: SystemType) => void } & Partial<FieldControlProps>) {
   return (
-    <select {...control} value={value} onChange={(e) => onChange(e.target.value as SystemType)} className={cn(planField, className)}>
+    <Select {...control} value={value} onChange={(e) => onChange(e.target.value as SystemType)} className={cn("w-full", className)}>
       {SYSTEM_TYPES.map((s) => <option key={s} value={s}>{SYSTEM_META[s].label} ({SYSTEM_META[s].short})</option>)}
-    </select>
+    </Select>
   );
 }
 

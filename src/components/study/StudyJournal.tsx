@@ -2,6 +2,7 @@ import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useState } f
 import { weekSeparators } from "@/lib/study/journalWeeks";
 import { Archive, Car, FileArchive, Clock, ChevronDown, ChevronRight, FileText, Flag, Images, LayoutGrid, MapPin, PackageCheck, Receipt, Plus, Search, SlidersHorizontal, Sunrise, TriangleAlert, Truck, Wrench, X } from "lucide-react";
 import { studyReminders } from "@/lib/study/reminders";
+import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { StatusPanel } from "@/components/StatusPanel";
 import { EmptySketch } from "@/components/EmptyIllustration";
@@ -83,8 +84,6 @@ function saveFilter(f: JournalFilter) {
   try { sessionStorage.setItem(PRACA.journalFilter, JSON.stringify(f)); } catch { /* prywatne okno — filtr tylko w pamięci */ }
 }
 
-const selectClass =
-  "h-9 w-full min-w-0 truncate rounded-control border border-input bg-background px-2 text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring coarse:h-11 sm:w-auto sm:max-w-56";
 
 /**
  * Dziennik z budowy: na górze to, co już zapisane, nowy wpis w arkuszu („+ Wpis”, „+” w dolnym
@@ -248,9 +247,12 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
                 <LayoutGrid className="size-4 sm:mr-1" aria-hidden /><span className="max-sm:sr-only">Narzędzia</span>
               </Button>
             )}
-            <Button onClick={newEntry} className="coarse:h-11">
-              <Plus className="mr-1 size-4" aria-hidden />{hasDraft ? "Dokończ wpis" : "Wpis"}
-            </Button>
+            {/* C3: pusty dziennik ma ten przycisk w pustym stanie — drugi „+” obok byłby powtórzeniem. */}
+            {journal.length > 0 && (
+              <Button onClick={newEntry} className="coarse:h-11">
+                <Plus className="mr-1 size-4" aria-hidden />{hasDraft ? "Dokończ wpis" : "Wpis"}
+              </Button>
+            )}
           </div>
         </header>
 
@@ -284,7 +286,7 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
             art={<EmptySketch paths={JOURNAL_GLYPH} size="inline" />}
             title="Brak wpisów"
             description="Zapisz, co robisz na budowie — dziennik połączy to z tematami, które przerabiasz."
-            actions={<div className="flex flex-wrap justify-center gap-2"><Button size="sm" className="coarse:h-11" onClick={() => openJournalSheet()}><Plus className="size-4" aria-hidden />Dodaj wpis</Button><Button size="sm" variant="outline" className="coarse:h-11" onClick={() => show("newSite")}>Nowa budowa</Button>{/* Auto i kilometrówka nie zależą od wpisów dziennika — nie znikają przy pustym dzienniku. */}<Button size="sm" variant="outline" className="coarse:h-11" onClick={() => show("van")} data-testid="van-open-empty">Auto</Button><Button size="sm" variant="outline" className="coarse:h-11" onClick={() => show("mileage")} data-testid="mileage-open-empty">Kilometrówka</Button></div>}
+            actions={<div className="flex flex-wrap justify-center gap-2"><Button size="sm" className="coarse:h-11" onClick={newEntry}><Plus className="size-4" aria-hidden />{hasDraft ? "Dokończ wpis" : "Dodaj wpis"}</Button><Button size="sm" variant="outline" className="coarse:h-11" onClick={() => show("newSite")}>Nowa budowa</Button>{/* Auto i kilometrówka nie zależą od wpisów dziennika — nie znikają przy pustym dzienniku. */}<Button size="sm" variant="outline" className="coarse:h-11" onClick={() => show("van")} data-testid="van-open-empty">Auto</Button><Button size="sm" variant="outline" className="coarse:h-11" onClick={() => show("mileage")} data-testid="mileage-open-empty">Kilometrówka</Button></div>}
             className="xl:col-start-1"
           />
         ) : (
@@ -385,15 +387,15 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
               {/* P4.1: etap, pomieszczenie i „ze zdjęciami” — przy wybranej budowie. */}
               {filter.site && dirById.has(filter.site) && (
                 <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtry budowy" data-testid="journal-site-filters">
-                  <select aria-label="Etap" value={filter.stage ?? ""} onChange={(ev) => patch({ stage: ev.target.value || null })} className={selectClass}>
+                  <Select aria-label="Etap" value={filter.stage ?? ""} onChange={(ev) => patch({ stage: ev.target.value || null })} size="sm" className="w-full truncate sm:w-auto sm:max-w-56">
                     <option value="">Wszystkie etapy</option>
                     {siteStages(dirById.get(filter.site)!).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                  </select>
+                  </Select>
                   {filterPoints.rooms.length > 0 && (
-                    <select aria-label="Pomieszczenie" value={filter.room ?? ""} onChange={(ev) => patch({ room: ev.target.value || null })} className={selectClass}>
+                    <Select aria-label="Pomieszczenie" value={filter.room ?? ""} onChange={(ev) => patch({ room: ev.target.value || null })} size="sm" className="w-full truncate sm:w-auto sm:max-w-56">
                       <option value="">Wszystkie pomieszczenia</option>
                       {filterPoints.rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-                    </select>
+                    </Select>
                   )}
                   <Button type="button" variant="chip" size="chip" aria-pressed={filter.photos} onClick={() => patch({ photos: !filter.photos })}
                     className={cn("shrink-0", filter.photos ? "font-medium text-primary-ink" : "text-muted-foreground")}>
@@ -402,15 +404,15 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
                 </div>
               )}
               {topics.length > 0 && (
-                <select
+                <Select
                   aria-label="Temat"
                   value={filter.topic ?? ""}
                   onChange={(ev) => patch({ topic: ev.target.value || null })}
-                  className={selectClass}
+                  size="sm" className="w-full truncate sm:w-auto sm:max-w-56"
                 >
                   <option value="">Wszystkie tematy</option>
                   {topics.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
-                </select>
+                </Select>
               )}
               </div>
               {filtered && (

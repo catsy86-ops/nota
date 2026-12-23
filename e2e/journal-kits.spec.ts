@@ -18,7 +18,7 @@ test.beforeEach(async ({ page }) => {
 
 test("przykładowy zestaw dopisuje kształtki i rury; drugi raz sumuje @mobile", async ({ page }) => {
   await page.goto("/praca");
-  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis)$/ }).click();
+  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis|Dodaj wpis)$/ }).click();
   const sheet = page.getByTestId("journal-entry-sheet");
   await sheet.getByRole("button", { name: "+ Zestaw" }).click();
   await sheet.getByTestId("journal-kits").getByRole("button", { name: /^Podejście umywalki/ }).click();
@@ -38,7 +38,7 @@ test("przykładowy zestaw dopisuje kształtki i rury; drugi raz sumuje @mobile",
 
 test("nowy zestaw z okna edycji; pusty zestaw z komunikatem; zostaje po odświeżeniu @mobile", async ({ page }) => {
   await page.goto("/praca");
-  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis)$/ }).click();
+  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis|Dodaj wpis)$/ }).click();
   const sheet = page.getByTestId("journal-entry-sheet");
   await sheet.getByRole("button", { name: "+ Zestaw" }).click();
   await sheet.getByRole("button", { name: "Zmień zestawy" }).click();
@@ -59,7 +59,7 @@ test("nowy zestaw z okna edycji; pusty zestaw z komunikatem; zostaje po odświe�
 
   await expect(page.getByText("Zapisano", { exact: true })).toBeVisible();
   await page.reload();
-  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis)$/ }).click();
+  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis|Dodaj wpis)$/ }).click();
   await sheet.getByRole("button", { name: "+ Zestaw" }).click();
   await expect(sheet.getByTestId("journal-kits").getByRole("button", { name: /^Kotłownia/ })).toBeVisible();
 });

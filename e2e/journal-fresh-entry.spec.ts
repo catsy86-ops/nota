@@ -10,7 +10,7 @@ test.beforeEach(async ({ page }) => {
 
 test("nowy wpis dostaje podświetlenie na osi czasu", async ({ page }) => {
   await page.getByRole("tab", { name: "Dziennik" }).click();
-  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis)$/ }).click();
+  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis|Dodaj wpis)$/ }).click();
   const sheet = page.getByTestId("journal-entry-sheet");
   await sheet.getByLabel("Co się dzieje?").fill("Świeży wpis do podświetlenia");
   await sheet.getByRole("button", { name: "Zapisz wpis" }).click();

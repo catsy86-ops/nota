@@ -40,7 +40,7 @@ export function SiteDecisionButton({ site }: { site: SiteInfo }) {
       <Dialog open={open} onOpenChange={setOpen}>
         <ResponsiveDialogContent className="gap-0 p-0 sm:max-w-md" data-testid="site-decision">
           <div className="space-y-1 border-b border-border px-5 pb-4 pt-5 pr-12">
-            <DialogTitle className="font-display text-lg">Decyzja inwestora</DialogTitle>
+            <DialogTitle>Decyzja inwestora</DialogTitle>
             <DialogDescription className="text-xs">Co ustalono na budowie „{site.name}”. Wpis będzie wyróżniony w dzienniku i w PDF.</DialogDescription>
           </div>
           <form className="space-y-3 px-5 py-4" onSubmit={(e) => { e.preventDefault(); save(); }}>

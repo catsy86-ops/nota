@@ -123,8 +123,8 @@ export function CustomQuestionsDialog({ open, onOpenChange, prefill, extra }: { 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="max-h-sheet overflow-y-auto sm:max-w-xl" data-testid="custom-questions">
         <div className="pr-8">
-          <DialogTitle className="font-display text-lg">Moje pytania</DialogTitle>
-          <DialogDescription className="text-xs">
+          <DialogTitle>Moje pytania</DialogTitle>
+          <DialogDescription>
             Pytania z czterema odpowiedziami albo fiszki z jedną. Wracają do powtórki jak każde inne.
           </DialogDescription>
         </div>

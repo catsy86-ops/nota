@@ -18,7 +18,7 @@ test.beforeEach(async ({ page }) => {
 
 async function openTimer(page: Page) {
   const sheet = page.getByTestId("journal-entry-sheet");
-  if (!(await sheet.isVisible())) await page.getByRole("button", { name: /^(Wpis|Dokończ wpis)$/ }).click();
+  if (!(await sheet.isVisible())) await page.getByRole("button", { name: /^(Wpis|Dokończ wpis|Dodaj wpis)$/ }).click();
   if (!(await sheet.getByTestId("pressure-test").isVisible())) {
     await sheet.getByRole("button", { name: "+ Próba" }).click();
     await sheet.getByRole("button", { name: "Dodaj protokół próby szczelności" }).click();
@@ -29,7 +29,7 @@ async function openTimer(page: Page) {
 
 test("minutnik: start, odczyt, powrót po przeładowaniu, alert, blokada zapisu i wynik w protokole", async ({ page }) => {
   await page.goto("/praca");
-  const sheetOpen = page.getByRole("button", { name: /^Wpis$/ });
+  const sheetOpen = page.getByRole("button", { name: /^(Wpis|Dodaj wpis)$/ });
   await sheetOpen.click();
   const sheet = page.getByTestId("journal-entry-sheet");
   await sheet.getByLabel("Co się dzieje?").fill("Próba pionu wody");
@@ -93,7 +93,7 @@ test("minutnik: start, odczyt, powrót po przeładowaniu, alert, blokada zapisu 
 
 test("minutnik: „Przerwij próbę” kasuje start i odczyty, a protokół zostaje", async ({ page }) => {
   await page.goto("/praca");
-  await page.getByRole("button", { name: /^Wpis$/ }).click();
+  await page.getByRole("button", { name: /^(Wpis|Dodaj wpis)$/ }).click();
   const timer = await openTimer(page);
   await timer.getByTestId("timer-start").click();
   await expect(timer.getByTestId("timer-clock")).toHaveText("30:00");
@@ -106,7 +106,7 @@ test("minutnik: „Przerwij próbę” kasuje start i odczyty, a protokół zost
 
 test("minutnik: koniec przed czasem pyta o potwierdzenie (audyt UI #30)", async ({ page }) => {
   await page.goto("/praca");
-  await page.getByRole("button", { name: /^Wpis$/ }).click();
+  await page.getByRole("button", { name: /^(Wpis|Dodaj wpis)$/ }).click();
   const timer = await openTimer(page);
   await timer.getByTestId("timer-start-bar").fill("6");
   await timer.getByTestId("timer-start").click();

@@ -26,7 +26,7 @@ async function pngs(page: Page, n: number) {
 
 test("zdjęcia wpisu: podpis wtopiony w zdjęcie, limit 5, galeria w powiększeniu", async ({ page }) => {
   await page.goto("/praca");
-  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis)$/ }).click();
+  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis|Dodaj wpis)$/ }).click();
   const sheet = page.getByTestId("journal-entry-sheet");
   await sheet.getByLabel("Co się dzieje?").fill("Pion przed zakryciem");
 

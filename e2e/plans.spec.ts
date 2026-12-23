@@ -30,7 +30,7 @@ async function planPng(page: Page, w = 1600, h = 900): Promise<Buffer> {
 test("Plany: import zrzutu, edytor z zoomem, odświeżenie, powrót i usunięcie z „Cofnij”", async ({ page }) => {
   await page.goto("/plany");
   const list = page.getByTestId("plans-list");
-  await expect(list.getByText("Brak analiz")).toBeVisible();
+  await expect(list.getByText("Nie masz jeszcze analiz")).toBeVisible();
   // Stary adres otwiera Pracę na zakładce „Plany”.
   await expect(page).toHaveURL(/\/praca$/);
   await expect(page.getByRole("tab", { name: "Plany" })).toHaveAttribute("aria-selected", "true");
@@ -78,7 +78,7 @@ test("Plany: import zrzutu, edytor z zoomem, odświeżenie, powrót i usunięcie
   expect(axeList.violations).toEqual([]);
 
   await list.getByRole("button", { name: "Usuń analizę Parter wod-kan" }).click();
-  await expect(list.getByText("Brak analiz")).toBeVisible();
+  await expect(list.getByText("Nie masz jeszcze analiz")).toBeVisible();
   await page.getByRole("button", { name: "Cofnij" }).click();
   await expect(list.getByText("1 analiza")).toBeVisible();
 });

@@ -371,7 +371,7 @@ export function BackupSettings() {
         />
         <span>
           Obrazy planów w kopii
-          <span className="block text-xs text-muted-foreground">Plik kopii nie jest szyfrowany. Bez obrazów analizy planów zostają w kopii, a same rysunki tylko na urządzeniach.</span>
+          <span className="ui-hint block">Plik kopii nie jest szyfrowany. Bez obrazów analizy planów zostają w kopii, a same rysunki tylko na urządzeniach.</span>
         </span>
       </label>
 
@@ -383,7 +383,7 @@ export function BackupSettings() {
         />
         <span>
           Podpisy klientów w kopii
-          <span className="block text-xs text-muted-foreground">Plik kopii nie jest szyfrowany — kto go dostanie, zobaczy podpisy. Bez nich imię i data podpisu zostają, a obraz tylko na urządzeniach.</span>
+          <span className="ui-hint block">Plik kopii nie jest szyfrowany — kto go dostanie, zobaczy podpisy. Bez nich imię i data podpisu zostają, a obraz tylko na urządzeniach.</span>
         </span>
       </label>
 

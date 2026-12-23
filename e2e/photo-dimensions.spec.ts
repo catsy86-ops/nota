@@ -24,7 +24,7 @@ async function png(page: Page) {
 
 test("wymiary na zdjęciu: przeciągnięcie i dwa stuknięcia, zapis we wpisie, edycja zachowuje", async ({ page }) => {
   await page.goto("/praca");
-  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis)$/ }).click();
+  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis|Dodaj wpis)$/ }).click();
   const sheet = page.getByTestId("journal-entry-sheet");
   await sheet.getByLabel("Co się dzieje?").fill("Rura pod płytką");
   await sheet.getByTestId("journal-photo-input").setInputFiles(await png(page));
@@ -89,7 +89,7 @@ test.describe("telefon", () => {
   test("miarka na 390 px: okno mieści się, przyciski mają cel dotyku ≥ 44 px, wymiar dodany stuknięciem @mobile", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/praca");
-    await page.getByRole("button", { name: /^(Wpis|Dokończ wpis)$/ }).click();
+    await page.getByRole("button", { name: /^(Wpis|Dokończ wpis|Dodaj wpis)$/ }).click();
     const sheet = page.getByTestId("journal-entry-sheet");
     await sheet.getByLabel("Co się dzieje?").fill("Kotłownia");
     await sheet.getByTestId("journal-photo-input").setInputFiles(await png(page));
@@ -117,7 +117,7 @@ test.describe("telefon", () => {
 
 test("zdjęcie pionowe: wymiar zapisuje się względem obrazu, nie ramki płótna (audyt UI #1)", async ({ page }) => {
   await page.goto("/praca");
-  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis)$/ }).click();
+  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis|Dodaj wpis)$/ }).click();
   const sheet = page.getByTestId("journal-entry-sheet");
   await sheet.getByLabel("Co się dzieje?").fill("Pion");
   // Pionowe 3:4: przy szerokości okna wysokość przekracza limit 50 dvh, więc obraz ma puste pasy po bokach.

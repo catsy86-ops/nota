@@ -37,8 +37,8 @@ export function CalculatorsButton({ variant = "pill", className }: { variant?: "
       <Dialog open={open} onOpenChange={setOpen}>
         <ResponsiveDialogContent className="max-h-sheet overflow-y-auto sm:max-w-lg" data-testid="calculators">
           <div className="pr-8">
-            <DialogTitle className="font-display text-lg">Kalkulatory</DialogTitle>
-            <DialogDescription className="text-xs">Liczby ze standardu firmy, norm i kart producentów — źródło pod każdym kalkulatorem. W razie wątpliwości — projekt albo Grzegorz.</DialogDescription>
+            <DialogTitle>Kalkulatory</DialogTitle>
+            <DialogDescription>Liczby ze standardu firmy, norm i kart producentów — źródło pod każdym kalkulatorem. W razie wątpliwości — projekt albo Grzegorz.</DialogDescription>
           </div>
           {open && (
             <Suspense fallback={<p className="ui-hint" aria-live="polite">Ładowanie kalkulatorów…</p>}>

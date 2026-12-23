@@ -28,7 +28,7 @@ export function SavePatternDialog({ site, open, onOpenChange }: { site: SiteInfo
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-sm" data-testid="save-pattern">
         <DialogHeader>
-          <DialogTitle className="font-display">Zapisz jako wzorzec</DialogTitle>
+          <DialogTitle>Zapisz jako wzorzec</DialogTitle>
           <DialogDescription>Etapy i pomieszczenia z punktami trafią do nowej budowy — bez odhaczeń, wpisów, zdjęć i pieniędzy.</DialogDescription>
         </DialogHeader>
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); save(); }}>

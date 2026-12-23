@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Download, Plus, Send, Trash, ShoppingCart } from "lucide-react";
 import { toast } from "sonner";
+import { StatusPanel } from "@/components/StatusPanel";
+import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -19,7 +21,7 @@ import type { PlanData } from "@/lib/plans/yPlans";
 import { toastWithUndo } from "@/lib/undoToast";
 import { cn } from "@/lib/utils";
 import { pluralPl } from "@/lib/plural";
-import { planSection, planHeading, planField } from "./planUi";
+import { planSection, planHeading } from "./planUi";
 
 const rowBtn = "flex min-h-10 w-full items-center gap-2 rounded-control px-2 text-left text-sm hover:bg-muted outline-hidden focus-visible:ring-2 focus-visible:ring-ring coarse:min-h-11";
 
@@ -59,7 +61,7 @@ export function MaterialsPanel({ plan, highlight, onHighlight }: { plan: PlanDat
           <h3 className={planHeading}>Zestawienie materiałów</h3>
         </div>
         {!summary.hasScale && (
-          <p className="rounded-control bg-muted/60 p-2 text-xs" role="note">Plan bez skali — rury są w pikselach, nie w metrach. Ustaw skalę (narzędzie „Skala”), żeby policzyć metry.</p>
+          <p className="text-sm rounded-control bg-muted/60 p-2" role="note">Plan bez skali — rury są w pikselach, nie w metrach. Ustaw skalę (narzędzie „Skala”), żeby policzyć metry.</p>
         )}
         <div className="grid grid-cols-3 gap-2">
           <Button type="button" variant="outline" onClick={exportCsv} className="pressable coarse:h-11"><Download className="mr-1.5 size-4" aria-hidden />CSV</Button>
@@ -156,10 +158,10 @@ function ManualItems({ pid, items }: { pid: string; items: readonly MaterialItem
         <form className="grid grid-cols-[1fr_5rem_4.5rem] gap-1.5" onSubmit={(e) => { e.preventDefault(); add(); }}>
           <Input value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="np. Zawór kulowy ½”" aria-label="Opis pozycji" maxLength={PLAN_LABEL_MAX} className={cn("coarse:h-11", "col-span-3")} />
           <Input value={qty} onChange={(e) => setQty(e.target.value)} inputMode="decimal" placeholder="Ilość" aria-label="Ilość" className={cn("coarse:h-11", "col-span-1 font-mono tabular-nums")} />
-          <select value={unit} onChange={(e) => setUnit(e.target.value as MaterialItem["unit"])} aria-label="Jednostka" className={planField}>
+          <Select value={unit} onChange={(e) => setUnit(e.target.value as MaterialItem["unit"])} aria-label="Jednostka" className="w-full">
             <option value="szt">szt.</option>
             <option value="m">m</option>
-          </select>
+          </Select>
           <Button type="submit" disabled={!valid} className="pressable coarse:h-11" aria-label="Dodaj pozycję"><Plus className="size-4" aria-hidden /></Button>
         </form>
       )}
@@ -211,7 +213,7 @@ function SendToSiteDialog({ open, onOpenChange, items, defaultSite, planName, on
     <Dialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="gap-0 p-0 sm:max-w-md" data-testid="plan-send">
         <div className="space-y-1 border-b border-border px-5 pb-4 pt-5 pr-12">
-          <DialogTitle className="font-display text-lg">Do braków budowy</DialogTitle>
+          <DialogTitle>Do braków budowy</DialogTitle>
           <DialogDescription className="ui-hint">Tylko pozycje pewne: rury z potwierdzonym pomiarem (ze skalą), zatwierdzone symbole i pozycje ręczne. Szacunki i trasy do weryfikacji zostają w zestawieniu.</DialogDescription>
         </div>
         <div className="space-y-3 px-5 py-4">
@@ -219,13 +221,13 @@ function SendToSiteDialog({ open, onOpenChange, items, defaultSite, planName, on
             {items.map((i) => <li key={i.text} className="flex justify-between gap-2"><span className="truncate">{i.text}</span><span className="font-mono tabular-nums">{i.qty}</span></li>)}
           </ul>
           {sites === null ? <p className="text-sm text-muted-foreground">Wczytuję budowy…</p> : sites.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Brak budów w dziale Praca — dodaj kartę budowy, żeby przekazać braki.</p>
+            <StatusPanel size="inline" title="Nie masz jeszcze żadnej budowy" description="Dodaj kartę budowy w dziale Praca, żeby przekazać braki." />
           ) : (
             <Field label="Budowa">
               {(p) => (
-                <select {...p} value={siteId} onChange={(e) => setSiteId(e.target.value)} className={planField}>
+                <Select {...p} value={siteId} onChange={(e) => setSiteId(e.target.value)} className="w-full">
                   {sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                </select>
+                </Select>
               )}
             </Field>
           )}

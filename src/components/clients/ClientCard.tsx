@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Archive, ArchiveRestore, FilePlus2, MapPin, MessageSquare, Phone, Trash2, UserRound } from "lucide-react";
+import { Select } from "@/components/ui/select";
 import { Dialog, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
 import { Button } from "@/components/ui/button";
@@ -128,7 +129,7 @@ export function ClientCard({ client, siteIds, onClose, onOpenSite, onOpenDebts }
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
       <ResponsiveDialogContent className="sm:max-w-md" data-testid="client-card">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 pr-8 font-display"><UserRound className="size-5 shrink-0" aria-hidden /><span className="min-w-0 truncate">{c.name}</span></DialogTitle>
+          <DialogTitle className="flex items-center gap-2 pr-8"><UserRound className="size-5 shrink-0" aria-hidden /><span className="min-w-0 truncate">{c.name}</span></DialogTitle>
           <DialogDescription>{CLIENT_KIND_LABEL[c.kind]}{c.archived ? " · w archiwum" : ""}{siteIds.length > 0 ? ` · budowy: ${siteIds.length}` : ""}</DialogDescription>
         </DialogHeader>
 
@@ -178,11 +179,11 @@ export function ClientCard({ client, siteIds, onClose, onOpenSite, onOpenDebts }
             )}
             <div className="flex items-center gap-2">
               <label htmlFor={`client-merge-${c.id}`} className="sr-only">Klient do scalenia z tą kartą</label>
-              <select id={`client-merge-${c.id}`} value={mergeId} onChange={(e) => setMergeId(e.target.value)}
-                className={cn(fieldCls, "min-w-0 flex-1")}>
+              <Select id={`client-merge-${c.id}`} value={mergeId} onChange={(e) => setMergeId(e.target.value)}
+                size="sm" className="w-full flex-1">
                 <option value="">Scal z innym klientem…</option>
                 {others.map((x) => <option key={x.id} value={x.id}>{x.name}{x.archived ? " (archiwum)" : ""}</option>)}
-              </select>
+              </Select>
               <Button type="button" size="sm" variant="outline" disabled={!mergeId} onClick={() => merge(mergeId)} className="coarse:h-11" data-testid="client-merge-run">Scal</Button>
             </div>
             <p className="ui-hint">Wybrany klient znika, a jego budowy i brakujące dane trafiają do tej karty. Da się cofnąć.</p>

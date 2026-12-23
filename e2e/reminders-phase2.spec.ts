@@ -32,9 +32,10 @@ test("Gotowe działa przy nadchodzącym terminie w Terminach i zdejmuje go z lis
   await expect(card).toHaveCount(0);
 });
 
-test("pusty widok Terminów: „Nowa notatka” otwiera edytor (1d)", async ({ page }) => {
+test("pusty widok Terminów: „Nowy termin” otwiera okno terminu (1d, C1)", async ({ page }) => {
   await page.getByRole("button", { name: "Terminy" }).first().click();
-  await expect(page.getByText("Brak przypomnień")).toBeVisible();
-  await page.getByRole("button", { name: "Nowa notatka", exact: true }).click();
-  await expect(page.getByPlaceholder("Tytuł").first()).toBeVisible();
+  await expect(page.getByText("Nie masz żadnych terminów")).toBeVisible();
+  // Przycisk jest w główce działu i w pustym stanie — oba otwierają to samo okno.
+  await page.getByRole("button", { name: "Nowy termin" }).last().click();
+  await expect(page.getByRole("dialog", { name: "Nowy termin" })).toBeVisible();
 });

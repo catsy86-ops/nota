@@ -89,7 +89,7 @@ async function png(page: Page) {
 
 test("zdjęcia wpisu, który odhaczył etap, idą do protokołu przy tym etapie (po przeładowaniu)", async ({ page }) => {
   await page.goto("/praca");
-  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis)$/ }).click();
+  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis|Dodaj wpis)$/ }).click();
   const sheet = page.getByTestId("journal-entry-sheet");
   await sheet.getByRole("radio", { name: "Zrobione" }).click();
   await sheet.getByTestId("journal-photo-input").setInputFiles([await png(page)]);
@@ -112,7 +112,7 @@ test("zdjęcia wpisu, który odhaczył etap, idą do protokołu przy tym etapie 
 
 test("zapisany wpis ze zdjęciem można przypiąć do etapu w edycji — zdjęcie idzie do protokołu przy etapie", async ({ page }) => {
   await page.goto("/praca");
-  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis)$/ }).click();
+  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis|Dodaj wpis)$/ }).click();
   const sheet = page.getByTestId("journal-entry-sheet");
   await sheet.getByLabel("Co się dzieje?").fill("Pion przed zakryciem");
   await sheet.getByTestId("journal-photo-input").setInputFiles([await png(page)]);

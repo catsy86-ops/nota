@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Plus, Wrench } from "lucide-react";
+import { StatusPanel } from "@/components/StatusPanel";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -48,7 +49,7 @@ export function JobsDialog({ open, onOpenChange, jobs, dir, onOpen, onNew }: {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md" data-testid="jobs-dialog">
         <DialogHeader>
-          <DialogTitle className="font-display">Zlecenia</DialogTitle>
+          <DialogTitle>Zlecenia</DialogTitle>
           <DialogDescription>Twoje fuchy — osobno od budów szefa. Raport do szefa ich nie pokazuje.</DialogDescription>
         </DialogHeader>
         {unpaid > 0 && (
@@ -80,7 +81,7 @@ export function JobsDialog({ open, onOpenChange, jobs, dir, onOpen, onNew }: {
         )}
         {rows.length > 0 && shown.length === 0 && <p className="ui-hint" data-testid="jobs-filter-empty">Żadne zlecenie nie ma stanu „{filter === "all" ? "" : QUOTE_STATE_LABEL[filter]}”.</p>}
         {rows.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nie masz jeszcze zleceń własnych. Załóż pierwsze — klient, adres i co zrobić.</p>
+          <StatusPanel size="inline" title="Nie masz jeszcze zleceń własnych" description="Załóż pierwsze: klient, adres i co zrobić." />
         ) : (
           <ul className="-mx-1 max-h-[60dvh] space-y-1 overflow-y-auto px-1" aria-label="Lista zleceń">
             <AnimatePresence initial={false}>

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Copy, Ellipsis, FileDown, FilePlusCorner, MessageCircle, Printer, Share2, UserPen, Users } from "lucide-react";
 import { companyNameStore } from "@/lib/study/companyPrefs";
 import type { PdfPhoto } from "@/lib/study/pdfWriter";
+import { Select } from "@/components/ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -196,12 +197,12 @@ export function JournalReportDialog({
         <ResponsiveDialogContent className="max-h-sheet gap-0 overflow-y-auto p-0 phone:pb-0 sm:max-w-2xl" data-testid="journal-report">
           <div className="space-y-3 border-b border-border px-5 pb-4 pt-5 sm:px-6">
             <div className="pr-8">
-              <DialogTitle className="font-display text-lg">Raport z budowy</DialogTitle>
-              <DialogDescription className="text-xs">Godziny pracy z Grafiku. PDF: „Drukuj”, potem „Zapisz jako PDF”.</DialogDescription>
+              <DialogTitle>Raport z budowy</DialogTitle>
+              <DialogDescription>Godziny pracy z Grafiku. PDF: „Drukuj”, potem „Zapisz jako PDF”.</DialogDescription>
             </div>
             <label className="block">
               <span className="sr-only">Budowa</span>
-              <select
+              <Select
                 aria-label="Budowa raportu"
                 value={allJobs ? "jobs" : site === null ? "all" : `s:${site}`}
                 onChange={(ev) => {
@@ -209,7 +210,7 @@ export function JournalReportDialog({
                   setAllJobs(v === "jobs");
                   setSite(v === "all" || v === "jobs" ? null : v.slice(2));
                 }}
-                className={fieldClass}
+                size="sm" className="w-full"
               >
                 <option value="all">{jobs.size > 0 ? "Wszystkie budowy szefa" : "Wszystkie budowy"}</option>
                 {jobs.size > 0 && <option value="jobs">Wszystkie moje zlecenia</option>}
@@ -224,7 +225,7 @@ export function JournalReportDialog({
                     ))}
                   </optgroup>
                 )}
-              </select>
+              </Select>
             </label>
             <div className="-mx-1 flex gap-1.5 overflow-x-auto scroll-fade-x px-1 pb-0.5 scrollbar-none" role="group" aria-label="Okres raportu">
               {REPORT_PRESETS.map((p) => {

@@ -94,7 +94,7 @@ test("dzień hydraulika: wejście, zdjęcie, kształtki, brak, etap, godziny, ra
   });
 
   await step("wpis z kształtkami", 3, async () => {
-    await tap(page.getByRole("button", { name: /^(Wpis|Dokończ wpis)$/ }));
+    await tap(page.getByRole("button", { name: /^(Wpis|Dokończ wpis|Dodaj wpis)$/ }));
     const sheet = page.getByTestId("journal-entry-sheet");
     // B1.1: najczęstsza kształtka jest od razu w rzędzie przycisków, bez otwierania sekcji.
     await tap(sheet.getByRole("button", { name: "+ Kolano 16" }));

@@ -25,7 +25,7 @@ export function PointHistoryDialog({ title, points, journal, onClose }: {
     <Dialog open={title !== null} onOpenChange={(o) => { if (!o) onClose(); }}>
       <ResponsiveDialogContent className="gap-0 p-0 sm:max-w-lg" data-testid="point-history">
         <div className="space-y-1 border-b border-border px-5 pb-4 pt-5 pr-12">
-          <DialogTitle className="font-display text-lg">{title}</DialogTitle>
+          <DialogTitle>{title}</DialogTitle>
           <DialogDescription className="text-xs">Kroki, wpisy, zdjęcia i problemy {many ? "punktów tego pomieszczenia" : "tego punktu"} — od najstarszego.</DialogDescription>
         </div>
         <div className="max-h-media overflow-y-auto px-5 py-4">

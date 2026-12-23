@@ -3,6 +3,7 @@ import { haptic } from "@/lib/haptics";
 import { format } from "date-fns";
 import { pl } from "date-fns/locale";
 import { Minus, Plus } from "lucide-react";
+import { Select } from "@/components/ui/select";
 import { Dialog, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ResponsiveDialogContent, ResponsiveDialogFooter } from "@/components/ui/responsive-dialog";
 import { Button } from "@/components/ui/button";
@@ -130,7 +131,7 @@ function DayForm({ dayKey, entry, types, onOpenChange }: DayDialogProps & { dayK
   return (
     <>
         <DialogHeader className="soft-swap">
-          <DialogTitle className="font-display first-letter:uppercase">{format(date, "EEEE, d MMMM", { locale: pl })}</DialogTitle>
+          <DialogTitle className="first-letter:uppercase">{format(date, "EEEE, d MMMM", { locale: pl })}</DialogTitle>
           {holiday && <DialogDescription className="text-destructive-ink">{holiday} — dzień ustawowo wolny</DialogDescription>}
         </DialogHeader>
         <form className="space-y-4 soft-swap" onSubmit={(e) => { e.preventDefault(); save(); }}>
@@ -198,8 +199,8 @@ function DayForm({ dayKey, entry, types, onOpenChange }: DayDialogProps & { dayK
                   <Button type="button" variant="ghost" size="sm" onClick={() => setCustom(null)}>Przywróć godziny zmiany</Button>
                 )}
               </div>
-              {customCrosses && <p className="text-xs text-foreground">Koniec następnego dnia (+1 dzień).</p>}
-              {customLong && <p className="text-xs text-destructive-ink">Zmiana dłuższa niż 16 h — sprawdź godziny (koniec mógł być wpisany tego samego dnia zamiast następnego).</p>}
+              {customCrosses && <p className="text-sm text-foreground">Koniec następnego dnia (+1 dzień).</p>}
+              {customLong && <p className="text-sm text-destructive-ink">Zmiana dłuższa niż 16 h — sprawdź godziny (koniec mógł być wpisany tego samego dnia zamiast następnego).</p>}
             </fieldset>
           )}
 
@@ -231,11 +232,11 @@ function DayForm({ dayKey, entry, types, onOpenChange }: DayDialogProps & { dayK
               {timeOffOn && (
                 <label className="flex items-center gap-2 text-sm ml-7">
                   <span className="text-muted-foreground">Przelicznik</span>
-                  <select value={timeOffRate} onChange={(e) => setTimeOffRate(Number(e.target.value) as 1 | 1.5)}
-                    className="h-9 rounded-control border border-input bg-background px-2 text-sm">
+                  <Select value={timeOffRate} onChange={(e) => setTimeOffRate(Number(e.target.value) as 1 | 1.5)}
+                    size="sm">
                     <option value={1}>1:1 (na wniosek pracownika)</option>
                     <option value={1.5}>1:1,5 (z inicjatywy pracodawcy)</option>
-                  </select>
+                  </Select>
                 </label>
               )}
             </div>

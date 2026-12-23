@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { FileUp, Contact } from "lucide-react";
+import { Select } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -100,7 +101,7 @@ export function NewSiteDialog({ open, onOpenChange, dir, onCreated, initialJob =
     <Dialog open={open} onOpenChange={(o) => { if (!o) reset(); onOpenChange(o); }}>
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle className="font-display">{job ? "Nowe zlecenie" : "Nowa budowa"}</DialogTitle>
+          <DialogTitle>{job ? "Nowe zlecenie" : "Nowa budowa"}</DialogTitle>
           <DialogDescription>
             {job ? "Klient i co zrobić. Wycenę i termin dopiszesz na karcie." : "Wystarczy nazwa. Adres, inwestora i resztę dopiszesz na karcie."}
           </DialogDescription>
@@ -121,8 +122,8 @@ export function NewSiteDialog({ open, onOpenChange, dir, onCreated, initialJob =
           {!job && (
             <div className="space-y-1.5">
               <Label htmlFor="new-site-template">Jak poprzednia budowa</Label>
-              <select id="new-site-template" value={form.templateSiteId} onChange={(e) => setForm((f) => ({ ...f, templateSiteId: e.target.value }))}
-                className="w-full rounded-field border border-border bg-background px-3 py-2 text-sm">
+              <Select id="new-site-template" value={form.templateSiteId} onChange={(e) => setForm((f) => ({ ...f, templateSiteId: e.target.value }))}
+                className="w-full">
                 <option value="">bez szablonu</option>
                 {patterns.length > 0 && (
                   <optgroup label="Wzorce">
@@ -132,7 +133,7 @@ export function NewSiteDialog({ open, onOpenChange, dir, onCreated, initialJob =
                 <optgroup label="Budowy">
                   {dir.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                 </optgroup>
-              </select>
+              </Select>
             </div>
           )}
           {job && (

@@ -16,7 +16,7 @@ test.beforeEach(async ({ page }) => {
 
 test("protokół próby: wpis z ciśnieniem, czasem i spadkiem trafia na listę i do raportu", async ({ page }) => {
   await page.goto("/praca");
-  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis)$/ }).click();
+  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis|Dodaj wpis)$/ }).click();
   const sheet = page.getByTestId("journal-entry-sheet");
 
   // Bez tematu próby — tylko po wybraniu tematu.
@@ -52,7 +52,7 @@ test("protokół próby: wpis z ciśnieniem, czasem i spadkiem trafia na listę 
 
 test("protokół na zalanie (kanalizacja): bez ciśnienia, wynik nieszczelna", async ({ page }) => {
   await page.goto("/praca");
-  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis)$/ }).click();
+  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis|Dodaj wpis)$/ }).click();
   const sheet = page.getByTestId("journal-entry-sheet");
   await sheet.getByRole("button", { name: /^(\+ |✓ )?Temat/ }).click();
   await sheet.getByLabel("Czego dotyczy").selectOption("proba-kan");

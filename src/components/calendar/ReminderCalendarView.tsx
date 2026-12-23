@@ -367,7 +367,7 @@ export function ReminderCalendarView({ notes, onCreateNote, onSetReminder, onOpe
         enterKeyHint="search"
         autoComplete="off"
         aria-label="Szukaj terminów w tym miesiącu"
-        className="h-8 coarse:h-11 min-w-0 flex-1 basis-40 rounded-field border border-border bg-background px-2 text-sm outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+        className="h-8 coarse:h-11 min-w-0 flex-1 basis-40 rounded-control border border-input bg-background px-2 text-sm outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
       />
     </div>
   );
@@ -456,15 +456,16 @@ export function ReminderCalendarView({ notes, onCreateNote, onSetReminder, onOpe
         </div>
 
         {/* K-3 (plan Kalendarza 3.4): agenda miesiąca na telefonie — trzeci widok, bez pustych dni. */}
-        {/* K3.2: agenda na komputerze (przełącznik „Siatka | Lista”) i na telefonie (widok Lista). Stuknięcie dnia pokazuje panel, nie zmienia widoku. */}
+        {/* K3.2: agenda na komputerze (przełącznik „Miesiąc | Tydzień | Lista”) i na telefonie (widok Lista). Stuknięcie dnia pokazuje panel, nie zmienia widoku. */}
         {/* Przełącznik segmentowy (nowy plan 2.2); oś godzin od md: 3 dni, od xl cały tydzień. */}
         <div className="order-4 hidden sm:flex justify-end">
           <ToggleGroup aria-label="Widok dni" className="w-auto"
             value={axisShown ? "axis" : desktopAgenda ? "list" : "grid"}
             onValueChange={(v) => { setDesktopAgenda(v === "list"); setWeekAxis(v === "axis"); }}>
-            <ToggleGroupItem value="grid" className="px-3">Siatka</ToggleGroupItem>
+            {/* C3: te same nazwy i kolejność co na telefonie (Miesiąc, Tydzień, Lista). */}
+            <ToggleGroupItem value="grid" className="px-3">Miesiąc</ToggleGroupItem>
+            <ToggleGroupItem value="axis" className="px-3 max-md:hidden">{wide ? "Tydzień" : "3 dni"}</ToggleGroupItem>
             <ToggleGroupItem value="list" className="px-3">Lista</ToggleGroupItem>
-            <ToggleGroupItem value="axis" className="px-3 max-md:hidden">{wide ? "Oś tygodnia" : "3 dni"}</ToggleGroupItem>
           </ToggleGroup>
         </div>
         <div className={cn(phoneView === "agenda" ? "order-5 sm:hidden" : "hidden", desktopAgenda && "sm:block sm:order-5")}>

@@ -78,7 +78,7 @@ export default function VersionHistoryDialog({ versions, open, onOpenChange, onR
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg max-h-dialog overflow-y-auto" onClick={(e) => e.stopPropagation()}>
         <DialogHeader>
-          <DialogTitle className="font-display flex items-center gap-2">
+          <DialogTitle className="flex items-center gap-2">
             <RotateCcwClock className="size-5" />
             Historia wersji
           </DialogTitle>

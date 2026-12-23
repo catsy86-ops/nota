@@ -1,3 +1,4 @@
+import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -269,15 +270,15 @@ export function SitePointsPanel({ site, journal }: { site: SiteInfo; journal: re
                 </ul>
                 <label className="flex items-center gap-2 text-xs text-muted-foreground">
                   <Plus className="size-3.5" aria-hidden />
-                  <select
+                  <Select
                     value=""
                     onChange={(e) => { if (e.target.value && addPoint(site.id, room.id, e.target.value)) haptic("success"); }}
                     aria-label={`Dodaj punkt: ${room.name}`}
-                    className="h-9 min-w-0 flex-1 rounded-field border border-input bg-background px-2 text-sm text-foreground coarse:h-11"
+                    size="sm" className="flex-1"
                   >
                     <option value="">Dodaj punkt…</option>
                     {POINT_TYPES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
-                  </select>
+                  </Select>
                 </label>
               </div>
             )}
@@ -304,7 +305,7 @@ export function SitePointsPanel({ site, journal }: { site: SiteInfo; journal: re
         ))}
       </div>
       {rooms.length > 0 && (
-        <p className="text-2xs text-muted-foreground">Kratki: podejście · próba · biały montaż. Wysokości startowe ze standardu firmy.</p>
+        <p className="ui-hint">Kratki: podejście · próba · biały montaż. Wysokości startowe ze standardu firmy.</p>
       )}
       <PointHistoryDialog title={history?.title ?? null} points={history?.points ?? []} journal={journal} onClose={() => setHistory(null)} />
     </section>

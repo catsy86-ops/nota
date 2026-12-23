@@ -190,7 +190,7 @@ export function ImportExternalDialog({ open, stage, plan, error, onPickFiles, on
             )}
 
             {plan.failures.length > 0 && (
-              <details className="text-xs text-muted-foreground">
+              <details className="disclosure text-xs text-muted-foreground">
                 <summary className="cursor-pointer select-none">Pliki z błędami ({plan.failures.length})</summary>
                 <ul className="mt-1.5 space-y-1 max-h-32 overflow-y-auto">
                   {plan.failures.slice(0, 50).map((f) => (

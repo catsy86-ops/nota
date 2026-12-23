@@ -8,7 +8,7 @@ W widokach używaj roli, a nie pary `text-sm font-medium`. Kolor stanu dokładas
 |---|---|---|---|
 | `ViewTitle` (h1) | 30 / 36 | 700 | Tytuł ekranu działu. Komponent, nie klasa. |
 | `title-page` | 22 / 28 | 700 | Tytuł ekranu poza `ViewTitle`, na przykład w dialogu pełnoekranowym albo w kreatorze. |
-| `title-section` | 19 / 26 | 650 | Tytuł sekcji w widoku (h2), gdy sekcja nie jest kartą. |
+| `title-section` | 19 / 26 | 650 | Tytuł sekcji w widoku (h2), gdy sekcja nie jest kartą, i tytuł okna (`DialogTitle`, `SheetTitle`, `AlertDialogTitle` mają go wbudowany). |
 | `title-card` | tekst interfejsu + 2 px (16 / 22, a na telefonie 17 / 22) | 600 | Nagłówek `SectionCard`. |
 | `ui-subtitle` | tekst interfejsu − 1 px (13 / 18, a na telefonie 14 / 18) | 400 | Podtytuł pod nagłówkiem `SectionCard`. Różni się od tytułu rozmiarem, nie samą grubością. |
 | tekst interfejsu (`text-sm`) | `--text-ui`: 14 / 20, a na telefonie 15 / 22 | 400 | Treść wierszy, przyciski, pola. |

@@ -1,3 +1,4 @@
+import { Select } from "@/components/ui/select";
 import { NTH_OPTIONS, REPEAT_KIND_LABELS, WEEKDAY_ORDER, WEEKDAY_SHORT, changeRepeatKind, clampEvery, toggleWeekday, weekdaysOf, type RepeatKind, type RepeatRule } from "@/lib/reminderRepeat";
 import { cn } from "@/lib/utils";
 
@@ -14,7 +15,8 @@ export function RepeatRuleSelect({ id, value, onChange, date, ariaLabel, classNa
   className?: string;
 }) {
   return (
-    <select
+    <Select
+      size="sm"
       id={id}
       value={value.kind}
       onChange={(e) => onChange(changeRepeatKind(e.target.value as RepeatKind, value, date))}
@@ -24,11 +26,11 @@ export function RepeatRuleSelect({ id, value, onChange, date, ariaLabel, classNa
       {REPEAT_KIND_OPTIONS.map((r) => (
         <option key={r} value={r}>{REPEAT_KIND_LABELS[r]}</option>
       ))}
-    </select>
+    </Select>
   );
 }
 
-const FIELD = "text-xs bg-muted/60 border border-border rounded-control px-2 py-1 outline-hidden focus:ring-2 focus:ring-ring text-foreground coarse:min-h-11";
+const FIELD = "h-9 rounded-control border border-input bg-background px-2 text-sm text-foreground outline-hidden focus-visible:ring-2 focus-visible:ring-ring coarse:h-11";
 
 /** Dodatkowe pola rodzaju: dni tygodnia, który dzień miesiąca, liczba dni. */
 export function RepeatRuleExtras({ id, value, onChange }: { id: string; value: RepeatRule; onChange: (rule: RepeatRule) => void }) {
@@ -54,12 +56,12 @@ export function RepeatRuleExtras({ id, value, onChange }: { id: string; value: R
       )}
       {value.kind === "nthWeekday" && (
         <div className="flex items-center gap-2">
-          <select aria-label="Który w miesiącu" value={value.nth ?? 1} onChange={(e) => onChange({ ...value, nth: Number(e.target.value) })} className={FIELD}>
+          <Select aria-label="Który w miesiącu" value={value.nth ?? 1} onChange={(e) => onChange({ ...value, nth: Number(e.target.value) })} size="sm">
             {NTH_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-          </select>
-          <select aria-label="Dzień tygodnia" value={weekdaysOf(value)[0] ?? 1} onChange={(e) => onChange({ ...value, days: [Number(e.target.value)] })} className={FIELD}>
+          </Select>
+          <Select aria-label="Dzień tygodnia" value={weekdaysOf(value)[0] ?? 1} onChange={(e) => onChange({ ...value, days: [Number(e.target.value)] })} size="sm">
             {WEEKDAY_ORDER.map((d) => <option key={d} value={d}>{WEEKDAY_SHORT[d]}</option>)}
-          </select>
+          </Select>
           <span className="text-xs text-muted-foreground">miesiąca</span>
         </div>
       )}

@@ -21,14 +21,14 @@ test.beforeEach(async ({ page }) => {
 test("„+ Wpis” przy filtrze budowy otwiera arkusz z tą budową", async ({ page }) => {
   const journal = page.getByTestId("study-journal");
   await journal.getByRole("group", { name: "Budowa" }).getByRole("button", { name: "Lipowa 5" }).click();
-  await journal.getByRole("button", { name: /^Wpis$/ }).click();
+  await journal.getByRole("button", { name: /^(Wpis|Dodaj wpis)$/ }).click();
   const sheet = page.getByTestId("journal-entry-sheet");
   await expect(sheet.getByRole("button", { name: "Budowa: Lipowa 5. Zmień" })).toBeVisible();
 
   // Bez filtra budowa zostaje taka, jak była ostatnio w arkuszu.
   await page.keyboard.press("Escape");
   await journal.getByRole("group", { name: "Budowa" }).getByRole("button", { name: "Wszystkie budowy" }).click();
-  await journal.getByRole("button", { name: /^Wpis$/ }).click();
+  await journal.getByRole("button", { name: /^(Wpis|Dodaj wpis)$/ }).click();
   await expect(sheet.getByRole("button", { name: "Budowa: Lipowa 5. Zmień" })).toBeVisible();
 });
 
@@ -49,7 +49,7 @@ test("karta budowy: „Wpis tutaj” zamyka kartę i otwiera arkusz z tą budow�
 // Q3 (plan „Praca w pracy”): „Dodaj zdjęcie” w dymku po zapisie otwiera edycję tego wpisu.
 test("dymek „Zapisano wpis” ma „Dodaj zdjęcie”, które otwiera edycję właśnie zapisanego wpisu", async ({ page }) => {
   const journal = page.getByTestId("study-journal");
-  await journal.getByRole("button", { name: /^Wpis$/ }).click();
+  await journal.getByRole("button", { name: /^(Wpis|Dodaj wpis)$/ }).click();
   const sheet = page.getByTestId("journal-entry-sheet");
   await sheet.getByLabel("Co się dzieje?").fill("Zawory pod zlewem");
   await sheet.getByRole("button", { name: "Zapisz wpis" }).click();

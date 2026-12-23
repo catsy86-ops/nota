@@ -22,7 +22,7 @@ export function StudyUsageStats() {
     else if (outcome === "failed") toast.error("Nie udało się wysłać ani skopiować raportu");
   };
   return (
-    <details className={cn(cardVariant("inset"), "px-4 py-3")}>
+    <details className={cn(cardVariant("inset"), "px-4 py-3", "disclosure")}>
       <summary className="cursor-pointer text-sm font-semibold coarse:min-h-11">Użycie funkcji Pracy</summary>
       <p className="ui-hint mt-1">Liczone tylko na tym telefonie, bez treści wpisów. Pokazuje, co warto wysunąć, a co schować.</p>
       {rows.length === 0 ? (

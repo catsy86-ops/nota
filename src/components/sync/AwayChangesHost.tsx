@@ -25,7 +25,7 @@ export function AwayChangesHost({ onOpenNote }: { onOpenNote: (id: string) => vo
     <Dialog open onOpenChange={(o) => { if (!o) setNotes(null); }}>
       <ResponsiveDialogContent className="max-w-md" data-testid="away-changes">
         <DialogHeader>
-          <DialogTitle className="font-display">{awayTitle(notes.length)}</DialogTitle>
+          <DialogTitle>{awayTitle(notes.length)}</DialogTitle>
           <DialogDescription>Zmiany, które przyszły po przerwie. Stuknij, żeby otworzyć.</DialogDescription>
         </DialogHeader>
         <ul className="space-y-1">

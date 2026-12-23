@@ -132,7 +132,7 @@ function TopicCard({ topic, column, study, practice, due, onPractice, onJournal 
       )}
       {/* Jak naprawiałeś to wcześniej — z rozwiązanych problemów tego tematu. */}
       {practice && practice.solutions.length > 0 && (
-        <details className="mt-2 text-xs" data-topic-solutions>
+        <details className="disclosure mt-2 text-xs" data-topic-solutions>
           <summary className="cursor-pointer select-none font-medium text-success-ink coarse:py-2">
             Moje rozwiązania ({practice.solutions.length})
           </summary>

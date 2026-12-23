@@ -88,7 +88,7 @@ export function VaultSettings() {
             options={HIDDEN_LOCK_CHOICES.map((m) => ({ value: String(m), label: SHORT_LABEL(m, "Nie") }))} />
           <p className="text-2xs text-muted-foreground">{HIDDEN_LABEL(hiddenMinutes)}.</p>
         </div>
-        <p className="text-2xs text-muted-foreground">Skarbiec blokuje się też, gdy karta jest ukryta dłużej niż wybrany czas.</p>
+        <p className="ui-hint">Skarbiec blokuje się też, gdy karta jest ukryta dłużej niż wybrany czas.</p>
       </div>
 
       <details className={cn(cardVariant("inset"), "disclosure px-4 py-3 text-xs leading-relaxed text-muted-foreground")} data-testid="vault-howto">
@@ -223,7 +223,7 @@ function ForeignVaultRecover() {
       <p className="text-sm">
         Na tym urządzeniu był inny skarbiec. Podaj jego hasło albo kod awaryjny, żeby odzyskać {offer.notes} {pluralPl(offer.notes, ["notatkę", "notatki", "notatek"])}.
       </p>
-      <p className="text-2xs text-muted-foreground">
+      <p className="ui-hint">
         Nie podawaj hasła, które zmieniono, bo mogło wyciec — dopóki tamten klucz jest zapamiętany (do 180 dni), to hasło znowu pozwala zmieniać te notatki. Zwykła zmiana hasła skarbca usuwa zapamiętany klucz.
       </p>
       {offer.withRecovery && (

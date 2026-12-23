@@ -35,7 +35,7 @@ function RangeCopyForm({ defaultFrom, onDone, onCopy }: { defaultFrom: string; o
   return (
     <>
       <DialogHeader>
-        <DialogTitle className="font-display">Kopiuj zakres dni</DialogTitle>
+        <DialogTitle>Kopiuj zakres dni</DialogTitle>
         <DialogDescription>Zakres od–do przeniesie się na nowy początek. Odstępy między dniami zostają.</DialogDescription>
       </DialogHeader>
       <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (!valid) return; onCopy(from, to, target); onDone(); }}>
@@ -51,7 +51,7 @@ function RangeCopyForm({ defaultFrom, onDone, onCopy }: { defaultFrom: string; o
           {(c) => <Input {...c} type="date" value={target} onChange={(e) => setTarget(e.target.value)} className="min-w-0" />}
         </Field>
         {/* Pod siatką, nie w kolumnie „Do dnia”: przy dwóch kolumnach błąd w jednej rozpychałby rząd. */}
-        {to < from && <p className="text-xs text-destructive-ink">Dzień „do” nie może być przed „od”.</p>}
+        {to < from && <p className="text-sm text-destructive-ink">Dzień „do” nie może być przed „od”.</p>}
         <ResponsiveDialogFooter>
           <Button type="submit" disabled={!valid}>Skopiuj zakres</Button>
         </ResponsiveDialogFooter>

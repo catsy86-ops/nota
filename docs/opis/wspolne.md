@@ -129,7 +129,7 @@ Rzeczy wspólne dla wszystkich działów. Opis w stanie aktualnym: historia i ko
 - **Pieczątki.** Odznaki statusu i liczniki, które nie są przyciskami (zaległe na Dziś, przegląd tygodnia, „na dziś” przy temacie, status przypomnienia, liczba w nagłówku grupy), mają klasę `.stamp-tag`: obwódka i tekst w jednym kolorze, bez wypełnienia, mono. Przyciski zostają chipami z wypełnieniem.
 - **Kolory** w callout Markdownu, ikonach kopii, sejfie, płomieniu serii i ostrzeżeniu synchronizacji idą z tokenów.
 - **Kontrast Zeszytu.** Czerwony tekst w ciemnym motywie ≥4,5:1; etykiety sekcji (`section-label`) zdaniem zamiast wersalików; tytuł strony wagi 700.
-- **Nagłówek.** Pasek nagłówka ma w Zeszycie tylko cienką kreskę; tytuł widoku w Fraunces.
+- **Nagłówek.** Pasek nagłówka ma w Zeszycie tylko cienką kreskę; tytuł w pasku ma ten sam krój co tytuł strony (C2).
 
 ### Dostępność
 
@@ -647,7 +647,7 @@ Plan: `docs-zrobione/nowyplan.md`, Etap 2 (punkty 2.1–2.6, V5–V7).
 
 - **Jedna karta (2.1).** `SectionCard`: nagłówek z ikoną, tytułem zdaniem, meta (licznik w mono) i akcją po prawej, pod nim treść i opcjonalna stopka. Pusta karta to sam nagłówek z jedną linijką opisu. Używają jej karty Dziś (Terminy, Powtórki na dziś, Trening mózgu), sekcje Ćwiczeń (Odżywki, Dieta, Trening) i „Premie w tym miesiącu” w Grafiku.
 - **Kontrolki wyboru (2.2).**
-  - Tryb widoku to przełącznik segmentowy `ToggleGroup`: Terminy („Kafle / Lista”), Kalendarz (telefon: „Miesiąc / Tydzień / Lista”; komputer: „Siatka / Lista / Oś tygodnia”; panel dnia: „Lista / Oś godzin”), Grafik („Miesiąc / Tydzień”).
+  - Tryb widoku to przełącznik segmentowy `ToggleGroup`: Terminy („Kafle / Lista”), Kalendarz (telefon: „Miesiąc / Tydzień / Lista”; komputer: „Miesiąc / Tydzień / Lista”, poniżej `xl` zamiast tygodnia „3 dni”; panel dnia: „Lista / Oś godzin”), Grafik („Miesiąc / Tydzień”).
   - Części działu to zakładki `Tabs`: Praca (już były) i Ćwiczenia na telefonie.
   - Filtry Kalendarza to chipy z licznikiem. Włączony filtr z zerem jest przygaszony (bez bursztynu), wyłączony — przekreślony.
 - **Jeden wygląd liczby (2.3).** `Stat`: etykieta zdaniem, liczba w mono z cyframi tabelarycznymi, mniejsza jednostka, dopisek i linijka. Długi (saldo), Grafik („Przepracowane”, „Razem brutto”, kafelki podsumowania), Praca (opanowane tematy).
@@ -1151,3 +1151,15 @@ Plan: `docs-zrobione/plan-ui-motywy-2026-10-27.md`. Faza 0 porządkuje, jak skó
 - **Ograniczenia i pułapki.** Własne `onCloseAutoFocus` z `preventDefault()` ma pierwszeństwo. Jeśli kod zdążył postawić fokus gdzie indziej, nic się nie zmienia. Safari nie ustawia fokusu na stukniętym przycisku, tylko na najbliższym panelu nad nim, więc tam fokus wraca. Na telefonie fokus nie wraca do pola tekstowego, bo wysunąłby klawiaturę.
 - **Testy.** `e2e/work-screens.spec.ts` („E5”) i testy fokusu w pozostałych plikach e2e.
 - **Commit.** zob. `git log` („audyt E”), 2026-12-23.
+
+## Wspólne — jedno pole wyboru, puste stany i tytuły okien (C1–C2 planu końcowego, 2026-12-23)
+
+- **Co robi.** Wszystkie listy wyboru mają tę samą wysokość, obrys i fokus. Puste listy i brak wyników filtra wyglądają wszędzie tak samo i mówią, co zrobić dalej. Zdania, które się czyta, nie są już pisane drobnym drukiem, a tytuły okien mają jeden rozmiar i stoją z lewej, także na telefonie.
+- **Pole wyboru.** `src/components/ui/select.tsx` (`Select`, rozmiary `md` i `sm`) to natywny `<select>`, a nie lista z Radix: na telefonie otwiera systemową listę wyboru i nie powiększa startowej paczki. Szerokość podaje wywołujący. Surowego `<select` pilnuje strażnik `rawSelect` w `src/test/designTokens.test.ts`.
+- **Nieaktywne kontrolki.** `Input`, `Select`, `Checkbox`, `Tabs`, `ToggleGroup`, `Segmented`, menu i etykiety mają `text-faint` zamiast przezroczystości. Przezroczystość zostaje w `Switch` i `Slider`, które nie mają własnego tekstu.
+- **Zakładki.** Wybrana pozycja z fokusem pokazuje sam pierścień fokusu, bez drugiego obrysu w kolorze akcentu.
+- **Pusty stan.** `StatusPanel size="inline"` w Budowie (szkic `SITE_GLYPH`), Zleceniach, Fakturach, Zestawach, Kilometrówce, Polach notatek, Szablonach tygodnia, Planie dni, filtrze Terminów i wyszukiwaniu Planów. Krótkie „Brak…” w wydrukach i kartach zostają zwykłym tekstem. Pusty dział Terminy ma przycisk „Nowy termin”, który otwiera to samo okno co przycisk w główce (`Index.tsx`, `dialogs.setReminderFor`).
+- **Tytuły okien.** `DialogTitle`, `SheetTitle` i `AlertDialogTitle` niosą rolę `title-section` (19 px). Plan mówił o `title-page` (22 px), ale przy pytaniach z długą nazwą budowy tytuł zajmowałby na telefonie trzy wiersze. Wywołujący dokłada tylko układ. Krój stylu z `--overlay-title-font` działa jak dotąd.
+- **Rozwijane sekcje.** `<details>` bez własnej strzałki dostały klasę `disclosure` (strzałka aplikacji zamiast trójkąta przeglądarki).
+- **Ograniczenia.** Etykiety pól w starszych formularzach (np. Kalkulatory, Faktura) nadal mają 12 px (13,5 px na telefonie).
+- **Testy.** `src/test/designTokens.test.ts`, `e2e/reminders-phase2.spec.ts`, `e2e/composer-reminder.spec.ts`, `e2e/site-home.spec.ts`.

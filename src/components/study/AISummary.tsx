@@ -65,7 +65,7 @@ export function AISummary({ open, onOpenChange, text, onSelect }: AISummaryProps
     <Dialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="gap-0 p-0 sm:max-w-sm" data-testid="ai-summary">
         <div className="border-b border-border px-5 pb-4 pt-5">
-          <DialogTitle className="flex items-center gap-2 font-display text-lg">
+          <DialogTitle className="flex items-center gap-2">
             <Sparkles className="size-5 shrink-0 text-primary-ink" aria-hidden />
             Streszczenie AI
           </DialogTitle>

@@ -1,3 +1,4 @@
+import { Select } from "@/components/ui/select";
 import { cardVariant } from "@/components/ui/card";
 import { useId, useState, type ReactNode } from "react";
 import { ShiftsIcsImport } from "./ShiftsIcsImport";
@@ -36,7 +37,7 @@ export function ShiftSettingsDialog({ open, onOpenChange, settings: s }: ShiftSe
         // Fokus na okno, nie na pole stawki — na telefonie klawiatura zasłaniałaby pół ustawień.
         onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).focus(); }}>
         <DialogHeader>
-          <DialogTitle className="font-display">Ustawienia grafiku</DialogTitle>
+          <DialogTitle>Ustawienia grafiku</DialogTitle>
           <DialogDescription>Na ich podstawie liczymy normę, nadgodziny i zarobek. Zmiany zapisują się od razu.</DialogDescription>
         </DialogHeader>
 
@@ -45,59 +46,59 @@ export function ShiftSettingsDialog({ open, onOpenChange, settings: s }: ShiftSe
           <RateField value={s.nightRate} label="Dodatek nocny" onSave={setNightRate}
             hint={`Puste — 20% stawki z minimalnego wynagrodzenia; liczona osobno dla każdego miesiąca (w tym: ${formatMoney(nightRateFor(new Date().getFullYear(), new Date().getMonth(), 0))}/h, art. 151⁸ KP).`} />
           <Field label="System czasu pracy">
-            <select value={s.workSystem} onChange={(e) => setWorkSystem(e.target.value as WorkSystem)} className={CONTROL}>
+            <Select value={s.workSystem} onChange={(e) => setWorkSystem(e.target.value as WorkSystem)} className="w-full">
               {(Object.keys(WORK_SYSTEM_LABELS) as WorkSystem[]).map((k) => <option key={k} value={k}>{WORK_SYSTEM_LABELS[k]}</option>)}
-            </select>
+            </Select>
           </Field>
           <Field label="Wymiar etatu">
-            <select value={FTE_OPTIONS.some(([v]) => v === s.fte) ? s.fte : 1} onChange={(e) => setFte(Number(e.target.value))} className={CONTROL}>
+            <Select value={FTE_OPTIONS.some(([v]) => v === s.fte) ? s.fte : 1} onChange={(e) => setFte(Number(e.target.value))} className="w-full">
               {FTE_OPTIONS.map(([v, label]) => <option key={label} value={v}>{label}</option>)}
-            </select>
+            </Select>
           </Field>
           {s.fte < 1 && (
             <Field label="Nadgodziny ponad" hint="Do tej granicy praca ponad etat to godziny ponadwymiarowe, bez dodatku (art. 151 § 5 KP).">
-              <select value={Math.max(s.fte, s.overtimeFrom)} onChange={(e) => setOvertimeFrom(Number(e.target.value))} className={CONTROL}>
+              <Select value={Math.max(s.fte, s.overtimeFrom)} onChange={(e) => setOvertimeFrom(Number(e.target.value))} className="w-full">
                 {FTE_OPTIONS.filter(([v]) => v >= s.fte).map(([v, label]) => (
                   <option key={label} value={v}>{v === 1 ? "pełny etat (ustawowo)" : `${label} etatu (z umowy)`}</option>
                 ))}
-              </select>
+              </Select>
             </Field>
           )}
           <LeaveDaysField value={s.leaveDays} />
           <Field label="Okres rozliczeniowy">
-            <select value={s.settlementMonths} onChange={(e) => setSettlementMonths(Number(e.target.value) as SettlementMonths)} className={CONTROL}>
+            <Select value={s.settlementMonths} onChange={(e) => setSettlementMonths(Number(e.target.value) as SettlementMonths)} className="w-full">
               {SETTLEMENT_MONTHS.map((m) => <option key={m} value={m}>{PERIOD_LABELS[m]}</option>)}
-            </select>
+            </Select>
           </Field>
           {s.settlementMonths > 1 && (
             <Field label="Okresy zaczynają się od">
-              <select value={s.settlementStart} onChange={(e) => setSettlementStart(Number(e.target.value))} className={CONTROL}>
+              <Select value={s.settlementStart} onChange={(e) => setSettlementStart(Number(e.target.value))} className="w-full">
                 {Array.from({ length: 12 }, (_, m) => <option key={m} value={m}>{monthName(m)}</option>)}
-              </select>
+              </Select>
             </Field>
           )}
           <Field label="Alarm przed zmianą" hint="Przypomnienie przed początkiem zmiany tego dnia. Wyłączony nie wysyła nic.">
-            <select value={s.alarmBeforeMin ?? SHIFT_ALARM_DEFAULT_MIN} onChange={(e) => setAlarmBeforeMin(Number(e.target.value))} className={CONTROL}>
+            <Select value={s.alarmBeforeMin ?? SHIFT_ALARM_DEFAULT_MIN} onChange={(e) => setAlarmBeforeMin(Number(e.target.value))} className="w-full">
               {SHIFT_ALARM_OPTIONS.map((m) => <option key={m} value={m}>{m === 0 ? "Wyłączony" : m === 60 ? "Godzinę przed" : `${m} min przed`}</option>)}
-            </select>
+            </Select>
           </Field>
           <EveningNudgeField />
           {/* Pora nocna i doba niedzieli zwykle zostają ustawowe — zmienia się je tylko, gdy regulamin pracy mówi inaczej. */}
-          <details open={s.nightFrom !== 22 || s.sundayFrom !== 6 || undefined} className={cn(cardVariant("inset"), "group px-3 py-2.5")}>
+          <details open={s.nightFrom !== 22 || s.sundayFrom !== 6 || undefined} className={cn(cardVariant("inset"), "group px-3 py-2.5", "disclosure")}>
             <summary className="cursor-pointer text-sm font-medium outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-control">
               Opcjonalne <span className="font-normal text-muted-foreground">— pora nocna, niedziela i święto</span>
             </summary>
             <p className="ui-hint mt-2">Zostaw ustawowe, jeśli regulamin pracy nie ustala inaczej.</p>
             <div className="mt-3 space-y-4">
               <Field label="Pora nocna" hint="8 godzin między 21 a 7 — tak, jak ustala regulamin pracy (art. 151⁷ KP).">
-                <select value={s.nightFrom} onChange={(e) => setNightFrom(Number(e.target.value))} className={CONTROL}>
+                <Select value={s.nightFrom} onChange={(e) => setNightFrom(Number(e.target.value))} className="w-full">
                   {NIGHT_STARTS.map((h) => <option key={h} value={h}>{`${h}:00–${(h + NIGHT_HOURS) % 24}:00`}</option>)}
-                </select>
+                </Select>
               </Field>
               <Field label="Niedziela i święto od godziny" hint="Do tej samej godziny następnego dnia (art. 151¹⁰ KP).">
-                <select value={s.sundayFrom} onChange={(e) => setSundayFrom(Number(e.target.value))} className={CONTROL}>
+                <Select value={s.sundayFrom} onChange={(e) => setSundayFrom(Number(e.target.value))} className="w-full">
                   {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{`${h}:00`}{h === 6 ? " (ustawowo)" : ""}</option>)}
-                </select>
+                </Select>
               </Field>
             </div>
           </details>
@@ -105,7 +106,7 @@ export function ShiftSettingsDialog({ open, onOpenChange, settings: s }: ShiftSe
 
         <ShiftsIcsImport />
 
-        <details className="group rounded-card bg-muted/50 px-3 py-2.5 text-sm">
+        <details className="disclosure group rounded-card bg-muted/50 px-3 py-2.5 text-sm">
           <summary className="cursor-pointer font-medium outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-control">Jak liczymy?</summary>
           <ul className="mt-2 space-y-1.5 text-xs text-muted-foreground list-disc pl-4">
             <li>Norma miesiąca wg art. 130 KP, proporcjonalna do etatu, pomniejszona o nieobecności w dni robocze.</li>
@@ -169,7 +170,7 @@ function EveningNudgeField() {
   const [time, setTime] = useState(() => readEveningNudgeTime() ?? "");
   return (
     <Field label="Przypomnienie o jutrzejszej zmianie" hint="Wieczorem przypomni, jaką masz zmianę następnego dnia. Działa na tym urządzeniu, gdy aplikacja jest otwarta.">
-      <select
+      <Select
         value={time}
         onChange={(e) => {
           const v = e.target.value;
@@ -177,11 +178,11 @@ function EveningNudgeField() {
           writeEveningNudgeTime(v || null);
           if (v) requestNotificationPermissionOnIntent();
         }}
-        className={CONTROL}
+        className="w-full"
       >
         <option value="">Wyłączone</option>
         {EVENING_NUDGE_HOURS.map((h) => <option key={h} value={`${h}:00`}>{`codziennie o ${h}:00`}</option>)}
-      </select>
+      </Select>
     </Field>
   );
 }

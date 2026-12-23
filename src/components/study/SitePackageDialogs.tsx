@@ -47,18 +47,18 @@ export function SitePackageExportDialog({ site, open, onOpenChange }: { site: Si
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-sm" data-testid="site-package-export">
         <DialogHeader>
-          <DialogTitle className="font-display">Wyślij budowę</DialogTitle>
+          <DialogTitle>Wyślij budowę</DialogTitle>
           <DialogDescription>Plik „{site.name}.budowa” dla pomocnika: etapy, braki, punkty, plan na dziś i wpisy. Bez pieniędzy i telefonów.</DialogDescription>
         </DialogHeader>
         <label className="flex items-start gap-2 text-sm">
           <Checkbox checked={images} onCheckedChange={(v) => setImages(v === true)} className="mt-0.5" />
-          <span>Zdjęcia z wpisów<span className="block text-xs text-muted-foreground">Bez lokalizacji z aparatu. Plik będzie większy.</span></span>
+          <span>Zdjęcia z wpisów<span className="ui-hint block">Bez lokalizacji z aparatu. Plik będzie większy.</span></span>
         </label>
         <label className="flex items-start gap-2 text-sm">
           <Checkbox checked={access} onCheckedChange={(v) => setAccess(v === true)} className="mt-0.5" />
-          <span>Dostęp do budowy<span className="block text-xs text-muted-foreground">Kod do bramy, gdzie klucze — tylko gdy pomocnik ich potrzebuje.</span></span>
+          <span>Dostęp do budowy<span className="ui-hint block">Kod do bramy, gdzie klucze — tylko gdy pomocnik ich potrzebuje.</span></span>
         </label>
-        <p className="rounded-field bg-warning/10 px-3 py-2 text-xs" role="note">Plik zawiera adres i zdjęcia z wnętrza — wysyłaj tylko pomocnikowi, nie na grupy.</p>
+        <p className="text-sm rounded-field bg-warning/10 px-3 py-2" role="note">Plik zawiera adres i zdjęcia z wnętrza — wysyłaj tylko pomocnikowi, nie na grupy.</p>
         <Button onClick={send} disabled={busy} className="coarse:h-11"><Send className="size-4" aria-hidden />{busy ? "Przygotowuję…" : "Wyślij plik"}</Button>
       </DialogContent>
     </Dialog>
@@ -108,7 +108,7 @@ export function SitePackageImportDialog({ pkg, onClose, onDone }: { pkg: SitePac
     <Dialog open={!!pkg} onOpenChange={(o) => { if (!o) { setPick(null); onClose(); } }}>
       <DialogContent className="sm:max-w-md" data-testid="site-package-import">
         <DialogHeader>
-          <DialogTitle className="font-display">Wczytaj budowę</DialogTitle>
+          <DialogTitle>Wczytaj budowę</DialogTitle>
           <DialogDescription>
             „{pkg?.site.name}” — podpisany jako {pkg?.by ?? "bez imienia"} (niezweryfikowane).
           </DialogDescription>
@@ -127,7 +127,7 @@ export function SitePackageImportDialog({ pkg, onClose, onDone }: { pkg: SitePac
           </fieldset>
         )}
         <p className="text-sm" data-testid="site-package-summary">{parts.length ? `Dojdzie: ${parts.join(", ")}.` : "Nic nowego — wszystko z pliku już jest."}</p>
-        {c && c.dropped > 0 && <p className="text-xs text-warning-ink">Pominięte ponad limity (np. najstarsze wpisy, gdy plik ma ich ponad 500): {c.dropped}.</p>}
+        {c && c.dropped > 0 && <p className="text-sm text-warning-ink">Pominięte ponad limity (np. najstarsze wpisy, gdy plik ma ich ponad 500): {c.dropped}.</p>}
         <p className="ui-hint">Pozycje z pliku są podpisane „z pliku”. Usunięcia nie przechodzą — co usunięto na tym urządzeniu, a jest w pliku, wróci.</p>
         <Button onClick={apply} disabled={busy || !parts.length} className="coarse:h-11"><Upload className="size-4" aria-hidden />{busy ? "Wczytuję…" : "Wczytaj"}</Button>
       </DialogContent>

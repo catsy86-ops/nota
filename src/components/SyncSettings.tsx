@@ -233,7 +233,7 @@ export function SyncSettings({ prefillCode, prefillV3 }: Props) {
         <Checkbox className="mt-0.5" checked={replaceLocal} onCheckedChange={(v) => setReplaceLocal(v === true)} />
         <span>
           Zastąp dane na tym urządzeniu danymi grupy
-          <span className="block text-2xs text-muted-foreground">Gdy na innym urządzeniu przywrócono cały dokument z kopii. Bez tego dane tego urządzenia scalą się z grupą i cofną przywrócenie.</span>
+          <span className="ui-hint block">Gdy na innym urządzeniu przywrócono cały dokument z kopii. Bez tego dane tego urządzenia scalą się z grupą i cofną przywrócenie.</span>
         </span>
       </label>
       <AlertDialog open={confirmReplace} onOpenChange={(o) => { if (!replacing) setConfirmReplace(o); }}>
@@ -252,7 +252,7 @@ export function SyncSettings({ prefillCode, prefillV3 }: Props) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      <p id="sync-join-hint" className="text-2xs text-muted-foreground">
+      <p id="sync-join-hint" className="ui-hint">
         Kod z drugiego urządzenia (12 albo 28 znaków) — możesz wkleić cały link. Starszy, 8-znakowy kod już nie zadziała — wygeneruj nowy.{" "}
         <button
           type="button"
@@ -304,7 +304,7 @@ export function SyncSettings({ prefillCode, prefillV3 }: Props) {
             )}
             {syncState.lastError && (
               // 5.6: zdanie z radą jest wyżej (diagnoza); surowy komunikat tylko dla zgłoszenia błędu.
-              <details className="mt-0.5 text-2xs text-muted-foreground">
+              <details className="disclosure mt-0.5 text-2xs text-muted-foreground">
                 <summary className="cursor-pointer text-destructive-ink">Szczegóły błędu</summary>
                 <code className="mt-0.5 block break-all font-mono">{syncState.lastError}</code>
               </details>

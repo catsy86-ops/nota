@@ -1,6 +1,7 @@
 import { dateLocal } from "@/lib/dateFormat";
 import { useMemo, useState } from "react";
 import { Check, ExternalLink, Link2, Link2Off, MapPin, Trash, TriangleAlert } from "lucide-react";
+import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -12,7 +13,7 @@ import { reopenProblem, setProblemResolved } from "@/lib/study/store";
 import { FaultFields } from "@/components/study/FaultFields";
 import { cn } from "@/lib/utils";
 import type { MarkKind } from "./tools/useMarkTool";
-import { planField, planHeading, planSection } from "./planUi";
+import { planHeading, planSection } from "./planUi";
 
 const KINDS: { value: MarkKind; label: string }[] = [
   { value: "pin", label: "Pinezka" },
@@ -140,10 +141,10 @@ export function MarkEditSection({ mark, entries, linked, onChange, onDelete, onD
               {linking ? (
                 <Field label="Połącz z wpisem">
                   {(p) => (
-                    <select {...p} defaultValue="" onChange={(e) => { if (e.target.value) { onChange({ ...mark, entryId: e.target.value }); setLinking(false); } }} className={planField}>
+                    <Select {...p} defaultValue="" onChange={(e) => { if (e.target.value) { onChange({ ...mark, entryId: e.target.value }); setLinking(false); } }} className="w-full">
                       <option value="" disabled>Wybierz wpis…</option>
                       {options.map((e) => <option key={e.id} value={e.id}>{dateLocal(new Date(e.at))} · {e.kind === "problem" ? "usterka" : "wpis"} · {(e.text || "bez opisu").slice(0, 60)}</option>)}
-                    </select>
+                    </Select>
                   )}
                 </Field>
               ) : (

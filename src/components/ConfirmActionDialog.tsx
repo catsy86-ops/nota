@@ -50,7 +50,7 @@ export function useConfirmAction() {
           </AlertDialogTitle>
           <AlertDialogDescription>
             {pending?.description}
-            <span className="block mt-2 text-xs">
+            <span className="text-sm block mt-2">
               Spokojnie — zaraz po akcji pojawi się przycisk „Cofnij”.
             </span>
           </AlertDialogDescription>

@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { evenShare } from "@/lib/study/siteHours";
 import { Clock } from "lucide-react";
 import { toast } from "sonner";
+import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
@@ -19,8 +20,6 @@ import { cn } from "@/lib/utils";
 
 const fieldClass =
   "h-10 w-24 rounded-field border border-border bg-background px-3 text-right font-mono text-base tabular-nums text-foreground outline-hidden focus:ring-2 focus:ring-ring coarse:h-11 sm:text-sm";
-const selectClass =
-  "h-10 w-full rounded-field border border-dashed border-border bg-background px-3 text-sm text-muted-foreground outline-hidden focus:ring-2 focus:ring-ring coarse:h-11";
 
 /** Południe dnia „RRRR-MM-DD” — do etykiety bez przeskoku przy zmianie czasu. */
 const noonOf = (key: string) => { const [y, m, d] = key.split("-").map(Number); return new Date(y, m - 1, d, 12).getTime(); };
@@ -110,7 +109,7 @@ function DayHoursBody({ day, label, siteId, onOpenChange }: { day: string; label
     <Dialog open onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="gap-0 p-0 sm:max-w-sm" data-testid="day-hours">
         <div className="space-y-1 border-b border-border px-5 pb-4 pt-5 pr-12">
-          <DialogTitle className="flex items-center gap-1.5 font-display text-lg">
+          <DialogTitle className="flex items-center gap-1.5">
             <Clock className="size-5 shrink-0 text-primary-ink" aria-hidden />Godziny na budowach
           </DialogTitle>
           <DialogDescription className="text-xs">
@@ -160,7 +159,7 @@ function DayHoursBody({ day, label, siteId, onOpenChange }: { day: string; label
           </ul>
           {rows.length === 0 && <p className="text-sm text-muted-foreground">Tego dnia nie ma wpisów — dodaj budowę z listy poniżej.</p>}
           {addable.length > 0 && (
-            <select
+            <Select
               aria-label="Dodaj budowę bez wpisu tego dnia"
               value=""
               onChange={(e) => {
@@ -170,13 +169,13 @@ function DayHoursBody({ day, label, siteId, onOpenChange }: { day: string; label
                 const hint = presence(id);
                 if (hint) setValues((v) => ({ ...v, [id]: hint }));
               }}
-              className={selectClass}
+              className="w-full"
             >
               <option value="">+ Budowa bez wpisu tego dnia</option>
               {addable.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-            </select>
+            </Select>
           )}
-          {bad.length > 0 && <p className="text-xs text-destructive-ink" role="alert">Wpisz godziny jak 6, 6,5 albo 6:30.</p>}
+          {bad.length > 0 && <p className="text-sm text-destructive-ink" role="alert">Wpisz godziny jak 6, 6,5 albo 6:30.</p>}
           {split.work > 0 && rows.length > 0 && (
             <p
               role="status"

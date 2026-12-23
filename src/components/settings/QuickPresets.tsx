@@ -54,7 +54,7 @@ export function QuickPresetsHost() {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="max-w-sm rounded-card" data-testid="quick-presets">
         <DialogHeader>
-          <DialogTitle className="font-display">Zestaw wyglądu</DialogTitle>
+          <DialogTitle>Zestaw wyglądu</DialogTitle>
           <DialogDescription>Jednym stuknięciem. Każdą zmianę cofniesz z komunikatu.</DialogDescription>
         </DialogHeader>
         <div className="space-y-1.5">

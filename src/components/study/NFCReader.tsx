@@ -53,11 +53,11 @@ export function NFCReader({ open, onOpenChange, onDetected }: NFCReaderProps) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="gap-0 p-0 sm:max-w-sm" data-testid="nfc-reader">
         <div className="border-b border-border px-5 pb-4 pt-5">
-          <DialogTitle className="flex items-center gap-2 font-display text-lg">
+          <DialogTitle className="flex items-center gap-2">
             <Radio className="size-5 shrink-0 text-primary-ink" aria-hidden />
             Odczytaj NFC
           </DialogTitle>
-          <DialogDescription className="text-xs">Przyłóż telefon do naklejki NFC (w aucie, na budowie, na pudełku).</DialogDescription>
+          <DialogDescription>Przyłóż telefon do naklejki NFC (w aucie, na budowie, na pudełku).</DialogDescription>
         </div>
 
         <div className="space-y-4 px-5 py-4 min-h-24">

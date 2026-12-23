@@ -3,6 +3,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { useShifts } from "@/lib/shifts";
 import { ShiftSettingsDialog } from "@/components/shifts/ShiftSettingsDialog";
+import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { useViewPrefs, setViewPref, VIEW_PREF_GROUPS } from "@/lib/viewPrefs";
@@ -217,17 +218,17 @@ export function GeneralSettings() {
 
         <Section title={`Przypomnienie „Ten tydzień” ${prefs.weekReminderTime ? `${["w niedzielę", "w poniedziałek", "we wtorek", "w środę", "w czwartek", "w piątek", "w sobotę"][prefs.weekReminderDay]} o ${prefs.weekReminderTime}` : "(wyłączone)"}`}>
           <div className="flex flex-wrap items-center gap-2">
-            <select
+            <Select
               value={prefs.weekReminderDay}
               aria-label="Przypomnienie Ten tydzień: dzień"
               onChange={(e) => setViewPref("weekReminderDay", Number(e.target.value))}
-              className="text-xs bg-background border border-border/60 rounded-control px-2 py-1 text-foreground coarse:h-11 coarse:px-3"
+              size="sm"
               disabled={!prefs.weekReminderTime}
             >
               {REVIEW_DAY_NAMES.map((d, i) => (
                 <option key={d} value={i}>{d}</option>
               ))}
-            </select>
+            </Select>
             <input
               type="time"
               value={prefs.weekReminderTime}

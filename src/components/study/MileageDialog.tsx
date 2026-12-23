@@ -2,6 +2,7 @@ import { dateMonthYear, dateWdNum } from "@/lib/dateFormat";
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, FileSpreadsheet, X } from "lucide-react";
 import { toast } from "sonner";
+import { StatusPanel } from "@/components/StatusPanel";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -97,7 +98,7 @@ export function MileageDialog({ open, onOpenChange, dir }: {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md" data-testid="mileage-dialog">
         <DialogHeader>
-          <DialogTitle className="font-display">Kilometrówka</DialogTitle>
+          <DialogTitle>Kilometrówka</DialogTitle>
           <DialogDescription>Trasa dnia, kilometry i stawka. Zestawienie miesiąca pobierzesz jako CSV dla księgowej.</DialogDescription>
         </DialogHeader>
 
@@ -162,7 +163,7 @@ export function MileageDialog({ open, onOpenChange, dir }: {
           </div>
 
           {entries.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Brak przejazdów w tym miesiącu.</p>
+            <StatusPanel size="inline" title="Brak przejazdów w tym miesiącu." className="py-4" />
           ) : (
             <ul className="max-h-[28dvh] space-y-1 overflow-y-auto text-sm" aria-label="Przejazdy">
               {entries.map((e) => (

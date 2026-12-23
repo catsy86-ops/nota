@@ -85,12 +85,12 @@ export function PlansList({ plans, loaded, onOpen, onNew }: { plans: PlanData[];
       )}
 
       {plans.length === 0 && !loaded ? (
-        // Dokument jeszcze się wczytuje — kółko po 300 ms zamiast mignięcia „Brak analiz”.
+        // Dokument jeszcze się wczytuje — kółko po 300 ms zamiast mignięcia „Nie masz jeszcze analiz”.
         <div className="grid min-h-40 place-items-center" role="status" aria-label="Wczytuję analizy"><DelayedSpinner active className="size-6 text-muted-foreground" /></div>
       ) : plans.length === 0 ? (
         // Pusty stan jako trzy kroki (plan wyglądu, Faza 7): to prawdziwa kolejność pracy, więc numeracja coś mówi.
         // Ramka, szkic i tytuł ze `StatusPanel` jak w innych działach (nowy plan 2.5); akcja wprost pod krokami (P1).
-        <StatusPanel size="inline" className="p-5 sm:p-6" art={<EmptyIllustration view="plans" />} title="Brak analiz">
+        <StatusPanel size="inline" className="p-5 sm:p-6" art={<EmptyIllustration view="plans" />} title="Nie masz jeszcze analiz">
           <ol className="mt-4 grid gap-3 text-left sm:grid-cols-3 sm:gap-4">
             {EMPTY_STEPS.map(({ Icon, title, text }, i) => (
               <li key={title} className="flex gap-3 sm:flex-col sm:gap-2">
@@ -107,7 +107,7 @@ export function PlansList({ plans, loaded, onOpen, onNew }: { plans: PlanData[];
           <Button type="button" variant="outline" onClick={onNew} className="pressable mt-5 coarse:h-11"><ImagePlus className="mr-1.5 size-4" aria-hidden />Dodaj pierwszy plan</Button>
         </StatusPanel>
       ) : shown.length === 0 ? (
-        <p className="py-6 text-center text-sm text-muted-foreground" role="status">Żadna analiza nie pasuje do „{query.trim()}”.</p>
+        <div role="status"><StatusPanel size="inline" tone="no-results" title={<>Żadna analiza nie pasuje do „{query.trim()}”.</>} /></div>
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {shown.map((d) => {

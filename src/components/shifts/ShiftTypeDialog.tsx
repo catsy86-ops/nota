@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Select } from "@/components/ui/select";
 import { Dialog, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ResponsiveDialogContent, ResponsiveDialogFooter } from "@/components/ui/responsive-dialog";
 import { Button } from "@/components/ui/button";
@@ -105,7 +106,7 @@ function ShiftTypeForm({ type, onOpenChange, onSaved, onDeleted }: Omit<ShiftTyp
   return (
     <>
       <DialogHeader>
-        <DialogTitle className="font-display">{type ? "Edytuj rodzaj zmiany" : "Nowy rodzaj zmiany"}</DialogTitle>
+        <DialogTitle>{type ? "Edytuj rodzaj zmiany" : "Nowy rodzaj zmiany"}</DialogTitle>
       </DialogHeader>
       <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); save(); }}>
         {presets.length > 0 && (
@@ -192,20 +193,20 @@ function ShiftTypeForm({ type, onOpenChange, onSaved, onDeleted }: Omit<ShiftTyp
           {!absence && draft.end < draft.start && <span className="text-foreground"> · koniec następnego dnia (+1 dzień)</span>}
         </p>}
         {!noHours && shiftMinutes(draft) > LONG_SHIFT_MINUTES && (
-          <p className="text-xs text-destructive-ink">Zmiana dłuższa niż 16 h — sprawdź godziny (koniec mógł być wpisany tego samego dnia zamiast następnego).</p>
+          <p className="text-sm text-destructive-ink">Zmiana dłuższa niż 16 h — sprawdź godziny (koniec mógł być wpisany tego samego dnia zamiast następnego).</p>
         )}
         {type && !dayOff && (type.start !== draft.start || type.end !== draft.end || type.breakMin !== draft.breakMin || (type.breakAt ?? "") !== (placedBreak ? draft.breakAt : "")) && (
           <p className="ui-hint">Nowe godziny od dziś — dni wcześniejsze zachowają dotychczasowe.</p>
         )}
         {!noHours && <Field label="Alarm w kalendarzu (.ics)">
-          {(c) => <select {...c} value={draft.alarmMin ?? ""} onChange={(e) => patch({ alarmMin: e.target.value === "" ? undefined : Number(e.target.value) })}
-            className="w-full h-10 coarse:h-11 rounded-field border border-input bg-background px-3 text-sm outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+          {(c) => <Select {...c} value={draft.alarmMin ?? ""} onChange={(e) => patch({ alarmMin: e.target.value === "" ? undefined : Number(e.target.value) })}
+            className="w-full">
             <option value="">Domyślny (60 min przed)</option>
             <option value={0}>Bez alarmu</option>
             {[15, 30, 60, 90, 120, 180, 720].map((m) => (
               <option key={m} value={m}>{m >= 60 ? `${m / 60} h przed` : `${m} min przed`}</option>
             ))}
-          </select>}
+          </Select>}
         </Field>}
         {!noHours && (
           <Field label="Stawka za godzinę" unit="zł" optional>

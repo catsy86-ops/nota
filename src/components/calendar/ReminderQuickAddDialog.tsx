@@ -1,3 +1,4 @@
+import { Input } from "@/components/ui/input";
 import { useMemo, useState } from "react";
 import { format } from "date-fns";
 import { pl } from "date-fns/locale";
@@ -257,7 +258,7 @@ export function ReminderQuickAddDialog({
         onKeyDown={handleShortcut}
       >
         <DialogHeader>
-          <DialogTitle className="font-display flex items-center gap-2">
+          <DialogTitle className="flex items-center gap-2">
             <Bell className="size-4 text-primary-ink" />
             {isEdit ? "Termin przypomnienia" : "Nowy termin"}
           </DialogTitle>
@@ -297,7 +298,7 @@ export function ReminderQuickAddDialog({
           {/* Dzień wybiera się tutaj (kalendarz przeglądarki), a nie przez przeciąganie — telefon tego nie obsługuje (P0 planu). Działa też przy nowym terminie, także z Terminów, które nie mają siatki dni. */}
           <label className="flex items-center gap-2 text-xs text-muted-foreground">
             Dzień:
-            <input
+            <Input
               type="date"
               value={format(effectiveDay, "yyyy-MM-dd")}
               onChange={(e) => {
@@ -305,18 +306,18 @@ export function ReminderQuickAddDialog({
                 if (y && m && d) setDayOverride(new Date(y, m - 1, d));
               }}
               aria-label="Dzień przypomnienia"
-              className="text-sm bg-muted/60 border border-border rounded-field px-2 py-1 coarse:min-h-11 outline-hidden focus-visible:ring-2 focus-visible:ring-ring text-foreground"
+              className="h-9 w-auto text-foreground coarse:h-11"
             />
           </label>
           {!allDay && (
           <label className="flex items-center gap-2 text-xs text-muted-foreground">
             Godzina:
-            <input
+            <Input
               type="time"
               value={effectiveTime}
               onChange={(e) => { setTime(e.target.value); setTimeTouched(true); }}
               aria-label="Godzina przypomnienia"
-              className="text-sm bg-muted/60 border border-border rounded-field px-2 py-1 coarse:min-h-11 outline-hidden focus-visible:ring-2 focus-visible:ring-ring text-foreground"
+              className="h-9 w-auto text-foreground coarse:h-11"
             />
           </label>
           )}
@@ -329,7 +330,6 @@ export function ReminderQuickAddDialog({
               onChange={setRepeat}
               date={timestamp !== null ? new Date(timestamp) : day}
               ariaLabel="Powtarzanie"
-              className="text-xs bg-muted/60 border border-border rounded-field px-2 py-1 coarse:min-h-11 outline-hidden focus-visible:ring-2 focus-visible:ring-ring text-foreground"
             />
           </label>
         </div>
@@ -343,7 +343,7 @@ export function ReminderQuickAddDialog({
 
         {/* Godzina wpisana poprawnie, ale nieistniejąca tego dnia (przeskok zmiany czasu): zapis jest zablokowany, więc mówimy dlaczego. */}
         {time && timestamp === null && /^\d{1,2}:\d{2}$/.test(time) && (
-          <p className="text-xs text-destructive-ink">Tej godziny nie ma tego dnia — przestawiono zegar (zmiana czasu). Wybierz inną.</p>
+          <p className="text-sm text-destructive-ink">Tej godziny nie ma tego dnia — przestawiono zegar (zmiana czasu). Wybierz inną.</p>
         )}
 
         {inWorkHours && workShift && (
@@ -353,7 +353,7 @@ export function ReminderQuickAddDialog({
         )}
 
         {past && (
-          <p className="text-xs text-destructive-ink">
+          <p className="text-sm text-destructive-ink">
             Ten termin jest w przeszłości — przypomnienie odezwie się przy najbliższym otwarciu aplikacji.
           </p>
         )}

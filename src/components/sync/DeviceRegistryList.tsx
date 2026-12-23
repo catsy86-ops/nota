@@ -32,7 +32,7 @@ export function DeviceRegistryList() {
                   {d.version ? ` · wersja ${d.version}` : ""} · {formatDistanceToNow(d.at, { addSuffix: true, locale: pl })}
                 </span>
                 {dormant && older && (
-                  <span className="block text-xs text-warning-ink">Może stracić dane — zaktualizuj aplikację, zanim go użyjesz.</span>
+                  <span className="text-sm block text-warning-ink">Może stracić dane — zaktualizuj aplikację, zanim go użyjesz.</span>
                 )}
               </span>
               <Button

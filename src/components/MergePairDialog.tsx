@@ -43,7 +43,7 @@ export function MergePairDialog({ pair, onOpenChange, onMerged }: {
     <Dialog open={!!pair} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="gap-0 p-0 sm:max-w-lg" data-testid="merge-pair">
         <div className="space-y-1 border-b border-border px-5 pb-4 pt-5 pr-12">
-          <DialogTitle className="font-display text-lg">Scal podobne notatki</DialogTitle>
+          <DialogTitle>Scal podobne notatki</DialogTitle>
           <DialogDescription className="ui-hint">Pierwsza zostaje z treścią obu, druga trafia do kosza — „Cofnij” przywraca obie.</DialogDescription>
         </div>
         {ordered && (

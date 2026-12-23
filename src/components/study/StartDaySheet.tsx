@@ -74,10 +74,10 @@ function StartDayBody({ onOpenChange, sites, onOpenCard }: Omit<Parameters<typeo
     <Dialog open onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="gap-0 p-0 sm:max-w-sm" data-testid="start-day">
         <div className="space-y-1 border-b border-border px-5 pb-4 pt-5 pr-12">
-          <DialogTitle className="flex items-center gap-1.5 font-display text-lg">
+          <DialogTitle className="flex items-center gap-1.5">
             <Sunrise className="size-5 shrink-0 text-primary-ink" aria-hidden />Zacznij dzień
           </DialogTitle>
-          <DialogDescription className="text-xs">Budowa, godzina wejścia i plan na dziś w jednym miejscu.</DialogDescription>
+          <DialogDescription>Budowa, godzina wejścia i plan na dziś w jednym miejscu.</DialogDescription>
         </div>
         <div className="space-y-4 px-5 py-4">
           {candidates.length === 0 ? (

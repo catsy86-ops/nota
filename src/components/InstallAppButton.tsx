@@ -114,7 +114,7 @@ export function InstallAppButton({ variant = "row", onDone, className }: Install
       <Dialog open={helpOpen} onOpenChange={setHelpOpen}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle className="font-display flex items-center gap-2">
+            <DialogTitle className="flex items-center gap-2">
               <Download className="size-5 text-primary-ink" /> Zainstaluj NOTKI
             </DialogTitle>
             <DialogDescription>{help.intro}</DialogDescription>

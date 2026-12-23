@@ -49,7 +49,7 @@ function NewClientDialog({ open, onOpenChange, clients, onOpen }: {
       <ResponsiveDialogContent className="sm:max-w-sm" data-testid="new-client-dialog">
         <form onSubmit={submit} className="space-y-3">
           <DialogHeader>
-            <DialogTitle className="font-display">Nowy klient</DialogTitle>
+            <DialogTitle>Nowy klient</DialogTitle>
             <DialogDescription>Nazwa wystarczy. NIP, adres i resztę dopiszesz na karcie klienta.</DialogDescription>
           </DialogHeader>
           <div className="space-y-1">
@@ -99,7 +99,7 @@ function ImportDialog({ open, onOpenChange, proposals }: { open: boolean; onOpen
     <Dialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="sm:max-w-md" data-testid="client-import-dialog">
         <DialogHeader>
-          <DialogTitle className="font-display">Klienci z budów</DialogTitle>
+          <DialogTitle>Klienci z budów</DialogTitle>
           <DialogDescription>Inwestorzy wpisani w kartach budów. Odznacz tych, których nie chcesz w kartotece.</DialogDescription>
         </DialogHeader>
         <ul className="-mx-1 max-h-[50dvh] space-y-1 overflow-y-auto px-1" aria-label="Propozycje klientów">

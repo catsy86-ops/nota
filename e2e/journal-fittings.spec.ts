@@ -21,7 +21,7 @@ test.beforeEach(async ({ page }) => {
 
 test("kształtki: podpowiedź z poprzednich wpisów, −/+, lista wpisów i suma w raporcie", async ({ page }) => {
   await page.goto("/praca");
-  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis)$/ }).click();
+  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis|Dodaj wpis)$/ }).click();
   const sheet = page.getByTestId("journal-entry-sheet");
   await sheet.getByRole("button", { name: /^(\+ |✓ )?Kształtki$/ }).click();
   const box = sheet.getByTestId("fittings");
@@ -59,7 +59,7 @@ test("kształtki: podpowiedź z poprzednich wpisów, −/+, lista wpisów i suma
 // W1.4 (plan „Praca w pracy”): „Jak ostatnio” — kształtki z ostatniego wpisu tej budowy, do poprawienia przed zapisem.
 test("„Jak ostatnio” dopisuje materiał z ostatniego wpisu budowy i znika po dodaniu", async ({ page }) => {
   await page.goto("/praca");
-  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis)$/ }).click();
+  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis|Dodaj wpis)$/ }).click();
   const sheet = page.getByTestId("journal-entry-sheet");
   await sheet.getByTestId("pill-last-material").click();
   await expect(sheet.getByTestId("pill-last-material")).toHaveCount(0);

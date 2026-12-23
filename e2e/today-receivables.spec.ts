@@ -26,7 +26,7 @@ async function newJob(page: Page) {
     await openJournalTool(page, "jobs-open");
     await expect(list).toBeVisible({ timeout: 1000 });
   }).toPass();
-  await expect(list.getByText("Nie masz jeszcze zleceń własnych.", { exact: false })).toBeVisible();
+  await expect(list.getByText("Nie masz jeszcze zleceń własnych", { exact: false })).toBeVisible();
   await list.getByRole("button", { name: "Nowe zlecenie" }).click();
   await page.getByLabel("Nazwa zlecenia").fill("Kowalski kran");
   await page.getByLabel("Klient", { exact: true }).fill("Jan Kowalski");
@@ -70,8 +70,8 @@ test("Należności na Dziś: zrobione zlecenie czeka na zapłatę, wiersz otwier
   const axe = await new AxeBuilder({ page }).include('[data-testid="today-receivables"]').withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
   expect(axe.violations.map((v) => v.id)).toEqual([]);
 
+  // Adresu `?budowa=` nie sprawdzamy: `takeSiteParam` zdejmuje go, gdy tylko karta się otworzy.
   await row.click();
-  await expect(page).toHaveURL(/\/praca\?budowa=/);
   const opened = page.getByTestId("site-card");
   await expect(opened).toBeVisible();
   await opened.getByTestId("site-job").getByRole("group", { name: "Status zlecenia" }).getByRole("button", { name: "Zapłacone" }).click();

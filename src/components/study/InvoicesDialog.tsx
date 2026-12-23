@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Receipt } from "lucide-react";
+import { StatusPanel } from "@/components/StatusPanel";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
@@ -48,11 +49,11 @@ export function InvoicesDialog({ open, onOpenChange, dir, initialFilter = "all" 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-dialog overflow-y-auto sm:max-w-lg" data-testid="invoices-dialog">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-1.5 font-display"><Receipt className="size-5 shrink-0 text-primary-ink" aria-hidden />Faktury</DialogTitle>
+          <DialogTitle className="flex items-center gap-1.5"><Receipt className="size-5 shrink-0 text-primary-ink" aria-hidden />Faktury</DialogTitle>
           <DialogDescription>Wszystkie wystawione faktury. Nową wystawisz w zleceniu ze statusem „Zrobione” albo w rozliczeniu budowy.</DialogDescription>
         </DialogHeader>
         {records.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nie ma jeszcze żadnej faktury. Oznacz zlecenie jako „Zrobione” i wybierz „Faktura” albo wystaw ją z rozliczenia w karcie budowy.</p>
+          <StatusPanel size="inline" title="Nie masz jeszcze żadnej faktury" description="Oznacz zlecenie jako „Zrobione” i wybierz „Faktura” albo wystaw ją z rozliczenia w karcie budowy." />
         ) : (
           <>
             {due > 0 && <p className="rounded-field bg-primary/10 px-3 py-2 text-sm" data-testid="invoices-due">Do zapłaty z faktur: <span className="font-mono font-semibold tabular-nums">{money(due / 100)}</span></p>}

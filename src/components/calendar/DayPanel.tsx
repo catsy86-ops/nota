@@ -213,7 +213,7 @@ export function DayPanel({ day, holiday, occurrences, titleOf, shift, prevShift,
                       <ReminderChip occurrence={occ} title={title} detailed className="min-w-0 flex-1" />
                       <ArrowRight className="size-3.5 shrink-0 text-muted-foreground opacity-0 coarse:opacity-100 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity" />
                     </button>
-                    <p className="text-2xs text-muted-foreground pl-2 mt-0.5">
+                    <p className="ui-hint pl-2 mt-0.5">
                       Prognoza serii — zapisany jest tylko najbliższy termin.
                     </p>
                   </>

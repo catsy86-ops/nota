@@ -10,7 +10,7 @@ async function reloadWhenSaved(page: Page) {
 /** Zakładka Dziennik i arkusz nowego wpisu (albo szkicu). */
 async function openEntry(page: Page) {
   await page.getByRole("tab", { name: "Dziennik" }).click();
-  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis)$/ }).click();
+  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis|Dodaj wpis)$/ }).click();
   await expect(page.getByTestId("journal-entry-sheet")).toBeVisible();
 }
 
@@ -478,7 +478,7 @@ test.describe("dziennik na telefonie", () => {
     await page.keyboard.press("Escape");
 
     await page.getByRole("tab", { name: "Dziennik" }).click();
-    await page.getByRole("button", { name: /^(Wpis|Dokończ wpis)$/ }).click();
+    await page.getByRole("button", { name: /^(Wpis|Dokończ wpis|Dodaj wpis)$/ }).click();
     const entry = page.getByTestId("journal-entry-sheet");
     await entry.getByRole("button", { name: /^(\+ |✓ )?Temat/ }).click();
     await entry.getByRole("combobox").first().selectOption("punkty");

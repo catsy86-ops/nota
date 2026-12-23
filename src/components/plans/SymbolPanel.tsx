@@ -1,4 +1,5 @@
 import { Plus, Trash, X } from "lucide-react";
+import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, type FieldControlProps } from "@/components/ui/field";
@@ -6,14 +7,14 @@ import type { FittingProposal } from "@/lib/plans/fittings";
 import { SYMBOL_TYPES, SYSTEM_TYPES, type DetectedSymbol, type SymbolType, type SystemType } from "@/lib/plans/model";
 import { SYMBOL_META, SYSTEM_META } from "@/lib/plans/systems";
 import { cn } from "@/lib/utils";
-import { planSection, planHeading, planField, pct } from "./planUi";
+import { planSection, planHeading, pct } from "./planUi";
 
 function OptionalSystem({ value, onChange, ...control }: { value: SystemType | undefined; onChange: (s: SystemType | undefined) => void } & Partial<FieldControlProps>) {
   return (
-    <select {...control} value={value ?? ""} onChange={(e) => onChange((e.target.value || undefined) as SystemType | undefined)} className={planField}>
+    <Select {...control} value={value ?? ""} onChange={(e) => onChange((e.target.value || undefined) as SystemType | undefined)} className="w-full">
       <option value="">— bez instalacji —</option>
       {SYSTEM_TYPES.map((s) => <option key={s} value={s}>{SYSTEM_META[s].label} ({SYSTEM_META[s].short})</option>)}
-    </select>
+    </Select>
   );
 }
 
@@ -47,9 +48,9 @@ export function SymbolSection({ symbol, onChange, onDelete }: { symbol: Detected
       </div>
       <Field label="Rodzaj">
         {(p) => (
-          <select {...p} value={symbol.type} onChange={(e) => onChange({ ...symbol, type: e.target.value as SymbolType })} className={planField}>
+          <Select {...p} value={symbol.type} onChange={(e) => onChange({ ...symbol, type: e.target.value as SymbolType })} className="w-full">
             {SYMBOL_TYPES.map((t) => <option key={t} value={t}>{SYMBOL_META[t].label}</option>)}
-          </select>
+          </Select>
         )}
       </Field>
       <Field label="Instalacja">

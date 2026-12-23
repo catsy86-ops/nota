@@ -1,4 +1,5 @@
 import { ChevronRight } from "lucide-react";
+import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { cardVariant } from "@/components/ui/card";
@@ -97,10 +98,10 @@ export function QuizStart({
 
       <label className="flex flex-wrap items-center gap-2 text-sm">
         Nowe pytania dziennie
-        <select value={perDay} onChange={(e) => onPerDay(Number(e.target.value))} data-testid="new-per-day"
-          className="h-9 rounded-field border border-border bg-background px-2 text-sm outline-hidden focus:ring-2 focus:ring-ring coarse:h-11">
+        <Select value={perDay} onChange={(e) => onPerDay(Number(e.target.value))} data-testid="new-per-day"
+          size="sm">
           {NEW_PER_DAY.map((n) => <option key={n} value={n}>{n === 0 ? "bez nowych" : n}</option>)}
-        </select>
+        </Select>
       </label>
 
       <details className="group text-sm">

@@ -35,7 +35,7 @@ export function SiteStorageSettings() {
       <div className="space-y-2" data-testid="site-storage-settings">
         <p className="ui-hint">Zdjęcia, nagrania i dokumenty z Pracy na tym urządzeniu, budowa po budowie.</p>
         {rows && (
-          rows.length === 0 ? <p className="text-sm">Brak zdjęć i plików budów.</p> : (
+          rows.length === 0 ? <p className="ui-hint">Brak zdjęć i plików budów.</p> : (
             <>
               <p className="text-sm font-medium tabular-nums">Razem: {formatFileSize(total)}</p>
               <ul className="space-y-0.5 text-sm">

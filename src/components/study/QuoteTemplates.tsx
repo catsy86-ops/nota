@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { BookmarkPlus, FilePlus2, Trash2 } from "lucide-react";
+import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { haptic } from "@/lib/haptics";
@@ -64,10 +65,10 @@ export function QuoteTemplates({ siteId, job }: { siteId: string; job: Job }) {
       {templates.length > 0 && (
         <div className="flex items-center gap-1.5">
           <label htmlFor={`quote-template-${siteId}`} className="sr-only">Szablon wyceny</label>
-          <select id={`quote-template-${siteId}`} value={pick} onChange={(e) => setPick(e.target.value)} className={cn(fieldCls, "min-w-0 flex-1")}>
+          <Select id={`quote-template-${siteId}`} value={pick} onChange={(e) => setPick(e.target.value)} size="sm" className="flex-1">
             <option value="">Wstaw szablon…</option>
             {templates.map((t) => <option key={t.id} value={t.id}>{t.name} · {t.items.length} poz.</option>)}
-          </select>
+          </Select>
           <Button type="button" size="sm" variant="outline" disabled={!chosen} onClick={insert} className="shrink-0 coarse:h-11" data-testid="template-insert">
             <FilePlus2 className="size-4" aria-hidden />Wstaw
           </Button>

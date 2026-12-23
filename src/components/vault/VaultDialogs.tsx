@@ -59,7 +59,7 @@ export function VaultDialog({ kind, onDone }: { kind: VaultUiKind; onDone?: () =
         onEscapeKeyDown={(e) => { if (recoveryCode) e.preventDefault(); }}
       >
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 font-display">
+          <DialogTitle className="flex items-center gap-2">
             {/* 4.4: tarcza to znak skarbca we wszystkich jego oknach; z ptaszkiem przy kodzie awaryjnym. */}
             <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary/10" aria-hidden>
               {recoveryCode ? <ShieldCheck className="size-4 text-primary-ink" /> : <Shield className="size-4 text-primary-ink" />}

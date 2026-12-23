@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { PLAN_ROUTES_MAX, PLAN_SYMBOLS_MAX, SYMBOL_TYPES, type DetectedSymbol, type DetectedText, type DxfSource, type PipeRoute, type SymbolType, type SystemType } from "@/lib/plans/model";
@@ -10,7 +11,7 @@ import { blockCounts, chainSegments } from "@/lib/plans/vectorRoutes";
 import type { DxfResult } from "@/lib/plans/dxf/parse";
 import type { PageTextItem } from "@/lib/plans/pdf/pdfClient";
 import { SystemSelect } from "./PlanPanel";
-import { planField, planHeading, planSection } from "./planUi";
+import { planHeading, planSection } from "./planUi";
 
 /** Odległość symbolu tego samego rodzaju, poniżej której wstawienie bloku uznajemy za już oznaczone (px obrazu). */
 const SAME_SYMBOL_PX = 3;
@@ -81,9 +82,9 @@ export function DrawingToolsSection({ pid, dxf, source, imageW, routes, symbols,
         <div className="space-y-2">
           <Field label="Trasy z warstwy">
             {(p) => (
-              <select {...p} value={layer} onChange={(e) => setLayer(e.target.value)} className={planField}>
+              <Select {...p} value={layer} onChange={(e) => setLayer(e.target.value)} className="w-full">
                 {layers.map((l) => <option key={l.i} value={l.i}>{l.name} ({l.count})</option>)}
-              </select>
+              </Select>
             )}
           </Field>
           <Field label="Instalacja tras">{(p) => <SystemSelect {...p} value={system} onChange={setSystem} />}</Field>
@@ -97,7 +98,7 @@ export function DrawingToolsSection({ pid, dxf, source, imageW, routes, symbols,
             {blocks.slice(0, 100).map((b) => (
               <li key={b.name} className="flex items-center gap-2 text-sm">
                 <span className="min-w-0 flex-1 truncate">{b.name} <span className="font-mono text-xs tabular-nums text-muted-foreground">×{b.count}</span></span>
-                <select aria-label={`Symbol dla bloku ${b.name}`} value={blockMap?.[b.name] ?? ""} className={`${planField} w-36 shrink-0`}
+                <Select aria-label={`Symbol dla bloku ${b.name}`} value={blockMap?.[b.name] ?? ""} className="w-36 shrink-0"
                   onChange={(e) => {
                     const next = { ...(blockMap ?? {}) };
                     if (e.target.value) next[b.name] = e.target.value as SymbolType; else delete next[b.name];
@@ -106,7 +107,7 @@ export function DrawingToolsSection({ pid, dxf, source, imageW, routes, symbols,
                   }}>
                   <option value="">Pomiń</option>
                   {SYMBOL_TYPES.map((t) => <option key={t} value={t}>{SYMBOL_META[t].label}</option>)}
-                </select>
+                </Select>
               </li>
             ))}
           </ul>

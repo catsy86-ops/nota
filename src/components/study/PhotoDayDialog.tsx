@@ -2,6 +2,7 @@ import { timeHm } from "@/lib/dateFormat";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ImagePlus } from "lucide-react";
 import { toast } from "sonner";
+import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
@@ -21,8 +22,6 @@ import { entrySiteId, findSiteByName } from "@/lib/study/sites";
 import { groupPhotos, PHOTO_IMPORT_MAX, type PhotoGroup, type PhotoInfo, type SiteReason } from "@/lib/study/photoImport";
 import { photoSaveFailed } from "./useJournalPhotoEdits";
 
-const selectClass =
-  "h-10 w-full rounded-field border border-border bg-background px-3 text-sm outline-hidden focus:ring-2 focus:ring-ring coarse:h-11";
 
 const WHY: Record<SiteReason, string> = {
   gps: "z lokalizacji zdjęcia",
@@ -169,7 +168,7 @@ export function PhotoDayDialog({ open, onOpenChange }: { open: boolean; onOpenCh
   return (
     <Dialog open={open} onOpenChange={(o) => { if (busy) return; if (!o) reset(); onOpenChange(o); }}>
       <ResponsiveDialogContent className="sm:max-w-md" data-testid="photo-day">
-        <DialogTitle className="font-display">Zdjęcia z dnia</DialogTitle>
+        <DialogTitle>Zdjęcia z dnia</DialogTitle>
         <DialogDescription>
           Wybierz zdjęcia z galerii — powstaną wpisy z godziną zrobienia zdjęcia, podzielone po przerwach i budowach.
         </DialogDescription>
@@ -207,33 +206,33 @@ export function PhotoDayDialog({ open, onOpenChange }: { open: boolean; onOpenCh
                       <div className="my-2 flex gap-1.5 overflow-hidden">
                         {g.keys.slice(0, 5).map((k) => <img key={k} src={urls[k]} alt="" loading="lazy" decoding="async" className="size-12 shrink-0 rounded-field bg-muted object-cover" />)}
                       </div>
-                      <select
+                      <Select
                         aria-label={`Budowa wpisu ${time(g.start)}`}
                         value={value}
                         onChange={(e) => {
                           setSites((s) => ({ ...s, [i]: e.target.value }));
                           setPins((p) => { const { [i]: _drop, ...rest } = p; return rest; });
                         }}
-                        className={selectClass}
+                        className="w-full"
                       >
                         <option value="">Bez budowy</option>
                         {value && !live.some((s) => s.name === value) && <option value={value}>{value}</option>}
                         {live.map((s) => <option key={s.id} value={s.name}>{s.name}</option>)}
-                      </select>
+                      </Select>
                       {sites[i] === undefined && <p className="ui-hint mt-1">{WHY[g.why]}</p>}
                       {choice && (choice.stages.length > 0 || choice.points.length > 0) && (
                         <div className="mt-1.5 grid gap-1.5 sm:grid-cols-2">
                           {choice.stages.length > 0 && (
-                            <select aria-label={`Etap przy wpisie ${time(g.start)}`} value={pin.stage ?? ""} onChange={(e) => pinGroup(i, { stage: e.target.value || undefined })} className={selectClass}>
+                            <Select aria-label={`Etap przy wpisie ${time(g.start)}`} value={pin.stage ?? ""} onChange={(e) => pinGroup(i, { stage: e.target.value || undefined })} className="w-full">
                               <option value="">Bez etapu</option>
                               {choice.stages.map((x) => <option key={x.id} value={x.id}>{x.done !== undefined ? `✓ ${x.name}` : x.name}</option>)}
-                            </select>
+                            </Select>
                           )}
                           {choice.points.length > 0 && (
-                            <select aria-label={`Punkt przy wpisie ${time(g.start)}`} value={pin.point ?? ""} onChange={(e) => pinGroup(i, { point: e.target.value || undefined })} className={selectClass}>
+                            <Select aria-label={`Punkt przy wpisie ${time(g.start)}`} value={pin.point ?? ""} onChange={(e) => pinGroup(i, { point: e.target.value || undefined })} className="w-full">
                               <option value="">Bez punktu</option>
                               {choice.points.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
-                            </select>
+                            </Select>
                           )}
                         </div>
                       )}

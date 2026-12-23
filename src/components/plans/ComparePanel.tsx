@@ -1,11 +1,12 @@
 import { CopyPlus, GitCompare } from "lucide-react";
+import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Segmented } from "@/components/ui/segmented";
 import { Slider } from "@/components/ui/slider";
 import type { PlanData } from "@/lib/plans/yPlans";
 import type { CompareMode } from "./CompareLayer";
-import { planField, planHeading, planSection } from "./planUi";
+import { planHeading, planSection } from "./planUi";
 
 const MODES: { value: CompareMode; label: string }[] = [
   { value: "curtain", label: "Kurtyna" },
@@ -68,10 +69,10 @@ export function CompareSection({ plan, plans, onOpen, onNewVersion, otherId, onO
       {others.length > 0 && (
         <Field label="Porównaj z…">
           {(p) => (
-            <select {...p} value={otherId ?? ""} onChange={(e) => onOther(e.target.value || null)} className={planField}>
+            <Select {...p} value={otherId ?? ""} onChange={(e) => onOther(e.target.value || null)} className="w-full">
               <option value="">Bez porównania</option>
               {others.map((d) => <option key={d.project.id} value={d.project.id}>{versionLabel(d)}</option>)}
-            </select>
+            </Select>
           )}
         </Field>
       )}

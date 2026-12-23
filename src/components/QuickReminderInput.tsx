@@ -54,7 +54,7 @@ export function QuickReminderInput({ onParsed, onPreview }: QuickReminderInputPr
         </Button>
       </div>
       {error && (
-        <p className="text-2xs text-destructive-ink">Nie rozpoznano daty. Spróbuj np. "jutro 15:00" lub "za 2h".</p>
+        <p className="text-sm text-destructive-ink">Nie rozpoznano daty. Spróbuj np. "jutro 15:00" lub "za 2h".</p>
       )}
     </div>
   );

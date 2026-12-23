@@ -46,7 +46,7 @@ export function ActionSheet({
       {/* Portal: zdarzenia i tak płyną drzewem Reacta do kafla — bez stopPropagation stuknięcie otwierałoby edytor. */}
       <SheetContent side="bottom" snap className="note-sheet rounded-t-3xl border-t border-border/60 pb-[calc(env(safe-area-inset-bottom)+16px)]" onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
         <SheetHeader className="text-left pr-10">
-          <SheetTitle className="font-display truncate">{note.locked ? "Notatka prywatna" : note.title.trim() || "Notatka bez tytułu"}</SheetTitle>
+          <SheetTitle className="truncate">{note.locked ? "Notatka prywatna" : note.title.trim() || "Notatka bez tytułu"}</SheetTitle>
         </SheetHeader>
         {!isArchived && !note.trashed && (
           <section className="pt-4">
@@ -107,7 +107,7 @@ export function DeleteNoteDialog({
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle className="font-display">Usunąć notatkę?</AlertDialogTitle>
+          <AlertDialogTitle>Usunąć notatkę?</AlertDialogTitle>
           <AlertDialogDescription>
             {note.title ? `„${note.title}" zostanie trwale usunięta.` : "Ta notatka zostanie trwale usunięta."} Tej operacji nie można cofnąć.
           </AlertDialogDescription>

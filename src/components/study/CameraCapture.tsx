@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AlertCircle, Camera, FlipHorizontal2, Zap } from "lucide-react";
+import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { ResponsiveDialogContent, ResponsiveDialogFooter } from "@/components/ui/responsive-dialog";
@@ -116,11 +117,11 @@ export function CameraCapture({ open, onOpenChange, onCapture, count, max, point
     <Dialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="gap-0 p-0 sm:max-w-sm" data-testid="camera-capture">
         <div className="border-b border-border px-5 pb-4 pt-5">
-          <DialogTitle className="flex items-center gap-2 font-display text-lg">
+          <DialogTitle className="flex items-center gap-2">
             <Camera className="size-5 shrink-0 text-primary-ink" aria-hidden />
             Aparat
           </DialogTitle>
-          <DialogDescription className="text-xs">Rób zdjęcia jedno po drugim, okno zostaje otwarte. Latarka, gdy telefon ją daje.</DialogDescription>
+          <DialogDescription>Rób zdjęcia jedno po drugim, okno zostaje otwarte. Latarka, gdy telefon ją daje.</DialogDescription>
         </div>
 
         <div className="space-y-3 px-5 py-4">
@@ -149,11 +150,11 @@ export function CameraCapture({ open, onOpenChange, onCapture, count, max, point
               {points.length > 0 && onPoint && (
                 <label className="block space-y-1 text-xs text-muted-foreground">
                   Zdjęcia dotyczą punktu
-                  <select value={point ?? ""} onChange={(e) => onPoint(e.target.value || undefined)} data-testid="camera-point"
-                    className="h-10 w-full rounded-field border border-input bg-background px-2 text-base text-foreground outline-hidden focus:ring-2 focus:ring-ring coarse:h-11 sm:text-sm">
+                  <Select value={point ?? ""} onChange={(e) => onPoint(e.target.value || undefined)} data-testid="camera-point"
+                    className="w-full">
                     <option value="">Bez punktu</option>
                     {points.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
-                  </select>
+                  </Select>
                 </label>
               )}
               <p className="ui-hint" role="status" data-testid="camera-count">

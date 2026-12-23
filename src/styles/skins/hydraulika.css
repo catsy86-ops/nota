@@ -83,11 +83,12 @@ html[data-skin="hydraulika"]:not(.dark) {
   --elevation-up: var(--elev-light-up);
   --glow-primary: 0 10px 26px -8px color-mix(in srgb, var(--primary) 45%, transparent);
 }
-/* Rury: miedziane pasy w siatce 120 px (statyczne). Przepływ wody to drugi pseudo-element. */
+/* C3: rury i woda są spokojniejsze (ok. 60% dawnej siły), bo tekst leżał na wyraźnych pasach.
+   Rury: miedziane pasy w siatce 120 px (statyczne). Przepływ wody to drugi pseudo-element. */
 html[data-skin="hydraulika"] .paper-grid::before {
   background-image:
-    linear-gradient(90deg, transparent 0 46px, oklch(0.6524 0.1323 51.89 / 0.17) 46px 52px, oklch(0.7783 0.0818 54.87 / 0.08) 52px 53px, transparent 53px),
-    linear-gradient(transparent 0 46px, oklch(0.6524 0.1323 51.89 / 0.14) 46px 52px, transparent 52px);
+    linear-gradient(90deg, transparent 0 46px, oklch(0.6524 0.1323 51.89 / 0.1) 46px 52px, oklch(0.7783 0.0818 54.87 / 0.05) 52px 53px, transparent 53px),
+    linear-gradient(transparent 0 46px, oklch(0.6524 0.1323 51.89 / 0.08) 46px 52px, transparent 52px);
   background-size: 120px 120px;
   -webkit-mask-image: linear-gradient(oklch(0.0000 0.0000 0.00) 0%, rgb(0 0 0 / 0.55) 60%, transparent 100%);
   mask-image: linear-gradient(oklch(0.0000 0.0000 0.00) 0%, rgb(0 0 0 / 0.55) 60%, transparent 100%);
@@ -100,7 +101,7 @@ html[data-skin="hydraulika"] .paper-grid::after {
   bottom: 0;
   left: -130px;
   right: -130px;
-  background-image: repeating-linear-gradient(90deg, transparent 0 34px, oklch(0.7783 0.1277 226.48 / 0.09) 34px 48px, transparent 48px 120px);
+  background-image: repeating-linear-gradient(90deg, transparent 0 34px, oklch(0.7783 0.1277 226.48 / 0.05) 34px 48px, transparent 48px 120px);
   animation: hydro-flow 9s linear infinite;
 }
 @keyframes hydro-flow {

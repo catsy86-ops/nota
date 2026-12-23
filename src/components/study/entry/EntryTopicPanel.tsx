@@ -1,4 +1,5 @@
 import { Play, TriangleAlert } from "lucide-react";
+import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { MODULES, TOPICS } from "@/lib/study/content";
@@ -23,10 +24,10 @@ export function EntryTopicPanel({ topic, current, items, checked, onTopic, onTog
       {topic === "punkty" && <div className="px-2 py-1"><HeightsButton variant="link" /></div>}
       <label className="block space-y-1 text-xs text-muted-foreground">
         Czego dotyczy
-        <select
+        <Select
           value={topic}
           onChange={(e) => onTopic(e.target.value)}
-          className="w-full rounded-field border border-border bg-background px-3 py-2 text-base sm:text-sm text-foreground outline-hidden focus:ring-2 focus:ring-ring"
+          className="w-full"
         >
           <option value="">Ogólnie (bez tematu)</option>
           {MODULES.map((m) => (
@@ -34,7 +35,7 @@ export function EntryTopicPanel({ topic, current, items, checked, onTopic, onTog
               {TOPICS.filter((t) => t.module === m.id).map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
             </optgroup>
           ))}
-        </select>
+        </Select>
       </label>
       {current && (
         <>

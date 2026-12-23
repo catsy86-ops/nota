@@ -25,7 +25,7 @@ async function photo(page: Page) {
 
 test("rysunek na zdjęciu: płótno w proporcjach zdjęcia, kreska, zapis podmienia zdjęcie we wpisie", async ({ page }) => {
   await page.goto("/praca");
-  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis)$/ }).click();
+  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis|Dodaj wpis)$/ }).click();
   const sheet = page.getByTestId("journal-entry-sheet");
   await sheet.getByLabel("Co się dzieje?").fill("Pion przed zakryciem");
   await sheet.getByTestId("journal-photo-input").setInputFiles([await photo(page)]);
@@ -56,7 +56,7 @@ test("rysunek na zdjęciu: płótno w proporcjach zdjęcia, kreska, zapis podmie
 
 test("„Cofnij rysunek” przywraca oryginał zdjęcia, także po zapisie wpisu (H0.1)", async ({ page }) => {
   await page.goto("/praca");
-  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis)$/ }).click();
+  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis|Dodaj wpis)$/ }).click();
   const sheet = page.getByTestId("journal-entry-sheet");
   await sheet.getByLabel("Co się dzieje?").fill("Podejście umywalki");
   await sheet.getByTestId("journal-photo-input").setInputFiles([await photo(page)]);

@@ -34,7 +34,7 @@ export function JournalToolsSheet({ open, onOpenChange, tools }: { open: boolean
     <Dialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="sm:max-w-md" data-testid="journal-tools">
         <DialogHeader>
-          <DialogTitle className="font-display">Narzędzia dziennika</DialogTitle>
+          <DialogTitle>Narzędzia dziennika</DialogTitle>
           <DialogDescription>Dzień na budowie, materiał i rozliczenia.</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">

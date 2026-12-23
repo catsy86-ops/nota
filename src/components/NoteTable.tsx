@@ -1,3 +1,4 @@
+import { Select } from "@/components/ui/select";
 import { cardVariant } from "@/components/ui/card";
 import { ArrowDown, ArrowUp, Bell, ChevronDown, Columns3, Flag, Pin } from "lucide-react";
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -133,7 +134,7 @@ export function PropCell({ def, note, onUpdate }: { def: PropDef; note: Note; on
 
   if (def.type === "select") {
     return (
-      <select
+      <Select
         aria-label={label}
         value={current}
         onClick={stop}
@@ -144,7 +145,7 @@ export function PropCell({ def, note, onUpdate }: { def: PropDef; note: Note; on
         <option value="">—</option>
         {/* Wartość spoza listy (opcję usunięto) nie jest wybieralna, więc pokazujemy jako pustą. */}
         {(def.options ?? []).map((o) => <option key={o} value={o}>{o}</option>)}
-      </select>
+      </Select>
     );
   }
 

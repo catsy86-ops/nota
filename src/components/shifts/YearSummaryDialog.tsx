@@ -61,7 +61,7 @@ function YearBody({ data, initialYear, onOpenChange, onOpenMonth }: { data: Shif
   return (
     <>
       <DialogHeader>
-        <DialogTitle className="font-display flex items-center gap-1">
+        <DialogTitle className="flex items-center gap-1">
           <Button type="button" aria-label="Poprzedni rok" onClick={() => setYear((y) => y - 1)}
             variant="ghost" size="icon" className="-ml-2 [&_svg]:size-5">
             <ChevronLeft className="size-5" aria-hidden />
@@ -139,7 +139,7 @@ function YearBody({ data, initialYear, onOpenChange, onOpenMonth }: { data: Shif
             </tr>
           </tfoot>
         </table>
-        <p className="mt-2 font-body text-2xs text-muted-foreground">
+        <p className="ui-hint mt-2 font-body">
           Godziny i nadgodziny w godzinach (np. 7,5 = 7 h 30 min).{paid ? " Zarobek brutto w zł." : ""}
         </p>
       </div>

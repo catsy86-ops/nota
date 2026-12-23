@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { FileCode2 } from "lucide-react";
 import { toast } from "sonner";
+import { Select } from "@/components/ui/select";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -147,7 +148,7 @@ export function InvoiceDialog({ open, onOpenChange, site, job, billing }: {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent ref={formRef} className="max-h-dialog overflow-y-auto sm:max-w-lg" data-testid="invoice-dialog">
         <DialogHeader>
-          <DialogTitle className="font-display">Faktura dla „{site.name}”</DialogTitle>
+          <DialogTitle>Faktura dla „{site.name}”</DialogTitle>
           <DialogDescription>
             {job ? "Pozycje z wyceny." : "Pozycje z rozliczenia budowy, bez tego, co już jest na fakturach."} Po wystawieniu faktury nie da się zmienić — poprawia ją tylko korekta (przycisk „Koryguj” przy fakturze). Aplikacja zapisuje plik XML (FA(3)),
             który wgrasz do KSeF albo przekażesz księgowej; niczego sama nie wysyła.
@@ -206,9 +207,9 @@ export function InvoiceDialog({ open, onOpenChange, site, job, billing }: {
             ))}
             <label className="ml-auto flex items-center gap-1.5 text-sm">
               Stawka VAT dla wszystkich
-              <select aria-label="Stawka VAT dla wszystkich" value={rate} onChange={(e) => { setRate(Number(e.target.value) as VatRate); setOverrides({}); }} className={cn(fieldCls, "w-auto")}>
+              <Select aria-label="Stawka VAT dla wszystkich" value={rate} onChange={(e) => { setRate(Number(e.target.value) as VatRate); setOverrides({}); }} size="sm">
                 {VAT_RATES.map((r) => <option key={r} value={r}>{r === 0 ? "0% (krajowa)" : `${r}%`}</option>)}
-              </select>
+              </Select>
             </label>
           </div>
           <ul className="space-y-1 text-sm" aria-label="Pozycje faktury">
@@ -216,9 +217,9 @@ export function InvoiceDialog({ open, onOpenChange, site, job, billing }: {
               <li key={i} className="flex flex-wrap items-baseline justify-end gap-x-2 gap-y-1 sm:flex-nowrap" data-testid="invoice-line">
                 <span className="min-w-0 flex-1 break-words phone:basis-full">{l.name}</span>
                 <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">{l.qtyMilli / 1000} {l.unit}</span>
-                <select aria-label={`Stawka VAT pozycji ${i + 1}`} value={l.rate} onChange={(e) => setOverrides((o) => ({ ...o, [i]: Number(e.target.value) as VatRate }))} className={cn(fieldCls, "h-8 w-auto shrink-0 px-1 coarse:h-11")}>
+                <Select aria-label={`Stawka VAT pozycji ${i + 1}`} value={l.rate} onChange={(e) => setOverrides((o) => ({ ...o, [i]: Number(e.target.value) as VatRate }))} size="sm" className="shrink-0">
                   {VAT_RATES.map((r) => <option key={r} value={r}>{r === 0 ? "0%" : `${r}%`}</option>)}
-                </select>
+                </Select>
                 <span className="shrink-0 font-mono tabular-nums">{fromGrosze(totals.lines[i].gross)}</span>
               </li>
             ))}
@@ -233,9 +234,9 @@ export function InvoiceDialog({ open, onOpenChange, site, job, billing }: {
         <fieldset className="min-w-0 grid grid-cols-2 gap-2">
           <legend className="mb-1 section-caps">Płatność i data</legend>
           <label className="space-y-1 text-xs text-muted-foreground">Forma płatności
-            <select aria-label="Forma płatności" value={form} onChange={(e) => setForm(Number(e.target.value) as 1 | 2 | 6 | 7)} className={fieldCls}>
+            <Select aria-label="Forma płatności" value={form} onChange={(e) => setForm(Number(e.target.value) as 1 | 2 | 6 | 7)} size="sm" className="w-full">
               {PAYMENT_FORMS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
-            </select>
+            </Select>
           </label>
           <label className="space-y-1 text-xs text-muted-foreground">Termin płatności
             <input {...mark("payment.dueDate")} type="date" value={due} onChange={(e) => setDue(e.target.value)} disabled={form === 1 || form === 7} className={fieldCls} />

@@ -70,7 +70,7 @@ test("etapy: odhaczenie, własny etap, usunięcie z Cofnij, postęp przy budowie
 
 test("wpis „Zrobione” podsuwa następne etapy — stuknięcie odhacza, „Cofnij” przywraca", async ({ page }) => {
   await page.goto("/praca");
-  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis)$/ }).click();
+  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis|Dodaj wpis)$/ }).click();
   const sheet = page.getByTestId("journal-entry-sheet");
   await sheet.getByRole("radio", { name: "Zrobione" }).click();
   const chips = sheet.getByTestId("journal-stage-chips").getByRole("button");

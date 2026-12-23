@@ -37,7 +37,7 @@ export function PointsEstimate({ site, points }: { site: SiteInfo; points: reado
   }
 
   return (
-    <details className="rounded-card border border-dashed border-border px-3 py-2 text-sm" data-testid="points-estimate">
+    <details className="disclosure rounded-card border border-dashed border-border px-3 py-2 text-sm" data-testid="points-estimate">
       <summary className="cursor-pointer select-none coarse:py-2">
         <span className="font-medium">Materiał na start</span>{" "}
         <span className="text-xs text-muted-foreground">z zestawów · {est.covered} z {start.length} {pluralPl(start.length, ["punktu", "punktów", "punktów"])} bez podejścia</span>
@@ -64,7 +64,7 @@ export function PointsEstimate({ site, points }: { site: SiteInfo; points: reado
             Bez zestawu: {est.uncovered.map((u) => `${pointType(u.type).label} ×${u.count}`).join(", ")}.
           </p>
         )}
-        <p className="text-2xs text-muted-foreground">Szacunek na podejścia — piony i rozprowadzenie policz osobno.</p>
+        <p className="ui-hint">Szacunek na podejścia — piony i rozprowadzenie policz osobno.</p>
         <Button type="button" size="sm" variant="outline" onClick={addToShortages} disabled={empty} className="coarse:h-11">
           <PackagePlus className="size-4" aria-hidden />Dodaj do braków
         </Button>

@@ -298,7 +298,7 @@ export function BottomNav({ view, onGo, onOpenPalette, onNew, onOpenSettings, on
           }}
         >
           <SheetHeader className="text-left">
-            <SheetTitle className="font-display">Więcej</SheetTitle>
+            <SheetTitle>Więcej</SheetTitle>
           </SheetHeader>
           <SheetGroup title="Szybko">
             <SheetTile Icon={Plus} label="Dodaj notatkę" onClick={() => { setMoreOpen(false); setQuickOpen(true); }} />

@@ -10,7 +10,7 @@ test.beforeEach(async ({ page }) => {
 
 async function openEntry(page: Page): Promise<Locator> {
   await page.getByRole("tab", { name: "Dziennik" }).click();
-  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis)$/ }).click();
+  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis|Dodaj wpis)$/ }).click();
   const sheet = page.getByTestId("journal-entry-sheet");
   await expect(sheet).toBeVisible();
   return sheet;

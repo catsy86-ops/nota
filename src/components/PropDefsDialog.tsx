@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
+import { StatusPanel } from "@/components/StatusPanel";
+import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -59,7 +61,7 @@ export function PropDefsDialog({ open, onOpenChange, defs, onAdd, onUpdate, onDe
         </DialogHeader>
 
         {defs.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nie ma jeszcze żadnych pól.</p>
+          <StatusPanel size="inline" title="Nie masz jeszcze żadnych pól" description="Dodaj pierwsze poniżej." />
         ) : (
           <ul className="space-y-3" aria-label="Istniejące pola">
             {defs.map((def) => (
@@ -82,14 +84,14 @@ export function PropDefsDialog({ open, onOpenChange, defs, onAdd, onUpdate, onDe
                   {isReadOnlyPropType(def.type) ? (
                     <span className="shrink-0 text-xs text-muted-foreground">{PROP_TYPE_LABELS[def.type]}</span>
                   ) : (
-                    <select
+                    <Select
                       aria-label={`Typ pola ${def.name}`}
                       value={retype?.id === def.id ? retype.type : def.type}
                       onChange={(e) => pickType(def, e.target.value as PropType)}
-                      className="h-9 rounded-control border max-sm:min-w-0 max-sm:flex-1 border-input bg-background px-2 text-sm coarse:h-11"
+                      size="sm" className="max-sm:min-w-0 max-sm:flex-1"
                     >
                       {RETYPE_TYPES.map((t) => <option key={t} value={t}>{PROP_TYPE_LABELS[t]}</option>)}
-                    </select>
+                    </Select>
                   )}
                   {confirmId === def.id ? (
                     <span className="flex shrink-0 items-center gap-1 text-xs">
@@ -145,14 +147,14 @@ export function PropDefsDialog({ open, onOpenChange, defs, onAdd, onUpdate, onDe
               onChange={(e) => setName(e.target.value)}
               className="h-9 max-sm:basis-full sm:w-auto sm:min-w-0 sm:flex-1"
             />
-            <select
+            <Select
               aria-label="Typ nowego pola"
               value={type}
               onChange={(e) => setType(e.target.value as PropType)}
-              className="h-9 rounded-control border border-input bg-background px-2 text-sm"
+              size="sm"
             >
               {PROP_TYPES.map((t) => <option key={t} value={t}>{PROP_TYPE_LABELS[t]}</option>)}
-            </select>
+            </Select>
           </div>
           {hasPropOptions(type) && (
             <Input

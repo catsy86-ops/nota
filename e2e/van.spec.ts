@@ -20,7 +20,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function entryWithKolano(page: Page, qty: number, delivery = false) {
-  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis)$/ }).click();
+  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis|Dodaj wpis)$/ }).click();
   const sheet = page.getByTestId("journal-entry-sheet");
   const box = sheet.getByTestId("fittings");
   // Pole kształtek zostaje otwarte po poprzednim wpisie — otwieramy tylko, gdy go nie ma.

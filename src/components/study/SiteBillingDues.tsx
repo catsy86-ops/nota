@@ -92,7 +92,7 @@ export function SiteBillingDues({ site, billing, hours, points }: {
       <h4 className="section-caps">Należności</h4>
 
       <ul className="space-y-1 text-sm" aria-label="Naliczone">
-        {st.lines.length === 0 && <li className="text-xs text-muted-foreground">Nic jeszcze nie naliczone — wpisz stawki niżej, a pozycje pojawią się tutaj.</li>}
+        {st.lines.length === 0 && <li className="ui-hint">Nic jeszcze nie naliczone — wpisz stawki niżej, a pozycje pojawią się tutaj.</li>}
         {st.lines.map((l, i) => (
           <li key={`${l.kind}-${i}`} className="flex items-baseline gap-2">
             <span className="min-w-0 flex-1"><span className="font-medium">{l.label}</span> <span className="text-xs text-muted-foreground">{l.detail}</span></span>

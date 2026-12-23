@@ -17,16 +17,16 @@ const noop = () => {};
 const names = () => screen.getAllByRole("listitem").map((li) => within(li).getAllByRole("button")[0].textContent ?? "");
 
 describe("PlansList", () => {
-  it("przed wczytaniem dokumentu nie pokazuje „Brak analiz”", () => {
+  it("przed wczytaniem dokumentu nie pokazuje „Nie masz jeszcze analiz”", () => {
     render(<PlansList plans={[]} loaded={false} onOpen={noop} onNew={noop} />);
-    expect(screen.queryByText("Brak analiz")).toBeNull();
+    expect(screen.queryByText("Nie masz jeszcze analiz")).toBeNull();
     expect(screen.getByRole("status", { name: "Wczytuję analizy" })).toBeTruthy();
   });
 
   it("pusty stan ma kroki i akcję dodania planu", () => {
     const onNew = vi.fn();
     render(<PlansList plans={[]} loaded onOpen={noop} onNew={onNew} />);
-    expect(screen.getByText("Brak analiz")).toBeTruthy();
+    expect(screen.getByText("Nie masz jeszcze analiz")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Dodaj pierwszy plan" }));
     expect(onNew).toHaveBeenCalledOnce();
   });

@@ -384,7 +384,7 @@ const Index = () => {
   const todaySplit = view === "today" && !deferredSearch;
   // Pusta lista widoku notatek; na Dziś (od `xl`) stoi w prawej kolumnie.
   const listEmpty = !isAppView(view) && view !== "widget" && displayNotes.length === 0 && reminderRowCount === 0;
-  const emptyState = <EmptyState key="empty" view={view} search={deferredSearch} elsewhere={elsewhere} onGo={setView} onNew={view === "inbox" ? undefined : () => expandAddNote(view === "reminders" ? "reminder" : undefined)} onClearSearch={() => setSearch("")} />;
+  const emptyState = <EmptyState key="empty" view={view} search={deferredSearch} elsewhere={elsewhere} onGo={setView} onNew={view === "inbox" ? undefined : view === "reminders" ? () => dialogs.setReminderFor({ noteId: null }) : () => expandAddNote()} onClearSearch={() => setSearch("")} />;
   const canvasOn = useFeatureFlags().canvasBoard;
   const canvasNotes = useMemo(() => [...notes, ...archivedNotes], [notes, archivedNotes]);
   const hasPrivate = useMemo(() => notes.some((n) => n.locked), [notes]);

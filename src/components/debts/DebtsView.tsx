@@ -70,7 +70,8 @@ export function DebtsView({ addReminderNote, reminders }: { addReminderNote?: Ad
     // kolumnie, a lista osób nie spada pod niego. Węższe ekrany i pusty stan — jedna kolumna jak dotąd.
     <div className="@container w-full">
     <section aria-label="Długi" className={cn("w-full max-w-(--page-form) pb-32", wide && "@5xl:grid @5xl:max-w-(--page-wide) @5xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] @5xl:grid-rows-[repeat(4,auto)_1fr] @5xl:items-start @5xl:gap-x-8")}>
-      <PageActions>
+      {/* C3: bez wpisów nie ma kwot do ukrycia. Włączone ukrywanie zostaje pod ręką, żeby dało się je wyłączyć. */}
+      {(entries.length > 0 || hidden) && <PageActions>
         <Button
           variant="ghost"
           size="sm"
@@ -80,7 +81,7 @@ export function DebtsView({ addReminderNote, reminders }: { addReminderNote?: Ad
           {hidden ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
           {hidden ? "Pokaż kwoty" : "Ukryj kwoty"}
         </Button>
-      </PageActions>
+      </PageActions>}
 
       {/* 3.6: bez wpisów zostaje jeden pusty stan (jego „Dodaj pierwszy wpis” rozwija formularz), bez saldo 0,00 zł obok.
           Z wpisami formularz zwija się do „Nowy wpis” na każdym ekranie. */}

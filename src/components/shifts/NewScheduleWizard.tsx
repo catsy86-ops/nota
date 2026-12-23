@@ -1,3 +1,4 @@
+import { Select } from "@/components/ui/select";
 import { cardVariant } from "@/components/ui/card";
 import { useState } from "react";
 import { format } from "date-fns";
@@ -58,7 +59,7 @@ export function NewScheduleWizard({ open, onOpenChange }: { open: boolean; onOpe
     <Dialog open={open} onOpenChange={(v) => { if (!v) close(); else onOpenChange(true); }}>
       <ResponsiveDialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle className="font-display">Nowy grafik</DialogTitle>
+          <DialogTitle>Nowy grafik</DialogTitle>
           <DialogDescription>Krok {step + 1} z {STEPS.length}: {STEPS[step]}</DialogDescription>
         </DialogHeader>
 
@@ -79,9 +80,9 @@ export function NewScheduleWizard({ open, onOpenChange }: { open: boolean; onOpe
             </Field>
             <Field label="System czasu pracy">
               {(c) => (
-                <select {...c} value={workSystem} onChange={(e) => setWorkSys(e.target.value as WorkSystem)} className={cn(CONTROL, c.className)}>
+                <Select {...c} value={workSystem} onChange={(e) => setWorkSys(e.target.value as WorkSystem)} className={cn("w-full", c.className)}>
                   {(Object.keys(WORK_SYSTEM_LABELS) as WorkSystem[]).map((w) => <option key={w} value={w}>{WORK_SYSTEM_LABELS[w]}</option>)}
-                </select>
+                </Select>
               )}
             </Field>
           </div>
@@ -93,7 +94,7 @@ export function NewScheduleWizard({ open, onOpenChange }: { open: boolean; onOpe
               <input type="checkbox" checked={withTypes} onChange={(e) => setWithTypes(e.target.checked)} className="mt-1 size-4 accent-primary" />
               <span>
                 Dodaj startowe rodzaje
-                <span className="block text-xs text-muted-foreground">Dniówka 8–16, Budowa 7–17, urlop i L4. Potem zmienisz je albo dodasz własne.</span>
+                <span className="ui-hint block">Dniówka 8–16, Budowa 7–17, urlop i L4. Potem zmienisz je albo dodasz własne.</span>
               </span>
             </label>
           </div>

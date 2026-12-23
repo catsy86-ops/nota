@@ -3,6 +3,7 @@ import { useId, useMemo, useState } from "react";
 import { AnimatePresence, m as motion } from "framer-motion";
 import { listItemMotion } from "@/lib/cardMotion";
 import { useMotionPref } from "@/hooks/useMotionPref";
+import { Select } from "@/components/ui/select";
 import { Sparkline } from "@/components/ui/mini-charts";
 import { ArrowDownLeft, ArrowUpRight, Check, Combine, Pencil, Plus, Send, Trash2, TriangleAlert, Undo2, BellRing, FileDown } from "lucide-react";
 import { toast } from "sonner";
@@ -116,7 +117,7 @@ function PersonHistory({ person, onDone, reminders, addReminderNote, people, hid
   return (
     <>
       <SheetHeader className="text-left">
-        <SheetTitle className="font-display text-2xl">{person.name}</SheetTitle>
+        <SheetTitle>{person.name}</SheetTitle>
         <SheetDescription>
           {person.balance === 0 ? "Rozliczone." : person.balance > 0 ? `Do oddania: ${amountText(person.balance, hidden)}` : `Twój dług: ${amountText(-person.balance, hidden)}`}
         </SheetDescription>
@@ -324,14 +325,14 @@ function PersonTools({ person, others, onRekey, reminders, addReminderNote }: { 
           <label className="inline-flex items-center gap-1.5">
             <Combine className="size-4 text-muted-foreground" aria-hidden />
             <span className="sr-only">Połącz z inną osobą</span>
-            <select
+            <Select
               value=""
               onChange={(e) => { if (e.target.value) setMergeKey(e.target.value); }}
-              className="h-9 rounded-field border border-input bg-background px-2 text-sm coarse:h-11"
+              size="sm"
             >
               <option value="">Połącz z…</option>
               {candidates.map((p) => <option key={p.key} value={p.key}>{p.name}</option>)}
-            </select>
+            </Select>
           </label>
         )}
       </div>

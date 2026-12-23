@@ -10,12 +10,14 @@ import type { DayEntry } from "@/lib/shifts";
  * G2.2: pusty miesiąc i pusty tydzień mają ten sam pusty stan. Z wcześniejszymi dniami proponujemy
  * przedłużenie cyklu. Nic nie renderuje, gdy w widocznym okresie jest choć jeden wpis.
  */
-export function EmptyShifts({ days, isWeek, weekStart, monthKey, onPattern, onTemplate, onCopyPreviousMonth, className }: {
+export function EmptyShifts({ days, isWeek, weekStart, monthKey, hasTemplates, onPattern, onTemplate, onCopyPreviousMonth, className }: {
   days: Record<string, DayEntry>;
   isWeek: boolean;
   weekStart: string;
   /** `YYYY-MM` pokazywanego miesiąca. */
   monthKey: string;
+  /** Są zapisane szablony tygodnia; bez nich ten przycisk prowadziłby do pustej listy. */
+  hasTemplates: boolean;
   onPattern: () => void;
   onTemplate: () => void;
   onCopyPreviousMonth: () => void;
@@ -25,6 +27,10 @@ export function EmptyShifts({ days, isWeek, weekStart, monthKey, onPattern, onTe
     ? !Array.from({ length: 7 }, (_, i) => addDaysToKey(weekStart, i)).some((k) => days[k])
     : !Object.keys(days).some((k) => k.startsWith(monthKey));
   if (!empty) return null;
+  // C3: jedna główna akcja, a obok tylko te, które mają z czego skorzystać (jest szablon, jest co skopiować).
+  const [y, m] = monthKey.split("-").map(Number);
+  const prevKey = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
+  const canCopy = !isWeek && Object.keys(days).some((k) => k.startsWith(prevKey));
   const extend = !isWeek && Object.keys(days).some((k) => k < `${monthKey}-01`);
   return (
     // Ten sam pusty stan co w innych działach (`StatusPanel`, nowy plan 2.5): przerywana ramka, szkic kalendarza.
@@ -36,10 +42,12 @@ export function EmptyShifts({ days, isWeek, weekStart, monthKey, onPattern, onTe
             <Button type="button" onClick={onPattern} className="coarse:h-11">
               {extend ? "Przedłuż cykl" : "Nałóż cykl"}
             </Button>
-            <Button type="button" onClick={onTemplate} variant="outline" className="coarse:h-11">
-              Szablon tygodnia
-            </Button>
-            {!isWeek && (
+            {hasTemplates && (
+              <Button type="button" onClick={onTemplate} variant="outline" className="coarse:h-11">
+                Szablon tygodnia
+              </Button>
+            )}
+            {canCopy && (
               <Button type="button" onClick={onCopyPreviousMonth} variant="outline" className="coarse:h-11">
                 Skopiuj poprzedni miesiąc
               </Button>

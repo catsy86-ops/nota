@@ -18,7 +18,7 @@ test.beforeEach(async ({ page }) => {
 
 test("szablon etapu: lista kontrolna przełącza linię w opisie, widać podpowiedź zdjęć", async ({ page }) => {
   await page.goto("/praca");
-  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis)$/ }).click();
+  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis|Dodaj wpis)$/ }).click();
   const sheet = page.getByTestId("journal-entry-sheet");
   await sheet.getByRole("radio", { name: "Zrobione" }).click();
   await sheet.getByRole("button", { name: "Odhacz etap: Kanalizacja podposadzkowa" }).click();
@@ -37,7 +37,7 @@ test("szablon etapu: lista kontrolna przełącza linię w opisie, widać podpowi
 
 test("szablon etapu (B2.9): własna lista zastępuje wbudowaną, „Przywróć domyślne” wraca", async ({ page }) => {
   await page.goto("/praca");
-  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis)$/ }).click();
+  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis|Dodaj wpis)$/ }).click();
   const sheet = page.getByTestId("journal-entry-sheet");
   await sheet.getByRole("radio", { name: "Zrobione" }).click();
   await sheet.getByRole("button", { name: "Odhacz etap: Kanalizacja podposadzkowa" }).click();

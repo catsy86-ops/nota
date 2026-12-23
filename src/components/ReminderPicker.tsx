@@ -1,3 +1,4 @@
+import { Input } from "@/components/ui/input";
 import { forwardRef, useEffect, useId, useRef, useState, type HTMLAttributes, type MouseEvent, type ReactNode, type Ref } from "react";
 import { Bell, BellRing, Repeat, X } from "lucide-react";
 import { isSameDay as sameDay } from "date-fns";
@@ -269,12 +270,12 @@ export function ReminderPicker({ reminder, reminderRepeat, reminderRule, reminde
             <StepLabel>Godzina</StepLabel>
             <div className="flex items-center gap-2">
               <label htmlFor={`${uid}-time`} className="text-xs text-muted-foreground">Godzina:</label>
-              <input
+              <Input
                 id={`${uid}-time`}
                 type="time"
                 value={time}
                 onChange={(e) => setTime(e.target.value)}
-                className="max-sm:h-11 text-sm bg-muted/60 border border-border rounded-field px-2 py-1 outline-hidden focus:ring-2 focus:ring-ring text-foreground"
+                className="h-9 w-auto text-foreground coarse:h-11"
               />
             </div>
             <div role="group" aria-label="Godzina terminu" className="flex flex-wrap gap-1.5">
@@ -293,7 +294,6 @@ export function ReminderPicker({ reminder, reminderRepeat, reminderRule, reminde
             value={repeat}
             onChange={setRepeat}
             date={date}
-            className="text-xs bg-muted/60 border border-border rounded-field px-2 py-1 outline-hidden focus:ring-2 focus:ring-ring text-foreground"
           />
         </div>
         <RepeatRuleExtras id={uid} value={repeat} onChange={setRepeat} />
@@ -303,9 +303,9 @@ export function ReminderPicker({ reminder, reminderRepeat, reminderRule, reminde
         {/* T 3.2: drugi sygnał przed terminem; termin dalej dzwoni o swojej porze. */}
         <ReminderLeadChips value={lead} onChange={setLead} />
         {pastTime && (
-          <p aria-live="polite" className="text-2xs text-destructive-ink">Ten termin jest w przeszłości — przypomnienie odezwie się przy najbliższym otwarciu aplikacji.</p>
+          <p aria-live="polite" className="text-sm text-destructive-ink">Ten termin jest w przeszłości — przypomnienie odezwie się przy najbliższym otwarciu aplikacji.</p>
         )}
-        <p className="text-2xs text-muted-foreground">
+        <p className="ui-hint">
           Działa najpewniej, gdy aplikacja zostaje otwarta w tle — bez serwera powiadomień push, zamknięta karta może dostarczyć przypomnienie dopiero po ponownym otwarciu appki.
         </p>
         {/* Wynik przed zapisem: to samo co „Zapiszę” wyżej, ale tuż nad przyciskiem, który to zapisze. */}

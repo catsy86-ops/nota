@@ -18,6 +18,9 @@ export const EMPTY_GLYPHS: Partial<Record<View, string[]>> = {
 /** Dziennik budowy bez wpisów: kartka zeszytu z marginesem, wiersze tekstu i długopis. */
 export const JOURNAL_GLYPH = ["M28 16 H92 V64 H28 Z", "M42 16 V64", "M52 30 H82", "M52 40 H78", "M52 50 H70", "M76 60 L92 44"];
 
+/** C1: Budowa bez żadnej budowy — dom z dachem, drzwiami i rurą. */
+export const SITE_GLYPH = ["M34 40 V66 H86 V40", "M26 44 L60 18 L94 44", "M54 66 V50 H66 V66", "M74 40 V56 H86"];
+
 /** W5.4: Klienci bez wpisów — wizytówka z sylwetką. */
 export const CLIENTS_GLYPH = ["M26 22 H94 V64 H26 Z", "M48 38 A7 7 0 1 1 47.9 38 Z", "M36 58 C36 48 60 48 60 58", "M68 34 H86", "M68 44 H82", "M68 54 H78"];
 

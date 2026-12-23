@@ -75,7 +75,7 @@ export default function ShareNoteDialog({ note, open, onOpenChange }: ShareNoteD
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md" onClick={(e) => e.stopPropagation()}>
         <DialogHeader>
-          <DialogTitle className="font-display">Udostępnij notatkę</DialogTitle>
+          <DialogTitle>Udostępnij notatkę</DialogTitle>
         </DialogHeader>
         <div className="space-y-3 pt-2">
           <Button variant="outline" className="w-full justify-start gap-3" onClick={copyText}>

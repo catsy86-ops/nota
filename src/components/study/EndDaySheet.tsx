@@ -118,7 +118,7 @@ function EndDayBody({ onOpenChange, journal, wholesaleCount, onHours, onReport, 
     <Dialog open onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="gap-0 p-0 sm:max-w-sm" data-testid="end-day">
         <div className="space-y-1 border-b border-border px-5 pb-4 pt-5 pr-12">
-          <DialogTitle className="flex items-center gap-1.5 font-display text-lg">
+          <DialogTitle className="flex items-center gap-1.5">
             <Icon className="size-5 shrink-0 text-primary-ink" aria-hidden />{step.title}
           </DialogTitle>
           <DialogDescription className="text-xs" data-testid="end-day-step">

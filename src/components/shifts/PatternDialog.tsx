@@ -1,3 +1,4 @@
+import { Select } from "@/components/ui/select";
 import { cardVariant } from "@/components/ui/card";
 import { useMemo, useState } from "react";
 import { pluralPl } from "@/lib/plural";
@@ -122,7 +123,7 @@ function PatternForm({ onOpenChange, types, patterns, defaultStart, onApply, ove
   return (
     <>
       <DialogHeader>
-        <DialogTitle className="font-display">Cykl zmian</DialogTitle>
+        <DialogTitle>Cykl zmian</DialogTitle>
         <DialogDescription>Ułóż powtarzający się układ i nałóż go na grafik.</DialogDescription>
       </DialogHeader>
 
@@ -187,10 +188,10 @@ function PatternForm({ onOpenChange, types, patterns, defaultStart, onApply, ove
             {(c) => <Input {...c} type="date" value={start} onChange={(e) => setStart(e.target.value)} className="min-w-0" />}
           </Field>
           <Field label="Na okres" className="min-w-0">
-            {(c) => <select {...c} value={range} onChange={(e) => setRange(Number(e.target.value))}
-              className="h-10 w-full rounded-control border border-input bg-background px-2 text-sm outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+            {(c) => <Select {...c} value={range} onChange={(e) => setRange(Number(e.target.value))}
+              className="w-full">
               {RANGES.map((r, i) => <option key={r.label} value={i}>{r.label}</option>)}
-            </select>}
+            </Select>}
           </Field>
         </div>
 

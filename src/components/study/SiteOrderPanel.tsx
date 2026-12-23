@@ -96,7 +96,7 @@ export function SiteOrderPanel({ site }: { site: SiteInfo }) {
         </Button>
       </div>}
       {site.orders && site.orders.length > 0 && (
-        <details className="text-xs text-muted-foreground" data-testid="site-order-history">
+        <details className="disclosure text-xs text-muted-foreground" data-testid="site-order-history">
           <summary className="cursor-pointer select-none py-1 coarse:py-2">Poprzednie zamówienia ({site.orders.length})</summary>
           <ul className="mt-1 space-y-0.5">
             {[...site.orders].reverse().map((o) => <li key={o.at} className="font-mono tabular-nums">{orderLogLine(o)}</li>)}

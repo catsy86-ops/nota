@@ -19,6 +19,7 @@ import { toastWithUndo } from "@/lib/undoToast";
 import { format } from "date-fns";
 import { pl } from "date-fns/locale";
 import type { Note } from "@/hooks/useNotes";
+import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
 import { MarkdownRenderer } from "@/components/MarkdownRenderer";
@@ -617,17 +618,17 @@ export function NoteReader({ note, mode, searchQuery, knownTitles, wikiIndex, on
                 {canEdit && !note.locked && !present && (parentOptions.length > 0 || currentParent) && (
                   <label className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
                     Notatka nadrzędna
-                    <select
+                    <Select
                       value={currentParent}
                       onChange={(e) => setParent(note.id, e.target.value || null)}
-                      className="min-w-0 max-w-56 flex-1 truncate rounded-control border border-border bg-background px-2 py-1 text-xs text-foreground"
+                      size="sm" className="max-w-56 flex-1 truncate"
                     >
                       <option value="">Brak (poziom główny)</option>
                       {currentParent && !parentOptions.some((o) => o.id === currentParent) && (
                         <option value={currentParent}>{treeNotes.find((n) => n.id === currentParent)?.title.trim() || "Bez tytułu"}</option>
                       )}
                       {parentOptions.map((o) => <option key={o.id} value={o.id}>{o.title.trim() || "Bez tytułu"}</option>)}
-                    </select>
+                    </Select>
                   </label>
                 )}
               </div>

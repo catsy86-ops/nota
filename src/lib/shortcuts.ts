@@ -1,5 +1,5 @@
 // Źródło prawdy skrótów (plan 3.8): ta sama tabela w ShortcutsDialog i w podpowiedziach (`HoverTip`).
-import { MOD_KEY } from "@/lib/platform";
+import { MOD_KEY, modShortcut } from "@/lib/platform";
 
 interface ShortcutGroup {
   heading: string;
@@ -46,6 +46,14 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { keys: ["P"], label: "Poprzedni miesiąc" },
       { keys: ["C"], label: "Nowy termin na wybrany dzień" },
       { keys: ["Enter"], label: "Nowy termin na wybrany dzień" },
+    ],
+  },
+  {
+    heading: "Grafik (gdy fokus na siatce dni)",
+    items: [
+      { keys: ["Shift + strzałki"], label: "Przenieś zmianę na inny dzień" },
+      { keys: ["Alt + Shift + strzałki"], label: "Skopiuj zmianę na inny dzień" },
+      { keys: [modShortcut("C"), modShortcut("V")], label: "Skopiuj i wklej wpis dnia (zmiana, odchylenie, notatka)" },
     ],
   },
   {

@@ -19,7 +19,7 @@ async function siteAt(page: import("@playwright/test").Page, name: string, lat: 
     navigator.geolocation.getCurrentPosition = (ok) => ok({ coords: { latitude: la, longitude: lo, accuracy: 10 } } as GeolocationPosition);
   }, [lat, lng]);
   await page.getByRole("tab", { name: "Dziennik" }).click();
-  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis)$/ }).click();
+  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis|Dodaj wpis)$/ }).click();
   const sheet = page.getByTestId("journal-entry-sheet");
   await sheet.getByRole("button", { name: /^(Dodaj budowę|Budowa: .*\. Zmień)$/ }).click();
   await sheet.getByLabel("Inwestycja / adres").fill(name);

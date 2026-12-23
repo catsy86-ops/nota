@@ -76,10 +76,10 @@ export function SiteSignatureDialog({ site, rooms, scope, stale, open, onOpenCha
     <Dialog open={open} onOpenChange={(o) => { if (!saving) onOpenChange(o); }}>
       <ResponsiveDialogContent className="gap-0 p-0 sm:max-w-md" data-testid="site-signature">
         <div className="space-y-1 border-b border-border px-5 pb-4 pt-5 pr-12">
-          <DialogTitle className="flex items-center gap-1.5 font-display text-lg">
+          <DialogTitle className="flex items-center gap-1.5">
             <PenLine className="size-5 shrink-0 text-primary-ink" aria-hidden />Podpis klienta
           </DialogTitle>
-          <DialogDescription className="text-xs">
+          <DialogDescription>
             Podpis trafia na protokół odbioru „{site.name}”{scope.length > 0 && <>, tylko zakres: {signedRooms(scope, rooms)}</>} (wydruk i PDF). Zostaje w karcie budowy i w kopii danych, nie w paczce ZIP. Usunięcie zdejmie go z protokołu na wszystkich urządzeniach, ale nie z kopii danych ani PDF-ów zapisanych wcześniej.
           </DialogDescription>
         </div>

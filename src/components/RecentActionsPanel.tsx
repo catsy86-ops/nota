@@ -72,7 +72,7 @@ export function RecentActionsPanel({ open, onOpenChange, onOpenNote }: Props) {
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="w-full sm:max-w-md flex flex-col pb-[env(safe-area-inset-bottom)]">
         <SheetHeader>
-          <SheetTitle className="flex items-center gap-2 font-display">
+          <SheetTitle className="flex items-center gap-2">
             <RotateCcwClock className="size-4 text-primary-ink" />
             Ostatnie akcje
           </SheetTitle>

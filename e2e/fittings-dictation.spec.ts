@@ -37,7 +37,7 @@ test.beforeEach(async ({ page }) => {
 
 test("dyktowanie kształtek: kilka pozycji naraz, powtórzona nazwa sumuje sztuki, zapis do wpisu", async ({ page }) => {
   await page.goto("/praca");
-  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis)$/ }).click();
+  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis|Dodaj wpis)$/ }).click();
   const sheet = page.getByTestId("journal-entry-sheet");
   // Sekcja kształtek jest zwinięta, dopóki jej nie otworzyć (Etap 3 Praca).
   await sheet.getByRole("button", { name: /^(\+ |✓ )?Kształtki$/ }).click();

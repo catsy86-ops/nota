@@ -82,8 +82,8 @@ export function SiteDiaryDialog({ site, journal, open, onOpenChange }: {
     <Dialog open={open} onOpenChange={(o) => { if (!busy) onOpenChange(o); }}>
       <ResponsiveDialogContent className="gap-0 p-0 sm:max-w-md" data-testid="site-diary">
         <div className="space-y-1 border-b border-border px-5 pb-4 pt-5 pr-12">
-          <DialogTitle className="font-display text-lg">Dziennik budowy (PDF)</DialogTitle>
-          <DialogDescription className="text-xs">
+          <DialogTitle>Dziennik budowy (PDF)</DialogTitle>
+          <DialogDescription>
             Wpisy dzień po dniu z osobami i zdjęciami; decyzje inwestora i roboty dodatkowe wyróżnione. To dziennik wykonawcy, nie urzędowy dziennik budowy.
           </DialogDescription>
         </div>

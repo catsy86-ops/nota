@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Trash } from "lucide-react";
+import { StatusPanel } from "@/components/StatusPanel";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -16,7 +17,7 @@ import { parseNum } from "./trainingFormat";
 
 export function PlanList({ plans }: { plans: PlanDay[] }) {
   const rowMotion = listItemMotion(useMotionPref().reduced);
-  if (plans.length === 0) return <p className="text-sm text-muted-foreground">Nie masz jeszcze planu dni. Dodaj go poniżej.</p>;
+  if (plans.length === 0) return <StatusPanel size="inline" title="Nie masz jeszcze planu dni" description="Dodaj go poniżej." />;
   return (
     <div className="space-y-2" data-testid="training-plans">
       <h3 className="section-caps">Plan dni</h3>

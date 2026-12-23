@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
 
 test("zdjęcie we wpisie w liście jest miniaturą (≤256 px), a oryginał zostaje w magazynie", async ({ page }) => {
   await page.goto("/praca");
-  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis)$/ }).click();
+  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis|Dodaj wpis)$/ }).click();
   const sheet = page.getByTestId("journal-entry-sheet");
   await sheet.getByLabel("Co się dzieje?").fill("Zdjęcie z miniaturą");
   const b64 = await page.evaluate(() => {

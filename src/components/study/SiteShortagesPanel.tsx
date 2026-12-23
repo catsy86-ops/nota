@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { catalogFittings, catalogPipes, useCatalogPrefs } from "@/lib/study/catalog";
 import { Copy, Mic, PackageX, Plus, X } from "lucide-react";
 import { toast } from "sonner";
+import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { haptic } from "@/lib/haptics";
 import { useDictation } from "@/hooks/useDictation";
@@ -155,16 +156,16 @@ export function SiteShortagesPanel({ site }: { site: SiteInfo }) {
                 {s.text}{s.qty && <span className="text-muted-foreground"> · {s.qty}</span>}
                 {otherAuthor(s.by, me) && <span className="text-2xs text-muted-foreground" data-testid="shortage-by"> · {s.by}</span>}
                 {(places.length > 0 || s.place) && s.status !== "delivered" && (
-                  <select
+                  <Select
                     value={s.place ?? ""}
                     onChange={(e) => { haptic("selection"); setSiteShortages(site.id, setShortagePlace(list, s.id, e.target.value), list); }}
                     aria-label={`Miejsce: ${s.text}`}
-                    className="-ml-1 block max-w-full truncate rounded-field bg-transparent py-0.5 text-xs text-muted-foreground outline-hidden hover:text-foreground focus:ring-2 focus:ring-ring coarse:min-h-11"
+                    className="-ml-1 block h-auto truncate border-0 bg-transparent px-1 py-0.5 text-xs text-muted-foreground hover:text-foreground"
                   >
                     <option value="">Miejsce: cała budowa</option>
                     {s.place && !places.includes(s.place) && <option value={s.place}>{s.place}</option>}
                     {places.map((p) => <option key={p} value={p}>{p}</option>)}
-                  </select>
+                  </Select>
                 )}
               </span>
               <span className="ml-auto flex shrink-0 items-center gap-1.5">

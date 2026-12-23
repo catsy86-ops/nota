@@ -37,8 +37,8 @@ export function StudyStatsDialog({ open, onOpenChange, onPractice }: { open: boo
       <ResponsiveDialogContent className="max-h-sheet overflow-y-auto sm:max-w-2xl" data-testid="study-stats">
         <div className="flex items-start justify-between gap-3 pr-8">
           <div>
-            <DialogTitle className="font-display text-lg">Statystyki</DialogTitle>
-            <DialogDescription className="text-xs">Trafność z quizu i powtórek, dni nauki i wpisy z budowy.</DialogDescription>
+            <DialogTitle>Statystyki</DialogTitle>
+            <DialogDescription>Trafność z quizu i powtórek, dni nauki i wpisy z budowy.</DialogDescription>
           </div>
           {onPractice && (
             <Button size="sm" onClick={onPractice} className="coarse:h-11 shrink-0">Ćwicz</Button>

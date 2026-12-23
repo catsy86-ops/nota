@@ -164,8 +164,8 @@ export function DimensionDrawer({ open, onOpenChange, imageUrl, dimensions, onSa
     <Dialog open={open} onOpenChange={requestClose}>
       <ResponsiveDialogContent className="gap-0 p-0 sm:max-w-2xl" data-testid="dimension-drawer">
         <div className="border-b border-border px-5 pb-4 pt-5">
-          <DialogTitle className="font-display text-lg">Wymiary na zdjęciu</DialogTitle>
-          <DialogDescription className="text-xs">Przeciągnij palcem od punktu do punktu albo stuknij dwa końce, potem wpisz wymiar. Zdjęcie zostaje bez zmian.</DialogDescription>
+          <DialogTitle>Wymiary na zdjęciu</DialogTitle>
+          <DialogDescription>Przeciągnij palcem od punktu do punktu albo stuknij dwa końce, potem wpisz wymiar. Zdjęcie zostaje bez zmian.</DialogDescription>
         </div>
 
         <div className="space-y-3 px-5 py-4">

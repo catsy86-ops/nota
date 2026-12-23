@@ -34,7 +34,7 @@ export function OfflineQueuePanel({ open, onOpenChange, offline }: OfflineQueueP
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="bottom" snap className="rounded-t-3xl pb-[calc(env(safe-area-inset-bottom)+16px)] border-t border-border/60">
         <SheetHeader className="text-left">
-          <SheetTitle className="font-display">Status zapisu i synchronizacji</SheetTitle>
+          <SheetTitle>Status zapisu i synchronizacji</SheetTitle>
           <SheetDescription>
             Co dzieje się z Twoimi notatkami — lokalnie i między urządzeniami.
           </SheetDescription>
@@ -54,7 +54,7 @@ export function OfflineQueuePanel({ open, onOpenChange, offline }: OfflineQueueP
             <HardDrive className="size-4 shrink-0 text-primary-ink" />
             <span className="flex-1">
               Notatki są zapisywane lokalnie natychmiast
-              <span className="block text-xs text-muted-foreground">Działa też offline — nic nie czeka w kolejce.</span>
+              <span className="ui-hint block">Działa też offline — nic nie czeka w kolejce.</span>
             </span>
             <Check className="size-4 shrink-0 text-primary-ink" />
           </div>

@@ -59,7 +59,7 @@ afterEach(() => {
 describe("TrainingSection", () => {
   it("bez planu mówi to wprost", () => {
     render(<TrainingSection />);
-    expect(screen.getByText("Nie masz jeszcze planu dni. Dodaj go poniżej.")).toBeTruthy();
+    expect(screen.getByText("Nie masz jeszcze planu dni")).toBeTruthy();
   });
 
   it("pole „Dzień”: „Wczoraj” zapisuje trening na wczorajszy dzień bez godziny i wraca do „Dziś” (2.5)", () => {

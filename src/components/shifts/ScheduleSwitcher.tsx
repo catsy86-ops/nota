@@ -1,3 +1,4 @@
+import { Select } from "@/components/ui/select";
 import { cardVariant } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
@@ -55,24 +56,22 @@ export function ScheduleSwitcher({ overlayId = null, onOverlayChange }: { overla
   return (
     <div role="group" aria-label="Grafik" className="flex flex-wrap items-center gap-2">
       <NewScheduleWizard open={wizardOpen} onOpenChange={setWizardOpen} />
-      <select
+      <Select
         aria-label="Wybierz grafik"
         value={active.id}
         onChange={(e) => { setActiveSchedule(e.target.value); close(); }}
-        className="h-10 coarse:h-11 min-w-0 max-w-full rounded-card border border-input bg-background px-3 text-sm font-medium"
       >
         {schedules.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-      </select>
+      </Select>
       {onOverlayChange && (
-        <select
+        <Select
           aria-label="Nakładka grafiku"
           value={overlayId ?? ""}
           onChange={(e) => onOverlayChange(e.target.value || null)}
-          className="h-10 coarse:h-11 min-w-0 max-w-full rounded-control border border-input bg-background px-3 text-sm"
         >
           <option value="">Bez nakładki</option>
           {schedules.filter((s) => s.id !== active.id).map((s) => <option key={s.id} value={s.id}>Nakładka: {s.name}</option>)}
-        </select>
+        </Select>
       )}
       {mode === "none" && (
         <>

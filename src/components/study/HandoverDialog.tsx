@@ -37,7 +37,7 @@ export function HandoverDialog({ site, rooms, scope, onScope, stale, busy, open,
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-dialog overflow-y-auto sm:max-w-md" data-testid="handover-dialog">
         <DialogHeader>
-          <DialogTitle className="font-display">Protokół odbioru</DialogTitle>
+          <DialogTitle>Protokół odbioru</DialogTitle>
           <DialogDescription>„{site.name}”: etapy, próby szczelności, uwagi, zdjęcia i podpisy.</DialogDescription>
         </DialogHeader>
 

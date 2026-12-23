@@ -344,3 +344,15 @@ Dział opisany w jednym miejscu. Kalendarz pokazuje terminy przypomnień (`remin
 **Testy.** `src/components/calendar/MonthAgenda.test.tsx`, `e2e/reminders-calendar.spec.ts` („telefon: panel dnia podaje nazwę święta”, zegar 10.12.2026), `e2e/calendar-agenda.spec.ts`, pozostałe `e2e/calendar-*.spec.ts`, `e2e/ics-import.spec.ts`, a11y kalendarza.
 
 **Commit.** `d74ead7a`, 2026-12-06.
+
+## Grafik i Kalendarz — poprawki ekranów (C3 planu końcowego, 2026-12-23)
+
+- **Podpowiedź Grafiku na telefonie** to karteczka nad siatką (`ShiftsView.tsx`), a nie dymek nad dolnym paskiem, który zasłaniał dwa tygodnie miesiąca. Po „Rozumiem” zostaje tylko dla czytnika ekranu.
+- **Skróty klawiatury Grafiku** są na liście pod „?” (`src/lib/shortcuts.ts`); nad siatką zostało jedno zdanie, a pełny opis słyszy czytnik ekranu.
+- **Pusty miesiąc** (`EmptyShifts.tsx`): główna akcja to „Nałóż cykl” albo „Przedłuż cykl”. „Szablon tygodnia” pojawia się, gdy jest zapisany szablon, a „Skopiuj poprzedni miesiąc”, gdy poprzedni miesiąc ma zmiany.
+- **Pasek zmian na telefonie** (`BrushBar.tsx`): „Szablon” to sama ikona (nazwa dla czytnika), więc wybrana zmiana mieści się obok. Wybrany pędzel przewija się na środek.
+- **Panel boczny Grafiku** wygasza krawędź, za którą jest dalsza treść (`scroll-fade-y` w `utilities.css`; bez wsparcia `animation-timeline` — bez maski).
+- **Kalendarz:** przełącznik widoku na komputerze ma te same nazwy i kolejność co na telefonie: „Miesiąc”, „Tydzień” (węższy ekran: „3 dni”), „Lista”.
+- **Okno terminu:** dzień, godzina i „Do kiedy” to wspólne pole `Input`, z tym samym obrysem i wysokością co lista „Powtarzaj” (`ReminderQuickAddDialog`, `ReminderPicker`, `ReminderUntilField`).
+- **Styl Plan:** pod miesiącem Kalendarza i Grafiku tło jest gładkie (`skins/plan.css`), bo kratka kalki co 60 px mijała się z kolumnami dni.
+- **Testy.** `e2e/shifts.spec.ts`, `e2e/shifts-template.spec.ts`, `e2e/touch-targets.spec.ts`, `e2e/calendar-week-axis.spec.ts`.

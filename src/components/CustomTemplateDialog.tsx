@@ -72,7 +72,7 @@ export function CustomTemplateDialog({ template, onOpenChange }: Props) {
     <Dialog open onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle className="font-display">{template ? "Edytuj szablon" : "Nowy szablon"}</DialogTitle>
+          <DialogTitle>{template ? "Edytuj szablon" : "Nowy szablon"}</DialogTitle>
           <DialogDescription>
             Zmienne podstawią się przy tworzeniu notatki: {TEMPLATE_VARIABLES.map((v) => `{{${v.name}}}`).join(", ")}.
           </DialogDescription>

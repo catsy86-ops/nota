@@ -37,7 +37,7 @@ export function Segmented<T extends string>({ options, value, onChange, disabled
         value={value}
         onValueChange={(v) => onChange(v as T)}
         disabled={disabled}
-        className={cn("grid gap-1 rounded-card bg-muted/60 p-1", disabled && "opacity-60", className)}
+        className={cn("grid gap-1 rounded-card bg-muted/60 p-1", className)}
         style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
       >
         {options.map(({ value: v, label: l, Icon }) => (
@@ -46,7 +46,7 @@ export function Segmented<T extends string>({ options, value, onChange, disabled
             value={v}
             className={cn(
               "relative flex flex-col items-center justify-center gap-1 rounded-field py-2.5 text-xs font-semibold",
-              "text-muted-foreground hover:text-foreground data-[state=on]:text-primary-ink disabled:opacity-100",
+              "text-muted-foreground hover:text-foreground data-[state=on]:text-primary-ink",
             )}
           >
             {v === value && (

@@ -1579,3 +1579,11 @@ W galerii nad miniaturami jest filtr „Wszystkie / Jasne / Ciemne / Ruchome”.
 - **Wzorce @visual.** Wygenerowane od nowa raz dla Faz 2–8 (`1a332af8`, 355 PNG) i odświeżone po poprawkach przeglądu.
 - **Zostało (telefon, ręcznie).** Grupa WG w liście Fali 1, pomiar klatek (W-3), zestaw „Noc” w Safari na iPhonie.
 - **Commit.** `b3586299`, `56cd63ec`, `bc00d0ac` i commit poprawek przeglądu, 2026-12-15.
+
+## Wygląd — jeden poziom nawigacji w Ustawieniach i spokojniejsza Hydraulika (C3 planu końcowego, 2026-12-23)
+
+- **Ustawienia → Wygląd** (`AppearanceSettings.tsx`): „Szybko”, „Zaawansowane”, „Układ” i „Ruch” to odnośniki w jednym rzędzie, a nie pigułki. Drugi rząd wyglądający jak zakładki mylił poziomy, a „Ruch” spadał na telefonie do nowej linii.
+- **Powiadomienia** (`PushSettings.tsx`): brak obsługi powiadomień w przeglądarce to zwykły komunikat, nie czerwony błąd.
+- **Hydraulika** (`skins/hydraulika.css`): rury i woda w tle mają ok. 60% dawnej siły, bo tekst leżał na wyraźnych pasach.
+- **Notatka:** „Zapisz” w edytorze (`NoteEditor.tsx`) to pełny przycisk, nie sam napis.
+- **Testy.** `e2e/settings-a11y.spec.ts`, zrzuty `e2e/visual.spec.ts`.

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Sun, Moon, Monitor, Clock, Zap, Accessibility, HardHat, CircleOff, Contrast, Bell, BriefcaseBusiness, CalendarRange, CalendarDays, ChevronDown, Flower2, Highlighter, Inbox, Leaf, Minus, RotateCcw, Snowflake, Sparkles, Waves, Square, SquareRoundCorner, Squircle, StickyNote, History } from "lucide-react";
+import { Select } from "@/components/ui/select";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useViewPrefs, setViewPref, resetViewPrefs, changedViewPrefs, VIEW_PREF_LABELS, type Density, type Layout } from "@/lib/viewPrefs";
@@ -212,8 +213,8 @@ export function AppearanceSettings() {
       {/* Pasek skoku do grup (plan motywów 3.4): przyklejony u góry przewijanej karty. Kontener przewijania
           nie ma górnego odstępu (jest nad nim, w `SettingsDialog`), więc `top-0` nie zostawia szczeliny. */}
       <div ref={stickyRef} className="sticky top-0 z-sticky -mx-1 bg-background px-1 pb-2 pt-1.5">
-      {/* Bez przewijania w bok: na wąskim telefonie (320 px) części zawijają się do drugiego rzędu, nic nie ucieka za krawędź. */}
-      <nav aria-label="Części Wyglądu" className="flex flex-wrap gap-1.5">
+      {/* C3: zwykłe odnośniki, nie pigułki — drugi rząd „zakładek” pod zakładkami Ustawień mylił poziomy. Cztery nazwy mieszczą się w jednym rzędzie od 320 px. */}
+      <nav aria-label="Części Wyglądu" className="flex justify-between gap-2 border-b border-border sm:justify-start sm:gap-6">
         {APPEARANCE_GROUPS.map((g) => (
           <a
             key={g.id}
@@ -223,7 +224,7 @@ export function AppearanceSettings() {
               if (g.id === "wyglad-zaawansowane" && !advanced) { setAdvanced(true); window.requestAnimationFrame(() => jumpTo(g.id)); }
               else jumpTo(g.id);
             }}
-            className="pressable inline-flex items-center justify-center whitespace-nowrap rounded-full border border-border/60 bg-muted/40 px-2.5 py-1.5 coarse:min-h-11 sm:px-3 sm:coarse:px-4 section-caps hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            className="pressable inline-flex min-w-11 items-center justify-center whitespace-nowrap rounded-control px-1 py-1.5 text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring coarse:min-h-11"
           >{g.label}</a>
         ))}
       </nav>
@@ -419,13 +420,13 @@ export function AppearanceSettings() {
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <label className="flex flex-col gap-1 text-xs text-muted-foreground">
               Sortuj wg
-              <select
+              <Select
                 value={prefs.sortKey}
                 onChange={(e) => changeView(() => setViewPref("sortKey", e.target.value as typeof prefs.sortKey))}
-                className="h-9 coarse:h-11 rounded-control border border-input bg-background px-2 text-sm text-foreground"
+                size="sm"
               >
                 {BASE_SORTS.map((s) => <option key={s.v} value={s.v}>{s.label}</option>)}
-              </select>
+              </Select>
             </label>
             <div className="flex flex-col gap-1 text-xs text-muted-foreground">
               <span aria-hidden>Grupuj wg</span>

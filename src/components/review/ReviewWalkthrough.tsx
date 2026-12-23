@@ -111,7 +111,7 @@ export default function ReviewWalkthrough({ queue, onArchive, onTrash, onFinish,
     <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent className="max-w-md" data-testid="review-walkthrough">
         <DialogHeader>
-          <DialogTitle className="font-display">{done ? "Przegląd skończony" : "Przegląd po kolei"}</DialogTitle>
+          <DialogTitle>{done ? "Przegląd skończony" : "Przegląd po kolei"}</DialogTitle>
           <DialogDescription className="font-mono text-xs">
             {done ? "Wszystko przejrzane" : `${index + 1} / ${queue.length} · ${REASON[current.category]}`}
           </DialogDescription>

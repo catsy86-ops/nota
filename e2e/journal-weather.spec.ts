@@ -24,7 +24,7 @@ test("włączona pogoda: wpis dostaje temperaturę i opad; zapytanie ze współr
 
   await page.goto("/praca");
   await page.getByRole("tab", { name: "Dziennik" }).click();
-  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis)$/ }).click();
+  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis|Dodaj wpis)$/ }).click();
   const sheet = page.getByTestId("journal-entry-sheet");
   await sheet.getByRole("button", { name: /^Dodaj budowę$/ }).click();
   await sheet.getByLabel("Inwestycja / adres").fill("Lipowa 5");

@@ -54,7 +54,7 @@ export function WholesaleOrderDialog({ open, onOpenChange, groups, van, dir }: {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md" data-testid="wholesale-dialog">
         <DialogHeader>
-          <DialogTitle className="font-display">Do hurtowni</DialogTitle>
+          <DialogTitle>Do hurtowni</DialogTitle>
           <DialogDescription>Braki i materiał od ostatniego zamówienia ze wszystkich budów — jedna wiadomość.</DialogDescription>
         </DialogHeader>
         {empty ? (
@@ -97,7 +97,7 @@ export function WholesaleOrderDialog({ open, onOpenChange, groups, van, dir }: {
                     </li>
                   ))}
                 </ul>
-                <p className="mt-1 text-2xs text-muted-foreground">Po zakupie dopisz przyjęcie w „Auto”.</p>
+                <p className="ui-hint mt-1">Po zakupie dopisz przyjęcie w „Auto”.</p>
               </section>
             )}
           </div>

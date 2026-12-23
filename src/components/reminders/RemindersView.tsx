@@ -1,4 +1,5 @@
 import { Suspense, lazy } from "react";
+import { StatusPanel } from "@/components/StatusPanel";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ReminderListGroups } from "@/components/reminders/ReminderListGroups";
 import { DoneHistory } from "@/components/reminders/DoneHistory";
@@ -69,9 +70,13 @@ export function RemindersView({ go, filter, onFilter, shownNotes, reminderNotes,
             </div>
           )}
           {filtered && reminderGroups.length === 0 && archivedRows.length === 0 && (
-            <div className="flex flex-col items-center gap-3 py-10 text-center" role="status">
-              <p className="text-sm text-muted-foreground">Żaden termin nie pasuje do filtra.</p>
-              <Button variant="outline" size="sm" className="coarse:h-11" onClick={() => onFilter(NO_REMINDER_FILTER)}>Pokaż wszystkie</Button>
+            <div role="status">
+              <StatusPanel
+                size="inline"
+                tone="no-results"
+                title="Żaden termin nie pasuje do filtra."
+                actions={<Button variant="outline" size="sm" className="coarse:h-11" onClick={() => onFilter(NO_REMINDER_FILTER)}>Pokaż wszystkie</Button>}
+              />
             </div>
           )}
           {remindersLayout === "list" && (

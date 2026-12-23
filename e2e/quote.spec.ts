@@ -55,7 +55,7 @@ test("wycena jako dokument: numer, rabat, VAT, uwagi, zaliczka, PDF i stan @mobi
 
   await doc.getByLabel("Rabat na całość (%)").fill("10");
   await doc.getByLabel("Rabat na całość (%)").press("Enter");
-  await doc.getByRole("group", { name: "VAT na wycenie" }).getByRole("button", { name: "Netto + VAT" }).click();
+  await doc.getByRole("radiogroup", { name: "VAT na wycenie" }).getByRole("radio", { name: "Netto + VAT" }).click();
   await expect(job.getByTestId("job-discount")).toContainText("Rabat 10%");
   await expect(job.getByTestId("job-total")).toHaveText(/^1\D?107 zł$/);
   await doc.getByLabel("Uwagi i warunki").fill("Termin: 5 dni roboczych.");
@@ -125,7 +125,7 @@ test("wycena: dostępność panelu dokumentu (axe)", async ({ page }) => {
   await addItem(card, "Montaż baterii", "150");
   const job = card.getByTestId("site-job");
   await job.getByTestId("quote-give-number").click();
-  await job.getByRole("group", { name: "VAT na wycenie" }).getByRole("button", { name: "Brutto" }).click();
+  await job.getByRole("radiogroup", { name: "VAT na wycenie" }).getByRole("radio", { name: "Brutto" }).click();
   await job.getByLabel("Zaliczka (zł)").fill("50");
   await job.getByLabel("Zaliczka (zł)").press("Enter");
   const axe = await new AxeBuilder({ page }).include("[data-testid='quote-doc']").withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();

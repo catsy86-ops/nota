@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Hash, PenLine } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { haptic } from "@/lib/haptics";
@@ -15,7 +18,11 @@ import {
   type QuoteVatMode, type QuoteVatRate,
 } from "@/lib/study/quoteDoc";
 
-const fieldCls = "h-9 rounded-field border border-input bg-background px-2 text-base text-foreground outline-hidden focus:ring-2 focus:ring-ring coarse:h-11 sm:text-sm";
+/** C3: rabat i zaliczka w jednej szerokości, z jednostką w polu (jak `Field unit`). */
+const unitInput = "w-28 pr-9 text-right font-mono tabular-nums coarse:h-11";
+const Unit = ({ children }: { children: string }) => (
+  <span aria-hidden className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground">{children}</span>
+);
 
 /** Kwota albo procent do pola tekstowego: pusty tekst, gdy nie ustawiono. */
 const numText = (n?: number): string => (n === undefined ? "" : amountInput(n));
@@ -125,44 +132,40 @@ export function QuoteDocPanel({ siteId, job, signed, onSign }: {
       {doc?.issued && (
         <label className="flex items-center gap-2 text-sm">
           <span className="min-w-0 flex-1">Ważna do</span>
-          <input type="date" value={validUntil ?? ""} min={doc.issued} aria-label="Wycena ważna do"
+          <Input type="date" value={validUntil ?? ""} min={doc.issued} aria-label="Wycena ważna do"
             onChange={(e) => { const v = e.currentTarget.value; if (v) setQuoteDoc(siteId, { validUntil: v }); }}
-            className={cn(fieldCls, "w-auto shrink-0 font-mono tabular-nums")} />
+            className="w-auto shrink-0 font-mono tabular-nums" />
         </label>
       )}
 
       <label className="flex items-center gap-2 text-sm">
         <span className="min-w-0 flex-1">Rabat na całość</span>
-        <input
+        <span className="relative shrink-0"><Input
           key={discountField.key}
           defaultValue={numText(doc?.discount)}
           onFocus={discountField.onFocus}
           onBlur={(e) => { saveDiscount(e.currentTarget); discountField.onBlurKey(); }}
           onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
           inputMode="decimal" placeholder="0" aria-label="Rabat na całość (%)"
-          className={cn(fieldCls, "w-20 shrink-0 text-right font-mono tabular-nums")}
+          className={unitInput}
         />
-        <span className="w-8 shrink-0 text-xs text-muted-foreground">%</span>
+        <Unit>%</Unit></span>
       </label>
 
       <div className="space-y-1.5">
-        <div className="grid grid-cols-3 gap-1" role="group" aria-label="VAT na wycenie">
-          {([[undefined, "Bez VAT"], ["net", "Netto + VAT"], ["gross", "Brutto"]] as const).map(([m, label]) => (
-            <button key={label} type="button" onClick={() => setVat(m)} aria-pressed={vatMode === m}
-              className={cn("pressable min-w-0 truncate rounded-field border px-1.5 py-1.5 text-xs coarse:min-h-11 sm:text-sm",
-                vatMode === m ? "border-primary bg-primary/10 font-medium text-foreground" : "border-border text-muted-foreground hover:text-foreground")}>
-              {label}
-            </button>
-          ))}
-        </div>
+        <ToggleGroup aria-label="VAT na wycenie" value={vatMode ?? "none"} onValueChange={(v) => setVat(v === "net" || v === "gross" ? v : undefined)}>
+          <ToggleGroupItem value="none">Bez VAT</ToggleGroupItem>
+          <ToggleGroupItem value="net">Netto + VAT</ToggleGroupItem>
+          <ToggleGroupItem value="gross">Brutto</ToggleGroupItem>
+        </ToggleGroup>
         {vatMode && (
           <label className="flex items-center gap-2 text-sm">
             <span className="min-w-0 flex-1">{vatMode === "net" ? "Ceny pozycji są netto — VAT dochodzi" : "Ceny pozycji zawierają VAT"}</span>
-            <select value={doc?.vatRate ?? 23} aria-label="Stawka VAT"
+            <Select value={doc?.vatRate ?? 23} aria-label="Stawka VAT"
               onChange={(e) => setQuoteDoc(siteId, { vatRate: Number(e.currentTarget.value) as QuoteVatRate })}
-              className={cn(fieldCls, "w-24 shrink-0")}>
+              className="w-28 shrink-0">
               {QUOTE_VAT_RATES.map((r) => <option key={r} value={r}>{r}%</option>)}
-            </select>
+            </Select>
           </label>
         )}
       </div>
@@ -170,16 +173,16 @@ export function QuoteDocPanel({ siteId, job, signed, onSign }: {
       <div id={`quote-deposit-${siteId}`} className="space-y-1" data-testid="quote-deposit">
         <label className="flex items-center gap-2 text-sm">
           <span className="min-w-0 flex-1">Zaliczka przed rozpoczęciem prac</span>
-          <input
+          <span className="relative shrink-0"><Input
             key={depositField.key}
             defaultValue={numText(doc?.deposit)}
             onFocus={depositField.onFocus}
             onBlur={(e) => { saveDeposit(e.currentTarget); depositField.onBlurKey(); }}
             onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
             inputMode="decimal" placeholder="0" aria-label="Zaliczka (zł)"
-            className={cn(fieldCls, "w-24 shrink-0 text-right font-mono tabular-nums")}
+            className={unitInput}
           />
-          <span className="w-8 shrink-0 text-xs text-muted-foreground">zł</span>
+          <Unit>zł</Unit></span>
         </label>
         {doc && (doc.deposit !== undefined || doc.depositPaid !== undefined) && (
           <div className="flex flex-wrap items-center gap-2">
@@ -215,7 +218,7 @@ export function QuoteDocPanel({ siteId, job, signed, onSign }: {
           rows={3}
           placeholder="np. Termin realizacji: 5 dni roboczych. Zaliczka 30% przed rozpoczęciem prac."
           onBlur={(e) => { const v = e.currentTarget.value.trim(); if (v !== (doc?.notes ?? "")) setQuoteDoc(siteId, { notes: v || undefined }); notesField.onBlurKey(); }}
-          className="w-full rounded-field border border-input bg-background px-2.5 py-2 text-base text-foreground outline-hidden focus:ring-2 focus:ring-ring sm:text-sm"
+          className="w-full rounded-control border border-input bg-background px-3 py-2 text-base text-foreground outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
         />
       </div>
 

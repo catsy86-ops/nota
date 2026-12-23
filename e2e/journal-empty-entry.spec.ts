@@ -10,7 +10,7 @@ test.beforeEach(async ({ page }) => {
 
 test("pusty wpis: komunikat przy polu, pisanie go zdejmuje", async ({ page }) => {
   await page.getByRole("tab", { name: "Dziennik" }).click();
-  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis)$/ }).click();
+  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis|Dodaj wpis)$/ }).click();
   const sheet = page.getByTestId("journal-entry-sheet");
   await expect(sheet).toBeVisible();
   await sheet.getByRole("button", { name: "Zapisz wpis" }).click();

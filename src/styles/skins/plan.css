@@ -143,3 +143,10 @@ html[data-skin="plan"]:not(.dark) .paper-grid::before {
     linear-gradient(90deg, color-mix(in srgb, var(--grid) 10%, transparent) 1px, transparent 1px);
   background-size: 60px 60px, 60px 60px, 12px 12px, 12px 12px;
 }
+
+/* C3: pod miesiącem Kalendarza i Grafiku kalka jest gładka — jej kratka (60 px) mijała się z kolumnami dni. */
+html[data-skin="plan"] main [role="grid"] {
+  background-color: var(--background);
+  box-shadow: 0 0 0 0.5rem var(--background);
+  border-radius: var(--radius);
+}

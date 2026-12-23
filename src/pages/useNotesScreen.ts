@@ -54,7 +54,7 @@ export function useNotesScreen({ notes, archivedNotes, trashedNotes, folders, pr
   const others = useMemo(() => (view === "reminders" ? filterReminders(unfiltered, reminderFilter) : unfiltered), [view, unfiltered, reminderFilter]);
   const shownReminderNotes = useMemo(() => filterReminders(reminderNotes, reminderFilter), [reminderNotes, reminderFilter]);
 
-  // W Terminach archiwum zostaje w liście (dzwoni), więc „Brak przypomnień” nie może mówić prawdy tylko o `displayNotes` (1d planu).
+  // W Terminach archiwum zostaje w liście (dzwoni), więc „Nie masz żadnych terminów” nie może mówić prawdy tylko o `displayNotes` (1d planu).
   // Archiwum nie wchodzi do grup „Zaległe”/„Nadchodzące” (D4): ma własną sekcję na dole, z wyszukiwaniem.
   // T 1.1: grupy przeliczają się na granicy terminu i o północy, nie tylko przy zmianie notatek.
   const boundaryTick = useNextBoundary(others);

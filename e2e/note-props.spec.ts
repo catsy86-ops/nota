@@ -86,7 +86,7 @@ test("właściwości: usunięcie pola wymaga potwierdzenia i znika z tabeli", as
   await page.getByRole("button", { name: "Usuń pole Adres" }).click();
   await expect(page.getByText("Usunąć pole „Adres” i jego wartości we wszystkich notatkach?")).toBeVisible();
   await page.getByRole("button", { name: "Usuń", exact: true }).click();
-  await expect(page.getByText("Nie ma jeszcze żadnych pól.")).toBeVisible();
+  await expect(page.getByText("Nie masz jeszcze żadnych pól")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.locator("[data-note-table] thead th", { hasText: "Adres" })).toHaveCount(0);
 });

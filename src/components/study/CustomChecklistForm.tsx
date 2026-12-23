@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
+import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { pluralPl } from "@/lib/plural";
@@ -10,14 +11,12 @@ import { addCustomItem, useStudySlice } from "@/lib/study/store";
 import { cardVariant } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
-const selectClass =
-  "h-9 w-full min-w-0 rounded-control border border-input bg-background px-2 text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring coarse:h-11";
 
 /** Wybór tematu pogrupowany w moduły — jak w arkuszu wpisu. */
 export function TopicSelect({ id, value, onChange, ariaLabel }: { id?: string; value: string; onChange: (topic: string) => void; ariaLabel: string }) {
   const own = useStudySlice((s) => s.custom).filter((e): e is CustomTopic => e.kind === "topic");
   return (
-    <select id={id} aria-label={ariaLabel} value={value} onChange={(e) => onChange(e.target.value)} className={selectClass}>
+    <Select id={id} aria-label={ariaLabel} value={value} onChange={(e) => onChange(e.target.value)} size="sm" className="w-full">
       {MODULES.map((m) => (
         <optgroup key={m.id} label={m.label}>
           {TOPICS.filter((t) => t.module === m.id).map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
@@ -28,7 +27,7 @@ export function TopicSelect({ id, value, onChange, ariaLabel }: { id?: string; v
           {own.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
         </optgroup>
       )}
-    </select>
+    </Select>
   );
 }
 
@@ -53,7 +52,7 @@ export function CustomChecklistSection() {
   }
 
   return (
-    <details className={cn(cardVariant(), "p-3.5 group")} data-testid="custom-checklist">
+    <details className={cn(cardVariant(), "p-3.5 group", "disclosure")} data-testid="custom-checklist">
       <summary className="cursor-pointer text-sm font-medium">
         Własne punkty{items.length > 0 && <span className="ml-1.5 font-mono tabular-nums text-muted-foreground">({items.length})</span>}
       </summary>

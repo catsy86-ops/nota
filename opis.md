@@ -152,6 +152,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Kalendarz — jedna kropka na notatkę w wąskiej komórce (2026-11-05)
 - Kalendarz — czytelniejsze kropki i komórki (2026-11-12)
 - Kalendarz — poprawki z przejścia po ekranach na 390 px (2026-12-06)
+- Grafik i Kalendarz — poprawki ekranów (C3 planu końcowego, 2026-12-23)
 
 ### Praca — [`docs/opis/praca.md`](docs/opis/praca.md)
 
@@ -329,6 +330,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Praca — faktura z rozliczenia budowy (KW1 planu Pracy, 2026-12-23)
 - Dziennik — historia zmian wpisu w kopii zapasowej (Fala 1 planu dopracowania, 2026-12-18)
 - Nauka — przerwana runda quizu zachowuje odpowiedzi (Fala 1 planu dopracowania, 2026-12-18)
+- Praca — dokument wyceny i pusty Dziennik (C3 planu końcowego, 2026-12-23)
 
 ### Osobiste: Ćwiczenia, Długi, Skarbiec — [`docs/opis/osobiste.md`](docs/opis/osobiste.md)
 
@@ -571,6 +573,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Ruch „długopis” (plan wyglądu i UX, Faza 5, 2026-12-14)
 - Szerokie ekrany (plan wyglądu i UX, Faza 7, 2026-12-15)
 - Przegląd po Fazach 1–7 (plan wyglądu i UX, Faza 8, 2026-12-15, w toku)
+- Wygląd — jeden poziom nawigacji w Ustawieniach i spokojniejsza Hydraulika (C3 planu końcowego, 2026-12-23)
 
 ### Wspólne — [`docs/opis/wspolne.md`](docs/opis/wspolne.md)
 
@@ -611,6 +614,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Wspólne — daty przez `dateFormat.ts` i strażnik (Fala 2.3, 2026-12-20)
 - Wspólne — jeden `fold` do porównań bez ogonków (Fala 2.4, 2026-12-20)
 - Wspólne — fokus wraca po zamknięciu okna (audyt E5, 2026-12-23)
+- Wspólne — jedno pole wyboru, puste stany i tytuły okien (C1–C2 planu końcowego, 2026-12-23)
 
 ### Jakość, architektura i testy — [`docs/opis/jakosc.md`](docs/opis/jakosc.md)
 

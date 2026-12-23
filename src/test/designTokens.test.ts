@@ -35,7 +35,7 @@ const LIMITS = {
   // Rozmiar tekstu w px/rem omija skalę i `--text-scale`.
   pxText: { pattern: /(?<![\w-])text-\[\d+(?:\.\d+)?(?:px|rem)\]/g, max: 0, token: "text-2xs / text-xs / text-sm" },
   // Etap 2: opis w akapicie to `.ui-hint` (14 px). Zostały wydruki (raport, protokół), kafle i linijki z `truncate`.
-  smallHintParagraph: { pattern: /<p\b[^>]*className="(?=[^"]*\btext-xs\b)(?=[^"]*\btext-muted-foreground\b)[^"]*"/g, max: 24, token: "ui-hint / ui-meta" },
+  smallHintParagraph: { pattern: /<p\b[^>]*className="(?=[^"]*\btext-xs\b)(?=[^"]*\btext-muted-foreground\b)[^"]*"/g, max: 22, token: "ui-hint / ui-meta" },
   // Goły `rounded` (0.25rem) nie idzie za kształtem motywu (`--shape`).
   bareRadius: { pattern: /(?<![\w-])rounded(?![\w-[])/g, max: 38, token: "rounded-control / rounded-field" },
   // `shadow` i `shadow-sm` to dwie nazwy na `--elevation-1`.
@@ -67,7 +67,9 @@ const LIMITS = {
   backdropBlur: { pattern: /(?<![\w-])backdrop-blur(?:-[\w[\]]+)?(?![\w-])/g, max: 9, token: "pełne tło (bg-card / bg-background)" },
   // W3.6: gradient w klasie tylko z treścią (spód pod napisem na zdjęciu); dekoracja idzie przez `signatures.css` stylu.
   classGradient: { pattern: /(?<![\w-])bg-(?:linear|radial|conic|gradient)-/g, max: 1, token: "signatures.css stylu" },
-  disabledOpacity: { pattern: /(?<![\w-])disabled:opacity-\d+/g, max: 30, token: "disabled:text-muted-foreground / Button" },
+  // C1: pole wyboru tylko przez `ui/select.tsx` (tam jest jedyny natywny znacznik).
+  rawSelect: { pattern: /<select\b/g, max: 3, token: "Select z components/ui/select" },
+  disabledOpacity: { pattern: /(?<![\w-])disabled:opacity-\d+/g, max: 14, token: "disabled:text-faint / Button" },
 } as const;
 
 // W6.3: `.dark` idzie za schematem stylu (`useTheme`), ale kolor ma wynikać z tokenu, nie z pary jasny/ciemny.

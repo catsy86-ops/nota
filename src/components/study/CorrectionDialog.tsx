@@ -2,6 +2,7 @@ import { toGr } from "@/lib/study/billing";
 import { useMemo, useState } from "react";
 import { FileCode2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -65,7 +66,7 @@ function CorrectionForm({ record, onClose }: { record: InvoiceRecord; onClose: (
   return (
     <DialogContent className="max-h-dialog overflow-y-auto sm:max-w-lg" data-testid="correction-dialog">
       <DialogHeader>
-        <DialogTitle className="font-display">Korekta faktury {record.number}</DialogTitle>
+        <DialogTitle>Korekta faktury {record.number}</DialogTitle>
         <DialogDescription>
           Zmień pozycje tak, jak mają wyglądać po korekcie. Faktura {record.number} zostaje bez zmian; powstaje nowa faktura korygująca z różnicą.
           {last.id !== record.id && <> Pozycje poniżej są już po korekcie {last.number}.</>}
@@ -92,9 +93,9 @@ function CorrectionForm({ record, onClose }: { record: InvoiceRecord; onClose: (
                   <input inputMode="decimal" defaultValue={String(l.unitPrice / 100)} aria-label={`Cena pozycji ${i + 1}`} onChange={(e) => { const n = parseNum(e.target.value); if (Number.isFinite(n)) patch(i, { unitPrice: toGr(n) }); }} className={cn(fieldCls, "font-mono")} />
                 </label>
                 <label className="space-y-0.5 text-xs text-muted-foreground">VAT
-                  <select value={l.rate} aria-label={`Stawka VAT pozycji ${i + 1}`} onChange={(e) => patch(i, { rate: Number(e.target.value) as VatRate })} className={fieldCls}>
+                  <Select value={l.rate} aria-label={`Stawka VAT pozycji ${i + 1}`} onChange={(e) => patch(i, { rate: Number(e.target.value) as VatRate })} size="sm" className="w-full">
                     {VAT_RATES.map((r) => <option key={r} value={r}>{r === 0 ? "0%" : `${r}%`}</option>)}
-                  </select>
+                  </Select>
                 </label>
               </div>
             </li>
@@ -111,10 +112,10 @@ function CorrectionForm({ record, onClose }: { record: InvoiceRecord; onClose: (
         <legend className="section-caps">Powód i skutek</legend>
         <input aria-label="Przyczyna korekty" placeholder="Przyczyna korekty, np. rabat, błąd w cenie" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={256} className={fieldCls} />
         <label className="space-y-1 text-xs text-muted-foreground">Skutek w ewidencji VAT
-          <select aria-label="Skutek korekty" value={type} onChange={(e) => setType(Number(e.target.value) as 1 | 2)} className={fieldCls}>
+          <Select aria-label="Skutek korekty" value={type} onChange={(e) => setType(Number(e.target.value) as 1 | 2)} size="sm" className="w-full">
             <option value={1}>W dacie faktury pierwotnej (np. błąd)</option>
             <option value={2}>W dacie korekty (np. rabat po sprzedaży)</option>
-          </select>
+          </Select>
         </label>
         <input aria-label="Numer KSeF faktury korygowanej" placeholder="Numer KSeF faktury korygowanej (jeśli wgrana)" value={ksef} onChange={(e) => setKsef(e.target.value.trim())} className={cn(fieldCls, "font-mono")} />
       </fieldset>

@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { ImageUp, LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
+import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
-import { planField } from "./planUi";
 import { ResponsiveDialogContent, ResponsiveDialogFooter } from "@/components/ui/responsive-dialog";
 import { importPlanFile, planFileKind, PlanImportError, type ImportedPlan } from "@/lib/plans/imageImport";
 import { PLAN_FILE_BYTES_MAX, PLAN_NAME_MAX, PLAN_PDF_BYTES_MAX, sheetName, type PlanImage, type PlanSource } from "@/lib/plans/model";
@@ -254,7 +254,7 @@ export function NewAnalysisDialog({ open, onOpenChange, onCreated, handoff, vers
     <Dialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="gap-0 p-0 sm:max-w-lg" data-testid="plan-new">
         <div className="space-y-1 border-b border-border px-5 pb-4 pt-5 pr-12">
-          <DialogTitle className="font-display text-lg">{versionOf ? `Nowa wersja: ${versionOf.project.name}` : "Nowa analiza planu"}</DialogTitle>
+          <DialogTitle>{versionOf ? `Nowa wersja: ${versionOf.project.name}` : "Nowa analiza planu"}</DialogTitle>
           <DialogDescription className="ui-hint">
             PDF z DWG FastView (do {mb(PLAN_PDF_BYTES_MAX)}), DXF albo zrzut ekranu (PNG, JPG, WebP, do {mb(PLAN_FILE_BYTES_MAX)}). Plik zostaje na urządzeniu — nic nie jest wysyłane do zewnętrznych usług.
           </DialogDescription>
@@ -286,7 +286,7 @@ export function NewAnalysisDialog({ open, onOpenChange, onCreated, handoff, vers
               {busy ? <LoaderCircle className="size-6 animate-spin text-muted-foreground" aria-hidden /> : <ImageUp className="size-6 text-muted-foreground" aria-hidden />}
               <span className="font-medium">{busy ? (progress !== null ? "Wczytuję rysunek DXF…" : "Wczytuję plan…") : "Wybierz PDF, DXF albo zrzut planu, albo przeciągnij go tutaj"}</span>
               {busy && progress !== null && <Progress value={progress} aria-label="Wczytywanie rysunku DXF" className="h-1.5 w-40 bg-muted" />}
-              <span className="text-xs text-muted-foreground">Im większa rozdzielczość, tym dokładniejsze pomiary i odczyt opisów.</span>
+              <span className="ui-hint">Im większa rozdzielczość, tym dokładniejsze pomiary i odczyt opisów.</span>
               <input ref={input} type="file" accept={ACCEPT} className="sr-only" onChange={(e) => void take(e.target.files?.[0])} data-testid="plan-file" />
             </label>
           )}
@@ -301,9 +301,9 @@ export function NewAnalysisDialog({ open, onOpenChange, onCreated, handoff, vers
           {picked?.kind === "pdf" && picked.pick.pages > 1 && !sheets && (
             <Field label="Strona">
               {(p) => (
-                <select {...p} value={picked.preview.page} disabled={busy} onChange={(e) => void choosePage(Number(e.target.value))} className={planField}>
+                <Select {...p} value={picked.preview.page} disabled={busy} onChange={(e) => void choosePage(Number(e.target.value))} className="w-full">
                   {Array.from({ length: picked.pick.pages }, (_, i) => <option key={i + 1} value={i + 1}>Strona {i + 1} z {picked.pick.pages}</option>)}
-                </select>
+                </Select>
               )}
             </Field>
           )}

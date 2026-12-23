@@ -3,6 +3,7 @@ import { CITIES } from "@/lib/sun";
 import { SKINS, type Skin } from "@/lib/skins";
 import { SKIN_META } from "@/lib/skinGallery";
 import { setSkinSchedule, skinScheduleStore, type SkinSchedule } from "@/lib/skinSchedule";
+import { Select } from "@/components/ui/select";
 import { Segmented } from "@/components/ui/segmented";
 import { ToggleRow } from "./SettingsShared";
 
@@ -39,17 +40,17 @@ export function NightSkinSettings({ skin }: { skin: Skin }) {
         <>
           <label className="flex flex-col gap-1 text-xs text-muted-foreground">
             Styl nocny
-            <select value={s.night} onChange={(e) => update({ night: e.target.value as Skin })} className={fieldClass}>
+            <Select value={s.night} onChange={(e) => update({ night: e.target.value as Skin })} size="sm">
               {SKINS.map((k) => <option key={k} value={k}>{SKIN_META[k].label}</option>)}
-            </select>
+            </Select>
           </label>
           <Segmented label="Kiedy przełączać" options={WHEN} value={s.mode} onChange={(mode) => update({ mode })} />
           {s.mode === "sun" && (
             <label className="flex flex-col gap-1 text-xs text-muted-foreground">
               Miasto (wschód i zachód)
-              <select value={s.city} onChange={(e) => update({ city: e.target.value })} className={fieldClass}>
+              <Select value={s.city} onChange={(e) => update({ city: e.target.value })} size="sm">
                 {CITIES.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
+              </Select>
             </label>
           )}
           {s.mode === "hours" && (

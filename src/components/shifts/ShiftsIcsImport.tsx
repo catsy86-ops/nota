@@ -1,6 +1,7 @@
 import { readTextFile } from "@/lib/readTextFile";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
+import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { toastWithUndo } from "@/lib/undoToast";
 import { pluralPl } from "@/lib/plural";
@@ -51,9 +52,9 @@ export function ShiftsIcsImport() {
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <label className="flex items-center gap-1.5 text-xs">
           Rodzaj dla .ics
-          <select value={typeId} onChange={(e) => setTypeId(e.target.value)} className="coarse:h-11 rounded-control border border-border bg-background px-2 py-1 text-xs">
+          <Select value={typeId} onChange={(e) => setTypeId(e.target.value)} size="sm">
             {workTypes.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-          </select>
+          </Select>
         </label>
         <Button type="button" variant="outline" size="sm" onClick={() => input.current?.click()} disabled={!typeId} className="coarse:h-11">
           Wybierz plik
@@ -69,7 +70,7 @@ export function ShiftsIcsImport() {
             {plan.unreadable > 0 && `. Nieczytelnych wierszy: ${plan.unreadable}`}.
           </p>
           {plan.preview.length > 0 && (
-            <details className="rounded-control border border-border/60 bg-background">
+            <details className="disclosure rounded-control border border-border/60 bg-background">
               <summary className="coarse:min-h-11 cursor-pointer px-2.5 py-1.5 text-xs font-medium">Podgląd dzień po dniu ({plan.preview.length})</summary>
               <ul className="max-h-56 divide-y divide-border/60 overflow-y-auto border-t border-border/60 text-xs">
                 {plan.preview.map((p) => (

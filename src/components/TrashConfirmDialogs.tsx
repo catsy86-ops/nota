@@ -9,7 +9,7 @@ export function DeleteForeverDialog({ ids, onCancel, onConfirm }: { ids: string[
     <AlertDialog open={ids !== null} onOpenChange={(o) => { if (!o) onCancel(); }}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle className="font-display">Usunąć trwale?</AlertDialogTitle>
+          <AlertDialogTitle>Usunąć trwale?</AlertDialogTitle>
           <AlertDialogDescription>
             {n} {n === 1 ? "notatka zostanie" : "notatki zostaną"} trwale usunięte. Tej operacji nie można cofnąć.
           </AlertDialogDescription>
@@ -31,7 +31,7 @@ export function EmptyTrashDialog({ open, onOpenChange, count, onConfirm }: { ope
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle className="font-display">Opróżnić kosz?</AlertDialogTitle>
+          <AlertDialogTitle>Opróżnić kosz?</AlertDialogTitle>
           <AlertDialogDescription>
             Wszystkie {count} {count === 1 ? "notatka zostanie" : "notatki zostaną"} trwale usunięte. Tej operacji nie można cofnąć.
           </AlertDialogDescription>

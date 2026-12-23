@@ -343,7 +343,7 @@ export function NoteEditor({
 
       <div className="flex items-center justify-between">
         <EditorStatsLine textareaRef={textareaRef} value={editContent} />
-        <Button variant="ghost" size="sm" onClick={handleSave} className="h-8 text-primary-ink hover:bg-primary/10 hover:text-primary-ink coarse:h-11">Zapisz</Button>
+        <Button size="sm" onClick={handleSave} className="h-8 coarse:h-11">Zapisz</Button>
       </div>
     </div>
   );

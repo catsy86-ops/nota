@@ -197,7 +197,7 @@ export function SiteDocsPanel({ site }: { site: SiteInfo }) {
 
       <Dialog open={!!zoom} onOpenChange={(o) => { if (!o) setZoom(null); }}>
         <DialogContent className="max-w-[min(96vw,64rem)] gap-2 p-3">
-          <DialogTitle className="truncate pr-8 text-sm">{zoom ? docLabel(zoom) : ""}</DialogTitle>
+          <DialogTitle className="truncate pr-8">{zoom ? docLabel(zoom) : ""}</DialogTitle>
           {zoom && (
             <div className={cn("max-h-media overflow-auto rounded-field", actual ? "touch-pan-x touch-pan-y" : "")} data-testid="site-doc-zoom">
               <NoteImage

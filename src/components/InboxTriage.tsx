@@ -255,7 +255,7 @@ export function InboxTriage({ open, onOpenChange, onOpenNote }: InboxTriageProps
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md" onKeyDown={onKeyDown} aria-describedby="inbox-triage-desc">
         <DialogHeader>
-          <DialogTitle className="font-display">Porządkowanie skrzynki</DialogTitle>
+          <DialogTitle>Porządkowanie skrzynki</DialogTitle>
           <DialogDescription id="inbox-triage-desc" className="text-xs tabular-nums">
             {queue.length === 0 ? "Skrzynka jest pusta." : done ? "Gotowe — skrzynka opróżniona." : `${position} z ${queue.length}`}
           </DialogDescription>

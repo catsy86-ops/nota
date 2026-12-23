@@ -2,6 +2,7 @@ import { useDelayedFlag } from "@/hooks/useDelayedFlag";
 import { useState } from "react";
 import { BellRing, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { format, formatDistanceToNow } from "date-fns";
@@ -95,9 +96,10 @@ function WebPushSettings() {
           Trafiają na niego terminy i tytuły na 14 dni — bez treści notatek, a z notatek prywatnych bez tytułów.
         </p>
         {support !== "ok" ? (
-          <p className="text-xs text-destructive-ink">
+          // C3: to stan przeglądarki, nie awaria — neutralny tekst zamiast czerwonego.
+          <p role="status" className="ui-hint">
             {support === "ios-browser"
-              ? "Na iPhonie dodaj G do ekranu początkowego (Udostępnij → Do ekranu początkowego) i otwórz je stamtąd."
+              ? "Na iPhonie dodaj aplikację do ekranu początkowego (Udostępnij → Do ekranu początkowego) i otwórz ją stamtąd."
               : "Ta przeglądarka nie obsługuje powiadomień push."}
           </p>
         ) : (
@@ -352,13 +354,13 @@ function SnoozeChoiceRow() {
     <div className="space-y-1 px-1" data-testid="snooze-choice">
       <label className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <span>Przycisk „Odłóż” w powiadomieniu</span>
-        <select
+        <Select
           value={snooze}
           onChange={(e) => { const k = cleanSnoozeKind(e.target.value); if (k) setSnoozeChoice(k); }}
-          className="text-xs bg-background border border-border/60 rounded-control px-2 py-1 text-foreground coarse:h-11 coarse:px-3"
+          size="sm"
         >
           {SNOOZE_KINDS.map((k) => <option key={k} value={k}>{SNOOZE_CHOICE_LABEL[k]}</option>)}
-        </select>
+        </Select>
       </label>
       <p className="ui-meta">Zapamiętuje też ostatni wybór przy odkładaniu w aplikacji. „Wieczorem” po 17:30 odkłada o godzinę.</p>
     </div>

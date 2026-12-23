@@ -138,7 +138,7 @@ export function PipesFields({ value, history, onChange }: { value: Pipe[]; histo
         </ul>
       )}
       {value.some((_, i) => (texts[i] ?? "").trim() !== "" && parseMeters(texts[i]) === null) && (
-        <p role="alert" className="text-xs text-destructive-ink">Wpisz metry jak 24, 24,5 albo 3,75.</p>
+        <p role="alert" className="text-sm text-destructive-ink">Wpisz metry jak 24, 24,5 albo 3,75.</p>
       )}
       {value.length < PIPES_MAX && <SystemPicker />}
       {chips}

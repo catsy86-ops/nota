@@ -114,11 +114,11 @@ export function LevelMeter({ open, onOpenChange, onSelect }: LevelMeterProps) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="gap-0 p-0 sm:max-w-sm" data-testid="level-meter">
         <div className="border-b border-border px-5 pb-4 pt-5">
-          <DialogTitle className="flex items-center gap-2 font-display text-lg">
+          <DialogTitle className="flex items-center gap-2">
             <Maximize2 className="size-5 shrink-0 text-primary-ink" aria-hidden />
             Spadek rury
           </DialogTitle>
-          <DialogDescription className="text-xs">Przyłóż telefon długim bokiem wzdłuż rury, ekranem do góry.</DialogDescription>
+          <DialogDescription>Przyłóż telefon długim bokiem wzdłuż rury, ekranem do góry.</DialogDescription>
         </div>
 
         <div className="space-y-3 px-5 py-4">

@@ -284,7 +284,7 @@ function EntryCheckDialog({ site, today, onEntered, onOpenChange }: {
     <Dialog open onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="gap-0 p-0 sm:max-w-md" data-testid="entry-check-dialog">
         <div className="space-y-1 border-b border-border px-5 pb-4 pt-5 pr-12">
-          <DialogTitle className="flex items-center gap-1.5 font-display text-lg">
+          <DialogTitle className="flex items-center gap-1.5">
             <HardHat className="size-5 shrink-0 text-primary-ink" aria-hidden />Przed wejściem: {site.name}
           </DialogTitle>
           <DialogDescription className="text-xs first-letter:uppercase">{dateLabel}</DialogDescription>
@@ -407,7 +407,7 @@ function ItemsEditor({ items, custom, onDone }: { items: readonly CheckItem[]; c
           </Button>
         </form>
       )}
-      {empty && <p className="text-xs text-destructive-ink" role="alert">Wpisz treść punktu albo go usuń.</p>}
+      {empty && <p className="text-sm text-destructive-ink" role="alert">Wpisz treść punktu albo go usuń.</p>}
       <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
         {custom ? (
           <Button type="button" variant="ghost" size="sm" onClick={() => { resetEntryCheckItems(); toast.success("Przywrócono listę domyślną"); onDone(); }} className="coarse:h-11">

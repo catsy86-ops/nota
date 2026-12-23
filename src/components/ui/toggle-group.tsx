@@ -23,12 +23,12 @@ const toggleGroupVariants = cva("", {
 });
 
 const toggleItemVariants = cva(
-  "pressable outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
+  "pressable outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:text-faint data-[state=on]:disabled:text-faint",
   {
     variants: {
       variant: {
         segment:
-          "h-9 coarse:h-11 rounded-field border border-transparent px-2 text-sm font-medium text-muted-foreground transition-colors duration-fast hover:text-foreground data-[state=on]:border-primary/40 data-[state=on]:bg-card data-[state=on]:font-semibold data-[state=on]:text-primary-ink data-[state=on]:shadow-elevation-1",
+          "h-9 coarse:h-11 rounded-field border border-transparent px-2 text-sm font-medium text-muted-foreground transition-colors duration-fast hover:text-foreground data-[state=on]:border-primary/40 data-[state=on]:bg-card data-[state=on]:font-semibold data-[state=on]:text-primary-ink data-[state=on]:shadow-elevation-1 data-[state=on]:focus-visible:border-transparent",
         plain: "",
       },
     },

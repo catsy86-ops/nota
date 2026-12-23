@@ -8,6 +8,7 @@ import { useStageTemplates } from "@/lib/study/stageTemplateStore";
 import { StageTemplateEditor } from "./StageTemplateEditor";
 import { useState } from "react";
 import { Pencil } from "lucide-react";
+import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { cardVariant } from "@/components/ui/card";
 
@@ -114,15 +115,15 @@ export function EntryStageSection(p: {
         <label className="flex items-center gap-2 text-xs text-muted-foreground">
           <ListChecks className="size-4 shrink-0" aria-hidden />
           <span className="shrink-0">Zdjęcia do protokołu przy etapie:</span>
-          <select
+          <Select
             value=""
             onChange={(e) => { if (e.target.value) { haptic("selection"); p.onStage(e.target.value); } }}
             aria-label="Przypnij wpis do etapu"
-            className="h-9 min-w-0 flex-1 rounded-field border border-input bg-background px-2 text-sm text-foreground outline-hidden focus:ring-2 focus:ring-ring coarse:h-11"
+            size="sm" className="flex-1"
           >
             <option value="">— bez etapu —</option>
             {siteStages(p.siteCard).map((s) => <option key={s.id} value={s.id}>{s.done !== undefined ? `✓ ${s.name}` : s.name}</option>)}
-          </select>
+          </Select>
         </label>
       )}
     </>

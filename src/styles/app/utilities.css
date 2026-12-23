@@ -134,14 +134,8 @@ details.disclosure[open] > summary::before { transform: rotate(45deg); }
     var(--elevation-1);
 }
 
-/* Zeszyt: tytuł widoku w Fraunces (łagodny szeryf) i pasek bez cienia — sama kreska linii, jak w zeszycie.
+/* Zeszyt: pasek bez cienia — sama kreska linii, jak w zeszycie. Tytuł w pasku ma ten sam krój co tytuł strony (C2).
    Selektory z `data-skin="zeszyt"` (atrybut jest zawsze ustawiony), a nie `:not([data-skin])`, które nigdy nie pasowało. */
-html[data-skin="zeszyt"] .app-title {
-  font-family: 'Fraunces Variable', Georgia, serif;
-  font-variation-settings: "SOFT" 50, "WONK" 0;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
 html[data-skin="zeszyt"] .app-header {
   box-shadow: 0 1px 0 var(--border);
 }
@@ -193,6 +187,27 @@ html[data-skin="zeszyt"] .app-header {
   100% {
     -webkit-mask-image: linear-gradient(to right, transparent, oklch(0.0000 0.0000 0.00) 2rem);
     mask-image: linear-gradient(to right, transparent, oklch(0.0000 0.0000 0.00) 2rem);
+  }
+}
+/* To samo w pionie: przyklejony panel boczny (Grafik), który nie mieści się w oknie. */
+@utility scroll-fade-y {
+  @supports (animation-timeline: scroll()) {
+    animation: scroll-fade-y linear both;
+    animation-timeline: scroll(self block);
+  }
+}
+@keyframes scroll-fade-y {
+  0% {
+    -webkit-mask-image: linear-gradient(to bottom, oklch(0.0000 0.0000 0.00) calc(100% - 2rem), transparent);
+    mask-image: linear-gradient(to bottom, oklch(0.0000 0.0000 0.00) calc(100% - 2rem), transparent);
+  }
+  6%, 94% {
+    -webkit-mask-image: linear-gradient(to bottom, transparent, oklch(0.0000 0.0000 0.00) 2rem, oklch(0.0000 0.0000 0.00) calc(100% - 2rem), transparent);
+    mask-image: linear-gradient(to bottom, transparent, oklch(0.0000 0.0000 0.00) 2rem, oklch(0.0000 0.0000 0.00) calc(100% - 2rem), transparent);
+  }
+  100% {
+    -webkit-mask-image: linear-gradient(to bottom, transparent, oklch(0.0000 0.0000 0.00) 2rem);
+    mask-image: linear-gradient(to bottom, transparent, oklch(0.0000 0.0000 0.00) 2rem);
   }
 }
 

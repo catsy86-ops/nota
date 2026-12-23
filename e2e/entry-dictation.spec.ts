@@ -38,7 +38,7 @@ test.beforeEach(async ({ page }) => {
 
 test("jedna wypowiedź ustawia budowę, rodzaj, tekst i kształtki, a wpis zapisuje się na właściwej budowie", async ({ page }) => {
   await page.goto("/praca");
-  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis)$/ }).click();
+  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis|Dodaj wpis)$/ }).click();
   const sheet = page.getByTestId("journal-entry-sheet");
   await expect(sheet.getByRole("button", { name: "Budowa: Polna 2. Zmień" })).toBeVisible();
 
@@ -69,7 +69,7 @@ test("„brakuje …” w dyktowaniu dopisuje braki do karty budowy, a nie do wp
     (window as unknown as Record<string, unknown>).__speech = ["lipowa brakuje kleju do PCV i rury PEX 16 pięćdziesiąt metrów"];
   });
   await page.goto("/praca");
-  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis)$/ }).click();
+  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis|Dodaj wpis)$/ }).click();
   const sheet = page.getByTestId("journal-entry-sheet");
   await sheet.getByRole("button", { name: "Dyktuj", exact: true }).click();
   await expect(page.getByText("Z wypowiedzi: budowa Lipowa 5 · braki (Lipowa 5): Klej do PCV, Rura PEX 16 50 m")).toBeVisible();
@@ -91,7 +91,7 @@ test("„etap … zrobiony” w dyktowaniu odhacza etap w karcie budowy", async 
     (window as unknown as Record<string, unknown>).__speech = ["lipowa etap próba szczelności zrobiona ciśnienie trzymało"];
   });
   await page.goto("/praca");
-  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis)$/ }).click();
+  await page.getByRole("button", { name: /^(Wpis|Dokończ wpis|Dodaj wpis)$/ }).click();
   const sheet = page.getByTestId("journal-entry-sheet");
   await sheet.getByRole("button", { name: "Dyktuj", exact: true }).click();
   await expect(page.getByText("Z wypowiedzi: budowa Lipowa 5 · Zrobione · etap zrobiony: Próba szczelności")).toBeVisible();

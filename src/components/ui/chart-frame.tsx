@@ -89,7 +89,7 @@ export function ChartFrame({ title, value, range, series, plotClassName = "h-44"
       </figcaption>
       <div className={plotClassName} aria-hidden={table ? true : undefined}>{children}</div>
       {table && (
-        <details className="ui-meta">
+        <details className="disclosure ui-meta">
           <summary className="cursor-pointer select-none rounded-control py-1 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring coarse:py-3">Pokaż dane</summary>
           <div className="mt-1 overflow-x-auto">{table}</div>
         </details>

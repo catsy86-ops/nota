@@ -21,8 +21,8 @@ test.describe("komputer (xl)", () => {
     await page.getByLabel("Godzina przypomnienia").fill("15:00");
     await page.getByRole("button", { name: /Utwórz notatkę z terminem/ }).click();
 
-    await page.getByRole("radio", { name: "Oś tygodnia" }).click();
-    await expect(page.getByRole("radio", { name: "Oś tygodnia" })).toHaveAttribute("aria-checked", "true");
+    await page.getByRole("radio", { name: "Tydzień", exact: true }).click();
+    await expect(page.getByRole("radio", { name: "Tydzień", exact: true })).toHaveAttribute("aria-checked", "true");
     // Siatka miesiąca ustępuje osi (ukryta na xl).
     await expect(page.getByRole("grid", { name: /Kalendarz przypomnień/ })).toBeHidden();
 
@@ -49,7 +49,7 @@ test.describe("komputer (xl)", () => {
 
   test("stuknięcie w puste miejsce dodaje termin na tę godzinę, Shift+↓ przesuwa o 15 min, strzałka zmienia tydzień (K1, K2)", async ({ page }) => {
     await page.goto("/kalendarz");
-    await page.getByRole("radio", { name: "Oś tygodnia" }).click();
+    await page.getByRole("radio", { name: "Tydzień", exact: true }).click();
     const fri = page.locator('[data-week-col="4"]');
     await fri.scrollIntoViewIfNeeded();
     // Oś od 7:00, wiersz 44 px: środek wiersza 13:00.
@@ -69,7 +69,7 @@ test.describe("komputer (xl)", () => {
 
   test("oś tygodnia przechodzi axe (WCAG 2.2 AA)", async ({ page }) => {
     await page.goto("/kalendarz");
-    await page.getByRole("radio", { name: "Oś tygodnia" }).click();
+    await page.getByRole("radio", { name: "Tydzień", exact: true }).click();
     await expect(page.locator('[data-week-col="2"]')).toBeVisible();
     const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();
     expect(result.violations.map((v) => v.id)).toEqual([]);
@@ -98,7 +98,7 @@ test.describe("telefon", () => {
 
   test("osi kilku dni nie ma, a stuknięcie w godzinę na osi dnia dodaje termin (K1) @mobile", async ({ page }) => {
     await page.goto("/kalendarz");
-    await expect(page.getByRole("radio", { name: /Oś tygodnia|3 dni/ })).toHaveCount(0);
+    await expect(page.getByRole("radio", { name: /^(Tydzień|3 dni)$/ })).toHaveCount(0);
     await page.getByRole("radio", { name: "Oś godzin" }).or(page.getByRole("button", { name: "Oś godzin" })).first().click();
     await page.getByRole("button", { name: "Dodaj termin o 16:00" }).click();
     await expect(page.getByLabel("Godzina przypomnienia")).toHaveValue("16:00");

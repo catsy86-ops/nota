@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Camera, ChevronRight, Clock, Mic, PackageX, Wrench } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { SITE_GLYPH } from "@/lib/emptyGlyphs";
+import { Sketch } from "@/components/art/Sketch";
+import { StatusPanel } from "@/components/StatusPanel";
 import { cardVariant } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { haptic } from "@/lib/haptics";
@@ -117,14 +120,18 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
 
   if (!current) {
     return (
-      <section className={cn(cardVariant(), "space-y-3 p-4 text-center")} data-testid="site-home-empty">
-        <p className="title-section">Nie ma jeszcze żadnej budowy</p>
-        <p className="ui-hint">Tu będzie bieżąca budowa: zdjęcie, wpis głosem, plan na dziś i braki. Możesz też najpierw obejrzeć przykładową łazienkę z etapami, punktami i wpisami.</p>
-        <div className="flex flex-wrap justify-center gap-2">
+      <section data-testid="site-home-empty">
+        <StatusPanel
+          size="inline"
+          art={<Sketch paths={SITE_GLYPH} size="inline" />}
+          title="Nie masz jeszcze żadnej budowy"
+          description="Tu będzie bieżąca budowa: zdjęcie, wpis głosem, plan na dziś i braki. Możesz też najpierw obejrzeć przykładową łazienkę z etapami, punktami i wpisami."
+          actions={<>
           <Button type="button" onClick={() => setNewSiteOpen(true)} className="coarse:min-h-11" data-testid="site-home-new">Dodaj pierwszą budowę</Button>
           <Button type="button" variant="outline" onClick={showDemo} disabled={busy} className="coarse:min-h-11" data-testid="demo-site-show">Pokaż przykładową budowę</Button>
           <Button type="button" variant="ghost" onClick={onOpenJournal} className="coarse:min-h-11">Otwórz Dziennik</Button>
-        </div>
+          </>}
+        />
         <NewSiteDialog open={newSiteOpen} onOpenChange={setNewSiteOpen} dir={dir} onCreated={() => trackUse("budowa-pierwsza")} />
         {tools}
       </section>
