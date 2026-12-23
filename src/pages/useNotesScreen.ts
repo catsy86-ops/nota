@@ -8,6 +8,7 @@ import { useFilteredNotes } from "@/hooks/useFilteredNotes";
 import { useLatestRef } from "@/hooks/useLatestRef";
 import { useNextBoundary } from "@/hooks/useNextBoundary";
 import { countDueToday, groupReminders, sortArchivedByReminder } from "@/lib/reminderAgenda";
+import { filterReminders, type ReminderFilter } from "@/lib/reminderFilter";
 import { searchNotes, useSearchVersion } from "@/lib/searchNotes";
 import { groupNotes, type GroupBy } from "@/lib/groupNotes";
 import { useNotesContext } from "@/hooks/NotesProvider";
@@ -38,14 +39,20 @@ interface NotesScreenArgs {
   deferredPrefs: ViewPrefs;
   /** Bieżące ustawienia — zwinięte grupy, sortowanie i układ czytamy bez odroczenia, jak dotąd. */
   prefs: ViewPrefs;
+  /** Filtr widoku Terminy (T3); inne widoki go nie czytają. */
+  reminderFilter: ReminderFilter;
 }
 
-export function useNotesScreen({ notes, archivedNotes, trashedNotes, folders, propDefs, view, activeLabel, activeFolder, deferredSearch, deferredPrefs, prefs }: NotesScreenArgs) {
-  const { displayNotes, pinned, others, elsewhere } = useFilteredNotes({
+export function useNotesScreen({ notes, archivedNotes, trashedNotes, folders, propDefs, view, activeLabel, activeFolder, deferredSearch, deferredPrefs, prefs, reminderFilter }: NotesScreenArgs) {
+  const { displayNotes, pinned, others: unfiltered, elsewhere } = useFilteredNotes({
     notes, archivedNotes, trashedNotes, folders, view, activeLabel, activeFolder, search: deferredSearch, prefs: deferredPrefs, propDefs,
   });
   // Stabilna tablica: nowa w każdym renderze restartowałaby sprawdzanie przypomnień przy każdym znaku w wyszukiwarce.
   const reminderNotes = useMemo(() => [...notes, ...archivedNotes], [notes, archivedNotes]);
+
+  // T3: filtr działa przed grupami i `visibleNotes`, więc „Zaznacz wszystko” i klawiatura widzą to samo, co ekran.
+  const others = useMemo(() => (view === "reminders" ? filterReminders(unfiltered, reminderFilter) : unfiltered), [view, unfiltered, reminderFilter]);
+  const shownReminderNotes = useMemo(() => filterReminders(reminderNotes, reminderFilter), [reminderNotes, reminderFilter]);
 
   // W Terminach archiwum zostaje w liście (dzwoni), więc „Brak przypomnień” nie może mówić prawdy tylko o `displayNotes` (1d planu).
   // Archiwum nie wchodzi do grup „Zaległe”/„Nadchodzące” (D4): ma własną sekcję na dole, z wyszukiwaniem.
@@ -57,9 +64,9 @@ export function useNotesScreen({ notes, archivedNotes, trashedNotes, folders, pr
   const searchVersion = useSearchVersion();
   const archivedRows = useMemo(
     // T 1.6: archiwum po terminie jak grupy — z terminem rosnąco, bez terminu na końcu.
-    () => (view === "reminders" ? (deferredSearch ? searchNotes(archivedNotes, deferredSearch) : sortArchivedByReminder(archivedNotes)) : []),
+    () => (view === "reminders" ? filterReminders(deferredSearch ? searchNotes(archivedNotes, deferredSearch) : sortArchivedByReminder(archivedNotes), reminderFilter) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `searchVersion`: przeliczenie po odpowiedzi Workera wyszukiwania
-    [view, deferredSearch, archivedNotes, searchVersion],
+    [view, deferredSearch, archivedNotes, searchVersion, reminderFilter],
   );
   // Na „Dziś” liczą się zaległe i dzisiejsze przypomnienia, żeby „Brak notatek z dzisiaj” nie stał obok ich listy.
   // Bez `useMemo`: Index i tak renderuje się po północy (useOverdueBadge → useDayClock).
@@ -96,7 +103,7 @@ export function useNotesScreen({ notes, archivedNotes, trashedNotes, folders, pr
   const visibleNotesRef = useLatestRef(visibleNotes);
 
   return {
-    displayNotes, pinned, others, elsewhere, reminderNotes,
+    displayNotes, pinned, others, elsewhere, reminderNotes, shownReminderNotes,
     reminderGroups, archivedRows, reminderRowCount,
     boardMode, tableMode, galleryMode, groupBy,
     showPinned, pinnedCollapsible, pinnedCollapsed, groups, visibleNotes, visibleNotesRef,

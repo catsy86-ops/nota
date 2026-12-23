@@ -202,6 +202,8 @@ export const DZIEN = {
   alarmsPlan: "kaczy.alarms.plan.v1",
   remindersLayout: "kaczy.remindersLayout.v1",
   reminderLastTime: "kaczy.reminder.lastTime",
+  /** Historia „Zrobione” w Terminach (T4): 30 dni, tylko na tym urządzeniu. */
+  reminderDone: "kaczy.reminderDone.v1",
   lastSeen: "kaczy.lastSeen.v1",
   todayCards: "kaczy.todayCards.v1",
   reviewDay: "kaczy:review.day",

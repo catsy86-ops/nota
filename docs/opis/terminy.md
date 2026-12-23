@@ -297,13 +297,31 @@ Dział opisany w jednym miejscu. Przypomnienie to termin na notatce; z jego zapi
 - **Testy.** `src/lib/parseRepeat.test.ts` (tabela przypadków, odrzucenia, property „nigdy nie rzuca”, nowe frazy dat), `src/components/calendar/ReminderQuickAddDialog.test.tsx`, `src/lib/parseNaturalDate.test.ts`.
 - **Commit.** zob. `git log` (2026-12-20).
 
+## Terminy — historia „Zrobione” z 30 dni (Fala 3: T4, 2026-12-23)
+
+- **Co robi:** na dole Terminów jest zwinięta lista „Zrobione (N)”: tytuł notatki, kiedy ją odhaczono i jaki był termin. Kliknięcie otwiera notatkę. „Cofnij” po „Gotowe” zdejmuje też wpis z historii.
+- **Gdzie jest:** `src/lib/reminderDone.ts` (`recordDone`, `doneRows`), `src/components/reminders/DoneHistory.tsx`, zapis w `afterReminderDone` (`src/lib/reminderDoneHooks.ts`).
+- **Jak działa:** klucz `kaczy.reminderDone.v1` trzyma do 300 wpisów `{ noteId, due, at }`, bez tytułów, żeby tytuł notatki prywatnej albo usuniętej nie został w `localStorage`. Zapis jest we wspólnym punkcie „po Gotowe”, przez który przechodzą: kafel, pasek zaznaczenia, dymek w aplikacji i powiadomienie systemowe.
+- **Naprawione przy okazji:** „Gotowe” w dymku w aplikacji omijało `afterReminderDone`, więc nie proponowało spłaty długu i nie odhaczało odżywki.
+- **Ograniczenia:** historia jest tylko na tym urządzeniu, poza kopią i synchronizacją. Notatka w koszu albo usunięta nie ma wiersza. Przy włączonym filtrze listy nie widać.
+- **Testy:** `src/lib/reminderDone.test.ts`, `e2e/reminders-bulk.spec.ts` („T4”).
+
+## Terminy — akcje na zaznaczonych i filtr (Fala 3: T3, 2026-12-23)
+
+- **Co robi:** gdy wśród zaznaczonych notatek są terminy, pasek zaznaczenia ma przycisk „Terminy zaznaczonych”: Gotowe, Wieczorem (18:00), Jutro 9:00, „Odłóż do…”, Zdejmij termin. Każda akcja ma jedno „Cofnij”. W Terminach przycisk „Filtr” zawęża listę do jednorazowych, powtarzanych albo ważnych oraz do jednej etykiety.
+- **Gdzie jest:** `src/components/BulkReminderMenu.tsx` (w `BulkActionBar`), `src/lib/reminderBulk.ts` (`bulkReminderChanges`), `src/components/reminders/ReminderFilterMenu.tsx`, `src/lib/reminderFilter.ts` (`filterReminders`); stan filtra w `Index.tsx`.
+- **Jak działa:** akcje zbiorcze liczą zmianę tą samą regułą co przyciski na kaflu, więc odłożenie serii przesuwa jedno wystąpienie, a „Gotowe” uruchamia skutki w działach (`afterReminderDone`). Filtr działa w `useNotesScreen`, przed grupami i `visibleNotes`, żeby „Zaznacz wszystko” objęło tylko widoczne terminy. Zmiana filtra czyści zaznaczenie.
+- **Ograniczenia:** zaznaczać można w układzie kafli; układ „Lista” nie ma pól wyboru. Filtr nie jest zapisywany i znika po odświeżeniu strony. Przy włączonym filtrze nie widać terminów z Pracy, bo nie mają etykiet ani serii. `RemindersView` jest leniwy (budżet startowego JS).
+- **Testy:** `src/lib/reminderBulk.test.ts`, `e2e/reminders-bulk.spec.ts`.
+
 ## Terminy — powtarzanie „pierwszy poniedziałek miesiąca” i „co N dni od wykonania” (Fala 3: T2, 2026-12-23)
 
 - **Co robi:** lista powtarzania ma dwa nowe rodzaje. „Dzień tygodnia w miesiącu” to 1., 2., 3., 4. albo ostatni wybrany dzień (np. ostatni piątek). „Co N dni od wykonania” liczy następny termin od dnia, w którym stuknięto „Gotowe”; do tego czasu termin zostaje zaległy. Działają też frazy „w pierwszy poniedziałek miesiąca” i „co 10 dni od wykonania”.
 - **Gdzie jest:** `src/lib/reminderRepeat.ts` (rodzaje `nthWeekday` z polem `nth` i `afterDone`, `toNextNthWeekday`, `skipTarget`, `NTH_OPTIONS`), `readRule` w `src/lib/reminderSpec.ts`, pola w `src/components/RepeatRuleFields.tsx`, frazy w `src/lib/parseRepeat.ts`, odpalanie w `src/lib/reminderDue.ts`, eksport w `src/lib/icsExport.ts`.
 - **Jak działa:** `nextInSeries` dla `afterDone` zwraca `null`, więc Kalendarz i push pokazują tylko zapisany termin, a nie daty zależne od wykonania. Następny termin liczy `doneTarget` (dzień wykonania + N, godzina z serii). „Pomiń” liczy N dni od pominiętego terminu (`skipTarget`), żeby nie kończyć serii. Schemat importu (`noteSchema`) używa tego samego `readRule` co odczyt z dokumentu.
 - **Ograniczenia:** starsza wersja aplikacji widzi „Co miesiąc” albo „Codziennie”, a gdy sama przesunie termin, reguła zostaje taka na stałe (`docs/dane-wersje.md`). Piątego takiego dnia miesiąca nie ma na liście, bo nie wypada co miesiąc; wybór z 29.–31. dnia ustawia „ostatni”. W `.ics` seria „od wykonania” to jeden termin bez `RRULE`.
-- **Testy:** `src/lib/reminderRulesT2.test.ts`.
+- **Testy:** `src/lib/reminderRulesT2.test.ts`, `ReminderQuickAddDialog.test.tsx` („T2”), `e2e/reminders-new-term.spec.ts`.
+- **Commit.** `36765af5`, 2026-12-23.
 
 ## Terminy — „Wcześniej” w oknie „Nowy termin” i termin z palety (Fala 3: T1 część, T5, 2026-12-23)
 

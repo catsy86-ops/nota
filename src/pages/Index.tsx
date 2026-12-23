@@ -83,13 +83,13 @@ import { NewCodeBanner } from "@/components/sync/NewCodeBanner";
 import { RestoreInterruptedBanner } from "@/components/RestoreInterruptedBanner";
 import { DocFormatBanner } from "@/components/DocFormatBanner";
 import { DataLossBanner, DocReplaceNotice } from "@/components/DocReplaceBanners";
-import { RemindersView } from "@/components/reminders/RemindersView";
 // Nasłuch „O aplikacji” od startu — leniwy host gubiłby kliknięcie sprzed doładowania; samo okno jest leniwe.
-import { BulkActionBar, InboxTop, NoteTable, WidgetPanel, StudyView, DebtsView, CwiczeniaView, CanvasView, ShiftsView, ReminderCalendarView } from "./indexViews";
+import { BulkActionBar, InboxTop, NoteTable, RemindersView, WidgetPanel, StudyView, DebtsView, CwiczeniaView, CanvasView, ShiftsView, ReminderCalendarView } from "./indexViews";
 import { IndexBackground, IndexHosts } from "./IndexHosts";
 import { useShiftsUndo, useSidebarOpen } from "./indexHooks";
 import { IndexOverlays } from "./IndexOverlays";
 import { reminderWriters } from "@/lib/reminderWriters";
+import { NO_REMINDER_FILTER } from "@/lib/reminderFilter";
 import { useComposer, useNoteScreenActions, useNotesScreen } from "./useNotesScreen";
 
 // Dialogs that aren't part of the initial view (opened via keyboard shortcut,
@@ -127,6 +127,8 @@ const Index = () => {
   const { paletteOpen, setPaletteOpen, setActionsOpen, setSettingsOpen, setStatsOpen, setQuickInboxOpen, setShortcutsOpen, setPropDefsOpen, setFocusModeOpen, setTriageOpen, setConfirmEmptyTrash, setConfirmDeleteIds } = dialogs;
   const [presentingNoteId, setPresentingNoteId] = useState<string | null>(null);
   const { selectedIds, setSelectedIds, selectionMode, lastSelectedRef, clearSelection } = useSelection({ view, activeLabel, activeFolder });
+  // T3: filtr Terminów. Zmiana czyści zaznaczenie, żeby akcja zbiorcza nie objęła ukrytych.
+  const [reminderFilter, setReminderFilter] = useState(NO_REMINDER_FILTER);
   // Pasek zaznaczenia zostaje po pierwszym użyciu, żeby animacja chowania miała co chować.
   const [bulkUsed, setBulkUsed] = useState(false);
   if (!bulkUsed && selectedIds.size > 0) setBulkUsed(true);
@@ -148,9 +150,9 @@ const Index = () => {
   // Zmiana sortowania i układu (3.4): lista nadrabia, pasek ustawień reaguje od razu.
   const deferredPrefs = useDeferredValue(prefs);
   const {
-    displayNotes, pinned, others, elsewhere, reminderNotes, reminderGroups, archivedRows, reminderRowCount,
+    displayNotes, pinned, others, elsewhere, reminderNotes, shownReminderNotes, reminderGroups, archivedRows, reminderRowCount,
     boardMode, tableMode, galleryMode, groupBy, showPinned, pinnedCollapsible, pinnedCollapsed, groups, visibleNotes, visibleNotesRef,
-  } = useNotesScreen({ notes, archivedNotes, trashedNotes, folders, propDefs, view, activeLabel, activeFolder, deferredSearch, deferredPrefs, prefs });
+  } = useNotesScreen({ notes, archivedNotes, trashedNotes, folders, propDefs, view, activeLabel, activeFolder, deferredSearch, deferredPrefs, prefs, reminderFilter });
   const groupCollapsedKey = (key: string) => `${groupBy}:${key}`;
   const { createReminderNote, setReminder, attachReminder } = reminderWriters(addNote, updateNote, prefs.defaultNoteColor);
   const openSettingsTab = (tab: Parameters<typeof requestSettingsTab>[0]) => { requestSettingsTab(tab); setSettingsOpen(true); };
@@ -571,8 +573,10 @@ const Index = () => {
           )}
 
           {view === "reminders" && (
-            <RemindersView go={go} reminderNotes={reminderNotes} reminderGroups={reminderGroups} archivedRows={archivedRows} remindersLayout={remindersLayout}
-              openNote={openNote} updateNote={updateNote} createReminderNote={createReminderNote} attachReminder={attachReminder} renderGrid={renderGrid} />
+            <Suspense fallback={<CardSkeleton />}>
+              <RemindersView go={go} filter={reminderFilter} onFilter={(f) => { clearSelection(); setReminderFilter(f); }} shownNotes={shownReminderNotes} reminderNotes={reminderNotes} reminderGroups={reminderGroups} archivedRows={archivedRows} remindersLayout={remindersLayout}
+                openNote={openNote} updateNote={updateNote} createReminderNote={createReminderNote} attachReminder={attachReminder} renderGrid={renderGrid} />
+            </Suspense>
           )}
           {view !== "reminders" && !boardMode && !tableMode && !galleryMode && groups.map((group, gi) => {
             const grid = (navOrder: number) => renderGrid(group.notes, navOrder);
@@ -785,6 +789,8 @@ const Index = () => {
           onExportHtml={() => void exportSelectedAs("html")}
           onExportPdf={() => void exportSelectedAs("pdf")}
           onPriority={prioritySelected}
+          dueNotes={reminderNotes.filter((n) => selectedIds.has(n.id) && n.reminder !== null)}
+          onUpdateNote={updateNote}
           view={view === "trash" ? "trash" : view === "archive" ? "archive" : "other"}
           onRestore={restoreSelected}
           onDeleteForever={() => setConfirmDeleteIds(Array.from(selectedIds))}

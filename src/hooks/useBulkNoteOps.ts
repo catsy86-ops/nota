@@ -10,7 +10,7 @@ import type { NotePriority } from "@/lib/notePriority";
 import { runMerge } from "@/hooks/runMerge";
 
 /** Toast „Cofnij” plus wpis w historii akcji, żeby Ctrl+Z cofał także zbiorcze zmiany (QoL). */
-function undoToast(message: string, undo: () => void, opts?: Parameters<typeof toastWithUndo>[2]) {
+export function undoToast(message: string, undo: () => void, opts?: Parameters<typeof toastWithUndo>[2]) {
   toastWithUndo(message, undo, opts);
   pushAction({ kind: "bulk", label: message, count: 1, noteIds: [], undo });
 }

@@ -121,6 +121,7 @@ Bez wersji schematu są wszystkie bazy `idb-keyval` (zawsze wersja 1). `docFile.
 | `kaczy.relay.v1` | `lib/sync/relayRuntime.ts` | — |
 | `kaczy.reminder.lastTime` | `lib/reminderTime.ts` | — |
 | `kaczy.reminderLeads.v1` | `lib/reminderLead.ts` | — |
+| `kaczy.reminderDone.v1` | `lib/reminderDone.ts` | — |
 | `kaczy.remindersLayout.v1` | `lib/remindersLayout.ts` | — |
 | `kaczy.restore.pending.v1` | `lib/docReplaceCore.ts` | — |
 | `kaczy.restore.result.v1` | `lib/docReplaceCore.ts` | — |

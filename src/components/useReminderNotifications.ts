@@ -265,7 +265,11 @@ export function useReminderNotifications(
             onSnoozeTomorrow: () => { const t = snoozeTarget(note, times.tomorrow9, now); firedCbRef.current(note.id, t.reminder, seriesDay(note), t.reminderBase); },
             onSnoozeHour: () => { const t = snoozeTarget(note, times.inHour, now); firedCbRef.current(note.id, t.reminder, seriesDay(note), t.reminderBase); },
             onSnoozeEvening: evening === null ? undefined : () => { const t = snoozeTarget(note, evening, now); firedCbRef.current(note.id, t.reminder, seriesDay(note), t.reminderBase); },
-            onDone: () => markDone(note, Date.now(), firedCbRef.current),
+            onDone: () => {
+              markDone(note, Date.now(), firedCbRef.current);
+              // Jak „Gotowe” na kaflu i w powiadomieniu: skutki w działach i historia „Zrobione”.
+              void import("@/lib/reminderDoneHooks").then((m) => m.afterReminderDone(note, note.reminderBase ?? note.reminder ?? Date.now(), "notification")).catch(() => {});
+            },
             onOpen: () => onOpenRef.current?.(note.id),
           }), {
             id: dueToastId(note.id),

@@ -1,6 +1,10 @@
 import { Suspense, lazy } from "react";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ReminderListGroups } from "@/components/reminders/ReminderListGroups";
+import { DoneHistory } from "@/components/reminders/DoneHistory";
+import { ReminderFilterMenu } from "@/components/reminders/ReminderFilterMenu";
+import { Button } from "@/components/ui/button";
+import { NO_REMINDER_FILTER, type ReminderFilter } from "@/lib/reminderFilter";
 import { NoteGroupSection } from "@/components/NoteGroupSection";
 import { PageActions } from "@/components/PageActions";
 import { StudyDueRows } from "@/components/review/TodayCards";
@@ -20,6 +24,11 @@ const SeriesForecastSection = lazy(() => import("@/components/calendar/SeriesFor
 
 interface RemindersViewProps {
   go: ReturnType<typeof useViewRoute>["go"];
+  /** Filtr (T3); grupy i archiwum przychodzą już przefiltrowane. */
+  filter: ReminderFilter;
+  onFilter: (f: ReminderFilter) => void;
+  /** `reminderNotes` po filtrze — dla prognozy serii. */
+  shownNotes: Note[];
   reminderNotes: Note[];
   reminderGroups: AgendaGroup[];
   archivedRows: Note[];
@@ -33,10 +42,12 @@ interface RemindersViewProps {
 }
 
 /** Widok Terminy: nowy termin, układ (kafle / lista), grupy według terminu i prognoza serii. */
-export function RemindersView({ go, reminderNotes, reminderGroups, archivedRows, remindersLayout, openNote, updateNote, createReminderNote, attachReminder, renderGrid }: RemindersViewProps) {
+export function RemindersView({ go, filter, onFilter, shownNotes, reminderNotes, reminderGroups, archivedRows, remindersLayout, openNote, updateNote, createReminderNote, attachReminder, renderGrid }: RemindersViewProps) {
+  const filtered = filter.kind !== "all" || filter.label !== null;
   return (
     <>
-          {(
+          {/* Terminy z Pracy nie mają etykiet ani serii, więc przy filtrze ich nie ma. Historia „Zrobione” też jest tylko w pełnym widoku. */}
+          {!filtered && (
             <Suspense fallback={null}>
               <StudyDueRows onOpenStudy={(siteId) => go("study", siteId ? { site: siteId } : {})} />
             </Suspense>
@@ -49,11 +60,18 @@ export function RemindersView({ go, reminderNotes, reminderGroups, archivedRows,
                   <NewReminderButton notes={reminderNotes} onCreateNote={createReminderNote} onAttachReminder={attachReminder} />
                 </Suspense>
               </PageActions>
+              <ReminderFilterMenu notes={reminderNotes} value={filter} onChange={onFilter} />
               {/* Tryb widoku = przełącznik segmentowy (nowy plan 2.2, zasada 4). */}
               <ToggleGroup aria-label="Układ Terminów" value={remindersLayout} onValueChange={(v) => setRemindersLayout(v as "tiles" | "list")}>
                 <ToggleGroupItem value="tiles" className="px-3">Kafle</ToggleGroupItem>
                 <ToggleGroupItem value="list" className="px-3">Lista</ToggleGroupItem>
               </ToggleGroup>
+            </div>
+          )}
+          {filtered && reminderGroups.length === 0 && archivedRows.length === 0 && (
+            <div className="flex flex-col items-center gap-3 py-10 text-center" role="status">
+              <p className="text-sm text-muted-foreground">Żaden termin nie pasuje do filtra.</p>
+              <Button variant="outline" size="sm" className="coarse:h-11" onClick={() => onFilter(NO_REMINDER_FILTER)}>Pokaż wszystkie</Button>
             </div>
           )}
           {remindersLayout === "list" && (
@@ -74,9 +92,10 @@ export function RemindersView({ go, reminderNotes, reminderGroups, archivedRows,
           )}
           {(
             <Suspense fallback={null}>
-              <SeriesForecastSection notes={reminderNotes} />
+              <SeriesForecastSection notes={shownNotes} />
             </Suspense>
           )}
+          {!filtered && <DoneHistory notes={reminderNotes} onOpen={openNote} />}
 
     </>
   );

@@ -6,6 +6,7 @@ import { loadCalendarView, loadShiftsView, loadStudyView } from "@/lib/viewPrelo
 export const VIEW_ORDER: View[] = ["notes", "today", "week", "reminders", "calendar", "canvas", "shifts", "study", "debts", "cwiczenia", "plans", "archive", "trash", "inbox", "label", "folder", "widget"];
 
 export const ShortcutsDialog = lazy(() => import("@/components/ShortcutsDialog").then((m) => ({ default: m.ShortcutsDialog })));
+export const RemindersView = lazy(() => import("@/components/reminders/RemindersView").then((m) => ({ default: m.RemindersView })));
 // Układ tabeli i pasek zaznaczenia: na start zbędne, doczytują się przy pierwszym użyciu.
 export const NoteTable = lazy(() => import("@/components/NoteTable").then((m) => ({ default: m.NoteTable })));
 export const BulkActionBar = lazy(() => import("@/components/BulkActionBar").then((m) => ({ default: m.BulkActionBar })));

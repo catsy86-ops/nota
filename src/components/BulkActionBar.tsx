@@ -5,7 +5,8 @@ import { PriorityPicker } from "./PriorityPicker";
 import type { NotePriority } from "@/lib/notePriority";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ColorPicker } from "./ColorPicker";
-import type { Folder, NoteColor } from "@/hooks/useNotes";
+import type { Folder, Note, NoteColor } from "@/hooks/useNotes";
+import { BulkReminderMenu } from "./BulkReminderMenu";
 import { IconButton } from "@/components/ui/icon-button";
 import { spring } from "@/lib/motion";
 
@@ -40,9 +41,12 @@ interface Props {
   onExportPdf?: () => void;
   /** Priorytet dla wszystkich zaznaczonych. */
   onPriority?: (p: NotePriority) => void;
+  /** Zaznaczone notatki z terminem i zapis — menu „Terminy zaznaczonych” (T3); bez nich menu się nie pokazuje. */
+  dueNotes?: Note[];
+  onUpdateNote?: (id: string, patch: Partial<Note>) => void;
 }
 
-export function BulkActionBar({ count, totalVisible, onSelectAll, onClear, onArchive, onTrash, onColor, view = "other", onRestore, onDeleteForever, onExport, folders = [], allLabels = [], onPin, onMoveToFolder, onAddLabel, onMerge, onFavorite, onPriority, onExportHtml, onExportPdf }: Props) {
+export function BulkActionBar({ count, totalVisible, onSelectAll, onClear, onArchive, onTrash, onColor, view = "other", onRestore, onDeleteForever, onExport, folders = [], allLabels = [], onPin, onMoveToFolder, onAddLabel, onMerge, onFavorite, onPriority, onExportHtml, onExportPdf, dueNotes = [], onUpdateNote }: Props) {
   const [newLabel, setNewLabel] = useState("");
   const inTrash = view === "trash";
   const inArchive = view === "archive";
@@ -85,6 +89,7 @@ export function BulkActionBar({ count, totalVisible, onSelectAll, onClear, onArc
               </PopoverContent>
             </Popover>
           )}
+          {!inTrash && !inArchive && onUpdateNote && dueNotes.length > 0 && <BulkReminderMenu notes={dueNotes} onUpdate={onUpdateNote} onDone={onClear} />}
           {!inTrash && !inArchive && onFavorite && (
             <IconButton onClick={onFavorite} title="Ulubione: dodaj albo zdejmij zaznaczone" aria-label="Ulubione zaznaczone">
               <Star className="size-4" />
