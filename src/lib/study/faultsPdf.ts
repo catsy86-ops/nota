@@ -1,0 +1,72 @@
+import { dateDmy, dayKeyDmy } from "@/lib/dateFormat";
+import { PDF_TYPE } from "@/lib/pdfType";
+import { faultStageText, faultStatus, fixedFaults, openFaults } from "./faults";
+import type { JournalEntry } from "./journalEntry";
+import { PdfWriter, pdfFileName, type PdfPhoto } from "./pdfWriter";
+import type { SiteInfo } from "./sites";
+
+/** PR3 planu Pracy 2026-12-23: lista usterek budowy jako PDF, ze zdjęciami przed i po naprawie. */
+
+/** Tyle zdjęć trafia do pliku (4 na „przed” i 4 na „po” przy usterce) — więcej robi PDF nie do wysłania z telefonu. */
+export const FAULT_PDF_PHOTOS = { each: 4, total: 80 } as const;
+
+export const faultsPdfName = (site: string) => pdfFileName("Usterki", site);
+
+interface FaultRow {
+  no: number;
+  title: string;
+  meta: string;
+  before: string[];
+  after: string[];
+}
+
+/** Wiersze listy: otwarte od najstarszej, potem naprawione; numeracja wspólna. Klucze zdjęć w limicie. */
+export function faultRows(journal: readonly JournalEntry[], siteId: string, today: string): { open: FaultRow[]; fixed: FaultRow[]; skipped: number } {
+  let no = 0, left: number = FAULT_PDF_PHOTOS.total, skipped = 0;
+  const take = (refs: readonly string[]) => {
+    const got = refs.slice(0, Math.min(FAULT_PDF_PHOTOS.each, left));
+    left -= got.length;
+    skipped += refs.length - got.length;
+    return got;
+  };
+  const row = (f: JournalEntry): FaultRow => ({
+    no: ++no,
+    title: f.text.trim().replace(/\s*\n\s*/g, " · ") || "bez opisu",
+    meta: [
+      `zgłoszona ${dateDmy(f.at)}`,
+      f.resolved === undefined ? faultStageText(f) : `naprawiona ${dateDmy(f.resolved)}`,
+      f.owner ? `odpowiedzialny: ${f.owner}` : null,
+      f.due && f.resolved === undefined ? `termin: ${dayKeyDmy(f.due)}${faultStatus(f, today) === "overdue" ? " (po terminie)" : ""}` : null,
+      f.solution?.trim() ? `jak: ${f.solution.trim()}` : null,
+    ].filter(Boolean).join(" · "),
+    before: take(f.images),
+    after: take(f.after ?? []),
+  });
+  return { open: openFaults(journal, siteId).map(row), fixed: fixedFaults(journal, siteId).map(row), skipped };
+}
+
+export async function buildFaultsPdf(site: Pick<SiteInfo, "name" | "address" | "investor">, rows: ReturnType<typeof faultRows>, opts: { company: string; photos: ReadonlyMap<string, string>; now: number }): Promise<Blob> {
+  const w = await PdfWriter.create();
+  if (opts.company.trim()) w.line(opts.company.trim(), PDF_TYPE.table, "bold");
+  w.line("Lista usterek", PDF_TYPE.title, "bold");
+  w.line(site.name, PDF_TYPE.heading, "bold");
+  if (site.address) w.line(`Adres: ${site.address}`);
+  if (site.investor) w.line(`Inwestor: ${site.investor}`);
+  w.line(`Stan na ${dateDmy(opts.now)}: do naprawy ${rows.open.length}, naprawione ${rows.fixed.length}`);
+
+  const photos = (refs: readonly string[], label: string): PdfPhoto[] => refs.flatMap((ref) => { const dataUrl = opts.photos.get(ref); return dataUrl ? [{ dataUrl, caption: label }] : []; });
+  const section = (title: string, list: readonly FaultRow[], empty: string) => {
+    w.heading(title);
+    if (list.length === 0) w.line(empty, PDF_TYPE.body, "normal", 2);
+    for (const f of list) {
+      w.line(`${f.no}. ${f.title}`, PDF_TYPE.body, "bold", 2);
+      w.line(f.meta, PDF_TYPE.table, "normal", 6);
+      const pics = [...photos(f.before, "przed"), ...photos(f.after, "po naprawie")];
+      if (pics.length > 0) { w.gap(1); w.thumbnails(pics); }
+      w.gap(1);
+    }
+  };
+  section("Do naprawy", rows.open, "Brak otwartych usterek.");
+  if (rows.fixed.length > 0) section("Naprawione", rows.fixed, "");
+  return w.finish();
+}

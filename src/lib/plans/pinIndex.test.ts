@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pinsForEntry, plansForSite, withoutDeadLinks } from "./pinIndex";
+import { pinsForEntry, plansForSite, withFaultStates, withoutDeadLinks } from "./pinIndex";
 
 const SEP = "\u0001";
 const docOf = (entries: Record<string, unknown>) => ({ getMap: () => ({ forEach: (cb: (v: unknown, k: string) => void) => Object.entries(entries).forEach(([k, v]) => cb(v, k)) }) });
@@ -44,5 +44,17 @@ describe("withoutDeadLinks (Fala 1, 1.12)", () => {
 
   it("gdy wszystkie wpisy żyją, zwraca tę samą tablicę (bez zbędnego renderu)", () => {
     expect(withoutDeadLinks(marks, new Set(["e1", "usuniety"]))).toBe(marks);
+  });
+});
+describe("withFaultStates (PL1)", () => {
+  const marks = [{ id: "a", entryId: "e1", color: "primary" as const }, { id: "b", entryId: "e2" }, { id: "c", color: "info" as const }, { id: "d", entryId: "wpis" }];
+  const states = new Map([["e1", "fixing" as const], ["e2", "fixed" as const]]);
+
+  it("koloruje tylko pinezki usterek, reszta zostaje", () => {
+    expect(withFaultStates(marks, states, false).map((m) => m.color)).toEqual(["warning", "success", "info", undefined]);
+  });
+  it("ukrywa naprawione; bez usterek zwraca tę samą tablicę", () => {
+    expect(withFaultStates(marks, states, true).map((m) => m.id)).toEqual(["a", "c", "d"]);
+    expect(withFaultStates(marks, new Map(), true)).toBe(marks);
   });
 });

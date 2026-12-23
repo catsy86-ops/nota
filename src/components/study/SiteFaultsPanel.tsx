@@ -1,19 +1,20 @@
 import { useState } from "react";
-import { Camera, Check, ChevronRight, RotateCcw, Wrench } from "lucide-react";
+import { Camera, Check, ChevronRight, FileText, RotateCcw, Wrench } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { NoteImage } from "@/components/NoteImage";
-import { Label } from "@/components/ui/label";
 import { prepareImage } from "@/lib/imagePrepare";
 import { imageStore } from "@/lib/imageStore";
 import { cn } from "@/lib/utils";
 import { dayKeyOf } from "@/lib/study/report";
-import { daysToDue, faultStatus, fixedFaults, openFaults } from "@/lib/study/faults";
+import { daysToDue, faultStatus, faultTitle as titleOf, fixedFaults, openFaults } from "@/lib/study/faults";
+import { companyNameStore } from "@/lib/study/companyPrefs";
+import { pdfFailed } from "@/lib/study/pdfOffline";
 import { setProblemFault, setProblemResolved } from "@/lib/study/store";
 import { dateLocal } from "@/lib/dateFormat";
 import { haptic } from "@/lib/haptics";
 import { toastWithUndo } from "@/lib/undoToast";
+import { FaultFields } from "./FaultFields";
 import { PhotoGalleryDialog } from "./PhotoGallery";
 import type { JournalEntry } from "@/lib/study/journalEntry";
 import type { SiteInfo } from "@/lib/study/sites";
@@ -29,8 +30,6 @@ function dueText(n: number | null): string {
   if (n > 0) return `termin za ${n} ${pluralPl(n, ["dzień", "dni", "dni"])}`;
   return `po terminie ${-n} ${pluralPl(-n, ["dzień", "dni", "dni"])}`;
 }
-
-const titleOf = (f: JournalEntry) => f.text.trim().split("\n")[0] || "bez opisu";
 
 interface Zoom { refs: string[]; index: number }
 
@@ -56,6 +55,7 @@ function FaultPhotos({ label, refs, onZoom }: { label: string; refs: string[]; o
 /**
  * P2.3 Usterki w karcie budowy: otwarte problemy z odpowiedzialnym, terminem i zdjęciami przed (wpis)
  * i po naprawie. Termin po terminie jest czerwony. Zmiany zapisują się od razu (bez „Zapisz”).
+ * PR2: stan „w naprawie” i „do sprawdzenia” z datą; PR3: cała lista jako PDF ze zdjęciami.
  * B1: „Naprawione” zamyka usterkę tutaj (z „Cofnij”), a zamknięte zostają w zwiniętej liście.
  */
 /** `journal` z rodzica (karta ma już stan Nauki) — bez własnej subskrypcji, bo ta psuła kolejny widok w teście. */
@@ -66,6 +66,7 @@ export function SiteFaultsPanel({ site, journal }: { site: SiteInfo; journal: Jo
   const [zoom, setZoom] = useState<Zoom | null>(null);
   const [fixedOpen, setFixedOpen] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  const [making, setMaking] = useState(false);
 
   async function addAfterPhoto(id: string, file: File, current: string[] | undefined) {
     setBusy(id);
@@ -82,6 +83,25 @@ export function SiteFaultsPanel({ site, journal }: { site: SiteInfo; journal: Jo
     }
   }
 
+  async function makePdf() {
+    setMaking(true);
+    try {
+      const [{ buildFaultsPdf, faultRows, faultsPdfName }, { blobToDataUrl, sharePdf }] = await Promise.all([import("@/lib/study/faultsPdf"), import("@/lib/study/pdfWriter")]);
+      const rows = faultRows(journal, site.id, today);
+      const photos = new Map<string, string>();
+      for (const ref of [...rows.open, ...rows.fixed].flatMap((r) => [...r.before, ...r.after])) {
+        const rec = await imageStore.get(ref);
+        if (rec) photos.set(ref, await blobToDataUrl(new Blob([rec.bytes], { type: rec.type })));
+      }
+      const blob = await buildFaultsPdf(site, rows, { company: companyNameStore.get(), photos, now: Date.now() });
+      if ((await sharePdf(blob, faultsPdfName(site.name))) === "downloaded") toast.success("Zapisano listę usterek PDF", rows.skipped ? { description: `Bez ${rows.skipped} zdjęć ponad limit — są w karcie budowy.` } : undefined);
+    } catch {
+      pdfFailed("Nie udało się zrobić listy usterek PDF");
+    } finally {
+      setMaking(false);
+    }
+  }
+
   function markFixed(f: JournalEntry) {
     haptic("success");
     setProblemResolved(f.id, true);
@@ -92,7 +112,12 @@ export function SiteFaultsPanel({ site, journal }: { site: SiteInfo; journal: Jo
 
   return (
     <section aria-label="Usterki budowy" data-testid="site-faults" className={cn(cardVariant(), "space-y-2 p-3")}>
-      <h3 className="flex items-center gap-1.5 text-sm font-semibold"><Wrench className="size-4" aria-hidden />Usterki ({faults.length})</h3>
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="flex items-center gap-1.5 text-sm font-semibold"><Wrench className="size-4" aria-hidden />Usterki ({faults.length})</h3>
+        <Button type="button" variant="ghost" size="sm" disabled={making} onClick={() => void makePdf()} className="-mr-1 px-2 text-muted-foreground coarse:h-11" aria-label="Lista usterek jako PDF" data-testid="site-faults-pdf">
+          <FileText className="size-4" aria-hidden />{making ? "Robię PDF…" : "PDF"}
+        </Button>
+      </div>
       {faults.length > 0 && <ul className="space-y-2.5">
         {faults.map((f) => {
           const status = faultStatus(f, today);
@@ -106,18 +131,7 @@ export function SiteFaultsPanel({ site, journal }: { site: SiteInfo; journal: Jo
                   {dueText(n)}
                 </span>
               </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div className="space-y-1">
-                  <Label htmlFor={`fault-owner-${f.id}`} className="text-xs text-muted-foreground">Odpowiedzialny</Label>
-                  <Input id={`fault-owner-${f.id}`} defaultValue={f.owner ?? ""} maxLength={60} placeholder="np. Marek"
-                    onBlur={(e) => { if (e.target.value.trim() !== (f.owner ?? "")) setProblemFault(f.id, { owner: e.target.value }); }} />
-                </div>
-                <div className="space-y-1">
-                  <Label htmlFor={`fault-due-${f.id}`} className="text-xs text-muted-foreground">Termin</Label>
-                  <Input id={`fault-due-${f.id}`} type="date" defaultValue={f.due ?? ""}
-                    onChange={(e) => setProblemFault(f.id, { due: e.target.value || null })} />
-                </div>
-              </div>
+              <FaultFields fault={f} />
               <FaultPhotos label="Przed" refs={f.images} onZoom={setZoom} />
               <FaultPhotos label="Po" refs={f.after ?? []} onZoom={setZoom} />
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">

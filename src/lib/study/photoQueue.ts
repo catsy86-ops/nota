@@ -22,6 +22,8 @@ export interface QueuedPhoto {
   caption?: string;
   /** Komunikat po udanym zapisie; bez niego „Dodano zdjęcie do budowy „…””. */
   ok?: string;
+  /** PR1: zdjęcie zgłasza usterkę — powstaje wpis-problem, nie zwykłe zdjęcie. */
+  fault?: boolean;
   /** Moment wybrania zdjęcia; kolejność przetwarzania po ponownym uruchomieniu. */
   at: number;
 }
@@ -86,7 +88,7 @@ function run(key: string, item: QueuedPhoto, persisted: boolean, resumed: boolea
       let outcome: QueueOutcome;
       try {
         ref = await storePhoto(item.file);
-        outcome = ref ? attachPhotoEntry(ref, item.site, { stage: item.stage, caption: item.caption, at: item.at, once: resumed }) : "too-big";
+        outcome = ref ? attachPhotoEntry(ref, item.site, { stage: item.stage, caption: item.caption, fault: item.fault, at: item.at, once: resumed }) : "too-big";
       } catch (err) {
         logDiag("error", "photoQueue", "cannot save photo", err);
         failure = err;
@@ -112,11 +114,12 @@ function run(key: string, item: QueuedPhoto, persisted: boolean, resumed: boolea
  * Przyjmuje zdjęcie do kolejki i wraca od razu po zapisie pliku (bez zmniejszania). Gdy baza kolejki nie działa
  * (tryb prywatny, brak miejsca), zdjęcie i tak przechodzi przez kolejkę, tylko bez ochrony przed zamknięciem.
  */
-export async function enqueuePhoto(file: File, site: string, extra: { stage?: string; caption?: string; ok?: string } = {}): Promise<void> {
+export async function enqueuePhoto(file: File, site: string, extra: { stage?: string; caption?: string; ok?: string; fault?: boolean } = {}): Promise<void> {
   const item: QueuedPhoto = { file, site, at: Date.now() };
   if (extra.stage) item.stage = extra.stage;
   if (extra.caption) item.caption = extra.caption;
   if (extra.ok) item.ok = extra.ok;
+  if (extra.fault) item.fault = true;
   const key = `${item.at}-${crypto.randomUUID()}`;
   let persisted = true;
   try {

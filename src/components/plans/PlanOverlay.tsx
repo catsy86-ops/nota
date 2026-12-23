@@ -3,6 +3,7 @@ import { lengthLabel, measureRoute } from "@/lib/plans/geometry";
 import type { DetectedSymbol, DetectedText, MeasureShape, PipeRoute, PlanCalibration, PlanMark, PlanPoint, SymbolType } from "@/lib/plans/model";
 import { formatMeasure, measure } from "@/lib/plans/measure";
 import { cloudPath, MARK_COLOR_VAR } from "@/lib/plans/marks";
+import type { PinFaultState } from "@/lib/study/faults";
 import type { SnapResult } from "@/lib/plans/snap";
 import { SYSTEM_META } from "@/lib/plans/systems";
 
@@ -78,13 +79,15 @@ interface Props {
   /** P5: widoczność znaczników, zaznaczony znacznik i punkty stawianego znacznika. */
   showMarks?: boolean;
   selectedMarkId?: string | null;
+  /** PL1: stan usterki po id wpisu — znak w pinezce, żeby stan nie wisiał tylko na kolorze. */
+  pinStates?: ReadonlyMap<string, PinFaultState>;
   markDraft?: { type: PlanMark["type"]; pts: readonly number[] } | null;
   /** Różnica wektorowa wersji (P7): dodane (zielone) i usunięte (czerwone) odcinki w pikselach obrazu. */
   diff?: { added: Float32Array; removed: Float32Array } | null;
 }
 
 /** Nakładka SVG w układzie oryginału: trasy, szkic, kalibracja, uchwyty zaznaczonej trasy. */
-export const PlanOverlay = memo(function PlanOverlay({ scale, routes, mpp, selectedId, draft, hover, draftSystem, calibration, calDraft, showHandles, texts, proposals, focusId, routeProposals, proposalColor, symbols, selectedSymbolId, fittings, highlightIds, hits, hitId, marks, measureDraft, aim, showMarks = true, selectedMarkId, markDraft, diff }: Props) {
+export const PlanOverlay = memo(function PlanOverlay({ scale, routes, mpp, selectedId, draft, hover, draftSystem, calibration, calDraft, showHandles, texts, proposals, focusId, routeProposals, proposalColor, symbols, selectedSymbolId, fittings, highlightIds, hits, hitId, marks, measureDraft, aim, showMarks = true, selectedMarkId, pinStates, markDraft, diff }: Props) {
   const k = 1 / scale;
   const selected = routes.find((r) => r.id === selectedId) ?? null;
   const draftColor = SYSTEM_META[draftSystem].color;
@@ -175,7 +178,7 @@ export const PlanOverlay = memo(function PlanOverlay({ scale, routes, mpp, selec
       )}
       {showMarks && marks && marks.some((m) => m.type !== "measure") && (
         <g pointerEvents="none" data-testid="plan-marks">
-          {marks.filter((m) => m.type !== "measure").map((m) => <MarkShape key={m.id} mark={m} k={k} scale={scale} selected={m.id === selectedMarkId} />)}
+          {marks.filter((m) => m.type !== "measure").map((m) => <MarkShape key={m.id} mark={m} k={k} scale={scale} selected={m.id === selectedMarkId} state={m.entryId ? pinStates?.get(m.entryId) : undefined} />)}
         </g>
       )}
       {markDraft && markDraft.pts.length >= 2 && (
@@ -241,17 +244,27 @@ function MeasureShapeMark({ shape, pts, k, scale, mpp, draft }: { shape: Measure
   );
 }
 
+/** Znak w pinezce: kropka (do naprawy), wykrzyknik (po terminie), trzy kropki (w naprawie), lupa (do sprawdzenia), ptaszek. */
+const PIN_SIGN: Record<PinFaultState, string> = {
+  open: "M0 0 L0 0",
+  overdue: "M0 -3.2 L0 0.6 M0 3 L0 3",
+  fixing: "M-2.8 0 L-2.8 0 M0 0 L0 0 M2.8 0 L2.8 0",
+  check: "M-2.6 -0.6 A2 2 0 1 1 1.4 -0.6 A2 2 0 1 1 -2.6 -0.6 M1 1 L2.8 2.8",
+  fixed: "M-2.8 0.2 L-0.8 2.2 L2.8 -2",
+};
+
 /** Znacznik P5: pinezka (kropla z kółkiem), chmurka, strzałka z grotem albo tekst; zaznaczony ma poświatę. */
-function MarkShape({ mark, k, scale, selected }: { mark: PlanMark; k: number; scale: number; selected: boolean }) {
+function MarkShape({ mark, k, scale, selected, state }: { mark: PlanMark; k: number; scale: number; selected: boolean; state?: PinFaultState }) {
   const color = `var(${MARK_COLOR_VAR[mark.color ?? "primary"]})`;
   const [x1, y1, x2 = x1, y2 = y1] = mark.pts;
   const halo = selected ? { filter: "drop-shadow(0 0 3px var(--ring))" } : undefined;
   if (mark.type === "pin") {
     const s = 1.6 * k;
     return (
-      <g transform={`translate(${x1} ${y1}) scale(${s})`} data-mark="pin" data-mark-color={mark.color ?? "primary"} data-entry={mark.entryId ? "1" : undefined} style={halo}>
+      <g transform={`translate(${x1} ${y1}) scale(${s})`} data-mark="pin" data-mark-color={mark.color ?? "primary"} data-entry={mark.entryId ? "1" : undefined} data-state={state} style={halo}>
         <path d="M0 0 C-3 -6 -10 -10 -10 -17 A10 10 0 1 1 10 -17 C10 -10 3 -6 0 0 Z" fill={color} stroke="var(--card)" strokeWidth={1.5} />
-        <circle cy={-17} r={mark.entryId ? 4.5 : 3.5} fill="var(--card)" />
+        <circle cy={-17} r={state ? 6 : mark.entryId ? 4.5 : 3.5} fill="var(--card)" />
+        {state && <path d={PIN_SIGN[state]} transform="translate(0 -17)" fill="none" stroke="var(--foreground)" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />}
       </g>
     );
   }

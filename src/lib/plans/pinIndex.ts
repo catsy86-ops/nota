@@ -1,5 +1,7 @@
 import { yjsStore } from "@/lib/yjsStore";
 import { PLANS_MAP } from "./planRefs";
+import type { PinFaultState } from "@/lib/study/faults";
+import type { MarkColor } from "./model";
 
 /**
  * Indeks odwrotny pinezek (plan końcowy P5): które pinezki na planach wskazują wpis Dziennika — dla „Pokaż na planie”
@@ -53,6 +55,19 @@ export function plansForSite(siteId: string, doc: { getMap(name: string): { forE
     out.push({ pid, name, ...(typeof p.rev === "number" && Number.isInteger(p.rev) ? { rev: p.rev } : {}), at: typeof p.updatedAt === "number" ? p.updatedAt : 0 });
   });
   return out.sort((a, b) => b.at - a.at).map(({ at: _at, ...r }) => r);
+}
+
+/** Kolor pinezki według stanu usterki (PL1): czerwony do naprawy, żółty w naprawie, akcent do sprawdzenia, zielony naprawiona. */
+const STATE_COLOR = { open: "danger", overdue: "danger", fixing: "warning", check: "primary", fixed: "success" } as const satisfies Record<PinFaultState, MarkColor>;
+
+/** Pinezki usterek w kolorze ich stanu, bez naprawionych przy `hideFixed`. Tylko widok — zapisany kolor zostaje. */
+export function withFaultStates<M extends { entryId?: string; color?: MarkColor }>(marks: readonly M[], states: ReadonlyMap<string, PinFaultState>, hideFixed: boolean): readonly M[] {
+  if (!marks.some((m) => m.entryId && states.has(m.entryId))) return marks;
+  return marks.flatMap((m) => {
+    const st = m.entryId ? states.get(m.entryId) : undefined;
+    if (!st) return [m];
+    return hideFixed && st === "fixed" ? [] : [{ ...m, color: STATE_COLOR[st] }];
+  });
 }
 
 /**

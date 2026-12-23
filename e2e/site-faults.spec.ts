@@ -63,3 +63,28 @@ test("usterka: odpowiedzialny i termin zapisują się, po terminie jest czerwony
   await again.getByRole("button", { name: "Otwórz ponownie: Nieszczelna rewizja w łazience" }).click();
   await expect(again).toContainText("Usterki (1)");
 });
+
+test("usterka z Budowy: aparat, opis z dymku, stany naprawy i lista PDF (PR1–PR3) @mobile", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/praca");
+  await page.getByRole("tab", { name: "Budowa" }).click();
+  await expect(page.getByTestId("site-home-faults")).toHaveText("1 usterka");
+  await page.getByTestId("site-home-fault-input").setInputFiles({ name: "u.png", mimeType: "image/png", buffer: Buffer.from(PNG_B64, "base64") });
+  await expect(page.getByText("Dodano usterkę: Lipowa 5")).toBeVisible();
+  await expect(page.getByTestId("site-home-faults")).toHaveText("2 usterki");
+
+  // „Opisz” otwiera kartę na usterkach; opis dopisuje się w polu zamiast tytułu.
+  await page.getByRole("button", { name: "Opisz", exact: true }).click();
+  const faults = page.getByTestId("site-faults");
+  await expect(faults).toContainText("Usterki (2)");
+  await faults.getByLabel("Opis usterki").fill("Odpadła płytka");
+  await faults.getByLabel("Opis usterki").press("Enter");
+  const state = faults.getByRole("group", { name: "Stan usterki: Odpadła płytka" });
+  await state.getByRole("button", { name: "Do sprawdzenia" }).click();
+  await expect(state.getByRole("button", { name: "Do sprawdzenia" })).toHaveAttribute("aria-pressed", "true");
+  await expect(faults).toContainText("do sprawdzenia od 14.10.2026");
+  expect(await faults.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+
+  const [pdf] = await Promise.all([page.waitForEvent("download"), faults.getByTestId("site-faults-pdf").click()]);
+  expect(pdf.suggestedFilename()).toBe("Usterki - Lipowa 5.pdf");
+});

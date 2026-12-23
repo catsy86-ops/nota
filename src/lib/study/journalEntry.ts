@@ -64,6 +64,10 @@ export interface JournalEntry {
   due?: string;
   /** Usterka (P2.3): zdjęcia po naprawie (klucze z `imageStore`); `images` to zdjęcia przed. Tylko dla `problem`. */
   after?: string[];
+  /** Usterka (PR2): w naprawie albo do sprawdzenia; brak = do naprawy. Tylko dla `problem`. */
+  faultStage?: FaultStage;
+  /** Od kiedy trwa `faultStage` (ms). */
+  faultStageAt?: number;
   /** Protokół próby szczelności (`pressureTest.ts`); brak = wpis bez próby. */
   test?: PressureTest;
   /** Zużyte kształtki (`fittings.ts`); brak = bez kształtek. */
@@ -120,6 +124,9 @@ export const JOURNAL_SOLUTION_MAX = 500;
 /** Usterka (P2.3): najdłuższa nazwa odpowiedzialnego i liczba zdjęć po naprawie. */
 export const FAULT_OWNER_MAX = 60;
 export const FAULT_AFTER_MAX = 20;
+/** Stany usterki między zgłoszeniem a naprawą (PR2). */
+export type FaultStage = "fixing" | "check";
+export const isFaultStage = (v: unknown): v is FaultStage => v === "fixing" || v === "check";
 export const SITE_MAX = 120;
 
 export const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -201,6 +208,7 @@ export function cleanEntry(raw: unknown): JournalEntry | null {
     ...(e.kind === "problem" && typeof e.owner === "string" && e.owner.trim() ? { owner: e.owner.trim().slice(0, FAULT_OWNER_MAX) } : {}),
     ...(e.kind === "problem" && typeof e.due === "string" && DAY_RE.test(e.due) ? { due: e.due } : {}),
     ...(e.kind === "problem" && Array.isArray(e.after) && e.after.length ? { after: e.after.filter((r): r is string => typeof r === "string" && isImageRef(r)).slice(0, FAULT_AFTER_MAX) } : {}),
+    ...(e.kind === "problem" && isFaultStage(e.faultStage) ? { faultStage: e.faultStage, ...(timeInRange(e.faultStageAt) ? { faultStageAt: e.faultStageAt } : {}) } : {}),
     ...(test ? { test } : {}),
     ...(fittings.length ? { fittings } : {}),
     ...(pipes.length ? { pipes } : {}),
@@ -274,7 +282,7 @@ export const KEYED_ENTRY_MAPS = new Set<string>(["captions", "drawnFrom", "dimen
  */
 export const JOURNAL_ENTRY_KEYS: ReadonlySet<string> = new Set([
   "id", "at", "added", "kind", "topic", "text", "site", "siteId", "checked", "images", "captions", "drawnFrom", "dimensions", "level", "barcode", "summary", "recordings",
-  "resolved", "solution", "test", "fittings", "pipes", "stage", "geo", "owner", "due", "after", "point", "by", "supply",
+  "resolved", "solution", "test", "fittings", "pipes", "stage", "geo", "owner", "due", "after", "faultStage", "faultStageAt", "point", "by", "supply",
   "decidedBy", "extraWork", "workAmount", "workAccepted", "workAcceptVia", "workSignature", "wTemp", "wRain",
   "testSystem", "testPhoto", "testSigner", "testSigned", "testSignature",
 ]);

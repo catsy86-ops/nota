@@ -73,6 +73,7 @@ export const USAGE_FEATURES: Readonly<Record<string, string>> = {
   "zdjecie-budowa": "Zdjęcie z ekranu Budowa",
   "wpis-glosem-budowa": "Wpis głosem z ekranu Budowa",
   "brak-budowa": "Brak z ekranu Budowa",
+  "usterka-budowa": "Usterka z ekranu Budowa",
   "godziny-budowa": "Godziny z ekranu Budowa",
   wpis: "Wpis z budowy",
   "jak-ostatnio": "Materiał „Jak ostatnio”",

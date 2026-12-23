@@ -499,6 +499,23 @@ test("Plany (P5): pinezka → usterka w Dzienniku → „Pokaż na planie”, ch
   await edit.getByLabel("Opis").fill("przeciek przy pionie");
   await edit.getByLabel("Opis").press("Enter");
   await edit.getByRole("button", { name: "Dodaj usterkę" }).click();
+  // PL2: usterka uzupełnia się w panelu, bez wychodzenia z planu; PL1: pinezka pokazuje jej stan.
+  const fault = edit.getByTestId("plan-pin-fault");
+  await fault.getByLabel("Odpowiedzialny").fill("Marek");
+  await fault.getByRole("button", { name: "W naprawie" }).click();
+  const pin = editor.getByTestId("plan-marks").locator("[data-mark='pin']");
+  await expect(pin).toHaveAttribute("data-state", "fixing");
+  await expect(pin).toHaveAttribute("data-mark-color", "warning");
+  await fault.getByRole("button", { name: "Naprawione" }).click();
+  await expect(pin).toHaveAttribute("data-state", "fixed");
+  await editor.getByRole("checkbox", { name: "Ukryj naprawione usterki (1)" }).click();
+  await expect(pin).toHaveCount(0);
+  await editor.getByRole("checkbox", { name: "Ukryj naprawione usterki (1)" }).click();
+  await fault.getByRole("button", { name: "Otwórz ponownie" }).click();
+  await fault.getByRole("button", { name: "Do naprawy" }).click();
+  await expect(pin).toHaveAttribute("data-mark-color", "danger");
+
+  await edit.getByRole("button", { name: "Otwórz wpis" }).click();
   const sheet = page.getByTestId("journal-entry-sheet");
   await expect(sheet).toBeVisible();
   await expect(sheet.getByRole("textbox").first()).toHaveValue(/Usterka na planie „Usterki”: przeciek przy pionie/);

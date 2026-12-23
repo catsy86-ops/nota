@@ -31,10 +31,10 @@ Aplikacja robi XML do ręcznego wgrania, ale nie wie, co się z nim dalej stało
 Panel „Usterki” w karcie pokazuje opis, osobę i termin, ale usterki nie da się w nim zamknąć (trzeba znaleźć wpis w Dzienniku), zdjęcia są tylko liczbą, a naprawione znikają bez śladu. Kolejność:
 
 1. ✅ **B1** „Naprawione” w panelu, miniatury przed i po, zwinięte „Naprawione (N)”. S
-2. **PR1** Kafel „Usterka” na Budowie: aparat i gotowe. S–M
-3. **PR2** Stany „w naprawie” i „do sprawdzenia”. S–M
-4. **PR3** Lista usterek jako PDF ze zdjęciami przed i po. M
-5. **PL1, PL2** Kolor pinezki według stanu i dodanie usterki nad planem. M
+2. ✅ **PR1** Kafel „Usterka” na Budowie: aparat i gotowe. S–M
+3. ✅ **PR2** Stany „w naprawie” i „do sprawdzenia”. S–M
+4. ✅ **PR3** Lista usterek jako PDF ze zdjęciami przed i po. M
+5. ✅ **PL1, PL2** Kolor pinezki według stanu i dodanie usterki nad planem. M
 
 Procore i Fieldwire też prowadzą usterkę przez stany, z osobnym „do sprawdzenia” przed zamknięciem.
 
@@ -42,7 +42,7 @@ Procore i Fieldwire też prowadzą usterkę przez stany, z osobnym „do sprawdz
 
 | Nr | Zmiana | Rozmiar |
 |---|---|---|
-| KW1 | Faktura z rozliczenia budowy, nie tylko z fuchy. Uwaga: ta sama kwota nie może wejść do Należności dwa razy (rozliczenie i faktura). | M |
+| KW1 ✅ | Faktura z rozliczenia budowy, nie tylko z fuchy. Uwaga: ta sama kwota nie może wejść do Należności dwa razy (rozliczenie i faktura). | M |
 | KW2 ✅ | Wpłaty do faktury i przypomnienie po terminie. Razem z A4, bo to ta sama nowa mapa. | M, dane |
 | B2 ✅ | Archiwizacja budowy z nierozliczoną kwotą: dziś budowa znika z Należności bez słowa. Okno archiwizacji ma pokazać kwotę. | S |
 | B3 ✅ | Jedna lista wszystkich faktur (numer, klient, kwota, stan). Dziś lista jest tylko w oknie faktury danego zlecenia. | M, po A4 |

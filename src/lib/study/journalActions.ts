@@ -1,6 +1,7 @@
 import { mergeEdit, stable } from "./editMerge";
 import { versionBeforeEdit } from "./entryVersions";
 import { entrySiteId } from "./siteKey";
+import type { FaultPatch } from "./faults";
 import type { Fitting } from "./fittings";
 import { currentAuthor } from "./companyPrefs";
 import type { Pipe } from "./pipes";
@@ -162,7 +163,7 @@ export function updateJournalEntry(id: string, input: JournalEdit, now: number =
     by: prev?.by,
     // Moment zapisu zostaje pierwotny (zamówienie liczy od niego, nie od daty wpisu).
     added: prev?.added,
-    ...(fields.kind === "problem" && prev ? { solution: prev.solution, owner: prev.owner, due: prev.due, after: prev.after } : {}),
+    ...(fields.kind === "problem" && prev ? { solution: prev.solution, owner: prev.owner, due: prev.due, after: prev.after, faultStage: prev.faultStage, faultStageAt: prev.faultStageAt } : {}),
     // P2.1 / P2.2: decyzja i roboty dodatkowe nie są w formularzu arkusza — zostają, dopóki wpis jest notatką.
     ...(prev ? cleanNoteMarks({ ...prev, kind: fields.kind }) : {}),
     // P3.1: protokół próby (instalacja, manometr, podpis) zostaje, dopóki wpis ma próbę i to zdjęcie.
@@ -259,8 +260,8 @@ export function setProblemSolution(id: string, text: string) {
   yStudy.setSolution(id, text);
 }
 
-/** Usterka (P2.3): odpowiedzialny, termin i zdjęcia po naprawie; pusta wartość kasuje pole. */
-export function setProblemFault(id: string, patch: { owner?: string; due?: string | null; after?: string[] }) {
+/** Usterka (P2.3, PR2): opis, odpowiedzialny, termin, zdjęcia po naprawie i stan; pusta wartość kasuje pole. */
+export function setProblemFault(id: string, patch: FaultPatch) {
   yStudy.setFault(id, patch);
 }
 

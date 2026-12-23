@@ -53,7 +53,11 @@ import { compose, defaultAlign, segmentDiff, similarity, transformSegments, type
 import { fitWithin } from "@/lib/imagePrepare";
 import { pickMark } from "@/lib/plans/marks";
 import { MARK_PARAM } from "@/lib/plans/pinIndex";
-import { withoutDeadLinks } from "@/lib/plans/pinIndex";
+import { withFaultStates, withoutDeadLinks } from "@/lib/plans/pinIndex";
+import { pinFaultStates } from "@/lib/study/faults";
+import { localDayKey } from "@/lib/dayDone";
+import { useNow } from "@/lib/dayClock";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useStudyReady } from "@/lib/study/data";
 import { useSiteDirectory, useStudySlice } from "@/lib/study/studyProjection";
 import { openJournalEdit } from "@/lib/study/entrySheet";
@@ -244,11 +248,16 @@ export function PlanEditor({ plan, onBack, onOpenPlan, onNewVersion }: {
   const linkedEntry = selectedMark?.entryId ? journal.find((e) => e.id === selectedMark.entryId) ?? null : null;
   // Wpis usunięty z Dziennika zostawia w pinezce martwe `entryId` — rysujemy ją wtedy jak niepołączoną (zapis w Yjs bez zmian).
   const studyReady = useStudyReady();
+  // PL1: stan usterki na pinezce; dzień z zegara doby, żeby termin przechodził w „po terminie” o północy.
+  const today = localDayKey(new Date(useNow(0)));
+  const pinStates = useMemo(() => pinFaultStates(journal, today), [journal, today]);
+  const [hideFixed, setHideFixed] = useState(false);
   const marksShown = useMemo(() => {
     if (!studyReady) return plan.marks;
     const live = new Set(journal.map((e) => e.id));
-    return withoutDeadLinks(plan.marks, live);
-  }, [plan.marks, journal, studyReady]);
+    return withFaultStates(withoutDeadLinks(plan.marks, live), pinStates, hideFixed);
+  }, [plan.marks, journal, studyReady, pinStates, hideFixed]);
+  const fixedPins = useMemo(() => plan.marks.filter((m) => m.entryId && pinStates.get(m.entryId) === "fixed").length, [plan.marks, pinStates]);
   const [defectBusy, setDefectBusy] = useState(false);
   const [exporting, setExporting] = useState<{ kind: "png" | "pdf"; pct: number } | null>(null);
   // Rozdzielczość eksportu (Fala 0.2): PDF w DPI arkusza, raster i DXF względem podkładu; wybór na czas edytora.
@@ -286,8 +295,8 @@ export function PlanEditor({ plan, onBack, onOpenPlan, onNewVersion }: {
       const entry = await defectFromPin(project, m, siteName);
       if (!entry) { toast.error("Nie udało się dodać usterki"); return; }
       saveMark({ ...m, entryId: entry.id });
-      toast.success("Dodano usterkę do Dziennika — uzupełnij wpis");
-      openJournalEdit(entry);
+      // PL2: bez wychodzenia z planu — osobę, termin i stan ustawia się w panelu pinezki, resztę po „Otwórz wpis”.
+      toast.success("Dodano usterkę do Dziennika");
     } finally {
       setDefectBusy(false);
     }
@@ -366,13 +375,13 @@ export function PlanEditor({ plan, onBack, onOpenPlan, onNewVersion }: {
     const scale = canvas.current?.view().scale ?? 1;
     if (mode === "mark") {
       // Stuknięcie w istniejący znacznik go zaznacza; w puste miejsce — stawia nowy.
-      const hitMark = markTool.pending.length === 0 && showMarks ? pickMark(plan.marks.filter((m) => m.type !== "measure"), p, HIT_MARK_PX / scale) : null;
+      const hitMark = markTool.pending.length === 0 && showMarks ? pickMark(marksShown.filter((m) => m.type !== "measure"), p, HIT_MARK_PX / scale) : null;
       if (hitMark) { setSelectedMarkId(hitMark); return; }
       setSelectedMarkId(null);
       markTool.tap(p);
       return;
     }
-    const hitMark = showMarks ? pickMark(plan.marks, p, HIT_MARK_PX / scale) : null;
+    const hitMark = showMarks ? pickMark(marksShown, p, HIT_MARK_PX / scale) : null;
     setSelectedMarkId(hitMark);
     if (hitMark) { setSelectedSymbolId(null); setSelectedId(null); return; }
     const hit = pickSymbol(plan.symbols, p, HIT_SYMBOL_PX / scale);
@@ -593,7 +602,7 @@ export function PlanEditor({ plan, onBack, onOpenPlan, onNewVersion }: {
                 hits={query.trim() ? hits : undefined} hitId={hitId}
                 marks={marksShown} measureDraft={mode === "measure" ? { shape: measure.shape, pts: measure.pts } : null} aim={mode === "measure" ? measure.aim : null}
                 diff={vectorDiff}
-                showMarks={showMarks} selectedMarkId={selectedMarkId} markDraft={mode === "mark" ? { type: markTool.kind, pts: markTool.pending } : null}
+                pinStates={pinStates} showMarks={showMarks} selectedMarkId={selectedMarkId} markDraft={mode === "mark" ? { type: markTool.kind, pts: markTool.pending } : null}
               />
             )}
           </PlanCanvas>
@@ -621,6 +630,11 @@ export function PlanEditor({ plan, onBack, onOpenPlan, onNewVersion }: {
             <MarkEditSection key={selectedMark.id} mark={selectedMark} entries={siteEntries} linked={linkedEntry} busy={defectBusy}
               onChange={saveMark} onDelete={() => { removeWithUndo("a", pid, selectedMark.id, "Usunięto znacznik"); setSelectedMarkId(null); }}
               onDefect={() => void addDefect(selectedMark)} onOpenEntry={openJournalEdit} />
+          )}
+          {(mode === "select" || mode === "mark") && fixedPins > 0 && (
+            <label className="flex items-center gap-2 text-sm coarse:min-h-11">
+              <Checkbox checked={hideFixed} onCheckedChange={(v) => setHideFixed(v === true)} />Ukryj naprawione usterki ({fixedPins})
+            </label>
           )}
           {mode === "measure" && (
             <MeasureSection shape={measure.shape} onShape={measure.setShape} points={measure.pts.length / 2} result={measure.result} ready={measure.ready} mpp={mpp}

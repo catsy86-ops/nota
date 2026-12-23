@@ -30,19 +30,20 @@ export async function storePhoto(file: Blob): Promise<string | null> {
  * we wpisie; `photoSeries.ts`), inaczej powstaje nowy wpis. Ze `stage` albo `caption` (np. zdjęcie przed zakryciem,
  * P2.2) zawsze nowy wpis. `at` = chwila zrobienia zdjęcia, nie zapisu: zdjęcie dokończone rano po wieczornym
  * zamknięciu aplikacji zostaje przy wczorajszym dniu. Bieżącej budowy nie zmienia — kolejka ustawia ją przy stuknięciu.
+ * `fault` (PR1): wpis-problem, zawsze osobny — każda usterka ma własny stan i termin.
  * `once` (ponowienie po zamknięciu aplikacji): gdy wpis tej budowy już ma ten klucz, nic nie dopisuje — wpis powstał
  * przed przerwą.
  */
 export function attachPhotoEntry(
   ref: string,
   siteName: string,
-  extra: { stage?: string; caption?: string; once?: boolean; at?: number } = {},
+  extra: { stage?: string; caption?: string; once?: boolean; at?: number; fault?: boolean } = {},
 ): PhotoEntryResult {
   const at = extra.at ?? Date.now();
   const s = getStudy();
   const siteId = findSiteByName(siteDirectoryOf(s), siteName)?.id ?? siteKey(siteName);
   if (extra.once && s.journal.some((e) => entrySiteId(e) === siteId && e.images.includes(ref))) return "ok";
-  if (!extra.stage && !extra.caption) {
+  if (!extra.stage && !extra.caption && !extra.fault) {
     const target = photoSeriesTarget(s.journal, siteId, currentAuthor(), at);
     if (target) {
       // To samo zdjęcie drugi raz (ten sam skrót) nie dubluje klucza w serii.
@@ -51,7 +52,7 @@ export function attachPhotoEntry(
     }
   }
   const entry = addJournalEntry({
-    kind: "ok",
+    kind: extra.fault ? "problem" : "ok",
     topic: null,
     text: "",
     site: siteName,

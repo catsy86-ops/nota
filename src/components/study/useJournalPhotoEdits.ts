@@ -26,11 +26,11 @@ export function photoSaveFailed(err?: unknown, retry?: { label?: string; run: ()
 }
 
 /** Komunikat po zdjęciu z aparatu jako nowym wpisie (oś, karta, przypomnienie); `okMessage` przy sukcesie. */
-export function photoEntryToast(result: PhotoEntryResult, okMessage: string) {
+export function photoEntryToast(result: PhotoEntryResult, okMessage: string, action?: { label: string; onClick: () => void }) {
   if (result === "too-big") { toast.error("Nie udało się zmniejszyć zdjęcia do 2 MB"); return; }
   if (result === "failed") { toast.error("Nie zapisano zdjęcia"); return; }
   haptic("tap");
-  toast.success(okMessage);
+  toast.success(okMessage, action ? { action, duration: 8000 } : undefined);
 }
 
 interface JournalPhotoEditsDeps {

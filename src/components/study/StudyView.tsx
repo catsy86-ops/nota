@@ -20,6 +20,8 @@ import { useStudyReady } from "@/lib/study/data";
 import { CardSkeleton, ViewSkeleton } from "@/components/ViewSkeleton";
 import { closeJournalSheet, JOURNAL_ENTRY_PARAM, JOURNAL_VOICE_PARAM, JOURNAL_PHOTO_PARAM, CARD_SECTION_PARAM, openJournalSheet, requestVoiceOnOpen, useJournalSheet } from "@/lib/study/entrySheet";
 import { requestCardSection, isCardSection } from "@/lib/study/cardSection";
+import { findSiteByName } from "@/lib/study/sites";
+import { getStudy, siteDirectoryOf } from "@/lib/study/studyProjection";
 import { JOURNAL_REPORT_PARAM, parseReportParam, requestJournalReport, useJournalReportRequest } from "@/lib/study/reportLink";
 import { readSiteParam, siteCardUrl } from "@/lib/study/siteLink";
 import { SiteHome } from "./SiteHome";
@@ -202,6 +204,18 @@ function StudyScreen() {
   const onGroup = (g: string) => setTab(g === "learn" ? lastLearn : g);
   // Karta budowy mieszka w Dzienniku: link `?budowa=` otwiera ją po wejściu w zakładkę (jak z „Dziś”).
   const openCard = (siteId: string) => { window.history.replaceState(window.history.state, "", siteCardUrl(siteId)); setTab("journal"); };
+  // PR1: „Opisz” w dymku po zdjęciu usterki. Kolejka zdjęć zna tylko nazwę budowy, a jej odbiorca ustawia się raz — stąd ref.
+  const openFaults = (siteName: string) => {
+    const site = findSiteByName(siteDirectoryOf(getStudy()), siteName);
+    if (!site) return;
+    // Dymek przy zamykaniu oddaje fokus temu, co miało go wcześniej — często zakładce „Budowa”, a jej fokus przełącza
+    // widok. Zdjęcie fokusu z przycisku robi to teraz, przed przejściem do karty.
+    (document.activeElement as HTMLElement | null)?.blur();
+    requestCardSection("dzis");
+    openCard(site.id);
+  };
+  const openFaultsRef = useRef(openFaults);
+  useEffect(() => { openFaultsRef.current = openFaults; });
   // Wyjście z Planów zdejmuje otwartą analizę z adresu — inaczej „wstecz” i odświeżenie wracałyby do edytora.
   // Tylko przy przejściu z „plans” na inną zakładkę: link `?analiza=` przy wejściu ma najpierw otworzyć Plany.
   const prevTab = useRef(tab);
@@ -212,6 +226,7 @@ function StudyScreen() {
     setPhotoQueueReporter(
       (outcome, item, err) => {
         if (outcome === "error") photoSaveFailed(err, { queued: true, run: () => { void resumePhotoQueue({ now: true }); } });
+        else if (item.fault) photoEntryToast(outcome, `Dodano usterkę: ${item.site}`, { label: "Opisz", onClick: () => openFaultsRef.current(item.site) });
         else photoEntryToast(outcome, item.ok ?? `Dodano zdjęcie do budowy „${item.site}”`);
       },
       (n) => {

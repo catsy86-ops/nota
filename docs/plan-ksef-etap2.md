@@ -72,6 +72,8 @@ PWA (telefon)  ──HTTPS + sekret──►  ksef-server  ──HTTPS──► 
   status w studyInvoiceStatus*      token KSeF w sekretach
 ```
 
+\* Mapa istnieje od 2026-12-23 (A4 planu Pracy) z ręcznie wpisanym stanem i wpłatami; Etap 2 dopisze do niej klucze z serwera.
+
 - Nowy katalog `ksef-server/`, układ jak `relay-server/`: `core.js` (czyste funkcje: walidacja, maszyna stanów, szyfrowanie), `ksefClient.js` (wywołania API z wstrzykiwanym `fetch`), `server.js` (HTTP, plik stanu, pętla robocza), testy `node --test`. Node ≥ 18.18, bez zależności — `node:crypto` ma RSA-OAEP i AES-256-CBC.
 - Osobny proces i osobny katalog danych. Nie rozszerzamy `push-server` ani `relay-server`: tamte nie trzymają niczego, czym można działać w imieniu firmy.
 - Uruchamianie lokalne, jak pozostałe serwery (ADR-4) — patrz D-K4.

@@ -1,6 +1,6 @@
 import { dateLocal } from "@/lib/dateFormat";
 import { useMemo, useState } from "react";
-import { ExternalLink, Link2, Link2Off, MapPin, Trash, TriangleAlert } from "lucide-react";
+import { Check, ExternalLink, Link2, Link2Off, MapPin, Trash, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -8,6 +8,8 @@ import { Segmented } from "@/components/ui/segmented";
 import { MARK_COLORS, PLAN_MARK_TEXT_MAX, type MarkColor, type PlanMark } from "@/lib/plans/model";
 import { MARK_COLOR_LABEL, MARK_COLOR_VAR } from "@/lib/plans/marks";
 import type { JournalEntry } from "@/lib/study/journalEntry";
+import { setProblemResolved } from "@/lib/study/store";
+import { FaultFields } from "@/components/study/FaultFields";
 import { cn } from "@/lib/utils";
 import type { MarkKind } from "./tools/useMarkTool";
 import { planField, planHeading, planSection } from "./planUi";
@@ -104,17 +106,34 @@ export function MarkEditSection({ mark, entries, linked, onChange, onDelete, onD
           <Field label={mark.type === "text" ? "Tekst" : "Opis"}>
             {(p) => <Input {...p} value={text} onChange={(e) => setText(e.target.value)} onBlur={commitText} onKeyDown={(e) => { if (e.key === "Enter") commitText(); }} placeholder="np. przeciek przy pionie" className="coarse:h-11" />}
           </Field>
-          <ColorPicker value={mark.color ?? "primary"} onChange={(c) => onChange({ ...mark, color: c })} />
+          {linked?.kind === "problem" ? <p className="ui-meta">Kolor pinezki pokazuje stan usterki.</p> : <ColorPicker value={mark.color ?? "primary"} onChange={(c) => onChange({ ...mark, color: c })} />}
         </>
       )}
       {mark.type === "pin" && (
         <div className="space-y-2" data-testid="plan-pin-journal">
           {linked ? (
+            <>
             <div className="flex items-center gap-2 rounded-field border border-border/60 px-3 py-2 text-sm">
               <span className="min-w-0 flex-1 truncate">{linked.kind === "problem" ? "Usterka" : "Wpis"}: {linked.text || "bez opisu"}</span>
               <Button type="button" variant="ghost" size="sm" onClick={() => onOpenEntry(linked)} className="pressable shrink-0 gap-1 coarse:h-11"><ExternalLink className="size-4" aria-hidden />Otwórz wpis</Button>
               <Button type="button" variant="ghost" size="icon" onClick={() => onChange({ ...mark, entryId: undefined })} className="size-9 shrink-0 coarse:size-11" aria-label="Odłącz wpis"><Link2Off className="size-4" aria-hidden /></Button>
             </div>
+            {linked.kind === "problem" && (
+              <div className="space-y-2" data-testid="plan-pin-fault">
+                {linked.resolved === undefined ? (
+                  <>
+                    <FaultFields key={linked.id} fault={linked} />
+                    <Button type="button" onClick={() => setProblemResolved(linked.id, true)} className="pressable w-full gap-1.5 coarse:h-11"><Check className="size-4" aria-hidden />Naprawione</Button>
+                  </>
+                ) : (
+                  <div className="flex items-center justify-between gap-2 text-sm">
+                    <span>Naprawiona {dateLocal(new Date(linked.resolved))}</span>
+                    <Button type="button" variant="ghost" size="sm" onClick={() => setProblemResolved(linked.id, false)} className="coarse:h-11">Otwórz ponownie</Button>
+                  </div>
+                )}
+              </div>
+            )}
+            </>
           ) : (
             <>
               <Button type="button" onClick={onDefect} disabled={busy} className="pressable w-full gap-1.5 coarse:h-11"><TriangleAlert className="size-4" aria-hidden />Dodaj usterkę</Button>

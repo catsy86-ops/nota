@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Camera, ChevronRight, Clock, Mic, PackageX } from "lucide-react";
+import { Camera, ChevronRight, Clock, Mic, PackageX, Wrench } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { cardVariant } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,8 @@ import { activeSitesByRecency } from "@/lib/study/siteRecency";
 import { pointsProgress } from "@/lib/study/points";
 import { useSitePoints } from "@/lib/study/pointsStore";
 import { siteTally } from "@/lib/study/siteTally";
+import { faultStatus, openFaults } from "@/lib/study/faults";
+import { pluralPl } from "@/lib/plural";
 import { setSite, useSiteDirectory, useStudyJournal, useStudySlice } from "@/lib/study/store";
 import { EntryCheckCard } from "./EntryCheck";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
@@ -43,7 +45,7 @@ import { toast } from "sonner";
 import { failToast } from "@/lib/study/failToast";
 
 // W3.2: kafel to klikalna karta; nieaktywny jak w `docs/komponenty.md` (`--faint`, bez `opacity`).
-const TILE = cn(cardVariant("interactive"), "flex min-h-24 flex-col items-center justify-center gap-1.5 px-2 py-3 text-sm font-medium text-foreground hover:bg-muted disabled:pointer-events-none disabled:text-faint coarse:min-h-28");
+const TILE = cn(cardVariant("interactive"), "flex min-h-24 min-w-0 flex-col items-center justify-center gap-1.5 px-1 py-3 text-center text-xs font-medium sm:text-sm text-foreground hover:bg-muted disabled:pointer-events-none disabled:text-faint coarse:min-h-28");
 
 /**
  * Zakładka „Budowa” (plan Pracy na budowie, B2.1): bieżąca budowa na jednym ekranie — trzy duże przyciski
@@ -71,6 +73,7 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
   const { points } = useSitePoints(current?.id ?? "");
   const progress = useMemo(() => pointsProgress(points), [points]);
   const input = useRef<HTMLInputElement>(null);
+  const faultInput = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [addShortage, setAddShortage] = useState(false);
   const [newSiteOpen, setNewSiteOpen] = useState(false);
@@ -174,6 +177,13 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
     void enqueuePhoto(file, current.name);
   }
 
+  // PR1: aparat i gotowe; opis, osobę i termin dopisuje się z dymku albo później w karcie.
+  function onFault(file: File) {
+    if (!current) return;
+    trackUse("usterka-budowa");
+    void enqueuePhoto(file, current.name, { fault: true });
+  }
+
   function voice() {
     if (!current) return;
     trackUse("wpis-glosem-budowa");
@@ -197,6 +207,10 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
   const offer = !setup && shouldOfferOneHand({ usage: readUsage(), enabled: oneHand, offered, touch: IS_TOUCH });
   // W2.1: pełny panel braków tylko po „Brak” (szybkie dodawanie); na co dzień jedna linia prowadzi do karty → Materiał.
   const shortageLine = [tally.missing > 0 ? `${tally.missing} brakuje` : null, tally.ordered > 0 ? `${tally.ordered} w drodze` : null].filter(Boolean).join(" · ");
+  const faults = openFaults(siteEntries, current.id);
+  const late = faults.filter((f) => faultStatus(f, today) === "overdue").length;
+  const toCheck = faults.filter((f) => f.faultStage === "check").length;
+  const faultLine = faults.length > 0 ? [`${faults.length} ${pluralPl(faults.length, ["usterka", "usterki", "usterek"])}`, late > 0 ? `${late} po terminie` : null, toCheck > 0 ? `${toCheck} do sprawdzenia` : null].filter(Boolean).join(" · ") : "";
   const openMaterial = () => { requestCardSection("material"); onOpenCard(current.id); };
 
   return (
@@ -283,7 +297,7 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
         {strip.length > 0 && <p className="ui-meta px-1" data-testid="site-home-day">{strip.join(" · ")}</p>}
       </div>
 
-      <div className="grid grid-cols-3 gap-2" role="group" aria-label="Szybkie akcje" {...at(7)}>
+      <div className="grid grid-cols-4 gap-2" role="group" aria-label="Szybkie akcje" {...at(7)}>
         <input
           ref={input}
           type="file"
@@ -295,6 +309,8 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
           data-testid="site-home-photo-input"
           onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) onFile(f); }}
         />
+        <input ref={faultInput} type="file" accept="image/*" capture="environment" className="hidden" tabIndex={-1} aria-hidden data-testid="site-home-fault-input"
+          onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) onFault(f); }} />
         <button type="button" onClick={first.onClick} className={TILE} data-testid={first.testId}>
           <first.Icon className="size-6 text-primary-ink" aria-hidden />{first.label}
         </button>
@@ -303,6 +319,9 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
         </button>
         <button type="button" onClick={shortage} className={TILE} data-testid="site-home-shortage">
           <PackageX className="size-6 text-primary-ink" aria-hidden />Brak
+        </button>
+        <button type="button" onClick={() => faultInput.current?.click()} className={TILE} data-testid="site-home-fault">
+          <Wrench className="size-6 text-primary-ink" aria-hidden />Usterka
         </button>
       </div>
 
@@ -327,6 +346,13 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
           <PackageX className="text-primary-ink" aria-hidden />
           <span className="sr-only">Braki materiału: </span>
           <span className="min-w-0 flex-1">{shortageLine}</span>
+          <ChevronRight className="text-muted-foreground" aria-hidden />
+        </Button>
+      )}
+      {faultLine && (
+        <Button type="button" variant="ghost" onClick={() => { requestCardSection("dzis"); onOpenCard(current.id); }} className={cn(cardVariant("interactive"), "h-auto w-full justify-start px-3 py-2.5 text-left font-normal whitespace-normal coarse:min-h-11")} data-testid="site-home-faults" {...at(2)}>
+          <Wrench className="text-primary-ink" aria-hidden />
+          <span className="min-w-0 flex-1">{faultLine}</span>
           <ChevronRight className="text-muted-foreground" aria-hidden />
         </Button>
       )}

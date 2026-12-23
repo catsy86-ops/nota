@@ -57,3 +57,37 @@ describe("naprawione usterki (B1)", () => {
     expect(fixedFaults([p("a", 10), p("b", 20), p("c", undefined), p("d", 30, "inna")], "s").map((f) => f.id)).toEqual(["b", "a"]);
   });
 });
+
+describe("stany i lista PDF (PR2, PR3)", () => {
+  it("stan z datą przeżywa czyszczenie, zły odpada; tylko przy problemie", async () => {
+    const { faultStageText } = await import("./faults");
+    const at = new Date(2026, 11, 23, 9).getTime();
+    const base = { id: "a", at, topic: null, text: "x", site: "S", checked: [], images: [] };
+    const ok = cleanEntry({ ...base, kind: "problem", faultStage: "fixing", faultStageAt: at })!;
+    expect(ok).toMatchObject({ faultStage: "fixing", faultStageAt: at });
+    expect(faultStageText(ok)).toBe("w naprawie od 23.12.2026");
+    expect(faultStageText({})).toBe("do naprawy");
+    expect(cleanEntry({ ...base, kind: "problem", faultStage: "inny", faultStageAt: at })).not.toHaveProperty("faultStage");
+    expect(cleanEntry({ ...base, kind: "note", faultStage: "check" })).not.toHaveProperty("faultStage");
+  });
+
+  it("wiersze: otwarte, potem naprawione, wspólna numeracja, limit zdjęć", async () => {
+    const { faultRows } = await import("./faultsPdf");
+    const at = new Date(2026, 11, 1, 9).getTime();
+    const p = (id: string, over: object) => ({ id, at, kind: "problem", topic: null, text: id, site: "S", siteId: "s", checked: [], images: [], ...over }) as unknown as JournalEntry;
+    const rows = faultRows([
+      p("Przeciek\npod zlewem", { owner: "Marek", due: "2026-12-10", images: ["1", "2", "3", "4", "5"] }),
+      p("Syfon", { resolved: new Date(2026, 11, 5, 9).getTime(), solution: "uszczelka", after: ["9"] }),
+    ], "s", "2026-12-23");
+    expect(rows.open).toEqual([{ no: 1, title: "Przeciek · pod zlewem", meta: "zgłoszona 01.12.2026 · do naprawy · odpowiedzialny: Marek · termin: 10.12.2026 (po terminie)", before: ["1", "2", "3", "4"], after: [] }]);
+    expect(rows.fixed).toEqual([{ no: 2, title: "Syfon", meta: "zgłoszona 01.12.2026 · naprawiona 05.12.2026 · jak: uszczelka", before: [], after: ["9"] }]);
+    expect(rows.skipped).toBe(1);
+  });
+});
+
+it("stan pinezki: naprawiona, po terminie przed stanem naprawy, zwykły wpis pominięty (PL1)", async () => {
+  const { pinFaultStates } = await import("./faults");
+  const e = (id: string, over: object) => ({ id, at: 1, kind: "problem", topic: null, text: id, site: "S", checked: [], images: [], ...over }) as unknown as JournalEntry;
+  const got = pinFaultStates([e("a", {}), e("b", { faultStage: "check" }), e("c", { faultStage: "fixing", due: "2026-12-01" }), e("d", { resolved: 5, due: "2026-12-01" }), e("n", { kind: "note" })], "2026-12-23");
+  expect(Object.fromEntries(got)).toEqual({ a: "open", b: "check", c: "overdue", d: "fixed" });
+});

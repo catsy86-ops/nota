@@ -9,7 +9,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 | Dziś i Skrzynka | [`docs/opis/dzis.md`](docs/opis/dzis.md) | 18 |
 | Terminy, przypomnienia i powiadomienia | [`docs/opis/terminy.md`](docs/opis/terminy.md) | 27 |
 | Kalendarz i Grafik | [`docs/opis/kalendarz-grafik.md`](docs/opis/kalendarz-grafik.md) | 14 |
-| Praca | [`docs/opis/praca.md`](docs/opis/praca.md) | 169 |
+| Praca | [`docs/opis/praca.md`](docs/opis/praca.md) | 170 |
 | Osobiste: Ćwiczenia, Długi, Skarbiec | [`docs/opis/osobiste.md`](docs/opis/osobiste.md) | 64 |
 | Dane, synchronizacja i kopie | [`docs/opis/dane.md`](docs/opis/dane.md) | 40 |
 | Powłoka, Ustawienia i telefon | [`docs/opis/powloka.md`](docs/opis/powloka.md) | 45 |
@@ -321,6 +321,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Praca — błędy z przyczyną i „Ponów” (P2.2, 2026-12-09)
 - Quiz jak gra: start, runda, wynik (plan wyglądu i UX, Faza 4, 2026-12-14)
 - Faktury — grosze bez błędu zapisu i sprawdzony numer konta (Fala 1 planu dopracowania, 2026-12-18)
+- Praca — faktura z rozliczenia budowy (KW1 planu Pracy, 2026-12-23)
 - Dziennik — historia zmian wpisu w kopii zapasowej (Fala 1 planu dopracowania, 2026-12-18)
 - Nauka — przerwana runda quizu zachowuje odpowiedzi (Fala 1 planu dopracowania, 2026-12-18)
 

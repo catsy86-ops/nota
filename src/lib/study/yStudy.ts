@@ -2,10 +2,11 @@ import * as Y from "yjs";
 import { indexVersions, isVersionOf, storedVersion, versionKey, versionKeysOverLimit, type EntryVersion } from "./entryVersions";
 import { journalFields } from "./journalFields";
 import { entrySiteId, siteKey } from "./siteKey";
+import type { FaultPatch } from "./faults";
 import { foldName, SITE_CARD_KEYS, type SiteCard } from "./sites";
 import { cleanDump, stateFromDump, type Column, type DeviceRounds, type StudyDump, type StudyState } from "./studyDump";
 import {
-  cleanEntry, DAY_RE, FAULT_AFTER_MAX, FAULT_OWNER_MAX, JOURNAL_ENTRY_KEYS, JOURNAL_SOLUTION_MAX, KEYED_ENTRY_MAPS, ORDERED_ENTRY_LISTS,
+  cleanEntry, DAY_RE, FAULT_AFTER_MAX, FAULT_OWNER_MAX, JOURNAL_ENTRY_KEYS, JOURNAL_MAX_TEXT, JOURNAL_SOLUTION_MAX, KEYED_ENTRY_MAPS, ORDERED_ENTRY_LISTS,
   type JournalEntry,
 } from "./journalEntry";
 import { cleanCard, reviewCard, type ReviewCard } from "./srs";
@@ -442,13 +443,18 @@ export function createYStudy(doc: Y.Doc) {
   }
 
   /** Usterka (P2.3): odpowiedzialny, termin i zdjęcia po naprawie. Pusta wartość kasuje pole; inny rodzaj wpisu — nic. */
-  function setFault(id: string, patch: { owner?: string; due?: string | null; after?: string[] }): void {
+  function setFault(id: string, patch: FaultPatch, now: number = Date.now()): void {
     const e = readEntry(id);
     if (!e || e.kind !== "problem") return;
     const next: JournalEntry = { ...e };
     if (patch.owner !== undefined) { const t = patch.owner.trim().slice(0, FAULT_OWNER_MAX); if (t) next.owner = t; else delete next.owner; }
     if (patch.due !== undefined) { if (patch.due && DAY_RE.test(patch.due)) next.due = patch.due; else delete next.due; }
     if (patch.after !== undefined) { if (patch.after.length) next.after = patch.after.slice(0, FAULT_AFTER_MAX); else delete next.after; }
+    if (patch.text !== undefined) next.text = patch.text.trim().slice(0, JOURNAL_MAX_TEXT);
+    if (patch.stage !== undefined && patch.stage !== (e.faultStage ?? null)) {
+      delete next.faultStage; delete next.faultStageAt;
+      if (patch.stage) { next.faultStage = patch.stage; next.faultStageAt = now; }
+    }
     transact(() => writeEntry(id, next));
   }
 
