@@ -26,8 +26,8 @@ export function Summary({ owedToMe, iOwe, hidden, month }: { owedToMe: number; i
       {total > 0 && (
         // 4.1: proporcja w jednym pasku — lewa część „nam winni”, prawa „Ty winien”.
         <div className="mt-3 flex h-2 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={`Proporcja: ${owedShare}% to, co nam winni, ${100 - owedShare}% to, co stanowi twój dług`} data-testid="debts-ratio">
-          {owedToMe > 0 && <div className="h-full rounded-full bg-success transition-[flex-grow] duration-slow motion-reduce:transition-none" style={{ flexGrow: owedToMe }} />}
-          {iOwe > 0 && <div className="h-full rounded-full bg-warning transition-[flex-grow] duration-slow motion-reduce:transition-none" style={{ flexGrow: iOwe }} />}
+          {owedToMe > 0 && <div className="h-full rounded-full bg-success" style={{ flexGrow: owedToMe }} />}
+          {iOwe > 0 && <div className="h-full rounded-full bg-warning" style={{ flexGrow: iOwe }} />}
         </div>
       )}
       {month && (

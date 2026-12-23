@@ -279,7 +279,7 @@ export function describeRejections(rejected: AddAttachmentsResult["rejected"]): 
   const dup = by("duplicate");
   if (dup.length) parts.push(`Już dołączone: ${list(dup)}.`);
   const quota = by("quota");
-  if (quota.length) parts.push(`Brakuje miejsca w pamięci przeglądarki (${list(quota)}). Usuń stare załączniki lub obrazy albo zrób backup.`);
+  if (quota.length) parts.push(`Brakuje miejsca w pamięci przeglądarki (${list(quota)}). Usuń stare załączniki lub obrazy albo zrób kopię.`);
   const storage = by("storage");
   if (storage.length) parts.push(`Nie udało się zapisać: ${list(storage)}.`);
   return parts.join(" ");

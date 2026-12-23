@@ -283,7 +283,7 @@ Przed każdym działem: `frontend-design`. Po nim przegląd skillami `refactorin
   - **Długi:** „Ukryj kwoty” tylko przy kwotach; własne rozwijanie zamiast ▶.
   - **Notatka:** „Zapisz” jako przycisk.
   - **Hydraulika:** spokojniejsze tło za treścią.
-- **C4. Pokrycie:**
+- **C4 (w większości ✅ 23.12). Pokrycie:**
   - macierz `e2e/a11y/` dla Dziś, Ćwiczeń, Długów, Skarbca, Budowy/Dziennika i Ustawień;
   - zrzuty @visual dla wypełnionej Budowy, Planów (wszystkie narzędzia), Kanwy, widoków notatek i pustych stanów;
   - szerokość 360 i 768 px;

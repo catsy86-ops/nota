@@ -1,3 +1,4 @@
+import { barFill } from "@/lib/barFill";
 import { createElement, useRef } from "react";
 import { toast } from "sonner";
 import type { Note } from "@/hooks/useNotes";
@@ -23,7 +24,7 @@ const progressBar = (value: number) =>
   createElement(
     "div",
     { role: "progressbar", "aria-label": "Postęp dodawania obrazów", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": value, className: "mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-secondary" },
-    createElement("div", { className: "h-full bg-primary transition-[width] motion-reduce:transition-none", style: { width: `${value}%` } }),
+    createElement("div", { className: "h-full bg-primary transition-transform motion-reduce:transition-none", style: barFill(value) }),
   );
 
 /**

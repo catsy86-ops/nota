@@ -1,3 +1,4 @@
+import { barFill } from "@/lib/barFill";
 import { cardVariant } from "@/components/ui/card";
 import { Suspense, useMemo, useState } from "react";
 import { Archive, Bell, Clock, PencilLine, Plus, RotateCcw, Trash } from "lucide-react";
@@ -263,7 +264,7 @@ export function InboxTriage({ open, onOpenChange, onOpenNote }: InboxTriageProps
           {queue.length > 0 && (
             <div role="progressbar" aria-label="Postęp porządkowania" aria-valuemin={0} aria-valuemax={queue.length} aria-valuenow={Math.min(index, queue.length)}
               className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
-              <div className="h-full rounded-full bg-primary transition-[width] duration-(--dur-base) ease-out motion-reduce:transition-none" style={{ width: `${(Math.min(index, queue.length) / queue.length) * 100}%` }} />
+              <div className="h-full rounded-full bg-primary transition-transform duration-(--dur-base) ease-out motion-reduce:transition-none" style={barFill((Math.min(index, queue.length) / queue.length) * 100)} />
             </div>
           )}
         </DialogHeader>

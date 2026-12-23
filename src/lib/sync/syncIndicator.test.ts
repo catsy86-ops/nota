@@ -32,7 +32,7 @@ describe("wskaźnik synchronizacji w nagłówku (Q4.1)", () => {
 
   it("napis: liczba urządzeń, czekanie i godzina przejścia w offline", () => {
     expect(syncIndicatorText("connected", 2, null).short).toBe("Połączono · 2 urządzenia");
-    expect(syncIndicatorText("connected", 0, null).short).toBe("Czekam na urządzenia");
+    expect(syncIndicatorText("connected", 0, null).short).toBe("Czekam na inne urządzenia");
     const at = new Date(2026, 10, 27, 14, 2).getTime();
     expect(syncIndicatorText("offline", 0, at).short).toBe("Offline od 14:02");
     expect(syncIndicatorText("offline", 0, null).short).toBe("Offline");

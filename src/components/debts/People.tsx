@@ -106,7 +106,7 @@ function PersonList({ people, overdue, onOpen, hidden, label }: { people: Person
                 )}
                 {side > 0 && (
                   <div className="debt-bar h-1.5 flex-1 overflow-hidden rounded-full bg-muted" role="img" aria-label={`Oddano ${share}% z ${amountText(side, hidden)}`}>
-                    <div className={cn("debt-bar-fill h-full rounded-full transition-[width] duration-slow motion-reduce:transition-none", p.balance < 0 ? "bg-warning" : "bg-success")} style={{ width: `${share}%` }} />
+                    <div className={cn("debt-bar-fill h-full rounded-full", p.balance < 0 ? "bg-warning" : "bg-success")} style={{ width: `${share}%` }} />
                   </div>
                 )}
               </div>

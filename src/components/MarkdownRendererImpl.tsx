@@ -181,7 +181,8 @@ function MarkdownBlocks({ content, className, onWikiClick, knownTitles, headingO
           <ul className={cn("text-sm text-foreground/80 mb-1 space-y-0.5", className?.includes("contains-task-list") ? "list-none pl-1" : "list-disc pl-4")}>{children}</ul>
         ),
         input: ({ type, checked }) => (
-          <input type={type} checked={!!checked} disabled readOnly className="mr-1.5 align-middle accent-primary" />
+          // Treść zadania stoi obok w tym samym `li`, więc nazwą pola jest jego stan (axe `label`).
+          <input type={type} checked={!!checked} disabled readOnly aria-label={checked ? "Zrobione" : "Do zrobienia"} className="mr-1.5 align-middle accent-primary" />
         ),
         del: ({ children }) => <del className="text-foreground/50">{renderText(children)}</del>,
         table: ({ children }) => <div className="overflow-x-auto mb-1"><table className="text-xs border-collapse">{children}</table></div>,

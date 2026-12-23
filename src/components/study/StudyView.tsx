@@ -77,8 +77,8 @@ function MasteryStrip() {
                 aria-label={`${m.label}: ${modDone} z ${topics.length} w „Umiem”${modDoing > 0 ? `, ${modDoing} w trakcie` : ""}`}
                 className="flex h-2.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted"
               >
-                <span className="h-full bg-primary transition-[width] duration-slow" style={{ width: `${(modDone / topics.length) * 100}%` }} />
-                <span className="h-full bg-primary/35 transition-[width] duration-slow" style={{ width: `${(modDoing / topics.length) * 100}%` }} />
+                <span className="h-full bg-primary" style={{ width: `${(modDone / topics.length) * 100}%` }} />
+                <span className="h-full bg-primary/35" style={{ width: `${(modDoing / topics.length) * 100}%` }} />
               </div>
               <span className="flex shrink-0 items-center gap-1.5">
                 {modDone === topics.length && (
@@ -413,11 +413,11 @@ function StudyScreen() {
             type="button"
             onClick={() => setTab("board")}
             className="pressable inline-flex items-baseline rounded-full px-2 py-1 text-sm text-muted-foreground hover:bg-muted hover:text-foreground coarse:min-h-11 coarse:items-center"
-            aria-label={`Opanowane tematy: ${masteredCount} z ${TOPICS.length} — otwórz tablicę`}
+            aria-label={`${masteredCount}/${TOPICS.length} tematów opanowanych — otwórz tablicę`}
           >
             <span className="font-mono font-semibold tabular-nums text-primary-ink" data-testid="mastery-count">{masteredCount}</span>
             <span className="font-mono tabular-nums">/{TOPICS.length}</span>
-            <span className="ml-1 text-xs">tematów</span>
+            <span className="ml-1 text-xs">{" "}tematów</span>
           </button>
           <DueTodayChip onClick={() => { changeScope({ kind: "due" }); setTab("quiz"); }} />
         </header>

@@ -1,3 +1,4 @@
+import { barFill } from "@/lib/barFill";
 import { useEffect, useRef, useState } from "react";
 import { Clock, Play, Square, X } from "lucide-react";
 import { toast } from "sonner";
@@ -170,7 +171,7 @@ export function PressureTestTimer({ open, onOpenChange, test, onUpdate }: {
                 </p>
                 <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-border" aria-hidden>
                   {/* M1.4: 1000 ms liniowo = odstęp tyknięcia zegara próby (setInterval 1 s) — pasek płynie bez zatrzymań. */}
-                  <div className="h-full bg-primary transition-[width] duration-1000 ease-linear motion-reduce:transition-none" style={{ width: `${total > 0 ? Math.min(100, (elapsed / total) * 100) : 0}%` }} />
+                  <div className="h-full bg-primary transition-transform duration-1000 ease-linear motion-reduce:transition-none" style={barFill(total > 0 ? (elapsed / total) * 100 : 0)} />
                 </div>
               </div>
 

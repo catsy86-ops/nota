@@ -116,7 +116,7 @@ describe("yjsFileSync", () => {
   });
 
   it("rejects a full backup and files from a newer version", async () => {
-    expect(() => parseSyncFile(JSON.stringify({ version: 1, notes: [] }))).toThrow(/pełny backup/);
+    expect(() => parseSyncFile(JSON.stringify({ version: 1, notes: [] }))).toThrow(/pełną kopię/);
     expect(() => parseSyncFile(JSON.stringify({ format: "kaczy-sync", version: 99, update: "" }))).toThrow(/nowszej/);
     expect(() => parseSyncFile("nie json")).toThrow(/JSON/);
   });

@@ -1,3 +1,4 @@
+import { barFill } from "@/lib/barFill";
 import { useMemo, useRef, useState } from "react";
 import { SectionCard } from "@/components/ui/section-card";
 import { Camera, Salad, Star, Trash } from "lucide-react";
@@ -73,7 +74,7 @@ function Bar({ ratio, className }: { ratio: number; className?: string }) {
   const pct = Math.round(Math.min(1, Math.max(0, ratio)) * 100);
   return (
     <div aria-hidden className={cn("h-1.5 overflow-hidden rounded-full bg-muted", className)}>
-      <div className="h-full rounded-full bg-primary transition-[width] duration-[320ms] ease-out motion-reduce:transition-none" style={{ width: `${pct}%` }} />
+      <div className="h-full rounded-full bg-primary transition-transform duration-[320ms] ease-out motion-reduce:transition-none" style={barFill(pct)} />
     </div>
   );
 }

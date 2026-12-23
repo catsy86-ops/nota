@@ -41,3 +41,16 @@ describe("M1.5 — czasy animacji z tokenów", () => {
     expect(count(/duration:\s*0\.\d/g)).toBeLessThanOrEqual(3);
   });
 });
+
+// 5.4 planu dopracowania: zmiana szerokości, wysokości albo odstępu przelicza układ w każdej klatce. Pasek postępu to
+// `barFill` (`src/lib/barFill.ts`), a kolor i krawędź mają własne klasy. Wyjątek: `top` dwóch przyklejonych nagłówków,
+// które jadą razem z chowanym nagłówkiem aplikacji (przesunięcie odkleiłoby je od krawędzi).
+describe("5.4 — animowane właściwości", () => {
+  it("bez transition-all i bez animacji wymiarów", () => {
+    expect(count(/(?<![\w-])transition-all(?![\w-])/g)).toBe(0);
+    expect(count(/transition-\[[^\]]*(?:width|height|flex|margin|padding|left|right|bottom)[^\]]*\]/g)).toBe(0);
+  });
+  it("transition-[top]: co najwyżej 2 (przyklejone nagłówki)", () => {
+    expect(count(/transition-\[[^\]]*\btop\b[^\]]*\]/g)).toBeLessThanOrEqual(2);
+  });
+});

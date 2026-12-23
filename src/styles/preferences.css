@@ -67,6 +67,7 @@ html[data-oled="on"] *::after {
      Zamiast tła obrys w kolorze systemowym `Highlight` — pigułki, zakładki, przełączniki grup, pozycja w nawigacji. */
   [aria-pressed="true"],
   [aria-selected="true"],
+  [aria-checked="true"]:not([role="switch"]),
   [aria-current]:not([aria-current="false"]),
   [role="tab"][data-state="active"],
   [data-state="on"] {

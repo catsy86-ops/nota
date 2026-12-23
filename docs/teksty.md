@@ -19,7 +19,7 @@ Krótki przewodnik dla każdego, kto pisze napis widoczny w NOTKI: etykietę, pr
 ## Zdania i słownictwo
 
 - **Zdania, nie wersaliki.** Wielka litera tylko na początku. Strażnik: `src/test/sentenceCase.test.ts` (klasa `uppercase` tylko w wyjątkach z listy).
-- **Słownik Ustawień:** „kopia” (nie „backup”), „styl” i „krój” (nie „skórka”, „czcionka”). Strażnik: `src/test/settingsVocabulary.test.ts`.
+- **Słownik Ustawień:** „kopia” (nie „backup”), „styl” i „krój” (nie „skórka”, „czcionka”). Strażnik: `src/test/settingsVocabulary.test.ts` — sprawdza okno Ustawień i komunikaty z całego `src/lib`.
 - **Komunikat błędu: co się stało i co zrobić.** „Za dużo prób. Spróbuj ponownie za 30 s.” — nie „Błąd 429”. Szczegół techniczny (kod błędu) idzie do dziennika (`logDiag`), nie do toastu.
 - **Liczebniki z odmianą:** `pluralPl(n, ["notatka", "notatki", "notatek"])` z `src/lib/plural.ts`, nigdy „notatek(i)”.
 - **Krótko.** Podpowiedź pod polem — jedno zdanie. Dłuższe wyjaśnienie — w opisie sekcji albo w „Co nowego”.

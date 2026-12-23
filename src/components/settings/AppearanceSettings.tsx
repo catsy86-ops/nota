@@ -408,7 +408,7 @@ export function AppearanceSettings() {
                 onClick={() => changeView(() => setViewPref("layout", l))}
                 aria-pressed={prefs.layout === l}
                 className={cn(
-                  "p-3 rounded-card border text-xs font-medium transition-all capitalize",
+                  "p-3 rounded-card border text-xs font-medium transition-colors capitalize",
                   prefs.layout === l ? "border-primary bg-primary/10 text-primary-ink" : "border-border/60 bg-muted/30 text-muted-foreground hover:bg-muted/60"
                 )}
               >{l === "masonry" ? "Mozaika" : l === "grid" ? "Siatka" : l === "list" ? "Lista" : l === "board" ? "Tablica" : l === "table" ? "Tabela" : "Galeria"}</button>
@@ -446,7 +446,7 @@ export function AppearanceSettings() {
                 onClick={() => changeView(() => setViewPref("density", d))}
                 aria-pressed={prefs.density === d}
                 className={cn(
-                  "p-3 rounded-card border text-xs font-medium transition-all",
+                  "p-3 rounded-card border text-xs font-medium transition-colors",
                   prefs.density === d ? "border-primary bg-primary/10 text-primary-ink" : "border-border/60 bg-muted/30 text-muted-foreground hover:bg-muted/60"
                 )}
               >{d === "compact" ? "Kompakt" : d === "cozy" ? "Komfort" : "Luźno"}</button>

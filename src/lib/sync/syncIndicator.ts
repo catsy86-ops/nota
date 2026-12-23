@@ -41,7 +41,7 @@ export function syncIndicatorText(tone: SyncTone, peerCount: number, offlineSinc
     case "connected":
       return peerCount > 0
         ? { short: `Połączono · ${devicesPl(peerCount)}`, label: `Synchronizacja: połączono, online ${devicesPl(peerCount)}` }
-        : { short: "Czekam na urządzenia", label: "Synchronizacja: połączono, inne urządzenia nie są teraz online" };
+        : { short: "Czekam na inne urządzenia", label: "Synchronizacja: połączono, inne urządzenia nie są teraz online" };
     case "connecting":
       return { short: "Łączenie…", label: "Synchronizacja: łączenie" };
     case "offline": {

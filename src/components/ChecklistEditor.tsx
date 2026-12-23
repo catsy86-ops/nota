@@ -1,3 +1,4 @@
+import { barFill } from "@/lib/barFill";
 import { useState } from "react";
 import { m as motion, AnimatePresence } from "framer-motion";
 import { ChevronDown, ChevronRight, ChevronUp, GripVertical, Plus, X } from "lucide-react";
@@ -444,7 +445,7 @@ export function ChecklistPreview({ items, onToggle, showProgress = true }: { ite
       {showProgress && done > 0 && (
         <div className="flex items-center gap-2 mt-1">
           <div className="flex-1 h-1 bg-muted rounded-full overflow-hidden">
-            <div className="h-full bg-primary/60 rounded-full transition-all" style={{ width: `${(done / items.length) * 100}%` }} />
+            <div className="h-full bg-primary/60 rounded-full transition-transform motion-reduce:transition-none" style={barFill((done / items.length) * 100)} />
           </div>
           <span className="text-2xs text-muted-foreground">{done}/{items.length}</span>
         </div>

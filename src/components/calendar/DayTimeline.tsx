@@ -46,7 +46,8 @@ function TimelineItem({ occ, title, onEdit, onMoveByDays, onOpenSeriesSource }: 
   onMoveByDays: DayTimelineProps["onMoveByDays"];
   onOpenSeriesSource: DayTimelineProps["onOpenSeriesSource"];
 }) {
-  const name = title.trim() || "Bez tytułu";
+  // Nazwa w kolejności z ekranu („15:00 Odbiór”), żeby sterowanie głosem trafiało w to, co widać (WCAG 2.5.3).
+  const name = `${occ.allDay ? "cały dzień" : clockOf(minutesOfDay(occ.at))} ${title.trim() || "Bez tytułu"}`;
   if (occ.isSeries && !occ.isNext) {
     return (
       <button
@@ -155,7 +156,7 @@ export function DayTimeline({ showNow = false, occurrences, titleOf, shift, prev
                   className="pointer-events-none absolute inset-x-0 flex items-center"
                   style={{ top: `${((nowMin % 60) / 60) * 100}%` }}
                 >
-                  <span className="w-10 shrink-0 -translate-y-1/2 pl-0.5 font-mono text-2xs tabular-nums text-[var(--margin)]">{clockOf(nowMin)}</span>
+                  <span className="w-10 shrink-0 -translate-y-1/2 pl-0.5 font-mono text-2xs tabular-nums font-medium text-foreground">{clockOf(nowMin)}</span>
                   <span className="h-px flex-1 bg-[var(--margin)]" />
                 </span>
               )}

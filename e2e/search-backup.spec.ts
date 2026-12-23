@@ -33,7 +33,7 @@ test("wyszukiwanie pokazuje trafienia z Archiwum i przechodzi do nich @smoke", a
   await expect(card).toBeVisible();
 });
 
-test("pełny backup przywraca się z wyborem sekcji", async ({ page }) => {
+test("pełna kopia przywraca się z wyborem sekcji", async ({ page }) => {
   const title = `Backup ${Date.now()}`;
   await addNote(page, title);
   await page.getByRole("button", { name: "Ustawienia" }).first().click();

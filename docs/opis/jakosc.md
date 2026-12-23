@@ -1122,3 +1122,12 @@ Sterta z notatkami 29,4 MB, po przejściu wszystkich działów 35,2 MB.
   - Przy 4 workerach `page.goto` nadal przekracza czas (jeden `vite preview` na Windows, `TODO.md`) — to środowisko, nie testy.
 - **Testy.** Powyższe pliki.
 - **Commit.** Etap 1 planu rozwoju, 2026-12-15.
+
+## Dostępność i zrzuty ekranów z danymi (C4 planu końcowego i 4.5 planu dopracowania, 2026-12-23)
+
+- **Co robi.** Automaty oglądają też ekrany z treścią, otwarte okna i pośrednie szerokości. Wcześniejsze testy widziały działy prawie puste.
+- **Audyt axe.** `e2e/a11y/wypelnione.spec.ts`: Dziś, Tydzień, Archiwum, Kosz, otwarta notatka, Budowa, Dziennik, karta budowy, Długi, Ćwiczenia, okno terminu, okno cyklu i cztery karty Ustawień. Zeszyt jasny i ciemny na 390 i 1440 px, a Hydraulika, Plan i Neon na 390 px (style wspierane, W-2). Test wypisuje regułę i element.
+- **Zrzuty.** `e2e/visual-wypelnione.spec.ts`: Budowa, Dziennik, Dziś, cztery układy notatek i pusta lista zleceń (Zeszyt, oba motywy), a do tego 360 i 768 px z kontrolą, czy strona nie przewija się w bok. Wspólne funkcje obu plików zrzutów są w `e2e/helpers/visual.ts`.
+- **Co znalazł od razu.** Pola list zadań w treści notatki (`MarkdownRendererImpl.tsx`) nie miały nazwy: mają „Zrobione” albo „Do zrobienia”. Przycisk „+1 h” miał opis bez widocznego tekstu, więc sterowanie głosem go nie znajdowało (`ReminderQuickActions.tsx`).
+- **Wymuszone kolory (5.5).** Wybrana pozycja z `aria-checked` ma obrys w `Highlight` (`src/styles/preferences.css`); wcześniej miały go tylko `aria-pressed`, `aria-selected` i `aria-current`.
+- **Ograniczenia.** Kanwa ma własny plik (`e2e/a11y/kanwa.spec.ts`), a narzędzia Planów tylko zrzut edytora z `visual.spec.ts`.

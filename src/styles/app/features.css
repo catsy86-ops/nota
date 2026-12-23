@@ -486,10 +486,11 @@ html[data-motion="reduced"] .entry-stamp[data-fresh] { animation: none; }
   border-radius: 0 0 0.375rem 0.375rem;
   background: var(--note-ink);
   pointer-events: none;
-  transition: width var(--dur-base, 200ms) var(--ease-out, ease-out);
+  transform-origin: left;
+  transition: transform var(--dur-base, 200ms) var(--ease-out, ease-out);
 }
 @media (hover: hover) and (pointer: fine) {
-  .note-lift:hover .note-card[data-note-color]:not([data-note-color="default"])::before { width: 2.75rem; }
+  .note-lift:hover .note-card[data-note-color]:not([data-note-color="default"])::before { transform: scaleX(1.57); }
 }
 @media (prefers-reduced-motion: reduce) {
   .note-card[data-note-color]:not([data-note-color="default"])::before { transition: none; }

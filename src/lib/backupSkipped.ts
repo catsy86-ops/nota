@@ -4,7 +4,7 @@ import type { BackupSkipped } from "@/lib/noteSchema";
 export function describeBackupSkipped(s?: BackupSkipped): string | null {
   if (!s) return null;
   const parts: string[] = [];
-  if (s.tooLarge) parts.push(`załączniki za duże na backup: ${s.tooLarge}`);
+  if (s.tooLarge) parts.push(`załączniki za duże na kopię: ${s.tooLarge}`);
   if (s.missing) parts.push(`załączniki nieobecne na urządzeniu, z którego zrobiono kopię: ${s.missing}`);
   if (s.journalPhotos) parts.push(`zdjęcia dziennika z budowy: ${s.journalPhotos}`);
   if (s.signatures) parts.push(`podpisy klientów: ${s.signatures}`);

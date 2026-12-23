@@ -185,7 +185,7 @@ Agent: `testing-engineer` pisze test regresji do każdej pozycji. `security-revi
 - **4.2 `yjsSync.ts` (1114 linii)** — po D4, gdy każde urządzenie ma ≥ 2026.12.10, usunąć pokoje v2/FNV i rozdzielić resztę: pokoje, zmiana kodu, połączenia bezpośrednie. Najpierw agent `architect`. M.
 - **4.3 Testy komponentów** (testing trophy): PlanEditor, CommandPalette, SiteCardDialog, AppearanceSettings, AppSidebar, BackupSettings, dialogi Kalendarza i Grafiku. M.
 - **4.4 Moduły bez testów:** `folderSync/controller.ts`, `yjsPort.ts`, `sync/rekeyRuntime.ts`, `migrations/start.ts`, `training/restRun.ts`, `deload.ts`, `reminders/sink.ts`. S–M.
-- **4.5 a11y na wypełnionych danych:** `e2e/a11y/shared.ts:55` wstawia dziś puste dane. Do sprawdzenia: otwarta notatka i edytor, `/tydzien`, `/archiwum`, `/kosz` oraz okna DayDialog, PatternDialog i ReminderQuickAdd. Uzupełnia C4. S–M.
+- **4.5 ✅ a11y na wypełnionych danych:** `e2e/a11y/shared.ts:55` wstawia dziś puste dane. Do sprawdzenia: otwarta notatka i edytor, `/tydzien`, `/archiwum`, `/kosz` oraz okna DayDialog, PatternDialog i ReminderQuickAdd. Uzupełnia C4. S–M.
 - **4.6 Wzorce dokumentu 1–4 z prawdziwymi kształtami danych.** Dziś wszystkie 4 są identyczne; brakuje Długów, Pracy, Ćwiczeń, skarbca i `plans` x/a. M.
 - **4.7 Zbieżność i własności** dla folderów, etykiet, scalania kopii JSON, wiadomości przekaźnika i XML KSeF (fast-check). M.
 - **4.8 Bramki CI:**
@@ -203,7 +203,7 @@ Agent: `testing-engineer` pisze test regresji do każdej pozycji. `security-revi
   - 104 surowe `<button>` w `components/study`.
   
   Uzupełnia C1. M.
-- **4.10 Teksty:** strażnik słownika (`settingsVocabulary.test.ts`) również w `src/lib` („backup” w 7 tekstach, „Czekam na urządzenia”). S.
+- **4.10 ✅ Teksty:** strażnik słownika (`settingsVocabulary.test.ts`) również w `src/lib` („backup” w 7 tekstach, „Czekam na urządzenia”). S.
 - **4.11 `SECURITY.md`:** zakres `android/`, `ksef-server/`, `signaling-server/` oraz `/health` w signaling. S.
 
 ---
@@ -213,13 +213,13 @@ Agent: `testing-engineer` pisze test regresji do każdej pozycji. `security-revi
 - **5.1 Web Vitals w działającej aplikacji:** `study/perf.ts` obejmuje całą aplikację — p75 INP dla każdego widoku, LCP, CLS. Tylko lokalnie, w raporcie diagnostycznym. S.
 - **5.2 Budżet CSS** (416 KB, 69 KB gzip, 15 stylów) w `bundle.spec.ts`. Ocena podziału na plik dla każdego stylu przez `prepaint.js` z agentem `performance-engineer`. Rewizja M-1 wymaga decyzji po pomiarze. M.
 - **5.3 Fokus w arkuszach odroczony** (`onOpenAutoFocus`, wzór z karty budowy). Dziś pełny układ trwa 190–300 ms przy CPU ×4, a cel INP to < 200 ms. M.
-- **5.4 Ruch zgodny z `ruch.md`:**
+- **5.4 ✅ Ruch zgodny z `ruch.md`:**
   - 14× `transition-[width|top]` i 7× `transition-all` (także `ui/progress.tsx`) zamienić na `transform`;
   - strażnik źródeł sprawdza animowane właściwości.
   
   S.
-- **5.5 Wymuszone kolory:** selektor `[aria-checked=true]` w `preferences.css`. S.
-- **5.6 Szerokość wiersza:** użyć `--page-read` (około 70 znaków) w edytorze i czytniku. S.
+- **5.5 ✅ Wymuszone kolory:** selektor `[aria-checked=true]` w `preferences.css`. S.
+- **5.6 ✅ Szerokość wiersza:** użyć `--page-read` (około 70 znaków) w edytorze i czytniku. S.
 - **5.7 Karty Dziś:** szkielety o stałej wysokości zamiast `fallback={null}` i Dziś w `viewPreload.ts`, pomiar CLS. S.
 - **5.8 Ciemny motyw:** `--surface-raised` dla głębi (Material). Tylko w 4 wspieranych stylach (decyzja W-2). M.
 

@@ -14,7 +14,7 @@ describe("ReminderQuickActions — zapamiętany wybór „Odłóż” (C5)", () 
     render(<ReminderQuickActions note={note} onUpdate={onUpdate} />);
     fireEvent.click(screen.getByRole("button", { name: "Jutro rano" }));
     expect(pushPrefs.get().snooze).toBe("tomorrow9");
-    fireEvent.click(screen.getByRole("button", { name: "Za godzinę" }));
+    fireEvent.click(screen.getByRole("button", { name: "+1 h — za godzinę" }));
     expect(pushPrefs.get().snooze).toBe("inHour");
     expect(onUpdate).toHaveBeenCalledTimes(2);
   });

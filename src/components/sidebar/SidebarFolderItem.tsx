@@ -1,3 +1,4 @@
+import { barFill } from "@/lib/barFill";
 import { useState, useEffect, useRef } from "react";
 import { m as motion, AnimatePresence } from "framer-motion";
 import { useDroppable } from "@dnd-kit/core";
@@ -110,7 +111,7 @@ export function SidebarFolderItem({ folder, folders, isActive, activeFolderId, v
             >
               <span className="sr-only">Wykonano {p.done} z {p.total} zadań</span>
               <span aria-hidden className="h-1 w-8 overflow-hidden rounded-full bg-muted">
-                <span className="block h-full rounded-full bg-primary transition-[width] duration-base" style={{ width: `${pct}%` }} />
+                <span className="block h-full rounded-full bg-primary transition-transform duration-base motion-reduce:transition-none" style={barFill(pct)} />
               </span>
               <span aria-hidden>{p.done}/{p.total}</span>
             </span>

@@ -29,7 +29,7 @@ export const MAX_BACKUP_VERSION = 3;
 export async function parseFullBackup(text: string): Promise<FullBackup> {
   const raw = JSON.parse(text);
   if (!raw || typeof raw !== "object" || !Array.isArray((raw as Record<string, unknown>).notes)) {
-    throw new Error(`To nie jest plik pełnego backupu aplikacji ${APP_NAME}`);
+    throw new Error(`To nie jest plik pełnej kopii aplikacji ${APP_NAME}`);
   }
   const obj = raw as Record<string, unknown>;
   const { version, schema } = obj;

@@ -166,13 +166,13 @@ function PatternForm({ onOpenChange, types, patterns, defaultStart, onApply, ove
           </div>
           <div className="flex flex-wrap gap-1.5 mt-2">
             {types.filter((t) => t.kind !== "absence").map((t) => (
-              <button key={t.id} type="button" onClick={() => setSteps((s) => [...s, t.id])} aria-label={`Dodaj do cyklu: ${t.name}`}
+              <button key={t.id} type="button" onClick={() => setSteps((s) => [...s, t.id])} aria-label={`+ ${t.short} — dodaj do cyklu: ${t.name}`}
                 className="pressable h-9 coarse:h-11 px-3 rounded-card text-sm font-medium outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                 style={{ backgroundColor: t.color, color: shiftInk(t.color) }}>
                 + {t.short}
               </button>
             ))}
-            <button type="button" onClick={() => setSteps((s) => [...s, null])} aria-label="Dodaj do cyklu: wolne"
+            <button type="button" onClick={() => setSteps((s) => [...s, null])} aria-label="+ Wolne — dodaj do cyklu: wolne"
               className="pressable h-9 coarse:h-11 px-3 rounded-card border border-dashed border-border text-sm outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
               + Wolne
             </button>

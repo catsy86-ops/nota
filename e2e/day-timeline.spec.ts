@@ -40,7 +40,7 @@ test("oś godzin ustawia termin w jego godzinie, a lista zostaje domyślnym wido
   await expect(axis).toBeVisible();
   // Termin 23:59 rozszerza oś do północy, więc wiersz 23:00 niesie edycję.
   const lateRow = axis.getByRole("listitem").filter({ hasText: "23:00" });
-  await expect(lateRow.getByRole("button", { name: `Edytuj termin: ${title}` })).toBeVisible();
+  await expect(lateRow.getByRole("button", { name: new RegExp(`^Edytuj termin: \\d\\d:\\d\\d ${title}`) })).toBeVisible();
 });
 
 test("na telefonie 360 px oś nie rozpycha strony", async ({ page }, testInfo) => {

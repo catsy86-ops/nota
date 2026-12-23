@@ -31,7 +31,7 @@ export async function pickBackupFile(suggestedName: string): Promise<boolean> {
   try {
     const handle = await window.showSaveFilePicker!({
       suggestedName,
-      types: [{ description: "Backup JSON", accept: { "application/json": [".json"] } }],
+      types: [{ description: "Kopia JSON", accept: { "application/json": [".json"] } }],
     });
     await idbSet(HANDLE_KEY, handle);
     return true;

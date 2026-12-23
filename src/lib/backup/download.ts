@@ -77,7 +77,7 @@ async function readBackupText(file: File, password: string | undefined): Promise
   }
 }
 
-/** Wybór i walidacja pliku pełnego backupu — jeszcze bez żadnych zmian w danych. */
+/** Wybór i walidacja pliku pełnej kopii — jeszcze bez żadnych zmian w danych. */
 export function pickFullBackup(password?: string): Promise<FullBackup> {
   return new Promise((resolve, reject) => {
     const input = document.createElement("input");
@@ -89,7 +89,7 @@ export function pickFullBackup(password?: string): Promise<FullBackup> {
       try {
         resolve(await parseFullBackup(await readBackupText(file, password)));
       } catch (err) {
-        reject(err instanceof Error ? err : new Error("Nieprawidłowy plik backupu"));
+        reject(err instanceof Error ? err : new Error("Nieprawidłowy plik kopii"));
       }
     };
     input.click();
@@ -153,7 +153,7 @@ export async function exportToMarkdown(notes: Note[], propDefs: PropDef[] = []) 
     lines.push("", "---", "");
   }
 
-  if (privateCount) lines.push(`*Pominięto notatki prywatne: ${privateCount}. Są tylko w pełnym backupie, jako szyfrogram.*`, "");
+  if (privateCount) lines.push(`*Pominięto notatki prywatne: ${privateCount}. Są tylko w pełnej kopii, jako szyfrogram.*`, "");
   download(lines.join("\n"), "notki-eksport.md", "text/markdown");
 }
 

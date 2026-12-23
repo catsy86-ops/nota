@@ -351,7 +351,7 @@ export function DrawingCanvas({ open, onOpenChange, onSave, initialImage }: Draw
                 aria-pressed={color === c && tool !== "eraser"}
                 onClick={() => { setColor(c); if (tool === "eraser") setTool("pen"); }}
                 className={cn(
-                  "pressable size-6 rounded-full border-2 transition-all",
+                  "pressable size-6 rounded-full border-2 transition",
                   color === c && tool !== "eraser" ? "border-primary ring-2 ring-primary/30 scale-110" : "border-border hover:border-muted-foreground/40"
                 )}
                 style={{ backgroundColor: c }}

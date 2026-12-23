@@ -197,7 +197,7 @@ export function ViewControls({ allLabels, sortable = true, inbox = false }: Prop
                 aria-label={`Kolor: ${noteColorLabel[c]}`}
                 aria-pressed={prefs.filterColor === c}
                 className={cn(
-                  "size-6 rounded-full border-2 transition-all",
+                  "size-6 rounded-full border-2 transition",
                   colorClasses[c],
                   prefs.filterColor === c ? "border-primary scale-110 ring-2 ring-primary/20" : cn(c === "default" ? SWATCH_PLAIN_BORDER : "border-border/50", "hover:scale-105")
                 )}

@@ -1,3 +1,4 @@
+import { barFill } from "@/lib/barFill";
 import { Button } from "@/components/ui/button";
 import { Fragment, useState } from "react";
 import { ListChecks, Plus, X } from "lucide-react";
@@ -84,7 +85,7 @@ export function SiteStagesPanel({ site, journal = [] }: { site: SiteInfo; journa
         aria-valuemax={total}
         aria-valuenow={done}
       >
-        <div className="h-full rounded-full bg-success transition-[width] duration-base" style={{ width: `${pct}%` }} />
+        <div className="h-full rounded-full bg-success transition-transform duration-base motion-reduce:transition-none" style={barFill(pct)} />
       </div>
       {next && <p className="ui-hint">Następny: <span className="text-foreground">{next.name}</span></p>}
 

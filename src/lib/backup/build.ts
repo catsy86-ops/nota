@@ -83,7 +83,7 @@ export function describeSkippedAttachments(r?: BackupAttachmentReport): string |
   const extra = [invoicesPart, photosPart, sigPart, docsPart, recPart, plansPart, proofsPart, vaultPart].filter(Boolean).join(" ") || null;
   if (!n) return extra;
   const parts: string[] = [];
-  if (r.tooLarge.length) parts.push(`${r.tooLarge.length} za duże na backup (limit ${formatFileSize(BACKUP_ATTACHMENTS_BUDGET_BYTES)} na wszystkie pliki)`);
+  if (r.tooLarge.length) parts.push(`${r.tooLarge.length} za duże na kopię (limit ${formatFileSize(BACKUP_ATTACHMENTS_BUDGET_BYTES)} na wszystkie pliki)`);
   if (r.missing.length) parts.push(`${r.missing.length} nieobecne na tym urządzeniu`);
   const main = `Pominięte załączniki: ${parts.join(", ")}. Zostaną w notatkach jako wpisy bez zawartości.`;
   return extra ? `${main} ${extra}` : main;
@@ -183,7 +183,7 @@ async function collectAttachmentBlobs(budget: number, planImages: boolean, signa
   return { blobs, report };
 }
 
-/** Zawartość pełnego backupu v3 (bez zapisu do pliku) + raport o pominiętych załącznikach. */
+/** Zawartość pełnej kopii v3 (bez zapisu do pliku) + raport o pominiętych załącznikach. */
 export async function buildFullBackupWithReport(opts: { attachmentBudget?: number; planImages?: boolean; signatures?: boolean } = {}): Promise<{ backup: FullBackup; attachments: BackupAttachmentReport }> {
   await yjsStore.ready();
   await versionsStore.load();
@@ -294,7 +294,7 @@ export async function buildFullBackup(): Promise<FullBackup> {
 export const SETTING_VALUE_MAX = 2_500_000;
 
 /**
- * Ustawienia wchodzące do pełnego backupu — z rejestru kluczy (`backup: true` w `src/lib/storage/keys.ts`, D6.5).
+ * Ustawienia wchodzące do pełnej kopii — z rejestru kluczy (`backup: true` w `src/lib/storage/keys.ts`, D6.5).
  * Świadomie **bez** `kaczy.sync.v1` (kod parowania to sekret, a na nowym urządzeniu paruje się od nowa) i bez
  * znaczników „kiedy ostatnio przypominano”.
  */

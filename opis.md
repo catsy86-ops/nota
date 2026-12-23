@@ -705,4 +705,5 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Jakość — testy z zaległej listy `docs/TESTING.md` (2026-12-09)
 - Niestabilne testy e2e — T-2 i Q-1 (Fala 0 planu ostatecznego, 2026-12-10)
 - Miary układu przed przebudową wyglądu (plan wyglądu i UX, Faza 0, 2026-12-14)
+- Dostępność i zrzuty ekranów z danymi (C4 planu końcowego i 4.5 planu dopracowania, 2026-12-23)
 

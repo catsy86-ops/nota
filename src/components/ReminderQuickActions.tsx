@@ -90,7 +90,7 @@ export function ReminderQuickActions({ note, onUpdate, className }: ReminderQuic
         aria-label="Jutro rano"
       >
         {/* Na telefonie samo „Jutro” — z „rano” oba przyciski nie mieściły się w wąskim kaflu i szły w pion. */}
-        Jutro<span className="max-sm:hidden">rano</span>
+        Jutro<span className="max-sm:hidden">{" "}rano</span>
       </button>
       <button
         type="button"
@@ -104,7 +104,7 @@ export function ReminderQuickActions({ note, onUpdate, className }: ReminderQuic
           toastWithUndo(message, () => onUpdate(id, prev), { id: `rem-snooze-${id}` });
         }}
         className="pressable inline-flex items-center rounded-full bg-foreground/5 px-2 sm:px-2.5 py-1 coarse:min-h-11 coarse:min-w-11 justify-center text-2xs font-medium text-muted-foreground hover:text-foreground"
-        aria-label="Za godzinę"
+        aria-label="+1 h — za godzinę"
       >
         +1 h
       </button>

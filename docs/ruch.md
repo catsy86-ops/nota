@@ -40,6 +40,7 @@ Krzywe: `--ease-out` / `ease-out-soft` (wejście, domyślna), `--ease-in` / `eas
 | Liczba zmienia się po akcji | `AnimatedNumber` (`src/components/ui/animated-number.tsx`); liczy tylko po `recentUserAction()`, przy synchronizacji przeskakuje | saldo Długów, podsumowanie Grafiku |
 | Zwijanie sekcji | `m.div` z `height: "auto"` w `AnimatePresence` (framer mierzy sam); w CSS `interpolate-size` jest już globalnie | grupy notatek, foldery w panelu bocznym |
 | Proste pokazanie i schowanie (bez gestu, `layout`, przesunięcia) | `presence-fade` / `presence-pop` (`utilities.css`) + `data-shown`; element zostaje w drzewie | przyciski w polu szukania, tło panelu bocznego |
+| Pasek postępu | `barFill(procent)` (`src/lib/barFill.ts`) + `transition-transform`, tor z `overflow-hidden`; odcinki obok siebie mają `width` bez animacji | Dieta, Skrzynka, próba ciśnienia, etapy budowy |
 | Rysowanie obrysu | `@keyframes` + `var(--dur-*)` | `pencil-draw`, `sketch-draw` |
 
 ## Ograniczony ruch
@@ -49,6 +50,7 @@ Krzywe: `--ease-out` / `ease-out-soft` (wejście, domyślna), `--ease-in` / `eas
 ## Straż
 
 - `duration-<liczba>` i literały `duration: 0.x` w `.tsx` poza `motion.ts` łamią test źródeł (M1.5). Potrzebujesz innego czasu — wybierz token albo dopisz wyjątek z komentarzem.
+- `transition-all` i animowanie wymiarów (`width`, `height`, odstępy) łamią test źródeł (5.4, `src/test/motionTokens.test.ts`), bo każda klatka przelicza układ. Wyjątek: `top` dwóch przyklejonych nagłówków.
 - Stałego `will-change` nie dodajemy (M1.6); tylko na czas animacji.
 - Martwych `@keyframes` nie zostawiamy (M1.3) — nazwy składane w motywach sprawdź przed usunięciem.
 

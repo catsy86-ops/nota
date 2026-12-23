@@ -7,18 +7,26 @@ import { describe, expect, it } from "vitest";
 // i słowa wyszukiwania (`words` w `settingsIndex.ts`, którego tu nie ma) mogą zostać po staremu.
 
 const SRC = resolve(process.cwd(), "src");
+function libFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => { const path = join(dir, name); return statSync(path).isDirectory() ? libFiles(path) : [path]; });
+}
+
 const FILES = [
   ...readdirSync(join(SRC, "components/settings")).map((name) => join(SRC, "components/settings", name)),
   join(SRC, "components/SettingsDialog.tsx"),
   join(SRC, "components/SyncSettings.tsx"),
   join(SRC, "hooks/useBackupReminders.ts"),
+  // 4.10 planu dopracowania: komunikaty z logiki (import, kopia, załączniki, synchronizacja) też czyta użytkownik.
+  ...libFiles(join(SRC, "lib")),
 ].filter((path) => statSync(path).isFile() && /\.tsx?$/.test(path) && !/\.test\.tsx?$/.test(path));
 
 const FORBIDDEN = /\b(backup\w*|skórk\w*|czcionk\w*)/i;
 
 /** Napisy w cudzysłowach i odwróconych apostrofach oraz tekst między znacznikami JSX, bez komentarzy. */
 function visibleTexts(source: string): string[] {
-  const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
+  // Dziennik diagnostyczny (`logDiag`), importy i słowa wyszukiwania (`words`, `keywords`) to nie teksty ekranu.
+  const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1")
+    .replace(/^.*\blogDiag\(.*$/gm, "").replace(/\b(?:key)?words: ["`][^"`]*["`]/g, "");
   const literals = Array.from(code.matchAll(/"([^"\n]*)"|`([^`]*)`/g), (m) => (m[1] ?? m[2]).replace(/\$\{[^}]*\}/g, ""));
   const jsxText = Array.from(code.matchAll(/>([^<>{}\n]*[\p{L}][^<>{}\n]*)</gu), (m) => m[1]);
   return [...literals, ...jsxText].filter((text) => /\s/.test(text.trim()));
