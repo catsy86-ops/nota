@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { InvoiceStatus } from "@/lib/ksef/yInvoiceStatus";
 import type { InvoiceRecord } from "@/lib/ksef/yInvoices";
-import { invoiceBalances, invoicedBySite, receivedBySite } from "@/lib/ksef/invoiceState";
+import { invoiceBalances, invoicedBySite, invoicedJobs, receivedBySite } from "@/lib/ksef/invoiceState";
 import { billedInvoices, leftToInvoice, linesFromBilling, monthPayments, settlesJob } from "./billingInvoice";
 import type { Job } from "./jobs";
 import { billingStatement, type SiteBilling } from "./billing";
@@ -59,8 +59,8 @@ describe("ta sama kwota nie liczy się dwa razy (KW1)", () => {
 
   it("faktura z rozliczenia nie zamyka zlecenia tej samej budowy", () => {
     const job = { status: "done", items: [{}], statusAt: 1 } as never;
-    expect(jobsToInvoice(new Map([["s", job]]), records)).toHaveLength(1);
-    expect(jobsToInvoice(new Map([["s", job]]), [inv("2", 10, { source: undefined })])).toHaveLength(0);
+    expect(jobsToInvoice(new Map([["s", job]]), invoicedJobs(records))).toHaveLength(1);
+    expect(jobsToInvoice(new Map([["s", job]]), invoicedJobs([inv("2", 10, { source: undefined })]))).toHaveLength(0);
   });
 
   it("wpłaty z rozliczenia pokrywają faktury od najstarszej; zaliczka i status zlecenia ich nie ruszają", () => {

@@ -12,8 +12,8 @@ import { money, monthSiteEarnings } from "@/lib/study/billing";
 import { siteStages } from "@/lib/study/stages";
 import { useJobs } from "@/lib/study/jobsStore";
 import { billedInvoices, monthPayments } from "@/lib/study/billingInvoice";
-import { useInvoices, useInvoiceStatuses } from "@/lib/ksef/invoicesStore";
-import { quoteSummary } from "@/lib/study/jobs";
+import { useInvoicedBySite, useInvoices, useInvoiceStatuses } from "@/lib/ksef/invoicesStore";
+import { jobIncome } from "@/lib/study/jobs";
 import { createMonthlySummary, exportMonthlySummaryCSV, type MonthlySummaryLine } from "@/lib/study/monthlySummary";
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -50,6 +50,7 @@ export function SiteMonthEarnings({ monthKey, base }: {
   const journal = useStudyJournal();
   const invoices = useInvoices();
   const statuses = useInvoiceStatuses();
+  const invoiced = useInvoicedBySite();
   const [from, to] = useMemo(() => {
     const [y, m] = monthKey.split("-").map(Number);
     return [new Date(y, m - 1, 1).getTime(), new Date(y, m, 1).getTime()];
@@ -66,15 +67,13 @@ export function SiteMonthEarnings({ monthKey, base }: {
   }, [dir, journal, from, to, jobs, t]);
   const own = useMemo(() => {
     let sum = 0, count = 0;
-    for (const j of jobs.values()) {
+    for (const [id, j] of jobs) {
       if (j.status !== "paid" || j.statusAt < from || j.statusAt >= to) continue;
-      // Przy włączonym VAT przychodem wykonawcy jest netto, a nie kwota z VAT.
-      const s = quoteSummary(j);
-      sum += s.net ?? s.payable;
+      sum += jobIncome(j, invoiced.get(id));
       count++;
     }
     return { sum: Math.round(sum * 100) / 100, count };
-  }, [jobs, from, to]);
+  }, [jobs, invoiced, from, to]);
   // Wpłaty z rozliczeń budów i z ich faktur (poza fuchami, te mają własny status „zapłacone”), które wpłynęły w oglądanym miesiącu.
   const paid = useMemo(() => {
     void t;

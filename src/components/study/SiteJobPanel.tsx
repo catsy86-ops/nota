@@ -20,7 +20,7 @@ import { usePrices, usePricing } from "@/lib/study/pricingStore";
 import { materialChips, suggestPrice } from "@/lib/study/quoteSuggest";
 import type { PricingItem } from "@/lib/pricing";
 import {
-  itemClientTotal, JOB_SCOPE_MAX, newQuoteItemId, JOB_STATUS_LABEL, JOB_STATUSES, parseMargin, parseQty, QUOTE_KIND_LABEL, QUOTE_KINDS,
+  itemClientTotal, JOB_SCOPE_MAX, newQuoteItemId, JOB_STATUS_LABEL, JOB_STATUSES, jobPayable, parseMargin, parseQty, QUOTE_KIND_LABEL, QUOTE_KINDS,
   QUOTE_NAME_MAX, QUOTE_UNIT_MAX, quoteSummary, quoteTotals, signatureConfirmsWork, signatureValidFor, type Job, type QuoteKind,
 } from "@/lib/study/jobs";
 import { ensureQuoteNumber, getJobs, markQuoteSent, removeJob, removeQuoteItem, restoreJob, saveQuoteItem, setJobMeta } from "@/lib/study/jobsStore";
@@ -31,6 +31,7 @@ import { getClient, getClientLinks } from "@/lib/clients/store";
 import { useStudyJournal } from "@/lib/study/store";
 import type { SiteInfo } from "@/lib/study/sites";
 import { cardVariant } from "@/components/ui/card";
+import { invoicedJobs } from "@/lib/ksef/invoiceState";
 import { useInvoicedBySite, useInvoices } from "@/lib/ksef/invoicesStore";
 import { smoothBehavior } from "@/lib/scrollBehavior";
 import type { TimelineStep } from "@/lib/study/jobTimeline";
@@ -84,7 +85,9 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
   const confirmed = signatureConfirmsWork(job, site.signature);
   const invoices = useInvoices();
   const invoiceMoney = useInvoicedBySite().get(site.id);
-  const invoiced = useMemo(() => invoices.some((r) => r.siteId === site.id && r.source !== "site" && !r.invoice.correction), [invoices, site.id]);
+  /** Kwota zlecenia: z wyceny, a po korekcie faktury — ta, którą liczą Należności. */
+  const payable = jobPayable(job, invoiceMoney);
+  const invoiced = useMemo(() => invoicedJobs(invoices).has(site.id), [invoices, site.id]);
 
   function timelineStep(step: TimelineStep) {
     if (step === "work") setStatus("done");
@@ -223,7 +226,7 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
         <Wrench className="size-4 shrink-0 text-primary-ink" aria-hidden />
         <span className="text-sm font-semibold">Zlecenie własne</span>
         <span className="min-w-0 flex-1 truncate text-right text-xs text-muted-foreground" data-testid="site-job-summary">
-          {JOB_STATUS_LABEL[job.status]}{sum.payable > 0 && ` · ${money(sum.payable)}`}
+          {JOB_STATUS_LABEL[job.status]}{payable > 0 && ` · ${money(payable)}${payable !== sum.payable ? " po korekcie" : ""}`}
         </span>
         <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none", !open && "-rotate-90")} aria-hidden />
       </button>

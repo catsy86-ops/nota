@@ -121,6 +121,13 @@ export function invoicedBySite(records: readonly InvoiceRecord[], statuses: Stat
   return out;
 }
 
+/**
+ * Budowy, których zlecenie ma ważną fakturę: taką, której korekty nie wyzerowały. Po anulowaniu wszystkich zlecenie wraca
+ * do „Do wystawienia”. Faktury z rozliczenia budowy (KW1) zlecenia nie dotyczą.
+ */
+export const invoicedJobs = (records: readonly InvoiceRecord[]): Set<string> =>
+  new Set(invoiceCases(records.filter((r) => r.source !== "site")).filter((c) => !c.root.invoice.correction && c.gross > 0).map((c) => c.root.siteId));
+
 export interface InvoiceBalance {
   /** Do zapłaty z faktury razem z jej korektami. */
   gross: number;

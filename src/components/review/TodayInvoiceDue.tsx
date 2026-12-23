@@ -7,6 +7,7 @@ import { InvoiceDialog } from "@/components/study/InvoiceDialog";
 import { useStudyReady } from "@/lib/study/data";
 import { useJobs } from "@/lib/study/jobsStore";
 import { useSiteDirectory } from "@/lib/study/studyProjection";
+import { invoicedJobs } from "@/lib/ksef/invoiceState";
 import { jobsToInvoice } from "@/lib/study/toInvoice";
 import { ksefTodo } from "@/lib/ksef/invoiceState";
 import { useInvoices, useInvoiceStatuses } from "@/lib/ksef/invoicesStore";
@@ -51,7 +52,7 @@ function InvoicesToIssue() {
   const invoices = useInvoices();
   const dir = useSiteDirectory();
   const [openId, setOpenId] = useState<string | null>(null);
-  const due = useMemo(() => jobsToInvoice(jobs, invoices), [jobs, invoices]);
+  const due = useMemo(() => jobsToInvoice(jobs, invoicedJobs(invoices)), [jobs, invoices]);
   if (!ready || due.length === 0) return null;
   const open = openId ? due.find((d) => d.siteId === openId) : undefined;
   const site = open ? dir.find((s) => s.id === open.siteId) : undefined;

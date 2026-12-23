@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as Y from "yjs";
-import { invoiceBalances, invoicedBySite, ksefNumberProblem, ksefState, ksefTodo, latestInChain, normalizeKsefNumber, receivedBySite, type OutsideMoney, type Statuses } from "./invoiceState";
+import { invoiceBalances, invoicedBySite, invoicedJobs, ksefNumberProblem, ksefState, ksefTodo, latestInChain, normalizeKsefNumber, receivedBySite, type OutsideMoney, type Statuses } from "./invoiceState";
 import { createYInvoiceStatus } from "./yInvoiceStatus";
 import type { InvoiceRecord } from "./yInvoices";
 
@@ -85,6 +85,15 @@ describe("wpłaty i saldo", () => {
     // Sama anulowana faktura nie zeruje długu ze zlecenia; bez korekty liczy się wycena.
     expect(invoicedBySite([a, zero], s.all()).size).toBe(0);
     expect(invoicedBySite([a], s.all()).size).toBe(0);
+  });
+
+  it("zlecenie ma fakturę, dopóki korekty jej nie wyzerują; nowa faktura po anulowaniu znów się liczy", () => {
+    const a = inv("a", 1000, { at: 1 }), part = inv("k", 200, { corrects: "FV/a", at: 2 }), rest = inv("k2", 800, { corrects: "FV/k", at: 3 });
+    expect([...invoicedJobs([a, part])]).toEqual(["s"]);
+    expect(invoicedJobs([a, part, rest]).size).toBe(0);
+    expect([...invoicedJobs([a, part, rest, inv("b", 800, { at: 4 })])]).toEqual(["s"]);
+    expect(invoicedJobs([part]).size).toBe(0);
+    expect(invoicedJobs([{ ...a, source: "site" }]).size).toBe(0);
   });
 
   it("zafakturowane przed korektami: dwie faktury razem, korekta w górę podnosi", () => {

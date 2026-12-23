@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { money } from "@/lib/study/billing";
 import { useInvoicedBySite } from "@/lib/ksef/invoicesStore";
-import { JOB_STATUS_LABEL, quoteSummary, sortJobs, termLabel, unpaidTotal, type Job } from "@/lib/study/jobs";
+import { JOB_STATUS_LABEL, jobPayable, sortJobs, termLabel, unpaidTotal, type Job } from "@/lib/study/jobs";
 import { QUOTE_STATE_LABEL, quoteStamp, quoteState, sinceLabel } from "@/lib/study/quoteDoc";
 import { matchesQuoteFilter, monthKeyOf, QUOTE_FILTERS, monthLabel, quoteReview, shiftMonth, type QuoteFilter } from "@/lib/study/quoteReview";
 import type { SiteInfo } from "@/lib/study/sites";
@@ -31,7 +31,8 @@ export function JobsDialog({ open, onOpenChange, jobs, dir, onOpen, onNew }: {
     const names = new Map(dir.map((s) => [s.id, s]));
     return sortJobs([...jobs].map(([id, j]) => ({ ...j, id, site: names.get(id) }))).filter((r) => r.site);
   }, [jobs, dir]);
-  const unpaid = unpaidTotal(jobs, useInvoicedBySite());
+  const invoiced = useInvoicedBySite();
+  const unpaid = unpaidTotal(jobs, invoiced);
   // Przegląd wycen (5.4): filtr stanu i sumy bieżącego miesiąca; chowa się, dopóki żadna wycena nie została wysłana.
   const [filter, setFilter] = useState<QuoteFilter>("all");
   const anySent = useMemo(() => [...jobs.values()].some((j) => quoteState(j.doc) !== "draft"), [jobs]);
@@ -84,7 +85,7 @@ export function JobsDialog({ open, onOpenChange, jobs, dir, onOpen, onNew }: {
           <ul className="-mx-1 max-h-[60dvh] space-y-1 overflow-y-auto px-1" aria-label="Lista zleceń">
             <AnimatePresence initial={false}>
             {shown.map((r) => {
-              const total = quoteSummary(r).payable;
+              const total = jobPayable(r, invoiced.get(r.id));
               return (
                 <motion.li key={r.id} {...rowMotion}>
                   <button type="button" onClick={() => onOpen(r.id)}

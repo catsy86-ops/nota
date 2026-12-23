@@ -215,7 +215,14 @@ export function jobPayable(job: Pick<Job, "items" | "margin" | "doc">, { correct
   return round2(corrected + (added >= ROUNDING ? added : 0));
 }
 
-/** To samo po odjęciu zaliczki. */
+/** Przychód ze zlecenia: `jobPayable`, a przy włączonym VAT jego część netto (ta sama proporcja co w wycenie). */
+export function jobIncome(job: Pick<Job, "items" | "margin" | "doc">, inv?: JobInvoiced): number {
+  const { net, payable } = quoteSummary(job);
+  const all = jobPayable(job, inv);
+  return net === undefined || payable === 0 ? all : round2((net * all) / payable);
+}
+
+/** To samo co `jobPayable`, po odjęciu zaliczki. */
 export const jobPayableLeft = (job: Pick<Job, "items" | "margin" | "doc">, inv?: JobInvoiced): number =>
   round2(Math.max(0, jobPayable(job, inv) - quoteSummary(job).paid));
 

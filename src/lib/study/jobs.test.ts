@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import * as Y from "yjs";
-import { cleanJobMeta, cleanQuoteItem, itemClientTotal, parseMargin, parseQty, quoteTotals, doneTime, signatureConfirmsWork, signatureValidFor, sortJobs, unpaidTotal, type Job } from "./jobs";
+import { cleanJobMeta, cleanQuoteItem, itemClientTotal, parseMargin, parseQty, jobIncome, quoteTotals, doneTime, signatureConfirmsWork, signatureValidFor, sortJobs, unpaidTotal, type Job } from "./jobs";
 import { signatureImageType } from "./pdfWriter";
 import { safeLine } from "@/lib/safeText";
 import { createYJobs } from "./yJobs";
@@ -190,6 +190,18 @@ describe("potwierdzenie wykonania — poprawki po przeglądzie bezpieczeństwa (
 });
 
 const unpaidOf = (jobs: Job[]) => unpaidTotal(new Map(jobs.map((j, i) => [String(i), j])));
+
+describe("kwota zlecenia po korekcie faktury", () => {
+  const items = [{ id: "i", kind: "labor" as const, name: "x", qty: 1, unit: "usł.", price: 1000, order: 0 }];
+
+  it("przychód idzie za korektą, a przy VAT zostaje netto", () => {
+    const vat = { items, doc: { vatMode: "net" as const, vatRate: 23 as const } };
+    expect(jobIncome({ items })).toBe(1000);
+    expect(jobIncome({ items }, { corrected: 800, billed: 1000 })).toBe(800);
+    expect(jobIncome(vat)).toBe(1000);
+    expect(jobIncome(vat, { corrected: 984, billed: 1230 })).toBe(800);
+  });
+});
 
 describe("częściowa zapłata (B2.10)", () => {
   it("„Zapłacone” z kwotą mniejszą niż do zapłaty — reszta w „Niezapłacone”; zły zapis odpada", async () => {

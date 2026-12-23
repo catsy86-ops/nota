@@ -3,15 +3,14 @@ import { toGr } from "./billing";
 import { itemClientPrice, type Job } from "./jobs";
 
 /**
- * R3.3 planu Praca: zlecenia „zrobione”, do których nie wystawiono jeszcze żadnej faktury (korekty się nie liczą —
- * korekta zakłada, że faktura już jest). Najdłużej czekające pierwsze. Zlecenie bez pozycji wyceny nie ma czego
+ * R3.3 planu Praca: zlecenia „zrobione” bez ważnej faktury (`invoiced` z `invoicedJobs`: anulowana w całości się nie liczy).
+ * Najdłużej czekające pierwsze. Zlecenie bez pozycji wyceny nie ma czego
  * przenieść na fakturę, więc go pomijamy.
  */
 export function jobsToInvoice(
   jobs: ReadonlyMap<string, Job>,
-  invoices: readonly { siteId: string; source?: "site"; invoice: { correction?: unknown } }[],
+  invoiced: ReadonlySet<string>,
 ): { siteId: string; job: Job }[] {
-  const invoiced = new Set(invoices.filter((r) => !r.invoice.correction && r.source !== "site").map((r) => r.siteId));
   return [...jobs.entries()]
     .filter(([siteId, job]) => job.status === "done" && job.items.length > 0 && !invoiced.has(siteId))
     .map(([siteId, job]) => ({ siteId, job }))

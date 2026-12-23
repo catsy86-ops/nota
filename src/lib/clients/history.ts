@@ -1,5 +1,6 @@
+import { invoicedJobs } from "@/lib/ksef/invoiceState";
 import type { InvoiceRecord } from "@/lib/ksef/yInvoices";
-import { quoteSummary, signatureConfirmsWork, unpaidTotal, type Job, type JobInvoiced, type JobStatus } from "@/lib/study/jobs";
+import { jobPayable, signatureConfirmsWork, unpaidTotal, type Job, type JobInvoiced, type JobStatus } from "@/lib/study/jobs";
 import type { TimelineInput } from "@/lib/study/jobTimeline";
 import type { SiteInfo } from "@/lib/study/sites";
 
@@ -46,13 +47,14 @@ export function clientHistory(
   const byId = new Map(sites.map((s) => [s.id, s]));
   const rows: ClientSiteRow[] = [];
   const own = new Map<string, Job>();
+  const invoiced = invoicedJobs(invoices);
   let invoiceCount = 0;
   let openService = 0;
   for (const id of new Set(siteIds)) {
     const site = byId.get(id);
     if (!site) continue;
     const job = jobs.get(id);
-    const total = job ? quoteSummary(job).payable : 0;
+    const total = job ? jobPayable(job, received?.get(id)) : 0;
     if (job) own.set(id, job);
     const siteInvoices = invoices.filter((r) => r.siteId === id);
     const mine = siteInvoices.map((r) => ({ id: r.id, number: r.number, issuedAt: r.issuedAt })).sort((a, b) => b.issuedAt - a.issuedAt);
@@ -65,7 +67,7 @@ export function clientHistory(
       archived: site.archived !== undefined,
       ...(job ? {
         job: { status: job.status, total },
-        timeline: { job, signed: signatureConfirmsWork(job, site.signature), warranty: site.warranty, invoiced: siteInvoices.some((r) => r.source !== "site" && !r.invoice?.correction) },
+        timeline: { job, signed: signatureConfirmsWork(job, site.signature), warranty: site.warranty, invoiced: invoiced.has(id) },
       } : {}),
       invoices: mine,
       ...(site.warranty ? { warranty: site.warranty } : {}),
