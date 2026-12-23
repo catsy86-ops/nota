@@ -2,8 +2,8 @@ import { test, expect } from "@playwright/test";
 import { inCard } from "./helpers";
 
 // P5.1: karta budowy z okładką ze zdjęcia (nazwa i adres na niej) i etapami jako linia kropek.
-// Mały, ale kolorowy PNG 8×4 — okładka widoczna na zrzucie.
-const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAIAAAA8r+mnAAAAHklEQVR42mNkYPj/n4EBBTAyMDIyMjIwMDIwYAAAbP0F/3kFDH8AAAAASUVORK5CYII=", "base64");
+// Mały, ale kolorowy PNG 8×4 — okładka widoczna na zrzucie. Musi się otwierać: uszkodzony obraz aplikacja odrzuca (`prepareImage`).
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAIAAAA8r+mnAAAATElEQVR4nAXBMQEAIAwEscrBRm28DZaKYP75ljrojA3skMQSKSS2OKLFFU/EKrJQsYtTdHGLV8QyaWS2OabNNc/EGnLQsIcz9HCHN3ynEzTR8GqK7QAAAABJRU5ErkJggg==", "base64");
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
