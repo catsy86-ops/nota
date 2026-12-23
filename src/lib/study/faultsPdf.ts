@@ -2,13 +2,18 @@ import { dateDmy, dayKeyDmy } from "@/lib/dateFormat";
 import { PDF_TYPE } from "@/lib/pdfType";
 import { faultStageText, faultStatus, fixedFaults, openFaults } from "./faults";
 import type { JournalEntry } from "./journalEntry";
-import { PdfWriter, pdfFileName, type PdfPhoto } from "./pdfWriter";
+import { imageStore, type StoredImage } from "@/lib/imageStore";
+import { makeThumbnail } from "./photoShrink";
+import { blobToDataUrl, PdfWriter, pdfFileName, type PdfPhoto } from "./pdfWriter";
 import type { SiteInfo } from "./sites";
 
 /** PR3 planu Pracy 2026-12-23: lista usterek budowy jako PDF, ze zdjęciami przed i po naprawie. */
 
 /** Tyle zdjęć trafia do pliku (4 na „przed” i 4 na „po” przy usterce) — więcej robi PDF nie do wysłania z telefonu. */
 export const FAULT_PDF_PHOTOS = { each: 4, total: 80 } as const;
+
+/** Dłuższy bok zdjęcia w pliku (D11): miniatura ma ok. 43 mm, więc 640 px to ponad 300 dpi i zapas na powiększenie. */
+export const FAULT_PDF_PHOTO_MAX_SIDE = 640;
 
 export const faultsPdfName = (site: string) => pdfFileName("Usterki", site);
 
@@ -43,6 +48,27 @@ export function faultRows(journal: readonly JournalEntry[], siteId: string, toda
     after: take(f.after ?? []),
   });
   return { open: openFaults(journal, siteId).map(row), fixed: fixedFaults(journal, siteId).map(row), skipped };
+}
+
+type ReadImage = (ref: string) => Promise<Pick<StoredImage, "bytes" | "type"> | undefined>;
+
+/**
+ * Zdjęcia listy jako data URL, zmniejszone, po jednym naraz (80 zdjęć w pełnym rozmiarze to do 160 MB w pamięci).
+ * Zdjęcie, którego nie trzeba albo nie da się zmniejszyć, idzie w oryginale; brakujące na tym urządzeniu odpada.
+ */
+export async function faultPhotoUrls(
+  rows: Pick<ReturnType<typeof faultRows>, "open" | "fixed">,
+  read: ReadImage = (ref) => imageStore.get(ref),
+  shrink: typeof makeThumbnail = makeThumbnail,
+): Promise<Map<string, string>> {
+  const photos = new Map<string, string>();
+  for (const ref of [...rows.open, ...rows.fixed].flatMap((r) => [...r.before, ...r.after])) {
+    const rec = await read(ref);
+    if (!rec) continue;
+    const blob = new Blob([rec.bytes], { type: rec.type });
+    photos.set(ref, await blobToDataUrl((await shrink(blob, FAULT_PDF_PHOTO_MAX_SIDE).catch(() => null)) ?? blob));
+  }
+  return photos;
 }
 
 export async function buildFaultsPdf(site: Pick<SiteInfo, "name" | "address" | "investor">, rows: ReturnType<typeof faultRows>, opts: { company: string; photos: ReadonlyMap<string, string>; now: number }): Promise<Blob> {

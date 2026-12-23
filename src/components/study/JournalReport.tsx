@@ -11,6 +11,7 @@ import { ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
 import { cn } from "@/lib/utils";
 import { haptic } from "@/lib/haptics";
 import { useShifts } from "@/lib/shifts";
+import { stripImageMetadata } from "@/lib/imageMetadata";
 import { imageStore } from "@/lib/imageStore";
 import { yjsStore } from "@/lib/yjsStore";
 import { topicTitle } from "@/lib/study/content";
@@ -342,7 +343,7 @@ export function JournalReportDialog({
   );
 }
 
-/** Pliki zdjęć do `navigator.share`; brakujące na tym urządzeniu pomija. */
+/** Pliki zdjęć do `navigator.share`, bez metadanych (GPS z aparatu); brakujące na tym urządzeniu pomija. */
 function useShareFiles(refs: string[], title: string): File[] {
   const [files, setFiles] = useState<File[]>([]);
   const key = refs.slice(0, SHARE_MAX_FILES).join(",");
@@ -357,7 +358,7 @@ function useShareFiles(refs: string[], title: string): File[] {
       recs.forEach((rec, i) => {
         if (!rec) return;
         const ext = rec.type.split("/")[1]?.replace("jpeg", "jpg") || "jpg";
-        out.push(new File([rec.bytes], `${base} ${i + 1}.${ext}`, { type: rec.type }));
+        out.push(new File([stripImageMetadata(new Uint8Array(rec.bytes))], `${base} ${i + 1}.${ext}`, { type: rec.type }));
       });
       setFiles(out);
     });

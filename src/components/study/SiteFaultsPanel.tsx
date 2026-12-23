@@ -86,14 +86,9 @@ export function SiteFaultsPanel({ site, journal }: { site: SiteInfo; journal: Jo
   async function makePdf() {
     setMaking(true);
     try {
-      const [{ buildFaultsPdf, faultRows, faultsPdfName }, { blobToDataUrl, sharePdf }] = await Promise.all([import("@/lib/study/faultsPdf"), import("@/lib/study/pdfWriter")]);
+      const [{ buildFaultsPdf, faultPhotoUrls, faultRows, faultsPdfName }, { sharePdf }] = await Promise.all([import("@/lib/study/faultsPdf"), import("@/lib/study/pdfWriter")]);
       const rows = faultRows(journal, site.id, today);
-      const photos = new Map<string, string>();
-      for (const ref of [...rows.open, ...rows.fixed].flatMap((r) => [...r.before, ...r.after])) {
-        const rec = await imageStore.get(ref);
-        if (rec) photos.set(ref, await blobToDataUrl(new Blob([rec.bytes], { type: rec.type })));
-      }
-      const blob = await buildFaultsPdf(site, rows, { company: companyNameStore.get(), photos, now: Date.now() });
+      const blob = await buildFaultsPdf(site, rows, { company: companyNameStore.get(), photos: await faultPhotoUrls(rows), now: Date.now() });
       if ((await sharePdf(blob, faultsPdfName(site.name))) === "downloaded") toast.success("Zapisano listę usterek PDF", rows.skipped ? { description: `Bez ${rows.skipped} zdjęć ponad limit — są w karcie budowy.` } : undefined);
     } catch {
       pdfFailed("Nie udało się zrobić listy usterek PDF");

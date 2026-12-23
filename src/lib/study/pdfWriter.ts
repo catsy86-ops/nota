@@ -1,4 +1,5 @@
-import { imageStore } from "@/lib/imageStore";
+import { stripImageMetadata } from "@/lib/imageMetadata";
+import { bytesToDataUrl, imageStore } from "@/lib/imageStore";
 import { safeLine } from "@/lib/safeText";
 import { addPdfFonts, PDF_FONT, PDF_MARGIN_MM, PDF_TYPE } from "@/lib/pdfType";
 
@@ -54,12 +55,12 @@ export function skippedPhotosNote(missing: number, overLimit: number): string | 
   return parts.length ? `Pominięto: ${parts.join(", ")}.` : undefined;
 }
 
-/** Bajty z magazynu jako data URL (do `addImage`). */
+/** Bajty z magazynu jako data URL (do `addImage`), bez metadanych: jsPDF osadza JPEG bajt w bajt, razem z GPS aparatu. */
 export const blobToDataUrl = (blob: Blob) => new Promise<string>((resolve, reject) => {
   const r = new FileReader();
-  r.onload = () => resolve(String(r.result));
+  r.onload = () => resolve(bytesToDataUrl(stripImageMetadata(new Uint8Array(r.result as ArrayBuffer)).buffer, blob.type));
   r.onerror = () => reject(r.error);
-  r.readAsDataURL(blob);
+  r.readAsArrayBuffer(blob);
 });
 
 /**

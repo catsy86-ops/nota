@@ -1,4 +1,5 @@
 import { captionPhoto } from "@/lib/study/photoCaption";
+import { stripImageMetadata } from "@/lib/imageMetadata";
 import { imageStore } from "@/lib/imageStore";
 import { buildZip, safeFileName, type ZipEntry } from "@/lib/exportZip";
 import { reportText, type JournalReport } from "./report";
@@ -7,9 +8,10 @@ import { downloadBlob } from "@/lib/downloadBlob";
 
 /**
  * Paczka budowy: `raport.md` (ten sam tekst co „Kopiuj”) i zdjęcia z raportu w katalogu `zdjecia/`,
- * numerowane w kolejności raportu (od najstarszego), nagrania głosowe wpisów w `nagrania/` (1.10 planu
- * Praca 2026-10-24) oraz plany i dokumenty karty budowy w `dokumenty/` — jedne i drugie pod własnymi
- * nazwami. PDF raportu nie wchodzi — wydruk raportu daje PDF w przeglądarce.
+ * numerowane w kolejności raportu (od najstarszego; „po naprawie” zaraz za zdjęciami swojej usterki),
+ * nagrania głosowe wpisów w `nagrania/` (1.10 planu Praca 2026-10-24) oraz plany i dokumenty karty budowy
+ * w `dokumenty/` — jedne i drugie pod własnymi nazwami. Zdjęcia wychodzą bez metadanych (GPS z aparatu), niezależnie od ustawienia „Linki do map”, które dotyczy
+ * tekstu raportu. PDF raportu nie wchodzi — wydruk raportu daje PDF w przeglądarce.
  */
 
 const TEXT = new TextEncoder();
@@ -50,6 +52,12 @@ function extOf(type: string): string {
   return ext || "jpg";
 }
 
+/** Zdjęcia wpisów raportu po kolei: najpierw zdjęcia wpisu, za nimi jego „po naprawie” (D12). */
+const zipPhotos = (report: JournalReport) => report.days.flatMap((d) => d.entries).flatMap(({ entry }) => [
+  ...entry.images.map((ref) => ({ ref, suffix: "" })),
+  ...(entry.after ?? []).map((ref) => ({ ref, suffix: "-po-naprawie" })),
+]);
+
 /** Składa ZIP z raportu i jego zdjęć. `read` domyślnie czyta `imageStore`; w testach podstawiany. */
 export async function buildSiteZip(
   report: JournalReport,
@@ -58,18 +66,19 @@ export async function buildSiteZip(
   siteDocs: readonly SiteDoc[] = [],
 ): Promise<SiteZip> {
   const entries: ZipEntry[] = [{ name: "raport.md", data: TEXT.encode(reportText(report)) }];
+  const shots = zipPhotos(report);
   // Numer z zerami wiodącymi, żeby zdjęcia sortowały się jak w raporcie.
-  const width = Math.max(2, String(report.images.length).length);
+  const width = Math.max(2, String(shots.length).length);
   let photos = 0;
   let missingPhotos = 0;
-  for (const [i, ref] of report.images.entries()) {
+  for (const [i, { ref, suffix }] of shots.entries()) {
     const rec = await read(ref).catch(() => undefined);
     if (!rec) { missingPhotos++; continue; }
     const num = String(i + 1).padStart(width, "0");
     // Podpis (P-1) wypalamy dopiero tutaj; bez obsługi przeglądarki zostaje oryginał.
     const burned = report.captions?.[ref] ? await captionPhoto(new Blob([rec.bytes], { type: rec.type }), report.captions[ref]).catch(() => null) : null;
     const out = burned ? { bytes: await burned.arrayBuffer(), type: "image/jpeg" } : rec;
-    entries.push({ name: `zdjecia/${num}.${extOf(out.type)}`, data: new Uint8Array(out.bytes) });
+    entries.push({ name: `zdjecia/${num}${suffix}.${extOf(out.type)}`, data: stripImageMetadata(new Uint8Array(out.bytes)) });
     photos++;
   }
   let docs = 0;
@@ -78,7 +87,7 @@ export async function buildSiteZip(
   for (const d of siteDocs) {
     const rec = await read(d.id).catch(() => undefined);
     if (!rec) { missingDocs++; continue; }
-    entries.push({ name: `dokumenty/${uniqueName(used, d.name, d.type, "dokument")}`, data: new Uint8Array(rec.bytes) });
+    entries.push({ name: `dokumenty/${uniqueName(used, d.name, d.type, "dokument")}`, data: stripImageMetadata(new Uint8Array(rec.bytes)) });
     docs++;
   }
   let recordings = 0;

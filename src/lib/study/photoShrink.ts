@@ -19,17 +19,22 @@ export async function makeThumbnail(blob: Blob, max = SHRINK_MAX_SIDE): Promise<
   if (typeof createImageBitmap !== "function") return null;
   const bitmap = await createImageBitmap(blob).catch(() => null);
   if (!bitmap) return null;
-  const size = shrinkDimensions(bitmap.width, bitmap.height, max);
-  if (!size) return null;
-  const canvas = document.createElement("canvas");
-  canvas.width = size.width;
-  canvas.height = size.height;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return null;
-  ctx.fillStyle = PAPER;
-  ctx.fillRect(0, 0, size.width, size.height);
-  ctx.drawImage(bitmap, 0, 0, size.width, size.height);
-  return new Promise((resolve) => canvas.toBlob((b) => resolve(b), "image/jpeg", 0.85));
+  try {
+    const size = shrinkDimensions(bitmap.width, bitmap.height, max);
+    if (!size) return null;
+    const canvas = document.createElement("canvas");
+    canvas.width = size.width;
+    canvas.height = size.height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    ctx.fillStyle = PAPER;
+    ctx.fillRect(0, 0, size.width, size.height);
+    ctx.drawImage(bitmap, 0, 0, size.width, size.height);
+    return await new Promise((resolve) => canvas.toBlob((b) => resolve(b), "image/jpeg", 0.85));
+  } finally {
+    // Zdjęcie 12 MP to ok. 48 MB pamięci — przy serii nie czekamy na odśmiecanie.
+    bitmap.close();
+  }
 }
 
 /** Podmienia zdjęcia wpisów budowy na miniatury (ref → nowy ref). Oryginały znikają z magazynu przy GC. */

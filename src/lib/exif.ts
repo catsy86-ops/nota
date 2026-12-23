@@ -17,6 +17,7 @@ export const EXIF_READ_BYTES = 128 * 1024;
 const MAX_ENTRIES = 256;
 const GPS_DEFAULT_ACC = 50;
 
+const TAG_ORIENTATION = 0x0112;
 const TAG_EXIF_IFD = 0x8769;
 const TAG_GPS_IFD = 0x8825;
 const TAG_DATE_ORIGINAL = 0x9003;
@@ -53,12 +54,25 @@ export function readExif(buf: Uint8Array): ExifInfo {
   return {};
 }
 
-function parseTiff(v: DataView): ExifInfo {
-  if (v.byteLength < 8) return {};
+/** Orientacja 1–8 z bloku TIFF (bez nagłówka „Exif”); 1 = bez obrotu, także przy braku pola i uszkodzonym bloku. */
+export function exifOrientation(tiff: Uint8Array): number {
+  const t = openTiff(new DataView(tiff.buffer, tiff.byteOffset, tiff.byteLength));
+  const e = t && readIfd(t, u32(t, 4)).get(TAG_ORIENTATION);
+  const o = e?.type === 3 ? u16(t!, e.at) : 1;
+  return o >= 1 && o <= 8 ? o : 1;
+}
+
+function openTiff(v: DataView): Tiff | null {
+  if (v.byteLength < 8) return null;
   const order = v.getUint16(0);
-  if (order !== 0x4949 && order !== 0x4d4d) return {};
+  if (order !== 0x4949 && order !== 0x4d4d) return null;
   const t: Tiff = { v, le: order === 0x4949 };
-  if (u16(t, 2) !== 42) return {};
+  return u16(t, 2) === 42 ? t : null;
+}
+
+function parseTiff(v: DataView): ExifInfo {
+  const t = openTiff(v);
+  if (!t) return {};
   const ifd0 = readIfd(t, u32(t, 4));
   const out: ExifInfo = {};
   const exifAt = ifd0.get(TAG_EXIF_IFD);

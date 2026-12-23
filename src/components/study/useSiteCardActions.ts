@@ -23,13 +23,6 @@ import { copyFailed, failToast } from "@/lib/study/failToast";
 
 type Dir = ReturnType<typeof useSiteDirectory>;
 
-const blobToDataUrl = (blob: Blob) => new Promise<string>((resolve, reject) => {
-  const r = new FileReader();
-  r.onload = () => resolve(String(r.result));
-  r.onerror = () => reject(r.error);
-  r.readAsDataURL(blob);
-});
-
 /**
  * Akcje z karty budowy, które nie są formularzem (P6.2): paczka ZIP, protokół,
  * archiwizacja z pytaniem i zmniejszaniem zdjęć. Zapis niezapisanych zmian robi
@@ -103,6 +96,8 @@ export function useSiteCardActions({
     setPdfBusy(true);
     try {
       const h = buildHandover(journal, site, Date.now(), getSitePoints(site.id), scope);
+      // Leniwie jak generator niżej; czyści też metadane zdjęć (GPS).
+      const { blobToDataUrl } = await import("@/lib/study/pdfWriter");
       const photos: HandoverPdfPhoto[] = [];
       for (const ref of h.photos) {
         const rec = await imageStore.get(ref);
