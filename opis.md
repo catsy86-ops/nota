@@ -129,7 +129,6 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Terminy — „Nowy termin” z kalendarzem dnia i godziny (2026-10-27)
 - Terminy — termin z treści jako podpowiedź (Terminy 3.4, Plan-nowy 2.5, 2026-11-05)
 - Terminy — Cofnij przywraca całe przypomnienie (Fala 1 planu dopracowania, 2026-12-18)
-- Terminy — Cofnij przywraca całe przypomnienie (Fala 1, 1.2 planu dopracowania, 2026-12-18)
 - Terminy — powtarzanie i nowe frazy w języku naturalnym (Fala 2.8 planu dopracowania, 2026-12-20)
 - Terminy — „Wcześniej” w oknie „Nowy termin” i termin z palety (Fala 3: T1 część, T5, 2026-12-23)
 
@@ -620,7 +619,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Budżet precache — próg 3,4 → 3,8 MiB (decyzja właściciela, 2026-10-27)
 - Podział `pages/Index.tsx` (F3, plan mobile 2026-10-28)
 - Budżet precache po funkcjach Pracy (2026-10-28)
-- Budżety paczki — progi 525 KB i 5,05 MiB (decyzja właściciela, 2026-12-19)
+- Budżety paczki — progi 525 KB i 5,15 MiB (decyzje właściciela, 2026-12-19 i 2026-12-23)
 - Budżety paczki — próg precache 4,95 MiB (decyzja właściciela, 2026-12-07)
 - Budżety paczki — progi 520 KB i 4,85 MiB (C6, decyzja właściciela, 2026-12-03)
 - Zależności z dependabota (C3, 2026-12-03)

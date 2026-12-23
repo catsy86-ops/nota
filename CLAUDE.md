@@ -30,7 +30,7 @@ Stos: Vite + React + TypeScript, Yjs (dane), Vitest (unit), Playwright (e2e, zrz
 - **Zmiany wyglądu:** skill `frontend-design` przed kodem (reguła z pamięci), potem `refactoring-ui` i `ux-heuristics` przy przeglądzie.
 - **Dostępność:** `design:accessibility-review` oraz `e2e/a11y/` (axe, WCAG 2.2 AA; plik na widok) przed zamknięciem działu.
 - **Testy:** agent `testing-engineer` do e2e i zrzutów; Vitest dla logiki (`src/lib/**`).
-- **Wydajność:** agent `performance-engineer` przy nowych zależnościach albo wzroście paczki (budżety w `e2e/bundle.spec.ts`: wejściowy JS ≤ 525 KB gzip, precache ≤ 5,05 MiB).
+- **Wydajność:** agent `performance-engineer` przy nowych zależnościach albo wzroście paczki (budżety w `e2e/bundle.spec.ts`: wejściowy JS ≤ 525 KB gzip, precache ≤ 5,15 MiB).
 - **Bezpieczeństwo:** agent `security-reviewer` przy Yjs, sync, udostępnianiu plików, CSP i przekaźniku.
 - **Architektura:** agent `architect` tylko przed dużą zmianą granic modułów.
 - **Dokumentacja:** skill `technical-documentation` przy `docs/opis/`, `opis.md` i README.
