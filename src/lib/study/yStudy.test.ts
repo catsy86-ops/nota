@@ -4,6 +4,7 @@ import { cleanDump, createYStudy, dumpFromLegacy, journalRefsIn, type JournalEnt
 import { EXAM_KEEP } from "./exam";
 import { signatureRefsIn } from "./journalRefs";
 import { ENTRY_VERSIONS_MAX, versionKey } from "./entryVersions";
+import { cutSite, restoreCut } from "./siteRemoval";
 
 /** Dwa „telefony” i wymiana stanu w obie strony — jak po spotkaniu w sieci. */
 function pair() {
@@ -13,7 +14,7 @@ function pair() {
     Y.applyUpdate(docB, Y.encodeStateAsUpdate(docA, Y.encodeStateVector(docB)));
     Y.applyUpdate(docA, Y.encodeStateAsUpdate(docB, Y.encodeStateVector(docA)));
   };
-  return { a: createYStudy(docA), b: createYStudy(docB), docA, sync };
+  return { a: createYStudy(docA), b: createYStudy(docB), docA, docB, sync };
 }
 
 const entry = (id: string, at: number, over: Partial<JournalEntry> = {}): JournalEntry =>
@@ -708,5 +709,69 @@ describe("recordAnswers — odpowiedzi z trwającej rundy (Fala 1, 1.9)", () => 
     a.recordRound("d", 50, "2026-12-18", [], [{ id: "q2", ok: false }]);
     expect(JSON.stringify(a.dump().review.q1)).toBe(once);
     expect(a.dump().rounds.d.rounds).toBe(1);
+  });
+});
+
+it("usunięcie budowy i „Cofnij” obejmują wpisy w starym formacie i nieczytelne dla tej wersji (audyt D15)", () => {
+  const doc = new Y.Doc();
+  const study = createYStudy(doc);
+  const journal = doc.getMap<unknown>("studyJournal");
+  const base = { kind: "ok", topic: null, checked: [], images: [], site: "Leśna 2", siteId: "lesna-2" };
+  study.addEntry({ ...base, id: "nowy", at: 3000, text: "nowy" } as never);
+  doc.transact(() => {
+    journal.set("stary", { ...base, id: "stary", at: 1000, text: "stary format" });
+    journal.set("przyszly", new Y.Map<unknown>(Object.entries({ ...base, id: "przyszly", at: 2000, text: "z nowszej wersji", kind: "rodzaj-z-2028" })));
+    journal.set("inna", { ...base, id: "inna", at: 1000, text: "inna budowa", site: "Polna", siteId: "polna" });
+  });
+
+  const cut = cutSite(doc, study, "lesna-2");
+  expect([...journal.keys()]).toEqual(["inna"]);
+
+  restoreCut(doc, study, cut);
+  expect([...journal.keys()].sort()).toEqual(["inna", "nowy", "przyszly", "stary"]);
+  expect(study.get().journal.find((e) => e.id === "stary")).toMatchObject({ at: 1000, text: "stary format", siteId: "lesna-2" });
+  expect((journal.get("przyszly") as Y.Map<unknown>).get("kind")).toBe("rodzaj-z-2028");
+});
+
+describe("pamięć oczyszczonych wpisów (audyt D10)", () => {
+  const entry = (id: string, over: Partial<JournalEntry> = {}): JournalEntry =>
+    ({ id, at: 1000, kind: "ok", topic: null, text: `tekst ${id}`, site: "Leśna", siteId: "lesna", checked: [], images: [], ...over });
+
+  it("po każdej zmianie stan jest taki jak liczony od zera, także po scaleniu z drugiego telefonu", () => {
+    const { docA, docB, sync } = pair();
+    const a = createYStudy(docA);
+    const b = createYStudy(docB);
+    const check = () => {
+      expect(a.get().journal).toEqual(createYStudy(docA).get().journal);
+      expect(a.dump().journal).toEqual(createYStudy(docA).dump().journal);
+    };
+    const steps: (() => void)[] = [
+      () => a.addEntry(entry("1")),
+      () => a.addEntry(entry("2", { kind: "problem", images: ["a".repeat(64)] })),
+      () => a.updateEntry(entry("1", { text: "poprawiony", images: ["b".repeat(64)] })),
+      () => a.setResolved("2", 5000),
+      () => a.setSolution("2", "uszczelka"),
+      () => { sync(); b.updateEntry(entry("1", { text: "z drugiego", checked: ["x"] })); b.setFault("2", { owner: "Marek" }); sync(); },
+      () => { const fields = docA.getMap("studyJournal").get("1") as Y.Map<unknown>; (fields.get("images") as Y.Array<string>).push(["c".repeat(64)]); },
+      () => docA.getMap("studyJournal").set("stary", entry("stary", { at: 1 })),
+      () => docA.getMap("studyJournal").set("stary", entry("stary", { at: 1, text: "podmieniony obiekt" })),
+      () => a.removeEntry("1"),
+      () => a.restoreEntry(entry("1", { text: "wrócił" })),
+      () => { const cut = cutSite(docA, a, "lesna"); expect(a.get().journal).toEqual([]); restoreCut(docA, a, cut); },
+    ];
+    for (const step of steps) { a.get(); step(); check(); }
+    expect(a.get().journal.map((e) => e.text)).toEqual(["podmieniony obiekt", "wrócił", "tekst 2"]);
+  });
+
+  it("zmiana jednego wpisu nie tworzy nowych obiektów dla pozostałych", () => {
+    const y = createYStudy(new Y.Doc());
+    y.addEntry(entry("1"));
+    y.addEntry(entry("2"));
+    const before = y.get().journal;
+    y.setSolution("2", "x");
+    y.updateEntry(entry("2", { text: "nowy" }));
+    const after = y.get().journal;
+    expect(after.find((e) => e.id === "1")).toBe(before.find((e) => e.id === "1"));
+    expect(after.find((e) => e.id === "2")!.text).toBe("nowy");
   });
 });

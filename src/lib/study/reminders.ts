@@ -51,7 +51,9 @@ export function studyReminders(
 ): StudyReminder[] {
   const out: StudyReminder[] = [];
 
-  const stale = journal.filter((e) => e.kind === "problem" && e.resolved === undefined && now - e.at > REMINDER_PROBLEM_DAYS * DAY_MS);
+  // Budowa w archiwum nie przypomina o swoich problemach: tam nikt już nie wraca.
+  const stale = journal.filter((e) => e.kind === "problem" && e.resolved === undefined && now - e.at > REMINDER_PROBLEM_DAYS * DAY_MS
+    && siteCards[entrySiteId(e)]?.archived === undefined);
   if (stale.length > 0) {
     out.push({ kind: "stale-problems", count: stale.length, oldest: Math.min(...stale.map((e) => e.at)) });
   }

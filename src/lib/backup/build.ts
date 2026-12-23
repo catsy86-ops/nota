@@ -55,6 +55,8 @@ export interface BackupAttachmentReport {
   signaturesExcluded?: number;
   /** Podpisy klientów, które nie weszły (budżet albo brak bajtów) — osobno od zdjęć (D7 audytu 2026-12-23). */
   signaturesSkipped?: number;
+  /** Faktury, których ta wersja nie umie przeczytać, więc nie ma ich w kopii (D14 audytu 2026-12-23). */
+  invoices?: number;
   /** Zdjęcia dowodów długów, które nie weszły (budżet albo brak bajtów). */
   proofs?: number;
   /** Zdjęcia dowodów pominięte, bo kwoty długów są ukryte (L4.3) — bez ostrzeżenia przed zapisem. */
@@ -69,15 +71,16 @@ export function describeSkippedAttachments(r?: BackupAttachmentReport): string |
   const n = r.tooLarge.length + r.missing.length;
   const photos = r.journalPhotos;
   const docs = r.siteDocs;
-  if (!n && !photos && !docs && !r.recordings && !r.plans && !r.proofs && !r.vaultFiles && !r.signaturesSkipped) return null;
+  if (!n && !photos && !docs && !r.recordings && !r.plans && !r.proofs && !r.vaultFiles && !r.signaturesSkipped && !r.invoices) return null;
   const photosPart = photos ? `Pominięte zdjęcia dziennika z budowy: ${photos} — zostaną tylko na tym urządzeniu.` : null;
   const docsPart = docs ? `Pominięte pliki budów (plany, PDF): ${docs} — zostaną tylko na tym urządzeniu.` : null;
   const recPart = r.recordings ? `Pominięte nagrania głosowe: ${r.recordings} — zostaną tylko na tym urządzeniu.` : null;
   const sigPart = r.signaturesSkipped ? `Pominięte podpisy klientów: ${r.signaturesSkipped} — zostaną tylko na tym urządzeniu.` : null;
+  const invoicesPart = r.invoices ? `Pominięte nieczytelne faktury: ${r.invoices} — zaktualizuj aplikację i zrób kopię jeszcze raz.` : null;
   const plansPart = r.plans ? `Pominięte obrazy analiz planów: ${r.plans} — zostaną tylko na tym urządzeniu.` : null;
   const proofsPart = r.proofs ? `Pominięte zdjęcia dowodów długów: ${r.proofs} — zostaną tylko na tym urządzeniu.` : null;
   const vaultPart = r.vaultFiles ? `Pominięte zaszyfrowane pliki notatek prywatnych: ${r.vaultFiles} — zostaną tylko na tym urządzeniu.` : null;
-  const extra = [photosPart, sigPart, docsPart, recPart, plansPart, proofsPart, vaultPart].filter(Boolean).join(" ") || null;
+  const extra = [invoicesPart, photosPart, sigPart, docsPart, recPart, plansPart, proofsPart, vaultPart].filter(Boolean).join(" ") || null;
   if (!n) return extra;
   const parts: string[] = [];
   if (r.tooLarge.length) parts.push(`${r.tooLarge.length} za duże na backup (limit ${formatFileSize(BACKUP_ATTACHMENTS_BUDGET_BYTES)} na wszystkie pliki)`);
@@ -193,7 +196,7 @@ export async function buildFullBackupWithReport(opts: { attachmentBudget?: numbe
   const { pointsDump } = await import("@/lib/study/pointsStore");
   const { billingDump } = await import("@/lib/study/billingStore");
   const { jobsDump } = await import("@/lib/study/jobsStore");
-  const { invoicesDump } = await import("@/lib/ksef/invoicesStore");
+  const { invoicesDump, unreadableInvoices } = await import("@/lib/ksef/invoicesStore");
   const { clientsDump } = await import("@/lib/clients/store");
   const { pricingDump } = await import("@/lib/study/pricingStore");
   const { vanDump } = await import("@/lib/study/vanStore");
@@ -209,6 +212,8 @@ export async function buildFullBackupWithReport(opts: { attachmentBudget?: numbe
   const retiredRaw = yjsStore.getRetiredEntries();
   const notesSnapshot = yjsStore.projectNotes();
   const { blobs, report } = await collectAttachmentBlobs(opts.attachmentBudget ?? BACKUP_ATTACHMENTS_BUDGET_BYTES, opts.planImages ?? getViewPrefs().backupPlanImages, opts.signatures ?? getViewPrefs().backupSignatures);
+  const lostInvoices = unreadableInvoices();
+  if (lostInvoices) report.invoices = lostInvoices;
   const study = yStudy.dump();
   const vaultRetired = await privateNotes.backupRetired(vaultMeta, retiredRaw);
   const propDefs = yjsStore.projectPropDefs();
@@ -274,7 +279,7 @@ export async function buildFullBackupWithReport(opts: { attachmentBudget?: numbe
     plans: JSON.stringify(plansDump()),
     ...(Object.keys(blobs).length ? { attachmentBlobs: blobs } : {}),
     // Same liczby (bez treści) — okno przywracania mówi, czego w pliku nie ma; zera = nic nie pominięto.
-    skipped: { tooLarge: report.tooLarge.length, missing: report.missing.length, journalPhotos: report.journalPhotos, siteDocs: report.siteDocs, recordings: report.recordings, plans: report.plans + (report.plansExcluded ?? 0), ...(report.vaultFiles ? { vaultFiles: report.vaultFiles } : {}), ...(report.signaturesSkipped ? { signatures: report.signaturesSkipped } : {}) },
+    skipped: { tooLarge: report.tooLarge.length, missing: report.missing.length, journalPhotos: report.journalPhotos, siteDocs: report.siteDocs, recordings: report.recordings, plans: report.plans + (report.plansExcluded ?? 0), ...(report.vaultFiles ? { vaultFiles: report.vaultFiles } : {}), ...(report.signaturesSkipped ? { signatures: report.signaturesSkipped } : {}), ...(report.invoices ? { invoices: report.invoices } : {}) },
   };
   // Z-18.2: spis sekcji w samej kopii — starsza wersja aplikacji wymieni te, których nie zna (bez zmiany koperty 3).
   backup.sections = Object.keys(backup).filter((k) => k !== "sections");

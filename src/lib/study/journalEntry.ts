@@ -7,6 +7,8 @@ import type { Attachment } from "@/lib/attachments";
 import { cleanTest, type PressureTest } from "./pressureTest";
 import { cleanGeo, type GeoPoint } from "./geo";
 import { isTestSystem, SIGNER_MAX, type TestSystem } from "./testProtocol";
+import { fnv1a } from "@/lib/fnv1a";
+import { stable } from "./editMerge";
 import { safeLine } from "@/lib/safeText";
 
 /**
@@ -95,6 +97,8 @@ export interface JournalEntry {
   workAcceptVia?: "sign" | "sms";
   /** P2.1 Podpis klienta (klucz obrazka w `imageStore`). */
   workSignature?: string;
+  /** D9: odcisk treści i kwoty, na które klient się zgodził (`workPrint`); brak = zgoda sprzed 2026-12-23. */
+  workPrint?: string;
   /** P2.6 Pogoda z godziny wpisu (Open-Meteo, po współrzędnych budowy): temperatura [°C] i opad z tej godziny [mm]. */
   wTemp?: number;
   wRain?: number;
@@ -105,7 +109,17 @@ export interface JournalEntry {
   testSigned?: number;
   /** Podpis inwestora albo kierownika pod protokołem próby (klucz obrazka w `imageStore`). */
   testSignature?: string;
+  /** P17: odcisk próby i daty, pod którymi jest podpis (`testPrint`); brak = podpis sprzed 2026-12-23. */
+  testPrint?: string;
 }
+
+/**
+ * Odcisk tego, na co klient się zgodził. Dwa telefony mogą zmienić wpis i zebrać podpis niezależnie od siebie, a scalenie
+ * złożyłoby podpis z inną treścią. Niezgodny odcisk przy odczycie zdejmuje zgodę: trzeba zapytać klienta jeszcze raz.
+ */
+export const workPrint = (e: Pick<JournalEntry, "text" | "workAmount">): string => fnv1a(JSON.stringify([e.text.trim(), e.workAmount ?? 0]));
+export const testPrint = (e: Pick<JournalEntry, "at" | "test">): string => fnv1a(JSON.stringify([e.at, stable(e.test)]));
+const isPrint = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f]{8}$/.test(v);
 
 /** P2.2 / P2.1: limity pól decyzji i robót dodatkowych. */
 export const DECIDED_BY_MAX = 60;
@@ -224,18 +238,22 @@ export function cleanEntry(raw: unknown): JournalEntry | null {
     ...(typeof e.point === "string" && e.point && e.point.length <= 64 ? { point: e.point } : {}),
     ...(cleanAuthor(e.by) ? { by: cleanAuthor(e.by) } : {}),
     ...(e.supply === "site" ? { supply: "site" as const } : {}),
-    ...cleanNoteMarks(e),
+    ...cleanNoteMarks({ ...e, text }),
     ...cleanWeather(e),
     ...cleanTestMarks({ ...e, images, test: test ?? undefined }),
   };
 }
 
 /** P3.1 / P3.2: pola protokołu próby — tylko przy wpisie z próbą; zdjęcie manometru musi być jednym ze zdjęć wpisu. */
-export function cleanTestMarks(e: Partial<JournalEntry>): Pick<JournalEntry, "testSystem" | "testPhoto" | "testSigner" | "testSigned" | "testSignature"> {
+export function cleanTestMarks(e: Partial<JournalEntry>): Pick<JournalEntry, "testSystem" | "testPhoto" | "testSigner" | "testSigned" | "testSignature" | "testPrint"> {
   if (!e.test || typeof e.test !== "object") return {};
-  const out: Pick<JournalEntry, "testSystem" | "testPhoto" | "testSigner" | "testSigned" | "testSignature"> = {};
+  const out: Pick<JournalEntry, "testSystem" | "testPhoto" | "testSigner" | "testSigned" | "testSignature" | "testPrint"> = {};
   if (isTestSystem(e.testSystem)) out.testSystem = e.testSystem;
   if (typeof e.testPhoto === "string" && Array.isArray(e.images) && e.images.includes(e.testPhoto)) out.testPhoto = e.testPhoto;
+  if (isPrint(e.testPrint)) {
+    if (typeof e.at !== "number" || e.testPrint !== testPrint({ at: e.at, test: e.test })) return out;
+    out.testPrint = e.testPrint;
+  }
   if (typeof e.testSigner === "string" && e.testSigner.trim()) out.testSigner = safeLine(e.testSigner).trim().slice(0, SIGNER_MAX);
   if (typeof e.testSignature === "string" && isImageRef(e.testSignature)) out.testSignature = e.testSignature;
   if ((out.testSigner || out.testSignature) && timeInRange(e.testSigned)) out.testSigned = e.testSigned;
@@ -250,14 +268,16 @@ export function cleanWeather(e: Partial<JournalEntry>): Pick<JournalEntry, "wTem
 }
 
 /** P2.1 / P2.2: pola decyzji i robót dodatkowych — tylko przy notatce, śmieci odpadają. */
-export function cleanNoteMarks(e: Partial<JournalEntry>): Pick<JournalEntry, "decidedBy" | "extraWork" | "workAmount" | "workAccepted" | "workAcceptVia" | "workSignature"> {
+export function cleanNoteMarks(e: Partial<JournalEntry>): Pick<JournalEntry, "decidedBy" | "extraWork" | "workAmount" | "workAccepted" | "workAcceptVia" | "workSignature" | "workPrint"> {
   if (e.kind !== "note") return {};
-  const out: Pick<JournalEntry, "decidedBy" | "extraWork" | "workAmount" | "workAccepted" | "workAcceptVia" | "workSignature"> = {};
+  const out: Pick<JournalEntry, "decidedBy" | "extraWork" | "workAmount" | "workAccepted" | "workAcceptVia" | "workSignature" | "workPrint"> = {};
   if (typeof e.decidedBy === "string" && e.decidedBy.trim()) out.decidedBy = e.decidedBy.trim().slice(0, DECIDED_BY_MAX);
   if (e.extraWork === true) {
     out.extraWork = true;
     if (typeof e.workAmount === "number" && Number.isFinite(e.workAmount) && e.workAmount > 0 && e.workAmount <= WORK_AMOUNT_MAX) out.workAmount = Math.round(e.workAmount * 100) / 100;
-    if (timeInRange(e.workAccepted) && (e.workAcceptVia === "sign" || e.workAcceptVia === "sms")) {
+    const agreed = !isPrint(e.workPrint) || e.workPrint === workPrint({ text: typeof e.text === "string" ? e.text : "", workAmount: out.workAmount });
+    if (agreed && timeInRange(e.workAccepted) && (e.workAcceptVia === "sign" || e.workAcceptVia === "sms")) {
+      if (isPrint(e.workPrint)) out.workPrint = e.workPrint;
       out.workAccepted = e.workAccepted;
       out.workAcceptVia = e.workAcceptVia;
       if (e.workAcceptVia === "sign" && typeof e.workSignature === "string" && isImageRef(e.workSignature)) out.workSignature = e.workSignature;
@@ -271,7 +291,7 @@ export function cleanNoteMarks(e: Partial<JournalEntry>): Pick<JournalEntry, "de
  * ma gubić wpisów — tylko odcięcie oczywistych śmieci (`9e15`, ujemne), które wygrywałyby każde sortowanie (W17).
  */
 const TIME_MAX = Date.UTC(3000, 0, 1);
-const timeInRange = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0 && v < TIME_MAX;
+export const timeInRange = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0 && v < TIME_MAX;
 
 /** Id etapu przy wpisie; śmieci → brak. */
 const cleanEntryStage = (v: unknown): string | undefined => (typeof v === "string" && v && v.length <= 40 ? v : undefined);
@@ -290,8 +310,8 @@ export const KEYED_ENTRY_MAPS = new Set<string>(["captions", "drawnFrom", "dimen
 export const JOURNAL_ENTRY_KEYS: ReadonlySet<string> = new Set([
   "id", "at", "added", "kind", "topic", "text", "site", "siteId", "checked", "images", "captions", "drawnFrom", "dimensions", "level", "barcode", "summary", "recordings",
   "resolved", "solution", "test", "fittings", "pipes", "stage", "geo", "owner", "due", "after", "faultStage", "faultStageAt", "point", "by", "supply",
-  "decidedBy", "extraWork", "workAmount", "workAccepted", "workAcceptVia", "workSignature", "wTemp", "wRain",
-  "testSystem", "testPhoto", "testSigner", "testSigned", "testSignature",
+  "decidedBy", "extraWork", "workAmount", "workAccepted", "workAcceptVia", "workSignature", "workPrint", "wTemp", "wRain",
+  "testSystem", "testPhoto", "testSigner", "testSigned", "testSignature", "testPrint",
 ]);
 
 /** Oryginały narysowanych zdjęć (H0.1): tylko dla zdjęć ze `images`, oryginał to poprawny, inny klucz. */

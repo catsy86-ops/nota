@@ -12,7 +12,7 @@ import type { PressureTest } from "./pressureTest";
 import { type GeoPoint } from "./geo";
 import { BOSS_NAME_MAX, normalizeGroupLink, normalizePhone } from "./boss";
 import { resolveSite } from "./sites";
-import { cleanEntryParts, cleanNoteMarks, cleanTestMarks, cleanWeather, FAULT_AFTER_MAX, JOURNAL_MAX_IMAGES, type JournalEntry, type JournalKind } from "./journalEntry";
+import { cleanEntryParts, cleanNoteMarks, cleanTestMarks, cleanWeather, FAULT_AFTER_MAX, JOURNAL_MAX_IMAGES, testPrint, workPrint, type JournalEntry, type JournalKind } from "./journalEntry";
 import type { TestSystem } from "./testProtocol";
 import { getStudy, siteDirectoryOf, studyLists } from "./studyProjection";
 
@@ -140,11 +140,18 @@ interface JournalEdit extends NewJournalEntry {
 function dropStaleTestSign(next: JournalEntry, prev: JournalEntry | undefined): JournalEntry {
   if (!prev || (!prev.testSignature && !prev.testSigner)) return next;
   if (stable(next.test) === stable(prev.test) && next.at === prev.at) return next;
-  const { testSigner: _n, testSigned: _t, testSignature: _g, ...rest } = next;
+  const { testSigner: _n, testSigned: _t, testSignature: _g, testPrint: _p, ...rest } = next;
   return rest;
 }
 
-/** Przywraca wpis sprzed poprawki („Cofnij” po zapisie, który zdjął podpis próby). */
+/** D9: zgoda klienta na robotę dodatkową dotyczy treści i kwoty, które widział. Ich zmiana cofa robotę do „czeka na zgodę”. */
+function dropStaleWork(next: JournalEntry, prev: JournalEntry | undefined): JournalEntry {
+  if (!prev?.workAccepted || workPrint(next) === workPrint(prev)) return next;
+  const { workAccepted: _a, workAcceptVia: _v, workSignature: _s, workPrint: _p, ...rest } = next;
+  return rest;
+}
+
+/** Przywraca wpis sprzed poprawki („Cofnij” po zapisie, który zdjął podpis próby albo zgodę klienta). */
 export const revertJournalEntry = (before: JournalEntry) => yStudy.updateEntry(before);
 
 /** Zapisuje zmiany wpisu z arkusza; `null` = pusty wpis (nic się nie zmienia). */
@@ -177,7 +184,7 @@ export function updateJournalEntry(id: string, input: JournalEdit, now: number =
     ...(fields.kind === "problem" && input.resolved !== null ? { resolved: input.resolved } : {}),
     ...Object.fromEntries(Object.entries(kept).filter(([, v]) => v !== undefined)),
   };
-  const merged = dropStaleTestSign(mergeEdit(input.base, entry, prev), prev);
+  const merged = dropStaleWork(dropStaleTestSign(mergeEdit(input.base, entry, prev), prev), prev);
   // P2.3: poprawka wpisu starszego niż 24 h zostawia poprzednią wersję (tym samym zapisem co poprawka).
   yStudy.updateEntry(merged, card, versionBeforeEdit(prev, merged, now));
   return merged;
@@ -252,7 +259,7 @@ export function setTestProtocol(
 ): JournalEntry | null {
   const prev = getStudy().journal.find((e) => e.id === id);
   if (!prev?.test) return null;
-  const { testSystem: _s, testPhoto: _p, testSigner: _n, testSigned: _t, testSignature: _g, ...rest } = prev;
+  const { testSystem: _s, testPhoto: _p, testSigner: _n, testSigned: _t, testSignature: _g, testPrint: _pr, ...rest } = prev;
   // Inna instalacja to inny dokument: stary podpis pod nim nie zostaje.
   const kept = prev.testSystem === undefined || prev.testSystem === p.system ? prev.testSignature : undefined;
   const signature = p.signature === undefined ? kept : p.signature ?? undefined;
@@ -262,7 +269,7 @@ export function setTestProtocol(
     ...rest,
     ...cleanTestMarks({
       ...rest, testSystem: p.system, testPhoto: p.photo ?? undefined, testSigner: signer, testSignature: signature,
-      testSigned: changedSign ? now : prev.testSigned ?? now,
+      testSigned: changedSign ? now : prev.testSigned ?? now, testPrint: signature || signer ? testPrint(prev) : undefined,
     }),
   };
   yStudy.updateEntry(next);
@@ -287,9 +294,9 @@ export function setEntryWeather(id: string, w: { wTemp: number; wRain: number },
 export function setWorkAccepted(id: string, accept: { via: "sign" | "sms"; signature?: string; at?: number } | null): JournalEntry | null {
   const prev = getStudy().journal.find((e) => e.id === id);
   if (!prev?.extraWork) return null;
-  const { workAccepted: _a, workAcceptVia: _v, workSignature: _s, ...rest } = prev;
+  const { workAccepted: _a, workAcceptVia: _v, workSignature: _s, workPrint: _p, ...rest } = prev;
   const next: JournalEntry = accept
-    ? { ...rest, ...cleanNoteMarks({ ...rest, workAccepted: accept.at ?? Date.now(), workAcceptVia: accept.via, workSignature: accept.signature }) }
+    ? { ...rest, ...cleanNoteMarks({ ...rest, workAccepted: accept.at ?? Date.now(), workAcceptVia: accept.via, workSignature: accept.signature, workPrint: workPrint(rest) }) }
     : rest;
   yStudy.updateEntry(next);
   return next;

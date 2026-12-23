@@ -55,11 +55,11 @@ async function pinCrop(project: AnalysisProject, mark: PlanMark): Promise<string
 
 /**
  * „Dodaj usterkę” z pinezki (P5): wpis `problem` z wycinkiem planu jako zdjęciem, przypisany do budowy analizy
- * (`siteName` z katalogu budów; bez budowy — bieżąca budowa Dziennika). Wołający łączy pinezkę z wpisem (`entryId`)
+ * (`siteName` z katalogu budów; `undefined` — bieżąca budowa Dziennika, pusty tekst — bez budowy). Wołający łączy pinezkę z wpisem (`entryId`)
  * i otwiera arkusz wpisu do uzupełnienia — dalej działa zwykły przepływ (zdjęcia, opis, termin).
  */
 export async function defectFromPin(project: AnalysisProject, mark: PlanMark, siteName?: string): Promise<JournalEntry | null> {
   const photo = await pinCrop(project, mark).catch(() => null);
   const text = `Usterka na planie „${project.name}”${mark.text ? `: ${mark.text}` : ""}`;
-  return addJournalEntry({ kind: "problem", topic: null, text, images: photo ? [photo] : [], ...(siteName ? { site: siteName } : {}) });
+  return addJournalEntry({ kind: "problem", topic: null, text, images: photo ? [photo] : [], ...(siteName !== undefined ? { site: siteName } : {}) });
 }

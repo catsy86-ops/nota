@@ -103,6 +103,8 @@ export interface BackupSkipped {
   vaultFiles?: number;
   /** Podpisy klientów (D7 audytu 2026-12-23); tylko gdy coś pominięto. */
   signatures?: number;
+  /** Faktury nieczytelne dla wersji, która robiła kopię (D14 audytu 2026-12-23); tylko gdy coś pominięto. */
+  invoices?: number;
 }
 
 /**
@@ -244,7 +246,7 @@ export const fullBackupSchema = z.object({
   van: z.catch(z.optional(z.string()), undefined),
   shiftSchedules: z.catch(z.optional(z.string()), undefined),
   attachmentBlobs: z.catch(z.optional(z.record(z.string(), z.string())), undefined),
-  skipped: z.catch(z.optional(z.object({ tooLarge: z.number(), missing: z.number(), journalPhotos: z.number(), siteDocs: z.number(), recordings: z.catch(z.optional(z.number()), undefined), plans: z.catch(z.optional(z.number()), undefined), vaultFiles: z.catch(z.optional(z.number()), undefined), signatures: z.catch(z.optional(z.number()), undefined) })), undefined),
+  skipped: z.catch(z.optional(z.object({ tooLarge: z.number(), missing: z.number(), journalPhotos: z.number(), siteDocs: z.number(), recordings: z.catch(z.optional(z.number()), undefined), plans: z.catch(z.optional(z.number()), undefined), vaultFiles: z.catch(z.optional(z.number()), undefined), signatures: z.catch(z.optional(z.number()), undefined), invoices: z.catch(z.optional(z.number()), undefined) })), undefined),
   // Starsze kopie nie mają sekcji — wtedy po prostu brak definicji.
   propDefs: z.optional(z.pipe(z.unknown(), z.transform((v) => cleanPropDefs(v)))),
   vault: z.optional(z.unknown()),

@@ -20,6 +20,14 @@ import { structuralShare } from "@/lib/structuralShare";
 
 const isColumn = (v: unknown): v is Column => v === "todo" || v === "doing" || v === "done";
 
+/**
+ * D10: gotowy wpis widoku na oczyszczony wpis z dokumentu. Niezmieniony wpis oddaje tę samą referencję bez liczenia,
+ * więc `structuralShare` porównuje go jednym `Object.is`. Wpisów widoku nikt nie zmienia w miejscu.
+ */
+const shown = new WeakMap<object, { base: JournalEntry | null; entry?: JournalEntry }>();
+
+const sameIds = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((v, i) => v === b[i]);
+
 /** Zostawia tylko znane klucze i poprawne wartości — uszkodzony zapis nie psuje widoku. */
 export function sanitizeStudy(defaults: StudyState, stored: unknown): StudyState {
   if (!stored || typeof stored !== "object") return defaults;
@@ -43,28 +51,31 @@ export function sanitizeStudy(defaults: StudyState, stored: unknown): StudyState
   const questionIds = new Set(lists.questions.map((q) => q.id));
   const missed: Record<string, true> = {};
   for (const [id, v] of Object.entries(s.missed ?? {})) if (v === true && questionIds.has(id)) missed[id] = true;
-  const journal: JournalEntry[] = [];
-  for (const raw of Array.isArray(s.journal) ? s.journal : []) {
-    // Kształt wpisu i pustość liczy `cleanEntry` (ta sama reguła co w kopii i dokumencie). Tu dochodzi
-    // tylko filtr materiału: temat i odhaczenia muszą istnieć. Wpis z odhaczeniami bez punktu zostaje jako zapis.
-    const base = cleanEntry(raw);
-    if (!base) continue;
-    const topic = base.topic && topicIds.has(base.topic) ? base.topic : null;
-    journal.push({ ...base, topic, checked: base.checked.filter((id) => itemIds.has(id)) });
-  }
-  journal.sort(entryOldestFirst);
   const sites: Record<string, SiteCard> = {};
   for (const [id, raw] of Object.entries(s.sites ?? {})) {
     const card = cleanSite(raw);
     if (card && card.id === id) sites[id] = card;
   }
-  // Każdy wpis z budową ma `siteId`, a nazwę — aktualną z karty.
-  for (const e of journal) {
-    const id = entrySiteId(e);
-    if (!id) continue;
-    e.siteId = id;
-    if (sites[id]) e.site = sites[id].name;
+  const journal: JournalEntry[] = [];
+  for (const raw of Array.isArray(s.journal) ? s.journal : []) {
+    if (!raw || typeof raw !== "object") continue;
+    // Kształt wpisu i pustość liczy `cleanEntry` (ta sama reguła co w kopii i dokumencie). Tu dochodzi
+    // tylko filtr materiału: temat i odhaczenia muszą istnieć. Wpis z odhaczeniami bez punktu zostaje jako zapis.
+    let memo = shown.get(raw);
+    if (!memo) shown.set(raw, memo = { base: cleanEntry(raw) });
+    const { base, entry: prev } = memo;
+    if (!base) continue;
+    const topic = base.topic && topicIds.has(base.topic) ? base.topic : null;
+    const checkedIds = base.checked.filter((id) => itemIds.has(id));
+    // Każdy wpis z budową ma `siteId`, a nazwę — aktualną z karty.
+    const siteId = entrySiteId(base);
+    const siteName = siteId && sites[siteId] ? sites[siteId].name : base.site;
+    if (!prev || prev.topic !== topic || prev.site !== siteName || !sameIds(prev.checked, checkedIds)) {
+      memo.entry = { ...base, topic, checked: checkedIds, site: siteName, ...(siteId ? { siteId } : {}) };
+    }
+    journal.push(memo.entry!);
   }
+  journal.sort(entryOldestFirst);
   const site = typeof s.site === "string" ? s.site.slice(0, SITE_MAX) : "";
   const lastDay = typeof s.lastDay === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s.lastDay) ? s.lastDay : null;
   const streak = lastDay && typeof s.streak === "number" && s.streak >= 1 ? Math.floor(s.streak) : 0;

@@ -31,7 +31,8 @@ export function FaultFields({ fault: f }: { fault: JournalEntry }) {
       <div className="grid grid-cols-2 gap-2">
         <div className="space-y-1">
           <Label htmlFor={`fault-owner-${f.id}`} className="text-xs text-muted-foreground">Odpowiedzialny</Label>
-          <Input id={`fault-owner-${f.id}`} defaultValue={f.owner ?? ""} maxLength={60} placeholder="np. Marek" className="coarse:h-11"
+          {/* `key`: zmiana z drugiego urządzenia ma być widoczna — inaczej stara wartość z pola wracała przy wyjściu z niego. */}
+          <Input key={f.owner ?? ""} id={`fault-owner-${f.id}`} defaultValue={f.owner ?? ""} maxLength={60} placeholder="np. Marek" className="coarse:h-11"
             onBlur={(e) => { if (e.target.value.trim() !== (f.owner ?? "")) setProblemFault(f.id, { owner: e.target.value }); }} />
         </div>
         <div className="space-y-1">

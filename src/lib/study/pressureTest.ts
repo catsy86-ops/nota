@@ -82,11 +82,13 @@ export function startRun(t: PressureTest, bar: number, minutes: number, now: num
   return { ...t, bar, minutes, drop: null, startedAt: now, readings: [{ at: 0, bar }] };
 }
 
-/** Odczyt w trakcie próby; ten sam moment (sekunda) nadpisuje poprzedni, ostatnie `READINGS_MAX`. */
+/** Odczyt w trakcie próby; ten sam moment (sekunda) nadpisuje poprzedni. Ponad `READINGS_MAX` odpada drugi
+ * najstarszy: pierwszy to ciśnienie początkowe i bez niego protokół nie pokazywał, od czego próba się zaczęła. */
 export function addReading(t: PressureTest, bar: number, now: number): PressureTest {
   const at = elapsedSec(t, now);
   const rest = (t.readings ?? []).filter((r) => r.at !== at);
-  return { ...t, readings: [...rest, { at, bar }].sort((a, b) => a.at - b.at).slice(-READINGS_MAX) };
+  const all = [...rest, { at, bar }].sort((a, b) => a.at - b.at);
+  return { ...t, readings: all.length > READINGS_MAX ? [all[0], ...all.slice(1 - READINGS_MAX)] : all };
 }
 
 /**

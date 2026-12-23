@@ -17,6 +17,8 @@ const yStatus = createYInvoiceStatus(yjsStore.doc);
 export const useInvoices = (): InvoiceRecord[] => useSyncExternalStore(yInvoices.subscribe, yInvoices.all);
 export const getInvoices = (): InvoiceRecord[] => yInvoices.all();
 /** Faktury razem z ich stanem (KSeF, wpłaty) — jedna sekcja kopii, bo stan bez faktury nic nie znaczy. */
+/** Ile wystawionych faktur ta wersja nie umie przeczytać (zapisała je nowsza albo rekord jest uszkodzony) — nie ma ich w kopii (D14). */
+export const unreadableInvoices = (): number => yInvoices.damaged().length;
 export const invoicesDump = (): InvoicesDump => ({ ...yInvoices.dump(), status: yStatus.dump() });
 export function mergeInvoicesDump(raw: unknown): void {
   yInvoices.mergeDump(raw);

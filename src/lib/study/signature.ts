@@ -1,5 +1,6 @@
 import { isImageRef } from "@/lib/imageStore";
 import { safeLine } from "@/lib/safeText";
+import { timeInRange } from "./journalEntry";
 
 /**
  * P2.4: podpis klienta na protokole odbioru. Obraz (PNG z pola podpisu) leży w `imageStore` jak
@@ -32,7 +33,8 @@ const SIGNATURE_SCOPE_MAX = 100;
 export function cleanSignature(raw: unknown): SiteSignature | undefined {
   const s = raw as Partial<SiteSignature> | null;
   if (!s || typeof s !== "object" || typeof s.image !== "string" || !isImageRef(s.image)) return undefined;
-  if (typeof s.at !== "number" || !Number.isFinite(s.at) || s.at <= 0) return undefined;
+  // D13: liczba spoza zakresu dat (uszkodzony plik) dawała „Invalid Date” i wywracała okno podpisu.
+  if (!timeInRange(s.at) || s.at <= 0) return undefined;
   // Bez znaków sterujących i przełączników kierunku tekstu — imienia na protokole nie da się wizualnie podrobić.
   const name = typeof s.name === "string"
     ? safeLine(s.name).slice(0, SIGNATURE_NAME_MAX)

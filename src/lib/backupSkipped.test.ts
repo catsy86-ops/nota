@@ -13,6 +13,10 @@ describe("describeBackupSkipped — nagrania osobno od zdjęć", () => {
     expect(describeBackupSkipped({ tooLarge: 0, missing: 0, journalPhotos: 1, siteDocs: 0 })).toContain("zdjęcia dziennika z budowy: 1");
   });
 
+  it("faktury, których wersja robiąca kopię nie umiała przeczytać, są wymienione (audyt D14)", () => {
+    expect(describeBackupSkipped({ tooLarge: 0, missing: 0, journalPhotos: 0, siteDocs: 0, invoices: 2 })).toContain("faktury nieczytelne dla wersji, która robiła kopię: 2");
+  });
+
   it("kompletna kopia nie ma opisu", () => {
     expect(describeBackupSkipped({ tooLarge: 0, missing: 0, journalPhotos: 0, siteDocs: 0, recordings: 0 })).toBeNull();
   });

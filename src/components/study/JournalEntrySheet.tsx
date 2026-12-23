@@ -249,6 +249,10 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
       toastWithUndo("Zapisano zmiany. Podpis protokołu próby zdjęty", () => revertJournalEntry(prev), {
         description: "Klient podpisał inne wartości — poproś o podpis jeszcze raz.", duration: 10_000,
       });
+    } else if (prev?.workAccepted && !saved.workAccepted) {
+      toastWithUndo("Zapisano zmiany. Zgoda klienta zdjęta", () => revertJournalEntry(prev), {
+        description: "Klient zgodził się na inną treść albo kwotę — zapytaj jeszcze raz.", duration: 10_000,
+      });
     } else toast.success(editSavedMessage(demotes));
   }
 

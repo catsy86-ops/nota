@@ -5,7 +5,8 @@ import { describe, expect, it } from "vitest";
 import { MODEL_FILES } from "./model";
 import type { Note } from "@/lib/types/note";
 import { centroid, confidentHits, meanPoolNormalize, rrf, topNotes } from "./vectors";
-import { chunkText, embeddable, fnv1a, notePassages, plainText, CHUNK_CHARS, MAX_CHUNKS } from "./passages";
+import { chunkText, embeddable, notePassages, plainText, CHUNK_CHARS, MAX_CHUNKS } from "./passages";
+import { fnv1a } from "@/lib/fnv1a";
 import { appendWikiLink, linkedTitles, voteFromNeighbours } from "./suggestions";
 
 const note = (id: string, extra: Partial<Note> = {}): Note => ({

@@ -105,7 +105,24 @@ export function createYStudy(doc: Y.Doc) {
   };
   for (const m of [board, checked, missed, days, rounds, exams, meta, review, custom, siteItems] as Y.Map<unknown>[]) m.observe(onChange);
   // Pola wpisu i karty są w mapach zagnieżdżonych — zmiana pola to zdarzenie głębokie.
-  journal.observeDeep(onChange);
+  // D10: oczyszczony wpis czeka na zmianę **tego** wpisu. Wcześniej każda zmiana w Pracy czyściła cały Dziennik od nowa.
+  const cleaned = new Map<string, JournalEntry | null>();
+  journal.observeDeep((events) => {
+    for (const ev of events) {
+      if (ev.path.length > 0) cleaned.delete(String(ev.path[0]));
+      else for (const id of ev.changes.keys.keys()) cleaned.delete(id);
+    }
+    onChange();
+  });
+  const cleanJournal = (): JournalEntry[] => {
+    const out: JournalEntry[] = [];
+    for (const [id, raw] of journal.entries()) {
+      let entry = cleaned.get(id);
+      if (entry === undefined) cleaned.set(id, entry = cleanEntry(journalFields(raw)));
+      if (entry) out.push(entry);
+    }
+    return out;
+  };
   // Wersje mają osobny indeks i słuchaczy — zmiana historii nie przelicza całego stanu Pracy.
   let versionIndex: Map<string, EntryVersion[]> | null = null;
   const versionListeners = new Set<() => void>();
@@ -255,11 +272,11 @@ export function createYStudy(doc: Y.Doc) {
 
   /** Dokument jako zwykły obiekt, przez `cleanDump` — śmieci od peera nie wywrócą widoku. */
   function dump(): StudyDump {
-    return cleanDump({
+    const rest = cleanDump({
       board: Object.fromEntries(board.entries()),
       checked: Object.fromEntries(checked.entries()),
       missed: Object.fromEntries(missed.entries()),
-      journal: Array.from(journal.values(), journalFields),
+      journal: [],
       days: Array.from(days.keys()),
       rounds: Object.fromEntries(rounds.entries()),
       exams: Object.fromEntries(exams.entries()),
@@ -272,6 +289,7 @@ export function createYStudy(doc: Y.Doc) {
       custom: Object.fromEntries(custom.entries()),
       versions: Object.fromEntries(versions.entries()),
     });
+    return { ...rest, journal: cleanJournal() };
   }
 
   function withSiteLists(): Record<string, SiteCard> {
@@ -488,11 +506,16 @@ export function createYStudy(doc: Y.Doc) {
     if (!siteId) return cut;
     // Klucze list karty: `budowa␁rodzaj␁id` i `budowa␁meta␁rodzaj` (`siteItems.ts`) — z separatorem, żeby budowa „a” nie łapała „ab”.
     const prefix = `${siteId}`;
-    const ids = get().journal.filter((e) => entrySiteId(e) === siteId).map((e) => e.id);
+    // Z mapy, nie z projekcji: projekcja pomija wpisy, których ta wersja nie umie przeczytać, i zostawały jako sieroty.
+    const ids = Array.from(journal.entries()).filter(([, v]) => {
+      const f = journalFields(v) as { site?: unknown; siteId?: unknown } | null | undefined;
+      if (!f || typeof f !== "object") return false;
+      return entrySiteId({ site: typeof f.site === "string" ? f.site : "", ...(typeof f.siteId === "string" && f.siteId ? { siteId: f.siteId } : {}) }) === siteId;
+    }).map(([id]) => id);
     transact(() => {
       for (const id of ids) {
-        const v = journal.get(id);
-        if (v instanceof Y.Map) cut.entries.push(v.toJSON() as Record<string, unknown>);
+        // Najstarsze wpisy to zwykłe obiekty, nie `Y.Map`: kasowały się bez śladu w zrzucie i „Cofnij” ich nie oddawało (D15).
+        cut.entries.push(journalFields(journal.get(id)) as Record<string, unknown>);
         journal.delete(id);
       }
       for (const k of Array.from(siteItems.keys())) if (k.startsWith(prefix)) { cut.items.push([k, siteItems.get(k)]); siteItems.delete(k); }

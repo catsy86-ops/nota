@@ -49,6 +49,8 @@ describe("minutnik próby (B3.1)", () => {
     expect(t.readings).toEqual([{ at: 0, bar: 6 }, { at: 60, bar: 5.9 }]);
     for (let i = 2; i < 100; i++) t = addReading(t, 5, T0 + i * 1000);
     expect(t.readings!.length).toBe(READINGS_MAX);
+    expect(t.readings![0]).toEqual({ at: 0, bar: 6 });
+    expect(t.readings!.at(-1)).toEqual({ at: 99, bar: 5 });
   });
 
   it("finishRun: spadek z odczytów, czas faktyczny, wynik; start znika", () => {

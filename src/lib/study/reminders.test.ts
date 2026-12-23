@@ -30,6 +30,7 @@ describe("przypomnienia dziennika", () => {
       entry({ kind: "problem", at: old, resolved: NOW, text: "rozwiązany" }),
     ], NOW);
     expect(r).toEqual([{ kind: "stale-problems", count: 1, oldest: old }]);
+    expect(studyReminders([entry({ kind: "problem", at: old, text: "x", site: "K1", siteId: "k1" })], NOW, { k1: { id: "k1", name: "K1", archived: NOW } })).toEqual([]);
   });
 
   it("dokładnie 3 dni to jeszcze nie przypomnienie", () => {

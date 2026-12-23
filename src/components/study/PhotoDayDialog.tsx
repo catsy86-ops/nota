@@ -120,8 +120,8 @@ export function PhotoDayDialog({ open, onOpenChange }: { open: boolean; onOpenCh
   async function save() {
     if (!groups.length || busy) return;
     void requestPersistentStorage();
-    let entries = 0, skipped = 0, done = 0;
-    const total = files.length;
+    let entries = 0, skipped = 0, done = 0, saved = 0, failed = false;
+    const total = photos.length;
     try {
       for (const [i, g] of groups.entries()) {
         const refs: string[] = [];
@@ -136,8 +136,10 @@ export function PhotoDayDialog({ open, onOpenChange }: { open: boolean; onOpenCh
         const stage = choice?.stages.some((x) => x.id === pin.stage) ? pin.stage : undefined;
         const point = choice?.points.some((x) => x.id === pin.point) ? pin.point : undefined;
         if (refs.length && addJournalEntry({ kind: "ok", topic: null, text: "", images: refs, at: g.start, site: sites[i] ?? g.site, stage, point })) entries++;
+        saved = i + 1;
       }
     } catch (err) {
+      failed = true;
       photoSaveFailed(err);
     } finally {
       setBusy(null);
@@ -145,7 +147,18 @@ export function PhotoDayDialog({ open, onOpenChange }: { open: boolean; onOpenCh
     if (skipped > 0) toast.error(`${skipped} ${pluralPl(skipped, ["zdjęcia", "zdjęć", "zdjęć"])} nie udało się zmniejszyć do 2 MB`);
     if (entries > 0) {
       haptic("success");
-      toast.success(`Dodano ${entries} ${pluralPl(entries, ["wpis", "wpisy", "wpisów"])} ze zdjęć`);
+      const added = `${entries} ${pluralPl(entries, ["wpis", "wpisy", "wpisów"])} ze zdjęć`;
+      if (failed) {
+        // Zapisane grupy schodzą z okna, reszta czeka na ponowienie — powtórka nie zdubluje wpisów.
+        const gone = new Set(groups.slice(0, saved).flatMap((g) => g.keys));
+        const shift = <T,>(r: Record<number, T>) => Object.fromEntries(Object.entries(r).flatMap(([k, v]) => (Number(k) >= saved ? [[Number(k) - saved, v]] : [])));
+        setPhotos((p) => p.filter((x) => !gone.has(x.key)));
+        setSites(shift);
+        setPins(shift);
+        toast.warning(`Dodano ${added}, pozostałe zdjęcia czekają w oknie`);
+        return;
+      }
+      toast.success(`Dodano ${added}`);
       reset();
       onOpenChange(false);
     }

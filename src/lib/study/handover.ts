@@ -5,7 +5,7 @@ import { dayKeyOf, periodLabel } from "./report";
 import { siteStages, type SiteStage } from "./stages";
 import { entryOldestFirst, type JournalEntry } from "./journalEntry";
 import { signatureCovers, type SiteSignature } from "./signature";
-import { fnv1a } from "@/lib/ai/passages";
+import { fnv1a } from "@/lib/fnv1a";
 import { acceptanceChecklist } from "./stageTemplates";
 import { pointPhotoPairs, pointsProgress, pointType, POINT_STEPS, sidesLabel, STEP_LABEL, type PointShot, type Room, type WaterPoint } from "./points";
 import { dateDmy } from "@/lib/dateFormat";

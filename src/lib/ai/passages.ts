@@ -1,3 +1,4 @@
+import { fnv1a } from "@/lib/fnv1a";
 import type { Note } from "@/lib/types/note";
 
 /**
@@ -66,15 +67,6 @@ export function chunkText(text: string, size = CHUNK_CHARS, max = MAX_CHUNKS): s
   return chunks;
 }
 
-/** FNV-1a 32 bit szesnastkowo — odcisk do porównania, nie zabezpieczenie. */
-export function fnv1a(s: string): string {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
-  }
-  return (h >>> 0).toString(16).padStart(8, "0");
-}
 
 export function notePassages(n: Note, modelTag: string): NotePassages | null {
   if (!embeddable(n)) return null;
