@@ -224,7 +224,7 @@ const SheetContent = React.forwardRef<React.ElementRef<typeof SheetPrimitive.Con
         )}
         {children}
         <OverlayBack closeRef={closeRef} />
-        <SheetPrimitive.Close ref={closeRef} className="absolute right-3 top-3 inline-flex size-8 items-center justify-center rounded-control text-muted-foreground ring-offset-background transition-colors duration-fast hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none coarse:h-11 coarse:w-11 coarse:right-2 coarse:top-2 coarse:after:absolute coarse:after:-inset-2 coarse:after:content-['']">
+        <SheetPrimitive.Close ref={closeRef} className="absolute right-3 top-3 z-raised inline-flex size-8 items-center justify-center rounded-control text-muted-foreground ring-offset-background transition-colors duration-fast hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none coarse:h-11 coarse:w-11 coarse:right-2 coarse:top-2 coarse:after:absolute coarse:after:-inset-2 coarse:after:content-['']">
           <X className="size-4" />
           <span className="sr-only">Zamknij</span>
         </SheetPrimitive.Close>

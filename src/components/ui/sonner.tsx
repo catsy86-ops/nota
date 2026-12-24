@@ -17,6 +17,10 @@ const Toaster = ({ ...props }: ToasterProps) => {
         "--normal-text": "var(--foreground)",
         "--normal-border": "var(--border)",
         // Sonner stawia `border-radius: var(--border-radius)` na każdym toście: podpinamy jego zmienną do tokenu stylu.
+        // „×” w środku dymku, w prawym górnym rogu: domyślnie wisi poza krawędzią i na telefonie wychodził za ekran.
+        "--toast-close-button-start": "unset",
+        "--toast-close-button-end": "0.5rem",
+        "--toast-close-button-transform": "translateY(0.5rem)",
         "--border-radius": "var(--toast-radius, var(--r-field))",
       } as React.CSSProperties}
       // Przycisk „×” na każdym toście: błąd z długim opisem (9 s) da się zamknąć dotykiem od razu,
@@ -27,7 +31,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
           // Kształt, cień i krawędź z tokenów stylu (plan motywów 2.3): `--toast-*` mają wartości domyślne.
           // `flex-wrap` + `content` z podstawą 12rem: długie przyciski („Odłóż wszystkie o godzinę”) schodzą pod tekst,
           // zamiast rozpychać dymek poza ekran telefonu (390 px, przegląd 2026-12-07).
-          toast: "group toast flex-wrap! gap-y-2! [box-shadow:var(--toast-shadow,var(--elevation-3))]! [border-color:var(--toast-border,var(--border))]!",
+          toast: "group toast flex-wrap! gap-y-2! pr-10! [box-shadow:var(--toast-shadow,var(--elevation-3))]! [border-color:var(--toast-border,var(--border))]!",
           content: "min-w-0! flex-[1_1_12rem]!",
           description: "text-muted-foreground!",
           // `!`: domyślne style Sonnera (czarny przycisk) są poza warstwami CSS. Na dotyku cel 44 px jak reszta aplikacji.

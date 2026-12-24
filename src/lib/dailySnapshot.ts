@@ -371,12 +371,12 @@ export async function readSnapshotFile(ref: string, env: SnapshotEnv = browserEn
  * i sprawdzenie skrótu; kopie starsze niż 30 dni są przy okazji usuwane (`prune: false` — zostają). Zwraca `ref`. Każdy błąd rzuca —
  * bez tej kopii wymiany nie wolno zacząć.
  */
-export async function saveBeforeReplace(src: SnapshotSource, env: SnapshotEnv = browserEnv, { prune = true }: { prune?: boolean } = {}): Promise<string> {
+export async function saveBeforeReplace(src: SnapshotSource, env: SnapshotEnv = browserEnv, { prune = true, tag = "" }: { prune?: boolean; /** Dopisek nazwy: druga kopia w tej samej sekundzie nie nadpisze pierwszej. */ tag?: string } = {}): Promise<string> {
   const dir = await snapshotDir(env, BEFORE_DIR);
   if (!dir) throw new Error("Brak miejsca na kopię w tej przeglądarce");
   const now = env.now();
   const stamp = (d: Date) => `${localDayKey(d)}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`;
-  const name = `${BEFORE_PREFIX}${stamp(now)}${EXT}`;
+  const name = `${BEFORE_PREFIX}${stamp(now)}${tag}${EXT}`;
   const { bytes, header } = await encodeSnapshot(src.encode(), { createdAt: now.getTime(), notes: src.notes(), sv: await sha256Hex(src.stateVector()) });
   await env.write(dir, name, bytes);
   const check = await parseSnapshot((await readBytes(dir, name)) ?? new Uint8Array());

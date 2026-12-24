@@ -26,11 +26,12 @@ const TRUST_PROXY = process.env.TRUST_PROXY === "1";
 const ORIGINS = parseOrigins(process.env.ALLOWED_ORIGINS);
 const envInt = (name, def) => { const n = Number(process.env[name]); return Number.isInteger(n) && n > 0 ? n : def; };
 
-// S3.3, S3.4: w produkcji bez trybu prób i bez kluczy VAPID z pliku — klucz prywatny tylko ze zmiennych środowiska.
+// S3.3, S3.4: w produkcji bez trybu prób i bez tworzenia kluczy VAPID. Istniejący `vapid.json` działa dalej: nowe klucze
+// unieważniłyby powiadomienia na wszystkich telefonach.
 if (process.env.NODE_ENV === "production") {
   const errors = [];
   if (ALLOW_NO_AUTH) errors.push("ALLOW_NO_AUTH=1 jest tylko do prób lokalnych");
-  if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) errors.push("ustaw VAPID_PUBLIC_KEY i VAPID_PRIVATE_KEY (npx web-push generate-vapid-keys)");
+  if ((!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) && !existsSync(join(DATA_DIR, "vapid.json"))) errors.push("ustaw VAPID_PUBLIC_KEY i VAPID_PRIVATE_KEY (npx web-push generate-vapid-keys)");
   if (errors.length) {
     console.error(`Konfiguracja: ${errors.join("; ")}.`);
     process.exit(1);
@@ -66,6 +67,7 @@ function loadVapid() {
   }
   if (existsSync(VAPID_FILE)) {
     const keys = JSON.parse(readFileSync(VAPID_FILE, "utf8"));
+    if (process.env.NODE_ENV === "production") console.warn("Klucze VAPID z pliku vapid.json. Przepisz je do VAPID_PUBLIC_KEY i VAPID_PRIVATE_KEY (te same, nie nowe).");
     if (typeof keys?.publicKey !== "string" || typeof keys?.privateKey !== "string") throw new Error(`${VAPID_FILE}: brak publicKey/privateKey`);
     return keys;
   }
@@ -83,7 +85,14 @@ let store = emptyStore();
 try {
   if (existsSync(STORE_FILE)) store = cleanStore(JSON.parse(readFileSync(STORE_FILE, "utf8")), Date.now());
 } catch (e) {
-  console.error("Nie udało się wczytać", STORE_FILE, e.message);
+  if (!(e instanceof SyntaxError)) {
+    // Błąd dysku albo uprawnień: start z pustą listą nadpisałby subskrypcje przy pierwszym zapisie.
+    console.error("Nie da się odczytać", STORE_FILE, e.code ?? e.name);
+    process.exit(1);
+  }
+  const bad = `${STORE_FILE}.corrupt-${Date.now()}`;
+  renameSync(STORE_FILE, bad);
+  console.error("Uszkodzony plik subskrypcji zostaje jako", bad);
 }
 
 function save() {
@@ -104,7 +113,18 @@ function cors(req, res) {
   res.setHeader("Access-Control-Max-Age", "600");
 }
 
+// Zdarzenia bezpieczeństwa: same liczby na minutę, bez adresów i tokenów.
+const events = new Map();
+const COUNTED = new Set([401, 403, 413, 429, 503]);
+const countEvent = (name) => events.set(name, (events.get(name) ?? 0) + 1);
+setInterval(() => {
+  if (!events.size) return;
+  console.log(`Ostatnia minuta: ${[...events].map(([k, n]) => `${k} × ${n}`).join(", ")}`);
+  events.clear();
+}, 60_000).unref();
+
 function send(res, status, body, extra = {}) {
+  if (COUNTED.has(status)) countEvent(`odmowa ${status}`);
   res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", ...extra });
   res.end(JSON.stringify(body));
 }
@@ -141,7 +161,9 @@ function readJson(req) {
     });
     req.on("end", () => {
       if (over) return;
-      try { resolve(JSON.parse(Buffer.concat(chunks).toString("utf8"))); } catch { reject(new Error("bad-json")); }
+      let body;
+      try { body = JSON.parse(Buffer.concat(chunks).toString("utf8")); } catch { /* niżej */ }
+      if (typeof body === "object" && body !== null && !Array.isArray(body)) resolve(body); else reject(new Error("bad-json"));
     });
     req.on("error", reject);
   });
@@ -228,6 +250,7 @@ async function handle(req, res) {
       const token = newDeviceToken();
       store.subs[id] = { subscription, items: prev?.items ?? [], updated: Date.now(), tokenHash: deviceTokenHash(token) };
       save();
+      countEvent("rejestracja urządzenia");
       return send(res, 200, { token });
     }
 

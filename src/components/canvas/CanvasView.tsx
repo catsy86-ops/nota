@@ -3,6 +3,7 @@ import { Download, Image as ImageIcon, Pencil, Plus, Trash2, Upload } from "luci
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { yjsStore } from "@/lib/yjsStore";
 import { downloadBlob } from "@/lib/downloadBlob";
@@ -69,16 +70,16 @@ export function CanvasView({ notes, onOpenNote }: { notes: readonly Note[]; onOp
   }
 
   return (
-    <div className="flex min-h-[calc(100dvh-14rem)] flex-col gap-3" data-testid="canvas-view">
+    <Tabs value={current?.id ?? ""} onValueChange={pick} className="flex min-h-[calc(100dvh-14rem)] flex-col gap-3" data-testid="canvas-view">
       <div className="flex flex-wrap items-center gap-2">
-        <div role="tablist" aria-label="Kanwy" className="flex min-w-0 flex-wrap gap-1">
+        <TabsList variant="plain" aria-label="Kanwy" className="flex min-w-0 flex-wrap gap-1">
           {list.map((c) => (
-            <button key={c.id} type="button" role="tab" aria-selected={c.id === current?.id} onClick={() => pick(c.id)}
+            <TabsTrigger key={c.id} value={c.id} variant="plain"
               className={cn("rounded-field border px-3 py-1.5 text-sm coarse:min-h-11", c.id === current?.id ? "border-primary/40 bg-card font-semibold text-primary-ink shadow-elevation-1" : "border-transparent text-muted-foreground hover:text-foreground")}>
               {c.name}
-            </button>
+            </TabsTrigger>
           ))}
-        </div>
+        </TabsList>
         {list.length > 0 && <Button size="sm" variant="outline" onClick={create}><Plus aria-hidden />Nowa kanwa</Button>}
         <Button size="sm" variant="ghost" onClick={() => fileRef.current?.click()}><Upload aria-hidden />Wczytaj .canvas</Button>
         <input ref={fileRef} type="file" accept=".canvas,application/json" className="hidden" aria-hidden tabIndex={-1}
@@ -86,7 +87,7 @@ export function CanvasView({ notes, onOpenNote }: { notes: readonly Note[]; onOp
       </div>
 
       {current ? (
-        <>
+        <TabsContent value={current.id} className="mt-0 flex min-h-0 flex-1 flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2">
             {renaming ? (
               <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); const v = new FormData(e.currentTarget).get("name"); renameCanvas(yjsStore.doc, current.id, String(v ?? "")); setRenaming(false); }}>
@@ -107,7 +108,7 @@ export function CanvasView({ notes, onOpenNote }: { notes: readonly Note[]; onOp
             )}
           </div>
           <CanvasBoard key={current.id} canvasId={current.id} notes={notes} onOpenNote={onOpenNote} />
-        </>
+        </TabsContent>
       ) : (
         <div className="grid flex-1 place-items-center rounded-card border border-dashed border-border p-8 text-center">
           <div className="max-w-sm space-y-3">
@@ -117,6 +118,6 @@ export function CanvasView({ notes, onOpenNote }: { notes: readonly Note[]; onOp
           </div>
         </div>
       )}
-    </div>
+    </Tabs>
   );
 }

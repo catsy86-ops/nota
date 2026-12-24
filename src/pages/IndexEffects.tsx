@@ -1,4 +1,5 @@
 import { useEffect, type RefObject } from "react";
+import { loadReminderPanel } from "@/components/reminderPanelLoader";
 import { loadShiftPresets } from "@/hooks/useShiftPresets";
 import { registerUndoHandlers } from "@/lib/actionHistory";
 import { markNoteOpened } from "@/lib/lastOpened";
@@ -13,11 +14,11 @@ import { loadNoteReader } from "./indexViews";
  * montowane obok widoków wzorem `PushScheduleSync`. Każdy renderuje `null` i robi jedną rzecz.
  */
 
-/** Czytnik i presety Grafiku (chipy „po zmianie” w pickerze terminu, Plan-nowy 1.5) ładowane w bezczynności po starcie. */
+/** Czytnik, okno terminu i presety Grafiku (chipy „po zmianie” w pickerze terminu, Plan-nowy 1.5) ładowane w bezczynności po starcie. */
 export function IdleWarmup() {
   useEffect(() => {
     const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
-    const warm = () => { void loadNoteReader(); void loadShiftPresets(); };
+    const warm = () => { void loadNoteReader(); void loadShiftPresets(); loadReminderPanel().catch(() => {}); };
     if (!w.requestIdleCallback) { const t = window.setTimeout(warm, 1500); return () => window.clearTimeout(t); }
     const id = w.requestIdleCallback(warm, { timeout: 4000 });
     return () => w.cancelIdleCallback?.(id);

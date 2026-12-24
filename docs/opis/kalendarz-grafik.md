@@ -161,7 +161,7 @@ Dział opisany w jednym miejscu. Kalendarz pokazuje terminy przypomnień (`remin
 
 - **Siatka miesiąca** (`MonthGrid`, `DayCell`): dzień z terminami; dzień z wizytą serwisową albo dostawą ma ikonę kasku z liczbą (np. „2”), a dla czytnika „Praca: 2 wizyty, 1 dostawa”. Tylko odczyt. Przycisk „Dziś” wraca do bieżącego dnia (także gdy wybrany dzień to nie dziś, „Dziś” jest widoczne w miesiącu).
 - **Panel dnia** (`DayPanel`): przełącznik „Lista | Oś godzin” (lista domyślna, wybór zapamiętany w `kaczy.calendar.dayView`). Panel pokazuje zmianę z Grafiku, linię Pracy (wizyty i dostawy), terminy i przycisk pominięcia wystąpienia serii.
-- **Oś godzin** (`DayTimeline`): wiersze po godzinach od 07:00; pasek zmiany z Grafiku w lewej kolumnie (przerwa jaśniejsza), każdy termin w swojej godzinie z dokładnym czasem. Terminy „cały dzień” nad osią. Stuknięcie w pusty fragment godziny otwiera „Nowy termin” na tę godzinę (K1: `onAddAt` → `DayPanel.onAdd(time)` → `openAdd(day, time)` → `ReminderQuickAddDialog.startTime`); klawiatura ma „Dodaj termin” nad osią, więc te pola są poza kolejnością Tab. Oś na 3 dni i tydzień: `WeekTimeline`, opis w `docs/opis/jakosc.md`.
+- **Oś godzin** (`DayTimeline`): co najmniej 3 puste godziny z rzędu to jeden przycisk „10:00–17:00 wolne”, który je rozwija; pozostałe wiersze po godzinach od 07:00; pasek zmiany z Grafiku w lewej kolumnie (przerwa jaśniejsza), każdy termin w swojej godzinie z dokładnym czasem. Terminy „cały dzień” nad osią. Stuknięcie w pusty fragment godziny otwiera „Nowy termin” na tę godzinę (K1: `onAddAt` → `DayPanel.onAdd(time)` → `openAdd(day, time)` → `ReminderQuickAddDialog.startTime`); klawiatura ma „Dodaj termin” nad osią, więc te pola są poza kolejnością Tab. Oś na 3 dni i tydzień: `WeekTimeline`, opis w `docs/opis/jakosc.md`.
 - **Dialog terminu** (`ReminderQuickAddDialog`): tytuł, dzień, godzina, powtarzanie, „Do kiedy” przy serii (pusty = bez końca, dzień włącznie, jak w pickerze), „Cały dzień” (termin na 9:00, godziny nie widać). W edycji pole „Dzień” przenosi termin (także serię). Etykieta podaje godzinę i powtarzanie.
 - **Skróty:** Ctrl+Enter (⌘+Enter na Macu) z dowolnego pola okna tworzy notatkę z terminem, a w edycji zapisuje termin. Zwykły Enter w polu tekstu działa jak dotąd. Przycisk ma `aria-keyshortcuts`.
 - **Prognoza serii:** pusty krąg; zapisany termin — pełna kropka. Klik w termin otwiera edycję; Shift+←/→ przesuwa o dzień.
@@ -174,7 +174,8 @@ Dział opisany w jednym miejscu. Kalendarz pokazuje terminy przypomnień (`remin
 - `src/components/calendar/ReminderCalendarView.tsx` — widok: `handleSkip` (komunikat końca serii), `previousOf` (cofnięcie z odłożeniem i `allDay`), `moveToDay` (odmowa przy nieistniejącej godzinie), `focusDay`, `studyMarks`, przełącznik `phoneView`, przycisk „Drukuj”, `PrintRoot`.
 - `src/components/calendar/MonthGrid.tsx` (prop `studyOf`), `src/components/calendar/DayCell.tsx` (ikona, `studySummary` w `aria-label`, `data-day-key`, kształt kropki).
 - `src/components/calendar/DayPanel.tsx` — linia Pracy, przycisk pominięcia, `readDayView` / `writeDayView`, etykieta edycji.
-- `src/components/calendar/DayTimeline.tsx` — oś, `TimelineItem`. `src/lib/dayTimeline.ts` — `shiftPieces`, `timelineHours`, `hourBackground`, `minutesOfDay` (czysta logika).
+- `src/components/calendar/DayTimeline.tsx` — oś, `TimelineItem`. `src/lib/dayTimeline.ts` — `shiftPieces`, `timelineHours`, `axisRows` (`MIN_FREE_HOURS`), `hourBackground`, `minutesOfDay` (czysta logika).
+- `src/lib/calendarDayCell.ts` — `dayCellLabel` (opis dnia dla czytnika) i `shiftBarBackground` (pasek zmiany).
 - `src/components/calendar/ReminderQuickAddDialog.tsx` — dialog, `allDay` w stanie, `handleShortcut` na `ResponsiveDialogContent`.
 - `src/components/calendar/WeekStrip.tsx` — widok tygodnia na telefonie.
 - `src/components/calendar/CalendarPrintList.tsx` — lista wydruku.
@@ -356,3 +357,20 @@ Dział opisany w jednym miejscu. Kalendarz pokazuje terminy przypomnień (`remin
 - **Okno terminu:** dzień, godzina i „Do kiedy” to wspólne pole `Input`, z tym samym obrysem i wysokością co lista „Powtarzaj” (`ReminderQuickAddDialog`, `ReminderPicker`, `ReminderUntilField`).
 - **Styl Plan:** pod miesiącem Kalendarza i Grafiku tło jest gładkie (`skins/plan.css`), bo kratka kalki co 60 px mijała się z kolumnami dni.
 - **Testy.** `e2e/shifts.spec.ts`, `e2e/shifts-template.spec.ts`, `e2e/touch-targets.spec.ts`, `e2e/calendar-week-axis.spec.ts`.
+
+## Grafik: układ karty „Teraz” i podpowiedzi (Etap 1, 2026-12-24)
+
+- **Co robi.** Karta „Teraz w pracy” nie ścina tekstu w bocznym panelu i na telefonie, pokazuje też „Potem”. Podpowiedź o malowaniu stoi na telefonie pod siatką, więc miesiąc zaczyna się na pierwszym ekranie. Stopka okna „Cykl zmian” ma pełne tło. Paleta poleceń ma jedną grupę „Grafik”.
+- **Gdzie jest.** `src/components/shifts/{NowCard,ShiftsView,PatternDialog}.tsx`, `src/components/CommandPalette.tsx`.
+- **Jak działa.** Układ karty zależy od jej szerokości (`@container`), nie od okna. „Koniec zmiany teraz” jest pierwszą pozycją grupy „Grafik” z rejestru poleceń i daje się wyszukać.
+- **Testy.** `e2e/layout-fold.spec.ts` (siatka najwyżej 420 px od góry), `e2e/shifts*.spec.ts`.
+- **Commit.** jeszcze bez commita (2026-12-24).
+
+## Kalendarz: puste godziny, widoczne dni i pasek zmiany (Etap 2, 2026-12-24)
+
+- **Co robi:** oś dnia (w Dziś i w panelu dnia) zwija długie puste odcinki do jednego wiersza. Każdy dzień bieżącego miesiąca ma tło karty i cienką krawędź, a dni sąsiednich miesięcy są płaskie. Zmiana z Grafiku to pasek 3 px na dole dnia: praca pełny, urlop, zwolnienie i wolne przerywany.
+- **Gdzie jest:** `axisRows` w `src/lib/dayTimeline.ts`, `DayTimeline.tsx`, `DayPanel.tsx`, `calendarDayEdgeClass` w `dayCellStyles.ts`, `DayCell.tsx`, `WeekStrip.tsx`, `CalendarLegend.tsx`, `src/lib/calendarDayCell.ts`.
+- **Jak działa:** godziny zmiany i jej przerwy nie są wolne. Bieżąca godzina zawsze ma własny wiersz, bo stoi na nim linia „teraz”. Zapamiętane są rozwinięte godziny, a nie odcinki, więc nowy termin nie zwija osi. Zmiana dnia zwija ją z powrotem. Krawędź dnia to 12% koloru tekstu, bo `--border` przy domyślnych ramkach jest niewidoczny.
+- **Ograniczenia:** termin w zwiniętych godzinach wymaga jednego stuknięcia więcej. Ustawienie „Ramki” nie zmienia krawędzi dni. Oś tygodnia i 3 dni się nie zwija, bo kolumny mają wspólną skalę, od której zależy przeciąganie. W jasnym motywie bursztynowy, zielony i turkusowy pasek mają kontrast poniżej 3:1, dlatego zmianę mówią też skrót i opis dnia.
+- **Testy:** `dayTimeline.test.ts`, `calendarDayCell.test.ts`, `DayTimeline.test.tsx`, `e2e/calendar-week-axis.spec.ts`, `e2e/day-timeline.spec.ts`, `e2e/today-timeline.spec.ts`.
+- **Commit:** jeszcze bez commita, 2026-12-24.

@@ -335,7 +335,7 @@ export function BackupSettings() {
       <LastImportUndo />
       <UnusedFilesCleanup />
 
-      <Section title={`Kopia automatyczna ${prefs.autoExportDays === 0 ? "(wyłączony)" : `co ${dniPl(prefs.autoExportDays)}`}`}>
+      <Section title={`Kopia automatyczna ${prefs.autoExportDays === 0 ? "(wyłączona)" : `co ${dniPl(prefs.autoExportDays)}`}`}>
         <Slider
           value={[prefs.autoExportDays]}
           min={0} max={30} step={1}
@@ -343,7 +343,7 @@ export function BackupSettings() {
           onValueChange={([v]) => handleAutoExportChange(v)}
         />
         <p className="ui-hint mt-1.5">
-          Z plikiem wybranym wyżej kopia zapisuje się sama raz dziennie. Bez niego po tym czasie pojawi się przycisk „Pobierz” — przeglądarki nie pozwalają pobierać plików bez kliknięcia. Pozycja „wyłączony” wyłącza też zapis do pliku.
+          Z plikiem wybranym wyżej kopia zapisuje się sama raz dziennie. Bez niego po tym czasie pojawi się przycisk „Pobierz” — przeglądarki nie pozwalają pobierać plików bez kliknięcia. Pozycja „wyłączona” wyłącza też zapis do pliku.
         </p>
       </Section>
 

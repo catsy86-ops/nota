@@ -8,7 +8,7 @@ import { dayKey, type Occurrence } from "@/lib/reminderOccurrences";
 import { holidayName, shiftInk, shiftLabel, shiftTextOnCard, type ShiftType, isWorkType } from "@/lib/shifts";
 import { addDaysToKey, parseDayKey, weekKeys, weekRangeLabel } from "@/lib/week";
 import { cn } from "@/lib/utils";
-import { dayCellClass, dayNumberClass } from "./dayCellStyles";
+import { calendarDayEdgeClass, dayCellClass, dayNumberClass } from "./dayCellStyles";
 import { pluralPl } from "@/lib/plural";
 
 interface WeekStripProps {
@@ -98,7 +98,7 @@ export function WeekStrip({ day, byDay, shiftOf, titleOf, studyOf, onSelectDay }
               aria-label={label}
               onClick={() => onSelectDay(d)}
               className={cn(
-                dayCellClass(true, isToday), "flex flex-col items-center gap-0.5 min-h-14 coarse:min-h-15 py-1 px-0.5",
+                dayCellClass(true, isToday), calendarDayEdgeClass, "flex flex-col items-center gap-0.5 min-h-14 coarse:min-h-15 py-1 px-0.5",
                 selected && "border-primary/60 bg-[color-mix(in_srgb,var(--primary)_7%,var(--card))] dark:border-primary/60 dark:bg-[color-mix(in_srgb,var(--primary)_12%,var(--card))]",
               )}
             >

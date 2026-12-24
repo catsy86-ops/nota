@@ -1,6 +1,7 @@
 /**
  * Treść okna „O aplikacji”: co wyróżnia aplikację i spis funkcji działami. Tylko funkcje, które są w kodzie
- * (źródło: `opis.md` i `docs/opis/`) — przy nowej funkcji dopisz ją tutaj w jej dziale.
+ * (źródło: `opis.md` i `docs/opis/`) — przy nowej funkcji dopisz ją w dwóch miejscach: w `NEWS` i w jej dziale
+ * w `FEATURE_GROUPS` (zasada z `CLAUDE.md`).
  */
 
 export const AUTHOR_LINE = "Made by Grzegorz K.";
@@ -61,6 +62,157 @@ interface FeatureGroup {
   items: string[];
 }
 
+/**
+ * „Co nowego” w oknie: zmiany od ostatniego wydania z `changelog.ts`, na bieżąco, działami; w dziale najnowsze na górze.
+ * Zdania dla użytkownika, nie commity. Przy wydaniu: pięć najważniejszych punktów idzie do `CHANGELOG` (dymek po
+ * aktualizacji), a tu zaczyna się nowa lista z nową datą `since`.
+ */
+export const NEWS: { since: string; groups: FeatureGroup[] } = {
+  since: "10 grudnia 2026",
+  groups: [
+    {
+      title: "Notatki",
+      items: [
+        "Na telefonie krzyżyk w otwartej notatce jest znowu widoczny; wcześniej zasłaniał go nagłówek edytora",
+        "Pola notatki uzupełnisz w edytorze, a typ pola możesz zmienić bez utraty pasujących wartości",
+        "Własny szablon notatki dnia, tygodnia i miesiąca",
+        "Wyszukiwanie zagląda do nazw plików i pól; nowe filtry brak:linków i ma:pusty-link",
+        "Po scaleniu notatek stare linki działają dalej, a panel „Linki” pokazuje też linki do akapitów",
+        "Zwinięte podzadania zostają zwinięte; pozycję listy przeciągniesz razem z podzadaniami",
+        "Eksport ZIP zabiera zdjęcia, a import wczytuje je z powrotem",
+        "Wklejony albo upuszczony obraz trafia w miejsce kursora; tekst ze stron zachowuje tabele i listy",
+        "„Scal…” z podglądem przy podobnych notatkach i „Możliwe duplikaty” w Skrzynce",
+        "Cofnij i ponów w edytorze, „Poprzednia wersja”, gotowe listy (zakupy, pakowanie, sprzątanie) oraz data i godzina jednym stuknięciem",
+        "Podfolder nie znika z listy, gdy na innym telefonie usunięto jego folder nadrzędny",
+        "„Link do tego akapitu” w menu „/” i zwijanie gałęzi etykiet w pasku bocznym",
+      ],
+    },
+    {
+      title: "Dziś i Skrzynka",
+      items: [
+        "Każdą kartę Dziś można ukryć i przestawić",
+        "„Wszystkie na jutro” przekłada zaległe terminy naraz, z jednym „Cofnij”",
+        "Notatka z terminem nie zalega już w Skrzynce; „Odłóż do…” i lista „Odłożone”",
+        "Porządkowanie Skrzynki z klawiatury i jej osobne sortowanie",
+        "Na szerokim ekranie Dziś ma dwie kolumny, a wiersz „Jutro” pokazuje dostawy i serwis",
+      ],
+    },
+    {
+      title: "Terminy i przypomnienia",
+      items: [
+        "Na telefonie przypomnienie zajmuje jeden wiersz i czeka, aż skończysz pisać albo zamkniesz okno",
+        "Przypomnienie o liście mówi, ile zrobione i co następne",
+        "Powtarzanie „pierwszy poniedziałek miesiąca” i „co N dni od wykonania”",
+        "Powtarzanie i datę wpiszesz słowami, np. „weekend” albo „za 2 tygodnie”",
+        "Akcje na wielu zaznaczonych terminach, filtr i historia „Zrobione”",
+        "„Wcześniej” w oknie „Nowy termin”; „Nowy termin…” i „Przypomnij o tej notatce…” w palecie poleceń",
+        "Ctrl+Enter w tytule nowego terminu nie tworzy już dwóch terminów",
+        "Godziny ciszy z osobnym oknem na weekend",
+      ],
+    },
+    {
+      title: "Kalendarz i Grafik",
+      items: [
+        "Karta „Teraz w pracy” mieści się na każdym ekranie i pokazuje następną zmianę",
+        "Stuknięcie w pustą godzinę zakłada termin; przeciąganie co 15 minut i widok 3 dni na tablecie",
+        "Ostrzeżenia Kodeksu pracy: wolna niedziela raz na 4 tygodnie i roczny limit nadgodzin",
+        "Oś dnia zwija długie puste godziny do jednego wiersza, np. „10:00–17:00 wolne”; stuknij go, żeby je rozwinąć",
+        "W Kalendarzu każdy dzień miesiąca ma własne pole, także ten bez terminów",
+        "Zmiany z Grafiku widać w Kalendarzu jako pasek koloru na dole dnia, a urlop i wolne jako pasek przerywany",
+        "Po nałożeniu cyklu dni w Grafiku wypełniają się falą od pierwszego",
+        "Wydruk grafiku",
+        "„Koniec zmiany teraz” w palecie poleceń z każdego widoku",
+      ],
+    },
+    {
+      title: "Praca: budowa i dziennik",
+      items: [
+        "Kafel „Usterka” z aparatem, stany naprawy, zdjęcia przed i po oraz lista usterek w PDF",
+        "Protokół odbioru w jednym oknie, z ostrzeżeniem „Zmieniono po podpisie”; zdjęcie w protokole próby",
+        "Brak materiału przypisany do miejsca na budowie",
+        "Zdjęcia w PDF i ZIP bez lokalizacji",
+        "Kolejka zdjęć pokazuje stan każdego zdjęcia, z „Ponów zapis” i „Anuluj”",
+        "Własna lista kontrolna wpisu dla każdego etapu i dyktowanie rur z metrami",
+        "Usunięcie budowy, etapu i tematu cofniesz w całości",
+      ],
+    },
+    {
+      title: "Praca: faktury i zlecenia",
+      items: [
+        "Faktura prosto z rozliczenia budowy, wspólna lista faktur i „Do wgrania do KSeF” na Dziś",
+        "Wpłaty do faktur i częściowa zapłata; Należności pokazują, ile zostało",
+        "Kwoty zleceń i klientów po korekcie; zlecenie z anulowaną fakturą wraca do „Do wystawienia”",
+        "Powiadomienie wieczorem przed terminem zlecenia i wybór miesiąca w przeglądzie wycen",
+      ],
+    },
+    {
+      title: "Praca: plany",
+      items: [
+        "Plany z PDF i DXF: ostry obraz przy każdym powiększeniu, warstwy i szukanie tekstu na rysunku",
+        "Pomiar z przyciąganiem do linii i lupą, skala z rysunku",
+        "Znaczniki i pinezki usterek w kolorze stanu, bez wychodzenia z planu",
+        "Porównanie dwóch wersji planu, eksport PNG i PDF w wybranej rozdzielczości",
+        "Zestawienie z kosztami i zapasem na docinki; wszystkie strony PDF naraz",
+      ],
+    },
+    {
+      title: "Praca: nauka",
+      items: [
+        "Limit nowych pytań dziennie, fiszki z własnych pytań i podpowiedź przy często mylonych",
+        "30 pytań z dokumentacji KAN-therm; przerwana runda zachowuje odpowiedzi",
+      ],
+    },
+    {
+      title: "Ćwiczenia i Długi",
+      items: [
+        "Rekordy i wykres postępu z osią dat; „Użyj ostatnich” bierze liczbę serii z planu",
+        "Prowadzony trening wznawia się po zamknięciu aplikacji; przerwa po każdej serii i „Wstecz”",
+        "Posiłek i trening dopiszesz do dowolnego dnia z ostatnich 60; odżywki w CSV",
+        "Długi: trwająca pożyczka w ratach, zaległe osoby na górze i „Ponów za 7 dni”",
+      ],
+    },
+    {
+      title: "Skarbiec, kopie i synchronizacja",
+      items: [
+        "Ustawienia synchronizacji otwierają się także bez internetu",
+        "Kopia zabiera własne ćwiczenia razem z treningami i pamięta zmienione zestawy materiału",
+        "Kopia dzienna nie pokaże notatki prywatnej bez odblokowania skarbca",
+        "Przeniesienie notatki do skarbca ukrywa też jej aliasy, pola własne, historię wersji i tytuł w historii powiadomień — na każdym urządzeniu",
+        "Pełna kopia szyfrowana hasłem",
+        "Naprawa uszkodzonego skarbca i usuwanie biometrii w Ustawieniach; „Prywatne” w pasku bocznym",
+        "Ostatnia synchronizacja każdego urządzenia, „Brak wymiany od N dni” i ostrzeżenie o rozmiarze notatek",
+        "Android: przeniesienie danych z przeglądarki przy pierwszym uruchomieniu",
+      ],
+    },
+    {
+      title: "Wygląd, dostępność i szybkość",
+      items: [
+        "Strzałki na klawiaturze w kolejnych zakładkach i grupach wyboru",
+        "Raport diagnostyczny mierzy szybkość reakcji w każdym dziale — tylko na urządzeniu",
+        "Lista „Co nowego” w tym oknie",
+        "Zaznaczenie zakładki płynnie przejeżdża do tej, którą wybierzesz",
+        "Należności, suma wyceny oraz kalorie i białko przeliczają się na Twoich oczach po każdej zmianie",
+        "Na telefonie „+” stoi zawsze pośrodku dolnego paska, a szukanie jest pod lupą u góry",
+        "Pole szukania mówi, co przeszukuje, np. „Szukaj terminów…” albo „Szukaj w Skrzynce…”",
+        "Na małym telefonie puste listy mieszczą się w całości nad dolnym paskiem",
+        "Zachęta do instalacji zajmuje jeden wiersz i pojawia się dopiero po trzech dniach używania",
+        "Większy tekst na telefonie i wygodniejsza szerokość wiersza w edytorze i czytniku",
+        "Lepszy kontrast, czytelniejsze nazwy przycisków i obsługa wymuszonych kolorów systemu",
+        "Samouczek w trzech kartach i szybszy start aplikacji",
+      ],
+    },
+    {
+      title: "Do wypróbowania",
+      items: [
+        "Włączysz w Ustawieniach → Ogólne → Funkcje w przygotowaniu",
+        "Kanwa: notatki, teksty i linki połączone strzałkami, z minimapą i eksportem PNG",
+        "Folder z notatkami .md na dysku komputera, zgodny w obie strony, razem z obrazami",
+        "Szukanie po znaczeniu i podobne notatki — model działa na urządzeniu",
+      ],
+    },
+  ],
+};
+
 /** Wszystkie funkcje, działami — w kolejności z paska bocznego. */
 export const FEATURE_GROUPS: FeatureGroup[] = [
   {
@@ -69,26 +221,28 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
       "Edytor Markdown z podglądem na żywo, listy zadań z podzadaniami, kolorowanie kodu, wzory matematyczne i diagramy Mermaid",
       "Linki [[…]] z aliasami, osadzanie notatek i bloków ^id, lokalny graf i boczny panel powiązań, podgląd notatki „Obok”",
       "Notatki tygodnia i miesiąca, wyodrębnianie zaznaczenia do nowej notatki, szablony ze zmiennymi",
+      "Scalanie duplikatów z podglądem, własny szablon notatki dnia, tygodnia i miesiąca",
       "Etykiety zagnieżdżone, foldery, przypięcia, archiwum i kosz z „Cofnij”",
       "Właściwości notatek (własne pola), widoki: kafle, lista, tablica, tabela i galeria; zapisane widoki i zapytania osadzone w notatce",
-      "Szybkie wyszukiwanie z filtrami (np. pole>5, ścieżka:, ma:prywatne), także bez polskich znaków",
+      "Szybkie wyszukiwanie z filtrami (np. pole>5, ścieżka:, brak:linków, ma:prywatne), także w nazwach plików i bez polskich znaków",
       "Oś czasu i porównanie wersji notatki, podpowiedź duplikatu, spis treści",
       "Zdjęcia z opisem, podgląd PDF, pliki przeciągnięte na edytor, notatka głosowa",
-      "Import z innych aplikacji (także ZIP) ze sprawdzeniem przed zapisem i „Cofnij ostatni import”",
+      "Import z innych aplikacji (także ZIP) ze sprawdzeniem przed zapisem i „Cofnij ostatni import”; eksport ZIP ze zdjęciami",
     ],
   },
   {
     title: "Dziś i Skrzynka",
     items: [
       "Ekran dnia: zmiana z grafiku, zaległe i dzisiejsze terminy, należności, powtórki, notatka dnia i podgląd jutra",
-      "Karty do wyboru na każdym urządzeniu",
-      "Skrzynka do szybkiego zapisu myśli — także dyktowaniem — z trybem porządkowania i „Odłóż”",
+      "Karty do wyboru i ułożenia na każdym urządzeniu, „Wszystkie na jutro” dla zaległych",
+      "Skrzynka do szybkiego zapisu myśli — także dyktowaniem — z trybem porządkowania, „Odłóż do…” i listą „Odłożone”",
     ],
   },
   {
     title: "Terminy i przypomnienia",
     items: [
-      "Przypomnienia jednorazowe i serie (co dzień, tydzień, miesiąc, względem grafiku), z datą końca",
+      "Przypomnienia jednorazowe i serie (co dzień, tydzień, miesiąc, np. pierwszy poniedziałek, od wykonania, względem grafiku), z datą końca",
+      "Akcje na wielu terminach naraz, filtr i historia „Zrobione”",
       "Wcześniejsze przypomnienie, „Odłóż” i „Odłóż do…”, zakończenie serii, dymek zbiorczy",
       "„Przegapione” i prognoza serii na najbliższe 7 dni",
       "Termin wyłapany z treści notatki jako podpowiedź",
@@ -98,7 +252,7 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
   {
     title: "Kalendarz",
     items: [
-      "Miesiąc, dzień i oś godzin; agenda miesiąca na telefonie",
+      "Miesiąc, dzień i oś godzin z terminem ze stuknięcia w godzinę; agenda miesiąca na telefonie",
       "Przeciąganie terminów, zmiany z grafiku w siatce, polskie święta",
       "Wydruk i eksport do .ics",
     ],
@@ -108,27 +262,29 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
     items: [
       "Wiele grafików, rodzaje zmian, cykle i szablony tygodnia, malowanie pędzlem",
       "Rozliczenie godzin: nadgodziny, dodatek nocny i za 100%, okres rozliczeniowy, niepełny etat",
-      "Cofnij i ponów, eksport i udostępnianie grafiku",
+      "Ostrzeżenia Kodeksu pracy o wolnych niedzielach i limicie nadgodzin",
+      "Cofnij i ponów, wydruk, eksport i udostępnianie grafiku",
     ],
   },
   {
     title: "Praca",
     items: [
-      "Dziennik budowy: wpisy ze zdjęciami (też z galerii z godziną zrobienia), problemy i usterki ze statusem, etapy, plan na dziś",
+      "Dziennik budowy: wpisy ze zdjęciami (też z galerii z godziną zrobienia), usterki ze stanem naprawy i listą w PDF, etapy, plan na dziś",
       "Braki materiału dyktowane głosem — także bez internetu — i jedna lista do hurtowni",
       "Materiał: katalog rur i kształtek, zestawy, zużycie, materiał w aucie, punkty w pomieszczeniach",
       "Protokół odbioru i potwierdzenie wykonania jako PDF z podpisem klienta, raport dnia i tygodnia",
       "Klienci, wyceny jako dokument, cenniki, zaliczki i przypomnienia po wycenie; zlecenia własne (fuchy)",
-      "Faktury KSeF z kodem QR, korekty i zaszyfrowany eksport faktur",
-      "Analizator planów hydraulicznych: skala, trasy, rozpoznawanie opisów (OCR), symbole i zestawienie materiałów do CSV",
+      "Faktury KSeF z kodem QR, także z rozliczenia budowy, wpłaty, korekty i zaszyfrowany eksport faktur",
+      "Analizator planów hydraulicznych z PDF, DXF i zdjęć: skala, warstwy, pomiar, trasy, rozpoznawanie opisów (OCR), symbole",
+      "Pinezki usterek na planie, porównanie wersji, zestawienie materiałów z kosztami do CSV, eksport PNG i PDF",
       "Kilometrówka, czas na budowie, paczka budowy dla pomocnika, kalkulatory",
-      "Nauka do egzaminu: quiz, powtórki, egzamin próbny, własne pytania",
+      "Nauka do egzaminu: quiz, powtórki, egzamin próbny, własne pytania i fiszki",
     ],
   },
   {
     title: "Ćwiczenia",
     items: [
-      "Dziennik treningu: serie, ciężar, serie na czas, własne ćwiczenia, plany dni i prowadzony trening z przerwą",
+      "Dziennik treningu: serie, ciężar, serie na czas, własne ćwiczenia, plany dni i prowadzony trening z przerwą, wznawiany po zamknięciu aplikacji",
       "Podpowiedź progresji, zapas po serii, rozgrzewka, tydzień lżej, rekordy i szacowany 1RM",
       "Dieta: kalorie i białko, ulubione posiłki, powtórz wczoraj, średnia z 7 dni, cel białka z masy ciała",
       "Odżywki z przypomnieniami, masa ciała z wykresem, eksport CSV i podsumowanie miesiąca",
@@ -146,14 +302,14 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
     title: "Skarbiec",
     items: [
       "Notatki prywatne szyfrowane hasłem, blokada po czasie i po schowaniu karty",
-      "Odblokowanie biometrią, kod awaryjny do wydruku, szyfrogram do pobrania",
+      "Odblokowanie biometrią, kod awaryjny do wydruku, szyfrogram do pobrania, naprawa uszkodzonego skarbca",
     ],
   },
   {
     title: "Dane i synchronizacja",
     items: [
       "Parowanie urządzeń kodem lub skanem, synchronizacja bezpośrednia albo przez szyfrowany przekaźnik",
-      "Pełna kopia JSON, codzienne kopie na urządzeniu, zapis kopii do wybranego pliku, „Wyślij kopię”",
+      "Pełna kopia JSON, także szyfrowana hasłem, codzienne kopie na urządzeniu, zapis kopii do wybranego pliku, „Wyślij kopię”",
       "Przywracanie z podglądem i kopią „przed przywróceniem”, ostrzeżenia przed uszkodzonymi danymi",
     ],
   },

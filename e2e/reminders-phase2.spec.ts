@@ -35,7 +35,9 @@ test("Gotowe działa przy nadchodzącym terminie w Terminach i zdejmuje go z lis
 test("pusty widok Terminów: „Nowy termin” otwiera okno terminu (1d, C1)", async ({ page }) => {
   await page.getByRole("button", { name: "Terminy" }).first().click();
   await expect(page.getByText("Nie masz żadnych terminów")).toBeVisible();
-  // Przycisk jest w główce działu i w pustym stanie — oba otwierają to samo okno.
-  await page.getByRole("button", { name: "Nowy termin" }).last().click();
+  // Jeden przycisk na ekran (2.4): w główce działu.
+  const add = page.getByRole("button", { name: "Nowy termin" });
+  await expect(add).toHaveCount(1);
+  await add.click();
   await expect(page.getByRole("dialog", { name: "Nowy termin" })).toBeVisible();
 });

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { carryPieces, clockOf, hourBackground, minutesOfDay, shiftPieces, timelineHours } from "./dayTimeline";
+import { axisRows, carryPieces, clockOf, hourBackground, minutesOfDay, shiftPieces, timelineHours } from "./dayTimeline";
 import type { ShiftType } from "@/lib/shifts";
 
 const shift = (over: Partial<ShiftType>): ShiftType =>
@@ -48,6 +48,45 @@ describe("timelineHours — zakres osi", () => {
 
   it("nie wychodzi poza dobę", () => {
     expect(timelineHours([{ from: 0, to: 1800, work: true }], [1439])).toEqual({ from: 0, to: 24 });
+  });
+});
+
+describe("axisRows — puste godziny zwinięte (2.7)", () => {
+  const range = { from: 7, to: 21 };
+  const hour = (h: number) => ({ kind: "hour", hour: h });
+
+  it("jeden termin o 9:00: krótka przerwa rozpisana, reszta dnia w jednym wierszu", () => {
+    expect(axisRows(range, [], [9 * 60])).toEqual([hour(7), hour(8), hour(9), { kind: "free", from: 10, to: 21 }]);
+  });
+
+  it("pusty dzień to jeden wiersz", () => {
+    expect(axisRows(range, [], [])).toEqual([{ kind: "free", from: 7, to: 21 }]);
+  });
+
+  it("godziny zmiany nie są wolne, także napoczęte i w przerwie", () => {
+    const pieces = shiftPieces(shift({ end: "14:30", breakMin: 60, breakAt: "11:00" }));
+    expect(axisRows(range, pieces, [])).toEqual([
+      ...[7, 8, 9, 10, 11, 12, 13, 14].map(hour),
+      { kind: "free", from: 15, to: 21 },
+    ]);
+  });
+
+  it("zmiana kończąca się o pełnej godzinie nie zajmuje następnej", () => {
+    expect(axisRows(range, shiftPieces(shift({})), []).at(-1)).toEqual({ kind: "free", from: 15, to: 21 });
+  });
+
+  it("bieżąca godzina ma własny wiersz i dzieli pusty odcinek", () => {
+    expect(axisRows(range, [], [], 12 * 60 + 40)).toEqual([
+      { kind: "free", from: 7, to: 12 },
+      hour(12),
+      { kind: "free", from: 13, to: 21 },
+    ]);
+  });
+
+  it("wiersze pokrywają cały zakres bez luk", () => {
+    const covered = axisRows({ from: 0, to: 24 }, carryPieces(shift({ start: "22:00", end: "06:00" })), [600, 1439], 700)
+      .flatMap((r) => (r.kind === "hour" ? [r.hour] : Array.from({ length: r.to - r.from }, (_, i) => r.from + i)));
+    expect(covered).toEqual(Array.from({ length: 24 }, (_, i) => i));
   });
 });
 

@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Bookmark, Clock, Search, X } from "lucide-react";
 import { m as motion } from "framer-motion";
+import { useLocation } from "react-router-dom";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { spring } from "@/lib/motion";
@@ -8,6 +9,8 @@ import { useMotionPref } from "@/hooks/useMotionPref";
 import { useNotesContext } from "@/hooks/NotesProvider";
 import { useSavedFilters, sameQuery, MAX_FILTER_NAME } from "@/lib/savedFilters";
 import { suggestOperators, applySuggestion, emptySuggestions, type Suggestion } from "@/lib/searchSuggest";
+import { parseViewRoute } from "@/lib/viewRoute";
+import type { View } from "@/lib/types/view";
 import { clearRecentSearches, loadRecentSearches, saveRecentSearch } from "@/lib/recentSearches";
 
 interface SearchBarProps {
@@ -16,8 +19,17 @@ interface SearchBarProps {
   className?: string;
 }
 
-/** Stała etykieta pola: podpowiedzi operatorów są w pustym wyniku wyszukiwania, a nie w polu, które się zmienia. */
-const PLACEHOLDER = "Szukaj notatek...";
+/** Pole mówi, co przeszukuje (2.3): zakres to bieżący widok. Podpowiedzi operatorów są w pustym wyniku, nie w polu. */
+const SCOPE: Partial<Record<View, string>> = {
+  reminders: "Szukaj terminów",
+  inbox: "Szukaj w Skrzynce",
+  today: "Szukaj w notatkach z dziś",
+  week: "Szukaj w tym tygodniu",
+  archive: "Szukaj w Archiwum",
+  trash: "Szukaj w Koszu",
+  folder: "Szukaj w folderze",
+  label: "Szukaj w etykiecie",
+};
 
 /** Pauza w pisaniu, po której zapytanie idzie do widoku (filtrowanie 300 kafli na każdy znak blokowało klawiaturę). */
 const SEARCH_DEBOUNCE_MS = 150;
@@ -48,6 +60,8 @@ export function SearchBar({ value: externalValue, onChange, className }: SearchB
     timer.current = window.setTimeout(() => { sent.current = v; onChange(v); }, SEARCH_DEBOUNCE_MS);
   };
   const [focused, setFocused] = useState(false);
+  // Widok z adresu, nie z propsa: pole stoi w nagłówku i w treści, a zakres ma być w obu ten sam.
+  const scope = SCOPE[parseViewRoute(useLocation().pathname, "").view];
   const { reduced } = useMotionPref();
   const { allLabels, folders } = useNotesContext();
   const { filters, add } = useSavedFilters();
@@ -129,8 +143,9 @@ export function SearchBar({ value: externalValue, onChange, className }: SearchB
         onFocus={() => { setFocused(true); setRecent(loadRecentSearches()); }}
         onBlur={() => { setFocused(false); setRecent(saveRecentSearch(value)); }}
         onKeyDown={onKeyDown}
-        placeholder={PLACEHOLDER}
-        aria-label="Szukaj w notatkach"
+        data-notes-search
+        placeholder={scope ? `${scope}…` : "Szukaj notatek..."}
+        aria-label={scope ?? "Szukaj w notatkach"}
         enterKeyHint="search"
         autoCapitalize="off"
         autoCorrect="off"

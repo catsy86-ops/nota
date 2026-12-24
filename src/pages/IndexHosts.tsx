@@ -1,15 +1,15 @@
-import { Suspense, useCallback, type RefObject } from "react";
+import { Suspense, useCallback, type ComponentProps, type RefObject } from "react";
 import type { Note } from "@/lib/types/note";
 import type { View } from "@/lib/types/view";
 import { useReminderSinkOn } from "@/lib/reminders/sink";
 import { AchievementStamp } from "@/components/AchievementStamp";
 import { AppearanceLinkImport } from "@/components/settings/AppearanceLinkImport";
-import { QuickPresetsHost } from "@/components/settings/QuickPresets";
+import { QuickPresetsHost } from "@/components/settings/QuickPresetsHost";
 import { AboutHost } from "@/components/about/AboutHost";
 import { AwayChangesHost } from "@/components/sync/AwayChangesHost";
 import { FolderSyncHost } from "@/components/FolderSyncHost";
 import { MeaningHost } from "@/components/MeaningHost";
-import { SiteArrivalPrompt, OnboardingTour, DailyReportNudge, PushScheduleSync, ShiftEveningNudge, StudyOverdueSync } from "./indexViews";
+import { AchievementToasts, SiteArrivalPrompt, OnboardingTour, DailyReportNudge, PushScheduleSync, ShiftEveningNudge, StudyOverdueSync } from "./indexViews";
 import { IdleWarmup, MarkOpenedSync, ReaderHistoryKeys, SearchTermsSync, UndoHandlersSync } from "./IndexEffects";
 
 /**
@@ -20,7 +20,7 @@ import { IdleWarmup, MarkOpenedSync, ReaderHistoryKeys, SearchTermsSync, UndoHan
  */
 
 /** Efekty w tle i przypominajki (przed `IndexOverlays`). */
-export function IndexBackground({ search, restore, unarchive, readerId, notesRef, archivedRef, showPreview, reminderNotes, setView }: {
+export function IndexBackground({ search, restore, unarchive, readerId, notesRef, archivedRef, showPreview, reminderNotes, setView, achievements }: {
   search: string;
   restore: (ids: string[]) => void;
   unarchive: (id: string) => void;
@@ -30,6 +30,7 @@ export function IndexBackground({ search, restore, unarchive, readerId, notesRef
   showPreview: (id: string) => void;
   reminderNotes: Note[];
   setView: (view: View) => void;
+  achievements: ComponentProps<typeof AchievementToasts>;
 }) {
   const pushEnabled = useReminderSinkOn();
   const openShifts = useCallback(() => setView("shifts"), [setView]);
@@ -52,6 +53,8 @@ export function IndexBackground({ search, restore, unarchive, readerId, notesRef
         </Suspense>
       </Suspense>
 
+      {/* Własna granica: odznaki nie czekają na sąsiednie paczki, a one na nie. */}
+      <Suspense fallback={null}><AchievementToasts {...achievements} /></Suspense>
       <AchievementStamp />
     </>
   );
@@ -67,8 +70,8 @@ export function IndexHosts({ openNote }: { openNote: (id: string) => void }) {
       <Suspense fallback={null}>
         <OnboardingTour />
         <AppearanceLinkImport />
-        <QuickPresetsHost />
       </Suspense>
+      <QuickPresetsHost />
     </>
   );
 }

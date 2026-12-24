@@ -191,6 +191,7 @@ Nie zmienione (świadomie): amber domyślnego Zeszytu na papierze ma 2.65:1 — 
 - **Co robi.** Zestawy są w okienku „Zestaw wyglądu” (szybki dostęp niżej); sekcja **Zestawy** w Ustawienia → Wygląd → Szybko usunięta na prośbę użytkownika 2026-11-03 (`cf3c60c`) (razem z „Zapisz tu”). Gotowe — **Budowa** (Odblask, tryb budowa, gładkie tło, wyraźne ramki, tekst 125%, poświata wyłączona, ruch ograniczony) i **Noc** (ciemna Zorza, ciche tło, łagodna poświata) — oraz **Mój 1–3**: przywrócenie zapisanego wyglądu jednym stuknięciem. **„Zapisz bieżący wygląd”** pod listą (decyzja właściciela 2026-11-30, wraca zapis usunięty razem z sekcją w Ustawieniach) zapisuje obecny wygląd do pierwszego wolnego miejsca Mój 1–3; gdy wszystkie trzy są zajęte, pod listą pojawia się „Który zestaw zastąpić…” z przyciskami Mój 1–3 i „Anuluj”. Okienko zostaje otwarte, a nowy wiersz „Mój N” pojawia się od razu. Każde zastosowanie i każdy zapis pokazuje komunikat z „Cofnij”.
 - **Gdzie.** `src/lib/appearancePresets.ts` (`PRESETS`, `readSlot`, `saveSlot` — zwraca poprzednią zawartość do „Cofnij”, `restoreSlot`, `firstFreeSlot`, `applyValues`), okienko w `src/components/settings/QuickPresets.tsx`.
 - **Jak działa.** Gotowy zestaw zmienia tylko swoje klucze (`replace: false`), więc akcent, krój i układ zostają. Własny slot zapisuje i przywraca cały wygląd (`replace: true`, klucze spoza zapisu wracają do domyślnych). Zmiana idzie tą samą ścieżką co reset: zapis w localStorage i zdarzenie `storage` — bez przeładowania. Sloty to klucze `kaczy.appearance.slot.N.v1` (per urządzenie).
+- **Ładowanie.** Okienko jest w osobnej paczce; w starcie zostaje tylko `src/components/settings/QuickPresetsHost.tsx`, który je montuje przy pierwszym otwarciu (budżet wejściowego JS, 2026-12-24).
 - **Szybki dostęp.** Przytrzymanie (500 ms) albo prawy przycisk na przełączniku jasności — w nagłówku, w pasku bocznym i na kafelku „Tryb ciemny” w „Więcej” na telefonie — otwiera okienko „Zestaw wyglądu”: Budowa, Noc, zapisane Mój 1–3 i Domyślny wygląd, każdy z „Cofnij”. Zwykłe stuknięcie dalej przełącza jasność. Kod: `src/hooks/useLongPress.ts` (przytrzymanie i `contextmenu`, bez podwójnego wywołania na Androidzie), `src/components/settings/QuickPresets.tsx` (`QuickPresetsHost`, montowany w `Index.tsx`), `src/lib/quickPresets.ts` (zdarzenie `kaczy:quick-presets`). Na telefonie okienko otwiera się 320 ms po zamknięciu arkusza „Więcej” — arkusz oddaje fokus przyciskowi „Więcej”, a fokus poza okienkiem Radix by je zamknął.
 - **Ograniczenia.** Uszkodzony slot jest traktowany jak pusty (więc „Zapisz bieżący” go nadpisze jako wolny). Nie ma nazw własnych ani usuwania pojedynczego miejsca — tylko zastąpienie. Format kluczy bez zmian (bez wpisu w `docs/dane-wersje.md`).
 - **Testy.** Vitest: `src/lib/appearancePresets.test.ts` (gotowy zestaw zmienia tylko swoje klucze i „Cofnij” wraca; slot zapisuje i przywraca cały wygląd; uszkodzony slot; pierwsze wolne miejsce i „Cofnij” zapisu). E2E: `e2e/quick-presets.spec.ts` (telefon: przytrzymanie kafelka → Noc i „Cofnij”; komputer: prawy przycisk → Budowa, zwykły klik dalej przełącza jasność; „Zapisz bieżący wygląd” do trzech miejsc, „Cofnij”, wybór miejsca przy pełnych).
@@ -635,7 +636,7 @@ W1.7 — commit po tym wpisie (2026-11-19).
 
 ### Testy
 
-- `src/test/hexColors.test.ts`. Testy Pracy, planów i `celebrate` przechodzą. `src/lib/study/perf.test.ts` pada tylko przy równoległym przebiegu (pomiar czasu), osobno przechodzi.
+- `src/test/hexColors.test.ts`. Testy Pracy, planów i `celebrate` przechodzą. `src/lib/perf.test.ts` pada tylko przy równoległym przebiegu (pomiar czasu), osobno przechodzi.
 
 ### Commit
 
@@ -1589,3 +1590,12 @@ W galerii nad miniaturami jest filtr „Wszystkie / Jasne / Ciemne / Ruchome”.
 - **Hydraulika** (`skins/hydraulika.css`): rury i woda w tle mają ok. 60% dawnej siły, bo tekst leżał na wyraźnych pasach.
 - **Notatka:** „Zapisz” w edytorze (`NoteEditor.tsx`) to pełny przycisk, nie sam napis.
 - **Testy.** `e2e/settings-a11y.spec.ts`, zrzuty `e2e/visual.spec.ts`.
+
+## Mikrointerakcje: pigułka zakładek, fala cyklu i liczby (Etap 3, 2026-12-24)
+
+- **Co robi:** zaznaczenie w zakładkach i przełącznikach przejeżdża do wybranej pozycji (220 ms). Po nałożeniu cyklu dni w Grafiku wypełniają się falą od pierwszego, razem 320 ms, w miesiącu i w tygodniu. Należności, suma wyceny oraz kalorie i białko w Diecie przeliczają się po Twojej akcji.
+- **Gdzie jest:** `ui/sliding-pill.ts` (`useSlidingPill`) i `.pill-track`, `.pill-item`, `.stamp-wave`, `.num-roll` w `src/styles/motion.css`; `ui/tabs.tsx`, `ui/toggle-group.tsx`, `ui/segmented.tsx`; `waveDelays` w `src/lib/shifts/cycleWave.ts`, `useStampedDays.ts`; `ui/animated-number.tsx`.
+- **Jak działa:** tło pozycji to pseudoelement, a przejazd używa tylko `transform`, więc układ się nie przelicza. Rusza po zmianie `data-state`, nigdy przy pierwszym malowaniu. Opóźnienia fali liczą się z widocznych dni, więc roczny cykl trwa tyle samo co tygodniowy. `AnimatedNumber` ma w DOM od razu wynik, a wartości pośrednie rysuje pseudoelement; czytnik ekranu i testy widzą tylko kwotę końcową.
+- **Ograniczenia:** wariant `plain` (czytnik, Statystyki, Kanwa) nie ma karteczki, więc nic nie przejeżdża. Przy ograniczonym ruchu stan zmienia się od razu.
+- **Testy:** `sliding-pill.test.tsx`, `animated-number.test.tsx`, `useStampedDays.test.ts`, `cycleWave.test.ts`.
+- **Commit:** jeszcze bez commita, 2026-12-24.

@@ -127,6 +127,8 @@ const BUDGET = {
   // Cel 1,5 MB wymagałby też Nauki, Grafiku i Markdownu poza precache — nie zrobione, bo łamie offline-first tych działów.
   // 2026-10-21: 3 276 392 B (3,12 MB, 106 plików) po stylach Matryca i Hydraulika (MatrixRain, skins.css) — próg 3,2 MB (decyzja użytkownika).
   precacheBytes: 5.15 * KB * KB, // 2026-12-23: 5,05 → 5,15 MiB (decyzja właściciela; zmierzone 5193,5 KiB, 377 plików po Fali 3: Notatki, Dziś, Skrzynka, T1 część i T5 — Fala 3 dołożyła ok. 46 KiB). 2026-12-19: 5,0 → 5,05 MiB (decyzja właściciela; zmierzone 5 259 755 B, 377 plików po B2.2 — już przed nim 5 254 516 B po Fali 0 planu dopracowania). 2026-12-15: 4,95 → 5,0 MiB (zgoda właściciela w planie rozwoju i QoL, F1; zmierzone 5 190 568 B, 365 plików — o ~0,1 KiB ponad próg po Etapie 2 i K1 kanwy; zapas ~51 KiB na K2/K3/A-1). 2026-12-07: 4,85 → 4,95 MiB (decyzja właściciela; zmierzone 5 085 336 B po planie „Praca w pracy” i scaleniu startu — zapas był ~250 B). 2026-12-03: 4,75 → 4,85 MiB (decyzja właściciela C6; zmierzone 4 994 686 B, 331 plików po P2.3–P4.3). 2026-12-01: 4,65 → 4,75 MiB (decyzja właściciela M-1 planu 15 stylów: próg w górę zamiast leniwego CSS stylów; pięć nowych stylów z wzorami SVG to ok. 73 KB CSS, zmierzone 4 801 KiB po nich). 2026-11-25: 4,62 → 4,65 MiB (decyzja właściciela; zmierzone 4 845 529 B, 307 plików: Trusted Types S1.1, znacznik „serwer lokalny” S1.2). 2026-11-23 (później): 4,6 → 4,62 MiB (decyzja właściciela, wariant A; zmierzone 4 823 575 B, 305 plików: Mermaid jako obraz blob: S1.6, podział Index A2.3–A2.4, licznik renderów A2.5 — zapas ~20 KiB). 2026-11-23: 4,4 → 4,6 MiB (decyzja właściciela; zmierzone 4,57 MiB, 301 plików — przekroczone już na 7ef014c0 po planie warstwy wizualnej i ruchu). 2026-11-13: 4,3 → 4,4 MiB (zmierzone 4 529 642 B, 267 plików: kartoteka klientów — leniwy chunk ClientsView 12,9 KB i przetasowanie wspólnych chunków; decyzja właściciela, wariant 1). Wcześniej: 2026-11-12: 4,25 → 4,3 MiB (zmierzone 4 462 812 B, 256 plików: korekty i szyfrowany eksport faktur KSeF, Ćwiczenia 2.x/3.4/4.x, silnik wyszukiwania notatek w Workerze — jeden wspólny Worker z Pracą, bez drugiej kopii MiniSearch; zatwierdzone przez właściciela 2026-11-12). 2026-11-11: 4,2 → 4,25 MiB (B5.6: Worker wyszukiwania dubluje MiniSearch, +19 KB; zmierzone 4 405 350 B, 246 plików; do potwierdzenia przez właściciela). 2026-11-05: 4,0 → 4,2 MiB (decyzja właściciela przed Etapem 2 nowego planu; zmierzone 4 182 396 B = 3,989 MiB, 233 pliki, zapas był 11,6 KiB). 2026-10-30: 3,9 → 4,0 MiB (decyzja właściciela, T-10 planu motywów; zmierzone 4 087 501 B = 3,898 MiB, 219 plików, po Fali 0 i przed Falą 1). 2026-10-27 (później): 3,8 → 3,9 MiB (decyzja właściciela; zmierzone 4 022 837 B = 3,836 MiB, 204 pliki, po planie motywów: akcenty, drugie schematy, Odblask, Kafle, Tablica). 2026-10-27: 3,4 → 3,8 MiB (decyzja właściciela, 2026-10-27; zmierzone 3 949 725 B = 3,767 MiB po Nowym terminie, Widoku z punktami 3.10, preferencjach 3.12, Fazie 5 i wczesnym ładowaniu 4.1 — 197 plików). 2026-10-26: 3,2 → 3,4 MiB (Terminy 1.1–1.6, T-4, 1.2, parser dat, Skrzynka S-1, Powłoka). 2026-10-11: 3,85 MB, 72 plików
+  // 2026-12-24: 78 004 B (76,2 KB) — arkusz aplikacji z 15 stylami 70 021 B i KaTeX 7 983 B. Style zostają w jednym arkuszu (decyzja M-1).
+  cssGzip: 78 * KB,
   domPhone: 10_500, // 2026-10-11: 9 763 przy 300 notatkach (mozaika)
   domDesktop: 20_500, // 2026-10-11: 19 220 — akcje kafla w DOM dla najechania
 };
@@ -135,6 +137,12 @@ test("budżet: wejściowy JS (gzip) @smoke", () => {
   const sizes = eagerChunks().map((f) => [f, gzipSync(readFileSync(path.join(assetsDir, f))).length] as const);
   const total = sizes.reduce((a, [, n]) => a + n, 0);
   expect(total, `wejściowy JS ${Math.round(total / KB)} KB gzip: ${sizes.map(([f, n]) => `${f} ${Math.round(n / KB)}`).join(", ")}`).toBeLessThanOrEqual(BUDGET.eagerJsGzip);
+});
+
+test("budżet: CSS całej aplikacji @smoke", () => {
+  const sizes = readdirSync(assetsDir).filter((f) => f.endsWith(".css")).map((f) => [f, gzipSync(readFileSync(path.join(assetsDir, f))).length] as const);
+  const total = sizes.reduce((a, [, n]) => a + n, 0);
+  expect(total, `CSS ${(total / KB).toFixed(1)} KB gzip: ${sizes.map(([f, n]) => `${f} ${Math.round(n / KB)}`).join(", ")}`).toBeLessThanOrEqual(BUDGET.cssGzip);
 });
 
 test("wykresy (recharts) poza precache i paczką startową @smoke", () => {
@@ -154,6 +162,67 @@ test("budżet: precache service workera @smoke", () => {
   expect(urls.length, "sw.js powinien mieć listę precache").toBeGreaterThan(10);
   const total = urls.reduce((a, u) => a + statSync(path.join(distDir, u)).size, 0);
   expect(total, `precache ${(total / KB / KB).toFixed(2)} MB (${urls.length} plików)`).toBeLessThanOrEqual(BUDGET.precacheBytes);
+});
+
+/** Wzorce `globIgnores` z vite.config.ts; `{a,b}` rozwinięte na osobne wzorce (najwyżej jeden nawias we wzorcu). */
+function precacheIgnores(): string[] {
+  const src = readFileSync(path.resolve(here, "..", "vite.config.ts"), "utf8");
+  const block = src.slice(src.indexOf("globIgnores: ["), src.indexOf("maximumFileSizeToCacheInBytes"));
+  return [...block.matchAll(/^\s*"([^"]+)",/gm)].flatMap(([, p]) => {
+    const [, before, options, after] = /^([^{]*)\{([^}]*)\}(.*)$/.exec(p) ?? [];
+    return options === undefined ? [p] : options.split(",").map((o) => before + o + after);
+  });
+}
+
+/** Dopasowanie wzorca: tylko `**` i `*`, bo innych znaków te wzorce nie używają. */
+function globMatches(file: string, glob: string): boolean {
+  const source = glob.split(/(\*\*\/|\*\*|\*)/).map((part) =>
+    part === "**/" ? "(?:.*/)?" : part === "**" ? ".*" : part === "*" ? "[^/]*" : part.replace(/[.+?^$()|[\]\\]/g, "\\$&"));
+  return new RegExp(`^${source.join("")}$`).test(file);
+}
+
+/** Zabezpieczenia, które dziś nie muszą w nic trafiać: zestawy znaków spoza `fonts-latin` i katalogi silników bez plików z `globPatterns`. */
+const GUARD_ONLY = /cyrillic|greek|vietnamese|^\*\*\/(ocr|mermaid|pdf)\/\*\*$/;
+
+test("koszyki precache: każdy wzorzec trafia w plik, każdy plik ma koszyk @smoke", () => {
+  const files = readdirSync(distDir, { recursive: true, withFileTypes: true })
+    .filter((d) => d.isFile())
+    .map((d) => path.relative(distDir, path.join(d.parentPath, d.name)).replaceAll("\\", "/"))
+    .filter((f) => /\.(js|css|html|ico|png|svg|woff2?)$/.test(f));
+  const ignores = precacheIgnores();
+  expect(ignores.length, "wzorce globIgnores odczytane z vite.config.ts").toBeGreaterThan(20);
+
+  // Martwy wzorzec = chunk zmienił nazwę i mógł po cichu wrócić do plików offline (tak było z wykresami).
+  const dead = ignores.filter((p) => !GUARD_ONLY.test(p) && !files.some((f) => globMatches(f, p)));
+  expect(dead, "wzorce globIgnores bez żadnego pliku").toEqual([]);
+
+  const precached = new Set([...readFileSync(path.join(distDir, "sw.js"), "utf8").matchAll(/url:"([^"]+)"/g)].map((m) => m[1]));
+  const lost = files.filter((f) => !precached.has(f) && !/^(sw|workbox-[\w-]+)\.js$/.test(f) && !ignores.some((p) => globMatches(f, p)));
+  expect(lost, "pliki poza precache i bez wzorca (np. większe niż maximumFileSizeToCacheInBytes)").toEqual([]);
+});
+
+/** Paczki świadomie poza precache → kto z precache może ich statycznie potrzebować (offline działa dopiero po pierwszym użyciu online). */
+const ONLINE_FIRST: Record<string, RegExp> = {
+  pdfWriter: /Pdf$/, // eksporty PDF
+  codelang: /^code(Highlight|Languages)$/, // bez nich blok kodu jest zwykłym tekstem
+  meaningIndex: /^(suggestions|InboxDuplicates)$/, // dodatki przez `lazyOptional`
+  PlansView: /^(parse|summary)$/, // części widoku Planów
+  "chart-style": /^YearCharts$/, // wykresy roku w Grafiku
+};
+
+test("offline: paczka z precache ma w precache także swoje statyczne importy @smoke", () => {
+  const sw = readFileSync(path.join(distDir, "sw.js"), "utf8");
+  const precached = new Set([...sw.matchAll(/url:"assets\/([^"]+\.js)"/g)].map((m) => m[1]));
+  // Skrót w nazwie ma 8 znaków i sam może zawierać „-”.
+  const base = (f: string) => f.replace(/-[\w-]{8}\.js$/, "");
+  const broken: string[] = [];
+  for (const file of precached) {
+    const code = readFileSync(path.join(assetsDir, file), "utf8");
+    for (const [, dep] of code.matchAll(/(?:from|import)"\.\/([A-Za-z0-9._-]+\.js)"/g)) {
+      if (!precached.has(dep) && !ONLINE_FIRST[base(dep)]?.test(base(file))) broken.push(`${file} → ${dep}`);
+    }
+  }
+  expect(broken, "te paczki nie wczytają się offline").toEqual([]);
 });
 
 const NOW = Date.now();

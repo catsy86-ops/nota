@@ -68,7 +68,7 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
   // Historia wersji trzyma jawny tekst, więc dla notatek prywatnych jej po prostu nie ma.
   versions.setBlocker((id) => store.isLocked(id));
   // Moduły nie importują się nawzajem: zależność w obie strony (zapis ↔ odzysk) idzie przez leniwe strzałki.
-  const { schedule, enqueue, listBlobs, writeNow, flush, decryptOne, ensureDecrypted, decryptAll, migrateToV2, scheduleCompaction } = createContentIO(s, store, {
+  const { schedule, enqueue, listBlobs, writeNow, flush, decryptOne, ensureDecrypted, decryptAll, migrateToV2, sealLeftoverFields, scheduleCompaction } = createContentIO(s, store, {
     writeDelayMs,
     now,
     tryRetired: (id, token, k) => tryRetired(id, token, k),
@@ -85,7 +85,7 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     checkThrottle, recordFailure, recordSuccess, retryInMs, setup, unlock, hasPasskeys, passkeyCount, addPasskey, removePasskeys, unlockWithPasskey,
     unlockWithRecoveryCode, verifyRecoveryCode, lock, dropSession,
   } = createLifecycle(s, store, {
-    iterations, minIterations, now, loadRetired, decryptAll, migrateToV2, maintainRetired, flush, clearRetiredSession, foreignOffer, offeredFps,
+    iterations, minIterations, now, loadRetired, decryptAll, migrateToV2, sealLeftoverFields, maintainRetired, flush, clearRetiredSession, foreignOffer, offeredFps,
   });
 
   const { lockNote, removeLock, duplicate, reencryptCopy, copySession, sealCopy, adoptCopy, createNote } = createNoteOps(s, store, { versions, now, listBlobs, scheduleCompaction });

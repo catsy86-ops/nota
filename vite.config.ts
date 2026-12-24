@@ -92,12 +92,12 @@ export default defineConfig(() => ({
           "**/unbounded-latin-ext*.woff2",
           // Eksport PDF (jsPDF + html2canvas + purify + index.es) i Statystyki: ~1,1 MB, rzadko używane.
           // Nie w precache — trafiają do cache `static-assets` przy pierwszym użyciu (offline wcześniej: błąd).
-          "**/{exportPdf,index.es,html2canvas,html2canvas.esm,purify.es,StatsDialog,jspdf.es.min,handoverPdf,reportPdf,pdfWriter}-*.js",
+          "**/{exportPdf,index.es,html2canvas,purify.es,StatsDialog,jspdf.es.min,handoverPdf,reportPdf,pdfWriter}-*.js",
           // Wykresy (recharts, ~360 KB): Grafik „Rok” i Statystyki. Poza precache; `prefetchViewsWhenIdle` pobiera je w tle
           // przy pierwszej sesji online, potem leżą w `static-assets` (offline zostaje po pierwszym połączeniu).
           // Rolldown nazywa ten chunk od przypadkowego modułu w środku (dawniej „BarChart-*”, od 2026-12 „chart-style-*”);
           // `bundle.spec` sprawdza po zawartości, że wykresy nie wróciły do precache pod inną nazwą.
-          "**/{BarChart,chart-style}-*.js",
+          "**/chart-style-*.js",
           // Skan kodu QR do parowania (jsQR ~130 KB): parowanie i tak wymaga sieci, więc offline nic nie daje (2026-10-28, P3.2).
           "**/{jsQR,QrScanDialog}-*.js",
           // Synchronizacja WebRTC (y-webrtc ~110 KB): łączy urządzenia, więc i tak działa tylko z siecią;
@@ -127,9 +127,9 @@ export default defineConfig(() => ({
           // DXF i narzędzia Planów (P4–P6 planu końcowego): parser w workerze, import, eksport, usterka z pinezki — części
           // leniwego widoku Planów, pobierane razem z nim (`static-assets`).
           "**/{dxf.worker,dxfClient,dxfImport,dxfHandlers,dxfDraw,planExport,pinJournal}-*.js",
-          // Rolldown nazywa chunk tesseract.js „src-*” (od tesseract.js/src), a wasm-feature-detect „esm-*”;
-          // `bundle.spec` sprawdza po zawartości, że żaden plik OCR nie wszedł do precache pod inną nazwą.
-          "**/{ocrClient,src,esm}-*.js",
+          // Biblioteki OCR mają stałą nazwę z grupy `vendor-ocr` niżej. Wzorce „src-*” i „esm-*” (nazwy domyślne Rolldowna) łapały
+          // też cudze paczki: kod QR parowania wypadł z precache i Ustawienia → Synchronizacja nie otwierały się offline.
+          "**/{ocrClient,vendor-ocr}-*.js",
           // Lokalne AI (Faza 9): silnik ONNX w Workerze i widoki — bez pobranego modelu (~150 MB z sieci) i tak nic nie robią;
           // po pierwszym użyciu leżą w `static-assets`, więc z modelem działają offline. WASM silnika nie pasuje do `globPatterns`.
           "**/{embed.worker,meaningIndex,MeaningSettings,modelCache,SimilarNotes,TriageSuggest}-*.js",
@@ -243,6 +243,8 @@ export default defineConfig(() => ({
             { name: "vendor-react", test: /[/\\]node_modules[/\\](react|react-dom|scheduler|react-router|react-router-dom)[/\\]/ },
             // Gramatyki bloków kodu (plan Notatek 5.3): osobna grupa, żeby dało się ją wyłączyć z precache.
             { name: "codelang", test: /[/\\]node_modules[/\\](@codemirror[/\\]lang-(javascript|css|html|json|sql|python|yaml|xml)|@lezer[/\\](javascript|css|html|json|python|yaml|xml))[/\\]/ },
+            // OCR Planów: stała nazwa do wyłączenia z precache (bez niej „src-*” i „esm-*”, jak wiele innych paczek).
+            { name: "vendor-ocr", test: /[/\\]node_modules[/\\](tesseract\.js|wasm-feature-detect)[/\\]/, minSize: 0 },
             { name: "vendor-dnd", test: /[/\\]node_modules[/\\]@dnd-kit[/\\]/ },
             // Bez suwaka, przełącznika, zakładek i paska postępu: są tylko w Ustawieniach, Pracy i Statystykach,
             // więc nie muszą jechać w starcie (Plan-nowy 1.5). Wspólne części Radix zostają w grupie.

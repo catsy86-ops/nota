@@ -2,9 +2,9 @@ import type { Note } from "@/lib/types/note";
 import type { YjsStore } from "@/lib/yjsStore";
 import type { VersionsStore } from "@/lib/versionsStore";
 import { logDiag } from "@/lib/diagnostics";
-import { futureFieldsJson, parseContent, parseFutureFields, privateMetaOf, type PrivateContent } from "@/lib/private/content";
+import { fieldsFromFuture, futureFieldsJson, mergePrivateFields, parseContent, parseFutureFields, privateFieldsOf, privateMetaOf, withoutAliases, type PrivateContent } from "@/lib/private/content";
 import { encryptNoteWrite } from "@/lib/private/noteCipher";
-import { METADATA_IN_CIPHERTEXT_SCHEMA, writeFormatAllowed } from "@/lib/formatSchema";
+import { METADATA_IN_CIPHERTEXT_SCHEMA, PRIVATE_FIELDS_SCHEMA, writeFormatAllowed } from "@/lib/formatSchema";
 import { decryptNoteString } from "@/lib/vault";
 import { hasVaultFiles } from "@/lib/vaultBlobRefs";
 import type { VaultSession } from "@/lib/private/session";
@@ -30,9 +30,13 @@ export function createNoteOps(s: VaultSession, store: YjsStore, deps: NoteOpsDep
         if (!plain) return { ok: false, reason: "missing" };
         if (plain.images.length || plain.attachments?.length) return { ok: false, reason: "has-files" };
         const meta = writeFormatAllowed(METADATA_IN_CIPHERTEXT_SCHEMA) ? privateMetaOf(plain) : undefined;
+        const sealFields = writeFormatAllowed(PRIVATE_FIELDS_SCHEMA);
+        // `saved`: pola, które starsza wersja odłożyła przy zdjęciu blokady; bez bramki też wracają, skąd przyszły.
+        const sealedOf = (n: Note) => mergePrivateFields(fieldsFromFuture(store.getFutureContent(id)), sealFields ? privateFieldsOf(n) : undefined);
+        const fields = sealedOf(plain);
         // Pola z przyszłości zachowane przy zdjęciu blokady wracają do szyfrogramu (znane pola mają pierwszeństwo).
         const future = parseFutureFields(store.getFutureContent(id));
-        const content: PrivateContent = { ...future, title: plain.title, content: plain.content, checklist: plain.checklist, labels: plain.labels, ...(meta ? { meta } : {}) };
+        const content: PrivateContent = { ...future, title: plain.title, content: plain.content, checklist: plain.checklist, labels: plain.labels, ...(meta ? { meta } : {}), ...(fields ? { fields } : {}) };
         const json = JSON.stringify(content);
         const print0 = s.sessionFingerprint;
         const token = await encryptNoteWrite(k, json, id, s.sessionEpoch);
@@ -40,8 +44,9 @@ export function createNoteOps(s: VaultSession, store: YjsStore, deps: NoteOpsDep
         // Edytor mógł zatwierdzić szkic w trakcie szyfrowania — wtedy powtarzamy.
         const again = store.readPlainNote(id);
         const againMeta = writeFormatAllowed(METADATA_IN_CIPHERTEXT_SCHEMA) && again ? privateMetaOf(again) : undefined;
-        if (!again || JSON.stringify({ ...parseFutureFields(store.getFutureContent(id)), title: again.title, content: again.content, checklist: again.checklist, labels: again.labels, ...(againMeta ? { meta: againMeta } : {}) }) !== json) continue;
-        if (!store.lockNote(id, token, writeFormatAllowed(METADATA_IN_CIPHERTEXT_SCHEMA))) return { ok: false, reason: "missing" };
+        const againFields = again ? sealedOf(again) : undefined;
+        if (!again || JSON.stringify({ ...parseFutureFields(store.getFutureContent(id)), title: again.title, content: again.content, checklist: again.checklist, labels: again.labels, ...(againMeta ? { meta: againMeta } : {}), ...(againFields ? { fields: againFields } : {}) }) !== json) continue;
+        if (!store.lockNote(id, token, writeFormatAllowed(METADATA_IN_CIPHERTEXT_SCHEMA), sealFields)) return { ok: false, reason: "missing" };
         s.cache.set(id, { vault: token, content, dirty: false });
         listBlobs(id, content, token, false);
         versions.remove(id);
@@ -67,7 +72,7 @@ export function createNoteOps(s: VaultSession, store: YjsStore, deps: NoteOpsDep
     const t = s.timers.get(id);
     if (t) { clearTimeout(t); s.timers.delete(id); }
     // C-14: pola z przyszłości nie mieszczą się w jawnym modelu — idą do osobnego klucza dokumentu.
-    const ok = store.unlockNote(id, { ...entry.content, ...(entry.content.meta ?? {}) }, futureFieldsJson(entry.content));
+    const ok = store.unlockNote(id, { ...entry.content, ...(entry.content.meta ?? {}), ...(mergePrivateFields(entry.content.fields, store.leftoverFields(id)) ?? {}) }, futureFieldsJson(entry.content));
     s.cache.delete(id);
     s.emit();
     return ok;
@@ -80,7 +85,7 @@ export function createNoteOps(s: VaultSession, store: YjsStore, deps: NoteOpsDep
     const original = store.projectNotes().find((n) => n.id === id);
     if (!k || s.locking || s.rekeying || !entry || !original) return null;
     const newId = crypto.randomUUID();
-    const content: PrivateContent = { ...entry.content, title: entry.content.title ? `${entry.content.title} (kopia)` : "" };
+    const content: PrivateContent = { ...withoutAliases(entry.content), title: entry.content.title ? `${entry.content.title} (kopia)` : "" };
     const print0 = s.sessionFingerprint;
     const token = await encryptNoteWrite(k, JSON.stringify(content), newId, s.sessionEpoch);
     if (!s.sessionStill(k, print0) || s.rekeying) return null;
@@ -108,7 +113,7 @@ export function createNoteOps(s: VaultSession, store: YjsStore, deps: NoteOpsDep
     const epoch0 = s.sessionEpoch;
     try {
       const parsed = parseContent(await decryptNoteString(k, token, oldId, s.sessionEpoch));
-      const content: PrivateContent = { ...parsed, meta: { ...parsed.meta, folderId } };
+      const content: PrivateContent = { ...withoutAliases(parsed), meta: { ...parsed.meta, folderId } };
       const next = await encryptNoteWrite(k, JSON.stringify(content), newId, s.sessionEpoch);
       if (s.key !== k || s.sessionEpoch !== epoch0) return null;
       return { token: next, content };
@@ -137,7 +142,8 @@ export function createNoteOps(s: VaultSession, store: YjsStore, deps: NoteOpsDep
     const epoch0 = s.sessionEpoch;
     try {
       const meta = writeFormatAllowed(METADATA_IN_CIPHERTEXT_SCHEMA) ? privateMetaOf(note) : undefined;
-      const content: PrivateContent = { title: note.title, content: note.content, checklist: note.checklist, labels: note.labels, ...(meta ? { meta } : {}) };
+      const fields = writeFormatAllowed(PRIVATE_FIELDS_SCHEMA) ? privateFieldsOf({ props: note.props }) : undefined;
+      const content: PrivateContent = { title: note.title, content: note.content, checklist: note.checklist, labels: note.labels, ...(meta ? { meta } : {}), ...(fields ? { fields } : {}) };
       const token = await encryptNoteWrite(k, JSON.stringify(content), note.id, s.sessionEpoch);
       if (s.key !== k || s.sessionEpoch !== epoch0) return null;
       return { token, content };

@@ -272,13 +272,13 @@ Plan: `docs-zrobione/plan-ui-ux-qol-2026-10-25.md`. Faza 0 nie zmienia wyglądu 
 - **Ruch wyłączony** dwukrotnie: `kaczy.motion.v1 = "reduced"` i `emulateMedia({ reducedMotion })`, plus `animations: "disabled"` w `toHaveScreenshot`.
 - **Maski:** `[data-visual-mask]` oraz wszystkie `canvas`. Płótno Matrixa (deszcz znaków) animuje się mimo ograniczonego ruchu, więc bez maski zrzut był niestabilny.
 - **Odstęp 800 ms** po `fonts.ready`. Krój stylu dociągany jest przy pierwszym malowaniu, a animacja wejścia jeszcze trwa; bez tego zrzut łapał dwie nakładające się klatki (Praca, Miedź).
-- **Próg `maxDiffPixelRatio: 0.01`.** Różnice antyaliasingu między przebiegami były poniżej tego progu po ustabilizowaniu powyższego.
+- **Limit różnic: 50 pikseli** (`DIFF_LIMIT` w `e2e/helpers/visual.ts`), obok progu 1%; wygrywa mniejszy. Sam 1% to 12 960 pikseli na komputerze, więc podmieniony napis przechodził. Zniknięcie jednego słowa to 69–154 piksele, a szum między przebiegami do 7. Zmiany pojedynczej cyfry (9–15 pikseli) limit nie łapie.
 - **Progi strażnika** po codemodach (2026-10-27): promienie 11, cienie 0, warstwy 0. Zostałe `rounded-sm` (pozycje menu, zakładki, checkbox, pieczątka „Umiem”) są liczone od `--radius`, więc idą za motywem.
 - **Sonda** liczy INP jako najdłuższą interakcję sesji (nie percentyl), do porównań przed/po wystarczy. CLS pomija przesunięcia z `hadRecentInput`.
 
 ### Ograniczenia i pułapki
 
-- **Zrzuty są zależne od systemu.** Bazowe są `-win32`. Na innym OS trzeba je wygenerować od nowa (`npm run test:visual -- --update-snapshots`).
+- **Zrzuty są zależne od systemu.** Bazowe są `-win32`. Na innym OS trzeba je wygenerować od nowa (`npm run test:visual -- --update-snapshots=all`; samo `--update-snapshots` nadpisuje tylko wzorce powyżej limitu).
 - **Zrzuty trzeba odnawiać po każdej zmianie maski lub odstępu.** Stare bazowe porównują się z nowym zachowaniem i padają.
 - **Brakujący wzorzec Playwright zapisuje, ale test i tak oznacza jako nieudany** (także przy `--update-snapshots=missing`). Drugi przebieg powinien już przejść.
 - **Pierwsze uruchomienie** to jedyny zrzut bez `seedNotes` (`prepare(..., { seed: false })`). Pokazuje przewodnik, bo `kaczy.tour.seen.v1` nie jest ustawione.
@@ -1023,7 +1023,7 @@ Plan: `docs-zrobione/plan-ui-motywy-2026-10-27.md`. Faza 0 porządkuje, jak skó
 ## Wspólne — plan mobile 2026-10-28 (fala 1, zamknięta)
 
 ### Co robi
-- **Lupa na telefonie** w nagłówku i w dolnym pasku (widoki bez pola szukania: Grafik, Kalendarz, Praca, Długi, Ćwiczenia). Otwiera paletę poleceń. Dolny pasek ma wtedy sześć komórek (`grid-cols-6`), więc FAB stoi pół komórki od osi. Regułę „widok ma pole szukania” trzyma `src/lib/viewSearch.ts` (`viewHasSearch`), używana przez nagłówek i pasek.
+- **Lupa na telefonie** w nagłówku (widoki bez pola szukania: Grafik, Kalendarz, Praca, Długi, Ćwiczenia). Otwiera paletę poleceń. Dolny pasek ma zawsze pięć pozycji z „+” w środku. Regułę „widok ma pole szukania” trzyma `src/lib/viewSearch.ts` (`viewHasSearch`).
 - **Skrzynka:** klawiatura telefonu pokazuje „Wyślij” zamiast „Enter” (`enterKeyHint="send"`). Enter nadal zapisuje.
 - **Akapity** (`p`, `li`) łamią się bez pojedynczego słowa w ostatniej linii (`text-wrap: pretty`), obok istniejącego `balance` dla nagłówków.
 - **Karta budowy: przycisk ZIP działa.** Poprawka regresji z P6.2: dialog wywoływał `zip` bez pobrania go z hooka, a hook dostawał typ `SiteCard` zamiast `SiteInfo` (brak `first`/`last`).
@@ -1031,7 +1031,6 @@ Plan: `docs-zrobione/plan-ui-motywy-2026-10-27.md`. Faza 0 porządkuje, jak skó
 
 ### Gdzie jest
 - `src/components/AppHeader.tsx` — prop `onOpenPalette`, przycisk `Search` z `sm:hidden`.
-- `src/components/BottomNav.tsx` — komórka „Szukaj” (`showPaletteSlot`), prop `onOpenPalette`.
 - `src/lib/viewSearch.ts` + `viewSearch.test.ts` — `viewHasSearch(view)`.
 - `src/pages/Index.tsx` — przekazanie `onOpenPalette={() => setPaletteOpen(true)}` do `AppHeader`.
 - `src/components/InboxCapture.tsx` — `enterKeyHint="send"` na textarea.
@@ -1163,3 +1162,11 @@ Plan: `docs-zrobione/plan-ui-motywy-2026-10-27.md`. Faza 0 porządkuje, jak skó
 - **Rozwijane sekcje.** `<details>` bez własnej strzałki dostały klasę `disclosure` (strzałka aplikacji zamiast trójkąta przeglądarki).
 - **Ograniczenia.** Etykiety pól w starszych formularzach (np. Kalkulatory, Faktura) nadal mają 12 px (13,5 px na telefonie).
 - **Testy.** `src/test/designTokens.test.ts`, `e2e/reminders-phase2.spec.ts`, `e2e/composer-reminder.spec.ts`, `e2e/site-home.spec.ts`.
+
+## Strzałki w grupach wyboru i foldery osierocone (4.9, 2026-12-24)
+
+- **Co robi.** Grupy „jedna z kilku” i zakładki obsługują strzałki i mają jeden przystanek Tab. Podfolder, którego folder nadrzędny usunięto na innym telefonie, jest na najwyższym poziomie listy, a nie znika.
+- **Gdzie jest.** `src/components/ui/tabs.tsx` (`variant="plain"`); Kanwa, Statystyki i panel boczny czytnika na `Tabs`; czas przerwy, kolor znacznika, rodzaj symbolu i próbki na `ToggleGroup`. Foldery: `src/lib/folderTree.ts` (`rootFolders`), używane w `FolderPicker`, `AppSidebar` i `folderProgress`.
+- **Ograniczenia i pułapki.** Zakładki „Edycja” i „Podgląd” w `NoteEditor` nie mają jeszcze strzałek (paczka startowa). Czytnik ma jeden `TabsContent`, bo portale `sideSlot` celują w jeden element.
+- **Testy.** `src/components/ui/tabs.test.tsx`, `radioGroups.test.tsx`, `tabPanels.test.tsx`, `FolderPicker.orphan.test.tsx`.
+- **Commit.** jeszcze bez commita (2026-12-24).

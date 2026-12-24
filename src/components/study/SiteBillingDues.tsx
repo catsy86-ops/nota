@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { FileSpreadsheet, FileText, MessageCircle, Plus, Receipt, X } from "lucide-react";
+import { AnimatedNumber } from "@/components/ui/animated-number";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { haptic } from "@/lib/haptics";
@@ -102,7 +103,7 @@ export function SiteBillingDues({ site, billing, hours, points }: {
       </ul>
       <p className="flex justify-between border-t border-dashed border-border pt-1 text-sm">
         <span className="text-muted-foreground">Naliczone</span>
-        <span className="font-mono font-semibold tabular-nums" data-testid="billing-accrued">{money(st.accrued)}</span>
+        <AnimatedNumber value={st.accrued} format={money} className="text-end font-mono font-semibold" data-testid="billing-accrued" />
       </p>
 
       <ul className="space-y-1 text-sm" aria-label="Wpłaty">
@@ -135,7 +136,7 @@ export function SiteBillingDues({ site, billing, hours, points }: {
       <p className="flex items-baseline justify-between pt-1" data-testid="billing-due">
         <span className="text-sm font-semibold">{st.due >= 0 ? "Zostało do zapłaty" : "Nadpłata"}</span>
         <span className={cn("num-lg border-b-[3px] border-double pb-0.5", st.due > 0 ? "border-primary text-foreground" : "border-border text-muted-foreground")}>
-          {money(Math.abs(st.due))}
+          <AnimatedNumber value={Math.abs(st.due)} format={money} className="text-end" />
         </span>
       </p>
       {st.due > 0 && site.phone && (

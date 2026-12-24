@@ -1,6 +1,5 @@
 import { isNativeShell } from "@/lib/native/platform";
 import { createPersistedStore } from "@/lib/persistedStore";
-import { uploadSchedule } from "@/lib/push/client";
 import { pushPrefs } from "@/lib/push/prefs";
 import type { PushItem } from "@/lib/push/schedule";
 import { DZIEN } from "@/lib/storage/names";
@@ -9,6 +8,7 @@ import { DZIEN } from "@/lib/storage/names";
  * Ujście harmonogramu przypomnień (F1.1): ta sama lista `PushItem` z `buildPushSchedule` trafia
  * albo na serwer Web Push (PWA), albo do alarmów systemowych (APK). Strona z timerami
  * (`useReminderNotifications`) nie jest ujściem — działa zawsze, gdy aplikacja jest otwarta.
+ * Tu są tylko ustawienia i typy (paczka startowa); wybór ujścia i wysyłka: `activeSink.ts`.
  */
 /** Gdzie kończy się obcięta lista (`buildPushSchedulePlan`). */
 export interface ScheduleHorizon {
@@ -28,13 +28,6 @@ export interface ReminderSink {
   clear(): Promise<void>;
 }
 
-const webpushSink: ReminderSink = {
-  id: "webpush",
-  available: async () => pushPrefs.get().enabled,
-  replace: (items, keepalive = false) => uploadSchedule([...items], keepalive),
-  clear: async () => undefined, // wyłączenie robi `disablePush` (wypisuje subskrypcję na serwerze)
-};
-
 /** Alarmy systemowe w APK. Ustawienie urządzenia, poza kopią zapasową — zgodę daje system każdemu telefonowi osobno. */
 const NATIVE_ALARMS_KEY = DZIEN.alarms;
 interface NativeAlarmPrefs {
@@ -50,12 +43,6 @@ export const nativeAlarmPrefs = createPersistedStore<NativeAlarmPrefs>(NATIVE_AL
 
 /** Kod natywny wczytuje się dopiero w powłoce — PWA nie pobiera wtyczki. */
 export const loadNativeSink = () => import("./nativeSink");
-
-/** Ujście dla tego urządzenia albo `null`, gdy przypomnienia przy zamkniętej aplikacji są wyłączone. */
-export async function activeSink(): Promise<ReminderSink | null> {
-  if (isNativeShell()) return nativeAlarmPrefs.get().enabled ? (await loadNativeSink()).nativeSink : null;
-  return pushPrefs.get().enabled ? webpushSink : null;
-}
 
 /** Czy `PushScheduleSync` ma być zamontowany (hook — reaguje na zmianę ustawień). */
 export function useReminderSinkOn(): boolean {

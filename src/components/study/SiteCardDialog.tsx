@@ -61,7 +61,7 @@ import { mapsHref, prettyPhone, smsHref, telHref } from "@/lib/study/contact";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { cardVariant } from "@/components/ui/card";
 import { useTrackUse } from "@/lib/study/usage";
-import { measureSpan } from "@/lib/study/perf";
+import { measureSpan } from "@/lib/perf";
 import { OnceHint } from "@/components/guide/OnceHint";
 
 

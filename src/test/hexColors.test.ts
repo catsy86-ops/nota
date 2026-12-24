@@ -16,7 +16,7 @@ const KNOWN: Record<string, number> = {
   "src/components/study/SiteSignatureDialog.tsx": 2,
   "src/hooks/useTheme.ts": 2,
   "src/lib/accentMeta.ts": 75, // 2026-12-01: +5 stylów × 5 próbek (plan 15 stylów)
-  "src/lib/celebrate.ts": 14,
+  "src/lib/celebrateEffects.ts": 14,
   "src/lib/backup/download.ts": 8,
   "src/lib/frameLook.ts": 6,
   "src/lib/glowLook.ts": 5,

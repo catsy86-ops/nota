@@ -1,3 +1,4 @@
+import { rootFolders } from "@/lib/folderTree";
 import type { Folder, Note } from "@/lib/types/note";
 
 export interface Progress { done: number; total: number }
@@ -56,6 +57,6 @@ export function folderProgress(notes: Note[], folders: Folder[]): Map<string, Pr
     if (sum.total) out.set(f.id, sum);
     return sum;
   };
-  for (const root of byParent.get(null) ?? []) visit(root, 0);
+  for (const root of rootFolders(folders)) visit(root, 0);
   return out;
 }

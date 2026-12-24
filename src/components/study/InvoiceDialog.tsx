@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Select } from "@/components/ui/select";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { LinkButton } from "@/components/ui/link-button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { haptic } from "@/lib/haptics";
@@ -183,13 +184,13 @@ export function InvoiceDialog({ open, onOpenChange, site, job, billing }: {
               <span>Z kartoteki: {client.name}</span>
               {buyerDiffers(buyer, client) && (
                 <>
-                  <button type="button" onClick={() => setBuyer(buyerFromClient(client))} className="pressable underline underline-offset-2 hover:text-foreground coarse:min-h-11">Przywróć dane klienta</button>
-                  <button type="button" onClick={saveBuyer} className="pressable underline underline-offset-2 hover:text-foreground coarse:min-h-11" data-testid="buyer-save">Zapisz u klienta</button>
+                  <LinkButton onClick={() => setBuyer(buyerFromClient(client))} className="pressable underline underline-offset-2 hover:text-foreground">Przywróć dane klienta</LinkButton>
+                  <LinkButton onClick={saveBuyer} className="pressable underline underline-offset-2 hover:text-foreground" data-testid="buyer-save">Zapisz u klienta</LinkButton>
                 </>
               )}
             </div>
           ) : buyer.name.trim() ? (
-            <button type="button" onClick={addBuyerToClients} className="pressable text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground coarse:min-h-11" data-testid="buyer-add">Dodaj nabywcę do klientów</button>
+            <LinkButton onClick={addBuyerToClients} className="pressable text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground" data-testid="buyer-add">Dodaj nabywcę do klientów</LinkButton>
           ) : null}
         </fieldset>
 

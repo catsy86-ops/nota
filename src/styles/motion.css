@@ -32,10 +32,13 @@
 /* Pieczątka: chip zmiany po naniesieniu pędzlem. Wskakuje z 1.12× do 1×,
    a obwódka w kolorze zmiany (--stamp) rozchodzi się jak odbicie stempla.
    Gaśnięcie: chip wyczyszczonego dnia znika szybciej, niż wszedł. */
-@keyframes stamp-in { from { opacity: 0.35; transform: scale(1.12); } }
+@keyframes stamp-in { from { opacity: var(--stamp-from, 0.35); transform: scale(1.12); } }
 @keyframes stamp-ring { from { opacity: 0.6; transform: scale(1); } to { opacity: 0; transform: scale(1.22); } }
 @keyframes stamp-out { to { opacity: 0; transform: scale(0.88); } }
-.stamp-in { animation: stamp-in var(--dur-base) var(--ease-out); animation-delay: var(--stamp-delay, 0ms); }
+/* Fala po nałożeniu cyklu (3.9): dni od pierwszego, opóźnienia z `waveDelays`; ostatni kończy po 320 ms. Bez obwódek. */
+.stamp-wave { --stamp-from: 0; animation: stamp-in var(--dur-fast) var(--ease-out) var(--stamp-delay, 0ms) backwards; }
+html[data-motion="reduced"] .stamp-wave { animation: none; }
+.stamp-in { animation: stamp-in var(--dur-base) var(--ease-out); }
 .stamp-in::after {
   content: "";
   position: absolute;
@@ -44,7 +47,6 @@
   border: 2px solid var(--stamp, currentColor);
   pointer-events: none;
   animation: stamp-ring var(--dur-slow) var(--ease-out) both;
-  animation-delay: var(--stamp-delay, 0ms);
 }
 .stamp-out { animation: stamp-out var(--dur-fast) var(--ease-in) both; pointer-events: none; }
 
@@ -165,6 +167,29 @@ html[data-motion="reduced"] .now-bar-sheen { display: none; }
    gdy się zmieni (`useBump` — nie przy pierwszym renderze). Dawniej puls skali. */
 @keyframes count-bump { from { transform: translateY(45%); opacity: 0.25; } }
 .count-bump { animation: count-bump 160ms var(--ease-out); }
+
+/* Pigułka wybranej pozycji (3.3): `Tabs`, `ToggleGroup` i `Segmented`. Tło leży pod wszystkimi etykietami toru, więc w przejeździe
+   żadnej nie zasłania; ruszeniem z poprzedniego miejsca zajmuje się `useSlidingPill` (`ui/sliding-pill.ts`). */
+.pill-track { isolation: isolate; }
+.pill-item { position: relative; }
+.pill-item:is([data-state="active"], [data-state="on"])::before {
+  content: "";
+  position: absolute;
+  inset: var(--pill-inset, -1px);
+  z-index: -1;
+  border: 1px solid color-mix(in oklab, var(--primary) 40%, transparent);
+  border-radius: inherit;
+  background: var(--card);
+  box-shadow: var(--elevation-1);
+  transform-origin: 0 0;
+}
+.pill-item:focus-visible::before { border-color: transparent; }
+
+/* Przeliczana liczba (`AnimatedNumber`): w DOM stoi wynik, widać `data-roll`. Oba w jednej komórce, więc szerokość
+   to dłuższy z nich i nic nie wystaje. Pusty tekst zastępczy — czytnik ekranu dostaje tylko wynik. */
+.num-roll[data-roll] { display: inline-grid; }
+.num-roll[data-roll] > span { grid-area: 1 / 1; opacity: 0; }
+.num-roll[data-roll]::after { content: attr(data-roll); content: attr(data-roll) / ""; grid-area: 1 / 1; }
 
 /* Drgnięcie pola przy błędzie: gra, gdy pole z `shake-invalid` dostaje
    `aria-invalid="true"` (próba zapisu). Czerwona ramka zostaje, ruch nie. */

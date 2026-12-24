@@ -46,6 +46,8 @@ export default tseslint.config(
       // F3: części magazynu wydzielone z yjsStore.ts.
       "src/lib/yjs/*.ts",
       "src/lib/yjsStore.test.ts",
+      // Ślady notatek prywatnych: blokada przysłana z drugiego dokumentu (Y.applyUpdate).
+      "src/lib/private/traces.test.ts",
       // Właściwości notatek: test synchronizacji dwóch dokumentów (Y.applyUpdate) i ręczny Y.Map w uszkodzonym wpisie.
       "src/lib/yjsStore.props.test.ts",
       "src/lib/yTextEdit.ts",
@@ -90,6 +92,8 @@ export default tseslint.config(
       "src/lib/sync/relayProvider.ts",
       "src/lib/sync/relayProvider.test.ts",
       "src/lib/sync/relayRollback.test.ts",
+      // 4.7: własności wiadomości przekaźnika — urządzenia to dokumenty Yjs.
+      "src/lib/sync/relayMessages.prop.test.ts",
       "src/lib/sync/relayServer.integration.test.ts",
       // Wymiana kodu: znacznik w mapie `syncControl` budowany w osobnym `Y.Doc`, kontrola nowego pokoju w dokumencie pomocniczym.
       "src/lib/sync/rekey.ts",

@@ -52,6 +52,15 @@ export async function settle(page: Page) {
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
 }
 
+/**
+ * Ile pikseli może się różnić. Playwright bierze mniejszy z dwóch limitów, więc na zrzutach stron rządzi liczba
+ * bezwzględna: 1% to 12 960 px przy 1440×900 i ok. 3300 px na telefonie, a podmieniony napis mieści się w tym bez śladu.
+ * Pomiar na wzorcach (2026-12-24, komparator Playwrighta): zniknięcie jednego słowa 12–16 px to 69–154 px, podmiana
+ * słowa na inne 111–221 px. Wzorce wygenerowane ponownie bez widocznej zmiany różniły się o 0–7 px (53 pary z historii).
+ * Samej cyfry (9–15 px) limit nie łapie.
+ */
+export const DIFF_LIMIT = { maxDiffPixels: 50, maxDiffPixelRatio: 0.01 } as const;
+
 export async function shoot(page: Page, name: string) {
   await expect(page).toHaveScreenshot(name, {
     fullPage: true,
@@ -59,7 +68,7 @@ export async function shoot(page: Page, name: string) {
     // Kanwa Matrixa (deszcz znaków) i inne płótna animują się mimo ograniczonego ruchu — maskowane.
     // Podkład planu (P2) rysuje się deterministycznie z obrazu — zostaje w zrzucie.
     mask: [page.locator("[data-visual-mask], canvas:not([data-testid='plan-background'])")],
-    maxDiffPixelRatio: 0.01,
+    ...DIFF_LIMIT,
   });
 }
 

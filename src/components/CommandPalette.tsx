@@ -325,26 +325,6 @@ export function CommandPalette({
             <CommandSeparator />
           </>
         )}
-        {view !== "shifts" && finishable && !search.trim() && (
-          <>
-            <CommandGroup heading="Grafik">
-              <CommandItem value="grafik skończyłem teraz koniec zmiany" onSelect={() => run(() => finishShiftNow(finishable))}>
-                <Clock className="size-4 mr-2" /> Koniec zmiany teraz
-              </CommandItem>
-            </CommandGroup>
-            <CommandSeparator />
-          </>
-        )}
-        {view === "shifts" && !search.trim() && (
-          <>
-            <CommandGroup heading="Grafik">
-              <CommandItem value="grafik skończyłem teraz koniec zmiany" onSelect={() => run(() => window.dispatchEvent(new Event(FINISH_SHIFT_NOW_EVENT)))}>
-                <Clock className="size-4 mr-2" /> Koniec zmiany teraz
-              </CommandItem>
-            </CommandGroup>
-            <CommandSeparator />
-          </>
-        )}
         {recentNav.length > 0 && !search.trim() && (
           <>
             <CommandGroup heading="Ostatnio użyte">
@@ -448,6 +428,12 @@ export function CommandPalette({
         {/* A3.4: grupy Kalendarz, Praca, Grafik i Akcje z rejestru poleceń (`src/lib/commands/`). */}
         {commandGroups(cmdCtx).map((g) => (
           <CommandGroup key={g.heading} heading={g.heading}>
+            {/* 1.13: jedna grupa „Grafik” — koniec zmiany stoi w niej pierwszy. */}
+            {g.heading === "Grafik" && (view === "shifts" || finishable) && (
+              <CommandItem value="grafik skończyłem teraz koniec zmiany" onSelect={() => run(() => (view === "shifts" ? window.dispatchEvent(new Event(FINISH_SHIFT_NOW_EVENT)) : finishShiftNow(finishable!)))}>
+                <Clock className="size-4 mr-2" /> Koniec zmiany teraz
+              </CommandItem>
+            )}
             {g.commands.map((c) => {
               const label = resolveLabel(c, cmdCtx);
               const right = c.hint?.(cmdCtx) ?? resolveShortcut(c);

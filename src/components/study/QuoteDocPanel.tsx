@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Button } from "@/components/ui/button";
+import { LinkButton } from "@/components/ui/link-button";
 import { cn } from "@/lib/utils";
 import { haptic } from "@/lib/haptics";
 import { localDayKey } from "@/lib/dayDone";
@@ -189,8 +190,8 @@ export function QuoteDocPanel({ siteId, job, signed, onSign }: {
             {doc.depositPaid !== undefined ? (
               <>
                 <span className="text-xs" data-testid="deposit-paid">Wpłynęła zaliczka: <span className="font-mono tabular-nums">{money(doc.depositPaid)}</span></span>
-                <button type="button" onClick={() => revertDeposit(siteId)} data-testid="deposit-revert"
-                  className="pressable text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground coarse:min-h-11">Cofnij wpłatę</button>
+                <LinkButton onClick={() => revertDeposit(siteId)} data-testid="deposit-revert"
+                  className="pressable text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground">Cofnij wpłatę</LinkButton>
               </>
             ) : (
               <Button type="button" variant="outline" size="sm" onClick={receive} className="coarse:h-11" data-testid="deposit-receive">Wpłynęła zaliczka</Button>
@@ -203,10 +204,10 @@ export function QuoteDocPanel({ siteId, job, signed, onSign }: {
         <div className="flex items-center gap-2">
           <label htmlFor={`quote-notes-${siteId}`} className="min-w-0 flex-1 section-caps">Uwagi i warunki</label>
           {terms && !doc?.notes && (
-            <button type="button" onClick={() => setQuoteDoc(siteId, { notes: terms })} data-testid="quote-terms-insert"
-              className="pressable text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground coarse:min-h-11">
+            <LinkButton onClick={() => setQuoteDoc(siteId, { notes: terms })} data-testid="quote-terms-insert"
+              className="pressable text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground">
               Wstaw domyślne warunki
-            </button>
+            </LinkButton>
           )}
         </div>
         <textarea

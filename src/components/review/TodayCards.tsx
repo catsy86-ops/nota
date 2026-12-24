@@ -2,6 +2,7 @@ import { Fragment, Suspense, lazy, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { ViewErrorBoundary } from "@/components/ViewErrorBoundary";
 import { CardSkeleton } from "@/components/ViewSkeleton";
+import { loadTodayCard } from "@/lib/todayCardModules";
 import type { Folder, Note } from "@/hooks/useNotes";
 import type { useNotesContext } from "@/hooks/NotesProvider";
 import type { useViewRoute } from "@/hooks/useViewRoute";
@@ -12,20 +13,21 @@ import { localDayKey } from "@/lib/dayDone";
 
 type NotesApi = ReturnType<typeof useNotesContext>;
 
-// Leniwe karty widoku Dziś — każda ładuje się osobno.
-const TodayShiftCard = lazy(() => import("@/components/review/TodayShiftCard").then((m) => ({ default: m.TodayShiftCard })));
-const TodayTimeline = lazy(() => import("@/components/review/TodayTimeline").then((m) => ({ default: m.TodayTimeline })));
-const TodayDueList = lazy(() => import("@/components/review/TodayDueList").then((m) => ({ default: m.TodayDueList })));
-const TodayListsCard = lazy(() => import("@/components/review/TodayListsCard").then((m) => ({ default: m.TodayListsCard })));
+// Leniwe karty widoku Dziś: osobne paczki, pobierane razem (`todayCardModules.ts`).
+const TodayShiftCard = lazy(() => loadTodayCard("shift").then((m) => ({ default: m.TodayShiftCard })));
+const TodayTimeline = lazy(() => loadTodayCard("timeline").then((m) => ({ default: m.TodayTimeline })));
+const TodayDueList = lazy(() => loadTodayCard("due").then((m) => ({ default: m.TodayDueList })));
+const TodayListsCard = lazy(() => loadTodayCard("lists").then((m) => ({ default: m.TodayListsCard })));
+const TodayHint = lazy(() => loadTodayCard("hint").then((m) => ({ default: m.TodayHint })));
+const TodaySiteCard = lazy(() => loadTodayCard("site").then((m) => ({ default: m.TodaySiteCard })));
+const TodayInvoiceDue = lazy(() => loadTodayCard("invoiceDue").then((m) => ({ default: m.TodayInvoiceDue })));
+const TodayReceivables = lazy(() => loadTodayCard("receivables").then((m) => ({ default: m.TodayReceivables })));
+const TodayStudyCard = lazy(() => loadTodayCard("study").then((m) => ({ default: m.TodayStudyCard })));
+const BrainTrainingCard = lazy(() => loadTodayCard("brainTraining").then((m) => ({ default: m.BrainTrainingCard })));
+const TodayPersonalRows = lazy(() => loadTodayCard("personal").then((m) => ({ default: m.TodayPersonalRows })));
+const WeeklyReviewCard = lazy(() => loadTodayCard("weeklyReview").then((m) => ({ default: m.WeeklyReviewCard })));
+// Także w Terminach, więc tam nie czeka na resztę kart.
 export const StudyDueRows = lazy(() => import("@/components/review/StudyDueRows"));
-const TodayHint = lazy(() => import("@/components/guide/TodayHint").then((m) => ({ default: m.TodayHint })));
-const TodaySiteCard = lazy(() => import("@/components/review/TodaySiteCard").then((m) => ({ default: m.TodaySiteCard })));
-const TodayInvoiceDue = lazy(() => import("@/components/review/TodayInvoiceDue").then((m) => ({ default: m.TodayInvoiceDue })));
-const TodayReceivables = lazy(() => import("@/components/review/TodayReceivables").then((m) => ({ default: m.TodayReceivables })));
-const TodayStudyCard = lazy(() => import("@/components/review/TodayStudyCard").then((m) => ({ default: m.TodayStudyCard })));
-const BrainTrainingCard = lazy(() => import("@/components/review/BrainTrainingCard").then((m) => ({ default: m.BrainTrainingCard })));
-const TodayPersonalRows = lazy(() => import("@/components/review/TodayPersonalRows").then((m) => ({ default: m.TodayPersonalRows })));
-const WeeklyReviewCard = lazy(() => import("@/components/review/WeeklyReviewCard").then((m) => ({ default: m.WeeklyReviewCard })));
 
 interface TodayCardsProps {
   /** Wyszukiwanie w toku — karty Dziś chowają się, jak dotąd. */
@@ -67,71 +69,63 @@ export function TodayCards({ searching, go, notes, folders, reminderNotes, today
     shift: () => (
       <div>
         <ViewErrorBoundary name="Grafik">
-          <Suspense fallback={<CardSkeleton variant="hero" />}>
-            <TodayShiftCard onOpenShifts={() => go("shifts")} onDailyNote={openDailyNote} dailyNote={findDailyNote(notes, dailyKey()) ?? null}
-              reminderNotes={reminderNotes} periodNotes={periodNotesNow(notes)} onOpenNote={openNote} onOpenTomorrow={() => navigate(`/kalendarz?dzien=${localDayKey(((d) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1))(new Date()))}`)} />
-          </Suspense>
+          <TodayShiftCard onOpenShifts={() => go("shifts")} onDailyNote={openDailyNote} dailyNote={findDailyNote(notes, dailyKey()) ?? null}
+            reminderNotes={reminderNotes} periodNotes={periodNotesNow(notes)} onOpenNote={openNote} onOpenTomorrow={() => navigate(`/kalendarz?dzien=${localDayKey(((d) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1))(new Date()))}`)} />
         </ViewErrorBoundary>
       </div>
     ),
     // Dziś 2.4: osobna granica, żeby błąd osi nie zabierał karty zmiany.
     timeline: () => (
       <ViewErrorBoundary name="Oś dnia">
-        <Suspense fallback={null}><TodayTimeline notes={reminderNotes} onOpen={openNote} /></Suspense>
+        <TodayTimeline notes={reminderNotes} onOpen={openNote} />
       </ViewErrorBoundary>
     ),
     due: () => (
       <ViewErrorBoundary name="Przypomnienia">
-        <Suspense fallback={<CardSkeleton />}>
-          <TodayDueList notes={reminderNotes} onOpen={openNote} onOpenReminders={() => go("reminders")} onUpdate={updateNote} />
-        </Suspense>
+        <TodayDueList notes={reminderNotes} onOpen={openNote} onOpenReminders={() => go("reminders")} onUpdate={updateNote} />
       </ViewErrorBoundary>
     ),
     // Dziś 4.2: odhaczanie list na dziś bez otwierania notatki.
     lists: () => (
       <ViewErrorBoundary name="Listy na dziś">
-        <Suspense fallback={null}><TodayListsCard notes={notes} onOpen={openNote} onUpdate={updateNote} /></Suspense>
+        <TodayListsCard notes={notes} onOpen={openNote} onUpdate={updateNote} />
       </ViewErrorBoundary>
     ),
     workDue: () => (
       <ViewErrorBoundary name="Praca">
-        <Suspense fallback={null}><StudyDueRows onOpenStudy={(siteId) => go("study", siteId ? { site: siteId } : {})} /></Suspense>
+        <StudyDueRows onOpenStudy={(siteId) => go("study", siteId ? { site: siteId } : {})} />
       </ViewErrorBoundary>
     ),
     site: () => (
-      <ViewErrorBoundary name="Budowa"><Suspense fallback={null}><TodaySiteCard /></Suspense></ViewErrorBoundary>
+      <ViewErrorBoundary name="Budowa"><TodaySiteCard /></ViewErrorBoundary>
     ),
     invoiceDue: () => (
-      <ViewErrorBoundary name="Do wystawienia"><Suspense fallback={null}><TodayInvoiceDue /></Suspense></ViewErrorBoundary>
+      <ViewErrorBoundary name="Do wystawienia"><TodayInvoiceDue /></ViewErrorBoundary>
     ),
     receivables: () => (
-      <ViewErrorBoundary name="Należności"><Suspense fallback={null}><TodayReceivables /></Suspense></ViewErrorBoundary>
+      <ViewErrorBoundary name="Należności"><TodayReceivables /></ViewErrorBoundary>
     ),
     study: () => (
       <ViewErrorBoundary name="Powtórki">
-        <Suspense fallback={<CardSkeleton />}><TodayStudyCard onPractice={() => navigate("/praca?powtorka=1")} /></Suspense>
+        <TodayStudyCard onPractice={() => navigate("/praca?powtorka=1")} />
       </ViewErrorBoundary>
     ),
     brainTraining: () => (
       <ViewErrorBoundary name="Trening mózgu">
-        <Suspense fallback={null}>
-          <BrainTrainingCard
-            onRemind={(at, title) => addNote(title, "", "default", [], at)}
-            // Dziś 1.4: ta sama pora i tytuł już mają przypomnienie — bez drugiej notatki.
-            hasReminder={(at, title) => reminderNotes.some((n) => !n.trashed && n.reminder === at && n.title === title)}
-          />
-        </Suspense>
+        <BrainTrainingCard
+          onRemind={(at, title) => addNote(title, "", "default", [], at)}
+          // Dziś 1.4: ta sama pora i tytuł już mają przypomnienie — bez drugiej notatki.
+          hasReminder={(at, title) => reminderNotes.some((n) => !n.trashed && n.reminder === at && n.title === title)}
+        />
       </ViewErrorBoundary>
     ),
     weeklyReview: () => (
       <ViewErrorBoundary name="Przegląd tygodnia">
-        <Suspense fallback={<CardSkeleton />}>
-          <WeeklyReviewCard
-            notes={notes} folders={folders} onOpen={openNote} onTogglePin={togglePin}
-            onArchive={handleArchiveSingle} onMoveToFolder={handleMoveToFolderGlow}
-            archiveNote={archiveNote} unarchiveNote={unarchiveNote} trashNote={trashNote} restoreFromTrash={restoreFromTrash}
-          />
-        </Suspense>
+        <WeeklyReviewCard
+          notes={notes} folders={folders} onOpen={openNote} onTogglePin={togglePin}
+          onArchive={handleArchiveSingle} onMoveToFolder={handleMoveToFolderGlow}
+          archiveNote={archiveNote} unarchiveNote={unarchiveNote} trashNote={trashNote} restoreFromTrash={restoreFromTrash}
+        />
       </ViewErrorBoundary>
     ),
   };
@@ -139,8 +133,14 @@ export function TodayCards({ searching, go, notes, folders, reminderNotes, today
     // Jedna kolumna: od `xl` to lewa kolumna Dziś (Faza 7 planu wyglądu, `Index`), prawą zajmują Skrzynka i notatki.
     // `today-stagger` (Dziś 3.5): karty wchodzą kolejno przy wejściu w widok (motion.css).
     <div className="today-stagger grid min-w-0 gap-4">
-      {!searching && <Suspense fallback={null}><div className="empty:hidden"><TodayHint /></div></Suspense>}
-      {!searching && todayCards.order.filter((key) => todayCards[key]).map((key) => <Fragment key={key}>{cards[key]()}</Fragment>)}
+      {!searching && (
+        // Jedna granica dla wszystkich kart, bo pobierają się razem. Wysokość ekranu trzyma notatki pod kartami poza
+        // widokiem — bez niej było je widać przez chwilę, a potem karty spychały je w dół (CLS).
+        <Suspense fallback={<div className="grid min-h-dvh content-start gap-4"><CardSkeleton variant="hero" /><CardSkeleton /></div>}>
+          <div className="empty:hidden"><TodayHint /></div>
+          {todayCards.order.filter((key) => todayCards[key]).map((key) => <Fragment key={key}>{cards[key]()}</Fragment>)}
+        </Suspense>
+      )}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { yjsStore } from "@/lib/yjsStore";
 import { versionsStore } from "@/lib/versionsStore";
 import { imageStore } from "@/lib/imageStore";
+import { readSeenPrivate } from "@/lib/private/traces";
 import { safeFileName } from "@/lib/exportZip";
 import type { Folder } from "@/lib/types/note";
 import type { FolderSyncStore } from "./run";
@@ -35,6 +36,7 @@ export const yjsFolderSyncStore: FolderSyncStore = {
   trash: (id) => yjsStore.patchNotes([id], { trashed: true, trashedAt: Date.now(), pinned: false, archived: false }),
   ensureFolder,
   saveVersion: (id, title, content) => versionsStore.add(id, title, content),
+  privateIds: readSeenPrivate,
   isEditing: (id) => yjsStore.isTextEditOpen(id),
   // F-1: bajty obrazu do `_zalaczniki/` (tylko odczyt magazynu).
   hasImage: async (hash) => (await imageStore.get(hash)) !== undefined,

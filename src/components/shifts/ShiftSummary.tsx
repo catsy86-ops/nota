@@ -275,7 +275,7 @@ export function ShiftSummary({ summary, sundays, yearOvertime, hourlyRate, night
       <details className="group">
         <summary className="pressable flex cursor-pointer list-none items-center gap-3 rounded-control outline-hidden select-none focus-visible:ring-2 focus-visible:ring-ring coarse:min-h-11 [&::-webkit-details-marker]:hidden">
           <h3 className="title-card">Miesiąc w liczbach</h3>
-          <span className="ml-auto font-mono text-sm tabular-nums">
+          <span className="ml-auto shrink-0 whitespace-nowrap font-mono text-sm tabular-nums">
             <span className="font-semibold text-foreground">{formatHoursShort(minutes)}</span>
             <span className="text-muted-foreground"> / {formatHoursShort(normMinutes)} h</span>
           </span>

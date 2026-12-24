@@ -3,7 +3,7 @@
   publish = "dist"
 
 [build.environment]
-  NODE_VERSION = "20"
+  NODE_VERSION = "22"
 
 # SPA fallback. Netlify matches real files first, so this never shadows
 # /offline.html, /sw.js or anything under /assets/.

@@ -28,8 +28,6 @@ import { useBottomSlot, type BottomSlotView } from "@/lib/bottomSlot";
 interface BottomNavProps {
   view: View;
   onGo: (v: View) => void;
-  /** Lupa w widokach bez pola szukania — otwiera paletę poleceń. */
-  onOpenPalette?: () => void;
   /** Bez argumentu: zwykła notatka. Z argumentem: edytor od razu robi to, co wybrano. */
   onNew: (action?: ComposerAction) => void;
   onOpenSettings: () => void;
@@ -46,7 +44,6 @@ interface BottomNavProps {
   search?: string;
 }
 
-import { viewHasSearch } from "@/lib/viewSearch";
 import { POWLOKA, SIGNALS } from "@/lib/storage/names";
 
 const slots = [
@@ -80,7 +77,7 @@ const MORE_META: Partial<Record<View, { label: string; Icon: typeof Bell }>> = {
   label: { label: "Etykieta", Icon: Tag },
 };
 
-export function BottomNav({ view, onGo, onOpenPalette, onNew, onOpenSettings, onOpenActions, trashCount = 0, inboxCount = 0, dark = false, onToggleTheme, onImport, onGoFilter, search = "" }: BottomNavProps) {
+export function BottomNav({ view, onGo, onNew, onOpenSettings, onOpenActions, trashCount = 0, inboxCount = 0, dark = false, onToggleTheme, onImport, onGoFilter, search = "" }: BottomNavProps) {
   const { filters } = useSavedFilters();
   const canvasOn = useFeatureFlags().canvasBoard;
   const [moreOpen, setMoreOpen] = useState(false);
@@ -167,8 +164,6 @@ export function BottomNav({ view, onGo, onOpenPalette, onNew, onOpenSettings, on
   // Powłoka 1.5: „Szukaj” z arkusza „Więcej” — fokus po zamknięciu arkusza (`onCloseAutoFocus`), a nie po
   // zgadywanym czasie; inaczej Radix oddawał fokus przyciskowi „Więcej” i zabierał go z pola.
   const searchAfterClose = useRef(false);
-  // Szósta komórka (lupa) tylko tam, gdzie nie ma pola szukania; FAB zostaje w środku paska wtedy przesunięty o pół komórki.
-  const showPaletteSlot = !viewHasSearch(view) && !!onOpenPalette;
   const isMoreActive = view in MORE_META;
   // Dział z „Więcej”, którego nie ma na pasku (np. Kalendarz ustawiony jako prawa pozycja już tam jest).
   const moreCurrent = isMoreActive && view !== bottomSlot ? MORE_META[view] : undefined;
@@ -184,7 +179,8 @@ export function BottomNav({ view, onGo, onOpenPalette, onNew, onOpenSettings, on
         className="fixed bottom-0 inset-x-0 z-overlay desk:hidden glass-strong border-t border-border/60 pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] shadow-elevation-up transition-[translate,visibility] duration-base ease-out motion-reduce:transition-none in-data-typing:translate-y-full in-data-typing:invisible max-sm:in-data-plan-full:hidden"
       >
         <LayoutGroup id="bottom-nav">
-          <ul className={cn("relative grid items-end h-16 max-w-md mx-auto px-2", showPaletteSlot ? "grid-cols-6" : "grid-cols-5")}>
+          {/* Zawsze pięć pozycji, „+” w środku (2.1): szukanie w działach bez pola ma lupa w nagłówku. */}
+          <ul className="relative grid grid-cols-5 items-end h-16 max-w-md mx-auto px-2">
             {slots.map(({ key, label, Icon }) => (
               <NavItem key={key} active={view === key} label={label} onClick={() => (key === "notes" && view === "notes" ? focusSearch() : onGo(key))}>
                 <Icon className={cn("nav-lucide size-5", sectionIconClass(key))} />
@@ -248,11 +244,6 @@ export function BottomNav({ view, onGo, onOpenPalette, onNew, onOpenSettings, on
               </NavItem>
             ))}
 
-            {showPaletteSlot && (
-              <NavItem active={false} current={false} label="Szukaj" onClick={onOpenPalette}>
-                <Search className="size-5" />
-              </NavItem>
-            )}
             {/* W dziale z „Więcej” przycisk mówi, gdzie jesteś („Plany”), a stuknięcie dalej otwiera arkusz. */}
             <NavItem active={isMoreActive || moreOpen} current={false} label={moreCurrent?.label ?? "Więcej"} onClick={() => setMoreOpen(true)}
               buttonProps={{ "aria-haspopup": "dialog", "aria-expanded": moreOpen, "aria-label": moreCurrent ? `Więcej: ${moreCurrent.label}` : undefined }}>

@@ -9,8 +9,7 @@ import { useToday } from "@/hooks/useToday";
 import { monthEnterClass, useMonthDirection } from "@/hooks/useMonthDirection";
 import { stampKey, useStampedDays } from "@/hooks/useStampedDays";
 import { dayCellClass, dayNumberClass, holidayDotClass, holidayNameClass, weekdayHeadClass } from "@/components/calendar/dayCellStyles";
-import { DELAY_STEP_MS, useCycleWave } from "@/lib/shifts/cycleWave";
-import { useMotionPref } from "@/hooks/useMotionPref";
+import { useCycleWave, waveDelays } from "@/lib/shifts/cycleWave";
 import { DayDropCell, type DayActions } from "./ShiftDnd";
 import { dayAriaLabel, dropOverClass } from "./dayLabel";
 
@@ -49,16 +48,16 @@ const WEEK = { weekStartsOn: 1 } as const;
  */
 export const ShiftMonthGrid = memo(function ShiftMonthGrid({ month, days, typesById, onDay, onMonthChange, describedBy, shortRestDays, overlay, actions, nightFrom = 22 }: ShiftMonthGridProps) {
   const wave = useCycleWave();
-  const { reduced } = useMotionPref();
   const today = useToday();
   const direction = useMonthDirection(month);
-  const { stamped, cleared } = useStampedDays(`${month.getFullYear()}-${month.getMonth()}`, days, typesById);
+  const { stamped, cleared } = useStampedDays(`${month.getFullYear()}-${month.getMonth()}`, days, typesById, wave);
   const weeks = useMemo(() => {
     const all = eachDayOfInterval({ start: startOfWeek(month, WEEK), end: endOfWeek(endOfMonth(month), WEEK) });
     const out: Date[][] = [];
     for (let i = 0; i < all.length; i += 7) out.push(all.slice(i, i + 7));
     return out;
   }, [month]);
+  const delays = useMemo(() => waveDelays(wave.size ? weeks.flat().map(dayKey) : [], wave), [wave, weeks]);
 
   // Dzień z fokusem tabulatora: dziś w bieżącym miesiącu, inaczej pierwszy dzień.
   const [focused, setFocused] = useState<Date>(() => (isSameMonth(today, month) ? today : startOfMonth(month)));
@@ -141,9 +140,9 @@ export const ShiftMonthGrid = memo(function ShiftMonthGrid({ month, days, typesB
               const label = holiday
                 ? `${format(day, "d")} ${holiday} (${dayAriaLabel({ day, today: isToday, type, entry })})`
                 : dayAriaLabel({ day, today: isToday, holiday, type, entry });
-              // Fala po nałożeniu cyklu: opóźnienie pieczątki według kolejności dnia (bez tego przy ograniczonym ruchu).
-              const waveIdx = wave.get(key);
-              const waveStyle = waveIdx !== undefined && !reduced ? ({ "--stamp-delay": `${waveIdx * DELAY_STEP_MS}ms` } as React.CSSProperties) : undefined;
+              // Fala po nałożeniu cyklu: opóźnienie według kolejności dnia. Ograniczony ruch wyłącza ją w CSS.
+              const delay = delays.get(key);
+              const waveStyle = delay !== undefined ? ({ "--stamp-delay": `${delay}ms` } as React.CSSProperties) : undefined;
               const ovType = overlay?.days[key] ? overlay.typesById.get(overlay.days[key].type) : undefined;
               const overlayName = ovType ? `, nakładka: ${ovType.name}` : "";
               // Znaczniki w komórce: najwyżej dwa widoczne, reszta trafia do etykiety dla czytnika.
@@ -201,7 +200,7 @@ export const ShiftMonthGrid = memo(function ShiftMonthGrid({ month, days, typesB
                         key={entry ? stampKey(entry) : undefined}
                         aria-hidden
                         // Nieobecność: jasne tło w kolorze rodzaju i cienka ramka. Przerywana ramka wyglądała jak puste miejsce do wypełnienia.
-                        className={cn("relative mt-auto rounded-field px-1 py-0.5 text-center leading-tight", absence ? "border-[1.5px]" : "shadow-elevation-1 ring-1 ring-foreground", !inMonth && "opacity-50", stamped.has(key) && "stamp-in")}
+                        className={cn("relative mt-auto rounded-field px-1 py-0.5 text-center leading-tight", absence ? "border-[1.5px]" : "shadow-elevation-1 ring-1 ring-foreground", !inMonth && "opacity-50", delay !== undefined ? "stamp-wave" : stamped.has(key) && "stamp-in")}
                         style={{ ...waveStyle, ...(absence
                           ? { borderColor: type.color, backgroundColor: `color-mix(in srgb, ${type.color} 16%, transparent)`, color: shiftTextOnCard(type.color), "--stamp": type.color } as React.CSSProperties
                           : { backgroundColor: type.color, color: shiftInk(type.color), "--stamp": type.color } as React.CSSProperties) }}

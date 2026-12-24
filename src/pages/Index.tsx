@@ -32,7 +32,6 @@ import { setGridNavPreview, setGridNavPreviewTransitions } from "@/lib/gridKeybo
 import { tween } from "@/lib/motion";
 import { useNoteDnd } from "@/hooks/useNoteDnd";
 import { useImportExport, useExternalImport } from "@/hooks/useImportExport";
-import { useAchievementToasts } from "@/hooks/useAchievementToasts";
 import { useSelection } from "@/hooks/useSelection";
 import { useSelectionGestures } from "@/hooks/useSelectionGestures";
 import { useBackupReminders } from "@/hooks/useBackupReminders";
@@ -179,9 +178,6 @@ const Index = () => {
     trashedNotes,
     () => go("reminders"),
   );
-
-  // Odznaki i pieczątki (logika w `useAchievementToasts`).
-  useAchievementToasts({ notes, archivedNotes, allLabels, folders, onOpenStats: () => setStatsOpen(true) });
 
   useBackupReminders(prefs, notes, archivedNotes);
   useDailyWeeklyNudges(prefs, notes, setView);
@@ -384,7 +380,7 @@ const Index = () => {
   const todaySplit = view === "today" && !deferredSearch;
   // Pusta lista widoku notatek; na Dziś (od `xl`) stoi w prawej kolumnie.
   const listEmpty = !isAppView(view) && view !== "widget" && displayNotes.length === 0 && reminderRowCount === 0;
-  const emptyState = <EmptyState key="empty" view={view} search={deferredSearch} elsewhere={elsewhere} onGo={setView} onNew={view === "inbox" ? undefined : view === "reminders" ? () => dialogs.setReminderFor({ noteId: null }) : () => expandAddNote()} onClearSearch={() => setSearch("")} />;
+  const emptyState = <EmptyState key="empty" view={view} search={deferredSearch} elsewhere={elsewhere} onGo={setView} onNew={view === "inbox" ? undefined : () => expandAddNote()} onClearSearch={() => setSearch("")} />;
   const canvasOn = useFeatureFlags().canvasBoard;
   const canvasNotes = useMemo(() => [...notes, ...archivedNotes], [notes, archivedNotes]);
   const hasPrivate = useMemo(() => notes.some((n) => n.locked), [notes]);
@@ -744,7 +740,7 @@ const Index = () => {
       </div>
     </div>
 
-    <IndexBackground search={search} restore={bulkRestore} unarchive={unarchiveNote} readerId={readerId} notesRef={notesRef} archivedRef={archivedRef} showPreview={showPreview} reminderNotes={reminderNotes} setView={setView} />
+    <IndexBackground search={search} restore={bulkRestore} unarchive={unarchiveNote} readerId={readerId} notesRef={notesRef} archivedRef={archivedRef} showPreview={showPreview} reminderNotes={reminderNotes} setView={setView} achievements={{ notes, archivedNotes, allLabels, folders, onOpenStats: () => setStatsOpen(true) }} />
     <IndexOverlays
       dialogs={dialogs} view={view} search={search} byId={byId} reminderNotes={reminderNotes}
       allNotesForLinks={allNotesForLinks} knownTitles={knownTitles} wikiIndex={wikiIndex}
@@ -758,7 +754,6 @@ const Index = () => {
     <BottomNav
       view={view}
       onGo={setView}
-      onOpenPalette={() => setPaletteOpen(true)}
       onNew={(action) => expandAddNote(action)}
       onImport={handleImport}
       onGoFilter={goFilter}

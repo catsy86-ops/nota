@@ -4,6 +4,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import type { Folder } from "@/hooks/useNotes";
+import { rootFolders } from "@/lib/folderTree";
 
 // Kropki kolorów = kolory kafli (`--note-ink`, ustawiane przez `data-swatch` na elemencie), nie paleta Tailwinda.
 const folderColorDot: Record<string, string> = {
@@ -65,7 +66,7 @@ function FolderTreeItem({ folder, folders, currentFolderId, onSelect, depth = 0 
 
 export function FolderPicker({ folders, currentFolderId, onSelect }: FolderPickerProps) {
   const [open, setOpen] = useState(false);
-  const rootFolders = folders.filter((f) => !f.parentId);
+  const roots = rootFolders(folders);
 
   if (folders.length === 0) return null;
 
@@ -96,7 +97,7 @@ export function FolderPicker({ folders, currentFolderId, onSelect }: FolderPicke
             <span>— Bez folderu —</span>
           </button>
         )}
-        {rootFolders.map((f) => (
+        {roots.map((f) => (
           <FolderTreeItem key={f.id} folder={f} folders={folders} currentFolderId={currentFolderId} onSelect={(id) => { onSelect(id); setOpen(false); }} />
         ))}
       </PopoverContent>

@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { openJournalTool, openLearn, importQuizQuestions } from "./helpers";
 import { SKINS } from "../src/lib/skinList";
-import { planPng, prepare, settle, shoot} from "./helpers/visual";
+import { DIFF_LIMIT, planPng, prepare, settle, shoot } from "./helpers/visual";
 import { SHIFT_TEST_PATTERNS, SHIFT_TEST_TYPES, withLegacyShifts } from "./helpers/shiftSeed";
 
 // Zrzuty referencyjne głównych widoków (plan UI/UX 2026-10-25, Faza 0.1): 5 widoków × wszystkie style × 2 rozmiary.
@@ -218,7 +218,7 @@ for (const size of SIZES) {
         // Pasek przy kciuku przykleja się do dołu karty i zasłaniał w kadrze ostatnie przyciski dokumentu.
         await page.addStyleTag({ content: "[data-testid='site-thumb-bar'] { display: none !important }" });
         // Sam dokument wyceny, nie cała strona po przewinięciu (kadr ze środka zależał od wysokości karty — TODO 30.11).
-        await expect(doc).toHaveScreenshot(`praca-wycena-${size.name}-${tag}.png`, { animations: "disabled", maxDiffPixelRatio: 0.01 });
+        await expect(doc).toHaveScreenshot(`praca-wycena-${size.name}-${tag}.png`, { animations: "disabled", ...DIFF_LIMIT });
       });
 
       // W4.6: pola `Field` — błąd z ikoną przy polu, jednostka w polu, podpowiedź i „(nieobowiązkowe)”.

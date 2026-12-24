@@ -1,6 +1,7 @@
 import { Check } from "lucide-react";
 import { FRAME_COLORS, FRAME_SURFACES, setFrameColor, setFrameSurface, useFrameLook, type FrameColorId, type FrameSurfaceId } from "@/lib/frameLook";
 import { haptic } from "@/lib/haptics";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 
 /**
@@ -15,31 +16,27 @@ export function Swatches<T extends string>({ label, options, value, onPick, swat
   swatchOf: (v: T) => string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
+    <ToggleGroup variant="plain" aria-label={label} value={value} onValueChange={(v) => { haptic("selection"); onPick(v as T); }} className="flex flex-wrap gap-2">
       {options.map(([id, name]) => {
         const active = id === value;
         return (
-          <button
+          <ToggleGroupItem
             key={id}
-            type="button"
-            role="radio"
-            aria-checked={active}
+            value={id}
             aria-label={name}
             title={name}
-            onClick={() => { if (!active) { haptic("selection"); onPick(id); } }}
             className={cn(
-              "pressable grid size-11 place-items-center rounded-full outline-hidden ring-offset-2 ring-offset-background transition-shadow duration-fast",
-              "focus-visible:ring-2 focus-visible:ring-ring",
+              "grid size-11 place-items-center rounded-full ring-offset-2 ring-offset-background transition-shadow duration-fast",
               active && "ring-2 ring-foreground/70",
             )}
           >
             <span aria-hidden className="grid size-8 place-items-center rounded-full shadow-elevation-1 ring-1 ring-foreground/15" style={{ background: swatchOf(id) }}>
               {active && <Check className="size-4 text-black/75" strokeWidth={3} />}
             </span>
-          </button>
+          </ToggleGroupItem>
         );
       })}
-    </div>
+    </ToggleGroup>
   );
 }
 

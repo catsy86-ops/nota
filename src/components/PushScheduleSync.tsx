@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { useLatestRef } from "@/hooks/useLatestRef";
-import { activeSink, nativeAlarmPrefs } from "@/lib/reminders/sink";
+import { activeSink } from "@/lib/reminders/activeSink";
+import { nativeAlarmPrefs } from "@/lib/reminders/sink";
 import { pushPrefs } from "@/lib/push/prefs";
 import { buildPushSchedulePlan, NATIVE_HORIZON_DAYS, NATIVE_MAX_ITEMS, PUSH_MAX_ITEMS, type PushNote } from "@/lib/push/schedule";
 import { PUSH_SUMMARY_KEY } from "@/lib/push/summary";

@@ -6,16 +6,16 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 | Dział | Plik | Rozdziałów |
 | --- | --- | --- |
 | Notatki | [`docs/opis/notatki.md`](docs/opis/notatki.md) | 64 |
-| Dziś i Skrzynka | [`docs/opis/dzis.md`](docs/opis/dzis.md) | 18 |
-| Terminy, przypomnienia i powiadomienia | [`docs/opis/terminy.md`](docs/opis/terminy.md) | 27 |
-| Kalendarz i Grafik | [`docs/opis/kalendarz-grafik.md`](docs/opis/kalendarz-grafik.md) | 14 |
+| Dziś i Skrzynka | [`docs/opis/dzis.md`](docs/opis/dzis.md) | 19 |
+| Terminy, przypomnienia i powiadomienia | [`docs/opis/terminy.md`](docs/opis/terminy.md) | 28 |
+| Kalendarz i Grafik | [`docs/opis/kalendarz-grafik.md`](docs/opis/kalendarz-grafik.md) | 15 |
 | Praca | [`docs/opis/praca.md`](docs/opis/praca.md) | 173 |
-| Osobiste: Ćwiczenia, Długi, Skarbiec | [`docs/opis/osobiste.md`](docs/opis/osobiste.md) | 64 |
-| Dane, synchronizacja i kopie | [`docs/opis/dane.md`](docs/opis/dane.md) | 40 |
-| Powłoka, Ustawienia i telefon | [`docs/opis/powloka.md`](docs/opis/powloka.md) | 45 |
+| Osobiste: Ćwiczenia, Długi, Skarbiec | [`docs/opis/osobiste.md`](docs/opis/osobiste.md) | 65 |
+| Dane, synchronizacja i kopie | [`docs/opis/dane.md`](docs/opis/dane.md) | 41 |
+| Powłoka, Ustawienia i telefon | [`docs/opis/powloka.md`](docs/opis/powloka.md) | 47 |
 | Wygląd i ruch | [`docs/opis/wyglad.md`](docs/opis/wyglad.md) | 70 |
-| Wspólne | [`docs/opis/wspolne.md`](docs/opis/wspolne.md) | 31 |
-| Jakość, architektura i testy | [`docs/opis/jakosc.md`](docs/opis/jakosc.md) | 86 |
+| Wspólne | [`docs/opis/wspolne.md`](docs/opis/wspolne.md) | 32 |
+| Jakość, architektura i testy | [`docs/opis/jakosc.md`](docs/opis/jakosc.md) | 90 |
 
 ## Rozdziały
 
@@ -105,6 +105,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Dziś i Terminy na telefonie 390 px — wiersze terminów i dymek przypomnień (2026-12-07)
 - Dziś — „Wszystkie na jutro” przy zaległych (Fala 3: DZ4, 2026-12-23)
 - Skrzynka — własne sortowanie (Fala 3: DZ6, 2026-12-23)
+- Dziś — karty bez skoków układu (5.7, 2026-12-24)
 
 ### Terminy, przypomnienia i powiadomienia — [`docs/opis/terminy.md`](docs/opis/terminy.md)
 
@@ -135,6 +136,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Terminy — akcje na zaznaczonych i filtr (Fala 3: T3, 2026-12-23)
 - Terminy — powtarzanie „pierwszy poniedziałek miesiąca” i „co N dni od wykonania” (Fala 3: T2, 2026-12-23)
 - Terminy — „Wcześniej” w oknie „Nowy termin” i termin z palety (Fala 3: T1 część, T5, 2026-12-23)
+- Dymek terminu na telefonie i Ctrl+Enter (Etap 1, 2026-12-24)
 
 ### Kalendarz i Grafik — [`docs/opis/kalendarz-grafik.md`](docs/opis/kalendarz-grafik.md)
 
@@ -153,6 +155,8 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Kalendarz — czytelniejsze kropki i komórki (2026-11-12)
 - Kalendarz — poprawki z przejścia po ekranach na 390 px (2026-12-06)
 - Grafik i Kalendarz — poprawki ekranów (C3 planu końcowego, 2026-12-23)
+- Grafik: układ karty „Teraz” i podpowiedzi (Etap 1, 2026-12-24)
+- Kalendarz: puste godziny, widoczne dni i pasek zmiany (Etap 2, 2026-12-24)
 
 ### Praca — [`docs/opis/praca.md`](docs/opis/praca.md)
 
@@ -401,6 +405,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Ćwiczenia — dieta: ulubione posiłki (C4.1, 2026-11-26)
 - Ćwiczenia — trening w toku przeżywa ubicie aplikacji (Fala 1 planu dopracowania, 2026-12-18)
 - Skarbiec: naprawa uszkodzonych danych (SK2 planu dopracowania, 2026-12-23)
+- Skarbiec — ślady po notatce, która stała się prywatna (audyt OWASP, 2026-12-24)
 
 ### Dane, synchronizacja i kopie — [`docs/opis/dane.md`](docs/opis/dane.md)
 
@@ -445,6 +450,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Dane — klucz wzorców budów `kaczy.study.sitePatterns.v1` (R4.4, 2026-11-24)
 - Dane — łańcuch kluczy skarbca w mapie `vault` i sekcja kopii `vaultRetired` (K2–K3 Skarbca krypto, 2026-11-28)
 - Dane — folder `.md` na dysku w obie strony (Faza 7, 2026-12-12)
+- Kopia i przekaźnik — trzy poprawki z testów własności (2026-12-24)
 
 ### Powłoka, Ustawienia i telefon — [`docs/opis/powloka.md`](docs/opis/powloka.md)
 
@@ -494,6 +500,9 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Ustawienia — poprawki z przejścia po ekranach na 390 px (2026-12-06)
 - Powłoka — „Otwieraj na”: jedna decyzja startu (D-1 / W0.2 planu „Praca w pracy” + QL-3)
 - Powiadomienia — testy planu alarmów i godzin ciszy (C6 planu powiadomień, 2026-12-09)
+- „O aplikacji” — „Co nowego” i wcześniejsze wydania (2026-12-24)
+- Znacznik „Zapisano” w nagłówku i krzyżyk dymku (Etap 1, 2026-12-24)
+- Telefon: stały „+”, baner instalacji i puste ekrany (Etap 2, 2026-12-24)
 
 ### Wygląd i ruch — [`docs/opis/wyglad.md`](docs/opis/wyglad.md)
 
@@ -574,6 +583,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Szerokie ekrany (plan wyglądu i UX, Faza 7, 2026-12-15)
 - Przegląd po Fazach 1–7 (plan wyglądu i UX, Faza 8, 2026-12-15, w toku)
 - Wygląd — jeden poziom nawigacji w Ustawieniach i spokojniejsza Hydraulika (C3 planu końcowego, 2026-12-23)
+- Mikrointerakcje: pigułka zakładek, fala cyklu i liczby (Etap 3, 2026-12-24)
 
 ### Wspólne — [`docs/opis/wspolne.md`](docs/opis/wspolne.md)
 
@@ -615,6 +625,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Wspólne — jeden `fold` do porównań bez ogonków (Fala 2.4, 2026-12-20)
 - Wspólne — fokus wraca po zamknięciu okna (audyt E5, 2026-12-23)
 - Wspólne — jedno pole wyboru, puste stany i tytuły okien (C1–C2 planu końcowego, 2026-12-23)
+- Strzałki w grupach wyboru i foldery osierocone (4.9, 2026-12-24)
 
 ### Jakość, architektura i testy — [`docs/opis/jakosc.md`](docs/opis/jakosc.md)
 
@@ -707,4 +718,8 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Miary układu przed przebudową wyglądu (plan wyglądu i UX, Faza 0, 2026-12-14)
 - Dostępność i zrzuty ekranów z danymi (C4 planu końcowego i 4.5 planu dopracowania, 2026-12-23)
 - Jakość — testy modułów bez testów i strażnicy spisów (4.4 i 4.8 planu dopracowania, 2026-12-23)
-
+- Paczki offline, budżet CSS i pomiar całej aplikacji (4.8, 5.1, 5.2, 2026-12-24)
+- Testy komponentów dużych okien (4.3, 2026-12-24)
+- Wzorce działów i testy własności (4.6, 4.7, 2026-12-24)
+- Audyt OWASP Top 10:2025 (2026-12-24)
+- Zapas paczki startowej (6.9, 2026-12-24)

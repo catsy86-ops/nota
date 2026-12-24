@@ -30,3 +30,9 @@
 ## CI Gates
 
 `.github/workflows/ci.yml` — do opisania przy Fazie 6.
+
+## Pułapki znalezione 2026-12-24
+
+- Pola rosną do 44 px tylko przy `pointer: coarse`. Test układu telefonu potrzebuje `hasTouch: true`, sama szerokość 390 px nie wystarcza.
+- Test obciążenia w `relay-server/storage.test.js` mierzy czas, więc potrafi paść, gdy obok idzie pełny Vitest. Powtórz go osobno.
+- Znacznik „Zapisano” gaśnie po chwili. Przed przeładowaniem strony czekaj na zapis w IndexedDB (pomocnik w `e2e/helpers.ts`), nie na napis.

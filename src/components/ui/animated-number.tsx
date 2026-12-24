@@ -6,11 +6,11 @@ import { dur, ease } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 /**
- * Liczba, która przelicza się do nowej wartości krótkim tweenem (~0,4 s) zamiast przeskakiwać (M5.4).
+ * Liczba, która przelicza się do nowej wartości krótkim tweenem (`dur.slow`) zamiast przeskakiwać (M5.4).
  * Liczy tylko po akcji użytkownika (`recentUserAction`) — zmiana z synchronizacji, pierwszy render
- * i ograniczony ruch od razu pokazują wynik. Tekst zapisujemy wprost w węźle (ref), bez setState
- * na klatkę, więc rodzic się nie przerysowuje. Bez `format` zaokrągla do liczby całkowitej;
- * z `format` dostaje też wartości pośrednie (np. minuty, złotówki).
+ * i ograniczony ruch od razu pokazują wynik. Tekst w DOM jest zawsze końcowy (czytnik ekranu, testy, kopiowanie);
+ * wartości pośrednie idą do `data-roll`, które rysuje pseudoelement (`.num-roll` w `motion.css`), bez setState na klatkę.
+ * Między liczbami całkowitymi pośrednie też są całkowite, więc w kwotach nie migają grosze.
  */
 export function AnimatedNumber({ value, format, className, ...rest }: {
   value: number;
@@ -20,31 +20,32 @@ export function AnimatedNumber({ value, format, className, ...rest }: {
   const { reduced } = useMotionPref();
   const ref = useRef<HTMLSpanElement>(null);
   const shown = useRef(value);
-  const fmt = useRef(format);
+  const text = (n: number) => (format ? format(n) : String(Math.round(n)));
+  const fmt = useRef(text);
 
   useLayoutEffect(() => {
-    fmt.current = format;
+    fmt.current = text;
   });
 
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const write = (v: number) => { el.textContent = fmt.current ? fmt.current(v) : String(Math.round(v)); };
     const from = shown.current;
     if (reduced || from === value || !recentUserAction()) {
       shown.current = value;
-      write(value);
       return;
     }
+    const whole = Number.isInteger(value);
+    const roll = (v: number) => { shown.current = v; el.dataset.roll = fmt.current(whole ? Math.round(v) : v); };
+    roll(from); // od razu, żeby przed pierwszą klatką nie mignął wynik
     const controls = animate(from, value, {
-      duration: dur.slow + 0.1,
+      duration: dur.slow,
       ease: ease.out,
-      onUpdate: (v) => { shown.current = v; write(v); },
-      onComplete: () => { shown.current = value; write(value); },
+      onUpdate: roll,
+      onComplete: () => { shown.current = value; delete el.dataset.roll; },
     });
-    return () => controls.stop();
+    return () => { controls.stop(); delete el.dataset.roll; };
   }, [value, reduced]);
 
-  // Treść wpisuje efekt: React nie zna tego węzła tekstowego, więc go nie nadpisze.
-  return <span ref={ref} className={cn("tabular-nums", className)} {...rest} />;
+  return <span ref={ref} className={cn("num-roll tabular-nums", className)} {...rest}><span>{text(value)}</span></span>;
 }

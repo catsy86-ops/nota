@@ -3,7 +3,8 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import webpush from "web-push";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer, connect as netConnect } from "node:net";
@@ -15,8 +16,9 @@ const VALID_SUB = { endpoint: "https://fcm.googleapis.com/fcm/send/abc", keys: {
 const freePort = () => new Promise((resolve) => { const s = createServer().listen(0, () => { const { port } = s.address(); s.close(() => resolve(port)); }); });
 
 /** Uruchamia serwer z podanym środowiskiem; zwraca adres i funkcję zatrzymania. */
-async function start(env, { expectExit = false } = {}) {
+async function start(env, { expectExit = false, files = {} } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "notki-push-"));
+  for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, name), text);
   const port = await freePort();
   const child = spawn(process.execPath, ["server.js"], { cwd: import.meta.dirname, env: { PATH: process.env.PATH, PORT: String(port), DATA_DIR: dir, ...env }, stdio: ["ignore", "pipe", "pipe"] });
   let out = "";
@@ -199,6 +201,16 @@ test("produkcja: ALLOW_NO_AUTH i brak kluczy VAPID ze zmiennych zatrzymują star
   const noKeys = await start({ NODE_ENV: "production", PUSH_TOKEN: TOKEN }, { expectExit: true });
   assert.equal(noKeys.code, 1);
   assert.match(noKeys.out, /Konfiguracja:.*VAPID_PUBLIC_KEY/);
+});
+
+test("produkcja: dotychczasowy vapid.json działa dalej, więc telefony nie tracą powiadomień", async () => {
+  const keys = webpush.generateVAPIDKeys();
+  const s = await start({ NODE_ENV: "production", PUSH_TOKEN: TOKEN }, { files: { "vapid.json": JSON.stringify(keys) } });
+  try {
+    const r = await fetch(`${s.base}/vapid`, { headers: auth });
+    assert.equal((await r.json()).publicKey, keys.publicKey);
+    assert.match(s.log(), /Przepisz je/);
+  } finally { await s.stop(); }
 });
 
 test("zapis na dysku bez adresu IP, nagłówków i tokenu (S3.3)", async () => {

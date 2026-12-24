@@ -97,13 +97,18 @@ export function createYKits(doc: Y.Doc) {
     return { own: s.own, kits: s.own ? s.kits : [] };
   }
 
-  /** Scala kopię: zestawy, których tu nie ma, dochodzą; istniejące zostają (bez nadpisywania). */
+  /**
+   * Scala kopię: zestawy, których tu nie ma, dochodzą; istniejące zostają (bez nadpisywania). Gdy tutaj są jeszcze
+   * przykładowe (nikt ich nie ruszał), wchodzi sama lista z kopii — inaczej przykładowe zajęłyby swoje id i zgubiły poprawki,
+   * a usunięte by wróciły.
+   */
   function mergeDump(raw: unknown): void {
     const d = (raw && typeof raw === "object" ? raw : {}) as Partial<KitsDump>;
     if (d.own !== true || !Array.isArray(d.kits)) return;
     const kits = d.kits.slice(0, KITS_MAX).map(cleanKit).filter((k): k is Kit => !!k);
+    if (d.kits.length > 0 && kits.length === 0) return;
     doc.transact(() => {
-      adopt();
+      map.set(OWN_KEY, true);
       kits.forEach((k, i) => { if (!map.has(PREFIX + k.id)) map.set(PREFIX + k.id, { ...k, order: Date.now() + i }); });
     }, KITS_ORIGIN);
   }

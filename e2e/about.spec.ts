@@ -15,6 +15,10 @@ async function checkDialog(page: Page) {
   await expect(dialog).toBeVisible();
   await expect(dialog.getByTestId("about-author")).toHaveText("Made by Grzegorz K.");
   await expect(dialog.getByRole("heading", { name: /Co wyróżnia/ })).toBeVisible();
+  // „Co nowego” stoi nad spisem funkcji i rozwija się tak samo.
+  const news = dialog.getByRole("region", { name: /^Co nowego od / });
+  await news.locator("summary").first().click();
+  await expect(news.getByRole("listitem").first()).toBeVisible();
   await dialog.locator("summary").filter({ hasText: /^Grafik/ }).click();
   await expect(dialog.getByText(/^Rozliczenie godzin:/)).toBeVisible();
   const axe = await new AxeBuilder({ page }).include('[data-testid="about-dialog"]').withTags(TAGS).analyze();

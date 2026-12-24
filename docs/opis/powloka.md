@@ -212,7 +212,6 @@ Budżet paczki startowej: po tej zmianie 411 696 B (próg 410 624 B). Przekrocze
 - **Co robi:** po zmianie wersji aplikacji jednorazowy dymek „Co nowego w wersji …” z najwyżej 5 punktami. Pierwsze uruchomienie tylko zapamiętuje wersję, bez dymka.
 - **Źródło:** `src/content/changelog.ts` (ręcznie pisane zdania; `APP_VERSION` i wpisy). Ostatnio widziana wersja w `kaczy.lastSeenVersion.v1` (per urządzenie).
 - **Gdzie:** `src/hooks/useWhatsNew.ts` (wołany z `Index.tsx`), `src/lib/whatsNew.ts` (decyzja `whatsNewDecision`).
-- **Nie zrobione z U-4:** pełna lista zmian w „O aplikacji” (plan 4.2) — dymek pokazuje tylko najnowsze.
 - **Testy:** `src/lib/whatsNew.test.ts`; e2e `e2e/whats-new.spec.ts`.
 
 ## Ustawienia — skaner kodu grupy (U-2, 2026-10-26)
@@ -600,3 +599,28 @@ Do 2026-12-07 start miał dwie ścieżki: `applyStartView` (D-1) i zimny start w
 - **Gdzie.** `src/lib/reminders/nativePlan.test.ts` — stałe numery i skróty niezależnie od kolejności, różnica z alarmami w systemie (zostaje / kasowany / nowy), podwójny numer w systemie, pomijanie przeszłości, przyciski (`note-snooze`, `note`, `shift-end`, `capture`), kanał z kategorii, „inne” i budzik przy „Pilne jak budzik”, strażnik serii (doba przed końcem 60 dni, pełna godzina, stały w kolejnym przebiegu). `src/lib/push/quiet.test.ts` — `silencedNow` (okno przez północ, wyjątki `QUIET_EXEMPT`), `cleanTime`, `minutesOf`.
 - **Już było:** grupowanie i limit listy w `src/lib/push/schedule.limit.test.ts`, przesuwanie przez ciszę w `schedule.test.ts`, podsumowanie poranne w `summary.test.ts`, Ustawienia (cisza, podsumowanie, „Odłóż”) w `e2e/push.spec.ts`.
 - **Commit.** `66a803b3` (2026-12-09).
+
+## „O aplikacji” — „Co nowego” i wcześniejsze wydania (2026-12-24)
+
+- **Co robi.** Okno „O aplikacji” pokazuje na górze nowości od ostatniego wydania, dalej wszystkie funkcje i wcześniejsze wydania.
+- **Gdzie jest.** `src/content/about.ts` (`NEWS`, `FEATURE_GROUPS`), `src/content/changelog.ts` (`CHANGELOG`), `src/components/about/AboutDialog.tsx` (`FoldedGroups`).
+- **Jak działa.** Każda zmiana widoczna dla użytkownika dostaje zdanie w `NEWS` w tym samym zadaniu (reguła w `CLAUDE.md`). Dymek po aktualizacji nadal czyta `CHANGELOG` i zmienia się tylko przy wydaniu.
+- **Testy.** `src/content/about.test.ts`, `e2e/about.spec.ts`.
+- **Commit.** jeszcze bez commita (2026-12-24).
+
+## Znacznik „Zapisano” w nagłówku i krzyżyk dymku (Etap 1, 2026-12-24)
+
+- **Co robi.** „Zapisano” pojawia się w stałym miejscu nagłówka (na telefonie sam ptaszek), a nie na treści. Pigułka na dole zostaje dla błędu zapisu i pracy offline. Krzyżyk dymku siedzi w jego prawym górnym rogu. Plakietka w koszu mówi krótko „29 dni”.
+- **Gdzie jest.** `src/components/OfflineStatus.tsx` (portal do `#save-slot` w `AppHeader.tsx`), `src/components/ui/sonner.tsx`, `src/lib/trashCountdownLabels.ts` (`trashCountdownShort`).
+- **Ograniczenia i pułapki.** Gdy nagłówek jest schowany albo zasłonięty oknem, ptaszka nie widać; czytnik ekranu nadal słyszy „Stan zapisu: Zapisano”.
+- **Testy.** `e2e/editor-cm.spec.ts`, `src/hooks/useTrashCountdown.test.ts`.
+- **Commit.** jeszcze bez commita (2026-12-24).
+
+## Telefon: stały „+”, baner instalacji i puste ekrany (Etap 2, 2026-12-24)
+
+- **Co robi:** dolny pasek ma zawsze pięć pozycji, więc „+” nie zmienia miejsca; szukanie jest pod lupą w nagłówku i w „Więcej”. Zachęta do instalacji to jeden wiersz, pokazywany po trzech dniach używania. Pole szukania mówi, co przeszukuje („Szukaj terminów…”). Puste widoki z listą mieszczą się nad dolnym paskiem przy 390×664.
+- **Gdzie jest:** `BottomNav.tsx`, `InstallBanner.tsx`, `InstallAppButton.tsx` (`compact`), `src/lib/installPrompt.ts` (`usedLongEnough`), `SearchBar.tsx` (`SCOPE`), `EmptyState.tsx`, `reminders/RemindersView.tsx`.
+- **Jak działa:** dni używania to różne dni sprzed dzisiaj, w których powstała albo zmieniła się notatka, bez nowego klucza w pamięci. Zakres szukania wynika z adresu, więc pole w nagłówku i w treści mówi to samo. Skrót „/” znajduje pole po atrybucie `data-notes-search`, a nie po podpowiedzi. Terminy mają jeden przycisk „Nowy termin”, w główce działu.
+- **Ograniczenia:** dzień samego przeglądania nie liczy się do baneru, a notatki z importu liczą się od razu. Pusty stan w Dziś, Grafiku, Pracy i Ćwiczeniach nadal wychodzi pod pasek, bo stoją nad nim karty tych działów.
+- **Testy:** `InstallBanner.test.tsx`, `installPrompt.test.ts`, `SearchBar.test.tsx`, `EmptyState.test.tsx`, `e2e/search-phone.spec.ts`, `e2e/empty-states-qol.spec.ts`, `e2e/reminders-phase2.spec.ts`.
+- **Commit:** jeszcze bez commita, 2026-12-24.

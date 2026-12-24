@@ -7,8 +7,7 @@ wymienia dane połączenia (offer/answer/ICE). **Treść notatek nigdy przez ten
 serwer nie przechodzi** — jest na nią ślepy.
 
 Domyślnie aplikacja używa publicznych serwerów z pakietu `y-webrtc`. Ten folder
-to gotowy, samodzielny serwer (`y-webrtc-signaling`, czyli oficjalna
-implementacja z `y-webrtc`), który można postawić na własnym VPS i wskazać
+to gotowy, samodzielny serwer (`server.js`, protokół zgodny z `y-webrtc`), który można postawić na własnym VPS i wskazać
 w aplikacji zamiast albo obok publicznych.
 
 ## Wskazanie serwera w aplikacji
@@ -35,8 +34,17 @@ npm start          # nasłuchuje na porcie 4444 (zmień przez PORT=xxxx npm star
 ```bash
 cd signaling-server
 docker build -t kaczy-signaling .
-docker run -p 4444:4444 kaczy-signaling
+docker run -d -p 127.0.0.1:4444:4444 --restart unless-stopped kaczy-signaling
 ```
+
+## Limity
+
+Wiadomość do 64 KB, 100 tematów na połączenie, 100 połączeń na temat, 600 wiadomości na minutę na połączenie
+1000 połączeń łącznie (`MAX_CONNECTIONS`) i 100 z jednego adresu (`MAX_PER_IP`). Połączenie bez subskrypcji zamyka się
+po 10 sekundach. Zła wiadomość zamyka tylko to jedno połączenie.
+
+Za własnym reverse proxy ustaw `TRUST_PROXY=1`, inaczej wszyscy dzielą limit adresu pośrednika. Bez pośrednika zostaw
+`TRUST_PROXY` wyłączone, bo klient mógłby podać dowolny adres.
 
 ## Wdrożenie
 

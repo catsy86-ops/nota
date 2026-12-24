@@ -22,6 +22,7 @@ import type { Note } from "@/hooks/useNotes";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MarkdownRenderer } from "@/components/MarkdownRenderer";
 import { backlinksOf, type WikiIndex } from "@/lib/wikiLinks";
 import { blockBacklinks } from "@/lib/blockBacklinks";
@@ -673,32 +674,28 @@ export function NoteReader({ note, mode, searchQuery, knownTitles, wikiIndex, on
           </div>
         </div>
         {wide && (
+          <Tabs asChild value={sideTab} onValueChange={(v) => setSideTab(v as SideTab)}>
           <aside aria-label="Panel notatki" className="flex w-80 shrink-0 flex-col border-l border-border/40 min-h-0" data-reader-side="">
-            <div role="tablist" aria-label="Sekcje panelu" className="flex gap-1 border-b border-border/40 px-3 py-2">
+            <TabsList variant="plain" aria-label="Sekcje panelu" className="flex gap-1 border-b border-border/40 px-3 py-2">
               {SIDE_TABS.map((t) => (
-                <button
+                <TabsTrigger
                   key={t.id}
-                  type="button"
-                  role="tab"
-                  id={`reader-side-tab-${t.id}`}
-                  aria-selected={sideTab === t.id}
-                  aria-controls="reader-side-panel"
-                  onClick={() => setSideTab(t.id)}
+                  value={t.id}
+                  variant="plain"
                   className={cn(
-                    "rounded-control px-2.5 py-1 text-xs font-medium outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+                    "rounded-control px-2.5 py-1 text-xs font-medium",
                     sideTab === t.id ? "bg-primary/15 text-primary-ink" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
                   )}
                 >
                   {t.label}
-                </button>
+                </TabsTrigger>
               ))}
-            </div>
-            <div
-              id="reader-side-panel"
-              role="tabpanel"
-              aria-labelledby={`reader-side-tab-${sideTab}`}
+            </TabsList>
+            {/* Jeden panel dla wszystkich zakładek: portale (`sideSlot`) celują w ten sam element. */}
+            <TabsContent
+              value={sideTab}
               ref={setSideEl}
-              className="min-h-0 flex-1 overflow-y-auto px-4 py-3"
+              className="mt-0 min-h-0 flex-1 overflow-y-auto px-4 py-3"
             >
               {sideTab === "links" && !backlinks.length && !mentions.length && (
                 <p className="ui-hint">Nic tu nie linkuje i nie ma niepołączonych wzmianek.</p>
@@ -727,8 +724,9 @@ export function NoteReader({ note, mode, searchQuery, knownTitles, wikiIndex, on
               ) : (
                 <p className="ui-hint">Ctrl+klik na [[link]] w treści otwiera tu notatkę obok, a czytana zostaje na miejscu.</p>
               ))}
-            </div>
+            </TabsContent>
           </aside>
+          </Tabs>
         )}
         </div>
 

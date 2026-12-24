@@ -2,13 +2,13 @@ import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { Plus, X } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { parseNum, pipeLiters, PIPES, plNum, SLOPE_TYPICAL, slopeDrop, slopeFromDrop, slopeNote, waterTest } from "@/lib/study/calc";
 import { convertPressure, EXPANSION, PIPE_THREADS, PRESSURE_LABEL, PRESSURE_SOURCE, PRESSURE_UNITS, thermalExpansionMm, THREADS_SOURCE, type PressureUnit } from "@/lib/study/cheats";
 
 const fieldClass =
   "h-11 w-full min-w-0 rounded-field border border-input bg-background px-3 font-mono text-base tabular-nums outline-hidden focus:ring-2 focus:ring-ring";
-const chipClass = "pressable rounded-full border px-3 py-1 text-sm coarse:min-h-11";
+/** Wybór w kalkulatorze: wspólna pigułka, ciaśniejsza o 4 px, wybrana z tekstem w akcencie. */
+const chip = { type: "button", variant: "chip", size: "chip-md", className: "py-1 text-muted-foreground aria-pressed:text-primary-ink" } as const;
 
 /**
  * Treść okna kalkulatorów (spadek, próba wodna, pojemność, wydłużenie, ciśnienie, gwinty). Liczby z materiału G-HEAT,
@@ -57,15 +57,9 @@ function SlopeCalc() {
         <h3 className="font-semibold">Spadek kanalizacji</h3>
         <div className="flex gap-1" role="group" aria-label="Co liczysz">
           {(["drop", "slope"] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              aria-pressed={mode === m}
-              onClick={() => setMode(m)}
-              className={cn(chipClass, mode === m ? "border-primary bg-primary/10 text-primary-ink" : "border-border text-muted-foreground hover:bg-muted")}
-            >
+            <Button key={m} {...chip} aria-pressed={mode === m} onClick={() => setMode(m)}>
               {m === "drop" ? "Różnica wysokości" : "Spadek w %"}
-            </button>
+            </Button>
           ))}
         </div>
       </div>
@@ -87,11 +81,11 @@ function SlopeCalc() {
         )}
       </div>
       {mode === "drop" && (
-        <div className="flex gap-1.5" aria-label="Szybki spadek">
+        <div className="flex gap-1.5" role="group" aria-label="Szybki spadek">
           {["2", "2,5", "3"].map((v) => (
-            <button key={v} type="button" onClick={() => setSlope(v)} className={cn(chipClass, slope === v ? "border-primary bg-primary/10 text-primary-ink" : "border-border text-muted-foreground hover:bg-muted")}>
+            <Button key={v} {...chip} aria-pressed={slope === v} onClick={() => setSlope(v)}>
               {v}%
-            </button>
+            </Button>
           ))}
         </div>
       )}
@@ -208,15 +202,9 @@ function ExpansionCalc() {
       <h3 className="font-semibold">Wydłużenie cieplne</h3>
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="Materiał rury">
         {EXPANSION.map((x) => (
-          <button
-            key={x.id}
-            type="button"
-            aria-pressed={material === x.id}
-            onClick={() => { setMaterial(x.id); setAlpha(plNum(x.mmPerMK, 3)); }}
-            className={cn(chipClass, material === x.id ? "border-primary bg-primary/10 text-primary-ink" : "border-border text-muted-foreground hover:bg-muted")}
-          >
+          <Button key={x.id} {...chip} aria-pressed={material === x.id} onClick={() => { setMaterial(x.id); setAlpha(plNum(x.mmPerMK, 3)); }}>
             {x.label}
-          </button>
+          </Button>
         ))}
       </div>
       <div className="grid grid-cols-3 gap-2">

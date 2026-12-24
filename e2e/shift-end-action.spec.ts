@@ -10,9 +10,24 @@ test("przy zamkniętej aplikacji „Koniec zmiany” zapisuje koniec zmiany i cz
   await page.addInitScript(() => localStorage.setItem("kaczy.tour.seen.v1", "1"));
   await withLegacyShifts(page, { types: SHIFT_TEST_TYPES, days: { "2026-11-06": { type: "d" } } }, "shift-end-seed");
 
+  await page.goto("/grafik");
+  // Znacznik zostawia service worker przy stuknięciu w powiadomienie.
+  await page.evaluate(async () => { await (await caches.open("notki-push")).put("/__shift-action", new Response(JSON.stringify({ dayKey: "2026-11-06", at: Date.now() }))); });
   await page.goto("/grafik?akcja=shift-done&dzien=2026-11-06");
   await expect(page.getByText(/Zakończono zmianę/)).toBeVisible();
   await expect(page).not.toHaveURL(/akcja=/);
+});
+
+test("ten sam adres z obcego linku (bez znacznika) najpierw pyta", async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 10, 6, 14, 30).getTime());
+  await page.addInitScript(() => localStorage.setItem("kaczy.tour.seen.v1", "1"));
+  await withLegacyShifts(page, { types: SHIFT_TEST_TYPES, days: { "2026-11-06": { type: "d" } } }, "shift-end-link");
+
+  await page.goto("/grafik?akcja=shift-done&dzien=2026-11-06");
+  await expect(page.getByText("Zapisać koniec zmiany teraz?")).toBeVisible();
+  await expect(page.getByText(/Zakończono zmianę/)).toHaveCount(0);
+  await page.getByRole("button", { name: "Zapisz", exact: true }).click();
+  await expect(page.getByText(/Zakończono zmianę/)).toBeVisible();
 });
 
 test("paleta poleceń poza Grafikiem: „Koniec zmiany teraz” przy trwającej zmianie (G1 planu rozwoju)", async ({ page }) => {

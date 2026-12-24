@@ -4,6 +4,7 @@ import { SectionCard } from "@/components/ui/section-card";
 import { Camera, Salad, Star, Trash } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AnimatedNumber } from "@/components/ui/animated-number";
 import { localDayKey } from "@/lib/dayDone";
 import { addDaysToKey } from "@/lib/week";
 import { byMealOrder, favoriteId, mealKey, proteinRangeFor, rangeAverage, DIET_KCAL_MAX, DIET_PROTEIN_MAX, DIET_TEXT_MAX, recentMeals, repeatDayInputs, summarizeDay, summarizeRange, type DaySummary, type DietGoals, type Meal, type MealFavorite, type MealTemplate } from "@/lib/diet/model";
@@ -63,8 +64,8 @@ function TodaySummary({ summary, goals }: { summary: DaySummary; goals: DietGoal
   const unknownKcal = summary.meals - summary.kcalKnown;
   return (
     <div className="grid gap-2 sm:grid-cols-2" data-testid="diet-summary">
-      <Stat label="Kalorie" value={`${summary.kcal} kcal`} goal={goals.kcal ? `z ${goals.kcal} kcal` : undefined} ratio={goals.kcal ? summary.kcal / goals.kcal : undefined} note={unknownKcal > 0 ? `${unknownKcal} ${pluralPl(unknownKcal, MEAL_FORMS)} bez kalorii` : undefined} />
-      <Stat label="Białko" value={`${summary.protein} g`} goal={goals.protein ? `z ${goals.protein} g` : undefined} ratio={goals.protein ? summary.protein / goals.protein : undefined} note={summary.meals - summary.proteinKnown > 0 ? `${summary.meals - summary.proteinKnown} ${pluralPl(summary.meals - summary.proteinKnown, MEAL_FORMS)} bez białka` : undefined} />
+      <Stat label="Kalorie" value={summary.kcal} unit="kcal" goal={goals.kcal ? `z ${goals.kcal} kcal` : undefined} ratio={goals.kcal ? summary.kcal / goals.kcal : undefined} note={unknownKcal > 0 ? `${unknownKcal} ${pluralPl(unknownKcal, MEAL_FORMS)} bez kalorii` : undefined} />
+      <Stat label="Białko" value={summary.protein} unit="g" goal={goals.protein ? `z ${goals.protein} g` : undefined} ratio={goals.protein ? summary.protein / goals.protein : undefined} note={summary.meals - summary.proteinKnown > 0 ? `${summary.meals - summary.proteinKnown} ${pluralPl(summary.meals - summary.proteinKnown, MEAL_FORMS)} bez białka` : undefined} />
     </div>
   );
 }
@@ -79,11 +80,11 @@ function Bar({ ratio, className }: { ratio: number; className?: string }) {
   );
 }
 
-function Stat({ label, value, goal, note, ratio }: { label: string; value: string; goal?: string; note?: string; ratio?: number }) {
+function Stat({ label, value, unit, goal, note, ratio }: { label: string; value: number; unit: string; goal?: string; note?: string; ratio?: number }) {
   return (
     <div className="rounded-field border border-border/60 px-3 py-2">
       <p className="ui-hint">{label}</p>
-      <p className="font-mono text-lg tabular-nums">{value} {goal && <span className="text-xs text-muted-foreground">{goal}</span>}</p>
+      <p className="font-mono text-lg tabular-nums"><AnimatedNumber value={value} format={(n) => `${Math.round(n * 10) / 10} ${unit}`} /> {goal && <span className="text-xs text-muted-foreground">{goal}</span>}</p>
       {ratio !== undefined && <Bar ratio={ratio} className="mt-1" />}
       {note && <p className="text-2xs text-muted-foreground">{note}</p>}
     </div>

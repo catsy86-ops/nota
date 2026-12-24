@@ -2,8 +2,8 @@ import { ArchiveRestore, CalendarClock, HardHat, KeyRound, Network, Palette, Ref
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { APP_NAME } from "@/lib/appName";
 import { AboutPanel } from "@/components/AboutPanel";
-import { APP_VERSION } from "@/content/changelog";
-import { AUTHOR_LINE, FEATURE_GROUPS, HIGHLIGHTS, type Highlight } from "@/content/about";
+import { APP_VERSION, CHANGELOG } from "@/content/changelog";
+import { AUTHOR_LINE, FEATURE_GROUPS, HIGHLIGHTS, NEWS, type Highlight } from "@/content/about";
 
 const ICONS: Record<Highlight["icon"], LucideIcon> = {
   offline: WifiOff,
@@ -16,8 +16,31 @@ const ICONS: Record<Highlight["icon"], LucideIcon> = {
   style: Palette,
 };
 
+/** Rozwijane wiersze z liczbą punktów — jeden wzór dla „Co nowego” i „Wszystkie funkcje”. */
+function FoldedGroups({ groups }: { groups: readonly { title: string; items: string[] }[] }) {
+  return (
+    <div className="mt-2 divide-y divide-border/60 rounded-field border border-border/60">
+      {groups.map((g) => (
+        <details key={g.title} className="group px-3">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 py-2.5 text-sm font-medium outline-hidden focus-visible:ring-2 focus-visible:ring-ring coarse:min-h-11">
+            {g.title}
+            <span className="font-mono text-xs font-normal tabular-nums text-muted-foreground" aria-hidden>
+              {g.items.length} <span className="inline-block transition-transform group-open:rotate-90 motion-reduce:transition-none">›</span>
+            </span>
+          </summary>
+          <ul className="list-disc space-y-1 pb-3 pl-5 text-sm marker:text-primary">
+            {g.items.map((item) => <li key={item}>{item}</li>)}
+          </ul>
+        </details>
+      ))}
+    </div>
+  );
+}
+
+const EARLIER = CHANGELOG.map((e) => ({ title: `Wersja ${e.version}`, items: e.items }));
+
 /**
- * „O aplikacji” (obok Ustawień): autor, co wyróżnia aplikację, wszystkie funkcje działami oraz wersja i aktualizacja. Treść w `content/about.ts`;
+ * „O aplikacji” (obok Ustawień): autor, co nowego, co wyróżnia aplikację, wszystkie funkcje działami oraz wersja i aktualizacja. Treść w `content/about.ts`;
  * okno ładuje się dopiero po otwarciu (`AboutHost`).
  */
 export function AboutDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
@@ -34,7 +57,12 @@ export function AboutDialog({ open, onOpenChange }: { open: boolean; onOpenChang
           <p className="w-fit border-b-2 border-primary/60 pb-0.5 pt-2 text-sm font-medium italic" data-testid="about-author">{AUTHOR_LINE}</p>
         </DialogHeader>
 
-        <section aria-labelledby="about-highlights" className="mt-2">
+        <section aria-labelledby="about-news" className="mt-2">
+          <h3 id="about-news" className="ui-hint font-medium">Co nowego od {NEWS.since}</h3>
+          <FoldedGroups groups={NEWS.groups} />
+        </section>
+
+        <section aria-labelledby="about-highlights" className="mt-4">
           <h3 id="about-highlights" className="ui-hint font-medium">Co wyróżnia {APP_NAME}</h3>
           <ul className="mt-2 grid gap-3 sm:grid-cols-2">
             {HIGHLIGHTS.map((h) => {
@@ -54,21 +82,12 @@ export function AboutDialog({ open, onOpenChange }: { open: boolean; onOpenChang
 
         <section aria-labelledby="about-features" className="mt-4">
           <h3 id="about-features" className="ui-hint font-medium">Wszystkie funkcje</h3>
-          <div className="mt-2 divide-y divide-border/60 rounded-field border border-border/60">
-            {FEATURE_GROUPS.map((g) => (
-              <details key={g.title} className="group px-3">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-2 py-2.5 text-sm font-medium outline-hidden focus-visible:ring-2 focus-visible:ring-ring coarse:min-h-11">
-                  {g.title}
-                  <span className="font-mono text-xs font-normal tabular-nums text-muted-foreground" aria-hidden>
-                    {g.items.length} <span className="inline-block transition-transform group-open:rotate-90 motion-reduce:transition-none">›</span>
-                  </span>
-                </summary>
-                <ul className="list-disc space-y-1 pb-3 pl-5 text-sm marker:text-primary">
-                  {g.items.map((item) => <li key={item}>{item}</li>)}
-                </ul>
-              </details>
-            ))}
-          </div>
+          <FoldedGroups groups={FEATURE_GROUPS} />
+        </section>
+
+        <section aria-labelledby="about-earlier" className="mt-4">
+          <h3 id="about-earlier" className="ui-hint font-medium">Wcześniejsze wydania</h3>
+          <FoldedGroups groups={EARLIER} />
         </section>
 
         {/* 5.7: wersja, build, praca offline i aktualizacja — wcześniej osobne okno w pasku bocznym. */}

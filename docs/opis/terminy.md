@@ -333,3 +333,13 @@ Dział opisany w jednym miejscu. Przypomnienie to termin na notatce; z jego zapi
 - **Wspólne pola zamiast jednego okna:** `ReminderQuickAddDialog` tworzy notatkę albo wybiera istniejącą, a `ReminderPicker` ustawia termin otwartej notatki, więc zostają dwoma oknami. Wspólne są powtarzanie (`RepeatRuleFields`), „Wcześniej” (`ReminderLeadChips`) i koniec serii (`ReminderUntilField`). Nowe pole terminu dodawaj jako taki wspólny komponent.
 - **Testy:** `src/lib/reminderWriters.test.ts` i `ReminderQuickAddDialog.test.tsx` („T1”), `src/lib/commands/registry.test.ts`, `e2e/palette-reminder.spec.ts`.
 - **Commit.** `f54cefd3`, 2026-12-23.
+
+## Dymek terminu na telefonie i Ctrl+Enter (Etap 1, 2026-12-24)
+
+- **Co robi.** Na telefonie termin pokazuje się jako jeden niski wiersz: tytuł, „Gotowe” i rozwinięcie z „Odłóż” oraz „Otwórz”. Przy otwartym oknie albo pisaniu czeka, najdłużej dwie minuty. Treść jest czystym tekstem, a lista zadań ma postać „1 z 2 zrobione · zawór kulowy”. Ctrl+Enter w tytule nowego terminu zapisuje go raz.
+- **Gdzie jest.** `src/components/ReminderDueToast.tsx` (`compact`), `src/lib/toastWhenFree.ts` (`showWhenFree`, `cancelWaiting`), `src/lib/plainText.ts` (`plainText`, `reminderText`), `src/components/useReminderNotifications.ts`, `src/components/calendar/ReminderQuickAddDialog.tsx`.
+- **Jak działa.** Powiadomienie systemowe nie czeka, czeka tylko dymek w aplikacji. Przed pokazaniem sprawdza, czy termin nadal jest aktualny. `plainText` przeniesiono z `lib/ai/passages.ts`.
+- **Ograniczenia i pułapki.** Zbiorczy dymek kilku terminów i sygnał „za godzinę” nie czekają. Termin jednorazowy pokazuje się raz (`firedReminders`), więc osobny limit „raz dziennie” nie był potrzebny.
+- **Okno otwarte pod widocznym dymkiem.** Na telefonie dymek chowa się i wraca po zamknięciu okna, bo zasłaniał przycisk „Zamknij”. Dymek zamknięty albo załatwiony wcześniej nie wraca.
+- **Testy.** `src/lib/toastWhenFree.test.ts`, `src/lib/plainText.test.ts`, `e2e/reminder-toast.spec.ts`.
+- **Commit.** jeszcze bez commita (2026-12-24).

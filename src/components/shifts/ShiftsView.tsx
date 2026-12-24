@@ -462,10 +462,10 @@ function ShiftsScreen({ notes }: { notes: Note[] }) {
           <p role="status" aria-live="polite" className="sr-only">{announce}</p>
 
 
-          {/* Telefon: obie podpowiedzi to jednorazowa karteczka nad siatką (C3). Wcześniej był to dymek nad dolnym paskiem,
+          {/* Telefon: obie podpowiedzi to jednorazowa karteczka pod siatką (1.4: nad nią odsuwała dni poza pierwszy ekran). Wcześniej był to dymek nad dolnym paskiem,
               ale zasłaniał dwa tygodnie miesiąca, który objaśniał. Po „Rozumiem” zostają tylko dla czytnika ekranu
               (aria-describedby siatki). */}
-          <div className={cn(mobile && (moveHintSeen ? "contents" : cn(cardVariant("inset"), "order-7 space-y-0.5 px-3 py-2")))}>
+          <div className={cn(mobile && (moveHintSeen ? "contents" : cn(cardVariant("inset"), "order-9 space-y-0.5 px-3 py-2")))}>
           <p id="shift-brush-hint" className={cn("ui-hint px-1 short:hidden", mobile && moveHintSeen && "sr-only")}>{brushHint(brush, typesById, activeHours)}</p>
 
           {/* Schowek jako osobny chip: widoczny także po „Rozumiem” i nie znika razem z podpowiedzią. */}

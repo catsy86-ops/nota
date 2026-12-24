@@ -1,6 +1,7 @@
 import type { Note, ChecklistItem } from "@/lib/types/note";
 import { logDiag } from "@/lib/diagnostics";
 import { NOTE_COLORS } from "@/lib/safeProjection";
+import { cleanNoteProps } from "@/lib/noteProps";
 import { VaultError } from "@/lib/vault";
 
 /**
@@ -18,6 +19,13 @@ export interface PrivateContent {
   /** Metadane notatki w szyfrogramie (V-3, krok 3); brak w starszych treściach = metadane w dokumencie. */
   meta?: PrivateMeta;
   /**
+   * Aliasy i pola własne (audyt OWASP 2026-12-24): alias bywa dawnym tytułem, więc nie może zostać jawnie w dokumencie.
+   * Starsza wersja przenosi je jak pole z przyszłości (C-14).
+   */
+  fields?: PrivateNoteFields;
+  /** Kiedy `fields` przejęły jawne resztki z dokumentu; te znikają, gdy inne urządzenia zgłosiły się później (`othersSeenSince`). */
+  fieldsAt?: number;
+  /**
    * K3 (§3.4): notatka odczytana wycofanym kluczem — „zapisana starym hasłem, sprawdź treść”. W zaszyfrowanej treści
    * (uwierzytelnia ją bieżący klucz), więc widzi ją każde urządzenie; zdejmuje ją potwierdzenie użytkownika.
    */
@@ -29,6 +37,58 @@ export interface PrivateContent {
    * Karta go nie dostaje (`VIEW_KEYS`).
    */
   files?: unknown;
+}
+
+export type PrivateNoteFields = Partial<Pick<Note, "aliases" | "props">>;
+
+/** Aliasy i pola własne notatki do szyfrogramu; `undefined`, gdy ich nie ma. */
+export function privateFieldsOf(n: PrivateNoteFields): PrivateNoteFields | undefined {
+  const out: PrivateNoteFields = {};
+  if (n.aliases?.length) out.aliases = n.aliases.slice();
+  if (n.props && Object.keys(n.props).length) out.props = { ...n.props };
+  return Object.keys(out).length ? out : undefined;
+}
+
+const MAX_ALIASES = 50;
+
+function cleanPrivateFields(raw: unknown): PrivateNoteFields | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const r = raw as Record<string, unknown>;
+  return privateFieldsOf({
+    aliases: Array.isArray(r.aliases) ? r.aliases.filter((a): a is string => typeof a === "string" && a.length <= 200).slice(0, MAX_ALIASES) : [],
+    props: r.props && typeof r.props === "object" && !Array.isArray(r.props) ? cleanNoteProps(r.props) : {},
+  });
+}
+
+/**
+ * Pola z szyfrogramu i jawne z dokumentu razem: aliasy sumą, pola własne po kluczu. Jawna wartość jest świeższa
+ * (dopisana na urządzeniu, które nie wiedziało jeszcze o blokadzie).
+ */
+export function mergePrivateFields(sealed: PrivateNoteFields | undefined, plain: PrivateNoteFields | null | undefined): PrivateNoteFields | undefined {
+  return privateFieldsOf({
+    aliases: [...new Set([...(sealed?.aliases ?? []), ...(plain?.aliases ?? [])])].slice(-MAX_ALIASES),
+    props: { ...sealed?.props, ...plain?.props },
+  });
+}
+
+/** Czy szyfrogram ma już wszystko, co leży jawnie w dokumencie. */
+export function fieldsCovered(sealed: PrivateNoteFields | undefined, plain: PrivateNoteFields): boolean {
+  return (plain.aliases ?? []).every((a) => sealed?.aliases?.includes(a))
+    && Object.entries(plain.props ?? {}).every(([k, v]) => JSON.stringify(sealed?.props?.[k]) === JSON.stringify(v));
+}
+
+/** `fields` odłożone do `futureContent` przez wersję ze schematem 4, która zdjęła blokadę; `undefined` — brak. */
+export function fieldsFromFuture(json: string | null): PrivateNoteFields | undefined {
+  if (!json || json.length > MAX_EXTRA_JSON) return undefined;
+  try { return cleanPrivateFields((JSON.parse(json) as { fields?: unknown } | null)?.fields); } catch { return undefined; }
+}
+
+/** Treść do kopii notatki: bez aliasów, bo zdublowałyby rozwiązywanie [[linków]] po zdjęciu blokady. */
+export function withoutAliases(c: PrivateContent): PrivateContent {
+  if (!c.fields?.aliases) return c;
+  const { fields, ...rest } = c;
+  const left = privateFieldsOf({ props: fields.props });
+  return left ? { ...rest, fields: left } : rest;
 }
 
 export interface RecoveredMark {
@@ -66,7 +126,7 @@ function cleanPrivateMeta(raw: unknown): PrivateMeta | undefined {
   return Object.keys(meta).length ? meta : undefined;
 }
 
-const KNOWN_CONTENT_KEYS = new Set(["title", "content", "checklist", "labels", "meta", "recovered", "files"]);
+const KNOWN_CONTENT_KEYS = new Set(["title", "content", "checklist", "labels", "meta", "fields", "fieldsAt", "recovered", "files"]);
 /** Pola, które karta dostaje do `{ ...note, ...content }` — bez znacznika odzysku (pokazuje go `PrivateNoteGate`). */
 const VIEW_KEYS = new Set(["title", "content", "checklist", "labels", "meta"]);
 const MAX_EXTRA_JSON = 64 * 1024;
@@ -97,6 +157,7 @@ export function parseContent(json: string): PrivateContent {
       .map((i) => ({ id: i.id, text: typeof i.text === "string" ? i.text : "", checked: Boolean(i.checked), ...(i.indent === 1 ? { indent: 1 as const } : {}) }))
     : [];
   const meta = cleanPrivateMeta(raw.meta);
+  const fields = cleanPrivateFields(raw.fields);
   const recovered = cleanRecovered(raw.recovered);
   // C-14 (K0 cz. 2): pola z przyszłych wersji przechodzą bez zmian, żeby zapis starszej wersji ich nie skasował.
   let extra: Record<string, unknown> = {};
@@ -112,6 +173,8 @@ export function parseContent(json: string): PrivateContent {
     checklist,
     labels: Array.isArray(raw.labels) ? raw.labels.filter((l): l is string => typeof l === "string") : [],
     ...(meta ? { meta } : {}),
+    ...(fields ? { fields } : {}),
+    ...(typeof raw.fieldsAt === "number" && Number.isFinite(raw.fieldsAt) ? { fieldsAt: raw.fieldsAt } : {}),
     ...(recovered ? { recovered } : {}),
     // Manifest bez limitu pól z przyszłości: jego utrata to utrata kluczy plików. Rozmiar ogranicza limit żetonu.
     ...(raw.files !== undefined ? { files: raw.files } : {}),

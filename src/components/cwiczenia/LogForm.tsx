@@ -3,6 +3,7 @@ import { EntryDayPicker } from "./EntryDayPicker";
 import { entryDayPhrase } from "@/lib/entryDay";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { localDayKey } from "@/lib/dayDone";
@@ -302,15 +303,15 @@ export function LogForm({ entries, plans, onSaved }: { entries: TrainingEntry[];
         </div>
       ) : null}
 
-      <div role="radiogroup" aria-label="Rodzaj serii" className="flex gap-1.5">
+      <ToggleGroup variant="plain" aria-label="Rodzaj serii" value={timed ? "time" : "reps"} onValueChange={(v) => setTimed(v === "time")} className="flex gap-1.5">
         {([false, true] as const).map((t) => (
-          <button key={String(t)} type="button" role="radio" aria-checked={timed === t} onClick={() => setTimed(t)}
-            className={cn("pressable rounded-full border px-3 py-1 text-xs outline-hidden focus-visible:ring-2 focus-visible:ring-ring coarse:min-h-11",
+          <ToggleGroupItem key={String(t)} value={t ? "time" : "reps"}
+            className={cn("rounded-full border px-3 py-1 text-xs coarse:min-h-11",
               timed === t ? "border-primary bg-primary/10 font-medium" : "border-border text-muted-foreground")}>
             {t ? "Na czas" : "Powtórzenia"}
-          </button>
+          </ToggleGroupItem>
         ))}
-      </div>
+      </ToggleGroup>
       {!timed && <QuickSet key={exerciseId} start={quickStart} done={filled.length} onDone={logQuick} />}
       <div className="space-y-2">
         {rows.map((r, i) => (

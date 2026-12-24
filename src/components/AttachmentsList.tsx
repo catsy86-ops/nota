@@ -28,23 +28,6 @@ const KIND_LABEL: Record<AttachmentKind, string> = {
 // Odtwarzacz nagrania — leniwie, poza główną paczką.
 const AudioPreview = lazy(() => import("./VoiceAttachmentParts").then((m) => ({ default: m.AudioPreview })));
 
-/** Mały znacznik „📎 N” na kaflu — nic nie renderuje bez załączników. */
-export function AttachmentsBadge({ attachments, className }: { attachments?: Attachment[]; className?: string }) {
-  const n = attachments?.length ?? 0;
-  if (!n) return null;
-  return (
-    <span
-      data-testid="attachments-badge"
-      title={`Załączniki: ${n}`}
-      aria-label={`Załączniki: ${n}`}
-      className={cn("inline-flex items-center gap-1 rounded-full bg-foreground/5 px-1.5 py-0.5 text-2xs font-medium text-muted-foreground", className)}
-    >
-      <Paperclip className="size-3.5" aria-hidden />
-      {n}
-    </span>
-  );
-}
-
 async function handleDownload(a: Attachment) {
   try {
     const ok = await downloadAttachment(a);

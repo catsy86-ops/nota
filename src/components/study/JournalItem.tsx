@@ -13,6 +13,7 @@ import { readingsLine, testLine } from "@/lib/study/pressureTest";
 import { slopeLabel } from "@/lib/study/slope";
 import { mapsUrl } from "@/lib/study/geo";
 import { Button } from "@/components/ui/button";
+import { LinkButton } from "@/components/ui/link-button";
 import { NoteImage } from "@/components/NoteImage";
 import { haptic } from "@/lib/haptics";
 import { topicTitle } from "@/lib/study/content";
@@ -260,7 +261,7 @@ function SolutionLine({ entry: e, editing, onEditing }: { entry: JournalEntry; e
       <p className="mt-1.5 flex items-start gap-1.5 text-xs text-foreground/80" data-testid="journal-solution">
         <Wrench className="mt-px size-3.5 shrink-0 text-success-ink" aria-hidden />
         <span className="min-w-0"><span className="font-medium">Rozwiązanie:</span> {e.solution}</span>
-        <button type="button" onClick={() => onEditing(true)} className="shrink-0 text-muted-foreground underline-offset-2 hover:text-foreground hover:underline coarse:min-h-11">Zmień</button>
+        <LinkButton onClick={() => onEditing(true)} className="shrink-0 text-muted-foreground underline-offset-2 hover:text-foreground">Zmień</LinkButton>
       </p>
     );
   }

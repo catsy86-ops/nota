@@ -10,7 +10,7 @@ Mierzymy na telefonie, nie w przeglądarce komputera. Wynik trafia do tej tabeli
 4. Ustawienia → Kopia i dane → „Raport diagnostyczny” → Pobierz. Sekcja „wydajność Pracy” ma p75 reakcji na stuknięcie, najgorszą długą klatkę i czasy `otwarcie-karty-budowy` oraz `zakladka-*`.
 5. Do tabeli wpisz urządzenie, wersję (`build` z raportu) i liczby. Na komputerze włącz w DevTools throttling CPU ×4 i powtórz.
 
-Obserwatory (`src/lib/study/perf.ts`) włączają się przy wejściu w Pracę i liczą tylko czasy, bez treści. Liczby są z jednego przebiegu aplikacji (pamięć, bez zapisu).
+Obserwatory (`src/lib/perf.ts`) włączają się przy wejściu w Pracę i liczą tylko czasy, bez treści. Liczby są z jednego przebiegu aplikacji (pamięć, bez zapisu).
 
 ## Cele
 

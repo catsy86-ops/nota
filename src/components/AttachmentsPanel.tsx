@@ -1,7 +1,6 @@
 import { forwardRef, lazy, Suspense, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { Mic, Paperclip } from "lucide-react";
 import { toast } from "sonner";
-import { AttachmentRow } from "@/components/AttachmentsList";
 import {
   addAttachmentFiles, describeRejections, formatFileSize, MAX_ATTACHMENT_BYTES, type Attachment,
 } from "@/lib/attachments";
@@ -15,6 +14,9 @@ export interface AttachmentsPanelHandle {
   /** Notatka głosowa: zaczyna nagrywanie albo kończy trwające (przycisk mikrofonu w pasku). */
   record: () => void;
 }
+
+// Wiersze z akcjami (otwórz, pobierz, usuń) — dopiero gdy notatka ma załącznik; do tego czasu puste miejsce tej samej wysokości.
+const AttachmentRow = lazy(() => import("./AttachmentsList").then((m) => ({ default: m.AttachmentRow })));
 
 // Nagrywanie — leniwie, poza główną paczką.
 const VoiceRecorder = lazy(() => import("./VoiceAttachmentParts").then((m) => ({ default: m.VoiceRecorder })));
@@ -147,7 +149,9 @@ export const AttachmentsPanel = forwardRef<AttachmentsPanelHandle, Props>(functi
       <input ref={inputRef} data-testid="attachment-input" type="file" multiple className="hidden" onChange={(e) => { void addFiles(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
       {!empty && (
         <ul className="space-y-1.5" aria-label="Załączniki">
-          {attachments.map((a) => <AttachmentRow key={a.hash} attachment={a} onRemove={remove} />)}
+          <Suspense fallback={attachments.map((a) => <li key={a.hash} aria-busy="true" className="h-11.5 rounded-field border border-border/60 coarse:h-12.5" />)}>
+            {attachments.map((a) => <AttachmentRow key={a.hash} attachment={a} onRemove={remove} />)}
+          </Suspense>
         </ul>
       )}
       {over && <p className="text-center text-xs text-primary-ink py-1">Upuść plik, aby dodać go do notatki</p>}

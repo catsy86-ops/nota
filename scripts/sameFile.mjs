@@ -1,7 +1,7 @@
 // S5.5: wspólne porównanie i kopiowanie plików dla copy-ocr, copy-mermaid i copy-pdf. Sam rozmiar przepuszczał podmieniony plik tej samej
 // długości; teraz rozmiar, a przy zgodności SHA-256. Zgodny plik dalej nie jest przepisywany (OneDrive go nie synchronizuje).
 import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 export const sha256File = (path) => createHash("sha256").update(readFileSync(path)).digest("hex");
@@ -18,6 +18,15 @@ export function copyIfChanged(src, dst, stats) {
   if (sameFile(src, dst)) { stats.kept++; return; }
   copyFileSync(src, dst);
   stats.copied++;
+}
+
+/** Usuwa poprzednie wersje silnika obok bieżącej — inaczej stara, dziurawa wersja jechałaby dalej w `dist` i w APK. */
+export function removeOtherVersions(outDir) {
+  const parent = dirname(outDir);
+  if (!existsSync(parent)) return;
+  for (const entry of readdirSync(parent, { withFileTypes: true })) {
+    if (entry.isDirectory() && /^\d+\.\d+\.\d+/.test(entry.name) && join(parent, entry.name) !== outDir) rmSync(join(parent, entry.name), { recursive: true, force: true });
+  }
 }
 
 /** Kopia drzewa katalogów przez `copyIfChanged`; `skip(nazwa)` pomija pliki (np. niepotrzebne warianty). */

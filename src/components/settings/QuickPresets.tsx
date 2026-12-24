@@ -11,6 +11,7 @@ import { cardVariant } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
 
+const readSlots = () => Array.from({ length: SLOT_COUNT }, (_, i) => readSlot(i + 1));
 
 /**
  * Szybkie zestawy wyglądu (plan motywów 1.3, druga część): przytrzymanie przełącznika jasności w nagłówku
@@ -18,12 +19,13 @@ import { cn } from "@/lib/utils";
  * (z opisem, co zapisano) i domyślny wygląd, każdy z „Cofnij”. Włączony zestaw ma ptaszek.
  * „Zapisz bieżący wygląd” (decyzja 2026-11-30) zapisuje do pierwszego wolnego miejsca; gdy wszystkie są zajęte,
  * pyta, które zastąpić. Zapis też ma „Cofnij”.
+ * Montuje go `QuickPresetsHost` przy pierwszym otwarciu, więc zaczyna otwarty; kolejne otwarcia łapie sam.
  */
-export function QuickPresetsHost() {
-  const [open, setOpen] = useState(false);
-  const [slots, setSlots] = useState<(Record<string, string> | null)[]>([]);
+export function QuickPresets() {
+  const [open, setOpen] = useState(true);
+  const [slots, setSlots] = useState(readSlots);
   const [replacing, setReplacing] = useState(false);
-  const refresh = () => setSlots(Array.from({ length: SLOT_COUNT }, (_, i) => readSlot(i + 1)));
+  const refresh = () => setSlots(readSlots());
 
   useEffect(() => {
     const on = () => { refresh(); setReplacing(false); setOpen(true); };

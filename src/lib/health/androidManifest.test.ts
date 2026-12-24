@@ -42,6 +42,16 @@ describe("manifest Androida: uprawnienia zdrowotne (C5.1)", () => {
     expect((APP.match(/android:exported="true"/g) ?? []).length).toBe(1);
   });
 
+  it("dane nie idą do kopii w chmurze ani na nowy telefon (audyt OWASP 2026-12-24)", () => {
+    expect(APP).toContain('android:allowBackup="false"');
+    expect(APP).toContain('android:dataExtractionRules="@xml/data_extraction_rules"');
+    const rules = readFileSync("android/app/src/main/res/xml/data_extraction_rules.xml", "utf8");
+    for (const part of ["cloud-backup", "device-transfer"]) {
+      const body = new RegExp(`<${part}>([\\s\\S]*?)</${part}>`).exec(rules)?.[1] ?? "";
+      for (const d of ["root", "file", "database", "sharedpref", "external"]) expect(body).toContain(`<exclude domain="${d}" path="." />`);
+    }
+  });
+
   it("manifest deklaruje przestrzeń nazw tools i adres polityki prywatności jest w zasobach", () => {
     expect(APP).toContain('xmlns:tools="http://schemas.android.com/tools"');
     expect(readFileSync("android/app/src/main/res/values/strings.xml", "utf8")).toContain("health_connect_privacy_policy_url");

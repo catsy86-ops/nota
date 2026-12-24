@@ -81,7 +81,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        dir: [push-server, relay-server]
+        dir: [push-server, relay-server, signaling-server]
     defaults:
       run:
         working-directory: ${{ matrix.dir }}

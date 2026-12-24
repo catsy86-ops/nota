@@ -95,6 +95,7 @@ export function createVersionsStore(prefix: string = DANE.versionsPrefix) {
   }
 
   function get(noteId: string): NoteVersion[] {
+    if (blocker?.(noteId)) return [];
     return byNote.get(noteId) ?? [];
   }
 
@@ -116,6 +117,14 @@ export function createVersionsStore(prefix: string = DANE.versionsPrefix) {
     emit();
   }
 
+  /** Usuwa wersje także z bazy, której ta karta jeszcze nie wczytała (notatka zablokowana na innym urządzeniu). */
+  async function purge(noteIds: readonly string[]): Promise<void> {
+    let changed = false;
+    for (const id of noteIds) { changed = byNote.delete(id) || changed; persist(id); }
+    if (changed) emit();
+    await writeChain;
+  }
+
   function all(): NoteVersion[] {
     return [...byNote.entries()].filter(([id]) => !blocker?.(id)).flatMap(([, list]) => list);
   }
@@ -135,7 +144,7 @@ export function createVersionsStore(prefix: string = DANE.versionsPrefix) {
   }
 
   return {
-    load, get, add, remove, all, replaceAll,
+    load, get, add, remove, purge, all, replaceAll,
     setBlocker(fn: ((noteId: string) => boolean) | null) { blocker = fn; },
     subscribe(l: () => void) { listeners.add(l); return () => { listeners.delete(l); }; },
     getTick: () => tick,

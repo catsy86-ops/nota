@@ -22,6 +22,8 @@ import { pushKey } from "@/lib/push/shown";
 import { parsePendingAction, withoutActionParam } from "@/lib/notificationAction";
 import { leadKey, leadPhrase, loadFiredLeads, planLeadReminders, saveFiredLeads } from "@/lib/reminderLead";
 import { useLatestRef } from "@/hooks/useLatestRef";
+import { cancelWaiting, showWhenFree } from "@/lib/toastWhenFree";
+import { reminderText } from "@/lib/plainText";
 
 /** Dymek terminu w aplikacji — stały id na notatkę, żeby akcja z powiadomienia mogła go zamknąć. */
 const dueToastId = (noteId: string) => `reminder-due-${noteId}`;
@@ -74,6 +76,7 @@ export function useReminderNotifications(
   const firedLeadsRef = useRef(loadFiredLeads());
 
   const handleFromNotification = (note: Note) => {
+    cancelWaiting(dueToastId(note.id));
     toast.dismiss(dueToastId(note.id));
     if (note.reminder) handledRef.current.set(note.id, note.reminder);
   };
@@ -251,12 +254,14 @@ export function useReminderNotifications(
           const times = snoozeTimes(now);
           const evening = eveningTime(now);
           const when = missed > 0 ? `${formatReminderShort(note.reminder)} · pominięto ${missed}` : formatReminderShort(note.reminder);
-          if (!grouped) toast.custom((id) => createElement(ReminderDueToast, {
+          const body = note.locked ? "" : reminderText(note).slice(0, 120);
+          const showDue = () => toast.custom((id) => createElement(ReminderDueToast, {
             toastId: id,
             // Notatka prywatna: ani tytułu, ani treści w dymku (projekcja jest pusta, a tu jawnie nazywamy powód).
             title: note.locked ? "Przypomnienie z notatki prywatnej" : note.title || "Przypomnienie",
             when,
-            description: note.locked ? "" : note.content.slice(0, 120),
+            description: body,
+            compact: mobile,
             // Odłożenie przesuwa termin w przyszłość, więc `reconcileFired`
             // zdejmie wpis „już odpalone” i przypomnienie wystrzeli ponownie.
             // Seria: odkładamy tylko to wystąpienie (`snoozeTarget`), reszta serii zostaje.
@@ -276,12 +281,23 @@ export function useReminderNotifications(
             // „Zapisz” w edytorze, dolną nawigację i bywało pod klawiaturą.
             position: mobile ? "top-center" : undefined,
           });
+          // Telefon: dymek u góry nie wchodzi na otwarte okno ani pisanie; powiadomienie systemowe (niżej) nie czeka.
+          if (!grouped && !mobile) showDue();
+          else if (!grouped) showWhenFree(dueToastId(note.id), () => {
+            const live = notesRef.current.find((n) => n.id === note.id);
+            if (live && !live.trashed && (kind === "series" || live.reminder === note.reminder)) showDue();
+          }, () => {
+            const id = dueToastId(note.id);
+            if (!toast.getToasts().some((t) => t.id === id)) return false; // zamknięty albo załatwiony
+            toast.dismiss(id);
+            return true;
+          });
 
           // Przyciski w powiadomieniu działają przez SW → wiadomość do otwartej karty (niżej).
           // Przy zamkniętej aplikacji termin wysyła serwer push (`lib/push/`), jeśli jest włączony —
           // klucz `pushKey.note` nie pozwala pokazać go tu drugi raz.
           if (leaderRef.current) showSystemNotification(note.locked ? "Przypomnienie z notatki prywatnej" : note.title || "NOTKI — Przypomnienie", {
-            body: note.locked ? "Otwórz notki i odblokuj skarbiec, aby zobaczyć notatkę." : note.content || "Czas na tę notatkę!",
+            body: note.locked ? "Otwórz notki i odblokuj skarbiec, aby zobaczyć notatkę." : body || "Czas na tę notatkę!",
             tag: note.id,
             key: pushKey.note(note.id, note.reminder),
             url: notePath(note.id),
@@ -309,5 +325,5 @@ export function useReminderNotifications(
     check();
     const interval = setInterval(check, 15000);
     return () => clearInterval(interval);
-  }, [notes, firedCbRef, onOpenRef, seriesEndedRef, showAllRef, trashedRef]);
+  }, [notes, notesRef, firedCbRef, onOpenRef, seriesEndedRef, showAllRef, trashedRef]);
 }

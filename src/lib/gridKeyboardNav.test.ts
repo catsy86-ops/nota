@@ -191,7 +191,7 @@ describe("gridKeyboardNav", () => {
     const h = handlers();
     registerGridNavSection(0, ["a"], h);
     const input = document.createElement("input");
-    input.placeholder = "Szukaj notatek...";
+    input.dataset.notesSearch = "";
     document.body.appendChild(input);
     const e = key("/");
     expect(e.defaultPrevented).toBe(true);

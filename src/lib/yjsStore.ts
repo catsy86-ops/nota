@@ -66,7 +66,7 @@ export function createYjsStore(dbName: string, images: ImageStore = defaultImage
     textBases, beginTextEdit, getNoteText, endTextEdit, isTextEditOpen, rebaseTextEdit, onRemoteTextChange,
   } = createTextEditApi(ctx);
   const {
-    writeLocked, readPlainNote, isLocked, lockedNoteIds, getVault, lockNote, setVault, unlockNote, getVaultBlobs, addVaultBlobs,
+    writeLocked, readPlainNote, isLocked, lockedNoteIds, getVault, lockNote, setVault, leftoverFields, dropLeftoverFields, restoreFutureFields, unlockNote, getVaultBlobs, addVaultBlobs,
     getFutureContent, getVaultMeta, setVaultMeta, getRetiredEntries, updateRetired, replaceRetired, observeVaultMeta, rekeyVault, setLockedWriteSink,
   } = createVaultApi(ctx, textBases);
   const {
@@ -178,8 +178,9 @@ export function createYjsStore(dbName: string, images: ImageStore = defaultImage
       }
       delete rest.locked;
       delete rest.vault;
-      // Właściwości nie są w szyfrogramie — przy notatce prywatnej pomijamy je po cichu.
+      // Aliasy i właściwości notatki prywatnej są tylko w szyfrogramie (`fields`) — jawny zapis pomijamy po cichu.
       delete rest.props;
+      delete rest.aliases;
       const accepted = Object.keys(priv).length === 0 || writeLocked(id, priv as PrivateFields);
       // Przegląd V-3 (punkt 1): metadane przy zablokowanym skarbcu NIE zapisują się jawnie — odrzucamy je
       // i mówimy o tym użytkownikowi. Przy zamkniętej bramce schematu zostaje dotychczasowe zachowanie (jawne).
@@ -362,7 +363,7 @@ export function createYjsStore(dbName: string, images: ImageStore = defaultImage
     replaceAll, replaceAllChunked, isBulkWriting, onBulkWriteEnd, resetForTests, diagStats, documentBytes, encodeSyncState, encodeStateVector, mergeSyncState,
     referencedImages, referencedAttachments, syncableRefs, vaultOnlyRefs, remapImageRefs,
     beginTextEdit, endTextEdit, isTextEditOpen, rebaseTextEdit, onRemoteTextChange, getNoteText,
-    readPlainNote, isLocked, lockedNoteIds, getVault, lockNote, setVault, unlockNote, getVaultBlobs, addVaultBlobs, getFutureContent,
+    readPlainNote, isLocked, lockedNoteIds, getVault, lockNote, setVault, leftoverFields, dropLeftoverFields, restoreFutureFields, unlockNote, getVaultBlobs, addVaultBlobs, getFutureContent,
     getVaultMeta, setVaultMeta, getRetiredEntries, updateRetired, replaceRetired, observeVaultMeta, rekeyVault, setLockedWriteSink, compactPersistence,
   };
 }

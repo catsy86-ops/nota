@@ -5,7 +5,7 @@ import { imageStore } from "@/lib/imageStore";
 import { prepareImage } from "@/lib/imagePrepare";
 import { pluralPl } from "@/lib/plural";
 import { requestPersistentStorage } from "@/lib/storagePersistence";
-import { measureSpan } from "@/lib/study/perf";
+import { measureSpan } from "@/lib/perf";
 import { JOURNAL_MAX_IMAGES } from "@/lib/study/store";
 import { photoSaveFailed } from "../useJournalPhotoEdits";
 import type { EntryForm } from "./entryForm";

@@ -8,7 +8,7 @@ import { createPrivateNotes } from "@/lib/privateNotes";
 import { createVersionsStore } from "@/lib/versionsStore";
 import { createImageStore } from "@/lib/imageStore";
 import { readDocFormat, requireFeature, resetDocFormatForTests, VAULT_FILES_FEATURE } from "@/lib/docFormat";
-import { setDeviceSource, setRegistrySource } from "@/lib/formatSchema";
+import { SCHEMA_VERSION, setDeviceSource, setRegistrySource } from "@/lib/formatSchema";
 import { buildSyncFile } from "@/lib/yjsFileSync";
 import { decryptNoteString, encryptNoteStringV3, looksLikeVaultToken } from "@/lib/vault";
 import { MAX_VAULT_FILE_BYTES, MAX_VAULT_FILES_PER_NOTE } from "@/lib/vaultFiles";
@@ -175,7 +175,7 @@ describe("K6.3 — bramki i limity", () => {
     const d = await withNote();
     await d.pn.addVaultFiles(d.id, [{ name: "a.pdf", type: "application/pdf", size: PDF.length, bytes: PDF }]);
     const [blob] = blobsOf(d.pn.vaultFilesOf(d.id));
-    requireFeature(d.store.doc as never, VAULT_FILES_FEATURE, 5);
+    requireFeature(d.store.doc as never, VAULT_FILES_FEATURE, SCHEMA_VERSION + 1);
     expect(await d.pn.addVaultFiles(d.id, [{ name: "b.pdf", type: "application/pdf", size: PDF.length, bytes: PDF }])).toEqual({ ok: false, reason: "doc-format" });
     expect(await d.pn.removeVaultFile(d.id, blob)).toBe(false);
   });

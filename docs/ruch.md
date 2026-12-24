@@ -37,7 +37,9 @@ Krzywe: `--ease-out` / `ease-out-soft` (wejście, domyślna), `--ease-in` / `eas
 | Przejście między widokami | `withViewTransition` + `html[data-vt-dir]` w `src/styles/app/effects.css` | zmiana widoku, panel dnia w Kalendarzu |
 | Wciśnięcie elementu dotykowego | klasa `pressable` (`src/styles/app/utilities.css`): `translate` 1 px + `brightness`, `--dur-press`; nie skala | `Button`, wiersze, karty |
 | Okno, arkusz, popover, menu | `OVERLAY_FADE` i `POPUP_MOTION` z `src/components/ui/overlay-motion.ts` (nie kopiuj list klas) | `Dialog`, `Sheet`, `Popover`, `DropdownMenu` |
-| Liczba zmienia się po akcji | `AnimatedNumber` (`src/components/ui/animated-number.tsx`); liczy tylko po `recentUserAction()`, przy synchronizacji przeskakuje | saldo Długów, podsumowanie Grafiku |
+| Liczba zmienia się po akcji | `AnimatedNumber` (`src/components/ui/animated-number.tsx`); liczy tylko po `recentUserAction()`, przy synchronizacji przeskakuje. W DOM od razu stoi wynik, wartości pośrednie rysuje pseudoelement. Kwota przy prawej krawędzi: dodaj `text-end` | saldo Długów, podsumowanie Grafiku, Należności, suma wyceny, Dieta |
+| Zaznaczenie przejeżdża między pozycjami | `pill-track` na torze i `pill-item` na pozycjach (`motion.css`) + `useSlidingPill` (`src/components/ui/sliding-pill.ts`); działa przy przewijaniu i dwóch rzędach, pierwsze malowanie bez ruchu | `Tabs`, `Segmented` |
+| Wiele pól wypełnia się po kolei | klasa `stamp-wave` + opóźnienia z `waveDelays` (`src/lib/shifts/cycleWave.ts`); całość 320 ms niezależnie od liczby dni | cykl w Grafiku |
 | Zwijanie sekcji | `m.div` z `height: "auto"` w `AnimatePresence` (framer mierzy sam); w CSS `interpolate-size` jest już globalnie | grupy notatek, foldery w panelu bocznym |
 | Proste pokazanie i schowanie (bez gestu, `layout`, przesunięcia) | `presence-fade` / `presence-pop` (`utilities.css`) + `data-shown`; element zostaje w drzewie | przyciski w polu szukania, tło panelu bocznego |
 | Pasek postępu | `barFill(procent)` (`src/lib/barFill.ts`) + `transition-transform`, tor z `overflow-hidden`; odcinki obok siebie mają `width` bez animacji | Dieta, Skrzynka, próba ciśnienia, etapy budowy |

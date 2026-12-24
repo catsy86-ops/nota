@@ -1,4 +1,5 @@
 import { fnv1a } from "@/lib/fnv1a";
+import { plainText } from "@/lib/plainText";
 import type { Note } from "@/lib/types/note";
 
 /**
@@ -19,29 +20,6 @@ export interface NotePassages {
 /** Notatka, którą wolno osadzać: jawna i nie w koszu. */
 export function embeddable(n: Pick<Note, "locked" | "vault" | "trashed">): boolean {
   return !n.locked && !n.vault && !n.trashed;
-}
-
-/** Więcej tekstu i tak nie trafi do fragmentów (`CHUNK_CHARS` × `MAX_CHUNKS`) — dłuższa treść jest ucinana przed regexami. */
-const MAX_SOURCE_CHARS = 16_000;
-
-/**
- * Markdown na prosty tekst: obrazy, adresy linków, znaczniki formatowania i HTML odpadają, `[[cel|tekst]]` zostaje tekstem.
- * Klasy znaków mają limit długości i nie przechodzą przez nową linię: niedomknięte `[`, `[[` czy `<` w treści z importu
- * nie skanują reszty tekstu (bez limitu 64 KB samych `[` to ~5 s w głównym wątku).
- */
-export function plainText(md: string): string {
-  return md.slice(0, MAX_SOURCE_CHARS)
-    .replace(/```[\s\S]{0,4000}?```/g, (m) => m.replace(/```\w*/g, ""))
-    .replace(/!\[[^\]\n]{0,300}\]\([^)\n]{0,2000}\)/g, "")
-    .replace(/!\[\[[^\]\n]{0,300}\]\]/g, "")
-    .replace(/\[\[([^\]|\n]{1,300})\|([^\]\n]{1,300})\]\]/g, "$2")
-    .replace(/\[\[([^\]\n]{1,300})\]\]/g, "$1")
-    .replace(/\[([^\]\n]{1,300})\]\([^)\n]{0,2000}\)/g, "$1")
-    .replace(/<[^>\n]{1,200}>/g, " ")
-    .replace(/^\s{0,3}(#{1,6}|>|[-*+]\s\[[ xX]\]|[-*+]|\d+[.)])\s+/gm, "")
-    .replace(/[*_~`=]{1,3}/g, "")
-    .replace(/[ \t]+/g, " ")
-    .trim();
 }
 
 /** Dzieli tekst na fragmenty po akapitach; za długi akapit tnie po zdaniach, a w ostateczności twardo. */

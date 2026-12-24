@@ -291,3 +291,12 @@ Testy: `src/lib/brainTraining.test.ts` (4 przypadki). Budżet paczki startowej: 
 - **Ograniczenia:** układ, grupowanie i filtry są dalej wspólne. Ręczna kolejność (`order`) też jest jedna dla notatki.
 - **Testy:** `src/hooks/useFilteredNotes.test.ts` („DZ6”).
 - **Commit:** `23dcd70f`, 2026-12-23.
+
+## Dziś — karty bez skoków układu (5.7, 2026-12-24)
+
+- **Co robi.** Karty Dziś pojawiają się razem, zamiast przesuwać się nawzajem.
+- **Gdzie jest.** `src/lib/todayCardModules.ts` (`preloadTodayCards`, `loadTodayCard`), `src/components/review/TodayCards.tsx`, `src/lib/viewPreload.ts`.
+- **Jak działa.** Jedna granica `Suspense` na wszystkie karty, a pod nią szkielet na wysokość ekranu. Paczki kart ruszają w wolnej chwili, przy zapowiedzi wejścia na Dziś i od razu, gdy aplikacja startuje na `/dzis`.
+- **Ograniczenia i pułapki.** Karty czekają na najwolniejszą paczkę. Czas do pierwszej karty przy zimnym starcie jest do ponownego pomiaru; ten z 2026-12-24 był zbyt rozrzucony.
+- **Testy.** `e2e/today-cls.spec.ts` (suma przesunięć < 0,03 przy CPU ×4).
+- **Commit.** jeszcze bez commita (2026-12-24).

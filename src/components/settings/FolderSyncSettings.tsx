@@ -18,6 +18,7 @@ function lastSummary(s: FolderSyncState): string {
   if (r.created) parts.push(`${r.created} ${pluralPl(r.created, ["nowa notatka", "nowe notatki", "nowych notatek"])} z plików`);
   if (r.trashed) parts.push(`${r.trashed} do kosza (plik usunięty)`);
   if (r.conflicts) parts.push(`${r.conflicts} ${pluralPl(r.conflicts, ["konflikt", "konflikty", "konfliktów"])} — wersja z dysku w historii notatki`);
+  if (r.privateFiles) parts.push(`${r.privateFiles} ${pluralPl(r.privateFiles, ["plik notatki prywatnej pominięty", "pliki notatek prywatnych pominięte", "plików notatek prywatnych pominiętych"])} — został na dysku bez hasła, usuń go, jeśli nie jest potrzebny`);
   if (r.deferred) parts.push(`${r.deferred} czeka na zamknięcie edytora`);
   if (r.failed) parts.push(`${r.failed} ${pluralPl(r.failed, ["pliku", "plików", "plików"])} nie udało się zapisać — spróbuję w następnym przebiegu`);
   return `O ${timeHm(s.lastAt)}: ${parts.length ? parts.join(", ") : "bez zmian"}.`;

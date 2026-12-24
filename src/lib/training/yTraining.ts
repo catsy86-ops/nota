@@ -16,6 +16,8 @@ interface TrainingDump {
   plans: PlanDay[];
   reminder: TrainingReminder | null;
   equipment?: TrainingEquipment;
+  /** Własne ćwiczenia (od 2026-12-24); brak w starszych kopiach. */
+  custom?: Exercise[];
 }
 
 export function createYTraining(doc: Y.Doc) {
@@ -163,7 +165,7 @@ export function createYTraining(doc: Y.Doc) {
   }
 
   function dump(): TrainingDump {
-    return { entries: getEntries().map(storedEntry), plans: getPlans().map((p) => toStored(p) as PlanDay), reminder: getReminder(), equipment: getEquipment() };
+    return { entries: getEntries().map(storedEntry), plans: getPlans().map((p) => toStored(p) as PlanDay), reminder: getReminder(), equipment: getEquipment(), custom: readCustom().map((e) => toStored(e) as Exercise) };
   }
 
   /**
@@ -172,6 +174,15 @@ export function createYTraining(doc: Y.Doc) {
    */
   function mergeDump(raw: unknown, hasNote?: (id: string) => boolean): void {
     const d = raw as Partial<TrainingDump> | null;
+    // Najpierw własne ćwiczenia: bez nich `cleanEntry` i `cleanPlanDay` odrzuciłyby ich treningi jako nieznane. Rejestr
+    // odświeżamy wprost, bo w większej transakcji obserwator mapy odpali dopiero na jej końcu.
+    const inCustom = Array.isArray(d?.custom) ? d.custom.map(cleanCustomExercise).filter((e): e is Exercise => !!e) : [];
+    if (inCustom.length > 0) {
+      doc.transact(() => {
+        for (const e of inCustom) if (!customMap.has(e.id) && customMap.size < CUSTOM_MAX) customMap.set(e.id, toStored(e));
+      }, TRAINING_ORIGIN);
+      setCustomExercises(readCustom());
+    }
     const inEntries = Array.isArray(d?.entries) ? d.entries.map(cleanEntry).filter((e): e is TrainingEntry => !!e) : [];
     const inPlans = Array.isArray(d?.plans) ? d.plans.map(cleanPlanDay).filter((p): p is PlanDay => !!p) : [];
     const inReminder = cleanTrainingReminder(d?.reminder);

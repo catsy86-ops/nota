@@ -7,6 +7,7 @@ import { format } from "date-fns";
 import { pl } from "date-fns/locale";
 import type { Note } from "@/hooks/useNotes";
 import type { useNoteViewActions } from "@/hooks/NoteViewActionsContext";
+import { trashCountdownShort } from "@/lib/trashCountdownLabels";
 import type { useTrashCountdown } from "@/hooks/useTrashCountdown";
 import { backlinksOf } from "@/lib/wikiLinks";
 import { celebrate } from "@/lib/celebrate";
@@ -24,7 +25,7 @@ import { LabelBadges } from "./LabelPicker";
 import { ReminderBadge, ReminderPicker } from "./ReminderPicker";
 import { useReminderPassed } from "@/hooks/useReminderPassed";
 import { PriorityBadge } from "./PriorityPicker";
-import { AttachmentsBadge } from "./AttachmentsList";
+import { AttachmentsBadge } from "./AttachmentsBadge";
 import { NoteCoverStrip } from "./NoteLookPicker";
 
 type Actions = ReturnType<typeof useNoteViewActions>;
@@ -135,7 +136,7 @@ export function NoteCardBody({
               </div>
               {/* Termin: odhaczenie i odłożenie bez otwierania notatki. W Terminach dotyczy każdego terminu (D2), w innych tylko zaległych. */}
               {onUpdate && note.reminder !== null && (reminderActions || reminderPassed) && !note.trashed && !isArchived && !note.locked && (
-                <ReminderQuickActions note={note} onUpdate={onUpdate} className="mt-2" />
+                <div className="@container mt-2"><ReminderQuickActions note={note} onUpdate={onUpdate} /></div>
               )}
               {backlinks.length > 0 && (
                 <div className="mt-1.5 flex items-center gap-1 min-w-0 text-2xs text-muted-foreground" title="Linkują tu">
@@ -174,12 +175,13 @@ export function NoteCardBody({
               )}
               {trashCountdown && (
                 <div className="flex flex-wrap items-center gap-1 mt-2">
-                  <div className={cn(
+                  <div title={trashCountdown.label} className={cn(
                     "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-2xs font-medium whitespace-nowrap",
                     trashCountdown.urgent ? "bg-destructive/15 text-destructive-ink" : "bg-muted text-muted-foreground"
                   )}>
                     <Trash className="size-3.5" />
-                    {trashCountdown.label}
+                    <span className="sr-only">{trashCountdown.label}</span>
+                    <span aria-hidden>{trashCountdownShort(trashCountdown.days)}</span>
                   </div>
                   {onUnarchive && (
                     <button

@@ -2,6 +2,7 @@ import { Plus, Trash, X } from "lucide-react";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Field, type FieldControlProps } from "@/components/ui/field";
 import type { FittingProposal } from "@/lib/plans/fittings";
 import { SYMBOL_TYPES, SYSTEM_TYPES, type DetectedSymbol, type SymbolType, type SystemType } from "@/lib/plans/model";
@@ -24,15 +25,15 @@ export function SymbolPlaceSection({ type, onType, system, onSystem }: { type: S
     <section className={planSection} aria-label="Nowy symbol" data-testid="plan-symbol-place">
       <h3 className={planHeading}>Nowy symbol</h3>
       <p className="text-sm">Stuknij miejsce na planie, żeby postawić symbol.</p>
-      <div role="radiogroup" aria-label="Rodzaj symbolu" className="grid grid-cols-2 gap-1.5">
+      <ToggleGroup variant="plain" aria-label="Rodzaj symbolu" value={type} onValueChange={(v) => onType(v as SymbolType)} className="grid grid-cols-2 gap-1.5">
         {SYMBOL_TYPES.map((t) => (
-          <button key={t} type="button" role="radio" aria-checked={type === t} onClick={() => onType(t)}
-            className={cn("min-h-10 rounded-control border px-2 text-left text-sm outline-hidden focus-visible:ring-2 focus-visible:ring-ring coarse:min-h-11",
+          <ToggleGroupItem key={t} value={t}
+            className={cn("min-h-10 rounded-control border px-2 text-left text-sm coarse:min-h-11",
               type === t ? "border-primary bg-primary/10 font-medium" : "border-border/60 hover:bg-muted")}>
             {SYMBOL_META[t].label}
-          </button>
+          </ToggleGroupItem>
         ))}
-      </div>
+      </ToggleGroup>
       <Field label="Instalacja">{(p) => <OptionalSystem {...p} value={system} onChange={onSystem} />}</Field>
     </section>
   );

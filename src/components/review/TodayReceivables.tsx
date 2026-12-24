@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { ChevronRight, Wallet } from "lucide-react";
+import { AnimatedNumber } from "@/components/ui/animated-number";
 import { Button } from "@/components/ui/button";
 import { cardVariant } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -43,7 +44,7 @@ export function TodayReceivables() {
     <section aria-labelledby="today-receivables-title" className={cn(cardVariant(), "p-4")} data-testid="today-receivables">
       <h2 id="today-receivables-title" className="mb-1 flex items-baseline gap-1.5 font-display text-base">
         <Wallet className="size-4 self-center text-primary-ink" aria-hidden />Należności
-        <span className="ml-auto font-mono text-sm tabular-nums" data-testid="today-receivables-total">{money(due)}</span>
+        <AnimatedNumber value={due} format={money} className="ml-auto text-end font-mono text-sm" data-testid="today-receivables-total" />
       </h2>
       <p className="ui-hint mb-2">{rows.length} {pluralPl(rows.length, ["pozycja czeka", "pozycje czekają", "pozycji czeka"])} na zapłatę</p>
       <ul className="divide-y divide-border/50">

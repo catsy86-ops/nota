@@ -90,7 +90,7 @@ export function ReminderQuickActions({ note, onUpdate, className }: ReminderQuic
         aria-label="Jutro rano"
       >
         {/* Na telefonie samo „Jutro” — z „rano” oba przyciski nie mieściły się w wąskim kaflu i szły w pion. */}
-        Jutro<span className="max-sm:hidden">{" "}rano</span>
+        Jutro<span className="max-sm:hidden @max-3xs:hidden">{" "}rano</span>
       </button>
       <button
         type="button"

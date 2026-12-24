@@ -15,6 +15,15 @@ Po zakończeniu każdego zadania zapisz w pliku działu w `docs/opis/` (np. `doc
 
 Jeden plik na dział aplikacji (Notatki, Dziś, Terminy, Kalendarz i Grafik, Praca, Osobiste, Dane, Powłoka, Wygląd, Wspólne, Jakość) — listę plików ma spis w `opis.md`. Gdy zmieniasz istniejącą funkcję, popraw jej opis, zamiast dopisywać nowy — plik ma opisywać aktualny stan, nie historię.
 
+## „O aplikacji” — nowości na bieżąco
+
+Każdą zmianę widoczną dla użytkownika dopisz w tym samym zadaniu do `src/content/about.ts`:
+
+- **`NEWS`** („Co nowego”) — jedno zdanie w dziale, najnowsze na górze. Także ważne poprawki błędów, ale nie porządki w kodzie, testy ani dokumentacja.
+- **`FEATURE_GROUPS`** („Wszystkie funkcje”) — gdy to nowa funkcja albo zmiana opisanej.
+
+Pisz językiem użytkownika (`docs/teksty.md`), bez nazw plików i numerów zadań. `APP_VERSION` i `CHANGELOG` (dymek po aktualizacji) zmieniaj tylko przy wydaniu.
+
 ## Zmiana kształtu danych
 
 Przed zmianą, która dodaje, przenosi albo usuwa pole, mapę Yjs, klucz `localStorage`, bazę IndexedDB albo sekcję kopii, przeczytaj `docs/dane-wersje.md` (zasady, limity pól, dziennik formatów, lista kontrolna).

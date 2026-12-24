@@ -52,14 +52,19 @@ export function vaultDiffers(snapshotVaultMeta: unknown, currentVaultMeta: unkno
  * notatki prywatnej — inny szyfrogram), bez zmian. Notatka prywatna da się przywrócić tylko wtedy, gdy metadane
  * skarbca w kopii są takie same jak bieżące i skarbiec jest odblokowany (szyfrogram przechodzi pod nowy id).
  */
-export function compareSnapshot(snapshot: DocState, current: Note[], currentVaultMeta: unknown, vaultUnlocked: boolean): SnapshotComparison {
+export function compareSnapshot(snapshot: DocState, current: Note[], currentVaultMeta: unknown, vaultUnlocked: boolean, seenPrivate: ReadonlySet<string> = new Set()): SnapshotComparison {
   const now = new Map(current.map((n) => [n.id, n]));
   const sameKey = sameMeta(snapshot.vaultMeta, currentVaultMeta);
   const out: SnapshotComparison = { deleted: [], changed: [], unchanged: [] };
   for (const note of snapshot.notes) {
     const privacy: PrivateState = !note.locked ? "plain" : !sameKey ? "other-key" : vaultUnlocked ? "ok" : "locked";
     const cur = now.get(note.id);
-    if (!cur) { out.deleted.push({ note, privacy }); continue; }
+    if (!cur) {
+      // Jawna w kopii, potem prywatna i usunięta: traktowana jak prywatna, nie jak zwykła usunięta notatka.
+      const sealed = !note.locked && currentVaultMeta != null && seenPrivate.has(note.id);
+      out.deleted.push(sealed ? { note, privacy: vaultUnlocked ? "ok" : "locked", sealed } : { note, privacy });
+      continue;
+    }
     if (!note.locked && cur.locked) {
       // Zaszyfrowana bieżącym kluczem przy przywracaniu — metadane skarbca kopii nie mają znaczenia.
       out.changed.push({ note, current: cur, privacy: vaultUnlocked ? "ok" : "locked", sealed: true });
@@ -74,6 +79,15 @@ export function compareSnapshot(snapshot: DocState, current: Note[], currentVaul
   out.deleted.sort(byTime);
   out.changed.sort(byTime);
   return out;
+}
+
+/** Bez treści nie ma czego chronić: pusta notatka w kopii nie blokuje przywrócenia. */
+const isEmptyNote = (n: Note): boolean => !n.title.trim() && !n.content.trim()
+  && ![n.checklist, n.labels, n.aliases, n.images, n.attachments, Object.keys(n.props ?? {})].some((l) => l?.length);
+
+/** Notatki jawne w kopii, a prywatne teraz — przywrócenie całego dokumentu pokazałoby je bez hasła. */
+export function exposedNotes(cmp: SnapshotComparison): SnapshotItem[] {
+  return [...cmp.deleted, ...cmp.changed].filter((i) => i.sealed && !isEmptyNote(i.note));
 }
 
 /** Nazwa folderu z kopiami: „Przywrócone 12.11”. */

@@ -1,5 +1,6 @@
 import { cleanAccount } from "@/lib/paymentDetails";
 import { isValidNip } from "./nip";
+import { stripInvalidXml } from "./xml";
 
 /**
  * Model faktury VAT (KSeF Etap 1, ADR-6) i obliczenia w groszach. Kwoty są liczbami całkowitymi (grosze), nigdy
@@ -192,12 +193,15 @@ export interface InvoiceProblem {
 
 export const KSEF_NUMBER_RE = /^([1-9]((\d[1-9])|([1-9]\d))\d{7}|M\d{9}|[A-Z]{3}\d{7})-(20[2-9][0-9]|2[1-9][0-9]{2}|[3-9][0-9]{3})(0[1-9]|1[0-2])(0[1-9]|[1-2][0-9]|3[0-1])-([0-9A-F]{6})-?([0-9A-F]{6})-([0-9A-F]{2})$/;
 
+/** Pusty po odrzuceniu znaków, których XML nie dopuszcza — taki tekst zostawiłby na fakturze puste pole. */
+const blank = (s: string) => !stripInvalidXml(s).trim();
+
 function checkLines(list: InvoiceLine[], prefix: string, add: (field: string, message: string) => void): void {
   if (list.length > INVOICE_LINES_MAX) add("lines", `Najwyżej ${INVOICE_LINES_MAX} pozycji.`);
   list.forEach((l, i) => {
     const at = `${prefix}pozycja ${i + 1}`.replace(/^./, (ch) => ch.toUpperCase());
-    if (!l.name.trim() || l.name.length > LINE_NAME_MAX) add(`lines.${i}.name`, `${at}: nazwa (do ${LINE_NAME_MAX} znaków).`);
-    if (!l.unit.trim()) add(`lines.${i}.unit`, `${at}: jednostka.`);
+    if (blank(l.name) || l.name.length > LINE_NAME_MAX) add(`lines.${i}.name`, `${at}: nazwa (do ${LINE_NAME_MAX} znaków).`);
+    if (blank(l.unit)) add(`lines.${i}.unit`, `${at}: jednostka.`);
     if (!Number.isInteger(l.qtyMilli) || l.qtyMilli <= 0 || l.qtyMilli > 1e12) add(`lines.${i}.qty`, `${at}: ilość większa od zera.`);
     if (!Number.isInteger(l.unitPrice) || l.unitPrice < 0 || l.unitPrice > 1e13) add(`lines.${i}.price`, `${at}: cena nieujemna.`);
     // Iloczyn ilości (w tysięcznych) i ceny w groszach musi mieścić się w liczbie całkowitej JS — inaczej kwoty by się zaokrągliły.
@@ -210,24 +214,24 @@ function checkLines(list: InvoiceLine[], prefix: string, add: (field: string, me
 export function validateInvoice(inv: Invoice): InvoiceProblem[] {
   const p: InvoiceProblem[] = [];
   const add = (field: string, message: string) => p.push({ field, message });
-  if (!inv.number.trim() || inv.number.length > 256) add("number", "Podaj numer faktury (do 256 znaków).");
+  if (blank(inv.number) || inv.number.length > 256) add("number", "Podaj numer faktury (do 256 znaków).");
   if (!validDate(inv.issueDate)) add("issueDate", "Data wystawienia: RRRR-MM-DD, od 2025-09-01.");
   if (!validDate(inv.saleDate)) add("saleDate", "Data wykonania usługi: RRRR-MM-DD.");
-  if (!inv.seller.name.trim() || inv.seller.name.length > PARTY_TEXT_MAX) add("seller.name", `Podaj nazwę sprzedawcy (do ${PARTY_TEXT_MAX} znaków).`);
+  if (blank(inv.seller.name) || inv.seller.name.length > PARTY_TEXT_MAX) add("seller.name", `Podaj nazwę sprzedawcy (do ${PARTY_TEXT_MAX} znaków).`);
   if (!inv.seller.nip.trim()) add("seller.nip", "Wpisz NIP sprzedawcy.");
   else if (!isValidNip(inv.seller.nip)) add("seller.nip", "NIP sprzedawcy jest niepoprawny (10 cyfr, suma kontrolna).");
-  if (!inv.seller.address1.trim() || inv.seller.address1.length > PARTY_TEXT_MAX || (inv.seller.address2?.length ?? 0) > PARTY_TEXT_MAX) add("seller.address", `Podaj adres sprzedawcy (wiersz do ${PARTY_TEXT_MAX} znaków).`);
-  if (!inv.buyer.name.trim() || inv.buyer.name.length > PARTY_TEXT_MAX) add("buyer.name", `Podaj nazwę nabywcy (do ${PARTY_TEXT_MAX} znaków).`);
+  if (blank(inv.seller.address1) || inv.seller.address1.length > PARTY_TEXT_MAX || (inv.seller.address2?.length ?? 0) > PARTY_TEXT_MAX) add("seller.address", `Podaj adres sprzedawcy (wiersz do ${PARTY_TEXT_MAX} znaków).`);
+  if (blank(inv.buyer.name) || inv.buyer.name.length > PARTY_TEXT_MAX) add("buyer.name", `Podaj nazwę nabywcy (do ${PARTY_TEXT_MAX} znaków).`);
   if (inv.buyer.address1.length > PARTY_TEXT_MAX || (inv.buyer.address2?.length ?? 0) > PARTY_TEXT_MAX) add("buyer.address", `Adres nabywcy: wiersz do ${PARTY_TEXT_MAX} znaków.`);
   if (inv.buyer.nip.trim() && !isValidNip(inv.buyer.nip)) add("buyer.nip", "NIP nabywcy jest niepoprawny. Zostaw puste dla konsumenta.");
   const c = inv.correction;
   if (inv.lines.length === 0 && !c) add("lines", "Dodaj co najmniej jedną pozycję.");
   checkLines(inv.lines, "", add);
   if (c) {
-    if (!c.originalNumber.trim() || c.originalNumber.length > 256) add("correction.number", "Podaj numer faktury korygowanej.");
+    if (blank(c.originalNumber) || c.originalNumber.length > 256) add("correction.number", "Podaj numer faktury korygowanej.");
     if (!validDate(c.originalIssueDate)) add("correction.date", "Data faktury korygowanej: RRRR-MM-DD.");
     if (c.ksefNumber && !KSEF_NUMBER_RE.test(c.ksefNumber)) add("correction.ksef", "Numer KSeF faktury korygowanej jest niepoprawny.");
-    if (!c.reason.trim() || c.reason.length > 256) add("correction.reason", "Podaj przyczynę korekty (do 256 znaków).");
+    if (blank(c.reason) || c.reason.length > 256) add("correction.reason", "Podaj przyczynę korekty (do 256 znaków).");
     if (c.type !== 1 && c.type !== 2) add("correction.type", "Nieznany typ korekty.");
     if (c.linesBefore.length === 0) add("correction.lines", "Brak pozycji faktury korygowanej.");
     checkLines(c.linesBefore, "Przed korektą, ", add);

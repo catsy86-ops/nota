@@ -190,7 +190,7 @@ export function applyPropsDiff(y: YNote, next: NoteProps) {
   }
 }
 
-function plainPropsFromY(value: unknown): NoteProps {
+export function plainPropsFromY(value: unknown): NoteProps {
   if (!(value instanceof Y.Map)) return {};
   return cleanNoteProps(Object.fromEntries(value.entries()));
 }

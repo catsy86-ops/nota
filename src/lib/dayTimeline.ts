@@ -74,6 +74,37 @@ export function timelineHours(pieces: TimelinePiece[], minutesOfTerms: number[])
   return { from: Math.max(0, from), to: Math.min(24, to) };
 }
 
+/** Od ilu pustych godzin z rzędu oś zwija je do jednego wiersza. Krótsza przerwa zostaje rozpisana. */
+export const MIN_FREE_HOURS = 3;
+
+/** Wiersz osi: jedna godzina albo zwinięty pusty odcinek [from, to) w pełnych godzinach. */
+export type AxisRow = { kind: "hour"; hour: number } | { kind: "free"; from: number; to: number };
+
+/**
+ * Wiersze osi dnia (2.7): długi odcinek bez zmiany i terminów to jeden wiersz „10:00–17:00 wolne”.
+ * Godzina zmiany (także jej przerwy) nie jest wolna. Bieżąca godzina (`nowMin`, −1 = inny dzień)
+ * zawsze ma własny wiersz, bo na nim stoi linia „teraz”.
+ */
+export function axisRows(range: { from: number; to: number }, pieces: TimelinePiece[], minutesOfTerms: number[], nowMin = -1): AxisRow[] {
+  const busy = new Set(minutesOfTerms.map((m) => Math.floor(m / 60)));
+  if (nowMin >= 0) busy.add(Math.floor(nowMin / 60));
+  const isFree = (h: number) => !busy.has(h) && !pieces.some((p) => p.from < (h + 1) * 60 && p.to > h * 60);
+  const rows: AxisRow[] = [];
+  let h = range.from;
+  while (h < range.to) {
+    let end = h;
+    while (end < range.to && isFree(end)) end++;
+    if (end - h >= MIN_FREE_HOURS) {
+      rows.push({ kind: "free", from: h, to: end });
+      h = end;
+    } else {
+      rows.push({ kind: "hour", hour: h });
+      h++;
+    }
+  }
+  return rows;
+}
+
 /**
  * Tło wiersza godziny `hour`: gradient z twardymi przejściami, który rysuje odcinki
  * zmiany tylko na tyle, na ile wchodzą w tę godzinę (np. 14:30 → połowa wiersza).

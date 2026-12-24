@@ -397,6 +397,10 @@ export class RelayProvider {
     }
     // Sieć, 5xx, 429: ponawiamy z rosnącą przerwą.
     this.setStatus("offline");
+    this.retryLater();
+  }
+
+  private retryLater(): void {
     if (this.retryTimer) return;
     const wait = this.retryMs;
     this.retryMs = Math.min(this.retryMs * 2, RETRY_MAX_MS);
@@ -507,6 +511,7 @@ export class RelayProvider {
     this.opts.doc.on("update", watch);
     try {
       // Serwer, który ciągle zgłasza `hasMore` z pustą stroną, nie może zapętlić klienta.
+      let replaced = false;
       for (let pages = 0; pages < MAX_PULL_PAGES; pages++) {
         let page: Page;
         try {
@@ -518,11 +523,15 @@ export class RelayProvider {
           if (this.knowsRoom()) await this.resetRoom(undefined);
           break;
         }
-        if (!page || !Array.isArray(page.entries)) throw new RelayFatalError("Serwer przekaźnika zwrócił nieprawidłową odpowiedź");
+        // `last` poniżej zera byłoby zawsze „przed” kursorem i wywoływało reset za resetem.
+        const badLast = page?.last !== undefined && !(Number.isSafeInteger(page.last) && page.last >= 0);
+        if (!page || !Array.isArray(page.entries) || badLast) throw new RelayFatalError("Serwer przekaźnika zwrócił nieprawidłową odpowiedź");
         const epoch = epochOf(page.epoch);
         if (this.roomReplaced(epoch, page.last)) {
           // Strona była liczona od starego kursora — po resecie pobieramy od zera. Po resecie epoki są
-          // równe, więc drugi raz tu nie wejdziemy.
+          // równe, więc drugi raz tu nie wejdziemy — chyba że serwer zmienia epokę przy każdej odpowiedzi. Wtedy czekamy.
+          if (replaced) throw new Error("Przekaźnik zmienia epokę przy każdej odpowiedzi");
+          replaced = true;
           await this.resetRoom(epoch);
           continue;
         }
@@ -742,7 +751,9 @@ export class RelayProvider {
     };
     await this.persistPending();
     await this.persistState();
-    this.sync();
+    // Pokój zakładany raz po raz: kolejna próba z rosnącą przerwą, nie od razu.
+    if (count && resets.length >= RESET_LOOP_COUNT) this.retryLater();
+    else this.sync();
   }
 
   private connectSocket(): void {

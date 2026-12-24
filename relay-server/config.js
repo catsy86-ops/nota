@@ -70,6 +70,11 @@ export function readConfig(env) {
     trustedProxies,
     ratePerMin: num("RATE_PER_MIN", 300),
     roomsPerIpPerDay: num("ROOMS_PER_IP_PER_DAY", 20),
+    // Ile bajtów treści jeden adres wyśle na dobę — bez tego kilka adresów zapełnia dysk wspólny dla wszystkich.
+    bytesPerIpPerDay: num("BYTES_PER_IP_PER_DAY", 2 * 1024 * MIB),
+    // Połączenie bez ruchu (zawieszona wysyłka albo nieczytana odpowiedź) jest zrywane.
+    idleMs: num("IDLE_TIMEOUT_MS", 60_000),
+    maxConnections: num("MAX_CONNECTIONS", 2000),
     cacheBytes: num("CACHE_BYTES", 256 * MIB),
     maxTotalBytes: num("MAX_TOTAL_BYTES", 20 * 1024 * MIB),
     minFreeBytes: num("MIN_FREE_BYTES", 512 * MIB),

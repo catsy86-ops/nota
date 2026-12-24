@@ -13,8 +13,11 @@ import { PRIORITY_LABELS, PRIORITY_COLOR_CLASS, type NotePriority } from "@/lib/
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useNotesContext } from "@/hooks/NotesProvider";
 import { sortOptions } from "@/lib/sortOptions";
-import { ViewSheet } from "@/components/ViewSheet";
-import { useRef, useState } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
+
+// Arkusz telefonu: kod rusza przy dotknięciu przycisku, montuje się przy pierwszym otwarciu (poza paczką startową).
+const loadViewSheet = () => import("@/components/ViewSheet");
+const ViewSheet = lazy(() => loadViewSheet().then((m) => ({ default: m.ViewSheet })));
 
 interface Props {
   allLabels: string[];
@@ -47,7 +50,8 @@ export function ViewControls({ allLabels, sortable = true, inbox = false }: Prop
   const prefs = withViewSort(useViewPrefs(), inbox);
   const { propDefs } = useNotesContext();
   const isMobile = useIsMobile();
-  const [viewSheetOpen, setViewSheetOpen] = useState(false);
+  // `null` = jeszcze nie otwierany; po zamknięciu zostaje zamontowany, żeby zdążyła zagrać animacja wyjścia.
+  const [viewSheetOpen, setViewSheetOpen] = useState<boolean | null>(null);
   const layoutTriggerRef = useRef<HTMLButtonElement>(null);
 
   const filtersActive = prefs.filterColor !== "all" || prefs.filterLabel !== "all" || prefs.filterHasReminder || prefs.filterPriority !== "all";
@@ -59,10 +63,10 @@ export function ViewControls({ allLabels, sortable = true, inbox = false }: Prop
       {/* Layout — na telefonie arkusz od dołu z opisanymi opcjami, na desktopie menu */}
       {isMobile ? (
         <>
-          <IconButton tone="segment" aria-label="Widok i kolumny" aria-haspopup="dialog" onClick={() => setViewSheetOpen(true)}>
+          <IconButton tone="segment" aria-label="Widok i kolumny" aria-haspopup="dialog" onPointerDown={() => { loadViewSheet().catch(() => {}); }} onClick={() => setViewSheetOpen(true)}>
             <LayoutIcon className="size-5" />
           </IconButton>
-          <ViewSheet open={viewSheetOpen} onOpenChange={setViewSheetOpen} groupable={sortable} inbox={inbox} />
+          {viewSheetOpen !== null && <Suspense fallback={null}><ViewSheet open={viewSheetOpen} onOpenChange={setViewSheetOpen} groupable={sortable} inbox={inbox} /></Suspense>}
         </>
       ) : (
       <DropdownMenu>

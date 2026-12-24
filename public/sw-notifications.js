@@ -49,6 +49,13 @@ async function snoozeLabel() {
   } catch (e) { return "Odłóż 10 min"; }
 }
 
+// Jednorazowy znacznik „Koniec zmiany” (`src/lib/shifts/shiftActionMark.ts` — te same nazwy).
+async function markShiftAction(dayKey) {
+  try {
+    await (await caches.open(PUSH_CACHE)).put("/__shift-action", new Response(JSON.stringify({ dayKey, at: Date.now() }), { headers: { "Content-Type": "application/json" } }));
+  } catch (e) { /* bez Cache Storage — strona zapyta */ }
+}
+
 async function markPushShown(key) {
   try {
     const list = (await pushShownList()).filter((k) => k !== key);
@@ -178,7 +185,8 @@ self.addEventListener("notificationclick", (event) => {
           client.postMessage({ type: "shift-action", action, dayKey });
           return client.focus();
         }
-        if (self.clients.openWindow) return self.clients.openWindow(`/grafik?akcja=shift-done&dzien=${encodeURIComponent(dayKey)}`);
+        // Znacznik mówi stronie, że adres pochodzi z powiadomienia, a nie z linku na obcej stronie.
+        if (self.clients.openWindow) return markShiftAction(dayKey).then(() => self.clients.openWindow(`/grafik?akcja=shift-done&dzien=${encodeURIComponent(dayKey)}`));
       }),
     ]));
     return;

@@ -20,6 +20,7 @@ export interface LifecycleDeps {
   loadRetired: () => Promise<void>;
   decryptAll: () => Promise<void>;
   migrateToV2: () => Promise<void>;
+  sealLeftoverFields: () => Promise<void>;
   maintainRetired: () => Promise<void>;
   flush: () => Promise<void>;
   clearRetiredSession: () => void;
@@ -32,7 +33,7 @@ export interface LifecycleDeps {
  * blokada. `lock` i `dropSession` celowo różne — tylko `lock` zapisuje oczekujące zmiany i czyści `removedBlobs`.
  */
 export function createLifecycle(s: VaultSession, store: YjsStore, deps: LifecycleDeps) {
-  const { iterations, minIterations, now, loadRetired, decryptAll, migrateToV2, maintainRetired, flush, clearRetiredSession, foreignOffer, offeredFps } = deps;
+  const { iterations, minIterations, now, loadRetired, decryptAll, migrateToV2, sealLeftoverFields, maintainRetired, flush, clearRetiredSession, foreignOffer, offeredFps } = deps;
 
   // ── próby hasła ─────────────────────────────────────────────────────────────
 
@@ -66,6 +67,7 @@ export function createLifecycle(s: VaultSession, store: YjsStore, deps: Lifecycl
     await loadRetired();
     await decryptAll();
     await migrateToV2();
+    await sealLeftoverFields();
     await maintainRetired();
     s.emit();
   }

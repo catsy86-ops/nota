@@ -12,7 +12,7 @@ import { studySummary, type StudyDayMarks } from "@/lib/study/calendarMarks";
 import { ReminderChip } from "./ReminderChip";
 import { DayTimeline } from "./DayTimeline";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import type { Occurrence } from "@/lib/reminderOccurrences";
+import { dayKey, type Occurrence } from "@/lib/reminderOccurrences";
 import { REPEAT_KIND_LABELS } from "@/lib/reminderRepeat";
 import { shiftInk, shiftLabel, shiftTextOnCard, type ShiftType, isWorkType } from "@/lib/shifts";
 import { DZIEN } from "@/lib/storage/names";
@@ -181,7 +181,9 @@ export function DayPanel({ day, holiday, occurrences, titleOf, shift, prevShift,
       {view === "axis" ? (
         <>
           {occurrences.length === 0 && emptyHint}
+          {/* Klucz dnia: rozwinięte puste godziny nie przechodzą na następny wybrany dzień. */}
           <DayTimeline
+            key={dayKey(day)}
             showNow={isSameDay(day, new Date())}
             occurrences={occurrences}
             titleOf={titleOf}

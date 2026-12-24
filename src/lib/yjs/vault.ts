@@ -1,8 +1,9 @@
 import * as Y from "yjs";
 import type { Note } from "@/lib/types/note";
-import { type YChecklistItem, FUTURE_CONTENT_KEY, yChecklistFromPlain, PRIVATE_META, type PrivateFields, plainFromYNote } from "./codec";
+import { type YNote, type YChecklistItem, FUTURE_CONTENT_KEY, yChecklistFromPlain, PRIVATE_META, type PrivateFields, plainFromYNote, applyPropsDiff, plainPropsFromY } from "./codec";
 import type { StoreCtx } from "./context";
 import { RETIRED_PREFIX } from "@/lib/vault";
+import { fieldsFromFuture, mergePrivateFields, type PrivateNoteFields } from "@/lib/private/content";
 import { cleanVaultBlobs } from "@/lib/vaultBlobRefs";
 import type { TextBase } from "../yTextEdit";
 
@@ -57,7 +58,7 @@ export function createVaultApi(ctx: StoreCtx, textBases: Map<string, TextBase>) 
    * mapa listy są zastępowane nowymi, więc ich zawartość zostaje odśmiecona),
    * zostaje szyfrogram. Jedna transakcja.
    */
-  function lockNote(id: string, vault: string, dropMeta = false): boolean {
+  function lockNote(id: string, vault: string, dropMeta = false, dropFields = false): boolean {
     const y = notesMap.get(id);
     if (!y || y.get("locked") === true) return false;
     doc.transact(() => {
@@ -69,6 +70,7 @@ export function createVaultApi(ctx: StoreCtx, textBases: Map<string, TextBase>) 
       y.delete("attachments");
       // Metadane idą do szyfrogramu (krok 3): z dokumentu znikają jawne wartości.
       if (dropMeta) for (const f of PRIVATE_META) y.delete(f);
+      if (dropFields) { y.delete("aliases"); y.delete("props"); }
       // Pola z przyszłości wróciły do szyfrogramu (`privateNotes.lockNote`) — jawna kopia znika.
       y.delete(FUTURE_CONTENT_KEY);
       y.delete("vaultBlobs");
@@ -78,6 +80,51 @@ export function createVaultApi(ctx: StoreCtx, textBases: Map<string, TextBase>) 
     });
     textBases.delete(id);
     return true;
+  }
+
+  /** Aliasy i pola własne, które zostały jawne przy notatce zablokowanej przez starszą wersję; `null` — brak. */
+  function leftoverFields(id: string): Pick<Note, "aliases" | "props"> | null {
+    const y = notesMap.get(id);
+    if (!y || y.get("locked") !== true) return null;
+    const aliases = y.get("aliases");
+    const props = plainPropsFromY(y.get("props"));
+    const list = Array.isArray(aliases) ? aliases.filter((a): a is string => typeof a === "string") : [];
+    if (!list.length && !Object.keys(props).length) return null;
+    return { ...(list.length ? { aliases: list } : {}), ...(Object.keys(props).length ? { props } : {}) };
+  }
+
+  /** Usuwa jawne aliasy i pola notatki prywatnej, gdy szyfrogram już je ma (`sealLeftoverFields`), bez zmiany daty. */
+  function dropLeftoverFields(id: string): void {
+    const y = notesMap.get(id);
+    if (!y || y.get("locked") !== true) return;
+    doc.transact(() => {
+      y.delete("aliases");
+      y.delete("props");
+    });
+  }
+
+  /**
+   * Aliasy i pola, które wersja ze schematem 4 odłożyła przy zdjęciu blokady (`futureContent.fields`), wracają do jawnej
+   * notatki. Wpis znika z `futureContent`, więc późniejsze usunięcie aliasu przez użytkownika zostaje.
+   */
+  function restoreFutureFields(): void {
+    const todo: [YNote, string, PrivateNoteFields][] = [];
+    notesMap.forEach((y) => {
+      const json = y.get("locked") === true ? null : y.get(FUTURE_CONTENT_KEY);
+      const fields = typeof json === "string" && json.includes('"fields"') ? fieldsFromFuture(json) : undefined;
+      if (fields) todo.push([y, json as string, fields]);
+    });
+    if (!todo.length) return;
+    doc.transact(() => {
+      for (const [y, json, fields] of todo) {
+        const now = Array.isArray(y.get("aliases")) ? (y.get("aliases") as string[]) : [];
+        const merged = mergePrivateFields(fields, { aliases: now, props: plainPropsFromY(y.get("props")) });
+        if (merged?.aliases) y.set("aliases", merged.aliases);
+        if (merged?.props) applyPropsDiff(y, merged.props);
+        const { fields: _restored, ...rest } = JSON.parse(json) as Record<string, unknown>;
+        if (Object.keys(rest).length) y.set(FUTURE_CONTENT_KEY, JSON.stringify(rest)); else y.delete(FUTURE_CONTENT_KEY);
+      }
+    });
   }
 
   /** Nowy szyfrogram istniejącej notatki prywatnej. */
@@ -92,7 +139,7 @@ export function createVaultApi(ctx: StoreCtx, textBases: Map<string, TextBase>) 
   }
 
   /** Zdejmuje blokadę: jawna treść wraca do dokumentu, szyfrogram znika. */
-  function unlockNote(id: string, plain: Pick<Note, "title" | "content" | "checklist" | "labels"> & Partial<Pick<Note, "color" | "folderId" | "parentId" | "icon">>, futureContent?: string): boolean {
+  function unlockNote(id: string, plain: Pick<Note, "title" | "content" | "checklist" | "labels"> & Partial<Pick<Note, "color" | "folderId" | "parentId" | "icon" | "aliases" | "props">>, futureContent?: string): boolean {
     const y = notesMap.get(id);
     if (!y || y.get("locked") !== true) return false;
     doc.transact(() => {
@@ -105,6 +152,9 @@ export function createVaultApi(ctx: StoreCtx, textBases: Map<string, TextBase>) 
       // Metadane z szyfrogramu wracają do dokumentu, ale tylko tam, gdzie dokument ich nie ma: wartość jawna
       // (zapisana przy zablokowanym skarbcu) jest świeższa niż ta z szyfrogramu. Starsze treści: zostają jak były.
       for (const f of PRIVATE_META) if (plain[f] !== undefined && y.get(f) === undefined) y.set(f, plain[f]);
+      // Aliasy i pola są już złączone z jawnymi resztkami (`removeLock`).
+      if (plain.aliases?.length) y.set("aliases", plain.aliases.slice());
+      if (plain.props) applyPropsDiff(y, plain.props);
       // Nieznane pola treści szyfrogramu (nowsza wersja) — poza projekcją `Note`, wracają przy ponownej blokadzie.
       if (futureContent) y.set(FUTURE_CONTENT_KEY, futureContent);
       y.delete("vault");
@@ -243,5 +293,5 @@ export function createVaultApi(ctx: StoreCtx, textBases: Map<string, TextBase>) 
     lockedWriteSink = sink;
   }
 
-  return { writeLocked, readPlainNote, isLocked, lockedNoteIds, getVault, lockNote, setVault, unlockNote, getVaultBlobs, addVaultBlobs, getFutureContent, getVaultMeta, setVaultMeta, getRetiredEntries, updateRetired, replaceRetired, observeVaultMeta, rekeyVault, setLockedWriteSink };
+  return { writeLocked, readPlainNote, isLocked, lockedNoteIds, getVault, lockNote, setVault, leftoverFields, dropLeftoverFields, restoreFutureFields, unlockNote, getVaultBlobs, addVaultBlobs, getFutureContent, getVaultMeta, setVaultMeta, getRetiredEntries, updateRetired, replaceRetired, observeVaultMeta, rekeyVault, setLockedWriteSink };
 }

@@ -1,7 +1,7 @@
 FROM node:26-alpine
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev
+RUN npm ci --omit=dev --ignore-scripts
 COPY core.js storage.js config.js server.js ./
 # Zwykły użytkownik zamiast roota; katalog danych musi do niego należeć.
 RUN mkdir -p /data && chown node:node /data

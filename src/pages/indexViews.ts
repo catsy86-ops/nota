@@ -1,3 +1,4 @@
+import { lazyOptional } from "@/lib/lazyOptional";
 import { lazy } from "react";
 import type { View } from "@/hooks/useFilteredNotes";
 import { loadCalendarView, loadShiftsView, loadStudyView } from "@/lib/viewPreload";
@@ -43,6 +44,8 @@ export const PushScheduleSync = lazy(() => import("@/components/PushScheduleSync
 export const ShiftEveningNudge = lazy(() => import("@/components/ShiftEveningNudge"));
 /** Grafik (store, Cofnij/Ponów) — doczytywany w tle po starcie i przy wejściu na widok Grafiku. */
 export const loadShiftsStore = () => import("@/lib/shifts/store");
+// Odznaki: liczone zaraz po starcie, poza paczką startową. Bez nich aplikacja działa dalej, więc błąd pobrania nic nie psuje.
+export const AchievementToasts = lazyOptional(() => import("@/components/AchievementToasts"));
 export const StudyOverdueSync = lazy(() => import("@/components/review/StudyOverdueSync"));
 // Czytnik notatek poza paczką startową; doczytywany w tle, gdy przeglądarka odpocznie (patrz efekt w `Index`),
 // więc pierwsze otwarcie notatki nie czeka.

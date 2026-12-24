@@ -243,6 +243,8 @@ export function ReminderQuickAddDialog({
    * główny przycisk. Zwykły Enter zostaje w polu tekstu jak dotąd.
    */
   function handleShortcut(e: React.KeyboardEvent) {
+    // Pole treści samo obsługuje Enter; bez tego Ctrl+Enter tworzył dwa terminy.
+    if (e.defaultPrevented) return;
     if (e.key !== "Enter" || !(e.ctrlKey || e.metaKey)) return;
     e.preventDefault();
     if (timestamp === null || untilTooEarly) return;

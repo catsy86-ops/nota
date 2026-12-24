@@ -1,5 +1,6 @@
 import { kitSummary, type Kit } from "@/lib/study/kits";
 import { cardVariant } from "@/components/ui/card";
+import { LinkButton } from "@/components/ui/link-button";
 import { cn } from "@/lib/utils";
 
 /** H1.2: pigułki zestawów materiału pod „+ Zestaw”; edycja zestawów w osobnym oknie. */
@@ -20,9 +21,9 @@ export function EntryKitsPanel({ kits, onAdd, onEdit }: { kits: readonly Kit[]; 
           </button>
         ))}
       </div>
-      <button type="button" onClick={onEdit} className="pressable text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline coarse:min-h-11">
+      <LinkButton onClick={onEdit} className="pressable text-xs text-muted-foreground underline-offset-2 hover:text-foreground">
         {kits.length > 0 ? "Zmień zestawy" : "Dodaj zestaw"}
-      </button>
+      </LinkButton>
     </div>
   );
 }

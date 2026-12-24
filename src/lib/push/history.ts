@@ -88,6 +88,25 @@ export function logNotify(...entries: NotifyLogEntry[]): Promise<void> {
   });
 }
 
+const REDACTED = "Przypomnienie z notatki prywatnej";
+const noteIdOf = (url: string | undefined): string | null => {
+  const m = /^\/notatka\/([^/?#]+)/.exec(url ?? "");
+  if (!m) return null;
+  try { return decodeURIComponent(m[1]); } catch { return null; }
+};
+
+/** Notatka stała się prywatna: jej tytuł znika z wpisów sprzed blokady. */
+export function redactNotifyLog(noteIds: ReadonlySet<string>): Promise<void> {
+  if (typeof caches === "undefined" || noteIds.size === 0) return Promise.resolve();
+  return withExclusiveLock(PUSH_LOG_LOCK, async () => {
+    try {
+      const list = await readNotifyLog();
+      const next = list.map((e) => (noteIds.has(noteIdOf(e.url) ?? "") && e.title !== REDACTED ? { ...e, title: REDACTED } : e));
+      if (next.some((e, i) => e !== list[i])) await writeNotifyLog(next);
+    } catch { /* bez Cache Storage — bez historii */ }
+  });
+}
+
 export function clearNotifyLog(): Promise<void> {
   if (typeof caches === "undefined") return Promise.resolve();
   return withExclusiveLock(PUSH_LOG_LOCK, async () => { try { await writeNotifyLog([]); } catch { /* bez historii */ } });

@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { CloudOff, Wifi, Check, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { hasUnsavedWork, useSaveStatus } from "@/lib/saveStatus";
@@ -77,38 +78,41 @@ export function OfflineStatus() {
     : saving ? "Zapisywanie…"
     : offline ? "Offline — zapisuję lokalnie"
     : "Zapisano";
-  // Sam komunikat o zapisie nie jest przyciskiem — nie może przesłaniać kliknięć pod sobą. W edytorze Planów na
-  // telefonie (pełny ekran) bierny „Zapisano” leżał na panelu — tam znika; błąd i offline zostają.
-  const passive = !saveFailed && !offline && (saving || saved);
+  const srStatus = <span role="status" aria-live="polite" className="sr-only">Stan zapisu: {label}</span>;
+  // 1.8: sam „Zapisano” siedzi w nagłówku, nie na treści — jako pigułka leżał na przyciskach i pustych ekranach.
+  // Komunikat dla czytnika zostaje osobno: nagłówek pod otwartym oknem jest dla niego ukryty.
+  if (!saveFailed && !offline) {
+    const slot = document.getElementById("save-slot");
+    return (
+      <>
+        {slot && createPortal(
+          <span className="save-status inline-flex items-center gap-1.5 text-xs text-muted-foreground transition-opacity duration-base starting:opacity-0">
+            {saved && !saving ? <Check className="size-3.5 shrink-0 text-primary-ink" /> : <DelayedSpinner active className="size-3.5 shrink-0" />}
+            <span className="max-lg:sr-only">{label}{saved && !saving && <span className="pencil-stroke" />}</span>
+          </span>, slot)}
+        {srStatus}
+      </>
+    );
+  }
 
   return (
     <>
-      {/* Przycisk otwiera panel. W stanie biernym (zapisano) pigułka nie łapie fokusu. */}
       <button
         type="button"
         onClick={() => { setPanelMounted(true); setPanelOpen(true); }}
         aria-label={`Status zapisu i synchronizacji: ${label}`}
-        tabIndex={passive ? -1 : undefined}
-        className={`save-status glass-strong fixed bottom-24 left-1/2 z-modal flex max-w-[92vw] -translate-x-1/2 items-center gap-2 rounded-full border border-border/60 px-3 py-1.5 coarse:min-h-11 text-xs text-muted-foreground shadow-elevation-3 transition-colors hover:text-foreground sm:bottom-6 ${passive ? "pointer-events-none max-sm:in-data-plan-full:hidden" : "cursor-pointer"}`}
+        className="save-status glass-strong fixed bottom-24 left-1/2 z-modal flex max-w-[92vw] -translate-x-1/2 items-center gap-2 rounded-full border border-border/60 px-3 py-1.5 coarse:min-h-11 text-xs text-muted-foreground shadow-elevation-3 transition-colors hover:text-foreground cursor-pointer sm:bottom-6"
       >
         {saveFailed ? (
           <TriangleAlert className="size-3.5 shrink-0 text-destructive-ink" />
-        ) : offline ? (
-          <CloudOff className="size-3.5 shrink-0 text-destructive-ink" />
-        ) : saved && !saving ? (
-          <Check className="size-3.5 shrink-0 text-primary-ink" />
         ) : (
-          <DelayedSpinner active className="size-3.5 shrink-0" />
+          <CloudOff className="size-3.5 shrink-0 text-destructive-ink" />
         )}
-        <span className="truncate">
-          {label}
-          {/* Ołówek: kreska rysuje się przy każdym zapisie (element wraca z `saved`). */}
-          {saved && !saving && <span className="pencil-stroke" aria-hidden />}
-        </span>
+        <span className="truncate">{label}</span>
       </button>
       {/* Komunikat dla czytnika: zmiana stanu zapisu jest ogłaszana, a przycisk nie dostaje roli „status”.
           Z przedrostkiem, żeby tekst nie powielał widocznego napisu (testy szukają go dokładnie). */}
-      <span role="status" aria-live="polite" className="sr-only">Stan zapisu: {label}</span>
+      {srStatus}
       {panelMounted && <Suspense fallback={null}><OfflineQueuePanel open={panelOpen} onOpenChange={setPanelOpen} offline={offline} /></Suspense>}
     </>
   );

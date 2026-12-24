@@ -228,7 +228,7 @@ function handlePreviewKeys(e: KeyboardEvent, previewId: string) {
 
 export function handleGridNavKey(e: KeyboardEvent) {
   if (e.key === "/" && !isTyping() && !anyDialogOpen()) {
-    const input = document.querySelector<HTMLInputElement>('input[placeholder="Szukaj notatek..."]');
+    const input = document.querySelector<HTMLInputElement>("input[data-notes-search]");
     if (input) { e.preventDefault(); input.focus(); input.select(); return; }
   }
   const ids = flatIds();

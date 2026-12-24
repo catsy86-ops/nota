@@ -1,7 +1,7 @@
 import { prepareImage } from "@/lib/imagePrepare";
 import { imageStore } from "@/lib/imageStore";
 import { addJournalEntry } from "@/lib/study/store";
-import { measureSpan } from "./perf";
+import { measureSpan } from "@/lib/perf";
 import { currentAuthor } from "./companyPrefs";
 import { yStudy } from "./data";
 import { photoSeriesTarget, splitPhotoEntry } from "./photoSeries";

@@ -8,6 +8,7 @@ import { MOBILE_QUERY } from "@/hooks/use-mobile";
 import { yjsStore } from "@/lib/yjsStore";
 import { topicNoteId, topicToNote } from "@/lib/study/toNote";
 import { LayoutGroup, m as motion } from "framer-motion";
+import { LinkButton } from "@/components/ui/link-button";
 import { cn } from "@/lib/utils";
 import { MODULES, TOPICS, type StudyTopic } from "@/lib/study/content";
 import { CustomQuestionsDialog } from "./CustomQuestionsDialog";
@@ -157,7 +158,7 @@ function TopicCard({ topic, column, study, practice, due, onPractice, onJournal 
       {questions > 0 && questions <= 2 && (
         <p className="ui-hint mt-2">
           Mało pytań w tym temacie ({questions}).{" "}
-          <button type="button" onClick={() => setOwnOpen(true)} className="text-primary-ink underline-offset-2 hover:underline coarse:min-h-11">Dodaj własne</button>
+          <LinkButton onClick={() => setOwnOpen(true)} className="text-primary-ink underline-offset-2">Dodaj własne</LinkButton>
         </p>
       )}
       <CustomQuestionsDialog open={ownOpen} onOpenChange={setOwnOpen} />

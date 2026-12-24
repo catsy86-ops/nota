@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { haptic } from "@/lib/haptics";
 import { toast } from "sonner";
 import { BellRing, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 interface ReminderDueToastProps {
@@ -19,6 +21,8 @@ interface ReminderDueToastProps {
   /** „Wieczorem” 18:00; brak = po 17:30 pozycji nie ma (`eveningTime`). */
   onSnoozeEvening?: () => void;
   onDone: () => void;
+  /** Telefon: jeden niski wiersz; odłożenie, opis i „Otwórz” po rozwinięciu. */
+  compact?: boolean;
 }
 
 /**
@@ -26,8 +30,22 @@ interface ReminderDueToastProps {
  * odkładanie w menu. Wcześniej cztery przyciski w dwóch rzędach zajmowały
  * na telefonie piątą część ekranu.
  */
-export function ReminderDueToast({ toastId, title, when, description, onOpen, onSnooze10, onSnoozeTomorrow, onSnoozeHour, onSnoozeEvening, onDone }: ReminderDueToastProps) {
+export function ReminderDueToast({ toastId, title, when, description, onOpen, onSnooze10, onSnoozeTomorrow, onSnoozeHour, onSnoozeEvening, onDone, compact }: ReminderDueToastProps) {
+  const [open, setOpen] = useState(!compact);
   const run = (fn: () => void) => () => { fn(); toast.dismiss(toastId); };
+  const done = () => { haptic("success"); run(onDone)(); };
+  if (!open) return (
+    <div className="relative flex w-full items-center gap-1 overflow-hidden rounded-card border border-border/70 bg-card py-1 pl-4 pr-1 text-foreground shadow-elevation-3">
+      <span className="absolute inset-y-0 left-0 w-1 bg-primary" aria-hidden />
+      <BellRing className="mr-1 size-4 shrink-0 text-primary-ink" aria-hidden />
+      <div className="min-w-0 flex-1 leading-tight">
+        <strong className="block truncate text-sm">{title}</strong>
+        <p className="ui-hint truncate tabular-nums">{when}</p>
+      </div>
+      <Button size="sm" variant="ghost" className="coarse:h-11" onClick={done}>Gotowe</Button>
+      <IconButton aria-label="Rozwiń przypomnienie" aria-expanded={false} onClick={() => setOpen(true)}><ChevronDown className="size-4" /></IconButton>
+    </div>
+  );
   return (
     // 4.4: karta aplikacji z paskiem stanu z lewej (bursztyn = termin) i dzwonkiem zamiast emoji.
     <div className="relative w-full overflow-hidden rounded-card border border-border/70 bg-card text-foreground shadow-elevation-3 p-3.5 pl-4.5 flex flex-col gap-2.5">
@@ -41,7 +59,7 @@ export function ReminderDueToast({ toastId, title, when, description, onOpen, on
         {description && <div className="text-sm text-muted-foreground mt-0.5 line-clamp-2">{description}</div>}
       </div>
       <div className="flex items-center gap-2">
-        <Button size="sm" variant="outline" className="coarse:h-11" onClick={() => { haptic("success"); run(onDone)(); }}>Gotowe</Button>
+        <Button size="sm" variant="outline" className="coarse:h-11" onClick={done}>Gotowe</Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button size="sm" variant="ghost" className="gap-1 coarse:h-11">Odłóż <ChevronDown className="size-3.5" /></Button>

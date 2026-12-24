@@ -219,3 +219,38 @@ describe("reconcile — folder .md w obie strony", () => {
     expect(textHash("a\r\nb")).toBe(textHash("a\nb"));
   });
 });
+
+describe("notatka, która trafiła do skarbca (audyt OWASP 2026-12-24)", () => {
+  it("zmieniony na dysku plik nie wraca jako jawna notatka: zostaje i jest zgłoszony", () => {
+    const n = note({});
+    const { manifest, text } = synced(n, "Zakupy.md");
+    const r = reconcile({ notes: [note({ title: "", content: "", locked: true })], folders: [], manifest, disk: [file("Zakupy.md", text + "\ndopisane")], newId });
+    expect(r.ops).toEqual([]);
+    expect(r.privateFiles).toEqual(["Zakupy.md"]);
+  });
+
+  it("usunięty z pliku `notki-id` nie zamienia treści prywatnej w nową notatkę", () => {
+    const { manifest } = synced(note({}), "Zakupy.md");
+    const r = reconcile({ notes: [note({ title: "", content: "", locked: true })], folders: [], manifest, disk: [file("Zakupy.md", "Mleko i tajemnica")], newId });
+    expect(r.ops).toEqual([]);
+    expect(r.privateFiles).toEqual(["Zakupy.md"]);
+  });
+
+  it("prywatna usunięta na dobre: niezmieniony plik znika, zmieniony zostaje i nie tworzy notatki", () => {
+    const { manifest, disk, text } = synced(note({}), "Zakupy.md");
+    const base = { notes: [], folders: [], manifest, newId, privateIds: new Set(["n1"]) };
+    expect(kinds(reconcile({ ...base, disk }).ops)).toEqual(["remove:Zakupy.md"]);
+    for (const changed of [text + "\ndopisane", "Mleko i tajemnica"]) {
+      const r = reconcile({ ...base, disk: [file("Zakupy.md", changed)] });
+      expect(r.ops).toEqual([]);
+      expect(r.privateFiles).toEqual(["Zakupy.md"]);
+      expect(r.manifest.entries.n1).toEqual(manifest.entries.n1);
+    }
+  });
+
+  it("niezmieniony plik nadal znika z dysku", () => {
+    const n = note({});
+    const { manifest, disk } = synced(n, "Zakupy.md");
+    expect(kinds(reconcile({ notes: [note({ title: "", content: "", locked: true })], folders: [], manifest, disk, newId }).ops)).toEqual(["remove:Zakupy.md"]);
+  });
+});

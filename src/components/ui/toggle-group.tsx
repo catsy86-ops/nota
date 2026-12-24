@@ -2,6 +2,7 @@ import * as React from "react";
 import * as ToggleGroupPrimitive from "@radix-ui/react-toggle-group";
 import { cva, type VariantProps } from "class-variance-authority";
 
+import { useSlidingPill } from "@/components/ui/sliding-pill";
 import { cn } from "@/lib/utils";
 
 /**
@@ -13,8 +14,8 @@ import { cn } from "@/lib/utils";
 const toggleGroupVariants = cva("", {
   variants: {
     variant: {
-      /** Tor z wypukłą wybraną pozycją (przełącznik segmentowy) — ten sam wzór co `TabsList` (W-1). */
-      segment: "grid auto-cols-fr grid-flow-col gap-1 rounded-card bg-muted/60 p-1",
+      /** Tor z wypukłą wybraną pozycją — ten sam wzór co `TabsList` (W-1). Kartę rysuje `.pill-item`, przejazd `useSlidingPill`. */
+      segment: "pill-track grid auto-cols-fr grid-flow-col gap-1 rounded-card bg-muted/60 p-1",
       /** Bez wyglądu — układ i kafle robi wywołujący. */
       plain: "",
     },
@@ -28,7 +29,7 @@ const toggleItemVariants = cva(
     variants: {
       variant: {
         segment:
-          "h-9 coarse:h-11 rounded-field border border-transparent px-2 text-sm font-medium text-muted-foreground transition-colors duration-fast hover:text-foreground data-[state=on]:border-primary/40 data-[state=on]:bg-card data-[state=on]:font-semibold data-[state=on]:text-primary-ink data-[state=on]:shadow-elevation-1 data-[state=on]:focus-visible:border-transparent",
+          "pill-item h-9 coarse:h-11 rounded-field border border-transparent px-2 text-sm font-medium text-muted-foreground transition-colors duration-fast hover:text-foreground data-[state=on]:font-semibold data-[state=on]:text-primary-ink",
         plain: "",
       },
     },
@@ -49,9 +50,11 @@ type ToggleGroupProps = Omit<
   };
 
 const ToggleGroup = React.forwardRef<React.ElementRef<typeof ToggleGroupPrimitive.Root>, ToggleGroupProps>(
-  ({ className, variant, value, onValueChange, children, ...props }, ref) => (
+  ({ className, variant, value, onValueChange, children, ...props }, ref) => {
+    const track = useSlidingPill(ref, (variant ?? "segment") === "segment");
+    return (
     <ToggleGroupPrimitive.Root
-      ref={ref}
+      ref={track}
       type="single"
       value={value}
       // Radix oddaje "" przy kliknięciu wybranej pozycji — ignorujemy (zawsze jedna wybrana).
@@ -61,7 +64,8 @@ const ToggleGroup = React.forwardRef<React.ElementRef<typeof ToggleGroupPrimitiv
     >
       <VariantContext.Provider value={variant ?? "segment"}>{children}</VariantContext.Provider>
     </ToggleGroupPrimitive.Root>
-  ),
+    );
+  },
 );
 ToggleGroup.displayName = "ToggleGroup";
 

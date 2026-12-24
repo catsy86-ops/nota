@@ -10,7 +10,8 @@ import { readSnapshotFile } from "@/lib/dailySnapshot";
 import { getSyncState } from "@/lib/yjsSync";
 import { readDocState, yjsStore, type DocState } from "@/lib/yjsStore";
 import { privateNotes } from "@/lib/privateNotes";
-import { compareSnapshot, restoreSnapshotCopies, restoredFolderName, vaultDiffers, type SnapshotComparison, type SnapshotItem } from "@/lib/snapshotRestore";
+import { readSeenPrivate } from "@/lib/private/traces";
+import { compareSnapshot, exposedNotes, restoreSnapshotCopies, restoredFolderName, vaultDiffers, type SnapshotComparison, type SnapshotItem } from "@/lib/snapshotRestore";
 import { pluralPl } from "@/lib/plural";
 import { cardVariant } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -90,16 +91,18 @@ function Group({ title, items, selected, toggle, children }: {
  * Ścieżka awaryjna (§1.6): cały dokument wraca do stanu z kopii. Potwierdzenie z opisem skutków; przy synchronizacji
  * urządzenie opuszcza grupę. Moduł wymiany ładowany dopiero przy kliknięciu.
  */
-function ReplaceWholeDocument({ snapshotRef, createdAt, disabled, otherVault }: { snapshotRef: string; createdAt: number; disabled: boolean; otherVault: boolean }) {
+function ReplaceWholeDocument({ snapshotRef, createdAt, disabled, otherVault, exposed, vaultLocked }: { snapshotRef: string; createdAt: number; disabled: boolean; otherVault: boolean; exposed: number; vaultLocked: boolean }) {
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const inGroup = getSyncState().code !== null;
+  const needsVault = exposed > 0 && vaultLocked;
+  const hintId = useId();
 
   async function run() {
     setBusy(true);
     try {
       const { requestDocReplace } = await import("@/lib/docReplace");
-      await requestDocReplace({ kind: "snapshot", file: snapshotRef, createdAt });
+      await requestDocReplace({ kind: "snapshot", file: snapshotRef, createdAt, keepVault: needsVault });
     } catch (err) {
       setBusy(false);
       setConfirm(false);
@@ -113,9 +116,10 @@ function ReplaceWholeDocument({ snapshotRef, createdAt, disabled, otherVault }: 
       <p className="ui-hint">
         Cały dokument — notatki, foldery, Grafik, Praca, Nauka — wraca do stanu z kopii. Używaj, gdy dane są uszkodzone albo zniknęły.
       </p>
-      <Button type="button" variant="outline" size="sm" disabled={disabled || busy} onClick={() => setConfirm(true)}>
-        Przywróć cały dokument…
+      <Button type="button" variant="outline" size="sm" disabled={disabled || busy} aria-describedby={needsVault ? hintId : undefined} onClick={() => setConfirm(true)}>
+        {needsVault ? "Przywróć bez notatek prywatnych…" : "Przywróć cały dokument…"}
       </Button>
+      {needsVault && <p id={hintId} className="text-xs text-warning-ink">W tej kopii są jawne notatki, które dziś są prywatne. Bez hasła wróci wszystko poza nimi, a skarbiec zostanie taki jak teraz. Żeby przywrócić także je, najpierw odblokuj skarbiec.</p>}
       <AlertDialog open={confirm} onOpenChange={(o) => { if (!busy) setConfirm(o); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -130,7 +134,17 @@ function ReplaceWholeDocument({ snapshotRef, createdAt, disabled, otherVault }: 
                     To urządzenie opuści grupę synchronizacji. Pozostałe urządzenia zachowają obecne dane, dopóki nie zastąpisz ich danymi z tego urządzenia.
                   </p>
                 )}
-                {otherVault && (
+                {needsVault && (
+                  <p className="font-medium text-foreground">
+                    Skarbiec i notatki prywatne zostaną takie jak teraz. {exposed} {pluralPl(exposed, ["notatka jawna w kopii, a dziś prywatna, nie wróci", "notatki jawne w kopii, a dziś prywatne, nie wrócą", "notatek jawnych w kopii, a dziś prywatnych, nie wróci"])}.
+                  </p>
+                )}
+                {exposed > 0 && !needsVault && (
+                  <p className="font-medium text-foreground">
+                    {exposed} {pluralPl(exposed, ["notatka prywatna wróci", "notatki prywatne wrócą", "notatek prywatnych wróci"])} jako zwykłe, bez hasła, bo tak było w dniu kopii. Po przywróceniu przenieś je z powrotem do skarbca.
+                  </p>
+                )}
+                {otherVault && !needsVault && (
                   <p className="font-medium text-foreground">
                     Skarbiec notatek prywatnych w kopii jest inny niż obecny (np. hasło zmienione po tamtym dniu). Po przywróceniu notatki prywatne otworzysz hasłem z dnia kopii.
                   </p>
@@ -174,7 +188,7 @@ export function DailySnapshotRestore({ snapshotRef, createdAt, open, onOpenChang
     readSnapshotFile(snapshotRef)
       .then(({ body }) => {
         const snap = readDocState(body);
-        const cmp = compareSnapshot(snap, yjsStore.projectNotes(), yjsStore.getVaultMeta(), privateNotes.isUnlocked());
+        const cmp = compareSnapshot(snap, yjsStore.projectNotes(), yjsStore.getVaultMeta(), privateNotes.isUnlocked(), readSeenPrivate());
         if (!cancelled) setState({ snap, cmp });
       })
       .catch((err: unknown) => { if (!cancelled) setError(err instanceof Error ? err.message : "Nie udało się odczytać kopii"); });
@@ -253,7 +267,7 @@ export function DailySnapshotRestore({ snapshotRef, createdAt, open, onOpenChang
               )}
             </>
           )}
-          {!error && <ReplaceWholeDocument snapshotRef={snapshotRef} createdAt={createdAt} disabled={!state || busy} otherVault={!!state && vaultDiffers(state.snap.vaultMeta, yjsStore.getVaultMeta())} />}
+          {!error && <ReplaceWholeDocument snapshotRef={snapshotRef} createdAt={createdAt} disabled={!state || busy} exposed={state ? exposedNotes(state.cmp).length : 0} vaultLocked={!!state && exposedNotes(state.cmp).some((i) => i.privacy === "locked")} otherVault={!!state && vaultDiffers(state.snap.vaultMeta, yjsStore.getVaultMeta())} />}
         </div>
         <ResponsiveDialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>Anuluj</Button>

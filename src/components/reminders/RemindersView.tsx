@@ -5,6 +5,7 @@ import { ReminderListGroups } from "@/components/reminders/ReminderListGroups";
 import { DoneHistory } from "@/components/reminders/DoneHistory";
 import { ReminderFilterMenu } from "@/components/reminders/ReminderFilterMenu";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { isFiltering, NO_REMINDER_FILTER, type ReminderFilter } from "@/lib/reminderFilter";
 import { NoteGroupSection } from "@/components/NoteGroupSection";
 import { PageActions } from "@/components/PageActions";
@@ -45,6 +46,8 @@ interface RemindersViewProps {
 /** Widok Terminy: nowy termin, układ (kafle / lista), grupy według terminu i prognoza serii. */
 export function RemindersView({ go, filter, onFilter, shownNotes, reminderNotes, reminderGroups, archivedRows, remindersLayout, openNote, updateNote, createReminderNote, attachReminder, renderGrid }: RemindersViewProps) {
   const filtered = isFiltering(filter);
+  // Bez żadnego terminu nie ma czego filtrować ani układać: na telefonie pasek narzędzi ustępuje pustemu ekranowi (2.5).
+  const nothingYet = !filtered && !reminderNotes.some((n) => n.reminder !== null);
   return (
     <>
           {/* Terminy z Pracy nie mają etykiet ani serii, więc przy filtrze ich nie ma. Historia „Zrobione” też jest tylko w pełnym widoku. */}
@@ -54,7 +57,7 @@ export function RemindersView({ go, filter, onFilter, shownNotes, reminderNotes,
             </Suspense>
           )}
           {(
-            <div className="flex flex-wrap items-center justify-end gap-2">
+            <div className={cn("flex flex-wrap items-center justify-end gap-2", nothingYet && "max-sm:hidden")}>
               {/* „Nowy termin” stoi w główce (nowy plan 1.1); tu zostaje pasek narzędzi z układem. */}
               <PageActions>
                 <Suspense fallback={null}>
@@ -81,7 +84,8 @@ export function RemindersView({ go, filter, onFilter, shownNotes, reminderNotes,
           )}
           {remindersLayout === "list" && (
             <>
-              <ReminderListGroups groups={reminderGroups} onOpen={openNote} onUpdate={updateNote} />
+              {/* Pusta lista dokładała odstęp nad pustym ekranem. */}
+              {reminderGroups.length > 0 && <ReminderListGroups groups={reminderGroups} onOpen={openNote} onUpdate={updateNote} />}
               {archivedRows.length > 0 && <ReminderListGroups groups={[{ key: "archive", label: "W archiwum", notes: archivedRows }]} onOpen={openNote} onUpdate={updateNote} />}
             </>
           )}

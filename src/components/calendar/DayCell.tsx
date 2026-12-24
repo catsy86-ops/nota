@@ -3,24 +3,21 @@ import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { HardHat } from "lucide-react";
 import { wasJustMoved } from "./movedSignal";
 import { format, isSameDay, isSameMonth } from "date-fns";
-import { pl } from "date-fns/locale";
 import { ReminderChip } from "./ReminderChip";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { dayKey, type Occurrence } from "@/lib/reminderOccurrences";
 import { cn } from "@/lib/utils";
 import { holidayName } from "@/lib/shifts/holidays";
-import { shiftInk, shiftLabel, shiftTextOnCard, type ShiftType, isWorkType } from "@/lib/shifts";
-import { dayCellClass, dayNumberClass, holidayDotClass, holidayNameClass } from "./dayCellStyles";
+import { shiftInk, shiftTextOnCard, type ShiftType, isWorkType } from "@/lib/shifts";
+import { dayCellLabel, shiftBarBackground } from "@/lib/calendarDayCell";
+import { calendarDayEdgeClass, dayCellClass, dayNumberClass, holidayDotClass, holidayNameClass } from "./dayCellStyles";
 import { dayDots } from "./dayDots";
-import { pluralPl } from "@/lib/plural";
 import { studySummary, type StudyDayMarks } from "@/lib/study/calendarMarks";
 
 /** Ile chipów mieści się w komórce, zanim reszta zwinie się w „+N". */
 const MAX_CHIPS = 3;
 /** Kropka zajmuje ułamek szerokości chipa, więc na telefonie zmieści się ich więcej. Jedna kropka = jedna notatka. */
 const MAX_DOTS = 3;
-
-const terminy = (n: number) => `${n} ${pluralPl(n, ["termin", "terminy", "terminów"])}`;
 
 /** Licznik ukrytych terminów: mała pigułka zamiast luźnego „+3” obok kropek. */
 function MorePill({ n, label }: { n: number; label?: string }) {
@@ -124,9 +121,7 @@ function DayCellView({ day, month, occurrences, titleOf, selected, focused, onSe
 
   const holiday = showHolidays ? holidayName(dayKey(day)) : undefined;
   const work = studySummary(study);
-  const label = `${format(day, "EEEE, d MMMM yyyy", { locale: pl })}${today ? ", dziś" : ""}${holiday ? `, ${holiday}` : ""}${shift ? `, zmiana: ${shiftLabel(shift)}` : ""}${work ? `, ${work}` : ""}, ${
-    occurrences.length === 0 ? "brak terminów" : terminy(occurrences.length)
-  }`;
+  const label = dayCellLabel({ day, today, holiday, shift, work, terms: occurrences.length });
 
   return (
     <div
@@ -152,7 +147,7 @@ function DayCellView({ day, month, occurrences, titleOf, selected, focused, onSe
       // K4.5: zaznaczony dzień dostaje wspólną nazwę przejścia — podświetlenie przesuwa się między dniami.
       style={selected ? ({ viewTransitionName: "day-active" } as CSSProperties) : undefined}
       className={cn(
-        dayCellClass(inMonth, today, occurrences.length === 0 && !shift && !holiday && !work), "@container flex flex-col gap-0.5 min-h-14 sm:min-h-24 p-1 sm:p-1.5 cursor-pointer",
+        dayCellClass(inMonth, today), inMonth && calendarDayEdgeClass, "@container flex flex-col gap-0.5 min-h-14 sm:min-h-24 p-1 sm:p-1.5 cursor-pointer",
         // Pełne tło z domieszką marki (nie przezroczystość) — inaczej prześwituje kratka tła.
         // Warianty `dark:` z linii wyżej są silniejsze od zwykłych klas —
         // bez własnych `dark:` zaznaczenie w ciemnym motywie byłoby niewidoczne.
@@ -191,7 +186,12 @@ function DayCellView({ day, month, occurrences, titleOf, selected, focused, onSe
         </span>
       </span>
       {holiday && <span aria-hidden className={holidayNameClass(inMonth, true)}>{holiday}</span>}
-      {shift && <span aria-hidden className="@[6rem]:hidden absolute inset-x-0 bottom-0 h-[3px] rounded-b-card" style={{ backgroundColor: shift.color }} />}
+      {/* Zmiana jako pasek na dole dnia (2.11). Owijka przycina go do rogów komórki; nazwa zmiany jest w `aria-label`, a skrót przy numerze. */}
+      {shift && (
+        <span aria-hidden className={cn("pointer-events-none absolute inset-0 flex items-end overflow-hidden rounded-card", !inMonth && "opacity-50")}>
+          <span data-testid="shift-bar" className="h-0.75 w-full" style={{ background: shiftBarBackground(shift) }} />
+        </span>
+      )}
 
       {/* Treść terminów jest w `aria-label` komórki, więc dla czytnika ekranu
           te same dane nie powtarzają się drugi raz. */}

@@ -9,7 +9,9 @@ import { QuoteTemplates } from "./QuoteTemplates";
 import { QuoteFromSite } from "./QuoteFromSite";
 import { SiteExtraWorksPanel } from "./SiteExtraWorksPanel";
 import { QuoteVsActualPanel } from "./QuoteVsActualPanel";
+import { AnimatedNumber } from "@/components/ui/animated-number";
 import { Button } from "@/components/ui/button";
+import { LinkButton } from "@/components/ui/link-button";
 import { cn } from "@/lib/utils";
 import { haptic } from "@/lib/haptics";
 import { localDayKey } from "@/lib/dayDone";
@@ -377,11 +379,11 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
                 <div className="flex justify-between"><dt className="text-muted-foreground">{job.doc?.vatMode === "gross" ? "w tym " : ""}VAT {sum.vatRate}%</dt><dd className="font-mono tabular-nums" data-testid="job-vat">{money(sum.vat)}</dd></div>
               </>
             )}
-            <div className="flex justify-between text-base font-semibold"><dt>{sum.net !== undefined ? "Razem brutto" : "Razem dla klienta"}</dt><dd className="font-mono tabular-nums" data-testid="job-total">{money(sum.payable)}</dd></div>
+            <div className="flex justify-between text-base font-semibold"><dt>{sum.net !== undefined ? "Razem brutto" : "Razem dla klienta"}</dt><dd className="font-mono tabular-nums" data-testid="job-total"><AnimatedNumber value={sum.payable} format={money} className="text-end" /></dd></div>
             {sum.paid > 0 && (
               <>
                 <div className="flex justify-between"><dt className="text-muted-foreground">Wpłacono (zaliczka)</dt><dd className="font-mono tabular-nums" data-testid="job-paid">−{money(sum.paid)}</dd></div>
-                <div className="flex justify-between font-semibold"><dt>Do zapłaty</dt><dd className="font-mono tabular-nums" data-testid="job-due">{money(sum.due)}</dd></div>
+                <div className="flex justify-between font-semibold"><dt>Do zapłaty</dt><dd className="font-mono tabular-nums" data-testid="job-due"><AnimatedNumber value={sum.due} format={money} className="text-end" /></dd></div>
               </>
             )}
           </dl>
@@ -414,9 +416,9 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
               <Button type="button" variant="outline" size="sm" onClick={sendPdf} className="coarse:h-11"><FileText className="size-4" aria-hidden />PDF wyceny</Button>
               <Button type="button" variant="outline" size="sm" onClick={duplicate} className="coarse:h-11" data-testid="job-duplicate"><Copy className="size-4" aria-hidden />Duplikuj</Button>
             </div>
-            <button type="button" onClick={unmark} className="pressable text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline coarse:min-h-11">
+            <LinkButton onClick={unmark} className="pressable text-xs text-muted-foreground underline-offset-2 hover:text-foreground">
               To nie jest fucha
-            </button>
+            </LinkButton>
           </div>
         </div>
       )}

@@ -52,6 +52,9 @@ function getPluralRules(locale: TrashCountdownLocale): Intl.PluralRules {
   return rules;
 }
 
+/** Tekst plakietki na kaflu: pełny opis nie mieści się w dwóch kolumnach telefonu. */
+export const trashCountdownShort = (days: number): string => (days <= 0 ? "dzisiaj" : days === 1 ? "jutro" : `${days} dni`);
+
 /**
  * Format the countdown badge label for the given number of days.
  * Single source of truth for the badge text — extend LABELS to add a language.

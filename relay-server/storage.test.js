@@ -418,3 +418,68 @@ test("numer wpisu nie maleje w epoce po kompaktowaniu i restarcie (S2.3 §2.5)",
   assert.ok(r2.last >= 6, `last ${r2.last}`);
   assert.deepEqual(await again.append(id(1), r2, data(7), NOW + 20), { seq: 7 });
 });
+
+test("nieczytelny room.json: pokój z dziennikiem i blobami idzie do quarantine/, nic nie ginie (audyt OWASP)", async (t) => {
+  const dir = tmp(t);
+  const s = await openStorage({ dir });
+  const room = await fill(s, id(1), 2);
+  await s.putBlob(id(1), room, "c".repeat(64), Buffer.alloc(50, 1));
+  await s.flushMeta();
+  const log = readFileSync(logOf(dir, id(1)), "utf8");
+  writeFileSync(join(dir, "rooms", id(1), "room.json"), "");
+  const again = await openStorage({ dir });
+  assert.equal(again.store.rooms[id(1)], undefined);
+  const [kept] = readdirSync(join(dir, "quarantine"));
+  assert.equal(readFileSync(join(dir, "quarantine", kept, "room", "log.ndjson"), "utf8"), log);
+  assert.equal(statSync(join(dir, "quarantine", kept, "blobs", "c".repeat(64))).size, 50);
+});
+
+test("nieudane odłożenie do quarantine/: zapis czeka na naprawę, a dziennik i bloby nie giną (przegląd 2026-12-24)", async (t) => {
+  const dir = tmp(t);
+  const s = await openStorage({ dir });
+  const room = await fill(s, id(1), 2);
+  await s.putBlob(id(1), room, "c".repeat(64), Buffer.alloc(50, 1));
+  await s.flushMeta();
+  const log = readFileSync(logOf(dir, id(1)), "utf8");
+  writeFileSync(join(dir, "rooms", id(1), "room.json"), "");
+  // Plik w miejscu katalogu: przeniesienie się nie uda.
+  writeFileSync(join(dir, "quarantine"), "");
+  const again = await openStorage({ dir });
+  const fresh = await withRoom(again);
+  await assert.rejects(again.append(id(1), fresh, data(1), NOW), { status: 503 });
+  assert.equal(readFileSync(logOf(dir, id(1)), "utf8"), log);
+  await again.dropIfEmpty(id(1), fresh);
+  assert.equal(again.store.rooms[id(1)], undefined);
+  assert.equal(readFileSync(logOf(dir, id(1)), "utf8"), log);
+  unlinkSync(join(dir, "quarantine"));
+  const fixed = await withRoom(again);
+  assert.deepEqual(await again.append(id(1), fixed, data(1), NOW), { seq: 1 });
+  const [kept] = readdirSync(join(dir, "quarantine"));
+  assert.equal(readFileSync(join(dir, "quarantine", kept, "room", "log.ndjson"), "utf8"), log);
+  assert.equal(statSync(join(dir, "quarantine", kept, "blobs", "c".repeat(64))).size, 50);
+});
+
+test("pierwszy wpis się nie zapisał: pusty pokój znika z listy i z dysku (przegląd 2026-12-24)", async (t) => {
+  const dir = tmp(t);
+  const s = await openStorage({ dir });
+  const room = await withRoom(s);
+  room.persisted = true; // tożsamość zapisana, dziennik już nie
+  mkdirSync(join(dir, "rooms", id(1)), { recursive: true });
+  await s.dropIfEmpty(id(1), room);
+  assert.equal(s.store.rooms[id(1)], undefined);
+  assert.equal(existsSync(join(dir, "rooms", id(1))), false);
+  const full = await fill(s, id(2), 1);
+  await s.dropIfEmpty(id(2), full);
+  assert.equal(s.store.rooms[id(2)], full);
+});
+
+test("pełny przekaźnik: migawka, która zmniejsza pokój, przechodzi (audyt OWASP)", async (t) => {
+  const dir = tmp(t);
+  const s = await openStorage({ dir, maxTotalBytes: 1000 });
+  const room = await withRoom(s);
+  let r;
+  for (let i = 1; i < 50; i++) { r = await s.append(id(1), room, data(i, 100), NOW); if (r.error) break; }
+  assert.equal(r.error, 507);
+  assert.deepEqual(await s.snapshot(id(1), room, room.last, data(1, 100), NOW), { seq: room.last });
+  assert.ok((await s.append(id(1), room, data(2, 100), NOW)).seq);
+});

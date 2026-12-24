@@ -5,13 +5,14 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { sameFile } from "./sameFile.mjs";
+import { sameFile, removeOtherVersions } from "./sameFile.mjs";
 import { withPolicy } from "./sw-trusted-types.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const nm = (...p) => join(root, "node_modules", ...p);
 const version = JSON.parse(readFileSync(nm("tesseract.js-core", "package.json"), "utf8")).version;
 const out = join(root, "public", "ocr", version);
+removeOtherVersions(out);
 
 const files = [
   [nm("tesseract.js", "dist", "worker.min.js"), "worker.min.js"],

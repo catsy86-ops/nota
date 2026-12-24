@@ -8,7 +8,9 @@
 
 | Plan | Co otwarte |
 |---|---|
-| `docs/plan-ostateczny-2026-12-09.md` | **Plan nadrzędny:** Fale 0, 2 i 3 zamknięte, cały kod bez telefonu i decyzji zrobiony (2026-12-12). Zostaje Fala 1 (telefon) i Fala 4 (pomiary, decyzje). |
+| `ostateczny.md` | **Plan nadrzędny od 2026-12-24:** naprawy, wygląd, ruch, wygoda, rozbudowa, wydanie 1.0, branże. Zbiera to, co zostało z planów niżej. |
+| `docs/plan-praca-branze-2026-12-24.md` | Praca dla elektryka, cieśli i wykończeń: paczki branżowe, stawki GUS, fazy B0–B8. Bez kodu. |
+| `docs/plan-ostateczny-2026-12-09.md` | Fale 0, 2 i 3 zamknięte, cały kod bez telefonu i decyzji zrobiony (2026-12-12). Zostaje Fala 1 (telefon) i Fala 4 (pomiary, decyzje). |
 | `docs/plan-praca-2026-12-08.md` | Telefon: P3.2 i próba w rękawicach (P1.6 zmierzone w emulacji). |
 | `docs/plan-powiadomienia-2026-12-04.md` | Telefon: A1. Po decyzji SE-1: tor B (B2–B4). |
 | `docs/plan-apk-2026-12-04.md` | Część §5/§5a sprawdzona na emulatorze (2026-12-12, APK `notki-2360-466c0316`, nowy klucz). Zostaje telefon: bateria producenta, Health Connect, aparat, Skarbiec/passkey, ikona, 5a.2 i 5a.4–5a.12; zamknięcie §7. |

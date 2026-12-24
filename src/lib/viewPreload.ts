@@ -1,4 +1,5 @@
 import type { View } from "@/lib/types/view";
+import { preloadTodayCards } from "@/lib/todayCardModules";
 
 // Widoki ładowane leniwie (osobne paczki). Te same obietnice służą `lazy()`
 // w Index.tsx i wstępnemu ładowaniu z nawigacji — import modułu jest
@@ -37,6 +38,7 @@ export function isLazyView(view: View): view is LazyView {
 /** Zaczyna pobierać paczkę widoku, zanim użytkownik puści palec / przycisk. Błędy połyka — `lazy()` spróbuje jeszcze raz. */
 export function preloadView(view: View): void {
   if (isLazyView(view)) load(view).catch(() => {});
+  else if (view === "today") void preloadTodayCards();
 }
 
 /**
@@ -50,8 +52,11 @@ export function prefetchViewsWhenIdle(): void {
   if (saveData) return;
   const run = () => {
     (Object.keys(loaders) as LazyView[]).forEach((view) => preloadView(view));
+    void preloadTodayCards();
     // Wykresy (recharts) nie są w precache — dociągamy je tu, żeby „Rok” w Grafiku działał offline po pierwszej sesji online.
     void import("@/components/shifts/YearCharts").catch(() => {});
+    // Pomiar reakcji i układu do raportu diagnostycznego — osobno od paczki startowej.
+    void import("@/lib/perf").then((m) => m.startPerfProbe()).catch(() => {});
   };
   if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(run, { timeout: 5000 });
   else window.setTimeout(run, 2000);

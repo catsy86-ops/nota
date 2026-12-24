@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { StatusPanel } from "@/components/StatusPanel";
 import { EmptyIllustration } from "@/components/EmptyIllustration";
 import { hasEmptyIllustration } from "@/lib/emptyGlyphs";
+import { cn } from "@/lib/utils";
 import { modShortcut, TAP } from "@/lib/platform";
 
 export const HEADINGS: Record<View, string> = {
@@ -34,7 +35,7 @@ export const DESCRIPTIONS: Record<View, string> = {
     : `${TAP} „Zapisz notatkę…” powyżej (są tam też szablony) lub naciśnij ` + modShortcut("N"),
   archive: "Odłóż notatkę tutaj: wybierz „Archiwizuj” w jej menu, a na telefonie przesuń kafel w lewo.",
   trash: "Usunięte notatki czekają tu 30 dni, potem znikają na dobre. Przywrócisz je z menu notatki.",
-  reminders: "Dodaj termin przyciskiem albo wpisz go w treści notatki, np. „jutro 9:00”.",
+  reminders: "Dodaj termin przyciskiem u góry albo wpisz go w notatce, np. „jutro 9:00”.",
   calendar: `${TAP} dzień, aby dodać przypomnienie`,
   shifts: `Wybierz zmianę i ${TAP.toLowerCase()} dni`,
   study: "",
@@ -42,12 +43,12 @@ export const DESCRIPTIONS: Record<View, string> = {
   cwiczenia: "",
   canvas: "",
   plans: "",
-  today: "Notatka pojawi się tu, gdy ją dziś utworzysz albo zmienisz. Zacznij od nowej notatki.",
-  week: "Notatki z ostatnich 7 dni pojawią się tu, gdy je utworzysz albo zmienisz. Zacznij od nowej notatki.",
+  today: "Notatka pojawi się tu, gdy ją dziś utworzysz albo zmienisz.",
+  week: "Notatki z ostatnich 7 dni pojawią się tu, gdy je utworzysz albo zmienisz.",
   label: "Dodaj etykietę, wpisując #nazwę w treści notatki albo wybierając ją w menu notatki.",
   folder: "Przenieś notatkę do tego folderu z jej menu albo wpisz @nazwę folderu przy zapisie.",
   widget: "",
-  inbox: "Nowe pomysły wpisz w polu powyżej — Enter zapisuje. Zostaną tu, dopóki nie przypiszesz im folderu albo etykiety.",
+  inbox: "Pomysł zostanie tu, dopóki nie dostanie folderu albo etykiety.",
 };
 
 /**
@@ -108,6 +109,9 @@ export function EmptyState({ view, search, elsewhere, onGo, onNew, onClearSearch
   return (
     <StatusPanel
       tone="empty"
+      // Telefon (2.5): mniejszy szkic i odstępy, żeby przycisk stał nad dolnym paskiem także przy 390×664.
+      // W Skrzynce i folderze nad pustym stanem stoi jeszcze pole zapisu albo akcje folderu — tam bez rysunku.
+      className={cn("py-2 sm:py-24", view === "inbox" || view === "folder" ? "max-sm:[&>:first-child]:hidden" : "max-sm:[&_.sketch]:h-20 max-sm:[&_.sketch]:w-28")}
       icon={Sketch ?? null}
       art={hasEmptyIllustration(view) ? (
         <EmptyIllustration view={view} />
@@ -119,18 +123,19 @@ export function EmptyState({ view, search, elsewhere, onGo, onNew, onClearSearch
       title={HEADINGS[view]}
       description={DESCRIPTIONS[view]}
     >
-      {onNew && (
+      {/* Terminy mają „Nowy termin” w główce działu (2.4) — drugi taki sam przycisk tutaj chował się pod paskiem. */}
+      {onNew && view !== "reminders" && (
         // Pusty widok: jeden główny przycisk (N-3, plan Notatek 4.6), też w Notatkach — wiersz zapisu bywa schowany na telefonie.
         // Przycisk otwiera nową notatkę (1d planu).
-        <div className="mt-6 flex justify-center">
+        <div className="mt-4 sm:mt-6 flex justify-center">
           <Button type="button" onClick={onNew} className="coarse:h-11">
-            {view === "notes" ? "Napisz pierwszą notatkę" : view === "reminders" ? "Nowy termin" : "Nowa notatka"}
+            {view === "notes" ? "Napisz pierwszą notatkę" : "Nowa notatka"}
           </Button>
         </div>
       )}
       {view === "inbox" && (
         // Skrzynka 4.5: jedno działanie — kursor w polu przechwytywania nad listą.
-        <div className="mt-6 flex justify-center">
+        <div className="mt-4 sm:mt-6 flex justify-center">
           <Button type="button" onClick={() => document.querySelector<HTMLTextAreaElement>("[data-inbox-capture]")?.focus()} className="coarse:h-11">
             Zapisz pomysł
           </Button>

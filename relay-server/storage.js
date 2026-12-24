@@ -51,7 +51,7 @@ async function diskFree(dir) {
 }
 
 /** Krótki opis błędu do logu: kod, bez komunikatu (ten zawiera pełną ścieżkę z identyfikatorem pokoju). */
-const errCode = (e) => e?.code ?? e?.name ?? "błąd";
+export const errCode = (e) => e?.code ?? e?.name ?? "błąd";
 const short = (id) => `${id.slice(0, 8)}…`;
 
 const lineOf = (entry) => `${JSON.stringify(entry)}\n`;
@@ -120,8 +120,8 @@ function writeAtomicSync(path, text) {
   renameSync(`${path}.tmp`, path);
 }
 
-async function writeAtomic(path, text) {
-  await writeFile(`${path}.tmp`, text);
+async function writeAtomic(path, text, options) {
+  await writeFile(`${path}.tmp`, text, options);
   await rename(`${path}.tmp`, path);
 }
 
@@ -281,13 +281,18 @@ export async function openStorage({ dir, cacheBytes = 256 * 1024 * 1024, maxTota
     // dziennik siedziałby w pamięci. Wpisy żyją na dysku i w pamięci podręcznej.
     delete room.entries;
     if (room.persisted) return;
+    // Dziennik, którego przy starcie nie dało się odłożyć, bywa jedyną kopią zmian: ponawiamy, a bez skutku odmawiamy.
+    if (unmoved.has(id) && !quarantine(id)) throw Object.assign(new Error("Pokój czeka na naprawę dysku"), { status: 503 });
     // Resztki po pokoju o tym id (przerwane usuwanie) nie mogą się dokleić do nowego dziennika.
     await discard(roomDir(id));
     await mkdir(roomDir(id), { recursive: true });
-    await writeAtomic(join(roomDir(id), "room.json"), JSON.stringify({ v: FORMAT, authHash: room.authHash, epoch: room.epoch, created: room.created }));
+    await writeAtomic(join(roomDir(id), "room.json"), JSON.stringify({ v: FORMAT, authHash: room.authHash, epoch: room.epoch, created: room.created }), { flush: true });
     room.persisted = true;
     room.logSize ??= 0;
   }
+
+  /** Pokoje, których nie udało się przenieść do `quarantine/`: ich dziennik i bloby zostają nietknięte. */
+  const unmoved = new Set();
 
   // ── resztki usuniętych pokoi ──
   rmSync(trashDir, { recursive: true, force: true });
@@ -319,6 +324,25 @@ export async function openStorage({ dir, cacheBytes = 256 * 1024 * 1024, maxTota
     }
   }
 
+  /**
+   * Pokój z nieczytelną tożsamością (pusty plik po zaniku zasilania, błąd dysku, złe uprawnienia): katalog i bloby idą
+   * do `quarantine/`, bo dziennik może być jedyną kopią zmian. Gdy przeniesienie się nie uda, zostają na miejscu.
+   */
+  function quarantine(id) {
+    const target = join(dir, "quarantine", `${id}-${now()}`);
+    try {
+      mkdirSync(target, { recursive: true });
+      if (existsSync(roomDir(id))) renameSync(roomDir(id), join(target, "room"));
+      if (existsSync(join(blobDir, id))) renameSync(join(blobDir, id), join(target, "blobs"));
+      unmoved.delete(id);
+      return true;
+    } catch (e) {
+      unmoved.add(id);
+      log(`Pokoju ${short(id)} nie udało się przenieść do quarantine/ (${errCode(e)})`);
+      return false;
+    }
+  }
+
   // ── wczytanie pokoi ──
   let renewed = 0;
   for (const id of readdirSync(roomsDir)) {
@@ -336,6 +360,11 @@ export async function openStorage({ dir, cacheBytes = 256 * 1024 * 1024, maxTota
       identity = JSON.parse(readFileSync(join(rd, "room.json"), "utf8"));
       if (typeof identity?.authHash !== "string" || !validEpoch(identity.epoch)) throw new Error("zła tożsamość");
     } catch (e) {
+      if (e?.code !== "ENOENT") {
+        log(`Pokój ${short(id)}: nieczytelny room.json (${errCode(e)}), przenoszę do quarantine/`);
+        quarantine(id);
+        continue;
+      }
       // Katalog bez tożsamości to resztka (np. przerwane usuwanie) — bez skrótu tokenu i tak nie da się go otworzyć.
       log(`Pokój ${short(id)} bez tożsamości (${errCode(e)}), usuwam resztki`);
       rmSync(rd, { recursive: true, force: true });
@@ -393,7 +422,7 @@ export async function openStorage({ dir, cacheBytes = 256 * 1024 * 1024, maxTota
 
   // Bloby pokoi, których nie ma (przerwane usuwanie) — nie da się ich ani pobrać, ani rozliczyć.
   for (const id of readdirSync(blobDir)) {
-    if (!store.rooms[id]) rmSync(join(blobDir, id), { recursive: true, force: true });
+    if (!store.rooms[id] && !unmoved.has(id)) rmSync(join(blobDir, id), { recursive: true, force: true });
   }
 
   /** Wpisy pokoju z pamięci podręcznej albo z dysku (mały pokój trafia do pamięci podręcznej). W kolejce pokoju. */
@@ -485,7 +514,8 @@ export async function openStorage({ dir, cacheBytes = 256 * 1024 * 1024, maxTota
         const s = applySnapshot(work, upto, data, at);
         if (s.error) return s;
         const estimate = work.entries.reduce((n, e) => n + e.data.length + 64, 0);
-        const release = await reserve(estimate);
+        // Migawka zastępuje dziennik, więc liczy się tylko przyrost — inaczej pełnego przekaźnika nie dałoby się odchudzić.
+        const release = await reserve(Math.max(0, estimate - room.logSize));
         if (!release) return full;
         let size;
         try {
@@ -537,6 +567,16 @@ export async function openStorage({ dir, cacheBytes = 256 * 1024 * 1024, maxTota
         room.blobs[blobId] = bytes.length;
         markDirty(id);
         return { ok: true, existing: false };
+      });
+    },
+
+    /** Pokój, do którego nic się nie zapisało (np. brak miejsca), nie zajmuje miejsca na liście pokoi. */
+    dropIfEmpty(id, room) {
+      return queued(id, async () => {
+        if (store.rooms[id] !== room) return;
+        if (!room.persisted) delete store.rooms[id];
+        // Tożsamość zapisana, ale pierwszy wpis już nie: katalog bez danych też znika.
+        else if (!room.last && !Object.keys(room.blobs).length) await removeRoom(id, room);
       });
     },
 

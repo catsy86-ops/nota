@@ -1157,4 +1157,47 @@ Sterta z notatkami 29,4 MB, po przejściu wszystkich działów 35,2 MB.
   - `src/test/lintExceptions.test.ts`: każde `eslint-disable` ma powód;
   - progi pokrycia `src/lib/**` w `vitest.config.ts`: `npm run test:coverage` (CI) pada, gdy pokrycie logiki spadnie;
   - `src/lib/skinContrast.test.ts` sprawdza też `success-ink` we wszystkich stylach.
-- **Ograniczenia.** Strażnik kluczy sprawdza obecność nazwy, a nie poprawność opisu. Z 4.8 zostaje test koszyków precache.
+- **Ograniczenia.** Strażnik kluczy sprawdza obecność nazwy, a nie poprawność opisu.
+
+## Paczki offline, budżet CSS i pomiar całej aplikacji (4.8, 5.1, 5.2, 2026-12-24)
+
+- **Co robi.** Pilnuje, żeby każda paczka dostępna offline miała offline także swoje statyczne importy, żeby CSS nie rósł po cichu, i mierzy szybkość każdego działu.
+- **Gdzie jest.** `vite.config.ts` (`globIgnores`, grupa `vendor-ocr`), `e2e/bundle.spec.ts`, `src/lib/perf.ts` (dawniej `src/lib/study/perf.ts`), `src/lib/diagnosticsReport.ts`.
+- **Jak działa.** Wzorce koszyków precache muszą trafiać w konkretne pliki: ogólne `esm-*` wyrzucało bibliotekę QR i Synchronizacja w Ustawieniach nie otwierała się offline. Limit CSS: 78 KB gzip (zmierzone 78 004 B). Pomiar liczy INP na widok (jedna próbka na interakcję, widok z chwili stuknięcia), LCP, okna CLS i długie klatki; startuje w wolnej chwili z `viewPreload.ts`. W raporcie są tylko id widoków, bez adresów i treści.
+- **Ograniczenia i pułapki.** Liczby są z jednego przebiegu aplikacji. Wejściowy JS ma ok. 0,3 KB zapasu do limitu 525 KB.
+- **Testy.** `e2e/bundle.spec.ts`, `src/lib/perf.test.ts`.
+- **Commit.** jeszcze bez commita (2026-12-24).
+
+## Testy komponentów dużych okien (4.3, 2026-12-24)
+
+- **Co robi.** Pilnuje zachowania największych okien przed podziałem na mniejsze pliki (4.1): edytora planów, palety, paska działów, karty budowy, Wyglądu, Kopii i dialogów Grafiku i Kalendarza.
+- **Gdzie jest.** `src/components/plans/PlanEditor.test.tsx`, `CommandPalette.test.tsx`, `AppSidebar.test.tsx`, `study/SiteCardDialog.test.tsx`, `settings/{Appearance,Backup}Settings.test.tsx`, `shifts/{DayDialog,PatternDialog,WeekTemplateDialog,ShiftTypeDialog,ShiftSettingsDialog}.test.tsx`, `calendar/ReminderQuickAddDialog.edit.test.tsx`.
+- **Jak działa.** Testy szukają elementów po roli i nazwie, a skutek czytają z prawdziwego magazynu. Atrapą jest tylko zapis pliku kopii. Magazyny Yjs zeruje `yjsStore.resetForTests()`.
+- **Ograniczenia i pułapki.** Testy z `NotesProvider` najpierw czekają na `yjsStore.ready()`. Notatka prywatna musi mieć poprawną kopertę `vault`. Zakładki Radixa przełącza `mouseDown`, menu otwiera Enter. Podkład planu, OCR, eksport i gesty zostają w e2e.
+- **Commit.** jeszcze bez commita (2026-12-24).
+
+## Wzorce działów i testy własności (4.6, 4.7, 2026-12-24)
+
+- **Co robi.** Pilnuje, żeby dane zapisane starszą wersją dały się czytać, a kopia, synchronizacja i faktury działały także dla losowych danych.
+- **Gdzie jest.** `src/test/fixtures/docs/`: `dzialy-<wersja>.update`, generator `generateDzialy.test.ts`, odczyt `dzialy.test.ts`, `backupMerge.prop.test.ts`. Dalej `src/lib/labelTree.prop.test.ts`, `src/lib/yjs/taxonomy.prop.test.ts`, `src/lib/sync/relayMessages.prop.test.ts`, `src/lib/ksef/fa3.prop.test.ts`.
+- **Jak działa.** `<wersja>.update` ma notatki, foldery i etykiety; `dzialy-<wersja>.update` Długi, Pracę, Ćwiczenia i skarbiec, od wersji 2 także Plany i faktury. Wzorzec zapisał kod swojej wersji i nie wolno go nadpisywać.
+- **Podniesienie `SCHEMA_VERSION`.** `GEN_DOC_FIXTURE=1 npx vitest run src/test/fixtures/docs/generateDzialy.test.ts`, a nowe pola pod warunkiem `V >= n`. Bez nowego wzorca `dzialy.test.ts` nie przejdzie.
+- **Ograniczenia.** Ziarno fast-check jest stałe (47); szerszy przebieg zbieżności: `CONVERGENCE_RUNS=300`. `backupMerge.prop.test.ts` wypisuje „Invalid access: Add Yjs type…” i przechodzi; źródła komunikatu nie ustalono.
+- **Commit.** jeszcze bez commita (2026-12-24).
+
+## Audyt OWASP Top 10:2025 (2026-12-24)
+
+- **Co robi.** Przegląd aplikacji, serwerów, CI i Androida; raport z poprawkami i listą dla właściciela: `docs/owasp-2026-12-24.md`.
+- **Gdzie jest.** `signaling-server/server.js` (nowy, zgodny z y-webrtc), limity w `relay-server/{server,config,storage}.js`, `push-server/server.js`, `android/app/src/main/res/xml/data_extraction_rules.xml`, `scripts/sameFile.mjs` (`removeOtherVersions`).
+- **Ograniczenia i pułapki.** Limitu pamięci przekaźnika nie sprawdzono na Linuksie. Warunki przed wdrożeniem są w lokalnym raporcie z audytu.
+- **Testy.** `npm test` w każdym z trzech serwerów (CI: zadanie `servers`).
+- **Commit.** jeszcze bez commita (2026-12-24).
+
+## Zapas paczki startowej (6.9, 2026-12-24)
+
+- **Wynik:** wejściowy JS z 523,3 do 512,3 KB gzip przy limicie 525 KB; precache 5048 KiB przy limicie 5273 KiB.
+- **Co ładuje się później:** treść okna terminu (`ReminderPickerPanel.tsx` przez `reminderPanelLoader.ts`, w bezczynności po starcie), klient Web Push (`lib/reminders/activeSink.ts` razem z `PushScheduleSync`), odznaki (`AchievementToasts.tsx`), arkusz widoku na telefonie (`ViewSheet`), wiersze załączników i efekty (`celebrateEffects.ts`, `glowTrailEffects.ts`).
+- **Jak działa:** `ReminderPicker` wybiera komponent treści raz na otwarcie. Podmiana w trakcie zgubiłaby wpisany termin. `activeSink.ts` importuje klienta push statycznie, bo wysyłka przy chowaniu aplikacji nie może czekać na kod.
+- **Pułapki:** nie importuj `activeSink.ts` ani `ReminderPickerPanel.tsx` z kodu startowego. Odznaka zdobyta w pierwszym ułamku sekundy po starcie zapisuje się bez pieczątki.
+- **Testy:** `e2e/bundle.spec.ts` (budżet), `ReminderPicker.test.tsx`, `sink.test.ts`.
+- **Commit:** jeszcze bez commita, 2026-12-24.

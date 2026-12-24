@@ -230,7 +230,7 @@ function PatternForm({ onOpenChange, types, patterns, defaultStart, onApply, ove
           {(c) => <Input {...c} value={name} onChange={(e) => setName(e.target.value)} placeholder="np. Mój system 12 h" />}
         </Field>
 
-        <ResponsiveDialogFooter className="sticky bottom-0 -mx-1 bg-background/95 px-1 pt-2 pb-[max(0.25rem,env(safe-area-inset-bottom))] backdrop-blur-xs">
+        <ResponsiveDialogFooter className="sticky bottom-0 z-raised -mx-1 border-t border-border bg-background px-1 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {extendFrom && (
             <Button type="button" variant="outline" onClick={extend} disabled={steps.length === 0}>
               Przedłuż cykl od {format(extendFrom, "d MMM", { locale: pl })}

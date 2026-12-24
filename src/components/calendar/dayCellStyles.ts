@@ -11,10 +11,8 @@ export const weekdayHeadClass = (i: number) =>
 
 /**
  * Komórka dnia bez rozmiaru — wysokość zależy od tego, co komórka pokazuje. Pełne tło: kratka tła nie prześwituje.
- * `empty` (Kalendarz, nowy plan 2.5): dzień bez niczego to przerywany obrys bez białego kafla — 35 pustych białych
- * kafli wyglądało jak niewczytana siatka.
  */
-export const dayCellClass = (inMonth: boolean, today = false, empty = false) => cn(
+export const dayCellClass = (inMonth: boolean, today = false) => cn(
   "relative rounded-card border text-left transition-colors outline-hidden",
   // Obramowanie „dziś” oddycha — bardzo subtelnie (CSS `today-breath`, wyłączone przy reduced motion).
   today && inMonth && "today-breath",
@@ -23,8 +21,13 @@ export const dayCellClass = (inMonth: boolean, today = false, empty = false) => 
   inMonth ? "border-border/50 bg-card hover:border-primary/40 hover:shadow-elevation-1 dark:border-transparent dark:hover:border-primary/40" : "border-transparent text-muted-foreground",
   // Dzisiejszy dzień ma delikatne tło marki, nie tylko kółko przy numerze.
   today && inMonth && "bg-[color-mix(in_srgb,var(--primary)_5%,var(--card))]",
-  inMonth && empty && !today && "border-dashed bg-transparent dark:border-border/40",
 );
+
+/**
+ * Cienka krawędź dnia bieżącego miesiąca w Kalendarzu (2.10). Z koloru tekstu, nie z `--border`: ta przy domyślnym
+ * `--frame-mix` 30% jest na karcie niewidoczna, a pusty miesiąc wyglądał wtedy jak luźne cyfry.
+ */
+export const calendarDayEdgeClass = "border-foreground/12 dark:border-foreground/12";
 
 /** Numer dnia: „dziś” w kółku marki, święto pogrubione (czerwone w bieżącym miesiącu). */
 export const dayNumberClass = ({ today, holiday, inMonth }: { today: boolean; holiday: boolean; inMonth: boolean }) => cn(

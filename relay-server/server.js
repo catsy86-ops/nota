@@ -4,6 +4,7 @@
 // Dane w DATA_DIR: katalog na pokój z dziennikiem dopisywanym (`storage.js`, F2); bez natywnych modułów.
 import { createServer } from "node:http";
 import { createReadStream, existsSync, mkdirSync } from "node:fs";
+import { pipeline } from "node:stream";
 import { WebSocketServer } from "ws";
 import {
   LIMITS,
@@ -12,10 +13,11 @@ import {
   openRoomForWrite,
   parseSince,
   validBlobId,
+  validEntry,
   validRoomId,
   validToken,
 } from "./core.js";
-import { openStorage } from "./storage.js";
+import { errCode, openStorage } from "./storage.js";
 import { clientIpOf, limitKey, readConfig } from "./config.js";
 
 // S4.3: błędna konfiguracja zatrzymuje start (zamiast przekaźnika otwartego dla każdej strony albo z podrabialnym adresem).
@@ -41,6 +43,11 @@ const MAX_SOCKETS_PER_ROOM = 20;
 const BODY_BUDGET = 256 * 1024 * 1024;
 /** Równoległych wysyłek treści z jednego adresu (IPv6: z jednej /64). */
 const UPLOADS_PER_IP = 4;
+/** Równoległych odczytów wpisów z jednego adresu; łącznie bajtów odpowiedzi czekających na odebranie. */
+const READS_PER_IP = 6;
+const REPLY_BUDGET = 256 * 1024 * 1024;
+const MAX_SOCKETS_PER_IP = 100;
+const PING_MS = 30_000;
 /** Najwięcej śledzonych adresów w licznikach limitów — mapa nie rośnie bez końca przy wielu adresach. */
 const MAX_LIMITER_KEYS = 100_000;
 const SWEEP_MS = 60 * 60 * 1000;
@@ -77,23 +84,45 @@ function rateLimited(ip, now) {
 
 // Zakładanie nowych pokoi: okno doby na adres.
 const creations = new Map();
-/**
- * `true`, gdy to żądanie założyłoby nowy pokój, a adres wyczerpał dobowy limit. Istniejący pokój (zapis z tokenem)
- * nie jest liczony; liczymy tylko żądania z poprawnym identyfikatorem i tokenem, czyli takie, które pokój założą.
- */
-function creationLimited(req, roomId, now) {
-  if (store.rooms[roomId] || !validRoomId(roomId) || !validToken(tokenOf(req))) return false;
+/** Czy adres wyczerpał dobowy limit nowych pokoi. Samo pytanie niczego nie zużywa. */
+function creationLimited(req, now) {
+  const slot = creations.get(limitKey(clientIp(req)));
+  return !!slot && now - slot.start < 86_400_000 && slot.count >= ROOMS_PER_IP_PER_DAY;
+}
+/** Nowy pokój z pierwszym udanym zapisem. Odrzucone próby (pełny dysk, za duży plik) nie blokują adresu na dobę. */
+function countCreation(req, now) {
   const key = limitKey(clientIp(req));
   const slot = creations.get(key);
-  if (!slot || now - slot.start >= 86_400_000) { capped(creations, key, { start: now, count: 1 }); return false; }
-  slot.count += 1;
-  return slot.count > ROOMS_PER_IP_PER_DAY;
+  if (!slot || now - slot.start >= 86_400_000) capped(creations, key, { start: now, count: 1 });
+  else slot.count += 1;
 }
 
 /** Usuwa wygasłe liczniki limitu (inaczej mapa rośnie z każdym nowym adresem). */
 function sweepHits(now) {
   for (const [ip, slot] of hits) if (now - slot.start >= 60_000) hits.delete(ip);
   for (const [ip, slot] of creations) if (now - slot.start >= 86_400_000) creations.delete(ip);
+  for (const [ip, slot] of received) if (now - slot.start >= 86_400_000) received.delete(ip);
+}
+
+// Bajty treści przyjęte od adresu: okno doby.
+const received = new Map();
+function bytesLimited(key, add, now) {
+  const slot = received.get(key);
+  if (!slot || now - slot.start >= 86_400_000) { capped(received, key, { start: now, bytes: add }); return false; }
+  if (slot.bytes + add > CONFIG.bytesPerIpPerDay) return true;
+  slot.bytes += add;
+  return false;
+}
+
+// Zdarzenia bezpieczeństwa: same liczby, bez adresów i identyfikatorów (S4.5). Bez nich zgadywania tokenu ani
+// zapełniania serwera nie widać w dzienniku.
+const events = new Map();
+const countEvent = (name) => events.set(name, (events.get(name) ?? 0) + 1);
+const COUNTED = new Set([401, 403, 413, 429, 503, 507]);
+function logEvents() {
+  if (!events.size) return;
+  console.log(`Ostatnia minuta: ${[...events].map(([k, n]) => `${k} × ${n}`).join(", ")}`);
+  events.clear();
 }
 
 let warnedForwarded = false;
@@ -120,6 +149,7 @@ function cors(req, res) {
 }
 
 function send(res, status, body) {
+  if (COUNTED.has(status)) countEvent(`odmowa ${status}`);
   res.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store" });
   res.end(JSON.stringify(body));
 }
@@ -137,6 +167,8 @@ function readRaw(req, max) {
   const key = limitKey(clientIp(req));
   const running = uploads.get(key) ?? 0;
   if (running >= UPLOADS_PER_IP) return Promise.reject(httpError(429, "Za dużo równoległych wysyłek"));
+  const counted = Number.isFinite(declared) ? declared : max;
+  if (bytesLimited(key, counted, Date.now())) return Promise.reject(httpError(429, "Dobowy limit danych z tego adresu"));
   uploads.set(key, running + 1);
   let held = 0;
   let settled = false;
@@ -144,6 +176,9 @@ function readRaw(req, max) {
   const done = () => {
     if (settled) return false;
     settled = true;
+    // Zerwana wysyłka oddaje bajty, które nie dotarły: słabe łącze nie zużywa dobowego limitu ponowieniami.
+    const slot = received.get(key);
+    if (slot) slot.bytes = Math.max(0, slot.bytes - (counted - held));
     inflight -= held;
     held = 0;
     const n = (uploads.get(key) ?? 1) - 1;
@@ -169,11 +204,46 @@ function readRaw(req, max) {
 
 async function readJson(req, max = MAX_BODY) {
   const bytes = await readRaw(req, max);
+  let body;
   try {
-    return JSON.parse(bytes.toString("utf8") || "{}");
+    body = JSON.parse(bytes.toString("utf8") || "{}");
   } catch {
     throw httpError(400, "Zły JSON");
   }
+  if (typeof body !== "object" || body === null || Array.isArray(body)) throw httpError(400, "Zły JSON");
+  return body;
+}
+
+let replying = 0;
+const reads = new Map();
+/** Miejsce na odpowiedź z wpisami, zwalniane po jej odebraniu albo zerwaniu. `false` = za dużo naraz. */
+function holdReply(req, res, size) {
+  const key = limitKey(clientIp(req));
+  const running = reads.get(key) ?? 0;
+  if (running >= READS_PER_IP || (size > 0 && replying + size > REPLY_BUDGET)) return false;
+  reads.set(key, running + 1);
+  replying += size;
+  res.once("close", () => {
+    replying -= size;
+    const n = (reads.get(key) ?? 1) - 1;
+    if (n > 0) reads.set(key, n); else reads.delete(key);
+  });
+  return true;
+}
+
+/**
+ * Zgoda na zapis sprawdzona przed czytaniem treści (H3 przeglądu F2), bez zakładania pokoju: nowy pokój powstaje
+ * dopiero z poprawną treścią, więc odrzucone żądania nie zajmują miejsc na liście. Zwraca błąd albo `null`.
+ */
+function denyWrite(req, roomId) {
+  if (store.rooms[roomId]) {
+    const r = openRoomForRead(store, roomId, tokenOf(req));
+    return r.error ? r : null;
+  }
+  if (!validRoomId(roomId)) return { error: 400, message: "Zły identyfikator pokoju" };
+  if (!validToken(tokenOf(req))) return { error: 401, message: "Brak tokenu" };
+  if (creationLimited(req, Date.now())) return { error: 429, message: "Za dużo nowych pokoi z tego adresu" };
+  return null;
 }
 
 function tokenOf(req) {
@@ -197,8 +267,27 @@ function notify(roomId, room) {
 // (jeden anonimowy pakiet = awaria usługi).
 wss.on("error", (e) => console.error("wss", e.message));
 
-wss.on("connection", (ws) => {
+const socketsPerIp = new Map();
+// Gniazdo zerwane bez pożegnania (telefon poza zasięgiem) nie odpowiada na ping — zwalnia miejsce w pokoju.
+setInterval(() => {
+  for (const ws of wss.clients) {
+    if (ws.idle) { ws.terminate(); continue; }
+    ws.idle = true;
+    ws.ping();
+  }
+}, PING_MS).unref();
+
+wss.on("connection", (ws, req) => {
   ws.on("error", () => ws.terminate());
+  ws.on("pong", () => { ws.idle = false; });
+  const ipKey = limitKey(clientIp(req));
+  const open = socketsPerIp.get(ipKey) ?? 0;
+  if (open >= MAX_SOCKETS_PER_IP) { countEvent("nadmiar gniazd"); return ws.close(4029, "za dużo połączeń"); }
+  socketsPerIp.set(ipKey, open + 1);
+  ws.on("close", () => {
+    const n = (socketsPerIp.get(ipKey) ?? 1) - 1;
+    if (n > 0) socketsPerIp.set(ipKey, n); else socketsPerIp.delete(ipKey);
+  });
   let roomId = null;
   // Klient ma 10 s na przedstawienie się; bez tego gniazda wiszą bez końca.
   const timeout = setTimeout(() => ws.close(4000, "brak subskrypcji"), 10_000);
@@ -212,7 +301,7 @@ wss.on("connection", (ws) => {
     }
     if (msg?.type !== "subscribe") return ws.close(4001, "oczekiwano subscribe");
     const check = openRoomForRead(store, msg.room, msg.token);
-    if (check.error) return ws.close(4003, check.message);
+    if (check.error) { countEvent("odmowa WebSocket"); return ws.close(4003, check.message); }
     const set = sockets.get(msg.room) || new Set();
     if (set.size >= MAX_SOCKETS_PER_ROOM) return ws.close(4029, "za dużo połączeń");
     set.add(ws);
@@ -222,13 +311,20 @@ wss.on("connection", (ws) => {
     ws.send(JSON.stringify({ type: "ready", last: check.room.last, epoch: check.room.epoch }));
     ws.on("close", () => {
       set.delete(ws);
-      if (!set.size) sockets.delete(roomId);
+      // Pokój usunięty i założony od nowa ma już inny zbiór — spóźnione zamknięcie starego gniazda go nie rusza.
+      if (!set.size && sockets.get(roomId) === set) sockets.delete(roomId);
     });
   });
   ws.on("close", () => clearTimeout(timeout));
 });
 
 // ── trasy HTTP ───────────────────────────────────────────────────────────────
+
+/** Błąd dysku przy pierwszym zapisie: pusty pokój nie zostaje na liście, inaczej awaria zapełniłaby limit pokoi. */
+const dropAndThrow = (roomId, room) => async (e) => {
+  await storage.dropIfEmpty(roomId, room).catch(() => undefined);
+  throw e;
+};
 
 /**
  * Bloby (obrazy, załączniki): zaszyfrowane bajty pod identyfikatorem, który wylicza klient
@@ -240,15 +336,17 @@ async function handleBlob(req, res, roomId, blobId) {
   const path = storage.blobPath(roomId, blobId);
 
   if (req.method === "PUT") {
-    if (creationLimited(req, roomId, Date.now())) return send(res, 429, { error: "Za dużo nowych pokoi z tego adresu" });
-    const r = openRoomForWrite(store, roomId, tokenOf(req), Date.now());
-    if (r.error) return send(res, r.error, { error: r.message });
+    const denied = denyWrite(req, roomId);
+    if (denied) return send(res, denied.error, { error: denied.message });
     const bytes = await readRaw(req, LIMITS.MAX_BLOB_BYTES);
     // W trakcie wysyłki (do 24 MB) pokój mógł zostać usunięty albo założony od nowa — bierzemy obecny obiekt.
+    const isNew = !store.rooms[roomId];
     const now2 = openRoomForWrite(store, roomId, tokenOf(req), Date.now());
     if (now2.error) return send(res, now2.error, { error: now2.message });
-    const put = await storage.putBlob(roomId, now2.room, blobId, bytes);
+    const put = await storage.putBlob(roomId, now2.room, blobId, bytes).catch(dropAndThrow(roomId, now2.room));
+    if (put.error) await storage.dropIfEmpty(roomId, now2.room);
     if (put.error) return send(res, put.error, { error: put.message });
+    if (isNew) countCreation(req, Date.now());
     return send(res, 200, put);
   }
 
@@ -259,10 +357,9 @@ async function handleBlob(req, res, roomId, blobId) {
     if (!size || !existsSync(path)) return send(res, 404, { error: "Nie ma takiego bloba" });
     res.writeHead(200, { "Content-Type": "application/octet-stream", "Content-Length": size, "Cache-Control": "no-store" });
     if (req.method === "HEAD") return res.end();
-    const stream = createReadStream(path);
-    // Blob usunięty między sprawdzeniem a otwarciem: zerwanie odpowiedzi zamiast wiszącego żądania.
-    stream.on("error", () => res.destroy());
-    stream.pipe(res);
+    // `pipeline` zamyka plik także wtedy, gdy klient zerwie pobieranie (samo `pipe` zostawiało go otwartego na zawsze),
+    // a blob usunięty między sprawdzeniem a otwarciem zrywa odpowiedź zamiast ją zawiesić.
+    pipeline(createReadStream(path), res, () => undefined);
     return;
   }
 
@@ -271,12 +368,14 @@ async function handleBlob(req, res, roomId, blobId) {
 
 async function handle(req, res) {
   cors(req, res);
+  res.setHeader("X-Content-Type-Options", "nosniff");
   if (req.method === "OPTIONS") {
     res.writeHead(204);
     return res.end();
   }
 
-  const url = new URL(req.url, "http://relay");
+  let url;
+  try { url = new URL(req.url, "http://relay"); } catch { throw httpError(400, "Zły adres"); }
   if (req.method === "GET" && url.pathname === "/health") {
     return send(res, 200, { ok: true }); // S4.6: bez liczby pokoi ani innych danych — adres jest jawny
   }
@@ -291,6 +390,7 @@ async function handle(req, res) {
     const r = openRoomForRead(store, roomId, tokenOf(req));
     if (r.error) return send(res, r.error, { error: r.message });
     await storage.deleteRoom(roomId, r.room);
+    countEvent("usunięty pokój");
     for (const ws of sockets.get(roomId) ?? []) ws.close(4004, "pokój usunięty");
     sockets.delete(roomId);
     return send(res, 200, { ok: true });
@@ -303,30 +403,32 @@ async function handle(req, res) {
   if (req.method === "GET" && action === "updates") {
     const r = openRoomForRead(store, roomId, tokenOf(req));
     if (r.error) return send(res, r.error, { error: r.message });
-    return send(res, 200, await storage.read(roomId, r.room, parseSince(url.searchParams.get("since"))));
+    const since = parseSince(url.searchParams.get("since"));
+    // Bez nowych wpisów odpowiedź jest mała; inaczej najwyżej jedna strona.
+    const size = since >= r.room.last ? 0 : Math.min(r.room.bytes ?? 0, LIMITS.PAGE_CHARS);
+    if (!holdReply(req, res, size)) return send(res, 429, { error: "Za dużo równoległych odczytów" });
+    return send(res, 200, await storage.read(roomId, r.room, since));
   }
 
   if (req.method === "POST" && action === "updates") {
     // Przed czytaniem treści (do 22 MB): identyfikator, token, a dla nowego pokoju — limit nowych pokoi (H3 przeglądu F2).
-    if (store.rooms[roomId]) {
-      const pre = openRoomForRead(store, roomId, tokenOf(req));
-      if (pre.error) return send(res, pre.error, { error: pre.message });
-    } else {
-      if (!validRoomId(roomId)) return send(res, 400, { error: "Zły identyfikator pokoju" });
-      if (!validToken(tokenOf(req))) return send(res, 401, { error: "Brak tokenu" });
-      if (creationLimited(req, roomId, Date.now())) return send(res, 429, { error: "Za dużo nowych pokoi z tego adresu" });
-    }
+    const denied = denyWrite(req, roomId);
+    if (denied) return send(res, denied.error, { error: denied.message });
     const body = await readJson(req, MAX_ENTRY_BODY);
+    if (!store.rooms[roomId] && !validEntry(body.data)) return send(res, 413, { error: "Wpis ma zły rozmiar lub format" });
     // Przed założeniem pokoju: klient ze starą epoką nie może odtworzyć pokoju samą różnicą.
     const existing = store.rooms[roomId];
     if (existing ? openRoomForRead(store, roomId, tokenOf(req)).room : true) {
       const gone = epochConflict(existing, body.epoch);
       if (gone) return send(res, gone.error, { error: gone.message });
     }
+    const isNew = !store.rooms[roomId];
     const r = openRoomForWrite(store, roomId, tokenOf(req), Date.now());
     if (r.error) return send(res, r.error, { error: r.message });
-    const a = await storage.append(roomId, r.room, body.data, Date.now());
+    const a = await storage.append(roomId, r.room, body.data, Date.now()).catch(dropAndThrow(roomId, r.room));
+    if (a.error) await storage.dropIfEmpty(roomId, r.room);
     if (a.error) return send(res, a.error, { error: a.message });
+    if (isNew) countCreation(req, Date.now());
     notify(roomId, r.room);
     return send(res, 200, { seq: a.seq, last: r.room.last, epoch: r.room.epoch });
   }
@@ -357,7 +459,8 @@ const server = createServer(async (req, res) => {
   } catch (e) {
     if (res.headersSent) return res.end();
     const status = e.status || 500;
-    if (status === 500) console.error(e);
+    // Komunikat błędu dysku ma pełną ścieżkę z identyfikatorem pokoju — do dziennika idzie trasa i kod.
+    if (status === 500) console.error(`Błąd żądania ${req.method} ${String(req.url).split("?")[0].replace(/[0-9a-f]{16,}/gi, "…").slice(0, 80)}: ${errCode(e)}`);
     send(res, status, { error: status === 500 ? "Błąd serwera" : e.message });
   }
 });
@@ -372,7 +475,13 @@ server.on("upgrade", (req, socket, head) => {
   wss.handleUpgrade(req, socket, head, (ws) => wss.emit("connection", ws, req));
 });
 
-setInterval(() => sweepHits(Date.now()), 60_000).unref();
+// Zawieszone wysyłki i nieczytane odpowiedzi zwalniają budżety po `idleMs`; nagłówki muszą przyjść od razu.
+server.headersTimeout = 10_000;
+server.requestTimeout = 300_000;
+server.timeout = CONFIG.idleMs;
+server.maxConnections = CONFIG.maxConnections;
+
+setInterval(() => { sweepHits(Date.now()); logEvents(); }, 60_000).unref();
 
 setInterval(() => {
   storage.expire(Date.now()).then((gone) => {

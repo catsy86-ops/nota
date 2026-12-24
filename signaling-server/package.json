@@ -2,12 +2,13 @@
   "name": "kaczy-signaling-server",
   "private": true,
   "version": "1.0.0",
-  "description": "Self-hosted WebRTC signaling server for Notatnik's P2P device sync — the official y-webrtc server, run standalone so it isn't tied to the app's public default signaling servers.",
+  "description": "Self-hosted WebRTC signaling server for Notatnik's P2P device sync, compatible with the y-webrtc protocol, with input checks and limits.",
   "type": "module",
   "scripts": {
-    "start": "y-webrtc-signaling"
+    "start": "node server.js",
+    "test": "node --test"
   },
   "dependencies": {
-    "y-webrtc": "^10.3.0"
+    "ws": "^8.23.1"
   }
 }

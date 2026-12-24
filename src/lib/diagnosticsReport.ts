@@ -2,7 +2,7 @@ import { yjsStore } from "@/lib/yjsStore";
 import { getSyncState, formatCode, getSignalingServers } from "@/lib/yjsSync";
 import { loadRekeyRecord } from "@/lib/sync/rekeyRuntime";
 import { readUsage, usageReportLines } from "@/lib/study/usage";
-import { perfReportLines } from "@/lib/study/perf";
+import { perfReportLines } from "@/lib/perf";
 import { buildDiagReport, getDiagEntries, getErrorLog, getSecurityEvents, type DiagSnapshot } from "@/lib/diagnostics";
 
 declare const __APP_BUILD__: string | undefined;
@@ -66,7 +66,7 @@ export async function collectDiagReport(): Promise<string> {
   const codes = [sync.code, rekey?.oldCode, rekey?.newCode].filter((c): c is string => !!c);
   const report = buildDiagReport(snapshot, getDiagEntries(), [...new Set(codes)].flatMap((c) => [c, formatCode(c)]), getSecurityEvents(), getErrorLog());
   // Użycie funkcji Pracy (B0.1): same nazwy funkcji i liczby, nic z treści.
-  return [report, "", "użycie funkcji Pracy:", ...usageReportLines(readUsage()), "", "wydajność Pracy (ten przebieg aplikacji):", ...perfReportLines()].join("\n");
+  return [report, "", "użycie funkcji Pracy:", ...usageReportLines(readUsage()), "", "wydajność (ten przebieg aplikacji):", ...perfReportLines()].join("\n");
 }
 
 /** Zbiera raport i pobiera go jako plik .txt. Nic nie wysyła. */

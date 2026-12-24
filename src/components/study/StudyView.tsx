@@ -29,7 +29,7 @@ import { CUSTOM_PREFILL_EVENT, type CustomPrefill } from "@/lib/study/customPref
 import { CustomQuestionsDialog } from "./CustomQuestionsDialog";
 import { Activity, lazy, Suspense, useEffect, useRef, useState } from "react";
 import { trackUse } from "@/lib/study/usage";
-import { measureSpan, startPerfProbe } from "@/lib/study/perf";
+import { measureSpan, startPerfProbe } from "@/lib/perf";
 import { prefetchPdfWhenIdle } from "@/lib/study/pdfOffline";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ViewErrorBoundary } from "@/components/ViewErrorBoundary";
@@ -293,7 +293,6 @@ function StudyScreen() {
   // pigułek nad treścią. Rozwijany rząd, nie okienko: Wysokości i Kalkulatory trzymają własne okna w swoim przycisku.
   const [toolsOpen, setToolsOpen] = useState(false);
   const study = useStudy();
-  const masteredCount = TOPICS.filter((t) => columnOf(study, t.id) === "done").length;
   // `run` wymusza świeży start, także gdy ćwiczysz ten sam temat drugi raz.
   const [run, setRun] = useState(0);
   // Problem zamieniony w pytanie (§4.2): jeden dialog dla całego ekranu, otwierany zdarzeniem.
@@ -405,24 +404,6 @@ function StudyScreen() {
     <div className="space-y-6" data-testid="study-view">
       <WorkGuide />
       <CustomQuestionsDialog open={ownOpen} onOpenChange={setOwnOpen} prefill={prefill} />
-      {/* Na Dzienniku (komputer) nauka schodzi do jednego wiersza — na budowie liczy się „+ Wpis” i lista, nie pasek opanowania.
-          Bez własnego tytułu: „Praca” jest w główce kartki, „Dziennik” w zakładce (plan wyglądu, Faza 1). */}
-      {tab === "journal" && learnShown && (
-        <header className="flex flex-wrap items-center gap-x-3 gap-y-2 max-sm:hidden" data-study-header="compact">
-          <button
-            type="button"
-            onClick={() => setTab("board")}
-            className="pressable inline-flex items-baseline rounded-full px-2 py-1 text-sm text-muted-foreground hover:bg-muted hover:text-foreground coarse:min-h-11 coarse:items-center"
-            aria-label={`${masteredCount}/${TOPICS.length} tematów opanowanych — otwórz tablicę`}
-          >
-            <span className="font-mono font-semibold tabular-nums text-primary-ink" data-testid="mastery-count">{masteredCount}</span>
-            <span className="font-mono tabular-nums">/{TOPICS.length}</span>
-            <span className="ml-1 text-xs">{" "}tematów</span>
-          </button>
-          <DueTodayChip onClick={() => { changeScope({ kind: "due" }); setTab("quiz"); }} />
-        </header>
-      )}
-
       {/* Rząd tytułu: na telefonie i tablecie klucz rozwija narzędzia pod tytułem; od `lg` skróty stoją wprost obok tytułu (węziej na niego nachodziły)
           (P4 planu rozwoju — widoczne jednym kliknięciem, ale już nie nad zakładkami). */}
       <PageActions>

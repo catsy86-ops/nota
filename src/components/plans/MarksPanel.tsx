@@ -2,7 +2,8 @@ import { dateLocal } from "@/lib/dateFormat";
 import { useMemo, useState } from "react";
 import { Check, ExternalLink, Link2, Link2Off, MapPin, Trash, TriangleAlert } from "lucide-react";
 import { Select } from "@/components/ui/select";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Segmented } from "@/components/ui/segmented";
@@ -32,14 +33,14 @@ const MARK_LABEL: Record<PlanMark["type"], string> = { pin: "Pinezka", cloud: "C
 /** Wybór koloru z tokenów motywu — kółka z nazwą dla czytnika ekranu. */
 function ColorPicker({ value, onChange }: { value: MarkColor; onChange: (c: MarkColor) => void }) {
   return (
-    <div role="radiogroup" aria-label="Kolor znacznika" className="flex gap-2">
+    <ToggleGroup variant="plain" aria-label="Kolor znacznika" value={value} onValueChange={(v) => onChange(v as MarkColor)} className="flex gap-2">
       {MARK_COLORS.map((c) => (
-        <Button key={c} type="button" variant="ghost" role="radio" aria-checked={c === value} aria-label={MARK_COLOR_LABEL[c]} onClick={() => onChange(c)}
-          className={cn("size-9 rounded-full p-0 coarse:size-11", c === value && "ring-2 ring-ring ring-offset-2 ring-offset-card")}>
+        <ToggleGroupItem key={c} value={c} aria-label={MARK_COLOR_LABEL[c]}
+          className={cn(buttonVariants({ variant: "ghost" }), "size-9 rounded-full p-0 coarse:size-11", c === value && "ring-2 ring-ring ring-offset-2 ring-offset-card")}>
           <span aria-hidden className="size-6 rounded-full border border-border/60" style={{ background: `var(${MARK_COLOR_VAR[c]})` }} />
-        </Button>
+        </ToggleGroupItem>
       ))}
-    </div>
+    </ToggleGroup>
   );
 }
 

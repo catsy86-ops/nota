@@ -76,6 +76,8 @@ export interface ReconcileResult {
   manifest: Manifest;
   /** Notatki otwarte w edytorze — pominięte w tym przebiegu w obie strony. */
   deferred: number;
+  /** Zmienione pliki notatek prywatnych: zostają na dysku, bo z ich treści powstałaby jawna notatka. */
+  privateFiles: string[];
 }
 
 export const emptyManifest = (): Manifest => ({ version: 1, entries: {} });
@@ -258,9 +260,11 @@ interface ReconcileInput {
   now?: number;
   /** F-1: rozszerzenia obrazów z magazynu; bez tego plik nie ma sekcji obrazów (jak przed F-1). */
   imageExt?: ImageExt;
+  /** Id widziane kiedyś jako prywatne, także notatek już usuniętych. */
+  privateIds?: ReadonlySet<string>;
 }
 
-export function reconcile({ notes, folders, propDefs = [], manifest, disk, newId, editing = new Set(), now = Date.now(), imageExt }: ReconcileInput): ReconcileResult {
+export function reconcile({ notes, folders, propDefs = [], manifest, disk, newId, editing = new Set(), now = Date.now(), imageExt, privateIds = new Set() }: ReconcileInput): ReconcileResult {
   const byFolder = new Map(folders.map((f) => [f.id, f]));
   const allIds = new Set(notes.map((n) => n.id));
   // Notatki prywatne i kosz nigdy nie trafiają na dysk (zasada przekrojowa 3).
@@ -363,6 +367,11 @@ export function reconcile({ notes, folders, propDefs = [], manifest, disk, newId
   }
 
   // 2. Pliki bez notatki w aplikacji.
+  // Prywatna i już usunięta z dokumentu też się liczy: z jej pliku nie może powstać jawna notatka.
+  const goneIds = new Set([...privateIds].filter((id) => !allIds.has(id)));
+  const lockedIds = new Set([...notes.filter((n) => n.locked).map((n) => n.id), ...goneIds]);
+  const lockedByPath = new Map([...lockedIds].flatMap((id) => (manifest.entries[id] ? [[lc(manifest.entries[id].path), id] as const] : [])));
+  const privateFiles: string[] = [];
   for (const file of files) {
     if (consumed.has(file)) continue;
     const id = idOfFile.get(file) ?? null;
@@ -370,9 +379,16 @@ export function reconcile({ notes, folders, propDefs = [], manifest, disk, newId
     const entry = id ? manifest.entries[id] : undefined;
     // Notatka usunięta, w koszu albo prywatna: plik znika, jeśli nikt go nie zmienił od ostatniej synchronizacji.
     // Tylko spod własnej ścieżki: kopia pliku zrobiona na dysku (ten sam `notki-id`) nie znika, tylko staje się nową notatką.
-    if (id && allIds.has(id) && !eligible.has(id) && entry && lc(entry.path) === lc(file.path) && textHash(file.text) === entry.hash) {
+    if (id && (allIds.has(id) || goneIds.has(id)) && !eligible.has(id) && entry && lc(entry.path) === lc(file.path) && textHash(file.text) === entry.hash) {
       ops.push({ kind: "remove", id, path: file.path });
       taken.delete(lc(file.path));
+      continue;
+    }
+    // Także po ścieżce: ktoś mógł usunąć z pliku `notki-id`, a to nadal treść notatki prywatnej.
+    const lockedId = id ? (lockedIds.has(id) ? id : null) : lockedByPath.get(lc(file.path)) ?? null;
+    if (lockedId) {
+      privateFiles.push(file.path);
+      if (manifest.entries[lockedId]) next.entries[lockedId] = manifest.entries[lockedId];
       continue;
     }
     // Nowa notatka z pliku. `notki-id` nieznany w aplikacji (np. przerwany przebieg) zostaje; zajęty przez inną notatkę — nowy.
@@ -387,5 +403,5 @@ export function reconcile({ notes, folders, propDefs = [], manifest, disk, newId
     next.entries[noteId] = { path: file.path, hash: textHash(text) };
   }
 
-  return { ops, manifest: next, deferred };
+  return { ops, manifest: next, deferred, privateFiles };
 }

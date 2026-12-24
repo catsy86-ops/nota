@@ -2,7 +2,8 @@ import { test, expect } from "@playwright/test";
 
 // F2.1: na telefonie picker terminu otwiera się jako dolny arkusz, a pola mają co najmniej 44 px.
 
-test.use({ viewport: { width: 390, height: 844 } });
+// Z dotykiem: pola rosną do 44 px tylko przy `pointer: coarse`.
+test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("kaczy.tour.seen.v1", "1"));

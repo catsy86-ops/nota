@@ -2,6 +2,7 @@ import { useMemo, useRef, useState, type RefObject } from "react";
 import { toast } from "sonner";
 import { Camera, ImagePlus, Mic } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { LinkButton } from "@/components/ui/link-button";
 import { DrawingCanvas } from "@/components/DrawingCanvas";
 import { haptic } from "@/lib/haptics";
 import { addRecording } from "@/lib/study/recordings";
@@ -105,7 +106,7 @@ export function EntryPhotoSection({ form, getForm, patch, isEdit, siteId, photos
       {!isEdit && form.point && (
         <p className="ui-hint flex items-center gap-2" data-testid="entry-point">
           <span className="min-w-0 flex-1">Wpis przypiszę do punktu: {cameraPoints.find((p) => p.id === form.point)?.label ?? "punkt"}</span>
-          <button type="button" onClick={() => patch({ point: undefined })} className="pressable shrink-0 underline coarse:min-h-11">Bez punktu</button>
+          <LinkButton onClick={() => patch({ point: undefined })} className="pressable shrink-0 underline">Bez punktu</LinkButton>
         </p>
       )}
       <PhotoStrip

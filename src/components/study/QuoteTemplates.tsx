@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { BookmarkPlus, FilePlus2, Trash2 } from "lucide-react";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
+import { LinkButton } from "@/components/ui/link-button";
 import { cn } from "@/lib/utils";
 import { haptic } from "@/lib/haptics";
 import { pluralPl } from "@/lib/plural";
@@ -85,13 +86,13 @@ export function QuoteTemplates({ siteId, job }: { siteId: string; job: Job }) {
           <input autoFocus value={name} onChange={(e) => setName(e.target.value)} maxLength={TEMPLATE_NAME_MAX} aria-label="Nazwa szablonu"
             placeholder="np. Łazienka — biały montaż" className={cn(fieldCls, "min-w-0 flex-1")} />
           <Button type="submit" size="sm" variant="outline" disabled={!name.trim()} className="shrink-0 coarse:h-11" data-testid="template-save">Zapisz</Button>
-          <button type="button" onClick={() => { setSaving(false); setName(""); }} className="pressable shrink-0 text-xs text-muted-foreground underline underline-offset-2 coarse:min-h-11">Anuluj</button>
+          <LinkButton onClick={() => { setSaving(false); setName(""); }} className="pressable shrink-0 text-xs text-muted-foreground underline underline-offset-2">Anuluj</LinkButton>
         </form>
       ) : (
-        <button type="button" onClick={() => setSaving(true)} data-testid="template-save-open"
-          className="pressable inline-flex items-center gap-1 text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline coarse:min-h-11">
+        <LinkButton onClick={() => setSaving(true)} data-testid="template-save-open"
+          className="pressable inline-flex items-center gap-1 text-xs text-muted-foreground underline-offset-2 hover:text-foreground">
           <BookmarkPlus className="size-3.5" aria-hidden />Zapisz jako szablon
-        </button>
+        </LinkButton>
       ))}
     </div>
   );

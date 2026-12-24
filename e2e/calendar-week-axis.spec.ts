@@ -100,6 +100,8 @@ test.describe("telefon", () => {
     await page.goto("/kalendarz");
     await expect(page.getByRole("radio", { name: /^(Tydzień|3 dni)$/ })).toHaveCount(0);
     await page.getByRole("radio", { name: "Oś godzin" }).or(page.getByRole("button", { name: "Oś godzin" })).first().click();
+    // Puste godziny są zwinięte (2.7): odcinek z 16:00 trzeba najpierw rozwinąć.
+    await page.getByRole("button", { name: /–21:00 wolne$/ }).click();
     await page.getByRole("button", { name: "Dodaj termin o 16:00" }).click();
     await expect(page.getByLabel("Godzina przypomnienia")).toHaveValue("16:00");
   });

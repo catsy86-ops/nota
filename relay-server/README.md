@@ -61,6 +61,8 @@ Pierwszy zapis do pokoju ustawia jego token. Później wymagany jest ten sam tok
 - serwer: 5000 pokoi (`MAX_ROOMS`); pokój nieruszany 180 dni znika; **młody pokój** (bez migawki, z jednym wpisem) znika po dobie bez zapisu — klient zakłada go wtedy od nowa z nową epoką i pełnym stanem;
 - dysk: łącznie 20 GB dzienników i blobów (`MAX_TOTAL_BYTES`), zapis tylko przy co najmniej 512 MB wolnego miejsca (`MIN_FREE_BYTES`); powyżej — `507`, nie awaria;
 - zapytania: 300/min na IP (`RATE_PER_MIN`); nowe pokoje: 20 na dobę na IP (`ROOMS_PER_IP_PER_DAY`), łącznie 5000 pokoi; ciało żądania do 1 MB;
+- dane: 2 GB na dobę na IP (`BYTES_PER_IP_PER_DAY`); 4 wysyłki i 6 odczytów naraz z jednego adresu; połączenie bez ruchu jest zrywane po minucie (`IDLE_TIMEOUT_MS`);
+- pokój z nieczytelnym `room.json` trafia przy starcie do `quarantine/` razem z blobami — nic nie jest kasowane, sprawdź go ręcznie. Gdy przeniesienie się nie uda, zapisy do tego pokoju dostają `503`, a dziennik zostaje nietknięty;
 - bloby: 24 MB na jeden (zaszyfrowany obraz do 20 MB), 300 MB (`MAX_ROOM_BLOB_BYTES`) i 5000 blobów na pokój;
 - WebSocket: 20 gniazd na pokój, 4 KB na wiadomość.
 
@@ -77,7 +79,7 @@ Docker:
 
 ```bash
 docker build -t notki-relay .
-docker run -d -p 4466:4466 -v notki-relay:/data -e ALLOWED_ORIGINS=https://twoja-aplikacja.pl --restart unless-stopped notki-relay
+docker run -d -p 127.0.0.1:4466:4466 -v notki-relay:/data -e ALLOWED_ORIGINS=https://twoja-aplikacja.pl --restart unless-stopped notki-relay
 ```
 
 Za reverse proxy (Caddy: `sync.twojadomena.pl { reverse_proxy localhost:4466 }`) ustaw
@@ -88,7 +90,7 @@ start. Przy `TRUST_PROXY=0` i żądaniach z `X-Forwarded-For` serwer raz ostrzeg
 
 Konfiguracja produkcyjna (`NODE_ENV=production`) wymaga `ALLOWED_ORIGINS` z adresami aplikacji — bez listy albo z
 `*` serwer nie wystartuje. Liczbowe zmienne (`MAX_ROOMS`, `MAX_ROOM_BLOB_BYTES`, `MAX_TOTAL_BYTES`,
-`MIN_FREE_BYTES`, `CACHE_BYTES`, `RATE_PER_MIN`, `ROOMS_PER_IP_PER_DAY`) muszą być dodatnimi liczbami całkowitymi;
+`MIN_FREE_BYTES`, `CACHE_BYTES`, `RATE_PER_MIN`, `ROOMS_PER_IP_PER_DAY`, `BYTES_PER_IP_PER_DAY`, `IDLE_TIMEOUT_MS`, `MAX_CONNECTIONS`) muszą być dodatnimi liczbami całkowitymi;
 zła wartość też zatrzymuje start (`config.js`).
 
 **Po odtworzeniu danych z kopii zapasowej** uruchom serwer raz z `NEW_EPOCHS=1`. Każdy pokój dostaje wtedy nową epokę, a klienci przy kontakcie wysyłają pełny stan. Bez tego starsza kopia wyglądałaby u klientów jak cofnięcie stanu: dostaliby ostrzeżenie „Serwer pośredniczący cofnął się do starszego stanu” (S2.3). Przed kolejnym startem usuń zmienną.

@@ -9,7 +9,8 @@ import { Sketch } from "@/components/art/Sketch";
 import { SUPPLEMENTS_GLYPH } from "@/lib/emptyGlyphs";
 import { Download, Pencil, Pill, Plus, Send, Trash } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { localDayKey } from "@/lib/dayDone";
@@ -316,14 +317,7 @@ function EditSupplementForm({ supplement: s, notes, onClose }: { supplement: Sup
         <Input aria-label="Nazwa odżywki" maxLength={SUPPLEMENT_NAME_MAX} value={name} onChange={(e) => setName(e.target.value)} />
         <Input aria-label="Dawka" maxLength={SUPPLEMENT_DOSE_MAX} value={dose} onChange={(e) => setDose(e.target.value)} />
       </div>
-      <div role="radiogroup" aria-label="Pora dnia" className="flex flex-wrap gap-2">
-        {SUPPLEMENT_WHEN.map((w) => (
-          <Button key={w} type="button" role="radio" aria-checked={when === w} variant={when === w ? "default" : "outline"} size="sm" className="coarse:h-11"
-            onClick={() => { setWhen(w); if (!s.remindAt) setTime(SUPPLEMENT_DEFAULT_TIME[w]); }}>
-            {SUPPLEMENT_WHEN_LABEL[w]}
-          </Button>
-        ))}
-      </div>
+      <WhenPicker value={when} onChange={(w) => { setWhen(w); if (!s.remindAt) setTime(SUPPLEMENT_DEFAULT_TIME[w]); }} />
       <div className="flex flex-wrap items-center gap-3">
         <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer select-none">
           <Checkbox checked={remind} onCheckedChange={(v) => setRemind(v === true)} className="coarse:h-6 coarse:w-6" />
@@ -336,6 +330,19 @@ function EditSupplementForm({ supplement: s, notes, onClose }: { supplement: Sup
         <Button type="button" variant="ghost" size="sm" className="coarse:h-11" onClick={onClose}>Anuluj</Button>
       </div>
     </form>
+  );
+}
+
+/** Pora dnia odżywki — jeden wybór w dodawaniu i edycji. */
+function WhenPicker({ value, onChange }: { value: SupplementWhen; onChange: (w: SupplementWhen) => void }) {
+  return (
+    <ToggleGroup variant="plain" aria-label="Pora dnia" value={value} onValueChange={(v) => onChange(v as SupplementWhen)} className="flex flex-wrap gap-2">
+      {SUPPLEMENT_WHEN.map((w) => (
+        <ToggleGroupItem key={w} value={w} className={buttonVariants({ variant: value === w ? "default" : "outline", size: "sm", className: "coarse:h-11" })}>
+          {SUPPLEMENT_WHEN_LABEL[w]}
+        </ToggleGroupItem>
+      ))}
+    </ToggleGroup>
   );
 }
 
@@ -382,22 +389,7 @@ function AddSupplementForm({ notes }: { notes: SupplementNotes }) {
           onChange={(e) => setDose(e.target.value)}
         />
       </div>
-      <div role="radiogroup" aria-label="Pora dnia" className="flex flex-wrap gap-2">
-        {SUPPLEMENT_WHEN.map((w) => (
-          <Button
-            key={w}
-            type="button"
-            role="radio"
-            aria-checked={when === w}
-            variant={when === w ? "default" : "outline"}
-            size="sm"
-            className="coarse:h-11"
-            onClick={() => pickWhen(w)}
-          >
-            {SUPPLEMENT_WHEN_LABEL[w]}
-          </Button>
-        ))}
-      </div>
+      <WhenPicker value={when} onChange={pickWhen} />
       <div className="flex flex-wrap items-center gap-3">
         <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer select-none">
           <Checkbox checked={remind} onCheckedChange={(v) => setRemind(v === true)} className="coarse:h-6 coarse:w-6" />

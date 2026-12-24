@@ -35,4 +35,4 @@ Po przywróceniu woluminu `/data` z kopii uruchom przekaźnik raz z `-e NEW_EPOC
 
 ## Serwer powiadomień w produkcji
 
-Ustaw `NODE_ENV=production`, `VAPID_PUBLIC_KEY` i `VAPID_PRIVATE_KEY` (S3.4). Bez kluczy serwer w produkcji odmawia startu, z `ALLOW_NO_AUTH=1` również (S3.3). Klucze z dotychczasowego `vapid.json` przepisz do zmiennych bez zmiany. Nowe klucze unieważniają subskrypcje, a aplikacja zapisuje się wtedy ponownie przy następnym włączeniu powiadomień.
+Ustaw `NODE_ENV=production`, `VAPID_PUBLIC_KEY` i `VAPID_PRIVATE_KEY` (S3.4). Bez kluczy i bez dotychczasowego `vapid.json` serwer w produkcji odmawia startu, z `ALLOW_NO_AUTH=1` również (S3.3). Klucze z dotychczasowego `vapid.json` przepisz do zmiennych bez zmiany. Nowe klucze unieważniają subskrypcje, a aplikacja zapisuje się wtedy ponownie przy następnym włączeniu powiadomień.

@@ -11,9 +11,10 @@ interface Snap {
 }
 
 const NONE: ReadonlySet<string> = new Set();
+const NO_WAVE: ReadonlyMap<string, number> = new Map();
 const NONE_MAP: ReadonlyMap<string, ShiftType> = new Map();
 
-/** Więcej zmienionych dni naraz to wczytanie lub nałożenie cyklu — bez pieczątek. */
+/** Więcej zmienionych dni naraz to wczytanie albo cofnięcie cyklu — bez pieczątek. Nałożony cykl gra falę (`waveDelays`). */
 const MAX_STAMPS = 6;
 
 const signature = (e: DayEntry | undefined) => (e ? `${e.type}|${e.hours ? JSON.stringify(e.hours) : ""}` : "");
@@ -26,8 +27,9 @@ export const stampKey = (e: DayEntry) => signature(e);
  * Przełączenie miesiąca i pierwszy render nic nie animują — pieczątka jest
  * reakcją na pędzel, nie na każde narysowanie siatki. Wzorzec „stan z
  * poprzedniego renderu” (jak `useMonthDirection`): render zostaje czysty.
+ * Dni z `wave` (nałożony cykl) pomijamy: grają falę, a po jej końcu nie mogą zagrać drugi raz jako pieczątka.
  */
-export function useStampedDays(monthKey: string, days: Record<string, DayEntry>, typesById: Map<string, ShiftType>) {
+export function useStampedDays(monthKey: string, days: Record<string, DayEntry>, typesById: Map<string, ShiftType>, wave = NO_WAVE) {
   const [snap, setSnap] = useState<Snap>({ monthKey, days, stamped: NONE, cleared: NONE_MAP });
   if (snap.days === days && snap.monthKey === monthKey) return snap;
 
@@ -39,7 +41,7 @@ export function useStampedDays(monthKey: string, days: Record<string, DayEntry>,
     for (const key of keys) {
       const before = snap.days[key];
       const after = days[key];
-      if (signature(before) === signature(after)) continue;
+      if (wave.has(key) || signature(before) === signature(after)) continue;
       if (after) stamped.add(key);
       else {
         const base = before && typesById.get(before.type);

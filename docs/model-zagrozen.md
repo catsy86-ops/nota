@@ -115,3 +115,7 @@ Pilnuje tego `src/lib/htmlSinkGuard.test.ts`: lista dozwolonych jest pusta, wię
 ## 8. Niesprawdzone
 
 Zachowanie COOP z oknem passkey i `window.open` (wymaga przeglądarki), faktyczne limity wiadomości WebRTC w `y-webrtc`. Skarbiec: łańcuch wycofanych kluczy przy równoległych zapisach Yjs na prawdziwych urządzeniach (testy są na jednym dokumencie w pamięci); odszyfrowanie pliku 20 MB na telefonie (test 10 z §6 planu krypto, po K6.3). `tickStore` w serwerze powiadomień jest sprawdzony 2026-11-25 (wpisy znikają po wysyłce).
+
+## Jawne ślady notatek prywatnych (2026-12-24)
+
+Notatka zablokowana później zostaje jawna w plikach kopii dziennych (OPFS) do ich wygaśnięcia, a przypięta kopia nie wygasa. Aplikacja nie pokaże jej bez odblokowanego skarbca, ale osoba z dostępem do plików przeglądarki ją odczyta. Historia wersji, aliasy, pola własne i tytuły powiadomień są sprzątane (`src/lib/private/traces.ts`).

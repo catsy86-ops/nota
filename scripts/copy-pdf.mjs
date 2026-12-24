@@ -7,13 +7,14 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { copyIfChanged, copyTree } from "./sameFile.mjs";
+import { copyIfChanged, copyTree, removeOtherVersions } from "./sameFile.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const pkgDir = join(root, "node_modules", "pdfjs-dist");
 if (!existsSync(pkgDir)) throw new Error("copy-pdf: brak node_modules/pdfjs-dist — uruchom npm install");
 const version = JSON.parse(readFileSync(join(pkgDir, "package.json"), "utf8")).version;
 const out = join(root, "public", "pdf", version);
+removeOtherVersions(out);
 const stats = { copied: 0, kept: 0 };
 const unused = (name) => name.startsWith("quickjs-eval") || name.endsWith("_nowasm_fallback.js");
 

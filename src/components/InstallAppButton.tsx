@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { SidebarRow } from "@/components/sidebar/SidebarRow";
 
 interface InstallAppButtonProps {
-  /** "row" = sidebar-style row, "tile" = bottom-sheet tile, "compact" = small pill (banner) */
+  /** "row" = sidebar-style row, "tile" = bottom-sheet tile, "compact" = one-line banner row */
   variant?: "row" | "tile" | "compact";
   onDone?: () => void;
   className?: string;
@@ -81,9 +81,12 @@ export function InstallAppButton({ variant = "row", onDone, className }: Install
     variant === "compact" ? (
       <button
         onClick={handleClick}
-        className={cn("pressable shrink-0 px-3 h-9 rounded-card text-sm font-semibold bg-primary text-primary-foreground hover:bg-primary/90 transition-colors", className)}
+        className={cn("pressable flex min-h-11 min-w-0 flex-1 items-center gap-2 whitespace-nowrap rounded-card pl-3 text-left text-sm font-semibold font-display text-primary-ink outline-hidden focus-visible:ring-2 focus-visible:ring-ring", className)}
       >
-        Zainstaluj
+        <Download aria-hidden className="size-4 shrink-0" />
+        Zainstaluj NOTKI
+        {/* Dopisek tylko tam, gdzie zmieści się w tym samym wierszu. */}
+        <span className="hidden font-sans font-normal text-muted-foreground min-[420px]:inline">działa bez internetu</span>
       </button>
     ) : variant === "tile" ? (
       <button

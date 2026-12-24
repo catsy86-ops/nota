@@ -2,6 +2,7 @@ import { countRender } from "@/lib/renderProbe";
 import { Button } from "@/components/ui/button";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { folderProgress } from "@/lib/folderProgress";
+import { rootFolders } from "@/lib/folderTree";
 import { m as motion, AnimatePresence } from "framer-motion";
 import { useDroppable } from "@dnd-kit/core";
 import {
@@ -458,7 +459,7 @@ function AppSidebarImpl({
                   onToggle={() => setGroupCollapsed("foldery", !foldersCollapsed)}
                   action={<SidebarAddFolderButton onAdd={(name) => addFolder(name)} />} />
                 <div className="space-y-0.5" hidden={foldersCollapsed}>
-                  {folders.filter((f) => !f.parentId).map((folder) => (
+                  {rootFolders(folders).map((folder) => (
                     <SidebarFolderItem
                       key={folder.id}
                       folder={folder}

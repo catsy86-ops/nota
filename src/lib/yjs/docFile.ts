@@ -40,6 +40,35 @@ export function readDocState(update: Uint8Array): DocState {
   }
 }
 
+/**
+ * Kopia ze skarbcem takim jak dziś: cały dokument z `snapshot`, ale nagłówek skarbca i notatki prywatne z `current`,
+ * a notatki `drop` (jawne w kopii, prywatne teraz) pominięte. Prywatna w kopii, a dziś jawna, wraca w dzisiejszej postaci. Dla kogoś, kto nie może odblokować skarbca, a musi
+ * odzyskać resztę danych. Zwraca update V2.
+ */
+export function mergeCurrentVault(snapshot: Uint8Array, current: Uint8Array, drop: ReadonlySet<string>): Uint8Array {
+  const out = new Y.Doc();
+  const now = new Y.Doc();
+  try {
+    Y.applyUpdateV2(out, snapshot);
+    Y.applyUpdateV2(now, current);
+    const notes = out.getMap<YNote>("notes");
+    const vault = out.getMap<unknown>("vault");
+    out.transact(() => {
+      for (const id of drop) notes.delete(id);
+      const wasLocked = new Set<string>();
+      notes.forEach((y, id) => { if (y.get("locked") === true) wasLocked.add(id); });
+      for (const id of wasLocked) notes.delete(id);
+      now.getMap<YNote>("notes").forEach((y, id) => { if (y.get("locked") === true || wasLocked.has(id)) notes.set(id, y.clone() as YNote); });
+      for (const k of [...vault.keys()]) vault.delete(k);
+      now.getMap<unknown>("vault").forEach((v, k) => { vault.set(k, v); });
+    });
+    return Y.encodeStateAsUpdateV2(out);
+  } finally {
+    out.destroy();
+    now.destroy();
+  }
+}
+
 /** SK2: sam nagłówek skarbca z kopii (update V2) — bez projekcji notatek. Niezaufany; uszkodzona aktualizacja rzuca. */
 export function readDocVaultMeta(update: Uint8Array): unknown {
   const doc = new Y.Doc();

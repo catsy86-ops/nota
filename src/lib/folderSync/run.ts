@@ -17,6 +17,8 @@ export interface FolderSyncStore {
   /** Folder o tej ścieżce nazw (istniejący bez względu na wielkość liter albo nowy); `[]` = bez folderu. */
   ensureFolder(names: string[]): string | null;
   saveVersion(id: string, title: string, content: string): void;
+  /** Id notatek, które to urządzenie widziało jako prywatne, także usuniętych (`readSeenPrivate`). */
+  privateIds?(): ReadonlySet<string>;
   /** Notatka otwarta w edytorze: pomijana w obie strony, żeby nie przeskoczył kursor i nie powstał konflikt w trakcie pisania. */
   isEditing(id: string): boolean;
   /** F-1: obraz z magazynu po kluczu (SHA-256); brak — nie ma go na tym urządzeniu (jeszcze nie dotarł). */
@@ -34,6 +36,8 @@ export interface FolderSyncReport {
   created: number;
   trashed: number;
   conflicts: number;
+  /** Zmienione pliki notatek, które są teraz w skarbcu — pominięte. */
+  privateFiles?: number;
   /** Notatki pominięte, bo są otwarte w edytorze. */
   deferred: number;
   /** Pliki, których nie udało się zapisać ani usunąć — ich notatki czekają na następny przebieg. */
@@ -121,8 +125,8 @@ export async function syncFolder(fs: DirFs, store: FolderSyncStore, newId: () =>
     }
   }
   const imageExt = store.image ? (h: string) => extCache.get(h) || undefined : undefined;
-  const { ops, manifest, deferred } = reconcile({ notes, folders: store.folders(), propDefs: store.propDefs(), manifest: before, disk, newId, editing, imageExt });
-  const report: FolderSyncReport = { written: 0, removed: 0, imported: 0, created: 0, trashed: 0, conflicts: 0, deferred, failed: 0, attachments: 0 };
+  const { ops, manifest, deferred, privateFiles } = reconcile({ notes, folders: store.folders(), propDefs: store.propDefs(), manifest: before, disk, newId, editing, imageExt, privateIds: store.privateIds?.() });
+  const report: FolderSyncReport = { written: 0, removed: 0, imported: 0, created: 0, trashed: 0, conflicts: 0, deferred, privateFiles: privateFiles.length, failed: 0, attachments: 0 };
 
   // Najpierw pliki obrazów, potem notatki, które je osadzają — przerwany przebieg nie zostawia pustych osadzeń.
   if (imageExt && store.image) {

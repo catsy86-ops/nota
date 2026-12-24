@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { REST_OPTIONS, restLabel, setRestSeconds, useRestSeconds } from "@/lib/training/restPrefs";
 import { haptic } from "@/lib/haptics";
 
@@ -57,13 +58,13 @@ export function RestControl() {
   return (
     <div className="space-y-1.5" data-testid="rest-control">
       <p className="text-sm font-medium">Przerwa po zapisie serii</p>
-      <div role="radiogroup" aria-label="Czas przerwy" className="flex flex-wrap gap-2">
+      <ToggleGroup variant="plain" aria-label="Czas przerwy" value={String(rest)} onValueChange={(v) => { const s = REST_OPTIONS.find((o) => String(o) === v); if (s) setRestSeconds(s); }} className="flex flex-wrap gap-2">
         {REST_OPTIONS.map((s) => (
-          <Button key={s} type="button" role="radio" aria-checked={rest === s} variant={rest === s ? "default" : "outline"} size="sm" className="coarse:h-11" onClick={() => setRestSeconds(s)}>
+          <ToggleGroupItem key={s} value={String(s)} className={buttonVariants({ variant: rest === s ? "default" : "outline", size: "sm", className: "coarse:h-11" })}>
             {restLabel(s)}
-          </Button>
+          </ToggleGroupItem>
         ))}
-      </div>
+      </ToggleGroup>
     </div>
   );
 }

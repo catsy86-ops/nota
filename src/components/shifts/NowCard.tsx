@@ -53,12 +53,14 @@ export function NowCard({ data }: { data: ShiftData }) {
   const progress = current ? (now.getTime() - current.start.getTime()) / (current.end.getTime() - current.start.getTime()) : 0;
 
   return (
-    <section aria-label="Bieżąca zmiana" className={cn(cardVariant(), "relative overflow-hidden p-4 flex items-center gap-4")}>
+    // Układ zależy od szerokości karty, nie okna: w bocznym panelu (22 rem) przycisk i „Potem” schodzą pod tekst.
+    <div className="@container">
+    <section aria-label="Bieżąca zmiana" className={cn(cardVariant(), "relative overflow-hidden p-4 flex flex-wrap items-center gap-x-4 gap-y-3 @xl:flex-nowrap")}>
       <span aria-hidden className="absolute inset-y-0 left-0 w-1.5" style={{ backgroundColor: main.type.color }} />
       <span className="size-12 shrink-0 rounded-card flex items-center justify-center font-display font-bold text-lg" style={{ backgroundColor: main.type.color, color: shiftInk(main.type.color) }}>
         {main.type.short}
       </span>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 basis-40">
         <p className="ui-hint flex items-center gap-1.5 font-semibold">
           {/* Pulsujący punkt „trwa teraz” — czysty CSS, bez zegara klatek. */}
           {current && <span aria-hidden className="now-dot size-1.5 rounded-full" style={{ backgroundColor: main.type.color }} />}
@@ -84,16 +86,19 @@ export function NowCard({ data }: { data: ShiftData }) {
         )}
       </div>
       {current && (
-        <Button type="button" onClick={() => finishNow(current)}
-          variant="outline" className="shrink-0 px-3 coarse:h-11">
-          Koniec zmiany teraz
-        </Button>
-      )}
-      {current && next && (
-        <p className="ui-hint hidden sm:block text-right shrink-0">
-          Potem: <span className="text-foreground font-medium">{next.type.name}</span><br />{when(next)}
-        </p>
+        <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-2 @xl:w-auto @xl:flex-nowrap">
+          {next && (
+            <p className="ui-hint min-w-0 @xl:order-last @xl:text-right">
+              Potem: <span className="text-foreground font-medium">{next.type.name}</span><br />{when(next)}
+            </p>
+          )}
+          <Button type="button" onClick={() => finishNow(current)}
+            variant="outline" className="shrink-0 px-3 coarse:h-11">
+            Koniec zmiany teraz
+          </Button>
+        </div>
       )}
     </section>
+    </div>
   );
 }

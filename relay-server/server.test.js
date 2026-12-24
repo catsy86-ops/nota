@@ -2,7 +2,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readlinkSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer, connect as netConnect } from "node:net";
@@ -162,4 +162,108 @@ test("/health zwraca tylko { ok: true } (S4.6)", async () => {
   const r = await fetch(`${base}/health`);
   assert.equal(r.status, 200);
   assert.deepEqual(await r.json(), { ok: true });
+});
+
+// ── audyt OWASP 2026-12-24 ──
+
+const authOf = (token) => ({ Authorization: `Bearer ${token}`, "Content-Type": "application/json" });
+const roomCount = () => readdirSync(join(dir, "rooms")).length;
+
+test("treść, która nie jest obiektem, i zły wpis dają 4xx i nie zakładają pokoju", async () => {
+  const room = "1a".repeat(32);
+  const before = roomCount();
+  for (const [body, status] of [["null", 400], ["5", 400], ["[]", 400], ['{"data":"!!"}', 413], ["{}", 413]]) {
+    const res = await fetch(`${base}/rooms/${room}/updates`, { method: "POST", headers: authOf("k".repeat(43)), body });
+    assert.equal(res.status, status, body);
+  }
+  // Inny token nadal może założyć ten pokój — poprzednie żądania go nie zajęły.
+  assert.equal((await fetch(`${base}/rooms/${room}/updates`, { method: "POST", headers: authOf("m".repeat(43)), body: '{"data":"AAAA"}' })).status, 200);
+  assert.equal(roomCount(), before + 1);
+});
+
+test("zerwane pobieranie bloba nie zostawia otwartego pliku", async () => {
+  const room = "2b".repeat(32);
+  const token = "n".repeat(43);
+  const blob = "3c".repeat(32);
+  const put = await fetch(`${base}/rooms/${room}/blobs/${blob}`, { method: "PUT", headers: { Authorization: `Bearer ${token}` }, body: Buffer.alloc(8 * 1024 * 1024, 7) });
+  assert.equal(put.status, 200);
+  for (let i = 0; i < 10; i++) {
+    await new Promise((resolve) => {
+      const sock = netConnect(port, "127.0.0.1", () => sock.write(`GET /rooms/${room}/blobs/${blob} HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer ${token}\r\n\r\n`));
+      sock.once("data", () => { sock.destroy(); resolve(); });
+      sock.on("error", resolve);
+    });
+  }
+  await new Promise((r) => setTimeout(r, 300));
+  if (process.platform === "linux") {
+    const open = readdirSync(`/proc/${child.pid}/fd`).filter((fd) => { try { return readlinkSync(`/proc/${child.pid}/fd/${fd}`).includes(blob); } catch { return false; } });
+    assert.deepEqual(open, []);
+  }
+  // Na Windows otwarty plik blokuje usunięcie katalogu, więc skasowanie pokoju też jest dowodem.
+  assert.equal((await fetch(`${base}/rooms/${room}`, { method: "DELETE", headers: authOf(token) })).status, 200);
+  await new Promise((r) => setTimeout(r, 200));
+  assert.equal(existsSync(join(dir, "blobs", room)), false);
+  const trash = join(dir, "trash");
+  assert.deepEqual(existsSync(trash) ? readdirSync(trash) : [], []);
+  assert.equal(await alive(), true, log);
+});
+
+test("spóźnione zamknięcie starego gniazda nie wyłącza powiadomień nowemu pokojowi", async () => {
+  const room = "4d".repeat(32);
+  const token = "p".repeat(43);
+  const post = () => fetch(`${base}/rooms/${room}/updates`, { method: "POST", headers: authOf(token), body: '{"data":"AAAA"}' });
+  const subscribe = (paused) => new Promise((resolve, reject) => {
+    const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`);
+    ws.on("error", reject);
+    ws.on("open", () => ws.send(JSON.stringify({ type: "subscribe", room, token })));
+    ws.once("message", () => { if (paused) ws._socket.pause(); resolve(ws); });
+  });
+  await post();
+  const old = await subscribe(true); // nie odbiera ramki zamknięcia, więc zamknie się później
+  assert.equal((await fetch(`${base}/rooms/${room}`, { method: "DELETE", headers: authOf(token) })).status, 200);
+  await post();
+  const fresh = await subscribe(false);
+  old.terminate();
+  await new Promise((r) => setTimeout(r, 200));
+  const updated = new Promise((resolve) => fresh.once("message", (m) => resolve(JSON.parse(String(m)).type)));
+  await post();
+  assert.equal(await Promise.race([updated, new Promise((r) => setTimeout(() => r("cisza"), 2000))]), "updated");
+  fresh.close();
+});
+
+test("zawieszona wysyłka jest zrywana, a dobowy limit danych zatrzymuje zapis", async () => {
+  const d = mkdtempSync(join(tmpdir(), "notki-relay-idle-"));
+  const p = await freePort();
+  const c = spawn(process.execPath, ["server.js"], { cwd: import.meta.dirname, env: { PATH: process.env.PATH, PORT: String(p), DATA_DIR: d, IDLE_TIMEOUT_MS: "800", BYTES_PER_IP_PER_DAY: "1000" }, stdio: "ignore" });
+  try {
+    for (let i = 0; i < 60; i++) { try { if ((await fetch(`http://127.0.0.1:${p}/health`)).ok) break; } catch { /* startuje */ } await new Promise((r) => setTimeout(r, 100)); }
+    const started = Date.now();
+    await new Promise((resolve) => {
+      const sock = netConnect(p, "127.0.0.1", () => sock.write(`POST /rooms/${"5e".repeat(32)}/updates HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer ${"q".repeat(43)}\r\nContent-Length: 1000\r\n\r\n{`));
+      sock.on("close", resolve); sock.on("error", () => undefined); sock.resume();
+    });
+    assert.ok(Date.now() - started < 5000, "połączenie wisi");
+    const post = () => fetch(`http://127.0.0.1:${p}/rooms/${"5e".repeat(32)}/updates`, { method: "POST", headers: authOf("q".repeat(43)), body: JSON.stringify({ data: "A".repeat(600) }) });
+    assert.equal((await post()).status, 200);
+    assert.equal((await post()).status, 429);
+  } finally { await stop(c); clean(d); }
+});
+
+test("odrzucone zakładanie pokoju nie zużywa dobowego limitu, a zerwana wysyłka oddaje bajty", async () => {
+  const d = mkdtempSync(join(tmpdir(), "notki-relay-quota-"));
+  const p = await freePort();
+  const c = spawn(process.execPath, ["server.js"], { cwd: import.meta.dirname, env: { PATH: process.env.PATH, PORT: String(p), DATA_DIR: d, ROOMS_PER_IP_PER_DAY: "2", BYTES_PER_IP_PER_DAY: "9000", MAX_TOTAL_BYTES: "300" }, stdio: "ignore" });
+  const room = (n) => String(n).padStart(2, "0").repeat(32);
+  const post = (n, chars) => fetch(`http://127.0.0.1:${p}/rooms/${room(n)}/updates`, { method: "POST", headers: authOf("r".repeat(43)), body: JSON.stringify({ data: "A".repeat(chars) }) }).then((r) => r.status);
+  try {
+    for (let i = 0; i < 60; i++) { try { if ((await fetch(`http://127.0.0.1:${p}/health`)).ok) break; } catch { /* startuje */ } await new Promise((r) => setTimeout(r, 100)); }
+    for (let i = 0; i < 5; i++) assert.equal(await post(1, 400), 507);
+    for (let i = 0; i < 4; i++) await new Promise((resolve) => {
+      const sock = netConnect(p, "127.0.0.1", () => { sock.write(`POST /rooms/${room(1)}/updates HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer ${"r".repeat(43)}\r\nContent-Length: 6000\r\n\r\n{`); setTimeout(() => { sock.destroy(); setTimeout(resolve, 100); }, 100); });
+      sock.on("error", () => undefined);
+    });
+    assert.equal(await post(1, 4), 200);
+    assert.equal(await post(2, 4), 200);
+    assert.equal(await post(3, 4), 429);
+  } finally { await stop(c); clean(d); }
 });

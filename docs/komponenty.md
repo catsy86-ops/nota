@@ -34,7 +34,9 @@ Teksty w komponentach (kto mówi, przyciski, liczby i daty): `docs/teksty.md`.
 
 ## Przełącznik „jedna z kilku” (W-1)
 
-Zakładki (`Tabs`), segment (`ToggleGroup`) i `Segmented` z Ustawień mają jeden wzór: wybrana pozycja to uniesiona karteczka z cienkim obrysem w kolorze akcentu stylu i tekstem `primary-ink`. Nie nadpisuj tła toru ani wyglądu wybranej pozycji w miejscu użycia; wyjątek to kolor tekstu, który niesie znaczenie (np. „Szczelna” / „Nieszczelna” w próbie ciśnienia). Wybór wielu naraz (filtry Kalendarza, etykiety) to pigułki `chip` z `aria-pressed`, nie ten wzór. Obrys jest `border-transparent` na każdej pozycji, więc wybór nie przesuwa układu.
+Zakładki (`Tabs`), segment (`ToggleGroup`) i `Segmented` z Ustawień mają jeden wzór: wybrana pozycja to uniesiona karteczka z cienkim obrysem w kolorze akcentu stylu i tekstem `primary-ink`. Karteczkę rysuje `.pill-item::before` (`motion.css`), a do nowej pozycji przesuwa ją `useSlidingPill` (`ui/sliding-pill.ts`). Nie nadpisuj tła toru ani wyglądu wybranej pozycji w miejscu użycia; wyjątek to kolor tekstu, który niesie znaczenie (np. „Szczelna” / „Nieszczelna” w próbie ciśnienia). Wybór wielu naraz (filtry Kalendarza, etykiety) to pigułki `chip` z `aria-pressed`, nie ten wzór. Obrys jest `border-transparent` na każdej pozycji, więc wybór nie przesuwa układu.
+
+`TabsList` i `TabsTrigger` mają też `variant="plain"`: role, strzałki i pierścień fokusu bez toru, wygląd daje miejsce użycia. Nie pisz własnego `role="radiogroup"` ani `"tablist"`: wybór wartości to `ToggleGroup` albo `Segmented` (strzałka przenosi fokus, Enter wybiera), a przełączanie treści to `Tabs` z `TabsContent` (strzałka od razu przełącza).
 
 Rozmiary pigułek: `size="chip"` (w linii tekstu: 12 px tekstu, 14 px ikona, 44 px na dotyku) i `size="chip-md"` (w rzędzie akcji: 14 px tekstu). Tekst pigułki się łamie (`whitespace-normal`); `truncate` w `className` przywraca jedną linię.
 

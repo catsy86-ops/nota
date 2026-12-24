@@ -2,6 +2,7 @@ import { cardVariant } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import {
   ACHIEVEMENTS,
@@ -81,34 +82,34 @@ export function StatsDialog({ open, onOpenChange, notes, archivedNotes, allLabel
           <DialogDescription>Twoje postępy — zapisywane lokalnie</DialogDescription>
         </DialogHeader>
 
-        <div role="tablist" aria-label="Widok statystyk" className="flex gap-1 rounded-field bg-muted/50 p-1">
+        {/* `contents` i siatka w panelach: odstępy daje nadal siatka okna. */}
+        <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)} className="contents">
+        <TabsList variant="plain" aria-label="Widok statystyk" className="flex gap-1 rounded-field bg-muted/50 p-1">
           {([["stats", "Osiągnięcia", Trophy], ["graph", "Graf powiązań", Network]] as const).map(([id, label, Icon]) => (
-            <button
+            <TabsTrigger
               key={id}
-              type="button"
-              role="tab"
-              aria-selected={tab === id}
-              onClick={() => setTab(id)}
+              value={id}
+              variant="plain"
               className={cn(
-                "flex flex-1 items-center justify-center gap-1.5 rounded-control px-2 py-1.5 text-xs font-medium transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+                "flex flex-1 items-center justify-center gap-1.5 rounded-control px-2 py-1.5 text-xs font-medium transition-colors",
                 tab === id ? "bg-background text-foreground shadow-elevation-1" : "text-muted-foreground hover:text-foreground",
               )}
             >
               <Icon className="size-3.5" aria-hidden /> {label}
-            </button>
+            </TabsTrigger>
           ))}
-        </div>
+        </TabsList>
 
-        {tab === "graph" && (
+        <TabsContent value="graph" className="mt-0 min-w-0">
           <Suspense fallback={<div className="h-64 rounded-card bg-muted/30" />}>
             <NoteGraph
               notes={graphNotes}
               onOpenNote={(id) => { onOpenChange(false); navigate(notePath(id)); }}
             />
           </Suspense>
-        )}
+        </TabsContent>
 
-        {tab === "stats" && <>
+        <TabsContent value="stats" className="mt-0 grid grid-cols-[minmax(0,1fr)] gap-4">
 
         <div className="grid grid-cols-3 gap-2 pt-2">
           {tiles.map((t) => (
@@ -203,7 +204,8 @@ export function StatsDialog({ open, onOpenChange, notes, archivedNotes, allLabel
             );
           })}
         </div>
-        </>}
+        </TabsContent>
+        </Tabs>
       </DialogContent>
     </Dialog>
     <AlertDialog open={resetAsk} onOpenChange={setResetAsk}>

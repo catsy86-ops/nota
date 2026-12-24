@@ -1,4 +1,5 @@
 import { cardVariant } from "@/components/ui/card";
+import { shiftBarBackground } from "@/lib/calendarDayCell";
 import { cn } from "@/lib/utils";
 import { ChevronDown, HardHat } from "lucide-react";
 
@@ -31,8 +32,12 @@ export function CalendarLegend() {
           Święto
         </li>
         <li className="flex items-center gap-2">
-          <span aria-hidden className="inline-block h-[3px] w-4 rounded-full bg-primary" />
+          <span aria-hidden className="inline-block h-0.75 w-4 rounded-full bg-primary" />
           Zmiana z Grafiku (kolor zmiany)
+        </li>
+        <li className="flex items-center gap-2">
+          <span aria-hidden className="inline-block h-0.75 w-4" style={{ background: shiftBarBackground({ color: "var(--primary)", kind: "absence" }) }} />
+          Urlop, zwolnienie lub wolne z Grafiku (pasek przerywany)
         </li>
         <li className="flex items-center gap-2">
           <span aria-hidden className="inline-flex size-4 items-center justify-center rounded-full bg-primary text-2xs font-medium text-primary-foreground">1</span>

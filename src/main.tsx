@@ -91,6 +91,8 @@ setupFileLaunch();
 void requestPersistentStorage();
 // Kopia dzienna w OPFS (Q1.4): moduł dopiero po wczytaniu dokumentu, poza paczką startową.
 void yjsStore.ready().then(() => import("./lib/dailySnapshot")).then((m) => m.startDailySnapshots(), () => undefined);
+// Audyt OWASP: jawne ślady notatek, które zostały prywatne (historia wersji, tytuły powiadomień).
+void yjsStore.ready().then(() => Promise.all([import("./lib/private/traces"), import("./lib/versionsStore")])).then(([m, v]) => { m.startPrivateTraces(yjsStore, v.versionsStore); }, () => undefined);
 // D2.2: migracje dokumentu z rejestru (pusty rejestr — sam import, bez blokady i migawki).
 void yjsStore.ready().then(() => import("./lib/migrations/start")).then((m) => m.startDocMigrations(), () => undefined);
 

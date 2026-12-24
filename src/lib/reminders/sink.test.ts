@@ -6,7 +6,7 @@ vi.mock("@/lib/native/platform", () => ({ isNativeShell: () => env.native }));
 vi.mock("@/lib/push/client", () => ({ uploadSchedule: env.upload }));
 vi.mock("./nativeSink", () => ({ nativeSink: { id: "native" } }));
 
-const load = async () => ({ ...(await import("./sink")), ...(await import("@/lib/push/prefs")) });
+const load = async () => ({ ...(await import("./sink")), ...(await import("./activeSink")), ...(await import("@/lib/push/prefs")) });
 beforeEach(() => { localStorage.clear(); vi.resetModules(); env.native = false; env.upload.mockClear(); });
 afterEach(() => localStorage.clear());
 

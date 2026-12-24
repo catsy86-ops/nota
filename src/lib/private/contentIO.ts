@@ -1,9 +1,9 @@
 import type { Note } from "@/lib/types/note";
 import type { YjsStore } from "@/lib/yjsStore";
 import { logDiag, logSecurity } from "@/lib/diagnostics";
-import { parseContent, type PrivateContent, type PrivateMeta } from "@/lib/private/content";
+import { fieldsCovered, mergePrivateFields, parseContent, type PrivateContent, type PrivateMeta } from "@/lib/private/content";
 import { encryptNoteWrite, NOTE_FORMAT_V2_SCHEMA } from "@/lib/private/noteCipher";
-import { writeFormatAllowed } from "@/lib/formatSchema";
+import { othersSeenSince, PRIVATE_FIELDS_SCHEMA, writeFormatAllowed } from "@/lib/formatSchema";
 import { decryptNoteString, encryptNoteStringV2, VaultError } from "@/lib/vault";
 import { REMOTE_LIMITS } from "@/lib/safeProjection";
 import { expiredOrphans, hasVaultFiles, manifestRawRefs, mergeVaultManifests } from "@/lib/vaultBlobRefs";
@@ -81,11 +81,19 @@ export function createContentIO(s: VaultSession, store: YjsStore, deps: ContentI
     if (store.addVaultBlobs(id, refs, token, drop) && restored) logSecurity("vault-blobs-restored", `notatka ${id}`);
   }
 
-  /** Manifest żetonu z dokumentu, gdy różni się od tego, na którym oparto edycję; `undefined` — brak albo nieczytelny. */
-  async function remoteManifest(id: string, base: string, k: CryptoKey): Promise<unknown> {
+  /** Treść żetonu z dokumentu, gdy różni się od tego, na którym oparto edycję; `undefined` — brak albo nieczytelny. */
+  async function remoteContent(id: string, base: string, k: CryptoKey): Promise<PrivateContent | undefined> {
     const doc = store.getVault(id);
     if (!doc || doc === base || doc.length > REMOTE_LIMITS.vault) return undefined;
-    try { return parseContent(await decryptNoteString(k, doc, id, s.sessionEpoch)).files; } catch { return undefined; }
+    try { return parseContent(await decryptNoteString(k, doc, id, s.sessionEpoch)); } catch { return undefined; }
+  }
+
+  /** Pliki, aliasy i pola własne z drugiego urządzenia: nasz zapis „ostatni wygrywa” nie może ich zgubić. */
+  function withRemote(mine: PrivateContent, remote: PrivateContent | undefined): PrivateContent {
+    if (!remote) return mine;
+    const files = remote.files === undefined ? null : mergeVaultManifests(mine.files, remote.files);
+    const fields = remote.fields && !fieldsCovered(mine.fields, remote.fields) ? mergePrivateFields(remote.fields, mine.fields) : null;
+    return files || fields ? { ...mine, ...(files ? { files } : {}), ...(fields ? { fields } : {}) } : mine;
   }
 
   function writeNow(id: string): Promise<void> {
@@ -95,9 +103,7 @@ export function createContentIO(s: VaultSession, store: YjsStore, deps: ContentI
       if (!k || !entry || !entry.dirty) return;
       // Przegląd K6.2, M-3: inne urządzenie mogło w międzyczasie dodać plik — jego wpis (z kluczem) dołączamy, zanim
       // nasz zapis „ostatni wygrywa” zastąpi tamten żeton.
-      const remoteFiles = await remoteManifest(id, entry.vault, k);
-      const merged = remoteFiles === undefined ? null : mergeVaultManifests(entry.content.files, remoteFiles);
-      const content = merged ? { ...entry.content, files: merged } : entry.content;
+      const content = withRemote(entry.content, await remoteContent(id, entry.vault, k));
       const print0 = s.sessionFingerprint;
       const token = await encryptNoteWrite(k, JSON.stringify(content), id, s.sessionEpoch);
       const current = s.cache.get(id);
@@ -114,8 +120,7 @@ export function createContentIO(s: VaultSession, store: YjsStore, deps: ContentI
       });
       // Zmiana w trakcie szyfrowania zostaje „brudna” — kolejny zapis ją zabierze (z dołączonymi zdalnymi wpisami).
       const stillSame = current.content === entry.content;
-      const later = merged && !stillSame ? mergeVaultManifests(current.content.files, merged) : null;
-      const nextContent = stillSame ? content : later ? { ...current.content, files: later } : current.content;
+      const nextContent = stillSame ? content : content !== entry.content ? withRemote(current.content, content) : current.content;
       s.cache.set(id, { ...current, content: nextContent, vault: token, dirty: !stillSame });
       if (!stillSame) schedule(id);
     });
@@ -196,10 +201,40 @@ export function createContentIO(s: VaultSession, store: YjsStore, deps: ContentI
     }
   }
 
+  /**
+   * Audyt OWASP 2026-12-24: notatki zablokowane przez starszą wersję mają aliasy i pola własne jawnie w dokumencie.
+   * Dwa kroki: pierwsze odblokowanie zapisuje je w szyfrogramie z chwilą zapisu (`fieldsAt`), a jawne zostają. Kasuje je
+   * dopiero odblokowanie, które widzi je w żetonie z dokumentu, a każde urządzenie z rejestru zgłosiło się po tej chwili.
+   * Wcześniej równoległa edycja offline (żeton bez pól) mogła wygrać, a kasowanie i tak obowiązywało — aliasy znikały.
+   * Błąd zostawia je na następny raz.
+   */
+  async function sealLeftoverFields(): Promise<void> {
+    if (!s.key || !writeFormatAllowed(PRIVATE_FIELDS_SCHEMA)) return;
+    let sealed = false;
+    for (const [id, entry] of [...s.cache]) {
+      const left = entry.dirty ? null : store.leftoverFields(id);
+      const k = s.key;
+      if (!left || !k) continue;
+      try {
+        if (entry.content.fieldsAt !== undefined && fieldsCovered(entry.content.fields, left)) {
+          if (store.getVault(id) === entry.vault && othersSeenSince(entry.content.fieldsAt)) { store.dropLeftoverFields(id); sealed = true; }
+          continue;
+        }
+        const content: PrivateContent = { ...entry.content, fields: mergePrivateFields(entry.content.fields, left), fieldsAt: Date.now() };
+        const print0 = s.sessionFingerprint;
+        const token = await encryptNoteWrite(k, JSON.stringify(content), id, s.sessionEpoch);
+        if (!s.sessionStill(k, print0) || s.cache.get(id) !== entry || store.getVault(id) !== entry.vault) continue;
+        if (!store.setVault(id, token, false)) continue;
+        s.cache.set(id, { ...entry, content, vault: token });
+      } catch { /* następne odblokowanie spróbuje ponownie */ }
+    }
+    if (sealed) scheduleCompaction();
+  }
+
   function scheduleCompaction() {
     if (compactTimer) clearTimeout(compactTimer);
     compactTimer = setTimeout(() => { compactTimer = null; void store.compactPersistence(); }, 1500);
   }
 
-  return { schedule, enqueue, listBlobs, writeNow, flush, decryptOne, ensureDecrypted, decryptAll, migrateToV2, scheduleCompaction };
+  return { schedule, enqueue, listBlobs, writeNow, flush, decryptOne, ensureDecrypted, decryptAll, migrateToV2, sealLeftoverFields, scheduleCompaction };
 }
