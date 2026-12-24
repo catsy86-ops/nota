@@ -58,7 +58,7 @@ html[data-vt-dir="back"]::view-transition-new(root) { animation: var(--vt-in, vt
 @keyframes vt-day-rise { from { transform: translateY(12px); opacity: 0; } }
 @keyframes vt-fade { from { opacity: 0; } }
 
-/* B2.7: View Transitions w karcie budowy (zmiana sekcji, wejście/wyjście) */
+/* B2.7: View Transitions w karcie budowy (wejście/wyjście; zmianę sekcji prowadzi `ui/tab-slide.ts`) */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: vt-fade 0.15s ease-out both;

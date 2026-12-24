@@ -218,16 +218,6 @@ html[data-motion="reduced"] .fab-ring[data-pressing="true"] { stroke-dashoffset:
   }
 }
 
-/* Świeżo dodany wpis w dzienniku: tło rozjaśnia się i gaśnie (§9 W5); bez ruchu przy ograniczonym ruchu. */
-@keyframes journal-fresh {
-  from { background-color: color-mix(in srgb, var(--primary) 20%, transparent); }
-  to { background-color: transparent; }
-}
-.journal-fresh { animation: journal-fresh 2.4s ease-out 1 both; border-radius: 0.5rem; }
-@media (prefers-reduced-motion: reduce) {
-  .journal-fresh { animation: none; }
-}
-
 /* iOS powiększa stronę przy polu tekstowym mniejszym niż 16 px: na dotyku pola mają co najmniej 16 px (§A). */
 @media (pointer: coarse) {
   input, textarea, select { font-size: max(16px, 1em); }

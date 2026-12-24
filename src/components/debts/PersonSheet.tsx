@@ -2,6 +2,7 @@ import { dateLong, dateMonthYear } from "@/lib/dateFormat";
 import { useId, useMemo, useState } from "react";
 import { AnimatePresence, m as motion } from "framer-motion";
 import { listItemMotion } from "@/lib/cardMotion";
+import { lightRows } from "@/lib/litRows";
 import { useMotionPref } from "@/hooks/useMotionPref";
 import { Select } from "@/components/ui/select";
 import { Sparkline } from "@/components/ui/mini-charts";
@@ -107,6 +108,7 @@ function PersonHistory({ person, onDone, reminders, addReminderNote, people, hid
     toast("Usunięto wpis", { action: { label: "Cofnij", onClick: () => {
       restoreDebt(prev);
       for (const c of cleared) reminders?.restore(c.noteId, c.at);
+      lightRows([prev.id]);
     } } });
   };
   // D-4: wpis z terminem pyta, czy zdjąć też przypomnienie (bo bywa zostawiane celowo).
@@ -167,7 +169,7 @@ function PersonHistory({ person, onDone, reminders, addReminderNote, people, hid
                     <EditDebtForm entry={e} people={names} reminders={reminders} addReminderNote={addReminderNote} hidden={hidden} proofRef={proofs.get(e.id)?.ref} onDone={() => setEditingId(null)} />
                   </motion.li>
                 ) : (
-                  <motion.li key={e.id} {...rowMotion} className={cn(cardVariant("inset"), "flex items-center gap-3 p-3")}>
+                  <motion.li key={e.id} {...rowMotion} data-row-id={e.id} className={cn(cardVariant("inset"), "flex items-center gap-3 p-3")}>
                     <span className={cn("grid size-9 shrink-0 place-items-center rounded-full", KIND_SIGN[e.kind] > 0 ? "bg-success/15 text-success-ink" : "bg-warning/15 text-warning-ink")} aria-hidden>
                       {KIND_SIGN[e.kind] > 0 ? <ArrowUpRight className="size-4" /> : <ArrowDownLeft className="size-4" />}
                     </span>

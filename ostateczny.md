@@ -27,7 +27,7 @@
 | 1.3 | „Teraz w pracy” na komputerze: tekst ściśnięty do dwóch liter, „Potem: …” ucięte (zrzut 1440 px) | ✅ 24.12. Układ według szerokości karty (`@container`), nie okna (`sm:`) | `src/components/shifts/NowCard.tsx` | S |
 | 1.4 | Grafik na telefonie: siatka zaczyna się na 561 px, limit 420 (`e2e/layout-fold.spec.ts` pada, także osobno) | ✅ 24.12. Podpowiedź w jednym wierszu pod siatką albo po pierwszym stuknięciu dnia | `src/components/shifts/ShiftsView.tsx` | S |
 | 1.5 | Ustawienia → Synchronizacja nie otwierała się offline w PWA | ✅ 24.12, z testem pilnującym wszystkich paczek offline | `vite.config.ts`, `e2e/bundle.spec.ts` | — |
-| 1.6 | Zrzuty wzorcowe przepuszczają zmiany tekstu: wzorzec Terminów na komputerze ma napis „Brak przypomnień”, którego nie ma już w kodzie, a test przechodzi | Obok progu 1% limit bezwzględny liczby pikseli; wzorce wygenerować od nowa i obejrzeć; dołożyć zrzuty z danymi dla Terminów, Długów, Ćwiczeń i Grafiku | `e2e/helpers/visual.ts` | M |
+| 1.6 | Zrzuty wzorcowe przepuszczają zmiany tekstu: wzorzec Terminów na komputerze ma napis „Brak przypomnień”, którego nie ma już w kodzie, a test przechodzi | ✅ 24.12. Obok progu 1% limit 50 pikseli; wzorce odświeżone, są też zrzuty z danymi dla Terminów, Długów, Ćwiczeń i Grafiku | `e2e/helpers/visual.ts` | M |
 | 1.7 | Praca: chip „0/18 tematów” pojawia się nad zakładkami i zsuwa je o ok. 50 px przy przejściu Budowa → Dziennik | ✅ 24.12. Chip tylko w zakładce Nauka | `src/components/study/StudyView.tsx` | S |
 | 1.8 | Pigułka „Zapisano” leży na przyciskach „Gotowe” i na tekście pustych ekranów | ✅ 24.12. W nagłówku obok logo, w stałym miejscu | `src/components/OfflineStatus.tsx` | S |
 | 1.9 | Kosz na telefonie: „Usunięcie za 29 dni” ucięte na krawędzi kafla | ✅ 24.12. Krótszy tekst „29 dni” z ikoną, pełny w opisie dla czytnika | `src/lib/trashCountdownLabels.ts` | S |
@@ -53,7 +53,7 @@
 - ✅ **2.2 Baner instalacji w jednym wierszu.** Dziś „Zainstaluj NOTKI” łamie się na cztery wiersze. Pokazać go dopiero po trzecim dniu używania. S
 - ✅ **2.3 Wyszukiwarka mówi, co przeszukuje.** W Terminach „Szukaj terminów…”, w Skrzynce „Szukaj w Skrzynce…”; dziś wszędzie „Szukaj notatek…”. S
 - ✅ **2.4 Jeden główny przycisk na ekran.** W pustych Terminach „Nowy termin” jest dwa razy, a drugi chowa się pod dolnym paskiem. S
-- ◐ **2.5 Pusty ekran mieści się nad dolnym paskiem** w każdym dziale, razem z przyciskiem. Test: najniższy przycisk powyżej paska przy 390×664. S Stan 24.12: gotowe dla widoków z listą i Długów; Dziś, Grafik, Praca i Ćwiczenia mają nad pustym stanem własne karty.
+- ✅ **2.5 Pusty ekran mieści się nad dolnym paskiem** w każdym dziale, razem z przyciskiem. Test: najniższy przycisk powyżej paska przy 390×664. S Stan 24.12: gotowe dla widoków z listą, Długów, Pracy i Ćwiczeń; w Grafiku główny przycisk to „Cykl” nad siatką, a podpowiedź przy pierwszym wejściu jest krótsza. W Dziś pusta lista na telefonie to sam napis, bo „+” i „Notatka dnia” są już na ekranie.
 
 ### Komputer
 
@@ -82,14 +82,14 @@ Zasady z `docs/ruch.md` zostają: ruch ma powód, tylko `transform` i `opacity`,
 - **3.1 Kafel staje się notatką.** Tytuł i kolor kafla płyną na swoje miejsce w otwartej notatce i wracają przy zamknięciu. Dziś przechodzi cały kafel jako jeden obraz (`note-shared` w `Index.tsx`), bez osobnego tytułu i bez drogi powrotnej do sprawdzenia. M
 - **3.2 Wiersz staje się kartą.** To samo dla osoby w Długach, klienta i budowy: nazwa przechodzi z listy do nagłówka. M
 - ✅ **3.3 Suwająca się pigułka zakładek.** W `Segmented` zaznaczenie się przesuwa, w zakładkach (`ui/tabs.tsx`) przeskakuje. Jeden wzór w całej aplikacji. S
-- **3.4 Treść zakładki wjeżdża z właściwej strony** (Budowa → Dziennik z prawej, powrót z lewej), o 12 px. S
+- ✅ **3.4 Treść zakładki wjeżdża z właściwej strony** (Budowa → Dziennik z prawej, powrót z lewej), o 12 px. S
 - **3.5 „+” rozwija się w arkusz.** Arkusz „Nowa” rośnie z przycisku, a „+” obraca się w „×”. S
 - **3.6 Szkielet przenika w treść** zamiast podmiany w jednej klatce. S
 
 ### Odpowiedź na działanie
 
 - **3.7 „Gotowe” w Terminach i na Dziś.** Ptaszek rysuje się, linia przekreśla tytuł, wiersz się zwija, a licznik „Terminy” zmniejsza się w tej samej chwili. Dziś wiersz znika. M
-- **3.8 „Cofnij” oddaje rzecz na miejsce.** Przywrócony wiersz albo kafel wjeżdża tam, skąd zniknął, z krótkim podświetleniem. Wzór już jest we wpisach Dziennika (`journal-fresh`); rozszerzyć na notatki, terminy i długi. S
+- ✅ **3.8 „Cofnij” oddaje rzecz na miejsce.** Przywrócony wiersz albo kafel wjeżdża tam, skąd zniknął, z krótkim podświetleniem. Wzór już jest we wpisach Dziennika (`journal-fresh`); rozszerzyć na notatki, terminy i długi. S
 - ✅ **3.9 Malowanie Grafiku.** Zmiana „przybija się” jak pieczątka. Przy nakładaniu cyklu dni wypełniają się falą od pierwszego, razem najwyżej 320 ms. S
 - ✅ **3.10 Liczby się przeliczają** po Twojej akcji: Należności, suma w wycenie, kalorie i białko. `AnimatedNumber` już działa w Długach i Grafiku. S
 - **3.11 Zdjęcie ląduje we wpisie.** Miniatura z aparatu leci do swojego miejsca w Dzienniku, a pasek kolejki dopełnia się po zapisaniu. M
@@ -162,6 +162,8 @@ Zmiany danych robić **pojedynczo**, każdą z testem zgodności ze starszą wer
 ---
 
 ## Etap 7 — wydanie 1.0
+
+Kolejność, numer wersji, decyzje i lista na telefon: `docs/wydanie-1.0.md`.
 
 1. **Przegląd całości:** `/simplify`, `/code-review`, pełny Vitest, dwa zielone przebiegi e2e pod rząd, telefon `@mobile`, CI.
 2. **„O aplikacji”:** nowości są dopisywane na bieżąco; przy wydaniu pięć najważniejszych trafia do dymku po aktualizacji.

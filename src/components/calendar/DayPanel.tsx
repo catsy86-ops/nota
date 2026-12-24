@@ -204,7 +204,7 @@ export function DayPanel({ day, holiday, occurrences, titleOf, shift, prevShift,
             const forecast = occ.isSeries && !occ.isNext;
             return (
               // Wejście ze stagger 40 ms — przy zmianie dnia klucze są nowe, więc lista wjeżdża na nowo.
-              <li key={`${occ.noteId}-${occ.at}`} className="rise-in" style={{ "--i": Math.min(i, 6) } as React.CSSProperties}>
+              <li key={`${occ.noteId}-${occ.at}`} data-row-id={occ.noteId} className="rise-in" style={{ "--i": Math.min(i, 6) } as React.CSSProperties}>
                 {forecast ? (
                   <>
                     <button

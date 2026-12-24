@@ -303,6 +303,9 @@ function ShiftsScreen({ notes }: { notes: Note[] }) {
   }
 
   const monthKey = format(month, "yyyy-MM");
+  // 2.5: pusty stan jest na telefonie pod siatką, a nad nią nie ma na niego miejsca (`layout-fold.spec.ts`: siatka najwyżej
+  // 420 px od góry). W Grafiku bez żadnego wpisu główną akcją jest więc „Cykl” w palecie: nic się nie przesuwa po pierwszej zmianie.
+  const patternInPalette = mobile && Object.keys(data.days).length === 0;
 
   /** Kopia poprzedniego miesiąca po dniach tygodnia (pn → pn); „Cofnij” w dymku. */
   function copyPreviousMonth() {
@@ -499,7 +502,7 @@ function ShiftsScreen({ notes }: { notes: Note[] }) {
         </div>
         <div className="order-8 flex flex-col short:col-span-full">
           {/* Telefon: pusty miesiąc pod siatką — siatka zostaje w pierwszym ekranie (Faza 3 planu wyglądu). */}
-          <EmptyShifts className="max-sm:order-1 max-sm:mb-0 max-sm:mt-3" days={data.days} isWeek={isWeek} weekStart={weekStart} monthKey={monthKey} hasTemplates={weekTemplates(data.patterns).length > 0}
+          <EmptyShifts className="max-sm:order-1 max-sm:mb-0 max-sm:mt-3" days={data.days} isWeek={isWeek} weekStart={weekStart} monthKey={monthKey} hasTemplates={weekTemplates(data.patterns).length > 0} patternInPalette={patternInPalette}
             onPattern={() => setPatternOpen(true)} onTemplate={() => setTemplateOpen(true)} onCopyPreviousMonth={copyPreviousMonth} />
           <ShiftDnd days={data.days} typesById={typesById} onTransfer={onDrop}>
             {isWeek ? (
@@ -536,6 +539,7 @@ function ShiftsScreen({ notes }: { notes: Note[] }) {
             onEditType={setEditingType}
             onAddType={() => setEditingType("new")}
             onPattern={() => setPatternOpen(true)}
+            patternPrimary={patternInPalette}
             onTemplate={() => setTemplateOpen(true)}
           />
         </div>

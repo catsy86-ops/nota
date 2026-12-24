@@ -586,6 +586,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Przegląd po Fazach 1–7 (plan wyglądu i UX, Faza 8, 2026-12-15, w toku)
 - Wygląd — jeden poziom nawigacji w Ustawieniach i spokojniejsza Hydraulika (C3 planu końcowego, 2026-12-23)
 - Mikrointerakcje: pigułka zakładek, fala cyklu i liczby (Etap 3, 2026-12-24)
+- Mikrointerakcje: treść zakładki z właściwej strony i „Cofnij” na miejsce (Etap 3, 2026-12-24)
 
 ### Wspólne — [`docs/opis/wspolne.md`](docs/opis/wspolne.md)
 

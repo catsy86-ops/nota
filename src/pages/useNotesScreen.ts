@@ -161,7 +161,7 @@ export function useNoteScreenActions({ view, groupBy, selection, confirmAction, 
   const single = useNoteActions({
     notes, archivedNotes, selectedIds, confirmAction, clearSelection,
     trashNote, restoreFromTrash, archiveNote, unarchiveNote,
-    bulkTrash, bulkArchive, bulkSetColor, bulkRestore, setSelectedIds, displayNotes: visibleNotes,
+    bulkTrash, bulkArchive, bulkSetColor, bulkRestore, setSelectedIds, displayNotes: visibleNotes, updateNote,
   });
   const exports = useNoteExport({ notes, archivedNotes, trashedNotes, selectedIds, folders, propDefs });
   const bulk = useBulkNoteOps({

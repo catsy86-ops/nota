@@ -123,9 +123,11 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
       <section data-testid="site-home-empty">
         <StatusPanel
           size="inline"
+          // Telefon (2.5): bez rysunku i z mniejszym odstępem — trzy przyciski mieszczą się nad dolnym paskiem.
+          className="max-sm:py-3 max-sm:[&_.sketch]:hidden"
           art={<Sketch paths={SITE_GLYPH} size="inline" />}
           title="Nie masz jeszcze żadnej budowy"
-          description="Tu będzie bieżąca budowa: zdjęcie, wpis głosem, plan na dziś i braki. Możesz też najpierw obejrzeć przykładową łazienkę z etapami, punktami i wpisami."
+          description="Tu będzie bieżąca budowa: zdjęcie, wpis głosem, plan na dziś i braki. Przykładowa ma etapy, punkty i wpisy."
           actions={<>
           <Button type="button" onClick={() => setNewSiteOpen(true)} className="coarse:min-h-11" data-testid="site-home-new">Dodaj pierwszą budowę</Button>
           <Button type="button" variant="outline" onClick={showDemo} disabled={busy} className="coarse:min-h-11" data-testid="demo-site-show">Pokaż przykładową budowę</Button>

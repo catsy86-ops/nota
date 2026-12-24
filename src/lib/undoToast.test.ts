@@ -9,6 +9,9 @@ vi.mock("@/lib/notify", () => {
   return { toast };
 });
 
+const lightRows = vi.hoisted(() => vi.fn());
+vi.mock("./litRows", () => ({ lightRows }));
+
 import { getDiagEntries } from "./diagnostics";
 import { toastWithUndo } from "./undoToast";
 
@@ -21,6 +24,18 @@ describe("toastWithUndo", () => {
     calls.action!(); calls.action!();
     expect(undo).toHaveBeenCalledTimes(1);
     expect(calls.success).toHaveBeenCalledWith("Cofnięto");
+  });
+
+  it("oddane wiersze podświetla dopiero po udanym cofnięciu (3.8)", () => {
+    lightRows.mockClear();
+    toastWithUndo("Usunięto", () => { throw new Error("x"); }, { rows: ["n1"] });
+    calls.action!();
+    expect(lightRows).not.toHaveBeenCalled();
+    const undo = vi.fn(() => expect(lightRows).not.toHaveBeenCalled());
+    toastWithUndo("Usunięto", undo, { rows: ["n1"] });
+    calls.action!();
+    expect(undo).toHaveBeenCalled();
+    expect(lightRows).toHaveBeenCalledWith(["n1"]);
   });
 
   it("wyjątek w undo daje błąd i wpis diagnostyczny, nie „Cofnięto”", () => {

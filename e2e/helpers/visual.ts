@@ -47,7 +47,9 @@ export async function settle(page: Page) {
   await page.evaluate(() => document.fonts.ready);
   // Toasty (odznaka „Pierwszy krok”) i pigułka zapisu `.save-status` („Zapisano” pojawia się zależnie od chwili
   // zapisu) nie są częścią widoku — ukryte stylem, bez usuwania węzłów.
-  await page.addStyleTag({ content: "[data-sonner-toaster],.save-status{display:none!important}" });
+  // `.app-title` (kopia tytułu w nagłówku): zrzut `fullPage` na chwilę zmniejsza okno, więc obserwator w `ViewTitle` uznaje
+  // raz na jakiś czas, że główka wyjechała, i napis pojawia się losowo.
+  await page.addStyleTag({ content: "[data-sonner-toaster],.save-status{display:none!important}.app-title{visibility:hidden!important}" });
   // Krój stylu dociągany przy pierwszym malowaniu (Barlow, Fraunces…) — zrzut dopiero po wczytaniu fontów.
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
 }

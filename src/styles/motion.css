@@ -191,6 +191,26 @@ html[data-motion="reduced"] .now-bar-sheen { display: none; }
 .num-roll[data-roll] > span { grid-area: 1 / 1; opacity: 0; }
 .num-roll[data-roll]::after { content: attr(data-roll); content: attr(data-roll) / ""; grid-area: 1 / 1; }
 
+/* Treść zakładki wjeżdża o 12 px (3.4, `ui/tab-slide.ts`): przewijane okno z panelami nie pokazuje od tego poziomego paska. */
+.overflow-y-auto:has(> [role="tabpanel"]) { overflow-x: hidden; }
+
+/* Podświetlony wiersz albo kafel (3.8): rzecz oddana przez „Cofnij” i nowy wpis w Dzienniku. Znacznik `data-lit` stawia
+   i zdejmuje `lightRows` (`lib/litRows.ts`). Warstwa leży nad treścią i gaśnie samą przezroczystością; w tabeli stoi na
+   komórkach, bo `position` na wierszu nie działa wszędzie. Ograniczony ruch: stały kolor do zdjęcia znacznika. */
+@keyframes row-lit { to { opacity: 0; } }
+:is([data-lit]:not(tr), tr[data-lit] > td) { position: relative; }
+:is([data-lit]:not(tr), tr[data-lit] > td)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--lit-r, inherit);
+  background: color-mix(in srgb, var(--primary) 20%, transparent);
+  pointer-events: none;
+  animation: row-lit 1.4s var(--ease-in) forwards;
+}
+li[data-lit] { --lit-r: var(--r-field); }
+html[data-motion="reduced"] :is([data-lit], [data-lit] > td)::after { animation: none; }
+
 /* Drgnięcie pola przy błędzie: gra, gdy pole z `shake-invalid` dostaje
    `aria-invalid="true"` (próba zapisu). Czerwona ramka zostaje, ruch nie. */
 @keyframes field-shake {

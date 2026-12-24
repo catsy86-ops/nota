@@ -33,7 +33,7 @@ export function runMerge(chosen: readonly Note[], all: readonly Note[], ops: Mer
   ops.bulkTrash(sourceIds);
   const message = `Scalono ${chosen.length} notatek`;
   const undo = () => { ops.updateNote(targetId, prev); ops.bulkRestore(sourceIds); };
-  toastWithUndo(message, undo, { icon: "🧩", description: `Pozostałe ${sourceIds.length} są w koszu. Cofnij je przywraca.` });
+  toastWithUndo(message, undo, { icon: "🧩", rows: sourceIds, description: `Pozostałe ${sourceIds.length} są w koszu. Cofnij je przywraca.` });
   pushAction({ kind: "bulk", label: message, count: 1, noteIds: [], undo });
   return true;
 }

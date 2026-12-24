@@ -122,7 +122,7 @@ Dział opisany w jednym miejscu; obejmuje fazy 1–3 planu z 2026-10-19 i zgodę
 
 **Wygląd telefonu (2026-10-21):**
 - **Siatka miesiąca** (`ShiftMonthGrid.tsx`): nagłówki i komórki dni są w tej samej siatce `grid-cols-7` — pomiar na 390 px potwierdził równe kolumny. Test regresyjny: `e2e/shifts-grid.spec.ts`.
-- **Zakładki Ustawień** (`SettingsDialog.tsx`): na telefonie `max-sm:text-xs`, „Kopia i dane” w jednej linii.
+- **Zakładki Ustawień** (`SettingsDialog.tsx`): na telefonie `max-sm:text-xs`, „Kopia i dane” w jednej linii, kolumny od długości nazwy (rozdział „Telefon: stały „+”…”).
 - **Style** (`SkinPicker.tsx`): nieparzysta liczba stylów — ostatni kafel na telefonie zajmuje cały wiersz, z niższą miniaturą (`max-sm:aspect-[16/6]`).
 - **Kroje** (`FontPicker.tsx`): dwie kolumny od 340 px (wcześniej od 400 px).
 - **Reset „Przywróć domyślne” w Wyglądzie** kasuje cały widok (decyzja właściciela: „Wszystko”). Potwierdzenie to lista tego, co wróci do domyślnych, i tego, czego reset nie dotyczy. Lista zmian liczona jest z aktualnego stanu przy każdym renderze.
@@ -618,12 +618,17 @@ Do 2026-12-07 start miał dwie ścieżki: `applyStartView` (D-1) i zimny start w
 
 ## Telefon: stały „+”, baner instalacji i puste ekrany (Etap 2, 2026-12-24)
 
-- **Co robi:** dolny pasek ma zawsze pięć pozycji, więc „+” nie zmienia miejsca; szukanie jest pod lupą w nagłówku i w „Więcej”. Zachęta do instalacji to jeden wiersz, pokazywany po trzech dniach używania. Pole szukania mówi, co przeszukuje („Szukaj terminów…”). Puste widoki z listą mieszczą się nad dolnym paskiem przy 390×664.
-- **Gdzie jest:** `BottomNav.tsx`, `InstallBanner.tsx`, `InstallAppButton.tsx` (`compact`), `src/lib/installPrompt.ts` (`usedLongEnough`), `SearchBar.tsx` (`SCOPE`), `EmptyState.tsx`, `reminders/RemindersView.tsx`.
+- **Co robi:** dolny pasek ma zawsze pięć pozycji, więc „+” nie zmienia miejsca; szukanie jest pod lupą w nagłówku i w „Więcej”. Zachęta do instalacji to jeden wiersz, pokazywany po trzech dniach używania. Pole szukania mówi, co przeszukuje („Szukaj terminów…”). Puste widoki z listą, Długi, Praca (zakładka Budowa) i Ćwiczenia (Odżywki) mieszczą się z przyciskami nad dolnym paskiem przy 390×664. W Grafiku bez żadnego wpisu główną akcją na telefonie jest wypełniony „Cykl” w palecie nad siatką. Zakładki Ustawień mają na telefonie równe odstępy między nazwami.
+- **Gdzie jest:** `BottomNav.tsx`, `InstallBanner.tsx`, `InstallAppButton.tsx` (`compact`), `src/lib/installPrompt.ts` (`usedLongEnough`), `SearchBar.tsx` (`SCOPE`), `EmptyState.tsx`, `reminders/RemindersView.tsx`, `study/SiteHome.tsx`, `cwiczenia/CwiczeniaView.tsx` (`EmptyList`), `shifts/ShiftsView.tsx` (`patternInPalette`), `shifts/EmptyShifts.tsx`, `shifts/BrushBar.tsx` (`patternPrimary`), `SettingsDialog.tsx` (`TAB`).
 - **Jak działa:** dni używania to różne dni sprzed dzisiaj, w których powstała albo zmieniła się notatka, bez nowego klucza w pamięci. Zakres szukania wynika z adresu, więc pole w nagłówku i w treści mówi to samo. Skrót „/” znajduje pole po atrybucie `data-notes-search`, a nie po podpowiedzi. Terminy mają jeden przycisk „Nowy termin”, w główce działu.
-- **Ograniczenia:** dzień samego przeglądania nie liczy się do baneru, a notatki z importu liczą się od razu. Pusty stan w Dziś, Grafiku, Pracy i Ćwiczeniach nadal wychodzi pod pasek, bo stoją nad nim karty tych działów.
-- **Testy:** `InstallBanner.test.tsx`, `installPrompt.test.ts`, `SearchBar.test.tsx`, `EmptyState.test.tsx`, `e2e/search-phone.spec.ts`, `e2e/empty-states-qol.spec.ts`, `e2e/reminders-phase2.spec.ts`.
-- **Commit:** `19f49749`, 2026-12-24.
+  - *Praca i Ćwiczenia:* poniżej `sm` pusty stan jest bez rysunku i z mniejszym odstępem. Opis w Pracy jest krótszy na każdym ekranie.
+  - *Grafik:* pusty stan zostaje na telefonie pod siatką, bo nad nią przesunąłby ją za próg 420 px (`layout-fold.spec.ts`), a po pierwszej zmianie siatka podjechałaby pod palcem. Dlatego `patternInPalette` (telefon, zero wpisów w grafiku) zdejmuje z niego „Nałóż cykl” i wypełnia „Cykl” w palecie. Rozmiar przycisku się nie zmienia, więc nic się nie przesuwa. „Szablon tygodnia” zostaje.
+  - *Grafik, pierwsze wejście:* podpowiedź „Pierwszy raz w Grafiku?” (`guide/ShiftsHint.tsx`) ma dwa krótkie zdania, bo dłuższa spychała „Cykl” pod pasek.
+  - *Dziś:* nad pustą listą stoją karty dnia, więc na telefonie lista ma sam napis, bez rysunku (poniżej `sm`) i bez „Nowa notatka” (poniżej `md`). Zapisuje „+” i „Notatka dnia”.
+  - *Zakładki Ustawień:* kolumny `repeat(4, auto)` z `justify-stretch` zamiast czterech równych. W równych „Kopia i dane” była szersza niż jej pole i stykała się z wybraną zakładką. Wspólny `ui/tabs.tsx` bez zmian.
+- **Ograniczenia:** dzień samego przeglądania nie liczy się do baneru, a notatki z importu liczą się od razu. Pomiary dotyczą domyślnego tekstu na dotyku (112,5 %); przy większym puste stany mogą wyjść pod pasek.
+- **Testy:** `InstallBanner.test.tsx`, `installPrompt.test.ts`, `SearchBar.test.tsx`, `EmptyState.test.tsx`, `shifts/EmptyShifts.test.tsx`, `e2e/search-phone.spec.ts`, `e2e/empty-states-qol.spec.ts` (każdy dział przy 390×664, siatka Grafiku nieruchoma po pierwszej zmianie), `e2e/guides.spec.ts` (podpowiedź Grafiku nad paskiem), `e2e/settings-a11y.spec.ts` (odstępy zakładek przy 390 i 360 px), `e2e/reminders-phase2.spec.ts`.
+- **Commit:** `19f49749`, 2026-12-24; Praca, Ćwiczenia, Dziś, Grafik i zakładki Ustawień — jeszcze bez commita, 2026-12-24.
 
 ## Leniwe części przy słabym zasięgu (2026-12-24)
 

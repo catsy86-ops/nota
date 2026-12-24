@@ -59,7 +59,7 @@ export function JournalItemMenu({ entry: e, resolved, onToggleResolved }: {
     const removed = removeJournalEntry(e.id);
     if (!removed) return;
     haptic("tap");
-    toastWithUndo("Usunięto wpis", () => restoreJournalEntry(removed), { id: "journal-removed" });
+    toastWithUndo("Usunięto wpis", () => restoreJournalEntry(removed), { id: "journal-removed", rows: [e.id] });
   }
 
   return (

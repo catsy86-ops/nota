@@ -227,6 +227,7 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
   const reminders = useMemo(() => studyReminders(journal, dayNow, studySites, jobs), [journal, studySites, jobs, dayNow]);
 
   return (
+    <>
     <div className="space-y-6" data-testid="study-journal">
       {/* Szeroki ekran (xl): wpisy w kolumnie do 48 rem, obok przyklejony panel filtrów — przewijanie
           dziennika nie zabiera wyszukiwarki ani „Otwarte” (plan UI 2.4). Węższe: jedna kolumna jak dotąd. */}
@@ -550,7 +551,6 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
         )}
       </section>
       <JournalEntrySheet onPractice={onPractice} />
-      <JournalPhotoButton siteName={photoSite} onNoSite={() => openJournalSheet()} />
       <NewSiteDialog key={dlg.newSiteJob ? "job" : "site"} open={is.newSite} onOpenChange={toggler("newSite")} dir={dir} initialJob={dlg.newSiteJob} onCreated={(id) => setCard(id)} onPackage={dlg.setSitePackage} />
       <SitePackageImportDialog pkg={dlg.sitePackage} onClose={() => dlg.setSitePackage(null)} onDone={(id) => { dlg.setSitePackage(null); setCard(id); }} />
       {is.invoices && (
@@ -600,6 +600,9 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
       />
       <PhotoGalleryDialog zoom={zoom} onIndex={(index) => setZoom((z) => (z ? { ...z, index } : z))} onClose={() => setZoom(null)} />
     </div>
+    {/* Obok, nie w środku: treść zakładki wjeżdża z boku (`watchTabSlide`), a przycisk przyklejony do ekranu ma stać. */}
+    <JournalPhotoButton siteName={photoSite} onNoSite={() => openJournalSheet()} />
+    </>
   );
 }
 

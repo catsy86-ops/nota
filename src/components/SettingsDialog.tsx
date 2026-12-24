@@ -27,6 +27,8 @@ interface SettingsDialogProps {
 }
 
 const SETTINGS_TABS = ["appearance", "general", "backup", "sync"] as const;
+/** Zakładka: na telefonie mały tekst i cel dotyku co najmniej 44 px w obu kierunkach. */
+const TAB = "gap-1.5 max-sm:min-w-[44px] max-sm:px-1 max-sm:text-xs max-sm:whitespace-normal";
 
 export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -122,12 +124,14 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
 
         <Tabs value={activeTab} onValueChange={chooseTab} className="flex-1 flex flex-col min-h-0">
           {/* Na telefonie same nazwy (ikona bez podpisu nie mówi, co jest w zakładce). */}
-          <TabsList className="mb-3 grid grid-cols-4 w-full h-auto">
-            <TabsTrigger value="appearance" className="gap-1.5 max-sm:text-xs"><LayoutGrid className="hidden sm:block size-3.5" aria-hidden /><span>Wygląd</span></TabsTrigger>
-            <TabsTrigger value="general" className="gap-1.5 max-sm:text-xs"><Pencil className="hidden sm:block size-3.5" aria-hidden /><span>Ogólne</span></TabsTrigger>
-            {/* „Kopia i dane” może się zawinąć na wąskim ekranie — zakładka nie ma mieć stałej wysokości na jeden wiersz. */}
-            <TabsTrigger value="backup" className="gap-1.5 max-sm:text-xs"><Database className="hidden sm:block size-3.5" aria-hidden /><span>Kopia i dane</span></TabsTrigger>
-            <TabsTrigger value="sync" className="gap-1.5 max-sm:text-xs"><Wifi className="hidden sm:block size-3.5" aria-hidden /><span>Sync</span></TabsTrigger>
+          {/* Telefon: kolumny od długości nazwy, nie po równo — w równych „Kopia i dane” wychodziła poza swoje pole i stykała się
+              z wybraną zakładką obok. Wolne miejsce dzieli się po równo, więc odstępy między nazwami są jednakowe. */}
+          <TabsList className="mb-3 grid grid-cols-4 max-sm:grid-cols-[repeat(4,auto)] max-sm:justify-stretch max-sm:gap-1 w-full h-auto">
+            <TabsTrigger value="appearance" className={TAB}><LayoutGrid className="hidden sm:block size-3.5" aria-hidden /><span>Wygląd</span></TabsTrigger>
+            <TabsTrigger value="general" className={TAB}><Pencil className="hidden sm:block size-3.5" aria-hidden /><span>Ogólne</span></TabsTrigger>
+            {/* Przy bardzo dużym tekście „Kopia i dane” się zawija — zakładka nie ma mieć stałej wysokości na jeden wiersz. */}
+            <TabsTrigger value="backup" className={TAB}><Database className="hidden sm:block size-3.5" aria-hidden /><span>Kopia i dane</span></TabsTrigger>
+            <TabsTrigger value="sync" className={TAB}><Wifi className="hidden sm:block size-3.5" aria-hidden /><span>Sync</span></TabsTrigger>
           </TabsList>
 
           {/* -mx-1 px-1: pierścień zaznaczenia przy lewej krawędzi nie jest przycinany. Odstęp od kart jest nad

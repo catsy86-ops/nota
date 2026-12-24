@@ -350,7 +350,7 @@ Dział opisany w jednym miejscu. Kalendarz pokazuje terminy przypomnień (`remin
 
 - **Podpowiedź Grafiku na telefonie** to karteczka nad siatką (`ShiftsView.tsx`), a nie dymek nad dolnym paskiem, który zasłaniał dwa tygodnie miesiąca. Po „Rozumiem” zostaje tylko dla czytnika ekranu.
 - **Skróty klawiatury Grafiku** są na liście pod „?” (`src/lib/shortcuts.ts`); nad siatką zostało jedno zdanie, a pełny opis słyszy czytnik ekranu.
-- **Pusty miesiąc** (`EmptyShifts.tsx`): główna akcja to „Nałóż cykl” albo „Przedłuż cykl”. „Szablon tygodnia” pojawia się, gdy jest zapisany szablon, a „Skopiuj poprzedni miesiąc”, gdy poprzedni miesiąc ma zmiany.
+- **Pusty miesiąc** (`EmptyShifts.tsx`): główna akcja to „Nałóż cykl” albo „Przedłuż cykl”. „Szablon tygodnia” pojawia się, gdy jest zapisany szablon, a „Skopiuj poprzedni miesiąc”, gdy poprzedni miesiąc ma zmiany. Na telefonie, gdy grafik nie ma żadnego wpisu, „Nałóż cykl” zastępuje wypełniony „Cykl” w palecie, a pusty stan pod siatką do niego kieruje (`patternInPalette`, opis w `powloka.md`).
 - **Pasek zmian na telefonie** (`BrushBar.tsx`): „Szablon” to sama ikona (nazwa dla czytnika), więc wybrana zmiana mieści się obok. Wybrany pędzel przewija się na środek.
 - **Panel boczny Grafiku** wygasza krawędź, za którą jest dalsza treść (`scroll-fade-y` w `utilities.css`; bez wsparcia `animation-timeline` — bez maski).
 - **Kalendarz:** przełącznik widoku na komputerze ma te same nazwy i kolejność co na telefonie: „Miesiąc”, „Tydzień” (węższy ekran: „3 dni”), „Lista”.

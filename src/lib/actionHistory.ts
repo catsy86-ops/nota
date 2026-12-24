@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { logDiag } from "@/lib/diagnostics";
+import { lightRows } from "@/lib/litRows";
 
 export type ActionKind = "trash" | "archive" | "bulk";
 
@@ -108,6 +109,7 @@ export function undoAction(id: string) {
     logDiag("error", "actionHistory", `undo failed (${entry.kind})`, err);
     return false;
   }
+  lightRows(entry.noteIds);
   entries = entries.map((e) => (e.id === id ? { ...e, undone: true } : e));
   emit();
   return true;

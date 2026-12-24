@@ -260,7 +260,7 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
     if (!editing) return;
     const entry = removeJournalEntry(editing);
     closeJournalSheet();
-    if (entry) toastWithUndo("Usunięto wpis", () => restoreJournalEntry(entry), { id: "journal-removed" });
+    if (entry) toastWithUndo("Usunięto wpis", () => restoreJournalEntry(entry), { id: "journal-removed", rows: [entry.id] });
   }
 
   const entryForm = { form, getForm, patch };

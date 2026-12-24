@@ -67,7 +67,7 @@ export function ReminderQuickActions({ note, onUpdate, className }: ReminderQuic
             onUpdate(id, patch);
             setDone(false);
             const undoEffects = runDoneEffects(note);
-            toastWithUndo(message, () => { onUpdate(id, prev); undoEffects(); }, { id: `rem-done-${id}` });
+            toastWithUndo(message, () => { onUpdate(id, prev); undoEffects(); }, { id: `rem-done-${id}`, rows: [id] });
             focus();
           });
         }}
@@ -84,7 +84,7 @@ export function ReminderQuickActions({ note, onUpdate, className }: ReminderQuic
           onUpdate(id, patch);
           // C5: ostatni wybór staje się przyciskiem „Odłóż” w powiadomieniach.
           setSnoozeChoice("tomorrow9");
-          toastWithUndo(message, () => onUpdate(id, prev), { id: `rem-snooze-${id}` });
+          toastWithUndo(message, () => onUpdate(id, prev), { id: `rem-snooze-${id}`, rows: [id] });
         }}
         className="pressable inline-flex items-center gap-1 rounded-full bg-foreground/5 px-2 sm:px-2.5 py-1 coarse:min-h-11 coarse:min-w-11 justify-center text-2xs font-medium text-muted-foreground hover:text-foreground"
         aria-label="Jutro rano"
@@ -101,7 +101,7 @@ export function ReminderQuickActions({ note, onUpdate, className }: ReminderQuic
           onUpdate(id, patch);
           // C5: ostatni wybór staje się przyciskiem „Odłóż” w powiadomieniach.
           setSnoozeChoice("inHour");
-          toastWithUndo(message, () => onUpdate(id, prev), { id: `rem-snooze-${id}` });
+          toastWithUndo(message, () => onUpdate(id, prev), { id: `rem-snooze-${id}`, rows: [id] });
         }}
         className="pressable inline-flex items-center rounded-full bg-foreground/5 px-2 sm:px-2.5 py-1 coarse:min-h-11 coarse:min-w-11 justify-center text-2xs font-medium text-muted-foreground hover:text-foreground"
         aria-label="+1 h — za godzinę"
@@ -129,7 +129,7 @@ export function ReminderQuickActions({ note, onUpdate, className }: ReminderQuic
                 onUpdate(id, patch);
                 // C5: ostatni wybór staje się przyciskiem „Odłóż” w powiadomieniach.
                 setSnoozeChoice(o.kind);
-                toastWithUndo(message, () => onUpdate(id, prev), { id: `rem-snooze-${id}` });
+                toastWithUndo(message, () => onUpdate(id, prev), { id: `rem-snooze-${id}`, rows: [id] });
               }}
             >
               {o.label}
@@ -143,7 +143,7 @@ export function ReminderQuickActions({ note, onUpdate, className }: ReminderQuic
                 const { patch, message } = endSeriesUpdate(note)!;
                 haptic("tap");
                 onUpdate(id, patch);
-                toastWithUndo(message, () => onUpdate(id, prev), { id: `rem-end-${id}` });
+                toastWithUndo(message, () => onUpdate(id, prev), { id: `rem-end-${id}`, rows: [id] });
               }}
             >
               Zakończ serię
@@ -156,7 +156,7 @@ export function ReminderQuickActions({ note, onUpdate, className }: ReminderQuic
         const { patch, message } = snoozeToUpdate(note, at, Date.now());
         haptic("tap");
         onUpdate(id, patch);
-        toastWithUndo(message, () => onUpdate(id, prev), { id: `rem-snooze-${id}` });
+        toastWithUndo(message, () => onUpdate(id, prev), { id: `rem-snooze-${id}`, rows: [id] });
       }} />
     </div>
   );

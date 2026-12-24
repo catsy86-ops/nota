@@ -99,11 +99,11 @@ export function useReminderNotifications(
       const at = notificationSnoozeAt(pushPrefs.get().snooze ?? "in10", now);
       const t = snoozeTarget(note, at, now);
       firedCbRef.current(note.id, t.reminder, seriesDay(note), t.reminderBase);
-      toastWithUndo(`Odłożono do ${formatReminderShort(at)}`, restore, { id: `reminder-snooze-${note.id}` });
+      toastWithUndo(`Odłożono do ${formatReminderShort(at)}`, restore, { id: `reminder-snooze-${note.id}`, rows: [note.id] });
     } else if (action === "done") {
       markDone(note, Date.now(), firedCbRef.current);
       const undoEffects = runDoneEffects(note);
-      toastWithUndo("Przypomnienie odhaczone", () => { restore(); undoEffects(); }, { id: `reminder-done-${note.id}` });
+      toastWithUndo("Przypomnienie odhaczone", () => { restore(); undoEffects(); }, { id: `reminder-done-${note.id}`, rows: [note.id] });
     }
   });
   useEffect(() => {
@@ -136,7 +136,7 @@ export function useReminderNotifications(
     const restore = () => firedCbRef.current(note.id, note.reminder, note.reminderDay, note.reminderBase);
     const t = snoozeTarget(note, at, now);
     firedCbRef.current(note.id, t.reminder, seriesDay(note), t.reminderBase);
-    toastWithUndo(`Odłożono do ${formatReminderShort(at)}`, restore, { id: `reminder-snooze-${note.id}` });
+    toastWithUndo(`Odłożono do ${formatReminderShort(at)}`, restore, { id: `reminder-snooze-${note.id}`, rows: [note.id] });
   });
   useEffect(() => onNotificationInput("snooze-at", ({ text, noteId }) => {
     const note = notesRef.current.find((n) => n.id === noteId);
@@ -236,7 +236,7 @@ export function useReminderNotifications(
               }
               toastWithUndo(`Odłożono ${snapshot.length} o godzinę`, () => {
                 for (const { note, prev } of snapshot) firedCbRef.current(note.id, prev.reminder, prev.reminderDay, prev.reminderBase);
-              }, { id: "reminders-due-snooze" });
+              }, { id: "reminders-due-snooze", rows: snapshot.map((s) => s.note.id) });
             },
           },
           cancel: showAllRef.current ? { label: "Zobacz", onClick: () => showAllRef.current?.() } : undefined,

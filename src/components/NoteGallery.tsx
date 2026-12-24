@@ -52,7 +52,7 @@ export function NoteGallery({ notes, onOpen, selectedIds, propDefs = [] }: NoteG
               .filter(([, text]) => text !== "")
               .slice(0, GALLERY_FIELDS);
         return (
-          <li key={n.id} className="min-w-0">
+          <li key={n.id} data-row-id={n.id} className="min-w-0">
             <div
               data-note-card-gallery={n.id}
               role="button"

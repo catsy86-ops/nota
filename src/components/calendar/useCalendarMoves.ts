@@ -70,15 +70,15 @@ export function useCalendarMoves({ notesById, onSetReminder, month, setMonth, se
     else onSetReminder(noteId, next, repeat, before.day, undefined, before.allDay, before.until);
     // Ostatni termin serii: pominięcie ją kończy — komunikat mówi to wprost, nie jak zwykłe pominięcie.
     const undo = () => onSetReminder(noteId, before.reminder, before.repeat, before.day, before.base, before.allDay, before.until);
-    if (next === null) toastWithUndo("Seria zakończona", undo, { icon: "🏁", description: "To był ostatni termin serii." });
-    else toastWithUndo("Wystąpienie pominięte", undo, { icon: "⏭️" });
+    if (next === null) toastWithUndo("Seria zakończona", undo, { icon: "🏁", rows: [noteId], description: "To był ostatni termin serii." });
+    else toastWithUndo("Wystąpienie pominięte", undo, { icon: "⏭️", rows: [noteId] });
     focusDay(new Date(at));
   }
 
   function handleClear(noteId: string) {
     const before = previousOf(noteId);
     onSetReminder(noteId, null, "none", undefined, undefined, undefined, undefined);
-    toastWithUndo("Usunięto termin", () => onSetReminder(noteId, before.reminder, before.repeat, before.day, before.base, before.allDay, before.until), { icon: "🔕" });
+    toastWithUndo("Usunięto termin", () => onSetReminder(noteId, before.reminder, before.repeat, before.day, before.base, before.allDay, before.until), { icon: "🔕", rows: [noteId] });
     focusDay(selectedDay);
   }
 

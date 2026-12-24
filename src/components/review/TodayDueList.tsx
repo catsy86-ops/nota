@@ -57,7 +57,7 @@ export function TodayDueList({ notes, onOpen, onOpenReminders, onUpdate }: { not
     haptic("tap");
     for (const m of moved) onUpdate(m.note.id, m.patch);
     toastWithUndo(`Przełożono ${moved.length} ${pluralPl(moved.length, ["termin", "terminy", "terminów"])} na jutro, 9:00`,
-      () => { for (const m of moved) onUpdate(m.note.id, m.prev); }, { id: "rem-reschedule-all" });
+      () => { for (const m of moved) onUpdate(m.note.id, m.prev); }, { id: "rem-reschedule-all", rows: moved.map((m) => m.note.id) });
     // Przycisk znika razem z zaległymi — fokus idzie na nagłówek karty, nie na początek strony.
     if (heading) { heading.tabIndex = -1; heading.focus(); }
   }
@@ -107,7 +107,7 @@ export function TodayDueList({ notes, onOpen, onOpenReminders, onUpdate }: { not
               </div>
               <ul className="mt-1 divide-y divide-border/50">
                 {shown.map((n) => (
-                  <li key={n.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 py-2">
+                  <li key={n.id} data-row-id={n.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 py-2">
                     <button
                       type="button"
                       onClick={() => onOpen(n.id)}

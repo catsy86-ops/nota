@@ -1,7 +1,7 @@
 import { timeHm } from "@/lib/dateFormat";
 import { money } from "@/lib/study/billing";
 import { contextMenuTrigger } from "@/hooks/useContextMenu";
-import { lazy, memo, Suspense, useState } from "react";
+import { lazy, memo, Suspense, useEffect, useRef, useState } from "react";
 import { Check, CircleCheck, CloudSun, Cylinder, Flag, Gauge, MapPin, Mic, Package, Play, Ruler, Wrench } from "lucide-react";
 import { fittingsLine } from "@/lib/study/fittings";
 import { pipesLine } from "@/lib/study/pipes";
@@ -9,6 +9,7 @@ import { isFreshEntry } from "@/lib/study/entrySheet";
 import { requestCustomPrefill } from "@/lib/study/customPrefill";
 import { CHIP_ACCENT } from "@/components/ui/chip";
 import { cn } from "@/lib/utils";
+import { lightRows } from "@/lib/litRows";
 import { readingsLine, testLine } from "@/lib/study/pressureTest";
 import { slopeLabel } from "@/lib/study/slope";
 import { mapsUrl } from "@/lib/study/geo";
@@ -51,8 +52,15 @@ function JournalItemRow({ entry: e, total, stage, onPractice, onTopic, onZoom }:
   const dimensionCount = Object.values(e.dimensions ?? {}).reduce((n, list) => n + list.length, 0);
   /** Pole „Jak rozwiązane?” otwarte — samo po oznaczeniu problemu jako rozwiązanego, jeśli brak opisu. */
   const [solving, setSolving] = useState(false);
-  // Świeżo dodany wpis: podświetlenie przy montażu wiersza (§9 W5); jednorazowe, bez zapamiętywania.
+  // Świeżo dodany wpis: podświetlenie przy montażu wiersza (§9 W5), wspólne z „Cofnij” (`lightRows`). Raz — ref przeżywa
+  // schowanie zakładki w `<Activity>`, a efekt po powrocie rusza od nowa.
   const [fresh] = useState(() => isFreshEntry(e.id));
+  const lit = useRef(false);
+  useEffect(() => {
+    if (!fresh || lit.current) return;
+    lit.current = true;
+    lightRows([e.id]);
+  }, [fresh, e.id]);
   /** H5.1: „Marek, 9:40” — autor przy wpisach z innego telefonu (pomocnik); swoje bez podpisu. */
   const author = otherAuthor(e.by, useAuthor());
 
@@ -66,7 +74,7 @@ function JournalItemRow({ entry: e, total, stage, onPractice, onTopic, onZoom }:
   return (
     // Wpis jak linijka w zeszycie: godzina na marginesie, linia oddziela wpisy zamiast ramki.
     // Q5.3: prawy przycisk na wpisie otwiera to samo menu „⋯” (`JournalItemMenu`).
-    <li onContextMenu={contextMenuTrigger(`journal:${e.id}`)} className={cn("grid grid-cols-[3.25rem_minmax(0,1fr)] gap-x-3 border-b border-dashed border-border/70 py-3 first:pt-1 last:border-b-0", fresh && "journal-fresh")} data-fresh={fresh || undefined} data-journal-entry={e.kind} data-resolved={resolved || undefined}>
+    <li onContextMenu={contextMenuTrigger(`journal:${e.id}`)} className="grid grid-cols-[3.25rem_minmax(0,1fr)] gap-x-3 border-b border-dashed border-border/70 py-3 first:pt-1 last:border-b-0" data-row-id={e.id} data-fresh={fresh || undefined} data-journal-entry={e.kind} data-resolved={resolved || undefined}>
       <time
         dateTime={new Date(e.at).toISOString()}
         className="border-r border-primary/30 pr-2 pt-0.5 text-right font-mono text-xs tabular-nums text-muted-foreground"

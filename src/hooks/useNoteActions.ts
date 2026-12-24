@@ -21,6 +21,7 @@ export interface NoteActionsDeps {
   bulkSetColor: (ids: string[], color: NoteColor) => void;
   bulkRestore: (ids: string[]) => void;
   setSelectedIds: (ids: Set<string>) => void;
+  updateNote: (id: string, patch: Partial<Note>) => void;
   displayNotes: Note[];
 }
 
@@ -28,7 +29,7 @@ export interface NoteActionsDeps {
 export function useNoteActions({
   notes, archivedNotes, selectedIds, confirmAction, clearSelection,
   trashNote, restoreFromTrash, archiveNote, unarchiveNote,
-  bulkTrash, bulkArchive, bulkSetColor, bulkRestore, setSelectedIds, displayNotes,
+  bulkTrash, bulkArchive, bulkSetColor, bulkRestore, setSelectedIds, displayNotes, updateNote,
 }: NoteActionsDeps) {
   // Pojedyncze akcje trafiają do każdej karty — czytają notatki przez ref,
   // żeby zmiana jednej notatki nie dawała nowych callbacków dla wszystkich.
@@ -46,6 +47,11 @@ export function useNoteActions({
       .join(" • ");
   }, [notes, archivedNotes]);
 
+  // Kosz zdejmuje przypięcie i archiwum, a archiwum przypięcie. „Cofnij” oddaje notatkę tam, skąd zniknęła (3.8).
+  const putBack = useCallback((before: (Note | undefined)[]) => {
+    for (const n of before) if (n?.pinned || n?.archived) updateNote(n.id, { pinned: n.pinned, archived: n.archived });
+  }, [updateNote]);
+
   const handleTrashSingle = useCallback((id: string) => {
     const note = notesRef.current.find((n) => n.id === id) || archivedRef.current.find((n) => n.id === id);
     const title = note?.locked ? "Notatka prywatna" : note?.title?.trim() || note?.content?.trim().slice(0, 60) || "Bez tytułu";
@@ -57,15 +63,16 @@ export function useNoteActions({
       run: () => {
         glowAtNote(id, "trash");
         trashNote(id);
-        const undo = () => restoreFromTrash(id);
+        const undo = () => { restoreFromTrash(id); putBack([note]); };
         pushAction({ kind: "trash", label: title, count: 1, noteIds: [id], preview, undo });
         toastWithUndo("Przeniesiono do kosza", undo, {
           description: title,
           icon: "🗑️",
+          rows: [id],
         });
       },
     });
-  }, [trashNote, restoreFromTrash, notesRef, archivedRef, confirmAction]);
+  }, [trashNote, restoreFromTrash, putBack, notesRef, archivedRef, confirmAction]);
 
   const handleArchiveSingle = useCallback((id: string) => {
     const note = notesRef.current.find((n) => n.id === id);
@@ -78,19 +85,21 @@ export function useNoteActions({
       run: () => {
         glowAtNote(id, "archive");
         archiveNote(id);
-        const undo = () => unarchiveNote(id);
+        const undo = () => { unarchiveNote(id); putBack([note]); };
         pushAction({ kind: "archive", label: title, count: 1, noteIds: [id], preview, undo });
         toastWithUndo("Zarchiwizowano", undo, {
           description: title,
           icon: "📦",
+          rows: [id],
         });
       },
     });
-  }, [archiveNote, unarchiveNote, notesRef, confirmAction]);
+  }, [archiveNote, unarchiveNote, putBack, notesRef, confirmAction]);
 
   const handleBulkTrash = useCallback(() => {
     const ids = Array.from(selectedIds);
     const preview = bulkPreview(ids);
+    const before = [...notes, ...archivedNotes].filter((n) => selectedIds.has(n.id));
     confirmAction({
       kind: "trash",
       title: `${ids.length} notatek`,
@@ -100,19 +109,21 @@ export function useNoteActions({
           .forEach((p, i) => { if (p) window.setTimeout(() => glowPulse(p, "trash"), i * 55); });
         bulkTrash(ids);
         clearSelection();
-        const undo = () => bulkRestore(ids);
+        const undo = () => { bulkRestore(ids); putBack(before); };
         pushAction({ kind: "trash", label: `${ids.length} notatek`, count: ids.length, noteIds: ids, preview, undo });
         toastWithUndo(`Przeniesiono ${ids.length} do kosza`, undo, {
           description: "Kliknij Cofnij, aby przywrócić",
           icon: "🗑️",
+          rows: ids,
         });
       },
     });
-  }, [selectedIds, bulkTrash, bulkRestore, clearSelection, confirmAction, bulkPreview]);
+  }, [notes, archivedNotes, selectedIds, bulkTrash, bulkRestore, putBack, clearSelection, confirmAction, bulkPreview]);
 
   const handleBulkArchive = useCallback(() => {
     const ids = Array.from(selectedIds);
     const preview = bulkPreview(ids);
+    const before = [...notes, ...archivedNotes].filter((n) => selectedIds.has(n.id));
     confirmAction({
       kind: "archive",
       title: `${ids.length} notatek`,
@@ -122,15 +133,16 @@ export function useNoteActions({
           .forEach((p, i) => { if (p) window.setTimeout(() => glowPulse(p, "archive"), i * 55); });
         bulkArchive(ids);
         clearSelection();
-        const undo = () => { ids.forEach(unarchiveNote); };
+        const undo = () => { ids.forEach(unarchiveNote); putBack(before); };
         pushAction({ kind: "archive", label: `${ids.length} notatek`, count: ids.length, noteIds: ids, preview, undo });
         toastWithUndo(`Zarchiwizowano ${ids.length}`, undo, {
           description: "Kliknij Cofnij, aby przywrócić",
           icon: "📦",
+          rows: ids,
         });
       },
     });
-  }, [selectedIds, bulkArchive, unarchiveNote, clearSelection, confirmAction, bulkPreview]);
+  }, [notes, archivedNotes, selectedIds, bulkArchive, unarchiveNote, putBack, clearSelection, confirmAction, bulkPreview]);
 
   const handleBulkColor = useCallback((c: NoteColor) => {
     const ids = Array.from(selectedIds);

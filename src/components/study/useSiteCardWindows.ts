@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { prefersReducedMotion } from "@/lib/motion";
 import { rememberSection, startSection, visibleSections, type CardSection } from "@/lib/study/cardSection";
-import { canViewTransition, withViewTransition } from "@/lib/viewTransition";
 import { useTrackUse } from "@/lib/study/usage";
 import type { Handover } from "@/lib/study/handover";
 
@@ -49,16 +47,13 @@ export function useCardSection(siteId: string | undefined, isJob: boolean) {
     setSectionFor(siteId);
     if (siteId) setSection(startSection(siteId, sections));
   }
+  // Ruch daje sam pasek zakładek (`watchTabSlide`, 3.4). Przejście widoku grało tu drugi raz i blokowało dotyk na 150 ms.
   const pickSection = (sec: CardSection) => {
-    if (canViewTransition() && !prefersReducedMotion()) {
-      withViewTransition(() => { setSection(sec); if (siteId) rememberSection(siteId, sec); });
-    } else {
-      setSection(sec);
-      if (siteId) rememberSection(siteId, sec);
-    }
+    setSection(sec);
+    if (siteId) rememberSection(siteId, sec);
   };
   /** „Brak” z paska kciuka: segment Materiał i fokus w polu „Czego brakuje” (klawiatura od razu). */
-  // Fokus idzie po przełączeniu segmentu (w efekcie), bo przejście widoku podmienia segment dopiero w następnej klatce (audyt UI #13).
+  // Fokus idzie po przełączeniu segmentu (w efekcie), bo wcześniej panel jest jeszcze ukryty (audyt UI #13).
   const focusShortage = useRef(false);
   const addShortageHere = () => {
     focusShortage.current = true;

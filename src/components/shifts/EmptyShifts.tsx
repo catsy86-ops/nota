@@ -4,13 +4,14 @@ import { Sketch } from "@/components/art/Sketch";
 import { EMPTY_GLYPHS } from "@/lib/emptyGlyphs";
 import { StatusPanel } from "@/components/StatusPanel";
 import { addDaysToKey } from "@/lib/week";
+import { TAP } from "@/lib/platform";
 import type { DayEntry } from "@/lib/shifts";
 
 /**
  * G2.2: pusty miesiąc i pusty tydzień mają ten sam pusty stan. Z wcześniejszymi dniami proponujemy
  * przedłużenie cyklu. Nic nie renderuje, gdy w widocznym okresie jest choć jeden wpis.
  */
-export function EmptyShifts({ days, isWeek, weekStart, monthKey, hasTemplates, onPattern, onTemplate, onCopyPreviousMonth, className }: {
+export function EmptyShifts({ days, isWeek, weekStart, monthKey, hasTemplates, patternInPalette = false, onPattern, onTemplate, onCopyPreviousMonth, className }: {
   days: Record<string, DayEntry>;
   isWeek: boolean;
   weekStart: string;
@@ -18,6 +19,11 @@ export function EmptyShifts({ days, isWeek, weekStart, monthKey, hasTemplates, o
   monthKey: string;
   /** Są zapisane szablony tygodnia; bez nich ten przycisk prowadziłby do pustej listy. */
   hasTemplates: boolean;
+  /**
+   * Telefon, Grafik bez żadnego wpisu (2.5): główną akcją jest wypełniony „Cykl” w palecie nad siatką, więc tutaj zostaje
+   * tylko zdanie, które do niego kieruje. Drugi taki sam przycisk stał pod siatką, poza pierwszym ekranem.
+   */
+  patternInPalette?: boolean;
   onPattern: () => void;
   onTemplate: () => void;
   onCopyPreviousMonth: () => void;
@@ -37,11 +43,14 @@ export function EmptyShifts({ days, isWeek, weekStart, monthKey, hasTemplates, o
     <section aria-label={isWeek ? "Pusty tydzień" : "Pusty miesiąc"} className={cn("mb-3", className)}>
       <StatusPanel size="inline" art={<Sketch paths={EMPTY_GLYPHS.week!} size="inline" />} className="p-4"
         title={isWeek ? "W tym tygodniu nie ma zmian." : "W tym miesiącu nie ma jeszcze zmian."}
-        actions={
+        description={patternInPalette ? `${TAP} dni po kolei albo nałóż powtarzalny układ przyciskiem „Cykl” nad kalendarzem.` : undefined}
+        actions={(!patternInPalette || hasTemplates || canCopy) &&
           <>
-            <Button type="button" onClick={onPattern} className="coarse:h-11">
-              {extend ? "Przedłuż cykl" : "Nałóż cykl"}
-            </Button>
+            {!patternInPalette && (
+              <Button type="button" onClick={onPattern} className="coarse:h-11">
+                {extend ? "Przedłuż cykl" : "Nałóż cykl"}
+              </Button>
+            )}
             {hasTemplates && (
               <Button type="button" onClick={onTemplate} variant="outline" className="coarse:h-11">
                 Szablon tygodnia

@@ -111,7 +111,8 @@ export function EmptyState({ view, search, elsewhere, onGo, onNew, onClearSearch
       tone="empty"
       // Telefon (2.5): mniejszy szkic i odstępy, żeby przycisk stał nad dolnym paskiem także przy 390×664.
       // W Skrzynce i folderze nad pustym stanem stoi jeszcze pole zapisu albo akcje folderu — tam bez rysunku.
-      className={cn("py-2 sm:py-24", view === "inbox" || view === "folder" ? "max-sm:[&>:first-child]:hidden" : "max-sm:[&_.sketch]:h-20 max-sm:[&_.sketch]:w-28")}
+      // W Dziś wyżej są karty dnia: sam napis, bo „+” i „Notatka dnia” już widać.
+      className={cn("py-2 sm:py-24", view === "inbox" || view === "folder" || view === "today" ? "max-sm:[&>:first-child]:hidden" : "max-sm:[&_.sketch]:h-20 max-sm:[&_.sketch]:w-28")}
       icon={Sketch ?? null}
       art={hasEmptyIllustration(view) ? (
         <EmptyIllustration view={view} />
@@ -127,7 +128,7 @@ export function EmptyState({ view, search, elsewhere, onGo, onNew, onClearSearch
       {onNew && view !== "reminders" && (
         // Pusty widok: jeden główny przycisk (N-3, plan Notatek 4.6), też w Notatkach — wiersz zapisu bywa schowany na telefonie.
         // Przycisk otwiera nową notatkę (1d planu).
-        <div className="mt-4 sm:mt-6 flex justify-center">
+        <div className={cn("mt-4 sm:mt-6 flex justify-center", view === "today" && "max-md:hidden")}>
           <Button type="button" onClick={onNew} className="coarse:h-11">
             {view === "notes" ? "Napisz pierwszą notatkę" : "Nowa notatka"}
           </Button>

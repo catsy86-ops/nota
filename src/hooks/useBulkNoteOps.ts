@@ -48,11 +48,11 @@ export function useBulkNoteOps({
     if (view === "trash") {
       bulkRestore(ids);
       clearSelection();
-      undoToast(`Przywrócono ${ids.length} z kosza`, () => bulkTrash(ids));
+      undoToast(`Przywrócono ${ids.length} z kosza`, () => bulkTrash(ids), { rows: ids });
     } else {
       ids.forEach(unarchiveNote);
       clearSelection();
-      undoToast(`Przywrócono ${ids.length} z archiwum`, () => bulkArchive(ids));
+      undoToast(`Przywrócono ${ids.length} z archiwum`, () => bulkArchive(ids), { rows: ids });
     }
   }
 

@@ -189,9 +189,11 @@ export const NEWS: { since: string; groups: FeatureGroup[] } = {
       title: "Wygląd, dostępność i szybkość",
       items: [
         "Słaby zasięg przy otwieraniu nie wyłącza już całej aplikacji: brakuje najwyżej jednego dodatku albo okna",
+        "Na małym telefonie główny przycisk w pustej Pracy, Ćwiczeniach i Grafiku widać bez przewijania, a zakładki Ustawień mają równe odstępy",
         "Strzałki na klawiaturze w kolejnych zakładkach i grupach wyboru",
         "Raport diagnostyczny mierzy szybkość reakcji w każdym dziale — tylko na urządzeniu",
         "Lista „Co nowego” w tym oknie",
+        "Treść zakładki wjeżdża z tej strony, w którą przechodzisz, a „Cofnij” oddaje notatkę, termin i dług na swoje miejsce i krótko je podświetla",
         "Zaznaczenie zakładki płynnie przejeżdża do tej, którą wybierzesz",
         "Należności, suma wyceny oraz kalorie i białko przeliczają się na Twoich oczach po każdej zmianie",
         "Na telefonie „+” stoi zawsze pośrodku dolnego paska, a szukanie jest pod lupą u góry",

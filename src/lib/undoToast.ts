@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { toast } from "@/lib/notify";
 import { logDiag } from "@/lib/diagnostics";
 import { undoToastDuration } from "@/lib/siteMode";
+import { lightRows } from "@/lib/litRows";
 
 interface UndoToastOptions {
   description?: string;
@@ -11,6 +12,8 @@ interface UndoToastOptions {
   duration?: number;
   /** Stałe id: kolejny dymek z tym samym id zastępuje poprzedni zamiast się układać w stos. */
   id?: string;
+  /** Id wierszy albo kafli, które „Cofnij” oddaje na listę: po cofnięciu krótko się podświetlają (`lightRows`, 3.8). */
+  rows?: readonly string[];
 }
 
 /**
@@ -46,8 +49,9 @@ export function toastWithUndo(
         // `undo` bywa asynchroniczne (zwraca obietnicę) — „Cofnięto” dopiero po skończeniu.
         let result: unknown;
         try { result = undo(); } catch (err) { failed(err); return; }
-        if (result instanceof Promise) result.then(() => toast.success("Cofnięto"), failed);
-        else toast.success("Cofnięto");
+        const undone = () => { toast.success("Cofnięto"); lightRows(opts.rows ?? []); };
+        if (result instanceof Promise) result.then(undone, failed);
+        else undone();
       },
     },
   });

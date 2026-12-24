@@ -3,6 +3,7 @@ import { renderHook, act } from "@testing-library/react";
 import { useNoteActions, type NoteActionsDeps } from "./useNoteActions";
 import type { Note } from "@/hooks/useNotes";
 import type { ConfirmFn } from "@/lib/confirmGate";
+import { undoLastAction } from "@/lib/actionHistory";
 
 function makeNote(overrides: Partial<Note> = {}): Note {
   return {
@@ -47,6 +48,7 @@ function setup(overrides: Partial<NoteActionsDeps> = {}) {
     bulkSetColor: vi.fn(),
     bulkRestore: vi.fn(),
     setSelectedIds: vi.fn(),
+    updateNote: vi.fn(),
     displayNotes: [makeNote({ id: "n1" }), makeNote({ id: "n2" }), makeNote({ id: "n3" })],
     ...overrides,
   };
@@ -105,6 +107,41 @@ describe("useNoteActions — bulk actions", () => {
     act(() => result.current.handleSelectAll());
 
     expect(deps.setSelectedIds).toHaveBeenCalledWith(new Set(["n1", "n2", "n3"]));
+  });
+});
+
+describe("useNoteActions — „Cofnij” oddaje notatkę na miejsce (3.8)", () => {
+  const pinned = makeNote({ id: "p", pinned: true });
+  const plain = makeNote({ id: "n" });
+  const archived = makeNote({ id: "a", archived: true });
+
+  it("kosz: przypięta wraca przypięta, archiwalna do Archiwum, zwykła bez dodatkowego zapisu", () => {
+    const { result, deps } = setup({ notes: [pinned, plain], archivedNotes: [archived] });
+    for (const id of ["p", "a", "n"]) {
+      act(() => result.current.handleTrashSingle(id));
+      act(() => { undoLastAction(); });
+      expect(deps.restoreFromTrash).toHaveBeenLastCalledWith(id);
+    }
+    expect(vi.mocked(deps.updateNote).mock.calls).toEqual([
+      ["p", { pinned: true, archived: false }],
+      ["a", { pinned: false, archived: true }],
+    ]);
+  });
+
+  it("archiwum: przypięta wraca przypięta", () => {
+    const { result, deps } = setup({ notes: [pinned] });
+    act(() => result.current.handleArchiveSingle("p"));
+    act(() => { undoLastAction(); });
+    expect(deps.unarchiveNote).toHaveBeenCalledWith("p");
+    expect(deps.updateNote).toHaveBeenCalledWith("p", { pinned: true, archived: false });
+  });
+
+  it("zaznaczenie: kosz i archiwum oddają każdą notatkę osobno", () => {
+    const { result, deps } = setup({ notes: [pinned, plain], archivedNotes: [archived], selectedIds: new Set(["p", "n", "a"]) });
+    act(() => result.current.handleBulkTrash());
+    act(() => { undoLastAction(); });
+    expect(deps.bulkRestore).toHaveBeenCalledWith(["p", "n", "a"]);
+    expect(vi.mocked(deps.updateNote).mock.calls.map(([id]) => id)).toEqual(["p", "a"]);
   });
 });
 

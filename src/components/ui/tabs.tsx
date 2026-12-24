@@ -3,12 +3,14 @@ import * as TabsPrimitive from "@radix-ui/react-tabs";
 
 import { cn } from "@/lib/utils";
 import { useSlidingPill } from "./sliding-pill";
+import { watchTabSlide } from "./tab-slide";
 
 const Tabs = TabsPrimitive.Root;
 
 // W-1: zakładki mają ten sam wzór co `ToggleGroup` (wariant `segment`) i `Segmented` — tor `bg-muted/60`, wybrana
 // pozycja to uniesiona karta z tekstem `primary-ink` i cienkim obrysem w kolorze akcentu. Opis: `docs/komponenty.md`.
 // Kartę rysuje `.pill-item` (`motion.css`), a przejazd do nowej zakładki `useSlidingPill` — wspólnie z `Segmented` (3.3).
+// Treść wybranej zakładki wjeżdża od strony, w którą idzie wybór (`watchTabSlide`, 3.4) — w obu wariantach.
 // `variant="plain"` (jak w `ToggleGroup`): same role, strzałki i pierścień fokusu — wygląd daje miejsce użycia.
 type TabsVariant = { variant?: "segment" | "plain" };
 
@@ -17,6 +19,7 @@ const TabsList = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof TabsPrimitive.List> & TabsVariant
 >(({ className, variant = "segment", ...props }, ref) => {
   const track = useSlidingPill(ref, variant === "segment");
+  React.useLayoutEffect(() => (track.current ? watchTabSlide(track.current) : undefined), [track]);
   return (
   <TabsPrimitive.List
     ref={track}

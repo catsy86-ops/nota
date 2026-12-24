@@ -13,6 +13,8 @@ interface BrushBarProps {
   onEditType: (t: ShiftType) => void;
   onAddType: () => void;
   onPattern: () => void;
+  /** „Cykl” jako główna akcja ekranu (wypełniony) — telefon, Grafik bez żadnego wpisu. Rozmiar bez zmian, więc paleta stoi w miejscu. */
+  patternPrimary?: boolean;
   /** Szablon tygodnia (G4.6) — obok cyklu, bo to inna lista zapisanych układów. */
   onTemplate: () => void;
 }
@@ -27,7 +29,7 @@ const sameBrush = (a: Brush, b: Brush) => a.kind === b.kind && (a.kind !== "type
  * dopóki jest co przewijać. Pędzle to grupa radio wg ARIA: jeden przystanek
  * tabulatora, strzałki wybierają sąsiedni.
  */
-export function BrushBar({ types, brush, onBrush, onEditType, onAddType, onPattern, onTemplate }: BrushBarProps) {
+export function BrushBar({ types, brush, onBrush, onEditType, onAddType, onPattern, patternPrimary = false, onTemplate }: BrushBarProps) {
   const options: Brush[] = [...types.map((t): Brush => ({ kind: "type", id: t.id })), { kind: "erase" }, { kind: "inspect" }];
   const activeIndex = Math.max(0, options.findIndex((o) => sameBrush(o, brush)));
   const radios = useRef<(HTMLButtonElement | null)[]>([]);
@@ -60,7 +62,8 @@ export function BrushBar({ types, brush, onBrush, onEditType, onAddType, onPatte
     // Wygaszona krawędź, gdy pędzle jadą dalej: `scroll-fade-x` (sama CSS; od `sm` rząd się łamie, więc maski nie ma).
     <div className="flex gap-2 overflow-x-auto scroll-fade-x py-1 sm:py-1.5 -mx-4 px-4 sm:-mx-1 sm:px-1 sm:flex-wrap sm:overflow-visible short:flex-nowrap! short:overflow-x-auto!">
       <button type="button" onClick={onPattern}
-        className={cn("pressable shrink-0 flex items-center gap-1.5 px-3 h-12 rounded-card border border-border/60 bg-card hover:bg-muted text-sm font-medium font-display", focusRing)}>
+        className={cn("pressable shrink-0 flex items-center gap-1.5 px-3 h-12 rounded-card border text-sm font-medium font-display", focusRing,
+          patternPrimary ? "border-transparent bg-primary text-primary-foreground hover:bg-primary/90" : "border-border/60 bg-card hover:bg-muted")}>
         <Repeat className="size-4" /> Cykl
       </button>
       <button type="button" onClick={onTemplate}

@@ -86,6 +86,9 @@ test("podpowiedź Grafiku: raz, zamknięta nie wraca @mobile", async ({ page }) 
   await page.goto("/grafik");
   const hint = page.getByTestId("shifts-hint");
   await expect(hint).toContainText("Pierwszy raz w Grafiku?");
+  // Podpowiedź nie spycha „Cyklu” pod dolny pasek (2.5).
+  const [cycle, nav] = [await page.getByRole("button", { name: "Cykl", exact: true }).boundingBox(), await page.locator("[data-shell-nav]").boundingBox()];
+  if (nav) expect(cycle!.y + cycle!.height).toBeLessThanOrEqual(nav.y);
   await hint.getByRole("button", { name: "Zamknij podpowiedź" }).click();
   await expect(hint).toBeHidden();
   await page.reload();
