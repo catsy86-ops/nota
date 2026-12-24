@@ -606,7 +606,7 @@ Do 2026-12-07 start miał dwie ścieżki: `applyStartView` (D-1) i zimny start w
 - **Gdzie jest.** `src/content/about.ts` (`NEWS`, `FEATURE_GROUPS`), `src/content/changelog.ts` (`CHANGELOG`), `src/components/about/AboutDialog.tsx` (`FoldedGroups`).
 - **Jak działa.** Każda zmiana widoczna dla użytkownika dostaje zdanie w `NEWS` w tym samym zadaniu (reguła w `CLAUDE.md`). Dymek po aktualizacji nadal czyta `CHANGELOG` i zmienia się tylko przy wydaniu.
 - **Testy.** `src/content/about.test.ts`, `e2e/about.spec.ts`.
-- **Commit.** jeszcze bez commita (2026-12-24).
+- **Commit.** `19f49749` (2026-12-24).
 
 ## Znacznik „Zapisano” w nagłówku i krzyżyk dymku (Etap 1, 2026-12-24)
 
@@ -614,7 +614,7 @@ Do 2026-12-07 start miał dwie ścieżki: `applyStartView` (D-1) i zimny start w
 - **Gdzie jest.** `src/components/OfflineStatus.tsx` (portal do `#save-slot` w `AppHeader.tsx`), `src/components/ui/sonner.tsx`, `src/lib/trashCountdownLabels.ts` (`trashCountdownShort`).
 - **Ograniczenia i pułapki.** Gdy nagłówek jest schowany albo zasłonięty oknem, ptaszka nie widać; czytnik ekranu nadal słyszy „Stan zapisu: Zapisano”.
 - **Testy.** `e2e/editor-cm.spec.ts`, `src/hooks/useTrashCountdown.test.ts`.
-- **Commit.** jeszcze bez commita (2026-12-24).
+- **Commit.** `19f49749` (2026-12-24).
 
 ## Telefon: stały „+”, baner instalacji i puste ekrany (Etap 2, 2026-12-24)
 

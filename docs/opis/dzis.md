@@ -299,4 +299,4 @@ Testy: `src/lib/brainTraining.test.ts` (4 przypadki). Budżet paczki startowej: 
 - **Jak działa.** Jedna granica `Suspense` na wszystkie karty, a pod nią szkielet na wysokość ekranu. Paczki kart ruszają w wolnej chwili, przy zapowiedzi wejścia na Dziś i od razu, gdy aplikacja startuje na `/dzis`.
 - **Ograniczenia i pułapki.** Karty czekają na najwolniejszą paczkę. Czas do pierwszej karty przy zimnym starcie jest do ponownego pomiaru; ten z 2026-12-24 był zbyt rozrzucony.
 - **Testy.** `e2e/today-cls.spec.ts` (suma przesunięć < 0,03 przy CPU ×4).
-- **Commit.** jeszcze bez commita (2026-12-24).
+- **Commit.** `19f49749` (2026-12-24).

@@ -364,7 +364,7 @@ Dział opisany w jednym miejscu. Kalendarz pokazuje terminy przypomnień (`remin
 - **Gdzie jest.** `src/components/shifts/{NowCard,ShiftsView,PatternDialog}.tsx`, `src/components/CommandPalette.tsx`.
 - **Jak działa.** Układ karty zależy od jej szerokości (`@container`), nie od okna. „Koniec zmiany teraz” jest pierwszą pozycją grupy „Grafik” z rejestru poleceń i daje się wyszukać.
 - **Testy.** `e2e/layout-fold.spec.ts` (siatka najwyżej 420 px od góry), `e2e/shifts*.spec.ts`.
-- **Commit.** jeszcze bez commita (2026-12-24).
+- **Commit.** `19f49749` (2026-12-24).
 
 ## Kalendarz: puste godziny, widoczne dni i pasek zmiany (Etap 2, 2026-12-24)
 

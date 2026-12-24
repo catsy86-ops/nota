@@ -1169,4 +1169,4 @@ Plan: `docs-zrobione/plan-ui-motywy-2026-10-27.md`. Faza 0 porządkuje, jak skó
 - **Gdzie jest.** `src/components/ui/tabs.tsx` (`variant="plain"`); Kanwa, Statystyki i panel boczny czytnika na `Tabs`; czas przerwy, kolor znacznika, rodzaj symbolu i próbki na `ToggleGroup`. Foldery: `src/lib/folderTree.ts` (`rootFolders`), używane w `FolderPicker`, `AppSidebar` i `folderProgress`.
 - **Ograniczenia i pułapki.** Zakładki „Edycja” i „Podgląd” w `NoteEditor` nie mają jeszcze strzałek (paczka startowa). Czytnik ma jeden `TabsContent`, bo portale `sideSlot` celują w jeden element.
 - **Testy.** `src/components/ui/tabs.test.tsx`, `radioGroups.test.tsx`, `tabPanels.test.tsx`, `FolderPicker.orphan.test.tsx`.
-- **Commit.** jeszcze bez commita (2026-12-24).
+- **Commit.** `19f49749` (2026-12-24).

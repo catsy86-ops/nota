@@ -1166,7 +1166,7 @@ Sterta z notatkami 29,4 MB, po przejściu wszystkich działów 35,2 MB.
 - **Jak działa.** Wzorce koszyków precache muszą trafiać w konkretne pliki: ogólne `esm-*` wyrzucało bibliotekę QR i Synchronizacja w Ustawieniach nie otwierała się offline. Limit CSS: 78 KB gzip (zmierzone 78 004 B). Pomiar liczy INP na widok (jedna próbka na interakcję, widok z chwili stuknięcia), LCP, okna CLS i długie klatki; startuje w wolnej chwili z `viewPreload.ts`. W raporcie są tylko id widoków, bez adresów i treści.
 - **Ograniczenia i pułapki.** Liczby są z jednego przebiegu aplikacji. Wejściowy JS ma ok. 0,3 KB zapasu do limitu 525 KB.
 - **Testy.** `e2e/bundle.spec.ts`, `src/lib/perf.test.ts`.
-- **Commit.** jeszcze bez commita (2026-12-24).
+- **Commit.** `19f49749` (2026-12-24).
 
 ## Testy komponentów dużych okien (4.3, 2026-12-24)
 
@@ -1174,7 +1174,7 @@ Sterta z notatkami 29,4 MB, po przejściu wszystkich działów 35,2 MB.
 - **Gdzie jest.** `src/components/plans/PlanEditor.test.tsx`, `CommandPalette.test.tsx`, `AppSidebar.test.tsx`, `study/SiteCardDialog.test.tsx`, `settings/{Appearance,Backup}Settings.test.tsx`, `shifts/{DayDialog,PatternDialog,WeekTemplateDialog,ShiftTypeDialog,ShiftSettingsDialog}.test.tsx`, `calendar/ReminderQuickAddDialog.edit.test.tsx`.
 - **Jak działa.** Testy szukają elementów po roli i nazwie, a skutek czytają z prawdziwego magazynu. Atrapą jest tylko zapis pliku kopii. Magazyny Yjs zeruje `yjsStore.resetForTests()`.
 - **Ograniczenia i pułapki.** Testy z `NotesProvider` najpierw czekają na `yjsStore.ready()`. Notatka prywatna musi mieć poprawną kopertę `vault`. Zakładki Radixa przełącza `mouseDown`, menu otwiera Enter. Podkład planu, OCR, eksport i gesty zostają w e2e.
-- **Commit.** jeszcze bez commita (2026-12-24).
+- **Commit.** `19f49749` (2026-12-24).
 
 ## Wzorce działów i testy własności (4.6, 4.7, 2026-12-24)
 
@@ -1183,7 +1183,7 @@ Sterta z notatkami 29,4 MB, po przejściu wszystkich działów 35,2 MB.
 - **Jak działa.** `<wersja>.update` ma notatki, foldery i etykiety; `dzialy-<wersja>.update` Długi, Pracę, Ćwiczenia i skarbiec, od wersji 2 także Plany i faktury. Wzorzec zapisał kod swojej wersji i nie wolno go nadpisywać.
 - **Podniesienie `SCHEMA_VERSION`.** `GEN_DOC_FIXTURE=1 npx vitest run src/test/fixtures/docs/generateDzialy.test.ts`, a nowe pola pod warunkiem `V >= n`. Bez nowego wzorca `dzialy.test.ts` nie przejdzie.
 - **Ograniczenia.** Ziarno fast-check jest stałe (47); szerszy przebieg zbieżności: `CONVERGENCE_RUNS=300`. `backupMerge.prop.test.ts` wypisuje „Invalid access: Add Yjs type…” i przechodzi; źródła komunikatu nie ustalono.
-- **Commit.** jeszcze bez commita (2026-12-24).
+- **Commit.** `19f49749` (2026-12-24).
 
 ## Audyt OWASP Top 10:2025 (2026-12-24)
 
@@ -1191,7 +1191,7 @@ Sterta z notatkami 29,4 MB, po przejściu wszystkich działów 35,2 MB.
 - **Gdzie jest.** `signaling-server/server.js` (nowy, zgodny z y-webrtc), limity w `relay-server/{server,config,storage}.js`, `push-server/server.js`, `android/app/src/main/res/xml/data_extraction_rules.xml`, `scripts/sameFile.mjs` (`removeOtherVersions`).
 - **Ograniczenia i pułapki.** Limitu pamięci przekaźnika nie sprawdzono na Linuksie. Warunki przed wdrożeniem są w lokalnym raporcie z audytu.
 - **Testy.** `npm test` w każdym z trzech serwerów (CI: zadanie `servers`).
-- **Commit.** jeszcze bez commita (2026-12-24).
+- **Commit.** `19f49749` (2026-12-24).
 
 ## Zapas paczki startowej (6.9, 2026-12-24)
 

@@ -342,4 +342,4 @@ Dział opisany w jednym miejscu. Przypomnienie to termin na notatce; z jego zapi
 - **Ograniczenia i pułapki.** Zbiorczy dymek kilku terminów i sygnał „za godzinę” nie czekają. Termin jednorazowy pokazuje się raz (`firedReminders`), więc osobny limit „raz dziennie” nie był potrzebny.
 - **Okno otwarte pod widocznym dymkiem.** Na telefonie dymek chowa się i wraca po zamknięciu okna, bo zasłaniał przycisk „Zamknij”. Dymek zamknięty albo załatwiony wcześniej nie wraca.
 - **Testy.** `src/lib/toastWhenFree.test.ts`, `src/lib/plainText.test.ts`, `e2e/reminder-toast.spec.ts`.
-- **Commit.** jeszcze bez commita (2026-12-24).
+- **Commit.** `19f49749` (2026-12-24).

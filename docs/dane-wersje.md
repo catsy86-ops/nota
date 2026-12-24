@@ -30,7 +30,7 @@ Wyjątki od zasady 5 są w `src/lib/docMapsInventory.test.ts` (`EXEMPT`) — ka�
 | 2 | 2026-10-26 | `98706d2f` | Notatki prywatne w szyfrogramie v2 (metadane w treści), zapis za bramką wersji. | odczyt v1 skarbca: nie wcześniej niż 2027-10 (MG-1: 12 miesięcy) |
 | 3 | 2026-11-18 | `ec8be170` | `clean*` zachowuje nieznane pola i zna `v`; wymaganie wersji w dokumencie (`docFormat`, `75487586`). | — |
 | 4 | 2026-12-04 | K6.3 | Pliki skarbca: manifest `files` w szyfrogramie notatki prywatnej, żeton `v3` (AAD z wersją), cecha `docFormat["vault-files"] = 4`, jawne `vaultBlobs`. Bramka `writeFormatAllowed(4)`: wersje ze schematem 3 nie znają `v3`. | — |
-| 5 | 2026-12-24 | jeszcze bez commita | Aliasy i pola własne notatki prywatnej w szyfrogramie (`fields`), za bramką `writeFormatAllowed(5)`. Wersja 4 przenosi `fields` przy edycji, ale przy zdjęciu blokady odkłada je do `futureContent`; nowa wersja oddaje je stamtąd (`restoreFutureFields`). `fieldsAt` w szyfrogramie to chwila przejęcia jawnych resztek. | — |
+| 5 | 2026-12-24 | `19f49749` | Aliasy i pola własne notatki prywatnej w szyfrogramie (`fields`), za bramką `writeFormatAllowed(5)`. Wersja 4 przenosi `fields` przy edycji, ale przy zdjęciu blokady odkłada je do `futureContent`; nowa wersja oddaje je stamtąd (`restoreFutureFields`). `fieldsAt` w szyfrogramie to chwila przejęcia jawnych resztek. | — |
 
 Granica (D1.4): klienci sprzed **2026-11-18** nie znają `docFormat` ani zachowywania pól. Zmiana niszcząca dla nich wymaga rejestru urządzeń (od 2026-11-19, `069616d6`) — bramka `writeFormatAllowed` liczy urządzenia z ostatnich 30 dni.
 

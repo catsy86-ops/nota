@@ -1064,4 +1064,4 @@ Z-15.5, 2026-11-18 — commit po tym wpisie.
 - **Jak działa.** Własne ćwiczenia wchodzą przed treningami, bo wpis z nieznanym ćwiczeniem jest odrzucany. Zestawy: gdy lista na urządzeniu jest nietknięta, wchodzi sama lista z kopii. Przekaźnik: `last` poniżej zera to nieprawidłowa odpowiedź, a trzeci reset pokoju w ciągu doby czeka z ponowieniem (od 2 s do minuty).
 - **Ograniczenia i pułapki.** Kopie zrobione przed 2026-12-24 nie mają własnych ćwiczeń, więc po przywróceniu na pustym urządzeniu ich treningi nadal znikną. Starsza wersja aplikacji pomija nowe pole.
 - **Testy.** `src/test/fixtures/docs/backupMerge.prop.test.ts`, `src/lib/sync/relayMessages.prop.test.ts`.
-- **Commit.** jeszcze bez commita (2026-12-24).
+- **Commit.** `19f49749` (2026-12-24).
