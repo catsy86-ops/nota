@@ -2476,7 +2476,7 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
   - Jedna główna branża na budowę (decyzja właściciela). Budowa z nieznaną branżą, np. z nowszej wersji, działa jak hydraulik i nie traci zapisanej nazwy.
   - Poza paczką są nadal: treść Nauki, przykładowa budowa i rodzaje instalacji w Planach (B7).
 - **Testy.** `src/lib/study/trades/{registry,hydraulik,elektryk}.test.*` (hydraulik równy wzorcowi `hydraulik.przed-b1.json`), `points.test.ts`, `kits.test.ts`, `yEntryCheck.test.ts`; `e2e/electrician.spec.ts` (ustawienia, dzień elektryka bez słów hydraulika, dwie branże, jedna branża, dostępność).
-- **Commit.** B1: `c4cfc093` (2026-12-24); B2: (hash po commicie), 2026-12-24.
+- **Commit.** B1: `c4cfc093` (2026-12-24); B2: `4ce39540`, 2026-12-24.
 
 ## Praca — elektryk: etapy, punkty i kalkulatory (B4 planu branż, 2026-12-24)
 
@@ -2489,7 +2489,7 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
   - Spadek napięcia pomija reaktancję.
   - Wyniki pomagają wybrać, ale nie zastępują projektu ani osoby z uprawnieniami.
 - **Testy.** `src/lib/study/electric.test.ts` (wyniki policzone ręcznie), `src/components/study/ElectricCalculators.test.tsx`, `src/lib/study/trades/elektryk.test.ts`, `e2e/electrician.spec.ts`.
-- **Commit.** (hash po commicie), 2026-12-24.
+- **Commit.** `4ce39540`, 2026-12-24.
 
 ## Praca — protokół pomiarów instalacji elektrycznej (2026-12-24)
 
@@ -2498,4 +2498,4 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 - **Jak działa.** Mapa Yjs `studyMeasure`: `c␁budowa␁id` = obwód, `h␁budowa` = nagłówek z podpisem. Różne obwody wpisane na dwóch telefonach scalają się bez strat; dla tego samego obwodu i dla nagłówka wygrywa ostatni zapis. Pole zapisuje się przy wyjściu z niego i przy zamknięciu karty. Zła liczba zostaje w polu z błędem, a PDF, podpis i zwinięcie obwodu czekają na poprawkę (`settleFields`). „Jak ostatnio” podpowiada osobę z jej numerem uprawnień i miernik z innych budów, bez osobnego klucza. Podpis przechowuje odcisk treści z chwili otwarcia pola podpisu; każda późniejsza zmiana daje „treść zmieniono po podpisie” na ekranie i w PDF. Kopia obwodu bierze nazwę i zabezpieczenie, bez wyników.
 - **Ograniczenia i pułapki.** Do 100 obwodów na budowę. Czcionka PDF nie ma znaku Ω, więc jednostki są słownie („omy”, „megaomy”). Paczka `.budowa` nie zawiera osoby, numeru uprawnień ani podpisu, a import nie nadpisuje wyników z urządzenia. Protokół ma jeden nagłówek, więc gdy wyniki z pliku mają inną datę albo miernik, zostają dane stąd, a okno importu o tym ostrzega (`measureOther`). Obraz podpisu musi być znany `journalRefs.ts` (`addMeasureSignatures`), inaczej sprzątanie obrazów go skasuje. Brak zmiany kolejności obwodów. Kopia i zgodność ze starszą wersją: `docs/opis/dane.md`, `docs/dane-wersje.md`.
 - **Testy.** `src/lib/study/measure.test.ts`, `yMeasure.test.ts`, `measureStore.test.ts`, `measurePdf.test.ts`, `convergence.measure.prop.test.ts`; `src/components/study/SiteMeasurePanel.test.tsx`, `MeasureSignatureDialog.test.tsx`; `src/lib/imageWriters.test.ts`, `src/lib/untrustedInput.prop.test.ts`.
-- **Commit.** (hash po commicie), 2026-12-24.
+- **Commit.** `4ce39540`, 2026-12-24.
