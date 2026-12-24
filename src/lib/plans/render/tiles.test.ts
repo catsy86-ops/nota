@@ -152,7 +152,8 @@ describe("kafle lupy (Fala 0.1)", () => {
     expect(detailTiles({ maxLevel: 4, replacesBase: true }, 0.3, rect, 0.5, 1000, 800)?.length).toBeGreaterThan(0);
   });
 
-  it("lupa mniejsza od kafla: najwyżej 2 × 2 kafle przy każdym powiększeniu i położeniu (fast-check)", () => {
+  // Kafel ma na ekranie 256–512 px urządzenia, a lupa 132 px × gęstość: 132, 264 albo 396.
+  it("lupa: najwyżej 2 × 2 kafle, a na gęstym ekranie 3 × 3, przy każdym powiększeniu i położeniu (fast-check)", () => {
     fc.assert(fc.property(
       fc.double({ min: 0.05, max: 8, noNaN: true }), fc.constantFrom(1, 2, 3),
       fc.double({ min: 0, max: 5000, noNaN: true }), fc.double({ min: 0, max: 5000, noNaN: true }),
@@ -160,7 +161,7 @@ describe("kafle lupy (Fala 0.1)", () => {
         const k = scale * 3 * dpr;
         const rect = lensRect({ x, y }, Math.round(132 * dpr) / k, 5000, 5000);
         const tiles = detailTiles({ maxLevel: 4 }, k, rect, 0.25, 5000, 5000);
-        expect((tiles ?? []).length).toBeLessThanOrEqual(4);
+        expect((tiles ?? []).length).toBeLessThanOrEqual(dpr === 1 ? 4 : 9);
       },
     ));
   });

@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { spawn, type ChildProcess } from "node:child_process";
+import { once } from "node:events";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -74,9 +75,10 @@ describe("bloby ↔ prawdziwy serwer", () => {
     await waitHealth();
   }, 15_000);
 
-  afterAll(() => {
-    child?.kill();
-    if (dataDir) rmSync(dataDir, { recursive: true, force: true });
+  afterAll(async () => {
+    // Najpierw koniec procesu: serwer dopisywał plik do folderu w trakcie jego usuwania (CI: ENOTEMPTY).
+    if (child?.kill()) await once(child, "exit");
+    if (dataDir) rmSync(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
   });
 
   it("obraz z urządzenia A trafia na B, bajt w bajt, i nie wysyła się drugi raz", async () => {

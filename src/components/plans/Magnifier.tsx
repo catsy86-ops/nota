@@ -10,7 +10,7 @@ import { drawPlan, useDetailTiles } from "./useDetailTiles";
 const SIZE = 132;
 const ZOOM = 3;
 const LIFT = 96;
-/** Bok lupy jest mniejszy od kafla, więc widać najwyżej 2 × 2 kafle; reszta to zapas na ruch palca i kolejne celowania. */
+/** Widać najwyżej 2 × 2 kafle, a na gęstym ekranie (lupa do 396 px, kafel od 256 px) 3 × 3; reszta to zapas na ruch palca. */
 const LENS_LIMITS = { count: 12, bytes: 12 * 1024 * 1024 };
 
 /**
