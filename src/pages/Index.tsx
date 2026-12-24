@@ -113,7 +113,7 @@ const Index = () => {
   const { dark, toggle: toggleTheme } = useTheme();
   const isMobile = useIsMobile();
   useWhatsNew();
-  const remindersLayout = effectiveRemindersLayout(useRemindersLayoutChoice(), isMobile);
+  const remindersLayout = effectiveRemindersLayout(useRemindersLayoutChoice());
   const prefs = useViewPrefs();
   // Widok, folder, etykieta i zapytanie żyją w adresie (patrz `lib/viewRoute.ts`).
   const route = useViewRoute();

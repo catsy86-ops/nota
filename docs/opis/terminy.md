@@ -210,12 +210,19 @@ Dział opisany w jednym miejscu. Przypomnienie to termin na notatce; z jego zapi
 - **Gdzie:** `src/components/useReminderNotifications.ts` (gałąź `grouped`); cofnięcie przez `firedCbRef` z zapisanymi polami z `reminderFields`.
 - **Testy:** `e2e/reminder-toast.spec.ts` (zbiorczy dymek, odłożenie i cofnięcie).
 
-## Terminy — lista zamiast kafli (2.6, T-3, 2026-10-26)
+## Terminy — lista ze szczegółami obok (2.6, 2026-12-24)
 
-- **Co robi:** w Terminach nad grupami jest przełącznik „Kafle / Lista”. Lista pokazuje wiersze jak na Dziś: tytuł, termin w mono, odznakę serii (ikona z tekstem dla czytnika) i akcje przy terminie. Archiwum też jest w liście.
-- **Domyślnie (decyzja T-3):** lista na telefonie (`useIsMobile`), kafle na komputerze. Wybór zapisuje się na tym urządzeniu (`kaczy.remindersLayout.v1`, `null` = jeszcze nie wybrano). Wybór wygrywa z domyślnym.
-- **Gdzie:** `src/lib/remindersLayout.ts` (store, `effectiveRemindersLayout`); `src/components/reminders/ReminderListGroups.tsx`; `src/pages/Index.tsx` (przełącznik i warunkowy render kafli/listy).
-- **Testy:** `src/lib/remindersLayout.test.ts`; e2e `e2e/reminders-layout.spec.ts` (zapamiętanie po odświeżeniu); istniejące e2e Terminów na desktopie i iPhone 14 zielone.
+- **Co robi.** Terminy zaczynają od listy na każdym ekranie. Wiersz ma tytuł, termin w mono, odznakę serii (ikona z tekstem dla czytnika) i akcje przy terminie; archiwum też jest w liście. Od 1280 px szerokości okna obok listy stoją szczegóły wybranego terminu: godzina, dzień, seria z datą końca, wcześniejszy sygnał, etykiety, priorytet i treść notatki, a pod nimi „Otwórz notatkę” i „Zmień termin”. Przełącznik „Kafle / Lista” zostaje, a wybór zapisuje się na tym urządzeniu.
+- **Wybieranie.** Kliknięcie albo fokus (Tab) pokazuje termin obok. Enter, dwuklik i „Otwórz notatkę” przechodzą do notatki w Notatkach i podświetlają ją, tak samo jak z Kalendarza i Dziś. Bez wyboru i po odhaczeniu wybranego terminu panel pokazuje pierwszy, czyli najpilniejszy. Poniżej 1280 px panelu nie ma, a kliknięcie od razu przechodzi do notatki.
+- **Gdzie.** `src/lib/remindersLayout.ts` (`effectiveRemindersLayout`, `kaczy.remindersLayout.v1`, `null` = jeszcze nie wybrano); `src/components/reminders/RemindersView.tsx` (dwie kolumny, wybór), `ReminderListGroups.tsx` (`onSelect`, `selectedId`), `ReminderDetail.tsx` (panel).
+- **Jak działa.**
+  - Układ jest taki jak w Kalendarzu i Grafiku: lista i przyklejona kolumna: 20 rem, a od 1400 px 24 rem, żeby na laptopie tytuły w liście się nie ucinały. Bez panelu opakowania mają `contents`, więc zmiana szerokości okna nie montuje listy od nowa.
+  - „Gotowe” i odkładanie są tylko w wierszu. Drugi komplet tych samych przycisków w panelu myliłby, którego terminu dotyczą.
+  - Wiersz ma `data-note-id-wrap`, więc po „Gotowe” fokus przechodzi na sąsiedni termin w grupie (`focusAfterRemoval`), a nie na nagłówek.
+  - Do 24.12.2026 komputer zaczynał od kafli (decyzja T-3). Zmiana domyślnego układu nie rusza zapisanego wyboru.
+- **Ograniczenia i pułapki.** Zaznaczanie wielu terminów naraz jest tylko w kaflach. Notatka prywatna pokazuje w panelu „Notatka prywatna” bez treści i bez „Zmień termin”; przy notatce z archiwum też nie ma „Zmień termin”. Lista zadań w panelu jest do czytania, odhacza się ją w notatce.
+- **Testy.** `src/lib/remindersLayout.test.ts`, `src/components/reminders/ReminderDetail.test.tsx`; e2e `e2e/reminders-layout.spec.ts` (układ po odświeżeniu, wybór, „Gotowe”, Enter, „Zmień termin”, okno poniżej 1280 px). `e2e/reminders-bulk.spec.ts` włącza kafle, bo sprawdza zaznaczanie.
+- **Commit.** jeszcze bez commita (2026-12-24).
 
 ## Terminy — wygląd odznaki, nagłówków listy i dymka (4.2–4.4, 2026-11-02)
 
@@ -341,5 +348,6 @@ Dział opisany w jednym miejscu. Przypomnienie to termin na notatce; z jego zapi
 - **Jak działa.** Powiadomienie systemowe nie czeka, czeka tylko dymek w aplikacji. Przed pokazaniem sprawdza, czy termin nadal jest aktualny. `plainText` przeniesiono z `lib/ai/passages.ts`.
 - **Ograniczenia i pułapki.** Zbiorczy dymek kilku terminów i sygnał „za godzinę” nie czekają. Termin jednorazowy pokazuje się raz (`firedReminders`), więc osobny limit „raz dziennie” nie był potrzebny.
 - **Okno otwarte pod widocznym dymkiem.** Na telefonie dymek chowa się i wraca po zamknięciu okna, bo zasłaniał przycisk „Zamknij”. Dymek zamknięty albo załatwiony wcześniej nie wraca. Gdy termin zmieniono albo usunięto w międzyczasie, dymek się nie pokazuje, a przyciski widocznego dymku nie nadpisują nowego terminu. Termin jednorazowy trafia do rejestru „już odpalone” na dysku dopiero przy pokazaniu dymku, więc zamknięcie aplikacji w trakcie czekania go nie gubi.
-- **Testy.** `src/lib/toastWhenFree.test.ts`, `src/lib/plainText.test.ts`, `e2e/reminder-toast.spec.ts`.
+- **Szerokość.** Sonner sam liczy dymek na telefonie: lista ma 100% ekranu przesunięte o 16 px, a dymek o 32 px mniej. Własne `width: 100%` na dymku wypycha go za prawą krawędź. Miejsce na „×” (`pr-10`) mają tylko zwykłe dymki.
+- **Testy.** `src/lib/toastWhenFree.test.ts`, `src/lib/plainText.test.ts`, `e2e/reminder-toast.spec.ts` (także to, że dymek i strzałka mieszczą się w ekranie).
 - **Commit.** `19f49749` (2026-12-24).

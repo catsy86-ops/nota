@@ -100,6 +100,7 @@ export const NEWS: { since: string; groups: FeatureGroup[] } = {
     {
       title: "Terminy i przypomnienia",
       items: [
+        "Terminy zaczynają od listy także na komputerze, a na szerokim ekranie szczegóły wybranego terminu widać obok",
         "Na telefonie przypomnienie zajmuje jeden wiersz i czeka, aż skończysz pisać albo zamkniesz okno",
         "Przypomnienie o liście mówi, ile zrobione i co następne",
         "Powtarzanie „pierwszy poniedziałek miesiąca” i „co N dni od wykonania”",
@@ -243,6 +244,7 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
     title: "Terminy i przypomnienia",
     items: [
       "Przypomnienia jednorazowe i serie (co dzień, tydzień, miesiąc, np. pierwszy poniedziałek, od wykonania, względem grafiku), z datą końca",
+      "Lista ze szczegółami terminu obok albo kafle, do wyboru na każdym urządzeniu",
       "Akcje na wielu terminach naraz, filtr i historia „Zrobione”",
       "Wcześniejsze przypomnienie, „Odłóż” i „Odłóż do…”, zakończenie serii, dymek zbiorczy",
       "„Przegapione” i prognoza serii na najbliższe 7 dni",

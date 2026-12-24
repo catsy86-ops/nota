@@ -57,10 +57,10 @@
 
 ### Komputer
 
-- **2.6 Terminy domyślnie jako lista.** Kafle ustawiają się po jednym w grupie i zostawiają ok. 70% szerokości pustej. Lista z prawym panelem szczegółów wybranego terminu. M
+- ✅ **2.6 Terminy domyślnie jako lista.** Kafle ustawiają się po jednym w grupie i zostawiają ok. 70% szerokości pustej. Lista z prawym panelem szczegółów wybranego terminu. M
 - ✅ **2.7 Oś dnia bez pustych godzin.** Jeden termin o 9:00 rysuje 11 pustych wierszy i spycha Terminy pod ekran. Puste odcinki zwinąć do „10:00–17:00 wolne”. S
 - **2.8 Karta budowy w dwóch kolumnach** od 1024 px: po lewej stan i etapy, po prawej zakładki. Dziś to wąska kolumna z długim przewijaniem. M
-- **2.9 Notatka otwarta na komputerze** nie edytuje się w wąskim kaflu, gdy obok jest pusto. Szerokość do ok. 70 znaków. M
+- ✅ **2.9 Notatka otwarta na komputerze** nie edytuje się w wąskim kaflu, gdy obok jest pusto. Szerokość do ok. 70 znaków. M Stan 24.12: było już zrobione w Fazie 7 planu wyglądu (`data-multi` w `NoteGrid.tsx`, kafel w edycji na dwie kolumny).
 
 ### Wspólne
 

@@ -1,6 +1,7 @@
-import { Suspense, lazy } from "react";
+import { Suspense, lazy, useState } from "react";
 import { StatusPanel } from "@/components/StatusPanel";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { ReminderDetail } from "@/components/reminders/ReminderDetail";
 import { ReminderListGroups } from "@/components/reminders/ReminderListGroups";
 import { DoneHistory } from "@/components/reminders/DoneHistory";
 import { ReminderFilterMenu } from "@/components/reminders/ReminderFilterMenu";
@@ -13,6 +14,7 @@ import { StudyDueRows } from "@/components/review/TodayCards";
 import { setRemindersLayout, effectiveRemindersLayout } from "@/lib/remindersLayout";
 import type { AgendaGroup } from "@/lib/reminderAgenda";
 import type { AttachReminder, CreateReminder } from "@/lib/reminderWriters";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import type { Note } from "@/hooks/useNotes";
 import type { useViewRoute } from "@/hooks/useViewRoute";
 import type { useNotesContext } from "@/hooks/NotesProvider";
@@ -48,6 +50,15 @@ export function RemindersView({ go, filter, onFilter, shownNotes, reminderNotes,
   const filtered = isFiltering(filter);
   // Bez żadnego terminu nie ma czego filtrować ani układać: na telefonie pasek narzędzi ustępuje pustemu ekranowi (2.5).
   const nothingYet = !filtered && !reminderNotes.some((n) => n.reminder !== null);
+  // 2.6: na szerokim ekranie obok listy stoją szczegóły — wybranego terminu, a bez wyboru (albo po „Gotowe”) pierwszego.
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const wide = useMediaQuery("(min-width: 1280px)");
+  const rows = [
+    ...reminderGroups.flatMap((g) => g.notes.map((note) => ({ note, group: g.label, alert: g.key === "overdue" || g.key === "missed" }))),
+    ...archivedRows.map((note) => ({ note, group: "W archiwum", alert: false })),
+  ];
+  const detail = wide && remindersLayout === "list" ? rows.find((r) => r.note.id === selectedId) ?? rows[0] : undefined;
+  const selection = detail && { onSelect: setSelectedId, selectedId: detail.note.id };
   return (
     <>
           {/* Terminy z Pracy nie mają etykiet ani serii, więc przy filtrze ich nie ma. Historia „Zrobione” też jest tylko w pełnym widoku. */}
@@ -82,11 +93,14 @@ export function RemindersView({ go, filter, onFilter, shownNotes, reminderNotes,
               />
             </div>
           )}
+          {/* Bez panelu oba opakowania znikają z układu (`contents`), a zmiana szerokości okna niczego nie montuje od nowa. */}
+          <div className={detail ? "grid grid-cols-[minmax(0,1fr)_20rem] items-start gap-6 min-[1400px]:grid-cols-[minmax(0,1fr)_24rem] min-[1400px]:gap-8" : "contents"}>
+          <div className={detail ? "flex min-w-0 flex-col gap-stack" : "contents"}>
           {remindersLayout === "list" && (
             <>
               {/* Pusta lista dokładała odstęp nad pustym ekranem. */}
-              {reminderGroups.length > 0 && <ReminderListGroups groups={reminderGroups} onOpen={openNote} onUpdate={updateNote} />}
-              {archivedRows.length > 0 && <ReminderListGroups groups={[{ key: "archive", label: "W archiwum", notes: archivedRows }]} onOpen={openNote} onUpdate={updateNote} />}
+              {reminderGroups.length > 0 && <ReminderListGroups groups={reminderGroups} onOpen={openNote} onUpdate={updateNote} {...selection} />}
+              {archivedRows.length > 0 && <ReminderListGroups groups={[{ key: "archive", label: "W archiwum", notes: archivedRows }]} onOpen={openNote} onUpdate={updateNote} {...selection} />}
             </>
           )}
           {remindersLayout === "tiles" && reminderGroups.map((group, i) => (
@@ -105,7 +119,13 @@ export function RemindersView({ go, filter, onFilter, shownNotes, reminderNotes,
             </Suspense>
           )}
           {!filtered && <DoneHistory notes={reminderNotes} onOpen={openNote} />}
-
+          </div>
+          {detail && (
+            <aside aria-label="Szczegóły terminu" className="sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain pb-2">
+              <ReminderDetail key={detail.note.id} {...detail} onOpen={openNote} onUpdate={updateNote} />
+            </aside>
+          )}
+          </div>
     </>
   );
 }

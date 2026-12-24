@@ -125,7 +125,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Terminy — „Zakończ serię” (2.4, 2026-10-26)
 - Terminy — „Odłóż do…” z datą (2.2, 2026-10-26)
 - Terminy — dymek zbiorczy (2.3, 2026-10-26)
-- Terminy — lista zamiast kafli (2.6, T-3, 2026-10-26)
+- Terminy — lista ze szczegółami obok (2.6, 2026-12-24)
 - Terminy — wygląd odznaki, nagłówków listy i dymka (4.2–4.4, 2026-11-02)
 - Terminy — wcześniejsze przypomnienie (3.2, 2026-11-03)
 - Terminy — „Nowy termin” z kalendarzem dnia i godziny (2026-10-27)

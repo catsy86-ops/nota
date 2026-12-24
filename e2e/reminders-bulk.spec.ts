@@ -7,7 +7,11 @@ const base = { content: "", color: "default", pinned: false, archived: false, la
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date(2026, 9, 5, 12, 0));
-  await page.addInitScript(() => localStorage.setItem("kaczy.tour.seen.v1", "1"));
+  await page.addInitScript(() => {
+    localStorage.setItem("kaczy.tour.seen.v1", "1");
+    // Zaznaczanie wielu terminów jest w kaflach, a domyślna jest lista (2.6).
+    localStorage.setItem("kaczy.remindersLayout.v1", JSON.stringify("tiles"));
+  });
   await seedNotes(page, [
     { ...base, id: "a", title: "Rachunek", reminder: at(5, 9), labels: ["dom"] },
     { ...base, id: "b", title: "Leki", reminder: at(5, 8), reminderRepeat: "daily" },
