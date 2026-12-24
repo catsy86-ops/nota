@@ -184,9 +184,9 @@ Dzisiejsza treść bez zmian, przeniesiona do paczki. Zostają Nauka i próba sz
 |---|---|---|---|
 | **B0** | Rozmowa z jednym elektrykiem, cieślą i wykończeniowcem: co zapisują, czego szukają, co wysyłają klientowi | 👤 | Poprawione szkice paczek |
 | **B1** ✅ 2026-12-24 | Typ paczki, rejestr i przeniesienie hydraulika | M | Wszystkie obecne testy i zrzuty Pracy przechodzą bez zmian |
-| **B2** | `trade` w karcie, Ustawienia „Branże” (włączanie, domyślna), wybór przy nowej budowie, zmiana w karcie, etapy, listy i teksty z paczki | M | Budowa elektryka nie pokazuje żadnego słowa hydraulicznego; z jedną branżą Praca wygląda jak dziś; stary klient niczego nie gubi |
+| **B2** ✅ 2026-12-24 | `trade` w karcie, Ustawienia „Branże” (włączanie, domyślna), wybór przy nowej budowie, zmiana w karcie, etapy, listy i teksty z paczki | M | Budowa elektryka nie pokazuje żadnego słowa hydraulicznego; z jedną branżą Praca wygląda jak dziś; stary klient niczego nie gubi |
 | **B3** | Materiał z jednostkami, jednostka w cenniku, „Moja stawka” z danymi GUS | M | Wycena w zł/m² i zł/szt. aż do PDF-u |
-| **B4** | **Elektryk:** punkty, kalkulatory, protokół pomiarów | L | Test „dzień elektryka” od wejścia do faktury |
+| **B4** ✅ 2026-12-24 | **Elektryk:** punkty, kalkulatory, protokół pomiarów | L | Test „dzień elektryka” od wejścia do faktury |
 | **B5** | Powierzchnie w m² i **Wykończenia** | L | Pokój 4×3 m daje ściany, farbę i pozycję w wycenie |
 | **B6** | **Cieśla:** drewno w m³, połacie, odbiór więźby | M | Test „dzień cieśli” |
 | **B7** | Plany: rodzaje instalacji i symbole elektryczne | L | Trasa kabla i gniazda na planie, lista materiału |
@@ -194,7 +194,7 @@ Dzisiejsza treść bez zmian, przeniesiona do paczki. Zostają Nauka i próba sz
 
 **Dlaczego elektryk pierwszy:** ma punkty w pomieszczeniach, zakrywane trasy, pomiar i osprzęt, czyli prawie ten sam układ co hydraulik. Wykończenia wymagają nowego liczenia powierzchni, a cieśla z niego skorzysta.
 
-**Kiedy:** B1 można zrobić przed wydaniem 1.0, bo nie zmienia danych ani wyglądu. B2–B8 po wydaniu.
+**Kiedy:** B1, B2 i B4 zrobione przed wydaniem 1.0 (B2 i B4 na życzenie właściciela z 24.12). Nowe pola są dodatkowe, więc starsza wersja aplikacji niczego nie gubi. B3 i B5–B8 po wydaniu.
 
 ## Testy
 
@@ -228,7 +228,7 @@ Dzisiejsza treść bez zmian, przeniesiona do paczki. Zostają Nauka i próba sz
 5. **Wycena:** za punkt, a przy drobnych pracach za godzinę.
 6. **Kalkulatory na start:** spadek napięcia, dobór przekroju i zabezpieczenia, długość kabla z zapasem.
 7. **Symbole elektryczne na planach:** później, osobny krok (B7).
-8. **Kiedy:** teraz tylko B1, elektryk po wydaniu 1.0.
+8. **Kiedy:** pierwotnie po wydaniu 1.0; tego samego dnia właściciel zdecydował, żeby zrobić elektryka od razu.
 
 ## Źródła
 

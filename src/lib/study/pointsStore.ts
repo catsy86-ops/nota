@@ -1,7 +1,7 @@
 import { useCallback, useSyncExternalStore } from "react";
 import { currentAuthor } from "./companyPrefs";
 import { yjsStore } from "@/lib/yjsStore";
-import { newPoint, pointType, ROOM_TEMPLATES, toggleStep, withFrozenRate, type Room, type WaterPoint } from "./points";
+import { newPoint, pointType, roomTemplate, toggleStep, withFrozenRate, type Room, type WaterPoint } from "./points";
 import { pointRateFor } from "./billing";
 import { getSiteBilling } from "./billingStore";
 import { createYPoints, type SitePoints } from "./yPoints";
@@ -24,7 +24,7 @@ export const getSitePoints = (site: string) => yPoints.get(site);
  */
 export function addRoom(site: string, name: string, templateId?: string, types?: readonly string[], at: number = Date.now()): Room | null {
   const cur = yPoints.get(site);
-  const tpl = ROOM_TEMPLATES.find((t) => t.id === templateId);
+  const tpl = roomTemplate(templateId);
   let finalName = name.trim() || tpl?.name || "";
   if (tpl && !name.trim()) {
     const taken = new Set(cur.rooms.map((r) => r.name));

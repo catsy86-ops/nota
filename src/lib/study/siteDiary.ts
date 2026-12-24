@@ -6,6 +6,9 @@ import { entryHeadline, KIND_LABEL } from "./journalView";
 import { pipesLine } from "./pipes";
 import { testLine } from "./pressureTest";
 import { entrySiteId } from "./siteKey";
+import { BASE_TRADE, tradeOf } from "./trades/registry";
+import type { TradeId } from "./trades/types";
+import { materialTitles } from "./trades/words";
 import { weatherLabel } from "./weather";
 
 /**
@@ -67,10 +70,11 @@ function markOf(e: JournalEntry): string | undefined {
   return `ROBOTY DODATKOWE — ${amount}, ${accepted}`;
 }
 
-function detailsOf(e: JournalEntry): string[] {
+function detailsOf(e: JournalEntry, trade: TradeId = BASE_TRADE): string[] {
   const out: string[] = [];
-  if (e.fittings?.length) out.push(`Kształtki: ${fittingsLine(e.fittings)}`);
-  if (e.pipes?.length) out.push(`Rury: ${pipesLine(e.pipes)}`);
+  const words = materialTitles([trade]);
+  if (e.fittings?.length) out.push(`${words.pieces}: ${fittingsLine(e.fittings)}`);
+  if (e.pipes?.length) out.push(`${words.lengths}: ${pipesLine(e.pipes)}`);
   if (e.test) out.push(testLine(e.test));
   if (e.wTemp !== undefined && e.wRain !== undefined) out.push(`Pogoda (model Open-Meteo): ${weatherLabel({ wTemp: e.wTemp, wRain: e.wRain })}`);
   if (e.kind === "problem") out.push(e.resolved !== undefined ? `Rozwiązane ${shortDate(e.resolved)}${e.solution ? `: ${e.solution}` : ""}` : "Problem otwarty");
@@ -83,13 +87,14 @@ function detailsOf(e: JournalEntry): string[] {
  */
 export function buildSiteDiary(
   journal: readonly JournalEntry[],
-  site: { id: string; name: string; address?: string; investor?: string },
+  site: { id: string; name: string; address?: string; investor?: string; trade?: string },
   range: { from?: string; to?: string } = {},
 ): SiteDiary {
   const entries = journal
     .filter((e) => entrySiteId(e) === site.id)
     .filter((e) => { const k = dayKey(e.at); return (!range.from || k >= range.from) && (!range.to || k <= range.to); })
     .sort((a, b) => a.at - b.at || a.id.localeCompare(b.id));
+  const trade = tradeOf(site);
   const days: DiaryDay[] = [];
   for (const e of entries) {
     const key = dayKey(e.at);
@@ -98,7 +103,7 @@ export function buildSiteDiary(
     const mark = markOf(e);
     day.entries.push({
       id: e.id, time: hm(e.at), kind: e.decidedBy ? "Decyzja" : e.extraWork ? "Roboty dodatkowe" : KIND_LABEL[e.kind],
-      text: entryHeadline(e), details: detailsOf(e), ...(mark ? { mark } : {}), ...(e.by ? { by: e.by } : {}), images: e.images,
+      text: entryHeadline(e, trade), details: detailsOf(e, trade), ...(mark ? { mark } : {}), ...(e.by ? { by: e.by } : {}), images: e.images,
     });
     if (e.by && !day.people.includes(e.by)) day.people.push(e.by);
   }

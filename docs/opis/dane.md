@@ -1065,3 +1065,12 @@ Z-15.5, 2026-11-18 — commit po tym wpisie.
 - **Ograniczenia i pułapki.** Kopie zrobione przed 2026-12-24 nie mają własnych ćwiczeń, więc po przywróceniu na pustym urządzeniu ich treningi nadal znikną. Starsza wersja aplikacji pomija nowe pole.
 - **Testy.** `src/test/fixtures/docs/backupMerge.prop.test.ts`, `src/lib/sync/relayMessages.prop.test.ts`.
 - **Commit.** `19f49749` (2026-12-24).
+
+## Dane — mapa `studyMeasure`, sekcja kopii „Pomiary instalacji” i pomiary w paczce `.budowa` (2026-12-24)
+
+- **Co robi.** Protokół pomiarów instalacji elektrycznej (opis funkcji w `docs/opis/praca.md`) synchronizuje się, wchodzi do pełnej kopii JSON i do pliku budowy dla pomocnika, a znika i wraca („Cofnij”) razem z budową.
+- **Gdzie.** `src/lib/study/yMeasure.ts` (mapa), `src/lib/backup/sections.ts` i `build.ts` (sekcja `siteMeasure`), `src/lib/noteSchema.ts` (`FullBackup.siteMeasure`), `src/lib/study/sitePackage.ts` i `sitePackageIo.ts` (pole `measure`), `src/lib/study/siteRemoval.ts` (`SITE_KEYED_MAPS`), `src/lib/study/journalRefs.ts` (`addMeasureSignatures`).
+- **Jak działa.** Nowa mapa nie zmienia znaczenia istniejących danych, więc `SCHEMA_VERSION`, koperta kopii i `SITE_PACKAGE_VERSION` zostają. Sekcja nazywa się `siteMeasure`, bo `measures` to obwody ciała. Kopia dokłada brakujące obwody i nagłówki, istniejących nie nadpisuje. Obraz podpisu liczy się jak podpis klienta: jest w synchronizacji i w kopii, sprzątanie obrazów go nie rusza, a wyłączenie podpisów z kopii obejmuje także jego.
+- **Ograniczenia i pułapki.** Paczka `.budowa` nie zawiera osoby, numeru uprawnień ani podpisu. Zgodność ze starszą wersją: `docs/dane-wersje.md`.
+- **Testy.** `src/lib/study/yMeasure.test.ts`, `measureStore.test.ts`, `convergence.measure.prop.test.ts`, `src/lib/backup/backupSnapshot.test.ts` (wzorzec z nową sekcją), `src/lib/imageWriters.test.ts`, `src/lib/untrustedInput.prop.test.ts`, `src/lib/docMapsInventory.test.ts`.
+- **Commit.** zob. `git log` (2026-12-24).

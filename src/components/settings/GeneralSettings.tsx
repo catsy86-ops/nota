@@ -37,6 +37,7 @@ import { AUTHOR_MAX, BANK_ACCOUNT_MAX, COMPANY_NAME_MAX, setAuthor, setBankAccou
 import { setPricing, usePricing } from "@/lib/study/pricingStore";
 import { InvoiceExportSettings } from "./InvoiceExportSettings";
 import { PricingManager } from "./PricingManager";
+import { TradeSettings } from "./TradeSettings";
 import { FingerprintCheck } from "./FingerprintCheck";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -395,6 +396,7 @@ export function GeneralSettings() {
       </div>
 
       <div id="ogolne-praca" className="scroll-mt-14">
+        <TradeSettings />
         <WorkSettingsLink />
         <Section title="Praca pod robotę" description="To samo, co karta na Budowie: skróty, które na budowie oszczędzają stuknięcia.">
           <WorkSetupToggles arrival={false} />

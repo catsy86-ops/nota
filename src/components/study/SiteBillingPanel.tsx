@@ -6,13 +6,13 @@ import { haptic } from "@/lib/haptics";
 import { amountInput, BILLING_MODES, billingSummary, MODE_LABEL, money, parseAmount, stagesTotal, type BillingMode } from "@/lib/study/billing";
 import { setBillingModes, setLump, setPointRate, setStageAmount, useSiteBilling } from "@/lib/study/billingStore";
 import { useSitePoints } from "@/lib/study/pointsStore";
-import { POINT_TYPES } from "@/lib/study/points";
+import { ALL_POINT_TYPES } from "@/lib/study/points";
 import { siteStages } from "@/lib/study/stages";
 import { setSiteRate } from "@/lib/study/store";
 import { SITE_RATE_MAX, type SiteInfo } from "@/lib/study/sites";
 import { SiteBillingDues } from "./SiteBillingDues";
 import { cardVariant } from "@/components/ui/card";
-import { tradePack } from "@/lib/study/trades/registry";
+import { sitePack } from "@/lib/study/trades/registry";
 
 /** Pole kwoty: zapis przy wyjściu z pola; pusty tekst usuwa, zły tekst wraca do poprzedniej wartości. */
 function AmountField({ label, value, onSave, placeholder, unit = "zł", allowZero = false }: {
@@ -62,7 +62,7 @@ export function SiteBillingPanel({ site, hours }: { site: SiteInfo; /** Godziny 
   const [open, setOpen] = useState(false);
   const on = (m: BillingMode) => billing.modes.includes(m);
   // Typy punktów tej budowy, w kolejności listy typów, z liczbą sztuk.
-  const used = POINT_TYPES.map((t) => ({ ...t, count: points.filter((p) => p.type === t.id).length })).filter((t) => t.count > 0);
+  const used = ALL_POINT_TYPES.map((t) => ({ ...t, count: points.filter((p) => p.type === t.id).length })).filter((t) => t.count > 0);
   const stages = siteStages(site);
   const stagesSum = stagesTotal(billing);
 
@@ -118,7 +118,7 @@ export function SiteBillingPanel({ site, hours }: { site: SiteInfo; /** Godziny 
                   onSave={(n) => setPointRate(site.id, t.id, n)} allowZero placeholder={billing.pointRate !== undefined ? amountInput(billing.pointRate) : "—"} />
               ))}
               <p className="text-2xs text-muted-foreground">
-                {used.length > 0 ? "Puste pole typu = stawka domyślna, 0 = bezpłatnie." : `Stawki na typ (np. ${tradePack().examples.pointType}) pojawią się po dodaniu punktów w panelu „Punkty”.`}
+                {used.length > 0 ? "Puste pole typu = stawka domyślna, 0 = bezpłatnie." : `Stawki na typ (np. ${sitePack(site).examples.pointType}) pojawią się po dodaniu punktów w panelu „Punkty”.`}
                 {" "}Zmiana stawki liczy się dla punktów kończonych od teraz — gotowe zachowują stawkę z dnia ukończenia.
               </p>
             </fieldset>

@@ -9,14 +9,16 @@ import { cn } from "@/lib/utils";
 import { toastWithUndo } from "@/lib/undoToast";
 import { setSiteStages } from "@/lib/study/store";
 import type { SiteInfo } from "@/lib/study/sites";
-import { addStage, removeStage, siteStages, stageProgress, STAGE_NAME_MAX, STAGES_MAX, toggleStage } from "@/lib/study/stages";
+import { addStage, missingStages, removeStage, siteStages, stageProgress, STAGE_NAME_MAX, STAGES_MAX, toggleStage, type SiteStage } from "@/lib/study/stages";
 import { COVER_STAGE_ID, coverPhotoCount } from "@/lib/study/coverPhotos";
 import type { JournalEntry } from "@/lib/study/journalEntry";
 import { getSitePoints } from "@/lib/study/pointsStore";
 import { CoverPhotoButton } from "./CoverPhotoButton";
 import { cardVariant } from "@/components/ui/card";
 import { dateDm } from "@/lib/dateFormat";
-import { tradePack } from "@/lib/study/trades/registry";
+import { tradeOf, tradePack } from "@/lib/study/trades/registry";
+import { useTradePrefs } from "@/lib/study/tradePrefs";
+import { pluralPl } from "@/lib/plural";
 
 const shortDate = dateDm;
 
@@ -30,6 +32,9 @@ export function SiteStagesPanel({ site, journal = [] }: { site: SiteInfo; journa
   // Zdjęcia przed zakryciem (P2.2) widać, dopóki etap „Zakrycie” nie jest odhaczony.
   const coverPhotos = coverPhotoCount(journal, site.id);
   const [name, setName] = useState("");
+  const trade = tradeOf(site);
+  // Remont z dwiema branżami: etapy pozostałych włączonych branż dochodzą jednym stuknięciem.
+  const extra = useTradePrefs().on.filter((t) => t !== trade).map((t) => ({ pack: tradePack(t), stages: missingStages(stages, t) })).filter((x) => x.stages.length > 0);
   const pct = total > 0 ? Math.round((done / total) * 100) : 0;
 
   function toggle(id: string) {
@@ -40,7 +45,7 @@ export function SiteStagesPanel({ site, journal = [] }: { site: SiteInfo; journa
       const sitePoints = getSitePoints(site.id);
       const roomCount = sitePoints.rooms.length;
       if (roomCount > 0 && coverPhotos === 0) {
-        toast.warning(`${roomCount} pomieszczenia bez zdjęcia`, {
+        toast.warning(`${roomCount} ${pluralPl(roomCount, ["pomieszczenie", "pomieszczenia", "pomieszczeń"])} bez zdjęcia`, {
           description: "Zrób zdjęcie każdego pomieszczenia w karcie lub jako wpis.",
         });
       }
@@ -68,6 +73,15 @@ export function SiteStagesPanel({ site, journal = [] }: { site: SiteInfo; journa
     setSiteStages(site.id, after, stages);
     setName("");
     haptic("tap");
+  }
+
+  function addFrom(more: readonly SiteStage[], label: string) {
+    const after = [...stages, ...more].slice(0, STAGES_MAX);
+    const added = after.length - stages.length;
+    setSiteStages(site.id, after, stages);
+    haptic("success");
+    toastWithUndo(`Dodano ${added} ${pluralPl(added, ["etap", "etapy", "etapów"])}: ${label}`, () => setSiteStages(site.id, stages, after),
+      added < more.length ? { description: `Lista ma już ${STAGES_MAX} etapów — reszta się nie zmieściła.` } : undefined);
   }
 
   return (
@@ -146,7 +160,7 @@ export function SiteStagesPanel({ site, journal = [] }: { site: SiteInfo; journa
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={STAGE_NAME_MAX}
-            placeholder={`np. ${tradePack().examples.stage}`}
+            placeholder={`np. ${tradePack(trade).examples.stage}`}
             aria-label="Nowy etap"
             autoComplete="off"
             className="h-9 min-w-0 flex-1 rounded-field border border-input bg-background px-2.5 text-base outline-hidden focus:ring-2 focus:ring-ring coarse:h-11 sm:text-sm"
@@ -159,6 +173,15 @@ export function SiteStagesPanel({ site, journal = [] }: { site: SiteInfo; journa
             <Plus className="size-4" aria-hidden />Dodaj
           </button>
         </form>
+      )}
+      {stages.length < STAGES_MAX && extra.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Etapy z innej branży">
+          {extra.map(({ pack, stages: more }) => (
+            <Button key={pack.id} type="button" onClick={() => addFrom(more, pack.label)} variant="chip-soft" size="chip" data-testid={`stages-from-${pack.id}`}>
+              <Plus className="size-3.5" aria-hidden />Etapy: {pack.label}
+            </Button>
+          ))}
+        </div>
       )}
     </section>
   );

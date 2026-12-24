@@ -14,15 +14,16 @@ import type { Pipe } from "@/lib/study/pipes";
 import { FittingsFields } from "./FittingsFields";
 import { PipesFields } from "./PipesFields";
 import { cn } from "@/lib/utils";
-import { POINT_TYPES, pointType } from "@/lib/study/points";
+import { pointType } from "@/lib/study/points";
 import { cardVariant } from "@/components/ui/card";
-import { tradePack } from "@/lib/study/trades/registry";
+import { cleanTrade, OTHER_POINT } from "@/lib/study/trades/registry";
+import { useTrade, useTradePack } from "./tradeContext";
 
-const newKit = (): Kit => ({ id: `kit-${crypto.randomUUID()}`, name: "", fittings: [], pipes: [] });
+const newKit = (trade: string): Kit => ({ id: `kit-${crypto.randomUUID()}`, name: "", fittings: [], pipes: [], ...(cleanTrade(trade) ? { trade } : {}) });
 
 /**
  * Zestawy materiału (H1.2): lista z edycją. Pozycje zestawu edytuje się tymi samymi polami co we wpisie
- * (kształtki, rury z katalogiem). Usunięcie z „Cofnij”.
+ * (kształtki, rury z katalogiem), każda branża ma swoją listę. Usunięcie z „Cofnij”.
  */
 export function KitsDialog({ open, onOpenChange, fittingHistory, pipeHistory }: {
   open: boolean;
@@ -30,7 +31,9 @@ export function KitsDialog({ open, onOpenChange, fittingHistory, pipeHistory }: 
   fittingHistory: readonly (readonly Fitting[] | undefined)[];
   pipeHistory: readonly (readonly Pipe[] | undefined)[];
 }) {
-  const { kits, own } = useKits();
+  const trade = useTrade();
+  const pack = useTradePack();
+  const { kits, own } = useKits(trade);
   const [editing, setEditing] = useState<Kit | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -38,7 +41,7 @@ export function KitsDialog({ open, onOpenChange, fittingHistory, pipeHistory }: 
   const save = () => {
     if (!editing) return;
     if (!editing.name.trim()) { setError("Wpisz nazwę zestawu."); return; }
-    if (!cleanKit(editing)) { setError("Dodaj co najmniej jedną kształtkę albo rurę z długością."); return; }
+    if (!cleanKit(editing)) { setError(pack.material.kitEmpty); return; }
     if (!saveKit(editing)) { setError("Za dużo zestawów — usuń któryś."); return; }
     setEditing(null);
   };
@@ -53,7 +56,7 @@ export function KitsDialog({ open, onOpenChange, fittingHistory, pipeHistory }: 
         <div className="pr-8">
           <DialogTitle>Zestawy materiału</DialogTitle>
           <DialogDescription>
-            Jedno stuknięcie w zestaw dopisuje do wpisu wszystkie kształtki i rury.{!own && " Na start są przykłady — zmień je pod swoją robotę."}
+            Jedno stuknięcie w zestaw dopisuje do wpisu {pack.material.kitContent}.{!own && " Na start są przykłady — zmień je pod swoją robotę."}
           </DialogDescription>
         </div>
 
@@ -61,7 +64,7 @@ export function KitsDialog({ open, onOpenChange, fittingHistory, pipeHistory }: 
           <form className="space-y-3" noValidate onSubmit={(e) => { e.preventDefault(); save(); }} data-testid="kit-form">
             <div className="space-y-1">
               <Label htmlFor="kit-name">Nazwa</Label>
-              <Input id="kit-name" value={editing.name} maxLength={KIT_NAME_MAX} placeholder={`np. ${tradePack().examples.kit}`}
+              <Input id="kit-name" value={editing.name} maxLength={KIT_NAME_MAX} placeholder={`np. ${pack.examples.kit}`}
                 onChange={(e) => { setEditing({ ...editing, name: e.target.value }); setError(null); }} />
             </div>
             <div className={cn(cardVariant(), "p-2")}>
@@ -71,10 +74,10 @@ export function KitsDialog({ open, onOpenChange, fittingHistory, pipeHistory }: 
               <PipesFields value={editing.pipes} history={pipeHistory} onChange={(pipes) => { setEditing({ ...editing, pipes }); setError(null); }} />
             </div>
             <fieldset className="min-w-0 space-y-1.5">
-              <legend className="text-sm font-medium">Podejście dla punktów</legend>
+              <legend className="text-sm font-medium">{pack.points.kitsFor}</legend>
               <p className="ui-hint">Z tych punktów karta budowy policzy szacunek materiału na start.</p>
               <div className="flex flex-wrap gap-1.5">
-                {POINT_TYPES.filter((t) => t.id !== "inny").map((t) => {
+                {pack.points.types.filter((t) => t.id !== OTHER_POINT).map((t) => {
                   const on = editing.forPoints?.includes(t.id) ?? false;
                   return (
                     <button key={t.id} type="button" aria-pressed={on}
@@ -113,8 +116,8 @@ export function KitsDialog({ open, onOpenChange, fittingHistory, pipeHistory }: 
                 </li>
               ))}
             </ul>
-            {kits.length === 0 && <StatusPanel size="inline" title="Nie masz jeszcze zestawów" description="Dodaj pierwszy, np. podejście, które robisz najczęściej." />}
-            <Button type="button" variant="outline" onClick={() => startEdit(newKit())} className="coarse:h-11">
+            {kits.length === 0 && <StatusPanel size="inline" title="Nie masz jeszcze zestawów" description={`Dodaj pierwszy, np. „${pack.examples.kit}”.`} />}
+            <Button type="button" variant="outline" onClick={() => startEdit(newKit(trade))} className="coarse:h-11">
               <Plus className="mr-1.5 size-4" aria-hidden />Nowy zestaw
             </Button>
           </>

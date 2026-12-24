@@ -2,6 +2,10 @@ import type { TradePack } from "./types";
 
 /** Hydraulik: instalacja wod-kan w domku jednorodzinnym. Sama treść; zmiana psuje celowo `hydraulik.test.tsx`. */
 export const hydraulik: TradePack = {
+  id: "hydraulik",
+  label: "Hydraulik",
+  about: "Woda, kanalizacja i ogrzewanie: podejścia, próby szczelności, rury, Nauka.",
+
   // Typowa kolejność na domku: najpierw pod posadzką, na końcu biały montaż i odbiór.
   stages: [
     { id: "kan-pod", name: "Kanalizacja podposadzkowa" },
@@ -73,6 +77,21 @@ export const hydraulik: TradePack = {
     sideShort: { z: "Z", c: "C", k: "K" },
     sideName: { z: "zimna woda", c: "ciepła woda", k: "kanalizacja" },
     about: "Pomieszczenia z punktami wody i kanalizacji.",
+    heightsNote: "Wysokości startowe ze standardu firmy.",
+    kitsFor: "Podejście dla punktów",
+    withoutFirst: "bez podejścia",
+    estimateNote: "Szacunek na podejścia — piony i rozprowadzenie policz osobno.",
+    photoHint: "zrób zdjęcia podejść, póki je widać",
+  },
+
+  material: {
+    pieces: { title: "Kształtki", one: "Kształtka", acc: "kształtkę", accMany: "kształtki", gen: "kształtek", other: "Inna", unit: "kształtka", example: "Kolano 16", spoken: "kolano 16 cztery sztuki, trójnik 16 dwa" },
+    lengths: { title: "Rury", one: "Rura", acc: "rurę", accMany: "rury", gen: "rur", other: "Inna", unit: "rura (m)", example: "Rura PEX 16×2", spoken: "pex 16 dwadzieścia cztery metry, rura 20 dwanaście i pół" },
+    counted: "Kształtki liczone",
+    kitContent: "wszystkie kształtki i rury",
+    kitEmpty: "Dodaj co najmniej jedną kształtkę albo rurę z długością.",
+    packageHint: "Zeskanuj kod z opakowania kształtki albo rury. Znany kod od razu pyta o ilość.",
+    vanAbout: "Dodaj to, co wozisz w aucie — kształtki w sztukach, rury w metrach. Nazwy jak we wpisach, żeby zużycie się odliczało.",
   },
 
   // Do zmiany pod własną robotę; nazwy z katalogu PEX/kanalizacja (`catalog.ts`), żeby sumy i ceny pasowały.
@@ -94,18 +113,22 @@ export const hydraulik: TradePack = {
     },
   ],
 
+  calculatorsAbout: "Liczby ze standardu firmy, norm i kart producentów — źródło pod każdym kalkulatorem. W razie wątpliwości — projekt albo Grzegorz.",
   calculators: ["slope", "water-test", "volume", "expansion", "pressure", "threads"],
+  protocol: "pressure",
 
   documents: {
     handoverTitle: {
       paper: { whole: "Protokół odbioru instalacji wodno-kanalizacyjnej", partial: "Protokół odbioru częściowego instalacji wodno-kanalizacyjnej" },
       text: { whole: "Protokół odbioru instalacji wod-kan", partial: "Protokół odbioru częściowego instalacji wod-kan" },
     },
+    handoverAbout: "etapy, próby szczelności, uwagi, zdjęcia i podpisy",
   },
 
   photoCaptions: ["Przed zakryciem", "Łazienka", "Kuchnia", "Kotłownia"],
 
   examples: {
+    entryParts: "zdjęcie, nagranie, próbę, kształtki, etap, pomiar spadku albo kod",
     journalSearch: "rura, Lipowa, szczelność…",
     checklistSearch: "rura, szczelność, pompa…",
     checklistItem: "sprawdzić zawór przed płukaniem",
@@ -133,5 +156,6 @@ export const hydraulik: TradePack = {
     laborPrice: "WC podwieszane: 350 zł",
     materialItem: "Bateria zlewozmywakowa",
     quoteTemplate: "Łazienka — biały montaż",
+    spokenStage: "etap próba szczelności zrobiony",
   },
 };

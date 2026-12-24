@@ -12,6 +12,7 @@ import type { PressureTest } from "./pressureTest";
 import { type GeoPoint } from "./geo";
 import { BOSS_NAME_MAX, normalizeGroupLink, normalizePhone } from "./boss";
 import { resolveSite } from "./sites";
+import { defaultTrade } from "./tradePrefs";
 import { cleanEntryParts, cleanNoteMarks, cleanTestMarks, cleanWeather, FAULT_AFTER_MAX, JOURNAL_MAX_IMAGES, testPrint, workPrint, type JournalEntry, type JournalKind } from "./journalEntry";
 import type { TestSystem } from "./testProtocol";
 import { getStudy, siteDirectoryOf, studyLists } from "./studyProjection";
@@ -117,7 +118,7 @@ function addEntryWith(input: NewJournalEntry, now: number, finish: (e: JournalEn
   const fields = entryFields(input, now);
   if (!fields) return null;
   const s = getStudy();
-  const { siteId, site, card } = resolveSite(siteDirectoryOf(s), input.site ?? s.site, now);
+  const { siteId, site, card } = resolveSite(siteDirectoryOf(s), input.site ?? s.site, now, defaultTrade());
   const point = typeof input.point === "string" && input.point && input.point.length <= 64 ? input.point : undefined;
   const by = currentAuthor();
   const entry = finish({ id: crypto.randomUUID(), ...fields, added: now, site, ...(siteId ? { siteId } : {}), ...(point ? { point } : {}), ...(by ? { by } : {}) });
@@ -161,7 +162,7 @@ export function updateJournalEntry(id: string, input: JournalEdit, now: number =
   const fields = entryFields(input, now);
   if (!fields) return null;
   const s = getStudy();
-  const { siteId, site, card } = resolveSite(siteDirectoryOf(s), input.site, now);
+  const { siteId, site, card } = resolveSite(siteDirectoryOf(s), input.site, now, defaultTrade());
   // Opis rozwiązania i pola usterki (P2.3: odpowiedzialny, termin, zdjęcia po naprawie) nie są w formularzu
   // arkusza — zostają z zapisanego wpisu, dopóki to problem. Bez tego poprawka tekstu je kasowała.
   const prev = entryById(id);

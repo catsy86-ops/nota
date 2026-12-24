@@ -72,6 +72,8 @@ export const PRACA = {
   /** W0.1 planu „Praca w pracy”: karta „Ustaw Pracę pod robotę” na Budowie zamknięta („Nie teraz”/„Gotowe”). */
   workSetupDone: "kaczy.study.workSetupDone.v1",
   usage: "kaczy.study.usage.v1",
+  /** Branże włączone w Pracy i domyślna dla nowych budów (`study/tradePrefs.ts`). */
+  trades: "kaczy.study.trades.v1",
 } as const;
 
 /** Skarbiec: PIN, próby, auto-blokada, kod awaryjny. (D6.2) */

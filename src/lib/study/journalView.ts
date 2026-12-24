@@ -5,6 +5,8 @@ import { entrySiteId, fold } from "./sites";
 import { fittingsLine } from "./fittings";
 import { pipesLine } from "./pipes";
 import { testLine } from "./pressureTest";
+import { BASE_TRADE, tradePack } from "./trades/registry";
+import type { TradeId } from "./trades/types";
 
 export const KIND_LABEL: Record<JournalKind, string> = { ok: "Zrobione", problem: "Problem", note: "Notatka" };
 
@@ -17,14 +19,15 @@ export function dayLabel(at: number, now: number = Date.now()): string {
 
 /**
  * Nagłówek wpisu: tekst, a bez tekstu — to, co wpis zawiera (próba, kształtki, lista, nagranie, zdjęcie).
- * Wspólny dla osi dziennika, okna raportu i tekstu raportu (WhatsApp, wydruk).
+ * Wspólny dla osi dziennika, okna raportu i tekstu raportu (WhatsApp, wydruk). `trade` — branża budowy wpisu.
  */
-export function entryHeadline(e: Pick<JournalEntry, "text" | "test" | "fittings" | "pipes" | "checked" | "recordings" | "images">): string {
+export function entryHeadline(e: Pick<JournalEntry, "text" | "test" | "fittings" | "pipes" | "checked" | "recordings" | "images">, trade: TradeId = BASE_TRADE): string {
   const text = e.text.trim();
   if (text) return text;
   if (e.test) return "Próba szczelności";
-  if (e.fittings?.length) return "Kształtki";
-  if (e.pipes?.length) return "Rury";
+  const { pieces, lengths } = tradePack(trade).material;
+  if (e.fittings?.length) return pieces.title;
+  if (e.pipes?.length) return lengths.title;
   if (e.checked.length) return "Sprawdzone punkty listy";
   if (e.recordings?.length) return "Nagranie";
   if (e.images.length) return "Zdjęcie";
@@ -268,7 +271,7 @@ export function contextSiteName(siteId: string | null, dir: readonly { id: strin
  * Wpis jako tekst do skopiowania albo wysłania (menu „⋯” przy wpisie): rodzaj, budowa i data w pierwszej
  * linii, potem opis, rozwiązanie problemu i materiał.
  */
-export function entryShareText(e: Pick<JournalEntry, "kind" | "at" | "site" | "text" | "solution" | "resolved" | "fittings" | "pipes" | "test">): string {
+export function entryShareText(e: Pick<JournalEntry, "kind" | "at" | "site" | "text" | "solution" | "resolved" | "fittings" | "pipes" | "test">, trade: TradeId = BASE_TRADE): string {
   // Ręcznie, nie `toLocaleString`: przeglądarki różnią się spacjami (twarda, wąska) i tekst wyglądałby różnie.
   const d = new Date(e.at);
   const two = (n: number) => String(n).padStart(2, "0");
@@ -277,8 +280,9 @@ export function entryShareText(e: Pick<JournalEntry, "kind" | "at" | "site" | "t
   const lines = [[kind, e.site.trim(), when].filter(Boolean).join(" · ")];
   if (e.text.trim()) lines.push(e.text.trim());
   if (e.solution?.trim()) lines.push(`Rozwiązanie: ${e.solution.trim()}`);
-  if (e.fittings?.length) lines.push(`Kształtki: ${fittingsLine(e.fittings)}`);
-  if (e.pipes?.length) lines.push(`Rury: ${pipesLine(e.pipes)}`);
+  const { pieces, lengths } = tradePack(trade).material;
+  if (e.fittings?.length) lines.push(`${pieces.title}: ${fittingsLine(e.fittings)}`);
+  if (e.pipes?.length) lines.push(`${lengths.title}: ${pipesLine(e.pipes)}`);
   if (e.test) lines.push(`Próba: ${testLine(e.test)}`);
   return lines.join("\n");
 }

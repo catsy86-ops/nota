@@ -3,7 +3,7 @@ import { SitePlan } from "@/components/study/SitePlan";
 import { useSitePoints } from "@/lib/study/pointsStore";
 import { pointsTodo } from "@/lib/study/points";
 import { useMemo, useState } from "react";
-import { Check, DoorOpen, Droplets, HardHat, MapPin, Navigation, Pencil, Phone, Plus, RotateCcw, X } from "lucide-react";
+import { Check, DoorOpen, HardHat, MapPin, Navigation, Pencil, Phone, Plus, RotateCcw, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -27,6 +27,9 @@ import { toastWithUndo } from "@/lib/undoToast";
 import { formatHoursShort } from "@/lib/shifts/time";
 import { cardVariant } from "@/components/ui/card";
 import { PRACA } from "@/lib/storage/names";
+import { tradeOf } from "@/lib/study/trades/registry";
+import type { TradeId } from "@/lib/study/trades/types";
+import { TradeIcon } from "./TradeIcon";
 
 const hhmm = (at: number) => timeHm(new Date(at));
 const pointsPl = (n: number) => `${n} ${pluralPl(n, ["punktu", "punktów", "punktów"])}`;
@@ -63,8 +66,9 @@ function useSiteCheck(site: SiteInfo | null, today: string) {
     [site, journal, today],
   );
   const record = site ? check.records.get(recordKey(site.id, today)) : undefined;
-  const all = useMemo(() => [...context, ...check.items], [context, check.items]);
-  return { context, items: check.items, custom: check.custom, record, status: checkStatus(all, record) };
+  const { items, custom } = check.lists[tradeOf(site)];
+  const all = useMemo(() => [...context, ...items], [context, items]);
+  return { context, items, custom, record, status: checkStatus(all, record) };
 }
 
 /**
@@ -96,7 +100,7 @@ export function EntryCheckCard({ onNewEntry, className, compact = false, forSite
   const today = site ? openCheckDay(records, site.id, Date.now()) : calendarDay;
   const { status, record } = useSiteCheck(site, today);
   // H2.2: co zostało na punktach tej budowy — jedna linijka pod listą kontrolną.
-  const todo = pointsTodo(useSitePoints(site?.id ?? "").points);
+  const todo = pointsTodo(useSitePoints(site?.id ?? "").points, tradeOf(site));
   if (!site) return null;
 
   /** „Wychodzę”: godzina wyjścia; czas na budowie podpowie godziny w oknie „Godziny na budowach”. */
@@ -175,7 +179,7 @@ export function EntryCheckCard({ onNewEntry, className, compact = false, forSite
 
       {todo && !compact && (
         <p className="mt-2 flex items-center gap-1.5 text-sm text-muted-foreground" data-testid="entry-check-points">
-          <Droplets className="size-3.5 shrink-0 text-primary-ink" aria-hidden />Punkty: {todo}
+          <TradeIcon trade={tradeOf(site)} className="size-3.5 shrink-0 text-primary-ink" />Punkty: {todo}
         </p>
       )}
 
@@ -291,7 +295,7 @@ function EntryCheckDialog({ site, today, onEntered, onOpenChange }: {
         </div>
 
         {editing ? (
-          <ItemsEditor items={items} custom={custom} onDone={() => setEditing(false)} />
+          <ItemsEditor items={items} custom={custom} trade={tradeOf(site)} onDone={() => setEditing(false)} />
         ) : (
           <div className="max-h-[60dvh] space-y-4 overflow-y-auto px-3 py-3">
             {context.length > 0 && (
@@ -346,8 +350,8 @@ function EntryCheckDialog({ site, today, onEntered, onOpenChange }: {
   );
 }
 
-/** Zmiana stałych punktów: wspólna lista dla wszystkich budów, zapis dopiero po „Zapisz listę”. */
-function ItemsEditor({ items, custom, onDone }: { items: readonly CheckItem[]; custom: boolean; onDone: () => void }) {
+/** Zmiana stałych punktów: wspólna lista dla wszystkich budów jednej branży, zapis dopiero po „Zapisz listę”. */
+function ItemsEditor({ items, custom, trade, onDone }: { items: readonly CheckItem[]; custom: boolean; trade: TradeId; onDone: () => void }) {
   const [draft, setDraft] = useState<CheckItem[]>(() => items.map((i) => ({ ...i })));
   const [text, setText] = useState("");
   const empty = draft.some((i) => !i.text.trim());
@@ -361,7 +365,7 @@ function ItemsEditor({ items, custom, onDone }: { items: readonly CheckItem[]; c
 
   function save() {
     if (empty) return;
-    saveEntryCheckItems(draft);
+    saveEntryCheckItems(draft, trade);
     toast.success("Zapisano listę przed wejściem");
     onDone();
   }
@@ -410,7 +414,7 @@ function ItemsEditor({ items, custom, onDone }: { items: readonly CheckItem[]; c
       {empty && <p className="text-sm text-destructive-ink" role="alert">Wpisz treść punktu albo go usuń.</p>}
       <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
         {custom ? (
-          <Button type="button" variant="ghost" size="sm" onClick={() => { resetEntryCheckItems(); toast.success("Przywrócono listę domyślną"); onDone(); }} className="coarse:h-11">
+          <Button type="button" variant="ghost" size="sm" onClick={() => { resetEntryCheckItems(trade); toast.success("Przywrócono listę domyślną"); onDone(); }} className="coarse:h-11">
             Przywróć domyślną
           </Button>
         ) : <span />}

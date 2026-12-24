@@ -11,6 +11,7 @@ import { Pencil } from "lucide-react";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { cardVariant } from "@/components/ui/card";
+import { useTrade } from "../tradeContext";
 
 /**
  * Etap budowy we wpisie (R2.1): przypięty etap z listą kontrolną (P2.9), pigułki następnych etapów przy nowym wpisie
@@ -25,12 +26,13 @@ export function EntryStageSection(p: {
   nextStages: readonly SiteStage[];
   onMarkStage: (id: string) => void;
   /** Etapy karty budowy do wyboru przy edycji (`null` = wpis bez karty). */
-  siteCard: { stages?: readonly SiteStage[] } | null;
+  siteCard: { stages?: readonly SiteStage[]; trade?: string } | null;
   onStage: (id: string | null) => void;
 }) {
   const { entryStage } = p;
   const overrides = useStageTemplates();
-  const tpl = entryStage ? stageTemplate(entryStage, overrides) : null;
+  const trade = useTrade();
+  const tpl = entryStage ? stageTemplate(entryStage, overrides, trade) : null;
   /** B2.9: edycja szablonu etapu (także dodanie listy etapowi bez szablonu). */
   const [editing, setEditing] = useState(false);
   return (
@@ -54,7 +56,7 @@ export function EntryStageSection(p: {
       {/* P2.9: lista kontrolna i podpowiedzi zdjęć dla etapu; punkt dopisuje „✓ …” do opisu (drugie stuknięcie usuwa). */}
       {entryStage && editing && (
         <div className={cn(cardVariant(), "px-3 py-2")}>
-          <StageTemplateEditor templateKey={stageTemplateKey(entryStage)} current={tpl} stageName={entryStage.name} onDone={() => setEditing(false)} />
+          <StageTemplateEditor templateKey={stageTemplateKey(entryStage, trade)} current={tpl} stageName={entryStage.name} onDone={() => setEditing(false)} />
         </div>
       )}
       {entryStage && !tpl && !editing && (

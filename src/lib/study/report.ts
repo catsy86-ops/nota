@@ -8,6 +8,9 @@ import { dayType, isWorkType, type ShiftData } from "@/lib/shifts/model";
 import { entryMinutesOn, formatDuration } from "@/lib/shifts/time";
 import { entriesPl, entryHeadline, KIND_LABEL } from "./journalView";
 import { entrySiteId, type SiteCard } from "./sites";
+import { BASE_TRADE, tradeOf } from "./trades/registry";
+import type { TradeId } from "./trades/types";
+import { materialTitles, type MaterialTitles } from "./trades/words";
 import { accuracyLabel, mapsUrl } from "./geo";
 import { siteOrder } from "./order";
 import { stageName, stageProgress, type SiteStage } from "./stages";
@@ -27,12 +30,14 @@ export interface ReportOptions {
   /** Id budowy (`entrySiteId`); `null` = wszystkie, `""` = wpisy bez budowy. */
   siteId: string | null;
   /** Karta wybranej budowy: nazwa, adres i inwestor w nagłówku raportu. */
-  siteCard?: Pick<SiteCard, "name" | "address" | "investor" | "orderedAt" | "stages" | "shortages" | "hours" | "plan"> | null;
+  siteCard?: Pick<SiteCard, "name" | "address" | "investor" | "orderedAt" | "stages" | "shortages" | "hours" | "plan" | "trade"> | null;
   /**
    * Wszystkie karty budów — do podziału godzin dnia między budowy (`siteHours.ts`). Bez nich liczy się
    * tylko karta wybranej budowy (dzień z kilkoma budowami wyjdzie wtedy jako „nierozdzielony”).
    */
-  sites?: Readonly<Record<string, Pick<SiteCard, "name" | "hours" | "stages" | "plan">>>;
+  sites?: Readonly<Record<string, Pick<SiteCard, "name" | "hours" | "stages" | "plan" | "trade">>>;
+  /** Branża wpisów bez budowy (domyślna z Ustawień); bez niej — hydraulik. */
+  defTrade?: TradeId;
   /** Dni lokalne „2026-10-14”, oba włącznie. */
   from: string;
   to: string;
@@ -81,6 +86,8 @@ export interface ReportEntry {
   site: string | null;
   /** Etap, do którego przypięto wpis (`entry.stage`, nazwa z karty budowy); `null` = bez etapu (1.9). */
   stage: string | null;
+  /** Branża budowy wpisu — z niej nazwy materiału. */
+  trade: TradeId;
 }
 
 export interface ReportDay {
@@ -111,6 +118,8 @@ export interface JournalReport {
   captions: Record<string, string>;
   /** Nagrania głosowe wpisów, od najstarszego — do paczki ZIP (1.10). */
   recordings: Attachment[];
+  /** Nagłówki materiału: słowa branży, a przy budowach z różnych branż — neutralne. */
+  material: MaterialTitles;
   /** Suma kształtek z wpisów raportu, od największej liczby. */
   fittings: Fitting[];
   /** Suma rur (cm) z wpisów raportu, od najdłuższej (H1.1). */
@@ -227,6 +236,10 @@ export function buildJournalReport(journal: readonly JournalEntry[], opts: Repor
     })
     .sort(entryOldestFirst);
 
+  const tradeAt = (e: JournalEntry): TradeId => {
+    const card = opts.siteId ? opts.siteCard ?? opts.sites?.[opts.siteId] : opts.sites?.[entrySiteId(e)];
+    return card ? tradeOf(card) : opts.defTrade ?? BASE_TRADE;
+  };
   const days: ReportDay[] = [];
   const open: ReportEntry[] = [];
   for (const raw of picked) {
@@ -244,6 +257,7 @@ export function buildJournalReport(journal: readonly JournalEntry[], opts: Repor
       topic: title(e.topic),
       site: opts.siteId === null ? e.site.trim() || "bez budowy" : null,
       stage: stageName(opts.siteId ? opts.siteCard : opts.sites?.[entrySiteId(e)], e.stage),
+      trade: tradeAt(e),
     };
     day.entries.push(item);
     if (isOpen) open.push(item);
@@ -302,6 +316,7 @@ export function buildJournalReport(journal: readonly JournalEntry[], opts: Repor
     images: picked.flatMap((e) => e.images),
     captions: captionsOf(picked),
     recordings: picked.flatMap((e) => e.recordings ?? []),
+    material: materialTitles(picked.filter((e) => e.fittings?.length || e.pipes?.length).map(tradeAt)),
     fittings: sumFittings(picked.map((e) => e.fittings)),
     pipes: sumPipes(picked.map((e) => e.pipes)),
     toOrder: opts.siteId ? siteOrder(journal, opts.siteId, opts.siteCard?.orderedAt).items : [],
@@ -315,13 +330,14 @@ const recordingsPl = (n: number) => `${n} ${pluralPl(n, ["nagranie", "nagrania",
 
 /** Jednowierszowy opis wpisu bez godziny: „Problem otwarty: Żółta rura przecieka · temat · 2 zdjęcia”. */
 function entryLine(r: ReportEntry): string {
-  const text = entryHeadline(r.entry);
+  const text = entryHeadline(r.entry, r.trade);
+  const words = materialTitles([r.trade]);
   const extra = [r.site, r.stage && `etap: ${r.stage}`, r.topic && `temat: ${r.topic}`, r.entry.images.length > 0 && photosPl(r.entry.images.length),
     (r.entry.recordings?.length ?? 0) > 0 && recordingsPl(r.entry.recordings!.length)].filter(Boolean);
   // Kolejne linie tekstu wcięte — zostają w tym samym punkcie listy.
   const test = r.entry.test ? `\n  ${testLine(r.entry.test)}` : "";
-  const fit = (r.entry.fittings?.length ? `\n  Kształtki: ${fittingsLine(r.entry.fittings)}` : "")
-    + (r.entry.pipes?.length ? `\n  Rury: ${pipesLine(r.entry.pipes)}` : "");
+  const fit = (r.entry.fittings?.length ? `\n  ${words.pieces}: ${fittingsLine(r.entry.fittings)}` : "")
+    + (r.entry.pipes?.length ? `\n  ${words.lengths}: ${pipesLine(r.entry.pipes)}` : "");
   const sol = r.entry.solution ? `\n  Rozwiązanie: ${r.entry.solution}` : "";
   // „Tu jestem”: link do miejsca wpisu (tylko współrzędne — adresu w raporcie nie ma).
   const map = r.entry.geo ? `\n  Mapa (${accuracyLabel(r.entry.geo)}): ${mapsUrl(r.entry.geo)}` : "";
@@ -355,11 +371,11 @@ export function reportBody(r: JournalReport): string {
     for (const e of d.entries) lines.push(`- ${e.time} ${entryLine(e)}`);
   }
   if (r.fittings.length > 0) {
-    lines.push("", "## Kształtki (suma)");
+    lines.push("", `## ${r.material.pieces} (suma)`);
     for (const f of r.fittings) lines.push(`- ${f.name}: ${f.qty} szt.`);
   }
   if (r.pipes.length > 0) {
-    lines.push("", "## Rury (suma)");
+    lines.push("", `## ${r.material.lengths} (suma)`);
     for (const p of r.pipes) lines.push(`- ${p.name}: ${metersLabel(p.cm)}`);
   }
   if (r.stages && r.stages.length > 0) {

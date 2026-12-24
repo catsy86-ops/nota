@@ -1,15 +1,16 @@
 import { describe, it, expect } from "vitest";
 import * as Y from "yjs";
-import { cleanPoint, newPoint, pendingAt, pointPhotoPairs, pointStage, pointsProgress, POINT_TYPES, sidesLabel, sidesName, toggleStep, type WaterPoint } from "./points";
+import { cleanPoint, newPoint, pendingAt, pointPhotoPairs, pointStage, pointsProgress, sidesLabel, sidesName, toggleStep, type WaterPoint } from "./points";
 import { createYPoints } from "./yPoints";
 import { HEIGHTS } from "./content";
+import { tradePack } from "./trades/registry";
 
 const pt = (over: Partial<WaterPoint> = {}): WaterPoint => ({ id: "p1", room: "r1", type: "umywalka", sides: ["z", "c", "k"], height: 58, steps: {}, order: 1, ...over });
 
 describe("punkty w pomieszczeniach (H2.1)", () => {
   it("wysokości typów są tylko z tabeli G-HEAT", () => {
     const g = new Set(HEIGHTS.map((h) => h.water));
-    for (const t of POINT_TYPES) if (t.height !== null) expect(g.has(t.height), t.label).toBe(true);
+    for (const t of tradePack().points.types) if (t.height !== null) expect(g.has(t.height), t.label).toBe(true);
     expect(newPoint("a", "r", "zlew", 0)).toMatchObject({ sides: ["z", "c", "k"], height: 48 });
     expect(newPoint("a", "r", "zmywarka", 0).height).toBeUndefined();
   });
@@ -136,5 +137,20 @@ describe("podłączenia punktu", () => {
   it("skrót „Z C K” i pełne nazwy dla czytnika", () => {
     expect(sidesLabel(["z", "c", "k"])).toBe("Z C K");
     expect(sidesName(["z", "k"])).toBe("zimna woda, kanalizacja");
+  });
+});
+
+describe("punkty innej branży w dokumencie", () => {
+  it("odhaczenie punktu na drugim telefonie nie gubi rodzaju", () => {
+    const doc = new Y.Doc();
+    const a = createYPoints(doc);
+    a.addRoom("s1", { id: "r1", name: "Salon", order: 1 }, [newPoint("p1", "r1", "el-swiatlo", 0)]);
+    const raw = doc.toJSON();
+    expect(JSON.stringify(raw)).toContain("el-swiatlo");
+    const back = createYPoints(new Y.Doc());
+    // Kopia też niesie rodzaj w `kind`: starsza wersja przywróci „Inny”, ale nie zgubi, co to było.
+    expect(a.dump().sites.s1.points[0]).toMatchObject({ type: "inny", kind: "el-swiatlo" });
+    back.mergeDump(JSON.parse(JSON.stringify(a.dump())));
+    expect(back.get("s1").points[0].type).toBe("el-swiatlo");
   });
 });

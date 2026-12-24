@@ -1,11 +1,13 @@
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { useState, type ComponentType } from "react";
+import { Fragment, useState, type ComponentType } from "react";
 import { Plus, X } from "lucide-react";
 import { parseNum, pipeLiters, PIPES, plNum, SLOPE_TYPICAL, slopeDrop, slopeFromDrop, slopeNote, waterTest } from "@/lib/study/calc";
 import { convertPressure, EXPANSION, PIPE_THREADS, PRESSURE_LABEL, PRESSURE_SOURCE, PRESSURE_UNITS, thermalExpansionMm, THREADS_SOURCE, type PressureUnit } from "@/lib/study/cheats";
 import { tradePack } from "@/lib/study/trades/registry";
-import type { CalculatorId } from "@/lib/study/trades/types";
+import type { CalculatorId, TradeId } from "@/lib/study/trades/types";
+import { Result } from "./CalculatorParts";
+import { CableLengthCalc, CableSizeCalc, VoltageDropCalc } from "./ElectricCalculators";
 
 const fieldClass =
   "h-11 w-full min-w-0 rounded-field border border-input bg-background px-3 font-mono text-base tabular-nums outline-hidden focus:ring-2 focus:ring-ring";
@@ -19,31 +21,31 @@ const CALCULATORS: Record<CalculatorId, ComponentType> = {
   expansion: ExpansionCalc,
   pressure: PressureCalc,
   threads: ThreadsCheat,
+  "voltage-drop": VoltageDropCalc,
+  "cable-size": CableSizeCalc,
+  "cable-length": CableLengthCalc,
 };
 
 /**
- * Treść okna kalkulatorów; które i w jakiej kolejności — z paczki branży. Liczby z materiału G-HEAT,
- * reszta to geometria (`lib/study/calc.ts`). Ładowana dopiero przy otwarciu okna — przycisk w `CalculatorsButton.tsx` (P1.2).
+ * Treść okna kalkulatorów; które i w jakiej kolejności — z paczek branż, każda pod swoim nagłówkiem (przy jednej
+ * bez nagłówka). Liczby hydraulika z materiału G-HEAT, reszta to geometria (`lib/study/calc.ts`). Ładowana dopiero przy otwarciu okna — przycisk w `CalculatorsButton.tsx` (P1.2).
  */
-export function CalculatorsBody() {
+export function CalculatorsBody({ trades }: { trades: readonly TradeId[] }) {
   return (
     <>
-      {tradePack().calculators.map((id) => {
-        const Calculator = CALCULATORS[id];
-        return <Calculator key={id} />;
+      {trades.map((trade) => {
+        const pack = tradePack(trade);
+        return (
+          <Fragment key={trade}>
+            {trades.length > 1 && <h2 className="section-caps pt-2">{pack.label}</h2>}
+            {pack.calculators.map((id) => {
+              const Calculator = CALCULATORS[id];
+              return <Calculator key={id} />;
+            })}
+          </Fragment>
+        );
       })}
     </>
-  );
-}
-
-function Result({ label, value, unit, testId }: { label: string; value: string | null; unit: string; testId: string }) {
-  return (
-    <p className="flex items-baseline justify-between gap-3 rounded-field bg-muted/50 px-3 py-2" data-testid={testId}>
-      <span className="text-sm text-muted-foreground">{label}</span>
-      <span className="num-lg text-primary-ink">
-        {value ?? "—"}{value !== null && <span className="ml-1 text-base font-normal text-muted-foreground">{unit}</span>}
-      </span>
-    </p>
   );
 }
 

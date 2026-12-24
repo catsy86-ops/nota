@@ -26,6 +26,7 @@ import { EntryVersions } from "./EntryVersions";
 import { weatherLabel } from "@/lib/study/weather";
 import { otherAuthor, useAuthor } from "@/lib/study/companyPrefs";
 import { tradePack } from "@/lib/study/trades/registry";
+import type { TradeId } from "@/lib/study/trades/types";
 
 const AudioPreview = lazy(() => import("@/components/VoiceAttachmentParts").then((m) => ({ default: m.AudioPreview })));
 
@@ -35,6 +36,8 @@ interface JournalItemProps {
   total: number;
   /** Nazwa etapu, do którego przypięto wpis (`entry.stage`); `null` = bez etapu albo etap usunięty (1.9). */
   stage: string | null;
+  /** Branża budowy wpisu — nazwy materiału w nagłówku i tekście do wysłania. */
+  trade: TradeId;
   onPractice: (topicId: string) => void;
   onTopic: (topicId: string) => void;
   onZoom: (refs: string[], index: number) => void;
@@ -45,9 +48,9 @@ interface JournalItemProps {
  * wpisów, a przerysować trzeba tylko te, które naprawdę się zmieniły. Callbacki muszą być stabilne.
  */
 export const JournalItem = memo(JournalItemRow, (a, b) =>
-  a.total === b.total && a.stage === b.stage && a.onPractice === b.onPractice && a.onTopic === b.onTopic && a.onZoom === b.onZoom && sameJournalEntry(a.entry, b.entry));
+  a.total === b.total && a.stage === b.stage && a.trade === b.trade && a.onPractice === b.onPractice && a.onTopic === b.onTopic && a.onZoom === b.onZoom && sameJournalEntry(a.entry, b.entry));
 
-function JournalItemRow({ entry: e, total, stage, onPractice, onTopic, onZoom }: JournalItemProps) {
+function JournalItemRow({ entry: e, total, stage, trade, onPractice, onTopic, onZoom }: JournalItemProps) {
   const resolved = e.kind === "problem" && e.resolved !== undefined;
   const dimensionCount = Object.values(e.dimensions ?? {}).reduce((n, list) => n + list.length, 0);
   /** Pole „Jak rozwiązane?” otwarte — samo po oznaczeniu problemu jako rozwiązanego, jeśli brak opisu. */
@@ -84,7 +87,7 @@ function JournalItemRow({ entry: e, total, stage, onPractice, onTopic, onZoom }:
       <div className="flex min-w-0 items-start gap-2.5">
         {resolved ? <CircleCheck className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden /> : <KindIcon kind={e.kind} />}
         <div className="min-w-0 flex-1">
-          <p className="whitespace-pre-wrap wrap-break-word text-sm leading-snug">{entryHeadline(e)}</p>
+          <p className="whitespace-pre-wrap wrap-break-word text-sm leading-snug">{entryHeadline(e, trade)}</p>
           {e.fittings && e.fittings.length > 0 && (
             <p className="ui-hint mt-1 inline-flex items-start gap-1.5" data-testid="journal-fittings">
               <Package className="mt-px size-3.5 shrink-0" aria-hidden />{fittingsLine(e.fittings)}
@@ -198,7 +201,7 @@ function JournalItemRow({ entry: e, total, stage, onPractice, onTopic, onZoom }:
               )}
             </div>
           )}
-          {resolved && <SolutionLine entry={e} editing={solving} onEditing={setSolving} />}
+          {resolved && <SolutionLine entry={e} trade={trade} editing={solving} onEditing={setSolving} />}
           {e.recordings && e.recordings.length > 0 && (
             <ul className="mt-2 space-y-2" aria-label="Nagrania wpisu">
               {e.recordings.map((a) => (
@@ -224,7 +227,7 @@ function JournalItemRow({ entry: e, total, stage, onPractice, onTopic, onZoom }:
             </ul>
           )}
         </div>
-        <JournalItemMenu entry={e} resolved={resolved} onToggleResolved={toggleResolved} />
+        <JournalItemMenu entry={e} trade={trade} resolved={resolved} onToggleResolved={toggleResolved} />
       </div>
     </li>
   );
@@ -234,7 +237,7 @@ function JournalItemRow({ entry: e, total, stage, onPractice, onTopic, onZoom }:
  * Jak problem rozwiązano — jedno-dwa zdania pod rozwiązanym problemem („wymieniona złączka, dokręcony
  * śrubunek”). Trafia do raportu i do „Moich rozwiązań” przy temacie na tablicy Nauki.
  */
-function SolutionLine({ entry: e, editing, onEditing }: { entry: JournalEntry; editing: boolean; onEditing: (v: boolean) => void }) {
+function SolutionLine({ entry: e, trade, editing, onEditing }: { entry: JournalEntry; trade: TradeId; editing: boolean; onEditing: (v: boolean) => void }) {
   const [text, setText] = useState(e.solution ?? "");
   const solutionKey = `${editing}|${e.solution ?? ""}`;
   // Wejście w edycję wstawia zapisane rozwiązanie — korekta w renderze (poprzedni klucz w stanie), nie setState w efekcie.
@@ -256,7 +259,7 @@ function SolutionLine({ entry: e, editing, onEditing }: { entry: JournalEntry; e
           value={text}
           onChange={(ev) => setText(ev.target.value)}
           maxLength={JOURNAL_SOLUTION_MAX}
-          placeholder={`Jak rozwiązane? np. ${tradePack().examples.problemSolution}`}
+          placeholder={`Jak rozwiązane? np. ${tradePack(trade).examples.problemSolution}`}
           aria-label="Jak rozwiązane?"
           className="h-9 min-w-0 flex-1 basis-56 rounded-field border border-input bg-background px-2.5 text-base outline-hidden focus:ring-2 focus:ring-ring coarse:h-11 sm:text-sm"
         />

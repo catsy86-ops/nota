@@ -1,4 +1,4 @@
-import { handoverPointLine, handoverTitle, signerLabel, STALE_SIGNATURE, type Handover } from "./handover";
+import { handoverPointLine, handoverTitle, showsPressureTests, signerLabel, STALE_SIGNATURE, type Handover } from "./handover";
 import { PdfWriter, pdfFileName, photoPages, sharePdf, signatureDataUrl, type PdfPhoto } from "./pdfWriter";
 import { PDF_TYPE } from "@/lib/pdfType";
 import { dateDmy } from "@/lib/dateFormat";
@@ -64,8 +64,8 @@ export async function buildHandoverPdf(h: Handover, opts: HandoverPdfOptions): P
     w.photos(opts.pairPhotos);
   }
 
-  w.heading("Próby szczelności");
-  if (h.tests.length === 0) w.line("Brak protokołów prób w dzienniku.", PDF_TYPE.body, "normal", 2);
+  if (showsPressureTests(h)) w.heading("Próby szczelności");
+  if (showsPressureTests(h) && h.tests.length === 0) w.line("Brak protokołów prób w dzienniku.", PDF_TYPE.body, "normal", 2);
   for (const t of h.tests) {
     w.line(`${shortDate(t.at)} ${t.line}`, PDF_TYPE.body, "normal", 2);
     if (t.readings) w.line(`Odczyty: ${t.readings}`, PDF_TYPE.table, "normal", 6);

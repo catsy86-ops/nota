@@ -32,8 +32,8 @@ export const HIGHLIGHTS: Highlight[] = [
   },
   {
     icon: "tools",
-    title: "Praca instalatora w jednym miejscu",
-    text: "Dziennik budowy, braki dyktowane głosem także bez internetu, protokół odbioru z podpisem klienta, wyceny, faktury KSeF z kodem QR i analizator planów hydraulicznych z zestawieniem materiałów.",
+    title: "Praca hydraulika i elektryka w jednym miejscu",
+    text: "Dziennik budowy, braki dyktowane głosem także bez internetu, protokół odbioru z podpisem klienta, pomiary instalacji elektrycznej, wyceny, faktury KSeF z kodem QR i analizator planów hydraulicznych z zestawieniem materiałów.",
   },
   {
     icon: "shifts",
@@ -85,6 +85,8 @@ export const NEWS: { since: string; groups: FeatureGroup[] } = {
         "Cofnij i ponów w edytorze, „Poprzednia wersja”, gotowe listy (zakupy, pakowanie, sprzątanie) oraz data i godzina jednym stuknięciem",
         "Podfolder nie znika z listy, gdy na innym telefonie usunięto jego folder nadrzędny",
         "„Link do tego akapitu” w menu „/” i zwijanie gałęzi etykiet w pasku bocznym",
+        "„Odznacz wszystkie” na liście, którą wypełniasz co jakiś czas, oraz „Cofnij” po przeniesieniu zaznaczenia do nowej notatki",
+        "„Cofnij” w edytorze nie usuwa już tekstu, który przyszedł z drugiego urządzenia",
       ],
     },
     {
@@ -95,6 +97,7 @@ export const NEWS: { since: string; groups: FeatureGroup[] } = {
         "Notatka z terminem nie zalega już w Skrzynce; „Odłóż do…” i lista „Odłożone”",
         "Porządkowanie Skrzynki z klawiatury i jej osobne sortowanie",
         "Na szerokim ekranie Dziś ma dwie kolumny, a wiersz „Jutro” pokazuje dostawy i serwis",
+        "Notatki tygodnia i miesiąca pod ręką na Dziś",
       ],
     },
     {
@@ -109,6 +112,10 @@ export const NEWS: { since: string; groups: FeatureGroup[] } = {
         "„Wcześniej” w oknie „Nowy termin”; „Nowy termin…” i „Przypomnij o tej notatce…” w palecie poleceń",
         "Ctrl+Enter w tytule nowego terminu nie tworzy już dwóch terminów",
         "Godziny ciszy z osobnym oknem na weekend",
+        "„Gotowe” w dymku przypomnienia odhacza też to, czego dotyczy, np. odżywkę",
+        "Usunięty albo przestawiony termin nie wraca już przez stary dymek przypomnienia",
+        "Kilka otwartych kart aplikacji nie dubluje powiadomień",
+        "Ustawione „Wcześniej” widać na znaczniku terminu w kaflu notatki",
       ],
     },
     {
@@ -123,11 +130,29 @@ export const NEWS: { since: string; groups: FeatureGroup[] } = {
         "Po nałożeniu cyklu dni w Grafiku wypełniają się falą od pierwszego",
         "Wydruk grafiku",
         "„Koniec zmiany teraz” w palecie poleceń z każdego widoku",
+        "Grafik na telefonie zaczyna się wyżej, a „Miesiąc w liczbach” jest zwinięty, dopóki go nie otworzysz",
+        "Alarm „Koniec zmiany” w aplikacji na Androida działa także na starszych telefonach",
+        "Seria „co rok” od 29 lutego w pliku .ics zostaje w lutym",
+      ],
+    },
+    {
+      title: "Praca: branże",
+      items: [
+        "Praca dla elektryka: etapy, punkty, osprzęt i przewody, listy oraz dokumenty z jego słowami",
+        "Branże włączysz i wyłączysz w Ustawieniach; budowie wybierzesz branżę przy zakładaniu i zmienisz ją na karcie, z „Cofnij”",
+        "Samouczek „Jak przełączać branże” w Ustawieniach i na końcu przewodnika po Pracy",
+        "Protokół pomiarów instalacji elektrycznej: obwody, wyniki z miernika, podpis i PDF",
+        "Kalkulatory dla elektryka: spadek napięcia, przekrój z zabezpieczeniem i długość kabla z zapasem",
+        "Woda i prąd na jednej budowie: etapy i punkty drugiej branży dołożysz do listy",
+        "Zmiana branży zostawia zrobione i własne etapy, etapy z wpisaną kwotą, punkty, materiał i wpisy",
+        "Pomiary wracają od pomocnika w pliku budowy; aplikacja ostrzega, gdy zrobiono je innego dnia albo innym miernikiem",
+        "Braki, zestawy, kalkulatory i przypomnienia podpowiadają rzeczy z branży danej budowy",
       ],
     },
     {
       title: "Praca: budowa i dziennik",
       items: [
+        "Przycisk „Z pliku” w oknie „Nowa budowa” mieści się na telefonie",
         "Kafel „Usterka” z aparatem, stany naprawy, zdjęcia przed i po oraz lista usterek w PDF",
         "Protokół odbioru w jednym oknie, z ostrzeżeniem „Zmieniono po podpisie”; zdjęcie w protokole próby",
         "Brak materiału przypisany do miejsca na budowie",
@@ -135,6 +160,10 @@ export const NEWS: { since: string; groups: FeatureGroup[] } = {
         "Kolejka zdjęć pokazuje stan każdego zdjęcia, z „Ponów zapis” i „Anuluj”",
         "Własna lista kontrolna wpisu dla każdego etapu i dyktowanie rur z metrami",
         "Usunięcie budowy, etapu i tematu cofniesz w całości",
+        "Karta budowy ma „Papiery” w trzech grupach, a zlecenie własną zakładkę „Zlecenie”",
+        "Na pierwszej budowie braki podpowiada katalog, zanim uzbiera się Twoja historia",
+        "Budowa z pliku zachowuje kolejność etapów nadawcy i nie zawiera kwot",
+        "Po zapisaniu raportu PDF widać, ilu zdjęć w nim nie ma i dlaczego",
       ],
     },
     {
@@ -144,6 +173,9 @@ export const NEWS: { since: string; groups: FeatureGroup[] } = {
         "Wpłaty do faktur i częściowa zapłata; Należności pokazują, ile zostało",
         "Kwoty zleceń i klientów po korekcie; zlecenie z anulowaną fakturą wraca do „Do wystawienia”",
         "Powiadomienie wieczorem przed terminem zlecenia i wybór miesiąca w przeglądzie wycen",
+        "Pytanie przed wystawieniem drugiej faktury i sprawdzanie numeru konta",
+        "Robota „wg stawki” wchodzi do wyceny z ceną godziny z tej budowy",
+        "Równe linie w tabelach PDF wyceny",
       ],
     },
     {
@@ -154,6 +186,8 @@ export const NEWS: { since: string; groups: FeatureGroup[] } = {
         "Znaczniki i pinezki usterek w kolorze stanu, bez wychodzenia z planu",
         "Porównanie dwóch wersji planu, eksport PNG i PDF w wybranej rozdzielczości",
         "Zestawienie z kosztami i zapasem na docinki; wszystkie strony PDF naraz",
+        "Zamówienie materiału prosto z zestawienia, a analizy budowy pod ręką na jej karcie",
+        "Wczytywanie dużego rysunku pokazuje postęp i można je przerwać",
       ],
     },
     {
@@ -161,6 +195,7 @@ export const NEWS: { since: string; groups: FeatureGroup[] } = {
       items: [
         "Limit nowych pytań dziennie, fiszki z własnych pytań i podpowiedź przy często mylonych",
         "30 pytań z dokumentacji KAN-therm; przerwana runda zachowuje odpowiedzi",
+        "„Jak poszło?” po odpowiedzi: „Powtórz jutro” albo „Umiem”",
       ],
     },
     {
@@ -170,6 +205,7 @@ export const NEWS: { since: string; groups: FeatureGroup[] } = {
         "Prowadzony trening wznawia się po zamknięciu aplikacji; przerwa po każdej serii i „Wstecz”",
         "Posiłek i trening dopiszesz do dowolnego dnia z ostatnich 60; odżywki w CSV",
         "Długi: trwająca pożyczka w ratach, zaległe osoby na górze i „Ponów za 7 dni”",
+        "Zmianę odżywki cofniesz razem z jej przypomnieniem",
       ],
     },
     {
@@ -183,6 +219,9 @@ export const NEWS: { since: string; groups: FeatureGroup[] } = {
         "Naprawa uszkodzonego skarbca i usuwanie biometrii w Ustawieniach; „Prywatne” w pasku bocznym",
         "Ostatnia synchronizacja każdego urządzenia, „Brak wymiany od N dni” i ostrzeżenie o rozmiarze notatek",
         "Android: przeniesienie danych z przeglądarki przy pierwszym uruchomieniu",
+        "Kopia zawiera historię zmian wpisów Dziennika, wszystkie analizy planów i pomiary instalacji",
+        "Przywracanie mówi, ilu plików brakowało w kopii",
+        "Błąd przy wczytywaniu strony nie podpowiada już kasowania danych",
       ],
     },
     {
@@ -203,13 +242,15 @@ export const NEWS: { since: string; groups: FeatureGroup[] } = {
         "Większy tekst na telefonie i wygodniejsza szerokość wiersza w edytorze i czytniku",
         "Lepszy kontrast, czytelniejsze nazwy przycisków i obsługa wymuszonych kolorów systemu",
         "Samouczek w trzech kartach i szybszy start aplikacji",
+        "„Wstecz” na telefonie zamyka kolejne okna bez pustego kroku",
+        "Po zamknięciu okna klawiatura i czytnik ekranu wracają tam, skąd je otwarto",
       ],
     },
     {
       title: "Do wypróbowania",
       items: [
         "Włączysz w Ustawieniach → Ogólne → Funkcje w przygotowaniu",
-        "Kanwa: notatki, teksty i linki połączone strzałkami, z minimapą i eksportem PNG",
+        "Kanwa: notatki, teksty i linki połączone strzałkami z opisem, zaznaczanie wielu kart, minimapa i eksport PNG",
         "Folder z notatkami .md na dysku komputera, zgodny w obie strony, razem z obrazami",
         "Szukanie po znaczeniu i podobne notatki — model działa na urządzeniu",
       ],
@@ -276,14 +317,17 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
     items: [
       "Dziennik budowy: wpisy ze zdjęciami (też z galerii z godziną zrobienia), usterki ze stanem naprawy i listą w PDF, etapy, plan na dziś",
       "Braki materiału dyktowane głosem — także bez internetu — i jedna lista do hurtowni",
-      "Materiał: katalog rur i kształtek, zestawy, zużycie, materiał w aucie, punkty w pomieszczeniach",
+      "Materiał: katalog rur, kształtek, osprzętu i przewodów, zestawy, zużycie, materiał w aucie, punkty w pomieszczeniach",
       "Protokół odbioru i potwierdzenie wykonania jako PDF z podpisem klienta, raport dnia i tygodnia",
       "Klienci, wyceny jako dokument, cenniki, zaliczki i przypomnienia po wycenie; zlecenia własne (fuchy)",
       "Faktury KSeF z kodem QR, także z rozliczenia budowy, wpłaty, korekty i zaszyfrowany eksport faktur",
       "Analizator planów hydraulicznych z PDF, DXF i zdjęć: skala, warstwy, pomiar, trasy, rozpoznawanie opisów (OCR), symbole",
       "Pinezki usterek na planie, porównanie wersji, zestawienie materiałów z kosztami do CSV, eksport PNG i PDF",
-      "Kilometrówka, czas na budowie, paczka budowy dla pomocnika, kalkulatory",
-      "Nauka do egzaminu: quiz, powtórki, egzamin próbny, własne pytania i fiszki",
+      "Dwie branże, hydraulik i elektryk: własne etapy, punkty, materiał i dokumenty; włączasz je w Ustawieniach, branżę budowy zmienisz na jej karcie, a przy remoncie połączysz obie",
+      "Protokół pomiarów instalacji elektrycznej: obwody, wyniki z miernika i podpis, jako PDF; aplikacja zapisuje wyniki, a ocenia je osoba z uprawnieniami",
+      "Kalkulatory hydraulika (spadek, próba, pojemność rur, rozszerzalność, ciśnienie, gwinty) i elektryka (spadek napięcia, przekrój z zabezpieczeniem, długość kabla)",
+      "Kilometrówka, czas na budowie i plik budowy dla pomocnika",
+      "Nauka do egzaminu z hydrauliki: quiz, powtórki, egzamin próbny, własne pytania i fiszki",
     ],
   },
   {
@@ -324,6 +368,7 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
       "Piętnaście stylów (m.in. Zeszyt, Tablica, Witraż, Wiśnia, Hydraulika, Matryca), każdy w wersji jasnej i ciemnej",
       "Zestawy wyglądu jednym stuknięciem, własny motyw, kod wyglądu do udostępnienia",
       "Paleta poleceń, skróty klawiszowe, tryb skupienia, statystyki, ukrywanie działów",
+      "Samouczek na start i przewodniki po Pracy oraz przełączaniu branż",
       "Aplikacja do zainstalowania (PWA) i aplikacja na Androida, widżet i skrzynka na ikonie",
     ],
   },

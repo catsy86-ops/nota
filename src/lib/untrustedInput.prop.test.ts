@@ -11,6 +11,7 @@ import { cleanRecord } from "@/lib/ksef/yInvoices";
 import { cleanSellerPrefs } from "@/lib/ksef/sellerPrefs";
 import { cleanJobMeta } from "@/lib/study/jobs";
 import { cleanSignature } from "@/lib/study/signature";
+import { cleanCircuit, cleanMeasureHead, packageMeasure, parseReading } from "@/lib/study/measure";
 import { cleanSiteDocs } from "@/lib/study/siteDocs";
 import { cleanSiteHours } from "@/lib/study/siteHours";
 import { parseSitePackage, SITE_PACKAGE_FORMAT, SITE_PACKAGE_VERSION } from "@/lib/study/sitePackage";
@@ -93,6 +94,10 @@ describe("parsery niezaufanych wejść (S1.7)", () => {
   sync("cleanSellerPrefs", fc.tuple(hostile), (v) => cleanSellerPrefs(v));
   sync("cleanJobMeta", fc.tuple(hostile), (v) => cleanJobMeta(v));
   sync("cleanSignature", fc.tuple(hostile), (v) => cleanSignature(v));
+  sync("cleanCircuit", fc.tuple(hostile), (v) => cleanCircuit(v));
+  sync("cleanMeasureHead", fc.tuple(hostile), (v) => cleanMeasureHead(v));
+  sync("packageMeasure", fc.tuple(hostile), (v) => packageMeasure(v));
+  sync("parseReading", fc.tuple(text), (t) => parseReading(t, true));
   sync("cleanSiteDocs", fc.tuple(hostile), (v) => cleanSiteDocs(v));
   sync("cleanSiteHours", fc.tuple(hostile), (v) => cleanSiteHours(v));
 

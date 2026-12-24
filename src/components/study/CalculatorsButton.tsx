@@ -7,12 +7,15 @@ import { useTrackUse } from "@/lib/study/usage";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { tradePack } from "@/lib/study/trades/registry";
 import type { CalculatorId } from "@/lib/study/trades/types";
+import { useTradePrefs } from "@/lib/study/tradePrefs";
+import { useTrade } from "./tradeContext";
 
 const CalculatorsBody = lazy(() => import("./CalculatorsSheet").then((m) => ({ default: m.CalculatorsBody })));
 
 /** Krótkie nazwy do podpowiedzi przycisku (tu, bo `CalculatorsSheet` dociąga się dopiero po otwarciu). */
 const SHORT_NAME: Record<CalculatorId, string> = {
   slope: "spadek", "water-test": "próba wodna", volume: "pojemność", expansion: "wydłużenie", pressure: "ciśnienie", threads: "gwinty",
+  "voltage-drop": "spadek napięcia", "cable-size": "przekrój i zabezpieczenie", "cable-length": "długość kabla",
 };
 
 /**
@@ -24,7 +27,11 @@ export function CalculatorsButton({ variant = "pill", className }: { variant?: "
   useTrackUse("kalkulatory", open);
   // Q3.1: przy liczeniu na budowie ręce są zajęte — ekran nie gaśnie, dopóki okno jest otwarte.
   useWakeLock(open);
-  const names = tradePack().calculators.map((id) => SHORT_NAME[id]).join(", ");
+  // Najpierw branża tego miejsca (budowy albo domyślna), potem pozostałe włączone.
+  const trade = useTrade();
+  const { on } = useTradePrefs();
+  const trades = [trade, ...on.filter((t) => t !== trade)];
+  const names = trades.flatMap((t) => tradePack(t).calculators).map((id) => SHORT_NAME[id]).join(", ");
   return (
     <>
       <button
@@ -46,11 +53,11 @@ export function CalculatorsButton({ variant = "pill", className }: { variant?: "
         <ResponsiveDialogContent className="max-h-sheet overflow-y-auto sm:max-w-lg" data-testid="calculators">
           <div className="pr-8">
             <DialogTitle>Kalkulatory</DialogTitle>
-            <DialogDescription>Liczby ze standardu firmy, norm i kart producentów — źródło pod każdym kalkulatorem. W razie wątpliwości — projekt albo Grzegorz.</DialogDescription>
+            <DialogDescription>{tradePack(trade).calculatorsAbout}</DialogDescription>
           </div>
           {open && (
             <Suspense fallback={<p className="ui-hint" aria-live="polite">Ładowanie kalkulatorów…</p>}>
-              <CalculatorsBody />
+              <CalculatorsBody trades={trades} />
             </Suspense>
           )}
         </ResponsiveDialogContent>

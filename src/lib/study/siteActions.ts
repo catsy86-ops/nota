@@ -1,7 +1,9 @@
 import { yStudy } from "./data";
 import { cleanGeo, type GeoPoint } from "./geo";
-import { cleanSite, SITE_NAME_MAX, type SiteCard, type SiteInfo } from "./sites";
-import { cleanStages, type SiteStage } from "./stages";
+import { cleanSite, newSiteTrade, SITE_NAME_MAX, type SiteCard, type SiteInfo } from "./sites";
+import { cleanStages, missingStages, siteStages, stagesForTrade, type SiteStage } from "./stages";
+import { BASE_TRADE, cleanTrade, tradeOf } from "./trades/registry";
+import type { TradeId } from "./trades/types";
 import { cleanShortages, logOrder, markMissingOrdered, type OrderLogEntry, type Shortage } from "./shortages";
 import { siteOrder } from "./order";
 import { cleanSiteHours, type SiteHours } from "./siteHours";
@@ -28,6 +30,8 @@ interface SiteCardInput {
   managerPhone?: string;
   supplierPhone?: string;
   access?: string;
+  /** Branża nowej budowy; istniejącą zmienia `setSiteTrade`, razem z etapami. */
+  trade?: string;
 }
 
 /**
@@ -56,6 +60,7 @@ export function saveSiteCard(id: string, input: SiteCardInput, now: number = Dat
     investor: input.investor,
     phone: keep("phone"), manager: keep("manager"), managerPhone: keep("managerPhone"), supplierPhone: keep("supplierPhone"), access: keep("access"),
     created: prev?.created ?? now,
+    ...(prev?.stored ? { trade: prev.trade } : newSiteTrade(input.trade)),
   });
   if (!card) return false;
   // `cleanSite` przepuszcza listy karty tylko w znanym kształcie — zostają takie, jak były.
@@ -182,6 +187,39 @@ export function setSiteService(id: string, calls: ServiceCall[], base?: readonly
   const from = siteListBase(id, "service", base);
   if (from === null) return;
   yStudy.setSiteList(id, "service", cleanServiceCalls(calls) ?? [], from);
+}
+
+/**
+ * Zmiana branży budowy razem z listą etapów (`stagesForTrade`). Zwraca „Cofnij”, które oddaje poprzednią branżę i listę;
+ * `null` — nieznana budowa albo ta sama branża. Punkty i materiał zostają: mają swoje rodzaje niezależnie od budowy.
+ */
+export function setSiteTrade(id: string, trade: TradeId, keep?: ReadonlySet<string>): { undo: () => void; skipped: SiteStage[] } | null {
+  const prev = findSite(getStudy(), id);
+  if (!prev || tradeOf(prev) === trade) return null;
+  const before = siteStages(prev);
+  const after = stagesForTrade(before, trade, keep);
+  writeTrade(id, trade);
+  // Lista w nowej kolejności: pozycja zapisuje się przy dodaniu, więc wspólny etap dostaje ją od nowa dzięki pustej bazie.
+  replaceStages(id, after);
+  const undo = () => {
+    writeTrade(id, prev.trade ?? BASE_TRADE);
+    replaceStages(id, before);
+  };
+  return { undo, skipped: missingStages(after, trade) };
+}
+
+function writeTrade(id: string, trade: string) {
+  const prev = findSite(getStudy(), id);
+  if (!prev) return;
+  const { stored: _s, count: _c, open: _o, first: _f, last: _l, trade: _t, ...card } = prev;
+  const clean = cleanTrade(trade);
+  yStudy.saveSite(clean ? { ...card, trade: clean } : card);
+}
+
+/** Cała lista od nowa, w podanej kolejności (pozycja zapisuje się przy dodaniu etapu). */
+export function replaceStages(id: string, stages: SiteStage[]) {
+  setSiteStages(id, []);
+  setSiteStages(id, stages);
 }
 
 /** Koniec gwarancji („2028-10-16”) albo `null` — bez gwarancji. */

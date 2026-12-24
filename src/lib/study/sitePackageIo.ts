@@ -5,9 +5,10 @@ import { sniffImage } from "@/lib/plans/imageSniff";
 import { canCompress, compressBudowa, COMPRESS_MIN_BYTES, decompressBudowa } from "./budowaCompression";
 import { currentAuthor } from "./companyPrefs";
 import { entrySiteId, findSiteByName, siteKey, type SiteInfo } from "./sites";
-import { getStudy, restoreJournalEntry, saveSiteCard, setSitePlan, setSiteShortages, setSiteStages, siteDirectoryOf } from "./store";
+import { getStudy, replaceStages, restoreJournalEntry, saveSiteCard, setSitePlan, setSiteShortages, setSiteStages, siteDirectoryOf } from "./store";
 import type { JournalEntry } from "./journalEntry";
 import { getSitePoints, restoreRoom, savePoint } from "./pointsStore";
+import { applyMeasureImport, getSiteMeasure } from "./measureStore";
 import {
   buildSitePackage, collisionName, packageImageRefs, parseSitePackage, planImport, SITE_PACKAGE_IMAGE_BYTES, SITE_PACKAGE_MAX_BYTES,
   sitePackageName, type ImportPlan, type ParseResult, type SitePackage,
@@ -80,7 +81,7 @@ export async function exportSitePackage(siteId: string, opts: { images: boolean;
   if (!card) throw new Error("Nie ma takiej budowy");
   const entries = s.journal.filter((e) => entrySiteId(e) === siteId);
   const { rooms, points } = getSitePoints(siteId);
-  const pkg: SitePackage = buildSitePackage(card, { entries, rooms, points }, { by: currentAuthor(), now: Date.now(), access: opts.access });
+  const pkg: SitePackage = buildSitePackage(card, { entries, rooms, points, measure: getSiteMeasure(siteId) }, { by: currentAuthor(), now: Date.now(), access: opts.access });
   let images = 0, missingImages = 0;
   if (opts.images) {
     const out: Record<string, string> = {};
@@ -167,6 +168,7 @@ export function previewSitePackage(pkg: SitePackage, target: ImportTarget): Impo
     plan: card?.plan ?? [],
     rooms,
     points,
+    ...(target.exists ? { measure: getSiteMeasure(target.id) } : {}),
     hasImage: (ref) => imageStore.has(ref),
   });
 }
@@ -198,10 +200,12 @@ export async function applySitePackage(pkg: SitePackage, target: ImportTarget): 
     try { await imageStore.putBytes(bytes, sniffed.type, ref); } catch { rejectedImages++; }
   }
   // Nowa karta osobno: listy karty czytają projekcję (`getStudy`), która widzi kartę dopiero po transakcji.
-  if (!target.exists) saveSiteCard(target.id, { name: target.name, address: pkg.site.address, investor: "", ...(pkg.site.access ? { access: pkg.site.access } : {}) });
+  if (!target.exists) saveSiteCard(target.id, { name: target.name, address: pkg.site.address, investor: "", ...(pkg.site.access ? { access: pkg.site.access } : {}), ...(pkg.site.trade ? { trade: pkg.site.trade } : {}) });
+  // Karta z branżą dostaje od razu jej etapy, a pozycja etapu zapisuje się przy dodaniu — lista z pliku wchodzi więc od nowa.
+  if (!target.exists && plan.listsChanged.stages) replaceStages(target.id, plan.stages);
   yjsStore.doc.transact(() => {
     const card = siteDirectoryOf(getStudy()).find((x) => x.id === target.id);
-    if (plan.listsChanged.stages) setSiteStages(target.id, plan.stages, card?.stages ?? []);
+    if (target.exists && plan.listsChanged.stages) setSiteStages(target.id, plan.stages, card?.stages ?? []);
     if (plan.listsChanged.shortages) setSiteShortages(target.id, plan.shortages, card?.shortages ?? []);
     if (plan.listsChanged.plan) setSitePlan(target.id, plan.plan, card?.plan ?? []);
     // Migawka punktów odświeża się dopiero po transakcji, więc `savePoint` nie widziałby pomieszczenia dodanego chwilę
@@ -210,6 +214,7 @@ export async function applySitePackage(pkg: SitePackage, target: ImportTarget): 
     const newRooms = new Set(plan.rooms.map((r) => r.id));
     for (const room of plan.rooms) restoreRoom(target.id, { room, points: plan.points.filter((p) => p.room === room.id) });
     for (const p of plan.points) if (!newRooms.has(p.room)) savePoint(target.id, p);
+    applyMeasureImport(target.id, plan.measure);
     for (const e of plan.entries) restoreJournalEntry(e);
   });
   return { counts: plan.counts, rejectedImages };

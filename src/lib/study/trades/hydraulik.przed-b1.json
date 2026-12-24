@@ -536,7 +536,9 @@
     "laborItem": "Wymiana baterii",
     "laborPrice": "WC podwieszane: 350 zł",
     "materialItem": "Bateria zlewozmywakowa",
-    "quoteTemplate": "Łazienka — biały montaż"
+    "quoteTemplate": "Łazienka — biały montaż",
+    "entryParts": "zdjęcie, nagranie, próbę, kształtki, etap, pomiar spadku albo kod",
+    "spokenStage": "etap próba szczelności zrobiony"
   },
   "photoCaptions": [
     "Przed zakryciem",

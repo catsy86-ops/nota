@@ -5,7 +5,7 @@ import { CalculatorsButton } from "./CalculatorsButton";
 
 /** Treść okna kalkulatorów (bez leniwego ładowania — to sprawdza osobny test przycisku). */
 function openCalculators() {
-  render(<div data-testid="calculators"><CalculatorsBody /></div>);
+  render(<div data-testid="calculators"><CalculatorsBody trades={["hydraulik"]} /></div>);
   return screen.getByTestId("calculators");
 }
 

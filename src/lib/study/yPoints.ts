@@ -1,5 +1,5 @@
 import * as Y from "yjs";
-import { cleanPoint, cleanRoom, POINTS_MAX, ROOMS_MAX, type Room, type WaterPoint } from "./points";
+import { cleanPoint, cleanRoom, POINTS_MAX, ROOMS_MAX, storedPoint, type Room, type WaterPoint } from "./points";
 import { mergeStored } from "@/lib/extraFields";
 
 /**
@@ -69,12 +69,13 @@ export function createYPoints(doc: Y.Doc) {
     if (!r || cur.rooms.length >= ROOMS_MAX || cur.points.length + points.length > POINTS_MAX) return false;
     doc.transact(() => {
       map.set(roomKey(site, r.id), r);
-      for (const p of points) { const c = cleanPoint({ ...p, room: r.id }); if (c) map.set(pointKey(site, c.id), c); }
+      for (const p of points) { const c = cleanPoint({ ...p, room: r.id }); if (c) map.set(pointKey(site, c.id), storedPoint(c)); }
     }, POINTS_ORIGIN);
     return true;
   }
 
-  // D1.1: pola nowszej wersji pomieszczenia i punktu zostają przy zapisie na tej.
+  // D1.1: pola nowszej wersji pomieszczenia i punktu zostają przy zapisie na tej. `kind` celowo poza listą: rodzaj
+  // punktu się nie zmienia, a nieznany tej wersji ma przetrwać zapis.
   const ROOM_KNOWN = ["id", "name", "order"];
   const POINT_KNOWN = ["id", "room", "type", "sides", "height", "steps", "order", "by", "rate"];
 
@@ -103,7 +104,7 @@ export function createYPoints(doc: Y.Doc) {
     const cur = get(site);
     if (!p || !cur.rooms.some((r) => r.id === p.room)) return false;
     if (!cur.points.some((x) => x.id === p.id) && cur.points.length >= POINTS_MAX) return false;
-    doc.transact(() => map.set(pointKey(site, p.id), mergeStored(p, map.get(pointKey(site, p.id)), POINT_KNOWN)), POINTS_ORIGIN);
+    doc.transact(() => map.set(pointKey(site, p.id), mergeStored(storedPoint(p), map.get(pointKey(site, p.id)), POINT_KNOWN)), POINTS_ORIGIN);
     return true;
   }
 
@@ -114,7 +115,7 @@ export function createYPoints(doc: Y.Doc) {
   }
 
   function dump(): PointsDump {
-    return { sites: Object.fromEntries(all()) };
+    return { sites: Object.fromEntries([...all()].map(([site, d]) => [site, { ...d, points: d.points.map(storedPoint) }])) };
   }
 
   /** Scala kopię: pozycje, których tu nie ma, dochodzą; istniejące zostają. */
@@ -132,7 +133,7 @@ export function createYPoints(doc: Y.Doc) {
         }
         for (const raw of (Array.isArray(d.points) ? d.points : []).slice(0, POINTS_MAX)) {
           const p = cleanPoint(raw);
-          if (p && map.has(roomKey(site, p.room)) && !map.has(pointKey(site, p.id))) map.set(pointKey(site, p.id), p);
+          if (p && map.has(roomKey(site, p.room)) && !map.has(pointKey(site, p.id))) map.set(pointKey(site, p.id), storedPoint(p));
         }
       }
     }, POINTS_ORIGIN);

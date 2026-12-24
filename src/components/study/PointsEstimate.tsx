@@ -5,12 +5,13 @@ import { haptic } from "@/lib/haptics";
 import { pluralPl } from "@/lib/plural";
 import { toastWithUndo } from "@/lib/undoToast";
 import { estimateFromPoints } from "@/lib/study/kits";
-import { useKits } from "@/lib/study/kitsStore";
+import { useAllKits } from "@/lib/study/kitsStore";
 import { metersLabel } from "@/lib/study/pipes";
 import { pointStage, pointType, type WaterPoint } from "@/lib/study/points";
 import { addShortage } from "@/lib/study/shortages";
 import { setSiteShortages } from "@/lib/study/store";
 import type { SiteInfo } from "@/lib/study/sites";
+import { sitePack } from "@/lib/study/trades/registry";
 
 /**
  * H2.5 Materiał na start z punktów: punkty bez podejścia × zestaw przypisany do typu punktu (H1.2).
@@ -18,7 +19,8 @@ import type { SiteInfo } from "@/lib/study/sites";
  * i na wspólną listę do hurtowni (H1.4). Szacunek dotyczy podejść, nie pionów ani rozprowadzenia.
  */
 export function PointsEstimate({ site, points }: { site: SiteInfo; points: readonly WaterPoint[] }) {
-  const { kits } = useKits();
+  const kits = useAllKits();
+  const words = sitePack(site).points;
   const start = useMemo(() => points.filter((p) => pointStage(p) === 0), [points]);
   const est = useMemo(() => estimateFromPoints(start, kits), [start, kits]);
   if (start.length === 0) return null;
@@ -40,7 +42,7 @@ export function PointsEstimate({ site, points }: { site: SiteInfo; points: reado
     <details className="disclosure rounded-card border border-dashed border-border px-3 py-2 text-sm" data-testid="points-estimate">
       <summary className="cursor-pointer select-none coarse:py-2">
         <span className="font-medium">Materiał na start</span>{" "}
-        <span className="text-xs text-muted-foreground">z zestawów · {est.covered} z {start.length} {pluralPl(start.length, ["punktu", "punktów", "punktów"])} bez podejścia</span>
+        <span className="text-xs text-muted-foreground">z zestawów · {est.covered} z {start.length} {pluralPl(start.length, ["punktu", "punktów", "punktów"])} {words.withoutFirst}</span>
       </summary>
       <div className="mt-2 space-y-2">
         {empty ? (
@@ -48,7 +50,7 @@ export function PointsEstimate({ site, points }: { site: SiteInfo; points: reado
         ) : (
           <ul className="space-y-0.5" data-testid="points-estimate-items">
             {est.pipes.map((p) => (
-              <li key={`rura-${p.name}`} className="flex items-baseline justify-between gap-3">
+              <li key={`metry-${p.name}`} className="flex items-baseline justify-between gap-3">
                 <span className="min-w-0 truncate">{p.name}</span><span className="shrink-0 font-mono tabular-nums">{metersLabel(p.cm)}</span>
               </li>
             ))}
@@ -64,7 +66,7 @@ export function PointsEstimate({ site, points }: { site: SiteInfo; points: reado
             Bez zestawu: {est.uncovered.map((u) => `${pointType(u.type).label} ×${u.count}`).join(", ")}.
           </p>
         )}
-        <p className="ui-hint">Szacunek na podejścia — piony i rozprowadzenie policz osobno.</p>
+        <p className="ui-hint">{words.estimateNote}</p>
         <Button type="button" size="sm" variant="outline" onClick={addToShortages} disabled={empty} className="coarse:h-11">
           <PackagePlus className="size-4" aria-hidden />Dodaj do braków
         </Button>

@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { yjsStore } from "@/lib/yjsStore";
 import { enterSite, leaveSite, recordKey, reopenCheck, toggleCheck, unleaveSite, type CheckItem } from "./entryCheck";
+import type { TradeId } from "./trades/types";
 import { createYEntryCheck, type EntryCheckState } from "./yEntryCheck";
 
 /** Lista przed wejściem żyje w dokumencie Yjs notatek (`yEntryCheck.ts`); widoki zmieniają ją tylko akcjami poniżej. */
@@ -36,12 +37,12 @@ export function reopenEntryCheck(site: string, day: string): void {
   if (r) yEntryCheck.setRecord(reopenCheck(r));
 }
 
-export function saveEntryCheckItems(items: readonly CheckItem[]): void {
-  yEntryCheck.setItems(items);
+export function saveEntryCheckItems(items: readonly CheckItem[], trade?: TradeId): void {
+  yEntryCheck.setItems(items, trade);
 }
 
-export function resetEntryCheckItems(): void {
-  yEntryCheck.setItems(null);
+export function resetEntryCheckItems(trade?: TradeId): void {
+  yEntryCheck.setItems(null, trade);
 }
 
 export const entryCheckDump = () => yEntryCheck.dump();

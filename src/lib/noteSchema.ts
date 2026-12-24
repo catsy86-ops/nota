@@ -159,6 +159,8 @@ export interface FullBackup {
   canvases?: string;
   /** Punkty w pomieszczeniach budów (lib/study/yPoints.ts, JSON); scalane bez nadpisywania (H2.1). */
   points?: string;
+  /** Pomiary instalacji elektrycznej budów (lib/study/yMeasure.ts, JSON); scalane bez nadpisywania. Dane osobowe — tylko w pełnej kopii. */
+  siteMeasure?: string;
   /** Sposób rozliczenia budów (lib/study/yBilling.ts, JSON); scalany bez nadpisywania (H3.1). */
   billing?: string;
   /** Zlecenia własne — fuchy (lib/study/yJobs.ts, JSON `{ jobs }`); scalane bez nadpisywania (H3.4). */
@@ -237,6 +239,7 @@ export const fullBackupSchema = z.object({
   views: z.catch(z.optional(z.string()), undefined),
   canvases: z.catch(z.optional(z.string()), undefined),
   points: z.catch(z.optional(z.string()), undefined),
+  siteMeasure: z.catch(z.optional(z.string()), undefined),
   plans: z.catch(z.optional(z.string()), undefined),
   billing: z.catch(z.optional(z.string()), undefined),
   jobs: z.catch(z.optional(z.string()), undefined),

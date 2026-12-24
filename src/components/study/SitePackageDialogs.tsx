@@ -7,6 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 import { haptic } from "@/lib/haptics";
 import { downloadBlob } from "@/lib/downloadBlob";
+import { dateDmy } from "@/lib/dateFormat";
 import { pluralPl } from "@/lib/plural";
 import type { SitePackage } from "@/lib/study/sitePackage";
 import { applySitePackage, exportSitePackage, importTargets, previewSitePackage } from "@/lib/study/sitePackageIo";
@@ -48,7 +49,7 @@ export function SitePackageExportDialog({ site, open, onOpenChange }: { site: Si
       <DialogContent className="sm:max-w-sm" data-testid="site-package-export">
         <DialogHeader>
           <DialogTitle>Wyślij budowę</DialogTitle>
-          <DialogDescription>Plik „{site.name}.budowa” dla pomocnika: etapy, braki, punkty, plan na dziś i wpisy. Bez pieniędzy i telefonów.</DialogDescription>
+          <DialogDescription>Plik „{site.name}.budowa” dla pomocnika: etapy, braki, punkty, pomiary, plan na dziś i wpisy. Bez pieniędzy i telefonów.</DialogDescription>
         </DialogHeader>
         <label className="flex items-start gap-2 text-sm">
           <Checkbox checked={images} onCheckedChange={(v) => setImages(v === true)} className="mt-0.5" />
@@ -95,6 +96,7 @@ export function SitePackageImportDialog({ pkg, onClose, onDone }: { pkg: SitePac
   }
 
   const c = plan?.counts;
+  const other = plan?.measureOther;
   const parts = c ? [
     c.entries > 0 && `${c.entries} ${pluralPl(c.entries, ["nowy wpis", "nowe wpisy", "nowych wpisów"])}`,
     c.images > 0 && `${c.images} ${pluralPl(c.images, ["zdjęcie", "zdjęcia", "zdjęć"])}`,
@@ -102,6 +104,7 @@ export function SitePackageImportDialog({ pkg, onClose, onDone }: { pkg: SitePac
     c.shortages > 0 && `braki: ${c.shortages}`,
     c.plan > 0 && `plan na dziś: ${c.plan}`,
     c.points > 0 && `punkty: ${c.points}`,
+    c.circuits > 0 && `obwody z protokołu pomiarów: ${c.circuits}`,
   ].filter(Boolean) : [];
 
   return (
@@ -128,6 +131,8 @@ export function SitePackageImportDialog({ pkg, onClose, onDone }: { pkg: SitePac
         )}
         <p className="text-sm" data-testid="site-package-summary">{parts.length ? `Dojdzie: ${parts.join(", ")}.` : "Nic nowego — wszystko z pliku już jest."}</p>
         {c && c.dropped > 0 && <p className="text-sm text-warning-ink">Pominięte ponad limity (np. najstarsze wpisy, gdy plik ma ich ponad 500): {c.dropped}.</p>}
+        {c && c.circuitsKept > 0 && <p className="text-sm text-warning-ink" data-testid="site-package-circuits-kept">Obwody z innymi wynikami pomiarów niż na tym urządzeniu: {c.circuitsKept}. Zostają wyniki stąd.</p>}
+        {other && <p className="text-sm text-warning-ink" data-testid="site-package-measure-other">Pomiary z pliku mają {[other.date && `datę ${dateDmy(new Date(`${other.date}T12:00`))}`, other.meter && `miernik „${other.meter}”`].filter(Boolean).join(" i ")}. W protokole zostaną dane stąd — sprawdź je przed podpisem.</p>}
         <p className="ui-hint">Pozycje z pliku są podpisane „z pliku”. Usunięcia nie przechodzą — co usunięto na tym urządzeniu, a jest w pliku, wróci.</p>
         <Button onClick={apply} disabled={busy || !parts.length} className="coarse:h-11"><Upload className="size-4" aria-hidden />{busy ? "Wczytuję…" : "Wczytaj"}</Button>
       </DialogContent>

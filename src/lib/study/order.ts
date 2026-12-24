@@ -5,6 +5,8 @@ import { sumFittings, type Fitting } from "./fittings";
 import { metersLabel, sumPipes, type Pipe } from "./pipes";
 import { normalizePhone } from "./boss";
 import type { Shortage } from "./shortages";
+import { BASE_TRADE, tradePack } from "./trades/registry";
+import type { TradeId } from "./trades/types";
 
 /**
  * Zamówienie kształtek dla budowy (punkt „Do zamówienia” w karcie budowy). Liczy kształtki
@@ -38,8 +40,8 @@ export function siteOrder(journal: readonly JournalEntry[], siteId: string, orde
  * Tekst zamówienia do wysłania (SMS, WhatsApp, mail): nazwa budowy, pozycje i od kiedy liczymy.
  * Bez znaczników formatowania — działa w każdym komunikatorze.
  */
-export function orderText(siteName: string, order: SiteOrder): string {
-  const head = `Zamówienie kształtek — ${siteName}`;
+export function orderText(siteName: string, order: SiteOrder, trade: TradeId = BASE_TRADE): string {
+  const head = `Zamówienie ${tradePack(trade).material.pieces.gen} — ${siteName}`;
   if (order.items.length === 0 && order.pipes.length === 0) return `${head}\nNic do zamówienia od ostatniego zamówienia.`;
   const lines = [...order.items.map((f) => `- ${f.name}: ${f.qty} szt.`), ...pipeLines(order)];
   const since = order.since === null
@@ -65,16 +67,17 @@ export const whatsappOrderUrl = (text: string, phone?: string): string => {
  * Jedna wiadomość do hurtowni (1.7 planu Praca 2026-10-24): braki „Brakuje” i kształtki od ostatniego
  * zamówienia. Bez braków — ten sam tekst co `orderText`. Braki „Zamówione” i dostarczone się nie powtarzają.
  */
-export function supplierOrderText(siteName: string, order: SiteOrder, shortages: readonly Shortage[]): string {
+export function supplierOrderText(siteName: string, order: SiteOrder, shortages: readonly Shortage[], trade: TradeId = BASE_TRADE): string {
+  const { pieces, lengths, counted } = tradePack(trade).material;
   const missing = shortages.filter((s) => s.status === "missing");
-  if (missing.length === 0) return orderText(siteName, order);
+  if (missing.length === 0) return orderText(siteName, order, trade);
   const lines = [`Zamówienie — ${siteName}`, "Braki:", ...missing.map((s) => `- ${s.text}${s.qty ? `: ${s.qty}` : ""}`)];
-  if (order.pipes.length > 0) lines.push("Rury:", ...pipeLines(order));
+  if (order.pipes.length > 0) lines.push(`${lengths.title}:`, ...pipeLines(order));
   if (order.items.length > 0) {
-    lines.push("Kształtki:", ...order.items.map((f) => `- ${f.name}: ${f.qty} szt.`));
+    lines.push(`${pieces.title}:`, ...order.items.map((f) => `- ${f.name}: ${f.qty} szt.`));
     lines.push(order.since === null
-      ? "Kształtki liczone od początku budowy."
-      : `Kształtki liczone od ${dateLocal(new Date(order.since))}.`);
+      ? `${counted} od początku budowy.`
+      : `${counted} od ${dateLocal(new Date(order.since))}.`);
   }
   return lines.join("\n");
 }

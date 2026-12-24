@@ -1,7 +1,7 @@
 import { cleanFittings, fittingKey, FITTING_QTY_MAX, type Fitting } from "./fittings";
 import { cleanPipes, PIPE_CM_MAX, type Pipe } from "./pipes";
-import { POINT_TYPES } from "./points";
-import { tradePack } from "./trades/registry";
+import { ALL_POINT_TYPES } from "./points";
+import { cleanTrade, sitePack, tradePack } from "./trades/registry";
 
 /**
  * Zestawy materiału (H1.2, plan 2026-10-29): nazwana lista kształtek i rur, np. „Podejście umywalki”.
@@ -13,14 +13,16 @@ export interface Kit {
   name: string;
   fittings: Fitting[];
   pipes: Pipe[];
-  /** H2.5: typy punktów (`POINT_TYPES[].id`), dla których to jest podejście — do szacunku materiału z punktów. */
+  /** H2.5: typy punktów (`PointType.id`), dla których jest ten zestaw — do szacunku materiału z punktów. */
   forPoints?: string[];
+  /** Branża zestawu; brak = hydraulik (`cleanTrade`). */
+  trade?: string;
 }
 
 export const KIT_NAME_MAX = 40;
 export const KITS_MAX = 30;
 
-/** Przykładowe zestawy branży (`trades/`) — pojawiają się, dopóki użytkownik nie zmieni listy. */
+/** Przykładowe zestawy hydraulika (`trades/`) — pojawiają się, dopóki użytkownik nie zmieni listy. */
 export const DEFAULT_KITS = tradePack().kits;
 
 /** Dowolne wejście (dokument, kopia, drugi telefon) → zestaw; `null` = bez nazwy albo bez pozycji. */
@@ -31,8 +33,18 @@ export function cleanKit(raw: unknown): Kit | null {
   const fittings = cleanFittings(k.fittings);
   const pipes = cleanPipes(k.pipes);
   if (!name || (fittings.length === 0 && pipes.length === 0)) return null;
-  const forPoints = Array.isArray(k.forPoints) ? POINT_TYPES.map((t) => t.id).filter((id) => k.forPoints!.includes(id)) : [];
-  return { id: k.id, name, fittings, pipes, ...(forPoints.length ? { forPoints } : {}) };
+  // Rodzaje z innej branży zapisują się w `kinds` (`storedKit`) — starsza wersja wycięłaby je z `forPoints`.
+  const ids = [k.forPoints, (k as { kinds?: unknown }).kinds].flatMap((v) => (Array.isArray(v) ? v : []));
+  const forPoints = ALL_POINT_TYPES.map((t) => t.id).filter((id) => ids.includes(id));
+  const trade = cleanTrade(k.trade);
+  return { id: k.id, name, fittings, pipes, ...(forPoints.length ? { forPoints } : {}), ...(trade ? { trade } : {}) };
+}
+
+/** Zestaw do zapisu w dokumencie: rodzaje punktów innej branży w polu, którego starsza wersja nie zna, więc go nie czyści. */
+export function storedKit(kit: Kit): Kit & { kinds?: string[] } {
+  if (!kit.trade || !kit.forPoints) return kit;
+  const { forPoints, ...rest } = kit;
+  return { ...rest, kinds: forPoints };
 }
 
 /**
@@ -55,11 +67,11 @@ export function applyKit(fittings: readonly Fitting[], pipes: readonly Pipe[], k
   return { fittings: f, pipes: p };
 }
 
-/** „2 kształtki · 4,5 m rur” — podpis pigułki zestawu. */
+/** „2 szt. · 4,5 m rur” — podpis pigułki zestawu, w słowach jego branży. */
 export function kitSummary(kit: Kit): string {
   const pieces = kit.fittings.reduce((s, f) => s + f.qty, 0);
   const cm = kit.pipes.reduce((s, p) => s + p.cm, 0);
-  const parts = [pieces > 0 && `${pieces} szt.`, cm > 0 && `${(cm / 100).toLocaleString("pl-PL", { maximumFractionDigits: 2 })} m rur`].filter(Boolean);
+  const parts = [pieces > 0 && `${pieces} szt.`, cm > 0 && `${(cm / 100).toLocaleString("pl-PL", { maximumFractionDigits: 2 })} m ${sitePack(kit).material.lengths.gen}`].filter(Boolean);
   return parts.join(" · ");
 }
 

@@ -1,13 +1,13 @@
 import { cleanAuthor } from "./companyPrefs";
-import { tradePack } from "./trades/registry";
-import type { PointType } from "./trades/types";
+import { BASE_TRADE, findPointType, OTHER_POINT, pointTypeTrade, TRADE_IDS, tradePack } from "./trades/registry";
+import type { PointType, RoomTemplate, TradeId } from "./trades/types";
 
 /**
  * Punkty w pomieszczeniach budowy (H2.1, plan 2026-10-29): pomieszczenie (Łazienka parter, Kuchnia)
- * z punktami wodnymi — typ, strony (zimna, ciepła, kanalizacja), wysokość i stan w trzech krokach:
- * podejście → próba → biały montaż (decyzja właściciela 2026-10-29). Typy, szablony pomieszczeń i nazwy
- * są w paczce branży (`trades/`); klucze stron i kroków są tutaj, bo zapisują się w danych. Zapis w Yjs
- * w `yPoints.ts`, akcje w `pointsStore.ts`.
+ * z punktami — typ, strony (zimna, ciepła, kanalizacja), wysokość i stan w trzech krokach, np. podejście → próba →
+ * biały montaż (decyzja właściciela 2026-10-29) albo kabel → pomiar → osprzęt. Typy, szablony pomieszczeń i nazwy
+ * są w paczkach branż (`trades/`), a jedna budowa może mieć punkty z kilku; klucze stron i kroków są tutaj, bo
+ * zapisują się w danych. Zapis w Yjs w `yPoints.ts`, akcje w `pointsStore.ts`.
  */
 
 export type PointSide = "z" | "c" | "k";
@@ -17,13 +17,18 @@ const POINTS = tradePack().points;
 /** Kroki punktu w kolejności; stan punktu to liczba zrobionych kroków od początku (0–3). */
 export const POINT_STEPS = ["podejscie", "proba", "montaz"] as const;
 export type PointStep = (typeof POINT_STEPS)[number];
-export const STEP_LABEL = POINTS.stepLabel;
+/** Branża punktu: z jego rodzaju, a „Inny” bierze ją z budowy. */
+const stepTrade = (typeId: string, siteTrade: TradeId): TradeId => pointTypeTrade(typeId) ?? siteTrade;
+/** Nazwa kroku punktu: „podejście” przy umywalce, „kabel” przy gnieździe. */
+export const stepLabel = (step: PointStep, typeId: string, siteTrade: TradeId = BASE_TRADE): string => tradePack(stepTrade(typeId, siteTrade)).points.stepLabel[step];
 
-export const POINT_TYPES = POINTS.types;
+const OTHER_TYPE: PointType = findPointType(OTHER_POINT)!;
+export const pointType = (id: string): PointType => findPointType(id) ?? OTHER_TYPE;
+/** Rodzaje punktów wszystkich branż, w kolejności paczek; „Inny” raz, na końcu. */
+export const ALL_POINT_TYPES: readonly PointType[] = [...TRADE_IDS.flatMap((id) => tradePack(id).points.types.filter((t) => t.id !== OTHER_POINT)), OTHER_TYPE];
 
-export const pointType = (id: string): PointType => POINT_TYPES.find((t) => t.id === id) ?? POINT_TYPES[POINT_TYPES.length - 1];
-
-export const ROOM_TEMPLATES = POINTS.rooms;
+/** Gotowe pomieszczenie po id — z dowolnej branży. */
+export const roomTemplate = (id: string | undefined): RoomTemplate | undefined => (id ? TRADE_IDS.flatMap((t) => tradePack(t).points.rooms).find((r) => r.id === id) : undefined);
 
 export interface Room {
   id: string;
@@ -70,9 +75,10 @@ export function cleanRoom(raw: unknown): Room | null {
 }
 
 export function cleanPoint(raw: unknown): WaterPoint | null {
-  const p = raw as Partial<WaterPoint> | null;
+  const p = raw as (Partial<WaterPoint> & { kind?: unknown }) | null;
   if (!p || typeof p !== "object" || !isId(p.id) || !isId(p.room) || typeof p.type !== "string") return null;
-  const type = pointType(p.type).id;
+  // W dokumencie rodzaj z nowszej branży stoi w `kind` obok `type: "inny"` (`storedPoint`).
+  const type = pointType(p.type === OTHER_POINT && typeof p.kind === "string" ? p.kind : p.type).id;
   const sides = Array.isArray(p.sides) ? POINT_SIDES.filter((s) => (p.sides as unknown[]).includes(s)) : [];
   const height = typeof p.height === "number" && Number.isFinite(p.height) && p.height > 0 ? Math.min(HEIGHT_MAX, Math.round(p.height)) : undefined;
   const steps: Partial<Record<PointStep, number>> = {};
@@ -89,6 +95,15 @@ export function cleanPoint(raw: unknown): WaterPoint | null {
     id: p.id, room: p.room, type, sides, ...(height !== undefined ? { height } : {}), steps, order: num(p.order),
     ...(by ? { by } : {}), ...(rate !== undefined ? { rate } : {}),
   };
+}
+
+/**
+ * Punkt do zapisu w dokumencie. Wersja aplikacji sprzed branż zna tylko rodzaje hydraulika i nieznany zapisałaby jako
+ * „Inny” na zawsze, więc rodzaj z innej branży idzie w `kind`: ona pokaże „Inny”, a pole `kind` przepuści.
+ */
+export function storedPoint(p: WaterPoint): WaterPoint & { kind?: string } {
+  const trade = pointTypeTrade(p.type);
+  return trade === null || trade === BASE_TRADE ? p : { ...p, type: OTHER_POINT, kind: p.type };
 }
 
 /** Ile kroków punktu jest zrobionych (0–3). */
@@ -130,9 +145,9 @@ export function pendingAt(points: readonly WaterPoint[], step: PointStep): numbe
 }
 
 /** „Z C K” — krótki opis stron punktu. */
-export const sidesLabel = (sides: readonly PointSide[]) => sides.map((s) => POINTS.sideShort[s]).join(" ");
+export const sidesLabel = (sides: readonly PointSide[]) => sides.map((s) => POINTS.sideShort[s] ?? s).join(" ");
 /** Pełne nazwy podłączeń („zimna woda, kanalizacja”) — dla czytnika i podpowiedzi przy skrócie „Z K”. */
-export const sidesName = (sides: readonly PointSide[]) => sides.map((s) => POINTS.sideName[s]).join(", ");
+export const sidesName = (sides: readonly PointSide[]) => sides.map((s) => POINTS.sideName[s] ?? s).join(", ");
 
 /** Podpis zdjęcia punktu (H2.3): „Łazienka · Umywalka · 58 cm” — miejsce i wysokość, czyli „gdzie idzie rura”. */
 export function pointCaption(roomName: string, p: Pick<WaterPoint, "type" | "height">): string {
@@ -177,8 +192,11 @@ export function pointPhotoPairs(
 }
 
 /** Co zostało na punktach (H2.2, karta „Przed wejściem”): „4 do podejścia · 2 do próby”; `null` = brak punktów albo wszystko gotowe. */
-export function pointsTodo(points: readonly WaterPoint[]): string | null {
-  const parts = POINT_STEPS.map((s) => ({ n: pendingAt(points, s), label: POINTS.stepTodo[s] })).filter((x) => x.n > 0).map((x) => `${x.n} ${x.label}`);
+export function pointsTodo(points: readonly WaterPoint[], siteTrade: TradeId = BASE_TRADE): string | null {
+  const parts = POINT_STEPS.flatMap((s) => TRADE_IDS.flatMap((trade) => {
+    const n = pendingAt(points.filter((p) => stepTrade(p.type, siteTrade) === trade), s);
+    return n > 0 ? [`${n} ${tradePack(trade).points.stepTodo[s]}`] : [];
+  }));
   return parts.length ? parts.join(" · ") : null;
 }
 

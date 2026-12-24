@@ -2,8 +2,10 @@ import { cleanEntry, type JournalEntry } from "./journalEntry";
 import { cleanShortages, SHORTAGES_MAX, type Shortage } from "./shortages";
 import { cleanStages, STAGES_MAX, type SiteStage } from "./stages";
 import { cleanPlanItems, type PlanItem } from "./planItems";
-import { cleanPoint, cleanRoom, POINT_STEPS, POINTS_MAX, ROOMS_MAX, type Room, type WaterPoint } from "./points";
+import { cleanPoint, cleanRoom, POINT_STEPS, POINTS_MAX, ROOMS_MAX, storedPoint, type Room, type WaterPoint } from "./points";
+import { packageMeasure, planMeasureImport, type MeasureImport, type PackageMeasure, type SiteMeasure } from "./measure";
 import { AUTHOR_MAX, cleanAuthor } from "./companyPrefs";
+import { cleanTrade } from "./trades/registry";
 import { safeLine } from "@/lib/safeText";
 
 /**
@@ -11,7 +13,7 @@ import { safeLine } from "@/lib/safeText";
  * Czyste funkcje: budowa paczki, odczyt (dane niezaufane — wszystko przez `clean*`) i plan scalenia.
  * Zapis do danych i zdjęcia: `sitePackageIo.ts`. Przegląd `security-reviewer` 2026-11-02 przed kodem.
  * W pliku nie ma pieniędzy (stawki, także punktów, rozliczenia, fuchy, kwoty i akceptacje robót dodatkowych), kontaktów
- * i telefonów (H-7), podpisów i nazwisk podpisujących,
+ * i telefonów (H-7), podpisów i nazwisk podpisujących (także osoby i numeru uprawnień z pomiarów),
  * lokalizacji wpisów, nagrań, oryginałów narysowanych zdjęć, danych Nauki (temat, odhaczenia) ani
  * odpowiedzialnego za usterkę. Kod dostępu (brama, klucze) tylko na wyraźny wybór.
  */
@@ -37,12 +39,15 @@ export interface SitePackage {
   exportedAt: number;
   /** Kto wysłał (imię z urządzenia, H5.1) — niezweryfikowane. */
   by?: string;
-  site: { id: string; name: string; address: string; access?: string };
+  /** `trade` — branża budowy (`trades/registry.ts`); brak = hydraulik. */
+  site: { id: string; name: string; address: string; access?: string; trade?: string };
   stages: SiteStage[];
   shortages: Shortage[];
   plan: PlanItem[];
   rooms: Room[];
   points: WaterPoint[];
+  /** Pomiary instalacji elektrycznej; brak = budowa bez pomiarów. Starsza wersja aplikacji pomija to pole. */
+  measure?: PackageMeasure;
   entries: JournalEntry[];
   /** Klucz zdjęcia (SHA-256) → data URL; brak = paczka bez zdjęć. */
   images?: Record<string, string>;
@@ -73,21 +78,24 @@ function packagePoint({ rate: _r, ...p }: WaterPoint): WaterPoint {
 }
 
 export function buildSitePackage(
-  card: { id: string; name: string; address: string; access?: string; stages?: SiteStage[]; shortages?: Shortage[]; plan?: PlanItem[] },
-  data: { entries: readonly JournalEntry[]; rooms: readonly Room[]; points: readonly WaterPoint[] },
+  card: { id: string; name: string; address: string; access?: string; trade?: string; stages?: SiteStage[]; shortages?: Shortage[]; plan?: PlanItem[] },
+  data: { entries: readonly JournalEntry[]; rooms: readonly Room[]; points: readonly WaterPoint[]; measure?: SiteMeasure },
   opts: { by?: string; now: number; access: boolean },
 ): SitePackage {
+  const measure = data.measure && packageMeasure({ circuits: data.measure.circuits, ...data.measure.head });
   return {
     format: SITE_PACKAGE_FORMAT,
     version: SITE_PACKAGE_VERSION,
     exportedAt: opts.now,
     ...(opts.by ? { by: opts.by } : {}),
-    site: { id: card.id, name: card.name, address: card.address, ...(opts.access && card.access ? { access: card.access } : {}) },
+    site: { id: card.id, name: card.name, address: card.address, ...(opts.access && card.access ? { access: card.access } : {}), ...(card.trade ? { trade: card.trade } : {}) },
     stages: card.stages ?? [],
     shortages: card.shortages ?? [],
     plan: card.plan ?? [],
     rooms: [...data.rooms],
-    points: data.points.map(packagePoint),
+    // Rodzaj z innej branży idzie w `kind` (`storedPoint`): starsza aplikacja u pomocnika inaczej zapisałaby „Inny” na zawsze.
+    points: data.points.map((p) => storedPoint(packagePoint(p))),
+    ...(measure ? { measure } : {}),
     entries: data.entries.map(packageEntry),
   };
 }
@@ -144,6 +152,8 @@ export function parseSitePackage(raw: string, now: number): ParseResult {
     .filter((p): p is WaterPoint => !!p && POINT_STEPS.every((st) => p.steps[st] === undefined || timeOk(p.steps[st], now)))
     .map(packagePoint);
 
+  const measure = packageMeasure(d.measure);
+
   const refs = packageImageRefs(entries);
   const images: Record<string, string> = {};
   if (d.images && typeof d.images === "object") {
@@ -157,6 +167,7 @@ export function parseSitePackage(raw: string, now: number): ParseResult {
   }
   const access = text(s.access, ACCESS_MAX);
   const by = cleanAuthor(d.by);
+  const trade = cleanTrade(s.trade);
   return {
     ok: true,
     pkg: {
@@ -164,8 +175,8 @@ export function parseSitePackage(raw: string, now: number): ParseResult {
       version: SITE_PACKAGE_VERSION,
       exportedAt: timeOk(d.exportedAt, now) ? d.exportedAt! : 0,
       ...(by ? { by } : {}),
-      site: { id: s.id, name, address: text(s.address, FIELD_MAX), ...(access ? { access } : {}) },
-      stages, shortages, plan, rooms, points, entries,
+      site: { id: s.id, name, address: text(s.address, FIELD_MAX), ...(access ? { access } : {}), ...(trade ? { trade } : {}) },
+      stages, shortages, plan, rooms, points, ...(measure ? { measure } : {}), entries,
       ...(Object.keys(images).length ? { images } : {}),
       ...(entriesSkipped > 0 ? { entriesSkipped } : {}),
     },
@@ -206,19 +217,24 @@ export interface ImportPlan {
   plan: PlanItem[];
   rooms: Room[];
   points: WaterPoint[];
-  counts: { entries: number; stages: number; shortages: number; plan: number; points: number; images: number; dropped: number };
+  /** Obwody i nagłówek do zapisania w `studyMeasure` (`planMeasureImport`). */
+  measure: Pick<MeasureImport, "circuits" | "head">;
+  /** `circuitsKept`: obwody z innymi wynikami niż na tym urządzeniu — zostają tutejsze. */
+  /** Data albo miernik z pliku, inne niż w tutejszym protokole — dochodzące wyniki trafią pod tutejszy nagłówek. */
+  measureOther?: MeasureImport["other"];
+  counts: { entries: number; stages: number; shortages: number; plan: number; points: number; circuits: number; circuitsKept: number; images: number; dropped: number };
   listsChanged: { stages: boolean; shortages: boolean; plan: boolean };
 }
 
 /**
  * Plan scalenia paczki z lokalną budową `target`. Wpisy: tylko nowe id, z budową docelową (nie z pliku),
  * etap i punkt tylko, gdy istnieją w budowie docelowej. Istniejący wpis zostaje (wpisy nie mają czasu
- * zmiany). Punkt tylko do istniejącego (albo dochodzącego) pomieszczenia. Usunięcia nie przechodzą.
+ * zmiany). Punkt tylko do istniejącego (albo dochodzącego) pomieszczenia. Pomiary: `planMeasureImport`. Usunięcia nie przechodzą.
  */
 export function planImport(
   pkg: SitePackage,
   target: { id: string; name: string },
-  local: { journalIds: ReadonlySet<string>; stages: readonly SiteStage[]; shortages: readonly Shortage[]; plan: readonly PlanItem[]; rooms: readonly Room[]; points: readonly WaterPoint[]; hasImage?: (ref: string) => boolean },
+  local: { journalIds: ReadonlySet<string>; stages: readonly SiteStage[]; shortages: readonly Shortage[]; plan: readonly PlanItem[]; rooms: readonly Room[]; points: readonly WaterPoint[]; measure?: SiteMeasure; hasImage?: (ref: string) => boolean },
 ): ImportPlan {
   const by = fromFileAuthor(pkg.by);
   const st = mergeById(local.stages, pkg.stages, (x) => x.done ?? 0, STAGES_MAX, (x) => ({ ...x }));
@@ -241,6 +257,8 @@ export function planImport(
     pointSlots--;
     points.push({ ...p, by });
   }
+
+  const measure = planMeasureImport(pkg.measure, local.measure ?? { circuits: [], head: {} });
 
   const stageIds = new Set(st.next.map((x) => x.id));
   const pointIds = new Set([...local.points.map((p) => p.id), ...points.map((p) => p.id)]);
@@ -265,14 +283,18 @@ export function planImport(
     plan: pl.next,
     rooms,
     points,
+    measure: { circuits: measure.circuits, head: measure.head },
+    ...(measure.other ? { measureOther: measure.other } : {}),
     counts: {
       entries: entries.length,
       stages: st.added + st.updated,
       shortages: sh.added + sh.updated,
       plan: pl.added + pl.updated,
       points: points.length,
+      circuits: measure.circuits.length,
+      circuitsKept: measure.kept,
       images: [...imageRefs].filter((r) => pkg.images?.[r] && !local.hasImage?.(r)).length,
-      dropped: st.dropped + sh.dropped + pl.dropped + room.dropped + pointsDropped + (pkg.entriesSkipped ?? 0),
+      dropped: st.dropped + sh.dropped + pl.dropped + room.dropped + pointsDropped + measure.dropped + (pkg.entriesSkipped ?? 0),
     },
     listsChanged: { stages: st.added + st.updated > 0, shortages: sh.added + sh.updated > 0, plan: pl.added + pl.updated > 0 },
   };

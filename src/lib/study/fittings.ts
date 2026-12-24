@@ -67,12 +67,12 @@ export const fittingsLine = (list: readonly Fitting[]) => list.map((f) => `${f.n
  * Podpowiedzi nazw: najpierw używane we wpisach (od najczęstszych), potem domyślne;
  * bez tych już wpisanych w bieżącym wpisie.
  */
-export function suggestFittingNames(history: readonly (readonly Fitting[] | undefined)[], taken: readonly string[] = []): string[] {
+export function suggestFittingNames(history: readonly (readonly Fitting[] | undefined)[], taken: readonly string[] = [], base: readonly string[] = FITTING_SUGGESTIONS): string[] {
   const used = sumFittings(history).map((f) => f.name);
   const skip = new Set(taken.map(fittingKey));
   const out: string[] = [];
   const seen = new Set<string>();
-  for (const n of [...used, ...FITTING_SUGGESTIONS]) {
+  for (const n of [...used, ...base]) {
     const k = fittingKey(n);
     if (skip.has(k) || seen.has(k)) continue;
     seen.add(k);

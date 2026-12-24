@@ -47,6 +47,9 @@ import { CircleCheck, Flag, Images, Sunrise, type LucideIcon } from "lucide-reac
 import { toastWithUndo } from "@/lib/undoToast";
 import { toast } from "sonner";
 import { failToast } from "@/lib/study/failToast";
+import { tradeOf } from "@/lib/study/trades/registry";
+import { useTradePrefs } from "@/lib/study/tradePrefs";
+import { TradeContext } from "./tradeContext";
 
 // W3.2: kafel to klikalna karta; nieaktywny jak w `docs/komponenty.md` (`--faint`, bez `opacity`).
 const TILE = cn(cardVariant("interactive"), "flex min-h-24 min-w-0 flex-col items-center justify-center gap-1.5 px-1 py-3 text-center text-xs font-medium sm:text-sm text-foreground hover:bg-muted disabled:pointer-events-none disabled:text-faint coarse:min-h-28");
@@ -98,6 +101,8 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
   const phone = useMediaQuery("(width < 40rem)");
   const offered = useOneHandOffered();
   const setupDone = useWorkSetupDone();
+  // Przykładowa budowa jest hydrauliczna.
+  const demo = useTradePrefs().on.includes("hydraulik");
 
   async function showDemo() {
     setBusy(true);
@@ -127,10 +132,10 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
           className="max-sm:py-3 max-sm:[&_.sketch]:hidden"
           art={<Sketch paths={SITE_GLYPH} size="inline" />}
           title="Nie masz jeszcze żadnej budowy"
-          description="Tu będzie bieżąca budowa: zdjęcie, wpis głosem, plan na dziś i braki. Przykładowa ma etapy, punkty i wpisy."
+          description={`Tu będzie bieżąca budowa: zdjęcie, wpis głosem, plan na dziś i braki.${demo ? " Przykładowa ma etapy, punkty i wpisy." : ""}`}
           actions={<>
           <Button type="button" onClick={() => setNewSiteOpen(true)} className="coarse:min-h-11" data-testid="site-home-new">Dodaj pierwszą budowę</Button>
-          <Button type="button" variant="outline" onClick={showDemo} disabled={busy} className="coarse:min-h-11" data-testid="demo-site-show">Pokaż przykładową budowę</Button>
+          {demo && <Button type="button" variant="outline" onClick={showDemo} disabled={busy} className="coarse:min-h-11" data-testid="demo-site-show">Pokaż przykładową budowę</Button>}
           <Button type="button" variant="ghost" onClick={onOpenJournal} className="coarse:min-h-11">Otwórz Dziennik</Button>
           </>}
         />
@@ -158,6 +163,7 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
     stages,
     points,
     pointsWithPhoto: new Set(latestPointPhotos(siteEntries).keys()),
+    trade: tradeOf(current),
   });
   // P1.5: odhaczenie bieżącego etapu w 2 stuknięciach; „Cofnij” w dymku jest potwierdzeniem.
   function markStage() {
@@ -392,7 +398,7 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
             <ChevronRight className="size-4 transition-transform group-open:rotate-90 motion-reduce:transition-none" aria-hidden />
             Więcej narzędzi
           </summary>
-          <div className="pt-2">{tools}</div>
+          <div className="pt-2"><TradeContext value={tradeOf(current)}>{tools}</TradeContext></div>
         </details>
       )}
     </div>

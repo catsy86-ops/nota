@@ -63,10 +63,15 @@ import { cardVariant } from "@/components/ui/card";
 import { useTrackUse } from "@/lib/study/usage";
 import { measureSpan } from "@/lib/perf";
 import { OnceHint } from "@/components/guide/OnceHint";
+import { sitePack, tradeOf } from "@/lib/study/trades/registry";
+import { useTradePrefs } from "@/lib/study/tradePrefs";
+import { TradeContext } from "./tradeContext";
+import { SiteTradeRow } from "./SiteTradeRow";
 
 
 
 // P1.2: panele Pieniędzy, Papierów i zlecenia dociągają się z kartą, nie z paczką Pracy.
+const SiteMeasurePanel = lazy(() => import("./SiteMeasurePanel").then((m) => ({ default: m.SiteMeasurePanel })));
 const SiteBillingPanel = lazy(() => import("./SiteBillingPanel").then((m) => ({ default: m.SiteBillingPanel })));
 const SiteExtraWorksPanel = lazy(() => import("./SiteExtraWorksPanel").then((m) => ({ default: m.SiteExtraWorksPanel })));
 const SiteJobPanel = lazy(() => import("./SiteJobPanel").then((m) => ({ default: m.SiteJobPanel })));
@@ -106,6 +111,9 @@ export function SiteCardDialog({
   // Okna nad kartą i segmenty — w `useSiteCardWindows` (P2.3).
   const win = useSiteCardWindows();
   const { scope, setScope } = win;
+  // Nazwa branży tylko, gdy coś mówi: przy kilku włączonych albo gdy budowa jest z wyłączonej.
+  const enabledTrades = useTradePrefs().on;
+  const showTrade = !!site && (enabledTrades.length > 1 || !enabledTrades.includes(tradeOf(site)));
   const { sections, section, pickSection, addShortageHere } = useCardSection(site?.id, !!job);
   useTrackUse("karta-budowy", !!site);
   const cardOpen = !!site;
@@ -221,6 +229,8 @@ export function SiteCardDialog({
   const recipients = [boss && (boss.name || "szef"), group && `„${group.name}”`].filter(Boolean).join(" · ");
 
   return (
+    // Pola w środku mówią słowami branży tej budowy.
+    <TradeContext value={site ? tradeOf(site) : null}>
     <Dialog open={!!site} onOpenChange={close}>
       <ResponsiveDialogContent
         className="max-h-sheet gap-0 overflow-y-auto overflow-x-hidden p-0 phone:pb-0 sm:max-w-md"
@@ -250,6 +260,7 @@ export function SiteCardDialog({
               {!cover && site.stages && <div className="pt-1"><StageDots stages={siteStages(site)} /></div>}
               <DialogDescription className="font-mono text-xs tabular-nums" data-testid="site-card-stats">
                 {[
+                  showTrade && sitePack(site).label,
                   entriesPl(site.count),
                   site.open > 0 && `otwarte: ${problemsPl(site.open)}`,
                   period,
@@ -354,6 +365,8 @@ export function SiteCardDialog({
               <TabsContent value="punkty" forceMount className="mt-0 data-[state=inactive]:hidden space-y-3 px-5 pt-3 pb-3">
                 <Activity mode={section === "punkty" ? "visible" : "hidden"}>
                 <SitePointsPanel site={site} journal={journal} />
+                {/* W budowie innej branży panel widać tylko, gdy ma już zapisane obwody (np. po zmianie branży). */}
+                <Suspense fallback={null}><SiteMeasurePanel site={site} onlyWithData={sitePack(site).protocol !== "measurements"} /></Suspense>
                 </Activity>
               </TabsContent>
               {!job && (
@@ -442,10 +455,11 @@ export function SiteCardDialog({
 
               <section aria-labelledby="papiery-site" className="grid grid-cols-2 gap-2 px-5 pt-5 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                 <h3 id="papiery-site" className="col-span-2 section-caps">Budowa</h3>
+                <div className="col-span-2 empty:hidden"><SiteTradeRow site={site} /></div>
                 <Button
                   variant="outline"
                   onClick={() => win.show("send")}
-                  title="Plik .budowa dla pomocnika: etapy, braki, punkty, plan i wpisy — bez pieniędzy i telefonów"
+                  title="Plik .budowa dla pomocnika: etapy, braki, punkty, pomiary, plan i wpisy — bez pieniędzy i telefonów"
                   className="col-span-2 coarse:h-11"
                   data-testid="site-package-open"
                 >
@@ -521,6 +535,7 @@ export function SiteCardDialog({
         </PrintRoot>
       )}
     </Dialog>
+    </TradeContext>
   );
 }
 

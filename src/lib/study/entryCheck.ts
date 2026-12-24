@@ -47,7 +47,7 @@ export const CHECK_ITEMS_MAX = 20;
 /** Ile dni wstecz trzymamy odhaczenia — starsze wypadają przy zapisie nowego dnia. */
 const CHECK_KEEP_DAYS = 120;
 
-/** Lista branży (`trades/`) — dopóki użytkownik nie zmieni jej na własną. */
+/** Lista hydraulika (`trades/`) — dopóki użytkownik nie zmieni jej na własną. */
 export const DEFAULT_CHECK_ITEMS = tradePack().entryCheck;
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;

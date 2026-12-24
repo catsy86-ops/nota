@@ -1,8 +1,11 @@
-import { describe, it, expect, afterEach, vi } from "vitest";
+import { describe, it, expect, afterAll, afterEach, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { yjsStore } from "@/lib/yjsStore";
 import { TodayStudyCardView } from "./TodayStudyCard";
 
 afterEach(cleanup);
+// Import karty uruchamia magazyn notatek. Testy są krótsze niż jego start, a migracja po zamknięciu jsdom nie ma już localStorage.
+afterAll(() => yjsStore.ready());
 
 describe("TodayStudyCardView", () => {
   it("bez powtórek na dziś karty nie ma", () => {

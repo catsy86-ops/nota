@@ -99,6 +99,8 @@ const BACKUP_KEYS = [
   "kaczy.study.companyName.v1", "kaczy.study.seller.v1", "kaczy.study.mileage.v1", "kaczy.study.pricing.v1", "kaczy.study.quoteTerms.v1", "kaczy.study.prices.v1", "kaczy.study.author.v1",
   // R4.4: wzorce budów (etapy i pomieszczenia bez stanów) — ustawienie tego urządzenia.
   "kaczy.study.sitePatterns.v1",
+  // Branże włączone w Pracy (tradePrefs.ts) — preferencja, czyszczona przy odczycie.
+  "kaczy.study.trades.v1",
   // Flagi funkcji w przygotowaniu (src/lib/featureFlags.ts) — zwykłe przełączniki.
   "kaczy.features.v1",
   // Auto-aktualizacja aplikacji (lib/autoUpdate.ts) — zwykła preferencja.

@@ -39,7 +39,7 @@ import { BASE_SORTS } from "@/lib/sortOptions";
 import { HIDEABLE_VIEWS, setViewHidden, useHiddenViews, type HideableView } from "@/lib/hiddenViews";
 import { setBottomSlot, useBottomSlot, type BottomSlotView } from "@/lib/bottomSlot";
 import { startViewStore, useStartView, type StartView } from "@/lib/startView";
-import { learnShownStore, useLearnShown } from "@/lib/study/tab";
+import { learnShownStore, useLearnShown, useLearnTrade } from "@/lib/study/tab";
 
 const START_VIEW_OPTIONS: { value: StartView; label: string; Icon: typeof Bell }[] = [
   { value: "notes", label: "Notatki", Icon: StickyNote },
@@ -184,6 +184,7 @@ export function AppearanceSettings() {
   const bottomSlot = useBottomSlot();
   const startView = useStartView();
   const learnShown = useLearnShown();
+  const learnTrade = useLearnTrade();
   const siteMode = useSiteMode();
   const appFont = useAppFont();
   const backdrop = useBackdrop();
@@ -377,7 +378,7 @@ export function AppearanceSettings() {
             <ToggleRow key={v} label={HIDEABLE_LABELS[v]} desc={hiddenViews.includes(v) ? "Ukryty" : "Widoczny"} checked={!hiddenViews.includes(v)} onCheck={(on) => setViewHidden(v, !on)} />
           ))}
           {/* D-2: Nauka to zakładka Pracy, nie dział — osobny przełącznik; chowa też licznik tematów i powtórki na Dziś. */}
-          <ToggleRow label="Nauka (zakładka Pracy)" desc={learnShown ? "Widoczna" : "Ukryta — postęp i pytania zostają"} checked={learnShown} onCheck={(on) => learnShownStore.set(on)} />
+          <ToggleRow label="Nauka (zakładka Pracy)" desc={!learnTrade ? "Materiał jest o hydraulice — włącz branżę Hydraulik w Ustawieniach → Ogólne → Praca" : learnShown ? "Widoczna" : "Ukryta — postęp i pytania zostają"} checked={learnShown} disabled={!learnTrade} onCheck={(on) => learnShownStore.set(on)} />
         </Section>
 
         <Section title="Otwieraj na" description="Dział po otwarciu aplikacji z ikony i po 4 h przerwy. „Ostatni” — w zainstalowanej aplikacji ten, który był otwarty ostatnio, a po 4 h Dziś. Linki i skróty prowadzą tam, dokąd wskazują.">

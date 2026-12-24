@@ -63,6 +63,7 @@ export function journalRefsIn(doc: { getMap(name: string): MapLike }, syncable =
     refs.add(id);
   });
   addCardSignatures(refs, doc);
+  addMeasureSignatures(refs, doc);
   return refs;
 }
 
@@ -77,6 +78,15 @@ function addCardSignatures(refs: Set<string>, doc: { getMap(name: string): MapLi
   });
 }
 
+/** Podpis pod protokołem pomiarów: nagłówki `h␁budowa` mapy `studyMeasure` (`yMeasure.ts`). */
+function addMeasureSignatures(refs: Set<string>, doc: { getMap(name: string): MapLike }): void {
+  doc.getMap("studyMeasure").forEach((head, key) => {
+    if (!key.startsWith("h\u0001")) return;
+    const image = (head as { signature?: { image?: unknown } | null } | null)?.signature?.image;
+    if (typeof image === "string" && isImageRef(image)) refs.add(image);
+  });
+}
+
 function addEntrySignatures(refs: Set<string>, entry: unknown): void {
   for (const key of ["workSignature", "testSignature"]) {
     const r = fieldOf(entry, key);
@@ -85,12 +95,13 @@ function addEntrySignatures(refs: Set<string>, entry: unknown): void {
 }
 
 /**
- * Klucze wszystkich podpisów klientów: z kart budów (`SiteCard.signature.image`) i z wpisów — roboty dodatkowe (`workSignature`) i protokół próby (`testSignature`). Wyłączenie podpisów
- * z kopii ma objąć każdy z nich (D6 audytu 2026-12-23).
+ * Klucze wszystkich podpisów klientów: z kart budów (`SiteCard.signature.image`) i z wpisów — roboty dodatkowe (`workSignature`) i protokół próby (`testSignature`) —
+ * oraz spod protokołu pomiarów (`studyMeasure`). Wyłączenie podpisów z kopii ma objąć każdy z nich (D6 audytu 2026-12-23).
  */
 export function signatureRefsIn(doc: { getMap(name: string): MapLike }): Set<string> {
   const refs = new Set<string>();
   addCardSignatures(refs, doc);
+  addMeasureSignatures(refs, doc);
   doc.getMap("studyJournal").forEach((e) => addEntrySignatures(refs, e));
   return refs;
 }

@@ -1,6 +1,8 @@
 import type { JournalEntry } from "./journalEntry";
 import { KIND_LABEL, entryHeadline } from "./journalView";
-import { POINT_STEPS, pointType, STEP_LABEL, type WaterPoint } from "./points";
+import { POINT_STEPS, pointType, stepLabel, type WaterPoint } from "./points";
+import { BASE_TRADE } from "./trades/registry";
+import type { TradeId } from "./trades/types";
 
 /**
  * P4.2 „Wszystko o tym punkcie” (albo pomieszczeniu): kroki punktu (podejście, próba, biały montaż) i wpisy przypięte
@@ -22,18 +24,19 @@ export interface HistoryEvent {
 export function pointHistory(
   journal: readonly JournalEntry[],
   points: readonly Pick<WaterPoint, "id" | "type" | "steps">[],
+  siteTrade: TradeId = BASE_TRADE,
 ): HistoryEvent[] {
   const label = new Map(points.map((p) => [p.id, pointType(p.type).label]));
   const out: HistoryEvent[] = [];
   for (const p of points) {
     for (const s of POINT_STEPS) {
       const at = p.steps[s];
-      if (at !== undefined) out.push({ at, kind: "step", point: label.get(p.id)!, title: `Odhaczono: ${STEP_LABEL[s]}`, images: [] });
+      if (at !== undefined) out.push({ at, kind: "step", point: label.get(p.id)!, title: `Odhaczono: ${stepLabel(s, p.type, siteTrade)}`, images: [] });
     }
   }
   for (const e of journal) {
     if (!e.point || !label.has(e.point)) continue;
-    const text = entryHeadline(e);
+    const text = entryHeadline(e, siteTrade);
     out.push({
       at: e.at, kind: "entry", point: label.get(e.point)!, title: KIND_LABEL[e.kind], images: [...e.images, ...(e.after ?? [])],
       ...(text ? { text } : {}),

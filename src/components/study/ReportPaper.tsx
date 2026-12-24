@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { formatDuration } from "@/lib/shifts/time";
 import { reportSummary, workLine, workMinutesOf, type JournalReport as Report } from "@/lib/study/report";
 import { entryHeadline } from "@/lib/study/journalView";
+import { materialTitles } from "@/lib/study/trades/words";
 import { shortageLine } from "@/lib/study/shortages";
 import { PrintRoot } from "./PrintRoot";
 import { KindIcon } from "./JournalEntrySheet";
@@ -65,7 +66,7 @@ export function ReportPaper({ report, print = false }: { report: Report; print?:
                     <span className="pt-px font-mono text-xs tabular-nums text-muted-foreground">{r.time}</span>
                     <KindIcon kind={r.entry.kind} className="mt-0.5 size-4" />
                     <div className="min-w-0">
-                      <p className="whitespace-pre-wrap wrap-break-word leading-snug">{entryHeadline(r.entry)}</p>
+                      <p className="whitespace-pre-wrap wrap-break-word leading-snug">{entryHeadline(r.entry, r.trade)}</p>
                       <p className="mt-0.5 text-xs text-muted-foreground">
                         <span className={cn(r.status === "Problem otwarty" && "font-medium text-foreground")}>{r.status}</span>
                         {r.site && <> · {r.site}</>}
@@ -78,10 +79,10 @@ export function ReportPaper({ report, print = false }: { report: Report; print?:
                         </p>
                       )}
                       {r.entry.fittings && r.entry.fittings.length > 0 && (
-                        <p className="mt-0.5 text-xs text-muted-foreground" data-report-fittings>Kształtki: {fittingsLine(r.entry.fittings)}</p>
+                        <p className="mt-0.5 text-xs text-muted-foreground" data-report-fittings>{materialTitles([r.trade]).pieces}: {fittingsLine(r.entry.fittings)}</p>
                       )}
                       {r.entry.pipes && r.entry.pipes.length > 0 && (
-                        <p className="mt-0.5 text-xs text-muted-foreground" data-report-pipes>Rury: {pipesLine(r.entry.pipes)}</p>
+                        <p className="mt-0.5 text-xs text-muted-foreground" data-report-pipes>{materialTitles([r.trade]).lengths}: {pipesLine(r.entry.pipes)}</p>
                       )}
                       {r.entry.test && (
                         <p className={cn("mt-0.5 inline-flex items-start gap-1 text-xs font-medium", r.entry.test.ok ? "text-success-ink" : "text-destructive-ink")} data-report-test>
@@ -127,7 +128,7 @@ export function ReportPaper({ report, print = false }: { report: Report; print?:
           )}
           {report.pipes.length > 0 && (
             <section className="break-inside-avoid-page pt-3" data-report-pipes-sum>
-              <h3 className="mb-1.5 text-sm font-semibold">Rury (suma)</h3>
+              <h3 className="mb-1.5 text-sm font-semibold">{report.material.lengths} (suma)</h3>
               <table className="w-full max-w-sm text-sm">
                 <tbody>
                   {report.pipes.map((p) => (
@@ -142,7 +143,7 @@ export function ReportPaper({ report, print = false }: { report: Report; print?:
           )}
           {report.fittings.length > 0 && (
             <section className="break-inside-avoid-page pt-3" data-report-fittings-sum>
-              <h3 className="mb-1.5 text-sm font-semibold">Kształtki (suma)</h3>
+              <h3 className="mb-1.5 text-sm font-semibold">{report.material.pieces} (suma)</h3>
               <table className="w-full max-w-sm text-sm">
                 <tbody>
                   {report.fittings.map((f) => (

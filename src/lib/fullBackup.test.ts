@@ -69,7 +69,7 @@ describe("pełny backup v2", () => {
     const broken = { ...backup, diet: "{to nie jest json", kits: "[", points: "nie json", shifts: "{" } as typeof backup;
     const err = await restoreFullBackup(broken, ALL).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(RestoreCheckError);
-    expect((err as RestoreCheckError).sections.sort()).toEqual(["Dieta", "Grafik", "Punkty wodne", "Zestawy"]);
+    expect((err as RestoreCheckError).sections.sort()).toEqual(["Dieta", "Grafik", "Punkty na budowach", "Zestawy"]);
     // Nic nie zapisano: bieżąca notatka jest, znacznika nie ma.
     expect(yjsStore.projectNotes().map((n) => n.id)).toContain("teraz");
     expect(readRestoreMarker()).toBeNull();

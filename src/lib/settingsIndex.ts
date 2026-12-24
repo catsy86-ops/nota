@@ -41,6 +41,7 @@ export const SETTINGS_INDEX: readonly SettingsEntry[] = [
   { title: "Domyślne sortowanie i grupowanie", tab: "appearance", words: "kolejność notatek" },
   { title: "Ruch i animacje", tab: "appearance", words: "ograniczony ruch animacja" },
   { title: "Efekty i zabawa", tab: "appearance", words: "wibracje konfetti dźwięk" },
+  { title: "Branże", tab: "general", words: "praca hydraulik elektryk zawód fach domyślna budowa" },
   { title: "Praca i Grafik", tab: "general", words: "zmiany hydraulik" },
   { title: "Status powiadomień w przeglądarce", tab: "general", words: "powiadomienia zgoda przypomnienia" },
   { title: "Powiadomienia przy zamkniętej aplikacji", tab: "general", words: "push powiadomienia" },

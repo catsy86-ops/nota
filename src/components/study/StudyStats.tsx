@@ -16,6 +16,8 @@ import { accuracyByTopic, daysInLast, entriesByMonth, entriesBySite, hardestQues
 import { downloadBlob } from "@/lib/downloadBlob";
 import { useJobs } from "@/lib/study/jobsStore";
 import { entrySiteId } from "@/lib/study/sites";
+import { tradePack } from "@/lib/study/trades/registry";
+import { useTradePrefs } from "@/lib/study/tradePrefs";
 import { cardVariant } from "@/components/ui/card";
 import { ProgressRing } from "@/components/ui/mini-charts";
 import { useNow } from "@/lib/dayClock";
@@ -56,6 +58,7 @@ function StatsBody() {
   const now = useNow(0);
   const today = localDayKey(new Date(now));
   const jobs = useJobs();
+  const pressure = useTradePrefs().on.some((t) => tradePack(t).protocol === "pressure");
   const s = useMemo(() => {
     // H3.6: wpisy z budów szefa i z własnych zleceń liczone osobno.
     const isJob = (e: { site: string }) => jobs.has(entrySiteId(e));
@@ -75,9 +78,10 @@ function StatsBody() {
         sites: siteDirectoryOf(study),
         doneTopics: TOPICS.filter((t) => columnOf(study, t.id) === "done").map((t) => t.title),
         totalTopics: TOPICS.length,
+        pressure,
       }),
     };
-  }, [study, today, lists, jobs, now]);
+  }, [study, today, lists, jobs, now, pressure]);
   const cardText = useMemo(() => experienceText(s.card, today), [s.card, today]);
   const streak = activeStreak(study);
   const open = openProblems(study.journal);
@@ -197,7 +201,7 @@ function StatsBody() {
         </Section>
       ))}
 
-      <Section title="Karta doświadczenia" note="Budowy, próby szczelności, opanowane tematy i trafność — do pokazania albo wysłania.">
+      <Section title="Karta doświadczenia" note="Twoja praca w liczbach — do pokazania albo wysłania.">
         <ExperienceRows card={s.card} />
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => copyCard(cardText)} className="coarse:h-11">
@@ -222,11 +226,15 @@ function ExperienceRows({ card }: { card: ExperienceCard }) {
         <span className="font-mono tabular-nums">{card.sites.length}</span>
         {card.sites.length > 0 && <span className="text-muted-foreground"> · {card.sites.join(", ")}</span>}
       </dd>
-      <dt className="text-muted-foreground">Próby szczelności</dt>
-      <dd className="font-mono tabular-nums">
-        {card.tests}
-        {card.tests > 0 && <span className="font-sans text-muted-foreground"> · pozytywnych: {card.testsOk}</span>}
-      </dd>
+      {card.tests !== null && (
+        <>
+          <dt className="text-muted-foreground">Próby szczelności</dt>
+          <dd className="font-mono tabular-nums">
+            {card.tests}
+            {card.tests > 0 && <span className="font-sans text-muted-foreground"> · pozytywnych: {card.testsOk}</span>}
+          </dd>
+        </>
+      )}
       <dt className="text-muted-foreground">Opanowane tematy</dt>
       <dd>
         <span className="font-mono tabular-nums">{card.doneTopics.length} z {card.totalTopics}</span>

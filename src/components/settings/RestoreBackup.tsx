@@ -72,7 +72,7 @@ export function RestoreBackup() {
           )}
           {backup && opts.study && (
             <p className="ui-hint" data-testid="restore-money-note">
-              Rozliczenia, wpłaty, zlecenia, punkty wodne, zestawy i materiał w aucie są <strong>scalane</strong>: to, co już masz na tym telefonie, zostaje,
+              Rozliczenia, wpłaty, zlecenia, punkty na budowach, zestawy i materiał w aucie są <strong>scalane</strong>: to, co już masz na tym telefonie, zostaje,
               a kopia dokłada tylko brakujące wartości. Stare stawki i wpłaty z kopii nie nadpiszą nowszych.
             </p>
           )}

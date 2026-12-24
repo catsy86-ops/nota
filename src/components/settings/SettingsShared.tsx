@@ -87,7 +87,7 @@ export function moveRadio<T>(e: KeyboardEvent<HTMLElement>, values: readonly T[]
   requestAnimationFrame(() => radios[nextIndex]?.focus());
 }
 
-export function ToggleRow({ label, desc, checked, onCheck }: { label: string; desc: string; checked: boolean; onCheck: (v: boolean) => void }) {
+export function ToggleRow({ label, desc, checked, onCheck, disabled }: { label: string; desc: string; checked: boolean; onCheck: (v: boolean) => void; /** Nie do zmiany teraz — `desc` ma mówić dlaczego. */ disabled?: boolean }) {
   const labelId = useId();
   return (
     <div className={cn(cardVariant("inset"), "flex items-center justify-between gap-4 px-4 py-3")}>
@@ -95,7 +95,7 @@ export function ToggleRow({ label, desc, checked, onCheck }: { label: string; de
         <p id={labelId} className="text-sm font-semibold">{label}</p>
         <p className="ui-hint mt-0.5">{desc}</p>
       </div>
-      <Switch checked={checked} onCheckedChange={onCheck} aria-labelledby={labelId} />
+      <Switch checked={checked} onCheckedChange={onCheck} disabled={disabled} aria-labelledby={labelId} />
     </div>
   );
 }

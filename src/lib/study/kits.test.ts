@@ -93,3 +93,19 @@ describe("szacunek materiału z punktów (H2.5)", () => {
     expect(est.pipes.find((p) => p.name === "Rura PEX 16×2")?.cm).toBe(750);
   });
 });
+
+describe("zestawy branż w dokumencie", () => {
+  it("zestawy: każda branża ma swoją listę i swój start, kopia niesie obie", () => {
+    const kits = createYKits(new Y.Doc());
+    expect(kits.get("hydraulik").own).toBe(false);
+    kits.save({ id: "k1", trade: "elektryk", name: "Moje gniazdo", fittings: [{ name: "Gniazdo pojedyncze", qty: 1 }], pipes: [], forPoints: ["el-gniazdo"] });
+    expect(kits.get("elektryk").kits.map((k) => k.id)).toContain("k1");
+    expect(kits.get("elektryk").own).toBe(true);
+    expect(kits.get("hydraulik").own).toBe(false);
+    const copy = createYKits(new Y.Doc());
+    expect(kits.dump().kits.find((k) => k.id === "k1")).toMatchObject({ kinds: ["el-gniazdo"] });
+    copy.mergeDump(JSON.parse(JSON.stringify(kits.dump())));
+    expect(copy.get("elektryk")).toEqual(kits.get("elektryk"));
+    expect(copy.get("hydraulik").own).toBe(false);
+  });
+});

@@ -194,10 +194,10 @@ Dziś Praca jest napisana pod hydraulika: etapy, punkty, kształtki, próba szcz
 | Faza | Co | Rozmiar |
 |---|---|---|
 | B0 | 👤 Rozmowa z jednym fachowcem z każdej branży | — |
-| B1 | Hydraulik przeniesiony do paczki, bez zmian dla użytkownika | M |
-| B2 | Włączanie, wyłączanie i przełączanie branż w Ustawieniach; wybór przy budowie; etapy i teksty z paczki | M |
+| B1 ✅ | Hydraulik przeniesiony do paczki, bez zmian dla użytkownika | M |
+| B2 ✅ | Włączanie, wyłączanie i przełączanie branż w Ustawieniach; wybór przy budowie; etapy i teksty z paczki | M |
 | B3 | Materiał z jednostkami i „Moja stawka” z danymi GUS | M |
-| B4 | Elektryk: punkty, kalkulatory, protokół pomiarów | L |
+| B4 ✅ | Elektryk: punkty, kalkulatory, protokół pomiarów | L |
 | B5 | Wykończenia: powierzchnie w m² z wymiarów pokoju | L |
 | B6 | Cieśla: drewno w m³, połacie, odbiór więźby | M |
 | B7 | Symbole i trasy elektryczne w Planach | L |
@@ -220,7 +220,7 @@ Dziś Praca jest napisana pod hydraulika: etapy, punkty, kształtki, próba szcz
 | **E** | 3.1, 3.2, 3.4, 3.11–3.17, 6.7, 6.8 | Przejścia razem z szybkością otwierania |
 | **F** | Reszta Etapu 4, 6.6 | Wygoda i porządek w kodzie |
 | **G** | Etap 7 | Wydanie 1.0 |
-| **H** | Etap 8: B2–B4 (B1 można zrobić wcześniej, razem z F) | Pierwsza nowa branża po 1.0 |
+| **H** | Etap 8: B3 i B5–B8 (B1, B2 i B4 zrobione 24.12) | Pierwsza nowa branża po 1.0 |
 | **I** | Etap 5, 6.10, reszta Etapu 8 | Po 1.0, bo wymaga zmian danych |
 
 **Rekomendacja:** Etapy 5 i 8 dopiero po wydaniu. Część ich punktów zmienia dane, a najbezpieczniej robić to, gdy wszystkie urządzenia mają tę samą wersję 1.0. Wyjątkiem mogą być punkty bez zmiany danych, np. zysk na budowie.

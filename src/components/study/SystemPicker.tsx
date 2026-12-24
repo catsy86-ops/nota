@@ -1,8 +1,23 @@
 import { haptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
+import type { MaterialGroup } from "@/lib/study/trades/types";
 import { setCatalogPrefs, SYSTEMS, systemDef, useCatalogPrefs } from "@/lib/study/catalog";
 
 const chip = "pressable rounded-full border px-2.5 py-1 text-xs coarse:min-h-11 coarse:px-3 coarse:text-sm";
+
+/** Wybór grupy katalogu branży („Puszki”, „YDYp”) — te same pigułki co system rur, ale wybór żyje tylko w otwartym arkuszu. */
+export function GroupPicker({ groups, value, onChange, label }: { groups: readonly MaterialGroup[]; value: string | undefined; onChange: (id: string) => void; label: string }) {
+  return (
+    <div className="flex flex-wrap gap-1.5" role="group" aria-label={label}>
+      {groups.map((g) => (
+        <button key={g.id} type="button" aria-pressed={g.id === value} onClick={() => { haptic("selection"); onChange(g.id); }}
+          className={cn(chip, g.id === value ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:bg-muted")}>
+          {g.label}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 /**
  * Wybór systemu instalacji (i średnicy kształtek) w polach wpisu — H1.5. Wybór jest wspólny dla rur

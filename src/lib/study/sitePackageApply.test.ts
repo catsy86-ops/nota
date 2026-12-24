@@ -1,10 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { Blob as NodeBlob, File as NodeFile } from "node:buffer";
-import { buildSitePackage } from "./sitePackage";
+import { buildSitePackage, parseSitePackage } from "./sitePackage";
 import { applySitePackage, importTargets } from "./sitePackageIo";
 import { getSitePoints } from "./pointsStore";
 import { newPoint } from "./points";
 import { siteKey } from "./sites";
+import { siteStages } from "./stages";
+import { getStudy, siteDirectoryOf } from "./store";
+import { tradePack } from "./trades/registry";
 
 // W1 (audyt 2026-11-11): punkty w pomieszczeniach, które przychodzą razem z paczką, nie mogą znikać po cichu.
 describe("applySitePackage — pomieszczenia i punkty", () => {
@@ -25,11 +28,29 @@ describe("applySitePackage — pomieszczenia i punkty", () => {
     expect(saved.rooms.map((r) => r.id).sort()).toEqual(["r1", "r2"]);
     expect(saved.points.map((p) => p.id).sort()).toEqual(["p1", "p2", "p3"]);
   });
+
+  it("budowa elektryka: etapy w kolejności nadawcy, a rodzaj punktu w polu, które starsza aplikacja przepuści", async () => {
+    const stages = [{ id: "woda", name: "Rozprowadzenie wody", done: 5 }, ...tradePack("elektryk").stages.slice().reverse()];
+    const now = Date.now();
+    const pkg = buildSitePackage(
+      { id: "pradowa-1", name: "Prądowa 1", address: "", trade: "elektryk", stages },
+      { entries: [], rooms: [{ id: "r1", name: "Salon", order: 0 }], points: [newPoint("p1", "r1", "el-gniazdo", 0)] },
+      { now, access: false },
+    );
+    expect(pkg.points[0]).toMatchObject({ type: "inny", kind: "el-gniazdo" });
+    const read = parseSitePackage(JSON.stringify(pkg), now);
+    if (!read.ok) throw new Error("paczka powinna się wczytać");
+    const target = importTargets(read.pkg).options.at(-1)!;
+    await applySitePackage(read.pkg, target);
+    const card = siteDirectoryOf(getStudy()).find((x) => x.id === target.id);
+    expect(siteStages(card).map((s) => s.id)).toEqual(stages.map((s) => s.id));
+    expect(getSitePoints(target.id).points[0].type).toBe("el-gniazdo");
+  });
 });
 
 describe("parseSitePackage — limit wpisów (W2)", () => {
   it("ponad limit zostają najnowsze wpisy, a pominięte są policzone", async () => {
-    const { parseSitePackage, SITE_PACKAGE_ENTRIES_MAX } = await import("./sitePackage");
+    const { SITE_PACKAGE_ENTRIES_MAX } = await import("./sitePackage");
     const now = 2_000_000_000_000;
     const total = SITE_PACKAGE_ENTRIES_MAX + 25;
     const entries = Array.from({ length: total }, (_, i) => ({ id: `e${i}`, at: now - (total - i) * 1000, kind: "ok", text: `w${i}`, site: "Kowalska 3", images: [] }));

@@ -8,7 +8,7 @@ import { DelayedSpinner } from "@/components/DelayedSpinner";
 import type { Dimension } from "@/lib/study/dimensions";
 import { dimensionsLine } from "@/lib/study/dimensions";
 import { cardVariant } from "@/components/ui/card";
-import { tradePack } from "@/lib/study/trades/registry";
+import { useTradePack } from "./tradeContext";
 
 /**
  * Pasek zdjęć wpisu w arkuszu i formularz podpisu pod nim (§5.5). Stan wpisu zostaje w arkuszu;
@@ -36,6 +36,7 @@ export function PhotoStrip({ images, captions, processing, captioning, captionDr
   dimensions?: Record<string, Dimension[]>;
   onRemove: (ref: string) => void;
 }) {
+  const pack = useTradePack();
   return (
     <>
       {(images.length > 0 || processing > 0) && (
@@ -130,12 +131,12 @@ export function PhotoStrip({ images, captions, processing, captioning, captionDr
               value={captionDraft}
               maxLength={CAPTION_MAX}
               onChange={(ev) => onCaptionDraft(ev.target.value)}
-              placeholder={`np. ${tradePack().examples.photoCaption}`}
+              placeholder={`np. ${pack.examples.photoCaption}`}
               className="w-full rounded-field border border-input bg-background px-3 py-2 text-base text-foreground outline-hidden focus:ring-2 focus:ring-ring sm:text-sm"
             />
           </label>
           <div className="flex flex-wrap gap-1.5">
-            {tradePack().photoCaptions.map((chip) => (
+            {pack.photoCaptions.map((chip) => (
               <Button
                 key={chip}
                 type="button"

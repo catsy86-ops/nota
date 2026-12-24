@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { GUIDES_SEEN_KEY, guideSeen, markGuideSeen, readyTips, shouldAutoShow, TOUR_STEPS, WORK_STEPS, type Interest } from "./guides";
+import { GUIDES_SEEN_KEY, guideSeen, markGuideSeen, readyTips, shouldAutoShow, TOUR_STEPS, TRADE_STEPS, WORK_STEPS, type Interest } from "./guides";
 
 describe("samouczek: karty i stan „widziane”", () => {
   beforeEach(() => localStorage.clear());
@@ -17,7 +17,7 @@ describe("samouczek: karty i stan „widziane”", () => {
   });
 
   it("id kart są unikalne (klucze kropek i animacji)", () => {
-    const all = [...TOUR_STEPS, ...WORK_STEPS].map((s) => s.id);
+    const all = [...TOUR_STEPS, ...WORK_STEPS, ...TRADE_STEPS].map((s) => s.id);
     expect(new Set(all).size).toBe(all.length);
   });
 

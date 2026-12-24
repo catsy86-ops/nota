@@ -19,6 +19,7 @@ import { useStudyLists } from "@/lib/study/store";
 import { trackUse, useTrackUse } from "@/lib/study/usage";
 import type { Pipe } from "@/lib/study/pipes";
 import { cn } from "@/lib/utils";
+import { useTrade, useTradePack } from "../tradeContext";
 import { AISummary } from "../AISummary";
 import { BarcodeScanner } from "../BarcodeScanner";
 import { FittingsFields } from "../FittingsFields";
@@ -45,7 +46,8 @@ function ValueButton({ icon: Icon, label, onClick, className }: { icon: LucideIc
 }
 
 /**
- * „Dodaj do wpisu”: pigułki sekcji (próba, kształtki, rury, czujniki, zestawy, temat) i same sekcje. Sekcje są
+ * „Dodaj do wpisu”: pigułki sekcji (próba, materiał w sztukach i metrach, czujniki, zestawy, temat) i same sekcje,
+ * nazwane słowami branży wybranej budowy (`tradeContext.ts`). Sekcje są
  * schowane, dopóki nie są potrzebne (QoL, § D5); te z danymi otwierają się same (`entrySections`).
  */
 export function EntryToolsSection({ form, getForm, patch, fittingHistory, pipeHistory, lastMaterial, supply, onSupply, showSupply, onPractice, panels, dispatch }: EntryForm & {
@@ -75,7 +77,8 @@ export function EntryToolsSection({ form, getForm, patch, fittingHistory, pipeHi
   // B1.1: trzy najczęściej używane kształtki od razu w rzędzie przycisków — 1 stuknięcie zamiast otwierania sekcji.
   const quickFittings = useMemo(() => (sec.fittings.visible ? [] : sumFittings(fittingHistory).slice(0, 3).map((f) => f.name)), [sec.fittings.visible, fittingHistory]);
   // Zestawy materiału (H1.2): pigułki pod „+ Zestaw”, edycja w osobnym oknie (ładowanym leniwie).
-  const { kits } = useKits();
+  const { material, protocol } = useTradePack();
+  const { kits } = useKits(useTrade());
   const addKit = (kit: Kit, message = `Dodano zestaw: ${kit.name}`) => {
     const f = getForm();
     patch(applyKit(f.fittings ?? [], f.pipes ?? [], kit));
@@ -124,14 +127,15 @@ export function EntryToolsSection({ form, getForm, patch, fittingHistory, pipeHi
     <div className="space-y-2" data-testid="journal-sections">
       {/* Sekcje dodaje się pigułką (QoL, § D5): schowane, dopóki nie są potrzebne; te z danymi otwarte same. */}
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="Dodaj do wpisu">
-        {sectionPill("test", "Próba", !!form.test)}
-        {sectionPill("fittings", "Kształtki", sec.fittings.forced)}
+        {/* Próba szczelności i tematy Nauki są hydrauliczne: w innej branży widać je tylko, gdy wpis już je ma. */}
+        {(protocol === "pressure" || !!form.test) && sectionPill("test", "Próba", !!form.test)}
+        {sectionPill("fittings", material.pieces.title, sec.fittings.forced)}
         {quickFittings.map((n) => (
           <Button key={n} type="button" onClick={() => patch({ fittings: [{ name: n, qty: 1 }] })} variant="chip-soft" size="chip" className="max-w-full text-foreground">
             <span className="truncate">+ {n}</span>
           </Button>
         ))}
-        {sectionPill("pipes", "Rury", sec.pipes.forced)}
+        {sectionPill("pipes", material.lengths.title, sec.pipes.forced)}
         {showLast && (
           <Button type="button" onClick={addLast} variant="chip-soft" size="chip" className="text-foreground" data-testid="pill-last-material" title={lastKit ? kitSummary(lastKit) : undefined}>
             <History className="size-3.5 shrink-0" aria-hidden />Jak ostatnio
@@ -145,9 +149,11 @@ export function EntryToolsSection({ form, getForm, patch, fittingHistory, pipeHi
         <Button type="button" aria-expanded={panels.kits} aria-controls="journal-kits" onClick={() => toggle("kits")} variant="chip" size="chip" className="text-foreground">
           + Zestaw
         </Button>
-        <Button type="button" aria-expanded={panels.topic} aria-controls="journal-topic" onClick={() => toggle("topic")} variant="chip" size="chip" className="max-w-full text-foreground">
-          <span className="truncate">{topic ? `Temat: ${current?.title ?? topic}${checked.size > 0 ? ` · ${checked.size}/${items.length}` : ""}` : "+ Temat"}</span>
-        </Button>
+        {(protocol === "pressure" || topic) && (
+          <Button type="button" aria-expanded={panels.topic} aria-controls="journal-topic" onClick={() => toggle("topic")} variant="chip" size="chip" className="max-w-full text-foreground">
+            <span className="truncate">{topic ? `Temat: ${current?.title ?? topic}${checked.size > 0 ? ` · ${checked.size}/${items.length}` : ""}` : "+ Temat"}</span>
+          </Button>
+        )}
       </div>
       {sec.test.visible && (
         <div id="journal-test" className={cn(cardVariant(), "p-2")}>

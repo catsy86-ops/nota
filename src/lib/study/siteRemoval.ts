@@ -3,12 +3,12 @@ import type { StudySiteCut } from "./yStudy";
 /**
  * Usunięcie całej budowy z dokumentu w jednej transakcji i „Cofnij” z dokładnym zrzutem (A1 planu 2026-12-02,
  * na razie dla przykładowej budowy). `yStudy` zdejmuje kartę, listy i wpisy; tu zdejmujemy resztę map, w których
- * klucz ma postać `rodzaj␁budowa␁…`: pomieszczenia i punkty, rozliczenie, zlecenie z wyceną, rejestr wejść.
+ * klucz ma postać `rodzaj␁budowa␁…`: pomieszczenia i punkty, pomiary, rozliczenie, zlecenie z wyceną, rejestr wejść.
  * Faktury (`studyInvoices`) zostają — to dokumenty księgowe, nie dane budowy.
  */
 
 const SEP = "\u0001";
-const SITE_KEYED_MAPS = ["studyPoints", "studyBilling", "studyJobs", "studyEntryCheck"] as const;
+const SITE_KEYED_MAPS = ["studyPoints", "studyMeasure", "studyBilling", "studyJobs", "studyEntryCheck"] as const;
 const ORIGIN = "site-remove";
 
 export interface SiteCut {

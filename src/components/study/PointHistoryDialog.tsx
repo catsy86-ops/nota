@@ -6,6 +6,7 @@ import { ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
 import type { JournalEntry } from "@/lib/study/journalEntry";
 import { pointHistory } from "@/lib/study/pointHistory";
 import type { WaterPoint } from "@/lib/study/points";
+import type { TradeId } from "@/lib/study/trades/types";
 
 const when = (at: number) => dateTimeNumeric(new Date(at));
 
@@ -13,13 +14,15 @@ const when = (at: number) => dateTimeNumeric(new Date(at));
  * P4.2 „Wszystko o tym punkcie” / „Historia pomieszczenia”: kroki i wpisy z punktów od najstarszego, ze zdjęciami
  * i stanem problemów. `points` — jeden punkt albo wszystkie punkty pomieszczenia (wtedy przy wpisie nazwa punktu).
  */
-export function PointHistoryDialog({ title, points, journal, onClose }: {
+export function PointHistoryDialog({ title, points, journal, trade, onClose }: {
   title: string | null;
   points: readonly WaterPoint[];
   journal: readonly JournalEntry[];
+  /** Branża budowy — od niej zależą nazwy kroków punktu „Inny”. */
+  trade?: TradeId;
   onClose: () => void;
 }) {
-  const events = useMemo(() => (title ? pointHistory(journal, points) : []), [title, journal, points]);
+  const events = useMemo(() => (title ? pointHistory(journal, points, trade) : []), [title, journal, points, trade]);
   const many = points.length > 1;
   return (
     <Dialog open={title !== null} onOpenChange={(o) => { if (!o) onClose(); }}>

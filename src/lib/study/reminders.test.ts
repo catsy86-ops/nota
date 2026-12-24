@@ -42,6 +42,10 @@ describe("przypomnienia dziennika", () => {
     const fittings = [{ kind: "kolano", count: 2 }] as unknown as JournalEntry["fittings"];
     const lack = studyReminders([entry({ siteId: "lipowa", site: "Lipowa 3", fittings })], NOW);
     expect(lack).toEqual([{ kind: "no-test", siteId: "lipowa", site: "Lipowa 3" }]);
+    // Osprzęt elektryka jest w tym samym polu; próbę szczelności przypomina mu dopiero wpis z tematem próby.
+    const electric = { lipowa: { id: "lipowa", name: "Lipowa 3", trade: "elektryk" } };
+    expect(studyReminders([entry({ siteId: "lipowa", site: "Lipowa 3", fittings })], NOW, electric)).toEqual([]);
+    expect(studyReminders([entry({ siteId: "lipowa", site: "Lipowa 3", topic: "proba-wody" })], NOW, electric)).toHaveLength(1);
 
     const done = studyReminders([
       entry({ siteId: "lipowa", site: "Lipowa 3", fittings }),

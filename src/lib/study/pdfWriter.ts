@@ -159,11 +159,13 @@ export class PdfWriter {
         lines.forEach((l, k) => doc.text(l, right ? x + widths[i] - 1 : x + 1, this.y + k * lh, right ? { align: "right" } : undefined));
         x += widths[i];
       });
-      this.y += height + 1;
+      // `y` to linia pisma: kreska tuż pod ostatnim wierszem komórki, a następna linia pisma o wiersz niżej — inaczej
+      // kreska przecinała tekst kolejnego wiersza.
+      this.y += height - lh + 1.6;
       doc.setDrawColor(bold ? 60 : 200);
       doc.setLineWidth(bold ? 0.3 : 0.1);
       doc.line(MARGIN, this.y, MARGIN + CONTENT_W, this.y);
-      this.y += 1.5;
+      this.y += lh + 0.9;
     };
     draw(cols.map((c) => c.header), true);
     for (const r of rows) draw(r, false);

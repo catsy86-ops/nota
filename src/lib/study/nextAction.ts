@@ -1,6 +1,8 @@
 import { pluralPl } from "@/lib/plural";
 import type { SiteStage } from "./stages";
 import type { WaterPoint } from "./points";
+import { tradePack } from "./trades/registry";
+import type { TradeId } from "./trades/types";
 
 /**
  * P1.1 Główna akcja zakładki Budowa — jedna, zależna od pory dnia i stanu budowy. Czysta funkcja: widok
@@ -33,6 +35,8 @@ export interface NextActionInput {
   points: readonly WaterPoint[];
   /** Punkty, które mają zdjęcie (id punktu, `latestPointPhotos`). */
   pointsWithPhoto: ReadonlySet<string>;
+  /** Branża budowy — mówi, co fotografować przed zakryciem. */
+  trade?: TradeId;
 }
 
 const END_DAY_HOUR = 15;
@@ -48,7 +52,7 @@ export function nextAction(s: NextActionInput): NextAction {
   const missing = next?.id === COVER_STAGE ? pointsMissingPhoto(s.points, s.pointsWithPhoto) : 0;
   const left = s.record?.leftAt !== undefined;
   if (missing > 0 && !left) {
-    return { kind: "cover-photos", label: `${missing} ${pluralPl(missing, ["punkt", "punkty", "punktów"])} bez zdjęcia`, detail: "Następny etap to zakrycie — zrób zdjęcia podejść, póki je widać." };
+    return { kind: "cover-photos", label: `${missing} ${pluralPl(missing, ["punkt", "punkty", "punktów"])} bez zdjęcia`, detail: `Następny etap to zakrycie — ${tradePack(s.trade).points.photoHint}.` };
   }
   if (left || (s.hour >= END_DAY_HOUR && s.entriesToday > 0)) {
     return { kind: "end-day", label: "Zakończ dzień", detail: "Godziny, raport dla szefa, braki do hurtowni i kopia — w 4 krokach." };

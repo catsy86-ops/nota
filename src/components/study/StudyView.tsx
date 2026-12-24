@@ -39,11 +39,13 @@ import { PLAN_PARAM } from "@/lib/plans/planParam";
 import { useDayClock } from "@/lib/dayClock";
 import { MOBILE_QUERY } from "@/hooks/use-mobile";
 import { ReportNudgeCard } from "./ReportNudgeCard";
-import { CLIENT_PARAM, CLIENTS_TAB_VALUE, LEARN_TABS, PLANS_TAB_VALUE, readStudyTab, STUDY_TAB_PARAM, studyTabGroup, learnShownStore, useLearnShown, writeStudyTab } from "@/lib/study/tab";
+import { CLIENT_PARAM, CLIENTS_TAB_VALUE, LEARN_TABS, PLANS_TAB_VALUE, readStudyTab, STUDY_TAB_PARAM, studyTabGroup, learnShownNow, learnShownStore, useLearnShown, writeStudyTab } from "@/lib/study/tab";
 import { onPlanHandoff } from "@/lib/plans/planHandoff";
 import type { QuizScope } from "./QuizPanel";
 import { useLatch } from "@/hooks/useLatch";
 import { StudyJournal } from "./StudyJournal";
+import { toggleTrade, tradePrefsStore, useTradePrefs } from "@/lib/study/tradePrefs";
+import { BASE_TRADE } from "@/lib/study/trades/registry";
 import { PressureRunWatcher } from "./PressureRunWatcher";
 import { photoEntryToast, photoSaveFailed, photoUnreadable } from "./useJournalPhotoEdits";
 import { enqueuePhoto, resumePhotoQueue, setPhotoQueueReporter } from "@/lib/study/photoQueue";
@@ -141,6 +143,7 @@ const TOOL_PILL = "pressable inline-flex items-center gap-2 rounded-full border 
 
 /** Rząd narzędzi Pracy (nowy plan 3.5): każdy przycisk ma ikonę i podpis, na wąskim ekranie zawija się. */
 function StudyTools({ onStats, className }: { onStats?: () => void; className?: string }) {
+  const heights = useTradePrefs().on.includes("hydraulik");
   return (
     <div className={cn("flex flex-wrap items-center gap-2", className)}>
       {onStats && (
@@ -148,7 +151,8 @@ function StudyTools({ onStats, className }: { onStats?: () => void; className?: 
           <ChartColumn className="size-4" aria-hidden />Statystyki
         </button>
       )}
-      <HeightsButton />
+      {/* Tabela wysokości podejść jest hydrauliczna. */}
+      {heights && <HeightsButton />}
       <CalculatorsButton />
       <button type="button" onClick={() => { trackUse("przewodnik"); openGuide("work"); }} aria-label="Przewodnik po Pracy" className={TOOL_PILL}>
         <CircleQuestionMark className="size-4" aria-hidden />Przewodnik
@@ -167,7 +171,7 @@ function isTabShown(t: string, shown: { plans: boolean; learn: boolean }): boole
   return t === "plans" ? shown.plans : LEARN_TABS.includes(t) ? shown.learn : true;
 }
 /** To samo wprost z magazynów — `setTab` nie zależy wtedy od renderu (efekty wołają go przy montażu). */
-const tabShownNow = (t: string) => isTabShown(t, { plans: isViewShown(hiddenViewsStore.get(), "plans"), learn: learnShownStore.get() });
+const tabShownNow = (t: string) => isTabShown(t, { plans: isViewShown(hiddenViewsStore.get(), "plans"), learn: learnShownNow() });
 
 export default function StudyView() {
   // Do wczytania dokumentu szkielet o kształcie widoku, a nie pusty ekran — pusta Nauka mignęłaby zerami (§8 D3).
@@ -188,7 +192,16 @@ function StudyScreen() {
     // Ukryta zakładka (quiz z „Ćwicz”, powtórki, statystyk): komunikat zamiast cichego skoku na Budowę i bez
     // nadpisania zapamiętanej zakładki.
     if (!tabShownNow(t)) {
-      if (LEARN_TABS.includes(t)) toast("Nauka jest ukryta", { id: "learn-hidden", description: "Włączysz ją w Ustawieniach → Wygląd.", action: { label: "Pokaż Naukę", onClick: () => { learnShownStore.set(true); setTabState(t); writeStudyTab(t); } } });
+      if (LEARN_TABS.includes(t)) {
+        // Materiał Nauki jest o hydraulice: przy wyłączonej branży „Pokaż Naukę” włącza też ją.
+        const prefs = tradePrefsStore.get();
+        const withPlumbing = prefs.on.includes(BASE_TRADE) ? null : toggleTrade(prefs, BASE_TRADE);
+        toast("Nauka jest ukryta", {
+          id: "learn-hidden",
+          description: withPlumbing ? "Jest o hydraulice, a branża Hydraulik jest wyłączona w Ustawieniach → Ogólne." : "Włączysz ją w Ustawieniach → Wygląd.",
+          action: { label: withPlumbing ? "Włącz obie" : "Pokaż Naukę", onClick: () => { if (withPlumbing) tradePrefsStore.set(withPlumbing); learnShownStore.set(true); setTabState(t); writeStudyTab(t); } },
+        });
+      }
       return;
     }
     setTabState(t);

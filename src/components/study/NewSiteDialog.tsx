@@ -20,7 +20,10 @@ import { JOB_SCOPE_MAX } from "@/lib/study/jobs";
 import { setJobMeta } from "@/lib/study/jobsStore";
 import type { SitePackage } from "@/lib/study/sitePackage";
 import { readSitePackageFile } from "@/lib/study/sitePackageIo";
-import { tradePack } from "@/lib/study/trades/registry";
+import { tradeOf, tradePack } from "@/lib/study/trades/registry";
+import type { TradeId } from "@/lib/study/trades/types";
+import { useTradePrefs } from "@/lib/study/tradePrefs";
+import { TradeChoice } from "./SiteTradeRow";
 
 interface NewSiteDialogProps {
   open: boolean;
@@ -49,6 +52,11 @@ export function NewSiteDialog({ open, onOpenChange, dir, onCreated, initialJob =
   const [form, setForm] = useState(EMPTY);
   const patterns = useSitePatterns();
   const [job, setJob] = useState(initialJob);
+  // Branża nowej budowy: wybrana tutaj, wzięta z szablonu albo domyślna. Przy jednej włączonej okno o nią nie pyta.
+  const { on: enabledTrades, def } = useTradePrefs();
+  const [picked, setPicked] = useState<TradeId | null>(null);
+  const trade = picked ?? def;
+  const { examples } = tradePack(trade);
   const trimmed = form.name.trim();
   const clash = trimmed ? findSiteByName(dir, trimmed) : undefined;
   const error = !trimmed ? null : clash ? `Jest już budowa „${clash.name}”` : null;
@@ -57,6 +65,14 @@ export function NewSiteDialog({ open, onOpenChange, dir, onCreated, initialJob =
   function reset() {
     setForm(EMPTY);
     setJob(initialJob);
+    setPicked(null);
+  }
+
+  /** Szablon niesie swoją branżę: etapy i punkty elektryka nie pasują do budowy hydraulika. */
+  function pickTemplate(value: string) {
+    setForm((f) => ({ ...f, templateSiteId: value }));
+    const source = value.startsWith(PATTERN_PREFIX) ? patterns.find((p) => p.id === value.slice(PATTERN_PREFIX.length)) : dir.find((s) => s.id === value);
+    if (source) setPicked(tradeOf(source));
   }
 
   async function pickPackage(e: React.ChangeEvent<HTMLInputElement>) {
@@ -86,7 +102,7 @@ export function NewSiteDialog({ open, onOpenChange, dir, onCreated, initialJob =
     const pattern = isPattern
       ? patterns.find((p) => p.id === sel.slice(PATTERN_PREFIX.length))
       : template ? patternFromSite(template.name, template, getSitePoints(template.id), Date.now()) : null;
-    if (!saveSiteCard(id, base)) return;
+    if (!saveSiteCard(id, { ...base, trade })) return;
     if (pattern) applySitePattern(id, pattern);
     if (template?.rate) setSiteRate(id, template.rate);
     if (job) setJobMeta(id, { scope: form.scope.trim() || undefined });
@@ -118,12 +134,20 @@ export function NewSiteDialog({ open, onOpenChange, dir, onCreated, initialJob =
         </div>
         <form className="space-y-3 pt-1" onSubmit={(e) => { e.preventDefault(); create(); }}>
           <Field label={job ? "Nazwa zlecenia" : "Nazwa budowy"} error={error || null}>
-            {(c) => <Input {...c} value={form.name} maxLength={SITE_NAME_MAX} autoFocus onChange={field("name")} placeholder={job ? `np. ${tradePack().examples.jobName}` : "np. Lipowa 5"} className={cn("shake-invalid", c.className)} />}
+            {(c) => <Input {...c} value={form.name} maxLength={SITE_NAME_MAX} autoFocus onChange={field("name")} placeholder={job ? `np. ${examples.jobName}` : "np. Lipowa 5"} className={cn("shake-invalid", c.className)} />}
           </Field>
+          {(enabledTrades.length > 1 || !enabledTrades.includes(trade)) && (
+            <div className="space-y-1.5" data-testid="new-site-trade">
+              <p className="text-sm font-medium leading-none">Branża</p>
+              <TradeChoice label="Branża" options={enabledTrades.includes(trade) ? enabledTrades : [...enabledTrades, trade]} value={trade}
+                // Szablon z innej branży przestaje pasować, więc wybór branży go zdejmuje.
+                onChange={(t) => { setPicked(t); if (t !== trade) setForm((f) => ({ ...f, templateSiteId: "" })); }} />
+            </div>
+          )}
           {!job && (
             <div className="space-y-1.5">
               <Label htmlFor="new-site-template">Jak poprzednia budowa</Label>
-              <Select id="new-site-template" value={form.templateSiteId} onChange={(e) => setForm((f) => ({ ...f, templateSiteId: e.target.value }))}
+              <Select id="new-site-template" value={form.templateSiteId} onChange={(e) => pickTemplate(e.target.value)}
                 className="w-full">
                 <option value="">bez szablonu</option>
                 {patterns.length > 0 && (
@@ -163,12 +187,12 @@ export function NewSiteDialog({ open, onOpenChange, dir, onCreated, initialJob =
               <div className="space-y-1.5">
                 <Label htmlFor="new-job-scope">Co zrobić</Label>
                 <textarea id="new-job-scope" value={form.scope} maxLength={JOB_SCOPE_MAX} rows={2} onChange={field("scope")}
-                  placeholder={`np. ${tradePack().examples.jobScope}`}
+                  placeholder={`np. ${examples.jobScope}`}
                   className="w-full rounded-field border border-input bg-background px-3 py-2 text-base text-foreground outline-hidden focus:ring-2 focus:ring-ring sm:text-sm" />
               </div>
             </>
           )}
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             {onPackage && !job && (
               <>
                 <input ref={fileRef} type="file" accept=".budowa,application/json" className="hidden" onChange={(e) => void pickPackage(e)} data-testid="site-package-file" />

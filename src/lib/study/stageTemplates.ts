@@ -1,6 +1,7 @@
 import { foldName } from "./siteKey";
 import type { SiteStage } from "./stages";
-import { tradePack } from "./trades/registry";
+import { BASE_TRADE, isTradeId, TRADE_IDS, tradePack } from "./trades/registry";
+import type { TradeId } from "./trades/types";
 
 /**
  * P2.9 Szablony wpisu per etap: lista kontrolna i podpowiedzi zdjęć, np. przy próbie szczelności
@@ -16,27 +17,35 @@ export interface StageTemplate {
   photos: string[];
 }
 
-const { stageTemplates: TEMPLATES, stageWords: BY_WORD } = tradePack();
+/** Klucz szablonu z paczki: u hydraulika samo id etapu (tak zapisały się własne listy sprzed branż), dalej `branża:id`. */
+const packKey = (trade: TradeId, id: string) => (trade === BASE_TRADE ? id : `${trade}:${id}`);
+const hasTemplate = (trade: TradeId, id: string) => Object.hasOwn(tradePack(trade).stageTemplates, id);
 
 /**
  * Klucz szablonu etapu (B2.9 planu końcowego): id szablonu wbudowanego (też po słowie w nazwie etapu własnego), a dla
- * etapu bez dopasowania — `name:<nazwa bez ogonków>`, żeby własną listę dało się ustawić i dla niego.
+ * etapu bez dopasowania — `name:<nazwa bez ogonków>`, żeby własną listę dało się ustawić i dla niego. Najpierw paczka
+ * branży budowy (`trade`), potem etap dołożony z innej.
  */
-export function stageTemplateKey(stage: Pick<SiteStage, "id" | "name">): string {
-  if (TEMPLATES[stage.id]) return stage.id;
+export function stageTemplateKey(stage: Pick<SiteStage, "id" | "name">, trade: TradeId = BASE_TRADE): string {
+  const from = hasTemplate(trade, stage.id) ? trade : TRADE_IDS.find((t) => hasTemplate(t, stage.id));
+  if (from) return packKey(from, stage.id);
   const name = foldName(stage.name);
-  for (const [word, id] of BY_WORD) if (name.includes(word)) return id;
+  for (const [word, id] of tradePack(trade).stageWords) if (name.includes(word)) return packKey(trade, id);
   return `name:${name}`;
 }
 
 /** Szablon etapu: własny z ustawień urządzenia (`overrides`) ma pierwszeństwo przed wbudowanym. */
-export function stageTemplate(stage: Pick<SiteStage, "id" | "name">, overrides: Readonly<Record<string, StageTemplate>> = {}): StageTemplate | null {
-  const key = stageTemplateKey(stage);
-  return overrides[key] ?? TEMPLATES[key] ?? null;
+export function stageTemplate(stage: Pick<SiteStage, "id" | "name">, overrides: Readonly<Record<string, StageTemplate>> = {}, trade: TradeId = BASE_TRADE): StageTemplate | null {
+  const key = stageTemplateKey(stage, trade);
+  return overrides[key] ?? builtinStageTemplate(key);
 }
 
 /** Wbudowany szablon pod kluczem (do „Przywróć domyślne”). */
-export const builtinStageTemplate = (key: string): StageTemplate | null => TEMPLATES[key] ?? null;
+export function builtinStageTemplate(key: string): StageTemplate | null {
+  const [prefix, id] = key.split(":");
+  const [trade, stage] = isTradeId(prefix) && id ? [prefix, id] : [BASE_TRADE, key];
+  return hasTemplate(trade, stage) ? tradePack(trade).stageTemplates[stage] : null;
+}
 
 export const STAGE_TEMPLATE_ITEMS_MAX = 20;
 const ITEM_MAX = 120;
@@ -63,11 +72,13 @@ export function cleanStageTemplates(raw: unknown): Record<string, StageTemplate>
 export function acceptanceChecklist(
   stages: readonly Pick<SiteStage, "id" | "name">[],
   entries: readonly { stage?: string; text: string }[],
+  trade: TradeId = BASE_TRADE,
 ): { item: string; done: boolean }[] | null {
-  const ids = new Set(stages.filter((s) => stageTemplate(s) === TEMPLATES.odbior).map((s) => s.id));
+  const key = packKey(trade, "odbior");
+  const ids = new Set(stages.filter((s) => stageTemplateKey(s, trade) === key).map((s) => s.id));
   if (ids.size === 0) return null;
   const texts = entries.filter((e) => e.stage && ids.has(e.stage)).map((e) => e.text);
-  return TEMPLATES.odbior.checklist.map((item) => ({ item, done: texts.some((t) => hasCheckLine(t, item)) }));
+  return (builtinStageTemplate(key)?.checklist ?? []).map((item) => ({ item, done: texts.some((t) => hasCheckLine(t, item)) }));
 }
 
 /** Linia punktu w opisie wpisu. */

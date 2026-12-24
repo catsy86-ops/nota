@@ -18,7 +18,7 @@ export const copyName = (name: string, taken: readonly Pick<SiteInfo, "name" | "
 export function duplicateJob(site: SiteInfo, job: Job, dir: readonly SiteInfo[], newId: () => string, now: number = Date.now()): { id: string; name: string } | null {
   const name = copyName(site.name, dir);
   const id = freeSiteId(dir, name);
-  if (!saveSiteCard(id, { name, address: site.address, investor: site.investor, ...(site.phone ? { phone: site.phone } : {}) }, now)) return null;
+  if (!saveSiteCard(id, { name, address: site.address, investor: site.investor, ...(site.phone ? { phone: site.phone } : {}), trade: site.trade }, now)) return null;
   setJobMeta(id, { status: "quote", ...(job.scope ? { scope: job.scope } : {}), ...(job.margin !== undefined ? { margin: job.margin } : {}) });
   const items: QuoteItem[] = [...job.items].sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
   items.forEach((i, order) => saveQuoteItem(id, { ...i, id: newId(), order }));

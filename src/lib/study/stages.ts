@@ -1,12 +1,13 @@
 /**
  * Etapy budowy: lista w karcie budowy, odhaczana na budowie, z postępem w raporcie dla szefa. Karta bez własnej
- * listy ma `DEFAULT_STAGES` z paczki branży (`trades/`); pierwsza zmiana (odhaczenie, dodanie, usunięcie) zapisuje
+ * listy ma etapy z paczki swojej branży (`trades/`); pierwsza zmiana (odhaczenie, dodanie, usunięcie) zapisuje
  * całą listę w karcie (`SiteCard.stages`).
  * Czysta logika — zapis w `store.ts`, widok w `SiteStagesPanel.tsx`.
  */
 
 import { fold } from "../fold";
-import { tradePack } from "./trades/registry";
+import { sitePack, TRADE_IDS, tradePack } from "./trades/registry";
+import type { TradeId } from "./trades/types";
 
 export interface SiteStage {
   /** Stałe id etapu (domyślne: czytelne, własne: `s-…`). */
@@ -19,11 +20,41 @@ export interface SiteStage {
 export const STAGE_NAME_MAX = 60;
 export const STAGES_MAX = 20;
 
+/** Etapy hydraulika — lista budowy bez branży i bez własnych etapów. */
 export const DEFAULT_STAGES = tradePack().stages;
 
-/** Lista etapów karty: zapisana albo domyślna (kopia — można ją zmieniać). */
-export function siteStages(card: { stages?: readonly SiteStage[] } | null | undefined): SiteStage[] {
-  return (card?.stages ?? DEFAULT_STAGES).map((s) => ({ ...s }));
+type StagesCard = { stages?: readonly SiteStage[]; trade?: string } | null | undefined;
+
+/** Lista etapów karty: zapisana albo domyślna dla jej branży (kopia — można ją zmieniać). */
+export function siteStages(card: StagesCard): SiteStage[] {
+  return (card?.stages ?? sitePack(card).stages).map((s) => ({ ...s }));
+}
+
+/**
+ * Lista etapów po zmianie branży budowy. Zostaje to, co już zrobiono, etapy dopisane ręcznie i te z `keep` (mają kwotę
+ * w rozliczeniu); nieruszone etapy dawnej branży ustępują liście nowej. Ponad `STAGES_MAX` odpadają końcowe etapy
+ * nowej listy, nigdy coś, co wpisał człowiek.
+ */
+export function stagesForTrade(stages: readonly SiteStage[], to: TradeId, keep: ReadonlySet<string> = new Set()): SiteStage[] {
+  const builtin = new Set(TRADE_IDS.flatMap((id) => tradePack(id).stages.map((s) => s.id)));
+  const next = tradePack(to).stages;
+  const nextIds = new Set(next.map((s) => s.id));
+  const done = stages.filter((s) => s.done !== undefined && !nextIds.has(s.id));
+  const own = stages.filter((s) => s.done === undefined && !nextIds.has(s.id) && (!builtin.has(s.id) || keep.has(s.id)));
+  // Etap wspólny dla obu branż („Odbiór”) zachowuje datę odhaczenia.
+  const shared = next.map((s) => { const was = stages.find((x) => x.id === s.id); return was?.done !== undefined ? { ...s, done: was.done } : { ...s }; });
+  // Zrobione i te z kwotą, które budowa już miała, wchodzą zawsze; reszta nowej listy, ile się zmieści.
+  const had = new Set(stages.filter((s) => s.done !== undefined || keep.has(s.id)).map((s) => s.id));
+  let free = STAGES_MAX - done.length - own.length - shared.filter((s) => had.has(s.id)).length;
+  const fits = shared.filter((s) => had.has(s.id) || free-- > 0);
+  return [...done, ...fits, ...own].map((s) => ({ ...s }));
+}
+
+/** Etapy innej branży, których budowa jeszcze nie ma — do dołożenia przy większym remoncie. */
+export function missingStages(stages: readonly SiteStage[], trade: TradeId): SiteStage[] {
+  const have = new Set(stages.map((s) => s.id));
+  const names = new Set(stages.map((s) => fold(s.name)));
+  return tradePack(trade).stages.filter((s) => !have.has(s.id) && !names.has(fold(s.name))).map((s) => ({ ...s }));
 }
 
 /** Dowolne wejście z dokumentu → lista etapów; `undefined` = karta bez własnej listy. */
@@ -106,7 +137,7 @@ export function matchStage(stages: readonly SiteStage[], phrase: string): SiteSt
 }
 
 /** Nazwa etapu, do którego przypięto wpis (`entry.stage`); lista domyślna, gdy karta nie ma własnej. `null` = etap usunięty albo brak. */
-export function stageName(card: { stages?: readonly SiteStage[] } | null | undefined, id: string | null | undefined): string | null {
+export function stageName(card: StagesCard, id: string | null | undefined): string | null {
   if (!id) return null;
   return siteStages(card).find((s) => s.id === id)?.name ?? null;
 }

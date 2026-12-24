@@ -2452,22 +2452,50 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 **Pasek nauki (2026-12-24).** Skrót „0/18 tematów” nad Dziennikiem usunięty, bo zsuwał zakładki o ok. 50 px. Postęp nauki jest tylko w zakładkach Nauki (`src/components/study/StudyView.tsx`).
 
-## Praca — paczka branży i rejestr (B1 planu branż, 2026-12-24)
+## Praca — branże: paczki, wybór i przełączanie (B1 i B2 planu branż, 2026-12-24)
 
-- **Co robi.** Dla użytkownika nic się nie zmienia. Treść zależna od zawodu jest w jednym pliku, a nie w kilkunastu, żeby następna branża była nowym plikiem, a nie zmianą ekranów. Na razie jest jedna paczka: hydraulik.
-- **Gdzie jest.** `src/lib/study/trades/`: `types.ts` (`TradePack`, `TradeId`, `CalculatorId`), `registry.ts` (`TRADE_PACKS`, `tradePack`), `hydraulik.ts` (treść).
-- **Co jest w paczce.** Etapy, listy i zdjęcia etapów, słowa rozpoznające etap własny, lista przed wejściem, typy punktów, pomieszczenia, nazwy kroków i podłączeń, zestawy, lista kalkulatorów, tytuły protokołu odbioru, gotowe podpisy zdjęć i przykłady w polach („np. …”, „Szukaj: …”).
+- **Co robi.** Budowa ma branżę: Hydraulik albo Elektryk. Od niej zależą etapy, listy przy etapach, lista przed wejściem, punkty, zestawy, pola materiału, kalkulatory, dokumenty i słowa na ekranie. Branże włącza się w Ustawieniach → Ogólne → „Branże”; tam też wybiera się domyślną dla nowych budów. Przy jednej włączonej Praca o branżę nie pyta.
+- **Przełączanie.**
+  - Nowa budowa: wybór w oknie „Nowa budowa”.
+  - Istniejąca: karta budowy → „Papiery” → „Branża”, z „Cofnij”.
+  - Prace mieszane: pod etapami „Etapy: Elektryk” (albo „Etapy: Hydraulik”) dokłada kroki drugiej branży, a jej punkty są na końcu listy „Dodaj punkt”.
+  - Samouczek „Jak przełączać branże”: Ustawienia → „Branże” i ostatnia karta przewodnika po Pracy (opis w `docs/opis/powloka.md`).
+- **Gdzie jest.** Paczki: `src/lib/study/trades/` (`types.ts`: `TradePack`; `registry.ts`: `TRADE_PACKS`, `tradePack`, `tradeOf`, `sitePack`, `cleanTrade`; `hydraulik.ts`, `elektryk.ts`: treść; `words.ts`: odmiana słów). Ustawienie: `src/lib/study/tradePrefs.ts` (`toggleTrade`, `defaultTrade`), `src/components/settings/TradeSettings.tsx`. Budowa: `siteActions.ts` (`setSiteTrade`, `replaceStages`), `SiteTradeRow.tsx` (`TradeChoice`, `SiteTradeRow`), `NewSiteDialog.tsx`, `tradeContext.ts`, `TradeIcon.tsx`.
 - **Jak działa.**
-  - Logika została na miejscu i czyta paczkę przez `tradePack()`. `DEFAULT_STAGES`, `DEFAULT_CHECK_ITEMS`, `DEFAULT_KITS`, `POINT_TYPES`, `ROOM_TEMPLATES` i `STEP_LABEL` to przekierowania, więc reszta kodu ich nie odróżnia.
-  - Klucze kroków (`podejscie`, `proba`, `montaz`) i podłączeń (`z`, `c`, `k`) zostają w `points.ts`, bo zapisują się w danych. Paczka daje im tylko nazwy.
-  - `examples` trzyma sam przykład, bez „np.”; zdanie układa ekran.
-  - Tytuł protokołu dla wydruku, PDF i tekstu składa jedna funkcja `handoverTitle` w `handover.ts`.
-  - Kalkulatory to lista identyfikatorów; `CalculatorsSheet.tsx` zamienia je na komponenty, a `CalculatorsButton.tsx` na podpowiedź przycisku.
+  - Branża jest w karcie budowy (`trade`); brak pola to hydraulik, więc dawne budowy się nie zmieniają. Włączone branże to ustawienie urządzenia (`kaczy.study.trades.v1`) i nie zmienia ono żadnej budowy.
+  - Zmiana branży podmienia etapy nieruszone. Zostają zrobione, własne i te z kwotą w „Rozliczeniu” (`stagesForTrade`, `keep`), tak samo punkty, materiał i wpisy. Ponad 20 etapów odpada koniec nowej listy, a dymek wymienia, co się nie zmieściło.
+  - Dane spoza hydrauliki zapisują się pod nowymi kluczami, a starsza wersja aplikacji widzi wartości, które zna. Punkt elektryka to `type: "inny"` z `kind`. Lista przed wejściem ma klucz `items:elektryk`, a własne zestawy `own:elektryk`. Tak samo wyglądają w kopii JSON i w pliku `.budowa`. Szczegóły: `docs/dane-wersje.md`.
+  - Nowa budowa z pliku `.budowa` dostaje etapy w kolejności nadawcy (`replaceStages`), nie z paczki.
+  - Przypomnienie „montaż bez protokołu próby” dotyczy branż z próbą szczelności (`protocol: "pressure"`). U elektryka pojawia się tylko po wpisie z tematem próby.
+  - Braki podpowiadają materiał z budów tej samej branży, a przy małej historii z katalogu paczki.
+  - Nauka jest o hydraulice, więc widać ją tylko z włączonym Hydraulikiem. Postęp zostaje.
 - **Ograniczenia i pułapki.**
   - Pliki paczek importują z modułów logiki tylko typy (`import type`). Zwykły import zamknąłby cykl, bo logika importuje rejestr.
-  - Paczka ładuje się z działem Praca i z tym, co używa `stages.ts` albo `entryCheck.ts` (np. karty na Dziś). Nic ze startowego grafu importów jej nie dotyka.
   - Etap odbioru ma w każdej paczce id `odbior`, a ostatni typ punktu to `inny`. Pilnuje tego test.
-  - Przekierowania czytają paczkę raz, przy wczytaniu modułu. Wybór branży dla budowy (B2) wymaga podania paczki do funkcji.
-  - Poza paczką zostały: katalog rur i pola materiału, próba szczelności, słownik dyktowania, treść Nauki, rodzaje instalacji w Planach, przykładowa budowa oraz role etapów (`zakrycie`, `proba`) w `reminders.ts`, `nextAction.ts` i `coverPhotos.ts`.
-- **Testy.** `src/lib/study/trades/registry.test.ts` (każda paczka: etapy, listy, unikalne id, limity, niepuste napisy), `src/lib/study/trades/hydraulik.test.tsx` (treść równa wzorcowi `hydraulik.przed-b1.json`, zapisanemu z kodu sprzed zmiany).
-- **Commit.** `c4cfc093` (2026-12-24).
+  - Klucze kroków (`podejscie`, `proba`, `montaz`) i podłączeń (`z`, `c`, `k`) są wspólne, bo zapisują się w danych. Paczka daje im tylko nazwy.
+  - Jedna główna branża na budowę (decyzja właściciela). Budowa z nieznaną branżą, np. z nowszej wersji, działa jak hydraulik i nie traci zapisanej nazwy.
+  - Poza paczką są nadal: treść Nauki, przykładowa budowa i rodzaje instalacji w Planach (B7).
+- **Testy.** `src/lib/study/trades/{registry,hydraulik,elektryk}.test.*` (hydraulik równy wzorcowi `hydraulik.przed-b1.json`), `points.test.ts`, `kits.test.ts`, `yEntryCheck.test.ts`; `e2e/electrician.spec.ts` (ustawienia, dzień elektryka bez słów hydraulika, dwie branże, jedna branża, dostępność).
+- **Commit.** B1: `c4cfc093` (2026-12-24); B2: (hash po commicie), 2026-12-24.
+
+## Praca — elektryk: etapy, punkty i kalkulatory (B4 planu branż, 2026-12-24)
+
+- **Co robi.** Budowa elektryka ma etapy od trasowania do odbioru, z miejscem na zdjęcia przed zakryciem, oraz punkty (gniazda, włączniki, lampy), osprzęt i przewody z katalogu. Trzy kalkulatory liczą spadek napięcia, przekrój z zabezpieczeniem i długość kabla z zapasem. Pomiary mają osobny rozdział niżej.
+- **Gdzie jest.** Treść: `src/lib/study/trades/elektryk.ts`. Wzory: `src/lib/study/electric.ts` (`voltageDrop`, `loadCurrent`, `CONDUCTORS`, `BREAKERS`, `LAY_METHODS`). Ekran: `src/components/study/ElectricCalculators.tsx`, wspólne pola w `CalculatorParts.tsx`, okno `CalculatorsSheet.tsx`.
+- **Jak działa.** Każda stała ma źródło w komentarzu i pod kalkulatorem na ekranie (PN-HD/IEC 60364-5-52, IEC 60898-1). Puste albo złe dane dają brak wyniku, nie domysł. Przycisk kalkulatorów pokazuje najpierw branżę miejsca, z którego go otwarto, potem pozostałe włączone.
+- **Ograniczenia i pułapki.**
+  - Zakres to mieszkania i domy. Obciążalność dotyczy miedzi w PVC, 30 °C i jednego obwodu, bez współczynników dla wiązek i ocieplenia.
+  - Kalkulator przekroju zaczyna od ułożenia C, czyli najkorzystniejszego. Przy innym ułożeniu trzeba je zmienić.
+  - Spadek napięcia pomija reaktancję.
+  - Wyniki pomagają wybrać, ale nie zastępują projektu ani osoby z uprawnieniami.
+- **Testy.** `src/lib/study/electric.test.ts` (wyniki policzone ręcznie), `src/components/study/ElectricCalculators.test.tsx`, `src/lib/study/trades/elektryk.test.ts`, `e2e/electrician.spec.ts`.
+- **Commit.** (hash po commicie), 2026-12-24.
+
+## Praca — protokół pomiarów instalacji elektrycznej (2026-12-24)
+
+- **Co robi.** Na karcie budowy zapisujesz obwody z rozdzielnicy i wyniki z miernika: ciągłość PE, izolację (także „>500”), pętlę zwarcia, prąd i czas RCD, biegunowość, ocenę osoby mierzącej i uwagi. Do tego data, osoba, numer uprawnień, miernik i podpis. Z tego powstaje PDF do zapisania albo udostępnienia. Aplikacja zapisuje wyniki i ich nie ocenia: nie ma progów ani kolorów „w normie”, a ocenę wybiera człowiek.
+- **Gdzie jest.** Ekran: `src/components/study/SiteMeasurePanel.tsx`, `MeasureCircuitRow.tsx`, `MeasureSignatureDialog.tsx`, `DraftField.tsx`, `settleFields.ts`. Logika: `src/lib/study/measure.ts` (`cleanCircuit`, `cleanMeasureHead`, `parseReading`, `measurePrint`, `suggestHead`, `buildMeasureProtocol`, `planMeasureImport`). Dane: `yMeasure.ts`, `measureStore.ts`. PDF: `measurePdf.ts`.
+- **Jak działa.** Mapa Yjs `studyMeasure`: `c␁budowa␁id` = obwód, `h␁budowa` = nagłówek z podpisem. Różne obwody wpisane na dwóch telefonach scalają się bez strat; dla tego samego obwodu i dla nagłówka wygrywa ostatni zapis. Pole zapisuje się przy wyjściu z niego i przy zamknięciu karty. Zła liczba zostaje w polu z błędem, a PDF, podpis i zwinięcie obwodu czekają na poprawkę (`settleFields`). „Jak ostatnio” podpowiada osobę z jej numerem uprawnień i miernik z innych budów, bez osobnego klucza. Podpis przechowuje odcisk treści z chwili otwarcia pola podpisu; każda późniejsza zmiana daje „treść zmieniono po podpisie” na ekranie i w PDF. Kopia obwodu bierze nazwę i zabezpieczenie, bez wyników.
+- **Ograniczenia i pułapki.** Do 100 obwodów na budowę. Czcionka PDF nie ma znaku Ω, więc jednostki są słownie („omy”, „megaomy”). Paczka `.budowa` nie zawiera osoby, numeru uprawnień ani podpisu, a import nie nadpisuje wyników z urządzenia. Protokół ma jeden nagłówek, więc gdy wyniki z pliku mają inną datę albo miernik, zostają dane stąd, a okno importu o tym ostrzega (`measureOther`). Obraz podpisu musi być znany `journalRefs.ts` (`addMeasureSignatures`), inaczej sprzątanie obrazów go skasuje. Brak zmiany kolejności obwodów. Kopia i zgodność ze starszą wersją: `docs/opis/dane.md`, `docs/dane-wersje.md`.
+- **Testy.** `src/lib/study/measure.test.ts`, `yMeasure.test.ts`, `measureStore.test.ts`, `measurePdf.test.ts`, `convergence.measure.prop.test.ts`; `src/components/study/SiteMeasurePanel.test.tsx`, `MeasureSignatureDialog.test.tsx`; `src/lib/imageWriters.test.ts`, `src/lib/untrustedInput.prop.test.ts`.
+- **Commit.** (hash po commicie), 2026-12-24.

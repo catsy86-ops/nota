@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 import { pluralPl } from "@/lib/plural";
 import type { SiteTally } from "@/lib/study/siteTally";
 import type { PointsProgress } from "@/lib/study/points";
+import { useTradePack } from "./tradeContext";
 
 /** Przewija kartę do panelu (etapy, braki, zamówienie) — przy długiej liście etapów braki są daleko w dół. */
 function scrollToPanel(testId: string) {
@@ -18,6 +19,7 @@ const positionsPl = (n: number) => pluralPl(n, ["pozycja", "pozycje", "pozycji"]
  * Stuknięcie przewija do panelu. „Brakuje” na czerwono (jak w panelu braków), zero wyciszone.
  */
 export function SiteTallyBar({ tally, points, onSelect }: { tally: SiteTally; /** H2.2: punkty gotowe z wszystkich; komórka tylko, gdy są punkty. */ points?: PointsProgress; /** B2.2: karta w segmentach — najpierw przełącza segment z panelem, potem przewija. */ onSelect?: (panelId: string) => void }) {
+  const { material } = useTradePack();
   const cells = [
     { id: "site-stages", label: "Etapy", value: `${tally.stages.done}/${tally.stages.total}`, tone: "plain", sub: null,
       aria: `Etapy: ${tally.stages.done} z ${tally.stages.total}` },
@@ -28,7 +30,7 @@ export function SiteTallyBar({ tally, points, onSelect }: { tally: SiteTally; /*
       aria: `Braki: ${tally.missing} do zamówienia${tally.ordered > 0 ? `, ${tally.ordered} w drodze` : ""}` },
     { id: "site-order", label: "Zamówić", value: String(tally.order), tone: tally.order > 0 ? "plain" : "quiet",
       sub: tally.order > 0 ? positionsPl(tally.order) : null,
-      aria: `Do zamówienia: ${tally.order} ${positionsPl(tally.order)} kształtek` },
+      aria: `Do zamówienia: ${tally.order} ${positionsPl(tally.order)} ${material.pieces.gen}` },
   ] as const;
   return (
     <nav aria-label="Stan budowy" className={cn("grid divide-x divide-dashed divide-border rounded-card border border-border bg-muted/30", cells.length === 4 ? "grid-cols-4" : "grid-cols-3")} data-testid="site-tally">

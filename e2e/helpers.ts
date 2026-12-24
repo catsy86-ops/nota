@@ -67,7 +67,7 @@ type CardSectionName = "Dziś" | "Materiał" | "Punkty" | "Pieniądze" | "Papier
 const PANEL_SECTION: Record<string, CardSectionName> = {
   "site-stages": "Dziś", "site-plan": "Dziś", "site-faults": "Dziś", "site-time": "Dziś",
   "site-shortages": "Materiał", "site-material": "Materiał", "site-order": "Materiał",
-  "site-points": "Punkty", "site-billing": "Pieniądze", "site-extra-works": "Pieniądze", "site-decision-open": "Dziś",
+  "site-points": "Punkty", "site-measure": "Punkty", "site-billing": "Pieniądze", "site-extra-works": "Pieniądze", "site-decision-open": "Dziś",
   "site-docs": "Papiery", "site-service": "Papiery", "site-data": "Papiery", "site-recipients": "Papiery",
   "handover-open": "Papiery", "site-package-open": "Papiery",
 };

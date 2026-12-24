@@ -32,6 +32,7 @@ const PRESERVES: Record<string, string> = {
   dietFavorites: "src/lib/exerciseExtra.test.ts",
   studyCustom: "src/lib/study/extraD11.test.ts",
   studyKits: "src/lib/study/extraD11.test.ts",
+  studyMeasure: "src/lib/study/yMeasure.test.ts",
   studyMeta: "src/lib/study/extraD11.test.ts",
   studyPoints: "src/lib/study/extraD11.test.ts",
   studyPricing: "src/lib/study/extraD11.test.ts",

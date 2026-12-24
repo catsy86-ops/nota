@@ -8,6 +8,8 @@ import { metersLabel, sumPipes, type Pipe } from "./pipes";
 import { entrySiteId } from "./siteKey";
 import type { Shortage } from "./shortages";
 import type { JournalEntry } from "./journalEntry";
+import { BASE_TRADE, tradePack } from "./trades/registry";
+import type { TradeId } from "./trades/types";
 
 /**
  * P2.6 Zużycie materiału na budowie (decyzja P-9: opcjonalna cena jednostkowa, bez faktur).
@@ -118,17 +120,18 @@ export function materialText(u: MaterialUsage, site: string, prices: PriceList):
 }
 
 /** CSV (separator `;`, BOM — polski Excel). Kształtki i rury (metry) z ceną i wartością, dostawy jako osobne wiersze. */
-export function materialCsv(u: MaterialUsage, prices: PriceList): string {
+export function materialCsv(u: MaterialUsage, prices: PriceList, trade: TradeId = BASE_TRADE): string {
+  const { pieces, lengths } = tradePack(trade).material;
   const num = (n: number) => csvFixed2(n);
   const rows: (string | number)[][] = [["Miesiąc", "Rodzaj", "Pozycja", "Ilość", "Cena jedn. (zł)", "Wartość (zł)"]];
   for (const m of [...u.months].reverse()) {
     for (const f of m.fittings) {
       const p = priceOf(prices, f.name);
-      rows.push([m.month, "kształtka", f.name, f.qty, p !== undefined ? num(p) : "", p !== undefined ? num(f.qty * p) : ""]);
+      rows.push([m.month, pieces.unit, f.name, f.qty, p !== undefined ? num(p) : "", p !== undefined ? num(f.qty * p) : ""]);
     }
     for (const r of m.pipes) {
       const p = priceOf(prices, r.name);
-      rows.push([m.month, "rura (m)", r.name, num(r.cm / 100), p !== undefined ? num(p) : "", p !== undefined ? num((r.cm / 100) * p) : ""]);
+      rows.push([m.month, lengths.unit, r.name, num(r.cm / 100), p !== undefined ? num(p) : "", p !== undefined ? num((r.cm / 100) * p) : ""]);
     }
     for (const d of m.delivered) rows.push([m.month, "dostawa", d.text, d.qty, "", ""]);
   }

@@ -7,25 +7,27 @@ Wygenerowane przez `node scripts/dane-mapa.mjs` z kodu (`getMap(…)`) i kategor
 
 Mapy Grafiku (`shift*`) istnieją dla każdego grafiku z prefiksem identyfikatora (`shiftsMapName`); główny grafik jest bez prefiksu. Które sekcje pełnej kopii JSON niosą które dane — `buildFullBackupWithReport` w `src/lib/backup/build.ts`. Bazy IndexedDB, klucze `localStorage` i migracje: `docs/dane-spisy.md`.
 
-53 map.
+59 map.
 
 | Mapa | Moduły | Kategoria | Test albo uzasadnienie |
 |---|---|---|---|
 | `blobs` | `lib/imageSync.ts` | wyjęta | bufor transportu obrazów w osobnym dokumencie w pamięci |
+| `bodyMeasures` | `lib/weight/yMeasures.ts` | zachowuje nieznane pola | test: `src/lib/exerciseExtra.test.ts` |
+| `canvases` | `lib/canvas/yCanvas.ts` | wyjęta | Faza 8: Y.Map na kanwę, a w niej `nodes`/`edges` z Y.Map na węzeł i krawędź — pole nowszej wersji to osobny klucz (test w src/lib/canvas/yCanvas.test.ts) |
 | `clients` | `lib/clients/yClients.ts` | wyjęta | pole na klucz (`f␁id␁pole`) — pole nowszej wersji to osobny klucz |
 | `debtPlans` | `lib/debts/yDebts.ts` | zachowuje nieznane pola | test: `src/lib/debts/plans.test.ts` |
 | `debtProofs` | `lib/debts/proofs.ts`, `lib/debts/yDebts.ts` | wyjęta | `{ ref, at }` zastępowane w całości przy zmianie zdjęcia; nic do edycji |
 | `debts` | `lib/debts/proofs.ts`, `lib/debts/yDebts.ts` | zachowuje nieznane pola | test: `src/lib/debts/yDebts.extra.test.ts` |
 | `devices` | `lib/deviceRegistry.ts` | wyjęta | rejestr urządzeń (D4.1); wpis zastępuje tylko jego urządzenie, wartości czyszczone przy odczycie |
+| `dietFavorites` | `lib/diet/yDiet.ts` | zachowuje nieznane pola | test: `src/lib/exerciseExtra.test.ts` |
 | `dietMeals` | `lib/diet/yDiet.ts` | zachowuje nieznane pola | test: `src/lib/exerciseExtra.test.ts` |
 | `dietMeta` | `lib/diet/yDiet.ts` | zachowuje nieznane pola | test: `src/lib/exerciseExtra.test.ts` |
-| `dietFavorites` | `lib/diet/yDiet.ts` | zachowuje nieznane pola | ulubione posiłki (C4.1), klucz z opisu; test: `src/lib/exerciseExtra.test.ts` |
 | `docFormat` | `lib/docFormat.ts` | wyjęta | wymagania wersji (D1.3), wartości to liczby |
 | `docMigrations` | `lib/migrations/runner.ts` | wyjęta | znaczniki migracji dokumentu (D2.2), zapis tylko przez runner.ts |
 | `folders` | `lib/yjs/docFile.ts`, `lib/yjsStore.ts` | zachowuje nieznane pola | test: `src/lib/extraD11rest.test.ts` |
 | `labels` | `lib/yjsStore.ts` | wyjęta | wartości `true` |
-| `notes` | `lib/yjs/docFile.ts`, `lib/yjsStore.ts` | wyjęta | Y.Map na notatkę — pole to osobny klucz |
-| `plans` | `lib/plans/planRefs.ts`, `lib/plans/yPlans.ts` | zachowuje nieznane pola | test: `src/lib/extraD11plans.test.ts` |
+| `notes` | `lib/vaultBlobRefs.ts`, `lib/yjs/docFile.ts`, `lib/yjsStore.ts` | wyjęta | Y.Map na notatkę — pole to osobny klucz |
+| `plans` | `lib/plans/pinIndex.ts`, `lib/plans/planRefs.ts`, `lib/plans/yPlans.ts` | zachowuje nieznane pola | test: `src/lib/extraD11plans.test.ts` |
 | `propDefs` | `lib/yjs/docFile.ts`, `lib/yjsStore.ts` | zachowuje nieznane pola | test: `src/lib/extraD11rest.test.ts` |
 | `shiftBonuses` | `lib/shifts/yShifts.ts` | zachowuje nieznane pola | test: `src/lib/extraD11rest.test.ts` |
 | `shiftDays` | `lib/shifts/yShifts.ts` | zachowuje nieznane pola | test: `src/lib/extraD11rest.test.ts` |
@@ -40,12 +42,14 @@ Mapy Grafiku (`shift*`) istnieją dla każdego grafiku z prefiksem identyfikator
 | `studyCustom` | `lib/study/yStudy.ts` | zachowuje nieznane pola | test: `src/lib/study/extraD11.test.ts` |
 | `studyDays` | `lib/study/yStudy.ts` | wyjęta | wartości `true` |
 | `studyEntryCheck` | `lib/study/yEntryCheck.ts` | wyjęta | `setRecord` scala pola obce (`foreign`) z nowymi |
+| `studyEntryVersions` | `lib/study/yStudy.ts` | wyjęta | wersja wpisu (P2.3) zapisywana raz pod własnym kluczem, bez edycji — kasowana tylko ponad limit albo z budową |
 | `studyExams` | `lib/study/yStudy.ts` | wyjęta | wynik zapisywany raz, bez edycji |
+| `studyInvoiceStatus` | `lib/ksef/yInvoiceStatus.ts` | wyjęta | pole na klucz (`id␁pole`, `id␁pay␁wpłata`) — pole nowszej wersji to osobny klucz (test w src/lib/ksef/invoiceState.test.ts) |
 | `studyInvoices` | `lib/ksef/yInvoices.ts` | zachowuje nieznane pola | test: `src/lib/study/extra.test.ts` |
-| `studyInvoiceStatus` | `lib/ksef/yInvoiceStatus.ts` | wyjęta | pole na klucz (`id␁pole`, `id␁pay␁wpłata`): KSeF i wpłaty do faktury; test: `src/lib/ksef/invoiceState.test.ts` |
 | `studyJobs` | `lib/study/yJobs.ts` | zachowuje nieznane pola | test: `src/lib/study/extra.test.ts` |
 | `studyJournal` | `lib/study/journalRefs.ts`, `lib/study/yStudy.ts` | wyjęta | Y.Map na wpis; `writeEntry` zmienia tylko pola znane tej wersji |
 | `studyKits` | `lib/study/yKits.ts` | zachowuje nieznane pola | test: `src/lib/study/extraD11.test.ts` |
+| `studyMeasure` | `lib/study/journalRefs.ts`, `lib/study/yMeasure.ts` | zachowuje nieznane pola | test: `src/lib/study/yMeasure.test.ts` |
 | `studyMeta` | `lib/study/yStudy.ts` | zachowuje nieznane pola | test: `src/lib/study/extraD11.test.ts` |
 | `studyMigrations` | `lib/study/yStudy.ts` | wyjęta | znaczniki migracji na urządzenie |
 | `studyMissed` | `lib/study/yStudy.ts` | wyjęta | wartości `true` |
@@ -63,7 +67,6 @@ Mapy Grafiku (`shift*`) istnieją dla każdego grafiku z prefiksem identyfikator
 | `trainingLog` | `lib/training/yTraining.ts` | zachowuje nieznane pola | test: `src/lib/training/extra.test.ts` |
 | `trainingMeta` | `lib/training/yTraining.ts` | zachowuje nieznane pola | test: `src/lib/extraD11rest.test.ts` |
 | `trainingPlans` | `lib/training/yTraining.ts` | zachowuje nieznane pola | test: `src/lib/exerciseExtra.test.ts` |
-| `vault` | `lib/yjs/docFile.ts`, `lib/yjsStore.ts` | wyjęta | nagłówek kryptograficzny skarbca (`meta`), zapisywany tylko przy założeniu i zmianie hasła; scalanie nieznanych pól mogłoby zostawić niespójny nagłówek — przed przepisaniem nowszego formatu chroni wymaganie wersji (D1.3) |
+| `vault` | `lib/yjs/docFile.ts`, `lib/yjsStore.ts` | wyjęta | nagłówek kryptograficzny skarbca (`meta`) i łańcuch wycofanych kluczy (`retired:*`, K2–K3, każdy wpis pod osobnym kluczem), zapisywane tylko przy założeniu i zmianie hasła; scalanie nieznanych pól mogłoby zostawić niespójny nagłówek — przed przepisaniem nowszego formatu chroni wymaganie wersji (D1.3) |
 | `views` | `lib/savedViews.ts` | zachowuje nieznane pola | test: `src/lib/extraD11rest.test.ts` |
 | `weightEntries` | `lib/weight/yWeight.ts` | zachowuje nieznane pola | test: `src/lib/exerciseExtra.test.ts` |
-| `bodyMeasures` | `lib/weight/yMeasures.ts` | zachowuje nieznane pola | obwody ciała (C3.4), klucz `partia:dzień`; test: `src/lib/exerciseExtra.test.ts` |

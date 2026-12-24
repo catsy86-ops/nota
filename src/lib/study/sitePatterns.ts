@@ -1,9 +1,10 @@
 import { createPersistedStore } from "@/lib/persistedStore";
 import { PRACA } from "@/lib/storage/names";
-import { POINT_TYPES, POINTS_MAX, ROOM_NAME_MAX, ROOMS_MAX, type Room, type WaterPoint } from "./points";
+import { ALL_POINT_TYPES, POINTS_MAX, ROOM_NAME_MAX, ROOMS_MAX, type Room, type WaterPoint } from "./points";
 import { addRoom } from "./pointsStore";
-import { setSiteStages } from "./store";
+import { replaceStages } from "./store";
 import { cleanStages, type SiteStage } from "./stages";
+import { cleanTrade } from "./trades/registry";
 
 /**
  * R4.4 Wzorce powtarzalnych budów („Łazienka”, „Kotłownia”): zapisane etapy i pomieszczenia z rodzajami punktów.
@@ -22,9 +23,11 @@ export interface SitePattern {
   stages: SiteStage[];
   rooms: PatternRoom[];
   created: number;
+  /** Branża budowy, z której powstał; brak = hydraulik. */
+  trade?: string;
 }
 
-const KNOWN_TYPES = new Set(POINT_TYPES.map((t) => t.id));
+const KNOWN_TYPES = new Set(ALL_POINT_TYPES.map((t) => t.id));
 
 function cleanRoom(raw: unknown): PatternRoom | null {
   const r = raw as Partial<PatternRoom> | null;
@@ -49,7 +52,8 @@ export function cleanPatterns(raw: unknown): SitePattern[] {
     const rooms = Array.isArray(p.rooms) ? p.rooms.flatMap((r) => { const c = cleanRoom(r); return c ? [c] : []; }).slice(0, ROOMS_MAX) : [];
     if (stages.length === 0 && rooms.length === 0) continue;
     seen.add(p.id);
-    out.push({ id: p.id, name, stages, rooms, created: typeof p.created === "number" && Number.isFinite(p.created) ? p.created : 0 });
+    const trade = cleanTrade(p.trade);
+    out.push({ id: p.id, name, stages, rooms, created: typeof p.created === "number" && Number.isFinite(p.created) ? p.created : 0, ...(trade ? { trade } : {}) });
     if (out.length >= PATTERNS_MAX) break;
   }
   return out;
@@ -58,7 +62,7 @@ export function cleanPatterns(raw: unknown): SitePattern[] {
 /** Wzorzec z karty budowy: etapy bez stanów i pomieszczenia z rodzajami punktów w kolejności. */
 export function patternFromSite(
   name: string,
-  site: { stages?: readonly SiteStage[] },
+  site: { stages?: readonly SiteStage[]; trade?: string },
   points: { rooms: readonly Room[]; points: readonly WaterPoint[] },
   now: number,
 ): SitePattern | null {
@@ -66,7 +70,7 @@ export function patternFromSite(
     name: r.name,
     types: points.points.filter((p) => p.room === r.id).sort((a, b) => a.order - b.order).map((p) => p.type),
   }));
-  const [clean] = cleanPatterns([{ id: `p-${now.toString(36)}`, name, stages: site.stages ?? [], rooms, created: now }]);
+  const [clean] = cleanPatterns([{ id: `p-${now.toString(36)}`, name, stages: site.stages ?? [], rooms, created: now, trade: site.trade }]);
   return clean ?? null;
 }
 
@@ -105,7 +109,7 @@ export function removeSitePattern(id: string): void {
  * w jednej transakcji (`addRoom` z `types`) — bez osobnego zapisu na każdy punkt.
  */
 export function applySitePattern(siteId: string, pattern: Pick<SitePattern, "stages" | "rooms">): void {
-  if (pattern.stages.length > 0) setSiteStages(siteId, pattern.stages, []);
+  if (pattern.stages.length > 0) replaceStages(siteId, pattern.stages);
   // Kolejność pomieszczeń z wzorca: każde dostaje własny `order` (pętla mieści się w jednej milisekundzie).
   const base = Date.now();
   pattern.rooms.forEach((r, i) => addRoom(siteId, r.name, undefined, r.types, base + i * (POINTS_MAX + 1)));

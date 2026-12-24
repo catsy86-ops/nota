@@ -82,11 +82,11 @@ export function parseMeters(text: string): number | null {
 export const pipesLine = (list: readonly Pipe[]) => list.map((p) => `${p.name}: ${metersLabel(p.cm)}`).join(", ");
 
 /** Podpowiedzi nazw: najpierw używane we wpisach (od najdłuższych), potem domyślne; bez już wpisanych. */
-export function suggestPipeNames(history: readonly (readonly Pipe[] | undefined)[], taken: readonly string[] = []): string[] {
+export function suggestPipeNames(history: readonly (readonly Pipe[] | undefined)[], taken: readonly string[] = [], base: readonly string[] = PIPE_SUGGESTIONS): string[] {
   const skip = new Set(taken.map(fittingKey));
   const out: string[] = [];
   const seen = new Set<string>();
-  for (const n of [...sumPipes(history).map((p) => p.name), ...PIPE_SUGGESTIONS]) {
+  for (const n of [...sumPipes(history).map((p) => p.name), ...base]) {
     const k = fittingKey(n);
     if (skip.has(k) || seen.has(k)) continue;
     seen.add(k);

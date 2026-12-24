@@ -4,6 +4,7 @@ import { entrySiteId, type SiteCard } from "./sites";
 import { ORDER_LATE_DAYS, dueDayValue, orderLateFrom } from "./shortages";
 import type { JournalEntry } from "./journalEntry";
 import type { Job } from "./jobs";
+import { sitePack } from "./trades/registry";
 
 /** Problem otwarty dłużej niż tyle dni dostaje przypomnienie (plan Nauki i Dziennika, 2026-10-15). */
 export const REMINDER_PROBLEM_DAYS = 3;
@@ -46,7 +47,7 @@ export type StudyReminder =
 export function studyReminders(
   journal: readonly JournalEntry[],
   now: number = Date.now(),
-  siteCards: Readonly<Record<string, Pick<SiteCard, "id" | "name" | "archived" | "shortages" | "service" | "stages" | "warranty">>> = {},
+  siteCards: Readonly<Record<string, Pick<SiteCard, "id" | "name" | "archived" | "shortages" | "service" | "stages" | "warranty" | "trade">>> = {},
   jobs: ReadonlyMap<string, Pick<Job, "status" | "doc">> = new Map(),
 ): StudyReminder[] {
   const out: StudyReminder[] = [];
@@ -65,7 +66,9 @@ export function studyReminders(
     if (id === "") continue;
     const s = sites.get(id) ?? { site: e.site.trim(), at: e.at, install: false, tested: false };
     if (e.at >= s.at) { s.site = e.site.trim(); s.at = e.at; }
-    if ((e.fittings?.length ?? 0) > 0 || (e.topic !== null && TEST_TOPICS.has(e.topic))) s.install = true;
+    // Osprzęt elektryka zapisuje się w tym samym polu co kształtki, a próby szczelności nie wymaga.
+    const fitted = (e.fittings?.length ?? 0) > 0 && sitePack(siteCards[id]).protocol === "pressure";
+    if (fitted || (e.topic !== null && TEST_TOPICS.has(e.topic))) s.install = true;
     // Nieszczelna albo jeszcze trwająca próba (`startedAt`) nie zamyka sprawy (B11 audytu 2026-12-23).
     if (e.test?.ok && e.test.startedAt === undefined) s.tested = true;
     sites.set(id, s);

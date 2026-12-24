@@ -10,6 +10,7 @@ import { downloadBlob } from "@/lib/downloadBlob";
 import { materialCsv, materialText, materialUsage, priceOf } from "@/lib/study/materialUsage";
 import { setFittingPrice, usePrices } from "@/lib/study/pricingStore";
 import type { SiteInfo } from "@/lib/study/sites";
+import { tradeOf } from "@/lib/study/trades/registry";
 import type { JournalEntry } from "@/lib/study/journalEntry";
 import { cardVariant } from "@/components/ui/card";
 import { copyFailed } from "@/lib/study/failToast";
@@ -40,7 +41,7 @@ export function SiteMaterialPanel({ site, journal }: { site: SiteInfo; journal: 
   }
 
   function csv() {
-    downloadBlob(new Blob([materialCsv(usage, prices)], { type: "text/csv;charset=utf-8" }), `Material - ${site.name}.csv`);
+    downloadBlob(new Blob([materialCsv(usage, prices, tradeOf(site))], { type: "text/csv;charset=utf-8" }), `Material - ${site.name}.csv`);
   }
 
   function savePrice(name: string, raw: string) {
@@ -83,7 +84,7 @@ export function SiteMaterialPanel({ site, journal }: { site: SiteInfo; journal: 
                 {m.pipes.map((r) => {
                   const p = priceOf(prices, r.name);
                   return (
-                    <li key={`rura-${r.name}`} className="flex items-center gap-2 text-sm">
+                    <li key={`metry-${r.name}`} className="flex items-center gap-2 text-sm">
                       <span className="min-w-0 flex-1 truncate">{r.name}</span>
                       <span className="tabular-nums text-muted-foreground">{metersLabel(r.cm)}</span>
                       <Input aria-label={`Cena za metr: ${r.name}`} inputMode="decimal" placeholder="zł/m" className="h-8 w-20 text-right tabular-nums coarse:h-11"

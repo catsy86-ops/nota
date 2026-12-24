@@ -14,7 +14,7 @@ import type { SiteInfo } from "@/lib/study/sites";
 import { cardVariant } from "@/components/ui/card";
 import { useNow } from "@/lib/dayClock";
 import { dateDmy, dateWdDm } from "@/lib/dateFormat";
-import { tradePack } from "@/lib/study/trades/registry";
+import { sitePack } from "@/lib/study/trades/registry";
 
 const fieldClass =
   "h-10 min-w-0 rounded-field border border-border bg-background px-3 text-base text-foreground outline-hidden focus:ring-2 focus:ring-ring coarse:h-11 sm:text-sm";
@@ -130,7 +130,7 @@ export function SiteServicePanel({ site }: { site: SiteInfo }) {
                       value={solution}
                       onChange={(e) => setSolution(e.target.value)}
                       maxLength={SERVICE_TEXT_MAX}
-                      placeholder={`Co zrobiono? np. ${tradePack().examples.serviceDone}`}
+                      placeholder={`Co zrobiono? np. ${sitePack(site).examples.serviceDone}`}
                       aria-label="Co zrobiono"
                       className={cn(fieldClass, "flex-1")}
                     />
@@ -148,7 +148,7 @@ export function SiteServicePanel({ site }: { site: SiteInfo }) {
           value={text}
           onChange={(e) => setText(e.target.value)}
           maxLength={SERVICE_TEXT_MAX}
-          placeholder={`Zgłoszenie, np. ${tradePack().examples.serviceCall}`}
+          placeholder={`Zgłoszenie, np. ${sitePack(site).examples.serviceCall}`}
           aria-label="Nowe zgłoszenie serwisowe"
           className={cn(fieldClass, "min-w-48 flex-1")}
         />

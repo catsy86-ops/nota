@@ -1,0 +1,155 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+
+const toastMock = vi.hoisted(() => Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn(), dismiss: vi.fn(), info: vi.fn() }));
+vi.mock("sonner", () => ({ toast: toastMock }));
+const pdf = vi.hoisted(() => ({ built: [] as { rows: string[][]; person: string }[], shared: vi.fn(async () => "shared"), saved: vi.fn() }));
+vi.mock("@/lib/study/pdfWriter", () => ({ sharePdf: pdf.shared, signatureDataUrl: async () => undefined }));
+vi.mock("@/lib/study/measurePdf", () => ({ buildMeasurePdf: async (p: { rows: string[][]; person: string }) => { pdf.built.push(p); return new Blob(["%PDF"]); }, measurePdfName: () => "protokol.pdf" }));
+vi.mock("@/lib/downloadBlob", () => ({ downloadBlob: pdf.saved }));
+
+const { SiteMeasurePanel } = await import("./SiteMeasurePanel");
+const { addCircuit, getSiteMeasure, patchCircuit, patchMeasureHead } = await import("@/lib/study/measureStore");
+const { MEASURE_NOTICE, measurePrint } = await import("@/lib/study/measure");
+const { yjsStore } = await import("@/lib/yjsStore");
+import type { SiteInfo } from "@/lib/study/sites";
+
+const site = { id: "s1", name: "Lipowa 5", address: "", investor: "", created: 1, stored: true, count: 0, open: 0, first: null, last: null } as SiteInfo;
+const circuits = () => getSiteMeasure("s1").circuits;
+const show = () => render(<SiteMeasurePanel site={site} />);
+const row = (n: number) => within(screen.getAllByTestId("measure-circuit")[n]);
+/** Rozwijany nagłówek pierwszego obwodu (obok jest menu o podobnej nazwie). */
+const toggle = () => row(0).getByRole("button", { name: /^1\./ });
+const type = (el: HTMLElement, value: string) => { act(() => el.focus()); fireEvent.change(el, { target: { value } }); fireEvent.blur(el); };
+const menu = async (name: string, item: string) => {
+  fireEvent.keyDown(screen.getByRole("button", { name: `Opcje obwodu: ${name}` }), { key: "Enter" });
+  fireEvent.click(await screen.findByRole("menuitem", { name: item }));
+};
+
+beforeEach(async () => {
+  localStorage.clear();
+  vi.clearAllMocks();
+  pdf.built = [];
+  await yjsStore.resetForTests();
+});
+afterEach(() => cleanup());
+
+describe("SiteMeasurePanel", () => {
+  it("pusty: zdanie o ocenie, brak PDF; sama nazwa zakłada obwód, a pole zostaje do następnej", () => {
+    show();
+    expect(screen.getByTestId("site-measure-notice")).toHaveTextContent(MEASURE_NOTICE);
+    expect(screen.queryByRole("button", { name: "Zapisz PDF" })).toBeNull();
+    const input = screen.getByLabelText("Nazwa nowego obwodu");
+    for (const name of ["Gniazda", "Światło"]) {
+      fireEvent.change(input, { target: { value: name } });
+      fireEvent.submit(input.closest("form")!);
+    }
+    expect(circuits().map((c) => c.name)).toEqual(["Gniazda", "Światło"]);
+    expect(input).toHaveValue("");
+    expect(screen.getByTestId("site-measure-summary")).toHaveTextContent("2 obwody");
+    expect(row(0).getByText("bez wyników")).toBeInTheDocument();
+  });
+
+  it("wyniki w miejscu: przecinek, „>500”, przycisk „>”, wybory człowieka i ich cofnięcie", () => {
+    addCircuit("s1", "Gniazda");
+    show();
+    fireEvent.click(toggle());
+    type(screen.getByLabelText("Ciągłość PE"), "0,35");
+    type(screen.getByLabelText("Izolacja"), ">500");
+    expect(circuits()[0]).toMatchObject({ pe: 0.35, iso: 500, isoOver: true });
+    fireEvent.click(screen.getByRole("button", { name: "Wynik izolacji ponad zakres miernika" }));
+    expect(circuits()[0]).not.toHaveProperty("isoOver");
+    expect(circuits()[0]).not.toHaveProperty("verdict");
+    fireEvent.click(screen.getByRole("button", { name: "Negatywna" }));
+    fireEvent.click(screen.getByRole("button", { name: "Zgodna" }));
+    expect(circuits()[0]).toMatchObject({ verdict: "bad", polarity: true });
+    fireEvent.click(screen.getByRole("button", { name: "Negatywna" }));
+    expect(circuits()[0]).not.toHaveProperty("verdict");
+    type(screen.getByLabelText("Ciągłość PE"), "");
+    expect(circuits()[0]).not.toHaveProperty("pe");
+  });
+
+  it("„>” wybrane przed liczbą dotyczy wpisanego potem wyniku", () => {
+    addCircuit("s1", "Gniazda");
+    show();
+    fireEvent.click(toggle());
+    fireEvent.click(screen.getByRole("button", { name: "Wynik izolacji ponad zakres miernika" }));
+    type(screen.getByLabelText("Izolacja"), "1000");
+    expect(circuits()[0]).toMatchObject({ iso: 1000, isoOver: true });
+  });
+
+  it("zła liczba zostaje w polu z błędem, dane bez zmian, a PDF i zwinięcie czekają na poprawkę", async () => {
+    patchCircuit("s1", addCircuit("s1", "Gniazda")!.id, { pe: 0.1 });
+    show();
+    const head = toggle();
+    fireEvent.click(head);
+    const pe = screen.getByLabelText("Ciągłość PE");
+    type(pe, "0,3a");
+    expect(pe).toHaveValue("0,3a");
+    expect(screen.getByRole("alert")).toHaveTextContent("Wpisz liczbę, np. 0,35");
+    expect(circuits()[0].pe).toBe(0.1);
+    fireEvent.click(screen.getByRole("button", { name: "Zapisz PDF" }));
+    fireEvent.click(head);
+    expect(pdf.built).toHaveLength(0);
+    expect(pe).toHaveFocus();
+    expect(head).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("wartość bez wyjścia z pola trafia do PDF i do danych przy zamknięciu karty", async () => {
+    addCircuit("s1", "Gniazda");
+    const { unmount } = show();
+    fireEvent.click(toggle());
+    const pe = screen.getByLabelText("Ciągłość PE");
+    act(() => pe.focus());
+    fireEvent.change(pe, { target: { value: "0,2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Zapisz PDF" }));
+    await waitFor(() => expect(pdf.saved).toHaveBeenCalledTimes(1));
+    expect(pdf.built[0].rows[0][3]).toBe("0,2");
+    fireEvent.change(screen.getByLabelText("Miernik"), { target: { value: "MPI-530" } });
+    unmount();
+    expect(getSiteMeasure("s1").head).toEqual({ meter: "MPI-530" });
+  });
+
+  it("„Udostępnij” wysyła ten sam protokół", async () => {
+    addCircuit("s1", "Gniazda");
+    show();
+    fireEvent.click(screen.getByRole("button", { name: "Udostępnij" }));
+    await waitFor(() => expect(pdf.shared).toHaveBeenCalledTimes(1));
+    expect(pdf.saved).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Udostępnij" })).toBeEnabled());
+  });
+
+  it("kopia bez wyników, usunięcie z „Cofnij”", async () => {
+    patchCircuit("s1", addCircuit("s1", "Gniazda")!.id, { protection: "B16", pe: 0.35 });
+    show();
+    await menu("Gniazda", "Kopiuj obwód");
+    expect(circuits().map((c) => [c.name, c.protection, c.pe])).toEqual([["Gniazda", "B16", 0.35], ["Gniazda 2", "B16", undefined]]);
+    await menu("Gniazda", "Usuń obwód");
+    expect(circuits().map((c) => c.name)).toEqual(["Gniazda 2"]);
+    act(() => (toastMock.mock.calls.at(-1)![1] as { action: { onClick: () => void } }).action.onClick());
+    expect(circuits().map((c) => [c.name, c.pe])).toEqual([["Gniazda", 0.35], ["Gniazda 2", undefined]]);
+  });
+
+  it("osoba, uprawnienia i miernik z poprzedniej budowy jednym stuknięciem", () => {
+    patchMeasureHead("s0", { date: "2026-12-01", person: "Jan Kowalski", license: "E/123", meter: "MPI-530" });
+    addCircuit("s1", "Gniazda");
+    show();
+    fireEvent.click(screen.getByTestId("site-measure-suggest"));
+    expect(getSiteMeasure("s1").head).toEqual({ person: "Jan Kowalski", license: "E/123", meter: "MPI-530" });
+    expect(screen.queryByTestId("site-measure-suggest")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Dziś" }));
+    expect(getSiteMeasure("s1").head.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it("zmiana wyniku po podpisie jest widoczna przy podpisie", () => {
+    const c = addCircuit("s1", "Gniazda")!;
+    patchMeasureHead("s1", { signature: { image: "a".repeat(64), name: "Jan", at: new Date(2026, 11, 24, 12).getTime(), print: measurePrint(getSiteMeasure("s1")) } });
+    show();
+    const line = screen.getByTestId("site-measure-signature");
+    expect(line).toHaveTextContent("Jan, 24.12.2026");
+    expect(line).not.toHaveTextContent("treść zmieniono po podpisie");
+    act(() => { patchCircuit("s1", c.id, { pe: 0.4 }); });
+    expect(line).toHaveTextContent("treść zmieniono po podpisie");
+    expect(screen.getByRole("button", { name: "Podpisz ponownie" })).toBeInTheDocument();
+  });
+});

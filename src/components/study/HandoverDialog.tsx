@@ -5,6 +5,7 @@ import { dateDmy } from "@/lib/dateFormat";
 import { signerLabel, STALE_SIGNATURE } from "@/lib/study/handover";
 import { signatureCovers } from "@/lib/study/signature";
 import type { SiteInfo } from "@/lib/study/sites";
+import { sitePack } from "@/lib/study/trades/registry";
 
 /** „Łazienka, Kuchnia” — pomieszczenia z podpisu częściowego; usuniętych nie ma już jak nazwać. */
 export const signedRooms = (scope: readonly string[] | undefined, rooms: readonly { id: string; name: string }[]) =>
@@ -38,7 +39,7 @@ export function HandoverDialog({ site, rooms, scope, onScope, stale, busy, open,
       <DialogContent className="max-h-dialog overflow-y-auto sm:max-w-md" data-testid="handover-dialog">
         <DialogHeader>
           <DialogTitle>Protokół odbioru</DialogTitle>
-          <DialogDescription>„{site.name}”: etapy, próby szczelności, uwagi, zdjęcia i podpisy.</DialogDescription>
+          <DialogDescription>„{site.name}”: {sitePack(site).documents.handoverAbout}.</DialogDescription>
         </DialogHeader>
 
         {rooms.length > 1 && (

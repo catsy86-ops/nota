@@ -5,17 +5,17 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 
 | Dział | Plik | Rozdziałów |
 | --- | --- | --- |
-| Notatki | [`docs/opis/notatki.md`](docs/opis/notatki.md) | 64 |
+| Notatki | [`docs/opis/notatki.md`](docs/opis/notatki.md) | 65 |
 | Dziś i Skrzynka | [`docs/opis/dzis.md`](docs/opis/dzis.md) | 19 |
 | Terminy, przypomnienia i powiadomienia | [`docs/opis/terminy.md`](docs/opis/terminy.md) | 28 |
-| Kalendarz i Grafik | [`docs/opis/kalendarz-grafik.md`](docs/opis/kalendarz-grafik.md) | 15 |
-| Praca | [`docs/opis/praca.md`](docs/opis/praca.md) | 176 |
-| Osobiste: Ćwiczenia, Długi, Skarbiec | [`docs/opis/osobiste.md`](docs/opis/osobiste.md) | 65 |
-| Dane, synchronizacja i kopie | [`docs/opis/dane.md`](docs/opis/dane.md) | 41 |
-| Powłoka, Ustawienia i telefon | [`docs/opis/powloka.md`](docs/opis/powloka.md) | 47 |
-| Wygląd i ruch | [`docs/opis/wyglad.md`](docs/opis/wyglad.md) | 70 |
-| Wspólne | [`docs/opis/wspolne.md`](docs/opis/wspolne.md) | 32 |
-| Jakość, architektura i testy | [`docs/opis/jakosc.md`](docs/opis/jakosc.md) | 90 |
+| Kalendarz i Grafik | [`docs/opis/kalendarz-grafik.md`](docs/opis/kalendarz-grafik.md) | 17 |
+| Praca | [`docs/opis/praca.md`](docs/opis/praca.md) | 178 |
+| Osobiste: Ćwiczenia, Długi, Skarbiec | [`docs/opis/osobiste.md`](docs/opis/osobiste.md) | 67 |
+| Dane, synchronizacja i kopie | [`docs/opis/dane.md`](docs/opis/dane.md) | 47 |
+| Powłoka, Ustawienia i telefon | [`docs/opis/powloka.md`](docs/opis/powloka.md) | 51 |
+| Wygląd i ruch | [`docs/opis/wyglad.md`](docs/opis/wyglad.md) | 79 |
+| Wspólne | [`docs/opis/wspolne.md`](docs/opis/wspolne.md) | 39 |
+| Jakość, architektura i testy | [`docs/opis/jakosc.md`](docs/opis/jakosc.md) | 98 |
 
 ## Rozdziały
 
@@ -335,7 +335,9 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Dziennik — historia zmian wpisu w kopii zapasowej (Fala 1 planu dopracowania, 2026-12-18)
 - Nauka — przerwana runda quizu zachowuje odpowiedzi (Fala 1 planu dopracowania, 2026-12-18)
 - Praca — dokument wyceny i pusty Dziennik (C3 planu końcowego, 2026-12-23)
-- Praca — paczka branży i rejestr (B1 planu branż, 2026-12-24)
+- Praca — branże: paczki, wybór i przełączanie (B1 i B2 planu branż, 2026-12-24)
+- Praca — elektryk: etapy, punkty i kalkulatory (B4 planu branż, 2026-12-24)
+- Praca — protokół pomiarów instalacji elektrycznej (2026-12-24)
 
 ### Osobiste: Ćwiczenia, Długi, Skarbiec — [`docs/opis/osobiste.md`](docs/opis/osobiste.md)
 
@@ -452,6 +454,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Dane — łańcuch kluczy skarbca w mapie `vault` i sekcja kopii `vaultRetired` (K2–K3 Skarbca krypto, 2026-11-28)
 - Dane — folder `.md` na dysku w obie strony (Faza 7, 2026-12-12)
 - Kopia i przekaźnik — trzy poprawki z testów własności (2026-12-24)
+- Dane — mapa `studyMeasure`, sekcja kopii „Pomiary instalacji” i pomiary w paczce `.budowa` (2026-12-24)
 
 ### Powłoka, Ustawienia i telefon — [`docs/opis/powloka.md`](docs/opis/powloka.md)
 

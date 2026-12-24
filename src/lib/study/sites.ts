@@ -8,6 +8,7 @@ import { cleanSiteDocs, type SiteDoc } from "./siteDocs";
 import { cleanServiceCalls, isDayKey, type ServiceCall } from "./service";
 import { cleanPlanItems, type PlanItem } from "./planItems";
 import { cleanGeo, type GeoPoint } from "./geo";
+import { cleanTrade, isTradeId, tradePack } from "./trades/registry";
 
 /**
  * Karty budów dziennika. Wpis trzyma `siteId` i kopię nazwy (`site`) — starsza wersja
@@ -65,6 +66,11 @@ export interface SiteCard {
   rate?: number;
   /** P2.4: podpis klienta na protokole odbioru (`signature.ts`); brak = nie podpisano. */
   signature?: SiteSignature;
+  /**
+   * Branża budowy (`trades/registry.ts` → `tradeOf`). Brak = hydraulik, także na każdej karcie sprzed wyboru branż.
+   * Nieznana wartość (nowsza wersja aplikacji) zostaje w karcie.
+   */
+  trade?: string;
 }
 
 /**
@@ -75,7 +81,7 @@ export interface SiteCard {
 export const SITE_CARD_KEYS: ReadonlySet<string> = new Set(Object.keys({
   id: 1, name: 1, address: 1, investor: 1, geo: 1, phone: 1, manager: 1, managerPhone: 1, supplierPhone: 1,
   access: 1, created: 1, archived: 1, orderedAt: 1, stages: 1, shortages: 1, orders: 1, hours: 1, docs: 1,
-  service: 1, plan: 1, warranty: 1, rate: 1, signature: 1,
+  service: 1, plan: 1, warranty: 1, rate: 1, signature: 1, trade: 1,
 } satisfies Record<keyof SiteCard, 1>));
 
 export const SITE_NAME_MAX = 120;
@@ -126,6 +132,7 @@ export function cleanSite(raw: unknown): SiteCard | null {
     ...(typeof s.rate === "number" && Number.isFinite(s.rate) && s.rate > 0 && s.rate <= SITE_RATE_MAX ? { rate: Math.round(s.rate * 100) / 100 } : {}),
     ...withGeo(cleanGeo(s.geo)),
     ...optional("signature", cleanSignature(s.signature)),
+    ...optional("trade", cleanTrade(s.trade)),
   };
 }
 
@@ -193,18 +200,28 @@ export function freeSiteId(dir: readonly Pick<SiteInfo, "id">[], name: string): 
 }
 
 /**
- * Nazwa z arkusza → budowa wpisu. Nowa nazwa zakłada kartę (`card`); id ze starej nazwy,
+ * Pola branży w nowej karcie. Poza hydraulikiem od razu z listą etapów: aplikacja sprzed branż nie zna pola `trade`
+ * i bez zapisanej listy pokazałaby na tej budowie etapy hydraulika.
+ */
+export function newSiteTrade(trade: string | undefined): Pick<SiteCard, "trade" | "stages"> {
+  const clean = cleanTrade(trade);
+  return clean ? { trade: clean, ...(isTradeId(clean) ? { stages: tradePack(clean).stages.map((s) => ({ ...s })) } : {}) } : {};
+}
+
+/**
+ * Nazwa z arkusza → budowa wpisu. Nowa nazwa zakłada kartę (`card`) w branży `trade`; id ze starej nazwy,
  * chyba że zajęła je karta, której nazwę potem zmieniono.
  */
 export function resolveSite(
   dir: readonly SiteInfo[],
   name: string,
   now: number,
+  trade?: string,
 ): { siteId: string | undefined; site: string; card?: SiteCard } {
   const clean = name.trim().slice(0, SITE_NAME_MAX);
   if (!clean) return { siteId: undefined, site: "" };
   const found = findSiteByName(dir, clean);
   if (found) return { siteId: found.id, site: found.name };
   const id = freeSiteId(dir, clean);
-  return { siteId: id, site: clean, card: { id, name: clean, address: "", investor: "", created: now } };
+  return { siteId: id, site: clean, card: { id, name: clean, address: "", investor: "", created: now, ...newSiteTrade(trade) } };
 }

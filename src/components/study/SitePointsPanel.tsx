@@ -2,7 +2,7 @@ import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Camera, Check, ChevronDown, Droplets, Ellipsis, History, Pencil, Plus, Trash2 } from "lucide-react";
+import { Camera, Check, ChevronDown, Ellipsis, History, Pencil, Plus, Trash2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { PointHistoryDialog } from "./PointHistoryDialog";
 import { NoteImage } from "@/components/NoteImage";
@@ -13,19 +13,31 @@ import type { JournalEntry } from "@/lib/study/journalEntry";
 import { haptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 import { toastWithUndo } from "@/lib/undoToast";
-import { HEIGHT_MAX, latestPointPhotos, pointCaption, pointPhotoPairs, pointsProgress, pointStage, pointType, POINT_STEPS, POINT_TYPES, ROOM_NAME_MAX, ROOM_TEMPLATES, sidesLabel, sidesName, STEP_LABEL, type WaterPoint } from "@/lib/study/points";
+import { HEIGHT_MAX, latestPointPhotos, pointCaption, pointPhotoPairs, pointsProgress, pointStage, pointType, POINT_STEPS, ROOM_NAME_MAX, sidesLabel, sidesName, stepLabel, type WaterPoint } from "@/lib/study/points";
 import { addPoint, addRoom, removePoint, removeRoom, renameRoom, restoreRoom, savePoint, togglePointStep, useSitePoints } from "@/lib/study/pointsStore";
 import type { SiteInfo } from "@/lib/study/sites";
 import { PointsEstimate } from "./PointsEstimate";
+import { TradeIcon } from "./TradeIcon";
 import { otherAuthor, useAuthor } from "@/lib/study/companyPrefs";
 import { cardVariant } from "@/components/ui/card";
-import { tradePack } from "@/lib/study/trades/registry";
+import { OTHER_POINT, tradeOf, tradePack } from "@/lib/study/trades/registry";
+import type { PointType, TradeId } from "@/lib/study/trades/types";
+import { useTradePrefs } from "@/lib/study/tradePrefs";
 
 /** Opis kroku do zrobienia przy punkcie: „→ próba” albo „gotowe”. */
-const nextLabel = (p: WaterPoint) => {
+const nextLabel = (p: WaterPoint, trade: TradeId) => {
   const stage = pointStage(p);
-  return stage >= POINT_STEPS.length ? "gotowe" : `→ ${STEP_LABEL[POINT_STEPS[stage]]}`;
+  return stage >= POINT_STEPS.length ? "gotowe" : `→ ${stepLabel(POINT_STEPS[stage], p.type, trade)}`;
 };
+
+/** „gniazdo podwójne ×3, włącznik” — zawartość gotowego pomieszczenia bez powtarzania nazw. */
+function roomContents(types: readonly string[]): string {
+  const counts = new Map<string, number>();
+  for (const t of types) counts.set(t, (counts.get(t) ?? 0) + 1);
+  return [...counts].map(([t, n]) => `${pointType(t).label.toLowerCase()}${n > 1 ? ` ×${n}` : ""}`).join(", ");
+}
+
+const typeOption = (t: PointType) => <option key={t.id} value={t.id}>{t.label}</option>;
 
 /**
  * Punkty w pomieszczeniach (H2.1): pomieszczenia zwijane, przy punkcie typ, strony (Z C K), wysokość
@@ -35,6 +47,11 @@ const nextLabel = (p: WaterPoint) => {
 export function SitePointsPanel({ site, journal }: { site: SiteInfo; journal: readonly JournalEntry[] }) {
   const { rooms, points } = useSitePoints(site.id);
   const me = useAuthor();
+  const trade = tradeOf(site);
+  const pack = tradePack(trade);
+  // Remont potrafi mieć punkty dwóch branż: rodzaje z pozostałych włączonych stoją pod swoim nagłówkiem.
+  const enabled = useTradePrefs().on;
+  const otherTrades = enabled.filter((t) => t !== trade).map(tradePack);
   const photos = useMemo(() => latestPointPhotos(journal), [journal]);
   // P2.5: przy punkcie po białym montażu — zdjęcie sprzed zakrycia obok zdjęcia po montażu.
   const pairs = useMemo(() => pointPhotoPairs(journal, points), [journal, points]);
@@ -90,7 +107,8 @@ export function SitePointsPanel({ site, journal }: { site: SiteInfo; journal: re
     const label = pointType(p.type).label;
     const filled = pointStage(p) <= index;
     haptic(filled ? "success" : "tap");
-    toastWithUndo(filled ? `${label}: ${STEP_LABEL[POINT_STEPS[index]]}` : `${label}: cofnięto ${STEP_LABEL[POINT_STEPS[index]]}`,
+    const step = stepLabel(POINT_STEPS[index], p.type, trade);
+    toastWithUndo(filled ? `${label}: ${step}` : `${label}: cofnięto ${step}`,
       () => savePoint(site.id, before), { id: `point-${p.id}` });
   }
 
@@ -136,7 +154,7 @@ export function SitePointsPanel({ site, journal }: { site: SiteInfo; journal: re
       <input ref={photoInput} type="file" accept="image/*" capture="environment" hidden data-testid="point-photo-input"
         onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void savePhoto(f); }} />
       <h3 className="flex items-center gap-2 section-caps">
-        <Droplets className="size-4" aria-hidden />Punkty
+        <TradeIcon trade={trade} />Punkty
         {progress.total > 0 && <span className="font-mono tabular-nums normal-case" data-testid="site-points-progress">{progress.done}/{progress.total} gotowe</span>}
       </h3>
 
@@ -252,8 +270,8 @@ export function SitePointsPanel({ site, journal }: { site: SiteInfo; journal: re
                               type="button"
                               role="checkbox"
                               aria-checked={stage > i}
-                              aria-label={`${t.label}: ${STEP_LABEL[s]}`}
-                              title={STEP_LABEL[s]}
+                              aria-label={`${t.label}: ${stepLabel(s, p.type, trade)}`}
+                              title={stepLabel(s, p.type, trade)}
                               onClick={() => tapStep(p, i)}
                               className={cn(
                                 "pressable grid size-9 place-items-center rounded-field border-2 coarse:size-11",
@@ -263,7 +281,7 @@ export function SitePointsPanel({ site, journal }: { site: SiteInfo; journal: re
                               {stage > i && <Check className="size-4" aria-hidden />}
                             </button>
                           ))}
-                          <span className={cn("pl-1 text-xs", stage >= POINT_STEPS.length ? "text-success-ink" : "text-muted-foreground")}>{nextLabel(p)}{otherAuthor(p.by, me) && <span data-testid="point-by"> · {p.by}</span>}</span>
+                          <span className={cn("pl-1 text-xs", stage >= POINT_STEPS.length ? "text-success-ink" : "text-muted-foreground")}>{nextLabel(p, trade)}{otherAuthor(p.by, me) && <span data-testid="point-by"> · {p.by}</span>}</span>
                         </div>
                       </li>
                     );
@@ -278,7 +296,10 @@ export function SitePointsPanel({ site, journal }: { site: SiteInfo; journal: re
                     size="sm" className="flex-1"
                   >
                     <option value="">Dodaj punkt…</option>
-                    {POINT_TYPES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+                    {pack.points.types.map(typeOption)}
+                    {otherTrades.map((o) => (
+                      <optgroup key={o.id} label={o.label}>{o.points.types.filter((t) => t.id !== OTHER_POINT).map(typeOption)}</optgroup>
+                    ))}
                   </Select>
                 </label>
               </div>
@@ -289,7 +310,7 @@ export function SitePointsPanel({ site, journal }: { site: SiteInfo; journal: re
 
       <PointsEstimate site={site} points={points} />
 
-      {rooms.length === 0 && <p className="ui-hint" data-testid="site-points-empty">{`${tradePack().points.about} Stuknij gotowy zestaw niżej albo wpisz własną nazwę.`}</p>}
+      {rooms.length === 0 && <p className="ui-hint" data-testid="site-points-empty">{`${pack.points.about} Stuknij gotowy zestaw niżej albo wpisz własną nazwę.`}</p>}
 
       <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); addNamed(); }}>
         <input value={name} onChange={(e) => setName(e.target.value)} maxLength={ROOM_NAME_MAX} placeholder="np. Łazienka piętro"
@@ -298,17 +319,17 @@ export function SitePointsPanel({ site, journal }: { site: SiteInfo; journal: re
         <button type="submit" disabled={!name.trim()} className="pressable shrink-0 rounded-field border border-border px-3 text-sm disabled:opacity-50 coarse:min-h-11">Dodaj</button>
       </form>
       <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Pomieszczenie z szablonu">
-        {ROOM_TEMPLATES.map((t) => (
+        {pack.points.rooms.map((t) => (
           <Button key={t.id} type="button" onClick={() => addFromTemplate(t.id)}
             variant="chip-soft" size="chip">
-            + {t.name} ({t.types.map((x) => pointType(x).label.toLowerCase()).join(", ")})
+            + {t.name} ({roomContents(t.types)})
           </Button>
         ))}
       </div>
       {rooms.length > 0 && (
-        <p className="ui-hint">{`Kratki: ${POINT_STEPS.map((s) => STEP_LABEL[s]).join(" · ")}. Wysokości startowe ze standardu firmy.`}</p>
+        <p className="ui-hint">{`Kratki: ${POINT_STEPS.map((s) => pack.points.stepLabel[s]).join(" · ")}. ${pack.points.heightsNote}`}</p>
       )}
-      <PointHistoryDialog title={history?.title ?? null} points={history?.points ?? []} journal={journal} onClose={() => setHistory(null)} />
+      <PointHistoryDialog trade={trade} title={history?.title ?? null} points={history?.points ?? []} journal={journal} onClose={() => setHistory(null)} />
     </section>
   );
 }

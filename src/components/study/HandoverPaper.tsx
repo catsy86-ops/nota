@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { MapPin } from "lucide-react";
 import { NoteImage } from "@/components/NoteImage";
-import { handoverTitle, signerLabel, STALE_SIGNATURE, type Handover } from "@/lib/study/handover";
+import { handoverTitle, showsPressureTests, signerLabel, STALE_SIGNATURE, type Handover } from "@/lib/study/handover";
 import { handoverThumbBlob } from "@/lib/study/handoverThumb";
 import { dateDmy } from "@/lib/dateFormat";
 
@@ -111,16 +111,18 @@ export function HandoverPaper({ handover: h }: { handover: Handover }) {
         </section>
       )}
 
-      <section className="break-inside-avoid-page" data-handover-tests>
-        <h3 className="mb-1 font-semibold">Próby szczelności</h3>
-        {h.tests.length === 0 ? (
-          <p className="text-muted-foreground">Brak protokołów prób w dzienniku.</p>
-        ) : (
-          <ul className="space-y-0.5">
-            {h.tests.map((t, i) => <li key={i}><span className="font-mono text-xs tabular-nums">{shortDate(t.at)}</span> {t.line}</li>)}
-          </ul>
-        )}
-      </section>
+      {showsPressureTests(h) && (
+        <section className="break-inside-avoid-page" data-handover-tests>
+          <h3 className="mb-1 font-semibold">Próby szczelności</h3>
+          {h.tests.length === 0 ? (
+            <p className="text-muted-foreground">Brak protokołów prób w dzienniku.</p>
+          ) : (
+            <ul className="space-y-0.5">
+              {h.tests.map((t, i) => <li key={i}><span className="font-mono text-xs tabular-nums">{shortDate(t.at)}</span> {t.line}</li>)}
+            </ul>
+          )}
+        </section>
+      )}
 
       <section className="break-inside-avoid-page" data-handover-remarks>
         <h3 className="mb-1 font-semibold">Uwagi</h3>

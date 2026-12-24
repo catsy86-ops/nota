@@ -1,27 +1,37 @@
 import * as Y from "yjs";
-import { cleanCheckItems, cleanRecord, DEFAULT_CHECK_ITEMS, isRecordKey, keepFrom, RECORD_KEYS, recordKey, type CheckItem, type CheckRecord } from "./entryCheck";
+import { cleanCheckItems, cleanRecord, isRecordKey, keepFrom, RECORD_KEYS, recordKey, type CheckItem, type CheckRecord } from "./entryCheck";
+import { BASE_TRADE, TRADE_IDS, tradePack } from "./trades/registry";
+import type { TradeId } from "./trades/types";
 
 /**
  * Lista przed wejściem w Y.Doc notatek — synchronizacja, plik i kopia jak reszta danych. Mapa
- * `studyEntryCheck`: klucz `items` = własna lista punktów (cała lista, ostatni zapis wygrywa),
+ * `studyEntryCheck`: klucz `items` = własna lista punktów hydraulika (cała lista, ostatni zapis wygrywa),
+ * `items:<branża>` = własna lista innej branży,
  * klucze `r␁budowa␁dzień` = odhaczenia dnia. Osobno od `yStudy.ts`, bo ten moduł jest w paczce
  * startowej, a lista ładuje się dopiero z Dziennikiem.
  */
 
 const ENTRY_CHECK_ORIGIN = "entry-check";
-const ITEMS_KEY = "items";
+const itemsKey = (trade: TradeId) => (trade === BASE_TRADE ? "items" : `items:${trade}`);
 
-export interface EntryCheckState {
+export interface TradeCheckList {
   /** Punkty stałe: własne albo domyślne. */
   items: CheckItem[];
   /** Lista zmieniona przez użytkownika (nie domyślna). */
   custom: boolean;
+}
+
+export interface EntryCheckState {
+  /** Lista każdej branży — budowa bierze listę swojej (`tradeOf`). */
+  lists: Readonly<Record<TradeId, TradeCheckList>>;
   /** Odhaczenia po kluczu `recordKey(budowa, dzień)`. */
   records: ReadonlyMap<string, CheckRecord>;
 }
 
 interface EntryCheckDump {
   items?: CheckItem[];
+  /** Własne listy pozostałych branż; brak = wszystkie domyślne. */
+  tradeItems?: Partial<Record<TradeId, CheckItem[]>>;
   records: CheckRecord[];
 }
 
@@ -36,14 +46,17 @@ export function createYEntryCheck(doc: Y.Doc) {
 
   function get(): EntryCheckState {
     if (snapshot) return snapshot;
-    const own = cleanCheckItems(map.get(ITEMS_KEY));
+    const lists = Object.fromEntries(TRADE_IDS.map((trade) => {
+      const own = cleanCheckItems(map.get(itemsKey(trade)));
+      return [trade, { items: own ?? tradePack(trade).entryCheck.map((i) => ({ ...i })), custom: own !== undefined }];
+    })) as Record<TradeId, TradeCheckList>;
     const records = new Map<string, CheckRecord>();
     for (const [k, v] of map.entries()) {
       if (!isRecordKey(k)) continue;
       const r = cleanRecord(v);
       if (r && recordKey(r.site, r.day) === k) records.set(k, r);
     }
-    snapshot = { items: own ?? DEFAULT_CHECK_ITEMS.map((i) => ({ ...i })), custom: own !== undefined, records };
+    snapshot = { lists, records };
     return snapshot;
   }
 
@@ -73,26 +86,31 @@ export function createYEntryCheck(doc: Y.Doc) {
     }, ENTRY_CHECK_ORIGIN);
   }
 
-  /** Własna lista punktów; `null` = wróć do domyślnej. */
-  function setItems(items: readonly CheckItem[] | null): void {
+  /** Własna lista punktów branży; `null` = wróć do domyślnej. */
+  function setItems(items: readonly CheckItem[] | null, trade: TradeId = BASE_TRADE): void {
     doc.transact(() => {
-      if (items === null) map.delete(ITEMS_KEY);
-      else map.set(ITEMS_KEY, cleanCheckItems(items) ?? []);
+      if (items === null) map.delete(itemsKey(trade));
+      else map.set(itemsKey(trade), cleanCheckItems(items) ?? []);
     }, ENTRY_CHECK_ORIGIN);
   }
 
   function dump(): EntryCheckDump {
     const s = get();
-    return { ...(s.custom ? { items: s.items } : {}), records: [...s.records.values()] };
+    const others = TRADE_IDS.filter((t) => t !== BASE_TRADE && s.lists[t].custom);
+    return {
+      ...(s.lists[BASE_TRADE].custom ? { items: s.lists[BASE_TRADE].items } : {}),
+      ...(others.length ? { tradeItems: Object.fromEntries(others.map((t) => [t, s.lists[t].items])) } : {}),
+      records: [...s.records.values()],
+    };
   }
 
   /** Scala kopię: lista punktów tylko, gdy tu jest domyślna; odhaczenia tylko brakujących dni. */
   function mergeDump(raw: unknown): void {
     const d = (raw && typeof raw === "object" ? raw : {}) as Partial<EntryCheckDump>;
-    const items = cleanCheckItems(d.items);
+    const items = TRADE_IDS.map((t) => [itemsKey(t), cleanCheckItems(t === BASE_TRADE ? d.items : d.tradeItems?.[t])] as const);
     const records = Array.isArray(d.records) ? d.records.slice(0, 5000).map(cleanRecord).filter((r): r is CheckRecord => !!r) : [];
     doc.transact(() => {
-      if (items && !map.has(ITEMS_KEY)) map.set(ITEMS_KEY, items);
+      for (const [key, list] of items) if (list && !map.has(key)) map.set(key, list);
       for (const r of records) {
         const k = recordKey(r.site, r.day);
         if (!map.has(k)) map.set(k, r);

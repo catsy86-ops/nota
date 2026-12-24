@@ -8,6 +8,7 @@ import { haptic } from "@/lib/haptics";
 import { markSiteOrdered, undoSiteOrdered, useStudyJournal } from "@/lib/study/store";
 import { toastWithUndo } from "@/lib/undoToast";
 import type { SiteInfo } from "@/lib/study/sites";
+import { sitePack, tradeOf } from "@/lib/study/trades/registry";
 import { siteOrder, supplierOrderText, whatsappOrderUrl } from "@/lib/study/order";
 import { orderLogLine } from "@/lib/study/shortages";
 import { cardVariant } from "@/components/ui/card";
@@ -24,7 +25,8 @@ export function SiteOrderPanel({ site }: { site: SiteInfo }) {
   const order = useMemo(() => siteOrder(journal, site.id, site.orderedAt), [journal, site.id, site.orderedAt]);
   const missing = (site.shortages ?? []).filter((x) => x.status === "missing").length;
   const empty = order.items.length === 0 && order.pipes.length === 0 && missing === 0;
-  const text = () => supplierOrderText(site.name, order, site.shortages ?? []);
+  const { pieces, lengths } = sitePack(site).material;
+  const text = () => supplierOrderText(site.name, order, site.shortages ?? [], tradeOf(site));
   const since = site.orderedAt
     ? `od ${dateLocal(new Date(site.orderedAt))} (od ostatniego zamówienia)`
     : "od początku budowy";
@@ -48,7 +50,7 @@ export function SiteOrderPanel({ site }: { site: SiteInfo }) {
     haptic("success");
     const undo = markSiteOrdered(site.id);
     if (!undo) return;
-    const what = [order.items.length > 0 && "kształtki", order.pipes.length > 0 && "rury", missing > 0 && `${missing} ${missing === 1 ? "brak" : "braki"}`].filter(Boolean).join(" i ");
+    const what = [order.items.length > 0 && pieces.accMany, order.pipes.length > 0 && lengths.accMany, missing > 0 && `${missing} ${missing === 1 ? "brak" : "braki"}`].filter(Boolean).join(" i ");
     toastWithUndo(`Zamówione: ${what}`, () => undoSiteOrdered(undo));
   }
 
@@ -65,7 +67,7 @@ export function SiteOrderPanel({ site }: { site: SiteInfo }) {
         </p>
       )}
       {order.items.length === 0 && order.pipes.length === 0 ? (
-        missing === 0 && <p className="text-sm text-muted-foreground">Nic do zamówienia {site.orderedAt ? "od ostatniego zamówienia" : "— na budowie nie zużyto kształtek"}.</p>
+        missing === 0 && <p className="text-sm text-muted-foreground">Nic do zamówienia {site.orderedAt ? "od ostatniego zamówienia" : `— na budowie nie zużyto ${pieces.gen}`}.</p>
       ) : (
         <ul className="space-y-1 text-sm" data-testid="site-order-items">
           {order.items.map((f) => (
@@ -75,7 +77,7 @@ export function SiteOrderPanel({ site }: { site: SiteInfo }) {
             </li>
           ))}
           {order.pipes.map((p) => (
-            <li key={`rura-${p.name}`} className="flex items-baseline justify-between gap-3">
+            <li key={`metry-${p.name}`} className="flex items-baseline justify-between gap-3">
               <span className="min-w-0 truncate">{p.name}</span>
               <span className="shrink-0 font-mono tabular-nums">{metersLabel(p.cm)}</span>
             </li>

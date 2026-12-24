@@ -7,7 +7,7 @@ import { HandoverPaper } from "@/components/study/HandoverPaper";
 import { DEFAULT_CHECK_ITEMS } from "../entryCheck";
 import { buildHandover, handoverText } from "../handover";
 import { DEFAULT_KITS } from "../kits";
-import { newPoint, POINT_STEPS, POINT_TYPES, pointsTodo, ROOM_TEMPLATES, sidesLabel, sidesName, STEP_LABEL, toggleStep, type PointSide } from "../points";
+import { newPoint, POINT_STEPS, pointsTodo, sidesLabel, sidesName, toggleStep, type PointSide } from "../points";
 import { DEFAULT_STAGES } from "../stages";
 import { acceptanceChecklist, builtinStageTemplate, stageTemplateKey } from "../stageTemplates";
 import { hydraulik } from "./hydraulik";
@@ -38,7 +38,7 @@ function content() {
     cleanup();
     return title;
   };
-  const calculators = render(<CalculatorsBody />).container;
+  const calculators = render(<CalculatorsBody trades={["hydraulik"]} />).container;
   const button = render(<CalculatorsButton />).container.querySelector("button")!;
   return JSON.parse(JSON.stringify({
     stages: DEFAULT_STAGES,
@@ -46,9 +46,9 @@ function content() {
     ownStageKeys: OWN_STAGES.map((name) => [name, stageTemplateKey({ id: "s-1", name })]),
     acceptance: acceptanceChecklist(DEFAULT_STAGES, []),
     entryCheck: DEFAULT_CHECK_ITEMS,
-    pointTypes: POINT_TYPES,
-    rooms: ROOM_TEMPLATES,
-    steps: POINT_STEPS.map((s) => [s, STEP_LABEL[s]]),
+    pointTypes: hydraulik.points.types,
+    rooms: hydraulik.points.rooms,
+    steps: POINT_STEPS.map((s) => [s, hydraulik.points.stepLabel[s]]),
     stepsTodo: [0, 1, 2].map((n) => pointsTodo([n === 0 ? point : toggleStep(point, n - 1, 1)])),
     sides: SIDES.map((s) => [s, sidesLabel([s]), sidesName([s])]),
     kits: DEFAULT_KITS,

@@ -10,7 +10,7 @@ import { deleteCustom } from "@/lib/study/customActions";
 import { addCustomItem, useStudySlice } from "@/lib/study/store";
 import { cardVariant } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { tradePack } from "@/lib/study/trades/registry";
+import { useTradePack } from "./tradeContext";
 
 
 /** Wybór tematu pogrupowany w moduły — jak w arkuszu wpisu. */
@@ -38,6 +38,7 @@ export function TopicSelect({ id, value, onChange, ariaLabel }: { id?: string; v
  * w postępie tematu, w dzienniku i w tablicy tak samo jak punkty z materiału.
  */
 export function CustomChecklistSection() {
+  const pack = useTradePack();
   const items = useStudySlice((s) => s.custom).filter((e) => e.kind === "item");
   const [topic, setTopic] = useState(TOPICS[0].id);
   const [text, setText] = useState("");
@@ -67,7 +68,7 @@ export function CustomChecklistSection() {
             <Input
               value={text}
               onChange={(e) => { setText(e.target.value); if (error) setError(null); }}
-              placeholder={`Np. ${tradePack().examples.checklistItem}`}
+              placeholder={`Np. ${pack.examples.checklistItem}`}
               maxLength={CUSTOM_TEXT_MAX}
               aria-label="Treść punktu"
               className="shake-invalid"

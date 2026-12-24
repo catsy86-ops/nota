@@ -46,6 +46,7 @@ const LOCAL_EDITS: Record<string, [key: string, edit: Json | number]> = {
   views: ["v1", { name: "Moje" }],
   studyKits: [`k${SEP}z1`, { name: "Inny zestaw" }],
   studyPoints: [`p${SEP}budowa-1${SEP}p1`, { height: 60 }],
+  studyMeasure: [`c${SEP}budowa-1${SEP}o1`, { loop: 0.5 }],
   plans: [`i${SEP}plan-1${SEP}i1`, { quantity: 9 }],
   studyBilling: [`d${SEP}budowa-1`, 99],
   studyVan: [`i${SEP}v1`, { min: 1 }],
@@ -88,6 +89,9 @@ async function seed() {
     yjsStore.doc.getMap("trainingLog").delete("t2");
     yjsStore.doc.getMap("trainingPlans").set("tp1", { ...(FIXTURE.trainingPlans.tp1 as Json), exerciseIds: ["biceps-uginanie"] });
     yjsStore.doc.getMap("views").set("v1", view);
+    // Pomiary instalacji są nowsze niż wzorzec tej wersji (mapa doszła bez podniesienia `SCHEMA_VERSION`).
+    yjsStore.doc.getMap("studyMeasure").set(`c${SEP}budowa-1${SEP}o1`, { id: "o1", order: 1, name: "Gniazda kuchnia", protection: "B16", iso: 500, isoOver: true, loop: 0.42, verdict: "ok" });
+    yjsStore.doc.getMap("studyMeasure").set(`h${SEP}budowa-1`, { date: "2026-12-24", person: "Osoba A", license: "E/1", meter: "Miernik 1" });
   });
   const { mergeCanvasesDump } = await import("@/lib/canvas/store");
   mergeCanvasesDump([{ id: "kanwa-1", name: "Kanwa", createdAt: 1, updatedAt: 1, ...canvas }]);

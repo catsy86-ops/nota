@@ -12,7 +12,7 @@ import { newQuoteItemId, type Job } from "@/lib/study/jobs";
 import { removeQuoteItem, saveQuoteItem, setJobMeta } from "@/lib/study/jobsStore";
 import { removeTemplate, saveTemplate, useTemplates } from "@/lib/study/pricingStore";
 import { planInsert, templateFromJob, TEMPLATE_NAME_MAX } from "@/lib/study/quoteTemplates";
-import { tradePack } from "@/lib/study/trades/registry";
+import { useTradePack } from "./tradeContext";
 
 const fieldCls = "h-9 rounded-field border border-input bg-background px-2 text-base text-foreground outline-hidden focus:ring-2 focus:ring-ring coarse:h-11 sm:text-sm";
 
@@ -21,6 +21,7 @@ const fieldCls = "h-9 rounded-field border border-input bg-background px-2 text-
  * szablon” robi migawkę obecnych pozycji pod nazwą. Szablony synchronizują się z cennikami (`pricingStore.ts`).
  */
 export function QuoteTemplates({ siteId, job }: { siteId: string; job: Job }) {
+  const pack = useTradePack();
   const templates = useTemplates();
   const [pick, setPick] = useState("");
   const [saving, setSaving] = useState(false);
@@ -85,7 +86,7 @@ export function QuoteTemplates({ siteId, job }: { siteId: string; job: Job }) {
       {job.items.length > 0 && (saving ? (
         <form className="flex items-center gap-1.5" onSubmit={(e) => { e.preventDefault(); save(); }} aria-label="Nowy szablon wyceny">
           <input autoFocus value={name} onChange={(e) => setName(e.target.value)} maxLength={TEMPLATE_NAME_MAX} aria-label="Nazwa szablonu"
-            placeholder={`np. ${tradePack().examples.quoteTemplate}`} className={cn(fieldCls, "min-w-0 flex-1")} />
+            placeholder={`np. ${pack.examples.quoteTemplate}`} className={cn(fieldCls, "min-w-0 flex-1")} />
           <Button type="submit" size="sm" variant="outline" disabled={!name.trim()} className="shrink-0 coarse:h-11" data-testid="template-save">Zapisz</Button>
           <LinkButton onClick={() => { setSaving(false); setName(""); }} className="pressable shrink-0 text-xs text-muted-foreground underline underline-offset-2">Anuluj</LinkButton>
         </form>

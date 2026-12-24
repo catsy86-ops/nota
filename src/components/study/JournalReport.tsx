@@ -19,6 +19,7 @@ import { topicTitle } from "@/lib/study/content";
 import { type JournalEntry, type SiteInfo, useStudySlice } from "@/lib/study/store";
 import { whatsappUrl } from "@/lib/study/boss";
 import { entrySiteId } from "@/lib/study/sites";
+import { useTradePrefs } from "@/lib/study/tradePrefs";
 import { reportGeoStore } from "@/lib/study/reportPrefs";
 import { Checkbox } from "@/components/ui/checkbox";
 import { buildJournalReport, dayKeyOf, reportText, reportWhatsApp } from "@/lib/study/report";
@@ -95,9 +96,10 @@ export function JournalReportDialog({
     return journal.filter((e) => jobs.has(entrySiteId(e)) === allJobs);
   }, [journal, site, jobs, allJobs]);
   const withGeo = reportGeoStore.use();
+  const defTrade = useTradePrefs().def;
   const report = useMemo(
-    () => buildJournalReport(scoped, { siteId: site, siteCard: card, sites: cards, from: range[0], to: range[1], shifts, topicTitle, geo: withGeo }),
-    [scoped, site, card, cards, range, shifts, withGeo],
+    () => buildJournalReport(scoped, { siteId: site, siteCard: card, sites: cards, from: range[0], to: range[1], shifts, topicTitle, geo: withGeo, defTrade }),
+    [scoped, site, card, cards, range, shifts, withGeo, defTrade],
   );
   /** Przełącznik ma sens tylko wtedy, gdy któryś wpis z tego zakresu ma lokalizację. */
   const hasGeo = useMemo(() => {

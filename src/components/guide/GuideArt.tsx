@@ -90,6 +90,29 @@ const SCENES: Record<GuideArtId, ReactNode> = {
       {[0, 1, 2].map((i) => <rect key={i} x={30 + i * 20} y={58 - (i === 1 ? 10 : 0)} width="16" height={i === 1 ? 24 : 14} rx="2" className="guide-grow fill-primary/70" style={at(0.75 + i * 0.1)} />)}
     </>
   ),
+  // Ustawienie „Branże”: dwa wiersze z przełącznikami, górny włączony.
+  toggles: (
+    <>
+      <Card />
+      <D d="M44 38H78" t={0.3} />
+      <D d="M44 72H74" t={0.45} />
+      <rect x="92" y="29" width="28" height="17" rx="8.5" className="guide-pop fill-primary" style={at(0.65)} />
+      <circle cx="111.5" cy="37.5" r="5.6" className="guide-pop fill-card" style={at(0.8)} />
+      <rect x="92" y="63" width="28" height="17" rx="8.5" className="guide-pop fill-foreground/25" style={at(0.75)} />
+      <circle cx="100.5" cy="71.5" r="5.6" className="guide-pop fill-card" style={at(0.9)} />
+    </>
+  ),
+  // Kropla i błyskawica: ta sama karta budowy raz w jednej, raz w drugiej branży.
+  trades: (
+    <>
+      <Card x={18} y={24} w={52} h={64} t={0} />
+      <Card x={90} y={24} w={52} h={64} t={0.15} />
+      <D d="M44 38C37 48 33 53 33 60A11 11 0 0 0 55 60C55 53 51 48 44 38Z" t={0.4} />
+      <D d="M119 37L106 59H116L112 76L127 53H117Z" t={0.6} accent />
+      <D d="M66 14C74 8 86 8 94 14M89 9L94 14L88 17" t={0.95} accent />
+      <D d="M94 98C86 104 74 104 66 98M71 103L66 98L72 95" t={1.05} />
+    </>
+  ),
   billing: (
     <>
       <D d="M44 12H116V100L106 94L96 100L86 94L76 100L66 94L56 100L44 94Z" t={0} />

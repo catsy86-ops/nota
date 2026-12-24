@@ -3,6 +3,7 @@ import { linkSiteToClient } from "@/lib/clients/store";
 import { setJobMeta } from "./jobsStore";
 import { freeSiteId, freeSiteName, type SiteInfo } from "./sites";
 import { saveSiteCard } from "./store";
+import { defaultTrade } from "./tradePrefs";
 
 /**
  * „Nowa wycena” z karty klienta (plan wycen i klientów, 4.6, decyzja WK-6): jednym przyciskiem powstaje zlecenie w stanie
@@ -18,7 +19,7 @@ export const quoteSiteName = (clientName: string, taken: readonly SiteInfo[]): s
 export function newQuoteForClient(client: Client, dir: readonly SiteInfo[]): { id: string; name: string } | null {
   const name = quoteSiteName(client.name, dir);
   const id = freeSiteId(dir, name);
-  if (!saveSiteCard(id, { name, address: clientAddress(client), investor: client.name, ...(client.phone ? { phone: client.phone } : {}) })) return null;
+  if (!saveSiteCard(id, { name, address: clientAddress(client), investor: client.name, ...(client.phone ? { phone: client.phone } : {}), trade: defaultTrade() })) return null;
   setJobMeta(id, { status: "quote" });
   linkSiteToClient(id, client.id);
   return { id, name };

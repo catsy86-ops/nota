@@ -11,10 +11,11 @@ import { isCustomId } from "@/lib/study/custom";
 import { fold } from "@/lib/study/siteKey";
 import { toastWithUndo } from "@/lib/undoToast";
 import { cardVariant } from "@/components/ui/card";
-import { tradePack } from "@/lib/study/trades/registry";
+import { useTradePack } from "./tradeContext";
 
 /** Lista do nauki: punkty z materiałów pogrupowane w moduły i tematy. */
 export function StudyChecklist() {
+  const pack = useTradePack();
   const checked = useStudySlice((s) => s.checked);
   const lists = useStudyLists();
   const [onlyCritical, setOnlyCritical] = useState(false);
@@ -69,7 +70,7 @@ export function StudyChecklist() {
           type="search"
           value={query}
           onChange={(ev) => setQuery(ev.target.value)}
-          placeholder={`Szukaj: ${tradePack().examples.checklistSearch}`}
+          placeholder={`Szukaj: ${pack.examples.checklistSearch}`}
           enterKeyHint="search"
           className="h-9 w-full rounded-control border border-input bg-background pl-8 pr-3 text-base focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring coarse:h-11 md:text-sm"
         />

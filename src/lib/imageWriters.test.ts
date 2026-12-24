@@ -6,6 +6,7 @@ import { GC_GRACE_MS } from "@/lib/imageStore";
 import { resetStudyForTests } from "@/lib/study/data";
 import { addJournalEntry, setProblemFault } from "@/lib/study/journalActions";
 import { saveSiteCard, setSiteDocs, setSiteSignature } from "@/lib/study/siteActions";
+import { patchMeasureHead } from "@/lib/study/measureStore";
 import { createPlan } from "@/lib/plans/plansStore";
 import type { Note } from "@/lib/types/note";
 
@@ -36,6 +37,7 @@ const WRITERS: Record<string, string> = {
   "src/components/study/SiteFaultsPanel.tsx": "wpis dziennika: after (usterka)",
   "src/components/study/SiteDocsPanel.tsx": "dokumenty budowy: studySiteItems docs",
   "src/components/study/SiteSignatureDialog.tsx": "karta budowy: signature.image",
+  "src/components/study/MeasureSignatureDialog.tsx": "protokół pomiarów: signature.image w nagłówku `studyMeasure` (journalRefsIn)",
   "src/components/study/SiteExtraWorksPanel.tsx": "wpis dziennika: workSignature (P2.1, journalRefsIn)",
   "src/components/study/TestProtocolDialog.tsx": "wpis dziennika: testSignature (P3.1, journalRefsIn)",
   "src/components/study/useJournalPhotoEdits.ts": "wpis dziennika: images/drawnFrom (edycja: journalImageRefs)",
@@ -139,6 +141,12 @@ describe("Z-6.1: każdy zapis ma czytelnika — bajty przeżywają odśmiecanie 
     const sig = await put();
     setSiteSignature("s1", { image: sig, name: "Jan", at: Date.now() });
     await survives(doc);
+    await survives(sig);
+  });
+
+  it("podpis pod protokołem pomiarów (MeasureSignatureDialog)", async () => {
+    const sig = await put();
+    patchMeasureHead("s1", { signature: { image: sig, name: "Jan", at: Date.now(), print: "0a1b2c3d" } });
     await survives(sig);
   });
 

@@ -7,6 +7,7 @@ import { addShortagesFromDictation, SHORTAGES_MAX } from "@/lib/study/shortages"
 import { parseSpokenEntry } from "@/lib/study/spokenEntry";
 import { matchStage, siteStages, toggleStage } from "@/lib/study/stages";
 import { setSiteShortages, setSiteStages } from "@/lib/study/store";
+import { sitePack } from "@/lib/study/trades/registry";
 import type { JournalDraft } from "@/lib/study/draft";
 
 /** Co wypowiedź może ruszyć w arkuszu wpisu: tekst, pola formularza, wybór budowy i dane budów. */
@@ -33,22 +34,23 @@ export function applySpokenEntry(spoken: string, deps: SpokenEntryDeps): void {
   };
   const parsed = parseSpokenEntry(spoken, { sites: recentSites, fittings: knownFittings });
   if (!parsed.structured) { append(spoken); return; }
+  const name = parsed.site ?? site;
+  const card = name ? findSiteByName(dir, name) : undefined;
+  const pack = sitePack(card);
   const done: string[] = [];
   if (parsed.site) { if (parsed.site !== site) pickSite(parsed.site); done.push(`budowa ${parsed.site}`); }
   if (parsed.kind) { patch({ kind: parsed.kind }); done.push(KIND_LABEL[parsed.kind]); }
   if (parsed.fittings.length > 0) {
     patch({ fittings: mergeFittings(getForm().fittings ?? [], parsed.fittings) });
-    done.push(`kształtki: ${fittingsLine(parsed.fittings)}`);
+    done.push(`${pack.material.pieces.accMany}: ${fittingsLine(parsed.fittings)}`);
   }
-  const name = parsed.site ?? site;
-  const card = name ? findSiteByName(dir, name) : undefined;
   // „etap próba szczelności zrobiony” — odhacza etap w karcie budowy (już odhaczony zostaje z pierwszą datą).
   if (parsed.stage) {
     const stages = siteStages(card);
     const hit = card ? matchStage(stages, parsed.stage) : null;
     if (!card || !hit) {
       toast.error(card ? `Nie ma takiego etapu: „${parsed.stage}”` : "Etapy są w karcie budowy", {
-        description: card ? "Powiedz nazwę jak na liście etapów, np. „etap próba szczelności zrobiony”." : "Najpierw wybierz budowę wpisu albo powiedz jej nazwę na początku.",
+        description: card ? `Powiedz nazwę jak na liście etapów, np. „${pack.examples.spokenStage}”.` : "Najpierw wybierz budowę wpisu albo powiedz jej nazwę na początku.",
       });
     } else {
       if (hit.done === undefined) setSiteStages(card.id, toggleStage(stages, hit.id, Date.now()), stages);

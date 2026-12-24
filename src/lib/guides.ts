@@ -7,7 +7,8 @@ import { POWLOKA, SIGNALS } from "@/lib/storage/names";
 
 export type GuideArtId =
   | "welcome" | "style" | "capture"
-  | "journal" | "site" | "points" | "material" | "billing";
+  | "journal" | "site" | "points" | "material" | "billing"
+  | "toggles" | "trades";
 
 export interface GuideStep {
   id: string;
@@ -85,6 +86,32 @@ export const WORK_STEPS: GuideStep[] = [
   {
     id: "billing", art: "billing", chip: "zł", title: "Rozliczenie i raport",
     desc: "Panel „Rozliczenie”: godziny, od punktu albo ryczałt, zaliczki i „Zostało do zapłaty”. „Raport” wysyła szefowi podsumowanie dnia albo tygodnia.",
+  },
+];
+
+/** Jak przełączać branże Pracy: włączenie, nowa budowa, zmiana w karcie, dwie naraz, wyłączenie. */
+export const TRADE_STEPS: readonly GuideStep[] = [
+  {
+    id: "trade-on", art: "toggles", title: "Włącz swoje branże",
+    desc: "Ustawienia → Ogólne → „Branże”: włącz Hydraulika, Elektryka albo obie. „Domyślna dla nowych budów” to branża, którą dostanie też budowa założona prosto z wpisu.",
+  },
+  {
+    id: "trade-new", art: "trades", chip: "nowa", title: "Branża nowej budowy",
+    desc: "W oknie „Nowa budowa” kliknij Hydraulik albo Elektryk. Etapy, punkty, materiał, listy i dokumenty ustawią się same.",
+    phone: "W oknie „Nowa budowa” stuknij Hydraulik albo Elektryk. Etapy, punkty, materiał, listy i dokumenty ustawią się same.",
+  },
+  {
+    id: "trade-change", art: "site", chip: "Papiery", title: "Zmiana branży budowy",
+    desc: "Otwórz kartę budowy, wejdź w „Papiery” i na dole wybierz „Branża”. Zrobione i własne etapy, punkty, materiał i wpisy zostają. „Cofnij” przywraca poprzednią listę etapów.",
+  },
+  {
+    id: "trade-mix", art: "points", chip: "+ etapy", title: "Dwie branże na jednej budowie",
+    desc: "Remont z wodą i prądem: pod etapami kliknij „Etapy: Elektryk” albo „Etapy: Hydraulik”, a kroki drugiej branży dojdą do listy. Jej punkty są na końcu listy „Dodaj punkt”.",
+    phone: "Remont z wodą i prądem: pod etapami stuknij „Etapy: Elektryk” albo „Etapy: Hydraulik”, a kroki drugiej branży dojdą do listy. Jej punkty są na końcu listy „Dodaj punkt”.",
+  },
+  {
+    id: "trade-off", art: "toggles", chip: "jedna", title: "Jedna branża, bez pytań",
+    desc: "Wyłącz w Ustawieniach tę, której nie używasz. Wybór branży zniknie z Pracy, a jej budowy i wpisy zostaną. Bez Hydraulika chowa się też Nauka, postęp zostaje.",
   },
 ];
 

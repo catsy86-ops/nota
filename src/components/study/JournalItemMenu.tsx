@@ -8,6 +8,7 @@ import { shareOrCopy } from "@/lib/shareOrCopy";
 import { toastWithUndo } from "@/lib/undoToast";
 import { openJournalEdit } from "@/lib/study/entrySheet";
 import { entryShareText } from "@/lib/study/journalView";
+import type { TradeId } from "@/lib/study/trades/types";
 import { removeJournalEntry, restoreJournalEntry, type JournalEntry } from "@/lib/study/store";
 import { pluralPl } from "@/lib/plural";
 import { splitPhotoSeries } from "@/lib/study/photoEntry";
@@ -21,8 +22,9 @@ import { copyFailed } from "@/lib/study/failToast";
  * Menu „⋯” przy wpisie dziennika (prośba właściciela 2026-10-30): edycja w tym samym arkuszu co nowy wpis,
  * rozwiązanie problemu, kopiowanie i wysyłka tekstu, usunięcie z „Cofnij”. Zastępuje sam ołówek.
  */
-export function JournalItemMenu({ entry: e, resolved, onToggleResolved }: {
+export function JournalItemMenu({ entry: e, trade, resolved, onToggleResolved }: {
   entry: JournalEntry;
+  trade: TradeId;
   resolved: boolean;
   onToggleResolved: () => void;
 }) {
@@ -33,7 +35,7 @@ export function JournalItemMenu({ entry: e, resolved, onToggleResolved }: {
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(entryShareText(e));
+      await navigator.clipboard.writeText(entryShareText(e, trade));
       toast.success("Skopiowano wpis");
     } catch {
       copyFailed();
@@ -41,7 +43,7 @@ export function JournalItemMenu({ entry: e, resolved, onToggleResolved }: {
   }
 
   async function share() {
-    const outcome = await shareOrCopy({ title: e.site.trim() || "Wpis z budowy", text: entryShareText(e) });
+    const outcome = await shareOrCopy({ title: e.site.trim() || "Wpis z budowy", text: entryShareText(e, trade) });
     if (outcome === "copied") toast.success("Skopiowano wpis — wklej, gdzie trzeba");
     else if (outcome === "failed") copyFailed();
   }

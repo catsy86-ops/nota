@@ -17,11 +17,14 @@ interface ExperienceInput {
   doneTopics: readonly string[];
   /** Ile tematów jest w sumie (18). */
   totalTopics: number;
+  /** Branże z próbami szczelności włączone — wtedy także zero prób jest informacją. */
+  pressure?: boolean;
 }
 
 export interface ExperienceCard {
   sites: string[];
-  tests: number;
+  /** Próby szczelności; `null` — branża bez prób i bez ani jednej w dzienniku. */
+  tests: number | null;
   testsOk: number;
   doneTopics: string[];
   totalTopics: number;
@@ -32,7 +35,7 @@ export function buildExperience(input: ExperienceInput): ExperienceCard {
   const tests = input.journal.filter((e) => e.test);
   return {
     sites: input.sites.filter((s) => s.count > 0).map((s) => s.name),
-    tests: tests.length,
+    tests: tests.length === 0 && input.pressure === false ? null : tests.length,
     testsOk: tests.filter((e) => e.test?.ok).length,
     doneTopics: [...input.doneTopics],
     totalTopics: input.totalTopics,
@@ -45,7 +48,7 @@ export function experienceText(card: ExperienceCard, today: string): string {
   const lines = [`# Karta doświadczenia`, "", `Stan na ${today}.`, ""];
   const sites = card.sites.length;
   lines.push(`- Budowy: ${sites}${sites > 0 ? ` (${card.sites.join(", ")})` : ""}`);
-  lines.push(`- Próby szczelności: ${card.tests}${card.tests > 0 ? `, w tym pozytywne: ${card.testsOk}` : ""}`);
+  if (card.tests !== null) lines.push(`- Próby szczelności: ${card.tests}${card.tests > 0 ? `, w tym pozytywne: ${card.testsOk}` : ""}`);
   lines.push(`- Opanowane tematy: ${card.doneTopics.length} z ${card.totalTopics}`);
   for (const t of card.doneTopics) lines.push(`  - ${t}`);
   const { seen, right, percent } = card.accuracy;

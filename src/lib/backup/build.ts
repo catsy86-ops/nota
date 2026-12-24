@@ -194,6 +194,7 @@ export async function buildFullBackupWithReport(opts: { attachmentBudget?: numbe
   const { weightDump, measuresDump } = await import("@/lib/weight/store");
   const { kitsDump } = await import("@/lib/study/kitsStore");
   const { pointsDump } = await import("@/lib/study/pointsStore");
+  const { siteMeasureDump } = await import("@/lib/study/measureStore");
   const { billingDump } = await import("@/lib/study/billingStore");
   const { jobsDump } = await import("@/lib/study/jobsStore");
   const { invoicesDump, unreadableInvoices } = await import("@/lib/ksef/invoicesStore");
@@ -264,6 +265,8 @@ export async function buildFullBackupWithReport(opts: { attachmentBudget?: numbe
     canvases: JSON.stringify((await import("@/lib/canvas/store")).canvasesDump()),
     // Punkty w pomieszczeniach budów (H2.1) — osobna mapa, scalana bez nadpisywania.
     points: JSON.stringify(pointsDump()),
+    // Pomiary instalacji elektrycznej budów — osobna mapa, scalana bez nadpisywania.
+    siteMeasure: JSON.stringify(siteMeasureDump()),
     // Sposób rozliczenia budów (H3.1) — osobna mapa, scalana bez nadpisywania.
     billing: JSON.stringify(billingDump()),
     // Zlecenia własne — fuchy (H3.4): status, wycena; osobna mapa, scalana bez nadpisywania.

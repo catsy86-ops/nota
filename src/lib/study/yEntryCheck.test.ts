@@ -14,12 +14,26 @@ describe("lista przed wejściem — dokument Yjs", () => {
 
   it("bez własnej listy daje domyślną; własna przechodzi na drugi telefon", () => {
     const [a, b] = pair();
-    expect(a.get().custom).toBe(false);
-    expect(a.get().items).toEqual(DEFAULT_CHECK_ITEMS);
+    expect(a.get().lists.hydraulik).toEqual({ custom: false, items: DEFAULT_CHECK_ITEMS });
     a.setItems([{ id: "k-1", text: "Klucz" }]);
-    expect(b.get()).toMatchObject({ custom: true, items: [{ id: "k-1", text: "Klucz" }] });
+    expect(b.get().lists.hydraulik).toMatchObject({ custom: true, items: [{ id: "k-1", text: "Klucz" }] });
     b.setItems(null);
-    expect(a.get().custom).toBe(false);
+    expect(a.get().lists.hydraulik.custom).toBe(false);
+  });
+
+  it("każda branża ma swoją listę; kopia niesie obie, a lista hydraulika leży tam, gdzie dawniej", () => {
+    const doc = new Y.Doc();
+    const a = createYEntryCheck(doc);
+    a.setItems([{ id: "k-1", text: "Klucz" }]);
+    a.setItems([{ id: "k-2", text: "Próbnik napięcia" }], "elektryk");
+    expect(a.get().lists.hydraulik.items).toEqual([{ id: "k-1", text: "Klucz" }]);
+    expect(a.get().lists.elektryk).toEqual({ custom: true, items: [{ id: "k-2", text: "Próbnik napięcia" }] });
+    const c = createYEntryCheck(new Y.Doc());
+    c.mergeDump(JSON.parse(JSON.stringify(a.dump())));
+    expect(c.get().lists).toEqual(a.get().lists);
+    a.setItems(null, "elektryk");
+    expect(a.get().lists.elektryk.custom).toBe(false);
+    expect(a.get().lists.hydraulik.custom).toBe(true);
   });
 
   it("odhaczenia różnych budów scalają się, a stare dni wypadają", () => {
@@ -39,7 +53,7 @@ describe("lista przed wejściem — dokument Yjs", () => {
     const [c] = pair();
     c.setRecord({ site: "s1", day: "2026-10-22", done: [] });
     c.mergeDump(dump);
-    expect(c.get().items).toEqual([{ id: "k-1", text: "Klucz" }]);
+    expect(c.get().lists.hydraulik.items).toEqual([{ id: "k-1", text: "Klucz" }]);
     expect([...c.get().records.values()][0].done).toEqual([]);
     c.mergeDump("śmieć");
     expect(c.get().records.size).toBe(1);

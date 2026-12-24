@@ -20,7 +20,7 @@ import {
 import { useSitePoints } from "@/lib/study/pointsStore";
 import { pointType } from "@/lib/study/points";
 import { useLatestRef } from "@/hooks/useLatestRef";
-import { tradePack } from "@/lib/study/trades/registry";
+import { sitePack, tradeOf, tradePack } from "@/lib/study/trades/registry";
 
 const STATUS_CLASS: Record<ShortageStatus, string> = {
   // Czerwień, nie ostrzeżenie: w motywie bursztyn (kolor główny) i ostrzeżenie są prawie tym samym kolorem,
@@ -54,12 +54,17 @@ export function SiteShortagesPanel({ site }: { site: SiteInfo }) {
   const openLabel = [missing > 0 ? `${missing} brakuje` : null, ordered > 0 ? `${ordered} w drodze` : null].filter(Boolean).join(" · ");
   // P1.4: częste pozycje ze wszystkich budów — „+1” jednym stuknięciem, bez klawiatury.
   const dir = useSiteDirectory();
-  // B2.8: na pierwszej budowie (mało historii) pigułki uzupełnia katalog wybranego systemu: rura i kształtki.
+  // B2.8: na pierwszej budowie (mało historii) pigułki uzupełnia katalog: dwie długości i materiał w sztukach.
+  // Historia i katalog tylko z branży tej budowy — elektryk nie zamawia rur.
   const prefs = useCatalogPrefs();
-  const frequent = useMemo(() => shortageSuggestions(
-    frequentShortages(dir.map((x) => x.shortages ?? [])),
-    [...catalogPipes(prefs.system).slice(0, 2), ...catalogFittings(prefs.system, prefs.size)],
-  ), [dir, prefs.system, prefs.size]);
+  const trade = tradeOf(site);
+  const frequent = useMemo(() => {
+    const { pieceGroups, lengthGroups } = tradePack(trade).material;
+    const lengths = lengthGroups?.[0].items ?? catalogPipes(prefs.system);
+    // Z grup po jednej pozycji: puszka, gniazdo, wyłącznik, złączka — a nie cztery puszki.
+    const pieces = pieceGroups?.map((g) => g.items[0]) ?? catalogFittings(prefs.system, prefs.size);
+    return shortageSuggestions(frequentShortages(dir.filter((x) => tradeOf(x) === trade).map((x) => x.shortages ?? [])), [...lengths.slice(0, 2), ...pieces]);
+  }, [dir, trade, prefs.system, prefs.size]);
   const open = missing + ordered;
   const delivered = list.length - open;
 
@@ -232,7 +237,7 @@ export function SiteShortagesPanel({ site }: { site: SiteInfo }) {
             value={text}
             onChange={(e) => setText(e.target.value)}
             maxLength={SHORTAGE_TEXT_MAX}
-            placeholder={`Czego brakuje, np. ${tradePack().examples.shortage}`}
+            placeholder={`Czego brakuje, np. ${sitePack(site).examples.shortage}`}
             aria-label="Czego brakuje"
             autoComplete="off"
             className="h-9 min-w-0 flex-1 rounded-field border border-input bg-background px-2.5 text-base outline-hidden focus:ring-2 focus:ring-ring coarse:h-11 phone:basis-full sm:text-sm"

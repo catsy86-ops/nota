@@ -1,6 +1,24 @@
-import { useEffect, useState } from "react";
-import { GUIDE_EVENT, markGuideSeen, shouldAutoShow, WORK_STEPS } from "@/lib/guides";
+import { useEffect, useMemo, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { GUIDE_EVENT, markGuideSeen, shouldAutoShow, WORK_STEPS, type GuideStep } from "@/lib/guides";
+import { useTradePrefs } from "@/lib/study/tradePrefs";
+import { BASE_TRADE, tradePack } from "@/lib/study/trades/registry";
+import type { TradeId } from "@/lib/study/trades/types";
+import { materialPhrase } from "@/lib/study/trades/words";
 import { GuideDialog } from "./GuideDialog";
+import { TradeGuide } from "./TradeGuide";
+
+/** Karty przewodnika słowami włączonych branż; przy samym hydrauliku tekst z `WORK_STEPS` bez zmian. */
+function stepsFor(on: readonly TradeId[], def: TradeId): GuideStep[] {
+  if (on.length === 1 && on[0] === BASE_TRADE) return WORK_STEPS;
+  const material = (t: string) => t.replace("kształtki i rury", materialPhrase(on));
+  const { podejscie, proba, montaz } = tradePack(def).points.stepLabel;
+  return WORK_STEPS.map((s) => {
+    if (s.id === "journal") return { ...s, desc: material(s.desc), ...(s.phone ? { phone: material(s.phone) } : {}) };
+    if (s.id === "points" && def !== BASE_TRADE) return { ...s, chip: "3 kroki", desc: s.desc.replace("podejście, próba, biały montaż", `${podejscie}, ${proba}, ${montaz}`) };
+    return s;
+  });
+}
 
 /**
  * Przewodnik po Pracy (5 kart: wpis, karta budowy, punkty, materiał, rozliczenie). Sam z siebie
@@ -9,6 +27,10 @@ import { GuideDialog } from "./GuideDialog";
 export function WorkGuide() {
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(0);
+  const [trades, setTrades] = useState(false);
+  const { on, def } = useTradePrefs();
+  const steps = useMemo(() => stepsFor(on, def), [on, def]);
+  const last = step === steps.length - 1;
 
   useEffect(() => {
     if (!shouldAutoShow("work")) return;
@@ -28,5 +50,11 @@ export function WorkGuide() {
     setStep(0);
   }
 
-  return <GuideDialog open={open} label="Przewodnik po Pracy" steps={WORK_STEPS} step={step} onStep={setStep} onClose={close} doneLabel="Do roboty" testId="work-guide" />;
+  return (
+    <>
+      <GuideDialog open={open} label="Przewodnik po Pracy" steps={steps} step={step} onStep={setStep} onClose={close} doneLabel="Do roboty" testId="work-guide"
+        extra={last ? <Button type="button" variant="outline" size="sm" className="mx-auto coarse:h-11" onClick={() => { close(); setTrades(true); }}>Jak przełączać branże</Button> : undefined} />
+      <TradeGuide open={trades} onClose={() => setTrades(false)} />
+    </>
+  );
 }

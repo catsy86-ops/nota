@@ -1,5 +1,7 @@
 import type { CompanyPricing } from "@/lib/pricing";
 import { FITTING_SUGGESTIONS, fittingKey } from "./fittings";
+import { BASE_TRADE, tradePack } from "./trades/registry";
+import type { TradeId } from "./trades/types";
 import { priceOf, type PriceList } from "./materialUsage";
 import type { QuoteKind } from "./jobs";
 
@@ -14,11 +16,13 @@ interface PriceChip {
 }
 
 /**
- * Kształtki z katalogu podpowiedzi, które mają cenę w cenniku (nazwa z ogonkami z katalogu, nie złożony klucz cennika).
+ * Kształtki (albo osprzęt i przewody innej branży) z katalogu podpowiedzi, które mają cenę w cenniku (nazwa z ogonkami z katalogu, nie złożony klucz cennika).
  * Własne nazwy spoza katalogu mają cenę, ale chip dla nich pojawi się dopiero, gdy wpiszesz nazwę (`suggestPrice`).
  */
-export function materialChips(prices: PriceList): PriceChip[] {
-  return FITTING_SUGGESTIONS.flatMap((name) => {
+export function materialChips(prices: PriceList, trade: TradeId = BASE_TRADE): PriceChip[] {
+  const { pieceGroups, lengthGroups } = tradePack(trade).material;
+  const names = pieceGroups ? [...pieceGroups, ...(lengthGroups ?? [])].flatMap((g) => g.items) : FITTING_SUGGESTIONS;
+  return names.flatMap((name) => {
     const price = priceOf(prices, name);
     return price === undefined ? [] : [{ name, price }];
   });

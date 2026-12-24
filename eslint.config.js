@@ -148,6 +148,9 @@ export default tseslint.config(
       "src/lib/study/yEntryCheck.test.ts",
       "src/lib/study/yKits.ts",
       "src/lib/study/yPoints.ts",
+      // Pomiary instalacji elektrycznej: mapa `studyMeasure` (wzór yPoints) i jej test scalania.
+      "src/lib/study/yMeasure.ts",
+      "src/lib/study/yMeasure.test.ts",
       "src/lib/study/yBilling.ts",
       "src/lib/study/yJobs.ts",
       "src/lib/study/yPricing.ts",

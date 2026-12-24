@@ -28,7 +28,10 @@ import { addJournalEntry, columnOf, getStudy, removeJournalEntry, restoreJournal
 import { clearJournalDraft, EMPTY_DRAFT, getJournalDraft, patchJournalDraft, useJournalDraft } from "@/lib/study/draft";
 import { closeJournalSheet, openJournalEdit, getJournalEditBase, getJournalEditForm, markFreshEntry, patchJournalEditForm, takeVoiceRequest, useJournalEditForm, useJournalSheet } from "@/lib/study/entrySheet";
 import { KIND_LABEL, recentSiteTexts, yesterdaySiteText } from "@/lib/study/journalView";
-import { findSiteByName, siteKey } from "@/lib/study/sites";
+import { entrySiteId, findSiteByName, siteKey } from "@/lib/study/sites";
+import { tradeOf, tradePack } from "@/lib/study/trades/registry";
+import { useTradePrefs } from "@/lib/study/tradePrefs";
+import { TradeContext } from "./tradeContext";
 import { setSiteSupply, useVan } from "@/lib/study/vanStore";
 import { nearestSite } from "@/lib/study/geo";
 import { lastSiteMaterial, suggestFittingNames } from "@/lib/study/fittings";
@@ -85,9 +88,6 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
   const [emptyAttempt, setEmptyAttempt] = useState(false);
   // Ochrona przed podwójnym zapisem (dwa szybkie stuknięcia przy zamykaniu arkusza).
   const submittingRef = useRef(false);
-  /** Kształtki i rury z poprzednich wpisów — podpowiedzi nazw (H1.1). */
-  const fittingHistory = useMemo(() => journal.map((e) => e.fittings), [journal]);
-  const pipeHistory = useMemo(() => journal.map((e) => e.pipes), [journal]);
   const [editingWhen, setEditingWhen] = useState(false);
   const textRef = useRef<HTMLTextAreaElement>(null);
 
@@ -115,6 +115,18 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
   const { commitSite, pickSite, siteChips } = siteEditor;
   /** Karta budowy wybranej w polu (brak = bez budowy albo nieznana nazwa) — dla podpowiedzi tekstu i etapów. */
   const siteCard = useMemo(() => findSiteByName(dir, site), [dir, site]);
+  // Branża wpisu: z karty budowy, a bez karty — domyślna (taką dostanie nowa budowa).
+  const { on: enabledTrades, def: defTrade } = useTradePrefs();
+  const trade = siteCard ? tradeOf(siteCard) : defTrade;
+  const pack = tradePack(trade);
+  /** Materiał z poprzednich wpisów tej samej branży — podpowiedzi nazw (H1.1). Przy jednej branży bierze się cały dziennik. */
+  const history = useMemo(() => {
+    if (enabledTrades.length === 1 && enabledTrades[0] === trade) return journal;
+    const trades = new Map(dir.map((s) => [s.id, tradeOf(s)]));
+    return journal.filter((e) => (trades.get(entrySiteId(e)) ?? defTrade) === trade);
+  }, [journal, dir, trade, defTrade, enabledTrades]);
+  const fittingHistory = useMemo(() => history.map((e) => e.fittings), [history]);
+  const pipeHistory = useMemo(() => history.map((e) => e.pipes), [history]);
   // W1.4: „Jak ostatnio” — materiał z ostatniego wpisu tej budowy; tylko przy nowym wpisie.
   // Tylko przy otwartym nowym wpisie — arkusz jest zamontowany cały czas, a dziennik zmienia się też przez synchronizację.
   const siteIdForLast = open && !isEdit ? siteCard?.id ?? siteKey(site) : "";
@@ -164,7 +176,7 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
   const nearby = useMemo(() => (geo ? nearestSite(dir, geo) : null), [geo, dir]);
 
   /** Nazwy kształtek do dopasowania dyktowania (historia i podpowiedzi). */
-  const knownFittings = useMemo(() => suggestFittingNames(fittingHistory, []), [fittingHistory]);
+  const knownFittings = useMemo(() => suggestFittingNames(fittingHistory, [], pack.material.pieceGroups?.flatMap((g) => g.items)), [fittingHistory, pack]);
   // Ręce zajęte robotą: dyktowanie dopisuje rozpoznane zdanie na końcu wpisu. Gdy w wypowiedzi padnie
   // budowa, rodzaj albo kształtki („Lipowa, problem, przeciek przy trójniku, kolano 16 cztery sztuki”),
   // trafiają do swoich pól, a do tekstu idzie reszta (`spokenEntry.ts`).
@@ -266,6 +278,7 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
   const entryForm = { form, getForm, patch };
 
   return (
+    <TradeContext value={trade}>
     <Sheet open={open} onOpenChange={(o) => { if (!o) closeJournalSheet(); }}>
       <SheetContent
         side={isMobile ? "bottom" : "right"}
@@ -394,7 +407,7 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
         <div className="shrink-0 border-t border-border bg-background px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
           {emptyAttempt && (
             <p id="journal-empty-hint" role="alert" className="text-sm text-destructive-ink">
-              Wpisz, co się dzieje, albo dodaj zdjęcie, nagranie, próbę, kształtki, etap, pomiar spadku albo kod.
+              {`Wpisz, co się dzieje, albo dodaj ${pack.examples.entryParts}.`}
             </p>
           )}
           <div className="flex gap-2">
@@ -413,5 +426,6 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
         </div>
       </SheetContent>
     </Sheet>
+    </TradeContext>
   );
 }

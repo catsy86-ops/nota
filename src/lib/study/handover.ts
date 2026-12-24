@@ -7,9 +7,10 @@ import { entryOldestFirst, type JournalEntry } from "./journalEntry";
 import { signatureCovers, type SiteSignature } from "./signature";
 import { fnv1a } from "@/lib/fnv1a";
 import { acceptanceChecklist } from "./stageTemplates";
-import { pointPhotoPairs, pointsProgress, pointType, POINT_STEPS, sidesLabel, STEP_LABEL, type PointShot, type Room, type WaterPoint } from "./points";
+import { pointPhotoPairs, pointsProgress, pointType, POINT_STEPS, sidesLabel, stepLabel, type PointShot, type Room, type WaterPoint } from "./points";
 import { dateDmy } from "@/lib/dateFormat";
-import { tradePack } from "./trades/registry";
+import { tradeOf, tradePack } from "./trades/registry";
+import type { TradeId } from "./trades/types";
 
 /**
  * Protokół odbioru dla inwestora — jedna kartka na koniec budowy: dane budowy, etapy z datami,
@@ -75,6 +76,8 @@ export interface HandoverSlope {
 
 export interface Handover {
   site: string;
+  /** Branża budowy: tytuł protokołu i to, czy brak próby szczelności w ogóle coś znaczy. */
+  trade: TradeId;
   address: string;
   investor: string;
   /** „1–14 października 2026”; `null` = budowa bez wpisów. */
@@ -128,7 +131,7 @@ function photoEntriesOf(entries: JournalEntry[], scoped: SitePoints | null): Jou
  * zdjęć i punkty. Liczony z danych, nie z gotowych napisów — zmiana sformułowania w nowej wersji aplikacji nie może
  * udawać zmiany po podpisie. Zdjęcia tylko liczbą, bo archiwizacja podmienia ich klucze na miniatury.
  */
-export function handoverPrint(journal: readonly JournalEntry[], site: Pick<SiteCard, "id" | "stages">, sitePoints?: SitePoints, scope?: readonly string[]): string {
+export function handoverPrint(journal: readonly JournalEntry[], site: Pick<SiteCard, "id" | "stages" | "trade">, sitePoints?: SitePoints, scope?: readonly string[]): string {
   const entries = journal.filter((e) => entrySiteId(e) === site.id).sort(entryOldestFirst);
   const scoped = scopedPoints(sitePoints, scope);
   const shown = scoped ?? sitePoints;
@@ -137,7 +140,7 @@ export function handoverPrint(journal: readonly JournalEntry[], site: Pick<SiteC
     entries.filter((e) => e.test).map((e) => [e.at, e.test!.medium, e.test!.bar, e.test!.minutes, e.test!.drop, e.test!.ok]),
     entries.filter((e) => e.level !== undefined).map((e) => [e.at, e.level]),
     entries.filter((e) => e.kind === "problem" && e.resolved === undefined).map((e) => [e.at, e.text.trim()]),
-    acceptanceChecklist(siteStages(site), entries)?.filter((c) => c.done).length ?? 0,
+    acceptanceChecklist(siteStages(site), entries, tradeOf(site))?.filter((c) => c.done).length ?? 0,
     photoEntriesOf(entries, scoped).reduce((n, e) => n + e.images.length, 0),
     (shown?.points ?? []).map((p) => [p.id, p.room, p.type, p.height ?? 0, ...POINT_STEPS.map((s) => p.steps[s] ?? 0)]),
     (shown?.rooms ?? []).map((r) => [r.id, r.name]),
@@ -145,7 +148,7 @@ export function handoverPrint(journal: readonly JournalEntry[], site: Pick<SiteC
 }
 
 /** Czy treść protokołu zmieniła się po podpisie. Podpis bez odcisku (starszy) — po datach: coś zapisano później. */
-export function signatureStale(journal: readonly JournalEntry[], site: Pick<SiteCard, "id" | "stages" | "signature">, sitePoints?: SitePoints): boolean {
+export function signatureStale(journal: readonly JournalEntry[], site: Pick<SiteCard, "id" | "stages" | "signature" | "trade">, sitePoints?: SitePoints): boolean {
   const sig = site.signature;
   if (!sig) return false;
   if (sig.print) return sig.print !== handoverPrint(journal, site, sitePoints, sig.scope);
@@ -160,7 +163,7 @@ export const STALE_SIGNATURE = "treść zmieniono po podpisie";
 
 export function buildHandover(
   journal: readonly JournalEntry[],
-  site: Pick<SiteCard, "id" | "name" | "address" | "investor" | "stages" | "signature">,
+  site: Pick<SiteCard, "id" | "name" | "address" | "investor" | "stages" | "signature" | "trade">,
   now: number = Date.now(),
   /** Pomieszczenia i punkty budowy (`pointsStore.ts`); brak = protokół bez sekcji punktów. */
   sitePoints?: SitePoints,
@@ -194,8 +197,10 @@ export function buildHandover(
     .filter((g) => g.photos.length > 0);
   const first = entries[0]?.at;
   const last = entries[entries.length - 1]?.at;
+  const trade = tradeOf(site);
   return {
     site: site.name,
+    trade,
     address: site.address,
     investor: site.investor,
     period: first !== undefined && last !== undefined ? periodLabel(dayKeyOf(first), dayKeyOf(last)) : null,
@@ -214,16 +219,16 @@ export function buildHandover(
     photos: photos.slice(0, HANDOVER_PHOTOS_MAX),
     photoGroups,
     morePhotos: Math.max(0, photos.length - HANDOVER_PHOTOS_MAX),
-    ...handoverPoints(entries, scoped ?? sitePoints),
+    ...handoverPoints(entries, trade, scoped ?? sitePoints),
     signature: signature ? { ...signature } : null,
     signatureStale: !!signature && signatureStale(journal, site, sitePoints),
     scope: scoped ? scoped.rooms.map((r) => r.name) : null,
-    checklist: acceptanceChecklist(stageList, entries),
+    checklist: acceptanceChecklist(stageList, entries, trade),
   };
 }
 
 /** Sekcja punktów: pomieszczenia w kolejności karty, w nich punkty; zdjęcia liczone z wpisów z `point`. */
-function handoverPoints(entries: readonly JournalEntry[], sp?: { rooms: readonly Room[]; points: readonly WaterPoint[] }): Pick<Handover, "rooms" | "pointsDone"> {
+function handoverPoints(entries: readonly JournalEntry[], trade: TradeId, sp?: { rooms: readonly Room[]; points: readonly WaterPoint[] }): Pick<Handover, "rooms" | "pointsDone"> {
   if (!sp || sp.points.length === 0) return { rooms: null, pointsDone: null };
   const photos = new Map<string, number>();
   for (const e of entries) if (e.point) photos.set(e.point, (photos.get(e.point) ?? 0) + e.images.length);
@@ -235,7 +240,7 @@ function handoverPoints(entries: readonly JournalEntry[], sp?: { rooms: readonly
         label: pointType(p.type).label,
         sides: sidesLabel(p.sides),
         ...(p.height !== undefined ? { height: p.height } : {}),
-        steps: POINT_STEPS.filter((s) => p.steps[s] !== undefined).map((s) => ({ label: STEP_LABEL[s], at: p.steps[s]! })),
+        steps: POINT_STEPS.filter((s) => p.steps[s] !== undefined).map((s) => ({ label: stepLabel(s, p.type, trade), at: p.steps[s]! })),
         photos: photos.get(p.id) ?? 0,
         ...(pairs.has(p.id) ? { pair: pairs.get(p.id)! } : {}),
       })),
@@ -257,8 +262,11 @@ export const signerLabel = (s: Pick<SiteSignature, "name">) => s.name || "inwest
 const shortDate = dateDmy;
 
 /** Tytuł protokołu z paczki branży: całość albo odbiór częściowy (P3.4); `paper` — wydruk i PDF, `text` — notatka i wiadomość. */
-export const handoverTitle = (h: Pick<Handover, "scope">, form: "paper" | "text"): string =>
-  tradePack().documents.handoverTitle[form][h.scope ? "partial" : "whole"];
+/** Sekcja prób szczelności: zawsze u hydraulika (jej brak też jest informacją), w innej branży tylko z próbami. */
+export const showsPressureTests = (h: Pick<Handover, "trade" | "tests">): boolean => tradePack(h.trade).protocol === "pressure" || h.tests.length > 0;
+
+export const handoverTitle = (h: Pick<Handover, "scope" | "trade">, form: "paper" | "text"): string =>
+  tradePack(h.trade).documents.handoverTitle[form][h.scope ? "partial" : "whole"];
 
 /** Protokół jako tekst (do notatki albo wiadomości) — ta sama treść co wydruk, bez zdjęć. */
 export function handoverText(h: Handover): string {
@@ -283,9 +291,11 @@ export function handoverText(h: Handover): string {
     lines.push("", "## Lista kontrolna przed odbiorem");
     for (const c of h.checklist) lines.push(`- [${c.done ? "x" : " "}] ${c.item}`);
   }
-  lines.push("", "## Próby szczelności");
-  if (h.tests.length === 0) lines.push("Brak protokołów prób w dzienniku.");
-  for (const t of h.tests) lines.push(`- ${shortDate(t.at)} ${t.line}`);
+  if (showsPressureTests(h)) {
+    lines.push("", "## Próby szczelności");
+    if (h.tests.length === 0) lines.push("Brak protokołów prób w dzienniku.");
+    for (const t of h.tests) lines.push(`- ${shortDate(t.at)} ${t.line}`);
+  }
   if (h.slopes.length > 0) {
     lines.push("", "## Spadki rur (pomiar orientacyjny z telefonu)");
     for (const sl of h.slopes) lines.push(`- ${shortDate(sl.at)} ${sl.line}`);

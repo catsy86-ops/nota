@@ -9,6 +9,8 @@ import { metersLabel } from "@/lib/study/pipes";
 import { sharedSupplierPhone, wholesaleText, whatsappOrderUrl, type VanBuy, type WholesaleGroup } from "@/lib/study/order";
 import { markSiteOrdered, undoSiteOrdered } from "@/lib/study/store";
 import type { SiteInfo } from "@/lib/study/sites";
+import { useTradePrefs } from "@/lib/study/tradePrefs";
+import { materialPhrase } from "@/lib/study/trades/words";
 
 /**
  * H1.4 Jedna lista do hurtowni: braki i materiał od ostatniego zamówienia ze wszystkich budów w toku,
@@ -23,6 +25,7 @@ export function WholesaleOrderDialog({ open, onOpenChange, groups, van, dir }: {
   van: readonly VanBuy[];
   dir: readonly SiteInfo[];
 }) {
+  const trades = useTradePrefs().on;
   const text = () => wholesaleText(groups, van);
   const empty = groups.length === 0 && van.length === 0;
   const phone = sharedSupplierPhone(groups.map((g) => dir.find((s) => s.id === g.siteId)?.supplierPhone));
@@ -58,7 +61,7 @@ export function WholesaleOrderDialog({ open, onOpenChange, groups, van, dir }: {
           <DialogDescription>Braki i materiał od ostatniego zamówienia ze wszystkich budów — jedna wiadomość.</DialogDescription>
         </DialogHeader>
         {empty ? (
-          <p className="text-sm text-muted-foreground">Nic do zamówienia. Braki dopisujesz w karcie budowy, a kształtki i rury we wpisach.</p>
+          <p className="text-sm text-muted-foreground">{`Nic do zamówienia. Braki dopisujesz w karcie budowy, a ${materialPhrase(trades)} we wpisach.`}</p>
         ) : (
           <div className="-mx-1 max-h-[55dvh] space-y-3 overflow-y-auto px-1">
             {groups.map((g) => (
@@ -72,7 +75,7 @@ export function WholesaleOrderDialog({ open, onOpenChange, groups, van, dir }: {
                     </li>
                   ))}
                   {g.order.pipes.map((p) => (
-                    <li key={`rura-${p.name}`} className="flex items-baseline justify-between gap-3">
+                    <li key={`metry-${p.name}`} className="flex items-baseline justify-between gap-3">
                       <span className="min-w-0 truncate">{p.name}</span>
                       <span className="shrink-0 font-mono tabular-nums">{metersLabel(p.cm)}</span>
                     </li>

@@ -11,6 +11,8 @@ import { getLastBackup, markBackup } from "@/lib/backupReminder";
 import { formatDuration } from "@/lib/shifts/time";
 import { haptic } from "@/lib/haptics";
 import { pluralPl } from "@/lib/plural";
+import { useTradePrefs } from "@/lib/study/tradePrefs";
+import { materialPhrase } from "@/lib/study/trades/words";
 import { speak, speechAvailable, stopSpeaking } from "@/lib/speak";
 import type { JournalEntry } from "@/lib/study/journalEntry";
 import { useTrackUse } from "@/lib/study/usage";
@@ -51,6 +53,7 @@ export function EndDaySheet({ open, onOpenChange, journal, wholesaleCount, onHou
 function EndDayBody({ onOpenChange, journal, wholesaleCount, onHours, onReport, onOrder }: Omit<Parameters<typeof EndDaySheet>[0], "open">) {
   const [index, setIndex] = useState(0);
   const [backedUp, setBackedUp] = useState(false);
+  const trades = useTradePrefs().on;
   const day = useMemo(() => daySummary(journal), [journal]);
   const step = STEPS[index];
   const last = index === STEPS.length - 1;
@@ -95,7 +98,7 @@ function EndDayBody({ onOpenChange, journal, wholesaleCount, onHours, onReport, 
           action: { label: "Otwórz raport", run: onReport },
         },
     order: wholesaleCount === 0
-      ? { text: "Nic do zamówienia. Braki dopisujesz w karcie budowy, a kształtki i rury we wpisach." }
+      ? { text: `Nic do zamówienia. Braki dopisujesz w karcie budowy, a ${materialPhrase(trades)} we wpisach.` }
       : {
           text: `Do hurtowni czeka ${wholesaleCount} ${pluralPl(wholesaleCount, ["lista", "listy", "list"])} — jedna wiadomość ze wszystkich budów.`,
           action: { label: "Do hurtowni", run: onOrder },
