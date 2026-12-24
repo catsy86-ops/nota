@@ -1,4 +1,5 @@
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
+import { lazyOptional } from "@/lib/lazyOptional";
 import { useSkin } from "@/lib/skins";
 import { useBackdrop } from "@/lib/backdrop";
 import { useTheme } from "@/hooks/useTheme";
@@ -12,8 +13,8 @@ import { useTheme } from "@/hooks/useTheme";
  * w `styles/skins/hydraulika.css`) i „Wiśnia” (opadające płatki, `styles/skins/wisnia.css`) — wszystkie leniwie.
  * Pozostałe ruchome tła są w pseudo-elementach `.paper-grid`.
  */
-const MatrixRain = lazy(() => import("@/components/skins/MatrixRain"));
-const BackdropParticles = lazy(() => import("@/components/skins/BackdropParticles"));
+const MatrixRain = lazyOptional(() => import("@/components/skins/MatrixRain"));
+const BackdropParticles = lazyOptional(() => import("@/components/skins/BackdropParticles"));
 
 export function PaperBackdrop() {
   const skin = useSkin();

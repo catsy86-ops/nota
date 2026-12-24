@@ -1,4 +1,5 @@
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
+import { lazyOptional } from "@/lib/lazyOptional";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TodayDueList } from "@/components/review/TodayDueList";
@@ -6,7 +7,7 @@ import { countDueToday } from "@/lib/reminderAgenda";
 import type { Note } from "@/hooks/useNotes";
 
 // 4.5: linia zmiany z Grafiku — leniwie, żeby Grafik nie wchodził do paczki startowej.
-const WidgetShiftLine = lazy(() => import("@/components/WidgetShiftLine"));
+const WidgetShiftLine = lazyOptional(() => import("@/components/WidgetShiftLine"));
 
 /**
  * Widżet „Na dziś” (widok `widget`, adres `/widzet`): terminy na dziś i szybkie dodanie notatki,

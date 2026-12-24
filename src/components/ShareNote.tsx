@@ -1,10 +1,11 @@
-import { lazy, Suspense, useState } from "react";
+import { Suspense, useState } from "react";
+import { lazyPart } from "@/lib/lazyOptional";
 import { Share2 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { Note } from "@/hooks/useNotes";
 
 // Okno ładuje się dopiero przy pierwszym kliknięciu „Udostępnij” — poza główną paczką.
-const ShareNoteDialog = lazy(() => import("./ShareNoteDialog"));
+const ShareNoteDialog = lazyPart(() => import("./ShareNoteDialog"));
 
 interface ShareNoteProps {
   note: Note;

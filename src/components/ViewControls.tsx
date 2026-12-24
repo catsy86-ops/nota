@@ -13,11 +13,12 @@ import { PRIORITY_LABELS, PRIORITY_COLOR_CLASS, type NotePriority } from "@/lib/
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useNotesContext } from "@/hooks/NotesProvider";
 import { sortOptions } from "@/lib/sortOptions";
-import { lazy, Suspense, useRef, useState } from "react";
+import { Suspense, useRef, useState } from "react";
+import { lazyPart } from "@/lib/lazyOptional";
 
 // Arkusz telefonu: kod rusza przy dotknięciu przycisku, montuje się przy pierwszym otwarciu (poza paczką startową).
 const loadViewSheet = () => import("@/components/ViewSheet");
-const ViewSheet = lazy(() => loadViewSheet().then((m) => ({ default: m.ViewSheet })));
+const ViewSheet = lazyPart(() => loadViewSheet().then((m) => ({ default: m.ViewSheet })));
 
 interface Props {
   allLabels: string[];

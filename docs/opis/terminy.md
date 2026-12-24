@@ -336,10 +336,10 @@ Dział opisany w jednym miejscu. Przypomnienie to termin na notatce; z jego zapi
 
 ## Dymek terminu na telefonie i Ctrl+Enter (Etap 1, 2026-12-24)
 
-- **Co robi.** Na telefonie termin pokazuje się jako jeden niski wiersz: tytuł, „Gotowe” i rozwinięcie z „Odłóż” oraz „Otwórz”. Przy otwartym oknie albo pisaniu czeka, najdłużej dwie minuty. Treść jest czystym tekstem, a lista zadań ma postać „1 z 2 zrobione · zawór kulowy”. Ctrl+Enter w tytule nowego terminu zapisuje go raz.
+- **Co robi.** Na telefonie termin pokazuje się jako jeden niski wiersz: tytuł, „Gotowe” i rozwinięcie z „Odłóż” oraz „Otwórz”. Przy otwartym oknie albo otwartej klawiaturze (`data-typing`) czeka, najdłużej dwie minuty. Treść jest czystym tekstem, a lista zadań ma postać „1 z 2 zrobione · zawór kulowy”. Ctrl+Enter w tytule nowego terminu zapisuje go raz.
 - **Gdzie jest.** `src/components/ReminderDueToast.tsx` (`compact`), `src/lib/toastWhenFree.ts` (`showWhenFree`, `cancelWaiting`), `src/lib/plainText.ts` (`plainText`, `reminderText`), `src/components/useReminderNotifications.ts`, `src/components/calendar/ReminderQuickAddDialog.tsx`.
 - **Jak działa.** Powiadomienie systemowe nie czeka, czeka tylko dymek w aplikacji. Przed pokazaniem sprawdza, czy termin nadal jest aktualny. `plainText` przeniesiono z `lib/ai/passages.ts`.
 - **Ograniczenia i pułapki.** Zbiorczy dymek kilku terminów i sygnał „za godzinę” nie czekają. Termin jednorazowy pokazuje się raz (`firedReminders`), więc osobny limit „raz dziennie” nie był potrzebny.
-- **Okno otwarte pod widocznym dymkiem.** Na telefonie dymek chowa się i wraca po zamknięciu okna, bo zasłaniał przycisk „Zamknij”. Dymek zamknięty albo załatwiony wcześniej nie wraca.
+- **Okno otwarte pod widocznym dymkiem.** Na telefonie dymek chowa się i wraca po zamknięciu okna, bo zasłaniał przycisk „Zamknij”. Dymek zamknięty albo załatwiony wcześniej nie wraca. Gdy termin zmieniono albo usunięto w międzyczasie, dymek się nie pokazuje, a przyciski widocznego dymku nie nadpisują nowego terminu. Termin jednorazowy trafia do rejestru „już odpalone” na dysku dopiero przy pokazaniu dymku, więc zamknięcie aplikacji w trakcie czekania go nie gubi.
 - **Testy.** `src/lib/toastWhenFree.test.ts`, `src/lib/plainText.test.ts`, `e2e/reminder-toast.spec.ts`.
 - **Commit.** `19f49749` (2026-12-24).

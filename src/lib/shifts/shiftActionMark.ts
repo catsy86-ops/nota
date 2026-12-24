@@ -6,6 +6,13 @@ const CACHE = "notki-push";
 const MARK = "/__shift-action";
 const MAX_AGE_MS = 5 * 60_000;
 
+/** APK bez service workera: alarm sam otwiera ten adres, więc stawia ten sam znacznik. */
+export async function putShiftActionMark(dayKey: string, now: number = Date.now()): Promise<void> {
+  try {
+    await (await caches.open(CACHE)).put(MARK, new Response(JSON.stringify({ dayKey, at: now })));
+  } catch { /* bez znacznika aplikacja zapyta przed zapisem */ }
+}
+
 export async function takeShiftActionMark(dayKey: string, now: number = Date.now()): Promise<boolean> {
   if (typeof caches === "undefined") return false;
   try {

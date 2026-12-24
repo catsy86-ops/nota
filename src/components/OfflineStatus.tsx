@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { lazyPart } from "@/lib/lazyOptional";
 import { createPortal } from "react-dom";
 import { CloudOff, Wifi, Check, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
@@ -7,7 +8,7 @@ import { DelayedSpinner } from "@/components/DelayedSpinner";
 import { useDelayedFlag } from "@/hooks/useDelayedFlag";
 
 // Panel otwiera się dopiero po stuknięciu pigułki — leniwie, poza główną paczką.
-const OfflineQueuePanel = lazy(() => import("@/components/OfflineQueuePanel").then((m) => ({ default: m.OfflineQueuePanel })));
+const OfflineQueuePanel = lazyPart(() => import("@/components/OfflineQueuePanel").then((m) => ({ default: m.OfflineQueuePanel })));
 
 /**
  * Status pill for connectivity and device-to-device sync. Notes themselves

@@ -48,10 +48,12 @@ const SCENES: Scene[] = [
   { name: "otwarta notatka", path: "/", open: async (p) => {
     await p.locator("[data-note-id-wrap]").getByRole("heading", { name: "Zakupy" }).click();
     await expect(p.getByRole("button", { name: "Zapisz", exact: true })).toBeVisible();
+    // Na komputerze notatka edytuje się w kaflu, bez okna i krzyżyka.
+    if ((p.viewportSize()?.width ?? 0) >= 640) return;
     // Przyklejony nagłówek edytora zasłaniał krzyżyk; próba stuknięcia sprawdza, co leży na wierzchu.
     await p.getByRole("button", { name: "Zamknij", exact: true }).click({ trial: true });
     // Dymek terminu na telefonie ustępuje otwartemu oknu, żeby nie zasłaniać „Zamknij”.
-    if ((p.viewportSize()?.width ?? 0) < 640) await expect(p.locator('[data-sonner-toast][data-y-position="top"]')).toHaveCount(0);
+    await expect(p.locator('[data-sonner-toast][data-y-position="top"]')).toHaveCount(0);
   } },
   { name: "budowa", path: "/praca", seed: seedStudy, open: async (p) => {
     // Na komputerze Praca otwiera się na Nauce, a karta budowy czeka ukryta — stąd klik i `toBeVisible`.

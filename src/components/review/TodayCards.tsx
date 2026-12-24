@@ -1,4 +1,5 @@
 import { Fragment, Suspense, lazy, type ReactNode } from "react";
+import { lazyPart } from "@/lib/lazyOptional";
 import { useNavigate } from "react-router-dom";
 import { ViewErrorBoundary } from "@/components/ViewErrorBoundary";
 import { CardSkeleton } from "@/components/ViewSkeleton";
@@ -27,7 +28,7 @@ const BrainTrainingCard = lazy(() => loadTodayCard("brainTraining").then((m) => 
 const TodayPersonalRows = lazy(() => loadTodayCard("personal").then((m) => ({ default: m.TodayPersonalRows })));
 const WeeklyReviewCard = lazy(() => loadTodayCard("weeklyReview").then((m) => ({ default: m.WeeklyReviewCard })));
 // Także w Terminach, więc tam nie czeka na resztę kart.
-export const StudyDueRows = lazy(() => import("@/components/review/StudyDueRows"));
+export const StudyDueRows = lazyPart(() => import("@/components/review/StudyDueRows"));
 
 interface TodayCardsProps {
   /** Wyszukiwanie w toku — karty Dziś chowają się, jak dotąd. */

@@ -570,10 +570,12 @@ const Index = () => {
           )}
 
           {view === "reminders" && (
+            <ViewErrorBoundary name="Terminy">
             <Suspense fallback={<CardSkeleton />}>
               <RemindersView go={go} filter={reminderFilter} onFilter={(f) => { clearSelection(); setReminderFilter(f); }} shownNotes={shownReminderNotes} reminderNotes={reminderNotes} reminderGroups={reminderGroups} archivedRows={archivedRows} remindersLayout={remindersLayout}
                 openNote={openNote} updateNote={updateNote} createReminderNote={createReminderNote} attachReminder={attachReminder} renderGrid={renderGrid} />
             </Suspense>
+            </ViewErrorBoundary>
           )}
           {view !== "reminders" && !boardMode && !tableMode && !galleryMode && groups.map((group, gi) => {
             const grid = (navOrder: number) => renderGrid(group.notes, navOrder);

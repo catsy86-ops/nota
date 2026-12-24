@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { lazyPart } from "@/lib/lazyOptional";
 import { Archive, Download, ExternalLink, File as FileIcon, FileImage, Mic, FileSpreadsheet, FileText, Paperclip, X } from "lucide-react";
 import { toast } from "sonner";
 import { IconButton } from "@/components/ui/icon-button";
@@ -26,7 +27,7 @@ const KIND_LABEL: Record<AttachmentKind, string> = {
 };
 
 // Odtwarzacz nagrania — leniwie, poza główną paczką.
-const AudioPreview = lazy(() => import("./VoiceAttachmentParts").then((m) => ({ default: m.AudioPreview })));
+const AudioPreview = lazyPart(() => import("./VoiceAttachmentParts").then((m) => ({ default: m.AudioPreview })));
 
 async function handleDownload(a: Attachment) {
   try {

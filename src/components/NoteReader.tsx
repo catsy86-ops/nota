@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 import type { ReaderMode } from "@/lib/composerTypes";
 import { splitWikiTarget } from "@/lib/wikiLinks";
 import { onHeadingRequest, requestHeading, scrollToHeading, takePendingHeading } from "@/lib/wikiHeading";
-import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useOriginFromTile } from "@/hooks/useOriginFromTile";
@@ -33,8 +33,8 @@ import { tween } from "@/lib/motion";
 import { wordsPl } from "@/lib/plural";
 import { NoteImage } from "./NoteImage";
 // Galeria obrazów (5.5) — ten sam komponent co zdjęcia z budowy, leniwie: czytnik bez obrazów go nie pobiera.
-const DrawingCanvas = lazy(() => import("./DrawingCanvas").then((m) => ({ default: m.DrawingCanvas })));
-const PhotoGalleryDialog = lazy(() => import("./study/PhotoGallery").then((m) => ({ default: m.PhotoGalleryDialog })));
+const DrawingCanvas = lazyPart(() => import("./DrawingCanvas").then((m) => ({ default: m.DrawingCanvas })));
+const PhotoGalleryDialog = lazyPart(() => import("./study/PhotoGallery").then((m) => ({ default: m.PhotoGalleryDialog })));
 import { ReaderToc } from "./ReaderToc";
 import { AttachmentsReadOnlyList } from "./AttachmentsList";
 import { useWakeLock } from "@/hooks/useWakeLock";
@@ -43,13 +43,13 @@ import { highlightTokens } from "@/lib/searchQuery";
 import { useOverlayHistory } from "@/hooks/useOverlayHistory";
 import { PropCell } from "@/components/NoteTable";
 import { useFeatureFlags } from "@/lib/featureFlags";
-import { lazyOptional } from "@/lib/lazyOptional";
+import { lazyOptional, lazyPart } from "@/lib/lazyOptional";
 import { galleryImages } from "@/lib/imageEmbeds";
 import type { PropDef } from "@/lib/noteProps";
 
 // Lokalny graf ładujemy dopiero przy czytaniu (osobny kawałek bundla).
-const NoteGraph = lazy(() => import("@/components/NoteGraph"));
-const VaultFilesPanel = lazy(() => import("./vault/VaultFilesPanel"));
+const NoteGraph = lazyPart(() => import("@/components/NoteGraph"));
+const VaultFilesPanel = lazyPart(() => import("./vault/VaultFilesPanel"));
 // Faza 9: podobne notatki z lokalnego modelu — tylko przy fladze `meaningSearch`.
 const SimilarNotes = lazyOptional(() => import("./SimilarNotes"));
 

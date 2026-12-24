@@ -1,4 +1,5 @@
-import { forwardRef, lazy, Suspense, useCallback, useEffect, useRef, useState, type ComponentType, type HTMLAttributes, type MouseEvent, type ReactNode, type Ref } from "react";
+import { forwardRef, Suspense, useCallback, useEffect, useRef, useState, type ComponentType, type HTMLAttributes, type MouseEvent, type ReactNode, type Ref } from "react";
+import { lazyPart } from "@/lib/lazyOptional";
 import { Bell, BellRing, Repeat } from "lucide-react";
 import { formatReminderShort } from "@/lib/reminderTime";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -12,7 +13,7 @@ import type { ReminderFields, ReminderPanelProps } from "@/components/ReminderPi
 import { loadReminderPanel, readyReminderPanel } from "@/components/reminderPanelLoader";
 
 // Treść okna poza paczką startową: pobierana w bezczynności po starcie (`IdleWarmup`), najpóźniej przy otwarciu.
-const LazyPanel = lazy(() => loadReminderPanel().then((m) => ({ default: m.ReminderPickerPanel })));
+const LazyPanel = lazyPart(() => loadReminderPanel().then((m) => ({ default: m.ReminderPickerPanel })));
 
 interface ReminderPickerProps extends ReminderFields {
   /** Własny przycisk otwierający (np. w pasku nowej notatki); domyślnie ikona dzwonka z kafla. */

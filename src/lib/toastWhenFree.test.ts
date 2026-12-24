@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cancelWaiting, showWhenFree } from "./toastWhenFree";
 
 beforeEach(() => { vi.useFakeTimers(); });
-afterEach(() => { vi.useRealTimers(); document.body.innerHTML = ""; });
+afterEach(() => { document.documentElement.removeAttribute("data-typing"); vi.useRealTimers(); document.body.innerHTML = ""; });
 const openDialog = () => { document.body.innerHTML = '<div role="dialog" data-state="open"></div>'; };
 
 it("bez okna pokazuje od razu, z oknem po jego zamknięciu", () => {
@@ -19,8 +19,7 @@ it("bez okna pokazuje od razu, z oknem po jego zamknięciu", () => {
 });
 
 it("czeka też na koniec pisania, ale nie dłużej niż dwie minuty", () => {
-  document.body.innerHTML = "<input>";
-  document.querySelector("input")!.focus();
+  document.documentElement.setAttribute("data-typing", "");
   const show = vi.fn();
   showWhenFree("b", show);
   vi.advanceTimersByTime(119_000);
@@ -58,5 +57,13 @@ it("dymek zamknięty przed otwarciem okna nie wraca", () => {
   vi.advanceTimersByTime(300);
   document.body.innerHTML = "";
   vi.advanceTimersByTime(130_000);
+  expect(show).toHaveBeenCalledTimes(1);
+});
+
+it("samo pole z fokusem, bez otwartej klawiatury, nie wstrzymuje dymku", () => {
+  document.body.innerHTML = "<input>";
+  document.querySelector("input")!.focus();
+  const show = vi.fn();
+  showWhenFree("f", show);
   expect(show).toHaveBeenCalledTimes(1);
 });

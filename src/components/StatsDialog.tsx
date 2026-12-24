@@ -16,14 +16,15 @@ import {
 } from "@/lib/achievements";
 import type { Note } from "@/hooks/useNotes";
 import { Trophy, StickyNote, Pin, Tag, FolderOpen, SquareCheckBig, RotateCcw, Flame, Network } from "lucide-react";
-import { lazy, Suspense, useMemo, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
+import { lazyPart } from "@/lib/lazyOptional";
 import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { notePath } from "@/lib/viewRoute";
 import { takeLinkGraphRequest } from "@/lib/graphRequest";
 
 // Graf wchodzi dopiero po otwarciu zakładki — Statystyki same go nie potrzebują.
-const NoteGraph = lazy(() => import("@/components/NoteGraph"));
+const NoteGraph = lazyPart(() => import("@/components/NoteGraph"));
 import { format } from "date-fns";
 import { pl } from "date-fns/locale";
 import { toast } from "sonner";

@@ -1,7 +1,8 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { lazyPart } from "@/lib/lazyOptional";
 import { SIGNALS } from "@/lib/storage/names";
 
-const AboutDialog = lazy(() => import("./AboutDialog").then((m) => ({ default: m.AboutDialog })));
+const AboutDialog = lazyPart(() => import("./AboutDialog").then((m) => ({ default: m.AboutDialog })));
 
 /** Otwiera „O aplikacji” na sygnał `SIGNALS.about` (pasek boczny, arkusz „Więcej”); treść ładuje się przy pierwszym otwarciu. */
 export function AboutHost() {

@@ -187,6 +187,7 @@ export const NEWS: { since: string; groups: FeatureGroup[] } = {
     {
       title: "Wygląd, dostępność i szybkość",
       items: [
+        "Słaby zasięg przy otwieraniu nie wyłącza już całej aplikacji: brakuje najwyżej jednego dodatku albo okna",
         "Strzałki na klawiaturze w kolejnych zakładkach i grupach wyboru",
         "Raport diagnostyczny mierzy szybkość reakcji w każdym dziale — tylko na urządzeniu",
         "Lista „Co nowego” w tym oknie",

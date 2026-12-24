@@ -503,6 +503,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - „O aplikacji” — „Co nowego” i wcześniejsze wydania (2026-12-24)
 - Znacznik „Zapisano” w nagłówku i krzyżyk dymku (Etap 1, 2026-12-24)
 - Telefon: stały „+”, baner instalacji i puste ekrany (Etap 2, 2026-12-24)
+- Leniwe części przy słabym zasięgu (2026-12-24)
 
 ### Wygląd i ruch — [`docs/opis/wyglad.md`](docs/opis/wyglad.md)
 
@@ -723,3 +724,4 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Wzorce działów i testy własności (4.6, 4.7, 2026-12-24)
 - Audyt OWASP Top 10:2025 (2026-12-24)
 - Zapas paczki startowej (6.9, 2026-12-24)
+- Testy przeglądarkowe bez zatorów (2026-12-24)

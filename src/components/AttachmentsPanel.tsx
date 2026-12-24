@@ -1,4 +1,5 @@
-import { forwardRef, lazy, Suspense, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, Suspense, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { lazyPart } from "@/lib/lazyOptional";
 import { Mic, Paperclip } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -16,10 +17,10 @@ export interface AttachmentsPanelHandle {
 }
 
 // Wiersze z akcjami (otwórz, pobierz, usuń) — dopiero gdy notatka ma załącznik; do tego czasu puste miejsce tej samej wysokości.
-const AttachmentRow = lazy(() => import("./AttachmentsList").then((m) => ({ default: m.AttachmentRow })));
+const AttachmentRow = lazyPart(() => import("./AttachmentsList").then((m) => ({ default: m.AttachmentRow })));
 
 // Nagrywanie — leniwie, poza główną paczką.
-const VoiceRecorder = lazy(() => import("./VoiceAttachmentParts").then((m) => ({ default: m.VoiceRecorder })));
+const VoiceRecorder = lazyPart(() => import("./VoiceAttachmentParts").then((m) => ({ default: m.VoiceRecorder })));
 
 interface Props {
   attachments: Attachment[];

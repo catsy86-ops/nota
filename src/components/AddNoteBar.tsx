@@ -1,4 +1,5 @@
-import { useState, useReducer, useRef, useEffect, useCallback, useMemo, forwardRef, useImperativeHandle, useSyncExternalStore, lazy, Suspense, type ReactNode, type SetStateAction, useDeferredValue } from "react";
+import { useState, useReducer, useRef, useEffect, useCallback, useMemo, forwardRef, useImperativeHandle, useSyncExternalStore, Suspense, type ReactNode, type SetStateAction, useDeferredValue } from "react";
+import { lazyPart } from "@/lib/lazyOptional";
 import { createPortal } from "react-dom";
 import { m as motion, AnimatePresence } from "framer-motion";
 import { useDictation } from "@/hooks/useDictation";
@@ -23,7 +24,7 @@ import { AttachmentsPanel, type AttachmentsPanelHandle } from "./AttachmentsPane
 import { canRecordVoice } from "@/lib/voiceSupport";
 import type { Attachment } from "@/lib/attachments";
 // Płótno ładowane przy pierwszym „Rysuj” — nie wchodzi do paczki startowej.
-const DrawingCanvas = lazy(() => import("./DrawingCanvas").then((m) => ({ default: m.DrawingCanvas })));
+const DrawingCanvas = lazyPart(() => import("./DrawingCanvas").then((m) => ({ default: m.DrawingCanvas })));
 import { ChecklistConvertButtons, ChecklistEditor } from "./ChecklistEditor";
 import { FormatToolbar } from "./MarkdownRenderer";
 import { PriorityPicker } from "./PriorityPicker";

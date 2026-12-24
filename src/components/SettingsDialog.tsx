@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, lazy, Suspense } from "react";
+import { useEffect, useRef, useState, Suspense } from "react";
+import { lazyPart } from "@/lib/lazyOptional";
 import { useSearchParams } from "react-router-dom";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -18,7 +19,7 @@ import { isNativeShell } from "@/lib/native/platform";
 
 // qrcode.react (used only here, for device pairing) kept out of the eager
 // main bundle — TabsContent below only mounts this once the Sync tab is active.
-const SyncSettings = lazy(() => import("@/components/SyncSettings").then((m) => ({ default: m.SyncSettings })));
+const SyncSettings = lazyPart(() => import("@/components/SyncSettings").then((m) => ({ default: m.SyncSettings })));
 
 interface SettingsDialogProps {
   open: boolean;

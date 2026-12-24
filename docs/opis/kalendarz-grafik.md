@@ -373,4 +373,4 @@ Dział opisany w jednym miejscu. Kalendarz pokazuje terminy przypomnień (`remin
 - **Jak działa:** godziny zmiany i jej przerwy nie są wolne. Bieżąca godzina zawsze ma własny wiersz, bo stoi na nim linia „teraz”. Zapamiętane są rozwinięte godziny, a nie odcinki, więc nowy termin nie zwija osi. Zmiana dnia zwija ją z powrotem. Krawędź dnia to 12% koloru tekstu, bo `--border` przy domyślnych ramkach jest niewidoczny.
 - **Ograniczenia:** termin w zwiniętych godzinach wymaga jednego stuknięcia więcej. Ustawienie „Ramki” nie zmienia krawędzi dni. Oś tygodnia i 3 dni się nie zwija, bo kolumny mają wspólną skalę, od której zależy przeciąganie. W jasnym motywie bursztynowy, zielony i turkusowy pasek mają kontrast poniżej 3:1, dlatego zmianę mówią też skrót i opis dnia.
 - **Testy:** `dayTimeline.test.ts`, `calendarDayCell.test.ts`, `DayTimeline.test.tsx`, `e2e/calendar-week-axis.spec.ts`, `e2e/day-timeline.spec.ts`, `e2e/today-timeline.spec.ts`.
-- **Commit:** jeszcze bez commita, 2026-12-24.
+- **Commit:** `19f49749`, 2026-12-24.

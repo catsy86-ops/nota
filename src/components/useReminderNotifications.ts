@@ -59,6 +59,8 @@ export function useReminderNotifications(
 ) {
   const showAllRef = useLatestRef(onShowAll);
   const firedRef = useRef(loadFired());
+  /** Odpalone, ale dymek jeszcze czeka: na dysk trafią przy pokazaniu, więc zamknięcie aplikacji nie zgubi terminu. */
+  const unseenRef = useRef(new Set<string>());
   /**
    * B2.13 planu końcowego (Z-7.2): powiadomienie systemowe pokazuje tylko karta z rolą `NOTIFY_ROLE` — przy kilku kartach
    * nie dubluje się (dymek w aplikacji zostaje w każdej). Do rozstrzygnięcia roli karta prowadzi: lepiej raz za dużo niż wcale.
@@ -164,6 +166,7 @@ export function useReminderNotifications(
   }, [notes]);
 
   useEffect(() => {
+    const persistFired = () => saveFired(new Set([...firedRef.current].filter((id) => !unseenRef.current.has(id))));
     function check() {
       const now = Date.now();
 
@@ -173,7 +176,8 @@ export function useReminderNotifications(
       const { next, changed } = reconcileFired(firedRef.current, [...notes, ...trashedRef.current], now);
       if (changed) {
         firedRef.current = next;
-        saveFired(next);
+        for (const id of unseenRef.current) if (!next.has(id)) unseenRef.current.delete(id);
+        persistFired();
       }
       const fired = firedRef.current;
       // Decyzja, co odpalić, jest w `planDueReminders` (czysta, testowana): seria zaległa o kilka cykli
@@ -248,13 +252,23 @@ export function useReminderNotifications(
           // rescheduled below, so the same id can fire again next cycle.
           if (kind === "once") {
             fired.add(note.id);
-            saveFired(fired);
+            if (mobile && !grouped) unseenRef.current.add(note.id);
+            persistFired();
           }
 
           const times = snoozeTimes(now);
           const evening = eveningTime(now);
           const when = missed > 0 ? `${formatReminderShort(note.reminder)} · pominięto ${missed}` : formatReminderShort(note.reminder);
           const body = note.locked ? "" : reminderText(note).slice(0, 120);
+          // Dymek może czekać albo wrócić po zamknięciu okna. Gdy termin zmienił się w międzyczasie, stary dymek nie może
+          // go nadpisać: `null`. Seria ma po odpaleniu termin `next`; akcje liczą się od wystąpienia, które dzwoniło.
+          const live = (): Note | null => {
+            const n = notesRef.current.find((x) => x.id === note.id);
+            if (!n || n.trashed || (n.reminder !== note.reminder && !(kind === "series" && next !== null && n.reminder === next))) return null;
+            return { ...n, reminder: note.reminder, reminderBase: note.reminderBase };
+          };
+          const act = (fn: (n: Note) => void) => () => { const n = live(); if (n) fn(n); else toast("Termin zmienił się w międzyczasie", { description: "Zostaje nowy termin." }); };
+          const snoozeTo = (at: number) => act((n) => { const t = snoozeTarget(n, at, now); firedCbRef.current(n.id, t.reminder, seriesDay(n), t.reminderBase); });
           const showDue = () => toast.custom((id) => createElement(ReminderDueToast, {
             toastId: id,
             // Notatka prywatna: ani tytułu, ani treści w dymku (projekcja jest pusta, a tu jawnie nazywamy powód).
@@ -265,14 +279,14 @@ export function useReminderNotifications(
             // Odłożenie przesuwa termin w przyszłość, więc `reconcileFired`
             // zdejmie wpis „już odpalone” i przypomnienie wystrzeli ponownie.
             // Seria: odkładamy tylko to wystąpienie (`snoozeTarget`), reszta serii zostaje.
-            onSnooze10: () => { const t = snoozeTarget(note, times.in10min, now); firedCbRef.current(note.id, t.reminder, seriesDay(note), t.reminderBase); },
-            onSnoozeTomorrow: () => { const t = snoozeTarget(note, times.tomorrow9, now); firedCbRef.current(note.id, t.reminder, seriesDay(note), t.reminderBase); },
-            onSnoozeHour: () => { const t = snoozeTarget(note, times.inHour, now); firedCbRef.current(note.id, t.reminder, seriesDay(note), t.reminderBase); },
-            onSnoozeEvening: evening === null ? undefined : () => { const t = snoozeTarget(note, evening, now); firedCbRef.current(note.id, t.reminder, seriesDay(note), t.reminderBase); },
-            onDone: () => {
-              markDone(note, Date.now(), firedCbRef.current);
-              runDoneEffects(note);
-            },
+            onSnooze10: snoozeTo(times.in10min),
+            onSnoozeTomorrow: snoozeTo(times.tomorrow9),
+            onSnoozeHour: snoozeTo(times.inHour),
+            onSnoozeEvening: evening === null ? undefined : snoozeTo(evening),
+            onDone: act((n) => {
+              markDone(n, Date.now(), firedCbRef.current);
+              runDoneEffects(n);
+            }),
             onOpen: () => onOpenRef.current?.(note.id),
           }), {
             id: dueToastId(note.id),
@@ -284,8 +298,8 @@ export function useReminderNotifications(
           // Telefon: dymek u góry nie wchodzi na otwarte okno ani pisanie; powiadomienie systemowe (niżej) nie czeka.
           if (!grouped && !mobile) showDue();
           else if (!grouped) showWhenFree(dueToastId(note.id), () => {
-            const live = notesRef.current.find((n) => n.id === note.id);
-            if (live && !live.trashed && (kind === "series" || live.reminder === note.reminder)) showDue();
+            if (unseenRef.current.delete(note.id)) persistFired();
+            if (live()) showDue();
           }, () => {
             const id = dueToastId(note.id);
             if (!toast.getToasts().some((t) => t.id === id)) return false; // zamknięty albo załatwiony
@@ -314,7 +328,7 @@ export function useReminderNotifications(
             else {
               // Ostatni termin: zostaje jak odpalone jednorazowe przypomnienie.
               fired.add(note.id);
-              saveFired(fired);
+              persistFired();
               seriesEndedRef.current?.(note.id);
             }
           }

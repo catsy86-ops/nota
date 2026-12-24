@@ -1,10 +1,11 @@
-import { lazy, Suspense, useState } from "react";
+import { Suspense, useState } from "react";
+import { lazyPart } from "@/lib/lazyOptional";
 import { RotateCcwClock } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { NoteVersion } from "@/hooks/useNoteVersions";
 
 // Okno ładuje się dopiero przy pierwszym kliknięciu — Markdown i animacje wersji poza główną paczką.
-const VersionHistoryDialog = lazy(() => import("./VersionHistoryDialog"));
+const VersionHistoryDialog = lazyPart(() => import("./VersionHistoryDialog"));
 
 interface VersionHistoryProps {
   versions: NoteVersion[];

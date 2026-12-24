@@ -623,4 +623,13 @@ Do 2026-12-07 start miał dwie ścieżki: `applyStartView` (D-1) i zimny start w
 - **Jak działa:** dni używania to różne dni sprzed dzisiaj, w których powstała albo zmieniła się notatka, bez nowego klucza w pamięci. Zakres szukania wynika z adresu, więc pole w nagłówku i w treści mówi to samo. Skrót „/” znajduje pole po atrybucie `data-notes-search`, a nie po podpowiedzi. Terminy mają jeden przycisk „Nowy termin”, w główce działu.
 - **Ograniczenia:** dzień samego przeglądania nie liczy się do baneru, a notatki z importu liczą się od razu. Pusty stan w Dziś, Grafiku, Pracy i Ćwiczeniach nadal wychodzi pod pasek, bo stoją nad nim karty tych działów.
 - **Testy:** `InstallBanner.test.tsx`, `installPrompt.test.ts`, `SearchBar.test.tsx`, `EmptyState.test.tsx`, `e2e/search-phone.spec.ts`, `e2e/empty-states-qol.spec.ts`, `e2e/reminders-phase2.spec.ts`.
-- **Commit:** jeszcze bez commita, 2026-12-24.
+- **Commit:** `19f49749`, 2026-12-24.
+
+## Leniwe części przy słabym zasięgu (2026-12-24)
+
+- **Co robi.** Gdy jakiś plik aplikacji się nie pobierze (pierwsze otwarcie albo aktualizacja przy słabym zasięgu), reszta działa dalej. Dodatek po prostu się nie pokazuje, okno i narzędzie mówią o tym w dymku „Nie wczytała się ta część aplikacji”, a treść notatki widać jako zwykły tekst. Wcześniej brak jednego dodatku w tle, np. „Jesteś przy budowie”, zamieniał całą aplikację w ekran „Nie wczytała się część aplikacji”.
+- **Gdzie.** `src/lib/lazyOptional.ts` (`lazyOptional`, `lazyPart`); `src/pages/indexViews.ts` (dodatki w tle i okna), `src/pages/Index.tsx` (Terminy w `ViewErrorBoundary`), `src/components/MarkdownRenderer.tsx` (`RawText`) i leniwe części w `src/components/*.tsx`.
+- **Jak działa.** `React.lazy` rzuca błąd pobrania do najbliższej granicy błędu, a poza widokami jest nią cała aplikacja. `lazyOptional` zamienia nieudane pobranie w pusty komponent, a `lazyPart` w komponent, który pokazuje dymek. Widoki (Kalendarz, Praca, Terminy…) mają własny `ViewErrorBoundary` z przyciskiem „Odśwież stronę”.
+- **Ograniczenia i pułapki.** React pamięta wynik pobrania, więc część wraca dopiero po odświeżeniu strony; dymek o tym mówi. Dymek ma stały identyfikator, więc kilka braków naraz daje jeden. Nowa leniwa część w `src/pages` albo bezpośrednio w `src/components` musi użyć jednej z tych funkcji.
+- **Testy.** `src/test/lazyParts.test.ts` (strażnik: zwykłe `lazy` tylko w widokach z osłoną), `src/lib/lazyOptional.test.tsx`; e2e `e2e/lazy-parts.spec.ts` (zablokowane pliki dodatków i Ustawień).
+- **Commit.** jeszcze bez commita (2026-12-24).

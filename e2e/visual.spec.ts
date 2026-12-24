@@ -109,15 +109,19 @@ for (const size of SIZES) {
       }
 
       // Nowy plan 2026-11-05, Etap 0.2: brakujące wzorce — okna, stany i ekrany poza działami.
-      for (const card of ["wyglad", "ogolne", "kopia", "sync"]) {
-        test(`ustawienia-${card} — ${tag} @visual`, async ({ page }) => {
-          await prepare(page, look.skin, look.theme);
-          await page.goto(`/?settings=${card}`);
-          await expect(page.getByRole("dialog", { name: "Ustawienia" })).toBeVisible();
-          await settle(page);
-          await shoot(page, `ustawienia-${card}-${size.name}-${tag}.png`);
-        });
-      }
+      // Z service workerem (reszta zrzutów go nie ma): bez niego „Aktualizacje” mówią, że działają tu inaczej.
+      test.describe(() => {
+        test.use({ serviceWorkers: "allow" });
+        for (const card of ["wyglad", "ogolne", "kopia", "sync"]) {
+          test(`ustawienia-${card} — ${tag} @visual`, async ({ page }) => {
+            await prepare(page, look.skin, look.theme);
+            await page.goto(`/?settings=${card}`);
+            await expect(page.getByRole("dialog", { name: "Ustawienia" })).toBeVisible();
+            await settle(page);
+            await shoot(page, `ustawienia-${card}-${size.name}-${tag}.png`);
+          });
+        }
+      });
 
       test(`notatka-otwarta — ${tag} @visual`, async ({ page }) => {
         await prepare(page, look.skin, look.theme);

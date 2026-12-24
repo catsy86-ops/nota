@@ -7,6 +7,10 @@ import base from "./playwright.config";
 // nadpisuje tylko te, które przekraczają próg (`DIFF_LIMIT` w e2e/helpers/visual.ts).
 export default defineConfig({
   ...base,
+  // Bez service workera: każdy test pobierałby od nowa całe precache (ok. 900 plików), a przy kilku przeglądarkach
+  // naraz połączenia z lokalnym serwerem potrafią wtedy czekać po 10 s i testy padają na limicie czasu.
+  // Wyjątek: Ustawienia w `visual.spec.ts` pokazują stan aktualizacji, więc włączają go z powrotem.
+  use: { ...base.use, serviceWorkers: "block" },
   grepInvert: undefined,
   grep: /@visual/,
   projects: (base.projects ?? []).filter((p) => p.name === "chromium"),

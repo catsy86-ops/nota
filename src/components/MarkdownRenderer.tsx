@@ -1,4 +1,4 @@
-import { lazy, memo, Suspense } from "react";
+import { lazy, memo, Suspense, type ComponentType } from "react";
 import { cn } from "@/lib/utils";
 import { IconButton } from "@/components/ui/icon-button";
 import { hasMath } from "@/lib/mathHint";
@@ -22,7 +22,12 @@ interface MarkdownRendererProps {
 
 // react-markdown z ekosystemem mdast/micromark/hast to kilkadziesiąt KB — ładujemy je
 // dopiero, gdy jakaś notatka faktycznie jest renderowana, nie w głównym pakiecie.
-const Impl = lazy(() => import("./MarkdownRendererImpl").then((m) => ({ default: m.MarkdownRendererImpl })));
+// Bez sieci i przed zapisaniem aplikacji na urządzeniu: surowy tekst notatki zamiast ekranu błędu całej aplikacji.
+const Impl = lazy<ComponentType<MarkdownRendererProps>>(() => import("./MarkdownRendererImpl").then((m) => ({ default: m.MarkdownRendererImpl }), () => ({ default: RawText })));
+
+function RawText({ content, className }: MarkdownRendererProps) {
+  return <div className={cn("whitespace-pre-wrap wrap-break-word", className)}>{content}</div>;
+}
 
 /**
  * Czy tekst może zawierać składnię Markdown/GFM (nagłówki, listy, linki, `[[wiki]]`, adresy do
@@ -56,7 +61,7 @@ function PlainParagraphs({ content, className }: { content: string; className?: 
 export const MarkdownRenderer = memo(function MarkdownRenderer(props: MarkdownRendererProps) {
   if (!needsMarkdown(props.content)) return <PlainParagraphs content={props.content} className={props.className} />;
   return (
-    <Suspense fallback={<div className={cn("whitespace-pre-wrap wrap-break-word", props.className)}>{props.content}</div>}>
+    <Suspense fallback={<RawText {...props} />}>
       <Impl {...props} />
     </Suspense>
   );

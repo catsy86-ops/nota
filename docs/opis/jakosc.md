@@ -1200,4 +1200,13 @@ Sterta z notatkami 29,4 MB, po przejściu wszystkich działów 35,2 MB.
 - **Jak działa:** `ReminderPicker` wybiera komponent treści raz na otwarcie. Podmiana w trakcie zgubiłaby wpisany termin. `activeSink.ts` importuje klienta push statycznie, bo wysyłka przy chowaniu aplikacji nie może czekać na kod.
 - **Pułapki:** nie importuj `activeSink.ts` ani `ReminderPickerPanel.tsx` z kodu startowego. Odznaka zdobyta w pierwszym ułamku sekundy po starcie zapisuje się bez pieczątki.
 - **Testy:** `e2e/bundle.spec.ts` (budżet), `ReminderPicker.test.tsx`, `sink.test.ts`.
+- **Commit:** `19f49749`, 2026-12-24.
+
+## Testy przeglądarkowe bez zatorów (2026-12-24)
+
+- **Problem:** przy trzech przeglądarkach naraz na komputerze właściciela połączenia z lokalnym serwerem czekały po ok. 10 s i testy padały na limicie czasu. Każdy test zaczynał z pustą pamięcią, więc service worker pobierał od nowa ok. 900 plików.
+- **Zrzuty:** `playwright.visual.config.ts` blokuje service workera, bo do wyglądu nie jest potrzebny, a mnoży połączenia. Zatoru to samo nie usuwa: przy dwóch przeglądarkach nadal zdarza się w pierwszej minucie przebiegu. Porażki z początku powtórz osobno. Wyjątek: zrzuty Ustawień (`e2e/visual.spec.ts`) mają service workera włączonego, bo bez niego pokazują nieprawdziwy stan aktualizacji.
+- **Pełny przebieg lokalny** w dwóch częściach: `PW_NO_SW=1 PW_WORKERS=3` dla plików, które service workera nie potrzebują, i `PW_WORKERS=2` bez tej zmiennej dla pozostałych (`pwa`, `push`, `bundle`, `share-*`, `*-offline` i podobne; znajdziesz je przez `grep -lE "serviceWorker|setOffline|sw\.js|precache|caches\."`). CI działa jak dotąd, bez zmiennej.
+- **Pułapka:** nagła seria porażek „page.goto: Test timeout” oznacza zator, a nie błąd aplikacji. Przyczyny po stronie systemu nie ustalono (podejrzenie: zapora).
+- **Chwiejny test jednostkowy w CI:** `photoShrink.test.ts` wczytywał prawdziwy magazyn Pracy, który w tle otwiera bazę. Test kończył się szybciej niż jej start i CI zgłaszało `localStorage is not defined`. Krótkie testy samej logiki mają zaślepkę magazynu (`vi.mock("@/lib/study/store")`).
 - **Commit:** jeszcze bez commita, 2026-12-24.

@@ -31,7 +31,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
           // Kształt, cień i krawędź z tokenów stylu (plan motywów 2.3): `--toast-*` mają wartości domyślne.
           // `flex-wrap` + `content` z podstawą 12rem: długie przyciski („Odłóż wszystkie o godzinę”) schodzą pod tekst,
           // zamiast rozpychać dymek poza ekran telefonu (390 px, przegląd 2026-12-07).
-          toast: "group toast flex-wrap! gap-y-2! pr-10! [box-shadow:var(--toast-shadow,var(--elevation-3))]! [border-color:var(--toast-border,var(--border))]!",
+          // Miejsce na „×” tylko w zwykłych dymkach: własne (przypomnienie o terminie) tego przycisku nie mają.
+          toast: "group toast flex-wrap! gap-y-2! data-[styled=true]:pr-10! [box-shadow:var(--toast-shadow,var(--elevation-3))]! [border-color:var(--toast-border,var(--border))]!",
           content: "min-w-0! flex-[1_1_12rem]!",
           description: "text-muted-foreground!",
           // `!`: domyślne style Sonnera (czarny przycisk) są poza warstwami CSS. Na dotyku cel 44 px jak reszta aplikacji.

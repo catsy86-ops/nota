@@ -1,9 +1,10 @@
 import { olderDevices, SCHEMA_VERSION } from "@/lib/formatSchema";
 import { pairLink, pairTextIsV3 } from "@/lib/pairLink";
 import { useEffect, useState } from "react";
+import { lazyPart } from "@/lib/lazyOptional";
 import { QRCodeSVG } from "qrcode.react";
 import { lazy, Suspense } from "react";
-const QrScanDialog = lazy(() => import("@/components/sync/QrScanDialog").then((m) => ({ default: m.QrScanDialog })));
+const QrScanDialog = lazyPart(() => import("@/components/sync/QrScanDialog").then((m) => ({ default: m.QrScanDialog })));
 import { Wifi, WifiOff, Copy, Check, LogOut, Eye, EyeOff } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";

@@ -10,7 +10,8 @@ import { MarkdownRenderer, FormatToolbar } from "./MarkdownRenderer";
 import { AttachmentsPanel } from "./AttachmentsPanel";
 import { ChecklistConvertButtons, ChecklistEditor } from "./ChecklistEditor";
 import { EditorStatsLine } from "./EditorStats";
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { lazyPart } from "@/lib/lazyOptional";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { findDateInText } from "@/lib/dateInText";
@@ -21,15 +22,15 @@ import { dateTimePl } from "@/lib/dateFormat";
 import type { NoteVersion } from "@/lib/versionsStore";
 
 /** Pasek „Znajdź i zamień” (Ctrl+F/H) ładowany przy pierwszym użyciu. */
-const FindReplaceBar = lazy(() => import("./FindReplaceBar").then((m) => ({ default: m.FindReplaceBar })));
+const FindReplaceBar = lazyPart(() => import("./FindReplaceBar").then((m) => ({ default: m.FindReplaceBar })));
 
 /** Edytor CodeMirror 6 (krok 1a, za flagą `cmEditor`) — ładowany dopiero po włączeniu flagi. */
-const CmEditor = lazy(() => import("./editor/CmEditor").then((m) => ({ default: m.CmEditor })));
+const CmEditor = lazyPart(() => import("./editor/CmEditor").then((m) => ({ default: m.CmEditor })));
 // K6.3: pliki skarbca — szyfrowanie i podgląd poza paczką startową.
-const VaultFilesPanel = lazy(() => import("./vault/VaultFilesPanel"));
+const VaultFilesPanel = lazyPart(() => import("./vault/VaultFilesPanel"));
 
 // N7: pola notatki — komórki tabeli poza paczką startową.
-const NotePropsPanel = lazy(() => import("./NotePropsPanel").then((m) => ({ default: m.NotePropsPanel })));
+const NotePropsPanel = lazyPart(() => import("./NotePropsPanel").then((m) => ({ default: m.NotePropsPanel })));
 
 /**
  * Edytor notatki: tytuł, pasek narzędzi, treść (z podglądem), lista zadań, załączniki

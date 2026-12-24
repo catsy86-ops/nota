@@ -9,11 +9,9 @@ let timer: ReturnType<typeof setInterval> | undefined;
 
 const dialogOpen = () => !!document.querySelector('[role="dialog"][data-state="open"],[role="alertdialog"][data-state="open"]');
 
-/** Otwarte okno albo pisanie: dymek u góry telefonu zasłoniłby pole, w którym ktoś właśnie pisze. */
+/** Otwarte okno albo otwarta klawiatura (`data-typing`; samo pole z fokusem po schowaniu klawiatury nie przeszkadza): dymek u góry telefonu zasłoniłby pole, w którym ktoś właśnie pisze. */
 function busy(): boolean {
-  if (dialogOpen()) return true;
-  const el = document.activeElement;
-  return el instanceof HTMLElement && el.matches("input,textarea,[contenteditable='true']");
+  return dialogOpen() || document.documentElement.hasAttribute("data-typing");
 }
 
 function present(id: string, w: Entry) {

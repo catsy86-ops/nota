@@ -1598,4 +1598,4 @@ W galerii nad miniaturami jest filtr „Wszystkie / Jasne / Ciemne / Ruchome”.
 - **Jak działa:** tło pozycji to pseudoelement, a przejazd używa tylko `transform`, więc układ się nie przelicza. Rusza po zmianie `data-state`, nigdy przy pierwszym malowaniu. Opóźnienia fali liczą się z widocznych dni, więc roczny cykl trwa tyle samo co tygodniowy. `AnimatedNumber` ma w DOM od razu wynik, a wartości pośrednie rysuje pseudoelement; czytnik ekranu i testy widzą tylko kwotę końcową.
 - **Ograniczenia:** wariant `plain` (czytnik, Statystyki, Kanwa) nie ma karteczki, więc nic nie przejeżdża. Przy ograniczonym ruchu stan zmienia się od razu.
 - **Testy:** `sliding-pill.test.tsx`, `animated-number.test.tsx`, `useStampedDays.test.ts`, `cycleWave.test.ts`.
-- **Commit:** jeszcze bez commita, 2026-12-24.
+- **Commit:** `19f49749`, 2026-12-24.

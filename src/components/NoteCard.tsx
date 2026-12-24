@@ -1,4 +1,5 @@
-import { useState, useRef, memo, useEffect, useMemo, lazy, Suspense } from "react";
+import { useState, useRef, memo, useEffect, useMemo, Suspense } from "react";
+import { lazyPart } from "@/lib/lazyOptional";
 import { markNoteOpened } from "@/lib/lastOpened";
 import { m as motion, AnimatePresence } from "framer-motion";
 import { tween, dur, ease } from "@/lib/motion";
@@ -23,7 +24,7 @@ import { cn } from "@/lib/utils";
 import { useSearchTerms } from "@/lib/searchTerms";
 import { firstSnippet } from "@/lib/searchHighlight";
 // Płótno ładowane przy pierwszym „Rysuj” — nie wchodzi do paczki startowej.
-const DrawingCanvas = lazy(() => import("./DrawingCanvas").then((m) => ({ default: m.DrawingCanvas })));
+const DrawingCanvas = lazyPart(() => import("./DrawingCanvas").then((m) => ({ default: m.DrawingCanvas })));
 import { useTrashCountdown } from "@/hooks/useTrashCountdown";
 import { useViewPrefs, readingTimeMin } from "@/lib/viewPrefs";
 import { useNotesMeta } from "@/hooks/NotesProvider";

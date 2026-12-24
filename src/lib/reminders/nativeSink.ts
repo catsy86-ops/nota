@@ -111,7 +111,10 @@ async function onAction(e: ActionPerformed): Promise<void> {
   const post = (data: unknown) => sw?.dispatchEvent(new MessageEvent("message", { data }));
   if (action === "shift-done" && typeof extra.shiftDay === "string") {
     if (sw) post({ type: "shift-action", action, dayKey: extra.shiftDay });
-    else window.location.assign(`/grafik?akcja=shift-done&dzien=${encodeURIComponent(extra.shiftDay)}`);
+    else {
+      await (await import("@/lib/shifts/shiftActionMark")).putShiftActionMark(extra.shiftDay);
+      window.location.assign(`/grafik?akcja=shift-done&dzien=${encodeURIComponent(extra.shiftDay)}`);
+    }
     return;
   }
   if (action && typeof extra.noteId === "string") {

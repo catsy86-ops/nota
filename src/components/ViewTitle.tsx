@@ -1,5 +1,6 @@
 import { dateWeekdayLong } from "@/lib/dateFormat";
-import { lazy, Suspense, useEffect, useRef, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, type ReactNode } from "react";
+import { lazyOptional } from "@/lib/lazyOptional";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { pluralPl } from "@/lib/plural";
 import { cn } from "@/lib/utils";
@@ -9,7 +10,7 @@ import type { View } from "@/hooks/useFilteredNotes";
 import { PageActionsSlot } from "@/components/PageActions";
 
 // Ozdoba dnia w barwach stylu (plan motywów 2.5) — tylko na Dziś, leniwie.
-const DaySignature = lazy(() => import("@/components/skins/DaySignature"));
+const DaySignature = lazyOptional(() => import("@/components/skins/DaySignature"));
 
 /** Widoki, w których liczy się dzień (D-W5) — tylko one mają datę w linijce nad tytułem. Dziś nie: datę pokazuje
     ozdoba „1 lis” i karta dnia tuż pod główką, trzecia kopia łamała linijkę na telefonie. */

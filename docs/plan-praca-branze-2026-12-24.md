@@ -146,12 +146,12 @@ To szkic do poprawienia przez fachowca z danej branży. Punkty bez źródła w t
 
 ### Elektryk
 
-- **Etapy:** trasy i puszki → kable → zdjęcia przed zakryciem → rozdzielnica → osprzęt → pomiary → odbiór.
+- **Etapy:** trasowanie → bruzdy i puszki → kable → zdjęcia przed zakryciem → rozdzielnica → osprzęt → pomiary → odbiór.
 - **Punkty:** gniazdo, gniazdo podwójne, włącznik, oświetlenie, siła 400 V, płyta, internet, domofon, rolety. Kroki: kabel → pomiar → osprzęt.
 - **Materiał:** przewody w metrach (3×1,5, 3×2,5, 5×2,5), puszki, gniazda, wyłączniki nadprądowe i różnicowoprądowe.
-- **Kalkulatory:** spadek napięcia, prąd z mocy, długość kabla z zapasem, wypełnienie rozdzielnicy.
+- **Kalkulatory na start:** spadek napięcia, dobór przekroju i zabezpieczenia, długość kabla z zapasem. Później: prąd z mocy, wypełnienie rozdzielnicy.
 - **Pomiary:** ciągłość przewodów ochronnych, rezystancja izolacji (obwód 230/400 V: próba 500 V, wynik co najmniej 1 MΩ), pętla zwarcia, różnicówka, biegunowość.
-- **Dokument:** protokół pomiarów z obwodami w wierszach. Aplikacja zapisuje wyniki, ale nie orzeka o bezpieczeństwie; podpisuje osoba z uprawnieniami.
+- **Dokument:** protokół pomiarów z obwodami w wierszach. Aplikacja zapisuje wyniki, ale nie orzeka o bezpieczeństwie; podpisuje osoba z uprawnieniami (imię i nazwisko, numer uprawnień, miernik).
 
 ### Cieśla
 
@@ -218,6 +218,17 @@ Dzisiejsza treść bez zmian, przeniesiona do paczki. Zostają Nauka i próba sz
 2. **Budowa ma jedną główną branżę**; etapy i materiały z innych można dołożyć.
 3. **Bez widełek cen z portali w aplikacji.** Zostają dane GUS i własny cennik.
 4. **Branże włącza, wyłącza i przełącza się w Ustawieniach** (opis wyżej).
+
+**Elektryk** (24.12, przyjęte wszystkie propozycje):
+
+1. **Zakres na początek:** mieszkania i domy, nowa instalacja i wymiana starej. Bez hal, fotowoltaiki, alarmów i sieci komputerowych.
+2. **Etapy:** trasowanie → bruzdy i puszki → kable → zdjęcia przed zakryciem → rozdzielnica → osprzęt → pomiary → odbiór.
+3. **Protokół pomiarów:** wyniki, próg ze źródłem i PDF do podpisu. Progi z aktualnej normy potwierdza elektryk z uprawnieniami; bez tego aplikacja zapisuje same wyniki, bez progów. Nigdy nie pisze, że instalacja jest bezpieczna.
+4. **Podpis pod pomiarami:** imię i nazwisko, numer uprawnień, miernik.
+5. **Wycena:** za punkt, a przy drobnych pracach za godzinę.
+6. **Kalkulatory na start:** spadek napięcia, dobór przekroju i zabezpieczenia, długość kabla z zapasem.
+7. **Symbole elektryczne na planach:** później, osobny krok (B7).
+8. **Kiedy:** teraz tylko B1, elektryk po wydaniu 1.0.
 
 ## Źródła
 

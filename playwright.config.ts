@@ -23,6 +23,9 @@ export default defineConfig({
   use: {
     baseURL: "http://localhost:4173",
     trace: "on-first-retry",
+    // `PW_NO_SW=1`: przebieg lokalny bez service workera, więc testy nie pobierają za każdym razem całego precache
+    // (przy kilku workerach połączenia lokalne potrafią się zatkać). Pliki testujące sw puszczaj bez tej zmiennej.
+    serviceWorkers: process.env.PW_NO_SW ? "block" : "allow",
   },
   webServer: [
     {

@@ -1,5 +1,6 @@
 import { dateWeekdayLong } from "@/lib/dateFormat";
-import { lazy, Suspense, useState } from "react";
+import { Suspense, useState } from "react";
+import { lazyPart } from "@/lib/lazyOptional";
 import { Lightbulb, ListChecks, Users, BookOpen, CalendarRange, Plane, Coffee, Plus, Pencil, ShoppingCart, ChevronDown } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { LIST_TEMPLATES, listTemplateChecklist } from "@/lib/listTemplates";
@@ -8,7 +9,7 @@ import { cn } from "@/lib/utils";
 import type { NoteColor, ChecklistItem } from "@/hooks/useNotes";
 import type { PeriodKind } from "@/lib/periodNote";
 // Okno własnego szablonu ładowane przy pierwszym otwarciu.
-const CustomTemplateDialog = lazy(() => import("@/components/CustomTemplateDialog").then((m) => ({ default: m.CustomTemplateDialog })));
+const CustomTemplateDialog = lazyPart(() => import("@/components/CustomTemplateDialog").then((m) => ({ default: m.CustomTemplateDialog })));
 import { useCustomTemplates, type CustomTemplate } from "@/lib/customTemplates";
 import { renderTemplate } from "@/lib/templateVars";
 

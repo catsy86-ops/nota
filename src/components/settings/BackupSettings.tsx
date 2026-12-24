@@ -4,7 +4,8 @@ import { SiteStorageSettings } from "./SiteStorageSettings";
 import { yjsStore } from "@/lib/yjsStore";
 import { ignoreDocFormat, useDocFormatStatus } from "@/lib/docFormat";
 import { StudyUsageStats } from "./StudyUsageStats";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { lazyPart } from "@/lib/lazyOptional";
 import { Download, ShieldCheck, ShieldAlert, FileCog, FileDown, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
@@ -309,7 +310,7 @@ async function handleDownloadReport() {
 
 /** "Kopia i dane" tab: auto-backup, backup/today/week reminders, manual export/import. */
 // Faza 7: karta folderu z całą logiką synchronizacji ładuje się dopiero przy włączonej fladze.
-const FolderSyncSettings = lazy(() => import("./FolderSyncSettings").then((m) => ({ default: m.FolderSyncSettings })));
+const FolderSyncSettings = lazyPart(() => import("./FolderSyncSettings").then((m) => ({ default: m.FolderSyncSettings })));
 
 export function BackupSettings() {
   const prefs = useViewPrefs();
