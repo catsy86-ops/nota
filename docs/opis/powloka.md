@@ -628,7 +628,7 @@ Do 2026-12-07 start miał dwie ścieżki: `applyStartView` (D-1) i zimny start w
   - *Zakładki Ustawień:* kolumny `repeat(4, auto)` z `justify-stretch` zamiast czterech równych. W równych „Kopia i dane” była szersza niż jej pole i stykała się z wybraną zakładką. Wspólny `ui/tabs.tsx` bez zmian.
 - **Ograniczenia:** dzień samego przeglądania nie liczy się do baneru, a notatki z importu liczą się od razu. Pomiary dotyczą domyślnego tekstu na dotyku (112,5 %); przy większym puste stany mogą wyjść pod pasek.
 - **Testy:** `InstallBanner.test.tsx`, `installPrompt.test.ts`, `SearchBar.test.tsx`, `EmptyState.test.tsx`, `shifts/EmptyShifts.test.tsx`, `e2e/search-phone.spec.ts`, `e2e/empty-states-qol.spec.ts` (każdy dział przy 390×664, siatka Grafiku nieruchoma po pierwszej zmianie), `e2e/guides.spec.ts` (podpowiedź Grafiku nad paskiem), `e2e/settings-a11y.spec.ts` (odstępy zakładek przy 390 i 360 px), `e2e/reminders-phase2.spec.ts`.
-- **Commit:** `19f49749`, 2026-12-24; Praca, Ćwiczenia, Dziś, Grafik i zakładki Ustawień — jeszcze bez commita, 2026-12-24.
+- **Commit:** `19f49749`, 2026-12-24; Praca, Ćwiczenia, Dziś, Grafik i zakładki Ustawień — `d848c926`, 2026-12-24.
 
 ## Leniwe części przy słabym zasięgu (2026-12-24)
 

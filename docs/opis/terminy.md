@@ -222,7 +222,7 @@ Dział opisany w jednym miejscu. Przypomnienie to termin na notatce; z jego zapi
   - Do 24.12.2026 komputer zaczynał od kafli (decyzja T-3). Zmiana domyślnego układu nie rusza zapisanego wyboru.
 - **Ograniczenia i pułapki.** Zaznaczanie wielu terminów naraz jest tylko w kaflach. Notatka prywatna pokazuje w panelu „Notatka prywatna” bez treści i bez „Zmień termin”; przy notatce z archiwum też nie ma „Zmień termin”. Lista zadań w panelu jest do czytania, odhacza się ją w notatce.
 - **Testy.** `src/lib/remindersLayout.test.ts`, `src/components/reminders/ReminderDetail.test.tsx`; e2e `e2e/reminders-layout.spec.ts` (układ po odświeżeniu, wybór, „Gotowe”, Enter, „Zmień termin”, okno poniżej 1280 px). `e2e/reminders-bulk.spec.ts` włącza kafle, bo sprawdza zaznaczanie.
-- **Commit.** jeszcze bez commita (2026-12-24).
+- **Commit.** `115dd35f` (2026-12-24).
 
 ## Terminy — wygląd odznaki, nagłówków listy i dymka (4.2–4.4, 2026-11-02)
 
