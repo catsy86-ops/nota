@@ -6,7 +6,7 @@ Plan wyglądu i UX (Fazy 0–8) jest prawie zamknięty, a pozostałe plany czeka
 
 Źródła pozycji: sekcje „Ograniczenia” i „Nie zrobione” w `docs/opis/*.md`, „Zostaje” w `roadmap.md`, `docs/TECH-DEBT.md` i przegląd zrzutów @visual z 2026-12-15. Każda pozycja to luka nazwana w dokumentacji albo widoczna na zrzucie, nie pomysł z powietrza.
 
-Po zatwierdzeniu plan trafia do repo jako `docs/plan-rozwoj-qol-2026-12-15.md`, z wierszem w `roadmap.md` („Plany w toku”).
+Po zatwierdzeniu plan trafia do repo jako `docs-zrobione/plan-rozwoj-qol-2026-12-15.md`, z wierszem w `roadmap.md` („Plany w toku”).
 
 **Rozmiar:** S — do 1 h, M — pół dnia, L — dzień i więcej.
 **Każda pozycja kończy się tak:** Vitest, `npm run typecheck`, lint, e2e działu, wpis w `docs/opis/`, commit. Push po zamknięciu etapu z zielonymi testami.

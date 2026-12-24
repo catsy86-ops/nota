@@ -4,7 +4,7 @@ import { bottomSlotStore, type BottomSlotView } from "@/lib/bottomSlot";
 import { startViewStore, type StartView } from "@/lib/startView";
 
 /**
- * W0.1 (`docs/plan-praca-w-pracy-2026-12-06.md`): karta „Ustaw Pracę pod robotę” zbiera ustawienia rozsiane po
+ * W0.1 (`docs-zrobione/plan-praca-w-pracy-2026-12-06.md`): karta „Ustaw Pracę pod robotę” zbiera ustawienia rozsiane po
  * Wyglądzie i Ogólnych. Zamknięta raz („Nie teraz” albo „Gotowe”) nie wraca; przełączniki zostają w Ustawieniach.
  * Zapis na tym urządzeniu.
  */

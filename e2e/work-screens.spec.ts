@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { openJournalTool } from "./helpers";
 
-// Audyt ekranów Pracy (E1–E27, docs/audyt-praca-2026-12-23.md): długie nazwy mieszczą się w oknach, główna akcja jest
+// Audyt ekranów Pracy (E1–E27, docs-zrobione/audyt-praca-2026-12-23.md): długie nazwy mieszczą się w oknach, główna akcja jest
 // nad dolnym paskiem, a fokus po zamknięciu okna wraca do przycisku, który je otworzył.
 // Najwyżej 80 znaków: tyle mieści nazwa pozycji wyceny (`QUOTE_NAME_MAX`).
 const LONG = "Demontaż starej instalacji wodnej i kanalizacyjnej w łazience na piętrze";

@@ -7,7 +7,7 @@ import { isRestorablePath, readLastSeen, RESUME_TODAY_AFTER_MS, type LastSeen } 
 import { parseViewRoute, viewPath } from "@/lib/viewRoute";
 
 /**
- * Jedna decyzja startu: „Otwieraj na” (D-1, `docs/plan-praca-w-pracy-2026-12-06.md`, W0.2) razem ze wznowieniem
+ * Jedna decyzja startu: „Otwieraj na” (D-1, `docs-zrobione/plan-praca-w-pracy-2026-12-06.md`, W0.2) razem ze wznowieniem
  * po przerwie (Q3.4, QL-3). Domyślnie „Ostatni”: zainstalowana aplikacja wraca do ostatniego działu, a po 4 h
  * przerwy zaczyna od „Dziś”; w karcie przeglądarki goły `/` to Notatki. Notatki, Dziś i Praca wygrywają zawsze,
  * także po długiej przerwie. Linki, skróty PWA, powiadomienia i przeładowanie karty zostają tam, dokąd prowadzą.

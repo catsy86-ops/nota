@@ -1,6 +1,6 @@
 # O-1: podział `src/lib/privateNotes.ts` (plan z 2026-12-10)
 
-Punkt O-1 z `docs/plan-ostateczny-2026-12-09.md`. Plan przygotował agent `architect` na stanie `bc31a27d…07f2a797`; numery linii dotyczą tego stanu. Zasada: najpierw testy charakteryzujące, potem przenoszenie bez zmiany zachowania, na końcu przegląd `security-reviewer`.
+Punkt O-1 z `docs-zrobione/plan-ostateczny-2026-12-09.md`. Plan przygotował agent `architect` na stanie `bc31a27d…07f2a797`; numery linii dotyczą tego stanu. Zasada: najpierw testy charakteryzujące, potem przenoszenie bez zmiany zachowania, na końcu przegląd `security-reviewer`.
 
 ## Stan wspólny: jeden obiekt `VaultSession`
 

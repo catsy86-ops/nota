@@ -1,6 +1,6 @@
 # Teksty w aplikacji
 
-Krótki przewodnik dla każdego, kto pisze napis widoczny w NOTKI: etykietę, przycisk, podpowiedź, komunikat, powiadomienie. Punkt WS-1 planu `docs/plan-ostateczny-2026-12-09.md`; poprawki istniejących tekstów to O-5.
+Krótki przewodnik dla każdego, kto pisze napis widoczny w NOTKI: etykietę, przycisk, podpowiedź, komunikat, powiadomienie. Punkt WS-1 planu `docs-zrobione/plan-ostateczny-2026-12-09.md`; poprawki istniejących tekstów to O-5.
 
 ## Kto mówi
 

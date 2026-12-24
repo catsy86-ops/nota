@@ -1102,7 +1102,7 @@ Sterta z notatkami 29,4 MB, po przejściu wszystkich działów 35,2 MB.
 
 ## Miary układu przed przebudową wyglądu (plan wyglądu i UX, Faza 0, 2026-12-14)
 
-- **Co robi.** Trzy pomiary, od których zaczyna się plan `docs/plan-wyglad-ux-2026-12-13.md`. Każda następna faza porównuje się z nimi.
+- **Co robi.** Trzy pomiary, od których zaczyna się plan `docs-zrobione/plan-wyglad-ux-2026-12-13.md`. Każda następna faza porównuje się z nimi.
 - **Gdzie jest.** `e2e/layout-fold.spec.ts` („pierwszy ekran”), `e2e/layout-edge.spec.ts` („nic poza krawędzią”), test `quiz — …` w `e2e/visual.spec.ts` z 24 wzorcami `quiz-{start,runda,odpowiedz,wynik}-{komputer,telefon}-{zeszyt-light,zeszyt-dark,hydraulika-light}`.
 - **Jak działa.**
   - *Pierwszy ekran:* przy 390 × 844 mierzy, na jakiej wysokości zaczyna się główna treść (siatka Grafiku i Kalendarza, pierwszy wpis Dziennika, karta `today-card` na Dziś), i liczy wypełnione przyciski w widocznym obszarze. Wypełniony = kryjące tło (alfa ≥ 0,6) o nasyceniu HSL > 0,35 i jasności 0,15–0,85, czyli akcent, „+” i czerwony, bez szarych i białych. Wynik trafia do adnotacji `fold` i załącznika `fold.json`. Progi (≤ 420 px, ≤ 1 przycisk) włącza stała `ENFORCE` w Fazie 3.

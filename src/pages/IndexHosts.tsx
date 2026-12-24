@@ -13,7 +13,7 @@ import { AchievementToasts, SiteArrivalPrompt, OnboardingTour, DailyReportNudge,
 import { IdleWarmup, MarkOpenedSync, ReaderHistoryKeys, SearchTermsSync, UndoHandlersSync } from "./IndexEffects";
 
 /**
- * N-2 (`docs/plan-ostateczny-2026-12-09.md`, mapa w `docs/index-mapa.md`): to, co od A2.5 najczęściej dopisywano do
+ * N-2 (`docs-zrobione/plan-ostateczny-2026-12-09.md`, mapa w `docs/index-mapa.md`): to, co od A2.5 najczęściej dopisywano do
  * `Index.tsx` — efekty bez widoku, przypominajki i globalne hosty okien. Nowy taki element trafia tutaj, nie do `Index`.
  * Dwa komponenty, bo stoją w drzewie w dwóch miejscach (przed nakładkami i po dolnych paskach) — kolejność w DOM
  * decyduje o warstwach i kolejności fokusu.

@@ -1459,7 +1459,7 @@ W galerii nad miniaturami jest filtr „Wszystkie / Jasne / Ciemne / Ruchome”.
 
 ## Błędy układu na telefonie (plan wyglądu i UX, Faza 1, 2026-12-14)
 
-- **Co robi.** Pięć poprawek z przeglądu zrzutów (U2–U6, U14 w `docs/plan-wyglad-ux-2026-12-13.md`), bez zmiany funkcji:
+- **Co robi.** Pięć poprawek z przeglądu zrzutów (U2–U6, U14 w `docs-zrobione/plan-wyglad-ux-2026-12-13.md`), bez zmiany funkcji:
   - *Przewijane paski pokazują, że jadą dalej.* Krawędź, za którą jest coś jeszcze, wygasa (U5/U6). Dotyczy zakładek Pracy i Nauki, filtrów i budów Dziennika, okresów raportu, budów w Pracy, sekcji karty budowy, spisu grup w Ustawieniach, pędzli w Grafiku, szablonów nad notatkami, paska formatowania i paska narzędzi pełnoekranowego pisania. Pędzle w Grafiku miały wcześniej własne wygaszanie w JS (stan `moreRight`, nasłuch przewijania i zmiany rozmiaru), a szablony stałą maskę — oba zastąpione tą samą klasą.
   - *Edytor notatki na telefonie zakrywa cały ekran (U3).* Wcześniej spod okna wystawały dolny pasek i „+”, a z boków był margines 16 px.
   - *Podpowiedź terminu w edytorze w dwóch rzędach (U3).* Zdanie „W treści jest termin…” na całą szerokość, pod nim „Ustaw przypomnienie” i „×”. Od `sm` wszystko w jednym rzędzie. Pasek formatowania zawsze w jednym rzędzie z przewijaniem, bez osieroconego „link” w drugim rzędzie.

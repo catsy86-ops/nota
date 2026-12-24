@@ -1,6 +1,6 @@
 # Plan wyglądu i UX 2026-12-13 — „Zeszyt, który się czyta”
 
-**Status:** fazy 0–8 zrobione i wypchnięte (2026-12-14/15; decyzje DW-1…DW-6 wg rekomendacji). Faza 8: przegląd zrzutów (`refactoring-ui`, `ux-heuristics`), wzorce @visual wygenerowane od nowa, U5 w Nauce, „Miesiąc w liczbach” zwinięty na telefonie, poprawki szerokości Nauki i banera instalacji (opis w `docs/opis/wyglad.md`). Zostaje tylko ręczne QA telefonu: grupa WG w liście Fali 1, klatki W-3, zestaw „Noc” w Safari. Pozostałe pozycje przeglądu (Dziś szeroki, Kalendarz na komputerze, narzędzia Pracy na komputerze) przeszły do `docs/plan-rozwoj-qol-2026-12-15.md` (D6, D7, P4).
+**Status:** fazy 0–8 zrobione i wypchnięte (2026-12-14/15; decyzje DW-1…DW-6 wg rekomendacji). Faza 8: przegląd zrzutów (`refactoring-ui`, `ux-heuristics`), wzorce @visual wygenerowane od nowa, U5 w Nauce, „Miesiąc w liczbach” zwinięty na telefonie, poprawki szerokości Nauki i banera instalacji (opis w `docs/opis/wyglad.md`). Zostaje tylko ręczne QA telefonu: grupa WG w liście Fali 1, klatki W-3, zestaw „Noc” w Safari. Pozostałe pozycje przeglądu (Dziś szeroki, Kalendarz na komputerze, narzędzia Pracy na komputerze) przeszły do `docs-zrobione/plan-rozwoj-qol-2026-12-15.md` (D6, D7, P4).
 
 ## 1. Skąd plan i dokąd prowadzi
 

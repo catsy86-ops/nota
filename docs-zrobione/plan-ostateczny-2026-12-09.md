@@ -138,7 +138,7 @@ Wg zasady 2 kolejność wynika z tabeli częstych zmian i wagi pliku: `privateNo
 | P-2 | Pomiar karty budowy na telefonie; jeśli > 300 ms: `content-visibility` dla ukrytych segmentów i mniejsze drzewo pierwszego ekranu karty (P1.1 odrzucone — samo opóźnienie montażu nic nie dało) | Zasada 1; emulacja to tylko przybliżenie | `SiteCardDialog.tsx`, `docs/PERFORMANCE.md` | [P] | M | P2 |
 | P-3 | **Zrobione 2026-12-10** (98,2%, zostało 5 równoważnych; `docs/opis/jakosc.md`, „G-1 i P-3”). Testy dla przeżyłych mutantów w `ksef/invoice.ts` (zaokrąglenia w gałęziach brutto, komunikaty walidacji) | 72 luki w kodzie faktur | `src/lib/ksef/invoice.mutation.test.ts` | [K] | M | P1 |
 | P-4 | `SiteCardDialog.tsx` — wydzielić stan segmentów i nagłówka do hooka tylko przy następnej zmianie karty (okna już w `useSiteCardWindows`) | Plik nr 2 na liście częstych zmian | `SiteCardDialog.tsx` | [K] | M | P3 |
-| P-5 | Tydzień liczników (W0.3), potem drugi przegląd kolejności ekranu Budowa | Kolejność oparta na danych, nie na zgadywaniu | `docs/plan-praca-w-pracy-2026-12-06.md` | [W] | S | P2 |
+| P-5 | Tydzień liczników (W0.3), potem drugi przegląd kolejności ekranu Budowa | Kolejność oparta na danych, nie na zgadywaniu | `docs-zrobione/plan-praca-w-pracy-2026-12-06.md` | [W] | S | P2 |
 | P-6 | Test ze znajomymi (P5.3) | Jedyny sposób, żeby sprawdzić, czy obca osoba zrozumie Pracę | — | [W] | M | P2 |
 | P-7 | KSeF Etap 2: token testowy, D-K3 u księgowej, D-K4 | Blokuje wysyłkę faktur | `docs/plan-ksef-etap2.md`, notatka do decyzji: `docs/decyzje-se1-p7-2026-12-13.md` | [W] + [D] | L | P2 |
 | P-8 | Więcej pytań do Nauki (P4.1, P4.4, P4.6) | ok. 29 pytań na 18 tematów | — | [W] | M | P3 |
@@ -150,7 +150,7 @@ Wg zasady 2 kolejność wynika z tabeli częstych zmian i wagi pliku: `privateNo
 
 | ID | Co | Dlaczego | Gdzie | Typ | Rozm. | Prio |
 |---|---|---|---|---|---|---|
-| O-1 | **Zrobione 2026-12-11** (fasada 150 linii, moduły w `src/lib/private/`, plan `docs/plan-o1-privatenotes.md`). Podział `privateNotes.ts` na głębokie moduły: nagłówek i łańcuch kluczy, blokada i sesja, zapis i odczyt treści, odzysk. Najpierw testy charakteryzujące granic modułów; commit struktury bez zmian zachowania; przegląd `security-reviewer` | Najbardziej wrażliwy kod w jednym pliku, który często się zmienia | `src/lib/privateNotes.ts`, `src/lib/private/` | [K] | L | P1 |
+| O-1 | **Zrobione 2026-12-11** (fasada 150 linii, moduły w `src/lib/private/`, plan `docs-zrobione/plan-o1-privatenotes.md`). Podział `privateNotes.ts` na głębokie moduły: nagłówek i łańcuch kluczy, blokada i sesja, zapis i odczyt treści, odzysk. Najpierw testy charakteryzujące granic modułów; commit struktury bez zmian zachowania; przegląd `security-reviewer` | Najbardziej wrażliwy kod w jednym pliku, który często się zmienia | `src/lib/privateNotes.ts`, `src/lib/private/` | [K] | L | P1 |
 | O-2 | **Zrobione 2026-12-11** (`VaultDialogs.test.tsx`, 16 testów). Testy komponentów `VaultDialogs.tsx` (499 linii): złe hasło, przerwane odblokowanie, zmiana hasła, passkey niedostępny | 0 testów jednostkowych UI Skarbca | `src/components/vault/` | [K] | S | P2 |
 | O-3 | Skarbiec na dwóch telefonach (prawdziwe `privateNotes`, K8) | Zbieżność sprawdzona tylko w testach | — | [W] | S | P1 |
 | O-4 | Health Connect (C5.1) i etykieta ze zdjęcia (C4.5) na telefonie; Długi Etap 5 QA | W kodzie, niesprawdzone na urządzeniu | `docs-zrobione/plan-zdrowie-c51.md` | [W] | S | P2 |

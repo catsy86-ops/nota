@@ -1,5 +1,5 @@
 /**
- * O-1 (`docs/plan-o1-privatenotes.md`, krok 0): testy charakteryzujące granice przed podziałem `privateNotes.ts`
+ * O-1 (`docs-zrobione/plan-o1-privatenotes.md`, krok 0): testy charakteryzujące granice przed podziałem `privateNotes.ts`
  * na moduły. Opisują dzisiejsze zachowanie, którego przenoszenie kodu nie może zmienić: kolejność `emit`, sesja
  * kopii, jedno odszyfrowanie naraz, blokada wygrywająca z resetem hasła, odroczone zagęszczenie bazy po `lockNote`
  * i kopie robione w trakcie zmiany hasła.

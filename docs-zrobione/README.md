@@ -55,3 +55,10 @@ Plany, w których cały kod jest zrobiony (stan 2026-11-25). Zostają w repozyto
 | `plan-skarbiec-krypto-2026-11-15.md`, `plan-skarbiec-2026-10-25.md` | — (K6.3 zrobione 2026-12-04; zostaje próba pliku 20 MB na telefonie, test 10 z §6) |
 | `zaleznosci-2026-11-25.md` | — (raport A5.5; audyt zamknięty 2026-12-04, katex świadomie 0.16) |
 | `roadmap-historia-2026-09-22-do-2026-12-09.md` | historia audytów i decyzji (dawny `roadmap.md`); otwarte punkty przeniesione do `roadmap.md` 2026-12-09 |
+| `plan-ostateczny-2026-12-09.md` | Fala 1 (telefon) i Fala 4 (pomiary, decyzje); przeniesiony 2026-12-24 |
+| `plan-praca-2026-12-08.md` | P3.2 i próba w rękawicach na telefonie |
+| `plan-praca-w-pracy-2026-12-06.md` | W0.3: tydzień liczników u właściciela, potem kolejność ekranu Budowa |
+| `plan-wyglad-ux-2026-12-13.md` | QA telefonu: grupa WG, klatki W-3, zestaw „Noc” w Safari |
+| `plan-rozwoj-qol-2026-12-15.md` | — (F-1, F-2 i A-1 przeszły do `docs/plan-koncowy-2026-12-16.md`) |
+| `plan-praca-2026-12-23.md`, `audyt-praca-2026-12-23.md` | — (błędy poprawione; zostały tylko propozycje rozbudowy) |
+| `plan-o1-privatenotes.md` | — (podział `privateNotes.ts`, opis w `docs/opis/osobiste.md`) |
