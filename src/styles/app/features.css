@@ -216,8 +216,6 @@ html[data-motion="reduced"] .fab-ring[data-pressing="true"] { stroke-dashoffset:
   [data-sonner-toaster][data-y-position="top"] {
     top: calc(12px + env(safe-area-inset-top)) !important;
   }
-  /* Sonner odejmuje odstęp drugi raz i dymek był o 32 px węższy od listy — tytuł terminu się nie mieścił. */
-  [data-sonner-toaster][data-y-position="top"] [data-sonner-toast] { width: 100%; }
 }
 
 /* Świeżo dodany wpis w dzienniku: tło rozjaśnia się i gaśnie (§9 W5); bez ruchu przy ograniczonym ruchu. */

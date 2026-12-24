@@ -1209,4 +1209,5 @@ Sterta z notatkami 29,4 MB, po przejściu wszystkich działów 35,2 MB.
 - **Pełny przebieg lokalny** w dwóch częściach: `PW_NO_SW=1 PW_WORKERS=3` dla plików, które service workera nie potrzebują, i `PW_WORKERS=2` bez tej zmiennej dla pozostałych (`pwa`, `push`, `bundle`, `share-*`, `*-offline` i podobne; znajdziesz je przez `grep -lE "serviceWorker|setOffline|sw\.js|precache|caches\."`). CI działa jak dotąd, bez zmiennej.
 - **Pułapka:** nagła seria porażek „page.goto: Test timeout” oznacza zator, a nie błąd aplikacji. Przyczyny po stronie systemu nie ustalono (podejrzenie: zapora).
 - **Chwiejny test jednostkowy w CI:** `photoShrink.test.ts` wczytywał prawdziwy magazyn Pracy, który w tle otwiera bazę. Test kończył się szybciej niż jej start i CI zgłaszało `localStorage is not defined`. Krótkie testy samej logiki mają zaślepkę magazynu (`vi.mock("@/lib/study/store")`).
-- **Commit:** jeszcze bez commita, 2026-12-24.
+- **Co już wiadomo o zatorze:** w chwili zatoru wszystkie lokalne serwery (4173, 4466, 8080) czekają na połączenie tak samo długo, a procesor stoi. Wywołuje go fala nowych połączeń, więc winny jest system albo program ochronny, nie serwer podglądu. Lokalnie dodaj `--retries=1`: test, który przeszedł dopiero za drugim razem, widać w podsumowaniu jako „flaky”.
+- **Commit:** `87d7d8bf`, 2026-12-24.

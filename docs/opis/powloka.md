@@ -632,4 +632,4 @@ Do 2026-12-07 start miał dwie ścieżki: `applyStartView` (D-1) i zimny start w
 - **Jak działa.** `React.lazy` rzuca błąd pobrania do najbliższej granicy błędu, a poza widokami jest nią cała aplikacja. `lazyOptional` zamienia nieudane pobranie w pusty komponent, a `lazyPart` w komponent, który pokazuje dymek. Widoki (Kalendarz, Praca, Terminy…) mają własny `ViewErrorBoundary` z przyciskiem „Odśwież stronę”.
 - **Ograniczenia i pułapki.** React pamięta wynik pobrania, więc część wraca dopiero po odświeżeniu strony; dymek o tym mówi. Dymek ma stały identyfikator, więc kilka braków naraz daje jeden. Nowa leniwa część w `src/pages` albo bezpośrednio w `src/components` musi użyć jednej z tych funkcji.
 - **Testy.** `src/test/lazyParts.test.ts` (strażnik: zwykłe `lazy` tylko w widokach z osłoną), `src/lib/lazyOptional.test.tsx`; e2e `e2e/lazy-parts.spec.ts` (zablokowane pliki dodatków i Ustawień).
-- **Commit.** jeszcze bez commita (2026-12-24).
+- **Commit.** `87d7d8bf` (2026-12-24).

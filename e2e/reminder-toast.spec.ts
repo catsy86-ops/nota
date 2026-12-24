@@ -50,7 +50,11 @@ test.describe("telefon", () => {
     const box = (await toast.boundingBox())!;
     expect(box.y).toBeLessThan(40);
     expect(box.height).toBeLessThan(72);
+    // Od krawędzi do krawędzi, ale w ekranie: strzałka po prawej była kiedyś ucięta.
     expect(box.width).toBeGreaterThan(350);
+    expect(box.x + box.width).toBeLessThanOrEqual(390 - 12);
+    const arrow = (await toast.getByRole("button", { name: "Rozwiń przypomnienie" }).boundingBox())!;
+    expect(arrow.x + arrow.width).toBeLessThanOrEqual(390 - 12);
 
     await toast.getByRole("button", { name: "Rozwiń przypomnienie" }).click();
     await expect(toast.getByRole("button", { name: "Odłóż" })).toBeVisible();

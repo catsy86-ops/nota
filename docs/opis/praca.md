@@ -2470,4 +2470,4 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
   - Przekierowania czytają paczkę raz, przy wczytaniu modułu. Wybór branży dla budowy (B2) wymaga podania paczki do funkcji.
   - Poza paczką zostały: katalog rur i pola materiału, próba szczelności, słownik dyktowania, treść Nauki, rodzaje instalacji w Planach, przykładowa budowa oraz role etapów (`zakrycie`, `proba`) w `reminders.ts`, `nextAction.ts` i `coverPhotos.ts`.
 - **Testy.** `src/lib/study/trades/registry.test.ts` (każda paczka: etapy, listy, unikalne id, limity, niepuste napisy), `src/lib/study/trades/hydraulik.test.tsx` (treść równa wzorcowi `hydraulik.przed-b1.json`, zapisanemu z kodu sprzed zmiany).
-- **Commit.** jeszcze bez commita (2026-12-24).
+- **Commit.** `c4cfc093` (2026-12-24).
