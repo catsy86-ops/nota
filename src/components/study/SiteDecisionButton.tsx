@@ -8,6 +8,7 @@ import { toastWithUndo } from "@/lib/undoToast";
 import { addMarkedNote, removeJournalEntry } from "@/lib/study/journalActions";
 import { DECIDED_BY_MAX } from "@/lib/study/journalEntry";
 import type { SiteInfo } from "@/lib/study/sites";
+import { tradePack } from "@/lib/study/trades/registry";
 
 /**
  * P2.2 „Decyzja inwestora” w segmencie Dziś: co ustalono i kto zdecydował, zapisane w dzienniku jako wyróżniona notatka
@@ -47,7 +48,7 @@ export function SiteDecisionButton({ site }: { site: SiteInfo }) {
             <label className="block space-y-1 text-sm">
               <span className="font-medium">Co ustalono</span>
               <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={2000} autoFocus
-                placeholder="np. przesunąć stelaż WC o 20 cm w lewo"
+                placeholder={`np. ${tradePack().examples.decision}`}
                 className="w-full rounded-field border border-input bg-background px-3 py-2 text-base outline-hidden focus:ring-2 focus:ring-ring sm:text-sm" />
             </label>
             <label className="block space-y-1 text-sm">

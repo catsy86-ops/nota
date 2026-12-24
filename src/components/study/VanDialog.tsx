@@ -12,6 +12,7 @@ import { findVanItemByCode, parseVanQty, VAN_NAME_MAX, VAN_UNITS, vanQtyLabel, v
 import { BarcodeScanner } from "./BarcodeScanner";
 import { addVanEvent, removeVanEvent, removeVanItem, restoreVanItem, saveVanItem, useVan } from "@/lib/study/vanStore";
 import type { JournalEntry } from "@/lib/study/journalEntry";
+import { tradePack } from "@/lib/study/trades/registry";
 
 const fieldCls = "h-9 rounded-field border border-input bg-background px-2 text-base text-foreground outline-hidden focus:ring-2 focus:ring-ring coarse:h-11 sm:text-sm";
 const newId = (p: string) => `${p}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -139,7 +140,7 @@ export function VanDialog({ open, onOpenChange, journal }: { open: boolean; onOp
               </div>
             )}
             <form className="flex flex-wrap items-center gap-1.5" onSubmit={(e) => { e.preventDefault(); createWithCode(); }} aria-label="Nowa pozycja z kodem">
-              <input value={codeName} onChange={(e) => setCodeName(e.target.value)} maxLength={VAN_NAME_MAX} aria-label="Nazwa nowej pozycji" placeholder="np. Kolano 16" className={cn(fieldCls, "w-full basis-full")} />
+              <input value={codeName} onChange={(e) => setCodeName(e.target.value)} maxLength={VAN_NAME_MAX} aria-label="Nazwa nowej pozycji" placeholder={`np. ${tradePack().examples.vanPiece}`} className={cn(fieldCls, "w-full basis-full")} />
               <div className="flex gap-1" role="group" aria-label="Jednostka nowej pozycji">
                 {VAN_UNITS.map((u) => (
                   <button key={u} type="button" aria-pressed={codeUnit === u} onClick={() => setCodeUnit(u)}
@@ -200,7 +201,7 @@ export function VanDialog({ open, onOpenChange, journal }: { open: boolean; onOp
         )}
 
         <form className="space-y-1.5 rounded-field border border-dashed border-border p-2" onSubmit={(e) => { e.preventDefault(); addItem(); }} aria-label="Nowa pozycja w aucie">
-          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={VAN_NAME_MAX} aria-label="Nazwa pozycji w aucie" placeholder="np. Kolano 16 albo Rura PEX 16×2" className={cn(fieldCls, "w-full")} />
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={VAN_NAME_MAX} aria-label="Nazwa pozycji w aucie" placeholder={`np. ${tradePack().examples.vanPiece} albo ${tradePack().examples.vanLength}`} className={cn(fieldCls, "w-full")} />
           <div className="flex flex-wrap items-center gap-1.5">
             <div className="flex gap-1" role="group" aria-label="Jednostka">
               {VAN_UNITS.map((u) => (

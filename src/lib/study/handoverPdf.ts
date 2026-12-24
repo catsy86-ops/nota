@@ -1,4 +1,4 @@
-import { handoverPointLine, signerLabel, STALE_SIGNATURE, type Handover } from "./handover";
+import { handoverPointLine, handoverTitle, signerLabel, STALE_SIGNATURE, type Handover } from "./handover";
 import { PdfWriter, pdfFileName, photoPages, sharePdf, signatureDataUrl, type PdfPhoto } from "./pdfWriter";
 import { PDF_TYPE } from "@/lib/pdfType";
 import { dateDmy } from "@/lib/dateFormat";
@@ -33,7 +33,7 @@ export async function buildHandoverPdf(h: Handover, opts: HandoverPdfOptions): P
   const w = await PdfWriter.create();
 
   if (opts.company.trim()) w.line(opts.company.trim(), PDF_TYPE.table, "bold");
-  w.line(h.scope ? "Protokół odbioru częściowego instalacji wodno-kanalizacyjnej" : "Protokół odbioru instalacji wodno-kanalizacyjnej", PDF_TYPE.title, "bold");
+  w.line(handoverTitle(h, "paper"), PDF_TYPE.title, "bold");
   w.line(h.site, PDF_TYPE.heading, "bold");
   if (h.scope) w.line(`Zakres odbioru: ${h.scope.join(", ")}`, PDF_TYPE.body, "bold");
   if (h.address) w.line(`Adres: ${h.address}`);

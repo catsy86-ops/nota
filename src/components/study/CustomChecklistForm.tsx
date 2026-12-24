@@ -10,6 +10,7 @@ import { deleteCustom } from "@/lib/study/customActions";
 import { addCustomItem, useStudySlice } from "@/lib/study/store";
 import { cardVariant } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { tradePack } from "@/lib/study/trades/registry";
 
 
 /** Wybór tematu pogrupowany w moduły — jak w arkuszu wpisu. */
@@ -66,7 +67,7 @@ export function CustomChecklistSection() {
             <Input
               value={text}
               onChange={(e) => { setText(e.target.value); if (error) setError(null); }}
-              placeholder="Np. sprawdzić zawór przed płukaniem"
+              placeholder={`Np. ${tradePack().examples.checklistItem}`}
               maxLength={CUSTOM_TEXT_MAX}
               aria-label="Treść punktu"
               className="shake-invalid"

@@ -1,51 +1,29 @@
 import { cleanAuthor } from "./companyPrefs";
+import { tradePack } from "./trades/registry";
+import type { PointType } from "./trades/types";
+
 /**
  * Punkty w pomieszczeniach budowy (H2.1, plan 2026-10-29): pomieszczenie (Łazienka parter, Kuchnia)
  * z punktami wodnymi — typ, strony (zimna, ciepła, kanalizacja), wysokość i stan w trzech krokach:
- * podejście → próba → biały montaż (decyzja właściciela 2026-10-29). Czyste dane; zapis w Yjs
+ * podejście → próba → biały montaż (decyzja właściciela 2026-10-29). Typy, szablony pomieszczeń i nazwy
+ * są w paczce branży (`trades/`); klucze stron i kroków są tutaj, bo zapisują się w danych. Zapis w Yjs
  * w `yPoints.ts`, akcje w `pointsStore.ts`.
  */
 
 export type PointSide = "z" | "c" | "k";
 const POINT_SIDES: readonly PointSide[] = ["z", "c", "k"];
-const SIDE_SHORT: Readonly<Record<PointSide, string>> = { z: "Z", c: "C", k: "K" };
+const POINTS = tradePack().points;
 
 /** Kroki punktu w kolejności; stan punktu to liczba zrobionych kroków od początku (0–3). */
 export const POINT_STEPS = ["podejscie", "proba", "montaz"] as const;
 export type PointStep = (typeof POINT_STEPS)[number];
-export const STEP_LABEL: Readonly<Record<PointStep, string>> = { podejscie: "podejście", proba: "próba", montaz: "biały montaż" };
+export const STEP_LABEL = POINTS.stepLabel;
 
-interface PointType {
-  id: string;
-  label: string;
-  sides: PointSide[];
-  /** Wysokość podejścia wody [cm] ze standardu G-HEAT (`HEIGHTS` w `content.ts`); `null` = brak w materiale. */
-  height: number | null;
-}
-
-/** Typy punktów. Wysokości tylko tam, gdzie podaje je tabela G-HEAT — reszta do wpisania na budowie. */
-export const POINT_TYPES: readonly PointType[] = [
-  { id: "umywalka", label: "Umywalka", sides: ["z", "c", "k"], height: 58 },
-  { id: "wc-stelaz", label: "WC (stelaż)", sides: ["z", "k"], height: 130 },
-  { id: "wc-kompakt", label: "WC kompakt", sides: ["z", "k"], height: null },
-  { id: "prysznic", label: "Prysznic", sides: ["z", "c", "k"], height: 110 },
-  { id: "wanna", label: "Wanna", sides: ["z", "c", "k"], height: 75 },
-  { id: "odplyw-liniowy", label: "Odpływ liniowy", sides: ["k"], height: null },
-  { id: "pralka", label: "Pralka", sides: ["z", "k"], height: 58 },
-  { id: "zlew", label: "Zlew", sides: ["z", "c", "k"], height: 48 },
-  { id: "zmywarka", label: "Zmywarka", sides: ["z", "k"], height: null },
-  { id: "zawor-ogrodowy", label: "Zawór ogrodowy", sides: ["z"], height: null },
-  { id: "kociol", label: "Kocioł", sides: ["z", "c"], height: null },
-  { id: "inny", label: "Inny", sides: [], height: null },
-];
+export const POINT_TYPES = POINTS.types;
 
 export const pointType = (id: string): PointType => POINT_TYPES.find((t) => t.id === id) ?? POINT_TYPES[POINT_TYPES.length - 1];
 
-/** Szablony pomieszczeń (decyzja właściciela 2026-10-29). */
-export const ROOM_TEMPLATES: readonly { id: string; name: string; types: string[] }[] = [
-  { id: "lazienka", name: "Łazienka", types: ["umywalka", "wc-stelaz", "prysznic", "pralka"] },
-  { id: "kuchnia", name: "Kuchnia", types: ["zlew", "zmywarka"] },
-];
+export const ROOM_TEMPLATES = POINTS.rooms;
 
 export interface Room {
   id: string;
@@ -152,10 +130,9 @@ export function pendingAt(points: readonly WaterPoint[], step: PointStep): numbe
 }
 
 /** „Z C K” — krótki opis stron punktu. */
-export const sidesLabel = (sides: readonly PointSide[]) => sides.map((s) => SIDE_SHORT[s]).join(" ");
-const SIDE_NAME: Readonly<Record<PointSide, string>> = { z: "zimna woda", c: "ciepła woda", k: "kanalizacja" };
+export const sidesLabel = (sides: readonly PointSide[]) => sides.map((s) => POINTS.sideShort[s]).join(" ");
 /** Pełne nazwy podłączeń („zimna woda, kanalizacja”) — dla czytnika i podpowiedzi przy skrócie „Z K”. */
-export const sidesName = (sides: readonly PointSide[]) => sides.map((s) => SIDE_NAME[s]).join(", ");
+export const sidesName = (sides: readonly PointSide[]) => sides.map((s) => POINTS.sideName[s]).join(", ");
 
 /** Podpis zdjęcia punktu (H2.3): „Łazienka · Umywalka · 58 cm” — miejsce i wysokość, czyli „gdzie idzie rura”. */
 export function pointCaption(roomName: string, p: Pick<WaterPoint, "type" | "height">): string {
@@ -201,11 +178,7 @@ export function pointPhotoPairs(
 
 /** Co zostało na punktach (H2.2, karta „Przed wejściem”): „4 do podejścia · 2 do próby”; `null` = brak punktów albo wszystko gotowe. */
 export function pointsTodo(points: readonly WaterPoint[]): string | null {
-  const parts = [
-    [pendingAt(points, "podejscie"), "do podejścia"],
-    [pendingAt(points, "proba"), "do próby"],
-    [pendingAt(points, "montaz"), "do montażu"],
-  ].filter(([n]) => (n as number) > 0).map(([n, label]) => `${n} ${label}`);
+  const parts = POINT_STEPS.map((s) => ({ n: pendingAt(points, s), label: POINTS.stepTodo[s] })).filter((x) => x.n > 0).map((x) => `${x.n} ${x.label}`);
   return parts.length ? parts.join(" · ") : null;
 }
 

@@ -1,11 +1,12 @@
 /**
- * Etapy budowy (instalacja wod-kan w domku jednorodzinnym): lista w karcie budowy, odhaczana
- * na budowie, z postępem w raporcie dla szefa. Karta bez własnej listy ma `DEFAULT_STAGES`;
- * pierwsza zmiana (odhaczenie, dodanie, usunięcie) zapisuje całą listę w karcie (`SiteCard.stages`).
+ * Etapy budowy: lista w karcie budowy, odhaczana na budowie, z postępem w raporcie dla szefa. Karta bez własnej
+ * listy ma `DEFAULT_STAGES` z paczki branży (`trades/`); pierwsza zmiana (odhaczenie, dodanie, usunięcie) zapisuje
+ * całą listę w karcie (`SiteCard.stages`).
  * Czysta logika — zapis w `store.ts`, widok w `SiteStagesPanel.tsx`.
  */
 
 import { fold } from "../fold";
+import { tradePack } from "./trades/registry";
 
 export interface SiteStage {
   /** Stałe id etapu (domyślne: czytelne, własne: `s-…`). */
@@ -18,16 +19,7 @@ export interface SiteStage {
 export const STAGE_NAME_MAX = 60;
 export const STAGES_MAX = 20;
 
-/** Typowa kolejność na domku: najpierw pod posadzką, na końcu biały montaż i odbiór. */
-export const DEFAULT_STAGES: readonly SiteStage[] = [
-  { id: "kan-pod", name: "Kanalizacja podposadzkowa" },
-  { id: "woda", name: "Rozprowadzenie wody" },
-  { id: "kan-pion", name: "Piony i podejścia kanalizacji" },
-  { id: "proba", name: "Próba szczelności" },
-  { id: "zakrycie", name: "Zakrycie instalacji" },
-  { id: "bialy", name: "Biały montaż" },
-  { id: "odbior", name: "Odbiór" },
-];
+export const DEFAULT_STAGES = tradePack().stages;
 
 /** Lista etapów karty: zapisana albo domyślna (kopia — można ją zmieniać). */
 export function siteStages(card: { stages?: readonly SiteStage[] } | null | undefined): SiteStage[] {

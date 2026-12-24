@@ -1,28 +1,37 @@
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { useState } from "react";
+import { useState, type ComponentType } from "react";
 import { Plus, X } from "lucide-react";
 import { parseNum, pipeLiters, PIPES, plNum, SLOPE_TYPICAL, slopeDrop, slopeFromDrop, slopeNote, waterTest } from "@/lib/study/calc";
 import { convertPressure, EXPANSION, PIPE_THREADS, PRESSURE_LABEL, PRESSURE_SOURCE, PRESSURE_UNITS, thermalExpansionMm, THREADS_SOURCE, type PressureUnit } from "@/lib/study/cheats";
+import { tradePack } from "@/lib/study/trades/registry";
+import type { CalculatorId } from "@/lib/study/trades/types";
 
 const fieldClass =
   "h-11 w-full min-w-0 rounded-field border border-input bg-background px-3 font-mono text-base tabular-nums outline-hidden focus:ring-2 focus:ring-ring";
 /** Wybór w kalkulatorze: wspólna pigułka, ciaśniejsza o 4 px, wybrana z tekstem w akcencie. */
 const chip = { type: "button", variant: "chip", size: "chip-md", className: "py-1 text-muted-foreground aria-pressed:text-primary-ink" } as const;
 
+const CALCULATORS: Record<CalculatorId, ComponentType> = {
+  slope: SlopeCalc,
+  "water-test": WaterTestCalc,
+  volume: VolumeCalc,
+  expansion: ExpansionCalc,
+  pressure: PressureCalc,
+  threads: ThreadsCheat,
+};
+
 /**
- * Treść okna kalkulatorów (spadek, próba wodna, pojemność, wydłużenie, ciśnienie, gwinty). Liczby z materiału G-HEAT,
+ * Treść okna kalkulatorów; które i w jakiej kolejności — z paczki branży. Liczby z materiału G-HEAT,
  * reszta to geometria (`lib/study/calc.ts`). Ładowana dopiero przy otwarciu okna — przycisk w `CalculatorsButton.tsx` (P1.2).
  */
 export function CalculatorsBody() {
   return (
     <>
-      <SlopeCalc />
-      <WaterTestCalc />
-      <VolumeCalc />
-      <ExpansionCalc />
-      <PressureCalc />
-      <ThreadsCheat />
+      {tradePack().calculators.map((id) => {
+        const Calculator = CALCULATORS[id];
+        return <Calculator key={id} />;
+      })}
     </>
   );
 }

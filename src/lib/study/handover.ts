@@ -9,6 +9,7 @@ import { fnv1a } from "@/lib/fnv1a";
 import { acceptanceChecklist } from "./stageTemplates";
 import { pointPhotoPairs, pointsProgress, pointType, POINT_STEPS, sidesLabel, STEP_LABEL, type PointShot, type Room, type WaterPoint } from "./points";
 import { dateDmy } from "@/lib/dateFormat";
+import { tradePack } from "./trades/registry";
 
 /**
  * Protokół odbioru dla inwestora — jedna kartka na koniec budowy: dane budowy, etapy z datami,
@@ -255,12 +256,13 @@ export const signerLabel = (s: Pick<SiteSignature, "name">) => s.name || "inwest
 
 const shortDate = dateDmy;
 
-/** Tytuł protokołu: całość albo odbiór częściowy (P3.4). */
-const handoverTitle = (h: Pick<Handover, "scope">) => (h.scope ? "Protokół odbioru częściowego instalacji wod-kan" : "Protokół odbioru instalacji wod-kan");
+/** Tytuł protokołu z paczki branży: całość albo odbiór częściowy (P3.4); `paper` — wydruk i PDF, `text` — notatka i wiadomość. */
+export const handoverTitle = (h: Pick<Handover, "scope">, form: "paper" | "text"): string =>
+  tradePack().documents.handoverTitle[form][h.scope ? "partial" : "whole"];
 
 /** Protokół jako tekst (do notatki albo wiadomości) — ta sama treść co wydruk, bez zdjęć. */
 export function handoverText(h: Handover): string {
-  const lines = [`# ${handoverTitle(h)} — ${h.site}`, ""];
+  const lines = [`# ${handoverTitle(h, "text")} — ${h.site}`, ""];
   if (h.scope) lines.push(`Zakres odbioru: ${h.scope.join(", ")}`);
   if (h.address) lines.push(`Adres: ${h.address}`);
   if (h.investor) lines.push(`Inwestor: ${h.investor}`);

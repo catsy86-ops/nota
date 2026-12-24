@@ -10,6 +10,7 @@ import { setSitePlan } from "@/lib/study/store";
 import type { SiteInfo } from "@/lib/study/sites";
 import { cardVariant } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { tradePack } from "@/lib/study/trades/registry";
 
 /** Plan na dziś na budowie (P-5): 3–5 zadań, odhaczanie w ciągu dnia; niezrobione zostają na jutro. */
 export function SitePlan({ site }: { site: SiteInfo }) {
@@ -71,7 +72,7 @@ export function SitePlan({ site }: { site: SiteInfo }) {
         </ul>
       )}
       <form onSubmit={(e) => { e.preventDefault(); add(); }} className="flex gap-2">
-        <Input value={text} onChange={(e) => setText(e.target.value)} maxLength={PLAN_TEXT_MAX} disabled={full} placeholder={full ? "Najwyżej 5 zadań" : "np. złączka w piwnicy"} aria-label="Nowe zadanie na dziś" className="coarse:h-11" />
+        <Input value={text} onChange={(e) => setText(e.target.value)} maxLength={PLAN_TEXT_MAX} disabled={full} placeholder={full ? "Najwyżej 5 zadań" : `np. ${tradePack().examples.planItem}`} aria-label="Nowe zadanie na dziś" className="coarse:h-11" />
         <Button type="submit" variant="outline" disabled={full || !text.trim()} className="coarse:h-11">Dodaj</Button>
       </form>
     </section>

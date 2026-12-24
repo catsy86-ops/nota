@@ -2451,3 +2451,23 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 - **Testy.** `src/components/study/QuoteDocPanel.test.tsx`, `e2e/quote.spec.ts`, `e2e/study.spec.ts`.
 
 **Pasek nauki (2026-12-24).** Skrót „0/18 tematów” nad Dziennikiem usunięty, bo zsuwał zakładki o ok. 50 px. Postęp nauki jest tylko w zakładkach Nauki (`src/components/study/StudyView.tsx`).
+
+## Praca — paczka branży i rejestr (B1 planu branż, 2026-12-24)
+
+- **Co robi.** Dla użytkownika nic się nie zmienia. Treść zależna od zawodu jest w jednym pliku, a nie w kilkunastu, żeby następna branża była nowym plikiem, a nie zmianą ekranów. Na razie jest jedna paczka: hydraulik.
+- **Gdzie jest.** `src/lib/study/trades/`: `types.ts` (`TradePack`, `TradeId`, `CalculatorId`), `registry.ts` (`TRADE_PACKS`, `tradePack`), `hydraulik.ts` (treść).
+- **Co jest w paczce.** Etapy, listy i zdjęcia etapów, słowa rozpoznające etap własny, lista przed wejściem, typy punktów, pomieszczenia, nazwy kroków i podłączeń, zestawy, lista kalkulatorów, tytuły protokołu odbioru, gotowe podpisy zdjęć i przykłady w polach („np. …”, „Szukaj: …”).
+- **Jak działa.**
+  - Logika została na miejscu i czyta paczkę przez `tradePack()`. `DEFAULT_STAGES`, `DEFAULT_CHECK_ITEMS`, `DEFAULT_KITS`, `POINT_TYPES`, `ROOM_TEMPLATES` i `STEP_LABEL` to przekierowania, więc reszta kodu ich nie odróżnia.
+  - Klucze kroków (`podejscie`, `proba`, `montaz`) i podłączeń (`z`, `c`, `k`) zostają w `points.ts`, bo zapisują się w danych. Paczka daje im tylko nazwy.
+  - `examples` trzyma sam przykład, bez „np.”; zdanie układa ekran.
+  - Tytuł protokołu dla wydruku, PDF i tekstu składa jedna funkcja `handoverTitle` w `handover.ts`.
+  - Kalkulatory to lista identyfikatorów; `CalculatorsSheet.tsx` zamienia je na komponenty, a `CalculatorsButton.tsx` na podpowiedź przycisku.
+- **Ograniczenia i pułapki.**
+  - Pliki paczek importują z modułów logiki tylko typy (`import type`). Zwykły import zamknąłby cykl, bo logika importuje rejestr.
+  - Paczka ładuje się z działem Praca i z tym, co używa `stages.ts` albo `entryCheck.ts` (np. karty na Dziś). Nic ze startowego grafu importów jej nie dotyka.
+  - Etap odbioru ma w każdej paczce id `odbior`, a ostatni typ punktu to `inny`. Pilnuje tego test.
+  - Przekierowania czytają paczkę raz, przy wczytaniu modułu. Wybór branży dla budowy (B2) wymaga podania paczki do funkcji.
+  - Poza paczką zostały: katalog rur i pola materiału, próba szczelności, słownik dyktowania, treść Nauki, rodzaje instalacji w Planach, przykładowa budowa oraz role etapów (`zakrycie`, `proba`) w `reminders.ts`, `nextAction.ts` i `coverPhotos.ts`.
+- **Testy.** `src/lib/study/trades/registry.test.ts` (każda paczka: etapy, listy, unikalne id, limity, niepuste napisy), `src/lib/study/trades/hydraulik.test.tsx` (treść równa wzorcowi `hydraulik.przed-b1.json`, zapisanemu z kodu sprzed zmiany).
+- **Commit.** jeszcze bez commita (2026-12-24).

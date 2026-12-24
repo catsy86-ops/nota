@@ -1,6 +1,6 @@
 # Praca dla wielu branż: hydraulik, elektryk, cieśla, wykończenia
 
-> Plan z 2026-12-24. Część planu nadrzędnego `ostateczny.md` (Etap 8). Kodu jeszcze nie ma.
+> Plan z 2026-12-24. Część planu nadrzędnego `ostateczny.md` (Etap 8). Zrobione: B1 (2026-12-24); reszty jeszcze nie ma w kodzie.
 > Liczby z internetu sprawdzone 2026-12-24; źródła na końcu.
 
 ## Cel
@@ -34,7 +34,7 @@ Dział Praca ma działać tak samo dobrze dla elektryka, cieśli i ekipy wykońc
 
 ### Paczka branży
 
-Nowy katalog `src/lib/study/trades/`: `types.ts`, `registry.ts` i po jednym pliku na branżę.
+Katalog `src/lib/study/trades/`: `types.ts`, `registry.ts` i po jednym pliku na branżę. Po B1 `TradePack` ma tylko pola, których kod używa (opis w `docs/opis/praca.md`); niżej szkic całości.
 
 ```ts
 export interface TradePack {
@@ -183,7 +183,7 @@ Dzisiejsza treść bez zmian, przeniesiona do paczki. Zostają Nauka i próba sz
 | Faza | Zawartość | Rozmiar | Gotowe, gdy |
 |---|---|---|---|
 | **B0** | Rozmowa z jednym elektrykiem, cieślą i wykończeniowcem: co zapisują, czego szukają, co wysyłają klientowi | 👤 | Poprawione szkice paczek |
-| **B1** | Typ paczki, rejestr i przeniesienie hydraulika | M | Wszystkie obecne testy i zrzuty Pracy przechodzą bez zmian |
+| **B1** ✅ 2026-12-24 | Typ paczki, rejestr i przeniesienie hydraulika | M | Wszystkie obecne testy i zrzuty Pracy przechodzą bez zmian |
 | **B2** | `trade` w karcie, Ustawienia „Branże” (włączanie, domyślna), wybór przy nowej budowie, zmiana w karcie, etapy, listy i teksty z paczki | M | Budowa elektryka nie pokazuje żadnego słowa hydraulicznego; z jedną branżą Praca wygląda jak dziś; stary klient niczego nie gubi |
 | **B3** | Materiał z jednostkami, jednostka w cenniku, „Moja stawka” z danymi GUS | M | Wycena w zł/m² i zł/szt. aż do PDF-u |
 | **B4** | **Elektryk:** punkty, kalkulatory, protokół pomiarów | L | Test „dzień elektryka” od wejścia do faktury |

@@ -19,6 +19,7 @@ import type { SiteInfo } from "@/lib/study/sites";
 import { PointsEstimate } from "./PointsEstimate";
 import { otherAuthor, useAuthor } from "@/lib/study/companyPrefs";
 import { cardVariant } from "@/components/ui/card";
+import { tradePack } from "@/lib/study/trades/registry";
 
 /** Opis kroku do zrobienia przy punkcie: „→ próba” albo „gotowe”. */
 const nextLabel = (p: WaterPoint) => {
@@ -288,7 +289,7 @@ export function SitePointsPanel({ site, journal }: { site: SiteInfo; journal: re
 
       <PointsEstimate site={site} points={points} />
 
-      {rooms.length === 0 && <p className="ui-hint" data-testid="site-points-empty">Pomieszczenia z punktami wody i kanalizacji. Stuknij gotowy zestaw niżej albo wpisz własną nazwę.</p>}
+      {rooms.length === 0 && <p className="ui-hint" data-testid="site-points-empty">{`${tradePack().points.about} Stuknij gotowy zestaw niżej albo wpisz własną nazwę.`}</p>}
 
       <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); addNamed(); }}>
         <input value={name} onChange={(e) => setName(e.target.value)} maxLength={ROOM_NAME_MAX} placeholder="np. Łazienka piętro"
@@ -305,7 +306,7 @@ export function SitePointsPanel({ site, journal }: { site: SiteInfo; journal: re
         ))}
       </div>
       {rooms.length > 0 && (
-        <p className="ui-hint">Kratki: podejście · próba · biały montaż. Wysokości startowe ze standardu firmy.</p>
+        <p className="ui-hint">{`Kratki: ${POINT_STEPS.map((s) => STEP_LABEL[s]).join(" · ")}. Wysokości startowe ze standardu firmy.`}</p>
       )}
       <PointHistoryDialog title={history?.title ?? null} points={history?.points ?? []} journal={journal} onClose={() => setHistory(null)} />
     </section>

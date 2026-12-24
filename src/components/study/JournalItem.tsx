@@ -24,6 +24,7 @@ import { JournalItemMenu } from "./JournalItemMenu";
 import { EntryVersions } from "./EntryVersions";
 import { weatherLabel } from "@/lib/study/weather";
 import { otherAuthor, useAuthor } from "@/lib/study/companyPrefs";
+import { tradePack } from "@/lib/study/trades/registry";
 
 const AudioPreview = lazy(() => import("@/components/VoiceAttachmentParts").then((m) => ({ default: m.AudioPreview })));
 
@@ -247,7 +248,7 @@ function SolutionLine({ entry: e, editing, onEditing }: { entry: JournalEntry; e
           value={text}
           onChange={(ev) => setText(ev.target.value)}
           maxLength={JOURNAL_SOLUTION_MAX}
-          placeholder="Jak rozwiązane? np. wymieniona złączka"
+          placeholder={`Jak rozwiązane? np. ${tradePack().examples.problemSolution}`}
           aria-label="Jak rozwiązane?"
           className="h-9 min-w-0 flex-1 basis-56 rounded-field border border-input bg-background px-2.5 text-base outline-hidden focus:ring-2 focus:ring-ring coarse:h-11 sm:text-sm"
         />

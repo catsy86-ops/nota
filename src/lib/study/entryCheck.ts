@@ -7,6 +7,7 @@ import { stageProgress } from "./stages";
 import { dueServiceCalls } from "./service";
 import { localDayKey } from "@/lib/dayDone";
 import { addDaysToKey } from "@/lib/week";
+import { tradePack } from "./trades/registry";
 
 /**
  * Lista przed wejściem na budowę: stałe punkty (BHP, narzędzia, materiał) — wspólne dla wszystkich
@@ -46,17 +47,8 @@ export const CHECK_ITEMS_MAX = 20;
 /** Ile dni wstecz trzymamy odhaczenia — starsze wypadają przy zapisie nowego dnia. */
 const CHECK_KEEP_DAYS = 120;
 
-/** Typowy poranek instalatora wod-kan: najpierw ochrona, potem sprzęt i materiał, na końcu miejsce pracy. */
-export const DEFAULT_CHECK_ITEMS: readonly CheckItem[] = [
-  { id: "ochrona", text: "Kask, buty z noskiem, kamizelka" },
-  { id: "rece", text: "Rękawice i okulary" },
-  { id: "narzedzia", text: "Narzędzia i naładowane akumulatory" },
-  { id: "material", text: "Materiał na dziś w aucie" },
-  { id: "kierownik", text: "Zgłoszenie u kierownika budowy" },
-  { id: "zawor", text: "Wiem, gdzie jest główny zawór wody" },
-  { id: "miejsce", text: "Przejścia, otwory i rusztowania bezpieczne" },
-  { id: "apteczka", text: "Apteczka i gaśnica na miejscu" },
-];
+/** Lista branży (`trades/`) — dopóki użytkownik nie zmieni jej na własną. */
+export const DEFAULT_CHECK_ITEMS = tradePack().entryCheck;
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const SEP = "\u0001";

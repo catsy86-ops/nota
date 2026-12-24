@@ -38,6 +38,7 @@ import { useInvoicedBySite, useInvoices } from "@/lib/ksef/invoicesStore";
 import { smoothBehavior } from "@/lib/scrollBehavior";
 import type { TimelineStep } from "@/lib/study/jobTimeline";
 import { pdfFailed } from "@/lib/study/pdfOffline";
+import { tradePack } from "@/lib/study/trades/registry";
 
 /** Etapy osi, które ten panel umie otworzyć (gwarancja jest w segmencie Papiery). */
 const TIMELINE_ACTIONS: ReadonlySet<TimelineStep> = new Set(["quote", "deposit", "work", "protocol", "invoice", "payment"]);
@@ -254,7 +255,7 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
               onFocus={scopeField.onFocus}
               maxLength={JOB_SCOPE_MAX}
               rows={2}
-              placeholder="np. Wymiana baterii w kuchni, przeciek pod zlewem"
+              placeholder={`np. ${tradePack().examples.jobScope}, ${tradePack().examples.jobScopeMore}`}
               onBlur={(e) => { const v = e.currentTarget.value.trim(); if (v !== (job.scope ?? "")) setJobMeta(site.id, { scope: v || undefined }); scopeField.onBlurKey(); }}
               className="w-full rounded-field border border-input bg-background px-2.5 py-2 text-base text-foreground outline-hidden focus:ring-2 focus:ring-ring sm:text-sm"
             />
@@ -317,7 +318,7 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
                 ))}
               </div>
             ) : (
-              <p className="ui-hint">Własne pozycje robocizny (np. „WC podwieszane: 350 zł”) dodasz w Ustawieniach → Ogólne → Praca.</p>
+              <p className="ui-hint">{`Własne pozycje robocizny (np. „${tradePack().examples.laborPrice}”) dodasz w Ustawieniach → Ogólne → Praca.`}</p>
             ))}
             {kind === "material" && chips.length > 0 && (
               <div className="flex flex-wrap gap-1" role="group" aria-label="Z cennika kształtek" data-testid="job-material-pricing">
@@ -333,7 +334,7 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
               <p className="ui-hint">Ceny kształtek wpiszesz w „Zużycie materiału” na karcie budowy — podpowiedzą się tutaj.</p>
             )}
             <input value={name} onChange={(e) => changeName(e.target.value)} maxLength={QUOTE_NAME_MAX} aria-label="Nazwa pozycji"
-              placeholder={kind === "labor" ? "np. Wymiana baterii" : "np. Bateria zlewozmywakowa"} className={cn(fieldCls, "w-full")} />
+              placeholder={`np. ${kind === "labor" ? tradePack().examples.laborItem : tradePack().examples.materialItem}`} className={cn(fieldCls, "w-full")} />
             <div className="flex flex-wrap items-center gap-1.5">
               <input value={qty} onChange={(e) => setQty(e.target.value)} inputMode="decimal" aria-label="Ilość" className={cn(fieldCls, "w-16 text-right font-mono tabular-nums")} />
               <input value={unit} onChange={(e) => setUnit(e.target.value)} maxLength={QUOTE_UNIT_MAX} aria-label="Jednostka"

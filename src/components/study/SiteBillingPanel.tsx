@@ -12,6 +12,7 @@ import { setSiteRate } from "@/lib/study/store";
 import { SITE_RATE_MAX, type SiteInfo } from "@/lib/study/sites";
 import { SiteBillingDues } from "./SiteBillingDues";
 import { cardVariant } from "@/components/ui/card";
+import { tradePack } from "@/lib/study/trades/registry";
 
 /** Pole kwoty: zapis przy wyjściu z pola; pusty tekst usuwa, zły tekst wraca do poprzedniej wartości. */
 function AmountField({ label, value, onSave, placeholder, unit = "zł", allowZero = false }: {
@@ -117,7 +118,7 @@ export function SiteBillingPanel({ site, hours }: { site: SiteInfo; /** Godziny 
                   onSave={(n) => setPointRate(site.id, t.id, n)} allowZero placeholder={billing.pointRate !== undefined ? amountInput(billing.pointRate) : "—"} />
               ))}
               <p className="text-2xs text-muted-foreground">
-                {used.length > 0 ? "Puste pole typu = stawka domyślna, 0 = bezpłatnie." : "Stawki na typ (np. WC na stelażu) pojawią się po dodaniu punktów w panelu „Punkty”."}
+                {used.length > 0 ? "Puste pole typu = stawka domyślna, 0 = bezpłatnie." : `Stawki na typ (np. ${tradePack().examples.pointType}) pojawią się po dodaniu punktów w panelu „Punkty”.`}
                 {" "}Zmiana stawki liczy się dla punktów kończonych od teraz — gotowe zachowują stawkę z dnia ukończenia.
               </p>
             </fieldset>

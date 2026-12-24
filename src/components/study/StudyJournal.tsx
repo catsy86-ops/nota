@@ -33,6 +33,7 @@ import { PhotoDayDialog } from "./PhotoDayDialog";
 import { useJournalDialogs } from "./useJournalDialogs";
 import { JobsDialog } from "./JobsDialog";
 import { WholesaleOrderDialog } from "./WholesaleOrderDialog";
+import { tradePack } from "@/lib/study/trades/registry";
 
 const InvoicesDialog = lazy(() => import("./InvoicesDialog").then((m) => ({ default: m.InvoicesDialog })));
 const AccountantExportDialog = lazy(() => import("./AccountantExportDialog").then((m) => ({ default: m.AccountantExportDialog })));
@@ -305,7 +306,7 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
                   type="search"
                   value={filter.query}
                   onChange={(ev) => patch({ query: ev.target.value })}
-                  placeholder="Szukaj: rura, Lipowa, szczelność…"
+                  placeholder={`Szukaj: ${tradePack().examples.journalSearch}`}
                   enterKeyHint="search"
                   className="h-9 w-full rounded-control border border-input bg-background pl-8 pr-3 text-base focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring coarse:h-11 md:text-sm"
                 />

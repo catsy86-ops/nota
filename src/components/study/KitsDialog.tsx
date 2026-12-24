@@ -16,6 +16,7 @@ import { PipesFields } from "./PipesFields";
 import { cn } from "@/lib/utils";
 import { POINT_TYPES, pointType } from "@/lib/study/points";
 import { cardVariant } from "@/components/ui/card";
+import { tradePack } from "@/lib/study/trades/registry";
 
 const newKit = (): Kit => ({ id: `kit-${crypto.randomUUID()}`, name: "", fittings: [], pipes: [] });
 
@@ -60,7 +61,7 @@ export function KitsDialog({ open, onOpenChange, fittingHistory, pipeHistory }: 
           <form className="space-y-3" noValidate onSubmit={(e) => { e.preventDefault(); save(); }} data-testid="kit-form">
             <div className="space-y-1">
               <Label htmlFor="kit-name">Nazwa</Label>
-              <Input id="kit-name" value={editing.name} maxLength={KIT_NAME_MAX} placeholder="np. Podejście umywalki"
+              <Input id="kit-name" value={editing.name} maxLength={KIT_NAME_MAX} placeholder={`np. ${tradePack().examples.kit}`}
                 onChange={(e) => { setEditing({ ...editing, name: e.target.value }); setError(null); }} />
             </div>
             <div className={cn(cardVariant(), "p-2")}>

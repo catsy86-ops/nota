@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { getSitePoints } from "@/lib/study/pointsStore";
 import { PATTERN_NAME_MAX, patternFromSite, PATTERNS_MAX, saveSitePattern, undoSitePattern } from "@/lib/study/sitePatterns";
 import type { SiteInfo } from "@/lib/study/sites";
+import { tradePack } from "@/lib/study/trades/registry";
 
 /** R4.4: „Zapisz jako wzorzec” — nazwa („Łazienka”, „Kotłownia”), potem etapy i pomieszczenia karty bez stanów. */
 export function SavePatternDialog({ site, open, onOpenChange }: { site: SiteInfo; open: boolean; onOpenChange: (o: boolean) => void }) {
@@ -34,7 +35,7 @@ export function SavePatternDialog({ site, open, onOpenChange }: { site: SiteInfo
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); save(); }}>
           <div className="space-y-1.5">
             <Label htmlFor="pattern-name">Nazwa wzorca</Label>
-            <Input id="pattern-name" value={name} maxLength={PATTERN_NAME_MAX} autoFocus onChange={(e) => setName(e.target.value)} placeholder="np. Łazienka, Kotłownia" className="coarse:h-11" />
+            <Input id="pattern-name" value={name} maxLength={PATTERN_NAME_MAX} autoFocus onChange={(e) => setName(e.target.value)} placeholder={`np. ${tradePack().examples.pattern}`} className="coarse:h-11" />
           </div>
           <Button type="submit" disabled={!name.trim()} className="w-full coarse:h-11">Zapisz wzorzec</Button>
         </form>

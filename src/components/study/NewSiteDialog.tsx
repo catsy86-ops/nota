@@ -20,6 +20,7 @@ import { JOB_SCOPE_MAX } from "@/lib/study/jobs";
 import { setJobMeta } from "@/lib/study/jobsStore";
 import type { SitePackage } from "@/lib/study/sitePackage";
 import { readSitePackageFile } from "@/lib/study/sitePackageIo";
+import { tradePack } from "@/lib/study/trades/registry";
 
 interface NewSiteDialogProps {
   open: boolean;
@@ -117,7 +118,7 @@ export function NewSiteDialog({ open, onOpenChange, dir, onCreated, initialJob =
         </div>
         <form className="space-y-3 pt-1" onSubmit={(e) => { e.preventDefault(); create(); }}>
           <Field label={job ? "Nazwa zlecenia" : "Nazwa budowy"} error={error || null}>
-            {(c) => <Input {...c} value={form.name} maxLength={SITE_NAME_MAX} autoFocus onChange={field("name")} placeholder={job ? "np. Kowalski — kran" : "np. Lipowa 5"} className={cn("shake-invalid", c.className)} />}
+            {(c) => <Input {...c} value={form.name} maxLength={SITE_NAME_MAX} autoFocus onChange={field("name")} placeholder={job ? `np. ${tradePack().examples.jobName}` : "np. Lipowa 5"} className={cn("shake-invalid", c.className)} />}
           </Field>
           {!job && (
             <div className="space-y-1.5">
@@ -162,7 +163,7 @@ export function NewSiteDialog({ open, onOpenChange, dir, onCreated, initialJob =
               <div className="space-y-1.5">
                 <Label htmlFor="new-job-scope">Co zrobić</Label>
                 <textarea id="new-job-scope" value={form.scope} maxLength={JOB_SCOPE_MAX} rows={2} onChange={field("scope")}
-                  placeholder="np. Wymiana baterii w kuchni"
+                  placeholder={`np. ${tradePack().examples.jobScope}`}
                   className="w-full rounded-field border border-input bg-background px-3 py-2 text-base text-foreground outline-hidden focus:ring-2 focus:ring-ring sm:text-sm" />
               </div>
             </>

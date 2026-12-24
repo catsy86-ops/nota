@@ -1,6 +1,7 @@
 import { cleanFittings, fittingKey, FITTING_QTY_MAX, type Fitting } from "./fittings";
 import { cleanPipes, PIPE_CM_MAX, type Pipe } from "./pipes";
 import { POINT_TYPES } from "./points";
+import { tradePack } from "./trades/registry";
 
 /**
  * Zestawy materiału (H1.2, plan 2026-10-29): nazwana lista kształtek i rur, np. „Podejście umywalki”.
@@ -19,27 +20,8 @@ export interface Kit {
 export const KIT_NAME_MAX = 40;
 export const KITS_MAX = 30;
 
-/**
- * Przykładowe zestawy na start — do zmiany pod własną robotę (nazwy z katalogu PEX/kanalizacja,
- * żeby sumy i ceny pasowały). Pojawiają się, dopóki użytkownik nie zmieni listy.
- */
-export const DEFAULT_KITS: readonly Kit[] = [
-  {
-    id: "kit-umywalka", name: "Podejście umywalki", forPoints: ["umywalka"],
-    fittings: [{ name: "Kolano naścienne 16", qty: 2 }, { name: "Trójnik 16", qty: 2 }, { name: "Kolano 50/45°", qty: 1 }],
-    pipes: [{ name: "Rura PEX 16×2", cm: 300 }, { name: "Rura PVC 50", cm: 100 }],
-  },
-  {
-    id: "kit-wc", name: "Podejście WC (stelaż)", forPoints: ["wc-stelaz"],
-    fittings: [{ name: "Kolano naścienne 16", qty: 1 }, { name: "Trójnik 16", qty: 1 }, { name: "Kolano 110/87°", qty: 1 }],
-    pipes: [{ name: "Rura PEX 16×2", cm: 150 }, { name: "Rura PVC 110", cm: 100 }],
-  },
-  {
-    id: "kit-zlew", name: "Podejście zlewu i zmywarki", forPoints: ["zlew"],
-    fittings: [{ name: "Kolano naścienne 16", qty: 2 }, { name: "Trójnik 16", qty: 2 }, { name: "Trójnik 50/87°", qty: 1 }],
-    pipes: [{ name: "Rura PEX 16×2", cm: 400 }, { name: "Rura PVC 50", cm: 150 }],
-  },
-];
+/** Przykładowe zestawy branży (`trades/`) — pojawiają się, dopóki użytkownik nie zmieni listy. */
+export const DEFAULT_KITS = tradePack().kits;
 
 /** Dowolne wejście (dokument, kopia, drugi telefon) → zestaw; `null` = bez nazwy albo bez pozycji. */
 export function cleanKit(raw: unknown): Kit | null {

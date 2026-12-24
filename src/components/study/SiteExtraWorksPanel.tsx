@@ -18,6 +18,7 @@ import type { SiteInfo } from "@/lib/study/sites";
 import { SignaturePad, type SignaturePadHandle } from "./SignaturePad";
 import { dateDmy } from "@/lib/dateFormat";
 import { failToast } from "@/lib/study/failToast";
+import { tradePack } from "@/lib/study/trades/registry";
 
 const dmy = dateDmy;
 
@@ -90,7 +91,7 @@ export function SiteExtraWorksPanel({ site, journal }: { site: SiteInfo; journal
         </ul>
       )}
       <form className="grid grid-cols-[minmax(0,1fr)_6rem] gap-2" onSubmit={(e) => { e.preventDefault(); add(); }}>
-        <input value={text} onChange={(e) => setText(e.target.value)} maxLength={300} placeholder="Co, np. dodatkowy zawór pod zlewem" aria-label="Opis robót dodatkowych"
+        <input value={text} onChange={(e) => setText(e.target.value)} maxLength={300} placeholder={`Co, np. ${tradePack().examples.extraWork}`} aria-label="Opis robót dodatkowych"
           className="h-10 min-w-0 rounded-field border border-input bg-background px-2.5 text-base outline-hidden focus:ring-2 focus:ring-ring coarse:h-11 sm:text-sm" />
         <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" placeholder="zł" aria-label="Kwota robót dodatkowych (puste = wg stawki)"
           className="h-10 min-w-0 rounded-field border border-input bg-background px-2.5 text-base outline-hidden focus:ring-2 focus:ring-ring coarse:h-11 sm:text-sm" />

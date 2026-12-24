@@ -9,7 +9,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 | Dziś i Skrzynka | [`docs/opis/dzis.md`](docs/opis/dzis.md) | 19 |
 | Terminy, przypomnienia i powiadomienia | [`docs/opis/terminy.md`](docs/opis/terminy.md) | 28 |
 | Kalendarz i Grafik | [`docs/opis/kalendarz-grafik.md`](docs/opis/kalendarz-grafik.md) | 15 |
-| Praca | [`docs/opis/praca.md`](docs/opis/praca.md) | 173 |
+| Praca | [`docs/opis/praca.md`](docs/opis/praca.md) | 176 |
 | Osobiste: Ćwiczenia, Długi, Skarbiec | [`docs/opis/osobiste.md`](docs/opis/osobiste.md) | 65 |
 | Dane, synchronizacja i kopie | [`docs/opis/dane.md`](docs/opis/dane.md) | 41 |
 | Powłoka, Ustawienia i telefon | [`docs/opis/powloka.md`](docs/opis/powloka.md) | 47 |
@@ -335,6 +335,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Dziennik — historia zmian wpisu w kopii zapasowej (Fala 1 planu dopracowania, 2026-12-18)
 - Nauka — przerwana runda quizu zachowuje odpowiedzi (Fala 1 planu dopracowania, 2026-12-18)
 - Praca — dokument wyceny i pusty Dziennik (C3 planu końcowego, 2026-12-23)
+- Praca — paczka branży i rejestr (B1 planu branż, 2026-12-24)
 
 ### Osobiste: Ćwiczenia, Długi, Skarbiec — [`docs/opis/osobiste.md`](docs/opis/osobiste.md)
 

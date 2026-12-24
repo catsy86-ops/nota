@@ -5,8 +5,15 @@ import { ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
 import { cn } from "@/lib/utils";
 import { useTrackUse } from "@/lib/study/usage";
 import { useWakeLock } from "@/hooks/useWakeLock";
+import { tradePack } from "@/lib/study/trades/registry";
+import type { CalculatorId } from "@/lib/study/trades/types";
 
 const CalculatorsBody = lazy(() => import("./CalculatorsSheet").then((m) => ({ default: m.CalculatorsBody })));
+
+/** Krótkie nazwy do podpowiedzi przycisku (tu, bo `CalculatorsSheet` dociąga się dopiero po otwarciu). */
+const SHORT_NAME: Record<CalculatorId, string> = {
+  slope: "spadek", "water-test": "próba wodna", volume: "pojemność", expansion: "wydłużenie", pressure: "ciśnienie", threads: "gwinty",
+};
 
 /**
  * Kalkulatory na budowę: przycisk obok ściągi wysokości w nagłówku działu i okno. Same kalkulatory
@@ -17,13 +24,14 @@ export function CalculatorsButton({ variant = "pill", className }: { variant?: "
   useTrackUse("kalkulatory", open);
   // Q3.1: przy liczeniu na budowie ręce są zajęte — ekran nie gaśnie, dopóki okno jest otwarte.
   useWakeLock(open);
+  const names = tradePack().calculators.map((id) => SHORT_NAME[id]).join(", ");
   return (
     <>
       <button
         type="button"
         onClick={() => setOpen(true)}
         aria-label={variant === "icon" ? "Kalkulatory" : undefined}
-        title="Spadek, próba wodna, pojemność, wydłużenie, ciśnienie, gwinty"
+        title={names.charAt(0).toUpperCase() + names.slice(1)}
         className={cn(
           "pressable inline-flex items-center gap-2 text-muted-foreground hover:text-foreground",
           variant === "pill" && "rounded-full border border-border px-3 py-1.5 text-sm hover:bg-muted coarse:min-h-11",

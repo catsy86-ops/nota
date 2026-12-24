@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { MapPin } from "lucide-react";
 import { NoteImage } from "@/components/NoteImage";
-import { signerLabel, STALE_SIGNATURE, type Handover } from "@/lib/study/handover";
+import { handoverTitle, signerLabel, STALE_SIGNATURE, type Handover } from "@/lib/study/handover";
 import { handoverThumbBlob } from "@/lib/study/handoverThumb";
 import { dateDmy } from "@/lib/dateFormat";
 
@@ -46,7 +46,7 @@ export function HandoverPaper({ handover: h }: { handover: Handover }) {
         <p className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
           <MapPin className="size-3.5" aria-hidden />{h.site}
         </p>
-        <h2 className="font-display text-xl leading-tight">{h.scope ? "Protokół odbioru częściowego instalacji wodno-kanalizacyjnej" : "Protokół odbioru instalacji wodno-kanalizacyjnej"}</h2>
+        <h2 className="font-display text-xl leading-tight">{handoverTitle(h, "paper")}</h2>
         <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 text-xs" data-testid="handover-meta">
           {h.address && <><dt className="text-muted-foreground">Adres</dt><dd>{h.address}</dd></>}
           {h.investor && <><dt className="text-muted-foreground">Inwestor</dt><dd>{h.investor}</dd></>}

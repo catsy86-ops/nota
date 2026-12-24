@@ -8,13 +8,12 @@ import { DelayedSpinner } from "@/components/DelayedSpinner";
 import type { Dimension } from "@/lib/study/dimensions";
 import { dimensionsLine } from "@/lib/study/dimensions";
 import { cardVariant } from "@/components/ui/card";
+import { tradePack } from "@/lib/study/trades/registry";
 
 /**
  * Pasek zdjęć wpisu w arkuszu i formularz podpisu pod nim (§5.5). Stan wpisu zostaje w arkuszu;
  * tu tylko pokazujemy zdjęcia i zgłaszamy akcje (usuń, podpis, rysuj).
  */
-const CAPTION_CHIPS = ["Przed zakryciem", "Łazienka", "Kuchnia", "Kotłownia"];
-
 export function PhotoStrip({ images, captions, processing, captioning, captionDraft, onCaptionDraft, onToggleCaption, onCancelCaption, onSubmitCaption, onRemoveCaption, onDraw, onUndoDrawing, drawnFrom = {}, onMeasure, dimensions = {}, onRemove }: {
   images: string[];
   /** Podpisy zdjęć wpisu (ref → tekst); pokazane pod paskiem, wypalane dopiero przy eksporcie. */
@@ -131,12 +130,12 @@ export function PhotoStrip({ images, captions, processing, captioning, captionDr
               value={captionDraft}
               maxLength={CAPTION_MAX}
               onChange={(ev) => onCaptionDraft(ev.target.value)}
-              placeholder="np. Łazienka, pion 58 cm od posadzki"
+              placeholder={`np. ${tradePack().examples.photoCaption}`}
               className="w-full rounded-field border border-input bg-background px-3 py-2 text-base text-foreground outline-hidden focus:ring-2 focus:ring-ring sm:text-sm"
             />
           </label>
           <div className="flex flex-wrap gap-1.5">
-            {CAPTION_CHIPS.map((chip) => (
+            {tradePack().photoCaptions.map((chip) => (
               <Button
                 key={chip}
                 type="button"

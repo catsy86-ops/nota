@@ -8,6 +8,7 @@ import { addCustomTopic, removeCustomTopic } from "@/lib/study/learnActions";
 import { cardVariant } from "@/components/ui/card";
 import { toastWithUndo } from "@/lib/undoToast";
 import { cn } from "@/lib/utils";
+import { tradePack } from "@/lib/study/trades/registry";
 
 /**
  * „Moje tematy” w Nauce (P4.6, v1): nazwa tematu, a pytania i punkty dopina się w „Moje pytania”
@@ -48,7 +49,7 @@ export function OwnTopics({ topics, onPractice }: { topics: readonly CustomTopic
         </ul>
       )}
       <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); add(); }}>
-        <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={CUSTOM_TOPIC_MAX} placeholder="Nowy temat, np. Pompy ciepła" aria-label="Nazwa nowego tematu" autoComplete="off" className="min-w-0 flex-1" />
+        <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={CUSTOM_TOPIC_MAX} placeholder={`Nowy temat, np. ${tradePack().examples.topic}`} aria-label="Nazwa nowego tematu" autoComplete="off" className="min-w-0 flex-1" />
         <Button type="submit" variant="outline" disabled={!title.trim()} className="shrink-0 coarse:min-h-11">Dodaj temat</Button>
       </form>
     </section>

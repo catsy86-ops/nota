@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { builtinStageTemplate, STAGE_TEMPLATE_ITEMS_MAX, type StageTemplate } from "@/lib/study/stageTemplates";
 import { setStageTemplate } from "@/lib/study/stageTemplateStore";
+import { tradePack } from "@/lib/study/trades/registry";
 
 const areaCls = "w-full rounded-field border border-input bg-background px-3 py-2 text-base text-foreground outline-hidden focus:ring-2 focus:ring-ring sm:text-sm";
 const toLines = (s: string) => s.split("\n").map((l) => l.trim()).filter(Boolean).slice(0, STAGE_TEMPLATE_ITEMS_MAX);
@@ -28,8 +29,8 @@ export function StageTemplateEditor({ templateKey, current, stageName, onDone }:
   return (
     <div className="space-y-2" data-testid="stage-template-editor">
       <p className="ui-hint">Szablon dla etapu „{stageName}” na tym urządzeniu. Jedna pozycja w linii.</p>
-      <Field label="Lista kontrolna">{(p) => <textarea {...p} value={check} onChange={(e) => setCheck(e.target.value)} rows={4} className={areaCls} placeholder="np. Ciśnienie próby (bar)" />}</Field>
-      <Field label="Co sfotografować">{(p) => <textarea {...p} value={photos} onChange={(e) => setPhotos(e.target.value)} rows={2} className={areaCls} placeholder="np. Manometr na początku" />}</Field>
+      <Field label="Lista kontrolna">{(p) => <textarea {...p} value={check} onChange={(e) => setCheck(e.target.value)} rows={4} className={areaCls} placeholder={`np. ${tradePack().examples.stageCheck}`} />}</Field>
+      <Field label="Co sfotografować">{(p) => <textarea {...p} value={photos} onChange={(e) => setPhotos(e.target.value)} rows={2} className={areaCls} placeholder={`np. ${tradePack().examples.stagePhoto}`} />}</Field>
       <div className="flex flex-wrap gap-2">
         <Button type="button" size="sm" onClick={save} className="pressable coarse:h-11">Zapisz szablon</Button>
         {builtin && <Button type="button" size="sm" variant="outline" onClick={() => { setStageTemplate(templateKey, null); onDone(); }} className="pressable coarse:h-11">Przywróć domyślne</Button>}

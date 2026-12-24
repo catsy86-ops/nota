@@ -20,6 +20,7 @@ import {
 import { useSitePoints } from "@/lib/study/pointsStore";
 import { pointType } from "@/lib/study/points";
 import { useLatestRef } from "@/hooks/useLatestRef";
+import { tradePack } from "@/lib/study/trades/registry";
 
 const STATUS_CLASS: Record<ShortageStatus, string> = {
   // Czerwień, nie ostrzeżenie: w motywie bursztyn (kolor główny) i ostrzeżenie są prawie tym samym kolorem,
@@ -231,7 +232,7 @@ export function SiteShortagesPanel({ site }: { site: SiteInfo }) {
             value={text}
             onChange={(e) => setText(e.target.value)}
             maxLength={SHORTAGE_TEXT_MAX}
-            placeholder="Czego brakuje, np. Rura PEX 16"
+            placeholder={`Czego brakuje, np. ${tradePack().examples.shortage}`}
             aria-label="Czego brakuje"
             autoComplete="off"
             className="h-9 min-w-0 flex-1 rounded-field border border-input bg-background px-2.5 text-base outline-hidden focus:ring-2 focus:ring-ring coarse:h-11 phone:basis-full sm:text-sm"
