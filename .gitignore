@@ -60,3 +60,20 @@ google-services.json
 
 # Podpisane APK z scripts/apk-local.ps1
 dist-apk/
+
+# Notatki robocze właściciela: plany, audyty i historia zadań. Zostają na dysku, nie idą do repozytorium.
+docs-zrobione/
+docs/plan-*.md
+docs/decyzje-*.md
+docs/owasp-*.md
+docs/monetyzacja/
+docs/wyglad-przeglad/
+docs/qa-praca-telefon.md
+docs/wydanie-1.0.md
+scripts/monetyzacja-wyniki.mjs
+roadmap.md
+TODO.md
+ostateczny.md
+
+# Dane lokalnego przekaźnika
+relay-server/data/
