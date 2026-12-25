@@ -22,12 +22,13 @@ function netlifyHeaders(): Record<string, string> {
 
 describe("brakujące pliki to 404, nie strona aplikacji", () => {
   // Kawałek kodu ze starej wersji: index.html pod nazwą .js trafiłby na 60 dni do pamięci service workera.
-  it.each(["assets", "ocr", "pdf"])("/%s/ przed regułą dla całej aplikacji, w obu plikach hostingu", (dir) => {
+  it.each(["assets", "ocr", "pdf"])("/%s/ poza regułą dla całej aplikacji, w obu plikach hostingu", (dir) => {
     const { rewrites } = JSON.parse(readFileSync(resolve(root, "vercel.json"), "utf8")) as { rewrites: { source: string; destination: string }[] };
-    const at = rewrites.findIndex((r) => r.source === `/${dir}/(.*)`);
-    expect(at).toBeGreaterThanOrEqual(0);
-    expect(rewrites[at].destination).toBe(`/${dir}-missing`);
-    expect(at).toBeLessThan(rewrites.findIndex((r) => r.source === "/(.*)"));
+    // Vercel po regule na nieistniejący plik sprawdza dalsze, więc osobne „/assets-missing” i tak kończyło na index.html.
+    const app = new RegExp(`^${rewrites.find((r) => r.destination === "/index.html")!.source}$`);
+    expect(app.test(`/${dir}/nie-ma.js`)).toBe(false);
+    expect(app.test("/praca")).toBe(true);
+    expect(app.test("/")).toBe(true);
 
     const blocks = readFileSync(resolve(root, "netlify.toml"), "utf8").split("[[redirects]]").slice(1);
     const net = blocks.findIndex((b) => b.includes(`from = "/${dir}/*"`));

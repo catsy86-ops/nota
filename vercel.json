@@ -6,19 +6,7 @@
   "framework": "vite",
   "rewrites": [
     {
-      "source": "/assets/(.*)",
-      "destination": "/assets-missing"
-    },
-    {
-      "source": "/ocr/(.*)",
-      "destination": "/ocr-missing"
-    },
-    {
-      "source": "/pdf/(.*)",
-      "destination": "/pdf-missing"
-    },
-    {
-      "source": "/(.*)",
+      "source": "/((?!assets/|ocr/|pdf/).*)",
       "destination": "/index.html"
     }
   ],

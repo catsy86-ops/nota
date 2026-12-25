@@ -36,6 +36,8 @@
 | 0.2 | Pierwsza paczka poprawek z audytu (lista niżej, „Zrobione 25.12”): testy i commit | S |
 | 0.3 | Pewniejsze testy, osobne commity: strefa `Europe/Warsaw` w e2e, typy także dla `e2e/`, `engines.node` ≥ 22.12 (`playwright.config.ts`, `package.json`, `README.md`) | S |
 | 0.4 | Wzorzec kopii i test scalania obejmują Grafik, drugi grafik, elektryka i pomiary (`src/test/fixtures/backups/`) | S |
+| 0.5 | Escape wciśnięty zaraz po otwarciu protokołu odbioru zamyka też kartę budowy (WebKit; krzyżyk i „wstecz” działają dobrze). Odtwarza to `e2e/electrician.spec.ts` „dzień elektryka” w układzie `iphone-14` | S |
+| 0.6 | Zielone pełne e2e na GitHubie (przebieg `d93c0aac`: 11 błędów, 4 przyczyny; na Windowsie część przechodzi, bo inne są kroje pisma). (a) Karta budowy 390 px: dolna krawędź przewijanej listy etapów zasłania wiersz „Próba szczelności”, axe `target-size` (`a11y/wypelnione`, `site-sections`). (b) Puste Ćwiczenia 390×664 wchodzą 3 px pod dolny pasek (`empty-states-qol`). (c) WebKit zapisuje spacje w nazwie pliku jako `_`: porównywać jak w `quote.spec.ts` (`electrician`, `site-faults`). (d) Na WebKit po zamknięciu listy budów fokus nie wraca do panelu (`work-screens`) | M |
 
 ### Zrobione 25.12, czeka na testy i commit
 
