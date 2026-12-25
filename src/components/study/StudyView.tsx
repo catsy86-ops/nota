@@ -49,6 +49,7 @@ import { BASE_TRADE } from "@/lib/study/trades/registry";
 import { useCurrentSite } from "@/lib/study/currentSite";
 import { TradeContext, useTrade } from "./tradeContext";
 import { TradeSwitch } from "./TradeSwitch";
+import { EditDraftNotice } from "./EditDraftNotice";
 import { PressureRunWatcher } from "./PressureRunWatcher";
 import { photoEntryToast, photoSaveFailed, photoUnreadable } from "./useJournalPhotoEdits";
 import { enqueuePhoto, resumePhotoQueue, setPhotoQueueReporter } from "@/lib/study/photoQueue";
@@ -441,6 +442,7 @@ function StudyScreen() {
       {/* Jedno okno statystyk dla wszystkich zakładek — otwiera je menu z kluczem. */}
       {statsUsed && <Suspense fallback={null}><StudyStatsDialog open={statsOpen} onOpenChange={setStatsOpen} onPractice={() => { setStatsOpen(false); changeScope({ kind: "all" }); setTab("quiz"); }} /></Suspense>}
       <PressureRunWatcher />
+      <EditDraftNotice />
       <ReportNudgeCard onOpen={() => setTab("journal")} />
       <Tabs value={group} onValueChange={onGroup}>
         {/* Na wąskim ekranie (albo przy dużym tekście) zakładki przewijają się w bok zamiast łamać się w dwie linie. */}

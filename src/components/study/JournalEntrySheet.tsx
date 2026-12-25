@@ -24,9 +24,11 @@ import { cn } from "@/lib/utils";
 import { haptic } from "@/lib/haptics";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useDictation } from "@/hooks/useDictation";
+import { useStableFn } from "@/hooks/useLatestRef";
 import { addJournalEntry, columnOf, getStudy, removeJournalEntry, restoreJournalEntry, revertJournalEntry, setSiteGeo, setSiteStages, updateJournalEntry, useSiteDirectory, type JournalKind, useStudyJournal, useStudySlice } from "@/lib/study/store";
-import { clearJournalDraft, EMPTY_DRAFT, getJournalDraft, patchJournalDraft, useJournalDraft } from "@/lib/study/draft";
-import { closeJournalSheet, openJournalEdit, getJournalEditBase, getJournalEditForm, markFreshEntry, patchJournalEditForm, takeVoiceRequest, useJournalEditForm, useJournalSheet } from "@/lib/study/entrySheet";
+import { clearJournalDraft, EMPTY_DRAFT, draftElsewhere, draftSiteName, draftSitePin, getJournalDraft, patchJournalDraft, useJournalDraft } from "@/lib/study/draft";
+import { getEditDraft, putEditDraft, type JournalEditForm } from "@/lib/study/editDraft";
+import { closeJournalSheet, discardJournalEdit, openJournalEdit, getJournalEditBase, getJournalEditForm, markFreshEntry, patchJournalEditForm, takeVoiceRequest, useJournalEditForm, useJournalSheet } from "@/lib/study/entrySheet";
 import { KIND_LABEL, recentSiteTexts, yesterdaySiteText } from "@/lib/study/journalView";
 import { entrySiteId, findSiteByName, siteKey } from "@/lib/study/sites";
 import { tradeOf, tradePack } from "@/lib/study/trades/registry";
@@ -48,6 +50,9 @@ export function KindIcon({ kind, className = "size-4" }: { kind: JournalKind; cl
   return <NotebookPen className={cn(className, "shrink-0 text-muted-foreground")} aria-hidden />;
 }
 
+/** Ile zapis czeka na ostatnie zdanie po zatrzymaniu dyktowania; potem zapisuje to, co jest. */
+const DICTATION_WAIT_MS = 2500;
+
 /** Zaznaczony rodzaj: kolor rodzaju na ramce i tle — na budowie widać go kątem oka. */
 const KIND_ON: Record<JournalKind, string> = {
   ok: "border-success-ink/70 bg-success/10",
@@ -66,8 +71,10 @@ const KIND_ON: Record<JournalKind, string> = {
 export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string) => void }) {
   // Fokus po otwarciu idzie na tytuł, nie na pole tekstu: na telefonie pole od razu wywołałoby klawiaturę.
   const titleRef = useRef<HTMLHeadingElement>(null);
-  const { open, topicFirst, editing } = useJournalSheet();
+  const { open, topicFirst, editing, restored } = useJournalSheet();
   useTrackUse("wpis", open);
+  // Otwarta edycja: dymek „Zmiany wpisu nie są zapisane” już nic nie mówi, a zasłaniałby tytuł.
+  useEffect(() => { if (editing) toast.dismiss("journal-edit-kept"); }, [editing]);
   const isMobile = useIsMobile();
   const journal = useStudyJournal();
   const studySite = useStudySlice((s) => s.site);
@@ -76,10 +83,26 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
   const isEdit = editing !== null && editForm !== null;
   const form: FormFields = isEdit ? editForm : draft;
   const { topic, kind, text, images } = form;
-  // Czytane na świeżo (zdjęcia obrabiają się asynchronicznie); edycja zamknięta w trakcie → pusty formularz.
-  const getForm = (): FormFields => (isEdit ? getJournalEditForm() ?? EMPTY_DRAFT : getJournalDraft());
-  const patch: (p: Partial<FormFields>) => void = isEdit ? patchJournalEditForm : patchJournalDraft;
-  const site = isEdit ? editForm.site : studySite;
+  // Czytane na świeżo (zdjęcia obrabiają się asynchronicznie). Z id wpisu: zdjęcie gotowe po zamknięciu arkusza trafia
+  // do niezapisanych zmian tego wpisu, a nie do innego, otwartego w międzyczasie.
+  const editId = isEdit ? editForm.id : null;
+  const dir = useSiteDirectory();
+  const siteIdOf = useStableFn((name: string) => findSiteByName(dir, name)?.id);
+  const getForm = (): FormFields => (editId ? getJournalEditForm(editId) ?? EMPTY_DRAFT : getJournalDraft());
+  const patchDraft = (p: Partial<FormFields>) => {
+    // Bieżąca budowa na świeżo: jedna wypowiedź zmienia budowę i zaraz potem kolejne pola, w tym samym renderze.
+    const now = getStudy().site;
+    patchJournalDraft({ ...draftSitePin(now, siteIdOf(now)), ...p });
+  };
+  const patch = (p: Partial<FormFields>) => (editId ? patchJournalEditForm(p as Partial<JournalEditForm>, editId) : patchDraft(p));
+  /** Budowa edytowanego wpisu: niezmieniona idzie po id karty, więc zmiana nazwy budowy w międzyczasie nie zakłada drugiej. */
+  const editSiteName = (f: JournalEditForm): string => {
+    const base = getJournalEditBase();
+    if (!base || f.site !== base.site) return f.site;
+    const id = entrySiteId(base);
+    return dir.find((s) => s.id === id)?.name ?? f.site;
+  };
+  const site = isEdit ? editSiteName(editForm) : draftSiteName(draft, studySite, dir);
   /** Moment wpisu; `null` = chwila zapisu (tylko nowy wpis). */
   const at = isEdit ? editForm.at : draft.at;
   const photos = useEntryPhotos({ getForm, patch });
@@ -89,6 +112,8 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
   // Ochrona przed podwójnym zapisem (dwa szybkie stuknięcia przy zamykaniu arkusza).
   const submittingRef = useRef(false);
   const [editingWhen, setEditingWhen] = useState(false);
+  /** Zapis czeka na ostatnie zdanie dyktowania. */
+  const [finishing, setFinishing] = useState(false);
   const textRef = useRef<HTMLTextAreaElement>(null);
 
   const setText = (next: string | ((prev: string) => string)) =>
@@ -109,9 +134,8 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
   // Arkusz otwarty z karty tematu rozwija temat; zwykłe otwarcie go zwija.
   useEffect(() => { if (open) dispatchPanels({ type: "set", panel: "topic", open: topicFirst }); }, [session, open, topicFirst]);
 
-  const dir = useSiteDirectory();
   const recentSites = useMemo(() => dir.filter((s) => s.archived === undefined).map((s) => s.name), [dir]);
-  const siteEditor = useEntrySite({ site, studySite: studySite, isEdit, recentSites, reset: session, getForm, patch });
+  const siteEditor = useEntrySite({ site, siteIdOf, editId, recentSites, reset: session, getForm, patch });
   const { commitSite, pickSite, siteChips } = siteEditor;
   /** Karta budowy wybranej w polu (brak = bez budowy albo nieznana nazwa) — dla podpowiedzi tekstu i etapów. */
   const siteCard = useMemo(() => findSiteByName(dir, site), [dir, site]);
@@ -144,7 +168,7 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
     setSupplyChoice(null);
   }
   const editedEntry = isEdit ? journal.find((e) => e.id === editing) : undefined;
-  const supply: "site" | "van" = supplyChoice ?? (isEdit ? editedEntry?.supply ?? "van" : van.siteSupply[supplySiteId] ?? "van");
+  const supply: "site" | "van" = isEdit ? editForm.supply ?? "van" : supplyChoice ?? van.siteSupply[supplySiteId] ?? "van";
   const hasMaterial = (form.fittings?.length ?? 0) > 0 || (form.pipes?.length ?? 0) > 0;
   const rememberSupply = () => { if (hasMaterial && supplySiteId) setSiteSupply(supplySiteId, supply); };
   /** Najbliższe nieodhaczone etapy budowy — przy „Zrobione” do odhaczenia jednym stuknięciem. */
@@ -177,20 +201,34 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
 
   /** Nazwy kształtek do dopasowania dyktowania (historia i podpowiedzi). */
   const knownFittings = useMemo(() => suggestFittingNames(fittingHistory, [], pack.material.pieceGroups?.flatMap((g) => g.items)), [fittingHistory, pack]);
+  /** Wpis, przy którym zaczęto dyktować (`null` = nowy). */
+  const dictationFor = useRef<string | null>(null);
   // Ręce zajęte robotą: dyktowanie dopisuje rozpoznane zdanie na końcu wpisu. Gdy w wypowiedzi padnie
   // budowa, rodzaj albo kształtki („Lipowa, problem, przeciek przy trójniku, kolano 16 cztery sztuki”),
   // trafiają do swoich pól, a do tekstu idzie reszta (`spokenEntry.ts`).
-  const dictation = useDictation((spoken) => applySpokenEntry(spoken, { setText, recentSites, knownFittings, site, dir, pickSite, patch, getForm }));
+  const dictation = useDictation((spoken) => {
+    // Ostatnie zdanie przychodzi po zatrzymaniu, czasem już po zamknięciu arkusza: trafia do wpisu, przy którym padło.
+    const target = dictationFor.current;
+    if (target !== editId) {
+      const add = (t: string) => (t.trim() ? `${t.trimEnd()} ${spoken}` : spoken);
+      if (target) patchJournalEditForm({ text: add(getJournalEditForm(target)?.text ?? "") }, target);
+      else patchDraft({ text: add(getJournalDraft().text) });
+      return;
+    }
+    applySpokenEntry(spoken, { setText, recentSites, knownFittings, site, dir, pickSite, patch, getForm });
+  });
   // Skrót „Wpis głosowy” (`?wpis=1&glos=1`): arkusz otwarty z żądaniem startuje dyktowanie od razu.
   // Bez zgody na usługę mowy pokaże się zwykłe pytanie o zgodę — zgodę zawsze daje kliknięcie.
-  const { supported: dictationSupported, toggle: toggleDictation, stop: stopDictation, listening: dictating } = dictation;
+  const { supported: dictationSupported, toggle: toggleDictation, stop: stopDictation, abort: abortDictation, listening: dictating } = dictation;
+  useEffect(() => { if (dictating) dictationFor.current = editId; }, [dictating]); // eslint-disable-line react-hooks/exhaustive-deps -- wpis z chwili startu, nie bieżący
   // Zamknięcie arkusza (zapis, Esc, tło) kończy nasłuch: arkusz jest zamontowany cały czas, więc bez tego mikrofon
   // działał dalej i dopisywał mowę do szkicu następnego wpisu.
   useEffect(() => { if (!open && dictating) stopDictation(); }, [open, dictating, stopDictation]);
   useEffect(() => {
     if (!open) return;
     const voice = takeVoiceRequest();
-    if (voice && dictationSupported) toggleDictation();
+    // Szkic z innej budowy: bez samoczynnego nasłuchu, bo mowa dopisałaby się do cudzego wpisu.
+    if (voice && dictationSupported && !draftElsewhere(getStudy().site)) toggleDictation();
   }, [open, dictationSupported, toggleDictation]);
 
   function setAt(next: number | null) {
@@ -200,9 +238,24 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
 
   function submit() {
     if (processing > 0 || submittingRef.current) return;
+    // Zapis w trakcie dyktowania: ostatnie zdanie przychodzi dopiero po zatrzymaniu, więc zapis czeka na nie.
+    if (dictating) { setFinishing(true); stopDictation(); return; }
     submittingRef.current = true;
     try { submitOnce(); } finally { submittingRef.current = false; }
   }
+
+  const submitLatest = useStableFn(submit);
+  useEffect(() => {
+    if (!finishing) return;
+    if (!dictating) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- koniec nasłuchu przychodzi z przeglądarki
+      setFinishing(false);
+      submitLatest();
+      return;
+    }
+    const id = window.setTimeout(abortDictation, DICTATION_WAIT_MS);
+    return () => window.clearTimeout(id);
+  }, [finishing, dictating, abortDictation, submitLatest]);
 
   function submitOnce() {
     // B3.1: trwająca próba nie przechodzi do wpisu w połowie — najpierw wynik albo przerwanie.
@@ -214,7 +267,9 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
     commitSite();
     if (isEdit) { saveEdit(); return; }
     const wasDone = topic && columnOf(getStudy(), topic) === "done";
-    const entry = addJournalEntry({ kind, topic: topic || null, text, checked: [...new Set(form.checked)], images, captions: form.captions, drawnFrom: form.drawnFrom, recordings: form.recordings, at, test: form.test, fittings: form.fittings, pipes: form.pipes, supply, stage: form.stage, geo: form.geo ?? null, level: form.level, barcode: form.barcode, summary: form.summary, dimensions: form.dimensions, ...(form.point ? { point: form.point } : {}) });
+    // Na świeżo: `commitSite` mógł przed chwilą zmienić budowę, a z nią wyczyścić etap i punkt.
+    const fresh = getJournalDraft();
+    const entry = addJournalEntry({ site: draftSiteName(fresh, getStudy().site, dir), kind, topic: topic || null, text, checked: [...new Set(form.checked)], images, captions: form.captions, drawnFrom: form.drawnFrom, recordings: form.recordings, at, test: form.test, fittings: form.fittings, pipes: form.pipes, supply, stage: fresh.stage, geo: form.geo ?? null, level: form.level, barcode: form.barcode, summary: form.summary, dimensions: form.dimensions, ...(fresh.point ? { point: fresh.point } : {}) });
     if (!entry) {
       haptic("warn");
       setEmptyAttempt(true);
@@ -247,7 +302,7 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
     const demotes = editDemotesTopic({ kind: f.kind, topic: f.topic }, prev, !!f.topic && columnOf(getStudy(), f.topic) === "done");
     const saved = updateJournalEntry(f.id, {
       base: getJournalEditBase() ?? undefined,
-      kind: f.kind, topic: f.topic || null, text: f.text, checked: f.checked, images: f.images, captions: f.captions, drawnFrom: f.drawnFrom, recordings: f.recordings, at: f.at, site: f.site, resolved: f.resolved, test: f.test, fittings: f.fittings, pipes: f.pipes, supply, stage: f.stage, geo: f.geo ?? null, level: f.level, barcode: f.barcode, summary: f.summary, dimensions: f.dimensions,
+      kind: f.kind, topic: f.topic || null, text: f.text, checked: f.checked, images: f.images, captions: f.captions, drawnFrom: f.drawnFrom, recordings: f.recordings, at: f.at, site: editSiteName(f), resolved: f.resolved, test: f.test, fittings: f.fittings, pipes: f.pipes, supply, stage: f.stage, geo: f.geo ?? null, level: f.level, barcode: f.barcode, summary: f.summary, dimensions: f.dimensions,
     });
     if (!saved) {
       haptic("warn");
@@ -256,6 +311,7 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
       return;
     }
     haptic("success");
+    discardJournalEdit(f.id);
     closeJournalSheet();
     if (prev?.testSignature && !saved.testSignature) {
       toastWithUndo("Zapisano zmiany. Podpis protokołu próby zdjęty", () => revertJournalEntry(prev), {
@@ -271,15 +327,32 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
   function remove() {
     if (!editing) return;
     const entry = removeJournalEntry(editing);
+    discardJournalEdit(editing);
     closeJournalSheet();
     if (entry) toastWithUndo("Usunięto wpis", () => restoreJournalEntry(entry), { id: "journal-removed", rows: [entry.id] });
+  }
+
+  /** Zamknięcie bez zapisu: szkic i zmiany zostają, a przy edycji dymek mówi, że wpis jeszcze ich nie ma. */
+  function dismiss() {
+    const waiting = editing && getEditDraft(editing) ? editedEntry : undefined;
+    setFinishing(false);
+    closeJournalSheet();
+    if (waiting) toast("Zmiany wpisu nie są zapisane", { id: "journal-edit-kept", action: { label: "Dokończ", onClick: () => openJournalEdit(waiting) } });
+  }
+
+  function discardChanges() {
+    if (!editing) return;
+    const kept = getEditDraft(editing);
+    discardJournalEdit(editing);
+    closeJournalSheet();
+    if (kept) toastWithUndo("Odrzucono zmiany wpisu", () => putEditDraft(kept));
   }
 
   const entryForm = { form, getForm, patch };
 
   return (
     <TradeContext value={trade}>
-    <Sheet open={open} onOpenChange={(o) => { if (!o) closeJournalSheet(); }}>
+    <Sheet open={open} onOpenChange={(o) => { if (!o) dismiss(); }}>
       <SheetContent
         side={isMobile ? "bottom" : "right"}
         className={cn("flex flex-col gap-0 overflow-hidden p-0", isMobile ? "max-h-sheet rounded-t-3xl pb-0" : "w-full sm:max-w-md")}
@@ -299,9 +372,21 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
             {isEdit ? "Popraw rodzaj, opis, zdjęcia, temat albo datę wpisu." : "Rodzaj, opis, zdjęcia i temat z materiału. Szkic zostaje po zamknięciu."}
           </SheetDescription>
           {isEdit && editing && <div className="pt-1"><PinsOnPlan entryId={editing} /></div>}
+          {isEdit && restored && (
+            <div className="flex flex-wrap items-center justify-between gap-x-3 text-sm text-muted-foreground">
+              <p>Niezapisane zmiany</p>
+              <Button type="button" variant="ghost" size="sm" onClick={discardChanges} className="-mx-3 coarse:h-11">Odrzuć zmiany</Button>
+            </div>
+          )}
         </SheetHeader>
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 pb-4">
+          {!isEdit && studySite && siteKey(site) !== siteKey(studySite) && (
+            <div className="flex flex-wrap items-center justify-between gap-x-3 text-sm text-muted-foreground" data-testid="draft-site-note">
+              <p>Niedokończony wpis z budowy {site}. Zapisz go albo przenieś.</p>
+              <Button type="button" variant="ghost" size="sm" onClick={() => pickSite(studySite)} className="-mx-3 coarse:h-11">Przenieś na {studySite}</Button>
+            </div>
+          )}
           <EntryWhereWhen
             site={site}
             editingSite={siteEditor.editingSite}
@@ -395,7 +480,7 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
             pipeHistory={pipeHistory}
             lastMaterial={lastMaterial}
             supply={supply}
-            onSupply={setSupplyChoice}
+            onSupply={(s) => { if (isEdit) patchJournalEditForm({ supply: s }); else setSupplyChoice(s); }}
             showSupply={hasMaterial && van.items.length > 0}
             onPractice={onPractice}
             panels={panels}
@@ -416,9 +501,10 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
                 <Trash className="mr-1.5 size-4" aria-hidden />Usuń
               </Button>
             )}
-            <Button onClick={submit} disabled={processing > 0} className="h-12 min-w-0 flex-1 text-base">
+            <Button onClick={submit} disabled={processing > 0 || finishing} className="h-12 min-w-0 flex-1 text-base">
               {processing > 0
                 ? <><DelayedSpinner active className="mr-1.5 size-4" />Przygotowuję zdjęcia…</>
+                : finishing ? "Kończę dyktowanie…"
                 : isEdit ? "Zapisz zmiany" : "Zapisz wpis"}
             </Button>
           </div>

@@ -1,4 +1,5 @@
 import { yjsStore } from "@/lib/yjsStore";
+import { countContent, looksLost } from "@/lib/contentCount";
 import { sha256Hex } from "@/lib/sha256";
 import { APP_VERSION } from "@/content/changelog";
 import { SCHEMA_VERSION } from "@/lib/formatSchema";
@@ -23,7 +24,7 @@ export const BEFORE_DIR = "kopie-przed-przywroceniem";
 export const BEFORE_KEEP_MS = 30 * 24 * 60 * 60 * 1000;
 export const SNAPSHOT_INDEX = "indeks.json";
 export const SNAPSHOT_KEEP = 7;
-/** Przypięcie poprzedniej, gdy nowa ma mniej niż połowę jej notatek, a poprzednia miała co najmniej tyle. */
+/** Przypięcie poprzedniej, gdy nowa ma mniej niż połowę jej treści (notatki, Praca, długi), a poprzednia miała co najmniej tyle. */
 export const PIN_MIN_NOTES = 20;
 const MAGIC = "NKD1";
 const FORMAT = 1;
@@ -44,6 +45,8 @@ export interface SnapshotHeader {
   app: string;
   schema: number;
   notes: number;
+  /** Notatki razem z Pracą i długami (`countContent`); starsze kopie go nie mają. */
+  total?: number;
   bytes: number;
   sha256: string;
   /** Skrót wektora stanu. Do decyzji „dzień bez zmian” służy `sha256` treści: samo usunięcie nie przesuwa wektora stanu. */
@@ -61,6 +64,8 @@ export interface SnapshotEntry {
   /** Z nagłówka; dla pliku uszkodzonego — północ dnia z nazwy. */
   createdAt: number;
   notes: number | null;
+  /** Cała treść z nagłówka, a w starszej kopii same notatki. */
+  total: number | null;
   bytes: number;
   state: SnapshotState;
   pinned: boolean;
@@ -79,6 +84,8 @@ export interface SnapshotSource {
   encode(): Uint8Array;
   stateVector(): Uint8Array;
   notes(): number;
+  /** Notatki, Praca i długi razem; brak = same notatki. */
+  total?(): number;
   /** Wymiana porcjami w toku (przywracanie, import) — stan pośredni nie może zostać kopią dnia. */
   busy?(): boolean;
 }
@@ -107,10 +114,10 @@ function dayFromName(file: string): number {
 }
 
 /** Plik: magia, długość nagłówka, nagłówek, treść. */
-export async function encodeSnapshot(body: Uint8Array, meta: { createdAt: number; notes: number; sv: string }): Promise<{ bytes: Uint8Array; header: SnapshotHeader }> {
+export async function encodeSnapshot(body: Uint8Array, meta: { createdAt: number; notes: number; total?: number; sv: string }): Promise<{ bytes: Uint8Array; header: SnapshotHeader }> {
   const header: SnapshotHeader = {
     v: FORMAT, createdAt: meta.createdAt, app: APP_VERSION, schema: SCHEMA_VERSION,
-    notes: meta.notes, bytes: body.length, sha256: await sha256Hex(body), sv: meta.sv,
+    notes: meta.notes, ...(meta.total !== undefined ? { total: meta.total } : {}), bytes: body.length, sha256: await sha256Hex(body), sv: meta.sv,
   };
   const head = enc.encode(JSON.stringify(header));
   const out = new Uint8Array(8 + head.length + body.length);
@@ -204,6 +211,7 @@ async function readEntry(dir: FileSystemDirectoryHandle, file: string, pinned: s
     kind,
     createdAt: h && typeof h.createdAt === "number" ? h.createdAt : dayFromName(file),
     notes: h && typeof h.notes === "number" ? h.notes : null,
+    total: h && typeof h.total === "number" ? h.total : h && typeof h.notes === "number" ? h.notes : null,
     bytes: size,
     state: parsed.state,
     pinned: file === pinned,
@@ -294,10 +302,11 @@ export async function takeDailySnapshot(src: SnapshotSource, env: SnapshotEnv = 
       const latest = entries.find((e) => e.state === "ok") ?? null;
       const body = src.encode();
       const { bytes, header } = await encodeSnapshot(body, {
-        createdAt: now.getTime(), notes: src.notes(), sv: await sha256Hex(src.stateVector()),
+        createdAt: now.getTime(), notes: src.notes(), total: src.total?.(), sv: await sha256Hex(src.stateVector()),
       });
       if (latest && latest.sha256 === header.sha256) return "unchanged";
-      const pinLatest = !!latest && latest.notes !== null && latest.notes >= PIN_MIN_NOTES && header.notes < latest.notes / 2;
+      const pinLatest = !!latest && latest.notes !== null && latest.total !== null && latest.total >= PIN_MIN_NOTES
+        && looksLost({ notes: latest.notes, total: latest.total }, { notes: header.notes, total: header.total ?? header.notes }, PIN_MIN_NOTES);
 
       try {
         await env.write(folder, name, bytes);
@@ -323,7 +332,7 @@ export async function takeDailySnapshot(src: SnapshotSource, env: SnapshotEnv = 
         return "error";
       }
 
-      const fresh: SnapshotEntry = { file: name, ref: `${SNAPSHOT_DIR}/${name}`, kind: "daily", createdAt: header.createdAt, notes: header.notes, bytes: bytes.length, state: "ok", pinned: false, sha256: header.sha256 };
+      const fresh: SnapshotEntry = { file: name, ref: `${SNAPSHOT_DIR}/${name}`, kind: "daily", createdAt: header.createdAt, notes: header.notes, total: header.total ?? header.notes, bytes: bytes.length, state: "ok", pinned: false, sha256: header.sha256 };
       // Najwyżej jedna przypięta: nowsza zastępuje starszą (starsza wraca do rotacji).
       if (pinLatest) entries = entries.map((e) => ({ ...e, pinned: e === latest }));
       entries = [fresh, ...entries];
@@ -332,7 +341,7 @@ export async function takeDailySnapshot(src: SnapshotSource, env: SnapshotEnv = 
       if (await writeIndex(env, folder, entries.filter((e) => !drop.includes(e)))) {
         for (const e of drop) await remove(folder, e.file);
       }
-      try { localStorage.setItem(SNAPSHOT_LAST_KEY, JSON.stringify({ date: header.createdAt, notes: header.notes })); } catch { /* bez localStorage */ }
+      try { localStorage.setItem(SNAPSHOT_LAST_KEY, JSON.stringify({ date: header.createdAt, notes: header.notes, total: header.total ?? header.notes })); } catch { /* bez localStorage */ }
       return "written";
     } catch (err) {
       if (isQuota(err)) return "quota";
@@ -377,7 +386,7 @@ export async function saveBeforeReplace(src: SnapshotSource, env: SnapshotEnv = 
   const now = env.now();
   const stamp = (d: Date) => `${localDayKey(d)}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`;
   const name = `${BEFORE_PREFIX}${stamp(now)}${tag}${EXT}`;
-  const { bytes, header } = await encodeSnapshot(src.encode(), { createdAt: now.getTime(), notes: src.notes(), sv: await sha256Hex(src.stateVector()) });
+  const { bytes, header } = await encodeSnapshot(src.encode(), { createdAt: now.getTime(), notes: src.notes(), total: src.total?.(), sv: await sha256Hex(src.stateVector()) });
   await env.write(dir, name, bytes);
   const check = await parseSnapshot((await readBytes(dir, name)) ?? new Uint8Array());
   if (check.state !== "ok" || check.header.sha256 !== header.sha256) {
@@ -477,6 +486,7 @@ const yjsSource: SnapshotSource = {
   encode: () => yjsStore.encodeSyncState(),
   stateVector: () => yjsStore.encodeStateVector(),
   notes: () => yjsStore.notesMap.size,
+  total: () => countContent(yjsStore.doc).total,
   busy: () => yjsStore.isBulkWriting(),
 };
 

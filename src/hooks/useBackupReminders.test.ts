@@ -9,7 +9,15 @@ const hasBackupFile = vi.fn();
 vi.mock("@/lib/backup/download", () => ({ exportFullBackup: (...a: unknown[]) => exportFullBackup(...a) }));
 vi.mock("@/lib/backup/build", () => ({ describeSkippedAttachments: () => null }));
 vi.mock("@/lib/backup/parse", () => ({ BACKUP_OVERSIZE_NOTE: "" }));
-vi.mock("@/lib/backupFileHandle", () => ({ hasBackupFile: () => hasBackupFile() }));
+const lastWrite = vi.fn();
+const content = { total: 5, work: null as number | null };
+vi.mock("@/lib/backupFileHandle", () => ({ hasBackupFile: () => hasBackupFile(), readLastFileWrite: () => lastWrite() }));
+vi.mock("@/lib/yjsStore", () => ({ yjsStore: { doc: {} } }));
+vi.mock("@/lib/contentCount", async (real) => ({
+  ...(await real<typeof import("@/lib/contentCount")>()),
+  countContent: () => ({ notes: content.total, other: 0, total: content.total }),
+  oldestWorkAt: () => content.work,
+}));
 vi.mock("@/lib/tabLock", () => ({ AUTO_BACKUP_LOCK: "x", withLockIfFree: (_: string, fn: () => Promise<unknown>) => fn() }));
 vi.mock("@/hooks/useNotes", () => ({ whenNotesReady: () => Promise.resolve() }));
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), warning: vi.fn(), error: vi.fn() }) }));
@@ -33,6 +41,9 @@ describe("useBackupReminders — dzienny zapis do pliku (QL-2)", () => {
     sessionStorage.clear();
     exportFullBackup.mockReset().mockResolvedValue({ filename: "k.json", size: 2048, savedToFile: true, attachments: {}, oversize: false });
     hasBackupFile.mockReset().mockResolvedValue(true);
+    lastWrite.mockReset().mockReturnValue(null);
+    content.total = 5;
+    content.work = null;
     Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
   });
   afterEach(() => { vi.useRealTimers(); });
@@ -44,6 +55,32 @@ describe("useBackupReminders — dzienny zapis do pliku (QL-2)", () => {
     expect(exportFullBackup).toHaveBeenCalledTimes(1);
     expect(exportFullBackup.mock.calls[0][1]).toEqual({ allowDownload: false });
     expect(Number(localStorage.getItem("kaczy.lastAutoExport"))).toBeGreaterThan(Date.now() - 1000);
+  });
+
+  it("pusty stan i duży ubytek nie nadpisują pliku przy otwarciu ani przy schowaniu (1.D)", async () => {
+    lastBackup(2 * DAY);
+    lastWrite.mockReturnValue({ at: 1, bytes: 1, items: { notes: 40, total: 40 } });
+    for (const total of [0, 12]) {
+      content.total = total;
+      sessionStorage.clear();
+      const { unmount } = renderHook(() => useBackupReminders(prefs, [note], []));
+      await flush();
+      await hide();
+      unmount();
+    }
+    expect(exportFullBackup).not.toHaveBeenCalled();
+    content.total = 30;
+    sessionStorage.clear();
+    renderHook(() => useBackupReminders(prefs, [note], []));
+    await flush();
+    expect(exportFullBackup).toHaveBeenCalledTimes(1);
+  });
+
+  it("sama Praca, bez notatek: kopia też jest robiona (1.C)", async () => {
+    content.work = Date.now() - 10 * DAY;
+    renderHook(() => useBackupReminders(prefs, [], []));
+    await flush();
+    expect(exportFullBackup).toHaveBeenCalledTimes(1);
   });
 
   it("kopia dziś — nic; bez wybranego pliku — dalej czeka na interwał", async () => {

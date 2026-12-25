@@ -377,7 +377,8 @@ describe("dziennik — edycja i problemy", () => {
     expect(journalImageRefs().has(added)).toBe(true);
     closeJournalSheet();
     expect(getJournalEditForm()).toBeNull();
-    expect(journalImageRefs().has(added)).toBe(false);
+    // Niezapisane zmiany czekają, więc ich zdjęcia dalej są chronione.
+    expect(journalImageRefs().has(added)).toBe(true);
     patchJournalEditForm({ text: "po zamknięciu" });
     expect(getJournalEditForm()).toBeNull();
   });

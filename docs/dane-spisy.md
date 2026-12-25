@@ -154,6 +154,7 @@ Klucze z literałów w `src/` (bez testów); że niczego nie brakuje, pilnuje `s
 | `kaczy.study.catalog.v1` | `lib/study/catalog.ts` | — |
 | `kaczy.study.companyName.v1` | `lib/storage/names.ts`, `lib/study/companyPrefs.ts` | tak |
 | `kaczy.study.draft.v1` | `lib/study/keys.ts` | — |
+| `kaczy.study.edits.v1` | `lib/study/keys.ts` (`editDraft.ts`: niezapisane poprawki wpisów, id wpisu → formularz i wpis sprzed edycji, najwyżej 20) | — |
 | `kaczy.study.entryPick.v1` | `components/study/EntryCheck.tsx` | — |
 | `kaczy.study.stageTemplates.v1` | `lib/study/stageTemplateStore.ts` (B2.9: własne szablony wpisu per etap) | Wbudowane szablony. |
 | `kaczy.study.fingerprints.v1` | `lib/study/fingerprintStore.ts` | — |

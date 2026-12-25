@@ -95,11 +95,13 @@ describe("fileShare (Z-13.4)", () => {
 
   it("saveBlob: anulowanie po cichu, inny błąd — komunikat zamiast wyjątku", async () => {
     share.share.mockRejectedValueOnce(new Error("Share canceled"));
-    await saveBlob(new Blob(["x"]), "a.txt");
+    expect(await saveBlob(new Blob(["x"]), "a.txt")).toBe("unsure");
     expect(toastError).not.toHaveBeenCalled();
     share.share.mockRejectedValueOnce(new Error("No space"));
-    await saveBlob(new Blob(["x"]), "a.txt");
+    expect(await saveBlob(new Blob(["x"]), "a.txt")).toBe("failed");
     expect(toastError).toHaveBeenCalledTimes(1);
+    share.share.mockResolvedValueOnce({});
+    expect(await saveBlob(new Blob(["x"]), "a.txt")).toBe("saved");
   });
 });
 

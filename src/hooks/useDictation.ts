@@ -28,6 +28,15 @@ export function useDictation(onText: (text: string) => void) {
   const onTextRef = useLatestRef(onText);
 
   const stop = useCallback(() => { recRef.current?.stop(); }, []);
+  /** Kończy od razu, bez czekania na ostatnie zdanie — gdy usługa nie odpowiada po `stop`. */
+  const abort = useCallback(() => {
+    const rec = recRef.current;
+    if (!rec) return;
+    recRef.current = null;
+    rec.onresult = null;
+    rec.abort();
+    setListening(false);
+  }, []);
 
   const begin = useCallback((local: boolean) => {
     const Ctor = getCtor();
@@ -82,5 +91,5 @@ export function useDictation(onText: (text: string) => void) {
 
   useEffect(() => () => { recRef.current?.abort(); }, []);
 
-  return { supported, listening, toggle, stop };
+  return { supported, listening, toggle, stop, abort };
 }

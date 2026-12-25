@@ -1,19 +1,22 @@
 import { useEffect, useRef, useState } from "react";
 import { haptic } from "@/lib/haptics";
 import { suggestSites } from "@/lib/study/journalView";
+import { siteKey } from "@/lib/study/sites";
 import { setSite } from "@/lib/study/store";
 import { patchJournalEditForm } from "@/lib/study/entrySheet";
+import { patchJournalDraft } from "@/lib/study/draft";
 import type { EntryForm } from "./entryForm";
 
 /**
  * Pole budowy w arkuszu wpisu: tekst w trakcie pisania trafia do Yjs (albo formularza edycji) dopiero przy
  * zatwierdzeniu (blur, Enter, pigułka, zapis wpisu) — jeden zapis zamiast zapisu przy każdym klawiszu.
  */
-export function useEntrySite({ site, studySite, isEdit, recentSites, reset, getForm, patch }: Pick<EntryForm, "getForm" | "patch"> & {
+export function useEntrySite({ site, siteIdOf, editId, recentSites, reset, getForm, patch }: Pick<EntryForm, "getForm" | "patch"> & {
   site: string;
-  /** Bieżąca budowa dokumentu (nowy wpis zapisuje do niej). */
-  studySite: string;
-  isEdit: boolean;
+  /** Id karty budowy o tej nazwie — szkic pamięta budowę po id, więc zmiana nazwy go nie odrywa. */
+  siteIdOf: (name: string) => string | undefined;
+  /** Id edytowanego wpisu; `null` = nowy wpis. */
+  editId: string | null;
   recentSites: readonly string[];
   /** Zmiana tej wartości (otwarcie, zamknięcie, inny wpis) zamyka pole. */
   reset: unknown;
@@ -23,37 +26,42 @@ export function useEntrySite({ site, studySite, isEdit, recentSites, reset, getF
   const [siteAtOpen, setSiteAtOpen] = useState("");
   const [siteText, setSiteText] = useState("");
   /** Niezatwierdzona budowa i tryb, w którym ją wpisano; `null` = pole zamknięte albo już zapisane. */
-  const pendingSite = useRef<{ text: string; edit: boolean } | null>(null);
+  const pendingSite = useRef<{ text: string; from: string; edit: string | null } | null>(null);
 
   useEffect(() => {
-    // Arkusz zamknięty albo przełączony w trakcie pisania budowy: nowy wpis zachowuje wpisaną budowę
-    // (jak szkic), a niezapisana poprawka wpisu przepada razem z całą edycją.
+    // Arkusz zamknięty albo przełączony w trakcie pisania budowy: wpisana budowa zostaje w szkicu albo w niezapisanych
+    // zmianach wpisu (po zapisie i po usunięciu wpisu `patchJournalEditForm` nic nie robi).
     const pending = pendingSite.current;
     pendingSite.current = null;
-    if (pending && !pending.edit) setSite(pending.text);
+    if (pending && pending.text !== pending.from) {
+      const moved = siteKey(pending.text) !== siteKey(pending.from) ? { stage: null, point: undefined } : {};
+      if (pending.edit) patchJournalEditForm({ site: pending.text, ...moved }, pending.edit);
+      else { setSite(pending.text); patchJournalDraft({ site: pending.text, siteId: siteIdOf(pending.text), ...moved }); }
+    }
     // eslint-disable-next-line react-hooks/set-state-in-effect -- odczyt szkicu budowy z refa możliwy tylko poza renderem
     setEditingSite(false);
-  }, [reset]);
+  }, [reset, siteIdOf]);
 
   function openSiteEditor() {
     setSiteAtOpen(site);
     setSiteText(site);
-    pendingSite.current = { text: site, edit: isEdit };
+    pendingSite.current = { text: site, from: site, edit: editId };
     setEditingSite(true);
   }
 
   function onSiteText(t: string) {
     setSiteText(t);
-    pendingSite.current = { text: t, edit: isEdit };
+    pendingSite.current = { text: t, from: siteAtOpen, edit: editId };
   }
 
   function writeSite(next: string) {
     pendingSite.current = null;
-    if (isEdit) patchJournalEditForm({ site: next });
-    else if (next !== studySite) {
+    // Punkt i etap należą do poprzedniej budowy — przy innej zostałyby cudzym punktem i etapem we wpisie.
+    if (siteKey(next) !== siteKey(site)) patch({ stage: null, ...(getForm().point ? { point: undefined } : {}) });
+    if (editId) patchJournalEditForm({ site: next }, editId);
+    else if (next !== site) {
       setSite(next);
-      // Punkt wybrany w aparacie należy do poprzedniej budowy — przy innej zostałby cudzym punktem we wpisie.
-      if (getForm().point) patch({ point: undefined });
+      patchJournalDraft({ site: next, siteId: siteIdOf(next) });
     }
   }
 

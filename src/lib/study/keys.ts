@@ -3,3 +3,5 @@ import { PRACA } from "@/lib/storage/names";
 export const STUDY_STORAGE_KEY = PRACA.store;
 /** Klucz niezapisanego wpisu do dziennika (`draft.ts`). */
 export const JOURNAL_DRAFT_KEY = PRACA.journalDraft;
+/** Klucz niezapisanych poprawek zapisanych wpisów (`editDraft.ts`). */
+export const JOURNAL_EDITS_KEY = PRACA.journalEdits;

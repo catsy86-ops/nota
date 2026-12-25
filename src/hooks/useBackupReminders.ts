@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { whenNotesReady, type Note } from "@/hooks/useNotes";
 /** Eksport poza paczką startową (Plan-nowy 1.5) — ładowany dopiero, gdy kopia jest potrzebna. */
@@ -10,13 +10,29 @@ const loadExport = async () => {
 };
 import { AUTO_BACKUP_LOCK, withLockIfFree } from "@/lib/tabLock";
 import { isBackupDue, markBackup, daysSinceBackup, getLastBackup, oldestCreatedAt, FILE_BACKUP_DAYS } from "@/lib/backupReminder";
-import { hasBackupFile } from "@/lib/backupFileHandle";
+import { hasBackupFile, readLastFileWrite } from "@/lib/backupFileHandle";
+import { countContent, looksLost, oldestWorkAt } from "@/lib/contentCount";
+import { yjsStore } from "@/lib/yjsStore";
 import { useLatestRef } from "@/hooks/useLatestRef";
 import { DANE } from "@/lib/storage/names";
 
 interface BackupReminderPrefs {
   autoExportDays: number;
   backupReminderDays: number;
+}
+
+/** Najstarsza notatka albo wpis z budowy: samej Pracy też należy się przypomnienie o kopii. */
+function oldestContentAt(notes: Note[], archivedNotes: Note[]): number | null {
+  const all = [oldestCreatedAt(notes, archivedNotes), oldestWorkAt(yjsStore.doc)].filter((x) => x !== null);
+  return all.length > 0 ? Math.min(...all) : null;
+}
+
+/** Zapis bez pytania nie może zastąpić dobrego pliku pustym stanem ani stanem po utracie danych. */
+function autoWriteState(): "ok" | "empty" | "lost" {
+  const now = countContent(yjsStore.doc);
+  const before = readLastFileWrite()?.items;
+  if (before && looksLost(before, now)) return "lost";
+  return now.total === 0 ? "empty" : "ok";
 }
 
 /** Auto-backup download + "time to back up" nudge, each firing at most once per session. */
@@ -27,7 +43,7 @@ export function useBackupReminders(prefs: BackupReminderPrefs, notes: Note[], ar
   const latest = useLatestRef({ prefs, notes, archivedNotes });
   useEffect(() => {
     if (prefs.autoExportDays === 0) return;
-    const oldest = () => oldestCreatedAt(latest.current.notes, latest.current.archivedNotes);
+    const oldest = () => oldestContentAt(latest.current.notes, latest.current.archivedNotes);
     const due = async () => isBackupDue(prefs.autoExportDays, oldest()) || ((await hasBackupFile()) && isBackupDue(FILE_BACKUP_DAYS, oldest()));
     const t = setTimeout(async () => {
       // Notatki muszą być wczytane — od najstarszej liczy się zaległość pierwszej kopii.
@@ -39,6 +55,29 @@ export function useBackupReminders(prefs: BackupReminderPrefs, notes: Note[], ar
       void withLockIfFree(AUTO_BACKUP_LOCK, async () => {
         // Po wejściu w blokadę sprawdzamy od nowa: inna karta mogła przed chwilą zapisać kopię.
         if (!(await due())) return;
+        const state = autoWriteState();
+        if (state === "empty") return;
+        if (state === "lost" && (await hasBackupFile())) {
+          toast.warning("Kopia automatyczna wstrzymana", {
+            id: "auto-backup",
+            description: "Danych jest dużo mniej niż w ostatnim pliku kopii. Jeśli to Twoje porządki, zapisz mimo to. Jeśli nie, najpierw przywróć kopię.",
+            duration: 30000,
+            action: {
+              label: "Zapisz mimo to",
+              onClick: async () => {
+                try {
+                  const res = await (await loadExport()).exportFullBackup();
+                  if (res.cancelled) return;
+                  markBackup();
+                  toast.success(res.savedToFile ? "Kopia zapisana" : "Kopia pobrana", { description: res.filename });
+                } catch {
+                  toast.error("Nie udało się zrobić kopii");
+                }
+              },
+            },
+          });
+          return;
+        }
         try {
           // Bez gestu użytkownika działa tylko zapis do wybranego pliku
           // (File System Access). Inaczej nie udajemy pobrania „w tle” —
@@ -57,11 +96,12 @@ export function useBackupReminders(prefs: BackupReminderPrefs, notes: Note[], ar
           }
           // Plik wybrany, ale przeglądarka cofnęła zgodę na zapis (wymaga kliknięcia) — prośba jak bez pliku.
           if (!isBackupDue(latest.current.prefs.autoExportDays, oldest())) return;
+          const what = count === 0 ? "Pobierz plik z danymi z Pracy." : `Pobierz plik z ${count} ${count === 1 ? "notatką" : "notatkami"}.`;
           toast("Czas na kopię", {
             id: "auto-backup",
             description: last
-              ? `Minęło ${latest.current.prefs.autoExportDays} dni od ostatniego. Pobierz plik z ${count} ${count === 1 ? "notatką" : "notatkami"}.`
-              : `Nie masz jeszcze kopii zapasowej. Pobierz plik z ${count} ${count === 1 ? "notatką" : "notatkami"}.`,
+              ? `Minęło ${latest.current.prefs.autoExportDays} dni od ostatniego. ${what}`
+              : `Nie masz jeszcze kopii zapasowej. ${what}`,
             // Nie wisi bez końca nad notatkami — wróci przy następnym otwarciu.
             duration: 20000,
             action: {
@@ -69,6 +109,7 @@ export function useBackupReminders(prefs: BackupReminderPrefs, notes: Note[], ar
               onClick: async () => {
                 try {
                   const res = await exportFullBackup();
+                  if (res.cancelled) return;
                   markBackup();
                   toast.success(res.savedToFile ? "Kopia zapisana" : "Kopia pobrana", { description: res.filename });
                 } catch {
@@ -87,7 +128,7 @@ export function useBackupReminders(prefs: BackupReminderPrefs, notes: Note[], ar
     const onHide = () => {
       if (document.visibilityState !== "hidden") return;
       void withLockIfFree(AUTO_BACKUP_LOCK, async () => {
-        if (!(await hasBackupFile()) || !isBackupDue(FILE_BACKUP_DAYS, oldest())) return;
+        if (!(await hasBackupFile()) || !isBackupDue(FILE_BACKUP_DAYS, oldest()) || autoWriteState() !== "ok") return;
         try {
           const { exportFullBackup } = await loadExport();
           if ((await exportFullBackup(undefined, { allowDownload: false })).savedToFile) markBackup();
@@ -98,10 +139,18 @@ export function useBackupReminders(prefs: BackupReminderPrefs, notes: Note[], ar
     return () => { clearTimeout(t); document.removeEventListener("visibilitychange", onHide); };
   }, [prefs.autoExportDays, latest]);
 
+  // Bez notatek lista się nie zmienia po wczytaniu, więc sam wpis z budowy nie uruchomiłby efektu niżej.
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let on = true;
+    void whenNotesReady().then(() => { if (on) setReady(true); });
+    return () => { on = false; };
+  }, []);
+
   // Backup reminder: nudge if last backup is older than reminderDays
   useEffect(() => {
     // Pusta baza (np. pierwsze uruchomienie) nie ma czego backupować.
-    if (!isBackupDue(prefs.backupReminderDays, oldestCreatedAt(notes, archivedNotes))) return;
+    if (!ready || !isBackupDue(prefs.backupReminderDays, oldestContentAt(notes, archivedNotes))) return;
     if (sessionStorage.getItem(DANE.backupNudge) === "1") return;
     // Auto-backup w tej sesji już o to poprosił — drugi toast o tym samym to szum.
     if (sessionStorage.getItem(DANE.autoBackupDone) === "1") return;
@@ -120,7 +169,8 @@ export function useBackupReminders(prefs: BackupReminderPrefs, notes: Note[], ar
           label: "Zrób kopię",
           onClick: async () => {
             try {
-              const { savedToFile } = await (await loadExport()).exportFullBackup();
+              const { savedToFile, cancelled } = await (await loadExport()).exportFullBackup();
+              if (cancelled) return;
               markBackup();
               toast.success(savedToFile ? "Kopia zapisana 💾" : "Kopia pobrana 💾");
             } catch {
@@ -131,5 +181,5 @@ export function useBackupReminders(prefs: BackupReminderPrefs, notes: Note[], ar
       });
     }, 3500);
     return () => clearTimeout(t);
-  }, [prefs.backupReminderDays, notes, archivedNotes]);
+  }, [prefs.backupReminderDays, notes, archivedNotes, ready]);
 }

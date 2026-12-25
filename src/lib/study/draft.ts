@@ -4,8 +4,9 @@ import { type Fitting } from "./fittings";
 import type { Pipe } from "./pipes";
 import { TEST_TOPICS, type PressureTest } from "./pressureTest";
 import { JOURNAL_DRAFT_KEY } from "./keys";
+import { siteKey } from "./siteKey";
 import { type GeoPoint } from "./geo";
-import { cleanEntryParts, JOURNAL_KINDS, type JournalKind } from "./journalEntry";
+import { cleanEntryParts, JOURNAL_KINDS, SITE_MAX, type JournalKind } from "./journalEntry";
 import type { Attachment } from "@/lib/attachments";
 
 /**
@@ -46,6 +47,9 @@ export interface JournalDraft {
   stage?: string | null;
   /** „Tu jestem” — lokalizacja wpisu; `null` = bez lokalizacji. Brak w starszym szkicu = `null`. */
   geo?: GeoPoint | null;
+  /** Budowa, na której zaczęto wpis (nazwa i id z karty); brak albo pusta = bieżąca budowa. Liczy się tylko przy szkicu z treścią. */
+  site?: string;
+  siteId?: string;
 }
 
 export const EMPTY_DRAFT: JournalDraft = { topic: "", kind: "ok", text: "", checked: [], images: [], captions: {}, recordings: [], test: null, fittings: [], at: null, stage: null, geo: null, level: undefined, barcode: undefined, summary: undefined };
@@ -75,6 +79,8 @@ export function sanitizeDraft(defaults: JournalDraft, stored: unknown): JournalD
     at: typeof s.at === "number" && Number.isFinite(s.at) ? s.at : null,
     stage: parts.stage ?? null,
     geo: parts.geo ?? null,
+    ...(typeof s.site === "string" && s.site ? { site: s.site.slice(0, SITE_MAX) } : {}),
+    ...(typeof s.siteId === "string" && s.siteId ? { siteId: s.siteId.slice(0, 200) } : {}),
   };
 }
 
@@ -90,6 +96,27 @@ export function draftHasContent(d: JournalDraft): boolean {
 
 /** Samo „czy jest szkic” — pisanie w arkuszu nie przerysowuje dziennika, bo wartość zmienia się tylko na granicy pusty/niepusty. */
 export const useHasJournalDraft = () => useSyncExternalStore(store.subscribe, () => draftHasContent(store.get()));
+
+/**
+ * Pola przypinające budowę do szkicu przy pierwszej treści. Bez nich niedokończony wpis przechodził na inną budowę razem
+ * z przełączeniem budowy albo branży. Szkic, który ma już treść i budowę, zostaje przy swojej.
+ */
+export function draftSitePin(site: string, siteId?: string): Partial<JournalDraft> {
+  const d = store.get();
+  return draftHasContent(d) && d.site ? {} : { site, siteId };
+}
+
+/** Szkic z treścią jest z innej budowy: rozpoczęcie wpisu na `site` (głosem, z przypomnienia) nie może do niego dopisywać. */
+export function draftElsewhere(site: string): boolean {
+  const d = store.get();
+  return draftHasContent(d) && !!d.site && siteKey(d.site) !== siteKey(site);
+}
+
+/** Budowa szkicu: przypięta (po id, więc także po zmianie nazwy), a bez treści albo bez przypięcia — bieżąca. */
+export function draftSiteName(d: JournalDraft, current: string, dir: readonly { id: string; name: string }[]): string {
+  if (!d.site || !draftHasContent(d)) return current;
+  return dir.find((s) => s.id === d.siteId)?.name ?? d.site;
+}
 
 export function patchJournalDraft(patch: Partial<JournalDraft>) {
   store.set({ ...store.get(), ...patch });

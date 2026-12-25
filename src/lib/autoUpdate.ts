@@ -39,6 +39,12 @@ export function shouldAutoApply(m: UpdateMoment): boolean {
   return m.hidden || m.idleMs >= AUTO_UPDATE_IDLE_MS;
 }
 
+/**
+ * Nową wersję włączyła inna karta: przeładować tę teraz czy poczekać? Te same warunki co przy własnej podmianie, także
+ * z wyłączoną auto-aktualizacją — nowa wersja i tak już działa, a przeładowanie w trakcie pisania gubiło pracę.
+ */
+export const mayReloadAfterSwap = (m: Omit<UpdateMoment, "auto" | "waiting">): boolean => shouldAutoApply({ ...m, auto: true, waiting: true });
+
 let lastActivity = Date.now();
 let tracking = false;
 

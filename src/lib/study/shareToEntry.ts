@@ -1,6 +1,8 @@
 import { JOURNAL_MAX_IMAGES } from "./journalEntry";
-import { getJournalDraft, patchJournalDraft } from "./draft";
+import { draftSiteName, draftSitePin, getJournalDraft, patchJournalDraft } from "./draft";
 import { addJournalEntry } from "./journalActions";
+import { findSiteByName } from "./sites";
+import { getStudy, siteDirectoryOf } from "./studyProjection";
 
 /**
  * Zdjęcia udostępnione z aparatu albo galerii → wpis z budowy (H4.1). Ładowane leniwie, dopiero po
@@ -28,8 +30,11 @@ export function sharedToEntry(refs: readonly string[], text: string): number {
   const d = getJournalDraft();
   const { draft, rest } = splitShared(d.images, refs);
   const t = text.trim();
-  patchJournalDraft({ images: [...d.images, ...draft], ...(t && !d.text.includes(t) ? { text: d.text ? `${d.text}\n${t}` : t } : {}) });
+  const s = getStudy();
+  patchJournalDraft({ ...draftSitePin(s.site, findSiteByName(siteDirectoryOf(s), s.site)?.id), images: [...d.images, ...draft], ...(t && !d.text.includes(t) ? { text: d.text ? `${d.text}\n${t}` : t } : {}) });
   let saved = 0;
-  for (const images of rest) if (addJournalEntry({ kind: "ok", topic: null, text: "", images })) saved++;
+  // Nadmiar idzie na budowę szkicu, nie na bieżącą: to jedna paczka zdjęć.
+  const site = draftSiteName(getJournalDraft(), s.site, siteDirectoryOf(s));
+  for (const images of rest) if (addJournalEntry({ site, kind: "ok", topic: null, text: "", images })) saved++;
   return saved;
 }

@@ -47,19 +47,20 @@ export async function clearBackupFile(): Promise<void> {
 
 /** QL-2: ostatni udany zapis do wybranego pliku (data, rozmiar) — pokazywany w Ustawieniach. Lokalnie, poza kopią. */
 const LAST_WRITE_KEY = DANE.backupFileLast;
-interface BackupFileWrite { at: number; bytes: number }
+/** `items`: ile treści (`countContent`) było w tej kopii — kopia automatyczna nie nadpisuje pliku stanem po utracie danych. */
+interface BackupFileWrite { at: number; bytes: number; items?: { notes: number; total: number } }
 
 export function readLastFileWrite(): BackupFileWrite | null {
   try {
     const v = JSON.parse(localStorage.getItem(LAST_WRITE_KEY) ?? "null") as Partial<BackupFileWrite> | null;
-    return v && typeof v.at === "number" && typeof v.bytes === "number" ? { at: v.at, bytes: v.bytes } : null;
+    return v && typeof v.at === "number" && typeof v.bytes === "number" ? { at: v.at, bytes: v.bytes, ...(typeof v.items?.notes === "number" && typeof v.items.total === "number" ? { items: v.items } : {}) } : null;
   } catch {
     return null;
   }
 }
 
-function recordFileWrite(content: string) {
-  try { localStorage.setItem(LAST_WRITE_KEY, JSON.stringify({ at: Date.now(), bytes: new Blob([content]).size })); } catch { /* tryb prywatny */ }
+function recordFileWrite(content: string, items?: BackupFileWrite["items"]) {
+  try { localStorage.setItem(LAST_WRITE_KEY, JSON.stringify({ at: Date.now(), bytes: new Blob([content]).size, items })); } catch { /* tryb prywatny */ }
 }
 
 export async function hasBackupFile(): Promise<boolean> {
@@ -77,7 +78,7 @@ export async function getBackupFileName(): Promise<string | null> {
  * fall back to a normal download) when unsupported, nothing is remembered
  * yet, or the browser no longer grants write access to it.
  */
-export async function tryWriteBackupToFile(content: string): Promise<boolean> {
+export async function tryWriteBackupToFile(content: string, items?: BackupFileWrite["items"]): Promise<boolean> {
   if (!isFileSystemAccessSupported()) return false;
   const handle = await idbGet<FileSystemFileHandle>(HANDLE_KEY);
   if (!handle) return false;
@@ -91,7 +92,7 @@ export async function tryWriteBackupToFile(content: string): Promise<boolean> {
     const writable = await handle.createWritable();
     await writable.write(content);
     await writable.close();
-    recordFileWrite(content);
+    recordFileWrite(content, items);
     return true;
   } catch {
     return false;

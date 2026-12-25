@@ -10,7 +10,7 @@ import { SNOOZE_BUTTON_LABEL } from "@/lib/snoozeChoice";
 import { EVENING_NUDGED_KEY, readEveningNudgeTime, useShifts, useShiftsReady } from "@/lib/shifts";
 import { useStudyReady, yStudy } from "@/lib/study/data";
 import { useJobs } from "@/lib/study/jobsStore";
-import { getJournalDraft } from "@/lib/study/draft";
+import { getRunningTest } from "@/lib/study/runningTest";
 import { runEndsAt } from "@/lib/study/pressureTest";
 import { REPORT_NUDGE_KEY, WEEK_REPORT_NUDGE_KEY } from "@/lib/study/reportNudge";
 import { withoutDemoEntries } from "@/lib/study/siteKey";
@@ -55,7 +55,7 @@ export default function PushScheduleSync({ notes }: { notes: readonly PushNote[]
       if (!sink) return;
       // A3: alarmy telefonu na dłuższy horyzont (osobne dokładne alarmy), Web Push — limit serwera.
       const native = sink.id === "native";
-      const test = getJournalDraft().test;
+      const test = getRunningTest();
       const endsAt = test ? runEndsAt(test) : null;
       // C2.6: koniec przerwy tylko przy schowanej aplikacji — przy otwartej wibruje licznik, bez drugiego sygnału.
       const hidden = document.visibilityState === "hidden";

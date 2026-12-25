@@ -5,7 +5,7 @@
 import { isNativeShell } from "@/lib/native/platform";
 import { hasUnsavedWork } from "@/lib/saveStatus";
 import { SIGNALS } from "@/lib/storage/names";
-import { AUTO_UPDATE_CHECK_MS, getAutoUpdate, idleFor, shouldAutoApply, trackActivity, updateHeld } from "@/lib/autoUpdate";
+import { AUTO_UPDATE_CHECK_MS, getAutoUpdate, idleFor, mayReloadAfterSwap, shouldAutoApply, trackActivity, updateHeld } from "@/lib/autoUpdate";
 import { overlayDepth } from "@/lib/overlayHistory";
 
 const SW_URL = "/sw.js";
@@ -80,6 +80,7 @@ export function subscribeSwInfo(listener: () => void): () => void {
 export async function checkForSwUpdate(): Promise<"off" | "update" | "current" | "offline"> {
   const reg = swInfo.registration;
   if (!reg) return "off";
+  if (swapped) return "update";
   try { await reg.update(); } catch { return "offline"; }
   // Nowy worker najpierw się instaluje; dajemy mu chwilę, zanim powiemy „to najnowsza”.
   for (let i = 0; i < 20 && reg.installing; i++) await new Promise((r) => setTimeout(r, 150));
@@ -92,23 +93,35 @@ export async function checkForSwUpdate(): Promise<"off" | "update" | "current" |
  * się przeładuje). Z niezapisaną pracą nie przeładowuje: `unsaved`, wersja czeka i wejdzie po zapisie.
  */
 export async function refreshToLatest(): Promise<"off" | "current" | "offline" | "unsaved" | "applying"> {
-  const r = swInfo.registration?.waiting ? "update" : await checkForSwUpdate();
+  const r = swInfo.registration?.waiting || swapped ? "update" : await checkForSwUpdate();
   if (r !== "update") return r;
   if (hasUnsavedWork()) return "unsaved";
   applyServiceWorkerUpdate(swInfo.registration!);
   return "applying";
 }
 
+/** Podmianę wersji zaczęła ta karta — przeładowuje się od razu; inna karta czeka, aż nic w niej nie trwa. */
+let appliedHere = false;
+/** Nową wersję włączyła inna karta, a ta działa jeszcze na starej: `waiting` jest już puste, zostaje samo przeładowanie. */
+let swapped = false;
+function reloadToNew() {
+  if (reloadingAfterUpdate) return;
+  reloadingAfterUpdate = true;
+  window.location.reload();
+}
+
 /** Tell the waiting worker to take over. Reloads once it does. */
 export function applyServiceWorkerUpdate(registration: ServiceWorkerRegistration) {
   const waiting = registration.waiting;
+  if (!waiting && swapped) { reloadToNew(); return; }
   if (!waiting) return;
+  appliedHere = true;
   waiting.postMessage({ type: "SKIP_WAITING" });
 }
 
 function watchForUpdates(registration: ServiceWorkerRegistration, hadControllerAtLoad: boolean) {
   const notifyIfWaiting = () => {
-    setSwInfo({ state: registration.waiting ? "update" : registration.active ? "ready" : "starting", registration });
+    setSwInfo({ state: registration.waiting || swapped ? "update" : registration.active ? "ready" : "starting", registration });
     if (registration.waiting) {
       window.dispatchEvent(new CustomEvent(SW_UPDATE_EVENT, { detail: registration }));
     }
@@ -132,8 +145,9 @@ function watchForUpdates(registration: ServiceWorkerRegistration, hadControllerA
   // albo od minuty niczego nie dotyka — i tylko bez niezapisanych zmian, otwartego okna, wyboru pliku i nagrywania. Wyłączona: dymek i przycisk w Ustawieniach.
   trackActivity();
   const tryAutoApply = () => {
-    const moment = { auto: getAutoUpdate(), waiting: !!registration.waiting, unsaved: hasUnsavedWork(), busy: overlayDepth() > 0 || updateHeld(), hidden: document.visibilityState === "hidden", idleMs: idleFor() };
-    if (shouldAutoApply(moment)) applyServiceWorkerUpdate(registration);
+    const now = { unsaved: hasUnsavedWork(), busy: overlayDepth() > 0 || updateHeld(), hidden: document.visibilityState === "hidden", idleMs: idleFor() };
+    if (swapped) { if (mayReloadAfterSwap(now)) reloadToNew(); return; }
+    if (shouldAutoApply({ ...now, auto: getAutoUpdate(), waiting: !!registration.waiting })) applyServiceWorkerUpdate(registration);
   };
   document.addEventListener("visibilitychange", tryAutoApply);
   setInterval(tryAutoApply, 15_000);
@@ -146,9 +160,16 @@ function watchForUpdates(registration: ServiceWorkerRegistration, hadControllerA
     // Reload ma sens wyłącznie przy podmianie workera, który już nas
     // kontrolował, czyli przy prawdziwej aktualizacji.
     if (!hadControllerAtLoad) return;
+    if (appliedHere) { reloadToNew(); return; }
+    swapped = true;
+    setSwInfo({ state: "update", registration });
+    tryAutoApply();
     if (reloadingAfterUpdate) return;
-    reloadingAfterUpdate = true;
-    window.location.reload();
+    // Pliki starej wersji znikają z pamięci podręcznej, więc funkcja jeszcze nieotwarta w tej karcie może się nie wczytać.
+    // Dymek z „Odśwież teraz” jest od razu i wraca po takim błędzie.
+    const offer = () => window.dispatchEvent(new CustomEvent(SW_UPDATE_EVENT, { detail: registration }));
+    offer();
+    window.addEventListener("vite:preloadError", offer);
   });
 }
 

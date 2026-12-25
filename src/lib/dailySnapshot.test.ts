@@ -70,7 +70,7 @@ describe("format pliku", () => {
     expect(parsed.header.sha256).toMatch(/^[0-9a-f]{64}$/);
     expect(parsed.header.sv).toMatch(/^[0-9a-f]{64}$/);
     expect(new TextDecoder().decode(parsed.body)).toBe("stan-1");
-    expect(JSON.parse(localStorage.getItem(SNAPSHOT_LAST_KEY)!)).toEqual({ date: now.getTime(), notes: 148 });
+    expect(JSON.parse(localStorage.getItem(SNAPSHOT_LAST_KEY)!)).toEqual({ date: now.getTime(), notes: 148, total: 148 });
     expect(readSnapshotStatus()).toMatchObject({ result: "written" });
   });
 

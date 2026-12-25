@@ -13,9 +13,9 @@ function parseJson(raw: string | null): Record<string, unknown> | null {
   } catch { return null; }
 }
 
-function parseLast(raw: string | null): { date: number; notes: number } | null {
+function parseLast(raw: string | null): { date: number; notes: number; total: number } | null {
   const v = parseJson(raw);
-  return v && typeof v.date === "number" && typeof v.notes === "number" ? { date: v.date, notes: v.notes } : null;
+  return v && typeof v.date === "number" && typeof v.notes === "number" ? { date: v.date, notes: v.notes, total: typeof v.total === "number" ? v.total : v.notes } : null;
 }
 
 function parseStatus(raw: string | null): SnapshotStatus | null {

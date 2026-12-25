@@ -17,7 +17,7 @@ import {
   cleanJournalFilter, contextSiteName, entriesPl, filterJournal, groupJournal, isFiltered, activeFilterCount, NO_FILTER, OLDER_STEP, problemsPl, RECENT_DAYS, RESULTS_FIRST, resultsUpToDay, splitRecent, splitResults,
   type JournalFilter, type KindFilter,
 } from "@/lib/study/journalView";
-import { patchJournalDraft, useHasJournalDraft } from "@/lib/study/draft";
+import { draftElsewhere, patchJournalDraft, useHasJournalDraft } from "@/lib/study/draft";
 import { openJournalSheet } from "@/lib/study/entrySheet";
 import { coverPhotoCount } from "@/lib/study/coverPhotos";
 import { JournalEntrySheet } from "./JournalEntrySheet";
@@ -636,6 +636,7 @@ export function StudyJournal({ onPractice, cardRequest = 0 }: { onPractice: (top
 /** Arkusz nowego wpisu z budową i tematem próby — dla przypomnienia „montaż bez protokołu próby”. */
 function openTestEntry(siteName: string) {
   setSite(siteName);
-  patchJournalDraft({ topic: "proba-wody" });
+  // Szkic z innej budowy zostaje bez tematu próby — arkusz proponuje go dokończyć albo przenieść.
+  if (!draftElsewhere(siteName)) patchJournalDraft({ topic: "proba-wody" });
   openJournalSheet();
 }

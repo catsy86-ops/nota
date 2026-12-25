@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { FILE_PICK_MAX_MS, HOLD_GRACE_MS, holdAutoUpdate, idleFor, trackActivity, updateHeld } from "./autoUpdate";
+import { FILE_PICK_MAX_MS, HOLD_GRACE_MS, holdAutoUpdate, idleFor, mayReloadAfterSwap, trackActivity, updateHeld } from "./autoUpdate";
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -75,5 +75,17 @@ describe("wybór pliku (aparat, galeria)", () => {
     document.body.append(b);
     b.click();
     expect(updateHeld()).toBe(false);
+  });
+});
+
+/** Krok 1.G: nowa wersja włączona w innej karcie nie przeładowuje tej, w której trwa praca. */
+describe("przeładowanie po podmianie w innej karcie", () => {
+  const idle = { unsaved: false, busy: false, hidden: false, idleMs: 10 * 60_000 };
+  it("czeka na zapis, zamknięcie okna i chwilę bezczynności", () => {
+    expect(mayReloadAfterSwap(idle)).toBe(true);
+    expect(mayReloadAfterSwap({ ...idle, unsaved: true })).toBe(false);
+    expect(mayReloadAfterSwap({ ...idle, busy: true })).toBe(false);
+    expect(mayReloadAfterSwap({ ...idle, idleMs: 0 })).toBe(false);
+    expect(mayReloadAfterSwap({ ...idle, idleMs: 0, hidden: true })).toBe(true);
   });
 });

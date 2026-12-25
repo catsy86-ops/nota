@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { JournalDraft } from "./draft";
+import { dropEditDraft, editDraftImageRefs, getEditDraft, putEditDraft, type JournalEditForm } from "./editDraft";
 import type { JournalEntry } from "./journalEntry";
 
 /**
@@ -14,29 +14,21 @@ interface JournalSheetState {
   topicFirst: boolean;
   /** Edytowany wpis; `null` = nowy wpis ze szkicu. */
   editing: string | null;
+  /** Edycja otwarta z niezapisanymi zmianami z poprzedniego razu. */
+  restored: boolean;
 }
 
-/**
- * Formularz edycji zapisanego wpisu — osobno od szkicu nowego wpisu, żeby
- * poprawka starego wpisu nie nadpisała tego, co czeka na zapis. Tylko w pamięci:
- * zamknięcie arkusza bez „Zapisz zmiany” porzuca edycję.
- */
-interface JournalEditForm extends Omit<JournalDraft, "at"> {
-  id: string;
-  at: number;
-  site: string;
-  resolved: number | null;
-}
-
-let state: JournalSheetState = { open: false, topicFirst: false, editing: null };
+let state: JournalSheetState = { open: false, topicFirst: false, editing: null, restored: false };
 let editForm: JournalEditForm | null = null;
 /** Wpis w chwili otwarcia edycji — baza trójstronnego scalania przy zapisie (W4). */
 let editBase: JournalEntry | null = null;
+/** Edycja zamknięta przed chwilą: zdjęcie dokończone już po zamknięciu trafia do niezapisanych zmian tego wpisu. */
+let lastClosed: { form: JournalEditForm; base: JournalEntry } | null = null;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
 function set(next: JournalSheetState) {
-  if (state.open === next.open && state.topicFirst === next.topicFirst && state.editing === next.editing) return;
+  if (state.open === next.open && state.topicFirst === next.topicFirst && state.editing === next.editing && state.restored === next.restored) return;
   state = next;
   emit();
 }
@@ -48,45 +40,81 @@ function set(next: JournalSheetState) {
 let fillSite: (() => void) | null = null;
 export function setSheetSiteFiller(fn: (() => void) | null): void { fillSite = fn; }
 
-export const openJournalSheet = (topicFirst = false) => { fillSite?.(); editForm = null; editBase = null; set({ open: true, topicFirst, editing: null }); };
-export const closeJournalSheet = () => { editForm = null; editBase = null; set({ open: false, topicFirst: false, editing: null }); };
+/** Zamyka formularz edycji; niezapisane zmiany są już w `editDraft.ts` (zapis przy każdej zmianie). */
+function leaveEdit() {
+  if (editForm && editBase) lastClosed = { form: editForm, base: editBase };
+  editForm = null;
+  editBase = null;
+}
 
-/** Otwiera arkusz z zapisanym wpisem; lista kontrolna rozwinięta, jeśli wpis ma odhaczone punkty. */
+export const openJournalSheet = (topicFirst = false) => { fillSite?.(); leaveEdit(); set({ open: true, topicFirst, editing: null, restored: false }); };
+export const closeJournalSheet = () => { leaveEdit(); set({ open: false, topicFirst: false, editing: null, restored: false }); };
+
+const formOf = (entry: JournalEntry): JournalEditForm => ({
+  id: entry.id, at: entry.at, kind: entry.kind, topic: entry.topic ?? "", text: entry.text,
+  checked: [...entry.checked], images: [...entry.images], captions: { ...(entry.captions ?? {}) }, drawnFrom: { ...(entry.drawnFrom ?? {}) }, recordings: [...(entry.recordings ?? [])], site: entry.site, resolved: entry.resolved ?? null, supply: entry.supply ?? "van",
+  test: entry.test ?? null,
+  fittings: entry.fittings ?? [],
+  pipes: entry.pipes ?? [],
+  stage: entry.stage ?? null,
+  geo: entry.geo ?? null,
+  ...(entry.dimensions ? { dimensions: structuredClone(entry.dimensions) } : {}),
+  ...(entry.level !== undefined ? { level: entry.level } : {}),
+  ...(entry.barcode ? { barcode: entry.barcode } : {}),
+  ...(entry.summary ? { summary: entry.summary } : {}),
+});
+
+/**
+ * Otwiera arkusz z zapisanym wpisem; lista kontrolna rozwinięta, jeśli wpis ma odhaczone punkty. Niezapisane zmiany
+ * z poprzedniego razu wracają razem ze swoją bazą, więc zapis scala je z tym, co wpis dostał w międzyczasie.
+ */
 export function openJournalEdit(entry: JournalEntry) {
-  editBase = structuredClone(entry);
-  editForm = {
-    id: entry.id, at: entry.at, kind: entry.kind, topic: entry.topic ?? "", text: entry.text,
-    checked: [...entry.checked], images: [...entry.images], captions: { ...(entry.captions ?? {}) }, drawnFrom: { ...(entry.drawnFrom ?? {}) }, recordings: [...(entry.recordings ?? [])], site: entry.site, resolved: entry.resolved ?? null,
-    test: entry.test ?? null,
-    fittings: entry.fittings ?? [],
-    pipes: entry.pipes ?? [],
-    stage: entry.stage ?? null,
-    geo: entry.geo ?? null,
-    ...(entry.dimensions ? { dimensions: structuredClone(entry.dimensions) } : {}),
-    ...(entry.level !== undefined ? { level: entry.level } : {}),
-    ...(entry.barcode ? { barcode: entry.barcode } : {}),
-    ...(entry.summary ? { summary: entry.summary } : {}),
-  };
-  state = { open: true, topicFirst: entry.checked.length > 0, editing: entry.id };
+  leaveEdit();
+  const kept = getEditDraft(entry.id);
+  editBase = kept?.base ?? structuredClone(entry);
+  editForm = kept?.form ?? formOf(entry);
+  state = { open: true, topicFirst: editForm.checked.length > 0, editing: entry.id, restored: !!kept };
   emit();
 }
 
-export const getJournalEditForm = () => editForm;
+/** Formularz otwartej edycji; z `id` także zamkniętej przed chwilą albo czekającej na dokończenie. */
+export function getJournalEditForm(id?: string): JournalEditForm | null {
+  if (id === undefined || editForm?.id === id) return editForm;
+  return getEditDraft(id)?.form ?? (lastClosed?.form.id === id ? lastClosed.form : null);
+}
 export const getJournalEditBase = () => editBase;
 
-/** Zmiana formularza edycji; po zamknięciu arkusza (np. zdjęcie dokończone później) — nic. */
-export function patchJournalEditForm(patch: Partial<JournalEditForm>) {
-  if (!editForm) return;
-  editForm = { ...editForm, ...patch };
-  emit();
+/** Zmiana różna od wpisu sprzed edycji czeka w pamięci telefonu; powrót do pierwotnej treści ją usuwa. */
+function keep(form: JournalEditForm, base: JournalEntry) {
+  if (JSON.stringify(form) === JSON.stringify(formOf(base))) dropEditDraft(form.id);
+  else putEditDraft({ form, base, savedAt: Date.now() });
 }
 
 /**
- * Zdjęcia dodane w edycji leżą w `imageStore`, zanim wpis się zapisze — chronione przed odśmiecaniem.
- * Razem z oryginałami narysowanych zdjęć (H0.1), żeby „Cofnij rysunek” miało co przywrócić.
+ * Zmiana formularza edycji, zapisywana od razu: zamknięcie arkusza ani ubicie aplikacji przez telefon jej nie gubi.
+ * Z `id` działa też po zamknięciu (zdjęcie dokończone później); po zapisaniu albo porzuceniu edycji — nic.
  */
-export const journalEditImageRefs = (): string[] =>
-  editForm ? [...editForm.images, ...Object.values(editForm.drawnFrom ?? {}), ...editForm.recordings.map((r) => r.hash)] : [];
+export function patchJournalEditForm(patch: Partial<JournalEditForm>, id?: string) {
+  if (editForm && editBase && (id === undefined || editForm.id === id)) {
+    editForm = { ...editForm, ...patch };
+    keep(editForm, editBase);
+    emit();
+    return;
+  }
+  if (id === undefined) return;
+  const target = getEditDraft(id) ?? (lastClosed?.form.id === id ? lastClosed : null);
+  if (target) keep({ ...target.form, ...patch }, target.base);
+}
+
+/** Koniec edycji po zapisie, usunięciu wpisu albo „Odrzuć zmiany”: nic nie czeka na dokończenie. */
+export function discardJournalEdit(id: string) {
+  dropEditDraft(id);
+  if (lastClosed?.form.id === id) lastClosed = null;
+  if (editForm?.id === id) { editForm = null; editBase = null; }
+}
+
+/** Zdjęcia dodane w edycji leżą w `imageStore`, zanim wpis się zapisze — chronione przed odśmiecaniem. */
+export const journalEditImageRefs = (): string[] => editDraftImageRefs(editForm);
 
 const subscribe = (cb: () => void) => { listeners.add(cb); return () => listeners.delete(cb); };
 

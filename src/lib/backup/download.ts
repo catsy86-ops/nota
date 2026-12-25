@@ -6,6 +6,10 @@ import type { FullBackup } from "@/lib/noteSchema";
 import { tryWriteBackupToFile } from "@/lib/backupFileHandle";
 import { formatFileSize } from "@/lib/attachments";
 import { download, downloadBlob } from "@/lib/downloadBlob";
+import { countContent } from "@/lib/contentCount";
+import { yjsStore } from "@/lib/yjsStore";
+import { toast } from "@/lib/notify";
+import { markBackup } from "@/lib/backupReminder";
 import { APP_NAME } from "@/lib/appName";
 import { stripImageEmbeds } from "@/lib/imageEmbeds";
 import { buildFullBackupWithReport, describeSkippedAttachments, embeddableImages, withEmbeddedImages, withStoredImages, type BackupAttachmentReport } from "./build";
@@ -49,14 +53,22 @@ export async function exportFullBackup(
   const plainName = filename || `notki-kopia-${format(new Date(), "yyyy-MM-dd-HHmm")}.json`;
   const { data, name, encrypted } = await sealBackup(plain, plainName, password);
   // Zapamiętany plik to cel kopii automatycznych (jawnych) — zaszyfrowanej kopii tam nie wpisujemy.
-  const savedToFile = !encrypted && (await tryWriteBackupToFile(data));
+  const savedToFile = !encrypted && (await tryWriteBackupToFile(data, countContent(yjsStore.doc)));
   // Pobranie bez gestu użytkownika przeglądarki blokują albo o nie pytają —
   // auto-backup przekazuje `allowDownload: false` i prosi o kliknięcie.
-  const downloaded = !savedToFile && allowDownload;
   const blob = new Blob([data], { type: "application/json" });
-  if (downloaded) downloadBlob(blob, name);
+  const wanted = !savedToFile && allowDownload;
+  const outcome = wanted ? await downloadBlob(blob, name) : null;
+  const downloaded = outcome === "saved";
+  // APK nie wie na pewno, czy plik wyszedł: zamiast „Kopia pobrana” albo ciszy pyta użytkownika.
+  if (outcome === "unsure") {
+    toast("Czy kopia się zapisała?", {
+      id: "backup-unsure", description: "Telefon tego nie potwierdził. Bez odpowiedzi przypomnę o kopii jeszcze raz.", duration: 20000,
+      action: { label: "Tak, zapisana", onClick: markBackup },
+    });
+  }
   // Limit wczytywania liczy się od jawnej kopii: zaszyfrowany plik ma wyższy limit rozmiaru.
-  return { filename: name, size: blob.size, savedToFile, downloaded, attachments, cancelled: false, oversize: isBackupOversize(encrypted ? new Blob([plain]).size : blob.size), encrypted };
+  return { filename: name, size: blob.size, savedToFile, downloaded, attachments, cancelled: wanted && !downloaded, oversize: isBackupOversize(encrypted ? new Blob([plain]).size : blob.size), encrypted };
 }
 
 /**

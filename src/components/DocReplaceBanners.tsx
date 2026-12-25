@@ -8,6 +8,7 @@ import { yjsStore } from "@/lib/yjsStore";
 import { joinWithCode } from "@/lib/yjsSync";
 import { pluralPl } from "@/lib/plural";
 import { DANE } from "@/lib/storage/names";
+import { countContent, type ContentCount } from "@/lib/contentCount";
 import { readSnapshotLast } from "@/lib/snapshotMarks";
 
 const DISMISSED_KEY = DANE.datalossDismissed;
@@ -92,28 +93,32 @@ function readNum(key: string): number | null {
   }
 }
 
+/** Zniknęło wszystko, wszystkie notatki albo cała większa Praca. Pojedyncza usunięta budowa (np. przykładowa) to nie strata. */
+const gone = (snap: { notes: number; total: number }, now: ContentCount) =>
+  now.total === 0 ? snap.total > 0 : (snap.notes > 0 && now.notes === 0) || (snap.total - snap.notes >= 10 && now.other === 0);
+
 /**
- * „Wygląda na to, że dane zniknęły” (§1.6, start z pustą bazą): dokument bez notatek, a ostatnia kopia dzienna miała
- * ich więcej niż zero i od tamtej pory nie było świadomego wyczyszczenia danych. Prowadzi do kopii dziennych.
+ * „Wygląda na to, że dane zniknęły” (§1.6, start z pustą bazą): brak notatek albo danych Pracy, a ostatnia kopia dzienna je miała i od tamtej pory nie było świadomego wyczyszczenia danych. Prowadzi do kopii dziennych.
  */
 export function DataLossBanner({ onOpenBackup }: { onOpenBackup: () => void }) {
-  const [last, setLast] = useState<{ date: number; notes: number } | null>(null);
+  const [last, setLast] = useState<{ date: number; notes: number; total: number } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     void yjsStore.ready().then(() => {
-      if (cancelled || yjsStore.notesMap.size > 0) return;
+      if (cancelled) return;
       const snap = readSnapshotLast();
-      if (!snap || snap.notes <= 0) return;
+      if (!snap || !gone(snap, countContent(yjsStore.doc))) return;
       const cleared = readNum(DATA_CLEARED_KEY);
       if (cleared !== null && cleared >= snap.date) return;
       if (readNum(DISMISSED_KEY) === snap.date) return;
-      setLast({ date: snap.date, notes: snap.notes });
+      setLast(snap);
     });
     // Synchronizacja dociąga notatki po starcie — baner znika, zanim ktoś kliknie wymianę całego dokumentu.
-    const onNotes = () => { if (yjsStore.notesMap.size > 0) setLast(null); };
-    yjsStore.notesMap.observe(onNotes);
-    return () => { cancelled = true; yjsStore.notesMap.unobserve(onNotes); };
+    const doc = yjsStore.doc;
+    const onUpdate = () => { setLast((snap) => (snap && gone(snap, countContent(doc)) ? snap : null)); };
+    doc.on("update", onUpdate);
+    return () => { cancelled = true; doc.off("update", onUpdate); };
   }, []);
 
   if (!last) return null;
@@ -126,7 +131,10 @@ export function DataLossBanner({ onOpenBackup }: { onOpenBackup: () => void }) {
     <div role="alert" data-testid="data-loss" className={`${box} ${cardVariant("status", "warning")} bg-warning/10`}>
       <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning-ink" aria-hidden />
       <p className="min-w-0 flex-1">
-        Wygląda na to, że dane zniknęły. Jest kopia z {format(last.date, "dd.MM")} ({last.notes} {pluralPl(last.notes, ["notatka", "notatki", "notatek"])}).
+        Wygląda na to, że dane zniknęły. Jest kopia z {format(last.date, "dd.MM")} ({[
+          last.notes > 0 || last.total === 0 ? `${last.notes} ${pluralPl(last.notes, ["notatka", "notatki", "notatek"])}` : "",
+          last.total > last.notes ? "dane z Pracy" : "",
+        ].filter(Boolean).join(", ")}).
       </p>
       <div className="flex shrink-0 gap-1">
         <Button type="button" variant="ghost" size="sm" onClick={onOpenBackup} className="coarse:h-11">Kopie dzienne</Button>

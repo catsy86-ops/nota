@@ -53,6 +53,7 @@ export const PRACA = {
   fingerprints: "kaczy.study.fingerprints.v1",
   store: "kaczy.study.v1",
   journalDraft: "kaczy.study.draft.v1",
+  journalEdits: "kaczy.study.edits.v1",
   pricing: "kaczy.study.pricing.v1",
   prices: "kaczy.study.prices.v1",
   reportNudged: "kaczy.study.reportNudged.v1",

@@ -2,6 +2,7 @@ import { Directory, Filesystem } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
 import { logDiag } from "@/lib/diagnostics";
 import { toast } from "@/lib/notify";
+import type { SaveOutcome } from "@/lib/downloadBlob";
 
 /**
  * Pliki w powłoce Androida (Z-13.4, F1.4). WebView nie ma `navigator.share` ani pobierania przez `<a download>`,
@@ -109,14 +110,16 @@ function canShareData(d?: ShareData): boolean {
   return !!d && !!(d.title || d.text || webUrl(d.url) || d.files?.length);
 }
 
-/** Odpowiednik `downloadBlob` w powłoce: arkusz udostępniania z jednym plikiem. Błąd kończy się komunikatem, nie wyjątkiem. */
-export async function saveBlob(blob: Blob, filename: string): Promise<void> {
+/** Odpowiednik `downloadBlob` w powłoce: arkusz udostępniania z jednym plikiem. Błąd kończy się komunikatem, nie wyjątkiem. Wynik: czy plik wyszedł. */
+export async function saveBlob(blob: Blob, filename: string): Promise<SaveOutcome> {
   try {
     await nativeShare({ title: filename, files: [new File([blob], filename, { type: blob.type })] });
+    return "saved";
   } catch (err) {
-    if ((err as { name?: string })?.name === "AbortError") return;
+    if ((err as { name?: string })?.name === "AbortError") return "unsure";
     logDiag("error", "fileShare", "nie udało się zapisać pliku", err);
     toast.error("Nie udało się zapisać pliku", { description: "Brakuje miejsca albo system odmówił udostępnienia." });
+    return "failed";
   }
 }
 

@@ -99,6 +99,7 @@ void yjsStore.ready().then(() => import("./lib/migrations/start")).then((m) => m
 window.addEventListener(SW_UPDATE_EVENT, (e) => {
   const registration = (e as CustomEvent<ServiceWorkerRegistration>).detail;
   toast("Dostępna nowa wersja aplikacji", {
+    id: "sw-update",
     // Auto-aktualizacja (`autoUpdate.ts`) mówi, kiedy wersja wejdzie sama — wtedy przycisk to tylko „teraz”.
     description: getAutoUpdate()
       ? "Zainstaluje się sama, gdy wyjdziesz z aplikacji albo przez minutę nic nie zrobisz. Notatki są bezpieczne."

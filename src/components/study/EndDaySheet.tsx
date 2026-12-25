@@ -75,6 +75,7 @@ function EndDayBody({ onOpenChange, journal, wholesaleCount, onHours, onReport, 
     try {
       const { exportFullBackup } = await import("@/lib/backup/download");
       const res = await exportFullBackup();
+      if (res.cancelled) return;
       markBackup();
       setBackedUp(true);
       haptic("success");
