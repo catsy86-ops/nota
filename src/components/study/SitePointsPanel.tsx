@@ -56,7 +56,7 @@ export function SitePointsPanel({ site, journal }: { site: SiteInfo; journal: re
   const otherTrades = enabled.filter((t) => t !== trade).map(tradePack);
   const photos = useMemo(() => latestPointPhotos(journal), [journal]);
   // P2.5: przy punkcie po białym montażu — zdjęcie sprzed zakrycia obok zdjęcia po montażu.
-  const pairs = useMemo(() => pointPhotoPairs(journal, points, trade), [journal, points, trade]);
+  const pairs = useMemo(() => pointPhotoPairs(journal, points, tradeOf(site)), [journal, points, site]);
   // P4.2: „Wszystko o tym punkcie” albo historia pomieszczenia.
   const [history, setHistory] = useState<{ title: string; points: WaterPoint[] } | null>(null);
   // H2.3: jedno ukryte pole aparatu na cały panel; `photoFor` mówi, którego punktu dotyczy zdjęcie.
