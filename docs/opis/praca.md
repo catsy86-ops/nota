@@ -2521,4 +2521,4 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
   - Starsza wersja aplikacji zachowuje jednostkę w dokumencie, ale gubi ją w swojej kopii JSON (`docs/dane-wersje.md`).
   - Materiał we wpisach Dziennika ma nadal tylko sztuki i metry. Inne jednostki dojdą z branżą, która ich potrzebuje (B5).
 - **Testy.** `src/lib/units.test.ts`, `src/lib/pricing.test.ts`, `src/lib/study/{myRate,quoteSuggest,pricingStore}.test.ts`, `src/components/study/{MyRateCalc,QuoteDocPanel}.test.tsx`, `trades/registry.test.ts`; `e2e/pricing-units.spec.ts` (cennik → wycena → PDF, stawka budowy).
-- **Commit.** (do wpisania)
+- **Commit.** `1a37f5b1`, 2026-12-25.
