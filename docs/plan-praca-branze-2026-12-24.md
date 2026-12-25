@@ -1,6 +1,6 @@
 # Praca dla wielu branż: hydraulik, elektryk, cieśla, wykończenia
 
-> Plan z 2026-12-24. Część planu nadrzędnego `ostateczny.md` (Etap 8). Zrobione: B1 (2026-12-24); reszty jeszcze nie ma w kodzie.
+> Plan z 2026-12-24. Część planu nadrzędnego `ostateczny.md` (Etap 8). Zrobione: B1, B2 i B4 (2026-12-24) oraz B3 (2026-12-25).
 > Liczby z internetu sprawdzone 2026-12-24; źródła na końcu.
 
 ## Cel
@@ -185,7 +185,7 @@ Dzisiejsza treść bez zmian, przeniesiona do paczki. Zostają Nauka i próba sz
 | **B0** | Rozmowa z jednym elektrykiem, cieślą i wykończeniowcem: co zapisują, czego szukają, co wysyłają klientowi | 👤 | Poprawione szkice paczek |
 | **B1** ✅ 2026-12-24 | Typ paczki, rejestr i przeniesienie hydraulika | M | Wszystkie obecne testy i zrzuty Pracy przechodzą bez zmian |
 | **B2** ✅ 2026-12-24 | `trade` w karcie, Ustawienia „Branże” (włączanie, domyślna), wybór przy nowej budowie, zmiana w karcie, etapy, listy i teksty z paczki | M | Budowa elektryka nie pokazuje żadnego słowa hydraulicznego; z jedną branżą Praca wygląda jak dziś; stary klient niczego nie gubi |
-| **B3** | Materiał z jednostkami, jednostka w cenniku, „Moja stawka” z danymi GUS | M | Wycena w zł/m² i zł/szt. aż do PDF-u |
+| **B3** ✅ 2026-12-25 | Jednostka w cenniku i podpowiedziach materiału, „Moja stawka” z danymi GUS. Materiał we wpisach w m², m³ i kg przechodzi do B5, bo hydraulik i elektryk liczą tylko sztuki i metry | M | Wycena w zł/m² i zł/szt. aż do PDF-u |
 | **B4** ✅ 2026-12-24 | **Elektryk:** punkty, kalkulatory, protokół pomiarów | L | Test „dzień elektryka” od wejścia do faktury |
 | **B5** | Powierzchnie w m² i **Wykończenia** | L | Pokój 4×3 m daje ściany, farbę i pozycję w wycenie |
 | **B6** | **Cieśla:** drewno w m³, połacie, odbiór więźby | M | Test „dzień cieśli” |
@@ -194,7 +194,7 @@ Dzisiejsza treść bez zmian, przeniesiona do paczki. Zostają Nauka i próba sz
 
 **Dlaczego elektryk pierwszy:** ma punkty w pomieszczeniach, zakrywane trasy, pomiar i osprzęt, czyli prawie ten sam układ co hydraulik. Wykończenia wymagają nowego liczenia powierzchni, a cieśla z niego skorzysta.
 
-**Kiedy:** B1, B2 i B4 zrobione przed wydaniem 1.0 (B2 i B4 na życzenie właściciela z 24.12). Nowe pola są dodatkowe, więc starsza wersja aplikacji niczego nie gubi. B3 i B5–B8 po wydaniu.
+**Kiedy:** B1–B4 zrobione przed wydaniem 1.0 (B2 i B4 na życzenie właściciela z 24.12). Nowe pola są dodatkowe, więc starsza wersja aplikacji niczego nie gubi. B5–B8 po wydaniu.
 
 ## Testy
 

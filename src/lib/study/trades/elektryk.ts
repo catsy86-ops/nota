@@ -147,6 +147,8 @@ export const elektryk: TradePack = {
     handoverAbout: "etapy, uwagi, zdjęcia i podpisy",
   },
 
+  wages: { hourly: 45.05, group: "elektrycy budowlani, elektromechanicy i elektromonterzy" },
+
   photoCaptions: ["Przed zakryciem", "Rozdzielnica", "Pokój", "Kuchnia", "Łazienka"],
 
   examples: {

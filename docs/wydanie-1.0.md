@@ -1,6 +1,6 @@
 # Wydanie 1.0 — kolejność, decyzje i sprawdzenie na telefonie
 
-Uzupełnia Etap 7 z `ostateczny.md`. Stan na 2026-12-24.
+Uzupełnia Etap 7 z `ostateczny.md`. Stan na 2026-12-25.
 
 ## Kolejność
 
@@ -56,5 +56,10 @@ Wynik wpisz obok punktu. Gdy coś się nie zgadza, nie odinstalowuj aplikacji: o
 13. Odblokuj skarbiec hasłem, potem odciskiem i wyjdź z aplikacji na ponad minutę. → Skarbiec sam się blokuje. Odcisk może nie działać w APK.
 14. Otwórz PDF i DXF z FastView, powiększ i zmierz, także w rękawicach i w słońcu. → Działa płynnie, przyciski dają się trafić.
 15. Wczytaj kopię z punktu 1, najlepiej na innym telefonie. → Liczba notatek, budów i zdjęć się zgadza.
+16. W Ustawieniach → Ogólne → „Branże” włącz elektryka i załóż jego budowę. → Etapy i punkty są elektryczne, a budowy hydrauliczne bez zmian.
+17. Na budowie elektryka wpisz obwód, izolację „>500”, popraw ją na „0,3”, podpisz i udostępnij PDF. → W PDF jest „0,3” bez „>”, podpis i polskie znaki.
+18. Dodaj do cennika „Malowanie 25 zł/m²”, wstaw do wyceny i udostępnij PDF. → Jednostka „m²” jest w wycenie i w PDF.
+
+Punkty 16–18 rób dopiero po aktualizacji obu urządzeń: starsza wersja nie zna branż, pomiarów ani jednostek.
 
 Szczegóły dla Pracy: `docs/qa-praca-telefon.md`.

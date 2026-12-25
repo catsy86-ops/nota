@@ -8,6 +8,7 @@ import { tradePack } from "@/lib/study/trades/registry";
 import type { CalculatorId, TradeId } from "@/lib/study/trades/types";
 import { Result } from "./CalculatorParts";
 import { CableLengthCalc, CableSizeCalc, VoltageDropCalc } from "./ElectricCalculators";
+import { MyRateCalc } from "./MyRateCalc";
 
 const fieldClass =
   "h-11 w-full min-w-0 rounded-field border border-input bg-background px-3 font-mono text-base tabular-nums outline-hidden focus:ring-2 focus:ring-ring";
@@ -45,6 +46,8 @@ export function CalculatorsBody({ trades }: { trades: readonly TradeId[] }) {
           </Fragment>
         );
       })}
+      {/* Jedna dla wszystkich branż; średnia GUS z pierwszej, czyli tej, w której się pracuje. */}
+      <MyRateCalc trade={trades[0]} />
     </>
   );
 }

@@ -12,7 +12,9 @@ import { setSiteRate } from "@/lib/study/store";
 import { SITE_RATE_MAX, type SiteInfo } from "@/lib/study/sites";
 import { SiteBillingDues } from "./SiteBillingDues";
 import { cardVariant } from "@/components/ui/card";
-import { sitePack } from "@/lib/study/trades/registry";
+import { sitePack, tradeOf } from "@/lib/study/trades/registry";
+import { LinkButton } from "@/components/ui/link-button";
+import { MyRateCalc } from "./MyRateCalc";
 
 /** Pole kwoty: zapis przy wyjściu z pola; pusty tekst usuwa, zły tekst wraca do poprzedniej wartości. */
 function AmountField({ label, value, onSave, placeholder, unit = "zł", allowZero = false }: {
@@ -60,6 +62,7 @@ export function SiteBillingPanel({ site, hours }: { site: SiteInfo; /** Godziny 
   const billing = useSiteBilling(site.id);
   const { points } = useSitePoints(site.id);
   const [open, setOpen] = useState(false);
+  const [rateCalc, setRateCalc] = useState(false);
   const on = (m: BillingMode) => billing.modes.includes(m);
   // Typy punktów tej budowy, w kolejności listy typów, z liczbą sztuk.
   const used = ALL_POINT_TYPES.map((t) => ({ ...t, count: points.filter((p) => p.type === t.id).length })).filter((t) => t.count > 0);
@@ -106,6 +109,11 @@ export function SiteBillingPanel({ site, hours }: { site: SiteInfo; /** Godziny 
             <fieldset className="min-w-0 space-y-1.5" data-testid="billing-hours">
               <legend className="mb-1 section-caps">{MODE_LABEL.hours}</legend>
               <AmountField label="Stawka godzinowa" unit="zł/h" value={site.rate} onSave={saveRate} placeholder="np. 45" />
+              <LinkButton onClick={() => setRateCalc((o) => !o)} aria-expanded={rateCalc} data-testid="billing-rate-calc"
+                className="pressable text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground">
+                {rateCalc ? "Schowaj kalkulator stawki" : "Policz moją stawkę"}
+              </LinkButton>
+              {rateCalc && <MyRateCalc trade={tradeOf(site)} site={site} />}
             </fieldset>
           )}
 

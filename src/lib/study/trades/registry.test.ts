@@ -64,6 +64,12 @@ describe.each(Object.entries(TRADE_PACKS))("paczka „%s” jest kompletna", (_i
     for (const k of pack.kits) expect(cleanKit(k)).toEqual(k);
   });
 
+  it("zarobek z GUS ma kwotę z groszami i grupę zawodów, której dotyczy", () => {
+    expect(pack.wages.hourly).toBeGreaterThan(20);
+    expect(pack.wages.hourly).toBeLessThan(100);
+    expect(pack.wages.group.length).toBeGreaterThan(10);
+  });
+
   it("kalkulatory się nie powtarzają", () => {
     unique(pack.calculators);
   });

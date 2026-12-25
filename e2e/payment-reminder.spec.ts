@@ -47,7 +47,7 @@ test("Ustawienia: numer konta i cennik zostają po odświeżeniu", async ({ page
   await page.goto("/?settings=ogolne");
   await page.locator("#bank-account").fill("12 3456 7890");
   await page.locator("#bank-account").blur();
-  await page.getByPlaceholder("Np. WC podwieszane").fill("WC podwieszane");
+  await page.getByLabel("Nazwa pozycji cennika").fill("WC podwieszane");
   await page.getByPlaceholder("Cena (zł)").fill("350");
   await page.getByRole("button", { name: "Dodaj pozycję" }).click();
   await expect(page.getByText("350 zł · H-4")).toBeVisible();

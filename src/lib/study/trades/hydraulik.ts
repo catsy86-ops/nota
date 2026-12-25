@@ -125,6 +125,9 @@ export const hydraulik: TradePack = {
     handoverAbout: "etapy, próby szczelności, uwagi, zdjęcia i podpisy",
   },
 
+  // GUS nie podaje hydraulików osobno — to cała grupa 712.
+  wages: { hourly: 36.3, group: "robotnicy robót wykończeniowych i pokrewni, razem z hydraulikami" },
+
   photoCaptions: ["Przed zakryciem", "Łazienka", "Kuchnia", "Kotłownia"],
 
   examples: {

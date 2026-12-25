@@ -39,6 +39,20 @@ describe("createYPricing: robocizna i ceny kształtek w Yjs (4.1)", () => {
     expect(y.labor().items).toEqual([]);
   });
 
+  it("jednostka: zapis, kopia i poprawka zostawiają ją, a „za usługę” ją zdejmuje (B3)", () => {
+    const y = createYPricing(new Y.Doc());
+    y.setLabor(addPricingItem({ items: [] }, "Malowanie", 25, "ogólny", "m²"));
+    expect(y.labor().items[0].unit).toBe("m²");
+    const copy = createYPricing(new Y.Doc());
+    copy.mergeDump(JSON.parse(JSON.stringify(y.dump())));
+    expect(copy.labor()).toEqual(y.labor());
+    const [item] = y.labor().items;
+    y.setLabor({ items: [{ ...item, price: 30 }] });
+    expect(y.labor().items[0]).toMatchObject({ price: 30, unit: "m²" });
+    y.setLabor({ items: [{ ...item, unit: undefined }] });
+    expect(y.labor().items[0]).not.toHaveProperty("unit");
+  });
+
   it("cena kształtki: zła cena odrzucona, null usuwa, limit pozycji", () => {
     const y = createYPricing(new Y.Doc());
     expect(y.setMaterial("kolano", -1)).toBe(false);

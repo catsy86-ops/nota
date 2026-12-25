@@ -40,6 +40,15 @@ describe("pricing", () => {
     expect(addPricingItem(p, "ponad limit", 1, "H-4").items).toHaveLength(PRICING_ITEMS_MAX);
   });
 
+  it("jednostka: zapisana w cenniku, „m2” to „m²”, brak i śmieci = za usługę (B3)", () => {
+    expect(addPricingItem(EMPTY_PRICING, "Malowanie", 25, "ogólny", "m2").items[0].unit).toBe("m²");
+    expect(addPricingItem(EMPTY_PRICING, "WC", 350, "H-4").items[0]).not.toHaveProperty("unit");
+    const raw = (unit: unknown) => cleanPricing({ items: [{ id: "p", name: "A", price: 1, pointType: "", createdAt: 1, unit }] }).items[0];
+    expect(raw("pkt").unit).toBe("pkt");
+    for (const bad of [undefined, null, 5, "", "  "]) expect(raw(bad)).not.toHaveProperty("unit");
+    expect(raw("metr kwadratowy").unit).toHaveLength(8);
+  });
+
   it("cleanPricing: zachowuje prawidłowe pozycje", () => {
     const data = {
       items: [

@@ -38,6 +38,8 @@ import { setPricing, usePricing } from "@/lib/study/pricingStore";
 import { InvoiceExportSettings } from "./InvoiceExportSettings";
 import { PricingManager } from "./PricingManager";
 import { TradeSettings } from "./TradeSettings";
+import { defaultTrade } from "@/lib/study/tradePrefs";
+import { tradePack } from "@/lib/study/trades/registry";
 import { FingerprintCheck } from "./FingerprintCheck";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -312,7 +314,7 @@ export function GeneralSettings() {
         </Section>
 
         <Section title="Cennik robocizny (fuchy)">
-          <Label className="text-xs text-muted-foreground">Własne pozycje, np. „WC podwieszane: 350 zł” (zostają na tym urządzeniu)</Label>
+          <Label className="text-xs text-muted-foreground">Własne pozycje, np. „{tradePack(defaultTrade()).examples.laborPrice}” albo „Malowanie: 25 zł/m²”. Podpowiadają się w wycenie i synchronizują z innymi urządzeniami</Label>
           <PricingManager pricing={pricing} onUpdate={setPricing} />
         </Section>
 

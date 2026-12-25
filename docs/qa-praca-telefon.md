@@ -33,6 +33,13 @@ Scenariusz „dzień hydraulika”. Wykonaj na prawdziwym telefonie, w zainstalo
 - [ ] NFC (jeśli używasz).
 - [ ] Podsumowanie AI na urządzeniu (jeśli model jest dostępny).
 
+## Elektryk i pieniądze (2026-12-25)
+- [ ] Zmiana branży budowy na karcie („Papiery”) i „Cofnij”.
+- [ ] Protokół pomiarów: pięć obwodów z klawiatury liczbowej, „Kopiuj obwód”, przycisk „>” w rękawicy.
+- [ ] Podpis palcem pod protokołem i udostępnienie PDF.
+- [ ] Kalkulatory: spadek napięcia, przekrój z zabezpieczeniem, długość kabla z zapasem.
+- [ ] „Policz moją stawkę” w Rozliczeniu budowy: klawiatura nie zasłania wyniku ani przycisku.
+
 ## Warunki trudne
 - [ ] Rękawice: czy któryś cel dotyku jest za mały (zanotuj który).
 - [ ] Słońce: czy tekst i przyciski są czytelne w trybie jasnym i ciemnym.

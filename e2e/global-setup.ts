@@ -27,6 +27,7 @@ const BASE = "http://localhost:4173";
  * Rozgrzewka (Plan-nowy 1.2): po świeżym buildzie pierwsze `goto` na kilku workerach naraz
  * przekraczało 60 s, bo każda karta ściągała cały precache z zimnego `vite preview`.
  * Jedno przejście po plikach z `sw.js` przed testami zdejmuje ten koszt z pierwszych testów.
+ * Bez service workera (`PW_NO_SW=1`) nikt precache nie ściąga, a pobranie go naraz potrafi na 10 s zatkać lokalne połączenia.
  */
 async function warmUp() {
   let sw: string;
@@ -39,7 +40,7 @@ async function warmUp() {
 
 export default async function globalSetup() {
   checkFresh();
-  await warmUp();
+  if (!process.env.PW_NO_SW) await warmUp();
 }
 
 function checkFresh() {

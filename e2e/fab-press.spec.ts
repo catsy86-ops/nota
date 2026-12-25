@@ -14,11 +14,16 @@ async function settledFab(page: import("@playwright/test").Page) {
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("kaczy.tour.seen.v1", "1"));
-  await page.goto("/");
 });
 
+// Bez `goto` w `beforeEach`: notatki z `seedNotes` wczytuje tylko pierwszy start aplikacji.
+async function openWithFab(page: import("@playwright/test").Page) {
+  await page.goto("/");
+  return settledFab(page);
+}
+
 test("przytrzymanie „+” pokazuje pierścień, a zwolnienie przed progiem go kasuje", async ({ page }) => {
-  const fab = await settledFab(page);
+  const fab = await openWithFab(page);
   const ring = page.getByTestId("fab-ring");
   const box = await fab.boundingBox();
   await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
@@ -31,7 +36,7 @@ test("przytrzymanie „+” pokazuje pierścień, a zwolnienie przed progiem go 
 });
 
 test("przytrzymanie dłużej niż 420 ms otwiera arkusz „Nowa”", async ({ page }) => {
-  const fab = await settledFab(page);
+  const fab = await openWithFab(page);
   const box = await fab.boundingBox();
   await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
   await page.mouse.down();
@@ -42,7 +47,7 @@ test("przytrzymanie dłużej niż 420 ms otwiera arkusz „Nowa”", async ({ pa
 
 // F1.2: kafel „Z przypomnieniem” w arkuszu „Nowa” otwiera kompozytor z pickerem terminu.
 test("kafel „Z przypomnieniem” otwiera kompozytor z pickerem terminu", async ({ page }) => {
-  const fab = await settledFab(page);
+  const fab = await openWithFab(page);
   const box = await fab.boundingBox();
   await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
   await page.mouse.down();
@@ -60,7 +65,7 @@ test("kafel „Z przypomnieniem” otwiera kompozytor z pickerem terminu", async
 // F1.3: ostatnio wybrany rodzaj wraca na górę arkusza „Nowa” z odznaką „Ostatnio”.
 test("ostatnio wybrany rodzaj jest pierwszy w arkuszu z odznaką", async ({ page }) => {
   const openSheet = async () => {
-    const fab = await settledFab(page);
+    const fab = await openWithFab(page);
     const box = await fab.boundingBox();
     await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
     await page.mouse.down();
@@ -70,7 +75,6 @@ test("ostatnio wybrany rodzaj jest pierwszy w arkuszu z odznaką", async ({ page
   };
   const sheet = await openSheet();
   await sheet.getByRole("button", { name: /Lista zadań/ }).click();
-  await page.goto("/");
   const again = await openSheet();
   const tiles = again.getByRole("group", { name: "Rodzaj nowej notatki" }).locator("button");
   await expect(tiles.nth(0)).toContainText("Lista zadań");
@@ -83,8 +87,7 @@ test("„+” chowa się przy przewijaniu w dół i wraca w górę", async ({ pa
     id: `fab-${i}`, title: `Notatka ${i}`, content: "Treść do przewijania", color: "default", pinned: false, archived: false, labels: [], createdAt: Date.now() - i, updatedAt: Date.now() - i,
   }));
   await seedNotes(page, notes);
-  await page.goto("/");
-  await settledFab(page);
+  await openWithFab(page);
   const li = page.locator('li[data-fab-hidden]');
   await expect(li).toHaveAttribute("data-fab-hidden", "false");
   // Bez narysowanych notatek strona nie ma czego przewijać.
@@ -98,7 +101,7 @@ test("„+” chowa się przy przewijaniu w dół i wraca w górę", async ({ pa
 
 // F1.5: kafle arkusza „Nowa” są co najmniej 44 px wysokie i mają nazwę z opisem.
 test("kafle arkusza „Nowa” mają co najmniej 44 px i opis w nazwie", async ({ page }) => {
-  const fab = await settledFab(page);
+  const fab = await openWithFab(page);
   const box = await fab.boundingBox();
   await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
   await page.mouse.down();

@@ -8,7 +8,7 @@ import { mergeStored } from "@/lib/extraFields";
 /**
  * Cenniki w Y.Doc notatek (plan wycen i klientów, 4.1) — synchronizacja i kopia jak reszta danych. Wcześniej leżały
  * w `localStorage` urządzenia, więc wycena z telefonu i z komputera miała różne ceny. Mapa `studyPricing`:
- * `l␁id` pozycja cennika robocizny `{ name, price, pointType, createdAt }`, `m␁klucz` cena kształtki (klucz = `fittingKey`,
+ * `l␁id` pozycja cennika robocizny `{ name, price, unit?, pointType, createdAt }`, `m␁klucz` cena kształtki (klucz = `fittingKey`,
  * czyli nazwa bez ogonków i wielkości liter), `t␁id` szablon wyceny (`quoteTemplates.ts`, 4.3). Każda pozycja ma własny klucz: dwa telefony dodające różne pozycje scalają się
  * bez strat. Stare dane z `localStorage` wchodzą z kluczami **deterministycznymi** (z nazwy, ceny i typu), więc ta sama
  * pozycja zaimportowana na dwóch telefonach to jeden wpis, a nie dwa.
@@ -71,9 +71,9 @@ export function createYPricing(doc: Y.Doc) {
   }
 
   // D1.1: pola nowszej wersji pozycji cennika i szablonu zostają przy zapisie na tej.
-  const LABOR_KNOWN = ["name", "price", "pointType", "createdAt"];
+  const LABOR_KNOWN = ["name", "price", "unit", "pointType", "createdAt"];
   const TEMPLATE_KNOWN = ["name", "items", "margin", "createdAt"];
-  const laborValue = (i: PricingItem) => ({ name: i.name, price: i.price, pointType: i.pointType, createdAt: i.createdAt });
+  const laborValue = (i: PricingItem) => ({ name: i.name, price: i.price, ...(i.unit ? { unit: i.unit } : {}), pointType: i.pointType, createdAt: i.createdAt });
 
   /**
    * Ustawia cały cennik robocizny jak dawne `setPricing`: nowe id dochodzą, brakujące znikają, zmienione są nadpisywane.

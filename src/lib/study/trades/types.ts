@@ -163,6 +163,8 @@ export interface TradePack {
     /** Co jest w protokole odbioru — podpis okna. */
     handoverAbout: string;
   };
+  /** Zarobek z badania GUS (`GUS_SURVEY` w `myRate.ts`): zł brutto za godzinę z premiami i grupa zawodów, której dotyczy. */
+  wages: { hourly: number; group: string };
   /** Gotowe podpisy zdjęć pod polem podpisu. */
   photoCaptions: readonly string[];
   examples: Readonly<TradeExamples>;

@@ -6,6 +6,9 @@ import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import type { CompanyPricing } from "@/lib/pricing";
 import { addPricingItem, removePricingItem } from "@/lib/pricing";
+import { priceWithUnit, WORK_UNITS } from "@/lib/units";
+import { defaultTrade } from "@/lib/study/tradePrefs";
+import { tradePack } from "@/lib/study/trades/registry";
 import { cardVariant } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
@@ -17,7 +20,8 @@ interface PricingManagerProps {
 export function PricingManager({ pricing, onUpdate }: PricingManagerProps) {
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
-  const [pointType, setPointType] = useState("H-4");
+  const [unit, setUnit] = useState("");
+  const [pointType, setPointType] = useState(() => (defaultTrade() === "elektryk" ? "E-4" : "H-4"));
 
   function add() {
     if (!name.trim() || !price || parseFloat(price) < 0) {
@@ -25,7 +29,7 @@ export function PricingManager({ pricing, onUpdate }: PricingManagerProps) {
       return;
     }
 
-    const updated = addPricingItem(pricing, name.trim(), parseFloat(price), pointType);
+    const updated = addPricingItem(pricing, name.trim(), parseFloat(price), pointType, unit);
     onUpdate(updated);
     setName("");
     setPrice("");
@@ -39,17 +43,17 @@ export function PricingManager({ pricing, onUpdate }: PricingManagerProps) {
 
   return (
     <div className="space-y-3">
-      {/* Telefon: nazwa na całą szerokość, cena i rodzaj pod nią — trzy kolumny po 92 px obcinały podpowiedzi. */}
+      {/* Nazwa na całą szerokość; na telefonie cena z jednostką w jednym wierszu, rodzaj pod nimi — trzy kolumny po 92 px obcinały podpowiedzi. */}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         <Input
           aria-label="Nazwa pozycji cennika"
-          placeholder="Np. WC podwieszane"
+          placeholder={`np. ${tradePack(defaultTrade()).examples.laborItem}`}
           value={name}
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") add();
           }}
-          className="col-span-2 text-sm sm:col-span-1"
+          className="col-span-2 text-sm sm:col-span-3"
         />
         <Input
           type="number"
@@ -62,7 +66,12 @@ export function PricingManager({ pricing, onUpdate }: PricingManagerProps) {
           step="10"
           className="text-sm"
         />
+        <Select value={unit} onChange={(e) => setUnit(e.target.value)} aria-label="Cena za co">
+          <option value="">za usługę</option>
+          {WORK_UNITS.map((u) => <option key={u} value={u}>za {u}</option>)}
+        </Select>
         <Select
+          className="col-span-2 sm:col-span-1"
           value={pointType}
           onChange={(e) => setPointType(e.target.value)}
           aria-label="Rodzaj punktu"
@@ -86,7 +95,7 @@ export function PricingManager({ pricing, onUpdate }: PricingManagerProps) {
             <li key={item.id} className="flex items-center justify-between rounded-card bg-background px-3 py-2 text-sm">
               <div className="flex-1">
                 <div className="font-medium">{item.name}</div>
-                <div className="text-xs text-muted-foreground">{item.price} zł · {item.pointType}</div>
+                <div className="text-xs text-muted-foreground">{priceWithUnit(item.price, item.unit)} · {item.pointType}</div>
               </div>
               <Button
                 type="button"

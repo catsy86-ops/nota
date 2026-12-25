@@ -78,6 +78,29 @@ describe("SiteMeasurePanel", () => {
     expect(circuits()[0]).toMatchObject({ iso: 1000, isoOver: true });
   });
 
+  it("poprawiona liczba nie dziedziczy „>” po poprzedniej, a przycisk odskakuje już przy pisaniu", () => {
+    patchCircuit("s1", addCircuit("s1", "Gniazda")!.id, { iso: 500, isoOver: true });
+    show();
+    fireEvent.click(toggle());
+    const field = screen.getByLabelText("Izolacja");
+    const over = () => screen.getByRole("button", { name: "Wynik izolacji ponad zakres miernika" });
+    expect(over()).toHaveAttribute("aria-pressed", "true");
+    fireEvent.input(field, { target: { value: "0,3" } });
+    expect(over()).toHaveAttribute("aria-pressed", "false");
+    // Powrót do zapisanej liczby niczego nie zmienia.
+    fireEvent.input(field, { target: { value: "500" } });
+    expect(over()).toHaveAttribute("aria-pressed", "true");
+    fireEvent.input(field, { target: { value: "0,3" } });
+    fireEvent.blur(field);
+    expect(circuits()[0].iso).toBe(0.3);
+    expect(circuits()[0]).not.toHaveProperty("isoOver");
+    // „>” wciśnięte w trakcie pisania dotyczy nowej liczby.
+    fireEvent.input(field, { target: { value: "1000" } });
+    fireEvent.click(over());
+    fireEvent.blur(field);
+    expect(circuits()[0]).toMatchObject({ iso: 1000, isoOver: true });
+  });
+
   it("zła liczba zostaje w polu z błędem, dane bez zmian, a PDF i zwinięcie czekają na poprawkę", async () => {
     patchCircuit("s1", addCircuit("s1", "Gniazda")!.id, { pe: 0.1 });
     show();

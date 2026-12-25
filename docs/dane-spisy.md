@@ -174,6 +174,7 @@ Klucze z literałów w `src/` (bez testów); że niczego nie brakuje, pilnuje `s
 | `kaczy.study.siteArrival.v1` | `lib/study/siteArrivalPrefs.ts` | — |
 | `kaczy.study.siteArrivalAsked.v1` | `components/study/SiteArrivalPrompt.tsx` | — |
 | `kaczy.study.tab.v1` | `lib/study/tab.ts` | — |
+| `kaczy.study.myRate.v1` | `lib/study/myRate.ts` (zarobek, składki, koszty i godziny do „Mojej stawki”) | tak |
 | `kaczy.study.trades.v1` | `lib/study/tradePrefs.ts` (włączone branże Pracy i domyślna dla nowych budów) | tak |
 | `kaczy.study.usage.v1` | `lib/study/usage.ts` | — |
 | `kaczy.study.weather.v1` | `lib/study/weatherPrefs.ts` | — |

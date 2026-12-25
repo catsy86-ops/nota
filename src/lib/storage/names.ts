@@ -74,6 +74,8 @@ export const PRACA = {
   usage: "kaczy.study.usage.v1",
   /** Branże włączone w Pracy i domyślna dla nowych budów (`study/tradePrefs.ts`). */
   trades: "kaczy.study.trades.v1",
+  /** „Moja stawka”: zarobek, składki, koszty i godziny do policzenia stawki (`study/myRate.ts`). */
+  myRate: "kaczy.study.myRate.v1",
 } as const;
 
 /** Skarbiec: PIN, próby, auto-blokada, kod awaryjny. (D6.2) */

@@ -21,6 +21,8 @@ import { companyNameStore } from "@/lib/study/companyPrefs";
 import { usePrices, usePricing } from "@/lib/study/pricingStore";
 import { materialChips, suggestPrice } from "@/lib/study/quoteSuggest";
 import type { PricingItem } from "@/lib/pricing";
+import { fittingKey } from "@/lib/study/fittings";
+import { MATERIAL_UNITS, priceWithUnit, tidyUnit, WORK_UNITS } from "@/lib/units";
 import {
   itemClientTotal, JOB_SCOPE_MAX, newQuoteItemId, JOB_STATUS_LABEL, JOB_STATUSES, jobPayable, parseMargin, parseQty, QUOTE_KIND_LABEL, QUOTE_KINDS,
   QUOTE_NAME_MAX, QUOTE_UNIT_MAX, quoteSummary, quoteTotals, signatureConfirmsWork, signatureValidFor, type Job, type QuoteKind,
@@ -80,6 +82,8 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
   const pricing = usePricing();
   const prices = usePrices();
   const chips = useMemo(() => materialChips(prices, tradeOf(site)), [prices, site]);
+  /** Własne rury i przewody z wpisów: ich cena w cenniku jest za metr, choć nie ma ich w katalogu. */
+  const ownLengths = useMemo(() => new Set(journal.flatMap((e) => (e.pipes ?? []).map((p) => fittingKey(p.name)))), [journal]);
   const totals = quoteTotals(job);
   const sum = quoteSummary(job);
   /** Podpis z karty złożony po ostatniej zmianie wyceny (H3.5). */
@@ -119,12 +123,13 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
     if (n === undefined) { toast.error("Ilość: wpisz liczbę, np. 1 albo 2,5"); return; }
     if (p === undefined) { toast.error("Cena: wpisz kwotę, np. 150 albo 49,90"); return; }
     const order = job.items.reduce((m, i) => Math.max(m, i.order + 1), 0);
-    if (!saveQuoteItem(site.id, { id: newQuoteItemId(), kind, name, qty: n, unit, price: p ?? 0, order })) {
+    if (!saveQuoteItem(site.id, { id: newQuoteItemId(), kind, name, qty: n, unit: tidyUnit(unit), price: p ?? 0, order })) {
       toast.error("Nie dodano pozycji — sprawdź nazwę i kwoty");
       return;
     }
     setName("");
     setQty("1");
+    setUnit("");
     setPrice("");
     haptic("selection");
   }
@@ -134,27 +139,30 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
     setKind("labor");
     setName(item.name);
     setPrice(amountInput(item.price));
-    setUnit("");
+    setUnit(item.unit ?? "");
     setQty("1");
     haptic("selection");
   }
 
-  /** Pozycja z cennika kształtek (4.2): nazwa z katalogu i cena za sztukę; ilość i cenę można jeszcze poprawić przed „Dodaj”. */
-  function fromMaterial(chip: { name: string; price: number }) {
+  /** Pozycja z cennika kształtek (4.2): nazwa z katalogu i cena za sztukę albo metr; ilość i cenę można jeszcze poprawić przed „Dodaj”. */
+  function fromMaterial(chip: { name: string; price: number; unit: string }) {
     setKind("material");
     setName(chip.name);
     setPrice(amountInput(chip.price));
-    setUnit("");
+    setUnit(chip.unit);
     setQty("1");
     haptic("selection");
   }
 
-  /** Nazwa znana z cennika (robocizny albo kształtek) podstawia cenę, o ile pole ceny jest jeszcze puste. */
+  /** Nazwa znana z cennika (robocizny albo kształtek) podstawia cenę z jej jednostką, o ile pole ceny jest jeszcze puste. */
   function changeName(value: string) {
     setName(value);
     if (price.trim() !== "") return;
-    const p = suggestPrice(kind, value, pricing, prices);
-    if (p !== undefined) setPrice(amountInput(p));
+    const p = suggestPrice(kind, value, pricing, prices, ownLengths);
+    if (!p) return;
+    setPrice(amountInput(p.price));
+    // Zawsze z ceną: „m” po poprzednio stukniętej rurze zrobiłoby z ceny za usługę cenę za metr.
+    setUnit(p.unit ?? "");
   }
 
   function dropItem(id: string) {
@@ -313,7 +321,7 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
                 {pricing.items.map((it) => (
                   <Button key={it.id} type="button" onClick={() => fromPricing(it)}
                     variant="chip-add" size="chip" className="max-w-full truncate">
-                    {it.name} · {money(it.price)}
+                    {it.name} · {priceWithUnit(it.price, it.unit)}
                   </Button>
                 ))}
               </div>
@@ -325,7 +333,7 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
                 {chips.map((c) => (
                   <Button key={c.name} type="button" onClick={() => fromMaterial(c)}
                     variant="chip-add" size="chip" className="max-w-full truncate">
-                    {c.name} · {money(c.price)}
+                    {c.name} · {priceWithUnit(c.price, c.unit)}
                   </Button>
                 ))}
               </div>
@@ -337,8 +345,10 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
               placeholder={`np. ${kind === "labor" ? sitePack(site).examples.laborItem : sitePack(site).examples.materialItem}`} className={cn(fieldCls, "w-full")} />
             <div className="flex flex-wrap items-center gap-1.5">
               <input value={qty} onChange={(e) => setQty(e.target.value)} inputMode="decimal" aria-label="Ilość" className={cn(fieldCls, "w-16 text-right font-mono tabular-nums")} />
-              <input value={unit} onChange={(e) => setUnit(e.target.value)} maxLength={QUOTE_UNIT_MAX} aria-label="Jednostka"
+              <input value={unit} onChange={(e) => setUnit(e.target.value)} onBlur={() => setUnit(tidyUnit(unit))} maxLength={QUOTE_UNIT_MAX} aria-label="Jednostka"
+                list={`job-units-${site.id}`} autoComplete="off"
                 placeholder={kind === "labor" ? "usł." : "szt."} className={cn(fieldCls, "w-16")} />
+              <datalist id={`job-units-${site.id}`}>{(kind === "labor" ? WORK_UNITS : MATERIAL_UNITS).map((u) => <option key={u} value={u} />)}</datalist>
               <span className="text-xs text-muted-foreground" aria-hidden>×</span>
               <input value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" aria-label="Cena za jednostkę (zł)"
                 placeholder="cena" className={cn(fieldCls, "min-w-0 flex-1 text-right font-mono tabular-nums")} />

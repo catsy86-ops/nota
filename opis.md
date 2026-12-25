@@ -337,6 +337,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Praca — dokument wyceny i pusty Dziennik (C3 planu końcowego, 2026-12-23)
 - Praca — branże: paczki, wybór i przełączanie (B1 i B2 planu branż, 2026-12-24)
 - Praca — elektryk: etapy, punkty i kalkulatory (B4 planu branż, 2026-12-24)
+- Praca — jednostki w cenniku i „Moja stawka” (B3 planu branż, 2026-12-25)
 - Praca — protokół pomiarów instalacji elektrycznej (2026-12-24)
 
 ### Osobiste: Ćwiczenia, Długi, Skarbiec — [`docs/opis/osobiste.md`](docs/opis/osobiste.md)

@@ -98,7 +98,10 @@ test.describe("telefon", () => {
 
   test("osi kilku dni nie ma, a stuknięcie w godzinę na osi dnia dodaje termin (K1) @mobile", async ({ page }) => {
     await page.goto("/kalendarz");
-    await expect(page.getByRole("radio", { name: /^(Tydzień|3 dni)$/ })).toHaveCount(0);
+    // Telefon ma własny wybór „Miesiąc / Tydzień / Lista” (siatka dni); czekamy na niego, bo na pustym ekranie osi też nie ma.
+    await expect(page.getByRole("radiogroup", { name: "Widok na telefonie" })).toBeVisible();
+    await expect(page.getByRole("radio", { name: "3 dni" })).toHaveCount(0);
+    await expect(page.locator("[data-week-col]")).toHaveCount(0);
     await page.getByRole("radio", { name: "Oś godzin" }).or(page.getByRole("button", { name: "Oś godzin" })).first().click();
     // Puste godziny są zwinięte (2.7): odcinek z 16:00 trzeba najpierw rozwinąć.
     await page.getByRole("button", { name: /–21:00 wolne$/ }).click();

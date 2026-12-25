@@ -185,7 +185,7 @@ describe("SiteJobPanel: ceny z cenników (4.2)", () => {
     expect(screen.getByText(/Ceny kształtek wpiszesz w „Zużycie materiału”/)).toBeInTheDocument();
     act(() => { setFittingPrice("Trójnik 16", 6); setFittingPrice("Kolano 16", 4.5); setFittingPrice("Coś własnego", 9); });
     const chips = within(screen.getByTestId("job-material-pricing")).getAllByRole("button");
-    expect(chips.map((c) => c.textContent)).toEqual(["Kolano 16 · 4,50 zł", "Trójnik 16 · 6 zł"]);
+    expect(chips.map((c) => c.textContent)).toEqual(["Kolano 16 · 4,50 zł/szt.", "Trójnik 16 · 6 zł/szt."]);
     fireEvent.click(chips[1]);
     expect(field("Nazwa pozycji").value).toBe("Trójnik 16");
     expect(field("Cena za jednostkę (zł)").value).toBe("6");
@@ -211,6 +211,48 @@ describe("SiteJobPanel: ceny z cenników (4.2)", () => {
     fireEvent.change(field("Cena za jednostkę (zł)"), { target: { value: "" } });
     fireEvent.change(field("Nazwa pozycji"), { target: { value: "kolano 16" } });
     expect(field("Cena za jednostkę (zł)").value).toBe("");
+  });
+
+  it("jednostka z cennika przechodzi do pozycji wyceny, a „m2” z klawiatury zapisuje się jako „m²” (B3)", () => {
+    act(() => {
+      setFittingPrice("Rura PEX 16×2", 4);
+      setPricing({ items: [{ id: "p1", name: "Malowanie", price: 25, unit: "m²", pointType: "ogólny", createdAt: 1 }] });
+    });
+    render(<Panel />);
+    const added = () => getJobs().get(SITE)!.items.at(-1)!;
+    fireEvent.click(screen.getByRole("button", { name: "Malowanie · 25 zł/m²" }));
+    fireEvent.change(field("Ilość"), { target: { value: "42,5" } });
+    fireEvent.click(screen.getByRole("button", { name: "Dodaj" }));
+    expect(added()).toMatchObject({ kind: "labor", name: "Malowanie", qty: 42.5, unit: "m²", price: 25 });
+    // Po dodaniu pole jest puste — następna pozycja nie dziedziczy metrów.
+    expect(field("Jednostka").value).toBe("");
+
+    fireEvent.click(screen.getByRole("button", { name: "Materiał" }));
+    fireEvent.click(screen.getByRole("button", { name: "Rura PEX 16×2 · 4 zł/m" }));
+    fireEvent.click(screen.getByRole("button", { name: "Dodaj" }));
+    expect(added()).toMatchObject({ kind: "material", name: "Rura PEX 16×2", unit: "m", price: 4 });
+
+    fireEvent.click(screen.getByRole("button", { name: "Robocizna" }));
+    fireEvent.change(field("Nazwa pozycji"), { target: { value: "Gładź" } });
+    fireEvent.change(field("Jednostka"), { target: { value: "m2" } });
+    fireEvent.change(field("Cena za jednostkę (zł)"), { target: { value: "50" } });
+    fireEvent.click(screen.getByRole("button", { name: "Dodaj" }));
+    expect(added()).toMatchObject({ name: "Gładź", unit: "m²", price: 50 });
+  });
+
+  it("cena za usługę nie dziedziczy jednostki po wcześniej stukniętej rurze (B3)", () => {
+    act(() => {
+      setFittingPrice("Rura PEX 16×2", 4);
+      setPricing({ items: [{ id: "p1", name: "WC podwieszane", price: 350, pointType: "H-4", createdAt: 1 }] });
+    });
+    render(<Panel />);
+    fireEvent.click(screen.getByRole("button", { name: "Materiał" }));
+    fireEvent.click(screen.getByRole("button", { name: "Rura PEX 16×2 · 4 zł/m" }));
+    fireEvent.click(screen.getByRole("button", { name: "Robocizna" }));
+    fireEvent.change(field("Cena za jednostkę (zł)"), { target: { value: "" } });
+    fireEvent.change(field("Nazwa pozycji"), { target: { value: "WC podwieszane" } });
+    expect(field("Cena za jednostkę (zł)").value).toBe("350");
+    expect(field("Jednostka").value).toBe("");
   });
 });
 
