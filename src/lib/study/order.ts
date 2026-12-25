@@ -1,4 +1,5 @@
 import { dateLocal } from "@/lib/dateFormat";
+import { pluralPl } from "@/lib/plural";
 import type { JournalEntry } from "./journalEntry";
 import { entrySiteId } from "./sites";
 import { sumFittings, type Fitting } from "./fittings";
@@ -46,7 +47,7 @@ export function orderText(siteName: string, order: SiteOrder, trade: TradeId = B
   const lines = [...order.items.map((f) => `- ${f.name}: ${f.qty} szt.`), ...pipeLines(order)];
   const since = order.since === null
     ? "Liczone od początku budowy."
-    : `Liczone od ${dateLocal(new Date(order.since))} (${order.entries} ${order.entries === 1 ? "wpis" : "wpisów"}).`;
+    : `Liczone od ${dateLocal(new Date(order.since))} (${order.entries} ${pluralPl(order.entries, ["wpis", "wpisy", "wpisów"])}).`;
   return [head, ...lines, since].join("\n");
 }
 

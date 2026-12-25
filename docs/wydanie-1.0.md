@@ -22,7 +22,7 @@ Uzupełnia Etap 7 z `ostateczny.md`. Stan na 2026-12-25.
 
 ## Starszy telefon i nowszy komputer
 
-Nowy kod zapisuje dane w formacie 5, a produkcja z 23.12 i APK z 12.12 w formacie 4 (`SCHEMA_VERSION`).
+Strona produkcyjna zapisuje dane w formacie 5 (od 25.12), a APK z 12.12 w formacie 4 (`SCHEMA_VERSION`). Tego APK nie używaj już do edycji.
 
 - Aktualizacja niczego nie przepisuje w danych.
 - Starszy telefon nie wczyta kopii z nowej wersji, a przy edycji może zgubić nowe pola.
@@ -56,7 +56,7 @@ Wynik wpisz obok punktu. Gdy coś się nie zgadza, nie odinstalowuj aplikacji: o
 13. Odblokuj skarbiec hasłem, potem odciskiem i wyjdź z aplikacji na ponad minutę. → Skarbiec sam się blokuje. Odcisk może nie działać w APK.
 14. Otwórz PDF i DXF z FastView, powiększ i zmierz, także w rękawicach i w słońcu. → Działa płynnie, przyciski dają się trafić.
 15. Wczytaj kopię z punktu 1, najlepiej na innym telefonie. → Liczba notatek, budów i zdjęć się zgadza.
-16. W Ustawieniach → Ogólne → „Branże” włącz elektryka i załóż jego budowę. → Etapy i punkty są elektryczne, a budowy hydrauliczne bez zmian.
+16. W Pracy stuknij „Hydraulik” obok tytułu, wybierz „Elektryk” i dodaj jego budowę, potem wróć na „Hydraulik”. → Etapy i punkty nowej budowy są elektryczne, a po powrocie na ekranie jest poprzednia budowa bez zmian.
 17. Na budowie elektryka wpisz obwód, izolację „>500”, popraw ją na „0,3”, podpisz i udostępnij PDF. → W PDF jest „0,3” bez „>”, podpis i polskie znaki.
 18. Dodaj do cennika „Malowanie 25 zł/m²”, wstaw do wyceny i udostępnij PDF. → Jednostka „m²” jest w wycenie i w PDF.
 

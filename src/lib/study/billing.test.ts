@@ -107,7 +107,7 @@ describe("należności (H3.2)", () => {
     { name: "godziny bez stawki — ostrzeżenie, 0 zł", over: { minutes: 90 }, accrued: 0, lines: [], warn: "Brak stawki godzinowej — 1 h 30 min bez kwoty" },
     { name: "gotowe punkty: stawka typu i domyślna; niegotowe nie liczone",
       over: { billing: bill({ modes: ["points"], pointRate: 150, typeRates: { wc: 250 } }), points: [...done("umyw", 3), ...done("wc", 2), ...done("umyw", 1, false)] },
-      accrued: 950, lines: ["3 × 150 zł", "2 × 250 zł"], warn: "Punkty przed białym montażem (jeszcze nie liczone): 1" },
+      accrued: 950, lines: ["3 × 150 zł", "2 × 250 zł"], warn: "Punkty przed montażem (jeszcze nie liczone): 1" },
     { name: "punkty bez żadnej stawki", over: { billing: bill({ modes: ["points"] }), points: done("umyw", 2) }, accrued: 0, lines: [], warn: "Gotowe punkty bez stawki: 2" },
     { name: "ryczałt za całość i odhaczony etap; nieodhaczony nie liczony",
       over: { billing: bill({ modes: ["lump"], lump: 8000, stageAmounts: { a: 1500, b: 1000 } }),

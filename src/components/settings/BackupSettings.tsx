@@ -75,7 +75,7 @@ function StoragePersistenceStatus() {
     setInfo(fresh);
     setRequesting(false);
     if (granted) toast.success("Przeglądarka obiecała nie czyścić danych aplikacji automatycznie");
-    else toast.error("Przeglądarka nie przyznała trwałego storage — spróbuj dodać appkę do ekranu głównego/zakładek");
+    else toast.error("Przeglądarka nie zgodziła się na trwałe przechowywanie. Zainstaluj aplikację i spróbuj ponownie.");
   }
 
   if (!info) return null;
@@ -344,7 +344,7 @@ export function BackupSettings() {
           onValueChange={([v]) => handleAutoExportChange(v)}
         />
         <p className="ui-hint mt-1.5">
-          Z plikiem wybranym wyżej kopia zapisuje się sama raz dziennie. Bez niego po tym czasie pojawi się przycisk „Pobierz” — przeglądarki nie pozwalają pobierać plików bez kliknięcia. Pozycja „wyłączona” wyłącza też zapis do pliku.
+          Z plikiem wybranym wyżej kopia zapisuje się sama raz dziennie. Bez niego po tym czasie pojawi się przycisk „Pobierz” — przeglądarka nie pobierze pliku sama. Pozycja „wyłączona” wyłącza też zapis do pliku.
         </p>
       </Section>
 

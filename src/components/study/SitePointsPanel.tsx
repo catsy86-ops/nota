@@ -105,11 +105,14 @@ export function SitePointsPanel({ site, journal }: { site: SiteInfo; journal: re
   function tapStep(p: WaterPoint, index: number) {
     const before = togglePointStep(site.id, p, index);
     const label = pointType(p.type).label;
-    const filled = pointStage(p) <= index;
+    const stage = pointStage(p);
+    const filled = stage <= index;
     haptic(filled ? "success" : "tap");
     const step = stepLabel(POINT_STEPS[index], p.type, trade);
+    // Kratka zaznacza też wcześniejsze kroki, a one idą z datą do protokołu klienta — dymek mówi, co doszło.
+    const also = filled ? POINT_STEPS.slice(stage, index).map((s) => stepLabel(s, p.type, trade)) : [];
     toastWithUndo(filled ? `${label}: ${step}` : `${label}: cofnięto ${step}`,
-      () => savePoint(site.id, before), { id: `point-${p.id}` });
+      () => savePoint(site.id, before), { id: `point-${p.id}`, description: also.length > 0 ? `Dopisano też: ${also.join(", ")}` : undefined });
   }
 
   function addFromTemplate(templateId: string) {

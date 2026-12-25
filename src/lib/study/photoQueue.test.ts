@@ -104,6 +104,52 @@ describe("kolejka zdjęć (R4.2)", () => {
     expect(await keys(db)).toHaveLength(0);
   });
 
+  it("pominięte świeże zdjęcie wraca samo, gdy skończy minutę — jeden zegar mimo kilku wejść do Pracy", async () => {
+    storePhoto.mockRejectedValueOnce(new Error("przerwane"));
+    await enqueuePhoto(file(), "Lipowa 5");
+    await photoQueueIdle();
+    resetPhotoQueueForTests();
+    const [[key, row]] = await entries(db);
+    const queued = { ...(row as object), file: new NodeBlob([new Uint8Array([1])]) };
+    await set(key, { ...queued, at: Date.now() - 50_000 }, db);
+    const timer = vi.spyOn(globalThis, "setTimeout");
+    const cleared = vi.spyOn(globalThis, "clearTimeout");
+    try {
+      expect(await resumePhotoQueue()).toBe(0);
+      expect(await resumePhotoQueue()).toBe(0);
+      const waits = timer.mock.calls.flatMap(([fn, ms], i) => (ms !== undefined && ms > 5_000 && ms <= 10_000 ? [{ fn: fn as () => void, id: timer.mock.results[i].value as unknown }] : []));
+      expect(waits).toHaveLength(2);
+      expect(cleared).toHaveBeenCalledWith(waits[0].id);
+      await set(key, { ...queued, at: Date.now() - 61_000 }, db);
+      waits[1].fn();
+      await vi.waitFor(async () => expect(await keys(db)).toHaveLength(0));
+      expect(attachPhotoEntry).toHaveBeenCalledTimes(1);
+    } finally {
+      timer.mockRestore();
+      cleared.mockRestore();
+    }
+  });
+
+  it("wyjątek poza zapisem nie zatrzymuje następnych zdjęć, a licznik wraca do zera", async () => {
+    const request = vi.fn((_name: string, work: () => Promise<unknown>) => work()).mockRejectedValueOnce(new Error("blokada"));
+    Object.defineProperty(navigator, "locks", { configurable: true, value: { request } });
+    try {
+      const report = vi.fn().mockImplementationOnce(() => { throw new Error("komunikat"); });
+      const counts: number[] = [];
+      setPhotoQueueReporter(report, (n) => counts.push(n));
+      await enqueuePhoto(file("1.jpg"), "A");
+      await enqueuePhoto(file("2.jpg"), "A");
+      await photoQueueIdle();
+      expect(report).toHaveBeenNthCalledWith(1, "error", expect.anything(), expect.any(Error), true);
+      expect(report).toHaveBeenNthCalledWith(2, "ok", expect.anything(), undefined, false);
+      expect(counts.at(-1)).toBe(0);
+      // Pierwsze zostaje w bazie i nie jest już „w toku” — „Ponów” może je wziąć.
+      expect(await keys(db)).toHaveLength(1);
+    } finally {
+      Reflect.deleteProperty(navigator, "locks");
+    }
+  });
+
   it("licznik idzie w górę przy przyjęciu i wraca do zera", async () => {
     const counts: number[] = [];
     setPhotoQueueReporter(() => {}, (n) => counts.push(n));

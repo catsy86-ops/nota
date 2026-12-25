@@ -2,6 +2,7 @@ import { PdfWriter, pdfFileName } from "@/lib/study/pdfWriter";
 import { money } from "@/lib/study/billing";
 import { computeInvoice, computeLines, type Invoice } from "./invoice";
 import { invoiceQrUrl, qrPngDataUrl } from "./qr";
+import type { InvoiceBalance } from "./invoiceState";
 import type { InvoiceRecord } from "./yInvoices";
 import { PDF_TYPE } from "@/lib/pdfType";
 
@@ -17,7 +18,8 @@ const zl = (grosze: number) => money(grosze / 100);
 const dmy = (key: string) => key.split("-").reverse().join(".");
 const PAY_LABEL: Record<number, string> = { 1: "gotówka", 2: "karta", 6: "przelew", 7: "płatność mobilna" };
 
-export async function buildInvoicePdf(r: InvoiceRecord, ksefNumber?: string): Promise<Blob> {
+/** `balance` — saldo z listy faktur; gdy są wpłaty, PDF pokazuje, ile zostało. Bez niego i bez wpłat jest sama kwota faktury. */
+export async function buildInvoicePdf(r: InvoiceRecord, ksefNumber?: string, balance?: InvoiceBalance | null): Promise<Blob> {
   const inv = r.invoice;
   const t = computeInvoice(inv);
   const w = await PdfWriter.create();
@@ -57,7 +59,13 @@ export async function buildInvoicePdf(r: InvoiceRecord, ksefNumber?: string): Pr
 
   w.heading(c ? "Różnica (po korekcie − przed)" : "Podsumowanie");
   for (const g of t.byRate) w.line(`Stawka ${g.rate}%: netto ${zl(g.net)}, VAT ${zl(g.vat)}, brutto ${zl(g.gross)}`, PDF_TYPE.body, "normal", 2);
-  w.line(c ? `Razem różnica: ${zl(t.gross)}` : `Razem do zapłaty: ${zl(t.gross)}`, PDF_TYPE.subtitle, "bold");
+  // Zlecenie „Zapłacone” zeruje saldo bez zapisanych wpłat: „Wpłacono” i „Pozostało” nie dałyby wtedy kwoty faktury.
+  if (!c && balance && balance.paid > 0 && !(balance.settledByJob && balance.paid < balance.gross)) {
+    w.line(`Razem brutto: ${zl(t.gross)}`, PDF_TYPE.body, "bold");
+    if (balance.gross !== t.gross) w.line(`Razem brutto po korektach: ${zl(balance.gross)}`, PDF_TYPE.body, "bold");
+    w.line(`Wpłacono: ${zl(balance.paid)}`);
+    w.line(`Pozostało do zapłaty: ${zl(balance.due)}`, PDF_TYPE.subtitle, "bold");
+  } else w.line(c ? `Razem różnica: ${zl(t.gross)}` : `Razem do zapłaty: ${zl(t.gross)}`, PDF_TYPE.subtitle, "bold");
 
   if (inv.payment) {
     w.heading("Płatność");

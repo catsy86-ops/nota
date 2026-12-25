@@ -16,6 +16,7 @@ import { useInvoices, useInvoiceStatuses } from "@/lib/ksef/invoicesStore";
 import { InvoiceDialog } from "./InvoiceDialog";
 import { PaymentReminderButton } from "./PaymentReminderButton";
 import type { WaterPoint } from "@/lib/study/points";
+import { normalizePhone } from "@/lib/study/boss";
 import { siteStatement } from "@/lib/study/siteStatement";
 import { siteExtraWorks } from "@/lib/study/extraWorks";
 import { useStudyJournal } from "@/lib/study/store";
@@ -50,6 +51,7 @@ export function SiteBillingDues({ site, billing, hours, points }: {
   const manual = useMemo(() => new Set(billing.payments.map((p) => p.id)), [billing.payments]);
   // Liczymy czekanie od ostatniej wpłaty, a bez wpłat od założenia karty.
   const lastPayDay = st.payments.reduce((m, p) => (p.day > m ? p.day : m), "");
+  const phone = normalizePhone(site.phone ?? "");
   const reminderSince = lastPayDay ? new Date(`${lastPayDay}T12:00:00`).getTime() : site.created;
 
   function savePayment(form: HTMLFormElement) {
@@ -139,13 +141,13 @@ export function SiteBillingDues({ site, billing, hours, points }: {
           <AnimatedNumber value={Math.abs(st.due)} format={money} className="text-end" />
         </span>
       </p>
-      {st.due > 0 && site.phone && (
+      {st.due > 0 && phone && (
         <div className="flex items-center justify-between gap-2" data-testid="billing-remind">
           <span className="text-xs text-muted-foreground">Przypomnij inwestorowi o zapłacie</span>
           <PaymentReminderButton
             reminder={{ siteId: site.id, amount: st.due, dueDate: reminderSince }}
             siteName={site.name}
-            phone={site.phone.replace(/[^\d+]/g, "")}
+            phone={phone}
             account={bankAccountStore.get().trim() ? { number: bankAccountStore.get().trim(), owner: "" } : undefined}
           />
         </div>

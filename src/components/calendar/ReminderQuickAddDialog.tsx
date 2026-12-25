@@ -372,7 +372,7 @@ export function ReminderQuickAddDialog({
                 To najbliższy termin serii „{REPEAT_KIND_LABELS[edit.repeat.kind].toLowerCase()}”.{" "}
                 {edit.base !== undefined
                   ? "Zmiana zostaje w tym jednym wystąpieniu, reszta serii bez zmian."
-                  : "Zmiana godziny lub dnia przesuwa całą serię — model zapisuje jeden termin, a kolejne wylicza od niego."}
+                  : "Zmiana godziny lub dnia przesuwa całą serię."}
               </p>
             )}
             <Button size="sm" onClick={handleSaveEdit} disabled={timestamp === null || untilTooEarly} className="w-full coarse:h-11" aria-keyshortcuts="Control+Enter Meta+Enter">

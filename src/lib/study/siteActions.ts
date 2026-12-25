@@ -1,6 +1,6 @@
 import { yStudy } from "./data";
 import { cleanGeo, type GeoPoint } from "./geo";
-import { cleanSite, newSiteTrade, SITE_NAME_MAX, type SiteCard, type SiteInfo } from "./sites";
+import { cleanSite, findSiteByName, newSiteTrade, SITE_NAME_MAX, type SiteCard, type SiteInfo } from "./sites";
 import { cleanStages, missingStages, siteStages, stagesForTrade, type SiteStage } from "./stages";
 import { BASE_TRADE, cleanTrade, tradeOf } from "./trades/registry";
 import type { TradeId } from "./trades/types";
@@ -14,11 +14,15 @@ import { cleanSignature, type SiteSignature } from "./signature";
 import { SITE_MAX } from "./journalEntry";
 import { type StudyState } from "./studyDump";
 import { getStudy, siteDirectoryOf } from "./studyProjection";
+import { followTrade } from "./tradePrefs";
 
 /** Akcje kart budów (H0.2, z `store.ts`): dane karty, listy (etapy, braki, zamówienia, godziny, dokumenty, serwis, plan) i pola. */
 
+/** Bieżąca budowa: ekran „Budowa” i arkusz wpisu. Bieżąca branża idzie za nią. */
 export function setSite(site: string) {
   yStudy.setSite(site.slice(0, SITE_MAX));
+  const card = findSiteByName(siteDirectoryOf(getStudy()), site);
+  if (card) followTrade(tradeOf(card));
 }
 
 interface SiteCardInput {

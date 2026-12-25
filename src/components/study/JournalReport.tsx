@@ -86,8 +86,6 @@ export function JournalReportDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  // Karty wszystkich budów — podział godzin dnia między budowy (`siteHours.ts`).
-  const cards = useMemo(() => Object.fromEntries(sites.map((x) => [x.id, x])), [sites]);
   // H3.6: „Wszystkie budowy” to budowy szefa — raport do szefa nigdy nie pokazuje fuch; „Moje zlecenia” odwrotnie.
   // Odfiltrowany dziennik dzieli też godziny dnia z Grafiku tylko między budowy z danej grupy.
   const ownReport = allJobs || (site !== null && jobs.has(site));
@@ -95,6 +93,12 @@ export function JournalReportDialog({
     if (site !== null || jobs.size === 0) return journal;
     return journal.filter((e) => jobs.has(entrySiteId(e)) === allJobs);
   }, [journal, site, jobs, allJobs]);
+  // Karty budów — podział godzin dnia (`siteHours.ts`) i plan dnia. Ten sam podział co w dzienniku: godziny i odhaczony
+  // plan są w karcie, więc bez niego fucha trafiała do raportu szefa mimo odfiltrowanych wpisów.
+  const cards = useMemo(() => {
+    const shown = site !== null || jobs.size === 0 ? sites : sites.filter((x) => jobs.has(x.id) === allJobs);
+    return Object.fromEntries(shown.map((x) => [x.id, x]));
+  }, [sites, site, jobs, allJobs]);
   const withGeo = reportGeoStore.use();
   const defTrade = useTradePrefs().def;
   const report = useMemo(

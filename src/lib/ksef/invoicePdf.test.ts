@@ -81,6 +81,27 @@ describe("PDF faktury", () => {
     expect(rec.texts).not.toContain("OFFLINE");
   });
 
+  const totals = () => rec.texts.filter((t) => /^(Razem|Wpłacono|Pozostało)/.test(t)).map((t) => t.replace(/\s/g, " "));
+  const balance = { gross: 12300, paid: 0, due: 12300, overdueDays: 0, settledByJob: false };
+
+  it("z wpłatą: brutto, wpłacono i pozostało zamiast „Razem do zapłaty”", async () => {
+    await buildInvoicePdf(await record(), undefined, { ...balance, paid: 2300, due: 10000 });
+    expect(totals()).toEqual(["Razem brutto: 123 zł", "Wpłacono: 23 zł", "Pozostało do zapłaty: 100 zł"]);
+  });
+
+  it("wpłata i korekta: jest też kwota po korektach", async () => {
+    await buildInvoicePdf(await record(), undefined, { ...balance, gross: 10000, paid: 2300, due: 7700 });
+    expect(totals()).toEqual(["Razem brutto: 123 zł", "Razem brutto po korektach: 100 zł", "Wpłacono: 23 zł", "Pozostało do zapłaty: 77 zł"]);
+  });
+
+  it("bez wpłat i przy zleceniu „Zapłacone” bez pełnych wpłat podsumowanie zostaje bez zmian", async () => {
+    for (const b of [null, balance, { ...balance, paid: 2300, due: 0, settledByJob: true }]) {
+      rec.texts = [];
+      await buildInvoicePdf(await record(), undefined, b);
+      expect(totals()).toEqual(["Razem do zapłaty: 123 zł"]);
+    }
+  });
+
   it("nazwa pliku", () => {
     expect(invoicePdfName("FV/A/2026/001")).toBe("Faktura - FV A 2026 001.pdf");
   });

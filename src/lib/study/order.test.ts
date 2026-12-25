@@ -84,9 +84,9 @@ describe("orderText — tekst do wysłania", () => {
     ]);
   });
 
-  it("przy zamówieniu podaje datę i liczbę wpisów w liczbie mnogiej", () => {
-    const text = orderText("Dom", { items: [{ name: "Kolano 16", qty: 1 }], pipes: [], entries: 3, since: day(3) });
-    expect(text).toContain(`Liczone od ${new Date(day(3)).toLocaleDateString("pl-PL")} (3 wpisów).`);
+  it.each([[1, "1 wpis"], [3, "3 wpisy"], [5, "5 wpisów"], [22, "22 wpisy"]])("przy zamówieniu podaje datę i odmienia liczbę wpisów: %i", (entries, label) => {
+    const text = orderText("Dom", { items: [{ name: "Kolano 16", qty: 1 }], pipes: [], entries, since: day(3) });
+    expect(text).toContain(`Liczone od ${new Date(day(3)).toLocaleDateString("pl-PL")} (${label}).`);
   });
 
   it("bez pozycji mówi wprost, że nic nie trzeba zamawiać", () => {

@@ -241,12 +241,12 @@ export function ReminderPickerPanel({ reminder, reminderRepeat, reminderRule, re
           <p aria-live="polite" className="text-sm text-destructive-ink">Ten termin jest w przeszłości — przypomnienie odezwie się przy najbliższym otwarciu aplikacji.</p>
         )}
         <p className="ui-hint">
-          Działa najpewniej, gdy aplikacja zostaje otwarta w tle — bez serwera powiadomień push, zamknięta karta może dostarczyć przypomnienie dopiero po ponownym otwarciu appki.
+          Przy zamkniętej aplikacji przypomnienie przyjdzie tylko wtedy, gdy włączysz to w Ustawieniach → Ogólne → Powiadomienia.
         </p>
-        {/* Wynik przed zapisem: to samo co „Zapiszę” wyżej, ale tuż nad przyciskiem, który to zapisze. */}
+        {/* Wynik przed zapisem: to samo co „Termin” wyżej, ale tuż nad przyciskiem, który to zapisze. */}
         <p aria-live="polite" data-testid="reminder-preview" className="rounded-field border border-dashed border-border/70 bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
           {timestamp !== null
-            ? <>Zapiszę: <span className="font-semibold text-foreground">{formatReminderShort(timestamp)}</span>{allDay ? " · cały dzień" : ""}{lead !== undefined ? ` · sygnał ${leadShort(lead)}` : ""}</>
+            ? <>Termin: <span className="font-semibold text-foreground">{formatReminderShort(timestamp)}</span>{allDay ? " · cały dzień" : ""}{lead !== undefined ? ` · sygnał ${leadShort(lead)}` : ""}</>
             : "Wybierz dzień i godzinę."}
         </p>
         <div className="flex gap-2">

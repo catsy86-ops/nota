@@ -24,7 +24,8 @@ interface ShiftPaintDeps {
  */
 export function useShiftPaint({ brush, activeHours, typesById, toastReplaced, setOpenDay, setAnnounce }: ShiftPaintDeps) {
   return useCallback((key: string) => {
-    if (brush.kind === "inspect") return setOpenDay(key);
+    // Rodzaj spoza bieżącego grafiku nie może trafić do dnia: byłby wpisem, którego nikt nie pokaże.
+    if (brush.kind === "inspect" || (brush.kind === "type" && !typesById.has(brush.id))) return setOpenDay(key);
     const entry = shiftStore.get().days[key];
     // Ta sama zmiana drugi raz = zdejmij ją — szybka poprawka bez sięgania po gumkę.
     if (brush.kind === "type" && activeHours) {

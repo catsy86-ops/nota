@@ -10,6 +10,8 @@ import { seedNotes, openJournalTool } from "./helpers";
  */
 async function nestedBorders(page: Page): Promise<string[]> {
   await page.waitForLoadState("networkidle");
+  // Treść zakładki wjeżdża z boku o 12 px (`ui/tab-slide.ts`): pomiar w ruchu dawał odstęp 9 px zamiast 21.
+  await page.waitForFunction(() => document.getAnimations().every((a) => !(a.timeline instanceof DocumentTimeline) || a.playState !== "running" || a.effect?.getTiming().iterations === Infinity));
   return page.evaluate(() => {
     const visibleBorder = (cs: CSSStyleDeclaration) => {
       if (!parseFloat(cs.borderTopWidth) || cs.borderTopStyle === "none") return false;

@@ -8,7 +8,8 @@
 
 | Plan | Co otwarte |
 |---|---|
-| `ostateczny.md` | **Plan nadrzędny od 2026-12-24:** naprawy, wygląd, ruch, wygoda, rozbudowa, wydanie 1.0, branże. Zbiera to, co zostało z planów niżej. |
+| `docs/plan-gotowa-dla-ludzi-2026-12-25.md` | **Plan bieżący od 2026-12-25:** aplikacja gotowa na budowę, dla klientów i znajomych. Po audycie sześciu obszarów. |
+| `ostateczny.md` | Spis pomysłów na później: naprawy, wygląd, ruch, wygoda, rozbudowa, wydanie 1.0, branże. Zbiera to, co zostało z planów niżej. |
 | `docs/plan-praca-branze-2026-12-24.md` | Hydraulik i elektryk gotowe (B1, B2, B4). Zostają: jednostki w cenniku i „Moja stawka” z danymi GUS (B3), potem cieśla i wykończenia. |
 | `docs/plan-powiadomienia-2026-12-04.md` | Telefon: A1. Po decyzji SE-1: tor B (B2–B4). |
 | `docs/plan-apk-2026-12-04.md` | Część §5/§5a sprawdzona na emulatorze (2026-12-12, APK `notki-2360-466c0316`, nowy klucz). Zostaje telefon: bateria producenta, Health Connect, aparat, Skarbiec/passkey, ikona, 5a.2 i 5a.4–5a.12; zamknięcie §7. |

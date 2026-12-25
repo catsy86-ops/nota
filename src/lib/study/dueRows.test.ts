@@ -45,3 +45,11 @@ describe("studyDueRows: dostawa dziś (2.2)", () => {
     expect(rows).toEqual([{ key: "delivery:s3", kind: "delivery", title: "Dostawa dziś: Polna", detail: "Kolano 16, Rura", siteId: "s3" }]);
   });
 });
+
+describe("studyDueRows: koniec gwarancji", () => {
+  it.each([[1, "za 1 dzień"], [12, "za 12 dni"]])("ma wiersz z budową i liczbą dni: %i", (daysLeft, detail) => {
+    expect(studyDueRows([{ kind: "warranty-expiring", siteId: "s4", site: "Leśna", daysLeft }])).toEqual([
+      { key: "warranty:s4", kind: "warranty", title: "Koniec gwarancji: Leśna", detail, siteId: "s4" },
+    ]);
+  });
+});

@@ -350,7 +350,7 @@ export function AppearanceSettings() {
               : seasonPref === "auto"
                 ? settings.seasonalTheme
                   ? `Dopasowany do daty (teraz: ${SEASON_META[activeSeason].label.toLowerCase()}). Tło papieru i akcenty.`
-                  : "Auto wymaga włączonego „Motyw sezonowy” w zakładce Efekty. Wybrana pora działa od razu."
+                  : "Auto działa, gdy „Motyw sezonowy” jest włączony niżej, w części Ruch. Wybrana pora działa od razu."
                 : `Wymuszona kolorystyka: ${SEASON_META[activeSeason].label.toLowerCase()}. Tło papieru i akcenty.`}
           </p>
         </Section>

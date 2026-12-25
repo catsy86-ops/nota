@@ -34,7 +34,7 @@ export type StudyReminder =
  * - są problemy otwarte dłużej niż `REMINDER_PROBLEM_DAYS` dni (od momentu wpisu problemu),
  * - budowa ma montaż (wpis z kształtkami albo z tematu próby szczelności), a żaden jej wpis nie ma
  *   protokołu próby — a zakrycie grozi przed próbą, nie po niej (bez archiwum i bez odhaczonej na
- *   karcie „Próby” albo „Zakrycia”),
+ *   karcie „Próby” albo „Zakrycia”); to i przypomnienie z etapów tylko w branży z próbą szczelności,
  * - braki materiału budowy (`SiteCard.shortages`) „zamówione” ponad `REMINDER_ORDER_DAYS` dni temu
  *   i wciąż niedostarczone — pora zadzwonić do hurtowni (budowy w archiwum pomijamy),
  * - zgłoszenia serwisowe (`service.ts`) z terminem dziś albo zaległym — także na budowie w archiwum,
@@ -66,9 +66,7 @@ export function studyReminders(
     if (id === "") continue;
     const s = sites.get(id) ?? { site: e.site.trim(), at: e.at, install: false, tested: false };
     if (e.at >= s.at) { s.site = e.site.trim(); s.at = e.at; }
-    // Osprzęt elektryka zapisuje się w tym samym polu co kształtki, a próby szczelności nie wymaga.
-    const fitted = (e.fittings?.length ?? 0) > 0 && sitePack(siteCards[id]).protocol === "pressure";
-    if (fitted || (e.topic !== null && TEST_TOPICS.has(e.topic))) s.install = true;
+    if ((e.fittings?.length ?? 0) > 0 || (e.topic !== null && TEST_TOPICS.has(e.topic))) s.install = true;
     // Nieszczelna albo jeszcze trwająca próba (`startedAt`) nie zamyka sprawy (B11 audytu 2026-12-23).
     if (e.test?.ok && e.test.startedAt === undefined) s.tested = true;
     sites.set(id, s);
@@ -76,9 +74,14 @@ export function studyReminders(
   // Budowa w archiwum albo z odhaczoną na karcie próbą lub zakryciem — protokół już nie grozi.
   const stageDone = (card: (typeof siteCards)[string] | undefined, id: string) =>
     (card?.stages ?? []).some((x) => x.id === id && x.done !== undefined);
+  // Próba szczelności tylko w branży, która ją ma: osprzęt elektryka jest w tym samym polu co kształtki, a temat próby
+  // mógł zostać w szkicu po innej budowie. Remont z etapem próby na liście przypomina dalej. Budowa bez karty to hydraulik.
+  const needsTest = (card: (typeof siteCards)[string] | undefined) =>
+    sitePack(card).protocol === "pressure" || (card?.stages ?? []).some((x) => x.id === TEST_STAGE_ID);
   for (const [siteId, s] of sites) {
     if (!s.install || s.tested) continue;
     const card = siteCards[siteId];
+    if (!needsTest(card)) continue;
     if (card?.archived !== undefined || stageDone(card, TEST_STAGE_ID) || stageDone(card, COVER_STAGE_ID)) continue;
     out.push({ kind: "no-test", siteId, site: s.site });
   }
@@ -86,7 +89,7 @@ export function studyReminders(
   // Próba przed zakryciem z etapów: instalacja odhaczona na karcie, a protokołu nie ma ani w dzienniku,
   // ani jako odhaczony etap „Próba”, i zakrycie jeszcze nie odhaczone. Budowy z „no-test” pomijamy — tam już wisi.
   for (const card of Object.values(siteCards)) {
-    if (card.archived !== undefined) continue;
+    if (card.archived !== undefined || !needsTest(card)) continue;
     const done = new Set((card.stages ?? []).filter((x) => x.done !== undefined).map((x) => x.id));
     const installed = INSTALL_STAGE_IDS.some((id) => done.has(id));
     if (!installed || done.has(TEST_STAGE_ID) || done.has(COVER_STAGE_ID)) continue;
@@ -125,10 +128,9 @@ export function studyReminders(
   }
 
   // B3.10: przypomnienie 30 dni przed końcem gwarancji.
-  const todayStr = new Date(now).toISOString().split("T")[0];
   for (const card of Object.values(siteCards)) {
     if (card.archived !== undefined || !card.warranty) continue;
-    const daysLeft = warrantyDaysLeft(card.warranty, todayStr);
+    const daysLeft = warrantyDaysLeft(card.warranty, today);
     if (daysLeft > 0 && daysLeft <= 30) {
       out.push({ kind: "warranty-expiring", siteId: card.id, site: card.name, daysLeft });
     }

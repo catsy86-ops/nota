@@ -105,6 +105,7 @@ export const USAGE_FEATURES: Readonly<Record<string, string>> = {
   przewodnik: "Przewodnik Pracy",
   "przyklad-budowa": "Przykładowa budowa",
   "budowa-pierwsza": "Pierwsza budowa",
+  "branza-przelacz": "Przełączenie branży",
 };
 
 export const usageLabel = (feature: string): string => USAGE_FEATURES[feature] ?? feature;

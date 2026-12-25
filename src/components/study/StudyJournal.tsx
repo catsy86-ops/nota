@@ -1,4 +1,5 @@
-import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useState, type MouseEvent } from "react";
+import { flushSync } from "react-dom";
 import { weekSeparators } from "@/lib/study/journalWeeks";
 import { Archive, Car, FileArchive, Clock, ChevronDown, ChevronRight, FileText, Flag, Images, LayoutGrid, MapPin, PackageCheck, Receipt, Plus, Search, SlidersHorizontal, Sunrise, TriangleAlert, Truck, Wrench, X } from "lucide-react";
 import { studyReminders } from "@/lib/study/reminders";
@@ -13,7 +14,7 @@ import { useLatestRef } from "@/hooks/useLatestRef";
 import { TOPICS, topicTitle } from "@/lib/study/content";
 import { openProblems, setSite, useSiteDirectory, useStudyLists, useStudyJournal, useStudySites } from "@/lib/study/store";
 import {
-  cleanJournalFilter, contextSiteName, entriesPl, filterJournal, groupJournal, isFiltered, activeFilterCount, NO_FILTER, OLDER_STEP, problemsPl, RECENT_DAYS, splitRecent,
+  cleanJournalFilter, contextSiteName, entriesPl, filterJournal, groupJournal, isFiltered, activeFilterCount, NO_FILTER, OLDER_STEP, problemsPl, RECENT_DAYS, RESULTS_FIRST, resultsUpToDay, splitRecent, splitResults,
   type JournalFilter, type KindFilter,
 } from "@/lib/study/journalView";
 import { patchJournalDraft, useHasJournalDraft } from "@/lib/study/draft";
@@ -55,7 +56,7 @@ import { EntryCheckCard } from "./EntryCheck";
 import { useShifts } from "@/lib/shifts";
 import { formatHoursShort } from "@/lib/shifts/time";
 import { dayKeyOf, workOn } from "@/lib/study/report";
-import { dayHours, type DayHours } from "@/lib/study/siteHours";
+import { dayHours, entriesByDay, type DayHours } from "@/lib/study/siteHours";
 import { siteStages, stageName, stageProgress } from "@/lib/study/stages";
 import { useSitePoints } from "@/lib/study/pointsStore";
 import { PRACA } from "@/lib/storage/names";
@@ -91,10 +92,10 @@ function saveFilter(f: JournalFilter) {
  * Dziennik z budowy: na górze to, co już zapisane, nowy wpis w arkuszu („+ Wpis”, „+” w dolnym
  * pasku, skrót z ekranu głównego). Problem cofa temat do powtórki, a „Zrobione” liczy się jako praktyka.
  * Problem zostaje otwarty, dopóki nie oznaczysz go jako rozwiązanego; poprawka i usunięcie wpisu — w arkuszu.
- * Oś czasu: dzień → budowa, ostatnie 30 dni (starsze porcjami za „Pokaż starsze” albo po filtrze).
+ * Oś czasu: dzień → budowa, ostatnie 30 dni (starsze porcjami za „Pokaż starsze”); z filtrem najnowsze wyniki z całego dziennika, też porcjami.
  * Pisanie w arkuszu nie przerysowuje osi: dziennik słucha tylko „czy jest szkic”, a wiersze są w `memo`.
  */
-export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => void }) {
+export function StudyJournal({ onPractice, cardRequest = 0 }: { onPractice: (topicId: string) => void; /** Rośnie, gdy ktoś prosi o kartę budowy z adresu (`?budowa=`), a Dziennik już jest na ekranie. */ cardRequest?: number }) {
   const journal = useStudyJournal();
   const studySites = useStudySites();
   const hasDraft = useHasJournalDraft();
@@ -114,6 +115,14 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
   const roomOf = useMemo(() => new Map(filterPoints.points.map((p) => [p.id, p.room] as const)), [filterPoints]);
   /** Ile starszych niż 30 dni wpisów pokazać — „Pokaż starsze” dokłada `OLDER_STEP`. */
   const [olderShown, setOlderShown] = useState(0);
+  // Pole szukania reaguje od razu, a oś liczy się i rysuje w tle — inaczej każda litera czekała na cały dziennik.
+  // Pozostałe filtry działają bez opóźnienia (kalendarz budowy startuje od wpisów wybranej budowy).
+  const { kind, site, topic, stage, room, photos } = filter;
+  const query = useDeferredValue(filter.query);
+  const applied = useMemo<JournalFilter>(() => ({ kind, site, topic, stage, room, photos, query }), [kind, site, topic, stage, room, photos, query]);
+  /** Ile wyników pokazać — dla tego filtra; po zmianie filtra znowu `RESULTS_FIRST`. */
+  const [portion, setPortion] = useState<{ filter: JournalFilter; limit: number } | null>(null);
+  const resultsLimit = portion?.filter === applied ? portion.limit : RESULTS_FIRST;
   const dlg = useJournalDialogs();
   const { open: is, show, toggler, card, setCard, setHoursDay, openReport } = dlg;
   const shifts = useShifts();
@@ -132,14 +141,14 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
     if (siteName !== null) setSite(siteName);
     openJournalSheet();
   }
-  const filtered = isFiltered(filter);
+  const filtered = isFiltered(applied);
   const chipFilters = activeFilterCount(filter);
   const phone = useMediaQuery("(width < 40rem)");
   const [remindersOpen, setRemindersOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const dir = useSiteDirectory();
-  // Wpisy bez budowy mówią słowami branży domyślnej.
+  // Wpisy bez budowy mówią słowami bieżącej branży.
   const defPack = useTradePack();
   const dirById = useMemo(() => new Map(dir.map((x) => [x.id, x] as const)), [dir]);
   // Link `/praca?budowa=<id>` (z Dziś albo z push): karta otwiera się od razu. Parametr zdejmujemy dopiero,
@@ -149,7 +158,7 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
     if (id === null || !dirById.has(id)) return;
     takeSiteParam();
     setCard(id);
-  }, [dirById, setCard]);
+  }, [dirById, setCard, cardRequest]);
   // „+ Wpis” przy filtrze budowy zaczyna wpis na tej budowie; „Dokończ wpis” zostawia budowę szkicu.
   const newEntry = () => openEntryAt(hasDraft ? null : contextSiteName(filter.site, dir));
   // Budowa z filtrów dla przycisku „Zdjęcie” (P2.1); pusty ciąg (bez budowy) to brak budowy.
@@ -197,27 +206,38 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
 
   // Filtr szuka w całym dzienniku — inaczej wpis sprzed dwóch miesięcy „nie istnieje”.
   const view = useMemo(() => {
-    const matches = filterJournal(journal, filter, topicTitle, roomOf);
-
-    if (filtered) return { days: groupJournal(matches), shown: matches.length, older: 0 };
+    const matches = filterJournal(journal, applied, topicTitle, roomOf);
+    if (filtered) {
+      const { shown, older } = splitResults(matches, resultsLimit);
+      return { days: groupJournal(shown), matches, shown: shown.length, older };
+    }
     // Granica „ostatnich 30 dni” przesuwa się o północy (audyt UI #32).
     const { recent, older } = splitRecent(matches, dayNow, olderShown);
-    return { days: groupJournal(recent), shown: recent.length, older };
-  }, [journal, filter, filtered, olderShown, dayNow, roomOf]);
+    return { days: groupJournal(recent), matches, shown: recent.length, older };
+  }, [journal, applied, filtered, resultsLimit, olderShown, dayNow, roomOf]);
 
-  const calendarEntries = useMemo(() => view.days.flatMap((d) => d.sites.flatMap((g) => g.entries)), [view.days]);
+  const showOlder = () => (filtered ? setPortion({ filter: applied, limit: view.shown + OLDER_STEP }) : setOlderShown((n) => n + OLDER_STEP));
+  // Kalendarz budowy zna wszystkie dni, oś tylko pokazaną porcję: dzień spoza niej dokładamy, zanim kalendarz do niego
+  // przewinie (faza przechwytywania jest przed `onClick` przycisku dnia).
+  const revealCalendarDay = (ev: MouseEvent) => {
+    const key = (ev.target as Element).closest<HTMLElement>("[data-calendar-day]")?.dataset.calendarDay;
+    if (!key || view.days.some((d) => d.key === key)) return;
+    flushSync(() => setPortion({ filter: applied, limit: resultsUpToDay(view.matches, key) }));
+  };
 
   // Podział godzin każdego dnia (H2, `siteHours.ts`): zegar w nagłówku otwiera okno zawsze (1.5 planu
   // Praca 2026-10-24); godziny przy budowach i „a + b h” tylko przy kilku budowach albo wpisanych godzinach.
+  // Z całego dziennika, nie z wyników filtra: godziny dnia zależą od wszystkich budów tego dnia.
+  const journalByDay = useMemo(() => entriesByDay(journal, dayKeyOf), [journal]);
   const hoursByDay = useMemo(() => {
     const out = new Map<string, { split: DayHours; detailed: boolean }>();
     for (const d of view.days) {
       const work = workOn(shifts, d.key)?.minutes ?? 0;
-      const split = dayHours(journal, studySites, work, d.key, dayKeyOf);
+      const split = dayHours(journalByDay.get(d.key) ?? [], studySites, work, d.key, dayKeyOf);
       out.set(d.key, { split, detailed: split.sites.length > 1 || split.sites.some((s) => s.set) });
     }
     return out;
-  }, [view.days, shifts, journal, studySites]);
+  }, [view.days, shifts, journalByDay, studySites]);
   // P5.3: separatory tygodni na osi — suma godzin budów z dni tygodnia widocznych na osi.
   const weeks = useMemo(() => weekSeparators(view.days.map((d) => d.key), (k) => hoursByDay.get(k)?.split.sites.reduce((t, x) => t + (x.minutes ?? 0), 0) ?? 0), [view.days, hoursByDay]);
 
@@ -277,7 +297,9 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
               <ReminderRow
                 key={r.kind === "stale-problems" ? "stale" : `${r.kind}-${r.siteId}`}
                 reminder={r}
-                onShow={() => (r.kind === "stale-problems" ? patch({ kind: "open" }) : r.kind === "late-order" || r.kind === "service-due" || r.kind === "pre-cover-test" ? setCard(r.siteId) : openTestEntry(r.site))}
+                onShowProblems={() => patch({ kind: "open" })}
+                onAddTest={openTestEntry}
+                onOpenCard={setCard}
                 coverPhotos={r.kind === "pre-cover-test" ? coverPhotoCount(journal, r.siteId) : 0}
               />
             ))}
@@ -422,7 +444,7 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
               </div>
               {filtered && (
                 <p className="ui-hint flex items-center justify-between gap-2" aria-live="polite" data-testid="journal-results">
-                  <span className="font-mono tabular-nums">Pasuje: {entriesPl(view.shown)}</span>
+                  <span className="font-mono tabular-nums">Pasuje: {entriesPl(view.matches.length)}</span>
                   {filter.site && (
                     <button type="button" onClick={() => setCard(filter.site)} className="ml-auto inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-muted hover:text-foreground coarse:min-h-11">
                       <MapPin className="size-3.5" aria-hidden />Karta budowy
@@ -445,7 +467,9 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
             ) : (
               <div className="space-y-5 xl:col-start-1" data-testid="journal-list">
                 {/* P4.3: kalendarz budowy przy wybranej budowie — dni z wpisami przewijają oś. */}
-                {filter.site && dirById.has(filter.site) && <SiteCalendar key={filter.site} entries={calendarEntries} />}
+                {filter.site && dirById.has(filter.site) && (
+                  <div onClickCapture={revealCalendarDay}><SiteCalendar key={filter.site} entries={view.matches} /></div>
+                )}
                 {view.days.map((d) => {
                   const sep = weeks.get(d.key);
                   return (
@@ -460,7 +484,7 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
                     </div>
                   )}
                   <section key={d.key} aria-label={d.label} data-journal-day={d.key} className="[content-visibility:auto] [contain-intrinsic-block-size:auto_240px]">
-                    <h4 className="scroll-enter sticky top-(--app-header-h,0px) z-raised -mx-1 mb-2 flex items-baseline justify-between gap-2 border-b border-border/60 bg-background/95 px-1 py-1.5 text-xs font-medium text-muted-foreground backdrop-blur-sm transition-[top] duration-slow ease-out motion-reduce:transition-none [html.header-hidden_&]:top-0">
+                    <h4 className="scroll-enter sticky top-(--app-header-h,0px) z-raised -mx-1 mb-2 flex items-baseline justify-between gap-2 border-b border-border/60 bg-background/95 px-1 py-1.5 text-xs font-medium text-muted-foreground transition-[top] duration-slow ease-out motion-reduce:transition-none [html.header-hidden_&]:top-0">
                       <span className="min-w-0 truncate">{d.label}</span>
                       <span className="flex shrink-0 items-baseline gap-2">
                         {hoursByDay.has(d.key) && (() => {
@@ -546,7 +570,7 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
             )}
 
             {view.older > 0 && (
-              <Button variant="outline" className="mt-4 w-full coarse:h-11 xl:col-start-1 xl:self-start" onClick={() => setOlderShown((n) => n + OLDER_STEP)}>
+              <Button variant="outline" className="mt-4 w-full coarse:h-11 xl:col-start-1 xl:self-start" onClick={showOlder}>
                 Pokaż starsze ({entriesPl(view.older)})
               </Button>
             )}
@@ -609,7 +633,6 @@ export function StudyJournal({ onPractice }: { onPractice: (topicId: string) => 
   );
 }
 
-/** Jeden wiersz przypomnienia: ⚠ w kolorze ostrzeżenia, treść i przycisk pokazujący wpisy, których dotyczy. */
 /** Arkusz nowego wpisu z budową i tematem próby — dla przypomnienia „montaż bez protokołu próby”. */
 function openTestEntry(siteName: string) {
   setSite(siteName);

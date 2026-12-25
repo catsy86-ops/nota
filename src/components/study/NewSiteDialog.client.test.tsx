@@ -6,6 +6,8 @@ vi.mock("sonner", () => ({ toast: toastMock }));
 
 import { NewSiteDialog } from "./NewSiteDialog";
 import { addClient } from "@/lib/clients/store";
+import { saveSiteCard, setSite } from "@/lib/study/store";
+import { tradePrefsStore } from "@/lib/study/tradePrefs";
 import { yjsStore } from "@/lib/yjsStore";
 
 beforeEach(async () => {
@@ -15,6 +17,28 @@ beforeEach(async () => {
 afterEach(() => cleanup());
 
 const open = () => render(<NewSiteDialog open onOpenChange={() => {}} dir={[]} onCreated={() => {}} initialJob />);
+
+describe("NewSiteDialog: bieżąca branża", () => {
+  const createElectric = () => {
+    render(<NewSiteDialog open onOpenChange={() => {}} dir={[]} onCreated={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "Elektryk" }));
+    fireEvent.change(screen.getByLabelText("Nazwa budowy"), { target: { value: "Klonowa 3" } });
+    fireEvent.click(screen.getByRole("button", { name: "Utwórz budowę" }));
+  };
+
+  it("nowa budowa przestawia branżę, gdy żadna budowa nie jest wybrana, a przy wybranej nie", () => {
+    tradePrefsStore.set({ on: ["hydraulik", "elektryk"], def: "hydraulik" });
+    createElectric();
+    expect(tradePrefsStore.get().def).toBe("elektryk");
+
+    cleanup();
+    saveSiteCard("a", { name: "Lipowa 5", address: "", investor: "", trade: "hydraulik" });
+    setSite("Lipowa 5");
+    expect(tradePrefsStore.get().def).toBe("hydraulik");
+    createElectric();
+    expect(tradePrefsStore.get().def).toBe("hydraulik");
+  });
+});
 
 describe("NewSiteDialog: klient z kartoteki (2.1)", () => {
   it("telefon i adres klienta wchodzą po wyjściu z pola, a nie przy pisaniu krótszej nazwy", () => {

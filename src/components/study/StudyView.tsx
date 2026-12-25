@@ -44,8 +44,11 @@ import { onPlanHandoff } from "@/lib/plans/planHandoff";
 import type { QuizScope } from "./QuizPanel";
 import { useLatch } from "@/hooks/useLatch";
 import { StudyJournal } from "./StudyJournal";
-import { toggleTrade, tradePrefsStore, useTradePrefs } from "@/lib/study/tradePrefs";
+import { toggleTrade, tradePrefsStore } from "@/lib/study/tradePrefs";
 import { BASE_TRADE } from "@/lib/study/trades/registry";
+import { useCurrentSite } from "@/lib/study/currentSite";
+import { TradeContext, useTrade } from "./tradeContext";
+import { TradeSwitch } from "./TradeSwitch";
 import { PressureRunWatcher } from "./PressureRunWatcher";
 import { photoEntryToast, photoSaveFailed, photoUnreadable } from "./useJournalPhotoEdits";
 import { enqueuePhoto, resumePhotoQueue, setPhotoQueueReporter } from "@/lib/study/photoQueue";
@@ -143,7 +146,7 @@ const TOOL_PILL = "pressable inline-flex items-center gap-2 rounded-full border 
 
 /** Rząd narzędzi Pracy (nowy plan 3.5): każdy przycisk ma ikonę i podpis, na wąskim ekranie zawija się. */
 function StudyTools({ onStats, className }: { onStats?: () => void; className?: string }) {
-  const heights = useTradePrefs().on.includes("hydraulik");
+  const heights = useTrade() === BASE_TRADE;
   return (
     <div className={cn("flex flex-wrap items-center gap-2", className)}>
       {onStats && (
@@ -215,8 +218,11 @@ function StudyScreen() {
   // Nauka i Statystyki montują się dopiero po pierwszym użyciu (P1.2) — ukryta `<Activity>` też by je pobrała.
   const learnUsed = useLatch(group === "learn");
   const onGroup = (g: string) => setTab(g === "learn" ? lastLearn : g);
-  // Karta budowy mieszka w Dzienniku: link `?budowa=` otwiera ją po wejściu w zakładkę (jak z „Dziś”).
-  const openCard = (siteId: string) => { window.history.replaceState(window.history.state, "", siteCardUrl(siteId)); setTab("journal"); };
+  const { sites, current, trade } = useCurrentSite();
+  // Karta budowy mieszka w Dzienniku: link `?budowa=` otwiera ją po wejściu w zakładkę (jak z „Dziś”), a gdy Dziennik już
+  // jest na ekranie, na znak `cardRequest` — sama zmiana adresu niczego w nim nie uruchamia.
+  const [cardRequest, setCardRequest] = useState(0);
+  const openCard = (siteId: string) => { window.history.replaceState(window.history.state, "", siteCardUrl(siteId)); setTab("journal"); setCardRequest((n) => n + 1); };
   // PR1: „Opisz” w dymku po zdjęciu usterki. Kolejka zdjęć zna tylko nazwę budowy, a jej odbiorca ustawia się raz — stąd ref.
   const openFaults = (siteName: string) => {
     const site = findSiteByName(siteDirectoryOf(getStudy()), siteName);
@@ -305,7 +311,6 @@ function StudyScreen() {
   // Telefon (Faza 3 planu wyglądu): narzędzia Pracy za przyciskiem obok tytułu, rozwijane nad zakładkami — nie dwa rzędy
   // pigułek nad treścią. Rozwijany rząd, nie okienko: Wysokości i Kalkulatory trzymają własne okna w swoim przycisku.
   const [toolsOpen, setToolsOpen] = useState(false);
-  const study = useStudy();
   // `run` wymusza świeży start, także gdy ćwiczysz ten sam temat drugi raz.
   const [run, setRun] = useState(0);
   // Problem zamieniony w pytanie (§4.2): jeden dialog dla całego ekranu, otwierany zdarzeniem.
@@ -387,9 +392,13 @@ function StudyScreen() {
     window.history.replaceState(window.history.state, "", window.location.pathname + (rest ? `?${rest}` : ""));
     requestJournalReport(req);
   }, []);
-  // Link do karty budowy (`?budowa=`) ma otworzyć Dziennik, bo tam leży karta.
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- żądanie z adresu albo z innego modułu; zmiana zakładki zapisuje wybór (localStorage), więc nie w renderze
-  useEffect(() => { if (readSiteParam() !== null) setTab("journal"); }, []);
+  // Link do karty budowy (`?budowa=`, też z palety przy otwartej Pracy) ma otworzyć Dziennik, bo tam leży karta.
+  useEffect(() => {
+    if (readSiteParam() === null) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- żądanie z adresu albo z innego modułu; zmiana zakładki zapisuje wybór (localStorage), więc nie w renderze
+    setTab("journal");
+    setCardRequest((n) => n + 1);
+  }, [location.key]);
   // Wyjście z Nauki zamyka arkusz — inaczej otworzyłby się sam przy powrocie.
   useEffect(() => closeJournalSheet, []);
 
@@ -420,14 +429,15 @@ function StudyScreen() {
       {/* Rząd tytułu: na telefonie i tablecie klucz rozwija narzędzia pod tytułem; od `lg` skróty stoją wprost obok tytułu (węziej na niego nachodziły)
           (P4 planu rozwoju — widoczne jednym kliknięciem, ale już nie nad zakładkami). */}
       <PageActions>
-        <div data-inline-actions>
+        <div data-inline-actions className="flex flex-wrap items-center gap-2">
+          <TradeSwitch trade={trade} sites={sites} current={current} onOpenCard={openCard} />
           <IconButton className="lg:hidden" aria-label="Narzędzia Pracy" aria-expanded={toolsOpen} aria-controls="work-tools" onClick={() => setToolsOpen((o) => !o)}>
             <Wrench className="size-5" aria-hidden />
           </IconButton>
-          <div className="max-lg:hidden"><StudyTools onStats={() => setStatsOpen(true)} /></div>
+          <div className="max-lg:hidden"><TradeContext value={trade}><StudyTools onStats={() => setStatsOpen(true)} /></TradeContext></div>
         </div>
       </PageActions>
-      <div id="work-tools" hidden={!toolsOpen} className="-mt-2 lg:hidden"><StudyTools onStats={() => setStatsOpen(true)} /></div>
+      <div id="work-tools" hidden={!toolsOpen} className="-mt-2 lg:hidden"><TradeContext value={trade}><StudyTools onStats={() => setStatsOpen(true)} /></TradeContext></div>
       {/* Jedno okno statystyk dla wszystkich zakładek — otwiera je menu z kluczem. */}
       {statsUsed && <Suspense fallback={null}><StudyStatsDialog open={statsOpen} onOpenChange={setStatsOpen} onPractice={() => { setStatsOpen(false); changeScope({ kind: "all" }); setTab("quiz"); }} /></Suspense>}
       <PressureRunWatcher />
@@ -455,7 +465,7 @@ function StudyScreen() {
         </TabsContent>
         <TabsContent value="journal" forceMount className="mt-4 data-[state=inactive]:hidden">
           <Activity mode={group === "journal" ? "visible" : "hidden"}>
-            <StudyJournal onPractice={practice} />
+            <TradeContext value={trade}><StudyJournal onPractice={practice} cardRequest={cardRequest} /></TradeContext>
           </Activity>
         </TabsContent>
         <TabsContent value="clients" className="mt-4">

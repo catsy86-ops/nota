@@ -28,6 +28,24 @@ describe("scrollToStartWithin", () => {
     outer.remove();
   });
 
+  it("okno pomniejszone animacją otwarcia: cel liczy się w rozmiarze docelowym", () => {
+    const box = document.createElement("div");
+    const el = document.createElement("section");
+    box.appendChild(el);
+    document.body.appendChild(box);
+    box.style.overflowY = "auto";
+    for (const [k, value] of Object.entries({ scrollHeight: 14000, clientHeight: 600, offsetHeight: 600 })) Object.defineProperty(box, k, { value });
+    // Skala 0,95: pudełko ma na ekranie 570 px, a nagłówek odległy o 9000 px wygląda na odległy o 8550.
+    box.getBoundingClientRect = () => ({ ...rect(100), height: 570 });
+    el.getBoundingClientRect = () => rect(100 + 9000 * 0.95);
+    box.scrollTo = vi.fn() as unknown as typeof box.scrollTo;
+
+    scrollToStartWithin(el, "auto");
+
+    expect((box.scrollTo as unknown as ReturnType<typeof vi.fn>).mock.calls[0][0].top).toBeCloseTo(9000, 5);
+    box.remove();
+  });
+
   it("bez przewijanego przodka używa scrollIntoView", () => {
     const el = document.createElement("div");
     document.body.appendChild(el);

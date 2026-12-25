@@ -88,7 +88,7 @@ export async function enablePush(server: string, token = ""): Promise<void> {
   const permission = Notification.requestPermission();
   if ((await permission) !== "granted") throw new Error("Brak zgody na powiadomienia w przeglądarce.");
   const { publicKey, enc, reg } = (await (await call(server, "/vapid", "GET", undefined, false, token)).json()) as { publicKey?: string; enc?: number; reg?: number };
-  if (typeof publicKey !== "string") throw new Error("To nie jest serwer powiadomień G.");
+  if (typeof publicKey !== "string") throw new Error("To nie jest serwer powiadomień NOTEK.");
   const key = keyBytes(publicKey);
   const swReg = await navigator.serviceWorker.ready;
   let sub = await swReg.pushManager.getSubscription();

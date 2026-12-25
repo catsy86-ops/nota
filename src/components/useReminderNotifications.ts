@@ -11,6 +11,7 @@ import { doneTarget, snoozeTarget } from "@/lib/reminderRepeat";
 import { formatReminderShort } from "@/lib/reminderTime";
 import { notePath } from "@/lib/viewRoute";
 import { toast } from "sonner";
+import { pluralPl } from "@/lib/plural";
 import type { Note } from "@/hooks/useNotes";
 import { seriesDay } from "@/lib/reminderRepeat";
 import { planDueReminders } from "@/lib/reminderDue";
@@ -126,7 +127,7 @@ export function useReminderNotifications(
     const now = Date.now();
     const at = parseNaturalDate(text, new Date(now))?.getTime() ?? null;
     if (at === null || at <= now) {
-      toast.error(`Nie rozumiem „${text.slice(0, 40)}”`, {
+      toast.error(`Nie rozpoznano terminu „${text.slice(0, 40)}”`, {
         description: "Przypomnienie zostało bez zmian. Wpisz np. „jutro 9:00” albo „piątek 8:00”.",
         action: { label: "Otwórz", onClick: () => onOpenRef.current?.(note.id) },
       });
@@ -221,7 +222,7 @@ export function useReminderNotifications(
         // T 2.3: „Odłóż wszystkie o godzinę” odkłada każde wystąpienie jednym kliknięciem; „Cofnij” w toaście
         // przywraca wszystkie naraz. „Zobacz” zostaje jako drugi przycisk dymku.
         const snapshot = due.map((n) => ({ note: n, prev: reminderFields(n) }));
-        toast(`${due.length} przypomnienia czekają`, {
+        toast(`${due.length} ${pluralPl(due.length, ["przypomnienie czeka", "przypomnienia czekają", "przypomnień czeka"])}`, {
           id: "reminders-due",
           description: names.join(" · ") + (rest > 0 ? ` i ${rest} więcej` : ""),
           duration: 30000,

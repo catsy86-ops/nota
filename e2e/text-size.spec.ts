@@ -43,6 +43,25 @@ test("największy rozmiar: skala korzenia 140 % i bez poziomego przewijania na t
   }
 });
 
+// Akcje działu stoją obok tytułu, dopóki się mieszczą, a potem schodzą pod niego. Dawniej wchodziły na tytuł.
+test("główka: akcje działu nie zasłaniają tytułu przy dużym tekście i na wąskim oknie", async ({ page }) => {
+  await withStep(page, 4);
+  for (const [path, width] of [["/praca", 390], ["/grafik", 320], ["/kalendarz", 768], ["/praca", 1024]] as const) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(path);
+    await expect(page.locator("[data-page-head] h1")).toBeVisible();
+    await expect(page.locator("[data-page-actions] button:visible").first()).toBeVisible();
+    const covered = await page.evaluate(() => {
+      const title = document.querySelector("[data-page-head] h1")!.getBoundingClientRect();
+      return [...document.querySelectorAll("[data-page-actions] button")]
+        .map((b) => ({ name: b.getAttribute("aria-label") ?? b.textContent, r: b.getBoundingClientRect() }))
+        .filter(({ r }) => r.width > 0 && r.left < title.right && r.right > title.left && r.top < title.bottom && r.bottom > title.top)
+        .map((x) => x.name);
+    });
+    expect(covered, `akcje na tytule: ${path} przy ${width} px`).toEqual([]);
+  }
+});
+
 test("mniejszy rozmiar zmniejsza korzeń do 90 %", async ({ page }) => {
   await withStep(page, 0);
   await page.goto("/");

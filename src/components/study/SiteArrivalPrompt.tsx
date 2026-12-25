@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { useLatestRef } from "@/hooks/useLatestRef";
 import { dayKey } from "@/lib/reminderOccurrences";
 import { useStudyReady, yStudy } from "@/lib/study/data";
+import { setSite } from "@/lib/study/siteActions";
 import { arrivalSite } from "@/lib/study/siteArrival";
 import { siteArrivalStore } from "@/lib/study/siteArrivalPrefs";
 import { enterEntryCheck, useEntryCheck } from "@/lib/study/entryCheckStore";
@@ -46,7 +47,8 @@ export default function SiteArrivalPrompt() {
           duration: 20000,
           action: {
             label: "Wchodzę",
-            onClick: () => { enterEntryCheck(site.id, today); toast.success(`Zapisano wejście: ${site.name}`); },
+            // `setSite` jak w „Przed wejściem”: następny „+ Wpis” idzie na tę budowę, nie na wczoraj używaną.
+            onClick: () => { enterEntryCheck(site.id, today); setSite(site.name); toast.success(`Zapisano wejście: ${site.name}`); },
           },
         });
       },

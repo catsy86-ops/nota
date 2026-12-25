@@ -13,7 +13,7 @@ import { toast } from "sonner";
 import { ClientDatalist } from "@/components/clients/ClientDatalist";
 import { fillFromClient, findClientByName, proposeClient } from "@/lib/clients/siteClient";
 import { getClients } from "@/lib/clients/store";
-import { saveSiteCard, setSiteRate } from "@/lib/study/store";
+import { getStudy, saveSiteCard, setSiteRate } from "@/lib/study/store";
 import { getSitePoints } from "@/lib/study/pointsStore";
 import { applySitePattern, patternFromSite, useSitePatterns } from "@/lib/study/sitePatterns";
 import { JOB_SCOPE_MAX } from "@/lib/study/jobs";
@@ -22,7 +22,8 @@ import type { SitePackage } from "@/lib/study/sitePackage";
 import { readSitePackageFile } from "@/lib/study/sitePackageIo";
 import { tradeOf, tradePack } from "@/lib/study/trades/registry";
 import type { TradeId } from "@/lib/study/trades/types";
-import { useTradePrefs } from "@/lib/study/tradePrefs";
+import { useCurrentSite } from "@/lib/study/currentSite";
+import { followTrade, useTradePrefs } from "@/lib/study/tradePrefs";
 import { TradeChoice } from "./SiteTradeRow";
 
 interface NewSiteDialogProps {
@@ -52,10 +53,11 @@ export function NewSiteDialog({ open, onOpenChange, dir, onCreated, initialJob =
   const [form, setForm] = useState(EMPTY);
   const patterns = useSitePatterns();
   const [job, setJob] = useState(initialJob);
-  // Branża nowej budowy: wybrana tutaj, wzięta z szablonu albo domyślna. Przy jednej włączonej okno o nią nie pyta.
-  const { on: enabledTrades, def } = useTradePrefs();
+  // Branża nowej budowy: wybrana tutaj, wzięta z szablonu albo bieżąca. Przy jednej włączonej okno o nią nie pyta.
+  const { on: enabledTrades } = useTradePrefs();
+  const { trade: onScreen } = useCurrentSite();
   const [picked, setPicked] = useState<TradeId | null>(null);
-  const trade = picked ?? def;
+  const trade = picked ?? onScreen;
   const { examples } = tradePack(trade);
   const trimmed = form.name.trim();
   const clash = trimmed ? findSiteByName(dir, trimmed) : undefined;
@@ -103,6 +105,9 @@ export function NewSiteDialog({ open, onOpenChange, dir, onCreated, initialJob =
       ? patterns.find((p) => p.id === sel.slice(PATTERN_PREFIX.length))
       : template ? patternFromSite(template.name, template, getSitePoints(template.id), Date.now()) : null;
     if (!saveSiteCard(id, { ...base, trade })) return;
+    // Bez wybranej budowy ekran pokazuje ostatnią z bieżącej branży, a ma to być ta nowa. Wybranej nie ruszamy: następny
+    // wpis trafiłby na nie tę budowę, a sama zmiana branży rozjechałaby się z nagłówkiem.
+    if (!getStudy().site.trim()) followTrade(trade);
     if (pattern) applySitePattern(id, pattern);
     if (template?.rate) setSiteRate(id, template.rate);
     if (job) setJobMeta(id, { scope: form.scope.trim() || undefined });

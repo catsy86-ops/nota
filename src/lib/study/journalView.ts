@@ -211,10 +211,33 @@ export function splitRecent<E extends JournalEntry>(entries: readonly E[], now: 
   const recent = entries.filter((e) => e.at >= since);
   if (extra <= 0) return { recent, older: entries.length - recent.length };
   const older = entries.filter((e) => e.at < since).sort(entryNewestFirst);
-  let n = Math.min(extra, older.length);
-  while (n > 0 && n < older.length && dayKey(older[n].at) === dayKey(older[n - 1].at)) n++;
+  const n = wholeDays(older, extra);
   return { recent: [...recent, ...older.slice(0, n)], older: older.length - n };
 }
+
+/** `limit` najnowszych z posortowanych (od najnowszego) wpisów, w górę do pełnego dnia. */
+function wholeDays(sorted: readonly JournalEntry[], limit: number): number {
+  let n = Math.min(limit, sorted.length);
+  while (n > 0 && n < sorted.length && dayKey(sorted[n].at) === dayKey(sorted[n - 1].at)) n++;
+  return n;
+}
+
+/** Tyle najnowszych wyników filtra jest na osi od razu; dalsze porcjami za „Pokaż starsze”. */
+export const RESULTS_FIRST = 100;
+
+/**
+ * Najnowsze `limit` wyników filtra (w górę do pełnego dnia) i liczba pozostałych: jedna litera w wyszukiwarce potrafi
+ * pasować do całego dziennika, a tysiące wierszy naraz zacinają telefon.
+ */
+export function splitResults<E extends JournalEntry>(matches: readonly E[], limit: number): { shown: E[]; older: number } {
+  const sorted = [...matches].sort(entryNewestFirst);
+  const n = wholeDays(sorted, limit);
+  return { shown: sorted.slice(0, n), older: sorted.length - n };
+}
+
+/** Limit dla `splitResults`, przy którym na osi jest dzień `key` („2026-10-14”) — skok z kalendarza budowy. */
+export const resultsUpToDay = (matches: readonly JournalEntry[], key: string): number =>
+  matches.reduce((n, e) => (dayKey(e.at) >= key ? n + 1 : n), 0);
 
 /**
  * Ostatnie różne teksty z tej budowy, od najnowszego — pigułki pod pustym polem „Co się dzieje?”.

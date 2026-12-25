@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EMPTY_SHIFT_DATA, type ShiftData } from "@/lib/shifts/model";
 import { buildJournalReport, dayKeyOf, reportBody } from "./report";
-import { cleanSiteHours, dayHours, evenShare, parseHours, siteMinutesInRange, siteMinutesOn } from "./siteHours";
+import { cleanSiteHours, dayHours, entriesByDay, evenShare, parseHours, siteMinutesInRange, siteMinutesOn } from "./siteHours";
 import { siteKey } from "./sites";
 import type { JournalEntry } from "./yStudy";
 
@@ -62,6 +62,15 @@ describe("dayHours", () => {
       { siteId: A, site: "Lipowa 5", minutes: 300, set: true },
       { siteId: B, site: "Polna 2", minutes: 300, set: false },
     ]);
+  });
+
+  it("same wpisy dnia (`entriesByDay`) dają to samo co cały dziennik", () => {
+    const byDay = entriesByDay(journal, dayKeyOf);
+    expect([...byDay].map(([k, list]) => [k, list.map((x) => x.id)])).toEqual([["2026-10-14", ["1", "2"]], ["2026-10-15", ["3"]]]);
+    const cards = { [A]: { name: "Lipowa 5", hours: [{ id: "2026-10-14", minutes: 300 }, { id: "2026-10-16", minutes: 60 }] } };
+    for (const key of ["2026-10-14", "2026-10-15", "2026-10-16"]) {
+      expect(dayHours(byDay.get(key) ?? [], cards, WORK, key, dayKeyOf)).toEqual(dayHours(journal, cards, WORK, key, dayKeyOf));
+    }
   });
 
   it("budowa z godzinami, ale bez wpisu tego dnia, też się liczy", () => {

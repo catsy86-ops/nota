@@ -92,13 +92,13 @@ export const WORK_STEPS: GuideStep[] = [
 /** Jak przełączać branże Pracy: włączenie, nowa budowa, zmiana w karcie, dwie naraz, wyłączenie. */
 export const TRADE_STEPS: readonly GuideStep[] = [
   {
-    id: "trade-on", art: "toggles", title: "Włącz swoje branże",
-    desc: "Ustawienia → Ogólne → „Branże”: włącz Hydraulika, Elektryka albo obie. „Domyślna dla nowych budów” to branża, którą dostanie też budowa założona prosto z wpisu.",
+    id: "trade-switch", art: "trades", title: "Przełącz obok tytułu",
+    desc: "W Pracy kliknij nazwę branży obok tytułu i wybierz drugą. Ekran przejdzie na ostatnią budowę tej branży, a nowe budowy też ją dostaną. Wybór budowy innej branży przełącza ją sam.",
+    phone: "W Pracy stuknij nazwę branży obok tytułu i wybierz drugą. Ekran przejdzie na ostatnią budowę tej branży, a nowe budowy też ją dostaną. Wybór budowy innej branży przełącza ją sam.",
   },
   {
     id: "trade-new", art: "trades", chip: "nowa", title: "Branża nowej budowy",
-    desc: "W oknie „Nowa budowa” kliknij Hydraulik albo Elektryk. Etapy, punkty, materiał, listy i dokumenty ustawią się same.",
-    phone: "W oknie „Nowa budowa” stuknij Hydraulik albo Elektryk. Etapy, punkty, materiał, listy i dokumenty ustawią się same.",
+    desc: "Nowa budowa dostaje bieżącą branżę. Inną wybierzesz w oknie „Nowa budowa”, a etapy, punkty, materiał, listy i dokumenty ustawią się same.",
   },
   {
     id: "trade-change", art: "site", chip: "Papiery", title: "Zmiana branży budowy",
@@ -111,7 +111,7 @@ export const TRADE_STEPS: readonly GuideStep[] = [
   },
   {
     id: "trade-off", art: "toggles", chip: "jedna", title: "Jedna branża, bez pytań",
-    desc: "Wyłącz w Ustawieniach tę, której nie używasz. Wybór branży zniknie z Pracy, a jej budowy i wpisy zostaną. Bez Hydraulika chowa się też Nauka, postęp zostaje.",
+    desc: "Wyłącz w Ustawieniach tę, której nie używasz. Nowa budowa przestanie pytać o branżę, a budowy i wpisy zostaną. Bez Hydraulika chowa się też Nauka, postęp zostaje.",
   },
 ];
 

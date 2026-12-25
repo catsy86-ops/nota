@@ -81,7 +81,11 @@ export function ViewTitle({ view, title, count, lead, crumbs, className }: {
           </button>
         </nav>
       )}
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-4">
+      {/* `data-inline-actions` w treści: akcje stoją obok tytułu także na telefonie (krótki przełącznik widoku —
+          Faza 3 planu wyglądu: o jeden rząd mniej nad treścią działu). To rząd z zawijaniem, nie siatka: gdy tytuł i akcje
+          się nie mieszczą (wąski ekran, duży tekst), akcje schodzą pod tytuł. Kolumna `minmax(0,1fr)` kurczyła się wtedy
+          do zera i akcje zasłaniały tytuł. */}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-4 has-data-inline-actions:flex has-data-inline-actions:flex-wrap has-data-inline-actions:justify-between has-data-inline-actions:gap-y-3">
         {/* `section-title`: podkreślenie piórem w kolorze działu (plan motywów 2.4, CSS w index.css). */}
         <h1 className="section-title col-start-1 row-start-1 justify-self-start font-display text-3xl font-bold tracking-tight text-foreground">{title ?? VIEW_LABEL[view]}</h1>
         {view === "today" && (
@@ -92,9 +96,7 @@ export function ViewTitle({ view, title, count, lead, crumbs, className }: {
           </div>
         )}
         {leadText && <p data-page-lead className="col-span-2 mt-2 max-w-prose text-sm text-muted-foreground sm:col-span-1 sm:col-start-1 sm:row-start-2">{leadText}</p>}
-        {/* `data-inline-actions` w treści: akcje stoją obok tytułu także na telefonie (krótki przełącznik widoku —
-            Faza 3 planu wyglądu: o jeden rząd mniej nad treścią działu). */}
-        <PageActionsSlot className="col-span-2 mt-3 flex flex-wrap items-center gap-2 empty:hidden has-data-inline-actions:col-span-1 has-data-inline-actions:col-start-2 has-data-inline-actions:row-start-1 has-data-inline-actions:mt-0 has-data-inline-actions:self-center sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:mt-0 sm:justify-end" />
+        <PageActionsSlot className="col-span-2 mt-3 flex flex-wrap items-center gap-2 empty:hidden has-data-inline-actions:mt-0 has-data-inline-actions:self-center sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:mt-0 sm:justify-end" />
       </div>
     </header>
   );

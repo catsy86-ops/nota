@@ -83,7 +83,7 @@ export const CHECKLIST: ChecklistItem[] = [
   { id: "proba-3", topic: "proba-wody", text: "Protokół odbiorowy: 9 bar, zgodnie z wymogami prawa." },
   { id: "proba-4", topic: "proba-wody", text: "Próba wodna: ciśnienie próbne = 1,5 × robocze; przed próbą odłącz armaturę i odpowietrz." },
   { id: "punkty-1", topic: "punkty", text: "Wysokości punktów trzymaj według standardu firmy (patrz „Ściąga” poniżej)." },
-  { id: "punkty-2", topic: "punkty", text: "Średnice według projektu; bez oznaczeń dobierz do przepływów, a w razie wątpliwości zapytaj Grzegorza." },
+  { id: "punkty-2", topic: "punkty", text: "Średnice według projektu; bez oznaczeń dobierz do przepływów, a w razie wątpliwości zapytaj kierownika budowy." },
   { id: "podtynk-1", topic: "podtynk", critical: true, text: "Zapytaj o elementy podtynkowe PRZED wyznaczaniem punktów; jeśli będą — nie rób punktu, czekaj na zestaw od inwestora.", risk: "Punkt pod zestaw podtynkowy = kucie i przeróbki.", wrong: ["Punkty wyznacza się najpierw, elementy podtynkowe dochodzą później bez pytania.","Przy elementach podtynkowych punkt robi się bez czekania na zestaw.","Pytanie o elementy podtynkowe ma sens dopiero po odbiorze."] },
   { id: "piony-1", topic: "piony", text: "Piony 110 z rewizjami w dostępnych miejscach; pion stabilny, z kompensacją wydłużeń." },
   { id: "piony-2", topic: "piony", text: "Podejścia (WC, umywalka, wanna, brodzik, pralka, zmywarka, zlew) we właściwych średnicach i ze spadkami." },

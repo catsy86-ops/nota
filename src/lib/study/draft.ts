@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { createPersistedStore } from "@/lib/persistedStore";
 import { type Fitting } from "./fittings";
 import type { Pipe } from "./pipes";
-import { type PressureTest } from "./pressureTest";
+import { TEST_TOPICS, type PressureTest } from "./pressureTest";
 import { JOURNAL_DRAFT_KEY } from "./keys";
 import { type GeoPoint } from "./geo";
 import { cleanEntryParts, JOURNAL_KINDS, type JournalKind } from "./journalEntry";
@@ -101,8 +101,12 @@ export function setJournalDraftTopic(topic: string) {
   patchJournalDraft({ topic, checked: [] });
 }
 
-/** Po zapisie wpisu: rodzaj i temat zostają (kolejny wpis zwykle dotyczy tego samego). */
+/**
+ * Po zapisie wpisu temat zostaje (kolejny wpis zwykle dotyczy tego samego), a rodzaj wraca do „Zrobione”: zapamiętany
+ * „Problem” robił z następnych wpisów uwagi w protokole klienta. Temat próby też się czyści, bo otwiera pola protokołu
+ * próby i włącza przypomnienie o niej.
+ */
 export function clearJournalDraft() {
-  const { topic, kind } = store.get();
-  store.set({ ...EMPTY_DRAFT, topic, kind });
+  const { topic } = store.get();
+  store.set({ ...EMPTY_DRAFT, topic: TEST_TOPICS.has(topic) ? "" : topic });
 }

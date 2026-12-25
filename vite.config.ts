@@ -44,7 +44,7 @@ function previewSecurityHeaders(): Record<string, string> {
 
 /**
  * Silniki ładowane na żądanie (OCR, Mermaid, PDF.js) leżą pod ścieżką z wersją w cache „immutable” — strona aplikacji
- * (fallback SPA zamiast brakującego pliku) nie może tam trafić. Workbox wkleja treść funkcji do service workera.
+ * (fallback SPA zamiast brakującego pliku) nie może tam trafić. To samo dotyczy kawałków kodu z `/assets/`. Workbox wkleja treść funkcji do service workera.
  */
 const notHtml = { cacheWillUpdate: async ({ response }: { response: Response }) => (response && !(response.headers.get("content-type") ?? "").includes("text/html") ? response : null) };
 
@@ -205,6 +205,9 @@ export default defineConfig(() => ({
             options: {
               cacheName: "static-assets",
               expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 * 24 * 60 },
+              // Własny plugin wyłącza domyślny warunek „tylko 200” — bez tej linii zapisałby się też błąd 404.
+              cacheableResponse: { statuses: [200] },
+              plugins: [notHtml],
             },
           },
           {

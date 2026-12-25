@@ -88,7 +88,7 @@ export function createYjsStore(dbName: string, images: ImageStore = defaultImage
   const pendingOpen = opts.beforeOpen?.(dbName) ?? null;
   let persistence: IndexeddbPersistence = pendingOpen ? (null as unknown as IndexeddbPersistence) : new IndexeddbPersistence(dbName, doc);
   const opened: Promise<void> = pendingOpen ? pendingOpen.then(() => { persistence = new IndexeddbPersistence(dbName, doc); }) : Promise.resolve();
-  trackPersistence(doc, () => persistence);
+  trackPersistence(doc, () => persistence, () => Y.encodeStateAsUpdate(doc));
   let readyPromise: Promise<void> | null = null;
 
   /** Liczniki do raportu diagnostycznego — tylko flagi, bez treści notatek. */

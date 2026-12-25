@@ -195,7 +195,7 @@ export interface ShiftBonus {
 const BONUS_NAME_MAX = 40;
 export const BONUS_MAX_AMOUNT = 1_000_000;
 export const BONUS_MAX_PER_DATA = 500;
-const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+export const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 /** Dane premii z zewnątrz (kopia, peer) → poprawna premia albo `null`. */
 export function cleanBonus(raw: unknown): ShiftBonus | null {

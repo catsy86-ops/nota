@@ -11,6 +11,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { toastWithUndo } from "@/lib/undoToast";
@@ -493,27 +494,25 @@ function BonusPanel({ monthKey, bonuses }: { monthKey: string; bonuses: ShiftBon
   );
 }
 
-/** Liczba z pola w złotych: spacje i przecinek dziesiętny z polskiego zapisu. */
-function parseMoneyInput(text: string): number {
-  return Number(text.replace(/s/g, "").replace(",", "."));
-}
-
 /** Pasek wypłaty (B5): kwota brutto z paska, porównana z szacunkiem tego miesiąca. Zapis po wyjściu z pola albo Enter. */
 function PaySlipPanel({ monthKey, estimate, paid, facts }: { monthKey: string; estimate: number; paid: number; facts: PayslipFacts }) {
   const shown = (v: number) => (v > 0 ? String(v).replace(".", ",") : "");
   const [draft, setDraft] = useState(shown(paid));
+  const [error, setError] = useState<string | null>(null);
   const paidKey = `${monthKey}|${paid ?? ""}`;
   // Inny miesiąc albo zapisana kwota odświeża pole. Korekta w renderze (poprzedni klucz w stanie), nie setState w efekcie (react-hooks/set-state-in-effect).
   const [shownPaid, setShownPaid] = useState(paidKey);
   if (shownPaid !== paidKey) {
     setShownPaid(paidKey);
     setDraft(shown(paid));
+    setError(null);
   }
   const cmp = comparePayslip(estimate, paid, facts);
   const save = () => {
-    if (draft.trim() === "") { setPaidGross(monthKey, 0); return; }
-    const v = parseMoneyInput(draft);
-    if (!Number.isFinite(v) || v < 0) { toast.error("Podaj kwotę w złotych, np. 6740,00"); setDraft(shown(paid)); return; }
+    // Puste pole to 0 i kasuje kwotę; nieczytelny tekst zostaje w polu do poprawienia.
+    const v = parseMoney(draft);
+    if (v === null) { setError("Wpisz kwotę w złotych, np. 6740,00."); return; }
+    setError(null);
     setPaidGross(monthKey, v);
   };
   const verdict = !cmp ? null
@@ -522,18 +521,20 @@ function PaySlipPanel({ monthKey, estimate, paid, facts }: { monthKey: string; e
   return (
     <section aria-label="Pasek wypłaty" className={cn(cardVariant("inset"), "mt-4 p-4")}>
       <h3 className="section-caps">Pasek wypłaty</h3>
-      <label className="mt-2 flex flex-col gap-1 text-sm">
-        Wypłacono brutto (zł)
-        <input
-          inputMode="decimal"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={save}
-          onKeyDown={(e) => { if (e.key === "Enter") save(); }}
-          placeholder="np. 6740,00"
-          className="coarse:h-11 rounded-control border border-border bg-background px-3 py-2 tabular-nums"
-        />
-      </label>
+      <Field label="Wypłacono brutto (zł)" error={error} className="mt-2">
+        {(p) => (
+          <Input
+            {...p}
+            inputMode="decimal"
+            value={draft}
+            onChange={(e) => { setDraft(e.target.value); setError(null); }}
+            onBlur={save}
+            onKeyDown={(e) => { if (e.key === "Enter") save(); }}
+            placeholder="np. 6740,00"
+            className="tabular-nums coarse:h-11"
+          />
+        )}
+      </Field>
       {cmp && (
         <div className="mt-3 space-y-1 text-sm" aria-live="polite">
           <p>Szacunek: <span className="tabular-nums">{formatMoney(estimate)}</span> · wypłata: <span className="tabular-nums">{formatMoney(paid)}</span></p>

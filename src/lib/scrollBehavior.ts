@@ -1,3 +1,5 @@
+import { prefersReducedMotion } from "@/lib/motion";
+
 /**
  * Zachowanie przewijania z kodu: `smooth` tylko, gdy ruch nie jest ograniczony.
  * CSS `prefers-reduced-motion` nie wyłącza jawnego `behavior: "smooth"`, więc czytamy
@@ -17,6 +19,9 @@ export function scrollToStartWithin(el: HTMLElement, behavior: ScrollBehavior = 
   while (box && !(/(auto|scroll)/.test(getComputedStyle(box).overflowY) && box.scrollHeight > box.clientHeight)) box = box.parentElement;
   if (!box) { el.scrollIntoView({ block: "start", behavior }); return; }
   const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
-  box.scrollTo({ top: box.scrollTop + el.getBoundingClientRect().top - box.getBoundingClientRect().top - margin, behavior });
-}import { prefersReducedMotion } from "@/lib/motion";
-
+  // Okno w trakcie animacji otwarcia jest pomniejszone, więc prostokąty podają krótszą odległość niż ta do przewinięcia.
+  // Przy długiej karcie Ustawień cel wypadał przez to 150 px za wcześnie.
+  const view = box.getBoundingClientRect();
+  const scale = (box.offsetHeight && view.height / box.offsetHeight) || 1;
+  box.scrollTo({ top: box.scrollTop + (el.getBoundingClientRect().top - view.top) / scale - margin, behavior });
+}

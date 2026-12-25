@@ -21,7 +21,85 @@ async function start(page: Page, trades?: { on: string[]; def: string }) {
 
 const noPlumbing = async (el: Locator, where: string) => expect((await el.innerText()).match(PLUMBING)?.[0], where).toBeUndefined();
 
-test("ustawienia: włączenie, domyślna, ostatniej nie da się wyłączyć, „Cofnij” @mobile", async ({ page }) => {
+/** Budowa hydraulika z jednym wpisem i ekran „Budowa” na start — stąd zaczyna przełączanie branż. */
+async function startOnSite(page: Page) {
+  await start(page);
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem("seeded")) return;
+    sessionStorage.setItem("seeded", "1");
+    localStorage.setItem("kaczy.study.tab.v1", "site");
+    localStorage.setItem("kaczy.study.v1", JSON.stringify({ journal: [{ id: "a", at: Date.now() - 86_400_000, kind: "ok", topic: null, text: "Piony", site: "Lipowa 5", checked: [], images: [] }] }));
+  });
+}
+
+const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+const switchTo = async (page: Page, name: string) => {
+  await page.getByTestId("trade-switch").click();
+  await page.getByRole("menuitemradio", { name: new RegExp(`^${name}`) }).click();
+  await expect(page.getByTestId("trade-switch")).toHaveAccessibleName(`Branża: ${name}`);
+};
+
+test("przełącznik obok tytułu: elektryk od zera, nowa budowa, powrót i „Cofnij” @mobile", async ({ page }) => {
+  await startOnSite(page);
+  await page.goto("/praca");
+  const trade = page.getByTestId("trade-switch");
+  await expect(trade).toHaveAccessibleName("Branża: Hydraulik");
+  await expect(page.getByTestId("site-home-card")).toContainText("Lipowa 5");
+
+  // Elektryk nie był nigdzie włączany: przełącznik robi to sam, a „Cofnij” oddaje i budowę, i ustawienie.
+  await switchTo(page, "Elektryk");
+  await expect(page.getByTestId("site-home-empty")).toContainText("Elektryk: nie masz jeszcze budowy");
+  await undoIn(page, "Branża: Elektryk").click();
+  await expect(trade).toHaveAccessibleName("Branża: Hydraulik");
+  await expect(page.getByTestId("site-home-card")).toContainText("Lipowa 5");
+  expect(await page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? "null"), TRADES)).toEqual({ on: ["hydraulik"], def: "hydraulik" });
+
+  await switchTo(page, "Elektryk");
+  await page.getByTestId("site-home-new").click();
+  const dialog = page.getByRole("dialog", { name: /Nowa budowa/ });
+  await expect(dialog.getByRole("group", { name: "Branża" }).getByRole("button", { name: "Elektryk" })).toHaveAttribute("aria-pressed", "true");
+  await dialog.getByLabel("Nazwa budowy").fill("Klonowa 3");
+  await dialog.getByRole("button", { name: "Utwórz budowę" }).click();
+  await expect(page.getByTestId("site-home-card")).toContainText("Klonowa 3");
+  await expect(page.getByTestId("site-home-stage")).toContainText("Trasowanie");
+
+  // Wybór budowy przełącza branżę, a wybór branży budowę — nagłówek i ekran nie mogą się rozjechać.
+  const pills = page.getByRole("group", { name: "Budowa", exact: true });
+  await pills.getByRole("button", { name: /Lipowa 5/ }).click();
+  await expect(trade).toHaveAccessibleName("Branża: Hydraulik");
+  await switchTo(page, "Elektryk");
+  await expect(pills.getByRole("button", { name: "Elektryk: Klonowa 3" })).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await expect(trade).toHaveAccessibleName("Branża: Elektryk");
+  await expect(page.getByTestId("site-home-card")).toContainText("Klonowa 3");
+});
+
+test("przełącznik: zmiana branży budowy z pustego ekranu i z menu, skrót do Ustawień @mobile", async ({ page }) => {
+  await startOnSite(page);
+  await page.goto("/praca");
+  await switchTo(page, "Elektryk");
+  await page.getByTestId("site-home-retrade").click();
+  await expect(page.getByTestId("site-home-card")).toContainText("Lipowa 5");
+  await expect(page.getByTestId("site-home-stage")).toContainText("Trasowanie");
+  await expect(page.getByTestId("trade-switch")).toHaveAccessibleName("Branża: Elektryk");
+
+  // Z otwartego Dziennika karta też ma się otworzyć: sama zmiana adresu niczego w nim nie uruchamia.
+  await page.getByRole("tab", { name: "Dziennik" }).click();
+  await expect(page.getByTestId("study-journal")).toBeVisible();
+  await page.getByTestId("trade-switch").click();
+  await page.getByRole("menuitem", { name: "Zmień branżę budowy „Lipowa 5”" }).click();
+  const card = page.getByTestId("site-card");
+  await expect(card.getByTestId("site-trade").getByRole("button", { name: "Elektryk" })).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
+  await expect(card).toHaveCount(0);
+
+  await page.getByTestId("trade-switch").click();
+  await page.getByRole("menuitem", { name: "Ustawienia branż" }).click();
+  await expect(page.getByTestId("trade-default")).toHaveValue("elektryk");
+  await expect(page.getByTestId("trade-default")).toBeInViewport();
+});
+
+test("ustawienia: włączenie, bieżąca, ostatniej nie da się wyłączyć, „Cofnij” @mobile", async ({ page }) => {
   await start(page);
   await page.goto("/?settings=ogolne");
   const plumber = page.getByRole("switch", { name: "Hydraulik" });
@@ -153,7 +231,7 @@ test("samouczek „Jak przełączać branże”: z Ustawień i z przewodnika po 
   await page.goto("/?settings=ogolne");
   await page.getByTestId("trade-guide-open").click();
   const guide = page.getByTestId("trade-guide");
-  for (const title of ["Włącz swoje branże", "Branża nowej budowy", "Zmiana branży budowy", "Dwie branże na jednej budowie"]) {
+  for (const title of ["Przełącz obok tytułu", "Branża nowej budowy", "Zmiana branży budowy", "Dwie branże na jednej budowie"]) {
     await expect(guide.getByRole("heading", { name: title })).toBeVisible();
     await guide.getByRole("button", { name: "Dalej" }).click();
   }
@@ -169,7 +247,7 @@ test("samouczek „Jak przełączać branże”: z Ustawień i z przewodnika po 
   await work.getByRole("button", { name: /^Karta 5:/ }).click();
   await work.getByRole("button", { name: "Jak przełączać branże" }).click();
   await expect(work).toHaveCount(0);
-  await expect(guide.getByRole("heading", { name: "Włącz swoje branże" })).toBeVisible();
+  await expect(guide.getByRole("heading", { name: "Przełącz obok tytułu" })).toBeVisible();
 });
 
 test("jedna branża: nikt o nią nie pyta, a bez hydraulika nie ma Nauki i wysokości podejść @mobile", async ({ page }) => {
@@ -195,12 +273,60 @@ for (const theme of ["light", "dark"] as const) {
     await page.getByTestId("trade-default").scrollIntoViewIfNeeded();
     // Samo okno: ekran Notatek za nim dopiero się pojawia i axe liczyłby kontrast półprzezroczystego tekstu.
     await untilOpaque(page.getByRole("dialog"));
-    const tags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
-    expect((await new AxeBuilder({ page }).withTags(tags).include('[role="dialog"]').analyze()).violations.map((v) => v.id)).toEqual([]);
+    expect((await new AxeBuilder({ page }).withTags(AXE_TAGS).include('[role="dialog"]').analyze()).violations.map((v) => v.id)).toEqual([]);
     await page.goto("/praca");
     await page.getByRole("button", { name: /Nowa budowa/ }).first().click();
     await expect(page.getByTestId("new-site-trade")).toBeVisible();
     await untilOpaque(page.getByRole("dialog"));
-    expect((await new AxeBuilder({ page }).withTags(tags).include('[role="dialog"]').analyze()).violations.map((v) => v.id)).toEqual([]);
+    expect((await new AxeBuilder({ page }).withTags(AXE_TAGS).include('[role="dialog"]').analyze()).violations.map((v) => v.id)).toEqual([]);
+  });
+
+  test(`dostępność: przełącznik branży i ekran branży bez budowy (${theme}) @mobile`, async ({ page }) => {
+    await startOnSite(page);
+    await page.addInitScript((t) => localStorage.setItem("kaczy-theme", t), theme);
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+    await page.goto("/praca");
+    await page.getByTestId("trade-switch").click();
+    await untilOpaque(page.getByTestId("trade-menu"));
+    expect((await new AxeBuilder({ page }).withTags(AXE_TAGS).include('[data-testid="trade-menu"]').analyze()).violations.map((v) => v.id)).toEqual([]);
+    await page.getByRole("menuitemradio", { name: /^Elektryk/ }).click();
+    await untilOpaque(page.getByTestId("site-home-empty"));
+    expect((await new AxeBuilder({ page }).withTags(AXE_TAGS).include('[data-page-head]').include('[data-testid="site-home-empty"]').analyze()).violations.map((v) => v.id)).toEqual([]);
   });
 }
+
+test.describe("komputer", () => {
+  test.use({ isMobile: false, hasTouch: false });
+
+  test("przełącznik z klawiatury oddaje fokus przyciskowi, a paleta zmienia branżę i otwiera kartę przy otwartym Dzienniku", async ({ page }) => {
+    await startOnSite(page);
+    await page.setViewportSize({ width: 1280, height: 860 });
+    await page.goto("/praca");
+    const trade = page.getByTestId("trade-switch");
+    await trade.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("menuitemradio", { name: /^Hydraulik/ })).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(page.getByRole("menuitemradio", { name: /^Elektryk/ })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(trade).toHaveAccessibleName("Branża: Elektryk");
+    await expect(trade).toBeFocused();
+    // Wysokości podejść są hydrauliczne, więc idą za branżą.
+    await expect(page.getByRole("button", { name: "Wysokości" })).toHaveCount(0);
+
+    await page.goto("/");
+    await page.keyboard.press("Control+k");
+    await page.getByRole("combobox").first().fill("Branża: Hydraulik");
+    await page.getByRole("option", { name: "Branża: Hydraulik" }).click();
+    await expect(page).toHaveURL(/\/praca/);
+    await expect(trade).toHaveAccessibleName("Branża: Hydraulik");
+    await expect(page.getByRole("button", { name: "Wysokości" })).toBeVisible();
+
+    await page.getByRole("tab", { name: "Dziennik" }).click();
+    await expect(page.getByTestId("study-journal")).toBeVisible();
+    await page.keyboard.press("Control+k");
+    await page.getByRole("combobox").first().fill("Lipowa");
+    await page.getByRole("option", { name: /Lipowa 5/ }).first().click();
+    await expect(page.getByTestId("site-card")).toContainText("Lipowa 5");
+  });
+});

@@ -52,7 +52,7 @@ export function restoreSummary(noteCount: number, res: { studyDropped: number; s
   const failed = res.failed.length > 0;
   return {
     level: failed ? "warning" : "success",
-    title: `${failed ? "Przywrócono kopię z błędami" : "Przywrócono kopię"} — ${noteCount} notatek, odświeżam stronę…`,
+    title: `${failed ? "Przywrócono kopię z błędami" : "Przywrócono kopię"} — ${noteCount} ${pluralPl(noteCount, ["notatka", "notatki", "notatek"])}, odświeżam stronę…`,
     description: notes.length ? `${notes.join(". ")} — ślad jest w diagnostyce.` : undefined,
     reloadMs: notes.length ? 6000 : 1200,
   };

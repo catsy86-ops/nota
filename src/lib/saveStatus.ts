@@ -25,7 +25,7 @@ interface DocLike {
   on(event: "update", fn: (update: Uint8Array, origin: unknown) => void): void;
 }
 interface PersistenceLike {
-  db: { transaction(stores: string[], mode: "readwrite"): IDBTransaction } | null;
+  db: { transaction(stores: string[], mode: "readwrite"): IDBTransaction; addEventListener?(type: "abort", fn: () => void): void } | null;
   whenSynced: Promise<unknown>;
 }
 
@@ -81,16 +81,20 @@ function writeStarted() {
   emit({ ...state, phase: state.phase === "error" ? "error" : "saving", pendingWrites: state.pendingWrites + 1 });
 }
 
-function writeFinished(ok: boolean) {
+function writeFinished(ok: boolean, recovered = false) {
   const pendingWrites = Math.max(0, state.pendingWrites - 1);
   if (!ok) {
     emit({ ...state, phase: "error", pendingWrites });
     return;
   }
-  // Błąd jest „lepki”: nieudana aktualizacja przyrostowa nie trafi na dysk przy kolejnych
-  // zapisach, więc stan wraca do normy dopiero po przeładowaniu karty.
-  if (pendingWrites > 0 || state.phase === "error") {
+  // Błąd jest „lepki”: nieudana aktualizacja przyrostowa nie trafi na dysk przy kolejnych zapisach. Stan wraca do
+  // normy dopiero po zapisaniu całego dokumentu (`recovered`) albo po przeładowaniu karty.
+  if (state.phase === "error" && !recovered) {
     emit({ ...state, pendingWrites });
+    return;
+  }
+  if (pendingWrites > 0) {
+    emit({ ...state, phase: "saving", pendingWrites });
     return;
   }
   emit({ ...state, phase: "saved", pendingWrites: 0, savedAt: Date.now() });
@@ -104,7 +108,7 @@ function writeFinished(ok: boolean) {
  * Pusta transakcja zapisu na tym samym magazynie kończy się dopiero po wcześniejszych
  * (IndexedDB szereguje transakcje na magazynie), więc jej `oncomplete` znaczy „aktualizacje są na dysku”.
  */
-function whenFlushed(persistence: PersistenceLike): Promise<void> {
+function whenFlushed(persistence: PersistenceLike, content?: Uint8Array): Promise<void> {
   return new Promise((resolve, reject) => {
     const db = persistence.db;
     if (!db) {
@@ -113,6 +117,7 @@ function whenFlushed(persistence: PersistenceLike): Promise<void> {
     }
     try {
       const tx = db.transaction(["updates"], "readwrite");
+      if (content) tx.objectStore("updates").add(content);
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error ?? new Error("IndexedDB: błąd zapisu"));
       tx.onabort = () => reject(tx.error ?? new Error("IndexedDB: zapis przerwany"));
@@ -128,14 +133,25 @@ export const FLUSH_TIMEOUT_MS = 15_000;
 /**
  * Podpina dokument pod status zapisu. `getPersistence` jest funkcją, bo store podmienia
  * obiekt persistence w testach (`resetForTests`).
+ *
+ * y-indexeddb zapisuje w osobnej transakcji, której błędu nie zgłasza. Przy braku miejsca ona się wycofuje, a pusta
+ * transakcja przechodzi i widać było „Zapisano”. Dlatego słuchamy `abort` na bazie (zdarzenie bąbelkuje z transakcji),
+ * a po stracie dopisujemy cały stan (`fullState`): bez brakującego kawałka Yjs nie pokaże też późniejszych zmian.
  */
-export function trackPersistence(doc: DocLike, getPersistence: () => PersistenceLike) {
-  doc.on("update", (_update: Uint8Array, origin: unknown) => {
-    const persistence = getPersistence();
-    // Baza jeszcze nie otwarta (wymiana dokumentu przy starcie, Z-16.1B) — nie ma zapisu do śledzenia.
-    if (!persistence) return;
-    // Wczytanie z IndexedDB nie jest zapisem.
-    if (origin === persistence) return;
+export function trackPersistence(doc: DocLike, getPersistence: () => PersistenceLike, fullState?: () => Uint8Array) {
+  const watched = new WeakSet<object>();
+  let lost = false;
+  /** Po wycofanym zapisie „zapisane” jest dopiero wtedy, gdy uda się dopisać cały stan. */
+  const flush = async (persistence: PersistenceLike): Promise<boolean> => {
+    await whenFlushed(persistence);
+    if (!lost) return false;
+    logDiag("error", "yjs", "zapis do IndexedDB wycofany — ponawiam z całym stanem");
+    if (!fullState) throw new Error("IndexedDB: zapis wycofany");
+    await whenFlushed(persistence, fullState());
+    lost = false;
+    return true;
+  };
+  const track = (persistence: PersistenceLike) => {
     writeStarted();
     // Własny licznik zamiast opakowania obietnicy: nie dokłada cykli mikrozadań do ścieżki zapisu.
     let settled = false;
@@ -148,8 +164,8 @@ export function trackPersistence(doc: DocLike, getPersistence: () => Persistence
     // Pusta transakcja dopiero w mikrozadaniu: gdy baza otwiera się później (Z-16.1B, `resetForTests`), ten
     // słuchacz stoi przed słuchaczem y-indexeddb, a utworzona wcześniej pusta transakcja skończyłaby się przed
     // prawdziwym zapisem — „Zapisano” za wcześnie. Po wszystkich słuchaczach `update` kolejność jest właściwa.
-    Promise.resolve().then(() => whenFlushed(persistence)).then(
-      () => { if (settled) return; settled = true; clearTimeout(timer); writeFinished(true); },
+    Promise.resolve().then(() => flush(persistence)).then(
+      (recovered) => { if (settled) return; settled = true; clearTimeout(timer); writeFinished(true, recovered); },
       (err) => {
         if (settled) return;
         settled = true;
@@ -158,5 +174,23 @@ export function trackPersistence(doc: DocLike, getPersistence: () => Persistence
         writeFinished(false);
       },
     );
+  };
+  doc.on("update", (_update: Uint8Array, origin: unknown) => {
+    const persistence = getPersistence();
+    // Baza jeszcze nie otwarta (wymiana dokumentu przy starcie, Z-16.1B) — nie ma zapisu do śledzenia.
+    if (!persistence) return;
+    // Wczytanie z IndexedDB nie jest zapisem.
+    if (origin === persistence) return;
+    if (persistence.db && !watched.has(persistence.db)) {
+      watched.add(persistence.db);
+      persistence.db.addEventListener?.("abort", () => {
+        // Nieudane nadrabianie też daje `abort`: bez tego warunku kręciłoby się w kółko.
+        if (lost) return;
+        lost = true;
+        // Zdarzenie bywa późniejsze niż „Zapisano” z pustej transakcji, więc nadrabianie rusza stąd, bez czekania na zmianę.
+        track(persistence);
+      });
+    }
+    track(persistence);
   });
 }

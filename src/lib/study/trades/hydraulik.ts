@@ -113,7 +113,7 @@ export const hydraulik: TradePack = {
     },
   ],
 
-  calculatorsAbout: "Liczby ze standardu firmy, norm i kart producentów — źródło pod każdym kalkulatorem. W razie wątpliwości — projekt albo Grzegorz.",
+  calculatorsAbout: "Liczby ze standardu firmy, norm i kart producentów — źródło pod każdym kalkulatorem. W razie wątpliwości — projekt albo kierownik budowy.",
   calculators: ["slope", "water-test", "volume", "expansion", "pressure", "threads"],
   protocol: "pressure",
 

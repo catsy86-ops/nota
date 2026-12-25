@@ -42,10 +42,10 @@ describe("przypomnienia dziennika", () => {
     const fittings = [{ kind: "kolano", count: 2 }] as unknown as JournalEntry["fittings"];
     const lack = studyReminders([entry({ siteId: "lipowa", site: "Lipowa 3", fittings })], NOW);
     expect(lack).toEqual([{ kind: "no-test", siteId: "lipowa", site: "Lipowa 3" }]);
-    // Osprzęt elektryka jest w tym samym polu; próbę szczelności przypomina mu dopiero wpis z tematem próby.
+    // Osprzęt elektryka jest w tym samym polu, a temat próby mógł zostać w szkicu — próby szczelności nie ma ani tu, ani tu.
     const electric = { lipowa: { id: "lipowa", name: "Lipowa 3", trade: "elektryk" } };
     expect(studyReminders([entry({ siteId: "lipowa", site: "Lipowa 3", fittings })], NOW, electric)).toEqual([]);
-    expect(studyReminders([entry({ siteId: "lipowa", site: "Lipowa 3", topic: "proba-wody" })], NOW, electric)).toHaveLength(1);
+    expect(studyReminders([entry({ siteId: "lipowa", site: "Lipowa 3", topic: "proba-wody" })], NOW, electric)).toEqual([]);
 
     const done = studyReminders([
       entry({ siteId: "lipowa", site: "Lipowa 3", fittings }),
@@ -122,6 +122,15 @@ describe("próba przed zakryciem z etapów karty (U1)", () => {
     ]);
   });
 
+  it("budowa elektryka z odhaczonym etapem instalacji — bez przypomnienia o próbie", () => {
+    expect(studyReminders([], NOW, { k1: card("k1", [installed, cover], { trade: "elektryk" }) })).toEqual([]);
+  });
+
+  it("remont elektryka z dołożonym etapem próby — przypomina", () => {
+    const test = { id: "proba", name: "Próba szczelności" };
+    expect(studyReminders([], NOW, { k1: card("k1", [installed, test, cover], { trade: "elektryk" }) })).toHaveLength(1);
+  });
+
   it("zakrycie odhaczone, próba odhaczona albo brak odhaczonej instalacji — bez przypomnienia", () => {
     expect(studyReminders([], NOW, { k1: card("k1", [installed, { ...cover, done: NOW }]) })).toEqual([]);
     expect(studyReminders([], NOW, { k1: card("k1", [installed, { id: "proba", name: "Próba szczelności", done: NOW }, cover]) })).toEqual([]);
@@ -172,5 +181,16 @@ describe("dostawa dziś (2.2)", () => {
   it("dostarczone albo bez terminu nie są dostawą dziś", () => {
     const sites = { k1: card("k1", [item("a", "Klej", "delivered", NOW), item("b", "Rura", "ordered")]) };
     expect(studyReminders([], NOW, sites).some((r) => r.kind === "delivery-today")).toBe(false);
+  });
+});
+
+describe("przypomnienie: koniec gwarancji", () => {
+  const card = (warranty: string) => ({ k1: { id: "k1", name: "Lipowa 5", warranty } });
+
+  it("liczy dni od dzisiejszego dnia lokalnego, także zaraz po północy (w UTC jest jeszcze wczoraj)", () => {
+    const night = new Date(2026, 9, 16, 0, 30).getTime();
+    expect(studyReminders([], night, card("2026-11-15"))).toEqual([{ kind: "warranty-expiring", siteId: "k1", site: "Lipowa 5", daysLeft: 30 }]);
+    expect(studyReminders([], night, card("2026-11-16"))).toEqual([]);
+    expect(studyReminders([], night, card("2026-10-15"))).toEqual([]);
   });
 });

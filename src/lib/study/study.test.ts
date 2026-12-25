@@ -440,10 +440,16 @@ describe("szkic wpisu", () => {
     expect(getJournalDraft()).toMatchObject({ topic: "otulina", text: "Spadek 2%", checked: [], images: [img] });
   });
 
-  it("po zapisie czyści treść, a rodzaj i temat zostają", () => {
+  it("po zapisie czyści treść, rodzaj wraca do „Zrobione”, a temat zostaje", () => {
     patchJournalDraft({ topic: "otulina", kind: "problem", text: "x", checked: ["a"], images: ["d".repeat(64)] });
     clearJournalDraft();
-    expect(getJournalDraft()).toEqual({ ...EMPTY_DRAFT, topic: "otulina", kind: "problem" });
+    expect(getJournalDraft()).toEqual({ ...EMPTY_DRAFT, topic: "otulina" });
+  });
+
+  it.each(["proba-wody", "proba-kan"])("temat próby (%s) po zapisie się czyści", (topic) => {
+    patchJournalDraft({ topic, text: "x" });
+    clearJournalDraft();
+    expect(getJournalDraft()).toEqual(EMPTY_DRAFT);
   });
 
   it("zdjęcia ze szkicu są chronione przed odśmiecaniem", () => {

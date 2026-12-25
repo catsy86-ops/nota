@@ -44,6 +44,8 @@ type CountListener = (pending: number) => void;
 const LOCK = "notki-photo-queue";
 /** Ponowienie nie bierze świeżych zdjęć: mogą być w toku w innej, otwartej karcie (ta pokaże ich wynik). */
 const RESUME_MIN_AGE_MS = 60_000;
+/** Jedno ponowienie dla zdjęć pominiętych jako świeże (aplikacja zamknięta tuż po zrobieniu zdjęcia i otwarta od razu). */
+let retryTimer: ReturnType<typeof setTimeout> | null = null;
 let db: UseStore | null = null;
 const store = () => (db ??= createStore(IDB.photoQueue, "photos"));
 
@@ -85,7 +87,15 @@ export function setPhotoQueueReporter(fn: Report, count?: CountListener): void {
 function run(key: string, item: QueuedPhoto, persisted: boolean, resumed: boolean): void {
   taken.add(key);
   bump(1);
-  chain = chain.then(async () => {
+  let settled = false;
+  /** Zdejmuje zdjęcie z licznika — dokładnie raz, także po wyjątku. */
+  const settle = () => {
+    if (settled) return;
+    settled = true;
+    working = null;
+    bump(-1);
+  };
+  const job = async () => {
     let ref: string | null = null;
     let failure: unknown;
     let kept = false;
@@ -113,13 +123,20 @@ function run(key: string, item: QueuedPhoto, persisted: boolean, resumed: boolea
       return outcome;
     };
     const outcome = typeof navigator !== "undefined" && navigator.locks ? await navigator.locks.request(LOCK, work) : await work();
-    working = null;
-    bump(-1);
+    settle();
     if (outcome) report(outcome, item, failure, kept);
     // Miniatura w tle, po komunikacie i osobnym łańcuchem — nie opóźnia zapisu następnego zdjęcia z serii, a pierwsze
     // wejście do Dziennika nie robi ich wszystkich naraz.
     if (ref) { const r = ref; thumbs = thumbs.then(() => imageStore.warmThumb(r)); }
-  });
+  };
+  // Wyjątek poza zapisem (blokada kart, komunikat) nie może zerwać łańcucha: następne zdjęcia nigdy by nie ruszyły.
+  chain = chain.then(job).catch((err) => {
+    logDiag("error", "photoQueue", "queue step failed", err);
+    if (settled) return;
+    taken.delete(key);
+    settle();
+    report("error", item, err, persisted);
+  }).catch((err) => logDiag("error", "photoQueue", "queue report failed", err));
 }
 
 /**
@@ -153,7 +170,8 @@ function isQueued(v: unknown): v is QueuedPhoto {
 
 /**
  * Dokańcza zdjęcia zostawione przez zamkniętą aplikację. Bezpieczne do wielokrotnego wołania. `now` — „Ponów” w dymku
- * błędu (P0.3): bierze też świeże zdjęcia; te w toku w tej karcie i tak pomija `taken`.
+ * błędu (P0.3): bierze też świeże zdjęcia; te w toku w tej karcie i tak pomija `taken`. Pominięte świeże wracają same,
+ * gdy skończą minutę (`retryTimer`).
  */
 export async function resumePhotoQueue({ now = false }: { now?: boolean } = {}): Promise<number> {
   let rows: [IDBValidKey, unknown][];
@@ -162,8 +180,19 @@ export async function resumePhotoQueue({ now = false }: { now?: boolean } = {}):
   } catch {
     return 0;
   }
-  const todo = rows
-    .filter(([k, v]) => typeof k === "string" && !taken.has(k) && (now || (!(v as QueuedPhoto)?.unreadable && !(Date.now() - ((v as QueuedPhoto)?.at ?? 0) < RESUME_MIN_AGE_MS))))
+  // Wiek ujemny (przestawiony zegar) nie znaczy „świeże”.
+  const freshFor = (v: unknown) => {
+    const age = Date.now() - ((v as QueuedPhoto)?.at ?? 0);
+    return age >= 0 && age < RESUME_MIN_AGE_MS ? RESUME_MIN_AGE_MS - age : 0;
+  };
+  const waiting = rows.filter(([k, v]) => typeof k === "string" && !taken.has(k) && (now || !(v as QueuedPhoto)?.unreadable));
+  const fresh = now ? [] : waiting.filter(([, v]) => freshFor(v) > 0);
+  if (fresh.length > 0) {
+    if (retryTimer) clearTimeout(retryTimer);
+    retryTimer = setTimeout(() => { retryTimer = null; void resumePhotoQueue(); }, Math.max(...fresh.map(([, v]) => freshFor(v))));
+  }
+  const todo = waiting
+    .filter((r) => !fresh.includes(r))
     .sort(([, a], [, b]) => ((a as QueuedPhoto)?.at ?? 0) - ((b as QueuedPhoto)?.at ?? 0));
   let n = 0;
   for (const [k, v] of todo) {
@@ -216,6 +245,8 @@ export function photoQueueIdle(): Promise<void> {
 }
 
 export function resetPhotoQueueForTests(): void {
+  if (retryTimer) clearTimeout(retryTimer);
+  retryTimer = null;
   count = 0;
   taken.clear();
   chain = Promise.resolve();

@@ -48,7 +48,21 @@ describe("paymentReminder", () => {
 
   it("generateSMSLink: generuje link sms:", () => {
     const link = generateSMSLink("Test", "123456789");
-    expect(link).toMatch(/^sms:123456789\?body=/);
+    expect(link).toMatch(/^sms:\+48123456789\?body=/);
+  });
+
+  it("numer zapisany po ludzku dostaje kierunkowy w SMS i WhatsAppie", () => {
+    for (const phone of ["600 100 200", "600-100-200", "+48 600 100 200", "0048 600 100 200"]) {
+      expect(generateSMSLink("T", phone)).toBe("sms:+48600100200?body=T");
+      expect(generateWhatsAppLink("T", phone)).toBe("https://wa.me/48600100200?text=T");
+    }
+  });
+
+  it("zły albo pusty numer: link bez odbiorcy, bez obcych parametrów", () => {
+    for (const phone of ["", "12345", "brak?x=1&y"]) {
+      expect(generateSMSLink("T", phone)).toBe("sms:?body=T");
+      expect(generateWhatsAppLink("T", phone)).toBe("https://wa.me/?text=T");
+    }
   });
 
   it("generateSMSLink: koduje wiadomość URL", () => {

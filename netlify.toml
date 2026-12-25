@@ -14,6 +14,12 @@
   to = "/ocr-missing"
   status = 404
 
+# Kawałek kodu ze starej wersji (po wdrożeniu nowej) — tak samo: 404, nie strona aplikacji pod nazwą pliku .js.
+[[redirects]]
+  from = "/assets/*"
+  to = "/assets-missing"
+  status = 404
+
 # PDF.js (public/pdf/<wersja>/, plan końcowy P3) — tak samo: brakujący plik to 404, nie strona aplikacji.
 [[redirects]]
   from = "/pdf/*"

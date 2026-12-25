@@ -9,6 +9,7 @@ import { haptic } from "@/lib/haptics";
 import { dayKey } from "@/lib/reminderOccurrences";
 import { NEAR_SITE_M, type GeoPoint } from "@/lib/study/geo";
 import { activePlanItems } from "@/lib/study/planItems";
+import { setSite } from "@/lib/study/siteActions";
 import type { SiteInfo } from "@/lib/study/sites";
 import { startDayCandidates } from "@/lib/study/startDay";
 import { composeReminderTimestamp, toTimeInputValue } from "@/lib/reminderTime";
@@ -65,6 +66,8 @@ function StartDayBody({ onOpenChange, sites, onOpenCard }: Omit<Parameters<typeo
   function enter() {
     if (!current || current.entered || enterAt === null) return;
     enterEntryCheck(current.site.id, today, enterAt);
+    // Jak w „Przed wejściem”: następny „+ Wpis” i zdjęcie idą na tę budowę, nie na wczoraj używaną.
+    setSite(current.site.name);
     haptic("success");
     toast.success(`Zapisano wejście: ${current.site.name}`);
     onOpenChange(false);

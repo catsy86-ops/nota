@@ -74,6 +74,17 @@ export interface DayHours {
 
 type HoursCards = Readonly<Record<string, { name?: string; hours?: readonly SiteHours[] }>>;
 
+/** Wpisy pogrupowane raz po dniach — `dayHours` dla wielu dni nie przechodzi wtedy za każdym razem całego dziennika. */
+export function entriesByDay(journal: readonly JournalEntry[], dayKeyOf: (at: number) => string): Map<string, JournalEntry[]> {
+  const byDay = new Map<string, JournalEntry[]>();
+  for (const e of journal) {
+    const key = dayKeyOf(e.at);
+    const list = byDay.get(key);
+    if (list) list.push(e); else byDay.set(key, [e]);
+  }
+  return byDay;
+}
+
 /**
  * Podział dnia `key`: budowy z wpisami tego dnia i budowy z wpisanymi godzinami. `work` — czas pracy
  * z Grafiku (`workOn` w `report.ts`), `dayKeyOf` — dzień wpisu (podane z zewnątrz, bez cyklu importów).
@@ -130,15 +141,9 @@ export function siteMinutesByDay(
   journal: readonly JournalEntry[], cards: HoursCards, siteId: string, from: string, to: string,
   workOf: (key: string) => number, dayKeyOf: (at: number) => string,
 ): { day: string; minutes: number | null }[] {
-  const byDay = new Map<string, JournalEntry[]>();
+  const byDay = entriesByDay(journal, dayKeyOf);
   const days = new Set<string>();
-  for (const e of journal) {
-    const key = dayKeyOf(e.at);
-    if (key < from || key > to) continue;
-    const list = byDay.get(key);
-    if (list) list.push(e); else byDay.set(key, [e]);
-    if (entrySiteId(e) === siteId) days.add(key);
-  }
+  for (const [key, list] of byDay) if (key >= from && key <= to && list.some((e) => entrySiteId(e) === siteId)) days.add(key);
   for (const h of cards[siteId]?.hours ?? []) if (h.id >= from && h.id <= to) days.add(h.id);
   return [...days].sort().map((day) => ({ day, minutes: siteMinutesOn(dayHours(byDay.get(day) ?? [], cards, workOf(day), day, dayKeyOf), siteId) }));
 }

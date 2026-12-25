@@ -23,7 +23,7 @@ import { orderByRecent, readLastQuick, writeLastQuick, type QuickKind } from "@/
 
 import type { View } from "@/hooks/useFilteredNotes";
 import { isViewShown, useHiddenViews } from "@/lib/hiddenViews";
-import { useBottomSlot, type BottomSlotView } from "@/lib/bottomSlot";
+import { BOTTOM_SLOT_VIEWS, useBottomSlot, type BottomSlotView } from "@/lib/bottomSlot";
 
 interface BottomNavProps {
   view: View;
@@ -66,6 +66,7 @@ const MORE_META: Partial<Record<View, { label: string; Icon: typeof Bell }>> = {
   inbox: { label: "Skrzynka", Icon: Inbox },
   archive: { label: "Archiwum", Icon: Archive },
   trash: { label: "Kosz", Icon: Trash },
+  reminders: { label: "Terminy", Icon: Bell },
   calendar: { label: "Kalendarz", Icon: CalendarRange },
   shifts: { label: "Grafik", Icon: BriefcaseBusiness },
   study: { label: "Praca", Icon: HardHat },
@@ -85,7 +86,9 @@ export function BottomNav({ view, onGo, onNew, onOpenSettings, onOpenActions, tr
   // Okienko dopiero po zamknięciu arkusza: arkusz oddaje fokus „Więcej”, a fokus poza okienkiem by je zamknął.
   const themePress = useLongPress(() => { setMoreOpen(false); window.setTimeout(openQuickPresets, 320); });
   const hiddenViews = useHiddenViews();
-  const bottomSlot = useBottomSlot();
+  const chosenSlot = useBottomSlot();
+  // Ukryty dział nie stoi na pasku: jego miejsce bierze pierwszy widoczny z listy (`undefined`, gdy ukryto wszystkie).
+  const bottomSlot: BottomSlotView | undefined = isViewShown(hiddenViews, chosenSlot) ? chosenSlot : BOTTOM_SLOT_VIEWS.find((v) => isViewShown(hiddenViews, v));
   // Długie przytrzymanie „+” otwiera arkusz „Nowa”: lista, dyktowanie, zdjęcie, rysunek.
   const [quickOpen, setQuickOpen] = useState(false);
   // F1.3: ostatnio wybrany rodzaj z arkusza „Nowa” (wraca na górę i dostaje odznakę).
@@ -164,9 +167,8 @@ export function BottomNav({ view, onGo, onNew, onOpenSettings, onOpenActions, tr
   // Powłoka 1.5: „Szukaj” z arkusza „Więcej” — fokus po zamknięciu arkusza (`onCloseAutoFocus`), a nie po
   // zgadywanym czasie; inaczej Radix oddawał fokus przyciskowi „Więcej” i zabierał go z pola.
   const searchAfterClose = useRef(false);
-  const isMoreActive = view in MORE_META;
   // Dział z „Więcej”, którego nie ma na pasku (np. Kalendarz ustawiony jako prawa pozycja już tam jest).
-  const moreCurrent = isMoreActive && view !== bottomSlot ? MORE_META[view] : undefined;
+  const moreCurrent = view !== bottomSlot ? MORE_META[view] : undefined;
 
   return (
     <>
@@ -237,7 +239,9 @@ export function BottomNav({ view, onGo, onNew, onOpenSettings, onOpenActions, tr
               </motion.button>
             </motion.li>
 
-            {[{ key: bottomSlot as View, ...SLOT_META[bottomSlot] }].map(({ key, label, Icon }) => (
+            {/* Bez działu na tę pozycję zostaje puste miejsce, żeby „+” dalej stał w środku. */}
+            {!bottomSlot && <li aria-hidden />}
+            {bottomSlot && [{ key: bottomSlot as View, ...SLOT_META[bottomSlot] }].map(({ key, label, Icon }) => (
               <NavItem key={key} active={view === key} label={label} onClick={() => onGo(key)}>
                 <Icon className="nav-lucide size-5" />
                 <FittingIcon variant="valve" className="hydro-fitting size-5" />
@@ -245,7 +249,7 @@ export function BottomNav({ view, onGo, onNew, onOpenSettings, onOpenActions, tr
             ))}
 
             {/* W dziale z „Więcej” przycisk mówi, gdzie jesteś („Plany”), a stuknięcie dalej otwiera arkusz. */}
-            <NavItem active={isMoreActive || moreOpen} current={false} label={moreCurrent?.label ?? "Więcej"} onClick={() => setMoreOpen(true)}
+            <NavItem active={!!moreCurrent || moreOpen} current={false} label={moreCurrent?.label ?? "Więcej"} onClick={() => setMoreOpen(true)}
               buttonProps={{ "aria-haspopup": "dialog", "aria-expanded": moreOpen, "aria-label": moreCurrent ? `Więcej: ${moreCurrent.label}` : undefined }}>
               {moreCurrent ? <moreCurrent.Icon className="size-5" /> : <Ellipsis className="size-5" />}
             </NavItem>
@@ -300,6 +304,7 @@ export function BottomNav({ view, onGo, onNew, onOpenSettings, onOpenActions, tr
             {isViewShown(hiddenViews, "inbox") && <SheetTile Icon={Inbox} label="Skrzynka" active={view === "inbox"} badge={inboxCount || undefined} onClick={() => { onGo("inbox"); setMoreOpen(false); }} />}
             <SheetTile Icon={Archive} label="Archiwum" active={view === "archive"} onClick={() => { onGo("archive"); setMoreOpen(false); }} />
             <SheetTile Icon={Trash} label="Kosz" active={view === "trash"} badge={trashCount || undefined} onClick={() => { onGo("trash"); setMoreOpen(false); }} />
+            {bottomSlot !== "reminders" && isViewShown(hiddenViews, "reminders") && <SheetTile Icon={Bell} label="Terminy" active={view === "reminders"} onPointerDown={() => preloadView("reminders")} onFocus={() => preloadView("reminders")} onClick={() => { onGo("reminders"); setMoreOpen(false); }} />}
             {isViewShown(hiddenViews, "calendar") && <SheetTile Icon={CalendarRange} label="Kalendarz" active={view === "calendar"} onPointerDown={() => preloadView("calendar")} onFocus={() => preloadView("calendar")} onClick={() => { onGo("calendar"); setMoreOpen(false); }} />}
             {isViewShown(hiddenViews, "shifts") && <SheetTile Icon={BriefcaseBusiness} label="Grafik" active={view === "shifts"} onPointerDown={() => preloadView("shifts")} onFocus={() => preloadView("shifts")} onClick={() => { onGo("shifts"); setMoreOpen(false); }} />}
             {isViewShown(hiddenViews, "study") && <SheetTile Icon={HardHat} label="Praca" active={view === "study"} onPointerDown={() => preloadView("study")} onFocus={() => preloadView("study")} onClick={() => { onGo("study"); setMoreOpen(false); }} />}

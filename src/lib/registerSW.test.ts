@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { resetAppFiles, UPDATE_CHECK_MS } from "./registerSW";
 import { AUTO_UPDATE_IDLE_MS, shouldAutoApply, type UpdateMoment } from "./autoUpdate";
 
-const m = (over: Partial<UpdateMoment> = {}): UpdateMoment => ({ auto: true, waiting: true, unsaved: false, hidden: false, idleMs: 0, ...over });
+const m = (over: Partial<UpdateMoment> = {}): UpdateMoment => ({ auto: true, waiting: true, unsaved: false, busy: false, hidden: false, idleMs: 0, ...over });
 
 describe("shouldAutoApply — auto-aktualizacja", () => {
   it("podmienia wersję, gdy karta jest schowana, czeka wersja i nie ma niezapisanej pracy", () => {
@@ -16,6 +16,11 @@ describe("shouldAutoApply — auto-aktualizacja", () => {
 
   it("nie zgubi niezapisanej pracy", () => {
     expect(shouldAutoApply(m({ hidden: true, unsaved: true }))).toBe(false);
+  });
+
+  it("nie przeładuje pod otwartym oknem, aparatem ani nagraniem — także przy schowanej karcie", () => {
+    expect(shouldAutoApply(m({ hidden: true, busy: true }))).toBe(false);
+    expect(shouldAutoApply(m({ idleMs: 10 * AUTO_UPDATE_IDLE_MS, busy: true }))).toBe(false);
   });
 
   it("nic nie robi bez oczekującej wersji", () => {

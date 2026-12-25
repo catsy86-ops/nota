@@ -5,7 +5,7 @@ import { useTradePrefs } from "@/lib/study/tradePrefs";
 
 /**
  * Branża, w której pracuje dany fragment ekranu: karta i arkusz wpisu ustawiają branżę swojej budowy, więc pola w środku
- * mówią jej słowami i podpowiadają jej materiał. Poza budową (`null`) obowiązuje branża domyślna z Ustawień.
+ * mówią jej słowami i podpowiadają jej materiał. Poza budową (`null`) obowiązuje bieżąca branża (`tradePrefs.ts`).
  */
 export const TradeContext = createContext<TradeId | null>(null);
 

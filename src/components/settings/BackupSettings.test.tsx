@@ -219,7 +219,7 @@ describe("BackupSettings — trwałość danych", () => {
     pamiec({ persisted: false, usage: 1, quota: 100, persist: false });
     otworz();
     fireEvent.click(await screen.findByRole("button", { name: "Poproś przeglądarkę o trwałe przechowywanie" }));
-    expect(await screen.findByText(/nie przyznała trwałego/)).toBeInTheDocument();
+    expect(await screen.findByText(/nie zgodziła się na trwałe/)).toBeInTheDocument();
     expect(przycisk("Poproś przeglądarkę o trwałe przechowywanie")).toBeEnabled();
   });
 

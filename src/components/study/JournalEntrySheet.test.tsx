@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { JournalEntry } from "@/lib/study/yStudy";
-import { clearJournalDraft, getJournalDraft, patchJournalDraft } from "@/lib/study/draft";
+import { clearJournalDraft, getJournalDraft } from "@/lib/study/draft";
 import { closeJournalSheet, openJournalEdit, openJournalSheet } from "@/lib/study/entrySheet";
 
 const addJournalEntry = vi.fn();
@@ -49,9 +49,7 @@ beforeEach(() => {
   updateJournalEntry.mockReset();
   removeJournalEntry.mockReset();
   toastWithUndo.mockReset();
-  // Rodzaj zostaje po zapisie (zamierzone), więc w teście czyścimy go jawnie.
   clearJournalDraft();
-  patchJournalDraft({ kind: "ok" });
 });
 
 afterEach(() => {

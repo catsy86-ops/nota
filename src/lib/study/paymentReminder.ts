@@ -1,5 +1,6 @@
 import { dniPl } from "@/lib/plural";
 import { money } from "./billing";
+import { normalizePhone } from "./boss";
 
 /**
  * B4.2: Przypomnienie o należności. Na Dziś: „Lipowa: 2 400 zł czeka 14 dni".
@@ -33,16 +34,15 @@ export function formatPaymentMessage(siteName: string, amount: number, days: num
   return message;
 }
 
-/** Numer tylko z cyfr i opcjonalnym wiodącym „+”; reszta (np. „?”, „&”, „;”) odpada, by nie wstrzyknąć parametrów linku. */
-const cleanPhone = (phone: string) => {
-  const plus = phone.trim().startsWith("+") ? "+" : "";
-  return plus + phone.replace(/\D/g, "");
-};
-
+/*
+ * Numer w linkach czyści `normalizePhone`: same cyfry z kierunkowym (polski dostaje 48), więc nic nie dopisze parametrów linku.
+ * Zły numer = link bez odbiorcy; wybiera się go w SMS-ach albo WhatsAppie.
+ */
 export function generateSMSLink(message: string, phone: string): string {
-  return `sms:${cleanPhone(phone)}?body=${encodeURIComponent(message)}`;
+  const n = normalizePhone(phone);
+  return `sms:${n ? `+${n}` : ""}?body=${encodeURIComponent(message)}`;
 }
 
 export function generateWhatsAppLink(message: string, phone: string): string {
-  return `https://wa.me/${cleanPhone(phone).replace("+", "")}?text=${encodeURIComponent(message)}`;
+  return `https://wa.me/${normalizePhone(phone) ?? ""}?text=${encodeURIComponent(message)}`;
 }

@@ -64,6 +64,7 @@ Rzeczy wspólne dla wszystkich działów. Opis w stanie aktualnym: historia i ko
 - Dostępność: błąd z `role="alert"`, brak sieci z `role="status"`, pustka i brak wyników bez roli. Każdy panel ma `data-status`.
 - Brak sieci w `ViewErrorBoundary`: błąd pobrania paczki przy `navigator.onLine === false` pokazuje, że widok czeka na internet, a notatki działają dalej.
 - Nieudane wczytanie pliku aplikacji rozpoznaje `isChunkError` (`src/lib/chunkError.ts`, komunikaty Chrome, Safari i Firefoksa) — wspólnie dla `ErrorBoundary`, `ViewErrorBoundary` i `failToast`. Ekran proponuje wtedy tylko „Odśwież stronę”: ponowienie nic nie da, bo `lazy` pamięta błąd, a „Wyczyść dane lokalne” skasowałoby notatki bez powodu. Test: `ErrorBoundary.test.tsx`.
+- Główny ekran awarii (`src/components/ErrorBoundary.tsx`) ma „Pobierz kopię” i „Pobierz raport”, a kasowanie danych dopiero pod „Nic nie pomogło?”. Kopia i raport ładują się po naciśnięciu. Kopia to zawsze nowy plik, nigdy zapamiętany: gdy baza nie odpowiada, dokument bywa pusty i nadpisałby dobrą kopię. Kopia bez notatek i budów daje ostrzeżenie. Błąd trafia do `logDiag`. Test: `ErrorBoundary.test.tsx`.
 - Nowy pusty stan: `StatusPanel`, nie własny `<p>` w ramce. Bardzo małe miejsca (kolumna tablicy, „Brak terminów”, paleta) zostają tekstem.
 
 ### Ładowanie widoków i animacje w tle

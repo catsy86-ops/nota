@@ -190,6 +190,30 @@ describe("Wypłaty brutto w Yjs (B5)", () => {
     sync();
     expect(b.get().paidGross).toEqual({});
   });
+
+  it("przywrócenie kopii wstawia kwoty z pliku i usuwa miesiące, których w nim nie ma", () => {
+    const s = createYShifts(new Y.Doc());
+    s.setPaidGross("2026-09", 5000);
+    s.setPaidGross("2026-10", 1);
+    s.replaceAll(migrate({ paidGross: { "2026-10": 6740 }, alarmBeforeMin: 45 }));
+    expect(s.get().paidGross).toEqual({ "2026-10": 6740 });
+    expect(s.get().alarmBeforeMin).toBe(45);
+  });
+
+  it("scalanie dokłada brakujące kwoty i alarm, a wartości z urządzenia zostawia", () => {
+    const old = migrate({ paidGross: { "2026-09": 5000, "2026-10": 6740 }, alarmBeforeMin: 45 });
+    const fresh = createYShifts(new Y.Doc());
+    fresh.mergeIn(old);
+    expect(fresh.get().paidGross).toEqual({ "2026-09": 5000, "2026-10": 6740 });
+    expect(fresh.get().alarmBeforeMin).toBe(45);
+
+    const used = createYShifts(new Y.Doc());
+    used.setPaidGross("2026-10", 7000);
+    used.setMeta("alarmBeforeMin", 0);
+    used.mergeIn(old);
+    expect(used.get().paidGross).toEqual({ "2026-09": 5000, "2026-10": 7000 });
+    expect(used.get().alarmBeforeMin).toBe(0);
+  });
 });
 
 describe("złe wpisy od peera (Plan-nowy 1.9)", () => {

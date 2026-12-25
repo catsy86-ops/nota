@@ -9,8 +9,8 @@ import { Button } from "@/components/ui/button";
 import { haptic } from "@/lib/haptics";
 import { enqueuePhoto } from "@/lib/study/photoQueue";
 import { requestVoiceOnOpen, openJournalSheet, setSheetSiteFiller } from "@/lib/study/entrySheet";
-import { findSiteByName, type SiteInfo } from "@/lib/study/sites";
-import { activeSitesByRecency } from "@/lib/study/siteRecency";
+import type { SiteInfo } from "@/lib/study/sites";
+import { useCurrentSite } from "@/lib/study/currentSite";
 import { pointsProgress } from "@/lib/study/points";
 import { useSitePoints } from "@/lib/study/pointsStore";
 import { siteTally } from "@/lib/study/siteTally";
@@ -47,9 +47,10 @@ import { CircleCheck, Flag, Images, Sunrise, type LucideIcon } from "lucide-reac
 import { toastWithUndo } from "@/lib/undoToast";
 import { toast } from "sonner";
 import { failToast } from "@/lib/study/failToast";
-import { tradeOf } from "@/lib/study/trades/registry";
-import { useTradePrefs } from "@/lib/study/tradePrefs";
+import { BASE_TRADE, tradeOf, tradePack } from "@/lib/study/trades/registry";
+import { changeSiteTrade } from "@/lib/study/tradeSwitch";
 import { TradeContext } from "./tradeContext";
+import { TradeIcon } from "./TradeIcon";
 
 // W3.2: kafel to klikalna karta; nieaktywny jak w `docs/komponenty.md` (`--faint`, bez `opacity`).
 const TILE = cn(cardVariant("interactive"), "flex min-h-24 min-w-0 flex-col items-center justify-center gap-1.5 px-1 py-3 text-center text-xs font-medium sm:text-sm text-foreground hover:bg-muted disabled:pointer-events-none disabled:text-faint coarse:min-h-28");
@@ -63,6 +64,46 @@ function QuickTile({ icon: Icon, label, onClick, testId }: { icon: LucideIcon; l
 }
 
 /**
+ * Rząd budów nad ekranem „Budowa”. Znak branży stoi przy nazwie tylko wtedy, gdy na liście są budowy różnych branż.
+ * Bez bieżącej budowy (branża bez żadnej) żadna pigułka nie jest wciśnięta, ale wszystkie zostają pod ręką.
+ */
+function SiteChips({ sites, currentId, oneHand, onPick }: { sites: readonly SiteInfo[]; currentId: string; oneHand: boolean; onPick: (s: SiteInfo) => void }) {
+  const [picking, setPicking] = useState(false);
+  const many = sites.length >= PICK_FROM;
+  const mixed = new Set(sites.map(tradeOf)).size > 1;
+  return (
+    <>
+      <div className="flex items-center gap-1.5">
+        <div className="-ml-1 flex min-w-0 flex-1 gap-1.5 overflow-x-auto scroll-fade-x px-1 pb-0.5 scrollbar-none" role="group" aria-label="Budowa">
+          {(many ? sites.filter((s, i) => i < PICK_RECENT || s.id === currentId) : sites).map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              aria-pressed={s.id === currentId}
+              onClick={() => onPick(s)}
+              className={cn(
+                "pressable inline-flex max-w-64 shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-sm coarse:min-h-11", oneHand && "coarse:min-h-14",
+                s.id === currentId ? "border-primary/50 bg-primary/10 font-medium text-foreground" : "border-border text-muted-foreground hover:bg-muted",
+              )}
+            >
+              {mixed && <><TradeIcon trade={tradeOf(s)} className="size-3.5 shrink-0" /><span className="sr-only">{tradePack(tradeOf(s)).label}: </span></>}
+              <span className="truncate">{s.name}</span>
+            </button>
+          ))}
+        </div>
+        {/* Obok rzędu, nie na jego końcu: za długą nazwą budowy przycisk był poza ekranem telefonu. */}
+        {many && (
+          <Button type="button" variant="outline" size="sm" onClick={() => setPicking(true)} className={cn("shrink-0 rounded-full coarse:min-h-11", oneHand && "coarse:min-h-14")} data-testid="site-home-pick">
+            Wszystkie ({sites.length})
+          </Button>
+        )}
+      </div>
+      {picking && <SitePickDialog sites={sites} currentId={currentId} onPick={onPick} onOpenChange={setPicking} />}
+    </>
+  );
+}
+
+/**
  * Zakładka „Budowa” (plan Pracy na budowie, B2.1): bieżąca budowa na jednym ekranie — trzy duże przyciski
  * (zdjęcie, wpis głosem, brak materiału), plan na dziś, braki i skrót do karty. Nic tu nie zastępuje Dziennika:
  * pełne wpisy, raporty i karta budowy zostają tam, a stąd prowadzi do nich jedno stuknięcie.
@@ -71,11 +112,9 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
   const journal = useStudyJournal();
   const draftSite = useStudySlice((s) => s.site);
   const dir = useSiteDirectory();
-  const sites = useMemo(() => activeSitesByRecency(dir, journal), [dir, journal]);
   // Bieżąca budowa = budowa arkusza wpisu (`study.site`), żeby ekran zgadzał się z „+ Wpis”; wybór pigułki ustawia właśnie ją.
-  // Bez niej (pusty szkic, budowa spoza listy) — ostatnio używana.
-  const fromDraft = draftSite ? findSiteByName(sites, draftSite) : undefined;
-  const current = fromDraft ?? sites[0];
+  // Bez niej (pusty szkic, budowa spoza listy) — ostatnio używana w bieżącej branży (`currentSite.ts`).
+  const { sites, current, trade } = useCurrentSite();
   // W1.1: „+” w dolnym pasku bierze budowę ze szkicu — przy pustym szkicu dostaje budowę z ekranu (też przykładową, D-5:
   // „Usuń przykład” zabierze taki wpis razem z nią). Tylko przy otwarciu arkusza i tylko póki Budowa jest widoczna
   // (efekty w ukrytym `<Activity>` stoją), więc wybór budowy w samym arkuszu zostaje.
@@ -90,7 +129,6 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
   const input = useRef<HTMLInputElement>(null);
   const faultInput = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
-  const [picking, setPicking] = useState(false);
   const [addShortage, setAddShortage] = useState(false);
   const [newSiteOpen, setNewSiteOpen] = useState(false);
   const [hoursOpen, setHoursOpen] = useState(false);
@@ -102,7 +140,8 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
   const offered = useOneHandOffered();
   const setupDone = useWorkSetupDone();
   // Przykładowa budowa jest hydrauliczna.
-  const demo = useTradePrefs().on.includes("hydraulik");
+  const demo = trade === BASE_TRADE;
+  const select = (s: SiteInfo) => { setSite(s.name); haptic("tap"); };
 
   async function showDemo() {
     setBusy(true);
@@ -124,17 +163,28 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
   }
 
   if (!current) {
+    const others = sites.length > 0;
+    // Do zmiany branży: ostatnio używana prawdziwa budowa — zwykle ta, która przed chwilą była na ekranie.
+    const last = sites.find((s) => !isDemoSite(s.id));
     return (
-      <section data-testid="site-home-empty">
+      <section className={cn(others && "space-y-4 md:max-w-2xl")} data-testid="site-home-empty">
+        {others && <SiteChips sites={sites} currentId="" oneHand={oneHand} onPick={select} />}
         <StatusPanel
           size="inline"
           // Telefon (2.5): bez rysunku i z mniejszym odstępem — trzy przyciski mieszczą się nad dolnym paskiem.
           className="max-sm:py-3 max-sm:[&_.sketch]:hidden"
           art={<Sketch paths={SITE_GLYPH} size="inline" />}
-          title="Nie masz jeszcze żadnej budowy"
-          description={`Tu będzie bieżąca budowa: zdjęcie, wpis głosem, plan na dziś i braki.${demo ? " Przykładowa ma etapy, punkty i wpisy." : ""}`}
+          title={others ? `${tradePack(trade).label}: nie masz jeszcze budowy` : "Nie masz jeszcze żadnej budowy"}
+          description={others
+            ? "Nowa budowa dostanie etapy, punkty, materiał i listy tej branży. Pozostałe budowy są powyżej."
+            : `Tu będzie bieżąca budowa: zdjęcie, wpis głosem, plan na dziś i braki.${demo ? " Przykładowa ma etapy, punkty i wpisy." : ""}`}
           actions={<>
-          <Button type="button" onClick={() => setNewSiteOpen(true)} className="coarse:min-h-11" data-testid="site-home-new">Dodaj pierwszą budowę</Button>
+          <Button type="button" onClick={() => setNewSiteOpen(true)} className="coarse:min-h-11" data-testid="site-home-new">{others ? "Dodaj budowę" : "Dodaj pierwszą budowę"}</Button>
+          {others && last && (
+            <Button type="button" variant="outline" onClick={() => changeSiteTrade(last, trade)} className="max-w-full coarse:min-h-11" data-testid="site-home-retrade">
+              <span className="truncate">Zmień branżę budowy „{last.name}”</span>
+            </Button>
+          )}
           {demo && <Button type="button" variant="outline" onClick={showDemo} disabled={busy} className="coarse:min-h-11" data-testid="demo-site-show">Pokaż przykładową budowę</Button>}
           <Button type="button" variant="ghost" onClick={onOpenJournal} className="coarse:min-h-11">Otwórz Dziennik</Button>
           </>}
@@ -186,8 +236,6 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
     else if (main.kind === "end-day") endDay();
     else { requestCardSection("punkty"); onOpenCard(current.id); }
   }
-  const select = (s: SiteInfo) => { setSite(s.name); haptic("tap"); };
-
   const openHours = () => { haptic("tap"); trackUse("godziny-budowa"); setHoursOpen(true); };
   const pickPhoto = () => input.current?.click();
   // W1.2: przy głównym „Zrób zdjęcie” kafel zdjęcia byłby drugim takim samym przyciskiem — wtedy „Godziny”.
@@ -236,7 +284,6 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
   const late = faults.filter((f) => faultStatus(f, today) === "overdue").length;
   const toCheck = faults.filter((f) => f.faultStage === "check").length;
   const faultLine = faults.length > 0 ? [`${faults.length} ${pluralPl(faults.length, ["usterka", "usterki", "usterek"])}`, late > 0 ? `${late} po terminie` : null, toCheck > 0 ? `${toCheck} do sprawdzenia` : null].filter(Boolean).join(" · ") : "";
-  const many = sites.length >= PICK_FROM;
   const openMaterial = () => { requestCardSection("material"); onOpenCard(current.id); };
 
   return (
@@ -252,32 +299,8 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
         </div>
       )}
       {sites.length > 1 && (
-        <div className="flex items-center gap-1.5" {...at(5)}>
-        <div className="-ml-1 flex min-w-0 flex-1 gap-1.5 overflow-x-auto scroll-fade-x px-1 pb-0.5 scrollbar-none" role="group" aria-label="Budowa">
-          {(many ? sites.filter((s, i) => i < PICK_RECENT || s.id === current.id) : sites).map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              aria-pressed={s.id === current.id}
-              onClick={() => select(s)}
-              className={cn(
-                "pressable max-w-64 shrink-0 truncate rounded-full border px-3 py-1 text-sm coarse:min-h-11", oneHand && "coarse:min-h-14",
-                s.id === current.id ? "border-primary/50 bg-primary/10 font-medium text-foreground" : "border-border text-muted-foreground hover:bg-muted",
-              )}
-            >
-              {s.name}
-            </button>
-          ))}
-        </div>
-          {/* Obok rzędu, nie na jego końcu: za długą nazwą budowy przycisk był poza ekranem telefonu. */}
-          {many && (
-            <Button type="button" variant="outline" size="sm" onClick={() => setPicking(true)} className={cn("shrink-0 rounded-full coarse:min-h-11", oneHand && "coarse:min-h-14")} data-testid="site-home-pick">
-              Wszystkie ({sites.length})
-            </Button>
-          )}
-        </div>
+        <div {...at(5)}><SiteChips sites={sites} currentId={current.id} oneHand={oneHand} onPick={select} /></div>
       )}
-      {picking && <SitePickDialog sites={sites} currentId={current.id} onPick={select} onOpenChange={setPicking} />}
 
       <button
         type="button"

@@ -47,7 +47,7 @@ test("chipy dnia i godziny ustawiają termin, kalendarz pokazuje się po „Wybi
   await expect(sheet.locator('input[type="time"]')).toHaveValue("15:00");
 });
 
-// F2.3: podgląd „Zapiszę: …” i pola aktualizują się przy wpisywaniu, bez zapisu.
+// F2.3: podgląd „Termin: …” i pola aktualizują się przy wpisywaniu, bez zapisu.
 test("wpisany tekst ustawia pola i podgląd, ale nie zapisuje terminu", async ({ page }) => {
   await page.getByRole("button", { name: "Nowa notatka", exact: true }).click();
   await page.getByRole("button", { name: "Przypomnienie", exact: true }).first().click();

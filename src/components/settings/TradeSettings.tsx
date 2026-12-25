@@ -7,13 +7,15 @@ import { useSiteDirectory } from "@/lib/study/store";
 import { TRADE_IDS, tradeOf, tradePack } from "@/lib/study/trades/registry";
 import type { TradeId } from "@/lib/study/trades/types";
 import { toggleTrade, tradePrefsStore, useTradePrefs } from "@/lib/study/tradePrefs";
+import { applyTrades, switchTrade } from "@/lib/study/tradeSwitch";
 import { toastWithUndo } from "@/lib/undoToast";
 
 const TradeGuide = lazy(() => import("@/components/guide/TradeGuide").then((m) => ({ default: m.TradeGuide })));
 
 /**
- * „Branże” (Ustawienia → Ogólne → Praca): które branże ma Praca i która jest domyślna dla nowych budów. Przy jednej
- * włączonej wybór branży znika z całej Pracy. Wyłączenie niczego nie usuwa — opis mówi, ile budów zostaje.
+ * „Branże” (Ustawienia → Ogólne → Praca): które branże ma Praca i która jest bieżąca. Przy jednej włączonej okna Pracy
+ * o branżę nie pytają. Wyłączenie niczego nie usuwa — opis mówi, ile budów zostaje. Bieżącą na co dzień zmienia
+ * przełącznik obok tytułu Pracy (`TradeSwitch.tsx`); tutaj to ta sama akcja.
  */
 export function TradeSettings() {
   const prefs = useTradePrefs();
@@ -29,11 +31,13 @@ export function TradeSettings() {
   function toggle(id: TradeId) {
     const next = toggleTrade(prefs, id);
     if (!next) return;
-    tradePrefsStore.set(next);
-    if (next.on.includes(id)) return;
+    if (next.on.includes(id)) { tradePrefsStore.set(next); return; }
+    // Budowa wyłączanej branży schodzi z ekranu „Budowa”, więc „Cofnij” oddaje i ustawienie, i budowę.
+    const { undo } = applyTrades(next);
     const n = counts.get(id) ?? 0;
-    toastWithUndo(`Wyłączono branżę: ${tradePack(id).label}`, () => tradePrefsStore.set(prefs), {
-      id: "trade-off",
+    toastWithUndo(`Wyłączono branżę: ${tradePack(id).label}`, undo, {
+      // To samo id co przełącznik: oba „Cofnij” oddają cały zapis, więc na ekranie ma być tylko ostatnie.
+      id: "trade-switch",
       description: [
         n > 0 ? `${n} ${pluralPl(n, ["budowa zostaje", "budowy zostają", "budów zostaje"])} bez zmian.` : null,
         next.def !== prefs.def ? `Nowe budowy: ${tradePack(next.def).label}.` : null,
@@ -42,7 +46,7 @@ export function TradeSettings() {
   }
 
   return (
-    <Section title="Branże" description="Branża budowy ustala etapy, punkty, materiał, listy i dokumenty. Przy jednej włączonej Praca o nic nie pyta. Ustawienie dotyczy tego urządzenia.">
+    <Section title="Branże" description="Branża budowy ustala etapy, punkty, materiał, listy i dokumenty. Przełączysz ją też w Pracy, przyciskiem obok tytułu. Ustawienie dotyczy tego urządzenia.">
       {TRADE_IDS.map((id) => {
         const on = prefs.on.includes(id);
         const only = on && prefs.on.length === 1;
@@ -57,8 +61,11 @@ export function TradeSettings() {
       })}
       {prefs.on.length > 1 && (
         <label className="flex items-center justify-between gap-4 px-4 py-2 text-sm">
-          <span className="font-semibold">Domyślna dla nowych budów</span>
-          <Select value={prefs.def} onChange={(e) => tradePrefsStore.set({ ...prefs, def: e.target.value as TradeId })} aria-label="Domyślna branża nowych budów" className="shrink-0" data-testid="trade-default">
+          <span className="min-w-0">
+            <span className="block font-semibold">Bieżąca branża</span>
+            <span className="ui-hint block">Dostają ją nowe budowy.</span>
+          </span>
+          <Select value={prefs.def} onChange={(e) => switchTrade(e.target.value as TradeId)} aria-label="Bieżąca branża" className="shrink-0" data-testid="trade-default">
             {prefs.on.map((id) => <option key={id} value={id}>{tradePack(id).label}</option>)}
           </Select>
         </label>

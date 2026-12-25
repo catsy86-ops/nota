@@ -53,7 +53,8 @@ describe("restoreSections i restoreSummary", () => {
   });
 
   it("błąd sekcji to ostrzeżenie i dłuższa pauza przed odświeżeniem", () => {
-    expect(restoreSummary(2, OK)).toEqual({ level: "success", title: "Przywrócono kopię — 2 notatek, odświeżam stronę…", description: undefined, reloadMs: 1200 });
+    expect(restoreSummary(2, OK)).toEqual({ level: "success", title: "Przywrócono kopię — 2 notatki, odświeżam stronę…", description: undefined, reloadMs: 1200 });
+    expect([1, 5, 22].map((n) => restoreSummary(n, OK).title)).toEqual(["1 notatka", "5 notatek", "22 notatki"].map((t) => `Przywrócono kopię — ${t}, odświeżam stronę…`));
     const s = restoreSummary(2, { studyDropped: 1, schedulesSkipped: 0, failed: ["Grafik"] });
     expect(s.level).toBe("warning");
     expect(s.title).toMatch(/^Przywrócono kopię z błędami/);
@@ -82,7 +83,7 @@ describe("useRestoreBackup", () => {
     expect(m.saveCurrentLocally).toHaveBeenCalledTimes(1);
     expect(m.download).toHaveBeenCalledWith(expect.any(String), expect.stringMatching(/^notki-przed-przywroceniem-\d{4}-\d{2}-\d{2}\.json$/), "application/json");
     expect(m.restoreFullBackup).toHaveBeenCalledWith(FILE, { ...ALL_SECTIONS, versions: false, skip: [] }, expect.objectContaining({ signal: expect.any(AbortSignal) }));
-    expect(toast.success).toHaveBeenCalledWith("Przywrócono kopię — 2 notatek, odświeżam stronę…", undefined);
+    expect(toast.success).toHaveBeenCalledWith("Przywrócono kopię — 2 notatki, odświeżam stronę…", undefined);
     expect(reload).not.toHaveBeenCalled();
     act(() => { vi.advanceTimersByTime(1200); });
     expect(reload).toHaveBeenCalledTimes(1);

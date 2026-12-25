@@ -20,6 +20,23 @@ function netlifyHeaders(): Record<string, string> {
   return Object.fromEntries(Array.from(block.matchAll(/^\s+([\w-]+) = "(.*)"$/gm), (m) => [m[1], m[2]]));
 }
 
+describe("brakujące pliki to 404, nie strona aplikacji", () => {
+  // Kawałek kodu ze starej wersji: index.html pod nazwą .js trafiłby na 60 dni do pamięci service workera.
+  it.each(["assets", "ocr", "pdf"])("/%s/ przed regułą dla całej aplikacji, w obu plikach hostingu", (dir) => {
+    const { rewrites } = JSON.parse(readFileSync(resolve(root, "vercel.json"), "utf8")) as { rewrites: { source: string; destination: string }[] };
+    const at = rewrites.findIndex((r) => r.source === `/${dir}/(.*)`);
+    expect(at).toBeGreaterThanOrEqual(0);
+    expect(rewrites[at].destination).toBe(`/${dir}-missing`);
+    expect(at).toBeLessThan(rewrites.findIndex((r) => r.source === "/(.*)"));
+
+    const blocks = readFileSync(resolve(root, "netlify.toml"), "utf8").split("[[redirects]]").slice(1);
+    const net = blocks.findIndex((b) => b.includes(`from = "/${dir}/*"`));
+    expect(net).toBeGreaterThanOrEqual(0);
+    expect(blocks[net]).toContain("status = 404");
+    expect(net).toBeLessThan(blocks.findIndex((b) => b.includes('from = "/*"')));
+  });
+});
+
 describe("nagłówki bezpieczeństwa", () => {
   it("vercel.json i netlify.toml mają te same nagłówki dla wszystkich stron", () => {
     expect(netlifyHeaders()).toEqual(vercelHeaders());

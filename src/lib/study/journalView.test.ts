@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { JournalEntry } from "./yStudy";
-import { cleanJournalFilter, contextSiteName, entryHeadline, entryShareText, filterJournal, NO_FILTER, recentSiteTexts, yesterdaySiteText } from "./journalView";
+import { cleanJournalFilter, contextSiteName, entryHeadline, entryShareText, filterJournal, groupJournal, NO_FILTER, recentSiteTexts, resultsUpToDay, splitResults, yesterdaySiteText } from "./journalView";
 import { siteKey } from "./sites";
 
 const day = (d: number, h = 12) => new Date(2026, 9, d, h).getTime();
@@ -125,5 +125,28 @@ describe("filtry osi (P4.1)", () => {
     expect(cleanJournalFilter(null)).toEqual(NO_FILTER);
     expect(cleanJournalFilter({ kind: "decision", site: "lipowa", photos: true })).toEqual({ ...NO_FILTER, kind: "decision", site: "lipowa", photos: true });
     expect(cleanJournalFilter({ kind: "zły", query: 5, photos: "tak" })).toEqual(NO_FILTER);
+  });
+});
+
+describe("splitResults — wyniki filtra porcjami", () => {
+  const many = [entry("d1", day(10, 8), "x"), entry("a1", day(14, 9), "x"), entry("b1", day(13, 9), "x"), entry("b2", day(13, 15), "x"), entry("c1", day(12), "x")];
+
+  it("najnowsze najpierw, w górę do pełnego dnia, reszta w liczniku", () => {
+    const { shown, older } = splitResults(many, 2);
+    expect(shown.map((e) => e.id)).toEqual(["a1", "b2", "b1"]);
+    expect(older).toBe(2);
+    // Licznik w nagłówku dnia zgadza się z całością.
+    expect(groupJournal(shown, NOW).map((d) => [d.key, d.count])).toEqual([["2026-10-14", 1], ["2026-10-13", 2]]);
+  });
+
+  it("limit ponad liczbę wyników pokazuje wszystko", () => {
+    expect(splitResults(many, 100)).toEqual({ shown: expect.any(Array), older: 0 });
+    expect(splitResults([], 100)).toEqual({ shown: [], older: 0 });
+  });
+
+  it("resultsUpToDay: porcja sięga dnia z kalendarza i nie dalej", () => {
+    const { shown, older } = splitResults(many, resultsUpToDay(many, "2026-10-12"));
+    expect(shown.at(-1)?.id).toBe("c1");
+    expect(older).toBe(1);
   });
 });

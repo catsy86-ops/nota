@@ -800,6 +800,7 @@ Z-15.5, 2026-11-18 — commit po tym wpisie.
 - **Jak działa:** `navigator.locks.request("notatnik-migracja", exclusive)`; bez Web Locks kolejka obietnic w obrębie jednej karty. Druga karta zastaje flagi migracji w `localStorage`, więc nic nie dubluje. Stan błędu zapisu (`saveStatus.ts`, faza `error`) istniał wcześniej i blokuje zamknięcie karty.
 - **Ograniczenia:** nie ma komunikatu „trwa w innej karcie” — druga karta po prostu czeka. Ostrzeżenia „magazyn nietrwały po 7 dniach” nie dodano (jest tylko status trwałości).
 - **Testy:** `src/lib/tabLock.test.ts`, `src/lib/storagePersistence.test.ts`, istniejące `saveStatus.test.ts`.
+- **Wycofany zapis (brak miejsca):** y-indexeddb zapisuje w osobnej transakcji i nie zgłasza jej wycofania. `trackPersistence` słucha `abort` na bazie i dopisuje cały stan dokumentu (`fullState`), bo bez brakującego kawałka Yjs nie pokaże też późniejszych zmian. Gdy i to się nie uda, status to „błąd”, a następna zmiana próbuje ponownie. Test: `src/lib/saveStatus.quota.test.ts`.
 - **Commit:** zob. `git log` (2026-11-15).
 
 ## Pewność danych — kilka kart naraz: karta prowadząca przekaźnik, odśmiecanie obrazów (Z-7, Z-6, 2026-11-16)

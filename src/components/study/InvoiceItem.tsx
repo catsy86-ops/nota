@@ -27,10 +27,10 @@ import type { InvoiceStatus } from "@/lib/ksef/yInvoiceStatus";
 
 const zl = (grosze: number) => money(grosze / 100);
 
-async function downloadPdf(r: InvoiceRecord, ksefNumber: string | undefined) {
+async function downloadPdf(r: InvoiceRecord, ksefNumber: string | undefined, balance: InvoiceBalance | null) {
   try {
     const [{ buildInvoicePdf, invoicePdfName }, { sharePdf }] = await Promise.all([import("@/lib/ksef/invoicePdf"), import("@/lib/study/pdfWriter")]);
-    const blob = await buildInvoicePdf(r, ksefNumber);
+    const blob = await buildInvoicePdf(r, ksefNumber, balance);
     if ((await sharePdf(blob, invoicePdfName(r.number))) === "downloaded") toast.success("Pobrano PDF faktury");
   } catch {
     pdfFailed("Nie udało się zrobić PDF faktury");
@@ -125,7 +125,7 @@ export function InvoiceItem({ record: r, status, balance, job, duplicate, siteNa
       {panel === "ksef" && <KsefPanel record={r} status={status} consumer={ksef === "consumer"} />}
       {panel === "pay" && balance && <PaymentsPanel record={r} status={status} balance={balance} job={job} />}
       <div className="-mx-1 flex flex-wrap gap-x-1 border-t border-border/50 pt-1.5 text-muted-foreground">
-        <Button type="button" variant="ghost" size="sm" onClick={() => void downloadPdf(r, status?.ksefNumber)} className="px-2 coarse:h-11" aria-label={`Pobierz PDF faktury ${r.number}`}><FileText className="size-4" aria-hidden />PDF</Button>
+        <Button type="button" variant="ghost" size="sm" onClick={() => void downloadPdf(r, status?.ksefNumber, balance)} className="px-2 coarse:h-11" aria-label={`Pobierz PDF faktury ${r.number}`}><FileText className="size-4" aria-hidden />PDF</Button>
         <Button type="button" variant="ghost" size="sm" onClick={() => downloadInvoiceXml(r)} className="px-2 coarse:h-11" aria-label={`Pobierz XML faktury ${r.number}`}><Download className="size-4" aria-hidden />XML</Button>
         <Button type="button" variant="ghost" size="sm" onClick={onCorrect} className="px-2 coarse:h-11" aria-label={`Koryguj fakturę ${r.number}`} data-testid="invoice-correct"><FilePen className="size-4" aria-hidden />Koryguj</Button>
         <Button type="button" variant="ghost" size="sm" onClick={() => void check()} className="px-2 coarse:h-11" title="Czy plik faktury nie zmienił się od wystawienia"><ShieldCheck className="size-4" aria-hidden />Sprawdź</Button>

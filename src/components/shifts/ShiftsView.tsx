@@ -57,6 +57,9 @@ import { RangeCopyDialog } from "./RangeCopyDialog";
 import { EmptyShifts } from "./EmptyShifts";
 import { GRAFIK } from "@/lib/storage/names";
 
+/** Pędzel „Szczegóły”; stały obiekt, żeby siatka (`memo`) nie przerysowywała się bez potrzeby. */
+const INSPECT: Brush = { kind: "inspect" };
+
 /** Co zrobi stuknięcie w dzień — widoczne pod paskiem i czytane przy siatce. */
 function brushHint(brush: Brush, typesById: Map<string, ShiftType>, hours: ShiftHours | null): string {
   if (brush.kind === "inspect") return `${TAP} dzień, żeby zobaczyć i edytować szczegóły.`;
@@ -111,7 +114,12 @@ function ShiftsScreen({ notes }: { notes: Note[] }) {
   const canRedo = (undoState & 2) !== 0;
   const [asking, setAsking] = useState<{ from: string; to: string } | null>(null);
   const [confirmCopy, setConfirmCopy] = useState<WeekCopyPlan | null>(null);
-  const [brush, setBrush] = useState<Brush>(() => (data.types[0] ? { kind: "type", id: data.types[0].id } : { kind: "inspect" }));
+  const [chosenBrush, setBrush] = useState<Brush>(() => (data.types[0] ? { kind: "type", id: data.types[0].id } : INSPECT));
+  const typesById = useMemo(() => new Map(data.types.map((t) => [t.id, t])), [data.types]);
+  // Każdy grafik ma własne rodzaje zmian: wybrany w jednym może nie istnieć w drugim. Wtedy działa podgląd,
+  // a wybór zostaje na powrót do poprzedniego grafiku.
+  const brush = chosenBrush.kind === "type" && !typesById.has(chosenBrush.id) ? INSPECT : chosenBrush;
+  const brushType = brush.kind === "type" ? typesById.get(brush.id) : undefined;
   // Podpowiedź o przeciąganiu zmian zajmowała miejsce nad siatką przy każdym wejściu — raz wystarczy.
   const [moveHintSeen, setMoveHintSeen] = useState(() => { try { return localStorage.getItem(MOVE_HINT_KEY) === "1"; } catch { return false; } });
   const dismissMoveHint = () => { setMoveHintSeen(true); try { localStorage.setItem(MOVE_HINT_KEY, "1"); } catch { /* bez pamięci — tylko na tę sesję */ } };
@@ -194,7 +202,6 @@ function ShiftsScreen({ notes }: { notes: Note[] }) {
     return subscribeShiftAction(take);
   }, []);
 
-  const typesById = useMemo(() => new Map(data.types.map((t) => [t.id, t])), [data.types]);
   const isWeek = layout === "week";
   const undoGroup = (
     <div className="flex shrink-0 gap-1 sm:gap-2" role="group" aria-label="Cofnij i ponów zmiany w Grafiku">
@@ -543,11 +550,11 @@ function ShiftsScreen({ notes }: { notes: Note[] }) {
             onTemplate={() => setTemplateOpen(true)}
           />
         </div>
-        {brush.kind === "type" && isWorkType(typesById.get(brush.id)!) && typesById.has(brush.id) && (
+        {brushType && isWorkType(brushType) && (
           // Telefon: „Własne godziny” pod siatką (Faza 3 planu wyglądu) — nad nią odsuwały siatkę o rząd.
           <div className="order-4 max-sm:order-8 short:col-span-full">
-            <BrushHours key={brush.id} type={typesById.get(brush.id)!} hours={activeHours}
-              onChange={(hours) => setBrushHours(hours ? { typeId: brush.id, hours } : null)} />
+            <BrushHours key={brushType.id} type={brushType} hours={activeHours}
+              onChange={(hours) => setBrushHours(hours ? { typeId: brushType.id, hours } : null)} />
           </div>
         )}
         <div className="order-6 empty:hidden short:col-span-full">

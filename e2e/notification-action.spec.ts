@@ -35,7 +35,7 @@ test("„Odłóż do…” z pola powiadomienia: zrozumiały tekst przesuwa term
   await expect(page.getByText("Odebrać rury z hurtowni")).toBeVisible();
   const send = (text: string) => page.evaluate((text) => window.dispatchEvent(new CustomEvent("notki:notification-input", { detail: { kind: "snooze-at", text, noteId: "r1" } })), text);
   await send("bla bla");
-  await expect(page.locator("[data-sonner-toast]").filter({ hasText: "Nie rozumiem „bla bla”" })).toBeVisible();
+  await expect(page.locator("[data-sonner-toast]").filter({ hasText: "Nie rozpoznano terminu „bla bla”" })).toBeVisible();
   await send("jutro 9:00");
   await expect(page.locator("[data-sonner-toast]").filter({ hasText: "Odłożono do" })).toBeVisible();
 });

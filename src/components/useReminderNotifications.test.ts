@@ -27,6 +27,13 @@ describe("useReminderNotifications — akcja z powiadomienia na zimnym starcie",
     expect(toastMock.custom.mock.calls[0][1]).toMatchObject({ id: "reminder-due-n1" });
   });
 
+  it.each([[2, "2 przypomnienia czekają"], [5, "5 przypomnień czeka"]])("%i zaległych: jeden dymek z odmianą", async (n, title) => {
+    const { useReminderNotifications } = await import("./useReminderNotifications");
+    const due = Array.from({ length: n }, (_, i) => note({ id: `n${i}`, reminder: Date.now() - 60_000 }));
+    renderHook(() => useReminderNotifications(due, vi.fn()));
+    expect(toastMock.mock.calls.map((c) => c[0])).toEqual([title]);
+  });
+
   it("dymek czekający na zamknięcie okna: usunięty albo przesunięty termin serii nie wraca", async () => {
     vi.useFakeTimers({ now: new Date(2026, 11, 24, 9, 1) });
     const mm = vi.spyOn(window, "matchMedia").mockImplementation((q) => ({ matches: true, media: q, addEventListener: () => undefined, removeEventListener: () => undefined }) as unknown as MediaQueryList);

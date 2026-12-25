@@ -97,11 +97,13 @@ export function useSiteCardActions({
     try {
       const h = buildHandover(journal, site, Date.now(), getSitePoints(site.id), scope);
       // Leniwie jak generator niżej; czyści też metadane zdjęć (GPS).
-      const { blobToDataUrl } = await import("@/lib/study/pdfWriter");
+      const { blobToDataUrl, skippedPhotosNote } = await import("@/lib/study/pdfWriter");
+      // Zdjęcia bez pliku na tym telefonie (nie dojechały z innego urządzenia); zbiór, bo zdjęcie z pary bywa też w zwykłych.
+      const missing = new Set<string>();
       const photos: HandoverPdfPhoto[] = [];
       for (const ref of h.photos) {
         const rec = await imageStore.get(ref);
-        if (!rec) continue;
+        if (!rec) { missing.add(ref); continue; }
         const entry = journal.find((e) => e.images.includes(ref));
         const dataUrl = await blobToDataUrl(new Blob([rec.bytes], { type: rec.type }));
         const base = entry?.captions?.[ref] ?? (entry ? dateLocal(new Date(entry.at)) : "");
@@ -114,6 +116,8 @@ export function useSiteCardActions({
       for (const room of h.rooms ?? []) for (const p of room.points) {
         if (!p.pair) continue;
         const [b, a] = await Promise.all([imageStore.get(p.pair.before.ref), imageStore.get(p.pair.after.ref)]);
+        if (!b) missing.add(p.pair.before.ref);
+        if (!a) missing.add(p.pair.after.ref);
         if (!b || !a) continue;
         const label = `${room.name} — ${p.label}`;
         pairPhotos.push(
@@ -134,7 +138,9 @@ export function useSiteCardActions({
       const blob = await buildHandoverPdf(h, { company, photos, pairPhotos, signatureDataUrl, ...(fp ? { footer: `Odcisk dokumentu: ${fingerprintCode(fp.hash)}` } : {}) });
       if (fp) registerFingerprint({ hash: fp.hash, site: site.name, kind: "protokół odbioru", at: fp.date });
       const outcome = await sharePdf(blob, handoverPdfName(site.name));
-      if (outcome === "downloaded") toast.success("Zapisano protokół PDF");
+      const skipped = skippedPhotosNote(missing.size, 0);
+      if (outcome === "downloaded") toast.success("Zapisano protokół PDF", skipped ? { description: skipped } : undefined);
+      else if (skipped) toast.warning(skipped);
     } catch {
       pdfFailed("Nie udało się przygotować PDF protokołu");
     } finally {

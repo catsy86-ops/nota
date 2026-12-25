@@ -5,6 +5,7 @@ import { PackageCheck, Copy, Check, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { haptic } from "@/lib/haptics";
+import { pluralPl } from "@/lib/plural";
 import { markSiteOrdered, undoSiteOrdered, useStudyJournal } from "@/lib/study/store";
 import { toastWithUndo } from "@/lib/undoToast";
 import type { SiteInfo } from "@/lib/study/sites";
@@ -84,7 +85,7 @@ export function SiteOrderPanel({ site }: { site: SiteInfo }) {
           ))}
         </ul>
       )}
-      <p className="text-2xs text-muted-foreground">Liczone {since}{order.entries > 0 && ` · ${order.entries} ${order.entries === 1 ? "wpis" : "wpisów"}`}.</p>
+      <p className="text-2xs text-muted-foreground">Liczone {since}{order.entries > 0 && ` · ${order.entries} ${pluralPl(order.entries, ["wpis", "wpisy", "wpisów"])}`}.</p>
       {/* P0.2: pusta lista nie ma czego wysłać — bez martwych przycisków. */}
       {!empty && <div className="flex flex-wrap gap-2">
         <Button variant="outline" size="sm" onClick={copy} className="coarse:h-11">

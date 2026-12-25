@@ -76,7 +76,9 @@ function JumpNav() {
           key={g.id}
           type="button"
           onClick={() => jumpTo(g.id)}
-          className="shrink-0 rounded-full border border-border/60 bg-muted/30 px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted/60 coarse:h-11 coarse:px-4"
+          className={cn("shrink-0 rounded-full border border-border/60 bg-muted/30 px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted/60 coarse:h-11 coarse:px-4",
+            // Skróty klawiszowe są na dotyku ukryte, więc pigułka nie miałaby dokąd prowadzić.
+            g.id === "skroty" && "coarse:hidden")}
         >
           {g.label}
         </button>
@@ -212,10 +214,10 @@ export function GeneralSettings() {
           </div>
           <p className="ui-hint mt-1.5">
             {prefs.todayReminderTime
-              ? `Toast pojawi się raz dziennie o ${prefs.todayReminderTime} (gdy masz notatki z dzisiaj).`
+              ? `Powiadomienie pojawi się raz dziennie o ${prefs.todayReminderTime} (gdy masz notatki z dzisiaj).`
               : prefs.todayReminderHours === 0
                 ? "Powiadomienie o notatkach z dzisiaj nie będzie się pojawiać."
-                : `Toast pojawi się co najwyżej raz na ${godzinPl(prefs.todayReminderHours)} (gdy masz notatki z dzisiaj).`}
+                : `Powiadomienie pojawi się co najwyżej raz na ${godzinPl(prefs.todayReminderHours)} (gdy masz notatki z dzisiaj).`}
           </p>
         </Section>
 
@@ -263,14 +265,14 @@ export function GeneralSettings() {
 
         <ToggleRow
           label="Podpowiedź „Jesteś przy budowie”"
-          desc="Przy otwarciu aplikacji jedno sprawdzenie położenia: gdy stoisz przy budowie z zapisaną lokalizacją i nie ma jeszcze wejścia dziś, pytamy „Wchodzę?”. Położenie zostaje w przeglądarce."
+          desc="Przy otwarciu aplikacji jedno sprawdzenie położenia: gdy stoisz przy budowie z zapisaną lokalizacją i nie ma jeszcze wejścia dziś, pojawi się pytanie „Wchodzę?”. Położenie zostaje w przeglądarce."
           checked={siteArrival}
           onCheck={setSiteArrival}
         />
 
         <ToggleRow
           label="Pogoda we wpisach"
-          desc="Temperatura i opad z godziny wpisu przy budowach z zapisaną lokalizacją — dane modelu pogodowego Open-Meteo, nie pomiar na budowie. Do Open-Meteo trafiają: zaokrąglone współrzędne budowy (ok. 5 km), data wpisu i adres IP telefonu. Przełącznik działa na tym urządzeniu; pobrana pogoda trafia do wpisu na wszystkich urządzeniach."
+          desc="Temperatura i opad z modelu pogodowego, przy budowach z zapisaną lokalizacją. Do Open-Meteo trafiają: przybliżone położenie budowy (ok. 5 km), data wpisu i adres IP telefonu. Przełącznik działa tylko na tym urządzeniu."
           checked={weatherOn}
           onCheck={setWeatherOn}
         />

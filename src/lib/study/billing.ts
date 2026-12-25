@@ -234,7 +234,7 @@ export function billingStatement(input: BillingInput): BillingStatement {
     }
     if (noRate > 0) warnings.push(`Gotowe punkty bez stawki: ${noRate}`);
     const pending = points.length - points.filter((p) => p.done).length;
-    if (pending > 0) warnings.push(`Punkty przed białym montażem (jeszcze nie liczone): ${pending}`);
+    if (pending > 0) warnings.push(`Punkty przed montażem (jeszcze nie liczone): ${pending}`);
   }
 
   if (on("lump")) {

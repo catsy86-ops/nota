@@ -311,6 +311,8 @@ export function createYShifts(doc: Y.Doc, scheduleId: string = MAIN_SCHEDULE_ID)
       meta.set("sundayFrom", data.sundayFrom);
       meta.set("nightFrom", data.nightFrom);
       if (data.alarmBeforeMin !== undefined) meta.set("alarmBeforeMin", data.alarmBeforeMin);
+      for (const k of Array.from(meta.keys())) if (k.startsWith(PAID_GROSS_PREFIX)) meta.delete(k);
+      for (const [month, v] of Object.entries(cleanPaidGross(data.paidGross))) meta.set(PAID_GROSS_PREFIX + month, v);
       meta.set("typesInit", true);
       meta.set("patternsInit", true);
     });
@@ -355,6 +357,10 @@ export function createYShifts(doc: Y.Doc, scheduleId: string = MAIN_SCHEDULE_ID)
       if (!meta.has("overtimeFrom") && data.overtimeFrom !== 1) meta.set("overtimeFrom", data.overtimeFrom);
       if (!meta.has("sundayFrom") && data.sundayFrom !== 6) meta.set("sundayFrom", data.sundayFrom);
       if (!meta.has("nightFrom") && data.nightFrom !== 22) meta.set("nightFrom", data.nightFrom);
+      if (!meta.has("alarmBeforeMin") && data.alarmBeforeMin !== undefined) meta.set("alarmBeforeMin", data.alarmBeforeMin);
+      for (const [month, v] of Object.entries(cleanPaidGross(data.paidGross))) {
+        if (!meta.has(PAID_GROSS_PREFIX + month)) meta.set(PAID_GROSS_PREFIX + month, v);
+      }
     }, "shifts-migration");
   }
 

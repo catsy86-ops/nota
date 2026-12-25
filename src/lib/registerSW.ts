@@ -5,7 +5,8 @@
 import { isNativeShell } from "@/lib/native/platform";
 import { hasUnsavedWork } from "@/lib/saveStatus";
 import { SIGNALS } from "@/lib/storage/names";
-import { AUTO_UPDATE_CHECK_MS, getAutoUpdate, idleFor, shouldAutoApply, trackActivity } from "@/lib/autoUpdate";
+import { AUTO_UPDATE_CHECK_MS, getAutoUpdate, idleFor, shouldAutoApply, trackActivity, updateHeld } from "@/lib/autoUpdate";
+import { overlayDepth } from "@/lib/overlayHistory";
 
 const SW_URL = "/sw.js";
 
@@ -128,10 +129,10 @@ function watchForUpdates(registration: ServiceWorkerRegistration, hadControllerA
   });
 
   // Auto-aktualizacja (`autoUpdate.ts`): oczekująca wersja podmienia się sama, gdy użytkownik wychodzi z aplikacji
-  // albo od minuty niczego nie dotyka — i tylko bez niezapisanych zmian. Wyłączona: dymek i przycisk w Ustawieniach.
+  // albo od minuty niczego nie dotyka — i tylko bez niezapisanych zmian, otwartego okna, wyboru pliku i nagrywania. Wyłączona: dymek i przycisk w Ustawieniach.
   trackActivity();
   const tryAutoApply = () => {
-    const moment = { auto: getAutoUpdate(), waiting: !!registration.waiting, unsaved: hasUnsavedWork(), hidden: document.visibilityState === "hidden", idleMs: idleFor() };
+    const moment = { auto: getAutoUpdate(), waiting: !!registration.waiting, unsaved: hasUnsavedWork(), busy: overlayDepth() > 0 || updateHeld(), hidden: document.visibilityState === "hidden", idleMs: idleFor() };
     if (shouldAutoApply(moment)) applyServiceWorkerUpdate(registration);
   };
   document.addEventListener("visibilitychange", tryAutoApply);

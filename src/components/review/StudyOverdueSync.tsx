@@ -23,7 +23,8 @@ function StudyOverdueCounter() {
   const jobs = useJobs();
   const now = useNow();
   // Ta sama chwila co w `StudyDueRows` — przelicza się z dziennikiem i z zegarem (minuta, północ).
-  const count = useMemo(() => studyDueRows(studyReminders(journal, now, sites, jobs)).length, [journal, sites, jobs, now]);
+  // Gwarancja, która dopiero się kończy, ma wiersz na Dziś, ale nie jest zaległością.
+  const count = useMemo(() => studyDueRows(studyReminders(journal, now, sites, jobs)).filter((r) => r.kind !== "warranty").length, [journal, sites, jobs, now]);
   useEffect(() => { setStudyOverdueCount(count); }, [count]);
   useEffect(() => () => setStudyOverdueCount(0), []);
   return null;

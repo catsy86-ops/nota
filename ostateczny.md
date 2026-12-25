@@ -1,6 +1,8 @@
 # Ostateczny plan aplikacji NOTKI
 
-> Stan na 2026-12-24, gałąź `wip/mobile-fala1`. To jest plan nadrzędny: zbiera wszystko, co zostało do zrobienia.
+> **Od 2026-12-25 wykonujemy `docs/plan-gotowa-dla-ludzi-2026-12-25.md`.** Ten plik zostaje spisem pomysłów na później.
+>
+> Stan na 2026-12-24, gałąź `wip/mobile-fala1`: zbiera wszystko, co zostało do zrobienia.
 > Szczegóły starszych punktów są w `docs/plan-dopracowanie-2026-12-18.md` (Fale 4–5) i `docs/plan-koncowy-2026-12-16.md` (część D).
 
 **Skąd punkty.** Świeże zrzuty 21 ekranów z danymi (390 i 1440 px, 24.12), kod, otwarte punkty planów i „Ograniczenia” z `docs/opis/`. Przy każdej usterce jest dowód. Pomysły, które aplikacja już ma, zostały odrzucone.

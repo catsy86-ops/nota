@@ -1,6 +1,6 @@
 import { addDays } from "date-fns";
 import type { SchemePref } from "@/lib/skinScheme";
-import { Bell, BellPlus, BookOpen, Brain, Calendar, CalendarRange, Copy, Download, HardHat, Inbox, Keyboard, Lock, LockOpen, Moon, Network, Palette, Plus, RotateCcw, Settings, Share2, SunMoon, Trophy, Type, ZoomIn, ZoomOut } from "lucide-react";
+import { ArrowLeftRight, Bell, BellPlus, BookOpen, Brain, Calendar, CalendarRange, Copy, Download, HardHat, Inbox, Keyboard, Lock, LockOpen, Moon, Network, Palette, Plus, RotateCcw, Settings, Share2, SunMoon, Trophy, Type, ZoomIn, ZoomOut } from "lucide-react";
 import { APP_FONTS, APP_FONT_META, setAppFont } from "@/lib/appFont";
 import { canShareBackupFile } from "@/lib/backup/canShare";
 import { toast } from "@/lib/notify";
@@ -16,6 +16,7 @@ import { SKINS } from "@/lib/skins";
 import { SKIN_META } from "@/lib/skinGallery";
 import { trySkin } from "@/lib/skinTry";
 import { JOURNAL_REPORT_PARAM, reportParam } from "@/lib/study/reportLink";
+import { TRADE_IDS, tradePack } from "@/lib/study/trades/registry";
 import { changeTextSize, resetTextSize } from "@/lib/textSize";
 import { viewLabel } from "@/lib/viewMeta";
 import { registerCommandSource } from "./registry";
@@ -79,6 +80,10 @@ export function registerBuiltinCommands(): void {
     commands: [
       { id: "praca.nowy-wpis", label: "Nowy wpis w Pracy", icon: Plus, keywords: "praca nowy wpis", run: (c) => c.navigate("/praca?wpis=1") },
       { id: "praca.raport-dnia", label: "Raport dnia", icon: HardHat, keywords: "praca raport dnia", run: (c) => c.navigate(`/praca?${JOURNAL_REPORT_PARAM}=${reportParam({ range: "day", allSites: false })}`) },
+      ...TRADE_IDS.map((id): Command => ({
+        id: `praca.branza-${id}`, label: `Branża: ${tradePack(id).label}`, icon: ArrowLeftRight, keywords: "praca branża branza przełącz przelacz zmień zmien zawód zawod",
+        run: (c) => { c.go("study"); void import("@/lib/study/tradeSwitch").then((m) => m.switchTrade(id)); },
+      })),
     ],
   });
 

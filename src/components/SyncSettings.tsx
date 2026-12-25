@@ -3,7 +3,7 @@ import { pairLink, pairTextIsV3 } from "@/lib/pairLink";
 import { useEffect, useState } from "react";
 import { lazyPart } from "@/lib/lazyOptional";
 import { QRCodeSVG } from "qrcode.react";
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
 const QrScanDialog = lazyPart(() => import("@/components/sync/QrScanDialog").then((m) => ({ default: m.QrScanDialog })));
 import { Wifi, WifiOff, Copy, Check, LogOut, Eye, EyeOff } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
@@ -34,6 +34,7 @@ import {
 import { cardVariant } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { devicesPl } from "@/lib/plural";
+import { TAP } from "@/lib/platform";
 
 /** Jedno zdanie o tym, na którym etapie synchronizacja stoi (bez żargonu). */
 function diagnosis(s: SyncState): string {
@@ -215,7 +216,7 @@ export function SyncSettings({ prefillCode, prefillV3 }: Props) {
   const joinForm = (
     <>
       <Suspense fallback={null}>
-        {scanOpen && <QrScanDialog open={scanOpen} onOpenChange={setScanOpen} onCode={(c, raw) => { fillJoin(c, pairTextIsV3(raw)); toast.success("Kod odczytany — kliknij Dołącz"); }} />}
+        {scanOpen && <QrScanDialog open={scanOpen} onOpenChange={setScanOpen} onCode={(c, raw) => { fillJoin(c, pairTextIsV3(raw)); toast.success(`Kod odczytany — ${TAP.toLowerCase()} „Dołącz”`); }} />}
       </Suspense>
       <form
         className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center"
@@ -325,8 +326,7 @@ export function SyncSettings({ prefillCode, prefillV3 }: Props) {
         <div role="alert" className={cn(cardVariant("status", "warning"), "bg-warning/10 p-3 text-xs space-y-2")}>
           <h3 className="font-semibold text-foreground">Synchronizacja wyłączona: kod był za krótki</h3>
           <p className="text-muted-foreground">
-            Kody z 8 znaków dało się odgadnąć z nazwy pokoju widocznej dla serwera sygnalizacyjnego,
-            więc ich już nie przyjmujemy. Wygeneruj nowy kod i zeskanuj go albo wpisz na pozostałych urządzeniach.
+            Kody z 8 znaków dało się odgadnąć, więc już nie działają. Wygeneruj nowy kod i zeskanuj go albo wpisz na pozostałych urządzeniach.
           </p>
           <Button
             type="button"
@@ -657,7 +657,7 @@ function relayStatusText(view: RelayView, syncStatus: string): string {
     case "connecting":
       return "Łączenie z przekaźnikiem…";
     case "offline":
-      return "Brak połączenia z przekaźnikiem. Ponowię samo, gdy sieć wróci.";
+      return "Brak połączenia z przekaźnikiem. Połączy się samo, gdy sieć wróci.";
     case "error":
       return relayErrorHint(view.code)?.text ?? view.detail ?? "Przekaźnik zgłasza błąd.";
     default:

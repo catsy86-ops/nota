@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
 import { fold } from "@/lib/fold";
 import type { SiteInfo } from "@/lib/study/sites";
+import { tradeOf, tradePack } from "@/lib/study/trades/registry";
 import { cn } from "@/lib/utils";
 
 /** Od tylu budów rząd pigułek na Budowie ustępuje kilku ostatnim i liście z szukaniem (audyt E23). */
@@ -15,6 +16,8 @@ export const PICK_RECENT = 4;
 /** Wybór budowy z pełnej listy: szukanie po nazwie i adresie, nazwy w całości (podobne początki da się odróżnić). */
 export function SitePickDialog({ sites, currentId, onPick, onOpenChange }: { sites: readonly SiteInfo[]; currentId: string; onPick: (s: SiteInfo) => void; onOpenChange: (open: boolean) => void }) {
   const [query, setQuery] = useState("");
+  const mixed = new Set(sites.map(tradeOf)).size > 1;
+  const meta = (s: SiteInfo) => [mixed && tradePack(tradeOf(s)).label, s.address].filter(Boolean).join(" · ");
   const shown = useMemo(() => {
     const words = fold(query).split(/\s+/).filter(Boolean);
     return sites.filter((s) => { const text = fold(`${s.name} ${s.address ?? ""}`); return words.every((w) => text.includes(w)); });
@@ -35,7 +38,7 @@ export function SitePickDialog({ sites, currentId, onPick, onOpenChange }: { sit
                 className={cn("h-auto w-full justify-between gap-2 whitespace-normal py-2 text-left coarse:min-h-11", s.id === currentId && "border-primary bg-primary/10")}>
                 <span className="min-w-0">
                   <span className="block break-words">{s.name}</span>
-                  {s.address && <span className="block break-words text-xs font-normal text-muted-foreground">{s.address}</span>}
+                  {meta(s) && <span className="block break-words text-xs font-normal text-muted-foreground">{meta(s)}</span>}
                 </span>
                 {s.id === currentId && <Check className="size-4 shrink-0 text-primary-ink" aria-hidden />}
               </Button>
