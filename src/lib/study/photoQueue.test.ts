@@ -4,16 +4,18 @@ import { clear, createStore, entries, keys, set } from "idb-keyval";
 
 const storePhoto = vi.fn<(f: File) => Promise<string | null>>();
 const attachPhotoEntry = vi.fn<(ref: string, site: string, extra?: { once?: boolean }) => string>();
+const placePhoto = vi.fn<(ref: string, item: unknown) => string>(() => "ok");
 vi.mock("./photoEntry", () => ({
   storePhoto: (f: File) => storePhoto(f),
   photoSiteId: (name: string) => `id:${name}`,
   attachPhotoEntry: (ref: string, site: string, extra?: { once?: boolean }) => attachPhotoEntry(ref, site, extra),
+  placePhoto: (ref: string, item: unknown) => placePhoto(ref, item),
 }));
 
 const setSite = vi.fn();
 vi.mock("@/lib/study/store", () => ({ setSite: (n: string) => setSite(n) }));
 
-const { cancelQueuedPhoto, enqueuePhoto, listQueuedPhotos, photoQueueIdle, resetPhotoQueueForTests, resumePhotoQueue, setPhotoQueueReporter } = await import("./photoQueue");
+const { cancelQueuedPhoto, enqueuePhoto, guardPhoto, listQueuedPhotos, photoQueueIdle, resetPhotoQueueForTests, resumePhotoQueue, setPhotoQueueReporter } = await import("./photoQueue");
 
 const db = createStore("kaczy-photo-queue", "photos");
 const file = (name = "z.jpg") => new File([new Uint8Array([1, 2, 3])], name, { type: "image/jpeg" });
@@ -23,6 +25,28 @@ beforeEach(async () => {
   await clear(db);
   storePhoto.mockReset().mockResolvedValue("a".repeat(64));
   attachPhotoEntry.mockReset().mockReturnValue("ok");
+});
+
+describe("ochrona zdjęcia zapisywanego przez ekran (1.4)", () => {
+  it("po udanym zapisie plik znika, w trakcie nikt go nie bierze drugi raz", async () => {
+    const release = await guardPhoto(file(), { site: "Lipowa 5", target: { draft: true } });
+    expect(await keys(db)).toHaveLength(1);
+    expect(await resumePhotoQueue({ now: true })).toBe(0);
+    expect(await release("saved")).toBe(false);
+    expect(await keys(db)).toHaveLength(0);
+  });
+
+  it("po błędzie plik czeka, a ponowienie oddaje go z celem, bez zmiany bieżącej budowy", async () => {
+    setSite.mockReset();
+    const release = await guardPhoto(new NodeBlob([new Uint8Array([1])], { type: "image/jpeg" }) as unknown as Blob, { site: "", target: { point: "p1" }, caption: "Łazienka" });
+    expect(await release("failed")).toBe(true);
+    expect(await resumePhotoQueue({ now: true })).toBe(1);
+    await photoQueueIdle();
+    expect(placePhoto).toHaveBeenCalledWith("a".repeat(64), expect.objectContaining({ target: { point: "p1" }, caption: "Łazienka" }));
+    expect(attachPhotoEntry).not.toHaveBeenCalled();
+    expect(setSite).not.toHaveBeenCalled();
+    expect(await keys(db)).toHaveLength(0);
+  });
 });
 
 describe("kolejka zdjęć (R4.2)", () => {

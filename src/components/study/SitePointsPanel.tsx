@@ -7,6 +7,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { PointHistoryDialog } from "./PointHistoryDialog";
 import { NoteImage } from "@/components/NoteImage";
 import { prepareImage } from "@/lib/imagePrepare";
+import { guardPhoto, resumePhotoQueue } from "@/lib/study/photoQueue";
+import { photoSaveFailed } from "./useJournalPhotoEdits";
 import { imageStore } from "@/lib/imageStore";
 import { addJournalEntry, setSite } from "@/lib/study/store";
 import type { JournalEntry } from "@/lib/study/journalEntry";
@@ -54,7 +56,7 @@ export function SitePointsPanel({ site, journal }: { site: SiteInfo; journal: re
   const otherTrades = enabled.filter((t) => t !== trade).map(tradePack);
   const photos = useMemo(() => latestPointPhotos(journal), [journal]);
   // P2.5: przy punkcie po białym montażu — zdjęcie sprzed zakrycia obok zdjęcia po montażu.
-  const pairs = useMemo(() => pointPhotoPairs(journal, points), [journal, points]);
+  const pairs = useMemo(() => pointPhotoPairs(journal, points, trade), [journal, points, trade]);
   // P4.2: „Wszystko o tym punkcie” albo historia pomieszczenia.
   const [history, setHistory] = useState<{ title: string; points: WaterPoint[] } | null>(null);
   // H2.3: jedno ukryte pole aparatu na cały panel; `photoFor` mówi, którego punktu dotyczy zdjęcie.
@@ -76,20 +78,24 @@ export function SitePointsPanel({ site, journal }: { site: SiteInfo; journal: re
     const target = photoFor.current;
     if (!target) return;
     setPhotoBusy(target.point.id);
+    const caption = pointCaption(target.room, target.point);
+    const release = await guardPhoto(file, { site: site.name, target: { point: target.point.id }, caption, ok: `Zdjęcie punktu: ${caption}` });
     try {
       const prepared = await prepareImage(file);
-      if (!prepared) { toast.error("Nie udało się zmniejszyć zdjęcia do 2 MB"); return; }
+      if (!prepared) { await release("too-big"); toast.error("Nie udało się zmniejszyć zdjęcia do 2 MB"); return; }
       const ref = await imageStore.putBlob(prepared);
-      const caption = pointCaption(target.room, target.point);
       setSite(site.name);
       if (!addJournalEntry({ kind: "ok", topic: null, text: `Punkt: ${caption}`, images: [ref], captions: { [ref]: caption }, point: target.point.id })) {
+        await release("failed");
         toast.error("Nie zapisano zdjęcia");
         return;
       }
+      await release("saved");
       haptic("success");
       toast.success(`Zdjęcie punktu: ${caption}`);
-    } catch {
-      toast.error("Nie udało się zapisać zdjęcia", { description: "Brakuje miejsca w pamięci przeglądarki." });
+    } catch (err) {
+      const kept = await release("failed");
+      photoSaveFailed(err, kept ? { queued: true, run: () => { void resumePhotoQueue({ now: true }); } } : undefined);
     } finally {
       setPhotoBusy(null);
     }

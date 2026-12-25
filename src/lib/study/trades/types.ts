@@ -117,6 +117,8 @@ export interface TradePack {
     /** Nazwy trzech kroków („próba”) i to samo jako robota do zrobienia („do próby”). Klucze kroków są wspólne — są w danych. */
     stepLabel: Readonly<Record<PointStep, string>>;
     stepTodo: Readonly<Record<PointStep, string>>;
+    /** Krok, który zakrywa robotę: dzieli zdjęcia punktu na „przed” i „po”. */
+    coverStep: PointStep;
     /** Podłączenia punktu: skrót na kratce i pełna nazwa. */
     sideShort: Readonly<Partial<Record<PointSide, string>>>;
     sideName: Readonly<Partial<Record<PointSide, string>>>;

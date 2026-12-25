@@ -5,7 +5,7 @@ import type { PointType, RoomTemplate, TradeId } from "./trades/types";
 /**
  * Punkty w pomieszczeniach budowy (H2.1, plan 2026-10-29): pomieszczenie (Łazienka parter, Kuchnia)
  * z punktami — typ, strony (zimna, ciepła, kanalizacja), wysokość i stan w trzech krokach, np. podejście → próba →
- * biały montaż (decyzja właściciela 2026-10-29) albo kabel → pomiar → osprzęt. Typy, szablony pomieszczeń i nazwy
+ * biały montaż (decyzja właściciela 2026-10-29) albo kabel → osprzęt → pomiar. Typy, szablony pomieszczeń i nazwy
  * są w paczkach branż (`trades/`), a jedna budowa może mieć punkty z kilku; klucze stron i kroków są tutaj, bo
  * zapisują się w danych. Zapis w Yjs w `yPoints.ts`, akcje w `pointsStore.ts`.
  */
@@ -128,7 +128,7 @@ export function newPoint(id: string, room: string, typeId: string, order: number
 }
 
 export interface PointsProgress {
-  /** Punkty po białym montażu. */
+  /** Punkty z trzema zrobionymi krokami. */
   done: number;
   total: number;
 }
@@ -169,15 +169,19 @@ export function latestPointPhotos(journal: readonly { at: number; point?: string
 export interface PointShot { ref: string; at: number }
 
 /**
- * P2.5 Para „przed i po” dla punktu: ostatnie zdjęcie sprzed białego montażu (etap przed zakryciem — podejście,
- * próba) i ostatnie od montażu. Tylko dla punktów z odhaczonym montażem i zdjęciami po obu stronach tej daty.
+ * P2.5 Para „przed i po” dla punktu: ostatnie zdjęcie sprzed montażu, który zakrywa robotę (`coverStep` branży: biały
+ * montaż albo osprzęt), i ostatnie od montażu. Tylko dla punktów z odhaczonym montażem i zdjęciami po obu stronach tej daty.
  * Z wpisu bierzemy ostatnie zdjęcie, jak `latestPointPhotos`.
  */
 export function pointPhotoPairs(
   journal: readonly { at: number; point?: string; images: readonly string[] }[],
-  points: readonly Pick<WaterPoint, "id" | "steps">[],
+  points: readonly Pick<WaterPoint, "id" | "type" | "steps">[],
+  siteTrade: TradeId = BASE_TRADE,
 ): Map<string, { before: PointShot; after: PointShot }> {
-  const mounted = new Map(points.filter((p) => p.steps.montaz !== undefined).map((p) => [p.id, p.steps.montaz!]));
+  const mounted = new Map(points.flatMap((p) => {
+    const at = p.steps[tradePack(stepTrade(p.type, siteTrade)).points.coverStep];
+    return at === undefined ? [] : [[p.id, at] as const];
+  }));
   const before = new Map<string, PointShot>(), after = new Map<string, PointShot>();
   for (const e of journal) {
     const at = e.point ? mounted.get(e.point) : undefined;

@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { CloudOff, Wifi, Check, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { hasUnsavedWork, useSaveStatus } from "@/lib/saveStatus";
+import { SaveFailedBanner } from "@/components/SaveFailedBanner";
 import { DelayedSpinner } from "@/components/DelayedSpinner";
 import { useDelayedFlag } from "@/hooks/useDelayedFlag";
 
@@ -52,6 +53,7 @@ export function OfflineStatus() {
   }, []);
 
   const save = useSaveStatus();
+  const [failedCollapsed, setFailedCollapsed] = useState(false);
 
   // „Zapisywanie…” pokazujemy dopiero, gdy zapis trwa zauważalnie — zwykle kończy się w kilka ms.
   const slowSave = useDelayedFlag(save.phase === "saving", 400);
@@ -75,7 +77,7 @@ export function OfflineStatus() {
   if (!visible) return null;
 
   const label = saveFailed
-    ? "Nie zapisano — zrób kopię, zmiany są tylko w tej karcie"
+    ? "Zmiany się nie zapisują"
     : saving ? "Zapisywanie…"
     : offline ? "Offline — zapisuję lokalnie"
     : "Zapisano";
@@ -96,11 +98,13 @@ export function OfflineStatus() {
     );
   }
 
+  if (saveFailed && !failedCollapsed) return <><SaveFailedBanner onCollapse={() => setFailedCollapsed(true)} />{srStatus}</>;
+
   return (
     <>
       <button
         type="button"
-        onClick={() => { setPanelMounted(true); setPanelOpen(true); }}
+        onClick={() => { if (saveFailed) { setFailedCollapsed(false); return; } setPanelMounted(true); setPanelOpen(true); }}
         aria-label={`Status zapisu i synchronizacji: ${label}`}
         className="save-status glass-strong fixed bottom-24 left-1/2 z-modal flex max-w-[92vw] -translate-x-1/2 items-center gap-2 rounded-full border border-border/60 px-3 py-1.5 coarse:min-h-11 text-xs text-muted-foreground shadow-elevation-3 transition-colors hover:text-foreground cursor-pointer sm:bottom-6"
       >

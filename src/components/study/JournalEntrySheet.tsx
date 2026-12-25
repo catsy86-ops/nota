@@ -105,7 +105,7 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
   const site = isEdit ? editSiteName(editForm) : draftSiteName(draft, studySite, dir);
   /** Moment wpisu; `null` = chwila zapisu (tylko nowy wpis). */
   const at = isEdit ? editForm.at : draft.at;
-  const photos = useEntryPhotos({ getForm, patch });
+  const photos = useEntryPhotos({ getForm, patch, editId, site });
   const { processing } = photos;
   // Pusty wpis: komunikat przy polu (czytany przez czytnik), nie tylko dymek. Znika przy pisaniu.
   const [emptyAttempt, setEmptyAttempt] = useState(false);

@@ -4,7 +4,7 @@ import { IDB_RESET } from "@/lib/storage/names";
 import { cn } from "@/lib/utils";
 import { isChunkError } from "@/lib/chunkError";
 import { logDiag } from "@/lib/diagnostics";
-import { pluralPl } from "@/lib/plural";
+import { saveEmergencyBackup } from "@/lib/emergencyBackup";
 import { Component, useState, type ErrorInfo, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { ChevronDown, Download, FileDown, TriangleAlert, RotateCcw, Trash } from "lucide-react";
@@ -20,33 +20,6 @@ interface State {
 /** Po tylu ms bez odpowiedzi bazy mówimy, że to trwa — kopia dalej się robi. */
 const SLOW_BACKUP_MS = 15_000;
 
-/** Kto używa samej Pracy, nie ma notatek, a kopia jest dobra: wystarczy wpis albo karta budowy. */
-function hasSiteWork(study: string | undefined): boolean {
-  try {
-    const d = JSON.parse(study ?? "{}") as { journal?: unknown[]; sites?: object };
-    return (d.journal?.length ?? 0) > 0 || Object.keys(d.sites ?? {}).length > 0;
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Kopia z ekranu awarii. Zawsze nowy plik: `exportFullBackup` nadpisałby zapamiętany plik kopii, a gdy baza nie działa,
- * dokument bywa pusty i dobra kopia przepadłaby. Moduły ładują się dopiero po naciśnięciu. Zwraca zdanie na ekran.
- */
-async function saveCrashBackup(): Promise<{ text: string; ok: boolean }> {
-  const [{ buildFullBackupWithReport, describeSkippedAttachments }, { BACKUP_OVERSIZE_NOTE, isBackupOversize }, { downloadBlob }] =
-    await Promise.all([import("@/lib/backup/build"), import("@/lib/backup/parse"), import("@/lib/downloadBlob")]);
-  const { backup, attachments } = await buildFullBackupWithReport();
-  const blob = new Blob([JSON.stringify(backup)], { type: "application/json" });
-  downloadBlob(blob, `notki-kopia-awaria-${new Date().toISOString().slice(0, 16).replace(/[T:]/g, "-")}.json`);
-  const n = backup.notes.length;
-  // `yjsStore.ready()` po 8 s idzie dalej na pustej pamięci, więc „udana” kopia może nie mieć danych.
-  if (n === 0 && !hasSiteWork(backup.study)) return { ok: false, text: "W kopii nie ma żadnych notatek ani budów. Jeśli były w aplikacji, baza nie odpowiada: nie usuwaj danych, odśwież stronę i spróbuj ponownie." };
-  const extra = [describeSkippedAttachments(attachments), isBackupOversize(blob.size) ? BACKUP_OVERSIZE_NOTE : null].filter(Boolean).join(" ");
-  return { ok: !extra, text: `Kopia gotowa, ${n} ${pluralPl(n, ["notatka", "notatki", "notatek"])}. Sprawdź, czy plik się zapisał.${extra ? ` ${extra}` : ""}` };
-}
-
 /** Wyjścia z awarii, które nie niszczą danych, a kasowanie dopiero pod „Nic nie pomogło?”. */
 function CrashExits({ onClear }: { onClear: () => void }) {
   const [busy, setBusy] = useState<"backup" | "report" | null>(null);
@@ -58,7 +31,7 @@ function CrashExits({ onClear }: { onClear: () => void }) {
     setNote(null);
     const slow = setTimeout(() => setNote({ ok: true, text: "To trwa dłużej niż zwykle. Zostaw ten ekran otwarty." }), SLOW_BACKUP_MS);
     try {
-      setNote(await saveCrashBackup());
+      setNote(await saveEmergencyBackup());
     } catch (err) {
       logDiag("error", "backup", "kopia z ekranu awarii", err);
       setNote({ ok: false, text: "Nie udało się zrobić kopii. Nie usuwaj danych: odśwież stronę i spróbuj ponownie." });

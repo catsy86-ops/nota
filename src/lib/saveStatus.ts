@@ -127,6 +127,16 @@ function whenFlushed(persistence: PersistenceLike, content?: Uint8Array): Promis
   });
 }
 
+/**
+ * Baza nie otworzyła się przy starcie: aplikacja działa na samej pamięci, więc baner jest od razu, nie po pierwszej
+ * zmianie. Gdy baza jednak wstanie (`opened`), y-indexeddb sam dopisuje cały stan dokumentu i błąd znika.
+ */
+export function reportStorageDown(opened: Promise<unknown>) {
+  writeStarted();
+  writeFinished(false);
+  void opened.then(() => { writeStarted(); writeFinished(true, true); }, () => undefined);
+}
+
 /** Zablokowane lub niedostępne IndexedDB nie odpowiada — bez limitu „Zapisywanie…” wisiałoby bez końca. */
 export const FLUSH_TIMEOUT_MS = 15_000;
 

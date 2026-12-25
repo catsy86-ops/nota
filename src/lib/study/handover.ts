@@ -232,7 +232,7 @@ function handoverPoints(entries: readonly JournalEntry[], trade: TradeId, sp?: {
   if (!sp || sp.points.length === 0) return { rooms: null, pointsDone: null };
   const photos = new Map<string, number>();
   for (const e of entries) if (e.point) photos.set(e.point, (photos.get(e.point) ?? 0) + e.images.length);
-  const pairs = pointPhotoPairs(entries, sp.points);
+  const pairs = pointPhotoPairs(entries, sp.points, trade);
   const rooms = sp.rooms
     .map((r) => ({
       name: r.name,

@@ -4,7 +4,7 @@ import { toast } from "@/lib/notify";
 import { METADATA_IN_CIPHERTEXT_SCHEMA, writeFormatAllowed } from "@/lib/formatSchema";
 import { applyTextEdit } from "./yTextEdit";
 import { IndexeddbPersistence } from "y-indexeddb";
-import { trackPersistence } from "@/lib/saveStatus";
+import { reportStorageDown, trackPersistence } from "@/lib/saveStatus";
 import { normalizeAttachments } from "@/lib/attachments";
 import { imageStore as defaultImageStore, type ImageStore } from "@/lib/imageStore";
 import type { Note, Folder } from "@/lib/types/note";
@@ -125,7 +125,13 @@ export function createYjsStore(dbName: string, images: ImageStore = defaultImage
           new Promise<boolean>((r) => { timer = setTimeout(() => r(false), 8000); }),
         ]);
         if (timer) clearTimeout(timer);
-        if (!synced) logDiag("error", "yjs", "IndexedDB nie odpowiada — zmiany mogą nie zostać zapisane");
+        if (!synced) {
+          logDiag("error", "yjs", "IndexedDB nie odpowiada — zmiany mogą nie zostać zapisane");
+          reportStorageDown(persistence.whenSynced);
+          void images.load();
+          // Bez migracji: czytają tę samą milczącą bazę, a na pustym dokumencie nie mają czego przenosić. Wrócą przy następnym starcie.
+          return;
+        }
         await images.load();
         // Jedna karta naraz: druga czeka i zastaje już zrobioną migrację (flagi w localStorage).
         await withExclusiveLock(MIGRATION_LOCK, async () => {

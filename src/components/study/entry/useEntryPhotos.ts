@@ -7,6 +7,8 @@ import { pluralPl } from "@/lib/plural";
 import { requestPersistentStorage } from "@/lib/storagePersistence";
 import { measureSpan } from "@/lib/perf";
 import { JOURNAL_MAX_IMAGES } from "@/lib/study/store";
+import { guardPhoto, resumePhotoQueue } from "@/lib/study/photoQueue";
+import type { PhotoTarget } from "@/lib/study/photoEntry";
 import { photoSaveFailed } from "../useJournalPhotoEdits";
 import type { EntryForm } from "./entryForm";
 
@@ -15,8 +17,9 @@ import type { EntryForm } from "./entryForm";
 let persistAsked = false;
 
 /** Dodawanie zdjęć do wpisu: zmniejszenie do 2 MB, magazyn, limit wpisu i licznik `processing` (blokuje „Zapisz”). */
-export function useEntryPhotos({ getForm, patch }: Pick<EntryForm, "getForm" | "patch">) {
+export function useEntryPhotos({ getForm, patch, editId, site }: Pick<EntryForm, "getForm" | "patch"> & { editId: string | null; site: string }) {
   const [processing, setProcessing] = useState(0);
+  const target: PhotoTarget = editId ? { edit: editId } : { draft: true };
 
   /** Zwraca, ile zdjęć faktycznie trafiło do wpisu (licznik zdjęć z aparatu liczy tylko te). */
   async function addPhotos(files: File[]): Promise<number> {
@@ -32,24 +35,31 @@ export function useEntryPhotos({ getForm, patch }: Pick<EntryForm, "getForm" | "
     // Ile zdjęć z paczki jeszcze nie oddało swojej części licznika: wyjątek przerywa pętlę, a przycisk „Zapisz wpis”
     // czeka na `processing === 0` — bez tego zostawał zablokowany na stałe.
     let unreleased = batch.length;
+    // Cała paczka od razu na dysk: zamknięcie aplikacji przy pierwszym zdjęciu nie zabiera pozostałych.
+    const guards = await Promise.all(batch.map((file) => guardPhoto(file, { site, target, ok: "Dokończono zdjęcie z przerwanego wpisu" })));
+    let next = 0;
     try {
       for (const file of batch) {
+        const release = guards[next];
         try {
           const done = measureSpan("zdjecie-zapis");
           const prepared = await prepareImage(file);
-          if (!prepared) { skipped += 1; continue; }
+          if (!prepared) { skipped += 1; next += 1; await release("too-big"); continue; }
           const ref = await imageStore.putBlob(prepared);
           done();
           // Szkic czytany na świeżo: w trakcie obróbki mogło zniknąć inne zdjęcie albo zmienić się tekst.
           const now = getForm().images;
           if (now.length < JOURNAL_MAX_IMAGES && !now.includes(ref)) { patch({ images: [...now, ref] }); added += 1; haptic("tap"); }
+          next += 1;
+          await release("saved");
         } finally {
           unreleased -= 1;
           setProcessing((n) => n - 1);
         }
       }
     } catch (err) {
-      photoSaveFailed(err);
+      const kept = await Promise.all(guards.slice(next).map((release) => release("failed")));
+      photoSaveFailed(err, kept.some(Boolean) ? { queued: true, run: () => { void resumePhotoQueue({ now: true }); } } : undefined);
     } finally {
       if (unreleased > 0) setProcessing((n) => n - unreleased);
     }

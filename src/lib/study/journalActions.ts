@@ -1,6 +1,8 @@
 import { mergeEdit } from "./editMerge";
 import { versionBeforeEdit } from "./entryVersions";
 import { entrySiteId } from "./siteKey";
+import { imageStore } from "@/lib/imageStore";
+import { entryFileRefs } from "./journalRefs";
 import type { FaultPatch } from "./faults";
 import type { Fitting } from "./fittings";
 import { currentAuthor } from "./companyPrefs";
@@ -342,7 +344,10 @@ export function restoreJournalEntry(entry: JournalEntry) {
 }
 
 export function removeJournalEntry(id: string): JournalEntry | null {
-  return yStudy.removeEntry(id);
+  const removed = yStudy.removeEntry(id);
+  // Karencja sprzątania plików od chwili usunięcia, nie od zrobienia zdjęcia: „Cofnij” i kopia dzienna oddają wpis ze zdjęciami.
+  if (removed) void imageStore.touch(entryFileRefs(removed));
+  return removed;
 }
 
 /**

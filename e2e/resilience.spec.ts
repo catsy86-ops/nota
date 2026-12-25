@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 import { addNote, seedNotes } from "./helpers";
 
@@ -56,8 +57,35 @@ test.describe("odporność na uszkodzone dane i błędy zapisu", () => {
     await page.getByPlaceholder("Tytuł").fill("Nie zapisze się");
     await page.getByRole("button", { name: "Zapisz", exact: true }).click();
 
-    // Komunikat widoczny na pasku, a drugi, sr-only, jest dla czytnika (ten sam tekst).
-    await expect(page.getByText(/Nie zapisano/).first()).toBeVisible();
+    const banner = page.getByTestId("save-failed-banner");
+    await expect(banner.getByText("Zmiany się nie zapisują")).toBeVisible();
+    const download = page.waitForEvent("download");
+    await banner.getByRole("button", { name: "Pobierz kopię" }).click();
+    const file = await (await download).path();
+    expect(readFileSync(file, "utf8")).toContain("Nie zapisze się");
+    await expect(banner.getByText(/Kopia gotowa/)).toBeVisible();
+    // Zwinięty baner to pigułka, która go przywraca.
+    await banner.getByRole("button", { name: "Zwiń" }).click();
+    await expect(banner).toHaveCount(0);
+    await page.getByRole("button", { name: /Zmiany się nie zapisują/ }).click();
+    await expect(banner).toBeVisible();
+  });
+
+  test("baza milczy przy starcie: aplikacja się otwiera, mówi o tym i robi kopię z pamięci", async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem("kaczy.tour.seen.v1", "1");
+      // Żądanie otwarcia bez odpowiedzi — tak zachowuje się zablokowana baza.
+      IDBFactory.prototype.open = function () { return new EventTarget() as unknown as IDBOpenDBRequest; };
+    });
+    await page.goto("/");
+    await expect(page.getByTestId("save-failed-banner")).toBeVisible({ timeout: 20_000 });
+    // Notatka jest tylko w pamięci, a kopia ratunkowa i tak ją zapisuje.
+    await page.getByText("Zapisz notatkę...").click();
+    await page.getByPlaceholder("Tytuł").fill("Tylko w pamięci");
+    await page.getByRole("button", { name: "Zapisz", exact: true }).click();
+    const download = page.waitForEvent("download", { timeout: 45_000 });
+    await page.getByTestId("save-failed-banner").getByRole("button", { name: "Pobierz kopię" }).click();
+    expect(readFileSync(await (await download).path(), "utf8")).toContain("Tylko w pamięci");
   });
 
   test("dwie karty: zmiana z jednej pojawia się w drugiej bez utraty lokalnych notatek", async ({ browser }) => {

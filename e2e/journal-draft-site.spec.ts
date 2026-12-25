@@ -70,6 +70,33 @@ test("budowa wpisana bez zatwierdzenia przed zamknięciem arkusza: wpis idzie na
   await expect(journal.locator("[data-journal-entry]").filter({ hasText: "Nowa robota" })).toHaveCount(1);
 });
 
+test("aplikacja zamknięta w trakcie zmniejszania zdjęcia: po powrocie zdjęcie jest w szkicu", async ({ page, browserName }) => {
+  test.skip(browserName === "webkit", "WebKit w Playwrightcie na Windowsie: brak Blob w IndexedDB");
+  const sheet = page.getByTestId("journal-entry-sheet");
+  await openEntry(page);
+  await sheet.getByLabel("Co się dzieje?").fill("Podejście pod zlew");
+  // Zmniejszanie, które nigdy się nie kończy: tak wygląda telefon zamykający aplikację w połowie.
+  await page.evaluate(() => { window.createImageBitmap = () => new Promise(() => undefined); });
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+  await sheet.locator('input[type="file"]').first().setInputFiles({ name: "z.png", mimeType: "image/png", buffer: png });
+  await expect.poll(() => page.evaluate(() => new Promise<number>((ok) => {
+    const open = indexedDB.open("kaczy-photo-queue");
+    open.onsuccess = () => {
+      const db = open.result;
+      if (!db.objectStoreNames.contains("photos")) { db.close(); ok(0); return; }
+      const all = db.transaction("photos").objectStore("photos").count();
+      all.onsuccess = () => { db.close(); ok(all.result); };
+    };
+  }))).toBe(1);
+
+  await page.clock.setFixedTime(new Date(2026, 9, 14, 12, 5).getTime());
+  await page.reload();
+  await expect(page.getByText("Dokończono zdjęcie z przerwanego wpisu")).toBeVisible();
+  await openEntry(page);
+  await expect(sheet.getByLabel("Co się dzieje?")).toHaveValue("Podejście pod zlew");
+  await expect(sheet.locator("img")).toHaveCount(1);
+});
+
 test("„Zapisz wpis” w trakcie dyktowania czeka na ostatnie zdanie", async ({ page }) => {
   const sheet = page.getByTestId("journal-entry-sheet");
   await openEntry(page);

@@ -2,6 +2,7 @@ import { createStore, get as idbGet, set as idbSet, del as idbDel, keys as idbKe
 import { sha256Hex } from "@/lib/sha256";
 import { IDB } from "@/lib/storage/names";
 import { logDiag } from "@/lib/diagnostics";
+import { withTimeout } from "@/lib/withTimeout";
 
 /**
  * Content-addressed store obrazów: klucz = SHA-256 bajtów obrazu (hex),
@@ -86,6 +87,12 @@ export function bytesToDataUrl(bytes: ArrayBuffer, type: string): string {
   return `data:${type};base64,${btoa(bin)}`;
 }
 
+/** Lista zdjęć przy starcie i zapis zdjęcia: po tylu ms ciszy bazy idziemy dalej z błędem. */
+export const IMAGE_LOAD_TIMEOUT_MS = 8_000;
+export const IMAGE_WRITE_TIMEOUT_MS = 15_000;
+const IMAGE_READ_SILENCE_MS = 20_000;
+const SILENT = "Magazyn zdjęć nie odpowiada";
+
 /** Karencja GC: nieużywany obraz młodszy niż to zostaje (szkic, cofnij, sync w drodze). */
 export const GC_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
 /** Jak długo object URL bez użytkowników czeka na ponowne wzięcie, zanim zostanie unieważniony. */
@@ -111,6 +118,25 @@ export function createImageStore(dbName: string) {
   /** Klucze obecne na dysku — synchroniczne `has` dla projekcji i P2P. */
   const known = new Set<string>();
   let loadPromise: Promise<void> | null = null;
+  /** Baza milczy: odczyty od razu oddają „nie ma”, żeby kopia ratunkowa nie czekała na każde zdjęcie osobno. */
+  let stalled = false;
+  let lastAnswer = 0;
+  /**
+   * Odczyt z wyjściem awaryjnym. Limit liczy się od ostatniej odpowiedzi bazy, nie od startu odczytu: kopia czyta setki
+   * zdjęć naraz i na wolnym telefonie ostatnie czekają długo, choć wszystko działa.
+   */
+  async function answered<T>(read: Promise<T>): Promise<T> {
+    const done = read.finally(() => { lastAnswer = Date.now(); stalled = false; });
+    for (;;) {
+      try { return await withTimeout(done, IMAGE_READ_SILENCE_MS, SILENT); }
+      catch (err) {
+        if ((err as Error)?.message !== SILENT) throw err;
+        if (Date.now() - lastAnswer < IMAGE_READ_SILENCE_MS) continue;
+        stalled = true;
+        throw err;
+      }
+    }
+  }
   const listeners = new Set<(hash: string) => void>();
   /** Zdjęcia dodane (lub dodane ponownie) od startu bieżącego odśmiecania — GC ich nie usuwa (W10). */
   let touched = new Set<string>();
@@ -150,9 +176,10 @@ export function createImageStore(dbName: string) {
 
   function load(): Promise<void> {
     if (!loadPromise) {
-      loadPromise = idbKeys(db)
-        .then((ks) => { for (const k of ks) if (typeof k === "string") known.add(k); })
-        .catch((err) => { logDiag("error", "imageStore", "cannot list images", err); });
+      // Lista dopisuje się także po limicie: baza, która obudzi się później, pokaże zdjęcia.
+      const listed = idbKeys(db).then((ks) => { stalled = false; for (const k of ks) if (typeof k === "string") known.add(k); });
+      loadPromise = withTimeout(listed, IMAGE_LOAD_TIMEOUT_MS, SILENT)
+        .catch((err) => { stalled = true; logDiag("error", "imageStore", "cannot list images", err); });
     }
     return loadPromise;
   }
@@ -180,7 +207,7 @@ export function createImageStore(dbName: string) {
       // dodany ponownie do szkicu ma karencję liczoną od pierwszego zapisu. Brak → zapis od nowa;
       // stary → nowa data, żeby odśmiecanie go nie zabrało, zanim trafi do notatki.
       let rec: StoredImage | undefined;
-      try { rec = await idbGet<StoredImage>(hash, db); }
+      try { rec = await withTimeout(idbGet<StoredImage>(hash, db), IMAGE_WRITE_TIMEOUT_MS, SILENT); }
       catch { return hash; }
       if (rec && Date.now() - rec.addedAt < TOUCH_REFRESH_MS) return hash;
       fresh = !rec;
@@ -189,7 +216,7 @@ export function createImageStore(dbName: string) {
     // Te same bajty (ten sam skrót) już są: odnawiamy tylko datę. Typ zostaje — peer ani import nie zdejmą typu
     // `VAULT_BLOB_MIME` z blobu skarbca (przegląd K6.2, M-2).
     const value: StoredImage = { bytes: bytes.slice().buffer, type: keptType ?? type, addedAt: Date.now() };
-    await idbSet(hash, value, db);
+    await withTimeout(idbSet(hash, value, db), IMAGE_WRITE_TIMEOUT_MS, SILENT);
     known.add(hash);
     if (fresh) {
       listeners.forEach((l) => l(hash));
@@ -227,7 +254,8 @@ export function createImageStore(dbName: string) {
 
   async function getRecord(hash: string): Promise<StoredImage | undefined> {
     if (!known.has(hash)) await load();
-    try { return await idbGet<StoredImage>(hash, db); }
+    if (stalled) return undefined;
+    try { return await answered(idbGet<StoredImage>(hash, db)); }
     catch (err) { logDiag("error", "imageStore", "cannot read image", err); return undefined; }
   }
 

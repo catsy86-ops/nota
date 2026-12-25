@@ -74,6 +74,7 @@ export const hydraulik: TradePack = {
     ],
     stepLabel: { podejscie: "podejście", proba: "próba", montaz: "biały montaż" },
     stepTodo: { podejscie: "do podejścia", proba: "do próby", montaz: "do montażu" },
+    coverStep: "montaz",
     sideShort: { z: "Z", c: "C", k: "K" },
     sideName: { z: "zimna woda", c: "ciepła woda", k: "kanalizacja" },
     about: "Pomieszczenia z punktami wody i kanalizacji.",

@@ -11,8 +11,9 @@
 import { createStore, del as idbDel, entries as idbEntries, get as idbGet, set as idbSet, type UseStore } from "idb-keyval";
 import { logDiag } from "@/lib/diagnostics";
 import { IDB } from "@/lib/storage/names";
+import { withTimeout } from "@/lib/withTimeout";
 import { setSite } from "@/lib/study/store";
-import { attachPhotoEntry, photoSiteId, storePhoto, type PhotoEntryResult } from "./photoEntry";
+import { attachPhotoEntry, photoSiteId, placePhoto, storePhoto, type PhotoEntryResult, type PhotoTarget } from "./photoEntry";
 import { imageStore } from "@/lib/imageStore";
 
 export interface QueuedPhoto {
@@ -26,6 +27,8 @@ export interface QueuedPhoto {
   ok?: string;
   /** PR1: zdjęcie zgłasza usterkę — powstaje wpis-problem, nie zwykłe zdjęcie. */
   fault?: boolean;
+  /** Miejsce inne niż osobny wpis (1.4). Starsza wersja aplikacji nie zna pola i doda zdjęcie jako wpis budowy. */
+  target?: PhotoTarget;
   /** Moment wybrania zdjęcia; kolejność przetwarzania po ponownym uruchomieniu. */
   at: number;
   /** Telefon nie zdołał zmniejszyć zdjęcia (za mało pamięci, nieznany format): plik zostaje, ponawia tylko „Ponów”. */
@@ -41,6 +44,8 @@ export type QueueOutcome = PhotoEntryResult | "error";
 type Report = (outcome: QueueOutcome, item: QueuedPhoto, err: unknown, kept: boolean) => void;
 type CountListener = (pending: number) => void;
 
+/** Milcząca baza nie może zatrzymać zdjęcia: po tylu ms idzie dalej bez ochrony. */
+const QUEUE_WRITE_TIMEOUT_MS = 4_000;
 const LOCK = "notki-photo-queue";
 /** Ponowienie nie bierze świeżych zdjęć: mogą być w toku w innej, otwartej karcie (ta pokaże ich wynik). */
 const RESUME_MIN_AGE_MS = 60_000;
@@ -106,7 +111,7 @@ function run(key: string, item: QueuedPhoto, persisted: boolean, resumed: boolea
       let outcome: QueueOutcome;
       try {
         ref = await storePhoto(item.file);
-        outcome = ref ? attachPhotoEntry(ref, item.site, { siteId: item.siteId, stage: item.stage, caption: item.caption, fault: item.fault, at: item.at, once: resumed }) : "too-big";
+        outcome = !ref ? "too-big" : item.target ? placePhoto(ref, { ...item, target: item.target }) : attachPhotoEntry(ref, item.site, { siteId: item.siteId, stage: item.stage, caption: item.caption, fault: item.fault, at: item.at, once: resumed });
       } catch (err) {
         logDiag("error", "photoQueue", "cannot save photo", err);
         failure = err;
@@ -139,6 +144,19 @@ function run(key: string, item: QueuedPhoto, persisted: boolean, resumed: boolea
   }).catch((err) => logDiag("error", "photoQueue", "queue report failed", err));
 }
 
+/** Zapis wiersza kolejki; `false` = bez ochrony. Zapis spóźniony ponad limit jest kasowany: nikt by go już nie zdjął, a zdjęcie wróciłoby drugi raz. */
+async function persistRow(key: string, row: QueuedPhoto): Promise<boolean> {
+  const write = idbSet(key, row, store());
+  try {
+    await withTimeout(write, QUEUE_WRITE_TIMEOUT_MS, "Kolejka zdjęć nie odpowiada");
+    return true;
+  } catch (err) {
+    logDiag("warn", "photoQueue", "queue db unavailable", err);
+    void write.then(() => idbDel(key, store())).catch(() => {});
+    return false;
+  }
+}
+
 /**
  * Przyjmuje zdjęcie do kolejki i wraca od razu po zapisie pliku (bez zmniejszania). Gdy baza kolejki nie działa
  * (tryb prywatny, brak miejsca), zdjęcie i tak przechodzi przez kolejkę, tylko bez ochrony przed zamknięciem.
@@ -150,22 +168,35 @@ export async function enqueuePhoto(file: Blob, site: string, extra: { siteId?: s
   if (extra.ok) item.ok = extra.ok;
   if (extra.fault) item.fault = true;
   const key = `${item.at}-${crypto.randomUUID()}`;
-  let persisted = true;
-  try {
-    await idbSet(key, item, store());
-  } catch (err) {
-    logDiag("warn", "photoQueue", "queue db unavailable", err);
-    persisted = false;
-  }
+  const persisted = await persistRow(key, item);
   // Bieżąca budowa od razu, przy stuknięciu — jak dawniej po zapisie; zapis w tle już jej nie przestawia.
   setSite(site);
   run(key, item, persisted, false);
 }
 
+/**
+ * Ochrona zdjęcia, które zapisuje sam ekran (punkt, usterka, arkusz wpisu): surowy plik leży w bazie kolejki, dopóki ekran
+ * nie powie, jak poszło. Aplikacja zamknięta w trakcie dokończy je przy następnym wejściu do Pracy (`placePhoto`).
+ * Zwrócona funkcja mówi, czy plik został w kolejce: po `saved` znika, po błędzie czeka.
+ */
+export async function guardPhoto(file: Blob, item: { site: string; target: PhotoTarget; caption?: string; ok?: string }): Promise<(result: "saved" | "failed" | "too-big") => Promise<boolean>> {
+  const row: QueuedPhoto = { file, ...item, siteId: photoSiteId(item.site), at: Date.now() };
+  const key = `${row.at}-${crypto.randomUUID()}`;
+  taken.add(key);
+  if (!(await persistRow(key, row))) return () => Promise.resolve(false);
+  return async (result) => {
+    if (result === "saved") { await idbDel(key, store()).catch(() => {}); return false; }
+    if (result === "too-big") await idbSet(key, { ...row, unreadable: true }, store()).catch(() => {});
+    taken.delete(key);
+    countListeners.forEach((l) => l());
+    return true;
+  };
+}
+
 function isQueued(v: unknown): v is QueuedPhoto {
   const o = v as Partial<QueuedPhoto> | null;
   // Bez `instanceof Blob`: w testach (jsdom) baza oddaje Blob z innego świata. Wystarczy, że ma rozmiar.
-  return !!o && typeof o.file === "object" && o.file !== null && typeof o.file.size === "number" && typeof o.site === "string" && o.site.length > 0 && typeof o.at === "number";
+  return !!o && typeof o.file === "object" && o.file !== null && typeof o.file.size === "number" && typeof o.site === "string" && (o.site.length > 0 || !!o.target) && typeof o.at === "number";
 }
 
 /**

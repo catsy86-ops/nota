@@ -1,6 +1,10 @@
 import { keys as idbKeys, getMany as idbGetMany, set as idbSet, del as idbDel } from "idb-keyval";
 import { logDiag } from "@/lib/diagnostics";
 import { DANE } from "@/lib/storage/names";
+import { withTimeout } from "@/lib/withTimeout";
+
+/** Milcząca baza nie może zatrzymać kopii, która czeka na wersje. */
+const LOAD_TIMEOUT_MS = 15_000;
 
 export interface NoteVersion {
   id: string;
@@ -58,8 +62,8 @@ export function createVersionsStore(prefix: string = DANE.versionsPrefix) {
     loadPromise ??= (async () => {
       const loaded = new Map<string, NoteVersion[]>();
       try {
-        const ks = (await idbKeys()).filter((k): k is string => typeof k === "string" && k.startsWith(prefix));
-        const values = await idbGetMany<NoteVersion[]>(ks);
+        const ks = (await withTimeout(idbKeys(), LOAD_TIMEOUT_MS, "Wersje notatek: baza nie odpowiada")).filter((k): k is string => typeof k === "string" && k.startsWith(prefix));
+        const values = await withTimeout(idbGetMany<NoteVersion[]>(ks), LOAD_TIMEOUT_MS, "Wersje notatek: baza nie odpowiada");
         ks.forEach((k, i) => { if (values[i]?.length) loaded.set(k.slice(prefix.length), values[i]); });
       } catch (err) {
         logDiag("error", "versionsStore", "cannot load versions", err);

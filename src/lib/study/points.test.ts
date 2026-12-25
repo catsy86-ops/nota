@@ -118,9 +118,9 @@ describe("pary „przed i po” punktu (P2.5)", () => {
   const shot = (point: string, at: number, ...images: string[]) => ({ point, at, images });
   it("przed = ostatnie zdjęcie sprzed montażu, po = ostatnie od montażu; bez montażu albo bez jednej strony — brak pary", () => {
     const points = [
-      { id: "u", steps: { podejscie: 10, proba: 20, montaz: 100 } },
-      { id: "w", steps: { podejscie: 10 } },
-      { id: "z", steps: { podejscie: 10, proba: 20, montaz: 100 } },
+      { id: "u", type: "umywalka", steps: { podejscie: 10, proba: 20, montaz: 100 } },
+      { id: "w", type: "umywalka", steps: { podejscie: 10 } },
+      { id: "z", type: "umywalka", steps: { podejscie: 10, proba: 20, montaz: 100 } },
     ];
     const pairs = pointPhotoPairs([
       shot("u", 5, "u1"), shot("u", 50, "u2a", "u2b"), shot("u", 100, "u3"), shot("u", 150, "u4"),
@@ -130,6 +130,14 @@ describe("pary „przed i po” punktu (P2.5)", () => {
     ], points);
     expect([...pairs.keys()]).toEqual(["u"]);
     expect(pairs.get("u")).toEqual({ before: { ref: "u2b", at: 50 }, after: { ref: "u4", at: 150 } });
+  });
+
+  it("elektryk: dzieli osprzęt, nie pomiar; „Inny” idzie za branżą budowy", () => {
+    const steps = { podejscie: 10, proba: 100 };
+    const journal = [shot("g", 50, "g1"), shot("g", 120, "g2"), shot("i", 50, "i1"), shot("i", 120, "i2")];
+    const points = [{ id: "g", type: "el-gniazdo", steps }, { id: "i", type: "inny", steps }];
+    expect([...pointPhotoPairs(journal, points, "elektryk").keys()]).toEqual(["g", "i"]);
+    expect([...pointPhotoPairs(journal, points).keys()]).toEqual(["g"]);
   });
 });
 

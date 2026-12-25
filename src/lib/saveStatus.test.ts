@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { FLUSH_TIMEOUT_MS, getSaveStatus, hasUnsavedWork, setDraftDirty, trackPersistence } from "@/lib/saveStatus";
+import { FLUSH_TIMEOUT_MS, getSaveStatus, hasUnsavedWork, reportStorageDown, setDraftDirty, trackPersistence } from "@/lib/saveStatus";
 
 /** Minimalny dokument: `change()` emituje zdarzenie `update` jak Y.Doc przy lokalnej zmianie. */
 function fakeDoc() {
@@ -104,6 +104,16 @@ describe("saveStatus", () => {
     txs[1].oncomplete?.();
     await tick();
     expect(getSaveStatus().phase).toBe("error");
+  });
+
+  it("baza milcząca przy starcie: błąd od razu, a po jej otwarciu znika", async () => {
+    let open!: () => void;
+    reportStorageDown(new Promise<void>((r) => { open = r; }));
+    expect(getSaveStatus().phase).toBe("error");
+    open();
+    await tick();
+    expect(getSaveStatus().phase).not.toBe("error");
+    expect(getSaveStatus().pendingWrites).toBe(0);
   });
 
   it("niezatwierdzony szkic liczy się jako praca do zapisania", () => {

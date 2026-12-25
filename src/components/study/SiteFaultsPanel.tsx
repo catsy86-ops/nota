@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { NoteImage } from "@/components/NoteImage";
 import { prepareImage } from "@/lib/imagePrepare";
+import { guardPhoto, resumePhotoQueue } from "@/lib/study/photoQueue";
 import { imageStore } from "@/lib/imageStore";
 import { cn } from "@/lib/utils";
 import { dayKeyOf } from "@/lib/study/report";
@@ -70,14 +71,18 @@ export function SiteFaultsPanel({ site, journal }: { site: SiteInfo; journal: Jo
 
   async function addAfterPhoto(id: string, file: File) {
     setBusy(id);
+    const release = await guardPhoto(file, { site: site.name, target: { faultAfter: id }, ok: "Dodano zdjęcie po naprawie" });
     try {
       const prepared = await prepareImage(file);
-      if (!prepared) { toast.error("Nie udało się zmniejszyć zdjęcia do 2 MB"); return; }
+      if (!prepared) { await release("too-big"); toast.error("Nie udało się zmniejszyć zdjęcia do 2 MB"); return; }
       const ref = await imageStore.putBlob(prepared);
-      if (!addFaultAfter(id, ref)) { toast.error(`Usterka mieści najwyżej ${FAULT_AFTER_MAX} zdjęć po naprawie`); return; }
+      const added = addFaultAfter(id, ref);
+      await release("saved");
+      if (!added) { toast.error(`Usterka mieści najwyżej ${FAULT_AFTER_MAX} zdjęć po naprawie`); return; }
       toast.success("Dodano zdjęcie po naprawie");
-    } catch {
-      photoSaveFailed();
+    } catch (err) {
+      const kept = await release("failed");
+      photoSaveFailed(err, kept ? { queued: true, run: () => { void resumePhotoQueue({ now: true }); } } : undefined);
     } finally {
       setBusy(null);
     }

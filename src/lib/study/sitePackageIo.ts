@@ -4,13 +4,14 @@ import { yjsStore } from "@/lib/yjsStore";
 import { sniffImage } from "@/lib/plans/imageSniff";
 import { canCompress, compressBudowa, COMPRESS_MIN_BYTES, decompressBudowa } from "./budowaCompression";
 import { currentAuthor } from "./companyPrefs";
+import { ExplainedError } from "./failToast";
 import { entrySiteId, findSiteByName, siteKey, type SiteInfo } from "./sites";
 import { getStudy, replaceStages, restoreJournalEntry, saveSiteCard, setSitePlan, setSiteShortages, setSiteStages, siteDirectoryOf } from "./store";
 import type { JournalEntry } from "./journalEntry";
 import { getSitePoints, restoreRoom, savePoint } from "./pointsStore";
 import { applyMeasureImport, getSiteMeasure } from "./measureStore";
 import {
-  buildSitePackage, collisionName, packageImageRefs, parseSitePackage, planImport, SITE_PACKAGE_IMAGE_BYTES, SITE_PACKAGE_MAX_BYTES,
+  buildSitePackage, collisionName, packageImageRefs, parseSitePackage, planImport, SITE_PACKAGE_IMAGE_BYTES, SITE_PACKAGE_IMAGES_BUDGET, SITE_PACKAGE_IMAGES_MAX, SITE_PACKAGE_MAX_BYTES,
   sitePackageName, type ImportPlan, type ParseResult, type SitePackage,
 } from "./sitePackage";
 
@@ -75,25 +76,31 @@ export function remapEntryImages(e: JournalEntry, renamed: ReadonlyMap<string, s
   };
 }
 
-export async function exportSitePackage(siteId: string, opts: { images: boolean; access: boolean }): Promise<{ file: File; entries: number; images: number; missingImages: number; compressed: boolean }> {
+export async function exportSitePackage(siteId: string, opts: { images: boolean; access: boolean }): Promise<{ file: File; entries: number; images: number; missingImages: number; /** Nie zmieściły się w pliku, najstarsze. */ overLimit: number; compressed: boolean }> {
   const s = getStudy();
   const card = siteDirectoryOf(s).find((x) => x.id === siteId);
   if (!card) throw new Error("Nie ma takiej budowy");
   const entries = s.journal.filter((e) => entrySiteId(e) === siteId);
   const { rooms, points } = getSitePoints(siteId);
   const pkg: SitePackage = buildSitePackage(card, { entries, rooms, points, measure: getSiteMeasure(siteId) }, { by: currentAuthor(), now: Date.now(), access: opts.access });
-  let images = 0, missingImages = 0;
+  let images = 0, missingImages = 0, overLimit = 0, used = 0;
   if (opts.images) {
     const out: Record<string, string> = {};
     const renamed = new Map<string, string>();
-    for (const ref of packageImageRefs(pkg.entries)) {
+    // Od najnowszego wpisu: gdy plik się zapełni, zostają zdjęcia, których pomocnik potrzebuje najbardziej.
+    const newestFirst = [...pkg.entries].sort((a, b) => b.at - a.at);
+    for (const ref of packageImageRefs(newestFirst)) {
+      if (images >= SITE_PACKAGE_IMAGES_MAX) { overLimit++; continue; }
       const rec = await imageStore.get(ref);
       const clean = rec ? await reencode(new Blob([rec.bytes], { type: rec.type })) : null;
       if (!clean || clean.size > SITE_PACKAGE_IMAGE_BYTES) { missingImages++; continue; }
       // Sam hash, bez zapisu: kopia bez EXIF jest tylko w pliku (inaczej każde wysłanie dubluje zdjęcia na urządzeniu).
       const hash = await sha256Hex(new Uint8Array(await clean.arrayBuffer()));
+      const url = await blobToDataUrl(clean);
+      if (used + url.length > SITE_PACKAGE_IMAGES_BUDGET) { overLimit++; continue; }
+      used += url.length;
       renamed.set(ref, hash);
-      out[hash] = await blobToDataUrl(clean);
+      out[hash] = url;
       images++;
     }
     pkg.entries = pkg.entries.map((e) => remapEntryImages(e, renamed));
@@ -103,15 +110,17 @@ export async function exportSitePackage(siteId: string, opts: { images: boolean;
     pkg.entries = pkg.entries.map((e) => remapEntryImages(e, new Map()));
   }
   const json = JSON.stringify(pkg);
+  // Odbiorca odrzuci większy plik: lepiej powiedzieć to tutaj niż po wysłaniu.
+  if (new Blob([json]).size > SITE_PACKAGE_MAX_BYTES) throw new ExplainedError("Budowa jest za duża na jeden plik (limit 40 MB). Wyślij ją bez zdjęć, a zdjęcia osobno.");
   // Duża paczka (zdjęcia) idzie skompresowana; mała zostaje JSON-em, który czyta też starsza wersja aplikacji (B5.2).
   if (json.length > COMPRESS_MIN_BYTES && canCompress()) {
     try {
       const blob = await compressBudowa(json);
-      return { file: new File([blob], sitePackageName(card.name), { type: "application/octet-stream" }), entries: entries.length, images, missingImages, compressed: true };
+      return { file: new File([blob], sitePackageName(card.name), { type: "application/octet-stream" }), entries: entries.length, images, missingImages, overLimit, compressed: true };
     } catch { /* bez kompresji: wysyłamy zwykły JSON */ }
   }
   const file = new File([json], sitePackageName(card.name), { type: "application/json" });
-  return { file, entries: entries.length, images, missingImages, compressed: false };
+  return { file, entries: entries.length, images, missingImages, overLimit, compressed: false };
 }
 
 /**

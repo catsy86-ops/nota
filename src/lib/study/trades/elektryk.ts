@@ -77,8 +77,10 @@ export const elektryk: TradePack = {
       { id: "el-kuchnia", name: "Kuchnia", types: ["el-plyta", "el-gniazdo", "el-gniazdo", "el-gniazdo-2", "el-wlacznik", "el-swiatlo"] },
       { id: "el-lazienka", name: "Łazienka", types: ["el-gniazdo", "el-wlacznik", "el-swiatlo"] },
     ],
-    stepLabel: { podejscie: "kabel", proba: "pomiar", montaz: "osprzęt" },
-    stepTodo: { podejscie: "do okablowania", proba: "do pomiaru", montaz: "do montażu" },
+    // Decyzja właściciela 2026-12-25: osprzęt przed pomiarem, jak w etapach. Klucze są z hydrauliki i zostają.
+    stepLabel: { podejscie: "kabel", proba: "osprzęt", montaz: "pomiar" },
+    stepTodo: { podejscie: "do okablowania", proba: "do montażu", montaz: "do pomiaru" },
+    coverStep: "proba",
     sideShort: {},
     sideName: {},
     about: "Pomieszczenia z gniazdami, włącznikami i oświetleniem.",

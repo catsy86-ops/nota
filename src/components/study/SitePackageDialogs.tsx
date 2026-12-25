@@ -35,6 +35,7 @@ export function SitePackageExportDialog({ site, open, onOpenChange }: { site: Si
         toast.success(`Zapisano „${r.file.name}”`, { description: "Wyślij plik pomocnikowi, np. przez WhatsApp." });
       }
       if (r.missingImages > 0) toast.warning(`Bez ${r.missingImages} ${pluralPl(r.missingImages, ["zdjęcia", "zdjęć", "zdjęć"])} — nie ma ich na tym urządzeniu albo są za duże`);
+      if (r.overLimit > 0) toast.warning(`Plik jest bez ${r.overLimit} ${pluralPl(r.overLimit, ["najstarszego zdjęcia", "najstarszych zdjęć", "najstarszych zdjęć"])}, bo się nie zmieściły`, { description: "Wyślij je osobno, np. przez WhatsApp.", duration: 10000 });
       haptic("success");
       onOpenChange(false);
     } catch (err) {

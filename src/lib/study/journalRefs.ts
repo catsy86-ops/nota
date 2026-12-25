@@ -94,6 +94,10 @@ function addEntrySignatures(refs: Set<string>, entry: unknown): void {
   }
 }
 
+/** Wszystkie pliki jednego wpisu (zdjęcia, oryginały rysunków, nagrania, podpisy) — ta sama lista co przy sprzątaniu. */
+export const entryFileRefs = (entry: object): string[] =>
+  [...journalRefsIn({ getMap: (name) => new Map(name === "studyJournal" ? [["e", entry]] : []) as unknown as MapLike })];
+
 /**
  * Klucze wszystkich podpisów klientów: z kart budów (`SiteCard.signature.image`) i z wpisów — roboty dodatkowe (`workSignature`) i protokół próby (`testSignature`) —
  * oraz spod protokołu pomiarów (`studyMeasure`). Wyłączenie podpisów z kopii ma objąć każdy z nich (D6 audytu 2026-12-23).

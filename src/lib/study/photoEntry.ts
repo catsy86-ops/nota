@@ -1,15 +1,23 @@
 import { prepareImage } from "@/lib/imagePrepare";
 import { imageStore } from "@/lib/imageStore";
-import { addJournalEntry } from "@/lib/study/store";
+import { addFaultAfter, addJournalEntry } from "@/lib/study/store";
 import { measureSpan } from "@/lib/perf";
 import { currentAuthor } from "./companyPrefs";
 import { yStudy } from "./data";
 import { photoSeriesTarget, splitPhotoEntry } from "./photoSeries";
-import type { JournalEntry } from "./journalEntry";
+import { draftHasContent, draftSiteName, draftSitePin, getJournalDraft, patchJournalDraft } from "./draft";
+import { getJournalEditForm, isNewEntryOpen, patchJournalEditForm } from "./entrySheet";
+import { JOURNAL_MAX_IMAGES, type JournalEntry } from "./journalEntry";
 import { entrySiteId, findSiteByName, siteKey } from "./sites";
 import { getStudy, siteDirectoryOf } from "./studyProjection";
 
 export type PhotoEntryResult = "ok" | "too-big" | "failed";
+
+/**
+ * Gdzie ma trafić zdjęcie dokończone z kolejki (1.4): do punktu, zdjęć usterki po naprawie, szkicu nowego wpisu albo
+ * edycji zapisanego. Bez tego pola zdjęcie jest osobnym wpisem budowy.
+ */
+export type PhotoTarget = { point: string } | { faultAfter: string } | { draft: true } | { edit: string };
 
 /** Id budowy o tej nazwie (bez karty — klucz z nazwy). */
 export const photoSiteId = (name: string): string => findSiteByName(siteDirectoryOf(getStudy()), name)?.id ?? siteKey(name);
@@ -67,6 +75,43 @@ export function attachPhotoEntry(
     captions: extra.caption ? { [ref]: extra.caption } : undefined,
   }, at);
   return entry ? "ok" : "failed";
+}
+
+/**
+ * Zdjęcie z celem, dokończone po przerwie. Miejsce mogło w tym czasie zniknąć albo się zapełnić (zapisany szkic, usunięta
+ * usterka) — wtedy powstaje zwykły wpis budowy, żeby zdjęcie nie przepadło. Powtórka niczego nie dubluje.
+ */
+export function placePhoto(ref: string, item: { site: string; siteId?: string; caption?: string; at: number; target: PhotoTarget }): PhotoEntryResult {
+  const { target } = item;
+  const s = getStudy();
+  if ("point" in target) {
+    if (s.journal.some((e) => e.point === target.point && e.images.includes(ref))) return "ok";
+    const site = siteDirectoryOf(s).find((x) => x.id === item.siteId)?.name ?? item.site;
+    const caption = item.caption ?? "";
+    return addJournalEntry({ kind: "ok", topic: null, text: `Punkt: ${caption}`, site, images: [ref], captions: { [ref]: caption }, point: target.point }, item.at) ? "ok" : "failed";
+  }
+  if ("faultAfter" in target) {
+    if (addFaultAfter(target.faultAfter, ref)) return "ok";
+  } else if ("edit" in target) {
+    const entry = s.journal.find((e) => e.id === target.edit);
+    const form = getJournalEditForm(target.edit);
+    const images = form?.images ?? entry?.images;
+    if (entry?.images.includes(ref) || images?.includes(ref)) return "ok";
+    if (entry && images && images.length < JOURNAL_MAX_IMAGES) {
+      if (form) patchJournalEditForm({ images: [...images, ref] }, target.edit);
+      else yStudy.updateEntry({ ...entry, images: [...images, ref] });
+      return "ok";
+    }
+  } else {
+    const draft = getJournalDraft();
+    if (draft.images.includes(ref)) return "ok";
+    const sameSite = siteKey(draftSiteName(draft, s.site, siteDirectoryOf(s))) === siteKey(item.site);
+    if (sameSite && (draftHasContent(draft) || isNewEntryOpen()) && draft.images.length < JOURNAL_MAX_IMAGES) {
+      patchJournalDraft({ ...draftSitePin(item.site, item.siteId), images: [...draft.images, ref] });
+      return "ok";
+    }
+  }
+  return attachPhotoEntry(ref, item.site, { siteId: item.siteId, at: item.at, once: true });
 }
 
 /**

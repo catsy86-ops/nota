@@ -15,8 +15,12 @@ export const isQuota = (err: unknown) => {
 /** Nie dało się pobrać kawałka aplikacji (leniwy import) — zwykle brak sieci przy pierwszym użyciu. */
 const isChunkLoad = (err: unknown) => isChunkError(err instanceof Error ? err.message : "");
 
+/** Błąd, którego treść jest już zdaniem dla użytkownika — ponowienie bez zmian nic nie da. */
+export class ExplainedError extends Error {}
+
 /** Opis przyczyny błędu dla komunikatu. */
 export function failureReason(err: unknown): string {
+  if (err instanceof ExplainedError) return err.message;
   if (isQuota(err)) return "Brakuje miejsca w pamięci przeglądarki. Usuń stare zdjęcia albo zrób kopię zapasową i spróbuj ponownie.";
   if (isChunkLoad(err) || (typeof navigator !== "undefined" && navigator.onLine === false && err instanceof TypeError)) {
     return "Brak sieci, a tej części aplikacji nie było jeszcze na telefonie. Połącz się raz z internetem i spróbuj ponownie.";

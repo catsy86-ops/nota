@@ -36,7 +36,7 @@ const lastToast = () => {
 describe("dymek po stuknięciu kratki punktu", () => {
   it.each([
     ["hydraulik", "umywalka", "biały montaż", "Dopisano też: podejście, próba"],
-    ["elektryk", "el-gniazdo", "osprzęt", "Dopisano też: kabel, pomiar"],
+    ["elektryk", "el-gniazdo", "pomiar", "Dopisano też: kabel, osprzęt"],
   ] as const)("%s: ostatnia kratka wymienia dopisane wcześniejsze kroki", (trade, type, step, description) => {
     panel(trade, type);
     tap(step);

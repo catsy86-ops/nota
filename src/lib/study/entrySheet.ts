@@ -118,6 +118,8 @@ export const journalEditImageRefs = (): string[] => editDraftImageRefs(editForm)
 
 const subscribe = (cb: () => void) => { listeners.add(cb); return () => listeners.delete(cb); };
 
+/** Arkusz nowego wpisu jest otwarty (nie edycja zapisanego). */
+export const isNewEntryOpen = () => state.open && !state.editing;
 export const useJournalSheet = () => useSyncExternalStore(subscribe, () => state);
 export const useJournalEditForm = () => useSyncExternalStore(subscribe, () => editForm);
 
