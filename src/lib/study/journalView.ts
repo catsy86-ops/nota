@@ -135,7 +135,7 @@ export function filterJournal<E extends JournalEntry>(
     // Kształtki i próba szczelności też są w wyszukiwaniu (§9 D1): „kolano”, „9 bar” znajdą wpis.
     const hay = fold([
       e.text, e.solution ?? "", e.site, e.topic ? topicTitle(e.topic) ?? "" : "", KIND_LABEL[e.kind],
-      e.fittings?.length ? fittingsLine(e.fittings) : "", e.pipes?.length ? pipesLine(e.pipes) : "", e.test ? testLine(e.test) : "",
+      e.fittings?.length ? fittingsLine(e.fittings) : "", e.pipes?.length ? pipesLine(e.pipes) : "", e.test ? testLine(e.test, e.testSystem) : "",
     ].join(" "));
     return words.every((w) => hay.includes(w));
   });
@@ -294,7 +294,7 @@ export function contextSiteName(siteId: string | null, dir: readonly { id: strin
  * Wpis jako tekst do skopiowania albo wysłania (menu „⋯” przy wpisie): rodzaj, budowa i data w pierwszej
  * linii, potem opis, rozwiązanie problemu i materiał.
  */
-export function entryShareText(e: Pick<JournalEntry, "kind" | "at" | "site" | "text" | "solution" | "resolved" | "fittings" | "pipes" | "test">, trade: TradeId = BASE_TRADE): string {
+export function entryShareText(e: Pick<JournalEntry, "kind" | "at" | "site" | "text" | "solution" | "resolved" | "fittings" | "pipes" | "test" | "testSystem">, trade: TradeId = BASE_TRADE): string {
   // Ręcznie, nie `toLocaleString`: przeglądarki różnią się spacjami (twarda, wąska) i tekst wyglądałby różnie.
   const d = new Date(e.at);
   const two = (n: number) => String(n).padStart(2, "0");
@@ -306,6 +306,6 @@ export function entryShareText(e: Pick<JournalEntry, "kind" | "at" | "site" | "t
   const { pieces, lengths } = tradePack(trade).material;
   if (e.fittings?.length) lines.push(`${pieces.title}: ${fittingsLine(e.fittings)}`);
   if (e.pipes?.length) lines.push(`${lengths.title}: ${pipesLine(e.pipes)}`);
-  if (e.test) lines.push(`Próba: ${testLine(e.test)}`);
+  if (e.test) lines.push(`Próba: ${testLine(e.test, e.testSystem)}`);
   return lines.join("\n");
 }

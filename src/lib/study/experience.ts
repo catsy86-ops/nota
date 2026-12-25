@@ -1,3 +1,4 @@
+import { testVerdict } from "./pressureTest";
 import { pluralPl } from "@/lib/plural";
 import type { ReviewCard } from "./srs";
 import { overallAccuracy } from "./stats";
@@ -36,7 +37,7 @@ export function buildExperience(input: ExperienceInput): ExperienceCard {
   return {
     sites: input.sites.filter((s) => s.count > 0).map((s) => s.name),
     tests: tests.length === 0 && input.pressure === false ? null : tests.length,
-    testsOk: tests.filter((e) => e.test?.ok).length,
+    testsOk: tests.filter((e) => e.test && testVerdict(e.test, e.testSystem) === "szczelna").length,
     doneTopics: [...input.doneTopics],
     totalTopics: input.totalTopics,
     accuracy: overallAccuracy(input.review),

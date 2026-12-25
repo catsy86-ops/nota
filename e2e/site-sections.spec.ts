@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect } from "@playwright/test";
+import { unstickThumbBar } from "./helpers";
 
 // Karta budowy w segmentach (plan Pracy na budowie, B2.2): Dziś · Materiał · Punkty · Pieniądze · Papiery.
 test.use({ isMobile: true, hasTouch: true });
@@ -76,6 +77,7 @@ test("na 390 px wszystkie pięć segmentów mieści się bez przewijania paska; 
   // Dwie klatki: animacja wejścia musi już istnieć, zanim zapytamy, czy się skończyła.
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   await page.waitForFunction(() => document.getAnimations().every((a) => !(a.timeline instanceof DocumentTimeline) || a.playState !== "running"));
+  await unstickThumbBar(page);
   const result = await new AxeBuilder({ page }).include('[data-testid="site-card"]').withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
 });

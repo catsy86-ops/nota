@@ -11,6 +11,24 @@
 | **Klient** | Dostaje dokument z poprawnymi kwotami, danymi wykonawcy i bez wyników, których nikt nie wpisał. |
 | **Znajomy** | Instaluje sam, w minutę ma pierwszą notatkę albo budowę, widzi tylko swoje działy i wie, gdzie są jego dane. |
 
+## Droga do 1.0
+
+Do 1.0 wchodzi to, co chroni dane, poprawia dokumenty dla klienta albo jest potrzebne do instalacji. Reszta czeka. Numery odsyłają do tabel niżej. Paczki idą po kolei, każda kończy się testami i commitem.
+
+| Paczka | Kroki | Gotowa, gdy |
+|---|---|---|
+| **A. Zielona podstawa** | 0.3, 0.4, z 0.1 zostały wzorce zrzutów i `code-review` | Pełne testy na GitHubie są zielone |
+| **B. Nic nie ginie** | 1.2, 1.3, 1.4, 1.6, 1.A, 1.C, 1.D, 1.F, 1.G, z 1.B sprawdzenie rozmiaru, z 1.E zdjęcia usuniętego wpisu | Przerwany wpis, zdjęcie i dyktowanie wracają po ponownym otwarciu |
+| **C. Dokumenty dla klienta** | 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.9, z 2.1 blokada dla zwolnionych z VAT; po decyzjach 1.9 (D3) i 1.10 (D5) | Wycena, protokół i faktura obejrzane na PDF, kwoty równe |
+| **D. Telefon z komputerem** | 6.7, 3.4; po decyzji D1 także 3.0–3.3 i 3.5 | Próba na dwóch urządzeniach przeszła albo aplikacja jasno prowadzi do przenoszenia plikiem |
+| **E. Nowa osoba** | 4.1, 4.2, 4.3, 4.8, 4.9, 4.12 | Dwie osoby zainstalowały i zapisały pierwszą rzecz bez pomocy (4.13) |
+| **F. Wydanie** | 6.1–6.6, `docs/wydanie-1.0.md` | Dwa zielone przebiegi na `master` pod rząd, 18 prób na telefonie zaliczone |
+| **G. Pilotaż** | Etap 7, punkty 1–3 | Dwa tygodnie na jednej budowie bez utraty danych |
+
+**Po 1.0:** 0.5, 1.5, 1.7, 1.8, 1.H, kopia zdjęć w częściach (1.B), kosz wpisów (1.E), stawka „zw” (2.1), 2.8, 2.10, 4.4–4.7, 4.10, 4.11, cały etap 5, nowe branże, wysyłka do KSeF.
+
+**Bez serwera (D1) 1.0 też może wyjść:** wtedy dane przenosi się plikiem kopii, a próby 3–6 z listy na telefonie przechodzą na później.
+
 ## Jak pracować z tym planem
 
 1. Bierz kroki po kolei. Jeden krok to jedna zamknięta zmiana z testem.
@@ -37,7 +55,7 @@
 | 0.3 | Pewniejsze testy, osobne commity: strefa `Europe/Warsaw` w e2e, typy także dla `e2e/`, `engines.node` ≥ 22.12 (`playwright.config.ts`, `package.json`, `README.md`) | S |
 | 0.4 | Wzorzec kopii i test scalania obejmują Grafik, drugi grafik, elektryka i pomiary (`src/test/fixtures/backups/`) | S |
 | 0.5 | Escape wciśnięty zaraz po otwarciu protokołu odbioru zamyka też kartę budowy (WebKit; krzyżyk i „wstecz” działają dobrze). Odtwarza to `e2e/electrician.spec.ts` „dzień elektryka” w układzie `iphone-14` | S |
-| 0.6 | Zielone pełne e2e na GitHubie (przebieg `d93c0aac`: 11 błędów, 4 przyczyny; na Windowsie część przechodzi, bo inne są kroje pisma). (a) Karta budowy 390 px: dolna krawędź przewijanej listy etapów zasłania wiersz „Próba szczelności”, axe `target-size` (`a11y/wypelnione`, `site-sections`). (b) Puste Ćwiczenia 390×664 wchodzą 3 px pod dolny pasek (`empty-states-qol`). (c) WebKit zapisuje spacje w nazwie pliku jako `_`: porównywać jak w `quote.spec.ts` (`electrician`, `site-faults`). (d) Na WebKit po zamknięciu listy budów fokus nie wraca do panelu (`work-screens`) | M |
+| 0.6 | ✅ 2026-12-25 (potwierdzić przebiegiem na GitHubie; w (a) i (d) poprawiony test, w (b) aplikacja). Zielone pełne e2e na GitHubie (przebieg `d93c0aac`: 11 błędów, 4 przyczyny; na Windowsie część przechodzi, bo inne są kroje pisma). (a) Karta budowy 390 px: dolna krawędź przewijanej listy etapów zasłania wiersz „Próba szczelności”, axe `target-size` (`a11y/wypelnione`, `site-sections`). (b) Puste Ćwiczenia 390×664 wchodzą 3 px pod dolny pasek (`empty-states-qol`). (c) WebKit zapisuje spacje w nazwie pliku jako `_`: porównywać jak w `quote.spec.ts` (`electrician`, `site-faults`). (d) Na WebKit po zamknięciu listy budów fokus nie wraca do panelu (`work-screens`) | M |
 
 ### Zrobione 25.12, czeka na testy i commit
 
@@ -68,7 +86,7 @@
 
 | # | Co jest źle | Co zrobić | Gdzie | Gotowe, gdy | Rozmiar |
 |---|---|---|---|---|---|
-| 1.1 | Próba szczelności zapisana bez wpisywania wychodzi jako „instalacja szczelna”. Protokół odbioru drukuje wynik także dla gazu, choć aplikacja mówi, że gazu nie ocenia | Wynik wybiera człowiek. Bez wyniku w PDF jest puste miejsce, a przypomnienie o próbie zostaje. Ostrzeżenie przy „szczelna” i spadku większym od zera | `src/lib/study/pressureTest.ts`, `testProtocol.ts`, `handover.ts`, `report.ts`, `reminders.ts` | Test: zapis bez wpisywania nie daje wyniku w żadnym dokumencie; gaz nigdy | M |
+| 1.1 | ✅ 2026-12-25. Próba szczelności zapisana bez wpisywania wychodzi jako „instalacja szczelna”. Protokół odbioru drukuje wynik także dla gazu, choć aplikacja mówi, że gazu nie ocenia | Wynik wybiera człowiek. Bez wyniku w PDF jest puste miejsce, a przypomnienie o próbie zostaje. Ostrzeżenie przy „szczelna” i spadku większym od zera | `src/lib/study/pressureTest.ts`, `testProtocol.ts`, `handover.ts`, `report.ts`, `reminders.ts` | Test: zapis bez wpisywania nie daje wyniku w żadnym dokumencie; gaz nigdy | M |
 | 1.2 | Zamknięcie edycji zapisanego wpisu gubi tekst i zdjęcie | Edycja ma szkic jak nowy wpis; zdjęcie z dymku „Dodaj zdjęcie” zapisuje się od razu | `src/lib/study/entrySheet.ts`, `JournalEntrySheet.tsx` | Test: zmiana, gest wstecz, ponowne otwarcie, treść jest | M |
 | 1.3 | Niedokończony wpis zmienia budowę po przełączeniu budowy albo branży | Szkic z treścią pamięta swoją budowę i pokazuje ją w arkuszu; budowa, punkt i etap zmieniają się razem (`entry/useEntrySite.ts`) | `src/lib/study/draft.ts`, `tradeSwitch.ts`, `photoQueue.ts` | Test przełączenia z niepustym szkicem | M |
 | 1.4 | Zdjęcie punktu, usterki i wpisu jest tylko w pamięci do końca zmniejszania | **Po 1.2.** Najpierw opcjonalne pole `target` w `QueuedPhoto` (punkt, usterka, szkic); brak pola działa jak dziś. Bez tego zdjęcie punktu trafi do dziennika jako nowy wpis, a zdjęcie po naprawie przestawi bieżącą budowę. Potem podpiąć trzy miejsca i `PhotoDayDialog.tsx` | `SitePointsPanel.tsx`, `SiteFaultsPanel.tsx`, `entry/useEntryPhotos.ts`, `photoQueue.ts` | Test: przeładowanie w trakcie, zdjęcie jest | M |

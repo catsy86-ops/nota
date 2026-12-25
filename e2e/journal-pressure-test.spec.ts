@@ -31,6 +31,11 @@ test("protokół próby: wpis z ciśnieniem, czasem i spadkiem trafia na listę 
   await proto.getByLabel("Ciśnienie [bar]").fill("9");
   await proto.getByLabel("Czas [min]").fill("30");
   await proto.getByLabel("Spadek [bar]").fill("0,1");
+  // Wynik wybiera człowiek: na starcie żaden nie jest zaznaczony, a „Szczelna” przy spadku ostrzega.
+  await expect(proto.getByRole("radio", { name: "Szczelna", exact: true })).toHaveAttribute("aria-checked", "false");
+  await expect(proto.getByRole("radio", { name: "Nieszczelna" })).toHaveAttribute("aria-checked", "false");
+  await proto.getByRole("radio", { name: "Szczelna", exact: true }).click();
+  await expect(proto.getByText("Ciśnienie spadło, a wynik to „Szczelna”")).toBeVisible();
   await sheet.getByLabel("Co się dzieje?").fill("Pion A — próba odbiorowa");
   await sheet.getByRole("button", { name: "Zapisz wpis" }).click();
   await expect(sheet).toHaveCount(0);

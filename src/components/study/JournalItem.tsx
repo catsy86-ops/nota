@@ -10,7 +10,7 @@ import { requestCustomPrefill } from "@/lib/study/customPrefill";
 import { CHIP_ACCENT } from "@/components/ui/chip";
 import { cn } from "@/lib/utils";
 import { lightRows } from "@/lib/litRows";
-import { readingsLine, testLine } from "@/lib/study/pressureTest";
+import { readingsLine, TEST_INK, testLine, testVerdict } from "@/lib/study/pressureTest";
 import { slopeLabel } from "@/lib/study/slope";
 import { mapsUrl } from "@/lib/study/geo";
 import { Button } from "@/components/ui/button";
@@ -99,8 +99,8 @@ function JournalItemRow({ entry: e, total, stage, trade, onPractice, onTopic, on
             </p>
           )}
           {e.test && (
-            <p className={cn("mt-1 inline-flex items-start gap-1.5 text-xs font-medium", e.test.ok ? "text-success-ink" : "text-destructive-ink")} data-testid="journal-test">
-              <Gauge className="mt-px size-3.5 shrink-0" aria-hidden />{testLine(e.test)}
+            <p className={cn("mt-1 inline-flex items-start gap-1.5 text-xs font-medium", TEST_INK[testVerdict(e.test, e.testSystem) ?? "none"])} data-testid="journal-test">
+              <Gauge className="mt-px size-3.5 shrink-0" aria-hidden />{testLine(e.test, e.testSystem)}
             </p>
           )}
           {e.test && readingsLine(e.test) && (

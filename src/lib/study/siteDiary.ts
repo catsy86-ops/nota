@@ -75,7 +75,7 @@ function detailsOf(e: JournalEntry, trade: TradeId = BASE_TRADE): string[] {
   const words = materialTitles([trade]);
   if (e.fittings?.length) out.push(`${words.pieces}: ${fittingsLine(e.fittings)}`);
   if (e.pipes?.length) out.push(`${words.lengths}: ${pipesLine(e.pipes)}`);
-  if (e.test) out.push(testLine(e.test));
+  if (e.test) out.push(testLine(e.test, e.testSystem));
   if (e.wTemp !== undefined && e.wRain !== undefined) out.push(`Pogoda (model Open-Meteo): ${weatherLabel({ wTemp: e.wTemp, wRain: e.wRain })}`);
   if (e.kind === "problem") out.push(e.resolved !== undefined ? `Rozwiązane ${shortDate(e.resolved)}${e.solution ? `: ${e.solution}` : ""}` : "Problem otwarty");
   return out;

@@ -200,7 +200,7 @@ function EmptyList({ notes, onAdd }: { notes: SupplementNotes; onAdd: () => void
     <StatusPanel
       size="inline"
       // Telefon (2.5): nad pustym stanem stoją pasek dnia i zakładki, więc bez rysunku — oba przyciski nad dolnym paskiem.
-      className="max-sm:py-3 max-sm:[&_.sketch]:hidden"
+      className="max-sm:py-2 max-sm:[&_.sketch]:hidden max-sm:[&>div]:mt-1.5 max-sm:[&>div]:gap-y-0"
       art={<Sketch paths={SUPPLEMENTS_GLYPH} size="inline" />}
       title="Nie masz jeszcze odżywek na liście"
       actions={<>

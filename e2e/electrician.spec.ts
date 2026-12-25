@@ -214,7 +214,8 @@ test("pomiary: obwód, wynik, zła liczba, PDF; u hydraulika panelu nie ma @mobi
   await expect(row).toContainText("0,42 Ω");
   const download = page.waitForEvent("download");
   await panel.getByRole("button", { name: "Zapisz PDF" }).click();
-  expect((await download).suggestedFilename()).toMatch(/pomiar.*Klonowa 3.*\.pdf$/i);
+  // WebKit zamienia spacje w nazwie na „_”.
+  expect((await download).suggestedFilename().replace(/_/g, " ")).toMatch(/pomiar.*Klonowa 3.*\.pdf$/i);
 
   // Po zmianie branży wpisane wyniki zostają widoczne; pusty panel u hydraulika się nie pokazuje.
   await openSection(card, "Papiery");

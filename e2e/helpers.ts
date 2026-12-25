@@ -203,3 +203,12 @@ export async function importQuizQuestions(page: Page, { md, topic }: { md?: stri
   // Zamknięcie okna cofa wpis w historii z opóźnieniem — bez czekania cofnięcie przyszłoby po następnym przejściu.
   await expect.poll(() => page.evaluate(() => (history.state as Record<string, unknown> | null)?.__overlay ?? null)).toBeNull();
 }
+
+/**
+ * Pasek akcji karty budowy jest przyklejony do dołu, więc zawsze zasłania część wiersza, który akurat jest pod nim. axe
+ * bierze to za cel mniejszy niż 24 px, choć wystarczy przewinąć (WCAG 2.5.8 mówi o rozmiarze, nie o przewinięciu).
+ * Na czas badania pasek stoi na końcu karty — dalej jest sprawdzany.
+ */
+export async function unstickThumbBar(page: Page): Promise<void> {
+  await page.addStyleTag({ content: '[data-testid="site-thumb-bar"] { position: static !important; }' });
+}

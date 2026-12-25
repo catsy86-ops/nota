@@ -89,8 +89,10 @@ test("wiele budów: lista z szukaniem zamiast długiego rzędu, fokus wraca do p
   await dialog.getByRole("button", { name: "Budowa 11" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(page.getByTestId("site-home-card")).toContainText("Budowa 11");
-  // Safari nie ustawia fokusu na stukniętym przycisku, tylko na najbliższym panelu nad nim — i tam wraca.
-  await expect(browserName === "webkit" ? page.getByRole("tabpanel", { name: "Budowa" }) : open).toBeFocused();
+  // Safari i WebKit na Windows nie ustawiają fokusu na stukniętym przycisku, tylko na najbliższym panelu nad nim, i tam
+  // wraca. WebKit na Linuksie (GitHub) ustawia go na przycisku.
+  if (browserName !== "webkit") await expect(open).toBeFocused();
+  else await expect.poll(() => page.evaluate(() => document.activeElement?.matches('[data-testid="site-home-pick"], [role="tabpanel"]'))).toBe(true);
 });
 
 test("fokus po zamknięciu karty budowy Esc wraca do przycisku, który ją otworzył (E5)", async ({ page }) => {

@@ -3,7 +3,7 @@
  * żeby okno raportu zostało z logiką (udostępnianie, WhatsApp, zakresy), a kartka z wyglądem.
  */
 import { Clock, Gauge, MapPin } from "lucide-react";
-import { testLine } from "@/lib/study/pressureTest";
+import { TEST_INK, testLine, testVerdict } from "@/lib/study/pressureTest";
 import { fittingsLine } from "@/lib/study/fittings";
 import { metersLabel, pipesLine } from "@/lib/study/pipes";
 import { accuracyLabel, mapsUrl } from "@/lib/study/geo";
@@ -85,8 +85,8 @@ export function ReportPaper({ report, print = false }: { report: Report; print?:
                         <p className="mt-0.5 text-xs text-muted-foreground" data-report-pipes>{materialTitles([r.trade]).lengths}: {pipesLine(r.entry.pipes)}</p>
                       )}
                       {r.entry.test && (
-                        <p className={cn("mt-0.5 inline-flex items-start gap-1 text-xs font-medium", r.entry.test.ok ? "text-success-ink" : "text-destructive-ink")} data-report-test>
-                          <Gauge className="mt-px size-3.5 shrink-0" aria-hidden />{testLine(r.entry.test)}
+                        <p className={cn("mt-0.5 inline-flex items-start gap-1 text-xs font-medium", TEST_INK[testVerdict(r.entry.test, r.entry.testSystem) ?? "none"])} data-report-test>
+                          <Gauge className="mt-px size-3.5 shrink-0" aria-hidden />{testLine(r.entry.test, r.entry.testSystem)}
                         </p>
                       )}
                       {r.entry.solution && (
@@ -120,7 +120,7 @@ export function ReportPaper({ report, print = false }: { report: Report; print?:
                 {tests.map((r) => (
                   <li key={r.entry.id} className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-2">
                     <span className="font-mono text-xs tabular-nums text-muted-foreground">{shortDay(r.entry.at)} {r.time}</span>
-                    <span className={cn(!r.entry.test!.ok && "font-medium text-destructive-ink")}>{testLine(r.entry.test!)}</span>
+                    <span className={cn(testVerdict(r.entry.test!, r.entry.testSystem) === "nieszczelna" && "font-medium text-destructive-ink")}>{testLine(r.entry.test!, r.entry.testSystem)}</span>
                   </li>
                 ))}
               </ul>

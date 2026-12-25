@@ -335,7 +335,7 @@ function entryLine(r: ReportEntry): string {
   const extra = [r.site, r.stage && `etap: ${r.stage}`, r.topic && `temat: ${r.topic}`, r.entry.images.length > 0 && photosPl(r.entry.images.length),
     (r.entry.recordings?.length ?? 0) > 0 && recordingsPl(r.entry.recordings!.length)].filter(Boolean);
   // Kolejne linie tekstu wcięte — zostają w tym samym punkcie listy.
-  const test = r.entry.test ? `\n  ${testLine(r.entry.test)}` : "";
+  const test = r.entry.test ? `\n  ${testLine(r.entry.test, r.entry.testSystem)}` : "";
   const fit = (r.entry.fittings?.length ? `\n  ${words.pieces}: ${fittingsLine(r.entry.fittings)}` : "")
     + (r.entry.pipes?.length ? `\n  ${words.lengths}: ${pipesLine(r.entry.pipes)}` : "");
   const sol = r.entry.solution ? `\n  Rozwiązanie: ${r.entry.solution}` : "";

@@ -86,5 +86,6 @@ test("usterka z Budowy: aparat, opis z dymku, stany naprawy i lista PDF (PR1–P
   expect(await faults.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
 
   const [pdf] = await Promise.all([page.waitForEvent("download"), faults.getByTestId("site-faults-pdf").click()]);
-  expect(pdf.suggestedFilename()).toBe("Usterki - Lipowa 5.pdf");
+  // WebKit zamienia spacje w nazwie na „_”.
+  expect(pdf.suggestedFilename().replace(/_/g, " ")).toBe("Usterki - Lipowa 5.pdf");
 });

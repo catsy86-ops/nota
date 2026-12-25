@@ -67,10 +67,13 @@ export function PressureTestFields({ value, topic, onChange }: { value: Pressure
         <NumField label="Czas [min]" value={value.minutes} onChange={(minutes) => set({ minutes })} />
         {!sewer && <NumField label="Spadek [bar]" value={value.drop} onChange={(drop) => set({ drop })} />}
       </div>
-      <ToggleGroup aria-label="Wynik próby" value={value.ok ? "ok" : "fail"} onValueChange={(v) => set({ ok: v === "ok" })}>
+      <ToggleGroup aria-label="Wynik próby" value={value.noResult ? "" : value.ok ? "ok" : "fail"} onValueChange={(v) => { const { noResult: _none, ...rest } = value; onChange({ ...rest, ok: v === "ok" }); }}>
         <ToggleGroupItem value="ok" className="coarse:h-11 data-[state=on]:text-success-ink">Szczelna</ToggleGroupItem>
         <ToggleGroupItem value="fail" className="coarse:h-11 data-[state=on]:text-destructive-ink">Nieszczelna</ToggleGroupItem>
       </ToggleGroup>
+      {value.noResult
+        ? <p className="ui-hint">Wybierz wynik po próbie. Bez niego w protokole zostaje puste miejsce.</p>
+        : value.ok && (value.drop ?? 0) > 0 && <p role="status" className="text-xs text-warning-ink">Ciśnienie spadło, a wynik to „Szczelna”. Sprawdź, czy taki spadek jest dopuszczalny.</p>}
       {!running && value.readings && value.readings.length > 1 && (
         <div data-testid="test-readings">
           <PressureChart test={value} />

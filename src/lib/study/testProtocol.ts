@@ -1,5 +1,5 @@
 import type { PressureTest } from "./pressureTest";
-import { readingsLine } from "./pressureTest";
+import { readingsLine, testVerdict } from "./pressureTest";
 
 /**
  * P3.1 / P3.2 Protokół próby szczelności z wpisu z próbą (minutnik B3.1): instalacja wodociągowa, c.o., kanalizacja
@@ -38,7 +38,7 @@ export interface TestProtocol {
   /** Wiersze „etykieta: wartość” do tabeli protokołu (puste wartości = do wpisania ręcznie). */
   rows: [string, string][];
   readings: string;
-  /** Wynik do druku; `null` przy gazie (wpisuje uprawniony). */
+  /** Wynik do druku, puste miejsce, gdy nikt go nie wybrał; `null` przy gazie (wpisuje uprawniony). */
   result: string | null;
   notes: string;
   /** Zdjęcie manometru (klucz w `imageStore`). */
@@ -70,6 +70,7 @@ export function buildTestProtocol(
   const gas = system === "gaz";
   const sewer = t.medium === "sewer";
   const { start, end } = testPressures(t);
+  const verdict = testVerdict(t, system);
   const val = (v: number | null, unit: string) => (v === null ? BLANK : `${pl(v)} ${unit}`);
   const rows: [string, string][] = sewer
     ? [["Czas obserwacji", val(t.minutes, "min")]]
@@ -89,7 +90,7 @@ export function buildTestProtocol(
     medium: MEDIUM_LABEL[t.medium],
     rows,
     readings: gas ? "" : readingsLine(t),
-    result: gas ? null : t.ok ? "instalacja szczelna" : "instalacja nieszczelna",
+    result: gas ? null : (verdict ? `instalacja ${verdict}` : BLANK),
     notes: entry.text.trim(),
     ...(entry.testPhoto ? { photo: entry.testPhoto } : {}),
     ...(entry.testSigner ? { signer: entry.testSigner } : {}),

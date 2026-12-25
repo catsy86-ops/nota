@@ -1,5 +1,5 @@
 import { entrySiteId, type SiteCard } from "./sites";
-import { readingsLine, testLine } from "./pressureTest";
+import { readingsLine, testLine, testVerdict } from "./pressureTest";
 import { slopeLabel } from "./slope";
 import { dayKeyOf, periodLabel } from "./report";
 import { siteStages, type SiteStage } from "./stages";
@@ -137,7 +137,7 @@ export function handoverPrint(journal: readonly JournalEntry[], site: Pick<SiteC
   const shown = scoped ?? sitePoints;
   return fnv1a(JSON.stringify([
     site.stages?.map((s) => [s.name, s.done ?? 0]) ?? [],
-    entries.filter((e) => e.test).map((e) => [e.at, e.test!.medium, e.test!.bar, e.test!.minutes, e.test!.drop, e.test!.ok]),
+    entries.filter((e) => e.test).map((e) => [e.at, e.test!.medium, e.test!.bar, e.test!.minutes, e.test!.drop, e.test!.noResult ? null : e.test!.ok]),
     entries.filter((e) => e.level !== undefined).map((e) => [e.at, e.level]),
     entries.filter((e) => e.kind === "problem" && e.resolved === undefined).map((e) => [e.at, e.text.trim()]),
     acceptanceChecklist(siteStages(site), entries, tradeOf(site))?.filter((c) => c.done).length ?? 0,
@@ -206,7 +206,7 @@ export function buildHandover(
     period: first !== undefined && last !== undefined ? periodLabel(dayKeyOf(first), dayKeyOf(last)) : null,
     date: periodLabel(dayKeyOf(now), dayKeyOf(now)),
     stages: site.stages ? site.stages.map((s) => ({ ...s })) : null,
-    tests: entries.filter((e) => e.test).map((e) => ({ at: e.at, line: testLine(e.test!), ok: e.test!.ok, ...(readingsLine(e.test!) ? { readings: readingsLine(e.test!) } : {}) })),
+    tests: entries.filter((e) => e.test).map((e) => ({ at: e.at, line: testLine(e.test!, e.testSystem), ok: testVerdict(e.test!, e.testSystem) === "szczelna", ...(readingsLine(e.test!) ? { readings: readingsLine(e.test!) } : {}) })),
     slopes: entries
       .filter((e) => e.level !== undefined)
       .map((e) => {

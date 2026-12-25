@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
-import { seedNotes } from "../helpers";
+import { seedNotes, unstickThumbBar } from "../helpers";
 import { SHIFT_TEST_PATTERNS, SHIFT_TEST_TYPES, withLegacyShifts } from "../helpers/shiftSeed";
 import { TAGS } from "./shared";
 
@@ -69,6 +69,7 @@ const SCENES: Scene[] = [
     await p.getByRole("tab", { name: "Dziennik" }).click();
     await p.getByRole("button", { name: "Lipowa 5: karta budowy" }).first().click();
     await expect(p.getByTestId("site-card")).toBeVisible();
+    await unstickThumbBar(p);
   } },
   { name: "długi", path: "/dlugi", open: async (p) => {
     await p.getByRole("button", { name: /^(Nowy wpis|Dodaj pierwszy wpis)$/ }).first().click();
