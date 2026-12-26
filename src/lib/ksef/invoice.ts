@@ -210,6 +210,21 @@ function checkLines(list: InvoiceLine[], prefix: string, add: (field: string, me
   });
 }
 
+const POSTCODE_RE = /\d{2}-\d{3}/;
+
+/**
+ * Braki, które nie blokują wystawienia, ale na niezmiennej fakturze zostałyby na zawsze: użytkownik widzi je przed
+ * wystawieniem i decyduje. Osobno od `validateInvoice`, bo ta działa też przy zapisie i nie może odrzucać starszych faktur.
+ */
+export function invoiceGaps(inv: Omit<Invoice, "number">): InvoiceProblem[] {
+  const p: InvoiceProblem[] = [];
+  const { buyer, seller, payment } = inv;
+  if (blank(buyer.address1) && blank(buyer.address2 ?? "")) p.push({ field: "buyer.address", message: "Brak adresu nabywcy." });
+  if (blank(seller.address2 ?? "") && !POSTCODE_RE.test(seller.address1)) p.push({ field: "seller.address2", message: "Brak kodu pocztowego i miejscowości sprzedawcy." });
+  if (payment?.form === 6 && !payment.account) p.push({ field: "payment.account", message: "Płatność przelewem, ale bez numeru konta." });
+  return p;
+}
+
 /** Lista problemów blokujących wystawienie; pusta = faktura jest poprawna formalnie. */
 export function validateInvoice(inv: Invoice): InvoiceProblem[] {
   const p: InvoiceProblem[] = [];
@@ -242,7 +257,7 @@ export function validateInvoice(inv: Invoice): InvoiceProblem[] {
     // Lista dozwolonych znaków i suma kontrolna IBAN (jak w Długach) — literówka w koncie na fakturze kosztuje więcej niż brak konta.
     const { status } = cleanAccount(inv.payment.account);
     if (status === "invalid") add("payment.account", "Numer rachunku: 26 cyfr albo IBAN, tylko litery i cyfry.");
-    else if (status === "badChecksum") add("payment.account", "Numer rachunku ma błędną sumę kontrolną — sprawdź cyfry w Ustawieniach → Praca.");
+    else if (status === "badChecksum") add("payment.account", "Numer rachunku ma błędną sumę kontrolną — sprawdź cyfry.");
   }
   if (p.length === 0 && computeInvoice(inv).gross > 1e13) add("lines", "Kwota faktury jest zbyt duża.");
   return p;

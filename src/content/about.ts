@@ -99,6 +99,7 @@ export const NEWS: { since: string; groups: FeatureGroup[] } = {
     {
       title: "Praca: faktury i zlecenia",
       items: [
+        "Lista braków przed wystawieniem faktury i pytanie o zwolnienie z VAT",
         "Faktura prosto z rozliczenia budowy i wspólna lista faktur",
         "Wpłaty do faktur i częściowa zapłata, także na PDF",
         "„Do wgrania do KSeF” na Dziś",
@@ -266,7 +267,7 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
       "Materiał: katalog rur, kształtek, osprzętu i przewodów, zestawy, zużycie, materiał w aucie, punkty w pomieszczeniach",
       "Protokół odbioru i potwierdzenie wykonania jako PDF z podpisem klienta, raport dnia i tygodnia",
       "Klienci, wyceny jako dokument, cenniki z jednostką (zł/m², zł/pkt, zł/h), zaliczki i przypomnienia po wycenie; zlecenia własne (fuchy)",
-      "Faktury KSeF z kodem QR, także z rozliczenia budowy, wpłaty, korekty i zaszyfrowany eksport faktur",
+      "Faktury KSeF z kodem QR, także z rozliczenia budowy, sprawdzenie braków przed wystawieniem, wpłaty, korekty i zaszyfrowany eksport faktur",
       "Analizator planów hydraulicznych z PDF, DXF i zdjęć: skala, warstwy, pomiar, trasy, rozpoznawanie opisów (OCR), symbole",
       "Pinezki usterek na planie, porównanie wersji, zestawienie materiałów z kosztami do CSV, eksport PNG i PDF",
       "Dwie branże, hydraulik i elektryk: własne etapy, punkty, materiał i dokumenty; przełączasz je obok tytułu Pracy, branżę budowy zmienisz na jej karcie, a przy remoncie połączysz obie",

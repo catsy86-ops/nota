@@ -3,7 +3,7 @@ import { FileCode2 } from "lucide-react";
 import { toast } from "sonner";
 import { Select } from "@/components/ui/select";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -11,17 +11,17 @@ import { haptic } from "@/lib/haptics";
 import { localDayKey } from "@/lib/dayDone";
 import { money, type BilledInvoices, type BillingStatement } from "@/lib/study/billing";
 import { cleanAccount } from "@/lib/paymentDetails";
-import { bankAccountStore, companyNameStore } from "@/lib/study/companyPrefs";
+import { BANK_ACCOUNT_MAX, bankAccountStore, companyNameStore, setBankAccount } from "@/lib/study/companyPrefs";
 import { doneTime, type Job } from "@/lib/study/jobs";
 import { linesFromJob } from "@/lib/study/toInvoice";
 import { billingPriceMode, linesFromBilling } from "@/lib/study/billingInvoice";
 import { useSitePaid } from "@/lib/study/billingStore";
 import type { SiteInfo } from "@/lib/study/sites";
 import { DEMO_SITE_ID } from "@/lib/study/siteKey";
-import { computeInvoice, validateInvoice, VAT_RATES, type Invoice, type InvoiceProblem, type PriceMode, type VatRate } from "@/lib/ksef/invoice";
+import { computeInvoice, invoiceGaps, validateInvoice, VAT_RATES, type Invoice, type InvoiceProblem, type PriceMode, type VatRate } from "@/lib/ksef/invoice";
 import { issueInvoice, seriesUsedElsewhere, useInvoices, useInvoiceStatuses } from "@/lib/ksef/invoicesStore";
 import { findDuplicateNumbers } from "@/lib/ksef/numbering";
-import { getDeviceId, sellerStore, setSeller, useSeries } from "@/lib/ksef/sellerPrefs";
+import { getDeviceId, sellerStore, setSeller, useSeries, type SellerPrefs } from "@/lib/ksef/sellerPrefs";
 import { CorrectionDialog } from "./CorrectionDialog";
 import { downloadInvoiceXml, InvoiceItem } from "./InvoiceItem";
 import { useSiteClient } from "@/lib/clients/store";
@@ -71,13 +71,14 @@ export function InvoiceDialog({ open, onOpenChange, site, job, billing }: {
   const balances = useMemo(() => invoiceBalances(mine, statuses, { job: () => job, sitePaid }, now), [mine, statuses, job, sitePaid, now]);
   const seriesShared = useMemo(() => seriesUsedElsewhere(all, series, getDeviceId()), [all, series]);
 
-  const [seller, setSellerState] = useState(() => {
+  const [{ vat, ...seller }, setSellerState] = useState<SellerPrefs>(() => {
     const s = sellerStore.get();
     return { ...s, name: s.name || companyNameStore.get() };
   });
-  // Nabywca z kartoteki klientów (plan wycen i klientów, 2.2); bez klienta — jak dawniej z karty budowy, NIP do wpisania.
+  // Nabywca z kartoteki klientów (plan wycen i klientów, 2.2); bez klienta — inwestor z karty budowy, NIP do wpisania.
+  // Nazwa budowy („Lipowa 5”) nigdy nie jest nabywcą: na niezmiennej fakturze wymagałaby korekty.
   const client = useSiteClient(site.id);
-  const [buyer, setBuyer] = useState(() => (client ? buyerFromClient(client) : { name: site.investor || site.name, nip: "", address1: site.address, address2: "" }));
+  const [buyer, setBuyer] = useState(() => (client ? buyerFromClient(client) : { name: site.investor ?? "", nip: "", address1: site.address, address2: "" }));
   // Tryb cen i stawka z wyceny (3.2): „Ceny netto + VAT” → netto, „brutto” albo bez VAT → brutto jak dotąd.
   const [priceMode, setPriceMode] = useState<PriceMode>(job ? (job.doc?.vatMode === "net" ? "net" : "gross") : billingPriceMode(billing.billed));
   const [rate, setRate] = useState<VatRate>(job?.doc?.vatRate ?? 23);
@@ -94,18 +95,49 @@ export function InvoiceDialog({ open, onOpenChange, site, job, billing }: {
   const [correcting, setCorrecting] = useState<InvoiceRecord | null>(null);
 
   // Konto w postaci kanonicznej (IBAN bez spacji); zły numer zostaje surowy, żeby `validateInvoice` go pokazał.
-  const account = useMemo(() => { const raw = bankAccountStore.get().trim(); return cleanAccount(raw).value || raw; }, []);
+  const [accountText, setAccountText] = useState(() => bankAccountStore.get());
+  const account = useMemo(() => { const raw = accountText.trim(); return cleanAccount(raw).value || raw; }, [accountText]);
   const lines = useMemo(() => (job ? linesFromJob(job, rate) : linesFromBilling(billing.statement, billing.billed, rate)).map((l, i) => (overrides[i] === undefined ? l : { ...l, rate: overrides[i] })), [job, billing, rate, overrides]);
+  const { name: sName, nip: sNip, address1: sAddress1, address2: sAddress2 } = seller;
   const draft: Omit<Invoice, "number"> = useMemo(() => ({
-    issueDate: today, saleDate, seller, buyer, priceMode, lines,
+    issueDate: today, saleDate, seller: { name: sName, nip: sNip, address1: sAddress1, address2: sAddress2 }, buyer, priceMode, lines,
     payment: { form, ...(form === 6 || form === 2 ? { dueDate: due } : {}), ...(form === 6 && account ? { account } : {}) },
-  }), [today, saleDate, seller, buyer, priceMode, lines, form, due, account]);
+  }), [today, saleDate, sName, sNip, sAddress1, sAddress2, buyer, priceMode, lines, form, due, account]);
   const totals = useMemo(() => computeInvoice({ lines, priceMode }), [lines, priceMode]);
 
   /** Zlecenie ma już fakturę, której korekty nie wyzerowały: druga na to samo to zwykle podwójne stuknięcie (audyt P4). */
   const already = job ? mine.find((r) => (balances.get(r.id)?.gross ?? 0) > 0) : undefined;
   const [askAgain, setAskAgain] = useState(false);
+  /** Braki do obejrzenia przed wystawieniem; `null` = okno zamknięte. */
+  const [gaps, setGaps] = useState<InvoiceProblem[] | null>(null);
+  /** Zamknięcie okna braków bez wystawiania: fokus idzie na pierwsze puste pole, więc od razu można pisać. */
+  const backToForm = useRef(false);
   const demo = site.id === DEMO_SITE_ID;
+
+  /** Pokazuje problemy i stawia fokus na pierwszym złym polu w kolejności formularza; reszta jest na liście obok przycisku. */
+  function showProblems(list: InvoiceProblem[]) {
+    setProblems(list);
+    haptic("warn");
+    focusField(list);
+  }
+  function focusField(list: InvoiceProblem[]) {
+    const bad = new Set(list.map((p) => p.field));
+    [...(formRef.current?.querySelectorAll<HTMLElement>("[data-field]") ?? [])].find((el) => bad.has(el.dataset.field!))?.focus();
+  }
+
+  /** Najpierw błędy (blokują), potem braki do potwierdzenia, na końcu pytanie o drugą fakturę. */
+  function start(skipGaps = false) {
+    const wrong = [
+      ...(vat ? [] : [{ field: "seller.vat", message: "Zaznacz, czy sprzedawca jest czynnym podatnikiem VAT." }]),
+      ...validateInvoice({ ...draft, number: "FV/A/2026/001" }),
+    ];
+    if (wrong.length > 0) { showProblems(wrong); return; }
+    setProblems([]);
+    const missing = skipGaps ? [] : invoiceGaps(draft);
+    if (missing.length > 0) { backToForm.current = true; setGaps(missing); }
+    else if (already) setAskAgain(true);
+    else void issue();
+  }
 
   async function issue() {
     setAskAgain(false);
@@ -113,15 +145,9 @@ export function InvoiceDialog({ open, onOpenChange, site, job, billing }: {
     setProblems([]);
     try {
       const res = await issueInvoice(site.id, draft, undefined, job ? undefined : "site");
-      if (!res.ok) { 
-        setProblems(res.problems);
-        haptic("warn");
-        // Fokus na pierwszym polu z błędem w kolejności formularza; reszta błędów jest na liście obok przycisku.
-        const bad = new Set(res.problems.map((p) => p.field));
-        [...(formRef.current?.querySelectorAll<HTMLElement>("[data-field]") ?? [])].find((el) => bad.has(el.dataset.field!))?.focus();
-        return;
-      }
-      setSeller(seller);
+      if (!res.ok) { showProblems(res.problems); return; }
+      setSeller({ ...seller, vat });
+      if (form === 6 && account && accountText !== bankAccountStore.get()) setBankAccount(accountText);
       haptic("success");
       toast.success(`Wystawiono fakturę ${res.record.number}`, { action: { label: "Pobierz XML", onClick: () => downloadInvoiceXml(res.record) } });
     } finally {
@@ -163,12 +189,25 @@ export function InvoiceDialog({ open, onOpenChange, site, job, billing }: {
               W serii {series} są faktury z innego urządzenia. Ustaw w Ustawieniach inną serię na tym telefonie, inaczej numery mogą się powtórzyć.
             </p>
           )}
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Sprzedawca a VAT" aria-describedby={problems.some((p) => p.field === "seller.vat") ? "invoice-seller.vat" : undefined}>
+            {([["active", "Czynny podatnik VAT"], ["exempt", "Zwolniony z VAT"]] as const).map(([v, label]) => (
+              <button key={v} type="button" data-field="seller.vat" aria-pressed={vat === v} onClick={() => { setSellerState((s) => ({ ...s, vat: v })); setProblems((l) => l.filter((p) => p.field !== "seller.vat")); setSeller({ ...sellerStore.get(), vat: v }); }}
+                className={cn("pressable rounded-full border px-3 py-1 text-sm coarse:min-h-11", vat === v ? "border-primary bg-primary/10 font-medium" : "border-border text-muted-foreground")}>
+                {label}
+              </button>
+            ))}
+          </div>
+          {vat === "exempt" && (
+            <p role="status" className="rounded-control bg-warning/15 px-2 py-1.5 text-sm text-warning-ink" data-testid="invoice-exempt">
+              Tu powstają tylko faktury z naliczonym VAT, a VAT wpisany na fakturze trzeba zapłacić także przy zwolnieniu. Fakturę ze stawką „zw” wystaw w bezpłatnej aplikacji Ministerstwa Finansów albo u księgowej.
+            </p>
+          )}
           <input {...mark("seller.name")} aria-label="Nazwa sprzedawcy" placeholder="Nazwa firmy" value={seller.name} onChange={set("name")} className={fieldCls} />
           <div className="grid grid-cols-2 gap-2">
             <input {...mark("seller.nip")} aria-label="NIP sprzedawcy" placeholder="NIP" inputMode="numeric" value={seller.nip} onChange={set("nip")} className={cn(fieldCls, "font-mono")} />
             <input {...mark("seller.address")} aria-label="Adres sprzedawcy" placeholder="Ulica i numer" value={seller.address1} onChange={set("address1")} className={fieldCls} />
           </div>
-          <input aria-label="Kod i miejscowość sprzedawcy" placeholder="Kod pocztowy i miejscowość" value={seller.address2 ?? ""} onChange={set("address2")} className={fieldCls} />
+          <input data-field="seller.address2" aria-label="Kod i miejscowość sprzedawcy" placeholder="Kod pocztowy i miejscowość" value={seller.address2 ?? ""} onChange={set("address2")} className={fieldCls} />
         </fieldset>
 
         <fieldset className="min-w-0 space-y-2">
@@ -242,6 +281,11 @@ export function InvoiceDialog({ open, onOpenChange, site, job, billing }: {
           <label className="space-y-1 text-xs text-muted-foreground">Termin płatności
             <input {...mark("payment.dueDate")} type="date" value={due} onChange={(e) => setDue(e.target.value)} disabled={form === 1 || form === 7} className={fieldCls} />
           </label>
+          {form === 6 && (
+            <label className="col-span-2 space-y-1 text-xs text-muted-foreground">Numer konta do przelewu
+              <input {...mark("payment.account")} value={accountText} onChange={(e) => setAccountText(e.target.value)} maxLength={BANK_ACCOUNT_MAX} inputMode="numeric" autoComplete="off" placeholder="26 cyfr" className={cn(fieldCls, "font-mono")} />
+            </label>
+          )}
           <label className="col-span-2 space-y-1 text-xs text-muted-foreground">Data wykonania usługi
             <input {...mark("saleDate")} type="date" value={saleDate} max={today} onChange={(e) => setSaleDate(e.target.value)} className={fieldCls} />
           </label>
@@ -256,7 +300,7 @@ export function InvoiceDialog({ open, onOpenChange, site, job, billing }: {
         )}
 
         {demo && <p className="ui-hint" data-testid="invoice-demo">To przykładowa budowa. Faktura dostałaby prawdziwy numer i nie dałoby się jej usunąć, więc wystawisz ją dopiero we własnej budowie.</p>}
-        <Button type="button" onClick={() => { if (already) setAskAgain(true); else void issue(); }} disabled={busy || demo || lines.length === 0} className="w-full coarse:h-11" data-testid="invoice-issue">
+        <Button type="button" onClick={() => start()} disabled={busy || demo || lines.length === 0 || vat === "exempt"} className="w-full coarse:h-11" data-testid="invoice-issue">
           <FileCode2 className="size-4" aria-hidden />Wystaw fakturę{quickProblems > 0 && " (uzupełnij dane)"}
         </Button>
 
@@ -271,6 +315,19 @@ export function InvoiceDialog({ open, onOpenChange, site, job, billing }: {
           </section>
         )}
       </DialogContent>
+      <AlertDialog open={gaps !== null} onOpenChange={(o) => { if (!o) setGaps(null); }}>
+        <AlertDialogContent data-testid="invoice-gaps" onCloseAutoFocus={(e) => { if (backToForm.current) { e.preventDefault(); focusField(invoiceGaps(draft)); } }}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Sprawdź przed wystawieniem</AlertDialogTitle>
+            <AlertDialogDescription>Wystawionej faktury nie da się zmienić, można ją tylko skorygować.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <ul className="list-disc space-y-1 pl-5 text-sm">{gaps?.map((g) => <li key={g.field}>{g.message}</li>)}</ul>
+          <AlertDialogFooter>
+            <AlertDialogCancel className={buttonVariants()}>Wróć i uzupełnij</AlertDialogCancel>
+            <AlertDialogAction className={buttonVariants({ variant: "outline" })} onClick={() => { backToForm.current = false; start(true); }}>Wystaw mimo to</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <AlertDialog open={askAgain} onOpenChange={setAskAgain}>
         <AlertDialogContent data-testid="invoice-again">
           <AlertDialogHeader>

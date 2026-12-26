@@ -49,7 +49,7 @@ export function AccountantExportDialog({ open, onOpenChange: setOpen, dir }: { o
     setBusy(true);
     try {
       const { buildInvoicePdf } = await import("@/lib/ksef/invoicePdf");
-      const zip = await buildAccountantZip(plan!, password, async (r) => new Uint8Array(await (await buildInvoicePdf(r, statuses.get(r.id)?.ksefNumber)).arrayBuffer()));
+      const zip = await buildAccountantZip(plan!, password, async (r) => new Uint8Array(await (await buildInvoicePdf(r, statuses.get(r.id)?.ksefNumber, null, !!statuses.get(r.id)?.sentAt)).arrayBuffer()));
       downloadBlob(new Blob([zip as BlobPart], { type: "application/zip" }), accountantZipName(monthKey));
       toast.success("Zapisano paczkę dla księgowej", { description: "Hasło przekaż osobno, np. telefonicznie." });
       onOpenChange(false);

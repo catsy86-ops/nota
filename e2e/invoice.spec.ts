@@ -55,11 +55,21 @@ test("faktura z wyceny: dane sprzedawcy, numer z serii, XML do pobrania, druga f
   expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
   await expect(dialog.getByTestId("invoice-item")).toHaveCount(0);
 
+  await dialog.getByRole("button", { name: "Czynny podatnik VAT" }).click();
   await dialog.getByLabel("Nazwa sprzedawcy").fill("Jan Kowalski Hydraulik");
   await dialog.getByLabel("NIP sprzedawcy").fill("526-025-02-74");
   await dialog.getByLabel("Adres sprzedawcy").fill("ul. Lipowa 5");
   await dialog.getByLabel("Kod i miejscowość sprzedawcy").fill("30-001 Kraków");
   await dialog.getByTestId("invoice-issue").click();
+
+  // 2.2: przelew bez konta — pytanie przed wystawieniem, a powrót stawia kursor w pustym polu.
+  const gaps = page.getByTestId("invoice-gaps");
+  await expect(gaps).toContainText("bez numeru konta");
+  await gaps.getByRole("button", { name: "Wróć i uzupełnij" }).click();
+  await expect(dialog.getByLabel("Numer konta do przelewu")).toBeFocused();
+  await expect(dialog.getByTestId("invoice-item")).toHaveCount(0);
+  await dialog.getByTestId("invoice-issue").click();
+  await gaps.getByRole("button", { name: "Wystaw mimo to" }).click();
 
   await expect(dialog.getByTestId("invoice-item")).toHaveCount(1);
   await expect(dialog.getByTestId("invoice-item").first()).toContainText("FV/A/2026/001");
@@ -87,6 +97,7 @@ test("faktura z wyceny: dane sprzedawcy, numer z serii, XML do pobrania, druga f
   await expect(dialog.getByTestId("invoice-item").first()).toContainText("skrót zgodny");
 
   // Zlecenie ma już fakturę: drugie stuknięcie najpierw pyta (P4 audytu 2026-12-23).
+  await dialog.getByLabel("Numer konta do przelewu").fill("61 1090 1014 0000 0712 1981 2874");
   await dialog.getByTestId("invoice-issue").click();
   await page.getByRole("button", { name: "Nie wystawiaj" }).click();
   await expect(dialog.getByTestId("invoice-item")).toHaveCount(1);
@@ -124,6 +135,31 @@ test("przycisk faktury jest tylko przy zleceniu zrobionym albo zapłaconym", asy
   await expect(card.getByTestId("job-invoice")).toHaveCount(0);
 });
 
+test("zwolniony z VAT nie wystawi faktury z VAT; firma bez numeru KSeF: pytanie przed PDF (2.1, 2.3) @mobile", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const card = await jobWithItem(page);
+  await card.getByTestId("job-invoice").click();
+  const dialog = page.getByTestId("invoice-dialog");
+  await dialog.getByRole("button", { name: "Zwolniony z VAT" }).click();
+  await expect(dialog.getByTestId("invoice-exempt")).toBeVisible();
+  await expect(dialog.getByTestId("invoice-issue")).toBeDisabled();
+  await dialog.getByRole("button", { name: "Czynny podatnik VAT" }).click();
+  await dialog.getByLabel("Numer konta do przelewu").fill("61 1090 1014 0000 0712 1981 2874");
+  await dialog.getByLabel("Nazwa sprzedawcy").fill("Jan Kowalski Hydraulik");
+  await dialog.getByLabel("NIP sprzedawcy").fill("5265877635");
+  await dialog.getByLabel("Adres sprzedawcy").fill("ul. Lipowa 5, 30-001 Kraków");
+  await dialog.getByLabel("NIP nabywcy").fill("5260250274");
+  await dialog.getByTestId("invoice-issue").click();
+  await expect(dialog.getByTestId("invoice-item")).toHaveCount(1);
+  await dialog.getByRole("button", { name: /^Pobierz PDF faktury/ }).click();
+  const ask = page.getByTestId("invoice-pdf-unsent");
+  await expect(ask).toBeVisible();
+  const axe = await new AxeBuilder({ page }).include("[data-testid='invoice-pdf-unsent']").withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+  const [pdf] = await Promise.all([page.waitForEvent("download"), ask.getByRole("button", { name: "Zrób PDF mimo to" }).click()]);
+  expect(pdf.suggestedFilename()).toMatch(/\.pdf$/);
+});
+
 test("stawka VAT osobno dla pozycji zmienia sumy, a zmiana stawki ogólnej je zeruje", async ({ page }) => {
   const card = await jobWithItem(page);
   await card.getByTestId("job-invoice").click();
@@ -139,6 +175,8 @@ test("stan faktury: numer KSeF, wpłata częściowa i całość, wspólna lista 
   const card = await jobWithItem(page);
   await card.getByTestId("job-invoice").click();
   const dialog = page.getByTestId("invoice-dialog");
+  await dialog.getByRole("button", { name: "Czynny podatnik VAT" }).click();
+  await dialog.getByLabel("Numer konta do przelewu").fill("61 1090 1014 0000 0712 1981 2874");
   await dialog.getByLabel("Nazwa sprzedawcy").fill("Jan Kowalski Hydraulik");
   await dialog.getByLabel("NIP sprzedawcy").fill("5265877635");
   await dialog.getByLabel("Adres sprzedawcy").fill("ul. Lipowa 5");
@@ -193,6 +231,8 @@ test("Dziś: „Do wgrania do KSeF” liczy faktury z NIP-em od 1 stycznia 2027 
   const card = await jobWithItem(page);
   await card.getByTestId("job-invoice").click();
   const dialog = page.getByTestId("invoice-dialog");
+  await dialog.getByRole("button", { name: "Czynny podatnik VAT" }).click();
+  await dialog.getByLabel("Numer konta do przelewu").fill("61 1090 1014 0000 0712 1981 2874");
   await dialog.getByLabel("Nazwa sprzedawcy").fill("Jan Kowalski Hydraulik");
   await dialog.getByLabel("NIP sprzedawcy").fill("5265877635");
   await dialog.getByLabel("Adres sprzedawcy").fill("ul. Lipowa 5");

@@ -1,0 +1,29 @@
+import { describe, expect, it } from "vitest";
+import { invoiceGaps, type Invoice } from "./invoice";
+import { cleanSellerPrefs } from "./sellerPrefs";
+
+const full: Omit<Invoice, "number"> = {
+  issueDate: "2026-12-26", saleDate: "2026-12-26", priceMode: "gross", lines: [],
+  seller: { name: "Hydro", nip: "5265877635", address1: "Lipowa 5", address2: "30-001 Kraków" },
+  buyer: { name: "Anna Nowak", nip: "", address1: "Polna 2", address2: "" },
+  payment: { form: 6, account: "PL61109010140000071219812874" },
+};
+const fields = (inv: Omit<Invoice, "number">) => invoiceGaps(inv).map((g) => g.field);
+
+describe("braki przed wystawieniem faktury (2.2)", () => {
+  it("pełne dane: nic do sprawdzenia; kod pocztowy może być w pierwszym wierszu", () => {
+    expect(fields(full)).toEqual([]);
+    expect(fields({ ...full, seller: { ...full.seller, address1: "Lipowa 5, 30-001 Kraków", address2: "" } })).toEqual([]);
+  });
+  it("adres nabywcy, miejscowość sprzedawcy i konto przy przelewie; gotówka konta nie wymaga", () => {
+    const bare = { ...full, seller: { ...full.seller, address2: " " }, buyer: { ...full.buyer, address1: " " }, payment: { form: 6 as const } };
+    expect(fields(bare)).toEqual(["buyer.address", "seller.address2", "payment.account"]);
+    expect(fields({ ...bare, payment: { form: 1 } })).toEqual(["buyer.address", "seller.address2"]);
+  });
+});
+
+it("status VAT sprzedawcy: tylko znane wartości, starsze dane bez pola zostają bez wyboru (2.1)", () => {
+  expect(cleanSellerPrefs({ name: "A", vat: "exempt" }).vat).toBe("exempt");
+  expect(cleanSellerPrefs({ name: "A", vat: "inne" })).not.toHaveProperty("vat");
+  expect(cleanSellerPrefs({ name: "A" })).not.toHaveProperty("vat");
+});

@@ -190,6 +190,9 @@ test("faktura z rozliczenia: wpłata przy fakturze pomniejsza rozliczenie, kwota
   await panel.getByRole("button", { name: /^Faktura na 1\s?000/ }).click();
 
   const dialog = page.getByTestId("invoice-dialog");
+  await dialog.getByRole("button", { name: "Czynny podatnik VAT" }).click();
+  await dialog.getByLabel("Numer konta do przelewu").fill("61 1090 1014 0000 0712 1981 2874");
+  await dialog.getByLabel("Nazwa nabywcy").fill("Jan Nowak");
   await dialog.getByLabel("Nazwa sprzedawcy").fill("Hydro Jan");
   await dialog.getByLabel("NIP sprzedawcy").fill("5265877635");
   await dialog.getByLabel("Adres sprzedawcy", { exact: true }).fill("Prosta 1");

@@ -56,7 +56,11 @@ test("wycena i faktura z długą nazwą pozycji mieszczą się w oknie, nazwa i 
 
   // E21: pierwsze pole z błędem dostaje fokus i jest oznaczone.
   await invoice.getByTestId("invoice-issue").click();
+  await expect(invoice.getByTestId("invoice-problems")).toContainText("czynnym podatnikiem VAT");
   await expect(invoice.getByTestId("invoice-problems")).toContainText("Wpisz NIP sprzedawcy.");
+  await expect(invoice.getByRole("button", { name: "Czynny podatnik VAT" })).toBeFocused();
+  await invoice.getByRole("button", { name: "Czynny podatnik VAT" }).click();
+  await invoice.getByTestId("invoice-issue").click();
   await expect(invoice.getByLabel("NIP sprzedawcy")).toHaveAttribute("aria-invalid", "true");
   await expect(invoice.locator("[aria-invalid=true]").first()).toBeFocused();
 });

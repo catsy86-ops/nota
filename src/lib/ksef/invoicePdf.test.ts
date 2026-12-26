@@ -29,11 +29,11 @@ import type { Invoice } from "./invoice";
 
 beforeEach(() => { rec.texts = []; rec.images = 0; rec.pages = 1; });
 
-async function record(): Promise<InvoiceRecord> {
+async function record(buyerNip = "5265877635"): Promise<InvoiceRecord> {
   const invoice: Invoice = {
     number: "FV/A/2026/001", issueDate: "2026-11-11", saleDate: "2026-11-10",
     seller: { name: "Jan Kowalski Hydraulik", nip: "5260250274", address1: "ul. Lipowa 5", address2: "30-001 Kraków" },
-    buyer: { name: "Anna Nowak", nip: "", address1: "ul. Polna 2" },
+    buyer: { name: "Anna Nowak", nip: buyerNip, address1: "ul. Polna 2" },
     priceMode: "gross",
     lines: [{ name: "Wymiana baterii", unit: "szt.", qtyMilli: 1000, unitPrice: 12300, rate: 8 }],
     payment: { form: 6, dueDate: "2026-11-25", account: "PL61109010140000071219812874" },
@@ -70,6 +70,7 @@ describe("PDF faktury", () => {
     expect(has(/Razem do zapłaty: 123/)).toBe(true);
     expect(has(/Forma: przelew.*Termin: 25\.11\.2026/)).toBe(true);
     expect(has(/Rachunek: PL61109010140000071219812874/)).toBe(true);
+    expect(has(/^Niewysłana do KSeF$/)).toBe(true);
     expect(has(/^OFFLINE$/)).toBe(true);
     expect(has(new RegExp(r.hash))).toBe(true);
     expect(rec.images).toBe(1);
@@ -79,6 +80,22 @@ describe("PDF faktury", () => {
     await buildInvoicePdf(await record(), "5260250274-20261112-0100001AF629-AF");
     expect(rec.texts).toContain("5260250274-20261112-0100001AF629-AF");
     expect(rec.texts).not.toContain("OFFLINE");
+    expect(rec.texts).not.toContain("Niewysłana do KSeF");
+  });
+
+  it("wgrana, ale bez wpisanego numeru: nie twierdzi, że jest niewysłana", async () => {
+    await buildInvoicePdf(await record(), undefined, null, true);
+    expect(rec.texts).toContain("Wgrana do KSeF, numer KSeF w potwierdzeniu");
+    expect(rec.texts).not.toContain("Niewysłana do KSeF");
+  });
+
+  it("konsument: bez kodu QR, skrótu i zdań o KSeF, dopóki faktura tam nie trafi", async () => {
+    await buildInvoicePdf(await record(""));
+    expect(rec.texts.join("\n")).not.toMatch(/KSeF|XML|OFFLINE/);
+    expect(rec.images).toBe(0);
+    expect(rec.texts.some((t) => /Rachunek: PL/.test(t))).toBe(true);
+    await buildInvoicePdf(await record(""), "5260250274-20261112-0100001AF629-AF");
+    expect(rec.images).toBe(1);
   });
 
   const totals = () => rec.texts.filter((t) => /^(Razem|Wpłacono|Pozostało)/.test(t)).map((t) => t.replace(/\s/g, " "));

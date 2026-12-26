@@ -12,19 +12,24 @@ import { PRACA } from "@/lib/storage/names";
 const SELLER_KEY = PRACA.seller;
 const SERIES_KEY = PRACA.ksefSeries;
 
-const EMPTY_SELLER: Party = { name: "", nip: "", address1: "", address2: "" };
+/** Czynny podatnik VAT albo zwolniony; brak = jeszcze nie zaznaczono (dane sprzed tego pytania). */
+export type VatStatus = "active" | "exempt";
+/** Dane sprzedawcy z oknem faktury. `vat` nie należy do faktury (`Party`), więc przed wystawieniem jest odcinane. */
+export interface SellerPrefs extends Party { vat?: VatStatus }
+
+const EMPTY_SELLER: SellerPrefs = { name: "", nip: "", address1: "", address2: "" };
 
 const line = (v: unknown, max: number) => (typeof v === "string" ? safeLine(v).slice(0, max) : "");
 
-export function cleanSellerPrefs(raw: unknown): Party {
-  const r = (raw && typeof raw === "object" ? raw : {}) as Partial<Party>;
-  return { name: line(r.name, 200), nip: normalizeNip(line(r.nip, 20)), address1: line(r.address1, 200), address2: line(r.address2, 200) };
+export function cleanSellerPrefs(raw: unknown): SellerPrefs {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Partial<SellerPrefs>;
+  return { name: line(r.name, 200), nip: normalizeNip(line(r.nip, 20)), address1: line(r.address1, 200), address2: line(r.address2, 200), ...(r.vat === "active" || r.vat === "exempt" ? { vat: r.vat } : {}) };
 }
 
-export const sellerStore = createPersistedStore<Party>(SELLER_KEY, EMPTY_SELLER, {
+export const sellerStore = createPersistedStore<SellerPrefs>(SELLER_KEY, EMPTY_SELLER, {
   merge: (def, stored) => cleanSellerPrefs(stored) ?? def,
 });
-export const setSeller = (p: Party) => sellerStore.set(cleanSellerPrefs(p));
+export const setSeller = (p: SellerPrefs) => sellerStore.set(cleanSellerPrefs(p));
 
 export const seriesStore = createPersistedStore<string>(SERIES_KEY, "A", {
   merge: (def, stored) => (typeof stored === "string" ? cleanSeries(stored) : def),

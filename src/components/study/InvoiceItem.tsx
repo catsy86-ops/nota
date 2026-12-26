@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { BellRing, Check, CloudUpload, Download, FilePen, FileText, ShieldCheck, Trash2, Wallet } from "lucide-react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -27,10 +28,10 @@ import type { InvoiceStatus } from "@/lib/ksef/yInvoiceStatus";
 
 const zl = (grosze: number) => money(grosze / 100);
 
-async function downloadPdf(r: InvoiceRecord, ksefNumber: string | undefined, balance: InvoiceBalance | null) {
+async function downloadPdf(r: InvoiceRecord, status: InvoiceStatus | undefined, balance: InvoiceBalance | null) {
   try {
     const [{ buildInvoicePdf, invoicePdfName }, { sharePdf }] = await Promise.all([import("@/lib/ksef/invoicePdf"), import("@/lib/study/pdfWriter")]);
-    const blob = await buildInvoicePdf(r, ksefNumber, balance);
+    const blob = await buildInvoicePdf(r, status?.ksefNumber, balance, !!status?.sentAt);
     if ((await sharePdf(blob, invoicePdfName(r.number))) === "downloaded") toast.success("Pobrano PDF faktury");
   } catch {
     pdfFailed("Nie udało się zrobić PDF faktury");
@@ -73,6 +74,7 @@ interface InvoiceItemProps {
 export function InvoiceItem({ record: r, status, balance, job, duplicate, siteName, onCorrect }: InvoiceItemProps) {
   const [panel, setPanel] = useState<"ksef" | "pay" | null>(null);
   const [hashOk, setHashOk] = useState(false);
+  const [askPdf, setAskPdf] = useState(false);
   const ksef = ksefState(r, status);
 
   async function check() {
@@ -125,11 +127,25 @@ export function InvoiceItem({ record: r, status, balance, job, duplicate, siteNa
       {panel === "ksef" && <KsefPanel record={r} status={status} consumer={ksef === "consumer"} />}
       {panel === "pay" && balance && <PaymentsPanel record={r} status={status} balance={balance} job={job} />}
       <div className="-mx-1 flex flex-wrap gap-x-1 border-t border-border/50 pt-1.5 text-muted-foreground">
-        <Button type="button" variant="ghost" size="sm" onClick={() => void downloadPdf(r, status?.ksefNumber, balance)} className="px-2 coarse:h-11" aria-label={`Pobierz PDF faktury ${r.number}`}><FileText className="size-4" aria-hidden />PDF</Button>
+        <Button type="button" variant="ghost" size="sm" onClick={() => { if (ksef === "todo") setAskPdf(true); else void downloadPdf(r, status, balance); }} className="px-2 coarse:h-11" aria-label={`Pobierz PDF faktury ${r.number}`}><FileText className="size-4" aria-hidden />PDF</Button>
         <Button type="button" variant="ghost" size="sm" onClick={() => downloadInvoiceXml(r)} className="px-2 coarse:h-11" aria-label={`Pobierz XML faktury ${r.number}`}><Download className="size-4" aria-hidden />XML</Button>
         <Button type="button" variant="ghost" size="sm" onClick={onCorrect} className="px-2 coarse:h-11" aria-label={`Koryguj fakturę ${r.number}`} data-testid="invoice-correct"><FilePen className="size-4" aria-hidden />Koryguj</Button>
         <Button type="button" variant="ghost" size="sm" onClick={() => void check()} className="px-2 coarse:h-11" title="Czy plik faktury nie zmienił się od wystawienia"><ShieldCheck className="size-4" aria-hidden />Sprawdź</Button>
       </div>
+      <AlertDialog open={askPdf} onOpenChange={setAskPdf}>
+        <AlertDialogContent data-testid="invoice-pdf-unsent">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Faktura nie jest wysłana do KSeF</AlertDialogTitle>
+            <AlertDialogDescription>
+              Nabywca {r.invoice.buyer.name} ma NIP, więc fakturę {r.number} trzeba wgrać do KSeF: pobierz XML, wgraj go i wpisz tu numer. PDF zrobiony teraz będzie miał napis „Niewysłana do KSeF”.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Wróć</AlertDialogCancel>
+            <AlertDialogAction onClick={() => void downloadPdf(r, status, balance)}>Zrób PDF mimo to</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </li>
   );
 }

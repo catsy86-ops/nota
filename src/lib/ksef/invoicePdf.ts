@@ -18,15 +18,18 @@ const zl = (grosze: number) => money(grosze / 100);
 const dmy = (key: string) => key.split("-").reverse().join(".");
 const PAY_LABEL: Record<number, string> = { 1: "gotówka", 2: "karta", 6: "przelew", 7: "płatność mobilna" };
 
-/** `balance` — saldo z listy faktur; gdy są wpłaty, PDF pokazuje, ile zostało. Bez niego i bez wpłat jest sama kwota faktury. */
-export async function buildInvoicePdf(r: InvoiceRecord, ksefNumber?: string, balance?: InvoiceBalance | null): Promise<Blob> {
+/** `balance` — saldo z listy faktur; gdy są wpłaty, PDF pokazuje, ile zostało. Bez niego i bez wpłat jest sama kwota faktury. `sent` — oznaczona jako wgrana, numer jeszcze niewpisany. */
+export async function buildInvoicePdf(r: InvoiceRecord, ksefNumber?: string, balance?: InvoiceBalance | null, sent = false): Promise<Blob> {
   const inv = r.invoice;
+  // Konsument i faktura poza KSeF: kod QR prowadziłby donikąd, a zdanie o XML nic mu nie mówi.
+  const outside = !inv.buyer.nip.trim() && !ksefNumber && !sent;
   const t = computeInvoice(inv);
   const w = await PdfWriter.create();
 
   const c = inv.correction;
   w.line(c ? "Faktura korygująca" : "Faktura VAT", PDF_TYPE.title, "bold");
   w.line(`Nr ${r.number}`, PDF_TYPE.subtitle, "bold");
+  if (!outside && !ksefNumber) w.line(sent ? "Wgrana do KSeF, numer KSeF w potwierdzeniu" : "Niewysłana do KSeF", PDF_TYPE.body, "bold");
   if (c) {
     w.line(`Dotyczy faktury ${c.originalNumber} z dnia ${dmy(c.originalIssueDate)}${c.ksefNumber ? ` (KSeF: ${c.ksefNumber})` : ""}`);
     w.line(`Przyczyna korekty: ${c.reason}`);
@@ -73,6 +76,8 @@ export async function buildInvoicePdf(r: InvoiceRecord, ksefNumber?: string, bal
     w.line(`Forma: ${PAY_LABEL[p.form] ?? "inna"}${p.dueDate ? `   ·   Termin: ${dmy(p.dueDate)}` : ""}`);
     if (p.form === 6 && p.account) w.line(`Rachunek: ${p.account}`);
   }
+
+  if (outside) return w.finish();
 
   w.gap(4);
   const url = invoiceQrUrl(r);
