@@ -1,4 +1,5 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
+import { skipCompanyQuestion } from "./helpers";
 
 // Dzień hydraulika (plan H0.3): codzienna ścieżka w Pracy na telefonie, od wejścia na budowę po raport do szefa.
 // Każdy krok zaczyna się w Dzienniku i liczy stuknięcia (kliknięcie albo wybór zdjęcia; pisanie się nie liczy).
@@ -15,6 +16,7 @@ const PNG_B64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPh
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date(2026, 9, 22, 7, 12).getTime());
   await page.setViewportSize({ width: 390, height: 844 });
+  await skipCompanyQuestion(page);
   await page.addInitScript((site) => {
     localStorage.setItem("kaczy.tour.seen.v1", "1");
     localStorage.setItem("kaczy.study.tab.v1", "journal");

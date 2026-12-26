@@ -1,52 +1,76 @@
-import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { test, expect, type Page } from "@playwright/test";
 
-// Samouczek (2026-10-30, U15: trzy karty): wybór działów i stylu, Wstecz/Dalej, strzałki; przewodnik Pracy
+// Samouczek (2026-10-30, od 4.1 pytanie i „Gotowe”): wybór działów i branży; przewodnik Pracy
 // przy pierwszym wejściu i z „?”; podpowiedź Grafiku raz. `kaczy.guides.force` — podpowiedzi także pod webdriverem.
 
 test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } });
 
-test("U15: samouczek na start w trzech kartach — działy, styl, gotowe; zamknięcie zapamiętane @mobile", async ({ page }) => {
+/** Na iPhonie w Safari przed pytaniem stoi karta „Najpierw dodaj do ekranu” (4.2). */
+async function passInstallCard(page: Page): Promise<boolean> {
+  const ios = await page.evaluate(() => /iPhone/.test(navigator.userAgent));
+  if (ios) await page.getByTestId("onboarding-tour").getByRole("button", { name: "Dalej" }).click();
+  return ios;
+}
+
+test("4.1: samouczek pyta, do czego są NOTKI; wybór ustawia działy, pasek i branżę, a zamknięcie jest zapamiętane @mobile", async ({ page }) => {
   await page.goto("/");
   const tour = page.getByTestId("onboarding-tour");
-  await expect(tour.getByRole("heading", { name: "Witaj w notkach" })).toBeVisible();
-  await expect(tour.getByRole("group", { name: "Karty przewodnika" }).getByRole("button")).toHaveCount(3);
-  await tour.getByRole("button", { name: "Grafik", exact: true }).click();
-  await expect(tour.getByRole("button", { name: "Grafik", exact: true })).toHaveAttribute("aria-pressed", "false");
+  const ios = await passInstallCard(page);
+  await expect(tour.getByRole("heading", { name: "Do czego użyjesz NOTEK?" })).toBeVisible();
+  await expect(tour.getByRole("group", { name: "Karty przewodnika" }).getByRole("button")).toHaveCount(ios ? 3 : 2);
+  await expect(tour.getByRole("radio", { name: /^Wszystko/ })).toBeChecked();
+  await tour.getByRole("radio", { name: /^Praca na budowie/ }).click();
+  await tour.getByRole("radio", { name: "Elektryk" }).click();
+  await expect(tour.getByRole("radio", { name: "Elektryk" })).toBeChecked();
+  await expect(tour.getByRole("button", { name: "Dalej" })).toBeInViewport({ ratio: 0.99 });
+  const axe = await new AxeBuilder({ page }).include("[data-testid='onboarding-tour']").withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
 
   await tour.getByRole("button", { name: "Dalej" }).click();
-  await expect(tour.getByRole("heading", { name: "Wybierz wygląd" })).toBeVisible();
-  const skins = tour.getByRole("radiogroup", { name: "Styl aplikacji" });
-  await expect(skins.getByRole("radio", { name: "Zeszyt" })).toHaveAttribute("aria-checked", "true");
-  await skins.getByRole("radio", { name: "Kafle" }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-skin", "kafle");
-  await expect(skins.getByRole("radio", { name: "Kafle" })).toHaveAttribute("aria-checked", "true");
-
-  await tour.getByRole("button", { name: "Wstecz" }).click();
-  await expect(tour.getByRole("heading", { name: "Witaj w notkach" })).toBeVisible();
-  await page.keyboard.press("ArrowRight");
-  await page.keyboard.press("ArrowRight");
   await expect(tour.getByRole("heading", { name: "Gotowe, pisz" })).toBeVisible();
   await expect(tour.getByText("Stuknij duży + na dole")).toBeVisible();
   // Cała karta mieści się na ekranie telefonu (390×844) — „Zaczynamy” bez przewijania.
   await expect(tour.getByRole("button", { name: "Zaczynamy" })).toBeInViewport({ ratio: 0.99 }); // WebKit liczy subpiksele (0,9999)
-  // Odznaczony Grafik nie trafia na listę „Gdzie co jest”.
-  const where = tour.getByTestId("tour-where");
-  await expect(where).toContainText("Dziś i Terminy");
-  await expect(where).toContainText("Praca");
-  await expect(where).not.toContainText("Grafik");
+  await expect(tour.getByTestId("tour-where")).toContainText("Praca");
   await tour.getByRole("button", { name: "Zaczynamy" }).click();
   await expect(tour).toBeHidden();
+
+  const nav = page.locator("[data-shell-nav]");
+  await expect(nav.getByRole("button", { name: "Praca" })).toBeVisible();
+  await nav.getByRole("button", { name: "Więcej" }).click();
+  await expect(page.getByRole("button", { name: "Kalendarz" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Długi" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await nav.getByRole("button", { name: "Praca" }).click();
+  await expect(page.getByTestId("study-view")).toBeVisible();
+  // Jedna branża: przełącznika obok tytułu nie ma, więc wybór sprawdzamy w ustawieniu.
+  expect(await page.evaluate(() => Object.values(localStorage).some((v) => v.includes('"on":["elektryk"]')))).toBe(true);
 
   await page.reload();
   await page.waitForTimeout(1000); // czas: sprawdzamy brak — dłużej niż opóźnienie pokazania przewodnika
   await expect(page.getByTestId("onboarding-tour")).toHaveCount(0);
 });
 
+test.describe("iPhone w Safari (4.2)", () => {
+  test.use({ userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1" });
+  test("pierwsza karta każe najpierw dodać aplikację do ekranu @mobile", async ({ page }) => {
+    await page.goto("/");
+    const tour = page.getByTestId("onboarding-tour");
+    await expect(tour.getByRole("heading", { name: "Najpierw dodaj do ekranu" })).toBeVisible();
+    await expect(tour.getByText("Do ekranu początkowego")).toBeVisible();
+    await expect(tour.getByRole("button", { name: "Dalej" })).toBeInViewport({ ratio: 0.99 });
+    await tour.getByRole("button", { name: "Dalej" }).click();
+    await expect(tour.getByRole("heading", { name: "Do czego użyjesz NOTEK?" })).toBeVisible();
+  });
+});
+
 test("U3.4: karta „Gotowe” w samouczku — „Połącz urządzenie” otwiera Ustawienia na Sync i zamyka samouczek @mobile", async ({ page }) => {
   await page.goto("/");
   const tour = page.getByTestId("onboarding-tour");
-  await expect(tour.getByRole("heading", { name: "Witaj w notkach" })).toBeVisible();
-  await tour.getByRole("button", { name: /^Karta 3:/ }).click();
+  await passInstallCard(page);
+  await expect(tour.getByRole("heading", { name: "Do czego użyjesz NOTEK?" })).toBeVisible();
+  await tour.getByRole("button", { name: /: Gotowe, pisz$/ }).click();
   await expect(tour.getByRole("heading", { name: "Gotowe, pisz" })).toBeVisible();
   await expect(tour.getByRole("button", { name: "Zrób kopię" })).toBeVisible();
   await tour.getByRole("button", { name: "Połącz urządzenie" }).click();

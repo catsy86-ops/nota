@@ -20,14 +20,14 @@ function readDismissed(): boolean {
  * w menu „Więcej” jest za mało widoczny; baner znika po instalacji albo
  * po zamknięciu — wtedy instalacja zostaje w „Więcej”. `ready`: dopiero
  * gdy ktoś już notuje — przy pierwszym wejściu konkurował z pustym widokiem;
- * do tego trzy dni używania (`usedLongEnough`). Jeden wiersz: cały napis jest przyciskiem.
+ * do tego trzy dni używania (`usedLongEnough`). Na iPhonie od pierwszej notatki, bo Safari może ją usunąć po tygodniu (4.2). Jeden wiersz: cały napis jest przyciskiem.
  */
 export function InstallBanner({ ready }: { ready: boolean }) {
-  const { canInstall } = usePwaInstall();
+  const { canInstall, isIos } = usePwaInstall();
   const { notes } = useNotesContext();
   const [dismissed, setDismissed] = useState(readDismissed);
-  const show = ready && canInstall && !dismissed;
-  const longEnough = useMemo(() => show && usedLongEnough(notes), [show, notes]);
+  const show = (ready || (isIos && notes.length > 0)) && canInstall && !dismissed;
+  const longEnough = useMemo(() => show && (isIos || usedLongEnough(notes)), [show, isIos, notes]);
 
   const dismiss = () => {
     setDismissed(true);

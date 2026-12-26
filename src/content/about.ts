@@ -193,7 +193,7 @@ export const NEWS: { since: string; groups: FeatureGroup[] } = {
       items: [
         "„+” zawsze pośrodku dolnego paska, a szukanie pod lupą u góry",
         "Płynne przejścia między zakładkami",
-        "Samouczek w trzech kartach",
+        "Samouczek pyta, do czego użyjesz aplikacji, i zostawia tylko potrzebne działy",
         "Lista „Co nowego” w tym oknie",
       ],
     },
@@ -319,7 +319,7 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
       "Piętnaście stylów (m.in. Zeszyt, Tablica, Witraż, Wiśnia, Hydraulika, Matryca), każdy w wersji jasnej i ciemnej",
       "Zestawy wyglądu jednym stuknięciem, własny motyw, kod wyglądu do udostępnienia",
       "Paleta poleceń, skróty klawiszowe, tryb skupienia, statystyki, ukrywanie działów",
-      "Samouczek na start i przewodniki po Pracy oraz przełączaniu branż",
+      "Samouczek na start, który pyta, do czego użyjesz aplikacji, i zostawia tylko potrzebne działy; przewodniki po Pracy i przełączaniu branż",
       "Aplikacja do zainstalowania (PWA) i aplikacja na Androida, widżet i skrzynka na ikonie",
     ],
   },

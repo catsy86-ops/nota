@@ -14,7 +14,8 @@ declare global {
 
 function isIos(): boolean {
   if (typeof navigator === "undefined") return false;
-  return /iphone|ipad|ipod/i.test(navigator.userAgent);
+  // iPad przedstawia się jak Mac; odróżnia go ekran dotykowy.
+  return /iphone|ipad|ipod/i.test(navigator.userAgent) || (/macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 }
 
 function isAndroid(): boolean {

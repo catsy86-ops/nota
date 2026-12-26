@@ -494,7 +494,8 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Fala 4 mobile (2026-10-28) — E4, B5, E3, A3
 - Ustawienia — „Wyślij kopię” przez arkusz udostępniania (plan mobile C3 / 3.1, 2026-10-28)
 - Powłoka: ekran startowy z animowanym „notki” (2026-10-30)
-- Powłoka: samouczek, przewodnik po Pracy i podpowiedź w Grafiku (2026-10-30)
+- Powłoka: samouczek, przewodnik po Pracy i podpowiedzi w działach (2026-10-30, pytanie na start od 2026-12-26)
+- Powłoka: iPhone — dodanie do ekranu przed notatkami (krok 4.2, 2026-12-26)
 - Powłoka — nazwa aplikacji w jednym miejscu (1.2, 2026-11-06)
 - Powłoka — karty Ustawień w palecie (plan 2.5, 2026-11-12)
 - Powłoka — cień nagłówka przy przewijaniu (plan 4.3, 2026-11-12)

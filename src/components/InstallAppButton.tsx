@@ -9,6 +9,8 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { openSettingsTab } from "@/lib/settingsDeepLink";
 import { cn } from "@/lib/utils";
 import { SidebarRow } from "@/components/sidebar/SidebarRow";
 
@@ -53,6 +55,22 @@ function manualSteps(isIos: boolean, isAndroid: boolean): { intro: string; steps
   };
 }
 
+function InstallSteps({ steps }: { steps: Step[] }) {
+  return (
+    <ol className="space-y-3 pt-1 text-left text-sm text-foreground">
+      {steps.map((step, i) => (
+        <li key={i} className="flex items-start gap-3">
+          <span className={STEP_ICON}>{step.icon}</span>
+          <span className="pt-1">{step.text}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Dodanie do ekranu początkowego na iPhonie — te same kroki w oknie instalacji i w samouczku. */
+export const IosInstallSteps = () => <InstallSteps steps={manualSteps(true, false).steps} />;
+
 /**
  * PWA install entry point. Shows the native install prompt where supported,
  * manual steps everywhere else, and hides itself once the app is installed.
@@ -84,9 +102,9 @@ export function InstallAppButton({ variant = "row", onDone, className }: Install
         className={cn("pressable flex min-h-11 min-w-0 flex-1 items-center gap-2 whitespace-nowrap rounded-card pl-3 text-left text-sm font-semibold font-display text-primary-ink outline-hidden focus-visible:ring-2 focus-visible:ring-ring", className)}
       >
         <Download aria-hidden className="size-4 shrink-0" />
-        Zainstaluj NOTKI
+        {isIos ? "Nie strać notatek: dodaj do ekranu" : "Zainstaluj NOTKI"}
         {/* Dopisek tylko tam, gdzie zmieści się w tym samym wierszu. */}
-        <span className="hidden font-sans font-normal text-muted-foreground min-[420px]:inline">działa bez internetu</span>
+        {!isIos && <span className="hidden font-sans font-normal text-muted-foreground min-[420px]:inline">działa bez internetu</span>}
       </button>
     ) : variant === "tile" ? (
       <button
@@ -122,17 +140,19 @@ export function InstallAppButton({ variant = "row", onDone, className }: Install
             </DialogTitle>
             <DialogDescription>{help.intro}</DialogDescription>
           </DialogHeader>
-          <ol className="space-y-3 text-sm text-foreground pt-1">
-            {help.steps.map((step, i) => (
-              <li key={i} className="flex items-start gap-3">
-                <span className={STEP_ICON}>{step.icon}</span>
-                <span className="pt-1">{step.text}</span>
-              </li>
-            ))}
-          </ol>
+          {isIos && (
+            <div className="space-y-2 rounded-field bg-muted/60 p-3 text-sm" data-testid="install-ios-backup">
+              <p>Masz tu już notatki? Najpierw zrób kopię. Aplikacja z ekranu początkowego ma osobną pamięć, więc na starcie wczytasz w niej ten plik.</p>
+              <Button type="button" variant="outline" size="sm" className="coarse:h-11" onClick={() => {
+                setHelpOpen(false);
+                void import("@/lib/backup/actions").then((m) => m.exportNow(async () => { openSettingsTab("backup"); return false; }));
+              }}>Zrób kopię</Button>
+            </div>
+          )}
+          <InstallSteps steps={help.steps} />
           <p className="ui-hint flex items-center gap-2 border-t border-border/60 pt-3">
             <WifiOff className="size-3.5 shrink-0" />
-            Zainstalowana aplikacja działa bez internetu — notatki są zapisane na urządzeniu.
+            {isIos ? "W Safari notatki mogą zniknąć po tygodniu bez zaglądania. W aplikacji z ekranu zostają." : "Zainstalowana aplikacja działa bez internetu — notatki są zapisane na urządzeniu."}
           </p>
         </DialogContent>
       </Dialog>

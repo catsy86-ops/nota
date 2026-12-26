@@ -3,6 +3,8 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { TOUR_SEEN_KEY } from "@/lib/guides";
 import { SIGNALS } from "@/lib/storage/names";
 import { OnboardingTour } from "./OnboardingTour";
+import { hiddenViewsStore } from "@/lib/hiddenViews";
+import { DEFAULT_TRADE_PREFS, tradePrefsStore } from "@/lib/study/tradePrefs";
 
 const openSettingsTab = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/settingsDeepLink", () => ({ openSettingsTab }));
@@ -29,5 +31,29 @@ describe("samouczek: przeniesienie danych do aplikacji Android (PW2)", () => {
     expect(openSettingsTab).toHaveBeenCalledWith(tab);
     expect(screen.queryByTestId("onboarding-tour")).toBeNull();
     expect(localStorage.getItem(TOUR_SEEN_KEY)).toBe("1");
+  });
+});
+
+describe("samouczek: do czego użyjesz NOTEK (4.1)", () => {
+  afterEach(() => { hiddenViewsStore.set([]); tradePrefsStore.set(DEFAULT_TRADE_PREFS); });
+
+  it("wybór działa od razu, a branża pokazuje się tylko przy Pracy", () => {
+    open();
+    expect(screen.getByRole("radio", { name: /^Wszystko/ })).toBeChecked();
+    expect(screen.queryByTestId("tour-trade")).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: /^Praca na budowie/ }));
+    expect(hiddenViewsStore.get()).toEqual(["debts", "cwiczenia"]);
+    fireEvent.click(screen.getByRole("radio", { name: "Elektryk" }));
+    expect(tradePrefsStore.get()).toEqual({ on: ["elektryk"], def: "elektryk" });
+    fireEvent.click(screen.getByRole("radio", { name: "Obie" }));
+    expect(tradePrefsStore.get()).toEqual({ on: ["hydraulik", "elektryk"], def: "elektryk" });
+  });
+
+  it("„Pomiń” zostawia wszystkie działy; własny układ działów nie zaznacza żadnej odpowiedzi", () => {
+    hiddenViewsStore.set(["debts"]);
+    open();
+    for (const r of screen.getAllByRole("radio")) expect(r).not.toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: "Pomiń" }));
+    expect(hiddenViewsStore.get()).toEqual(["debts"]);
   });
 });

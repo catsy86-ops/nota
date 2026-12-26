@@ -1,41 +1,60 @@
 import { useEffect, useState } from "react";
-import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { INTERESTS, readyTips, TOUR_SEEN_KEY, TOUR_SKINS, TOUR_STEPS, type Interest } from "@/lib/guides";
+import { IOS_INSTALL_STEP, TOUR_SEEN_KEY, TOUR_STEPS } from "@/lib/guides";
 import { GuideDialog } from "@/components/guide/GuideDialog";
+import { IosInstallSteps } from "@/components/InstallAppButton";
 import { SIGNALS } from "@/lib/storage/names";
 import { Button } from "@/components/ui/button";
 import { openSettingsTab } from "@/lib/settingsDeepLink";
-import { setSkin, useSkin, type Skin } from "@/lib/skins";
-import { SKIN_META } from "@/lib/skinGallery";
 import { moveRadio } from "@/components/settings/SettingsShared";
 import { haptic } from "@/lib/haptics";
 import { isNativeShell } from "@/lib/native/platform";
+import { usePwaInstall } from "@/hooks/usePwaInstall";
+import { applyPurpose, purposeOf, PURPOSES, whereTips, type Purpose } from "@/lib/purpose";
+import { useBottomSlot } from "@/lib/bottomSlot";
+import { useHiddenViews } from "@/lib/hiddenViews";
+import { tradePrefsStore, useTradePrefs } from "@/lib/study/tradePrefs";
+import { TRADE_IDS, tradePack } from "@/lib/study/trades/registry";
+import type { TradeId } from "@/lib/study/trades/types";
 
 const PHONE_QUERY = "(max-width: 767px)";
 
+const PURPOSE_TEXT: Record<Purpose, { label: string; desc: string }> = {
+  notes: { label: "Notatki i przypomnienia", desc: "Notatki, terminy i kalendarz" },
+  work: { label: "Praca na budowie", desc: "Do tego dziennik, wyceny, faktury i grafik" },
+  all: { label: "Wszystko", desc: "Także długi i ćwiczenia" },
+};
+type TradeChoice = TradeId | "both";
+const TRADE_CHOICES: readonly TradeChoice[] = [...TRADE_IDS, "both"];
+
 /**
- * Samouczek na start (pierwsze uruchomienie i „Więcej → Samouczek”), U15: trzy karty — działy, styl, gotowe.
- * Wybór działów decyduje, co wypisze karta „Gotowe”; opisy działów są w podpowiedziach przy pierwszym wejściu.
- * Treść w `lib/guides.ts`.
+ * Samouczek na start (pierwsze uruchomienie i „Więcej → Samouczek”): pytanie, do czego są NOTKI, i „Gotowe”.
+ * Odpowiedź działa od razu i zapisuje się w zwykłych ustawieniach działów, paska i branż (`lib/purpose.ts`), więc
+ * „Pomiń” niczego nie psuje. Na iPhonie w Safari przy pierwszym uruchomieniu wcześniej jest karta o dodaniu do ekranu.
  */
 export function OnboardingTour() {
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(0);
-  const [interests, setInterests] = useState<Set<Interest>>(() => new Set(INTERESTS.map((i) => i.id)));
-  const skin = useSkin();
-  const id = TOUR_STEPS[step]?.id;
+  const [firstRun, setFirstRun] = useState(false);
+  const { isIos, isInstalled } = usePwaInstall();
+  const hidden = useHiddenViews();
+  const slot = useBottomSlot();
+  const trades = useTradePrefs();
+  const purpose = purposeOf(hidden);
+  const native = isNativeShell();
+  const steps = firstRun && isIos && !isInstalled && !native ? [IOS_INSTALL_STEP, ...TOUR_STEPS] : TOUR_STEPS;
+  const id = steps[step]?.id;
 
   useEffect(() => {
     let seen = true;
     try { seen = !!localStorage.getItem(TOUR_SEEN_KEY); } catch { /* prywatne okno — nie pokazuj */ }
     if (seen) return;
-    const t = setTimeout(() => setOpen(true), 700);
+    const t = setTimeout(() => { setFirstRun(true); setOpen(true); }, 700);
     return () => clearTimeout(t);
   }, []);
 
   useEffect(() => {
-    function onTour() { setStep(0); setOpen(true); }
+    function onTour() { setFirstRun(false); setStep(0); setOpen(true); }
     window.addEventListener(SIGNALS.tour, onTour);
     return () => window.removeEventListener(SIGNALS.tour, onTour);
   }, []);
@@ -46,16 +65,16 @@ export function OnboardingTour() {
     setStep(0);
   }
 
-  function flip(i: Interest) {
-    setInterests((prev) => {
-      const next = new Set(prev);
-      if (next.has(i)) next.delete(i); else next.add(i);
-      return next;
-    });
-  }
+  const pickPurpose = (p: Purpose) => { if (p !== purpose) { haptic("selection"); applyPurpose(p); } };
+  const trade: TradeChoice = trades.on.length > 1 ? "both" : trades.on[0];
+  const pickTrade = (t: TradeChoice) => {
+    if (t === trade) return;
+    haptic("selection");
+    tradePrefsStore.set(t === "both" ? { on: [...TRADE_IDS], def: trades.def } : { on: [t], def: t });
+  };
 
-  /** PW2: aplikacja Android ma osobną bazę (`https://localhost`), więc pierwszy start wygląda, jakby notatki zniknęły. */
-  const moveIn = id === "welcome" && isNativeShell() && (
+  /** PW2, 4.2: aplikacja Android i aplikacja z ekranu iPhone'a mają osobną pamięć, więc pierwszy start wygląda, jakby notatki zniknęły. */
+  const moveIn = id === "welcome" && (native || (isIos && isInstalled)) && (
     <div className="space-y-1.5" role="group" aria-label="Przenieś dane z przeglądarki" data-testid="tour-move-in">
       <p className="ui-hint">Masz już notatki w przeglądarce? Aplikacja ich nie widzi, przenieś je tutaj.</p>
       <div className="flex justify-center gap-2">
@@ -65,54 +84,41 @@ export function OnboardingTour() {
     </div>
   );
 
-  const chip = "pressable inline-flex items-center gap-1 rounded-full border px-3 py-1 text-sm coarse:min-h-11";
+  const ring = "pressable border outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
+  const picked = (on: boolean) => (on ? "border-primary bg-primary/10" : "border-input hover:bg-muted/50");
   const choose = id === "welcome" && (
-    <div className="space-y-4">
-    <div className="flex flex-wrap justify-center gap-1.5" role="group" aria-label="Czego używasz">
-      <span className={cn(chip, "border-primary bg-primary/10 font-medium")}>
-        <Check className="size-3.5" aria-hidden />Notatki
-      </span>
-      {INTERESTS.map((i) => {
-        const on = interests.has(i.id);
-        return (
-          <button key={i.id} type="button" onClick={() => flip(i.id)} aria-pressed={on}
-            className={cn(chip, on ? "border-primary bg-primary/10 font-medium text-foreground" : "border-border text-muted-foreground hover:text-foreground")}>
-            {on && <Check className="size-3.5" aria-hidden />}{i.label}
+    <div className="space-y-3">
+      <div role="radiogroup" aria-label="Do czego użyjesz NOTEK" className="space-y-2" data-testid="tour-purpose">
+        {PURPOSES.map((p) => (
+          <button key={p} type="button" role="radio" aria-checked={p === purpose} tabIndex={p === (purpose ?? PURPOSES[0]) ? 0 : -1}
+            onKeyDown={(e) => { moveRadio<Purpose>(e, PURPOSES, purpose ?? PURPOSES[0], pickPurpose); e.stopPropagation(); }}
+            onClick={() => pickPurpose(p)}
+            className={cn(ring, "block w-full rounded-card px-3 py-2 text-left", picked(p === purpose))}>
+            <span className="block text-sm font-semibold">{PURPOSE_TEXT[p].label}</span>
+            <span className="block text-xs text-muted-foreground">{PURPOSE_TEXT[p].desc}</span>
           </button>
-        );
-      })}
-    </div>
-    {moveIn}
+        ))}
+      </div>
+      {purpose === "work" && (
+        <div role="radiogroup" aria-labelledby="tour-trade-label" className="flex flex-wrap items-center gap-1.5" data-testid="tour-trade">
+          <span id="tour-trade-label" className="w-full text-left text-xs text-muted-foreground">Twoja branża</span>
+          {TRADE_CHOICES.map((t) => (
+            <button key={t} type="button" role="radio" aria-checked={t === trade} tabIndex={t === trade ? 0 : -1}
+              onKeyDown={(e) => { moveRadio<TradeChoice>(e, TRADE_CHOICES, trade, pickTrade); e.stopPropagation(); }}
+              onClick={() => pickTrade(t)}
+              className={cn(ring, "rounded-full px-3 py-1 text-sm coarse:min-h-11", picked(t === trade), t === trade && "font-medium")}>
+              {t === "both" ? "Obie" : tradePack(t).label}
+            </button>
+          ))}
+        </div>
+      )}
+      {moveIn}
     </div>
   );
-
-  // Cztery próbki zamiast całej galerii: kolory z miniatur galerii, wybór działa od razu (jak w Ustawieniach).
-  const pickSkin = (s: Skin) => { if (s !== skin) { haptic("selection"); setSkin(s); } };
-  const tabStop = (TOUR_SKINS as readonly string[]).includes(skin) ? skin : TOUR_SKINS[0];
-  const styles = id === "style" && (
-    <div role="radiogroup" aria-label="Styl aplikacji" className="grid grid-cols-4 gap-2" data-testid="tour-skins">
-      {TOUR_SKINS.map((s) => {
-        const meta = SKIN_META[s];
-        const p = meta.preview;
-        const on = s === skin;
-        return (
-          <button key={s} type="button" role="radio" aria-checked={on} tabIndex={s === tabStop ? 0 : -1}
-            onKeyDown={(e) => moveRadio<Skin>(e, TOUR_SKINS, skin, pickSkin)}
-            onClick={() => pickSkin(s)}
-            className={cn("pressable rounded-card p-1 outline-hidden focus-visible:ring-2 focus-visible:ring-ring", on && "bg-primary/10 ring-2 ring-primary")}>
-            <span aria-hidden className="relative block aspect-square rounded-control ring-1 ring-foreground/10" style={{ backgroundColor: p.bg, color: p.ink }}>
-              <span className="absolute left-1.5 top-1 text-base leading-none" style={{ fontFamily: meta.font, fontWeight: 600 }}>Aa</span>
-              <span className="absolute inset-x-1.5 bottom-1.5 block h-2 rounded-full" style={{ backgroundColor: p.accent }} />
-            </span>
-            <span className="mt-1 block truncate text-2xs font-medium">{meta.label}</span>
-          </button>
-        );
-      })}
-    </div>
-  );
+  const install = id === "install" && <IosInstallSteps />;
 
   const phone = typeof matchMedia !== "undefined" && matchMedia(PHONE_QUERY).matches;
-  const tips = readyTips(interests, phone);
+  const tips = whereTips(hidden, slot, phone);
   // U3.4: dwa wyjścia o danych zostają na ostatniej karcie — dane są tylko na tym urządzeniu.
   const ready = id === "ready" && (
     <div className="space-y-3">
@@ -142,11 +148,12 @@ export function OnboardingTour() {
     <GuideDialog
       open={open}
       label="Samouczek"
-      steps={TOUR_STEPS}
+      steps={steps}
       step={step}
       onStep={setStep}
       onClose={close}
-      extra={choose || styles || ready || undefined}
+      extra={install || choose || ready || undefined}
+      compact={id !== "ready"}
       doneLabel="Zaczynamy"
       testId="onboarding-tour"
     />

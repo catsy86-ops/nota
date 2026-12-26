@@ -12,7 +12,7 @@ const PHONE_QUERY = "(max-width: 767px)";
  * Okno przewodnika: ilustracja, tytuł, opis, kropki (stuknięcie = skok do karty), Wstecz/Dalej.
  * Strzałki na klawiaturze i przesunięcie palcem w bok zmieniają kartę. Stan karty trzyma wywołujący.
  */
-export function GuideDialog({ open, label, steps, step, onStep, onClose, extra, doneLabel = "Gotowe", testId }: {
+export function GuideDialog({ open, label, steps, step, onStep, onClose, extra, compact = false, doneLabel = "Gotowe", testId }: {
   open: boolean;
   /** Nazwa przewodnika dla czytnika ekranu, np. „Samouczek”. */
   label: string;
@@ -23,6 +23,8 @@ export function GuideDialog({ open, label, steps, step, onStep, onClose, extra, 
   onClose: (finished: boolean) => void;
   /** Dodatkowa treść pod opisem bieżącej karty (wybór działów, link do innego przewodnika). */
   extra?: ReactNode;
+  /** Niższa ilustracja: karta ma dużo treści i musi zmieścić się na telefonie. */
+  compact?: boolean;
   doneLabel?: string;
   testId?: string;
 }) {
@@ -32,6 +34,7 @@ export function GuideDialog({ open, label, steps, step, onStep, onClose, extra, 
   const last = step >= steps.length - 1;
   const touch = useRef<{ x: number; y: number } | null>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
+  const extraRef = useRef<HTMLDivElement>(null);
 
   const go = (i: number) => { if (i >= 0 && i < steps.length) onStep(i); };
   const next = () => (last ? onClose(true) : go(step + 1));
@@ -43,7 +46,7 @@ export function GuideDialog({ open, label, steps, step, onStep, onClose, extra, 
         aria-roledescription="przewodnik"
         data-testid={testId}
         // Fokus na „Dalej”, nie na pierwszej kropce — Enter prowadzi przez przewodnik.
-        onOpenAutoFocus={(e) => { if (!extra) { e.preventDefault(); nextRef.current?.focus(); } }}
+        onOpenAutoFocus={(e) => { if (!extraRef.current?.querySelector("button")) { e.preventDefault(); nextRef.current?.focus(); } }}
         onKeyDown={(e) => {
           if (e.target instanceof HTMLInputElement) return;
           if (e.key === "ArrowRight") { e.preventDefault(); go(step + 1); }
@@ -60,11 +63,11 @@ export function GuideDialog({ open, label, steps, step, onStep, onClose, extra, 
       >
         <p className="sr-only" aria-live="polite">{`${label}: karta ${step + 1} z ${steps.length}`}</p>
         <DialogHeader className="items-center space-y-3 text-center">
-          <GuideArt key={s.id} art={s.art} chip={s.chip} />
+          <GuideArt key={s.id} art={s.art} chip={s.chip} compact={compact} />
           <DialogTitle>{s.title}</DialogTitle>
           <DialogDescription className="text-sm leading-relaxed">{(phone && s.phone) || s.desc}</DialogDescription>
         </DialogHeader>
-        {extra}
+        {extra && <div ref={extraRef}>{extra}</div>}
 
         <div className="flex items-center justify-center gap-0.5" role="group" aria-label="Karty przewodnika">
           {steps.map((x, i) => (
@@ -74,7 +77,7 @@ export function GuideDialog({ open, label, steps, step, onStep, onClose, extra, 
               onClick={() => go(i)}
               aria-label={`Karta ${i + 1}: ${x.title}`}
               aria-current={i === step ? "step" : undefined}
-              className="pressable grid h-6 place-items-center px-1 coarse:h-11"
+              className="pressable grid h-6 min-w-6 place-items-center px-1 coarse:h-11"
             >
               <span className={cn("block h-1.5 rounded-full transition-colors duration-slow motion-reduce:transition-none", i === step ? "w-6 bg-primary" : "w-1.5 bg-muted-foreground/30")} />
             </button>

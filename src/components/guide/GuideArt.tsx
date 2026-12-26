@@ -43,15 +43,13 @@ const SCENES: Record<GuideArtId, ReactNode> = {
     </>
   ),
   // Trzy próbki stylu wachlarzem; środkowa w akcencie, z ptaszkiem wyboru.
-  style: (
-    <>
-      <g transform="rotate(-12 80 96)"><Card x={44} y={22} w={44} h={66} t={0} /></g>
-      <g transform="rotate(12 80 96)"><Card x={72} y={22} w={44} h={66} t={0.2} /></g>
-      <rect x="58" y="16" width="44" height="66" rx="8" className="guide-pop fill-card stroke-primary" strokeWidth={2.4} style={at(0.45)} />
-      <D d="M66 30H90M66 40H84" t={0.7} />
-      <rect x="66" y="60" width="18" height="7" rx="3.5" className="guide-pop fill-primary" style={at(0.9)} />
-      <D d="M90 96l6 6 12-14" t={1.05} accent w={3} />
-    </>
+  install: (
+    <g transform="translate(0 13)">
+      <D d="M62 8H98Q104 8 104 14V72Q104 78 98 78H62Q56 78 56 72V14Q56 8 62 8Z" t={0.05} w={2.5} />
+      <D d="M66 22H72V28H66ZM88 22H94V28H88ZM66 40H72V46H66Z" t={0.35} w={2} />
+      <D accent d="M91 36V50M84 43H98" t={0.7} w={3} />
+      <D d="M75 71H85" t={0.9} w={2.5} />
+    </g>
   ),
   journal: (
     <>
@@ -127,10 +125,10 @@ const SCENES: Record<GuideArtId, ReactNode> = {
  * Ilustracja karty samouczka: kartka w kratkę, rysunek kreślony długopisem i znacznik w rogu.
  * `key` zmienia się z kartą, więc animacja startuje od nowa.
  */
-export function GuideArt({ art, chip }: { art: GuideArtId; chip?: string }) {
+export function GuideArt({ art, chip, compact }: { art: GuideArtId; chip?: string; compact?: boolean }) {
   return (
     <div
-      className="relative mx-auto aspect-[10/7] w-full max-w-68 overflow-hidden rounded-card border border-border bg-card"
+      className={`relative mx-auto w-full max-w-68 overflow-hidden rounded-card border border-border bg-card ${compact ? "h-28" : "aspect-[10/7]"}`}
       style={{ backgroundImage: "linear-gradient(var(--grid, color-mix(in oklab, var(--border) 70%, transparent)) 1px, transparent 1px), linear-gradient(90deg, var(--grid, color-mix(in oklab, var(--border) 70%, transparent)) 1px, transparent 1px)", backgroundSize: "16px 16px", backgroundPosition: "-1px -1px" }}
       aria-hidden
       data-testid="guide-art"

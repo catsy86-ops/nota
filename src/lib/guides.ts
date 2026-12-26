@@ -1,12 +1,12 @@
 import { POWLOKA, SIGNALS } from "@/lib/storage/names";
 /**
- * Samouczek (2026-10-30): przewodnik na start z wyborem „co Cię interesuje”, osobny przewodnik
+ * Samouczek (2026-10-30): przewodnik na start z pytaniem „do czego użyjesz”, osobny przewodnik
  * Pracy (przy pierwszym wejściu) i jednorazowe podpowiedzi w działach. Czyste dane i stan „widziane”;
  * widok w `components/guide/`.
  */
 
 export type GuideArtId =
-  | "welcome" | "style" | "capture"
+  | "welcome" | "install" | "capture"
   | "journal" | "site" | "points" | "material" | "billing"
   | "toggles" | "trades";
 
@@ -21,26 +21,11 @@ export interface GuideStep {
   chip?: string;
 }
 
-/** Działy do wyboru na pierwszej karcie. Notatki są zawsze. */
-export const INTERESTS = [
-  { id: "today", label: "Dziś i Terminy" },
-  { id: "shifts", label: "Grafik" },
-  { id: "work", label: "Praca na budowie" },
-] as const;
-export type Interest = (typeof INTERESTS)[number]["id"];
-
-/**
- * U15 planu wyglądu (2026-12-13): trzy karty zamiast dziewięciu — działy, styl, gotowe.
- * Opisy działów przeszły do jednorazowych podpowiedzi przy pierwszym wejściu (Dziś, Grafik, przewodnik Pracy).
- */
+/** Samouczek na start: jedno pytanie i gotowe (krok 4.1). Styl wybiera się w Ustawieniach. */
 export const TOUR_STEPS: readonly GuideStep[] = [
   {
-    id: "welcome", art: "welcome", title: "Witaj w notkach",
-    desc: "Notatki, terminy, grafik i dziennik budowy w jednym zeszycie. Zaznacz, czego używasz.",
-  },
-  {
-    id: "style", art: "style", title: "Wybierz wygląd",
-    desc: "Każdy styl ma wersję jasną i ciemną. Pozostałe style są w Ustawieniach, w części Wygląd.",
+    id: "welcome", art: "welcome", title: "Do czego użyjesz NOTEK?",
+    desc: "Zobaczysz tylko potrzebne działy. Resztę włączysz w Ustawieniach, w części Wygląd.",
   },
   {
     id: "ready", art: "capture", title: "Gotowe, pisz",
@@ -49,19 +34,11 @@ export const TOUR_STEPS: readonly GuideStep[] = [
   },
 ];
 
-/** Style do wyboru na karcie „Wybierz wygląd”: domyślny, jasny do słońca, ciemny i spokojny jasny. */
-export const TOUR_SKINS = ["zeszyt", "odblask", "plan", "kafle"] as const;
-
-/** Gdzie szukać wybranych działów — lista na karcie „Gotowe” (kolejność stała). */
-const WHERE: Record<Interest, { label: string; desc: string; phone: string }> = {
-  today: { label: "Dziś i Terminy", desc: "w panelu po lewej", phone: "na dolnym pasku" },
-  shifts: { label: "Grafik", desc: "w panelu po lewej", phone: "w menu „Więcej”" },
-  work: { label: "Praca", desc: "w panelu po lewej", phone: "w menu „Więcej”" },
+/** iPhone w Safari (krok 4.2): karta przed pytaniem, bo aplikacja z ekranu początkowego ma osobną pamięć. */
+export const IOS_INSTALL_STEP: GuideStep = {
+  id: "install", art: "install", title: "Najpierw dodaj do ekranu",
+  desc: "Safari może usunąć notatki, gdy nie zajrzysz tu przez tydzień. W aplikacji z ekranu początkowego zostają, ale ma ona osobną pamięć. Dlatego zacznij pisać dopiero tam.",
 };
-
-export function readyTips(interests: ReadonlySet<Interest>, phone: boolean): { id: Interest; label: string; where: string }[] {
-  return INTERESTS.filter((i) => interests.has(i.id)).map((i) => ({ id: i.id, label: WHERE[i.id].label, where: phone ? WHERE[i.id].phone : WHERE[i.id].desc }));
-}
 
 /** Przewodnik Pracy: od wpisu do rozliczenia, w kolejności dnia na budowie. */
 export const WORK_STEPS: GuideStep[] = [
