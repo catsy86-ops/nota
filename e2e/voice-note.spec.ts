@@ -29,6 +29,8 @@ test("nagranie notatki głosowej w nowej notatce: pasek z czasem, Zatrzymaj, za�
   await expect(row).toBeVisible();
   await expect(row).toContainText("Nagranie ·");
   await expect(row.getByTestId("attachment-audio")).toBeVisible();
+  // Sam widoczny odtwarzacz nie wystarcza: CSP bez `media-src blob:` blokowała dźwięk (2026-12-26).
+  await row.getByTestId("attachment-audio").evaluate((a: HTMLAudioElement) => a.play());
 
   await page.getByRole("button", { name: "Zapisz", exact: true }).click();
   await expect(page.locator("[data-note-id-wrap]", { hasText: "Pomiar z łazienki" }).getByTestId("attachments-badge")).toHaveText("1");
