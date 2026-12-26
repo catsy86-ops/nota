@@ -24,7 +24,7 @@ import { JournalEntrySheet } from "./JournalEntrySheet";
 import { JournalItem } from "./JournalItem";
 import { JournalPhotoButton } from "./JournalPhotoButton";
 import { JournalReportDialog } from "./JournalReport";
-import { SiteCardDialog } from "./SiteCardDialog";
+import { SiteCardHost } from "./SiteCardHost";
 import { PhotoGalleryDialog } from "./PhotoGallery";
 import { ReminderRow } from "./ReminderRow";
 import { readSiteParam, takeSiteParam } from "@/lib/study/siteLink";
@@ -124,7 +124,7 @@ export function StudyJournal({ onPractice, cardRequest = 0 }: { onPractice: (top
   const [portion, setPortion] = useState<{ filter: JournalFilter; limit: number } | null>(null);
   const resultsLimit = portion?.filter === applied ? portion.limit : RESULTS_FIRST;
   const dlg = useJournalDialogs();
-  const { open: is, show, toggler, card, setCard, setHoursDay, openReport } = dlg;
+  const { open: is, show, toggler, cardRef, setCard, setHoursDay, openReport } = dlg;
   const shifts = useShifts();
   const [showArchived, setShowArchived] = useState(false);
   // Przypomnienia „> 3 dni” liczą się od dzisiaj — po północy lista ma się odświeżyć sama.
@@ -618,9 +618,8 @@ export function StudyJournal({ onPractice, cardRequest = 0 }: { onPractice: (top
         onOrder={() => show("wholesale")}
       />
       <DayHoursDialog day={dlg.hoursDay?.key ?? null} label={dlg.hoursDay?.label ?? ""} onOpenChange={(o) => { if (!o) setHoursDay(null); }} />
-      <SiteCardDialog
-        siteId={card}
-        onOpenChange={(o) => { if (!o) setCard(null); }}
+      <SiteCardHost
+        ref={cardRef}
         onShowEntries={(id) => { setCard(null); setFilter({ ...NO_FILTER, site: id }); }}
         onReport={(id) => { setCard(null); openReport(id); }}
         onNewEntry={(id) => { setCard(null); openEntryAt(contextSiteName(id, dir)); }}

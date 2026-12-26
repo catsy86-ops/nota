@@ -20,12 +20,18 @@ const ERRORS: Record<string, string> = {
  * rozpoznawania mowy Google, więc przy pierwszym użyciu pokazujemy to wprost
  * i zapamiętujemy zgodę na tym urządzeniu. H6.1: gdy polski jest potwierdzony na urządzeniu
  * (flaga z Ustawień, `localSpeech.ts`), dyktowanie idzie lokalnie — bez internetu i bez zgody na usługę.
+ * `onRecord` (1.6): formularz umie dołączyć nagranie, więc gdy nie ma sieci, komunikat proponuje „Nagraj zamiast tego”.
  */
-export function useDictation(onText: (text: string) => void) {
+export function useDictation(onText: (text: string) => void, onRecord?: () => void) {
   const supported = getCtor() !== null;
   const [listening, setListening] = useState(false);
   const recRef = useRef<SpeechRecognitionLike | null>(null);
   const onTextRef = useLatestRef(onText);
+  const onRecordRef = useLatestRef(onRecord);
+  const recordInstead = useCallback(
+    () => (onRecordRef.current ? { action: { label: "Nagraj zamiast tego", onClick: () => onRecordRef.current?.() }, duration: 12000 } : {}),
+    [onRecordRef],
+  );
 
   const stop = useCallback(() => { recRef.current?.stop(); }, []);
   /** Kończy od razu, bez czekania na ostatnie zdanie — gdy usługa nie odpowiada po `stop`. */
@@ -55,13 +61,13 @@ export function useDictation(onText: (text: string) => void) {
     rec.onerror = (e) => {
       // Lokalne rozpoznawanie zawiodło (np. model usunięty) — następne dyktowanie przez usługę przeglądarki.
       if (local && e.error !== "aborted" && e.error !== "no-speech") setLocalSpeechReady(false);
-      if (e.error !== "aborted") toast.error(ERRORS[e.error] ?? "Dyktowanie nie powiodło się");
+      if (e.error !== "aborted") toast.error(ERRORS[e.error] ?? "Dyktowanie nie powiodło się", e.error === "network" ? recordInstead() : undefined);
     };
     // Stary obiekt może zakończyć się po starcie nowego — wtedy nie wolno zgubić referencji do aktywnego nasłuchu.
     rec.onend = () => { setListening(false); if (recRef.current === rec) recRef.current = null; };
     recRef.current = rec;
     try { rec.start(); setListening(true); } catch { setListening(false); }
-  }, [onTextRef]);
+  }, [onTextRef, recordInstead]);
 
   const toggle = useCallback(() => {
     if (recRef.current) { stop(); return; }
@@ -69,6 +75,7 @@ export function useDictation(onText: (text: string) => void) {
     if (typeof navigator !== "undefined" && navigator.onLine === false) {
       toast.error("Bez internetu dyktowanie wymaga pobranego polskiego", {
         description: "Ustawienia → Ogólne → Dyktowanie głosem: „Sprawdź i pobierz polski”, gdy będziesz w sieci.",
+        ...recordInstead(),
       });
       return;
     }
@@ -87,7 +94,7 @@ export function useDictation(onText: (text: string) => void) {
       return;
     }
     begin(false);
-  }, [begin, stop]);
+  }, [begin, stop, recordInstead]);
 
   useEffect(() => () => { recRef.current?.abort(); }, []);
 

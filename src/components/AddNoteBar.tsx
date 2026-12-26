@@ -503,7 +503,7 @@ export const AddNoteBar = forwardRef<{ expand: (action?: ComposerAction, prefill
   const dictation = useDictation((text) => {
     if (!text) return;
     setContent((c) => (c && !/\s$/.test(c) ? `${c} ${text}` : `${c}${text}`));
-  });
+  }, canRecordVoice() && !isPrivate ? () => { if (!attachmentsRef.current?.isRecording()) attachmentsRef.current?.record(); } : undefined);
 
   // Akcja z długiego przytrzymania „+”: wykonujemy ją, gdy edytor już się otworzył.
   useEffect(() => {

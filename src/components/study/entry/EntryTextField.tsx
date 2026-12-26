@@ -23,7 +23,7 @@ export function EntryTextField({ textRef, text, onText, kind, emptyAttempt, onSu
   const online = useOnline();
   const hint = !dictation.supported
     ? "Dyktuj mikrofonem na klawiaturze telefonu."
-    : !online ? "Bez internetu dyktuj mikrofonem na klawiaturze telefonu — przycisk obok działa tylko online." : null;
+    : !online ? "Bez internetu dyktuj mikrofonem na klawiaturze telefonu — przycisk obok działa tylko online. Możesz też nagrać głos: „Nagraj” niżej." : null;
   const pick = (t: string) => { haptic("selection"); onText(t); };
 
   return (

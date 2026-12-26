@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { useTrackUse } from "@/lib/study/usage";
 import { consumeJournalReportRequest, useJournalReportRequest, type JournalReportRequest } from "@/lib/study/reportLink";
 import type { SitePackage } from "@/lib/study/sitePackage";
@@ -6,6 +6,9 @@ import type { SitePackage } from "@/lib/study/sitePackage";
 /** Okna dziennika otwierane przyciskiem (tak/nie) — narzędzia z arkusza „Narzędzia” i nowa budowa. */
 export type JournalDialog =
   | "tools" | "startDay" | "endDay" | "photoDay" | "mileage" | "van" | "wholesale" | "jobs" | "invoices" | "accountant" | "newSite";
+
+export interface SiteCardHandle { set: (siteId: string | null) => void }
+export type SiteCardRef = RefObject<SiteCardHandle | null>;
 
 const CLOSED: Record<JournalDialog, boolean> = {
   tools: false, startDay: false, endDay: false, photoDay: false, mileage: false,
@@ -45,7 +48,9 @@ export function useJournalDialogs() {
     openReport(null, req);
   }, [reportRequested, show, openReport]);
 
-  const [card, setCard] = useState<string | null>(null);
+  const cardRef = useRef<SiteCardHandle | null>(null);
+  /** Otwiera kartę budowy albo ją zamyka (`null`). Stan trzyma `SiteCardHost`, więc oś dziennika się nie przerysowuje (5.1). */
+  const setCard = useCallback((id: string | null) => cardRef.current?.set(id), []);
   /** Dzień w oknie „Godziny na budowach”. */
   const [hoursDay, setHoursDay] = useState<{ key: string; label: string } | null>(null);
   const [sitePackage, setSitePackage] = useState<SitePackage | null>(null);
@@ -59,6 +64,6 @@ export function useJournalDialogs() {
   return {
     open, show, toggler, newSiteJob, openNewSite,
     report, openReport, setReportOpen,
-    card, setCard, hoursDay, setHoursDay, sitePackage, setSitePackage,
+    cardRef, setCard, hoursDay, setHoursDay, sitePackage, setSitePackage,
   };
 }

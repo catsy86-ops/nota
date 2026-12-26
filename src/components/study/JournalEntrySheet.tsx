@@ -25,6 +25,8 @@ import { cn } from "@/lib/utils";
 import { haptic } from "@/lib/haptics";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useDictation } from "@/hooks/useDictation";
+import { JOURNAL_MAX_RECORDINGS } from "@/lib/study/journalEntry";
+import { canRecordVoice } from "@/lib/voiceSupport";
 import { useStableFn } from "@/hooks/useLatestRef";
 import { addJournalEntry, columnOf, getStudy, removeJournalEntry, restoreJournalEntry, revertJournalEntry, setSiteGeo, setSiteStages, updateJournalEntry, useSiteDirectory, type JournalKind, useStudyJournal, useStudySlice } from "@/lib/study/store";
 import { clearJournalDraft, EMPTY_DRAFT, draftElsewhere, draftSiteName, draftSitePin, getJournalDraft, moveEmptyDraft, patchJournalDraft, useJournalDraft } from "@/lib/study/draft";
@@ -217,7 +219,7 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
       return;
     }
     applySpokenEntry(spoken, { setText, recentSites, knownFittings, site, dir, pickSite, patch, getForm });
-  });
+  }, canRecordVoice() && form.recordings.length < JOURNAL_MAX_RECORDINGS ? () => photoUi.setRecording(true) : undefined);
   // Skrót „Wpis głosowy” (`?wpis=1&glos=1`): arkusz otwarty z żądaniem startuje dyktowanie od razu.
   // Bez zgody na usługę mowy pokaże się zwykłe pytanie o zgodę — zgodę zawsze daje kliknięcie.
   const { supported: dictationSupported, toggle: toggleDictation, stop: stopDictation, abort: abortDictation, listening: dictating } = dictation;

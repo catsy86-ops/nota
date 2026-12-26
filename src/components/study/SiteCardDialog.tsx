@@ -19,7 +19,7 @@ import { enqueuePhoto } from "@/lib/study/photoQueue";
 import { findSiteByName } from "@/lib/study/sites";
 import { entriesPl, problemsPl } from "@/lib/study/journalView";
 import { periodLabel, dayKeyOf, workOn } from "@/lib/study/report";
-import { siteMinutesByDay, siteMinutesInRange } from "@/lib/study/siteHours";
+import { siteMinutesByDay, sumSiteMinutes } from "@/lib/study/siteHours";
 import { formatHoursShort } from "@/lib/shifts/time";
 import { localDayKey } from "@/lib/dayDone";
 import { useDayClock, useNow } from "@/lib/dayClock";
@@ -215,12 +215,15 @@ export function SiteCardDialog({
     const today = localDayKey();
     const cards = Object.fromEntries(dir.map((x) => [x.id, x]));
     const workOf = (key: string) => workOn(shifts, key)?.minutes ?? 0;
+    // 5.1: dziennik przechodzony raz; miesiąc to końcówka tej samej listy dni.
+    const days = siteMinutesByDay(journal, cards, site.id, "0000-01-01", today, workOf, dayKeyOf);
+    const monthDays = days.filter((d) => d.day >= `${today.slice(0, 8)}01`);
     return {
-      total: siteMinutesInRange(journal, cards, site.id, "0000-01-01", today, workOf, dayKeyOf),
-      month: siteMinutesInRange(journal, cards, site.id, `${today.slice(0, 8)}01`, today, workOf, dayKeyOf),
+      total: sumSiteMinutes(days),
+      month: sumSiteMinutes(monthDays),
       // P2.8: dni miesiąca dla panelu czasu (licznik, stawka, CSV).
       today,
-      monthDays: siteMinutesByDay(journal, cards, site.id, `${today.slice(0, 8)}01`, today, workOf, dayKeyOf),
+      monthDays,
     };
   }, [site, dir, journal, shifts, dayTick]);
   /** Zwinięte dane w jednej linijce — widać, co jest w karcie, bez rozwijania. */

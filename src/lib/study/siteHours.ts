@@ -152,9 +152,14 @@ export function siteMinutesInRange(
   journal: readonly JournalEntry[], cards: HoursCards, siteId: string, from: string, to: string,
   workOf: (key: string) => number, dayKeyOf: (at: number) => string,
 ): SiteMinutesSum {
+  return sumSiteMinutes(siteMinutesByDay(journal, cards, siteId, from, to, workOf, dayKeyOf));
+}
+
+/** Suma gotowych dni — karta budowy liczy dni raz, a z nich „łącznie” i miesiąc (5.1). */
+export function sumSiteMinutes(days: readonly { minutes: number | null }[]): SiteMinutesSum {
   let minutes = 0;
   let unsplit = 0;
-  for (const d of siteMinutesByDay(journal, cards, siteId, from, to, workOf, dayKeyOf)) {
+  for (const d of days) {
     if (d.minutes === null) unsplit++; else minutes += d.minutes;
   }
   return { minutes, unsplit };

@@ -72,7 +72,7 @@ test("H6.1: polski na urządzeniu — dyktowanie lokalnie, bez pytania o usług�
   await expect.poll(() => page.evaluate(() => (window as unknown as { __local: boolean[] }).__local)).toEqual([true]);
 });
 
-test("H6.1: bez internetu i bez pobranego polskiego — komunikat zamiast błędu sieci", async ({ page, context }) => {
+test("H6.1: bez internetu i bez pobranego polskiego — komunikat zamiast błędu sieci, a „Nagraj zamiast tego” nagrywa", async ({ page, context, browserName }) => {
   await setup(page, { avail: "downloadable", consent: true });
   const sheet = await openSheet(page);
   await expect(sheet).toBeVisible();
@@ -83,6 +83,16 @@ test("H6.1: bez internetu i bez pobranego polskiego — komunikat zamiast błęd
     await expect(page.getByText("Bez internetu dyktowanie wymaga pobranego polskiego")).toBeVisible({ timeout: 2000 });
   }).toPass({ timeout: 25_000 });
   expect(await page.evaluate(() => (window as unknown as { __local: boolean[] }).__local)).toEqual([]);
+  // 1.6: zamiast dyktowania nagranie, które sieci nie potrzebuje.
+  if (browserName === "chromium") {
+    await page.getByRole("button", { name: "Nagraj zamiast tego" }).click();
+    const bar = page.getByTestId("voice-recording");
+    await expect(bar).toBeVisible();
+    await expect(sheet).toBeVisible();
+    await page.waitForTimeout(1500); // czas: nagranie musi trwać
+    await bar.getByRole("button", { name: "Zatrzymaj" }).click();
+    await expect(sheet.getByRole("list", { name: "Nagrania we wpisie" }).getByRole("listitem")).toHaveCount(1);
+  }
   await context.setOffline(false);
 });
 
