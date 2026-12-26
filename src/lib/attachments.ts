@@ -210,7 +210,7 @@ interface AddContext {
 }
 
 /** `Blob.arrayBuffer()` z zapasem dla środowisk bez niego (starsze WebView, jsdom). */
-function readFileBuffer(file: Blob): Promise<ArrayBuffer> {
+export function readFileBuffer(file: Blob): Promise<ArrayBuffer> {
   if (typeof file.arrayBuffer === "function") return file.arrayBuffer();
   return new Promise((resolve, reject) => {
     const reader = new FileReader();

@@ -25,7 +25,7 @@ export function ClipperSettings() {
           ref={linkRef}
           draggable
           onClick={(e) => { e.preventDefault(); toast("Przeciągnij ten przycisk na pasek zakładek"); }}
-          className="inline-flex items-center rounded-field border border-border bg-muted/50 px-3 py-1.5 text-sm font-medium cursor-grab"
+          className="inline-flex items-center rounded-field border border-border bg-muted/50 px-3 py-1.5 text-sm font-medium cursor-grab coarse:min-h-11"
         >
           Zapisz w {APP_NAME}
         </a>

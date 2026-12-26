@@ -63,9 +63,11 @@ function DayHoursBody({ day, label, siteId, onOpenChange }: { day: string; label
     [current, journal, sites, work?.minutes],
   );
   const known = new Set(split.sites.map((s) => s.siteId));
+  // 1.8: budowa z wejściem i wyjściem, ale bez wpisu tego dnia, też ma godziny do zapisania.
+  const visited = dir.filter((x) => presence(x.id) !== "").map((x) => x.id);
   const rows = [
     ...split.sites.map((s) => ({ ...s, extra: false })),
-    ...extras.filter((id) => !known.has(id)).map((id) => ({ siteId: id, site: dir.find((x) => x.id === id)?.name ?? id, minutes: null, set: false, extra: true })),
+    ...[...new Set([...extras, ...visited])].filter((id) => !known.has(id)).map((id) => ({ siteId: id, site: dir.find((x) => x.id === id)?.name ?? id, minutes: null, set: false, extra: true })),
   ];
   const addable = dir.filter((x) => x.archived === undefined && !rows.some((r) => r.siteId === x.id));
   const startValues = () => Object.fromEntries(rows.map((s) => [s.siteId, s.set ? formatHoursShort(s.minutes ?? 0) : presence(s.siteId)]));

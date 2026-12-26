@@ -1106,3 +1106,12 @@ Z-15.5, 2026-11-18 — commit po tym wpisie.
 - **Ograniczenia i pułapki.** Paczka `.budowa` nie zawiera osoby, numeru uprawnień ani podpisu. Zgodność ze starszą wersją: `docs/dane-wersje.md`.
 - **Testy.** `src/lib/study/yMeasure.test.ts`, `measureStore.test.ts`, `convergence.measure.prop.test.ts`, `src/lib/backup/backupSnapshot.test.ts` (wzorzec z nową sekcją), `src/lib/imageWriters.test.ts`, `src/lib/untrustedInput.prop.test.ts`, `src/lib/docMapsInventory.test.ts`.
 - **Commit.** zob. `git log` (2026-12-24).
+
+## Dane — sprzątanie czeka po skoku zegara (krok 1.H, 2026-12-26)
+
+- **Co robi.** Gdy zegar urządzenia przeskoczy do przodu o ponad 3 dni, kosz i nieużywane pliki nie są sprzątane przez dobę. Jest czas, żeby poprawić zegar, zanim notatki z kosza znikną na zawsze.
+- **Gdzie jest.** `src/lib/clockGuard.ts` (`cleanupAllowed`, `CLOCK_JUMP_MS`, `CLEANUP_HOLD_MS`), wywołania w `src/hooks/useNotes.ts`.
+- **Jak działa.** `kaczy.clock.seen.v1` trzyma ostatnio widziany czas i chwilę wykrycia skoku. Z zegara nie da się odróżnić przestawienia od długiej nieobecności, więc czekanie jest jedno: po dobie sprzątanie rusza, nawet jeśli skok się powtórzył. Pominięcie trwa dobę, a nie jeden przebieg, bo kosz sprawdza się po każdej zmianie notatek.
+- **Ograniczenia i pułapki.** Nie chroni przed złym zegarem zostawionym ponad dobę, skokiem do 3 dni i ręcznym „Usuń nieużywane pliki”. Pierwsze uruchomienie po aktualizacji nie ma jeszcze z czym porównać czasu. Bez `localStorage` sprzątanie działa jak dawniej.
+- **Testy.** `src/lib/clockGuard.test.ts`, `src/hooks/useNotes.test.ts`.
+- **Commit.** zob. `git log` (krok 1.H), 2026-12-26.

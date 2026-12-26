@@ -12,7 +12,7 @@ export function EntryRecordings(p: {
   recording: boolean;
   onCloseRecorder: () => void;
   recordings: JournalDraft["recordings"];
-  onFile: (file: File) => void;
+  onFile: (file: File) => void | Promise<unknown>;
   onTranscript: (text: string) => void;
   onRemove: (hash: string) => void;
 }) {

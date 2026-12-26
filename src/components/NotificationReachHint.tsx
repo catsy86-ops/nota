@@ -34,7 +34,7 @@ export function NotificationReachHint({ onCalendar, disabled, onLeave }: { onCal
       <p className="ui-hint">
         {REACH_TEXT[reach]}
         {reach === "open" && (
-          <>{" "}<button type="button" className="font-medium text-primary-ink underline underline-offset-2 outline-hidden focus-visible:ring-2 focus-visible:ring-ring" onClick={() => { onLeave(); openSettingsTab("general"); }}>Ustawienia powiadomień</button></>
+          <>{" "}<button type="button" className="coarse:inline-flex coarse:min-h-11 coarse:items-center font-medium text-primary-ink underline underline-offset-2 outline-hidden focus-visible:ring-2 focus-visible:ring-ring" onClick={() => { onLeave(); openSettingsTab("general"); }}>Ustawienia powiadomień</button></>
         )}
       </p>
       {reach === "apk-off" && (

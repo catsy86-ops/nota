@@ -52,6 +52,7 @@ import { TradeSwitch } from "./TradeSwitch";
 import { EditDraftNotice } from "./EditDraftNotice";
 import { CompanyDialog } from "./CompanyDialog";
 import { PressureRunWatcher } from "./PressureRunWatcher";
+import { RunningTestCards } from "./RunningTestCards";
 import { photoEntryToast, photoSaveFailed, photoUnreadable } from "./useJournalPhotoEdits";
 import { enqueuePhoto, resumePhotoQueue, setPhotoQueueReporter } from "@/lib/study/photoQueue";
 import { toast } from "sonner";
@@ -444,6 +445,7 @@ function StudyScreen() {
       {statsUsed && <Suspense fallback={null}><StudyStatsDialog open={statsOpen} onOpenChange={setStatsOpen} onPractice={() => { setStatsOpen(false); changeScope({ kind: "all" }); setTab("quiz"); }} /></Suspense>}
       <PressureRunWatcher />
       <CompanyDialog />
+      <RunningTestCards />
       <EditDraftNotice />
       <ReportNudgeCard onOpen={() => setTab("journal")} />
       <Tabs value={group} onValueChange={onGroup}>

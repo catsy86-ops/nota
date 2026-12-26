@@ -7,6 +7,7 @@ import { AppearanceLinkImport } from "@/components/settings/AppearanceLinkImport
 import { QuickPresetsHost } from "@/components/settings/QuickPresetsHost";
 import { AboutHost } from "@/components/about/AboutHost";
 import { AwayChangesHost } from "@/components/sync/AwayChangesHost";
+import { VoiceRecoveryHost } from "@/components/VoiceRecoveryHost";
 import { FolderSyncHost } from "@/components/FolderSyncHost";
 import { MeaningHost } from "@/components/MeaningHost";
 import { AchievementToasts, SiteArrivalPrompt, OnboardingTour, DailyReportNudge, PushScheduleSync, ShiftEveningNudge, StudyOverdueSync } from "./indexViews";
@@ -67,6 +68,7 @@ export function IndexHosts({ openNote }: { openNote: (id: string) => void }) {
       {/* Poza Suspense: leniwe sąsiedztwo (samouczek) odkładałoby montaż i gubiło kliknięcie „O aplikacji”. */}
       <AboutHost />
       <AwayChangesHost onOpenNote={openNote} />
+      <VoiceRecoveryHost onOpenNote={openNote} />
       <Suspense fallback={null}>
         <OnboardingTour />
         <AppearanceLinkImport />

@@ -130,8 +130,12 @@ export function useNotes() {
         // Przy kilku kartach sprząta jedna: druga, startująca w tej samej chwili, pomija przebieg (Z-7).
         // Bloby plików skarbca — reguła z `vaultBlobGc.ts` (K6.2), wspólna z ręcznym sprzątaniem (`gcInputs`).
         void import("@/lib/fileCleanup").then(({ gcInputs }) => withLockIfFree(GC_LOCK, async () => {
+          // Ten sam czas do oceny zegara i do karencji: skok w trakcie zbierania listy nic nie zmieni.
+          const now = Date.now();
+          const { cleanupAllowed } = await import("@/lib/clockGuard");
+          if (!cleanupAllowed(now)) return 0;
           const { used, keep } = await gcInputs();
-          return yjsStore.images.collectGarbage(used, Date.now(), undefined, { keep });
+          return yjsStore.images.collectGarbage(used, now, undefined, { keep });
         })).catch(() => { /* bez listy zdjęć dziennika nie sprzątamy — lepiej zostawić niż usunąć używane */ });
       }, IMAGE_GC_DELAY_MS);
     });
@@ -152,15 +156,22 @@ export function useNotes() {
   // Tombstone wygrywa z edycją, więc czyścimy ostrożnie: dopiero po chwili spokoju
   // (przywrócenie z drugiego urządzenia zdąży dojść i przerwie odliczanie), a znacznik
   // z przyszłości (zegar urządzenia cofnięty/przestawiony) nigdy nie kwalifikuje do usunięcia.
+  // Po dużym skoku zegara do przodu czyszczenie czeka dobę (`clockGuard.ts`).
   useEffect(() => {
-    const t = window.setTimeout(() => {
+    let live = true;
+    const t = window.setTimeout(async () => {
       const now = Date.now();
       const expired = notes
         .filter((n) => n.trashed && n.trashedAt && n.trashedAt <= now && now - n.trashedAt > TRASH_RETENTION_MS)
         .map((n) => n.id);
-      if (expired.length) { yjsStore.removeNotes(expired); versionsStore.remove(expired); }
+      if (!expired.length) return;
+      // Leniwie (paczka startowa). Zmiana notatek w trakcie pobierania unieważnia listę — następny przebieg liczy ją od nowa.
+      const guard = await import("@/lib/clockGuard").catch(() => null);
+      if (!live || !guard?.cleanupAllowed(now)) return;
+      yjsStore.removeNotes(expired);
+      versionsStore.remove(expired);
     }, TRASH_PURGE_GRACE_MS);
-    return () => window.clearTimeout(t);
+    return () => { live = false; window.clearTimeout(t); };
   }, [notes]);
 
   /** Zwraca id utworzonej notatki — potrzebne, gdy wywołujący musi ją zaraz dopatchować. */

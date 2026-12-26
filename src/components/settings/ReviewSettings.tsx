@@ -10,7 +10,7 @@ export function ReviewSettings() {
   const day = useReviewDay();
   const chip = (active: boolean) =>
     cn(
-      "px-3 py-1.5 rounded-full border text-sm transition-colors",
+      "px-3 py-1.5 rounded-full border text-sm transition-colors coarse:min-h-11",
       active ? "border-primary bg-primary/10 text-primary-ink font-semibold" : "border-border/60 hover:bg-muted/60",
     );
   return (

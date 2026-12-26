@@ -17,6 +17,7 @@ Nazwy baz są w kodzie tylko w rejestrze `IDB` (`src/lib/storage/names.ts`). Awa
 | ↳ `kaczy.images.v1`, `kaczy.images.v2:<id>` | `src/lib/yjs/migrations.ts` | Dawne obrazy jako data URL — tylko źródło migracji, kasowane po przeniesieniu | Nic. |
 | ↳ `kaczy.backupFileHandle` | `src/lib/backupFileHandle.ts` | Uchwyt pliku kopii (File System Access) | Kopia pyta o plik od nowa. |
 | ↳ `kaczy.folderSyncHandle` | `src/lib/folderSync/controller.ts` | Uchwyt folderu `.md` (Faza 7, File System Access) | Karta prosi o wybór folderu od nowa; pliki i manifest `.notki/stan.json` w folderze zostają, więc ponowny wybór tego samego folderu niczego nie dubluje. |
+| `kaczy-voice-fragments` / `fragments` (idb-keyval) | `src/lib/voiceFragments.ts` | Fragmenty trwającego nagrania głosowego: klucz `<id>/<numer>`, wartość `{ bytes, type, startedAt, at }`; znikają po zapisie nagrania albo decyzji użytkownika | Nic, gdy nie ma przerwanego nagrania; inaczej przepada. Poza kopią i synchronizacją. Reset w `ErrorBoundary` ją kasuje. |
 | `kaczy-photo-queue` / `photos` (idb-keyval) | `src/lib/study/photoQueue.ts` | Zdjęcia z przycisków „Zdjęcie” czekające na zmniejszenie i wpis (R4.2): `{ file, site, stage?, caption?, ok?, fault?, target?, at, unreadable? }` (`target`: punkt, usterka, szkic albo edycja, z którego zdjęcie pochodzi; starsza wersja go pomija i robi zwykły wpis), klucz `<at>-<uuid>`; wpis znika po zapisie | Kolejka pusta; zdjęcia jeszcze niezapisane przepadają. Uszkodzony wiersz jest usuwany przy ponowieniu. Poza kopią i synchronizacją; reset w `ErrorBoundary` jej nie kasuje (zaległe zdjęcia dopiszą się do nowego dokumentu). |
 | `kaczy-relay` / `state` | `src/lib/sync/relayRuntime.ts` | Stan przekaźnika E2E (kursory, kolejka) | Pełne pobranie z przekaźnika przy następnym połączeniu. Reset w `ErrorBoundary` kasuje ją razem z dokumentem — stary kursor przy pustym dokumencie pominąłby pełne pobranie (do 2026-12-13 zostawała). |
 | `kaczy-note-index-v1` / `index` | `src/workers/noteSearchHandlers.ts` | Zrzut indeksu wyszukiwania (MiniSearch) z odciskami | Indeks budowany od nowa w Workerze. |
@@ -155,6 +156,8 @@ Klucze z literałów w `src/` (bez testów); że niczego nie brakuje, pilnuje `s
 | `kaczy.study.catalog.v1` | `lib/study/catalog.ts` | — |
 | `kaczy.study.companyName.v1` | `lib/storage/names.ts`, `lib/study/companyPrefs.ts` | tak |
 | `kaczy.study.draft.v1` | `lib/study/keys.ts` | — |
+| `kaczy.study.runningTests.v1` | `lib/study/parkedTests.ts` (trwające próby szczelności odłożone ze szkicu, 1.7) | — |
+| `kaczy.clock.seen.v1` | `lib/clockGuard.ts` (1.H: ostatnio widziany czas urządzenia i chwila wykrycia skoku) | — |
 | `kaczy.study.edits.v1` | `lib/study/keys.ts` (`editDraft.ts`: niezapisane poprawki wpisów, id wpisu → formularz i wpis sprzed edycji, najwyżej 20) | — |
 | `kaczy.study.entryPick.v1` | `components/study/EntryCheck.tsx` | — |
 | `kaczy.study.stageTemplates.v1` | `lib/study/stageTemplateStore.ts` (B2.9: własne szablony wpisu per etap) | Wbudowane szablony. |
@@ -215,6 +218,7 @@ Klucze z literałów w `src/` (bez testów); że niczego nie brakuje, pilnuje `s
 | `kaczy.vault.recoveryCheck.v1` | `lib/storage/names.ts`, `lib/vaultRecoveryCheck.ts` | tak |
 | `kaczy.viewMemory.v1:` | `lib/viewMemory.ts` | — |
 | `kaczy.viewPrefs.v1` | `lib/storage/names.ts`, `lib/viewPrefs.ts` | tak |
+| `kaczy.voice.pending.v1` | `lib/voicePendingMark.ts` (są fragmenty przerwanego nagrania) | — |
 | `kaczy.voice.liveText.v1` | `lib/liveTranscript.ts` | — |
 | `kaczy.weekNudgeAt` | `hooks/useDailyWeeklyNudges.tsx` | — |
 | `kaczy.weekSnoozeUntil` | `hooks/useDailyWeeklyNudges.tsx` | — |

@@ -1115,3 +1115,13 @@ Na wolnym urządzeniu (średnio ponad 1,5 s na fragment) karta mówi to wprost i
 - **Ograniczenia i pułapki.** SVG i nieznane typy nie wchodzą do paczki, HEIC wchodzi, ale import go nie przyjmuje. Import nie przyjmuje ZIP ponad 300 MB — komunikat o tym mówi. Inne załączniki (PDF) nadal nie są dołączane. Import własnej paczki na tym samym urządzeniu zwykle powiela notatki, bo data utworzenia w pliku ma dokładność do minuty, a porównanie do sekundy (stan sprzed DA3). Zdjęcia w tej paczce zachowują metadane aparatu, także lokalizację.
 - **Testy.** `src/lib/notesZip.test.ts`, `src/lib/zipImages.test.ts`, `src/lib/exportZip.test.ts`; `e2e/import-external.spec.ts` („eksport ZIP: zdjęcie w _zalaczniki/…”).
 - **Commit.** `b5913f76` — 2026-12-23.
+
+## Nagrania głosowe — odzyskanie po zamknięciu aplikacji (krok 1.5, 2026-12-26)
+
+- **Co robi.** Gdy telefon zamknie aplikację w trakcie nagrywania, po ponownym otwarciu jest dymek „Znaleziono przerwane nagranie”. „Pokaż” otwiera okno z datą, długością i odsłuchem. „Zachowaj” robi nową notatkę z nagraniem, „Usuń” pyta o potwierdzenie. Bez decyzji nic nie znika.
+- **Gdzie jest.** `src/lib/voiceRecorder.ts` (zapis co sekundę), `voiceFragments.ts` (baza i wykrywanie), `voiceRecovery.ts` („Zachowaj”, „Usuń”), `voicePendingMark.ts` (znacznik), `src/components/VoiceRecovery.tsx` i `VoiceRecoveryHost.tsx`.
+- **Jak działa.** Fragmenty leżą w bazie `kaczy-voice-fragments` i znikają dopiero, gdy plik jest w magazynie załączników. Trwające nagranie trzyma blokadę Web Locks, więc druga karta nie uzna go za porzucone; bez Web Locks decyduje 60 s ciszy. Start czyta tylko `kaczy.voice.pending.v1`, a reszta ładuje się, gdy jest co odzyskać. Błąd zapisu fragmentu nie przerywa nagrywania.
+- **Prywatność.** Fragmenty są jawne na dysku. Notatka prywatna nie ma nagrywania, a „Prywatna” w nowej notatce jest zablokowana, dopóki trwa nagranie (wcześniej taki plik trafiał jawnie do magazynu).
+- **Ograniczenia i pułapki.** Ginie najwyżej ostatnia sekunda. Nagranie z Pracy też trafia do nowej notatki, nie do wpisu. Gdy plik odrzuci sam magazyn (np. brak miejsca), fragmenty znikają jak przy zwykłym zapisie. Nie sprawdzone na prawdziwym iPhonie i w APK.
+- **Testy.** `voiceFragments.test.ts`, `voiceRecorder.test.ts`, `VoiceRecovery.test.tsx`, `e2e/voice-note.spec.ts` (1.5, z prawdziwym odtworzeniem).
+- **Commit.** zob. `git log` (krok 1.5), 2026-12-26.

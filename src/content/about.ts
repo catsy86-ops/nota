@@ -87,6 +87,8 @@ export const NEWS: { since: string; groups: FeatureGroup[] } = {
     {
       title: "Praca: budowa i dziennik",
       items: [
+        "Inne wpisy w trakcie próby szczelności: próba biegnie na karcie u góry Pracy",
+        "„Zakończ dzień” pyta o wyjście z budowy i liczy godziny",
         "Usterki ze stanem naprawy, zdjęciami przed i po oraz listą w PDF",
         "Pytanie o numer ostatniej faktury po przywróceniu kopii na nowym telefonie",
         "Dane firmy w jednym miejscu: na wycenach, protokołach i fakturach",
@@ -131,6 +133,7 @@ export const NEWS: { since: string; groups: FeatureGroup[] } = {
     {
       title: "Notatki",
       items: [
+        "Nagranie głosowe przerwane zamknięciem aplikacji czeka na odzyskanie",
         "Własny szablon notatki dnia, tygodnia i miesiąca",
         "Scalanie podobnych notatek z podglądem",
         "Wyszukiwanie w nazwach plików i polach notatek",

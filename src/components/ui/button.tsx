@@ -11,8 +11,12 @@ import { cn } from "@/lib/utils";
 // Czego brakuje, mówi linijka pod formularzem (`aria-describedby`), nie sam przycisk.
 // Promień siedzi w wariancie, nie w bazie: `cn` (tailwind-merge) nie zna `rounded-control`, więc nie zdjąłby go
 // pod `rounded-full` pigułki (plan UI 2026-11-06, 1.2).
+// Dotyk (krok 5.7): rozmiary z tekstem mają `coarse:min-h-11`, a nie `coarse:h-11` — najmniejsza wysokość działa też wtedy,
+// gdy miejsce użycia poda własne `h-8` albo `h-auto`, i nie obcina zawiniętego napisu. `coarse:min-w-11` tam, gdzie sama
+// ikona albo krótki napis byłby węższy (`default` ma szersze boki, a stoi też w wąskich siatkach dni).
+// Wyjątek: dzień w `ui/calendar.tsx` siedzi w komórce 36 px, więc wyższy przycisk wszedłby na sąsiedni tydzień.
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-medium ring-offset-background pressable active:shadow-[inset_0_1px_2px_color-mix(in srgb, var(--foreground) 12%, transparent)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:shadow-none [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:[stroke-width:var(--icon-stroke)]",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-medium ring-offset-background pressable active:shadow-[inset_0_1px_2px_color-mix(in srgb, var(--foreground) 12%, transparent)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:shadow-none [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:[stroke-width:var(--icon-stroke)] [.rdp-day>&]:min-h-0!",
   {
     variants: {
       variant: {
@@ -34,18 +38,18 @@ const buttonVariants = cva(
         "chip-add": "rounded-full border border-dashed border-border font-normal text-muted-foreground hover:border-primary hover:text-foreground disabled:text-faint",
       },
       size: {
-        default: "h-10 px-4 py-2",
-        sm: "h-9 px-3",
+        default: "h-10 px-4 py-2 coarse:min-h-11",
+        sm: "h-9 px-3 coarse:min-h-11 coarse:min-w-11",
         lg: "h-11 px-8",
         icon: "tap-target size-9 coarse:h-11 coarse:w-11",
         "icon-sm": "tap-target size-8 coarse:h-11 coarse:w-11",
         /** Duży przycisk z ikoną na pasku działu — zawsze 44 px, ikona 20 px. */
         "icon-lg": "size-11 [&_svg]:size-5",
-        pill: "h-9 px-3 coarse:min-h-11",
+        pill: "h-9 px-3 coarse:min-h-11 coarse:min-w-11",
         /** Pigułka w linii tekstu (podpowiedzi, filtry): niska, na dotyku 44 px. */
-        chip: "h-auto whitespace-normal gap-1 px-2.5 py-1 text-xs coarse:min-h-11 coarse:px-3.5 coarse:text-sm [&_svg]:size-3.5",
+        chip: "h-auto whitespace-normal gap-1 px-2.5 py-1 text-xs coarse:min-h-11 coarse:min-w-11 coarse:px-3.5 coarse:text-sm [&_svg]:size-3.5",
         /** Pigułka w rzędzie akcji (wybór, „dodaj” w formularzu). */
-        "chip-md": "h-auto whitespace-normal gap-1.5 px-3 py-1.5 coarse:min-h-11",
+        "chip-md": "h-auto whitespace-normal gap-1.5 px-3 py-1.5 coarse:min-h-11 coarse:min-w-11",
       },
     },
     defaultVariants: {

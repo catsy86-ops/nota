@@ -99,7 +99,7 @@ export function EntryPhotoSection({ form, getForm, patch, isEdit, siteId, photos
         recording={recording}
         onCloseRecorder={() => setRecording(false)}
         recordings={form.recordings}
-        onFile={(f) => void addRecordingFile(f)}
+        onFile={(f) => addRecordingFile(f)}
         onTranscript={onTranscript}
         onRemove={(hash) => patch({ recordings: getForm().recordings.filter((x) => x.hash !== hash) })}
       />

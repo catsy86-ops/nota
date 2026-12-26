@@ -50,14 +50,18 @@ export function prefetchViewsWhenIdle(): void {
   if (typeof window === "undefined") return;
   const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
   if (saveData) return;
-  const run = () => {
-    (Object.keys(loaders) as LazyView[]).forEach((view) => preloadView(view));
+  const run = async () => {
+    // 5.4: po jednym — cztery paczki wykonywane naraz blokowały pierwsze stuknięcia na słabszym telefonie.
+    for (const view of Object.keys(loaders) as LazyView[]) {
+      await load(view).catch(() => {});
+      await new Promise((r) => window.setTimeout(r, 0));
+    }
     void preloadTodayCards();
     // Wykresy (recharts) nie są w precache — dociągamy je tu, żeby „Rok” w Grafiku działał offline po pierwszej sesji online.
     void import("@/components/shifts/YearCharts").catch(() => {});
     // Pomiar reakcji i układu do raportu diagnostycznego — osobno od paczki startowej.
     void import("@/lib/perf").then((m) => m.startPerfProbe()).catch(() => {});
   };
-  if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(run, { timeout: 5000 });
-  else window.setTimeout(run, 2000);
+  if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(() => void run(), { timeout: 5000 });
+  else window.setTimeout(() => void run(), 2000);
 }

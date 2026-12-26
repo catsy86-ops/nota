@@ -1,8 +1,9 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { useNotes, whenNotesReady, TRASH_PURGE_GRACE_MS, type Note } from "./useNotes";
 import { clearAllStorage, saveNotesIDB } from "@/lib/notesStore";
 import { yjsStore, createYjsStore } from "@/lib/yjsStore";
+import { CLEANUP_HOLD_MS, cleanupAllowed } from "@/lib/clockGuard";
 
 function makeNote(overrides: Partial<Note> = {}): Note {
   return {
@@ -177,6 +178,62 @@ describe("useNotes — trash auto-cleanup", () => {
       expect(result.current.trashedNotes.map((n) => n.id)).toContain("recent-trash");
     });
   });
+});
+
+describe("useNotes — skok zegara do przodu (1.H)", () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const wait = (ms: number) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
+
+  beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"], now: Date.now() }); });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  it("kosz przeżywa skok, także po zmianie notatek, a przy następnym sprzątaniu stare notatki znikają", async () => {
+    const t0 = Date.now();
+    cleanupAllowed(t0);
+    await saveNotesIDB([makeNote({ id: "w-koszu", trashed: true, trashedAt: t0 - DAY })]);
+
+    vi.setSystemTime(t0 + 60 * DAY);
+    const first = renderHook(() => useNotes());
+    await waitFor(() => expect(first.result.current.trashedNotes).toHaveLength(1));
+    await wait(TRASH_PURGE_GRACE_MS + 300);
+    act(() => { first.result.current.addNote("Nowa", ""); });
+    await wait(TRASH_PURGE_GRACE_MS + 300);
+    expect(first.result.current.trashedNotes.map((n) => n.id)).toEqual(["w-koszu"]);
+    first.unmount();
+
+    vi.setSystemTime(t0 + 60 * DAY + CLEANUP_HOLD_MS);
+    const second = renderHook(() => useNotes());
+    await waitFor(() => expect(second.result.current.trashedNotes).toHaveLength(1));
+    await waitFor(() => expect(second.result.current.trashedNotes).toEqual([]), { timeout: 8000 });
+    expect(second.result.current.notes.map((n) => n.title)).toEqual(["Nowa"]);
+  }, 25000);
+
+  it("nieużywany plik przeżywa skok i znika przy następnym sprzątaniu", async () => {
+    const t0 = Date.now();
+    cleanupAllowed(t0);
+    const ref = await yjsStore.images.putBytes(new Uint8Array([1, 7, 3, 9]), "image/png");
+    // Odśmiecanie rusza 10 s po starcie — w teście od razu; inne odliczania bez zmian.
+    const realSetTimeout = globalThis.setTimeout;
+    let gcRuns = 0;
+    vi.spyOn(globalThis, "setTimeout").mockImplementation(((fn: () => void, ms?: number, ...args: unknown[]) => {
+      if (ms === 10_000) { gcRuns++; return realSetTimeout(fn, 0); }
+      return realSetTimeout(fn, ms, ...args);
+    }) as typeof setTimeout);
+
+    vi.setSystemTime(t0 + 60 * DAY);
+    const first = renderHook(() => useNotes());
+    await waitFor(() => expect(gcRuns).toBe(1));
+    await wait(1500);
+    expect(yjsStore.images.has(ref)).toBe(true);
+    first.unmount();
+
+    vi.setSystemTime(t0 + 60 * DAY + CLEANUP_HOLD_MS);
+    renderHook(() => useNotes());
+    await waitFor(() => expect(yjsStore.images.has(ref)).toBe(false), { timeout: 8000 });
+  }, 25000);
 });
 
 describe("useNotes — stabilne referencje", () => {

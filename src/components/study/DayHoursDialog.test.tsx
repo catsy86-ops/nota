@@ -113,4 +113,15 @@ describe("DayHoursDialog — godziny na budowach", () => {
     fireEvent.click(screen.getByRole("button", { name: "Zapisz" }));
     expect(setDayHours).toHaveBeenCalledWith(DAY, { a: 360, b: 0 });
   });
+
+  it("budowa z wejściem i wyjściem, ale bez wpisu, jest na liście z godzinami (1.8)", async () => {
+    const { recordKey } = await import("@/lib/study/entryCheck");
+    const at = new Date(2026, 9, 14, 7, 0).getTime();
+    journal = [];
+    records = new Map([[recordKey("c", DAY), { site: "c", day: DAY, done: [], at, leftAt: at + 480 * 60_000 }]]);
+    render(<DayHoursDialog day={DAY} label="środa" onOpenChange={vi.fn()} />);
+    expect(screen.getByLabelText("Godziny: Dom C")).toHaveValue("8");
+    fireEvent.click(screen.getByRole("button", { name: "Zapisz" }));
+    expect(setDayHours).toHaveBeenCalledWith(DAY, { c: 480 });
+  });
 });

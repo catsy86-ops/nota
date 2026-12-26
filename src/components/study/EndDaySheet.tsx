@@ -3,11 +3,17 @@ import { useEffect, useMemo, useState } from "react";
 import { Clock, FileText, HardDrive, PackageCheck, Square, Volume2, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { ResponsiveDialogContent, ResponsiveDialogFooter } from "@/components/ui/responsive-dialog";
 import { backupStale, daySummary } from "@/lib/study/endDay";
 import { entriesPl } from "@/lib/study/journalView";
 import { getLastBackup, markBackup } from "@/lib/backupReminder";
+import { exitAt, openPresences, presenceMinutes, suggestedExit } from "@/lib/study/entryCheck";
+import { leaveEntryCheck, unleaveEntryCheck, useEntryCheck } from "@/lib/study/entryCheckStore";
+import { useSiteDirectory } from "@/lib/study/store";
+import { toTimeInputValue } from "@/lib/reminderTime";
+import { toastWithUndo } from "@/lib/undoToast";
 import { formatDuration } from "@/lib/shifts/time";
 import { haptic } from "@/lib/haptics";
 import { pluralPl } from "@/lib/plural";
@@ -21,6 +27,7 @@ import { failToast } from "@/lib/study/failToast";
 const clock = (at: number) => timeHm(new Date(at));
 
 interface Step { id: string; icon: LucideIcon; title: string }
+interface StepBody { text: string; action?: { label: string; run: () => void } }
 const STEPS: readonly Step[] = [
   { id: "hours", icon: Clock, title: "Godziny" },
   { id: "report", icon: FileText, title: "Raport do szefa" },
@@ -31,7 +38,7 @@ const STEPS: readonly Step[] = [
 /**
  * „Zakończ dzień” (B2.4): jeden arkusz w 4 krokach — godziny, raport, braki do hurtowni i kopia.
  * Każdy krok można pominąć („Dalej”); akcje otwierają istniejące okna (godziny, raport, hurtownia),
- * więc arkusz niczego nie zapisuje sam poza kopią. Zastępuje samo przypomnienie „Raport dnia gotowy”:
+ * więc arkusz sam zapisuje tylko kopię i wyjście z budowy (krok 1.8): przy wejściu bez wyjścia pierwszy krok pyta o godzinę. Zastępuje samo przypomnienie „Raport dnia gotowy”:
  * stuknięcie w nie otwiera ten arkusz.
  */
 export function EndDaySheet({ open, onOpenChange, journal, wholesaleCount, onHours, onReport, onOrder }: {
@@ -85,7 +92,7 @@ function EndDayBody({ onOpenChange, journal, wholesaleCount, onHours, onReport, 
     }
   }
 
-  const body: Record<string, { text: string; action?: { label: string; run: () => void } }> = {
+  const body: Record<string, StepBody> = {
     hours: day.entries === 0
       ? { text: "Dziś nie ma wpisów — godziny możesz wpisać ręcznie albo pominąć ten krok.", action: { label: "Wpisz godziny", run: () => onHours(day.dayKey) } }
       : {
@@ -111,7 +118,33 @@ function EndDayBody({ onOpenChange, journal, wholesaleCount, onHours, onReport, 
         }
       : { text: backedUp ? "Kopia zrobiona." : "Kopia jest świeża (z ostatnich 3 dni)." },
   };
-  const cur = body[step.id];
+  // 1.8: „Zacznij dzień” zapisało wejście; bez wyjścia nie byłoby godzin.
+  const records = useEntryCheck().records;
+  const dir = useSiteDirectory();
+  const [now] = useState(() => Date.now());
+  const [times, setTimes] = useState<Record<string, string>>({});
+  const nameOf = (id: string) => dir.find((s) => s.id === id)?.name;
+  const exits = openPresences(records, now).filter((r) => nameOf(r.site)).map((r) => {
+    const time = times[r.site] ?? toTimeInputValue(suggestedExit(r, records, now));
+    return { record: r, name: nameOf(r.site)!, time, at: exitAt(r, time, now) };
+  });
+  const visits = [...records.values()].filter((r) => r.day === day.dayKey && r.leftAt !== undefined && nameOf(r.site)).sort((a, b) => a.at! - b.at!);
+  const asking = step.id === "hours" && exits.length > 0;
+  const badExit = exits.some((e) => e.at === null);
+  if (visits.length > 0) {
+    body.hours = {
+      text: `${visits.map((r) => { const min = presenceMinutes(r); return `${nameOf(r.site)}: ${clock(r.at!)}–${clock(r.leftAt!)}${min ? `, ${formatDuration(min)}` : ""}`; }).join("; ")}. Sprawdź godziny i zapisz je na budowach.`,
+      action: { label: "Wpisz godziny", run: () => onHours(day.dayKey) },
+    };
+  }
+  const cur: StepBody = asking ? { text: "Zapisz wyjście, a aplikacja policzy godziny na budowie." } : body[step.id];
+
+  function saveExits() {
+    const saved = exits.map((e) => e.record);
+    for (const e of exits) if (e.at !== null) leaveEntryCheck(e.record.site, e.record.day, e.at);
+    haptic("success");
+    toastWithUndo(saved.length === 1 ? `Zapisano wyjście: ${exits[0].name}` : "Zapisano wyjścia", () => { for (const r of saved) unleaveEntryCheck(r.site, r.day); });
+  }
 
   function toggleReading() {
     if (reading) { stopSpeaking(); setReading(false); return; }
@@ -131,6 +164,23 @@ function EndDayBody({ onOpenChange, journal, wholesaleCount, onHours, onReport, 
         </div>
         <div className="space-y-3 px-5 py-4">
           <p className="text-sm" data-testid="end-day-text">{cur.text}</p>
+          {asking && (
+            <ul className="space-y-2" data-testid="end-day-exits">
+              {exits.map((e) => (
+                <li key={e.record.site}>
+                  <label className="flex items-center justify-between gap-3 text-sm">
+                    <span className="min-w-0">
+                      <span className="block truncate font-medium">{e.name}</span>
+                      <span className="block text-xs text-muted-foreground">Wejście {clock(e.record.at)}</span>
+                    </span>
+                    <Input type="time" value={e.time} aria-label={`Godzina wyjścia: ${e.name}`} aria-invalid={e.at === null || undefined} aria-describedby={e.at === null ? "end-day-exit-error" : undefined}
+                      onChange={(ev) => setTimes((t) => ({ ...t, [e.record.site]: ev.target.value }))} className="w-32 shrink-0 coarse:h-11" />
+                  </label>
+                </li>
+              ))}
+              {badExit && <li id="end-day-exit-error" role="alert" className="text-sm text-destructive-ink">Wyjście musi być po wejściu i nie później niż teraz.</li>}
+            </ul>
+          )}
           {speechAvailable() && (
             <Button type="button" variant="ghost" size="sm" onClick={toggleReading} aria-pressed={reading} data-testid="end-day-read" className="pressable coarse:h-11">
               {reading ? <Square className="mr-1.5 size-4" aria-hidden /> : <Volume2 className="mr-1.5 size-4" aria-hidden />}
@@ -145,10 +195,12 @@ function EndDayBody({ onOpenChange, journal, wholesaleCount, onHours, onReport, 
           </ol>
         </div>
         <ResponsiveDialogFooter className="grid grid-cols-2 gap-2 px-5 pb-5">
-          <Button type="button" variant="ghost" disabled={index === 0} onClick={() => setIndex((i) => i - 1)} className="pressable coarse:h-11">Wstecz</Button>
-          <Button type="button" onClick={() => (last ? onOpenChange(false) : setIndex((i) => i + 1))} className="pressable coarse:h-11">
+          {asking
+            ? <Button type="button" variant="ghost" onClick={() => setIndex((i) => i + 1)} className="pressable coarse:h-11">Pomiń</Button>
+            : <Button type="button" variant="ghost" disabled={index === 0} onClick={() => setIndex((i) => i - 1)} className="pressable coarse:h-11">Wstecz</Button>}
+          {asking ? <Button type="button" disabled={badExit} onClick={saveExits} className="pressable coarse:h-11">{exits.length === 1 ? "Zapisz wyjście" : "Zapisz wyjścia"}</Button> : <Button type="button" onClick={() => (last ? onOpenChange(false) : setIndex((i) => i + 1))} className="pressable coarse:h-11">
             {last ? "Gotowe" : "Dalej"}
-          </Button>
+          </Button>}
         </ResponsiveDialogFooter>
       </ResponsiveDialogContent>
     </Dialog>

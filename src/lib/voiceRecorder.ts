@@ -6,6 +6,8 @@
  * synchronizacji załączników (`ATTACHMENT_SYNC_MAX_BYTES`, 2 MB) i trafia na inne urządzenia.
  */
 import { holdAutoUpdate } from "@/lib/autoUpdate";
+import { logDiag } from "@/lib/diagnostics";
+import { openFragmentWriter } from "@/lib/voiceFragments";
 
 const VOICE_MAX_MS = 3 * 60 * 1000;
 const BITRATE = 32_000;
@@ -34,24 +36,42 @@ export interface VoiceSession {
  * Zaczyna nagrywanie. `onDone(file)` dostaje plik po zatrzymaniu (ręcznie albo po 3 min),
  * `null`, gdy nic się nie nagrało. Mikrofon jest zwalniany po zakończeniu.
  * Rzuca, gdy brak zgody na mikrofon albo mikrofonu (`NotAllowedError`, `NotFoundError`).
+ *
+ * Co sekundę fragment trafia też na dysk (`voiceFragments.ts`) i znika po `onDone`. Gdy `onDone` zwróci obietnicę,
+ * fragmenty czekają na jej koniec, a po odrzuceniu zostają do odzyskania przy następnym starcie.
  */
-export async function startVoiceRecording(onDone: (file: File | null) => void): Promise<VoiceSession> {
+export async function startVoiceRecording(onDone: (file: File | null) => unknown): Promise<VoiceSession> {
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
   const type = pickAudioType((t) => MediaRecorder.isTypeSupported(t));
   const recorder = new MediaRecorder(stream, { ...(type ? { mimeType: type } : {}), audioBitsPerSecond: BITRATE });
   const chunks: Blob[] = [];
   const startedAt = new Date();
-  recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+  const fragments = openFragmentWriter(startedAt);
+  recorder.ondataavailable = (e) => {
+    if (e.data.size === 0) return;
+    chunks.push(e.data);
+    fragments.push(e.data, recorder.mimeType || type);
+  };
   recorder.onstop = () => {
     clearTimeout(limit);
     release();
     stream.getTracks().forEach((t) => t.stop());
     const mime = (recorder.mimeType || type || "audio/webm").split(";")[0];
     const blob = new Blob(chunks, { type: mime });
-    onDone(blob.size > 0 ? new File([blob], voiceFileName(startedAt, mime), { type: mime }) : null);
+    const file = blob.size > 0 ? new File([blob], voiceFileName(startedAt, mime), { type: mime }) : null;
+    void new Promise((resolve) => resolve(onDone(file))).then(fragments.discard, (err) => {
+      logDiag("error", "voice", "nagranie nieprzyjęte — fragmenty zostają do odzyskania", err);
+      fragments.release();
+    });
   };
-  recorder.start(1000);
-  // Nagranie do zatrzymania jest tylko w pamięci: nowa wersja aplikacji nie może go przerwać przeładowaniem.
+  try {
+    recorder.start(1000);
+  } catch (err) {
+    fragments.release();
+    stream.getTracks().forEach((t) => t.stop());
+    throw err;
+  }
+  // Fragmenty na dysku to ratunek po ubiciu aplikacji; nowa wersja i tak nie może przerwać nagrania przeładowaniem.
   const release = holdAutoUpdate(VOICE_MAX_MS + 10_000);
   const limit = setTimeout(() => { if (recorder.state !== "inactive") recorder.stop(); }, VOICE_MAX_MS);
   return { stop: () => { if (recorder.state !== "inactive") recorder.stop(); } };

@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { openJournalTool } from "./helpers";
+import { openJournalTool, waitForSaved } from "./helpers";
 
 // „Zakończ dzień” (B2.4): jeden arkusz w 4 krokach — godziny, raport, braki do hurtowni, kopia.
 
@@ -52,6 +52,39 @@ test("cztery kroki: podpowiedź godzin, raport z dzisiaj, brak zamówienia, kopi
   await sheet.getByRole("button", { name: "Dalej" }).click();
   await sheet.getByRole("button", { name: "Gotowe" }).click();
   await expect(sheet).toHaveCount(0);
+});
+
+test("wejście bez wpisów: wyjście z poprawioną godziną daje godziny na budowie (1.8) @mobile", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("kaczy.study.v1", JSON.stringify({ site: "Lipowa 5", journal: [
+      { id: "a", at: new Date(2026, 9, 13, 9).getTime(), kind: "ok", topic: null, text: "Wczoraj", site: "Lipowa 5", checked: [], images: [] },
+    ] }));
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.setFixedTime(new Date(2026, 9, 14, 7, 0).getTime());
+  await page.goto("/praca");
+  const main = page.getByTestId("site-home-main");
+  await main.click();
+  await expect(page.getByText("Zapisano wejście: Lipowa 5")).toBeVisible();
+  await waitForSaved(page);
+
+  await page.clock.setFixedTime(new Date(2026, 9, 14, 16, 0).getTime());
+  await page.goto("/praca");
+  await expect(main).toContainText("Zakończ dzień");
+  await main.click();
+  const sheet = page.getByTestId("end-day");
+  const exit = sheet.getByLabel("Godzina wyjścia: Lipowa 5");
+  await expect(exit).toHaveValue("16:00");
+  await exit.fill("06:00");
+  await expect(sheet.getByRole("alert")).toContainText("po wejściu");
+  await expect(sheet.getByRole("button", { name: "Zapisz wyjście" })).toBeDisabled();
+  await exit.fill("15:00");
+  await sheet.getByRole("button", { name: "Zapisz wyjście" }).click();
+  await expect(sheet.getByTestId("end-day-text")).toContainText("Lipowa 5: 07:00–15:00, 8 h");
+  await sheet.getByRole("button", { name: "Wpisz godziny" }).click();
+  await expect(page.getByTestId("day-hours").getByLabel("Godziny: Lipowa 5")).toHaveValue("8");
+  await page.getByTestId("day-hours").getByRole("button", { name: "Zapisz" }).click();
+  await expect(page.getByText("Zapisano godziny na budowach")).toBeVisible();
 });
 
 test("adres /praca?raport=koniec otwiera arkusz i znika z paska adresu", async ({ page }) => {

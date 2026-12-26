@@ -3,8 +3,8 @@ import { toast } from "sonner";
 import { haptic } from "@/lib/haptics";
 import { pushKey } from "@/lib/push/shown";
 import { showSystemNotification } from "@/lib/systemNotification";
-import { useRunningTest } from "@/lib/study/runningTest";
-import { runEndsAt } from "@/lib/study/pressureTest";
+import { useRunningTests } from "@/lib/study/runningTest";
+import { runEndsAt, type PressureTest } from "@/lib/study/pressureTest";
 
 /**
  * B3.1 Alert na koniec próby szczelności. Działa, gdy karta Pracy jest otwarta (także schowana w tle, bo ekran
@@ -12,10 +12,13 @@ import { runEndsAt } from "@/lib/study/pressureTest";
  * a przy powrocie alert pojawia się od razu. Klucz `showSystemNotification` pilnuje, żeby nie było dwóch powiadomień.
  */
 export function PressureRunWatcher() {
+  return <>{useRunningTests().map((t) => <RunWatch key={t.startedAt} test={t} />)}</>;
+}
+
+function RunWatch({ test }: { test: PressureTest }) {
   // Próba może biec w nowym wpisie (szkic) albo w edycji zapisanego (audyt UI #11) — alarm obejmuje oba.
-  const test = useRunningTest();
-  const startedAt = test?.startedAt;
-  const endsAt = test ? runEndsAt(test) : null;
+  const startedAt = test.startedAt;
+  const endsAt = runEndsAt(test);
 
   useEffect(() => {
     if (startedAt === undefined || endsAt === null) return;

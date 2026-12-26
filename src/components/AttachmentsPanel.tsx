@@ -14,6 +14,8 @@ export interface AttachmentsPanelHandle {
   pick: () => void;
   /** Notatka głosowa: zaczyna nagrywanie albo kończy trwające (przycisk mikrofonu w pasku). */
   record: () => void;
+  /** Trwa nagranie głosowe: plik trafiłby jawnie do magazynu, więc notatki nie można wtedy zmienić na prywatną. */
+  isRecording: () => boolean;
 }
 
 // Wiersze z akcjami (otwórz, pobierz, usuń) — dopiero gdy notatka ma załącznik; do tego czasu puste miejsce tej samej wysokości.
@@ -53,7 +55,7 @@ export const AttachmentsPanel = forwardRef<AttachmentsPanelHandle, Props>(functi
   // Wyłączenie (drugie „record()” albo zamknięcie edytora) kończy nagranie, a plik i tak trafia do notatki.
   const [recording, setRecording] = useState(false);
 
-  useImperativeHandle(ref, () => ({ pick: () => inputRef.current?.click(), record: () => setRecording((r) => !r) }));
+  useImperativeHandle(ref, () => ({ pick: () => inputRef.current?.click(), record: () => setRecording((r) => !r), isRecording: () => recording }));
 
   const addFiles = useCallback(async (files: File[]) => {
     if (!files.length) return;
@@ -156,7 +158,7 @@ export const AttachmentsPanel = forwardRef<AttachmentsPanelHandle, Props>(functi
         </ul>
       )}
       {over && <p className="text-center text-xs text-primary-ink py-1">Upuść plik, aby dodać go do notatki</p>}
-      {recording && <Suspense fallback={null}><VoiceRecorder onFile={(f) => void addFilesRef.current([f])} onClose={() => setRecording(false)} /></Suspense>}
+      {recording && <Suspense fallback={null}><VoiceRecorder onFile={(f) => addFilesRef.current([f])} onClose={() => setRecording(false)} /></Suspense>}
       {showAddButton && (
         <button
           type="button"

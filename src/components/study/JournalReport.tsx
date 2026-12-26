@@ -42,9 +42,13 @@ const fieldClass =
  * udostępnienia (z zdjęciami, gdy telefon pozwala), notatka z etykietą „budowa” i wydruk
  * (PDF przez „Zapisz jako PDF” w oknie drukowania). Godziny pracy z Grafiku.
  */
-export function JournalReportDialog({
-  open, onOpenChange, journal, sites, initialSite, initialRequest = null,
-}: {
+export function JournalReportDialog(props: JournalReportProps) {
+  // 5.4: zamknięty raport nie liczy się od nowa przy każdej zmianie dziennika i Grafiku.
+  if (!props.open) return <Dialog open={false} onOpenChange={props.onOpenChange} />;
+  return <JournalReportBody {...props} />;
+}
+
+interface JournalReportProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   journal: readonly JournalEntry[];
@@ -54,7 +58,9 @@ export function JournalReportDialog({
   initialSite: string | null;
   /** Otwarcie z przypomnienia: wszystkie budowy i/lub 7 dni zamiast dnia ostatniego wpisu. */
   initialRequest?: JournalReportRequest | null;
-}) {
+}
+
+function JournalReportBody({ open, onOpenChange, journal, sites, initialSite, initialRequest = null }: JournalReportProps) {
   const shifts = useShifts();
   const boss = useStudySlice((s) => s.boss);
   const group = useStudySlice((s) => s.group);

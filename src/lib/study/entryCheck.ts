@@ -194,6 +194,30 @@ export function unleaveSite(record: CheckRecord): CheckRecord {
   return { ...rest, done: [...record.done] };
 }
 
+/** Budowy z wejściem bez wyjścia, od najwcześniejszego wejścia (krok 1.8: „Zakończ dzień” pyta o ich wyjście). */
+export function openPresences(records: ReadonlyMap<string, CheckRecord>, now: number): (CheckRecord & { at: number })[] {
+  return [...records.values()]
+    .filter((r): r is CheckRecord & { at: number } => r.at !== undefined && r.leftAt === undefined && r.at <= now && r.day === openCheckDay(records, r.site, now))
+    .sort((a, b) => a.at - b.at);
+}
+
+/** Podpowiedź wyjścia: wejście na następną budowę tego dnia, a gdy go nie ma — teraz. */
+export function suggestedExit(record: CheckRecord & { at: number }, records: ReadonlyMap<string, CheckRecord>, now: number): number {
+  const later = [...records.values()].filter((r) => r.day === record.day && r.site !== record.site && r.at !== undefined && r.at > record.at && r.at <= now).map((r) => r.at!);
+  return later.length > 0 ? Math.min(...later) : now;
+}
+
+/** Chwila wyjścia z godziny „HH:MM”: ostatnia taka godzina przed `now`; `null` = zły zapis albo przed wejściem. */
+export function exitAt(record: CheckRecord, time: string, now: number): number | null {
+  const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(time);
+  if (!m || record.at === undefined) return null;
+  const d = new Date(now);
+  d.setHours(Number(m[1]), Number(m[2]), 0, 0);
+  if (d.getTime() > now) d.setDate(d.getDate() - 1); // po północy „23:30” to wczoraj
+  // Pole ma pełne minuty, wejście także sekundy: ta sama minuta to jeszcze nie „przed wejściem”.
+  return d.getTime() >= Math.floor(record.at / 60_000) * 60_000 ? Math.max(d.getTime(), record.at) : null;
+}
+
 /**
  * Czas od „Wchodzę” do „Wychodzę” w minutach, zaokrąglony do 5 min (jak pole godzin) — podpowiedź
  * godzin budowy. `null` = brak pary albo ponad dobę.

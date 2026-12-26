@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 // B3.1 Minutnik próby szczelności: start z ciśnieniem i czasem, odczyty, powrót po zamknięciu okna i przeładowaniu
-// (licznik od zapisanego startu), alert na koniec czasu, blokada zapisu wpisu w trakcie próby, wynik w protokole.
+// (licznik od zapisanego startu), alert na koniec czasu, inne wpisy w trakcie próby (1.7), wynik w protokole.
 
 test.beforeEach(async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 9, 22, 12, 0) });
@@ -27,7 +27,7 @@ async function openTimer(page: Page) {
   return page.getByTestId("pressure-test-timer");
 }
 
-test("minutnik: start, odczyt, powrót po przeładowaniu, alert, blokada zapisu i wynik w protokole", async ({ page }) => {
+test("minutnik: start, odczyt, powrót po przeładowaniu, alert, zapis wpisu w trakcie i wynik w protokole", async ({ page }) => {
   await page.goto("/praca");
   const sheetOpen = page.getByRole("button", { name: /^(Wpis|Dodaj wpis)$/ });
   await sheetOpen.click();
@@ -61,15 +61,26 @@ test("minutnik: start, odczyt, powrót po przeładowaniu, alert, blokada zapisu 
   await page.getByRole("button", { name: "Dokończ wpis" }).click();
   await expect(sheet.getByTestId("timer-badge")).toHaveText(/^· 1[4-6]:\d\d$/); // po przeładowaniu licznik liczy od zapisanego startu
 
-  // Trwającej próby nie da się zapisać jako wpisu.
+  // 1.7: wpis zapisuje się bez próby, a ona biegnie dalej na karcie; w tym czasie wchodzi zwykły wpis.
   await sheet.getByRole("button", { name: "Zapisz wpis" }).click();
-  await expect(page.getByText("Próba szczelności trwa")).toBeVisible();
-  await expect(sheet).toBeVisible();
+  await expect(sheet).toHaveCount(0);
+  const card = page.getByTestId("running-test");
+  await expect(card).toContainText("Lipowa 5");
+  await expect(card.getByTestId("running-test-clock")).toHaveText(/^1[4-6]:\d\d$/);
+  await page.getByRole("button", { name: /^(Wpis|Dodaj wpis)$/ }).click();
+  await expect(sheet.getByTestId("pressure-test")).toHaveCount(0);
+  await sheet.getByLabel("Co się dzieje?").fill("Kucie bruzdy w kuchni");
+  await sheet.getByRole("button", { name: "Zapisz wpis" }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.locator("[data-journal-entry]")).toHaveCount(2);
+  const cardAxe = await new AxeBuilder({ page }).include("[data-testid='running-test']").withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();
+  expect(cardAxe.violations.map((v) => v.id)).toEqual([]);
 
   // Koniec czasu: alert (przewijamy tuż za koniec — toast żyje 15 s i nie może zniknąć w trakcie przewijania).
   await page.clock.runFor("15:01");
   await expect(page.getByText("Próba szczelności: czas minął").first()).toBeVisible();
-  timer = await openTimer(page);
+  await card.getByRole("button", { name: "Wpisz wynik" }).click();
+  timer = page.getByTestId("pressure-test-timer");
   await expect(timer.getByTestId("timer-clock")).toHaveText("Czas minął");
 
   // Wynik: ciśnienie końcowe → spadek, czas, „Nieszczelna”, wykres i odczyty w protokole.
@@ -77,16 +88,11 @@ test("minutnik: start, odczyt, powrót po przeładowaniu, alert, blokada zapisu 
   await timer.getByTestId("timer-reading").fill("5,9");
   await timer.getByTestId("timer-finish").click();
   await expect(timer).toHaveCount(0);
-  const test2 = sheet.getByTestId("pressure-test");
-  await expect(test2.getByLabel("Spadek [bar]")).toHaveValue("0,1");
-  await expect(test2.getByLabel("Czas [min]")).toHaveValue("30");
-  await expect(test2.getByRole("radio", { name: "Nieszczelna" })).toBeChecked();
-  await expect(sheet.getByTestId("test-readings")).toContainText(/0 min 6 bar → 15 min 5,95 bar → 30(,\d+)? min 5,9 bar/);
+  await expect(card).toHaveCount(0);
 
-  // Teraz wpis się zapisuje, a lista pokazuje odczyty.
-  await sheet.getByRole("button", { name: "Zapisz wpis" }).click();
-  await expect(sheet).toHaveCount(0);
-  const entry = page.locator("[data-journal-entry]");
+  // Wynik trafił do wpisu, z którego próba wyszła, a zwykły wpis został bez protokołu.
+  await expect(page.locator("[data-journal-entry]")).toHaveCount(2);
+  const entry = page.locator("[data-journal-entry]").filter({ hasText: "Próba pionu wody" });
   await expect(entry.getByTestId("journal-test")).toContainText("nieszczelna");
   await expect(entry.getByTestId("journal-test-readings")).toHaveText(/^Odczyty: 0 min 6 bar → 15 min 5,95 bar → 30(,\d+)? min 5,9 bar$/);
 });

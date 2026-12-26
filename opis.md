@@ -5,17 +5,17 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 
 | Dział | Plik | Rozdziałów |
 | --- | --- | --- |
-| Notatki | [`docs/opis/notatki.md`](docs/opis/notatki.md) | 65 |
+| Notatki | [`docs/opis/notatki.md`](docs/opis/notatki.md) | 66 |
 | Dziś i Skrzynka | [`docs/opis/dzis.md`](docs/opis/dzis.md) | 19 |
 | Terminy, przypomnienia i powiadomienia | [`docs/opis/terminy.md`](docs/opis/terminy.md) | 28 |
 | Kalendarz i Grafik | [`docs/opis/kalendarz-grafik.md`](docs/opis/kalendarz-grafik.md) | 17 |
-| Praca | [`docs/opis/praca.md`](docs/opis/praca.md) | 178 |
+| Praca | [`docs/opis/praca.md`](docs/opis/praca.md) | 180 |
 | Osobiste: Ćwiczenia, Długi, Skarbiec | [`docs/opis/osobiste.md`](docs/opis/osobiste.md) | 67 |
-| Dane, synchronizacja i kopie | [`docs/opis/dane.md`](docs/opis/dane.md) | 49 |
+| Dane, synchronizacja i kopie | [`docs/opis/dane.md`](docs/opis/dane.md) | 50 |
 | Powłoka, Ustawienia i telefon | [`docs/opis/powloka.md`](docs/opis/powloka.md) | 58 |
 | Wygląd i ruch | [`docs/opis/wyglad.md`](docs/opis/wyglad.md) | 79 |
 | Wspólne | [`docs/opis/wspolne.md`](docs/opis/wspolne.md) | 39 |
-| Jakość, architektura i testy | [`docs/opis/jakosc.md`](docs/opis/jakosc.md) | 98 |
+| Jakość, architektura i testy | [`docs/opis/jakosc.md`](docs/opis/jakosc.md) | 99 |
 
 ## Rozdziały
 
@@ -84,6 +84,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Notatki — własny szablon notatki dnia, tygodnia i miesiąca (Fala 3: N2, 2026-12-23)
 - Notatki — panel „Pola” w edytorze i zmiana typu pola (Fala 3: N7, 2026-12-23)
 - Notatki — eksport ZIP ze zdjęciami (DA3 planu dopracowania, 2026-12-23)
+- Nagrania głosowe — odzyskanie po zamknięciu aplikacji (krok 1.5, 2026-12-26)
 
 ### Dziś i Skrzynka — [`docs/opis/dzis.md`](docs/opis/dzis.md)
 
@@ -342,6 +343,8 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Praca — elektryk: etapy, punkty i kalkulatory (B4 planu branż, 2026-12-24)
 - Praca — jednostki w cenniku i „Moja stawka” (B3 planu branż, 2026-12-25)
 - Praca — protokół pomiarów instalacji elektrycznej (2026-12-24)
+- Praca: „Zakończ dzień” zapisuje wyjście i daje godziny (krok 1.8, 2026-12-26)
+- Praca: inne wpisy w trakcie próby szczelności (krok 1.7, 2026-12-26)
 
 ### Osobiste: Ćwiczenia, Długi, Skarbiec — [`docs/opis/osobiste.md`](docs/opis/osobiste.md)
 
@@ -461,6 +464,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Dane — folder `.md` na dysku w obie strony (Faza 7, 2026-12-12)
 - Kopia i przekaźnik — trzy poprawki z testów własności (2026-12-24)
 - Dane — mapa `studyMeasure`, sekcja kopii „Pomiary instalacji” i pomiary w paczce `.budowa` (2026-12-24)
+- Dane — sprzątanie czeka po skoku zegara (krok 1.H, 2026-12-26)
 
 ### Powłoka, Ustawienia i telefon — [`docs/opis/powloka.md`](docs/opis/powloka.md)
 
@@ -744,3 +748,4 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Zapas paczki startowej (6.9, 2026-12-24)
 - Testy przeglądarkowe bez zatorów (2026-12-24)
 - Strefa czasowa i typy w testach e2e (2026-12-26)
+- Dotyk, pierwsze uruchomienie i lżejszy start (kroki 5.4, 5.7, 5.8, 2026-12-26)

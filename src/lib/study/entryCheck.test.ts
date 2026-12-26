@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addCheckItem, checkLine, checkStatus, cleanCheckItems, cleanRecord, DEFAULT_CHECK_ITEMS, enterSite, keepFrom,
-  leaveSite, openCheckDay, presenceMinutes, recordKey, reopenCheck, runningPresence, siteContextItems, toggleCheck, unleaveSite, CHECK_ITEMS_MAX,
+  exitAt, leaveSite, openCheckDay, openPresences, presenceMinutes, recordKey, reopenCheck, runningPresence, siteContextItems, suggestedExit, toggleCheck, unleaveSite, CHECK_ITEMS_MAX,
 } from "./entryCheck";
 import type { JournalEntry } from "./yStudy";
 
@@ -116,6 +116,29 @@ describe("„Wychodzę” (1.6 planu Praca 2026-10-24)", () => {
     expect(cleanRecord({ site: "s1", day: "2026-10-22", done: [], leftAt: 5 })?.leftAt).toBeUndefined();
     expect(cleanRecord({ site: "s1", day: "2026-10-22", done: [], at: 10, leftAt: 5 })?.leftAt).toBeUndefined();
     expect(cleanRecord({ site: "s1", day: "2026-10-22", done: [], at: 5, leftAt: 10 })?.leftAt).toBe(10);
+  });
+
+  it("otwarte wejścia i podpowiedź wyjścia: druga budowa kończy pierwszą, ostatnia kończy się teraz (1.8)", () => {
+    const other = enterSite(undefined, "s2", "2026-10-22", t(11));
+    const records = new Map([other, entered, leaveSite(enterSite(undefined, "s3", "2026-10-22", t(6)), t(7))].map((r) => [recordKey(r.site, r.day), r]));
+    const open = openPresences(records, t(16));
+    expect(open.map((r) => r.site)).toEqual(["s1", "s2"]);
+    expect(suggestedExit(open[0], records, t(16))).toBe(t(11));
+    expect(suggestedExit(open[1], records, t(16))).toBe(t(16));
+    // Wejście sprzed kilku dni nie jest „dzisiejsze”.
+    expect(openPresences(records, t(16) + 3 * 86_400_000)).toEqual([]);
+  });
+
+  it("godzina wyjścia z pola: przed wejściem i w przyszłości odpada, po północy wczorajsza jest wczoraj (1.8)", () => {
+    expect(exitAt(entered, "15:30", t(16))).toBe(t(15, 30));
+    expect(exitAt(entered, "06:00", t(16))).toBeNull();
+    expect(exitAt(entered, "18:00", t(16))).toBeNull();
+    expect(exitAt(entered, "", t(16))).toBeNull();
+    const night = enterSite(undefined, "s1", "2026-10-22", t(20));
+    expect(exitAt(night, "23:30", t(25, 10))).toBe(t(23, 30));
+    expect(exitAt(night, "01:00", t(25, 10))).toBe(t(25));
+    // Wejście i wyjście w tej samej minucie: nigdy przed wejściem.
+    expect(exitAt({ ...entered, at: t(7, 12) + 40_000 }, "07:12", t(7, 13))).toBe(t(7, 12) + 40_000);
   });
 
   it("czas obecności zaokrąglony do 5 min, linia raportu z wyjściem", () => {

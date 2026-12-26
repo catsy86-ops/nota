@@ -56,6 +56,7 @@ export const PRACA = {
   store: "kaczy.study.v1",
   journalDraft: "kaczy.study.draft.v1",
   journalEdits: "kaczy.study.edits.v1",
+  runningTests: "kaczy.study.runningTests.v1",
   pricing: "kaczy.study.pricing.v1",
   prices: "kaczy.study.prices.v1",
   reportNudged: "kaczy.study.reportNudged.v1",
@@ -178,6 +179,8 @@ export const POWLOKA = {
   guidesForce: "kaczy.guides.force",
   hiddenViews: "kaczy.hiddenViews.v1",
   voiceLiveText: "kaczy.voice.liveText.v1",
+  /** Znacznik „w bazie `IDB.voiceFragments` są fragmenty nagrania” — start aplikacji nie otwiera przez to bazy. */
+  voicePending: "kaczy.voice.pending.v1",
   dictationLocal: "kaczy.dictation.local.v1",
   recentCommands: "kaczy.recentCommands.v1",
   recentSearches: "kaczy.recentSearches.v1",
@@ -245,6 +248,8 @@ export const DANE = {
   restoreResult: "kaczy.restore.result.v1",
   docGeneration: "kaczy.doc.generation.v1",
   dataCleared: "kaczy.data.cleared.v1",
+  /** 1.H: ostatnio widziany czas urządzenia — sprzątanie po czasie czeka po skoku zegara (`clockGuard.ts`). */
+  clockSeen: "kaczy.clock.seen.v1",
   importLast: "kaczy.import.last.v1",
   migrationsFailures: "kaczy.migrations.failures.v1",
   migrationsGiveup: "kaczy.migrations.giveup.v1",
@@ -281,6 +286,8 @@ export const IDB = {
   images: "kaczy-images-v1",
   thumbs: "kaczy-images-v1-thumbs",
   photoQueue: "kaczy-photo-queue",
+  /** Fragmenty trwającego nagrania głosowego (`voiceFragments.ts`), do odzyskania po ubiciu aplikacji. */
+  voiceFragments: "kaczy-voice-fragments",
   relay: "kaczy-relay",
   noteIndex: "kaczy-note-index-v1",
   embeddings: "notki-ai-embeddings-v1",

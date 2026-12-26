@@ -49,6 +49,9 @@ function previewSecurityHeaders(): Record<string, string> {
 const notHtml = { cacheWillUpdate: async ({ response }: { response: Response }) => (response && !(response.headers.get("content-type") ?? "").includes("text/html") ? response : null) };
 
 // https://vitejs.dev/config/
+/** Paczki wczytane zawsze przy starcie (`index.html`), pomijane na listach wstępnego pobierania. */
+const STARTUP_CHUNKS = /^assets\/(rolldown-runtime|vendor-react|vendor-radix|names|diagnostics|preload-helper|notify|dateFormat|noteProps|sha256|withTimeout|imageStore|reminderRepeat|wikiLinks|imageEmbeds|yjs|yjsStore|attachments|createLucideIcon|utils|saveStatus|safeProjection|reminderSpec|vaultBlobRefs|noteLook|journalRefs|planRefs|button|persistedStore|plural)-[\w-]{8}\.js$/;
+
 export default defineConfig(() => ({
   define: {
     __APP_BUILD__: JSON.stringify(buildId()),
@@ -230,6 +233,12 @@ export default defineConfig(() => ({
   },
 
   build: {
+    modulePreload: {
+      // Każdy `import()` wymienia paczki do wstępnego pobrania, także te, które start i tak już wczytał. Te listy to
+      // kilka KB w paczce wejściowej, a wskazówka dla wczytanej paczki nic nie daje. Gdyby któraś przestała być
+      // w starcie, import dalej działa, tylko bez wskazówki.
+      resolveDependencies: (_file, deps, { hostType }) => (hostType === "js" ? deps.filter((d) => !STARTUP_CHUNKS.test(d)) : deps),
+    },
     rolldownOptions: {
       output: {
         // Vite 8 (rolldown): `codeSplitting` zamiast `manualChunks`. Grupy dopasowane po ścieżce w node_modules.

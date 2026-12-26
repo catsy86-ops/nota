@@ -208,6 +208,15 @@ export function addMarkedNote(
     (e) => ({ ...e, ...cleanNoteMarks({ ...e, ...marks }) }));
 }
 
+/** Krok 1.7: wynik próby do wpisu zapisanego w jej trakcie; `null` = nie ma wpisu albo ma już swoją próbę. */
+export function attachEntryTest(id: string, test: PressureTest): JournalEntry | null {
+  const prev = entryById(id);
+  if (!prev || prev.test) return null;
+  const next = { ...prev, test };
+  yStudy.updateEntry(next);
+  return next;
+}
+
 /** PR4: dopisuje zdjęcie do zapisanego wpisu (manometr z okna protokołu); `false` = nie ma wpisu albo jest już komplet zdjęć. */
 export function addEntryImage(id: string, ref: string): boolean {
   const prev = entryById(id);

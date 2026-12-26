@@ -42,7 +42,7 @@ export function Segmented<T extends string>({ options, value, onChange, disabled
           key={v}
           value={v}
           className={cn(
-            "pill-item [--pill-inset:0px] flex flex-col items-center justify-center gap-1 rounded-field py-2.5 text-xs font-semibold",
+            "pill-item [--pill-inset:0px] flex flex-col coarse:min-h-11 items-center justify-center gap-1 rounded-field py-2.5 text-xs font-semibold",
             "text-muted-foreground hover:text-foreground data-[state=on]:text-primary-ink",
           )}
         >

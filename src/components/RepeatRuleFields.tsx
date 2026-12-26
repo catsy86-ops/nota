@@ -46,7 +46,7 @@ export function RepeatRuleExtras({ id, value, onChange }: { id: string; value: R
                 type="button"
                 aria-pressed={on}
                 onClick={() => onChange({ kind: "weekdays", days: toggleWeekday(weekdaysOf(value), d) })}
-                className={cn("rounded-full border px-2 py-0.5 text-xs", on ? "border-primary bg-primary/15 text-primary-ink" : "border-border text-muted-foreground")}
+                className={cn("rounded-full border px-2 py-0.5 text-xs coarse:min-h-11 coarse:min-w-11", on ? "border-primary bg-primary/15 text-primary-ink" : "border-border text-muted-foreground")}
               >
                 {WEEKDAY_SHORT[d]}
               </button>

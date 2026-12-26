@@ -31,11 +31,11 @@ describe("niezapisane zmiany wpisu", () => {
     openJournalEdit(entry("a"));
     patchJournalEditForm({ supply: "site" });
     expect(getEditDraft("a")!.form.supply).toBe("site");
-    const { getRunningTest } = await import("./runningTest");
-    expect(getRunningTest()).toBeNull();
+    const { getRunningTests } = await import("./runningTest");
+    expect(getRunningTests()).toEqual([]);
     patchJournalEditForm({ test: { startedAt: 5 } as never });
     closeJournalSheet();
-    expect(getRunningTest()).toMatchObject({ startedAt: 5 });
+    expect(getRunningTests()).toMatchObject([{ startedAt: 5 }]);
   });
 
   it("otwarcie bez zmian i powrót do pierwotnej treści nic nie zostawiają", () => {

@@ -11,21 +11,31 @@ import { useLatestRef } from "@/hooks/useLatestRef";
  * na liście załączników i pasek trwającego nagrywania w panelu.
  */
 
-/** Odtwarzacz nagrania: bajty z magazynu → adres `blob:` zwalniany przy odmontowaniu. */
-export function AudioPreview({ attachment }: { attachment: Attachment }) {
+/** Odtwarzacz nagrania; adres `blob:` zwalniany przy odmontowaniu. `load` czytane tylko przy zmianie `id`. */
+export function BlobAudio({ id, load, name }: { id: string; load: () => Promise<Blob | null>; name: string }) {
   const [url, setUrl] = useState<string | null>(null);
+  const loadRef = useLatestRef(load);
   useEffect(() => {
     let alive = true;
     let made: string | null = null;
-    void readAttachment(attachment.hash).then((bytes) => {
-      if (!alive || !bytes) return;
-      made = URL.createObjectURL(new Blob([bytes], { type: attachment.type || "audio/webm" }));
+    void loadRef.current().then((blob) => {
+      if (!alive || !blob) return;
+      made = URL.createObjectURL(blob);
       setUrl(made);
     }).catch(() => {});
     return () => { alive = false; if (made) URL.revokeObjectURL(made); };
-  }, [attachment.hash, attachment.type]);
+  }, [id, loadRef]);
   if (!url) return null;
-  return <audio controls preload="metadata" src={url} className="mt-1.5 h-9 w-full" data-testid="attachment-audio" aria-label={`Odtwórz ${attachment.name}`} />;
+  return <audio controls preload="metadata" src={url} className="mt-1.5 h-9 w-full" data-testid="attachment-audio" aria-label={`Odtwórz ${name}`} />;
+}
+
+/** Odtwarzacz załącznika: bajty z magazynu plików. */
+export function AudioPreview({ attachment }: { attachment: Attachment }) {
+  const load = async () => {
+    const bytes = await readAttachment(attachment.hash);
+    return bytes ? new Blob([bytes], { type: attachment.type || "audio/webm" }) : null;
+  };
+  return <BlobAudio id={attachment.hash} load={load} name={attachment.name} />;
 }
 
 const clock = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, "0")}`;
@@ -80,9 +90,10 @@ function RecordingBar({ since, onStop, onTranscript }: { since: number; onStop: 
 
 /**
  * Nagrywanie od zamontowania do „Zatrzymaj”, limitu 3 min albo odmontowania (np. zamknięcie edytora).
- * Nagrany plik idzie do `onFile`; po zakończeniu albo błędzie zawsze `onClose`.
+ * Nagrany plik idzie do `onFile`; po zakończeniu albo błędzie zawsze `onClose`. Obietnica z `onFile` = zapis pliku:
+ * do jej końca fragmenty nagrania zostają na dysku.
  */
-export function VoiceRecorder({ onFile, onClose, onTranscript }: { onFile: (file: File) => void; onClose: () => void; onTranscript?: (text: string) => void }) {
+export function VoiceRecorder({ onFile, onClose, onTranscript }: { onFile: (file: File) => void | Promise<unknown>; onClose: () => void; onTranscript?: (text: string) => void }) {
   const [since, setSince] = useState<number | null>(null);
   const sessionRef = useRef<VoiceSession | null>(null);
   const cbRef = useLatestRef({ onFile, onClose });
@@ -92,9 +103,10 @@ export function VoiceRecorder({ onFile, onClose, onTranscript }: { onFile: (file
       sessionRef.current = null;
       // Anulowana pusta sesja (podwójny efekt w trybie deweloperskim) — bez komunikatu i bez zamykania.
       if (cancelled && !file) return;
-      if (file) cbRef.current.onFile(file);
-      else toast.error("Nic się nie nagrało — sprawdź mikrofon");
+      const saved = file ? cbRef.current.onFile(file) : undefined;
+      if (!file) toast.error("Nic się nie nagrało — sprawdź mikrofon");
       cbRef.current.onClose();
+      return saved;
     })
       .then((session) => {
         if (cancelled) { session.stop(); return; }

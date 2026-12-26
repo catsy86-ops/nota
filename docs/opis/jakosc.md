@@ -1218,3 +1218,12 @@ Sterta z notatkami 29,4 MB, po przejściu wszystkich działów 35,2 MB.
 - **Strefa:** `playwright.config.ts` ustawia `Europe/Warsaw` dla strony (`timezoneId`) i dla kodu testu (`process.env.TZ`), tak jak `vitest.config.ts`. Wcześniej CI liczyło dni w UTC, a komputer właściciela w czasie polskim.
 - **Typy:** `npm run typecheck` sprawdza też `e2e/` i konfiguracje Playwrighta (`tsconfig.e2e.json`). Pierwszy przebieg znalazł dwa limity czasu, które Playwright po cichu pomijał (`van.spec.ts`, `live-text-focused.spec.ts`); `expectEditorText` przyjmuje teraz `{ timeout }`.
 - **Commit:** patrz historia `tsconfig.e2e.json`, 2026-12-26.
+
+## Dotyk, pierwsze uruchomienie i lżejszy start (kroki 5.4, 5.7, 5.8, 2026-12-26)
+
+- **Cele dotyku (5.7).** Rozmiary z tekstem w `src/components/ui/button.tsx` mają `coarse:min-h-11`, więc działają też przy własnym `h-8` w miejscu użycia. Poprawione też `switch`, `checkbox`, `segmented`, dni powtarzania, szablony i zamykanie dymka. `e2e/touch-targets-phone.spec.ts` mierzy teraz także okna przy tekście 100%: Ustawienia, termin, nową budowę i kartę budowy.
+- **Wyjątek.** Dni w `ui/calendar.tsx` mają 36 px: siedem kolumn po 44 px nie mieści się na 320 px.
+- **Pierwsze uruchomienie (5.8).** `e2e/a11y/start.spec.ts`: axe na każdym kroku, oba motywy, telefon, komputer i iPhone.
+- **Mniej pracy w tle (5.4).** Zamknięty raport z budowy nie liczy się od nowa (`JournalReport.tsx`), a paczki działów ładują się po jednej (`viewPreload.ts`).
+- **Paczka startowa.** `STARTUP_CHUNKS` w `vite.config.ts` usuwa z list wstępnego pobierania paczki, które start i tak wczytał. To ok. 2 KB gzip. Pułapka: import `lib/storage/keys.ts` w kodzie startowym dokłada ponad 1 KB.
+- **Commit.** zob. `git log`, 2026-12-26.

@@ -145,6 +145,10 @@ export const AddNoteBar = forwardRef<{ expand: (action?: ComposerAction, prefill
     const phase = privateNotes.phase();
     if (phase === "none") { vaultUi.open("setup", enablePrivate); return; }
     if (phase !== "unlocked") { vaultUi.open("unlock", enablePrivate); return; }
+    if (attachmentsRef.current?.isRecording()) {
+      toast.info("Najpierw zatrzymaj nagrywanie", { description: "Notatka prywatna nie może mieć nagrania z nowej notatki." });
+      return;
+    }
     if (privateConflict) {
       toast.error("Notatka prywatna nie ma plików, przypomnień, priorytetu, koloru ani rodzica", { description: "Usuń je z tej notatki i włącz „Prywatna” ponownie." });
       return;

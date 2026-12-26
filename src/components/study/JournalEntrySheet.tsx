@@ -13,6 +13,7 @@ import { useEntrySite } from "./entry/useEntrySite";
 import { useLocate } from "./entry/useLocate";
 import type { FormFields } from "./entry/entryForm";
 import { isRunning } from "@/lib/study/pressureTest";
+import { parkBareDraftTest, parkTest } from "@/lib/study/parkedTests";
 import { CLOSED_PANELS, panelsReducer } from "@/lib/study/entryPanels";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -267,9 +268,11 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
   }, [finishing, dictating, abortDictation, submitLatest]);
 
   function submitOnce() {
-    // B3.1: trwająca próba nie przechodzi do wpisu w połowie — najpierw wynik albo przerwanie.
-    const live = (isEdit ? getJournalEditForm() : getJournalDraft())?.test;
-    if (live && isRunning(live)) {
+    // B3.1: trwająca próba nie przechodzi do wpisu w połowie. W edycji najpierw wynik albo przerwanie, a z nowego
+    // wpisu próba odchodzi na bok i biegnie dalej (krok 1.7).
+    const own = (isEdit ? getJournalEditForm() : getJournalDraft())?.test;
+    const live = own && isRunning(own) ? own : null;
+    if (isEdit && live) {
       toast.error("Próba szczelności trwa", { description: "Zakończ ją w Minutniku (wpisz ciśnienie końcowe) albo ją przerwij, potem zapisz wpis." });
       return;
     }
@@ -278,7 +281,15 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
     const wasDone = topic && columnOf(getStudy(), topic) === "done";
     // Na świeżo: `commitSite` mógł przed chwilą zmienić budowę, a z nią wyczyścić etap i punkt.
     const fresh = getJournalDraft();
-    const entry = addJournalEntry({ site: draftSiteName(fresh, getStudy().site, dir), kind, topic: topic || null, text, checked: [...new Set(form.checked)], images, captions: form.captions, drawnFrom: form.drawnFrom, recordings: form.recordings, at, test: form.test, fittings: form.fittings, pipes: form.pipes, supply, stage: fresh.stage, geo: form.geo ?? null, level: form.level, barcode: form.barcode, summary: form.summary, dimensions: form.dimensions, ...(fresh.point ? { point: fresh.point } : {}) });
+    const entrySite = draftSiteName(fresh, getStudy().site, dir);
+    const entry = addJournalEntry({ site: entrySite, kind, topic: topic || null, text, checked: [...new Set(form.checked)], images, captions: form.captions, drawnFrom: form.drawnFrom, recordings: form.recordings, at, test: live ? null : form.test, fittings: form.fittings, pipes: form.pipes, supply, stage: fresh.stage, geo: form.geo ?? null, level: form.level, barcode: form.barcode, summary: form.summary, dimensions: form.dimensions, ...(fresh.point ? { point: fresh.point } : {}) });
+    if (live) parkTest({ test: live, site: entrySite, siteId: entry?.siteId ?? siteIdOf(entrySite), topic, ...(entry ? { entryId: entry.id } : {}) });
+    if (!entry && live) {
+      clearJournalDraft();
+      closeJournalSheet();
+      toast("Próba trwa dalej", { description: "Wynik wpiszesz z karty próby u góry Pracy." });
+      return;
+    }
     if (!entry) {
       haptic("warn");
       setEmptyAttempt(true);
@@ -290,7 +301,7 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
     haptic("success");
     clearJournalDraft();
     closeJournalSheet();
-    const message = newEntryMessage(kind, !!wasDone);
+    const message = live ? "Zapisano wpis, próba trwa dalej" : newEntryMessage(kind, !!wasDone);
     // Nowa budowa ma kartę dopiero po zapisie — lokalizację budowy proponujemy w toaście, jawnie.
     const savedGeo = form.geo ?? null;
     const siteForGeo = entry.siteId;
@@ -345,6 +356,8 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
   function dismiss() {
     const waiting = editing && getEditDraft(editing) ? editedEntry : undefined;
     setFinishing(false);
+    // Sama trwająca próba nie zajmuje szkicu: następny „+ Wpis” zaczyna się od pustego.
+    if (!editing) parkBareDraftTest(site, siteIdOf(site));
     closeJournalSheet();
     if (waiting) toast("Zmiany wpisu nie są zapisane", { id: "journal-edit-kept", action: { label: "Dokończ", onClick: () => openJournalEdit(waiting) } });
   }

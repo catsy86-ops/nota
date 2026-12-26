@@ -25,6 +25,10 @@ describe("nextAction (P1.1)", () => {
     expect(nextAction({ ...base, hour: 9, record: { at: 1, leftAt: 2 } }).kind).toBe("end-day");
   });
 
+  it("po 15:00 samo wejście bez wpisu też kończy dzień (1.8)", () => {
+    expect(nextAction({ ...base, hour: 15, record: { at: 1 } }).kind).toBe("end-day");
+  });
+
   it("po 15:00 bez wpisów i bez wejścia: nie kończy pustego dnia", () => {
     expect(nextAction({ ...base, hour: 17 }).kind).toBe("photo");
   });
