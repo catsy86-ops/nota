@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { GUIDE_EVENT, markGuideSeen, shouldAutoShow, WORK_STEPS, type GuideStep } from "@/lib/guides";
+import { getStudy, siteDirectoryOf } from "@/lib/study/store";
+import { yjsStore } from "@/lib/yjsStore";
 import { useTradePrefs } from "@/lib/study/tradePrefs";
 import { BASE_TRADE, tradePack } from "@/lib/study/trades/registry";
 import type { TradeId } from "@/lib/study/trades/types";
@@ -22,7 +24,8 @@ function stepsFor(on: readonly TradeId[], def: TradeId): GuideStep[] {
 
 /**
  * Przewodnik po Pracy (5 kart: wpis, karta budowy, punkty, materiał, rozliczenie). Sam z siebie
- * przy pierwszym wejściu do Pracy; potem z przycisku „?” w nagłówku Dziennika (`openGuide("work")`).
+ * przy pierwszym wejściu do Pracy, w której jest już budowa (4.7: na pustym ekranie karty opisują coś, czego nie widać,
+ * a tuż po założeniu budowy zasłaniałyby jej kartę); potem z przycisku „?” w nagłówku Dziennika (`openGuide("work")`).
  */
 export function WorkGuide() {
   const [open, setOpen] = useState(false);
@@ -34,8 +37,12 @@ export function WorkGuide() {
 
   useEffect(() => {
     if (!shouldAutoShow("work")) return;
-    const t = window.setTimeout(() => setOpen(true), 600);
-    return () => window.clearTimeout(t);
+    let timer: number | undefined;
+    let live = true;
+    void yjsStore.ready().then(() => {
+      if (live && siteDirectoryOf(getStudy()).length > 0) timer = window.setTimeout(() => setOpen(true), 600);
+    });
+    return () => { live = false; window.clearTimeout(timer); };
   }, []);
 
   useEffect(() => {

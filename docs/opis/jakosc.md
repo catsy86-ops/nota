@@ -111,8 +111,8 @@ kopia zapasowa (`images.spec.ts`, `search-backup.spec.ts`, `private-notes.spec.t
 
 ## Wydajność — panel statusu synchronizacji leniwie (2026-10-18)
 
-- **Co robi:** panel po stuknięciu pigułki statusu zapisu (`OfflineQueuePanel`) ładuje się przy pierwszym otwarciu i zostaje zamontowany (animacja zamykania działa).
-- **Gdzie jest:** `src/components/OfflineStatus.tsx` (`lazy`, `panelMounted`).
+- **Co robi:** panel po stuknięciu „Offline” w nagłówku (`OfflineQueuePanel`) ładuje się przy pierwszym otwarciu i zostaje zamontowany (animacja zamykania działa).
+- **Gdzie jest:** `src/components/OfflineBadge.tsx` (`lazyPart`, `mounted`).
 - **Dlaczego:** funkcje mobilne dodały ok. 1,1 KB do wejściowego JS; przed nimi zapas do progu 384 KB wynosił ok. 0,5 KB. Po przeniesieniu panelu wejściowy JS to 393 200 B przy progu 393 216 B — **zapas 16 B**; następna zmiana w głównej paczce musi czymś się zrównoważyć.
 
 ## Poprawki po audycie (2026-10-18)

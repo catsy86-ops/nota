@@ -1,6 +1,7 @@
 import { countRender } from "@/lib/renderProbe";
 import { VaultStatusButton } from "@/components/vault/VaultStatusButton";
 import { isAppView, VIEW_LABEL } from "@/lib/viewMeta";
+import { OfflineBadge } from "@/components/OfflineBadge";
 import { SyncStatusDot } from "@/components/sync/SyncStatusDot";
 import { memo, useEffect, useRef } from "react";
 import { m as motion } from "framer-motion";
@@ -182,6 +183,7 @@ function AppHeaderImpl({
           {/* Na telefonie Import/Eksport jest w „Więcej” — nagłówek miał tam pięć ikon. */}
           {/* 1.8: „Zapisano” ma stałe miejsce (`OfflineStatus` rysuje tu przez portal); szerokość zarezerwowana, więc pasek nie skacze. */}
           <span id="save-slot" aria-hidden className="flex w-4 shrink-0 justify-end lg:w-24" />
+          <OfflineBadge />
           {onOpenSync && <SyncStatusDot onOpenSync={onOpenSync} />}
           <VaultStatusButton />
           <ImportExportMenu onImport={onImport}>

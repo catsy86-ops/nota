@@ -11,6 +11,19 @@ test("bez grupy nie ma kropki", async ({ page }) => {
   await expect(page.getByRole("button", { name: /^Synchronizacja:/ })).toHaveCount(0);
 });
 
+test("4.10: bez grupy „Offline” jest w nagłówku, nie na treści, i otwiera stan zapisu", async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: /^Więcej/ })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await context.setOffline(true);
+  const badge = page.locator(".app-header").getByRole("button", { name: /^Offline:/ });
+  await expect(badge).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await context.setOffline(false);
+  await expect(badge).toHaveCount(0);
+});
+
 test("w grupie jest kropka; stuknięcie otwiera Ustawienia na karcie Synchronizacja", async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem("kaczy.sync.v1", JSON.stringify({ enabled: true, code: "ABCD2345EFGH", signaling: [], legacyRoom: false, shortCodeDropped: false }));

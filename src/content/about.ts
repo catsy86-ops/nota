@@ -197,6 +197,7 @@ export const NEWS: { since: string; groups: FeatureGroup[] } = {
         "Płynne przejścia między zakładkami",
         "„Prywatność”, „Zgłoś problem” i licencje bibliotek w „O aplikacji”",
         "Termin zapisany razem z kalendarzem telefonu, gdy powiadomienie mogłoby nie przyjść",
+        "„Offline” w nagłówku zamiast pigułki na przyciskach",
         "Samouczek pyta, do czego użyjesz aplikacji, i zostawia tylko potrzebne działy",
         "Lista „Co nowego” w tym oknie",
       ],

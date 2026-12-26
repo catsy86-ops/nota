@@ -1702,6 +1702,7 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 ## Praca — wzorce budów i „Jak poprzednia budowa” (R4.4, poprawka B3.7; 2026-11-24, `80a9218d`)
 
+- **Kiedy widać (4.7, 2026-12-26):** pole „Jak poprzednia budowa” jest tylko, gdy istnieje budowa albo wzorzec.
 - **Co robi:** w karcie budowy (Papiery) jest przycisk „Zapisz jako wzorzec”. Zapisuje pod nazwą (np. „Łazienka”, „Kotłownia”) etapy i pomieszczenia z rodzajami punktów, bez odhaczeń, wpisów, zdjęć i pieniędzy. W „Nowej budowie” lista „Jak poprzednia budowa” ma grupy „Wzorce” i „Budowy”.
 - **Gdzie jest:** `src/lib/study/sitePatterns.ts` (`SitePattern`, `cleanPatterns`, `patternFromSite`, `applySitePattern`, `saveSitePattern`, `removeSitePattern`, `useSitePatterns`), `src/components/study/SavePatternDialog.tsx`, `SiteCardDialog.tsx` (przycisk), `NewSiteDialog.tsx` (stosowanie).
 - **Jak działa:** wzorce leżą w kluczu `kaczy.study.sitePatterns.v1` (`PRACA.sitePatterns`, flaga kopii w `keys.ts`), najwyżej 20. Ta sama nazwa zastępuje stary wzorzec. Nowa budowa z wzorca przechodzi przez `applySitePattern` (`sitePatterns.ts`): etapy jednym `setSiteStages`, każde pomieszczenie razem z punktami jedną transakcją (`addRoom(site, nazwa, undefined, types)` w `pointsStore.ts`; wysokość i strony z domyślnych dla rodzaju). Budowa wybrana jako wzór jest zamieniana w locie na wzorzec przez `patternFromSite` i dodatkowo przekazuje stawkę (`setSiteRate`).

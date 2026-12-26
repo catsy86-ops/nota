@@ -78,8 +78,21 @@ test("U3.4: karta „Gotowe” w samouczku — „Połącz urządzenie” otwier
   await expect(page.getByRole("dialog").getByRole("heading", { name: "Mam już grupę" })).toBeVisible();
 });
 
-test("przewodnik Pracy: sam przy pierwszym wejściu, raz; potem z „?” @mobile", async ({ page }) => {
+test("4.7: przewodnik Pracy czeka, aż będzie budowa @mobile", async ({ page }) => {
   await page.addInitScript(() => {
+    localStorage.setItem("kaczy.tour.seen.v1", "1");
+    localStorage.setItem("kaczy.guides.force", "1");
+  });
+  await page.goto("/praca");
+  await expect(page.getByTestId("study-view")).toBeVisible();
+  await page.waitForTimeout(1200); // czas: sprawdzamy brak — dłużej niż opóźnienie pokazania przewodnika
+  await expect(page.getByTestId("work-guide")).toHaveCount(0);
+});
+
+test("przewodnik Pracy: sam przy pierwszym wejściu z budową, raz; potem z „?” @mobile", async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("kaczy.study.v1")) localStorage.setItem("kaczy.study.v1", JSON.stringify({ site: "Lipowa 5", journal: [
+      { id: "a", at: Date.now() - 3_600_000, kind: "ok", topic: null, text: "Pion", site: "Lipowa 5", checked: [], images: [] }] }));
     localStorage.setItem("kaczy.tour.seen.v1", "1");
     localStorage.setItem("kaczy.study.tab.v1", "journal");
     localStorage.setItem("kaczy.guides.force", "1");

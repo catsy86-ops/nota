@@ -75,4 +75,11 @@ describe("NewSiteDialog: klient z kartoteki (2.1)", () => {
     fireEvent.blur(client);
     expect(phone.value).toBe("600 000 000");
   });
+
+  it("4.7: pole szablonu tylko, gdy jest z czego kopiować", () => {
+    const { rerender } = render(<NewSiteDialog open onOpenChange={() => {}} dir={[]} onCreated={() => {}} />);
+    expect(screen.queryByLabelText("Jak poprzednia budowa")).toBeNull();
+    rerender(<NewSiteDialog open onOpenChange={() => {}} dir={[{ id: "l", name: "Lipowa 5" } as never]} onCreated={() => {}} />);
+    expect(screen.getByLabelText("Jak poprzednia budowa")).toBeTruthy();
+  });
 });

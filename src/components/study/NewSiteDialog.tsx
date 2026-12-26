@@ -149,7 +149,7 @@ export function NewSiteDialog({ open, onOpenChange, dir, onCreated, initialJob =
                 onChange={(t) => { setPicked(t); if (t !== trade) setForm((f) => ({ ...f, templateSiteId: "" })); }} />
             </div>
           )}
-          {!job && (
+          {!job && (patterns.length > 0 || dir.length > 0) && (
             <div className="space-y-1.5">
               <Label htmlFor="new-site-template">Jak poprzednia budowa</Label>
               <Select id="new-site-template" value={form.templateSiteId} onChange={(e) => pickTemplate(e.target.value)}
@@ -160,9 +160,11 @@ export function NewSiteDialog({ open, onOpenChange, dir, onCreated, initialJob =
                     {patterns.map((p) => <option key={p.id} value={`${PATTERN_PREFIX}${p.id}`}>{p.name}</option>)}
                   </optgroup>
                 )}
-                <optgroup label="Budowy">
-                  {dir.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                </optgroup>
+                {dir.length > 0 && (
+                  <optgroup label="Budowy">
+                    {dir.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                  </optgroup>
+                )}
               </Select>
             </div>
           )}
