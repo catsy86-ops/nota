@@ -19,7 +19,7 @@ interface CameraPointOption {
 type State = "starting" | "live" | CameraError;
 
 const PROBLEM: Record<CameraError, string> = {
-  denied: "Brak dostępu do kamery. Zezwól na nią w ustawieniach przeglądarki albo użyj „Dodaj zdjęcie” (aparat systemowy).",
+  denied: "Brak dostępu do kamery. Zezwól na nią w ustawieniach telefonu albo przeglądarki albo użyj „Dodaj zdjęcie” (aparat systemowy).",
   notfound: "Nie znaleziono kamery. Użyj „Dodaj zdjęcie” (aparat systemowy).",
   unsupported: "Ta przeglądarka nie daje dostępu do kamery. Użyj „Dodaj zdjęcie” (aparat systemowy).",
   error: "Nie udało się uruchomić kamery. Użyj „Dodaj zdjęcie” (aparat systemowy).",

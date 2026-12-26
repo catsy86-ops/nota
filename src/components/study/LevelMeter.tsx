@@ -125,7 +125,7 @@ export function LevelMeter({ open, onOpenChange, onSelect }: LevelMeterProps) {
           {blocked ? (
             <div className={cn(cardVariant("status", "warning"), "flex gap-3 bg-warning/5 p-3")} role="status" data-testid="level-blocked">
               <AlertCircle className="size-5 shrink-0 text-warning-ink" aria-hidden />
-              <p className="text-sm">{status === "denied" ? "Brak zgody na czujnik ruchu. Zezwól na nią w ustawieniach przeglądarki." : "Ten telefon nie przesyła danych z czujnika orientacji (albo to komputer)."}</p>
+              <p className="text-sm">{status === "denied" ? "Brak zgody na czujnik ruchu. Zezwól na nią w ustawieniach telefonu albo przeglądarki." : "Ten telefon nie przesyła danych z czujnika orientacji (albo to komputer)."}</p>
             </div>
           ) : status === "idle" ? (
             <Button type="button" onClick={() => void enable()} className="w-full coarse:h-12" data-testid="level-enable">Włącz czujnik</Button>

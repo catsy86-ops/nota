@@ -45,6 +45,15 @@
          odmawia getUserMedia. System pyta o zgodę przy pierwszym użyciu; aparat nie jest wymagany do instalacji. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <!-- 6.2: „Tu jestem”, najbliższa budowa i położenie wpisu. Bez tych wpisów WebView odmawia bez pytania. Od Androida 12
+         użytkownik może dać samo położenie przybliżone. Bez położenia w tle: aplikacja pyta o nie tylko na ekranie. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <!-- 6.2 (D6): nagrania głosowe i dyktowanie. Capacitor prosi o oba naraz, więc brak drugiego odmawia mikrofonu. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <!-- Alarmy przypomnień (F1). Android 13+: prośba o zgodę na powiadomienia przy włączeniu w Ustawieniach. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Dokładne alarmy: od Androida 13 bez pytania (aplikacja przypomnień, dystrybucja poza sklepem — decyzja N-2);

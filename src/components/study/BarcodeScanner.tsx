@@ -117,7 +117,7 @@ export function BarcodeScanner({ open, onOpenChange, onDetected, autoUse = false
             <div className={cn(cardVariant("status", "warning"), "flex gap-3 bg-warning/5 p-3")} role="status" data-testid="scanner-fallback">
               <AlertCircle className="size-5 shrink-0 text-warning-ink" aria-hidden />
               <p className="text-sm">
-                {camera === "denied" ? "Brak dostępu do kamery. Zezwól na nią w ustawieniach przeglądarki albo wpisz kod poniżej." : "Ta przeglądarka nie ma skanera kodów. Wpisz kod z opakowania poniżej."}
+                {camera === "denied" ? "Brak dostępu do kamery. Zezwól na nią w ustawieniach telefonu albo przeglądarki albo wpisz kod poniżej." : "Ta przeglądarka nie ma skanera kodów. Wpisz kod z opakowania poniżej."}
               </p>
             </div>
           ) : (

@@ -60,7 +60,7 @@ export async function startVoiceRecording(onDone: (file: File | null) => void): 
 /** Komunikat dla użytkownika po nieudanym starcie nagrywania. */
 export function voiceErrorMessage(err: unknown): string {
   const name = (err as { name?: string } | null)?.name;
-  if (name === "NotAllowedError") return "Brak zgody na mikrofon — włącz ją w ustawieniach przeglądarki";
+  if (name === "NotAllowedError") return "Brak zgody na mikrofon — włącz ją w ustawieniach telefonu albo przeglądarki";
   if (name === "NotFoundError") return "Nie znaleziono mikrofonu";
   return "Nie udało się zacząć nagrywania";
 }

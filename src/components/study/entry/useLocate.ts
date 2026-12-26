@@ -25,7 +25,7 @@ export function useLocate(onGeo: (g: GeoPoint) => void) {
         setLocating(false);
         haptic("warn");
         toast.error(err.code === err.PERMISSION_DENIED
-          ? "Brak zgody na lokalizację — włącz ją w ustawieniach przeglądarki"
+          ? "Brak zgody na lokalizację — włącz ją w ustawieniach telefonu albo przeglądarki"
           : "Nie udało się ustalić lokalizacji — spróbuj bliżej okna albo na zewnątrz");
       },
       { enableHighAccuracy: true, timeout: 15_000, maximumAge: 60_000 },

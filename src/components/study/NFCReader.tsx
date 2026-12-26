@@ -15,7 +15,7 @@ interface NFCReaderProps {
 }
 
 const REASON: Record<string, string> = {
-  denied: "Brak zgody na NFC. Zezwól na nią w ustawieniach przeglądarki.",
+  denied: "Brak zgody na NFC. Zezwól na nią w ustawieniach telefonu albo przeglądarki.",
   empty: "Tag jest pusty albo nie dał się odczytać. Spróbuj jeszcze raz.",
   timeout: "Nie wykryto tagu. Przyłóż telefon do naklejki i spróbuj jeszcze raz.",
   error: "Nie udało się włączyć odczytu NFC (włącz NFC w telefonie).",

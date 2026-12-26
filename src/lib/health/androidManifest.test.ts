@@ -38,6 +38,14 @@ describe("manifest Androida: uprawnienia zdrowotne (C5.1)", () => {
     expect(extra).toEqual([]);
   });
 
+  it("aparat, położenie i mikrofon są w manifeście, ale nie blokują instalacji; położenia w tle nie ma (6.2)", () => {
+    const names = perms(APP).filter((p) => !p.removed).map((p) => p.name.replace("android.permission.", ""));
+    // Oba zestawy Capacitor prosi razem (`BridgeWebChromeClient`): brak jednego wpisu = odmowa bez pytania.
+    for (const n of ["CAMERA", "ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION", "RECORD_AUDIO", "MODIFY_AUDIO_SETTINGS"]) expect(names).toContain(n);
+    expect(names).not.toContain("ACCESS_BACKGROUND_LOCATION");
+    for (const f of ["camera", "location.gps", "microphone"]) expect(APP).toContain(`<uses-feature android:name="android.hardware.${f}" android:required="false" />`);
+  });
+
   it("w manifeście aplikacji tylko MainActivity jest wyeksportowana", () => {
     expect((APP.match(/android:exported="true"/g) ?? []).length).toBe(1);
   });

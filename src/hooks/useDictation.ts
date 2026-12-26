@@ -7,7 +7,7 @@ import { useLatestRef } from "@/hooks/useLatestRef";
 export { hasDictationConsent, withdrawDictationConsent } from "@/lib/dictationConsent";
 
 const ERRORS: Record<string, string> = {
-  "not-allowed": "Brak zgody na mikrofon. Zezwól na nią w ustawieniach przeglądarki.",
+  "not-allowed": "Brak zgody na mikrofon. Zezwól na nią w ustawieniach telefonu albo przeglądarki.",
   "service-not-allowed": "Przeglądarka zablokowała rozpoznawanie mowy.",
   "no-speech": "Nic nie słychać — spróbuj jeszcze raz.",
   "audio-capture": "Nie znaleziono mikrofonu.",
