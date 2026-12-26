@@ -100,6 +100,9 @@ describe("PdfWriter — nagłówek i napisy", () => {
     // Pismo 16 pkt z kreską nad wielką literą („Ó”) ma ok. 5 mm.
     expect(rec.texts[1].y - rec.texts[0].y).toBeGreaterThan(6);
     rec.texts = [];
+    (await PdfWriter.create()).header("Hydro\nNIP: 5260250274", "Wycena");
+    expect(rec.texts.map((x) => x.t)).toEqual(["Hydro", "NIP: 5260250274", "Wycena"]);
+    rec.texts = [];
     (await PdfWriter.create()).header("   ", "Wycena");
     expect(rec.texts.map((x) => x.t)).toEqual(["Wycena"]);
   });

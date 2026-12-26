@@ -11,7 +11,7 @@ import { haptic } from "@/lib/haptics";
 import { localDayKey } from "@/lib/dayDone";
 import { money, toGr, type BilledInvoices, type BillingStatement } from "@/lib/study/billing";
 import { cleanAccount } from "@/lib/paymentDetails";
-import { BANK_ACCOUNT_MAX, bankAccountStore, companyNameStore, setBankAccount } from "@/lib/study/companyPrefs";
+import { BANK_ACCOUNT_MAX, bankAccountStore, companyNameStore, setBankAccount, setCompanyName } from "@/lib/study/companyPrefs";
 import { doneTime, quoteSummary, type Job } from "@/lib/study/jobs";
 import { linesFromJob } from "@/lib/study/toInvoice";
 import { billingPriceMode, linesFromBilling } from "@/lib/study/billingInvoice";
@@ -152,6 +152,8 @@ export function InvoiceDialog({ open, onOpenChange, site, job, billing }: {
       const res = await issueInvoice(site.id, draft, undefined, job ? undefined : "site");
       if (!res.ok) { showProblems(res.problems); return; }
       setSeller({ ...seller, vat });
+      // „Dane firmy” są wspólne: nazwa wpisana pierwszy raz na fakturze trafia też na wyceny i protokoły.
+      if (!companyNameStore.get()) setCompanyName(seller.name);
       if (form === 6 && account && accountText !== bankAccountStore.get()) setBankAccount(accountText);
       haptic("success");
       toast.success(`Wystawiono fakturę ${res.record.number}`, { action: { label: "Pobierz XML", onClick: () => downloadInvoiceXml(res.record) } });

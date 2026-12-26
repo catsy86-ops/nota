@@ -45,13 +45,14 @@ test("przypomnienie o należności: przyciski dopiero z telefonem inwestora i kw
 
 test("Ustawienia: numer konta i cennik zostają po odświeżeniu", async ({ page }) => {
   await page.goto("/?settings=ogolne");
-  await page.locator("#bank-account").fill("12 3456 7890");
-  await page.locator("#bank-account").blur();
+  const account = page.getByLabel("Numer konta", { exact: true });
+  await account.fill("12 3456 7890");
+  await account.blur();
   await page.getByLabel("Nazwa pozycji cennika").fill("WC podwieszane");
   await page.getByPlaceholder("Cena (zł)").fill("350");
   await page.getByRole("button", { name: "Dodaj pozycję" }).click();
   await expect(page.getByText("350 zł · H-4")).toBeVisible();
   await page.goto("/?settings=ogolne");
   await expect(page.getByText("WC podwieszane", { exact: true })).toBeVisible();
-  await expect(page.locator("#bank-account")).toHaveValue("12 3456 7890");
+  await expect(account).toHaveValue("12 3456 7890");
 });

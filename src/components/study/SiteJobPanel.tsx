@@ -17,7 +17,8 @@ import { haptic } from "@/lib/haptics";
 import { localDayKey } from "@/lib/dayDone";
 import { toastWithUndo } from "@/lib/undoToast";
 import { amountInput, money, parseAmount } from "@/lib/study/billing";
-import { companyNameStore } from "@/lib/study/companyPrefs";
+import { bankAccountStore } from "@/lib/study/companyPrefs";
+import { ensureCompany } from "@/lib/study/company";
 import { usePrices, usePricing } from "@/lib/study/pricingStore";
 import { materialChips, suggestPrice } from "@/lib/study/quoteSuggest";
 import type { PricingItem } from "@/lib/pricing";
@@ -182,6 +183,8 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
 
   async function sendPdf() {
     try {
+      const company = await ensureCompany();
+      if (company === null) return;
       const today = localDayKey();
       // Numer i data wystawienia powstają przy pierwszym PDF-ie; dokument czytamy po nadaniu, żeby PDF je miał.
       ensureQuoteNumber(site.id);
@@ -193,7 +196,7 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
       const linked = getClientLinks().get(site.id);
       const c = linked ? getClient(linked) : undefined;
       const client = c ? { name: c.name, nip: c.nip, address: clientAddress(c), phone: c.phone } : undefined;
-      const blob = await buildJobPdf(fresh, site, { company: companyNameStore.get(), today, client, signatureDataUrl: dataUrl });
+      const blob = await buildJobPdf(fresh, site, { company, today, account: bankAccountStore.get().trim(), client, signatureDataUrl: dataUrl });
       const result = await sharePdf(blob, jobPdfName(site.name));
       if (result === "downloaded") toast.success("Pobrano PDF wyceny");
       // Wysłana = PDF poszedł do klienta (udostępniony albo pobrany); anulowanie arkusza niczego nie zmienia.
@@ -206,11 +209,13 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
   /** H3.5: potwierdzenie wykonania z podpisem klienta z karty. */
   async function sendDonePdf() {
     try {
+      const company = await ensureCompany();
+      if (company === null) return;
       const [{ buildJobDonePdf, jobDonePdfName }, { sharePdf, signatureDataUrl }] = await Promise.all([import("@/lib/study/jobPdf"), import("@/lib/study/pdfWriter")]);
       const dataUrl = confirmed ? await signatureDataUrl(site.signature) : undefined;
       if (site.signature && !confirmed) toast.warning(site.signature.scope ? "Klient podpisał tylko odbiór części pomieszczeń — do potwierdzenia potrzebny jest podpis całości" : signed ? "Klient podpisał przed oznaczeniem „Zrobione” — podpisz ponownie, bo w PDF zostanie puste miejsce" : "Podpis jest sprzed zmiany wyceny — podpisz ponownie, bo w PDF zostanie puste miejsce");
       else if (confirmed && !dataUrl) toast.warning("Obraz podpisu jeszcze nie dotarł na to urządzenie — w PDF jest tylko imię i data");
-      const blob = await buildJobDonePdf(job, site, { company: companyNameStore.get(), today: localDayKey(), signatureDataUrl: dataUrl, invoiced: invoiceMoney });
+      const blob = await buildJobDonePdf(job, site, { company, today: localDayKey(), account: bankAccountStore.get().trim(), signatureDataUrl: dataUrl, invoiced: invoiceMoney });
       if ((await sharePdf(blob, jobDonePdfName(site.name))) === "downloaded") toast.success("Pobrano potwierdzenie wykonania");
     } catch {
       pdfFailed("Nie udało się zrobić PDF-u potwierdzenia");

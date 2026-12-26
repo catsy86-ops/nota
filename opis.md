@@ -196,6 +196,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Praca: brak przypisany do miejsca i raport bez lokalizacji (PR5, PR6, 2026-12-23)
 - Praca: usterki ze statusem (P2.3, decyzja P-7: rozbudowany problem)
 - Praca: zaznaczanie na planie (P2.7, decyzja P-10 — pinezki dopiero po użyciu)
+- Praca: „Dane firmy” na wszystkich dokumentach (krok 2.6, 2026-12-26)
 - Praca: protokół odbioru jako PDF (P2.5, decyzja P-8 — jspdf)
 - Praca: podpis klienta na protokole odbioru (P2.4, 2026-11-01)
 - Praca: raport dnia/tygodnia jako PDF (P2.5, ciąg dalszy)

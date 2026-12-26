@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
-import { openJournalTool } from "./helpers";
+import { openJournalTool, skipCompanyQuestion } from "./helpers";
 
 // Plan wycen i klientów, Etapy 3–5: wycena jako dokument (numer, rabat, VAT, uwagi, zaliczka, stan), PDF, szablon,
 // duplikat, przegląd wycen na liście Zlecenia.
@@ -42,6 +42,7 @@ async function addItem(card: ReturnType<Page["getByTestId"]>, name: string, pric
 }
 
 test("wycena jako dokument: numer, rabat, VAT, uwagi, zaliczka, PDF i stan @mobile", async ({ page }) => {
+  await skipCompanyQuestion(page);
   await page.setViewportSize({ width: 390, height: 844 });
   const card = await newJob(page);
   const job = card.getByTestId("site-job");
@@ -85,6 +86,7 @@ test("wycena jako dokument: numer, rabat, VAT, uwagi, zaliczka, PDF i stan @mobi
 });
 
 test("wycena: szablon, duplikat i przegląd na liście Zlecenia", async ({ page }) => {
+  await skipCompanyQuestion(page);
   await page.setViewportSize({ width: 1440, height: 1000 });
   const card = await newJob(page);
   const job = card.getByTestId("site-job");

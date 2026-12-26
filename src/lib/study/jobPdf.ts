@@ -59,7 +59,7 @@ const noteLines = (notes: string) => notes.split("\n").map((l) => l.trim()).filt
 export async function buildJobPdf(
   job: Job,
   card: { name: string; address: string; investor: string; phone?: string; signature?: SiteSignature },
-  opts: { company: string; today: string; client?: PdfClient; signatureDataUrl?: string },
+  opts: { company: string; today: string; client?: PdfClient; signatureDataUrl?: string; account?: string },
 ): Promise<Blob> {
   const w = await PdfWriter.create();
   const doc = job.doc;
@@ -115,7 +115,9 @@ export async function buildJobPdf(
   const { detail, total: grand } = summaryParts(job);
   for (const r of detail) w.keyValue(r.label, r.value);
   w.keyValue(grand.label, grand.value, PDF_TYPE.subtitle, "bold");
-  for (const r of depositRows(job)) w.keyValue(r.label, r.value);
+  const deposit = depositRows(job);
+  for (const r of deposit) w.keyValue(r.label, r.value);
+  if (deposit.length > 0 && opts.account) w.line(`Konto do wpłaty zaliczki: ${opts.account}`);
 
   if (doc?.notes) {
     w.heading("Uwagi i warunki");
@@ -140,7 +142,7 @@ export async function buildJobDonePdf(
   job: Job,
   card: { name: string; address: string; investor: string; phone?: string; signature?: SiteSignature },
   /** `invoiced` — wpłaty do faktur i kwota po korekcie: PDF pokazuje to samo „do zapłaty” co ekran (audyt P11). */
-  opts: { company: string; today: string; signatureDataUrl?: string; invoiced?: JobInvoiced },
+  opts: { company: string; today: string; signatureDataUrl?: string; invoiced?: JobInvoiced; account?: string },
 ): Promise<Blob> {
   const w = await PdfWriter.create();
   w.header(opts.company, "Potwierdzenie wykonania");
@@ -170,6 +172,7 @@ export async function buildJobDonePdf(
       // Wpłacona zaliczka pomniejsza „do zapłaty” (5.3): klient widzi, co już wpłacił i ile zostało.
       if (paid > 0) { w.keyValue("Razem", money(total)); w.keyValue(paid === s.paid ? "Wpłacono (zaliczka)" : "Wpłacono", `−${money(paid)}`); }
       w.line(`Do zapłaty: ${money(due)}`, PDF_TYPE.subtitle, "bold");
+      if (opts.account) w.line(`Numer konta: ${opts.account}`);
     }
   }
   w.line("Klient potwierdza wykonanie prac bez zastrzeżeń.", PDF_TYPE.body);

@@ -8,7 +8,7 @@ import { ResponsiveDialogContent, ResponsiveDialogFooter } from "@/components/ui
 import { imageStore } from "@/lib/imageStore";
 import { pluralPl } from "@/lib/plural";
 import { dayKey } from "@/lib/reminderOccurrences";
-import { companyNameStore } from "@/lib/study/companyPrefs";
+import { ensureCompany } from "@/lib/study/company";
 import type { JournalEntry } from "@/lib/study/journalEntry";
 import type { PdfPhoto } from "@/lib/study/pdfWriter";
 import { buildSiteDiary, diaryFingerprintSource } from "@/lib/study/siteDiary";
@@ -61,7 +61,8 @@ export function SiteDiaryDialog({ site, journal, open, onOpenChange }: {
           photos.set(ref, { dataUrl: await blobToDataUrl(new Blob([rec.bytes], { type: rec.type })), caption });
         }
       }
-      const company = companyNameStore.get();
+      const company = await ensureCompany();
+      if (company === null) return;
       const [{ buildSiteDiaryPdf, siteDiaryPdfName }, { generateDocumentFingerprint, fingerprintCode }, { registerFingerprint }] = await Promise.all([
         import("@/lib/study/siteDiaryPdf"), import("@/lib/study/documentFingerprint"), import("@/lib/study/fingerprintStore"),
       ]);

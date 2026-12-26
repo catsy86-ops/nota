@@ -1,6 +1,6 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { inCard, openHandover, openSection, undoIn, untilOpaque } from "./helpers";
+import { inCard, openHandover, openSection, undoIn, untilOpaque, skipCompanyQuestion } from "./helpers";
 
 // Branże w Pracy (plan branż 2026-12-24, B2 i B4): włączenie elektryka w Ustawieniach, jego budowa od założenia po
 // protokół i to, czego przy jednej branży nie widać. Budowa elektryka nie pokazuje żadnego hydraulicznego słowa.
@@ -190,6 +190,7 @@ test("dwie branże: wybór w nowej budowie, etapy drugiej branży, zmiana w karc
 });
 
 test("pomiary: obwód, wynik, zła liczba, PDF; u hydraulika panelu nie ma @mobile", async ({ page }) => {
+  await skipCompanyQuestion(page);
   await start(page, { on: ["hydraulik", "elektryk"], def: "elektryk" });
   await page.goto("/praca");
   await page.getByRole("button", { name: /Nowa budowa/ }).first().click();

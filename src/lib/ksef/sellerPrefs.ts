@@ -15,7 +15,13 @@ const SERIES_KEY = PRACA.ksefSeries;
 /** Czynny podatnik VAT albo zwolniony; brak = jeszcze nie zaznaczono (dane sprzed tego pytania). */
 export type VatStatus = "active" | "exempt";
 /** Dane sprzedawcy z oknem faktury. `vat` nie należy do faktury (`Party`), więc przed wystawieniem jest odcinane. */
-export interface SellerPrefs extends Party { vat?: VatStatus }
+export interface SellerPrefs extends Party {
+  vat?: VatStatus;
+  /** Telefon firmy na dokumentach (`study/company.ts`); na fakturze go nie ma. */
+  phone?: string;
+  /** Pytanie o dane firmy przy pierwszym dokumencie już było. */
+  asked?: true;
+}
 
 const EMPTY_SELLER: SellerPrefs = { name: "", nip: "", address1: "", address2: "" };
 
@@ -23,7 +29,7 @@ const line = (v: unknown, max: number) => (typeof v === "string" ? safeLine(v).s
 
 export function cleanSellerPrefs(raw: unknown): SellerPrefs {
   const r = (raw && typeof raw === "object" ? raw : {}) as Partial<SellerPrefs>;
-  return { name: line(r.name, 200), nip: normalizeNip(line(r.nip, 20)), address1: line(r.address1, 200), address2: line(r.address2, 200), ...(r.vat === "active" || r.vat === "exempt" ? { vat: r.vat } : {}) };
+  return { name: line(r.name, 200), nip: normalizeNip(line(r.nip, 20)), address1: line(r.address1, 200), address2: line(r.address2, 200), ...(r.vat === "active" || r.vat === "exempt" ? { vat: r.vat } : {}), ...(line(r.phone, 30) ? { phone: line(r.phone, 30) } : {}), ...(r.asked === true ? { asked: true as const } : {}) };
 }
 
 export const sellerStore = createPersistedStore<SellerPrefs>(SELLER_KEY, EMPTY_SELLER, {

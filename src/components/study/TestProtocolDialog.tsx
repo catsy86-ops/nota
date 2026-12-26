@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { ResponsiveDialogContent, ResponsiveDialogFooter } from "@/components/ui/responsive-dialog";
 import { haptic } from "@/lib/haptics";
 import { imageStore } from "@/lib/imageStore";
-import { companyNameStore } from "@/lib/study/companyPrefs";
+import { ensureCompany } from "@/lib/study/company";
 import { addEntryImage, setTestProtocol } from "@/lib/study/journalActions";
 import { JOURNAL_MAX_IMAGES, type JournalEntry } from "@/lib/study/journalEntry";
 import { storePhoto } from "@/lib/study/photoEntry";
@@ -91,7 +91,8 @@ export function TestProtocolDialog({ entry, open, onOpenChange }: { entry: Journ
       const rec = p.photo ? await imageStore.get(p.photo) : undefined;
       const photoPdf = rec ? { dataUrl: await blobToDataUrl(new Blob([rec.bytes], { type: rec.type })), caption: "Manometr" } : undefined;
       const sig = p.signature ? await signatureDataUrl({ image: p.signature }) : undefined;
-      const company = companyNameStore.get();
+      const company = await ensureCompany();
+      if (company === null) return;
       const fp = await generateDocumentFingerprint(JSON.stringify({ v: 1, kind: "próba", company, protocol: p })).catch(() => null);
       const blob = await buildTestProtocolPdf(p, { company, photo: photoPdf, signatureDataUrl: sig, ...(fp ? { footer: `Odcisk dokumentu: ${fingerprintCode(fp.hash)}` } : {}) });
       if (fp) registerFingerprint({ hash: fp.hash, site: site.name, kind: "protokół próby", at: fp.date });

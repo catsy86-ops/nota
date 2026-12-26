@@ -15,7 +15,7 @@ import { buildHandover, handoverText } from "@/lib/study/handover";
 import { getSitePoints } from "@/lib/study/pointsStore";
 import type { HandoverPdfPhoto } from "@/lib/study/handoverPdf";
 import { dimensionsLine } from "@/lib/study/dimensions";
-import { companyNameStore } from "@/lib/study/companyPrefs";
+import { ensureCompany } from "@/lib/study/company";
 import { imageStore } from "@/lib/imageStore";
 import { useShifts } from "@/lib/shifts";
 import { pdfFailed } from "@/lib/study/pdfOffline";
@@ -132,7 +132,8 @@ export function useSiteCardActions({
       // Karta mówi „Podpisany”, a obrazu nie ma (nie dojechał z innego urządzenia) — nie wysyłaj tego po cichu.
       if (h.signature && !signatureDataUrl) toast.warning("Obraz podpisu jeszcze nie dotarł na to urządzenie — w PDF jest tylko imię i data");
       // B4.4: odcisk treści protokołu (z kluczami zdjęć i podpisem) w stopce i w zapisie na tym telefonie.
-      const company = companyNameStore.get();
+      const company = await ensureCompany();
+      if (company === null) return;
       const [{ generateDocumentFingerprint, fingerprintCode }, { registerFingerprint }] = await Promise.all([import("@/lib/study/documentFingerprint"), import("@/lib/study/fingerprintStore")]);
       const fp = await generateDocumentFingerprint(JSON.stringify({ v: 1, company, handover: h, captions: [...photos, ...pairPhotos].map((p) => p.caption) })).catch(() => null);
       const blob = await buildHandoverPdf(h, { company, photos, pairPhotos, signatureDataUrl, ...(fp ? { footer: `Odcisk dokumentu: ${fingerprintCode(fp.hash)}` } : {}) });

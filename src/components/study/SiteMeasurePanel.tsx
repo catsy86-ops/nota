@@ -8,7 +8,7 @@ import { dateDmy } from "@/lib/dateFormat";
 import { dayKey } from "@/lib/dayKey";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { haptic } from "@/lib/haptics";
-import { companyNameStore } from "@/lib/study/companyPrefs";
+import { ensureCompany } from "@/lib/study/company";
 import { STALE_SIGNATURE } from "@/lib/study/handover";
 import {
   buildMeasureProtocol, CIRCUIT_NAME_MAX, CIRCUITS_MAX, circuitsPl, hasResults, isMeasureDay, LICENSE_MAX, MEASURE_NOTICE, measureSignatureStale, measureSummary, METER_MAX, PERSON_MAX,
@@ -93,7 +93,8 @@ export function SiteMeasurePanel({ site, onlyWithData = false }: { site: SiteInf
         import("@/lib/study/pdfWriter"), import("@/lib/study/measurePdf"), import("@/lib/study/documentFingerprint"), import("@/lib/study/fingerprintStore"),
       ]);
       const sig = p.signature ? await signatureDataUrl(p.signature) : undefined;
-      const company = companyNameStore.get();
+      const company = await ensureCompany();
+      if (company === null) return;
       const fp = await generateDocumentFingerprint(JSON.stringify({ v: 1, kind: "pomiary", company, protocol: p })).catch(() => null);
       const blob = await buildMeasurePdf(p, { company, signatureDataUrl: sig, ...(fp ? { footer: `Odcisk dokumentu: ${fingerprintCode(fp.hash)}` } : {}) });
       if (fp) registerFingerprint({ hash: fp.hash, site: site.name, kind: "protokół pomiarów", at: fp.date });

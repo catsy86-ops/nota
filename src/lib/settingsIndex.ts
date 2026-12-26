@@ -46,7 +46,7 @@ export const SETTINGS_INDEX: readonly SettingsEntry[] = [
   { title: "Status powiadomień w przeglądarce", tab: "general", words: "powiadomienia zgoda przypomnienia" },
   { title: "Powiadomienia przy zamkniętej aplikacji", tab: "general", words: "push powiadomienia" },
   { title: "Przegląd tygodnia", tab: "general", words: "niedziela podsumowanie" },
-  { title: "Nazwa firmy na protokole PDF", tab: "general", words: "protokół odbioru firma" },
+  { title: "Dane firmy", tab: "general", words: "nazwa nip adres telefon konto bankowe protokół wycena faktura pdf należność przypomnienie" },
   { title: "Twoje imię w Pracy", tab: "general", words: "podpis nazwisko" },
   { title: "Domyślny kolor nowej notatki", tab: "general" },
   { title: "Prywatne notatki", tab: "general", words: "skarbiec hasło blokada sejf" },

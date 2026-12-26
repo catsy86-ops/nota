@@ -8,7 +8,7 @@ export const billingPdfName = (site: string) => pdfFileName("Rozliczenie", site)
 
 const dmy = (key: string) => key.split("-").reverse().join(".");
 
-export async function buildBillingPdf(site: string, st: BillingStatement, opts: { company: string; today: string }): Promise<Blob> {
+export async function buildBillingPdf(site: string, st: BillingStatement, opts: { company: string; today: string; account?: string }): Promise<Blob> {
   const w = await PdfWriter.create();
   w.header(opts.company, "Rozliczenie budowy");
   w.line(site, PDF_TYPE.heading, "bold");
@@ -26,6 +26,7 @@ export async function buildBillingPdf(site: string, st: BillingStatement, opts: 
 
   w.gap(4);
   w.line(st.due >= 0 ? `Zostało do zapłaty: ${money(st.due)}` : `Nadpłata: ${money(-st.due)}`, PDF_TYPE.subtitle, "bold");
+  if (st.due > 0 && opts.account) w.line(`Numer konta: ${opts.account}`);
   if (st.warnings.length > 0) {
     w.heading("Uwagi");
     for (const t of st.warnings) w.line(t, PDF_TYPE.table, "normal", 2);

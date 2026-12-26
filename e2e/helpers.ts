@@ -212,3 +212,10 @@ export async function importQuizQuestions(page: Page, { md, topic }: { md?: stri
 export async function unstickThumbBar(page: Page): Promise<void> {
   await page.addStyleTag({ content: '[data-testid="site-thumb-bar"] { position: static !important; }' });
 }
+
+/** Pytanie o dane firmy przy pierwszym dokumencie już było — PDF powstaje od razu. Samo okno sprawdza `company.spec.ts`. */
+export async function skipCompanyQuestion(page: Page) {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("kaczy.study.seller.v1")) localStorage.setItem("kaczy.study.seller.v1", JSON.stringify({ name: "", nip: "", address1: "", address2: "", asked: true }));
+  });
+}

@@ -9,7 +9,7 @@ import { imageStore } from "@/lib/imageStore";
 import { cn } from "@/lib/utils";
 import { dayKeyOf } from "@/lib/study/report";
 import { daysToDue, faultStatus, faultTitle as titleOf, fixedFaults, openFaults } from "@/lib/study/faults";
-import { companyNameStore } from "@/lib/study/companyPrefs";
+import { ensureCompany } from "@/lib/study/company";
 import { pdfFailed } from "@/lib/study/pdfOffline";
 import { addFaultAfter, reopenProblem, revertJournalEntry, setProblemResolved } from "@/lib/study/store";
 import { dateLocal } from "@/lib/dateFormat";
@@ -91,9 +91,11 @@ export function SiteFaultsPanel({ site, journal }: { site: SiteInfo; journal: Jo
   async function makePdf() {
     setMaking(true);
     try {
+      const company = await ensureCompany();
+      if (company === null) return;
       const [{ buildFaultsPdf, faultPhotoUrls, faultRows, faultsPdfName }, { sharePdf }] = await Promise.all([import("@/lib/study/faultsPdf"), import("@/lib/study/pdfWriter")]);
       const rows = faultRows(journal, site.id, today);
-      const blob = await buildFaultsPdf(site, rows, { company: companyNameStore.get(), photos: await faultPhotoUrls(rows), now: Date.now() });
+      const blob = await buildFaultsPdf(site, rows, { company, photos: await faultPhotoUrls(rows), now: Date.now() });
       if ((await sharePdf(blob, faultsPdfName(site.name))) === "downloaded") toast.success("Zapisano listę usterek PDF", rows.skipped ? { description: `Bez ${rows.skipped} zdjęć ponad limit — są w karcie budowy.` } : undefined);
     } catch {
       pdfFailed("Nie udało się zrobić listy usterek PDF");

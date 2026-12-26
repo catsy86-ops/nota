@@ -88,6 +88,7 @@ export const NEWS: { since: string; groups: FeatureGroup[] } = {
       title: "Praca: budowa i dziennik",
       items: [
         "Usterki ze stanem naprawy, zdjęciami przed i po oraz listą w PDF",
+        "Dane firmy w jednym miejscu: na wycenach, protokołach i fakturach",
         "Ostrzeżenie przy próbie powietrzem powyżej 3 bar",
         "Protokół odbioru w jednym oknie",
         "Brak materiału przypisany do miejsca na budowie",

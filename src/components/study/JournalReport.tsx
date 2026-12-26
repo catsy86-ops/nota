@@ -1,7 +1,7 @@
 import { shareOrCopy } from "@/lib/shareOrCopy";
 import { useEffect, useMemo, useState } from "react";
 import { Copy, Ellipsis, FileDown, FilePlusCorner, MessageCircle, Printer, Share2, UserPen, Users } from "lucide-react";
-import { companyNameStore } from "@/lib/study/companyPrefs";
+import { ensureCompany } from "@/lib/study/company";
 import type { PdfPhoto } from "@/lib/study/pdfWriter";
 import { Select } from "@/components/ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -141,6 +141,8 @@ export function JournalReportDialog({
   /** P2.5: raport jako plik PDF (ta sama treść co tekst), zdjęcia z magazynu z podpisami; udostępnia albo pobiera. */
   async function pdf() {
     try {
+      const company = await ensureCompany();
+      if (company === null) return;
       // Generator PDF leniwie: rzadko używany, poza precache (jak sam jsPDF).
       const [{ buildReportPdf, REPORT_PDF_PHOTOS_MAX, reportPdfName }, { blobToDataUrl, sharePdf, skippedPhotosNote }] = await Promise.all([import("@/lib/study/reportPdf"), import("@/lib/study/pdfWriter")]);
       const photos: PdfPhoto[] = [];
@@ -150,7 +152,7 @@ export function JournalReportDialog({
         if (!rec) { missing++; continue; }
         photos.push({ dataUrl: await blobToDataUrl(new Blob([rec.bytes], { type: rec.type })), caption: report.captions[ref] ?? "" });
       }
-      const blob = await buildReportPdf(report, { company: companyNameStore.get(), photos });
+      const blob = await buildReportPdf(report, { company, photos });
       const outcome = await sharePdf(blob, reportPdfName(report.title));
       const skipped = skippedPhotosNote(missing, Math.max(0, report.images.length - REPORT_PDF_PHOTOS_MAX));
       if (outcome === "downloaded") toast.success("Zapisano raport PDF", skipped ? { description: skipped } : undefined);

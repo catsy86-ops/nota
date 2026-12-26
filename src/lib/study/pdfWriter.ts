@@ -190,10 +190,15 @@ export class PdfWriter {
     return this.doc.splitTextToSize(pdfText(text), width) as string[];
   }
 
-  /** Początek dokumentu: nazwa firmy (pusta = bez niej), odstęp i tytuł. */
+  /** Początek dokumentu: nazwa firmy (pusta = bez niej), pod nią wiersze danych z `companyHeader`, odstęp i tytuł. */
   header(company: string, title: string) {
-    const name = company.trim();
-    if (name) { this.line(name, PDF_TYPE.table, "bold"); this.gap(HEADER_GAP); }
+    const [name, ...rest] = company.trim().split("\n");
+    if (name) {
+      this.line(name, PDF_TYPE.table, "bold");
+      for (const l of rest) { this.gap(0.5); this.line(l, PDF_TYPE.small); }
+      if (rest.length > 0) this.gap(3);
+      this.gap(HEADER_GAP);
+    }
     this.line(title, PDF_TYPE.title, "bold");
   }
 

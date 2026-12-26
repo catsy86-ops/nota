@@ -32,8 +32,9 @@ import { WorkSetupToggles } from "@/components/study/WorkSetupCard";
 import { setWeatherOn, useWeatherOn } from "@/lib/study/weatherPrefs";
 import { setOneHand, useOneHand } from "@/lib/study/oneHandPrefs";
 import { SERIES_MAX } from "@/lib/ksef/numbering";
+import { CompanySettings } from "./CompanySettings";
 import { setSeries, useSeries } from "@/lib/ksef/sellerPrefs";
-import { AUTHOR_MAX, BANK_ACCOUNT_MAX, COMPANY_NAME_MAX, setAuthor, setBankAccount, setCompanyName, setQuoteTerms, useAuthor, useBankAccount, useCompanyName, useQuoteTerms } from "@/lib/study/companyPrefs";
+import { AUTHOR_MAX, setAuthor, setQuoteTerms, useAuthor, useQuoteTerms } from "@/lib/study/companyPrefs";
 import { setPricing, usePricing } from "@/lib/study/pricingStore";
 import { InvoiceExportSettings } from "./InvoiceExportSettings";
 import { PricingManager } from "./PricingManager";
@@ -155,9 +156,7 @@ export function GeneralSettings() {
   const siteArrival = useSiteArrival();
   const weatherOn = useWeatherOn();
   const oneHand = useOneHand();
-  const companyName = useCompanyName();
   const quoteTerms = useQuoteTerms();
-  const bankAccount = useBankAccount();
   const pricing = usePricing();
   const author = useAuthor();
   const invoiceSeries = useSeries();
@@ -284,23 +283,13 @@ export function GeneralSettings() {
           onCheck={setOneHand}
         />
 
-        <Section title="Nazwa firmy na protokole PDF">
-          <Label htmlFor="company-name" className="text-xs text-muted-foreground">Pojawi się na nagłówku protokołu odbioru (zostaje na tym urządzeniu)</Label>
-          <Input id="company-name" key={companyName} defaultValue={companyName} maxLength={COMPANY_NAME_MAX} placeholder="np. Instalacje Kowalski"
-            onBlur={(e) => { if (e.target.value.trim() !== companyName) setCompanyName(e.target.value.trim()); }} />
-        </Section>
+        <CompanySettings />
 
         <Section title="Domyślne warunki wyceny">
           <Label htmlFor="quote-terms" className="text-xs text-muted-foreground">Np. termin realizacji, zaliczka, gwarancja. W wycenie wstawisz je przyciskiem „Wstaw domyślne warunki” (zostaje na tym urządzeniu)</Label>
           <textarea id="quote-terms" key={quoteTerms} defaultValue={quoteTerms} maxLength={500} rows={3} placeholder="np. Termin realizacji: 5 dni roboczych. Zaliczka 30% przed rozpoczęciem prac."
             onBlur={(e) => { if (e.target.value.trim() !== quoteTerms) setQuoteTerms(e.target.value); }}
             className="w-full rounded-field border border-input bg-background px-2.5 py-2 text-base text-foreground outline-hidden focus:ring-2 focus:ring-ring sm:text-sm" />
-        </Section>
-
-        <Section title="Konto do przypomnień o należności">
-          <Label htmlFor="bank-account" className="text-xs text-muted-foreground">Numer konta dopisywany do SMS-a lub WhatsAppa z przypomnieniem (zostaje na tym urządzeniu)</Label>
-          <Input id="bank-account" key={bankAccount} defaultValue={bankAccount} maxLength={BANK_ACCOUNT_MAX} inputMode="numeric" placeholder="np. 12 3456 7890 …"
-            onBlur={(e) => { if (e.target.value.trim() !== bankAccount) setBankAccount(e.target.value); }} />
         </Section>
 
         <Section title="Faktury (KSeF): seria numeracji">

@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect } from "@playwright/test";
-import { inPapiery } from "./helpers";
+import { inPapiery, skipCompanyQuestion } from "./helpers";
 
 // P2.4 Dziennik budowy w PDF: okno z zakresem dni, podsumowanie, plik nazwany od budowy.
 test.beforeEach(async ({ page }) => {
@@ -25,6 +25,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("dziennik budowy: zakres dni, podsumowanie i plik PDF", async ({ page }) => {
+  await skipCompanyQuestion(page);
   await page.goto("/praca");
   await page.getByTestId("study-journal").getByRole("button", { name: "Lipowa 5: karta budowy" }).first().click();
   const card = page.getByTestId("site-card");

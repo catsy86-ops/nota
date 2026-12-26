@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
-import { inCard, openSection, waitForSaved } from "./helpers";
+import { inCard, openSection, waitForSaved, skipCompanyQuestion } from "./helpers";
 
 // B3 planu branż: jednostka w cenniku robocizny przechodzi do wyceny i PDF-u, a „Moja stawka” ustawia stawkę budowy.
 
@@ -27,6 +27,7 @@ async function openCard(page: Page) {
 }
 
 test("cennik w zł/m²: pozycja wchodzi do wyceny z jednostką i trafia do PDF-u @mobile", async ({ page }) => {
+  await skipCompanyQuestion(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/?settings=ogolne");
   await page.getByLabel("Nazwa pozycji cennika").fill("Malowanie");

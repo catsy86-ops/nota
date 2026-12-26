@@ -10,7 +10,8 @@ import { downloadBlob } from "@/lib/downloadBlob";
 import { shareOrCopy } from "@/lib/shareOrCopy";
 import { billingCsv, billingText, money, parseAmount, PAYMENT_NOTE_MAX, type SiteBilling } from "@/lib/study/billing";
 import { addPayment, removePayment } from "@/lib/study/billingStore";
-import { bankAccountStore, companyNameStore } from "@/lib/study/companyPrefs";
+import { ensureCompany } from "@/lib/study/company";
+import { bankAccountStore } from "@/lib/study/companyPrefs";
 import { billedInvoices, leftToInvoice } from "@/lib/study/billingInvoice";
 import { useInvoices, useInvoiceStatuses } from "@/lib/ksef/invoicesStore";
 import { InvoiceDialog } from "./InvoiceDialog";
@@ -80,8 +81,10 @@ export function SiteBillingDues({ site, billing, hours, points }: {
 
   async function sendPdf() {
     try {
+      const company = await ensureCompany();
+      if (company === null) return;
       const [{ buildBillingPdf, billingPdfName }, { sharePdf }] = await Promise.all([import("@/lib/study/billingPdf"), import("@/lib/study/pdfWriter")]);
-      const blob = await buildBillingPdf(site.name, st, { company: companyNameStore.get(), today });
+      const blob = await buildBillingPdf(site.name, st, { company, today, account: bankAccountStore.get().trim() });
       if ((await sharePdf(blob, billingPdfName(site.name))) === "downloaded") toast.success("Pobrano PDF rozliczenia");
     } catch {
       pdfFailed("Nie udało się zrobić PDF");

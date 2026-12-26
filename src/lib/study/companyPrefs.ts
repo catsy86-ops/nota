@@ -9,14 +9,13 @@ import { PRACA } from "@/lib/storage/names";
  * Trzymana na urządzeniu: to dane firmy, nie budowy, więc nie idzie do dokumentu Nauki.
  */
 const COMPANY_NAME_KEY = PRACA.companyName;
-export const COMPANY_NAME_MAX = 80;
+export const COMPANY_NAME_MAX = 200;
 
 export const companyNameStore = createPersistedStore<string>(COMPANY_NAME_KEY, "", {
   merge: (def, stored) => (typeof stored === "string" ? stored.slice(0, COMPANY_NAME_MAX) : def),
 });
 
 export const setCompanyName = (name: string) => companyNameStore.set(name.slice(0, COMPANY_NAME_MAX));
-export const useCompanyName = () => companyNameStore.use();
 
 /** Numer konta do przypomnień o należności (B4.2); na urządzeniu, jak nazwa firmy. Pusty = wiadomość bez konta. */
 const BANK_ACCOUNT_KEY = PRACA.bankAccount;

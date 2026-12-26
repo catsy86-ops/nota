@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
-import { inCard, inPapiery, openJournalTool, journalTool, reloadWhenSaved } from "./helpers";
+import { inCard, inPapiery, openJournalTool, journalTool, reloadWhenSaved, skipCompanyQuestion } from "./helpers";
 
 // H3.4 Zlecenia własne (fuchy): założenie z listy „Zlecenia”, wycena z marżą, statusy, „Niezapłacone”,
 // PDF wyceny, termin w Kalendarzu, „To nie jest fucha” z „Cofnij”.
@@ -88,6 +88,7 @@ test("fucha: wycena z marżą, status „Zrobione” liczy się do niezapłacony
 });
 
 test("fucha: PDF wyceny, termin w Kalendarzu, „To nie jest fucha” z „Cofnij”, axe", async ({ page }) => {
+  await skipCompanyQuestion(page);
   await page.setViewportSize({ width: 1440, height: 1000 });
   const card = await newJob(page);
   const job = card.getByTestId("site-job");
@@ -168,6 +169,7 @@ test("H3.6: raport „Wszystkie budowy szefa” bez fuch, „Wszystkie moje zlec
 });
 
 test("H3.5: po „Zrobione” podpis klienta i PDF „Potwierdzenie wykonania” z obrazem podpisu", async ({ page }) => {
+  await skipCompanyQuestion(page);
   await page.setViewportSize({ width: 1440, height: 1000 });
   const card = await newJob(page);
   const job = card.getByTestId("site-job");

@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect } from "@playwright/test";
+import { skipCompanyQuestion } from "./helpers";
 
 // P3.1 / P3.2 Protokół próby szczelności z wpisu z próbą: instalacja, podpis, PDF; gaz tylko jako formularz.
 test.beforeEach(async ({ page }) => {
@@ -22,6 +23,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("protokół próby: instalacja, gaz bez wyniku, podpis i plik PDF", async ({ page }) => {
+  await skipCompanyQuestion(page);
   await page.goto("/praca");
   const entry = page.locator("[data-journal-entry]");
   await entry.getByRole("button", { name: "Opcje wpisu" }).click();

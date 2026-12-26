@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { inCard } from "./helpers";
+import { inCard, skipCompanyQuestion } from "./helpers";
 
 // P2.3 Usterki w karcie budowy: odpowiedzialny, termin (z czerwienią po terminie) i zdjęcie po naprawie.
 const PNG_B64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
@@ -65,6 +65,7 @@ test("usterka: odpowiedzialny i termin zapisują się, po terminie jest czerwony
 });
 
 test("usterka z Budowy: aparat, opis z dymku, stany naprawy i lista PDF (PR1–PR3) @mobile", async ({ page }) => {
+  await skipCompanyQuestion(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/praca");
   await page.getByRole("tab", { name: "Budowa" }).click();
