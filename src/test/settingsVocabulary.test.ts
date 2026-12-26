@@ -15,6 +15,7 @@ const FILES = [
   ...readdirSync(join(SRC, "components/settings")).map((name) => join(SRC, "components/settings", name)),
   join(SRC, "components/SettingsDialog.tsx"),
   join(SRC, "components/SyncSettings.tsx"),
+  ...libFiles(join(SRC, "components/sync")),
   join(SRC, "hooks/useBackupReminders.ts"),
   // 4.10 planu dopracowania: komunikaty z logiki (import, kopia, załączniki, synchronizacja) też czyta użytkownik.
   ...libFiles(join(SRC, "lib")),

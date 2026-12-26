@@ -5,8 +5,7 @@ import { lazyPart } from "@/lib/lazyOptional";
 import { QRCodeSVG } from "qrcode.react";
 import { Suspense } from "react";
 const QrScanDialog = lazyPart(() => import("@/components/sync/QrScanDialog").then((m) => ({ default: m.QrScanDialog })));
-import { Wifi, WifiOff, Copy, Check, LogOut, Eye, EyeOff } from "lucide-react";
-import { Switch } from "@/components/ui/switch";
+import { Copy, Check, LogOut, Eye, EyeOff } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ToggleRow } from "@/components/settings/SettingsShared";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -19,31 +18,20 @@ import { DeviceRegistryList } from "@/components/sync/DeviceRegistryList";
 import { useRekeyRecord } from "@/lib/sync/rekeyRuntime";
 import { legacyEndsAt, readLegacyIdle } from "@/lib/legacyRoomIdle";
 import { toast } from "sonner";
-import { acknowledgeRelayWarning, checkRelay, deleteRelayRoom, getRelayUrl, setRelayUrl, useRelayView, validRelayUrl, type RelayView } from "@/lib/sync/relayRuntime";
+import { deleteRelayRoom, getRelayUrl } from "@/lib/sync/relayRuntime";
 import { format, formatDistanceToNow } from "date-fns";
-import { syncErrorText } from "@/lib/syncErrorText";
-import { relayErrorHint } from "@/lib/sync/relayErrorHint";
-import { LocalServerNote } from "@/components/settings/LocalServerNote";
+import { RelayServer } from "@/components/sync/RelayServer";
+import { SignalingServers } from "@/components/sync/SignalingServers";
+import { SyncStatusCard } from "@/components/sync/SyncStatusCard";
 import { seenOffline, useSeenDevices, useSyncedDevices } from "@/lib/syncSeen";
 import { pl } from "date-fns/locale";
 import {
-  useSyncState, type SyncState, startPairing, joinWithCode, pauseSync, resumeSync, forgetPairing,
-  getSignalingServers, setSignalingServers, parseSignalingList, wasShortCodeDropped, getLegacyRoom, setLegacyRoom, expireLegacyRoomIfIdle,
-  codeFromPaste, codeKind, parseCode, CODE_LENGTH_SHORT, getDeviceName, setDeviceName, groupIsV3Only, useNewCodeProposal, restartRelay,
+  useSyncState, startPairing, joinWithCode, forgetPairing, wasShortCodeDropped, getLegacyRoom, setLegacyRoom, expireLegacyRoomIfIdle,
+  codeFromPaste, codeKind, parseCode, CODE_LENGTH_SHORT, getDeviceName, setDeviceName, groupIsV3Only, useNewCodeProposal,
 } from "@/lib/yjsSync";
 import { cardVariant } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { devicesPl } from "@/lib/plural";
 import { TAP } from "@/lib/platform";
-
-/** Jedno zdanie o tym, na którym etapie synchronizacja stoi (bez żargonu). */
-function diagnosis(s: SyncState): string {
-  if (s.lastError) return syncErrorText(s.lastError);
-  if (s.status === "connected" && s.peerCount === 0) return "Połączono z serwerami. Drugie urządzenie jeszcze nie dołączyło — wpisz na nim ten kod albo zeskanuj QR.";
-  if (s.signalingTotal > 0 && s.signalingUp === 0) return "Nie ma połączenia z serwerem łączącym urządzenia. Sprawdź internet; połączenie wznowi się samo.";
-  if (s.status === "connecting") return `Łączenie z serwerami (${s.signalingUp} z ${s.signalingTotal || "?"}).`;
-  return "";
-}
 
 interface Props {
   prefillCode?: string;
@@ -113,15 +101,6 @@ export function SyncSettings({ prefillCode, prefillV3 }: Props) {
     setDeviceName(deviceName);
     setDeviceNameDraft(getDeviceName());
     toast.success("Zapisano nazwę urządzenia");
-  }
-
-  function handleToggle(checked: boolean) {
-    if (checked) {
-      if (syncState.code) resumeSync();
-      else startPairing();
-    } else {
-      pauseSync();
-    }
   }
 
   const joinCode = parseCode(joinInput).code;
@@ -201,15 +180,6 @@ export function SyncSettings({ prefillCode, prefillV3 }: Props) {
   const codeIsLong = !!syncState.code && codeKind(syncState.code) === "long";
   const legacyIdle = legacyRoom ? readLegacyIdle() : null;
 
-  const statusLabel =
-    syncState.status === "rekeyed"
-      ? "Wstrzymana — kod zmieniono na innym urządzeniu"
-      : syncState.status === "connected" && syncState.peerCount > 0
-      ? `Połączono — ${devicesPl(syncState.peerCount)}`
-      : syncState.status === "connected" || syncState.status === "connecting"
-        ? "Aktywna — szukanie urządzeń…"
-        : "Wyłączona";
-
   const inGroup = !!syncState.code;
   const rekeyed = syncState.status === "rekeyed";
 
@@ -282,39 +252,7 @@ export function SyncSettings({ prefillCode, prefillV3 }: Props) {
 
   return (
     <div className="space-y-4">
-      <div className={cn(cardVariant("inset"), "flex items-center justify-between gap-4 px-4 py-3")}>
-        <div className="flex items-start gap-3 min-w-0">
-          {rekeyed ? (
-            <WifiOff className="size-5 text-warning-ink shrink-0 mt-0.5" />
-          ) : syncState.status !== "disabled" ? (
-            <Wifi className="size-5 text-primary-ink shrink-0 mt-0.5" />
-          ) : (
-            <WifiOff className="size-5 text-muted-foreground shrink-0 mt-0.5" />
-          )}
-          <div className="min-w-0">
-            <p className="text-sm font-semibold">Synchronizacja między urządzeniami</p>
-            <p className="ui-hint mt-0.5" role="status" aria-live="polite">{statusLabel}</p>
-            {syncState.status !== "disabled" && !rekeyed && (
-              <p className="ui-hint mt-1" data-testid="sync-diagnosis">{diagnosis(syncState)}</p>
-            )}
-            {syncState.status !== "disabled" && !rekeyed && (
-              <p className="text-2xs text-muted-foreground mt-0.5">
-                {syncState.lastSyncedAt
-                  ? `Ostatnia zmiana z innego urządzenia: ${formatDistanceToNow(syncState.lastSyncedAt, { addSuffix: true, locale: pl })}`
-                  : "W tej sesji nie przyszła jeszcze żadna zmiana z innego urządzenia"}
-              </p>
-            )}
-            {syncState.lastError && (
-              // 5.6: zdanie z radą jest wyżej (diagnoza); surowy komunikat tylko dla zgłoszenia błędu.
-              <details className="disclosure mt-0.5 text-2xs text-muted-foreground">
-                <summary className="cursor-pointer text-destructive-ink">Szczegóły błędu</summary>
-                <code className="mt-0.5 block break-all font-mono">{syncState.lastError}</code>
-              </details>
-            )}
-          </div>
-        </div>
-        <Switch checked={syncState.status !== "disabled"} onCheckedChange={handleToggle} aria-label="Synchronizacja między urządzeniami" />
-      </div>
+      <SyncStatusCard />
 
       {rekeyed && <RekeyedCard onPairAgain={focusJoin} />}
       {!rekeyed && proposal.kind && <NewCodeCard kind={proposal.kind} />}
@@ -534,207 +472,5 @@ export function SyncSettings({ prefillCode, prefillV3 }: Props) {
         </div>
       )}
     </div>
-  );
-}
-
-/**
- * Przekaźnik E2E (opcjonalny): zmiany docierają także wtedy, gdy drugie urządzenie jest wyłączone.
- * Serwer widzi tylko zaszyfrowane wpisy — patrz `relay-server/README.md`.
- */
-function RelayServer() {
-  const sync = useSyncState();
-  const view = useRelayView();
-  const [saved, setSaved] = useState(() => getRelayUrl());
-  const [draft, setDraft] = useState(() => saved);
-  const valid = validRelayUrl(draft);
-  // Pusty pole znaczy „wyłącz”; niepoprawny adres nie da się zapisać.
-  const nextUrl = draft.trim() === "" ? "" : valid;
-  const [probe, setProbe] = useState<string | null>(null);
-
-  async function handleTest() {
-    const target = valid ?? saved;
-    if (!target) return;
-    setProbe("Sprawdzam…");
-    const r = await checkRelay(target);
-    setProbe(r.ok ? `Przekaźnik odpowiada (pokoi: ${r.rooms}).` : r.reason);
-  }
-
-  function handleSave() {
-    setRelayUrl(draft);
-    const url = getRelayUrl();
-    setSaved(url);
-    setDraft(url);
-    // Zmiana adresu działa od razu, jeśli synchronizacja już trwa.
-    // Przez bramkę wymiany kodu: w `rekeyed` przekaźnik stoi.
-    restartRelay();
-    toast.success(url ? "Zapisano przekaźnik" : "Wyłączono przekaźnik");
-  }
-
-  return (
-    <details className={cn(cardVariant("inset"), "disclosure group p-3 text-xs")} open={saved !== "" || undefined}>
-      <summary className="cursor-pointer font-semibold text-foreground select-none">
-        Przekaźnik {saved ? "(włączony)" : "(wyłączony)"}
-      </summary>
-      <div className="mt-3 space-y-2">
-        <p className="text-muted-foreground">
-          Zmiany dochodzą nawet wtedy, gdy drugie urządzenie jest wyłączone. Serwer przechowuje
-          zaszyfrowany zapis i nie zna treści ani kodu synchronizacji. Pusty adres = tylko połączenie
-          bezpośrednie między urządzeniami.
-        </p>
-        <label htmlFor="relay-url" className="sr-only">Adres przekaźnika</label>
-        <Input
-          id="relay-url"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          placeholder="https://sync.example.com"
-          spellCheck={false}
-          inputMode="url"
-          className="font-mono text-base sm:text-xs"
-        />
-        {draft.trim() !== "" && !valid && (
-          <p className="text-destructive-ink">Adres musi zaczynać się od https:// (albo http://localhost).</p>
-        )}
-        {valid && <LocalServerNote urls={[draft]} />}
-        <p className="flex items-start gap-2 text-foreground" aria-live="polite">
-          <span aria-hidden className={`mt-1 inline-block size-2 shrink-0 rounded-full ${relayDotClass(view.status, sync.status)}`} />
-          <span>{relayStatusText(view, sync.status)}</span>
-        </p>
-        <RelayErrorAction view={view} />
-        {probe && <p className="text-muted-foreground" aria-live="polite">{probe}</p>}
-        {view.warning && (
-          <div role="alert" className={cn(cardVariant("status", "warning"), "space-y-2 bg-warning/10 p-2 text-foreground")}>
-            <p>{RELAY_WARNING_TEXT[view.warning]}</p>
-            <div className="flex justify-end">
-              <Button type="button" size="sm" variant="outline" onClick={() => void acknowledgeRelayWarning()}>Rozumiem</Button>
-            </div>
-          </div>
-        )}
-        <div className="flex justify-end gap-2">
-          {saved && <Button type="button" size="sm" variant="ghost" onClick={() => setDraft("")}>Wyczyść</Button>}
-          <Button type="button" size="sm" variant="outline" onClick={handleTest} disabled={!(valid ?? saved)}>Testuj</Button>
-          <Button type="button" size="sm" onClick={handleSave} disabled={nextUrl === null || nextUrl === saved}>
-            Zapisz przekaźnik
-          </Button>
-        </div>
-      </div>
-    </details>
-  );
-}
-
-/** S2.3: ostrzeżenia o serwerze przekaźnika (`docs-zrobione/plan-wiadomosci-i-cofniecia.md` §2.2). */
-const RELAY_WARNING_TEXT: Record<NonNullable<RelayView["warning"]>, string> = {
-  rollback:
-    "Serwer pośredniczący cofnął się do starszego stanu. Twoje dane są bezpieczne na tym urządzeniu i zostały wysłane ponownie. Jeśli to nie Twój serwer albo zdarza się to znowu — zmień serwer.",
-  "reset-loop":
-    "Serwer pośredniczący kilka razy w ciągu doby zaczynał zapis od nowa. Twoje dane są bezpieczne na tym urządzeniu i zostały wysłane ponownie. Jeśli to się powtarza — sprawdź serwer albo zmień go.",
-  split:
-    "Inne urządzenie w grupie widzi na serwerze pośredniczącym inny stan niż to. Część zmian mogła tu nie dotrzeć. Twoje dane są bezpieczne na tym urządzeniu. Jeśli to nie Twój serwer albo zdarza się to znowu — zmień serwer.",
-};
-
-/** Kropka przy statusie: kolor niesie stan wizualnie, tekst obok mówi to samo dla czytnika. */
-function relayDotClass(status: RelayView["status"], syncStatus: string): string {
-  if (!getRelayUrl() || syncStatus === "disabled") return "bg-muted-foreground/40";
-  switch (status) {
-    case "online":
-      return "bg-success";
-    case "connecting":
-      return "bg-muted-foreground motion-safe:animate-pulse";
-    case "offline":
-      return "bg-warning";
-    case "error":
-      return "bg-destructive";
-    default:
-      return "bg-muted-foreground/40";
-  }
-}
-
-function relayStatusText(view: RelayView, syncStatus: string): string {
-  if (!getRelayUrl()) return "Wyłączony.";
-  if (syncStatus === "disabled") return "Synchronizacja jest wyłączona — przekaźnik wystartuje razem z nią.";
-  switch (view.status) {
-    case "online":
-      return view.syncedAt ? `Połączono. Ostatnio zsynchronizowano ${formatDistanceToNow(view.syncedAt, { addSuffix: true, locale: pl })}.` : "Połączono.";
-    case "connecting":
-      return "Łączenie z przekaźnikiem…";
-    case "offline":
-      return "Brak połączenia z przekaźnikiem. Połączy się samo, gdy sieć wróci.";
-    case "error":
-      return relayErrorHint(view.code)?.text ?? view.detail ?? "Przekaźnik zgłasza błąd.";
-    default:
-      return view.elsewhere ? "Synchronizuje inna karta tej przeglądarki — ta przejmie, gdy tamta się zamknie." : "Czeka na start.";
-  }
-}
-
-/** Przycisk przy wskazówce błędu (ROOM_FULL → panel „Zmiana kodu”), gdy panel jest na stronie. */
-function RelayErrorAction({ view }: { view: RelayView }) {
-  const action = view.status === "error" ? relayErrorHint(view.code)?.action : undefined;
-  if (!action) return null;
-  function go() {
-    const el = document.querySelector<HTMLElement>(`[data-testid="${action!.target}"]`);
-    if (!el) return;
-    el.scrollIntoView({ block: "start", behavior: "smooth" });
-    el.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
-  }
-  return (
-    <div className="flex justify-end">
-      <Button type="button" size="sm" variant="outline" onClick={go} data-testid="relay-error-action">{action.label}</Button>
-    </div>
-  );
-}
-
-/**
- * Własne serwery sygnalizacyjne. Publiczne serwery `y-webrtc` to cudza
- * infrastruktura — gdy znikną, sync cicho przestanie działać. Domyślnie puste.
- */
-function SignalingServers() {
-  const [saved, setSaved] = useState(() => getSignalingServers());
-  const [draft, setDraft] = useState(() => saved.join("\n"));
-  const { valid, invalid } = parseSignalingList(draft);
-  const dirty = valid.join("\n") !== saved.join("\n");
-
-  function handleSave() {
-    setSignalingServers(valid);
-    setSaved(valid);
-    setDraft(valid.join("\n"));
-    toast.success(valid.length ? "Zapisano serwery łączące urządzenia" : "Przywrócono domyślne serwery");
-  }
-
-  return (
-    <details className={cn(cardVariant("inset"), "disclosure group p-3 text-xs")} open={saved.length > 0 || undefined}>
-      <summary className="cursor-pointer font-semibold text-foreground select-none">
-        Serwery łączące urządzenia {saved.length > 0 ? `(własne: ${saved.length})` : "(domyślne)"}
-      </summary>
-      <div className="mt-3 space-y-2">
-        <p className="text-muted-foreground">
-          Pomagają urządzeniom się odnaleźć — treść notatek przez nie nie przechodzi. Puste pole to
-          publiczne serwery Yjs. Wszystkie urządzenia w grupie muszą mieć tę samą listę.
-        </p>
-        <p className="text-foreground">
-          Uwaga: zmiana tylko na jednym urządzeniu może je odłączyć od grupy — tam, gdzie lista się nie zgadza, urządzenia się nie znajdą. Zmień listę na wszystkich urządzeniach tak samo, zanim wrócisz do synchronizacji.
-        </p>
-        <label htmlFor="signaling-servers" className="sr-only">Adresy serwerów, po jednym w linii</label>
-        <textarea
-          id="signaling-servers"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          placeholder="wss://sygnalizacja.example.com"
-          rows={3}
-          spellCheck={false}
-          className="w-full rounded-control border border-input bg-background px-3 py-2 font-mono text-base sm:text-xs ring-offset-background placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-        />
-        {invalid.length > 0 && (
-          <p className="text-destructive-ink">
-            Nie zostanie zapisane (adres musi zaczynać się od wss://, a ws:// tylko na tym komputerze): {invalid.join(", ")}
-          </p>
-        )}
-        <LocalServerNote urls={valid} />
-        <div className="flex justify-end gap-2">
-          {saved.length > 0 && (
-            <Button type="button" size="sm" variant="ghost" onClick={() => setDraft("")}>Wyczyść</Button>
-          )}
-          <Button type="button" size="sm" onClick={handleSave} disabled={!dirty}>Zapisz serwery</Button>
-        </div>
-      </div>
-    </details>
   );
 }
