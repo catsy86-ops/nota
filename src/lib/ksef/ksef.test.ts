@@ -137,6 +137,22 @@ describe("XML FA(3)", () => {
     expect(x).toContain("<P_12>0 KR</P_12>");
   });
 
+  it("„zw”: P_13_7 bez kwoty podatku, a w adnotacjach przepis zwalniający; bez podstawy faktura nie przejdzie", () => {
+    const zw = invoice({ priceMode: "net", exemption: "art. 113 ust. 1 ustawy o VAT", lines: [{ name: "Usługa", unit: "szt.", qtyMilli: 2000, unitPrice: 5000, rate: "zw" }] });
+    const x = buildFa3Xml(zw, 0);
+    expect(x).toContain("<P_13_7>100.00</P_13_7><P_15>100.00</P_15>");
+    expect(x).not.toContain("<P_14_");
+    expect(x).toContain("<P_12>zw</P_12>");
+    expect(x).toContain("<Zwolnienie><P_19>1</P_19><P_19A>art. 113 ust. 1 ustawy o VAT</P_19A></Zwolnienie>");
+    expect(xml).toContain("<Zwolnienie><P_19N>1</P_19N></Zwolnienie>");
+    expect(validateInvoice(zw)).toEqual([]);
+    for (const exemption of [undefined, " ", "x".repeat(257)]) expect(validateInvoice({ ...zw, exemption }).map((p) => p.field)).toEqual(["exemption"]);
+    // Anulowanie całości: pozycje „zw” są już tylko w stanie przed korektą, a podstawa nadal musi być.
+    const cancelled = buildFa3Xml({ ...zw, lines: [], correction: { originalNumber: "FV/A/2026/001", originalIssueDate: "2026-11-11", reason: "Rezygnacja", type: 1, linesBefore: zw.lines } }, 0);
+    expect(cancelled).toContain("<P_13_7>-100.00</P_13_7><P_15>-100.00</P_15>");
+    expect(cancelled).toContain("<P_19>1</P_19>");
+  });
+
   it("płatność: przelew z rachunkiem i terminem, gotówka bez rachunku", () => {
     const x = buildFa3Xml(invoice({ payment: { form: 6, dueDate: "2026-11-25", account: "PL61 1090 1014 0000 0712 1981 2874" } }), 0);
     expect(x).toContain("<Platnosc><TerminPlatnosci><Termin>2026-11-25</Termin></TerminPlatnosci><FormaPlatnosci>6</FormaPlatnosci><RachunekBankowy><NrRB>PL61109010140000071219812874</NrRB></RachunekBankowy></Platnosc>");

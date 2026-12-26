@@ -18,7 +18,7 @@ import { billingPriceMode, linesFromBilling } from "@/lib/study/billingInvoice";
 import { useSitePaid } from "@/lib/study/billingStore";
 import type { SiteInfo } from "@/lib/study/sites";
 import { DEMO_SITE_ID } from "@/lib/study/siteKey";
-import { computeInvoice, invoiceGaps, validateInvoice, VAT_RATES, type Invoice, type InvoiceProblem, type PriceMode, type VatRate } from "@/lib/ksef/invoice";
+import { computeInvoice, DEFAULT_EXEMPTION, EXEMPTION_MAX, invoiceGaps, rateText, validateInvoice, VAT_RATES, type Invoice, type InvoiceProblem, type PriceMode, type VatRate } from "@/lib/ksef/invoice";
 import { issueInvoice, seriesUsedElsewhere, useInvoices, useInvoiceStatuses } from "@/lib/ksef/invoicesStore";
 import { findDuplicateNumbers } from "@/lib/ksef/numbering";
 import { getDeviceId, sellerStore, setSeller, useSeries, type SellerPrefs } from "@/lib/ksef/sellerPrefs";
@@ -81,8 +81,13 @@ export function InvoiceDialog({ open, onOpenChange, site, job, billing }: {
   const client = useSiteClient(site.id);
   const [buyer, setBuyer] = useState(() => (client ? buyerFromClient(client) : { name: site.investor ?? "", nip: "", address1: site.address, address2: "" }));
   // Tryb cen i stawka z wyceny (3.2): „Ceny netto + VAT” → netto, „brutto” albo bez VAT → brutto jak dotąd.
-  const [priceMode, setPriceMode] = useState<PriceMode>(job ? (job.doc?.vatMode === "net" ? "net" : "gross") : billingPriceMode(billing.billed));
-  const [rate, setRate] = useState<VatRate>(job?.doc?.vatRate ?? 23);
+  const [chosenMode, setPriceMode] = useState<PriceMode>(job ? (job.doc?.vatMode === "net" ? "net" : "gross") : billingPriceMode(billing.billed));
+  const [chosenRate, setRate] = useState<VatRate>(job?.doc?.vatRate ?? 23);
+  // Zwolniony z VAT: jedna stawka „zw” na wszystkich pozycjach, ceny bez podziału na netto i brutto.
+  const exempt = vat === "exempt";
+  const priceMode: PriceMode = exempt ? "net" : chosenMode;
+  const rate: VatRate = exempt ? "zw" : chosenRate;
+  const exemption = seller.exemption ?? DEFAULT_EXEMPTION;
   /** Stawki ustawione osobno dla pozycji (indeks → stawka); zmiana stawki ogólnej je zeruje. */
   const [overrides, setOverrides] = useState<Record<number, VatRate>>({});
   const [form, setForm] = useState<1 | 2 | 6 | 7>(6);
@@ -99,18 +104,19 @@ export function InvoiceDialog({ open, onOpenChange, site, job, billing }: {
   // Konto w postaci kanonicznej (IBAN bez spacji); zły numer zostaje surowy, żeby `validateInvoice` go pokazał.
   const [accountText, setAccountText] = useState(() => bankAccountStore.get());
   const account = useMemo(() => { const raw = accountText.trim(); return cleanAccount(raw).value || raw; }, [accountText]);
-  const lines = useMemo(() => (job ? linesFromJob(job, rate) : linesFromBilling(billing.statement, billing.billed, rate)).map((l, i) => (overrides[i] === undefined ? l : { ...l, rate: overrides[i] })), [job, billing, rate, overrides]);
+  const lines = useMemo(() => (job ? linesFromJob(job, rate) : linesFromBilling(billing.statement, billing.billed, rate)).map((l, i) => (exempt || overrides[i] === undefined ? l : { ...l, rate: overrides[i] })), [job, billing, rate, exempt, overrides]);
   const { name: sName, nip: sNip, address1: sAddress1, address2: sAddress2 } = seller;
   const draft: Omit<Invoice, "number"> = useMemo(() => ({
     issueDate: today, saleDate, seller: { name: sName, nip: sNip, address1: sAddress1, address2: sAddress2 }, buyer, priceMode, lines,
     payment: { form, ...(form === 6 || form === 2 ? { dueDate: due } : {}), ...(form === 6 && account ? { account } : {}) },
-  }), [today, saleDate, sName, sNip, sAddress1, sAddress2, buyer, priceMode, lines, form, due, account]);
+    ...(exempt ? { exemption: exemption.trim() } : {}),
+  }), [today, saleDate, sName, sNip, sAddress1, sAddress2, buyer, priceMode, lines, form, due, account, exempt, exemption]);
   const totals = useMemo(() => computeInvoice({ lines, priceMode }), [lines, priceMode]);
 
   /** Starsza wycena liczyła wartości bez zaokrąglania cen jednostkowych: różnicę widać przed wystawieniem, nie u klienta. */
   const quoted = job ? quoteSummary(job).payable : undefined;
   const sameVat = Object.keys(overrides).length === 0 && (!job?.doc?.vatMode || (rate === job.doc.vatRate && priceMode === job.doc.vatMode));
-  const roundingGap = quoted !== undefined && sameVat && (job?.doc?.vatMode || priceMode === "gross") && toGr(quoted) !== totals.gross;
+  const roundingGap = quoted !== undefined && (exempt || (sameVat && (job?.doc?.vatMode || priceMode === "gross"))) && toGr(quoted) !== totals.gross;
 
   /** Zlecenie ma już fakturę, której korekty nie wyzerowały: druga na to samo to zwykle podwójne stuknięcie (audyt P4). */
   const already = job ? mine.find((r) => (balances.get(r.id)?.gross ?? 0) > 0) : undefined;
@@ -209,10 +215,13 @@ export function InvoiceDialog({ open, onOpenChange, site, job, billing }: {
               </button>
             ))}
           </div>
-          {vat === "exempt" && (
-            <p role="status" className="rounded-control bg-warning/15 px-2 py-1.5 text-sm text-foreground" data-testid="invoice-exempt">
-              Tu powstają tylko faktury z naliczonym VAT, a VAT wpisany na fakturze trzeba zapłacić także przy zwolnieniu. Fakturę ze stawką „zw” wystaw w bezpłatnej aplikacji Ministerstwa Finansów albo u księgowej.
-            </p>
+          {exempt && (
+            <div className="space-y-1" data-testid="invoice-exempt">
+              <label className="block space-y-1 text-xs text-muted-foreground">Podstawa zwolnienia z VAT
+                <input {...mark("exemption")} value={exemption} onChange={(e) => setSellerState((s) => ({ ...s, exemption: e.target.value }))} maxLength={EXEMPTION_MAX} className={fieldCls} />
+              </label>
+              <p className="ui-hint">Faktura będzie bez VAT, ze stawką „zw”. Najczęściej to art. 113 ust. 1 (mały obrót), a w roku założenia firmy ust. 9. Nie masz pewności? Zapytaj księgową.</p>
+            </div>
           )}
           <input {...mark("seller.name")} aria-label="Nazwa sprzedawcy" placeholder="Nazwa firmy" value={seller.name} onChange={set("name")} className={fieldCls} />
           <div className="grid grid-cols-2 gap-2">
@@ -246,11 +255,11 @@ export function InvoiceDialog({ open, onOpenChange, site, job, billing }: {
         </fieldset>
 
         <fieldset className="min-w-0 space-y-2">
-          <legend className="section-caps">Ceny i VAT</legend>
+          <legend className="section-caps">{exempt ? "Pozycje" : "Ceny i VAT"}</legend>
           {job?.doc?.discount !== undefined && (
             <p className="ui-hint" data-testid="invoice-discount">Rabat z wyceny ({job.doc.discount}%) jest wliczony w ceny pozycji.</p>
           )}
-          <div className="flex flex-wrap items-center gap-2" role="group" aria-label={job ? "Ceny w wycenie są" : "Kwoty w rozliczeniu są"}>
+          {!exempt && <div className="flex flex-wrap items-center gap-2" role="group" aria-label={job ? "Ceny w wycenie są" : "Kwoty w rozliczeniu są"}>
             {(["gross", "net"] as const).map((m) => (
               <button key={m} type="button" aria-pressed={priceMode === m} onClick={() => setPriceMode(m)}
                 className={cn("pressable rounded-full border px-3 py-1 text-sm coarse:min-h-11", priceMode === m ? "border-primary bg-primary/10 font-medium" : "border-border text-muted-foreground")}>
@@ -263,27 +272,27 @@ export function InvoiceDialog({ open, onOpenChange, site, job, billing }: {
                 {VAT_RATES.map((r) => <option key={r} value={r}>{r === 0 ? "0% (krajowa)" : `${r}%`}</option>)}
               </Select>
             </label>
-          </div>
+          </div>}
           <ul className="space-y-1 text-sm" aria-label="Pozycje faktury">
             {lines.map((l, i) => (
               <li key={i} className="flex flex-wrap items-baseline justify-end gap-x-2 gap-y-1 sm:flex-nowrap" data-testid="invoice-line">
                 <span className="min-w-0 flex-1 break-words phone:basis-full">{l.name}</span>
                 <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">{l.qtyMilli / 1000} {l.unit}</span>
-                <Select aria-label={`Stawka VAT pozycji ${i + 1}`} value={l.rate} onChange={(e) => setOverrides((o) => ({ ...o, [i]: Number(e.target.value) as VatRate }))} size="sm" className="shrink-0">
-                  {VAT_RATES.map((r) => <option key={r} value={r}>{r === 0 ? "0%" : `${r}%`}</option>)}
-                </Select>
+                {!exempt && <Select aria-label={`Stawka VAT pozycji ${i + 1}`} value={l.rate} onChange={(e) => setOverrides((o) => ({ ...o, [i]: Number(e.target.value) as VatRate }))} size="sm" className="shrink-0">
+                  {VAT_RATES.map((r) => <option key={r} value={r}>{rateText(r)}</option>)}
+                </Select>}
                 <span className="shrink-0 font-mono tabular-nums">{fromGrosze(totals.lines[i].gross)}</span>
               </li>
             ))}
           </ul>
           <dl className="space-y-0.5 border-t border-dashed border-border pt-1 text-sm">
-            <div className="flex justify-between"><dt className="text-muted-foreground">Netto</dt><dd className="font-mono tabular-nums">{fromGrosze(totals.net)}</dd></div>
-            <div className="flex justify-between"><dt className="text-muted-foreground">VAT</dt><dd className="font-mono tabular-nums">{fromGrosze(totals.vat)}</dd></div>
-            <div className="flex justify-between text-base font-semibold"><dt>Brutto</dt><dd className="font-mono tabular-nums" data-testid="invoice-gross">{fromGrosze(totals.gross)}</dd></div>
+            {!exempt && <div className="flex justify-between"><dt className="text-muted-foreground">Netto</dt><dd className="font-mono tabular-nums">{fromGrosze(totals.net)}</dd></div>}
+            {!exempt && <div className="flex justify-between"><dt className="text-muted-foreground">VAT</dt><dd className="font-mono tabular-nums">{fromGrosze(totals.vat)}</dd></div>}
+            <div className="flex justify-between text-base font-semibold"><dt>{exempt ? "Razem, bez VAT" : "Brutto"}</dt><dd className="font-mono tabular-nums" data-testid="invoice-gross">{fromGrosze(totals.gross)}</dd></div>
           </dl>
           {roundingGap && (
             <p role="status" className="rounded-control bg-warning/15 px-2 py-1.5 text-sm text-foreground" data-testid="invoice-quote-gap">
-              Wycena jest na {money(quoted!)}, a faktura na {fromGrosze(totals.gross)}, bo na fakturze ceny jednostkowe są zaokrąglone do grosza.
+              Wycena jest na {money(quoted!)}, a faktura na {fromGrosze(totals.gross)}, bo {exempt && job?.doc?.vatMode === "net" ? "wycena dolicza VAT, a Ty jesteś z niego zwolniony. Popraw VAT w wycenie." : "na fakturze ceny jednostkowe są zaokrąglone do grosza."}
             </p>
           )}
         </fieldset>
@@ -317,7 +326,7 @@ export function InvoiceDialog({ open, onOpenChange, site, job, billing }: {
         )}
 
         {demo && <p className="ui-hint" data-testid="invoice-demo">To przykładowa budowa. Faktura dostałaby prawdziwy numer i nie dałoby się jej usunąć, więc wystawisz ją dopiero we własnej budowie.</p>}
-        <Button type="button" onClick={() => start()} disabled={busy || demo || lines.length === 0 || vat === "exempt"} className="w-full coarse:h-11" data-testid="invoice-issue">
+        <Button type="button" onClick={() => start()} disabled={busy || demo || lines.length === 0} className="w-full coarse:h-11" data-testid="invoice-issue">
           <FileCode2 className="size-4" aria-hidden />Wystaw fakturę{quickProblems > 0 && " (uzupełnij dane)"}
         </Button>
 

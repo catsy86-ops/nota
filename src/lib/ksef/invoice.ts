@@ -10,7 +10,13 @@ import { stripInvalidXml } from "./xml";
 
 /** Stawki obsługiwane w Etapie 1 (czynny podatnik, usługi dla klientów krajowych). `0` = „0 KR” (0% krajowa). */
 export const VAT_RATES = [23, 8, 5, 0] as const;
-export type VatRate = (typeof VAT_RATES)[number];
+/** Wszystkie stawki, które mogą stać na fakturze; „zw” wymaga podstawy zwolnienia (`Invoice.exemption`). */
+export const INVOICE_RATES = [...VAT_RATES, "zw"] as const;
+export type VatRate = (typeof INVOICE_RATES)[number];
+export const rateText = (rate: VatRate): string => (rate === "zw" ? "zw" : `${rate}%`);
+/** Najczęstsza podstawa zwolnienia małej firmy (limit obrotu); użytkownik może wpisać inną. */
+export const DEFAULT_EXEMPTION = "art. 113 ust. 1 ustawy o VAT";
+export const EXEMPTION_MAX = 256;
 
 export type PriceMode = "net" | "gross";
 
@@ -71,6 +77,8 @@ export interface Invoice {
   priceMode: PriceMode;
   lines: InvoiceLine[];
   payment?: InvoicePayment;
+  /** Przepis, na podstawie którego sprzedaż jest zwolniona z VAT (P_19A); wymagany przy pozycjach „zw”. */
+  exemption?: string;
   /** Tylko faktura korygująca. */
   correction?: InvoiceCorrection;
 }
@@ -99,7 +107,10 @@ interface InvoiceTotals {
 /** Zaokrąglenie do grosza „half away from zero” — jak w obliczeniach podatkowych (nie bankowe). */
 export const roundHalfUp = (n: number): number => Math.sign(n) * Math.round(Math.abs(n) + Number.EPSILON);
 
-const rateFactor = (rate: VatRate) => 1 + rate / 100;
+const rateFraction = (rate: VatRate) => (rate === "zw" ? 0 : rate / 100);
+const rateFactor = (rate: VatRate) => 1 + rateFraction(rate);
+/** Czy faktura ma pozycje zwolnione z VAT, także w stanie przed korektą. */
+export const hasExempt = (inv: Pick<Invoice, "lines" | "correction">): boolean => [...inv.lines, ...(inv.correction?.linesBefore ?? [])].some((l) => l.rate === "zw");
 
 /**
  * Sumy faktury. Pozycje: wartość = ilość × cena (zaokrąglona do grosza). Sumy per stawka:
@@ -115,12 +126,12 @@ export function computeLines(inv: Pick<Invoice, "lines" | "priceMode">): Invoice
       : { net: roundHalfUp(value / rateFactor(l.rate)), gross: value };
   });
   const byRate: RateTotals[] = [];
-  for (const rate of VAT_RATES) {
+  for (const rate of INVOICE_RATES) {
     const idx = inv.lines.flatMap((l, i) => (l.rate === rate ? [i] : []));
     if (idx.length === 0) continue;
     if (inv.priceMode === "net") {
       const net = idx.reduce((s, i) => s + lines[i].net, 0);
-      const vat = roundHalfUp(net * (rate / 100));
+      const vat = roundHalfUp(net * rateFraction(rate));
       byRate.push({ rate, net, vat, gross: net + vat });
     } else {
       const gross = idx.reduce((s, i) => s + lines[i].gross, 0);
@@ -145,7 +156,7 @@ export function computeInvoice(inv: Pick<Invoice, "lines" | "priceMode" | "corre
   if (!inv.correction) return after;
   const before = computeLines({ lines: inv.correction.linesBefore, priceMode: inv.priceMode });
   const byRate: RateTotals[] = [];
-  for (const rate of VAT_RATES) {
+  for (const rate of INVOICE_RATES) {
     const a = after.byRate.find((r) => r.rate === rate);
     const b = before.byRate.find((r) => r.rate === rate);
     if (!a && !b) continue;
@@ -206,7 +217,7 @@ function checkLines(list: InvoiceLine[], prefix: string, add: (field: string, me
     if (!Number.isInteger(l.unitPrice) || l.unitPrice < 0 || l.unitPrice > 1e13) add(`lines.${i}.price`, `${at}: cena nieujemna.`);
     // Iloczyn ilości (w tysięcznych) i ceny w groszach musi mieścić się w liczbie całkowitej JS — inaczej kwoty by się zaokrągliły.
     else if (Number.isInteger(l.qtyMilli) && l.qtyMilli > 0 && l.qtyMilli * l.unitPrice > Number.MAX_SAFE_INTEGER) add(`lines.${i}.price`, `${at}: wartość pozycji jest zbyt duża.`);
-    if (!VAT_RATES.includes(l.rate)) add(`lines.${i}.rate`, `${at}: nieobsługiwana stawka VAT.`);
+    if (!INVOICE_RATES.includes(l.rate)) add(`lines.${i}.rate`, `${at}: nieobsługiwana stawka VAT.`);
   });
 }
 
@@ -252,6 +263,7 @@ export function validateInvoice(inv: Invoice): InvoiceProblem[] {
     checkLines(c.linesBefore, "Przed korektą, ", add);
     if (JSON.stringify(inv.lines) === JSON.stringify(c.linesBefore)) add("correction.lines", "Korekta nic nie zmienia: pozycje są takie same jak na fakturze korygowanej.");
   }
+  if (hasExempt(inv) && (blank(inv.exemption ?? "") || inv.exemption!.length > EXEMPTION_MAX)) add("exemption", `Wpisz podstawę zwolnienia z VAT (do ${EXEMPTION_MAX} znaków).`);
   if (inv.payment?.dueDate && !validDate(inv.payment.dueDate)) add("payment.dueDate", "Termin płatności: RRRR-MM-DD.");
   if (inv.payment?.form === 6 && inv.payment.account) {
     // Lista dozwolonych znaków i suma kontrolna IBAN (jak w Długach) — literówka w koncie na fakturze kosztuje więcej niż brak konta.

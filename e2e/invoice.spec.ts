@@ -135,14 +135,49 @@ test("przycisk faktury jest tylko przy zleceniu zrobionym albo zapłaconym", asy
   await expect(card.getByTestId("job-invoice")).toHaveCount(0);
 });
 
-test("zwolniony z VAT nie wystawi faktury z VAT; firma bez numeru KSeF: pytanie przed PDF (2.1, 2.3) @mobile", async ({ page }) => {
+test("zwolniony z VAT: faktura „zw” bez wyboru stawek, z podstawą zwolnienia w XML i korektą @mobile", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const card = await jobWithItem(page);
   await card.getByTestId("job-invoice").click();
   const dialog = page.getByTestId("invoice-dialog");
   await dialog.getByRole("button", { name: "Zwolniony z VAT" }).click();
-  await expect(dialog.getByTestId("invoice-exempt")).toBeVisible();
-  await expect(dialog.getByTestId("invoice-issue")).toBeDisabled();
+  await expect(dialog.getByLabel(/^Stawka VAT/)).toHaveCount(0);
+  await expect(dialog.getByRole("button", { name: "Ceny brutto" })).toHaveCount(0);
+  await expect(dialog.getByTestId("invoice-gross")).toContainText("123");
+  await dialog.getByLabel("Nazwa sprzedawcy").fill("Jan Kowalski Hydraulik");
+  await dialog.getByLabel("NIP sprzedawcy").fill("5265877635");
+  await dialog.getByLabel("Adres sprzedawcy").fill("ul. Lipowa 5, 30-001 Kraków");
+  await dialog.getByLabel("Numer konta do przelewu").fill("61 1090 1014 0000 0712 1981 2874");
+  const basis = dialog.getByLabel("Podstawa zwolnienia z VAT");
+  await expect(basis).toHaveValue("art. 113 ust. 1 ustawy o VAT");
+  await basis.fill("");
+  await dialog.getByTestId("invoice-issue").click();
+  await expect(basis).toBeFocused();
+  await basis.fill("art. 113 ust. 9 ustawy o VAT");
+  const axe = await new AxeBuilder({ page }).include("[data-testid='invoice-dialog']").withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+  await dialog.getByTestId("invoice-issue").click();
+  await expect(dialog.getByTestId("invoice-item")).toHaveCount(1);
+  const [file] = await Promise.all([page.waitForEvent("download"), dialog.getByRole("button", { name: /^Pobierz XML/ }).first().click()]);
+  const xml = readFileSync((await file.path())!, "utf8");
+  expect(xml).toContain("<P_13_7>123.00</P_13_7><P_15>123.00</P_15>");
+  expect(xml).toContain("<P_19A>art. 113 ust. 9 ustawy o VAT</P_19A>");
+  expect(xml).not.toContain("<P_14_");
+
+  await dialog.getByRole("button", { name: /Koryguj/ }).first().click();
+  const corr = page.getByTestId("correction-dialog");
+  await expect(corr.getByLabel(/^Stawka VAT/)).toHaveCount(0);
+  await corr.getByLabel("Cena pozycji 1").fill("100");
+  await corr.getByLabel("Przyczyna korekty").fill("Rabat");
+  await corr.getByTestId("correction-issue").click();
+  await expect(dialog.getByTestId("invoice-list")).toContainText("FK/A/2026/001");
+});
+
+test("firma bez numeru KSeF: pytanie przed PDF (2.3) @mobile", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const card = await jobWithItem(page);
+  await card.getByTestId("job-invoice").click();
+  const dialog = page.getByTestId("invoice-dialog");
   await dialog.getByRole("button", { name: "Czynny podatnik VAT" }).click();
   await dialog.getByLabel("Numer konta do przelewu").fill("61 1090 1014 0000 0712 1981 2874");
   await dialog.getByLabel("Nazwa sprzedawcy").fill("Jan Kowalski Hydraulik");

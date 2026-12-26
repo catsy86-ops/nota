@@ -1,6 +1,6 @@
 import { PdfWriter, pdfFileName } from "@/lib/study/pdfWriter";
 import { money } from "@/lib/study/billing";
-import { computeInvoice, computeLines, type Invoice } from "./invoice";
+import { hasExempt, rateText, computeInvoice, computeLines, type Invoice } from "./invoice";
 import { invoiceQrUrl, qrPngDataUrl } from "./qr";
 import type { InvoiceBalance } from "./invoiceState";
 import type { InvoiceRecord } from "./yInvoices";
@@ -24,10 +24,12 @@ export async function buildInvoicePdf(r: InvoiceRecord, ksefNumber?: string, bal
   // Konsument i faktura poza KSeF: kod QR prowadziłby donikąd, a zdanie o XML nic mu nie mówi.
   const outside = !inv.buyer.nip.trim() && !ksefNumber && !sent;
   const t = computeInvoice(inv);
+  /** Same pozycje „zw”: podział na netto i brutto nic nie mówi, a tytuł „Faktura VAT” by mylił. */
+  const exempt = t.byRate.length > 0 && t.byRate.every((r) => r.rate === "zw");
   const w = await PdfWriter.create();
 
   const c = inv.correction;
-  w.line(c ? "Faktura korygująca" : "Faktura VAT", PDF_TYPE.title, "bold");
+  w.line(c ? "Faktura korygująca" : exempt ? "Faktura" : "Faktura VAT", PDF_TYPE.title, "bold");
   w.line(`Nr ${r.number}`, PDF_TYPE.subtitle, "bold");
   if (!outside && !ksefNumber) w.line(sent ? "Wgrana do KSeF, numer KSeF w potwierdzeniu" : "Niewysłana do KSeF", PDF_TYPE.body, "bold");
   if (c) {
@@ -46,22 +48,23 @@ export async function buildInvoicePdf(r: InvoiceRecord, ksefNumber?: string, bal
   if (inv.buyer.address1) w.line([inv.buyer.address1, inv.buyer.address2].filter(Boolean).join(", "));
   if (inv.buyer.nip) w.line(`NIP: ${inv.buyer.nip}`);
 
-  const unit = inv.priceMode === "gross" ? "brutto" : "netto";
+  const prices = exempt ? "" : ` (ceny ${inv.priceMode === "gross" ? "brutto" : "netto"})`;
   const lineText = (l: Invoice["lines"][number], i: number, a: { net: number; gross: number }) => {
     const qty = l.qtyMilli / 1000;
-    return `${i + 1}. ${l.name} — ${qty} ${l.unit} × ${zl(l.unitPrice)} = ${zl(inv.priceMode === "gross" ? a.gross : a.net)} (VAT ${l.rate === 0 ? "0%" : `${l.rate}%`})`;
+    return `${i + 1}. ${l.name} — ${qty} ${l.unit} × ${zl(l.unitPrice)} = ${zl(inv.priceMode === "gross" ? a.gross : a.net)} (${l.rate === "zw" ? "zw" : `VAT ${rateText(l.rate)}`})`;
   };
   if (c) {
-    w.heading(`Przed korektą (ceny ${unit})`);
+    w.heading(`Przed korektą${prices}`);
     const before = computeLines({ lines: c.linesBefore, priceMode: inv.priceMode });
     c.linesBefore.forEach((l, i) => w.line(lineText(l, i, before.lines[i]), PDF_TYPE.body, "normal", 2));
   }
-  w.heading(c ? `Po korekcie (ceny ${unit})` : `Pozycje (ceny ${unit})`);
+  w.heading(c ? `Po korekcie${prices}` : `Pozycje${prices}`);
   if (inv.lines.length === 0) w.line("Brak pozycji (faktura anulowana w całości)", PDF_TYPE.body, "normal", 2);
   inv.lines.forEach((l, i) => w.line(lineText(l, i, t.lines[i]), PDF_TYPE.body, "normal", 2));
 
   w.heading(c ? "Różnica (po korekcie − przed)" : "Podsumowanie");
-  for (const g of t.byRate) w.line(`Stawka ${g.rate}%: netto ${zl(g.net)}, VAT ${zl(g.vat)}, brutto ${zl(g.gross)}`, PDF_TYPE.body, "normal", 2);
+  for (const g of t.byRate) w.line(g.rate === "zw" ? `Zwolnione z VAT (zw): ${zl(g.gross)}` : `Stawka ${rateText(g.rate)}: netto ${zl(g.net)}, VAT ${zl(g.vat)}, brutto ${zl(g.gross)}`, PDF_TYPE.body, "normal", 2);
+  if (inv.exemption && hasExempt(inv)) w.line(`Podstawa zwolnienia z VAT: ${inv.exemption}`, PDF_TYPE.body, "normal", 2);
   // Zlecenie „Zapłacone” zeruje saldo bez zapisanych wpłat: „Wpłacono” i „Pozostało” nie dałyby wtedy kwoty faktury.
   if (!c && balance && balance.paid > 0 && !(balance.settledByJob && balance.paid < balance.gross)) {
     w.line(`Razem brutto: ${zl(t.gross)}`, PDF_TYPE.body, "bold");

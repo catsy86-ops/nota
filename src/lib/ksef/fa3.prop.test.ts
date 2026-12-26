@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import { buildFa3Xml, invoiceFileName } from "./fa3";
-import { computeInvoice, qtyToDecimal, toDecimal, validateInvoice, VAT_RATES, type Invoice, type InvoiceLine } from "./invoice";
+import { computeInvoice, INVOICE_RATES, qtyToDecimal, toDecimal, validateInvoice, type Invoice, type InvoiceLine, type VatRate } from "./invoice";
 import { escapeXml, stripInvalidXml } from "./xml";
 
 /**
@@ -19,13 +19,13 @@ const text = fc.oneof(
 const required = text.filter((s) => stripInvalidXml(s).trim().length > 0);
 const line = fc.record({
   name: required, unit: fc.constantFrom("szt.", "godz.", "m<2>"), qtyMilli: fc.integer({ min: 1, max: 5_000_000 }),
-  unitPrice: fc.integer({ min: 0, max: 5_000_000 }), rate: fc.constantFrom(...VAT_RATES),
+  unitPrice: fc.integer({ min: 0, max: 5_000_000 }), rate: fc.constantFrom(...INVOICE_RATES),
 }) as fc.Arbitrary<InvoiceLine>;
 const lines = fc.array(line, { minLength: 1, maxLength: 6 });
 const party = (nip: fc.Arbitrary<string>) => fc.record({ name: required, nip, address1: required, address2: fc.option(text, { nil: undefined }) });
 const plain: fc.Arbitrary<Invoice> = fc.record({
   number: required, issueDate: fc.constant("2026-11-02"), saleDate: fc.constant("2026-11-01"), seller: party(fc.constant(NIP)),
-  buyer: party(fc.constantFrom("", NIP)), priceMode: fc.constantFrom("net" as const, "gross" as const), lines,
+  buyer: party(fc.constantFrom("", NIP)), priceMode: fc.constantFrom("net" as const, "gross" as const), lines, exemption: required,
   payment: fc.option(fc.record({ dueDate: fc.constantFrom(undefined, "2026-11-16"), form: fc.constantFrom(1 as const, 2 as const, 6 as const, 7 as const) }), { nil: undefined }),
 });
 const corrected: fc.Arbitrary<Invoice> = fc.tuple(plain, lines, required, fc.constantFrom(1 as const, 2 as const)).map(([inv, before, reason, type]) => ({
@@ -45,10 +45,11 @@ const grosze = (s: string) => {
 /** `n / d` zaokrąglone do całości, połówki od zera (dla n ≥ 0). */
 const half = (n: bigint, d: bigint) => (2n * n + d) / (2n * d);
 /** Wzorcowe sumy jednej stawki z definicji w `computeLines`, dokładnie. */
-function exact(list: InvoiceLine[], mode: Invoice["priceMode"], rate: number) {
+function exact(list: InvoiceLine[], mode: Invoice["priceMode"], rate: VatRate) {
+  const pct = BigInt(rate === "zw" ? 0 : rate);
   const value = list.filter((l) => l.rate === rate).reduce((s, l) => s + half(BigInt(l.qtyMilli) * BigInt(l.unitPrice), 1000n), 0n);
-  if (mode === "net") { const vat = half(value * BigInt(rate), 100n); return { net: value, vat, gross: value + vat }; }
-  const net = half(value * 100n, 100n + BigInt(rate));
+  if (mode === "net") { const vat = half(value * pct, 100n); return { net: value, vat, gross: value + vat }; }
+  const net = half(value * 100n, 100n + pct);
   return { net, vat: value - net, gross: value };
 }
 
@@ -82,7 +83,7 @@ describe("własności XML FA(3) (4.7)", () => {
   it("kwoty w XML: P_13 + P_14 = P_15, wiersze ponumerowane od 1, stan przed korektą oznaczony", () => {
     fc.assert(fc.property(invoice, (inv) => {
       const doc = parse(buildFa3Xml(inv, 0));
-      const sums = ["P_13_1", "P_14_1", "P_13_2", "P_14_2", "P_13_3", "P_14_3", "P_13_6_1"].flatMap((n) => all(doc, n)).map(grosze);
+      const sums = ["P_13_1", "P_14_1", "P_13_2", "P_14_2", "P_13_3", "P_14_3", "P_13_6_1", "P_13_7"].flatMap((n) => all(doc, n)).map(grosze);
       expect(sums.reduce((a, b) => a + b, 0)).toBe(grosze(all(doc, "P_15")[0]));
       const before = inv.correction?.linesBefore.length ?? 0;
       expect(all(doc, "NrWierszaFa")).toEqual(Array.from({ length: before + inv.lines.length }, (_, i) => String(i + 1)));
@@ -94,7 +95,7 @@ describe("własności XML FA(3) (4.7)", () => {
   it("sumy per stawka zgadzają się z dokładnym rachunkiem co do grosza", () => {
     fc.assert(fc.property(lines, fc.constantFrom("net" as const, "gross" as const), (list, priceMode) => {
       const got = computeInvoice({ lines: list, priceMode });
-      expect(got.byRate.map((r) => r.rate)).toEqual(VAT_RATES.filter((r) => list.some((l) => l.rate === r)));
+      expect(got.byRate.map((r) => r.rate)).toEqual(INVOICE_RATES.filter((r) => list.some((l) => l.rate === r)));
       for (const r of got.byRate) {
         const want = exact(list, priceMode, r.rate);
         expect(r, `stawka ${r.rate}, ceny ${priceMode}`).toEqual({ rate: r.rate, net: Number(want.net), vat: Number(want.vat), gross: Number(want.gross) });

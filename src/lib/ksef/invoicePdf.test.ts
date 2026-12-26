@@ -57,6 +57,19 @@ describe("kod QR faktury", () => {
 });
 
 describe("PDF faktury", () => {
+  it("zwolniony z VAT: tytuł „Faktura”, „zw” przy pozycji, jedna suma i podstawa zwolnienia", async () => {
+    const r = await record();
+    r.invoice = { ...r.invoice, priceMode: "net", exemption: "art. 113 ust. 1 ustawy o VAT", lines: r.invoice.lines.map((l) => ({ ...l, rate: "zw" as const })) };
+    await buildInvoicePdf(r);
+    expect(rec.texts[0]).toBe("Faktura");
+    expect(rec.texts).toContain("Pozycje");
+    const all = rec.texts.join("\n");
+    expect(all).toContain("(zw)");
+    expect(all).toMatch(/Zwolnione z VAT \(zw\): 123/);
+    expect(all).toContain("Podstawa zwolnienia z VAT: art. 113 ust. 1 ustawy o VAT");
+    expect(all).not.toMatch(/netto|brutto/);
+  });
+
   it("zawiera numer, strony, pozycję, podsumowanie, płatność, kod QR i skrót", async () => {
     const r = await record();
     const blob = await buildInvoicePdf(r);

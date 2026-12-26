@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { haptic } from "@/lib/haptics";
 import { localDayKey } from "@/lib/dayDone";
 import { amountInput, money, parseAmount, toGr } from "@/lib/study/billing";
-import { computeInvoice, VAT_RATES, type InvoiceLine, type VatRate } from "@/lib/ksef/invoice";
+import { computeInvoice, rateText, VAT_RATES, type InvoiceLine, type VatRate } from "@/lib/ksef/invoice";
 import { latestInChain } from "@/lib/ksef/invoiceState";
 import { getInvoices, getInvoiceStatuses, issueCorrection } from "@/lib/ksef/invoicesStore";
 import type { InvoiceRecord } from "@/lib/ksef/yInvoices";
@@ -126,9 +126,9 @@ function CorrectionForm({ record, onClose }: { record: InvoiceRecord; onClose: (
                   <input inputMode="decimal" defaultValue={amountInput(l.unitPrice / 100)} aria-label={`Cena pozycji ${i + 1}`} aria-invalid={badPrice} aria-describedby={badPrice ? `corr-price-${uid}` : undefined} onChange={(e) => { const n = parseAmount(e.target.value, true) ?? undefined; patch(i, n === undefined ? {} : { unitPrice: toGr(n) }, { badPrice: n === undefined }); }} className={cn(fieldCls, "font-mono")} />
                 </label>
                 <label className="space-y-0.5 text-xs text-muted-foreground">VAT
-                  <Select value={l.rate} aria-label={`Stawka VAT pozycji ${i + 1}`} onChange={(e) => patch(i, { rate: Number(e.target.value) as VatRate })} size="sm" className="w-full">
-                    {VAT_RATES.map((r) => <option key={r} value={r}>{r === 0 ? "0%" : `${r}%`}</option>)}
-                  </Select>
+                  {l.rate === "zw" ? <span className="flex h-9 items-center text-sm text-foreground coarse:h-11">zw</span> : <Select value={l.rate} aria-label={`Stawka VAT pozycji ${i + 1}`} onChange={(e) => patch(i, { rate: Number(e.target.value) as VatRate })} size="sm" className="w-full">
+                    {VAT_RATES.map((r) => <option key={r} value={r}>{rateText(r)}</option>)}
+                  </Select>}
                 </label>
               </div>
               {badQty && <p id={`corr-qty-${uid}`} role="alert" className="text-xs text-destructive-ink">Ilość: wpisz liczbę większą od zera, np. 2 albo 1,5</p>}

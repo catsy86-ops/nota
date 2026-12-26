@@ -1,9 +1,9 @@
-import { computeInvoice, computeLines, qtyToDecimal, toDecimal, type Invoice, type Party } from "./invoice";
+import { computeInvoice, computeLines, hasExempt, qtyToDecimal, toDecimal, type Invoice, type Party, type VatRate } from "./invoice";
 import { normalizeNip } from "./nip";
 import { escapeXml, tag } from "./xml";
 
 /**
- * Generator XML faktury w schemacie FA(3) (KSeF, ADR-6) dla czynnego podatnika VAT wystawiającego zwykłą fakturę
+ * Generator XML faktury w schemacie FA(3) (KSeF, ADR-6) dla podatnika (czynnego albo zwolnionego z VAT) wystawiającego zwykłą fakturę
  * (`RodzajFaktury` = VAT) klientowi krajowemu — firmie albo konsumentowi. Korekta (`RodzajFaktury` = KOR) pokazuje stan przed i po jako osobne wiersze. Bez odwrotnego obciążenia, zaliczek
  * i walut obcych (kolejne etapy). XML składamy ręcznie z typowanych struktur (`xml.ts`), kolejność elementów jest
  * dokładnie taka jak w XSD `crd.gov.pl/wzor/2025/06/25/13775/`; zgodność sprawdza `scripts/ksef/ValidateFa3.java`.
@@ -33,10 +33,10 @@ function buyer(p: Party): string {
   return `<Podmiot2><DaneIdentyfikacyjne>${id}${tag("Nazwa", p.name)}</DaneIdentyfikacyjne>${addr}${tag("JST", 2)}${tag("GV", 2)}</Podmiot2>`;
 }
 
-/** Pola P_13_x / P_14_x według stawki; 0% krajowa trafia do P_13_6_1 (bez kwoty podatku). */
+/** Pola P_13_x / P_14_x według stawki; 0% krajowa trafia do P_13_6_1, a sprzedaż zwolniona do P_13_7 (bez kwoty podatku). */
 function summaries(totals: ReturnType<typeof computeInvoice>): string {
-  const field: Record<number, [string, string | null]> = { 23: ["P_13_1", "P_14_1"], 8: ["P_13_2", "P_14_2"], 5: ["P_13_3", "P_14_3"], 0: ["P_13_6_1", null] };
-  // Kolejność jak w XSD: 23 → 8 → 5 → 0%.
+  const field: Record<VatRate, [string, string | null]> = { 23: ["P_13_1", "P_14_1"], 8: ["P_13_2", "P_14_2"], 5: ["P_13_3", "P_14_3"], 0: ["P_13_6_1", null], zw: ["P_13_7", null] };
+  // Kolejność jak w XSD: 23 → 8 → 5 → 0% → zw.
   return totals.byRate
     .map((r) => {
       const [net, vat] = field[r.rate];
@@ -45,7 +45,7 @@ function summaries(totals: ReturnType<typeof computeInvoice>): string {
     .join("");
 }
 
-const rateLabel = (rate: number): string => (rate === 0 ? "0 KR" : String(rate));
+const rateLabel = (rate: VatRate): string => (rate === 0 ? "0 KR" : String(rate));
 
 /** Wiersze jednego stanu faktury; `before` oznacza stan przed korektą (`StanPrzed`), numeracja ciągła od `from`. */
 function lines(inv: Invoice, list: Invoice["lines"], amounts: ReturnType<typeof computeInvoice>["lines"], from = 0, before = false): string {
@@ -75,9 +75,9 @@ function correctionData(c: NonNullable<Invoice["correction"]>): string {
     + `<DaneFaKorygowanej>${tag("DataWystFaKorygowanej", c.originalIssueDate)}${tag("NrFaKorygowanej", c.originalNumber)}${ref}</DaneFaKorygowanej>`;
 }
 
-/** Adnotacje obowiązkowe: zwykła faktura bez żadnej z procedur szczególnych. */
-const ADNOTACJE = "<Adnotacje>" + tag("P_16", 2) + tag("P_17", 2) + tag("P_18", 2) + tag("P_18A", 2)
-  + `<Zwolnienie>${tag("P_19N", 1)}</Zwolnienie>`
+/** Adnotacje obowiązkowe: bez procedur szczególnych, a przy pozycjach „zw” z przepisem zwalniającym (P_19A). */
+const annotations = (inv: Invoice): string => "<Adnotacje>" + tag("P_16", 2) + tag("P_17", 2) + tag("P_18", 2) + tag("P_18A", 2)
+  + `<Zwolnienie>${hasExempt(inv) ? tag("P_19", 1) + tag("P_19A", inv.exemption ?? "") : tag("P_19N", 1)}</Zwolnienie>`
   + `<NoweSrodkiTransportu>${tag("P_22N", 1)}</NoweSrodkiTransportu>`
   + tag("P_23", 2)
   + `<PMarzy>${tag("P_PMarzyN", 1)}</PMarzy>`
@@ -104,7 +104,7 @@ export function buildFa3Xml(inv: Invoice, createdAt: number): string {
     tag("KodWaluty", "PLN"), tag("P_1", inv.issueDate), tag("P_2", inv.number), tag("P_6", inv.saleDate),
     summaries(totals),
     tag("P_15", toDecimal(totals.gross)),
-    ADNOTACJE,
+    annotations(inv),
     tag("RodzajFaktury", c ? "KOR" : "VAT"),
     c ? correctionData(c) : "",
     rows,

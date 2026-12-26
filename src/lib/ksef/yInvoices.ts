@@ -2,7 +2,7 @@ import * as Y from "yjs";
 import { sha256Hex } from "@/lib/sha256";
 import type { InvoiceStatusDump } from "./yInvoiceStatus";
 import { extraOf, toStored } from "@/lib/extraFields";
-import { validateInvoice, VAT_RATES, type Invoice, type InvoiceCorrection, type InvoiceLine, type InvoicePayment, type Party, type VatRate } from "./invoice";
+import { EXEMPTION_MAX, INVOICE_RATES, validateInvoice, type Invoice, type InvoiceCorrection, type InvoiceLine, type InvoicePayment, type Party, type VatRate } from "./invoice";
 
 /**
  * Wystawione faktury w Y.Doc (ADR-6). Mapa `studyInvoices`: id faktury → niezmienny rekord. Rekord po zapisie nie jest
@@ -58,7 +58,7 @@ function cleanLines(v: unknown): InvoiceLine[] | null {
   const out: InvoiceLine[] = [];
   for (const l of v) {
     if (!isObj(l) || !isStr(l.name, 600) || !isStr(l.unit, 100) || !isInt(l.qtyMilli) || !isInt(l.unitPrice)) return null;
-    if (!(VAT_RATES as readonly unknown[]).includes(l.rate)) return null;
+    if (!(INVOICE_RATES as readonly unknown[]).includes(l.rate)) return null;
     out.push({ name: l.name, unit: l.unit, qtyMilli: l.qtyMilli, unitPrice: l.unitPrice, rate: l.rate as VatRate });
   }
   return out;
@@ -71,6 +71,7 @@ function cleanInvoice(inv: unknown, number: string): Invoice | null {
   const buyer = cleanParty(inv.buyer);
   const lines = cleanLines(inv.lines);
   if (!seller || !buyer || !lines) return null;
+  if (inv.exemption !== undefined && !isStr(inv.exemption, EXEMPTION_MAX)) return null;
   let payment: InvoicePayment | undefined;
   if (inv.payment !== undefined) {
     const p = inv.payment;
@@ -86,7 +87,7 @@ function cleanInvoice(inv: unknown, number: string): Invoice | null {
       || (c.type !== 1 && c.type !== 2) || (c.ksefNumber !== undefined && !isStr(c.ksefNumber, 60))) return null;
     correction = { originalNumber: c.originalNumber, originalIssueDate: c.originalIssueDate, reason: c.reason, type: c.type, linesBefore: before, ...(c.ksefNumber !== undefined ? { ksefNumber: c.ksefNumber } : {}) };
   }
-  return { number, issueDate: inv.issueDate, saleDate: inv.saleDate, seller, buyer, priceMode: inv.priceMode, lines, ...(payment ? { payment } : {}), ...(correction ? { correction } : {}) };
+  return { number, issueDate: inv.issueDate, saleDate: inv.saleDate, seller, buyer, priceMode: inv.priceMode, lines, ...(payment ? { payment } : {}), ...(inv.exemption !== undefined ? { exemption: inv.exemption } : {}), ...(correction ? { correction } : {}) };
 }
 
 /**

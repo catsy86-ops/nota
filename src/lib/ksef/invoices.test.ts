@@ -166,6 +166,17 @@ describe("faktura korygująca", () => {
     return r.record; // 1 × 123,00 zł brutto, VAT 8%
   }
 
+  it("faktura „zw” wraca z magazynu z podstawą zwolnienia, a korekta ją przejmuje", async () => {
+    const lines = [{ ...draft().lines[0], rate: "zw" as const }];
+    const r = await issueInvoice("lipowa-5", { ...draft(), priceMode: "net", lines, exemption: "art. 113 ust. 9 ustawy o VAT" }, now);
+    if (!r.ok) throw new Error("brak faktury");
+    const stored = getInvoices().find((x) => x.id === r.record.id)!;
+    expect(stored.invoice).toMatchObject({ exemption: "art. 113 ust. 9 ustawy o VAT", lines: [{ rate: "zw" }] });
+    const k = await issueCorrection(stored, { lines: [{ ...lines[0], unitPrice: 10000 }], reason: "Rabat", type: 2, issueDate: "2026-11-12" }, now + 1000);
+    expect(k.ok && k.record.xml).toContain("<P_19A>art. 113 ust. 9 ustawy o VAT</P_19A>");
+    expect(k.ok && k.record.xml).toContain("<P_13_7>-23.00</P_13_7>");
+  });
+
   it("odmawia korekty bez zmian pozycji (Z-2.4)", async () => {
     const o = await original();
     const r = await issueCorrection(o, { lines: o.invoice.lines, reason: "Nic", type: 2, issueDate: "2026-11-12" }, now + 1);
