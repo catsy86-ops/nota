@@ -21,7 +21,7 @@ Nie ma zależności, która wymagałaby otwarcia kodu aplikacji.
 
 ## Pakiety z warunkami
 
-- **`elkjs` (EPL-2.0 albo GPL-3.0-or-later).** Przychodzi z Mermaid i jest serwowany bez zmian z `public/mermaid/<wersja>/`. Wybieramy EPL-2.0. To słaby copyleft na poziomie pliku: nie obejmuje kodu aplikacji, ale przy rozpowszechnianiu w postaci wykonywalnej trzeba wskazać, skąd wziąć źródło tego modułu. **Do zrobienia:** odnośnik do źródła `elkjs` (https://github.com/kieler/elkjs) w informacjach o licencjach aplikacji.
+- **`elkjs` (EPL-2.0 albo GPL-3.0-or-later).** Przychodzi z Mermaid i jest serwowany bez zmian z `public/mermaid/<wersja>/`. Wybieramy EPL-2.0. To słaby copyleft na poziomie pliku: nie obejmuje kodu aplikacji, ale przy rozpowszechnianiu w postaci wykonywalnej trzeba wskazać, skąd wziąć źródło tego modułu. Odnośnik do źródła `elkjs` jest w spisie licencji w „O aplikacji”.
 - **`@capgo/capacitor-health` (MPL-2.0).** Wtyczka Health Connect, tylko w APK (ładowana dynamicznie). Bez zmian w jej plikach; MPL-2.0 dotyczy zmienionych plików samego pakietu. Zależności: brak; skryptów instalacyjnych: brak; kodu sieciowego w części Androida: brak (przegląd 2026-11-29). Jej manifest dokłada 47 uprawnień zdrowotnych — aplikacja zostawia dwa (`READ_STEPS`, `READ_HEART_RATE`), resztę usuwa `tools:node="remove"`, pilnuje tego `src/lib/health/androidManifest.test.ts`.
 - **`web-push` (MPL-2.0).** Tylko na serwerze push, bez zmian. MPL-2.0 dotyczy zmienionych plików samego pakietu. Gdybyśmy go łatali, zmienione pliki trzeba udostępnić na MPL-2.0.
 - **Kroje `@fontsource` (OFL-1.1).** Wolno je osadzać i rozpowszechniać z aplikacją, nie wolno sprzedawać samych krojów. `public/fonts/protokol-*.ttf` to podzbiór Barlow Condensed przetworzony skryptem `scripts/build-pdf-font.mjs`. Jako zmieniona wersja ma własną nazwę pliku i nadal jest na OFL-1.1.
@@ -29,7 +29,7 @@ Nie ma zależności, która wymagałaby otwarcia kodu aplikacji.
 
 ## Obowiązki ogólne
 
-MIT, BSD, ISC i Apache-2.0 wymagają zachowania informacji o prawach autorskich i licencji w rozpowszechnianej kopii. Vite przy minifikacji usuwa większość komentarzy licencyjnych. **Do zrobienia:** plik z licencjami stron trzecich generowany przy buildzie (np. wtyczka zbierająca licencje z paczki) i odnośnik do niego w Ustawieniach → O aplikacji. Ten sam plik pokryje odnośnik do źródła `elkjs`.
+MIT, BSD, ISC i Apache-2.0 wymagają zachowania informacji o prawach autorskich i licencji w rozpowszechnianej kopii. Vite przy minifikacji usuwa większość komentarzy licencyjnych. Robi to `public/licencje.txt`, tworzony przy buildzie przez `scripts/licencje.mjs` i pokazywany w „O aplikacji” → „Licencje” (krok 6.3).
 
 ## Jak odtworzyć spis
 

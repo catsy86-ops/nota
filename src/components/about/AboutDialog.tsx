@@ -4,6 +4,7 @@ import { APP_NAME } from "@/lib/appName";
 import { AboutPanel } from "@/components/AboutPanel";
 import { APP_VERSION, CHANGELOG } from "@/content/changelog";
 import { PRIVACY } from "@/content/privacy";
+import { Licenses } from "@/components/about/Licenses";
 import { ReportProblem } from "@/components/ReportProblem";
 import { AUTHOR_LINE, FEATURE_GROUPS, HIGHLIGHTS, NEWS, type Highlight } from "@/content/about";
 
@@ -42,7 +43,7 @@ function FoldedGroups({ groups }: { groups: readonly { title: string; items: rea
 const EARLIER = CHANGELOG.map((e) => ({ title: `Wersja ${e.version}`, items: e.items }));
 
 /**
- * „O aplikacji” (obok Ustawień): autor, co nowego, co wyróżnia aplikację, wszystkie funkcje działami, wersja i aktualizacja, prywatność oraz zgłoszenie problemu. Treść w `content/about.ts`;
+ * „O aplikacji” (obok Ustawień): autor, co nowego, co wyróżnia aplikację, wszystkie funkcje działami, wersja i aktualizacja, prywatność, zgłoszenie problemu i licencje. Treść w `content/about.ts`;
  * okno ładuje się dopiero po otwarciu (`AboutHost`).
  */
 export function AboutDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
@@ -106,6 +107,11 @@ export function AboutDialog({ open, onOpenChange }: { open: boolean; onOpenChang
         <section aria-labelledby="about-report" className="mt-4">
           <h3 id="about-report" className="ui-hint font-medium">Zgłoszenie problemu</h3>
           <div className="mt-2 rounded-field border border-border/60 p-3"><ReportProblem /></div>
+        </section>
+
+        <section aria-labelledby="about-licenses" className="mt-4">
+          <h3 id="about-licenses" className="ui-hint font-medium">Licencje</h3>
+          <div className="mt-2 rounded-field border border-border/60 p-3"><Licenses /></div>
         </section>
 
         <p className="ui-meta mt-4 text-center">{AUTHOR_LINE} · {APP_NAME} {APP_VERSION}</p>

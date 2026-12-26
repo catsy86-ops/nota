@@ -7,9 +7,9 @@
     "node": ">=22.12.0"
   },
   "scripts": {
-    "predev": "node scripts/copy-ocr.mjs && node scripts/copy-mermaid.mjs && node scripts/copy-pdf.mjs",
+    "predev": "node scripts/copy-ocr.mjs && node scripts/copy-mermaid.mjs && node scripts/copy-pdf.mjs && node scripts/licencje.mjs",
     "dev": "vite",
-    "prebuild": "node scripts/copy-ocr.mjs && node scripts/copy-mermaid.mjs && node scripts/copy-pdf.mjs",
+    "prebuild": "node scripts/copy-ocr.mjs && node scripts/copy-mermaid.mjs && node scripts/copy-pdf.mjs && node scripts/licencje.mjs",
     "build": "vite build && node scripts/sw-trusted-types.mjs",
     "build:android": "npm run build && node scripts/cap-prepare.mjs && cap sync android",
     "build:dev": "vite build --mode development",

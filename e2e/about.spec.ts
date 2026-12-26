@@ -66,6 +66,18 @@ test("4.9: „Prywatność” i „Zgłoś problem” — raport widać przed za
   expect(readFileSync(await file.path(), "utf8")).toContain("Co się stało:\nZniknęło zdjęcie");
 });
 
+test("6.3: licencje wczytują się po stuknięciu", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name.includes("iphone") || testInfo.project.name.includes("pixel"), "pasek boczny jest na komputerze");
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto("/");
+  await page.getByRole("group", { name: "Szybkie akcje" }).getByRole("button", { name: "O aplikacji" }).click();
+  const dialog = page.getByTestId("about-dialog");
+  await dialog.getByRole("button", { name: "Pokaż licencje" }).click();
+  await expect(dialog.getByRole("region", { name: "Licencje bibliotek" })).toContainText("https://github.com/kieler/elkjs");
+  const axe = await new AxeBuilder({ page }).include('[data-testid="about-dialog"]').withTags(TAGS).analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+});
+
 test.describe("telefon", () => {
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } });
   test("kafel „O aplikacji” w arkuszu „Więcej” obok Ustawień @mobile", async ({ page }) => {

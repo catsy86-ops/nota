@@ -11,8 +11,8 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 | Kalendarz i Grafik | [`docs/opis/kalendarz-grafik.md`](docs/opis/kalendarz-grafik.md) | 17 |
 | Praca | [`docs/opis/praca.md`](docs/opis/praca.md) | 178 |
 | Osobiste: Ćwiczenia, Długi, Skarbiec | [`docs/opis/osobiste.md`](docs/opis/osobiste.md) | 67 |
-| Dane, synchronizacja i kopie | [`docs/opis/dane.md`](docs/opis/dane.md) | 47 |
-| Powłoka, Ustawienia i telefon | [`docs/opis/powloka.md`](docs/opis/powloka.md) | 51 |
+| Dane, synchronizacja i kopie | [`docs/opis/dane.md`](docs/opis/dane.md) | 49 |
+| Powłoka, Ustawienia i telefon | [`docs/opis/powloka.md`](docs/opis/powloka.md) | 56 |
 | Wygląd i ruch | [`docs/opis/wyglad.md`](docs/opis/wyglad.md) | 79 |
 | Wspólne | [`docs/opis/wspolne.md`](docs/opis/wspolne.md) | 39 |
 | Jakość, architektura i testy | [`docs/opis/jakosc.md`](docs/opis/jakosc.md) | 98 |
@@ -514,6 +514,8 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Powiadomienia — testy planu alarmów i godzin ciszy (C6 planu powiadomień, 2026-12-09)
 - „O aplikacji” — „Co nowego” i wcześniejsze wydania (2026-12-24)
 - „O aplikacji” — prywatność i „Zgłoś problem” (krok 4.9, 2026-12-26)
+- „O aplikacji” — licencje bibliotek (krok 6.3, 2026-12-26)
+- Powłoka — zgody APK: położenie i mikrofon (krok 6.2, 2026-12-26)
 - Znacznik „Zapisano” w nagłówku i krzyżyk dymku (Etap 1, 2026-12-24)
 - Telefon: stały „+”, baner instalacji i puste ekrany (Etap 2, 2026-12-24)
 - Leniwe części przy słabym zasięgu (2026-12-24)

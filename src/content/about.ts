@@ -186,6 +186,7 @@ export const NEWS: { since: string; groups: FeatureGroup[] } = {
         "Kopia i raport prosto z ekranu awarii",
         "„Serwer nie odpowiada” z przyciskiem „Przenieś plikiem”, gdy synchronizacja stoi",
         "Data ostatniej synchronizacji każdego urządzenia",
+        "Android: „Tu jestem”, dyktowanie i nagrania głosowe także w aplikacji zainstalowanej z pliku",
         "Android: przeniesienie danych z przeglądarki przy pierwszym uruchomieniu",
       ],
     },
@@ -194,7 +195,7 @@ export const NEWS: { since: string; groups: FeatureGroup[] } = {
       items: [
         "„+” zawsze pośrodku dolnego paska, a szukanie pod lupą u góry",
         "Płynne przejścia między zakładkami",
-        "„Prywatność” i „Zgłoś problem” w „O aplikacji”",
+        "„Prywatność”, „Zgłoś problem” i licencje bibliotek w „O aplikacji”",
         "Termin zapisany razem z kalendarzem telefonu, gdy powiadomienie mogłoby nie przyjść",
         "Samouczek pyta, do czego użyjesz aplikacji, i zostawia tylko potrzebne działy",
         "Lista „Co nowego” w tym oknie",

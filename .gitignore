@@ -37,6 +37,8 @@ public/ocr/
 public/mermaid/
 # PDF.js (plany z PDF) kopiowany z node_modules przez scripts/copy-pdf.mjs (predev/prebuild)
 public/pdf/
+# Spis licencji z node_modules, tworzy go scripts/licencje.mjs (predev/prebuild)
+public/licencje.txt
 
 # Pamięć kompilatora TypeScript (tsc -b)
 *.tsbuildinfo

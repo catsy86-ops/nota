@@ -672,3 +672,18 @@ Do 2026-12-07 start miał dwie ścieżki: `applyStartView` (D-1) i zimny start w
 - **Ograniczenia i pułapki.** Nowe połączenie z siecią albo nowa zgoda wymaga zmiany w `privacy.ts` i w stronie HTML. Aplikacja nie podaje adresu autora: odbiorcę wybiera użytkownik.
 - **Testy.** `privacy.test.ts` (zgodność strony z oknem), `problemReport.test.ts`, `fileNameDates.test.ts`, `e2e/about.spec.ts`.
 - **Commit.** zob. `git log` (krok 4.9), 2026-12-26.
+
+## „O aplikacji” — licencje bibliotek (krok 6.3, 2026-12-26)
+
+- **Co robi.** „Pokaż licencje” na dole „O aplikacji” wczytuje spis pakietów z wersją, licencją, adresem kodu i pełną treścią licencji.
+- **Gdzie.** `scripts/licencje.mjs` (`collectLicenses`, `licensesText`) tworzy `public/licencje.txt` w `predev`/`prebuild`; plik jest w `.gitignore`. Widok: `src/components/about/Licenses.tsx`.
+- **Jak działa.** Lista to pakiety z `package-lock.json` bez `dev`, plus kroje i dane OCR. Pakiety z tą samą treścią licencji są razem. Bez pliku licencji w pakiecie spis podaje nazwę licencji i autora.
+- **Ograniczenia.** Plik (ok. 420 KB) jest poza precache, więc w przeglądarce wymaga sieci; w APK jest na miejscu. Serwer może podstawić stronę główną, dlatego widok sprawdza pierwszą linię (`HEADER`).
+- **Testy.** `src/test/licencje.test.ts`, `e2e/about.spec.ts` („6.3”).
+
+## Powłoka — zgody APK: położenie i mikrofon (krok 6.2, 2026-12-26)
+
+- **Co robi.** W aplikacji na Androida telefon pyta o położenie przy „Tu jestem” i najbliższej budowie oraz o mikrofon przy nagraniu głosowym. Wcześniej system odmawiał bez pytania.
+- **Gdzie.** `android/app/src/main/AndroidManifest.xml`: `ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION`, `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS`; aparat, GPS i mikrofon nie są wymagane do instalacji.
+- **Pułapka.** Capacitor (`BridgeWebChromeClient`) prosi o oba wpisy z pary naraz: brak jednego daje odmowę. Położenia w tle nie ma.
+- **Testy.** `src/lib/health/androidManifest.test.ts`. Oba pytania, odczyt położenia i start nagrania sprawdzone na emulatorze z Androidem 17; na prawdziwym telefonie nie (lista w `docs/wydanie-1.0.md`).
