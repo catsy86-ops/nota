@@ -26,6 +26,7 @@ describe("NIP", () => {
     expect(isValidNip("52602502741")).toBe(false);
     expect(isValidNip("52602502A4")).toBe(false);
     expect(isValidNip("")).toBe(false);
+    expect(isValidNip("0000000000")).toBe(false);
   });
 });
 

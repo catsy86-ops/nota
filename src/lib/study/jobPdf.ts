@@ -1,3 +1,4 @@
+import { clientSiteName } from "./clientSiteName";
 import { dmyKey, money, round2 } from "./billing";
 import { itemClientPrice, itemClientTotal, QUOTE_KIND_LABEL, QUOTE_KINDS, jobDue, jobPayable, quoteSummary, signatureConfirmsWork, signatureValidFor, type Job, type JobInvoiced } from "./jobs";
 import { effectiveValidUntil } from "./quoteDoc";
@@ -12,8 +13,8 @@ import { dateDmy } from "@/lib/dateFormat";
  * 3.6). Ceny materiału już z marżą — marży osobno klient nie widzi. Bez numeru faktury (faktura to osobny dokument, `ksef/`).
  */
 
-export const jobPdfName = (site: string) => pdfFileName("Wycena", site);
-export const jobDonePdfName = (site: string) => pdfFileName("Potwierdzenie wykonania", site);
+export const jobPdfName = (site: string) => pdfFileName("Wycena", clientSiteName(site));
+export const jobDonePdfName = (site: string) => pdfFileName("Potwierdzenie wykonania", clientSiteName(site));
 
 const qty = (n: number) => n.toLocaleString("pl-PL", { maximumFractionDigits: 2 });
 const shortDate = dateDmy;
@@ -66,7 +67,7 @@ export async function buildJobPdf(
   w.header(opts.company, "Wycena");
   if (doc?.number) w.line(`Nr ${doc.number}`, PDF_TYPE.subtitle, "bold");
   w.line(`Data wystawienia: ${dmyKey(doc?.issued ?? opts.today)}${effectiveValidUntil(doc) ? `   ·   Ważna do: ${dmyKey(effectiveValidUntil(doc)!)}` : ""}`);
-  w.line(card.name, PDF_TYPE.heading, "bold");
+  w.line(clientSiteName(card.name), PDF_TYPE.heading, "bold");
 
   const c = opts.client;
   const forName = c?.name || card.investor;
@@ -147,7 +148,7 @@ export async function buildJobDonePdf(
   const w = await PdfWriter.create();
   w.header(opts.company, "Potwierdzenie wykonania");
   if (job.doc?.number) w.line(`Dotyczy wyceny ${job.doc.number}`, PDF_TYPE.body);
-  w.line(card.name, PDF_TYPE.heading, "bold");
+  w.line(clientSiteName(card.name), PDF_TYPE.heading, "bold");
   w.line(`Data: ${dmyKey(opts.today)}`);
   if (card.investor) w.line(`Klient: ${card.investor}`);
   if (card.address) w.line(`Adres: ${card.address}`);
@@ -175,8 +176,15 @@ export async function buildJobDonePdf(
       if (opts.account) w.line(`Numer konta: ${opts.account}`);
     }
   }
-  w.line("Klient potwierdza wykonanie prac bez zastrzeżeń.", PDF_TYPE.body);
+  w.gap(2);
+  w.line("Klient potwierdza wykonanie prac.", PDF_TYPE.body);
   const sig = signatureConfirmsWork(job, card.signature) ? card.signature : undefined;
+  // Miejsce na uwagi tylko przy podpisie długopisem: pod podpis z telefonu nikt już nic nie dopisze.
+  if (!sig) {
+    w.line(`Uwagi klienta: ${"_".repeat(60)}`, PDF_TYPE.body);
+    w.gap(2);
+    w.line("_".repeat(74), PDF_TYPE.body);
+  }
   w.signatures(["Wykonawca", "Klient"], sig
     ? { dataUrl: opts.signatureDataUrl, caption: `${sig.name || "klient"}, ${shortDate(sig.at)}${opts.signatureDataUrl ? "" : " (obraz podpisu niedostępny)"}` }
     : undefined);

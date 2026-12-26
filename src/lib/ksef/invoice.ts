@@ -79,6 +79,8 @@ export interface Invoice {
   payment?: InvoicePayment;
   /** Przepis, na podstawie którego sprzedaż jest zwolniona z VAT (P_19A); wymagany przy pozycjach „zw”. */
   exemption?: string;
+  /** „Mechanizm podzielonej płatności” (P_18A): nabywca płaci VAT na osobny rachunek sprzedawcy. */
+  splitPayment?: true;
   /** Tylko faktura korygująca. */
   correction?: InvoiceCorrection;
 }
@@ -223,6 +225,19 @@ function checkLines(list: InvoiceLine[], prefix: string, add: (field: string, me
 
 const POSTCODE_RE = /\d{2}-\d{3}/;
 
+/** Próg obowiązkowej podzielonej płatności w groszach brutto: dopiero powyżej 15 000 zł (art. 108a ust. 1a ustawy o VAT). */
+const SPLIT_PAYMENT_OVER = 1_500_000;
+
+/**
+ * Faktura, przy której trzeba rozstrzygnąć podzieloną płatność: dla firmy, z VAT i powyżej progu. Czy usługa jest w załączniku
+ * nr 15 (większość robót budowlanych i instalacyjnych), wie wystawiający, więc aplikacja pyta, a nie zaznacza sama.
+ */
+export function splitPaymentApplies(inv: Pick<Invoice, "buyer" | "lines" | "priceMode">): boolean {
+  if (!inv.buyer.nip.trim()) return false;
+  const t = computeInvoice(inv);
+  return t.vat > 0 && t.gross > SPLIT_PAYMENT_OVER;
+}
+
 /**
  * Braki, które nie blokują wystawienia, ale na niezmiennej fakturze zostałyby na zawsze: użytkownik widzi je przed
  * wystawieniem i decyduje. Osobno od `validateInvoice`, bo ta działa też przy zapisie i nie może odrzucać starszych faktur.
@@ -233,6 +248,7 @@ export function invoiceGaps(inv: Omit<Invoice, "number">): InvoiceProblem[] {
   if (blank(buyer.address1) && blank(buyer.address2 ?? "")) p.push({ field: "buyer.address", message: "Brak adresu nabywcy." });
   if (blank(seller.address2 ?? "") && !POSTCODE_RE.test(seller.address1)) p.push({ field: "seller.address2", message: "Brak kodu pocztowego i miejscowości sprzedawcy." });
   if (payment?.form === 6 && !payment.account) p.push({ field: "payment.account", message: "Płatność przelewem, ale bez numeru konta." });
+  if (!inv.splitPayment && splitPaymentApplies(inv)) p.push({ field: "splitPayment", message: "Faktura dla firmy powyżej 15 000 zł bez dopisku „mechanizm podzielonej płatności”. Przy robotach budowlanych jest zwykle obowiązkowy." });
   return p;
 }
 

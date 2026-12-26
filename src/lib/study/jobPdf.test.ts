@@ -120,6 +120,23 @@ describe("potwierdzenie wykonania (3.2)", () => {
   });
 });
 
+describe("drobne dla klienta (2.10)", () => {
+  it("bez „(kopia)” w treści i nazwie pliku; własny nawias w nazwie zostaje", async () => {
+    await buildJobPdf(job(), { ...card, name: "Lipowa 5 (kopia 2)" }, opts);
+    expect(has("Lipowa 5")).toBe(true);
+    expect(has(/kopia/)).toBe(false);
+    expect(jobPdfName("Lipowa 5 (kopia)")).toBe("Wycena - Lipowa 5.pdf");
+    expect(jobPdfName("Lipowa 5 (góra)")).toBe("Wycena - Lipowa 5 (góra).pdf");
+  });
+
+  it("potwierdzenie wykonania ma miejsce na uwagi klienta, a nie „bez zastrzeżeń”", async () => {
+    await buildJobDonePdf(job({ status: "done" }), card, opts);
+    expect(has("Klient potwierdza wykonanie prac.")).toBe(true);
+    expect(has(/^Uwagi klienta: _+$/)).toBe(true);
+    expect(has(/zastrzeżeń/)).toBe(false);
+  });
+});
+
 describe("zaliczka w PDF (5.3)", () => {
   it("wycena: wiersze zaliczki i kwota pozostała po niej", async () => {
     const j = job({ items: [labor], doc: { deposit: 60 } });

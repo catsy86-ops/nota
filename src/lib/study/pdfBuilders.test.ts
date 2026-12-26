@@ -45,7 +45,8 @@ describe("buildBillingPdf", () => {
     expect(has(/Godziny: 10 h × 100 zł/)).toBe(true);
     expect(has(/03\.11\.2026: 2\D?000.*\(zaliczka\)/)).toBe(true);
     expect(has(/Zostało do zapłaty: 3\D?000/)).toBe(true);
-    expect(has(/Brak stawki za punkt/)).toBe(true);
+    // 2.10: uwagi robocze są dla wykonawcy, nie dla klienta.
+    expect(has(/Brak stawki za punkt/)).toBe(false);
     expect(has(/Strona 1 z 1/)).toBe(true);
   });
 

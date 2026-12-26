@@ -87,7 +87,7 @@ function cleanInvoice(inv: unknown, number: string): Invoice | null {
       || (c.type !== 1 && c.type !== 2) || (c.ksefNumber !== undefined && !isStr(c.ksefNumber, 60))) return null;
     correction = { originalNumber: c.originalNumber, originalIssueDate: c.originalIssueDate, reason: c.reason, type: c.type, linesBefore: before, ...(c.ksefNumber !== undefined ? { ksefNumber: c.ksefNumber } : {}) };
   }
-  return { number, issueDate: inv.issueDate, saleDate: inv.saleDate, seller, buyer, priceMode: inv.priceMode, lines, ...(payment ? { payment } : {}), ...(inv.exemption !== undefined ? { exemption: inv.exemption } : {}), ...(correction ? { correction } : {}) };
+  return { number, issueDate: inv.issueDate, saleDate: inv.saleDate, seller, buyer, priceMode: inv.priceMode, lines, ...(payment ? { payment } : {}), ...(inv.exemption !== undefined ? { exemption: inv.exemption } : {}), ...(inv.splitPayment === true ? { splitPayment: true as const } : {}), ...(correction ? { correction } : {}) };
 }
 
 /**

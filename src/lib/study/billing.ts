@@ -1,3 +1,4 @@
+import { clientSiteName } from "./clientSiteName";
 import { formatZlAuto } from "@/lib/format/money";
 import { cell } from "@/lib/shifts/timesheet";
 import { extraOf } from "@/lib/extraFields";
@@ -268,7 +269,7 @@ const dayDmy = dayKeyDmy;
 
 /** Tekst do WhatsAppa: nagłówek, pozycje, wpłaty i „Zostało do zapłaty”. */
 export function billingText(siteName: string, st: BillingStatement, today: string): string {
-  const out = [`*Rozliczenie — ${siteName}*`, `stan na ${dayDmy(today)}`, ""];
+  const out = [`*Rozliczenie — ${clientSiteName(siteName)}*`, `stan na ${dayDmy(today)}`, ""];
   if (st.lines.length === 0) out.push("Nic jeszcze nie naliczone.");
   for (const l of st.lines) out.push(`• ${l.label}: ${l.detail} = ${money(l.amount)}`);
   out.push(`Naliczone razem: *${money(st.accrued)}*`);

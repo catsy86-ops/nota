@@ -76,7 +76,7 @@ function correctionData(c: NonNullable<Invoice["correction"]>): string {
 }
 
 /** Adnotacje obowiązkowe: bez procedur szczególnych, a przy pozycjach „zw” z przepisem zwalniającym (P_19A). */
-const annotations = (inv: Invoice): string => "<Adnotacje>" + tag("P_16", 2) + tag("P_17", 2) + tag("P_18", 2) + tag("P_18A", 2)
+const annotations = (inv: Invoice): string => "<Adnotacje>" + tag("P_16", 2) + tag("P_17", 2) + tag("P_18", 2) + tag("P_18A", inv.splitPayment ? 1 : 2)
   + `<Zwolnienie>${hasExempt(inv) ? tag("P_19", 1) + tag("P_19A", inv.exemption ?? "") : tag("P_19N", 1)}</Zwolnienie>`
   + `<NoweSrodkiTransportu>${tag("P_22N", 1)}</NoweSrodkiTransportu>`
   + tag("P_23", 2)

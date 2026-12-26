@@ -112,6 +112,7 @@ export function MyRateCalc({ trade, site }: { trade: TradeId; site?: SiteInfo })
       )}
       <Result label={missing ? "Sam koszt godziny" : "Stawka dla klienta"} value={result && csvFixed2(result.rate)} unit="zł/h" testId="my-rate-result" />
       {missing && <p className="ui-hint">Nie obejmuje {missing}.</p>}
+      <p className="ui-hint">To kwota bez VAT. Jeśli jesteś jego podatnikiem, dolicz VAT na wycenie i fakturze.</p>
       {min !== undefined && input.wage !== undefined && input.wage > 0 && input.wage < min && (
         <p role="note" className="text-sm text-destructive-ink">Najniższa stawka na zleceniu to {priceWithUnit(min, "h")}.</p>
       )}

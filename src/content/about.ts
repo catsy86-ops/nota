@@ -102,6 +102,7 @@ export const NEWS: { since: string; groups: FeatureGroup[] } = {
     {
       title: "Praca: faktury i zlecenia",
       items: [
+        "Dopisek „mechanizm podzielonej płatności” przy fakturach dla firm powyżej 15 000 zł",
         "Faktura bez VAT (stawka „zw”) dla zwolnionych, z podstawą zwolnienia",
         "Lista braków przed wystawieniem faktury i pytanie o zwolnienie z VAT",
         "Faktura prosto z rozliczenia budowy i wspólna lista faktur",

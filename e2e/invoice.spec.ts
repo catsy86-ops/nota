@@ -17,7 +17,7 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-async function jobWithItem(page: Page) {
+async function jobWithItem(page: Page, price = "123") {
   await page.goto("/praca");
   await page.getByRole("tab", { name: "Dziennik" }).click();
   await expect(async () => {
@@ -34,7 +34,7 @@ async function jobWithItem(page: Page) {
   const form = card.getByRole("form", { name: "Nowa pozycja wyceny" });
   await form.getByRole("button", { name: "Robocizna" }).click();
   await form.getByLabel("Nazwa pozycji").fill("Wymiana baterii");
-  await form.getByLabel("Cena za jednostkę (zł)").fill("123");
+  await form.getByLabel("Cena za jednostkę (zł)").fill(price);
   await form.getByRole("button", { name: "Dodaj" }).click();
   await card.getByTestId("site-job").getByRole("group", { name: "Status zlecenia" }).getByRole("button", { name: "Zrobione" }).click();
   return card;
@@ -171,6 +171,36 @@ test("zwolniony z VAT: faktura „zw” bez wyboru stawek, z podstawą zwolnieni
   await corr.getByLabel("Przyczyna korekty").fill("Rabat");
   await corr.getByTestId("correction-issue").click();
   await expect(dialog.getByTestId("invoice-list")).toContainText("FK/A/2026/001");
+});
+
+test("duża faktura dla firmy: pytanie o podzieloną płatność i dopisek w XML (2.8) @mobile", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const card = await jobWithItem(page, "20000");
+  await card.getByTestId("job-invoice").click();
+  const dialog = page.getByTestId("invoice-dialog");
+  await dialog.getByRole("button", { name: "Czynny podatnik VAT" }).click();
+  await dialog.getByLabel("Nazwa sprzedawcy").fill("Jan Kowalski Hydraulik");
+  await dialog.getByLabel("NIP sprzedawcy").fill("5265877635");
+  await dialog.getByLabel("Adres sprzedawcy").fill("ul. Lipowa 5, 30-001 Kraków");
+  await dialog.getByLabel("Numer konta do przelewu").fill("61 1090 1014 0000 0712 1981 2874");
+  // Osoba prywatna: bez pytania. Po wpisaniu NIP-u firmy pole się pojawia.
+  await expect(dialog.getByTestId("invoice-split")).toHaveCount(0);
+  await dialog.getByLabel("NIP nabywcy").fill("5260250274");
+  const split = dialog.getByRole("checkbox", { name: "Mechanizm podzielonej płatności" });
+  await expect(split).not.toBeChecked();
+  const axe = await new AxeBuilder({ page }).include("[data-testid='invoice-dialog']").withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+
+  await dialog.getByTestId("invoice-issue").click();
+  const gaps = page.getByTestId("invoice-gaps");
+  await expect(gaps).toContainText("podzielonej płatności");
+  await gaps.getByRole("button", { name: "Wróć i uzupełnij" }).click();
+  await expect(split).toBeFocused();
+  await split.press("Space");
+  await dialog.getByTestId("invoice-issue").click();
+  await expect(dialog.getByTestId("invoice-item")).toHaveCount(1);
+  const [file] = await Promise.all([page.waitForEvent("download"), dialog.getByRole("button", { name: /^Pobierz XML/ }).first().click()]);
+  expect(readFileSync((await file.path())!, "utf8")).toContain("<P_18A>1</P_18A>");
 });
 
 test("firma bez numeru KSeF: pytanie przed PDF (2.3) @mobile", async ({ page }) => {

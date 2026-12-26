@@ -3,6 +3,7 @@ import { FileCode2 } from "lucide-react";
 import { toast } from "sonner";
 import { Select } from "@/components/ui/select";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -18,7 +19,7 @@ import { billingPriceMode, linesFromBilling } from "@/lib/study/billingInvoice";
 import { useSitePaid } from "@/lib/study/billingStore";
 import type { SiteInfo } from "@/lib/study/sites";
 import { DEMO_SITE_ID } from "@/lib/study/siteKey";
-import { computeInvoice, DEFAULT_EXEMPTION, EXEMPTION_MAX, invoiceGaps, rateText, validateInvoice, VAT_RATES, type Invoice, type InvoiceProblem, type PriceMode, type VatRate } from "@/lib/ksef/invoice";
+import { computeInvoice, DEFAULT_EXEMPTION, EXEMPTION_MAX, invoiceGaps, rateText, splitPaymentApplies, validateInvoice, VAT_RATES, type Invoice, type InvoiceProblem, type PriceMode, type VatRate } from "@/lib/ksef/invoice";
 import { issueInvoice, seriesUsedElsewhere, useInvoices, useInvoiceStatuses } from "@/lib/ksef/invoicesStore";
 import { findDuplicateNumbers } from "@/lib/ksef/numbering";
 import { getDeviceId, sellerStore, setSeller, useSeries, type SellerPrefs } from "@/lib/ksef/sellerPrefs";
@@ -105,12 +106,17 @@ export function InvoiceDialog({ open, onOpenChange, site, job, billing }: {
   const [accountText, setAccountText] = useState(() => bankAccountStore.get());
   const account = useMemo(() => { const raw = accountText.trim(); return cleanAccount(raw).value || raw; }, [accountText]);
   const lines = useMemo(() => (job ? linesFromJob(job, rate) : linesFromBilling(billing.statement, billing.billed, rate)).map((l, i) => (exempt || overrides[i] === undefined ? l : { ...l, rate: overrides[i] })), [job, billing, rate, exempt, overrides]);
+  /** Podzielona płatność: pytanie tylko przy firmie powyżej progu; wybór nie zostaje, gdy kwota albo nabywca się zmienią. */
+  const [splitChecked, setSplitChecked] = useState(false);
+  const askSplit = useMemo(() => splitPaymentApplies({ buyer, lines, priceMode }), [buyer, lines, priceMode]);
+  const splitPayment = askSplit && splitChecked;
   const { name: sName, nip: sNip, address1: sAddress1, address2: sAddress2 } = seller;
   const draft: Omit<Invoice, "number"> = useMemo(() => ({
     issueDate: today, saleDate, seller: { name: sName, nip: sNip, address1: sAddress1, address2: sAddress2 }, buyer, priceMode, lines,
     payment: { form, ...(form === 6 || form === 2 ? { dueDate: due } : {}), ...(form === 6 && account ? { account } : {}) },
     ...(exempt ? { exemption: exemption.trim() } : {}),
-  }), [today, saleDate, sName, sNip, sAddress1, sAddress2, buyer, priceMode, lines, form, due, account, exempt, exemption]);
+    ...(splitPayment ? { splitPayment: true as const } : {}),
+  }), [today, saleDate, sName, sNip, sAddress1, sAddress2, buyer, priceMode, lines, form, due, account, exempt, exemption, splitPayment]);
   const totals = useMemo(() => computeInvoice({ lines, priceMode }), [lines, priceMode]);
 
   /** Starsza wycena liczyła wartości bez zaokrąglania cen jednostkowych: różnicę widać przed wystawieniem, nie u klienta. */
@@ -311,6 +317,15 @@ export function InvoiceDialog({ open, onOpenChange, site, job, billing }: {
             <label className="col-span-2 space-y-1 text-xs text-muted-foreground">Numer konta do przelewu
               <input {...mark("payment.account")} value={accountText} onChange={(e) => setAccountText(e.target.value)} maxLength={BANK_ACCOUNT_MAX} inputMode="numeric" autoComplete="off" placeholder="26 cyfr" className={cn(fieldCls, "font-mono")} />
             </label>
+          )}
+          {askSplit && (
+            <div className="col-span-2 space-y-1 rounded-control bg-warning/15 px-2 py-1.5" data-testid="invoice-split">
+              <label className="flex items-center gap-2 text-sm text-foreground coarse:min-h-11">
+                <Checkbox data-field="splitPayment" checked={splitChecked} onCheckedChange={(v) => setSplitChecked(v === true)} aria-describedby="invoice-split-hint" />
+                Mechanizm podzielonej płatności
+              </label>
+              <p id="invoice-split-hint" className="text-xs text-foreground">Faktura dla firmy powyżej 15 000 zł. Przy robotach budowlanych i instalacyjnych ten dopisek jest zwykle obowiązkowy. Nie masz pewności? Zapytaj księgową.</p>
+            </div>
           )}
           <label className="col-span-2 space-y-1 text-xs text-muted-foreground">Data wykonania usługi
             <input {...mark("saleDate")} type="date" value={saleDate} max={today} onChange={(e) => setSaleDate(e.target.value)} className={fieldCls} />

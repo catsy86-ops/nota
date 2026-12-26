@@ -50,7 +50,7 @@ export async function buildInvoicePdf(r: InvoiceRecord, ksefNumber?: string, bal
 
   const prices = exempt ? "" : ` (ceny ${inv.priceMode === "gross" ? "brutto" : "netto"})`;
   const lineText = (l: Invoice["lines"][number], i: number, a: { net: number; gross: number }) => {
-    const qty = l.qtyMilli / 1000;
+    const qty = String(l.qtyMilli / 1000).replace(".", ",");
     return `${i + 1}. ${l.name} — ${qty} ${l.unit} × ${zl(l.unitPrice)} = ${zl(inv.priceMode === "gross" ? a.gross : a.net)} (${l.rate === "zw" ? "zw" : `VAT ${rateText(l.rate)}`})`;
   };
   if (c) {
@@ -79,6 +79,7 @@ export async function buildInvoicePdf(r: InvoiceRecord, ksefNumber?: string, bal
     w.line(`Forma: ${PAY_LABEL[p.form] ?? "inna"}${p.dueDate ? `   ·   Termin: ${dmy(p.dueDate)}` : ""}`);
     if (p.form === 6 && p.account) w.line(`Rachunek: ${p.account}`);
   }
+  if (inv.splitPayment) w.line("Mechanizm podzielonej płatności", PDF_TYPE.body, "bold");
 
   if (outside) return w.finish();
 
