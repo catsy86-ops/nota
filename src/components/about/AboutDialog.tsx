@@ -3,6 +3,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { APP_NAME } from "@/lib/appName";
 import { AboutPanel } from "@/components/AboutPanel";
 import { APP_VERSION, CHANGELOG } from "@/content/changelog";
+import { PRIVACY } from "@/content/privacy";
+import { ReportProblem } from "@/components/ReportProblem";
 import { AUTHOR_LINE, FEATURE_GROUPS, HIGHLIGHTS, NEWS, type Highlight } from "@/content/about";
 
 const ICONS: Record<Highlight["icon"], LucideIcon> = {
@@ -16,15 +18,15 @@ const ICONS: Record<Highlight["icon"], LucideIcon> = {
   style: Palette,
 };
 
-/** Rozwijane wiersze z liczbą punktów — jeden wzór dla „Co nowego” i „Wszystkie funkcje”. */
-function FoldedGroups({ groups }: { groups: readonly { title: string; items: string[] }[] }) {
+/** Rozwijane wiersze z liczbą punktów — jeden wzór dla „Co nowego”, „Wszystkie funkcje” i „Prywatność”. */
+function FoldedGroups({ groups }: { groups: readonly { title: string; items: readonly string[] }[] }) {
   return (
     <div className="mt-2 divide-y divide-border/60 rounded-field border border-border/60">
       {groups.map((g) => (
         <details key={g.title} className="group px-3">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-2 py-2.5 text-sm font-medium outline-hidden focus-visible:ring-2 focus-visible:ring-ring coarse:min-h-11">
             {g.title}
-            <span className="font-mono text-xs font-normal tabular-nums text-muted-foreground" aria-hidden>
+            <span className="shrink-0 whitespace-nowrap font-mono text-xs font-normal tabular-nums text-muted-foreground" aria-hidden>
               {g.items.length} <span className="inline-block transition-transform group-open:rotate-90 motion-reduce:transition-none">›</span>
             </span>
           </summary>
@@ -40,7 +42,7 @@ function FoldedGroups({ groups }: { groups: readonly { title: string; items: str
 const EARLIER = CHANGELOG.map((e) => ({ title: `Wersja ${e.version}`, items: e.items }));
 
 /**
- * „O aplikacji” (obok Ustawień): autor, co nowego, co wyróżnia aplikację, wszystkie funkcje działami oraz wersja i aktualizacja. Treść w `content/about.ts`;
+ * „O aplikacji” (obok Ustawień): autor, co nowego, co wyróżnia aplikację, wszystkie funkcje działami, wersja i aktualizacja, prywatność oraz zgłoszenie problemu. Treść w `content/about.ts`;
  * okno ładuje się dopiero po otwarciu (`AboutHost`).
  */
 export function AboutDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
@@ -94,6 +96,16 @@ export function AboutDialog({ open, onOpenChange }: { open: boolean; onOpenChang
         <section aria-labelledby="about-version" className="mt-4">
           <h3 id="about-version" className="ui-hint font-medium">Wersja i aktualizacja</h3>
           <div className="mt-2 rounded-field border border-border/60 p-3"><AboutPanel /></div>
+        </section>
+
+        <section aria-labelledby="about-privacy" className="mt-4">
+          <h3 id="about-privacy" className="ui-hint font-medium">Prywatność</h3>
+          <FoldedGroups groups={PRIVACY} />
+        </section>
+
+        <section aria-labelledby="about-report" className="mt-4">
+          <h3 id="about-report" className="ui-hint font-medium">Zgłoszenie problemu</h3>
+          <div className="mt-2 rounded-field border border-border/60 p-3"><ReportProblem /></div>
         </section>
 
         <p className="ui-meta mt-4 text-center">{AUTHOR_LINE} · {APP_NAME} {APP_VERSION}</p>

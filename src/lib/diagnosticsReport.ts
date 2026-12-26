@@ -1,4 +1,5 @@
 import { dayKey } from "@/lib/dayKey";
+import { downloadBlob } from "@/lib/downloadBlob";
 import { yjsStore } from "@/lib/yjsStore";
 import { getSyncState, formatCode, getSignalingServers } from "@/lib/yjsSync";
 import { loadRekeyRecord } from "@/lib/sync/rekeyRuntime";
@@ -73,10 +74,6 @@ export async function collectDiagReport(): Promise<string> {
 /** Zbiera raport i pobiera go jako plik .txt. Nic nie wysyła. */
 export async function downloadDiagReport(): Promise<void> {
   const text = await collectDiagReport();
-  const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `notatnik-diagnostyka-${dayKey()}.txt`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  // `downloadBlob`: w aplikacji na Androida zwykły link niczego nie pobiera.
+  await downloadBlob(new Blob([text], { type: "text/plain;charset=utf-8" }), `notatnik-diagnostyka-${dayKey()}.txt`);
 }

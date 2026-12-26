@@ -193,6 +193,8 @@ export const NEWS: { since: string; groups: FeatureGroup[] } = {
       items: [
         "„+” zawsze pośrodku dolnego paska, a szukanie pod lupą u góry",
         "Płynne przejścia między zakładkami",
+        "„Prywatność” i „Zgłoś problem” w „O aplikacji”",
+        "Termin zapisany razem z kalendarzem telefonu, gdy powiadomienie mogłoby nie przyjść",
         "Samouczek pyta, do czego użyjesz aplikacji, i zostawia tylko potrzebne działy",
         "Lista „Co nowego” w tym oknie",
       ],
@@ -320,6 +322,7 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
       "Zestawy wyglądu jednym stuknięciem, własny motyw, kod wyglądu do udostępnienia",
       "Paleta poleceń, skróty klawiszowe, tryb skupienia, statystyki, ukrywanie działów",
       "Samouczek na start, który pyta, do czego użyjesz aplikacji, i zostawia tylko potrzebne działy; przewodniki po Pracy i przełączaniu branż",
+      "Prywatność opisana po ludzku i „Zgłoś problem” z raportem, który widzisz przed wysłaniem",
       "Aplikacja do zainstalowania (PWA) i aplikacja na Androida, widżet i skrzynka na ikonie",
     ],
   },

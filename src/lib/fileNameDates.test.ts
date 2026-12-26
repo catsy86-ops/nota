@@ -44,11 +44,8 @@ describe("data w nazwie pliku tuż po północy", () => {
   });
 
   it("raport diagnostyczny z Ustawień", async () => {
-    vi.stubGlobal("URL", Object.assign(class extends URL {}, { createObjectURL: () => "blob:raport", revokeObjectURL: () => {} }));
-    const names: string[] = [];
-    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) { names.push(this.download); });
     await downloadDiagReport();
-    expect(names).toEqual(["notatnik-diagnostyka-2026-12-27.txt"]);
+    expect(m.downloadBlob).toHaveBeenCalledWith(expect.anything(), "notatnik-diagnostyka-2026-12-27.txt");
   });
 
   it("żaden plik w src/ nie wkleja daty UTC po myślniku w nazwie — użyj `dayKey()`", () => {

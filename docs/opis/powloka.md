@@ -663,3 +663,12 @@ Do 2026-12-07 start miał dwie ścieżki: `applyStartView` (D-1) i zimny start w
 - **Ograniczenia i pułapki.** React pamięta wynik pobrania, więc część wraca dopiero po odświeżeniu strony; dymek o tym mówi. Dymek ma stały identyfikator, więc kilka braków naraz daje jeden. Nowa leniwa część w `src/pages` albo bezpośrednio w `src/components` musi użyć jednej z tych funkcji.
 - **Testy.** `src/test/lazyParts.test.ts` (strażnik: zwykłe `lazy` tylko w widokach z osłoną), `src/lib/lazyOptional.test.tsx`; e2e `e2e/lazy-parts.spec.ts` (zablokowane pliki dodatków i Ustawień).
 - **Commit.** `87d7d8bf` (2026-12-24).
+
+## „O aplikacji” — prywatność i „Zgłoś problem” (krok 4.9, 2026-12-26)
+
+- **Co robi.** „Prywatność” mówi, gdzie są dane, kiedy coś wychodzi z urządzenia i o jakie zgody pyta aplikacja. „Zgłoś problem” prosi o opis, pokazuje raport i otwiera arkusz udostępniania, a na komputerze zapisuje plik.
+- **Gdzie jest.** `src/content/privacy.ts` (`PRIVACY`), `public/privacypolicy.html`, `src/components/about/AboutDialog.tsx`, `src/components/ReportProblem.tsx`, `src/lib/problemReport.ts` (`reportFile`, `sendReport`), `src/lib/diagnosticsReport.ts`.
+- **Jak działa.** Strona HTML ma tę samą treść co okno, bez skryptów, bo pokazuje ją też okno zgód Health Connect. Raport to ten sam `collectDiagReport`, co w Ustawieniach → Kopia i dane. Pobieranie stamtąd idzie teraz przez `downloadBlob`, więc działa też w APK.
+- **Ograniczenia i pułapki.** Nowe połączenie z siecią albo nowa zgoda wymaga zmiany w `privacy.ts` i w stronie HTML. Aplikacja nie podaje adresu autora: odbiorcę wybiera użytkownik.
+- **Testy.** `privacy.test.ts` (zgodność strony z oknem), `problemReport.test.ts`, `fileNameDates.test.ts`, `e2e/about.spec.ts`.
+- **Commit.** zob. `git log` (krok 4.9), 2026-12-26.

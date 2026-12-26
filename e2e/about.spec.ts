@@ -1,4 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
+import { readFileSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
 
 // „O aplikacji” obok Ustawień: autor, wyróżniki i wszystkie funkcje działami.
@@ -43,6 +44,26 @@ test("komputer: wiersz z wersją w stopce otwiera to samo okno, z wersją i aktu
   const dialog = page.getByTestId("about-dialog");
   await expect(dialog.getByRole("heading", { name: "Wersja i aktualizacja" })).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(1);
+});
+
+test("4.9: „Prywatność” i „Zgłoś problem” — raport widać przed zapisaniem, a w pliku jest opis", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name.includes("iphone") || testInfo.project.name.includes("pixel"), "pasek boczny jest na komputerze");
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.addInitScript(() => Object.defineProperty(navigator, "canShare", { value: undefined }));
+  await page.goto("/");
+  await page.getByRole("group", { name: "Szybkie akcje" }).getByRole("button", { name: "O aplikacji" }).click();
+  const dialog = page.getByTestId("about-dialog");
+  await dialog.locator("summary").filter({ hasText: "Gdzie są Twoje dane" }).click();
+  await expect(dialog.getByText(/^Nie ma reklam, analityki/)).toBeVisible();
+  await dialog.getByRole("button", { name: "Zgłoś problem" }).click();
+  await expect(dialog.getByRole("button", { name: "Wyślij raport" })).toBeDisabled();
+  await dialog.getByLabel("Co się stało?").fill("Zniknęło zdjęcie");
+  await dialog.getByText("Zobacz, co jest w raporcie").click();
+  await expect(dialog.getByLabel("Treść raportu")).toContainText("przeglądarka:");
+  const axe = await new AxeBuilder({ page }).include('[data-testid="about-dialog"]').withTags(TAGS).analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+  const [file] = await Promise.all([page.waitForEvent("download"), dialog.getByRole("button", { name: "Wyślij raport" }).click()]);
+  expect(readFileSync(await file.path(), "utf8")).toContain("Co się stało:\nZniknęło zdjęcie");
 });
 
 test.describe("telefon", () => {

@@ -4,8 +4,8 @@ import { repeatUpdate, toRule, type RepeatInput } from "@/lib/reminderRepeat";
 type AddNote = (title: string, content: string, color?: NoteColor, labels?: string[], reminder?: number | null) => string;
 type UpdateNote = (id: string, patch: Partial<Note>) => void;
 
-/** `until` — koniec serii, `undefined` = bez końca; `lead` — „Wcześniej” w minutach, `null` = bez niego. */
-export type CreateReminder = (title: string, reminder: number, repeat: RepeatInput, allDay: boolean, until?: number, lead?: number | null) => void;
+/** Zwraca id nowej notatki (do pliku kalendarza). `until` — koniec serii, `undefined` = bez końca; `lead` — „Wcześniej” w minutach, `null` = bez niego. */
+export type CreateReminder = (title: string, reminder: number, repeat: RepeatInput, allDay: boolean, until?: number, lead?: number | null) => string;
 /** `base` — termin serii przy odłożonym wystąpieniu. */
 export type AttachReminder = (id: string, reminder: number, repeat: RepeatInput, allDay: boolean, base: number | undefined, until?: number, lead?: number | null) => void;
 /**

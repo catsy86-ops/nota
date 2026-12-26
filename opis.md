@@ -137,6 +137,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Terminy — powtarzanie „pierwszy poniedziałek miesiąca” i „co N dni od wykonania” (Fala 3: T2, 2026-12-23)
 - Terminy — „Wcześniej” w oknie „Nowy termin” i termin z palety (Fala 3: T1 część, T5, 2026-12-23)
 - Dymek terminu na telefonie i Ctrl+Enter (Etap 1, 2026-12-24)
+- Terminy — kiedy przyjdzie powiadomienie i zapis do kalendarza telefonu (krok 4.3, 2026-12-26)
 
 ### Kalendarz i Grafik — [`docs/opis/kalendarz-grafik.md`](docs/opis/kalendarz-grafik.md)
 
@@ -512,6 +513,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Powłoka — „Otwieraj na”: jedna decyzja startu (D-1 / W0.2 planu „Praca w pracy” + QL-3)
 - Powiadomienia — testy planu alarmów i godzin ciszy (C6 planu powiadomień, 2026-12-09)
 - „O aplikacji” — „Co nowego” i wcześniejsze wydania (2026-12-24)
+- „O aplikacji” — prywatność i „Zgłoś problem” (krok 4.9, 2026-12-26)
 - Znacznik „Zapisano” w nagłówku i krzyżyk dymku (Etap 1, 2026-12-24)
 - Telefon: stały „+”, baner instalacji i puste ekrany (Etap 2, 2026-12-24)
 - Leniwe części przy słabym zasięgu (2026-12-24)

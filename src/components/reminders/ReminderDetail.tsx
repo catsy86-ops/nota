@@ -83,6 +83,7 @@ export function ReminderDetail({ note, group, alert, onOpen, onUpdate }: Reminde
         <Button size="sm" className="gap-1.5 coarse:h-11" onClick={() => onOpen(note.id)}><NotebookText className="size-4" aria-hidden />Otwórz notatkę</Button>
         {editable && (
           <ReminderPicker
+            note={note}
             reminder={note.reminder}
             reminderRepeat={note.reminderRepeat}
             reminderRule={note.reminderRule}

@@ -3,22 +3,56 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Prywatność — dane z Health Connect</title>
+  <title>Prywatność w aplikacji NOTKI</title>
   <style>
-    body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 16px; max-width: 40rem; color: #1b1b1b; background: #fffdf7; }
+    :root { color-scheme: light dark; }
+    body { font: 16px/1.5 system-ui, sans-serif; margin: 0 auto; padding: 16px; max-width: 40rem; color: #1b1b1b; background: #fffdf7; }
     h1 { font-size: 1.3rem; }
-    li { margin: .25rem 0; }
+    h2 { font-size: 1.05rem; margin: 1.5rem 0 .25rem; }
+    ul { margin: 0; padding-left: 1.25rem; }
+    li { margin: .35rem 0; }
+    @media (prefers-color-scheme: dark) { body { color: #ece7de; background: #15120e; } }
   </style>
 </head>
 <body>
-  <h1>Dane z Health Connect w aplikacji NOTKI</h1>
-  <p>Aplikacja prosi wyłącznie o <strong>odczyt kroków i tętna</strong>. Niczego nie zapisuje w Health Connect.</p>
+  <h1>Prywatność w aplikacji NOTKI</h1>
+  <h2>Gdzie są Twoje dane</h2>
   <ul>
-    <li><strong>Po co:</strong> żeby w zakładce Trening pokazać liczbę kroków dziś, średnią z 7 dni i średnie tętno.</li>
-    <li><strong>Gdzie zostają dane:</strong> tylko w pamięci tej aplikacji na tym telefonie (do 30 dni, dzień po dniu). Nie trafiają do kopii zapasowej, synchronizacji między urządzeniami, serwera ani żadnej usługi zewnętrznej.</li>
-    <li><strong>Komu je udostępniamy:</strong> nikomu. Aplikacja nie ma reklam ani analityki.</li>
-    <li><strong>Jak je usunąć:</strong> w Ćwiczenia → Trening → „Zapomnij dane”. Dostęp do Health Connect możesz cofnąć w „Zgody w Health Connect” albo w ustawieniach systemu.</li>
-    <li><strong>Odczyt:</strong> tylko gdy otwierasz kartę lub stukasz „Odśwież”, nie w tle.</li>
+    <li>Notatki, budowy, zdjęcia, faktury i ustawienia są zapisane tylko na Twoim urządzeniu. Aplikacja nie ma kont.</li>
+    <li>Nie ma reklam, analityki ani śledzenia. Autor aplikacji nie widzi Twoich danych.</li>
+    <li>Dane usuniesz, kasując je w aplikacji i opróżniając Kosz albo usuwając aplikację lub dane strony w przeglądarce. Pliki kopii usuwasz osobno.</li>
   </ul>
+  <h2>Kiedy coś wychodzi z urządzenia</h2>
+  <ul>
+    <li>Pobieranie aplikacji: serwer, z którego się wczytuje, widzi adres internetowy urządzenia, jak przy każdej stronie.</li>
+    <li>Synchronizacja, gdy ją włączysz: treść jest szyfrowana Twoim kodem parowania. Serwery pomocnicze widzą adres internetowy urządzeń, ale nie treść.</li>
+    <li>Powiadomienia przez serwer, gdy je włączysz: serwer, którego adres wpiszesz, dostaje godziny przypomnień i przekazuje je przez usługę powiadomień przeglądarki. Tytuły są szyfrowane, jeśli serwer to obsługuje.</li>
+    <li>Dyktowanie: głos rozpoznaje usługa przeglądarki albo telefonu, na przykład Google lub Apple. Po pobraniu języka na urządzenie głos z niego nie wychodzi.</li>
+    <li>Pogoda w dzienniku budowy, gdy ją włączysz: Open-Meteo dostaje przybliżone położenie budowy i dzień.</li>
+    <li>Szukanie po znaczeniu, gdy pobierzesz model: plik modelu pobiera się z Hugging Face. Notatki nie są tam wysyłane.</li>
+    <li>Mapy, WhatsApp, udostępnianie i pliki: dane trafiają tam, gdzie je wyślesz.</li>
+  </ul>
+  <h2>O co aplikacja pyta</h2>
+  <ul>
+    <li>Aparat: zdjęcia i skanowanie kodów.</li>
+    <li>Mikrofon: dyktowanie i nagrania głosowe.</li>
+    <li>Położenie: przypisanie wpisu i budowy do miejsca. Zostaje w aplikacji.</li>
+    <li>Powiadomienia: przypomnienia o terminach.</li>
+    <li>Każdej zgody możesz odmówić albo cofnąć ją w ustawieniach telefonu lub przeglądarki. Reszta aplikacji działa dalej.</li>
+  </ul>
+  <h2>Kroki i tętno z Health Connect</h2>
+  <ul>
+    <li>Tylko w aplikacji na Androida i tylko po Twojej zgodzie. Aplikacja odczytuje kroki i tętno, a niczego nie zapisuje w Health Connect.</li>
+    <li>Służą do pokazania w zakładce Trening liczby kroków dziś, średniej z 7 dni i średniego tętna.</li>
+    <li>Zostają w tej aplikacji na tym telefonie, do 30 dni. Nie trafiają do kopii zapasowej, synchronizacji ani żadnej usługi.</li>
+    <li>Odczyt jest tylko wtedy, gdy otwierasz kartę albo stukasz „Odśwież”, nie w tle.</li>
+    <li>Usuniesz je w Ćwiczenia → Trening → „Zapomnij dane”. Dostęp cofniesz w „Zgody w Health Connect” albo w ustawieniach systemu.</li>
+  </ul>
+  <h2>Zgłoszenie problemu</h2>
+  <ul>
+    <li>Raport powstaje na urządzeniu i nic nie wysyła się samo. Widzisz całą treść i wybierasz, komu go wysłać.</li>
+    <li>Raport zawiera wersję aplikacji, rodzaj przeglądarki, stan pamięci i synchronizacji oraz ostatnie błędy. Nie ma w nim treści notatek ani kodu parowania.</li>
+  </ul>
+  <p>Stan na 26 grudnia 2026.</p>
 </body>
 </html>

@@ -15,6 +15,8 @@ import { endOfDay, REPEAT_KIND_LABELS, type RepeatRule } from "@/lib/reminderRep
 import type { AttachReminder, CreateReminder } from "@/lib/reminderWriters";
 import { RepeatRuleExtras, RepeatRuleSelect } from "@/components/RepeatRuleFields";
 import { ReminderLeadChips } from "@/components/ReminderLeadChips";
+import { NotificationReachHint } from "@/components/NotificationReachHint";
+import { exportChosenReminder } from "@/components/calendar/calendarExport";
 import { ReminderUntilField } from "@/components/ReminderUntilField";
 import type { Note } from "@/hooks/useNotes";
 import { dayKey } from "@/lib/reminderOccurrences";
@@ -205,10 +207,13 @@ export function ReminderQuickAddDialog({
     reset();
   }
 
-  function handleCreate() {
+  const chosen = (at: number, base?: number) => ({ at, repeat: effectiveRepeat, allDay, until, lead, base });
+
+  function handleCreate(toCalendar = false) {
     if (timestamp === null || !title || untilTooEarly) return;
     requestNotificationPermissionOnIntent();
-    onCreateNote(title, timestamp, effectiveRepeat, allDay, until, lead ?? null);
+    const id = onCreateNote(title, timestamp, effectiveRepeat, allDay, until, lead ?? null);
+    if (toCalendar) exportChosenReminder({ id, title, content: "" }, chosen(timestamp));
     close();
   }
 
@@ -219,10 +224,11 @@ export function ReminderQuickAddDialog({
     close();
   }
 
-  function handleSaveEdit() {
+  function handleSaveEdit(toCalendar = false) {
     if (!edit || timestamp === null || untilTooEarly) return;
     requestNotificationPermissionOnIntent();
     onAttachReminder(edit.noteId, timestamp, effectiveRepeat, allDay, edit.base, until, lead ?? null);
+    if (toCalendar && editedNote) exportChosenReminder(editedNote, chosen(timestamp, edit.base));
     close();
   }
 
@@ -375,9 +381,10 @@ export function ReminderQuickAddDialog({
                   : "Zmiana godziny lub dnia przesuwa całą serię."}
               </p>
             )}
-            <Button size="sm" onClick={handleSaveEdit} disabled={timestamp === null || untilTooEarly} className="w-full coarse:h-11" aria-keyshortcuts="Control+Enter Meta+Enter">
+            <Button size="sm" onClick={() => handleSaveEdit()} disabled={timestamp === null || untilTooEarly} className="w-full coarse:h-11" aria-keyshortcuts="Control+Enter Meta+Enter">
               Zapisz termin
             </Button>
+            <NotificationReachHint onLeave={close} disabled={timestamp === null || untilTooEarly} onCalendar={editedNote && (() => handleSaveEdit(true))} />
             <div className="flex flex-col sm:flex-row gap-2">
               {edit?.isSeries && onSkipOccurrence && (
                 <Button size="sm" variant="outline" onClick={handleSkip} className="flex-1">
@@ -400,10 +407,11 @@ export function ReminderQuickAddDialog({
           </div>
         ) : (
           <>
-            <Button size="sm" onClick={handleCreate} disabled={timestamp === null || !title || untilTooEarly} className="w-full coarse:h-11" aria-keyshortcuts="Control+Enter Meta+Enter">
+            <Button size="sm" onClick={() => handleCreate()} disabled={timestamp === null || !title || untilTooEarly} className="w-full coarse:h-11" aria-keyshortcuts="Control+Enter Meta+Enter">
               <Plus className="size-3.5 mr-1" />
               Utwórz notatkę z terminem
             </Button>
+            <NotificationReachHint onLeave={close} disabled={timestamp === null || !title || untilTooEarly} onCalendar={() => handleCreate(true)} />
 
             {suggestions.length > 0 && (
               <div className="space-y-1.5">

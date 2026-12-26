@@ -119,6 +119,7 @@ export function NoteCardBody({
                 <LabelBadges labels={note.labels} />
                 {onUpdate && !note.trashed && !isArchived && !note.locked ? (
                   <ReminderPicker
+                    note={note}
                     reminder={note.reminder}
                     reminderRepeat={note.reminderRepeat}
                     reminderRule={note.reminderRule}

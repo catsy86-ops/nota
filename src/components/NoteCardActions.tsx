@@ -95,6 +95,7 @@ export function PrimaryActions({
       {!inSheet && <ActionBtn icon={<Palette className="size-4" />} onClick={() => onToggleColors?.()} title="Kolor" />}
       {!isArchived && (
         <ReminderPicker
+          note={note}
           reminder={note.reminder}
           reminderRepeat={note.reminderRepeat}
           reminderRule={note.reminderRule}

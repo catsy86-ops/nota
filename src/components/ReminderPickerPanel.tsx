@@ -15,6 +15,9 @@ import { useShiftPresets } from "@/hooks/useShiftPresets";
 import { leadShort } from "@/lib/reminderLead";
 import { ReminderLeadChips } from "@/components/ReminderLeadChips";
 import { ReminderUntilField } from "@/components/ReminderUntilField";
+import { NotificationReachHint } from "@/components/NotificationReachHint";
+import { exportChosenReminder } from "@/components/calendar/calendarExport";
+import type { Note } from "@/lib/types/note";
 
 export interface ReminderFields {
   reminder: number | null;
@@ -26,6 +29,8 @@ export interface ReminderFields {
   reminderAllDay?: boolean;
   /** Wcześniejszy sygnał w minutach (T 3.2). */
   reminderLead?: number;
+  /** Notatka terminu: z nią okno daje „Zapisz i dodaj do kalendarza telefonu”. Nowa, jeszcze niezapisana jej nie ma. */
+  note?: Note;
   /**
    * `until` — koniec serii (koniec dnia) albo `undefined` = bez końca. `allDay` tylko gdy włączony.
    * `lead` — minuty wcześniejszego sygnału albo `undefined` = bez niego.
@@ -78,7 +83,7 @@ function StepLabel({ children }: { children: ReactNode }) {
  * Treść okna terminu (`ReminderPicker`), osobna paczka. Montuje się od nowa przy każdym otwarciu, więc stan zawsze
  * bierze z bieżącej notatki — seria mogła przeskoczyć albo ktoś zmienił termin na drugim telefonie.
  */
-export function ReminderPickerPanel({ reminder, reminderRepeat, reminderRule, reminderRepeatUntil, reminderAllDay, reminderLead, onSet, onClose }: ReminderPanelProps) {
+export function ReminderPickerPanel({ reminder, reminderRepeat, reminderRule, reminderRepeatUntil, reminderAllDay, reminderLead, note, onSet, onClose }: ReminderPanelProps) {
   const uid = useId();
   const [date, setDate] = useState<Date | undefined>(reminder ? new Date(reminder) : undefined);
   const [time, setTime] = useState(reminder ? toTimeInputValue(reminder) : readLastReminderTime());
@@ -136,11 +141,12 @@ export function ReminderPickerPanel({ reminder, reminderRepeat, reminderRule, re
     onClose();
   }, [saveAfterTyping, timestamp, untilTooEarly, repeat, until, allDay, lead, time, onSet, onClose]);
 
-  function handleSave() {
+  function handleSave(toCalendar = false) {
     if (timestamp === null || untilTooEarly) return;
     requestNotificationPermissionOnIntent();
     if (!allDay) writeLastReminderTime(time);
     onSet(timestamp, repeat, until, allDay || undefined, lead);
+    if (toCalendar && note) exportChosenReminder(note, { at: timestamp, repeat, until, allDay, lead });
     onClose();
   }
 
@@ -240,9 +246,6 @@ export function ReminderPickerPanel({ reminder, reminderRepeat, reminderRule, re
         {pastTime && (
           <p aria-live="polite" className="text-sm text-destructive-ink">Ten termin jest w przeszłości — przypomnienie odezwie się przy najbliższym otwarciu aplikacji.</p>
         )}
-        <p className="ui-hint">
-          Przy zamkniętej aplikacji przypomnienie przyjdzie tylko wtedy, gdy włączysz to w Ustawieniach → Ogólne → Powiadomienia.
-        </p>
         {/* Wynik przed zapisem: to samo co „Termin” wyżej, ale tuż nad przyciskiem, który to zapisze. */}
         <p aria-live="polite" data-testid="reminder-preview" className="rounded-field border border-dashed border-border/70 bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
           {timestamp !== null
@@ -250,7 +253,7 @@ export function ReminderPickerPanel({ reminder, reminderRepeat, reminderRule, re
             : "Wybierz dzień i godzinę."}
         </p>
         <div className="flex gap-2">
-          <Button size="sm" onClick={handleSave} disabled={timestamp === null || untilTooEarly} className="flex-1">
+          <Button size="sm" onClick={() => handleSave()} disabled={timestamp === null || untilTooEarly} className="flex-1">
             Zapisz
           </Button>
           {reminder && (
@@ -259,6 +262,7 @@ export function ReminderPickerPanel({ reminder, reminderRepeat, reminderRule, re
             </Button>
           )}
         </div>
+        <NotificationReachHint onLeave={onClose} disabled={timestamp === null || untilTooEarly} onCalendar={note && (() => handleSave(true))} />
     </>
   );
 }

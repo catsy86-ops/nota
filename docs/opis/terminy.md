@@ -351,3 +351,12 @@ Dział opisany w jednym miejscu. Przypomnienie to termin na notatce; z jego zapi
 - **Szerokość.** Sonner sam liczy dymek na telefonie: lista ma 100% ekranu przesunięte o 16 px, a dymek o 32 px mniej. Własne `width: 100%` na dymku wypycha go za prawą krawędź. Miejsce na „×” (`pr-10`) mają tylko zwykłe dymki.
 - **Testy.** `src/lib/toastWhenFree.test.ts`, `src/lib/plainText.test.ts`, `e2e/reminder-toast.spec.ts` (także to, że dymek i strzałka mieszczą się w ekranie).
 - **Commit.** `19f49749` (2026-12-24).
+
+## Terminy — kiedy przyjdzie powiadomienie i zapis do kalendarza telefonu (krok 4.3, 2026-12-26)
+
+- **Co robi.** Okna terminu mówią wprost, czy powiadomienie przyjdzie także przy zamkniętej aplikacji. Gdy nie, przycisk „Zapisz i dodaj do kalendarza telefonu” (na komputerze „komputera”) zapisuje termin i daje plik `.ics`. Podpowiedź „Pierwszy raz w Dziś?” używa tego samego zdania.
+- **Gdzie jest.** `src/lib/notificationReach.ts` (`notificationReach`, `REACH_TEXT`), `src/components/NotificationReachHint.tsx`, `src/components/calendar/calendarExport.ts` (`exportChosenReminder`), `ReminderPickerPanel.tsx`, `ReminderQuickAddDialog.tsx`, `guide/TodayHint.tsx`.
+- **Jak działa.** Pięć stanów: `always` (Web Push albo alarmy telefonu w APK), `apk-off`, `ios` (karta Safari), `blocked` (odmowa albo brak obsługi) i `open`. Plik powstaje z wartości wybranych w oknie i ma `UID` z id notatki, więc ponowny zapis poprawia wpis w kalendarzu. `CreateReminder` zwraca dlatego id nowej notatki.
+- **Ograniczenia i pułapki.** To kopia: późniejsza zmiana w aplikacji nie zmienia kalendarza telefonu. Przycisku nie ma w kompozytorze (notatka nie ma jeszcze id) ani przy przypinaniu do istniejącej notatki. Stan `always` nie sprawdza wyłączonych kategorii ani tego, czy serwer działa. Otwieranie pliku nie jest sprawdzone na prawdziwym telefonie.
+- **Testy.** `notificationReach.test.ts`, `e2e/reminders-new-term.spec.ts` (4.3).
+- **Commit.** zob. `git log` (krok 4.3), 2026-12-26.

@@ -41,6 +41,7 @@ export function PaletteReminderDialog({ noteId, onClose }: { noteId: string | nu
       onCreateNote={(title, when, ...rest) => {
         const id = createReminderNote(title, when, ...rest);
         toastWithUndo(`Nowy termin: ${formatReminderShort(when)}`, () => trashNote(id), { icon: "🔔" });
+        return id;
       }}
       onAttachReminder={(id, when, ...rest) => {
         const undo = undoFor(id);
