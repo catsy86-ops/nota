@@ -22,6 +22,7 @@ function otworz() {
   render(<NotesProvider><BackupSettings /><Toaster /></NotesProvider>);
 }
 const przycisk = (name: string | RegExp) => screen.getByRole("button", { name });
+const zaawansowane = () => fireEvent.click(przycisk(/^Pokaż: kopia automatyczna/));
 const pobierz = () => przycisk("Pobierz pełną kopię teraz");
 const pole = () => screen.getByLabelText("Hasło do kopii");
 const haslo = (value: string) => fireEvent.change(pole(), { target: { value } });
@@ -172,6 +173,8 @@ describe("BackupSettings — niepełna kopia", () => {
 describe("BackupSettings — ustawienia kopii", () => {
   it("odznaczone obrazy planów i podpisy zostają poza kopią", () => {
     otworz();
+    expect(screen.queryByRole("checkbox", { name: /Obrazy planów w kopii/ })).toBeNull(); // 4.5: zwinięte
+    zaawansowane();
     fireEvent.click(screen.getByRole("checkbox", { name: /Obrazy planów w kopii/ }));
     fireEvent.click(screen.getByRole("checkbox", { name: /Podpisy klientów w kopii/ }));
     expect(getViewPrefs()).toMatchObject({ backupPlanImages: false, backupSignatures: false });
@@ -181,6 +184,7 @@ describe("BackupSettings — ustawienia kopii", () => {
     localStorage.setItem(LAST_AUTO_EXPORT_KEY, String(Date.now()));
     setViewPref("autoExportDays", 1);
     otworz();
+    zaawansowane();
     const kopia = screen.getByRole("slider", { name: "Kopia automatyczna: co ile dni" });
     expect(screen.getByRole("heading", { name: "Kopia automatyczna co 1 dzień" })).toBeInTheDocument();
     fireEvent.keyDown(kopia, { key: "ArrowLeft" });
@@ -194,6 +198,7 @@ describe("BackupSettings — ustawienia kopii", () => {
   it("reset sekcji wymienia, co się zmieni, i nie rusza innych ustawień", () => {
     setViewPref("layout", "list");
     otworz();
+    zaawansowane();
     const reset = przycisk("Przywróć domyślne w tej sekcji");
     expect(reset).toBeDisabled();
     fireEvent.click(screen.getByRole("checkbox", { name: /Obrazy planów w kopii/ }));

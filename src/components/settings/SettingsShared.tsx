@@ -1,4 +1,5 @@
 import { createContext, useContext, useId, useState, type KeyboardEvent } from "react";
+import { ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
 import { SectionCard } from "@/components/ui/section-card";
@@ -64,6 +65,23 @@ export function SettingsGroup({ id, title, children }: { id: string; title: stri
       <h3 id={headingId} className="border-b border-border/60 pb-1.5 text-base font-semibold text-foreground">{title}</h3>
       <SectionLevel.Provider value={4}>{children}</SectionLevel.Provider>
     </section>
+  );
+}
+
+/**
+ * Zwinięty blok rzadkich ustawień. Lista po dwukropku mówi, co jest w środku; `id` trafia do `aria-controls`, po którym
+ * paleta poleceń rozwija blok (`settingsIndex.ts`, pole `expand`).
+ */
+export function AdvancedBlock({ id, contents, open, onOpenChange, className, children }: { id: string; contents: string; open: boolean; onOpenChange: (open: boolean) => void; className?: string; children: React.ReactNode }) {
+  return (
+    <>
+      <button type="button" onClick={() => onOpenChange(!open)} aria-expanded={open} aria-controls={id}
+        className={cn(cardVariant("inset"), "pressable flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm coarse:min-h-11", className)}>
+        <span>{open ? "Zwiń" : "Pokaż"}: {contents}</span>
+        <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none", open && "rotate-180")} aria-hidden />
+      </button>
+      {open && <div id={id} className="space-y-4">{children}</div>}
+    </>
   );
 }
 

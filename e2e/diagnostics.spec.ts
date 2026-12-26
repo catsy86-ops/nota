@@ -17,6 +17,7 @@ test("raport diagnostyczny pobiera się bez treści notatek @smoke", async ({ pa
   await page.getByRole("button", { name: "Ustawienia" }).first().click();
   // Diagnostyka mieszka w „Kopia i dane” (przeniesiona z „Ogólne” w P2).
   await page.getByRole("tab", { name: "Kopia i dane" }).click();
+  await page.getByRole("button", { name: /^Pokaż: kopia automatyczna/ }).click();
 
   const [download] = await Promise.all([
     page.waitForEvent("download"),

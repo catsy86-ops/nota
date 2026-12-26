@@ -30,6 +30,7 @@ test("miejsce budowy: linijka w karcie i lista w Ustawieniach", async ({ page })
   // Skrót zamiast kliknięcia: w Pracy dymki (np. „Raport dnia gotowy”) potrafią zasłonić pasek boczny.
   await page.keyboard.press("Control+Comma");
   await page.getByRole("tab", { name: "Kopia i dane" }).click();
+  await page.getByRole("button", { name: /^Pokaż: kopia automatyczna/ }).click();
   const section = page.getByTestId("site-storage-settings");
   await section.getByRole("button", { name: "Policz miejsce" }).click();
   await expect(section).toContainText("Razem:");

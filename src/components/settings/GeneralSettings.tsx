@@ -262,63 +262,6 @@ export function GeneralSettings() {
           onCheck={setReportNudges}
         />
 
-        <ToggleRow
-          label="Podpowiedź „Jesteś przy budowie”"
-          desc="Przy otwarciu aplikacji jedno sprawdzenie położenia: gdy stoisz przy budowie z zapisaną lokalizacją i nie ma jeszcze wejścia dziś, pojawi się pytanie „Wchodzę?”. Położenie zostaje w przeglądarce."
-          checked={siteArrival}
-          onCheck={setSiteArrival}
-        />
-
-        <ToggleRow
-          label="Pogoda we wpisach"
-          desc="Temperatura i opad z modelu pogodowego, przy budowach z zapisaną lokalizacją. Do Open-Meteo trafiają: przybliżone położenie budowy (ok. 5 km), data wpisu i adres IP telefonu. Przełącznik działa tylko na tym urządzeniu."
-          checked={weatherOn}
-          onCheck={setWeatherOn}
-        />
-
-        <ToggleRow
-          label="Układ do jednej ręki na zakładce Budowa"
-          desc="Wybór budowy, karta i szybkie akcje (zdjęcie, wpis głosem, brak) przesuwają się na dół ekranu, a cele mają co najmniej 56 px. Tylko na tym urządzeniu."
-          checked={oneHand}
-          onCheck={setOneHand}
-        />
-
-        <CompanySettings />
-
-        <Section title="Domyślne warunki wyceny">
-          <Label htmlFor="quote-terms" className="text-xs text-muted-foreground">Np. termin realizacji, zaliczka, gwarancja. W wycenie wstawisz je przyciskiem „Wstaw domyślne warunki” (zostaje na tym urządzeniu)</Label>
-          <textarea id="quote-terms" key={quoteTerms} defaultValue={quoteTerms} maxLength={500} rows={3} placeholder="np. Termin realizacji: 5 dni roboczych. Zaliczka 30% przed rozpoczęciem prac."
-            onBlur={(e) => { if (e.target.value.trim() !== quoteTerms) setQuoteTerms(e.target.value); }}
-            className="w-full rounded-field border border-input bg-background px-2.5 py-2 text-base text-foreground outline-hidden focus:ring-2 focus:ring-ring sm:text-sm" />
-        </Section>
-
-        <Section title="Faktury (KSeF): seria numeracji">
-          <Label htmlFor="invoice-series" className="text-xs text-muted-foreground">
-            Numer faktury to FV/seria/rok/kolejny, a korekty FK/seria/rok/kolejny. Jeśli faktury wystawiasz z kilku telefonów, każdy powinien mieć inną serię (np. A i B) — wtedy numery się nie powtórzą. Zostaje na tym urządzeniu.
-          </Label>
-          <Input id="invoice-series" key={invoiceSeries} defaultValue={invoiceSeries} maxLength={SERIES_MAX} placeholder="A" className="w-28 font-mono"
-            onBlur={(e) => { if (e.target.value.trim().toUpperCase() !== invoiceSeries) setSeries(e.target.value); }} />
-        </Section>
-
-        <Section title="Faktury (KSeF): zaszyfrowany plik">
-          <InvoiceExportSettings />
-        </Section>
-
-        <Section title="Cennik robocizny (fuchy)">
-          <Label className="text-xs text-muted-foreground">Własne pozycje, np. „{tradePack(defaultTrade()).examples.laborPrice}” albo „Malowanie: 25 zł/m²”. Podpowiadają się w wycenie i synchronizują z innymi urządzeniami</Label>
-          <PricingManager pricing={pricing} onUpdate={setPricing} />
-        </Section>
-
-        <Section title="Sprawdź odcisk protokołu">
-          <FingerprintCheck />
-        </Section>
-
-        <Section title="Twoje imię w Pracy">
-          <Label htmlFor="study-author" className="text-xs text-muted-foreground">Podpisuje Twoje wpisy, braki i punkty — przy wspólnej budowie widać, kto co zrobił (zostaje na tym urządzeniu)</Label>
-          <Input id="study-author" key={author} defaultValue={author} maxLength={AUTHOR_MAX} placeholder="np. Marek"
-            onBlur={(e) => { if (e.target.value.trim() !== author) setAuthor(e.target.value); }} />
-        </Section>
-
         <ResetSectionButton title="przypomnienia" keys={VIEW_PREF_GROUPS.przypomnienia} />
       </div>
 
@@ -388,11 +331,64 @@ export function GeneralSettings() {
         <ResetSectionButton title="edytor" keys={VIEW_PREF_GROUPS.edytor} />
       </div>
 
-      <div id="ogolne-praca" className="scroll-mt-14">
+      <div id="ogolne-praca" className="scroll-mt-14 space-y-4">
         <TradeSettings />
+        <CompanySettings />
+
+        <Section title="Cennik robocizny (fuchy)">
+          <Label className="text-xs text-muted-foreground">Własne pozycje, np. „{tradePack(defaultTrade()).examples.laborPrice}” albo „Malowanie: 25 zł/m²”. Podpowiadają się w wycenie i synchronizują z innymi urządzeniami</Label>
+          <PricingManager pricing={pricing} onUpdate={setPricing} />
+        </Section>
+
+        <Section title="Domyślne warunki wyceny">
+          <Label htmlFor="quote-terms" className="text-xs text-muted-foreground">Np. termin realizacji, zaliczka, gwarancja. W wycenie wstawisz je przyciskiem „Wstaw domyślne warunki” (zostaje na tym urządzeniu)</Label>
+          <textarea id="quote-terms" key={quoteTerms} defaultValue={quoteTerms} maxLength={500} rows={3} placeholder="np. Termin realizacji: 5 dni roboczych. Zaliczka 30% przed rozpoczęciem prac."
+            onBlur={(e) => { if (e.target.value.trim() !== quoteTerms) setQuoteTerms(e.target.value); }}
+            className="w-full rounded-field border border-input bg-background px-2.5 py-2 text-base text-foreground outline-hidden focus:ring-2 focus:ring-ring sm:text-sm" />
+        </Section>
+
+        <Section title="Faktury (KSeF): seria numeracji">
+          <Label htmlFor="invoice-series" className="text-xs text-muted-foreground">
+            Numer faktury to FV/seria/rok/kolejny, a korekty FK/seria/rok/kolejny. Jeśli faktury wystawiasz z kilku telefonów, każdy powinien mieć inną serię (np. A i B) — wtedy numery się nie powtórzą. Zostaje na tym urządzeniu.
+          </Label>
+          <Input id="invoice-series" key={invoiceSeries} defaultValue={invoiceSeries} maxLength={SERIES_MAX} placeholder="A" className="w-28 font-mono"
+            onBlur={(e) => { if (e.target.value.trim().toUpperCase() !== invoiceSeries) setSeries(e.target.value); }} />
+        </Section>
+
+        <Section title="Faktury (KSeF): zaszyfrowany plik">
+          <InvoiceExportSettings />
+        </Section>
+
+        <Section title="Twoje imię w Pracy">
+          <Label htmlFor="study-author" className="text-xs text-muted-foreground">Podpisuje Twoje wpisy, braki i punkty — przy wspólnej budowie widać, kto co zrobił (zostaje na tym urządzeniu)</Label>
+          <Input id="study-author" key={author} defaultValue={author} maxLength={AUTHOR_MAX} placeholder="np. Marek"
+            onBlur={(e) => { if (e.target.value.trim() !== author) setAuthor(e.target.value); }} />
+        </Section>
+
         <WorkSettingsLink />
         <Section title="Praca pod robotę" description="To samo, co karta na Budowie: skróty, które na budowie oszczędzają stuknięcia.">
           <WorkSetupToggles arrival={false} />
+          <ToggleRow
+            label="Podpowiedź „Jesteś przy budowie”"
+            desc="Przy otwarciu aplikacji jedno sprawdzenie położenia: gdy stoisz przy budowie z zapisaną lokalizacją i nie ma jeszcze wejścia dziś, pojawi się pytanie „Wchodzę?”. Położenie zostaje w przeglądarce."
+            checked={siteArrival}
+            onCheck={setSiteArrival}
+          />
+          <ToggleRow
+            label="Pogoda we wpisach"
+            desc="Temperatura i opad z modelu pogodowego, przy budowach z zapisaną lokalizacją. Do Open-Meteo trafiają: przybliżone położenie budowy (ok. 5 km), data wpisu i adres IP telefonu. Przełącznik działa tylko na tym urządzeniu."
+            checked={weatherOn}
+            onCheck={setWeatherOn}
+          />
+          <ToggleRow
+            label="Układ do jednej ręki na zakładce Budowa"
+            desc="Wybór budowy, karta i szybkie akcje (zdjęcie, wpis głosem, brak) przesuwają się na dół ekranu, a cele mają co najmniej 56 px. Tylko na tym urządzeniu."
+            checked={oneHand}
+            onCheck={setOneHand}
+          />
+        </Section>
+        <Section title="Sprawdź odcisk protokołu">
+          <FingerprintCheck />
         </Section>
       </div>
 

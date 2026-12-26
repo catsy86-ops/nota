@@ -12,7 +12,7 @@ import { scrollToStartWithin } from "@/lib/scrollBehavior";
 import { SEASON_META, useSeasonPref, type SeasonPref } from "@/lib/seasonTheme";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { Section, SettingsGroup, ToggleRow } from "./SettingsShared";
+import { AdvancedBlock, Section, SettingsGroup, ToggleRow } from "./SettingsShared";
 import { EffectsSettings } from "./EffectsSettings";
 import { Segmented } from "@/components/ui/segmented";
 import { SkinPicker } from "./SkinPicker";
@@ -271,18 +271,7 @@ export function AppearanceSettings() {
       </SettingsGroup>
 
       <SettingsGroup id="wyglad-zaawansowane" title="Zaawansowane">
-        <button
-          type="button"
-          onClick={() => setAdvanced(!advanced)}
-          aria-expanded={advanced}
-          aria-controls="wyglad-zaawansowane-tresc"
-          className={cn(cardVariant("inset"), "pressable -mt-2 flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm coarse:min-h-11")}
-        >
-          <span>{advanced ? "Zwiń" : "Pokaż"}: kształt, ramki, poświata, tło, styl na noc, pora roku, krój, kod wyglądu</span>
-          <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none", advanced && "rotate-180")} aria-hidden />
-        </button>
-        {advanced && (
-          <div id="wyglad-zaawansowane-tresc" className="space-y-4">
+        <AdvancedBlock id="wyglad-zaawansowane-tresc" contents="kształt, ramki, poświata, tło, styl na noc, pora roku, krój, kod wyglądu" open={advanced} onOpenChange={setAdvanced} className="-mt-2">
         <Section title="Kształt">
           <Segmented label="Kształt" options={shapeOptions} value={shape} onChange={setShape} />
           <p className="ui-hint mt-1.5">Zaokrąglenie przycisków, pól, kafli i okien w każdym stylu.</p>
@@ -365,8 +354,7 @@ export function AppearanceSettings() {
           )}
         </Section>
 
-          </div>
-        )}
+        </AdvancedBlock>
         <Button variant="outline" size="sm" onClick={() => setLookResetOpen(true)}>
           <RotateCcw className="size-4" aria-hidden />Przywróć domyślny wygląd
         </Button>

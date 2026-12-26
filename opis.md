@@ -12,7 +12,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 | Praca | [`docs/opis/praca.md`](docs/opis/praca.md) | 178 |
 | Osobiste: Ćwiczenia, Długi, Skarbiec | [`docs/opis/osobiste.md`](docs/opis/osobiste.md) | 67 |
 | Dane, synchronizacja i kopie | [`docs/opis/dane.md`](docs/opis/dane.md) | 49 |
-| Powłoka, Ustawienia i telefon | [`docs/opis/powloka.md`](docs/opis/powloka.md) | 57 |
+| Powłoka, Ustawienia i telefon | [`docs/opis/powloka.md`](docs/opis/powloka.md) | 58 |
 | Wygląd i ruch | [`docs/opis/wyglad.md`](docs/opis/wyglad.md) | 79 |
 | Wspólne | [`docs/opis/wspolne.md`](docs/opis/wspolne.md) | 39 |
 | Jakość, architektura i testy | [`docs/opis/jakosc.md`](docs/opis/jakosc.md) | 98 |
@@ -517,6 +517,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - „O aplikacji” — licencje bibliotek (krok 6.3, 2026-12-26)
 - Powłoka — zgody APK: położenie i mikrofon (krok 6.2, 2026-12-26)
 - Powłoka — „Offline” w nagłówku i strona offline (krok 4.10, 2026-12-26)
+- Ustawienia — układ „Kopia i dane” i części „Praca” (kroki 4.5 i 4.6, 2026-12-26)
 - Znacznik „Zapisano” w nagłówku i krzyżyk dymku (Etap 1, 2026-12-24)
 - Telefon: stały „+”, baner instalacji i puste ekrany (Etap 2, 2026-12-24)
 - Leniwe części przy słabym zasięgu (2026-12-24)

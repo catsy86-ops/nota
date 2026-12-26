@@ -152,6 +152,7 @@ export const NEWS: { since: string; groups: FeatureGroup[] } = {
     {
       title: "Terminy i przypomnienia",
       items: [
+        "Alarmy telefonu do włączenia od razu przy ustawianiu terminu (aplikacja na Androida)",
         "Lista terminów ze szczegółami obok",
         "Powtarzanie „pierwszy poniedziałek miesiąca” i „co kilka dni od wykonania”",
         "Terminy wpisywane słowami, np. „weekend” albo „za 2 tygodnie”",

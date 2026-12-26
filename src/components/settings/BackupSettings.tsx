@@ -23,7 +23,7 @@ import { MAX_ENTRY_RAW_BYTES } from "@/lib/sync/relayLimits";
 import { documentWarning, requestPersistentStorage, getStorageInfo, storageBreakdown, storageWarning, type StorageBreakdown, type StorageInfo } from "@/lib/storagePersistence";
 import { isFileSystemAccessSupported, pickBackupFile, clearBackupFile, getBackupFileName, readLastFileWrite } from "@/lib/backupFileHandle";
 import { toast } from "sonner";
-import { ResetSectionButton, Section } from "./SettingsShared";
+import { AdvancedBlock, ResetSectionButton, Section } from "./SettingsShared";
 import { LastImportUndo } from "./LastImportUndo";
 import { canShareBackupFile, exportNow, shareNow, type SkipConfirm } from "@/lib/backup/actions";
 import { UnusedFilesCleanup } from "./UnusedFilesCleanup";
@@ -309,10 +309,13 @@ async function handleDownloadReport() {
   }
 }
 
-/** "Kopia i dane" tab: auto-backup, backup/today/week reminders, manual export/import. */
 // Faza 7: karta folderu z całą logiką synchronizacji ładuje się dopiero przy włączonej fladze.
 const FolderSyncSettings = lazyPart(() => import("./FolderSyncSettings").then((m) => ({ default: m.FolderSyncSettings })));
 
+/**
+ * „Kopia i dane” (4.5): na górze zrobienie i przywrócenie kopii, dalej kopie dzienne i trwałość danych; automat, zawartość
+ * kopii, sprzątanie plików i diagnostyka w zwiniętym bloku.
+ */
 export function BackupSettings() {
   const prefs = useViewPrefs();
   const folderSyncOn = useFeatureFlags().diskFolder;
@@ -323,6 +326,8 @@ export function BackupSettings() {
   const sealBlocked = encryptBackup && !pwStrength.ok;
   /** „Pobierz”/„Wyślij” z hasłem z pola; hasło znika ze stanu po udanym zapisie, a przy anulowaniu albo błędzie zostaje do ponowienia. */
   const runSealed = (action: typeof exportNow) => void action(askSkip, sealWith).then((done) => { if (done) setBackupPassword(""); });
+  const [advanced, setAdvanced] = useState(false);
+  const lastCopy = daysSinceBackup();
   const [skipPrompt, setSkipPrompt] = useState<{ text: string; resolve: (ok: boolean) => void } | null>(null);
   const askSkip: SkipConfirm = (report) => new Promise<boolean>((resolve) => {
     setSkipPrompt({ text: describeSkippedAttachments(report) ?? "", resolve: (ok) => { setSkipPrompt(null); resolve(ok); } });
@@ -330,86 +335,33 @@ export function BackupSettings() {
 
   return (
     <div className="space-y-4">
-      <StoragePersistenceStatus />
-      <DailySnapshots />
-      <BackupFileTarget />
-      {folderSyncOn && <Suspense fallback={null}><FolderSyncSettings /></Suspense>}
-      <LastImportUndo />
-      <UnusedFilesCleanup />
-
-      <Section title={`Kopia automatyczna ${prefs.autoExportDays === 0 ? "(wyłączona)" : `co ${dniPl(prefs.autoExportDays)}`}`}>
-        <Slider
-          value={[prefs.autoExportDays]}
-          min={0} max={30} step={1}
-          aria-label="Kopia automatyczna: co ile dni"
-          onValueChange={([v]) => handleAutoExportChange(v)}
-        />
-        <p className="ui-hint mt-1.5">
-          Z plikiem wybranym wyżej kopia zapisuje się sama raz dziennie. Bez niego po tym czasie pojawi się przycisk „Pobierz” — przeglądarka nie pobierze pliku sama. Pozycja „wyłączona” wyłącza też zapis do pliku.
+      <DocFormatOverride />
+      <Section title="Kopia zapasowa">
+        <p className="ui-hint">
+          {lastCopy === null ? "Nie ma jeszcze kopii." : `Ostatnia kopia: ${lastCopy === 0 ? "dziś" : `${dniPl(lastCopy)} temu`}.`}
         </p>
-      </Section>
-
-      <Section title={`Przypomnienie ${prefs.backupReminderDays === 0 ? "(wyłączone)" : `co ${dniPl(prefs.backupReminderDays)}`}`}>
-        <Slider
-          value={[prefs.backupReminderDays]}
-          min={0} max={60} step={1}
-          aria-label="Przypomnienie o kopii: co ile dni"
-          onValueChange={([v]) => setViewPref("backupReminderDays", v)}
-        />
-        <p className="ui-hint mt-1.5">
-          {(() => {
-            const d = daysSinceBackup();
-            if (d === null) return "Nie ma jeszcze kopii.";
-            return `Ostatnia kopia: ${d === 0 ? "dziś" : `${dniPl(d)} temu`}.`;
-          })()}
-        </p>
-      </Section>
-
-      <label className="flex items-start gap-2.5 text-sm">
-        <Checkbox
-          className="mt-0.5"
-          checked={prefs.backupPlanImages}
-          onCheckedChange={(v) => setViewPref("backupPlanImages", !!v)}
-        />
-        <span>
-          Obrazy planów w kopii
-          <span className="ui-hint block">Plik kopii nie jest szyfrowany. Bez obrazów analizy planów zostają w kopii, a same rysunki tylko na urządzeniach.</span>
-        </span>
-      </label>
-
-      <label className="flex items-start gap-2.5 text-sm">
-        <Checkbox
-          className="mt-0.5"
-          checked={prefs.backupSignatures}
-          onCheckedChange={(v) => setViewPref("backupSignatures", !!v)}
-        />
-        <span>
-          Podpisy klientów w kopii
-          <span className="ui-hint block">Plik kopii nie jest szyfrowany — kto go dostanie, zobaczy podpisy. Bez nich imię i data podpisu zostają, a obraz tylko na urządzeniach.</span>
-        </span>
-      </label>
-
-      <label className="flex items-start gap-2.5 text-sm">
-        <Checkbox className="mt-0.5" checked={encryptBackup} onCheckedChange={(v) => { setEncryptBackup(!!v); if (!v) setBackupPassword(""); }} data-testid="backup-encrypt" />
-        <span>
-          Zaszyfruj tę kopię hasłem
-          <span className="block text-xs text-muted-foreground">Dotyczy „Pobierz” i „Wyślij” poniżej (min. {MIN_PASSWORD_LENGTH} znaków). Hasła nie da się odzyskać, a bez niego kopii nie wczytasz. Kopia zaszyfrowana nie trafia do zapamiętanego pliku. Kopie automatyczne, dzienne i „przed przywróceniem” są jawne.</span>
-        </span>
-      </label>
-      {encryptBackup && (
-        <div className="space-y-1">
-          <Input type="password" autoComplete="new-password" value={backupPassword} onChange={(e) => setBackupPassword(e.target.value)} aria-label="Hasło do kopii" placeholder="Hasło do kopii" data-testid="backup-password" />
-          {backupPassword && <p className="ui-hint" role="status">{pwStrength.label}</p>}
-        </div>
-      )}
-      <Button onClick={() => runSealed(exportNow)} disabled={sealBlocked} className="w-full gap-2">
-        <Download className="size-4" /> Pobierz pełną kopię teraz
-      </Button>
-      {canShareBackupFile() && (
-        <Button variant="outline" onClick={() => runSealed(shareNow)} disabled={sealBlocked} className="w-full gap-2">
-          <Share2 className="size-4" /> Wyślij kopię
+        <Button onClick={() => runSealed(exportNow)} disabled={sealBlocked} className="w-full gap-2">
+          <Download className="size-4" /> Pobierz pełną kopię teraz
         </Button>
-      )}
+        {canShareBackupFile() && (
+          <Button variant="outline" onClick={() => runSealed(shareNow)} disabled={sealBlocked} className="w-full gap-2">
+            <Share2 className="size-4" /> Wyślij kopię
+          </Button>
+        )}
+        <label className="flex items-start gap-2.5 text-sm">
+          <Checkbox className="mt-0.5" checked={encryptBackup} onCheckedChange={(v) => { setEncryptBackup(!!v); if (!v) setBackupPassword(""); }} data-testid="backup-encrypt" />
+          <span>
+            Zaszyfruj tę kopię hasłem
+            <span className="block text-xs text-muted-foreground">Dotyczy „Pobierz” i „Wyślij” (min. {MIN_PASSWORD_LENGTH} znaków). Hasła nie da się odzyskać, a bez niego kopii nie wczytasz. Kopia zaszyfrowana nie trafia do zapamiętanego pliku. Kopie automatyczne, dzienne i „przed przywróceniem” są jawne.</span>
+          </span>
+        </label>
+        {encryptBackup && (
+          <div className="space-y-1">
+            <Input type="password" autoComplete="new-password" value={backupPassword} onChange={(e) => setBackupPassword(e.target.value)} aria-label="Hasło do kopii" placeholder="Hasło do kopii" data-testid="backup-password" />
+            {backupPassword && <p className="ui-hint" role="status">{pwStrength.label}</p>}
+          </div>
+        )}
+      </Section>
       <AlertDialog open={!!skipPrompt} onOpenChange={(o) => { if (!o) skipPrompt?.resolve(false); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -424,13 +376,93 @@ export function BackupSettings() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      <SiteStorageSettings />
-
       <Section title="Przywracanie z kopii">
         <RestoreBackup />
       </Section>
+      <LastImportUndo />
+      <DailySnapshots />
+      <StoragePersistenceStatus />
+      {folderSyncOn && <Suspense fallback={null}><FolderSyncSettings /></Suspense>}
 
-      <ResetSectionButton title="kopia" keys={VIEW_PREF_GROUPS.kopia} />
+      <AdvancedBlock id="kopia-zaawansowane-tresc" contents="kopia automatyczna, przypomnienie, co jest w kopii, miejsce na pliki, diagnostyka" open={advanced} onOpenChange={setAdvanced}>
+        <BackupFileTarget />
+        <Section title={`Kopia automatyczna ${prefs.autoExportDays === 0 ? "(wyłączona)" : `co ${dniPl(prefs.autoExportDays)}`}`}>
+          <Slider
+            value={[prefs.autoExportDays]}
+            min={0} max={30} step={1}
+            aria-label="Kopia automatyczna: co ile dni"
+            onValueChange={([v]) => handleAutoExportChange(v)}
+          />
+          <p className="ui-hint mt-1.5">
+            Z plikiem wybranym w „Miejsce zapisu kopii” kopia zapisuje się sama raz dziennie. Bez niego po tym czasie pojawi się przycisk „Pobierz” — przeglądarka nie pobierze pliku sama. Pozycja „wyłączona” wyłącza też zapis do pliku.
+          </p>
+        </Section>
+
+        <Section title={`Przypomnienie ${prefs.backupReminderDays === 0 ? "(wyłączone)" : `co ${dniPl(prefs.backupReminderDays)}`}`}>
+          <Slider
+            value={[prefs.backupReminderDays]}
+            min={0} max={60} step={1}
+            aria-label="Przypomnienie o kopii: co ile dni"
+            onValueChange={([v]) => setViewPref("backupReminderDays", v)}
+          />
+          <p className="ui-hint mt-1.5">
+            Po tylu dniach bez kopii aplikacja o niej przypomni.
+          </p>
+        </Section>
+
+        <Section title="Co jest w kopii">
+          <label className="flex items-start gap-2.5 text-sm">
+            <Checkbox
+              className="mt-0.5"
+              checked={prefs.backupPlanImages}
+              onCheckedChange={(v) => setViewPref("backupPlanImages", !!v)}
+            />
+            <span>
+              Obrazy planów w kopii
+              <span className="ui-hint block">Plik kopii nie jest szyfrowany. Bez obrazów analizy planów zostają w kopii, a same rysunki tylko na urządzeniach.</span>
+            </span>
+          </label>
+
+          <label className="flex items-start gap-2.5 text-sm">
+            <Checkbox
+              className="mt-0.5"
+              checked={prefs.backupSignatures}
+              onCheckedChange={(v) => setViewPref("backupSignatures", !!v)}
+            />
+            <span>
+              Podpisy klientów w kopii
+              <span className="ui-hint block">Plik kopii nie jest szyfrowany — kto go dostanie, zobaczy podpisy. Bez nich imię i data podpisu zostają, a obraz tylko na urządzeniach.</span>
+            </span>
+          </label>
+        </Section>
+        <ResetSectionButton title="kopia" keys={VIEW_PREF_GROUPS.kopia} />
+
+        <SiteStorageSettings />
+        <UnusedFilesCleanup />
+
+        <Section title="Zdarzenia bezpieczeństwa">
+          <SecurityLogPanel />
+        </Section>
+
+        <Section title="Diagnostyka">
+          <div className={cn(cardVariant("inset"), "flex items-center justify-between gap-4 px-4 py-3")}>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold">Raport diagnostyczny</p>
+              <p className="ui-hint mt-0.5">
+                Plik tekstowy z wersją aplikacji, stanem pamięci i synchronizacji oraz ostatnimi błędami. Bez treści notatek i bez kodu parowania. Nic nie jest wysyłane.
+              </p>
+            </div>
+            <Button type="button" size="sm" variant="outline" onClick={handleDownloadReport} className="shrink-0 gap-1.5">
+              <FileDown className="size-3.5" />Pobierz
+            </Button>
+          </div>
+          <div className="space-y-2 px-1">
+            <p className="text-sm font-semibold">Błędy na tym urządzeniu</p>
+            <ErrorLogPanel />
+          </div>
+          <StudyUsageStats />
+        </Section>
+      </AdvancedBlock>
 
       <div className={cn(cardVariant("inset"), "p-3 text-xs text-muted-foreground space-y-1")}>
         <p className="font-semibold text-foreground">💡 Wskazówka</p>
@@ -439,30 +471,6 @@ export function BackupSettings() {
 
       <Section title="O aplikacji">
         <AboutPanel />
-      </Section>
-
-      <Section title="Zdarzenia bezpieczeństwa">
-        <SecurityLogPanel />
-      </Section>
-
-      <Section title="Diagnostyka">
-        <div className={cn(cardVariant("inset"), "flex items-center justify-between gap-4 px-4 py-3")}>
-          <div className="min-w-0">
-            <p className="text-sm font-semibold">Raport diagnostyczny</p>
-            <p className="ui-hint mt-0.5">
-              Plik tekstowy z wersją aplikacji, stanem pamięci i synchronizacji oraz ostatnimi błędami. Bez treści notatek i bez kodu parowania. Nic nie jest wysyłane.
-            </p>
-          </div>
-          <Button type="button" size="sm" variant="outline" onClick={handleDownloadReport} className="shrink-0 gap-1.5">
-            <FileDown className="size-3.5" />Pobierz
-          </Button>
-        </div>
-        <div className="space-y-2 px-1">
-          <p className="text-sm font-semibold">Błędy na tym urządzeniu</p>
-          <ErrorLogPanel />
-        </div>
-        <DocFormatOverride />
-        <StudyUsageStats />
       </Section>
     </div>
   );

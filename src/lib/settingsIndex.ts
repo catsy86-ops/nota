@@ -16,6 +16,7 @@ interface SettingsEntry {
 }
 
 const ADV = "wyglad-zaawansowane-tresc";
+const BACKUP_ADV = "kopia-zaawansowane-tresc";
 
 export const SETTINGS_INDEX: readonly SettingsEntry[] = [
   { title: "Aktualizacje", tab: "general", words: "aktualizacja odśwież nowa wersja automatycznie update" },
@@ -47,6 +48,12 @@ export const SETTINGS_INDEX: readonly SettingsEntry[] = [
   { title: "Powiadomienia przy zamkniętej aplikacji", tab: "general", words: "push powiadomienia" },
   { title: "Przegląd tygodnia", tab: "general", words: "niedziela podsumowanie" },
   { title: "Dane firmy", tab: "general", words: "nazwa nip adres telefon konto bankowe protokół wycena faktura pdf należność przypomnienie" },
+  { title: "Cennik robocizny (fuchy)", tab: "general", words: "ceny stawka robocizna usługa wycena praca" },
+  { title: "Domyślne warunki wyceny", tab: "general", words: "termin zaliczka gwarancja oferta praca" },
+  { title: "Faktury (KSeF): seria numeracji", tab: "general", words: "numer faktury ksef drugi telefon praca" },
+  { title: "Faktury (KSeF): zaszyfrowany plik", tab: "general", words: "eksport faktur ksef hasło praca" },
+  { title: "Praca pod robotę", tab: "general", words: "pogoda jedna ręka jesteś przy budowie położenie lokalizacja dolny pasek" },
+  { title: "Sprawdź odcisk protokołu", tab: "general", words: "protokół podpis sha oryginał praca" },
   { title: "Twoje imię w Pracy", tab: "general", words: "podpis nazwisko" },
   { title: "Domyślny kolor nowej notatki", tab: "general" },
   { title: "Prywatne notatki", tab: "general", words: "skarbiec hasło blokada sejf" },
@@ -54,11 +61,15 @@ export const SETTINGS_INDEX: readonly SettingsEntry[] = [
   { title: "Dyktowanie głosem", tab: "general", words: "mikrofon mowa" },
   { title: "Funkcje w przygotowaniu", tab: "general", words: "eksperymenty flagi funkcje próbne poziomica spadek nfc streszczenie" },
   { title: "Trwałość danych w tej przeglądarce", tab: "backup", words: "pamięć miejsce" },
-  { title: "Miejsce zapisu kopii", tab: "backup", words: "backup kopia zapasowa folder plik" },
-  { title: "Miejsce na zdjęcia budów", tab: "backup", words: "pamięć zdjęcia" },
+  { title: "Kopia zapasowa", tab: "backup", words: "backup pobierz wyślij eksport zaszyfruj hasło" },
+  { title: "Co jest w kopii", tab: "backup", expand: BACKUP_ADV, words: "obrazy planów podpisy klientów" },
+  { title: "Miejsce zapisu kopii", tab: "backup", expand: BACKUP_ADV, words: "backup kopia zapasowa folder plik" },
+  { title: "Nieużywane pliki", tab: "backup", expand: BACKUP_ADV, words: "sprzątanie miejsce" },
+  { title: "Zdarzenia bezpieczeństwa", tab: "backup", expand: BACKUP_ADV, words: "dziennik log" },
+  { title: "Miejsce na zdjęcia budów", tab: "backup", expand: BACKUP_ADV, words: "pamięć zdjęcia" },
   { title: "Przywracanie z kopii", tab: "backup", words: "backup import odtwórz" },
   { title: "O aplikacji", tab: "backup", words: "wersja aktualizacja build offline" },
-  { title: "Diagnostyka", tab: "backup", words: "błędy raport" },
+  { title: "Diagnostyka", tab: "backup", expand: BACKUP_ADV, words: "błędy raport" },
   { title: "Synchronizacja przez plik", tab: "sync", words: "sync plik urządzenia" },
 ];
 

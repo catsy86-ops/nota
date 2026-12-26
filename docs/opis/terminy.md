@@ -358,5 +358,6 @@ Dział opisany w jednym miejscu. Przypomnienie to termin na notatce; z jego zapi
 - **Gdzie jest.** `src/lib/notificationReach.ts` (`notificationReach`, `REACH_TEXT`), `src/components/NotificationReachHint.tsx`, `src/components/calendar/calendarExport.ts` (`exportChosenReminder`), `ReminderPickerPanel.tsx`, `ReminderQuickAddDialog.tsx`, `guide/TodayHint.tsx`.
 - **Jak działa.** Pięć stanów: `always` (Web Push albo alarmy telefonu w APK), `apk-off`, `ios` (karta Safari), `blocked` (odmowa albo brak obsługi) i `open`. Plik powstaje z wartości wybranych w oknie i ma `UID` z id notatki, więc ponowny zapis poprawia wpis w kalendarzu. `CreateReminder` zwraca dlatego id nowej notatki.
 - **Ograniczenia i pułapki.** To kopia: późniejsza zmiana w aplikacji nie zmienia kalendarza telefonu. Przycisku nie ma w kompozytorze (notatka nie ma jeszcze id) ani przy przypinaniu do istniejącej notatki. Stan `always` nie sprawdza wyłączonych kategorii ani tego, czy serwer działa. Otwieranie pliku nie jest sprawdzone na prawdziwym telefonie.
-- **Testy.** `notificationReach.test.ts`, `e2e/reminders-new-term.spec.ts` (4.3).
-- **Commit.** zob. `git log` (krok 4.3), 2026-12-26.
+- **Alarmy w aplikacji na Androida (4.4, 2026-12-26).** Gdy alarmy telefonu są wyłączone (`apk-off`), pod terminem jest przycisk „Włącz alarmy telefonu”: pyta system o zgodę (`enableNativeAlarms`) i podpowiedź od razu się zmienia. Przy odmowie komunikat mówi, gdzie ją zmienić w telefonie. Nie sprawdzone na prawdziwym telefonie.
+- **Testy.** `notificationReach.test.ts`, `NotificationReachHint.test.tsx` (4.4), `e2e/reminders-new-term.spec.ts` (4.3).
+- **Commit.** zob. `git log` (kroki 4.3 i 4.4), 2026-12-26.

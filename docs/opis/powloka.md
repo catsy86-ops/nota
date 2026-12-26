@@ -695,3 +695,12 @@ Do 2026-12-07 start miał dwie ścieżki: `applyStartView` (D-1) i zimny start w
 - **Gdzie.** `src/components/OfflineBadge.tsx` (w `AppHeader`), `src/components/OfflineStatus.tsx` (dymki, „Zapisano”, komunikat dla czytnika, ostrzeżenie o nieudanym zapisie), `public/offline.html`.
 - **Jak działa.** W grupie synchronizacji znaku nie ma, bo to samo mówi `SyncStatusDot`. Pływa już tylko zwinięte ostrzeżenie „Zmiany się nie zapisują”: ma być widać je także nad otwartym oknem.
 - **Testy.** `e2e/sync-status-dot.spec.ts` („4.10”, 320 px), `e2e/pwa.spec.ts`.
+
+## Ustawienia — układ „Kopia i dane” i części „Praca” (kroki 4.5 i 4.6, 2026-12-26)
+
+- **Co robi.** „Kopia i dane” zaczyna się od „Kopia zapasowa” (data ostatniej kopii, „Pobierz”, „Wyślij kopię”, hasło) i „Przywracanie z kopii”. Niżej są kopie dzienne i trwałość danych. Rzadkie rzeczy są w zwiniętym bloku: miejsce zapisu, kopia automatyczna, przypomnienie, co jest w kopii, miejsce na zdjęcia, nieużywane pliki, zdarzenia bezpieczeństwa i diagnostyka. Dane firmy, cennik, warunki wyceny, faktury, imię, pogoda, układ do jednej ręki i odcisk protokołu są w „Ogólne” w części „Praca”, a nie pod „Przypomnieniami”.
+- **Gdzie jest.** `src/components/settings/BackupSettings.tsx`, `GeneralSettings.tsx`, `AdvancedBlock` w `SettingsShared.tsx` (używa go też Wygląd), `src/lib/settingsIndex.ts`.
+- **Jak działa.** Zwinięty blok nie rysuje treści. Paleta poleceń rozwija go sama: wpis w `SETTINGS_INDEX` ma `expand` równe `aria-controls` przycisku. Ostrzeżenie „Dane wymagają nowszej wersji” stoi poza blokiem, na samej górze.
+- **Ograniczenia i pułapki.** Nowa sekcja w bloku musi mieć `expand` w indeksie, inaczej paleta do niej nie przewinie. Blok w „Kopia i dane” nie pamięta rozwinięcia (w Wyglądzie pamięta). Zakładka Sync bez zmian: serwery były już zwinięte.
+- **Testy.** `BackupSettings.test.tsx`, `settingsIndex.test.ts`, `e2e/settings-a11y.spec.ts`, `e2e/diagnostics.spec.ts`, `e2e/site-storage.spec.ts`, `e2e/unused-files.spec.ts`.
+- **Commit.** zob. `git log` (kroki 4.5 i 4.6), 2026-12-26.

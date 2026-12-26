@@ -6,6 +6,7 @@ test("sprawdzenie nieużywanych plików w Ustawieniach — świeża aplikacja ni
   await page.goto("/");
   await page.getByRole("button", { name: "Ustawienia" }).first().click();
   await page.getByRole("tab", { name: "Kopia i dane" }).click();
+  await page.getByRole("button", { name: /^Pokaż: kopia automatyczna/ }).click();
   await page.getByRole("button", { name: "Sprawdź nieużywane pliki" }).click();
   await expect(page.getByTestId("unused-files-result")).toHaveText("Brak nieużywanych plików.");
 });
