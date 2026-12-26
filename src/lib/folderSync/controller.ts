@@ -65,6 +65,8 @@ export function syncNow(): Promise<void> {
     set({ phase: "syncing", error: null });
     try {
       await yjsStore.ready();
+      // Pusty dokument przy milczącej bazie wyglądałby jak usunięcie wszystkich notatek i skasowałby pliki.
+      if (!yjsStore.loadedFromDisk()) throw new Error("Dane nie wczytały się z dysku");
       const report = await syncFolder(fsOf(h), yjsFolderSyncStore);
       set({ phase: "idle", lastAt: Date.now(), last: report });
     } catch (err) {

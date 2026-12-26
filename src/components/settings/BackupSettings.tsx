@@ -1,4 +1,5 @@
 import { dateLocal, dateTimeLong, timeHm } from "@/lib/dateFormat";
+import { dayKey } from "@/lib/dayKey";
 import { isNativeShell } from "@/lib/native/platform";
 import { SiteStorageSettings } from "./SiteStorageSettings";
 import { yjsStore } from "@/lib/yjsStore";
@@ -246,7 +247,7 @@ function BackupFileTarget() {
   if (!isFileSystemAccessSupported()) return null;
 
   async function handlePick() {
-    const ok = await pickBackupFile(`notki-kopia-${new Date().toISOString().slice(0, 10)}.json`);
+    const ok = await pickBackupFile(`notki-kopia-${dayKey()}.json`);
     if (ok) {
       setFileName(await getBackupFileName());
       toast.success("Kopie będą teraz nadpisywać ten plik zamiast pobierać nowe");

@@ -1,5 +1,6 @@
 import type { Folder, Note } from "@/lib/types/note";
 import type { PropDef } from "@/lib/noteProps";
+import { dayKey } from "@/lib/dayKey";
 import { logDiag } from "@/lib/diagnostics";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { createZipWriter, folderDirName, noteToMarkdownFile, safeFileName } from "@/lib/exportZip";
@@ -119,7 +120,7 @@ export function notesZipMessage(zip: Omit<NotesZip, "blob"> & { size: number }):
 export async function exportNotesZip(notes: readonly Note[], folders: readonly Folder[], propDefs: PropDef[]): Promise<void> {
   try {
     const { blob, ...zip } = await buildNotesZip(notes, folders, propDefs);
-    downloadBlob(blob, `notatki-${new Date().toISOString().slice(0, 10)}.zip`);
+    downloadBlob(blob, `notatki-${dayKey()}.zip`);
     const { title, description } = notesZipMessage({ ...zip, size: blob.size });
     toast.success(title, { description });
   } catch (err) {

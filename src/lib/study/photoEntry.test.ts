@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { clearJournalDraft, getJournalDraft, patchJournalDraft } from "./draft";
 import { closeJournalSheet, getJournalEditForm, openJournalEdit, openJournalSheet, patchJournalEditForm } from "./entrySheet";
 import { placePhoto } from "./photoEntry";
-import { addJournalEntry, getStudy, setSite } from "./store";
+import { addJournalEntry, getStudy, setSite, updateJournalEntry } from "./store";
 
 const ref = (c: string) => c.repeat(64);
 const entry = (id: string) => getStudy().journal.find((e) => e.id === id)!;
@@ -45,6 +45,27 @@ describe("placePhoto: zdjęcie dokończone po przerwie (1.4)", () => {
     openJournalSheet();
     placePhoto(ref("0"), { site: s, at: 1000, target: { draft: true } });
     expect(getJournalDraft()).toMatchObject({ images: [ref("0")], site: s });
+  });
+
+  it("edycja zamknięta przed innym wpisem: zdjęcie dokończone później czeka w jej zmianach", () => {
+    const s = site();
+    const [x, y] = ["X", "Y"].map((text) => addJournalEntry({ kind: "ok", topic: null, text, site: s })!);
+    openJournalEdit(x);
+    closeJournalSheet();
+    openJournalEdit(y);
+    closeJournalSheet();
+    patchJournalEditForm({ images: [ref("3")] }, x.id);
+    expect(getJournalEditForm(x.id)!.images).toEqual([ref("3")]);
+  });
+
+  it("zmiana budowy wpisu zdejmuje punkt poprzedniej, poprawka tekstu go zostawia", () => {
+    const s = site();
+    const e = addJournalEntry({ kind: "ok", topic: null, text: "Punkt", site: s, point: "p9" })!;
+    updateJournalEntry(e.id, { ...e, topic: null, resolved: null, text: "Punkt 2", base: e } as never);
+    expect(entry(e.id).point).toBe("p9");
+    const now = entry(e.id);
+    updateJournalEntry(e.id, { ...now, topic: null, resolved: null, site: site(), base: now } as never);
+    expect(entry(e.id).point).toBeUndefined();
   });
 
   it("edycja: do niezapisanych zmian, a gdy ich nie ma — do wpisu", () => {

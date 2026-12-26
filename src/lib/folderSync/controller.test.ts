@@ -1,9 +1,9 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const env = vi.hoisted(() => ({ saved: undefined as unknown, sync: vi.fn(), del: vi.fn(async () => {}) }));
+const env = vi.hoisted(() => ({ saved: undefined as unknown, sync: vi.fn(), loaded: true, del: vi.fn(async () => {}) }));
 vi.mock("idb-keyval", () => ({ get: async () => env.saved, set: async (_k: string, v: unknown) => { env.saved = v; }, del: env.del }));
-vi.mock("@/lib/yjsStore", () => ({ yjsStore: { ready: async () => {}, isPersistenceOrigin: () => false, doc: { on: () => {}, off: () => {} } } }));
+vi.mock("@/lib/yjsStore", () => ({ yjsStore: { ready: async () => {}, loadedFromDisk: () => env.loaded, isPersistenceOrigin: () => false, doc: { on: () => {}, off: () => {} } } }));
 vi.mock("./yjsPort", () => ({ yjsFolderSyncStore: {} }));
 vi.mock("./dirFs", () => ({ handleFs: () => ({}) }));
 vi.mock("./run", () => ({ syncFolder: env.sync }));
@@ -19,7 +19,7 @@ const load = async () => {
   return { ...m, view: renderHook(() => m.useFolderSyncState()).result };
 };
 
-beforeEach(() => { vi.resetModules(); env.saved = undefined; env.sync.mockReset().mockResolvedValue(REPORT); env.del.mockClear(); });
+beforeEach(() => { vi.resetModules(); env.saved = undefined; env.loaded = true; env.sync.mockReset().mockResolvedValue(REPORT); env.del.mockClear(); });
 afterEach(() => { delete (window as { showDirectoryPicker?: unknown }).showDirectoryPicker; });
 const picker = (h: unknown) => { (window as { showDirectoryPicker?: unknown }).showDirectoryPicker = vi.fn(async () => { if (h instanceof Error) throw h; return h; }); };
 
@@ -28,6 +28,15 @@ describe("sterownik folderu na dysku", () => {
     const m = await load();
     expect(m.view.current.phase).toBe("unsupported");
     expect(await m.pickFolder()).toBe(false);
+  });
+
+  it("dane nie wczytały się z dysku: pusty dokument nie rusza plików w folderze", async () => {
+    env.loaded = false;
+    picker(folder("granted"));
+    const m = await load();
+    await act(async () => { await m.pickFolder(); });
+    expect(env.sync).not.toHaveBeenCalled();
+    expect(m.view.current.phase).toBe("error");
   });
 
   it("wybór folderu od razu synchronizuje; rozłączenie zapomina uchwyt", async () => {

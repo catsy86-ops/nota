@@ -32,8 +32,7 @@ const dmy = (key: string) => key.split("-").reverse().join(".");
 export async function buildHandoverPdf(h: Handover, opts: HandoverPdfOptions): Promise<Blob> {
   const w = await PdfWriter.create();
 
-  if (opts.company.trim()) w.line(opts.company.trim(), PDF_TYPE.table, "bold");
-  w.line(handoverTitle(h, "paper"), PDF_TYPE.title, "bold");
+  w.header(opts.company, handoverTitle(h, "paper"));
   w.line(h.site, PDF_TYPE.heading, "bold");
   if (h.scope) w.line(`Zakres odbioru: ${h.scope.join(", ")}`, PDF_TYPE.body, "bold");
   if (h.address) w.line(`Adres: ${h.address}`);

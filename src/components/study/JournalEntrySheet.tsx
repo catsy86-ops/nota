@@ -26,7 +26,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { useDictation } from "@/hooks/useDictation";
 import { useStableFn } from "@/hooks/useLatestRef";
 import { addJournalEntry, columnOf, getStudy, removeJournalEntry, restoreJournalEntry, revertJournalEntry, setSiteGeo, setSiteStages, updateJournalEntry, useSiteDirectory, type JournalKind, useStudyJournal, useStudySlice } from "@/lib/study/store";
-import { clearJournalDraft, EMPTY_DRAFT, draftElsewhere, draftSiteName, draftSitePin, getJournalDraft, patchJournalDraft, useJournalDraft } from "@/lib/study/draft";
+import { clearJournalDraft, EMPTY_DRAFT, draftElsewhere, draftSiteName, draftSitePin, getJournalDraft, moveEmptyDraft, patchJournalDraft, useJournalDraft } from "@/lib/study/draft";
 import { getEditDraft, putEditDraft, type JournalEditForm } from "@/lib/study/editDraft";
 import { closeJournalSheet, discardJournalEdit, openJournalEdit, getJournalEditBase, getJournalEditForm, markFreshEntry, patchJournalEditForm, takeVoiceRequest, useJournalEditForm, useJournalSheet } from "@/lib/study/entrySheet";
 import { KIND_LABEL, recentSiteTexts, yesterdaySiteText } from "@/lib/study/journalView";
@@ -231,9 +231,15 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
     if (voice && dictationSupported && !draftElsewhere(getStudy().site)) toggleDictation();
   }, [open, dictationSupported, toggleDictation]);
 
+  useEffect(() => {
+    if (!open || editing) return;
+    const now = getStudy().site;
+    moveEmptyDraft(now, siteIdOf(now));
+  }, [open, editing, siteIdOf]);
+
   function setAt(next: number | null) {
     if (isEdit) patchJournalEditForm({ at: next ?? Date.now() });
-    else patchJournalDraft({ at: next });
+    else { const now = getStudy().site; patchJournalDraft({ ...draftSitePin(now, siteIdOf(now)), at: next }); }
   }
 
   function submit() {
@@ -253,7 +259,10 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
       submitLatest();
       return;
     }
-    const id = window.setTimeout(abortDictation, DICTATION_WAIT_MS);
+    const id = window.setTimeout(() => {
+      abortDictation();
+      toast.warning("Ostatnie zdanie mogło się nie zapisać", { id: "dictation-cut", description: "Rozpoznawanie mowy nie odpowiedziało na czas. Sprawdź wpis.", duration: 10_000 });
+    }, DICTATION_WAIT_MS);
     return () => window.clearTimeout(id);
   }, [finishing, dictating, abortDictation, submitLatest]);
 

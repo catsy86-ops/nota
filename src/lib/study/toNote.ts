@@ -12,7 +12,7 @@ export function topicToNote(topic: StudyTopic, now: number = Date.now(), id: str
   const moduleLabel = MODULES.find((m) => m.id === topic.module)?.label ?? "";
   const lines = [topic.summary, ""];
   if (risks.length) lines.push("## Na co uważać", ...risks, "");
-  lines.push(`_${moduleLabel} · standard firmy_`);
+  lines.push(`_${moduleLabel} · materiał do nauki, pierwszeństwo ma projekt_`);
   return {
     id,
     title: `Nauka: ${topic.title}`,

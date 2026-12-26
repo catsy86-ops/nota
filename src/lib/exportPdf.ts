@@ -4,7 +4,9 @@ import jsPDF from "jspdf";
 import type { Note } from "@/lib/types/note";
 import { embeddableImages } from "@/lib/backup/build";
 import { stripImageEmbeds } from "@/lib/imageEmbeds";
+import { APP_NAME } from "@/lib/appName";
 import { addPdfFonts, PDF_FONT, PDF_MARGIN_MM, PDF_TYPE } from "@/lib/pdfType";
+import { pdfText } from "@/lib/study/pdfWriter";
 
 // Split out from the backup export (src/lib/backup/): jsPDF (+ the html2canvas it dynamically
 // pulls in) is the single heaviest dependency in the app but only used by
@@ -43,7 +45,7 @@ export async function exportToPDF(notes: Note[]) {
   // Title
   doc.setFont(PDF_FONT, "bold");
   doc.setFontSize(PDF_TYPE.title);
-  doc.text("NOTATKI PIJACKIE", margin, y);
+  doc.text(APP_NAME, margin, y);
   y += 6;
   doc.setFontSize(PDF_TYPE.table);
   doc.setFont(PDF_FONT, "normal");
@@ -63,7 +65,7 @@ export async function exportToPDF(notes: Note[]) {
     if (note.title) {
       doc.setFont(PDF_FONT, "bold");
       doc.setFontSize(PDF_TYPE.subtitle);
-      const titleLines = doc.splitTextToSize(note.title, contentW);
+      const titleLines = doc.splitTextToSize(pdfText(note.title), contentW);
       doc.text(titleLines, margin, y);
       y += titleLines.length * 5 + 2;
     }
@@ -73,7 +75,7 @@ export async function exportToPDF(notes: Note[]) {
       doc.setFont(PDF_FONT, "normal");
       doc.setFontSize(PDF_TYPE.small);
       doc.setTextColor(100);
-      doc.text(`Etykiety: ${note.labels.join(", ")}`, margin, y);
+      doc.text(pdfText(`Etykiety: ${note.labels.join(", ")}`), margin, y);
       doc.setTextColor(0);
       y += 5;
     }
@@ -93,7 +95,7 @@ export async function exportToPDF(notes: Note[]) {
     if (content) {
       doc.setFont(PDF_FONT, "normal");
       doc.setFontSize(PDF_TYPE.body);
-      const lines = doc.splitTextToSize(content, contentW);
+      const lines = doc.splitTextToSize(pdfText(content), contentW);
       for (const line of lines) {
         if (y > 275) { doc.addPage(); y = 20; }
         doc.text(line, margin, y);

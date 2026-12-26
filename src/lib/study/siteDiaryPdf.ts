@@ -9,8 +9,7 @@ export const siteDiaryPdfName = (site: string) => pdfFileName("Dziennik budowy",
 
 export async function buildSiteDiaryPdf(d: SiteDiary, opts: { company: string; photos: ReadonlyMap<string, PdfPhoto>; footer?: string }): Promise<Blob> {
   const w = await PdfWriter.create();
-  if (opts.company.trim()) w.line(opts.company.trim(), PDF_TYPE.table, "bold");
-  w.line("Dziennik budowy (wykonawcy)", PDF_TYPE.title, "bold");
+  w.header(opts.company, "Dziennik budowy (wykonawcy)");
   w.line(d.site, PDF_TYPE.heading, "bold");
   if (d.address) w.line(`Adres: ${d.address}`);
   if (d.investor) w.line(`Inwestor: ${d.investor}`);

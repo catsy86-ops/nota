@@ -2,8 +2,9 @@ name: Android APK
 
 # Buduje APK powłoki Androida (F1, ADR-8). Uruchamiane ręcznie albo tagiem `apk-*`.
 # Sekrety (Settings → Secrets → Actions): ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
-# ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD. Bez nich powstaje APK próbny (debug) — da się go
-# zainstalować, ale każdy przebieg podpisuje go innym kluczem, więc nie zaktualizuje poprzedniego.
+# ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD. Bez klucza tag `apk-*` kończy się błędem, a przebieg ręczny z gałęzi
+# buduje APK próbny (debug) — da się go zainstalować, ale każdy przebieg podpisuje go innym kluczem, więc nie
+# zaktualizuje poprzedniego.
 on:
   workflow_dispatch:
   push:
@@ -18,7 +19,20 @@ jobs:
     env:
       HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
     steps:
+      # Przed resztą, żeby nie czekać na build. Wydanie bez stałego klucza nie zaktualizowałoby aplikacji na telefonie.
+      - name: Tag apk-* wymaga klucza podpisu
+        if: startsWith(github.ref, 'refs/tags/apk-') && env.HAS_KEYSTORE != 'true'
+        run: |
+          echo "::error title=Brak klucza podpisu::Tag apk-* wymaga sekretu ANDROID_KEYSTORE_BASE64 (Settings, Secrets and variables, Actions). Dodaj sekrety podpisu i uruchom przebieg ponownie."
+          exit 1
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Czas commita w minutach — ten sam wzór co w scripts/apk-local.ps1, więc oba źródła APK aktualizują się nawzajem.
+      - name: Numer wersji (versionCode)
+        run: |
+          seconds="$(git log -1 --format=%ct)"
+          echo "NOTKI_VERSION_CODE=$((seconds / 60))" >> "$GITHUB_ENV"
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -50,7 +64,6 @@ jobs:
           NOTKI_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           NOTKI_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           NOTKI_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          NOTKI_VERSION_CODE: ${{ github.run_number }}
           NOTKI_VERSION_NAME: ${{ github.ref_name }}-${{ github.run_number }}
         run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon
 
@@ -58,7 +71,6 @@ jobs:
         if: env.HAS_KEYSTORE != 'true'
         working-directory: android
         env:
-          NOTKI_VERSION_CODE: ${{ github.run_number }}
           NOTKI_VERSION_NAME: ${{ github.ref_name }}-${{ github.run_number }}-debug
         run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
 

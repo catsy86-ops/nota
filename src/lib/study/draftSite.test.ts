@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { clearJournalDraft, draftElsewhere, draftSiteName, draftSitePin, EMPTY_DRAFT, getJournalDraft, patchJournalDraft, sanitizeDraft } from "./draft";
+import { moveEmptyDraft, clearJournalDraft, draftElsewhere, draftSiteName, draftSitePin, EMPTY_DRAFT, getJournalDraft, patchJournalDraft, sanitizeDraft } from "./draft";
 
 const dir = [{ id: "l", name: "Lipowa 5" }, { id: "p", name: "Polna 2" }];
 const type = (text: string, site: string, id?: string) => patchJournalDraft({ ...draftSitePin(site, id), text });
@@ -35,5 +35,20 @@ describe("budowa szkicu", () => {
   it("starszy szkic bez budowy bierze bieżącą, a zapisany oddaje swoją", () => {
     expect(draftSiteName(sanitizeDraft(EMPTY_DRAFT, { text: "x" }), "Polna 2", dir)).toBe("Polna 2");
     expect(sanitizeDraft(EMPTY_DRAFT, { text: "x", site: "Lipowa 5", siteId: "l" })).toMatchObject({ site: "Lipowa 5", siteId: "l" });
+  });
+});
+
+describe("pusty szkic na innej budowie", () => {
+  it("etap, miejsce i data zostają przy poprzedniej; zmiana nazwy tej samej budowy ich nie zdejmuje", () => {
+    clearJournalDraft();
+    const left = { stage: "proba", geo: { lat: 1, lon: 2 } as never, at: 1000 };
+    patchJournalDraft({ ...draftSitePin("Lipowa", "a"), ...left });
+    moveEmptyDraft("Lipowa 5", "a");
+    expect(getJournalDraft()).toMatchObject({ stage: "proba", at: 1000 });
+    moveEmptyDraft("Polna", "b");
+    expect(getJournalDraft()).toMatchObject({ site: "Polna", siteId: "b", stage: null, geo: null, at: null });
+    patchJournalDraft({ ...draftSitePin("Polna", "b"), ...left, text: "treść" });
+    moveEmptyDraft("Lipowa", "a");
+    expect(getJournalDraft()).toMatchObject({ site: "Polna", stage: "proba" });
   });
 });

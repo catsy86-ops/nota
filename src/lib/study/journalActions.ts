@@ -13,7 +13,7 @@ import { yStudy } from "./data";
 import type { PressureTest } from "./pressureTest";
 import { type GeoPoint } from "./geo";
 import { BOSS_NAME_MAX, normalizeGroupLink, normalizePhone } from "./boss";
-import { resolveSite } from "./sites";
+import { resolveSite, siteKey } from "./sites";
 import { defaultTrade } from "./tradePrefs";
 import { cleanEntryParts, cleanNoteMarks, cleanTestMarks, cleanWeather, FAULT_AFTER_MAX, JOURNAL_MAX_IMAGES, testPrint, workPrint, type JournalEntry, type JournalKind } from "./journalEntry";
 import type { TestSystem } from "./testProtocol";
@@ -169,8 +169,8 @@ export function updateJournalEntry(id: string, input: JournalEdit, now: number =
   // arkusza — zostają z zapisanego wpisu, dopóki to problem. Bez tego poprawka tekstu je kasowała.
   const prev = entryById(id);
   const kept = {
-    // Punkt zdjęcia (H2.3) nie jest w formularzu arkusza — zostaje przy każdym rodzaju wpisu.
-    point: prev?.point,
+    // Punkt zdjęcia (H2.3) nie jest w formularzu arkusza — zostaje przy każdym rodzaju wpisu, dopóki wpis jest na tej samej budowie.
+    point: prev && entrySiteId(prev) === (siteId ?? siteKey(site)) ? prev.point : undefined,
     // Autor zostaje ten, kto wpis zapisał (H5.1) — poprawka nie zmienia autora.
     by: prev?.by,
     // Moment zapisu zostaje pierwotny (zamówienie liczy od niego, nie od daty wpisu).

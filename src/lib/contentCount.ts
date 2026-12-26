@@ -15,6 +15,23 @@ export function countContent(doc: DocLike): ContentCount {
   return { notes, other, total: notes + other };
 }
 
+/** Działy spoza `countContent`, które też są treścią użytkownika. Bez ustawień, rejestrów i znaczników migracji. */
+const OTHER_MAPS = [
+  "shiftDays", "shiftPatterns", "supplements", "supplementLog", "trainingLog", "trainingPlans", "weightEntries", "bodyMeasures",
+  "dietMeals", "plans", "canvases", "clients", "studyPoints", "studyMeasure", "studyInvoices", "studyJobs", "studyBilling",
+];
+
+/**
+ * Czy jest coś poza notatkami, Pracą i długami (np. sam Grafik). Osobno, a nie w `countContent`: setki dni grafiku
+ * zasłoniłyby w `looksLost` zniknięcie dziennika z budowy.
+ */
+export function hasOtherContent(doc: DocLike): boolean {
+  if (OTHER_MAPS.some((name) => doc.getMap(name).size > 0)) return true;
+  let extra = false;
+  doc.getMap("shiftSchedules").forEach((_v, id) => { if (doc.getMap(`${id}:shiftDays`).size > 0) extra = true; });
+  return extra;
+}
+
 /** Najstarszy wpis z budowy — od niego liczy się zaległość pierwszej kopii, gdy nie ma notatek. */
 export function oldestWorkAt(doc: DocLike): number | null {
   let min = Infinity;

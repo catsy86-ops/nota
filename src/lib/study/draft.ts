@@ -103,7 +103,16 @@ export const useHasJournalDraft = () => useSyncExternalStore(store.subscribe, ()
  */
 export function draftSitePin(site: string, siteId?: string): Partial<JournalDraft> {
   const d = store.get();
-  return draftHasContent(d) && d.site ? {} : { site, siteId };
+  if (draftHasContent(d) && d.site) return {};
+  // Pusty szkic przechodzi na inną budowę bez etapu, punktu, miejsca i daty: to dane tamtej budowy, a id etapów są wspólne.
+  const moved = !!d.site && (d.siteId && siteId ? d.siteId !== siteId : siteKey(d.site) !== siteKey(site));
+  return { site, siteId, ...(moved ? { stage: null, point: undefined, geo: null, at: null } : {}) };
+}
+
+/** Otwarcie arkusza na innej budowie: pusty szkic zostawia dane poprzedniej od razu, a nie dopiero przy pierwszej literze. */
+export function moveEmptyDraft(site: string, siteId?: string): void {
+  const pin = draftSitePin(site, siteId);
+  if ("stage" in pin) patchJournalDraft(pin);
 }
 
 /** Szkic z treścią jest z innej budowy: rozpoczęcie wpisu na `site` (głosem, z przypomnienia) nie może do niego dopisywać. */

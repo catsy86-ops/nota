@@ -4,8 +4,9 @@
 
 .DESCRIPTION
   Hasła czyta z klawiatury (Read-Host -AsSecureString) i trzyma tylko w zmiennych tego procesu — nie zapisuje ich
-  w pliku ani w historii. Numer wersji (versionCode) to liczba commitów, nazwa wersji to krótki hash (z dopiskiem
-  „-zmiany”, gdy drzewo nie jest czyste). Wynik: dist-apk\notki-<numer>-<hash>.apk i odcisk SHA-256 certyfikatu —
+  w pliku ani w historii. Numer wersji (versionCode) to czas ostatniego commita w minutach — tak samo
+  liczy .github/workflows/android.yml. Nazwa wersji to krótki hash (z dopiskiem „-zmiany”, gdy drzewo nie jest czyste).
+  Wynik: dist-apk\notki-<numer>-<hash>.apk i odcisk SHA-256 certyfikatu —
   przy każdej wersji ma być ten sam, inaczej telefon nie przyjmie aktualizacji.
 
   Zamiast pytania o hasło można ustawić NOTKI_KEYSTORE_PASSWORD (i NOTKI_KEY_PASSWORD) przed uruchomieniem. Skrypt
@@ -36,7 +37,10 @@ if (-not (Test-Path $Keystore)) {
 
 Push-Location $root
 try {
-  $code = [int](git rev-list --count HEAD)
+  $seconds = git log -1 --format=%ct
+  if ($LASTEXITCODE -or -not $seconds) { throw "Nie udało się odczytać czasu ostatniego commita (git log)." }
+  # Floor, bo rzutowanie na [int] zaokrągla, a GitHub (bash) obcina — numery różniłyby się o 1.
+  $code = [int][Math]::Floor([long]$seconds / 60)
   $name = (git rev-parse --short HEAD).Trim()
   if (git status --porcelain) { $name = "$name-zmiany" }
 

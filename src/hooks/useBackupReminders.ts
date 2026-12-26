@@ -11,7 +11,7 @@ const loadExport = async () => {
 import { AUTO_BACKUP_LOCK, withLockIfFree } from "@/lib/tabLock";
 import { isBackupDue, markBackup, daysSinceBackup, getLastBackup, oldestCreatedAt, FILE_BACKUP_DAYS } from "@/lib/backupReminder";
 import { hasBackupFile, readLastFileWrite } from "@/lib/backupFileHandle";
-import { countContent, looksLost, oldestWorkAt } from "@/lib/contentCount";
+import { countContent, hasOtherContent, looksLost, oldestWorkAt } from "@/lib/contentCount";
 import { yjsStore } from "@/lib/yjsStore";
 import { useLatestRef } from "@/hooks/useLatestRef";
 import { DANE } from "@/lib/storage/names";
@@ -28,11 +28,14 @@ function oldestContentAt(notes: Note[], archivedNotes: Note[]): number | null {
 }
 
 /** Zapis bez pytania nie może zastąpić dobrego pliku pustym stanem ani stanem po utracie danych. */
-function autoWriteState(): "ok" | "empty" | "lost" {
+function autoWriteState(): "ok" | "empty" | "lost" | "unloaded" {
+  // Milcząca baza: dokument nie ma danych z dysku, więc nie mówi nic o tym, co użytkownik ma.
+  if (!yjsStore.loadedFromDisk()) return "unloaded";
   const now = countContent(yjsStore.doc);
   const before = readLastFileWrite()?.items;
   if (before && looksLost(before, now)) return "lost";
-  return now.total === 0 ? "empty" : "ok";
+  // Sam Grafik czy trening to też dane. Gdy poprzedni zapis miał policzoną treść, o utracie rozstrzyga `looksLost` wyżej.
+  return now.total === 0 && !before && !hasOtherContent(yjsStore.doc) ? "empty" : "ok";
 }
 
 /** Auto-backup download + "time to back up" nudge, each firing at most once per session. */
@@ -49,14 +52,15 @@ export function useBackupReminders(prefs: BackupReminderPrefs, notes: Note[], ar
       // Notatki muszą być wczytane — od najstarszej liczy się zaległość pierwszej kopii.
       await whenNotesReady();
       if (sessionStorage.getItem(DANE.autoBackupDone) === "1" || !(await due())) return;
-      sessionStorage.setItem(DANE.autoBackupDone, "1");
       const last = getLastBackup();
       // Z-7.3: jedna karta naraz; zajęte = inna karta właśnie robi kopię, ta pomija przebieg.
       void withLockIfFree(AUTO_BACKUP_LOCK, async () => {
         // Po wejściu w blokadę sprawdzamy od nowa: inna karta mogła przed chwilą zapisać kopię.
         if (!(await due())) return;
         const state = autoWriteState();
-        if (state === "empty") return;
+        // Bez znacznika sesji: skoro kopii nie będzie, zwykłe przypomnienie ma prawo się pokazać.
+        if (state === "empty" || state === "unloaded") return;
+        sessionStorage.setItem(DANE.autoBackupDone, "1");
         if (state === "lost" && (await hasBackupFile())) {
           toast.warning("Kopia automatyczna wstrzymana", {
             id: "auto-backup",

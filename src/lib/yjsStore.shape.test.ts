@@ -38,6 +38,7 @@ describe("yjsStore — kształt API (F3)", () => {
         "isTextEditOpen:function",
         "labelsMap:object",
         "leftoverFields:function",
+        "loadedFromDisk:function",
         "lockNote:function",
         "lockedNoteIds:function",
         "mergeSyncState:function",

@@ -29,6 +29,14 @@ Część opisu technicznego Notatnika (spis: [`opis.md`](../../opis.md)). Stan b
 - **Testy.** `src/components/OnboardingTour.test.tsx`.
 - **Commit.** zob. `git log` (PW2), 2026-12-23.
 
+## Telefon — numer wersji APK i klucz podpisu (2026-12-26)
+
+- **Co robi.** Numer APK (`versionCode`) to czas commita w minutach, liczony tak samo na komputerze i na GitHubie, więc nowszy commit zawsze ma wyższy numer. Tag `apk-*` bez klucza podpisu kończy przebieg błędem zamiast budować wersję próbną, której nie da się zaktualizować.
+- **Gdzie jest.** `.github/workflows/android.yml`, `scripts/apk-local.ps1`, `android/app/build.gradle`.
+- **Ograniczenia.** Aktualizacja wymaga tego samego klucza. Nie sprawdzono jeszcze na telefonie ani prawdziwym przebiegiem workflow.
+- **Testy.** `src/test/apkVersion.test.ts` (oba miejsca liczą tym samym wzorem).
+- **Commit.** W commicie z tym wpisem, 2026-12-26.
+
 ## Telefon — próba APK na emulatorze (Fala 1, 2026-12-12)
 
 - **Co robi.** Nic nowego dla użytkownika: zamyka część listy z `docs/plan-apk-2026-12-04.md` §5/§5a bez telefonu i poprawia cztery błędy znalezione w tej próbie.

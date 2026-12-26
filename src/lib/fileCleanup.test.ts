@@ -27,6 +27,16 @@ beforeEach(async () => {
 afterEach(() => vi.useRealTimers());
 
 describe("fileCleanup", () => {
+  it("dane nie wczytały się z dysku: sprzątanie nie rusza żadnego pliku", async () => {
+    const photo = await put("zdjęcie notatki, której jeszcze nie widać");
+    vi.setSystemTime(T0 + 2 * GC_GRACE_MS);
+    const loaded = vi.spyOn(yjsStore, "loadedFromDisk").mockReturnValue(false);
+    await expect(removeUnusedFiles()).rejects.toThrow();
+    loaded.mockRestore();
+    expect(imageStore.has(photo)).toBe(true);
+    expect(await removeUnusedFiles()).toBe(1);
+  });
+
   it("gcInputs: obrazy notatek są na liście używanych", async () => {
     const used = await put("używany");
     yjsStore.upsertNote(note("n1", [used]));

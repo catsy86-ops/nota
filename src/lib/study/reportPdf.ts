@@ -14,8 +14,7 @@ export const reportPdfName = (title: string) => pdfFileName("Raport", title.repl
 
 export async function buildReportPdf(r: JournalReport, opts: { company: string; photos: PdfPhoto[] }): Promise<Blob> {
   const w = await PdfWriter.create();
-  if (opts.company.trim()) w.line(opts.company.trim(), PDF_TYPE.table, "bold");
-  w.line(r.title, PDF_TYPE.title, "bold");
+  w.header(opts.company, r.title);
   w.line(r.period, PDF_TYPE.body);
   for (const l of reportBody(r).split("\n")) {
     if (l.startsWith("## ")) w.heading(l.slice(3));

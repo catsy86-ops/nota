@@ -73,8 +73,7 @@ export async function faultPhotoUrls(
 
 export async function buildFaultsPdf(site: Pick<SiteInfo, "name" | "address" | "investor">, rows: ReturnType<typeof faultRows>, opts: { company: string; photos: ReadonlyMap<string, string>; now: number }): Promise<Blob> {
   const w = await PdfWriter.create();
-  if (opts.company.trim()) w.line(opts.company.trim(), PDF_TYPE.table, "bold");
-  w.line("Lista usterek", PDF_TYPE.title, "bold");
+  w.header(opts.company, "Lista usterek");
   w.line(site.name, PDF_TYPE.heading, "bold");
   if (site.address) w.line(`Adres: ${site.address}`);
   if (site.investor) w.line(`Inwestor: ${site.investor}`);

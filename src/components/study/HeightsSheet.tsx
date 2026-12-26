@@ -36,7 +36,7 @@ export function HeightsButton({ variant = "pill", className }: { variant?: "pill
         <ResponsiveDialogContent className="sm:max-w-lg" data-testid="heights-sheet">
           <div className="pr-8">
             <DialogTitle>Wysokości podejść [cm]</DialogTitle>
-            <DialogDescription>Standard firmy. Zmywarka — zwykle jak pralka.</DialogDescription>
+            <DialogDescription>Wysokości startowe, popraw je według projektu. Zmywarka — zwykle jak pralka.</DialogDescription>
           </div>
           <table className="w-full text-left">
             <thead>

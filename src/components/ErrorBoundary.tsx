@@ -3,6 +3,7 @@ import { AI_CACHE_PREFIX } from "@/lib/ai/modelEvents";
 import { IDB_RESET } from "@/lib/storage/names";
 import { cn } from "@/lib/utils";
 import { isChunkError } from "@/lib/chunkError";
+import { dayKey } from "@/lib/dayKey";
 import { logDiag } from "@/lib/diagnostics";
 import { saveEmergencyBackup } from "@/lib/emergencyBackup";
 import { Component, useState, type ErrorInfo, type ReactNode } from "react";
@@ -46,7 +47,7 @@ function CrashExits({ onClear }: { onClear: () => void }) {
     try {
       // `downloadBlob`, nie `downloadDiagReport`: w aplikacji na Androida zwykły link niczego nie pobiera.
       const [{ collectDiagReport }, { downloadBlob }] = await Promise.all([import("@/lib/diagnosticsReport"), import("@/lib/downloadBlob")]);
-      downloadBlob(new Blob([await collectDiagReport()], { type: "text/plain;charset=utf-8" }), `notatnik-diagnostyka-${new Date().toISOString().slice(0, 10)}.txt`);
+      downloadBlob(new Blob([await collectDiagReport()], { type: "text/plain;charset=utf-8" }), `notatnik-diagnostyka-${dayKey()}.txt`);
       setNote({ ok: true, text: "Raport gotowy. Nie ma w nim treści notatek." });
     } catch (err) {
       logDiag("error", "diagnostics", "raport z ekranu awarii", err);

@@ -10,12 +10,13 @@ vi.mock("@/lib/backup/download", () => ({ exportFullBackup: (...a: unknown[]) =>
 vi.mock("@/lib/backup/build", () => ({ describeSkippedAttachments: () => null }));
 vi.mock("@/lib/backup/parse", () => ({ BACKUP_OVERSIZE_NOTE: "" }));
 const lastWrite = vi.fn();
-const content = { total: 5, work: null as number | null };
+const content = { total: 5, work: null as number | null, other: false, loaded: true };
 vi.mock("@/lib/backupFileHandle", () => ({ hasBackupFile: () => hasBackupFile(), readLastFileWrite: () => lastWrite() }));
-vi.mock("@/lib/yjsStore", () => ({ yjsStore: { doc: {} } }));
+vi.mock("@/lib/yjsStore", () => ({ yjsStore: { doc: {}, loadedFromDisk: () => content.loaded } }));
 vi.mock("@/lib/contentCount", async (real) => ({
   ...(await real<typeof import("@/lib/contentCount")>()),
   countContent: () => ({ notes: content.total, other: 0, total: content.total }),
+  hasOtherContent: () => content.other,
   oldestWorkAt: () => content.work,
 }));
 vi.mock("@/lib/tabLock", () => ({ AUTO_BACKUP_LOCK: "x", withLockIfFree: (_: string, fn: () => Promise<unknown>) => fn() }));
@@ -44,6 +45,8 @@ describe("useBackupReminders — dzienny zapis do pliku (QL-2)", () => {
     lastWrite.mockReset().mockReturnValue(null);
     content.total = 5;
     content.work = null;
+    content.other = false;
+    content.loaded = true;
     Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
   });
   afterEach(() => { vi.useRealTimers(); });
@@ -55,6 +58,29 @@ describe("useBackupReminders — dzienny zapis do pliku (QL-2)", () => {
     expect(exportFullBackup).toHaveBeenCalledTimes(1);
     expect(exportFullBackup.mock.calls[0][1]).toEqual({ allowDownload: false });
     expect(Number(localStorage.getItem("kaczy.lastAutoExport"))).toBeGreaterThan(Date.now() - 1000);
+  });
+
+  it("sam Grafik (zero notatek i wpisów) dalej zapisuje plik; naprawdę pusty stan nie zapisuje i nie blokuje przypomnienia", async () => {
+    lastBackup(2 * DAY);
+    content.total = 0;
+    const first = renderHook(() => useBackupReminders(prefs, [], []));
+    await flush();
+    first.unmount();
+    expect(exportFullBackup).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem("kaczy.autoBackupDone")).toBeNull();
+    content.other = true;
+    renderHook(() => useBackupReminders(prefs, [], []));
+    await flush();
+    expect(exportFullBackup).toHaveBeenCalledTimes(1);
+  });
+
+  it("dane nie wczytały się z dysku: nic nie nadpisuje pliku, choć jest już nowa notatka", async () => {
+    lastBackup(2 * DAY);
+    content.loaded = false;
+    renderHook(() => useBackupReminders(prefs, [note], []));
+    await flush();
+    await hide();
+    expect(exportFullBackup).not.toHaveBeenCalled();
   });
 
   it("pusty stan i duży ubytek nie nadpisują pliku przy otwarciu ani przy schowaniu (1.D)", async () => {

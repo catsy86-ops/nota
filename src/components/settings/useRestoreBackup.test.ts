@@ -76,12 +76,12 @@ describe("useRestoreBackup", () => {
   });
 
   it("zwykła ścieżka: kopia w OPFS i plik sprzed przywrócenia, potem przywrócenie i odświeżenie", async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ now: new Date("2026-12-26T23:30:00Z") }); // 27 grudnia, 00:30 w Polsce
     const { h, reload } = await opened();
     act(() => h.result.current.setSection("versions", false));
     await act(() => h.result.current.restore());
     expect(m.saveCurrentLocally).toHaveBeenCalledTimes(1);
-    expect(m.download).toHaveBeenCalledWith(expect.any(String), expect.stringMatching(/^notki-przed-przywroceniem-\d{4}-\d{2}-\d{2}\.json$/), "application/json");
+    expect(m.download).toHaveBeenCalledWith(expect.any(String), "notki-przed-przywroceniem-2026-12-27.json", "application/json");
     expect(m.restoreFullBackup).toHaveBeenCalledWith(FILE, { ...ALL_SECTIONS, versions: false, skip: [] }, expect.objectContaining({ signal: expect.any(AbortSignal) }));
     expect(toast.success).toHaveBeenCalledWith("Przywrócono kopię — 2 notatki, odświeżam stronę…", undefined);
     expect(reload).not.toHaveBeenCalled();

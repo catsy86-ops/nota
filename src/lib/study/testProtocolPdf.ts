@@ -12,8 +12,7 @@ const time = (at: number) => timeHm(new Date(at));
 
 export async function buildTestProtocolPdf(p: TestProtocol, opts: { company: string; photo?: PdfPhoto; signatureDataUrl?: string; footer?: string }): Promise<Blob> {
   const w = await PdfWriter.create();
-  if (opts.company.trim()) w.line(opts.company.trim(), PDF_TYPE.table, "bold");
-  w.line(p.title, PDF_TYPE.title, "bold");
+  w.header(opts.company, p.title);
   w.line(p.site, PDF_TYPE.heading, "bold");
   if (p.address) w.line(`Adres: ${p.address}`);
   if (p.investor) w.line(`Inwestor: ${p.investor}`);

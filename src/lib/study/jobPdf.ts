@@ -63,8 +63,7 @@ export async function buildJobPdf(
 ): Promise<Blob> {
   const w = await PdfWriter.create();
   const doc = job.doc;
-  if (opts.company.trim()) w.line(opts.company.trim(), PDF_TYPE.table, "bold");
-  w.line("Wycena", PDF_TYPE.title, "bold");
+  w.header(opts.company, "Wycena");
   if (doc?.number) w.line(`Nr ${doc.number}`, PDF_TYPE.subtitle, "bold");
   w.line(`Data wystawienia: ${dmyKey(doc?.issued ?? opts.today)}${effectiveValidUntil(doc) ? `   ·   Ważna do: ${dmyKey(effectiveValidUntil(doc)!)}` : ""}`);
   w.line(card.name, PDF_TYPE.heading, "bold");
@@ -144,8 +143,7 @@ export async function buildJobDonePdf(
   opts: { company: string; today: string; signatureDataUrl?: string; invoiced?: JobInvoiced },
 ): Promise<Blob> {
   const w = await PdfWriter.create();
-  if (opts.company.trim()) w.line(opts.company.trim(), PDF_TYPE.table, "bold");
-  w.line("Potwierdzenie wykonania", PDF_TYPE.title, "bold");
+  w.header(opts.company, "Potwierdzenie wykonania");
   if (job.doc?.number) w.line(`Dotyczy wyceny ${job.doc.number}`, PDF_TYPE.body);
   w.line(card.name, PDF_TYPE.heading, "bold");
   w.line(`Data: ${dmyKey(opts.today)}`);

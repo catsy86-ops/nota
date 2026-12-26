@@ -1,3 +1,4 @@
+import { dayKey } from "@/lib/dayKey";
 import { deriveKek, decryptString, encryptString, fromB64u, KDF_ITERATIONS, MAX_KDF_ITERATIONS, passwordStrength, randomBytes, SALT_BYTES, toB64u, VaultError } from "@/lib/vault";
 import { invoicesDump, mergeInvoicesDump } from "./invoicesStore";
 import { cleanRecord, type InvoicesDump } from "./yInvoices";
@@ -21,7 +22,7 @@ interface EncryptedInvoicesFile {
   data: string;
 }
 
-export const invoiceExportName = (now: Date = new Date()): string => `faktury-${now.toISOString().slice(0, 10)}.notki-faktury.json`;
+export const invoiceExportName = (now: Date = new Date()): string => `faktury-${dayKey(now)}.notki-faktury.json`;
 
 /** Szyfruje podany zrzut hasłem; `iterations` poniżej progu tylko w testach. */
 export async function encryptInvoices(dump: InvoicesDump, password: string, iterations: number = KDF_ITERATIONS): Promise<EncryptedInvoicesFile> {

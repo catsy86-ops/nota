@@ -487,7 +487,8 @@ const yjsSource: SnapshotSource = {
   stateVector: () => yjsStore.encodeStateVector(),
   notes: () => yjsStore.notesMap.size,
   total: () => countContent(yjsStore.doc).total,
-  busy: () => yjsStore.isBulkWriting(),
+  // Dokument bez danych z dysku (milcząca baza) nie może zająć miejsca kopii dnia.
+  busy: () => yjsStore.isBulkWriting() || !yjsStore.loadedFromDisk(),
 };
 
 /** Nieudane próby (błąd zapisu) w tej sesji — potem do jutra albo do ponownego otwarcia. */

@@ -78,7 +78,7 @@ export const hydraulik: TradePack = {
     sideShort: { z: "Z", c: "C", k: "K" },
     sideName: { z: "zimna woda", c: "ciepła woda", k: "kanalizacja" },
     about: "Pomieszczenia z punktami wody i kanalizacji.",
-    heightsNote: "Wysokości startowe ze standardu firmy.",
+    heightsNote: "Wysokości startowe, popraw je według projektu.",
     kitsFor: "Podejście dla punktów",
     withoutFirst: "bez podejścia",
     estimateNote: "Szacunek na podejścia — piony i rozprowadzenie policz osobno.",
@@ -114,7 +114,7 @@ export const hydraulik: TradePack = {
     },
   ],
 
-  calculatorsAbout: "Liczby ze standardu firmy, norm i kart producentów — źródło pod każdym kalkulatorem. W razie wątpliwości — projekt albo kierownik budowy.",
+  calculatorsAbout: "Liczby z praktyki, norm i kart producentów. Traktuj je jako punkt wyjścia. W razie wątpliwości — projekt albo kierownik budowy.",
   calculators: ["slope", "water-test", "volume", "expansion", "pressure", "threads"],
   protocol: "pressure",
 

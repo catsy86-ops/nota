@@ -120,6 +120,9 @@ export function createImageStore(dbName: string) {
   let loadPromise: Promise<void> | null = null;
   /** Baza milczy: odczyty od razu oddają „nie ma”, żeby kopia ratunkowa nie czekała na każde zdjęcie osobno. */
   let stalled = false;
+  /** Ile odczytów skończyło się milczeniem bazy — takie „nie ma” nie znaczy, że zdjęcia nie ma na urządzeniu. */
+  let silent = 0;
+  const silentReads = () => silent;
   let lastAnswer = 0;
   /**
    * Odczyt z wyjściem awaryjnym. Limit liczy się od ostatniej odpowiedzi bazy, nie od startu odczytu: kopia czyta setki
@@ -133,6 +136,7 @@ export function createImageStore(dbName: string) {
         if ((err as Error)?.message !== SILENT) throw err;
         if (Date.now() - lastAnswer < IMAGE_READ_SILENCE_MS) continue;
         stalled = true;
+        silent += 1;
         throw err;
       }
     }
@@ -254,7 +258,7 @@ export function createImageStore(dbName: string) {
 
   async function getRecord(hash: string): Promise<StoredImage | undefined> {
     if (!known.has(hash)) await load();
-    if (stalled) return undefined;
+    if (stalled) { silent += 1; return undefined; }
     try { return await answered(idbGet<StoredImage>(hash, db)); }
     catch (err) { logDiag("error", "imageStore", "cannot read image", err); return undefined; }
   }
@@ -529,7 +533,7 @@ export function createImageStore(dbName: string) {
 
   return {
     load, has, putBytes, putDataUrl, putBlob, ingest, get: getRecord, getDataUrl, resolve,
-    acquireUrl, releaseUrl, acquireThumbUrl, releaseThumbUrl, watchUrl, warmThumb, onAdded, collectGarbage, unusedFiles, totalBytes, touch, resetForTests,
+    acquireUrl, releaseUrl, acquireThumbUrl, releaseThumbUrl, watchUrl, warmThumb, onAdded, silentReads, collectGarbage, unusedFiles, totalBytes, touch, resetForTests,
   };
 }
 

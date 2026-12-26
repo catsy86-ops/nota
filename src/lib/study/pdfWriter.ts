@@ -15,8 +15,76 @@ const MARGIN = PDF_MARGIN_MM;
 const CONTENT_W = PAGE_W - MARGIN * 2;
 const BOTTOM = PAGE_H - 18;
 const FONT_ID = PDF_FONT;
+/** Odstęp między nazwą firmy a tytułem: `line` przesuwa o własny rozmiar pisma, a tytuł jest prawie dwa razy wyższy. */
+const HEADER_GAP = 2.5;
 /** Zdjęcia na stronie: 2 w rzędzie, 3 rzędy. */
 export const PDF_PHOTOS_PER_PAGE = 6;
+
+/**
+ * Znaki, które ma czcionka dokumentów (obie wagi `public/fonts/protokol-*.ttf`), jako zakresy [od, do]. Zgodność z plikami
+ * pilnuje `pdfWriter.test.ts`; po przebudowie czcionki popraw listę.
+ */
+export const PDF_FONT_RANGES: readonly (readonly [number, number])[] = [
+  [0x20, 0x7e], [0xa0, 0x113], [0x116, 0x12b], [0x12d, 0x131], [0x133, 0x137], [0x139, 0x13e], [0x140, 0x148], [0x14a, 0x14d],
+  [0x14f, 0x17e], [0x18f, 0x18f], [0x192, 0x192], [0x1a0, 0x1a1], [0x1af, 0x1b0], [0x1cd, 0x1ce], [0x1d4, 0x1d4], [0x1e5, 0x1e5],
+  [0x1e7, 0x1e7], [0x1e9, 0x1e9], [0x1ef, 0x1ef], [0x1ff, 0x1ff], [0x218, 0x21b], [0x21f, 0x21f], [0x228, 0x229], [0x237, 0x237],
+  [0x259, 0x259], [0x292, 0x292], [0x2bb, 0x2bc], [0x2c6, 0x2c7], [0x2c9, 0x2c9], [0x2da, 0x2da], [0x2dc, 0x2dd], [0x300, 0x301],
+  [0x303, 0x304], [0x308, 0x309], [0x323, 0x323], [0x1e80, 0x1e85], [0x1ef2, 0x1ef9], [0x2013, 0x2014], [0x2018, 0x201a],
+  [0x201c, 0x201e], [0x2020, 0x2020], [0x2022, 0x2022], [0x2026, 0x2026], [0x2032, 0x2033], [0x2039, 0x203a], [0x2044, 0x2044],
+  [0x20a3, 0x20a3], [0x20ac, 0x20ac], [0x20ba, 0x20ba], [0x20bd, 0x20bd], [0x2113, 0x2113], [0x2122, 0x2122], [0x2212, 0x2212],
+  [0x2215, 0x2215],
+];
+
+/** Znak do wydruku bez zamiany; koniec wiersza zostaje, bo dzieli na nim jsPDF. */
+const printable = (ch: string): boolean => {
+  if (ch === "\n" || ch === "\r") return true;
+  const code = ch.codePointAt(0) ?? 0;
+  return PDF_FONT_RANGES.some(([from, to]) => code >= from && code <= to);
+};
+
+/** Odpowiedniki o tym samym znaczeniu: „≤” to nadal „mniejsze lub równe”, „✓” wygląda jak odhaczona pozycja protokołu odbioru. */
+const PDF_REPLACEMENTS: ReadonlyMap<string, string> = new Map([
+  ...[..."→⟶➔➜➡"].map((ch) => [ch, "->"] as const), ["←", "<-"], ["↔", "<->"], ["⇒", "=>"], ["⇔", "<=>"], ["↑", "(w górę)"], ["↓", "(w dół)"],
+  ...[..."✓✔✅☑☒"].map((ch) => [ch, "[x]"] as const), ...[..."✗✘❌"].map((ch) => [ch, "[nie]"] as const), ["☐", "[ ]"], ["⚠", "(!)"],
+  ["≤", "<="], ["≥", ">="], ["≠", "=/="], ...[..."≈≃≅∼"].map((ch) => [ch, "~"] as const), ["‰", "/1000"], ["∞", "nieskończoność"], ["√", "pierwiastek z "],
+  ["⌀", "Ø"], ["∅", "Ø"], ["㎡", "m²"], ["㎥", "m³"], ["№", "nr"],
+  ["Ω", "om"], ["Δ", "d"], ["∆", "d"], ["μ", "µ"], ["Σ", "suma "], ["∑", "suma "], ["α", "alfa"], ["β", "beta"], ["γ", "gamma"], ["δ", "delta"],
+  ["η", "eta"], ["θ", "teta"], ["λ", "lambda"], ["π", "pi"], ["ρ", "ro"], ["φ", "fi"], ["ϕ", "fi"], ["Φ", "fi"], ["ω", "omega"],
+  ...[..."‐‑‒"].map((ch) => [ch, "-"] as const), ["―", "—"], ...[..."⋅∙‧"].map((ch) => [ch, "·"] as const), ...[..."●▪■"].map((ch) => [ch, "•"] as const),
+  // Spacja nierozdzielająca (też wąska, np. w kwotach) ma nadal nie łamać wiersza.
+  ["\u202f", "\u00a0"], ["\u2007", "\u00a0"],
+]);
+
+const OHM_PREFIX: Readonly<Record<string, string>> = { k: "kilo", K: "kilo", M: "mega", G: "giga", m: "mili", "µ": "mikro", "μ": "mikro" };
+
+function replaceUnprintable(ch: string): string {
+  const known = PDF_REPLACEMENTS.get(ch);
+  if (known !== undefined) return known;
+  if (/[\p{Cc}\p{Z}]/u.test(ch)) return " ";
+  // Niewidoczne (łączniki, kierunek tekstu, znaki łączące) i ozdobne (emoji).
+  if (/[\p{Cf}\p{M}\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}]/u.test(ch)) return "";
+  // „₂” → „2”, „ﬁ” → „fi”; litera z nieznanym akcentem → bez akcentu.
+  const plain = ch.normalize("NFKD");
+  const parts = [...(/\p{L}/u.test(ch) ? plain.replace(/\p{M}/gu, "") : plain)];
+  return parts.length > 0 && parts.every(printable) ? parts.join("") : "?";
+}
+
+/**
+ * Tekst do PDF: znaki spoza czcionki zamienione na czytelne odpowiedniki, reszta bez zmian. jsPDF ucina napis na pierwszym
+ * znaku bez glifu („6 bar → 5,9 bar” dawało „6 bar ”), więc „?” zamiast nieznanej litery ratuje też resztę wiersza.
+ */
+export function pdfText(text: string): string {
+  const s = text.normalize("NFC");
+  if ([...s].every(printable)) return s;
+  const prepared = s
+    // „5kΩ” → „5 kiloom”, „Ωm” → „om·m”: samo „kom” i „omm” nie byłyby jednostką.
+    .replace(/(^|[^\p{L}])([kKMGmµμ]?)Ω(m?)/gu, (_, before: string, prefix: string, metre: string) =>
+      `${before}${/\d/.test(before) ? " " : ""}${prefix ? OHM_PREFIX[prefix] : ""}om${metre ? "·m" : ""}`)
+    // „10⁻³” → „10^−3”, „2⅜” → „2 3⁄8”: bez znaku i odstępu wyszłaby inna liczba.
+    .replace(/[⁰¹²³⁴-⁹⁺⁻]+/g, (run) => ([...run].every(printable) ? run : `^${run.normalize("NFKD")}`))
+    .replace(/(\d)(?=[\u2150-\u215e])/g, "$1 ");
+  return [...prepared].map((ch) => (printable(ch) ? ch : replaceUnprintable(ch))).join("");
+}
 
 export interface PdfColumn {
   header: string;
@@ -112,14 +180,31 @@ export class PdfWriter {
     if (this.y + h > BOTTOM) { this.doc.addPage(); this.y = MARGIN; }
   }
 
+  /** Każdy napis na stronie idzie tędy: `doc.text` wołany wprost urywa go na pierwszym znaku spoza czcionki. */
+  private put(text: string, x: number, y: number, align?: "right") {
+    this.doc.text(pdfText(text), x, y, align ? { align } : undefined);
+  }
+
+  /** Łamie to, co naprawdę trafi na stronę: odpowiednik bywa szerszy od znaku („Ω” → „om”). */
+  private wrap(text: string, width: number): string[] {
+    return this.doc.splitTextToSize(pdfText(text), width) as string[];
+  }
+
+  /** Początek dokumentu: nazwa firmy (pusta = bez niej), odstęp i tytuł. */
+  header(company: string, title: string) {
+    const name = company.trim();
+    if (name) { this.line(name, PDF_TYPE.table, "bold"); this.gap(HEADER_GAP); }
+    this.line(title, PDF_TYPE.title, "bold");
+  }
+
   line(text: string, size: number = PDF_TYPE.body, style: "normal" | "bold" = "normal", indent = 0) {
     const { doc } = this;
     doc.setFont(FONT_ID, style);
     doc.setFontSize(size);
-    const lines = doc.splitTextToSize(text, CONTENT_W - indent) as string[];
+    const lines = this.wrap(text, CONTENT_W - indent);
     for (const l of lines) {
       this.ensure(size * 0.45);
-      doc.text(l, MARGIN + indent, this.y);
+      this.put(l, MARGIN + indent, this.y);
       this.y += size * 0.45;
     }
   }
@@ -146,7 +231,7 @@ export class PdfWriter {
     const draw = (cells: string[], bold: boolean) => {
       doc.setFont(FONT_ID, bold ? "bold" : "normal");
       doc.setFontSize(size);
-      const wrapped = cells.map((t, i) => doc.splitTextToSize(t, widths[i] - 2) as string[]);
+      const wrapped = cells.map((t, i) => this.wrap(t, widths[i] - 2));
       const height = Math.max(1, ...wrapped.map((l) => l.length)) * lh;
       if (this.y + height + 2 > BOTTOM) {
         doc.addPage();
@@ -156,7 +241,7 @@ export class PdfWriter {
       let x = MARGIN;
       wrapped.forEach((lines, i) => {
         const right = cols[i].align === "right";
-        lines.forEach((l, k) => doc.text(l, right ? x + widths[i] - 1 : x + 1, this.y + k * lh, right ? { align: "right" } : undefined));
+        lines.forEach((l, k) => this.put(l, right ? x + widths[i] - 1 : x + 1, this.y + k * lh, right ? "right" : undefined));
         x += widths[i];
       });
       // `y` to linia pisma: kreska tuż pod ostatnim wierszem komórki, a następna linia pisma o wiersz niżej — inaczej
@@ -177,8 +262,8 @@ export class PdfWriter {
     this.ensure(size * 0.45 + 1);
     doc.setFont(FONT_ID, style);
     doc.setFontSize(size);
-    doc.text(label, MARGIN, this.y);
-    doc.text(value, PAGE_W - MARGIN, this.y, { align: "right" });
+    this.put(label, MARGIN, this.y);
+    this.put(value, PAGE_W - MARGIN, this.y, "right");
     this.y += size * 0.45 + 0.8;
   }
 
@@ -204,11 +289,11 @@ export class PdfWriter {
       } catch {
         doc.setFont(FONT_ID, "normal");
         doc.setFontSize(PDF_TYPE.small);
-        doc.text("(zdjęcia nie udało się wczytać)", x, this.y + 5);
+        this.put("(zdjęcia nie udało się wczytać)", x, this.y + 5);
       }
       doc.setFont(FONT_ID, "normal");
       doc.setFontSize(PDF_TYPE.small);
-      doc.text(doc.splitTextToSize(p.caption, colW)[0] as string, x, this.y + cellH - 3);
+      this.put(this.wrap(p.caption, colW)[0], x, this.y + cellH - 3);
       slot += 1;
       if (col === 1) this.y += cellH + 4;
     }
@@ -234,11 +319,11 @@ export class PdfWriter {
       } catch {
         doc.setFont(FONT_ID, "normal");
         doc.setFontSize(PDF_TYPE.small);
-        doc.text("(brak zdjęcia)", x, this.y + 4);
+        this.put("(brak zdjęcia)", x, this.y + 4);
       }
       doc.setFont(FONT_ID, "normal");
       doc.setFontSize(PDF_TYPE.small);
-      if (p.caption) doc.text(doc.splitTextToSize(p.caption, colW)[0] as string, x, this.y + imgH + 3.5);
+      if (p.caption) this.put(this.wrap(p.caption, colW)[0], x, this.y + imgH + 3.5);
       if (col === cols - 1 || i === list.length - 1) this.y += cellH + 1;
     });
   }
@@ -258,7 +343,7 @@ export class PdfWriter {
       // Obraz zaczyna się tam, gdzie linia drugiego podpisu (ta sama czcionka co `line` niżej).
       doc.setFont(FONT_ID, "normal");
       doc.setFontSize(PDF_TYPE.body);
-      const x = Math.min(MARGIN + doc.getTextWidth(first), MARGIN + CONTENT_W - boxW);
+      const x = Math.min(MARGIN + doc.getTextWidth(pdfText(first)), MARGIN + CONTENT_W - boxW);
       try {
         const props = doc.getImageProperties(signed.dataUrl);
         const ratio = props.height / props.width;
@@ -283,8 +368,8 @@ export class PdfWriter {
       doc.setPage(p);
       doc.setFont(FONT_ID, "normal");
       doc.setFontSize(PDF_TYPE.small);
-      doc.text(`Strona ${p} z ${total}`, PAGE_W - MARGIN, PAGE_H - 8, { align: "right" });
-      if (footer) doc.text(footer, MARGIN, PAGE_H - 8);
+      this.put(`Strona ${p} z ${total}`, PAGE_W - MARGIN, PAGE_H - 8, "right");
+      if (footer) this.put(footer, MARGIN, PAGE_H - 8);
     }
     return doc.output("blob");
   }

@@ -10,8 +10,7 @@ const dmy = (key: string) => key.split("-").reverse().join(".");
 
 export async function buildBillingPdf(site: string, st: BillingStatement, opts: { company: string; today: string }): Promise<Blob> {
   const w = await PdfWriter.create();
-  if (opts.company.trim()) w.line(opts.company.trim(), PDF_TYPE.table, "bold");
-  w.line("Rozliczenie budowy", PDF_TYPE.title, "bold");
+  w.header(opts.company, "Rozliczenie budowy");
   w.line(site, PDF_TYPE.heading, "bold");
   w.line(`Stan na ${dmy(opts.today)}`);
 

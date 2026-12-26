@@ -7,7 +7,7 @@ android {
         applicationId "pl.kaczy.notki"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        // Numer z przebiegu GitHub Actions: Android przyjmuje aktualizację tylko z wyższym numerem.
+        // Czas commita w minutach z android.yml albo scripts/apk-local.ps1: Android nie przyjmuje aktualizacji z niższym numerem.
         versionCode((System.getenv("NOTKI_VERSION_CODE") ?: "1").toInteger())
         versionName(System.getenv("NOTKI_VERSION_NAME") ?: "dev")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countContent, looksLost, oldestWorkAt } from "./contentCount";
+import { countContent, hasOtherContent, looksLost, oldestWorkAt } from "./contentCount";
 
 const doc = (maps: Record<string, Record<string, unknown>>) => ({ getMap: (name: string) => new Map(Object.entries(maps[name] ?? {})) });
 
@@ -8,6 +8,13 @@ describe("countContent", () => {
   it("liczy notatki, wpisy, budowy i długi", () => {
     expect(countContent(doc({}))).toEqual({ notes: 0, other: 0, total: 0 });
     expect(countContent(doc({ notes: { a: 1 }, studyJournal: { b: 1, c: 1 }, studySites: { d: 1 }, debts: { e: 1 } }))).toEqual({ notes: 1, other: 4, total: 5 });
+  });
+  it("Grafik (także drugi) i trening to też treść, rejestr grafików i znaczniki — nie", () => {
+    expect(hasOtherContent(doc({}))).toBe(false);
+    expect(hasOtherContent(doc({ shiftSchedules: { b: {} }, shiftMigrations: { x: 1 }, notes: { a: 1 } }))).toBe(false);
+    expect(hasOtherContent(doc({ shiftDays: { "2026-12-01": 1 } }))).toBe(true);
+    expect(hasOtherContent(doc({ shiftSchedules: { b: {} }, "b:shiftDays": { "2026-12-01": 1 } }))).toBe(true);
+    expect(hasOtherContent(doc({ trainingLog: { a: 1 } }))).toBe(true);
   });
   it("najstarszy wpis z budowy", () => {
     expect(oldestWorkAt(doc({}))).toBeNull();

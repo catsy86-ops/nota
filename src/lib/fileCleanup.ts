@@ -8,10 +8,13 @@ import type { GcKeep } from "@/lib/imageStore";
  * na stałe. Tu użytkownik widzi liczbę i rozmiar, potwierdza, a bezpiecznik jest pomijany. Karencja (7 dni) zostaje.
  * Lista używanych — ta sama co w odśmiecaniu: obrazy i załączniki notatek, zdjęcia dziennika, plany, dowody długów,
  * a bloby plików skarbca według reguły z `vaultBlobGc.ts` (K6.2).
+ * Rzuca, gdy baza nie wczytała się z dysku: lista używanych z pustego dokumentu skazałaby wszystkie zdjęcia.
  */
 export async function gcInputs(now = Date.now()): Promise<{ used: Set<string>; keep: GcKeep }> {
   const [{ journalImageRefs }, { vaultGcForRun }] = await Promise.all([import("@/lib/study/images"), import("@/lib/vaultBlobGc")]);
   const vault = await vaultGcForRun(now);
+  await yjsStore.ready();
+  if (!yjsStore.loadedFromDisk()) throw new Error("Dane nie wczytały się z dysku");
   return { used: new Set<string>([...yjsStore.referencedImages(), ...journalImageRefs(), ...vault.used]), keep: vault.keep };
 }
 

@@ -90,6 +90,13 @@ export function createYjsStore(dbName: string, images: ImageStore = defaultImage
   const opened: Promise<void> = pendingOpen ? pendingOpen.then(() => { persistence = new IndexeddbPersistence(dbName, doc); }) : Promise.resolve();
   trackPersistence(doc, () => persistence, () => Y.encodeStateAsUpdate(doc));
   let readyPromise: Promise<void> | null = null;
+  /**
+   * Dane z dysku są w dokumencie. `ready()` kończy się też bez nich (milcząca baza, 8 s), a wtedy pusty dokument nie
+   * znaczy „użytkownik nic nie ma”: nie wolno na jego podstawie sprzątać plików ani nadpisywać kopii.
+   */
+  let fromDisk = false;
+  void opened.then(() => persistence.whenSynced).then(() => { fromDisk = true; }, () => undefined);
+  const loadedFromDisk = () => fromDisk;
 
   /** Liczniki do raportu diagnostycznego — tylko flagi, bez treści notatek. */
   function diagStats() {
@@ -125,6 +132,7 @@ export function createYjsStore(dbName: string, images: ImageStore = defaultImage
           new Promise<boolean>((r) => { timer = setTimeout(() => r(false), 8000); }),
         ]);
         if (timer) clearTimeout(timer);
+        if (synced) fromDisk = true;
         if (!synced) {
           logDiag("error", "yjs", "IndexedDB nie odpowiada — zmiany mogą nie zostać zapisane");
           reportStorageDown(persistence.whenSynced);
@@ -362,7 +370,7 @@ export function createYjsStore(dbName: string, images: ImageStore = defaultImage
 
   return {
     doc, notesMap, foldersMap, labelsMap, images, isPersistenceOrigin,
-    ready, projectNotes, projectFolders, projectLabels, projectPropDefs, upsertPropDef, changePropType, deletePropDef, propDefsMap,
+    ready, loadedFromDisk, projectNotes, projectFolders, projectLabels, projectPropDefs, upsertPropDef, changePropType, deletePropDef, propDefsMap,
     upsertNote, patchNote, patchNotes, setNoteOrder, removeNote, removeNotes, importBatch, noteFileRefs,
     upsertFolder, patchFolder, removeFolder, insertNoteCopies,
     addLabel, removeLabelEverywhere, renameLabelEverywhere,

@@ -8,7 +8,7 @@ import { PdfWriter, pdfFileName, type PdfColumn } from "./pdfWriter";
 
 export const measurePdfName = (site: string) => pdfFileName("Protokol pomiarow", site);
 
-/** Jednostki słownie: czcionka dokumentów nie ma znaku „Ω” (wyszłaby pusta kratka). */
+/** Jednostki słownie: czcionka dokumentów nie ma znaku „Ω” (`pdfText` w `pdfWriter.ts`). */
 const MEASURE_COLUMNS: PdfColumn[] = [
   { header: "Lp.", width: 7 },
   { header: "Obwód", width: 42 },
@@ -22,14 +22,9 @@ const MEASURE_COLUMNS: PdfColumn[] = [
   { header: "Ocena", width: 16 },
 ];
 
-/** Znaki, których nie ma w czcionce, a elektryk je wpisze w nazwie, uwadze albo mierniku. */
-const pdfText = (s: string) => s.replace(/[\u03A9\u2126]/g, "om").replace(/[\u0394\u2206]/g, "d").replace(/\u2264/g, "<=").replace(/\u2265/g, ">=").replace(/\u03BC/g, "\u00B5");
-
 export async function buildMeasurePdf(p: MeasureProtocol, opts: { company: string; signatureDataUrl?: string; footer?: string }): Promise<Blob> {
   const w = await PdfWriter.create();
-  // Odstęp, bo `line` przesuwa o własny rozmiar pisma, a wyższy tytuł zachodziłby na nazwę firmy.
-  if (opts.company.trim()) { w.line(opts.company.trim(), PDF_TYPE.table, "bold"); w.gap(2.5); }
-  w.line("Protokół pomiarów instalacji elektrycznej", PDF_TYPE.title, "bold");
+  w.header(opts.company, "Protokół pomiarów instalacji elektrycznej");
   w.line(p.site, PDF_TYPE.heading, "bold");
   if (p.address) w.line(`Adres: ${p.address}`);
   if (p.investor) w.line(`Inwestor: ${p.investor}`);
@@ -37,18 +32,18 @@ export async function buildMeasurePdf(p: MeasureProtocol, opts: { company: strin
 
   w.heading("Wyniki pomiarów");
   w.gap(2);
-  w.table(MEASURE_COLUMNS, p.rows.map((r) => r.map(pdfText)));
+  w.table(MEASURE_COLUMNS, p.rows);
   w.line("Ocenę wpisała osoba wykonująca pomiary. Kreska oznacza brak wpisu.", PDF_TYPE.small);
 
   if (p.notes.length > 0) {
     w.heading("Uwagi do obwodów");
-    for (const n of p.notes) w.line(pdfText(n), PDF_TYPE.body, "normal", 2);
+    for (const n of p.notes) w.line(n, PDF_TYPE.body, "normal", 2);
   }
 
   w.heading("Osoba wykonująca pomiary");
-  w.line(`Imię i nazwisko: ${pdfText(p.person)}`);
-  w.line(`Numer uprawnień: ${pdfText(p.license)}`);
-  w.line(`Miernik: ${pdfText(p.meter)}`);
+  w.line(`Imię i nazwisko: ${p.person}`);
+  w.line(`Numer uprawnień: ${p.license}`);
+  w.line(`Miernik: ${p.meter}`);
   w.gap(2);
   w.line(MEASURE_NOTICE, PDF_TYPE.small);
 

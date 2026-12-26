@@ -8,6 +8,7 @@ import { formatFileSize } from "@/lib/attachments";
 import { download, downloadBlob } from "@/lib/downloadBlob";
 import { countContent } from "@/lib/contentCount";
 import { yjsStore } from "@/lib/yjsStore";
+import { imageStore } from "@/lib/imageStore";
 import { toast } from "@/lib/notify";
 import { markBackup } from "@/lib/backupReminder";
 import { APP_NAME } from "@/lib/appName";
@@ -44,7 +45,10 @@ export async function exportFullBackup(
   filename?: string,
   { allowDownload = true, confirm, password }: { allowDownload?: boolean; confirm?: (report: BackupAttachmentReport) => Promise<boolean>; /** Fala 2.6: kopia szyfrowana hasłem — tylko pobranie, bez zapisu do zapamiętanego pliku. */ password?: string } = {},
 ): Promise<{ filename: string; size: number; savedToFile: boolean; downloaded: boolean; attachments: BackupAttachmentReport; cancelled: boolean; oversize: boolean; encrypted: boolean }> {
+  const silentBefore = imageStore.silentReads();
   const { backup, attachments } = await buildFullBackupWithReport();
+  // Baza danych albo zdjęć milczała: ta kopia jest niepełna i nie może zastąpić dobrego pliku — najwyżej pobranie obok.
+  const complete = yjsStore.loadedFromDisk() && imageStore.silentReads() === silentBefore;
   // D3: gdy kopia pominie załączniki, pytamy przed zapisem (kopia jest już zbudowana, nic nie buduje się drugi raz).
   if (confirm && describeSkippedAttachments(attachments) && !(await confirm(attachments))) {
     return { filename: "", size: 0, savedToFile: false, downloaded: false, attachments, cancelled: true, oversize: false, encrypted: false };
@@ -53,7 +57,7 @@ export async function exportFullBackup(
   const plainName = filename || `notki-kopia-${format(new Date(), "yyyy-MM-dd-HHmm")}.json`;
   const { data, name, encrypted } = await sealBackup(plain, plainName, password);
   // Zapamiętany plik to cel kopii automatycznych (jawnych) — zaszyfrowanej kopii tam nie wpisujemy.
-  const savedToFile = !encrypted && (await tryWriteBackupToFile(data, countContent(yjsStore.doc)));
+  const savedToFile = !encrypted && complete && (await tryWriteBackupToFile(data, countContent(yjsStore.doc)));
   // Pobranie bez gestu użytkownika przeglądarki blokują albo o nie pytają —
   // auto-backup przekazuje `allowDownload: false` i prosi o kliknięcie.
   const blob = new Blob([data], { type: "application/json" });

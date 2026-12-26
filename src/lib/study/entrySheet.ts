@@ -23,7 +23,9 @@ let editForm: JournalEditForm | null = null;
 /** Wpis w chwili otwarcia edycji — baza trójstronnego scalania przy zapisie (W4). */
 let editBase: JournalEntry | null = null;
 /** Edycja zamknięta przed chwilą: zdjęcie dokończone już po zamknięciu trafia do niezapisanych zmian tego wpisu. */
-let lastClosed: { form: JournalEditForm; base: JournalEntry } | null = null;
+const lastClosed = new Map<string, { form: JournalEditForm; base: JournalEntry }>();
+/** Tyle zamkniętych edycji pamiętamy: zdjęcie obrabia się kilka sekund, więc wystarczy parę ostatnich. */
+const CLOSED_MAX = 5;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
@@ -42,7 +44,11 @@ export function setSheetSiteFiller(fn: (() => void) | null): void { fillSite = f
 
 /** Zamyka formularz edycji; niezapisane zmiany są już w `editDraft.ts` (zapis przy każdej zmianie). */
 function leaveEdit() {
-  if (editForm && editBase) lastClosed = { form: editForm, base: editBase };
+  if (editForm && editBase) {
+    lastClosed.delete(editForm.id);
+    lastClosed.set(editForm.id, { form: editForm, base: editBase });
+    if (lastClosed.size > CLOSED_MAX) lastClosed.delete(lastClosed.keys().next().value!);
+  }
   editForm = null;
   editBase = null;
 }
@@ -80,7 +86,7 @@ export function openJournalEdit(entry: JournalEntry) {
 /** Formularz otwartej edycji; z `id` także zamkniętej przed chwilą albo czekającej na dokończenie. */
 export function getJournalEditForm(id?: string): JournalEditForm | null {
   if (id === undefined || editForm?.id === id) return editForm;
-  return getEditDraft(id)?.form ?? (lastClosed?.form.id === id ? lastClosed.form : null);
+  return getEditDraft(id)?.form ?? lastClosed.get(id)?.form ?? null;
 }
 export const getJournalEditBase = () => editBase;
 
@@ -102,14 +108,14 @@ export function patchJournalEditForm(patch: Partial<JournalEditForm>, id?: strin
     return;
   }
   if (id === undefined) return;
-  const target = getEditDraft(id) ?? (lastClosed?.form.id === id ? lastClosed : null);
+  const target = getEditDraft(id) ?? lastClosed.get(id);
   if (target) keep({ ...target.form, ...patch }, target.base);
 }
 
 /** Koniec edycji po zapisie, usunięciu wpisu albo „Odrzuć zmiany”: nic nie czeka na dokończenie. */
 export function discardJournalEdit(id: string) {
   dropEditDraft(id);
-  if (lastClosed?.form.id === id) lastClosed = null;
+  lastClosed.delete(id);
   if (editForm?.id === id) { editForm = null; editBase = null; }
 }
 

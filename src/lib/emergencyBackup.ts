@@ -1,3 +1,4 @@
+import { dayKey } from "@/lib/dayKey";
 import { pluralPl } from "@/lib/plural";
 
 /** Kto używa samej Pracy, nie ma notatek, a kopia jest dobra: wystarczy wpis albo karta budowy. */
@@ -19,7 +20,9 @@ export async function saveEmergencyBackup(): Promise<{ text: string; ok: boolean
     await Promise.all([import("@/lib/backup/build"), import("@/lib/backup/parse"), import("@/lib/downloadBlob")]);
   const { backup, attachments } = await buildFullBackupWithReport();
   const blob = new Blob([JSON.stringify(backup)], { type: "application/json" });
-  const outcome = await downloadBlob(blob, `notki-kopia-awaria-${new Date().toISOString().slice(0, 16).replace(/[T:]/g, "-")}.json`);
+  // Dzień i godzina lokalne (`toTimeString`), nie UTC.
+  const now = new Date();
+  const outcome = await downloadBlob(blob, `notki-kopia-awaria-${dayKey(now)}-${now.toTimeString().slice(0, 5).replace(":", "-")}.json`);
   if (outcome === "failed") return { ok: false, text: "Plik kopii się nie zapisał. Spróbuj jeszcze raz." };
   const n = backup.notes.length;
   // `yjsStore.ready()` po 8 s idzie dalej na pustej pamięci, więc „udana” kopia może nie mieć danych.

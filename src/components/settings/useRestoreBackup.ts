@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { buildFullBackup } from "@/lib/backup/build";
 import { restoreFullBackup, RestoreCheckError, type RestoreOptions } from "@/lib/backup/merge";
 import { download, pickFullBackup } from "@/lib/backup/download";
+import { dayKey } from "@/lib/dayKey";
 import { inSyncGroup, saveCurrentLocally } from "@/lib/docReplace";
 import { pluralPl } from "@/lib/plural";
 import { viewLabel } from "@/lib/viewMeta";
@@ -103,7 +104,7 @@ export function useRestoreBackup(reload: () => void = () => window.location.relo
         try { await saveCurrentLocally(); local = true; } catch { /* bez OPFS albo błąd zapisu — plik i pytanie */ }
         try {
           const current = await buildFullBackup();
-          download(JSON.stringify(current), `notki-przed-przywroceniem-${new Date().toISOString().slice(0, 10)}.json`, "application/json");
+          download(JSON.stringify(current), `notki-przed-przywroceniem-${dayKey()}.json`, "application/json");
         } catch (err) {
           if (!local) {
             setBusy(false);

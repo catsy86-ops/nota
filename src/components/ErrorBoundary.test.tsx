@@ -79,6 +79,20 @@ describe("ekran awarii aplikacji: wyjścia", () => {
     expect(await screen.findByText(/^Kopia gotowa/)).toBeTruthy();
   });
 
+  it("raport tuż po północy: w nazwie pliku dzień lokalny, nie UTC", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date("2026-12-26T23:30:00Z")); // 27 grudnia, 00:30 w Polsce
+      kopia.report.mockResolvedValue("raport");
+      crash();
+      press("Pobierz raport");
+      expect(await screen.findByText(/^Raport gotowy/)).toBeTruthy();
+      expect(kopia.download).toHaveBeenCalledWith(expect.anything(), "notatnik-diagnostyka-2026-12-27.txt");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("nieudana kopia i nieudany raport mówią o tym na ekranie, a przyciski wracają", async () => {
     kopia.build.mockRejectedValue(new Error("IndexedDB"));
     kopia.report.mockRejectedValue(new Error("brak pliku"));
