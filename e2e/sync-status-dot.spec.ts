@@ -38,3 +38,19 @@ test("Q4.1: jeden wskaźnik — napis w nagłówku, offline z godziną, pigułka
   await dot.click();
   await expect(page.getByRole("dialog").getByTestId("sync-format")).toContainText("Format danych");
 });
+
+test("3.4: martwy serwer — „Serwer nie odpowiada”, a „Przenieś plikiem” prowadzi do zapisu pliku", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.addInitScript(() => {
+    localStorage.setItem("kaczy.sync.v1", JSON.stringify({ enabled: true, code: "ABCD2345EFGH", signaling: ["ws://127.0.0.1:9"], legacyRoom: false, shortCodeDropped: false }));
+  });
+  await page.goto("/");
+  const dot = page.getByRole("button", { name: "Synchronizacja: serwer nie odpowiada", exact: false });
+  await expect(dot).toBeVisible({ timeout: 40_000 });
+  await dot.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("Serwer nie odpowiada", { exact: true })).toBeVisible();
+  await dialog.getByRole("button", { name: "Przenieś plikiem" }).click();
+  await expect(dialog.getByRole("button", { name: "Zapisz plik synchronizacji" })).toBeFocused();
+  await expect(dialog.getByRole("button", { name: "Zapisz plik synchronizacji" })).toBeInViewport();
+});

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useOnline } from "@/hooks/useOnline";
 import { useSyncState } from "@/lib/yjsSync";
 import { exchangeIdleDays, syncIndicatorText, syncTone } from "@/lib/sync/syncIndicator";
-import { getRelayUrl } from "@/lib/sync/relayRuntime";
+import { getRelayUrl, useRelayView } from "@/lib/sync/relayRuntime";
 import { useSeenDevices } from "@/lib/syncSeen";
 import { useNow } from "@/lib/dayClock";
 import { cn } from "@/lib/utils";
@@ -27,13 +27,15 @@ export function SyncStatusDot({ onOpenSync }: { onOpenSync: () => void }) {
   const offlineSince = useOfflineSince(online);
   const seen = useSeenDevices();
   const now = useNow(0);
+  const relay = useRelayView();
   if (state.status === "disabled") return null;
 
-  const tone = syncTone(state, online);
+  // Z działającym przekaźnikiem zmiany i tak dochodzą, więc cisza serwera łączącego to nie problem.
+  const tone = syncTone({ ...state, serverSilent: state.serverSilent && relay.status !== "online" }, online);
   // DA2: z przekaźnikiem zmiany idą przez serwer bez spotkania urządzeń, więc dni od spotkania nic nie mówią.
   const idleDays = state.peerCount > 0 || getRelayUrl() ? null : exchangeIdleDays(seen, now);
   const { short, label } = syncIndicatorText(tone, state.peerCount, offlineSince, idleDays);
-  const color = idleDays !== null && (tone === "connected" || tone === "connecting") ? "bg-warning" : { connected: "bg-success", connecting: "bg-muted-foreground motion-safe:animate-pulse", offline: "bg-warning", error: "bg-destructive", rekeyed: "bg-destructive" }[tone];
+  const color = idleDays !== null && (tone === "connected" || tone === "connecting") ? "bg-warning" : { connected: "bg-success", connecting: "bg-muted-foreground motion-safe:animate-pulse", silent: "bg-warning", offline: "bg-warning", error: "bg-destructive", rekeyed: "bg-destructive" }[tone];
 
   return (
     <button type="button" onClick={onOpenSync} aria-label={label} title={label} data-tone={tone}

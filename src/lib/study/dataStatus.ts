@@ -16,7 +16,7 @@ export interface DataStatusInput {
   now: number;
   photosQueued: number;
   /** `null` — urządzenie nie jest w grupie synchronizacji. */
-  sync: "connected" | "connecting" | "offline" | "error" | "rekeyed" | null;
+  sync: "connected" | "connecting" | "silent" | "offline" | "error" | "rekeyed" | null;
 }
 
 
@@ -38,7 +38,7 @@ export function snapshotState(check: { at: number; result: string } | null, last
   return last ? { state: "ok", at: last.date } : { state: "none" };
 }
 
-const SYNC_TEXT = { connected: "połączona", connecting: "łączy się", offline: "czeka na sieć", error: "błąd", rekeyed: "wstrzymana" } as const;
+const SYNC_TEXT = { connected: "połączona", connecting: "łączy się", silent: "serwer nie odpowiada", offline: "czeka na sieć", error: "błąd", rekeyed: "wstrzymana" } as const;
 
 export function dataStatusLine(s: DataStatusInput): { parts: string[]; warn: boolean } {
   const parts = [

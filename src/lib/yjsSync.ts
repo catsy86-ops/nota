@@ -10,6 +10,7 @@ import * as Y from "yjs";
 import { sha256Hex, toHex } from "@/lib/sha256";
 import { yjsStore } from "@/lib/yjsStore";
 import { startImageSync, stopImageSync } from "@/lib/imageSync";
+import type { SignalingConnLike, SignalingWatch } from "@/lib/sync/signalingBackoff";
 import { compareRelayHeads, forgetRelayRoom, onRelayHead, relayFirstPull, relayHeadClaim, setRelayGate, startRelay, stopRelay } from "@/lib/sync/relayRuntime";
 import { deriveRelayKeys } from "@/lib/sync/relayKeys";
 import { codeKind, generateCode, parseCode, type CodeKind } from "@/lib/sync/pairCode";
@@ -179,13 +180,15 @@ export interface SyncState {
   /** Ile serwerów sygnalizacji odpowiada z tylu, do których dołączamy (diagnostyka w ustawieniach). */
   signalingUp: number;
   signalingTotal: number;
+  /** 3.4: od 20 s żaden serwer łączący urządzenia nie odpowiada (`watchSignaling`). */
+  serverSilent: boolean;
   /** Z-15.5: synchronizacja bezpośrednia wstrzymana do tej chwili (ms) po nieprawidłowych danych od urządzenia. */
   p2pPausedUntil: number;
   /** Ile wstrzymań w ostatniej dobie — od drugiego komunikat radzi wymianę kodu. */
   p2pPausesToday: number;
 }
 
-const DEFAULT_STATE: SyncState = { status: "disabled", peerCount: 0, devices: [], code: null, lastSyncedAt: null, lastError: null, signalingUp: 0, signalingTotal: 0, p2pPausedUntil: 0, p2pPausesToday: 0 };
+const DEFAULT_STATE: SyncState = { status: "disabled", peerCount: 0, devices: [], code: null, lastSyncedAt: null, lastError: null, signalingUp: 0, signalingTotal: 0, serverSilent: false, p2pPausedUntil: 0, p2pPausesToday: 0 };
 // Ponowne łączenie po powrocie do karty albo odzyskaniu sieci — nie częściej niż co tyle ms.
 const RECONNECT_MIN_GAP_MS = 10_000;
 let lastConnectAt = 0;
@@ -672,6 +675,9 @@ export function resumeP2p(): void {
   if (code && state.status !== "disabled" && state.status !== "rekeyed") connect(code);
 }
 
+/** 3.4: czy serwer łączący urządzenia odpowiada i jak często próbować. */
+let signalingWatch: SignalingWatch | null = null;
+
 function connect(code: string) {
   disconnectProvider();
   const token = ++connectToken;
@@ -692,7 +698,7 @@ function connect(code: string) {
   // y-webrtc is ~the heaviest dep in the app but sync is opt-in and off by
   // default — load it only once a connection is actually requested, instead
   // of forcing it into the eager main bundle for every visitor.
-  Promise.all([import("y-webrtc"), roomNamesFor(code), gate]).then(async ([{ WebrtcProvider }, rooms, verdict]) => {
+  Promise.all([import("y-webrtc"), roomNamesFor(code), gate, import("@/lib/sync/signalingBackoff")]).then(async ([{ WebrtcProvider }, rooms, verdict, { watchSignaling }]) => {
     if (token !== connectToken || verdict !== "ok") return; // superseded by a later connect()/disconnect()
     // W4: najpierw pobranie z przekaźnika — znacznik wymiany kodu zatrzymuje (`haltRekeyed` zmienia token), zanim
     // zaległe zmiany pójdą bezpośrednio do urządzeń w starym pokoju.
@@ -721,7 +727,7 @@ function connect(code: string) {
       p.on("status", ({ connected: c }: { connected: boolean }) => {
         logDiag("info", "yjsSync", `${c ? "signaling connected" : "signaling disconnected"} (room ${i})`);
         connected[i] = c;
-        setState({ status: connected.some(Boolean) ? "connected" : "connecting", signalingUp: connected.filter(Boolean).length, signalingTotal: rooms.length });
+        setState({ status: connected.some(Boolean) ? "connected" : "connecting" });
       });
       p.on("peers", ({ webrtcPeers, bcPeers }: { webrtcPeers: string[]; bcPeers: string[] }) => {
         peers[i] = webrtcPeers.length + bcPeers.length;
@@ -736,6 +742,11 @@ function connect(code: string) {
       if (i === 0) watchRelayHeads(p);
       return p;
     });
+    // Połączenia `y-webrtc` są wspólne dla wszystkich pokoi (też obrazów); typy biblioteki ich nie pokazują.
+    signalingWatch = watchSignaling(
+      () => providers.flatMap((p) => (p as unknown as { signalingConns?: SignalingConnLike[] }).signalingConns ?? []),
+      ({ up, total, silent }) => setState({ signalingUp: up, signalingTotal: total, serverSilent: silent }),
+    );
     logDiag("info", "yjsSync", `provider started (${rooms.length} rooms)`);
   }).catch((err) => {
     if (token !== connectToken) return;
@@ -840,11 +851,13 @@ function disconnectProvider() {
   pendingTimer = null;
   stopPeers();
   stopRelay();
-  setState({ signalingUp: 0, signalingTotal: 0 });
+  setState({ signalingUp: 0, signalingTotal: 0, serverSilent: false });
 }
 
 /** Zamyka połączenia bezpośrednie (tekst, obrazy, porównanie głów przekaźnika); przekaźnik zostaje. */
 function stopPeers() {
+  signalingWatch?.stop();
+  signalingWatch = null;
   offRelayHead?.();
   offRelayHead = null;
   if (relayClaimTimer) clearTimeout(relayClaimTimer);
@@ -1038,6 +1051,7 @@ let returnListenersBound = false;
 
 /** Wraca do sieci albo do karty: jeśli sync jest włączony, a nie działa, łączymy od nowa. */
 function reconnectIfNeeded() {
+  signalingWatch?.retryNow();
   const prefs = readPrefs();
   if (!prefs.enabled || !prefs.code || state.status === "connected" || state.status === "rekeyed") return;
   if (Date.now() - lastConnectAt < RECONNECT_MIN_GAP_MS) return;

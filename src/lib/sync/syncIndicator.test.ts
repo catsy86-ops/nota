@@ -8,6 +8,9 @@ describe("wskaźnik synchronizacji w nagłówku (Q4.1)", () => {
     expect(syncTone({ status: "connected", lastError: "x" }, true)).toBe("error");
     expect(syncTone({ status: "connected", lastError: null }, true)).toBe("connected");
     expect(syncTone({ status: "connecting", lastError: null }, true)).toBe("connecting");
+    expect(syncTone({ status: "connected", lastError: null, serverSilent: true, peerCount: 0 }, true)).toBe("silent");
+    expect(syncTone({ status: "connected", lastError: null, serverSilent: true, peerCount: 1 }, true)).toBe("connected");
+    expect(syncTone({ status: "connected", lastError: null, serverSilent: true, peerCount: 0 }, false)).toBe("offline");
   });
 
   it("DA2: dni bez wymiany liczą się od ostatnio widzianego urządzenia, od 3 pełnych dni", () => {

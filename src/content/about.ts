@@ -184,6 +184,7 @@ export const NEWS: { since: string; groups: FeatureGroup[] } = {
       items: [
         "Kopia zapasowa szyfrowana hasłem",
         "Kopia i raport prosto z ekranu awarii",
+        "„Serwer nie odpowiada” z przyciskiem „Przenieś plikiem”, gdy synchronizacja stoi",
         "Data ostatniej synchronizacji każdego urządzenia",
         "Android: przeniesienie danych z przeglądarki przy pierwszym uruchomieniu",
       ],
@@ -310,7 +311,7 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
   {
     title: "Dane i synchronizacja",
     items: [
-      "Parowanie urządzeń kodem lub skanem, synchronizacja bezpośrednia albo przez szyfrowany przekaźnik",
+      "Parowanie urządzeń kodem lub skanem, synchronizacja bezpośrednia, przez szyfrowany przekaźnik albo plikiem, gdy serwer nie odpowiada",
       "Pełna kopia JSON, także szyfrowana hasłem, codzienne kopie na urządzeniu, zapis kopii do wybranego pliku, „Wyślij kopię”",
       "Przywracanie z podglądem i kopią „przed przywróceniem”, ostrzeżenia przed uszkodzonymi danymi",
     ],

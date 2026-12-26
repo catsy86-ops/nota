@@ -2,15 +2,17 @@ import { timeHm } from "@/lib/dateFormat";
 import type { SyncState } from "@/lib/yjsSync";
 import { devicesPl, dniPl } from "@/lib/plural";
 
-type SyncTone = "connected" | "connecting" | "offline" | "error" | "rekeyed";
+type SyncTone = "connected" | "connecting" | "silent" | "offline" | "error" | "rekeyed";
 
 const hm = (at: number) => timeHm(new Date(at));
 
 /** Stan wskaźnika z danych synchronizacji i sieci — kolejność ważności: wstrzymanie, offline, błąd, połączenie. */
-export function syncTone(state: Pick<SyncState, "status" | "lastError">, online: boolean): SyncTone {
+export function syncTone(state: Pick<SyncState, "status" | "lastError"> & Partial<Pick<SyncState, "serverSilent" | "peerCount">>, online: boolean): SyncTone {
   if (state.status === "rekeyed") return "rekeyed";
   if (!online) return "offline";
   if (state.lastError) return "error";
+  // Urządzenia już połączone wymieniają dane bez serwera, więc jego cisza nic wtedy nie zmienia.
+  if (state.serverSilent && !state.peerCount) return "silent";
   return state.status === "connected" ? "connected" : "connecting";
 }
 
@@ -44,6 +46,8 @@ export function syncIndicatorText(tone: SyncTone, peerCount: number, offlineSinc
         : { short: "Czekam na inne urządzenia", label: "Synchronizacja: połączono, inne urządzenia nie są teraz online" };
     case "connecting":
       return { short: "Łączenie…", label: "Synchronizacja: łączenie" };
+    case "silent":
+      return { short: "Serwer nie odpowiada", label: "Synchronizacja: serwer nie odpowiada, zmiany zapisują się tutaj i czekają" };
     case "offline": {
       const since = offlineSince ? ` od ${hm(offlineSince)}` : "";
       return { short: `Offline${since}`, label: `Synchronizacja: offline${since}, zmiany zapisują się tutaj i czekają` };

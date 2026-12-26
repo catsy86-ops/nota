@@ -1,3 +1,4 @@
+import { SYNC_FILE_ID } from "./syncFileId";
 import { FileDown, GitMerge } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -35,7 +36,7 @@ export function SyncFileSection() {
   return (
       <Section title="Synchronizacja przez plik">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <Button onClick={exportSyncNow} variant="outline" className="gap-2">
+          <Button id={SYNC_FILE_ID} onClick={exportSyncNow} variant="outline" className="gap-2">
             <FileDown className="size-4" /> Zapisz plik synchronizacji
           </Button>
           <Button onClick={mergeSyncNow} variant="outline" className="gap-2">
