@@ -113,10 +113,12 @@ async function fillTraining(page: Page) {
 
 type Screen = { name: string; path: string; notes?: unknown[]; seed?: (page: Page) => Promise<void>; open?: (page: Page) => Promise<void> };
 
-const layout = (value: string) => (page: Page) => page.addInitScript((v) => {
-  const key = "kaczy.viewPrefs.v1";
-  localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key) ?? "{}"), layout: v }));
-}, value);
+const layout = (value: string) => async (page: Page) => {
+  await page.addInitScript((v) => {
+    const key = "kaczy.viewPrefs.v1";
+    localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key) ?? "{}"), layout: v }));
+  }, value);
+};
 
 const FILLED: Screen[] = [
   { name: "budowa", path: "/praca", seed: seedStudy, open: async (p) => {

@@ -2,6 +2,11 @@ import { defineConfig, devices } from "@playwright/test";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+// Dni, terminy i Grafik liczą się w czasie lokalnym. Strefa jest stała (jak w vitest.config.ts), bo CI działa w UTC:
+// tu dla kodu testu w Node, a `timezoneId` niżej dla strony w przeglądarce.
+const TIME_ZONE = "Europe/Warsaw";
+process.env.TZ = TIME_ZONE;
+
 // Runs against the real production build (`vite build` + `vite preview`), not
 // the dev server: the service worker is disabled in dev (`devOptions.enabled:
 // false` in vite.config.ts), so PWA-specific specs (e2e/pwa.spec.ts) need the
@@ -22,6 +27,7 @@ export default defineConfig({
   reporter: "list",
   use: {
     baseURL: "http://localhost:4173",
+    timezoneId: TIME_ZONE,
     trace: "on-first-retry",
     // `PW_NO_SW=1`: przebieg lokalny bez service workera, więc testy nie pobierają za każdym razem całego precache
     // (przy kilku workerach połączenia lokalne potrafią się zatkać). Pliki testujące sw puszczaj bez tej zmiennej.

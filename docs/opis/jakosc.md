@@ -1211,3 +1211,9 @@ Sterta z notatkami 29,4 MB, po przejściu wszystkich działów 35,2 MB.
 - **Chwiejny test jednostkowy w CI:** `photoShrink.test.ts` wczytywał prawdziwy magazyn Pracy, który w tle otwiera bazę. Test kończył się szybciej niż jej start i CI zgłaszało `localStorage is not defined`. Krótkie testy samej logiki mają zaślepkę magazynu (`vi.mock("@/lib/study/store")`).
 - **Co już wiadomo o zatorze (pomiar 2026-12-25):** w chwili zatoru wszystkie lokalne serwery (4173, 4466, 8080) czekają na połączenie tak samo długo, po 9,5–9,9 s. Każdy zmierzony zastój zaczynał się 3–8 s po starcie nowego procesu Playwrighta; między startami trzy procesy szły prawie 4 minuty bez żadnego. Playwright po każdej porażce stawia nową przeglądarkę, więc zator sam się nakręca, a zatrzymywanie i wznawianie części go pogłębia. Pojedynczy zastój mieści się w limicie 60 s. Winny jest system albo program ochronny, nie serwer podglądu. Test, który przeszedł dopiero za drugim razem, widać w podsumowaniu jako „flaky”.
 - **Commit:** `87d7d8bf`, 2026-12-24.
+
+## Strefa czasowa i typy w testach e2e (2026-12-26)
+
+- **Strefa:** `playwright.config.ts` ustawia `Europe/Warsaw` dla strony (`timezoneId`) i dla kodu testu (`process.env.TZ`), tak jak `vitest.config.ts`. Wcześniej CI liczyło dni w UTC, a komputer właściciela w czasie polskim.
+- **Typy:** `npm run typecheck` sprawdza też `e2e/` i konfiguracje Playwrighta (`tsconfig.e2e.json`). Pierwszy przebieg znalazł dwa limity czasu, które Playwright po cichu pomijał (`van.spec.ts`, `live-text-focused.spec.ts`); `expectEditorText` przyjmuje teraz `{ timeout }`.
+- **Commit:** patrz historia `tsconfig.e2e.json`, 2026-12-26.

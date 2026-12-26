@@ -16,6 +16,9 @@
     },
     {
       "path": "./tsconfig.node.json"
+    },
+    {
+      "path": "./tsconfig.e2e.json"
     }
   ]
 }

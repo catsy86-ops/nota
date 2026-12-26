@@ -35,15 +35,29 @@ function looksLikeNotes(value: unknown): value is Note[] {
   return value.every((n) => n && typeof n === "object" && typeof (n as Note).id === "string");
 }
 
+/**
+ * Stare dane z `localStorage` albo `null`, gdy przeglądarka go nie daje (zablokowane dane witryny: sam odczyt rzuca).
+ * Wtedy nie ma czego przenosić, a start magazynu notatek ma iść dalej.
+ */
+function legacyStorage(): Storage | null {
+  try {
+    localStorage.getItem(MIGRATED_KEY);
+    return localStorage;
+  } catch {
+    return null;
+  }
+}
+
 export async function loadAll(): Promise<Snapshot> {
   // One-time migration: copy localStorage → IDB then drop the LS copies.
   // Only drop the LS copy once the IDB write is verified to have landed —
   // a crash or a corrupt JSON blob must never end in silent data loss.
-  if (!localStorage.getItem(MIGRATED_KEY)) {
-    const rawNotes = localStorage.getItem(LS_NOTES);
+  const ls = legacyStorage();
+  if (ls && !ls.getItem(MIGRATED_KEY)) {
+    const rawNotes = ls.getItem(LS_NOTES);
     const parsedNotes = parse<unknown>(rawNotes, []);
-    const lsLabels = parse<string[]>(localStorage.getItem(LS_LABELS), []);
-    const lsFolders = parse<Folder[]>(localStorage.getItem(LS_FOLDERS), []);
+    const lsLabels = parse<string[]>(ls.getItem(LS_LABELS), []);
+    const lsFolders = parse<Folder[]>(ls.getItem(LS_FOLDERS), []);
 
     const notesLookValid = looksLikeNotes(parsedNotes);
     const lsNotes = notesLookValid ? (parsedNotes as Note[]) : [];
@@ -57,9 +71,9 @@ export async function loadAll(): Promise<Snapshot> {
     const migrationSafe = !lsNotes.length || (verified?.length ?? 0) === lsNotes.length;
 
     if (migrationSafe) {
-      localStorage.setItem(MIGRATED_KEY, "1");
+      ls.setItem(MIGRATED_KEY, "1");
       // Remove giant notes blob from LS to free quota; keep small ones as belt-and-suspenders.
-      try { localStorage.removeItem(LS_NOTES); } catch { /* ignore */ }
+      try { ls.removeItem(LS_NOTES); } catch { /* ignore */ }
     } else if (rawNotes && !notesLookValid) {
       // Corrupt JSON we couldn't parse into notes: leave it in place (don't flag as
       // migrated) so a future load can retry once/if the data becomes readable again,

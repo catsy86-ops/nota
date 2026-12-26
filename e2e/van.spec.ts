@@ -65,4 +65,4 @@ test("auto: stan, zużycie z auta, dostawa na budowę, przyjęcie i „Do auta�
   await dialog.getByRole("button", { name: "Zapisz" }).click();
   await expect(dialog.getByTestId("van-qty")).toHaveText("22 szt.");
   await expect(dialog.getByTestId("van-to-buy")).toHaveCount(0);
-}, { timeout: 60000 });
+});

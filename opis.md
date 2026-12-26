@@ -731,3 +731,4 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Audyt OWASP Top 10:2025 (2026-12-24)
 - Zapas paczki startowej (6.9, 2026-12-24)
 - Testy przeglądarkowe bez zatorów (2026-12-24)
+- Strefa czasowa i typy w testach e2e (2026-12-26)

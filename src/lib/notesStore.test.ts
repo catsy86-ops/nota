@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { loadAll, saveNotesIDB, saveLabelsIDB, saveFoldersIDB, clearAllStorage } from "./notesStore";
 import type { Note, Folder } from "@/lib/types/note";
 
@@ -61,6 +61,16 @@ describe("loadAll", () => {
     const snapshot = await loadAll();
     // Still just the originally-migrated note; second localStorage write is ignored.
     expect(snapshot.notes.map((n) => n.id)).toEqual(["1"]);
+  });
+
+  it("bez dostępu do localStorage nie rzuca i czyta to, co jest w IndexedDB", async () => {
+    await saveLabelsIDB(["dom"]);
+    vi.stubGlobal("localStorage", { getItem: () => { throw new DOMException("zablokowane", "SecurityError"); } });
+    try {
+      expect(await loadAll()).toEqual({ notes: [], labels: ["dom"], folders: [] });
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("reflects writes made via saveNotesIDB/saveLabelsIDB/saveFoldersIDB", async () => {

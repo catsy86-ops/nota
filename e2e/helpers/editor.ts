@@ -33,10 +33,10 @@ export async function readEditorText(body: Locator): Promise<string> {
 }
 
 /** Asercja tekstu pola z ponawianiem (jak `toHaveValue`, ale działa też na CM). */
-export async function expectEditorText(body: Locator, expected: string | RegExp): Promise<void> {
+export async function expectEditorText(body: Locator, expected: string | RegExp, options?: { timeout?: number }): Promise<void> {
   if (typeof expected === "string") {
-    await expect.poll(() => readEditorText(body)).toBe(expected);
+    await expect.poll(() => readEditorText(body), options).toBe(expected);
   } else {
-    await expect.poll(() => readEditorText(body)).toMatch(expected);
+    await expect.poll(() => readEditorText(body), options).toMatch(expected);
   }
 }

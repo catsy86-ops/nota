@@ -24,7 +24,7 @@ i sprawdzenie, jak to zweryfikować. Szczegóły działów: [`opis.md`](../opis.
   (`Target crashed`, `worker process exited unexpectedly`). Wtedy błędy nie mówią nic o aplikacji.
   Wynik ważny dopiero przy wolnej pamięci.
 - **Lint i typecheck.** `npm run lint` jest zielony (tylko ostrzeżenia). `tsc -p .` nie obejmuje wszystkiego;
-  właściwy typecheck to `tsc --noEmit -p tsconfig.app.json`.
+  właściwy typecheck to `npm run typecheck` (kod aplikacji, a potem `e2e/` z `tsconfig.e2e.json`).
 - **Asercje tekstowe po polsku.** `getByText("własny")` trafia też w dłuższe słowa (np. „własnych”) i w ukryte
   zakładki Radixa. W testach używaj `{ exact: true }` albo ról.
 - **Przypomnienia o raporcie w e2e.** `DailyReportNudge` sprawdza dziennik przy starcie i co minutę. Test bez

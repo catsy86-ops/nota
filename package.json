@@ -23,7 +23,7 @@
     "test:e2e:smoke": "playwright test --grep @smoke --workers=3",
     "test:visual": "playwright test --config=playwright.visual.config.ts",
     "test:e2e:mobile": "playwright test --project=iphone-14 --project=pixel-7",
-    "typecheck": "tsc --noEmit -p tsconfig.app.json",
+    "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.e2e.json",
     "check": "npm run typecheck && npm run lint && npm test && npm run test:e2e:smoke",
     "knip": "knip"
   },

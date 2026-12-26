@@ -125,7 +125,7 @@ test.describe("tablica na telefonie", () => {
     await expect(page.locator(".fixed.inset-0.z-40")).toHaveCount(0);
     const target = page.locator('[data-board-column="praca"]');
     const cdp = await page.context().newCDPSession(page);
-    const touch = (type: string, x: number, y: number) =>
+    const touch = (type: "touchStart" | "touchMove" | "touchEnd", x: number, y: number) =>
       cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
     const start = (await handle.boundingBox())!;
     const sx = start.x + start.width / 2, sy = start.y + start.height / 2;
@@ -146,7 +146,7 @@ test.describe("tablica na telefonie", () => {
     await seedNotes(page, NOTES);
     await expect(page.locator(".fixed.inset-0.z-40")).toHaveCount(0);
     const cdp = await page.context().newCDPSession(page);
-    const touch = (type: string, x: number, y: number) =>
+    const touch = (type: "touchStart" | "touchMove" | "touchEnd", x: number, y: number) =>
       cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
     // Gest z zatrzymaniem przed puszczeniem — sprawdza tło, a potem kończy ruch.
     const swipe = async (id: string, dir: 1 | -1, check?: () => Promise<void>) => {

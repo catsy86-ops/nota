@@ -881,6 +881,15 @@ Z-15.5, 2026-11-18 — commit po tym wpisie.
 
 **Commit.** Patrz historia `releases.test.ts`, 2026-12-10.
 
+### Wzorzec działów: Grafik, drugi grafik, elektryk, pomiary (2026-12-26)
+
+- **Co robi.** Pilnuje, że kopia zapasowa oddaje działy, których nie mają starsze wzorce, i że wczytanie jej na telefon z własnymi danymi niczego nie nadpisuje.
+- **Gdzie jest.** `src/test/fixtures/backups/sections.test.ts`, wzorzec `dzialy-2026-12-26.json`, wspólny zasiew `workSeed.ts` (używa go też generator wzorców wydań).
+- **Jak działa.** Czysty telefon dostaje całą zawartość razem z obrazem podpisu, a ponowny eksport ma to samo co wzorzec. Na telefonie z danymi zostają miejscowe wyniki obwodów, nagłówek pomiarów i dni drugiego grafiku, a z kopii dochodzą brakujące. Grafik główny i karty budów są zastępowane, jak mówi okno przywracania.
+- **Ograniczenia i pułapki.** Starych wzorców się nie zmienia. Nowy: `GEN_SECTIONS_FIXTURE=1 npx vitest run src/test/fixtures/backups/sections`. Nowy dział dopisuje się w `workSeed.ts`.
+- **Start bez `localStorage`.** `loadAll` (`src/lib/notesStore.ts`) pomija przeniesienie najstarszych notatek, gdy przeglądarka nie daje `localStorage`, zamiast przerywać start magazynu. Test: `notesStore.test.ts`.
+- **Commit.** Patrz historia `sections.test.ts`, 2026-12-26.
+
 ## Dane — spisy baz IndexedDB, kluczy `localStorage` i migracji (D0.2–D0.4, 2026-11-23)
 
 **Co robi.** Dokument dla programisty, bez zmian w działaniu aplikacji: co aplikacja trzyma poza dokumentem Yjs i jakie migracje działają przy starcie.
