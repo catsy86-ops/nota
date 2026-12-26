@@ -8,7 +8,10 @@ test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 }
 // Kod z zestawem „Neon” — taki, jaki zwróciłoby „Kopiuj kod wyglądu” na innym telefonie.
 const NEON_CODE = "NOTKI1-" + Buffer.from(JSON.stringify({ "kaczy.skin.v1": JSON.stringify("neon") }), "utf8").toString("base64url");
 
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page, context }) => {
+  // Bez animacji odsłaniania stylu: WebKit w CI rysuje ją dłużej, niż trwa asercja i dymek „Cofnij”. Druga karta też.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  context.on("page", (p) => void p.emulateMedia({ reducedMotion: "reduce" }));
   await page.addInitScript(() => {
     localStorage.setItem("kaczy.tour.seen.v1", "1");
     localStorage.setItem("kaczy.appearance.advanced.v1", "1");
