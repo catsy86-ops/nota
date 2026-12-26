@@ -43,6 +43,11 @@ export interface QuoteDoc {
   sentAt?: number;
   acceptedAt?: number;
   rejectedAt?: number;
+  /**
+   * Kwoty liczone z ceny jednostkowej zaokrąglonej do grosza, tak jak na fakturze (`jobs.ts`). Dostaje je wycena założona
+   * albo zmieniona po 2026-12-26; starsza bez zmian liczy się po staremu, żeby podpisana kwota nie zmieniła się sama.
+   */
+  unitPrices?: true;
 }
 
 export { cleanNotes, QUOTE_NOTES_MAX };
@@ -53,7 +58,7 @@ export { cleanNotes, QUOTE_NOTES_MAX };
  * trafia do jednej z dwóch list, zamiast po cichu zostać bez decyzji.
  */
 export const CONTENT_FIELDS: readonly (keyof QuoteDoc)[] = ["validUntil", "vatMode", "vatRate", "discount", "notes", "deposit"];
-export const META_FIELDS: readonly (keyof QuoteDoc)[] = ["number", "issued", "depositPaid", "sentAt", "acceptedAt", "rejectedAt"];
+export const META_FIELDS: readonly (keyof QuoteDoc)[] = ["number", "issued", "depositPaid", "sentAt", "acceptedAt", "rejectedAt", "unitPrices"];
 /** Wszystkie pola dokumentu — w Yjs każde ma własny klucz (`yJobs.ts`). */
 export const QUOTE_DOC_FIELDS: readonly (keyof QuoteDoc)[] = [...CONTENT_FIELDS, ...META_FIELDS];
 
@@ -95,6 +100,7 @@ export function cleanQuoteDoc(raw: unknown): QuoteDoc | null {
     ...(sentAt !== undefined ? { sentAt } : {}),
     ...(acceptedAt !== undefined ? { acceptedAt } : {}),
     ...(rejectedAt !== undefined ? { rejectedAt } : {}),
+    ...(d.unitPrices === true ? { unitPrices: true as const } : {}),
   };
   return Object.keys(out).length > 0 ? out : null;
 }
@@ -135,10 +141,11 @@ export interface DocTotals {
 /**
  * Sumy dokumentu od kwoty pozycji dla klienta (`subtotal` z `quoteTotals`): rabat na całość, potem VAT. Zaokrąglenia
  * do grosza w każdym kroku, żeby kwoty w panelu, PDF-ie i na fakturze były te same.
+ * `discounted` — suma pozycji już po rabacie, gdy liczy się go w cenach jednostkowych (`unitPrices`); rabat to wtedy różnica.
  */
-export function applyQuoteDoc(subtotal: number, doc?: Pick<QuoteDoc, "discount" | "vatMode" | "vatRate">): DocTotals {
-  const discount = round2(subtotal * (doc?.discount ?? 0) / 100);
-  const after = round2(subtotal - discount);
+export function applyQuoteDoc(subtotal: number, doc?: Pick<QuoteDoc, "discount" | "vatMode" | "vatRate">, discounted?: number): DocTotals {
+  const after = discounted ?? round2(subtotal - round2(subtotal * (doc?.discount ?? 0) / 100));
+  const discount = round2(subtotal - after);
   if (!doc?.vatMode) return { discount, payable: after };
   const rate = doc.vatRate ?? DEFAULT_VAT_RATE;
   if (doc.vatMode === "net") {

@@ -34,11 +34,20 @@ export const READINGS_MAX = 60;
 /** Tematy, przy których arkusz wpisu od razu proponuje protokół. */
 export const TEST_TOPICS: ReadonlySet<string> = new Set(["proba-wody", "proba-kan"]);
 
-/** Protokół startowy dla tematu, bez wyniku: kanalizacja — zalanie; woda — próba robocza powietrzem 6 bar. */
+/**
+ * Najwyższe ciśnienie próby powietrzem [bar]. Źródło: KAN-therm, „Випробування герметичності обладнання системи KAN-therm”
+ * (UA 2023): próba sprężonym powietrzem 30 min przy 1,5–3 bar. Wyżej próbuje się wodą, bo sprężone powietrze przy
+ * rozerwaniu złącza rani odłamkami.
+ */
+export const AIR_TEST_MAX_BAR = 3;
+
+export const airTooHigh = (t: Pick<PressureTest, "medium" | "bar">): boolean => t.medium === "air" && (t.bar ?? 0) > AIR_TEST_MAX_BAR;
+
+/** Protokół startowy dla tematu, bez wyniku: kanalizacja — zalanie; instalacja — próba wodą 6 bar (decyzja właściciela, 2026-12-26). */
 export function defaultTest(topic: string): PressureTest {
   return topic === "proba-kan"
     ? { medium: "sewer", bar: null, minutes: null, drop: null, ok: false, noResult: true }
-    : { medium: "air", bar: 6, minutes: null, drop: null, ok: false, noResult: true };
+    : { medium: "water", bar: 6, minutes: null, drop: null, ok: false, noResult: true };
 }
 
 const num = (v: unknown, max: number): number | null =>

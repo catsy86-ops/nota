@@ -3,7 +3,7 @@ import { Gauge, X, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
-import { clockLabel, defaultTest, isRunning, readingsLine, remainingSec, TEST_MEDIA, TEST_MEDIUM_LABEL, type PressureTest, type TestMedium } from "@/lib/study/pressureTest";
+import { AIR_TEST_MAX_BAR, airTooHigh, clockLabel, defaultTest, isRunning, readingsLine, remainingSec, TEST_MEDIA, TEST_MEDIUM_LABEL, type PressureTest, type TestMedium } from "@/lib/study/pressureTest";
 import { PressureChart } from "./PressureChart";
 import { PressureTestTimer } from "./PressureTestTimer";
 import { cardVariant } from "@/components/ui/card";
@@ -67,6 +67,11 @@ export function PressureTestFields({ value, topic, onChange }: { value: Pressure
         <NumField label="Czas [min]" value={value.minutes} onChange={(minutes) => set({ minutes })} />
         {!sewer && <NumField label="Spadek [bar]" value={value.drop} onChange={(drop) => set({ drop })} />}
       </div>
+      {airTooHigh(value) && (
+        <p role="alert" className="rounded-control bg-warning/15 px-2 py-1.5 text-sm text-warning-ink" data-testid="test-air-warning">
+          Powietrzem najwyżej {AIR_TEST_MAX_BAR} bar (protokół KAN-therm). Przy wyższym ciśnieniu pęknięte złącze może zranić, więc zrób próbę wodą.
+        </p>
+      )}
       <ToggleGroup aria-label="Wynik próby" value={value.noResult ? "" : value.ok ? "ok" : "fail"} onValueChange={(v) => { const { noResult: _none, ...rest } = value; onChange({ ...rest, ok: v === "ok" }); }}>
         <ToggleGroupItem value="ok" className="coarse:h-11 data-[state=on]:text-success-ink">Szczelna</ToggleGroupItem>
         <ToggleGroupItem value="fail" className="coarse:h-11 data-[state=on]:text-destructive-ink">Nieszczelna</ToggleGroupItem>

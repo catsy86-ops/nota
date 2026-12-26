@@ -1,3 +1,4 @@
+import { AIR_TEST_MAX_BAR } from "@/lib/study/pressureTest";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Fragment, useState, type ComponentType } from "react";
@@ -131,7 +132,8 @@ function WaterTestCalc() {
       <Result label="Manometr — zakres co najmniej" value={t ? plNum(t.gaugeMinBar) : null} unit="bar" testId="calc-gauge-result" />
       <ul className="list-disc space-y-0.5 pl-5 text-xs text-muted-foreground">
         <li>Manometr z podziałką 0,1 bar, w najniższym punkcie; przed próbą odłącz armaturę i odpowietrz.</li>
-        <li>Na budowie robocza kontrola: powietrze 6 bar. Protokół odbiorowy: 9 bar.</li>
+        <li>Powietrzem najwyżej {AIR_TEST_MAX_BAR} bar, wyższe ciśnienie tylko wodą.</li>
+        <li>Pierwszeństwo ma ciśnienie z projektu i z karty systemu rur.</li>
       </ul>
     </section>
   );

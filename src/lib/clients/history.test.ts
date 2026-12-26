@@ -22,8 +22,8 @@ describe("clientHistory", () => {
     expect(h.unpaid).toBe(500);
     expect(h.invoiceCount).toBe(3);
     expect(h.openService).toBe(1);
-    // Po korekcie faktury kwota zlecenia jest ta sama, którą liczy „Niezapłacone”.
-    const cut = clientHistory(["a"], sites, jobs, [], new Map([["a", { corrected: 400, billed: 500 }]]));
+    // Po uwzględnieniu faktury kwota zlecenia jest ta sama, którą liczy „Niezapłacone”.
+    const cut = clientHistory(["a"], sites, jobs, [], new Map([["a", { gross: 400, billed: 500 }]]));
     expect([cut.rows[0].job?.total, cut.unpaid]).toEqual([400, 400]);
     const a = h.rows.find((r) => r.siteId === "a")!;
     expect(a).toMatchObject({ warranty: "2028-10-16", openService: 1, job: { status: "done", total: 500 } });

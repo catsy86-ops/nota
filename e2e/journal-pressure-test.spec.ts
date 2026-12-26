@@ -25,7 +25,14 @@ test("protokół próby: wpis z ciśnieniem, czasem i spadkiem trafia na listę 
   await sheet.getByLabel("Czego dotyczy").selectOption("proba-wody");
   await sheet.getByRole("button", { name: "Dodaj protokół próby szczelności" }).click();
   const proto = sheet.getByTestId("pressure-test");
-  await expect(proto.getByRole("radio", { name: "Powietrze" })).toHaveAttribute("aria-checked", "true");
+  await expect(proto.getByRole("radio", { name: "Woda" })).toHaveAttribute("aria-checked", "true");
+  // 1.10: powietrzem najwyżej 3 bar — ostrzeżenie przy 6, bez niego przy 3 i przy wodzie.
+  await expect(proto.getByTestId("test-air-warning")).toHaveCount(0);
+  await proto.getByRole("radio", { name: "Powietrze" }).click();
+  await expect(proto.getByTestId("test-air-warning")).toBeVisible();
+  await proto.getByLabel("Ciśnienie [bar]").fill("3");
+  await expect(proto.getByTestId("test-air-warning")).toHaveCount(0);
+  await proto.getByLabel("Ciśnienie [bar]").fill("6");
   await expect(proto.getByLabel("Ciśnienie [bar]")).toHaveValue("6");
   await proto.getByRole("radio", { name: "Woda" }).click();
   await proto.getByLabel("Ciśnienie [bar]").fill("9");

@@ -107,7 +107,7 @@ export async function buildJobPdf(
       qty(i.qty),
       i.unit,
       money(itemClientPrice(i, job.margin)),
-      money(itemClientTotal(i, job.margin)),
+      money(itemClientTotal(i, job)),
     ]));
   }
 
@@ -152,7 +152,7 @@ export async function buildJobDonePdf(
   w.heading("Wykonane prace");
   if (job.scope) w.line(job.scope, PDF_TYPE.body, "normal", 2);
   for (const i of job.items) {
-    w.line(`${QUOTE_KIND_LABEL[i.kind]}: ${i.name}, ${qty(i.qty)} ${i.unit} = ${money(itemClientTotal(i, job.margin))}`, PDF_TYPE.body, "normal", 2);
+    w.line(`${QUOTE_KIND_LABEL[i.kind]}: ${i.name}, ${qty(i.qty)} ${i.unit} = ${money(itemClientTotal(i, job))}`, PDF_TYPE.body, "normal", 2);
   }
   if (!job.scope && job.items.length === 0) w.line("Zakres jak w zleceniu.", PDF_TYPE.body, "normal", 2);
   w.gap(4);
@@ -164,7 +164,7 @@ export async function buildJobDonePdf(
   if (total > 0) {
     // Rabat i VAT z wyceny, żeby kwota na potwierdzeniu zgadzała się z wyceną (bez ostatniego wiersza — ten jest niżej).
     for (const r of summaryParts(job).detail) w.keyValue(r.label, r.value);
-    if (opts.invoiced?.corrected !== undefined && total !== s.payable) w.keyValue("Po korekcie faktury", money(total));
+    if (opts.invoiced?.gross !== undefined && total !== s.payable) w.keyValue("Po uwzględnieniu faktury", money(total));
     if (due <= 0) w.line(`Zapłacono: ${money(total)}`, PDF_TYPE.subtitle, "bold");
     else {
       // Wpłacona zaliczka pomniejsza „do zapłaty” (5.3): klient widzi, co już wpłacił i ile zostało.

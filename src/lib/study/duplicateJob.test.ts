@@ -52,7 +52,7 @@ describe("duplicateJob (4.5)", () => {
     expect(job.term).toBeUndefined();
     expect(job.items.map((i) => [i.name, i.qty, i.price, i.order])).toEqual([["Montaż", 2, 100, 0], ["Bateria", 1, 250, 1]]);
     expect(job.items.map((i) => i.id)).not.toContain("a");
-    expect(job.doc).toEqual({ discount: 10, vatMode: "net", vatRate: 8, notes: "Zaliczka 30%." });
+    expect(job.doc).toEqual({ discount: 10, vatMode: "net", vatRate: 8, notes: "Zaliczka 30%.", unitPrices: true });
     // Oryginał nietknięty.
     expect(getJobs().get("src")?.doc?.number).toBe("W/A/2026/001");
     expect(getJobs().get("src")?.items).toHaveLength(2);
@@ -74,7 +74,7 @@ describe("duplicateJob (4.5)", () => {
     saveQuoteItem("plain", { id: "x", kind: "labor", name: "Coś", qty: 1, unit: "usł.", price: 10, order: 0 });
     const site = dir().find((s) => s.id === "plain")!;
     const one = duplicateJob(site, getJobs().get("plain")!, dir(), newId)!;
-    expect(getJobs().get(one.id)?.doc).toBeUndefined();
+    expect(getJobs().get(one.id)?.doc).toEqual({ unitPrices: true });
     expect(getClientLinks().has(one.id)).toBe(false);
     const two = duplicateJob(site, getJobs().get("plain")!, dir(), newId)!;
     expect(two.name).toBe("Prosta (kopia 2)");

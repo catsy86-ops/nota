@@ -9,10 +9,10 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { cn } from "@/lib/utils";
 import { haptic } from "@/lib/haptics";
 import { localDayKey } from "@/lib/dayDone";
-import { money, type BilledInvoices, type BillingStatement } from "@/lib/study/billing";
+import { money, toGr, type BilledInvoices, type BillingStatement } from "@/lib/study/billing";
 import { cleanAccount } from "@/lib/paymentDetails";
 import { BANK_ACCOUNT_MAX, bankAccountStore, companyNameStore, setBankAccount } from "@/lib/study/companyPrefs";
-import { doneTime, type Job } from "@/lib/study/jobs";
+import { doneTime, quoteSummary, type Job } from "@/lib/study/jobs";
 import { linesFromJob } from "@/lib/study/toInvoice";
 import { billingPriceMode, linesFromBilling } from "@/lib/study/billingInvoice";
 import { useSitePaid } from "@/lib/study/billingStore";
@@ -104,6 +104,11 @@ export function InvoiceDialog({ open, onOpenChange, site, job, billing }: {
     payment: { form, ...(form === 6 || form === 2 ? { dueDate: due } : {}), ...(form === 6 && account ? { account } : {}) },
   }), [today, saleDate, sName, sNip, sAddress1, sAddress2, buyer, priceMode, lines, form, due, account]);
   const totals = useMemo(() => computeInvoice({ lines, priceMode }), [lines, priceMode]);
+
+  /** Starsza wycena liczyła wartości bez zaokrąglania cen jednostkowych: różnicę widać przed wystawieniem, nie u klienta. */
+  const quoted = job ? quoteSummary(job).payable : undefined;
+  const sameVat = Object.keys(overrides).length === 0 && (!job?.doc?.vatMode || (rate === job.doc.vatRate && priceMode === job.doc.vatMode));
+  const roundingGap = quoted !== undefined && sameVat && (job?.doc?.vatMode || priceMode === "gross") && toGr(quoted) !== totals.gross;
 
   /** Zlecenie ma już fakturę, której korekty nie wyzerowały: druga na to samo to zwykle podwójne stuknięcie (audyt P4). */
   const already = job ? mine.find((r) => (balances.get(r.id)?.gross ?? 0) > 0) : undefined;
@@ -269,6 +274,11 @@ export function InvoiceDialog({ open, onOpenChange, site, job, billing }: {
             <div className="flex justify-between"><dt className="text-muted-foreground">VAT</dt><dd className="font-mono tabular-nums">{fromGrosze(totals.vat)}</dd></div>
             <div className="flex justify-between text-base font-semibold"><dt>Brutto</dt><dd className="font-mono tabular-nums" data-testid="invoice-gross">{fromGrosze(totals.gross)}</dd></div>
           </dl>
+          {roundingGap && (
+            <p role="status" className="rounded-control bg-warning/15 px-2 py-1.5 text-sm text-warning-ink" data-testid="invoice-quote-gap">
+              Wycena jest na {money(quoted!)}, a faktura na {fromGrosze(totals.gross)}, bo na fakturze ceny jednostkowe są zaokrąglone do grosza.
+            </p>
+          )}
         </fieldset>
 
         <fieldset className="min-w-0 grid grid-cols-2 gap-2">

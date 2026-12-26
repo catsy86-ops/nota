@@ -60,8 +60,9 @@ interface InvoiceCase {
   root: InvoiceRecord;
   /** Od najstarszej: faktura, potem korekty. */
   docs: InvoiceRecord[];
-  /** Kwota brutto po korektach (gr). */
+  /** Kwota brutto i netto po korektach (gr). */
   gross: number;
+  net: number;
 }
 
 /**
@@ -75,10 +76,10 @@ function invoiceCases(records: readonly InvoiceRecord[]): InvoiceCase[] {
   const sorted = [...records].sort(byIssued);
   // Najpierw same faktury: zegar drugiego telefonu mógł dać korekcie wcześniejszą chwilę.
   for (const r of [...sorted.filter((x) => !x.invoice.correction), ...sorted.filter((x) => x.invoice.correction)]) {
-    const { gross } = computeInvoice(r.invoice);
+    const { gross, net } = computeInvoice(r.invoice);
     let own = r.invoice.correction && byNumber.get(keyOf(r, r.invoice.correction.originalNumber));
-    if (own) { own.docs.push(r); own.gross += gross; }
-    else cases.push(own = { root: r, docs: [r], gross });
+    if (own) { own.docs.push(r); own.gross += gross; own.net += net; }
+    else cases.push(own = { root: r, docs: [r], gross, net });
     const key = keyOf(r, r.number);
     if (!byNumber.has(key)) byNumber.set(key, own);
   }
@@ -97,18 +98,18 @@ export function receivedBySite(records: readonly InvoiceRecord[], statuses: Stat
 }
 
 /**
- * Pieniądze z faktur zlecenia po budowie: wpłaty, a gdy była korekta — kwota po korektach. Faktura wyzerowana korektą i niewystawiona
+ * Pieniądze z faktur zlecenia po budowie: wpłaty i kwota z faktur po korektach (brutto i netto). Faktura wyzerowana korektą i niewystawiona
  * na nowo nie zeruje długu: liczy się wtedy dalej wycena. `billed` to kwota zafakturowana przed korektami — wycena ponad nią
  * to robota, której na fakturach jeszcze nie ma (`jobPayable`).
  */
-export function invoicedBySite(records: readonly InvoiceRecord[], statuses: Statuses): Map<string, { received?: number; corrected?: number; billed?: number }> {
-  const out = new Map<string, { received?: number; corrected?: number; billed?: number }>([...receivedBySite(records, statuses)].map(([id, received]) => [id, { received }]));
-  const sites = new Map<string, { gross: number; live: number; cancelled: number; corrected: boolean }>();
+export function invoicedBySite(records: readonly InvoiceRecord[], statuses: Statuses): Map<string, { received?: number; gross?: number; net?: number; billed?: number }> {
+  const out = new Map<string, { received?: number; gross?: number; net?: number; billed?: number }>([...receivedBySite(records, statuses)].map(([id, received]) => [id, { received }]));
+  const sites = new Map<string, { gross: number; net: number; live: number; cancelled: number }>();
   for (const c of invoiceCases(records.filter((r) => r.source !== "site"))) {
     let s = sites.get(c.root.siteId);
-    if (!s) sites.set(c.root.siteId, s = { gross: 0, live: 0, cancelled: 0, corrected: false });
+    if (!s) sites.set(c.root.siteId, s = { gross: 0, net: 0, live: 0, cancelled: 0 });
     s.gross += c.gross;
-    s.corrected ||= c.docs.some((r) => r.invoice.correction);
+    s.net += c.net;
     if (c.root.invoice.correction) continue;
     // Faktura anulowana i wystawiona od nowa to ta sama robota: liczy się większa z nich, nie suma.
     const own = computeInvoice(c.root.invoice).gross;
@@ -116,7 +117,7 @@ export function invoicedBySite(records: readonly InvoiceRecord[], statuses: Stat
     else s.cancelled = Math.max(s.cancelled, own);
   }
   for (const [id, s] of sites) {
-    if (s.corrected && s.gross > 0) out.set(id, { ...out.get(id), corrected: s.gross / 100, billed: Math.max(s.live, s.cancelled, s.gross) / 100 });
+    if (s.gross > 0) out.set(id, { ...out.get(id), gross: s.gross / 100, net: s.net / 100, billed: Math.max(s.live, s.cancelled, s.gross) / 100 });
   }
   return out;
 }

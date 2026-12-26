@@ -85,7 +85,11 @@ export function createYJobs(doc: Y.Doc) {
     if (prev && (("scope" in patch && patch.scope !== prev.scope) || ("margin" in patch && patch.margin !== prev.margin))) next.changedAt = now;
     const clean = cleanJobMeta(next);
     if (!clean) return false;
-    doc.transact(() => map.set(key("j", site), toStored(clean)), JOBS_ORIGIN);
+    const marginChanged = prev !== undefined && clean.margin !== prev.margin;
+    doc.transact(() => {
+      map.set(key("j", site), toStored(clean));
+      if (!prev || marginChanged) map.set(key("q", site, "unitPrices"), true);
+    }, JOBS_ORIGIN);
     return true;
   }
 
@@ -137,6 +141,8 @@ export function createYJobs(doc: Y.Doc) {
     // Osobny klucz: wcześniej `touch` przepisywał cały wpis zlecenia ze stanu tego telefonu i mógł cofnąć status
     // zmieniony w tym czasie na drugim (W16).
     map.set(key("c", site), now);
+    // Zmieniona wycena i tak traci podpis, więc od tej chwili liczy się jak faktura (`QuoteDoc.unitPrices`).
+    map.set(key("q", site, "unitPrices"), true);
   }
 
   function removeItem(site: string, id: string): QuoteItem | null {
@@ -187,8 +193,12 @@ export function createYJobs(doc: Y.Doc) {
         if (!isId(site) || !data || typeof data !== "object") continue;
         const meta = cleanJobMeta(data);
         if (!meta) continue;
-        if (!map.has(key("j", site))) map.set(key("j", site), toStored(meta));
-        for (const [f, v] of Object.entries(cleanQuoteDoc((data as Partial<Job>).doc) ?? {})) if (!map.has(key("q", site, f))) map.set(key("q", site, f), v);
+        const known = map.has(key("j", site));
+        if (!known) map.set(key("j", site), toStored(meta));
+        for (const [f, v] of Object.entries(cleanQuoteDoc((data as Partial<Job>).doc) ?? {})) {
+          // Sposób liczenia zostaje przy zleceniu, które tu już jest: kopia nie może ruszyć podpisanej kwoty.
+          if (!map.has(key("q", site, f)) && !(known && f === "unitPrices")) map.set(key("q", site, f), v);
+        }
         const list = (data as Partial<Job>).items;
         for (const v of Array.isArray(list) ? list.slice(0, QUOTE_ITEMS_MAX) : []) {
           const id = (v as Partial<QuoteItem> | null)?.id;

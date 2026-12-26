@@ -1,5 +1,5 @@
 import { dateDMon } from "@/lib/dateFormat";
-import { cleanAmount, round2 } from "./billing";
+import { cleanAmount, round2, toGr } from "./billing";
 import { safeLine } from "@/lib/safeText";
 import { extraOf, keepV, tooNew } from "@/lib/extraFields";
 import { applyQuoteDoc, type DocTotals, type QuoteDoc } from "./quoteDoc";
@@ -151,14 +151,14 @@ interface QuoteTotals {
 }
 
 /** Sumy wyceny; marża tylko na materiał. `total` to suma kwot pozycji dla klienta — ta sama co w PDF. */
-export function quoteTotals(job: Pick<Job, "items" | "margin">): QuoteTotals {
+export function quoteTotals(job: Pick<Job, "items" | "margin" | "doc">): QuoteTotals {
   let labor = 0;
   let material = 0;
   let client = 0;
   for (const i of job.items) {
     if (i.kind === "labor") labor += i.qty * i.price;
     else material += i.qty * i.price;
-    client += itemClientTotal(i, job.margin);
+    client += itemClientTotal(i, job);
   }
   labor = round2(labor);
   material = round2(material);
@@ -181,16 +181,30 @@ interface QuoteSummary extends DocTotals {
  */
 export function quoteSummary(job: Pick<Job, "items" | "margin" | "doc">): QuoteSummary {
   const subtotal = quoteTotals(job).total;
-  const totals = applyQuoteDoc(subtotal, job.doc);
+  const discounted = job.doc?.unitPrices && job.doc.discount
+    ? round2(job.items.reduce((s, i) => s + lineValue(i.qty, itemInvoicePrice(i, job)), 0))
+    : undefined;
+  const totals = applyQuoteDoc(subtotal, job.doc, discounted);
   const paid = round2(Math.min(job.doc?.depositPaid ?? 0, totals.payable));
   return { subtotal, ...totals, paid, due: round2(totals.payable - paid) };
 }
 
 /** Kwota pozycji dla klienta (z marżą przy materiale) — w PDF klient nie widzi marży osobno. */
-export function itemClientTotal(item: QuoteItem, margin: number | undefined): number {
+export function itemClientTotal(item: QuoteItem, job: Pick<Job, "margin" | "doc">): number {
+  if (job.doc?.unitPrices) return lineValue(item.qty, toGr(itemClientPrice(item, job.margin)));
   const base = item.qty * item.price;
-  return round2(item.kind === "material" ? base * (1 + (margin ?? 0) / 100) : base);
+  return round2(item.kind === "material" ? base * (1 + (job.margin ?? 0) / 100) : base);
 }
+
+/** Ilość w tysięcznych — jednostka faktury (`InvoiceLine.qtyMilli`). */
+export const qtyMilli = (qty: number): number => Math.round(Number((qty * 1000).toPrecision(15)));
+
+/** Wartość pozycji (zł) z ceny w groszach — to samo działanie co `computeLines` na fakturze. */
+const lineValue = (qty: number, priceGr: number): number => Math.round((qtyMilli(qty) * priceGr) / 1000) / 100;
+
+/** Cena jednostkowa na fakturę (gr): z marżą i rabatem z wyceny, zaokrąglona do grosza. */
+export const itemInvoicePrice = (item: QuoteItem, job: Pick<Job, "margin" | "doc">): number =>
+  toGr(itemClientPrice(item, job.margin) * (1 - (job.doc?.discount ?? 0) / 100));
 
 /** Cena jednostkowa dla klienta (z marżą przy materiale). */
 export function itemClientPrice(item: QuoteItem, margin: number | undefined): number {
@@ -201,24 +215,25 @@ export function itemClientPrice(item: QuoteItem, margin: number | undefined): nu
 export const doneTime = (job: Pick<JobMeta, "status" | "statusAt" | "doneAt">): number | undefined =>
   job.status === "done" ? job.doneAt ?? job.statusAt : job.status === "paid" ? job.doneAt : undefined;
 
-/** Pieniądze z faktur zlecenia (zł): wpłaty, a gdy była korekta — kwota po korektach i zafakturowana przed nimi (audyt P8, P10). */
-export interface JobInvoiced { received?: number; corrected?: number; billed?: number }
+/** Pieniądze z faktur zlecenia (zł): wpłaty, kwota z faktur po korektach (brutto, netto) i zafakturowana przed nimi (audyt P8, P10; krok 2.5). */
+export interface JobInvoiced { received?: number; gross?: number; net?: number; billed?: number }
 
 /** Różnica do złotówki między wyceną a fakturą to zaokrąglenia VAT i pozycji, nie nowa robota. */
 const ROUNDING = 1;
 
-/** Ile klient ma zapłacić za całość: z wyceny, a po korekcie — z faktury i z tego, co doszło do wyceny ponad zafakturowaną kwotę. */
-export function jobPayable(job: Pick<Job, "items" | "margin" | "doc">, { corrected, billed }: JobInvoiced = {}): number {
+/** Ile klient ma zapłacić za całość: z wyceny, a gdy jest faktura — z niej i z tego, co doszło do wyceny ponad zafakturowaną kwotę. */
+export function jobPayable(job: Pick<Job, "items" | "margin" | "doc">, { gross, billed }: JobInvoiced = {}): number {
   const { payable } = quoteSummary(job);
-  if (corrected === undefined) return payable;
+  if (gross === undefined) return payable;
   const added = billed === undefined ? 0 : payable - billed;
-  return round2(corrected + (added >= ROUNDING ? added : 0));
+  return round2(gross + (added >= ROUNDING ? added : 0));
 }
 
-/** Przychód ze zlecenia: `jobPayable`, a przy włączonym VAT jego część netto (ta sama proporcja co w wycenie). */
+/** Przychód ze zlecenia: `jobPayable`, a przy włączonym VAT jego część netto — w proporcji z faktury, a bez niej z wyceny. */
 export function jobIncome(job: Pick<Job, "items" | "margin" | "doc">, inv?: JobInvoiced): number {
   const { net, payable } = quoteSummary(job);
   const all = jobPayable(job, inv);
+  if (inv?.net !== undefined && inv.gross) return round2((inv.net * all) / inv.gross);
   return net === undefined || payable === 0 ? all : round2((net * all) / payable);
 }
 
@@ -237,7 +252,7 @@ export function paidShortfall(job: Pick<Job, "status" | "paidAmount" | "items" |
 
 /**
  * Ile klient jest jeszcze winien za zlecenie: „Zrobione” — do zapłaty minus zaliczka i wpłaty do faktur; „Zapłacone” —
- * brakująca reszta (`paidShortfall`); inny status — 0. Po korekcie faktury liczy się kwota z `jobPayable`, nie sama wycena.
+ * brakująca reszta (`paidShortfall`); inny status — 0. Gdy jest faktura, liczy się kwota z `jobPayable`, nie sama wycena.
  */
 export function jobDue(job: Pick<Job, "status" | "paidAmount" | "items" | "margin" | "doc">, inv: JobInvoiced = {}): number {
   return job.status === "done" ? round2(Math.max(0, jobPayableLeft(job, inv) - (inv.received ?? 0))) : paidShortfall(job, inv);

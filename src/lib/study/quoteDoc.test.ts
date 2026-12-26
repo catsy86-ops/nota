@@ -69,7 +69,7 @@ describe("applyQuoteDoc i quoteSummary", () => {
 describe("klasyfikacja pól dokumentu", () => {
   it("każde pole QuoteDoc jest treścią dla klienta albo metadanymi, żadne nie jest w obu", () => {
     const full: Required<QuoteDoc> = {
-      number: "", issued: "", validUntil: "", vatMode: "net", vatRate: 23, discount: 1, notes: "", deposit: 1, depositPaid: 1, sentAt: 1, acceptedAt: 1, rejectedAt: 1,
+      number: "", issued: "", validUntil: "", vatMode: "net", vatRate: 23, discount: 1, notes: "", deposit: 1, depositPaid: 1, sentAt: 1, acceptedAt: 1, rejectedAt: 1, unitPrices: true,
     };
     const classified = [...CONTENT_FIELDS, ...META_FIELDS];
     expect([...classified].sort()).toEqual(Object.keys(full).sort());
@@ -122,9 +122,9 @@ describe("dokument wyceny w Yjs (yJobs)", () => {
     expect(y.setDoc("brak", { notes: "x" })).toBe(false);
     y.setDoc("s1", { number: "W/A/2026/001", issued: "2026-11-13" });
     y.setDoc("s1", { discount: 10 });
-    expect(y.get("s1")?.doc).toEqual({ number: "W/A/2026/001", issued: "2026-11-13", discount: 10 });
+    expect(y.get("s1")?.doc).toEqual({ number: "W/A/2026/001", issued: "2026-11-13", discount: 10, unitPrices: true });
     y.setDoc("s1", { discount: undefined });
-    expect(y.get("s1")?.doc).toEqual({ number: "W/A/2026/001", issued: "2026-11-13" });
+    expect(y.get("s1")?.doc).toEqual({ number: "W/A/2026/001", issued: "2026-11-13", unitPrices: true });
   });
 
   it("zmiana treści dla klienta unieważnia podpis, zmiana numeru czy stanu — nie", () => {
@@ -198,7 +198,7 @@ describe("dokument wyceny w Yjs: osobne klucze pól (code-review)", () => {
     ya.setDoc("s1", { acceptedAt: 500 });
     yb.setDoc("s1", { notes: "Termin: 5 dni.", discount: 10 });
     sync(a, b);
-    for (const y of [ya, yb]) expect(y.get("s1")?.doc).toEqual({ acceptedAt: 500, notes: "Termin: 5 dni.", discount: 10 });
+    for (const y of [ya, yb]) expect(y.get("s1")?.doc).toEqual({ acceptedAt: 500, notes: "Termin: 5 dni.", discount: 10, unitPrices: true });
   });
 
   it("zapisuje tylko zmienione pola: zmiana jednego nie przepisuje pozostałych", () => {
@@ -208,12 +208,12 @@ describe("dokument wyceny w Yjs: osobne klucze pól (code-review)", () => {
     y.setDoc("s1", { number: "W/A/2026/001", discount: 10 });
     const map = doc.getMap<unknown>("studyJobs");
     const keys = [...map.keys()].filter((k) => k.startsWith("qs1")).map((k) => k.split("")[2]).sort();
-    expect(keys).toEqual(["discount", "number"]);
+    expect(keys).toEqual(["discount", "number", "unitPrices"]);
     const seen: string[] = [];
     // Znacznik zmiany treści `c␁budowa` (unieważnia podpis) jest osobnym kluczem — liczymy tylko pola dokumentu.
     map.observe((e) => e.changes.keys.forEach((_c, k) => { if (k.startsWith("q")) seen.push(k.split("")[2]); }));
     y.setDoc("s1", { discount: 15 });
-    expect(seen).toEqual(["discount"]);
+    expect(seen).toEqual(["discount", "unitPrices"]);
     // To samo wartości: bez zapisu.
     seen.length = 0;
     y.setDoc("s1", { discount: 15 });
@@ -226,7 +226,7 @@ describe("dokument wyceny w Yjs: osobne klucze pól (code-review)", () => {
     expect(ya.setDoc("s1", { discount: 150 })).toBe(false);
     expect(ya.setDoc("s1", { number: "zły numer" })).toBe(false);
     expect(ya.setDoc("s1", { discount: 20, number: "zły numer" })).toBe(false);
-    expect(ya.get("s1")?.doc).toEqual({ discount: 10, notes: "ok" });
+    expect(ya.get("s1")?.doc).toEqual({ discount: 10, notes: "ok", unitPrices: true });
   });
 
   it("zdjęcie pola usuwa jego klucz, a usunięcie zlecenia — wszystkie klucze dokumentu", () => {
@@ -235,9 +235,9 @@ describe("dokument wyceny w Yjs: osobne klucze pól (code-review)", () => {
     y.setMeta("s1", { status: "quote" }, 1);
     y.setDoc("s1", { vatMode: "net", vatRate: 8, notes: "x" });
     const q = () => [...doc.getMap<unknown>("studyJobs").keys()].filter((k) => k.startsWith("q")).length;
-    expect(q()).toBe(3);
+    expect(q()).toBe(4);
     y.setDoc("s1", { vatMode: undefined, vatRate: undefined });
-    expect(q()).toBe(1);
+    expect(q()).toBe(2);
     y.remove("s1");
     expect(q()).toBe(0);
   });

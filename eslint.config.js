@@ -54,6 +54,8 @@ export default tseslint.config(
       "src/lib/yTextEdit.test.ts",
       // Test limitów scalania: dwa dokumenty Yjs i Y.applyUpdate.
       "src/lib/study/mergeLimits.test.ts",
+      // Sposób liczenia starszej wyceny: ręczny wpis sprzed `unitPrices`.
+      "src/lib/study/quoteEqualsInvoice.prop.test.ts",
       // Z-11: Praca na dwóch dokumentach Yjs bez łączności.
       "src/lib/study/concurrency.test.ts",
       "src/lib/yjsSync.ts",

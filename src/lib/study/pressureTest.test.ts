@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { cleanTest, defaultTest, testLine, addReading, cancelRun, clockLabel, elapsedSec, finishRun, isRunning, READINGS_MAX, readingsLine, remainingSec, runEndsAt, startRun, type PressureTest } from "./pressureTest";
+import { airTooHigh, cleanTest, defaultTest, testLine, addReading, cancelRun, clockLabel, elapsedSec, finishRun, isRunning, READINGS_MAX, readingsLine, remainingSec, runEndsAt, startRun, type PressureTest } from "./pressureTest";
 import { entryShareText } from "./journalView";
 import { buildTestProtocol } from "./testProtocol";
 
 describe("protokół próby szczelności", () => {
   it("domyślny protokół zależy od tematu", () => {
     expect(defaultTest("proba-kan")).toMatchObject({ medium: "sewer", bar: null, ok: false, noResult: true });
-    expect(defaultTest("proba-wody")).toMatchObject({ medium: "air", bar: 6 });
+    expect(defaultTest("proba-wody")).toMatchObject({ medium: "water", bar: 6 });
+    expect(airTooHigh({ medium: "air", bar: 6 })).toBe(true);
+    expect(airTooHigh({ medium: "air", bar: 3 })).toBe(false);
+    expect(airTooHigh({ medium: "water", bar: 9 })).toBe(false);
   });
 
   it("cleanTest odrzuca śmieci, przy kanalizacji gubi ciśnienie i spadek", () => {
@@ -75,7 +78,7 @@ describe("minutnik próby (B3.1)", () => {
     const t = cancelRun(startRun(base, 6, 30, T0));
     expect(t.startedAt).toBeUndefined();
     expect(t.readings).toBeUndefined();
-    expect(t.medium).toBe("air");
+    expect(t.medium).toBe("water");
   });
 
   it("readingsLine i clockLabel", () => {

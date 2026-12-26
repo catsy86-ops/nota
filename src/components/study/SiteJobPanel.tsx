@@ -92,7 +92,7 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
   const confirmed = signatureConfirmsWork(job, site.signature);
   const invoices = useInvoices();
   const invoiceMoney = useInvoicedBySite().get(site.id);
-  /** Kwota zlecenia: z wyceny, a po korekcie faktury — ta, którą liczą Należności. */
+  /** Kwota zlecenia: z wyceny, a gdy jest faktura — z niej; ta sama, którą liczą Należności. */
   const payable = jobPayable(job, invoiceMoney);
   const invoiced = useMemo(() => invoicedJobs(invoices).has(site.id), [invoices, site.id]);
 
@@ -293,7 +293,7 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
                   {/* Nazwa w pierwszym wierszu, liczby i „×” pod nią: karta jest wąska także na komputerze i w jednym wierszu nie zostawało na nią miejsca. */}
                   <span className="min-w-0 flex-1 basis-[calc(100%-2.5rem)] break-words">{i.name}</span>
                   <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground ml-auto">{qtyText(i.qty)} {i.unit} × {money(i.price)}</span>
-                  <span className="w-20 shrink-0 text-right font-mono text-xs font-semibold tabular-nums">{money(itemClientTotal(i, job.margin))}</span>
+                  <span className="w-20 shrink-0 text-right font-mono text-xs font-semibold tabular-nums">{money(itemClientTotal(i, job))}</span>
                   <Button type="button" onClick={() => dropItem(i.id)} aria-label={`Usuń pozycję ${i.name}`}
                     variant="ghost" size="icon-sm" className="shrink-0 text-muted-foreground">
                     <X className="size-4" aria-hidden />

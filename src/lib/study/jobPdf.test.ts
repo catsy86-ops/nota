@@ -136,8 +136,8 @@ describe("zaliczka w PDF (5.3)", () => {
     expect(has("Do zapłaty: 50 zł")).toBe(true);
     expect(has("Zapłacono: 200 zł")).toBe(false);
     rec.texts = [];
-    await buildJobDonePdf(job({ status: "done", items: [labor] }), card, { ...opts, invoiced: { received: 30, corrected: 180 } });
-    expect(has("Po korekcie faktury")).toBe(true);
+    await buildJobDonePdf(job({ status: "done", items: [labor] }), card, { ...opts, invoiced: { received: 30, gross: 180 } });
+    expect(has("Po uwzględnieniu faktury")).toBe(true);
     expect(has("Do zapłaty: 150 zł")).toBe(true);
   });
 

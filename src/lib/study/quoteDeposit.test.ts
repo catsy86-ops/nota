@@ -70,7 +70,7 @@ describe("receiveDeposit i revertDeposit", () => {
     receiveDeposit("s1", job(), "2026-11-13");
     revertDeposit("s1");
     expect(getSiteBilling("s1").payments).toEqual([]);
-    expect(job().doc).toEqual({ deposit: 300 });
+    expect(job().doc).toEqual({ deposit: 300, unitPrices: true });
   });
 
   it("zmiana zażądanej zaliczki unieważnia podpis, wpłata zaliczki — nie", () => {

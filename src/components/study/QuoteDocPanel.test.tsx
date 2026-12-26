@@ -73,7 +73,7 @@ describe("QuoteDocPanel: numer i stan (3.1, 3.5)", () => {
     saveQuoteItem("s2", { id: "q2", kind: "labor", name: "X", qty: 1, unit: "usł.", price: 1, order: 0 });
     render(<Host />);
     fireEvent.click(screen.getByTestId("quote-give-number"));
-    expect(getJobs().get("s2")?.doc).toBeUndefined();
+    expect(getJobs().get("s2")?.doc?.number).toBeUndefined();
     cleanup();
     function Second() { const job = useJob("s2"); return job ? <QuoteDocPanel siteId="s2" job={job} signed={false} onSign={() => {}} /> : null; }
     render(<Second />);

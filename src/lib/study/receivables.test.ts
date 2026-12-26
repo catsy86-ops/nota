@@ -97,23 +97,31 @@ describe("receivables (R3.1, R3.4)", () => {
 
   it("po korekcie faktury dług liczy się z faktury, a wpłata dopisana po „Zapłacone” domyka brak (P8, P10)", () => {
     const jobs = new Map([["k1", job({ status: "done" })], ["k2", job({ status: "paid", paidAmount: 900 })]]);
-    const received = new Map([["k1", { corrected: 700 }], ["k2", { received: 1000 }]]);
+    const received = new Map([["k1", { gross: 700 }], ["k2", { received: 1000 }]]);
     const r = receivables({ now: NOW, statements: new Map(), jobs, invoices: [], received });
     expect(r.rows.map((x) => [x.siteId, x.total, x.due])).toEqual([["k1", 700, 700]]);
   });
 
   it("po korekcie liczy się też to, co dopisano do wyceny ponad zafakturowaną kwotę (przegląd 2026-12-23)", () => {
-    const due = (quote: number, inv: { corrected: number; billed: number }) =>
+    const due = (quote: number, inv: { gross: number; billed: number }) =>
       jobDue(job({ status: "done", items: [{ id: "a", kind: "labor", name: "Kran", qty: 1, unit: "kpl.", price: quote, order: 0 }] }), inv);
     // Dopisane 500 zł, korekta nie zmieniła kwoty; potem to samo z korektą o 300 zł w dół.
-    expect(due(1500, { corrected: 1000, billed: 1000 })).toBe(1500);
-    expect(due(1500, { corrected: 700, billed: 1000 })).toBe(1200);
+    expect(due(1500, { gross: 1000, billed: 1000 })).toBe(1500);
+    expect(due(1500, { gross: 700, billed: 1000 })).toBe(1200);
     // Sama korekta, wycena wyrównana do faktury i grosze z zaokrągleń niczego nie dokładają.
-    expect(due(1000, { corrected: 700, billed: 1000 })).toBe(700);
-    expect(due(700, { corrected: 700, billed: 1000 })).toBe(700);
-    expect(due(1000.4, { corrected: 700, billed: 1000 })).toBe(700);
+    expect(due(1000, { gross: 700, billed: 1000 })).toBe(700);
+    expect(due(700, { gross: 700, billed: 1000 })).toBe(700);
+    expect(due(1000.4, { gross: 700, billed: 1000 })).toBe(700);
     // Korekta w górę i wycena podniesiona tak samo.
-    expect(due(1200, { corrected: 1200, billed: 1200 })).toBe(1200);
+    expect(due(1200, { gross: 1200, billed: 1200 })).toBe(1200);
+  });
+
+  it("faktura bez korekty na inną kwotę niż wycena: dług jest z faktury, a dopisana robota dochodzi (2.5)", () => {
+    const due = (quote: number, gross: number) =>
+      jobDue(job({ status: "done", items: [{ id: "a", kind: "labor", name: "Kran", qty: 1, unit: "kpl.", price: quote, order: 0 }] }), { gross, billed: gross });
+    expect(due(1000, 1230)).toBe(1230);
+    expect(due(1000, 999.6)).toBe(999.6);
+    expect(due(1500, 1230)).toBe(1500);
   });
 
   it("faktura przed „zrobione” albo bez zlecenia — wiersz faktury", () => {

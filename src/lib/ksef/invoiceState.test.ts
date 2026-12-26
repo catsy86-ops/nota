@@ -81,10 +81,11 @@ describe("wpłaty i saldo", () => {
     const job = { status: "done", doc: { depositPaid: 100 } };
     expect(balanceOf(a, [a, zero, b], s.all(), job, NOW)).toMatchObject({ gross: 0, paid: 0, due: 0 });
     expect(balanceOf(b, [a, zero, b], s.all(), job, NOW)).toMatchObject({ paid: 10_000, due: 70_000 });
-    expect(invoicedBySite([a, zero, b], s.all())).toEqual(new Map([["s", { corrected: 800, billed: 1000 }]]));
-    // Sama anulowana faktura nie zeruje długu ze zlecenia; bez korekty liczy się wycena.
+    expect(invoicedBySite([a, zero, b], s.all()).get("s")).toMatchObject({ gross: 800, billed: 1000 });
+    // Sama anulowana faktura nie zeruje długu ze zlecenia; ważna daje swoją kwotę (2.5).
     expect(invoicedBySite([a, zero], s.all()).size).toBe(0);
-    expect(invoicedBySite([a], s.all()).size).toBe(0);
+    expect(invoicedBySite([a], s.all()).get("s")).toMatchObject({ gross: 1000, billed: 1000 });
+    expect(invoicedBySite([{ ...a, source: "site" }], s.all()).size).toBe(0);
   });
 
   it("zlecenie ma fakturę, dopóki korekty jej nie wyzerują; nowa faktura po anulowaniu znów się liczy", () => {
@@ -99,7 +100,7 @@ describe("wpłaty i saldo", () => {
   it("zafakturowane przed korektami: dwie faktury razem, korekta w górę podnosi", () => {
     const s = store();
     const a = inv("a", 500, { at: 1 }), b = inv("b", 500, { at: 2 }), fix = inv("k", 100, { corrects: "FV/b", at: 3 });
-    expect(invoicedBySite([fix, b, a], s.all())).toEqual(new Map([["s", { corrected: 900, billed: 1000 }]]));
+    expect(invoicedBySite([fix, b, a], s.all()).get("s")).toMatchObject({ gross: 900, billed: 1000 });
   });
 
   it("korekta zostaje przy swojej fakturze: ten sam numer na innej budowie i wcześniejszy zegar drugiego telefonu", () => {

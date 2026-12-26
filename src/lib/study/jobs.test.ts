@@ -31,8 +31,8 @@ describe("zlecenia własne — model (H3.4)", () => {
       ],
     });
     expect(quoteTotals(j)).toEqual({ labor: 200, material: 250, marginAmount: 50, total: 500 });
-    expect(itemClientTotal(j.items[1], j.margin)).toBe(300);
-    expect(itemClientTotal(j.items[0], j.margin)).toBe(200);
+    expect(itemClientTotal(j.items[1], j)).toBe(300);
+    expect(itemClientTotal(j.items[0], j)).toBe(200);
   });
 
   it("„Niezapłacone” liczy tylko zrobione; lista: umówione po terminie, potem wyceny, zrobione, zapłacone", () => {
@@ -197,9 +197,11 @@ describe("kwota zlecenia po korekcie faktury", () => {
   it("przychód idzie za korektą, a przy VAT zostaje netto", () => {
     const vat = { items, doc: { vatMode: "net" as const, vatRate: 23 as const } };
     expect(jobIncome({ items })).toBe(1000);
-    expect(jobIncome({ items }, { corrected: 800, billed: 1000 })).toBe(800);
+    expect(jobIncome({ items }, { gross: 800, billed: 1000 })).toBe(800);
     expect(jobIncome(vat)).toBe(1000);
-    expect(jobIncome(vat, { corrected: 984, billed: 1230 })).toBe(800);
+    expect(jobIncome(vat, { gross: 984, billed: 1230 })).toBe(800);
+    // Wycena bez VAT, a faktura z VAT: podatek z faktury nie jest zarobkiem (2.5).
+    expect(jobIncome({ items }, { gross: 1230, net: 1000, billed: 1230 })).toBe(1000);
   });
 });
 

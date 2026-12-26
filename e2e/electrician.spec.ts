@@ -291,6 +291,8 @@ for (const theme of ["light", "dark"] as const) {
     await untilOpaque(page.getByTestId("trade-menu"));
     expect((await new AxeBuilder({ page }).withTags(AXE_TAGS).include('[data-testid="trade-menu"]').analyze()).violations.map((v) => v.id)).toEqual([]);
     await page.getByRole("menuitemradio", { name: /^Elektryk/ }).click();
+    // Zamykane menu jeszcze przez chwilę ukrywa resztę strony przed czytnikiem (`aria-hidden`), a fokus wraca już na przycisk.
+    await expect(page.getByTestId("trade-menu")).toHaveCount(0);
     await untilOpaque(page.getByTestId("site-home-empty"));
     expect((await new AxeBuilder({ page }).withTags(AXE_TAGS).include('[data-page-head]').include('[data-testid="site-home-empty"]').analyze()).violations.map((v) => v.id)).toEqual([]);
   });

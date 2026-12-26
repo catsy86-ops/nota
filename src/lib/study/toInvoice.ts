@@ -1,6 +1,5 @@
 import type { InvoiceLine, VatRate } from "@/lib/ksef/invoice";
-import { toGr } from "./billing";
-import { itemClientPrice, type Job } from "./jobs";
+import { itemInvoicePrice, qtyMilli, type Job } from "./jobs";
 
 /**
  * R3.3 planu Praca: zlecenia „zrobione” bez ważnej faktury (`invoiced` z `invoicedJobs`: anulowana w całości się nie liczy).
@@ -20,16 +19,15 @@ export function jobsToInvoice(
 /**
  * Pozycje wyceny jako pozycje faktury: cena dla klienta (z marżą przy materiale), ilość w tysięcznych. Rabat z wyceny
  * (`doc.discount`) obniża ceny jednostkowe wszystkich pozycji o ten sam procent, bo faktura (`InvoiceLine`) nie ma osobnej
- * linii rabatu; cena jest zaokrąglana do grosza (`toGr`, bez błędu zapisu binarnego), więc suma faktury może różnić się
- * od kwoty z wyceny o grosze na pozycję.
+ * linii rabatu. Wycena z `doc.unitPrices` liczy się z tych samych cen, więc suma faktury równa się kwocie z wyceny;
+ * przy starszej wycenie może różnić się o zaokrąglenie ceny razy ilość.
  */
 export function linesFromJob(job: Pick<Job, "items" | "margin" | "doc">, rate: VatRate): InvoiceLine[] {
-  const factor = 1 - (job.doc?.discount ?? 0) / 100;
   return job.items.map((i) => ({
     name: i.name,
     unit: i.unit.trim() || (i.kind === "labor" ? "usł." : "szt."),
-    qtyMilli: Math.round(Number((i.qty * 1000).toPrecision(15))),
-    unitPrice: toGr(itemClientPrice(i, job.margin) * factor),
+    qtyMilli: qtyMilli(i.qty),
+    unitPrice: itemInvoicePrice(i, job),
     rate,
   }));
 }
