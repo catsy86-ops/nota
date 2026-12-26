@@ -23,7 +23,7 @@ import { cn } from "@/lib/utils";
 const dateLabel = (at: number) => dateDMonY(new Date(at));
 
 const EMPTY_STEPS = [
-  { Icon: ImagePlus, title: "Zrzut planu", text: "Zrób zrzut ekranu w DWG FastView i dodaj go przez „Nowa analiza”." },
+  { Icon: ImagePlus, title: "Zrzut planu", text: "Zrób zrzut ekranu w DWG FastView i dodaj go przyciskiem poniżej." },
   { Icon: Ruler, title: "Skala", text: "Zaznacz jeden znany wymiar, np. ścianę 4,25 m." },
   { Icon: Spline, title: "Trasy", text: "Poprowadź rury albo wskaż ich kolor — długości policzą się w metrach." },
 ] as const;
@@ -65,9 +65,9 @@ export function PlansList({ plans, loaded, onOpen, onNew }: { plans: PlanData[];
 
   return (
     <section aria-label="Analizy planów" className="space-y-3" data-testid="plans-list">
-      {/* Opis działu jest w główce (`ViewTitle`), „Nowa analiza” w jej akcjach (nowy plan 1.1). */}
+      {/* Opis działu jest w główce (`ViewTitle`), „Nowa analiza” w jej akcjach (nowy plan 1.1); na telefonie sam plus, bo obok stoi przełącznik branży i podpis łamał główkę na trzy rzędy. */}
       <PageActions>
-        <Button size="sm" onClick={onNew} className="pressable shrink-0 coarse:h-11"><Plus className="mr-1.5 size-4" aria-hidden />Nowa analiza</Button>
+        <Button size="sm" onClick={onNew} aria-label="Nowa analiza" className="pressable shrink-0 coarse:h-11 max-sm:w-11 max-sm:px-0"><Plus className="size-4 sm:mr-1.5" aria-hidden /><span className="max-sm:hidden">Nowa analiza</span></Button>
       </PageActions>
       {plans.length > 0 && (
         <p className="text-sm text-muted-foreground">

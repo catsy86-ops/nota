@@ -49,6 +49,7 @@ Dział Praca to dziennik instalatora wod-kan połączony z nauką materiału G-H
 - Zielony „OK” i znaki punktów krytycznych biorą kolor z motywu (`success-ink`, `warning-ink`: `color-mix` z czernią, wg `--ink-mix`). Punkty krytyczne mają jedną ikonę `TriangleAlert`.
 - Quiz na telefonie: odpowiedzi co najmniej 56 px wysokości, „Dalej” przyklejone nad dolnym paskiem (`data-sticky-action`, `phone:sticky` jako bezpośrednie dziecko sekcji). Plakietka „Zapisano” (`save-status`) przesuwa się wyżej, gdy akcja jest przyklejona (`html:has([data-sticky-action])`).
 - Ściąga „Wysokości podejść” (wysokości startowe do poprawienia według projektu, `HeightsSheet`, `HeightsButton`) z nagłówka działu i z arkusza wpisu, gdy temat to „Punkty wodne i wysokości”.
+- Plany na telefonie: „Nowa analiza” w rzędzie tytułu to sam plus z nazwą dla czytnika (`PlansList.tsx`, poniżej 640 px), bo obok stoją przełącznik branży i narzędzia; z podpisem główka łamała się na trzy rzędy. Pilnują tego wzorce @visual `plany-telefon-*`.
 - Kalkulatory (`CalculatorsSheet`, `src/lib/study/calc.ts`, `src/lib/study/cheats.ts`):
   - **Spadek kanalizacji:** z długości i spadku — różnica wysokości (szybkie 2 / 2,5 / 3%), albo z długości i różnicy — spadek w %. Poza typowym zakresem podpowiedź „sprawdź wymagany spadek dla tej średnicy”.
   - **Próba wodna:** z ciśnienia roboczego — ciśnienie próbne (1,5 × robocze) i najmniejszy zakres manometru (+50%), z przypomnieniem o podziałce 0,1 bar.
