@@ -54,7 +54,7 @@ export const RAW_STORAGE_BASELINE: Readonly<Record<string, number>> = {
   "src/lib/liveTranscript.ts": 3,
   "src/lib/localSpeech.ts": 3,
   "src/lib/noteDraft.ts": 7,
-  "src/lib/notesStore.ts": 10,
+  "src/lib/notesStore.ts": 5,
   "src/lib/persistedStore.ts": 2,
   "src/lib/private/keyChain.ts": 3,
   "src/lib/private/throttle.ts": 3,
