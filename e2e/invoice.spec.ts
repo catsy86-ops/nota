@@ -252,3 +252,37 @@ test("Dziś: „Do wgrania do KSeF” liczy faktury z NIP-em od 1 stycznia 2027 
   await page.keyboard.press("Escape");
   await expect(todo).toHaveCount(0);
 });
+
+test("po przywróceniu kopii: pytanie o numer ostatniej faktury i korekty, następne są o jeden wyższe @mobile", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem("seeded2")) return;
+    sessionStorage.setItem("seeded2", "1");
+    localStorage.setItem("kaczy.study.issuedNumbers.v1", JSON.stringify({ last: {}, ask: ["FV", "FK"] }));
+    localStorage.setItem("kaczy.study.seller.v1", JSON.stringify({ name: "Hydro Jan", nip: "5260250274", address1: "Lipowa 5", address2: "30-001 Kraków", vat: "active" }));
+  });
+  const card = await jobWithItem(page);
+  await card.getByTestId("job-invoice").click();
+  const dialog = page.getByTestId("invoice-dialog");
+  const last = dialog.getByLabel("Numer ostatniej faktury");
+  await dialog.getByTestId("invoice-issue").click();
+  await expect(last).toBeFocused();
+  await expect(dialog.getByTestId("invoice-problems")).toContainText("ostatniej faktury");
+  await last.fill("12");
+  const axe = await new AxeBuilder({ page }).include("[data-testid='invoice-dialog']").withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+  await dialog.getByTestId("invoice-issue").click();
+  await page.getByTestId("invoice-gaps").getByRole("button", { name: "Wystaw mimo to" }).click();
+  await expect(dialog.getByTestId("invoice-item").first()).toContainText("FV/A/2026/013");
+  await expect(last).toHaveCount(0);
+
+  await dialog.getByRole("button", { name: /Koryguj/ }).first().click();
+  const corr = page.getByTestId("correction-dialog");
+  await corr.getByLabel("Cena pozycji 1").fill("100");
+  await corr.getByLabel("Przyczyna korekty").fill("Rabat");
+  await corr.getByTestId("correction-issue").click();
+  await expect(corr.getByLabel("Numer ostatniej korekty")).toBeFocused();
+  await corr.getByLabel("Numer ostatniej korekty").fill("0");
+  await corr.getByTestId("correction-issue").click();
+  await expect(dialog.getByTestId("invoice-list")).toContainText("FK/A/2026/001");
+});

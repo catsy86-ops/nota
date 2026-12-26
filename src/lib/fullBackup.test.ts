@@ -528,6 +528,8 @@ describe("Nauka w pełnej kopii", () => {
     expect(getJobs().has("fucha-1")).toBe(false);
     await restoreFullBackup(backup, ALL);
     expect(getJobs().get("fucha-1")).toMatchObject({ status: "done", scope: "Wymiana baterii", items: [{ id: "q1", price: 150 }] });
+    // 2.7: w kopii może nie być najnowszych faktur, więc okno faktury zapyta o ostatni numer.
+    expect(JSON.parse(localStorage.getItem("kaczy.study.issuedNumbers.v1")!)).toMatchObject({ ask: ["FV", "FK"] });
   });
 
   it("materiał w aucie wraca z kopii (H1.3)", async () => {

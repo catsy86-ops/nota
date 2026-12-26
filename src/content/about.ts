@@ -88,6 +88,7 @@ export const NEWS: { since: string; groups: FeatureGroup[] } = {
       title: "Praca: budowa i dziennik",
       items: [
         "Usterki ze stanem naprawy, zdjęciami przed i po oraz listą w PDF",
+        "Pytanie o numer ostatniej faktury po przywróceniu kopii na nowym telefonie",
         "Dane firmy w jednym miejscu: na wycenach, protokołach i fakturach",
         "Ostrzeżenie przy próbie powietrzem powyżej 3 bar",
         "Protokół odbioru w jednym oknie",

@@ -28,6 +28,8 @@ function Panel() {
 
 beforeEach(async () => {
   localStorage.clear();
+  // Licznik wydanych numerów (2.7) żyje też w pamięci — magazyn czyta go od nowa jak po zmianie w innej karcie.
+  window.dispatchEvent(new StorageEvent("storage", { key: null }));
   toastMock.mockClear();
   toastMock.error.mockClear();
   toastMock.success.mockClear();

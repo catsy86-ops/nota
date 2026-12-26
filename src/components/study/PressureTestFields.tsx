@@ -68,7 +68,7 @@ export function PressureTestFields({ value, topic, onChange }: { value: Pressure
         {!sewer && <NumField label="Spadek [bar]" value={value.drop} onChange={(drop) => set({ drop })} />}
       </div>
       {airTooHigh(value) && (
-        <p role="alert" className="rounded-control bg-warning/15 px-2 py-1.5 text-sm text-warning-ink" data-testid="test-air-warning">
+        <p role="alert" className="rounded-control bg-warning/15 px-2 py-1.5 text-sm text-foreground" data-testid="test-air-warning">
           Powietrzem najwyżej {AIR_TEST_MAX_BAR} bar (protokół KAN-therm). Przy wyższym ciśnieniu pęknięte złącze może zranić, więc zrób próbę wodą.
         </p>
       )}

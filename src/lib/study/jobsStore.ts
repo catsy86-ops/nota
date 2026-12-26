@@ -2,6 +2,7 @@ import { useCallback, useSyncExternalStore } from "react";
 import { yjsStore } from "@/lib/yjsStore";
 import type { Job, JobMeta, QuoteItem } from "./jobs";
 import { localDayKey } from "@/lib/dayDone";
+import { issuedNumbers, noteNumber } from "@/lib/ksef/issuedNumbers";
 import { seriesStore } from "@/lib/ksef/sellerPrefs";
 import { nextQuoteNumber, quoteStamp, quoteState, type QuoteDoc } from "./quoteDoc";
 import { createYJobs } from "./yJobs";
@@ -35,8 +36,8 @@ export function ensureQuoteNumber(site: string, today: string = localDayKey(), s
   if (!job) return null;
   if (job.doc?.number) return job.doc;
   const taken = [...yJobs.all().values()].flatMap((j) => (j.doc?.number ? [j.doc.number] : []));
-  const number = nextQuoteNumber(series, Number(today.slice(0, 4)), taken);
-  yJobs.setDoc(site, { number, issued: job.doc?.issued ?? today });
+  const number = nextQuoteNumber(series, Number(today.slice(0, 4)), [...taken, ...issuedNumbers()]);
+  if (yJobs.setDoc(site, { number, issued: job.doc?.issued ?? today })) noteNumber(number);
   return yJobs.get(site)?.doc ?? null;
 }
 /**
@@ -53,7 +54,12 @@ export function markQuoteSent(site: string, now: number = Date.now()): boolean {
 }
 export const saveQuoteItem = (site: string, item: QuoteItem) => yJobs.saveItem(site, item);
 export const removeQuoteItem = (site: string, id: string) => yJobs.removeItem(site, id);
-export const removeJob = (site: string) => yJobs.remove(site);
+/** Numer usuniętej wyceny zostaje zajęty: klient może mieć ją na papierze. */
+export function removeJob(site: string): Job | null {
+  const removed = yJobs.remove(site);
+  if (removed?.doc?.number) noteNumber(removed.doc.number);
+  return removed;
+}
 export const restoreJob = (site: string, job: Job) => yJobs.restore(site, job);
 
 export const jobsDump = () => yJobs.dump();

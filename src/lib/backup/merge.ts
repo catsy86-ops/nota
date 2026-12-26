@@ -5,6 +5,7 @@ import { versionsStore } from "@/lib/versionsStore";
 import { logDiag } from "@/lib/diagnostics";
 import { imageStore } from "@/lib/imageStore";
 import { STUDY_STORAGE_KEY } from "@/lib/study/keys";
+import { askAfterRestore } from "@/lib/ksef/issuedNumbers";
 import { restoreExtraSchedule, restoreShifts, shiftsReady } from "@/lib/shifts/store";
 import { migrate } from "@/lib/shifts/model";
 import { PUSH_PREFS_KEY, type PushPrefs } from "@/lib/push/prefs";
@@ -204,6 +205,7 @@ async function restoreFullBackupLocked(backup: FullBackup, opts: RestoreOptions,
     try { m.apply(); } catch (err) { fail(m.label, err); }
     await yieldToMain();
   }
+  askAfterRestore();
   if (shiftsApply) { try { shiftsApply(); } catch (err) { fail(SHIFTS_SECTION, err); } }
   await yieldToMain();
   if (studyApply) { try { studyApply(); } catch (err) { fail(STUDY_SECTION, err); } }

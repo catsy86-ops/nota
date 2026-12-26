@@ -100,6 +100,7 @@ Klucze z literałów w `src/` (bez testów); że niczego nie brakuje, pilnuje `s
 | `kaczy.idb.migrated.v1` | `lib/notesStore.ts` | — |
 | `kaczy.import.last.v1` | `lib/import/commit.ts` | — |
 | `kaczy.installBanner.dismissed.v1` | `components/InstallBanner.tsx` | — |
+| `kaczy.study.issuedNumbers.v1` | `lib/ksef/issuedNumbers.ts` | — |
 | `kaczy.ksef.deviceId.v1` | `lib/ksef/sellerPrefs.ts` | — |
 | `kaczy.ksef.series.v1` | `lib/ksef/sellerPrefs.ts` | — |
 | `kaczy.lastAutoExport` | `lib/backupReminder.ts` | — |

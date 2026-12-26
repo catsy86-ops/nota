@@ -24,6 +24,7 @@ import { findDuplicateNumbers } from "@/lib/ksef/numbering";
 import { getDeviceId, sellerStore, setSeller, useSeries, type SellerPrefs } from "@/lib/ksef/sellerPrefs";
 import { CorrectionDialog } from "./CorrectionDialog";
 import { downloadInvoiceXml, InvoiceItem } from "./InvoiceItem";
+import { LastNumberField, useLastNumber } from "./LastNumberField";
 import { useSiteClient } from "@/lib/clients/store";
 import { buyerDiffers, buyerFromClient, createClientFromBuyer, saveBuyerToClient } from "@/lib/clients/siteClient";
 import { invoiceBalances } from "@/lib/ksef/invoiceState";
@@ -92,6 +93,7 @@ export function InvoiceDialog({ open, onOpenChange, site, job, billing }: {
   const formRef = useRef<HTMLDivElement>(null);
   /** Pole z błędem: zaznaczone i powiązane ze zdaniem na liście pod formularzem. */
   const mark = (field: string) => ({ "data-field": field, ...(problems.some((p) => p.field === field) ? { "aria-invalid": true, "aria-describedby": `invoice-${field}` } : {}) });
+  const lastNumber = useLastNumber("FV");
   const [correcting, setCorrecting] = useState<InvoiceRecord | null>(null);
 
   // Konto w postaci kanonicznej (IBAN bez spacji); zły numer zostaje surowy, żeby `validateInvoice` go pokazał.
@@ -133,6 +135,7 @@ export function InvoiceDialog({ open, onOpenChange, site, job, billing }: {
   /** Najpierw błędy (blokują), potem braki do potwierdzenia, na końcu pytanie o drugą fakturę. */
   function start(skipGaps = false) {
     const wrong = [
+      ...(lastNumber.error ? [{ field: "lastNumber", message: lastNumber.error }] : []),
       ...(vat ? [] : [{ field: "seller.vat", message: "Zaznacz, czy sprzedawca jest czynnym podatnikiem VAT." }]),
       ...validateInvoice({ ...draft, number: "FV/A/2026/001" }),
     ];
@@ -149,6 +152,7 @@ export function InvoiceDialog({ open, onOpenChange, site, job, billing }: {
     setBusy(true);
     setProblems([]);
     try {
+      lastNumber.save();
       const res = await issueInvoice(site.id, draft, undefined, job ? undefined : "site");
       if (!res.ok) { showProblems(res.problems); return; }
       setSeller({ ...seller, vat });
@@ -192,10 +196,11 @@ export function InvoiceDialog({ open, onOpenChange, site, job, billing }: {
         <fieldset className="min-w-0 space-y-2">
           <legend className="section-caps">Sprzedawca (seria numeracji tego telefonu: {series})</legend>
           {seriesShared && (
-            <p role="alert" className="rounded-control bg-warning/15 px-2 py-1.5 text-xs text-warning-ink">
+            <p role="alert" className="rounded-control bg-warning/15 px-2 py-1.5 text-xs text-foreground">
               W serii {series} są faktury z innego urządzenia. Ustaw w Ustawieniach inną serię na tym telefonie, inaczej numery mogą się powtórzyć.
             </p>
           )}
+          <LastNumberField state={lastNumber} {...mark("lastNumber")} className={cn(fieldCls, "font-mono")} />
           <div className="flex flex-wrap gap-2" role="group" aria-label="Sprzedawca a VAT" aria-describedby={problems.some((p) => p.field === "seller.vat") ? "invoice-seller.vat" : undefined}>
             {([["active", "Czynny podatnik VAT"], ["exempt", "Zwolniony z VAT"]] as const).map(([v, label]) => (
               <button key={v} type="button" data-field="seller.vat" aria-pressed={vat === v} onClick={() => { setSellerState((s) => ({ ...s, vat: v })); setProblems((l) => l.filter((p) => p.field !== "seller.vat")); setSeller({ ...sellerStore.get(), vat: v }); }}
@@ -205,7 +210,7 @@ export function InvoiceDialog({ open, onOpenChange, site, job, billing }: {
             ))}
           </div>
           {vat === "exempt" && (
-            <p role="status" className="rounded-control bg-warning/15 px-2 py-1.5 text-sm text-warning-ink" data-testid="invoice-exempt">
+            <p role="status" className="rounded-control bg-warning/15 px-2 py-1.5 text-sm text-foreground" data-testid="invoice-exempt">
               Tu powstają tylko faktury z naliczonym VAT, a VAT wpisany na fakturze trzeba zapłacić także przy zwolnieniu. Fakturę ze stawką „zw” wystaw w bezpłatnej aplikacji Ministerstwa Finansów albo u księgowej.
             </p>
           )}
@@ -277,7 +282,7 @@ export function InvoiceDialog({ open, onOpenChange, site, job, billing }: {
             <div className="flex justify-between text-base font-semibold"><dt>Brutto</dt><dd className="font-mono tabular-nums" data-testid="invoice-gross">{fromGrosze(totals.gross)}</dd></div>
           </dl>
           {roundingGap && (
-            <p role="status" className="rounded-control bg-warning/15 px-2 py-1.5 text-sm text-warning-ink" data-testid="invoice-quote-gap">
+            <p role="status" className="rounded-control bg-warning/15 px-2 py-1.5 text-sm text-foreground" data-testid="invoice-quote-gap">
               Wycena jest na {money(quoted!)}, a faktura na {fromGrosze(totals.gross)}, bo na fakturze ceny jednostkowe są zaokrąglone do grosza.
             </p>
           )}

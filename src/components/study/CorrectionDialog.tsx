@@ -12,6 +12,7 @@ import { computeInvoice, VAT_RATES, type InvoiceLine, type VatRate } from "@/lib
 import { latestInChain } from "@/lib/ksef/invoiceState";
 import { getInvoices, getInvoiceStatuses, issueCorrection } from "@/lib/ksef/invoicesStore";
 import type { InvoiceRecord } from "@/lib/ksef/yInvoices";
+import { LastNumberField, useLastNumber } from "./LastNumberField";
 
 const fieldCls = "h-9 w-full rounded-field border border-input bg-background px-2 text-base text-foreground outline-hidden focus:ring-2 focus:ring-ring aria-invalid:border-destructive coarse:h-11 sm:text-sm";
 const fromGrosze = (g: number) => money(g / 100);
@@ -50,6 +51,9 @@ function CorrectionForm({ record, onClose }: { record: InvoiceRecord; onClose: (
   const [ksef, setKsef] = useState(() => getInvoiceStatuses().get(record.id)?.ksefNumber ?? "");
   const [ksefMissing, setKsefMissing] = useState(false);
   const list = useRef<HTMLUListElement>(null);
+  const lastNumber = useLastNumber("FK");
+  const lastInput = useRef<HTMLInputElement>(null);
+  const [lastBad, setLastBad] = useState(false);
   const ksefInput = useRef<HTMLInputElement>(null);
   const hasBadField = rows.some((r) => r.badQty || r.badPrice);
   const [busy, setBusy] = useState(false);
@@ -73,8 +77,15 @@ function CorrectionForm({ record, onClose }: { record: InvoiceRecord; onClose: (
       ksefInput.current?.focus();
       return;
     }
+    if (lastNumber.error) {
+      setLastBad(true);
+      haptic("warn");
+      lastInput.current?.focus();
+      return;
+    }
     setBusy(true);
     try {
+      lastNumber.save();
       const res = await issueCorrection(record, { lines, reason, type, ksefNumber: ksef, issueDate: localDayKey() });
       if (!res.ok) { setProblems(res.problems.map((p) => p.message)); haptic("warn"); return; }
       haptic("success");
@@ -144,6 +155,9 @@ function CorrectionForm({ record, onClose }: { record: InvoiceRecord; onClose: (
         <input ref={ksefInput} aria-label="Numer KSeF faktury korygowanej" placeholder="Numer KSeF faktury korygowanej (jeśli wgrana)" value={ksef} onChange={(e) => { setKsef(e.target.value.trim()); setKsefMissing(false); }} aria-invalid={ksefMissing} aria-describedby={ksefMissing ? "corr-ksef" : undefined} className={cn(fieldCls, "font-mono")} />
         {ksefMissing && <p id="corr-ksef" role="alert" className="text-xs text-destructive-ink">Ta faktura jest oznaczona jako wgrana do KSeF. Wpisz jej numer KSeF z potwierdzenia.</p>}
       </fieldset>
+
+      <LastNumberField state={lastNumber} inputRef={lastInput} aria-invalid={lastBad && lastNumber.error !== null} aria-describedby={lastBad && lastNumber.error ? "corr-last" : undefined} className={cn(fieldCls, "font-mono")} />
+      {lastBad && lastNumber.error && <p id="corr-last" role="alert" className="text-xs text-destructive-ink">{lastNumber.error}</p>}
 
       {problems.length > 0 && (
         <div className="rounded-field border border-destructive/40 bg-destructive/5 p-2 text-sm text-destructive-ink" role="alert" data-testid="correction-problems">

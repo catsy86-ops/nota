@@ -3,6 +3,7 @@ import { localDayKey } from "@/lib/dayDone";
 import { yjsStore } from "@/lib/yjsStore";
 import { buildFa3Xml } from "./fa3";
 import { validateInvoice, type Invoice, type InvoiceLine, type InvoiceProblem } from "./invoice";
+import { issuedNumbers, noteNumber } from "./issuedNumbers";
 import { nextInvoiceNumber } from "./numbering";
 import { getDeviceId, seriesStore } from "./sellerPrefs";
 import { createYInvoices, type InvoiceRecord, type InvoicesDump } from "./yInvoices";
@@ -74,7 +75,8 @@ async function issueLocked(siteId: string, draft: Omit<Invoice, "number">, now: 
     const invoice: Invoice = { ...draft, number };
     return { invoice, xml: buildFa3Xml(invoice, now) };
   };
-  const number = nextInvoiceNumber(series, year, yInvoices.numbers(), kind);
+  const next = () => nextInvoiceNumber(series, year, [...yInvoices.numbers(), ...issuedNumbers()], kind);
+  const number = next();
   const first = build(number);
   const problems = validateInvoice(first.invoice);
   if (problems.length > 0) return { ok: false, problems };
@@ -85,11 +87,12 @@ async function issueLocked(siteId: string, draft: Omit<Invoice, "number">, now: 
   let hash = await sha256Hex(xml);
   // Po `await` numer mógł zająć inny wpis (np. z synchronizacji) — liczymy ponownie.
   if (yInvoices.numbers().includes(invoice.number)) {
-    ({ invoice, xml } = build(nextInvoiceNumber(series, year, yInvoices.numbers(), kind)));
+    ({ invoice, xml } = build(next()));
     hash = await sha256Hex(xml);
   }
   const record: InvoiceRecord = { id: newId(), number: invoice.number, issuedAt: now, siteId, invoice, xml, hash, device: series, deviceId: getDeviceId(), ...(source ? { source } : {}) };
   if (!yInvoices.add(record)) return { ok: false, problems: [{ field: "store", message: "Nie udało się zapisać faktury (limit, zajęty numer albo uszkodzone dane)." }] };
+  noteNumber(record.number);
   return { ok: true, record };
 }
 

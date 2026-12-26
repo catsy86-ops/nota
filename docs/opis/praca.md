@@ -606,6 +606,14 @@ Commit: brak (zmiany niezacommitowane, na prośbę).
 - **Ograniczenia.** Zaznaczenie zawsze tworzy kopię; nie edytuje oryginału (zgodnie z planem). Brak pinezek. Rysowanie kreskami, gumka i kolory jak w `DrawingCanvas`.
 - **Testy.** E2E: `e2e/site-plan-mark.spec.ts` (narysowanie, zapis, nowy dokument obok oryginału), istniejące `e2e/site-docs.spec.ts` przechodzą (w tym dotykowy test 44 px).
 
+## Praca: numery faktur i wycen się nie powtarzają (krok 2.7, 2026-12-26)
+
+- **Co robi.** Numer usuniętej wyceny nie trafia do innego klienta. Po przywróceniu kopii na telefonie, który nic jeszcze nie wystawił w swojej serii, okno faktury i okno korekty wymagają numeru ostatniego dokumentu; następny jest o jeden wyższy.
+- **Gdzie.** `src/lib/ksef/issuedNumbers.ts` (`noteNumber`, `issuedNumbers`, `askAfterRestore`, `useLastUnknown`, `answerLastNumber`), `src/components/study/LastNumberField.tsx` (`useLastNumber`, pole), `InvoiceDialog.tsx`, `CorrectionDialog.tsx`; użycie w `issueLocked` (`invoicesStore.ts`), `ensureQuoteNumber` i `removeJob` (`jobsStore.ts`), `restoreFullBackup` (`backup/merge.ts`).
+- **Jak działa.** Klucz `kaczy.study.issuedNumbers.v1`: `{ last: { "FV/A/2026": 12 }, ask?: ["FV", "FK"] }`. Zapamiętane numery dochodzą do listy, z której liczy się następny, więc reguły z `numbering.ts` i `quoteDoc.ts` są bez zmian. Przywrócenie kopii ustawia `ask`; pytanie znika po odpowiedzi albo gdy telefon ma już licznik tej serii.
+- **Ograniczenia i pułapki.** Klucz nie wchodzi do kopii, bo starsza kopia cofnęłaby licznik. O numer wyceny aplikacja po kopii nie pyta. Telefon, który wystawiał faktury przed tą zmianą, po przywróceniu kopii zapyta raz. Numer niższy niż najwyższy w aplikacji jest odrzucany.
+- **Testy.** `src/lib/ksef/issuedNumbers.test.ts`, `src/lib/fullBackup.test.ts` (przywrócenie ustawia pytanie), `e2e/invoice.spec.ts` („po przywróceniu kopii”).
+
 ## Praca: „Dane firmy” na wszystkich dokumentach (krok 2.6, 2026-12-26)
 
 - **Co robi.** Ustawienia → Ogólne → „Dane firmy”: nazwa, NIP, adres, telefon i numer konta w jednym miejscu. Nazwa, NIP, adres i telefon stoją na górze wycen, potwierdzeń wykonania, protokołów, raportów i rozliczeń. Konto jest na rozliczeniu, przy zaliczce na wycenie i przy „Do zapłaty” na potwierdzeniu. Przy pierwszym dokumencie bez nazwy firmy okno „Od kogo jest ten dokument?” prosi o dane; „Bez danych firmy” robi PDF i więcej nie pyta, a zamknięcie okna przerywa robienie PDF-u.

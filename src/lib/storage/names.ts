@@ -42,6 +42,8 @@ export const PRACA = {
   seller: "kaczy.study.seller.v1",
   ksefSeries: "kaczy.ksef.series.v1",
   ksefDeviceId: "kaczy.ksef.deviceId.v1",
+  /** Najwyższe wydane numery faktur i wycen (issuedNumbers.ts); poza kopią, bo starsza kopia cofnęłaby licznik. */
+  issuedNumbers: "kaczy.study.issuedNumbers.v1",
   catalog: "kaczy.study.catalog.v1",
   stageTemplates: "kaczy.study.stageTemplates.v1",
   companyName: "kaczy.study.companyName.v1",
