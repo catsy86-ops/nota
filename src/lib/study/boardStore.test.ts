@@ -67,4 +67,13 @@ describe("boardStore", () => {
     setRcdGroup("s1", d.id, "RCD 2");
     expect(circuits().map((c) => [c.rcdGroup, c.rcdType])).toEqual([["RCD 2", "F"], ["RCD 2", "F"], ["RCD 2", "F"]]);
   });
+  it("przejście do nowego RCD zostawia typ poprzedniego, a zmiana nazwy RCD z jednym obwodem go zachowuje", () => {
+    const [a, b] = ["A", "B"].map((n) => addCircuit("s1", n)!);
+    for (const x of [a, b]) setRcdGroup("s1", x.id, "RCD 1");
+    setRcdType("s1", a.id, "A");
+    setRcdGroup("s1", b.id, "RCD 2");
+    expect(circuits().map((c) => [c.rcdGroup, c.rcdType])).toEqual([["RCD 1", "A"], ["RCD 2", undefined]]);
+    setRcdGroup("s1", a.id, "RCD 3");
+    expect(circuits()[0]).toMatchObject({ rcdGroup: "RCD 3", rcdType: "A" });
+  });
 });

@@ -46,7 +46,7 @@ describe("circuitsFromPoints", () => {
     const wired = [pt("1", "k", "el-gniazdo", "g"), pt("3", "k", "el-plyta", "s")];
     expect(draftSize(circuitsFromPoints(rooms, wired, have))).toBe(0);
     const d = circuitsFromPoints(rooms, [...wired, pt("10", "k", "el-gniazdo"), pt("11", "k", "el-plyta")], have);
-    expect(d).toEqual({ create: [{ name: "Płyta Kuchnia 2", points: ["11"] }], attach: [{ circuit: "g", points: ["10"] }] });
+    expect(d).toEqual({ create: [{ name: "Płyta Kuchnia (2)", points: ["11"] }], attach: [{ circuit: "g", points: ["10"] }] });
   });
   it("punkt z usuniętym obwodem jest bez obwodu; pełna rozdzielnica nie dostaje kolejnych", () => {
     const lost = [pt("1", "k", "el-gniazdo", "nie-ma")];
@@ -55,13 +55,19 @@ describe("circuitsFromPoints", () => {
     const full = Array.from({ length: CIRCUITS_MAX }, (_, i) => c(`x${i}`, i));
     expect(draftSize(circuitsFromPoints(rooms, points, full))).toBe(0);
   });
+  it("numer pokoju zostaje: drugi obwód pokoju 1 nie udaje pokoju 2", () => {
+    const d = circuitsFromPoints([room("a", "Pokój 1"), room("b", "Pokój 2")], [pt("1", "a", "el-plyta"), pt("2", "a", "el-plyta"), pt("3", "b", "el-plyta")], []);
+    expect(d.create.map((x) => x.name)).toEqual(["Płyta Pokój 1", "Płyta Pokój 1 (2)", "Płyta Pokój 2"]);
+  });
   it("dwa pokoje o tej samej nazwie mają osobne obwody, także przy dopisywaniu", () => {
     const twins = [room("a", "Pokój"), room("b", "Pokój")];
     const first = circuitsFromPoints(twins, [pt("1", "a", "el-gniazdo"), pt("2", "b", "el-gniazdo")], []);
-    expect(first.create).toEqual([{ name: "Gniazda Pokój", points: ["1"] }, { name: "Gniazda Pokój 2", points: ["2"] }]);
+    expect(first.create).toEqual([{ name: "Gniazda Pokój", points: ["1"] }, { name: "Gniazda Pokój (2)", points: ["2"] }]);
     const have = [c("x", 1, { name: "Gniazda Pokój" }), c("y", 2, { name: "Gniazda Pokój 2" })];
     const again = circuitsFromPoints(twins, [pt("1", "a", "el-gniazdo", "x"), pt("2", "b", "el-gniazdo", "y"), pt("3", "b", "el-gniazdo-2"), pt("4", "a", "el-gniazdo-2")], have);
     expect(again).toEqual({ create: [], attach: [{ circuit: "x", points: ["4"] }, { circuit: "y", points: ["3"] }] });
+    const now = [have[0], c("y", 2, { name: "Gniazda Pokój (2)" })];
+    expect(circuitsFromPoints(twins, [pt("1", "a", "el-gniazdo", "x"), pt("2", "b", "el-gniazdo", "y"), pt("3", "b", "el-gniazdo-2")], now).attach).toEqual([{ circuit: "y", points: ["3"] }]);
   });
 });
 
@@ -84,8 +90,9 @@ describe("nowe pola", () => {
     expect(cleanPoint({ ...pt("1", "k", "el-gniazdo"), circuit: 5 })).not.toHaveProperty("circuit");
     expect(cleanPoint(pt("1", "k", "el-gniazdo", "obw"))?.circuit).toBe("obw");
   });
-  it("przewód i RCD nie zmieniają odcisku podpisanego protokołu", () => {
+  it("przewód i grupa RCD nie zmieniają odcisku podpisanego protokołu, a drukowany typ RCD tak", () => {
     const print = (x: CircuitTest) => measurePrint({ circuits: [x], head: {} });
-    expect(print(c("a", 1, { cable: "YDYp 3×2,5", rcdGroup: "RCD 1", rcdType: "A" }))).toBe(print(c("a", 1)));
+    expect(print(c("a", 1, { cable: "YDYp 3×2,5", rcdGroup: "RCD 1" }))).toBe(print(c("a", 1)));
+    expect(print(c("a", 1, { rcdType: "A" }))).not.toBe(print(c("a", 1)));
   });
 });

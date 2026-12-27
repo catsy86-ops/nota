@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 const toastMock = vi.hoisted(() => Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn(), dismiss: vi.fn(), info: vi.fn() }));
 vi.mock("sonner", () => ({ toast: toastMock }));
 const pdf = vi.hoisted(() => ({ built: [] as { rows: string[][]; person: string }[], shared: vi.fn(async () => "shared"), saved: vi.fn() }));
-vi.mock("@/lib/study/pdfWriter", () => ({ sharePdf: pdf.shared, signatureDataUrl: async () => undefined }));
+vi.mock("@/lib/study/pdfWriter", () => ({ sharePdf: pdf.shared, signatureDataUrl: async () => undefined, blobToDataUrl: async () => "data:", skippedPhotosNote: (n: number) => (n ? `Pominięto: ${n}` : undefined) }));
 vi.mock("@/lib/study/measurePdf", () => ({ buildMeasurePdf: async (p: { rows: string[][]; person: string }) => { pdf.built.push(p); return new Blob(["%PDF"]); }, measurePdfName: () => "protokol.pdf" }));
 vi.mock("@/lib/downloadBlob", () => ({ downloadBlob: pdf.saved }));
 

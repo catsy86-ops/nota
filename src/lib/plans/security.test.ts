@@ -31,6 +31,9 @@ describe("Plany — poprawki po przeglądzie bezpieczeństwa", () => {
     const doc = { getMap: (name: string) => maps[name] ?? new Map() };
     const capped = sizeCappedRefsIn(doc);
     expect(capped.has(sig)).toBe(true);
+    // Zdjęcie miernika (E4) ma ten sam limit.
+    const meter = { getMap: (name: string) => new Map(name === "studyMeasure" ? [["c\u0001s1\u0001o1", { photo: sig }]] : []) };
+    expect(sizeCappedRefsIn(meter).has(sig)).toBe(true);
     expect(mayLeaveDevice(sig, 50_000, capped)).toBe(true);
     expect(mayLeaveDevice(sig, 5_000_000, capped)).toBe(false);
   });

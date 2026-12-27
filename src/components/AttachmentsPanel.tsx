@@ -7,7 +7,8 @@ import {
 } from "@/lib/attachments";
 import { yjsStore } from "@/lib/yjsStore";
 import { cn } from "@/lib/utils";
-import { canRecordVoice, preloadVoiceParts, RECORDING_KEPT, recordingRejected } from "@/lib/voiceSupport";
+import { canRecordVoice, preloadVoiceParts, recordingRejected } from "@/lib/voiceSupport";
+import { recordingLostToast } from "@/lib/recordingLost";
 import { VoiceRecorderPart } from "@/components/VoiceRecorderPart";
 
 export interface AttachmentsPanelHandle {
@@ -55,7 +56,7 @@ export const AttachmentsPanel = forwardRef<AttachmentsPanelHandle, Props>(functi
 
   useImperativeHandle(ref, () => ({ pick: () => inputRef.current?.click(), record: () => setRecording((r) => !r), isRecording: () => recording }));
 
-  const addFiles = useCallback(async (files: File[], voice = false) => {
+  const addFiles = useCallback(async (files: File[], kept?: () => Promise<boolean>) => {
     if (!files.length) return;
     setBusy(true);
     try {
@@ -69,9 +70,11 @@ export const AttachmentsPanel = forwardRef<AttachmentsPanelHandle, Props>(functi
         onChangeRef.current(next);
       }
       const problem = describeRejections(rejected);
-      const lost = contentLost({ added, rejected });
-      if (problem) toast.error(added.length ? "Część plików nie została dodana" : "Nie dodano pliku", { description: voice && lost ? `${problem} ${RECORDING_KEPT}` : problem, duration: 9000 });
-      if (voice && lost) throw recordingRejected();
+      if (kept && contentLost({ added, rejected })) {
+        await recordingLostToast("Nie dodano nagrania", problem ?? "", files[0], kept);
+        throw recordingRejected();
+      }
+      if (problem) toast.error(added.length ? "Część plików nie została dodana" : "Nie dodano pliku", { description: problem, duration: 9000 });
     } finally {
       setBusy(false);
     }
@@ -79,7 +82,7 @@ export const AttachmentsPanel = forwardRef<AttachmentsPanelHandle, Props>(functi
   const addFilesRef = useRef(addFiles);
   addFilesRef.current = addFiles;
   /** Odrzucone nagranie rzuca, żeby rejestrator zostawił fragmenty do odzyskania. */
-  const addRecording = (f: File) => addFilesRef.current([f], true);
+  const addRecording = (f: File, kept: () => Promise<boolean>) => addFilesRef.current([f], kept);
 
   useEffect(preloadVoiceParts, []);
 

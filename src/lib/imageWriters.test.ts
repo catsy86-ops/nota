@@ -38,6 +38,7 @@ const WRITERS: Record<string, string> = {
   "src/components/study/SiteDocsPanel.tsx": "dokumenty budowy: studySiteItems docs",
   "src/components/study/SiteSignatureDialog.tsx": "karta budowy: signature.image",
   "src/components/study/MeasureSignatureDialog.tsx": "protokół pomiarów: signature.image w nagłówku `studyMeasure` (journalRefsIn)",
+  "src/components/study/MeterPhoto.tsx": "protokół pomiarów: photo obwodu `studyMeasure` (journalRefsIn)",
   "src/components/study/SiteExtraWorksPanel.tsx": "wpis dziennika: workSignature (P2.1, journalRefsIn)",
   "src/components/study/TestProtocolDialog.tsx": "wpis dziennika: testSignature (P3.1, journalRefsIn)",
   "src/components/study/useJournalPhotoEdits.ts": "wpis dziennika: images/drawnFrom (edycja: journalImageRefs)",

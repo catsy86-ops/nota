@@ -93,17 +93,17 @@ function RecordingBar({ since, onStop, onTranscript }: { since: number; onStop: 
  * Nagrany plik idzie do `onFile`; po zakończeniu albo błędzie zawsze `onClose`. Obietnica z `onFile` = zapis pliku:
  * do jej końca fragmenty nagrania zostają na dysku.
  */
-export function VoiceRecorder({ onFile, onClose, onTranscript }: { onFile: (file: File) => void | Promise<unknown>; onClose: () => void; onTranscript?: (text: string) => void }) {
+export function VoiceRecorder({ onFile, onClose, onTranscript }: { onFile: (file: File, kept: () => Promise<boolean>) => void | Promise<unknown>; onClose: () => void; onTranscript?: (text: string) => void }) {
   const [since, setSince] = useState<number | null>(null);
   const sessionRef = useRef<VoiceSession | null>(null);
   const cbRef = useLatestRef({ onFile, onClose });
   useEffect(() => {
     let cancelled = false;
-    startVoiceRecording((file) => {
+    startVoiceRecording((file, kept) => {
       sessionRef.current = null;
       // Anulowana pusta sesja (podwójny efekt w trybie deweloperskim) — bez komunikatu i bez zamykania.
       if (cancelled && !file) return;
-      const saved = file ? cbRef.current.onFile(file) : undefined;
+      const saved = file ? cbRef.current.onFile(file, kept) : undefined;
       if (!file) toast.error("Nic się nie nagrało — sprawdź mikrofon");
       cbRef.current.onClose();
       return saved;

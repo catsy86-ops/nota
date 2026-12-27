@@ -39,8 +39,9 @@ export interface VoiceSession {
  *
  * Co sekundę fragment trafia też na dysk (`voiceFragments.ts`) i znika po `onDone`. Gdy `onDone` zwróci obietnicę,
  * fragmenty czekają na jej koniec, a po odrzuceniu zostają do odzyskania przy następnym starcie.
+ * `kept()` mówi, czy na dysku jest całe nagranie (przy pełnej pamięci fragmenty też się nie zapisują).
  */
-export async function startVoiceRecording(onDone: (file: File | null) => unknown): Promise<VoiceSession> {
+export async function startVoiceRecording(onDone: (file: File | null, kept: () => Promise<boolean>) => unknown): Promise<VoiceSession> {
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
   const type = pickAudioType((t) => MediaRecorder.isTypeSupported(t));
   const recorder = new MediaRecorder(stream, { ...(type ? { mimeType: type } : {}), audioBitsPerSecond: BITRATE });
@@ -59,7 +60,7 @@ export async function startVoiceRecording(onDone: (file: File | null) => unknown
     const mime = (recorder.mimeType || type || "audio/webm").split(";")[0];
     const blob = new Blob(chunks, { type: mime });
     const file = blob.size > 0 ? new File([blob], voiceFileName(startedAt, mime), { type: mime }) : null;
-    void new Promise((resolve) => resolve(onDone(file))).then(fragments.discard, (err) => {
+    void new Promise((resolve) => resolve(onDone(file, fragments.kept))).then(fragments.discard, (err) => {
       logDiag("error", "voice", "nagranie nieprzyjęte — fragmenty zostają do odzyskania", err);
       fragments.release();
     });

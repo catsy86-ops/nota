@@ -146,8 +146,8 @@ describe("protokół do druku", () => {
   it("puste pola to kreski, uwagi mają numer wiersza", () => {
     const p = buildMeasureProtocol({ name: "Lipowa 5", address: "", investor: "Ewa" }, { circuits: [c("a", { iso: 500, isoOver: true, polarity: true, verdict: "ok" }), c("b", { note: "za lodówką" })], head: { date: "2026-12-24" } });
     expect(p.rows).toEqual([
-      ["1", "Obwód a", "—", "—", ">500", "—", "—", "—", "zgodna", "pozytywna"],
-      ["2", "Obwód b", "—", "—", "—", "—", "—", "—", "—", "—"],
+      ["1", "Obwód a", "—", "—", ">500", "—", "—", "—", "—", "zgodna", "pozytywna"],
+      ["2", "Obwód b", "—", "—", "—", "—", "—", "—", "—", "—", "—"],
     ]);
     expect(p).toMatchObject({ date: "24 grudnia 2026", person: "—", license: "—", meter: "—", notes: ["2. Obwód b: za lodówką"], signatureStale: false });
     expect(p).not.toHaveProperty("address");
@@ -196,6 +196,30 @@ describe("paczka .budowa", () => {
     expect(plan.circuits).toEqual([c("a", from), c("b", { pe: 0.2, cable: "YDYp 3×1,5", rcdGroup: "RCD 2", rcdType: "A" }), c("d", { rcdGroup: "RCD 1", cable: "YDYp 3×2,5" })]);
     expect(plan.kept).toBe(2);
     expect(plan).not.toHaveProperty("other");
+  });
+
+  it("import trzyma jeden typ w grupie RCD: wygrywa tutejszy, a grupa bez typu dostaje typ z pliku", () => {
+    const rcd = (t?: "A" | "AC") => ({ rcdGroup: "RCD 1", ...(t ? { rcdType: t } : {}) });
+    const typed = planMeasureImport({ circuits: [c("x", rcd("A")), c("n", rcd("A"))] }, { circuits: [c("m", rcd("AC")), c("x")], head: {} });
+    expect(typed.circuits.map((k) => [k.id, k.rcdType])).toEqual([["x", "AC"], ["n", "AC"]]);
+    expect(typed.kept).toBe(2);
+    const bare = planMeasureImport({ circuits: [c("n", rcd("A"))] }, { circuits: [c("m", { ...rcd(), pe: 0.2 })], head: {} });
+    expect(bare.circuits).toEqual([c("n", rcd("A")), c("m", { ...rcd("A"), pe: 0.2 })]);
+    expect(bare.kept).toBe(0);
+  });
+
+  it("pola protokołu z E4: złe wartości odpadają, wypełnione zmieniają odcisk, a bez nich odcisk jest stary", () => {
+    const photo = "b".repeat(64);
+    expect(cleanMeasureHead({ grid: "TN-X", isoVolts: 501, visual: "tak", visualNote: " " })).toEqual({});
+    expect(cleanMeasureHead({ grid: "TT", isoVolts: 500, visual: "bad", visualNote: "brak osłony" })).toEqual({ grid: "TT", isoVolts: 500, visual: "bad", visualNote: "brak osłony" });
+    expect(cleanCircuit({ ...c("a"), photo: "http://x" })).toEqual(c("a"));
+    const base: SiteMeasure = { circuits: [c("a", { pe: 0.3 })], head: { date: "2026-12-24", person: "Jan" } };
+    // Stała z wersji sprzed E4: podpisy złożone wcześniej muszą zostać ważne.
+    expect(measurePrint(base)).toBe(measurePrint({ ...base, circuits: [c("a", { pe: 0.3, cable: "YDYp", rcdGroup: "RCD 1" })] }));
+    expect(measurePrint(base)).toBe("ab94318b");
+    const prints = [base, { ...base, head: { ...base.head, grid: "TT" as const } }, { ...base, head: { ...base.head, visual: "ok" as const } }, { ...base, circuits: [c("a", { pe: 0.3, photo })] }, { ...base, circuits: [c("a", { pe: 0.3, rcdType: "A" })] }].map(measurePrint);
+    expect(new Set(prints).size).toBe(prints.length);
+    expect(packageMeasure({ circuits: [c("a", { photo })] })?.circuits).toEqual([c("a")]);
   });
 
   it("hasResults: sama nazwa, zabezpieczenie i uwaga to jeszcze nie wynik", () => {

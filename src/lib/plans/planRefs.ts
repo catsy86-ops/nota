@@ -1,5 +1,5 @@
 import { isImageRef, MAX_PEER_BLOB_BYTES } from "@/lib/imageStore";
-import { signatureRefsIn } from "@/lib/study/journalRefs";
+import { meterPhotoRefsIn, signatureRefsIn } from "@/lib/study/journalRefs";
 import { debtProofRefsIn } from "@/lib/debts/proofs";
 import { vaultBlobRefsIn } from "@/lib/vaultBlobRefs";
 import { cleanSource } from "./model";
@@ -56,6 +56,8 @@ export function planRefsIn(doc: { getMap(name: string): MapLike }, syncable = fa
 export function sizeCappedRefsIn(doc: { getMap(name: string): MapLike }): Set<string> {
   const refs = planRefsIn(doc);
   for (const r of signatureRefsIn(doc)) refs.add(r);
+  // Zdjęcia miernika (E4): `prepareImage` zmniejsza je do 2 MB, więc większy plik pod tym kluczem jest cudzy.
+  for (const r of meterPhotoRefsIn(doc)) refs.add(r);
   // Dowody długów (L4.3): ten sam powód — klucz w danych od innego urządzenia może wskazać dowolny plik.
   for (const r of debtProofRefsIn(doc)) refs.add(r);
   // Bloby plików skarbca (K6.2, KR-3): `vaultBlobs` jest jawne i niezaufane, a blob ponad 2 MB zostaje lokalnie.

@@ -1,4 +1,4 @@
-import { byCircuitOrder, CIRCUIT_NAME_MAX, CIRCUITS_MAX, copyCircuitName, type CircuitTest } from "./measure";
+import { byCircuitOrder, CIRCUIT_NAME_MAX, CIRCUITS_MAX, type CircuitTest } from "./measure";
 import { pointType, type Room, type WaterPoint } from "./points";
 
 /**
@@ -40,6 +40,16 @@ export function pointsByCircuit(points: readonly WaterPoint[], circuits: readonl
   return out;
 }
 
+/** Zajęta nazwa dostaje numer w nawiasie: „Siła Pokój 1 (2)”. Podbita końcówka („Pokój 2”) wskazałaby inne pomieszczenie. */
+function freeName(base: string, taken: readonly string[]): string {
+  let name = base;
+  for (let n = 2; taken.includes(name); n++) {
+    const suffix = ` (${n})`;
+    name = `${base.slice(0, CIRCUIT_NAME_MAX - suffix.length).trimEnd()}${suffix}`;
+  }
+  return name;
+}
+
 /**
  * Obwody z punktów, które żadnego jeszcze nie mają: gniazda pomieszczenia razem, oświetlenie budowy razem, płyta czy siła
  * osobno (`PointType.circuit`). To szkic do poprawienia — zabezpieczenia i przewodu nie zgadujemy.
@@ -55,7 +65,8 @@ export function circuitsFromPoints(rooms: readonly Room[], points: readonly Wate
   const existing = (name: string, prefix: string, room: Room | null): string | undefined => {
     const same = circuits.filter((c) => c.name === name);
     if (!room || rooms.filter((r) => roomName(prefix, r) === name).length < 2) return same[0]?.id;
-    const numbered = circuits.filter((c) => c.name.replace(/\s+\d{1,3}$/, "") === name);
+    // „Gniazda Pokój (2)”, a z wersji sprzed 27.12.2026 „Gniazda Pokój 2”.
+    const numbered = circuits.filter((c) => c.name.replace(/\s+(\d{1,3}|\(\d{1,3}\))$/, "") === name);
     return [...same, ...numbered].find((c) => feeds.get(c.id)?.has(room.id))?.id ?? same.find((c) => !feeds.has(c.id))?.id;
   };
   const create = new Map<string, { name: string; points: string[] }>();
@@ -72,7 +83,7 @@ export function circuitsFromPoints(rooms: readonly Room[], points: readonly Wate
       const group = create.get(key);
       if (group) { group.points.push(p.id); continue; }
       if (circuits.length + create.size >= CIRCUITS_MAX) continue;
-      const name = taken.includes(base) ? copyCircuitName(base, taken) : base;
+      const name = freeName(base, taken);
       taken.push(name);
       create.set(key, { name, points: [p.id] });
     }

@@ -1,4 +1,5 @@
 import { dateLong } from "@/lib/dateFormat";
+import { isImageRef } from "@/lib/imageStore";
 import { fnv1a } from "@/lib/fnv1a";
 import { pluralPl } from "@/lib/plural";
 import { safeLine } from "@/lib/safeText";
@@ -17,6 +18,13 @@ export const MEASURE_NOTICE = "Aplikacja zapisuje wyniki, nie ocenia ich. Protok
 /** Typy wyłączników różnicowoprądowych w kolejności na liście. */
 export const RCD_TYPES = ["AC", "A", "F", "B"] as const;
 export type RcdType = (typeof RCD_TYPES)[number];
+
+/** Układ sieci w budynku; wybiera osoba mierząca. */
+export const GRIDS = ["TN-S", "TN-C-S", "TN-C", "TT", "IT"] as const;
+export type Grid = (typeof GRIDS)[number];
+/** Napięcie próby izolacji nastawione na mierniku [V]. */
+export const ISO_VOLTS = [250, 500, 1000] as const;
+export type IsoVolts = (typeof ISO_VOLTS)[number];
 
 export interface CircuitTest {
   id: string;
@@ -46,6 +54,8 @@ export interface CircuitTest {
   /** Ocena wpisana przez osobę mierzącą — nigdy wyliczona. */
   verdict?: "ok" | "bad";
   note?: string;
+  /** Zdjęcie ekranu miernika: klucz w `imageStore`. */
+  photo?: string;
 }
 
 export interface MeasureHead {
@@ -55,6 +65,11 @@ export interface MeasureHead {
   /** Numer uprawnień. */
   license?: string;
   meter?: string;
+  grid?: Grid;
+  isoVolts?: IsoVolts;
+  /** Wynik oględzin wpisany przez człowieka, jak `verdict`. */
+  visual?: "ok" | "bad";
+  visualNote?: string;
   signature?: SiteSignature;
 }
 
@@ -72,6 +87,7 @@ export const CIRCUIT_NOTE_MAX = 200;
 export const PERSON_MAX = 80;
 export const LICENSE_MAX = 60;
 export const METER_MAX = 80;
+export const VISUAL_NOTE_MAX = 200;
 /** Górna granica liczby z pliku albo z klawiatury — odsiewa śmieci, nie ocenia wyniku. */
 const READING_MAX = 1_000_000;
 
@@ -89,6 +105,8 @@ export const READINGS: Readonly<Record<ReadingKey, { label: string; short: strin
 const POLARITY_LABEL = { yes: "zgodna", no: "niezgodna" } as const;
 export const polarityLabel = (v: boolean) => (v ? POLARITY_LABEL.yes : POLARITY_LABEL.no);
 export const VERDICT_LABEL: Readonly<Record<"ok" | "bad", string>> = { ok: "pozytywna", bad: "negatywna" };
+
+export const VISUAL_LABEL: Readonly<Record<"ok" | "bad", string>> = { ok: "pozytywny", bad: "negatywny" };
 
 /** Id w kluczu mapy: bez separatora, bo rozciąłby klucz na inne części. */
 export const isMeasureId = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.length <= 64 && !v.includes("\u0001");
@@ -134,6 +152,7 @@ export function cleanCircuit(raw: unknown): CircuitTest | null {
     ...(typeof c.polarity === "boolean" ? { polarity: c.polarity } : {}),
     ...(c.verdict === "ok" || c.verdict === "bad" ? { verdict: c.verdict } : {}),
     ...textField("note", c.note, CIRCUIT_NOTE_MAX),
+    ...(typeof c.photo === "string" && isImageRef(c.photo) ? { photo: c.photo } : {}),
   };
 }
 
@@ -146,6 +165,10 @@ export function cleanMeasureHead(raw: unknown): MeasureHead {
     ...textField("person", h.person, PERSON_MAX),
     ...textField("license", h.license, LICENSE_MAX),
     ...textField("meter", h.meter, METER_MAX),
+    ...(GRIDS.includes(h.grid as Grid) ? { grid: h.grid } : {}),
+    ...(ISO_VOLTS.includes(h.isoVolts as IsoVolts) ? { isoVolts: h.isoVolts } : {}),
+    ...(h.visual === "ok" || h.visual === "bad" ? { visual: h.visual } : {}),
+    ...textField("visualNote", h.visualNote, VISUAL_NOTE_MAX),
     ...(signature ? { signature } : {}),
   };
 }
@@ -230,15 +253,19 @@ export function copyCircuitName(name: string, taken: readonly string[]): string 
 /**
  * Odcisk treści pod podpisem (jak `handoverPrint`): wszystkie obwody w kolejności i nagłówek bez samego podpisu.
  * Liczony z danych, nie z gotowych napisów — inne sformułowanie w nowej wersji aplikacji nie udaje zmiany po podpisie.
- * Bez przewodu i RCD z opisu rozdzielnicy: protokół ich nie drukuje, więc ich dopisanie nie unieważnia podpisu.
+ * Bez przewodu i grupy RCD z opisu rozdzielnicy: protokół ich nie drukuje, więc ich dopisanie nie unieważnia podpisu.
+ * Pola z E4 dochodzą na końcu i tylko wypełnione: protokół podpisany przed nimi ma ten sam odcisk co wtedy.
  */
 export function measurePrint({ circuits, head }: SiteMeasure): string {
+  const added = circuits.filter((c) => c.rcdType || c.photo).map((c) => [c.id, c.rcdType ?? "", c.photo ?? ""]);
+  const addedHead = [head.grid ?? "", head.isoVolts ?? null, head.visual ?? "", head.visualNote ?? ""];
   return fnv1a(JSON.stringify([
     circuits.map((c) => [
       c.id, c.name, c.protection ?? "", c.pe ?? null, c.iso ?? null, c.isoOver ?? false, c.loop ?? null, c.rcdMa ?? null, c.rcdMs ?? null,
       c.polarity ?? null, c.verdict ?? "", c.note ?? "",
     ]),
     [head.date ?? "", head.person ?? "", head.license ?? "", head.meter ?? ""],
+    ...(added.length > 0 || addedHead.some(Boolean) ? [added, addedHead] : []),
   ]));
 }
 
@@ -275,6 +302,11 @@ export interface MeasureProtocol {
   rows: string[][];
   /** „3. Gniazda kuchnia: puszka za lodówką” — uwagi pod tabelą, z numerem wiersza. */
   notes: string[];
+  /** Zdjęcia miernika z podpisem „3. Gniazda kuchnia”. */
+  photos: { ref: string; caption: string }[];
+  grid: string;
+  isoVolts: string;
+  visual: string;
   person: string;
   license: string;
   meter: string;
@@ -295,9 +327,13 @@ export function buildMeasureProtocol(site: { name: string; address?: string; inv
     date: head.date ? measureDayLabel(head.date) : DASH,
     rows: circuits.map((c, i) => [
       String(i + 1), c.name, or(c.protection), or(readingText(c.pe)), or(readingText(c.iso, c.isoOver)), or(readingText(c.loop)),
-      or(readingText(c.rcdMa)), or(readingText(c.rcdMs)), c.polarity === undefined ? DASH : polarityLabel(c.polarity), c.verdict ? VERDICT_LABEL[c.verdict] : DASH,
+      or(c.rcdType), or(readingText(c.rcdMa)), or(readingText(c.rcdMs)), c.polarity === undefined ? DASH : polarityLabel(c.polarity), c.verdict ? VERDICT_LABEL[c.verdict] : DASH,
     ]),
     notes: circuits.flatMap((c, i) => (c.note ? [`${i + 1}. ${c.name}: ${c.note}`] : [])),
+    photos: circuits.flatMap((c, i) => (c.photo ? [{ ref: c.photo, caption: `${i + 1}. ${c.name}` }] : [])),
+    grid: or(head.grid),
+    isoVolts: head.isoVolts ? `${head.isoVolts} V` : DASH,
+    visual: or([head.visual ? VISUAL_LABEL[head.visual] : "", head.visualNote].filter(Boolean).join(" — ")),
     person: or(head.person),
     license: or(head.license),
     meter: or(head.meter),
@@ -306,7 +342,7 @@ export function buildMeasureProtocol(site: { name: string; address?: string; inv
   };
 }
 
-/** Pomiary do paczki `.budowa`: bez osoby, numeru uprawnień i podpisu (dane osobowe zostają na urządzeniu). */
+/** Pomiary do paczki `.budowa`: bez osoby, numeru uprawnień i podpisu (dane osobowe zostają na urządzeniu) oraz bez zdjęć miernika. */
 export interface PackageMeasure {
   circuits: CircuitTest[];
   date?: string;
@@ -317,7 +353,7 @@ export interface PackageMeasure {
 export function packageMeasure(raw: unknown): PackageMeasure | undefined {
   const m = raw as { circuits?: unknown; date?: unknown; meter?: unknown } | null;
   if (!m || typeof m !== "object") return undefined;
-  const circuits = cleanCircuits(m.circuits);
+  const circuits = cleanCircuits(m.circuits).map(({ photo: _photo, ...c }) => c);
   if (circuits.length === 0) return undefined;
   const { date, meter } = cleanMeasureHead({ date: m.date, meter: m.meter });
   return { circuits, ...(date ? { date } : {}), ...(meter ? { meter } : {}) };
@@ -339,6 +375,7 @@ export interface MeasureImport {
  * obwody, a obwód bez żadnych wyników dostaje komplet z pliku (lista nazw wysłana pomocnikowi wraca z pomiarami).
  * Puste pola opisu (zabezpieczenie, przewód, RCD) uzupełniają się z pliku także przy obwodzie, który ma tu wyniki.
  * Wyniki idą zawsze razem z oceną — ocena z pliku nie trafi do cudzych liczb.
+ * Grupa RCD to jeden aparat: typ z tego urządzenia wygrywa, a typ z pliku dostaje cała grupa, która go tu nie ma.
  */
 export function planMeasureImport(incoming: PackageMeasure | undefined, local: SiteMeasure): MeasureImport {
   const out: MeasureImport = { circuits: [], head: {}, kept: 0, dropped: 0 };
@@ -361,6 +398,19 @@ export function planMeasureImport(incoming: PackageMeasure | undefined, local: S
     if (gains) { out.circuits.push({ ...c, ...l, ...(c.rcdType && !l.rcdType && !fill.includes("rcdType") ? { rcdType: undefined } : {}) }); results = true; }
     else if (fill.length > 0) out.circuits.push({ ...l, ...Object.fromEntries(fill.map((k) => [k, c[k]])) });
     if ((hasResults(l) && hasResults(c) && !sameResults(l, c)) || DESCRIPTION_KEYS.some((k) => l[k] !== undefined && c[k] !== undefined && l[k] !== c[k])) out.kept++;
+  }
+  for (const group of new Set(out.circuits.flatMap((c) => c.rcdGroup ?? []))) {
+    const mates = local.circuits.filter((c) => c.rcdGroup === group);
+    const own = mates.find((c) => c.rcdType)?.rcdType;
+    const rcdType = own ?? out.circuits.find((c) => c.rcdGroup === group && c.rcdType)?.rcdType;
+    if (!rcdType) continue;
+    out.circuits = out.circuits.map((c) => {
+      if (c.rcdGroup !== group || c.rcdType === rcdType || mine.get(c.id)?.rcdType) return c;
+      if (c.rcdType) out.kept++;
+      return { ...c, rcdType };
+    });
+    const planned = new Set(out.circuits.map((c) => c.id));
+    if (!own) out.circuits.push(...mates.filter((c) => !planned.has(c.id)).map((c) => ({ ...c, rcdType })));
   }
   if (out.circuits.length > 0) {
     if (!local.head.date && incoming.date) out.head.date = incoming.date;

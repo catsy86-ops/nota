@@ -30,15 +30,24 @@ describe("trwająca próba obok szkicu (1.7)", () => {
     expect(parkBareDraftTest("Lipowa 5")).toBe(false);
   });
 
-  it("odczyt zostaje przy próbie, wynik trafia do zapisanego wpisu bez zmiany jego treści", () => {
+  it("odczyt zostaje przy próbie, wynik trafia do zapisanego wpisu bez zmiany jego treści; nieszczelna robi z „Zrobione” problem", () => {
     const entry = addJournalEntry({ site: "Lipowa 5", kind: "ok", topic: null, text: "Pion wody" })!;
     parkTest({ test: run(), site: "Lipowa 5", topic: "", entryId: entry.id });
     expect(updateParkedTest(getParkedTests()[0], addReading(run(), 5.9, T0 + 60_000)).kind).toBe("running");
     const [p] = getParkedTests();
     expect(p.test.readings).toHaveLength(2);
     expect(updateParkedTest(p, finishRun(p.test, 5.9, T0 + 1_800_000)).kind).toBe("saved");
-    expect(entryOf(entry.id)).toMatchObject({ text: "Pion wody", kind: "ok", test: { drop: 0.1, minutes: 30, ok: false } });
+    expect(entryOf(entry.id)).toMatchObject({ text: "Pion wody", kind: "problem", test: { drop: 0.1, minutes: 30, ok: false } });
     expect(getParkedTests()).toEqual([]);
+  });
+
+  it("szczelna próba zostawia „Zrobione”, a nieszczelna nie zmienia notatki", () => {
+    for (const [kind, end] of [["ok", 6], ["note", 5]] as const) {
+      const entry = addJournalEntry({ site: "Lipowa 5", kind, topic: null, text: "Pion" })!;
+      parkTest({ test: run(), site: "Lipowa 5", topic: "", entryId: entry.id });
+      updateParkedTest(getParkedTests()[0], finishRun(run(), end, T0 + 1_800_000));
+      expect(entryOf(entry.id)?.kind).toBe(kind);
+    }
   });
 
   it("wpis usunięty albo z własną próbą: wynik dostaje nowy wpis, nieszczelna to problem", () => {

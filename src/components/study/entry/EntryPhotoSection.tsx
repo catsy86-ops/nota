@@ -6,7 +6,8 @@ import { LinkButton } from "@/components/ui/link-button";
 import { DrawingCanvas } from "@/components/DrawingCanvas";
 import { haptic } from "@/lib/haptics";
 import { addRecording } from "@/lib/study/recordings";
-import { RECORDING_KEPT, recordingRejected } from "@/lib/voiceSupport";
+import { recordingRejected } from "@/lib/voiceSupport";
+import { recordingLostToast } from "@/lib/recordingLost";
 import { JOURNAL_MAX_RECORDINGS } from "@/lib/study/journalEntry";
 import { JOURNAL_MAX_IMAGES } from "@/lib/study/store";
 import { useSitePoints } from "@/lib/study/pointsStore";
@@ -48,14 +49,17 @@ export function EntryPhotoSection({ form, getForm, patch, isEdit, siteId, photos
   }, [sitePoints]);
 
   /** Gotowe nagranie z `VoiceRecorder`: przypinamy do szkicu albo edytowanego wpisu. */
-  async function addRecordingFile(file: File) {
+  async function addRecordingFile(file: File, kept: () => Promise<boolean>) {
     const { added, message, lost } = await addRecording(file, getForm().recordings);
     if (added) {
       patch({ recordings: [...getForm().recordings, added] });
       haptic("success");
     }
-    if (message) toast.error(message, lost ? { description: RECORDING_KEPT, duration: 9000 } : undefined);
-    if (lost) throw recordingRejected();
+    if (lost) {
+      await recordingLostToast(message ?? "Nie zapisano nagrania", "", file, kept);
+      throw recordingRejected();
+    }
+    if (message) toast.error(message);
   }
 
   function removePhoto(ref: string) {
@@ -101,7 +105,7 @@ export function EntryPhotoSection({ form, getForm, patch, isEdit, siteId, photos
         recording={recording}
         onCloseRecorder={() => setRecording(false)}
         recordings={form.recordings}
-        onFile={(f) => addRecordingFile(f)}
+        onFile={addRecordingFile}
         onTranscript={onTranscript}
         onRemove={(hash) => patch({ recordings: getForm().recordings.filter((x) => x.hash !== hash) })}
       />

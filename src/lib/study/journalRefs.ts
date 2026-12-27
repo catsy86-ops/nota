@@ -64,6 +64,17 @@ export function journalRefsIn(doc: { getMap(name: string): MapLike }, syncable =
   });
   addCardSignatures(refs, doc);
   addMeasureSignatures(refs, doc);
+  for (const r of meterPhotoRefsIn(doc)) refs.add(r);
+  return refs;
+}
+
+/** Zdjęcia miernika przy obwodach (`c␁budowa␁id`); osobno od podpisów, bo te da się wyłączyć z kopii. */
+export function meterPhotoRefsIn(doc: { getMap(name: string): MapLike }): Set<string> {
+  const refs = new Set<string>();
+  doc.getMap("studyMeasure").forEach((c, key) => {
+    const photo = key.startsWith("c\u0001") ? (c as { photo?: unknown } | null)?.photo : undefined;
+    if (typeof photo === "string" && isImageRef(photo)) refs.add(photo);
+  });
   return refs;
 }
 

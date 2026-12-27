@@ -17,28 +17,12 @@ import { patchCircuit } from "@/lib/study/measureStore";
 import { tradePack } from "@/lib/study/trades/registry";
 import { CircuitReadingField } from "./CircuitReadingField";
 import { DraftField } from "./DraftField";
+import { MeterPhoto } from "./MeterPhoto";
+import { Choice } from "./MeasureChoice";
 import { onFieldsEnter } from "./fieldsEnter";
 
 /** Podpowiedzi przewodu z katalogu elektryka, bez słowa „Przewód” — w opisie obwodu wystarczy „YDYp 3×2,5”. */
 const CABLES = (tradePack("elektryk").material.lengthGroups ?? []).filter((g) => g.id !== "inne").flatMap((g) => g.items.map((n) => n.replace(/^(Przewód|Kabel) /, "")));
-
-/** Wybór jednej z dwóch odpowiedzi; ponowne stuknięcie czyści. Bez kolorów oceny — to wpis człowieka, nie wynik aplikacji. */
-function Choice<T extends string | boolean>({ label, options, value, onChange }: { label: string; options: readonly { value: T; label: string }[]; value: T | undefined; onChange: (v: T | undefined) => void }) {
-  return (
-    <div className="space-y-1.5" role="group" aria-label={label}>
-      <p className="ui-label" aria-hidden>{label}</p>
-      <div className="flex flex-wrap gap-1.5">
-        {options.map((o) => (
-          <Button key={String(o.value)} type="button" variant="chip" size="chip-md" aria-pressed={value === o.value}
-            onClick={() => onChange(value === o.value ? undefined : o.value)}
-            className={value === o.value ? "font-medium" : "text-muted-foreground"}>
-            {o.label[0].toUpperCase() + o.label.slice(1)}
-          </Button>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 function CircuitEditor({ site, circuit: c, groups }: { site: string; circuit: CircuitTest; groups: readonly string[] }) {
   const lists = useId();
@@ -80,6 +64,7 @@ function CircuitEditor({ site, circuit: c, groups }: { site: string; circuit: Ci
         options={[{ value: "ok", label: VERDICT_LABEL.ok }, { value: "bad", label: VERDICT_LABEL.bad }]} />
       <DraftField label="Uwagi" value={c.note ?? ""} maxLength={CIRCUIT_NOTE_MAX} enterKeyHint="done" placeholder="np. puszka za lodówką"
         commit={(raw) => { patch({ note: raw }); return null; }} />
+      <MeterPhoto site={site} circuit={c} />
     </div>
   );
 }
@@ -119,6 +104,7 @@ export function MeasureCircuitRow({ site, circuit: c, index, count, points, grou
                 {facts.length === 0 ? <span>bez wyników</span> : facts.map((f) => (
                   <span key={f.label}>{f.label} <span className="font-mono tabular-nums text-foreground">{f.value}</span></span>
                 ))}
+                {c.photo && <span>zdjęcie miernika</span>}
               </span>
             )}
             {points && <span className="block break-words text-xs text-muted-foreground" data-testid="circuit-points">{points}</span>}

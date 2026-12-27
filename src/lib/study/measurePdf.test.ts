@@ -45,6 +45,15 @@ describe("buildMeasurePdf", () => {
     expect(all()).not.toMatch(/bezpieczn|w normie|spełnia/i);
   });
 
+  it("układ sieci, napięcie próby, oględziny, typ RCD i zdjęcia miernika (E4)", async () => {
+    const m: SiteMeasure = { circuits: [c(1, { rcdType: "AC", photo: "b".repeat(64) })], head: { ...head, grid: "TN-S", isoVolts: 500, visual: "bad", visualNote: "brak osłony" } };
+    const p = buildMeasureProtocol(site, m);
+    expect(p.photos).toEqual([{ ref: "b".repeat(64), caption: "1. Obwód nr 1" }]);
+    await buildMeasurePdf(p, { company: "", photos: [{ dataUrl: "data:image/jpeg;base64,AAAA", caption: p.photos[0].caption }] });
+    for (const t of ["Układ sieci: TN-S", "Napięcie próby izolacji: 500 V", "Wynik oględzin: negatywny — brak osłony", "Typ RCD", "AC", "Zdjęcia miernika", "1. Obwód nr 1"]) expect(all()).toContain(t);
+    expect(rec.images).toBe(1);
+  });
+
   it("100 obwodów: nagłówek tabeli na każdej stronie z wierszami, żaden wiersz nie ginie", async () => {
     await buildMeasurePdf(buildMeasureProtocol(site, { circuits: Array.from({ length: 100 }, (_, i) => c(i + 1)), head }), { company: "" });
     const rows = rec.texts.filter((x) => /^Obwód nr \d+$/.test(x.t));

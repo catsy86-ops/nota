@@ -49,7 +49,8 @@ export function undoBuiltCircuits(site: string, built: BuiltBoard): void {
 
 /**
  * Grupa RCD obwodu. Grupa to jeden aparat, więc typ jest wspólny: obwód przejmuje typ grupy, a gdy grupa go nie ma,
- * dostaje ona typ wpisany przy obwodzie bez grupy. Typ poprzedniego wyłącznika za obwodem nie idzie.
+ * dostaje ona typ wpisany przy obwodzie bez grupy. Typ poprzedniego wyłącznika za obwodem nie idzie, chyba że był w grupie
+ * sam: wtedy to zmiana nazwy tego samego aparatu.
  */
 export function setRcdGroup(site: string, id: string, raw: string): void {
   const rcdGroup = raw.trim();
@@ -57,7 +58,11 @@ export function setRcdGroup(site: string, id: string, raw: string): void {
   const own = circuits.find((c) => c.id === id);
   if (!own || (own.rcdGroup ?? "") === rcdGroup) return;
   const mates = rcdGroup ? circuits.filter((c) => c.id !== id && c.rcdGroup === rcdGroup) : [];
-  if (mates.length === 0) { patchCircuit(site, id, { rcdGroup }); return; }
+  if (mates.length === 0) {
+    const leaves = own.rcdGroup && circuits.some((c) => c.id !== id && c.rcdGroup === own.rcdGroup);
+    patchCircuit(site, id, { rcdGroup, ...(leaves ? { rcdType: undefined } : {}) });
+    return;
+  }
   const rcdType = mates.find((c) => c.rcdType)?.rcdType ?? (own.rcdGroup ? undefined : own.rcdType);
   saveCircuits(site, [{ ...own, rcdGroup }, ...mates].filter((c) => c.id === id || c.rcdType !== rcdType).map((c) => ({ ...c, rcdType })));
 }

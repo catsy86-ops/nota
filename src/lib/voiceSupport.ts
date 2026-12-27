@@ -4,8 +4,6 @@ export const canRecordVoice = () =>
 
 /** Rzucany z `onFile`, gdy nagranie się nie zapisało: rejestrator zostawia wtedy fragmenty do odzyskania. */
 export const recordingRejected = () => new Error("nagranie nie zostało zapisane");
-/** Dopisek do komunikatu o odrzuconym nagraniu. */
-export const RECORDING_KEPT = "Nagranie zostaje na urządzeniu: po ponownym otwarciu aplikacji będzie można je odzyskać.";
 
 /** Rejestrator i odtwarzacz — osobna paczka, poza startową. */
 export const loadVoiceParts = () => import("@/components/VoiceAttachmentParts");

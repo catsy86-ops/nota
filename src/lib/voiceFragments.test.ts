@@ -175,7 +175,7 @@ describe("nagrywanie z zapisem fragmentów", () => {
     FakeRecorder.last.say("b");
     await vi.waitFor(async () => expect(await rows()).toBe(2));
     session.stop();
-    expect(onDone).toHaveBeenCalledWith(expect.any(File));
+    expect(onDone).toHaveBeenCalledWith(expect.any(File), expect.any(Function));
     await new Promise((r) => setTimeout(r, 30));
     expect(await rows()).toBe(2);
     saved();
@@ -193,7 +193,7 @@ describe("nagrywanie z zapisem fragmentów", () => {
   });
 
   it("nieudany zapis pliku zostawia fragmenty do odzyskania", async () => {
-    const session = await startVoiceRecording(() => Promise.reject(new Error("brak miejsca")));
+    const session = await startVoiceRecording(async (_f, kept) => { expect(await kept()).toBe(true); throw new Error("brak miejsca"); });
     FakeRecorder.last.say("a");
     await vi.waitFor(async () => expect(await rows()).toBe(1));
     session.stop();
@@ -204,12 +204,15 @@ describe("nagrywanie z zapisem fragmentów", () => {
   it("awaria IndexedDB nie psuje nagrania: plik jest cały", async () => {
     vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(() => { throw new DOMException("pełno", "QuotaExceededError"); });
     let file: File | null = null;
-    const session = await startVoiceRecording((f) => { file = f; });
+    let kept: Promise<boolean> | undefined;
+    const session = await startVoiceRecording((f, k) => { file = f; kept = k(); });
     FakeRecorder.last.say("raz ");
     await new Promise((r) => setTimeout(r, 20));
     FakeRecorder.last.say("dwa");
     session.stop();
     expect(await textOf(file!)).toBe("raz dwa");
+    // Fragmentów nie ma na dysku, więc komunikat nie może obiecać odzyskania.
+    expect(await kept).toBe(false);
     await vi.waitFor(() => expect(taken.size).toBe(0));
     expect(await rows()).toBe(0);
   });

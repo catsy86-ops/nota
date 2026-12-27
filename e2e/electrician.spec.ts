@@ -209,12 +209,22 @@ test("pomiary: obwód, wynik, zła liczba, PDF; u hydraulika panelu nie ma @mobi
   await expect(row.getByText("Wpisz liczbę, np. 0,35")).toBeVisible();
   await row.getByLabel(/Pętla zwarcia/).fill("0,42");
   await row.getByLabel("Uwagi").click();
+  await row.getByTestId("meter-photo-input").setInputFiles({ name: "miernik.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64") });
+  await expect(row.getByRole("button", { name: "Pokaż zdjęcie miernika: Gniazda kuchnia" })).toBeVisible();
+  await expect(row.getByRole("button", { name: "Zrób nowe" })).toBeEnabled();
+  await panel.getByRole("group", { name: "Układ sieci" }).getByRole("button", { name: "TN-S", exact: true }).click();
+  await panel.getByRole("group", { name: "Napięcie próby izolacji" }).getByRole("button", { name: "500 V" }).click();
+  await panel.getByRole("group", { name: "Wynik oględzin" }).getByRole("button", { name: "Pozytywny" }).click();
+  await panel.scrollIntoViewIfNeeded();
+  if (process.env.SHOT_DIR) await panel.screenshot({ path: `${process.env.SHOT_DIR}/e4.png` });
   expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).include('[data-testid="site-measure"]').analyze()).violations.map((v) => v.id)).toEqual([]);
   await row.getByRole("button", { expanded: true }).first().click();
   await expect(row).toContainText(">500 MΩ");
   await expect(row).toContainText("0,42 Ω");
+  await expect(row).toContainText("zdjęcie miernika");
   const download = page.waitForEvent("download");
   await panel.getByRole("button", { name: "Zapisz PDF" }).click();
+  if (process.env.SHOT_DIR) await (await download).saveAs(`${process.env.SHOT_DIR}/e4.pdf`);
   // WebKit zamienia spacje w nazwie na „_”.
   expect((await download).suggestedFilename().replace(/_/g, " ")).toMatch(/pomiar.*Klonowa 3.*\.pdf$/i);
 

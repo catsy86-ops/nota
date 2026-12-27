@@ -47,6 +47,8 @@ export interface FragmentWriter {
   push: (chunk: Blob, type: string) => void;
   /** Nagranie zapisane albo puste: usuwa jego fragmenty. */
   discard: () => Promise<void>;
+  /** Czy całe nagranie jest na dysku — czeka na fragmenty w drodze. */
+  kept: () => Promise<boolean>;
   /** Kończy bez usuwania: fragmenty zostają do odzyskania. */
   release: () => void;
 }
@@ -79,6 +81,10 @@ export function openFragmentWriter(startedAt: Date): FragmentWriter {
         broken = true;
         logDiag("warn", "voice", "fragment nagrania niezapisany — dalej bez ochrony", err);
       });
+    },
+    async kept() {
+      await chain;
+      return !broken && next > 0;
     },
     async discard() {
       closed = true;

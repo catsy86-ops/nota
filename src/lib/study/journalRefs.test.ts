@@ -1,9 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { journalImageOrderIn } from "./journalRefs";
+import { journalImageOrderIn, journalRefsIn, signatureRefsIn } from "./journalRefs";
 
 const ref = (c: string) => c.repeat(64);
 /** Dokument jak w Yjs, ale ze zwykłych map — funkcja przyjmuje typ strukturalny. */
 const docOf = (maps: Record<string, Map<string, unknown>>) => ({ getMap: (name: string) => maps[name] ?? new Map() });
+
+it("zdjęcie miernika przy obwodzie jest używane, ale nie jest podpisem", () => {
+  const doc = docOf({ studyMeasure: new Map<string, unknown>([["c\u0001s1\u0001o1", { id: "o1", photo: ref("a") }], ["h\u0001s1", { signature: { image: ref("b") } }]]) });
+  expect([...journalRefsIn(doc)].sort()).toEqual([ref("a"), ref("b")]);
+  expect([...signatureRefsIn(doc)]).toEqual([ref("b")]);
+});
 
 describe("journalImageOrderIn (P0.2)", () => {
   it("najpierw budowy nie w archiwum, w każdej grupie od najnowszego wpisu, bez powtórzeń", () => {

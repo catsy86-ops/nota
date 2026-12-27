@@ -76,6 +76,7 @@ export const NEWS: { since: string; groups: FeatureGroup[] } = {
       items: [
         "Rozdzielnica: obwody z punktów budowy, przewód, RCD i własna kolejność",
         "Opis rozdzielnicy i etykiety pod aparaty do druku",
+        "Protokół pomiarów z układem sieci, oględzinami i zdjęciem miernika",
         "Pomiary wpisywane po kolei, jeden rodzaj wyniku dla wszystkich obwodów",
         "Przełącznik Hydraulik / Elektryk obok tytułu Pracy",
         "Praca dla elektryka: własne etapy, punkty, materiał i dokumenty",

@@ -10,12 +10,13 @@ import { dateDmy } from "@/lib/dateFormat";
 import { dayKey } from "@/lib/dayKey";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { haptic } from "@/lib/haptics";
+import { imageStore } from "@/lib/imageStore";
 import { circuitsFromPoints, draftSize, pointsByCircuit, rcdGroups } from "@/lib/study/board";
 import { buildCircuitsFromPoints, undoBuiltCircuits } from "@/lib/study/boardStore";
 import { ensureCompany } from "@/lib/study/company";
 import { STALE_SIGNATURE } from "@/lib/study/handover";
 import {
-  buildMeasureProtocol, CIRCUIT_NAME_MAX, CIRCUITS_MAX, circuitsPl, hasResults, isMeasureDay, LICENSE_MAX, MEASURE_NOTICE, measureSignatureStale, measureSummary, METER_MAX, PERSON_MAX,
+  buildMeasureProtocol, GRIDS, ISO_VOLTS, VISUAL_LABEL, VISUAL_NOTE_MAX, CIRCUIT_NAME_MAX, CIRCUITS_MAX, circuitsPl, hasResults, isMeasureDay, LICENSE_MAX, MEASURE_NOTICE, measureSignatureStale, measureSummary, METER_MAX, PERSON_MAX,
   type CircuitTest, type MeasureHead, type SiteMeasure,
 } from "@/lib/study/measure";
 import { addCircuit, copyCircuit, getSiteMeasure, moveCircuit, patchMeasureHead, removeCircuit, restoreCircuit, useHeadSuggestion, useSiteMeasure } from "@/lib/study/measureStore";
@@ -26,16 +27,20 @@ import type { SiteInfo } from "@/lib/study/sites";
 import { toastWithUndo } from "@/lib/undoToast";
 import { BoardPrintMenu } from "./BoardPrintMenu";
 import { DraftField } from "./DraftField";
+import { Choice } from "./MeasureChoice";
 import { MeasureCircuitRow } from "./MeasureCircuitRow";
 import { MeasureSequence } from "./MeasureSequence";
 import { MeasureSignatureDialog } from "./MeasureSignatureDialog";
 import { settleFields } from "./settleFields";
 
+/** Zdjęcia ważą do 2 MB; więcej naraz nie mieści się w pamięci słabszego telefonu. */
+const PDF_PHOTOS_MAX = 30;
+
 /** Czego jeszcze nie ma w protokole — informacja, nie blokada: PDF z kreskami bywa potrzebny do wypełnienia ręcznie. */
 function missingInfo({ circuits, head }: SiteMeasure): string {
   const bare = circuits.filter((c) => !hasResults(c)).length;
   const parts = [
-    bare > 0 && `wyniki (${circuitsPl(bare)})`, !head.date && "data", !head.person && "osoba", !head.license && "numer uprawnień", !head.meter && "miernik", !head.signature && "podpis",
+    bare > 0 && `wyniki (${circuitsPl(bare)})`, !head.date && "data", !head.person && "osoba", !head.license && "numer uprawnień", !head.meter && "miernik", !head.grid && "układ sieci", !head.visual && "wynik oględzin", !head.signature && "podpis",
   ].filter(Boolean);
   return parts.length > 0 ? `Brakuje: ${parts.join(", ")}. Puste pola będą w PDF kreską.` : "";
 }
@@ -117,7 +122,7 @@ export function SiteMeasurePanel({ site, onlyWithData = false }: { site: SiteInf
     toastWithUndo(`Usunięto obwód: ${c.name}`, () => { if (!restoreCircuit(site.id, removed)) throw new Error("Limit obwodów"); });
   }
 
-  const textField = (key: "person" | "license" | "meter") => ({
+  const textField = (key: "person" | "license" | "meter" | "visualNote") => ({
     value: head[key] ?? "",
     commit: (raw: string) => { patchMeasureHead(site.id, { [key]: raw } satisfies Partial<MeasureHead>); return null; },
   });
@@ -130,18 +135,27 @@ export function SiteMeasurePanel({ site, onlyWithData = false }: { site: SiteInf
     try {
       // Po `settleFields` dane mogą być świeższe niż te z renderu.
       const p = buildMeasureProtocol(site, getSiteMeasure(site.id));
-      const [{ sharePdf, signatureDataUrl }, { buildMeasurePdf, measurePdfName }, { generateDocumentFingerprint, fingerprintCode }, { registerFingerprint }] = await Promise.all([
+      const [{ blobToDataUrl, sharePdf, signatureDataUrl, skippedPhotosNote }, { buildMeasurePdf, measurePdfName }, { generateDocumentFingerprint, fingerprintCode }, { registerFingerprint }] = await Promise.all([
         import("@/lib/study/pdfWriter"), import("@/lib/study/measurePdf"), import("@/lib/study/documentFingerprint"), import("@/lib/study/fingerprintStore"),
       ]);
       const sig = p.signature ? await signatureDataUrl(p.signature) : undefined;
+      const photos: { dataUrl: string; caption: string }[] = [];
+      let noFile = 0;
+      for (const x of p.photos.slice(0, PDF_PHOTOS_MAX)) {
+        const rec = await imageStore.get(x.ref);
+        if (rec) photos.push({ dataUrl: await blobToDataUrl(new Blob([rec.bytes], { type: rec.type })), caption: x.caption });
+        else noFile++;
+      }
+      const skipped = skippedPhotosNote(noFile, 0) ?? (p.photos.length > PDF_PHOTOS_MAX ? `W PDF mieści się ${PDF_PHOTOS_MAX} pierwszych zdjęć miernika.` : undefined);
       const company = await ensureCompany();
       if (company === null) return;
       const fp = await generateDocumentFingerprint(JSON.stringify({ v: 1, kind: "pomiary", company, protocol: p })).catch(() => null);
-      const blob = await buildMeasurePdf(p, { company, signatureDataUrl: sig, ...(fp ? { footer: `Odcisk dokumentu: ${fingerprintCode(fp.hash)}` } : {}) });
+      const blob = await buildMeasurePdf(p, { company, signatureDataUrl: sig, photos, ...(fp ? { footer: `Odcisk dokumentu: ${fingerprintCode(fp.hash)}` } : {}) });
       if (fp) registerFingerprint({ hash: fp.hash, site: site.name, kind: "protokół pomiarów", at: fp.date });
       const file = measurePdfName(site.name);
       if (mode === "save") downloadBlob(blob, file);
       if (mode === "save" || await sharePdf(blob, file) === "downloaded") toast.success("Zapisano protokół pomiarów PDF");
+      if (skipped) toast.warning(skipped);
     } catch {
       pdfFailed("Nie udało się przygotować PDF protokołu pomiarów");
     } finally {
@@ -220,6 +234,11 @@ export function SiteMeasurePanel({ site, onlyWithData = false }: { site: SiteInf
             <DraftField label="Osoba wykonująca pomiary" maxLength={PERSON_MAX} placeholder="np. Jan Kowalski" {...textField("person")} />
             <DraftField label="Numer uprawnień" maxLength={LICENSE_MAX} {...textField("license")} />
             <DraftField label="Miernik" maxLength={METER_MAX} placeholder="model i numer seryjny" {...textField("meter")} />
+            <Choice label="Układ sieci" value={head.grid} onChange={(grid) => patchMeasureHead(site.id, { grid })} options={GRIDS.map((g) => ({ value: g, label: g }))} />
+            <Choice label="Napięcie próby izolacji" value={head.isoVolts} onChange={(isoVolts) => patchMeasureHead(site.id, { isoVolts })} options={ISO_VOLTS.map((v) => ({ value: v, label: `${v} V` }))} />
+            <Choice label="Wynik oględzin" value={head.visual} onChange={(visual) => patchMeasureHead(site.id, { visual })}
+              options={[{ value: "ok", label: VISUAL_LABEL.ok }, { value: "bad", label: VISUAL_LABEL.bad }]} />
+            <DraftField label="Uwagi z oględzin" maxLength={VISUAL_NOTE_MAX} placeholder="np. brak osłony w rozdzielnicy" {...textField("visualNote")} />
           </div>
 
           <div className="flex items-center justify-between gap-3 border-y border-border py-3">

@@ -10,7 +10,7 @@ import type { Pipe } from "./pipes";
 import type { Attachment } from "@/lib/attachments";
 import { TOPICS } from "./content";
 import { yStudy } from "./data";
-import type { PressureTest } from "./pressureTest";
+import { testVerdict, type PressureTest } from "./pressureTest";
 import { type GeoPoint } from "./geo";
 import { BOSS_NAME_MAX, normalizeGroupLink, normalizePhone } from "./boss";
 import { resolveSite, siteKey } from "./sites";
@@ -208,11 +208,11 @@ export function addMarkedNote(
     (e) => ({ ...e, ...cleanNoteMarks({ ...e, ...marks }) }));
 }
 
-/** Krok 1.7: wynik próby do wpisu zapisanego w jej trakcie; `null` = nie ma wpisu albo ma już swoją próbę. */
+/** Krok 1.7: wynik próby do wpisu zapisanego w jej trakcie; nieszczelna zmienia „Zrobione” na problem. `null` = nie ma wpisu albo ma już swoją próbę. */
 export function attachEntryTest(id: string, test: PressureTest): JournalEntry | null {
   const prev = entryById(id);
   if (!prev || prev.test) return null;
-  const next = { ...prev, test };
+  const next: JournalEntry = { ...prev, test, ...(prev.kind === "ok" && testVerdict(test) === "nieszczelna" ? { kind: "problem" } : {}) };
   yStudy.updateEntry(next);
   return next;
 }
