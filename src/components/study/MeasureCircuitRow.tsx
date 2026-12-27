@@ -7,22 +7,18 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { rcdText } from "@/lib/study/board";
+import { CABLES, rcdText } from "@/lib/study/board";
 import { setRcdGroup, setRcdType } from "@/lib/study/boardStore";
 import {
   CABLE_MAX, CIRCUIT_NAME_MAX, CIRCUIT_NOTE_MAX, circuitFacts, polarityLabel, PROTECTION_MAX, RCD_GROUP_MAX, RCD_TYPES, VERDICT_LABEL,
   type CircuitTest, type RcdType,
 } from "@/lib/study/measure";
 import { patchCircuit } from "@/lib/study/measureStore";
-import { tradePack } from "@/lib/study/trades/registry";
 import { CircuitReadingField } from "./CircuitReadingField";
 import { DraftField } from "./DraftField";
 import { MeterPhoto } from "./MeterPhoto";
 import { Choice } from "./MeasureChoice";
 import { onFieldsEnter } from "./fieldsEnter";
-
-/** Podpowiedzi przewodu z katalogu elektryka, bez słowa „Przewód” — w opisie obwodu wystarczy „YDYp 3×2,5”. */
-const CABLES = (tradePack("elektryk").material.lengthGroups ?? []).filter((g) => g.id !== "inne").flatMap((g) => g.items.map((n) => n.replace(/^(Przewód|Kabel) /, "")));
 
 function CircuitEditor({ site, circuit: c, groups }: { site: string; circuit: CircuitTest; groups: readonly string[] }) {
   const lists = useId();

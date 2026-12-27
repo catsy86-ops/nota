@@ -121,7 +121,13 @@ function EndDayBody({ onOpenChange, journal, wholesaleCount, onHours, onReport, 
   // 1.8: „Zacznij dzień” zapisało wejście; bez wyjścia nie byłoby godzin.
   const records = useEntryCheck().records;
   const dir = useSiteDirectory();
-  const [now] = useState(() => Date.now());
+  // Arkusz bywa otwarty długo: godzina wyjścia liczy się od teraz, nie od otwarcia.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const refresh = () => { if (document.visibilityState === "visible") setNow(Date.now()); };
+    document.addEventListener("visibilitychange", refresh);
+    return () => document.removeEventListener("visibilitychange", refresh);
+  }, []);
   const [times, setTimes] = useState<Record<string, string>>({});
   const nameOf = (id: string) => dir.find((s) => s.id === id)?.name;
   const exits = openPresences(records, now).filter((r) => nameOf(r.site)).map((r) => {
@@ -177,7 +183,7 @@ function EndDayBody({ onOpenChange, journal, wholesaleCount, onHours, onReport, 
                       <span className="block text-xs text-muted-foreground">Wejście {clock(e.record.at)}</span>
                     </span>
                     <Input type="time" value={e.time} aria-label={`Godzina wyjścia: ${e.name}`} aria-invalid={e.at === null || undefined} aria-describedby={e.at === null ? "end-day-exit-error" : undefined}
-                      onChange={(ev) => setTimes((t) => ({ ...t, [e.record.site]: ev.target.value }))} className="w-32 shrink-0 coarse:h-11" />
+                      onChange={(ev) => { setNow(Date.now()); setTimes((t) => ({ ...t, [e.record.site]: ev.target.value })); }} className="w-32 shrink-0 coarse:h-11" />
                   </label>
                 </li>
               ))}

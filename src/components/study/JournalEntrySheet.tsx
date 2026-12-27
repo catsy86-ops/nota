@@ -288,13 +288,13 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
     const fresh = getJournalDraft();
     const entrySite = draftSiteName(fresh, getStudy().site, dir);
     const entry = addJournalEntry({ site: entrySite, kind, topic: topic || null, text, checked: [...new Set(form.checked)], images, captions: form.captions, drawnFrom: form.drawnFrom, recordings: form.recordings, at, test: live ? null : form.test, fittings: form.fittings, pipes: form.pipes, supply, stage: fresh.stage, geo: form.geo ?? null, level: form.level, barcode: form.barcode, summary: form.summary, dimensions: form.dimensions, ...(fresh.point ? { point: fresh.point } : {}) });
-    if (live) parkTest({ test: live, site: entrySite, siteId: entry?.siteId ?? siteIdOf(entrySite), topic, ...(entry ? { entryId: entry.id } : {}) });
-    if (!entry && live) {
-      clearJournalDraft();
+    // Sama próba odchodzi na kartę. Z wybranym rodzajem, datą albo miejscem szkic zostaje i prosi o treść.
+    if (!entry && live && parkBareDraftTest(entrySite, siteIdOf(entrySite))) {
       closeJournalSheet();
       toast("Próba trwa dalej", { description: "Wynik wpiszesz z karty próby u góry Pracy." });
       return;
     }
+    if (entry && live) parkTest({ test: live, site: entrySite, siteId: entry.siteId ?? siteIdOf(entrySite), topic, entryId: entry.id });
     if (!entry) {
       haptic("warn");
       setEmptyAttempt(true);

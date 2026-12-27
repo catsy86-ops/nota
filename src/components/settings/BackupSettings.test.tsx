@@ -157,7 +157,7 @@ describe("BackupSettings — niepełna kopia", () => {
     otworz();
     fireEvent.click(pobierz());
     let okno = await screen.findByRole("alertdialog", { name: "Kopia będzie niepełna" });
-    expect(okno).toHaveTextContent("Pominięte zdjęcia dziennika z budowy: 2");
+    expect(okno).toHaveTextContent("Pominięte zdjęcia z budowy: 2");
     fireEvent.click(within(okno).getByRole("button", { name: "Anuluj" }));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     expect(localStorage.getItem(LAST_AUTO_EXPORT_KEY)).toBeNull();

@@ -63,13 +63,16 @@ export const elektryk: TradePack = {
     types: [
       { id: "el-gniazdo", label: "Gniazdo", sides: [], height: 30, circuit: { per: "room", name: "Gniazda" } },
       { id: "el-gniazdo-2", label: "Gniazdo podwójne", sides: [], height: 30, circuit: { per: "room", name: "Gniazda" } },
+      { id: "el-gniazdo-ip44", label: "Gniazdo IP44", sides: [], height: null, circuit: { per: "room", name: "Gniazda" } },
       { id: "el-wlacznik", label: "Włącznik", sides: [], height: null, circuit: { per: "site", name: "Oświetlenie" } },
+      { id: "el-schodowy", label: "Włącznik schodowy", sides: [], height: null, circuit: { per: "site", name: "Oświetlenie" } },
       { id: "el-swiatlo", label: "Oświetlenie", sides: [], height: null, circuit: { per: "site", name: "Oświetlenie" } },
       { id: "el-sila", label: "Siła 400 V", sides: [], height: null, circuit: { per: "point", name: "Siła 400 V" } },
       { id: "el-plyta", label: "Płyta", sides: [], height: null, circuit: { per: "point", name: "Płyta" } },
       { id: "el-ladowarka", label: "Ładowarka auta", sides: [], height: null, circuit: { per: "point", name: "Ładowarka auta" } },
       { id: "el-internet", label: "Internet", sides: [], height: null },
       { id: "el-domofon", label: "Domofon", sides: [], height: null },
+      { id: "el-czujnik", label: "Czujnik ruchu", sides: [], height: null, circuit: { per: "site", name: "Oświetlenie" } },
       { id: "el-rolety", label: "Rolety", sides: [], height: null, circuit: { per: "site", name: "Rolety" } },
       { id: "inny", label: "Inny", sides: [], height: null },
     ],
@@ -88,7 +91,7 @@ export const elektryk: TradePack = {
     heightsNote: "Gniazda startują z wysokością 30 cm. Resztę wpisz według projektu.",
     kitsFor: "Materiał dla punktów",
     withoutFirst: "bez kabla",
-    estimateNote: "Szacunek na punkty. Zasilanie rozdzielnicy i dłuższe trasy policz osobno.",
+    estimateNote: "Szacunek na punkty; przewód z opisu obwodu, a bez niego z zestawu. Zasilanie rozdzielnicy i dłuższe trasy policz osobno.",
     photoHint: "zrób zdjęcia kabli, póki je widać",
   },
 
@@ -102,7 +105,7 @@ export const elektryk: TradePack = {
     vanAbout: "Dodaj to, co wozisz w aucie — osprzęt w sztukach, przewody w metrach. Nazwy jak we wpisach, żeby zużycie się odliczało.",
     pieceGroups: [
       { id: "puszki", label: "Puszki", items: ["Puszka 60 głęboka", "Puszka 60 płytka", "Puszka podwójna", "Puszka rozgałęźna", "Puszka sufitowa", "Puszka natynkowa"] },
-      { id: "gniazda", label: "Gniazda i włączniki", items: ["Gniazdo pojedyncze", "Gniazdo podwójne", "Gniazdo IP44", "Gniazdo RJ45", "Włącznik pojedynczy", "Włącznik podwójny", "Włącznik schodowy", "Ramka pojedyncza"] },
+      { id: "gniazda", label: "Gniazda i włączniki", items: ["Gniazdo pojedyncze", "Gniazdo podwójne", "Gniazdo IP44", "Gniazdo 400 V", "Gniazdo RJ45", "Włącznik pojedynczy", "Włącznik podwójny", "Włącznik schodowy", "Ramka pojedyncza", "Czujnik ruchu"] },
       { id: "rozdzielnica", label: "Rozdzielnica", items: ["Wyłącznik B10", "Wyłącznik B16", "Wyłącznik B16 3P", "Wyłącznik różnicowoprądowy 25 A", "Wyłącznik różnicowoprądowy 40 A", "Ogranicznik przepięć", "Rozłącznik główny", "Szyna łączeniowa"] },
       { id: "zlaczki", label: "Złączki", items: ["Złączka 2-przewodowa", "Złączka 3-przewodowa", "Złączka 5-przewodowa", "Uchwyt przewodu"] },
     ],
@@ -115,6 +118,7 @@ export const elektryk: TradePack = {
   },
 
   // Przykłady do zmiany pod własną robotę; nazwy z katalogu wyżej, żeby sumy i ceny pasowały.
+  // Ładowarka auta celowo bez zestawu: przewód zależy od jej mocy i trasy.
   kits: [
     {
       id: "el-kit-gniazdo", trade: "elektryk", name: "Gniazdo", forPoints: ["el-gniazdo"],
@@ -135,6 +139,46 @@ export const elektryk: TradePack = {
       id: "el-kit-wlacznik", trade: "elektryk", name: "Włącznik", forPoints: ["el-wlacznik"],
       fittings: [{ name: "Puszka 60 głęboka", qty: 1 }, { name: "Włącznik pojedynczy", qty: 1 }],
       pipes: [{ name: "Przewód YDYp 3×1,5", cm: 500 }],
+    },
+    {
+      id: "el-kit-ip44", trade: "elektryk", name: "Gniazdo IP44", forPoints: ["el-gniazdo-ip44"],
+      fittings: [{ name: "Puszka 60 głęboka", qty: 1 }, { name: "Gniazdo IP44", qty: 1 }],
+      pipes: [{ name: "Przewód YDYp 3×2,5", cm: 800 }],
+    },
+    {
+      id: "el-kit-schodowy", trade: "elektryk", name: "Włącznik schodowy", forPoints: ["el-schodowy"],
+      fittings: [{ name: "Puszka 60 głęboka", qty: 1 }, { name: "Włącznik schodowy", qty: 1 }],
+      pipes: [{ name: "Przewód YDYp 4×1,5", cm: 800 }],
+    },
+    {
+      id: "el-kit-sila", trade: "elektryk", name: "Siła 400 V", forPoints: ["el-sila"],
+      fittings: [{ name: "Gniazdo 400 V", qty: 1 }],
+      pipes: [{ name: "Przewód YDYp 5×2,5", cm: 1200 }],
+    },
+    {
+      id: "el-kit-plyta", trade: "elektryk", name: "Płyta", forPoints: ["el-plyta"],
+      fittings: [{ name: "Puszka natynkowa", qty: 1 }, { name: "Złączka 5-przewodowa", qty: 1 }],
+      pipes: [{ name: "Przewód YDYp 5×2,5", cm: 1200 }],
+    },
+    {
+      id: "el-kit-internet", trade: "elektryk", name: "Internet", forPoints: ["el-internet"],
+      fittings: [{ name: "Puszka 60 głęboka", qty: 1 }, { name: "Gniazdo RJ45", qty: 1 }],
+      pipes: [{ name: "Skrętka U/UTP kat. 6", cm: 1500 }],
+    },
+    {
+      id: "el-kit-domofon", trade: "elektryk", name: "Domofon", forPoints: ["el-domofon"],
+      fittings: [{ name: "Puszka 60 głęboka", qty: 1 }],
+      pipes: [{ name: "Skrętka U/UTP kat. 6", cm: 1500 }],
+    },
+    {
+      id: "el-kit-rolety", trade: "elektryk", name: "Rolety", forPoints: ["el-rolety"],
+      fittings: [{ name: "Puszka 60 głęboka", qty: 1 }],
+      pipes: [{ name: "Przewód YDYp 4×1,5", cm: 1000 }],
+    },
+    {
+      id: "el-kit-czujnik", trade: "elektryk", name: "Czujnik ruchu", forPoints: ["el-czujnik"],
+      fittings: [{ name: "Czujnik ruchu", qty: 1 }],
+      pipes: [{ name: "Przewód YDYp 3×1,5", cm: 800 }],
     },
   ],
 

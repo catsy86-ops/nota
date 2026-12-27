@@ -74,6 +74,8 @@ export const NEWS: { since: string; groups: FeatureGroup[] } = {
     {
       title: "Praca: branże",
       items: [
+        "Materiał z punktów elektryka w wycenie, z cenami z cennika",
+        "Zestawy materiału dla siły, płyty, rolet, internetu i domofonu; nowe punkty: włącznik schodowy i czujnik ruchu",
         "Rozdzielnica: obwody z punktów budowy, przewód, RCD i własna kolejność",
         "Opis rozdzielnicy i etykiety pod aparaty do druku",
         "Protokół pomiarów z układem sieci, oględzinami i zdjęciem miernika",

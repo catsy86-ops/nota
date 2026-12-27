@@ -1,6 +1,6 @@
 import { cleanFittings, fittingKey, FITTING_QTY_MAX, type Fitting } from "./fittings";
 import { cleanPipes, PIPE_CM_MAX, type Pipe } from "./pipes";
-import { ALL_POINT_TYPES } from "./points";
+import { ALL_POINT_TYPES, pointType } from "./points";
 import { cleanTrade, sitePack, tradePack } from "./trades/registry";
 
 /**
@@ -50,18 +50,19 @@ export function storedKit(kit: Kit): Kit & { kinds?: string[] } {
 /**
  * Zestaw dopisany do pozycji wpisu: ta sama nazwa (bez wielkości liter i ogonków) dokłada sztuki albo
  * centymetry, nowe pozycje idą na koniec. Puste wiersze z formularza zostają (czyści je zapis wpisu).
+ * `max` to limit pozycji we wpisie.
  */
-export function applyKit(fittings: readonly Fitting[], pipes: readonly Pipe[], kit: Kit): { fittings: Fitting[]; pipes: Pipe[] } {
+export function applyKit(fittings: readonly Fitting[], pipes: readonly Pipe[], kit: Pick<Kit, "fittings" | "pipes">, max = { qty: FITTING_QTY_MAX, cm: PIPE_CM_MAX }): { fittings: Fitting[]; pipes: Pipe[] } {
   const f = fittings.map((x) => ({ ...x }));
   for (const add of kit.fittings) {
     const i = f.findIndex((x) => x.name && fittingKey(x.name) === fittingKey(add.name));
-    if (i >= 0) f[i] = { ...f[i], qty: Math.min(FITTING_QTY_MAX, f[i].qty + add.qty) };
+    if (i >= 0) f[i] = { ...f[i], qty: Math.min(max.qty, f[i].qty + add.qty) };
     else f.push({ ...add });
   }
   const p = pipes.map((x) => ({ ...x }));
   for (const add of kit.pipes) {
     const i = p.findIndex((x) => x.name && fittingKey(x.name) === fittingKey(add.name));
-    if (i >= 0) p[i] = { ...p[i], cm: Math.min(PIPE_CM_MAX, p[i].cm + add.cm) };
+    if (i >= 0) p[i] = { ...p[i], cm: Math.min(max.cm, p[i].cm + add.cm) };
     else p.push({ ...add });
   }
   return { fittings: f, pipes: p };
@@ -84,18 +85,32 @@ interface PointsEstimate {
   uncovered: { type: string; count: number }[];
 }
 
+const cores = (name: string) => /(\d+)\s*[×x*]/i.exec(name)?.[1];
+
+/**
+ * Czy przewód obwodu idzie też do tego punktu. Wspólny obwód budowy (oświetlenie) ma różne przewody: schodowy potrzebuje
+ * czterech żył, więc decyduje ich liczba. Punkt bez własnego obwodu (internet, domofon) zostaje przy skrętce.
+ */
+function circuitCableFits(type: string, kitCable: string, cable: string): boolean {
+  const rule = pointType(type).circuit;
+  return !!rule && (rule.per !== "site" || cores(kitCable) === cores(cable));
+}
+
 /**
  * H2.5 Szacunek materiału z punktów: każdy punkt dokłada zestaw przypisany do jego typu (pierwszy
- * pasujący z listy). To szacunek na podejścia, nie na piony i rozprowadzenie.
+ * pasujący z listy). To szacunek na podejścia, nie na piony i rozprowadzenie. Suma nie ma limitu wpisu: 200 punktów
+ * po 8 m to 1600 m jednego przewodu. `cableOf` — przewód obwodu, który zasila punkt; zastępuje
+ * jedyny przewód zestawu (`circuitCableFits`).
  */
-export function estimateFromPoints(points: readonly { type: string }[], kits: readonly Kit[]): PointsEstimate {
+export function estimateFromPoints(points: readonly { type: string; circuit?: string }[], kits: readonly Kit[], cableOf?: (circuit: string) => string | undefined): PointsEstimate {
   let acc: { fittings: Fitting[]; pipes: Pipe[] } = { fittings: [], pipes: [] };
   let covered = 0;
   const missing = new Map<string, number>();
   for (const p of points) {
     const kit = kits.find((k) => k.forPoints?.includes(p.type));
     if (!kit) { missing.set(p.type, (missing.get(p.type) ?? 0) + 1); continue; }
-    acc = applyKit(acc.fittings, acc.pipes, kit);
+    const cable = p.circuit && kit.pipes.length === 1 ? cableOf?.(p.circuit) : undefined;
+    acc = applyKit(acc.fittings, acc.pipes, cable && circuitCableFits(p.type, kit.pipes[0].name, cable) ? { fittings: kit.fittings, pipes: [{ ...kit.pipes[0], name: cable }] } : kit, { qty: Infinity, cm: Infinity });
     covered++;
   }
   return { ...acc, covered, uncovered: [...missing].map(([type, count]) => ({ type, count })) };

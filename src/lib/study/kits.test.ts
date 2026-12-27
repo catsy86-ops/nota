@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import * as Y from "yjs";
+import { tradePack } from "./trades/registry";
 import { applyKit, cleanKit, DEFAULT_KITS, estimateFromPoints, kitSummary, type Kit } from "./kits";
 import { createYKits } from "./yKits";
 import { catalogFittings, catalogPipes, SYSTEMS } from "./catalog";
@@ -91,6 +92,32 @@ describe("szacunek materiału z punktów (H2.5)", () => {
     expect(est.uncovered).toEqual([{ type: "prysznic", count: 1 }, { type: "pralka", count: 1 }]);
     expect(est.fittings.find((f) => f.name === "Kolano naścienne 16")?.qty).toBe(5);
     expect(est.pipes.find((p) => p.name === "Rura PEX 16×2")?.cm).toBe(750);
+  });
+
+  it("duża budowa: suma przewodu nie urywa się na limicie wpisu, a przewód obwodu zastępuje przewód zestawu", () => {
+    const kits = tradePack("elektryk").kits;
+    const many = estimateFromPoints(Array.from({ length: 200 }, () => ({ type: "el-gniazdo" })), kits);
+    expect(many.pipes).toEqual([{ name: "Przewód YDYp 3×2,5", cm: 160_000 }]);
+    const wired = estimateFromPoints([{ type: "el-gniazdo", circuit: "a" }, { type: "el-gniazdo", circuit: "b" }, { type: "el-gniazdo" }], kits, (id) => (id === "a" ? "Przewód YDYp 5×2,5" : undefined));
+    expect(wired.pipes).toEqual([{ name: "Przewód YDYp 5×2,5", cm: 800 }, { name: "Przewód YDYp 3×2,5", cm: 1600 }]);
+  });
+
+  it("przewód oświetlenia nie zastępuje czterożyłowego przy schodowym ani skrętki, a przy płycie decyduje obwód", () => {
+    const names = (type: string, cable: string) => estimateFromPoints([{ type, circuit: "a" }], tradePack("elektryk").kits, () => cable).pipes.map((p) => p.name);
+    expect(names("el-swiatlo", "Przewód YDY 3×1,5")).toEqual(["Przewód YDY 3×1,5"]);
+    expect(names("el-schodowy", "Przewód YDY 3×1,5")).toEqual(["Przewód YDYp 4×1,5"]);
+    expect(names("el-domofon", "Przewód YDY 3×1,5")).toEqual(["Skrętka U/UTP kat. 6"]);
+    expect(names("el-plyta", "Przewód YDY 3×2,5")).toEqual(["Przewód YDY 3×2,5"]);
+  });
+
+  it("każdy rodzaj punktu elektryka poza ładowarką i „Innym” ma zestaw z nazwami z katalogu", () => {
+    const pack = tradePack("elektryk");
+    expect(estimateFromPoints(pack.points.types.map((t) => ({ type: t.id })), pack.kits).uncovered.map((u) => u.type)).toEqual(["el-ladowarka", "inny"]);
+    const known = new Set([...pack.material.pieceGroups!, ...pack.material.lengthGroups!].flatMap((g) => g.items));
+    for (const k of pack.kits) {
+      expect(cleanKit(k)).toEqual(k);
+      for (const x of [...k.fittings, ...k.pipes]) expect(known.has(x.name), x.name).toBe(true);
+    }
   });
 });
 

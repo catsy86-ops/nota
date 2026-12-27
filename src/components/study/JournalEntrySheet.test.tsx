@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { JournalEntry } from "@/lib/study/yStudy";
-import { clearJournalDraft, getJournalDraft } from "@/lib/study/draft";
+import { clearJournalDraft, getJournalDraft, patchJournalDraft } from "@/lib/study/draft";
 import { closeJournalSheet, openJournalEdit, openJournalSheet } from "@/lib/study/entrySheet";
 
 const addJournalEntry = vi.fn();
@@ -41,6 +41,8 @@ vi.mock("@/components/DrawingCanvas", () => ({ DrawingCanvas: () => null }));
 vi.mock("@/lib/storagePersistence", () => ({ requestPersistentStorage: vi.fn() }));
 
 const { JournalEntrySheet } = await import("./JournalEntrySheet");
+const { getParkedTests, updateParkedTest } = await import("@/lib/study/parkedTests");
+const { cancelRun, defaultTest, startRun } = await import("@/lib/study/pressureTest");
 
 const renderSheet = () => render(<JournalEntrySheet onPractice={vi.fn()} />);
 const textArea = () => document.querySelector("textarea") as HTMLTextAreaElement;
@@ -81,6 +83,24 @@ describe("JournalEntrySheet — wpis z budowy", () => {
     expect(addJournalEntry).toHaveBeenCalledTimes(1);
     expect(addJournalEntry.mock.calls[0][0]).toMatchObject({ kind: "ok", text: "" });
     expect(screen.getByTestId("journal-entry-sheet")).toBeInTheDocument();
+  });
+
+  it("„Zapisz” z samą próbą odkłada ją na kartę, a wybrany rodzaj zostaje w szkicu i prosi o treść", () => {
+    const test = startRun(defaultTest("proba-wody"), 6, 30, Date.now());
+    patchJournalDraft({ test, kind: "problem" });
+    openJournalSheet();
+    renderSheet();
+    fireEvent.click(screen.getByRole("button", { name: "Zapisz wpis" }));
+    expect(screen.getByTestId("journal-entry-sheet")).toBeInTheDocument();
+    expect(getJournalDraft()).toMatchObject({ kind: "problem", test: { startedAt: test.startedAt } });
+    expect(getParkedTests()).toEqual([]);
+
+    fireEvent.click(screen.getByRole("radio", { name: "Zrobione" }));
+    fireEvent.click(screen.getByRole("button", { name: "Zapisz wpis" }));
+    expect(screen.queryByTestId("journal-entry-sheet")).not.toBeInTheDocument();
+    expect(getJournalDraft().test).toBeNull();
+    expect(getParkedTests()).toHaveLength(1);
+    updateParkedTest(getParkedTests()[0], cancelRun(test));
   });
 
   it("wpis z tekstem zapisuje się z rodzajem i zamyka arkusz", () => {

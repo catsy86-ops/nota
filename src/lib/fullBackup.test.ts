@@ -329,7 +329,7 @@ describe("pełny backup v3 — załączniki", () => {
     yStudy.addEntry({ id: "j", at: 1, kind: "ok", topic: null, text: "x", site: "", checked: [], images: ["e".repeat(64)] });
     const { attachments } = await buildFullBackupWithReport();
     expect(attachments.journalPhotos).toBe(1);
-    expect(describeSkippedAttachments(attachments)).toContain("zdjęcia dziennika");
+    expect(describeSkippedAttachments(attachments)).toContain("zdjęcia z budowy");
   });
 
   it("przy przekroczonym budżecie liczy załączniki, zdjęcia dziennika i pliki budów osobno", async () => {
@@ -348,12 +348,12 @@ describe("pełny backup v3 — załączniki", () => {
     // Ten sam raport trafia do pliku jako liczby, żeby okno przywracania mogło powiedzieć, czego w nim nie ma.
     expect(backup.skipped).toEqual({ tooLarge: 1, missing: 0, journalPhotos: 1, siteDocs: 1, recordings: 0 , plans: 0 });
     expect(describeBackupSkipped(backup.skipped)).toBe(
-      "Ten plik nie zawiera: załączniki za duże na kopię: 1, zdjęcia dziennika z budowy: 1, pliki budów (plany, PDF): 1. " +
+      "Ten plik nie zawiera: załączniki za duże na kopię: 1, zdjęcia z budowy: 1, pliki budów (plany, PDF): 1. " +
       "Zdjęcia dziennika i pliki budów zostały tylko na tamtym urządzeniu.",
     );
     expect(describeSkippedAttachments(attachments)).toBe(
       "Pominięte załączniki: 1 za duże na kopię (limit 100 MB na wszystkie pliki). Zostaną w notatkach jako wpisy bez zawartości. " +
-      "Pominięte zdjęcia dziennika z budowy: 1 — zostaną tylko na tym urządzeniu. " +
+      "Pominięte zdjęcia z budowy: 1 — zostaną tylko na tym urządzeniu. " +
       "Pominięte pliki budów (plany, PDF): 1 — zostaną tylko na tym urządzeniu.",
     );
   });

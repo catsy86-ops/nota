@@ -4,8 +4,10 @@ import { Button } from "@/components/ui/button";
 import { haptic } from "@/lib/haptics";
 import { pluralPl } from "@/lib/plural";
 import { toastWithUndo } from "@/lib/undoToast";
+import { circuitCable } from "@/lib/study/board";
 import { estimateFromPoints } from "@/lib/study/kits";
 import { useAllKits } from "@/lib/study/kitsStore";
+import { useSiteMeasure } from "@/lib/study/measureStore";
 import { metersLabel } from "@/lib/study/pipes";
 import { pointStage, pointType, type WaterPoint } from "@/lib/study/points";
 import { addShortage } from "@/lib/study/shortages";
@@ -20,9 +22,10 @@ import { sitePack } from "@/lib/study/trades/registry";
  */
 export function PointsEstimate({ site, points }: { site: SiteInfo; points: readonly WaterPoint[] }) {
   const kits = useAllKits();
+  const { circuits } = useSiteMeasure(site.id);
   const words = sitePack(site).points;
   const start = useMemo(() => points.filter((p) => pointStage(p) === 0), [points]);
-  const est = useMemo(() => estimateFromPoints(start, kits), [start, kits]);
+  const est = useMemo(() => estimateFromPoints(start, kits, circuitCable(circuits)), [start, kits, circuits]);
   if (start.length === 0) return null;
   const empty = est.fittings.length === 0 && est.pipes.length === 0;
 

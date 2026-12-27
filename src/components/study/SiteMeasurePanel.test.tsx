@@ -9,7 +9,7 @@ vi.mock("@/lib/study/measurePdf", () => ({ buildMeasurePdf: async (p: { rows: st
 vi.mock("@/lib/downloadBlob", () => ({ downloadBlob: pdf.saved }));
 
 const { SiteMeasurePanel } = await import("./SiteMeasurePanel");
-const { addCircuit, getSiteMeasure, patchCircuit, patchMeasureHead } = await import("@/lib/study/measureStore");
+const { addCircuit, getSiteMeasure, patchCircuit, patchMeasureHead, removeCircuit } = await import("@/lib/study/measureStore");
 const { addPoint, addRoom, getSitePoints } = await import("@/lib/study/pointsStore");
 const { MEASURE_NOTICE, measurePrint } = await import("@/lib/study/measure");
 const { yjsStore } = await import("@/lib/yjsStore");
@@ -198,6 +198,16 @@ describe("SiteMeasurePanel", () => {
     expect(screen.queryByTestId("site-measure-from-points")).toBeNull();
     act(() => (toastMock.mock.calls.at(-1)![1] as { action: { onClick: () => void } }).action.onClick());
     expect(circuits()).toEqual([]);
+  });
+
+  it("usunięcie obwodów w trybie „Wpisuj po kolei” oddaje przycisk „Utwórz z punktów”", () => {
+    const made = ["A", "B"].map((n) => addCircuit("s1", n)!);
+    addPoint("s1", addRoom("s1", "Kuchnia")!.id, "el-gniazdo");
+    show();
+    fireEvent.click(screen.getByRole("button", { name: "Wpisuj po kolei" }));
+    expect(screen.queryByRole("button", { name: /Utwórz z punktów/ })).toBeNull();
+    act(() => { for (const c of made) removeCircuit("s1", c.id); });
+    expect(screen.getByRole("button", { name: /Utwórz z punktów/ })).toBeInTheDocument();
   });
 
   it("wpisywanie po kolei: licznik, Enter do następnego obwodu, zła liczba nie puszcza do innego wyniku", () => {

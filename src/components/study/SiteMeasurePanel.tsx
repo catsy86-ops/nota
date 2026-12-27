@@ -67,7 +67,9 @@ export function SiteMeasurePanel({ site, onlyWithData = false }: { site: SiteInf
   const root = useRef<HTMLElement>(null);
   const [name, setName] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
-  const [sequence, setSequence] = useState(false);
+  const [sequenceOn, setSequence] = useState(false);
+  // Po „Cofnij” albo usunięciu obwodów przełącznika nie widać, więc tryb nie może zostać włączony.
+  const sequence = sequenceOn && circuits.length > 1;
   const [signing, setSigning] = useState(false);
   const [busy, setBusy] = useState<"save" | "share" | null>(null);
 
@@ -186,7 +188,7 @@ export function SiteMeasurePanel({ site, onlyWithData = false }: { site: SiteInf
 
       {circuits.length === 0 ? (
         <StatusPanel size="inline" title="Brak obwodów" description="Wpisz nazwy obwodów z rozdzielnicy. Wyniki z miernika dopiszesz przy każdym z nich." />
-      ) : sequence && circuits.length > 1 ? (
+      ) : sequence ? (
         <MeasureSequence site={site.id} circuits={circuits} canLeave={() => settleFields(root.current)} />
       ) : (
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>

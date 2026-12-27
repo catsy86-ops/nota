@@ -6,7 +6,7 @@ export function describeBackupSkipped(s?: BackupSkipped): string | null {
   const parts: string[] = [];
   if (s.tooLarge) parts.push(`załączniki za duże na kopię: ${s.tooLarge}`);
   if (s.missing) parts.push(`załączniki nieobecne na urządzeniu, z którego zrobiono kopię: ${s.missing}`);
-  if (s.journalPhotos) parts.push(`zdjęcia dziennika z budowy: ${s.journalPhotos}`);
+  if (s.journalPhotos) parts.push(`zdjęcia z budowy: ${s.journalPhotos}`);
   if (s.signatures) parts.push(`podpisy klientów: ${s.signatures}`);
   if (s.invoices) parts.push(`faktury nieczytelne dla wersji, która robiła kopię: ${s.invoices}`);
   if (s.siteDocs) parts.push(`pliki budów (plany, PDF): ${s.siteDocs}`);

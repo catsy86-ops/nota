@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boardLabels, buildBoardSheet, circuitsFromPoints, draftSize, modulesOf, orderPatches, pointsByCircuit, rcdGroups } from "./board";
+import { circuitCable, boardLabels, buildBoardSheet, circuitsFromPoints, draftSize, modulesOf, orderPatches, pointsByCircuit, rcdGroups } from "./board";
 import { byCircuitOrder, CIRCUITS_MAX, cleanCircuit, measurePrint, type CircuitTest } from "./measure";
 import { cleanPoint, newPoint, type Room, type WaterPoint } from "./points";
 
@@ -69,6 +69,12 @@ describe("circuitsFromPoints", () => {
     const now = [have[0], c("y", 2, { name: "Gniazda Pokój (2)" })];
     expect(circuitsFromPoints(twins, [pt("1", "a", "el-gniazdo", "x"), pt("2", "b", "el-gniazdo", "y"), pt("3", "b", "el-gniazdo-2")], now).attach).toEqual([{ circuit: "y", points: ["3"] }]);
   });
+});
+
+describe("przewód obwodu", () => {
+  it.each([["ydyp 3x2.5", "Przewód YDYp 3×2,5"], ["YKY 5 x 6", "Kabel YKY 5×6"], ["Przewód YDY 5×4", "Przewód YDY 5×4"], ["OWY 3×1", "OWY 3×1"], [undefined, undefined]])("„%s” → %s", (cable, name) =>
+    expect(circuitCable([c("a", 1, { cable })])("a")).toBe(name));
+  it("obwód, którego nie ma", () => expect(circuitCable([])("a")).toBeUndefined());
 });
 
 describe("opis rozdzielnicy", () => {

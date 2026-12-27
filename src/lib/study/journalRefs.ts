@@ -68,12 +68,17 @@ export function journalRefsIn(doc: { getMap(name: string): MapLike }, syncable =
   return refs;
 }
 
+function meterPhoto(circuit: unknown, key: string): string | null {
+  const photo = key.startsWith("c\u0001") ? (circuit as { photo?: unknown } | null)?.photo : undefined;
+  return typeof photo === "string" && isImageRef(photo) ? photo : null;
+}
+
 /** Zdjęcia miernika przy obwodach (`c␁budowa␁id`); osobno od podpisów, bo te da się wyłączyć z kopii. */
 export function meterPhotoRefsIn(doc: { getMap(name: string): MapLike }): Set<string> {
   const refs = new Set<string>();
   doc.getMap("studyMeasure").forEach((c, key) => {
-    const photo = key.startsWith("c\u0001") ? (c as { photo?: unknown } | null)?.photo : undefined;
-    if (typeof photo === "string" && isImageRef(photo)) refs.add(photo);
+    const photo = meterPhoto(c, key);
+    if (photo) refs.add(photo);
   });
   return refs;
 }
@@ -138,7 +143,7 @@ export function recordingRefsIn(doc: { getMap(name: string): MapLike }): Set<str
 /**
  * Kolejność zdjęć dziennika w kopii (plan Pracy 2026-12-08, P0.2): przy braku miejsca w budżecie kopii wypadają najpierw
  * zdjęcia z budów w archiwum i najstarsze — nie te z bieżącej budowy. Zwraca klucze bez powtórzeń: budowy nie w archiwum
- * przed archiwalnymi, w każdej grupie od najnowszego wpisu.
+ * przed archiwalnymi, w każdej grupie najpierw zdjęcia miernika (dowód do protokołu), potem od najnowszego wpisu.
  */
 export function journalImageOrderIn(doc: { getMap(name: string): MapLike }): string[] {
   const archived = new Set<string>();
@@ -158,6 +163,10 @@ export function journalImageOrderIn(doc: { getMap(name: string): MapLike }): str
       if (Array.isArray(list)) for (const r of list) if (typeof r === "string" && isImageRef(r)) refs.push(r);
     }
     if (refs.length) rows.push({ at: typeof f.at === "number" ? f.at : 0, arch: archived.has(siteId), refs });
+  });
+  doc.getMap("studyMeasure").forEach((c, key) => {
+    const photo = meterPhoto(c, key);
+    if (photo) rows.push({ at: Number.MAX_VALUE, arch: archived.has(key.split("\u0001")[1]), refs: [photo] });
   });
   rows.sort((a, b) => Number(a.arch) - Number(b.arch) || b.at - a.at);
   return [...new Set(rows.flatMap((r) => r.refs))];

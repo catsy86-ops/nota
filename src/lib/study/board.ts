@@ -1,5 +1,7 @@
 import { byCircuitOrder, CIRCUIT_NAME_MAX, CIRCUITS_MAX, type CircuitTest } from "./measure";
+import { fittingKey } from "./fittings";
 import { pointType, type Room, type WaterPoint } from "./points";
+import { tradePack } from "./trades/registry";
 
 /**
  * Rozdzielnica (E1 i E2 planu `docs/plan-elektryk-2026-12-26.md`): kolejność obwodów, obwody z punktów budowy i wiersze
@@ -91,6 +93,21 @@ export function circuitsFromPoints(rooms: readonly Room[], points: readonly Wate
   return {
     create: [...create.values()],
     attach: [...attach].map(([circuit, list]) => ({ circuit, points: list })),
+  };
+}
+
+const CABLE_ITEMS = (tradePack("elektryk").material.lengthGroups ?? []).filter((g) => g.id !== "inne").flatMap((g) => g.items);
+const shortCable = (name: string) => name.replace(/^(Przewód|Kabel) /, "");
+const cableKey = (name: string) => fittingKey(shortCable(name)).replace(/(\d)\s*[x*]\s*(?=\d)/g, "$1×").replace(/(\d)\.(?=\d)/g, "$1,");
+/** Podpowiedzi przewodu z katalogu elektryka, bez słowa „Przewód” — w opisie obwodu wystarczy „YDYp 3×2,5”. */
+export const CABLES: readonly string[] = CABLE_ITEMS.map(shortCable);
+
+/** Przewód obwodu nazwą z katalogu („ydyp 3x2.5” → „Przewód YDYp 3×2,5”), żeby pasowały sumy i ceny; spoza katalogu — jak wpisany. */
+export function circuitCable(circuits: readonly CircuitTest[]): (id: string) => string | undefined {
+  const byId = new Map(circuits.map((c) => [c.id, c.cable]));
+  return (id) => {
+    const cable = byId.get(id);
+    return cable && (CABLE_ITEMS.find((n) => cableKey(n) === cableKey(cable)) ?? cable);
   };
 }
 

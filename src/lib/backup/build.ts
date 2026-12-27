@@ -72,7 +72,7 @@ export function describeSkippedAttachments(r?: BackupAttachmentReport): string |
   const photos = r.journalPhotos;
   const docs = r.siteDocs;
   if (!n && !photos && !docs && !r.recordings && !r.plans && !r.proofs && !r.vaultFiles && !r.signaturesSkipped && !r.invoices) return null;
-  const photosPart = photos ? `Pominięte zdjęcia dziennika z budowy: ${photos} — zostaną tylko na tym urządzeniu.` : null;
+  const photosPart = photos ? `Pominięte zdjęcia z budowy: ${photos} — zostaną tylko na tym urządzeniu.` : null;
   const docsPart = docs ? `Pominięte pliki budów (plany, PDF): ${docs} — zostaną tylko na tym urządzeniu.` : null;
   const recPart = r.recordings ? `Pominięte nagrania głosowe: ${r.recordings} — zostaną tylko na tym urządzeniu.` : null;
   const sigPart = r.signaturesSkipped ? `Pominięte podpisy klientów: ${r.signaturesSkipped} — zostaną tylko na tym urządzeniu.` : null;

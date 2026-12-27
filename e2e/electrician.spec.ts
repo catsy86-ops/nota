@@ -417,3 +417,30 @@ test.describe("komputer", () => {
     await expect(page.getByTestId("site-card")).toContainText("Lipowa 5");
   });
 });
+
+test("materiał z punktów: przewód z obwodu w szacunku @mobile", async ({ page }) => {
+  await start(page, { on: ["elektryk"], def: "elektryk" });
+  await page.goto("/praca");
+  await page.getByRole("button", { name: /Nowa budowa/ }).first().click();
+  const dialog = page.getByRole("dialog", { name: /Nowa budowa/ });
+  await dialog.getByLabel("Nazwa budowy").fill("Klonowa 3");
+  await dialog.getByRole("button", { name: "Utwórz budowę" }).click();
+  const card = page.getByTestId("site-card");
+  const points = await inCard(card, "site-points");
+  await points.getByRole("button", { name: /^\+ Kuchnia/ }).click();
+  const est = points.getByTestId("points-estimate");
+  await est.locator("summary").click();
+  await expect(est).toContainText("z 6 punktów bez kabla");
+  await expect(est).not.toContainText("Bez zestawu");
+  await expect(est.getByTestId("points-estimate-items")).toContainText("Przewód YDYp 5×2,5");
+  if (process.env.SHOT_DIR) await est.screenshot({ path: `${process.env.SHOT_DIR}/e5-szacunek.png` });
+
+  const panel = await inCard(card, "site-measure");
+  await panel.getByRole("button", { name: /Utwórz z punktów/ }).click();
+  const row = panel.getByTestId("measure-circuit").filter({ hasText: "Płyta Kuchnia" });
+  await row.getByRole("button", { expanded: false }).first().click();
+  await row.getByLabel("Przewód").fill("ydyp 5x1.5");
+  await row.getByLabel("Uwagi").click();
+  await expect(est.getByTestId("points-estimate-items")).toContainText("Przewód YDYp 5×1,5");
+  await expect(est.getByTestId("points-estimate-items")).not.toContainText("5×2,5");
+});

@@ -47,6 +47,25 @@ describe("QuoteFromSite (4.4)", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it("„Materiał z punktów” (E5): zestawy elektryka z cenami, bez punktów hydraulika; brak zestawu i ceny w komunikacie", () => {
+    const room = addRoom(SITE, "Kuchnia")!;
+    addPoint(SITE, room.id, "umywalka");
+    const { rerender } = render(<Host />);
+    expect(screen.queryByTestId("quote-from-kits")).toBeNull();
+    for (const t of ["el-gniazdo", "el-gniazdo", "el-ladowarka"]) addPoint(SITE, room.id, t);
+    setFittingPrice("Przewód YDYp 3×2,5", 4);
+    setFittingPrice("Gniazdo pojedyncze", 20);
+    rerender(<Host />);
+    fireEvent.click(screen.getByTestId("quote-from-kits"));
+    expect(items().map((i) => [i.name, i.qty, i.unit, i.price, i.kind])).toEqual([
+      ["Gniazdo pojedyncze", 2, "szt.", 20, "material"],
+      ["Przewód YDYp 3×2,5", 16, "m", 4, "material"],
+    ]);
+    expect(toastMock.mock.calls.at(-1)![1]).toMatchObject({ description: "bez zestawu: Ładowarka auta · bez ceny: Puszka 60 głęboka" });
+    act(() => undo());
+    expect(items()).toEqual([]);
+  });
+
   it("„Z punktów”: pozycje robocizny ze stawek, „Cofnij” je usuwa, ponowne kliknięcie nie dubluje", () => {
     const room = addRoom(SITE, "Łazienka")!;
     addPoint(SITE, room.id, "umywalka");

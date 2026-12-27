@@ -10,7 +10,7 @@ describe("describeBackupSkipped — nagrania osobno od zdjęć", () => {
   });
 
   it("starsza kopia bez pola recordings działa jak dotąd", () => {
-    expect(describeBackupSkipped({ tooLarge: 0, missing: 0, journalPhotos: 1, siteDocs: 0 })).toContain("zdjęcia dziennika z budowy: 1");
+    expect(describeBackupSkipped({ tooLarge: 0, missing: 0, journalPhotos: 1, siteDocs: 0 })).toContain("zdjęcia z budowy: 1");
   });
 
   it("faktury, których wersja robiąca kopię nie umiała przeczytać, są wymienione (audyt D14)", () => {
