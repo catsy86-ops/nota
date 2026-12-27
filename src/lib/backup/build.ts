@@ -89,6 +89,14 @@ export function describeSkippedAttachments(r?: BackupAttachmentReport): string |
   return extra ? `${main} ${extra}` : main;
 }
 
+/**
+ * Kopia nie niesie kosza wpisów z budowy, więc nie niesie też jego zdjęć — zajęłyby budżet, a po wczytaniu nic by ich nie
+ * wskazywało. Zdjęcie wspólne z wpisem w dzienniku zostaje.
+ */
+const withoutJournalTrash = (doc: typeof yjsStore.doc): Parameters<typeof recordingRefsIn>[0] => ({
+  getMap: (name) => (name === "studyJournalTrash" ? new Map<string, unknown>() : doc.getMap<unknown>(name)),
+});
+
 /** Bajty załączników do backupu v3 w ramach budżetu; najpierw mniejsze, żeby weszło ich jak najwięcej. */
 async function collectAttachmentBlobs(budget: number, planImages: boolean, signatures = true): Promise<{ blobs: Record<string, string>; report: BackupAttachmentReport }> {
   const report: BackupAttachmentReport = { tooLarge: [], missing: [], journalPhotos: 0, siteDocs: 0, recordings: 0, plans: 0 };
@@ -106,7 +114,7 @@ async function collectAttachmentBlobs(budget: number, planImages: boolean, signa
   const docs = siteDocRefsIn(yjsStore.doc);
   const recordings = recordingRefsIn(yjsStore.doc);
   const { journalImageOrderIn, signatureRefsIn } = await import("@/lib/study/journalRefs");
-  const sigs = signatureRefsIn(yjsStore.doc);
+  const sigs = signatureRefsIn(withoutJournalTrash(yjsStore.doc));
   // Każdy pominięty bajt liczony w swojej kategorii: podpis, plik budowy, nagranie albo zdjęcie dziennika.
   const skip = (hash: string) => {
     if (sigs.has(hash)) report.signaturesSkipped = (report.signaturesSkipped ?? 0) + 1;
@@ -115,7 +123,7 @@ async function collectAttachmentBlobs(budget: number, planImages: boolean, signa
     else report.journalPhotos++;
   };
   const { journalImageRefs } = await import("@/lib/study/images");
-  const journalRefs = journalImageRefs();
+  const journalRefs = journalImageRefs(withoutJournalTrash(yjsStore.doc));
   // P2.4: plik kopii nie jest szyfrowany — podpisy klientów (dane osobowe) można z niego wyłączyć; klucz na karcie zostaje.
   if (!signatures) {
     for (const h of sigs) journalRefs.delete(h);

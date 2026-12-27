@@ -5,6 +5,9 @@ import { EXAM_KEEP } from "./exam";
 import { signatureRefsIn } from "./journalRefs";
 import { ENTRY_VERSIONS_MAX, versionKey } from "./entryVersions";
 import { cutSite, restoreCut } from "./siteRemoval";
+import type { SiteCard } from "./sites";
+import { createYMeasure } from "./yMeasure";
+import { createYPoints } from "./yPoints";
 
 /** Dwa „telefony” i wymiana stanu w obie strony — jak po spotkaniu w sieci. */
 function pair() {
@@ -773,5 +776,111 @@ describe("pamięć oczyszczonych wpisów (audyt D10)", () => {
     const after = y.get().journal;
     expect(after.find((e) => e.id === "1")).toBe(before.find((e) => e.id === "1"));
     expect(after.find((e) => e.id === "2")!.text).toBe("nowy");
+  });
+});
+
+// 2.8: karty, punkty i pomiary liczone na budowę. Po każdej zmianie wynik ma być taki jak z nowego sklepu na tym samym
+// dokumencie (pełne przeliczenie), a budowa, której zmiana nie dotyczy, ma zostać tym samym obiektem.
+
+const SEP = "\u0001";
+const card = (id: string, over: Partial<SiteCard> = {}): SiteCard => ({ id, name: `Budowa ${id}`, address: "", investor: "", created: 1, ...over });
+const siteEntry = (id: string, over: Partial<JournalEntry> = {}): JournalEntry =>
+  ({ id, at: 1000, kind: "ok", topic: null, text: `tekst ${id}`, site: "Budowa a", siteId: "a", checked: [], images: [], ...over });
+const short = (id: string) => ({ id, text: `Brak ${id}`, qty: "2", status: "missing" as const, at: 1 });
+
+describe("karty budów w yStudy", () => {
+  it("po każdej zmianie budowy „a” stan jak liczony od zera, a budowa „b” to ten sam obiekt", () => {
+    const { a, b: other, docA, sync } = pair();
+    a.saveSite(card("a", { stages: [{ id: "s1", name: "Etap" }] }));
+    a.saveSite(card("b", { shortages: [short("x")] }));
+    const kept = a.get().sites.b;
+    const map = docA.getMap<unknown>("studySites"), items = docA.getMap<unknown>("studySiteItems");
+    const steps: Record<string, () => void> = {
+      "nowy wpis": () => a.addEntry(siteEntry("1")),
+      "wpis bez siteId": () => a.addEntry(siteEntry("2", { site: "Dom bez karty", siteId: undefined })),
+      "zmiana wpisu": () => a.updateEntry(siteEntry("1", { text: "poprawiony" })),
+      "nazwa budowy": () => a.saveSite(card("a", { name: "Nowa nazwa" }), "Budowa a"),
+      "brak": () => a.setSiteList("a", "short", [short("k")], []),
+      "etap": () => a.setSiteList("a", "stage", [{ id: "s1", name: "Etap", done: 5 }], [{ id: "s1", name: "Etap" }]),
+      "drugi telefon: karta i brak": () => { sync(); other.saveSite(card("a", { name: "Z drugiego", address: "Polna" })); other.setSiteList("a", "short", [short("z")], []); sync(); },
+      "karta jako zwykły obiekt z dawną listą": () => map.set("a", { ...card("a"), hours: [{ id: "2026-12-01", minutes: 60 }] }),
+      "zepsuta karta": () => map.set("a", { id: "inne", name: "x" }),
+      "karta wraca": () => map.set("a", card("a")),
+      "znacznik i pozycja wprost w mapie": () => docA.transact(() => { items.set(["a", "hours", "2026-12-02"].join(SEP), { minutes: 90 }); items.delete(["a", "short", "k"].join(SEP)); }),
+      "usunięcie i „Cofnij”": () => { const cut = cutSite(docA, a, "a"); expect(a.get().sites.a).toBeUndefined(); restoreCut(docA, a, cut); },
+      "kopia dokłada budowę": () => a.mergeIn({ ...a.dump(), sites: { ...a.dump().sites, c: card("c", { shortages: [short("c1")] }) } }),
+      "tablica Nauki": () => a.setColumn("x", "doing"),
+    };
+    for (const [name, step] of Object.entries(steps)) {
+      a.get();
+      step();
+      const fresh = createYStudy(docA);
+      expect(a.get(), name).toEqual(fresh.get());
+      expect(JSON.stringify(a.dump()), name).toBe(JSON.stringify(fresh.dump()));
+      expect(a.get().sites.b, name).toBe(kept);
+    }
+  });
+
+  it("przywrócenie całej kopii podmienia wszystkie budowy", () => {
+    const doc = new Y.Doc();
+    const y = createYStudy(doc);
+    y.saveSite(card("a", { shortages: [short("x")] }));
+    const backup = y.dump();
+    y.saveSite(card("a", { name: "Później" }));
+    y.saveSite(card("b"));
+    y.setSiteList("a", "short", [], [short("x")]);
+    y.get();
+    y.replaceAll(backup);
+    expect(y.get()).toEqual(createYStudy(doc).get());
+    expect(Object.keys(y.get().sites)).toEqual(["a"]);
+    expect(y.get().sites.a).toMatchObject({ name: "Budowa a", shortages: [{ id: "x" }] });
+  });
+});
+
+describe("punkty i pomiary na budowę", () => {
+  const room = { id: "r1", name: "Łazienka", order: 1 };
+  const point = (id: string, order: number) => ({ id, room: "r1", type: "wc", sides: [], steps: {}, order });
+
+  it("zmiana jednej budowy zostawia drugą i zgadza się z pełnym przeliczeniem", () => {
+    const { a: study, docA, docB, sync } = pair();
+    const p = createYPoints(docA), m = createYMeasure(docA);
+    const p2 = createYPoints(docB), m2 = createYMeasure(docB);
+    for (const s of ["a", "b"]) {
+      p.addRoom(s, room, [point("p1", 2), point("p2", 1)]);
+      m.saveCircuits(s, [{ id: "o1", order: 1, name: "Gniazda" }]);
+      m.patchHead(s, { person: "Jan" });
+    }
+    const kept = [p.get("b"), m.get("b")];
+    const points = docA.getMap<unknown>("studyPoints");
+    const steps: Record<string, () => void> = {
+      "odhaczenie": () => { p.savePoint("a", { ...point("p1", 2), steps: { podejscie: 5 } }); },
+      "pomiar": () => { m.patchCircuit("a", "o1", { pe: 0.4 }); },
+      "drugi telefon": () => { sync(); p2.savePoint("a", point("p3", 3)); p2.removePoint("a", "p2"); m2.saveCircuits("a", [{ id: "o2", order: 2, name: "Światło" }]); m2.patchHead("a", { person: undefined }); sync(); },
+      "punkt dodany i usunięty naraz, z odczytem w środku": () => docA.transact(() => {
+        points.set(["p", "a", "tmp"].join(SEP), point("tmp", 9));
+        p.get("a");
+        points.delete(["p", "a", "tmp"].join(SEP));
+      }),
+      "usunięcie pomieszczenia i „Cofnij”": () => { const cut = p.removeRoom("a", "r1")!; expect(p.get("a").points).toEqual([]); p.addRoom("a", cut.room, cut.points); },
+      "nowy protokół i „Cofnij”": () => { const cut = m.resetProtocol("a")!; expect(m.get("a").circuits[0].pe).toBeUndefined(); m.restoreProtocol(cut); },
+      "usunięcie budowy i „Cofnij”": () => {
+        const cut = cutSite(docA, study, "a");
+        expect([p.get("a").rooms, m.get("a").circuits]).toEqual([[], []]);
+        expect(m.all().has("a")).toBe(false);
+        restoreCut(docA, study, cut);
+      },
+      "kopia": () => { p.mergeDump({ sites: { c: { rooms: [room], points: [point("c1", 1)] } } }); m.mergeDump({ sites: { c: { circuits: [{ id: "o9", order: 1, name: "Płyta" }] } } }); },
+      "uszkodzona pozycja": () => { points.set(["p", "a", "zly"].join(SEP), 7); },
+    };
+    for (const [name, step] of Object.entries(steps)) {
+      p.get("a"); m.get("a");
+      step();
+      const freshP = createYPoints(docA), freshM = createYMeasure(docA);
+      for (const s of ["a", "b", "c"]) expect([p.get(s), m.get(s)], `${name}, ${s}`).toEqual([freshP.get(s), freshM.get(s)]);
+      expect(JSON.stringify([p.dump(), m.dump()]), name).toBe(JSON.stringify([freshP.dump(), freshM.dump()]));
+      expect(p.get("b"), name).toBe(kept[0]);
+      expect(m.get("b"), name).toBe(kept[1]);
+    }
+    expect(p.get("a").points.map((x) => x.id)).toEqual(["p1", "p3"]);
   });
 });

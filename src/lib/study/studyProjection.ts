@@ -26,6 +26,15 @@ const isColumn = (v: unknown): v is Column => v === "todo" || v === "doing" || v
  */
 const shown = new WeakMap<object, { base: JournalEntry | null; entry?: JournalEntry }>();
 
+/** 2.8: to samo dla kart budów: oczyszczona karta i liczba braków ponad limit na kartę z dokumentu. */
+const shownCards = new WeakMap<object, { card: SiteCard | null; dropped: number }>();
+function shownCard(raw: unknown): { card: SiteCard | null; dropped: number } {
+  if (!raw || typeof raw !== "object") return { card: null, dropped: 0 };
+  let memo = shownCards.get(raw);
+  if (!memo) shownCards.set(raw, memo = { card: cleanSite(raw), dropped: cleanShortagesCounted((raw as { shortages?: unknown }).shortages).dropped });
+  return memo;
+}
+
 const sameIds = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((v, i) => v === b[i]);
 
 /** Zostawia tylko znane klucze i poprawne wartości — uszkodzony zapis nie psuje widoku. */
@@ -53,7 +62,7 @@ export function sanitizeStudy(defaults: StudyState, stored: unknown): StudyState
   for (const [id, v] of Object.entries(s.missed ?? {})) if (v === true && questionIds.has(id)) missed[id] = true;
   const sites: Record<string, SiteCard> = {};
   for (const [id, raw] of Object.entries(s.sites ?? {})) {
-    const card = cleanSite(raw);
+    const { card } = shownCard(raw);
     if (card && card.id === id) sites[id] = card;
   }
   const journal: JournalEntry[] = [];
@@ -109,10 +118,10 @@ export function useStudyLists() {
 const customOf = (s: StudyState) => s.custom;
 
 /** Braki ponad limit na budowę — liczone z surowego dokumentu, zanim `cleanSite` je przytnie. */
-function droppedShortages(sites: Record<string, { shortages?: unknown }>): Record<string, number> {
+function droppedShortages(sites: Readonly<Record<string, SiteCard>>): Record<string, number> {
   const out: Record<string, number> = {};
   for (const [id, card] of Object.entries(sites)) {
-    const d = cleanShortagesCounted(card.shortages).dropped;
+    const d = shownCard(card).dropped;
     if (d > 0) out[id] = d;
   }
   return out;
@@ -159,8 +168,17 @@ let lastDir: { sites: StudyState["sites"]; journal: StudyState["journal"]; dir: 
  * dzielą jeden wynik, a zmiana tablicy Nauki czy quizu go nie przelicza (P3.1).
  */
 export function siteDirectoryOf(s: StudyState): SiteInfo[] {
-  if (lastDir?.sites !== s.sites || lastDir.journal !== s.journal) lastDir = { sites: s.sites, journal: s.journal, dir: siteDirectory(s.sites, s.journal) };
+  if (lastDir?.sites !== s.sites || lastDir.journal !== s.journal) {
+    lastDir = { sites: s.sites, journal: s.journal, dir: shareDirectory(lastDir?.dir ?? [], siteDirectory(s.sites, s.journal)) };
+  }
   return lastDir.dir;
+}
+
+/** 2.8: budowa bez zmian zostaje tym samym obiektem, także gdy zmieniła miejsce na liście; lista bez zmian — tą samą listą. */
+function shareDirectory(prev: SiteInfo[], next: SiteInfo[]): SiteInfo[] {
+  const byId = new Map(prev.map((x) => [x.id, x] as const));
+  const out = next.map((x) => structuralShare(byId.get(x.id), x));
+  return out.length === prev.length && out.every((x, i) => x === prev[i]) ? prev : out;
 }
 
 /** Spis budów bieżącego stanu; ta sama referencja, dopóki nie zmienią się karty budów ani dziennik. */

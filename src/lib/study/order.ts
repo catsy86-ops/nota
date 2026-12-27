@@ -26,9 +26,11 @@ export interface SiteOrder {
   since: number | null;
 }
 
+const hasMaterial = (e: JournalEntry) => (e.fittings?.length ?? 0) > 0 || (e.pipes?.length ?? 0) > 0;
+
 export function siteOrder(journal: readonly JournalEntry[], siteId: string, orderedAt?: number): SiteOrder {
   const after = orderedAt ?? -Infinity;
-  const picked = journal.filter((e) => entrySiteId(e) === siteId && (e.added ?? e.at) > after && ((e.fittings?.length ?? 0) > 0 || (e.pipes?.length ?? 0) > 0));
+  const picked = journal.filter((e) => entrySiteId(e) === siteId && (e.added ?? e.at) > after && hasMaterial(e));
   return {
     items: sumFittings(picked.map((e) => e.fittings)),
     pipes: sumPipes(picked.map((e) => e.pipes)),
@@ -100,9 +102,17 @@ export function wholesaleGroups(
   journal: readonly JournalEntry[],
   sites: readonly { id: string; name: string; archived?: number; orderedAt?: number; shortages?: readonly Shortage[] }[],
 ): WholesaleGroup[] {
+  // Wpisy z materiałem pogrupowane raz: `siteOrder` budowy nie przechodzi całego dziennika.
+  const bySite = new Map<string, JournalEntry[]>();
+  for (const e of journal) {
+    if (!hasMaterial(e)) continue;
+    const id = entrySiteId(e);
+    const list = bySite.get(id);
+    if (list) list.push(e); else bySite.set(id, [e]);
+  }
   return sites.flatMap((s) => {
     if (s.archived !== undefined) return [];
-    const order = siteOrder(journal, s.id, s.orderedAt);
+    const order = siteOrder(bySite.get(s.id) ?? [], s.id, s.orderedAt);
     const missing = (s.shortages ?? []).filter((x) => x.status === "missing");
     return order.items.length || order.pipes.length || missing.length ? [{ siteId: s.id, siteName: s.name, order, missing }] : [];
   });

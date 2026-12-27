@@ -357,6 +357,10 @@ export function restoreJournalEntry(entry: JournalEntry) {
   yStudy.restoreEntry(entry);
 }
 
+/**
+ * Usuwa wpis z pominięciem kosza: „Cofnij” po dodaniu wpisu. Usunięcie przez użytkownika idzie przez `trashJournalEntry`
+ * (`journalTrash.ts`).
+ */
 export function removeJournalEntry(id: string): JournalEntry | null {
   const removed = yStudy.removeEntry(id);
   // Karencja sprzątania plików od chwili usunięcia, nie od zrobienia zdjęcia: „Cofnij” i kopia dzienna oddają wpis ze zdjęciami.

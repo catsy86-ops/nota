@@ -1,14 +1,17 @@
+import { entrySiteId } from "./siteKey";
 import type { StudySiteCut } from "./yStudy";
 
 /**
  * Usunięcie całej budowy z dokumentu w jednej transakcji i „Cofnij” z dokładnym zrzutem (A1 planu 2026-12-02,
  * na razie dla przykładowej budowy). `yStudy` zdejmuje kartę, listy i wpisy; tu zdejmujemy resztę map, w których
  * klucz ma postać `rodzaj␁budowa␁…`: pomieszczenia i punkty, pomiary, rozliczenie, zlecenie z wyceną, rejestr wejść.
+ * Wpisy tej budowy z kosza (`yJournalTrash.ts`) znikają razem z nią, bo po przywróceniu nie miałyby karty.
  * Faktury (`studyInvoices`) zostają — to dokumenty księgowe, nie dane budowy.
  */
 
 const SEP = "\u0001";
 const SITE_KEYED_MAPS = ["studyPoints", "studyMeasure", "studyBilling", "studyJobs", "studyEntryCheck"] as const;
+const TRASH_MAP = "studyJournalTrash";
 const ORIGIN = "site-remove";
 
 export interface SiteCut {
@@ -28,6 +31,13 @@ interface StudyApi {
   restoreSite(cut: StudySiteCut): void;
 }
 
+/** Czy wartość z kosza wpisów (`{ at, entry }`) należy do budowy. */
+function trashedAt(value: unknown, siteId: string): boolean {
+  const e = (value as { entry?: { site?: unknown; siteId?: unknown } | null } | null)?.entry;
+  if (!e || typeof e !== "object") return false;
+  return entrySiteId({ site: typeof e.site === "string" ? e.site : "", ...(typeof e.siteId === "string" && e.siteId ? { siteId: e.siteId } : {}) }) === siteId;
+}
+
 const ownedBy = (key: string, siteId: string) => key.split(SEP)[1] === siteId;
 
 export function cutSite(doc: DocLike, study: StudyApi, siteId: string): SiteCut {
@@ -35,10 +45,10 @@ export function cutSite(doc: DocLike, study: StudyApi, siteId: string): SiteCut 
   let cut!: StudySiteCut;
   doc.transact(() => {
     cut = study.removeSite(siteId);
-    for (const name of SITE_KEYED_MAPS) {
+    for (const name of [...SITE_KEYED_MAPS, TRASH_MAP]) {
       const map = doc.getMap<unknown>(name);
       const gone: [string, unknown][] = [];
-      for (const [k, v] of Array.from(map.entries())) if (ownedBy(k, siteId)) { gone.push([k, v]); map.delete(k); }
+      for (const [k, v] of Array.from(map.entries())) if (name === TRASH_MAP ? trashedAt(v, siteId) : ownedBy(k, siteId)) { gone.push([k, v]); map.delete(k); }
       if (gone.length > 0) keyed[name] = gone;
     }
   }, ORIGIN);

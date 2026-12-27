@@ -52,6 +52,9 @@ const STATUSES: ShortageStatus[] = ["missing", "ordered", "delivered"];
 
 const clip = (v: unknown, max: number) => (typeof v === "string" ? v.trim().replace(/\s+/g, " ").slice(0, max) : "");
 
+/** Ile pozycji ucięto z listy, którą już raz oczyszczono: karta przechodzi przez czyszczenie kilka razy, a liczba ma przetrwać. */
+const cutFrom = new WeakMap<object, number>();
+
 /**
  * Dowolne wejście z dokumentu → lista braków (najwyżej `SHORTAGES_MAX`, w kolejności wejścia) i liczba
  * poprawnych pozycji, których nie weszło przez limit. `list` = `undefined` dla karty bez listy.
@@ -64,7 +67,7 @@ export function cleanShortagesCounted(raw: unknown): { list: Shortage[] | undefi
   if (!Array.isArray(raw)) return { list: undefined, dropped: 0 };
   const out: Shortage[] = [];
   const seen = new Set<string>();
-  let dropped = 0;
+  let dropped = cutFrom.get(raw) ?? 0;
   for (const v of raw) {
     if (!v || typeof v !== "object") continue;
     const s = v as Partial<Shortage>;
@@ -84,16 +87,20 @@ export function cleanShortagesCounted(raw: unknown): { list: Shortage[] | undefi
     });
   }
   if (out.length > SHORTAGES_MAX) {
-    dropped = out.length - SHORTAGES_MAX;
+    const over = out.length - SHORTAGES_MAX;
+    dropped += over;
     const order = (x: Shortage) => [x.status === "delivered" ? 0 : 1, x.status === "delivered" ? x.changed ?? x.at : x.at] as const;
     const gone = new Set(
       [...out]
         .sort((a, b) => { const [ga, ta] = order(a); const [gb, tb] = order(b); return ga - gb || ta - tb || (a.id < b.id ? -1 : 1); })
-        .slice(0, dropped)
+        .slice(0, over)
         .map((x) => x.id),
     );
-    return { list: out.filter((x) => !gone.has(x.id)), dropped };
+    const list = out.filter((x) => !gone.has(x.id));
+    cutFrom.set(list, dropped);
+    return { list, dropped };
   }
+  if (dropped > 0) cutFrom.set(out, dropped);
   return { list: out, dropped };
 }
 

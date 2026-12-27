@@ -1,7 +1,7 @@
 import { Fragment, lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useState, type MouseEvent } from "react";
 import { flushSync } from "react-dom";
 import { weekSeparators } from "@/lib/study/journalWeeks";
-import { Archive, Car, FileArchive, Clock, ChevronDown, ChevronRight, FileText, Flag, Images, LayoutGrid, MapPin, PackageCheck, Receipt, Plus, Search, SlidersHorizontal, Sunrise, TriangleAlert, Truck, Wrench, X } from "lucide-react";
+import { Archive, Car, FileArchive, Clock, ChevronDown, ChevronRight, FileText, Flag, Images, LayoutGrid, MapPin, PackageCheck, Receipt, Plus, Search, SlidersHorizontal, Sunrise, Trash2, TriangleAlert, Truck, Wrench, X } from "lucide-react";
 import { studyReminders } from "@/lib/study/reminders";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
@@ -41,6 +41,8 @@ const InvoicesDialog = lazy(() => import("./InvoicesDialog").then((m) => ({ defa
 const AccountantExportDialog = lazy(() => import("./AccountantExportDialog").then((m) => ({ default: m.AccountantExportDialog })));
 const VanDialog = lazy(() => import("./VanDialog").then((m) => ({ default: m.VanDialog })));
 const MileageDialog = lazy(() => import("./MileageDialog").then((m) => ({ default: m.MileageDialog })));
+const JournalTrashDialog = lazy(() => import("./JournalTrashDialog").then((m) => ({ default: m.JournalTrashDialog })));
+import { useJournalTrash } from "@/lib/study/journalTrash";
 import { EndDaySheet } from "./EndDaySheet";
 import { StartDaySheet } from "./StartDaySheet";
 import { JournalToolsSheet, type JournalTool } from "./JournalToolsSheet";
@@ -173,6 +175,7 @@ export function StudyJournal({ onPractice, cardRequest = 0 }: { onPractice: (top
   const used = useMemo(() => dir.filter((x) => x.count > 0 || x.stored), [dir]);
   const jobs = useJobs();
   const received = useInvoicedBySite();
+  const trashCount = useJournalTrash(dayNow).length;
   const invoiceCount = useInvoices().length;
   const unpaid = useMemo(() => unpaidTotal(jobs, received), [jobs, received]);
   // H1.4: wspólna lista do hurtowni ze wszystkich budów w toku.
@@ -190,6 +193,7 @@ export function StudyJournal({ onPractice, cardRequest = 0 }: { onPractice: (top
     { testId: "end-day-open", group: "Dzień", label: "Zakończ dzień", icon: <Flag />, onSelect: () => show("endDay") },
     { testId: "photo-day-open", group: "Dzień", label: "Zdjęcia z dnia", icon: <Images />, title: "Zdjęcia z galerii jako wpisy z godziną zrobienia", onSelect: () => show("photoDay") },
     { testId: "mileage-open", group: "Dzień", label: "Kilometrówka", icon: <Car />, onSelect: () => show("mileage") },
+    ...(trashCount > 0 ? [{ testId: "journal-trash-open", group: "Dzień" as const, label: `Kosz wpisów (${trashCount})`, icon: <Trash2 />, title: "Usunięte wpisy z ostatnich 30 dni", onSelect: () => show("trash") }] : []),
     { testId: "van-open", group: "Materiał", label: "Auto", icon: <Truck />, badge: vanBuy.length > 0 ? <span className="text-warning-ink">dokupić {vanBuy.length}</span> : undefined, onSelect: () => show("van") },
     ...(wholesaleCount > 0 ? [{ testId: "wholesale-open", group: "Materiał" as const, label: `Do hurtowni (${wholesaleCount})`, icon: <PackageCheck />, onSelect: () => show("wholesale") }] : []),
     { testId: "jobs-open", group: "Pieniądze", label: jobs.size > 0 ? `Zlecenia (${jobs.size})` : "Zlecenia", icon: <Wrench />, badge: unpaid > 0 ? <span className="font-mono tabular-nums text-primary-ink">{money(unpaid)}</span> : undefined, onSelect: () => show("jobs") },
@@ -313,7 +317,7 @@ export function StudyJournal({ onPractice, cardRequest = 0 }: { onPractice: (top
             art={<EmptySketch paths={JOURNAL_GLYPH} size="inline" />}
             title="Brak wpisów"
             description="Zapisz, co robisz na budowie — dziennik połączy to z tematami, które przerabiasz."
-            actions={<div className="flex flex-wrap justify-center gap-2"><Button size="sm" className="coarse:h-11" onClick={newEntry}><Plus className="size-4" aria-hidden />{hasDraft ? "Dokończ wpis" : "Dodaj wpis"}</Button><Button size="sm" variant="outline" className="coarse:h-11" onClick={() => show("newSite")}>Nowa budowa</Button>{/* Auto i kilometrówka nie zależą od wpisów dziennika — nie znikają przy pustym dzienniku. */}<Button size="sm" variant="outline" className="coarse:h-11" onClick={() => show("van")} data-testid="van-open-empty">Auto</Button><Button size="sm" variant="outline" className="coarse:h-11" onClick={() => show("mileage")} data-testid="mileage-open-empty">Kilometrówka</Button></div>}
+            actions={<div className="flex flex-wrap justify-center gap-2"><Button size="sm" className="coarse:h-11" onClick={newEntry}><Plus className="size-4" aria-hidden />{hasDraft ? "Dokończ wpis" : "Dodaj wpis"}</Button><Button size="sm" variant="outline" className="coarse:h-11" onClick={() => show("newSite")}>Nowa budowa</Button>{/* Auto i kilometrówka nie zależą od wpisów dziennika — nie znikają przy pustym dzienniku. */}<Button size="sm" variant="outline" className="coarse:h-11" onClick={() => show("van")} data-testid="van-open-empty">Auto</Button><Button size="sm" variant="outline" className="coarse:h-11" onClick={() => show("mileage")} data-testid="mileage-open-empty">Kilometrówka</Button>{trashCount > 0 && <Button size="sm" variant="outline" className="coarse:h-11" onClick={() => show("trash")} data-testid="journal-trash-open-empty">Kosz wpisów ({trashCount})</Button>}</div>}
             className="xl:col-start-1"
           />
         ) : (
@@ -593,6 +597,11 @@ export function StudyJournal({ onPractice, cardRequest = 0 }: { onPractice: (top
       {is.mileage && (
         <Suspense fallback={null}>
           <MileageDialog open onOpenChange={toggler("mileage")} dir={dir} />
+        </Suspense>
+      )}
+      {is.trash && (
+        <Suspense fallback={null}>
+          <JournalTrashDialog open onOpenChange={toggler("trash")} dir={dir} now={dayNow} />
         </Suspense>
       )}
       <WholesaleOrderDialog open={is.wholesale} onOpenChange={toggler("wholesale")} groups={wholesale} van={vanBuy} dir={dir} />

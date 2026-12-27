@@ -12,11 +12,13 @@ import { journalEditImageRefs } from "./entrySheet";
  * zdjęcia leżą w `imageStore`, zanim wpis się zapisze — i dawny zapis z localStorage, dopóki
  * to urządzenie go nie przeniosło. Bez tej listy zdjęcia znikałyby po karencji.
  *
+ * `doc` podaje kopia zapasowa: dokument bez kosza wpisów (`withoutJournalTrash`).
+ *
  * Bez `store.ts`: ten moduł jest w głównej paczce (odśmiecanie, kopia
  * zapasowa), a sklep ciągnie za sobą cały materiał do nauki (`content.ts`).
  */
-export function journalImageRefs(): Set<string> {
-  const refs = journalRefsIn(yjsStore.doc);
+export function journalImageRefs(doc: Parameters<typeof journalRefsIn>[0] = yjsStore.doc): Set<string> {
+  const refs = journalRefsIn(doc);
   const addFrom = (images: unknown) => {
     if (Array.isArray(images)) for (const r of images) if (typeof r === "string" && isImageRef(r)) refs.add(r);
   };

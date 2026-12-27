@@ -1,5 +1,6 @@
 import { yjsStore } from "@/lib/yjsStore";
 import { GC_LOCK, withExclusiveLock } from "@/lib/tabLock";
+import { logDiag } from "@/lib/diagnostics";
 import type { GcKeep } from "@/lib/imageStore";
 
 /**
@@ -16,6 +17,16 @@ export async function gcInputs(now = Date.now()): Promise<{ used: Set<string>; k
   await yjsStore.ready();
   if (!yjsStore.loadedFromDisk()) throw new Error("Dane nie wczytały się z dysku");
   return { used: new Set<string>([...yjsStore.referencedImages(), ...journalImageRefs(), ...vault.used]), keep: vault.keep };
+}
+
+/**
+ * Wpisy z budowy leżące w koszu ponad 30 dni znikają na dobre (automatyczne sprzątanie po starcie, `useNotes`).
+ * Błąd nie wstrzymuje odśmiecania: wpis zostaje w koszu razem ze zdjęciami do następnego razu.
+ */
+export async function purgeWorkTrash(now: number): Promise<void> {
+  try {
+    await (await import("@/lib/study/journalTrash")).purgeJournalTrash(now);
+  } catch (err) { logDiag("warn", "fileCleanup", "journal trash purge failed", err); }
 }
 
 export async function scanUnusedFiles(): Promise<{ count: number; bytes: number }> {

@@ -6,7 +6,7 @@ import { closeJournalSheet, openJournalEdit, openJournalSheet } from "@/lib/stud
 
 const addJournalEntry = vi.fn();
 const updateJournalEntry = vi.fn();
-const removeJournalEntry = vi.fn();
+const trashJournalEntry = vi.fn();
 const toastWithUndo = vi.fn();
 
 vi.mock("@/lib/study/store", async (importOriginal) => {
@@ -16,8 +16,6 @@ vi.mock("@/lib/study/store", async (importOriginal) => {
     useStudy: () => ({ journal: [], sites: {}, site: "Dom Kowalski", custom: [], warnings: {} }), useStudyJournal: () => ({ journal: [], sites: {}, site: "Dom Kowalski", custom: [], warnings: {} }).journal, useStudySites: () => ({ journal: [], sites: {}, site: "Dom Kowalski", custom: [], warnings: {} }).sites, useStudySlice: (sel: (s: never) => unknown) => sel(({ journal: [], sites: {}, site: "Dom Kowalski", custom: [], warnings: {} }) as never),
     addJournalEntry: (...a: unknown[]) => addJournalEntry(...a),
     updateJournalEntry: (...a: unknown[]) => updateJournalEntry(...a),
-    removeJournalEntry: (...a: unknown[]) => removeJournalEntry(...a),
-    restoreJournalEntry: vi.fn(),
     setSite: vi.fn(),
     setSiteGeo: vi.fn(),
     setSiteShortages: vi.fn(),
@@ -25,6 +23,7 @@ vi.mock("@/lib/study/store", async (importOriginal) => {
     columnOf: () => "todo",
   };
 });
+vi.mock("@/lib/study/journalTrash", async (original) => ({ ...(await original<typeof import("@/lib/study/journalTrash")>()), trashJournalEntry: (...a: unknown[]) => trashJournalEntry(...a) }));
 vi.mock("@/lib/undoToast", () => ({ toastWithUndo: (...a: unknown[]) => toastWithUndo(...a) }));
 vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => false }));
 const dictation = vi.hoisted(() => ({ onRecord: undefined as (() => void) | undefined }));
@@ -55,7 +54,7 @@ const savedEntry: JournalEntry = {
 beforeEach(() => {
   addJournalEntry.mockReset().mockReturnValue(null);
   updateJournalEntry.mockReset();
-  removeJournalEntry.mockReset();
+  trashJournalEntry.mockReset();
   toastWithUndo.mockReset();
   clearJournalDraft();
 });
@@ -142,13 +141,13 @@ describe("JournalEntrySheet — wpis z budowy", () => {
     expect(updateJournalEntry).toHaveBeenCalledWith("e1", expect.objectContaining({ text: "Przeciek naprawiony", kind: "problem" }));
   });
 
-  it("„Usuń” w edycji kasuje wpis z możliwością cofnięcia", () => {
-    removeJournalEntry.mockReturnValue(savedEntry);
+  it("„Usuń” w edycji przenosi wpis do kosza z możliwością cofnięcia", () => {
+    trashJournalEntry.mockReturnValue(savedEntry);
     openJournalEdit(savedEntry);
     renderSheet();
     fireEvent.click(screen.getByRole("button", { name: "Usuń" }));
 
-    expect(removeJournalEntry).toHaveBeenCalledWith("e1");
+    expect(trashJournalEntry).toHaveBeenCalledWith("e1");
     expect(toastWithUndo).toHaveBeenCalledWith("Usunięto wpis", expect.any(Function), expect.anything());
   });
 });

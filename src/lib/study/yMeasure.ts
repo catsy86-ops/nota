@@ -1,6 +1,7 @@
 import * as Y from "yjs";
 import { blankCircuit, blankHead, byCircuitOrder, CIRCUITS_MAX, cleanCircuit, cleanMeasureHead, isMeasureId, type CircuitTest, type MeasureHead, type SiteMeasure } from "./measure";
 import { mergeStored } from "@/lib/extraFields";
+import { createSiteSnapshot, type SiteItem } from "./siteSnapshot";
 
 /**
  * Pomiary instalacji elektrycznej w Y.Doc notatek — synchronizacja i kopia jak reszta danych. Mapa `studyMeasure`:
@@ -35,37 +36,22 @@ interface MeasureDump {
   sites: Record<string, { circuits: unknown[]; head?: unknown }>;
 }
 
+function siteMeasure(items: readonly SiteItem[]): SiteMeasure | undefined {
+  const circuits: CircuitTest[] = [];
+  let head: MeasureHead | undefined;
+  for (const [[kind, , id], v] of items) {
+    if (kind === "c" && id) { const c = cleanCircuit(v); if (c && c.id === id) circuits.push(c); }
+    else if (kind === "h" && id === undefined) head = cleanMeasureHead(v);
+  }
+  return circuits.length > 0 || head ? { circuits: circuits.sort(byCircuitOrder), head: head ?? {} } : undefined;
+}
+
 export function createYMeasure(doc: Y.Doc) {
   const map = doc.getMap<unknown>("studyMeasure");
-  let snapshot: ReadonlyMap<string, SiteMeasure> | null = null;
-  const listeners = new Set<() => void>();
-  map.observe(() => {
-    snapshot = null;
-    listeners.forEach((l) => l());
-  });
-
-  /** Pomiary wszystkich budów; ta sama mapa do następnej zmiany (podpowiedź nagłówka z innych budów). */
-  function all(): ReadonlyMap<string, SiteMeasure> {
-    if (snapshot) return snapshot;
-    const out = new Map<string, SiteMeasure>();
-    const of = (site: string) => { let s = out.get(site); if (!s) { s = { circuits: [], head: {} }; out.set(site, s); } return s; };
-    for (const [k, v] of map.entries()) {
-      const [kind, site, id] = k.split(SEP);
-      if (!site) continue;
-      if (kind === "c" && id) { const c = cleanCircuit(v); if (c && c.id === id) of(site).circuits.push(c); }
-      else if (kind === "h" && id === undefined) of(site).head = cleanMeasureHead(v);
-    }
-    for (const s of out.values()) s.circuits.sort(byCircuitOrder);
-    snapshot = out;
-    return out;
-  }
+  // `all`: pomiary wszystkich budów (podpowiedź nagłówka z innych budów).
+  const { all, subscribe } = createSiteSnapshot(map, siteMeasure);
 
   const get = (site: string): SiteMeasure => all().get(site) ?? EMPTY;
-
-  function subscribe(cb: () => void): () => void {
-    listeners.add(cb);
-    return () => listeners.delete(cb);
-  }
 
   const writeCircuit = (site: string, c: CircuitTest) => map.set(circuitKey(site, c.id), mergeStored(c, map.get(circuitKey(site, c.id)), CIRCUIT_KNOWN));
 

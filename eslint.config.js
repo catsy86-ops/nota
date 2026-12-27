@@ -110,6 +110,9 @@ export default tseslint.config(
       "src/lib/weight/yWeight.test.ts",
       "src/lib/study/yStudy.ts",
       "src/lib/study/yStudy.test.ts",
+      // Kosz wpisów z budowy: osobna mapa poza paczką startową i test scalania dwóch dokumentów.
+      "src/lib/study/yJournalTrash.ts",
+      "src/lib/study/yJournalTrash.test.ts",
       "src/lib/study/properties.prop.test.ts",
       // Odżywki: warstwa Yjs w dokumencie notatek (wzorem yStudy/yDebts), testy na własnym Y.Doc.
       "src/lib/supplements/ySupplements.ts",

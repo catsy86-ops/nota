@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EMPTY_SHIFT_DATA, type ShiftData } from "@/lib/shifts/model";
 import { buildJournalReport, dayKeyOf, reportBody } from "./report";
-import { cleanSiteHours, dayHours, entriesByDay, evenShare, parseHours, siteMinutesInRange, siteMinutesOn } from "./siteHours";
+import { cleanSiteHours, dayHours, entriesByDay, evenShare, parseHours, siteMinutesByDay, siteMinutesIndex, siteMinutesOn, sumSiteMinutes } from "./siteHours";
 import { siteKey } from "./sites";
 import type { JournalEntry } from "./yStudy";
 
@@ -113,7 +113,9 @@ describe("evenShare", () => {
   });
 });
 
-describe("siteMinutesInRange — suma godzin budowy (1.4 planu Praca 2026-10-24)", () => {
+const siteMinutesInRange = (...args: Parameters<typeof siteMinutesByDay>) => sumSiteMinutes(siteMinutesByDay(...args));
+
+describe("sumSiteMinutes — suma godzin budowy (1.4 planu Praca 2026-10-24)", () => {
   const workOf = (key: string) => (shifts.days[key] ? WORK : 0);
 
   it("jedyna budowa dnia dostaje cały dzień, dzień z dwiema budowami bez podziału jest nierozdzielony", () => {
@@ -131,5 +133,25 @@ describe("siteMinutesInRange — suma godzin budowy (1.4 planu Praca 2026-10-24)
     expect(siteMinutesInRange(journal, {}, A, "2026-10-15", "2026-10-15", workOf, dayKeyOf)).toEqual({ minutes: WORK, unsplit: 0 });
     const cards = { [B]: { name: "Polna 2", hours: [{ id: "2026-10-20", minutes: 3 * 60 }] } };
     expect(siteMinutesInRange(journal, cards, B, "2026-10-16", "2026-10-31", workOf, dayKeyOf)).toEqual({ minutes: 3 * 60, unsplit: 0 });
+  });
+});
+
+describe("siteMinutesIndex — wiele budów z jednego dziennika (2.8)", () => {
+  it("każda budowa i zakres jak przy liczeniu dnia z całego dziennika i wszystkich kart", () => {
+    const names = ["Lipowa 5", "Polna 2", "Krótka 1", ""];
+    // Wpisy z `siteId` i bez, dni z jedną i kilkoma budowami, godziny także w dniu bez wpisu i na budowie bez wpisów.
+    const mixed = Array.from({ length: 60 }, (_, i) => ({ ...e(`m${i}`, at(1 + (i * 7) % 20, 8), names[(i * 5 + (i >> 2)) % 4]), ...(i % 3 ? {} : { siteId: "karta" }) }));
+    const hours = (...days: number[]) => days.map((d) => ({ id: dayKeyOf(at(d, 0)), minutes: 60 + d }));
+    const cards = { [A]: { name: "Lipowa 5", hours: hours(2, 9, 25) }, karta: { name: "Karta", hours: hours(2, 3) }, pusta: { name: "Pusta", hours: hours(4) }, bez: { name: "Bez godzin" } };
+    const workOf = (key: string) => (key.endsWith("5") ? 0 : WORK);
+    const minutes = siteMinutesIndex(mixed, cards, workOf, dayKeyOf);
+    for (const id of [A, B, siteKey("Krótka 1"), "karta", "pusta", "bez", "nieznana"]) {
+      for (const [from, to] of [["2026-10-01", "2026-10-31"], ["2026-10-04", "2026-10-09"]]) {
+        const all = Array.from({ length: 31 }, (_, i) => dayKeyOf(at(i + 1, 0))).filter((d) => d >= from && d <= to)
+          .map((day) => ({ day, split: dayHours(mixed, cards, workOf(day), day, dayKeyOf) }))
+          .filter((x) => x.split.sites.some((s) => s.siteId === id));
+        expect(minutes(id, from, to), `${id} ${from}`).toEqual(all.map((x) => ({ day: x.day, minutes: siteMinutesOn(x.split, id) })));
+      }
+    }
   });
 });

@@ -181,6 +181,16 @@ describe("H1.4 — jedna lista do hurtowni", () => {
     expect(wholesaleText(groups)).toBe("Zamówienie do hurtowni\n\nNa budowę: Dom Kowalski\n- Zawór kulowy: 2 szt.\n- Kolano 16: 4 szt.");
   });
 
+  it("zamówienie każdej budowy takie samo jak liczone z całego dziennika, także z wpisów bez `siteId`", () => {
+    const names = ["Dom Kowalski", "Lipowa 5", ""];
+    const journal = Array.from({ length: 30 }, (_, i) => ({
+      ...entry(`w${i}`, day(1 + (i % 9)), i % 4 ? [{ name: ["Kolano 16", "kolano 16", "Trójnik"][i % 3], qty: 1 + (i % 5) }] : undefined, names[i % 3], i % 7 ? undefined : "karta"),
+      ...(i % 5 ? {} : { pipes: [{ name: "PEX 16", cm: 100 + i }] }),
+    }));
+    const sites = [{ id: SITE, name: "Dom Kowalski", orderedAt: day(3) }, { id: siteKey("Lipowa 5"), name: "Lipowa 5" }, { id: "karta", name: "Karta" }];
+    expect(wholesaleGroups(journal, sites).map((g) => g.order)).toEqual(sites.map((s) => siteOrder(journal, s.id, s.orderedAt)));
+  });
+
   it("numer hurtowni: wspólny dla budów albo żaden", () => {
     expect(sharedSupplierPhone(["600 100 200", "+48600100200", undefined])).toBe("48600100200");
     expect(sharedSupplierPhone(["600100200", "700100200"])).toBeUndefined();

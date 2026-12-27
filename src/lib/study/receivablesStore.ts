@@ -10,7 +10,7 @@ import { useJobs } from "./jobsStore";
 import { getSitePoints, subscribePoints } from "./pointsStore";
 import { receivables, type Receivables } from "./receivables";
 import { dayKeyOf, workOn } from "./report";
-import { siteMinutesInRange } from "./siteHours";
+import { siteMinutesIndex, sumSiteMinutes } from "./siteHours";
 import { siteStatement } from "./siteStatement";
 import { siteExtraWorks } from "./extraWorks";
 import { useSiteDirectory, useStudyJournal } from "./studyProjection";
@@ -48,6 +48,9 @@ export function useReceivables(): Receivables {
     const today = localDayKey();
     const workOf = (key: string) => workOn(shifts, key)?.minutes ?? 0;
     const statements = new Map<string, BillingStatement>();
+    // Raz dla wszystkich budów: przy każdej osobno cały dziennik byłby grupowany od nowa.
+    const minutesOf = siteMinutesIndex(journal, cards, workOf, dayKeyOf);
+    const extraEntries = journal.filter((e) => e.extraWork);
     const siteInvoices = new Map<string, { number: string; dueDate?: string }>();
     for (const site of dir) {
       if (site.archived) continue;
@@ -56,13 +59,13 @@ export function useReceivables(): Receivables {
       const job = jobs.get(site.id);
       const billing = job ? NO_BILLING : getSiteBilling(site.id);
       // P2.1: zaakceptowane roboty dodatkowe liczą się niezależnie od sposobu rozliczenia (jak w karcie, `SiteBillingDues`).
-      const works = siteExtraWorks(journal, site.id);
+      const works = siteExtraWorks(extraEntries, site.id);
       const extras = !job ? works : job.status === "paid" ? [] : worksOutsideQuote(works, job.items);
       if (billing.modes.length === 0 && !extras.some((w) => w.accepted !== undefined && w.amount !== undefined)) continue;
       // Faktury z dawnego rozliczenia opłacały dawną robotę: ich wpłaty nie mogą pokryć robót dodatkowych zlecenia.
       const invoiced = job ? undefined : billedInvoices(invoices, statuses, site.id);
       if (invoiced) siteInvoices.set(site.id, invoiced.last);
-      const hours = siteMinutesInRange(journal, cards, site.id, "0000-01-01", today, workOf, dayKeyOf);
+      const hours = sumSiteMinutes(minutesOf(site.id, "0000-01-01", today));
       statements.set(site.id, siteStatement({ site, billing, hours, points: getSitePoints(site.id).points, extras, invoiced }));
     }
     const created = new Map(dir.map((s) => [s.id, s.created]));

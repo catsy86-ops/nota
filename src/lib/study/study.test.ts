@@ -216,11 +216,11 @@ describe("dziennik z budowy", () => {
   });
 
   it("siteDirectoryOf: jeden spis budów na stan dokumentu, nowy po zmianie", () => {
-    addJournalEntry({ kind: "ok", topic: null, text: "Pion" }, 1000);
+    addJournalEntry({ kind: "ok", topic: null, text: "Pion", site: "Lipowa 5" }, 1000);
     const before = siteDirectoryOf(getStudy());
     expect(siteDirectoryOf(getStudy())).toBe(before);
     expect(before).toEqual(siteDirectory(getStudy().sites, getStudy().journal));
-    addJournalEntry({ kind: "ok", topic: null, text: "Drugi" }, 2000);
+    addJournalEntry({ kind: "ok", topic: null, text: "Drugi", site: "Lipowa 5" }, 2000);
     expect(siteDirectoryOf(getStudy())).not.toBe(before);
   });
 

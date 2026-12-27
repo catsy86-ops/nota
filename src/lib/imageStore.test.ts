@@ -171,6 +171,26 @@ describe("niezaufane dane obrazu (A03/A04)", () => {
     } finally { make.mockRestore(); }
   });
 
+  it("widok z oryginałem (nieudana miniatura) nie zwalnia miniatury innego widoku", async () => {
+    const thumbMod = await import("./imageThumb");
+    const make = vi.spyOn(thumbMod, "makeThumbBlob").mockRejectedValueOnce(new Error("brak pamięci")).mockResolvedValue(new Blob(["mini"]));
+    const revoke = vi.spyOn(URL, "revokeObjectURL");
+    try {
+      const ref = await store.putBytes(new Uint8Array([7]), "image/jpeg");
+      const shown: (string | null)[] = [];
+      const stopA = store.watchUrl(ref, (u) => shown.push(u), "md");
+      await vi.waitFor(() => expect(shown).toHaveLength(1));
+      const stopB = store.watchUrl(ref, (u) => shown.push(u), "md");
+      await vi.waitFor(() => expect(shown).toHaveLength(2));
+      expect(shown[1]).not.toBe(shown[0]);
+      vi.useFakeTimers();
+      stopA();
+      vi.advanceTimersByTime(600_000);
+      expect(revoke.mock.calls.map((c) => c[0])).toEqual([shown[0]]);
+      stopB();
+    } finally { vi.useRealTimers(); make.mockRestore(); revoke.mockRestore(); }
+  });
+
   it("miniatury powstają najwyżej po dwie naraz, a nieudana próba nie jest zapamiętana", async () => {
     const thumbMod = await import("./imageThumb");
     let now = 0, most = 0;

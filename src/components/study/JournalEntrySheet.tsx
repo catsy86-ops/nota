@@ -28,7 +28,8 @@ import { RECORD_INSTEAD_TOAST, useDictation } from "@/hooks/useDictation";
 import { JOURNAL_MAX_RECORDINGS } from "@/lib/study/journalEntry";
 import { canRecordVoice } from "@/lib/voiceSupport";
 import { useStableFn } from "@/hooks/useLatestRef";
-import { addJournalEntry, columnOf, getStudy, removeJournalEntry, restoreJournalEntry, revertJournalEntry, setSiteGeo, setSiteStages, updateJournalEntry, useSiteDirectory, type JournalKind, useStudyJournal, useStudySlice } from "@/lib/study/store";
+import { addJournalEntry, columnOf, getStudy, revertJournalEntry, setSiteGeo, setSiteStages, updateJournalEntry, useSiteDirectory, type JournalKind, useStudyJournal, useStudySlice } from "@/lib/study/store";
+import { TRASHED_HINT, trashJournalEntry, undoTrashEntry } from "@/lib/study/journalTrash";
 import { clearJournalDraft, EMPTY_DRAFT, draftElsewhere, draftSiteName, draftSitePin, getJournalDraft, moveEmptyDraft, patchJournalDraft, useJournalDraft } from "@/lib/study/draft";
 import { getEditDraft, putEditDraft, type JournalEditForm } from "@/lib/study/editDraft";
 import { closeJournalSheet, discardJournalEdit, openJournalEdit, getJournalEditBase, getJournalEditForm, markFreshEntry, patchJournalEditForm, takeVoiceRequest, useJournalEditForm, useJournalSheet } from "@/lib/study/entrySheet";
@@ -351,10 +352,10 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
 
   function remove() {
     if (!editing) return;
-    const entry = removeJournalEntry(editing);
+    const entry = trashJournalEntry(editing);
     discardJournalEdit(editing);
     closeJournalSheet();
-    if (entry) toastWithUndo("Usunięto wpis", () => restoreJournalEntry(entry), { id: "journal-removed", rows: [entry.id] });
+    if (entry) toastWithUndo("Usunięto wpis", () => undoTrashEntry(entry), { description: TRASHED_HINT, id: "journal-removed", rows: [entry.id] });
   }
 
   /** Zamknięcie bez zapisu: szkic i zmiany zostają, a przy edycji dymek mówi, że wpis jeszcze ich nie ma. */

@@ -132,27 +132,43 @@ interface SiteMinutesSum {
 }
 
 /**
- * Godziny budowy w dniach `from`–`to` (włącznie, „RRRR-MM-DD”) — suma `siteMinutesOn` po dniach,
- * w których budowa ma wpis albo wpisane godziny (inne dni nic jej nie dają). `workOf` = czas pracy dnia
- * z Grafiku (`workOn` w `report.ts`). Dziennik grupowany raz po dniach — `dayHours` dostaje tylko wpisy dnia.
+ * Godziny wielu budów z jednego dziennika (2.8): wpisy grupowane raz, a podział dnia liczony raz, przy pierwszym pytaniu —
+ * „Należności” pytają o każdą budowę. Wynik żyje tyle, co wywołujący; bez pamięci globalnej, więc nic się nie starzeje.
  */
-/** Minuty budowy dzień po dniu w zakresie (`null` = dzień z kilkoma budowami bez podziału), od najstarszego. */
+export function siteMinutesIndex(
+  journal: readonly JournalEntry[], cards: HoursCards, workOf: (key: string) => number, dayKeyOf: (at: number) => string,
+): (siteId: string, from: string, to: string) => { day: string; minutes: number | null }[] {
+  const byDay = entriesByDay(journal, dayKeyOf);
+  const daysOf = new Map<string, Set<string>>();
+  /** Budowy dnia: z wpisami albo wpisanymi godzinami — pozostałe karty nic do podziału nie wnoszą. */
+  const sitesOf = new Map<string, Set<string>>();
+  const link = (map: Map<string, Set<string>>, key: string, value: string) => { const set = map.get(key); if (set) set.add(value); else map.set(key, new Set([value])); };
+  const add = (day: string, id: string) => { link(daysOf, id, day); link(sitesOf, day, id); };
+  for (const [day, list] of byDay) for (const e of list) add(day, entrySiteId(e));
+  for (const [id, card] of Object.entries(cards)) for (const h of card.hours ?? []) add(h.id, id);
+  const splits = new Map<string, DayHours>();
+  const splitOf = (key: string): DayHours => {
+    let split = splits.get(key);
+    if (!split) {
+      const own = Object.fromEntries([...sitesOf.get(key) ?? []].flatMap((id) => (cards[id] ? [[id, cards[id]] as const] : [])));
+      splits.set(key, split = dayHours(byDay.get(key) ?? [], own, workOf(key), key, dayKeyOf));
+    }
+    return split;
+  };
+  return (siteId, from, to) => [...daysOf.get(siteId) ?? []].filter((d) => d >= from && d <= to).sort()
+    .map((day) => ({ day, minutes: siteMinutesOn(splitOf(day), siteId) }));
+}
+
+/**
+ * Minuty budowy dzień po dniu w zakresie `from`–`to` (włącznie, „RRRR-MM-DD”), od najstarszego; `null` = dzień z kilkoma
+ * budowami bez podziału. Dni, w których budowa ma wpis albo wpisane godziny (inne nic jej nie dają). `workOf` = czas pracy
+ * dnia z Grafiku (`workOn` w `report.ts`). Dla wielu budów naraz: `siteMinutesIndex`.
+ */
 export function siteMinutesByDay(
   journal: readonly JournalEntry[], cards: HoursCards, siteId: string, from: string, to: string,
   workOf: (key: string) => number, dayKeyOf: (at: number) => string,
 ): { day: string; minutes: number | null }[] {
-  const byDay = entriesByDay(journal, dayKeyOf);
-  const days = new Set<string>();
-  for (const [key, list] of byDay) if (key >= from && key <= to && list.some((e) => entrySiteId(e) === siteId)) days.add(key);
-  for (const h of cards[siteId]?.hours ?? []) if (h.id >= from && h.id <= to) days.add(h.id);
-  return [...days].sort().map((day) => ({ day, minutes: siteMinutesOn(dayHours(byDay.get(day) ?? [], cards, workOf(day), day, dayKeyOf), siteId) }));
-}
-
-export function siteMinutesInRange(
-  journal: readonly JournalEntry[], cards: HoursCards, siteId: string, from: string, to: string,
-  workOf: (key: string) => number, dayKeyOf: (at: number) => string,
-): SiteMinutesSum {
-  return sumSiteMinutes(siteMinutesByDay(journal, cards, siteId, from, to, workOf, dayKeyOf));
+  return siteMinutesIndex(journal, cards, workOf, dayKeyOf)(siteId, from, to);
 }
 
 /** Suma gotowych dni — karta budowy liczy dni raz, a z nich „łącznie” i miesiąc (5.1). */

@@ -10,6 +10,15 @@ const DOC_SYNC_MAX_BYTES = 2 * 1024 * 1024;
 const DOCS_KEY = "\u0001docs\u0001";
 
 /**
+ * Wpisy dziennika razem z koszem (`yJournalTrash.ts`, wartość `{ at, entry }`). Zdjęcia wpisu z kosza muszą przeżyć
+ * sprzątanie i dojechać na drugie urządzenie, bo wpis można przywrócić przez 30 dni.
+ */
+function forEachEntry(doc: { getMap(name: string): MapLike }, cb: (entry: unknown) => void): void {
+  doc.getMap("studyJournal").forEach(cb);
+  doc.getMap("studyJournalTrash").forEach((t) => cb((t as { entry?: unknown } | null)?.entry));
+}
+
+/**
  * Pliki budów (plany, PDF, dokumenty z kart budów) — osobno od zdjęć dziennika, żeby raport kopii
  * nie nazywał planu zdjęciem. Tylko klucze dokumentów z `studySiteItems`.
  */
@@ -33,7 +42,7 @@ export function siteDocRefsIn(doc: { getMap(name: string): MapLike }): Set<strin
  */
 export function journalRefsIn(doc: { getMap(name: string): MapLike }, syncable = false): Set<string> {
   const refs = new Set<string>();
-  doc.getMap("studyJournal").forEach((e) => {
+  forEachEntry(doc, (e) => {
     const entry = journalFields(e) as { images?: unknown; after?: unknown; drawnFrom?: unknown; recordings?: unknown } | null;
     // Podpisy klientów (roboty dodatkowe P2.1, protokół próby P3.1) — małe PNG, jadą zawsze.
     addEntrySignatures(refs, e);
@@ -122,7 +131,7 @@ export function signatureRefsIn(doc: { getMap(name: string): MapLike }): Set<str
   const refs = new Set<string>();
   addCardSignatures(refs, doc);
   addMeasureSignatures(refs, doc);
-  doc.getMap("studyJournal").forEach((e) => addEntrySignatures(refs, e));
+  forEachEntry(doc, (e) => addEntrySignatures(refs, e));
   return refs;
 }
 

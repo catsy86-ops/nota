@@ -1,6 +1,7 @@
 import * as Y from "yjs";
 import { cleanPoint, cleanRoom, POINTS_MAX, ROOMS_MAX, storedPoint, type Room, type WaterPoint } from "./points";
 import { mergeStored } from "@/lib/extraFields";
+import { createSiteSnapshot, type SiteItem } from "./siteSnapshot";
 
 /**
  * Punkty w pomieszczeniach w Y.Doc notatek (H2.1) — synchronizacja i kopia jak reszta danych. Mapa
@@ -25,42 +26,28 @@ interface PointsDump {
 
 const EMPTY: SitePoints = { rooms: [], points: [] };
 
+function sitePoints(items: readonly SiteItem[]): SitePoints | undefined {
+  const rooms: Room[] = [];
+  const points: WaterPoint[] = [];
+  for (const [[kind, , id], v] of items) {
+    if (kind === "r") { const r = cleanRoom(v); if (r && r.id === id) rooms.push(r); }
+    else if (kind === "p") { const p = cleanPoint(v); if (p && p.id === id) points.push(p); }
+  }
+  if (rooms.length === 0 && points.length === 0) return undefined;
+  const known = new Set(rooms.map((r) => r.id));
+  return {
+    rooms: rooms.sort((a, b) => a.order - b.order || a.name.localeCompare(b.name, "pl") || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
+    // Punkt bez pomieszczenia (usunięte na drugim telefonie) nie jest pokazywany.
+    // Remis `order` (punkty dodane naraz na dwóch telefonach) rozstrzyga id — inaczej kolejność zależy od urządzenia.
+    points: points.filter((p) => known.has(p.room)).sort((a, b) => a.order - b.order || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
+  };
+}
+
 export function createYPoints(doc: Y.Doc) {
   const map = doc.getMap<unknown>("studyPoints");
-  let snapshot: Map<string, SitePoints> | null = null;
-  const listeners = new Set<() => void>();
-  map.observe(() => {
-    snapshot = null;
-    listeners.forEach((l) => l());
-  });
-
-  function all(): Map<string, SitePoints> {
-    if (snapshot) return snapshot;
-    const out = new Map<string, SitePoints>();
-    const of = (site: string) => { let s = out.get(site); if (!s) { s = { rooms: [], points: [] }; out.set(site, s); } return s; };
-    for (const [k, v] of map.entries()) {
-      const [kind, site, id] = k.split(SEP);
-      if (!site || !id) continue;
-      if (kind === "r") { const r = cleanRoom(v); if (r && r.id === id) of(site).rooms.push(r); }
-      else if (kind === "p") { const p = cleanPoint(v); if (p && p.id === id) of(site).points.push(p); }
-    }
-    for (const s of out.values()) {
-      const rooms = new Set(s.rooms.map((r) => r.id));
-      // Punkt bez pomieszczenia (usunięte na drugim telefonie) nie jest pokazywany.
-      // Remis `order` (punkty dodane naraz na dwóch telefonach) rozstrzyga id — inaczej kolejność zależy od urządzenia.
-      s.points = s.points.filter((p) => rooms.has(p.room)).sort((a, b) => a.order - b.order || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-      s.rooms.sort((a, b) => a.order - b.order || a.name.localeCompare(b.name, "pl") || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-    }
-    snapshot = out;
-    return out;
-  }
+  const { all, subscribe } = createSiteSnapshot(map, sitePoints);
 
   const get = (site: string): SitePoints => all().get(site) ?? EMPTY;
-
-  function subscribe(cb: () => void): () => void {
-    listeners.add(cb);
-    return () => listeners.delete(cb);
-  }
 
   /** Pomieszczenie z punktami jednym zapisem; `false` = odrzucone (limit, zła nazwa). */
   function addRoom(site: string, room: Room, points: readonly WaterPoint[] = []): boolean {

@@ -36,7 +36,7 @@ const fieldCls = "h-9 rounded-field border border-input bg-background px-2 text-
 export function SiteBillingDues({ site, billing, hours, points }: {
   site: SiteInfo;
   billing: SiteBilling;
-  /** Godziny budowy do dziś z karty (`siteMinutesInRange`); brak = jeszcze nie policzone. */
+  /** Godziny budowy do dziś z karty (`sumSiteMinutes`); brak = jeszcze nie policzone. */
   hours?: { minutes: number; unsplit: number };
   points: readonly WaterPoint[];
 }) {

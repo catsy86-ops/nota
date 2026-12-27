@@ -5,14 +5,14 @@ import type { SitePackage } from "@/lib/study/sitePackage";
 
 /** Okna dziennika otwierane przyciskiem (tak/nie) — narzędzia z arkusza „Narzędzia” i nowa budowa. */
 export type JournalDialog =
-  | "tools" | "startDay" | "endDay" | "photoDay" | "mileage" | "van" | "wholesale" | "jobs" | "invoices" | "accountant" | "newSite";
+  | "tools" | "startDay" | "endDay" | "photoDay" | "mileage" | "van" | "wholesale" | "jobs" | "invoices" | "accountant" | "trash" | "newSite";
 
 export interface SiteCardHandle { set: (siteId: string | null) => void }
 export type SiteCardRef = RefObject<SiteCardHandle | null>;
 
 const CLOSED: Record<JournalDialog, boolean> = {
   tools: false, startDay: false, endDay: false, photoDay: false, mileage: false,
-  van: false, wholesale: false, jobs: false, invoices: false, accountant: false, newSite: false,
+  van: false, wholesale: false, jobs: false, invoices: false, accountant: false, trash: false, newSite: false,
 };
 
 /**

@@ -9,7 +9,8 @@ import { toastWithUndo } from "@/lib/undoToast";
 import { openJournalEdit } from "@/lib/study/entrySheet";
 import { entryShareText } from "@/lib/study/journalView";
 import type { TradeId } from "@/lib/study/trades/types";
-import { removeJournalEntry, restoreJournalEntry, type JournalEntry } from "@/lib/study/store";
+import type { JournalEntry } from "@/lib/study/store";
+import { TRASHED_HINT, trashJournalEntry, undoTrashEntry } from "@/lib/study/journalTrash";
 import { pluralPl } from "@/lib/plural";
 import { splitPhotoSeries } from "@/lib/study/photoEntry";
 import { isPhotoOnly } from "@/lib/study/photoSeries";
@@ -20,7 +21,7 @@ import { copyFailed } from "@/lib/study/failToast";
 
 /**
  * Menu „⋯” przy wpisie dziennika (prośba właściciela 2026-10-30): edycja w tym samym arkuszu co nowy wpis,
- * rozwiązanie problemu, kopiowanie i wysyłka tekstu, usunięcie z „Cofnij”. Zastępuje sam ołówek.
+ * rozwiązanie problemu, kopiowanie i wysyłka tekstu, usunięcie do kosza z „Cofnij”. Zastępuje sam ołówek.
  */
 export function JournalItemMenu({ entry: e, trade, resolved, onToggleResolved }: {
   entry: JournalEntry;
@@ -58,10 +59,10 @@ export function JournalItemMenu({ entry: e, trade, resolved, onToggleResolved }:
   }
 
   function remove() {
-    const removed = removeJournalEntry(e.id);
+    const removed = trashJournalEntry(e.id);
     if (!removed) return;
     haptic("tap");
-    toastWithUndo("Usunięto wpis", () => restoreJournalEntry(removed), { id: "journal-removed", rows: [e.id] });
+    toastWithUndo("Usunięto wpis", () => undoTrashEntry(removed), { description: TRASHED_HINT, id: "journal-removed", rows: [e.id] });
   }
 
   return (

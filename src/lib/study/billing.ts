@@ -154,7 +154,7 @@ export interface BillingInput {
   billing: SiteBilling;
   /** Stawka godzinowa karty (`SiteCard.rate`). */
   rate?: number;
-  /** Minuty na budowie do dziś (`siteMinutesInRange`) i dni z kilkoma budowami bez podziału. */
+  /** Minuty na budowie do dziś (`sumSiteMinutes`) i dni z kilkoma budowami bez podziału. */
   minutes: number;
   unsplit: number;
   /** Punkty budowy: typ i czy po białym montażu. */

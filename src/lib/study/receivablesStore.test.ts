@@ -1,11 +1,11 @@
-import { renderHook } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { act, renderHook } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { yjsStore } from "@/lib/yjsStore";
 import { resetStudyForTests, yStudy } from "./data";
 import { saveQuoteItem, setJobMeta } from "./jobsStore";
 import { addInvoicePayment, issueInvoice } from "@/lib/ksef/invoicesStore";
 import { useReceivables } from "./receivablesStore";
-import { saveSiteCard } from "./store";
+import { saveSiteCard, setDayHours, setSiteRate } from "./store";
 
 const T0 = new Date(2026, 11, 2, 10).getTime();
 const item = (id: string, name: string, price: number, order: number) => ({ id, kind: "labor" as const, name, qty: 1, unit: "kpl.", price, order });
@@ -49,5 +49,27 @@ describe("Należności zlecenia własnego z robotą dodatkową (audyt P1)", () =
     setJobMeta("f", { status: "done" });
     const { result } = renderHook(() => useReceivables());
     expect(result.current.rows.map((r) => [r.kind, r.due]).sort()).toEqual([["job", 1000], ["site", 500]]);
+  });
+});
+
+describe("Należności z godzin kilku budów (2.8)", () => {
+  afterEach(() => { vi.useRealTimers(); });
+
+  it("każda budowa ma swoje godziny; zapis i północ przeliczają kwoty", () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 2, 23, 59) });
+    for (const [id, rate] of [["a", 100], ["b", 50]] as const) {
+      saveSiteCard(id, { name: `Budowa ${id}`, address: "", investor: "" });
+      setSiteRate(id, rate);
+    }
+    setDayHours("2026-12-01", { a: 120, b: 60 });
+    // Jutrzejsze godziny liczą się dopiero po północy.
+    setDayHours("2026-12-03", { b: 120 });
+    const { result } = renderHook(() => useReceivables());
+    const due = () => Object.fromEntries(result.current.rows.flatMap((r) => (r.kind === "site" ? [[r.siteId, r.due]] : [])));
+    expect(due()).toMatchObject({ a: 200, b: 50 });
+    act(() => { setDayHours("2026-12-02", { a: 60 }); });
+    expect(due()).toMatchObject({ a: 300, b: 50 });
+    act(() => { vi.advanceTimersByTime(2 * 60_000); });
+    expect(due()).toMatchObject({ a: 300, b: 150 });
   });
 });

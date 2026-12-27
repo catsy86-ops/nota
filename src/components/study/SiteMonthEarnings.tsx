@@ -58,10 +58,11 @@ export function SiteMonthEarnings({ monthKey, base }: {
   const rows = useMemo(() => {
     void t;
     // Archiwalne też — budowę zwykle archiwizuje się po końcu, a jej ostatni miesiąc ma się policzyć.
+    const extraEntries = journal.filter((e) => e.extraWork);
     return dir.flatMap((s) => {
       if (jobs.has(s.id)) return [];
       const points = getSitePoints(s.id).points.map((p) => ({ type: p.type, doneAt: p.steps.montaz, rate: p.rate }));
-      const e = monthSiteEarnings({ billing: getSiteBilling(s.id), points, stages: siteStages(s), archived: s.archived, extras: siteExtraWorks(journal, s.id) }, from, to);
+      const e = monthSiteEarnings({ billing: getSiteBilling(s.id), points, stages: siteStages(s), archived: s.archived, extras: siteExtraWorks(extraEntries, s.id) }, from, to);
       return e.total > 0 || e.pointsNoRate > 0 || e.lumpPending > 0 ? [{ site: s, e }] : [];
     });
   }, [dir, journal, from, to, jobs, t]);

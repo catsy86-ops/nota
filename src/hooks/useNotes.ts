@@ -129,11 +129,12 @@ export function useNotes() {
         // Moduł Pracy ładowany dopiero tu, żeby nie wchodził do paczki startowej.
         // Przy kilku kartach sprząta jedna: druga, startująca w tej samej chwili, pomija przebieg (Z-7).
         // Bloby plików skarbca — reguła z `vaultBlobGc.ts` (K6.2), wspólna z ręcznym sprzątaniem (`gcInputs`).
-        void import("@/lib/fileCleanup").then(({ gcInputs }) => withLockIfFree(GC_LOCK, async () => {
+        void import("@/lib/fileCleanup").then(({ gcInputs, purgeWorkTrash }) => withLockIfFree(GC_LOCK, async () => {
           // Ten sam czas do oceny zegara i do karencji: skok w trakcie zbierania listy nic nie zmieni.
           const now = Date.now();
           const { cleanupAllowed } = await import("@/lib/clockGuard");
           if (!cleanupAllowed(now)) return 0;
+          await purgeWorkTrash(now);
           const { used, keep } = await gcInputs();
           return yjsStore.images.collectGarbage(used, now, undefined, { keep });
         })).catch(() => { /* bez listy zdjęć dziennika nie sprzątamy — lepiej zostawić niż usunąć używane */ });

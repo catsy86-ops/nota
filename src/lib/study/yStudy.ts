@@ -3,7 +3,7 @@ import { indexVersions, isVersionOf, storedVersion, versionKey, versionKeysOverL
 import { journalFields } from "./journalFields";
 import { entrySiteId, siteKey } from "./siteKey";
 import type { FaultPatch } from "./faults";
-import { foldName, SITE_CARD_KEYS, type SiteCard } from "./sites";
+import { cleanSite, foldName, SITE_CARD_KEYS, type SiteCard } from "./sites";
 import { cleanDump, stateFromDump, type Column, type DeviceRounds, type StudyDump, type StudyState } from "./studyDump";
 import {
   cleanEntry, DAY_RE, FAULT_AFTER_KEEP, FAULT_OWNER_MAX, JOURNAL_ENTRY_KEYS, JOURNAL_MAX_TEXT, JOURNAL_SOLUTION_MAX, KEYED_ENTRY_MAPS, ORDERED_ENTRY_LISTS,
@@ -14,7 +14,7 @@ import type { Boss, WaGroup } from "./boss";
 import { keepLatestExams, type ExamResult } from "./exam";
 import type { CustomEntry } from "./custom";
 import {
-  composeSiteLists, itemKey, LIST_FIELD, listItemId, listItemValue, metaKey, sameItem, SITE_LIST_KINDS, stripLists,
+  composeSiteLists, itemKey, itemSiteId, LIST_FIELD, listItemId, listItemValue, metaKey, sameItem, SITE_LIST_KINDS, stripLists,
   type SiteListKind, type StageItem,
 } from "./siteItems";
 import { mergeStored } from "@/lib/extraFields";
@@ -103,7 +103,7 @@ export function createYStudy(doc: Y.Doc) {
     snapshot = null;
     listeners.forEach((l) => l());
   };
-  for (const m of [board, checked, missed, days, rounds, exams, meta, review, custom, siteItems] as Y.Map<unknown>[]) m.observe(onChange);
+  for (const m of [board, checked, missed, days, rounds, exams, meta, review, custom] as Y.Map<unknown>[]) m.observe(onChange);
   // Pola wpisu i karty są w mapach zagnieżdżonych — zmiana pola to zdarzenie głębokie.
   // D10: oczyszczony wpis czeka na zmianę **tego** wpisu. Wcześniej każda zmiana w Pracy czyściła cały Dziennik od nowa.
   const cleaned = new Map<string, JournalEntry | null>();
@@ -132,7 +132,20 @@ export function createYStudy(doc: Y.Doc) {
     versionListeners.add(cb);
     return () => versionListeners.delete(cb);
   }
-  sites.observeDeep(onChange);
+  // 2.8: karta z listami, oczyszczona, czeka na zmianę **tej** budowy (karty albo pozycji jej list).
+  // `null` = zapis, z którego nie da się złożyć karty.
+  const cards = new Map<string, SiteCard | null>();
+  sites.observeDeep((events) => {
+    for (const ev of events) {
+      if (ev.path.length > 0) cards.delete(String(ev.path[0]));
+      else for (const id of (ev as Y.YMapEvent<unknown>).keysChanged) cards.delete(id);
+    }
+    onChange();
+  });
+  siteItems.observe((ev) => {
+    for (const k of ev.keysChanged) cards.delete(itemSiteId(k));
+    onChange();
+  });
 
   /** Karta budowy z mapy; starszy zapis (zwykły obiekt) zwracany jak jest. */
   function readCard(id: string): SiteCard | undefined {
@@ -281,24 +294,29 @@ export function createYStudy(doc: Y.Doc) {
       rounds: Object.fromEntries(rounds.entries()),
       exams: Object.fromEntries(exams.entries()),
       site: meta.get("site"),
-      // Listy z osobnej mapy nadpisują dawne pola karty (te zostają tylko w kartach sprzed migracji).
-      sites: withSiteLists(),
+      sites: {},
       review: Object.fromEntries(review.entries()),
       boss: meta.get("boss"),
       group: meta.get("waGroup"),
       custom: Object.fromEntries(custom.entries()),
       versions: Object.fromEntries(versions.entries()),
     });
-    return { ...rest, journal: cleanJournal() };
+    return { ...rest, journal: cleanJournal(), sites: cleanCards() };
   }
 
-  function withSiteLists(): Record<string, SiteCard> {
-    const lists = composeSiteLists(siteItems.entries());
-    const out: Record<string, SiteCard> = {};
-    for (const k of Array.from(sites.keys())) {
-      const card = readCard(k);
-      if (card) out[k] = { ...card, ...(lists.get(k) ?? {}) };
+  /** Karty z listami, oczyszczone. Listy z osobnej mapy nadpisują dawne pola karty (zostają tylko w kartach sprzed migracji). */
+  function cleanCards(): Record<string, SiteCard> {
+    const ids = Array.from(sites.keys()).filter((id) => id !== "__proto__"); // ustawiłby prototyp zamiast pola (D7)
+    const stale = new Set(ids.filter((id) => !cards.has(id)));
+    if (stale.size > 0) {
+      const lists = composeSiteLists(Array.from(siteItems.entries()).filter(([k]) => stale.has(itemSiteId(k))));
+      for (const id of stale) {
+        const card = cleanSite({ ...readCard(id), ...lists.get(id) });
+        cards.set(id, card?.id === id ? card : null);
+      }
     }
+    const out: Record<string, SiteCard> = {};
+    for (const id of ids) { const card = cards.get(id); if (card) out[id] = card; }
     return out;
   }
 
@@ -620,7 +638,10 @@ export function createYStudy(doc: Y.Doc) {
   function replaceAll(data: StudyDump): void {
     const d = cleanDump(data);
     transact(() => {
-      for (const m of [journal, board, checked, missed, days, rounds, exams, sites, review, custom, siteItems, versions] as Y.Map<unknown>[]) for (const k of Array.from(m.keys())) m.delete(k);
+      for (const m of [journal, board, checked, missed, days, rounds, exams, sites, review, custom, siteItems] as Y.Map<unknown>[]) for (const k of Array.from(m.keys())) m.delete(k);
+      // Kosz wpisów (`yJournalTrash.ts`) przeżywa wczytanie kopii, więc historia jego wpisów też.
+      const trashed = Array.from(doc.getMap<unknown>("studyJournalTrash").keys());
+      for (const k of Array.from(versions.keys())) if (!trashed.some((id) => isVersionOf(k, id))) versions.delete(k);
       for (const e of d.journal) writeEntry(e.id, e);
       for (const [k, v] of Object.entries(d.board)) board.set(k, v);
       for (const k of Object.keys(d.checked)) checked.set(k, true);

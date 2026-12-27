@@ -26,6 +26,9 @@ const SEP = "\u0001";
 export const itemKey = (siteId: string, kind: SiteListKind, id: string) => [siteId, kind, id].join(SEP);
 export const metaKey = (siteId: string, kind: SiteListKind) => [siteId, "meta", kind].join(SEP);
 
+/** Budowa z klucza pozycji albo znacznika. */
+export const itemSiteId = (key: string): string => key.split(SEP, 1)[0];
+
 /** Wartość etapu w mapie: kolejność zapisana raz, przy dodaniu — usunięcie innego etapu jej nie zmienia. */
 export interface StageItem { name: string; order: number; done?: number }
 

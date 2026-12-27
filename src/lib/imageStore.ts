@@ -506,9 +506,10 @@ export function createImageStore(dbName: string) {
     return acquireUrl(hash); // brak miniatury: oryginał
   }
 
-  function releaseThumbUrl(hash: string, size: ThumbSize = true): void {
+  /** `url` = adres, który dostał wywołujący: po nieudanej próbie jest to oryginał, choć inny widok ma już miniaturę. */
+  function releaseThumbUrl(hash: string, size: ThumbSize = true, url = urls.get(`t:${thumbKeyOf(hash, size)}`)?.url): void {
     const key = `t:${thumbKeyOf(hash, size)}`;
-    if (urls.has(key)) releaseKey(key);
+    if (url && urls.get(key)?.url === url) releaseKey(key);
     else releaseUrl(hash);
   }
 
@@ -518,18 +519,18 @@ export function createImageStore(dbName: string) {
    */
   function watchUrl(hash: string, onUrl: (url: string | null) => void, thumb: ThumbSize | false = false): () => void {
     let cancelled = false;
-    let acquired = false;
+    let acquired: string | null = null;
     // Obraz dotarł w trakcie pobierania: drugie pobranie dopiero po pierwszym (dwa dałyby dwa odwołania i jedno zwolnienie).
     let pending = false;
     let retry = false;
-    const release = (h: string) => (thumb ? releaseThumbUrl(h, thumb) : releaseUrl(h));
+    const release = (url: string) => (thumb ? releaseThumbUrl(hash, thumb, url) : releaseUrl(hash));
     const acquire = () => {
       pending = true;
       retry = false;
       void (thumb ? acquireThumbUrl(hash, thumb) : acquireUrl(hash)).then((url) => {
         pending = false;
-        if (cancelled) { if (url) release(hash); return; }
-        if (url) { acquired = true; onUrl(url); return; }
+        if (cancelled) { if (url) release(url); return; }
+        if (url) { acquired = url; onUrl(url); return; }
         if (retry) acquire();
         else onUrl(null);
       });
@@ -543,7 +544,7 @@ export function createImageStore(dbName: string) {
     return () => {
       cancelled = true;
       off();
-      if (acquired) release(hash);
+      if (acquired) release(acquired);
     };
   }
 
