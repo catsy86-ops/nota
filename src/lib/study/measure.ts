@@ -412,10 +412,19 @@ export function planMeasureImport(incoming: PackageMeasure | undefined, local: S
   for (const group of new Set(out.circuits.flatMap((c) => c.rcdGroup ?? []))) {
     const mates = local.circuits.filter((c) => c.rcdGroup === group);
     const own = mates.find((c) => c.rcdType)?.rcdType;
-    const rcdType = own ?? out.circuits.find((c) => c.rcdGroup === group && c.rcdType)?.rcdType;
+    // Potem typ tutejszego obwodu, który dopiero wchodzi do grupy, na końcu typ z pliku.
+    const entering = out.circuits.filter((c) => c.rcdGroup === group);
+    const rcdType = own ?? entering.map((c) => mine.get(c.id)?.rcdType).find(Boolean) ?? entering.find((c) => c.rcdType)?.rcdType;
     if (!rcdType) continue;
     out.circuits = out.circuits.map((c) => {
-      if (c.rcdGroup !== group || c.rcdType === rcdType || mine.get(c.id)?.rcdType) return c;
+      if (c.rcdGroup !== group || c.rcdType === rcdType) return c;
+      const l = mine.get(c.id);
+      // Tutejszy typ inny niż w grupie: obwód do niej nie wchodzi, bo grupa to jeden aparat.
+      if (l?.rcdType) {
+        if (l.rcdGroup) return c;
+        out.kept++;
+        return { ...c, rcdGroup: undefined };
+      }
       if (c.rcdType) out.kept++;
       return { ...c, rcdType };
     });

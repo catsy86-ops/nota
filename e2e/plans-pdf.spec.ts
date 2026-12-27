@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { jsPDF } from "jspdf";
+import { auditPlan } from "./helpers/plans";
 
 // Plan końcowy P3: plany z PDF (eksport z DWG FastView). PDF powstaje w teście (jsPDF): dwie strony A3 poziomo,
 // na drugiej rura, opis „Ø20 ZW” i skala „1:50”. Import z wyborem strony, podkład z rastra strony, ostre kafle z wektora,
@@ -47,6 +48,7 @@ test("Plany z PDF: wybór strony, podkład, ostre kafle z wektora, odświeżenie
   await expect(dialog.getByAltText("Podgląd planu")).toBeVisible();
   await expect(dialog.getByLabel("Nazwa analizy")).toHaveValue("Instalacje");
   await expect(dialog.getByRole("button", { name: "Utwórz analizę" })).toBeEnabled();
+  await auditPlan(page, "wybór strony PDF", "[data-testid='plan-new']");
   await dialog.getByRole("button", { name: "Utwórz analizę" }).click();
 
   const editor = page.getByTestId("plan-editor");
@@ -58,6 +60,7 @@ test("Plany z PDF: wybór strony, podkład, ostre kafle z wektora, odświeżenie
   // Skala z opisu arkusza: propozycja „1:50”, po użyciu kalibracja z szerokości strony A3 (1190,55 pt → ok. 21 m).
   const scale = editor.getByTestId("plan-scale");
   await expect(scale.getByTestId("plan-scale-drawing")).toContainText("1:50", { timeout: 20_000 });
+  await auditPlan(page, "skala odczytana z PDF i eksport");
   await scale.getByRole("button", { name: "Użyj 1:50" }).click();
   await expect(scale).toContainText(/z odcinka 21(,00\d)? m/);
   await expect(scale.getByTestId("plan-scale-drawing")).toHaveCount(0);

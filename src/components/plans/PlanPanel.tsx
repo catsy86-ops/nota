@@ -193,11 +193,11 @@ export function RouteSection({ route, mpp, onChange, onDelete, suggestions, onFo
       <Field label="Opis">
         {(p) => <Input {...p} value={label} onChange={(e) => setLabel(e.target.value)} onBlur={commitLabel} onKeyDown={(e) => { if (e.key === "Enter") commitLabel(); }} maxLength={PLAN_LABEL_MAX} placeholder="np. podejście do umywalki" className="coarse:h-11" />}
       </Field>
-      <label className="flex items-center gap-2 text-sm">
+      <label className="flex items-center gap-2 text-sm coarse:min-h-12">
         <Checkbox checked={route.verified} onCheckedChange={(v) => onChange({ ...route, verified: v === true })} />
         Zatwierdzona
       </label>
-      <label className="flex items-center gap-2 text-sm">
+      <label className="flex items-center gap-2 text-sm coarse:min-h-12">
         <Checkbox checked={!!route.estimate} onCheckedChange={(v) => { const { estimate: _e, ...rest } = route; onChange(v === true ? { ...rest, estimate: true } : rest); }} />
         Długość szacunkowa
       </label>

@@ -61,7 +61,7 @@ export const PUSH_CATEGORIES = [
   { id: "notatki", label: "Przypomnienia notatek", prefixes: ["n:"] },
   { id: "grafik", label: "Grafik na jutro, alarm przed zmianą i koniec zmiany", prefixes: ["e:", "a:", "s:", "z:"] },
   { id: "raporty", label: "Raport dnia i tygodnia", prefixes: ["rd:", "rw:"] },
-  { id: "problemy", label: "Problem w dzienniku budowy", prefixes: ["p:"] },
+  { id: "problemy", label: "Problem w dzienniku budowy i termin usterki", prefixes: ["p:"] },
   { id: "serwis", label: "Serwis dziś i zaległy", prefixes: ["v:"] },
   { id: "zlecenia", label: "Jutro termin zlecenia własnego", prefixes: ["j:"] },
   { id: "zamowienia", label: "Materiał zamówiony, a nie dojechał; dostawa dziś", prefixes: ["o:", "d:"] },
@@ -344,7 +344,40 @@ function reportItems(input: PushInput, now: number): PushItem[] {
   return out;
 }
 
-/** Problemy otwarte i materiał zamówiony bez dostawy — w chwili, gdy minie próg z `reminders.ts`. */
+/**
+ * Otwarty problem: rano w dniu terminu usterki i w chwili, gdy minie `REMINDER_PROBLEM_DAYS` dni od wpisu. Gdy oba
+ * wypadają tego samego dnia, zostaje termin. Termin na budowie w archiwum nie przypomina, jak w `reminders.ts`.
+ */
+function problemItems(input: PushInput, now: number, end: number): PushItem[] {
+  const out: PushItem[] = [];
+  const quiet = input.quiet ? cleanQuietHours(input.quiet) : undefined;
+  // Dzień, w którym powiadomienie naprawdę przyjdzie: godziny ciszy mogą przenieść je na następny.
+  const shownDay = (at: number) => dayKeyOf(quiet ? moveOutOfQuiet(at, quiet) : at);
+  for (const e of input.journal ?? []) {
+    if (e.kind !== "problem" || e.resolved !== undefined) continue;
+    const text = firstLine(e.text) || "bez opisu";
+    const siteId = entrySiteId(e);
+    const site = input.sites?.[siteId];
+    const dueAt = e.due && site?.archived === undefined ? atMinute(e.due, QUIET_TO * 60) : null;
+    if (e.due && dueAt !== null && dueAt > now && dueAt <= end) {
+      const name = site?.name || e.site.trim();
+      out.push({
+        key: pushKey.faultDue(e.id, e.due), at: dueAt, title: `Termin usterki dziś${name ? `: ${name}` : ""}`,
+        body: clip(text, 200), url: site ? siteCardUrl(siteId) : "/praca",
+      });
+    }
+    const at = outsideQuietHours(e.at + REMINDER_PROBLEM_DAYS * DAY_MS);
+    if (at <= now || at > end || (dueAt !== null && shownDay(at) === shownDay(dueAt))) continue;
+    const where = e.site.trim();
+    out.push({
+      key: pushKey.problem(e.id), at, title: `Problem otwarty od ${REMINDER_PROBLEM_DAYS} dni`,
+      body: clip(`${where ? `${where}: ` : ""}${text}`, 200), url: "/praca",
+    });
+  }
+  return out;
+}
+
+/** Próby, przerwa, problemy, zlecenia, serwis i materiał: dostawa dziś albo zamówiony i bez dostawy. */
 function studyItems(input: PushInput, now: number, end: number): PushItem[] {
   const out: PushItem[] = [];
   for (const run of input.pressure ?? []) {
@@ -356,16 +389,7 @@ function studyItems(input: PushInput, now: number, end: number): PushItem[] {
   if (rest && rest.until > now && rest.until <= end) {
     out.push({ key: pushKey.rest(rest.startedAt), at: rest.until, title: "Koniec przerwy", body: "Czas na następną serię.", url: "/cwiczenia" });
   }
-  for (const e of input.journal ?? []) {
-    if (e.kind !== "problem" || e.resolved !== undefined) continue;
-    const at = outsideQuietHours(e.at + REMINDER_PROBLEM_DAYS * DAY_MS);
-    if (at <= now || at > end) continue;
-    const where = e.site.trim();
-    out.push({
-      key: pushKey.problem(e.id), at, title: `Problem otwarty od ${REMINDER_PROBLEM_DAYS} dni`,
-      body: clip(`${where ? `${where}: ` : ""}${firstLine(e.text) || "bez opisu"}`, 200), url: "/praca",
-    });
-  }
+  out.push(...problemItems(input, now, end));
   // KW3: umówione zlecenie — wieczór wcześniej, żeby zdążyć spakować narzędzia i materiał.
   for (const [siteId, job] of input.jobs ?? []) {
     const site = input.sites?.[siteId];
@@ -480,15 +504,15 @@ const LEADS_PER_SERIES = 3;
 /** Najwięcej wystąpień jednej serii — codzienna na pełny horyzont APK (`NATIVE_HORIZON_DAYS`). */
 const SERIES_MAX = 62;
 
-/** Serwis i dostawa w dniu terminu — to, co i tak przychodzi rano; przy podsumowaniu wchodzi do niego. */
-const MORNING_FOLDED = /^(v:[^:]+:\d{4}-\d{2}-\d{2}|d:.+)$/;
+/** Serwis, dostawa i usterka w dniu terminu — to, co i tak przychodzi rano; przy podsumowaniu wchodzi do niego. */
+const MORNING_FOLDED = /^(v:[^:]+:\d{4}-\d{2}-\d{2}|p:.+:\d{4}-\d{2}-\d{2}|d:.+)$/;
 const hm = (t: number) => { const d = new Date(t); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; };
 const remindersPl = (n: number) => `${n} ${pluralPl(n, ["przypomnienie", "przypomnienia", "przypomnień"])}`;
 
 /**
  * C2 planu powiadomień: poranne podsumowanie dnia (`m:` + dzień) o wybranej godzinie — zmiana z Grafiku, przypomnienia
- * notatek do końca dnia, serwis i dostawy. Serwis i dostawa „dziś” (rano tego dnia) wchodzą do podsumowania zamiast
- * osobnych powiadomień; przypomnienia notatek zostają o swojej godzinie. Dzień bez niczego — bez podsumowania.
+ * notatek do końca dnia, serwis, dostawy i terminy usterek. Te trzy ostatnie (rano tego dnia) wchodzą do podsumowania
+ * zamiast osobnych powiadomień; przypomnienia notatek zostają o swojej godzinie. Dzień bez niczego — bez podsumowania.
  * Zmienia `list` w miejscu (posortowaną po czasie).
  */
 function foldIntoMorning(list: PushItem[], input: PushInput, time: string, quiet: QuietHours | undefined): void {
@@ -514,13 +538,15 @@ function foldIntoMorning(list: PushItem[], input: PushInput, time: string, quiet
     const notes = list.filter((x) => x.key.startsWith("n:") && !x.key.endsWith(":lead") && x.at >= at && x.at < dayEnd);
     if (notes.length) parts.push(remindersPl(notes.length));
     for (const n of notes) lines.push(`${hm(n.at)} ${n.title}`);
-    // Serwis i dostawa przychodzą rano (7:00, albo na koniec ciszy) — bierzemy też te sprzed godziny podsumowania.
+    // Serwis, dostawa i termin usterki przychodzą rano (7:00, albo na koniec ciszy) — bierzemy też te sprzed godziny podsumowania.
     const morningOf = list.filter((x) => MORNING_FOLDED.test(x.key) && dayKeyOf(x.at) === key && x.at >= wallClock(day, 0));
     const service = morningOf.filter((x) => x.key.startsWith("v:"));
     const delivery = morningOf.filter((x) => x.key.startsWith("d:"));
+    const faults = morningOf.filter((x) => x.key.startsWith("p:"));
     if (service.length) parts.push(service.length === 1 ? "serwis" : `serwis ×${service.length}`);
     if (delivery.length) parts.push(delivery.length === 1 ? "dostawa" : `dostawy ×${delivery.length}`);
-    for (const x of [...service, ...delivery]) lines.push(`${x.title}${x.body ? ` — ${x.body}` : ""}`);
+    if (faults.length) parts.push(faults.length === 1 ? "termin usterki" : `terminy usterek ×${faults.length}`);
+    for (const x of [...service, ...delivery, ...faults]) lines.push(`${x.title}${x.body ? ` — ${x.body}` : ""}`);
     if (!parts.length) continue;
     for (const x of morningOf) folded.add(x);
     added.push({ key: pushKey.morning(key), at, title: clip(`Dziś: ${parts.join(", ")}`, PUSH_TITLE_MAX), body: clip(lines.join(" · ") || "Plan dnia w zakładce Dziś.", MORNING_BODY_MAX), url: "/dzis" });

@@ -45,7 +45,7 @@ export function DetectSection({ picking, onPick, color, tolerance, onTolerance, 
         <Button type="button" variant={picking ? "default" : "outline"} onClick={() => onPick(!picking)} aria-pressed={picking} className="pressable flex-1 coarse:h-11">
           <Pipette className="mr-1.5 size-4" aria-hidden />{picking ? "Stuknij rurę na planie" : color ? "Zmień kolor" : "Wskaż kolor rury"}
         </Button>
-        {color && <span className="size-9 shrink-0 rounded-control border border-border" style={{ backgroundColor: color }} title={color} data-testid="plan-detect-color" />}
+        {color && <span className="size-9 shrink-0 rounded-control border border-border" style={{ backgroundColor: color }} role="img" aria-label={`Wskazany kolor: ${color}`} title={color} data-testid="plan-detect-color" />}
       </div>
       {color && (
         <>

@@ -29,6 +29,8 @@ export const pushKey = {
   reportDay: (dayKey: string) => `rd:${dayKey}`,
   reportWeek: (weekKey: string) => `rw:${weekKey}`,
   problem: (entryId: string) => `p:${entryId}`,
+  /** Rano w dniu terminu usterki; termin w kluczu, więc przesunięty przypomina na nowo. */
+  faultDue: (entryId: string, due: string) => `p:${entryId}:${due}`,
   order: (shortageId: string, since: number) => `o:${shortageId}:${since}`,
   delivery: (shortageId: string, due: number) => `d:${shortageId}:${due}`,
   service: (callId: string, due: string) => `v:${callId}:${due}`,

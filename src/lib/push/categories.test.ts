@@ -52,7 +52,7 @@ describe("każdy klucz przypomnienia ma kategorię (W6)", () => {
     const { pushKey } = await import("./shown");
     const keys = [
       pushKey.note("a", 1), pushKey.noteLead("a", 1), pushKey.evening("x"), pushKey.shiftCheck("2026-11-11"), pushKey.shiftAlarm("2026-11-11"),
-      pushKey.shiftEnd("2026-11-11"), pushKey.reportDay("2026-11-11"), pushKey.reportWeek("2026-W46"), pushKey.problem("p"),
+      pushKey.shiftEnd("2026-11-11"), pushKey.reportDay("2026-11-11"), pushKey.reportWeek("2026-W46"), pushKey.problem("p"), pushKey.faultDue("p", "2026-11-11"),
       pushKey.order("s", 1), pushKey.delivery("s", 1), pushKey.service("c", "2026-11-11"), pushKey.pressure(1),
     ];
     for (const k of keys) {

@@ -12,7 +12,8 @@ interface SegmentedOption<T extends string> {
 
 interface SegmentedProps<T extends string> {
   options: SegmentedOption<T>[];
-  value: T;
+  /** `null` = żadna pozycja nie jest teraz wybrana (np. zasłania je inny panel). */
+  value: T | null;
   onChange: (v: T) => void;
   disabled?: boolean;
   /** Nazwa grupy dla czytnika ekranu. */
@@ -31,7 +32,7 @@ export function Segmented<T extends string>({ options, value, onChange, disabled
       ref={track}
       variant="plain"
       aria-label={label}
-      value={value}
+      value={value ?? ""}
       onValueChange={(v) => onChange(v as T)}
       disabled={disabled}
       className={cn("pill-track grid gap-1 rounded-card bg-muted/60 p-1", className)}

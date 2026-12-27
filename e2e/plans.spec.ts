@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
 import { openLearn } from "./helpers";
+import { auditPlan } from "./helpers/plans";
 
 // Analizator planów (faza 2): zakładka „Plany” w Pracy (do 2026-11-05 dział /plany; stary adres przekierowuje),
 // import zrzutu z walidacją, edytor z zoomem i dopasowaniem, adres `?analiza=`, usunięcie z „Cofnij”.
@@ -343,6 +344,8 @@ test("Plany (faza 4): OCR odczytuje średnice lokalnie — bez żądań na zewn�
   await expect(proposals.locator("input[value='Salon']")).toHaveCount(0);
   expect(external, "obraz planu ani silnik nie idą do zewnętrznych usług").toEqual([]);
 
+  await auditPlan(page, "opisy z OCR do sprawdzenia");
+
   // Zatwierdzenie opisu z Ø16, potem trasa wzdłuż rury dostaje podpowiedź „Przypisz Ø16”.
   await proposals.getByRole("button", { name: /^Zatwierdź „.*16/ }).click();
   await expect(editor.getByTestId("plan-ocr-texts")).toContainText("16");
@@ -350,6 +353,8 @@ test("Plany (faza 4): OCR odczytuje średnice lokalnie — bez żądań na zewn�
   await clickImage(page, 100, 200);
   await clickImage(page, 1200, 200);
   await editor.getByRole("button", { name: "Zakończ trasę" }).click();
+  await expect(editor.getByTestId("plan-diameter-suggestions")).toBeVisible();
+  await auditPlan(page, "zatwierdzone opisy i podpowiedź średnicy");
   await editor.getByTestId("plan-diameter-suggestions").getByRole("button", { name: "Przypisz Ø16" }).click();
   await expect(editor.getByTestId("plan-routes")).toContainText("Ø16");
 });

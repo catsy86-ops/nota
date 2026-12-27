@@ -203,6 +203,12 @@ describe("paczka .budowa", () => {
     const typed = planMeasureImport({ circuits: [c("x", rcd("A")), c("n", rcd("A"))] }, { circuits: [c("m", rcd("AC")), c("x")], head: {} });
     expect(typed.circuits.map((k) => [k.id, k.rcdType])).toEqual([["x", "AC"], ["n", "AC"]]);
     expect(typed.kept).toBe(2);
+    // Tutejszy typ bez grupy: narzuca go nowej grupie z pliku, a do grupy z innym typem obwód nie wchodzi.
+    const lone = [c("n", rcd("AC")), c("x", rcd("AC"))];
+    const fresh = planMeasureImport({ circuits: lone }, { circuits: [c("x", { rcdType: "A" })], head: {} });
+    expect(fresh.circuits.map((k) => [k.id, k.rcdGroup, k.rcdType])).toEqual([["n", "RCD 1", "A"], ["x", "RCD 1", "A"]]);
+    const clash = planMeasureImport({ circuits: lone }, { circuits: [c("m", rcd("AC")), c("x", { rcdType: "A" })], head: {} });
+    expect(clash.circuits.map((k) => [k.id, k.rcdGroup, k.rcdType])).toEqual([["n", "RCD 1", "AC"], ["x", undefined, "A"]]);
     const bare = planMeasureImport({ circuits: [c("n", rcd("A"))] }, { circuits: [c("m", { ...rcd(), pe: 0.2 })], head: {} });
     expect(bare.circuits).toEqual([c("n", rcd("A")), c("m", { ...rcd("A"), pe: 0.2 })]);
     expect(bare.kept).toBe(0);

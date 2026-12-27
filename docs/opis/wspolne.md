@@ -1177,6 +1177,6 @@ Plan: `docs-zrobione/plan-ui-motywy-2026-10-27.md`. Faza 0 porządkuje, jak skó
 
 - **Co robi.** Grupy „jedna z kilku” i zakładki obsługują strzałki i mają jeden przystanek Tab. Podfolder, którego folder nadrzędny usunięto na innym telefonie, jest na najwyższym poziomie listy, a nie znika.
 - **Gdzie jest.** `src/components/ui/tabs.tsx` (`variant="plain"`); Kanwa, Statystyki i panel boczny czytnika na `Tabs`; czas przerwy, kolor znacznika, rodzaj symbolu i próbki na `ToggleGroup`. Foldery: `src/lib/folderTree.ts` (`rootFolders`), używane w `FolderPicker`, `AppSidebar` i `folderProgress`.
-- **Ograniczenia i pułapki.** Zakładki „Edycja” i „Podgląd” w `NoteEditor` nie mają jeszcze strzałek (paczka startowa). Czytnik ma jeden `TabsContent`, bo portale `sideSlot` celują w jeden element.
-- **Testy.** `src/components/ui/tabs.test.tsx`, `radioGroups.test.tsx`, `tabPanels.test.tsx`, `FolderPicker.orphan.test.tsx`.
+- **Ograniczenia i pułapki.** Zakładki „Edycja” i „Podgląd” edytora notatki są w osobnym, leniwym pliku `src/components/NotePreviewTabs.tsx`, bo `ui/tabs` nie mieści się w paczce startowej (opis: `powloka.md`, „Notatki: zakładki Edycja / Podgląd na telefonie”). Czytnik ma jeden `TabsContent`, bo portale `sideSlot` celują w jeden element.
+- **Testy.** `src/components/ui/tabs.test.tsx`, `radioGroups.test.tsx`, `tabPanels.test.tsx`, `NoteEditor.tabs.test.tsx`, `FolderPicker.orphan.test.tsx`.
 - **Commit.** `19f49749` (2026-12-24).

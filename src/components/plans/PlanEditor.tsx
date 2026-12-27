@@ -540,7 +540,8 @@ export function PlanEditor({ plan, onBack, onOpenPlan, onNewVersion }: {
       {/* Narzędzia: przełącznik „jedna z kilku” (W-1) — na 390 px cztery pozycje i „Zestawienie” mieszczą się w jednym
           wierszu (ikona nad krótką etykietą). Wypełniony kolor zostaje dla głównej akcji panelu. */}
       <div className="flex items-stretch gap-1.5 border-b border-border/60 px-1.5 py-1.5">
-        <Segmented label="Narzędzie" options={MODES} value={mode} onChange={switchMode} className="min-w-0 flex-1 sm:max-w-md" />
+        {/* Przy zestawieniu żadne narzędzie nie jest wybrane, inaczej stuknięcie ostatniego nie wracało do jego panelu. */}
+        <Segmented label="Narzędzie" options={MODES} value={showSummary ? null : mode} onChange={switchMode} className="min-w-0 flex-1 sm:max-w-md" />
         <Button type="button" variant="ghost" aria-pressed={showSummary} onClick={() => { setShowSummary((v) => !v); setHighlight(null); }}
           className={cn("h-auto shrink-0 flex-col gap-1 rounded-field border border-transparent px-2 py-2.5 text-xs font-semibold text-muted-foreground sm:ml-auto",
             showSummary && "border-primary/40 bg-card text-primary-ink shadow-elevation-1")}>

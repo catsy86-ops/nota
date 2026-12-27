@@ -1115,3 +1115,26 @@ Z-15.5, 2026-11-18 — commit po tym wpisie.
 - **Ograniczenia i pułapki.** Nie chroni przed złym zegarem zostawionym ponad dobę, skokiem do 3 dni i ręcznym „Usuń nieużywane pliki”. Pierwsze uruchomienie po aktualizacji nie ma jeszcze z czym porównać czasu. Bez `localStorage` sprzątanie działa jak dawniej.
 - **Testy.** `src/lib/clockGuard.test.ts`, `src/hooks/useNotes.test.ts`.
 - **Commit.** zob. `git log` (krok 1.H), 2026-12-26.
+
+## Synchronizacja — etykiety, zdjęcia i załączniki notatki zmienione na dwóch urządzeniach naraz (D-Z1, krok 2.4, 2026-12-27)
+
+- **Co robi.** To pomiar obecnego stanu, bez zmiany w aplikacji. „Naraz” znaczy: druga zmiana powstała, zanim urządzenie dostało pierwszą. Bez przekaźnika mogą to być całe dni.
+
+| Sytuacja (dwa urządzenia, ta sama notatka) | Co zostaje | Co ginie |
+|---|---|---|
+| Różne etykiety dodane po obu stronach | jedna z dwóch | druga; zostaje tylko na liście etykiet aplikacji |
+| Etykieta dodana po jednej, inna usunięta po drugiej | jedna z tych zmian | dodana etykieta albo usunięcie (etykieta wraca) |
+| Różne zdjęcia w galerii albo różne załączniki po obu stronach | jeden plik | drugi, a po 7 dniach także jego bajty |
+| Zdjęcie dodane po jednej, inne usunięte po drugiej | jedna z tych zmian | dodane zdjęcie albo usunięcie (zdjęcie wraca) |
+| Różna kolejność zdjęć | jedna kolejność | druga kolejność; zdjęcia zostają |
+| Kolejność po jednej, nowe zdjęcie po drugiej | jedna z tych zmian | nowe zdjęcie albo nowa kolejność |
+| Zdjęcia wklejone w treść po obu stronach | oba w treści, z plikami | nic (jedno wypada z listy `images`) |
+| Etykieta albo zdjęcie po jednej, treść po drugiej; etykieta po jednej, zdjęcie po drugiej | obie zmiany | nic |
+
+- **Gdzie jest.** `applyPatch` w `src/lib/yjsStore.ts`, odczyt w `src/lib/yjs/codec.ts` (`plainFromYNote`), lista używanych plików w `src/lib/yjs/fileRefs.ts`.
+- **Jak działa.** `labels`, `imageHashes` i `attachments` to po jednej wartości w `Y.Map` notatki, więc wygrywa cała tablica jednego urządzenia. Wybiera ją identyfikator klienta Yjs, nie zegar. Po scaleniu oba urządzenia mają to samo i nikt nie dostaje komunikatu.
+- **Plik zdjęcia.** Bez odwołania plik nie jest wysyłany (`syncableRefs`), a `collectGarbage` usuwa go przy pierwszym sprzątaniu po 7 dniach od zapisu. Do tego czasu leży na urządzeniu, które go dodało, ale aplikacja go nie pokazuje. Linia `![[_zalaczniki/…]]` w treści chroni zdjęcie wklejone lub upuszczone w edytorze. „Dodaj obrazek”, rysunek i załącznik takiej linii nie mają.
+- **Rekomendacja (do decyzji właściciela).** Naprawić zdjęcia i załączniki, etykiety zostawić: zgubioną etykietę łatwo dodać drugi raz, a zdjęcia z budowy może już nie być nigdzie. Obok dzisiejszej listy każdy plik dostaje własny klucz w `Y.Map` notatki, a odczyt bierze sumę listy i kluczy. Starsza wersja dalej czyta i zapisuje listę, a nieznanych kluczy przy `patchNote` nie rusza, więc `SCHEMA_VERSION` nie musi rosnąć. Cena: zdjęcie usunięte w starszej wersji albo równolegle z inną zmianą może wrócić. Klucze muszą znać też sprzątanie, synchronizacja plików i blokada notatki prywatnej.
+- **Ograniczenia i pułapki.** Zmiany kolejności zdjęć nie ma w interfejsie; test zapisuje ją wprost przez `patchNote`. Ten sam mechanizm mają `aliases`, bez osobnego testu.
+- **Testy.** `src/lib/convergence.noteLists.test.ts`; nazwy z „UTRATA” oznaczają stratę danych. Po naprawie te testy mają paść i trzeba je wtedy zmienić.
+- **Commit.** zob. `git log` (krok 2.4), 2026-12-27.

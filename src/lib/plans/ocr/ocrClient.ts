@@ -90,7 +90,8 @@ async function downloadEngine(onProgress: (p: OcrProgress) => void): Promise<voi
   let done = 0;
   for (const f of files) {
     if (cancelled) throw new OcrCancelled();
-    const res = await sameOriginFetch(f);
+    // Bez sieci `fetch` rzuca błąd przeglądarki po angielsku.
+    const res = await sameOriginFetch(f).catch(() => { throw new Error("Nie udało się pobrać silnika OCR. Sprawdź internet i spróbuj ponownie."); });
     if (!res.ok || !res.body) throw new Error(`Nie udało się pobrać silnika OCR (${res.status}).`);
     const reader = res.body.getReader();
     for (;;) {

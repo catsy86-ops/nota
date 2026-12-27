@@ -10,7 +10,7 @@ import { MarkdownRenderer, FormatToolbar } from "./MarkdownRenderer";
 import { AttachmentsPanel } from "./AttachmentsPanel";
 import { ChecklistConvertButtons, ChecklistEditor } from "./ChecklistEditor";
 import { EditorStatsLine } from "./EditorStats";
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useId, useMemo, useState } from "react";
 import { lazyPart } from "@/lib/lazyOptional";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
@@ -23,6 +23,9 @@ import type { NoteVersion } from "@/lib/versionsStore";
 
 /** Pasek „Znajdź i zamień” (Ctrl+F/H) ładowany przy pierwszym użyciu. */
 const FindReplaceBar = lazyPart(() => import("./FindReplaceBar").then((m) => ({ default: m.FindReplaceBar })));
+
+/** Zakładki „Edycja” / „Podgląd” na telefonie — `ui/tabs` poza paczką startową. */
+const NotePreviewTabs = lazyPart(() => import("./NotePreviewTabs").then((m) => ({ default: m.NotePreviewTabs })));
 
 /** Edytor CodeMirror 6 (krok 1a, za flagą `cmEditor`) — ładowany dopiero po włączeniu flagi. */
 const CmEditor = lazyPart(() => import("./editor/CmEditor").then((m) => ({ default: m.CmEditor })));
@@ -96,6 +99,7 @@ export function NoteEditor({
   // Pełny ekran z listą: lista zaraz pod treścią i to ona wypełnia okno —
   // inaczej pusta treść zajmowała ekran, a pozycje lądowały na dole.
   const [phoneTab, setPhoneTab] = useState<"edit" | "preview">("edit");
+  const tabsId = useId();
   // Terminy 3.4: pierwszy termin z treści (np. „w piątek o 10”); ukrycie dotyczy tej jednej frazy.
   const dateHint = useMemo(() => (note.reminder === null ? findDateInText(editContent) : null), [editContent, note.reminder]);
   const [dismissedHint, setDismissedHint] = useState<string | null>(null);
@@ -253,27 +257,14 @@ export function NoteEditor({
         {showPreview ? (
           <>
             {/* A3 (plan mobile 1.1): na telefonie Edycja i Podgląd to zakładki, obok siebie dopiero od sm. */}
-            <div role="tablist" aria-label="Edycja i podgląd" className="mb-2 flex gap-1 sm:hidden">
-              {(["edit", "preview"] as const).map((t) => (
-                <Button
-                  key={t}
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  role="tab"
-                  aria-selected={phoneTab === t}
-                  onClick={() => setPhoneTab(t)}
-                  className={cn("h-8 flex-1 text-xs font-normal coarse:h-11", phoneTab === t ? "border-primary/60 bg-primary/10 text-primary-ink" : "text-muted-foreground")}
-                >
-                  {t === "edit" ? "Edycja" : "Podgląd"}
-                </Button>
-              ))}
-            </div>
+            <Suspense fallback={<div className="mb-2 h-8 coarse:h-11 sm:hidden" />}>
+              <NotePreviewTabs id={tabsId} value={phoneTab} onChange={setPhoneTab} />
+            </Suspense>
             <div className={cn("grid grid-cols-1 gap-2 sm:grid-cols-2", contentFills && "h-full")}>
-              <div className={cn("min-w-0", phoneTab === "preview" && "max-sm:hidden", contentFills && "h-full")}>
+              <div role="tabpanel" id={`${tabsId}-edit`} aria-labelledby={`${tabsId}-edit-tab`} className={cn("min-w-0", phoneTab === "preview" && "max-sm:hidden", contentFills && "h-full")}>
                 {renderEditor(cn(textareaCls, "border border-border/30 rounded-field p-2", !contentFills && "min-h-20"))}
               </div>
-              <div className={cn("bg-muted/20 rounded-field p-2 overflow-y-auto border border-border/30", contentFills ? "h-full" : "min-h-20", phoneTab === "edit" && "max-sm:hidden")}>
+              <div role="tabpanel" id={`${tabsId}-preview`} aria-labelledby={`${tabsId}-preview-tab`} className={cn("bg-muted/20 rounded-field p-2 overflow-y-auto border border-border/30", contentFills ? "h-full" : "min-h-20", phoneTab === "edit" && "max-sm:hidden")}>
                 {editContent ? <MarkdownRenderer content={editContent} knownTitles={knownTitles} onWikiClick={onWikiClick} /> : <p className="ui-hint italic">Podgląd…</p>}
               </div>
             </div>

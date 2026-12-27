@@ -73,6 +73,8 @@ export default tseslint.config(
       // Zbieżność notatek (części 1 i 2): magazyn z mostkiem do repliki pomocnika.
       "src/lib/convergence.notes.prop.test.ts",
       "src/lib/convergence.notes2.prop.test.ts",
+      // D-Z1: etykiety, zdjęcia i załączniki notatki zmienione na dwóch telefonach naraz (ten sam mostek).
+      "src/lib/convergence.noteLists.test.ts",
       "src/lib/imageSync.ts",
       "src/lib/imageSync.test.ts",
       "src/lib/shifts/yShifts.ts",

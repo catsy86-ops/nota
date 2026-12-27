@@ -34,6 +34,14 @@ describe("Segmented", () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it("bez wybranej pozycji każda oddaje swoją wartość, także ta ostatnio używana", () => {
+    const onChange = vi.fn();
+    render(<Segmented label="Pora dnia" options={[...OPTIONS]} value={null} onChange={onChange} />);
+    expect(screen.queryByRole("radio", { checked: true })).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "Rano" }));
+    expect(onChange).toHaveBeenCalledWith("a");
+  });
+
   it("jeden przystanek Tab: wejście do grupy trafia w wybraną pozycję", async () => {
     const { items } = setup({ value: "b" });
     expect(screen.getByRole("radiogroup").tabIndex).toBe(0);

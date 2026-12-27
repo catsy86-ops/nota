@@ -11,7 +11,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 | Kalendarz i Grafik | [`docs/opis/kalendarz-grafik.md`](docs/opis/kalendarz-grafik.md) | 17 |
 | Praca | [`docs/opis/praca.md`](docs/opis/praca.md) | 180 |
 | Osobiste: Ćwiczenia, Długi, Skarbiec | [`docs/opis/osobiste.md`](docs/opis/osobiste.md) | 67 |
-| Dane, synchronizacja i kopie | [`docs/opis/dane.md`](docs/opis/dane.md) | 50 |
+| Dane, synchronizacja i kopie | [`docs/opis/dane.md`](docs/opis/dane.md) | 51 |
 | Powłoka, Ustawienia i telefon | [`docs/opis/powloka.md`](docs/opis/powloka.md) | 58 |
 | Wygląd i ruch | [`docs/opis/wyglad.md`](docs/opis/wyglad.md) | 79 |
 | Wspólne | [`docs/opis/wspolne.md`](docs/opis/wspolne.md) | 39 |
@@ -468,6 +468,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Kopia i przekaźnik — trzy poprawki z testów własności (2026-12-24)
 - Dane — mapa `studyMeasure`, sekcja kopii „Pomiary instalacji” i pomiary w paczce `.budowa` (2026-12-24)
 - Dane — sprzątanie czeka po skoku zegara (krok 1.H, 2026-12-26)
+- Synchronizacja — etykiety, zdjęcia i załączniki notatki zmienione na dwóch urządzeniach naraz (D-Z1, krok 2.4, 2026-12-27)
 
 ### Powłoka, Ustawienia i telefon — [`docs/opis/powloka.md`](docs/opis/powloka.md)
 

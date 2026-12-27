@@ -228,6 +228,21 @@ describe("nagrywanie z zapisem fragmentów", () => {
   });
 });
 
+it("blokada, która nigdy nie przychodzi: pytanie o fragmenty kończy się odpowiedzią „nie ma”", async () => {
+  Object.defineProperty(navigator, "locks", { configurable: true, value: { request: () => Promise.reject(new DOMException("pamięć zablokowana", "SecurityError")) } });
+  vi.useFakeTimers();
+  try {
+    const w = openFragmentWriter(new Date());
+    w.push(chunk("a"), TYPE);
+    const kept = w.kept();
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(await kept).toBe(false);
+    w.release();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("`withRecording` i `removeRecording` na nieistniejącym nagraniu nic nie psują", async () => {
   await expect(withRecording("nie-ma", () => removeRecording("nie-ma"))).resolves.toBeUndefined();
 });

@@ -315,8 +315,8 @@ function QuietHoursRow() {
 }
 
 /**
- * C2 planu powiadomień: jedno powiadomienie rano z planem dnia (zmiana, przypomnienia, serwis, dostawy) — wspólne
- * dla Web Push i alarmów telefonu (`kaczy.push.v1`). Serwis i dostawa „dziś” przychodzą w nim zamiast osobno.
+ * C2 planu powiadomień: jedno powiadomienie rano z planem dnia (zmiana, przypomnienia, serwis, dostawy, terminy usterek) — wspólne
+ * dla Web Push i alarmów telefonu (`kaczy.push.v1`). Serwis, dostawa i termin usterki „dziś” przychodzą w nim zamiast osobno.
  */
 function MorningSummaryRow() {
   const morning = pushPrefs.use().morning;
@@ -324,7 +324,7 @@ function MorningSummaryRow() {
     <div className="space-y-2" data-testid="morning-summary">
       <ToggleRow
         label="Poranne podsumowanie"
-        desc="Jedno powiadomienie z planem dnia: zmiana, przypomnienia, serwis i dostawy. Stuknięcie otwiera Dziś."
+        desc="Jedno powiadomienie z planem dnia: zmiana, przypomnienia, serwis, dostawy i terminy usterek. Stuknięcie otwiera Dziś."
         checked={!!morning}
         onCheck={(on) => setMorningSummary(on ? DEFAULT_MORNING : null)}
       />

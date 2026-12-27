@@ -34,6 +34,9 @@ export interface AbandonedRecording {
 /** Bez Web Locks: tyle ciszy, zanim nagranie uznamy za porzucone (fragmenty przychodzą co sekundę). */
 export const STALE_WITHOUT_LOCKS_MS = 60_000;
 
+/** Najdłuższe czekanie na zapis fragmentów: przeglądarka z zablokowaną pamięcią może nigdy nie oddać blokady. */
+const SETTLE_MS = 5_000;
+
 let db: UseStore | null = null;
 const store = () => (db ??= createStore(IDB.voiceFragments, "fragments"));
 /** Nagrania tej karty: Web Locks może nie być, a własnego nagrania nigdy nie proponujemy do odzyskania. */
@@ -63,6 +66,11 @@ export function openFragmentWriter(startedAt: Date): FragmentWriter {
   let unlock = () => {};
   // Najpierw blokada, potem pierwszy fragment: inna karta nie zobaczy wierszy bez właściciela.
   let chain: Promise<void> = new Promise((resolve) => { unlock = holdTabRole(lockName(id), resolve); });
+  /** `false` = zapis nie skończył się na czas; dalej liczymy, że fragmentów nie ma. */
+  const settled = () => new Promise<boolean>((resolve) => {
+    const timer = setTimeout(() => { broken = true; resolve(false); }, SETTLE_MS);
+    void chain.then(() => { clearTimeout(timer); resolve(true); });
+  });
   const release = () => { closed = true; live.delete(id); unlock(); };
 
   return {
@@ -83,13 +91,12 @@ export function openFragmentWriter(startedAt: Date): FragmentWriter {
       });
     },
     async kept() {
-      await chain;
-      return !broken && next > 0;
+      return next > 0 && (await settled()) && !broken;
     },
     async discard() {
       closed = true;
       try {
-        if (next > 0) { await chain; await removeRows(id); }
+        if (next > 0 && (await settled())) await removeRows(id);
       } catch (err) {
         logDiag("warn", "voice", "nie usunięto fragmentów nagrania", err);
       } finally {
