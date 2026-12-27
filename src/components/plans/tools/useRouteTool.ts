@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { PLAN_ROUTE_POINTS_MAX, type PipeRoute, type PlanPoint, type SystemType } from "@/lib/plans/model";
+import { isElectricSystem, PLAN_ROUTE_POINTS_MAX, type PipeRoute, type PlanPoint, type SystemType } from "@/lib/plans/model";
 import { newPlanId, savePlanEntity, stopPlansCapture } from "@/lib/plans/plansStore";
-import { snapAngle } from "@/lib/plans/systems";
+import { snapAngle, systemsFor } from "@/lib/plans/systems";
+import { usePlanTrades } from "../planTrades";
 
 /**
  * Narzędzie „Trasa”: szkic (płaska lista x, y), instalacja nowej trasy, prowadzenie co 45° i punkt pod kursorem.
@@ -10,7 +11,12 @@ import { snapAngle } from "@/lib/plans/systems";
  */
 export function useRouteTool(pid: string, onSaved: (id: string) => void) {
   const [draft, setDraft] = useState<number[]>([]);
-  const [system, setSystem] = useState<SystemType>("cold");
+  const trades = usePlanTrades();
+  // Bez wyboru — pierwsza instalacja branży; budowa planu może się wczytać dopiero po otwarciu edytora.
+  const [chosen, setSystem] = useState<SystemType | null>(null);
+  const system = chosen ?? systemsFor(trades)[0];
+  /** Rodzaj przewodu zostaje dla kolejnych tras: jeden obwód to zwykle kilka odcinków. */
+  const [cable, setCable] = useState("");
   const [snap, setSnap] = useState(false);
   const [hover, setHover] = useState<PlanPoint | null>(null);
 
@@ -27,7 +33,7 @@ export function useRouteTool(pid: string, onSaved: (id: string) => void) {
 
   const finish = () => {
     if (draft.length < 4) return;
-    const route: PipeRoute = { id: newPlanId("route"), system, pts: draft, source: "manual", verified: true, at: Date.now() };
+    const route: PipeRoute = { id: newPlanId("route"), system, ...(isElectricSystem(system) && cable.trim() ? { cable: cable.trim() } : {}), pts: draft, source: "manual", verified: true, at: Date.now() };
     stopPlansCapture();
     if (!savePlanEntity("r", pid, route)) { toast.error("Nie udało się zapisać trasy (limit 500 tras w analizie)"); return; }
     reset();
@@ -42,5 +48,5 @@ export function useRouteTool(pid: string, onSaved: (id: string) => void) {
     return false;
   };
 
-  return { draft, system, setSystem, snap, setSnap, hover, setHover, addPoint, undoPoint, finish, reset, onKey };
+  return { draft, system, setSystem, cable, setCable, snap, setSnap, hover, setHover, addPoint, undoPoint, finish, reset, onKey };
 }

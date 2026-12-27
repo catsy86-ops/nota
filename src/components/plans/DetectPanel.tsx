@@ -7,6 +7,7 @@ import { lengthLabel, measureRoute } from "@/lib/plans/geometry";
 import type { SystemType } from "@/lib/plans/model";
 import { cn } from "@/lib/utils";
 import { SystemSelect } from "./PlanPanel";
+import { usePlanTrades } from "./planTrades";
 import { planSection, planHeading, pct } from "./planUi";
 
 /** Propozycja trasy z obrazu — żyje w edytorze; do analizy trafia po „Dodaj” jako trasa do weryfikacji. */
@@ -37,13 +38,14 @@ export function DetectSection({ picking, onPick, color, tolerance, onTolerance, 
   onReject: (id: string) => void;
   onAddAll: () => void;
 }) {
+  const electric = usePlanTrades()[0] === "elektryk";
   return (
     <section className={planSection} aria-label="Propozycje tras" data-testid="plan-detect">
       <h3 className={planHeading}><Sparkles className="size-4" aria-hidden />Propozycje tras <Badge variant="secondary" className="px-1.5 py-0.5 text-2xs font-medium normal-case tracking-normal">eksperymentalne</Badge></h3>
-      <p className="ui-hint">Wskaż pipetą kolor rury — program znajdzie linie w tym kolorze, inne pominie.</p>
+      <p className="ui-hint">Wskaż pipetą kolor {electric ? "przewodu" : "rury"} — program znajdzie linie w tym kolorze, inne pominie.</p>
       <div className="flex items-center gap-2">
         <Button type="button" variant={picking ? "default" : "outline"} onClick={() => onPick(!picking)} aria-pressed={picking} className="pressable flex-1 coarse:h-11">
-          <Pipette className="mr-1.5 size-4" aria-hidden />{picking ? "Stuknij rurę na planie" : color ? "Zmień kolor" : "Wskaż kolor rury"}
+          <Pipette className="mr-1.5 size-4" aria-hidden />{picking ? `Stuknij ${electric ? "przewód" : "rurę"} na planie` : color ? "Zmień kolor" : `Wskaż kolor ${electric ? "przewodu" : "rury"}`}
         </Button>
         {color && <span className="size-9 shrink-0 rounded-control border border-border" style={{ backgroundColor: color }} role="img" aria-label={`Wskazany kolor: ${color}`} title={color} data-testid="plan-detect-color" />}
       </div>

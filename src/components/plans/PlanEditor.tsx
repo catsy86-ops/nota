@@ -61,7 +61,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useStudyReady } from "@/lib/study/data";
 import { useSiteDirectory, useStudySlice } from "@/lib/study/studyProjection";
 import { openJournalEdit } from "@/lib/study/entrySheet";
-import type { PlanMark } from "@/lib/plans/model";
+import { isElectricSystem, type PlanMark } from "@/lib/plans/model";
+import { usePlanTrades } from "./planTrades";
 import { toast } from "sonner";
 
 /** Dodatek do `<Button variant="ghost">` na pasku edytora (W4.5). */
@@ -100,6 +101,7 @@ export function PlanEditor({ plan, onBack, onOpenPlan, onNewVersion }: {
 }) {
   const { project, routes, calibration } = plan;
   const pid = project.id;
+  const trades = usePlanTrades();
   const canvas = useRef<PlanCanvasHandle>(null);
   const work = usePlanBitmap(project.work);
   // Oryginał jako podkład tylko bez kopii roboczej albo gdy jej bajtów nie ma tu albo są złe — nie oba naraz.
@@ -323,6 +325,11 @@ export function PlanEditor({ plan, onBack, onOpenPlan, onNewVersion }: {
   /** Lupa: widok i rozmiar okna z chwili naciśnięcia (w trakcie celowania plan stoi). */
   const [lens, setLens] = useState<{ view: Viewport; size: { w: number; h: number } } | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  /** Dotknięcie planu zapisuje wpisywane pole panelu (zapis po `blur`), zanim zmieni się zaznaczenie — inaczej wpis przepada. */
+  const commitField = () => {
+    const el = document.activeElement;
+    if (el instanceof HTMLInputElement && el.closest("aside") && sectionRef.current?.contains(el)) el.blur();
+  };
   const viewScale = () => canvas.current?.view().scale ?? 1;
 
   // Każda analiza ma własny stos „Cofnij”.
@@ -496,7 +503,7 @@ export function PlanEditor({ plan, onBack, onOpenPlan, onNewVersion }: {
     if (window.matchMedia?.("(min-width: 640px)").matches) sectionRef.current?.scrollIntoView({ block: "start" });
   }, [project.id]);
 
-  const hint = detect.picking ? "Stuknij linię rury, żeby pobrać jej kolor" : mode === "symbol" ? "Stuknij miejsce symbolu" : mode === "route" ? "Stuknij kolejne punkty rury" : mode === "calibrate" ? "Stuknij dwa końce znanego wymiaru" : mode === "measure" ? "Stuknij punkty pomiaru — przyciągają się do rysunku" : mode === "mark" ? "Stuknij miejsce znacznika albo istniejący znacznik" : "Stuknij trasę, żeby ją zaznaczyć";
+  const hint = detect.picking ? `Stuknij linię ${trades[0] === "elektryk" ? "przewodu" : "rury"}, żeby pobrać jej kolor` : mode === "symbol" ? "Stuknij miejsce symbolu" : mode === "route" ? `Stuknij kolejne punkty ${isElectricSystem(route.system) ? "przewodu" : "rury"}` : mode === "calibrate" ? "Stuknij dwa końce znanego wymiaru" : mode === "measure" ? "Stuknij punkty pomiaru — przyciągają się do rysunku" : mode === "mark" ? "Stuknij miejsce znacznika albo istniejący znacznik" : "Stuknij trasę, żeby ją zaznaczyć";
 
   return (
     // Na telefonie `fixed inset-0`: płótno nie dzieli ekranu z główką kartki, paskiem u góry i dolnym paskiem.
@@ -553,7 +560,7 @@ export function PlanEditor({ plan, onBack, onOpenPlan, onNewVersion }: {
       </p>
 
       <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div ref={stageRef} className="relative min-h-0 flex-1">
+        <div ref={stageRef} onPointerDownCapture={commitField} className="relative min-h-0 flex-1">
           {/* Lupa zamontowana przez cały tryb Pomiaru — jej pamięć kafli przeżywa kolejne celowania. */}
           {mode === "measure" && base instanceof ImageBitmap && (
             <Magnifier base={base} imageW={project.image.w} imageH={project.image.h} lens={lens} at={lens ? measure.aim : null} invert={invert} detail={detail} />
@@ -622,7 +629,7 @@ export function PlanEditor({ plan, onBack, onOpenPlan, onNewVersion }: {
           </Button>
           {showSummary ? <MaterialsPanel plan={plan} highlight={highlight?.key ?? null} onHighlight={(key, ids) => setHighlight(key ? { key, ids } : null)} /> : <>
           {mode === "route" && (
-            <DraftSection draft={route.draft} mpp={mpp} system={route.system} onSystem={route.setSystem} snap={route.snap} onSnap={route.setSnap}
+            <DraftSection draft={route.draft} mpp={mpp} system={route.system} onSystem={route.setSystem} cable={route.cable} onCable={route.setCable} snap={route.snap} onSnap={route.setSnap}
               onUndoPoint={route.undoPoint} onFinish={route.finish} onCancel={() => switchMode("select")} />
           )}
           {mode === "mark" && (
@@ -688,7 +695,7 @@ export function PlanEditor({ plan, onBack, onOpenPlan, onNewVersion }: {
               onAccept={ocr.accept} onReject={ocr.reject} onAcceptSure={ocr.acceptSure} onRemoveText={ocr.removeText} />
           )}
           {(mode === "select" || mode === "symbol") && (
-            <FittingsSection proposals={sym.fittings} symbols={plan.symbols} routesCount={routes.length} selectedId={selectedSymbolId} focusId={focusId} onFocus={setFocusId}
+            <FittingsSection proposals={sym.fittings} symbols={plan.symbols} routesCount={routes.filter((r) => !isElectricSystem(r.system)).length} selectedId={selectedSymbolId} focusId={focusId} onFocus={setFocusId}
               onPropose={() => sym.propose(routes, plan.symbols, Math.max(6, HIT_SYMBOL_PX / (canvas.current?.view().scale ?? 1)))}
               onAdd={(f) => sym.addFittings([f])} onReject={sym.rejectFitting} onAddAll={() => sym.addFittings(sym.fittings)} onSelect={(id) => { if (mode !== "select") switchMode("select"); setSelectedId(null); setSelectedSymbolId(id); }} />
           )}

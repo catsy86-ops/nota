@@ -199,6 +199,19 @@ describe("PlanEditor — trasy", () => {
     expect(przycisk(/^Pion/)).toHaveAttribute("aria-pressed", "false");
   });
 
+  it("przewód wpisany bez Entera zapisuje się przy swojej trasie, gdy stukniesz następną", () => {
+    savePlanEntity("r", pid, trasa("r1", [200, 300, 700, 300], { system: "power" }));
+    savePlanEntity("r", pid, trasa("r2", [200, 800, 700, 800], { system: "power", at: 2 }));
+    otworz();
+    stuknij(450, 300);
+    const pole = screen.getByLabelText("Przewód");
+    pole.focus();
+    fireEvent.change(pole, { target: { value: "Przewód YDYp 5×2,5" } });
+    stuknij(450, 800);
+    expect(plan().routes.map((r) => r.cable)).toEqual(["Przewód YDYp 5×2,5", undefined]);
+    expect(screen.getByLabelText("Przewód")).toHaveValue("");
+  });
+
   it("przeciągnięty punkt zapisuje nowy przebieg; punkt da się wstawić i usunąć w panelu", () => {
     savePlanEntity("r", pid, trasa("r1", [200, 300, 700, 300]));
     otworz();

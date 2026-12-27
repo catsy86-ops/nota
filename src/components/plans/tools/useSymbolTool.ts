@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { proposeFittings, type FittingProposal } from "@/lib/plans/fittings";
-import type { DetectedSymbol, PipeRoute, PlanPoint, SymbolType, SystemType } from "@/lib/plans/model";
+import { isElectricSymbol, type DetectedSymbol, type PipeRoute, type PlanPoint, type SymbolType, type SystemType } from "@/lib/plans/model";
+import { symbolTypesFor } from "@/lib/plans/systems";
 import { newPlanId, savePlanEntity, stopPlansCapture } from "@/lib/plans/plansStore";
+import { usePlanTrades } from "../planTrades";
 import { removeWithUndo } from "./removeWithUndo";
 
 export type FittingDraft = FittingProposal & { id: string };
@@ -12,12 +14,14 @@ export type FittingDraft = FittingProposal & { id: string };
  * z „Cofnij” oraz propozycje kolan i trójników z załamań tras (do sprawdzenia, poza analizą do „Dodaj”).
  */
 export function useSymbolTool(pid: string) {
-  const [type, setType] = useState<SymbolType>("outlet");
+  const trades = usePlanTrades();
+  const [chosen, setType] = useState<SymbolType | null>(null);
+  const type = chosen ?? symbolTypesFor(trades)[0];
   const [system, setSystem] = useState<SystemType | undefined>(undefined);
   const [fittings, setFittings] = useState<FittingDraft[]>([]);
 
   const place = (p: PlanPoint) => {
-    const s: DetectedSymbol = { id: newPlanId("sym"), type, x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10, ...(system ? { system } : {}), manual: true, verified: true, at: Date.now() };
+    const s: DetectedSymbol = { id: newPlanId("sym"), type, x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10, ...(system && !isElectricSymbol(type) ? { system } : {}), manual: true, verified: true, at: Date.now() };
     stopPlansCapture();
     if (!savePlanEntity("s", pid, s)) toast.error("Nie udało się dodać symbolu (limit 1000 w analizie)");
   };

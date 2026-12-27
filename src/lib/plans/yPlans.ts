@@ -1,6 +1,7 @@
 import * as Y from "yjs";
 import {
   cleanAlign, cleanBlockMap, cleanCalibration, cleanColors, cleanItem, cleanLayers, cleanMark, cleanPrices, cleanProject, cleanRoute, cleanSource, cleanSymbol, cleanText, isPlanId,
+  storedColors, storedRoute, storedSymbol,
   PLAN_ITEMS_MAX, PLAN_MARKS_MAX, PLAN_PROJECTS_MAX, PLAN_PROJECTS_READ_MAX, PLAN_ROUTES_MAX, PLAN_SYMBOLS_MAX, PLAN_TEXTS_MAX,
   type AnalysisProject, type DetectedSymbol, type PlanColor, type PlanPrices, type PlanSource, type DetectedText, type MaterialItem, type PlanAlign, type SymbolType, type PlanMark, type PipeRoute, type PlanCalibration,
 } from "./model";
@@ -27,6 +28,9 @@ export type EntityKind = "r" | "t" | "s" | "i" | "a";
 type EntityOf = { r: PipeRoute; t: DetectedText; s: DetectedSymbol; i: MaterialItem; a: PlanMark };
 
 const CLEAN: { [K in EntityKind]: (v: unknown) => EntityOf[K] | null } = { r: cleanRoute, t: cleanText, s: cleanSymbol, i: cleanItem, a: cleanMark };
+/** Kształt do zapisu: elektryka tak, żeby starsza wersja jej nie zgubiła (E9). */
+const STORED: { [K in EntityKind]?: (e: EntityOf[K]) => EntityOf[K] } = { r: storedRoute, s: storedSymbol };
+const toMap = <K extends EntityKind>(kind: K, e: EntityOf[K]): EntityOf[K] => STORED[kind]?.(e) ?? e;
 const LIMIT: Record<EntityKind, number> = { r: PLAN_ROUTES_MAX, t: PLAN_TEXTS_MAX, s: PLAN_SYMBOLS_MAX, i: PLAN_ITEMS_MAX, a: PLAN_MARKS_MAX };
 
 export interface PlanData {
@@ -82,9 +86,9 @@ const LIST_OF: Record<EntityKind, "routes" | "texts" | "symbols" | "items" | "ma
 const PROJECT_KEYS = ["id", "name", "siteId", "wastePct", "series", "rev", "image", "work", "status", "createdAt", "updatedAt"];
 const CAL_KEYS = ["a", "b", "meters", "at"];
 const ENTITY_KEYS: Record<EntityKind, readonly string[]> = {
-  r: ["id", "system", "diameterMm", "pts", "source", "confidence", "verified", "estimate", "label", "at"],
+  r: ["id", "system", "diameterMm", "pts", "source", "confidence", "verified", "estimate", "label", "at", "sys", "cable"],
   t: ["id", "raw", "text", "box", "confidence", "verified", "at"],
-  s: ["id", "type", "x", "y", "system", "confidence", "manual", "verified", "at"],
+  s: ["id", "type", "x", "y", "system", "confidence", "manual", "verified", "at", "sys", "el"],
   a: ["id", "type", "pts", "shape", "text", "color", "entryId", "at"],
   i: ["id", "category", "description", "system", "diameterMm", "quantity", "unit", "verified", "at"],
 };
@@ -228,7 +232,7 @@ export function createYPlans(doc: Y.Doc) {
   function setColors(pid: string, list: PlanColor[]): boolean {
     if (!get(pid)) return false;
     const clean = cleanColors(list);
-    doc.transact(() => { if (clean.length) map.set(colorsKey(pid), clean); else map.delete(colorsKey(pid)); }, PLANS_ORIGIN);
+    doc.transact(() => { if (clean.length) map.set(colorsKey(pid), storedColors(clean)); else map.delete(colorsKey(pid)); }, PLANS_ORIGIN);
     return true;
   }
 
@@ -271,7 +275,7 @@ export function createYPlans(doc: Y.Doc) {
     if (!d || !e) return false;
     const list = d[LIST_OF[kind]] as { id: string }[];
     if (!list.some((x) => x.id === e.id) && list.length >= LIMIT[kind]) return false;
-    doc.transact(() => map.set(entityKey(kind, pid, e.id), mergeStored(e, map.get(entityKey(kind, pid, e.id)), ENTITY_KEYS[kind])), PLANS_ORIGIN);
+    doc.transact(() => map.set(entityKey(kind, pid, e.id), mergeStored(toMap(kind, e), map.get(entityKey(kind, pid, e.id)), ENTITY_KEYS[kind])), PLANS_ORIGIN);
     return true;
   }
 
@@ -313,7 +317,7 @@ export function createYPlans(doc: Y.Doc) {
         if (kind === "p" && !get(pid)) { if (projects >= PLAN_PROJECTS_READ_MAX) continue; projects++; }
         if (kind === "p") { const p = cleanProject(v); if (p && p.id === pid && !id) map.set(k, p); }
         else if (kind === "c") { const c = cleanCalibration(v); if (c && !id) map.set(k, c); }
-        else if (kind === "k") { const c = cleanColors(v); if (c.length && !id) map.set(k, c); }
+        else if (kind === "k") { const c = cleanColors(v); if (c.length && !id) map.set(k, storedColors(c)); }
         else if (kind === "m") { const c = cleanPrices(v); if (Object.keys(c).length && !id) map.set(k, c); }
         else if (kind === "x") { const s = cleanSource(v); if (s && !id) map.set(k, s); }
         else if (kind === "l") { const l = cleanLayers(v); if (l && !id) map.set(k, { hidden: l }); }
@@ -321,7 +325,7 @@ export function createYPlans(doc: Y.Doc) {
         else if (kind === "b") { const b = cleanBlockMap(v); if (b && !id) map.set(k, { map: b }); }
         else if ((kind === "r" || kind === "t" || kind === "s" || kind === "i" || kind === "a") && isPlanId(id)) {
           const e = CLEAN[kind](v);
-          if (e && e.id === id) map.set(k, e);
+          if (e && e.id === id) map.set(k, toMap(kind, e));
         }
       }
     }, origin);

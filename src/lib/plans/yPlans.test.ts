@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as Y from "yjs";
+import { mergeStored } from "@/lib/extraFields";
 import { createYPlans } from "./yPlans";
 import { planRefsIn } from "./planRefs";
 import { PLAN_PROJECTS_MAX, PLAN_PROJECTS_READ_MAX, type AnalysisProject, type PipeRoute } from "./model";
@@ -18,6 +19,44 @@ function pair() {
   };
   return { a: createYPlans(docA), b: createYPlans(docB), docA, docB, sync };
 }
+
+describe("elektryka w zapisie (E9)", () => {
+  const cable = route("r1", 1, { system: "power", cable: "Przewód YDYp 3×2,5" });
+  const socket = { id: "s1", type: "socket" as const, x: 5, y: 5, manual: true, verified: true, at: 1 };
+  const raw = (doc: Y.Doc, kind: string) => [...doc.getMap<Record<string, unknown>>("plans").entries()].find(([k]) => k.startsWith(`${kind}\u0001`))![1];
+
+  it("starsza wersja widzi „Inna” i „Inny”, a po jej edycji rodzaj zostaje", () => {
+    const { a, docA } = pair();
+    a.createProject(project("p1"));
+    a.save("r", "p1", cable);
+    a.save("s", "p1", socket);
+    expect(raw(docA, "r")).toMatchObject({ system: "other", sys: "power", cable: "Przewód YDYp 3×2,5" });
+    expect(raw(docA, "s")).toMatchObject({ type: "other", el: "socket" });
+    // Zapis starszej wersji: zna `label`, a `sys` i `cable` przenosi jako nieznane.
+    const known = ["id", "system", "diameterMm", "pts", "source", "confidence", "verified", "estimate", "label", "at"];
+    docA.getMap("plans").set("r\u0001p1\u0001r1", mergeStored({ ...route("r1"), system: "other", label: "kuchnia" }, raw(docA, "r"), known));
+    expect(a.get("p1")?.routes[0]).toMatchObject({ system: "power", cable: "Przewód YDYp 3×2,5", label: "kuchnia" });
+    expect(a.get("p1")?.symbols[0]).toMatchObject({ type: "socket" });
+    // Starsza wersja zmieniła instalację na wodę: zostawione `sys` już się nie liczy.
+    docA.getMap("plans").set("r\u0001p1\u0001r1", mergeStored(route("r1"), raw(docA, "r"), known));
+    expect(a.get("p1")?.routes[0].system).toBe("cold");
+    expect(a.get("p1")?.routes[0].cable).toBeUndefined();
+  });
+
+  it("zmiana na rurę zdejmuje przewód, kopia i kolory warstw zachowują elektrykę", () => {
+    const { a, b, docA } = pair();
+    a.createProject(project("p1"));
+    a.save("r", "p1", cable);
+    a.save("s", "p1", socket);
+    a.setColors("p1", [{ hex: "#00ff00", system: "data" }]);
+    b.mergeDump(a.dump());
+    expect(b.get("p1")).toMatchObject({ colors: [{ hex: "#00ff00", system: "data" }], routes: [{ system: "power", cable: "Przewód YDYp 3×2,5" }], symbols: [{ type: "socket" }] });
+    a.save("r", "p1", { ...cable, system: "cold", diameterMm: 16 });
+    expect(raw(docA, "r")).toMatchObject({ system: "cold", diameterMm: 16 });
+    expect(raw(docA, "r")).not.toHaveProperty("sys");
+    expect(raw(docA, "r")).not.toHaveProperty("cable");
+  });
+});
 
 describe("analizy planów w Yjs", () => {
   it("P1: ceny i zapas synchronizują się, przechodzą przez kopię i znikają razem z analizą", () => {

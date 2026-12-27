@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { AnalysisProject, DetectedText, PipeRoute, PlanColor, PlanPoint, SystemType } from "@/lib/plans/model";
+import { systemsFor } from "@/lib/plans/systems";
 import { newPlanId, savePlanEntity, setPlanColors, stopPlansCapture } from "@/lib/plans/plansStore";
 import type { DetectRun, RouteProposal } from "../DetectPanel";
+import { usePlanTrades } from "../planTrades";
 
 /**
  * Propozycje tras z koloru (faza 5): pipeta, kolor, tolerancja, instalacja i wyniki — tylko w edytorze.
@@ -13,7 +15,9 @@ export function useDetectTool(project: AnalysisProject, texts: readonly Detected
   const [picking, setPicking] = useState(false);
   const [color, setColor] = useState<string | null>(null);
   const [tolerance, setTolerance] = useState(0.25);
-  const [system, setSystem] = useState<SystemType>("cold");
+  const trades = usePlanTrades();
+  const [chosen, setSystem] = useState<SystemType | null>(null);
+  const system = chosen ?? systemsFor(trades)[0];
   const [run, setRun] = useState<DetectRun>({ state: "idle" });
   const [proposals, setProposals] = useState<RouteProposal[]>([]);
   /** Numer przebiegu wyszukiwania — wynik anulowanego (albo starszego) przebiegu jest pomijany. */
@@ -30,7 +34,7 @@ export function useDetectTool(project: AnalysisProject, texts: readonly Detected
   const pickAt = (p: PlanPoint) => {
     setPicking(false);
     void import("@/lib/plans/detect/detectClient").then((m) => m.sampleColor(project, p.x, p.y)).then((hex) => {
-      if (!hex) { toast.error("W tym miejscu jest tło — stuknij dokładnie w linię rury"); return; }
+      if (!hex) { toast.error("W tym miejscu jest tło — stuknij dokładnie w linię"); return; }
       setColor(hex);
       const known = colors.find((c) => c.hex === hex);
       if (known) setSystem(known.system);

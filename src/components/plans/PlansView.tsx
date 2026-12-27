@@ -5,6 +5,7 @@ import { yjsStore } from "@/lib/yjsStore";
 import { NewAnalysisDialog } from "./NewAnalysisDialog";
 import { PlanEditor } from "./PlanEditor";
 import { PlansList } from "./PlansList";
+import { PlanTradesProvider, useTradesOf } from "./planTrades";
 import { PLAN_PARAM } from "@/lib/plans/planParam";
 import { onPlanHandoff, takePlanHandoff, type PlanHandoff } from "@/lib/plans/planHandoff";
 import type { PlanData } from "@/lib/plans/yPlans";
@@ -54,10 +55,12 @@ export default function PlansView() {
   const missing = loaded && openId !== null && plan === null;
   useEffect(() => { if (missing) navigate({ pathname: window.location.pathname, search: "" }, { replace: true }); }, [missing, navigate]);
 
+  const trades = useTradesOf(plan?.project);
+
   return (
     <div className="w-full" data-testid="plans-view">
       {/* `key`: narzędzia (szkice, propozycje OCR i tras) należą do jednej analizy — inna analiza to świeży edytor. */}
-      {plan ? <PlanEditor key={plan.project.id} plan={plan} onBack={close} onOpenPlan={open} onNewVersion={() => { setVersionOf(plan); setCreating(true); }} /> : <PlansList plans={plans} loaded={loaded} onOpen={open} onNew={() => setCreating(true)} />}
+      {plan ? <PlanTradesProvider value={trades}><PlanEditor key={plan.project.id} plan={plan} onBack={close} onOpenPlan={open} onNewVersion={() => { setVersionOf(plan); setCreating(true); }} /></PlanTradesProvider> : <PlansList plans={plans} loaded={loaded} onOpen={open} onNew={() => setCreating(true)} />}
       <NewAnalysisDialog open={creating} onOpenChange={(o) => { setCreating(o); if (!o) { setHandoff(null); setVersionOf(null); } }} onCreated={open} handoff={handoff} versionOf={versionOf}
         nextRev={versionOf ? Math.max(0, ...plans.filter((d) => (d.project.series ?? d.project.id) === (versionOf.project.series ?? versionOf.project.id)).map((d) => d.project.rev ?? 1)) + 1 : undefined} />
     </div>

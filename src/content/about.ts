@@ -33,7 +33,7 @@ export const HIGHLIGHTS: Highlight[] = [
   {
     icon: "tools",
     title: "Praca hydraulika i elektryka w jednym miejscu",
-    text: "Dziennik budowy, braki dyktowane głosem także bez internetu, protokół odbioru z podpisem klienta, pomiary instalacji elektrycznej, wyceny, faktury KSeF z kodem QR i analizator planów hydraulicznych z zestawieniem materiałów.",
+    text: "Dziennik budowy, braki dyktowane głosem także bez internetu, protokół odbioru z podpisem klienta, pomiary instalacji elektrycznej, wyceny, faktury KSeF z kodem QR i analizator planów z zestawieniem materiałów.",
   },
   {
     icon: "shifts",
@@ -74,6 +74,7 @@ export const NEWS: { since: string; groups: FeatureGroup[] } = {
     {
       title: "Praca: branże",
       items: [
+        "Trasy przewodów, gniazda i włączniki na planach, z długością przewodów i liczbą sztuk w zestawieniu",
         "Zdjęcia ścian przed zakryciem przewodów, z listą braków w każdym pomieszczeniu",
         "Zdjęcia tras w PDF dla klienta",
         "Materiał z punktów elektryka w wycenie, z cenami z cennika",
@@ -295,7 +296,7 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
       "Protokół odbioru i potwierdzenie wykonania jako PDF z podpisem klienta, raport dnia i tygodnia",
       "Klienci, wyceny jako dokument, cenniki z jednostką (zł/m², zł/pkt, zł/h), zaliczki i przypomnienia po wycenie; zlecenia własne (fuchy)",
       "Faktury KSeF z kodem QR, z VAT albo bez („zw”), także z rozliczenia budowy, sprawdzenie braków przed wystawieniem, wpłaty, korekty i zaszyfrowany eksport faktur",
-      "Analizator planów hydraulicznych z PDF, DXF i zdjęć: skala, warstwy, pomiar, trasy, rozpoznawanie opisów (OCR), symbole",
+      "Analizator planów z PDF, DXF i zdjęć: skala, warstwy, pomiar, trasy rur i przewodów, symbole hydrauliczne i elektryczne, rozpoznawanie opisów (OCR)",
       "Pinezki usterek na planie, porównanie wersji, zestawienie materiałów z kosztami do CSV, eksport PNG i PDF",
       "Dwie branże, hydraulik i elektryk: własne etapy, punkty, materiał i dokumenty; przełączasz je obok tytułu Pracy, branżę budowy zmienisz na jej karcie, a przy remoncie połączysz obie",
       "Rozdzielnica: obwody z punktów budowy, przewód i RCD przy obwodzie, opis na drzwiczki i etykiety do druku",

@@ -38,7 +38,7 @@ export function useSiteCardWindows() {
  * B2.2: segment karty — pięć segmentów zamiast kilkunastu paneli pod sobą; start tam, gdzie skończyłeś
  * (`cardSection.ts`). Inna karta zaczyna od zapamiętanego segmentu.
  */
-export function useCardSection(siteId: string | undefined, isJob: boolean) {
+export function useCardSection(siteId: string | undefined, isJob: boolean, panelsReady: boolean) {
   const sections = useMemo(() => visibleSections(isJob), [isJob]);
   const [section, setSection] = useState<CardSection>("dzis");
   // Korekta w renderze (poprzedni klucz w stanie), nie setState w efekcie.
@@ -60,10 +60,10 @@ export function useCardSection(siteId: string | undefined, isJob: boolean) {
     pickSection("material");
   };
   useEffect(() => {
-    if (section !== "material" || !focusShortage.current) return;
+    if (section !== "material" || !panelsReady || !focusShortage.current) return;
     focusShortage.current = false;
     document.querySelector<HTMLInputElement>('[data-testid="site-card"] [data-testid="site-shortages"] input')?.focus();
-  }, [section]);
+  }, [section, panelsReady]);
   // Segment, którego już nie ma (np. zlecenie zniknęło po synchronizacji), nie zostawia pustej karty (audyt UI #28).
   if (!sections.includes(section)) setSection(sections[0]);
   return { sections, section, pickSection, addShortageHere };

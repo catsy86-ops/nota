@@ -270,6 +270,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Plany — import DXF, warstwy (P6 planu końcowego, 2026-12-17)
 - Plany — wersje i porównanie (P7 planu końcowego, 2026-12-17)
 - Plany — zestawienie z wektora, zamówienie, analizy w karcie budowy (P8 planu końcowego, 2026-12-17)
+- Plany — trasy przewodów i symbole elektryczne (E9 planu elektryka, 2026-12-27)
 - Plany — przegląd bezpieczeństwa i zamknięcie działu (faza 8, 2026-11-01)
 - Praca → Dziennik budowy — sensory i media (Faza 3, 2026-11-10)
 - Praca → Dziennik budowy — pieniądze i papiery (Faza 4, 2026-11-10)

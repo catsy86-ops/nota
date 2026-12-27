@@ -15,12 +15,13 @@ import { parseDecimal } from "@/lib/plans/geometry";
 import { PLAN_ITEMS_MAX, PLAN_LABEL_MAX, PLAN_PRICE_MAX, PLAN_WASTE_MAX, type MaterialItem, type PlanPrices } from "@/lib/plans/model";
 import { newPlanId, pinPlanSite, removePlanEntity, savePlanEntity, setPlanPrices, setPlanWaste, stopPlansCapture } from "@/lib/plans/plansStore";
 import { costLines, moneyText, type CostLine } from "@/lib/plans/costs";
-import { buildSummary, metersText, PIPE_STATUS_LABEL, pipeLabel, shortageItems, symbolLabel, type PipeGroupStatus } from "@/lib/plans/summary";
+import { buildSummary, hasCables, metersText, pipeLabel, pipeStatusLabel, shortageItems, symbolLabel, type PipeGroupStatus } from "@/lib/plans/summary";
 import { SYSTEM_META } from "@/lib/plans/systems";
 import type { PlanData } from "@/lib/plans/yPlans";
 import { toastWithUndo } from "@/lib/undoToast";
 import { cn } from "@/lib/utils";
 import { pluralPl } from "@/lib/plural";
+import { usePlanTrades } from "./planTrades";
 import { planSection, planHeading } from "./planUi";
 
 const rowBtn = "flex min-h-10 w-full items-center gap-2 rounded-control px-2 text-left text-sm hover:bg-muted outline-hidden focus-visible:ring-2 focus-visible:ring-ring coarse:min-h-11";
@@ -33,6 +34,7 @@ export function MaterialsPanel({ plan, highlight, onHighlight }: { plan: PlanDat
   const summary = useMemo(() => buildSummary(plan), [plan]);
   const [sending, setSending] = useState(false);
   const pid = plan.project.id;
+  const cables = hasCables(summary);
   const certain = shortageItems(summary);
 
   const costs = useMemo(() => costLines(summary, plan.prices, plan.project.wastePct ?? 0), [summary, plan.prices, plan.project.wastePct]);
@@ -61,15 +63,16 @@ export function MaterialsPanel({ plan, highlight, onHighlight }: { plan: PlanDat
           <h3 className={planHeading}>Zestawienie materiałów</h3>
         </div>
         {!summary.hasScale && (
-          <p className="text-sm rounded-control bg-muted/60 p-2" role="note">Plan bez skali — rury są w pikselach, nie w metrach. Ustaw skalę (narzędzie „Skala”), żeby policzyć metry.</p>
+          <p className="text-sm rounded-control bg-muted/60 p-2" role="note">Plan bez skali — {cables ? "trasy" : "rury"} są w pikselach, nie w metrach. Ustaw skalę (narzędzie „Skala”), żeby policzyć metry.</p>
         )}
+        {cables && <p className="ui-hint" data-testid="plan-cable-note">Długości przewodów są z rzutu: bez zejść do gniazd i włączników i bez zapasu w puszkach. Dolicz je przed zamówieniem.</p>}
         <div className="grid grid-cols-3 gap-2">
-          <Button type="button" variant="outline" onClick={exportCsv} className="pressable coarse:h-11"><Download className="mr-1.5 size-4" aria-hidden />CSV</Button>
-          <Button type="button" variant="outline" onClick={() => void order()} disabled={certain.length === 0} className="pressable coarse:h-11"
+          <Button type="button" variant="outline" onClick={exportCsv} className="pressable px-2 coarse:h-11"><Download className="mr-1.5 size-4" aria-hidden />CSV</Button>
+          <Button type="button" variant="outline" onClick={() => void order()} disabled={certain.length === 0} className="pressable px-2 coarse:h-11"
             title={certain.length ? "Pewne pozycje jako wiadomość do hurtowni" : "Brak pewnych pozycji: zatwierdź trasy i ustaw skalę"}>
             <ShoppingCart className="mr-1.5 size-4" aria-hidden />Zamów
           </Button>
-          <Button type="button" variant="outline" onClick={() => setSending(true)} disabled={certain.length === 0} className="pressable coarse:h-11"
+          <Button type="button" variant="outline" onClick={() => setSending(true)} disabled={certain.length === 0} className="pressable px-2 coarse:h-11"
             title={certain.length ? "Pewne pozycje jako braki wybranej budowy" : "Brak pewnych pozycji: zatwierdź trasy i ustaw skalę"}>
             <Send className="mr-1.5 size-4" aria-hidden />Do braków
           </Button>
@@ -77,8 +80,8 @@ export function MaterialsPanel({ plan, highlight, onHighlight }: { plan: PlanDat
       </section>
 
       {(["confirmed", "estimated", "noScale", "unverified"] as PipeGroupStatus[]).map((status) => summary.pipes[status].length > 0 && (
-        <section key={status} className={planSection} aria-label={PIPE_STATUS_LABEL[status]} data-testid={`plan-materials-${status}`}>
-          <h3 className={planHeading}>{PIPE_STATUS_LABEL[status]}</h3>
+        <section key={status} className={planSection} aria-label={pipeStatusLabel(status, summary.pipes[status])} data-testid={`plan-materials-${status}`}>
+          <h3 className={planHeading}>{pipeStatusLabel(status, summary.pipes[status])}</h3>
           <ul>
             {summary.pipes[status].map((r) => (
               <li key={r.key}>
@@ -122,6 +125,7 @@ export function MaterialsPanel({ plan, highlight, onHighlight }: { plan: PlanDat
 
 /** Ręczne pozycje: dodawanie, ilość, jednostka, zatwierdzenie, usuwanie (z „Cofnij”). */
 function ManualItems({ pid, items }: { pid: string; items: readonly MaterialItem[] }) {
+  const electric = usePlanTrades()[0] === "elektryk";
   const [desc, setDesc] = useState("");
   const [qty, setQty] = useState("");
   const [unit, setUnit] = useState<MaterialItem["unit"]>("szt");
@@ -156,7 +160,7 @@ function ManualItems({ pid, items }: { pid: string; items: readonly MaterialItem
       )}
       {items.length < PLAN_ITEMS_MAX && (
         <form className="grid grid-cols-[1fr_5rem_4.5rem] gap-1.5" onSubmit={(e) => { e.preventDefault(); add(); }}>
-          <Input value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="np. Zawór kulowy ½”" aria-label="Opis pozycji" maxLength={PLAN_LABEL_MAX} className={cn("coarse:h-11", "col-span-3")} />
+          <Input value={desc} onChange={(e) => setDesc(e.target.value)} placeholder={electric ? "np. Złączka 3-przewodowa" : "np. Zawór kulowy ½”"} aria-label="Opis pozycji" maxLength={PLAN_LABEL_MAX} className={cn("coarse:h-11", "col-span-3")} />
           <Input value={qty} onChange={(e) => setQty(e.target.value)} inputMode="decimal" placeholder="Ilość" aria-label="Ilość" className={cn("coarse:h-11", "col-span-1 font-mono tabular-nums")} />
           <Select value={unit} onChange={(e) => setUnit(e.target.value as MaterialItem["unit"])} aria-label="Jednostka" className="w-full">
             <option value="szt">szt.</option>
@@ -214,7 +218,7 @@ function SendToSiteDialog({ open, onOpenChange, items, defaultSite, planName, on
       <ResponsiveDialogContent className="gap-0 p-0 sm:max-w-md" data-testid="plan-send">
         <div className="space-y-1 border-b border-border px-5 pb-4 pt-5 pr-12">
           <DialogTitle>Do braków budowy</DialogTitle>
-          <DialogDescription className="ui-hint">Tylko pozycje pewne: rury z potwierdzonym pomiarem (ze skalą), zatwierdzone symbole i pozycje ręczne. Szacunki i trasy do weryfikacji zostają w zestawieniu.</DialogDescription>
+          <DialogDescription className="ui-hint">Tylko pozycje pewne: trasy z potwierdzonym pomiarem (ze skalą), zatwierdzone symbole i pozycje ręczne. Szacunki i trasy do weryfikacji zostają w zestawieniu.</DialogDescription>
         </div>
         <div className="space-y-3 px-5 py-4">
           <ul className="max-h-40 space-y-0.5 overflow-y-auto text-sm">
@@ -292,7 +296,7 @@ function CostsSection({ pid, lines, total, missing, prices, wastePct }: {
         <span className="ui-meta">{missing > 0 ? `Bez ceny: ${missing} ${pluralPl(missing, ["pozycja", "pozycje", "pozycji"])}` : "Wszystkie pozycje wycenione"}</span>
         <span className="font-semibold tabular-nums">Razem {moneyText(total)}</span>
       </p>
-      <p className="ui-meta">Liczą się ilości ze skalą (pomiar i szacunki) oraz zatwierdzone symbole i pozycje. Zapas dotyczy metrów rur.</p>
+      <p className="ui-meta">Liczą się ilości ze skalą (pomiar i szacunki) oraz zatwierdzone symbole i pozycje. Zapas dotyczy metrów {lines.some((l) => l.key.startsWith("przewod|")) ? "rur i przewodów" : "rur"}.</p>
     </section>
   );
 }

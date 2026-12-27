@@ -1,12 +1,12 @@
 import { distanceToSegment } from "./geometry";
-import type { DetectedSymbol, PipeRoute, PlanPoint, SymbolType, SystemType } from "./model";
+import { isElectricSystem, type DetectedSymbol, type PipeRoute, type PlanPoint, type SymbolType, type SystemType } from "./model";
 
 /**
  * Propozycje kształtek z geometrii tras (faza 6). Kolano = załamanie trasy (kąt zmiany kierunku
  * co najmniej `ELBOW_MIN_DEG`). Trójnik = koniec trasy leżący NA innej trasie tej samej instalacji
  * (nie na jej końcu) — nie z przypadkowych przecięć linii różnych instalacji czy tras, które się tylko
  * krzyżują. Wynik to propozycje (`verified: false`) do zatwierdzenia; symbol, który już stoi w pobliżu,
- * nie jest proponowany drugi raz.
+ * nie jest proponowany drugi raz. Trasy przewodów pomijamy — kabel nie ma kształtek.
  */
 
 const ELBOW_MIN_DEG = 30;
@@ -32,7 +32,8 @@ export function turnAngle(a: PlanPoint, b: PlanPoint, c: PlanPoint): number {
 
 const pt = (pts: readonly number[], i: number): PlanPoint => ({ x: pts[i * 2], y: pts[i * 2 + 1] });
 
-export function proposeFittings(routes: readonly PipeRoute[], existing: readonly DetectedSymbol[], tolerance: number): FittingProposal[] {
+export function proposeFittings(all: readonly PipeRoute[], existing: readonly DetectedSymbol[], tolerance: number): FittingProposal[] {
+  const routes = all.filter((r) => !isElectricSystem(r.system));
   const out: FittingProposal[] = [];
   const taken = (x: number, y: number) =>
     existing.some((s) => Math.hypot(s.x - x, s.y - y) <= tolerance) || out.some((s) => Math.hypot(s.x - x, s.y - y) <= tolerance);

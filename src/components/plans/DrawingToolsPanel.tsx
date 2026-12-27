@@ -3,14 +3,15 @@ import { toast } from "sonner";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
-import { PLAN_ROUTES_MAX, PLAN_SYMBOLS_MAX, SYMBOL_TYPES, type DetectedSymbol, type DetectedText, type DxfSource, type PipeRoute, type SymbolType, type SystemType } from "@/lib/plans/model";
+import { PLAN_ROUTES_MAX, PLAN_SYMBOLS_MAX, isElectricSystem, type DetectedSymbol, type DetectedText, type DxfSource, type PipeRoute, type SymbolType, type SystemType } from "@/lib/plans/model";
 import { newPlanId, savePlanEntity, setPlanBlocks, stopPlansCapture } from "@/lib/plans/plansStore";
 import { suggestDiameters } from "@/lib/plans/assign";
-import { SYMBOL_META } from "@/lib/plans/systems";
+import { SYMBOL_META, symbolTypesFor, systemsFor } from "@/lib/plans/systems";
 import { blockCounts, chainSegments } from "@/lib/plans/vectorRoutes";
 import type { DxfResult } from "@/lib/plans/dxf/parse";
 import type { PageTextItem } from "@/lib/plans/pdf/pdfClient";
 import { SystemSelect } from "./PlanPanel";
+import { usePlanTrades } from "./planTrades";
 import { planHeading, planSection } from "./planUi";
 
 /** Odległość symbolu tego samego rodzaju, poniżej której wstawienie bloku uznajemy za już oznaczone (px obrazu). */
@@ -33,8 +34,10 @@ export function DrawingToolsSection({ pid, dxf, source, imageW, routes, symbols,
   blockMap: Record<string, SymbolType> | null;
 }) {
   const layers = useMemo(() => dxf.layers.map((l, i) => ({ ...l, i })).filter((l) => l.count > 0), [dxf]);
-  const [layer, setLayer] = useState(() => String(layers.find((l) => /zw|cw|wod|ko|co|kan/i.test(l.name))?.i ?? layers[0]?.i ?? ""));
-  const [system, setSystem] = useState<SystemType>("cold");
+  const trades = usePlanTrades();
+  const [layer, setLayer] = useState(() => String(layers.find((l) => (trades[0] === "elektryk" ? /elek|gniaz|o[sś]w|kabl|przew/i : /zw|cw|wod|ko|co|kan/i).test(l.name))?.i ?? layers[0]?.i ?? ""));
+  const [chosen, setSystem] = useState<SystemType | null>(null);
+  const system = chosen ?? systemsFor(trades)[0];
   const blocks = useMemo(() => blockCounts(dxf.inserts), [dxf]);
   const k = imageW / source.w, H = dxf.maxY - dxf.minY;
 
@@ -50,7 +53,7 @@ export function DrawingToolsSection({ pid, dxf, source, imageW, routes, symbols,
     stopPlansCapture();
     let made = 0;
     for (const pts of lines.slice(0, Math.max(0, room))) {
-      const d = suggestDiameters({ pts }, pseudo, near, 1)[0];
+      const d = isElectricSystem(system) ? undefined : suggestDiameters({ pts }, pseudo, near, 1)[0];
       const route: PipeRoute = { id: newPlanId("route"), system, pts, source: "auto", verified: false, at: Date.now(), ...(d ? { diameterMm: d.mm } : {}) };
       if (savePlanEntity("r", pid, route)) made++;
     }
@@ -106,7 +109,7 @@ export function DrawingToolsSection({ pid, dxf, source, imageW, routes, symbols,
                     setPlanBlocks(pid, next);
                   }}>
                   <option value="">Pomiń</option>
-                  {SYMBOL_TYPES.map((t) => <option key={t} value={t}>{SYMBOL_META[t].label}</option>)}
+                  {symbolTypesFor(trades, blockMap?.[b.name]).map((t) => <option key={t} value={t}>{SYMBOL_META[t].label}</option>)}
                 </Select>
               </li>
             ))}

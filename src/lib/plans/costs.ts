@@ -1,5 +1,5 @@
-import type { MaterialItem, PlanPrices } from "./model";
-import { pipeLabel, symbolLabel, type PipeRow, type PlanSummary, type SymbolRow } from "./summary";
+import { isElectricSystem, type MaterialItem, type PlanPrices } from "./model";
+import { cableKey, pipeLabel, symbolLabel, type PipeRow, type PlanSummary, type SymbolRow } from "./summary";
 
 /**
  * Koszty zestawienia (P1 planu rozwoju): ceny jednostkowe przypięte do MATERIAŁU, nie do wiersza — rura to
@@ -8,7 +8,9 @@ import { pipeLabel, symbolLabel, type PipeRow, type PlanSummary, type SymbolRow 
  * trybu „bez skali” (piksele) i bez tras czy symboli do weryfikacji. Zapas na docinki dotyczy tylko metrów rur.
  */
 
-export const priceKeyPipe = (r: Pick<PipeRow, "system" | "diameterMm">) => `rura|${r.system}|${r.diameterMm ?? ""}`;
+/** Przewód ma cenę według rodzaju, niezależnie od instalacji i wielkości liter. */
+export const priceKeyPipe = (r: Pick<PipeRow, "system" | "diameterMm" | "cable">) =>
+  isElectricSystem(r.system) ? `przewod|${cableKey(r.cable ?? r.system)}` : `rura|${r.system}|${r.diameterMm ?? ""}`;
 export const priceKeySymbol = (r: Pick<SymbolRow, "type" | "system">) => `symbol|${r.type}|${r.system ?? ""}`;
 export const priceKeyItem = (i: Pick<MaterialItem, "id">) => `pozycja|${i.id}`;
 

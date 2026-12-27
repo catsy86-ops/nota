@@ -11,6 +11,10 @@ describe("kształtki z geometrii tras (faza 6)", () => {
     expect(turnAngle({ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 })).toBeCloseTo(90);
   });
 
+  it("przewód nie dostaje kolan ani trójników (E9)", () => {
+    expect(proposeFittings([route("a", [0, 0, 100, 0, 100, 100], "power"), route("b", [50, 0, 50, 80], "power")], [], 8)).toEqual([]);
+  });
+
   it("kolano w załamaniu 90°, nie na prostej i nie w łagodnym łuku", () => {
     const p = proposeFittings([route("a", [0, 0, 100, 0, 100, 100, 110, 200])], [], 8);
     expect(p).toHaveLength(1);

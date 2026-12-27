@@ -5,28 +5,32 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Field, type FieldControlProps } from "@/components/ui/field";
 import type { FittingProposal } from "@/lib/plans/fittings";
-import { SYMBOL_TYPES, SYSTEM_TYPES, type DetectedSymbol, type SymbolType, type SystemType } from "@/lib/plans/model";
-import { SYMBOL_META, SYSTEM_META } from "@/lib/plans/systems";
+import { isElectricSymbol, type DetectedSymbol, type SymbolType, type SystemType } from "@/lib/plans/model";
+import { SYMBOL_META, symbolSystem, symbolTypesFor, SYSTEM_META, systemsFor } from "@/lib/plans/systems";
 import { cn } from "@/lib/utils";
+import { usePlanTrades } from "./planTrades";
 import { planSection, planHeading, pct } from "./planUi";
 
 function OptionalSystem({ value, onChange, ...control }: { value: SystemType | undefined; onChange: (s: SystemType | undefined) => void } & Partial<FieldControlProps>) {
+  const trades = usePlanTrades();
   return (
     <Select {...control} value={value ?? ""} onChange={(e) => onChange((e.target.value || undefined) as SystemType | undefined)} className="w-full">
       <option value="">— bez instalacji —</option>
-      {SYSTEM_TYPES.map((s) => <option key={s} value={s}>{SYSTEM_META[s].label} ({SYSTEM_META[s].short})</option>)}
+      {systemsFor(trades, value).map((s) => <option key={s} value={s}>{SYSTEM_META[s].label} ({SYSTEM_META[s].short})</option>)}
     </Select>
   );
 }
 
 /** Narzędzie „Symbol”: jaki symbol postawi stuknięcie. */
 export function SymbolPlaceSection({ type, onType, system, onSystem }: { type: SymbolType; onType: (t: SymbolType) => void; system: SystemType | undefined; onSystem: (s: SystemType | undefined) => void }) {
+  const trades = usePlanTrades();
+  const types = symbolTypesFor(trades, type);
   return (
     <section className={planSection} aria-label="Nowy symbol" data-testid="plan-symbol-place">
       <h3 className={planHeading}>Nowy symbol</h3>
       <p className="text-sm">Stuknij miejsce na planie, żeby postawić symbol.</p>
       <ToggleGroup variant="plain" aria-label="Rodzaj symbolu" value={type} onValueChange={(v) => onType(v as SymbolType)} className="grid grid-cols-2 gap-1.5">
-        {SYMBOL_TYPES.map((t) => (
+        {types.map((t) => (
           <ToggleGroupItem key={t} value={t}
             className={cn("min-h-10 rounded-control border px-2 text-left text-sm coarse:min-h-11",
               type === t ? "border-primary bg-primary/10 font-medium" : "border-border/60 hover:bg-muted")}>
@@ -34,13 +38,14 @@ export function SymbolPlaceSection({ type, onType, system, onSystem }: { type: S
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
-      <Field label="Instalacja">{(p) => <OptionalSystem {...p} value={system} onChange={onSystem} />}</Field>
+      {!isElectricSymbol(type) && <Field label="Instalacja">{(p) => <OptionalSystem {...p} value={system} onChange={onSystem} />}</Field>}
     </section>
   );
 }
 
 /** Zaznaczony symbol: rodzaj, instalacja, zatwierdzenie, pochodzenie, usunięcie. */
 export function SymbolSection({ symbol, onChange, onDelete }: { symbol: DetectedSymbol; onChange: (s: DetectedSymbol) => void; onDelete: () => void }) {
+  const trades = usePlanTrades();
   return (
     <section className={planSection} aria-label="Zaznaczony symbol" data-testid="plan-symbol-panel">
       <div className="flex items-center justify-between gap-2">
@@ -50,13 +55,13 @@ export function SymbolSection({ symbol, onChange, onDelete }: { symbol: Detected
       <Field label="Rodzaj">
         {(p) => (
           <Select {...p} value={symbol.type} onChange={(e) => onChange({ ...symbol, type: e.target.value as SymbolType })} className="w-full">
-            {SYMBOL_TYPES.map((t) => <option key={t} value={t}>{SYMBOL_META[t].label}</option>)}
+            {symbolTypesFor(trades, symbol.type).map((t) => <option key={t} value={t}>{SYMBOL_META[t].label}</option>)}
           </Select>
         )}
       </Field>
-      <Field label="Instalacja">
+      {!isElectricSymbol(symbol.type) && <Field label="Instalacja">
         {(p) => <OptionalSystem {...p} value={symbol.system} onChange={(system) => { const { system: _s, ...rest } = symbol; onChange(system ? { ...rest, system } : rest); }} />}
-      </Field>
+      </Field>}
       <label className="flex items-center gap-2 text-sm">
         <Checkbox checked={symbol.verified} onCheckedChange={(v) => onChange({ ...symbol, verified: v === true })} />
         Zatwierdzony
@@ -80,10 +85,12 @@ export function FittingsSection({ proposals, symbols, routesCount, selectedId, f
   onAddAll: () => void;
   onSelect: (id: string) => void;
 }) {
+  const plumbing = usePlanTrades().includes("hydraulik") || routesCount > 0;
   return (
     <section className={planSection} aria-label="Symbole" data-testid="plan-symbols">
       <h3 className={planHeading}>Symbole ({symbols.length})</h3>
-      <Button type="button" variant="outline" onClick={onPropose} disabled={routesCount === 0} className="pressable w-full coarse:h-11">Zaproponuj kolana i trójniki z tras</Button>
+      {plumbing && <Button type="button" variant="outline" onClick={onPropose} disabled={routesCount === 0} className="pressable w-full coarse:h-11">Zaproponuj kolana i trójniki z tras</Button>}
+      {!plumbing && symbols.length === 0 && <p className="text-sm text-muted-foreground">Brak symboli. Wybierz „Symbol” i stuknij miejsce na planie.</p>}
       {proposals.length > 0 && (
         <div className="space-y-1" data-testid="plan-fitting-proposals">
           <div className="flex items-center justify-between gap-2">
@@ -109,7 +116,7 @@ export function FittingsSection({ proposals, symbols, routesCount, selectedId, f
             <li key={s.id}>
               <button type="button" onClick={() => onSelect(s.id)} aria-pressed={s.id === selectedId}
                 className={cn("flex min-h-10 w-full items-center gap-2 rounded-control px-2 text-left text-sm hover:bg-muted outline-hidden focus-visible:ring-2 focus-visible:ring-ring coarse:min-h-11", s.id === selectedId && "bg-muted")}>
-                <span aria-hidden className="size-3 shrink-0 rounded-full border-2" style={{ borderColor: s.system ? SYSTEM_META[s.system].color : SYSTEM_META.unknown.color }} />
+                <span aria-hidden className="size-3 shrink-0 rounded-full border-2" style={{ borderColor: SYSTEM_META[symbolSystem(s) ?? "unknown"].color }} />
                 <span className="min-w-0 flex-1 truncate">{SYMBOL_META[s.type].label}{s.system ? ` · ${SYSTEM_META[s.system].short}` : ""}</span>
                 <span className="text-xs text-muted-foreground">{s.verified ? (s.manual ? "ręczny" : "zatwierdzony") : "do sprawdzenia"}</span>
               </button>

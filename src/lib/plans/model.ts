@@ -90,13 +90,23 @@ export interface PlanCalibration {
   at: number;
 }
 
-export type SystemType = "cold" | "hot" | "heating" | "sewage" | "other" | "unknown";
-export const SYSTEM_TYPES: readonly SystemType[] = ["cold", "hot", "heating", "sewage", "other", "unknown"];
+/**
+ * Instalacje elektryczne (E9 planu elektryka). W zapisie idą jako `system: "other"` z polem `sys`, żeby starsza wersja
+ * pokazała „Inna” i nie zgubiła rodzaju przy edycji (`storedRoute`, `storedSymbol`, `storedColors`).
+ */
+const ELECTRIC_SYSTEMS = ["power", "data"] as const;
+type ElectricSystem = (typeof ELECTRIC_SYSTEMS)[number];
+export type SystemType = "cold" | "hot" | "heating" | "sewage" | ElectricSystem | "other" | "unknown";
+export const SYSTEM_TYPES: readonly SystemType[] = ["cold", "hot", "heating", "sewage", ...ELECTRIC_SYSTEMS, "other", "unknown"];
+export const isElectricSystem = (s: SystemType | undefined): s is ElectricSystem => ELECTRIC_SYSTEMS.includes(s as ElectricSystem);
+export const PLAN_CABLE_MAX = 60;
 
 export interface PipeRoute {
   id: string;
   system: SystemType;
   diameterMm?: number;
+  /** Rodzaj przewodu trasy elektrycznej („Przewód YDYp 3×2,5”); rura go nie ma, a przewód nie ma średnicy. */
+  cable?: string;
   /** Płaska lista współrzędnych `[x0, y0, x1, y1, …]` w pikselach oryginału. */
   pts: number[];
   source: "manual" | "auto";
@@ -122,8 +132,12 @@ export interface DetectedText {
   at: number;
 }
 
-export type SymbolType = "outlet" | "valve" | "manifold" | "elbow" | "tee" | "riser" | "other";
-export const SYMBOL_TYPES: readonly SymbolType[] = ["outlet", "valve", "manifold", "elbow", "tee", "riser", "other"];
+/** Symbole elektryczne (E9). W zapisie `type: "other"` z polem `el` — z tego samego powodu co instalacje. */
+const ELECTRIC_SYMBOLS = ["socket", "socketDouble", "socketIp44", "socket400", "socketRj45", "switch", "switchDouble", "switchStair", "light", "motion", "junction", "board", "charger"] as const;
+type ElectricSymbol = (typeof ELECTRIC_SYMBOLS)[number];
+export type SymbolType = "outlet" | "valve" | "manifold" | "elbow" | "tee" | "riser" | ElectricSymbol | "other";
+export const SYMBOL_TYPES: readonly SymbolType[] = ["outlet", "valve", "manifold", "elbow", "tee", "riser", ...ELECTRIC_SYMBOLS, "other"];
+export const isElectricSymbol = (t: SymbolType): t is ElectricSymbol => ELECTRIC_SYMBOLS.includes(t as ElectricSymbol);
 
 export interface DetectedSymbol {
   id: string;
@@ -157,6 +171,10 @@ const num = (v: unknown): v is number => typeof v === "number" && Number.isFinit
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
 const isId = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.length <= 64 && /^[\w-]+$/.test(v);
 const oneOf = <T extends string>(list: readonly T[], v: unknown, fallback: T): T => (list.includes(v as T) ? (v as T) : fallback);
+/** Instalacja z zapisu: `sys` liczy się tylko przy „Inna” — starsza wersja, która zmieniła instalację, zostawia stare `sys`. */
+const readSystem = (raw: { system?: unknown; sys?: unknown }): SystemType | undefined =>
+  raw.system === "other" && isElectricSystem(raw.sys as SystemType) ? (raw.sys as SystemType) : SYSTEM_TYPES.includes(raw.system as SystemType) ? (raw.system as SystemType) : undefined;
+const storeSystem = <T extends { system?: SystemType }>(e: T): T => (isElectricSystem(e.system) ? { ...e, system: "other", sys: e.system } : e);
 const unit01 = (v: unknown) => (num(v) ? Math.min(1, Math.max(0, v)) : undefined);
 /** Współrzędna z dokładnością 0,1 px, w granicach obrazu z zapasem (punkt tuż za krawędzią jest w porządku). */
 const coord = (v: unknown) => (num(v) && Math.abs(v) <= PLAN_IMAGE_SIDE_MAX * 2 ? Math.round(v * 10) / 10 : null);
@@ -296,13 +314,17 @@ export function cleanRoute(raw: unknown): PipeRoute | null {
     pts.push(x, y);
   }
   if (pts.length < 4) return null;
-  const diameterMm = cleanDiameter(r.diameterMm);
+  const system = readSystem(r) ?? "unknown";
+  const electric = isElectricSystem(system);
+  const diameterMm = electric ? undefined : cleanDiameter(r.diameterMm);
+  const cable = electric ? str(r.cable, PLAN_CABLE_MAX) : "";
   const confidence = unit01(r.confidence);
   const label = str(r.label, PLAN_LABEL_MAX);
   return {
     id: r.id,
-    system: oneOf(SYSTEM_TYPES, r.system, "unknown"),
+    system,
     ...(diameterMm !== undefined ? { diameterMm } : {}),
+    ...(cable ? { cable } : {}),
     pts,
     source: r.source === "auto" ? "auto" : "manual",
     ...(confidence !== undefined ? { confidence } : {}),
@@ -312,6 +334,9 @@ export function cleanRoute(raw: unknown): PipeRoute | null {
     at: num(r.at) ? r.at : 0,
   };
 }
+
+/** Trasa w kształcie do zapisu, czytelnym też dla starszej wersji. */
+export const storedRoute = (r: PipeRoute): PipeRoute => storeSystem(r);
 
 export function cleanText(raw: unknown): DetectedText | null {
   const t = raw as Partial<DetectedText> | null;
@@ -337,17 +362,27 @@ export function cleanSymbol(raw: unknown): DetectedSymbol | null {
   const x = coord(s.x), y = coord(s.y);
   if (x === null || y === null) return null;
   const confidence = unit01(s.confidence);
+  const el = (s as { el?: unknown }).el as SymbolType;
+  const type = s.type === "other" && isElectricSymbol(el) ? el : oneOf(SYMBOL_TYPES, s.type, "other");
+  // Instalacja symbolu elektrycznego wynika z rodzaju (`SYMBOL_META`), więc osobno się jej nie trzyma.
+  const system = isElectricSymbol(type) ? undefined : readSystem(s);
   return {
     id: s.id,
-    type: oneOf(SYMBOL_TYPES, s.type, "other"),
+    type,
     x, y,
-    ...(SYSTEM_TYPES.includes(s.system as SystemType) ? { system: s.system as SystemType } : {}),
+    ...(system ? { system } : {}),
     ...(confidence !== undefined ? { confidence } : {}),
     manual: s.manual === true,
     verified: s.verified === true,
     at: num(s.at) ? s.at : 0,
   };
 }
+
+/** Symbol w kształcie do zapisu, czytelnym też dla starszej wersji. */
+export const storedSymbol = (s: DetectedSymbol): DetectedSymbol => {
+  const e = storeSystem(s);
+  return isElectricSymbol(e.type) ? ({ ...e, type: "other", el: e.type } as DetectedSymbol) : e;
+};
 
 export function cleanItem(raw: unknown): MaterialItem | null {
   const i = raw as Partial<MaterialItem> | null;
@@ -382,13 +417,17 @@ export function cleanColors(raw: unknown): PlanColor[] {
   const out: PlanColor[] = [];
   for (const c of raw as Partial<PlanColor>[]) {
     const hex = typeof c?.hex === "string" && /^#[0-9a-f]{6}$/i.test(c.hex) ? c.hex.toLowerCase() : null;
-    if (!hex || seen.has(hex) || !SYSTEM_TYPES.includes(c.system as SystemType)) continue;
+    const system = c ? readSystem(c) : undefined;
+    if (!hex || seen.has(hex) || !system) continue;
     seen.add(hex);
-    out.push({ hex, system: c.system as SystemType });
+    out.push({ hex, system });
     if (out.length >= PLAN_COLORS_MAX) break;
   }
   return out;
 }
+
+/** Kolory warstw w kształcie do zapisu, czytelnym też dla starszej wersji. */
+export const storedColors = (list: readonly PlanColor[]): PlanColor[] => list.map(storeSystem);
 
 /**
  * Znacznik na planie (plan końcowy P4/P5, klucz `a␁pid␁id`): zapisany pomiar, a od P5 pinezka, chmurka, strzałka

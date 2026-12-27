@@ -490,6 +490,48 @@ test("Plany (faza 7): zestawienie — bez skali w px, po kalibracji metry, pozyc
   await expect(page.getByText(/Dodano do braków „Lipowa 5”: 2 pozycji/)).toBeVisible();
 });
 
+test("Plany (E9): elektryk rysuje przewód i stawia gniazdo, zestawienie ma metry i sztuki", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("kaczy.study.trades.v1", JSON.stringify({ on: ["elektryk"], def: "elektryk" })));
+  await newPlan(page, "Elektryka");
+  const editor = page.getByTestId("plan-editor");
+  await editor.getByRole("radio", { name: "Skala", exact: true }).click();
+  await clickImage(page, 0, 450);
+  await clickImage(page, 1000, 450);
+  await editor.getByLabel("Długość w metrach").fill("5");
+  await editor.getByRole("button", { name: "Zapisz skalę" }).click();
+
+  await editor.getByRole("radio", { name: "Trasa", exact: true }).click();
+  const draft = editor.getByTestId("plan-draft-panel");
+  await expect(draft.getByLabel("Instalacja")).toHaveValue("power");
+  await expect(draft.getByLabel("Instalacja").getByRole("option", { name: /Zimna woda/ })).toHaveCount(0);
+  await draft.getByLabel("Przewód").fill("Przewód YDYp 3×2,5");
+  await clickImage(page, 100, 100);
+  await clickImage(page, 1100, 100);
+  await auditPlan(page, "trasa przewodu");
+  await editor.getByRole("button", { name: "Zakończ trasę" }).click();
+  await expect(editor.getByTestId("plan-routes")).toContainText("EL 1 · YDYp 3×2,5");
+  await expect(editor.getByTestId("plan-route-panel").getByLabel("Średnica (mm)")).toHaveCount(0);
+
+  await editor.getByRole("radio", { name: "Symbol", exact: true }).click();
+  await editor.getByRole("radio", { name: "Gniazdo podwójne" }).click();
+  await clickImage(page, 300, 500);
+  await clickImage(page, 600, 500);
+  await expect(editor.locator("[data-symbol='socketDouble']")).toHaveCount(2);
+  await auditPlan(page, "symbole elektryczne");
+
+  // Po odświeżeniu rodzaje wracają z zapisu, w którym starsza wersja widzi „Inna”.
+  await page.waitForTimeout(500); // czas: zapis dokumentu do IndexedDB nie ma sygnału na ekranie
+  await page.reload();
+  await expect(editor.locator("[data-symbol='socketDouble']")).toHaveCount(2);
+  await editor.getByRole("button", { name: "Zestawienie" }).click();
+  const materials = editor.getByTestId("plan-materials");
+  await expect(materials.getByRole("heading", { name: "Przewody — pomiar potwierdzony" })).toBeVisible();
+  await expect(materials.getByTestId("plan-materials-confirmed")).toContainText(/Przewód YDYp 3×2,5.*(4,9\d|5,0\d) m/);
+  await expect(materials).toContainText(/Gniazdo podwójne\s*2 szt\./);
+  await expect(materials.getByTestId("plan-cable-note")).toBeVisible();
+  await auditPlan(page, "zestawienie przewodów");
+});
+
 test("Plany (P5): pinezka → usterka w Dzienniku → „Pokaż na planie”, chmurka, ukrywanie i eksport PNG z kolorem znacznika", async ({ page }) => {
   await newPlan(page, "Usterki");
   const editor = page.getByTestId("plan-editor");

@@ -1,6 +1,6 @@
 import { prefersReducedMotion } from "@/lib/motion";
 import { SitePlansRow } from "./SitePlansRow";
-import { Activity, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Activity, lazy, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Archive, ArchiveRestore, BookOpen, Copy, Wrench, ChevronDown, Clock, ClipboardCheck, FileText, KeyRound, ListFilter, MapPin, MessageSquare, Navigation, Package, Phone, Send, Plus, Camera, PackageX, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -114,7 +114,9 @@ export function SiteCardDialog({
   // Nazwa branży tylko, gdy coś mówi: przy kilku włączonych albo gdy budowa jest z wyłączonej.
   const enabledTrades = useTradePrefs().on;
   const showTrade = !!site && (enabledTrades.length > 1 || !enabledTrades.includes(tradeOf(site)));
-  const { sections, section, pickSection, addShortageHere } = useCardSection(site?.id, !!job);
+  // 5.2: pierwsza klatka karty to nagłówek, akcje i zakładki; panele dorysowują się zaraz po niej, nie blokując dotyku.
+  const panelsReady = useDeferredValue(site?.id, undefined) === site?.id;
+  const { sections, section, pickSection, addShortageHere } = useCardSection(site?.id, !!job, panelsReady);
   useTrackUse("karta-budowy", !!site);
   const cardOpen = !!site;
   useEffect(() => { if (cardOpen) measureSpan("otwarcie-karty-budowy")(); }, [cardOpen]);
@@ -348,25 +350,27 @@ export function SiteCardDialog({
                   ))}
                 </TabsList>
               </div>
+              {/* Miejsce na panele, żeby arkusz nie rósł w trakcie wysuwania. */}
+              {!panelsReady && <div className="min-h-[60dvh]" aria-hidden />}
               {job && (
                 <TabsContent value="zlecenie" forceMount className="mt-0 data-[state=inactive]:hidden space-y-3 px-5 pt-3 pb-3">
-                  <Activity mode={section === "zlecenie" ? "visible" : "hidden"}>
+                  <Activity mode={panelsReady && section === "zlecenie" ? "visible" : "hidden"}>
                   <Suspense fallback={null}><SiteJobPanel site={site} job={job} onSign={() => { setScope([]); win.show("sign"); }} /></Suspense>
                   </Activity>
                 </TabsContent>
               )}
               <TabsContent value="dzis" forceMount className="mt-0 data-[state=inactive]:hidden space-y-3 px-5 pt-3 pb-3">
-                <Activity mode={section === "dzis" ? "visible" : "hidden"}>
+                <Activity mode={panelsReady && section === "dzis" ? "visible" : "hidden"}>
                 <SiteTodaySegment site={site} journal={journal} hours={hours} />
                 </Activity>
               </TabsContent>
               <TabsContent value="material" forceMount className="mt-0 data-[state=inactive]:hidden space-y-3 px-5 pt-3 pb-3">
-                <Activity mode={section === "material" ? "visible" : "hidden"}>
+                <Activity mode={panelsReady && section === "material" ? "visible" : "hidden"}>
                 <SiteMaterialSegment site={site} journal={journal} />
                 </Activity>
               </TabsContent>
               <TabsContent value="punkty" forceMount className="mt-0 data-[state=inactive]:hidden space-y-3 px-5 pt-3 pb-3">
-                <Activity mode={section === "punkty" ? "visible" : "hidden"}>
+                <Activity mode={panelsReady && section === "punkty" ? "visible" : "hidden"}>
                 <SitePointsPanel site={site} journal={journal} />
                 {/* W budowie innej branży panel widać tylko, gdy są obwody (np. po zmianie branży) albo punkty, z których mogą powstać. */}
                 <Suspense fallback={null}><SiteMeasurePanel site={site} onlyWithData={sitePack(site).protocol !== "measurements"} /></Suspense>
@@ -374,7 +378,7 @@ export function SiteCardDialog({
               </TabsContent>
               {!job && (
                 <TabsContent value="pieniadze" forceMount className="mt-0 data-[state=inactive]:hidden space-y-3 px-5 pt-3 pb-3">
-                  <Activity mode={section === "pieniadze" ? "visible" : "hidden"}>
+                  <Activity mode={panelsReady && section === "pieniadze" ? "visible" : "hidden"}>
                   {/* Fucha rozlicza się wyceną w panelu zlecenia — „Rozliczenie” jest dla budów szefa. */}
                   <Suspense fallback={null}>
                   <SiteBillingPanel site={site} hours={hours?.total} />
@@ -384,7 +388,7 @@ export function SiteCardDialog({
                 </TabsContent>
               )}
               <TabsContent value="papiery" forceMount className="mt-0 data-[state=inactive]:hidden pb-3 pt-3">
-                <Activity mode={section === "papiery" ? "visible" : "hidden"}>
+                <Activity mode={panelsReady && section === "papiery" ? "visible" : "hidden"}>
               <SiteDataForm form={form} setForm={setForm} setField={setField} editing={editing} setEditing={setEditing} summary={summary} dirty={dirty} error={error} save={save} />
 
               {/* Odbiorcy raportu (1.11) — te same dla wszystkich budów, więc formularz jest ten sam co w oknie raportu. */}

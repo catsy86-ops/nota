@@ -42,10 +42,11 @@ export function InstallAppButton({ variant = "row", onDone, className }: Install
     variant === "compact" ? (
       <button
         onClick={handleClick}
-        className={cn("pressable flex min-h-11 min-w-0 flex-1 items-center gap-2 whitespace-nowrap rounded-card pl-3 text-left text-sm font-semibold font-display text-primary-ink outline-hidden focus-visible:ring-2 focus-visible:ring-ring", className)}
+        className={cn("pressable flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-card pl-3 text-left text-sm font-semibold font-display text-primary-ink outline-hidden focus-visible:ring-2 focus-visible:ring-ring", !isIos && "whitespace-nowrap", className)}
       >
         <Download aria-hidden className="size-4 shrink-0" />
-        {isIos ? "Nie strać notatek: dodaj do ekranu" : "Zainstaluj NOTKI"}
+        {/* Dłuższy napis na iPhonie łamie się na dwa wiersze: z krzyżykiem obok nie mieści się w jednym. */}
+        {isIos ? <span className="min-w-0 leading-tight">Nie strać notatek: dodaj do ekranu</span> : "Zainstaluj NOTKI"}
         {/* Dopisek tylko tam, gdzie zmieści się w tym samym wierszu. */}
         {!isIos && <span className="hidden font-sans font-normal text-muted-foreground min-[420px]:inline">działa bez internetu</span>}
       </button>

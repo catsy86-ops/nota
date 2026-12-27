@@ -1,5 +1,5 @@
-import { metersText, PIPE_STATUS_LABEL, pipeLabel, symbolLabel, type PipeGroupStatus, type PlanSummary } from "./summary";
-import { SYSTEM_META } from "./systems";
+import { metersText, pipeLabel, pipeStatusLabel, symbolLabel, type PipeGroupStatus, type PlanSummary } from "./summary";
+import { symbolSystem, SYSTEM_META } from "./systems";
 import type { CostLine } from "./costs";
 
 /**
@@ -22,13 +22,14 @@ export function summaryCsv(s: PlanSummary, planName: string, costs?: { lines: re
   for (const status of ["confirmed", "estimated", "noScale", "unverified"] as PipeGroupStatus[]) {
     for (const r of s.pipes[status]) {
       const qty = r.meters === null ? Math.round(r.pixels) : metersText(r.meters);
-      lines.push(row([PIPE_STATUS_LABEL[status], pipeLabel(r), SYSTEM_META[r.system].label, r.diameterMm ?? "", qty, r.meters === null ? "px" : "m",
+      lines.push(row([pipeStatusLabel(status, s.pipes[status]), pipeLabel(r), SYSTEM_META[r.system].label, r.diameterMm ?? "", qty, r.meters === null ? "px" : "m",
         `${r.routeIds.length} tras${r.meters === null ? ", plan bez skali — długość w pikselach" : ""}`]));
     }
   }
   for (const [verified, label] of [[true, "Symbole zatwierdzone"], [false, "Symbole do weryfikacji"]] as const) {
     for (const r of verified ? s.symbols.verified : s.symbols.unverified) {
-      lines.push(row([label, symbolLabel(r), r.system ? SYSTEM_META[r.system].label : "", "", r.count, "szt", ""]));
+      const system = symbolSystem(r);
+      lines.push(row([label, symbolLabel(r), system ? SYSTEM_META[system].label : "", "", r.count, "szt", ""]));
     }
   }
   for (const i of s.items) {

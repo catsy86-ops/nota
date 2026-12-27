@@ -5,7 +5,8 @@ import { formatMeasure, measure } from "@/lib/plans/measure";
 import { cloudPath, MARK_COLOR_VAR } from "@/lib/plans/marks";
 import type { PinFaultState } from "@/lib/study/faults";
 import type { SnapResult } from "@/lib/plans/snap";
-import { SYSTEM_META } from "@/lib/plans/systems";
+import { shortCable } from "@/lib/plans/summary";
+import { symbolSystem, SYSTEM_META } from "@/lib/plans/systems";
 
 /** Grubości i promienie w pikselach EKRANU — dzielone przez skalę, żeby nie rosły z zoomem. */
 const ROUTE_W = 3.5;
@@ -133,7 +134,7 @@ export const PlanOverlay = memo(function PlanOverlay({ scale, routes, mpp, selec
       })}
       {routes.map((r) => (
         <Label key={`l-${r.id}`} at={midpoint(r.pts)} scale={scale} color={SYSTEM_META[r.system].color}
-          text={`${r.diameterMm ? `Ø${String(r.diameterMm).replace(".", ",")} · ` : ""}${lengthLabel(measureRoute(r, mpp)).replace(" (bez skali)", "")}`} />
+          text={`${r.cable ? `${shortCable(r.cable)} · ` : ""}${r.diameterMm ? `Ø${String(r.diameterMm).replace(".", ",")} · ` : ""}${lengthLabel(measureRoute(r, mpp)).replace(" (bez skali)", "")}`} />
       ))}
 
       {routeProposals.length > 0 && (
@@ -151,7 +152,7 @@ export const PlanOverlay = memo(function PlanOverlay({ scale, routes, mpp, selec
 
       <g data-testid="plan-symbols-layer">
         {symbols.map((s) => (
-          <SymbolMark key={s.id} type={s.type} x={s.x} y={s.y} k={k} color={s.system ? SYSTEM_META[s.system].color : "#4b5563"}
+          <SymbolMark key={s.id} type={s.type} x={s.x} y={s.y} k={k} color={symbolColor(s)}
             dashed={!s.verified} selected={s.id === selectedSymbolId || !!highlightIds?.includes(s.id)} focused={s.id === focusId} />
         ))}
         {fittings.map((f) => (
@@ -306,8 +307,12 @@ function toPairs(pts: readonly number[]): PlanPoint[] {
   return out;
 }
 
+const symbolColor = (s: DetectedSymbol) => { const system = symbolSystem(s); return system ? SYSTEM_META[system].color : "#4b5563"; };
+
 /** Litera symbolu na planie (krótka, czytelna przy małej skali). */
-const SYMBOL_LETTER: Record<SymbolType, string> = { outlet: "P", valve: "Z", manifold: "R", elbow: "K", tee: "T", riser: "Pn", other: "?" };
+const SYMBOL_LETTER: Record<SymbolType, string> = { outlet: "P", valve: "Z", manifold: "R", elbow: "K", tee: "T", riser: "Pn",
+  socket: "G", socketDouble: "2G", socketIp44: "IP", socket400: "3F", socketRj45: "RJ", switch: "W", switchDouble: "2W", switchStair: "WS",
+  light: "O", motion: "C", junction: "Pu", board: "RG", charger: "EV", other: "?" };
 
 function SymbolMark({ type, x, y, k, color, dashed, selected, focused, proposal }: {
   type: SymbolType; x: number; y: number; k: number; color: string; dashed?: boolean; selected?: boolean; focused?: boolean; proposal?: boolean;

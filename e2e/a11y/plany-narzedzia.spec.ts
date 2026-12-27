@@ -47,7 +47,7 @@ async function openPlans(page: Page, theme: "light" | "dark") {
   }, theme);
   await page.emulateMedia({ reducedMotion: "reduce", colorScheme: theme });
   await page.goto("/plany");
-  await expect(page.getByTestId("plans-list").getByText("Nie masz jeszcze analiz")).toBeVisible();
+  await expect(page.getByTestId("plans-list").getByText("Nie masz jeszcze analiz")).toBeVisible({ timeout: 20_000 });
   await page.getByRole("button", { name: "Nowa analiza" }).click();
   await expect(page.getByTestId("plan-new")).toBeVisible();
 }

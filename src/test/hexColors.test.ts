@@ -24,7 +24,7 @@ const KNOWN: Record<string, number> = {
   "src/lib/mermaidRender.ts": 12,
   "src/lib/noteLook.ts": 8,
   "src/lib/paint/colors.ts": 6,
-  "src/lib/plans/systems.ts": 6,
+  "src/lib/plans/systems.ts": 8,
   "src/lib/recoveryPrint.ts": 3,
   "src/lib/shifts/color.ts": 3,
   "src/lib/shifts/model.ts": 25,

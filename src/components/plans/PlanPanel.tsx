@@ -5,21 +5,44 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, type FieldControlProps } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { shortCable } from "@/lib/plans/summary";
 import { calibrationError, distance, lengthLabel, measureRoute, parseDecimal, polylineLength } from "@/lib/plans/geometry";
-import { cleanDiameter, PLAN_LABEL_MAX, SYSTEM_TYPES, type PipeRoute, type PlanCalibration, type PlanPoint, type SystemType } from "@/lib/plans/model";
-import { COMMON_DIAMETERS, SYSTEM_META } from "@/lib/plans/systems";
+import { cleanDiameter, isElectricSystem, PLAN_CABLE_MAX, PLAN_LABEL_MAX, type PipeRoute, type PlanCalibration, type PlanPoint, type SystemType } from "@/lib/plans/model";
+import { COMMON_DIAMETERS, SYSTEM_META, systemsFor } from "@/lib/plans/systems";
 import type { DiameterSuggestion } from "@/lib/plans/assign";
 import { cn } from "@/lib/utils";
+import { TRADE_PACKS } from "@/lib/study/trades/registry";
+import { usePlanTrades } from "./planTrades";
 import { planSection, planHeading } from "./planUi";
 
 export type EditorMode = "select" | "route" | "calibrate" | "symbol" | "measure" | "mark";
 
 const fmt = (n: number, d = 2) => n.toLocaleString("pl-PL", { maximumFractionDigits: d });
 
+const CABLES = (TRADE_PACKS.elektryk.material.lengthGroups ?? []).flatMap((g) => g.items);
+
+/** Rodzaj przewodu: podpowiedzi z katalogu elektryka albo własny. Zapis po wyjściu z pola lub Enterze. */
+function CableField({ value, onCommit }: { value: string; onCommit: (cable: string) => void }) {
+  const [text, setText] = useState(value);
+  const [shown, setShown] = useState(value);
+  if (shown !== value) { setShown(value); setText(value); }
+  const commit = () => { const next = text.replace(/\s+/g, " ").trim(); if (next !== value) onCommit(next); };
+  return (
+    <>
+      <Field label="Przewód">
+        {(p) => <Input {...p} value={text} onChange={(e) => setText(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === "Enter") commit(); }}
+          list="plan-cables" maxLength={PLAN_CABLE_MAX} placeholder="np. Przewód YDYp 3×2,5" className="coarse:h-11" />}
+      </Field>
+      <datalist id="plan-cables">{CABLES.map((c) => <option key={c} value={c} />)}</datalist>
+    </>
+  );
+}
+
 export function SystemSelect({ value, onChange, className, ...control }: { value: SystemType; onChange: (s: SystemType) => void } & Partial<FieldControlProps>) {
+  const trades = usePlanTrades();
   return (
     <Select {...control} value={value} onChange={(e) => onChange(e.target.value as SystemType)} className={cn("w-full", className)}>
-      {SYSTEM_TYPES.map((s) => <option key={s} value={s}>{SYSTEM_META[s].label} ({SYSTEM_META[s].short})</option>)}
+      {systemsFor(trades, value).map((s) => <option key={s} value={s}>{SYSTEM_META[s].label} ({SYSTEM_META[s].short})</option>)}
     </Select>
   );
 }
@@ -88,11 +111,13 @@ export function ScaleSection({ mode, calibration, calDraft, mpp, onStart, onSave
 }
 
 /** Rysowanie trasy: instalacja nowej trasy, długość szkicu, cofnij punkt, zakończ. */
-export function DraftSection({ draft, mpp, system, onSystem, snap, onSnap, onUndoPoint, onFinish, onCancel }: {
+export function DraftSection({ draft, mpp, system, onSystem, cable, onCable, snap, onSnap, onUndoPoint, onFinish, onCancel }: {
   draft: readonly number[];
   mpp: number | null;
   system: SystemType;
   onSystem: (s: SystemType) => void;
+  cable: string;
+  onCable: (cable: string) => void;
   snap: boolean;
   onSnap: (on: boolean) => void;
   onUndoPoint: () => void;
@@ -105,9 +130,10 @@ export function DraftSection({ draft, mpp, system, onSystem, snap, onSnap, onUnd
     <section className={planSection} aria-label="Nowa trasa" data-testid="plan-draft-panel">
       <h3 className={planHeading}>Nowa trasa</h3>
       <p className="text-sm">
-        {n === 0 ? "Stuknij początek rury na planie, potem kolejne załamania." : <>Punkty: <span className="font-mono tabular-nums">{n}</span>{n >= 2 && <> · <span className="font-mono tabular-nums" data-testid="plan-draft-length">{lengthLabel(m)}</span></>}</>}
+        {n === 0 ? `Stuknij początek ${isElectricSystem(system) ? "przewodu" : "rury"} na planie, potem kolejne załamania.` : <>Punkty: <span className="font-mono tabular-nums">{n}</span>{n >= 2 && <> · <span className="font-mono tabular-nums" data-testid="plan-draft-length">{lengthLabel(m)}</span></>}</>}
       </p>
       <Field label="Instalacja">{(p) => <SystemSelect {...p} value={system} onChange={onSystem} />}</Field>
+      {isElectricSystem(system) && <CableField value={cable} onCommit={onCable} />}
       <label className="flex items-center gap-2 text-sm">
         <Checkbox checked={snap} onCheckedChange={(v) => onSnap(v === true)} />
         Prosto (co 45°)
@@ -172,6 +198,9 @@ export function RouteSection({ route, mpp, onChange, onDelete, suggestions, onFo
       </div>
       <p className="ui-hint">{route.pts.length / 2} punktów · {Math.round(polylineLength(route.pts))} px. Przeciągnij biały punkt, żeby poprawić przebieg.</p>
       <Field label="Instalacja">{(p) => <SystemSelect {...p} value={route.system} onChange={(system) => onChange({ ...route, system })} />}</Field>
+      {isElectricSystem(route.system) ? (
+        <CableField key={route.id} value={route.cable ?? ""} onCommit={(cable) => { const { cable: _c, ...rest } = route; onChange(cable ? { ...rest, cable } : rest); }} />
+      ) : <>
       <Field label="Średnica (mm)" error={badDiameter ? "Wpisz średnicę od 6 do 1000 mm." : null}>
         {(p) => <Input {...p} value={diameter} onChange={(e) => setDiameter(e.target.value)} onBlur={commitDiameter} onKeyDown={(e) => { if (e.key === "Enter") commitDiameter(); }}
           inputMode="decimal" list="plan-diameters" placeholder="np. 16" className={cn("coarse:h-11", "font-mono tabular-nums")} />}
@@ -190,8 +219,9 @@ export function RouteSection({ route, mpp, onChange, onDelete, suggestions, onFo
           ))}
         </div>
       )}
+      </>}
       <Field label="Opis">
-        {(p) => <Input {...p} value={label} onChange={(e) => setLabel(e.target.value)} onBlur={commitLabel} onKeyDown={(e) => { if (e.key === "Enter") commitLabel(); }} maxLength={PLAN_LABEL_MAX} placeholder="np. podejście do umywalki" className="coarse:h-11" />}
+        {(p) => <Input {...p} value={label} onChange={(e) => setLabel(e.target.value)} onBlur={commitLabel} onKeyDown={(e) => { if (e.key === "Enter") commitLabel(); }} maxLength={PLAN_LABEL_MAX} placeholder={isElectricSystem(route.system) ? "np. gniazda w kuchni" : "np. podejście do umywalki"} className="coarse:h-11" />}
       </Field>
       <label className="flex items-center gap-2 text-sm coarse:min-h-12">
         <Checkbox checked={route.verified} onCheckedChange={(v) => onChange({ ...route, verified: v === true })} />
@@ -217,11 +247,12 @@ export function RouteSection({ route, mpp, onChange, onDelete, suggestions, onFo
 
 /** Lista tras analizy: kolor instalacji, średnica, długość; stuknięcie zaznacza trasę na planie. */
 export function RoutesList({ routes, mpp, selectedId, onSelect }: { routes: readonly PipeRoute[]; mpp: number | null; selectedId: string | null; onSelect: (id: string) => void }) {
+  const trades = usePlanTrades();
   return (
     <section className={planSection} aria-label="Trasy" data-testid="plan-routes">
       <h3 className={planHeading}>Trasy ({routes.length})</h3>
       {routes.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Brak tras. Wybierz „Trasa” i stukaj kolejne punkty rury na planie.</p>
+        <p className="text-sm text-muted-foreground">Brak tras. Wybierz „Trasa” i stukaj kolejne punkty {trades[0] === "elektryk" ? "przewodu" : "rury"} na planie.</p>
       ) : (
         <ul className="space-y-0.5">
           {routes.map((r, i) => (
@@ -229,7 +260,7 @@ export function RoutesList({ routes, mpp, selectedId, onSelect }: { routes: read
               <button type="button" onClick={() => onSelect(r.id)} aria-pressed={r.id === selectedId}
                 className={cn("flex min-h-10 w-full items-center gap-2 rounded-control px-2 text-left text-sm hover:bg-muted outline-hidden focus-visible:ring-2 focus-visible:ring-ring coarse:min-h-11", r.id === selectedId && "bg-muted")}>
                 <span aria-hidden className="size-3 shrink-0 rounded-full" style={{ backgroundColor: SYSTEM_META[r.system].color }} />
-                <span className="min-w-0 flex-1 truncate">{r.label || `${SYSTEM_META[r.system].short} ${i + 1}`}{r.diameterMm ? ` · Ø${String(r.diameterMm).replace(".", ",")}` : ""}</span>
+                <span className="min-w-0 flex-1 truncate">{r.label || `${SYSTEM_META[r.system].short} ${i + 1}`}{r.diameterMm ? ` · Ø${String(r.diameterMm).replace(".", ",")}` : ""}{r.cable ? ` · ${shortCable(r.cable)}` : ""}</span>
                 <span className="font-mono text-xs tabular-nums text-muted-foreground">{lengthLabel(measureRoute(r, mpp)).replace(" (bez skali)", "")}</span>
               </button>
             </li>
