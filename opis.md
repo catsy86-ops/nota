@@ -470,6 +470,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Dane — mapa `studyMeasure`, sekcja kopii „Pomiary instalacji” i pomiary w paczce `.budowa` (2026-12-24)
 - Dane — sprzątanie czeka po skoku zegara (krok 1.H, 2026-12-26)
 - Synchronizacja — etykiety, zdjęcia i załączniki notatki zmienione na dwóch urządzeniach naraz (D-Z1, krok 2.4, 2026-12-27)
+- Miniatury zdjęć w trzech rozmiarach (krok 0.3, 2026-12-27)
 
 ### Powłoka, Ustawienia i telefon — [`docs/opis/powloka.md`](docs/opis/powloka.md)
 

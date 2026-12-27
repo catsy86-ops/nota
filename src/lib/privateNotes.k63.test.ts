@@ -2,7 +2,7 @@
  * K6.3 planu Skarbca krypto (§4.2–§4.6, §6 pkt 10, 10a, 10b): dodawanie, odczyt i usuwanie plików skarbca, żeton v3,
  * cecha `vault-files`, bramki formatu, limity, wysyłka refów z samego `vaultBlobs` (przegląd K6.2, L-4).
  */
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { createYjsStore } from "@/lib/yjsStore";
 import { createPrivateNotes } from "@/lib/privateNotes";
 import { createVersionsStore } from "@/lib/versionsStore";
@@ -221,5 +221,101 @@ describe("K6.3 — wysyłka refów z samego vaultBlobs (przegląd K6.2, L-4)", (
     const file = await buildSyncFile(d.store);
     expect(Object.keys(file.blobs)).toContain(vaultBlob);
     expect(Object.keys(file.blobs)).not.toContain(secret);
+  });
+});
+
+// 2.4a: plik dodany na jednym urządzeniu, gdy drugie blokowało notatkę, zostawał jawny i niewidoczny.
+describe("jawne pliki po równoległej blokadzie", () => {
+  const NAME = "wyniki-badan.pdf";
+  const names = (d: ReturnType<typeof fresh>, id: string) => (d.pn.vaultFilesOf(id) as { name: string }[]).map((f) => f.name);
+  /** Szyfrowanie idzie w tle po odblokowaniu — chwila na dokończenie. */
+  const again = async (d: ReturnType<typeof fresh>) => { await d.pn.lock(); await d.pn.unlock(PW); await new Promise((r) => setTimeout(r, 120)); };
+  const doc = (d: ReturnType<typeof fresh>) => JSON.stringify(d.store.doc.toJSON());
+
+  async function leftover(bytes = true) {
+    const d = await withNote();
+    const hash = bytes ? await d.store.images.putBytes(PDF, "application/pdf") : "c".repeat(64);
+    const y = d.store.notesMap.get(d.id)!;
+    y.set("attachments", [{ hash, name: NAME, size: PDF.length, type: "application/pdf" }]);
+    y.set(`att:${hash}`, { name: NAME, size: PDF.length, type: "application/pdf", at: 1 });
+    return { ...d, hash };
+  }
+
+  it("trafia do plików skarbca, a jawny wpis znika przy następnym odblokowaniu", async () => {
+    const d = await leftover();
+    await again(d);
+    expect(names(d, d.id)).toEqual([NAME]);
+    expect(doc(d)).toContain(NAME);
+    await again(d);
+    expect(names(d, d.id)).toEqual([NAME]);
+    expect(doc(d)).not.toContain(NAME);
+    expect(d.store.leftoverFiles(d.id)).toBeNull();
+    const [blob] = blobsOf(d.pn.vaultFilesOf(d.id));
+    expect([...(await bytesOf((await d.pn.readVaultFile(d.id, blob))!))]).toEqual([...PDF]);
+  });
+
+  it("jawny wpis zostaje, dopóki inne urządzenie nie zgłosiło się po zaszyfrowaniu", async () => {
+    const d = await leftover();
+    let at = Date.now();
+    setRegistrySource(() => [{ schema: SCHEMA_VERSION, at }]);
+    for (let i = 0; i < 3; i++) await again(d);
+    expect(names(d, d.id)).toEqual([NAME]);
+    expect(d.store.leftoverFiles(d.id)).not.toBeNull();
+    at = Date.now() + 2 * 3_600_000;
+    await again(d);
+    expect(d.store.leftoverFiles(d.id)).toBeNull();
+  });
+
+  it("bez bajtów na tym urządzeniu nic nie ginie", async () => {
+    const d = await leftover(false);
+    await again(d); await again(d);
+    expect(names(d, d.id)).toEqual([]);
+    expect(d.store.leftoverFiles(d.id)?.attachments.map((a) => a.name)).toEqual([NAME]);
+  });
+
+  it("jawny wpis zostaje, dopóki zaszyfrowany plik nie dotarł na to urządzenie", async () => {
+    const d = await leftover();
+    await again(d);
+    const [blob] = blobsOf(d.pn.vaultFilesOf(d.id));
+    const get = d.store.images.get;
+    const spy = vi.spyOn(d.store.images, "get").mockImplementation(async (h) => (h === blob ? undefined : get(h)));
+    await again(d);
+    expect(d.store.leftoverFiles(d.id)).not.toBeNull();
+    spy.mockRestore();
+    await again(d);
+    expect(d.store.leftoverFiles(d.id)).toBeNull();
+  });
+
+  it("szyfrowanie nie zmienia daty notatki i nie liczy pliku dwa razy do limitu", async () => {
+    const d = await leftover();
+    const y = d.store.notesMap.get(d.id)!;
+    const big = { name: NAME, size: 60 * 1024 * 1024, type: "application/pdf" };
+    y.set("attachments", [{ hash: d.hash, ...big }]);
+    y.set("updatedAt", 1234);
+    await again(d);
+    expect(names(d, d.id)).toEqual([NAME]);
+    expect(y.get("updatedAt")).toBe(1234);
+  });
+
+  it("usunięty ze skarbca nie wraca z jawnego wpisu", async () => {
+    const d = await leftover();
+    const compact = vi.spyOn(d.store, "compactPersistence");
+    setRegistrySource(() => [{ schema: SCHEMA_VERSION, at: Date.now() }]);
+    await again(d);
+    await d.pn.removeVaultFile(d.id, blobsOf(d.pn.vaultFilesOf(d.id))[0]);
+    expect(d.store.leftoverFiles(d.id)).toBeNull();
+    await vi.waitFor(() => expect(compact).toHaveBeenCalled(), 3000);
+    await again(d);
+    expect(names(d, d.id)).toEqual([]);
+    expect(doc(d)).not.toContain(NAME);
+  });
+
+  it("zdjęcie też trafia do skarbca", async () => {
+    const d = await withNote();
+    const hash = await d.store.images.putBytes(PNG, "image/png");
+    d.store.notesMap.get(d.id)!.set(`img:${hash}`, 1);
+    await again(d); await again(d);
+    expect(names(d, d.id)).toEqual(["Zdjęcie 1"]);
+    expect(d.store.leftoverFiles(d.id)).toBeNull();
   });
 });

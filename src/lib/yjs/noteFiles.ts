@@ -112,6 +112,19 @@ export function clearNoteFiles(y: NoteFields): void {
   for (const key of [...y.keys()]) if (key.startsWith(IMAGE) || key.startsWith(FILE)) y.delete(key);
 }
 
+/**
+ * Usuwa z notatki prywatnej podane pliki, które zostały jawne (dodane na innym urządzeniu w chwili blokady). Reszta
+ * zostaje: plik bez bajtów na tym urządzeniu zabierze do szyfrogramu dopiero to, które go ma.
+ */
+export function dropNoteFiles(y: NoteFields, gone: ReadonlySet<string>): void {
+  const images = noteImageRefs(y).filter((h) => !gone.has(h));
+  const files = noteAttachments(y).filter((a) => !gone.has(a.hash));
+  if (!images.length && !files.length) { clearNoteFiles(y); return; }
+  writeImages(y, images);
+  writeAttachments(y, files);
+  for (const h of gone) for (const p of [IMAGE, FILE]) if (y.has(p + h)) y.delete(p + h);
+}
+
 /** Podmiana kluczy obrazów (FNV → SHA-256) w liście i we własnych kluczach; `true`, gdy coś się zmieniło. */
 export function remapNoteImages(y: NoteFields, map: ReadonlyMap<string, string>): boolean {
   let changed = false;

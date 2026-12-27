@@ -61,7 +61,7 @@ function quickReminders(now: Date): { label: string; at: number }[] {
 
 /** 4.6: okładka karty — pierwsze zdjęcie notatki (bez zdjęcia na tym urządzeniu nic nie rysujemy). */
 function TriageCover({ imageRef }: { imageRef: string }) {
-  const url = useImageUrl(imageRef);
+  const url = useImageUrl(imageRef, "lg");
   if (!url) return null;
   return <img src={url} alt="" decoding="async" className="-mx-4 -mt-4 mb-3 h-36 w-[calc(100%+2rem)] max-w-none rounded-t-[inherit] bg-muted object-cover" />;
 }

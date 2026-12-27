@@ -249,7 +249,7 @@ export function SiteCardDialog({
               {cover ? (
                 // P5.1: okładka ze zdjęcia budowy — pod rzędem z przyciskiem zamknięcia, żeby „×” był czytelny.
                 <div className="relative -mx-1 aspect-[16/7] overflow-hidden phone:aspect-[16/6] rounded-card bg-muted" data-testid="site-cover">
-                  <NoteImage imageRef={cover} alt="" className="absolute inset-0 h-full w-full object-cover" placeholderClassName="absolute inset-0 h-full w-full" />
+                  <NoteImage thumb="lg" imageRef={cover} alt="" className="absolute inset-0 h-full w-full object-cover" placeholderClassName="absolute inset-0 h-full w-full" />
                   <div className="absolute inset-x-0 bottom-0 space-y-1.5 bg-gradient-to-t from-black/80 via-black/45 to-transparent px-4 pb-3 pt-12 text-white">
                     <DialogTitle className="truncate font-display text-xl leading-tight text-white">{site.name}</DialogTitle>
                     {site.address && <p className="truncate text-xs text-white/85">{site.address}</p>}

@@ -86,6 +86,8 @@ export interface VaultFileInput {
   /** `null`: interfejs nie wczytał pliku, bo już po rozmiarze wiadomo, że limit go odrzuci. */
   bytes: Uint8Array | null;
   thumb?: Uint8Array | null;
+  /** Klucz jawnego pliku, z którego powstał wpis (`sealLeftoverFiles`). */
+  src?: string;
 }
 
 export interface VaultFileReject {

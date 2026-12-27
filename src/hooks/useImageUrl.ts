@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { imageStore, isDataUrl } from "@/lib/imageStore";
+import { imageStore, isDataUrl, type ThumbSize } from "@/lib/imageStore";
 
 /**
  * Adres do `<img src>` dla klucza z `imageStore` (współdzielony object URL,
@@ -7,10 +7,10 @@ import { imageStore, isDataUrl } from "@/lib/imageStore";
  * urządzeniu; hook sam podmieni adres, gdy dotrze (P2P, plik sync).
  * `undefined` — trwa wczytywanie. `thumb`: miniatura (siatki, paski, listy) zamiast pełnego obrazu.
  */
-export function useImageUrl(imageRef: string, thumb = false): string | null | undefined {
+export function useImageUrl(imageRef: string, thumb: ThumbSize | false = false): string | null | undefined {
   const [url, setUrl] = useState<string | null | undefined>(() => (isDataUrl(imageRef) ? imageRef : undefined));
   // Nowy obraz: stan startowy ustawiony w renderze (poprzedni klucz w stanie), nie w efekcie.
-  const key = `${thumb ? "t" : "f"}|${imageRef}`;
+  const key = `${thumb}|${imageRef}`;
   const [shownKey, setShownKey] = useState(key);
   if (shownKey !== key) {
     setShownKey(key);

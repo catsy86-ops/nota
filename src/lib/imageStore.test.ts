@@ -156,6 +156,52 @@ describe("niezaufane dane obrazu (A03/A04)", () => {
     stopReal();
   });
 
+  it("większe miniatury mają własny bok i wpis, a odśmiecanie kasuje wszystkie rozmiary", async () => {
+    const thumbMod = await import("./imageThumb");
+    const make = vi.spyOn(thumbMod, "makeThumbBlob").mockResolvedValue(null);
+    try {
+      const ref = await store.putDataUrl(PNG);
+      const all = async () => { for (const size of [true, "md", "lg"] as const) { await store.acquireThumbUrl(ref, size); store.releaseThumbUrl(ref, size); } };
+      await all(); await all();
+      expect(make.mock.calls.map((c) => c[2])).toEqual([undefined, 720, 1100]);
+      expect(await store.collectGarbage(new Set(), Date.now() + 1000, 0)).toBe(1);
+      await store.putDataUrl(PNG);
+      await all();
+      expect(make).toHaveBeenCalledTimes(6);
+    } finally { make.mockRestore(); }
+  });
+
+  it("miniatury powstają najwyżej po dwie naraz, a nieudana próba nie jest zapamiętana", async () => {
+    const thumbMod = await import("./imageThumb");
+    let now = 0, most = 0;
+    const make = vi.spyOn(thumbMod, "makeThumbBlob").mockImplementation(async () => {
+      most = Math.max(most, ++now);
+      await new Promise((r) => setTimeout(r, 5));
+      now--;
+      throw new Error("brak pamięci");
+    });
+    try {
+      const refs = await Promise.all([1, 2, 3, 4, 5].map((n) => store.putBytes(new Uint8Array([n]), "image/jpeg")));
+      expect((await Promise.all(refs.map((r) => store.acquireThumbUrl(r, "md")))).every(Boolean)).toBe(true);
+      expect(most).toBe(2);
+      refs.forEach((r) => store.releaseThumbUrl(r, "md"));
+      await store.acquireThumbUrl(refs[0], "md");
+      expect(make).toHaveBeenCalledTimes(6);
+    } finally { make.mockRestore(); }
+  });
+
+  it("dużej miniatury nie robimy z GIF-a (straciłby ruch) ani z SVG", async () => {
+    const { makeThumbBlob } = await import("./imageThumb");
+    const decode = vi.fn(async () => ({ width: 100, height: 100, close: () => {} }));
+    vi.stubGlobal("createImageBitmap", decode);
+    try {
+      for (const type of ["image/svg+xml", "image/gif"]) expect(await makeThumbBlob(new ArrayBuffer(4), type, 720)).toBeNull();
+      expect(decode).not.toHaveBeenCalled();
+      await makeThumbBlob(new ArrayBuffer(4), "image/jpeg", 720);
+      expect(decode).toHaveBeenCalledTimes(1);
+    } finally { vi.unstubAllGlobals(); }
+  });
+
   it("warmThumb robi miniaturę z góry — pokazanie już jej nie tworzy; brak obrazu nie rzuca", async () => {
     const thumbMod = await import("./imageThumb");
     const make = vi.spyOn(thumbMod, "makeThumbBlob");

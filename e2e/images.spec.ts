@@ -24,14 +24,16 @@ async function openDataTab(page: Page) {
   await page.getByRole("tab", { name: "Dane" }).click();
 }
 
-async function addNoteWithImage(page: Page, title: string) {
+const DOT = { name: "kropka.png", mimeType: "image/png", buffer: Buffer.from(PNG_B64, "base64") };
+
+async function addNoteWithImage(page: Page, title: string, file = DOT) {
   await page.getByText("Zapisz notatkę...").click();
   await page.getByPlaceholder("Tytuł").fill(title);
   const [chooser] = await Promise.all([
     page.waitForEvent("filechooser"),
     page.getByTitle("Dodaj obrazek").click(),
   ]);
-  await chooser.setFiles({ name: "kropka.png", mimeType: "image/png", buffer: Buffer.from(PNG_B64, "base64") });
+  await chooser.setFiles(file);
   await expect(page.locator('img[src^="blob:"]')).toHaveCount(1); // podgląd w pasku dodawania
   await page.getByRole("button", { name: "Zapisz", exact: true }).click();
   // Rozwinięty pasek wygasa z animacją, wciąż z polem „Tytuł” i starym tytułem —
@@ -75,6 +77,22 @@ test("obraz przeżywa przeładowanie i jedzie plikiem synchronizacji na drugie u
   await mergeSyncFile(b, file);
   await expect(cardImage(b, title)).toHaveCount(1);
   expect(await cardImage(b, title).evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBe(1);
+});
+
+test("duże zdjęcie na karcie notatki jest zmniejszone, a w podglądzie pełne", async ({ page }) => {
+  const title = `Duże zdjęcie ${Date.now()}`;
+  await open(page);
+  const jpeg = await page.evaluate(() => {
+    const c = document.createElement("canvas");
+    c.width = 1600; c.height = 1200;
+    c.getContext("2d")!.fillRect(0, 0, 800, 600);
+    return c.toDataURL("image/jpeg").split(",")[1];
+  });
+  await addNoteWithImage(page, title, { name: "zdjecie.jpg", mimeType: "image/jpeg", buffer: Buffer.from(jpeg, "base64") });
+  const width = (img: ReturnType<typeof cardImage>) => img.evaluate((i: HTMLImageElement) => i.naturalWidth);
+  await expect.poll(() => width(cardImage(page, title))).toBe(720);
+  await page.getByRole("button", { name: "Powiększ obraz 1 z 1" }).click();
+  await expect.poll(() => width(page.getByRole("dialog").locator('img[src^="blob:"]'))).toBe(1600);
 });
 
 test("pełny backup niesie bajty obrazu i odtwarza je na czystym urządzeniu", async ({ browser }) => {

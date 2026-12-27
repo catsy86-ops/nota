@@ -17,7 +17,7 @@ function noteLabel(n: Note): string {
 /** Okładka: pierwszy obraz notatki (miniatura); bez obrazu — spokojne pole z ikoną. */
 function Cover({ note }: { note: Note }) {
   const ref = !note.locked ? note.images?.[0] : undefined;
-  const url = useImageUrl(ref ?? "", true);
+  const url = useImageUrl(ref ?? "", "md");
   if (ref && url) {
     return <img src={url} alt="" loading="lazy" decoding="async" className="size-full bg-muted object-cover" draggable={false} />;
   }

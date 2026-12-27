@@ -291,7 +291,7 @@ export const NoteCard = memo(function NoteCard({ note, index, dragAttributes, dr
                   if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); setPreviewImage(img); }
                 }}
               >
-                <NoteImage imageRef={img} alt={`Obraz ${i + 1} z ${shownImages.length}`} className={cn("w-full object-cover transition-transform duration-base group-hover/img:scale-105 motion-reduce:transition-none", isEditing ? "h-24" : "aspect-video")} />
+                <NoteImage thumb="md" imageRef={img} alt={`Obraz ${i + 1} z ${shownImages.length}`} className={cn("w-full object-cover transition-transform duration-base group-hover/img:scale-105 motion-reduce:transition-none", isEditing ? "h-24" : "aspect-video")} />
                 {!isEditing && shownImages.length > 1 && (
                   <span className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded-control bg-foreground/60 text-background text-2xs font-semibold tabular-nums">
                     +{shownImages.length - 1}

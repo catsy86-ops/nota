@@ -2,7 +2,8 @@ import * as Y from "yjs";
 import type { Note } from "@/lib/types/note";
 import { type YNote, type YChecklistItem, FUTURE_CONTENT_KEY, yChecklistFromPlain, PRIVATE_META, type PrivateFields, plainFromYNote, applyPropsDiff, plainPropsFromY } from "./codec";
 import type { StoreCtx } from "./context";
-import { clearNoteFiles } from "./noteFiles";
+import type { Attachment } from "@/lib/attachments";
+import { clearNoteFiles, dropNoteFiles, noteAttachments, noteImageRefs } from "./noteFiles";
 import { RETIRED_PREFIX } from "@/lib/vault";
 import { fieldsFromFuture, mergePrivateFields, type PrivateNoteFields } from "@/lib/private/content";
 import { cleanVaultBlobs } from "@/lib/vaultBlobRefs";
@@ -101,6 +102,24 @@ export function createVaultApi(ctx: StoreCtx, textBases: Map<string, TextBase>) 
       y.delete("aliases");
       y.delete("props");
     });
+  }
+
+  /** Zdjęcia i załączniki notatki prywatnej, które zostały jawne, bo doszły z innego urządzenia w chwili blokady; `null` — brak. */
+  function leftoverFiles(id: string): { images: string[]; attachments: Attachment[] } | null {
+    const y = notesMap.get(id);
+    if (!y || y.get("locked") !== true) return null;
+    const images = noteImageRefs(y);
+    const attachments = noteAttachments(y);
+    return images.length || attachments.length ? { images, attachments } : null;
+  }
+
+  /** Usuwa jawne wpisy plików, które są już w manifeście (`sealLeftoverFiles`), bez zmiany daty. `true`, gdy coś usunięto. */
+  function dropLeftoverFiles(id: string, hashes: ReadonlySet<string>): boolean {
+    const y = notesMap.get(id);
+    const left = leftoverFiles(id);
+    if (!y || !left || ![...left.images, ...left.attachments.map((a) => a.hash)].some((h) => hashes.has(h))) return false;
+    doc.transact(() => dropNoteFiles(y, hashes));
+    return true;
   }
 
   /**
@@ -293,5 +312,5 @@ export function createVaultApi(ctx: StoreCtx, textBases: Map<string, TextBase>) 
     lockedWriteSink = sink;
   }
 
-  return { writeLocked, readPlainNote, isLocked, lockedNoteIds, getVault, lockNote, setVault, leftoverFields, dropLeftoverFields, restoreFutureFields, unlockNote, getVaultBlobs, addVaultBlobs, getFutureContent, getVaultMeta, setVaultMeta, getRetiredEntries, updateRetired, replaceRetired, observeVaultMeta, rekeyVault, setLockedWriteSink };
+  return { writeLocked, readPlainNote, isLocked, lockedNoteIds, getVault, lockNote, setVault, leftoverFields, dropLeftoverFields, leftoverFiles, dropLeftoverFiles, restoreFutureFields, unlockNote, getVaultBlobs, addVaultBlobs, getFutureContent, getVaultMeta, setVaultMeta, getRetiredEntries, updateRetired, replaceRetired, observeVaultMeta, rekeyVault, setLockedWriteSink };
 }

@@ -96,7 +96,8 @@ export function createContentIO(s: VaultSession, store: YjsStore, deps: ContentI
     return files || fields ? { ...mine, ...(files ? { files } : {}), ...(fields ? { fields } : {}) } : mine;
   }
 
-  function writeNow(id: string): Promise<void> {
+  /** `touch` = `false`: zapis bez zmiany daty notatki (porządki, nie edycja). */
+  function writeNow(id: string, touch = true): Promise<void> {
     return enqueue(async () => {
       const k = s.key;
       const entry = s.cache.get(id);
@@ -115,7 +116,7 @@ export function createContentIO(s: VaultSession, store: YjsStore, deps: ContentI
       if (!s.sessionStill(k, print0, true)) { if (s.key && (s.key !== k || s.sessionFingerprint !== print0)) schedule(id); return; }
       // Przegląd K6.2: żeton i `vaultBlobs` w jednej transakcji — drugie urządzenie nie zobaczy manifestu bez listy blobów.
       store.doc.transact(() => {
-        store.setVault(id, token);
+        store.setVault(id, token, touch);
         listBlobs(id, content, token, false);
       });
       // Zmiana w trakcie szyfrowania zostaje „brudna” — kolejny zapis ją zabierze (z dołączonymi zdalnymi wpisami).

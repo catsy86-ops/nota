@@ -8,16 +8,22 @@ import type { VaultGcView } from "@/lib/vaultBlobGc";
 import type { VaultSession } from "@/lib/private/session";
 import type { AddVaultFilesResult, VaultFileInput, VaultFileReject } from "@/lib/private/types";
 
+/** Klucz jawnego pliku, z którego powstał wpis manifestu. */
+export function srcOf(entry: unknown): string | null {
+  const src = (entry as { src?: unknown } | null)?.src;
+  return typeof src === "string" ? src : null;
+}
+
 /** K6.3 (§4.2–§4.6): pliki skarbca — dodanie, usunięcie, cofnięcie, odczyt i stan dla odśmiecania (O-1, krok 4). */
-export function createVaultFileOps(s: VaultSession, store: YjsStore, deps: { writeNow: (id: string) => Promise<void> }) {
-  const { writeNow } = deps;
+export function createVaultFileOps(s: VaultSession, store: YjsStore, deps: { writeNow: (id: string, touch?: boolean) => Promise<void>; scheduleCompaction: () => void }) {
+  const { writeNow, scheduleCompaction } = deps;
 
   /**
    * Dodaje pliki do notatki prywatnej: każdy szyfrowany własnym CEK, blob `NV1` do `imageStore`, wpis do manifestu
    * w szyfrogramie. Bramki (§4.5): wszystkie widziane urządzenia znają format 3 i dokument nie wymaga nowszego.
    * Bloby zapisane przed nieudanym dokończeniem (blokada w trakcie) sprząta odśmiecanie po karencji.
    */
-  async function addVaultFiles(id: string, inputs: readonly VaultFileInput[]): Promise<AddVaultFilesResult> {
+  async function addVaultFiles(id: string, inputs: readonly VaultFileInput[], touch = true): Promise<AddVaultFilesResult> {
     const k = s.key;
     if (!k || s.locking || s.rekeying) return { ok: false, reason: "session-locked" };
     const entry = s.cache.get(id);
@@ -28,8 +34,11 @@ export function createVaultFileOps(s: VaultSession, store: YjsStore, deps: { wri
     if (entry.content.files !== undefined && !Array.isArray(entry.content.files)) return { ok: false, reason: "unknown-manifest" };
     const [vf, { MAX_ATTACHMENTS_TOTAL_BYTES }] = await Promise.all([import("@/lib/vaultFiles"), import("@/lib/attachments")]);
     // Przegląd K6.3, M-2: wspólny limit z jawnymi załącznikami, liczony po wszystkich notatkach.
-    const used = usedFileBytes(vf);
-    if (used === null) return { ok: false, reason: "vault-incomplete" };
+    const all = usedFileBytes(vf);
+    if (all === null) return { ok: false, reason: "vault-incomplete" };
+    // Jawny plik, który właśnie szyfrujemy, jest już w sumie — nie liczymy go drugi raz.
+    const plain = store.referencedAttachments();
+    const used = inputs.reduce((sum, i) => sum - (i.src ? plain.get(i.src)?.size ?? 0 : 0), all);
     const parsed = vf.parseVaultManifest(entry.content.files);
     // N-5: wpisy za `RAW_MAX` surowymi są poza ochroną odśmiecania — nie dopisujemy ponad tę granicę.
     let count = Math.max(parsed.files.length, Array.isArray(entry.content.files) && entry.content.files.length >= RAW_MAX ? MAX_VAULT_FILES_PER_NOTE : 0);
@@ -47,7 +56,7 @@ export function createVaultFileOps(s: VaultSession, store: YjsStore, deps: { wri
       try {
         const file = await vf.encryptVaultFile(input.bytes);
         await store.images.putBytes(file.bytes, VAULT_BLOB_MIME, file.ref);
-        const e: Record<string, unknown> = { blob: file.ref, cek: file.cek, name, mime: safeMime(input.type), size: input.bytes.length };
+        const e: Record<string, unknown> = { blob: file.ref, cek: file.cek, name, mime: safeMime(input.type), size: input.bytes.length, ...(input.src ? { src: input.src, srcAt: Date.now() } : {}) };
         if (input.thumb?.length) {
           try {
             const t = await vf.encryptVaultFile(input.thumb);
@@ -71,7 +80,7 @@ export function createVaultFileOps(s: VaultSession, store: YjsStore, deps: { wri
     requireFeature(store.doc, VAULT_FILES_FEATURE, VAULT_FILES_SCHEMA);
     s.cache.set(id, { ...current, content: { ...current.content, files: [...(base ?? []), ...added] }, dirty: true });
     s.emit();
-    await writeNow(id);
+    await writeNow(id, touch);
     return { ok: true, added: added.length, rejected };
   }
 
@@ -87,6 +96,9 @@ export function createVaultFileOps(s: VaultSession, store: YjsStore, deps: { wri
     if (!docWritable(store.doc, VAULT_FILES_FEATURE)) return false;
     const keep = files.filter((x) => !(x && typeof x === "object" && (x as Record<string, unknown>).blob === blob));
     if (keep.length === files.length) return false;
+    // Usunięty plik nie może wrócić ze swojego jawnego wpisu przy następnym odblokowaniu.
+    const plain = new Set(files.filter((x) => !keep.includes(x)).map(srcOf).filter((h) => h !== null));
+    if (store.dropLeftoverFiles(id, plain)) scheduleCompaction();
     const left = new Set(manifestRawRefs(keep));
     const gone = s.removedBlobs.get(id) ?? new Set<string>();
     for (const r of manifestRawRefs(files)) if (!left.has(r)) gone.add(r);

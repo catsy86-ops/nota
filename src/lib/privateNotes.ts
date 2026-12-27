@@ -2,12 +2,12 @@ import type { YjsStore } from "@/lib/yjsStore";
 import { yjsStore as defaultStore } from "@/lib/yjsStore";
 import { versionsStore as defaultVersions } from "@/lib/versionsStore";
 import { knownContent, type PrivateContent } from "@/lib/private/content";
-import { VAULT_FILES_SCHEMA, writeFormatAllowed } from "@/lib/formatSchema";
+import { othersSeenSince, VAULT_FILES_SCHEMA, writeFormatAllowed } from "@/lib/formatSchema";
 import { docWritable, VAULT_FILES_FEATURE } from "@/lib/docFormat";
 import { KDF_ITERATIONS } from "@/lib/vault";
-import { hasVaultFiles } from "@/lib/vaultBlobRefs";
+import { isVaultRecord, hasVaultFiles } from "@/lib/vaultBlobRefs";
 import { createVaultSession } from "@/lib/private/session";
-import { createVaultFileOps } from "@/lib/private/vaultFileOps";
+import { createVaultFileOps, srcOf } from "@/lib/private/vaultFileOps";
 import { createNoteOps } from "@/lib/private/noteOps";
 import { createContentIO } from "@/lib/private/contentIO";
 import { createRecovery } from "@/lib/private/recovery";
@@ -85,7 +85,7 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
     checkThrottle, recordFailure, recordSuccess, retryInMs, setup, unlock, hasPasskeys, passkeyCount, addPasskey, removePasskeys, unlockWithPasskey,
     unlockWithRecoveryCode, verifyRecoveryCode, lock, dropSession,
   } = createLifecycle(s, store, {
-    iterations, minIterations, now, loadRetired, decryptAll, migrateToV2, sealLeftoverFields, maintainRetired, flush, clearRetiredSession, foreignOffer, offeredFps,
+    iterations, minIterations, now, loadRetired, decryptAll, migrateToV2, sealLeftoverFields, sealLeftoverFiles: () => sealLeftoverFiles(), maintainRetired, flush, clearRetiredSession, foreignOffer, offeredFps,
   });
 
   const { lockNote, removeLock, duplicate, reencryptCopy, copySession, sealCopy, adoptCopy, createNote } = createNoteOps(s, store, { versions, now, listBlobs, scheduleCompaction });
@@ -99,7 +99,13 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
   const repair = () => import("@/lib/private/repair").then((m) => m.createRepair(s, store, { minIterations, snapshotEnv: opts.snapshotEnv, checkThrottle, recordFailure }));
 
   const { addVaultFiles, removeVaultFile, restoreVaultFile, readVaultFile, vaultOrphans, vaultFilesWaiting, vaultGcView } =
-    createVaultFileOps(s, store, { writeNow });
+    createVaultFileOps(s, store, { writeNow, scheduleCompaction });
+  const canAddVaultFiles = (): boolean => writeFormatAllowed(VAULT_FILES_SCHEMA) && docWritable(store.doc, VAULT_FILES_FEATURE);
+  // 2.4a: zdarza się raz na nigdy, więc kod dochodzi dopiero, gdy są jawne pliki (budżet startowego JS).
+  const sealLeftoverFiles = async () => {
+    if (!store.lockedNoteIds().some((id) => store.leftoverFiles(id))) return;
+    await (await import("@/lib/private/leftoverFiles")).sealLeftoverFiles(s, store, { addVaultFiles, canAddVaultFiles, scheduleCompaction, othersSeenSince, isVaultRecord, srcOf });
+  };
 
   return {
     subscribe(l: () => void) { s.listeners.add(l); return () => { s.listeners.delete(l); }; },
@@ -131,8 +137,7 @@ export function createPrivateNotes(store: YjsStore, opts: PrivateNotesOptions = 
       const entry = s.key && !s.locking ? s.cache.get(id) : undefined;
       return entry ? (entry.content.files ?? []) : undefined;
     },
-    canAddVaultFiles: (): boolean => writeFormatAllowed(VAULT_FILES_SCHEMA) && docWritable(store.doc, VAULT_FILES_FEATURE),
-    addVaultFiles, removeVaultFile, restoreVaultFile, readVaultFile, vaultOrphans, vaultFilesWaiting,
+    canAddVaultFiles, addVaultFiles, removeVaultFile, restoreVaultFile, readVaultFile, vaultOrphans, vaultFilesWaiting,
     vaultGcView, backupRetired,
     recoveredInfo, confirmRecovered, foreignOffer, recoverForeign,
     setup, unlock, unlockWithRecoveryCode, unlockWithPasskey, addPasskey, removePasskeys, hasPasskeys, passkeyCount, lock, flush,

@@ -1,5 +1,6 @@
 import { ImageOff } from "lucide-react";
 import { useImageUrl } from "@/hooks/useImageUrl";
+import type { ThumbSize } from "@/lib/imageStore";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -11,13 +12,13 @@ interface Props {
   loading?: "lazy" | "eager";
   /** Opis dla czytnika ekranu; pusty = obraz dekoracyjny. */
   alt?: string;
-  /** Miniatura (małe kafle: paski, siatki, listy) — nie czyta pełnych bajtów oryginału. */
-  thumb?: boolean;
+  /** Miniatura w rozmiarze miejsca (paski i listy, `"md"` kafel, `"lg"` okładka) — nie czyta pełnych bajtów oryginału. */
+  thumb?: ThumbSize;
 }
 
 /** Obraz notatki z `imageStore`; kafel zastępczy, gdy bajty jeszcze nie dotarły na to urządzenie. */
-export function NoteImage({ imageRef, className, placeholderClassName, loading = "lazy", alt = "", thumb = false }: Props) {
-  const url = useImageUrl(imageRef, thumb);
+export function NoteImage({ imageRef, className, placeholderClassName, loading = "lazy", alt = "", thumb }: Props) {
+  const url = useImageUrl(imageRef, thumb ?? false);
   if (url) return <img src={url} alt={alt} className={className} loading={loading} decoding="async" />;
   return (
     <div

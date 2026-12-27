@@ -129,7 +129,7 @@ export function SiteDocsPanel({ site }: { site: SiteInfo }) {
                 className="pressable block w-full overflow-hidden rounded-field border border-border focus-visible:ring-2 focus-visible:ring-ring"
                 aria-label={`Powiększ: ${docLabel(d)}`}
               >
-                <NoteImage imageRef={d.id} alt="" className="aspect-square w-full object-cover" placeholderClassName="aspect-square w-full" />
+                <NoteImage thumb="md" imageRef={d.id} alt="" className="aspect-square w-full object-cover" placeholderClassName="aspect-square w-full" />
               </button>
               <p className="mt-0.5 truncate text-2xs text-muted-foreground">{docLabel(d)}</p>
               <button

@@ -102,6 +102,14 @@ const TOUCH_REFRESH_MS = 24 * 60 * 60 * 1000;
 /** Bezpiecznik odśmiecania: tylu kandydatów naraz, stanowiących ponad połowę magazynu, to raczej błąd listy używanych. */
 const GC_SUSPICIOUS_MIN = 20;
 
+/**
+ * Rozmiar miniatury: `true` — paski i listy (256 px), `"md"` — kafle na pół telefonu (720 px), `"lg"` — okładka na całą
+ * szerokość (1100 px). Większe leżą w tej samej bazie pod kluczem `<hash>@<bok>`.
+ */
+export type ThumbSize = true | "md" | "lg";
+const THUMB_SIDES = { md: 720, lg: 1100 } as const;
+const thumbKeyOf = (hash: string, size: ThumbSize) => (size === true ? hash : `${hash}@${THUMB_SIDES[size]}`);
+
 type TabMessage = { t: "add" | "del"; hash: string };
 
 /**
@@ -346,7 +354,7 @@ export function createImageStore(dbName: string) {
         if (touched.has(hash) || referenced.has(hash)) continue; // dodane ponownie w trakcie sprzątania
         const del = (async () => {
           if (!(await deleteIfStale(hash, now, graceMs, opts.keep))) return false;
-          await idbDel(hash, thumbDb).catch(() => undefined);
+          await Promise.all(([true, "md", "lg"] as const).map((size) => idbDel(thumbKeyOf(hash, size), thumbDb).catch(() => undefined)));
           known.delete(hash);
           announce({ t: "del", hash });
           return true;
@@ -433,14 +441,32 @@ export function createImageStore(dbName: string) {
   }
 
   /** Miniatura z bazy albo zrobiona teraz z oryginału i zapisana (`false` = za mały obraz albo się nie da; `null` = brak). */
-  async function ensureThumb(hash: string): Promise<Blob | false | null> {
-    const stored = await idbGet<Blob | false>(hash, thumbDb).catch(() => undefined);
+  async function ensureThumb(hash: string, size: ThumbSize = true): Promise<Blob | false | null> {
+    const key = thumbKeyOf(hash, size);
+    const stored = await idbGet<Blob | false>(key, thumbDb).catch(() => undefined);
     if (stored !== undefined) return stored;
+    return inThumbSlot(() => makeThumb(hash, key, size));
+  }
+
+  /** Dwie miniatury naraz: pierwsza lista ze zdjęciami dekodowałaby dziesiątki pełnych obrazów jednocześnie. */
+  let thumbSlots = 2;
+  const thumbWaiting: (() => void)[] = [];
+  async function inThumbSlot<T>(job: () => Promise<T>): Promise<T> {
+    if (thumbSlots > 0) thumbSlots--;
+    else await new Promise<void>((go) => thumbWaiting.push(go));
+    try { return await job(); }
+    finally { const next = thumbWaiting.shift(); if (next) next(); else thumbSlots++; }
+  }
+
+  async function makeThumb(hash: string, key: string, size: ThumbSize): Promise<Blob | false | null> {
     const rec = await getRecord(hash);
     if (!rec) return null;
     const { makeThumbBlob } = await import("./imageThumb");
-    const thumb = (await makeThumbBlob(rec.bytes, rec.type).catch(() => null)) ?? false;
-    await idbSet(hash, thumb, thumbDb).catch(() => undefined);
+    let thumb: Blob | false;
+    // Nieudanej próby nie zapisujemy: następne pokazanie spróbuje jeszcze raz.
+    try { thumb = (await makeThumbBlob(rec.bytes, rec.type, size === true ? undefined : THUMB_SIDES[size])) ?? false; }
+    catch { return false; }
+    await idbSet(key, thumb, thumbDb).catch(() => undefined);
     return thumb;
   }
 
@@ -458,15 +484,15 @@ export function createImageStore(dbName: string) {
    * mały albo się nie da — wtedy zawsze oryginał). Odczyt miniatury nie dotyka pełnych bajtów, więc lista kilkudziesięciu
    * zdjęć nie czyta dziesiątek megabajtów. Zwalniać `releaseThumbUrl`.
    */
-  async function acquireThumbUrl(hash: string): Promise<string | null> {
-    const key = `t:${hash}`;
+  async function acquireThumbUrl(hash: string, size: ThumbSize = true): Promise<string | null> {
+    const key = `t:${thumbKeyOf(hash, size)}`;
     const cached = urls.get(key);
     if (cached) { cached.refs++; return cached.url; }
     let pending = pendingUrls.get(key);
     if (!pending) {
       pending = (async () => {
         try {
-          const thumb = await ensureThumb(hash);
+          const thumb = await ensureThumb(hash, size);
           if (!thumb) return null;
           const url = URL.createObjectURL(thumb);
           urls.set(key, { url, refs: 0 });
@@ -480,8 +506,9 @@ export function createImageStore(dbName: string) {
     return acquireUrl(hash); // brak miniatury: oryginał
   }
 
-  function releaseThumbUrl(hash: string): void {
-    if (urls.has(`t:${hash}`)) releaseKey(`t:${hash}`);
+  function releaseThumbUrl(hash: string, size: ThumbSize = true): void {
+    const key = `t:${thumbKeyOf(hash, size)}`;
+    if (urls.has(key)) releaseKey(key);
     else releaseUrl(hash);
   }
 
@@ -489,17 +516,17 @@ export function createImageStore(dbName: string) {
    * Adres obrazu do pokazania (`useImageUrl`, widżet edytora): `onUrl` dostaje adres albo `null` — obrazu nie ma na tym
    * urządzeniu, a gdy dotrze (P2P, plik synchronizacji), przychodzi adres. Zwraca sprzątanie, które oddaje adres.
    */
-  function watchUrl(hash: string, onUrl: (url: string | null) => void, thumb = false): () => void {
+  function watchUrl(hash: string, onUrl: (url: string | null) => void, thumb: ThumbSize | false = false): () => void {
     let cancelled = false;
     let acquired = false;
     // Obraz dotarł w trakcie pobierania: drugie pobranie dopiero po pierwszym (dwa dałyby dwa odwołania i jedno zwolnienie).
     let pending = false;
     let retry = false;
-    const release = thumb ? releaseThumbUrl : releaseUrl;
+    const release = (h: string) => (thumb ? releaseThumbUrl(h, thumb) : releaseUrl(h));
     const acquire = () => {
       pending = true;
       retry = false;
-      void (thumb ? acquireThumbUrl(hash) : acquireUrl(hash)).then((url) => {
+      void (thumb ? acquireThumbUrl(hash, thumb) : acquireUrl(hash)).then((url) => {
         pending = false;
         if (cancelled) { if (url) release(hash); return; }
         if (url) { acquired = true; onUrl(url); return; }
