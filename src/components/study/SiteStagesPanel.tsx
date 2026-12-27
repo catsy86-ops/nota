@@ -13,7 +13,7 @@ import { addStage, missingStages, removeStage, siteStages, stageProgress, STAGE_
 import { COVER_STAGE_ID, coverPhotoCount } from "@/lib/study/coverPhotos";
 import type { JournalEntry } from "@/lib/study/journalEntry";
 import { getSitePoints } from "@/lib/study/pointsStore";
-import { roomsMissingWalls, roomsWithWalls, wallShots } from "@/lib/study/wallPhotos";
+import { roomsMissingWalls, wallShots } from "@/lib/study/wallPhotos";
 import { CoverPhotoButton } from "./CoverPhotoButton";
 import { cardVariant } from "@/components/ui/card";
 import { dateDm } from "@/lib/dateFormat";
@@ -51,7 +51,7 @@ export function SiteStagesPanel({ site, journal = [] }: { site: SiteInfo; journa
         });
       }
       const shots = wallShots(journal);
-      const gaps = roomsMissingWalls(roomsWithWalls(sitePoints.rooms, sitePoints.points, shots, trade), shots);
+      const gaps = roomsMissingWalls(sitePoints.rooms, sitePoints.points, shots, trade);
       if (gaps.length > 0) toast.warning("Brakuje zdjęć ścian", { description: gaps.map((r) => r.name).join(", ") });
     }
     // eslint-disable-next-line react-hooks/purity -- obsługa kliknięcia, nie render (fałszywy alarm reguły)

@@ -97,7 +97,7 @@ export function circuitsFromPoints(rooms: readonly Room[], points: readonly Wate
 }
 
 const CABLE_ITEMS = (tradePack("elektryk").material.lengthGroups ?? []).filter((g) => g.id !== "inne").flatMap((g) => g.items);
-const shortCable = (name: string) => name.replace(/^(Przewód|Kabel) /, "");
+const shortCable = (name: string) => name.replace(/^(?:Przewód|Kabel)\s+/i, "");
 const cableKey = (name: string) => fittingKey(shortCable(name)).replace(/(\d)\s*[x*]\s*(?=\d)/g, "$1×").replace(/(\d)\.(?=\d)/g, "$1,");
 /** Podpowiedzi przewodu z katalogu elektryka, bez słowa „Przewód” — w opisie obwodu wystarczy „YDYp 3×2,5”. */
 export const CABLES: readonly string[] = CABLE_ITEMS.map(shortCable);

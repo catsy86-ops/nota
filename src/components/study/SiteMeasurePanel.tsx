@@ -166,7 +166,7 @@ export function SiteMeasurePanel({ site, onlyWithData = false }: { site: SiteInf
         if (rec) photos.push({ dataUrl: await blobToDataUrl(new Blob([rec.bytes], { type: rec.type })), caption: x.caption });
         else noFile++;
       }
-      const skipped = skippedPhotosNote(noFile, 0) ?? (p.photos.length > PDF_PHOTOS_MAX ? `W PDF mieści się ${PDF_PHOTOS_MAX} pierwszych zdjęć miernika.` : undefined);
+      const skipped = [skippedPhotosNote(noFile, 0), p.photos.length > PDF_PHOTOS_MAX ? `W PDF mieści się ${PDF_PHOTOS_MAX} pierwszych zdjęć miernika.` : ""].filter(Boolean).join(" ");
       const company = await ensureCompany();
       if (company === null) return false;
       const fp = await generateDocumentFingerprint(JSON.stringify({ v: 1, kind: "pomiary", company, protocol: p })).catch(() => null);

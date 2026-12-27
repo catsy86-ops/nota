@@ -18,9 +18,9 @@ describe("braki zdjęć ścian", () => {
   });
 
   it("bez żadnego zdjęcia ściany nie ma uwag; po pierwszym liczą się wszystkie pomieszczenia", () => {
-    expect(roomsMissingWalls([salon, kuchnia], wallShots([]))).toEqual([]);
+    expect(roomsMissingWalls([salon, kuchnia], [], wallShots([]), "elektryk")).toEqual([]);
     const full = ["1", "2", "4"].map((w) => shot("s", w, 1, w));
-    expect(roomsMissingWalls([salon, kuchnia], wallShots(full)).map((r) => r.name)).toEqual(["Kuchnia"]);
+    expect(roomsMissingWalls([salon, kuchnia], [], wallShots(full), "elektryk").map((r) => r.name)).toEqual(["Kuchnia"]);
     const points = [newPoint("p1", "s", "el-gniazdo", 0), newPoint("p2", "k", "el-gniazdo", 0)];
     expect(pointsOnWallPhotos([salon, kuchnia], points, wallShots(full))).toEqual(["p1"]);
     expect(pointsOnWallPhotos([salon], points, wallShots(full.slice(1)))).toEqual([]);

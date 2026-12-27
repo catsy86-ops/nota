@@ -275,6 +275,14 @@ test("Analizator planów: OCR i widok Planów poza precache, silnik z własnego 
   expect(chunksMatching(eagerChunks(), /workerBlobURL|tesseract/), "OCR poza paczką startową").toEqual([]);
 });
 
+test("nowa wersja czeka: service worker przejmuje kartę dopiero na prośbę aplikacji @smoke", () => {
+  const sw = readFileSync(path.join(distDir, "sw.js"), "utf8");
+  expect(sw, "aplikacja podmienia wersję wiadomością SKIP_WAITING").toContain("SKIP_WAITING");
+  // Jedyne wywołanie stoi w obsłudze tej wiadomości; wywołane od razu kasuje pliki otwartej karty.
+  expect(sw.match(/skipWaiting\(\)/g)).toHaveLength(1);
+  expect(sw).toMatch(/SKIP_WAITING["'][^;]{0,20}self\.skipWaiting\(\)/);
+});
+
 test("Mermaid (diagramy w notatkach): poza precache, z własnego adresu, z regułą CacheFirst @smoke", () => {
   const sw = readFileSync(path.join(distDir, "sw.js"), "utf8");
   const precached = [...sw.matchAll(/url:"([^"]+)"/g)].map((m) => m[1]);

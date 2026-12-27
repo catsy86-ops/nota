@@ -209,7 +209,7 @@ const RESULT_KEYS = ["pe", "iso", "isoOver", "loop", "rcdMa", "rcdMs", "polarity
 
 /** Czy obwód ma jakikolwiek wynik albo ocenę (a nie samą nazwę, zabezpieczenie i uwagę). */
 export const hasResults = (c: CircuitTest) => RESULT_KEYS.some((k) => c[k] !== undefined);
-/** Opis obwodu, który import uzupełnia pole po polu. */
+/** Opis obwodu bez nazwy: import uzupełnia go pole po polu, a kopia obwodu i następny protokół przenoszą. */
 const DESCRIPTION_KEYS = ["protection", "cable", "rcdGroup", "rcdType"] as const;
 const sameResults = (a: CircuitTest, b: CircuitTest) => RESULT_KEYS.every((k) => a[k] === b[k]);
 
@@ -217,8 +217,8 @@ const sameResults = (a: CircuitTest, b: CircuitTest) => RESULT_KEYS.every((k) =>
  * Obwód do następnego protokołu: zostaje opis (nazwa, zabezpieczenie, przewód, RCD), kolejność i id, na którym wiszą punkty.
  * Uwaga też odpada: jest drukowana w protokole, a „do wymiany” sprzed 5 lat nie może wejść pod nowy podpis.
  */
-export const blankCircuit = ({ id, order, name, protection, cable, rcdGroup, rcdType }: CircuitTest): CircuitTest =>
-  ({ id, order, name, protection, cable, rcdGroup, rcdType });
+export const blankCircuit = (c: CircuitTest): CircuitTest =>
+  ({ id: c.id, order: c.order, name: c.name, ...Object.fromEntries(DESCRIPTION_KEYS.map((k) => [k, c[k]])) });
 
 /** Nagłówek następnego protokołu: bez daty, oględzin i podpisu. */
 export const blankHead = ({ date: _date, visual: _visual, visualNote: _note, signature: _signature, ...rest }: MeasureHead): MeasureHead => rest;

@@ -70,7 +70,8 @@ export default defineConfig(() => ({
     react(),
     preloadTextFont(),
     VitePWA({
-      registerType: "autoUpdate",
+      // `"autoUpdate"` włącza `skipWaiting` mimo ustawienia niżej: nowa wersja przejmowała otwartą kartę i kasowała jej pliki.
+      registerType: "prompt",
       injectRegister: null,
       filename: "sw.js",
       devOptions: { enabled: false },

@@ -67,9 +67,9 @@ export function wallsPhrase(walls: readonly Pick<WallState, "id" | "label">[]): 
 export const roomsWithWalls = (rooms: readonly Room[], points: readonly WaterPoint[], shots: WallShots, trade: TradeId): Room[] =>
   rooms.filter((r) => trade === "elektryk" || shots.has(r.id) || points.some((p) => p.room === r.id && pointTypeTrade(p.type) === "elektryk"));
 
-/** Pomieszczenia z brakami (z listy `roomsWithWalls`) — dopiero gdy na budowie jest choć jedno zdjęcie ściany (kto z tego nie korzysta, nie dostaje uwag). */
-export function roomsMissingWalls(rooms: readonly Room[], shots: WallShots): Room[] {
-  return rooms.some((r) => shots.has(r.id)) ? rooms.filter((r) => missingWalls(roomWalls(r, shots)).length > 0) : [];
+/** Pomieszczenia z brakami, z tych, które pokazują ściany (`roomsWithWalls`) — dopiero gdy na budowie jest choć jedno zdjęcie ściany (kto z tego nie korzysta, nie dostaje uwag). */
+export function roomsMissingWalls(rooms: readonly Room[], points: readonly WaterPoint[], shots: WallShots, trade: TradeId): Room[] {
+  return rooms.some((r) => shots.has(r.id)) ? roomsWithWalls(rooms, points, shots, trade).filter((r) => missingWalls(roomWalls(r, shots)).length > 0) : [];
 }
 
 /** Punkty, których trasę widać na zdjęciach ścian: pomieszczenie ma zdjęcie i żadnych braków. */

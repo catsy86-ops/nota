@@ -67,7 +67,7 @@ export function SitePointsPanel({ site, journal }: { site: SiteInfo; journal: re
   const pairs = useMemo(() => pointPhotoPairs(journal, points, tradeOf(site)), [journal, points, site]);
   // E7: zdjęcia ścian przed zakryciem.
   const walls = useMemo(() => wallShots(journal), [journal]);
-  const gaps = roomsMissingWalls(roomsWithWalls(rooms, points, walls, trade), walls);
+  const gaps = roomsMissingWalls(rooms, points, walls, trade);
   const covered = siteStages(site).some((s) => s.id === COVER_STAGE_ID && s.done !== undefined);
   // P4.2: „Wszystko o tym punkcie” albo historia pomieszczenia.
   const [history, setHistory] = useState<{ title: string; points: WaterPoint[] } | null>(null);

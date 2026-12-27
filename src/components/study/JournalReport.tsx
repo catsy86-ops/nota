@@ -45,7 +45,8 @@ const fieldClass =
 export function JournalReportDialog(props: JournalReportProps) {
   // 5.4: zamknięty raport nie liczy się od nowa przy każdej zmianie dziennika i Grafiku.
   if (!props.open) return <Dialog open={false} onOpenChange={props.onOpenChange} />;
-  return <JournalReportBody {...props} />;
+  const { open: _open, ...rest } = props;
+  return <JournalReportBody {...rest} />;
 }
 
 interface JournalReportProps {
@@ -60,37 +61,29 @@ interface JournalReportProps {
   initialRequest?: JournalReportRequest | null;
 }
 
-function JournalReportBody({ open, onOpenChange, journal, sites, initialSite, initialRequest = null }: JournalReportProps) {
+/** Montuje się przy każdym otwarciu, więc stan startowy jest zawsze świeży. */
+function JournalReportBody({ onOpenChange, journal, sites, initialSite, initialRequest = null }: Omit<JournalReportProps, "open">) {
   const shifts = useShifts();
   const boss = useStudySlice((s) => s.boss);
   const group = useStudySlice((s) => s.group);
   const [bossEdit, setBossEdit] = useState(false);
-  const [site, setSite] = useState<string | null>(null);
+  // Budowa z filtra albo ostatnia.
+  const [site, setSite] = useState<string | null>(() => (initialRequest?.allSites ? null : initialSite ?? sites.find((x) => x.count > 0)?.id ?? null));
   /** H3.6: „Wszystkie moje zlecenia” zamiast budów szefa (gdy `site` = null). */
   const [allJobs, setAllJobs] = useState(false);
   const jobs = useJobs();
   const card = site ? sites.find((x) => x.id === site) ?? null : null;
-  const [range, setRange] = useState<[string, string]>(() => { const t = dayKeyOf(Date.now()); return [t, t]; });
+  const [range, setRange] = useState<[string, string]>(() => {
+    if (initialRequest?.range === "week") return presetRange("week", dayKeyOf(Date.now()));
+    // Dzień ostatniego wpisu tej budowy.
+    const last = journal.filter((e) => site === null || entrySiteId(e) === site).reduce((m, e) => Math.max(m, e.at), 0);
+    const day = dayKeyOf(last || Date.now());
+    return [day, day];
+  });
   const [printing, setPrinting] = useState(false);
   const [custom, setCustom] = useState(false);
   const today = dayKeyOf(Date.now());
   const hasUnsited = journal.some((e) => !e.site.trim());
-
-  // Przy otwarciu: budowa z filtra albo ostatnia, dzień jej ostatniego wpisu.
-  useEffect(() => {
-    if (!open) return;
-    const s = initialRequest?.allSites ? null : initialSite ?? sites.find((x) => x.count > 0)?.id ?? null;
-    const last = journal.filter((e) => s === null || entrySiteId(e) === s).reduce((m, e) => Math.max(m, e.at), 0);
-    const day = last ? dayKeyOf(last) : dayKeyOf(Date.now());
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- otwarcie raportu ustawia zakres od dzisiejszej daty (Date.now w renderze zabrania reguła purity) / brak plików do udostępnienia
-    setSite(s);
-    setAllJobs(false);
-    setRange(initialRequest?.range === "week" ? presetRange("week", dayKeyOf(Date.now())) : [day, day]);
-    setCustom(false);
-    setBossEdit(false);
-    // Tylko przy otwarciu — później wybiera użytkownik.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
 
   // H3.6: „Wszystkie budowy” to budowy szefa — raport do szefa nigdy nie pokazuje fuch; „Moje zlecenia” odwrotnie.
   // Odfiltrowany dziennik dzieli też godziny dnia z Grafiku tylko między budowy z danej grupy.
@@ -121,7 +114,7 @@ function JournalReportBody({ open, onOpenChange, journal, sites, initialSite, in
 
   // Zdjęcia do „Udostępnij” wczytane z góry: po kliknięciu przeglądarka daje kilka sekund
   // na `navigator.share`, a wczytanie bajtów z IndexedDB mogłoby je zjeść.
-  const files = useShareFiles(open ? report.images : [], report.title);
+  const files = useShareFiles(report.images, report.title);
 
   async function share() {
     const text = reportText(report);
@@ -207,7 +200,7 @@ function JournalReportBody({ open, onOpenChange, journal, sites, initialSite, in
 
   return (
     <>
-      <Dialog open={open} onOpenChange={onOpenChange}>
+      <Dialog open onOpenChange={onOpenChange}>
         <ResponsiveDialogContent className="max-h-sheet gap-0 overflow-y-auto p-0 phone:pb-0 sm:max-w-2xl" data-testid="journal-report">
           <div className="space-y-3 border-b border-border px-5 pb-4 pt-5 sm:px-6">
             <div className="pr-8">

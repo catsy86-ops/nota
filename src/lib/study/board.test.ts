@@ -72,7 +72,7 @@ describe("circuitsFromPoints", () => {
 });
 
 describe("przewód obwodu", () => {
-  it.each([["ydyp 3x2.5", "Przewód YDYp 3×2,5"], ["YKY 5 x 6", "Kabel YKY 5×6"], ["Przewód YDY 5×4", "Przewód YDY 5×4"], ["OWY 3×1", "OWY 3×1"], [undefined, undefined]])("„%s” → %s", (cable, name) =>
+  it.each([["ydyp 3x2.5", "Przewód YDYp 3×2,5"], ["przewód YDYp 3x2,5", "Przewód YDYp 3×2,5"], ["YKY 5 x 6", "Kabel YKY 5×6"], ["Przewód YDY 5×4", "Przewód YDY 5×4"], ["OWY 3×1", "OWY 3×1"], [undefined, undefined]])("„%s” → %s", (cable, name) =>
     expect(circuitCable([c("a", 1, { cable })])("a")).toBe(name));
   it("obwód, którego nie ma", () => expect(circuitCable([])("a")).toBeUndefined());
 });

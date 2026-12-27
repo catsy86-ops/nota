@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { yjsStore } from "@/lib/yjsStore";
 import { orderPatches } from "./board";
-import { copyCircuitName, suggestHead, type CircuitTest, type MeasureHead, type MeasureImport, type SiteMeasure } from "./measure";
+import { blankCircuit, copyCircuitName, suggestHead, type CircuitTest, type MeasureHead, type MeasureImport, type SiteMeasure } from "./measure";
 import { createYMeasure, type RemovedCircuit, type RemovedProtocol } from "./yMeasure";
 
 /** Pomiary instalacji żyją w dokumencie Yjs notatek (`yMeasure.ts`); widoki zmieniają je tylko akcjami poniżej. */
@@ -37,10 +37,10 @@ export function copyCircuit(site: string, id: string): CircuitTest | null {
   if (i < 0) return null;
   const src = circuits[i], next = circuits[i + 1];
   const copy: CircuitTest = {
+    ...blankCircuit(src),
     id: newId(),
     order: next ? (src.order + next.order) / 2 : src.order + 1,
     name: copyCircuitName(src.name, circuits.map((c) => c.name)),
-    protection: src.protection, cable: src.cable, rcdGroup: src.rcdGroup, rcdType: src.rcdType,
   };
   return yMeasure.saveCircuits(site, [copy]) === 1 ? copy : null;
 }
