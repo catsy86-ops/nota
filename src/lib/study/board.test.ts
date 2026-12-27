@@ -81,7 +81,8 @@ describe("opis rozdzielnicy", () => {
   it.each([["B16", 1], ["B16 3P", 3], ["C20 3P+N", 4], ["B10 1P+N", 1], ["40 A 4P", 4], ["2P", 2], ["B16 3Pro", 1], [undefined, 1]] as const)("%s: %i modułów", (p, n) => expect(modulesOf(p)).toBe(n));
   it("etykieta RCD raz, przed pierwszym obwodem grupy; wiersze z kreskami", () => {
     const list = [c("a", 1, { rcdGroup: "RCD 1", rcdType: "A" }), c("b", 2, { rcdGroup: "RCD 1", rcdType: "A", protection: "B16 3P" }), c("d", 3)];
-    expect(boardLabels(list).map((l) => [l.head, l.modules])).toEqual([["RCD 1", 2], ["1", 1], ["2", 3], ["3", 1]]);
+    expect(boardLabels(list).map((l) => [l.head, l.modules])).toEqual([["RCD 1", 4], ["1", 1], ["2", 3], ["3", 1]]);
+    expect(boardLabels([c("a", 1, { rcdGroup: "RCD 1", protection: "B16 2P" }), c("b", 2, { protection: "B16 3P" })]).map((l) => l.modules)).toEqual([2, 2, 3]);
     expect(rcdGroups(list)).toEqual(["RCD 1"]);
     expect(buildBoardSheet({ name: "Lipowa" }, list, "27.12.2026").rows).toEqual([["1", "Obwód a", "—", "—", "RCD 1 · typ A"], ["2", "Obwód b", "B16 3P", "—", "RCD 1 · typ A"], ["3", "Obwód d", "—", "—", "—"]]);
   });

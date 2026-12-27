@@ -45,7 +45,7 @@ describe("buildBoardPdf", () => {
     list[1] = { ...list[1], protection: "B16", name: "Oświetlenie korytarza klatki schodowej piwnicy garażu oraz pomieszczenia gospodarczego" };
     await buildBoardPdf(sheet(list), "labels");
     expect(rec.rects).toHaveLength(61);
-    expect(rec.rects[0].w).toBe(2 * MODULE_MM);
+    expect(rec.rects[0].w).toBe(4 * MODULE_MM); // RCD nad obwodami 3-faz
     expect(rec.rects[1].w).toBe(3 * MODULE_MM);
     expect(Math.max(...rec.rects.map((r) => r.x + r.w))).toBeLessThanOrEqual(195.01);
     expect(Math.max(...rec.rects.map((r) => r.y + r.h))).toBeLessThanOrEqual(282);

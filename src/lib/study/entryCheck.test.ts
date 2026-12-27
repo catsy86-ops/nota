@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addCheckItem, checkLine, checkStatus, cleanCheckItems, cleanRecord, DEFAULT_CHECK_ITEMS, enterSite, keepFrom,
-  exitAt, leaveSite, openCheckDay, openPresences, presenceMinutes, recordKey, reopenCheck, runningPresence, siteContextItems, suggestedExit, toggleCheck, unleaveSite, visitsDay, CHECK_ITEMS_MAX,
+  exitAt, leaveSite, openCheckDay, openPresences, presenceMinutes, recordKey, reopenCheck, runningPresence, siteContextItems, suggestedExit, toggleCheck, unleaveSite, visitDays, CHECK_ITEMS_MAX,
 } from "./entryCheck";
 import type { JournalEntry } from "./yStudy";
 
@@ -129,12 +129,9 @@ describe("„Wychodzę” (1.6 planu Praca 2026-10-24)", () => {
     expect(openPresences(records, t(16) + 3 * 86_400_000)).toEqual([]);
   });
 
-  it("po północy podsumowanie jest z wczoraj, póki dziś nie ma nowego wejścia; po 5:00 z dziś", () => {
-    const y = enterSite(undefined, "s1", "2026-10-22", t(20));
-    expect(visitsDay([leaveSite(y, t(24, 30))], t(24, 35))).toBe("2026-10-22");
-    expect(visitsDay([y, enterSite(undefined, "s2", "2026-10-23", t(24, 10))], t(24, 35))).toBe("2026-10-23");
-    expect(visitsDay([y], t(30))).toBe("2026-10-23");
-    expect(visitsDay([], t(24, 35))).toBe("2026-10-23");
+  it("po północy podsumowanie obejmuje wczoraj i dziś; od 5:00 tylko dziś", () => {
+    expect(visitDays(t(24, 35))).toEqual(["2026-10-22", "2026-10-23"]);
+    expect(visitDays(t(30))).toEqual(["2026-10-23"]);
   });
 
   it("godzina wyjścia z pola: przed wejściem i w przyszłości odpada, po północy wczorajsza jest wczoraj (1.8)", () => {

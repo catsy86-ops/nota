@@ -9,7 +9,7 @@ import { ResponsiveDialogContent, ResponsiveDialogFooter } from "@/components/ui
 import { backupStale, daySummary } from "@/lib/study/endDay";
 import { entriesPl } from "@/lib/study/journalView";
 import { getLastBackup, markBackup } from "@/lib/backupReminder";
-import { exitAt, openPresences, presenceMinutes, suggestedExit, visitsDay } from "@/lib/study/entryCheck";
+import { exitAt, openPresences, presenceMinutes, suggestedExit, visitDays } from "@/lib/study/entryCheck";
 import { leaveEntryCheck, unleaveEntryCheck, useEntryCheck } from "@/lib/study/entryCheckStore";
 import { useSiteDirectory } from "@/lib/study/store";
 import { toTimeInputValue } from "@/lib/reminderTime";
@@ -27,7 +27,8 @@ import { failToast } from "@/lib/study/failToast";
 const clock = (at: number) => timeHm(new Date(at));
 
 interface Step { id: string; icon: LucideIcon; title: string }
-interface StepBody { text: string; action?: { label: string; run: () => void } }
+interface StepAction { label: string; run: () => void }
+interface StepBody { text: string; action?: StepAction; more?: StepAction }
 const STEPS: readonly Step[] = [
   { id: "hours", icon: Clock, title: "Godziny" },
   { id: "report", icon: FileText, title: "Raport do szefa" },
@@ -134,16 +135,18 @@ function EndDayBody({ onOpenChange, journal, wholesaleCount, onHours, onReport, 
     const time = times[r.site] ?? toTimeInputValue(suggestedExit(r, records, now));
     return { record: r, name: nameOf(r.site)!, time, at: exitAt(r, time, now) };
   });
-  // Po północy wyjście zapisuje się przy wczorajszym wejściu, więc wizyty i godziny też są z wczoraj.
+  // Po północy wyjście zapisuje się przy wczorajszym wejściu; wizyty z wczoraj i z dziś mają osobne okna godzin.
   const known = [...records.values()].filter((r) => nameOf(r.site));
-  const hoursDay = visitsDay(known, now);
-  const visits = known.filter((r) => r.day === hoursDay && r.leftAt !== undefined).sort((a, b) => a.at! - b.at!);
+  const days = visitDays(now);
+  const visits = known.filter((r) => days.includes(r.day) && r.leftAt !== undefined).sort((a, b) => a.at! - b.at!);
+  const hoursDays = days.filter((d) => visits.some((r) => r.day === d));
   const asking = step.id === "hours" && exits.length > 0;
   const badExit = exits.some((e) => e.at === null);
   if (visits.length > 0) {
     body.hours = {
       text: `${visits.map((r) => { const min = presenceMinutes(r); return `${nameOf(r.site)}: ${clock(r.at!)}–${clock(r.leftAt!)}${min ? `, ${formatDuration(min)}` : ""}`; }).join("; ")}. Sprawdź godziny i zapisz je na budowach.`,
-      action: { label: "Wpisz godziny", run: () => onHours(hoursDay) },
+      action: { label: hoursDays.length > 1 ? "Godziny z wczoraj" : "Wpisz godziny", run: () => onHours(hoursDays[0]) },
+      ...(hoursDays.length > 1 ? { more: { label: "Godziny z dziś", run: () => onHours(hoursDays[1]) } } : {}),
     };
   }
   const cur: StepBody = asking ? { text: "Zapisz wyjście, a aplikacja policzy godziny na budowie." } : body[step.id];
@@ -196,9 +199,9 @@ function EndDayBody({ onOpenChange, journal, wholesaleCount, onHours, onReport, 
               {reading ? "Przerwij czytanie" : "Przeczytaj na głos"}
             </Button>
           )}
-          {cur.action && (
-            <Button type="button" variant="outline" onClick={cur.action.run} className="pressable w-full coarse:h-11">{cur.action.label}</Button>
-          )}
+          {[cur.action, cur.more].map((a) => a && (
+            <Button key={a.label} type="button" variant="outline" onClick={a.run} className="pressable w-full coarse:h-11">{a.label}</Button>
+          ))}
           <ol className="flex gap-1.5" aria-hidden>
             {STEPS.map((s, i) => <li key={s.id} className={`h-1 flex-1 rounded-full ${i <= index ? "bg-primary" : "bg-muted"}`} />)}
           </ol>

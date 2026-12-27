@@ -32,7 +32,7 @@ export interface RoomTemplate {
 }
 
 /** Kalkulatory, które umie pokazać `CalculatorsSheet.tsx`. */
-export type CalculatorId = "slope" | "water-test" | "volume" | "expansion" | "pressure" | "threads" | "voltage-drop" | "cable-size" | "cable-length";
+export type CalculatorId = "slope" | "water-test" | "volume" | "expansion" | "pressure" | "threads" | "voltage-drop" | "cable-size" | "cable-length" | "max-loop" | "home-power" | "board-modules";
 
 /** Tytuł protokołu odbioru: całej budowy i części pomieszczeń. */
 interface HandoverTitle {

@@ -8,7 +8,7 @@ import { convertPressure, EXPANSION, PIPE_THREADS, PRESSURE_LABEL, PRESSURE_SOUR
 import { tradePack } from "@/lib/study/trades/registry";
 import type { CalculatorId, TradeId } from "@/lib/study/trades/types";
 import { Result } from "./CalculatorParts";
-import { CableLengthCalc, CableSizeCalc, VoltageDropCalc } from "./ElectricCalculators";
+import { BoardModulesCalc, CableLengthCalc, CableSizeCalc, HomePowerCalc, LoopCalc, VoltageDropCalc } from "./ElectricCalculators";
 import { MyRateCalc } from "./MyRateCalc";
 
 const fieldClass =
@@ -26,6 +26,9 @@ const CALCULATORS: Record<CalculatorId, ComponentType> = {
   "voltage-drop": VoltageDropCalc,
   "cable-size": CableSizeCalc,
   "cable-length": CableLengthCalc,
+  "max-loop": LoopCalc,
+  "home-power": HomePowerCalc,
+  "board-modules": BoardModulesCalc,
 };
 
 /**

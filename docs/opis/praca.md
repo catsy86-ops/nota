@@ -2530,11 +2530,13 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 ## Praca — elektryk: etapy, punkty i kalkulatory (B4 planu branż, 2026-12-24)
 
-- **Co robi.** Budowa elektryka ma etapy od trasowania do odbioru, z miejscem na zdjęcia przed zakryciem, oraz punkty (gniazda, włączniki, lampy), osprzęt i przewody z katalogu. Trzy kalkulatory liczą spadek napięcia, przekrój z zabezpieczeniem i długość kabla z zapasem. Pomiary mają osobny rozdział niżej.
-- **Gdzie jest.** Treść: `src/lib/study/trades/elektryk.ts`. Wzory: `src/lib/study/electric.ts` (`voltageDrop`, `loadCurrent`, `CONDUCTORS`, `BREAKERS`, `LAY_METHODS`). Ekran: `src/components/study/ElectricCalculators.tsx`, wspólne pola w `CalculatorParts.tsx`, okno `CalculatorsSheet.tsx`.
+- **Co robi.** Budowa elektryka ma etapy od trasowania do odbioru, z miejscem na zdjęcia przed zakryciem, oraz punkty (gniazda, włączniki, lampy), osprzęt i przewody z katalogu. Sześć kalkulatorów liczy: spadek napięcia (też razem z linią zasilającą), przekrój z zabezpieczeniem (też dla kilku obwodów razem), największą pętlę zwarcia, długość kabla z zapasem, moc mieszkania i wielkość rozdzielnicy. Pomiary mają osobny rozdział niżej.
+- **Gdzie jest.** Treść: `src/lib/study/trades/elektryk.ts`. Wzory: `src/lib/study/electric.ts` (`voltageDrop`, `loadCurrent`, `groupingFactor`, `maxLoop`, `homePower`, `boardModules`, `CONDUCTORS`, `BREAKERS`, `LAY_METHODS`). Ekran: `src/components/study/ElectricCalculators.tsx`, wspólne pola w `CalculatorParts.tsx`, okno `CalculatorsSheet.tsx`.
 - **Jak działa.** Każda stała ma źródło w komentarzu i pod kalkulatorem na ekranie (PN-HD/IEC 60364-5-52, IEC 60898-1). Puste albo złe dane dają brak wyniku, nie domysł. Przycisk kalkulatorów pokazuje najpierw branżę miejsca, z którego go otwarto, potem pozostałe włączone.
 - **Ograniczenia i pułapki.**
-  - Zakres to mieszkania i domy. Obciążalność dotyczy miedzi w PVC, 30 °C i jednego obwodu, bez współczynników dla wiązek i ocieplenia.
+  - Zakres to mieszkania i domy. Obciążalność dotyczy miedzi w PVC, 30 °C, z współczynnikiem dla wiązki albo jednej warstwy (do 9 obwodów), bez współczynnika dla ocieplenia.
+  - Pętla zwarcia: tylko układ TN i wyłączniki nadprądowe. Pokazuje samą granicę (230 V / Ia) i ją z zapasem 2/3, zaokrąglone w dół; wyniku pomiaru nie ocenia i nie łączy się z protokołem (E0).
+  - Moc mieszkania to tablica N SEP-E-002 z opracowań, nie z samej normy, do 30 mieszkań. Szerokości aparatów są typowe.
   - Kalkulator przekroju zaczyna od ułożenia C, czyli najkorzystniejszego. Przy innym ułożeniu trzeba je zmienić.
   - Spadek napięcia pomija reaktancję.
   - Wyniki pomagają wybrać, ale nie zastępują projektu ani osoby z uprawnieniami.
@@ -2578,7 +2580,7 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 ## Praca — „Zakończ dzień” zapisuje wyjście i daje godziny (krok 1.8, 2026-12-26)
 
 - **Co robi.** Po „Zacznij dzień” przycisk „Zakończ dzień” pokazuje się od 15:00 także bez żadnego wpisu. Pierwszy krok pyta o godzinę wyjścia z każdej budowy, na której jest wejście bez wyjścia. „Zapisz wyjście” pokazuje policzony czas, a „Wpisz godziny” otwiera okno z gotową liczbą. „Pomiń” niczego nie zapisuje.
-- **Gdzie jest.** `src/components/study/EndDaySheet.tsx`, `DayHoursDialog.tsx`, `src/lib/study/entryCheck.ts` (`openPresences`, `suggestedExit`, `exitAt`, `visitsDay`: po północy wizyty i „Wpisz godziny” są z wczoraj), `nextAction.ts`.
+- **Gdzie jest.** `src/components/study/EndDaySheet.tsx`, `DayHoursDialog.tsx`, `src/lib/study/entryCheck.ts` (`openPresences`, `suggestedExit`, `exitAt`, `visitDays`: do 5:00 liczą się wizyty z wczoraj i z dziś; gdy są z obu dni, są dwa przyciski godzin), `nextAction.ts`.
 - **Jak działa.** Wyjście trafia do tego samego pola co „Wychodzę” (`CheckRecord.leftAt`), bez zmiany kształtu danych. Podpowiadana godzina to teraz albo wejście na następną budowę tego dnia. Okno godzin pokazuje też budowę bez wpisu, jeśli ma wejście i wyjście. Godziny zapisuje dopiero „Zapisz” w tym oknie, bo obecność to podpowiedź (zasada z 1.6).
 - **Ograniczenia i pułapki.** Wyjście w przyszłości i przed wejściem jest odrzucane. Po północy (do 5:00) liczy się wczorajsze wejście. Jeden dzień i jedna budowa mają jedno wejście i jedno wyjście, więc przerwy z wyjazdem nie widać.
 - **Testy.** `entryCheck.test.ts`, `nextAction.test.ts`, `DayHoursDialog.test.tsx`, `e2e/end-day.spec.ts` (1.8).
@@ -2611,7 +2613,7 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
   - Dwa pomieszczenia o tej samej nazwie dostają osobne obwody („Gniazda Pokój”, „Gniazda Pokój (2)”; numer w nawiasie, bo „Pokój 2” to nazwa innego pokoju); dopisywanie patrzy, który z nich zasila to pomieszczenie.
   - Paczka `.budowa` od pomocnika uzupełnia puste pola opisu obwodu i wpina punkty, które tu nie mają obwodu. Zapisane tutaj zostaje, a okno importu podaje liczbę różnic (`planMeasureImport`, `planImport`).
   - Przewodu i grupy RCD nie ma w protokole ani w jego odcisku (`measurePrint`), więc ich dopisanie nie unieważnia podpisu. Typ RCD jest drukowany (E4), więc jego zmiana unieważnia. Zmiana kolejności unieważnia, bo zmienia numery w tabeli.
-  - Szerokość etykiety to 18 mm na moduł; liczba modułów jest z zapisu biegunów w zabezpieczeniu („B16 3P” → 3, „C20 3P+N” → 4). Etykieta RCD ma zawsze 2 moduły i stoi przed pierwszym obwodem grupy.
-- **Ograniczenia i pułapki.** Etykiety trzeba drukować w skali 100%. RCD czterobiegunowy ma w rzeczywistości 4 moduły, więc jego etykieta jest za wąska. Punkt z usuniętym obwodem znaczy „bez obwodu”. Progów przy wynikach nie ma do czasu potwierdzenia przez elektryka z uprawnieniami (E0).
+  - Szerokość etykiety to 18 mm na moduł; liczba modułów jest z zapisu biegunów w zabezpieczeniu („B16 3P” → 3, „C20 3P+N” → 4). Etykieta RCD ma 2 moduły, a gdy w grupie jest obwód 3-faz (zabezpieczenie 3P albo 3P+N) — 4, i stoi przed pierwszym obwodem grupy.
+- **Ograniczenia i pułapki.** Etykiety trzeba drukować w skali 100%. Czterobiegunowy RCD nad samymi obwodami 1-faz dostanie etykietę 2 moduły, bo aplikacja nie zna jego biegunów. Punkt z usuniętym obwodem znaczy „bez obwodu”. Progów przy wynikach nie ma do czasu potwierdzenia przez elektryka z uprawnieniami (E0).
 - **Testy.** `board.test.ts`, `boardStore.test.ts`, `boardPdf.test.ts`, `sitePackage.test.ts`, `SiteMeasurePanel.test.tsx`; `e2e/electrician.spec.ts` („rozdzielnica”: przeciąganie, axe, 44 px, trzy pliki PDF).
 - **Commit.** zob. `git log` (E1–E3), 2026-12-27.

@@ -444,3 +444,38 @@ test("materiał z punktów: przewód z obwodu w szacunku @mobile", async ({ page
   await expect(est.getByTestId("points-estimate-items")).toContainText("Przewód YDYp 5×1,5");
   await expect(est.getByTestId("points-estimate-items")).not.toContainText("5×2,5");
 });
+
+test("kalkulatory elektryka: linia zasilająca, kilka obwodów razem, pętla, moc i rozdzielnica @mobile", async ({ page }) => {
+  await start(page, { on: ["elektryk"], def: "elektryk" });
+  await page.goto("/praca");
+  await page.getByRole("button", { name: "Narzędzia Pracy" }).click();
+  await page.getByRole("button", { name: "Kalkulatory" }).click();
+  const calc = page.getByTestId("calculators");
+
+  const drop = calc.getByRole("region", { name: "Spadek napięcia" });
+  await drop.getByLabel("Moc [W]", { exact: true }).fill("2300");
+  await drop.getByLabel("Długość trasy [m]", { exact: true }).fill("20");
+  await drop.getByRole("button", { name: "Linia zasilająca" }).click();
+  await drop.getByLabel("Linia zasilająca: Moc [W]").fill("20000");
+  await drop.getByLabel("Linia zasilająca: Długość trasy [m]").fill("50");
+  await expect(calc.getByTestId("calc-vdrop-total")).toContainText("2,97%");
+
+  const size = calc.getByRole("region", { name: "Przekrój i zabezpieczenie" });
+  await size.getByLabel("Moc [W]").fill("3500");
+  await size.getByLabel("Obwody ułożone razem").selectOption("3");
+  await expect(calc.getByTestId("calc-cable-area")).toContainText("2,5mm²");
+
+  await expect(calc.getByTestId("calc-loop-max")).toContainText("2,87Ω");
+  await expect(calc.getByTestId("calc-home-power")).toContainText("30kVA");
+  await calc.getByLabel("Wyłącznik 1-faz (B16): ile sztuk").fill("10");
+  await expect(calc.getByTestId("calc-board-used")).toContainText("10mod.");
+
+  // Nic nie wystaje w bok na telefonie.
+  expect(await calc.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+  await untilOpaque(calc);
+  expect((await new AxeBuilder({ page }).withTags(AXE_TAGS).include("[data-testid='calculators']").analyze()).violations.map((v) => v.id)).toEqual([]);
+  if (process.env.SHOT_DIR) {
+    for (const [i, name] of ["Spadek napięcia", "Przekrój i zabezpieczenie", "Największa pętla zwarcia", "Moc mieszkania", "Wielkość rozdzielnicy"].entries())
+      await calc.getByRole("region", { name }).screenshot({ path: `${process.env.SHOT_DIR}/e6-${i}.png` });
+  }
+});

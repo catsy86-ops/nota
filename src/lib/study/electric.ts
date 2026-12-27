@@ -1,6 +1,7 @@
 /**
- * Kalkulatory dla elektryka (mieszkania i domy): spadek napięcia, przekrój z zabezpieczeniem, długość kabla.
- * Każda liczba ma źródło w komentarzu i była porównana w co najmniej dwóch publikacjach (2026-12-24).
+ * Kalkulatory dla elektryka (mieszkania i domy): spadek napięcia, przekrój z zabezpieczeniem, długość kabla,
+ * pętla zwarcia, moc mieszkania i moduły rozdzielnicy.
+ * Każda liczba ma źródło w komentarzu i była porównana w co najmniej dwóch publikacjach (2026-12-24); przy wartościach z E6 (2026-12-27) źródła są podane osobno.
  * Czyste funkcje; widok w `components/study/ElectricCalculators.tsx`. Złe albo puste dane → `null`, nigdy domysł.
  */
 
@@ -107,10 +108,10 @@ const EPS = 1e-9;
 /** Najmniejszy wyłącznik z In ≥ Ib; powyżej 63 A → `null`. */
 export const pickBreaker = (ib: number): number | null => BREAKERS.find((n) => n >= ib - EPS) ?? null;
 
-/** Najmniejszy przekrój z Iz ≥ In dla sposobu ułożenia i liczby żył obciążonych. */
-export function pickCable(inA: number, method: LayMethod, loadedCores: 2 | 3): { areaMm2: number; iz: number } | null {
-  const row = AMPACITY.find((r) => r.iz[method][loadedCores] >= inA);
-  return row ? { areaMm2: row.areaMm2, iz: row.iz[method][loadedCores] } : null;
+/** Najmniejszy przekrój z Iz ≥ In dla sposobu ułożenia i liczby żył obciążonych; `k` — współczynnik kilku przewodów razem (`groupingFactor`). */
+export function pickCable(inA: number, method: LayMethod, loadedCores: 2 | 3, k = 1): { areaMm2: number; iz: number } | null {
+  const row = AMPACITY.find((r) => r.iz[method][loadedCores] * k >= inA - EPS);
+  return row ? { areaMm2: row.areaMm2, iz: row.iz[method][loadedCores] * k } : null;
 }
 
 export interface CableRun {
@@ -139,4 +140,89 @@ export function cableLength(runs: readonly CableRun[], endCm: number | null, res
   const exact = (route + (pieces * 2 * endCm) / 100) * (1 + reservePct / 100);
   const totalM = Math.ceil(exact * 10 - EPS) / 10;
   return { totalM, coils: Math.ceil(totalM / COIL_M) };
+}
+
+/**
+ * Współczynnik dla przewodów ułożonych razem: PN-HD/IEC 60364-5-52, tabl. B.52.17, wiersz 1 (wiązka, sposoby A–F)
+ * i 2 (jedna warstwa na ścianie, sposób C) — odpis: ABB „Podręcznik techniczny” 2014, tabela 5 na s. 283. Indeks = liczba obwodów − 1.
+ */
+export const GROUPING = {
+  bundle: { label: "W wiązce", k: [1, 0.8, 0.7, 0.65, 0.6, 0.57, 0.54, 0.52, 0.5] },
+  layer: { label: "Obok siebie, jedna warstwa", k: [1, 0.85, 0.79, 0.75, 0.73, 0.72, 0.72, 0.71, 0.7] },
+} as const;
+export type Grouping = keyof typeof GROUPING;
+export const GROUP_MAX = GROUPING.bundle.k.length;
+export const GROUPING_SOURCE = "Kilka przewodów razem: PN-HD 60364-5-52, tablica B.52.17, przewody jednakowo obciążone.";
+
+/** Współczynnik dla `count` obwodów razem; warstwa ma sens tylko na ścianie (C), w rurze liczy się wiązka. Zła liczba → `null`. */
+export const groupingFactor = (count: number | null, how: Grouping, method: LayMethod): number | null =>
+  count === null ? null : (GROUPING[method === "C" ? how : "bundle"].k[count - 1] ?? null);
+
+export type BreakerCurve = "B" | "C" | "D";
+/**
+ * Krotność In, przy której wyłącznik na pewno zadziała od razu (górna granica pasma, PN-EN 60898-1):
+ * Sonel, „Przewodnik po normach PN-HD 60364-6”, prąd wyłączający Ia.
+ */
+export const CURVES: Readonly<Record<BreakerCurve, number>> = { B: 5, C: 10, D: 20 };
+
+/** W dół do 0,01 Ω: granica zaokrąglona w górę przepuściłaby za duży wynik (C16: 1,4375 Ω → 1,43, nie 1,44). */
+const floorOhm = (v: number) => Math.floor(v * 100 + EPS) / 100;
+
+/**
+ * Największa impedancja pętli zwarcia w układzie TN: Zs ≤ U0 / Ia (PN-HD 60364-4-41, p. 411.4.4). `cold` — 2/3 tej wartości,
+ * informacyjny załącznik PN-HD 60364-6 dla pomiaru małym prądem w temperaturze pokojowej.
+ */
+export function maxLoop(curve: BreakerCurve, inA: number): { ia: number; ohm: number; cold: number } {
+  const ia = CURVES[curve] * inA;
+  const exact = PHASES["1f"].volt / ia;
+  return { ia, ohm: floorOhm(exact), cold: floorOhm((exact * 2) / 3) };
+}
+
+export type HomeWater = "own" | "central" | "gas";
+export const HOME_WATER: Readonly<Record<HomeWater, string>> = { own: "Własna ciepła woda (piec, bojler)", central: "Ciepła woda z sieci miejskiej", gas: "Remont, kuchnia na gaz" };
+
+/**
+ * Moc zapotrzebowana [kVA] według liczby mieszkań: N SEP-E-002 — A. Boczkowski (SEP, 2013), tablica na s. 3; wiersze do 30
+ * zgodne z H. Markiewicz, A. Klajn (Leonardo Energy, EIM06313), tabl. 2. Bez ogrzewania elektrycznego.
+ */
+export const HOME_POWER: readonly (readonly [homes: number, own: number, central: number, gas: number])[] = [
+  [1, 30, 12.5, 7], [2, 44, 22, 13], [3, 55, 28, 17], [4, 64, 33, 20], [5, 72, 37, 23], [6, 80, 41, 25], [7, 86, 44, 28], [8, 91, 47, 30],
+  [9, 97, 49, 32], [10, 101, 51, 34], [12, 110, 55, 38], [14, 116, 59, 41], [16, 123, 62, 44], [18, 128, 66, 47], [20, 133, 69, 50], [25, 144, 74, 55], [30, 153, 80, 61],
+];
+export const HOMES_MAX = 30;
+export const HOME_POWER_SOURCE = "Źródło: N SEP-E-002, według opracowań SEP (A. Boczkowski, 2013) i Leonardo Energy.";
+
+/** Moc i prąd 3-faz dla liczby mieszkań; brak wiersza (np. 11) → następny większy, `row` mówi który. */
+export function homePower(homes: number | null, water: HomeWater): { row: number; kva: number; amps: number } | null {
+  if (!isPositive(homes) || !Number.isInteger(homes)) return null;
+  const found = HOME_POWER.find(([n]) => n >= homes);
+  if (!found) return null;
+  const kva = found[{ own: 1, central: 2, gas: 3 }[water] as 1 | 2 | 3];
+  return { row: found[0], kva, amps: (kva * 1000) / (SQRT3 * PHASES["3f"].volt) };
+}
+
+/** Typowe szerokości aparatów w modułach (1 moduł ≈ 18 mm); ograniczniki i rozłączniki różnią się między producentami. */
+export const DEVICES = [
+  { id: "mcb1", label: "Wyłącznik 1-faz (B16)", modules: 1 },
+  { id: "mcb3", label: "Wyłącznik 3-faz (B16 3P)", modules: 3 },
+  { id: "rcd2", label: "RCD 1-faz (2P)", modules: 2 },
+  { id: "rcd4", label: "RCD 3-faz (4P)", modules: 4 },
+  { id: "main", label: "Rozłącznik główny 4P", modules: 4 },
+  { id: "spd", label: "Ogranicznik przepięć 4P", modules: 4 },
+] as const;
+export type DeviceId = (typeof DEVICES)[number]["id"];
+export const ROW_MODULES = [12, 18, 24] as const;
+
+/** Moduły rozdzielnicy z zapasem i liczba rzędów, w górę do całych. Zła liczba → `null`, zero aparatów → `null`. */
+export function boardModules(counts: Readonly<Partial<Record<DeviceId, number | null>>>, reservePct: number | null, perRow: number): { used: number; total: number; rows: number } | null {
+  if (reservePct === null || reservePct < 0) return null;
+  let used = 0;
+  for (const d of DEVICES) {
+    const n = counts[d.id] === undefined ? 0 : counts[d.id]!;
+    if (n === null || !Number.isInteger(n) || n < 0) return null;
+    used += n * d.modules;
+  }
+  if (used === 0) return null;
+  const total = Math.ceil(used * (1 + reservePct / 100) - EPS);
+  return { used, total, rows: Math.ceil(total / perRow) };
 }

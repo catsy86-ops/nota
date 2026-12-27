@@ -126,14 +126,15 @@ export function modulesOf(protection: string | undefined): number {
 
 export interface BoardLabel { head: string; text: string; modules: number }
 
-/** Etykiety na paski: przed pierwszym obwodem grupy sam wyłącznik różnicowoprądowy (dwa moduły), potem obwody z numerem. */
+/** Etykiety na paski: przed pierwszym obwodem grupy sam wyłącznik różnicowoprądowy (dwa moduły, a gdy chroni obwód 3-faz — cztery), potem obwody z numerem. */
 export function boardLabels(circuits: readonly CircuitTest[]): BoardLabel[] {
   const seen = new Set<string>();
+  const threePhase = new Set(circuits.filter((c) => modulesOf(c.protection) >= 3).map((c) => c.rcdGroup));
   return circuits.flatMap((c, i) => {
     const own: BoardLabel = { head: String(i + 1), text: c.name, modules: modulesOf(c.protection) };
     if (!c.rcdGroup || seen.has(c.rcdGroup)) return [own];
     seen.add(c.rcdGroup);
-    return [{ head: c.rcdGroup, text: c.rcdType ? `typ ${c.rcdType}` : "", modules: 2 }, own];
+    return [{ head: c.rcdGroup, text: c.rcdType ? `typ ${c.rcdType}` : "", modules: threePhase.has(c.rcdGroup) ? 4 : 2 }, own];
   });
 }
 

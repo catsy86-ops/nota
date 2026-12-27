@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { CableLengthCalc, CableSizeCalc, VoltageDropCalc } from "./ElectricCalculators";
+import { BoardModulesCalc, CableLengthCalc, CableSizeCalc, HomePowerCalc, LoopCalc, VoltageDropCalc } from "./ElectricCalculators";
 
 const type = (el: HTMLElement, value: string) => fireEvent.change(el, { target: { value } });
 
@@ -67,6 +67,27 @@ describe("VoltageDropCalc — spadek napięcia", () => {
     // 2 × 0,0225 × 70 × 10 / 2,5 = 12,6 V = 5,48%
     type(calc.getByRole("textbox", { name: "Długość trasy [m]" }), "70");
     expect(calc.getByRole("note")).toHaveTextContent("Więcej niż zalecane 5%");
+    // Pusta linia zasilająca nie chowa ostrzeżenia o samym obwodzie.
+    fireEvent.click(calc.getByRole("button", { name: "Linia zasilająca" }));
+    expect(calc.getByRole("note")).toHaveTextContent("Więcej niż zalecane 5%");
+  });
+
+  it("linia zasilająca dolicza się w procentach, a bez jej danych suma to „—”", () => {
+    const calc = open();
+    type(calc.getByRole("textbox", { name: "Moc [W]" }), "2300");
+    type(calc.getByRole("textbox", { name: "Długość trasy [m]" }), "20");
+    fireEvent.click(calc.getByRole("button", { name: "Linia zasilająca" }));
+    expect(calc.getByTestId("calc-vdrop-total")).toHaveTextContent("—");
+    type(calc.getByRole("textbox", { name: "Linia zasilająca: Moc [W]" }), "20000");
+    type(calc.getByRole("textbox", { name: "Linia zasilająca: Długość trasy [m]" }), "50");
+    // 20 000 / (√3 × 400) = 28,87 A; √3 × 0,0225 × 50 × 28,87 / 10 = 5,625 V = 1,41%; razem 1,565 + 1,406 = 2,97%
+    expect(calc.getByTestId("calc-vdrop-feeder")).toHaveTextContent("1,41%");
+    expect(calc.getByTestId("calc-vdrop-total")).toHaveTextContent("2,97%");
+    type(calc.getByRole("textbox", { name: "Linia zasilająca: Długość trasy [m]" }), "60");
+    expect(calc.getByRole("note")).toHaveTextContent("3% dla oświetlenia");
+    fireEvent.click(calc.getByRole("button", { name: "Usuń linię zasilającą" }));
+    expect(calc.queryByTestId("calc-vdrop-total")).toBeNull();
+    expect(calc.queryByRole("note")).toBeNull();
   });
 });
 
@@ -75,7 +96,7 @@ describe("CableSizeCalc — przekrój i zabezpieczenie", () => {
     render(<CableSizeCalc />);
     return within(screen.getByRole("region", { name: "Przekrój i zabezpieczenie" }));
   };
-  const warning = /nie uwzględnia wiązek przewodów, temperatury innej niż 30 °C, spadku napięcia ani pętli zwarcia/;
+  const warning = /nie uwzględnia temperatury innej niż 30 °C, spadku napięcia ani pętli zwarcia/;
 
   it("puste pole mocy daje „—”, a zastrzeżenie jest widoczne zawsze", () => {
     const calc = open();
@@ -113,6 +134,17 @@ describe("CableSizeCalc — przekrój i zabezpieczenie", () => {
     expect(calc.getByTestId("calc-cable-ib")).toHaveTextContent("19,85A");
     expect(calc.getByTestId("calc-cable-breaker")).toHaveTextContent("20A");
     expect(calc.getByTestId("calc-cable-area")).toHaveTextContent("2,5mm²");
+  });
+
+  it("obwody razem zmniejszają obciążalność; wybór ułożenia tylko na ścianie", () => {
+    const calc = open();
+    type(calc.getByRole("textbox", { name: "Moc [W]" }), "3500");
+    type(calc.getByRole("combobox", { name: "Obwody ułożone razem" }), "3");
+    expect(calc.getByTestId("calc-cable-area")).toHaveTextContent("2,5mm²");
+    expect(calc.getByTestId("calc-cable-iz")).toHaveTextContent("18,9A");
+    expect(calc.getByTestId("calc-cable-k")).toHaveTextContent("przez 0,7, bo obwodów razem jest 3");
+    fireEvent.click(calc.getByRole("button", { name: "W rurze na ścianie (B2)" }));
+    expect(calc.queryByRole("group", { name: "Jak leżą razem" })).toBeNull();
   });
 
   it("powyżej 63 A mówi, że to poza zakresem", () => {
@@ -165,5 +197,42 @@ describe("CableLengthCalc — długość kabla z zapasem", () => {
     fireEvent.click(calc.getByRole("button", { name: /Kolejny odcinek/ }));
     fireEvent.click(calc.getByRole("button", { name: "Usuń odcinek 2" }));
     expect(calc.queryByRole("textbox", { name: "Odcinek 2 [m]" })).toBeNull();
+  });
+});
+
+describe("nowe kalkulatory (E6)", () => {
+  it("pętla zwarcia: granica i zapas 2/3, bez słowa o bezpieczeństwie", () => {
+    const { container } = render(<LoopCalc />);
+    expect(screen.getByTestId("calc-loop-max")).toHaveTextContent("2,87Ω");
+    expect(screen.getByTestId("calc-loop-cold")).toHaveTextContent("1,91Ω");
+    fireEvent.click(screen.getByRole("button", { name: "C" }));
+    expect(screen.getByTestId("calc-loop-max")).toHaveTextContent("1,43Ω");
+    expect(container).not.toHaveTextContent(/bezpieczn[aey]\b/i);
+  });
+
+  it("moc mieszkania: warianty, brakujący wiersz tablicy i zakres", () => {
+    render(<HomePowerCalc />);
+    expect(screen.getByTestId("calc-home-power")).toHaveTextContent("30kVA");
+    const homes = screen.getByRole("textbox", { name: /Ile mieszkań/ });
+    type(homes, "11");
+    expect(screen.getByText(/z wiersza 12/)).toBeInTheDocument();
+    type(homes, "40");
+    expect(screen.getByTestId("calc-home-power")).toHaveTextContent("—");
+    expect(screen.getByRole("note")).toHaveTextContent("Powyżej 30");
+  });
+
+  it("rozdzielnica: suma, zapas, rzędy; błąd w polu daje „—”", () => {
+    render(<BoardModulesCalc />);
+    const mcb = screen.getByRole("textbox", { name: "Wyłącznik 1-faz (B16): ile sztuk" });
+    type(mcb, "10");
+    type(screen.getByRole("textbox", { name: "RCD 1-faz (2P): ile sztuk" }), "2");
+    type(screen.getByRole("textbox", { name: "Zapas miejsca [%]" }), "20");
+    // 14 × 1,2 = 16,8 → 17 modułów → 2 rzędy po 12, 1 rząd po 18
+    expect(screen.getByTestId("calc-board-total")).toHaveTextContent("17mod.");
+    expect(screen.getByTestId("calc-board-rows")).toHaveTextContent("Rzędy po 122");
+    fireEvent.click(screen.getByRole("button", { name: "Rząd 18" }));
+    expect(screen.getByTestId("calc-board-rows")).toHaveTextContent("Rzędy po 181");
+    type(mcb, "1o");
+    expect(screen.getByTestId("calc-board-used")).toHaveTextContent("—");
   });
 });

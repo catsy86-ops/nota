@@ -183,7 +183,7 @@ export const elektryk: TradePack = {
   ],
 
   calculatorsAbout: "Liczby z norm i tablic producentów — źródło pod każdym kalkulatorem. W razie wątpliwości — projekt albo elektryk z uprawnieniami.",
-  calculators: ["voltage-drop", "cable-size", "cable-length"],
+  calculators: ["voltage-drop", "cable-size", "max-loop", "cable-length", "home-power", "board-modules"],
   protocol: "measurements",
 
   documents: {

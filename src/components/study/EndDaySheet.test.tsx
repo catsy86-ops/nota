@@ -22,3 +22,18 @@ it("godzina wyjścia liczy się od teraz, nie od otwarcia arkusza", () => {
   fireEvent.change(exit, { target: { value: "18:00" } });
   expect(exit).toHaveAttribute("aria-invalid", "true");
 });
+
+it("wejścia z wczoraj i po północy: godziny obu dni mają swój przycisk", () => {
+  vi.setSystemTime(t(27));
+  const onHours = vi.fn();
+  saveSiteCard("lipowa", { name: "Lipowa 5", address: "", investor: "" });
+  saveSiteCard("klonowa", { name: "Klonowa 3", address: "", investor: "" });
+  enterEntryCheck("lipowa", "2026-12-28", t(20));
+  enterEntryCheck("klonowa", "2026-12-29", t(24, 30));
+  render(<EndDaySheet open onOpenChange={() => {}} journal={[]} wholesaleCount={0} onHours={onHours} onReport={() => {}} onOrder={() => {}} />);
+  fireEvent.click(screen.getByRole("button", { name: "Zapisz wyjścia" }));
+  expect(screen.getByTestId("end-day-text")).toHaveTextContent(/Lipowa 5: 20:00–03:00, 7 h; Klonowa 3: 00:30–03:00/);
+  fireEvent.click(screen.getByRole("button", { name: "Godziny z wczoraj" }));
+  fireEvent.click(screen.getByRole("button", { name: "Godziny z dziś" }));
+  expect(onHours.mock.calls).toEqual([["2026-12-28"], ["2026-12-29"]]);
+});

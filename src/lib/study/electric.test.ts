@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  AMPACITY, BREAKERS, cableLength, conductivity, LAY_METHODS, loadCurrent, pickBreaker, pickCable, voltageDrop,
+  AMPACITY, boardModules, BREAKERS, cableLength, conductivity, GROUPING, groupingFactor, HOME_POWER, homePower, LAY_METHODS, loadCurrent, maxLoop,
+  pickBreaker, pickCable, voltageDrop,
 } from "./electric";
 
 describe("prąd obciążenia", () => {
@@ -144,5 +145,58 @@ describe("długość kabla z zapasem", () => {
     expect(cableLength([{ lengthM: 12, times: 1 }, { lengthM: 5, times: null }], 0, 0)).toBeNull();
     expect(cableLength([{ lengthM: 12, times: 1 }], null, 0)).toBeNull();
     expect(cableLength([{ lengthM: 12, times: 1 }], 0, null)).toBeNull();
+  });
+});
+
+describe("kilka obwodów razem", () => {
+  it("trzy obwody w wiązce: 16 A wymaga 2,5 mm² zamiast 1,5 mm²", () => {
+    // C, 2 żyły: 19,5 × 0,7 = 13,65 A < 16; 27 × 0,7 = 18,9 A
+    expect(pickCable(16, "C", 2, groupingFactor(3, "bundle", "C")!)).toMatchObject({ areaMm2: 2.5 });
+    expect(pickCable(16, "C", 2, groupingFactor(3, "bundle", "C")!)!.iz).toBeCloseTo(18.9, 9);
+    expect(pickCable(16, "C", 2)).toEqual({ areaMm2: 1.5, iz: 19.5 });
+  });
+  it("warstwa tylko na ścianie, w rurze zawsze wiązka; zła liczba → null", () => {
+    expect(groupingFactor(2, "layer", "C")).toBe(0.85);
+    expect(groupingFactor(2, "layer", "B2")).toBe(0.8);
+    for (const n of [null, 0, 1.5, 10]) expect(groupingFactor(n, "bundle", "C")).toBeNull();
+    for (const { k } of Object.values(GROUPING)) k.forEach((v, i) => { if (i) expect(v).toBeLessThanOrEqual(k[i - 1]); });
+  });
+});
+
+describe("największa pętla zwarcia", () => {
+  it.each([["B", 16, 80, 2.87, 1.91], ["C", 16, 160, 1.43, 0.95], ["D", 16, 320, 0.71, 0.47], ["B", 10, 50, 4.6, 3.06]] as const)("%s%i: Ia %i A, %f Ω, z zapasem %f Ω — w dół", (curve, n, ia, ohm, cold) => {
+    // np. B16: 230 / 80 = 2,875 → 2,87; × 2/3 = 1,9166 → 1,91
+    expect(maxLoop(curve, n)).toEqual({ ia, ohm, cold });
+  });
+});
+
+describe("moc mieszkania", () => {
+  it("wiersz z tablicy i prąd 3-faz; brakujący wiersz bierze następny większy", () => {
+    // 30 000 / (√3 × 400) = 43,3 A
+    expect(homePower(1, "own")).toMatchObject({ row: 1, kva: 30 });
+    expect(homePower(1, "own")!.amps).toBeCloseTo(43.3, 1);
+    expect(homePower(1, "central")!.kva).toBe(12.5);
+    expect(homePower(11, "gas")).toMatchObject({ row: 12, kva: 38 });
+    for (const n of [null, 0, 2.5, 31]) expect(homePower(n, "own")).toBeNull();
+  });
+  it("więcej mieszkań to więcej mocy, ale mniej na mieszkanie", () => {
+    HOME_POWER.slice(1).forEach((row, i) => [1, 2, 3].forEach((c) => {
+      expect(row[c]).toBeGreaterThan(HOME_POWER[i][c]);
+      expect(row[c] / row[0]).toBeLessThan(HOME_POWER[i][c] / HOME_POWER[i][0]);
+    }));
+  });
+});
+
+describe("moduły rozdzielnicy", () => {
+  it("suma szerokości, zapas i rzędy w górę", () => {
+    // 10 × 1 + 1 × 3 + 2 × 2 = 17; × 1,2 = 20,4 → 21 → 2 rzędy po 12
+    expect(boardModules({ mcb1: 10, mcb3: 1, rcd2: 2 }, 20, 12)).toEqual({ used: 17, total: 21, rows: 2 });
+    expect(boardModules({ mcb1: 10 }, 20, 12)).toEqual({ used: 10, total: 12, rows: 1 });
+  });
+  it("brak aparatów albo zła liczba → null", () => {
+    expect(boardModules({}, 0, 12)).toBeNull();
+    expect(boardModules({ mcb1: null }, 0, 12)).toBeNull();
+    expect(boardModules({ mcb1: 1.5 }, 0, 12)).toBeNull();
+    expect(boardModules({ mcb1: 1 }, null, 12)).toBeNull();
   });
 });
