@@ -25,6 +25,15 @@ describe("trwająca próba obok szkicu (1.7)", () => {
     expect(getRunningTests()).toHaveLength(1);
   });
 
+  it("wynik próby już przerwanej albo zapisanej nie daje wpisu", () => {
+    parkTest({ test: run(), site: "Lipowa 5", topic: "" });
+    const [p] = getParkedTests();
+    updateParkedTest(p, cancelRun(p.test));
+    const before = getStudy().journal.length;
+    expect(updateParkedTest(p, finishRun(p.test, 5.9, T0 + 600_000)).kind).toBe("gone");
+    expect(getStudy().journal).toHaveLength(before);
+  });
+
   it("próba niewystartowana nie jest odkładana", () => {
     patchJournalDraft({ test: defaultTest("proba-wody") });
     expect(parkBareDraftTest("Lipowa 5")).toBe(false);

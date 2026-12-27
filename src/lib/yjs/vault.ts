@@ -2,6 +2,7 @@ import * as Y from "yjs";
 import type { Note } from "@/lib/types/note";
 import { type YNote, type YChecklistItem, FUTURE_CONTENT_KEY, yChecklistFromPlain, PRIVATE_META, type PrivateFields, plainFromYNote, applyPropsDiff, plainPropsFromY } from "./codec";
 import type { StoreCtx } from "./context";
+import { clearNoteFiles } from "./noteFiles";
 import { RETIRED_PREFIX } from "@/lib/vault";
 import { fieldsFromFuture, mergePrivateFields, type PrivateNoteFields } from "@/lib/private/content";
 import { cleanVaultBlobs } from "@/lib/vaultBlobRefs";
@@ -66,8 +67,7 @@ export function createVaultApi(ctx: StoreCtx, textBases: Map<string, TextBase>) 
       y.set("title", "");
       y.set("labels", []);
       y.set("checklist", new Y.Map<YChecklistItem>());
-      y.set("imageHashes", []);
-      y.delete("attachments");
+      clearNoteFiles(y);
       // Metadane idą do szyfrogramu (krok 3): z dokumentu znikają jawne wartości.
       if (dropMeta) for (const f of PRIVATE_META) y.delete(f);
       if (dropFields) { y.delete("aliases"); y.delete("props"); }

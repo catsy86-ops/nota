@@ -11,7 +11,8 @@ import type { Note } from "@/lib/types/note";
 /**
  * D-Z1 (krok 2.4): POMIAR, co ginie, gdy dwa telefony bez łączności zmieniają listę tej samej notatki. `labels`,
  * `imageHashes` i `attachments` to jedna wartość pod kluczem `Y.Map`, więc przy zmianie po obu stronach zostaje cała
- * tablica jednego telefonu, a druga przepada.
+ * tablica jednego telefonu. Zdjęcia i załączniki mają dlatego także własne klucze (`yjs/noteFiles.ts`) i nic z nich nie
+ * ginie; etykiety zostały po staremu.
  *
  * Testy z „UTRATA” w nazwie opisują obecny stan, który jest stratą danych, a nie pożądane zachowanie. Po naprawie mają
  * paść i trzeba je wtedy zmienić na „zostaje jedno i drugie”.
@@ -120,26 +121,71 @@ describe("etykiety notatki zmienione na dwóch telefonach naraz (D-Z1)", () => {
 });
 
 describe("zdjęcia notatki zmienione na dwóch telefonach naraz (D-Z1)", () => {
-  it("UTRATA: różne zdjęcia dodane do galerii po obu stronach — zostaje tylko jedno z dwóch", () => {
-    expectOneOfEach(bothWays({ images: [P1] }, addImage(A), addImage(B), images), [P1, A], [P1, B]);
+  it("różne zdjęcia dodane do galerii po obu stronach — zostają oba", () => {
+    for (const got of bothWays({ images: [P1] }, addImage(A), addImage(B), images)) {
+      expect(got[0]).toBe(P1);
+      expect([...got].sort()).toEqual([P1, A, B].sort());
+    }
   });
 
-  it("UTRATA: dodanie po jednej, usunięcie po drugiej — ginie dodane zdjęcie albo wraca usunięte", () => {
-    expectOneOfEach(bothWays({ images: [P1] }, addImage(A), dropImage(P1), images), [P1, A], []);
+  it("dodanie po jednej, usunięcie po drugiej — zostaje dodane, a usunięte nie wraca", () => {
+    expect(bothWays({ images: [P1] }, addImage(A), dropImage(P1), images)).toEqual([[A], [A]]);
   });
 
   it("różna kolejność po obu stronach — zostaje jedna z nich, żadne zdjęcie nie ginie", () => {
     expectOneOfEach(bothWays({ images: [P1, P2, A] }, orderImages(A, P1, P2), orderImages(P2, P1, A), images), [A, P1, P2], [P2, P1, A]);
   });
 
-  it("UTRATA: zmiana kolejności po jednej, dodanie po drugiej — ginie dodane zdjęcie albo nowa kolejność", () => {
-    expectOneOfEach(bothWays({ images: [P1, P2] }, orderImages(P2, P1), addImage(A), images), [P2, P1], [P1, P2, A]);
+  it("zmiana kolejności po jednej, dodanie po drugiej — zdjęcie zostaje, kolejność może wrócić do starej", () => {
+    expectOneOfEach(bothWays({ images: [P1, P2] }, orderImages(P2, P1), addImage(A), images), [P2, P1, A], [P1, P2, A]);
   });
 
-  it("UTRATA: różne załączniki dodane po obu stronach — zostaje tylko jeden (ten sam mechanizm)", () => {
+  it("różne załączniki dodane po obu stronach — zostają oba, z nazwami", () => {
     const pdf = (hash: string, name: string): Attachment => ({ hash, name, size: 10, type: "application/pdf" });
     const names = (n: Note) => (n.attachments ?? []).map((a) => a.name);
-    expectOneOfEach(bothWays({}, addFile(pdf(A, "a.pdf")), addFile(pdf(B, "b.pdf")), names), ["a.pdf"], ["b.pdf"]);
+    for (const got of bothWays({}, addFile(pdf(A, "a.pdf")), addFile(pdf(B, "b.pdf")), names)) expect([...got].sort()).toEqual(["a.pdf", "b.pdf"]);
+    const drop: Act = (s) => s.patchNote(ID, { attachments: [] });
+    expect(bothWays({ attachments: [pdf(P1, "stary.pdf")] }, addFile(pdf(A, "a.pdf")), drop, names)).toEqual([["a.pdf"], ["a.pdf"]]);
+  });
+
+  it("usunięte zdjęcie da się dodać ponownie, a „Cofnij” oddaje je na dawne miejsce", () => {
+    const { note, stores } = merge({ images: [P1, P2] }, dropImage(P1), addImage(A));
+    expect(note.images).toEqual([P2, A]);
+    stores[0].patchNote(ID, { images: [P1, P2, A] });
+    expect(read(stores[0]).images).toEqual([P1, P2, A]);
+  });
+
+  it("starsza wersja zapisuje samą listę: jej nowe zdjęcie widać, a nasze dodane równolegle nie ginie", () => {
+    const oldAdd = (h: string): Act => (s) => { const y = s.doc.getMap<Y.Map<unknown>>("notes").get(ID)!; s.doc.transact(() => y.set("imageHashes", [...(y.get("imageHashes") as string[]), h])); };
+    const old = merge({ images: [P1] }, oldAdd(A), () => undefined).note.images;
+    expect(old).toEqual([P1, A]);
+    for (const got of bothWays({ images: [P1] }, addImage(A), oldAdd(B), images)) expect(got).toEqual(expect.arrayContaining([P1, A]));
+  });
+
+  it("zdjęcie usunięte tutaj i dodane ponownie w starszej wersji widać, a kolejny zapis go nie gubi", () => {
+    const { note, stores: [s] } = merge({ images: [P1, P2] }, dropImage(P1), (o) => { const y = o.doc.getMap<Y.Map<unknown>>("notes").get(ID)!; y.set("imageHashes", [P2, P1]); }, { between: true });
+    expect(note.images).toEqual([P2, P1]);
+    addImage(A)(s);
+    expect(read(s).images).toEqual([P2, P1, A]);
+    dropImage(P1)(s);
+    expect(read(s).images).toEqual([P2, A]);
+  });
+
+  it("ponad 200 zdjęć po scaleniu: usunięcie jednego nie rusza tych, których już nie widać", () => {
+    const many = (from: number, n: number) => Array.from({ length: n }, (_, i) => (from + i).toString(16).padStart(64, "0"));
+    const add = (hs: string[]): Act => (s) => s.patchNote(ID, { images: [...read(s).images, ...hs] });
+    const { note, stores: [s] } = merge({ images: many(1, 190) }, add(many(1000, 10)), add(many(2000, 10)));
+    expect(note.images).toHaveLength(200);
+    dropImage(many(1, 1)[0])(s);
+    expect(s.referencedImages().size).toBe(209);
+    expect(read(s).images).toHaveLength(200);
+  });
+
+  it("po zablokowaniu notatki w dokumencie nie zostają nazwy ani klucze plików", () => {
+    const { stores: [s] } = merge({}, addFile({ hash: A, name: "umowa.pdf", size: 1, type: "" }), addImage(B));
+    s.patchNote(ID, { images: [], attachments: [] });
+    expect(s.lockNote(ID, "x")).toBe(true);
+    expect([...s.doc.getMap<Y.Map<unknown>>("notes").get(ID)!.keys()].filter((k) => /^(img|att)(:|List)/.test(k))).toEqual([]);
   });
 });
 
@@ -158,7 +204,7 @@ describe("zmiany różnych pól tej samej notatki — nic nie może zginąć", (
   });
 });
 
-describe("plik zdjęcia, którego odwołanie zginęło przy scaleniu (D-Z1)", () => {
+describe("pliki zdjęć po scaleniu (D-Z1)", () => {
   let phones: ImageStore[];
   let photos: string[];
 
@@ -170,25 +216,26 @@ describe("plik zdjęcia, którego odwołanie zginęło przy scaleniu (D-Z1)", ()
 
   const sweep = (d: number, stores: YjsStore[], now: number) => phones[d].collectGarbage(stores[d].referencedImages(), now);
 
-  it("UTRATA NA DOBRE: zdjęcia z galerii nie wyśle żaden telefon, a jedyny egzemplarz kasuje sprzątanie po 7 dniach", async () => {
+  it("zdjęcia z galerii: oba są wysyłane i żadnego nie kasuje sprzątanie", async () => {
     const { note, stores } = merge({}, addImage(photos[0]), addImage(photos[1]), { images: phones });
-    expect(note.images).toHaveLength(1);
-    const lost = photos.findIndex((p) => !note.images.includes(p));
-    expect(stores[0].syncableRefs().has(photos[lost])).toBe(false);
-    expect(stores[1].syncableRefs().has(photos[lost])).toBe(false);
-    expect(phones[1 - lost].has(photos[lost])).toBe(false);
+    expect([...note.images].sort()).toEqual([...photos].sort());
+    for (const d of [0, 1]) {
+      expect(stores[d].syncableRefs()).toEqual(new Set(photos));
+      expect(await sweep(d, stores, Date.now() + GC_GRACE_MS + 1000)).toBe(0);
+      expect(phones[d].has(photos[d])).toBe(true);
+    }
+  });
 
-    expect(await sweep(lost, stores, Date.now())).toBe(0); // w karencji plik jeszcze leży, ale żaden widok go nie pokazuje
-    expect(phones[lost].has(photos[lost])).toBe(true);
-    expect(await sweep(lost, stores, Date.now() + GC_GRACE_MS + 1000)).toBe(1);
-    expect(phones[lost].has(photos[lost])).toBe(false);
+  it("usunięte zdjęcie sprząta się po karencji", async () => {
+    const { stores } = merge({ images: [photos[0]] }, dropImage(photos[0]), addImage(photos[1]), { images: phones });
+    expect(await sweep(0, stores, Date.now() + GC_GRACE_MS + 1000)).toBe(1);
   });
 
   it("zdjęcia wklejone w treść ocaleją: linia zostaje w tekście, więc plik jest wysyłany i nie jest sprzątany", async () => {
     // Jak `addImages` z miejscem wstawienia: klucz do listy i linia do treści.
     const paste = (h: string): Act => (s) => { addImage(h)(s); setContent(`${read(s).content}\n${imageEmbedLine(h, "png")}\n`)(s); };
     const { note, stores } = merge({ content: "Budowa" }, paste(photos[0]), paste(photos[1]), { images: phones });
-    expect(note.images).toHaveLength(1); // z listy jedno wypada tak samo
+    expect(note.images).toHaveLength(2);
     for (const d of [0, 1]) {
       expect(note.content).toContain(imageEmbedLine(photos[d], "png"));
       expect(stores[d].syncableRefs()).toEqual(new Set(photos));

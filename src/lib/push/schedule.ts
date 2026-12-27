@@ -345,8 +345,9 @@ function reportItems(input: PushInput, now: number): PushItem[] {
 }
 
 /**
- * Otwarty problem: rano w dniu terminu usterki i w chwili, gdy minie `REMINDER_PROBLEM_DAYS` dni od wpisu. Gdy oba
- * wypadają tego samego dnia, zostaje termin. Termin na budowie w archiwum nie przypomina, jak w `reminders.ts`.
+ * Otwarty problem: rano w dniu terminu usterki, rano dzień po nim i w chwili, gdy minie `REMINDER_PROBLEM_DAYS` dni od
+ * wpisu. Gdy „od 3 dni” wypada tego samego dnia co termin albo dzień po, zostaje termin. Budowa w archiwum nie przypomina
+ * wcale, jak w `reminders.ts`.
  */
 function problemItems(input: PushInput, now: number, end: number): PushItem[] {
   const out: PushItem[] = [];
@@ -355,19 +356,20 @@ function problemItems(input: PushInput, now: number, end: number): PushItem[] {
   const shownDay = (at: number) => dayKeyOf(quiet ? moveOutOfQuiet(at, quiet) : at);
   for (const e of input.journal ?? []) {
     if (e.kind !== "problem" || e.resolved !== undefined) continue;
-    const text = firstLine(e.text) || "bez opisu";
     const siteId = entrySiteId(e);
     const site = input.sites?.[siteId];
-    const dueAt = e.due && site?.archived === undefined ? atMinute(e.due, QUIET_TO * 60) : null;
-    if (e.due && dueAt !== null && dueAt > now && dueAt <= end) {
-      const name = site?.name || e.site.trim();
-      out.push({
-        key: pushKey.faultDue(e.id, e.due), at: dueAt, title: `Termin usterki dziś${name ? `: ${name}` : ""}`,
-        body: clip(text, 200), url: site ? siteCardUrl(siteId) : "/praca",
-      });
+    if (site?.archived !== undefined) continue;
+    const text = firstLine(e.text) || "bez opisu";
+    const name = site?.name || e.site.trim();
+    const due = e.due ? [
+      { key: pushKey.faultDue(e.id, e.due), at: atMinute(e.due, QUIET_TO * 60), what: "Termin usterki dziś" },
+      { key: pushKey.faultOverdue(e.id, e.due), at: atMinute(shiftKey(e.due, 1), QUIET_TO * 60), what: "Usterka po terminie" },
+    ] : [];
+    for (const { key, at, what } of due) {
+      if (at > now && at <= end) out.push({ key, at, title: `${what}${name ? `: ${name}` : ""}`, body: clip(text, 200), url: site ? siteCardUrl(siteId) : "/praca" });
     }
     const at = outsideQuietHours(e.at + REMINDER_PROBLEM_DAYS * DAY_MS);
-    if (at <= now || at > end || (dueAt !== null && shownDay(at) === shownDay(dueAt))) continue;
+    if (at <= now || at > end || due.some((d) => shownDay(d.at) === shownDay(at))) continue;
     const where = e.site.trim();
     out.push({
       key: pushKey.problem(e.id), at, title: `Problem otwarty od ${REMINDER_PROBLEM_DAYS} dni`,
@@ -504,8 +506,8 @@ const LEADS_PER_SERIES = 3;
 /** Najwięcej wystąpień jednej serii — codzienna na pełny horyzont APK (`NATIVE_HORIZON_DAYS`). */
 const SERIES_MAX = 62;
 
-/** Serwis, dostawa i usterka w dniu terminu — to, co i tak przychodzi rano; przy podsumowaniu wchodzi do niego. */
-const MORNING_FOLDED = /^(v:[^:]+:\d{4}-\d{2}-\d{2}|p:.+:\d{4}-\d{2}-\d{2}|d:.+)$/;
+/** Serwis, dostawa i usterka w dniu terminu albo dzień po — to, co i tak przychodzi rano; przy podsumowaniu wchodzi do niego. */
+const MORNING_FOLDED = /^(v:[^:]+:\d{4}-\d{2}-\d{2}|p:.+:\d{4}-\d{2}-\d{2}(:po)?|d:.+)$/;
 const hm = (t: number) => { const d = new Date(t); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; };
 const remindersPl = (n: number) => `${n} ${pluralPl(n, ["przypomnienie", "przypomnienia", "przypomnień"])}`;
 
@@ -542,11 +544,13 @@ function foldIntoMorning(list: PushItem[], input: PushInput, time: string, quiet
     const morningOf = list.filter((x) => MORNING_FOLDED.test(x.key) && dayKeyOf(x.at) === key && x.at >= wallClock(day, 0));
     const service = morningOf.filter((x) => x.key.startsWith("v:"));
     const delivery = morningOf.filter((x) => x.key.startsWith("d:"));
-    const faults = morningOf.filter((x) => x.key.startsWith("p:"));
+    const overdue = morningOf.filter((x) => x.key.startsWith("p:") && x.key.endsWith(":po"));
+    const faults = morningOf.filter((x) => x.key.startsWith("p:") && !x.key.endsWith(":po"));
     if (service.length) parts.push(service.length === 1 ? "serwis" : `serwis ×${service.length}`);
     if (delivery.length) parts.push(delivery.length === 1 ? "dostawa" : `dostawy ×${delivery.length}`);
     if (faults.length) parts.push(faults.length === 1 ? "termin usterki" : `terminy usterek ×${faults.length}`);
-    for (const x of [...service, ...delivery, ...faults]) lines.push(`${x.title}${x.body ? ` — ${x.body}` : ""}`);
+    if (overdue.length) parts.push(overdue.length === 1 ? "usterka po terminie" : `usterki po terminie ×${overdue.length}`);
+    for (const x of [...service, ...delivery, ...faults, ...overdue]) lines.push(`${x.title}${x.body ? ` — ${x.body}` : ""}`);
     if (!parts.length) continue;
     for (const x of morningOf) folded.add(x);
     added.push({ key: pushKey.morning(key), at, title: clip(`Dziś: ${parts.join(", ")}`, PUSH_TITLE_MAX), body: clip(lines.join(" · ") || "Plan dnia w zakładce Dziś.", MORNING_BODY_MAX), url: "/dzis" });

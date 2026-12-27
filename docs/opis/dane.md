@@ -1118,23 +1118,20 @@ Z-15.5, 2026-11-18 — commit po tym wpisie.
 
 ## Synchronizacja — etykiety, zdjęcia i załączniki notatki zmienione na dwóch urządzeniach naraz (D-Z1, krok 2.4, 2026-12-27)
 
-- **Co robi.** To pomiar obecnego stanu, bez zmiany w aplikacji. „Naraz” znaczy: druga zmiana powstała, zanim urządzenie dostało pierwszą. Bez przekaźnika mogą to być całe dni.
+- **Co robi.** Zdjęcia i załączniki dodane do tej samej notatki na dwóch urządzeniach zostają oba. „Naraz” znaczy: druga zmiana powstała, zanim urządzenie dostało pierwszą. Bez przekaźnika mogą to być całe dni. Etykiety działają po staremu.
 
-| Sytuacja (dwa urządzenia, ta sama notatka) | Co zostaje | Co ginie |
-|---|---|---|
-| Różne etykiety dodane po obu stronach | jedna z dwóch | druga; zostaje tylko na liście etykiet aplikacji |
-| Etykieta dodana po jednej, inna usunięta po drugiej | jedna z tych zmian | dodana etykieta albo usunięcie (etykieta wraca) |
-| Różne zdjęcia w galerii albo różne załączniki po obu stronach | jeden plik | drugi, a po 7 dniach także jego bajty |
-| Zdjęcie dodane po jednej, inne usunięte po drugiej | jedna z tych zmian | dodane zdjęcie albo usunięcie (zdjęcie wraca) |
-| Różna kolejność zdjęć | jedna kolejność | druga kolejność; zdjęcia zostają |
-| Kolejność po jednej, nowe zdjęcie po drugiej | jedna z tych zmian | nowe zdjęcie albo nowa kolejność |
-| Zdjęcia wklejone w treść po obu stronach | oba w treści, z plikami | nic (jedno wypada z listy `images`) |
-| Etykieta albo zdjęcie po jednej, treść po drugiej; etykieta po jednej, zdjęcie po drugiej | obie zmiany | nic |
+| Sytuacja (dwa urządzenia, ta sama notatka) | Co zostaje |
+|---|---|
+| Różne zdjęcia albo załączniki dodane po obu stronach | wszystkie |
+| Plik dodany po jednej, inny usunięty po drugiej | dodany zostaje, usunięty nie wraca |
+| Kolejność zdjęć po jednej, nowe zdjęcie po drugiej | zdjęcie zostaje; kolejność może wrócić do starej |
+| Różna kolejność po obu stronach | jedna z dwóch, bez straty zdjęć |
+| Różne etykiety dodane po obu stronach | **jedna z dwóch**; druga zostaje tylko na liście etykiet aplikacji |
+| Etykieta dodana po jednej, inna usunięta po drugiej | **jedna z tych zmian** |
 
-- **Gdzie jest.** `applyPatch` w `src/lib/yjsStore.ts`, odczyt w `src/lib/yjs/codec.ts` (`plainFromYNote`), lista używanych plików w `src/lib/yjs/fileRefs.ts`.
-- **Jak działa.** `labels`, `imageHashes` i `attachments` to po jednej wartości w `Y.Map` notatki, więc wygrywa cała tablica jednego urządzenia. Wybiera ją identyfikator klienta Yjs, nie zegar. Po scaleniu oba urządzenia mają to samo i nikt nie dostaje komunikatu.
-- **Plik zdjęcia.** Bez odwołania plik nie jest wysyłany (`syncableRefs`), a `collectGarbage` usuwa go przy pierwszym sprzątaniu po 7 dniach od zapisu. Do tego czasu leży na urządzeniu, które go dodało, ale aplikacja go nie pokazuje. Linia `![[_zalaczniki/…]]` w treści chroni zdjęcie wklejone lub upuszczone w edytorze. „Dodaj obrazek”, rysunek i załącznik takiej linii nie mają.
-- **Rekomendacja (do decyzji właściciela).** Naprawić zdjęcia i załączniki, etykiety zostawić: zgubioną etykietę łatwo dodać drugi raz, a zdjęcia z budowy może już nie być nigdzie. Obok dzisiejszej listy każdy plik dostaje własny klucz w `Y.Map` notatki, a odczyt bierze sumę listy i kluczy. Starsza wersja dalej czyta i zapisuje listę, a nieznanych kluczy przy `patchNote` nie rusza, więc `SCHEMA_VERSION` nie musi rosnąć. Cena: zdjęcie usunięte w starszej wersji albo równolegle z inną zmianą może wrócić. Klucze muszą znać też sprzątanie, synchronizacja plików i blokada notatki prywatnej.
-- **Ograniczenia i pułapki.** Zmiany kolejności zdjęć nie ma w interfejsie; test zapisuje ją wprost przez `patchNote`. Ten sam mechanizm mają `aliases`, bez osobnego testu.
-- **Testy.** `src/lib/convergence.noteLists.test.ts`; nazwy z „UTRATA” oznaczają stratę danych. Po naprawie te testy mają paść i trzeba je wtedy zmienić.
+- **Gdzie jest.** `src/lib/yjs/noteFiles.ts`: odczyt `noteImageRefs` i `noteAttachments`, zapis `writeImages` i `writeAttachments`, blokada `clearNoteFiles`. Używają go `applyPatch` (`src/lib/yjsStore.ts`), `plainFromYNote` (`codec.ts`), `fileRefs.ts` (sprzątanie i wysyłka plików), `vault.ts` i `migrations.ts`.
+- **Jak działa.** Lista `imageHashes` albo `attachments` to jedna wartość w `Y.Map` notatki, więc po scaleniu zostaje cała lista jednego urządzenia. Dlatego dodany plik ma też własny klucz: `img:<hash>` (czas dodania) albo `att:<hash>` (nazwa, rozmiar, typ, czas). Usunięty plik ma pod tym kluczem `false`. Odczyt bierze listę bez usuniętych, a za nią dodane pliki, których na niej nie ma. Pliki dodane przed tą zmianą i przy imporcie są tylko na liście; klucze powstają przy dodaniu i usunięciu.
+- **Starsza wersja aplikacji.** Czyta i zapisuje samą listę, więc `SCHEMA_VERSION` nie rośnie. `imgList` i `attList` trzymają odcisk ostatniej listy zapisanej razem z kluczami. Gdy się nie zgadza, listę zapisała starsza wersja i jej wpisy wygrywają ze znacznikiem usunięcia. Plik usunięty w starszej wersji może wrócić w nowszej; wtedy trzeba usunąć go jeszcze raz.
+- **Ograniczenia i pułapki.** Notatka pokazuje do 200 zdjęć. Nadmiar po scaleniu zostaje w dokumencie i nie jest sprzątany. Pełny zapis notatki (`upsertNote`: import, kopia) zastępuje całą mapę razem z kluczami. Załącznik dodany na jednym urządzeniu, gdy drugie blokuje notatkę, zostaje w dokumencie z jawną nazwą i nie widać go w notatce; tak było też przed tą zmianą. Etykiety i `aliases` to nadal jedna wartość.
+- **Testy.** `src/lib/convergence.noteLists.test.ts` (oba kierunki scalenia, starsza wersja, ponad 200 zdjęć, blokada, sprzątanie). Nazwy z „UTRATA” dotyczą etykiet i opisują obecną stratę.
 - **Commit.** zob. `git log` (krok 2.4), 2026-12-27.

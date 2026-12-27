@@ -431,7 +431,8 @@ export function planMeasureImport(incoming: PackageMeasure | undefined, local: S
     const planned = new Set(out.circuits.map((c) => c.id));
     if (!own) out.circuits.push(...mates.filter((c) => !planned.has(c.id)).map((c) => ({ ...c, rcdType })));
   }
-  if (out.circuits.length > 0) {
+  // Samo uzupełnienie opisu nie przypisuje tutejszym wynikom cudzej daty ani miernika.
+  if (out.circuits.length > 0 && (results || !local.circuits.some(hasResults))) {
     if (!local.head.date && incoming.date) out.head.date = incoming.date;
     if (!local.head.meter && incoming.meter) out.head.meter = incoming.meter;
     const date = local.head.date && incoming.date !== local.head.date ? incoming.date : undefined;

@@ -31,6 +31,8 @@ export const pushKey = {
   problem: (entryId: string) => `p:${entryId}`,
   /** Rano w dniu terminu usterki; termin w kluczu, więc przesunięty przypomina na nowo. */
   faultDue: (entryId: string, due: string) => `p:${entryId}:${due}`,
+  /** Usterka wciąż otwarta dzień po terminie. */
+  faultOverdue: (entryId: string, due: string) => `p:${entryId}:${due}:po`,
   order: (shortageId: string, since: number) => `o:${shortageId}:${since}`,
   delivery: (shortageId: string, due: number) => `d:${shortageId}:${due}`,
   service: (callId: string, due: string) => `v:${callId}:${due}`,

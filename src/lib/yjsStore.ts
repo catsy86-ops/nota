@@ -5,7 +5,7 @@ import { METADATA_IN_CIPHERTEXT_SCHEMA, writeFormatAllowed } from "@/lib/formatS
 import { applyTextEdit } from "./yTextEdit";
 import { IndexeddbPersistence } from "y-indexeddb";
 import { reportStorageDown, trackPersistence } from "@/lib/saveStatus";
-import { normalizeAttachments } from "@/lib/attachments";
+import { writeAttachments, writeImages } from "./yjs/noteFiles";
 import { imageStore as defaultImageStore, type ImageStore } from "@/lib/imageStore";
 import type { Note, Folder } from "@/lib/types/note";
 import { logDiag } from "@/lib/diagnostics";
@@ -224,8 +224,8 @@ export function createYjsStore(dbName: string, images: ImageStore = defaultImage
     if (updates.reminderRule) y.set("reminderRepeat", fallbackRepeat(updates.reminderRule));
     if (remBefore) y.set("reminderSpec", mergeSpec(remBefore, updates));
     if (updates.checklist !== undefined) applyChecklistDiff(y, updates.checklist);
-    if (updates.images !== undefined) y.set("imageHashes", imageRefs(updates.images));
-    if (updates.attachments !== undefined) y.set("attachments", normalizeAttachments(updates.attachments));
+    if (updates.images !== undefined) writeImages(y, imageRefs(updates.images));
+    if (updates.attachments !== undefined) writeAttachments(y, updates.attachments);
     if (updates.props !== undefined) applyPropsDiff(y, cleanNoteProps(updates.props));
     if (!("updatedAt" in updates)) y.set("updatedAt", Date.now());
   }

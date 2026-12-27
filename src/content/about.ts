@@ -101,7 +101,7 @@ export const NEWS: { since: string; groups: FeatureGroup[] } = {
         "Dyktowanie bez zasięgu proponuje nagranie głosowe",
         "Inne wpisy w trakcie próby szczelności: próba biegnie na karcie u góry Pracy",
         "„Zakończ dzień” pyta o wyjście z budowy i liczy godziny",
-        "Powiadomienie rano w dniu terminu usterki",
+        "Powiadomienie rano w dniu terminu usterki i dzień po nim, gdy jest otwarta",
         "Usterki ze stanem naprawy, zdjęciami przed i po oraz listą w PDF",
         "Pytanie o numer ostatniej faktury po przywróceniu kopii na nowym telefonie",
         "Dane firmy w jednym miejscu: na wycenach, protokołach i fakturach",

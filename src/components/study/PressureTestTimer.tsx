@@ -106,6 +106,7 @@ export function PressureTestTimer({ open, onOpenChange, test, onUpdate }: {
     // Audyt UI #30: wynik „szczelna” zależy tylko od spadku, więc koniec przed czasem pytamy, zamiast wpisywać po cichu.
     if (!early && test.minutes !== null && left > 0) {
       toast("Próba jeszcze trwa", {
+        id: `proba-trwa-${test.startedAt}`,
         description: `Minęło ${clockLabel(elapsed)} z ${clockLabel(Math.round(test.minutes * 60))}. Zakończyć wcześniej?`,
         action: { label: "Zakończ mimo to", onClick: () => finish(true) },
         duration: 10_000,

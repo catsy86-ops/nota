@@ -198,6 +198,13 @@ describe("paczka .budowa", () => {
     expect(plan).not.toHaveProperty("other");
   });
 
+  it("uzupełnienie samego opisu nie nadaje tutejszym wynikom daty ani miernika z pliku", () => {
+    const local: SiteMeasure = { circuits: [c("a", { pe: 0.2 })], head: {} };
+    const plan = planMeasureImport({ circuits: [c("a", { pe: 0.9, cable: "YDYp 3×2,5" })], date: "2026-12-01", meter: "MPI-540" }, local);
+    expect(plan.circuits).toEqual([c("a", { pe: 0.2, cable: "YDYp 3×2,5" })]);
+    expect(plan.head).toEqual({});
+  });
+
   it("import trzyma jeden typ w grupie RCD: wygrywa tutejszy, a grupa bez typu dostaje typ z pliku", () => {
     const rcd = (t?: "A" | "AC") => ({ rcdGroup: "RCD 1", ...(t ? { rcdType: t } : {}) });
     const typed = planMeasureImport({ circuits: [c("x", rcd("A")), c("n", rcd("A"))] }, { circuits: [c("m", rcd("AC")), c("x")], head: {} });

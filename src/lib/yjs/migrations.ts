@@ -5,6 +5,7 @@ import { isDataUrl } from "@/lib/imageStore";
 import { logDiag } from "@/lib/diagnostics";
 import { type ImagesById, yNoteFromPlain, yFolderFromPlain } from "./codec";
 import type { StoreCtx } from "./context";
+import { remapNoteImages } from "./noteFiles";
 import { DANE } from "@/lib/storage/names";
 
 /** Stare formaty obrazów (data URL-e per notatka) — tylko do migracji. */
@@ -28,10 +29,7 @@ export function createMigrations(ctx: StoreCtx, migratedKey: string) {
     let changed = 0;
     doc.transact(() => {
       notesMap.forEach((y) => {
-        const refs = y.get("imageHashes");
-        if (!Array.isArray(refs)) return;
-        const next = (refs as string[]).map((r) => map.get(r) ?? r);
-        if (next.some((r, i) => r !== refs[i])) { y.set("imageHashes", next); changed++; }
+        if (remapNoteImages(y, map)) changed++;
       });
     }, "image-migration");
     return changed;

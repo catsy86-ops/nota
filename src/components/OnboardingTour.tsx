@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { IOS_INSTALL_STEP, TOUR_SEEN_KEY, TOUR_STEPS } from "@/lib/guides";
 import { GuideDialog } from "@/components/guide/GuideDialog";
-import { IosInstallSteps } from "@/components/InstallAppButton";
+import { IosInstallSteps } from "@/components/InstallHelpDialog";
 import { SIGNALS } from "@/lib/storage/names";
 import { Button } from "@/components/ui/button";
 import { openSettingsTab } from "@/lib/settingsDeepLink";

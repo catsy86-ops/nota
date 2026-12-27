@@ -53,11 +53,13 @@ export function parkBareDraftTest(site: string, siteId?: string): boolean {
   return true;
 }
 
-export type ParkedOutcome = { kind: "running" } | { kind: "cancelled" } | { kind: "saved"; entry: JournalEntry } | { kind: "failed" };
+export type ParkedOutcome = { kind: "running" } | { kind: "gone" } | { kind: "cancelled" } | { kind: "saved"; entry: JournalEntry } | { kind: "failed" };
 
 /** Zmiana z minutnika: odczyt zostaje przy próbie, przerwanie ją zdejmuje, a wynik zapisuje się we wpisie. */
 export function updateParkedTest(parked: ParkedTest, next: PressureTest): ParkedOutcome {
   const { startedAt } = parked.test;
+  // Spóźnione „Zakończ mimo to” z dymku: próba już przerwana albo zapisana nie może dać drugiego wpisu.
+  if (!store.get().some((p) => p.test.startedAt === startedAt)) return { kind: "gone" };
   if (isRunning(next)) { parkTest({ ...parked, test: next }); return { kind: "running" }; }
   if (!next.readings?.length) { store.set(without(startedAt)); return { kind: "cancelled" }; }
   const site = siteDirectoryOf(getStudy()).find((s) => s.id === parked.siteId)?.name ?? parked.site;

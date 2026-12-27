@@ -1,6 +1,7 @@
 import * as Y from "yjs";
 import { looksLikeVaultToken } from "@/lib/vault";
 import { normalizeAttachments, type Attachment } from "@/lib/attachments";
+import { noteAttachments, noteImageRefs } from "./noteFiles";
 import { isDataUrl } from "@/lib/imageStore";
 import { cleanVaultBlobs } from "@/lib/vaultBlobRefs";
 import type { Note, Folder, ChecklistItem } from "@/lib/types/note";
@@ -211,15 +212,6 @@ export function plainPropDefFromY(id: string, y: YPropDef): PropDef | null {
   return cleanPropDef({ id, name: y.get("name"), type: y.get("type"), options: y.get("options"), order: y.get("order") });
 }
 
-const NO_ATTACHMENTS: Attachment[] = [];
-
-/** Manifest z dokumentu (może pochodzić od peera) → zwalidowana lista; brak = stała pusta tablica. */
-export function plainAttachments(raw: unknown): Attachment[] {
-  if (!Array.isArray(raw) || raw.length === 0) return NO_ATTACHMENTS;
-  const list = normalizeAttachments(raw);
-  return list.length ? list : NO_ATTACHMENTS;
-}
-
 /** Pola, które w notatce prywatnej żyją tylko w zaszyfrowanym `vault`. */
 export const PRIVATE_FIELDS = ["title", "content", "checklist", "labels", "images", "attachments"] as const;
 /** Metadane notatki prywatnej (V-3, krok 3): idą do szyfrogramu, gdy format na to pozwala. */
@@ -344,8 +336,8 @@ export function plainFromYNote(id: string, y: YNote): Note {
     return { ...common, title: "", content: "", labels: NO_LABELS, images: NO_IMAGES, locked: true, vault: vaultRaw, checklist: NO_CHECKLIST, ...(vaultBlobs.length ? { vaultBlobs } : {}) };
   }
   const content = y.get("content");
-  const images = y.get("imageHashes");
-  const attachments = plainAttachments(y.get("attachments"));
+  const images = noteImageRefs(y);
+  const attachments: Attachment[] = noteAttachments(y);
   const labels = y.get("labels");
   const aliases = y.get("aliases");
   const props = plainPropsFromY(y.get("props"));
@@ -357,7 +349,7 @@ export function plainFromYNote(id: string, y: YNote): Note {
     title: safeString(y.get("title"), "", LIM.title),
     content: content instanceof Y.Text ? content.toString() : safeString(content),
     labels: Array.isArray(labels) && labels.length ? safeStringArray(labels, LIM.labels, LIM.label) : NO_LABELS,
-    images: Array.isArray(images) && images.length ? safeStringArray(images, LIM.imageRefs, LIM.imageRef) : NO_IMAGES,
+    images: images.length ? safeStringArray(images, LIM.imageRefs, LIM.imageRef) : NO_IMAGES,
     ...(attachments.length ? { attachments } : {}),
     ...(Array.isArray(aliases) && aliases.length ? { aliases: safeStringArray(aliases, LIM.aliases, LIM.label) } : {}),
     checklist: plainChecklistFromY(y.get("checklist")),

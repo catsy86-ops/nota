@@ -36,7 +36,7 @@ describe("baner instalacji (2.2)", () => {
     expect(button()).toBeNull();
   });
 
-  it("iPhone: od pierwszej notatki, z ostrzeżeniem i kopią przed instalacją (4.2)", () => {
+  it("iPhone: od pierwszej notatki, z ostrzeżeniem i kopią przed instalacją (4.2)", async () => {
     device.ios = true;
     state.notes = [];
     const { unmount } = render(<InstallBanner ready={false} />);
@@ -45,7 +45,7 @@ describe("baner instalacji (2.2)", () => {
     state.notes = daysAgo(0);
     render(<InstallBanner ready={false} />);
     fireEvent.click(screen.getByRole("button", { name: /Nie strać notatek/ }));
-    expect(screen.getByTestId("install-ios-backup")).toHaveTextContent("Najpierw zrób kopię");
+    expect(await screen.findByTestId("install-ios-backup")).toHaveTextContent("Najpierw zrób kopię");
     expect(screen.getByRole("button", { name: "Zrób kopię" })).toBeInTheDocument();
   });
 });
