@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { JournalEntry } from "@/lib/study/yStudy";
 import { clearJournalDraft, getJournalDraft } from "@/lib/study/draft";
 import { closeJournalSheet, openJournalEdit, openJournalSheet } from "@/lib/study/entrySheet";
@@ -27,7 +27,13 @@ vi.mock("@/lib/study/store", async (importOriginal) => {
 });
 vi.mock("@/lib/undoToast", () => ({ toastWithUndo: (...a: unknown[]) => toastWithUndo(...a) }));
 vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => false }));
-vi.mock("@/hooks/useDictation", () => ({ useDictation: () => ({ supported: false, listening: false, toggle: vi.fn() }) }));
+const dictation = vi.hoisted(() => ({ onRecord: undefined as (() => void) | undefined }));
+vi.mock("@/hooks/useDictation", () => ({
+  RECORD_INSTEAD_TOAST: "record-instead",
+  useDictation: (_onText: unknown, onRecord?: () => void) => { dictation.onRecord = onRecord; return { supported: false, listening: false, toggle: vi.fn() }; },
+}));
+vi.mock("@/lib/voiceSupport", async (original) => ({ ...(await original<typeof import("@/lib/voiceSupport")>()), canRecordVoice: () => true, preloadVoiceParts: () => {} }));
+vi.mock("@/components/VoiceRecorderPart", () => ({ VoiceRecorderPart: () => <p>nagrywa</p> }));
 vi.mock("./HeightsSheet", () => ({ HeightsButton: () => null }));
 vi.mock("./PressureTestFields", () => ({ PressureTestFields: () => null }));
 vi.mock("./FittingsFields", () => ({ FittingsFields: () => null }));
@@ -87,6 +93,20 @@ describe("JournalEntrySheet — wpis z budowy", () => {
 
     expect(addJournalEntry).toHaveBeenCalledWith(expect.objectContaining({ kind: "problem", text: "Cieknie syfon" }));
     expect(screen.queryByTestId("journal-entry-sheet")).not.toBeInTheDocument();
+  });
+
+  it("zamknięcie arkusza wyłącza nagrywanie i propozycję „Nagraj zamiast tego”: następny wpis nie włącza mikrofonu", () => {
+    addJournalEntry.mockReturnValue({ id: "n1", site: "Dom Kowalski", siteId: "dom-kowalski" });
+    openJournalSheet();
+    renderSheet();
+    act(() => dictation.onRecord?.());
+    expect(screen.getByText("nagrywa")).toBeInTheDocument();
+    fireEvent.change(textArea(), { target: { value: "Gotowe" } });
+    fireEvent.click(screen.getByRole("button", { name: "Zapisz wpis" }));
+    expect(dictation.onRecord).toBeUndefined();
+    act(() => openJournalSheet());
+    expect(screen.getByTestId("journal-entry-sheet")).toBeInTheDocument();
+    expect(screen.queryByText("nagrywa")).toBeNull();
   });
 
   it("edycja zapisanego wpisu pokazuje „Edytuj wpis” i zapisuje zmiany", () => {

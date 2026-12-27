@@ -24,7 +24,7 @@ import { toastWithUndo } from "@/lib/undoToast";
 import { cn } from "@/lib/utils";
 import { haptic } from "@/lib/haptics";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { useDictation } from "@/hooks/useDictation";
+import { RECORD_INSTEAD_TOAST, useDictation } from "@/hooks/useDictation";
 import { JOURNAL_MAX_RECORDINGS } from "@/lib/study/journalEntry";
 import { canRecordVoice } from "@/lib/voiceSupport";
 import { useStableFn } from "@/hooks/useLatestRef";
@@ -219,7 +219,7 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
       return;
     }
     applySpokenEntry(spoken, { setText, recentSites, knownFittings, site, dir, pickSite, patch, getForm });
-  }, canRecordVoice() && form.recordings.length < JOURNAL_MAX_RECORDINGS ? () => photoUi.setRecording(true) : undefined);
+  }, open && canRecordVoice() && form.recordings.length < JOURNAL_MAX_RECORDINGS ? () => photoUi.setRecording(true) : undefined);
   // Skrót „Wpis głosowy” (`?wpis=1&glos=1`): arkusz otwarty z żądaniem startuje dyktowanie od razu.
   // Bez zgody na usługę mowy pokaże się zwykłe pytanie o zgodę — zgodę zawsze daje kliknięcie.
   const { supported: dictationSupported, toggle: toggleDictation, stop: stopDictation, abort: abortDictation, listening: dictating } = dictation;
@@ -227,6 +227,9 @@ export function JournalEntrySheet({ onPractice }: { onPractice: (topicId: string
   // Zamknięcie arkusza (zapis, Esc, tło) kończy nasłuch: arkusz jest zamontowany cały czas, więc bez tego mikrofon
   // działał dalej i dopisywał mowę do szkicu następnego wpisu.
   useEffect(() => { if (!open && dictating) stopDictation(); }, [open, dictating, stopDictation]);
+  // Tak samo nagrywanie: propozycja z dymka i niedokończony start nie mogą włączyć mikrofonu w następnym wpisie.
+  const { setRecording } = photoUi;
+  useEffect(() => { if (!open) { setRecording(false); toast.dismiss(RECORD_INSTEAD_TOAST); } }, [open, setRecording]);
   useEffect(() => {
     if (!open) return;
     const voice = takeVoiceRequest();

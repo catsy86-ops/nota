@@ -17,12 +17,14 @@ import { cn } from "@/lib/utils";
 import { toastWithUndo } from "@/lib/undoToast";
 import { HEIGHT_MAX, latestPointPhotos, pointCaption, pointPhotoPairs, pointsProgress, pointStage, pointType, POINT_STEPS, ROOM_NAME_MAX, sidesLabel, sidesName, stepLabel, type WaterPoint } from "@/lib/study/points";
 import { addPoint, addRoom, removePoint, removeRoom, renameRoom, restoreRoom, savePoint, togglePointStep, useSitePoints } from "@/lib/study/pointsStore";
+import { setPointCircuit } from "@/lib/study/boardStore";
+import { useSiteMeasure } from "@/lib/study/measureStore";
 import type { SiteInfo } from "@/lib/study/sites";
 import { PointsEstimate } from "./PointsEstimate";
 import { TradeIcon } from "./TradeIcon";
 import { otherAuthor, useAuthor } from "@/lib/study/companyPrefs";
 import { cardVariant } from "@/components/ui/card";
-import { OTHER_POINT, tradeOf, tradePack } from "@/lib/study/trades/registry";
+import { OTHER_POINT, pointTypeTrade, tradeOf, tradePack } from "@/lib/study/trades/registry";
 import type { PointType, TradeId } from "@/lib/study/trades/types";
 import { useTradePrefs } from "@/lib/study/tradePrefs";
 
@@ -48,6 +50,7 @@ const typeOption = (t: PointType) => <option key={t.id} value={t.id}>{t.label}</
  */
 export function SitePointsPanel({ site, journal }: { site: SiteInfo; journal: readonly JournalEntry[] }) {
   const { rooms, points } = useSitePoints(site.id);
+  const { circuits } = useSiteMeasure(site.id);
   const me = useAuthor();
   const trade = tradeOf(site);
   const pack = tradePack(trade);
@@ -291,6 +294,14 @@ export function SitePointsPanel({ site, journal }: { site: SiteInfo; journal: re
                             </button>
                           ))}
                           <span className={cn("pl-1 text-xs", stage >= POINT_STEPS.length ? "text-success-ink" : "text-muted-foreground")}>{nextLabel(p, trade)}{otherAuthor(p.by, me) && <span data-testid="point-by"> · {p.by}</span>}</span>
+                          {/* Obwód ma sens tylko w instalacji elektrycznej i dopiero, gdy rozdzielnica ma obwody. */}
+                          {circuits.length > 0 && (pointTypeTrade(p.type) ?? trade) === "elektryk" && (
+                            <Select size="sm" aria-label={`${t.label}: obwód`} value={circuits.some((c) => c.id === p.circuit) ? p.circuit : ""} onChange={(e) => setPointCircuit(site.id, p.id, e.target.value || undefined)}
+                              className="ml-auto w-0 min-w-24 flex-1 text-xs">
+                              <option value="">Bez obwodu</option>
+                              {circuits.map((c, i) => <option key={c.id} value={c.id}>{i + 1}. {c.name}</option>)}
+                            </Select>
+                          )}
                         </div>
                       </li>
                     );

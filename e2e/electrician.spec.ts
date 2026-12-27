@@ -228,6 +228,79 @@ test("pomiary: obwód, wynik, zła liczba, PDF; u hydraulika panelu nie ma @mobi
   await expect(panel).toHaveCount(0);
 });
 
+test("rozdzielnica: obwody z punktów, RCD, kolejność palcem, wpisywanie po kolei i opis do druku @mobile", async ({ page }, info) => {
+  test.setTimeout(90_000);
+  await start(page, { on: ["elektryk"], def: "elektryk" });
+  await page.goto("/praca");
+  await page.getByRole("button", { name: /Nowa budowa/ }).first().click();
+  const dialog = page.getByRole("dialog", { name: /Nowa budowa/ });
+  await dialog.getByLabel("Nazwa budowy").fill("Klonowa 3");
+  await dialog.getByRole("button", { name: "Utwórz budowę" }).click();
+  const card = page.getByTestId("site-card");
+  const points = await inCard(card, "site-points");
+  await points.getByRole("group", { name: "Pomieszczenie z szablonu" }).getByRole("button", { name: /Kuchnia/ }).click();
+  await points.getByLabel("Dodaj punkt: Kuchnia").selectOption({ label: "Ładowarka auta" });
+
+  const panel = card.getByTestId("site-measure");
+  await panel.getByRole("button", { name: "Utwórz z punktów: 4 obwody" }).click();
+  const rows = panel.getByTestId("measure-circuit");
+  await expect(rows).toHaveCount(4);
+  await expect(rows.filter({ hasText: "Gniazda Kuchnia" }).getByTestId("circuit-points")).toHaveText("Kuchnia: Gniazdo ×2, Gniazdo podwójne");
+  // Punkt da się przepiąć przy samym punkcie.
+  const wire = points.getByLabel("Ładowarka auta: obwód");
+  await expect(wire.locator("option:checked")).toHaveText(/Ładowarka auta Kuchnia/);
+
+  const first = rows.first();
+  await first.getByRole("button", { expanded: false }).first().click();
+  await first.getByLabel("Zabezpieczenie").fill("B16 3P");
+  await first.getByLabel("Przewód").fill("YDYp 5×2,5");
+  await first.getByLabel("Wyłącznik RCD").fill("RCD 1");
+  await first.getByLabel("Typ RCD").selectOption("A");
+  const axe = async () => expect((await new AxeBuilder({ page }).withTags(AXE_TAGS).include('[data-testid="site-measure"]').analyze()).violations.map((v) => v.id)).toEqual([]);
+  await axe();
+  await first.getByRole("button", { expanded: true }).first().click();
+  await expect(first).toContainText("RCD 1 · typ A");
+
+  // Pierwszy obwód przeciągnięty za uchwyt pod drugi.
+  const names = () => rows.evaluateAll((els) => els.map((e) => e.querySelector("button[aria-expanded]")!.textContent!.replace(/^\d+\./, "").slice(0, 8)));
+  const before = await names();
+  const handle = first.getByTestId("circuit-handle");
+  await handle.scrollIntoViewIfNeeded();
+  const from = (await handle.boundingBox())!, to = (await rows.nth(1).boundingBox())!;
+  expect(Math.min(from.width, from.height)).toBeGreaterThanOrEqual(44);
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  // O jeden wiersz: dalej środek przeciąganego wypadłby już przy trzecim obwodzie.
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2 + (to.y - from.y), { steps: 12 });
+  await page.mouse.up();
+  await expect.poll(names).toEqual([before[1], before[0], before[2], before[3]]);
+  for (const scheme of ["light", "dark"] as const) {
+    await page.evaluate((s) => document.documentElement.classList.toggle("dark", s === "dark"), scheme);
+    await panel.screenshot({ path: info.outputPath(`rozdzielnica-${scheme}.png`) });
+  }
+
+  await panel.getByRole("button", { name: "Wpisuj po kolei" }).click();
+  const seq = panel.getByTestId("measure-sequence");
+  await seq.getByRole("button", { name: /^Pętla zwarcia/ }).click();
+  await seq.locator("input").first().fill("0,42");
+  await page.keyboard.press("Enter");
+  await expect(seq.locator("input").nth(1)).toBeFocused();
+  await expect(panel.getByTestId("site-measure-progress")).toHaveText("Zmierzone 1 z 4");
+  await axe();
+  await seq.screenshot({ path: info.outputPath("po-kolei.png") });
+
+  for (const [item, file] of [["Lista na drzwiczki, A5", "Opis rozdzielnicy"], ["Lista na drzwiczki, A4", "Opis rozdzielnicy"], ["Paski etykiet pod aparaty", "Etykiety rozdzielnicy"]] as const) {
+    await panel.getByRole("button", { name: "Opis rozdzielnicy" }).click();
+    const download = page.waitForEvent("download");
+    await page.getByRole("menuitem", { name: item }).click();
+    const got = await download;
+    expect(got.suggestedFilename().replace(/_/g, " ")).toBe(`${file} - Klonowa 3.pdf`);
+    await got.saveAs(info.outputPath(`${item}.pdf`));
+  }
+  // Nic nie wychodzi poza ekran telefonu.
+  expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+});
+
 test("samouczek „Jak przełączać branże”: z Ustawień i z przewodnika po Pracy @mobile", async ({ page }) => {
   await start(page);
   await page.goto("/?settings=ogolne");

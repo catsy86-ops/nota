@@ -10,6 +10,7 @@ vi.mock("@/lib/downloadBlob", () => ({ downloadBlob: pdf.saved }));
 
 const { SiteMeasurePanel } = await import("./SiteMeasurePanel");
 const { addCircuit, getSiteMeasure, patchCircuit, patchMeasureHead } = await import("@/lib/study/measureStore");
+const { addPoint, addRoom, getSitePoints } = await import("@/lib/study/pointsStore");
 const { MEASURE_NOTICE, measurePrint } = await import("@/lib/study/measure");
 const { yjsStore } = await import("@/lib/yjsStore");
 import type { SiteInfo } from "@/lib/study/sites";
@@ -174,5 +175,58 @@ describe("SiteMeasurePanel", () => {
     act(() => { patchCircuit("s1", c.id, { pe: 0.4 }); });
     expect(line).toHaveTextContent("treść zmieniono po podpisie");
     expect(screen.getByRole("button", { name: "Podpisz ponownie" })).toBeInTheDocument();
+  });
+
+  it("kolejność z menu: „Wyżej” i „Niżej”, skrajne są nieczynne", async () => {
+    for (const n of ["A", "B", "C"]) addCircuit("s1", n);
+    show();
+    await menu("C", "Wyżej");
+    expect(circuits().map((c) => c.name)).toEqual(["A", "C", "B"]);
+    await menu("A", "Niżej");
+    expect(circuits().map((c) => c.name)).toEqual(["C", "A", "B"]);
+    fireEvent.keyDown(screen.getByRole("button", { name: "Opcje obwodu: C" }), { key: "Enter" });
+    expect(await screen.findByRole("menuitem", { name: "Wyżej" })).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("obwody z punktów jednym przyciskiem, z punktami w wierszu i „Cofnij”", () => {
+    const room = addRoom("s1", "Kuchnia")!;
+    for (const t of ["el-gniazdo", "el-gniazdo", "el-plyta"]) addPoint("s1", room.id, t);
+    show();
+    fireEvent.click(screen.getByRole("button", { name: "Utwórz z punktów: 2 obwody" }));
+    expect(circuits().map((c) => c.name)).toEqual(["Gniazda Kuchnia", "Płyta Kuchnia"]);
+    expect(row(0).getByTestId("circuit-points")).toHaveTextContent("Kuchnia: Gniazdo ×2");
+    expect(screen.queryByTestId("site-measure-from-points")).toBeNull();
+    act(() => (toastMock.mock.calls.at(-1)![1] as { action: { onClick: () => void } }).action.onClick());
+    expect(circuits()).toEqual([]);
+  });
+
+  it("wpisywanie po kolei: licznik, Enter do następnego obwodu, zła liczba nie puszcza do innego wyniku", () => {
+    for (const n of ["Gniazda", "Światło"]) addCircuit("s1", n);
+    show();
+    expect(screen.getByTestId("site-measure-progress")).toHaveTextContent("Zmierzone 0 z 2");
+    fireEvent.click(screen.getByRole("button", { name: "Wpisuj po kolei" }));
+    const first = screen.getByLabelText("1. Gniazda"), second = screen.getByLabelText("2. Światło");
+    act(() => first.focus());
+    fireEvent.change(first, { target: { value: "0,35" } });
+    fireEvent.keyDown(first, { key: "Enter" });
+    expect(second).toHaveFocus();
+    expect(circuits()[0].pe).toBe(0.35);
+    expect(screen.getByTestId("site-measure-progress")).toHaveTextContent("Zmierzone 1 z 2");
+    fireEvent.change(second, { target: { value: "0,3a" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Izolacja/ }));
+    expect(screen.getByLabelText("2. Światło")).toHaveValue("0,3a");
+    type(second, "0,4");
+    fireEvent.click(screen.getByRole("button", { name: /^Izolacja/ }));
+    type(screen.getByLabelText("1. Gniazda"), ">500");
+    expect(circuits().map((c) => [c.pe, c.iso, c.isoOver])).toEqual([[0.35, 500, true], [0.4, undefined, undefined]]);
+  });
+
+  it("budowa innej branży: panel pojawia się dopiero z punktem elektrycznym", () => {
+    render(<SiteMeasurePanel site={site} onlyWithData />);
+    expect(screen.queryByTestId("site-measure")).toBeNull();
+    act(() => { const room = addRoom("s1", "Łazienka")!; addPoint("s1", room.id, "umywalka"); });
+    expect(screen.queryByTestId("site-measure")).toBeNull();
+    act(() => { addPoint("s1", getSitePoints("s1").rooms[0].id, "el-gniazdo"); });
+    expect(screen.getByRole("button", { name: "Utwórz z punktów: 1 obwód" })).toBeInTheDocument();
   });
 });

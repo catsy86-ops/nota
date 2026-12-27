@@ -1,11 +1,13 @@
-import { lazy, Suspense } from "react";
+import { Suspense, useEffect } from "react";
 import { Mic, X } from "lucide-react";
+import { VoiceRecorderPart } from "@/components/VoiceRecorderPart";
 import { formatFileSize } from "@/lib/attachments";
+import { lazyPart } from "@/lib/lazyOptional";
+import { loadVoiceParts, preloadVoiceParts } from "@/lib/voiceSupport";
 import type { JournalDraft } from "@/lib/study/draft";
 
-/** Odtwarzacz i nagrywanie leniwie, poza główną paczką (jak w notatkach). */
-const VoiceRecorder = lazy(() => import("@/components/VoiceAttachmentParts").then((m) => ({ default: m.VoiceRecorder })));
-const AudioPreview = lazy(() => import("@/components/VoiceAttachmentParts").then((m) => ({ default: m.AudioPreview })));
+/** Odtwarzacz leniwie, poza główną paczką (jak w notatkach). */
+const AudioPreview = lazyPart(() => loadVoiceParts().then((m) => ({ default: m.AudioPreview })));
 
 /** Nagrania wpisu (R2.1): rejestrator w trakcie nagrywania i lista nagrań z odsłuchem i usuwaniem. */
 export function EntryRecordings(p: {
@@ -16,12 +18,11 @@ export function EntryRecordings(p: {
   onTranscript: (text: string) => void;
   onRemove: (hash: string) => void;
 }) {
+  useEffect(preloadVoiceParts, []);
   return (
     <>
       {p.recording && (
-        <Suspense fallback={null}>
-          <VoiceRecorder onFile={p.onFile} onClose={p.onCloseRecorder} onTranscript={p.onTranscript} />
-        </Suspense>
+        <VoiceRecorderPart onFile={p.onFile} onClose={p.onCloseRecorder} onTranscript={p.onTranscript} />
       )}
       {p.recordings.length > 0 && (
         <ul className="space-y-2" aria-label="Nagrania we wpisie">

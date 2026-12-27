@@ -201,6 +201,15 @@ export function openPresences(records: ReadonlyMap<string, CheckRecord>, now: nu
     .sort((a, b) => a.at - b.at);
 }
 
+/** Dzień, którego wizyty podsumowuje „Zakończ dzień”: dziś, a w nocy (do 5:00) bez dzisiejszego wejścia — wczoraj. */
+export function visitsDay(records: Iterable<CheckRecord>, now: number): string {
+  const today = localDayKey(new Date(now));
+  if (new Date(now).getHours() >= NIGHT_END_HOUR) return today;
+  const yesterday = addDaysToKey(today, -1);
+  const entered = new Set([...records].filter((r) => r.at !== undefined).map((r) => r.day));
+  return !entered.has(today) && entered.has(yesterday) ? yesterday : today;
+}
+
 /** Podpowiedź wyjścia: wejście na następną budowę tego dnia, a gdy go nie ma — teraz. */
 export function suggestedExit(record: CheckRecord & { at: number }, records: ReadonlyMap<string, CheckRecord>, now: number): number {
   const later = [...records.values()].filter((r) => r.day === record.day && r.site !== record.site && r.at !== undefined && r.at > record.at && r.at <= now).map((r) => r.at!);

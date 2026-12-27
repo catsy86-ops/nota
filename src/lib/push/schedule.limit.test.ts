@@ -52,7 +52,7 @@ describe("limit harmonogramu push (S1 audytu 2: obcinanie po czasie)", () => {
   it("koniec próby szczelności nigdy nie odpada, nawet daleko za limitem", () => {
     const notes = Array.from({ length: PUSH_MAX_ITEMS + 50 }, (_, i) => note(i));
     const endsAt = NOW + 13 * DAY;
-    const plan = buildPushSchedulePlan({ now: NOW, notes, pressure: { startedAt: NOW - HOUR, endsAt } });
+    const plan = buildPushSchedulePlan({ now: NOW, notes, pressure: [{ startedAt: NOW - HOUR, endsAt }] });
     expect(plan.items).toHaveLength(PUSH_MAX_ITEMS);
     expect(plan.items.some((i) => i.key.startsWith("t:"))).toBe(true);
   });

@@ -74,8 +74,13 @@ test("H6.1: polski na urządzeniu — dyktowanie lokalnie, bez pytania o usług�
 
 test("H6.1: bez internetu i bez pobranego polskiego — komunikat zamiast błędu sieci, a „Nagraj zamiast tego” nagrywa", async ({ page, context, browserName }) => {
   await setup(page, { avail: "downloadable", consent: true });
+  // Paczka nagrywania pobiera się z otwarciem arkusza — bez tego po utracie sieci nie byłoby czym nagrać.
+  const recorderLoaded = browserName === "chromium"
+    ? page.waitForEvent("requestfinished", (r) => r.url().includes("VoiceAttachmentParts"))
+    : null;
   const sheet = await openSheet(page);
   await expect(sheet).toBeVisible();
+  await recorderLoaded;
   await context.setOffline(true);
   // Arkusz jeszcze się animuje i pod obciążeniem potrafi się podmienić — krótkie próby zamiast jednego długiego klikania.
   await expect(async () => {

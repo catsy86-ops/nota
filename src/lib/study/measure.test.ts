@@ -189,6 +189,15 @@ describe("paczka .budowa", () => {
     expect(planMeasureImport(undefined, local)).toEqual({ circuits: [], head: {}, kept: 0, dropped: 0 });
   });
 
+  it("opis obwodu z pliku uzupełnia puste pola, także przy tutejszych wynikach; różnice zostają i są policzone", () => {
+    const local: SiteMeasure = { circuits: [c("a"), c("b", { pe: 0.2, cable: "YDYp 3×1,5" }), c("d", { rcdGroup: "RCD 1" })], head: { date: "2026-12-01" } };
+    const from = { cable: "YDYp 3×2,5", rcdGroup: "RCD 2", rcdType: "A" as const };
+    const plan = planMeasureImport({ circuits: [c("a", from), c("b", from), c("d", from)], date: "2026-12-10" }, local);
+    expect(plan.circuits).toEqual([c("a", from), c("b", { pe: 0.2, cable: "YDYp 3×1,5", rcdGroup: "RCD 2", rcdType: "A" }), c("d", { rcdGroup: "RCD 1", cable: "YDYp 3×2,5" })]);
+    expect(plan.kept).toBe(2);
+    expect(plan).not.toHaveProperty("other");
+  });
+
   it("hasResults: sama nazwa, zabezpieczenie i uwaga to jeszcze nie wynik", () => {
     expect(hasResults(c("a", { protection: "B16", note: "x" }))).toBe(false);
     expect(hasResults(c("a", { polarity: false }))).toBe(true);

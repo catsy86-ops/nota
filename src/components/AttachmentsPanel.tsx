@@ -3,11 +3,12 @@ import { lazyPart } from "@/lib/lazyOptional";
 import { Mic, Paperclip } from "lucide-react";
 import { toast } from "sonner";
 import {
-  addAttachmentFiles, describeRejections, formatFileSize, MAX_ATTACHMENT_BYTES, type Attachment,
+  addAttachmentFiles, contentLost, describeRejections, formatFileSize, MAX_ATTACHMENT_BYTES, type Attachment,
 } from "@/lib/attachments";
 import { yjsStore } from "@/lib/yjsStore";
 import { cn } from "@/lib/utils";
-import { canRecordVoice } from "@/lib/voiceSupport";
+import { canRecordVoice, preloadVoiceParts, RECORDING_KEPT, recordingRejected } from "@/lib/voiceSupport";
+import { VoiceRecorderPart } from "@/components/VoiceRecorderPart";
 
 export interface AttachmentsPanelHandle {
   /** Otwiera systemowy wybór plików (przycisk w pasku narzędzi edytora). */
@@ -20,9 +21,6 @@ export interface AttachmentsPanelHandle {
 
 // Wiersze z akcjami (otwórz, pobierz, usuń) — dopiero gdy notatka ma załącznik; do tego czasu puste miejsce tej samej wysokości.
 const AttachmentRow = lazyPart(() => import("./AttachmentsList").then((m) => ({ default: m.AttachmentRow })));
-
-// Nagrywanie — leniwie, poza główną paczką.
-const VoiceRecorder = lazyPart(() => import("./VoiceAttachmentParts").then((m) => ({ default: m.VoiceRecorder })));
 
 interface Props {
   attachments: Attachment[];
@@ -57,7 +55,7 @@ export const AttachmentsPanel = forwardRef<AttachmentsPanelHandle, Props>(functi
 
   useImperativeHandle(ref, () => ({ pick: () => inputRef.current?.click(), record: () => setRecording((r) => !r), isRecording: () => recording }));
 
-  const addFiles = useCallback(async (files: File[]) => {
+  const addFiles = useCallback(async (files: File[], voice = false) => {
     if (!files.length) return;
     setBusy(true);
     try {
@@ -71,13 +69,19 @@ export const AttachmentsPanel = forwardRef<AttachmentsPanelHandle, Props>(functi
         onChangeRef.current(next);
       }
       const problem = describeRejections(rejected);
-      if (problem) toast.error(added.length ? "Część plików nie została dodana" : "Nie dodano pliku", { description: problem, duration: 9000 });
+      const lost = contentLost({ added, rejected });
+      if (problem) toast.error(added.length ? "Część plików nie została dodana" : "Nie dodano pliku", { description: voice && lost ? `${problem} ${RECORDING_KEPT}` : problem, duration: 9000 });
+      if (voice && lost) throw recordingRejected();
     } finally {
       setBusy(false);
     }
   }, []);
   const addFilesRef = useRef(addFiles);
   addFilesRef.current = addFiles;
+  /** Odrzucone nagranie rzuca, żeby rejestrator zostawił fragmenty do odzyskania. */
+  const addRecording = (f: File) => addFilesRef.current([f], true);
+
+  useEffect(preloadVoiceParts, []);
 
   // Upuszczanie plików na cały edytor (kartę albo composer), nie tylko na listę.
   useEffect(() => {
@@ -158,7 +162,7 @@ export const AttachmentsPanel = forwardRef<AttachmentsPanelHandle, Props>(functi
         </ul>
       )}
       {over && <p className="text-center text-xs text-primary-ink py-1">Upuść plik, aby dodać go do notatki</p>}
-      {recording && <Suspense fallback={null}><VoiceRecorder onFile={(f) => addFilesRef.current([f])} onClose={() => setRecording(false)} /></Suspense>}
+      {recording && <VoiceRecorderPart onFile={addRecording} onClose={() => setRecording(false)} />}
       {showAddButton && (
         <button
           type="button"

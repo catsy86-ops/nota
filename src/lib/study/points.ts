@@ -53,6 +53,8 @@ export interface WaterPoint {
    * Brak = punkt sprzed zapisu stawek albo bez stawki w tamtej chwili (liczy się po bieżącej).
    */
   rate?: number;
+  /** Obwód w rozdzielnicy (`CircuitTest.id`), który zasila punkt. Id bez obwodu (usunięty) znaczy „bez obwodu”. */
+  circuit?: string;
 }
 
 /** Najwyższa stawka za punkt przyjmowana z dokumentu (zł). */
@@ -94,6 +96,7 @@ export function cleanPoint(raw: unknown): WaterPoint | null {
   return {
     id: p.id, room: p.room, type, sides, ...(height !== undefined ? { height } : {}), steps, order: num(p.order),
     ...(by ? { by } : {}), ...(rate !== undefined ? { rate } : {}),
+    ...(isId(p.circuit) ? { circuit: p.circuit } : {}),
   };
 }
 

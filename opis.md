@@ -345,6 +345,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Praca — protokół pomiarów instalacji elektrycznej (2026-12-24)
 - Praca: „Zakończ dzień” zapisuje wyjście i daje godziny (krok 1.8, 2026-12-26)
 - Praca: inne wpisy w trakcie próby szczelności (krok 1.7, 2026-12-26)
+- Praca — rozdzielnica: obwody z punktów, opis do druku i pomiary po kolei (E1–E3 planu elektryka, 2026-12-27)
 
 ### Osobiste: Ćwiczenia, Długi, Skarbiec — [`docs/opis/osobiste.md`](docs/opis/osobiste.md)
 

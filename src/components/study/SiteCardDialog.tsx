@@ -368,7 +368,7 @@ export function SiteCardDialog({
               <TabsContent value="punkty" forceMount className="mt-0 data-[state=inactive]:hidden space-y-3 px-5 pt-3 pb-3">
                 <Activity mode={section === "punkty" ? "visible" : "hidden"}>
                 <SitePointsPanel site={site} journal={journal} />
-                {/* W budowie innej branży panel widać tylko, gdy ma już zapisane obwody (np. po zmianie branży). */}
+                {/* W budowie innej branży panel widać tylko, gdy są obwody (np. po zmianie branży) albo punkty, z których mogą powstać. */}
                 <Suspense fallback={null}><SiteMeasurePanel site={site} onlyWithData={sitePack(site).protocol !== "measurements"} /></Suspense>
                 </Activity>
               </TabsContent>

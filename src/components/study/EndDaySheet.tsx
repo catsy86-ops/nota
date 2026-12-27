@@ -9,7 +9,7 @@ import { ResponsiveDialogContent, ResponsiveDialogFooter } from "@/components/ui
 import { backupStale, daySummary } from "@/lib/study/endDay";
 import { entriesPl } from "@/lib/study/journalView";
 import { getLastBackup, markBackup } from "@/lib/backupReminder";
-import { exitAt, openPresences, presenceMinutes, suggestedExit } from "@/lib/study/entryCheck";
+import { exitAt, openPresences, presenceMinutes, suggestedExit, visitsDay } from "@/lib/study/entryCheck";
 import { leaveEntryCheck, unleaveEntryCheck, useEntryCheck } from "@/lib/study/entryCheckStore";
 import { useSiteDirectory } from "@/lib/study/store";
 import { toTimeInputValue } from "@/lib/reminderTime";
@@ -128,13 +128,16 @@ function EndDayBody({ onOpenChange, journal, wholesaleCount, onHours, onReport, 
     const time = times[r.site] ?? toTimeInputValue(suggestedExit(r, records, now));
     return { record: r, name: nameOf(r.site)!, time, at: exitAt(r, time, now) };
   });
-  const visits = [...records.values()].filter((r) => r.day === day.dayKey && r.leftAt !== undefined && nameOf(r.site)).sort((a, b) => a.at! - b.at!);
+  // Po północy wyjście zapisuje się przy wczorajszym wejściu, więc wizyty i godziny też są z wczoraj.
+  const known = [...records.values()].filter((r) => nameOf(r.site));
+  const hoursDay = visitsDay(known, now);
+  const visits = known.filter((r) => r.day === hoursDay && r.leftAt !== undefined).sort((a, b) => a.at! - b.at!);
   const asking = step.id === "hours" && exits.length > 0;
   const badExit = exits.some((e) => e.at === null);
   if (visits.length > 0) {
     body.hours = {
       text: `${visits.map((r) => { const min = presenceMinutes(r); return `${nameOf(r.site)}: ${clock(r.at!)}–${clock(r.leftAt!)}${min ? `, ${formatDuration(min)}` : ""}`; }).join("; ")}. Sprawdź godziny i zapisz je na budowach.`,
-      action: { label: "Wpisz godziny", run: () => onHours(day.dayKey) },
+      action: { label: "Wpisz godziny", run: () => onHours(hoursDay) },
     };
   }
   const cur: StepBody = asking ? { text: "Zapisz wyjście, a aplikacja policzy godziny na budowie." } : body[step.id];

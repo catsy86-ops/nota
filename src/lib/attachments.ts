@@ -262,6 +262,9 @@ export async function addAttachmentFiles(files: File[], ctx: AddContext): Promis
   return { added, rejected };
 }
 
+/** Czy któryś plik przepadł: odrzucony, a nie jest pusty ani już dołączony. */
+export const contentLost = (r: AddAttachmentsResult) => r.rejected.some((x) => x.reason !== "duplicate" && x.reason !== "empty");
+
 /** Polski komunikat o odrzuconych plikach (jeden toast, pogrupowany po powodzie). */
 export function describeRejections(rejected: AddAttachmentsResult["rejected"]): string | null {
   if (!rejected.length) return null;

@@ -14,6 +14,11 @@ const rec = (hash: string, over: Partial<{ name: string; size: number; type: str
   hash, name: "nagranie.webm", size: 300_000, type: "audio/webm", ...over,
 });
 
+it("nagranie ponad limit wpisu jest oznaczone jako niezapisane, więc fragmenty zostają", async () => {
+  const full = Array.from({ length: JOURNAL_MAX_RECORDINGS }, (_, i) => rec(String(i).padStart(64, "e")));
+  expect(await addRecording(new File(["x"], "n.webm", { type: "audio/webm" }), full)).toMatchObject({ added: null, lost: true });
+});
+
 describe("cleanRecordings — nagrania wpisu", () => {
   it("zostawia poprawne manifesty audio", () => {
     expect(cleanRecordings([rec(H1)])).toEqual([{ hash: H1, name: "nagranie.webm", size: 300_000, type: "audio/webm" }]);

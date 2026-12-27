@@ -14,6 +14,8 @@ import { cn } from "@/lib/utils";
 // Dotyk (krok 5.7): rozmiary z tekstem mają `coarse:min-h-11`, a nie `coarse:h-11` — najmniejsza wysokość działa też wtedy,
 // gdy miejsce użycia poda własne `h-8` albo `h-auto`, i nie obcina zawiniętego napisu. `coarse:min-w-11` tam, gdzie sama
 // ikona albo krótki napis byłby węższy (`default` ma szersze boki, a stoi też w wąskich siatkach dni).
+// Uwaga: `min-w-11` zdejmuje domyślne „nie węższy niż napis”. W ciasnym rzędzie albo kolumnie `auto` siatki dodaj
+// `coarse:min-w-fit`; pilnuje tego `e2e/touch-targets-phone.spec.ts`.
 // Wyjątek: dzień w `ui/calendar.tsx` siedzi w komórce 36 px, więc wyższy przycisk wszedłby na sąsiedni tydzień.
 const buttonVariants = cva(
   "inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-medium ring-offset-background pressable active:shadow-[inset_0_1px_2px_color-mix(in srgb, var(--foreground) 12%, transparent)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:shadow-none [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:[stroke-width:var(--icon-stroke)] [.rdp-day>&]:min-h-0!",

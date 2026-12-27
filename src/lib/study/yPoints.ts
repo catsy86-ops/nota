@@ -77,7 +77,7 @@ export function createYPoints(doc: Y.Doc) {
   // D1.1: pola nowszej wersji pomieszczenia i punktu zostają przy zapisie na tej. `kind` celowo poza listą: rodzaj
   // punktu się nie zmienia, a nieznany tej wersji ma przetrwać zapis.
   const ROOM_KNOWN = ["id", "name", "order"];
-  const POINT_KNOWN = ["id", "room", "type", "sides", "height", "steps", "order", "by", "rate"];
+  const POINT_KNOWN = ["id", "room", "type", "sides", "height", "steps", "order", "by", "rate", "circuit"];
 
   function renameRoom(site: string, id: string, name: string): void {
     const prev = get(site).rooms.find((r) => r.id === id);

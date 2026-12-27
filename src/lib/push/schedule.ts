@@ -127,8 +127,8 @@ interface PushInput {
   eveningNudged?: string | null;
   reportNudged?: string | null;
   weekReportNudged?: string | null;
-  /** B3.1: trwająca próba szczelności (z szkicu wpisu na tym urządzeniu) — powiadomienie na koniec czasu. */
-  pressure?: { startedAt: number; endsAt: number } | null;
+  /** B3.1: trwające próby szczelności na tym urządzeniu — powiadomienie na koniec każdej. */
+  pressure?: readonly { startedAt: number; endsAt: number }[];
   /** C2.6: trwająca przerwa w treningu — tylko przy schowanej aplikacji (`PushScheduleSync`). */
   rest?: { startedAt: number; until: number } | null;
   /** Wyłączone kategorie (`PUSH_CATEGORIES`) — ich terminów nie planujemy wcale, więc nie zajmują limitu. */
@@ -347,8 +347,8 @@ function reportItems(input: PushInput, now: number): PushItem[] {
 /** Problemy otwarte i materiał zamówiony bez dostawy — w chwili, gdy minie próg z `reminders.ts`. */
 function studyItems(input: PushInput, now: number, end: number): PushItem[] {
   const out: PushItem[] = [];
-  const run = input.pressure;
-  if (run && run.endsAt > now && run.endsAt <= end) {
+  for (const run of input.pressure ?? []) {
+    if (run.endsAt <= now || run.endsAt > end) continue;
     // Bez godzin ciszy: koniec próby to umówiony moment, nie przypomnienie.
     out.push({ key: pushKey.pressure(run.startedAt), at: run.endsAt, title: "Próba szczelności: czas minął", body: "Odczytaj manometr i wpisz ciśnienie końcowe.", url: "/praca" });
   }

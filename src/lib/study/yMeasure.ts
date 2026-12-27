@@ -15,7 +15,7 @@ const circuitKey = (site: string, id: string) => ["c", site, id].join(SEP);
 const headKey = (site: string) => ["h", site].join(SEP);
 
 // D1.1: pola nowszej wersji obwodu i nagłówka zostają przy zapisie na tej.
-const CIRCUIT_KNOWN = ["id", "order", "name", "protection", "pe", "iso", "isoOver", "loop", "rcdMa", "rcdMs", "polarity", "verdict", "note"] as const satisfies readonly (keyof CircuitTest)[];
+const CIRCUIT_KNOWN = ["id", "order", "name", "protection", "cable", "rcdGroup", "rcdType", "pe", "iso", "isoOver", "loop", "rcdMa", "rcdMs", "polarity", "verdict", "note"] as const satisfies readonly (keyof CircuitTest)[];
 const HEAD_KNOWN = ["date", "person", "license", "meter", "signature"] as const satisfies readonly (keyof MeasureHead)[];
 
 const EMPTY: SiteMeasure = { circuits: [], head: {} };

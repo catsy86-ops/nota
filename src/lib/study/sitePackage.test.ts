@@ -68,10 +68,21 @@ describe("buildSitePackage", () => {
     expect(r.pkg.entries[1].decidedBy).toBe("Inwestor");
   });
 
+  it("obwód wybrany u pomocnika wraca w punkt bez nowszych kroków, a tutejszy zostaje", () => {
+    const circuit = (id: string) => ({ id, order: 1, name: id });
+    const point = (id: string, over = {}) => ({ id, room: "r1", type: "el-plyta", sides: [], steps: {}, order: 0, ...over });
+    const file = { ...pkg(), rooms: [], points: [point("p1", { circuit: "nowy" }), point("p2", { circuit: "nowy" }), point("p3", { circuit: "nie-ma" })], measure: { circuits: [circuit("nowy")] } };
+    const plan = planImport(file, { id: "lipowa-5", name: "Lipowa 5" }, {
+      journalIds: new Set(), stages: [], shortages: [], plan: [], rooms: [{ id: "r1", name: "Kuchnia", order: 0 }],
+      points: [point("p1", { rate: 50 }), point("p2", { circuit: "moj" }), point("p3")], measure: { circuits: [circuit("moj")], head: {} },
+    });
+    expect(plan.points).toEqual([point("p1", { rate: 50, circuit: "nowy" })]);
+  });
+
   it("nowszy punkt z pliku nie kasuje stawki zapisanej u mnie", () => {
-    const local = { id: "pt1", room: "r1", type: "umywalka", sides: [], steps: { podejscie: NOW - 3 * DAY }, order: 0, rate: 120 };
+    const local = { id: "pt1", room: "r1", type: "umywalka", sides: [], steps: { podejscie: NOW - 3 * DAY }, order: 0, rate: 120, circuit: "obw-1" };
     const plan = planImport(pkg(), { id: "lipowa-5", name: "Lipowa 5" }, { journalIds: new Set(), stages: [], shortages: [], plan: [], rooms: [{ id: "r1", name: "Łazienka", order: 0 }], points: [local] });
-    expect(plan.points[0]).toMatchObject({ id: "pt1", rate: 120 });
+    expect(plan.points[0]).toMatchObject({ id: "pt1", rate: 120, circuit: "obw-1" });
   });
 
   it("kod dostępu tylko na wyraźny wybór", () => {

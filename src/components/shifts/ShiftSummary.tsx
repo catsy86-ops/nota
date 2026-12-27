@@ -487,7 +487,7 @@ function BonusPanel({ monthKey, bonuses }: { monthKey: string; bonuses: ShiftBon
       <form className="grid gap-2 sm:grid-cols-[1fr_9rem_auto]" onSubmit={(e) => { e.preventDefault(); add(); }}>
         <Input aria-label="Nazwa premii" placeholder="np. premia kwartalna" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} className="coarse:h-11" />
         <Input aria-label="Kwota premii (zł)" inputMode="decimal" placeholder="0,00" value={amount} onChange={(e) => setAmount(e.target.value)} className="tabular-nums coarse:h-11" />
-        <Button type="submit" size="sm" disabled={!valid} aria-describedby={hintId} className="coarse:h-11">Dodaj premię</Button>
+        <Button type="submit" size="sm" disabled={!valid} aria-describedby={hintId} className="coarse:h-11 coarse:min-w-fit">Dodaj premię</Button>
         <MissingHint id={hintId} missing={missing} className="sm:col-span-3" />
       </form>
     </SectionCard>

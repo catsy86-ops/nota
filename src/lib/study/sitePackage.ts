@@ -221,7 +221,7 @@ export interface ImportPlan {
   points: WaterPoint[];
   /** Obwody i nagłówek do zapisania w `studyMeasure` (`planMeasureImport`). */
   measure: Pick<MeasureImport, "circuits" | "head">;
-  /** `circuitsKept`: obwody z innymi wynikami niż na tym urządzeniu — zostają tutejsze. */
+  /** `circuitsKept`: obwody z innymi danymi niż na tym urządzeniu — zostają tutejsze. */
   /** Data albo miernik z pliku, inne niż w tutejszym protokole — dochodzące wyniki trafią pod tutejszy nagłówek. */
   measureOther?: MeasureImport["other"];
   counts: { entries: number; stages: number; shortages: number; plan: number; points: number; circuits: number; circuitsKept: number; images: number; dropped: number };
@@ -247,6 +247,9 @@ export function planImport(
   const room = mergeById(local.rooms, pkg.rooms, () => 0, ROOMS_MAX, (x) => ({ ...x }));
   const rooms = room.next.filter((r) => !localRooms.has(r.id));
   const roomIds = new Set(room.next.map((r) => r.id));
+  const measure = planMeasureImport(pkg.measure, local.measure ?? { circuits: [], head: {} });
+  const circuitIds = new Set([...(local.measure?.circuits ?? []), ...measure.circuits].map((c) => c.id));
+  const known = (id: string | undefined) => (id !== undefined && circuitIds.has(id) ? id : undefined);
   const localPoints = new Map(local.points.map((p) => [p.id, p]));
   let pointSlots = POINTS_MAX - local.points.length;
   let pointsDropped = 0;
@@ -254,13 +257,18 @@ export function planImport(
   for (const p of pkg.points) {
     if (!roomIds.has(p.room)) { pointsDropped++; continue; }
     const l = localPoints.get(p.id);
-    if (l) { if (pointStamp(p) > pointStamp(l)) points.push({ ...p, room: l.room, by, ...(l.rate !== undefined ? { rate: l.rate } : {}) }); continue; }
+    if (l) {
+      // Paczka ze starszej wersji nie zna obwodów, a wybór obwodu nie zmienia dat kroków: brak pola to nie odpięcie,
+      // a obwód wybrany u pomocnika wchodzi także w punkt bez nowszych kroków, o ile tu żadnego nie ma.
+      const circuit = known(p.circuit) ?? l.circuit;
+      if (pointStamp(p) > pointStamp(l)) points.push({ ...p, room: l.room, by, ...(l.rate !== undefined ? { rate: l.rate } : {}), circuit });
+      else if (!known(l.circuit) && known(p.circuit)) points.push({ ...l, circuit });
+      continue;
+    }
     if (pointSlots <= 0) { pointsDropped++; continue; }
     pointSlots--;
     points.push({ ...p, by });
   }
-
-  const measure = planMeasureImport(pkg.measure, local.measure ?? { circuits: [], head: {} });
 
   const stageIds = new Set(st.next.map((x) => x.id));
   const pointIds = new Set([...local.points.map((p) => p.id), ...points.map((p) => p.id)]);

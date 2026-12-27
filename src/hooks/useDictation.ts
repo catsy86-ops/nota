@@ -15,6 +15,9 @@ const ERRORS: Record<string, string> = {
   "language-not-supported": "Polski nie jest już na urządzeniu — dyktuj z internetem albo pobierz go w Ustawienia → Ogólne.",
 };
 
+/** Dymek z „Nagraj zamiast tego”; formularz zdejmuje go przy zamknięciu. */
+export const RECORD_INSTEAD_TOAST = "dictation-record-instead";
+
 /**
  * Dyktowanie przez Web Speech API. W Chrome nagranie jest wysyłane do usługi
  * rozpoznawania mowy Google, więc przy pierwszym użyciu pokazujemy to wprost
@@ -29,7 +32,7 @@ export function useDictation(onText: (text: string) => void, onRecord?: () => vo
   const onTextRef = useLatestRef(onText);
   const onRecordRef = useLatestRef(onRecord);
   const recordInstead = useCallback(
-    () => (onRecordRef.current ? { action: { label: "Nagraj zamiast tego", onClick: () => onRecordRef.current?.() }, duration: 12000 } : {}),
+    () => (onRecordRef.current ? { id: RECORD_INSTEAD_TOAST, action: { label: "Nagraj zamiast tego", onClick: () => onRecordRef.current?.() }, duration: 12000 } : {}),
     [onRecordRef],
   );
 

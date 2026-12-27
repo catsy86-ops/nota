@@ -2,7 +2,7 @@ import { useState } from "react";
 
 /**
  * Stan widoku zdjęć, który ma przeżyć zamknięcie arkusza (treść arkusza się odmontowuje): podpis w trakcie
- * pisania i otwarty rejestrator. Wywoływany w zawsze zamontowanym `JournalEntrySheet`.
+ * pisania. Rejestrator arkusz przy zamknięciu wyłącza, żeby mikrofon nie ruszył w następnym wpisie. Wywoływany w zawsze zamontowanym `JournalEntrySheet`.
  */
 export function usePhotoUi() {
   /** Zdjęcie, któremu wpisujesz podpis („przed zakryciem”); `null` = pole schowane. */

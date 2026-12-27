@@ -17,6 +17,11 @@ export interface PointType {
   sides: PointSide[];
   /** Wysokość podejścia wody [cm] ze standardu G-HEAT (`HEIGHTS` w `content.ts`); `null` = brak w materiale. */
   height: number | null;
+  /**
+   * Jak z punktu powstaje obwód w rozdzielnicy (`board.ts`): jeden na pomieszczenie, jeden na budowę albo osobny dla
+   * każdego punktu. Brak = punkt nie dostaje obwodu sam (internet, domofon, hydraulika).
+   */
+  circuit?: { per: "room" | "site" | "point"; name: string };
 }
 
 export interface RoomTemplate {

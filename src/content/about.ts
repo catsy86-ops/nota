@@ -74,6 +74,9 @@ export const NEWS: { since: string; groups: FeatureGroup[] } = {
     {
       title: "Praca: branże",
       items: [
+        "Rozdzielnica: obwody z punktów budowy, przewód, RCD i własna kolejność",
+        "Opis rozdzielnicy i etykiety pod aparaty do druku",
+        "Pomiary wpisywane po kolei, jeden rodzaj wyniku dla wszystkich obwodów",
         "Przełącznik Hydraulik / Elektryk obok tytułu Pracy",
         "Praca dla elektryka: własne etapy, punkty, materiał i dokumenty",
         "Woda i prąd na jednej budowie",
@@ -87,6 +90,7 @@ export const NEWS: { since: string; groups: FeatureGroup[] } = {
     {
       title: "Praca: budowa i dziennik",
       items: [
+        "Dyktowanie bez zasięgu proponuje nagranie głosowe",
         "Inne wpisy w trakcie próby szczelności: próba biegnie na karcie u góry Pracy",
         "„Zakończ dzień” pyta o wyjście z budowy i liczy godziny",
         "Usterki ze stanem naprawy, zdjęciami przed i po oraz listą w PDF",
@@ -285,7 +289,8 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
       "Analizator planów hydraulicznych z PDF, DXF i zdjęć: skala, warstwy, pomiar, trasy, rozpoznawanie opisów (OCR), symbole",
       "Pinezki usterek na planie, porównanie wersji, zestawienie materiałów z kosztami do CSV, eksport PNG i PDF",
       "Dwie branże, hydraulik i elektryk: własne etapy, punkty, materiał i dokumenty; przełączasz je obok tytułu Pracy, branżę budowy zmienisz na jej karcie, a przy remoncie połączysz obie",
-      "Protokół pomiarów instalacji elektrycznej: obwody, wyniki z miernika i podpis, jako PDF; aplikacja zapisuje wyniki, a ocenia je osoba z uprawnieniami",
+      "Rozdzielnica: obwody z punktów budowy, przewód i RCD przy obwodzie, opis na drzwiczki i etykiety do druku",
+      "Protokół pomiarów instalacji elektrycznej: obwody, wyniki z miernika wpisywane po kolei i podpis, jako PDF; aplikacja zapisuje wyniki, a ocenia je osoba z uprawnieniami",
       "Kalkulatory hydraulika (spadek, próba, pojemność rur, rozszerzalność, ciśnienie, gwinty) i elektryka (spadek napięcia, przekrój z zabezpieczeniem, długość kabla) oraz „Moja stawka” za godzinę",
       "Kilometrówka, czas na budowie i plik budowy dla pomocnika",
       "Nauka do egzaminu z hydrauliki: quiz, powtórki, egzamin próbny, własne pytania i fiszki",

@@ -1,5 +1,7 @@
-import { useRef, useState } from "react";
-import { FileText, History, PenLine, Plus, Share2, Zap } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { closestCenter, DndContext, PointerSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
+import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { FileText, History, ListPlus, PenLine, Plus, Share2, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { StatusPanel } from "@/components/StatusPanel";
 import { Button } from "@/components/ui/button";
@@ -8,18 +10,24 @@ import { dateDmy } from "@/lib/dateFormat";
 import { dayKey } from "@/lib/dayKey";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { haptic } from "@/lib/haptics";
+import { circuitsFromPoints, draftSize, pointsByCircuit, rcdGroups } from "@/lib/study/board";
+import { buildCircuitsFromPoints, undoBuiltCircuits } from "@/lib/study/boardStore";
 import { ensureCompany } from "@/lib/study/company";
 import { STALE_SIGNATURE } from "@/lib/study/handover";
 import {
   buildMeasureProtocol, CIRCUIT_NAME_MAX, CIRCUITS_MAX, circuitsPl, hasResults, isMeasureDay, LICENSE_MAX, MEASURE_NOTICE, measureSignatureStale, measureSummary, METER_MAX, PERSON_MAX,
   type CircuitTest, type MeasureHead, type SiteMeasure,
 } from "@/lib/study/measure";
-import { addCircuit, copyCircuit, getSiteMeasure, patchMeasureHead, removeCircuit, restoreCircuit, useHeadSuggestion, useSiteMeasure } from "@/lib/study/measureStore";
+import { addCircuit, copyCircuit, getSiteMeasure, moveCircuit, patchMeasureHead, removeCircuit, restoreCircuit, useHeadSuggestion, useSiteMeasure } from "@/lib/study/measureStore";
 import { pdfFailed } from "@/lib/study/pdfOffline";
+import { pointType, type Room, type WaterPoint } from "@/lib/study/points";
+import { useSitePoints } from "@/lib/study/pointsStore";
 import type { SiteInfo } from "@/lib/study/sites";
 import { toastWithUndo } from "@/lib/undoToast";
+import { BoardPrintMenu } from "./BoardPrintMenu";
 import { DraftField } from "./DraftField";
 import { MeasureCircuitRow } from "./MeasureCircuitRow";
+import { MeasureSequence } from "./MeasureSequence";
 import { MeasureSignatureDialog } from "./MeasureSignatureDialog";
 import { settleFields } from "./settleFields";
 
@@ -32,29 +40,62 @@ function missingInfo({ circuits, head }: SiteMeasure): string {
   return parts.length > 0 ? `Brakuje: ${parts.join(", ")}. Puste pola będą w PDF kreską.` : "";
 }
 
+/** „Kuchnia: Gniazdo ×2, Płyta; Pokój: Gniazdo” — co zasila obwód. */
+function pointsText(points: readonly WaterPoint[], rooms: readonly Room[]): string {
+  return rooms.flatMap((r) => {
+    const counts = new Map<string, number>();
+    for (const p of points) if (p.room === r.id) { const l = pointType(p.type).label; counts.set(l, (counts.get(l) ?? 0) + 1); }
+    return counts.size === 0 ? [] : [`${r.name}: ${[...counts].map(([l, n]) => (n > 1 ? `${l} ×${n}` : l)).join(", ")}`];
+  }).join("; ");
+}
+
 /**
- * Protokół pomiarów instalacji elektrycznej na budowie: obwody z odczytami miernika, dane protokołu, podpis i PDF.
+ * Rozdzielnica i protokół pomiarów instalacji elektrycznej na budowie: obwody (zabezpieczenie, przewód, RCD, punkty,
+ * kolejność jak na szynie) z odczytami miernika, opis rozdzielnicy do druku, dane protokołu, podpis i PDF.
  * Aplikacja zapisuje wyniki i ich nie ocenia — bez progów i kolorów „w normie”; ocenę wybiera osoba mierząca.
  */
-export function SiteMeasurePanel({ site, onlyWithData = false }: { site: SiteInfo; /** Nic nie pokazuj, dopóki budowa nie ma obwodów. */ onlyWithData?: boolean }) {
+export function SiteMeasurePanel({ site, onlyWithData = false }: { site: SiteInfo; /** Nic nie pokazuj, dopóki budowa nie ma obwodów ani punktów, z których mogą powstać (remont z prądem na budowie hydraulika). */ onlyWithData?: boolean }) {
   const measure = useSiteMeasure(site.id);
   const suggestion = useHeadSuggestion(site.id);
   const { circuits, head } = measure;
+  const { rooms, points } = useSitePoints(site.id);
   const root = useRef<HTMLElement>(null);
   const [name, setName] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
+  const [sequence, setSequence] = useState(false);
   const [signing, setSigning] = useState(false);
   const [busy, setBusy] = useState<"save" | "share" | null>(null);
 
   const stale = measureSignatureStale(measure);
   const full = circuits.length >= CIRCUITS_MAX;
   const missing = missingInfo(measure);
+  const measured = circuits.filter(hasResults).length;
+  const draft = useMemo(() => circuitsFromPoints(rooms, points, circuits), [rooms, points, circuits]);
+  const wired = useMemo(() => pointsByCircuit(points, circuits), [points, circuits]);
+  const groups = useMemo(() => rcdGroups(circuits), [circuits]);
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }));
   const today = dayKey();
 
   function add() {
     if (!addCircuit(site.id, name)) return;
     setName("");
     haptic("success");
+  }
+
+  function fromPoints() {
+    const built = buildCircuitsFromPoints(site.id);
+    if (!built) return;
+    haptic("success");
+    toastWithUndo(built.created.length > 0 ? `Dodano z punktów: ${circuitsPl(built.created.length)}` : "Dopisano punkty do obwodów", () => undoBuiltCircuits(site.id, built),
+      { description: "Uzupełnij zabezpieczenia i przewody." });
+  }
+
+  function move(id: string, to: number) {
+    if (moveCircuit(site.id, id, to)) haptic("selection");
+  }
+
+  function onDragEnd({ active, over }: DragEndEvent) {
+    if (over && over.id !== active.id) move(String(active.id), circuits.findIndex((c) => c.id === over.id));
   }
 
   function toggle(id: string) {
@@ -66,7 +107,7 @@ export function SiteMeasurePanel({ site, onlyWithData = false }: { site: SiteInf
     if (!made) { toast.error(`Na budowie jest już ${circuitsPl(CIRCUITS_MAX)}`, { description: "Usuń niepotrzebny obwód, żeby dodać kolejny." }); return; }
     haptic("success");
     setOpenId(made.id);
-    toast.success(`Dodano: ${made.name}`, { description: "Skopiowano nazwę i zabezpieczenie. Wyniki wpisz z miernika." });
+    toast.success(`Dodano: ${made.name}`, { description: "Skopiowano opis obwodu. Wyniki wpisz z miernika." });
   }
 
   function remove(c: CircuitTest) {
@@ -81,7 +122,7 @@ export function SiteMeasurePanel({ site, onlyWithData = false }: { site: SiteInf
     commit: (raw: string) => { patchMeasureHead(site.id, { [key]: raw } satisfies Partial<MeasureHead>); return null; },
   });
 
-  if (onlyWithData && circuits.length === 0) return null;
+  if (onlyWithData && circuits.length === 0 && draftSize(draft) === 0) return null;
 
   async function onPdf(mode: "save" | "share") {
     if (!settleFields(root.current)) return;
@@ -109,22 +150,42 @@ export function SiteMeasurePanel({ site, onlyWithData = false }: { site: SiteInf
   }
 
   return (
-    <section ref={root} aria-label="Pomiary instalacji" data-testid="site-measure" className="space-y-3">
+    <section ref={root} aria-label="Rozdzielnica i pomiary" data-testid="site-measure" className="space-y-3">
       <h3 className="flex flex-wrap items-center gap-x-2 section-caps">
-        <Zap className="size-4" aria-hidden />Pomiary instalacji
+        <Zap className="size-4" aria-hidden />Rozdzielnica i pomiary
         <span aria-live="polite" className="font-normal normal-case tabular-nums" data-testid="site-measure-summary">{measureSummary(measure)}</span>
       </h3>
       <p className="ui-hint" data-testid="site-measure-notice">{MEASURE_NOTICE}</p>
 
+      {draftSize(draft) > 0 && !sequence && (
+        <Button type="button" variant={circuits.length === 0 ? "default" : "outline"} onClick={fromPoints} className="h-auto min-h-10 w-full whitespace-normal py-2 coarse:min-h-11" data-testid="site-measure-from-points">
+          <ListPlus className="size-4" aria-hidden />{draft.create.length > 0 ? `Utwórz z punktów: ${circuitsPl(draft.create.length)}` : "Dopisz nowe punkty do obwodów"}
+        </Button>
+      )}
+
+      {circuits.length > 1 && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm text-muted-foreground" data-testid="site-measure-progress">Zmierzone <span className="font-mono tabular-nums text-foreground">{measured} z {circuits.length}</span></p>
+          <Button type="button" variant="chip" size="chip-md" aria-pressed={sequence} onClick={() => { if (settleFields(root.current)) setSequence(!sequence); }}>Wpisuj po kolei</Button>
+        </div>
+      )}
+
       {circuits.length === 0 ? (
         <StatusPanel size="inline" title="Brak obwodów" description="Wpisz nazwy obwodów z rozdzielnicy. Wyniki z miernika dopiszesz przy każdym z nich." />
+      ) : sequence && circuits.length > 1 ? (
+        <MeasureSequence site={site.id} circuits={circuits} canLeave={() => settleFields(root.current)} />
       ) : (
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+        <SortableContext items={circuits.map((c) => c.id)} strategy={verticalListSortingStrategy}>
         <ol className="space-y-2">
           {circuits.map((c, i) => (
-            <MeasureCircuitRow key={c.id} site={site.id} circuit={c} index={i} open={openId === c.id}
-              onToggle={() => toggle(c.id)} onCopy={() => copy(c)} onRemove={() => remove(c)} />
+            <MeasureCircuitRow key={c.id} site={site.id} circuit={c} index={i} count={circuits.length} open={openId === c.id}
+              points={pointsText(wired.get(c.id) ?? [], rooms)} groups={groups}
+              onToggle={() => toggle(c.id)} onMove={(to) => move(c.id, to)} onCopy={() => copy(c)} onRemove={() => remove(c)} />
           ))}
         </ol>
+        </SortableContext>
+        </DndContext>
       )}
 
       {full ? <p className="ui-hint">Jest już {circuitsPl(CIRCUITS_MAX)} — więcej nie zmieści się w jednym protokole.</p> : (
@@ -136,6 +197,8 @@ export function SiteMeasurePanel({ site, onlyWithData = false }: { site: SiteInf
           </Button>
         </form>
       )}
+
+      {circuits.length > 0 && <BoardPrintMenu site={site} canPrint={() => settleFields(root.current)} />}
 
       {(circuits.length > 0 || Object.keys(head).length > 0) && (
         <>

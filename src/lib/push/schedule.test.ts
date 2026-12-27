@@ -120,7 +120,7 @@ describe("godziny ciszy (C1 planu powiadomień)", () => {
   });
 
   it("koniec próby szczelności przychodzi o czasie mimo ciszy", () => {
-    const items = buildPushSchedule({ now: WED_NOON, notes: [], pressure: { startedAt: at(14, 22), endsAt: at(14, 23) }, quiet: night });
+    const items = buildPushSchedule({ now: WED_NOON, notes: [], pressure: [{ startedAt: at(14, 22), endsAt: at(14, 23) }], quiet: night });
     expect(items.find((i) => i.key.startsWith("t:"))?.at).toBe(at(14, 23));
   });
 });
@@ -217,19 +217,24 @@ describe("buildPushSchedule — koniec próby szczelności (B3.1)", () => {
   const endsAt = now + 20 * 60_000;
 
   it("planuje powiadomienie na koniec trwającej próby — o tej godzinie, bez przesuwania na rano", () => {
-    const items = buildPushSchedule({ now, notes: [], pressure: { startedAt: now - 10 * 60_000, endsAt } });
+    const items = buildPushSchedule({ now, notes: [], pressure: [{ startedAt: now - 10 * 60_000, endsAt }] });
     expect(items).toEqual([expect.objectContaining({ key: `t:${now - 10 * 60_000}`, at: endsAt, title: "Próba szczelności: czas minął", url: "/praca" })]);
   });
 
+  it("dwie próby naraz: każda ma swoje powiadomienie", () => {
+    const items = buildPushSchedule({ now, notes: [], pressure: [{ startedAt: now, endsAt }, { startedAt: now + 1, endsAt: endsAt + 30 * 60_000 }] });
+    expect(items.map((i) => [i.key, i.at])).toEqual([[`t:${now}`, endsAt], [`t:${now + 1}`, endsAt + 30 * 60_000]]);
+  });
+
   it("nie planuje, gdy próba już się skończyła, nie trwa albo kategoria jest wyłączona", () => {
-    expect(buildPushSchedule({ now, notes: [], pressure: { startedAt: now - 50 * 60_000, endsAt: now - 1000 } })).toEqual([]);
-    expect(buildPushSchedule({ now, notes: [], pressure: null })).toEqual([]);
-    expect(buildPushSchedule({ now, notes: [], pressure: { startedAt: now, endsAt }, off: ["proby"] })).toEqual([]);
+    expect(buildPushSchedule({ now, notes: [], pressure: [{ startedAt: now - 50 * 60_000, endsAt: now - 1000 }] })).toEqual([]);
+    expect(buildPushSchedule({ now, notes: [], pressure: [] })).toEqual([]);
+    expect(buildPushSchedule({ now, notes: [], pressure: [{ startedAt: now, endsAt }], off: ["proby"] })).toEqual([]);
   });
 
   it("w nocy też: koniec próby to umówiony moment, nie przypomnienie", () => {
     const night = new Date(2026, 10, 11, 23, 30).getTime();
-    const items = buildPushSchedule({ now: night, notes: [], pressure: { startedAt: night, endsAt: night + 30 * 60_000 } });
+    const items = buildPushSchedule({ now: night, notes: [], pressure: [{ startedAt: night, endsAt: night + 30 * 60_000 }] });
     expect(items[0].at).toBe(night + 30 * 60_000);
   });
 });

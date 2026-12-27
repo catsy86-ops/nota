@@ -60,6 +60,53 @@ async function smallTargets(page: Page, scope?: string): Promise<string[]> {
   }, scope);
 }
 
+/**
+ * Napisy wystające poza swój przycisk, na całej stronie. `coarse:min-w-11` w `ui/button.tsx` zdejmuje domyślną ochronę
+ * „nie węższy niż napis”, więc w ciasnym rzędzie przycisk potrafi się ścisnąć bardziej niż tekst („Dodaj premię”, 768 px).
+ */
+async function spilledLabels(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const out: string[] = [];
+    for (const el of document.querySelectorAll<HTMLElement>("button, a[href], [role=button], [role=tab]")) {
+      const r = el.getBoundingClientRect();
+      if (r.width < 8 || r.height < 8 || el.closest(".sr-only")) continue;
+      const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+        const host = n.parentElement!;
+        // Tekst ucięty wielokropkiem ma prostokąt szerszy niż widać, a napis tylko dla czytnika (`sr-only`, także
+        // `max-[399px]:sr-only`) siedzi w pudełku 1 px.
+        let hidden = false;
+        for (let p: HTMLElement | null = host; p && p !== el; p = p.parentElement) hidden ||= p.offsetWidth <= 1;
+        if (hidden || !n.textContent?.trim() || host.closest(".truncate, [class*='line-clamp']")) continue;
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        const t = range.getBoundingClientRect();
+        if (t.width && (t.left < r.left - 1 || t.right > r.right + 1)) {
+          out.push(`${Math.round(r.width)} px „${n.textContent.trim().slice(0, 40)}” (${Math.round(t.width)} px)`);
+          break;
+        }
+      }
+    }
+    return out;
+  });
+}
+
+for (const width of [360, 390, 768]) {
+  test(`${width} px: napis mieści się w swoim przycisku @mobile`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.clock.setFixedTime(T);
+    await seedNotes(page, NOTES);
+    const problems: string[] = [];
+    for (const route of ROUTES) {
+      await page.goto(route);
+      await expect(page.locator("main").first()).toBeVisible();
+      await page.waitForTimeout(1200); // czas: leniwe widoki i animacje wejścia na wielu stronach naraz
+      problems.push(...(await spilledLabels(page)).map((s) => `${route}: ${s}`));
+    }
+    expect(problems, "napis wystaje z przycisku").toEqual([]);
+  });
+}
+
 test("telefon 390 px: każdy widoczny przycisk ma cel dotyku co najmniej 44 px @mobile", async ({ page }) => {
   await page.clock.setFixedTime(T);
   await seedNotes(page, NOTES);

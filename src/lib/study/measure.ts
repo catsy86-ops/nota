@@ -14,12 +14,22 @@ import { cleanSignature, type SiteSignature } from "./signature";
 
 export const MEASURE_NOTICE = "Aplikacja zapisuje wyniki, nie ocenia ich. Protokół podpisuje osoba z uprawnieniami.";
 
+/** Typy wyłączników różnicowoprądowych w kolejności na liście. */
+export const RCD_TYPES = ["AC", "A", "F", "B"] as const;
+export type RcdType = (typeof RCD_TYPES)[number];
+
 export interface CircuitTest {
   id: string;
   order: number;
   name: string;
   /** Zabezpieczenie obwodu, np. „B16”. */
   protection?: string;
+  /** Przewód obwodu, np. „YDYp 3×2,5”. */
+  cable?: string;
+  /** Pod którym wyłącznikiem różnicowoprądowym wisi obwód: nazwa grupy, np. „RCD 1”. */
+  rcdGroup?: string;
+  /** Typ tego wyłącznika — wspólny dla grupy (`boardStore.ts`). */
+  rcdType?: RcdType;
   /** Ciągłość przewodu ochronnego [Ω]. */
   pe?: number;
   /** Rezystancja izolacji [MΩ]. */
@@ -56,6 +66,8 @@ export interface SiteMeasure {
 export const CIRCUITS_MAX = 100;
 export const CIRCUIT_NAME_MAX = 80;
 export const PROTECTION_MAX = 30;
+export const CABLE_MAX = 40;
+export const RCD_GROUP_MAX = 30;
 export const CIRCUIT_NOTE_MAX = 200;
 export const PERSON_MAX = 80;
 export const LICENSE_MAX = 60;
@@ -111,6 +123,9 @@ export function cleanCircuit(raw: unknown): CircuitTest | null {
     order: typeof c.order === "number" && Number.isFinite(c.order) ? c.order : 0,
     name,
     ...textField("protection", c.protection, PROTECTION_MAX),
+    ...textField("cable", c.cable, CABLE_MAX),
+    ...textField("rcdGroup", c.rcdGroup, RCD_GROUP_MAX),
+    ...(RCD_TYPES.includes(c.rcdType as RcdType) ? { rcdType: c.rcdType } : {}),
     ...readingField("pe", c.pe),
     ...(iso !== undefined ? { iso, ...(c.isoOver === true ? { isoOver: true as const } : {}) } : {}),
     ...readingField("loop", c.loop),
@@ -171,6 +186,8 @@ const RESULT_KEYS = ["pe", "iso", "isoOver", "loop", "rcdMa", "rcdMs", "polarity
 
 /** Czy obwód ma jakikolwiek wynik albo ocenę (a nie samą nazwę, zabezpieczenie i uwagę). */
 export const hasResults = (c: CircuitTest) => RESULT_KEYS.some((k) => c[k] !== undefined);
+/** Opis obwodu, który import uzupełnia pole po polu. */
+const DESCRIPTION_KEYS = ["protection", "cable", "rcdGroup", "rcdType"] as const;
 const sameResults = (a: CircuitTest, b: CircuitTest) => RESULT_KEYS.every((k) => a[k] === b[k]);
 
 /** Wyniki obwodu do wiersza listy: „PE 0,35 Ω”, „RCD 30 mA · 22 ms”, „Ocena pozytywna”; pusta lista = bez wyników. */
@@ -213,6 +230,7 @@ export function copyCircuitName(name: string, taken: readonly string[]): string 
 /**
  * Odcisk treści pod podpisem (jak `handoverPrint`): wszystkie obwody w kolejności i nagłówek bez samego podpisu.
  * Liczony z danych, nie z gotowych napisów — inne sformułowanie w nowej wersji aplikacji nie udaje zmiany po podpisie.
+ * Bez przewodu i RCD z opisu rozdzielnicy: protokół ich nie drukuje, więc ich dopisanie nie unieważnia podpisu.
  */
 export function measurePrint({ circuits, head }: SiteMeasure): string {
   return fnv1a(JSON.stringify([
@@ -311,7 +329,7 @@ export interface MeasureImport {
   head: Pick<MeasureHead, "date" | "meter">;
   /** Data albo miernik z pliku inne niż tutaj, gdy dochodzą wyniki — protokół ma jeden nagłówek, więc zostaje tutejszy. */
   other?: Pick<MeasureHead, "date" | "meter">;
-  /** Obwody z innymi wynikami niż na tym urządzeniu — zostają tutejsze. */
+  /** Obwody z innymi wynikami albo opisem niż na tym urządzeniu — zostają tutejsze. */
   kept: number;
   dropped: number;
 }
@@ -319,6 +337,7 @@ export interface MeasureImport {
 /**
  * Scalenie pomiarów z paczki. Obwód nie ma czasu zmiany, więc nic wpisanego tutaj nie jest nadpisywane: dochodzą nowe
  * obwody, a obwód bez żadnych wyników dostaje komplet z pliku (lista nazw wysłana pomocnikowi wraca z pomiarami).
+ * Puste pola opisu (zabezpieczenie, przewód, RCD) uzupełniają się z pliku także przy obwodzie, który ma tu wyniki.
  * Wyniki idą zawsze razem z oceną — ocena z pliku nie trafi do cudzych liczb.
  */
 export function planMeasureImport(incoming: PackageMeasure | undefined, local: SiteMeasure): MeasureImport {
@@ -326,21 +345,29 @@ export function planMeasureImport(incoming: PackageMeasure | undefined, local: S
   if (!incoming) return out;
   const mine = new Map(local.circuits.map((c) => [c.id, c]));
   let slots = CIRCUITS_MAX - local.circuits.length;
+  let results = false;
   for (const c of incoming.circuits) {
     const l = mine.get(c.id);
     if (!l) {
       if (slots <= 0) { out.dropped++; continue; }
       slots--;
       out.circuits.push(c);
-    } else if (!hasResults(l) && hasResults(c)) out.circuits.push({ ...c, ...l });
-    else if (hasResults(c) && !sameResults(l, c)) out.kept++;
+      results ||= hasResults(c);
+      continue;
+    }
+    const gains = !hasResults(l) && hasResults(c);
+    // Typ RCD należy do grupy, więc z pliku wchodzi tylko z tą samą grupą.
+    const fill = DESCRIPTION_KEYS.filter((k) => l[k] === undefined && c[k] !== undefined && (k !== "rcdType" || !l.rcdGroup || l.rcdGroup === c.rcdGroup));
+    if (gains) { out.circuits.push({ ...c, ...l, ...(c.rcdType && !l.rcdType && !fill.includes("rcdType") ? { rcdType: undefined } : {}) }); results = true; }
+    else if (fill.length > 0) out.circuits.push({ ...l, ...Object.fromEntries(fill.map((k) => [k, c[k]])) });
+    if ((hasResults(l) && hasResults(c) && !sameResults(l, c)) || DESCRIPTION_KEYS.some((k) => l[k] !== undefined && c[k] !== undefined && l[k] !== c[k])) out.kept++;
   }
   if (out.circuits.length > 0) {
     if (!local.head.date && incoming.date) out.head.date = incoming.date;
     if (!local.head.meter && incoming.meter) out.head.meter = incoming.meter;
     const date = local.head.date && incoming.date !== local.head.date ? incoming.date : undefined;
     const meter = local.head.meter && incoming.meter !== local.head.meter ? incoming.meter : undefined;
-    if ((date || meter) && out.circuits.some(hasResults)) out.other = { ...(date ? { date } : {}), ...(meter ? { meter } : {}) };
+    if ((date || meter) && results) out.other = { ...(date ? { date } : {}), ...(meter ? { meter } : {}) };
   }
   return out;
 }

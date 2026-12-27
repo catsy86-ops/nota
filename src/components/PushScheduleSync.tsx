@@ -10,7 +10,7 @@ import { SNOOZE_BUTTON_LABEL } from "@/lib/snoozeChoice";
 import { EVENING_NUDGED_KEY, readEveningNudgeTime, useShifts, useShiftsReady } from "@/lib/shifts";
 import { useStudyReady, yStudy } from "@/lib/study/data";
 import { useJobs } from "@/lib/study/jobsStore";
-import { getRunningTests, nextRunningTest } from "@/lib/study/runningTest";
+import { getRunningTests } from "@/lib/study/runningTest";
 import { runEndsAt } from "@/lib/study/pressureTest";
 import { REPORT_NUDGE_KEY, WEEK_REPORT_NUDGE_KEY } from "@/lib/study/reportNudge";
 import { withoutDemoEntries } from "@/lib/study/siteKey";
@@ -55,13 +55,11 @@ export default function PushScheduleSync({ notes }: { notes: readonly PushNote[]
       if (!sink) return;
       // A3: alarmy telefonu na dłuższy horyzont (osobne dokładne alarmy), Web Push — limit serwera.
       const native = sink.id === "native";
-      const test = nextRunningTest(getRunningTests(), Date.now());
-      const endsAt = test ? runEndsAt(test) : null;
       // C2.6: koniec przerwy tylko przy schowanej aplikacji — przy otwartej wibruje licznik, bez drugiego sygnału.
       const hidden = document.visibilityState === "hidden";
       const plan = buildPushSchedulePlan({
         now: Date.now(),
-        pressure: test?.startedAt !== undefined && endsAt !== null ? { startedAt: test.startedAt, endsAt } : null,
+        pressure: getRunningTests().flatMap((t) => { const endsAt = runEndsAt(t); return t.startedAt !== undefined && endsAt !== null ? [{ startedAt: t.startedAt, endsAt }] : []; }),
         rest: hidden ? restRun.get() : null,
         notes: notesRef.current,
         journal: withoutDemoEntries(studyRef.current.journal),

@@ -1221,7 +1221,7 @@ Sterta z notatkami 29,4 MB, po przejściu wszystkich działów 35,2 MB.
 
 ## Dotyk, pierwsze uruchomienie i lżejszy start (kroki 5.4, 5.7, 5.8, 2026-12-26)
 
-- **Cele dotyku (5.7).** Rozmiary z tekstem w `src/components/ui/button.tsx` mają `coarse:min-h-11`, więc działają też przy własnym `h-8` w miejscu użycia. Poprawione też `switch`, `checkbox`, `segmented`, dni powtarzania, szablony i zamykanie dymka. `e2e/touch-targets-phone.spec.ts` mierzy teraz także okna przy tekście 100%: Ustawienia, termin, nową budowę i kartę budowy.
+- **Cele dotyku (5.7).** Rozmiary z tekstem w `src/components/ui/button.tsx` mają `coarse:min-h-11`, więc działają też przy własnym `h-8` w miejscu użycia. Poprawione też `switch`, `checkbox`, `segmented`, dni powtarzania, szablony i zamykanie dymka. `e2e/touch-targets-phone.spec.ts` mierzy teraz także okna przy tekście 100%: Ustawienia, termin, nową budowę i kartę budowy. Ten sam plik sprawdza też przy 360, 390 i 768 px, czy napis nie wystaje z przycisku: `coarse:min-w-11` zdejmuje ochronę „nie węższy niż napis”, więc w ciasnym rzędzie trzeba dodać `coarse:min-w-fit` (tak jest przy „Dodaj premię” w Grafiku).
 - **Wyjątek.** Dni w `ui/calendar.tsx` mają 36 px: siedem kolumn po 44 px nie mieści się na 320 px.
 - **Pierwsze uruchomienie (5.8).** `e2e/a11y/start.spec.ts`: axe na każdym kroku, oba motywy, telefon, komputer i iPhone.
 - **Mniej pracy w tle (5.4).** Zamknięty raport z budowy nie liczy się od nowa (`JournalReport.tsx`), a paczki działów ładują się po jednej (`viewPreload.ts`).

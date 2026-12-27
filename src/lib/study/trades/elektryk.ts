@@ -61,15 +61,16 @@ export const elektryk: TradePack = {
   points: {
     // Wysokość tylko dla gniazd: ok. 30 cm nad podłogą, zpe.gov.pl/a/DxddThkId. Reszta wg projektu — do wpisania na budowie.
     types: [
-      { id: "el-gniazdo", label: "Gniazdo", sides: [], height: 30 },
-      { id: "el-gniazdo-2", label: "Gniazdo podwójne", sides: [], height: 30 },
-      { id: "el-wlacznik", label: "Włącznik", sides: [], height: null },
-      { id: "el-swiatlo", label: "Oświetlenie", sides: [], height: null },
-      { id: "el-sila", label: "Siła 400 V", sides: [], height: null },
-      { id: "el-plyta", label: "Płyta", sides: [], height: null },
+      { id: "el-gniazdo", label: "Gniazdo", sides: [], height: 30, circuit: { per: "room", name: "Gniazda" } },
+      { id: "el-gniazdo-2", label: "Gniazdo podwójne", sides: [], height: 30, circuit: { per: "room", name: "Gniazda" } },
+      { id: "el-wlacznik", label: "Włącznik", sides: [], height: null, circuit: { per: "site", name: "Oświetlenie" } },
+      { id: "el-swiatlo", label: "Oświetlenie", sides: [], height: null, circuit: { per: "site", name: "Oświetlenie" } },
+      { id: "el-sila", label: "Siła 400 V", sides: [], height: null, circuit: { per: "point", name: "Siła 400 V" } },
+      { id: "el-plyta", label: "Płyta", sides: [], height: null, circuit: { per: "point", name: "Płyta" } },
+      { id: "el-ladowarka", label: "Ładowarka auta", sides: [], height: null, circuit: { per: "point", name: "Ładowarka auta" } },
       { id: "el-internet", label: "Internet", sides: [], height: null },
       { id: "el-domofon", label: "Domofon", sides: [], height: null },
-      { id: "el-rolety", label: "Rolety", sides: [], height: null },
+      { id: "el-rolety", label: "Rolety", sides: [], height: null, circuit: { per: "site", name: "Rolety" } },
       { id: "inny", label: "Inny", sides: [], height: null },
     ],
     rooms: [
