@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
-const toastMock = vi.hoisted(() => Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn(), dismiss: vi.fn(), info: vi.fn() }));
+const toastMock = vi.hoisted(() => Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn(), dismiss: vi.fn(), info: vi.fn(), warning: vi.fn() }));
 vi.mock("sonner", () => ({ toast: toastMock }));
-const pdf = vi.hoisted(() => ({ built: [] as { rows: string[][]; person: string }[], shared: vi.fn(async () => "shared"), saved: vi.fn() }));
+const pdf = vi.hoisted(() => ({ built: [] as { rows: string[][]; person: string }[], shared: vi.fn(async () => "shared"), saved: vi.fn(async () => "saved") }));
 vi.mock("@/lib/study/pdfWriter", () => ({ sharePdf: pdf.shared, signatureDataUrl: async () => undefined, blobToDataUrl: async () => "data:", skippedPhotosNote: (n: number) => (n ? `Pominięto: ${n}` : undefined) }));
 vi.mock("@/lib/study/measurePdf", () => ({ buildMeasurePdf: async (p: { rows: string[][]; person: string }) => { pdf.built.push(p); return new Blob(["%PDF"]); }, measurePdfName: () => "protokol.pdf" }));
 vi.mock("@/lib/downloadBlob", () => ({ downloadBlob: pdf.saved }));
@@ -13,6 +13,8 @@ const { addCircuit, getSiteMeasure, patchCircuit, patchMeasureHead, removeCircui
 const { addPoint, addRoom, getSitePoints } = await import("@/lib/study/pointsStore");
 const { MEASURE_NOTICE, measurePrint } = await import("@/lib/study/measure");
 const { yjsStore } = await import("@/lib/yjsStore");
+const { saveSiteCard } = await import("@/lib/study/siteActions");
+const { siteDirectoryOf, useStudy } = await import("@/lib/study/store");
 import type { SiteInfo } from "@/lib/study/sites";
 
 const site = { id: "s1", name: "Lipowa 5", address: "", investor: "", created: 1, stored: true, count: 0, open: 0, first: null, last: null } as SiteInfo;
@@ -229,6 +231,85 @@ describe("SiteMeasurePanel", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Izolacja/ }));
     type(screen.getByLabelText("1. Gniazda"), ">500");
     expect(circuits().map((c) => [c.pe, c.iso, c.isoOver])).toEqual([[0.35, 500, true], [0.4, undefined, undefined]]);
+  });
+
+  describe("po podpisie", () => {
+    const undo = () => act(() => (toastMock.mock.calls.at(-1)![1] as { action: { onClick: () => void } }).action.onClick());
+    const sign = () => {
+      patchCircuit("s1", addCircuit("s1", "Gniazda")!.id, { protection: "B16", pe: 0.35 });
+      patchMeasureHead("s1", { date: "2026-12-27", person: "Jan" });
+      patchMeasureHead("s1", { signature: { image: "a".repeat(64), name: "Jan", at: 1, print: measurePrint(getSiteMeasure("s1")) } });
+    };
+    /** Panel z prawdziwą kartą budowy — zgłoszenia serwisu wracają do niego ze sklepu. */
+    let service: SiteInfo["service"];
+    function Live() {
+      const s = siteDirectoryOf(useStudy()).find((x) => x.id === "s1")!;
+      service = s.service;
+      return <SiteMeasurePanel site={s} />;
+    }
+
+    it("przegląd: nic bez stuknięcia, potem jeden wpis w serwisie, zmiana terminu i „Cofnij”", () => {
+      saveSiteCard("s1", { name: "Lipowa 5", address: "", investor: "" });
+      sign();
+      render(<Live />);
+      const field = screen.getByLabelText("Termin przeglądu");
+      expect(field).toHaveValue("2031-12-27");
+      expect(screen.getByTestId("next-inspection")).toHaveTextContent("art. 62 ust. 1 pkt 2 Prawa budowlanego");
+      expect(service ?? []).toEqual([]);
+      const add = screen.getByRole("button", { name: "Dodaj przegląd" });
+      fireEvent.click(add);
+      fireEvent.click(add);
+      expect(service).toMatchObject([{ text: "Przegląd instalacji elektrycznej", due: "2031-12-27" }]);
+      expect(screen.getByTestId("next-inspection-state")).toHaveTextContent("Zaplanowany na 27.12.2031");
+      expect(screen.queryByRole("button", { name: /Dodaj przegląd|Zmień termin/ })).toBeNull();
+      fireEvent.change(field, { target: { value: "2026-01-01" } });
+      expect(screen.getByRole("button", { name: "Zmień termin" })).toBeDisabled();
+      fireEvent.change(field, { target: { value: "2030-06-01" } });
+      fireEvent.click(screen.getByRole("button", { name: "Zmień termin" }));
+      expect(service?.map((c) => c.due)).toEqual(["2030-06-01"]);
+      undo();
+      expect(service?.map((c) => c.due)).toEqual(["2031-12-27"]);
+    });
+
+    it("nowy protokół: okno mówi o skutku i zapisuje PDF, „Anuluj” nic nie zmienia, „Cofnij” oddaje podpis", async () => {
+      sign();
+      const before = getSiteMeasure("s1");
+      show();
+      const open = () => fireEvent.click(screen.getByRole("button", { name: "Zrób nowy protokół z tych samych obwodów" }));
+      open();
+      const dialog = within(screen.getByTestId("new-protocol"));
+      // Nieudany zapis (pełna pamięć telefonu) nie może wyglądać jak zapisany PDF.
+      pdf.saved.mockResolvedValueOnce("failed");
+      fireEvent.click(dialog.getByRole("button", { name: "Zapisz PDF" }));
+      await waitFor(() => expect(pdf.built).toHaveLength(1));
+      await waitFor(() => expect(dialog.getByRole("button", { name: "Zapisz PDF" })).toBeEnabled());
+      expect(dialog.getByRole("status")).toBeEmptyDOMElement();
+      fireEvent.click(dialog.getByRole("button", { name: "Zapisz PDF" }));
+      await waitFor(() => expect(dialog.getByRole("status")).toHaveTextContent("jest zapisany"));
+      expect(pdf.built[0].rows[0][3]).toBe("0,35");
+      fireEvent.click(dialog.getByRole("button", { name: "Anuluj" }));
+      expect(getSiteMeasure("s1")).toEqual(before);
+      open();
+      fireEvent.click(within(screen.getByTestId("new-protocol")).getByRole("button", { name: "Zrób nowy protokół" }));
+      expect(circuits()).toEqual([{ id: before.circuits[0].id, order: before.circuits[0].order, name: "Gniazda", protection: "B16" }]);
+      expect(getSiteMeasure("s1").head).toEqual({ person: "Jan" });
+      expect(screen.queryByTestId("next-inspection")).toBeNull();
+      await waitFor(() => expect(screen.getByTestId("site-measure")).toHaveFocus());
+      undo();
+      expect(getSiteMeasure("s1")).toEqual(before);
+      expect(screen.getByTestId("site-measure-signature")).not.toHaveTextContent("treść zmieniono po podpisie");
+    });
+
+    it("bez podpisu i na budowie innej branży nie ma propozycji", () => {
+      addCircuit("s1", "Gniazda");
+      const { unmount } = show();
+      expect(screen.queryByTestId("next-inspection")).toBeNull();
+      unmount();
+      sign();
+      render(<SiteMeasurePanel site={site} onlyWithData />);
+      expect(screen.getByTestId("site-measure")).toBeInTheDocument();
+      expect(screen.queryByTestId("next-inspection")).toBeNull();
+    });
   });
 
   it("budowa innej branży: panel pojawia się dopiero z punktem elektrycznym", () => {

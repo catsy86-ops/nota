@@ -74,8 +74,11 @@ export const NEWS: { since: string; groups: FeatureGroup[] } = {
     {
       title: "Praca: branże",
       items: [
+        "Zdjęcia ścian przed zakryciem przewodów, z listą braków w każdym pomieszczeniu",
+        "Zdjęcia tras w PDF dla klienta",
         "Materiał z punktów elektryka w wycenie, z cenami z cennika",
         "Zestawy materiału dla siły, płyty, rolet, internetu i domofonu; nowe punkty: włącznik schodowy i czujnik ruchu",
+        "Po podpisaniu pomiarów: termin przeglądu za 5 lat i nowy protokół z tych samych obwodów",
         "Rozdzielnica: obwody z punktów budowy, przewód, RCD i własna kolejność",
         "Opis rozdzielnicy i etykiety pod aparaty do druku",
         "Protokół pomiarów z układem sieci, oględzinami i zdjęciem miernika",
@@ -295,7 +298,7 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
       "Pinezki usterek na planie, porównanie wersji, zestawienie materiałów z kosztami do CSV, eksport PNG i PDF",
       "Dwie branże, hydraulik i elektryk: własne etapy, punkty, materiał i dokumenty; przełączasz je obok tytułu Pracy, branżę budowy zmienisz na jej karcie, a przy remoncie połączysz obie",
       "Rozdzielnica: obwody z punktów budowy, przewód i RCD przy obwodzie, opis na drzwiczki i etykiety do druku",
-      "Protokół pomiarów instalacji elektrycznej: obwody, wyniki z miernika wpisywane po kolei i podpis, jako PDF; aplikacja zapisuje wyniki, a ocenia je osoba z uprawnieniami",
+      "Protokół pomiarów instalacji elektrycznej: obwody, wyniki z miernika wpisywane po kolei i podpis, jako PDF; aplikacja zapisuje wyniki, a ocenia je osoba z uprawnieniami; po podpisie termin następnego przeglądu i nowy protokół z tych samych obwodów",
       "Kalkulatory hydraulika (spadek, próba, pojemność rur, rozszerzalność, ciśnienie, gwinty) i elektryka (spadek napięcia, przekrój z zabezpieczeniem, pętla zwarcia, długość kabla, moc mieszkania, wielkość rozdzielnicy) oraz „Moja stawka” za godzinę",
       "Kilometrówka, czas na budowie i plik budowy dla pomocnika",
       "Nauka do egzaminu z hydrauliki: quiz, powtórki, egzamin próbny, własne pytania i fiszki",

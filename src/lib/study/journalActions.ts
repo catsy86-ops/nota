@@ -15,7 +15,7 @@ import { type GeoPoint } from "./geo";
 import { BOSS_NAME_MAX, normalizeGroupLink, normalizePhone } from "./boss";
 import { resolveSite, siteKey } from "./sites";
 import { defaultTrade } from "./tradePrefs";
-import { cleanEntryParts, cleanNoteMarks, cleanTestMarks, cleanWeather, FAULT_AFTER_MAX, JOURNAL_MAX_IMAGES, testPrint, workPrint, type JournalEntry, type JournalKind } from "./journalEntry";
+import { cleanEntryParts, cleanNoteMarks, cleanTestMarks, cleanWall, cleanWeather, FAULT_AFTER_MAX, JOURNAL_MAX_IMAGES, testPrint, workPrint, type JournalEntry, type JournalKind } from "./journalEntry";
 import type { TestSystem } from "./testProtocol";
 import { getStudy, siteDirectoryOf, studyLists } from "./studyProjection";
 
@@ -57,6 +57,9 @@ interface NewJournalEntry {
   dimensions?: Record<string, Array<{ from: [number, number]; to: [number, number]; text: string }>>;
   /** Punkt w pomieszczeniu (H2.3) — zdjęcie punktu z karty budowy; brak = bez punktu. */
   point?: string;
+  /** Ściana pomieszczenia sprzed zakrycia (E7); brak = bez ściany. */
+  room?: string;
+  wall?: string;
   /** Budowa wpisu (nazwa; H4.3 zdjęcia z dnia); przy nowym wpisie brak = bieżąca budowa. */
   site?: string;
 }
@@ -123,7 +126,7 @@ function addEntryWith(input: NewJournalEntry, now: number, finish: (e: JournalEn
   const { siteId, site, card } = resolveSite(siteDirectoryOf(s), input.site ?? s.site, now, defaultTrade());
   const point = typeof input.point === "string" && input.point && input.point.length <= 64 ? input.point : undefined;
   const by = currentAuthor();
-  const entry = finish({ id: crypto.randomUUID(), ...fields, added: now, site, ...(siteId ? { siteId } : {}), ...(point ? { point } : {}), ...(by ? { by } : {}) });
+  const entry = finish({ id: crypto.randomUUID(), ...fields, added: now, site, ...(siteId ? { siteId } : {}), ...(point ? { point } : {}), ...cleanWall(input), ...(by ? { by } : {}) });
   yStudy.addEntry(entry, card);
   return entry;
 }
@@ -168,9 +171,11 @@ export function updateJournalEntry(id: string, input: JournalEdit, now: number =
   // Opis rozwiązania i pola usterki (P2.3: odpowiedzialny, termin, zdjęcia po naprawie) nie są w formularzu
   // arkusza — zostają z zapisanego wpisu, dopóki to problem. Bez tego poprawka tekstu je kasowała.
   const prev = entryById(id);
+  const sameSite = !!prev && entrySiteId(prev) === (siteId ?? siteKey(site));
   const kept = {
     // Punkt zdjęcia (H2.3) nie jest w formularzu arkusza — zostaje przy każdym rodzaju wpisu, dopóki wpis jest na tej samej budowie.
-    point: prev && entrySiteId(prev) === (siteId ?? siteKey(site)) ? prev.point : undefined,
+    point: sameSite ? prev.point : undefined,
+    ...(sameSite ? cleanWall(prev) : {}),
     // Autor zostaje ten, kto wpis zapisał (H5.1) — poprawka nie zmienia autora.
     by: prev?.by,
     // Moment zapisu zostaje pierwotny (zamówienie liczy od niego, nie od daty wpisu).

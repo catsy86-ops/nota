@@ -183,6 +183,26 @@ describe("planImport", () => {
     expect(p.entries[0].stage).toBeUndefined();
     expect(p.entries[0].point).toBeUndefined();
   });
+
+  it("„bez przewodów” od pomocnika dochodzi do istniejącego pomieszczenia", () => {
+    const base = pkg();
+    const [first] = base.rooms;
+    const local = { ...empty, rooms: [{ ...first, noRoutes: ["2"] }] };
+    const got = (noRoutes?: string[]) => planImport({ ...base, rooms: [{ ...first, ...(noRoutes ? { noRoutes } : {}) }] }, { id: "x", name: "X" }, local).noRoutes;
+    expect(got(["2", "3"])).toEqual([{ room: first.id, walls: ["2", "3"] }]);
+    expect(got()).toEqual([]);
+    // Okno importu włącza „Wczytaj” po licznikach, więc same oznaczenia też muszą się liczyć.
+    expect(planImport({ ...base, rooms: [{ ...first, noRoutes: ["3"] }] }, { id: "x", name: "X" }, local).counts.noRoutes).toBe(1);
+  });
+
+  it("zdjęcie ściany zostaje przy pomieszczeniu z paczki, a bez niego traci ścianę", () => {
+    const base = pkg();
+    const entries = [entry({ room: base.rooms[0].id, wall: "2" })];
+    expect(planImport({ ...base, entries }, { id: "x", name: "X" }, empty).entries[0]).toMatchObject({ room: base.rooms[0].id, wall: "2" });
+    const bare = planImport({ ...base, rooms: [], entries }, { id: "x", name: "X" }, empty).entries[0];
+    expect(bare).not.toHaveProperty("room");
+    expect(bare).not.toHaveProperty("wall");
+  });
 });
 
 describe("nazwy", () => {

@@ -63,7 +63,7 @@ describe("D1.1 Praca: nieznane pola przy edycji", () => {
     expect(pts.addRoom("s1", { id: "r1", name: "Łazienka", order: 0 })).toBe(true);
     const rk = `r${SEP}s1${SEP}r1`;
     doc.getMap("studyPoints").set(rk, { ...(doc.getMap("studyPoints").get(rk) as object), xFuture: 1 });
-    pts.renameRoom("s1", "r1", "Łazienka górna");
+    pts.patchRoom("s1", "r1", { name: "Łazienka górna" });
     expect(doc.getMap("studyPoints").get(rk)).toMatchObject({ name: "Łazienka górna", xFuture: 1 });
     const point = { id: "p1", room: "r1", type: "umywalka", sides: [], steps: {}, order: 0 };
     expect(pts.savePoint("s1", point as never)).toBe(true);

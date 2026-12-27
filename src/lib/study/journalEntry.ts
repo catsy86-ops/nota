@@ -82,6 +82,9 @@ export interface JournalEntry {
   geo?: GeoPoint;
   /** Punkt w pomieszczeniu (`points.ts`, id), którego dotyczy zdjęcie wpisu (H2.3); brak = bez punktu. */
   point?: string;
+  /** Ściana sfotografowana przed zakryciem (E7, `wallPhotos.ts`): id pomieszczenia i ściana; oba albo żadne. */
+  room?: string;
+  wall?: string;
   /** H5.1: kto zapisał wpis (imię z urządzenia, `companyPrefs.ts`); brak = nie ustawiono. */
   by?: string;
   /** H1.3: materiał z wpisu przyszedł dostawą na budowę, nie z auta; brak = z auta (decyzja H-1). */
@@ -236,6 +239,7 @@ export function cleanEntry(raw: unknown): JournalEntry | null {
     ...(stage ? { stage } : {}),
     ...(geo ? { geo } : {}),
     ...(typeof e.point === "string" && e.point && e.point.length <= 64 ? { point: e.point } : {}),
+    ...cleanWall(e),
     ...(cleanAuthor(e.by) ? { by: cleanAuthor(e.by) } : {}),
     ...(e.supply === "site" ? { supply: "site" as const } : {}),
     ...cleanNoteMarks({ ...e, text }),
@@ -258,6 +262,12 @@ export function cleanTestMarks(e: Partial<JournalEntry>): Pick<JournalEntry, "te
   if (typeof e.testSignature === "string" && isImageRef(e.testSignature)) out.testSignature = e.testSignature;
   if ((out.testSigner || out.testSignature) && timeInRange(e.testSigned)) out.testSigned = e.testSigned;
   return out;
+}
+
+/** E7: pomieszczenie i ściana — oba albo żadne; ściana nieznana tej wersji zostaje, bo nowsza może ją znać. */
+export function cleanWall(e: Partial<Pick<JournalEntry, "room" | "wall">>): Pick<JournalEntry, "room" | "wall"> {
+  const ok = (v: unknown, max: number): v is string => typeof v === "string" && v.length > 0 && v.length <= max;
+  return ok(e.room, 64) && ok(e.wall, 16) ? { room: e.room, wall: e.wall } : {};
 }
 
 /** P2.6: pogoda — obie wartości albo żadna; poza rozsądnym zakresem odpada. */
@@ -309,7 +319,7 @@ export const KEYED_ENTRY_MAPS = new Set<string>(["captions", "drawnFrom", "dimen
  */
 export const JOURNAL_ENTRY_KEYS: ReadonlySet<string> = new Set([
   "id", "at", "added", "kind", "topic", "text", "site", "siteId", "checked", "images", "captions", "drawnFrom", "dimensions", "level", "barcode", "summary", "recordings",
-  "resolved", "solution", "test", "fittings", "pipes", "stage", "geo", "owner", "due", "after", "faultStage", "faultStageAt", "point", "by", "supply",
+  "resolved", "solution", "test", "fittings", "pipes", "stage", "geo", "owner", "due", "after", "faultStage", "faultStageAt", "point", "room", "wall", "by", "supply",
   "decidedBy", "extraWork", "workAmount", "workAccepted", "workAcceptVia", "workSignature", "workPrint", "wTemp", "wRain",
   "testSystem", "testPhoto", "testSigner", "testSigned", "testSignature", "testPrint",
 ]);

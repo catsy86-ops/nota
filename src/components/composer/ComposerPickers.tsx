@@ -20,7 +20,7 @@ export function ComposerImages({ images, onRemove }: { images: string[]; onRemov
     <div className="flex gap-2 flex-wrap">
       {images.map((img, i) => (
         <div key={i} className="relative group/img">
-          <NoteImage imageRef={img} className="size-16 object-cover rounded-field" />
+          <NoteImage thumb imageRef={img} className="size-16 object-cover rounded-field" />
           <button
             onClick={() => onRemove(i)}
             aria-label="Usuń obrazek"

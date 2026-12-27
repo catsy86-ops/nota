@@ -213,6 +213,16 @@ export const hasResults = (c: CircuitTest) => RESULT_KEYS.some((k) => c[k] !== u
 const DESCRIPTION_KEYS = ["protection", "cable", "rcdGroup", "rcdType"] as const;
 const sameResults = (a: CircuitTest, b: CircuitTest) => RESULT_KEYS.every((k) => a[k] === b[k]);
 
+/**
+ * Obwód do następnego protokołu: zostaje opis (nazwa, zabezpieczenie, przewód, RCD), kolejność i id, na którym wiszą punkty.
+ * Uwaga też odpada: jest drukowana w protokole, a „do wymiany” sprzed 5 lat nie może wejść pod nowy podpis.
+ */
+export const blankCircuit = ({ id, order, name, protection, cable, rcdGroup, rcdType }: CircuitTest): CircuitTest =>
+  ({ id, order, name, protection, cable, rcdGroup, rcdType });
+
+/** Nagłówek następnego protokołu: bez daty, oględzin i podpisu. */
+export const blankHead = ({ date: _date, visual: _visual, visualNote: _note, signature: _signature, ...rest }: MeasureHead): MeasureHead => rest;
+
 /** Wyniki obwodu do wiersza listy: „PE 0,35 Ω”, „RCD 30 mA · 22 ms”, „Ocena pozytywna”; pusta lista = bez wyników. */
 export function circuitFacts(c: CircuitTest): { label: string; value: string }[] {
   const withUnit = (key: ReadingKey, over?: true) => (c[key] === undefined ? "" : `${readingText(c[key], over)} ${READINGS[key].unit}`);

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { resetStudyForTests } from "@/lib/study/data";
-import { addPoint, addRoom } from "@/lib/study/pointsStore";
+import { addPoint, addRoom, getSitePoints, savePoint } from "@/lib/study/pointsStore";
 import { getStudy, saveSiteCard, siteDirectoryOf } from "@/lib/study/store";
 import { yjsStore } from "@/lib/yjsStore";
 
@@ -43,6 +43,24 @@ describe("dymek po stuknięciu kratki punktu", () => {
     expect(lastToast()).toEqual({ message: expect.stringMatching(new RegExp(`: ${step}$`)), description });
   });
 
+  it("punkty dodane w tej samej milisekundzie zostają w kolejności dodania", () => {
+    vi.spyOn(Date, "now").mockReturnValue(1_800_000_000_000);
+    const room = addRoom("remis", "Pokój")!;
+    const types = ["el-gniazdo", "el-lacznik", "el-gniazdo", "el-oswietlenie", "el-gniazdo", "el-lacznik"];
+    const ids = types.map((t) => addPoint("remis", room.id, t)!.id);
+    vi.restoreAllMocks();
+    expect(getSitePoints("remis").points.map((p) => p.id)).toEqual(ids);
+  });
+
+  it("„Cofnij” oddaje kroki, a obwód wybrany w międzyczasie zostaje", () => {
+    panel("elektryk", "el-gniazdo");
+    tap("kabel");
+    const id = `punkty-${nr}`;
+    savePoint(id, { ...getSitePoints(id).points[0], circuit: "obw-1" });
+    (toastWithUndo.mock.calls.at(-1)![1] as () => void)();
+    expect(getSitePoints(id).points[0]).toMatchObject({ steps: {}, circuit: "obw-1" });
+  });
+
   it("wymienia tylko brakujące kroki; kolejna kratka i cofnięcie nic nie dopisują", () => {
     panel("hydraulik", "umywalka");
     tap("podejście");
@@ -52,5 +70,25 @@ describe("dymek po stuknięciu kratki punktu", () => {
     tap("próba");
     expect(lastToast().message).toMatch(/cofnięto próba$/);
     expect(lastToast().description).toBeUndefined();
+  });
+});
+
+describe("zdjęcia ścian przed zakryciem (E7)", () => {
+  it("elektryk: lista braków maleje po „Bez przewodów”", () => {
+    panel("elektryk", "el-gniazdo");
+    expect(screen.getByTestId("room-walls-missing")).toHaveTextContent("Brakuje: ściana 1, 2, 3, 4");
+    fireEvent.click(screen.getByRole("button", { name: /Zdjęcia ścian/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Ściana 3: bez przewodów" }));
+    expect(screen.getByTestId("room-walls-missing")).toHaveTextContent("Brakuje: ściana 1, 2, 4");
+    expect(screen.getByRole("button", { name: "Ściana 3: bez przewodów" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByTestId("site-routes")).toBeNull();
+  });
+
+  it("hydraulik nie widzi zdjęć ścian, dopóki nie ma punktu prądu", () => {
+    panel("hydraulik", "umywalka");
+    expect(screen.queryByTestId("room-walls")).toBeNull();
+    cleanup();
+    panel("hydraulik", "el-gniazdo");
+    expect(screen.getByTestId("room-walls")).toBeInTheDocument();
   });
 });

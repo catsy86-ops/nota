@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vitest";
 
-const t = vi.hoisted(() => ({ error: vi.fn(), save: vi.fn() }));
-vi.mock("@/lib/notify", () => ({ toast: { error: t.error } }));
+const t = vi.hoisted(() => ({ error: vi.fn().mockReturnValue(7), dismiss: vi.fn(), save: vi.fn() }));
+vi.mock("@/lib/notify", () => ({ toast: { error: t.error, dismiss: t.dismiss } }));
 vi.mock("@/lib/downloadBlob", () => ({ downloadBlob: t.save }));
 const { recordingLostToast } = await import("./recordingLost");
 
@@ -14,6 +14,14 @@ it("obiecuje odzyskanie tylko przy całych fragmentach, inaczej daje pobrać pli
   const opts = t.error.mock.calls[1][1];
   expect(opts.description).not.toContain("odzyskać");
   expect(opts.duration).toBe(Infinity);
-  opts.action.onClick();
+  const e = { preventDefault: vi.fn() };
+  t.save.mockResolvedValueOnce("failed");
+  opts.action.onClick(e);
+  await Promise.resolve();
+  expect(e.preventDefault).toHaveBeenCalled();
+  expect(t.dismiss).not.toHaveBeenCalled();
+  t.save.mockResolvedValueOnce("saved");
+  opts.action.onClick(e);
+  await vi.waitFor(() => expect(t.dismiss).toHaveBeenCalledWith(7));
   expect(t.save).toHaveBeenCalledWith(file, "nagranie.webm");
 });

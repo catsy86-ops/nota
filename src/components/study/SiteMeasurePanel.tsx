@@ -2,7 +2,6 @@ import { useMemo, useRef, useState } from "react";
 import { closestCenter, DndContext, PointerSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { FileText, History, ListPlus, PenLine, Plus, Share2, Zap } from "lucide-react";
-import { toast } from "sonner";
 import { StatusPanel } from "@/components/StatusPanel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,15 +10,17 @@ import { dayKey } from "@/lib/dayKey";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { haptic } from "@/lib/haptics";
 import { imageStore } from "@/lib/imageStore";
+import { toast } from "@/lib/notify";
 import { circuitsFromPoints, draftSize, pointsByCircuit, rcdGroups } from "@/lib/study/board";
 import { buildCircuitsFromPoints, undoBuiltCircuits } from "@/lib/study/boardStore";
 import { ensureCompany } from "@/lib/study/company";
 import { STALE_SIGNATURE } from "@/lib/study/handover";
+import { inspectionBase } from "@/lib/study/inspection";
 import {
   buildMeasureProtocol, GRIDS, ISO_VOLTS, VISUAL_LABEL, VISUAL_NOTE_MAX, CIRCUIT_NAME_MAX, CIRCUITS_MAX, circuitsPl, hasResults, isMeasureDay, LICENSE_MAX, MEASURE_NOTICE, measureSignatureStale, measureSummary, METER_MAX, PERSON_MAX,
   type CircuitTest, type MeasureHead, type SiteMeasure,
 } from "@/lib/study/measure";
-import { addCircuit, copyCircuit, getSiteMeasure, moveCircuit, patchMeasureHead, removeCircuit, restoreCircuit, useHeadSuggestion, useSiteMeasure } from "@/lib/study/measureStore";
+import { addCircuit, copyCircuit, getSiteMeasure, moveCircuit, patchMeasureHead, removeCircuit, resetProtocol, restoreCircuit, restoreProtocol, useHeadSuggestion, useSiteMeasure } from "@/lib/study/measureStore";
 import { pdfFailed } from "@/lib/study/pdfOffline";
 import { pointType, type Room, type WaterPoint } from "@/lib/study/points";
 import { useSitePoints } from "@/lib/study/pointsStore";
@@ -29,12 +30,16 @@ import { BoardPrintMenu } from "./BoardPrintMenu";
 import { DraftField } from "./DraftField";
 import { Choice } from "./MeasureChoice";
 import { MeasureCircuitRow } from "./MeasureCircuitRow";
+import { MeasureNextInspection } from "./MeasureNextInspection";
 import { MeasureSequence } from "./MeasureSequence";
 import { MeasureSignatureDialog } from "./MeasureSignatureDialog";
+import { NewProtocolDialog } from "./NewProtocolDialog";
 import { settleFields } from "./settleFields";
 
 /** Zdjęcia ważą do 2 MB; więcej naraz nie mieści się w pamięci słabszego telefonu. */
 const PDF_PHOTOS_MAX = 30;
+/** Dłużej niż zwykłe 5 s: „Cofnij” oddaje podpisany protokół. */
+const NEW_PROTOCOL_UNDO_MS = 15_000;
 
 /** Czego jeszcze nie ma w protokole — informacja, nie blokada: PDF z kreskami bywa potrzebny do wypełnienia ręcznie. */
 function missingInfo({ circuits, head }: SiteMeasure): string {
@@ -71,6 +76,7 @@ export function SiteMeasurePanel({ site, onlyWithData = false }: { site: SiteInf
   // Po „Cofnij” albo usunięciu obwodów przełącznika nie widać, więc tryb nie może zostać włączony.
   const sequence = sequenceOn && circuits.length > 1;
   const [signing, setSigning] = useState(false);
+  const [renewing, setRenewing] = useState(false);
   const [busy, setBusy] = useState<"save" | "share" | null>(null);
 
   const stale = measureSignatureStale(measure);
@@ -82,6 +88,8 @@ export function SiteMeasurePanel({ site, onlyWithData = false }: { site: SiteInf
   const groups = useMemo(() => rcdGroups(circuits), [circuits]);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }));
   const today = dayKey();
+  // Na budowie innej branży panel tylko pokazuje istniejące pomiary, więc bez propozycji przeglądu.
+  const inspectionFrom = onlyWithData || circuits.length === 0 ? null : inspectionBase(head);
 
   function add() {
     if (!addCircuit(site.id, name)) return;
@@ -124,6 +132,15 @@ export function SiteMeasurePanel({ site, onlyWithData = false }: { site: SiteInf
     toastWithUndo(`Usunięto obwód: ${c.name}`, () => { if (!restoreCircuit(site.id, removed)) throw new Error("Limit obwodów"); });
   }
 
+  function newProtocol() {
+    const removed = resetProtocol(site.id);
+    if (!removed) return;
+    setOpenId(null);
+    setSequence(false);
+    haptic("success");
+    toastWithUndo("Nowy protokół jest gotowy do pomiarów", () => restoreProtocol(removed), { description: "„Cofnij” przywraca poprzednie wyniki i podpis.", duration: NEW_PROTOCOL_UNDO_MS });
+  }
+
   const textField = (key: "person" | "license" | "meter" | "visualNote") => ({
     value: head[key] ?? "",
     commit: (raw: string) => { patchMeasureHead(site.id, { [key]: raw } satisfies Partial<MeasureHead>); return null; },
@@ -131,8 +148,9 @@ export function SiteMeasurePanel({ site, onlyWithData = false }: { site: SiteInf
 
   if (onlyWithData && circuits.length === 0 && draftSize(draft) === 0) return null;
 
-  async function onPdf(mode: "save" | "share") {
-    if (!settleFields(root.current)) return;
+  /** `true` = PDF zapisany albo oddany do udostępnienia. */
+  async function onPdf(mode: "save" | "share"): Promise<boolean> {
+    if (!settleFields(root.current)) return false;
     setBusy(mode);
     try {
       // Po `settleFields` dane mogą być świeższe niż te z renderu.
@@ -150,23 +168,26 @@ export function SiteMeasurePanel({ site, onlyWithData = false }: { site: SiteInf
       }
       const skipped = skippedPhotosNote(noFile, 0) ?? (p.photos.length > PDF_PHOTOS_MAX ? `W PDF mieści się ${PDF_PHOTOS_MAX} pierwszych zdjęć miernika.` : undefined);
       const company = await ensureCompany();
-      if (company === null) return;
+      if (company === null) return false;
       const fp = await generateDocumentFingerprint(JSON.stringify({ v: 1, kind: "pomiary", company, protocol: p })).catch(() => null);
       const blob = await buildMeasurePdf(p, { company, signatureDataUrl: sig, photos, ...(fp ? { footer: `Odcisk dokumentu: ${fingerprintCode(fp.hash)}` } : {}) });
       if (fp) registerFingerprint({ hash: fp.hash, site: site.name, kind: "protokół pomiarów", at: fp.date });
       const file = measurePdfName(site.name);
-      if (mode === "save") downloadBlob(blob, file);
+      // Przed nowym protokołem to jedyna kopia podpisanych wyników, więc „zapisano” tylko po udanym zapisie.
+      if (mode === "save" && await downloadBlob(blob, file) !== "saved") return false;
       if (mode === "save" || await sharePdf(blob, file) === "downloaded") toast.success("Zapisano protokół pomiarów PDF");
       if (skipped) toast.warning(skipped);
+      return true;
     } catch {
       pdfFailed("Nie udało się przygotować PDF protokołu pomiarów");
+      return false;
     } finally {
       setBusy(null);
     }
   }
 
   return (
-    <section ref={root} aria-label="Rozdzielnica i pomiary" data-testid="site-measure" className="space-y-3">
+    <section ref={root} tabIndex={-1} aria-label="Rozdzielnica i pomiary" data-testid="site-measure" className="space-y-3 outline-hidden">
       <h3 className="flex flex-wrap items-center gap-x-2 section-caps">
         <Zap className="size-4" aria-hidden />Rozdzielnica i pomiary
         <span aria-live="polite" className="font-normal normal-case tabular-nums" data-testid="site-measure-summary">{measureSummary(measure)}</span>
@@ -264,8 +285,13 @@ export function SiteMeasurePanel({ site, onlyWithData = false }: { site: SiteInf
               </div>
             </div>
           )}
+
+          {inspectionFrom && (
+            <MeasureNextInspection site={site} base={inspectionFrom} onNewProtocol={() => { if (settleFields(root.current)) setRenewing(true); }} />
+          )}
         </>
       )}
+      <NewProtocolDialog open={renewing} onOpenChange={setRenewing} onSavePdf={() => onPdf("save")} saving={busy === "save"} onConfirm={newProtocol} focusAfter={root} />
       <MeasureSignatureDialog site={site} measure={measure} open={signing} onOpenChange={setSigning} />
     </section>
   );

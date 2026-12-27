@@ -64,10 +64,12 @@ import { IDB } from "@/lib/storage/names";
 import { hideBootSplash } from "./lib/bootSplash";
 import { installKeyboardInset } from "./lib/keyboardInset";
 import { installPageHidden } from "./lib/pageHidden";
+import { installOverlayLayerSync } from "./lib/overlayLayers";
 
 installGlobalDiagHandlers();
 installKeyboardInset();
 installPageHidden();
+installOverlayLayerSync();
 // Pomiar INP/CLS tylko w dev (plan UI/UX 0.4): w produkcji blok znika z paczki.
 if (import.meta.env.DEV) void import("./lib/perfProbe").then((m) => m.installPerfProbe());
 

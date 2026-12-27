@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { yjsStore } from "@/lib/yjsStore";
-import { addCircuit, copyCircuit, getSiteMeasure, patchCircuit, patchMeasureHead } from "./measureStore";
+import { addCircuit, copyCircuit, getSiteMeasure, patchCircuit, patchMeasureHead, resetProtocol, restoreProtocol } from "./measureStore";
+import { measurePrint, measureSignatureStale } from "./measure";
+import { setPointCircuit } from "./boardStore";
+import { addPoint, addRoom, getSitePoints } from "./pointsStore";
 import { buildSitePackage, parseSitePackage } from "./sitePackage";
 import { applySitePackage, importTargets, previewSitePackage } from "./sitePackageIo";
 import { journalRefsIn, signatureRefsIn } from "./journalRefs";
@@ -27,6 +30,50 @@ describe("akcje pomiarów", () => {
     expect(getSiteMeasure("s1").circuits.map((c) => c.name)).toEqual(["Gniazda", "Gniazda 2", "Światło"]);
     expect(copy).toEqual({ id: copy.id, order: 1.5, name: "Gniazda 2", protection: "B16" });
     expect(copyCircuit("s1", "nie-ma")).toBeNull();
+  });
+});
+
+describe("nowy protokół z tych samych obwodów", () => {
+  const signed = () => {
+    const a = addCircuit("s1", "Gniazda", 1)!;
+    addCircuit("s1", "Światło", 2);
+    patchCircuit("s1", a.id, { protection: "B16", cable: "YDYp 3×2,5", rcdGroup: "RCD 1", rcdType: "A", pe: 0.3, iso: 500, isoOver: true, loop: 0.4, rcdMa: 22, rcdMs: 18, polarity: true, verdict: "ok", note: "x", photo: "c".repeat(64) });
+    patchMeasureHead("s1", { date: "2026-12-27", person: "Jan", license: "E/1", meter: "MPI", grid: "TN-S", isoVolts: 500, visual: "ok", visualNote: "y" });
+    patchMeasureHead("s1", { signature: { image: IMG, name: "Jan", at: 1, print: measurePrint(getSiteMeasure("s1")) } });
+    return a;
+  };
+
+  it("zostaje opis, kolejność i punkty; znika wszystko, co dotyczy tamtych pomiarów", () => {
+    const a = signed();
+    addCircuit("s2", "Inna budowa");
+    const p = addPoint("s1", addRoom("s1", "Kuchnia")!.id, "el-gniazdo")!;
+    setPointCircuit("s1", p.id, a.id);
+    const [, second] = getSiteMeasure("s1").circuits;
+    expect(resetProtocol("s1")).not.toBeNull();
+    expect(getSiteMeasure("s1")).toEqual({
+      circuits: [{ id: a.id, order: 1, name: "Gniazda", protection: "B16", cable: "YDYp 3×2,5", rcdGroup: "RCD 1", rcdType: "A" }, second],
+      head: { person: "Jan", license: "E/1", meter: "MPI", grid: "TN-S", isoVolts: 500 },
+    });
+    expect(getSitePoints("s1").points[0].circuit).toBe(a.id);
+    expect(getSiteMeasure("s2").circuits).toHaveLength(1);
+    expect(resetProtocol("pusta")).toBeNull();
+  });
+
+  it("„Cofnij” oddaje całość z ważnym podpisem, także po nowych wpisach i usunięciu obwodu", () => {
+    const a = signed();
+    const key = `c\u0001s1\u0001${a.id}`;
+    const map = yjsStore.doc.getMap<unknown>("studyMeasure");
+    map.set(key, { ...(map.get(key) as object), nowePole: "z nowszej wersji" });
+    const before = getSiteMeasure("s1");
+    const raw = map.toJSON();
+    const removed = resetProtocol("s1")!;
+    patchCircuit("s1", a.id, { pe: 9 });
+    patchMeasureHead("s1", { date: "2031-12-20" });
+    yjsStore.doc.transact(() => map.delete(key));
+    restoreProtocol(removed);
+    expect(getSiteMeasure("s1")).toEqual(before);
+    expect(map.toJSON()).toEqual(raw);
+    expect(measureSignatureStale(getSiteMeasure("s1"))).toBe(false);
   });
 });
 

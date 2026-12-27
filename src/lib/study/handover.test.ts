@@ -54,6 +54,14 @@ describe("protokół odbioru", () => {
     expect(h.morePhotos).toBe(3);
   });
 
+  it("zdjęcia ścian nie wypychają zdjęć gotowej roboty", () => {
+    const walls = Array.from({ length: 12 }, (_, i) => e(`w${i}`, at(1) + i, { images: [`sciana-${i}`], room: "k", wall: "1", stage: "zakrycie" }));
+    const done = e("g", at(5), { images: ["gotowe-1", "gotowe-2"] });
+    const h = buildHandover([...walls, done], { ...card, stages: [{ id: "zakrycie", name: "Zakrycie" }] }, at(16));
+    expect(h.photos).toEqual([...Array.from({ length: 10 }, (_, i) => `sciana-${i}`), "gotowe-1", "gotowe-2"]);
+    expect(h.morePhotos).toBe(2);
+  });
+
   it("budowa bez wpisów — bez okresu, bez prób, bez uwag", () => {
     const h = buildHandover([], card, at(16));
     expect(h.period).toBeNull();

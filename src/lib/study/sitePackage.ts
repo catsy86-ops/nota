@@ -64,7 +64,7 @@ export interface SitePackage {
 const PACKAGE_ENTRY_KEYS = [
   "id", "at", "added", "kind", "text", "site", "images", "captions", "dimensions", "level", "barcode", "summary",
   "resolved", "solution", "due", "after", "faultStage", "faultStageAt", "test", "testSystem", "testPhoto",
-  "fittings", "pipes", "supply", "stage", "point", "by", "extraWork", "wTemp", "wRain",
+  "fittings", "pipes", "supply", "stage", "point", "room", "wall", "by", "extraWork", "wTemp", "wRain",
 ] as const satisfies readonly (keyof JournalEntry)[];
 
 /** Wpis w paczce: bez lokalizacji, nagrań, oryginałów rysunków, danych Nauki, osób, podpisów, kwot i akceptacji klienta. */
@@ -218,13 +218,15 @@ export interface ImportPlan {
   shortages: Shortage[];
   plan: PlanItem[];
   rooms: Room[];
+  /** Istniejące tu pomieszczenia, którym plik dokłada ściany „bez przewodów”. */
+  noRoutes: { room: string; walls: string[] }[];
   points: WaterPoint[];
   /** Obwody i nagłówek do zapisania w `studyMeasure` (`planMeasureImport`). */
   measure: Pick<MeasureImport, "circuits" | "head">;
   /** `circuitsKept`: obwody z innymi danymi niż na tym urządzeniu — zostają tutejsze. */
   /** Data albo miernik z pliku, inne niż w tutejszym protokole — dochodzące wyniki trafią pod tutejszy nagłówek. */
   measureOther?: MeasureImport["other"];
-  counts: { entries: number; stages: number; shortages: number; plan: number; points: number; circuits: number; circuitsKept: number; images: number; dropped: number };
+  counts: { entries: number; stages: number; shortages: number; plan: number; points: number; /** Pomieszczenia z nowymi ścianami „bez przewodów”. */ noRoutes: number; circuits: number; circuitsKept: number; images: number; dropped: number };
   listsChanged: { stages: boolean; shortages: boolean; plan: boolean };
 }
 
@@ -246,6 +248,11 @@ export function planImport(
   const localRooms = new Set(local.rooms.map((r) => r.id));
   const room = mergeById(local.rooms, pkg.rooms, () => 0, ROOMS_MAX, (x) => ({ ...x }));
   const rooms = room.next.filter((r) => !localRooms.has(r.id));
+  const noRoutes = local.rooms.flatMap((l) => {
+    const have = l.noRoutes ?? [];
+    const more = (pkg.rooms.find((r) => r.id === l.id)?.noRoutes ?? []).filter((w) => !have.includes(w));
+    return more.length > 0 ? [{ room: l.id, walls: [...have, ...more] }] : [];
+  });
   const roomIds = new Set(room.next.map((r) => r.id));
   const measure = planMeasureImport(pkg.measure, local.measure ?? { circuits: [], head: {} });
   const circuitIds = new Set([...(local.measure?.circuits ?? []), ...measure.circuits].map((c) => c.id));
@@ -275,7 +282,7 @@ export function planImport(
   const entries = pkg.entries
     .filter((e) => !local.journalIds.has(e.id))
     .map((e) => {
-      const { stage, point, ...rest } = e;
+      const { stage, point, room: wallRoom, wall, ...rest } = e;
       return {
         ...rest,
         site: target.name,
@@ -283,6 +290,7 @@ export function planImport(
         by,
         ...(stage && stageIds.has(stage) ? { stage } : {}),
         ...(point && pointIds.has(point) ? { point } : {}),
+        ...(wall && wallRoom && roomIds.has(wallRoom) ? { room: wallRoom, wall } : {}),
       };
     });
   const imageRefs = packageImageRefs(entries);
@@ -292,6 +300,7 @@ export function planImport(
     shortages: sh.next,
     plan: pl.next,
     rooms,
+    noRoutes,
     points,
     measure: { circuits: measure.circuits, head: measure.head },
     ...(measure.other ? { measureOther: measure.other } : {}),
@@ -301,6 +310,7 @@ export function planImport(
       shortages: sh.added + sh.updated,
       plan: pl.added + pl.updated,
       points: points.length,
+      noRoutes: noRoutes.length,
       circuits: measure.circuits.length,
       circuitsKept: measure.kept,
       images: [...imageRefs].filter((r) => pkg.images?.[r] && !local.hasImage?.(r)).length,

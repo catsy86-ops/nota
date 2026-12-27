@@ -105,6 +105,7 @@ export function SitePackageImportDialog({ pkg, onClose, onDone }: { pkg: SitePac
     c.shortages > 0 && `braki: ${c.shortages}`,
     c.plan > 0 && `plan na dziś: ${c.plan}`,
     c.points > 0 && `punkty: ${c.points}`,
+    c.noRoutes > 0 && `ściany bez przewodów, pomieszczenia: ${c.noRoutes}`,
     c.circuits > 0 && `obwody z protokołu pomiarów: ${c.circuits}`,
   ].filter(Boolean) : [];
 

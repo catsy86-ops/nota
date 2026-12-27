@@ -36,12 +36,20 @@ export function addRoom(site: string, name: string, templateId?: string, types?:
   return yPoints.addRoom(site, room, points) ? room : null;
 }
 
-export const renameRoom = (site: string, roomId: string, name: string) => yPoints.renameRoom(site, roomId, name);
+export const renameRoom = (site: string, roomId: string, name: string) => yPoints.patchRoom(site, roomId, { name });
+/** „Bez przewodów” przy ścianie (E7): zdjęcie przed zakryciem niepotrzebne. */
+export function setWallNoRoutes(site: string, roomId: string, wall: string, on: boolean): void {
+  const cur = yPoints.get(site).rooms.find((r) => r.id === roomId)?.noRoutes ?? [];
+  setNoRoutes(site, roomId, on ? [...cur, wall] : cur.filter((w) => w !== wall));
+}
+export const setNoRoutes = (site: string, roomId: string, walls: string[]) => yPoints.patchRoom(site, roomId, { noRoutes: walls });
 export const removeRoom = (site: string, roomId: string) => yPoints.removeRoom(site, roomId);
 export const restoreRoom = (site: string, removed: { room: Room; points: WaterPoint[] }) => yPoints.addRoom(site, removed.room, removed.points);
 
 export function addPoint(site: string, roomId: string, typeId: string): WaterPoint | null {
-  const p = newPoint(id("pt"), roomId, pointType(typeId).id, Date.now());
+  // Za ostatnim także w tej samej milisekundzie; inaczej kolejność rozstrzyga losowe id.
+  const last = Math.max(0, ...yPoints.get(site).points.filter((x) => x.room === roomId).map((x) => x.order + 1));
+  const p = newPoint(id("pt"), roomId, pointType(typeId).id, Math.max(Date.now(), last));
   return yPoints.savePoint(site, p) ? p : null;
 }
 
@@ -56,6 +64,14 @@ export function togglePointStep(site: string, point: WaterPoint, index: number, 
   const next = withFrozenRate(point, stepped, pointRateFor(getSiteBilling(site), point.type));
   yPoints.savePoint(site, { ...next, ...(by ? { by } : {}) });
   return point;
+}
+
+/** „Cofnij” kratki: wracają tylko kroki, autor i stawka — obwód i wysokość zmienione w międzyczasie zostają. */
+export function restorePointSteps(site: string, before: WaterPoint): void {
+  const cur = yPoints.get(site).points.find((p) => p.id === before.id);
+  if (!cur) return;
+  const { by: _by, rate: _rate, ...rest } = cur;
+  yPoints.savePoint(site, { ...rest, steps: before.steps, ...(before.by ? { by: before.by } : {}), ...(before.rate !== undefined ? { rate: before.rate } : {}) });
 }
 
 export const pointsDump = () => yPoints.dump();

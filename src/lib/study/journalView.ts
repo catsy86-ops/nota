@@ -129,7 +129,7 @@ export function filterJournal<E extends JournalEntry>(
     if (f.site !== null && entrySiteId(e) !== f.site) return false;
     if (f.topic !== null && e.topic !== f.topic) return false;
     if (f.stage !== null && e.stage !== f.stage) return false;
-    if (f.room !== null && (e.point === undefined || roomOf.get(e.point) !== f.room)) return false;
+    if (f.room !== null && e.room !== f.room && (e.point === undefined || roomOf.get(e.point) !== f.room)) return false;
     if (f.photos && e.images.length === 0) return false;
     if (words.length === 0) return true;
     // Kształtki i próba szczelności też są w wyszukiwaniu (§9 D1): „kolano”, „9 bar” znajdą wpis.

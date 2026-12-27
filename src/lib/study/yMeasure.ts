@@ -1,5 +1,5 @@
 import * as Y from "yjs";
-import { byCircuitOrder, CIRCUITS_MAX, cleanCircuit, cleanMeasureHead, isMeasureId, type CircuitTest, type MeasureHead, type SiteMeasure } from "./measure";
+import { blankCircuit, blankHead, byCircuitOrder, CIRCUITS_MAX, cleanCircuit, cleanMeasureHead, isMeasureId, type CircuitTest, type MeasureHead, type SiteMeasure } from "./measure";
 import { mergeStored } from "@/lib/extraFields";
 
 /**
@@ -27,6 +27,9 @@ export interface RemovedCircuit {
   circuit: CircuitTest;
   raw: unknown;
 }
+
+/** Protokół sprzed „Zrób nowy protokół” do „Cofnij”: surowe wpisy mapy, więc podpis i pola nowszej wersji wracają bez zmian. */
+export type RemovedProtocol = readonly (readonly [key: string, raw: unknown])[];
 
 interface MeasureDump {
   sites: Record<string, { circuits: unknown[]; head?: unknown }>;
@@ -118,6 +121,22 @@ export function createYMeasure(doc: Y.Doc) {
     doc.transact(() => { if (Object.keys(next).length > 0) map.set(headKey(site), next); else map.delete(headKey(site)); }, MEASURE_ORIGIN);
   }
 
+  /** Nowy protokół z tych samych obwodów, w jednej transakcji; `null` = budowa nie ma obwodów. */
+  function resetProtocol(site: string): RemovedProtocol | null {
+    const { circuits, head } = get(site);
+    if (circuits.length === 0) return null;
+    const removed = [...circuits.map((c) => circuitKey(site, c.id)), headKey(site)].flatMap((k) => (map.has(k) ? [[k, map.get(k)] as const] : []));
+    doc.transact(() => {
+      for (const c of circuits) writeCircuit(site, cleanCircuit(blankCircuit(c))!);
+      const next = mergeStored(blankHead(head), map.get(headKey(site)), HEAD_KNOWN);
+      if (Object.keys(next).length > 0) map.set(headKey(site), next); else map.delete(headKey(site));
+    }, MEASURE_ORIGIN);
+    return removed;
+  }
+
+  /** „Cofnij” dla `resetProtocol`: całość, bez limitu obwodów — podpisane wyniki są ważniejsze. */
+  const restoreProtocol = (removed: RemovedProtocol) => doc.transact(() => { for (const [k, raw] of removed) map.set(k, raw); }, MEASURE_ORIGIN);
+
   /** Zrzut do kopii: pola znane po czyszczeniu, nieznane (z nowszej wersji) obok nich. */
   function dump(): MeasureDump {
     const sites = [...all()].map(([site, m]) => {
@@ -150,5 +169,5 @@ export function createYMeasure(doc: Y.Doc) {
     }, MEASURE_ORIGIN);
   }
 
-  return { all, get, subscribe, saveCircuits, patchCircuit, removeCircuit, restoreCircuit, patchHead, dump, mergeDump };
+  return { all, get, subscribe, saveCircuits, patchCircuit, removeCircuit, restoreCircuit, patchHead, resetProtocol, restoreProtocol, dump, mergeDump };
 }

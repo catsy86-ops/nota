@@ -22,6 +22,18 @@ describe("placePhoto: zdjęcie dokończone po przerwie (1.4)", () => {
     expect(got[0]).toMatchObject({ site: item.site, text: "Punkt: Łazienka, Umywalka", images: [ref("a")] });
   });
 
+  it("ściana: wpis przy etapie zakrycia; poprawka treści zostawia ścianę, zmiana budowy ją zdejmuje", () => {
+    const item = { site: site(), caption: "Salon · Ściana 2", at: 1000, target: { room: "r1", wall: "2" } };
+    placePhoto(ref("9"), item);
+    placePhoto(ref("9"), item);
+    const got = getStudy().journal.filter((e) => e.room === "r1");
+    expect(got).toHaveLength(1);
+    expect(got[0]).toMatchObject({ site: item.site, wall: "2", stage: "zakrycie", images: [ref("9")], captions: { [ref("9")]: "Salon · Ściana 2" } });
+    const edit = { kind: "ok" as const, topic: null, text: "Poprawiony", images: got[0].images, resolved: null };
+    expect(updateJournalEntry(got[0].id, { ...edit, site: item.site })).toMatchObject({ room: "r1", wall: "2" });
+    expect(updateJournalEntry(got[0].id, { ...edit, site: site() })).not.toHaveProperty("wall");
+  });
+
   it("usterka: zdjęcie po naprawie; usunięta usterka daje zwykły wpis", () => {
     const s = site();
     const e = addJournalEntry({ kind: "problem", topic: null, text: "Cieknie", site: s })!;

@@ -3,6 +3,7 @@ import { imageStore } from "@/lib/imageStore";
 import { addFaultAfter, addJournalEntry } from "@/lib/study/store";
 import { measureSpan } from "@/lib/perf";
 import { currentAuthor } from "./companyPrefs";
+import { COVER_STAGE_ID } from "./coverPhotos";
 import { yStudy } from "./data";
 import { photoSeriesTarget, splitPhotoEntry } from "./photoSeries";
 import { draftHasContent, draftSiteName, draftSitePin, getJournalDraft, patchJournalDraft } from "./draft";
@@ -14,10 +15,10 @@ import { getStudy, siteDirectoryOf } from "./studyProjection";
 export type PhotoEntryResult = "ok" | "too-big" | "failed";
 
 /**
- * Gdzie ma trafić zdjęcie dokończone z kolejki (1.4): do punktu, zdjęć usterki po naprawie, szkicu nowego wpisu albo
+ * Gdzie ma trafić zdjęcie dokończone z kolejki (1.4): do punktu, ściany pomieszczenia (E7), zdjęć usterki po naprawie, szkicu nowego wpisu albo
  * edycji zapisanego. Bez tego pola zdjęcie jest osobnym wpisem budowy.
  */
-export type PhotoTarget = { point: string } | { faultAfter: string } | { draft: true } | { edit: string };
+export type PhotoTarget = { point: string } | { room: string; wall: string } | { faultAfter: string } | { draft: true } | { edit: string };
 
 /** Id budowy o tej nazwie (bez karty — klucz z nazwy). */
 export const photoSiteId = (name: string): string => findSiteByName(siteDirectoryOf(getStudy()), name)?.id ?? siteKey(name);
@@ -89,6 +90,12 @@ export function placePhoto(ref: string, item: { site: string; siteId?: string; c
     const site = siteDirectoryOf(s).find((x) => x.id === item.siteId)?.name ?? item.site;
     const caption = item.caption ?? "";
     return addJournalEntry({ kind: "ok", topic: null, text: `Punkt: ${caption}`, site, images: [ref], captions: { [ref]: caption }, point: target.point }, item.at) ? "ok" : "failed";
+  }
+  if ("wall" in target) {
+    if (s.journal.some((e) => e.room === target.room && e.wall === target.wall && e.images.includes(ref))) return "ok";
+    const site = siteDirectoryOf(s).find((x) => x.id === item.siteId)?.name ?? item.site;
+    const caption = item.caption ?? "";
+    return addJournalEntry({ kind: "ok", topic: null, text: `Przed zakryciem: ${caption}`, site, images: [ref], captions: { [ref]: caption }, stage: COVER_STAGE_ID, room: target.room, wall: target.wall }, item.at) ? "ok" : "failed";
   }
   if ("faultAfter" in target) {
     if (addFaultAfter(target.faultAfter, ref)) return "ok";

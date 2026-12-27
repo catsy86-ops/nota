@@ -161,12 +161,13 @@ async function persistRow(key: string, row: QueuedPhoto): Promise<boolean> {
  * Przyjmuje zdjęcie do kolejki i wraca od razu po zapisie pliku (bez zmniejszania). Gdy baza kolejki nie działa
  * (tryb prywatny, brak miejsca), zdjęcie i tak przechodzi przez kolejkę, tylko bez ochrony przed zamknięciem.
  */
-export async function enqueuePhoto(file: Blob, site: string, extra: { siteId?: string; stage?: string; caption?: string; ok?: string; fault?: boolean; at?: number } = {}): Promise<void> {
+export async function enqueuePhoto(file: Blob, site: string, extra: { siteId?: string; stage?: string; caption?: string; ok?: string; fault?: boolean; at?: number; target?: PhotoTarget } = {}): Promise<void> {
   const item: QueuedPhoto = { file, site, siteId: extra.siteId ?? photoSiteId(site), at: extra.at ?? Date.now() };
   if (extra.stage) item.stage = extra.stage;
   if (extra.caption) item.caption = extra.caption;
   if (extra.ok) item.ok = extra.ok;
   if (extra.fault) item.fault = true;
+  if (extra.target) item.target = extra.target;
   const key = `${item.at}-${crypto.randomUUID()}`;
   const persisted = await persistRow(key, item);
   // Bieżąca budowa od razu, przy stuknięciu — jak dawniej po zapisie; zapis w tle już jej nie przestawia.

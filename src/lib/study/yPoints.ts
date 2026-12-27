@@ -76,12 +76,12 @@ export function createYPoints(doc: Y.Doc) {
 
   // D1.1: pola nowszej wersji pomieszczenia i punktu zostają przy zapisie na tej. `kind` celowo poza listą: rodzaj
   // punktu się nie zmienia, a nieznany tej wersji ma przetrwać zapis.
-  const ROOM_KNOWN = ["id", "name", "order"];
+  const ROOM_KNOWN = ["id", "name", "order", "noRoutes"];
   const POINT_KNOWN = ["id", "room", "type", "sides", "height", "steps", "order", "by", "rate", "circuit"];
 
-  function renameRoom(site: string, id: string, name: string): void {
+  function patchRoom(site: string, id: string, patch: Partial<Pick<Room, "name" | "noRoutes">>): void {
     const prev = get(site).rooms.find((r) => r.id === id);
-    const r = prev && cleanRoom({ ...prev, name });
+    const r = prev && cleanRoom({ ...prev, ...patch });
     if (r) doc.transact(() => map.set(roomKey(site, id), mergeStored(r, map.get(roomKey(site, id)), ROOM_KNOWN)), POINTS_ORIGIN);
   }
 
@@ -139,5 +139,5 @@ export function createYPoints(doc: Y.Doc) {
     }, POINTS_ORIGIN);
   }
 
-  return { get, subscribe, addRoom, renameRoom, removeRoom, savePoint, removePoint, dump, mergeDump };
+  return { get, subscribe, addRoom, patchRoom, removeRoom, savePoint, removePoint, dump, mergeDump };
 }

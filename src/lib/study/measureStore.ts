@@ -2,7 +2,7 @@ import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { yjsStore } from "@/lib/yjsStore";
 import { orderPatches } from "./board";
 import { copyCircuitName, suggestHead, type CircuitTest, type MeasureHead, type MeasureImport, type SiteMeasure } from "./measure";
-import { createYMeasure, type RemovedCircuit } from "./yMeasure";
+import { createYMeasure, type RemovedCircuit, type RemovedProtocol } from "./yMeasure";
 
 /** Pomiary instalacji żyją w dokumencie Yjs notatek (`yMeasure.ts`); widoki zmieniają je tylko akcjami poniżej. */
 const yMeasure = createYMeasure(yjsStore.doc);
@@ -58,6 +58,8 @@ export const patchCircuit = (site: string, id: string, patch: Partial<Omit<Circu
 export const removeCircuit = (site: string, id: string) => yMeasure.removeCircuit(site, id);
 export const restoreCircuit = (site: string, removed: RemovedCircuit) => yMeasure.restoreCircuit(site, removed);
 export const patchMeasureHead = (site: string, patch: Partial<MeasureHead>) => yMeasure.patchHead(site, patch);
+export const resetProtocol = (site: string) => yMeasure.resetProtocol(site);
+export const restoreProtocol = (removed: RemovedProtocol) => yMeasure.restoreProtocol(removed);
 
 /** Pomiary z paczki `.budowa` po `planMeasureImport`. */
 export function applyMeasureImport(site: string, plan: Pick<MeasureImport, "circuits" | "head">): void {

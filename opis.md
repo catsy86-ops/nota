@@ -346,6 +346,8 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Praca: „Zakończ dzień” zapisuje wyjście i daje godziny (krok 1.8, 2026-12-26)
 - Praca: inne wpisy w trakcie próby szczelności (krok 1.7, 2026-12-26)
 - Praca — rozdzielnica: obwody z punktów, opis do druku i pomiary po kolei (E1–E3 planu elektryka, 2026-12-27)
+- Praca — zdjęcia tras przed zakryciem, ściana po ścianie (E7 planu elektryka, 2026-12-27)
+- Praca — następny przegląd i nowy protokół z tych samych obwodów (E8 planu elektryka, 2026-12-27)
 
 ### Osobiste: Ćwiczenia, Długi, Skarbiec — [`docs/opis/osobiste.md`](docs/opis/osobiste.md)
 
@@ -641,6 +643,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Wspólne — plan mobile fala 2 (wizualizacja), stan 2026-10-28
 - Wspólne — ekran nie gaśnie przy treningu i kalkulatorach (Q3.1, 2026-11-25)
 - Okna z nakładką bez przeliczania całej strony (2026-12-07)
+- Escape zaraz po otwarciu okna nad oknem (2026-12-27)
 - Wspólne — pola formularzy: `Field` (W4.6, 2026-11-30)
 - Wspólne — Cofnij zgłasza porażkę, RPC Workerów nie wisi (Fala 1 planu dopracowania, 2026-12-18)
 - Wspólne — jeden klucz dnia `dayKey` (Fala 2.1, 2026-12-20)

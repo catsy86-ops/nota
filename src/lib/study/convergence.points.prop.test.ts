@@ -44,7 +44,7 @@ const points: ConvergenceDomain<Store, Op> = {
         s.addRoom(op.site, { id: op.id, name: op.name, order: cur.rooms.length + device }, pts);
         break;
       }
-      case "rename": s.renameRoom(op.site, op.id, op.name); break;
+      case "rename": s.patchRoom(op.site, op.id, { name: op.name }); break;
       case "rmRoom": s.removeRoom(op.site, op.id); break;
       case "step": {
         const p = s.get(op.site).points.find((x) => x.id === op.id);

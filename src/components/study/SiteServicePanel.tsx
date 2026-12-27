@@ -13,7 +13,7 @@ import {
 import type { SiteInfo } from "@/lib/study/sites";
 import { cardVariant } from "@/components/ui/card";
 import { useNow } from "@/lib/dayClock";
-import { dateDmy, dateWdDm } from "@/lib/dateFormat";
+import { dateDmy, dateWdDm, dayKeyDmy } from "@/lib/dateFormat";
 import { sitePack } from "@/lib/study/trades/registry";
 
 const fieldClass =
@@ -26,12 +26,12 @@ const shortDay = (key: string) => {
 const shortDate = dateDmy;
 const daysPl = (n: number) => `${n} ${pluralPl(n, ["dzień", "dni", "dni"])}`;
 
-/** Termin wizyty względem dziś: „dziś”, „zaległe 2 dni”, „śr 21.10”. */
+/** Termin wizyty względem dziś: „dziś”, „zaległe 2 dni”, „śr 21.10”; dalej niż 300 dni z rokiem (przegląd za 5 lat). */
 function dueText(due: string, today: string): { text: string; late: boolean } {
   const diff = warrantyDaysLeft(due, today);
   if (diff === 0) return { text: "dziś", late: true };
   if (diff < 0) return { text: `zaległe ${daysPl(-diff)}`, late: true };
-  return { text: diff === 1 ? "jutro" : shortDay(due), late: false };
+  return { text: diff === 1 ? "jutro" : diff < 300 ? shortDay(due) : dayKeyDmy(due), late: false };
 }
 
 /**

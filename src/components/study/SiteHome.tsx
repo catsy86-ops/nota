@@ -39,6 +39,7 @@ import { dayStrip } from "@/lib/study/dayStrip";
 import { enterEntryCheck, useEntryCheck } from "@/lib/study/entryCheckStore";
 import { openCheckDay, recordKey } from "@/lib/study/entryCheck";
 import { latestPointPhotos } from "@/lib/study/points";
+import { pointsOnWallPhotos, wallShots } from "@/lib/study/wallPhotos";
 import { siteStages, toggleStage } from "@/lib/study/stages";
 import { setSiteStages } from "@/lib/study/siteActions";
 import { requestCardSection } from "@/lib/study/cardSection";
@@ -124,7 +125,7 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
     setSheetSiteFiller(() => setSite(fillName));
     return () => setSheetSiteFiller(null);
   }, [fillName]);
-  const { points } = useSitePoints(current?.id ?? "");
+  const { rooms, points } = useSitePoints(current?.id ?? "");
   const progress = useMemo(() => pointsProgress(points), [points]);
   const input = useRef<HTMLInputElement>(null);
   const faultInput = useRef<HTMLInputElement>(null);
@@ -212,7 +213,7 @@ export function SiteHome({ onOpenCard, onOpenJournal, tools }: { onOpenCard: (si
     entriesToday: todayEntries.length,
     stages,
     points,
-    pointsWithPhoto: new Set(latestPointPhotos(siteEntries).keys()),
+    pointsWithPhoto: new Set([...latestPointPhotos(siteEntries).keys(), ...pointsOnWallPhotos(rooms, points, wallShots(siteEntries))]),
     trade: tradeOf(current),
   });
   // P1.5: odhaczenie bieżącego etapu w 2 stuknięciach; „Cofnij” w dymku jest potwierdzeniem.

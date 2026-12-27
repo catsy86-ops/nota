@@ -38,6 +38,11 @@ afterEach(() => {
 });
 
 describe("SiteServicePanel — serwis i gwarancja", () => {
+  it("odległy termin ma rok (przegląd za 5 lat)", () => {
+    render(<SiteServicePanel site={siteWith([call({ due: "2031-10-19" })])} />);
+    expect(screen.getByText("wizyta 19.10.2031")).toBeInTheDocument();
+  });
+
   it("nowe zgłoszenie z terminem wizyty zapisuje się z datą", () => {
     render(<SiteServicePanel site={siteWith([])} />);
     fireEvent.change(screen.getByLabelText("Nowe zgłoszenie serwisowe"), { target: { value: "Kapie bateria" } });

@@ -119,11 +119,12 @@ const scopedPoints = (sp: SitePoints | undefined, scope: readonly string[] | und
     ? { rooms: sp.rooms.filter((r) => scope.includes(r.id)), points: sp.points.filter((p) => scope.includes(p.room)) }
     : null;
 
-/** Wpisy, których zdjęcia są na protokole: w odbiorze częściowym tylko z punktów wybranych pomieszczeń. */
+/** Wpisy, których zdjęcia są na protokole: w odbiorze częściowym tylko z punktów i ścian wybranych pomieszczeń. */
 function photoEntriesOf(entries: JournalEntry[], scoped: SitePoints | null): JournalEntry[] {
   if (!scoped) return entries;
   const ids = new Set(scoped.points.map((p) => p.id));
-  return entries.filter((e) => e.point !== undefined && ids.has(e.point));
+  const rooms = new Set(scoped.rooms.map((r) => r.id));
+  return entries.filter((e) => (e.point !== undefined && ids.has(e.point)) || (e.room !== undefined && rooms.has(e.room)));
 }
 
 /**
@@ -179,19 +180,19 @@ export function buildHandover(
   // Karta bez własnej listy ma domyślne etapy — wpis mógł zostać przypięty do jednego z nich.
   const stageList = siteStages(site);
   // Każde zdjęcie niesie czas swojego wpisu (wpisy są posortowane), żeby protokół mógł podpisać je datą.
-  const shots = (list: readonly JournalEntry[]) => list.flatMap((e) => e.images.map((ref) => ({ ref, at: e.at })));
-  const groups: { stage: string | null; shots: { ref: string; at: number }[] }[] = stageList
+  const shots = (list: readonly JournalEntry[]) => list.flatMap((e) => e.images.map((ref) => ({ ref, at: e.at, wall: e.wall !== undefined })));
+  const groups: { stage: string | null; shots: ReturnType<typeof shots> }[] = stageList
     .map((s) => ({ stage: s.name, shots: shots(photoEntries.filter((e) => e.stage === s.id)) }))
     .filter((g) => g.shots.length > 0);
   const known = new Set(stageList.map((s) => s.id));
   const rest = shots(photoEntries.filter((e) => !e.stage || !known.has(e.stage)));
   if (rest.length > 0) groups.push({ stage: null, shots: rest });
-  const photos = groups.flatMap((g) => g.shots.map((x) => x.ref));
-  let left = HANDOVER_PHOTOS_MAX;
+  const all = groups.flatMap((g) => g.shots);
+  // Zdjęcia ścian biorą tylko wolne miejsca: mają osobny PDF tras, a kilka pomieszczeń wypchnęłoby gotową robotę.
+  const printed = new Set([...all.filter((x) => !x.wall), ...all.filter((x) => x.wall)].slice(0, HANDOVER_PHOTOS_MAX));
   const photoGroups: HandoverPhotoGroup[] = groups
     .map((g) => {
-      const taken = g.shots.slice(0, Math.max(0, left));
-      left -= taken.length;
+      const taken = g.shots.filter((x) => printed.has(x));
       return { stage: g.stage, photos: taken.map((x) => x.ref), dates: taken.map((x) => x.at) };
     })
     .filter((g) => g.photos.length > 0);
@@ -216,9 +217,9 @@ export function buildHandover(
     remarks: entries
       .filter((e) => e.kind === "problem" && e.resolved === undefined)
       .map((e) => ({ at: e.at, text: e.text.trim().split("\n")[0] || "bez opisu", owner: e.owner, due: e.due, photosBefore: e.images.length, photosAfter: e.after?.length ?? 0 })),
-    photos: photos.slice(0, HANDOVER_PHOTOS_MAX),
+    photos: photoGroups.flatMap((g) => g.photos),
     photoGroups,
-    morePhotos: Math.max(0, photos.length - HANDOVER_PHOTOS_MAX),
+    morePhotos: all.length - printed.size,
     ...handoverPoints(entries, trade, scoped ?? sitePoints),
     signature: signature ? { ...signature } : null,
     signatureStale: !!signature && signatureStale(journal, site, sitePoints),

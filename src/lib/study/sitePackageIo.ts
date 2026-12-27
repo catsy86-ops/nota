@@ -8,7 +8,7 @@ import { ExplainedError } from "./failToast";
 import { entrySiteId, findSiteByName, siteKey, type SiteInfo } from "./sites";
 import { getStudy, replaceStages, restoreJournalEntry, saveSiteCard, setSitePlan, setSiteShortages, setSiteStages, siteDirectoryOf } from "./store";
 import type { JournalEntry } from "./journalEntry";
-import { getSitePoints, restoreRoom, savePoint } from "./pointsStore";
+import { getSitePoints, restoreRoom, savePoint, setNoRoutes } from "./pointsStore";
 import { applyMeasureImport, getSiteMeasure } from "./measureStore";
 import {
   buildSitePackage, collisionName, packageImageRefs, parseSitePackage, planImport, SITE_PACKAGE_IMAGE_BYTES, SITE_PACKAGE_IMAGES_BUDGET, SITE_PACKAGE_IMAGES_MAX, SITE_PACKAGE_MAX_BYTES,
@@ -222,6 +222,7 @@ export async function applySitePackage(pkg: SitePackage, target: ImportTarget): 
     // już istniejące) pojedynczo.
     const newRooms = new Set(plan.rooms.map((r) => r.id));
     for (const room of plan.rooms) restoreRoom(target.id, { room, points: plan.points.filter((p) => p.room === room.id) });
+    for (const r of plan.noRoutes) setNoRoutes(target.id, r.room, r.walls);
     for (const p of plan.points) if (!newRooms.has(p.room)) savePoint(target.id, p);
     applyMeasureImport(target.id, plan.measure);
     for (const e of plan.entries) restoreJournalEntry(e);

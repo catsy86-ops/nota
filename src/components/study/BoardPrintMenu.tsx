@@ -28,8 +28,7 @@ export function BoardPrintMenu({ site, canPrint }: { site: SiteInfo; /** Zapisuj
     try {
       const { buildBoardPdf, boardPdfName } = await import("@/lib/study/boardPdf");
       const sheet = buildBoardSheet(site, getSiteMeasure(site.id).circuits, today());
-      downloadBlob(await buildBoardPdf(sheet, id), boardPdfName(site.name, id));
-      toast.success(done);
+      if (await downloadBlob(await buildBoardPdf(sheet, id), boardPdfName(site.name, id)) === "saved") toast.success(done);
     } catch {
       pdfFailed("Nie udało się przygotować opisu rozdzielnicy");
     } finally {

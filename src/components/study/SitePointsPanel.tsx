@@ -16,11 +16,16 @@ import { haptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 import { toastWithUndo } from "@/lib/undoToast";
 import { HEIGHT_MAX, latestPointPhotos, pointCaption, pointPhotoPairs, pointsProgress, pointStage, pointType, POINT_STEPS, ROOM_NAME_MAX, sidesLabel, sidesName, stepLabel, type WaterPoint } from "@/lib/study/points";
-import { addPoint, addRoom, removePoint, removeRoom, renameRoom, restoreRoom, savePoint, togglePointStep, useSitePoints } from "@/lib/study/pointsStore";
+import { addPoint, addRoom, removePoint, removeRoom, renameRoom, restorePointSteps, restoreRoom, savePoint, togglePointStep, useSitePoints } from "@/lib/study/pointsStore";
 import { setPointCircuit } from "@/lib/study/boardStore";
 import { useSiteMeasure } from "@/lib/study/measureStore";
 import type { SiteInfo } from "@/lib/study/sites";
+import { COVER_STAGE_ID } from "@/lib/study/coverPhotos";
+import { siteStages } from "@/lib/study/stages";
+import { roomsMissingWalls, roomsWithWalls, wallShots } from "@/lib/study/wallPhotos";
 import { PointsEstimate } from "./PointsEstimate";
+import { RoomWallPhotos } from "./RoomWallPhotos";
+import { RoutesPdfMenu } from "./RoutesPdfMenu";
 import { TradeIcon } from "./TradeIcon";
 import { otherAuthor, useAuthor } from "@/lib/study/companyPrefs";
 import { cardVariant } from "@/components/ui/card";
@@ -60,6 +65,10 @@ export function SitePointsPanel({ site, journal }: { site: SiteInfo; journal: re
   const photos = useMemo(() => latestPointPhotos(journal), [journal]);
   // P2.5: przy punkcie po białym montażu — zdjęcie sprzed zakrycia obok zdjęcia po montażu.
   const pairs = useMemo(() => pointPhotoPairs(journal, points, tradeOf(site)), [journal, points, site]);
+  // E7: zdjęcia ścian przed zakryciem.
+  const walls = useMemo(() => wallShots(journal), [journal]);
+  const gaps = roomsMissingWalls(roomsWithWalls(rooms, points, walls, trade), walls);
+  const covered = siteStages(site).some((s) => s.id === COVER_STAGE_ID && s.done !== undefined);
   // P4.2: „Wszystko o tym punkcie” albo historia pomieszczenia.
   const [history, setHistory] = useState<{ title: string; points: WaterPoint[] } | null>(null);
   // H2.3: jedno ukryte pole aparatu na cały panel; `photoFor` mówi, którego punktu dotyczy zdjęcie.
@@ -121,7 +130,7 @@ export function SitePointsPanel({ site, journal }: { site: SiteInfo; journal: re
     // Kratka zaznacza też wcześniejsze kroki, a one idą z datą do protokołu klienta — dymek mówi, co doszło.
     const also = filled ? POINT_STEPS.slice(stage, index).map((s) => stepLabel(s, p.type, trade)) : [];
     toastWithUndo(filled ? `${label}: ${step}` : `${label}: cofnięto ${step}`,
-      () => savePoint(site.id, before), { id: `point-${p.id}`, description: also.length > 0 ? `Dopisano też: ${also.join(", ")}` : undefined });
+      () => restorePointSteps(site.id, before), { id: `point-${p.id}`, description: also.length > 0 ? `Dopisano też: ${also.join(", ")}` : undefined });
   }
 
   function addFromTemplate(templateId: string) {
@@ -307,6 +316,7 @@ export function SitePointsPanel({ site, journal }: { site: SiteInfo; journal: re
                     );
                   })}
                 </ul>
+                {roomsWithWalls([room], list, walls, trade).length > 0 && <RoomWallPhotos site={site} room={room} shots={walls} covered={covered} />}
                 <label className="flex items-center gap-2 text-xs text-muted-foreground">
                   <Plus className="size-3.5" aria-hidden />
                   <Select
@@ -328,6 +338,12 @@ export function SitePointsPanel({ site, journal }: { site: SiteInfo; journal: re
         );
       })}
 
+      {rooms.some((r) => walls.has(r.id)) && (
+        <div className="space-y-1.5" data-testid="site-routes">
+          {!covered && gaps.length > 0 && <p className="ui-hint">Brakuje zdjęć ścian: {gaps.map((r) => r.name).join(", ")}</p>}
+          <RoutesPdfMenu site={site} rooms={rooms} shots={walls} />
+        </div>
+      )}
       <PointsEstimate site={site} points={points} />
 
       {rooms.length === 0 && <p className="ui-hint" data-testid="site-points-empty">{`${pack.points.about} Stuknij gotowy zestaw niżej albo wpisz własną nazwę.`}</p>}

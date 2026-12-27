@@ -238,6 +238,55 @@ test("pomiary: obwód, wynik, zła liczba, PDF; u hydraulika panelu nie ma @mobi
   await expect(panel).toHaveCount(0);
 });
 
+test("następny przegląd: termin po podpisie, nowy protokół z tych samych obwodów i „Cofnij” @mobile", async ({ page }) => {
+  await skipCompanyQuestion(page);
+  await start(page, { on: ["elektryk"], def: "elektryk" });
+  await page.goto("/praca");
+  await page.getByRole("button", { name: /Nowa budowa/ }).first().click();
+  const dialog = page.getByRole("dialog", { name: /Nowa budowa/ });
+  await dialog.getByLabel("Nazwa budowy").fill("Klonowa 5");
+  await dialog.getByRole("button", { name: "Utwórz budowę" }).click();
+  const panel = await inCard(page.getByTestId("site-card"), "site-measure");
+  await panel.getByLabel("Nazwa nowego obwodu").fill("Gniazda kuchnia");
+  await panel.getByRole("button", { name: "Dodaj", exact: true }).click();
+  const row = panel.getByTestId("measure-circuit");
+  await row.getByRole("button", { expanded: false }).first().click();
+  await row.getByLabel(/Pętla zwarcia/).fill("0,42");
+  await row.getByRole("button", { expanded: true }).first().click();
+  await panel.getByLabel("Data pomiarów").fill("2026-12-27");
+  await expect(panel.getByTestId("next-inspection")).toHaveCount(0);
+
+  await panel.getByRole("button", { name: "Podpisz" }).click();
+  const signing = page.getByTestId("measure-signature");
+  await untilOpaque(signing);
+  const pad = signing.getByLabel(/Pole podpisu/);
+  await pad.scrollIntoViewIfNeeded();
+  const box = (await pad.boundingBox())!;
+  await page.mouse.move(box.x + 30, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 140, box.y + box.height / 3, { steps: 6 });
+  await page.mouse.up();
+  await signing.getByRole("button", { name: "Zapisz podpis" }).click();
+
+  const next = panel.getByTestId("next-inspection");
+  await expect(next.getByLabel("Termin przeglądu")).toHaveValue("2031-12-27");
+  await next.getByRole("button", { name: "Dodaj przegląd" }).click();
+  await expect(next.getByTestId("next-inspection-state")).toContainText("27.12.2031");
+  expect((await new AxeBuilder({ page }).withTags(AXE_TAGS).include('[data-testid="next-inspection"]').analyze()).violations.map((v) => v.id)).toEqual([]);
+
+  await next.getByRole("button", { name: "Zrób nowy protokół z tych samych obwodów" }).click();
+  const confirm = page.getByTestId("new-protocol");
+  const download = page.waitForEvent("download");
+  await confirm.getByRole("button", { name: "Zapisz PDF" }).click();
+  await download;
+  await confirm.getByRole("button", { name: "Zrób nowy protokół" }).click();
+  await expect(row).toContainText("bez wyników");
+  await expect(next).toHaveCount(0);
+  await undoIn(page, "Nowy protokół jest gotowy").click();
+  await expect(row).toContainText("0,42 Ω");
+  await expect(next).toBeVisible();
+});
+
 test("rozdzielnica: obwody z punktów, RCD, kolejność palcem, wpisywanie po kolei i opis do druku @mobile", async ({ page }, info) => {
   test.setTimeout(90_000);
   await start(page, { on: ["elektryk"], def: "elektryk" });
@@ -478,4 +527,37 @@ test("kalkulatory elektryka: linia zasilająca, kilka obwodów razem, pętla, mo
     for (const [i, name] of ["Spadek napięcia", "Przekrój i zabezpieczenie", "Największa pętla zwarcia", "Moc mieszkania", "Wielkość rozdzielnicy"].entries())
       await calc.getByRole("region", { name }).screenshot({ path: `${process.env.SHOT_DIR}/e6-${i}.png` });
   }
+});
+
+test("zdjęcia ścian przed zakryciem: braki, „bez przewodów” i PDF dla klienta @mobile", async ({ page }) => {
+  await start(page, { on: ["elektryk"], def: "elektryk" });
+  await skipCompanyQuestion(page);
+  await page.goto("/praca");
+  await page.getByRole("button", { name: /Nowa budowa/ }).first().click();
+  const dialog = page.getByRole("dialog", { name: /Nowa budowa/ });
+  await dialog.getByLabel("Nazwa budowy").fill("Klonowa 3");
+  await dialog.getByRole("button", { name: "Utwórz budowę" }).click();
+  const card = page.getByTestId("site-card");
+  const points = await inCard(card, "site-points");
+  await points.getByRole("button", { name: /^\+ Kuchnia/ }).click();
+  const walls = points.getByTestId("room-walls");
+  await expect(walls).toContainText("Brakuje: ściana 1, 2, 3, 4");
+  await walls.getByRole("button", { name: /Zdjęcia ścian/ }).click();
+
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
+  await walls.getByRole("button", { name: "Zrób zdjęcie: Kuchnia · Ściana 1" }).click();
+  await walls.getByTestId("wall-photo-input").setInputFiles({ name: "sciana.png", mimeType: "image/png", buffer: png });
+  await expect(walls.getByRole("img", { name: "Przed zakryciem: Kuchnia · Ściana 1" })).toBeVisible();
+  for (const n of [2, 3]) await walls.getByRole("button", { name: `Ściana ${n}: bez przewodów` }).click();
+  await expect(walls.getByTestId("room-walls-missing")).toHaveText("Brakuje: ściana 4");
+  await expect(points.getByTestId("site-routes")).toContainText("Brakuje zdjęć ścian: Kuchnia");
+  expect(await walls.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+  expect((await new AxeBuilder({ page }).withTags(AXE_TAGS).include("[data-testid='room-walls']").analyze()).violations.map((v) => v.id)).toEqual([]);
+  if (process.env.SHOT_DIR) await walls.screenshot({ path: `${process.env.SHOT_DIR}/e7.png` });
+
+  await points.getByRole("button", { name: "Zdjęcia tras dla klienta" }).click();
+  const download = page.waitForEvent("download");
+  await page.getByRole("menuitem", { name: "Zapisz PDF" }).click();
+  if (process.env.SHOT_DIR) await (await download).saveAs(`${process.env.SHOT_DIR}/e7.pdf`);
+  expect((await download).suggestedFilename().replace(/_/g, " ")).toMatch(/Trasy przed zakryciem.*Klonowa 3.*\.pdf$/);
 });

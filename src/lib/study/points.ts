@@ -34,6 +34,8 @@ export interface Room {
   id: string;
   name: string;
   order: number;
+  /** Ściany bez przewodów (`wallPhotos.ts`) — nie potrzebują zdjęcia przed zakryciem; brak = żadna. */
+  noRoutes?: string[];
 }
 
 export interface WaterPoint {
@@ -73,7 +75,8 @@ export function cleanRoom(raw: unknown): Room | null {
   if (!r || typeof r !== "object" || !isId(r.id)) return null;
   const name = typeof r.name === "string" ? r.name.trim().replace(/\s+/g, " ").slice(0, ROOM_NAME_MAX) : "";
   if (!name) return null;
-  return { id: r.id, name, order: num(r.order) };
+  const noRoutes = Array.isArray(r.noRoutes) ? [...new Set(r.noRoutes.filter((w): w is string => typeof w === "string" && w.length > 0 && w.length <= 16))].slice(0, 16) : [];
+  return { id: r.id, name, order: num(r.order), ...(noRoutes.length ? { noRoutes } : {}) };
 }
 
 export function cleanPoint(raw: unknown): WaterPoint | null {

@@ -1088,6 +1088,15 @@ Plan: `docs-zrobione/plan-ui-motywy-2026-10-27.md`. Faza 0 porządkuje, jak skó
 - **Testy:** `src/hooks/useModalOpenMark.test.tsx` (okna zagnieżdżone); e2e @smoke 39/39 (chromium + pixel-7), `site-home`, `site-diary-pdf`, `journal-tools-sheet`, `settings-a11y`, `note-props`, `private-notes` 59/59; pomiar w `docs/PERFORMANCE.md`. Po zmianie pełne axe (`e2e/a11y.spec.ts` + `settings-a11y.spec.ts`, wszystkie style i rozmiary) 362/362; dwa przekroczenia czasu `page.goto` przy dwóch procesach przeszły w powtórce na jednym.
 - **Commit:** `fb07a1ad`, 2026-12-07; zmienna na stałe — `a89b6f97`, 2026-12-08.
 
+## Escape zaraz po otwarciu okna nad oknem (2026-12-27)
+
+- **Co robi:** Escape zamyka zawsze okno na wierzchu, także wciśnięty w chwili jego otwarcia. Wcześniej Escape zaraz po otwarciu protokołu odbioru zamykał kartę budowy razem z protokołem.
+- **Gdzie jest:** `src/lib/overlayLayers.ts` (`installOverlayLayerSync`), wołane w `src/main.tsx` przed zamontowaniem aplikacji.
+- **Jak działa:** Radix (`react-dismissable-layer`) słucha Escape tylko na najwyższej warstwie. Po dodaniu warstwy ogłasza to zdarzeniem `dismissableLayer.update`, a nasłuch przepina dopiero w następnym renderze, który React odkłada do osobnego zadania przeglądarki. W tej przerwie nowe okno było widoczne i miało fokus, ale Escape odbierało okno pod spodem. Nasłuch zatrzymuje to zdarzenie i w mikrozadaniu wysyła je ponownie w `flushSync`, więc przepięcie kończy się w tym samym zadaniu, w którym pojawiło się okno. Rozwiązanie jest jedno dla wszystkich warstw Radixa (okna, arkusze, alerty, menu), bez zmian w komponentach.
+- **Ograniczenia i pułapki:** `dismissableLayer.update` to wewnętrzna nazwa Radixa; po jej zmianie poprawka przestanie działać po cichu, a wykryje to test. Nasłuch musi być zarejestrowany przed pierwszą warstwą. `src/test/setup.ts` go nie włącza. Test takiego wyścigu nie może używać `act` do otwarcia okna, bo `act` sam opróżnia kolejkę Reacta i chowa błąd.
+- **Testy:** `src/components/study/siteCardEscape.test.tsx`; w przeglądarce `e2e/electrician.spec.ts` („dzień elektryka”).
+- **Commit:** zob. `git log` („Escape”), 2026-12-27.
+
 ## Wspólne — Cofnij zgłasza porażkę, RPC Workerów nie wisi (Fala 1, 1.1 i 1.3 planu dopracowania, 2026-12-18)
 
 - **Co robi:** „Cofnij” w dymku pokazuje „Cofnięto” tylko wtedy, gdy cofnięcie naprawdę się udało. Gdy nie wyszło, pokazuje „Nie udało się cofnąć”. Gdy Worker padnie (wyszukiwanie, graf, AI, DXF), czekające wywołania kończą się błędem zamiast wisieć bez końca. Następne wywołanie uruchamia nowy Worker.
