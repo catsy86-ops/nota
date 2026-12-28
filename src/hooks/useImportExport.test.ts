@@ -63,11 +63,11 @@ describe("useImportExport — handleImport", () => {
   });
 });
 
-describe("useImportExport — ?share= link handling", () => {
-  it("decodes a share link, asks first (S7), adds the note only after \"Dodaj\" and strips the query param", async () => {
+describe("useImportExport — share link handling", () => {
+  it.each(["#", "?"])("decodes a %sshare= link, asks first (S7), adds the note only after \"Dodaj\" and strips the address", async (sign) => {
     const payload = { t: "Tytuł", c: "Treść", co: "mint", l: ["dom"], cl: [] };
     const encoded = btoa(encodeURIComponent(JSON.stringify(payload)));
-    window.history.replaceState({}, "", `/?share=${encoded}`);
+    window.history.replaceState({}, "", `/${sign}share=${encoded}`);
     const addNote = vi.fn();
 
     renderHook(() => useImportExport(vi.fn(), addNote));
@@ -78,20 +78,35 @@ describe("useImportExport — ?share= link handling", () => {
     opts.action.onClick();
     expect(addNote).toHaveBeenCalledWith("Tytuł", "Treść", "mint", ["dom"], null, [], []);
     expect(toast.success).toHaveBeenCalledWith("Zaimportowano udostępnioną notatkę");
-    expect(window.location.search).toBe("");
+    expect(window.location.search + window.location.hash).toBe("");
   });
 
-  it("shows an error toast and does not add a note for a malformed share link", async () => {
-    window.history.replaceState({}, "", "/?share=not-valid-base64!!!");
+  it("reads a link opened in an already running tab (hashchange)", () => {
+    const { unmount } = renderHook(() => useImportExport(vi.fn(), vi.fn()));
+    expect(toast).not.toHaveBeenCalled();
+    window.history.replaceState({}, "", `/#share=${btoa(encodeURIComponent(JSON.stringify({ t: "Później" })))}`);
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+    expect(toast).toHaveBeenCalledWith("Dodać udostępnioną notatkę?", expect.objectContaining({ description: "Później" }));
+    expect(window.location.hash).toBe("");
+
+    unmount();
+    window.history.replaceState({}, "", "/#share=abc");
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it.each(["/#share=not-valid-base64!!!", "/?share=not-valid-base64!!!", "/#share=%E0%A4%A"])("shows an error toast and does not add a note for a malformed link %s", async (path) => {
+    window.history.replaceState({}, "", path);
     const addNote = vi.fn();
 
     renderHook(() => useImportExport(vi.fn(), addNote));
 
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Nieprawidłowy link udostępniania"));
     expect(addNote).not.toHaveBeenCalled();
+    expect(window.location.search + window.location.hash).toBe("");
   });
 
-  it("does nothing when there is no ?share= param", () => {
+  it("does nothing when there is no share param", () => {
     const addNote = vi.fn();
     renderHook(() => useImportExport(vi.fn(), addNote));
 

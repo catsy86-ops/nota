@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { checkPlanFile, sniffImage } from "./imageSniff";
+import { sniffImage } from "@/lib/imageHeader";
+import { checkPlanFile } from "./imageSniff";
 
 const bytes = (...parts: (number[] | string)[]) =>
   new Uint8Array(parts.flatMap((p) => (typeof p === "string" ? p.split("").map((c) => c.charCodeAt(0)) : p)));

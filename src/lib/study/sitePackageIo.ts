@@ -1,7 +1,7 @@
 import { imageStore, isImageRef } from "@/lib/imageStore";
 import { sha256Hex } from "@/lib/sha256";
 import { yjsStore } from "@/lib/yjsStore";
-import { sniffImage } from "@/lib/plans/imageSniff";
+import { sniffImage } from "@/lib/imageHeader";
 import { canCompress, compressBudowa, COMPRESS_MIN_BYTES, decompressBudowa } from "./budowaCompression";
 import { currentAuthor } from "./companyPrefs";
 import { ExplainedError } from "./failToast";

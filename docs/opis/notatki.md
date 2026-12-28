@@ -1125,3 +1125,21 @@ Na wolnym urządzeniu (średnio ponad 1,5 s na fragment) karta mówi to wprost i
 - **Ograniczenia i pułapki.** Ginie najwyżej ostatnia sekunda. Nagranie z Pracy też trafia do nowej notatki, nie do wpisu. Gdy plik odrzuci magazyn (brak miejsca, limit), formularz rzuca `recordingRejected()` (`voiceSupport.ts`), więc fragmenty zostają do odzyskania. Przy pełnej pamięci fragmenty też mogą się nie zapisać: `kept()` rejestratora to sprawdza, a `recordingLostToast` (`src/lib/recordingLost.ts`) obiecuje odzyskanie tylko przy całym nagraniu na dysku, inaczej daje przycisk „Pobierz”; pusty plik i duplikat ich nie trzymają. Rejestrator wczytuje `VoiceRecorderPart.tsx`: po nieudanym pobraniu zamyka nagrywanie, a następne „Nagraj” próbuje od nowa. Nie sprawdzone na prawdziwym iPhonie i w APK.
 - **Testy.** `voiceFragments.test.ts`, `voiceRecorder.test.ts`, `VoiceRecovery.test.tsx`, `e2e/voice-note.spec.ts` (1.5, z prawdziwym odtworzeniem).
 - **Commit.** zob. `git log` (krok 1.5), 2026-12-26.
+
+## Notatki — link do notatki bez treści w dziennikach serwera (2026-12-28)
+
+- **Co robi.** „Udostępnij” → „Kopiuj link” kopiuje adres z całą notatką (tytuł, treść, lista, etykiety, kolor; bez zdjęć i załączników). Po otwarciu aplikacja pyta „Dodać udostępnioną notatkę?” i zapisuje dopiero po „Dodaj”.
+- **Gdzie jest.** `src/lib/shareLink.ts` (`shareLink`, `takeShareParam`, `parseShareParam`), `src/lib/publicOrigin.ts` (`PUBLIC_ORIGIN`, `publicOrigin`), `src/components/ShareNoteDialog.tsx`, `src/hooks/useImportExport.ts`, `src/lib/startView.ts` (`launchPath`).
+- **Jak działa.** Treść jest po `#` (`#share=`), a tej części adresu przeglądarka nie wysyła do serwera. `takeShareParam` czyta najpierw `#share=`, potem dawne `?share=`, i zdejmuje parametr z adresu, zostawiając resztę. Odczyt następuje przy starcie i na `hashchange`, bo link otwarty w działającej karcie zmienia sam fragment. Adres z fragmentem nie jest przekierowywany na dział startowy; wcześniej ginęły tak też `#pair=` i `#wyglad=`. W APK strona działa pod `https://localhost`, więc linki do notatki, parowania i wyglądu dostają adres produkcyjny.
+- **Ograniczenia i pułapki.** Link nie jest szyfrowany: kto go ma, czyta notatkę. Stary link `?share=` przy otwarciu nadal trafia do dzienników, a stara wersja aplikacji nie rozpozna nowego linku, dopóki się nie zaktualizuje. Zmiana domeny wymaga zmiany `PUBLIC_ORIGIN`. Zakładka do zapisu stron w APK nadal ma adres `localhost`.
+- **Testy.** `src/lib/shareLink.test.ts`, `src/hooks/useImportExport.test.ts`, `src/components/ShareNoteDialog.test.tsx`, `src/lib/startView.test.ts`, `e2e/share-link.spec.ts`.
+- **Commit.** zob. `git log`, 2026-12-28.
+
+## Notatki — limit pikseli obrazu przed otwarciem (2026-12-28)
+
+- **Co robi.** Obraz ponad 120 Mpx nie jest dodawany, nawet gdy plik jest mały, bo mógłby zawiesić telefon. Pojawia się „Obrazek ma za dużo pikseli (limit 120 Mpx)”, a treść notatki i pozostałe pliki z tej samej partii zostają.
+- **Gdzie jest.** `src/lib/imageHeader.ts` (`sniffImage`, `imagePixels`, `blobPixels`), `src/lib/imagePrepare.ts` (`MAX_IMAGE_PIXELS`, `hasTooManyPixels`, `prepareImageOrReason`, `pixelLimitNotice`). Używają ich `useNoteImages.ts`, `AddNoteBar.tsx`, `shareInbox.ts`, `inboxFiles.ts` i `import/commit.ts`.
+- **Jak działa.** Wymiary PNG, JPEG, WebP i GIF są czytane z pierwszych 64 KB pliku, bez dekodowania; JPEG z dużymi metadanymi jest czytany w całości. Dekoder potrzebuje ok. 4 bajtów na piksel, więc 120 Mpx to ok. 480 MB. Zdjęcia 108 Mpx przechodzą, 200 Mpx już nie. `prepareImage` zwraca `null`, więc limit obejmuje też zdjęcia w Pracy i dowody długów. Plany używają tego samego czytnika, ale mają własne limity.
+- **Ograniczenia i pułapki.** HEIC, AVIF, SVG i pliki z uszkodzonym nagłówkiem mają nieznane wymiary i idą dalej jak dotąd. Limit nie obejmuje obrazów już zapisanych ani przychodzących z synchronizacji i kopii (odrzucenie groziłoby utratą danych), załączników, miniatur skarbca, skanu QR i zdjęć w Diecie.
+- **Testy.** `src/lib/imagePrepare.test.ts`, `src/lib/shareInbox.test.ts`, `src/hooks/useNoteImages.test.ts`, `src/lib/import/commit.test.ts`, `src/lib/plans/imageSniff.test.ts`.
+- **Commit.** zob. `git log`, 2026-12-28.

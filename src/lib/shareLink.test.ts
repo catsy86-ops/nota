@@ -1,9 +1,9 @@
-import { describe, it, expect } from "vitest";
-import { encodeShareParam, parseShareParam, SHARE_PARAM_MAX_CHARS } from "./shareLink";
+import { beforeEach, describe, it, expect } from "vitest";
+import { encodeShareParam, parseShareParam, shareLink, SHARE_PARAM_MAX_CHARS, takeShareParam } from "./shareLink";
 
 const enc = (v: unknown) => btoa(encodeURIComponent(JSON.stringify(v)));
 
-describe("link udostępniania (?share=)", () => {
+describe("link udostępniania (share=)", () => {
   it("round-trip poprawnej notatki", () => {
     const raw = encodeShareParam({ title: "Zażółć", content: "treść", checklist: [{ id: "1", text: "a", checked: true }], labels: ["x"], color: "mint" });
     expect(parseShareParam(raw)).toEqual({ title: "Zażółć", content: "treść", color: "mint", labels: ["x"], checklist: [{ id: "1", text: "a", checked: true }] });
@@ -41,5 +41,49 @@ describe("link udostępniania (?share=)", () => {
     const r = parseShareParam(raw)!;
     expect(r.title).toBe("x");
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+  });
+});
+
+describe("adres linku: fragment zamiast zapytania", () => {
+  const note = { title: "Zażółć ~~~", content: "a~b ~ c?&#=+", checklist: [], labels: [], color: "mint" as const };
+  const here = () => window.location.pathname + window.location.search + window.location.hash;
+  beforeEach(() => window.history.replaceState(null, "", "/"));
+
+  it("nowy link ma treść po #, a zapytanie jest puste", () => {
+    const url = new URL(shareLink(note, "https://n.example"));
+    expect(url.origin + url.pathname).toBe("https://n.example/");
+    expect(url.search).toBe("");
+    expect(url.hash.startsWith("#share=")).toBe(true);
+  });
+
+  it("nowy i stary link dają tę samą notatkę i znikają z adresu bez nowego wpisu w historii", () => {
+    const encoded = encodeShareParam(note);
+    expect(encoded).toContain("+"); // „+” w zapytaniu czyta się jako spacja — stary link też ma to przetrwać
+    for (const path of [shareLink(note, ""), `/?share=${encoded}`]) {
+      window.history.replaceState({ idx: 3 }, "", path);
+      const entries = window.history.length;
+      expect(parseShareParam(takeShareParam()!)).toMatchObject({ title: note.title, content: note.content, color: "mint" });
+      expect(here()).toBe("/");
+      expect(window.history.length).toBe(entries);
+      expect(window.history.state).toEqual({ idx: 3 });
+      expect(takeShareParam()).toBeNull();
+    }
+  });
+
+  it("inne parametry, fragment i ścieżka zostają; fragment wygrywa z zapytaniem", () => {
+    window.history.replaceState(null, "", "/kalendarz?q=kot&share=stary&x=1#share=nowy&v=3");
+    expect(takeShareParam()).toBe("nowy");
+    expect(here()).toBe("/kalendarz?q=kot&x=1#v=3");
+    window.history.replaceState(null, "", "/?share=stary#sekcja");
+    expect(takeShareParam()).toBe("stary");
+    expect(here()).toBe("/#sekcja");
+  });
+
+  it("adres bez linku (także Web Share Target) zostaje nietknięty", () => {
+    for (const path of ["/share?share-title=a%20b&share-text=c", "/#pair=ABCDEFGHJKMN", "/?new=1#sekcja"]) {
+      window.history.replaceState(null, "", path);
+      expect(takeShareParam()).toBeNull();
+      expect(here()).toBe(path);
+    }
   });
 });

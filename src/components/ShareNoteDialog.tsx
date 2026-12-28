@@ -4,7 +4,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import type { Note } from "@/hooks/useNotes";
 import { toast } from "sonner";
-import { encodeShareParam } from "@/lib/shareLink";
+import { publicOrigin } from "@/lib/publicOrigin";
+import { shareLink } from "@/lib/shareLink";
 import { downloadBlob } from "@/lib/downloadBlob";
 
 interface ShareNoteDialogProps {
@@ -34,10 +35,6 @@ export default function ShareNoteDialog({ note, open, onOpenChange }: ShareNoteD
     return text.trim();
   }
 
-  function noteToShareUrl(): string {
-    return `${window.location.origin}?share=${encodeShareParam(note)}`;
-  }
-
   async function copyText() {
     await navigator.clipboard.writeText(noteToText());
     setCopied(true);
@@ -46,8 +43,7 @@ export default function ShareNoteDialog({ note, open, onOpenChange }: ShareNoteD
   }
 
   async function copyLink() {
-    const url = noteToShareUrl();
-    await navigator.clipboard.writeText(url);
+    await navigator.clipboard.writeText(shareLink(note, publicOrigin()));
     toast.success("Skopiowano link do notatki");
   }
 

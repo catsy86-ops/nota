@@ -1,7 +1,7 @@
 import { unregisterAppSW } from "@/lib/registerSW";
 
 /** Pamięci z samymi plikami aplikacji (`vite.config.ts`, `runtimeCaching`). Skrzynka udostępnień i znaczniki powiadomień zostają. */
-const APP_FILE_CACHES = new Set(["work-files", "ocr-engine", "mermaid-engine", "pdf-fonts", "skin-fonts", "html-navigations", "static-assets", "media-assets"]);
+const APP_FILE_CACHES = new Set(["work-files", "work-ready", "ocr-engine", "mermaid-engine", "pdf-fonts", "skin-fonts", "html-navigations", "static-assets", "media-assets"]);
 const isAppFileCache = (name: string) => APP_FILE_CACHES.has(name) || name.startsWith("workbox-precache");
 
 /**

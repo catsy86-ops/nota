@@ -4,7 +4,7 @@ import type { Note, useNotes } from "@/hooks/useNotes";
 import { yjsStore } from "@/lib/yjsStore";
 import { toastWithUndo } from "@/lib/undoToast";
 import { pluralPl } from "@/lib/plural";
-import { parseShareParam } from "@/lib/shareLink";
+import { parseShareParam, takeShareParam } from "@/lib/shareLink";
 import { logSecurity } from "@/lib/diagnostics";
 import type { ImportPlan } from "@/lib/import";
 import { LAUNCH_FILES_EVENT, takeLaunchFiles } from "@/lib/fileLaunch";
@@ -12,7 +12,7 @@ import { SIGNALS } from "@/lib/storage/names";
 
 type AddNote = ReturnType<typeof useNotes>["addNote"];
 
-/** Import-from-JSON flow, plus one-shot handling of a `?share=` note-import link. */
+/** Import-from-JSON flow, plus handling of a `#share=` (old: `?share=`) note-import link. */
 export function useImportExport(importNotes: (notes: Note[]) => void, addNote: AddNote) {
   const handleImport = useCallback(async () => {
     try {
@@ -29,31 +29,34 @@ export function useImportExport(importNotes: (notes: Note[]) => void, addNote: A
   }, [importNotes]);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const shareData = params.get("share");
-    if (shareData) {
+    const readShareLink = () => {
+      const raw = takeShareParam();
+      if (!raw) return;
       // Adres to wejście z zewnątrz: kształt i rozmiary sprawdza `parseShareParam`.
-      const shared = parseShareParam(shareData);
-      if (shared) {
-        // Link z zewnątrz nie dopisuje notatki sam (synchronizuje się na inne urządzenia) — najpierw pytamy (S7 audytu).
-        toast("Dodać udostępnioną notatkę?", {
-          description: shared.title || "Bez tytułu",
-          duration: Infinity,
-          action: {
-            label: "Dodaj",
-            onClick: () => {
-              addNote(shared.title, shared.content, shared.color, shared.labels, null, [], shared.checklist);
-              toast.success("Zaimportowano udostępnioną notatkę");
-            },
-          },
-          cancel: { label: "Pomiń", onClick: () => undefined },
-        });
-      } else {
-        logSecurity("rejected-share-link", "link ?share= odrzucony (zły kształt lub rozmiar)");
+      const shared = parseShareParam(raw);
+      if (!shared) {
+        logSecurity("rejected-share-link", "link share= odrzucony (zły kształt lub rozmiar)");
         toast.error("Nieprawidłowy link udostępniania");
+        return;
       }
-      window.history.replaceState({}, "", window.location.pathname);
-    }
+      // Link z zewnątrz nie dopisuje notatki sam (synchronizuje się na inne urządzenia) — najpierw pytamy (S7 audytu).
+      toast("Dodać udostępnioną notatkę?", {
+        description: shared.title || "Bez tytułu",
+        duration: Infinity,
+        action: {
+          label: "Dodaj",
+          onClick: () => {
+            addNote(shared.title, shared.content, shared.color, shared.labels, null, [], shared.checklist);
+            toast.success("Zaimportowano udostępnioną notatkę");
+          },
+        },
+        cancel: { label: "Pomiń", onClick: () => undefined },
+      });
+    };
+    readShareLink();
+    // Link otwarty w karcie, która już stoi na `/`, zmienia sam fragment — strona się nie przeładowuje.
+    window.addEventListener("hashchange", readShareLink);
+    return () => window.removeEventListener("hashchange", readShareLink);
   }, [addNote]);
 
   return { handleImport };

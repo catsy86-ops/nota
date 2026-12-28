@@ -1,5 +1,5 @@
 import { addAttachmentFiles, type Attachment, type AddAttachmentsResult } from "@/lib/attachments";
-import { prepareImage } from "@/lib/imagePrepare";
+import { prepareImageOrReason } from "@/lib/imagePrepare";
 import { imageStore, type ImageStore } from "@/lib/imageStore";
 
 /**
@@ -108,6 +108,8 @@ export interface ImportedFiles {
   unsupported: string[];
   /** Obrazy, których nie udało się zmniejszyć do limitu. */
   skippedImages: number;
+  /** Obrazy odrzucone przed dekodowaniem: za dużo pikseli (`MAX_IMAGE_PIXELS`). */
+  tooManyPixels: number;
   /** Odrzucone załączniki (limit, duplikat, quota) — do komunikatu. */
   rejected: AddAttachmentsResult["rejected"];
 }
@@ -121,7 +123,7 @@ export function isShareableAttachment(type: string): boolean {
 }
 
 /**
- * Rozdziela udostępnione pliki: obrazy przechodzą przez `prepareImage` i
+ * Rozdziela udostępnione pliki: obrazy przechodzą przez `prepareImageOrReason` i
  * `imageStore` (jak w pasku dodawania), PDF jako załącznik. `used` to
  * rozmiary załączników już obecnych w aplikacji — do limitu łącznego.
  */
@@ -130,14 +132,19 @@ export async function importSharedFiles(files: File[], used: Map<string, number>
   const attachFiles: File[] = [];
   const unsupported: string[] = [];
   let skippedImages = 0;
+  let tooManyPixels = 0;
 
   for (const file of files) {
     if (isShareableAttachment(file.type)) {
       attachFiles.push(file);
     } else if (isShareableImage(file.type)) {
-      const prepared = await prepareImage(file);
-      if (!prepared) { skippedImages++; continue; }
-      images.push(await store.putBlob(prepared));
+      const prepared = await prepareImageOrReason(file);
+      if (!prepared.ok) {
+        if (prepared.reason === "pixels") tooManyPixels++;
+        else skippedImages++;
+        continue;
+      }
+      images.push(await store.putBlob(prepared.blob));
     } else {
       unsupported.push(file.name || "plik");
     }
@@ -146,5 +153,5 @@ export async function importSharedFiles(files: File[], used: Map<string, number>
   const { added, rejected } = attachFiles.length
     ? await addAttachmentFiles(attachFiles, { current: [], used, store })
     : { added: [], rejected: [] };
-  return { images, attachments: added, unsupported, skippedImages, rejected };
+  return { images, attachments: added, unsupported, skippedImages, tooManyPixels, rejected };
 }

@@ -14,7 +14,7 @@ import { getViewPrefs } from "@/lib/viewPrefs";
 import { ColorPicker, colorClasses } from "./ColorPicker";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
-import { prepareImage } from "@/lib/imagePrepare";
+import { pixelLimitNotice, prepareImageOrReason } from "@/lib/imagePrepare";
 import { htmlToMarkdown } from "@/lib/htmlToMarkdown";
 import { IconButton } from "@/components/ui/icon-button";
 import type { NoteColor, ChecklistItem } from "@/hooks/useNotes";
@@ -532,16 +532,24 @@ export const AddNoteBar = forwardRef<{ expand: (action?: ComposerAction, prefill
       return;
     }
     let skipped = 0;
+    let tooManyPixels = 0;
+    let added = 0;
     try {
       for (const file of files) {
-        const prepared = await prepareImage(file);
-        if (!prepared) { skipped++; continue; }
-        const ref = await imageStore.putBlob(prepared);
+        const prepared = await prepareImageOrReason(file);
+        if (!prepared.ok) {
+          if (prepared.reason === "pixels") tooManyPixels++;
+          else skipped++;
+          continue;
+        }
+        const ref = await imageStore.putBlob(prepared.blob);
+        added++;
         setImages((prev) => [...prev, ref]);
       }
     } catch {
       toast.error("Nie udało się zapisać obrazka", { description: "Brakuje miejsca w pamięci przeglądarki. Usuń stare notatki z obrazkami i spróbuj ponownie." });
     }
+    if (tooManyPixels > 0) toast.error(...pixelLimitNotice(tooManyPixels, added > 0));
     if (skipped > 0) {
       toast.error(skipped === 1 ? "Nie udało się zmniejszyć obrazka do 2 MB" : `${skipped} ${pluralPl(skipped, ["obrazka", "obrazków", "obrazków"])} nie udało się zmniejszyć do 2 MB`);
     }

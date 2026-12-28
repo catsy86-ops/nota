@@ -1,5 +1,6 @@
 import { olderDevices, SCHEMA_VERSION } from "@/lib/formatSchema";
 import { pairLink, pairTextIsV3 } from "@/lib/pairLink";
+import { publicOrigin } from "@/lib/publicOrigin";
 import { useEffect, useState } from "react";
 import { lazyPart } from "@/lib/lazyOptional";
 import { QRCodeSVG } from "qrcode.react";
@@ -175,7 +176,7 @@ export function SyncSettings({ prefillCode, prefillV3 }: Props) {
   }
 
   const pairUrl = syncState.code
-    ? pairLink(window.location.origin, window.location.pathname, syncState.code, groupIsV3Only())
+    ? pairLink(publicOrigin(), window.location.pathname, syncState.code, groupIsV3Only())
     : "";
   const codeIsLong = !!syncState.code && codeKind(syncState.code) === "long";
   const legacyIdle = legacyRoom ? readLegacyIdle() : null;

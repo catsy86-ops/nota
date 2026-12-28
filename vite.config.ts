@@ -50,7 +50,7 @@ const notHtml = { cacheWillUpdate: async ({ response }: { response: Response }) 
 
 // https://vitejs.dev/config/
 /** Paczki wczytane zawsze przy starcie (`index.html`), pomijane na listach wstępnego pobierania. */
-const STARTUP_CHUNKS = /^assets\/(rolldown-runtime|vendor-react|vendor-radix|names|diagnostics|preload-helper|notify|dateFormat|noteProps|sha256|withTimeout|imageStore|reminderRepeat|wikiLinks|imageEmbeds|yjs|yjsStore|attachments|createLucideIcon|utils|saveStatus|safeProjection|reminderSpec|vaultBlobRefs|noteLook|journalRefs|planRefs|button|persistedStore|plural)-[\w-]{8}\.js$/;
+const STARTUP_CHUNKS = /^assets\/(rolldown-runtime|vendor-(react|radix|yjs|dnd)|index)-[\w-]{8}\.js$/;
 
 export default defineConfig(() => ({
   define: {
@@ -264,6 +264,12 @@ export default defineConfig(() => ({
             // Bez suwaka, przełącznika, zakładek i paska postępu: są tylko w Ustawieniach, Pracy i Statystykach,
             // więc nie muszą jechać w starcie (Plan-nowy 1.5). Wspólne części Radix zostają w grupie.
             { name: "vendor-radix", test: /[/\\]node_modules[/\\]@radix-ui[/\\](?!react-(slider|switch|tabs|progress)[/\\])/ },
+            { name: "vendor-yjs", test: /[/\\]node_modules[/\\](yjs|lib0)[/\\]/ },
+            // Reszta startu w jednym pliku zamiast ok. 90 małych (2026-12-28: pierwsze otwarcie 4,3 → 3,1 s na zwolnionym
+            // telefonie). Biblioteki wyżej zostają osobno, bo rzadko się zmieniają i nie pobierają się przy każdej aktualizacji.
+            { name: "start", tags: ["$initial"] },
+            // Ikony spoza startu: ok. 40 plików po kilkaset bajtów w jednym.
+            { name: "ikony", test: /[/\\]node_modules[/\\]lucide-react[/\\]/, minSize: 0 },
           ],
         },
       },

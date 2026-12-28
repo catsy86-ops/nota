@@ -70,7 +70,7 @@ export function viewPath(view: View, opts: { label?: string | null; folder?: str
   return `/${SLUG[view] ?? ""}`;
 }
 
-/** Zapytanie z `q`, z zachowaniem innych parametrów (`?pair=`, `?share=`, `?new=`). */
+/** Zapytanie z `q`, z zachowaniem innych parametrów (`?pair=`, `?new=`). */
 export function withSearch(currentSearch: string, q: string): string {
   const params = new URLSearchParams(currentSearch);
   if (q) params.set("q", q); else params.delete("q");

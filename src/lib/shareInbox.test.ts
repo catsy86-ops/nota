@@ -1,6 +1,8 @@
+import { File as NodeFile } from "node:buffer";
 import { describe, it, expect } from "vitest";
 import { takeShareInbox, importSharedFiles, isShareableAttachment, isShareableImage, sweepShareInbox } from "./shareInbox";
 import type { ImageStore } from "./imageStore";
+import { jpegHeader, pngHeader } from "@/test/imageHeaders";
 
 const ID = "3f2c1a9e-7b4d-4e8a-9c21-5d6e7f8a9b0c";
 const base = `/share-inbox/${ID}`;
@@ -76,6 +78,20 @@ describe("importSharedFiles", () => {
     expect(res.attachments.map((a) => [a.name, a.type])).toEqual([["raport.pdf", "application/pdf"]]);
     expect(res.unsupported).toEqual(["plik.txt"]);
     expect(res.images).toEqual([]);
+  });
+
+  it("obraz z za dużą liczbą pikseli odpada, reszta partii wchodzi", async () => {
+    const saved: string[] = [];
+    const store = { ...fakeStore(), putBlob: async (b: Blob) => { saved.push((b as File).name); return "a".repeat(64); } } as unknown as ImageStore;
+    const res = await importSharedFiles([
+      // jsdom nie ma `Blob.arrayBuffer`; plik z Node zachowuje się jak w przeglądarce.
+      new NodeFile([pngHeader(30_000, 30_000)], "bomba.png", { type: "image/png" }) as unknown as File,
+      new NodeFile([jpegHeader(4000, 3000)], "zdjecie.jpg", { type: "image/jpeg" }) as unknown as File,
+      new File(["%PDF-1.4 test"], "raport.pdf", { type: "application/pdf" }),
+    ], new Map(), store);
+    expect(saved).toEqual(["zdjecie.jpg"]);
+    expect(res).toMatchObject({ images: ["a".repeat(64)], tooManyPixels: 1, skippedImages: 0 });
+    expect(res.attachments).toHaveLength(1);
   });
 
   it("rozpoznaje typy: PDF i obrazy; reszta odpada", () => {

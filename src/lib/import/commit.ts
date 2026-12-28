@@ -1,5 +1,7 @@
 import type { Folder, Note } from "@/lib/types/note";
 import { logDiag } from "@/lib/diagnostics";
+import { imagePixels } from "@/lib/imageHeader";
+import { MAX_IMAGE_PIXELS } from "@/lib/imagePrepare";
 import { imageStore } from "@/lib/imageStore";
 import { cleanPropDef, findPropDefByName, makePropDef, parsePropInput, PROP_LIMITS, propNameKey, type NoteProps, type PropDef, type PropType } from "@/lib/noteProps";
 import { yjsStore } from "@/lib/yjsStore";
@@ -17,6 +19,7 @@ interface ImportResult {
   /** Właściwości (definicje), których wcześniej nie było; cofnięcie usuwa je, jeśli nikt ich nie używa. */
   createdPropDefIds: string[];
   imageCount: number;
+  /** Obrazy nieodczytane z pliku albo z za dużą liczbą pikseli (`MAX_IMAGE_PIXELS`). */
   failedImages: number;
   /** Notatki odrzucone przez schemat przy sprawdzaniu — nie zapisane, import idzie dalej (Z-18.8). */
   failed: number;
@@ -123,6 +126,10 @@ export async function commitImportPlan(plan: ImportPlan): Promise<ImportResult> 
       let bytes: Uint8Array;
       try { bytes = await img.bytes(); } catch (err) {
         logDiag("warn", "import", "cannot read image", err);
+        hashBySource.set(img, null); failedImages++; continue;
+      }
+      if ((imagePixels(bytes) ?? 0) > MAX_IMAGE_PIXELS) {
+        logDiag("warn", "import", "image skipped: too many pixels");
         hashBySource.set(img, null); failedImages++; continue;
       }
       // Błąd zapisu (QuotaExceeded) celowo leci wyżej — nic jeszcze nie zapisano.

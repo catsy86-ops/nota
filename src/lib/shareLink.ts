@@ -2,7 +2,8 @@ import type { ChecklistItem, NoteColor } from "@/lib/types/note";
 import { NOTE_COLORS, safeBool, safeEnum, safeString, safeStringArray } from "@/lib/safeProjection";
 
 /**
- * Link „?share=…” niesie całą notatkę w adresie. Adres jest wejściem z zewnątrz
+ * Link „#share=…” niesie całą notatkę we fragmencie adresu: fragment nie opuszcza przeglądarki, a dawne
+ * „?share=…” trafiało do dzienników hostingu. Stare linki nadal się otwierają. Adres jest wejściem z zewnątrz
  * (każdy może wysłać link), więc wynik dekodowania jest walidowany tak jak
  * import pliku: zły typ pola = wartość domyślna, rozmiary obcięte.
  */
@@ -34,6 +35,30 @@ interface ShareSource {
 export function encodeShareParam(note: ShareSource): string {
   const data = { t: note.title, c: note.content, cl: note.checklist, l: note.labels, co: note.color };
   return btoa(encodeURIComponent(JSON.stringify(data)));
+}
+
+/** Adres do wysłania; `origin` z `publicOrigin()`, bo w APK strona ma adres `https://localhost`. */
+export function shareLink(note: ShareSource, origin: string): string {
+  return `${origin}/#share=${encodeURIComponent(encodeShareParam(note))}`;
+}
+
+/**
+ * Odczytuje surowy parametr (najpierw fragment, potem stare zapytanie) i od razu zdejmuje go z adresu bez wpisu
+ * w historii. Reszta adresu i stan routera zostają. `null`, gdy adres nie jest linkiem udostępniania.
+ */
+export function takeShareParam(): string | null {
+  const url = new URL(window.location.href);
+  const hash = new URLSearchParams(url.hash.slice(1));
+  const raw = hash.get("share") || url.searchParams.get("share");
+  if (!raw) return null;
+  url.searchParams.delete("share");
+  if (hash.has("share")) {
+    hash.delete("share");
+    url.hash = hash.toString();
+  }
+  window.history.replaceState(window.history.state, "", url.href);
+  // Stare linki mają base64 bez kodowania procentowego, a `URLSearchParams` czyta „+” jako spację.
+  return raw.replace(/ /g, "+");
 }
 
 /** Zwraca zwalidowaną notatkę albo `null`, gdy parametr nie jest poprawnym udostępnieniem. */

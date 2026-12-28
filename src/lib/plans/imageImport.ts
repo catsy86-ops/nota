@@ -2,7 +2,8 @@ import { imageStore } from "@/lib/imageStore";
 import { fitWithin } from "@/lib/imagePrepare";
 import { PLAN_PDF_BYTES_MAX, PLAN_PDF_PAGES_MAX, type PlanImage } from "./model";
 import { sniffVector, VECTOR_HEAD_BYTES, type VectorKind } from "./vectorSniff";
-import { checkPlanFile, IMPORT_ERROR_TEXT, sniffImage, type ImportError } from "./imageSniff";
+import { sniffImage } from "@/lib/imageHeader";
+import { checkPlanFile, IMPORT_ERROR_TEXT, type ImportError } from "./imageSniff";
 import { PLAN_SYNC_MAX_BYTES } from "./planRefs";
 import { PAPER } from "@/lib/paint/colors";
 

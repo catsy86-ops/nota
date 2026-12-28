@@ -1,5 +1,6 @@
 import { toast } from "@/lib/notify";
 import { describeRejections } from "@/lib/attachments";
+import { pixelLimitNotice } from "@/lib/imagePrepare";
 import { importSharedFiles, type ImportedFiles } from "@/lib/shareInbox";
 import { yjsStore } from "@/lib/yjsStore";
 
@@ -17,6 +18,9 @@ export function importNoteFiles(files: File[]): Promise<ImportedFiles> {
 export function warnImportedFiles(imported: ImportedFiles): void {
   if (imported.unsupported.length) {
     toast.error(`Nie przyjęto: ${imported.unsupported.join(", ")}`, { description: "Z plików przyjmuję obrazy i PDF.", duration: 9000 });
+  }
+  if (imported.tooManyPixels > 0) {
+    toast.error(...pixelLimitNotice(imported.tooManyPixels, imported.images.length + imported.attachments.length > 0));
   }
   if (imported.skippedImages > 0) {
     toast.error(imported.skippedImages === 1 ? "Nie udało się zmniejszyć obrazka do 2 MB" : `${imported.skippedImages} obrazków nie udało się zmniejszyć do 2 MB`);

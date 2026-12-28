@@ -39,12 +39,37 @@ docker run -d -p 127.0.0.1:4444:4444 --restart unless-stopped kaczy-signaling
 
 ## Limity
 
-Wiadomość do 64 KB, 100 tematów na połączenie, 100 połączeń na temat, 600 wiadomości na minutę na połączenie
-1000 połączeń łącznie (`MAX_CONNECTIONS`) i 100 z jednego adresu (`MAX_PER_IP`). Połączenie bez subskrypcji zamyka się
-po 10 sekundach. Zła wiadomość zamyka tylko to jedno połączenie.
+Stałe: wiadomość do 64 KB, 100 tematów (pokoi) na połączenie, 600 wiadomości na minutę na połączenie. Pozostałe ustawia
+się zmiennymi środowiska:
 
-Za własnym reverse proxy ustaw `TRUST_PROXY=1`, inaczej wszyscy dzielą limit adresu pośrednika. Bez pośrednika zostaw
-`TRUST_PROXY` wyłączone, bo klient mógłby podać dowolny adres.
+| Zmienna | Domyślnie | Znaczenie |
+| --- | --- | --- |
+| `PORT` | `4444` | Port nasłuchu; `0` wybiera wolny port. |
+| `MAX_CONNECTIONS` | `1000` | Połączenia łącznie. |
+| `MAX_PER_IP` | `100` | Połączenia z jednego adresu IPv4 albo z jednego prefiksu IPv6 /64. |
+| `MAX_PER_TOPIC` | `20` | Połączenia w jednym pokoju. Każda otwarta karta aplikacji to osobne połączenie. |
+| `MAX_BYTES_PER_MIN` | `16777216` (16 MiB) | Ruch wywołany przez jedno połączenie na minutę: bajty odebrane i rozesłane (wiadomość razy liczba odbiorców). |
+| `SUBSCRIBE_MS` | `10000` | Czas na pierwszą subskrypcję, w milisekundach. |
+| `TRUST_PROXY` | wyłączone | `1` bierze adres klienta z ostatniego wpisu `X-Forwarded-For`. |
+
+Wartość liczbowa, która nie jest liczbą całkowitą w dozwolonym zakresie, zatrzymuje start z nazwą zmiennej w dzienniku.
+Pusta wartość oznacza domyślną.
+
+Co się dzieje po przekroczeniu:
+
+- Zła wiadomość albo przekroczony limit wiadomości lub bajtów zamyka tylko to jedno połączenie.
+- Pełny pokój jest pomijany, a połączenie zostaje w pozostałych pokojach. Jeśli nie weszło do żadnego, zamyka się po
+  `SUBSCRIBE_MS`, a aplikacja próbuje ponownie.
+- Publikacja do pokoju, którego połączenie nie subskrybuje, jest pomijana bez błędu.
+
+Limity wiadomości i bajtów liczą się na połączenie, więc nowe połączenie zaczyna od zera. Liczbę połączeń z jednego adresu
+ogranicza `MAX_PER_IP`.
+
+Za własnym reverse proxy ustaw `TRUST_PROXY=1`, inaczej wszyscy dzielą limit adresu pośrednika. Serwer ostrzega o tym raz
+w dzienniku, gdy zobaczy nagłówek `X-Forwarded-For` przy wyłączonym zaufaniu. Bez pośrednika zostaw `TRUST_PROXY`
+wyłączone, bo klient mógłby podać dowolny adres.
+
+Dziennik zawiera tylko start, błędy konfiguracji i to ostrzeżenie: bez treści, nazw pokoi, nagłówków i adresów IP.
 
 ## Wdrożenie
 

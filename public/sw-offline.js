@@ -7,6 +7,8 @@
 // `revision` mają pliki bez skrótu w nazwie (index.html, czcionki PDF): bez niej telefon trzymałby starą treść.
 // Klient: `src/lib/offlineReady.ts` (te same nazwy wiadomości).
 const WORK_CACHE = "work-files";
+/** Sam znacznik: ten telefon miał już komplet plików Pracy, więc ma go mieć także po aktualizacji. */
+const READY_CACHE = "work-ready";
 const ASSET_CACHE = "static-assets";
 const PRECACHE = `workbox-precache-v2-${self.registration.scope}`;
 
@@ -26,11 +28,13 @@ async function cachedKeys(name) {
 
 async function offlineStatus() {
   const [pre, extra] = await Promise.all([cachedKeys(PRECACHE), cachedKeys(WORK_CACHE)]);
+  const workHave = work().filter((f) => extra.has(fileKey(f))).length;
+  if (workHave > 0 && workHave === work().length) await caches.open(READY_CACHE);
   return {
     total: files().length,
     have: files().filter((f) => pre.has(fileKey(f))).length,
     workTotal: work().length,
-    workHave: work().filter((f) => extra.has(fileKey(f))).length,
+    workHave,
   };
 }
 
@@ -103,10 +107,11 @@ self.addEventListener("message", (event) => {
 });
 
 // Telefon, który miał komplet, ma go mieć także po aktualizacji: nowa wersja pobiera swoje pliki Pracy, zanim przejmie
-// aplikację. Pierwsza instalacja ich nie pobiera (robi to Budowa). Niepowodzenie nie wstrzymuje instalacji.
+// aplikację. Kto nie używa Pracy albo oszczędza dane, nic tu nie pobiera. Niepowodzenie nie wstrzymuje instalacji.
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
-    if ((await cachedKeys(WORK_CACHE)).size > 0) await storeAll(await missingWork());
+    const saveData = self.navigator && self.navigator.connection && self.navigator.connection.saveData;
+    if (!saveData && (await caches.has(READY_CACHE))) await storeAll(await missingWork());
   })().catch(() => {}));
 });
 

@@ -85,6 +85,8 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Notatki — panel „Pola” w edytorze i zmiana typu pola (Fala 3: N7, 2026-12-23)
 - Notatki — eksport ZIP ze zdjęciami (DA3 planu dopracowania, 2026-12-23)
 - Nagrania głosowe — odzyskanie po zamknięciu aplikacji (krok 1.5, 2026-12-26)
+- Notatki — link do notatki bez treści w dziennikach serwera (2026-12-28)
+- Notatki — limit pikseli obrazu przed otwarciem (2026-12-28)
 
 ### Dziś i Skrzynka — [`docs/opis/dzis.md`](docs/opis/dzis.md)
 
@@ -759,3 +761,5 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Strefa czasowa i typy w testach e2e (2026-12-26)
 - Dotyk, pierwsze uruchomienie i lżejszy start (kroki 5.4, 5.7, 5.8, 2026-12-26)
 - Jakość — timery po teście (2026-12-28)
+- Jakość — start w kilku plikach zamiast stu (2026-12-28)
+- Serwer sygnalizacyjny — limity ruchu i pokoi (2026-12-28)

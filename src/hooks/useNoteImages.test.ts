@@ -1,3 +1,4 @@
+import { Blob as NodeBlob } from "node:buffer";
 import { describe, expect, it, vi } from "vitest";
 import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
 import type { Note } from "@/hooks/useNotes";
@@ -9,19 +10,28 @@ const { importMock, toastMock } = vi.hoisted(() => ({
   importMock: vi.fn(async (files: File[]) => ({
     images: files.filter((f) => f.type.startsWith("image/")).map((f) => `img:${f.name}`),
     attachments: files.filter((f) => f.type === "application/pdf").map((f) => ({ id: f.name, name: f.name, type: f.type, size: f.size, hash: f.name })),
-    unsupported: [], skippedImages: 0, rejected: [],
+    unsupported: [], skippedImages: 0, tooManyPixels: 0, rejected: [],
   })),
   toastMock: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn(), loading: vi.fn(), dismiss: vi.fn() }),
 }));
 vi.mock("@/lib/inboxFiles", () => ({ importNoteFiles: importMock, warnImportedFiles: vi.fn() }));
 vi.mock("sonner", () => ({ toast: toastMock }));
-// B2.2: obraz wklejony lub upuszczony idzie przez `prepareImage` do magazynu — klucz to nazwa pliku powtórzona do 64 znaków.
+// B2.2: obraz wklejony lub upuszczony idzie przez `prepareImageOrReason` do magazynu — klucz to nazwa pliku powtórzona do 64 znaków.
 const hashOf = (name: string) => name.replace(/[^a-f]/g, "a").padEnd(64, "0").slice(0, 64);
-vi.mock("@/lib/imagePrepare", () => ({ prepareImage: vi.fn(async (f: File) => (f.name.startsWith("big") ? null : f)) }));
-vi.mock("@/lib/imageStore", () => ({ imageStore: { putBlob: vi.fn(async (f: File) => hashOf(f.name)) } }));
+vi.mock("@/lib/imagePrepare", async (original) => ({
+  ...await original<typeof import("@/lib/imagePrepare")>(),
+  prepareImageOrReason: vi.fn(async (f: File): Promise<PreparedImage> =>
+    f.name.startsWith("big") ? { ok: false, reason: "unfit" } : f.name.startsWith("huge") ? { ok: false, reason: "pixels" } : { ok: true, blob: f }),
+}));
+vi.mock("@/lib/imageStore", async (original) => ({
+  ...await original<typeof import("@/lib/imageStore")>(),
+  imageStore: { putBlob: vi.fn(async (f: File) => hashOf(f.name ?? "")) },
+}));
 
 import { useNoteImages } from "./useNoteImages";
-import { prepareImage } from "@/lib/imagePrepare";
+import { prepareImageOrReason, type PreparedImage } from "@/lib/imagePrepare";
+import { bytesToDataUrl } from "@/lib/imageStore";
+import { pngHeader } from "@/test/imageHeaders";
 
 const note = { id: "n1", images: ["old"], attachments: [] } as unknown as Note;
 const file = (name: string, type: string) => new File(["x"], name, { type });
@@ -68,6 +78,29 @@ describe("useNoteImages — pliki upuszczone na edytor (Notatki 2.6, B2.2)", () 
     expect(toastMock.error).toHaveBeenCalledWith("Obrazek jest za duży (max 2 MB)", { description: "Pozostałe zostały dodane." });
   });
 
+  it("obraz ponad limitem pikseli: osobny komunikat, pozostałe wchodzą do notatki i treści", async () => {
+    toastMock.error.mockClear();
+    const onUpdate = vi.fn();
+    const session = fakeSession("");
+    const { result } = renderHook(() => useNoteImages({ note, onUpdate, session }));
+    result.current.handleEditDrop(dropEvent([file("huge.png", "image/png"), file("a.png", "image/png")]));
+    await waitFor(() => expect(onUpdate).toHaveBeenCalledWith("n1", { images: ["old", hashOf("a.png")] }));
+    expect(session.insertBlock).toHaveBeenCalledWith({ text: "", at: 0 }, `![[_zalaczniki/${hashOf("a.png")}.png]]`);
+    expect(toastMock.error.mock.calls).toEqual([["Obrazek ma za dużo pikseli (limit 120 Mpx)", { description: "Zmniejsz go i dodaj ponownie. Pozostałe zostały dodane." }]]);
+  });
+
+  it("obrazy z wklejonego HTML: ponad limitem pikseli odpada, zwykły zostaje", async () => {
+    toastMock.error.mockClear();
+    const onUpdate = vi.fn();
+    const { result } = renderHook(() => useNoteImages({ note, onUpdate, session: fakeSession("") }));
+    vi.stubGlobal("Blob", NodeBlob); // jsdom nie ma `Blob.arrayBuffer`
+    const url = (side: number) => bytesToDataUrl(pngHeader(side, side).buffer, "image/png");
+    await act(() => result.current.addDataImages([url(30_000), url(100)]));
+    vi.unstubAllGlobals();
+    expect(onUpdate).toHaveBeenCalledExactlyOnceWith("n1", { images: ["old", hashOf("")] });
+    expect(toastMock.error).toHaveBeenCalledOnce();
+  });
+
   it("obraz, który notatka już ma, nie dubluje się w obrazach, ale trafia do treści", async () => {
     const onUpdate = vi.fn();
     const session = fakeSession("x");
@@ -81,7 +114,7 @@ describe("useNoteImages — pliki upuszczone na edytor (Notatki 2.6, B2.2)", () 
   it("długie przygotowanie pokazuje pasek postępu, który znika po dodaniu; szybkie — bez paska", async () => {
     vi.useFakeTimers();
     let finish!: () => void;
-    vi.mocked(prepareImage).mockImplementationOnce((f) => new Promise((r) => { finish = () => r(f); }));
+    vi.mocked(prepareImageOrReason).mockImplementationOnce((f) => new Promise((r) => { finish = () => r({ ok: true, blob: f }); }));
     toastMock.loading.mockClear();
     const session = fakeSession("");
     const { result } = renderHook(() => useNoteImages({ note, onUpdate: vi.fn(), session }));

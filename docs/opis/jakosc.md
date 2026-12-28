@@ -435,7 +435,7 @@ Nowe testy jednostkowe: `src/lib/study/dimensions.test.ts`, `companyPrefs.test.t
 
 ## Audyt, trzynasta partia: bezpieczeństwo (2026-11-11)
 
-- **Udostępnianie z systemu i linki:** `useLaunchIntents.ts` pyta „Zapisać udostępnione w NOTKACH?” przed zapisem plików (Share Target), `useImportExport.ts` pyta przed dodaniem notatki z `?share=`. Link parowania używa fragmentu `#pair=` (`src/lib/pairLink.ts`), stare `?pair=` działa nadal.
+- **Udostępnianie z systemu i linki:** `useLaunchIntents.ts` pyta „Zapisać udostępnione w NOTKACH?” przed zapisem plików (Share Target), `useImportExport.ts` pyta przed dodaniem notatki z linku (`#share=`, dawniej `?share=`). Link parowania używa fragmentu `#pair=` (`src/lib/pairLink.ts`), stare `?pair=` działa nadal.
 - **Zakresy i limity:** `finishNow.ts` (koniec zmiany −2 h…+16 h), `icsImport.ts` (2000 zdarzeń, pola ucinane), `exportNotes.ts` (`SETTING_VALUE_MAX`), `vault.ts` (`MAX_KDF_ITERATIONS` 3 mln).
 - **Przekaźnik:** `DELETE /rooms/:id` (token pokoju) usuwa pokój, bloby i zamyka gniazda; w Ustawieniach → Sync okno „Odłączyć to urządzenie?” ma opcję „Odłącz i usuń z przekaźnika (wszystkie urządzenia)” (`relayRuntime.ts` `deleteRelayRoom`).
 - **Nagłówki:** HSTS `max-age=31536000` w `vercel.json` i `netlify.toml` (`securityHeaders.test.ts`).
@@ -1234,4 +1234,25 @@ Sterta z notatkami 29,4 MB, po przejściu wszystkich działów 35,2 MB.
 - **Co robi.** Po ostatnim teście w pliku `src/test/setup.ts` kasuje wszystkie czekające `setTimeout`.
 - **Powód.** `sonner` usuwa dymek 200 ms po zamknięciu, także po odmontowaniu. Na wolnym CI timer odpalał po zdjęciu jsdom: „window is not defined” i czerwony przebieg `master` (52137943988) mimo 7078 zielonych testów.
 - **Jak działa.** `globalThis.setTimeout` jest opakowany w `Proxy`, który zapamiętuje identyfikatory, a `afterAll` je kasuje. `vi.useFakeTimers` działa bez zmian.
+- **Commit.** zob. `git log`, 2026-12-28.
+
+## Jakość — start w kilku plikach zamiast stu (2026-12-28)
+
+- **Co robi.** Aplikacja szybciej się otwiera i ma mniej plików do pobrania na pracę bez zasięgu.
+- **Gdzie jest.** `vite.config.ts` → `codeSplitting.groups`: `vendor-yjs`, `start` (`tags: ["$initial"]`, cały kod wczytywany przy starcie) i `ikony` (ikony `lucide-react` spoza startu).
+- **Wynik.** Pliki startowe: 99 → 6, wejściowy JS: 524,9 → ok. 496 KB gzip, precache: 488 → 354 pliki. Pierwsze otwarcie: mediana 4,27 → 3,09 s, ponowne 1,29 → 1,19 s (siedem prób na przemian, procesor zwolniony czterokrotnie, 4 Mb/s, opóźnienie 100 ms, serwer HTTP/1.1). Na produkcji (HTTP/2) zysk może być mniejszy.
+- **Powód układu.** Jeden plik na wszystko byłby jeszcze prostszy, ale po każdej aktualizacji pobierałby się od nowa. React, Radix, Yjs i dnd zmieniają się rzadko, więc zostają osobno.
+- **Koszt aktualizacji.** Nazwa pliku zawiera skrót treści, więc zmiana w kodzie startowym zmienia też nazwy plików, które go importują. Na dwóch prawdziwych wydaniach telefon pobierał 1236 i 1308 KiB gzip w starym układzie, a 1311 i 1383 KiB w nowym (6% więcej); przy zmianie jednej linii 1210 i 1314 KiB (9% więcej).
+- **Ograniczenia i pułapki.** Kolejność grup ma znaczenie: biblioteki przed `start`, `ikony` po nim. `STARTUP_CHUNKS` musi wymieniać pliki startowe z `index.html`.
+- **Testy.** `e2e/bundle.spec.ts`: wejściowy JS ≤ 505 KB, najwyżej 10 plików startowych, precache ≤ 5,05 MiB.
+- **Commit.** zob. `git log`, 2026-12-28.
+
+## Serwer sygnalizacyjny — limity ruchu i pokoi (2026-12-28)
+
+- **Co robi.** Serwer, który pomaga urządzeniom się znaleźć, wytrzyma nadużycia. Nie jest jeszcze nigdzie wystawiony.
+- **Gdzie jest.** `signaling-server/server.js` (`envInt`, `limitKey`, `ipKeyOf`, `spend`, `onMessage`), zmienne w `signaling-server/README.md`.
+- **Jak działa.** Wiadomość trafia tylko do pokoju, który to połączenie subskrybuje; inne są pomijane bez błędu, bo klient szyfruje w tle i może wysłać publikację tuż po wyjściu z pokoju. Jedno połączenie może wywołać 16 MiB ruchu na minutę (`MAX_BYTES_PER_MIN`), licząc bajty odebrane i rozesłane. W pokoju mieści się 20 połączeń (`MAX_PER_TOPIC`); pełny pokój jest pomijany bez zamykania gniazda, bo klient wracałby od razu i wpadł w pętlę. Adresy IPv6 liczą się razem po prefiksie /64.
+- **Konfiguracja.** Zła liczba w zmiennej zatrzymuje start. Gdy przychodzi `X-Forwarded-For`, a `TRUST_PROXY` jest wyłączone, serwer raz o tym ostrzega. Dziennik nie zawiera treści, nazw pokoi ani adresów.
+- **Ograniczenia i pułapki.** Limity wiadomości i bajtów są na połączenie, więc nowe połączenie zaczyna od zera. Aplikacja nie pokaże, że pokój jest pełny. `limitKey` jest kopią z przekaźnika, bo obraz Dockera zawiera tylko `server.js`.
+- **Testy.** `signaling-server/server.test.js` (kolejność komunikatów y-webrtc odtworzona przez `ws`, bez prawdziwych przeglądarek).
 - **Commit.** zob. `git log`, 2026-12-28.

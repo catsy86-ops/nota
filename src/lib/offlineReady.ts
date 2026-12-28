@@ -108,21 +108,28 @@ function set(next: OfflineState, busy = filling) {
 const workerOf = (reg: ServiceWorkerRegistration | null | undefined) => reg?.active ?? reg?.waiting ?? reg?.installing ?? null;
 
 let poll: number | undefined;
+/** Ile razy z rzędu działający worker nie odpowiedział w 4 s. */
+let silent = 0;
 async function refresh(): Promise<void> {
   window.clearTimeout(poll);
   if (isNativeShell()) { set({ kind: "ready" }); return; }
   const registering = swRegistering();
   if (!registering) { set({ kind: "unsupported" }); return; }
   await registering;
-  // Prosto z przeglądarki: po przerwanej instalacji `SwInfo` trzyma martwą rejestrację.
-  const registration = await navigator.serviceWorker.getRegistration();
+  let registration: ServiceWorkerRegistration | undefined;
+  // Przeglądarka z zablokowanymi danymi strony odrzuca samo pytanie.
+  try { registration = await navigator.serviceWorker.getRegistration(); } catch { set({ kind: "unsupported" }); return; }
   const worker = workerOf(registration);
   const role = !worker ? "none" : worker === registration?.installing ? "installing" : "active";
   const counts = worker ? await ask(worker, "OFFLINE_STATUS", 4000) : null;
+  const again = () => { if (listeners.size > 0) poll = window.setTimeout(() => void refresh(), 1000); };
+  // Wolny telefon dopiero budzi workera: pytamy jeszcze dwa razy, zanim uznamy go za starszy niż ta funkcja.
+  if (role === "active" && !counts && ++silent < 3) { again(); return; }
+  if (counts) silent = 0;
   // „Za mało miejsca” zostaje do następnej próby: samo liczenie plików tego nie wie.
   if (state.kind === "no-space" && counts && counts.workHave < counts.workTotal) return;
   set(offlineState({ native: false, worker: role, counts }));
-  if (role === "installing" && listeners.size > 0) poll = window.setTimeout(() => void refresh(), 1000);
+  if (role === "installing") again();
 }
 
 /**
@@ -161,10 +168,12 @@ function subscribe(cb: () => void): () => void {
 const getSnapshot = () => snapshot;
 
 /**
- * Stan plików do pracy bez zasięgu. `auto` (Budowa): PDF-y i Plany dociągają się same (po zerwaniu znowu, gdy wróci zasięg),
+ * Stan plików do pracy bez zasięgu. `auto` (Budowa): PDF-y i Plany dociągają się same (po zerwaniu znowu, gdy wróci zasięg, najwyżej trzy razy),
  * więc „Pobierz na budowę” zostaje na słabą sieć i tryb oszczędzania danych.
  */
-let autoTried = false;
+let autoBusy = false;
+/** Limit na otwarcie aplikacji: instalacja, która ciągle pada, pobierałaby całość od nowa bez końca. */
+let autoLeft = 3;
 export function useOfflineReady(auto = false): { state: OfflineState; filling: boolean } {
   const value = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
   useEffect(() => {
@@ -173,12 +182,13 @@ export function useOfflineReady(auto = false): { state: OfflineState; filling: b
   }, []);
   const missing = value.state.kind === "no-work" || value.state.kind === "incomplete";
   useEffect(() => {
-    if (!auto || autoTried || !missing) return;
+    if (!auto || !missing) return;
     const start = () => {
-      if (autoTried || !mayFetchQuietly()) return;
-      autoTried = true;
+      if (autoBusy || autoLeft <= 0 || !mayFetchQuietly()) return;
+      autoBusy = true;
+      autoLeft--;
       // Zerwane pobieranie wolno powtórzyć, gdy zasięg wróci.
-      void fillOffline().then((ok) => { if (!ok) autoTried = false; });
+      void fillOffline().finally(() => { autoBusy = false; });
     };
     start();
     // Zasięg wraca przy otwartej Budowie: pobieranie rusza samo.

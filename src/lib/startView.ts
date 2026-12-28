@@ -35,6 +35,7 @@ function isHiddenPath(path: string, hidden: readonly string[]): boolean {
 export interface LaunchInput {
   pathname: string;
   search: string;
+  hash: string;
   /** Pierwsze wejście w sesji — nie przeładowanie ani nowa karta z linku w aplikacji. */
   firstInSession: boolean;
   installed: boolean;
@@ -44,9 +45,9 @@ export interface LaunchInput {
   now: number;
 }
 
-/** Adres startowy albo `null`, gdy zostajemy. Tylko goły `/` (bez parametrów) na początku sesji. */
+/** Adres startowy albo `null`, gdy zostajemy. Tylko goły `/` (bez parametrów i fragmentu: `#share=`, `#pair=`, `#wyglad=`) na początku sesji. */
 export function launchPath(i: LaunchInput): string | null {
-  if (!i.firstInSession || i.pathname !== "/" || i.search !== "") return null;
+  if (!i.firstInSession || i.pathname !== "/" || i.search !== "" || i.hash !== "") return null;
   if (i.choice === "last") {
     if (!i.installed || !i.lastSeen) return null;
     const to = i.now - i.lastSeen.at >= RESUME_TODAY_AFTER_MS ? viewPath("today") : i.lastSeen.path;
@@ -80,7 +81,7 @@ export function applyStartView(loc: Location = location, hist: History = history
   // Nowa karta z linku w aplikacji (środkowy przycisk na „Notatki”) ma sesyjny znacznik pusty, ale to nie start z ikony.
   if (first && sameOrigin(referrer, loc.origin)) first = false;
   const to = launchPath({
-    pathname: loc.pathname, search: loc.search, firstInSession: first, installed: isInstalledApp(),
+    pathname: loc.pathname, search: loc.search, hash: loc.hash, firstInSession: first, installed: isInstalledApp(),
     choice: startViewStore.get(), lastSeen: readLastSeen(), hidden: hiddenViewsStore.get(), now: Date.now(),
   });
   if (to) hist.replaceState(hist.state, "", to);

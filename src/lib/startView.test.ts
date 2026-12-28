@@ -4,7 +4,7 @@ import { applyStartView, launchPath, resumePath, startViewStore, type LaunchInpu
 const H = 60 * 60 * 1000;
 const NOW = 1_800_000_000_000;
 const at = (over: Partial<LaunchInput>): string | null => launchPath({
-  pathname: "/", search: "", firstInSession: true, installed: false, choice: "last", lastSeen: null, hidden: [], now: NOW, ...over,
+  pathname: "/", search: "", hash: "", firstInSession: true, installed: false, choice: "last", lastSeen: null, hidden: [], now: NOW, ...over,
 });
 
 describe("jedna decyzja startu: „Otwieraj na” (D-1) + wznowienie (QL-3)", () => {
@@ -19,6 +19,8 @@ describe("jedna decyzja startu: „Otwieraj na” (D-1) + wznowienie (QL-3)", ()
     expect(at({ choice: "study", firstInSession: false })).toBeNull();
     expect(at({ choice: "study", pathname: "/kalendarz" })).toBeNull();
     expect(at({ choice: "study", search: "?new=1" })).toBeNull();
+    expect(at({ choice: "study", hash: "#share=abc" })).toBeNull();
+    expect(at({ installed: true, lastSeen: { at: NOW - 9 * H, path: "/praca" }, hash: "#pair=ABCDEFGHJKMN" })).toBeNull();
     expect(at({ choice: "study", hidden: ["study"] })).toBeNull();
   });
 
@@ -64,16 +66,19 @@ describe("jedna decyzja startu: „Otwieraj na” (D-1) + wznowienie (QL-3)", ()
 });
 
 describe("applyStartView: nowa karta z linku w aplikacji", () => {
-  const run = (referrer: string) => {
+  const run = (referrer: string, hash = "") => {
     sessionStorage.clear();
     startViewStore.set("study");
     const replaceState = vi.fn();
-    applyStartView({ pathname: "/", search: "", origin: "https://notki.test" } as Location, { state: null, replaceState } as unknown as History, referrer);
+    applyStartView({ pathname: "/", search: "", hash, origin: "https://notki.test" } as Location, { state: null, replaceState } as unknown as History, referrer);
     return replaceState;
   };
   it("start z ikony (bez referrera albo z innej strony) przechodzi do Pracy", () => {
     expect(run("")).toHaveBeenCalledWith(null, "", "/praca");
     expect(run("https://google.com/")).toHaveBeenCalledWith(null, "", "/praca");
+  });
+  it("link z treścią we fragmencie nie jest podmieniany na dział startowy", () => {
+    expect(run("", "#share=abc")).not.toHaveBeenCalled();
   });
   it("karta otwarta z linku w aplikacji (ten sam origin) zostaje na Notatkach", () => {
     expect(run("https://notki.test/praca")).not.toHaveBeenCalled();

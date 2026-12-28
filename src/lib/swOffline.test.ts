@@ -8,14 +8,14 @@ const SOURCE = readFileSync(resolve(__dirname, "../../public/sw-offline.js"), "u
 const ORIGIN = "http://localhost";
 const PRECACHE = `workbox-precache-v2-${ORIGIN}/`;
 
-function loadWorker(opts: { serve?: (url: string) => Response | Error; windows?: number } = {}) {
+function loadWorker(opts: { serve?: (url: string) => Response | Error; windows?: number; saveData?: boolean } = {}) {
   const on = new Map<string, (e: unknown) => void>();
   const stores = new Map<string, Map<string, Response>>();
   const storeOf = (n: string) => { let m = stores.get(n); if (!m) stores.set(n, m = new Map()); return m; };
   const caches = {
     match: async (url: string) => { for (const m of stores.values()) { const hit = m.get(url); if (hit) return hit.clone(); } return undefined; },
     has: async (n: string) => stores.has(n),
-    open: async (n: string) => ({
+    open: async (n: string) => (storeOf(n), {
       keys: async () => [...storeOf(n).keys()].map((url) => ({ url })),
       put: async (url: string, r: Response) => { storeOf(n).set(url, r); },
       match: async (url: string) => storeOf(n).get(url),
@@ -34,6 +34,7 @@ function loadWorker(opts: { serve?: (url: string) => Response | Error; windows?:
     location: { href: `${ORIGIN}/sw.js`, origin: ORIGIN }, registration: { scope: `${ORIGIN}/` },
     __NOTKI_FILES: [{ url: "index.html", revision: "r1" }, { url: "assets/a-1.js", revision: null }],
     __NOTKI_WORK: [{ url: "assets/PlansView-2.js", revision: null }, { url: "fonts/protokol-bold.ttf", revision: "f2" }],
+    navigator: { connection: { saveData: opts.saveData ?? false } },
     clients: { matchAll: async () => Array.from({ length: opts.windows ?? 1 }, () => ({})) },
     addEventListener: (t: string, fn: (e: unknown) => void) => { on.set(t, fn); },
   };
@@ -51,7 +52,7 @@ function loadWorker(opts: { serve?: (url: string) => Response | Error; windows?:
     return { r, stopped };
   }
   const run = async (type: "install" | "activate") => { const waits: Promise<unknown>[] = []; on.get(type)!({ waitUntil: (p: Promise<unknown>) => { waits.push(p); } }); await Promise.all(waits); };
-  return { send, get, run, storeOf, fetched };
+  return { send, get, run, storeOf, fetched, has: (n: string) => stores.has(n) };
 }
 const ok = (text = "x") => new Response(text);
 const FONT = `${ORIGIN}/fonts/protokol-bold.ttf?__WB_REVISION__=f2`;
@@ -102,15 +103,34 @@ describe("sw-offline (2.7)", () => {
     expect(net.storeOf("work-files").has(FONT)).toBe(true);
   });
 
-  it("aktualizacja: nowa wersja pobiera pliki Pracy przy instalacji, pierwsza instalacja nie", async () => {
-    const first = loadWorker();
-    await first.run("install");
-    expect(first.fetched).toEqual([]);
-    const update = loadWorker({ windows: 2 });
-    update.storeOf("work-files").set(`${ORIGIN}/assets/PlansView-1.js`, ok());
+  it("aktualizacja pobiera pliki Pracy tylko tam, gdzie był komplet, i nie przy oszczędzaniu danych", async () => {
+    // Same Plany z pobierania w tle: ktoś, kto pisze tylko notatki.
+    const notes = loadWorker();
+    notes.storeOf("work-files").set(`${ORIGIN}/assets/PlansView-1.js`, ok());
+    await notes.run("install");
+    expect(notes.fetched).toEqual([]);
+
+    const update = loadWorker();
+    update.storeOf("work-ready");
     await update.run("install");
     expect(await update.send("OFFLINE_STATUS")).toMatchObject({ workHave: 2 });
-    await expect(loadWorker({ serve: () => new TypeError("Failed to fetch") }).run("install")).resolves.toBeUndefined();
+
+    const saving = loadWorker({ saveData: true });
+    saving.storeOf("work-ready");
+    await saving.run("install");
+    expect(saving.fetched).toEqual([]);
+
+    const offline = loadWorker({ serve: () => new TypeError("Failed to fetch") });
+    offline.storeOf("work-ready");
+    await expect(offline.run("install")).resolves.toBeUndefined();
+  });
+
+  it("znacznik kompletu powstaje dopiero przy komplecie", async () => {
+    const w = loadWorker();
+    await w.send("OFFLINE_STATUS");
+    expect(w.has("work-ready")).toBe(false);
+    await w.send("OFFLINE_FILL");
+    expect(w.has("work-ready")).toBe(true);
   });
 
   it("dwie prośby naraz pobierają raz", async () => {

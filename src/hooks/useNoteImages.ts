@@ -5,8 +5,8 @@ import type { Note } from "@/hooks/useNotes";
 import type { useNoteViewActions } from "@/hooks/NoteViewActionsContext";
 import type { NoteEditSession } from "@/hooks/useNoteEditSession";
 import { useLatestRef } from "@/hooks/useLatestRef";
-import { prepareImage } from "@/lib/imagePrepare";
-import { imageStore } from "@/lib/imageStore";
+import { hasTooManyPixels, pixelLimitNotice, prepareImageOrReason } from "@/lib/imagePrepare";
+import { dataUrlToBlob, imageStore } from "@/lib/imageStore";
 import { IMAGE_EXT_BY_TYPE, imageEmbedLine, removeImageEmbed, type InsertPoint } from "@/lib/imageEmbeds";
 import { isTextControlFocused } from "@/lib/textControl";
 import { pastedImageFiles } from "@/lib/clipboardPaste";
@@ -100,6 +100,7 @@ export function useNoteImages({ note, onUpdate, session }: { note: Note; session
     const refs: string[] = [];
     const lines: string[] = [];
     let skipped = 0;
+    let tooManyPixels = 0;
     let done = 0;
     let shown = false;
     const showProgress = () => {
@@ -113,12 +114,14 @@ export function useNoteImages({ note, onUpdate, session }: { note: Note; session
     const timer = setTimeout(showProgress, PROGRESS_DELAY_MS);
     try {
       for (const file of files) {
-        const prepared = await prepareImage(file);
-        if (!prepared) skipped++;
-        else {
-          const ref = await imageStore.putBlob(prepared);
+        const prepared = await prepareImageOrReason(file);
+        if (!prepared.ok) {
+          if (prepared.reason === "pixels") tooManyPixels++;
+          else skipped++;
+        } else {
+          const ref = await imageStore.putBlob(prepared.blob);
           refs.push(ref);
-          const ext = IMAGE_EXT_BY_TYPE[prepared.type.toLowerCase()];
+          const ext = IMAGE_EXT_BY_TYPE[prepared.blob.type.toLowerCase()];
           if (ext) lines.push(imageEmbedLine(ref, ext));
         }
         done++;
@@ -130,6 +133,7 @@ export function useNoteImages({ note, onUpdate, session }: { note: Note; session
       clearTimeout(timer);
       if (shown) toast.dismiss(PROGRESS_TOAST);
     }
+    if (tooManyPixels > 0) toast.error(...pixelLimitNotice(tooManyPixels, refs.length > 0));
     if (skipped > 0) {
       toast.error(skipped === 1 ? "Obrazek jest za duży (max 2 MB)" : `${skipped} obrazków jest za dużych (max 2 MB)`, {
         description: refs.length > 0 ? "Pozostałe zostały dodane." : undefined,
@@ -165,11 +169,17 @@ export function useNoteImages({ note, onUpdate, session }: { note: Note; session
   async function addDataImages(dataUrls: string[]) {
     if (note.locked || dataUrls.length === 0) return;
     const refs: string[] = [];
+    let tooManyPixels = 0;
     try {
-      for (const url of dataUrls) refs.push(await imageStore.putDataUrl(url));
+      for (const url of dataUrls) {
+        const blob = dataUrlToBlob(url);
+        if (await hasTooManyPixels(blob)) tooManyPixels++;
+        else refs.push(await imageStore.putBlob(blob));
+      }
     } catch {
       toast.error("Nie udało się zapisać obrazka", { description: "Brakuje miejsca w pamięci przeglądarki. Usuń stare obrazy i spróbuj ponownie." });
     }
+    if (tooManyPixels > 0) toast.error(...pixelLimitNotice(tooManyPixels, refs.length > 0));
     if (refs.length) {
       onUpdate?.(note.id, { images: [...(note.images || []), ...refs] });
       toast.success(refs.length === 1 ? "Wklejony obraz dodano do obrazów notatki" : `Wklejone obrazy dodano do obrazów notatki: ${refs.length}`);

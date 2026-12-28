@@ -4,6 +4,7 @@ import { isImageRef } from "@/lib/imageStore";
 import { commitImportPlan, undoImport } from "./commit";
 import { buildImportPlan } from "./plan";
 import { memorySource } from "./collect";
+import { pngHeader } from "@/test/imageHeaders";
 import { KEEP_IMAGE_JSON, KEEP_LIST_JSON, KEEP_TEXT_JSON, OBSIDIAN_NOTE, MD_PLAIN_NOTE } from "./__fixtures__/samples";
 
 beforeEach(async () => {
@@ -46,6 +47,16 @@ describe("commitImportPlan", () => {
     expect(yjsStore.projectNotes()).toHaveLength(0);
     expect(yjsStore.projectFolders()).toHaveLength(0);
     expect(yjsStore.projectLabels()).toHaveLength(0);
+  });
+
+  it("obraz z za dużą liczbą pikseli odpada, notatka i jej treść zostają", async () => {
+    const plan = await buildImportPlan([
+      memorySource("Keep/Paragon.json", KEEP_IMAGE_JSON),
+      memorySource("Keep/paragon.jpg", pngHeader(30_000, 30_000)),
+    ]);
+    const result = await commitImportPlan(plan);
+    expect(result).toMatchObject({ imageCount: 0, failedImages: 1, failed: 0 });
+    expect(yjsStore.projectNotes().find((n) => n.title === "Paragon")).toMatchObject({ images: [] });
   });
 
   it("ponownie używa istniejącego folderu i nie usuwa go przy cofnięciu", async () => {

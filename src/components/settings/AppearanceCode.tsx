@@ -1,3 +1,4 @@
+import { publicOrigin } from "@/lib/publicOrigin";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -26,7 +27,7 @@ export function AppearanceCode() {
   };
   const share = async () => {
     const value = encodeAppearance(read);
-    const outcome = await shareOrCopy({ title: "Wygląd NOTKI", text: appearanceLink(value, window.location.origin) });
+    const outcome = await shareOrCopy({ title: "Wygląd NOTKI", text: appearanceLink(value, publicOrigin()) });
     if (outcome === "copied") toast.success("Skopiowano link do wyglądu");
     else if (outcome === "failed") toast.error("Nie udało się udostępnić ani skopiować");
   };

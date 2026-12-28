@@ -4,24 +4,67 @@
 import { createServer } from "node:http";
 import { WebSocketServer } from "ws";
 
-const envInt = (name, def) => { const n = Number(process.env[name]); return Number.isSafeInteger(n) && n > 0 ? n : def; };
-const PORT = envInt("PORT", 4444);
+// Jak w przekaźniku: zła wartość zatrzymuje start, zamiast po cichu dać inny limit. Komunikat podaje nazwę, nie wartość.
+const configErrors = [];
+function envInt(name, def, min = 1, max = Number.MAX_SAFE_INTEGER) {
+  const raw = process.env[name]?.trim();
+  if (!raw) return def;
+  const n = Number(raw);
+  if (Number.isSafeInteger(n) && n >= min && n <= max) return n;
+  configErrors.push(`${name} musi być liczbą całkowitą od ${min} do ${max}`);
+  return def;
+}
+/** `PORT=0` — wolny port wybrany przez system (testy). */
+const PORT = envInt("PORT", 4444, 0, 65_535);
 const MAX_CONNECTIONS = envInt("MAX_CONNECTIONS", 1000);
 const MAX_PAYLOAD = 64 * 1024;
 const MAX_TOPICS = 100;
 const MAX_TOPIC_CHARS = 256;
-const MAX_PER_TOPIC = 100;
+/** Połączenia w jednym pokoju: urządzenia jednej osoby i ich otwarte karty. */
+const MAX_PER_TOPIC = envInt("MAX_PER_TOPIC", 20);
 const MESSAGES_PER_MIN = 600;
+/** Ruch wywołany przez jedno połączenie na minutę: bajty odebrane oraz rozesłane, czyli wiadomość razy liczba odbiorców. */
+const MAX_BYTES_PER_MIN = envInt("MAX_BYTES_PER_MIN", 16 * 1024 * 1024);
 /** Odbiorca, który nie nadąża z odbieraniem, jest rozłączany, zamiast zbierać wiadomości w pamięci serwera. */
 const MAX_BUFFERED = 1024 * 1024;
 const PING_MS = 30_000;
 const MAX_PER_IP = envInt("MAX_PER_IP", 100);
 /** Klient subskrybuje zaraz po połączeniu; gniazdo bez tematu tylko zajmuje miejsce. */
-const SUBSCRIBE_MS = envInt("SUBSCRIBE_MS", 10_000);
+const SUBSCRIBE_MS = envInt("SUBSCRIBE_MS", 10_000, 1, 2_147_483_647);
 /** `TRUST_PROXY=1` tylko za własnym pośrednikiem: adres z ostatniego wpisu X-Forwarded-For (pierwszy da się podrobić). */
 const TRUST_PROXY = process.env.TRUST_PROXY === "1";
+if (configErrors.length) {
+  for (const e of configErrors) console.error(`Konfiguracja: ${e}`);
+  process.exit(1);
+}
+
+/**
+ * Klucz limitu na adres: IPv4 bez zmian, IPv6 — prefiks /64 (jedno łącze ma zwykle całą /64). Kopia `limitKey`
+ * z `relay-server/config.js`: obraz Dockera tego serwera zawiera tylko `server.js`.
+ */
+function limitKey(ip) {
+  const trimmed = String(ip ?? "").trim();
+  const s = (trimmed.startsWith("::ffff:") ? trimmed.slice(7) : trimmed).split("%")[0].toLowerCase();
+  if (!s.includes(":")) return s;
+  const [head, tail] = s.split("::");
+  const h = head ? head.split(":") : [];
+  const t = tail ? tail.split(":") : [];
+  const groups = s.includes("::") ? [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill("0"), ...t] : h;
+  return `${groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, "")).join(":")}::/64`;
+}
+
+/** Klucz limitu → otwarte połączenia. */
 const perIp = new Map();
-const ipOf = (req) => (TRUST_PROXY && String(req.headers["x-forwarded-for"] ?? "").split(",").pop().trim()) || req.socket.remoteAddress || "?";
+let warnedForwarded = false;
+function ipKeyOf(req) {
+  const forwarded = req.headers["x-forwarded-for"];
+  if (forwarded && !TRUST_PROXY && !warnedForwarded) {
+    warnedForwarded = true;
+    console.error("Uwaga: połączenia mają X-Forwarded-For, a TRUST_PROXY jest wyłączone — za pośrednikiem wszyscy dzielą jeden limit połączeń. Ustaw TRUST_PROXY=1, jeśli to Twój pośrednik.");
+  }
+  const last = TRUST_PROXY ? String(forwarded ?? "").split(",").pop().trim() : "";
+  return limitKey(last || req.socket.remoteAddress) || "?";
+}
 
 /** Temat → połączenia. */
 const topics = new Map();
@@ -41,10 +84,21 @@ function leave(ws, topic) {
   if (!set.size) topics.delete(topic);
 }
 
+/** Dolicza ruch do okna połączenia; ponad limit zamyka połączenie i zwraca `false`. */
+function spend(ws, bytes) {
+  ws.bytes += bytes;
+  if (ws.bytes <= MAX_BYTES_PER_MIN) return true;
+  ws.close(1008, "za dużo danych");
+  return false;
+}
+
 function onMessage(ws, raw) {
+  // Po `close()` wiadomości z sieci nadal przychodzą, dopóki druga strona nie potwierdzi zamknięcia.
+  if (ws.readyState !== ws.OPEN) return;
   const now = Date.now();
-  if (now - ws.windowStart >= 60_000) { ws.windowStart = now; ws.messages = 0; }
+  if (now - ws.windowStart >= 60_000) { ws.windowStart = now; ws.messages = 0; ws.bytes = 0; }
   if (++ws.messages > MESSAGES_PER_MIN) return ws.close(1008, "za dużo wiadomości");
+  if (!spend(ws, raw.length)) return;
   let msg;
   try { msg = JSON.parse(String(raw)); } catch { return ws.close(1007, "zły JSON"); }
   if (typeof msg !== "object" || msg === null) return ws.close(1007, "zła wiadomość");
@@ -55,7 +109,9 @@ function onMessage(ws, raw) {
         if (ws.topics.has(topic)) continue;
         if (ws.topics.size >= MAX_TOPICS) return ws.close(1008, "za dużo tematów");
         const set = topics.get(topic) ?? new Set();
-        if (set.size >= MAX_PER_TOPIC) return ws.close(1013, "za dużo połączeń w temacie");
+        // Pełny pokój jest pomijany bez zamykania: klient y-webrtc po zamknięciu wraca od razu, bez przerwy między próbami,
+        // i traciłby też pozostałe pokoje. Gniazdo bez żadnego pokoju zamknie SUBSCRIBE_MS, a klient spróbuje ponownie.
+        if (set.size >= MAX_PER_TOPIC) continue;
         set.add(ws);
         topics.set(topic, set);
         ws.topics.add(topic);
@@ -65,9 +121,11 @@ function onMessage(ws, raw) {
       for (const topic of list) leave(ws, topic);
       return;
     case "publish": {
-      const receivers = validTopic(msg.topic) ? topics.get(msg.topic) : undefined;
+      // Tylko do własnych pokoi. Bez zamykania: klient szyfruje w tle, więc publikacja może dojść tuż po `unsubscribe`.
+      const receivers = ws.topics.has(msg.topic) ? topics.get(msg.topic) : undefined;
       if (!receivers) return;
       const text = JSON.stringify({ ...msg, clients: receivers.size });
+      if (!spend(ws, Buffer.byteLength(text) * receivers.size)) return;
       for (const receiver of receivers) send(receiver, text);
       return;
     }
@@ -90,9 +148,10 @@ wss.on("connection", (ws, req) => {
   ws.topics = new Set();
   ws.windowStart = Date.now();
   ws.messages = 0;
+  ws.bytes = 0;
   // Uszkodzona albo za duża ramka daje `error`; bez nasłuchu Node kończy proces.
   ws.on("error", () => ws.terminate());
-  const ip = ipOf(req);
+  const ip = ipKeyOf(req);
   const open = perIp.get(ip) ?? 0;
   if (open >= MAX_PER_IP) return ws.close(1013, "za dużo połączeń z tego adresu");
   perIp.set(ip, open + 1);
@@ -114,4 +173,4 @@ setInterval(() => {
   }
 }, PING_MS).unref();
 
-server.listen(PORT, () => console.log(`Serwer sygnalizacyjny na porcie ${PORT}`));
+server.listen(PORT, () => console.log(`Serwer sygnalizacyjny na porcie ${server.address().port}`));

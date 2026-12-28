@@ -1,0 +1,9 @@
+import { isNativeShell } from "@/lib/native/platform";
+
+/** Adres produkcyjny aplikacji w sieci. */
+export const PUBLIC_ORIGIN = "https://notkii.vercel.app";
+
+/** Początek linków wysyłanych innym: w APK strona działa pod `https://localhost`, którego odbiorca nie otworzy. */
+export function publicOrigin(): string {
+  return isNativeShell() ? PUBLIC_ORIGIN : window.location.origin;
+}
