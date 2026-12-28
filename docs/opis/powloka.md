@@ -632,7 +632,7 @@ Do 2026-12-07 start miał dwie ścieżki: `applyStartView` (D-1) i zimny start w
 
 - **Co robi.** Okno „O aplikacji” pokazuje na górze nowości od ostatniego wydania, dalej wszystkie funkcje i wcześniejsze wydania.
 - **Gdzie jest.** `src/content/about.ts` (`NEWS`, `FEATURE_GROUPS`), `src/content/changelog.ts` (`CHANGELOG`), `src/components/about/AboutDialog.tsx` (`FoldedGroups`).
-- **Jak działa.** Każda zmiana widoczna dla użytkownika dostaje zdanie w `NEWS` w tym samym zadaniu (reguła w `CLAUDE.md`). Dymek po aktualizacji nadal czyta `CHANGELOG` i zmienia się tylko przy wydaniu.
+- **Jak działa.** Każda zmiana widoczna dla użytkownika dostaje zdanie w `NEWS` w tym samym zadaniu (reguła w `CLAUDE.md`). Dymek po aktualizacji nadal czyta `CHANGELOG` i zmienia się tylko przy wydaniu. Przy wydaniu `NEWS.since` znika, a lista zostaje pod nagłówkiem „Co nowego w wersji …”; bieżące wydanie nie powtarza się wtedy we „Wcześniejszych wydaniach” (`EARLIER`). Pierwsza nowość po wydaniu zaczyna nową listę z `since` = dzień tego wydania, czego pilnuje `about.test.ts`.
 - **Testy.** `src/content/about.test.ts`, `e2e/about.spec.ts`.
 - **Commit.** `19f49749` (2026-12-24).
 

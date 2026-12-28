@@ -66,10 +66,10 @@ interface FeatureGroup {
  * „Co nowego” w oknie: zmiany od ostatniego wydania z `changelog.ts`, na bieżąco, działami; w dziale najnowsze na górze.
  * Tylko nowe funkcje, jedno krótkie zdanie na każdą: bez poprawek błędów, drobiazgów wyglądu i opisu działania
  * (to jest w `docs/opis/`). Przy wydaniu: pięć najważniejszych punktów idzie do `CHANGELOG` (dymek po
- * aktualizacji), a tu zaczyna się nowa lista z nową datą `since`.
+ * aktualizacji), a `since` znika: lista zostaje jako „Co nowego w wersji …”. Pierwsza nowość po wydaniu zaczyna nową
+ * listę z `since` = dzień tego wydania.
  */
-export const NEWS: { since: string; groups: FeatureGroup[] } = {
-  since: "10 grudnia 2026",
+export const NEWS: { since?: string; groups: FeatureGroup[] } = {
   groups: [
     {
       title: "Praca: branże",

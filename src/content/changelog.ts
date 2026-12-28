@@ -3,7 +3,7 @@
  * Nowe wydanie: dopisz wpis na górze, podbij `APP_VERSION` i zapisz wzorzec kopii wydania
  * (`GEN_RELEASE_FIXTURE=1 npx vitest run src/test/fixtures/backups/releases`, DA-1). Dymek pokazuje najwyżej 5 punktów.
  */
-export const APP_VERSION = "2026.12.10";
+export const APP_VERSION = "2026.12.28";
 
 interface ChangelogEntry {
   version: string;
@@ -11,6 +11,16 @@ interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "2026.12.28",
+    items: [
+      "Praca dla elektryka: własne etapy i punkty, protokół pomiarów, rozdzielnica i trasy przewodów na planach.",
+      "Plany z PDF i DXF: pomiar, pinezki usterek, porównanie dwóch wersji i zestawienie materiału.",
+      "Faktura prosto z rozliczenia budowy, wpłaty, stawka „zw” i lista „Do wgrania do KSeF” na Dziś.",
+      "Praca bez zasięgu: widać, czy PDF-y i Plany są już w telefonie, a brakujące pobierają się na Budowie.",
+      "Notatki: własny szablon notatki dnia, scalanie podobnych, szukanie w nazwach plików i cofanie w edytorze.",
+    ],
+  },
   {
     version: "2026.12.10",
     items: [

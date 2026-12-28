@@ -16,7 +16,8 @@ describe("treść „O aplikacji”", () => {
     expect(items.filter((i) => i.endsWith(".") || /\b(Fala|Faza|Etap) \d|\b[A-Z]{1,2}\d+(\.\d+)?\b(?!M)/.test(i))).toEqual([]);
   });
 
-  it("„Co nowego” zaczyna się od ostatniego wydania", () => {
+  it("„Co nowego” należy do bieżącego wydania albo zaczyna się od niego", () => {
+    if (NEWS.since === undefined) return;
     const [year, , day] = CHANGELOG[0].version.split(".");
     expect(NEWS.since).toMatch(new RegExp(`^${Number(day)} \\S+ ${year}$`));
   });

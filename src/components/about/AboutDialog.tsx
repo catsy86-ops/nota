@@ -40,7 +40,8 @@ function FoldedGroups({ groups }: { groups: readonly { title: string; items: rea
   );
 }
 
-const EARLIER = CHANGELOG.map((e) => ({ title: `Wersja ${e.version}`, items: e.items }));
+/** Bez `since` lista nowości należy do bieżącego wydania, więc nie powtarzamy go we wcześniejszych. */
+const EARLIER = (NEWS.since ? CHANGELOG : CHANGELOG.slice(1)).map((e) => ({ title: `Wersja ${e.version}`, items: e.items }));
 
 /**
  * „O aplikacji” (obok Ustawień): autor, co nowego, co wyróżnia aplikację, wszystkie funkcje działami, wersja i aktualizacja, prywatność, zgłoszenie problemu i licencje. Treść w `content/about.ts`;
@@ -61,7 +62,7 @@ export function AboutDialog({ open, onOpenChange }: { open: boolean; onOpenChang
         </DialogHeader>
 
         <section aria-labelledby="about-news" className="mt-2">
-          <h3 id="about-news" className="ui-hint font-medium">Co nowego od {NEWS.since}</h3>
+          <h3 id="about-news" className="ui-hint font-medium">{NEWS.since ? `Co nowego od ${NEWS.since}` : `Co nowego w wersji ${APP_VERSION}`}</h3>
           <FoldedGroups groups={NEWS.groups} />
         </section>
 
