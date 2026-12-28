@@ -143,7 +143,7 @@
     "fake-indexeddb": "^6.2.9",
     "fast-check": "^4.11.0",
     "globals": "^15.15.0",
-    "jsdom": "^20.0.3",
+    "jsdom": "^27.4.0",
     "knip": "6.57.0",
     "postcss": "^8.5.34",
     "tailwindcss": "^4.3.3",

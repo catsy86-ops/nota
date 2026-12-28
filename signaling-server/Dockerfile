@@ -1,4 +1,5 @@
-FROM node:26-alpine
+# Skrót przypina dokładny obraz; nowszy proponuje Dependabot.
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
 WORKDIR /app
 # Zależności z lockfile (Q2.3), żeby kolejne budowy dawały te same wersje; bez skryptów instalacji (S5.6).
 COPY package.json package-lock.json ./

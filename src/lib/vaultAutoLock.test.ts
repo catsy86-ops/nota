@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HIDDEN_LOCK_CHOICES, PRIVACY_COVER_ATTR, setAutoLockMinutes, setHiddenLockMinutes, startAutoLock } from "./vaultAutoLock";
 
+const { secure } = vi.hoisted(() => ({ secure: vi.fn() }));
+vi.mock("@/lib/native/privacyScreen", () => ({ setScreenSecure: secure }));
+
 let visibility: DocumentVisibilityState = "visible";
 Object.defineProperty(document, "visibilityState", { configurable: true, get: () => visibility });
 
@@ -103,5 +106,59 @@ describe("zasłona ekranu przy odblokowanym skarbcu (S1.9)", () => {
     notify();
     expect(cover()).toBe(false);
     stop();
+  });
+});
+
+/** Skarbiec z prawdziwym powiadamianiem o zmianie stanu. */
+function switchableVault(unlocked: boolean) {
+  let cb = () => {};
+  return {
+    isUnlocked: () => unlocked,
+    lock: vi.fn(async () => {}),
+    subscribe: (f: () => void) => { cb = f; return () => {}; },
+    set: (on: boolean) => { unlocked = on; cb(); },
+  };
+}
+
+describe("zasłona ekranu w APK (FLAG_SECURE)", () => {
+  beforeEach(() => { vi.useFakeTimers(); localStorage.clear(); visibility = "visible"; secure.mockClear(); });
+  afterEach(() => { vi.useRealTimers(); visibility = "visible"; });
+
+  it("na starcie ustawia stan, potem reaguje tylko na odblokowanie i zablokowanie", () => {
+    const vault = switchableVault(false);
+    const stop = startAutoLock(vault as never);
+    expect(secure.mock.calls).toEqual([[false]]);
+    vault.set(true);
+    vault.set(true);
+    vault.set(false);
+    expect(secure.mock.calls).toEqual([[false], [true]]); // treść może być jeszcze na ekranie
+    vi.advanceTimersByTime(1000);
+    expect(secure.mock.calls).toEqual([[false], [true], [false]]);
+    stop();
+    expect(secure).toHaveBeenCalledTimes(3);
+  });
+
+  it("zablokowany w tle zdejmuje zasłonę dopiero po powrocie, a odblokowany od nowa zostaje zasłonięty", () => {
+    const vault = switchableVault(true);
+    const stop = startAutoLock(vault as never);
+    hide();
+    vault.set(false);
+    vi.advanceTimersByTime(5000);
+    expect(secure.mock.calls).toEqual([[true]]);
+    visibility = "visible";
+    document.dispatchEvent(new Event("visibilitychange"));
+    vault.set(true);
+    vi.advanceTimersByTime(1000);
+    expect(secure).not.toHaveBeenCalledWith(false);
+    vault.set(false);
+    vi.advanceTimersByTime(1000);
+    expect(secure).toHaveBeenLastCalledWith(false);
+    stop();
+  });
+
+  it("zatrzymanie przy odblokowanym skarbcu zdejmuje zasłonę", () => {
+    const stop = startAutoLock(switchableVault(true) as never);
+    stop();
+    expect(secure.mock.calls).toEqual([[true], [false]]);
   });
 });

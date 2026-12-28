@@ -30,6 +30,9 @@ const MAX_BUFFERED = 1024 * 1024;
 /** Co ile serwer sprawdza żywe połączenia i wolne miejsca w pełnych pokojach. */
 const PING_MS = envInt("PING_MS", 30_000, 1, 2_147_483_647);
 const MAX_PER_IP = envInt("MAX_PER_IP", 100);
+/** Na adres i minutę: nowe połączenia oraz ruch. Limity połączenia zeruje połączenie się od nowa, te nie. */
+const MAX_NEW_PER_IP = envInt("MAX_NEW_PER_IP", 300);
+const MAX_BYTES_PER_IP = envInt("MAX_BYTES_PER_IP", 64 * 1024 * 1024);
 /** Klient subskrybuje zaraz po połączeniu; gniazdo bez tematu tylko zajmuje miejsce. */
 const SUBSCRIBE_MS = envInt("SUBSCRIBE_MS", 10_000, 1, 2_147_483_647);
 /** `TRUST_PROXY=1` tylko za własnym pośrednikiem: adres z ostatniego wpisu X-Forwarded-For (pierwszy da się podrobić). */
@@ -56,6 +59,14 @@ function limitKey(ip) {
 
 /** Klucz limitu → otwarte połączenia. */
 const perIp = new Map();
+/** Klucz limitu → nowe połączenia i bajty w bieżącej minucie. */
+const recent = new Map();
+setInterval(() => recent.clear(), 60_000).unref();
+function recentOf(ip) {
+  let r = recent.get(ip);
+  if (!r) recent.set(ip, r = { opened: 0, bytes: 0 });
+  return r;
+}
 let warnedForwarded = false;
 function ipKeyOf(req) {
   const forwarded = req.headers["x-forwarded-for"];
@@ -88,7 +99,9 @@ function leave(ws, topic) {
 /** Dolicza ruch do okna połączenia; ponad limit zamyka połączenie i zwraca `false`. */
 function spend(ws, bytes) {
   ws.bytes += bytes;
-  if (ws.bytes <= MAX_BYTES_PER_MIN) return true;
+  const address = recentOf(ws.ip);
+  address.bytes += bytes;
+  if (ws.bytes <= MAX_BYTES_PER_MIN && address.bytes <= MAX_BYTES_PER_IP) return true;
   ws.close(1008, "za dużo danych");
   return false;
 }
@@ -144,7 +157,19 @@ server.headersTimeout = 10_000;
 server.requestTimeout = 20_000;
 server.maxConnections = MAX_CONNECTIONS;
 
-const wss = new WebSocketServer({ server, maxPayload: MAX_PAYLOAD });
+/**
+ * Odmowa przed nawiązaniem połączenia (HTTP 429). Klient y-webrtc zeruje przerwę między próbami po każdym udanym
+ * połączeniu, więc odmowa przez `close()` kończyłaby się pętlą, a zamykane gniazda zajmowałyby miejsca innym.
+ */
+function admit({ req }, done) {
+  const ip = ipKeyOf(req);
+  const r = recentOf(ip);
+  if ((perIp.get(ip) ?? 0) >= MAX_PER_IP || r.opened >= MAX_NEW_PER_IP || r.bytes > MAX_BYTES_PER_IP) return done(false, 429);
+  r.opened++;
+  done(true);
+}
+
+const wss = new WebSocketServer({ server, maxPayload: MAX_PAYLOAD, verifyClient: admit });
 wss.on("error", (e) => { console.error("Błąd serwera:", e.code ?? e.name); process.exit(1); });
 wss.on("connection", (ws, req) => {
   ws.topics = new Set();
@@ -155,10 +180,8 @@ wss.on("connection", (ws, req) => {
   ws.bytes = 0;
   // Uszkodzona albo za duża ramka daje `error`; bez nasłuchu Node kończy proces.
   ws.on("error", () => ws.terminate());
-  const ip = ipKeyOf(req);
-  const open = perIp.get(ip) ?? 0;
-  if (open >= MAX_PER_IP) return ws.close(1013, "za dużo połączeń z tego adresu");
-  perIp.set(ip, open + 1);
+  const ip = ws.ip = ipKeyOf(req);
+  perIp.set(ip, (perIp.get(ip) ?? 0) + 1);
   const timeout = setTimeout(() => { if (!ws.topics.size) ws.close(1008, "brak subskrypcji"); }, SUBSCRIBE_MS);
   ws.on("close", () => {
     clearTimeout(timeout);

@@ -67,7 +67,7 @@ test("limit połączeń z adresu i czas na subskrypcję zwalniają miejsce", asy
   await new Promise((r) => setTimeout(r, 200));
   const five = await Promise.all(Array.from({ length: 5 }, open));
   const ends = five.map(closed);
-  assert.equal(await closed(await open()), 1013);
+  await assert.rejects(open(), /429/);
   assert.deepEqual(await Promise.all(ends), Array(5).fill(1008));
   await works();
 });
@@ -183,8 +183,10 @@ test("adresy IPv6 z jednej /64 mają wspólny limit połączeń, IPv4 osobny", a
   const srv = await start({ TRUST_PROXY: "1", MAX_PER_IP: "2" });
   const via = (ip) => connect(srv, { "X-Forwarded-For": `198.51.100.1, ${ip}` });
   const accepted = async (ip) => {
-    const ws = await via(ip);
-    return Promise.race([closed(ws).then((code) => { assert.equal(code, 1013); return false; }), client(ws).sync().then(() => true)]);
+    let ws;
+    try { ws = await via(ip); } catch (e) { assert.match(String(e), /429/); return false; }
+    await client(ws).sync();
+    return true;
   };
   assert.equal(await accepted("2001:db8:0:1::1"), true);
   assert.equal(await accepted("2001:0DB8:0000:0001:aaaa:bbbb:cccc:dddd"), true);
@@ -238,4 +240,32 @@ test("gdy w pełnym pokoju zwolni się miejsce, wraca do niego tyle połączeń,
   back.send('{"type":"publish","topic":"tekst","data":"x"}');
   assert.equal((await got).data, "x");
   for (const ws of [b, back, ...waiting]) ws.close();
+});
+
+test("limit nowych połączeń na minutę liczy też te już zamknięte, osobno dla każdego adresu", async () => {
+  const srv = await start({ MAX_NEW_PER_IP: "3", TRUST_PROXY: "1" });
+  const from = (ip) => connect(srv, { "x-forwarded-for": ip });
+  for (let i = 0; i < 3; i++) { const ws = await from("203.0.113.1"); const c = closed(ws); ws.close(); await c; }
+  await assert.rejects(from("203.0.113.1"), /429/);
+  const other = await from("203.0.113.2");
+  other.send('{"type":"ping"}');
+  assert.deepEqual(await next(other), { type: "pong" });
+  other.close();
+});
+
+test("ruch liczy się też na adres: nowe połączenie nie zeruje limitu, inny adres działa", async () => {
+  const srv = await start({ MAX_BYTES_PER_IP: "5000", TRUST_PROXY: "1" });
+  const from = (ip) => connect(srv, { "x-forwarded-for": ip });
+  const load = JSON.stringify({ type: "x", data: "x".repeat(3000) });
+  const first = await from("203.0.113.1");
+  first.send(load); first.send('{"type":"ping"}'); await next(first); first.close();
+  const second = await from("203.0.113.1");
+  const end = closed(second);
+  second.send(load);
+  assert.equal(await end, 1008);
+  await assert.rejects(from("203.0.113.1"), /429/);
+  const other = await from("203.0.113.2");
+  other.send('{"type":"ping"}');
+  assert.deepEqual(await next(other), { type: "pong" });
+  other.close();
 });

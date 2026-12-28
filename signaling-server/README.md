@@ -47,6 +47,8 @@ się zmiennymi środowiska:
 | `PORT` | `4444` | Port nasłuchu; `0` wybiera wolny port. |
 | `MAX_CONNECTIONS` | `1000` | Połączenia łącznie. |
 | `MAX_PER_IP` | `100` | Połączenia z jednego adresu IPv4 albo z jednego prefiksu IPv6 /64. |
+| `MAX_NEW_PER_IP` | `300` | Nowe połączenia z tego samego adresu na minutę. |
+| `MAX_BYTES_PER_IP` | `67108864` (64 MiB) | Ruch wywołany przez wszystkie połączenia z jednego adresu na minutę. |
 | `MAX_PER_TOPIC` | `20` | Połączenia w jednym pokoju. Każda otwarta karta aplikacji to osobne połączenie. |
 | `MAX_BYTES_PER_MIN` | `16777216` (16 MiB) | Ruch wywołany przez jedno połączenie na minutę: bajty odebrane i rozesłane (wiadomość razy liczba odbiorców). |
 | `SUBSCRIBE_MS` | `10000` | Czas na pierwszą subskrypcję, w milisekundach. |
@@ -64,8 +66,9 @@ Co się dzieje po przekroczeniu:
   połączenie, a aplikacja łączy się od nowa i do niego wchodzi.
 - Publikacja do pokoju, którego połączenie nie subskrybuje, jest pomijana bez błędu.
 
-Limity wiadomości i bajtów liczą się na połączenie, więc nowe połączenie zaczyna od zera. Liczbę połączeń z jednego adresu
-ogranicza `MAX_PER_IP`.
+Limity wiadomości i bajtów liczą się na połączenie, więc nowe połączenie zaczyna od zera. Dlatego adres
+ma własne limity: otwartych połączeń, nowych połączeń i ruchu. Po ich przekroczeniu serwer odpowiada HTTP 429, zanim
+połączenie powstanie, a aplikacja ponawia próby coraz rzadziej.
 
 Za własnym reverse proxy ustaw `TRUST_PROXY=1`, inaczej wszyscy dzielą limit adresu pośrednika. Serwer ostrzega o tym raz
 w dzienniku, gdy zobaczy nagłówek `X-Forwarded-For` przy wyłączonym zaufaniu. Bez pośrednika zostaw `TRUST_PROXY`

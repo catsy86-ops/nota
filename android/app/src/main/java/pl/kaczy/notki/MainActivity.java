@@ -9,6 +9,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         // Wtyczki z tego projektu rejestrujemy przed startem mostu.
         registerPlugin(ReliabilityPlugin.class);
+        registerPlugin(PrivacyPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

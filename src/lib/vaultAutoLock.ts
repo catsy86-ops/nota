@@ -2,6 +2,7 @@ import { createPersistedStore } from "@/lib/persistedStore";
 import { toast } from "@/lib/notify";
 import type { PrivateNotes } from "@/lib/privateNotes";
 import { SIGNALS, SKARBIEC } from "@/lib/storage/names";
+import { setScreenSecure } from "@/lib/native/privacyScreen";
 
 /** Minuty bezczynności do automatycznej blokady; 0 = nigdy (do zamknięcia karty). */
 export const AUTOLOCK_CHOICES = [1, 5, 15, 30, 0] as const;
@@ -34,6 +35,9 @@ const setCover = (on: boolean) => document.documentElement.toggleAttribute(PRIVA
 
 /** Ostrzeżenie przed auto-blokadą (1.3 planu Skarbca): tyle sekund przed blokadą. */
 const LOCK_WARN_MS = 30_000;
+
+/** Tyle po zablokowaniu znika zasłona ekranu: `isUnlocked()` gaśnie, zanim treść zniknie z ekranu. */
+const SECURE_OFF_MS = 1000;
 
 const CHANNEL = SIGNALS.vaultChannel;
 
@@ -102,6 +106,9 @@ export function startAutoLock(pn: PrivateNotes): () => void {
 
   function onVisibility() {
     setCover(document.visibilityState === "hidden" && pn.isUnlocked());
+    // Ponowienie, gdyby pierwsze włączenie zasłony się nie udało.
+    if (document.visibilityState === "visible" && pn.isUnlocked()) setScreenSecure(true);
+    syncSecure();
     if (document.visibilityState === "hidden") {
       hiddenAt = Date.now();
       if (hiddenTimer) clearTimeout(hiddenTimer);
@@ -120,7 +127,28 @@ export function startAutoLock(pn: PrivateNotes): () => void {
   }
   document.addEventListener("visibilitychange", onVisibility);
 
+  // APK: system robi podgląd aplikacji, zanim `visibilitychange` zadziała, więc zasłona ekranu trwa cały czas odblokowania.
+  // Pierwsze wywołanie zawsze: po przeładowaniu strony okno mogło zostać z dawną flagą.
+  let secured = pn.isUnlocked();
+  let secureTimer: ReturnType<typeof setTimeout> | null = null;
+  setScreenSecure(secured);
+  function syncSecure() {
+    if (pn.isUnlocked()) {
+      if (!secured) setScreenSecure(true);
+      secured = true;
+    } else if (secured && !secureTimer) {
+      secureTimer = setTimeout(() => {
+        secureTimer = null;
+        // W tle strona się nie odrysowuje; wtedy zdejmie ją `onVisibility` po powrocie.
+        if (pn.isUnlocked() || document.visibilityState === "hidden") return;
+        secured = false;
+        setScreenSecure(false);
+      }, SECURE_OFF_MS);
+    }
+  }
+
   const offState = pn.subscribe(() => {
+    syncSecure();
     if (pn.isUnlocked()) { if (!idleTimer) { lastActivity = Date.now(); armIdle(); } } else { clearTimers(); setCover(false); }
   });
   const offSetting = store.subscribe(() => armIdle());
@@ -141,6 +169,8 @@ export function startAutoLock(pn: PrivateNotes): () => void {
     offSetting();
     channel?.close();
     setCover(false);
+    if (secureTimer) clearTimeout(secureTimer);
+    if (secured) setScreenSecure(false);
   };
 }
 
