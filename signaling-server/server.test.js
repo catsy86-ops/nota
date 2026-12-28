@@ -218,3 +218,24 @@ test("zła konfiguracja zatrzymuje start i nie wypisuje wartości, pusta daje do
   }
   await start({ MAX_PER_TOPIC: "", MAX_BYTES_PER_MIN: " " });
 });
+
+test("gdy w pełnym pokoju zwolni się miejsce, wraca do niego tyle połączeń, ile miejsc", async () => {
+  const srv = await start({ MAX_PER_TOPIC: "2", PING_MS: "300" });
+  const join = async (topics) => { const ws = await connect(srv); ws.send(JSON.stringify({ type: "subscribe", topics })); ws.send('{"type":"ping"}'); await next(ws); return ws; };
+  const [a, b] = [await join(["tekst"]), await join(["tekst"])];
+  const waiting = [await join(["tekst", "obrazy"]), await join(["tekst", "obrazy"])];
+  const codes = [];
+  for (const ws of waiting) ws.on("close", (code) => codes.push(code));
+  await new Promise((r) => setTimeout(r, 700));
+  assert.deepEqual(codes, [], "pokój nadal pełny: nikogo nie rozłączamy");
+  const freed = Promise.race(waiting.map(closed));
+  a.close();
+  await freed;
+  const back = await join(["tekst", "obrazy"]);
+  await new Promise((r) => setTimeout(r, 700));
+  assert.deepEqual(codes, [1013], "jedno miejsce, jedno połączenie");
+  const got = next(b);
+  back.send('{"type":"publish","topic":"tekst","data":"x"}');
+  assert.equal((await got).data, "x");
+  for (const ws of [b, back, ...waiting]) ws.close();
+});

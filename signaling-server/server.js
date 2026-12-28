@@ -27,7 +27,8 @@ const MESSAGES_PER_MIN = 600;
 const MAX_BYTES_PER_MIN = envInt("MAX_BYTES_PER_MIN", 16 * 1024 * 1024);
 /** Odbiorca, który nie nadąża z odbieraniem, jest rozłączany, zamiast zbierać wiadomości w pamięci serwera. */
 const MAX_BUFFERED = 1024 * 1024;
-const PING_MS = 30_000;
+/** Co ile serwer sprawdza żywe połączenia i wolne miejsca w pełnych pokojach. */
+const PING_MS = envInt("PING_MS", 30_000, 1, 2_147_483_647);
 const MAX_PER_IP = envInt("MAX_PER_IP", 100);
 /** Klient subskrybuje zaraz po połączeniu; gniazdo bez tematu tylko zajmuje miejsce. */
 const SUBSCRIBE_MS = envInt("SUBSCRIBE_MS", 10_000, 1, 2_147_483_647);
@@ -107,18 +108,19 @@ function onMessage(ws, raw) {
     case "subscribe":
       for (const topic of list) {
         if (ws.topics.has(topic)) continue;
-        if (ws.topics.size >= MAX_TOPICS) return ws.close(1008, "za dużo tematów");
+        if (!ws.skipped.has(topic) && ws.topics.size + ws.skipped.size >= MAX_TOPICS) return ws.close(1008, "za dużo tematów");
         const set = topics.get(topic) ?? new Set();
         // Pełny pokój jest pomijany bez zamykania: klient y-webrtc po zamknięciu wraca od razu, bez przerwy między próbami,
         // i traciłby też pozostałe pokoje. Gniazdo bez żadnego pokoju zamknie SUBSCRIBE_MS, a klient spróbuje ponownie.
-        if (set.size >= MAX_PER_TOPIC) continue;
+        if (set.size >= MAX_PER_TOPIC) { ws.skipped.add(topic); continue; }
+        ws.skipped.delete(topic);
         set.add(ws);
         topics.set(topic, set);
         ws.topics.add(topic);
       }
       return;
     case "unsubscribe":
-      for (const topic of list) leave(ws, topic);
+      for (const topic of list) { ws.skipped.delete(topic); leave(ws, topic); }
       return;
     case "publish": {
       // Tylko do własnych pokoi. Bez zamykania: klient szyfruje w tle, więc publikacja może dojść tuż po `unsubscribe`.
@@ -146,6 +148,8 @@ const wss = new WebSocketServer({ server, maxPayload: MAX_PAYLOAD });
 wss.on("error", (e) => { console.error("Błąd serwera:", e.code ?? e.name); process.exit(1); });
 wss.on("connection", (ws, req) => {
   ws.topics = new Set();
+  /** Pokoje, które przy subskrypcji były pełne. */
+  ws.skipped = new Set();
   ws.windowStart = Date.now();
   ws.messages = 0;
   ws.bytes = 0;
@@ -165,7 +169,25 @@ wss.on("connection", (ws, req) => {
   ws.on("message", (raw) => onMessage(ws, raw));
   ws.on("close", () => { for (const topic of [...ws.topics]) leave(ws, topic); });
 });
+/**
+ * Klient wysyła `subscribe` tylko po połączeniu, więc do pokoju, który był pełny, sam już nie wróci. Gdy jest w nim miejsce,
+ * zamykamy tyle czekających połączeń, ile miejsc: wracają od razu, z subskrypcją i ogłoszeniem się innym.
+ */
+function retrySkipped() {
+  const free = new Map();
+  for (const ws of wss.clients) {
+    if (ws.readyState !== ws.OPEN) continue;
+    for (const topic of ws.skipped ?? []) {
+      const left = free.get(topic) ?? MAX_PER_TOPIC - (topics.get(topic)?.size ?? 0);
+      if (left <= 0) continue;
+      free.set(topic, left - 1);
+      ws.close(1013, "jest miejsce w pokoju");
+      break;
+    }
+  }
+}
 setInterval(() => {
+  retrySkipped();
   for (const ws of wss.clients) {
     if (ws.idle) { ws.terminate(); continue; }
     ws.idle = true;

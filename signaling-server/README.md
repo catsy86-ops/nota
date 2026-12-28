@@ -50,6 +50,7 @@ się zmiennymi środowiska:
 | `MAX_PER_TOPIC` | `20` | Połączenia w jednym pokoju. Każda otwarta karta aplikacji to osobne połączenie. |
 | `MAX_BYTES_PER_MIN` | `16777216` (16 MiB) | Ruch wywołany przez jedno połączenie na minutę: bajty odebrane i rozesłane (wiadomość razy liczba odbiorców). |
 | `SUBSCRIBE_MS` | `10000` | Czas na pierwszą subskrypcję, w milisekundach. |
+| `PING_MS` | `30000` | Co ile serwer sprawdza żywe połączenia i miejsca w pełnych pokojach, w milisekundach. |
 | `TRUST_PROXY` | wyłączone | `1` bierze adres klienta z ostatniego wpisu `X-Forwarded-For`. |
 
 Wartość liczbowa, która nie jest liczbą całkowitą w dozwolonym zakresie, zatrzymuje start z nazwą zmiennej w dzienniku.
@@ -59,7 +60,8 @@ Co się dzieje po przekroczeniu:
 
 - Zła wiadomość albo przekroczony limit wiadomości lub bajtów zamyka tylko to jedno połączenie.
 - Pełny pokój jest pomijany, a połączenie zostaje w pozostałych pokojach. Jeśli nie weszło do żadnego, zamyka się po
-  `SUBSCRIBE_MS`, a aplikacja próbuje ponownie.
+  `SUBSCRIBE_MS`, a aplikacja próbuje ponownie. Gdy w pominiętym pokoju zwolni się miejsce, serwer zamyka czekające
+  połączenie, a aplikacja łączy się od nowa i do niego wchodzi.
 - Publikacja do pokoju, którego połączenie nie subskrybuje, jest pomijana bez błędu.
 
 Limity wiadomości i bajtów liczą się na połączenie, więc nowe połączenie zaczyna od zera. Liczbę połączeń z jednego adresu

@@ -107,11 +107,10 @@ self.addEventListener("message", (event) => {
 });
 
 // Telefon, który miał komplet, ma go mieć także po aktualizacji: nowa wersja pobiera swoje pliki Pracy, zanim przejmie
-// aplikację. Kto nie używa Pracy albo oszczędza dane, nic tu nie pobiera. Niepowodzenie nie wstrzymuje instalacji.
+// aplikację, także przy oszczędzaniu danych: stare pliki znikną. Kto nie używa Pracy, nic tu nie pobiera. Niepowodzenie nie wstrzymuje instalacji.
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
-    const saveData = self.navigator && self.navigator.connection && self.navigator.connection.saveData;
-    if (!saveData && (await caches.has(READY_CACHE))) await storeAll(await missingWork());
+    if (await caches.has(READY_CACHE)) await storeAll(await missingWork());
   })().catch(() => {}));
 });
 
