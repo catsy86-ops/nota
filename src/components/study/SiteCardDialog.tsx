@@ -245,7 +245,7 @@ export function SiteCardDialog({
       >
         {site && (
           <>
-            <div className={cover ? "space-y-2 border-b border-border px-5 pb-4 pt-12" : "space-y-1 border-b border-border px-5 pb-4 pt-5 pr-12"}>
+            <div className={cover ? "space-y-2 border-b border-border px-5 pb-4 pt-12 max-sm:space-y-1 max-sm:pb-3" : "space-y-1 border-b border-border px-5 pb-4 pt-5 pr-12 max-sm:pb-3"}>
               {cover ? (
                 // P5.1: okładka ze zdjęcia budowy — pod rzędem z przyciskiem zamknięcia, żeby „×” był czytelny.
                 <div className="relative -mx-1 aspect-[16/7] overflow-hidden phone:aspect-[16/6] rounded-card bg-muted" data-testid="site-cover">
@@ -283,38 +283,20 @@ export function SiteCardDialog({
                   )}
                 </p>
               ) : (
-                <p className="pt-0.5 font-mono text-xs text-muted-foreground">Bez godzin</p>
+                <p className="pt-0.5 font-mono text-xs text-muted-foreground max-sm:hidden">Bez godzin</p>
               )}
+                {/* Na telefonie to samo robi „Godziny” na dolnym pasku. */}
                 <button
                   type="button"
                   onClick={() => win.show("hours")}
-                  className="pressable -my-1 inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-1 text-xs font-medium text-primary-ink hover:bg-primary/10 coarse:min-h-11"
+                  className="pressable -my-1 inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-1 text-xs font-medium text-primary-ink hover:bg-primary/10 coarse:min-h-11 max-sm:hidden"
                 >
                   <Clock className="size-3.5" aria-hidden />Wpisz godziny
                 </button>
               </div>
             </div>
 
-            {(nav || call || callManager || site.access) && (
-              <div className="space-y-2 border-b border-border px-5 py-3" data-testid="site-quick">
-                {(nav || call || callManager) && (
-                  <div className="grid grid-cols-2 gap-2">
-                    {nav && <QuickLink href={nav} icon={Navigation}>Nawiguj</QuickLink>}
-                    {call && <QuickLink href={call} icon={Phone} label={`Zadzwoń do inwestora: ${prettyPhone(site.phone!)}`}>{site.investor || "Inwestor"}</QuickLink>}
-                    {sms && <QuickLink href={sms} icon={MessageSquare} label={`SMS do inwestora: ${prettyPhone(site.phone!)}`}>SMS</QuickLink>}
-                    {callManager && <QuickLink href={callManager} icon={Phone} label={`Zadzwoń do kierownika: ${prettyPhone(site.managerPhone!)}`}>{site.manager || "Kierownik"}</QuickLink>}
-                  </div>
-                )}
-                {site.access && (
-                  <p className="flex items-start gap-2 rounded-field bg-warning/10 px-3 py-2 text-sm text-foreground" data-testid="site-access">
-                    <KeyRound className="mt-0.5 size-4 shrink-0 text-warning-ink" aria-hidden />
-                    <span className="min-w-0 whitespace-pre-line break-words"><span className="sr-only">Dostęp: </span>{site.access}</span>
-                  </p>
-                )}
-              </div>
-            )}
-
-            <div className="space-y-3 px-5 pt-4">
+            <div className="space-y-3 px-5 pt-4 phone:space-y-2 phone:pt-3">
               {/* B2: zdjęcie obok „Wpis tutaj”, nie na dole karty — pod panelami na telefonie nikt go nie szuka. */}
               <input ref={photoInput} type="file" accept="image/*" capture="environment" className="hidden" tabIndex={-1} aria-hidden onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) onPhoto(file); }} />
               <div className="flex gap-2 max-sm:hidden">
@@ -325,16 +307,29 @@ export function SiteCardDialog({
                   <Camera className="size-4" aria-hidden /><span className="max-[380px]:sr-only">Zdjęcie</span>
                 </Button>
               </div>
-              {/* Najczęstsze skróty zostają nad segmentami: wpisy tej budowy i raport dla szefa. */}
-              <div className="grid grid-cols-2 gap-2">
-                <Button variant="outline" onClick={() => leaveTo(onShowEntries)} disabled={site.count === 0} className="coarse:h-11">
-                  <ListFilter className="mr-1.5 size-4" aria-hidden />Pokaż wpisy
+              {/* U2.1: na telefonie wszystkie skróty w jednym rzędzie, ikona nad podpisem; szerzej dwie kolumny. Na wąskim ekranie po trzy. */}
+              <div className="grid grid-cols-2 gap-2 max-sm:-mx-2 max-sm:grid-cols-3 max-sm:gap-1 min-[360px]:max-sm:auto-cols-fr min-[360px]:max-sm:grid-flow-col min-[360px]:max-sm:grid-cols-none">
+                {(nav || call || callManager) && (
+                  <div className="contents" data-testid="site-quick">
+                    {nav && <QuickLink href={nav} icon={Navigation} className={SHORTCUT}>Nawiguj</QuickLink>}
+                    {call && <QuickLink href={call} icon={Phone} className={SHORTCUT} label={`Zadzwoń do inwestora: ${prettyPhone(site.phone!)}`}>{site.investor || "Inwestor"}</QuickLink>}
+                    {sms && <QuickLink href={sms} icon={MessageSquare} className={SHORTCUT} label={`SMS do inwestora: ${prettyPhone(site.phone!)}`}>SMS</QuickLink>}
+                    {callManager && <QuickLink href={callManager} icon={Phone} className={SHORTCUT} label={`Zadzwoń do kierownika: ${prettyPhone(site.managerPhone!)}`}>{site.manager || "Kierownik"}</QuickLink>}
+                  </div>
+                )}
+                <Button variant="outline" onClick={() => leaveTo(onShowEntries)} disabled={site.count === 0} aria-label="Pokaż wpisy" className={cn("gap-1.5 coarse:h-11", SHORTCUT)}>
+                  <ListFilter className="size-4" aria-hidden /><span className="sm:hidden">Wpisy</span><span className="max-sm:hidden">Pokaż wpisy</span>
                 </Button>
-                <Button variant="outline" onClick={() => leaveTo(onReport)} disabled={site.count === 0} className="coarse:h-11">
-                  <FileText className="mr-1.5 size-4" aria-hidden />Raport
+                <Button variant="outline" onClick={() => leaveTo(onReport)} disabled={site.count === 0} className={cn("gap-1.5 coarse:h-11", SHORTCUT)}>
+                  <FileText className="size-4" aria-hidden />Raport
                 </Button>
               </div>
-              {tally && <SiteTallyBar tally={tally} points={sitePointsProgress} onSelect={(id) => { const sec = sectionOfPanel(id); if (sec && sections.includes(sec)) pickSection(sec); }} />}
+              {site.access && (
+                <p className="flex items-start gap-2 rounded-field bg-warning/10 px-3 py-2 text-sm text-foreground" data-testid="site-access">
+                  <KeyRound className="mt-0.5 size-4 shrink-0 text-warning-ink" aria-hidden />
+                  <span className="min-w-0 whitespace-pre-line break-words"><span className="sr-only">Dostęp: </span>{site.access}</span>
+                </p>
+              )}
               <OnceHint id="card-segments-hint" label="Karta budowy" title="Karta ma pięć części." testId="card-segments-hint">
                 {/* Fucha nie ma „Pieniędzy” — rozlicza się wyceną w „Zleceniu”. */}
                 {job ? "Zlecenie (wycena, status, faktura), Dziś (etapy, godziny, usterki), Materiał, Punkty i Papiery." : "Dziś (etapy, godziny, usterki), Materiał, Punkty, Pieniądze i Papiery."} Karta otwiera się tam, gdzie skończyłeś.
@@ -361,6 +356,8 @@ export function SiteCardDialog({
               )}
               <TabsContent value="dzis" forceMount className="mt-0 data-[state=inactive]:hidden space-y-3 px-5 pt-3 pb-3">
                 <Activity mode={panelsReady && section === "dzis" ? "visible" : "hidden"}>
+                {/* Liczniki należą do przeglądu dnia; nad zakładkami zabierały miejsce każdej z nich. */}
+                {tally && <SiteTallyBar tally={tally} points={sitePointsProgress} onSelect={(id) => { const sec = sectionOfPanel(id); if (sec && sections.includes(sec)) pickSection(sec); }} />}
                 <SiteTodaySegment site={site} journal={journal} hours={hours} />
                 </Activity>
               </TabsContent>
@@ -545,6 +542,9 @@ export function SiteCardDialog({
     </TradeContext>
   );
 }
+
+/** Skrót nad zakładkami karty na telefonie: ikona nad krótkim podpisem, żeby sześć zmieściło się w rzędzie. */
+const SHORTCUT = "max-sm:h-12! max-sm:min-w-0 max-sm:flex-col max-sm:justify-center max-sm:gap-0.5 max-sm:px-0 max-sm:text-2xs max-sm:tracking-tight [&>span]:max-w-full";
 
 /** B2: nierozliczona kwota w oknie archiwizacji — należności pomijają budowy z archiwum. Osobny komponent, żeby liczyć tylko przy otwartym oknie. */
 function ArchiveDueNote({ siteId }: { siteId: string }) {

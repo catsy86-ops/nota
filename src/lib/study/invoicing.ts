@@ -2,7 +2,7 @@ import { createPersistedStore } from "@/lib/persistedStore";
 import { PRACA } from "@/lib/storage/names";
 
 /**
- * „Wystawiam faktury” (Ustawienia → Ogólne → Praca). Wyłączone chowa przyciski i karty do wystawiania; niczego nie
+ * „Wystawiam faktury” (Ustawienia → Praca). Wyłączone chowa przyciski i karty do wystawiania; niczego nie
  * usuwa. Wystawione już faktury zostają dostępne, a lista „Do wgrania do KSeF” też, bo to obowiązek z dokumentu,
  * który istnieje. Domyślnie włączone, jak dotąd.
  */

@@ -5,6 +5,8 @@ describe("settingsTabFromParam — ?settings=<karta>", () => {
   it("mapuje polskie nazwy na karty", () => {
     expect(settingsTabFromParam("wyglad")).toBe("appearance");
     expect(settingsTabFromParam("ogolne")).toBe("general");
+    expect(settingsTabFromParam("praca")).toBe("work");
+    expect(settingsTabFromParam("powiadomienia")).toBe("notifications");
     expect(settingsTabFromParam("kopia")).toBe("backup");
     expect(settingsTabFromParam("sync")).toBe("sync");
   });

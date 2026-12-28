@@ -29,7 +29,7 @@ async function openCard(page: Page) {
 test("cennik w zł/m²: pozycja wchodzi do wyceny z jednostką i trafia do PDF-u @mobile", async ({ page }) => {
   await skipCompanyQuestion(page);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/?settings=ogolne");
+  await page.goto("/?settings=praca");
   await page.getByLabel("Nazwa pozycji cennika").fill("Malowanie");
   await page.getByLabel("Cena w zł", { exact: true }).fill("25");
   await page.getByLabel("Cena za co").selectOption("m²");

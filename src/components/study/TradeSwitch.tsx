@@ -67,7 +67,7 @@ export function TradeSwitch({ trade, sites, current, onOpenCard }: {
             <span className="min-w-0 truncate">Zmień branżę budowy „{current.name}”</span>
           </DropdownMenuItem>
         )}
-        <DropdownMenuItem className="gap-2" onSelect={() => { requestSettingsSection("general", "Branże"); openSettingsTab("general"); }}>
+        <DropdownMenuItem className="gap-2" onSelect={() => { requestSettingsSection("work", "Branże"); openSettingsTab("work"); }}>
           <Settings className="size-4 shrink-0 text-muted-foreground" aria-hidden />Ustawienia branż
         </DropdownMenuItem>
       </DropdownMenuContent>

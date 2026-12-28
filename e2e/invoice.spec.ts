@@ -357,7 +357,7 @@ test("wyłączone „Wystawiam faktury”: bez przycisków i ustawień KSeF, wys
   await expect(card.getByTestId("job-invoice")).toBeVisible();
   const toggle = async () => {
     await waitForSaved(page);
-    await page.goto("/?settings=ogolne");
+    await page.goto("/?settings=praca");
     await page.getByRole("dialog").getByRole("switch", { name: "Wystawiam faktury" }).click();
   };
   const openJob = async () => {

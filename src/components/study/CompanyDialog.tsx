@@ -13,7 +13,7 @@ export function CompanyDialog() {
       <DialogContent className="max-h-dialog overflow-y-auto sm:max-w-lg" data-testid="company-dialog">
         <DialogHeader>
           <DialogTitle>Od kogo jest ten dokument?</DialogTitle>
-          <DialogDescription>Te dane będą na górze wycen, protokołów i rozliczeń. Wystarczy nazwa, resztę uzupełnisz w Ustawieniach → Ogólne → „Dane firmy”.</DialogDescription>
+          <DialogDescription>Te dane będą na górze wycen, protokołów i rozliczeń. Wystarczy nazwa, resztę uzupełnisz w Ustawieniach → Praca → „Dane firmy”.</DialogDescription>
         </DialogHeader>
         <CompanyForm />
       </DialogContent>

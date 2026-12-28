@@ -46,6 +46,17 @@ test("kontakt i dojazd: Nawiguj, Zadzwoń, SMS, kierownik i dostęp z karty budo
   await expect(quick.getByRole("link", { name: "Zadzwoń do kierownika: +48 700 800 900" })).toHaveAttribute("href", "tel:+48700800900");
   await expect(card.getByTestId("site-access")).toContainText("Kod do bramy 1234#");
 
+  // U2.1: na telefonie sześć skrótów stoi w jednym rzędzie, cały podpis „Nawiguj” widać, a cele mają ≥ 44 px.
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: 390, height: 844 });
+  const row = [...(await quick.getByRole("link").all()), card.getByRole("button", { name: "Pokaż wpisy" }), card.getByRole("button", { name: "Raport", exact: true })];
+  const boxes = await Promise.all(row.map(async (el) => (await el.boundingBox())!));
+  expect(boxes).toHaveLength(6);
+  expect(new Set(boxes.map((b) => Math.round(b.y))).size, "skróty w jednym rzędzie").toBe(1);
+  for (const b of boxes) { expect(b.width).toBeGreaterThanOrEqual(44); expect(b.height).toBeGreaterThanOrEqual(44); }
+  expect(await quick.getByRole("link", { name: "Nawiguj" }).locator("span").evaluate((el) => el.scrollWidth <= el.clientWidth), "„Nawiguj” bez wielokropka").toBe(true);
+  await page.setViewportSize(size);
+
   await reloadWhenSaved(page);
   await page.getByTestId("study-journal").getByRole("button", { name: "Lipowa 5: karta budowy" }).click();
   await expect((await inCard(page, "site-data"))).toContainText("ul. Lipowa 5, Kraków · Nowak · kier. Marek");

@@ -32,7 +32,6 @@ test("łazienka z szablonu, kratki stanu, wysokość, nowy punkt i licznik @mobi
   const panel = (await inCard(card, "site-points"));
   await panel.getByRole("button", { name: /^\+ Łazienka/ }).click();
   await expect(panel.getByTestId("site-point")).toHaveCount(4);
-  await expect(card.getByTestId("site-tally").getByRole("button", { name: "Punkty: 0 z 4 gotowe" })).toBeVisible();
   await expect(panel.getByLabel("Umywalka: wysokość w cm")).toHaveValue("58");
   await expect(panel.getByLabel("WC (stelaż): wysokość w cm")).toHaveValue("130");
 
@@ -44,8 +43,11 @@ test("łazienka z szablonu, kratki stanu, wysokość, nowy punkt i licznik @mobi
   await expect(panel.getByRole("checkbox", { name: "Umywalka: podejście" })).toHaveAttribute("aria-checked", "false");
 
   await panel.getByRole("checkbox", { name: "Prysznic: biały montaż" }).click();
-  await expect(card.getByTestId("site-tally").getByRole("button", { name: "Punkty: 1 z 4 gotowe" })).toBeVisible();
   await expect(panel.getByTestId("site-points-progress")).toHaveText("1/4 gotowe");
+  // Liczniki leżą w „Dziś”; „Punkty” prowadzi z powrotem do panelu.
+  await card.getByRole("tab", { name: "Dziś" }).click();
+  await card.getByTestId("site-tally").getByRole("button", { name: "Punkty: 1 z 4 gotowe" }).click();
+  await expect(card.getByRole("tab", { name: "Punkty" })).toHaveAttribute("data-state", "active");
 
   const height = panel.getByLabel("Umywalka: wysokość w cm");
   await height.fill("60");

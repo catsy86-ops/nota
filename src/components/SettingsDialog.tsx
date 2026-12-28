@@ -4,7 +4,7 @@ import { useSearchParams } from "react-router-dom";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { readViewMemory, writeViewMemory } from "@/lib/viewMemory";
-import { Settings, LayoutGrid, Pencil, Database, Wifi, Search, ChevronRight } from "lucide-react";
+import { Settings, LayoutGrid, Pencil, HardHat, Bell, Database, Wifi, Search, ChevronRight } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -13,6 +13,8 @@ import { cardVariant } from "@/components/ui/card";
 import { findSettingsTarget, searchSettings } from "@/lib/settingsIndex";
 import { AppearanceSettings } from "@/components/settings/AppearanceSettings";
 import { GeneralSettings } from "@/components/settings/GeneralSettings";
+import { NotificationSettings } from "@/components/settings/NotificationSettings";
+import { WorkSettings } from "@/components/settings/WorkSettings";
 import { BackupSettings } from "@/components/settings/BackupSettings";
 import { consumeRequestedSettingsSection, consumeRequestedSettingsTab, peekRequestedSettingsTab, settingsTabFromParam, SETTINGS_PARAM } from "@/lib/settingsDeepLink";
 import { isMotionReduced } from "@/hooks/useMotionPref";
@@ -31,10 +33,11 @@ interface SettingsDialogProps {
   onOpenChange: (v: boolean) => void;
 }
 
-const SETTINGS_TABS = ["appearance", "general", "backup", "sync"] as const;
-const TAB_NAME = { appearance: "Wygląd", general: "Ogólne", backup: "Kopia i dane", sync: "Sync" } as const;
+const SETTINGS_TABS = ["appearance", "general", "work", "notifications", "backup", "sync"] as const;
+const TAB_NAME = { appearance: "Wygląd", general: "Ogólne", work: "Praca", notifications: "Powiadomienia", backup: "Kopia i dane", sync: "Sync" } as const;
+const TAB_ICON = { appearance: LayoutGrid, general: Pencil, work: HardHat, notifications: Bell, backup: Database, sync: Wifi } as const;
 /** Zakładka: na telefonie mały tekst i cel dotyku co najmniej 44 px w obu kierunkach. */
-const TAB = "gap-1.5 max-sm:min-w-[44px] max-sm:px-1 max-sm:text-xs max-sm:whitespace-normal";
+const TAB = "gap-1.5 px-2 max-sm:min-w-[44px] max-sm:px-1 max-sm:text-xs max-sm:whitespace-normal";
 
 export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -199,14 +202,12 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
 
         <Tabs value={activeTab} onValueChange={chooseTab} className={searching ? "hidden" : "flex-1 flex flex-col min-h-0"}>
           {/* Na telefonie same nazwy (ikona bez podpisu nie mówi, co jest w zakładce). */}
-          {/* Telefon: kolumny od długości nazwy, nie po równo — w równych „Kopia i dane” wychodziła poza swoje pole i stykała się
-              z wybraną zakładką obok. Wolne miejsce dzieli się po równo, więc odstępy między nazwami są jednakowe. */}
-          <TabsList className="mb-3 grid grid-cols-4 max-sm:grid-cols-[repeat(4,auto)] max-sm:justify-stretch max-sm:gap-1 w-full h-auto">
-            <TabsTrigger value="appearance" className={TAB}><LayoutGrid className="hidden sm:block size-3.5" aria-hidden /><span>Wygląd</span></TabsTrigger>
-            <TabsTrigger value="general" className={TAB}><Pencil className="hidden sm:block size-3.5" aria-hidden /><span>Ogólne</span></TabsTrigger>
-            {/* Przy bardzo dużym tekście „Kopia i dane” się zawija — zakładka nie ma mieć stałej wysokości na jeden wiersz. */}
-            <TabsTrigger value="backup" className={TAB}><Database className="hidden sm:block size-3.5" aria-hidden /><span>Kopia i dane</span></TabsTrigger>
-            <TabsTrigger value="sync" className={TAB}><Wifi className="hidden sm:block size-3.5" aria-hidden /><span>Sync</span></TabsTrigger>
+          {/* Telefon: sześć zakładek w dwóch rzędach po trzy — w jednym nie mieszczą się podpisy. Kolumny od długości nazwy, nie po równo: „Powiadomienia” wychodziły z pola. */}
+          <TabsList className="mb-3 grid grid-cols-[repeat(3,auto)] gap-1 w-full h-auto sm:grid-cols-[repeat(6,auto)]">
+            {SETTINGS_TABS.map((tab) => {
+              const Icon = TAB_ICON[tab];
+              return <TabsTrigger key={tab} value={tab} className={TAB}><Icon className="hidden sm:block size-3.5" aria-hidden /><span>{TAB_NAME[tab]}</span></TabsTrigger>;
+            })}
           </TabsList>
 
           {/* -mx-1 px-1: pierścień zaznaczenia przy lewej krawędzi nie jest przycinany. Odstęp od kart jest nad
@@ -219,6 +220,14 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
 
             <TabsContent value="general" className="mt-0">
               <GeneralSettings />
+            </TabsContent>
+
+            <TabsContent value="work" className="mt-0">
+              <WorkSettings />
+            </TabsContent>
+
+            <TabsContent value="notifications" className="mt-0">
+              <NotificationSettings />
             </TabsContent>
 
             <TabsContent value="backup" className="mt-0">

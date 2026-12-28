@@ -17,7 +17,8 @@ let wake: () => void = () => undefined;
 beforeEach(() => {
   vi.clearAllMocks();
   plugin.addListener.mockImplementation(async (_e: string, l: () => void) => { wake = l; return { remove: async () => undefined }; });
-  net.sameOriginFetch.mockImplementation(async () => new Response("%PDF-1.7"));
+  // `Blob` z jsdom, nie z `Response`: na Node 22 (CI) `File` z jsdom zamienia obcy `Blob` na tekst „[object Blob]”.
+  net.sameOriginFetch.mockImplementation(async () => ({ ok: true, status: 200, blob: async () => new Blob(["%PDF-1.7"]) }));
 });
 
 describe("plik z innej aplikacji (APK)", () => {

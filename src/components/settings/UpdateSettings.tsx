@@ -38,7 +38,7 @@ export function UpdateSettings() {
   }
 
   return (
-    <div id="ogolne-aktualizacje" className="scroll-mt-14 space-y-4">
+    <div className="space-y-4">
       <Section title="Aktualizacje">
         <div className="flex flex-wrap items-center gap-3">
           {native ? (

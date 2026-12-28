@@ -32,7 +32,9 @@ const nextSkin = (ctx: CommandContext) => SKINS[(SKINS.indexOf(ctx.skin) + 1) % 
 /** Skróty do kart Ustawień (Powłoka 2.5). */
 const SETTINGS_SHORTCUTS: { tab: SettingsTab; label: string; keywords: string; icon: Command["icon"] }[] = [
   { tab: "appearance", label: "Ustawienia: Wygląd", keywords: "styl motyw krój jasność kolor", icon: Palette },
-  { tab: "general", label: "Ustawienia: Ogólne", keywords: "przypomnienia praca seria faktury", icon: Settings },
+  { tab: "general", label: "Ustawienia: Ogólne", keywords: "edytor autozapis skarbiec dyktowanie aktualizacje", icon: Settings },
+  { tab: "work", label: "Ustawienia: Praca", keywords: "branże firma cennik wycena seria faktury grafik", icon: HardHat },
+  { tab: "notifications", label: "Ustawienia: Powiadomienia", keywords: "przypomnienia alarmy cisza znaczek", icon: Bell },
   { tab: "backup", label: "Ustawienia: Kopia i dane", keywords: "backup kopia eksport przywróć dane", icon: Copy },
   { tab: "sync", label: "Połącz urządzenie (Sync)", keywords: "synchronizacja telefon komputer parowanie kod qr", icon: Network },
 ];

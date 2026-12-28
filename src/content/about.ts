@@ -100,6 +100,7 @@ export const NEWS: { since?: string; groups: FeatureGroup[] } = {
     {
       title: "Praca: budowa i dziennik",
       items: [
+        "Karta budowy na telefonie: dojazd, telefony, wpisy i raport w jednym rzędzie, więcej miejsca na treść",
         "Kosz na usunięte wpisy z budowy: przez 30 dni przywrócisz je razem ze zdjęciami",
         "Dyktowanie bez zasięgu proponuje nagranie głosowe",
         "Inne wpisy w trakcie próby szczelności: próba biegnie na karcie u góry Pracy",
@@ -217,6 +218,7 @@ export const NEWS: { since?: string; groups: FeatureGroup[] } = {
         "Android: PDF i DXF z innej aplikacji otwierasz prosto w Planach („Otwórz w” albo „Udostępnij”)",
         "Android: aplikacja sama mówi, że jest nowa wersja, i ma przycisk „Pobierz”",
         "Aplikacja na Androida do pobrania z tej strony: „Pobierz APK” obok „Zainstaluj”",
+        "Osobne zakładki „Praca” i „Powiadomienia” w Ustawieniach",
         "Szukanie w Ustawieniach: wpisz „dyktowanie” albo „kopia” i przejdź prosto do właściwego miejsca",
         "„Gotowe do pracy bez zasięgu”: na Budowie i w „O aplikacji” widać, czy PDF-y i Plany są już w telefonie",
         "„+” zawsze pośrodku dolnego paska, a szukanie pod lupą u góry",

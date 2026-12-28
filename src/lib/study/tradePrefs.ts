@@ -4,7 +4,7 @@ import { BASE_TRADE, isTradeId, TRADE_IDS } from "./trades/registry";
 import type { TradeId } from "./trades/types";
 
 /**
- * Branże włączone na tym urządzeniu (Ustawienia → Ogólne → „Branże”) i bieżąca, czyli ta, w której teraz pracujesz.
+ * Branże włączone na tym urządzeniu (Ustawienia → Praca → „Branże”) i bieżąca, czyli ta, w której teraz pracujesz.
  * Bieżącą zmienia przełącznik obok tytułu Pracy (`tradeSwitch.ts`) i wybór budowy innej branży (`followTrade`). Przy
  * jednej włączonej okna o branżę nie pytają. Wyłączenie niczego nie usuwa ani nie zmienia: budowa zachowuje swoją
  * branżę, etapy, punkty i dokumenty (`tradeOf` czyta kartę, nie to ustawienie).

@@ -3,7 +3,7 @@ import { CompanyFields } from "@/components/study/CompanyFields";
 import { saveCompany, useCompany, type Company } from "@/lib/study/company";
 import { Section } from "./SettingsShared";
 
-/** Ustawienia → Ogólne → „Dane firmy”: zapis przy wyjściu z pola, jak w sąsiednich ustawieniach. */
+/** Ustawienia → Praca → „Dane firmy”: zapis przy wyjściu z pola, jak w sąsiednich ustawieniach. */
 export function CompanySettings() {
   const saved = useCompany();
   const [draft, setDraft] = useState<Company | null>(null);

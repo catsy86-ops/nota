@@ -60,7 +60,7 @@ test("dane firmy: pytanie przy pierwszej wycenie, PDF, Ustawienia i sprzedawca n
   await expect(page.getByTestId("invoice-dialog").getByLabel("NIP sprzedawcy")).toHaveValue("5260250274");
   await expect(page.getByTestId("invoice-dialog").getByLabel("Nazwa sprzedawcy")).toHaveValue("Hydro Jan");
 
-  await page.goto("/?settings=ogolne");
+  await page.goto("/?settings=praca");
   await expect(page.getByLabel("Nazwa firmy")).toHaveValue("Hydro Jan");
   await expect(page.getByLabel("Telefon", { exact: true })).toHaveValue("600 100 200");
 });

@@ -37,7 +37,7 @@ test("powiadomienia przy zamkniętej aplikacji: włączenie wysyła harmonogram,
 
   await page.goto("/");
   await page.getByRole("button", { name: "Ustawienia" }).first().click();
-  await page.getByRole("tab", { name: "Ogólne" }).click();
+  await page.getByRole("tab", { name: "Powiadomienia" }).click();
 
   await page.getByText("Mam własny serwer powiadomień").click();
   await page.getByLabel("Adres serwera powiadomień").fill("push.test/");
@@ -79,7 +79,7 @@ test("błędny adres serwera nie włącza powiadomień", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("kaczy.tour.seen.v1", "1"));
   await page.goto("/");
   await page.getByRole("button", { name: "Ustawienia" }).first().click();
-  await page.getByRole("tab", { name: "Ogólne" }).click();
+  await page.getByRole("tab", { name: "Powiadomienia" }).click();
   await page.getByText("Mam własny serwer powiadomień").click();
   await page.getByLabel("Adres serwera powiadomień").fill("http://serwer.pl");
   await page.getByLabel("Token serwera powiadomień").fill(TOKEN);
@@ -92,7 +92,7 @@ test("godziny ciszy: włączenie, zmiana godziny i zapis w ustawieniach urządze
   await page.addInitScript(() => localStorage.setItem("kaczy.tour.seen.v1", "1"));
   await page.goto("/");
   await page.getByRole("button", { name: "Ustawienia" }).first().click();
-  await page.getByRole("tab", { name: "Ogólne" }).click();
+  await page.getByRole("tab", { name: "Powiadomienia" }).click();
   const row = page.getByTestId("quiet-hours");
   // Po włączeniu dochodzi drugi przełącznik („Inne godziny w weekend”), więc wybieramy po nazwie.
   const quiet = row.getByRole("switch", { name: "Godziny ciszy" });
@@ -113,7 +113,7 @@ test("poranne podsumowanie: włączenie, zmiana godziny i zapis w ustawieniach u
   });
   await page.goto("/");
   await page.getByRole("button", { name: "Ustawienia" }).first().click();
-  await page.getByRole("tab", { name: "Ogólne" }).click();
+  await page.getByRole("tab", { name: "Powiadomienia" }).click();
   const row = page.getByTestId("morning-summary");
   await row.getByRole("switch").click();
   await expect(row.getByLabel("Poranne podsumowanie: godzina")).toHaveValue("07:00");
@@ -127,7 +127,7 @@ test("przycisk „Odłóż”: wybór w Ustawieniach trafia do ustawień urządz
   await page.addInitScript(() => localStorage.setItem("kaczy.tour.seen.v1", "1"));
   await page.goto("/");
   await page.getByRole("button", { name: "Ustawienia" }).first().click();
-  await page.getByRole("tab", { name: "Ogólne" }).click();
+  await page.getByRole("tab", { name: "Powiadomienia" }).click();
   const select = page.getByTestId("snooze-choice").getByRole("combobox", { name: "Przycisk „Odłóż” w powiadomieniu" });
   await expect(select).toHaveValue("in10");
   await select.selectOption("tomorrow9");
@@ -151,7 +151,7 @@ test("historia powiadomień: wpisy najnowsze na górze, wiersz zamyka Ustawienia
     await (await caches.open("notki-push")).put("/__push-log", new Response(JSON.stringify(log)));
   });
   await page.getByRole("button", { name: "Ustawienia" }).first().click();
-  await page.getByRole("tab", { name: "Ogólne" }).click();
+  await page.getByRole("tab", { name: "Powiadomienia" }).click();
   const history = page.getByTestId("notify-history");
   await history.getByText("Historia powiadomień (2)").click();
   const rows = history.getByRole("listitem");

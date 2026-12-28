@@ -204,7 +204,7 @@ function StudyScreen() {
         const withPlumbing = prefs.on.includes(BASE_TRADE) ? null : toggleTrade(prefs, BASE_TRADE);
         toast("Nauka jest ukryta", {
           id: "learn-hidden",
-          description: withPlumbing ? "Jest o hydraulice, a branża Hydraulik jest wyłączona w Ustawieniach → Ogólne." : "Włączysz ją w Ustawieniach → Wygląd.",
+          description: withPlumbing ? "Jest o hydraulice, a branża Hydraulik jest wyłączona w Ustawieniach → Praca." : "Włączysz ją w Ustawieniach → Wygląd.",
           action: { label: withPlumbing ? "Włącz obie" : "Pokaż Naukę", onClick: () => { if (withPlumbing) tradePrefsStore.set(withPlumbing); learnShownStore.set(true); setTabState(t); writeStudyTab(t); } },
         });
       }

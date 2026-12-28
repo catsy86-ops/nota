@@ -52,7 +52,7 @@ test("odcisk protokołu (B4.4): PDF zapisuje odcisk na telefonie, a Ustawienia g
   // Kod jak w stopce PDF: 24 znaki hex wielkimi literami, po 4.
   const code = stored[0].hash.slice(0, 24).toUpperCase().replace(/(.{4})(?=.)/g, "$1-");
 
-  await page.goto("/?settings=ogolne");
+  await page.goto("/?settings=praca");
   const input = page.locator("#fingerprint-check");
   const result = page.getByTestId("fingerprint-result");
   await input.fill(code.toLowerCase());

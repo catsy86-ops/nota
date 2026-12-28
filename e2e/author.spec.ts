@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-// H5.1 Autor: wpis z innego telefonu ma „Notatka · Marek” (autor przy rodzaju wpisu); imię ustawia się w Ustawieniach → Ogólne.
+// H5.1 Autor: wpis z innego telefonu ma „Notatka · Marek” (autor przy rodzaju wpisu); imię ustawia się w Ustawieniach → Praca.
 
 test("autor przy wpisie z innego telefonu; swoje imię w Ustawieniach", async ({ page }) => {
   await page.addInitScript(() => {
@@ -25,7 +25,7 @@ test("autor przy wpisie z innego telefonu; swoje imię w Ustawieniach", async ({
   await expect(by).toHaveText("Marek");
 
   await page.getByRole("button", { name: "Ustawienia" }).first().click();
-  await page.getByRole("tab", { name: "Ogólne" }).click();
+  await page.getByRole("tab", { name: "Praca" }).click();
   const field = page.getByLabel(/Podpisuje Twoje wpisy/);
   await expect(field).toHaveValue("Grzegorz");
   await field.fill("Marek");

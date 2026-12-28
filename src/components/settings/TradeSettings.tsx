@@ -13,7 +13,7 @@ import { toastWithUndo } from "@/lib/undoToast";
 const TradeGuide = lazy(() => import("@/components/guide/TradeGuide").then((m) => ({ default: m.TradeGuide })));
 
 /**
- * „Branże” (Ustawienia → Ogólne → Praca): które branże ma Praca i która jest bieżąca. Przy jednej włączonej okna Pracy
+ * „Branże” (Ustawienia → Praca): które branże ma Praca i która jest bieżąca. Przy jednej włączonej okna Pracy
  * o branżę nie pytają. Wyłączenie niczego nie usuwa — opis mówi, ile budów zostaje. Bieżącą na co dzień zmienia
  * przełącznik obok tytułu Pracy (`TradeSwitch.tsx`); tutaj to ta sama akcja.
  */

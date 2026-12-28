@@ -8,6 +8,8 @@ export const SETTINGS_PARAM = "settings";
 export const SETTINGS_TABS = {
   wyglad: "appearance",
   ogolne: "general",
+  praca: "work",
+  powiadomienia: "notifications",
   kopia: "backup",
   sync: "sync",
 } as const;

@@ -334,7 +334,7 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
                 ))}
               </div>
             ) : (
-              <p className="ui-hint">{`Własne pozycje robocizny (np. „${sitePack(site).examples.laborPrice}”) dodasz w Ustawieniach → Ogólne → Praca.`}</p>
+              <p className="ui-hint">{`Własne pozycje robocizny (np. „${sitePack(site).examples.laborPrice}”) dodasz w Ustawieniach → Praca.`}</p>
             ))}
             {kind === "material" && chips.length > 0 && (
               <div className="flex flex-wrap gap-1" role="group" aria-label={`Z cennika ${sitePack(site).material.pieces.gen}`} data-testid="job-material-pricing">

@@ -18,6 +18,14 @@ test("?settings=kopia otwiera Ustawienia na karcie Kopia i dane i czyści adres"
   await expect(page).not.toHaveURL(/settings=/);
 });
 
+test("?settings=praca i ?settings=powiadomienia otwierają własne zakładki", async ({ page }) => {
+  for (const [param, tab, title] of [["praca", "Praca", "Branże"], ["powiadomienia", "Powiadomienia", "Przegląd tygodnia"]]) {
+    await page.goto(`/?settings=${param}`);
+    await expect(page.getByRole("tab", { name: tab })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("dialog").getByRole("heading", { name: title })).toBeVisible();
+  }
+});
+
 test("nieznana karta w ?settings= nie otwiera okna", async ({ page }) => {
   await page.goto("/?settings=nie-ma-takiej");
   await expect(page.getByRole("dialog", { name: "Ustawienia" })).toHaveCount(0);
@@ -27,8 +35,7 @@ test("reset w sekcji zmienia tylko ustawienia tej sekcji", async ({ page }) => {
   await page.goto("/?settings=ogolne");
   await expect(page.getByRole("dialog", { name: "Ustawienia" })).toBeVisible();
 
-  // W Ogólne są dwa takie przyciski: „przypomnienia” (wyłączony, bo nic tam nie zmieniono) i „edytor” (po autosave).
-  await page.getByRole("button", { name: "Przywróć domyślne w tej sekcji" }).last().click();
+  await page.getByRole("button", { name: "Przywróć domyślne w tej sekcji" }).click();
   await expect(page.getByRole("alertdialog")).toContainText("autosave");
   await page.getByRole("alertdialog").getByRole("button", { name: "Przywróć" }).click();
 

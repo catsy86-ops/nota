@@ -5,7 +5,7 @@ import { Section } from "./SettingsShared";
 // Poniedziałek na początku listy, jak w kalendarzu; wartość to `Date#getDay`.
 const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
 
-/** Ustawienia → Ogólne: dzień przeglądu tygodnia albo wyłączenie karty w „Dziś”. */
+/** Ustawienia → Powiadomienia: dzień przeglądu tygodnia albo wyłączenie karty w „Dziś”. */
 export function ReviewSettings() {
   const day = useReviewDay();
   const chip = (active: boolean) =>

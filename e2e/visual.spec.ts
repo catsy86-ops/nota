@@ -112,7 +112,7 @@ for (const size of SIZES) {
       // Z service workerem (reszta zrzutów go nie ma): bez niego „Aktualizacje” mówią, że działają tu inaczej.
       test.describe(() => {
         test.use({ serviceWorkers: "allow" });
-        for (const card of ["wyglad", "ogolne", "kopia", "sync"]) {
+        for (const card of ["wyglad", "ogolne", "praca", "powiadomienia", "kopia", "sync"]) {
           test(`ustawienia-${card} — ${tag} @visual`, async ({ page }) => {
             await prepare(page, look.skin, look.theme);
             await page.goto(`/?settings=${card}`);

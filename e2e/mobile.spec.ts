@@ -24,7 +24,7 @@ test("Ustawienia na telefonie zajmują cały ekran i nie zmieniają wysokości p
   await expect(dialog).toBeVisible();
 
   const heights: number[] = [];
-  for (const tab of ["Wygląd", "Ogólne", "Kopia i dane", "Sync"]) {
+  for (const tab of ["Wygląd", "Ogólne", "Praca", "Powiadomienia", "Kopia i dane", "Sync"]) {
     await page.getByRole("tab", { name: tab }).click();
     await expect(page.getByRole("tab", { name: tab })).toHaveAttribute("data-state", "active");
     heights.push(Math.round((await dialog.boundingBox())!.height));

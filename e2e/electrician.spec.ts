@@ -101,7 +101,7 @@ test("przełącznik: zmiana branży budowy z pustego ekranu i z menu, skrót do 
 
 test("ustawienia: włączenie, bieżąca, ostatniej nie da się wyłączyć, „Cofnij” @mobile", async ({ page }) => {
   await start(page);
-  await page.goto("/?settings=ogolne");
+  await page.goto("/?settings=praca");
   const plumber = page.getByRole("switch", { name: "Hydraulik" });
   const electrician = page.getByRole("switch", { name: "Elektryk" });
   await expect(plumber).toBeChecked();
@@ -362,7 +362,7 @@ test("rozdzielnica: obwody z punktów, RCD, kolejność palcem, wpisywanie po ko
 
 test("samouczek „Jak przełączać branże”: z Ustawień i z przewodnika po Pracy @mobile", async ({ page }) => {
   await start(page);
-  await page.goto("/?settings=ogolne");
+  await page.goto("/?settings=praca");
   await page.getByTestId("trade-guide-open").click();
   const guide = page.getByTestId("trade-guide");
   for (const title of ["Przełącz obok tytułu", "Branża nowej budowy", "Zmiana branży budowy", "Dwie branże na jednej budowie"]) {
@@ -403,7 +403,7 @@ for (const theme of ["light", "dark"] as const) {
     await start(page, { on: ["hydraulik", "elektryk"], def: "elektryk" });
     await page.addInitScript((t) => localStorage.setItem("kaczy-theme", t), theme);
     await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
-    await page.goto("/?settings=ogolne");
+    await page.goto("/?settings=praca");
     await page.getByTestId("trade-default").scrollIntoViewIfNeeded();
     // Samo okno: ekran Notatek za nim dopiero się pojawia i axe liczyłby kontrast półprzezroczystego tekstu.
     await untilOpaque(page.getByRole("dialog"));

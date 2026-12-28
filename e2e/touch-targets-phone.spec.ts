@@ -151,6 +151,15 @@ test.describe("okna przy tekście 100 %", () => {
     await expectTargets(page, DIALOG, "Ogólne");
   });
 
+  for (const [param, tab, label] of [["praca", "Praca", "Wystawiam faktury"], ["powiadomienia", "Powiadomienia", "Skrzynka na znaczku aplikacji"]]) {
+    test(`Ustawienia, ${tab} @mobile`, async ({ page }) => {
+      await page.goto(`/?settings=${param}`);
+      const dialog = page.getByRole("dialog", { name: "Ustawienia" });
+      await expect(dialog.getByRole("switch", { name: label })).toBeAttached();
+      await expectTargets(page, DIALOG, tab);
+    });
+  }
+
   test("Ustawienia, Kopia i dane z rozwiniętymi rzadszymi ustawieniami @mobile", async ({ page }) => {
     await page.goto("/?settings=kopia");
     const dialog = page.getByRole("dialog", { name: "Ustawienia" });
