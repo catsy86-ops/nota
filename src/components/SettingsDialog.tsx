@@ -1,10 +1,16 @@
-import { useEffect, useRef, useState, Suspense } from "react";
+import { useEffect, useMemo, useRef, useState, Suspense } from "react";
 import { lazyPart } from "@/lib/lazyOptional";
 import { useSearchParams } from "react-router-dom";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { readViewMemory, writeViewMemory } from "@/lib/viewMemory";
-import { Settings, LayoutGrid, Pencil, Database, Wifi } from "lucide-react";
+import { Settings, LayoutGrid, Pencil, Database, Wifi, Search, ChevronRight } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { toast } from "@/lib/notify";
+import { cardVariant } from "@/components/ui/card";
+import { findSettingsTarget, searchSettings } from "@/lib/settingsIndex";
 import { AppearanceSettings } from "@/components/settings/AppearanceSettings";
 import { GeneralSettings } from "@/components/settings/GeneralSettings";
 import { BackupSettings } from "@/components/settings/BackupSettings";
@@ -15,7 +21,6 @@ import { SyncFileSection } from "@/components/settings/SyncFileSection";
 import { clearPairFromLocation, pairCodeFromLocation, pairTextIsV3 } from "@/lib/pairLink";
 import { useLatestRef } from "@/hooks/useLatestRef";
 import { onSettingsOpenPath, openAppPath } from "@/lib/settingsOpenPath";
-import { isNativeShell } from "@/lib/native/platform";
 
 // qrcode.react (used only here, for device pairing) kept out of the eager
 // main bundle — TabsContent below only mounts this once the Sync tab is active.
@@ -27,6 +32,7 @@ interface SettingsDialogProps {
 }
 
 const SETTINGS_TABS = ["appearance", "general", "backup", "sync"] as const;
+const TAB_NAME = { appearance: "Wygląd", general: "Ogólne", backup: "Kopia i dane", sync: "Sync" } as const;
 /** Zakładka: na telefonie mały tekst i cel dotyku co najmniej 44 px w obu kierunkach. */
 const TAB = "gap-1.5 max-sm:min-w-[44px] max-sm:px-1 max-sm:text-xs max-sm:whitespace-normal";
 
@@ -35,10 +41,13 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
   // Plan 3.6: otwiera się na ostatniej zakładce wybranej przez użytkownika (link z parametrem ma pierwszeństwo).
   // Zamówiona karta: tu tylko podgląd, zużywa ją efekt niżej (inicjalizator może się wykonać dwa razy).
   const [activeTab, setActiveTab] = useState<string>(() => peekRequestedSettingsTab() ?? readViewMemory("settingsTab", SETTINGS_TABS, "appearance"));
+  const [query, setQuery] = useState("");
   // Zmiana karty zaczyna od góry — dawniej zostawało przewinięcie poprzedniej (np. „Ogólne” od razu przy Skrótach).
   const scrollRef = useRef<HTMLDivElement>(null);
   // C4: wiersz historii powiadomień otwiera adres — jak „Ostatnie akcje”: najpierw zamknięcie, potem przejście.
-  const closeRef = useLatestRef(onOpenChange);
+  // Okno jest zamontowane cały czas, więc zamknięcie czyści szukanie: następne otwarcie zaczyna od zakładek.
+  const changeOpen = (v: boolean) => { if (!v) setQuery(""); onOpenChange(v); };
+  const closeRef = useLatestRef(changeOpen);
   useEffect(() => onSettingsOpenPath((url) => {
     closeRef.current(false);
     openAppPath(url);
@@ -48,6 +57,34 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
     writeViewMemory("settingsTab", tab);
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
   };
+  // U3.1: szukanie sekcji. Wyniki zasłaniają zakładki, ale ich nie odmontowują (wpisany kod grupy zostaje).
+  const searching = query.trim().length > 1;
+  const hits = useMemo(() => (searching ? searchSettings(query, 12) : []), [query, searching]);
+  const flashTimer = useRef(0);
+  /** Przewija do sekcji o tym tytule i na chwilę ją podświetla; karta może się jeszcze rysować, stąd ponawianie. */
+  const jumpTo = (section: { title: string; expand?: string }, focus = false) => {
+    window.clearTimeout(flashTimer.current);
+    let tries = 0;
+    const find = () => {
+      if (section.expand) scrollRef.current?.querySelector<HTMLElement>(`[aria-controls="${section.expand}"][aria-expanded="false"]`)?.click();
+      const target = scrollRef.current && findSettingsTarget(scrollRef.current, section.title);
+      if (!target) {
+        if (++tries < 20) flashTimer.current = window.setTimeout(find, 50);
+        // Część sekcji pokazuje się tylko wtedy, gdy jest po co (np. pliki do sprzątnięcia).
+        else toast(`„${section.title}”: teraz nie ma tu nic do ustawienia`, { id: "settings-section-missing" });
+        return;
+      }
+      const isSwitch = target.getAttribute("role") === "switch";
+      const card = (isSwitch ? target.parentElement : target.closest<HTMLElement>("section")) ?? target;
+      if (focus) { if (!isSwitch) target.tabIndex = -1; target.focus({ preventScroll: true }); }
+      scrollToStartWithin(card, isMotionReduced() ? "auto" : "smooth");
+      card.classList.add("note-flash");
+      // Osobny licznik: zdjęcie podświetlenia musi się wykonać także po zamknięciu okna.
+      window.setTimeout(() => card.classList.remove("note-flash"), 1600);
+    };
+    flashTimer.current = window.setTimeout(find, 0);
+  };
+  const jumpRef = useLatestRef(jumpTo);
   const [joinPrefill, setJoinPrefill] = useState("");
   const [joinPrefillV3, setJoinPrefillV3] = useState(false);
 
@@ -61,21 +98,9 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
     if (tab) setActiveTab(tab);
     const section = consumeRequestedSettingsSection();
     if (!section) return;
-    let tries = 0;
-    let timer = 0;
-    const find = () => {
-      if (section.expand) scrollRef.current?.querySelector<HTMLElement>(`[aria-controls="${section.expand}"][aria-expanded="false"]`)?.click();
-      const heading = [...(scrollRef.current?.querySelectorAll<HTMLElement>("h2, h3, h4") ?? [])].find((h) => h.textContent?.trim() === section.title);
-      if (!heading) { if (++tries < 20) timer = window.setTimeout(find, 50); return; }
-      const card = heading.closest<HTMLElement>("section") ?? heading;
-      scrollToStartWithin(card, isMotionReduced() ? "auto" : "smooth");
-      card.classList.add("note-flash");
-      // Osobny licznik: zdjęcie podświetlenia musi się wykonać także po zamknięciu okna.
-      window.setTimeout(() => card.classList.remove("note-flash"), 1600);
-    };
-    timer = window.setTimeout(find, 0);
-    return () => window.clearTimeout(timer);
-  }, [open]);
+    jumpRef.current(section);
+    return () => window.clearTimeout(flashTimer.current);
+  }, [open, jumpRef]);
 
   // Link ?settings=<karta> otwiera Ustawienia na tej karcie (faza 3c); parametr znika z adresu.
   useEffect(() => {
@@ -83,6 +108,7 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
     if (!tab) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- żądanie z adresu albo z innego modułu (zewnętrzne źródło), odczytywane raz przy otwarciu
     setActiveTab(tab);
+    setQuery(""); // wyniki szukania zasłaniałyby kartę z linku
     onOpenChange(true);
     const next = new URLSearchParams(searchParams);
     next.delete(SETTINGS_PARAM);
@@ -99,6 +125,7 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
     setJoinPrefill(pairCode);
     setJoinPrefillV3(pairTextIsV3(window.location.href));
     setActiveTab("sync");
+    setQuery("");
     onOpenChange?.(true);
     // Kod jest we fragmencie (`#pair=`) albo, w starych linkach, w zapytaniu.
     const next = new URLSearchParams(searchParams);
@@ -109,20 +136,65 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
   }, [searchParams]);
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={changeOpen}>
       {/* Stała wysokość: okno nie skacze przy zmianie zakładki. Na telefonie pełny ekran. */}
       {/* `overflow-clip`, nie `hidden`: okno `hidden` da się przewinąć z kodu i fokusem (scrollIntoView, Tab do pola niżej),
           a wtedy nagłówek „Ustawienia” uciekał w górę, zostawiając pusty pas na dole ekranu telefonu. */}
-      <DialogContent className="h-[calc(100dvh-var(--kb-inset,0px))] max-h-none max-sm:max-w-none rounded-none border-0 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:h-[min(88dvh,44rem)] sm:max-w-2xl sm:rounded-card sm:border sm:py-6 overflow-clip flex flex-col">
+      <DialogContent
+        // Fokus na wybraną zakładkę, nie na pole szukania: na telefonie otwierałby klawiaturę.
+        onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).querySelector<HTMLElement>('[role="tab"][data-state="active"]')?.focus(); }}
+        // Escape najpierw czyści szukanie, dopiero potem zamyka okno.
+        onEscapeKeyDown={(e) => { if (query) { e.preventDefault(); setQuery(""); } }}
+        className="h-[calc(100dvh-var(--kb-inset,0px))] max-h-none max-sm:max-w-none rounded-none border-0 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:h-[min(88dvh,44rem)] sm:max-w-2xl sm:rounded-card sm:border sm:py-6 overflow-clip flex flex-col">
         <DialogHeader className="text-left">
           <DialogTitle className="flex items-center gap-2">
             <Settings className="size-5 text-primary-ink" />
             Ustawienia
           </DialogTitle>
-          <DialogDescription>Zmiany zapisują się od razu {isNativeShell() ? "w tej aplikacji" : "w tej przeglądarce"}. Sync i kopia przenoszą dane na inne urządzenia.</DialogDescription>
+          <DialogDescription>Zmiany zapisują się od razu.</DialogDescription>
         </DialogHeader>
 
-        <Tabs value={activeTab} onValueChange={chooseTab} className="flex-1 flex flex-col min-h-0">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input
+            type="search"
+            enterKeyHint="search"
+            autoComplete="off"
+            aria-label="Szukaj w ustawieniach"
+            placeholder="Szukaj w ustawieniach"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            className="pl-9 coarse:h-11"
+          />
+        </div>
+
+        {searching && (
+          <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1" data-testid="settings-search-results">
+            <p role="status" className={hits.length > 0 ? "sr-only" : "py-6 text-center text-sm text-muted-foreground"}>
+              {hits.length > 0 ? `Wyniki: ${hits.length}` : "Nic nie pasuje. Spróbuj innego słowa albo zajrzyj do zakładek."}
+            </p>
+            {hits.length > 0 && (
+              <ul className={cn(cardVariant(), "divide-y divide-border/50")}>
+                {hits.map((h) => (
+                  <li key={h.title}>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={() => { setQuery(""); chooseTab(h.tab); jumpTo(h, true); }}
+                      className="h-auto min-h-11 w-full justify-start gap-2 whitespace-normal px-3 py-2 text-left font-normal"
+                    >
+                      <span className="min-w-0 flex-1 text-sm">{h.title}</span>
+                      <span className="shrink-0 text-xs text-muted-foreground">{TAB_NAME[h.tab]}</span>
+                      <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+
+        <Tabs value={activeTab} onValueChange={chooseTab} className={searching ? "hidden" : "flex-1 flex flex-col min-h-0"}>
           {/* Na telefonie same nazwy (ikona bez podpisu nie mówi, co jest w zakładce). */}
           {/* Telefon: kolumny od długości nazwy, nie po równo — w równych „Kopia i dane” wychodziła poza swoje pole i stykała się
               z wybraną zakładką obok. Wolne miejsce dzieli się po równo, więc odstępy między nazwami są jednakowe. */}

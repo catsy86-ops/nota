@@ -10,6 +10,7 @@ import { openJournalSheet, requestVoiceOnOpen } from "@/lib/study/entrySheet";
 import type { ComposerAction } from "@/components/AddNoteBar";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { InstallAppButton } from "@/components/InstallAppButton";
+import { ApkDownloadButton } from "@/components/ApkDownloadButton";
 import { ImportExportMenu } from "@/components/ImportExportMenu";
 import { cn } from "@/lib/utils";
 import { sectionIconClass } from "@/lib/sections";
@@ -337,6 +338,7 @@ export function BottomNav({ view, onGo, onNew, onOpenSettings, onOpenActions, tr
             <SheetTile Icon={SettingsIcon} label="Ustawienia" onClick={() => { onOpenSettings(); setMoreOpen(false); }} />
             <SheetTile Icon={Info} label="O aplikacji" onClick={() => { window.dispatchEvent(new CustomEvent(SIGNALS.about)); setMoreOpen(false); }} />
             <InstallAppButton variant="tile" onDone={() => setMoreOpen(false)} />
+            <ApkDownloadButton variant="tile" />
           </SheetGroup>
         </SheetContent>
       </Sheet>

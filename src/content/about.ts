@@ -213,6 +213,8 @@ export const NEWS: { since?: string; groups: FeatureGroup[] } = {
     {
       title: "Wygląd i wygoda",
       items: [
+        "Aplikacja na Androida do pobrania z tej strony: „Pobierz APK” obok „Zainstaluj”",
+        "Szukanie w Ustawieniach: wpisz „dyktowanie” albo „kopia” i przejdź prosto do właściwego miejsca",
         "„Gotowe do pracy bez zasięgu”: na Budowie i w „O aplikacji” widać, czy PDF-y i Plany są już w telefonie",
         "„+” zawsze pośrodku dolnego paska, a szukanie pod lupą u góry",
         "Płynne przejścia między zakładkami",
@@ -345,11 +347,11 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
     items: [
       "Piętnaście stylów (m.in. Zeszyt, Tablica, Witraż, Wiśnia, Hydraulika, Matryca), każdy w wersji jasnej i ciemnej",
       "Zestawy wyglądu jednym stuknięciem, własny motyw, kod wyglądu do udostępnienia",
-      "Paleta poleceń, skróty klawiszowe, tryb skupienia, statystyki, ukrywanie działów",
+      "Paleta poleceń, szukanie w Ustawieniach, skróty klawiszowe, tryb skupienia, statystyki, ukrywanie działów",
       "Samouczek na start, który pyta, do czego użyjesz aplikacji, i zostawia tylko potrzebne działy; przewodniki po Pracy i przełączaniu branż",
       "Prywatność opisana po ludzku i „Zgłoś problem” z raportem, który widzisz przed wysłaniem",
       "Praca bez zasięgu: aplikacja mówi, czy ma wszystkie pliki, i dociąga brakujące",
-      "Aplikacja do zainstalowania (PWA) i aplikacja na Androida, widżet i skrzynka na ikonie",
+      "Aplikacja do zainstalowania (PWA) i aplikacja na Androida (plik APK do pobrania obok „Zainstaluj”), widżet i skrzynka na ikonie",
     ],
   },
 ];

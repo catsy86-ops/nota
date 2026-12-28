@@ -6,6 +6,7 @@ import { X } from "lucide-react";
 import { usePwaInstall } from "@/hooks/usePwaInstall";
 import { useNotesContext } from "@/hooks/NotesProvider";
 import { InstallAppButton } from "@/components/InstallAppButton";
+import { ApkDownloadButton } from "@/components/ApkDownloadButton";
 import { usedLongEnough } from "@/lib/installPrompt";
 import { POWLOKA } from "@/lib/storage/names";
 
@@ -44,6 +45,7 @@ export function InstallBanner({ ready }: { ready: boolean }) {
           className={cn(cardVariant("status", "info"), "md:hidden flex items-center bg-primary/5 pr-1")}
         >
           <InstallAppButton variant="compact" onDone={dismiss} />
+          <ApkDownloadButton variant="compact" />
           <button type="button" onClick={dismiss} aria-label="Ukryj baner instalacji" className="grid size-11 shrink-0 place-items-center rounded-field text-muted-foreground hover:text-foreground">
             <X className="size-4" />
           </button>

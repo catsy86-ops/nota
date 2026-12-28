@@ -1,6 +1,6 @@
 import { Suspense, useState } from "react";
 import { lazyPart } from "@/lib/lazyOptional";
-import { Download } from "lucide-react";
+import { Download, type LucideIcon } from "lucide-react";
 import { usePwaInstall } from "@/hooks/usePwaInstall";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -11,6 +11,25 @@ interface InstallAppButtonProps {
   variant?: "row" | "tile" | "compact";
   onDone?: () => void;
   className?: string;
+}
+
+/** Kafel w arkuszu „Więcej”, wspólny z pobraniem APK (`ApkDownloadButton`). */
+export function InstallTile({ Icon, label, onClick, className }: { Icon: LucideIcon; label: string; onClick: () => void; className?: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "pressable relative flex flex-col items-center gap-1.5 p-3 rounded-card bg-muted/50 hover:bg-muted transition-colors border border-border/50",
+        className
+      )}
+    >
+      <span className="size-10 rounded-card bg-background flex items-center justify-center text-primary-ink">
+        <Icon className="size-5" aria-hidden />
+      </span>
+      <span className="text-xs font-medium font-display text-foreground">{label}</span>
+    </button>
+  );
 }
 
 /** Kroki instalacji ręcznej potrzebne są rzadko i raz — poza paczką startową. */
@@ -51,18 +70,7 @@ export function InstallAppButton({ variant = "row", onDone, className }: Install
         {!isIos && <span className="hidden font-sans font-normal text-muted-foreground min-[420px]:inline">działa bez internetu</span>}
       </button>
     ) : variant === "tile" ? (
-      <button
-        onClick={handleClick}
-        className={cn(
-          "pressable relative flex flex-col items-center gap-1.5 p-3 rounded-card bg-muted/50 hover:bg-muted transition-colors border border-border/50",
-          className
-        )}
-      >
-        <span className="size-10 rounded-card bg-background flex items-center justify-center text-primary-ink">
-          <Download className="size-5" />
-        </span>
-        <span className="text-xs font-medium font-display text-foreground">Zainstaluj</span>
-      </button>
+      <InstallTile Icon={Download} label="Zainstaluj" onClick={handleClick} className={className} />
     ) : (
       // Zwykły wiersz paska — cichy jak reszta; ikona w kolorze podpowiada akcję.
       <SidebarRow

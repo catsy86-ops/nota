@@ -170,14 +170,15 @@ export default function ClientsView({ onOpenSite, onOpenDebts, requestedId, onRe
 
   return (
     <section className="space-y-4" aria-label="Klienci" data-testid="clients-view">
-      <div className="flex flex-wrap items-center gap-2">
+      {/* U2.7: pusta kartoteka ma jeden przycisk, w szkicu niżej; szukać też jeszcze nie ma czego. */}
+      {clients.length > 0 && <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-0 flex-1 basis-56">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <input type="search" enterKeyHint="search" aria-label="Szukaj klienta" placeholder="Nazwa, telefon, NIP, adres" value={query} onChange={(e) => setQuery(e.target.value)}
             className={cn(fieldCls, "pl-8")} data-testid="clients-search" />
         </div>
         <Button type="button" onClick={() => setNewOpen(true)} className="coarse:h-11" data-testid="client-new"><Plus className="size-4" aria-hidden />Nowy klient</Button>
-      </div>
+      </div>}
 
       {showImport && (
         <div className="flex flex-wrap items-center gap-2 rounded-card border border-primary/40 bg-primary/10 px-3 py-2" data-testid="client-import-banner">
@@ -190,12 +191,12 @@ export default function ClientsView({ onOpenSite, onOpenDebts, requestedId, onRe
       )}
 
       {clients.length === 0 ? (
-        // W5.4: szkic, jedno zdanie i jedna akcja — ta sama co „Nowy klient” nad listą.
+        // W5.4: szkic, jedno zdanie i jedna akcja; „Nowy klient” nad listą pojawia się z pierwszym klientem.
         <div data-testid="clients-empty">
           <StatusPanel size="inline" art={<Sketch paths={CLIENTS_GLYPH} size="inline" />}
             title="Nie masz jeszcze klientów"
             description="Z kartoteki wybierzesz inwestora przy nowej budowie, a dane do faktury wypełnią się same."
-            actions={<Button type="button" size="sm" onClick={() => setNewOpen(true)} className="coarse:h-11"><Plus className="size-4" aria-hidden />Dodaj pierwszego klienta</Button>} />
+            actions={<Button type="button" size="sm" onClick={() => setNewOpen(true)} className="coarse:h-11" data-testid="client-new"><Plus className="size-4" aria-hidden />Dodaj pierwszego klienta</Button>} />
         </div>
       ) : found.length === 0 ? (
         <div role="status" data-testid="clients-none">

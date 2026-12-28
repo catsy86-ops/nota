@@ -63,7 +63,16 @@ export async function settle(page: Page) {
  */
 export const DIFF_LIMIT = { maxDiffPixels: 50, maxDiffPixelRatio: 0.01 } as const;
 
+/** Numer wersji na wzorcach. Prawdziwy zmienia się przy każdym wydaniu i psułby wszystkie zrzuty z paskiem bocznym. */
+const SHOT_VERSION = "2026.12.10";
+
 export async function shoot(page: Page, name: string) {
+  await page.evaluate((version) => {
+    for (const button of document.querySelectorAll("button")) {
+      if (!button.textContent?.includes("O aplikacji · wersja")) continue;
+      for (const node of button.childNodes) if (node.nodeType === Node.TEXT_NODE && /^\d{4}\.\d\d\.\d\d/.test(node.nodeValue ?? "")) node.nodeValue = version;
+    }
+  }, SHOT_VERSION);
   await expect(page).toHaveScreenshot(name, {
     fullPage: true,
     animations: "disabled",

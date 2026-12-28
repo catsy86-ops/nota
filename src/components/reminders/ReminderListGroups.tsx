@@ -47,7 +47,7 @@ export function ReminderListGroups({ groups, onOpen, onUpdate, onSelect, selecte
           <ul className="divide-y divide-border/50 rounded-card border border-border/70 bg-card">
             {g.notes.map((n) => (
               // `data-note-id-wrap`: po „Gotowe” fokus przechodzi na sąsiedni termin (`ReminderQuickActions`).
-              <li key={n.id} data-note-id-wrap={n.id} className={cn("flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 transition-colors first:rounded-t-card last:rounded-b-card", n.id === selectedId && "bg-primary/10")}>
+              <li key={n.id} data-note-id-wrap={n.id} className={cn("flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1 coarse:py-2 transition-colors first:rounded-t-card last:rounded-b-card", n.id === selectedId && "bg-primary/10")}>
                 <button
                   type="button"
                   aria-current={n.id === selectedId || undefined}
@@ -55,7 +55,7 @@ export function ReminderListGroups({ groups, onOpen, onUpdate, onSelect, selecte
                   onFocus={onSelect && (() => onSelect(n.id))}
                   onDoubleClick={onSelect && (() => onOpen(n.id))}
                   onKeyDown={onSelect && ((e) => { if (e.key === "Enter") { e.preventDefault(); onOpen(n.id); } })}
-                  className="pressable flex min-w-0 flex-1 basis-48 items-center gap-2 text-left coarse:min-h-11">
+                  className="pressable flex min-w-0 flex-1 basis-48 items-center gap-2 text-left min-h-8 coarse:min-h-11">
                   <span className="min-w-0 flex-1 truncate text-sm">{noteListTitle(n)}</span>
                   {ruleOf(n).kind !== "none" && (
                     <span className="inline-flex shrink-0 items-center gap-1 text-2xs text-muted-foreground" title={REPEAT_KIND_LABELS[ruleOf(n).kind]}>

@@ -1,10 +1,11 @@
 import type { SettingsTab } from "@/lib/settingsDeepLink";
 import { foldName } from "@/lib/study/siteKey";
+import { isNativeShell } from "@/lib/native/platform";
 
 /**
  * Sekcje Ustawień do palety poleceń (nowy plan 5.3). `title` to dokładny tytuł sekcji
  * (`<Section title=…>` / `<SettingsGroup title=…>`): po otwarciu okno przewija do nagłówka
- * o tym tekście. `words` — inne słowa, którymi ludzie tego szukają. Test
+ * o tym tekście (albo przełącznika o tej nazwie). `words` — inne słowa, którymi ludzie tego szukają. Test
  * `settingsIndex.test.ts` pilnuje, żeby każdy tytuł nadal był w kodzie Ustawień.
  */
 interface SettingsEntry {
@@ -13,6 +14,14 @@ interface SettingsEntry {
   words?: string;
   /** Sekcja w zwiniętym bloku: `aria-controls` przycisku, który trzeba najpierw rozwinąć. */
   expand?: string;
+  /** Tytuł zmienia się z ustawieniem („Autozapis co 5 s”): nagłówek ma się tylko od niego zaczynać. */
+  prefix?: boolean;
+  /** Inne tytuły tej samej sekcji (w APK, przed dołączeniem do grupy). */
+  also?: readonly string[];
+  /** Id elementu, gdy miejsce nie ma nagłówka ani przełącznika o tym tytule. */
+  at?: string;
+  /** Sekcja jest tylko w przeglądarce, tylko z zapisem do plików albo tylko z klawiaturą. */
+  only?: "web" | "files" | "keyboard";
 }
 
 const ADV = "wyglad-zaawansowane-tresc";
@@ -34,6 +43,10 @@ export const SETTINGS_INDEX: readonly SettingsEntry[] = [
   { title: "Styl na noc", tab: "appearance", expand: ADV, words: "wieczór automatycznie" },
   { title: "Styl pory roku", tab: "appearance", expand: ADV, words: "sezon zima lato" },
   { title: "Kod wyglądu", tab: "appearance", expand: ADV, words: "udostępnij wygląd import" },
+  { title: "Czarne tło w ciemnym (OLED)", tab: "appearance", expand: ADV, words: "ciemny bateria" },
+  { title: "Otwieraj na", tab: "appearance", words: "start pierwszy ekran ostatni dział" },
+  { title: "Gęstość", tab: "appearance", words: "zwarte kafle odstępy" },
+  { title: "Liczba kolumn", tab: "appearance", prefix: true, words: "kafle siatka szerokość" },
   { title: "Działy na pasku", tab: "appearance", words: "ukryj widoki nawigacja menu" },
   { title: "Dolny pasek", tab: "appearance", words: "telefon nawigacja" },
   { title: "Karty na Dziś", tab: "appearance", words: "dziś pulpit" },
@@ -44,7 +57,7 @@ export const SETTINGS_INDEX: readonly SettingsEntry[] = [
   { title: "Efekty i zabawa", tab: "appearance", words: "wibracje konfetti dźwięk" },
   { title: "Branże", tab: "general", words: "praca hydraulik elektryk zawód fach domyślna budowa" },
   { title: "Praca i Grafik", tab: "general", words: "zmiany hydraulik" },
-  { title: "Status powiadomień w przeglądarce", tab: "general", words: "powiadomienia zgoda przypomnienia" },
+  { title: "Status powiadomień w przeglądarce", tab: "general", only: "web", words: "powiadomienia zgoda przypomnienia" },
   { title: "Powiadomienia przy zamkniętej aplikacji", tab: "general", words: "push powiadomienia" },
   { title: "Przegląd tygodnia", tab: "general", words: "niedziela podsumowanie" },
   { title: "Dane firmy", tab: "general", words: "nazwa nip adres telefon konto bankowe protokół wycena faktura pdf należność przypomnienie" },
@@ -56,28 +69,65 @@ export const SETTINGS_INDEX: readonly SettingsEntry[] = [
   { title: "Sprawdź odcisk protokołu", tab: "general", words: "protokół podpis sha oryginał praca" },
   { title: "Twoje imię w Pracy", tab: "general", words: "podpis nazwisko" },
   { title: "Domyślny kolor nowej notatki", tab: "general" },
+  { title: "Autozapis", tab: "general", prefix: true, words: "autosave zapis automatyczny" },
+  { title: "Sprawdzanie pisowni", tab: "general", words: "błędy ortografia słownik" },
+  { title: "Wstawiaj datę i godzinę na początku nowej notatki", tab: "general", words: "data godzina stempel" },
+  { title: "Pytaj przed przeniesieniem do kosza", tab: "general", words: "kosz usuwanie potwierdzenie" },
+  { title: "Pytaj przed archiwizacją", tab: "general", words: "archiwum potwierdzenie" },
+  { title: "Skróty klawiszowe", tab: "general", at: "ogolne-skroty", only: "keyboard", words: "klawiatura skrót ctrl" },
+  { title: "Przypomnienie „Dziś”", tab: "general", prefix: true, words: "powiadomienia codziennie rano" },
+  { title: "Przypomnienie „Ten tydzień”", tab: "general", prefix: true, words: "powiadomienia tydzień plan" },
   { title: "Prywatne notatki", tab: "general", words: "skarbiec hasło blokada sejf" },
   { title: "Zakładka do zapisu stron", tab: "general", words: "clipper przeglądarka strony" },
   { title: "Dyktowanie głosem", tab: "general", words: "mikrofon mowa" },
   { title: "Funkcje w przygotowaniu", tab: "general", words: "eksperymenty flagi funkcje próbne poziomica spadek nfc streszczenie" },
-  { title: "Trwałość danych w tej przeglądarce", tab: "backup", words: "pamięć miejsce" },
+  { title: "Trwałość danych w tej przeglądarce", tab: "backup", also: ["Dane na tym telefonie"], words: "pamięć miejsce" },
   { title: "Kopia zapasowa", tab: "backup", words: "backup pobierz wyślij eksport zaszyfruj hasło" },
+  { title: "Kopie dzienne na tym urządzeniu", tab: "backup", words: "backup migawka wczoraj odzyskaj" },
+  { title: "Kopia automatyczna", tab: "backup", expand: BACKUP_ADV, prefix: true, words: "backup sama co ile dni przypomnienie" },
   { title: "Co jest w kopii", tab: "backup", expand: BACKUP_ADV, words: "obrazy planów podpisy klientów" },
-  { title: "Miejsce zapisu kopii", tab: "backup", expand: BACKUP_ADV, words: "backup kopia zapasowa folder plik" },
+  { title: "Miejsce zapisu kopii", tab: "backup", expand: BACKUP_ADV, only: "files", words: "backup kopia zapasowa folder plik" },
   { title: "Nieużywane pliki", tab: "backup", expand: BACKUP_ADV, words: "sprzątanie miejsce" },
   { title: "Zdarzenia bezpieczeństwa", tab: "backup", expand: BACKUP_ADV, words: "dziennik log" },
   { title: "Miejsce na zdjęcia budów", tab: "backup", expand: BACKUP_ADV, words: "pamięć zdjęcia" },
   { title: "Przywracanie z kopii", tab: "backup", words: "backup import odtwórz" },
   { title: "O aplikacji", tab: "backup", words: "wersja aktualizacja build offline" },
   { title: "Diagnostyka", tab: "backup", expand: BACKUP_ADV, words: "błędy raport" },
+  { title: "Dodaj urządzenie", tab: "sync", also: ["Mam już grupę"], words: "parowanie paruj połącz qr kod skaner telefon komputer synchronizacja grupa" },
+  { title: "Urządzenia w grupie", tab: "sync", also: ["Zacznij nową grupę"], words: "synchronizacja nowa kod telefon komputer" },
   { title: "Synchronizacja przez plik", tab: "sync", words: "sync plik urządzenia" },
 ];
 
-const folded = SETTINGS_INDEX.map((e) => ({ e, hay: foldName(`${e.title} ${e.words ?? ""} ustawienia`) }));
+function isAvailable({ only }: SettingsEntry): boolean {
+  if (!only) return true;
+  if (only === "web") return !isNativeShell();
+  if (only === "files") return "showSaveFilePicker" in window;
+  return !window.matchMedia?.("(pointer: coarse)").matches;
+}
 
-/** Sekcje pasujące do zapytania (bez polskich znaków i wielkości liter); każde słowo musi trafić. */
+const tokens = (s: string) => foldName(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+const folded = SETTINGS_INDEX.map((e) => ({ e, title: tokens(e.title), all: tokens(`${e.title} ${e.words ?? ""}`) }));
+const GENERIC = "ustawienia";
+
+/**
+ * Sekcje pasujące do zapytania (bez polskich znaków i wielkości liter); każde słowo musi zaczynać któreś słowo sekcji.
+ * Trafienie w środku słowa („sta” w „ustawienia”) dawało pół spisu i chowało właściwą pozycję za limitem. Najpierw
+ * trafienia w tytule. Samo „ustawienia” niczego nie zawęża, więc jest pomijane.
+ */
 export function searchSettings(query: string, limit = 5): SettingsEntry[] {
-  const words = foldName(query).split(/\s+/).filter((w) => w.length > 1);
+  const words = tokens(query).filter((w) => w.length > 1 && !(w.length > 3 && GENERIC.startsWith(w)));
   if (words.length === 0) return [];
-  return folded.filter(({ hay }) => words.every((w) => hay.includes(w))).slice(0, limit).map(({ e }) => e);
+  const match = (list: string[]) => words.every((w) => list.some((t) => t.startsWith(w)));
+  const hits = folded.filter(({ e, all }) => match(all) && isAvailable(e));
+  return [...hits.filter((h) => match(h.title)), ...hits.filter((h) => !match(h.title))].slice(0, limit).map(({ e }) => e);
+}
+
+/** Miejsce sekcji w narysowanej karcie Ustawień: nagłówek, przełącznik o tej nazwie albo element o podanym id. */
+export function findSettingsTarget(root: HTMLElement, title: string): HTMLElement | null {
+  const e = SETTINGS_INDEX.find((x) => x.title === title);
+  const names = [title, ...(e?.also ?? [])];
+  const text = (h: HTMLElement) => h.textContent?.trim() ?? "";
+  return [...root.querySelectorAll<HTMLElement>("h2, h3, h4")].find((h) => names.some((n) => text(h) === n || (e?.prefix && text(h).startsWith(n))))
+    ?? [...root.querySelectorAll<HTMLElement>('[role="switch"]')].find((x) => document.getElementById(x.getAttribute("aria-labelledby") ?? "")?.textContent?.trim() === title)
+    ?? (e?.at ? root.querySelector<HTMLElement>(`#${e.at}`) : null);
 }

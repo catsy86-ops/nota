@@ -10,10 +10,11 @@ const sources = [
 ].map((p) => readFileSync(p, "utf8")).join("\n");
 
 describe("indeks Ustawień w palecie", () => {
-  it.each(SETTINGS_INDEX.map((e) => e.title))("sekcja „%s” nadal istnieje w kodzie Ustawień", (title) => {
+  it.each(SETTINGS_INDEX.flatMap((e) => e.at ? [] : [e.title, ...(e.also ?? [])]))("sekcja „%s” nadal istnieje w kodzie Ustawień", (title) => {
     // Tytuł wprost albo jako jedna z gałęzi wyrażenia (np. inny tytuł w APK: `title={native ? "…" : "…"}`).
     const esc = title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    expect(sources).toMatch(new RegExp(`title=(?:"${esc}"|\\{[^}]*"${esc}"[^}]*\\})`));
+    // Do tego tytuł z wartością na końcu (`Autozapis ${…}`), przełącznik (`label`) i zwykły nagłówek (Sync).
+    expect(sources).toMatch(new RegExp(`title=(?:"${esc}"|\\{[^}]*"${esc}"[^}]*\\}|\\{\`${esc} )|label="${esc}"|<h3[^>]*>${esc}<`));
   });
 
   it("szuka bez polskich znaków i po słowach zastępczych", () => {
@@ -21,6 +22,26 @@ describe("indeks Ustawień w palecie", () => {
     expect(searchSettings("czcionka").map((e) => e.title)).toContain("Krój tekstu");
     expect(searchSettings("skarbiec")[0]).toMatchObject({ title: "Prywatne notatki", tab: "general" });
     expect(searchSettings("jasnosc")[0]?.title).toBe("Jasność");
+  });
+
+  it("początek słowa, nie środek: „sta” znajduje stawkę, a nie pół spisu", () => {
+    expect(searchSettings("sta", 50).map((e) => e.title)).toEqual(expect.arrayContaining(["Cennik robocizny (fuchy)"]));
+    expect(searchSettings("sta", 50).length).toBeLessThan(6);
+    expect(searchSettings("wieczor", 12).map((e) => e.title)).toContain("Styl na noc");
+    expect(searchSettings("kopia")[0].title).toMatch(/^Kopi/);
+  });
+
+  it("znajduje parowanie, autozapis i kosz; samo „ustawienia” niczego nie zawęża", () => {
+    expect(searchSettings("parowanie")[0]).toMatchObject({ title: "Dodaj urządzenie", tab: "sync" });
+    expect(searchSettings("qr")[0]?.title).toBe("Dodaj urządzenie");
+    expect(searchSettings("autosave")[0]?.title).toBe("Autozapis");
+    expect(searchSettings("kosz").map((e) => e.title)).toContain("Pytaj przed przeniesieniem do kosza");
+    expect(searchSettings("ustawienia autozapis")[0]?.title).toBe("Autozapis");
+    expect(searchSettings("ustawienia")).toEqual([]);
+  });
+
+  it("bez zapisu do plików nie proponuje „Miejsca zapisu kopii”", () => {
+    expect(searchSettings("folder", 20).map((e) => e.title)).not.toContain("Miejsce zapisu kopii");
   });
 
   it("puste i jednoznakowe zapytanie nic nie zwraca", () => {

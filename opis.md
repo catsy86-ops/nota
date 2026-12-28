@@ -494,6 +494,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Telefon — przyciski w powiadomieniach i jedno okno aplikacji (plan mobilny M1.1, M1.2, 2026-10-18)
 - Telefon — notatka głosowa (plan mobilny M1.3, 2026-10-18)
 - Ustawienia — stan aktualny (okno, karty, reset, linki, zgoda na dyktowanie)
+- Pobieranie APK ze strony (2026-12-28)
 - Pasek boczny — „Trening mózgu” (2026-10-22)
 - Pasek boczny — grupy i nazwa „Terminy” (PW-1, PW-4, 2026-10-26)
 - Ukrywanie działów (PW-3, 2026-10-26)

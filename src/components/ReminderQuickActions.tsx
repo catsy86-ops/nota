@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { MoreHorizontal } from "lucide-react";
 import { CheckMark } from "@/components/ui/check-mark";
 import { collapseRowThen } from "@/lib/collapseRow";
@@ -41,7 +41,7 @@ interface ReminderQuickActionsProps {
 }
 
 /**
- * „Gotowe”, „Jutro rano”, „+1 h” przy terminie. Ta sama logika na kaflu, w Dziś i w Kalendarzu
+ * „Gotowe”, „Jutro rano”, „+1 h” przy terminie. Na wąskim kaflu zostają „Gotowe” i „…”, a schowane odłożenia przechodzą do menu, żeby przyciski nie szły w trzy rzędy. Ta sama logika na kaflu, w Dziś i w Kalendarzu
  * (`lib/reminderActions.ts`), z cofnięciem w toaście.
  */
 export function ReminderQuickActions({ note, onUpdate, className }: ReminderQuickActionsProps) {
@@ -49,9 +49,16 @@ export function ReminderQuickActions({ note, onUpdate, className }: ReminderQuic
   const [untilOpen, setUntilOpen] = useState(false);
   const [done, setDone] = useState(false);
   const now = useNow();
+  // Menu jest poza kaflem (portal), więc nie zna jego szerokości: przy otwarciu sprawdzamy, czy przyciski są schowane.
+  const hourRef = useRef<HTMLButtonElement>(null);
+  const [buttonsHidden, setButtonsHidden] = useState(false);
+  const menu: { kind: SnoozeKind; label: string }[] = [
+    ...(buttonsHidden ? [{ kind: "inHour" as const, label: "Za godzinę" }, { kind: "tomorrow9" as const, label: "Jutro rano (9:00)" }] : []),
+    ...snoozeMenuAt(now),
+  ];
 
   return (
-    <div className={cn("flex flex-wrap items-center gap-1 sm:gap-1.5", className)} onClick={(e) => e.stopPropagation()}>
+    <div className={cn("flex flex-wrap items-center gap-1 sm:gap-1.5 @max-3xs:gap-0.5", className)} onClick={(e) => e.stopPropagation()}>
       <button
         type="button"
         aria-disabled={done || undefined}
@@ -71,7 +78,7 @@ export function ReminderQuickActions({ note, onUpdate, className }: ReminderQuic
             focus();
           });
         }}
-        className="group/check pressable inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 sm:px-2.5 py-1 coarse:min-h-11 text-2xs font-medium text-primary-ink hover:bg-primary/20"
+        className="group/check pressable inline-flex items-center gap-1 @max-3xs:gap-0.5 rounded-full bg-primary/10 px-2 sm:px-2.5 @max-3xs:px-1 py-1 coarse:min-h-11 text-2xs font-medium text-primary-ink hover:bg-primary/20"
       >
         <CheckMark checked={done} size="sm" /> Gotowe
       </button>
@@ -86,13 +93,14 @@ export function ReminderQuickActions({ note, onUpdate, className }: ReminderQuic
           setSnoozeChoice("tomorrow9");
           toastWithUndo(message, () => onUpdate(id, prev), { id: `rem-snooze-${id}`, rows: [id] });
         }}
-        className="pressable inline-flex items-center gap-1 rounded-full bg-foreground/5 px-2 sm:px-2.5 py-1 coarse:min-h-11 coarse:min-w-11 justify-center text-2xs font-medium text-muted-foreground hover:text-foreground"
+        className="pressable @max-3xs:hidden inline-flex items-center gap-1 rounded-full bg-foreground/5 px-2 sm:px-2.5 py-1 coarse:min-h-11 coarse:min-w-11 justify-center text-2xs font-medium text-muted-foreground hover:text-foreground"
         aria-label="Jutro rano"
       >
         {/* Na telefonie samo „Jutro” — z „rano” oba przyciski nie mieściły się w wąskim kaflu i szły w pion. */}
-        Jutro<span className="max-sm:hidden @max-3xs:hidden">{" "}rano</span>
+        Jutro<span className="max-sm:hidden">{" "}rano</span>
       </button>
       <button
+        ref={hourRef}
         type="button"
         onClick={() => {
           const prev = reminderFields(note);
@@ -103,23 +111,23 @@ export function ReminderQuickActions({ note, onUpdate, className }: ReminderQuic
           setSnoozeChoice("inHour");
           toastWithUndo(message, () => onUpdate(id, prev), { id: `rem-snooze-${id}`, rows: [id] });
         }}
-        className="pressable inline-flex items-center rounded-full bg-foreground/5 px-2 sm:px-2.5 py-1 coarse:min-h-11 coarse:min-w-11 justify-center text-2xs font-medium text-muted-foreground hover:text-foreground"
+        className="pressable @max-3xs:hidden inline-flex items-center rounded-full bg-foreground/5 px-2 sm:px-2.5 py-1 coarse:min-h-11 coarse:min-w-11 justify-center text-2xs font-medium text-muted-foreground hover:text-foreground"
         aria-label="+1 h — za godzinę"
       >
         +1 h
       </button>
-      <DropdownMenu>
+      <DropdownMenu onOpenChange={(o) => { if (o && hourRef.current) setButtonsHidden(getComputedStyle(hourRef.current).display === "none"); }}>
         <DropdownMenuTrigger asChild>
           <button
             type="button"
             aria-label="Więcej sposobów odłożenia"
-            className="pressable inline-flex items-center rounded-full bg-foreground/5 px-2 sm:px-2.5 py-1 coarse:min-h-11 coarse:min-w-11 justify-center text-2xs font-medium text-muted-foreground hover:text-foreground"
+            className="pressable inline-flex items-center rounded-full bg-foreground/5 px-2 sm:px-2.5 @max-3xs:px-1 py-1 min-h-6 min-w-6 coarse:min-h-11 coarse:min-w-11 coarse:@max-3xs:min-w-10 justify-center text-2xs font-medium text-muted-foreground hover:text-foreground"
           >
             <MoreHorizontal className="size-3.5" aria-hidden />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          {snoozeMenuAt(now).map((o) => (
+          {menu.map((o) => (
             <DropdownMenuItem
               key={o.kind}
               onSelect={() => {

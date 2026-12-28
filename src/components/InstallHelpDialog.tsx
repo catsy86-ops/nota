@@ -25,7 +25,7 @@ function manualSteps(isIos: boolean, isAndroid: boolean): { intro: string; steps
       steps: [
         { icon: <EllipsisVertical className="size-4" />, text: <>Otwórz menu przeglądarki <strong>⋮</strong> (prawy górny róg).</> },
         { icon: <Download className="size-4" />, text: <>Wybierz <strong>„Zainstaluj aplikację”</strong> albo <strong>„Dodaj do ekranu głównego”</strong>.</> },
-        { icon: <CircleCheck className="size-4" />, text: <>Potwierdź — ikona G pojawi się na ekranie głównym.</> },
+        { icon: <CircleCheck className="size-4" />, text: <>Potwierdź — ikona N pojawi się na ekranie głównym.</> },
       ],
     };
   }
@@ -38,7 +38,7 @@ function manualSteps(isIos: boolean, isAndroid: boolean): { intro: string; steps
   };
 }
 
-function InstallSteps({ steps }: { steps: Step[] }) {
+export function InstallSteps({ steps }: { steps: Step[] }) {
   return (
     <ol className="space-y-3 pt-1 text-left text-sm text-foreground">
       {steps.map((step, i) => (

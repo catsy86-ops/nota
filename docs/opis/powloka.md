@@ -91,7 +91,12 @@ Dział opisany w jednym miejscu; obejmuje fazy 1–3 planu z 2026-10-19 i zgodę
   - **Ogólne:** edytor (autosave), przypomnienia „Dziś” i „Ten tydzień” (obok przeglądu tygodnia), sekcja „Praca i Grafik” z przyciskiem „Ustawienia Grafiku” (`ShiftSettingsDialog`), sekcja „Dyktowanie głosem”.
   - **Kopia i dane:** kopia zapasowa, przypomnienie o kopii (mierzy czas od ostatniej kopii), automatyczne kopie.
   - **Sync:** parowanie urządzeń, kody, „Zapomnij”, synchronizacja przez plik (`SyncFileSection`).
-- **Opis okna** nie obiecuje, że wszystko działa tylko w tej przeglądarce.
+- **Szukanie w ustawieniach** (U3.1): pole nad zakładkami. Od dwóch znaków zamiast zakładek widać listę pasujących sekcji z nazwą zakładki. Wybór otwiera zakładkę, rozwija zwinięty blok, przewija do sekcji, podświetla ją i przenosi na jej nagłówek fokus. Escape najpierw czyści pole, a dopiero potem zamyka okno.
+  - Kod: `SettingsDialog.tsx` (`query`, `hits`, `jumpTo` — ta sama droga co sekcja otwierana z palety), spis i `searchSettings` w `lib/settingsIndex.ts`. Zakładki są wtedy ukryte klasą, nie odmontowane, więc wpisany kod grupy nie ginie.
+  - Przy otwarciu fokus dostaje wybrana zakładka, nie pole: na telefonie wysunęłaby się klawiatura.
+  - Pułapka: nowa sekcja musi trafić do `SETTINGS_INDEX`. Test pilnuje tylko tego, że tytuły ze spisu istnieją w kodzie.
+  - Testy: `e2e/settings-search.spec.ts`, `src/lib/settingsIndex.test.ts`.
+- **Opis okna** to jedno zdanie: „Zmiany zapisują się od razu.”
 
 **Przegląd P1 (2026-10-21):**
 - **Globalny reset** (`AppearanceSettings.tsx`) kasuje też ustawienia kopii (`autoExportDays`, `backupReminderDays`) — opis w potwierdzeniu nie mówi już, że kopia zostaje. Reset jest pełny z potwierdzeniem (decyzja z 19.10).
@@ -718,3 +723,11 @@ Do 2026-12-07 start miał dwie ścieżki: `applyStartView` (D-1) i zimny start w
 - **Ograniczenia i pułapki.** Zmiana nazwy części z `WORK_FILES` albo kształtu `sw.js` przerywa build celowo. Plik z `revision` (np. `index.html`) przycisk dociąga tylko wtedy, gdy `sw.js` na serwerze ma tę samą `revision`. Samo pobieranie rusza najwyżej trzy razy na otwarcie aplikacji, żeby padająca instalacja nie zużywała danych bez końca; bez sieci i po zerwaniu czeka na zdarzenie `online`, a przy oszczędzaniu danych nie rusza. Na słabej sieci `fillOffline` pyta workera ponownie co 3 minuty (do 5 razy), a ten dołącza prośbę do trwającego pobierania. APK ma pliki w środku i od razu mówi „gotowe”. Poza „gotowe” zostają synchronizacja oraz to, co działa bez sieci dopiero po pierwszym użyciu: Nauka, statystyki, eksport notatek do PDF, plany z PDF i rozpoznawanie tekstu. `offlineReady.ts` nie może trafić do kodu startowego (budżet).
 - **Testy.** `src/lib/offlineReady.test.ts`, `src/lib/offlineReadyHook.test.ts`, `src/lib/swOffline.test.ts`, `src/lib/pdfType.test.ts`, `src/lib/study/dataStatus.test.ts`, `e2e/offline-ready.spec.ts` (puszczać bez `PW_NO_SW`).
 - **Commit.** zob. `git log`, 2026-12-28.
+
+## Pobieranie APK ze strony (2026-12-28)
+
+- **Co robi.** Obok instalacji PWA jest pobranie aplikacji na Androida: „Pobierz APK” w „Więcej” na telefonie, „Pobierz na Androida (APK)” w Narzędziach paska bocznego i „APK” w banerze instalacji na Androidzie. Otwiera okno z krokami, przyciskiem „Pobierz APK” i „Zrób kopię”.
+- **Gdzie.** `src/components/ApkDownloadButton.tsx` (warianty `row`, `tile`, `compact`), `src/components/ApkDownloadDialog.tsx` (`APK_URL`, ładowane leniwie), `InstallHelpDialog.tsx` (`InstallSteps`), użycie w `AppSidebar.tsx`, `BottomNav.tsx`, `InstallBanner.tsx`.
+- **Jak działa.** Link prowadzi do `releases/latest/download/notki.apk`, czyli zawsze do najnowszego wydania na GitHubie. Okno ostrzega o osobnej pamięci, bo aplikacja ma inne pochodzenie niż strona i zaczyna pusta.
+- **Ograniczenia i pułapki.** Każde wydanie musi mieć plik o nazwie dokładnie `notki.apk` i nie może być oznaczone jako wstępne, inaczej link daje 404. Przycisku nie ma na iPhonie ani w samym APK; `usePwaInstall` w APK zwraca `isInstalled`, więc nie widać tam też „Zainstaluj”. Aplikacja nie sprawdza jeszcze sama, czy jest nowsza wersja.
+- **Testy.** `e2e/apk-download.spec.ts`.

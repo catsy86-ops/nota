@@ -22,6 +22,7 @@ import { SidebarRow, SidebarCount } from "@/components/sidebar/SidebarRow";
 import { useLongPress } from "@/hooks/useLongPress";
 import { openQuickPresets } from "@/lib/quickPresets";
 import { InstallAppButton } from "@/components/InstallAppButton";
+import { ApkDownloadButton } from "@/components/ApkDownloadButton";
 import { NMonogramLogo } from "@/components/NMonogramLogo";
 import { AnimatedTagline } from "@/components/AnimatedTagline";
 import { NotkiLogo } from "@/components/NotkiLogo";
@@ -512,6 +513,7 @@ function AppSidebarImpl({
                       buttonProps={{ "aria-label": "Trening mózgu (otwiera się w nowej karcie)" }}
                     />
                     <InstallAppButton />
+                    <ApkDownloadButton />
                   </div>
                 )}
                 {/* 5.7: wersja, build i stan pracy offline są na dole okna „O aplikacji”; tu tylko wejście. */}
