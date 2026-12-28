@@ -1,5 +1,6 @@
 import { Directory, Filesystem } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
+import { registerPlugin } from "@capacitor/core";
 import { logDiag } from "@/lib/diagnostics";
 import { toast } from "@/lib/notify";
 import type { SaveOutcome } from "@/lib/downloadBlob";
@@ -11,7 +12,15 @@ import type { SaveOutcome } from "@/lib/downloadBlob";
  * Dysk, poczta itd. Moduł ładuje się dynamicznie tylko w powłoce (`isNativeShell`) — PWA go nie pobiera.
  */
 
+/** Wtyczka z `android/app/src/main/java/pl/kaczy/notki/DocumentsPlugin.java`. */
+const Documents = registerPlugin<{
+  print(options: { name: string }): Promise<void>;
+  open(options: { uri: string; type: string }): Promise<void>;
+}>("Documents");
+
 const OUT_DIR = "out";
+/** Katalog, w którym aparat telefonu zostawia zdjęcia zrobione z aplikacji (Capacitor ich nie kasuje). */
+const CAMERA_DIR = "Pictures";
 /**
  * Po tylu ms od zamknięcia arkusza pliki udostępnienia są kasowane: aplikacja docelowa czyta adres asynchronicznie,
  * ale kopia danych czy eksport skarbca w postaci jawnej nie może leżeć w pamięci podręcznej do następnego startu.
@@ -80,6 +89,53 @@ function webUrl(url: string | undefined): string | undefined {
   }
 }
 
+/**
+ * PDF albo obraz w innej aplikacji (podgląd zamiast karty przeglądarki). Gdy się nie uda, zostaje arkusz udostępniania.
+ * `keepMs`: po tylu ms kopia znika — czytnik zwykle trzyma już otwarty plik.
+ */
+export async function openBlob(blob: Blob, filename: string, keepMs = SHARE_CLEANUP_MS): Promise<void> {
+  const dir = `${OUT_DIR}/${Date.now()}-${++shareSeq}`;
+  try {
+    await Documents.open({ uri: await writeCacheFile(dir, blob, filename, 0), type: blob.type });
+  } catch (err) {
+    logDiag("warn", "fileShare", "nie udało się otworzyć pliku", err);
+    await saveBlob(blob, filename);
+  } finally {
+    setTimeout(() => { void Filesystem.rmdir({ path: dir, directory: Directory.Cache, recursive: true }).catch(() => undefined); }, keepMs);
+  }
+}
+
+/**
+ * Zdjęcie z aparatu telefonu zostaje w katalogu aplikacji także po dodaniu do notatki czy Skarbca. Po wyborze pliku
+ * kasujemy po chwili to, co tam leży; późniejsze zdjęcia mają własne pliki. Zdjęcia sprzed zamknięcia aplikacji — przy starcie.
+ */
+function cleanCameraFiles(): void {
+  void Filesystem.rmdir({ path: CAMERA_DIR, directory: Directory.External, recursive: true }).catch(() => undefined);
+  document.addEventListener("change", (e) => {
+    if (!(e.target instanceof HTMLInputElement) || e.target.type !== "file" || !e.target.hasAttribute("capture")) return;
+    void Filesystem.readdir({ path: CAMERA_DIR, directory: Directory.External }).then(({ files }) => {
+      setTimeout(() => {
+        for (const f of files) void Filesystem.deleteFile({ path: `${CAMERA_DIR}/${f.name}`, directory: Directory.External }).catch(() => undefined);
+      }, SHARE_CLEANUP_MS);
+    }, () => undefined);
+  }, { capture: true });
+}
+
+/** `window.print()` w WebView nic nie robi: systemowe okno drukowania z „Zapisz jako PDF”. */
+function installPrint(win: Window): void {
+  let open = false;
+  // WebView wysyła własne `afterprint` po każdym ułożeniu stron. Gdyby strona schowała wtedy raport, zmiana kartki w oknie
+  // drukowania ułożyłaby całą aplikację, więc do zamknięcia okna przepuszczamy tylko nasze zdarzenie.
+  win.addEventListener("afterprint", (e) => { if (open && e.isTrusted) e.stopImmediatePropagation(); }, { capture: true });
+  win.print = () => {
+    open = true;
+    void Documents.print({ name: win.document.title || "NOTKI" }).catch((err) => {
+      logDiag("warn", "fileShare", "drukowanie niedostępne", err);
+      toast.error("Nie udało się otworzyć drukowania");
+    }).finally(() => { open = false; win.dispatchEvent(new Event("afterprint")); });
+  };
+}
+
 let shareSeq = 0;
 
 async function nativeShare(data: ShareData): Promise<void> {
@@ -132,4 +188,11 @@ export function installShareShim(nav: Navigator = navigator): void {
   n.share = (d: ShareData) => nativeShare(d);
   n.canShare = (d?: ShareData) => canShareData(d);
   void Filesystem.rmdir({ path: OUT_DIR, directory: Directory.Cache, recursive: true }).catch(() => undefined);
+}
+
+/** Całość przy starcie powłoki (`main.tsx`). */
+export function installNativeFiles(): void {
+  installShareShim();
+  installPrint(window);
+  cleanCameraFiles();
 }

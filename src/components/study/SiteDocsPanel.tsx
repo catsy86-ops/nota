@@ -7,7 +7,8 @@ import { NoteImage } from "@/components/NoteImage";
 import { DrawingCanvas } from "@/components/DrawingCanvas";
 import { dataUrlToBlob, imageStore } from "@/lib/imageStore";
 import { prepareImage } from "@/lib/imagePrepare";
-import { downloadAttachment, formatFileSize } from "@/lib/attachments";
+import { downloadAttachment, formatFileSize, openableType, openAttachment } from "@/lib/attachments";
+import { isNativeShell } from "@/lib/native/platform";
 import { haptic } from "@/lib/haptics";
 import { toastWithUndo } from "@/lib/undoToast";
 import { cn } from "@/lib/utils";
@@ -102,7 +103,8 @@ export function SiteDocsPanel({ site }: { site: SiteInfo }) {
   }
 
   async function open(d: SiteDoc) {
-    const ok = await downloadAttachment({ hash: d.id, name: d.name, size: d.size, type: d.type });
+    const file = { hash: d.id, name: d.name, size: d.size, type: d.type };
+    const ok = isNativeShell() && openableType(file) ? await openAttachment(file) : await downloadAttachment(file);
     if (!ok) toast.error("Tego pliku nie ma na tym urządzeniu — PDF powyżej 2 MB zostaje na telefonie, który go dodał");
   }
 

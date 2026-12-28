@@ -2,4 +2,6 @@
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Z-13.4: tylko pliki udostępniane przez aplikację (`src/lib/native/fileShare.ts` pisze wyłącznie do cache/out/). -->
     <cache-path name="share_out" path="out/" />
+    <!-- Tu aparat telefonu zapisuje zdjęcie zrobione z aplikacji (Capacitor: `createImageFile`). Kopie kasuje `cameraFiles.ts`. -->
+    <external-files-path name="camera" path="Pictures/" />
 </paths>

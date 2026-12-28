@@ -7,7 +7,6 @@ import { logDiag } from "@/lib/diagnostics";
 import { useLatestRef } from "@/hooks/useLatestRef";
 import { claimShare, parseShare, SHARE_PATH } from "@/lib/shareTarget";
 import { sweepShareInbox, takeShareInbox } from "@/lib/shareInbox";
-import { importNoteFiles, warnImportedFiles } from "@/lib/inboxFiles";
 import { openFileInPlans } from "@/lib/plans/planHandoff";
 import { isNativeShell } from "@/lib/native/platform";
 
@@ -50,86 +49,8 @@ export function useLaunchIntents(deps: LaunchIntentsDeps) {
           toast.error("Nie udało się odebrać udostępnionych plików", { description: "Spróbuj udostępnić jeszcze raz." });
           return;
         }
-        if (received.skipped > 0) toast.warning(received.skipped === 1 ? "Jeden plik pominięty" : `Pominięte pliki: ${received.skipped}`, { description: "Jedno udostępnienie przyjmuje do 30 plików, każdy do 10 MB." });
-        // Formularz z obcej strony też może trafić na `/share` (Origin: null przechodzi sprawdzenie w sw-share.js), więc
-        // zapis czeka na „Zapisz” jak przy udostępnieniu samego tekstu (S6 audytu).
-        const preview = parseShare(SHARE_PATH, received.query);
-        const saveIt = await new Promise<boolean>((resolve) => {
-          const n = received.files.length;
-          toast("Zapisać udostępnione w NOTKACH?", {
-            id: "share-inbox-confirm",
-            duration: 30_000,
-            description: preview?.title || (n > 0 ? (n === 1 ? "1 plik" : `Pliki: ${n}`) : preview?.content.slice(0, 120)),
-            action: { label: "Zapisz", onClick: () => resolve(true) },
-            cancel: { label: "Pomiń", onClick: () => resolve(false) },
-            onDismiss: () => resolve(false),
-            onAutoClose: () => resolve(false),
-          });
-        });
-        if (!saveIt) return;
-        // „Do Planów” (P3 planu końcowego): jeden PDF (np. eksport z DWG FastView) — nowa analiza albo notatka jak dotąd.
-        // Zamknięcie dymku zapisuje notatkę, więc plik nigdy nie przepada.
-        const only = received.files.length === 1 ? received.files[0] : null;
-        if (only && (only.type === "application/pdf" || /\.pdf$/i.test(only.name))) {
-          const toPlans = await new Promise<boolean>((resolve) => {
-            toast("Otworzyć PDF jako plan?", {
-              id: "share-plan-choice",
-              duration: 20_000,
-              description: only.name,
-              action: { label: "Do Planów", onClick: () => resolve(true) },
-              cancel: { label: "Notatka", onClick: () => resolve(false) },
-              onDismiss: () => resolve(false),
-              onAutoClose: () => resolve(false),
-            });
-          });
-          if (toPlans) {
-            openFileInPlans(only, (url) => latest.current.navigate(url));
-            return;
-          }
-        }
-        const imported = await importNoteFiles(received.files);
-        const text = preview ?? { title: "", content: "" };
-        if (!text.title && !text.content && imported.images.length === 0 && imported.attachments.length === 0) {
-          toast.error("Z udostępnienia nie ma czego zapisać");
-          return;
-        }
-        const warn = () => warnImportedFiles(imported);
-        const saveAsNote = () => {
-          const id = add(text.title, text.content, "default", [], null, imported.images, [], "none", null, imported.attachments);
-          warn();
-          toast.success("Zapisano w NOTKACH", { action: { label: "Otwórz", onClick: () => open(id) } });
-        };
-        // H4.1: same zdjęcia, a Praca jest w użyciu — pytamy, czy to wpis z budowy. Zamknięcie dymku albo brak
-        // odpowiedzi zapisuje notatkę jak dotąd, więc zdjęcia nigdy nie przepadają.
-        const { yStudy } = await import("@/lib/study/data");
-        const study = yStudy.get();
-        const usesWork = study.journal.length > 0 || Object.keys(study.sites).length > 0;
-        if (imported.images.length === 0 || imported.attachments.length > 0 || !usesWork) { saveAsNote(); return; }
-        let decided = false;
-        const asNote = () => { if (decided) return; decided = true; saveAsNote(); };
-        const asEntry = () => {
-          if (decided) return;
-          decided = true;
-          void import("@/lib/study/shareToEntry").then(({ sharedToEntry }) => {
-            const extra = sharedToEntry(imported.images, [text.title, text.content].filter(Boolean).join("\n"));
-            warn();
-            latest.current.navigate("/praca?wpis=1");
-            // U góry: na dole leży „Zapisz wpis” otwartego arkusza.
-            if (extra > 0) toast.success(extra === 1 ? "Reszta zdjęć zapisana w kolejnym wpisie" : `Reszta zdjęć zapisana w ${extra} kolejnych wpisach`, { position: "top-center" });
-          }, () => asNoteAfterFailure());
-        };
-        // Moduł wpisu nie doszedł (brak sieci przy pierwszym użyciu) — zdjęcia idą do notatki.
-        const asNoteAfterFailure = () => saveAsNote();
-        const n = imported.images.length;
-        toast(`Zapisać ${n === 1 ? "zdjęcie" : `${n} zdjęć`} jako…`, {
-          id: "share-choice",
-          duration: 20_000,
-          description: study.site ? `Wpis z budowy: ${study.site}` : undefined,
-          action: { label: "Wpis z budowy", onClick: asEntry },
-          cancel: { label: "Notatka", onClick: asNote },
-          onDismiss: asNote,
-          onAutoClose: asNote,
-        });
+        const { receiveShared } = await import("@/lib/receiveShared");
+        await receiveShared(received, { add, open, navigate: (url) => latest.current.navigate(url) });
       });
     } else if (shared) {
       // Adres czyścimy od razu — odświeżenie nie ma co powtarzać; `claimShare`
@@ -177,13 +98,24 @@ export function useLaunchIntents(deps: LaunchIntentsDeps) {
     return () => window.clearTimeout(sweep);
   }, [latest]);
 
-  // APK: PDF albo DXF otwarty z innej aplikacji idzie prosto do „Nowej analizy”.
+  // APK: PDF albo DXF idzie do „Nowej analizy”, udostępnione zdjęcia i tekst do notatki albo wpisu, skrót na ikonie pod swój adres.
   useEffect(() => {
     if (!isNativeShell()) return;
     let live = true;
     void whenNotesReady().then(() => import("@/lib/native/openFile")).then((m) => {
       if (!live) return;
-      return m.startOpenFiles((file) => openFileInPlans(file, (url) => latest.current.navigate(url)));
+      const navigate = (url: string) => latest.current.navigate(url);
+      return m.startOpenFiles({
+        onDrawing: (file) => openFileInPlans(file, navigate),
+        onShared: (received) => void import("@/lib/receiveShared").then(({ receiveShared }) => receiveShared(received, {
+          add: (...args) => latest.current.addNote(...args), open: (id) => latest.current.openNote(id), navigate,
+        })).catch((e) => logDiag("warn", "share", "odbiór udostępnienia", e)),
+        // Najpierw Notatki: tam jest pole nowej notatki, a Praca czyta adres tylko przy wejściu, więc musi wejść od nowa.
+        onShortcut: (url) => {
+          navigate("/");
+          window.setTimeout(() => { if (url === null) latest.current.expandComposer(); else navigate(url); }, 50);
+        },
+      });
     }).catch((e) => logDiag("warn", "plans", "odbiór plików z innych aplikacji", e));
     return () => { live = false; };
   }, [latest]);

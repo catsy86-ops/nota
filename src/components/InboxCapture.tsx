@@ -1,10 +1,11 @@
-import { useMemo, useState } from "react";
-import { ArrowUp, Inbox, Mic, MicOff } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { ArrowUp, Camera, Inbox, Mic, MicOff } from "lucide-react";
 import { captureParts, INBOX_TITLE_MAX, linkCapture } from "@/lib/inbox";
 import { applyCapture, extractCapture, toggledSet, type CaptureToken } from "@/lib/quickCapture";
 import type { InboxCaptureExtras } from "@/lib/composerTypes";
 import { CaptureChips } from "./CaptureChips";
 import { useDictation } from "@/hooks/useDictation";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { IS_TOUCH } from "@/lib/platform";
 
@@ -16,6 +17,7 @@ import { IS_TOUCH } from "@/lib/platform";
  * bywa nową linią. 2.2: mikrofon dopisuje podyktowany tekst do pola; zapis dalej Enterem albo „Zapisz”.
  * 2.1: frazy jak w pasku nowej notatki (`#etykieta`, `@folder`, `!`, data na końcu) jako chipy pod polem;
  * przyjęte idą w `extras`. Notatka z etykietą albo folderem od razu wychodzi ze Skrzynki — to zamierzone.
+ * Na dotyku aparat: zdjęcie idzie do `onFiles` od razu, z tekstem z pola jako tytułem.
  * 2.5: wklejony obraz albo upuszczony plik (obraz, PDF) idzie do `onFiles` razem z tekstem z pola (tytuł notatki).
  */
 export type { InboxCaptureExtras };
@@ -35,6 +37,7 @@ const NO_FOLDERS: { id: string; name: string }[] = [];
 export function InboxCapture({ onCapture, labels = NO_LABELS, folders = NO_FOLDERS, onFiles }: InboxCaptureProps) {
   const [text, setText] = useState("");
   const [dragging, setDragging] = useState(false);
+  const photoRef = useRef<HTMLInputElement>(null);
   /** Pliki z wklejenia albo upuszczenia → rodzic; pole się czyści. `false` = nie było plików (zwykłe wklejenie tekstu). */
   const takeFiles = (list: FileList | null | undefined): boolean => {
     if (!onFiles || !list || list.length === 0) return false;
@@ -98,6 +101,16 @@ export function InboxCapture({ onCapture, labels = NO_LABELS, folders = NO_FOLDE
         className="max-h-60 min-h-9 w-full min-w-0 flex-1 resize-none bg-transparent py-2 text-base outline-hidden placeholder:text-muted-foreground sm:text-sm"
       />
       <span id="inbox-capture-hint" className="sr-only">Enter zapisuje, Shift+Enter dodaje nową linię.</span>
+      {onFiles && (
+        <>
+          <input ref={photoRef} type="file" accept="image/*" capture="environment" className="hidden" tabIndex={-1} aria-hidden data-testid="inbox-photo-input"
+            onChange={(e) => { takeFiles(e.target.files); e.target.value = ""; }} />
+          <Button type="button" variant="ghost" size="icon" onClick={() => photoRef.current?.click()} aria-label="Zdjęcie do skrzynki"
+            className="mt-0.5 hidden shrink-0 rounded-full text-muted-foreground coarse:inline-flex coarse:size-11">
+            <Camera className="size-4" aria-hidden />
+          </Button>
+        </>
+      )}
       {dictation.supported && (
         <button
           type="button"

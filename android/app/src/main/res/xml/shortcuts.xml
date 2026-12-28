@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nazwy skrótów zamienia na adresy `src/lib/native/openFile.ts` (SHORTCUTS). -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="photo" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/shortcut_photo">
+        <intent android:action="pl.kaczy.notki.SHORTCUT" android:targetPackage="pl.kaczy.notki" android:targetClass="pl.kaczy.notki.MainActivity">
+            <extra android:name="name" android:value="photo" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="voice" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/shortcut_voice">
+        <intent android:action="pl.kaczy.notki.SHORTCUT" android:targetPackage="pl.kaczy.notki" android:targetClass="pl.kaczy.notki.MainActivity">
+            <extra android:name="name" android:value="voice" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="note" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/shortcut_note">
+        <intent android:action="pl.kaczy.notki.SHORTCUT" android:targetPackage="pl.kaczy.notki" android:targetClass="pl.kaczy.notki.MainActivity">
+            <extra android:name="name" android:value="note" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="endday" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/shortcut_endday">
+        <intent android:action="pl.kaczy.notki.SHORTCUT" android:targetPackage="pl.kaczy.notki" android:targetClass="pl.kaczy.notki.MainActivity">
+            <extra android:name="name" android:value="endday" />
+        </intent>
+    </shortcut>
+</shortcuts>

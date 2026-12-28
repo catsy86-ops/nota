@@ -747,5 +747,26 @@ Do 2026-12-07 start miał dwie ścieżki: `applyStartView` (D-1) i zimny start w
 - **Gdzie.** `android/app/src/main/java/pl/kaczy/notki/OpenFilePlugin.java`, filtry `VIEW` i `SEND` w `AndroidManifest.xml`, `src/lib/native/openFile.ts` (`startOpenFiles`), podpięcie w `src/hooks/useLaunchIntents.ts`, dalej `openFileInPlans` (`src/lib/plans/planHandoff.ts`), wspólne z „Do Planów” z udostępniania w PWA.
 - **Jak działa.** Wtyczka kopiuje plik do `cache/in/` poza wątkiem interfejsu i budzi aplikację zdarzeniem `file`; aplikacja odbiera go przez `take`, wczytuje do pamięci i usuwa kopię (`done`). Plik czeka po stronie telefonu, więc działa też zimny start. Rodzaj pliku rozpoznają Plany po bajtach. Przy dwóch plikach pod rząd liczy się ostatni (jeden wątek i numer). Zamiar jest oznaczany jako odebrany, więc odtworzenie aktywności (np. zmiana wielkości czcionki) nie otwiera pliku drugi raz. Kopie nieodebrane przed zamknięciem aplikacji znikają przy następnym starcie. Schowana zakładka Plany włącza się z powrotem, z dymkiem. Plik z zewnątrz zawsze zaczyna nową analizę, nigdy nową wersję innego planu.
 - **Bezpieczeństwo.** Tylko `content://` od innych aplikacji. `file://` i adresy własnego pakietu są odrzucane, żeby obca aplikacja nie podsunęła nam naszych prywatnych plików. Limit kopii 120 MB.
-- **Ograniczenia i pułapki.** Komunikatory podają DXF jako `application/octet-stream`, dlatego NOTKI widać też przy innych nieznanych plikach; kończą się komunikatem w „Nowej analizie”. Drugi plik otwarty w trakcie wczytywania albo tworzenia analizy czeka i wraca w oknie; podmienia też nazwę wpisaną z pliku, ale nie ręczną. Udostępnianie zdjęć i tekstu do APK nie jest obsługiwane (robi to PWA).
+- **Ograniczenia i pułapki.** Komunikatory podają DXF jako `application/octet-stream`, dlatego NOTKI widać też przy innych nieznanych plikach; kończą się komunikatem w „Nowej analizie”. Drugi plik otwarty w trakcie wczytywania albo tworzenia analizy czeka i wraca w oknie; podmienia też nazwę wpisaną z pliku, ale nie ręczną. Udostępnione zdjęcia i tekst opisuje rozdział „Android: aparat, drukowanie, udostępnianie i skróty”.
 - **Testy.** `src/lib/native/openFile.test.ts`, `src/lib/plans/planHandoff.test.ts`, `src/components/plans/NewAnalysisDialog.test.tsx`; na emulatorze (Android 17): zimny start z PDF, udostępniony DXF, nieznany plik, własny adres, dwa pliki naraz, schowane Plany, odtworzenie aktywności, sprzątanie kopii.
+
+## Android: aparat, drukowanie, udostępnianie i skróty (2026-12-28)
+
+- **Co robi.**
+  - Każdy przycisk zdjęcia z `capture="environment"` otwiera aparat telefonu. Skrzynka ma na dotyku własny przycisk aparatu.
+  - „Drukuj” (raport, protokół odbioru, Kalendarz, Grafik) otwiera systemowe okno z „Zapisz jako PDF”.
+  - „Otwórz” przy PDF i obrazie pokazuje plik w innej aplikacji, a pobieranie załącznika otwiera arkusz udostępniania.
+  - „Udostępnij” z innej aplikacji przyjmuje zdjęcia (do 30) i tekst: notatka albo wpis z budowy, po potwierdzeniu.
+  - Przytrzymanie ikony: Zdjęcie na budowę, Wpis głosowy, Nowa notatka, Zakończ dzień.
+  - Nowsze wydanie zostaje widoczne jako kropka na „Więcej” i linijka z „Pobierz” w Aktualizacjach.
+  - Przycisk × okien na cały ekran stoi pod paskiem stanu.
+- **Gdzie.** `DocumentsPlugin.java` (`print`, `open`), `OpenFilePlugin.java`, `AndroidManifest.xml` (`queries`, filtry `SEND`), `res/xml/file_paths.xml`, `res/xml/shortcuts.xml`; `src/lib/native/fileShare.ts` (`installNativeFiles`, `openBlob`), `openFile.ts` (`SHORTCUTS`), `apkNews.ts` (`useNewApk`), `src/lib/receiveShared.ts` (wspólne z PWA), `InboxCapture.tsx`, `ui/dialog.tsx` i `ui/sheet.tsx`.
+- **Jak działa.**
+  - Capacitor otwiera aparat tylko wtedy, gdy manifest ma `queries` dla `IMAGE_CAPTURE`, a FileProvider zna katalog `Pictures`. Brak któregokolwiek po cichu otwiera wybór pliku; pilnuje tego `androidShell.test.ts`.
+  - Capacitor nie kasuje zrobionych zdjęć. Robi to `cleanCameraFiles`: minutę po wyborze i przy starcie, żeby zdjęcie do Skarbca nie zostało jawnie w telefonie.
+  - WebView wysyła `afterprint` po każdym ułożeniu stron. Do zamknięcia okna drukowania przechodzi tylko własne zdarzenie, a `PrintRoot` trzyma `onDone` w refie, żeby odświeżenie rodzica nie drukowało drugi raz.
+  - Okno na cały ekran ustawia `--close-inset`; o tyle niżej stoi ×. Nowe takie okno też musi je ustawić.
+  - `kaczy.apkUpdate.v1` ma pole `latest` (najnowsze znane wydanie). Porównuje się je z `APP_VERSION`, więc po instalacji informacja znika sama.
+- **Bezpieczeństwo.** Skrót z zamiaru to tylko nazwa, adres pochodzi z listy `SHORTCUTS`. `open` przyjmuje wyłącznie PDF i obrazy z `cache/out/`. Udostępnione pliki muszą być `content://` od innej aplikacji, a zapis czeka na „Zapisz”.
+- **Ograniczenia.** Kod awaryjny Skarbca drukuje się z osobnej ramki, której WebView nie wydrukuje. Gdy system zamknie NOTKI podczas robienia zdjęcia (mało pamięci), to zdjęcie przepada. Otwarty PDF jest dostępny dla czytnika 10 minut, a ze Skarbca minutę.
+- **Testy.** `openFile.test.ts`, `fileShare.test.ts`, `apkUpdate.test.ts`, `androidShell.test.ts`, `PrintRoot.test.tsx`, `InboxCapture.test.tsx`, `e2e/safe-area-close.spec.ts`; na emulatorze (Android 17): zdjęcie do Skrzynki i sprzątanie, wydruk Kalendarza, otwarcie PDF, udostępniony tekst, cztery skróty (dwa też przy zimnym starcie).

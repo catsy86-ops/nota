@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { APP_VERSION } from "@/content/changelog";
 import { setAutoUpdate, useAutoUpdate } from "@/lib/autoUpdate";
+import { useNewApk } from "@/lib/native/apkNews";
 import { isNativeShell } from "@/lib/native/platform";
 import { getSwInfo, refreshToLatest, subscribeSwInfo } from "@/lib/registerSW";
 import { Section, ToggleRow } from "./SettingsShared";
@@ -16,6 +17,7 @@ export function UpdateSettings() {
   const sw = useSyncExternalStore(subscribeSwInfo, getSwInfo, getSwInfo);
   const auto = useAutoUpdate();
   const native = isNativeShell();
+  const newApk = useNewApk();
   const [busy, setBusy] = useState(false);
 
   async function refresh() {
@@ -40,10 +42,16 @@ export function UpdateSettings() {
   return (
     <div className="space-y-4">
       <Section title="Aktualizacje">
+        {newApk && (
+          <div className="mb-3 flex flex-wrap items-center gap-3" data-testid="apk-new">
+            <p className="min-w-0 flex-1 text-sm">Jest nowa wersja {newApk}. Pobierz plik i zainstaluj, dane zostają.</p>
+            <Button size="sm" className="coarse:h-11" onClick={() => void import("@/lib/native/apkUpdate").then((m) => m.downloadApk())}>Pobierz</Button>
+          </div>
+        )}
         <div className="flex flex-wrap items-center gap-3">
           {native ? (
             <>
-              <Button size="sm" onClick={() => void checkNative()} disabled={busy} className="gap-1.5 coarse:h-11">
+              <Button size="sm" variant={newApk ? "outline" : "default"} onClick={() => void checkNative()} disabled={busy} className="gap-1.5 coarse:h-11">
                 <RefreshCw className={busy ? "animate-spin motion-reduce:animate-none" : undefined} aria-hidden />
                 {busy ? "Sprawdzanie…" : "Sprawdź aktualizacje"}
               </Button>

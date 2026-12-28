@@ -215,6 +215,10 @@ export const NEWS: { since?: string; groups: FeatureGroup[] } = {
     {
       title: "Wygląd i wygoda",
       items: [
+        "Android: przytrzymaj ikonę, by od razu zrobić zdjęcie na budowę, wpis głosowy, nową notatkę albo zakończyć dzień",
+        "Android: zdjęcia i tekst z innej aplikacji zapiszesz przez „Udostępnij” jako notatkę albo wpis z budowy",
+        "Android: drukowanie i zapis do PDF raportów, protokołów, Kalendarza i Grafiku",
+        "Zdjęcie do Skrzynki jednym przyciskiem na telefonie",
         "Android: PDF i DXF z innej aplikacji otwierasz prosto w Planach („Otwórz w” albo „Udostępnij”)",
         "Android: aplikacja sama mówi, że jest nowa wersja, i ma przycisk „Pobierz”",
         "Aplikacja na Androida do pobrania z tej strony: „Pobierz APK” obok „Zainstaluj”",
@@ -356,7 +360,7 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
       "Samouczek na start, który pyta, do czego użyjesz aplikacji, i zostawia tylko potrzebne działy; przewodniki po Pracy i przełączaniu branż",
       "Prywatność opisana po ludzku i „Zgłoś problem” z raportem, który widzisz przed wysłaniem",
       "Praca bez zasięgu: aplikacja mówi, czy ma wszystkie pliki, i dociąga brakujące",
-      "Aplikacja do zainstalowania (PWA) i aplikacja na Androida (plik APK do pobrania obok „Zainstaluj”, informacja o nowej wersji, otwieranie PDF i DXF z innych aplikacji), widżet i skrzynka na ikonie",
+      "Aplikacja do zainstalowania (PWA) i aplikacja na Androida (plik APK do pobrania obok „Zainstaluj”, informacja o nowej wersji, otwieranie PDF i DXF z innych aplikacji, udostępnianie zdjęć i tekstu do NOTEK, skróty pod ikoną, drukowanie), widżet i skrzynka na ikonie",
     ],
   },
 ];

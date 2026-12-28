@@ -1,3 +1,5 @@
+import { downloadBlob } from "@/lib/downloadBlob";
+import { isNativeShell } from "@/lib/native/platform";
 import { imageStore as defaultStore, isImageRef, type ImageStore } from "@/lib/imageStore";
 import { sha256Hex } from "@/lib/sha256";
 
@@ -317,6 +319,13 @@ export function openableType(a: Pick<Attachment, "name" | "type">): string | nul
 export async function openAttachment(a: Attachment, store: ImageStore = defaultStore): Promise<boolean> {
   const type = openableType(a);
   if (!type) return false;
+  if (isNativeShell()) {
+    const bytes = await readAttachment(a.hash, store);
+    if (!bytes) return false;
+    // Plan na budowie ogląda się długo, więc kopia zostaje na 10 minut (potem i tak znika przy starcie).
+    await (await import("@/lib/native/fileShare")).openBlob(new Blob([bytes], { type }), sanitizeFileName(a.name), 10 * 60_000);
+    return true;
+  }
   const win = window.open("", "_blank");
   // Blokada wyskakujących okien: nie przenosimy karty aplikacji na `blob:` (zgubiłaby otwarty edytor) — pobieramy plik.
   if (!win) return downloadAttachment(a, store);
@@ -333,15 +342,6 @@ export async function openAttachment(a: Attachment, store: ImageStore = defaultS
 export async function downloadAttachment(a: Attachment, store: ImageStore = defaultStore): Promise<boolean> {
   const bytes = await readAttachment(a.hash, store);
   if (!bytes) return false;
-  const url = URL.createObjectURL(new Blob([bytes], { type: safeDownloadType(a.type) }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = sanitizeFileName(a.name);
-  link.rel = "noopener";
-  link.style.display = "none";
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  void downloadBlob(new Blob([bytes], { type: safeDownloadType(a.type) }), sanitizeFileName(a.name));
   return true;
 }

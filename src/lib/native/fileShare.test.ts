@@ -4,14 +4,18 @@ const fs = vi.hoisted(() => ({
   writeFile: vi.fn(async ({ path }: { path: string; data: string }) => ({ uri: `file:///cache/${path}` })),
   appendFile: vi.fn(async (_: { path: string; data: string }) => undefined),
   rmdir: vi.fn(async () => undefined),
+  readdir: vi.fn(async () => ({ files: [{ name: "JPEG_1.jpg" }] })),
+  deleteFile: vi.fn(async () => undefined),
 }));
 const share = vi.hoisted(() => ({ share: vi.fn(async () => ({})) }));
 const toastError = vi.hoisted(() => vi.fn());
-vi.mock("@capacitor/filesystem", () => ({ Filesystem: fs, Directory: { Cache: "CACHE" } }));
+vi.mock("@capacitor/filesystem", () => ({ Filesystem: fs, Directory: { Cache: "CACHE", External: "EXTERNAL" } }));
+const documents = vi.hoisted(() => ({ print: vi.fn(async (_: { name: string }) => undefined), open: vi.fn(async (_: { uri: string; type: string }) => undefined) }));
+vi.mock("@capacitor/core", () => ({ registerPlugin: () => documents }));
 vi.mock("@capacitor/share", () => ({ Share: share }));
 vi.mock("@/lib/notify", () => ({ toast: { error: toastError } }));
 
-import { blobToBase64, installShareShim, safeFileName, saveBlob, SHARE_CLEANUP_MS, WRITE_CHUNK_BYTES } from "./fileShare";
+import { blobToBase64, installNativeFiles, installShareShim, openBlob, safeFileName, saveBlob, SHARE_CLEANUP_MS, WRITE_CHUNK_BYTES } from "./fileShare";
 
 beforeEach(() => {
   fs.writeFile.mockClear();
@@ -19,6 +23,48 @@ beforeEach(() => {
   fs.rmdir.mockClear();
   share.share.mockReset().mockResolvedValue({});
   toastError.mockClear();
+});
+
+describe("drukowanie, otwieranie i zdjęcia z aparatu (APK)", () => {
+  it("window.print woła systemowe drukowanie, a po zamknięciu okna przychodzi afterprint", async () => {
+    installNativeFiles();
+    const after = vi.fn();
+    window.addEventListener("afterprint", after, { once: true });
+    window.print();
+    expect(documents.print).toHaveBeenCalled();
+    await vi.waitFor(() => expect(after).toHaveBeenCalled());
+  });
+
+  it("PDF otwiera się w innej aplikacji, a gdy się nie da — arkusz udostępniania", async () => {
+    const pdf = new Blob(["%PDF"], { type: "application/pdf" });
+    await openBlob(pdf, "rzut.pdf");
+    expect(documents.open).toHaveBeenCalledWith({ uri: expect.stringMatching(/out\/.+\/rzut\.pdf$/), type: "application/pdf" });
+    expect(share.share).not.toHaveBeenCalled();
+    documents.open.mockRejectedValueOnce(new Error("brak aplikacji"));
+    await openBlob(pdf, "rzut.pdf");
+    expect(share.share).toHaveBeenCalled();
+  });
+
+  it("zdjęcie z aparatu znika z katalogu telefonu po chwili, zwykły wybór pliku niczego nie kasuje", async () => {
+    vi.useFakeTimers();
+    try {
+      installNativeFiles();
+      fs.deleteFile.mockClear();
+      const input = document.createElement("input");
+      input.type = "file";
+      document.body.append(input);
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+      await vi.advanceTimersByTimeAsync(SHARE_CLEANUP_MS + 1);
+      expect(fs.deleteFile).not.toHaveBeenCalled();
+      input.setAttribute("capture", "environment");
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+      await vi.advanceTimersByTimeAsync(SHARE_CLEANUP_MS - 1000);
+      expect(fs.deleteFile).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(fs.deleteFile).toHaveBeenCalledWith({ path: "Pictures/JPEG_1.jpg", directory: "EXTERNAL" });
+      input.remove();
+    } finally { vi.useRealTimers(); }
+  });
 });
 
 describe("fileShare (Z-13.4)", () => {

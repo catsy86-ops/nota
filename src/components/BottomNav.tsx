@@ -1,3 +1,4 @@
+import { useNewApk } from "@/lib/native/apkNews";
 import { useLongPress } from "@/hooks/useLongPress";
 import { openQuickPresets } from "@/lib/quickPresets";
 import { forwardRef, useEffect, useRef, useState } from "react";
@@ -83,6 +84,7 @@ export function BottomNav({ view, onGo, onNew, onOpenSettings, onOpenActions, tr
   const { filters } = useSavedFilters();
   const canvasOn = useFeatureFlags().canvasBoard;
   const [moreOpen, setMoreOpen] = useState(false);
+  const newApk = useNewApk();
   // Przytrzymanie „Tryb ciemny” → szybkie zestawy wyglądu (plan motywów 1.3).
   // Okienko dopiero po zamknięciu arkusza: arkusz oddaje fokus „Więcej”, a fokus poza okienkiem by je zamknął.
   const themePress = useLongPress(() => { setMoreOpen(false); window.setTimeout(openQuickPresets, 320); });
@@ -251,8 +253,9 @@ export function BottomNav({ view, onGo, onNew, onOpenSettings, onOpenActions, tr
 
             {/* W dziale z „Więcej” przycisk mówi, gdzie jesteś („Plany”), a stuknięcie dalej otwiera arkusz. */}
             <NavItem active={!!moreCurrent || moreOpen} current={false} label={moreCurrent?.label ?? "Więcej"} onClick={() => setMoreOpen(true)}
-              buttonProps={{ "aria-haspopup": "dialog", "aria-expanded": moreOpen, "aria-label": moreCurrent ? `Więcej: ${moreCurrent.label}` : undefined }}>
+              buttonProps={{ "aria-haspopup": "dialog", "aria-expanded": moreOpen, "aria-label": moreCurrent || newApk ? `Więcej${moreCurrent ? `: ${moreCurrent.label}` : ""}${newApk ? ", jest nowa wersja aplikacji" : ""}` : undefined }}>
               {moreCurrent ? <moreCurrent.Icon className="size-5" /> : <Ellipsis className="size-5" />}
+              {newApk && <span aria-hidden className="absolute -right-1.5 -top-0.5 size-2 rounded-full bg-primary" />}
             </NavItem>
           </ul>
         </LayoutGroup>
@@ -335,7 +338,7 @@ export function BottomNav({ view, onGo, onNew, onOpenSettings, onOpenActions, tr
                 <SheetTile Icon={FileDown} label="Import / Eksport" />
               </ImportExportMenu>
             )}
-            <SheetTile Icon={SettingsIcon} label="Ustawienia" onClick={() => { onOpenSettings(); setMoreOpen(false); }} />
+            <SheetTile Icon={SettingsIcon} label={newApk ? "Ustawienia: nowa wersja" : "Ustawienia"} onClick={() => { onOpenSettings(); setMoreOpen(false); }} />
             <SheetTile Icon={Info} label="O aplikacji" onClick={() => { window.dispatchEvent(new CustomEvent(SIGNALS.about)); setMoreOpen(false); }} />
             <InstallAppButton variant="tile" onDone={() => setMoreOpen(false)} />
             <ApkDownloadButton variant="tile" />

@@ -83,7 +83,7 @@ export function PhotoGalleryDialog({ zoom, onIndex, onClose, label = "Zdjęcie z
   return (
     <Dialog open={zoom !== null} onOpenChange={(o) => { if (!o) { setScale(1); setPan({ x: 0, y: 0 }); onClose(); } }}>
       <DialogContent
-        className="max-w-none w-screen h-dvh p-0 border-0 rounded-none bg-black text-white sm:max-w-none"
+        className="[--close-inset:env(safe-area-inset-top)] max-w-none w-screen h-dvh p-0 border-0 rounded-none bg-black text-white sm:max-w-none"
         data-testid="journal-photo-zoom"
         onKeyDown={(ev) => {
           if (ev.key === "ArrowRight") { ev.preventDefault(); go(1); }
@@ -125,7 +125,7 @@ export function PhotoGalleryDialog({ zoom, onIndex, onClose, label = "Zdjęcie z
                   className="pressable absolute right-2 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-white/15 text-white">
                   <ChevronRight className="size-5" aria-hidden />
                 </button>
-                <p className="absolute top-3 left-1/2 -translate-x-1/2 rounded-full bg-white/15 px-2.5 py-0.5 font-mono text-xs tabular-nums text-white" aria-live="polite" data-testid="journal-photo-counter">
+                <p className="absolute top-3 mt-(--close-inset,0px) left-1/2 -translate-x-1/2 rounded-full bg-white/15 px-2.5 py-0.5 font-mono text-xs tabular-nums text-white" aria-live="polite" data-testid="journal-photo-counter">
                   {zoom.index + 1}/{count}
                 </p>
               </>

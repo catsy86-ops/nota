@@ -18,7 +18,7 @@ beforeEach(() => {
 
 describe("nowa wersja APK", () => {
   it("porównuje numery jak liczby, także drugie wydanie tego samego dnia", async () => {
-    const { isNewer } = await load();
+    const { isNewer } = await import("./apkNews");
     expect(isNewer("2027.1.2", "2026.12.28")).toBe(true);
     expect(isNewer("2026.12.28.1", "2026.12.28")).toBe(true);
     expect(isNewer("2026.12.28", "2026.12.28")).toBe(false);
@@ -68,5 +68,26 @@ describe("nowa wersja APK", () => {
     await new Promise((r) => setTimeout(r, 20));
     // Poprzednie moduły z tego pliku też słuchają `visibilitychange`; mają świeży odczyt albo własną przerwę.
     expect(net.endpointFetch.mock.calls.length).toBeLessThanOrEqual(3);
+  });
+
+  it("znane nowsze wydanie zostaje widoczne w APK, a po instalacji znika", async () => {
+    const { checkApk } = await load();
+    const { useNewApk, apkStore } = await import("./apkNews");
+    const { renderHook, act } = await import("@testing-library/react");
+    const cap = window as { Capacitor?: unknown };
+    cap.Capacitor = { isNativePlatform: () => true };
+    try {
+      const { result, rerender } = renderHook(() => useNewApk());
+      expect(result.current).toBeNull();
+      net.endpointFetch.mockResolvedValueOnce(release("v2027.01.05"));
+      await act(async () => { await checkApk(); });
+      expect(result.current).toBe("2027.01.05");
+      act(() => apkStore.set({ ...apkStore.get(), latest: "2026.12.28" }));
+      expect(result.current).toBeNull();
+      act(() => apkStore.set({ ...apkStore.get(), latest: "2027.01.05" }));
+      delete cap.Capacitor;
+      rerender();
+      expect(result.current).toBeNull();
+    } finally { delete cap.Capacitor; }
   });
 });

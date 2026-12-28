@@ -151,7 +151,7 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
         onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).querySelector<HTMLElement>('[role="tab"][data-state="active"]')?.focus(); }}
         // Escape najpierw czyści szukanie, dopiero potem zamyka okno.
         onEscapeKeyDown={(e) => { if (query) { e.preventDefault(); setQuery(""); } }}
-        className="h-[calc(100dvh-var(--kb-inset,0px))] max-h-none max-sm:max-w-none rounded-none border-0 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:h-[min(88dvh,44rem)] sm:max-w-2xl sm:rounded-card sm:border sm:py-6 overflow-clip flex flex-col">
+        className="max-sm:[--close-inset:env(safe-area-inset-top)] h-[calc(100dvh-var(--kb-inset,0px))] max-h-none max-sm:max-w-none rounded-none border-0 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:h-[min(88dvh,44rem)] sm:max-w-2xl sm:rounded-card sm:border sm:py-6 overflow-clip flex flex-col">
         <DialogHeader className="text-left">
           <DialogTitle className="flex items-center gap-2">
             <Settings className="size-5 text-primary-ink" />

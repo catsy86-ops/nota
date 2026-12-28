@@ -1,3 +1,4 @@
+import { isNativeShell } from "@/lib/native/platform";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Camera, Download, ExternalLink, File as FileIcon, FileImage, FileText, Lock, Paperclip, X } from "lucide-react";
 import { toast } from "sonner";
@@ -214,6 +215,7 @@ export default function VaultFilesPanel({ noteId, editable = false }: Props) {
     // Obraz tylko w <img>, nigdy przez nawigację na `blob:` (§4.3). PDF — w nowej karcie, jak zwykły załącznik.
     if (b.type.startsWith("image/")) { setPreview({ blob: f.blob, url: track(b) }); return; }
     if (b.type !== "application/pdf") { download(f); return; }
+    if (isNativeShell()) { await (await import("@/lib/native/fileShare")).openBlob(b, sanitizeFileName(f.name)); return; }
     // Jak `openAttachment`: najpierw puste okno (blokada wyskakujących okien = pobranie), potem adres.
     const win = window.open("", "_blank");
     if (!win) { downloadBlob(b, sanitizeFileName(f.name)); return; }

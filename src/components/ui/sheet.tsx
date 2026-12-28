@@ -154,9 +154,9 @@ const sheetVariants = cva(
         top: "inset-x-0 top-0 border-b data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top",
         bottom:
           "inset-x-0 bottom-(--kb-inset,0px) max-h-sheet overflow-y-auto rounded-t-[var(--overlay-radius,var(--r-card))] border-t pb-[max(1.5rem,env(safe-area-inset-bottom))] in-data-keyboard:pb-4 data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
-        left: "inset-y-0 left-0 h-full w-3/4 border-r data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left sm:max-w-sm",
+        left: "[--close-inset:env(safe-area-inset-top)] pt-[max(1.5rem,env(safe-area-inset-top))] inset-y-0 left-0 h-full w-3/4 border-r data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left sm:max-w-sm",
         right:
-          "inset-y-0 right-0 h-full w-3/4  border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:max-w-sm",
+          "[--close-inset:env(safe-area-inset-top)] pt-[max(1.5rem,env(safe-area-inset-top))] inset-y-0 right-0 h-full w-3/4  border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:max-w-sm",
       },
     },
     defaultVariants: {
@@ -224,8 +224,8 @@ const SheetContent = React.forwardRef<React.ElementRef<typeof SheetPrimitive.Con
         )}
         {children}
         <OverlayBack closeRef={closeRef} />
-        <SheetPrimitive.Close ref={closeRef} className="absolute right-3 top-3 z-raised inline-flex size-8 items-center justify-center rounded-control text-muted-foreground ring-offset-background transition-colors duration-fast hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none coarse:h-11 coarse:w-11 coarse:right-2 coarse:top-2 coarse:after:absolute coarse:after:-inset-2 coarse:after:content-['']">
-          <X className="size-4" />
+        <SheetPrimitive.Close ref={closeRef} className="absolute right-3 top-3 mt-(--close-inset,0px) z-raised inline-flex size-8 items-center justify-center rounded-control text-muted-foreground ring-offset-background transition-colors duration-fast hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none coarse:h-11 coarse:w-11 coarse:right-2 coarse:top-2 coarse:after:absolute coarse:after:-inset-2 coarse:after:content-['']">
+          <X className="size-4 coarse:size-5 coarse:text-foreground" />
           <span className="sr-only">Zamknij</span>
         </SheetPrimitive.Close>
       </SheetPrimitive.Content>

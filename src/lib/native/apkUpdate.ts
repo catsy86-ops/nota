@@ -3,41 +3,16 @@ import { APP_VERSION } from "@/content/changelog";
 import { getAutoUpdate } from "@/lib/autoUpdate";
 import { logDiag } from "@/lib/diagnostics";
 import { endpointFetch } from "@/lib/net/endpoints";
-import { createPersistedStore } from "@/lib/persistedStore";
-import { POWLOKA } from "@/lib/storage/names";
+import { apkStore as store, isNewer } from "./apkNews";
 import { APK_LATEST_API, APK_URL } from "./apkRelease";
 
 /**
  * Nowy APK: aplikacja z pliku nie aktualizuje się sama, więc raz dziennie pyta GitHuba o numer najnowszego wydania
- * i mówi o nim raz (dymek z „Pobierz”). Ręcznie: Ustawienia → Aktualizacje. Moduł wczytywany tylko w powłoce.
+ * i mówi o nim raz (dymek z „Pobierz”); potem zostaje kropka na „Więcej” i linijka w Aktualizacjach (`useNewApk`). Ręcznie: Ustawienia → Aktualizacje. Moduł wczytywany tylko w powłoce.
  */
 const DAY_MS = 24 * 3600_000;
 /** Po nieudanej próbie: GitHub przyjmuje 60 pytań na godzinę z jednego adresu, wspólnego dla wielu telefonów w sieci. */
 const RETRY_MS = 3600_000;
-
-interface ApkCheck {
-  /** Ostatnie udane pytanie (ms). */
-  at: number;
-  /** Wersja, o której dymek już był. */
-  told: string;
-}
-
-const store = createPersistedStore<ApkCheck>(POWLOKA.apkUpdate, { at: 0, told: "" }, {
-  merge: (def, s) => {
-    const v = s as Partial<ApkCheck> | null;
-    return { at: typeof v?.at === "number" ? v.at : def.at, told: typeof v?.told === "string" ? v.told : def.told };
-  },
-});
-
-/** Czy `a` jest nowsza niż `b`: części oddzielone kropkami porównywane jak liczby (`2026.12.28.1` > `2026.12.28`). */
-export function isNewer(a: string, b: string): boolean {
-  const x = a.split(".").map(Number), y = b.split(".").map(Number);
-  for (let i = 0; i < Math.max(x.length, y.length); i++) {
-    const d = (x[i] ?? 0) - (y[i] ?? 0);
-    if (d !== 0) return d > 0;
-  }
-  return false;
-}
 
 /** Numer nowszego wydania, `current` albo `offline` (brak sieci, limit zapytań, nieoczekiwana odpowiedź). */
 export async function checkApk(): Promise<{ newer: string } | "current" | "offline"> {
@@ -46,7 +21,7 @@ export async function checkApk(): Promise<{ newer: string } | "current" | "offli
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const tag = /^v(\d{1,4}(?:\.\d{1,4}){1,3})$/.exec(String((await res.json() as { tag_name?: unknown }).tag_name))?.[1];
     if (!tag) throw new Error("nieznany numer wydania");
-    store.set({ ...store.get(), at: Date.now() });
+    store.set({ ...store.get(), at: Date.now(), latest: tag });
     return isNewer(tag, APP_VERSION) ? { newer: tag } : "current";
   } catch (e) {
     logDiag("info", "apk", "nie udało się sprawdzić nowej wersji", e);

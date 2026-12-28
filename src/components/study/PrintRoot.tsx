@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useLatestRef } from "@/hooks/useLatestRef";
 
 /**
  * Wydruk z działu Praca (raport budowy, protokół odbioru): treść w osobnym korzeniu pod `body`,
@@ -8,6 +9,8 @@ import { createPortal } from "react-dom";
  */
 export function PrintRoot({ children, onDone, testId = "report-print" }: { children: ReactNode; onDone: () => void; testId?: string }) {
   const [root, setRoot] = useState<HTMLDivElement | null>(null);
+  // Ref, nie zależność efektu: nowa funkcja z rodzica otwierałaby okno drukowania drugi raz (APK nie wstrzymuje strony).
+  const doneRef = useLatestRef(onDone);
 
   useEffect(() => {
     if (!root) return;
@@ -16,7 +19,7 @@ export function PrintRoot({ children, onDone, testId = "report-print" }: { child
     const finish = () => {
       html.classList.remove("printing-report");
       window.removeEventListener("afterprint", finish);
-      if (alive) onDone();
+      if (alive) doneRef.current();
     };
     const loaded = () => [...root.querySelectorAll("img")].every((img) => img.complete) && !root.querySelector('[aria-label="Wczytywanie obrazu"]');
     const started = Date.now();
@@ -38,7 +41,7 @@ export function PrintRoot({ children, onDone, testId = "report-print" }: { child
       window.removeEventListener("afterprint", finish);
       window.removeEventListener("pointerdown", finish);
     };
-  }, [root, onDone]);
+  }, [root, doneRef]);
 
   return createPortal(
     <div id="report-print" ref={setRoot} data-testid={testId}>

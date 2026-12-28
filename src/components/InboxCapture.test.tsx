@@ -114,4 +114,14 @@ describe("InboxCapture — wklejony obraz i upuszczony plik (2.5)", () => {
     fireEvent.drop(input.closest("form") as HTMLFormElement, { dataTransfer: { files: [png()], types: ["Files"] } });
     expect(got).toEqual([["zdjecie.png"]]);
   });
+
+  it("zdjęcie z aparatu idzie od razu do plików, z tekstem z pola", () => {
+    const got: [string[], string][] = [];
+    render(<InboxCapture onCapture={() => undefined} onFiles={(f, t) => got.push([f.map((x) => x.name), t])} />);
+    fireEvent.change(screen.getByLabelText("Przechwyć do skrzynki"), { target: { value: "Szacht" } });
+    const photo = screen.getByTestId("inbox-photo-input");
+    expect(photo.getAttribute("capture")).toBe("environment");
+    fireEvent.change(photo, { target: { files: [new File(["x"], "a.jpg", { type: "image/jpeg" })] } });
+    expect(got).toEqual([[["a.jpg"], "Szacht"]]);
+  });
 });
