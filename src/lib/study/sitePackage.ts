@@ -1,7 +1,7 @@
 import { cleanEntry, type JournalEntry } from "./journalEntry";
 import { cleanShortages, SHORTAGES_MAX, type Shortage } from "./shortages";
 import { cleanStages, STAGES_MAX, type SiteStage } from "./stages";
-import { cleanPlanItems, type PlanItem } from "./planItems";
+import { cleanPlanItems, PLAN_KEEP, type PlanItem } from "./planItems";
 import { cleanPoint, cleanRoom, POINT_STEPS, POINTS_MAX, ROOMS_MAX, storedPoint, type Room, type WaterPoint } from "./points";
 import { packageMeasure, planMeasureImport, type MeasureImport, type PackageMeasure, type SiteMeasure } from "./measure";
 import { AUTHOR_MAX, cleanAuthor } from "./companyPrefs";
@@ -29,7 +29,6 @@ export const SITE_PACKAGE_IMAGES_BUDGET = 36 * 1024 * 1024;
 /** Zdjęcie z pliku: jak zdjęcia zapisywane na urządzeniu (`MAX_IMAGE_BYTES`), base64 to ~4/3 bajtów. */
 export const SITE_PACKAGE_IMAGE_BYTES = 2 * 1024 * 1024;
 const IMAGE_B64_MAX = Math.ceil(SITE_PACKAGE_IMAGE_BYTES * 4 / 3) + 64;
-const PLAN_MAX = 5;
 const FIELD_MAX = 200;
 const ACCESS_MAX = 300;
 const SITE_NAME_MAX = 120;
@@ -243,7 +242,7 @@ export function planImport(
   const by = fromFileAuthor(pkg.by);
   const st = mergeById(local.stages, pkg.stages, (x) => x.done ?? 0, STAGES_MAX, (x) => ({ ...x }));
   const sh = mergeById(local.shortages, pkg.shortages, (x) => x.changed ?? x.at, SHORTAGES_MAX, (x) => ({ ...x, by }));
-  const pl = mergeById(local.plan, pkg.plan, (x) => x.doneAt ?? x.at, PLAN_MAX, (x) => ({ ...x }));
+  const pl = mergeById(local.plan, pkg.plan, (x) => x.doneAt ?? x.at, PLAN_KEEP, (x) => ({ ...x }));
 
   const localRooms = new Set(local.rooms.map((r) => r.id));
   const room = mergeById(local.rooms, pkg.rooms, () => 0, ROOMS_MAX, (x) => ({ ...x }));

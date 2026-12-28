@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { exportSyncFile, importSyncFile } from "@/lib/yjsFileSync";
 import { Section } from "./SettingsShared";
+import { pluralPl } from "@/lib/plural";
 
 async function exportSyncNow() {
   try {
@@ -14,16 +15,17 @@ async function exportSyncNow() {
   }
 }
 
-function newNotesLabel(n: number): string {
-  if (n === 1) return "1 nowa notatka";
-  const few = n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14);
-  return `${n} ${few ? "nowe notatki" : "nowych notatek"}`;
-}
+const newNotesLabel = (n: number) => `${n} ${pluralPl(n, ["nowa notatka", "nowe notatki", "nowych notatek"])}`;
+const removedLabel = (n: number) => `${n} ${pluralPl(n, ["notatka usunięta", "notatki usunięte", "notatek usuniętych"])} na drugim urządzeniu`;
 
 async function mergeSyncNow() {
   try {
-    const { newNotes } = await importSyncFile();
-    toast.success(newNotes ? `Scalono — ${newNotesLabel(newNotes)}` : "Scalono — zmiany z pliku są już w notatkach");
+    const { newNotes, removedNotes, copied } = await importSyncFile();
+    const counts = [newNotes ? newNotesLabel(newNotes) : null, removedNotes ? removedLabel(removedNotes) : null].filter(Boolean).join(", ");
+    toast.success(counts ? `Scalono — ${counts}` : "Scalono — zmiany z pliku są już w notatkach", {
+      description: copied ? "Stan sprzed scalenia: Kopia i dane → Kopie dzienne na tym urządzeniu." : "Kopia stanu sprzed scalenia nie powstała: brakuje miejsca albo ta przeglądarka jej nie obsługuje.",
+      duration: removedNotes ? 15_000 : 8_000,
+    });
   } catch (err) {
     if (err instanceof Error && err.message !== "Nie wybrano pliku") {
       toast.error("Nie udało się scalić pliku: " + err.message);
@@ -44,7 +46,7 @@ export function SyncFileSection() {
           </Button>
         </div>
         <p className="ui-hint mt-1.5">
-          Przenosi zmiany między urządzeniami bez połączenia na żywo. Scalanie łączy notatki i Grafik zmian z obu stron — nic nie usuwa i nie nadpisuje. Używaj świeżych plików: bardzo stary może przywrócić dawno usuniętą notatkę.
+          Przenosi zmiany między urządzeniami bez połączenia na żywo. Scalanie łączy dane z obu stron. To, co usunięto albo zmieniono na drugim urządzeniu, zmieni się też tutaj, dlatego wcześniej zapisuje się kopia obecnego stanu. Używaj świeżych plików: bardzo stary może przywrócić dawno usuniętą notatkę.
         </p>
       </Section>
   );

@@ -17,7 +17,7 @@ function when(occ: ShiftOccurrence): string {
 }
 
 /** Zakończona przed chwilą zmiana: „Koniec zmiany teraz” zapisze nadgodziny jednym stuknięciem. */
-function EndedCard({ occ }: { occ: ShiftOccurrence }) {
+function EndedCard({ occ, next }: { occ: ShiftOccurrence; next: ShiftOccurrence | null }) {
   return (
     <section aria-label="Zakończona zmiana" className={cn(cardVariant(), "relative overflow-hidden p-4 flex items-center gap-4")}>
       <span aria-hidden className="absolute inset-y-0 left-0 w-1.5" style={{ backgroundColor: occ.type.color }} />
@@ -27,6 +27,7 @@ function EndedCard({ occ }: { occ: ShiftOccurrence }) {
           {occ.type.name} <span className="font-normal text-muted-foreground tabular-nums">do {format(occ.end, "HH:mm")}</span>
         </p>
         <p className="ui-hint">Zostajesz dłużej? Zapisz koniec, zanim zmiana zniknie z karty.</p>
+        {next && <p className="ui-hint">Potem: <span className="text-foreground font-medium">{next.type.name}</span>, {when(next)}</p>}
       </div>
       <Button type="button" onClick={() => finishNow(occ)}
         variant="outline" className="shrink-0 px-3 coarse:h-11">
@@ -41,12 +42,13 @@ export function NowCard({ data }: { data: ShiftData }) {
   const { now, current, next, ended } = useShiftNow(data);
   // Komenda z palety „Koniec zmiany teraz” (plan 3.9): ta sama ścieżka co przycisk na karcie.
   useEffect(() => {
-    const onFinish = () => { if (current) finishNow(current); };
+    const finishable = current ?? ended;
+    const onFinish = () => { if (finishable) finishNow(finishable); };
     window.addEventListener(FINISH_SHIFT_NOW_EVENT, onFinish);
     return () => window.removeEventListener(FINISH_SHIFT_NOW_EVENT, onFinish);
-  }, [current]);
+  }, [current, ended]);
   // Zmiana skończona przed chwilą (nadgodziny): karta zostaje, z odchyleniem liczonym od planu.
-  if (ended && !next) return <EndedCard occ={ended} />;
+  if (ended) return <EndedCard occ={ended} next={next} />;
   if (!current && !next) return null;
 
   const main = current ?? next!;

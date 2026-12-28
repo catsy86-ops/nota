@@ -5,7 +5,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { haptic } from "@/lib/haptics";
 import { toastWithUndo } from "@/lib/undoToast";
-import { activePlanItems, cleanPlanItems, PLAN_MAX, PLAN_TEXT_MAX, type PlanItem } from "@/lib/study/planItems";
+import { activePlanItems, cleanPlanItems, planFull, PLAN_TEXT_MAX, type PlanItem } from "@/lib/study/planItems";
 import { setSitePlan } from "@/lib/study/store";
 import type { SiteInfo } from "@/lib/study/sites";
 import { cardVariant } from "@/components/ui/card";
@@ -17,11 +17,11 @@ export function SitePlan({ site }: { site: SiteInfo }) {
   const [text, setText] = useState("");
   const all = site.plan ?? [];
   const items = activePlanItems(all);
-  const full = all.length >= PLAN_MAX;
+  const full = planFull(all);
   // Q4 planu „Praca w pracy”: po odhaczeniu ostatniego zadania jedno zdanie zamiast samej przekreślonej listy.
   const allDone = items.length > 0 && items.every((i) => i.doneAt !== undefined);
 
-  // Zapis z całej listy (także pozycji z wczoraj, które znikają przy zapisie): odrzucone już zostają w historii raportu.
+  // Zapis z całej listy, także zrobionych wcześniej: raport czyta je z karty budowy.
   function write(next: PlanItem[]) {
     setSitePlan(site.id, cleanPlanItems(next), all);
   }

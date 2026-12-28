@@ -32,6 +32,19 @@ describe("pasek wypłaty w podsumowaniu miesiąca (B5)", () => {
     expect(input).not.toHaveAttribute("aria-invalid");
   });
 
+  it("wypłata porównuje się z „Razem brutto”, czyli razem z urlopem i L4", () => {
+    setPaidGross(MONTH, 800);
+    const data = shiftStore.get();
+    const summary = { ...monthSummary(data, 2026, 9), earnings: 500 };
+    const estimate = { leave: { days: 1, amount: 300 }, sick: { days: 0, amount: 0 } } as unknown as NonNullable<Parameters<typeof ShiftSummary>[0]["estimate"]>;
+    render(
+      <ShiftSummary summary={summary} sundays={[]} yearOvertime={null} hourlyRate={50} nightRate={0} estimate={estimate}
+        workSystem={data.workSystem} settlementMonths={data.settlementMonths} fte={data.fte}
+        monthLabel="październik 2026" monthKey={MONTH} onOpenSettings={() => {}} />,
+    );
+    expect(screen.getByRole("region", { name: "Pasek wypłaty" })).toHaveTextContent("Zgadza się z szacunkiem");
+  });
+
   it("Enter też zapisuje", () => {
     const input = show();
     fireEvent.change(input, { target: { value: "6 740,00" } });

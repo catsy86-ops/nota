@@ -6,6 +6,7 @@ import { download } from "@/lib/downloadBlob";
 import { logDiag } from "@/lib/diagnostics";
 import { hashImage } from "@/lib/imageHash";
 import { isVaultRecord } from "@/lib/vaultBlobRefs";
+import { saveBeforeReplace } from "@/lib/dailySnapshot";
 
 /**
  * Sync „sneakernet”: pełny stan CRDT w pliku. Wczytanie go na drugim
@@ -89,12 +90,15 @@ export function parseSyncFile(text: string): SyncFile {
   return { format: SYNC_FILE_FORMAT, version: r.version, exportedAt: Number(r.exportedAt) || 0, update: r.update, blobs, images };
 }
 
+/** `removedNotes`: notatki usunięte na stałe na drugim urządzeniu, które przez to znikły tutaj. */
+interface SyncMergeResult { newNotes: number; removedNotes: number }
+
 /**
  * Najpierw obrazy do `imageStore` (błąd zapisu przerywa, zanim ruszymy
  * dokument), potem merge. Plik v1 niesie manifesty z hashami FNV — po
  * merge'u podmieniamy je na SHA-256 obrazów, które przyszły w pliku.
  */
-export async function mergeSyncFile(file: SyncFile, store: YjsStore = yjsStore): Promise<{ newNotes: number }> {
+export async function mergeSyncFile(file: SyncFile, store: YjsStore = yjsStore): Promise<SyncMergeResult> {
   let update: Uint8Array;
   try { update = base64ToBytes(file.update); } catch { throw new Error("Uszkodzony plik synchronizacji"); }
   for (const [hash, dataUrl] of Object.entries(file.blobs)) {
@@ -108,7 +112,7 @@ export async function mergeSyncFile(file: SyncFile, store: YjsStore = yjsStore):
       if (ref && ref !== img) fnvToSha.set(hashImage(img), ref);
     }
   }
-  let result: { newNotes: number };
+  let result: SyncMergeResult;
   try {
     result = store.mergeSyncState(update);
   } catch (err) {
@@ -127,8 +131,23 @@ export async function exportSyncFile(): Promise<{ filename: string; size: number
   return { filename, size: new Blob([data]).size };
 }
 
-/** Wybór pliku + merge. Nic nie jest usuwane ani nadpisywane. */
-export function importSyncFile(): Promise<{ newNotes: number }> {
+const saveCopyNow = () => saveBeforeReplace({
+  encode: () => yjsStore.encodeSyncState(),
+  stateVector: () => yjsStore.encodeStateVector(),
+  notes: () => yjsStore.notesMap.size,
+});
+
+/**
+ * Merge z kopią stanu sprzed niego („Kopie dzienne na tym urządzeniu”): scalenia nie da się cofnąć, a usunięcia z drugiego
+ * urządzenia przechodzą. Bez miejsca na kopię scalamy mimo to, bo na żywo te same zmiany i tak by przyszły; `copied` mówi, czy powstała.
+ */
+export async function mergeWithCopy(file: SyncFile, store: YjsStore = yjsStore, saveCopy: () => Promise<unknown> = saveCopyNow): Promise<SyncMergeResult & { copied: boolean }> {
+  const copied = await saveCopy().then(() => true, (err) => { logDiag("warn", "fileSync", "no copy before merging a sync file", err); return false; });
+  return { ...(await mergeSyncFile(file, store)), copied };
+}
+
+/** Wybór pliku, kopia obecnego stanu i merge. */
+export function importSyncFile(): Promise<SyncMergeResult & { copied: boolean }> {
   return new Promise((resolve, reject) => {
     const input = document.createElement("input");
     input.type = "file";
@@ -140,7 +159,7 @@ export function importSyncFile(): Promise<{ newNotes: number }> {
       try {
         const file = parseSyncFile(await f.text());
         await yjsStore.ready();
-        resolve(await mergeSyncFile(file));
+        resolve(await mergeWithCopy(file));
       } catch (err) {
         reject(err instanceof Error ? err : new Error("Nieprawidłowy plik"));
       }

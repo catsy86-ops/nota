@@ -122,6 +122,8 @@ function DayForm({ dayKey, entry, types, onOpenChange }: DayDialogProps & { dayK
       ...(askOffSchedule && offSchedule ? { offSchedule: true as const } : {}),
       ...(askInLieu && inLieu ? { inLieu: true as const } : {}),
       ...(askTimeOff && timeOffOn ? { timeOff: timeOffRate } : {}),
+      // Godziny zmiany, którą nieobecność zastąpiła (`setDayShift`): od nich zależą norma i urlop.
+      ...(askTimeOff && entry?.plannedMin ? { plannedMin: entry.plannedMin } : {}),
       ...(customHours && isWork ? { hours: shiftHours(customHours), customHours: true as const } : keepHours ? { hours: keepHours } : {}),
     } : null);
     haptic("success");

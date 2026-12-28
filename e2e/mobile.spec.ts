@@ -139,11 +139,20 @@ test("zamknięcie arkusza krzyżykiem nie zostawia dodatkowego wpisu w historii 
   await expect(page).not.toHaveURL(/\/dzis$/);
 });
 
-test("„wstecz” zwija pełnoekranowy kompozytor, szkic zostaje @mobile", async ({ page }) => {
+test("„wstecz” zapisuje nową notatkę i zamyka edytor, pusta nie powstaje @mobile", async ({ page }) => {
+  const cards = page.locator("[data-note-id]");
+  const before = await cards.count();
   await page.getByRole("button", { name: "Nowa notatka" }).click();
-  await page.getByPlaceholder("Tytuł").fill("Szkic przy wstecz");
+  await expect(page.getByPlaceholder("Tytuł")).toBeVisible();
   await page.goBack();
   await expect(page.getByPlaceholder("Tytuł")).toBeHidden();
+  await expect(cards).toHaveCount(before);
+
+  await page.getByRole("button", { name: "Nowa notatka" }).click();
+  await page.getByPlaceholder("Tytuł").fill("Zapisana przez wstecz");
+  await page.goBack();
+  await expect(page.getByPlaceholder("Tytuł")).toBeHidden();
+  await expect(page.getByRole("heading", { name: "Zapisana przez wstecz" })).toBeVisible();
   await expect(page).toHaveURL(/localhost:4173\/?$/);
 });
 

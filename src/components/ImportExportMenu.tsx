@@ -5,7 +5,6 @@ import { useNotesContext } from "@/hooks/NotesProvider";
 /** Eksport poza paczką startową (Plan-nowy 1.5). Ładowany przy otwarciu menu, żeby klik działał w geście użytkownika. */
 const loadExport = () => import("@/lib/backup/download");
 const loadNotesZip = () => import("@/lib/notesZip");
-import { markBackup } from "@/lib/backupReminder";
 import { OPEN_EXTERNAL_IMPORT_EVENT } from "@/hooks/useImportExport";
 
 interface ImportExportMenuProps {
@@ -26,9 +25,10 @@ export function ImportExportMenu({ children, onImport, onDone, align = "end" }: 
     <DropdownMenu onOpenChange={(open) => { if (open) { void loadExport(); void loadNotesZip(); } }}>
       <DropdownMenuTrigger asChild>{children}</DropdownMenuTrigger>
       <DropdownMenuContent align={align} className="w-60">
-        <DropdownMenuItem onClick={run(() => { void loadExport().then((m) => m.exportToJSON(all())).then(markBackup); })}>
+        {/* Same notatki, bez Pracy, Długów i Grafiku: nie liczy się jako kopia (`markBackup`), więc przypomnienie zostaje. */}
+        <DropdownMenuItem onClick={run(() => { void loadExport().then((m) => m.exportToJSON(all())); })}>
           <FileBraces className="size-4 mr-2" />
-          Eksportuj jako JSON
+          Eksportuj notatki (JSON)
         </DropdownMenuItem>
         <DropdownMenuItem onClick={run(() => { import("@/lib/exportPdf").then((m) => m.exportToPDF(all())); })}>
           <FileText className="size-4 mr-2" />

@@ -1,6 +1,6 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { createYjsStore } from "./yjsStore";
-import { buildSyncFile, parseSyncFile, mergeSyncFile, bytesToBase64, base64ToBytes } from "./yjsFileSync";
+import { buildSyncFile, parseSyncFile, mergeSyncFile, mergeWithCopy, bytesToBase64, base64ToBytes } from "./yjsFileSync";
 import { clearAllStorage } from "@/lib/notesStore";
 import { createImageStore } from "@/lib/imageStore";
 import { hashImage } from "@/lib/imageHash";
@@ -28,6 +28,29 @@ describe("yjsFileSync", () => {
   it("base64 round-trips binary data larger than one chunk", async () => {
     const bytes = new Uint8Array(100_000).map((_v, i) => (i * 31) % 256);
     expect(base64ToBytes(bytesToBase64(bytes))).toEqual(bytes);
+  });
+
+  it("notatka usunięta na drugim urządzeniu znika też tutaj, a wynik to mówi", async () => {
+    const a = store("a");
+    const b = store("b");
+    a.upsertNote(makeNote({ id: "zostaje" }));
+    a.upsertNote(makeNote({ id: "usunieta" }));
+    await mergeSyncFile(await roundTrip(a), b);
+    a.removeNote("usunieta");
+    expect(await mergeSyncFile(await roundTrip(a), b)).toEqual({ newNotes: 0, removedNotes: 1 });
+    expect(b.projectNotes().map((n) => n.id)).toEqual(["zostaje"]);
+  });
+
+  it("kopia obecnego stanu powstaje przed scaleniem; bez niej scalenie idzie dalej, ale wynik to mówi", async () => {
+    const a = store("a");
+    const b = store("b");
+    a.upsertNote(makeNote({ id: "z-pliku" }));
+    b.upsertNote(makeNote({ id: "tutejsza" }));
+    const seen: string[][] = [];
+    const saveCopy = vi.fn(async () => { seen.push(b.projectNotes().map((n) => n.id)); });
+    expect(await mergeWithCopy(await roundTrip(a), b, saveCopy)).toMatchObject({ newNotes: 1, copied: true });
+    expect(seen).toEqual([["tutejsza"]]);
+    expect(await mergeWithCopy(await roundTrip(a), b, async () => { throw new Error("brak miejsca"); })).toMatchObject({ copied: false });
   });
 
   it("merges two devices that were never online together, keeping changes from both", async () => {

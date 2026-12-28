@@ -141,7 +141,7 @@ export function ShiftSummary({ summary, sundays, yearOvertime, hourlyRate, night
 
       {summary.period && <PeriodProgress period={summary.period} />}
 
-      <PhoneFold label="Urlop" summary={balance.remaining >= 0 ? `zostało ${pluralPl(balance.remaining, ["dzień", "dni", "dni"])}` : "ponad wymiar"}>
+      <PhoneFold label="Urlop" summary={balance.remaining >= 0 ? pluralPl(balance.remaining, ["został 1 dzień", `zostały ${balance.remaining} dni`, `zostało ${balance.remaining} dni`]) : "ponad wymiar"}>
         <LeaveMeter balance={balance} />
       </PhoneFold>
 
@@ -240,7 +240,7 @@ export function ShiftSummary({ summary, sundays, yearOvertime, hourlyRate, night
         <BonusPanel monthKey={monthKey} bonuses={summary.bonuses} />
       </PhoneFold>
       <PhoneFold label="Pasek wypłaty" summary={(data.paidGross?.[monthKey] ?? 0) > 0 ? formatMoney(data.paidGross?.[monthKey] ?? 0) : undefined}>
-        <PaySlipPanel monthKey={monthKey} estimate={summary.earnings} paid={data.paidGross?.[monthKey] ?? 0} facts={{ nightMinutes: summary.nightMinutes, absenceDays: summary.absenceDays }} />
+        <PaySlipPanel monthKey={monthKey} estimate={grossTotal} paid={data.paidGross?.[monthKey] ?? 0} facts={{ nightMinutes: summary.nightMinutes, absenceDays: summary.absenceDays }} />
       </PhoneFold>
 
 

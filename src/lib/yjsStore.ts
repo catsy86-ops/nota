@@ -218,7 +218,10 @@ export function createYjsStore(dbName: string, images: ImageStore = defaultImage
     // Przypomnienie idzie jednym zapisem `reminderSpec` — bieżący stan czytamy przed nadpisaniem pól.
     const remBefore = REMINDER_FIELDS.some((f) => f in updates) ? readReminderState(y) : null;
     for (const field of NOTE_SCALAR_FIELDS) {
-      if (field in updates) y.set(field, (updates as Record<string, unknown>)[field]);
+      if (!(field in updates)) continue;
+      const value = (updates as Record<string, unknown>)[field];
+      // Zapis tej samej wartości wygrałby ze zmianą z drugiego urządzenia, której to jeszcze nie widzi.
+      if (value !== y.get(field)) y.set(field, value);
     }
     // Zapasowy rodzaj z reguły zapisuje się także w polu sprzed zmiany (starsze wersje czytają je, nie `reminderSpec`).
     if (updates.reminderRule) y.set("reminderRepeat", fallbackRepeat(updates.reminderRule));
@@ -341,13 +344,15 @@ export function createYjsStore(dbName: string, images: ImageStore = defaultImage
     return Y.encodeStateVector(doc);
   }
 
-  /** Scala stan z pliku z bieżącym dokumentem — CRDT merge, nie nadpisanie. */
-  function mergeSyncState(update: Uint8Array): { newNotes: number } {
+  /** Scala stan z pliku z bieżącym dokumentem — CRDT merge, nie nadpisanie. Usunięcia z drugiej strony też przechodzą (`removedNotes`). */
+  function mergeSyncState(update: Uint8Array): { newNotes: number; removedNotes: number } {
     const before = new Set(notesMap.keys());
     Y.applyUpdateV2(doc, update, "file-merge");
     let newNotes = 0;
     notesMap.forEach((_y, id) => { if (!before.has(id)) newNotes++; });
-    return { newNotes };
+    let removedNotes = 0;
+    before.forEach((id) => { if (!notesMap.has(id)) removedNotes++; });
+    return { newNotes, removedNotes };
   }
 
   /** Test-only: destroy this store's Yjs doc/IDB persistence, and start fresh. */

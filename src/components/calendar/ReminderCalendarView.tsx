@@ -227,8 +227,14 @@ export function ReminderCalendarView({ notes, onCreateNote, onSetReminder, onOpe
     toastWithUndo("Wpisano zmianę z poprzedniego dnia", () => setDayEntry(key, null), { icon: "🗓️" });
   };
 
-  const shiftMonth = (delta: number) =>
-    setMonth((m) => new Date(m.getFullYear(), m.getMonth() + delta, 1));
+  // Wybrany dzień idzie z miesiącem (31 → ostatni dzień krótszego). Terminy są wczytane tylko dla pokazanego miesiąca,
+  // więc panel dnia z poprzedniego pisałby „Brak terminów”, choć tam są.
+  const shiftMonth = (delta: number) => {
+    const first = new Date(month.getFullYear(), month.getMonth() + delta, 1);
+    const last = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+    setMonth(first);
+    setSelectedDay(new Date(first.getFullYear(), first.getMonth(), Math.min(selectedDay.getDate(), last)));
+  };
 
   function goToToday() {
     const today = new Date();

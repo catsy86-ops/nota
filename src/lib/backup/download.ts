@@ -31,7 +31,7 @@ async function sealBackup(plain: string, plainName: string, password: string | u
 
 export async function exportToJSON(notes: Note[], filename?: string): Promise<{ filename: string; size: number }> {
   const data = JSON.stringify(await withEmbeddedImages(notes), null, 2);
-  const name = filename || `notki-kopia-${format(new Date(), "yyyy-MM-dd-HHmm")}.json`;
+  const name = filename || `notki-notatki-${format(new Date(), "yyyy-MM-dd-HHmm")}.json`;
   download(data, name, "application/json");
   return { filename: name, size: new Blob([data]).size };
 }
@@ -57,7 +57,10 @@ export async function exportFullBackup(
   const plainName = filename || `notki-kopia-${format(new Date(), "yyyy-MM-dd-HHmm")}.json`;
   const { data, name, encrypted } = await sealBackup(plain, plainName, password);
   // Zapamiętany plik to cel kopii automatycznych (jawnych) — zaszyfrowanej kopii tam nie wpisujemy.
-  const savedToFile = !encrypted && complete && (await tryWriteBackupToFile(data, countContent(yjsStore.doc)));
+  // Kopia, której aplikacja nie wczyta, też nie zastępuje dobrego pliku: najwyżej pobranie obok.
+  // Limit wczytywania liczy się od jawnej kopii: zaszyfrowany plik ma wyższy limit rozmiaru.
+  const oversize = isBackupOversize(new Blob([plain]).size);
+  const savedToFile = !encrypted && complete && !oversize && (await tryWriteBackupToFile(data, countContent(yjsStore.doc)));
   // Pobranie bez gestu użytkownika przeglądarki blokują albo o nie pytają —
   // auto-backup przekazuje `allowDownload: false` i prosi o kliknięcie.
   const blob = new Blob([data], { type: "application/json" });
@@ -71,8 +74,7 @@ export async function exportFullBackup(
       action: { label: "Tak, zapisana", onClick: markBackup },
     });
   }
-  // Limit wczytywania liczy się od jawnej kopii: zaszyfrowany plik ma wyższy limit rozmiaru.
-  return { filename: name, size: blob.size, savedToFile, downloaded, attachments, cancelled: wanted && !downloaded, oversize: isBackupOversize(encrypted ? new Blob([plain]).size : blob.size), encrypted };
+  return { filename: name, size: blob.size, savedToFile, downloaded, attachments, cancelled: wanted && !downloaded, oversize, encrypted };
 }
 
 /**

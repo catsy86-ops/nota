@@ -117,9 +117,9 @@ describe("raport — materiał do zamówienia", () => {
     expect(reportWhatsApp(r)).toContain("*Do zamówienia*");
   });
 
-  it("bez zamówienia liczy całą budowę, a raport wszystkich budów nie ma sekcji", () => {
+  it("bez oznaczonego zamówienia nie każe zamawiać zużytego materiału; raport wszystkich budów nie ma sekcji", () => {
     const r = buildJournalReport(withFittings, { siteId: site, from: "2026-10-14", to: "2026-10-14" });
-    expect(r.toOrder).toEqual([{ name: "Kolano 16", qty: 6 }, { name: "Trójnik 16", qty: 1 }]);
+    expect(r.toOrder).toEqual([]);
     const all = buildJournalReport(withFittings, { siteId: null, from: "2026-10-14", to: "2026-10-14" });
     expect(all.toOrder).toEqual([]);
     expect(reportBody(all)).not.toContain("Do zamówienia");
@@ -171,9 +171,20 @@ describe("raport — braki materiału", () => {
     expect(body).not.toContain("Otulina");
   });
 
-  it("raport wszystkich budów — bez braków", () => {
-    const all = buildJournalReport(journal, { siteId: null, siteCard: { name: "x", address: "", investor: "", shortages }, from: "2026-10-14", to: "2026-10-14" });
-    expect(all.shortages).toEqual([]);
+  it("raport wszystkich budów: braki każdej budowy z jej nazwą, bez budów z archiwum", () => {
+    const sites = {
+      a: { name: "Lipowa 5", shortages },
+      b: { name: "Polna 2", shortages: [{ id: "9", text: "Silikon", qty: "2 szt.", status: "missing" as const, at: at(12, 8) }] },
+      c: { name: "Stara", archived: 1, shortages },
+    };
+    const all = buildJournalReport(journal, { siteId: null, sites, from: "2026-10-14", to: "2026-10-14" });
+    expect(all.shortages.map((s) => [s.site, s.text])).toEqual([["Lipowa 5", "Rura PEX 16"], ["Lipowa 5", "Klej PCV"], ["Polna 2", "Silikon"]]);
+    expect(reportBody(all)).toContain("- Polna 2: Silikon: 2 szt. — brakuje");
+  });
+
+  it("dzień bez wpisów i godzin: braki i tak są w treści raportu", () => {
+    const r = buildJournalReport([], { siteId: null, sites: { a: { name: "Lipowa 5", shortages } }, from: "2026-10-14", to: "2026-10-14" });
+    expect(reportBody(r)).toContain("## Braki materiału\n- Lipowa 5: Rura PEX 16: 50 m — brakuje");
   });
 });
 

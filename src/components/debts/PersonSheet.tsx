@@ -14,7 +14,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { haptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
-import { addDebt, removeDebt, renamePeople, restoreDebt, restoreDebts, useDebtProofs } from "@/lib/debts/store";
+import { addDebt, removeDebt, renamePeople, restoreDebt, restoreDebts, useDebtPlans, useDebtProofs } from "@/lib/debts/store";
 import { DebtProofThumb } from "./DebtProof";
 import { shareOrCopy } from "@/lib/shareOrCopy";
 import { paymentLine } from "@/lib/paymentDetails";
@@ -25,6 +25,7 @@ import { doubleSettle, openEntries, personKey, personReminder, personStatement, 
 import { cardVariant } from "@/components/ui/card";
 import { localDayKey } from "@/lib/dayDone";
 import { DebtPlans } from "./DebtPlans";
+import { rateReminder } from "@/lib/debts/plans";
 import { EditDebtForm } from "./EditDebtForm";
 import { dueAt, type AddReminderNote, type DebtReminderApi } from "./debtTypes";
 import { pdfFailed } from "@/lib/study/pdfOffline";
@@ -244,6 +245,7 @@ function PersonTools({ person, others, onRekey, reminders, addReminderNote }: { 
   // L2.3: dane do przelewu z ustawień Długów — tylko gdy ta osoba jest nam winna; przełącznik żyje do zamknięcia arkusza.
   const payment = paymentLine(useDebtPayment());
   const [withPayment, setWithPayment] = useState(true);
+  const debtPlans = useDebtPlans();
   const pay = person.balance > 0 && withPayment ? payment : null;
 
   const send = async () => {
@@ -268,7 +270,8 @@ function PersonTools({ person, others, onRekey, reminders, addReminderNote }: { 
     const now = Date.now();
     // Tylko wpisy od ostatniego rozliczenia — termin spłaconej pożyczki nie dotyczy obecnego salda.
     const dues = openEntries(person).flatMap((e) => (e.kind === "lent" && e.dueNoteId ? [reminders?.get(e.dueNoteId) ?? null] : [])).filter((d): d is number => d !== null);
-    const text = personReminder(person, reminderDue(dues, now), now, pay);
+    // Pożyczka na raty: prosimy o ratę, nie o cały dług.
+    const text = rateReminder(person, debtPlans, localDayKey(), pay) ?? personReminder(person, reminderDue(dues, now), now, pay);
     if (!text) return;
     const outcome = await shareOrCopy({ title: `${person.name} — przypomnienie`, text });
     if (outcome === "failed") { toast.error("Nie udało się wysłać ani skopiować"); return; }

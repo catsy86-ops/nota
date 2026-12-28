@@ -93,9 +93,13 @@ export function useBackupReminders(prefs: BackupReminderPrefs, notes: Note[], ar
             markBackup();
             const kb = Math.max(1, Math.round(size / 1024));
             const skipped = describeSkippedAttachments(attachments);
-            if (oversize) { toast.warning("Kopia automatyczna zapisana, ale jest za duża do wczytania", { description: BACKUP_OVERSIZE_NOTE, duration: 20000 }); return; }
             // Codzienny zapis do pliku jest cichy — komunikat tylko, gdy kopia pominęła załączniki.
             if (skipped) toast.success("Kopia automatyczna zapisana", { description: `${filename} • ${kb} KB • ${count} notatek — ${skipped}`, duration: 14000 });
+            return;
+          }
+          // Za duża do wczytania: dobry plik z poprzedniego dnia zostaje, a kopii nie zaliczamy.
+          if (oversize && (await hasBackupFile())) {
+            toast.warning("Kopia automatyczna wstrzymana", { id: "auto-backup", description: `Poprzedni plik kopii zostaje bez zmian. ${BACKUP_OVERSIZE_NOTE}`, duration: 30000 });
             return;
           }
           // Plik wybrany, ale przeglądarka cofnęła zgodę na zapis (wymaga kliknięcia) — prośba jak bez pliku.

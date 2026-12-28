@@ -1143,3 +1143,11 @@ Z-15.5, 2026-11-18 — commit po tym wpisie.
 - **Jak działa.** `thumb` to `true` (dłuższy bok 256 px, paski i listy), `"md"` (720 px, kafle) albo `"lg"` (1100 px, okładki). Miniatura powstaje przy pierwszym pokazaniu i leży w bazie `kaczy-images-v1-thumbs`: 256 px pod kluczem zdjęcia, większe pod `<hash>@720` i `<hash>@1100`. To dane pochodne: bez kopii i synchronizacji, a odśmiecanie kasuje wszystkie rozmiary razem z oryginałem.
 - **Ograniczenia i pułapki.** Najwyżej dwie miniatury powstają naraz, żeby pierwsza lista ze zdjęciami nie zajęła całej pamięci telefonu; nieudana próba powtarza się przy następnym pokazaniu. Większe miniatury z PNG i WebP to WebP z przezroczystością, a GIF i SVG zostają oryginałem. Zdjęcie mniejsze niż dany rozmiar też zostaje oryginałem. Pierwsze pokazanie nadal czyta pełny plik.
 - **Testy.** `src/lib/imageStore.test.ts` („większe miniatury…”, „najwyżej po dwie naraz…”, „dużej miniatury nie robimy z GIF-a…”), `e2e/images.spec.ts` („duże zdjęcie na karcie…”).
+
+## Dane: scalanie z pliku i eksport notatek (2026-12-28)
+
+- **Scal z pliku.** Przed scaleniem zapisuje się kopia obecnego stanu; jest na liście „Kopie dzienne na tym urządzeniu”. Usunięcia z drugiego urządzenia też przechodzą, a dymek podaje liczbę nowych i usuniętych notatek. Gdy kopia nie powstanie (brak miejsca albo obsługi w przeglądarce), scalanie idzie dalej, a dymek to mówi.
+  - Kod: `mergeWithCopy`, `importSyncFile` (`src/lib/yjsFileSync.ts`), `mergeSyncState` → `removedNotes` (`yjsStore.ts`), `SyncFileSection.tsx`.
+- **Eksportuj notatki (JSON).** Plik `notki-notatki-….json` ma same notatki, więc nie liczy się jako kopia i nie wycisza przypomnienia.
+  - Kod: `ImportExportMenu.tsx`, `exportToJSON`.
+- **Testy.** `yjsFileSync.test.ts`, `ImportExportMenu.test.tsx`, `backup/downloadComplete.test.ts`, `useBackupReminders.test.ts`, `e2e/file-sync.spec.ts`.

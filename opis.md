@@ -161,6 +161,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Grafik i Kalendarz — poprawki ekranów (C3 planu końcowego, 2026-12-23)
 - Grafik: układ karty „Teraz” i podpowiedzi (Etap 1, 2026-12-24)
 - Kalendarz: puste godziny, widoczne dni i pasek zmiany (Etap 2, 2026-12-24)
+- Kalendarz: wybrany dzień idzie z miesiącem (2026-12-28)
 
 ### Praca — [`docs/opis/praca.md`](docs/opis/praca.md)
 
@@ -475,6 +476,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Dane — sprzątanie czeka po skoku zegara (krok 1.H, 2026-12-26)
 - Synchronizacja — etykiety, zdjęcia i załączniki notatki zmienione na dwóch urządzeniach naraz (D-Z1, krok 2.4, 2026-12-27)
 - Miniatury zdjęć w trzech rozmiarach (krok 0.3, 2026-12-27)
+- Dane: scalanie z pliku i eksport notatek (2026-12-28)
 
 ### Powłoka, Ustawienia i telefon — [`docs/opis/powloka.md`](docs/opis/powloka.md)
 

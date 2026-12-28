@@ -46,6 +46,18 @@ export function useNoteEditSession({
 } & Pick<ReturnType<typeof useNoteViewActions>, "onUpdate" | "onSaveVersion">) {
   const [isEditing, setIsEditing] = useState(false);
   const [editTitle, setEditTitle] = useState(note.title);
+  /** Tytuł z otwarcia sesji albo ostatniego zapisu: inny niż w polu znaczy, że ktoś go tu zmienił. */
+  const [titleBase, setTitleBase] = useState(note.title);
+  // Tytuł zmieniony na drugim urządzeniu wchodzi do pola, o ile tutaj nikt go nie ruszył. Korekta w renderze (poprzednia
+  // wartość w stanie), nie setState w efekcie. Własny zapis też tu trafia: różni się tylko spacją na końcu, więc pola nie rusza.
+  const [seenTitle, setSeenTitle] = useState(note.title);
+  if (seenTitle !== note.title) {
+    setSeenTitle(note.title);
+    if (isEditing && editTitle.trim() === titleBase && note.title !== titleBase) {
+      setEditTitle(note.title);
+      setTitleBase(note.title);
+    }
+  }
   const [editContent, setEditContent] = useState(note.content);
   const [editChecklist, setEditChecklist] = useState<ChecklistItem[]>(note.checklist || []);
   const [showChecklist, setShowChecklist] = useState((note.checklist || []).length > 0);
@@ -63,6 +75,8 @@ export function useNoteEditSession({
   const openContentRef = useRef(note.content);
   /** Ostatnio zapisana treść w trybie wiązania — zapis tytułu nie ponawia przesłania treści co autozapis. */
   const savedContentRef = useRef(note.content);
+  /** Lista z otwarcia sesji albo ostatniego zapisu; ta sama tablica w szkicu znaczy, że nikt jej tu nie zmienił. */
+  const savedChecklistRef = useRef(editChecklist);
 
   // Edycja w kaflu rośnie z treścią (do ~60% ekranu), zamiast pokazywać 2 linie.
   // Pełny ekran bez listy ma własną wysokość (`h-full`), tam nie ruszamy;
@@ -76,7 +90,7 @@ export function useNoteEditSession({
 
   // Szkic trzymamy też w refie: `commitDraft` jest wołane z cleanupu efektu
   // przy odmontowaniu, gdzie zwykłe domknięcie byłoby już zestarzałe.
-  const draftRef = useLatestRef({ title: editTitle, content: editContent, checklist: editChecklist });
+  const draftRef = useLatestRef({ title: editTitle, titleBase, content: editContent, checklist: editChecklist });
   // Wersję zapisujemy raz na sesję edycji — inaczej autosave co 5 s wyczerpałby
   // limit 20 wersji na notatkę w ciągu dwóch minut pisania.
   const versionSavedRef = useRef(false);
@@ -85,7 +99,10 @@ export function useNoteEditSession({
     const draft = draftRef.current;
     const title = draft.title.trim();
     const content = draft.content.trim();
-    const checklistChanged = JSON.stringify(draft.checklist) !== JSON.stringify(note.checklist || []);
+    // Zapisujemy tylko to, co zmieniono tutaj. Tytuł albo odhaczenie z drugiego urządzenia, które przyszło w trakcie
+    // pisania treści, inaczej wracałoby do stanu z otwarcia edytora.
+    const titleChanged = title !== draft.titleBase && title !== note.title;
+    const checklistChanged = draft.checklist !== savedChecklistRef.current && JSON.stringify(draft.checklist) !== JSON.stringify(note.checklist || []);
     // W trybie wiązania treść już jest w dokumencie: porównujemy z chwilą otwarcia, a zapisu treści nie ponawiamy
     // (obcięcie spacji na końcu cofnęłoby pisanie w trakcie edycji).
     const contentChanged = collab ? draft.content !== savedContentRef.current : note.content !== content;
@@ -93,17 +110,21 @@ export function useNoteEditSession({
     // linia mogła wrócić przez Cofnij albo przyjść wklejona z innej notatki. Prywatna notatka obrazów nie przyjmuje (M-1).
     const missing = note.locked ? [] : missingImageRefs(note.images, draft.content);
     const images = missing.length ? { images: [...(note.images ?? []), ...missing] } : {};
-    if (note.title === title && !contentChanged && !checklistChanged && !missing.length) return;
+    if (!titleChanged && !contentChanged && !checklistChanged && !missing.length) return;
 
     if (onSaveVersion && !versionSavedRef.current) {
       onSaveVersion(note.id, note.title, collab ? openContentRef.current : note.content);
       versionSavedRef.current = true;
     }
-    if (collab) {
-      savedContentRef.current = draft.content;
-      onUpdate?.(note.id, { title, checklist: draft.checklist, ...images });
-    }
-    else onUpdate?.(note.id, { title, content, checklist: draft.checklist, ...images });
+    if (titleChanged) setTitleBase(title);
+    savedChecklistRef.current = draft.checklist;
+    if (collab) savedContentRef.current = draft.content;
+    onUpdate?.(note.id, {
+      ...(titleChanged ? { title } : {}),
+      ...(contentChanged && !collab ? { content } : {}),
+      ...(checklistChanged ? { checklist: draft.checklist } : {}),
+      ...images,
+    });
   }, [note.id, note.title, note.content, note.checklist, note.images, note.locked, onSaveVersion, onUpdate, collab, draftRef]);
 
   useDraftAutosave({
@@ -296,12 +317,14 @@ export function useNoteEditSession({
     versionSavedRef.current = false;
     setIsEditing(true);
     setEditTitle(note.title);
+    setTitleBase(note.title);
     const base = beginNoteTextEdit(note.id) ?? note.content;
     openContentRef.current = base;
     savedContentRef.current = base;
     const list = note.checklist || [];
     setEditContent(base);
     setEditChecklist(list);
+    savedChecklistRef.current = list;
     setShowChecklist(list.length > 0);
     historyRef.current = emptyHistory();
     lastSnapRef.current = { content: base, checklist: list };

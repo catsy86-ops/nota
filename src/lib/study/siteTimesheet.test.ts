@@ -31,6 +31,13 @@ describe("godziny na budowach CSV (2.6)", () => {
     expect(csv).toContain("Stawka (zł/h);nie ustawiona");
   });
 
+  it("dzień bez zmiany, ale z godzinami wpisanymi przy budowie, jest w pliku", () => {
+    const sites = { [entrySiteId(entry)]: { name: "Lipowa", hours: [{ id: "2026-10-05", minutes: 300 }] } };
+    const csv = buildSiteTimesheetCsv({ shifts: { ...shifts, days: {} }, sites, journal: [], year: 2026, month: 9 });
+    expect(csv).toContain("2026-10-05;Lipowa;5,00;250,00");
+    expect(csv).toContain("Razem;5,00;250,00");
+  });
+
   it("dzień bez zmiany nie daje wierszy dnia", () => {
     const csv = buildSiteTimesheetCsv({ shifts: { ...shifts, days: {} }, sites: {}, journal: [entry], year: 2026, month: 9 });
     expect(csv).not.toContain("2026-10-05");

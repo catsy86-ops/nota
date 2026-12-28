@@ -93,8 +93,8 @@ function SessionBanner({ session, onSkip, onBack, onClose }: { session: Training
   );
 }
 
-/** Puste serie na bieżące ćwiczenie sesji: tyle, ile zaplanowano, z docelową liczbą powtórzeń. */
-const sessionRows = (sess: TrainingSession): SetRow[] => Array.from({ length: sess.targetSets }, () => ({ reps: String(sess.targetReps), kg: "" }));
+/** Puste serie na bieżące ćwiczenie sesji: tyle, ile zaplanowano. Cel jest podpowiedzią w polu, nie wpisem — zapisują się tylko serie zrobione. */
+const sessionRows = (sess: TrainingSession): SetRow[] => Array.from({ length: sess.targetSets }, emptyRow);
 
 export function LogForm({ entries, plans, onSaved }: { entries: TrainingEntry[]; plans: PlanDay[]; onSaved: () => void }) {
   // 1.10: trening w toku wraca po ubiciu aplikacji i po wyjściu z zakładki — ćwiczenie i serie ustawiamy od razu.
@@ -317,7 +317,7 @@ export function LogForm({ entries, plans, onSaved }: { entries: TrainingEntry[];
         {rows.map((r, i) => (
           <div key={i} className="grid grid-cols-[auto_1fr_1fr] items-center gap-2">
             <span className="w-14 text-xs text-muted-foreground">Seria {i + 1}</span>
-            <Input inputMode="numeric" aria-label={`${timed ? "Sekundy" : "Powtórki"}, seria ${i + 1}`} aria-invalid={parsed[i].reps === null} placeholder={timed ? "sek." : "powt."} value={r.reps} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, reps: e.target.value } : x)))} />
+            <Input inputMode="numeric" aria-label={`${timed ? "Sekundy" : "Powtórki"}, seria ${i + 1}`} aria-invalid={parsed[i].reps === null} placeholder={sessionTarget !== undefined ? `cel ${sessionTarget}` : timed ? "sek." : "powt."} value={r.reps} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, reps: e.target.value } : x)))} />
             <Input inputMode="decimal" aria-label={`Ciężar kg, seria ${i + 1}`} aria-invalid={parsed[i].kg === null} placeholder={timed ? "kg dodatkowo" : "kg"} value={r.kg} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, kg: e.target.value } : x)))} />
           </div>
         ))}

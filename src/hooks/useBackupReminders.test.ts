@@ -60,6 +60,18 @@ describe("useBackupReminders — dzienny zapis do pliku (QL-2)", () => {
     expect(Number(localStorage.getItem("kaczy.lastAutoExport"))).toBeGreaterThan(Date.now() - 1000);
   });
 
+  it("kopia za duża do wczytania: poprzedni plik zostaje, a aplikacja mówi dlaczego i nie zalicza kopii", async () => {
+    const { toast } = await import("sonner");
+    vi.mocked(toast.warning).mockClear();
+    lastBackup(2 * DAY);
+    const before = localStorage.getItem("kaczy.lastAutoExport");
+    exportFullBackup.mockResolvedValue({ filename: "k.json", size: 1, savedToFile: false, attachments: {}, oversize: true });
+    renderHook(() => useBackupReminders(prefs, [note], []));
+    await flush();
+    expect(toast.warning).toHaveBeenCalledWith("Kopia automatyczna wstrzymana", expect.objectContaining({ description: expect.stringContaining("Poprzedni plik kopii zostaje") }));
+    expect(localStorage.getItem("kaczy.lastAutoExport")).toBe(before);
+  });
+
   it("sam Grafik (zero notatek i wpisów) dalej zapisuje plik; naprawdę pusty stan nie zapisuje i nie blokuje przypomnienia", async () => {
     lastBackup(2 * DAY);
     content.total = 0;

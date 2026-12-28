@@ -77,7 +77,8 @@ describe("exportToJSON", () => {
     const note = makeNote({ images: [ref, missing] });
     const { filename, size } = await exportToJSON([note]);
 
-    expect(filename).toMatch(/^notki-kopia-.*\.json$/);
+    // Nie „kopia”: plik ma same notatki, bez Pracy, Długów i Grafiku.
+    expect(filename).toMatch(/^notki-notatki-.*\.json$/);
     expect(size).toBeGreaterThan(0);
     expect(capturedType).toBe("application/json");
 

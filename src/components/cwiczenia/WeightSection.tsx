@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { Scale, Trash } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useDayClock } from "@/lib/dayClock";
 import { localDayKey } from "@/lib/dayDone";
 import { toastWithUndo } from "@/lib/undoToast";
 import { parseKg, weightTrend } from "@/lib/weight/model";
@@ -18,7 +19,10 @@ export function WeightSection() {
   const rowMotion = listItemMotion(useMotionPref().reduced);
   const entries = useWeights();
   const [kgText, setKgText] = useState("");
-  const [day, setDay] = useState(() => localDayKey());
+  // Dzień idzie za zegarem, dopóki nikt go nie wybierze: aplikacja zostawiona na noc nie nadpisze wczorajszego ważenia.
+  useDayClock();
+  const [picked, setPicked] = useState<string | null>(null);
+  const day = picked ?? localDayKey();
   const recent = entries.slice(-14).reverse();
   const { delta, average } = weightTrend(entries);
 
@@ -34,6 +38,7 @@ export function WeightSection() {
       return;
     }
     setKgText("");
+    setPicked(null);
   }
 
   function remove(d: string) {
@@ -62,7 +67,7 @@ export function WeightSection() {
         </label>
         <label className="flex flex-col gap-1 text-xs text-muted-foreground">
           Dzień
-          <Input type="date" value={day} onChange={(e) => setDay(e.target.value || localDayKey())} className="w-40" />
+          <Input type="date" value={day} onChange={(e) => setPicked(e.target.value || null)} className="w-40" />
         </label>
         <Button type="submit" size="sm" className="coarse:h-11">Zapisz ważenie</Button>
       </form>

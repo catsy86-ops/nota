@@ -2,7 +2,7 @@ import { extraOf, keepV, tooNew } from "@/lib/extraFields";
 import { localDayKey } from "@/lib/dayDone";
 import { ruleOf } from "@/lib/reminderRepeat";
 import type { ReminderRepeat, RepeatRule } from "@/lib/reminderRepeat";
-import { KIND_SIGN, personKey, type DebtEntry } from "./model";
+import { formatAmount, KIND_SIGN, personKey, type DebtEntry, type PersonDebts } from "./model";
 
 /**
  * Raty (L2.1, DL-1: jedna seria; `docs-zrobione/plan-zgodnosc-i-obieg.md` §2.2). Plan wisi na wpisie pożyczki i nie trzyma
@@ -183,4 +183,31 @@ export function syncPlanNote(plan: DebtPlan, state: PlanState, note: PlanNote | 
   const at = new Date(cur);
   const t = new Date(Number(target.slice(0, 4)), Number(target.slice(5, 7)) - 1, Number(target.slice(8, 10)), at.getHours(), at.getMinutes(), 0, 0);
   return { reminder: t.getTime(), reminderDay: plan.day, reminderBase: undefined };
+}
+
+/**
+ * Przypomnienie przy pożyczce na raty: kwota najbliższej raty, a przy zaległych ich suma — nie cały dług. Inne otwarte
+ * pożyczki tej osoby dochodzą do kwoty, wtedy bez jednego terminu. `null` = nie ma rat do przypomnienia (`personReminder`).
+ */
+export function rateReminder(p: PersonDebts, plans: readonly DebtPlan[], today = localDayKey(), payment?: string | null): string | null {
+  if (p.balance <= 0) return null;
+  const active = plans.flatMap((plan) => {
+    const loan = p.entries.find((e) => e.id === plan.entryId);
+    const st = loan?.kind === "lent" ? planState(plan, p.entries, today) : null;
+    return st?.next ? [{ plan, st, next: st.next }] : [];
+  });
+  if (active.length === 0) return null;
+  const asked = active.reduce((sum, { st, next }) => sum + next.toPay + st.amounts.slice(next.k, next.k - 1 + st.overdue).reduce((a, b) => a + b, 0), 0);
+  const inPlans = active.reduce((sum, { st }) => sum + st.total - st.paid, 0);
+  const other = Math.max(0, p.balance - inPlans);
+  const amount = formatAmount(Math.min(p.balance, asked + other));
+  const [{ plan, st, next }] = active;
+  let what = `o zwrocie ${amount}`;
+  if (active.length === 1 && other === 0) {
+    const due = next.due.split("-").reverse().join(".");
+    const when = st.overdue > 0 ? ` (termin był ${due})` : ` do ${due}`;
+    what = st.overdue > 1 ? `o ${st.overdue} zaległych ratach: ${amount} (najstarsza z ${due})` : `o racie ${next.k} z ${plan.count}: ${amount}${when}`;
+  }
+  const text = `Cześć! Przypominam ${what}. Dzięki!`;
+  return payment ? `${text}\n${payment}` : text;
 }

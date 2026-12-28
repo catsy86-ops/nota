@@ -196,7 +196,7 @@ function JournalReportBody({ onOpenChange, journal, sites, initialSite, initialR
   }
 
   const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
-  const empty = report.days.length === 0;
+  const empty = report.days.length === 0 && report.shortages.length === 0;
 
   return (
     <>

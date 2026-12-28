@@ -306,7 +306,9 @@ describe("TrainingSection", () => {
     render(<TrainingSection />);
     fireEvent.change(screen.getByRole("combobox", { name: "Dzień planu" }), { target: { value: "p1" } });
     expect((screen.getByRole("combobox", { name: "Ćwiczenie" }) as HTMLSelectElement).value).toBe("biceps-mlotkowe");
-    expect((screen.getByLabelText("Powtórki, seria 2") as HTMLInputElement).value).toBe("12");
+    // Cel planu to podpowiedź w polu; wpisane są tylko serie zrobione.
+    expect((screen.getByLabelText("Powtórki, seria 2") as HTMLInputElement).value).toBe("");
+    expect((screen.getByLabelText("Powtórki, seria 2") as HTMLInputElement).placeholder).toBe("cel 12");
     expect(screen.queryByLabelText("Powtórki, seria 3")).toBeNull();
   });
 
@@ -330,6 +332,7 @@ describe("TrainingSection", () => {
     render(<TrainingSection />);
     fireEvent.change(screen.getByRole("combobox", { name: "Dzień planu" }), { target: { value: "p1" } });
     expect(screen.getByTestId("session-banner").textContent).toContain("1/2");
+    fireEvent.change(screen.getByLabelText("Powtórki, seria 1"), { target: { value: "10" } });
     fireEvent.change(screen.getByLabelText("Ciężar kg, seria 1"), { target: { value: "12" } });
     fireEvent.click(screen.getByRole("button", { name: "Zapisz serie" }));
     expect(addEntryMock).toHaveBeenCalledWith(expect.objectContaining({ exerciseId: "biceps-mlotkowe" }));
@@ -343,11 +346,26 @@ describe("TrainingSection", () => {
     expect(screen.queryByTestId("session-summary")).toBeNull();
   });
 
+  it("prowadzony trening: „Zrobione” wypełnia zaplanowane serie, nie dopisuje nowych", () => {
+    addEntryMock.mockReturnValue({ id: "t1" });
+    fixture.plans = [{ id: "p1", name: "Ramiona", exerciseIds: ["biceps-mlotkowe"], targetSets: 3, targetReps: 10, created: 1 }];
+    render(<TrainingSection />);
+    fireEvent.change(screen.getByRole("combobox", { name: "Dzień planu" }), { target: { value: "p1" } });
+    // Plan pokazuje cel, ale niczego nie wpisuje: bez zrobionej serii nie ma czego zapisać.
+    expect((screen.getByLabelText("Powtórki, seria 3") as HTMLInputElement).placeholder).toBe("cel 10");
+    expect((screen.getByRole("button", { name: "Zapisz serie" }) as HTMLButtonElement).disabled).toBe(true);
+    for (let i = 0; i < 3; i++) fireEvent.click(screen.getByRole("button", { name: /^Zrobione:/ }));
+    expect(screen.queryByLabelText("Powtórki, seria 4")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Zapisz serie" }));
+    expect(addEntryMock).toHaveBeenCalledWith(expect.objectContaining({ sets: [{ reps: 10 }, { reps: 10 }, { reps: 10 }] }));
+  });
+
   it("prowadzony trening wraca po ubiciu aplikacji: miejsce w planie i ćwiczenie (Fala 1, 1.10)", () => {
     addEntryMock.mockReturnValue({ id: "t1" });
     fixture.plans = [{ id: "p1", name: "Ramiona", exerciseIds: ["biceps-mlotkowe", "klatka-hantle-plasko"], targetSets: 2, targetReps: 10, created: 1 }];
     const first = render(<TrainingSection />);
     fireEvent.change(screen.getByRole("combobox", { name: "Dzień planu" }), { target: { value: "p1" } });
+    fireEvent.change(screen.getByLabelText("Powtórki, seria 1"), { target: { value: "10" } });
     fireEvent.change(screen.getByLabelText("Ciężar kg, seria 1"), { target: { value: "12" } });
     fireEvent.click(screen.getByRole("button", { name: "Zapisz serie" }));
     expect(screen.getByTestId("session-banner").textContent).toContain("2/2");

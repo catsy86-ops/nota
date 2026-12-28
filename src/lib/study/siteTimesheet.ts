@@ -9,7 +9,7 @@ import { entrySiteId } from "./sites";
 /**
  * Godziny na budowach w miesiącu jako CSV z kosztem robocizny (2.6 planu Praca 2026-10-24).
  * Godziny dnia (z Grafiku) dzielone między budowy zasadą z `dayHours` (wpisane ręcznie albo równo),
- * koszt = godziny × stawka z Grafiku (`hourlyRate`). Dni bez zmiany pomijane.
+ * koszt = godziny × stawka z Grafiku (`hourlyRate`). Dzień bez zmiany wchodzi tylko z godzinami wpisanymi ręcznie przy budowie.
  * Osobne wiersze: dzień i budowa, potem podsumowanie per budowa, „Bez budowy” i „Bez podziału”.
  * H3.6: `exclude` (zlecenia własne) wypada w całości — także z podziału godzin dnia, bo plik idzie do szefa.
  */
@@ -39,9 +39,8 @@ export function buildSiteTimesheetCsv({ shifts, sites: allSites, journal: allJou
   const last = new Date(year, month + 1, 0).getDate();
   for (let d = 1; d <= last; d++) {
     const key = `${year}-${pad(month + 1)}-${pad(d)}`;
-    const work = workOn(shifts, key);
-    if (!work || work.minutes <= 0) continue;
-    const day: DayHours = dayHours(journal, sites, work.minutes, key, dayKeyOf);
+    const minutes = Math.max(0, workOn(shifts, key)?.minutes ?? 0);
+    const day: DayHours = dayHours(journal, sites, minutes, key, dayKeyOf);
     let assigned = 0;
     for (const s of day.sites) {
       if (s.minutes === null) continue;
@@ -52,7 +51,7 @@ export function buildSiteTimesheetCsv({ shifts, sites: allSites, journal: allJou
       perSite.set(s.siteId, cur);
       detail.push([key, s.site, hoursText(s.minutes), moneyText((s.minutes / 60) * rate)]);
     }
-    if (day.sites.some((s) => s.minutes === null)) undividedMinutes += Math.max(0, work.minutes - assigned);
+    if (day.sites.some((s) => s.minutes === null)) undividedMinutes += Math.max(0, minutes - assigned);
     if (day.rest > 0) restMinutes += day.rest;
   }
 

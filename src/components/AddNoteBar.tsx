@@ -557,8 +557,9 @@ export const AddNoteBar = forwardRef<{ expand: (action?: ComposerAction, prefill
 
   // Edycja istniejącej notatki na telefonie jest na pełnym ekranie (NoteCard) — nowa też, zamiast pola w środku listy.
   const fullScreen = expanded && typeof window !== "undefined" && window.matchMedia("(max-width: 639px)").matches;
-  // „Wstecz” zwija pełnoekranowy edytor (szkic zostaje), tak jak Esc.
-  useOverlayHistory(fullScreen, () => setExpanded(false));
+  // „Wstecz” zapisuje i zamyka pełnoekranowy edytor, tak jak Esc. Gdy zapis musi poczekać (notatka prywatna przy zablokowanym
+  // skarbcu), edytor i tak się zwija: wpis w historii jest już zużyty, a tekst wraca po „+”.
+  useOverlayHistory(fullScreen, () => { handleClose(); setExpanded(false); });
 
   const composer = (
     <motion.div ref={containerRef} layout={!fullScreen} data-composer-open={expanded || undefined}

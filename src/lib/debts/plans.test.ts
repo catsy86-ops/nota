@@ -4,12 +4,39 @@ import * as Y from "yjs";
 import { getNextReminderTime } from "@/lib/reminderRepeat";
 import { localDayKey } from "@/lib/dayDone";
 import { balances, DEBT_KINDS, KIND_SIGN, type DebtEntry, type DebtKind } from "./model";
-import { allocate, cleanPlan, overdueRates, planState, rateAmounts, rateDue, rateEntryId, ratesBefore, syncPlanNote, type DebtPlan } from "./plans";
+import { allocate, cleanPlan, overdueRates, planState, rateAmounts, rateDue, rateEntryId, rateReminder, ratesBefore, syncPlanNote, type DebtPlan } from "./plans";
 import { createYDebts } from "./yDebts";
 
 const plan = (over: Partial<DebtPlan> = {}): DebtPlan => ({ id: "p-1", entryId: "loan", count: 6, day: 10, first: "2026-01-10", created: 1, ...over });
 let seq = 0;
 const e = (kind: DebtKind, amount: number, at = "2026-01-01", over: Partial<DebtEntry> = {}): DebtEntry => ({ id: `e${++seq}`, person: "Jan", kind, amount, at, note: "", created: seq, ...over });
+
+describe("rateReminder: wiadomość z prośbą o ratę", () => {
+  const loan = (over: Partial<DebtEntry> = {}) => e("lent", 60_000, "2026-01-01", { id: "loan", ...over });
+  const jan = (entries: DebtEntry[]) => ({ key: "jan", name: "Jan", entries, balance: entries.reduce((s, x) => s + KIND_SIGN[x.kind] * x.amount, 0) });
+  const ask = (entries: DebtEntry[], today: string) => rateReminder(jan(entries), [plan()], today)?.replace(/\u00a0/g, " ");
+
+  it("najbliższa rata zamiast całego długu", () => {
+    expect(ask([loan()], "2026-01-05")).toBe("Cześć! Przypominam o racie 1 z 6: 100,00 zł do 10.01.2026. Dzięki!");
+  });
+
+  it("jedna zaległa rata, z wpłaconą częścią", () => {
+    expect(ask([loan(), e("repaid", 14_000)], "2026-02-15")).toBe("Cześć! Przypominam o racie 2 z 6: 60,00 zł (termin był 10.02.2026). Dzięki!");
+  });
+
+  it("kilka zaległych rat: ich suma i najstarszy termin", () => {
+    expect(ask([loan()], "2026-03-15")).toBe("Cześć! Przypominam o 3 zaległych ratach: 300,00 zł (najstarsza z 10.01.2026). Dzięki!");
+  });
+
+  it("druga pożyczka tej osoby dochodzi do kwoty raty, bez jednego terminu", () => {
+    expect(ask([loan(), e("lent", 5_000)], "2026-01-05")).toBe("Cześć! Przypominam o zwrocie 150,00 zł. Dzięki!");
+  });
+
+  it("bez rat albo bez długu — null, zostaje zwykłe przypomnienie", () => {
+    expect(rateReminder(jan([e("lent", 5_000)]), [plan()], "2026-01-05")).toBeNull();
+    expect(ask([loan(), e("repaid", 60_000)], "2026-01-05")).toBeUndefined();
+  });
+});
 
 describe("rateDue", () => {
   it("dzień 29/30/31 przez 12 miesięcy zgodny z getNextReminderTime (monthly, anchorDay)", () => {

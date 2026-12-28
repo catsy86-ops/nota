@@ -42,6 +42,13 @@ describe("DayDialog — okno dnia w Grafiku", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("notatka dopisana do urlopu nie gubi godzin zmiany, którą urlop zastąpił", () => {
+    otworz(PONIEDZIALEK, { type: "u", plannedMin: 600 });
+    fireEvent.change(screen.getByLabelText("Notatka"), { target: { value: "wniosek wysłany" } });
+    zapisz();
+    expect(zapisany(PONIEDZIALEK)).toEqual({ type: "u", plannedMin: 600, note: "wniosek wysłany" });
+  });
+
   it("pusty dzień startuje od „Wolne”; wybrana zmiana i notatka zapisują się, a okno się zamyka", () => {
     const onOpenChange = otworz(PONIEDZIALEK);
     expect(screen.getByRole("dialog", { name: "poniedziałek, 3 czerwca" })).toBeInTheDocument();

@@ -35,7 +35,7 @@ export interface ReportOptions {
    * Wszystkie karty budów — do podziału godzin dnia między budowy (`siteHours.ts`). Bez nich liczy się
    * tylko karta wybranej budowy (dzień z kilkoma budowami wyjdzie wtedy jako „nierozdzielony”).
    */
-  sites?: Readonly<Record<string, Pick<SiteCard, "name" | "hours" | "stages" | "plan" | "trade">>>;
+  sites?: Readonly<Record<string, Pick<SiteCard, "name" | "hours" | "stages" | "plan" | "trade" | "shortages" | "archived">>>;
   /** Branża wpisów bez budowy (domyślna z Ustawień); bez niej — hydraulik. */
   defTrade?: TradeId;
   /** Dni lokalne „2026-10-14”, oba włącznie. */
@@ -126,7 +126,8 @@ export interface JournalReport {
   pipes: Pipe[];
   /**
    * Kształtki do zamówienia na tej budowie: zużyte od ostatniego zamówienia (`order.ts`), niezależnie
-   * od okresu raportu. Puste dla raportu wszystkich budów i wpisów bez budowy.
+   * od okresu raportu. Puste dla raportu wszystkich budów, wpisów bez budowy i budowy bez oznaczonego zamówienia:
+   * wtedy nie wiadomo, co jest już kupione, a lista kazałaby zamówić cały zużyty materiał.
    */
   toOrder: Fitting[];
   /**
@@ -134,9 +135,14 @@ export interface JournalReport {
    * (ktoś ją odhaczał). `null` = bez sekcji etapów.
    */
   stages: SiteStage[] | null;
-  /** Braki materiału, które jeszcze nie dojechały (brakuje, zamówione) — tylko raport jednej budowy. */
-  shortages: Shortage[];
+  /** Braki materiału, które jeszcze nie dojechały (brakuje, zamówione); w raporcie wszystkich budów z nazwą budowy. */
+  shortages: ReportShortage[];
 }
+
+export type ReportShortage = Shortage & { site?: string };
+
+/** Linia braku w raporcie: „Polna 2: Silikon — brakuje”; w raporcie jednej budowy bez nazwy. */
+export const reportShortageLine = (s: ReportShortage) => `${s.site ? `${s.site}: ` : ""}${shortageLine(s)}`;
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const keyOf = (d: Date) => dayKey(d);
@@ -319,9 +325,11 @@ export function buildJournalReport(journal: readonly JournalEntry[], opts: Repor
     material: materialTitles(picked.filter((e) => e.fittings?.length || e.pipes?.length).map(tradeAt)),
     fittings: sumFittings(picked.map((e) => e.fittings)),
     pipes: sumPipes(picked.map((e) => e.pipes)),
-    toOrder: opts.siteId ? siteOrder(journal, opts.siteId, opts.siteCard?.orderedAt).items : [],
+    toOrder: opts.siteId && opts.siteCard?.orderedAt !== undefined ? siteOrder(journal, opts.siteId, opts.siteCard.orderedAt).items : [],
     stages: opts.siteId && opts.siteCard?.stages ? opts.siteCard.stages.map((s) => ({ ...s })) : null,
-    shortages: opts.siteId ? openShortages(opts.siteCard?.shortages ?? []) : [],
+    shortages: opts.siteId === null
+      ? Object.values(opts.sites ?? {}).filter((c) => c.archived === undefined).flatMap((c) => openShortages(c.shortages ?? []).map((s) => ({ ...s, site: c.name })))
+      : opts.siteId ? openShortages(opts.siteCard?.shortages ?? []) : [],
   };
 }
 
@@ -363,7 +371,7 @@ export function reportBody(r: JournalReport): string {
   if (r.address) lines.push(`Adres: ${r.address}`);
   if (r.investor) lines.push(`Inwestor: ${r.investor}`);
   lines.push(reportSummary(r));
-  if (r.days.length === 0) return lines.join("\n");
+  if (r.days.length === 0 && r.shortages.length === 0) return lines.join("\n");
   for (const d of r.days) {
     lines.push("", `## ${d.label}`);
     if (d.work) lines.push(d.work.minutes > 0 ? `Praca: ${workLine(d.work)}` : `Grafik: ${d.work.label}`);
@@ -385,7 +393,7 @@ export function reportBody(r: JournalReport): string {
   }
   if (r.shortages.length > 0) {
     lines.push("", "## Braki materiału");
-    for (const s of r.shortages) lines.push(`- ${shortageLine(s)}`);
+    for (const s of r.shortages) lines.push(`- ${reportShortageLine(s)}`);
   }
   if (r.toOrder.length > 0) {
     lines.push("", "## Do zamówienia");

@@ -11,10 +11,9 @@ import { StatusPanel } from "@/components/StatusPanel";
 import { NoteImage } from "@/components/NoteImage";
 import { cn } from "@/lib/utils";
 import { formatDuration } from "@/lib/shifts/time";
-import { reportSummary, workLine, workMinutesOf, type JournalReport as Report } from "@/lib/study/report";
+import { reportShortageLine, reportSummary, workLine, workMinutesOf, type JournalReport as Report } from "@/lib/study/report";
 import { entryHeadline } from "@/lib/study/journalView";
 import { materialTitles } from "@/lib/study/trades/words";
-import { shortageLine } from "@/lib/study/shortages";
 import { PrintRoot } from "./PrintRoot";
 import { KindIcon } from "./JournalEntrySheet";
 import { dateDm, dateLocal } from "@/lib/dateFormat";
@@ -40,7 +39,7 @@ export function ReportPaper({ report, print = false }: { report: Report; print?:
 
       {report.days.length > 1 && <DaysTable report={report} />}
 
-      {report.days.length === 0 ? (
+      {report.days.length === 0 && report.shortages.length === 0 ? (
         <StatusPanel size="inline" tone="no-results" title="Brak wpisów z tej budowy w tym okresie." description="Zmień budowę albo okres." className="my-4" />
       ) : (
         <div className="divide-y divide-border/70">
@@ -181,7 +180,7 @@ export function ReportPaper({ report, print = false }: { report: Report; print?:
             <section className="break-inside-avoid-page pt-3" data-report-shortages>
               <h3 className="mb-1.5 text-sm font-semibold">Braki materiału</h3>
               <ul className="space-y-0.5 text-sm">
-                {report.shortages.map((s) => <li key={s.id}>{shortageLine(s)}</li>)}
+                {report.shortages.map((s) => <li key={`${s.site ?? ""}|${s.id}`}>{reportShortageLine(s)}</li>)}
               </ul>
             </section>
           )}

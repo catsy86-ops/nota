@@ -4,6 +4,7 @@ import { Ruler, Trash } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cardClass } from "@/components/ui/card";
+import { useDayClock } from "@/lib/dayClock";
 import { localDayKey } from "@/lib/dayDone";
 import { toastWithUndo } from "@/lib/undoToast";
 import { MEASURE_LABEL, MEASURE_MAX_CM, MEASURE_MIN_CM, MEASURE_PARTS, measureTrend, parseCm, type MeasurePart } from "@/lib/weight/measures";
@@ -20,7 +21,10 @@ export function MeasuresSection() {
   const all = useMeasures();
   const [part, setPart] = useState<MeasurePart>("pas");
   const [text, setText] = useState("");
-  const [day, setDay] = useState(() => localDayKey());
+  // Jak przy masie ciała: dzień idzie za zegarem, dopóki nikt go nie wybierze.
+  useDayClock();
+  const [picked, setPicked] = useState<string | null>(null);
+  const day = picked ?? localDayKey();
   const own = all.filter((m) => m.part === part);
 
   function save(e: React.FormEvent) {
@@ -61,7 +65,7 @@ export function MeasuresSection() {
         </label>
         <label className="flex flex-col gap-1 text-xs text-muted-foreground">
           Dzień
-          <Input type="date" value={day} onChange={(e) => setDay(e.target.value || localDayKey())} className="w-40" />
+          <Input type="date" value={day} onChange={(e) => setPicked(e.target.value || null)} className="w-40" />
         </label>
         <Button type="submit" size="sm" className="coarse:h-11">Zapisz pomiar</Button>
       </form>
