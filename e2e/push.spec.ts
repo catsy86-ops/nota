@@ -39,6 +39,7 @@ test("powiadomienia przy zamkniętej aplikacji: włączenie wysyła harmonogram,
   await page.getByRole("button", { name: "Ustawienia" }).first().click();
   await page.getByRole("tab", { name: "Ogólne" }).click();
 
+  await page.getByText("Mam własny serwer powiadomień").click();
   await page.getByLabel("Adres serwera powiadomień").fill("push.test/");
   // Bez tokenu nie da się włączyć.
   await expect(page.getByRole("button", { name: "Włącz", exact: true })).toBeDisabled();
@@ -79,6 +80,7 @@ test("błędny adres serwera nie włącza powiadomień", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Ustawienia" }).first().click();
   await page.getByRole("tab", { name: "Ogólne" }).click();
+  await page.getByText("Mam własny serwer powiadomień").click();
   await page.getByLabel("Adres serwera powiadomień").fill("http://serwer.pl");
   await page.getByLabel("Token serwera powiadomień").fill(TOKEN);
   await page.getByRole("button", { name: "Włącz", exact: true }).click();
@@ -103,7 +105,12 @@ test("godziny ciszy: włączenie, zmiana godziny i zapis w ustawieniach urządze
 });
 
 test("poranne podsumowanie: włączenie, zmiana godziny i zapis w ustawieniach urządzenia (C2)", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("kaczy.tour.seen.v1", "1"));
+  // W przeglądarce podsumowanie wysyła serwer, więc przełącznik jest dopiero przy włączonych powiadomieniach (U1.3).
+  await page.route("https://push.test/**", (route) => route.fulfill({ json: { ok: true, items: 0 } }));
+  await page.addInitScript(() => {
+    localStorage.setItem("kaczy.tour.seen.v1", "1");
+    if (!localStorage.getItem("kaczy.push.v1")) localStorage.setItem("kaczy.push.v1", JSON.stringify({ enabled: true, server: "https://push.test" }));
+  });
   await page.goto("/");
   await page.getByRole("button", { name: "Ustawienia" }).first().click();
   await page.getByRole("tab", { name: "Ogólne" }).click();

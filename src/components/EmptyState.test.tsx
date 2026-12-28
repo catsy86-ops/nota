@@ -11,8 +11,13 @@ describe("EmptyState: jeden główny przycisk na ekran (2.4)", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("w Archiwum zostaje „Nowa notatka”", () => {
-    render(<EmptyState view="archive" search="" onNew={vi.fn()} />);
+  it.each(["archive", "trash"] as const)("%s: bez „Nowa notatka”, bo nie tu by powstała", (view) => {
+    render(<EmptyState view={view} search="" onNew={vi.fn()} />);
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("w Notatkach zostaje jeden główny przycisk", () => {
+    render(<EmptyState view="notes" search="" onNew={vi.fn()} />);
     expect(screen.getAllByRole("button")).toHaveLength(1);
   });
 });

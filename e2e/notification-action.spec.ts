@@ -23,6 +23,11 @@ test("akcja z powiadomienia przy zamkniętej aplikacji odhacza przypomnienie raz
   await expect(page.locator("[data-sonner-toast]").filter({ hasText: "Przypomnienie odhaczone" })).toBeVisible();
   // Parametr znika, żeby odświeżenie nie wykonało akcji drugi raz.
   await expect(page).not.toHaveURL(/akcja=/);
+  // „Gotowe” załatwia termin w tle — edytor się nie otwiera.
+  await expect(page.getByPlaceholder("Treść notatki...")).toHaveCount(0);
+  // Późniejszy link do tej samej notatki, bez przeładowania, już ją otwiera.
+  await page.evaluate(() => { history.pushState(null, "", "/notatka/r1"); window.dispatchEvent(new PopStateEvent("popstate")); });
+  await expect(page.getByPlaceholder("Treść notatki...")).toBeVisible();
 
   await page.goto("/przypomnienia");
   await expect(page.getByText("Odebrać rury z hurtowni")).toHaveCount(0);

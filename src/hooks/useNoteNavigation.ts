@@ -1,10 +1,11 @@
 import { smoothBehavior } from "@/lib/scrollBehavior";
-import { useState, useCallback, useEffect, useInsertionEffect } from "react";
+import { useCallback, useEffect, useInsertionEffect, useRef } from "react";
 import { setViewPref } from "@/lib/viewPrefs";
 import type { View } from "@/hooks/useFilteredNotes";
-import { setGridNavFocus } from "@/lib/gridKeyboardNav";
+import { noteBody, setGridNavFocus } from "@/lib/gridKeyboardNav";
+import { parsePendingAction } from "@/lib/notificationAction";
 import { requestNoteRender } from "@/lib/gridReveal";
-import { whenNotesReady, isNoteTextEditOpen } from "@/hooks/useNotes";
+import { useNotesReady, isNoteTextEditOpen } from "@/hooks/useNotes";
 import { DAILY_LABEL, DAILY_TEMPLATE, appendTimestamp, dailyKey, dailyTitle, findDailyNote } from "@/lib/dailyNote";
 import { PERIOD_LABEL, PERIOD_TEMPLATE, findPeriodNote, periodKey, periodTitle, type PeriodKind } from "@/lib/periodNote";
 import { roleDraft } from "@/lib/roleTemplate";
@@ -33,13 +34,14 @@ interface Args {
   isMobile: boolean;
   setSearch: (q: string) => void;
   setSidebarOpen: (open: boolean) => void;
+  clearSelection: () => void;
 }
 
 /**
  * Nawigacja po notatkach i widokach: „pokaż tę notatkę” (`revealNote`), zapisane widoki i filtry, otwieranie notatki
  * (też z adresu `/notatka/:id`), notatka dnia i okresu. Wyciągnięte z `Index.tsx` bez zmiany zachowania.
  */
-export function useNoteNavigation({ route, folders, notes, archivedNotes, notesRef, archivedRef, trashedRef, openNoteRef, addNote, updateNote, addLabel, isMobile, setSearch, setSidebarOpen }: Args) {
+export function useNoteNavigation({ route, folders, notes, archivedNotes, notesRef, archivedRef, trashedRef, openNoteRef, addNote, updateNote, addLabel, isMobile, setSearch, setSidebarOpen, clearSelection }: Args) {
   const { go, replaceWith } = route;
   /**
    * Jedno miejsce „pokaż tę notatkę”: przełącza na widok, w którym notatka
@@ -48,6 +50,8 @@ export function useNoteNavigation({ route, folders, notes, archivedNotes, notesR
    */
   const revealNote = useCallback((id: string, target: View, viaLink: boolean, edit: boolean) => {
     setSearch("");
+    // W trybie zaznaczania klik w kafel zaznacza, zamiast otwierać notatkę.
+    if (edit) clearSelection();
     if (viaLink) replaceWith(target); else go(target, { search: "" });
     const show = (el: HTMLElement) => {
       el.scrollIntoView({ behavior: smoothBehavior(), block: "center" });
@@ -56,7 +60,7 @@ export function useNoteNavigation({ route, folders, notes, archivedNotes, notesR
       el.classList.add("note-flash");
       setTimeout(() => el.classList.remove("note-flash"), 1600);
       // Ta sama ścieżka co klik w kartę (patrz `NoteGrid` → `openNote`).
-      if (edit) document.querySelector<HTMLElement>(`[data-note-id-wrap="${id}"] .cursor-pointer`)?.click();
+      if (edit) noteBody(document.querySelector(`[data-note-id-wrap="${id}"]`))?.click();
     };
     setTimeout(() => {
       const find = () => document.querySelector<HTMLElement>(`[data-note-id="${id}"]`);
@@ -72,7 +76,7 @@ export function useNoteNavigation({ route, folders, notes, archivedNotes, notesR
       };
       requestAnimationFrame(retry);
     }, 150);
-  }, [go, replaceWith, setSearch]);
+  }, [go, replaceWith, setSearch, clearSelection]);
   /** Zapisany widok (6.1): ustawienia widoku, potem źródło z zapytaniem. Folder, którego nie ma, = komunikat. */
   const openSavedView = useCallback((v: SavedView) => {
     const src = v.source;
@@ -114,7 +118,8 @@ export function useNoteNavigation({ route, folders, notes, archivedNotes, notesR
   }, [notesRef, archivedRef, trashedRef, replaceWith, revealNote]);
   // Hooki wołane wyżej w komponencie (powiadomienia) sięgają po najnowsze `openNote` przez ref — zapis po renderze.
   useInsertionEffect(() => {
-    openNoteRef.current = openNote;
+    // Dymek i powiadomienie „Otwórz” wchodzą prosto do notatki, bez drugiego stuknięcia w kafel.
+    openNoteRef.current = (id) => openNote(id, false, true);
   });
 
   /**
@@ -160,10 +165,15 @@ export function useNoteNavigation({ route, folders, notes, archivedNotes, notesR
 
   // `/notatka/:id` (link, klik w powiadomienie): otwieramy dopiero po
   // wczytaniu bazy — wcześniej każda notatka wyglądałaby na usuniętą.
-  const [notesLoaded, setNotesLoaded] = useState(false);
-  useEffect(() => { whenNotesReady().then(() => setNotesLoaded(true)); }, []);
+  const notesLoaded = useNotesReady();
+  // Adres z `?akcja=` („Gotowe”, „Odłóż” w powiadomieniu) załatwia termin — edytor nie ma się wtedy otwierać.
+  const pendingAction = useRef(parsePendingAction(window.location.pathname, window.location.search));
   useEffect(() => {
-    if (route.noteId && notesLoaded) openNote(route.noteId, true);
+    if (!route.noteId || !notesLoaded) return;
+    // Dotyczy tylko pierwszego wejścia: późniejszy link do tej samej notatki już ją otwiera.
+    const viaAction = pendingAction.current?.noteId === route.noteId;
+    pendingAction.current = null;
+    openNote(route.noteId, true, !viaAction);
   }, [route.noteId, notesLoaded, openNote]);
 
   return { revealNote, openSavedView, goFilter, openNote, openDailyNote, openPeriodNote };

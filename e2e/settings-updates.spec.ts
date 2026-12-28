@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-// Ustawienia → Ogólne → „Aktualizacje”: „Odśwież aktualizacje” i przełącznik auto-aktualizacji (2026-11-26).
+// Ustawienia → Ogólne → „Aktualizacje”: „Sprawdź aktualizacje” i przełącznik auto-aktualizacji (2026-11-26).
 
 test.beforeEach(async ({ page }, testInfo) => {
   test.skip(testInfo.project.name.includes("iphone") || testInfo.project.name.includes("pixel"), "service worker zablokowany w projektach telefonu");
@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
 });
 
-test("„Odśwież aktualizacje” sprawdza wersję; auto-aktualizacja domyślnie włączona i zapamiętana", async ({ page }) => {
+test("„Sprawdź aktualizacje” sprawdza wersję; auto-aktualizacja domyślnie włączona i zapamiętana", async ({ page }) => {
   await page.goto("/");
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   await page.getByRole("group", { name: "Szybkie akcje" }).getByRole("button", { name: "Ustawienia" }).click();
@@ -16,7 +16,7 @@ test("„Odśwież aktualizacje” sprawdza wersję; auto-aktualizacja domyślni
 
   await expect(page.getByRole("heading", { name: "Aktualizacje" })).toBeVisible();
   const refresh = page.getByTestId("settings-refresh-update");
-  await expect(refresh).toHaveText(/Odśwież aktualizacje/);
+  await expect(refresh).toHaveText(/Sprawdź aktualizacje/);
   await refresh.click();
   await expect(page.getByText("Masz najnowszą wersję")).toBeVisible();
 

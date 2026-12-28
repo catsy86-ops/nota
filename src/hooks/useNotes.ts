@@ -436,6 +436,19 @@ export function whenNotesReady(): Promise<void> {
   return yjsStore.ready();
 }
 
+/** `true` po wczytaniu notatek. Do tego czasu pusta lista znaczy „jeszcze nie wiadomo”, a nie „nie ma notatek”. */
+export function useNotesReady(): boolean {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let on = true;
+    // Też po błędzie: notatki mogły się wczytać, a paść dalszy krok (np. przenoszenie obrazów) — przypomnienia nie mogą wtedy milczeć.
+    const done = () => { if (on) setReady(true); };
+    whenNotesReady().then(done, done);
+    return () => { on = false; };
+  }, []);
+  return ready;
+}
+
 /** Żywy `Y.Text` treści do wiązania edytora CM (plan Fazy 1b); `null` dla notatek prywatnych. */
 export type NoteYText = YText;
 

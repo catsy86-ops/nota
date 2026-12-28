@@ -8,7 +8,7 @@ import { getSwInfo, refreshToLatest, subscribeSwInfo } from "@/lib/registerSW";
 import { Section, ToggleRow } from "./SettingsShared";
 
 /**
- * Ustawienia → Ogólne → „Aktualizacje”: „Odśwież aktualizacje” (sprawdza i od razu instaluje nową wersję) i przełącznik
+ * Ustawienia → Ogólne → „Aktualizacje”: „Sprawdź aktualizacje” (sprawdza i od razu instaluje nową wersję) i przełącznik
  * auto-aktualizacji (`lib/autoUpdate.ts`). Bez service workera (tryb deweloperski, aplikacja Android) przycisku nie ma.
  */
 export function UpdateSettings() {
@@ -39,7 +39,7 @@ export function UpdateSettings() {
             <>
               <Button size="sm" onClick={() => void refresh()} disabled={busy} className="gap-1.5 coarse:h-11" data-testid="settings-refresh-update">
                 <RefreshCw className={busy ? "animate-spin motion-reduce:animate-none" : undefined} aria-hidden />
-                {busy ? "Sprawdzanie…" : sw.state === "update" ? "Zainstaluj nową wersję" : "Odśwież aktualizacje"}
+                {busy ? "Sprawdzanie…" : sw.state === "update" ? "Zainstaluj nową wersję" : "Sprawdź aktualizacje"}
               </Button>
               <span className="ui-meta">Wersja {APP_VERSION}{sw.state === "update" ? " · nowa czeka" : ""}</span>
             </>

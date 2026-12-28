@@ -28,7 +28,7 @@ import { useLatestRef, useStableByKey, useStableFn } from "@/hooks/useLatestRef"
 import { useWikiLinkIndex } from "@/hooks/useWikiLinkIndex";
 import { useLaunchIntents } from "@/hooks/useLaunchIntents";
 import { useResumeView } from "@/hooks/useResumeView";
-import { setGridNavPreview, setGridNavPreviewTransitions } from "@/lib/gridKeyboardNav";
+import { noteBody, setGridNavPreview, setGridNavPreviewTransitions } from "@/lib/gridKeyboardNav";
 import { tween } from "@/lib/motion";
 import { useNoteDnd } from "@/hooks/useNoteDnd";
 import { useImportExport, useExternalImport } from "@/hooks/useImportExport";
@@ -59,6 +59,7 @@ import { toast } from "sonner";
 import { toastWithUndo } from "@/lib/undoToast";
 import { useInboxCapture } from "@/hooks/useInboxCapture";
 import { useNoteNavigation } from "@/hooks/useNoteNavigation";
+import { useNotesReady } from "@/hooks/useNotes";
 import { useAppDialogs } from "@/hooks/useAppDialogs";
 import { findTitleDuplicate } from "@/lib/noteDuplicate";
 import { useNoteGlowActions } from "@/hooks/useNoteGlowActions";
@@ -177,6 +178,7 @@ const Index = () => {
     (id) => updateNote(id, { reminderRepeat: "none", reminderRepeatUntil: undefined }),
     trashedNotes,
     () => go("reminders"),
+    useNotesReady(),
   );
 
   useBackupReminders(prefs, notes, archivedNotes);
@@ -242,7 +244,7 @@ const Index = () => {
   const allNotesForLinksRef = useLatestRef(allNotesForLinks);
   const { openSavedView, goFilter, openNote, openDailyNote, openPeriodNote } = useNoteNavigation({
     route, folders, notes, archivedNotes, notesRef, archivedRef, trashedRef, openNoteRef,
-    addNote, updateNote, addLabel, isMobile, setSearch, setSidebarOpen,
+    addNote, updateNote, addLabel, isMobile, setSearch, setSidebarOpen, clearSelection,
   });
 
   const handleWikiClick = useCallback((raw: string) => {
@@ -485,7 +487,7 @@ const Index = () => {
                 data.labels.forEach(addLabel);
                 const id = handleAddNoteGlow(data.title, data.content, data.color, data.labels, null, [], data.checklist);
                 // Zostajemy w folderze (revealNote przełączyłby na Notatki): kafel pojawia się tu i otwiera do edycji.
-                setTimeout(() => document.querySelector<HTMLElement>(`[data-note-id-wrap="${window.CSS.escape(id)}"] .cursor-pointer`)?.click(), 150);
+                setTimeout(() => noteBody(document.querySelector(`[data-note-id-wrap="${window.CSS.escape(id)}"]`))?.click(), 150);
               }}
             />
           )}

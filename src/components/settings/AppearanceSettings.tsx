@@ -374,7 +374,7 @@ export function AppearanceSettings() {
         </Section>
 
         <Section title="Dolny pasek" description="Prawa pozycja obok „+”. Wybór zapisuje się na tym urządzeniu.">
-          <Segmented label="Czwarta pozycja dolnego paska" options={BOTTOM_SLOT_OPTIONS} value={bottomSlot} onChange={(v) => setBottomSlot(v)} />
+          <Segmented label="Czwarta pozycja dolnego paska" className="max-sm:grid-cols-3!" options={BOTTOM_SLOT_OPTIONS} value={bottomSlot} onChange={(v) => setBottomSlot(v)} />
         </Section>
 
         <Section title="Karty na Dziś" description="Zapisuje się tylko na tym urządzeniu, więc telefon i komputer mogą mieć inne karty i inną kolejność. Karta bez treści i tak się nie pokazuje.">

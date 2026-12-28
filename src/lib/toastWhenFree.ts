@@ -7,7 +7,8 @@ const waiting = new Map<string, Entry>();
 const shown = new Map<string, Entry>();
 let timer: ReturnType<typeof setInterval> | undefined;
 
-const dialogOpen = () => !!document.querySelector('[role="dialog"][data-state="open"],[role="alertdialog"][data-state="open"]');
+/** Okna Radix oraz pełnoekranowa nowa notatka na telefonie (`AddNoteBar`), która `data-state` nie ma. */
+const dialogOpen = () => !!document.querySelector('[role="dialog"][data-state="open"],[role="alertdialog"][data-state="open"],[role="dialog"][data-composer-open]');
 
 /** Otwarte okno albo otwarta klawiatura (`data-typing`; samo pole z fokusem po schowaniu klawiatury nie przeszkadza): dymek u góry telefonu zasłoniłby pole, w którym ktoś właśnie pisze. */
 function busy(): boolean {

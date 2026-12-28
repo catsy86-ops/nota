@@ -19,7 +19,7 @@ const ADV = "wyglad-zaawansowane-tresc";
 const BACKUP_ADV = "kopia-zaawansowane-tresc";
 
 export const SETTINGS_INDEX: readonly SettingsEntry[] = [
-  { title: "Aktualizacje", tab: "general", words: "aktualizacja odśwież nowa wersja automatycznie update" },
+  { title: "Aktualizacje", tab: "general", words: "aktualizacja sprawdź odśwież nowa wersja automatycznie update" },
   { title: "Galeria stylów", tab: "appearance", words: "motyw skórka wygląd zeszyt neon hydraulika" },
   { title: "Jasność", tab: "appearance", words: "ciemny jasny tryb nocny motyw" },
   { title: "Akcent", tab: "appearance", words: "kolor barwa" },

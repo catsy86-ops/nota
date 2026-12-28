@@ -6,6 +6,7 @@ import type { InboxCaptureExtras } from "@/lib/composerTypes";
 import { CaptureChips } from "./CaptureChips";
 import { useDictation } from "@/hooks/useDictation";
 import { cn } from "@/lib/utils";
+import { IS_TOUCH } from "@/lib/platform";
 
 /**
  * Pole na górze Skrzynki: Enter zapisuje od razu, bez tytułu, folderu i etykiet; Shift+Enter dodaje linię.
@@ -89,7 +90,7 @@ export function InboxCapture({ onCapture, labels = NO_LABELS, folders = NO_FOLDE
         onKeyDown={(e) => {
           if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); }
         }}
-        placeholder="Zapisz pomysł — Enter"
+        placeholder={IS_TOUCH ? "Zapisz pomysł" : "Zapisz pomysł — Enter"}
         aria-label="Przechwyć do skrzynki"
         aria-describedby="inbox-capture-hint"
         data-inbox-capture

@@ -125,7 +125,8 @@ export function EmptyState({ view, search, elsewhere, onGo, onNew, onClearSearch
       description={DESCRIPTIONS[view]}
     >
       {/* Terminy mają „Nowy termin” w główce działu (2.4) — drugi taki sam przycisk tutaj chował się pod paskiem. */}
-      {onNew && view !== "reminders" && (
+      {/* W Koszu i Archiwum nowa notatka by nie powstała — tam sam opis. */}
+      {onNew && view !== "reminders" && view !== "trash" && view !== "archive" && (
         // Pusty widok: jeden główny przycisk (N-3, plan Notatek 4.6), też w Notatkach — wiersz zapisu bywa schowany na telefonie.
         // Przycisk otwiera nową notatkę (1d planu).
         <div className={cn("mt-4 sm:mt-6 flex justify-center", view === "today" && "max-md:hidden")}>

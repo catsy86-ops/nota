@@ -34,6 +34,54 @@ describe("useReminderNotifications — akcja z powiadomienia na zimnym starcie",
     expect(toastMock.mock.calls.map((c) => c[0])).toEqual([title]);
   });
 
+  // U1.1: pusta lista sprzed wczytania notatek kasowała rejestr „już pokazane”, więc dymek wracał przy każdym otwarciu.
+  it("pokazany termin nie wraca po ponownym otwarciu, choć lista jest najpierw pusta", async () => {
+    const { useReminderNotifications } = await import("./useReminderNotifications");
+    localStorage.setItem("dash-notes-fired-reminders", '["n1"]');
+    const due = [note({ reminder: Date.now() - 60_000 })];
+    const h = renderHook(({ list, ready }) => useReminderNotifications(list, vi.fn(), undefined, undefined, undefined, undefined, ready), { initialProps: { list: [] as Note[], ready: false } });
+    h.rerender({ list: due, ready: true });
+    expect(toastMock.custom).not.toHaveBeenCalled();
+    expect(localStorage.getItem("dash-notes-fired-reminders")).toBe('["n1"]');
+  });
+
+  it("telefon: zbiorczy dymek pokazany od razu też zapisuje się jako pokazany", async () => {
+    vi.useFakeTimers();
+    const mm = vi.spyOn(window, "matchMedia").mockImplementation((q) => ({ matches: true, media: q, addEventListener: () => undefined, removeEventListener: () => undefined }) as unknown as MediaQueryList);
+    try {
+      const { useReminderNotifications } = await import("./useReminderNotifications");
+      const list = ["a", "b"].map((id) => note({ id, title: id, reminder: Date.now() - 60_000 }));
+      const h = renderHook(() => useReminderNotifications(list, vi.fn()));
+      expect(toastMock).toHaveBeenCalledTimes(1);
+      expect(JSON.parse(localStorage.getItem("dash-notes-fired-reminders")!)).toEqual(["a", "b"]);
+      h.unmount();
+      vi.advanceTimersByTime(31_000);
+    } finally { mm.mockRestore(); vi.useRealTimers(); }
+  });
+
+  it("telefon: zbiorczy dymek czeka na zamknięcie okna i pomija terminy załatwione w międzyczasie", async () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 24, 9, 1) });
+    const mm = vi.spyOn(window, "matchMedia").mockImplementation((q) => ({ matches: true, media: q, addEventListener: () => undefined, removeEventListener: () => undefined }) as unknown as MediaQueryList);
+    try {
+      const { useReminderNotifications } = await import("./useReminderNotifications");
+      document.body.innerHTML = '<div role="dialog" data-state="open"></div>';
+      const at = Date.now() - 60_000;
+      const list = ["a", "b", "c"].map((id) => note({ id, title: id, reminder: at }));
+      const h = renderHook(({ l }) => useReminderNotifications(l, vi.fn()), { initialProps: { l: list } });
+      expect(toastMock).not.toHaveBeenCalled();
+      // Druga partia w trakcie czekania dołącza do pierwszej, zamiast ją zastąpić.
+      const later = [{ ...list[0], reminder: null }, list[1], list[2], note({ id: "d", title: "d", reminder: at }), note({ id: "e", title: "e", reminder: at })];
+      h.rerender({ l: later });
+      document.body.innerHTML = "";
+      vi.advanceTimersByTime(300);
+      expect(toastMock.mock.calls.map((c) => [c[0], c[1].description])).toEqual([["4 przypomnienia czekają", "b · c · d i 1 więcej"]]);
+      // Pokazane, więc zapisane — przy następnym otwarciu nie wrócą.
+      expect(JSON.parse(localStorage.getItem("dash-notes-fired-reminders")!)).toEqual(expect.arrayContaining(["b", "c", "d", "e"]));
+      h.unmount();
+      vi.advanceTimersByTime(31_000);
+    } finally { mm.mockRestore(); vi.useRealTimers(); document.body.innerHTML = ""; }
+  });
+
   it("dymek czekający na zamknięcie okna: usunięty albo przesunięty termin serii nie wraca", async () => {
     vi.useFakeTimers({ now: new Date(2026, 11, 24, 9, 1) });
     const mm = vi.spyOn(window, "matchMedia").mockImplementation((q) => ({ matches: true, media: q, addEventListener: () => undefined, removeEventListener: () => undefined }) as unknown as MediaQueryList);

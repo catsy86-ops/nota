@@ -11,7 +11,7 @@ import { useViewPrefs, type Layout } from "@/lib/viewPrefs";
 import { PrivateNoteGate } from "@/components/vault/PrivateNoteGate";
 import { NoteViewActionsProvider, type NoteViewActions } from "@/hooks/NoteViewActionsContext";
 import type { useNotes } from "@/hooks/useNotes";
-import { GRID_TAB_ATTR, registerGridNavSection, useIsGridNavFocused, useIsGridNavTabStop, setGridNavFocus, type GridNavHandlers } from "@/lib/gridKeyboardNav";
+import { GRID_TAB_ATTR, noteBody, registerGridNavSection, useIsGridNavFocused, useIsGridNavTabStop, setGridNavFocus, type GridNavHandlers } from "@/lib/gridKeyboardNav";
 import { suppressTabStops } from "@/lib/rovingTabStops";
 import { useMasonrySpans } from "@/hooks/useMasonrySpans";
 
@@ -254,7 +254,7 @@ export function NoteGrid({
       if (note) onUpdate?.(id, { favorite: !note.favorite });
     },
     // Karta może być jeszcze niezamontowana (render przy przewijaniu): najpierw dorysowanie, potem DOM w następnej klatce.
-    openNote: (id) => whenRendered(id, (el) => (el.querySelector(".cursor-pointer") as HTMLElement | null)?.click()),
+    openNote: (id) => whenRendered(id, (el) => noteBody(el)?.click()),
     scrollToNote: (id) => whenRendered(id, (el) => el.scrollIntoView({ block: "nearest", behavior: smoothBehavior() })),
     colsCount,
     columns: boardColumn,

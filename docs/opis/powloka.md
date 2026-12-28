@@ -116,7 +116,7 @@ Dział opisany w jednym miejscu; obejmuje fazy 1–3 planu z 2026-10-19 i zgodę
 - **Dni tygodnia** w „Ten tydzień” z `REVIEW_DAY_NAMES` (`weeklyReview.ts`), jak w przeglądzie.
 - **Nazwa Grafiku** małą literą jak w oknie („Ustawienia grafiku”) — e2e szuka tej nazwy.
 - **Sync:** podpowiedź mówi, że 8-znakowy kod już nie działa; nagłówki podsekcji to `h3`.
-- **Push:** z opisu zniknęła nazwa folderu `push-server`.
+- **Push:** z opisu zniknęła nazwa folderu `push-server`. W przeglądarce pola własnego serwera są w zwiniętym bloku „Mam własny serwer powiadomień” (`PushSettings.tsx`, `ownServerOpen`), a kategorie i poranne podsumowanie widać dopiero przy włączonym serwerze, bo bez niego nic nie robią. APK bez zmian. Test: `e2e/push.spec.ts`.
 - **Efekty:** przycisk „Test” → „Podgląd”.
 - **Wygląd:** globalny reset „Przywróć domyślne” jest nieaktywny, gdy nie ma czego resetować.
 - **Kopie:** w tekstach zamiast „Backupy” jest „Kopie” (spójnie z resztą zakładki).
@@ -426,7 +426,7 @@ Od 2026-12-07 to domyślny wybór „Ostatni” w „Otwieraj na” — opis dec
 ## Powłoka — linki `web+notatnik:` i adres notatki (Q3.7, 2026-11-25)
 
 - **Co robi:** zainstalowana aplikacja otwiera linki `web+notatnik:` z tagu NFC, skrótu albo innej aplikacji. Obsługiwane linki:
-  - `web+notatnik:notatka/<id>` otwiera notatkę,
+  - `web+notatnik:notatka/<id>` otwiera notatkę od razu w edytorze (`useNoteNavigation.ts`; tak samo „Otwórz” w dymku i powiadomieniu). Wyjątek: adres z `?akcja=` tylko załatwia termin,
   - `web+notatnik:budowa/<id>` otwiera kartę budowy,
   - `web+notatnik:dzis` (także `kalendarz`, `grafik`, `dlugi`, `praca`, `skrzynka` i inne widoki) otwiera dział.
   
@@ -463,9 +463,9 @@ Od 2026-12-07 to domyślny wybór „Ostatni” w „Otwieraj na” — opis dec
 - **Testy:** `src/lib/commands/registry.test.ts` (kolejność grup, `when`, dopisanie i wycofanie źródła, duplikat, wywołanie kontekstu, skróty); e2e palety bez zmian: `palette-*.spec.ts`, `command-palette-study.spec.ts`, `clients.spec.ts`, `private-notes.spec.ts`, `inbox-quick.spec.ts`, `note-links.spec.ts`.
 - **Commit:** `a37ffae6`, 2026-11-26.
 
-## Ustawienia — „Odśwież aktualizacje” i auto-aktualizacja (2026-11-26)
+## Ustawienia — „Sprawdź aktualizacje” i auto-aktualizacja (2026-11-26)
 
-- **Co robi:** Ustawienia → Ogólne zaczynają się od bloku „Aktualizacje” (też w szybkim skoku i w wyszukiwarce Ustawień/palecie). Przycisk „Odśwież aktualizacje” sprawdza nową wersję i, gdy jest, od razu ją instaluje — aplikacja się przeładowuje. Gdy wersja już czeka, przycisk mówi „Zainstaluj nową wersję”. Wynik w dymku: „Masz najnowszą wersję”, brak sieci albo „czeka na zapis ostatniej zmiany”. Pod spodem przełącznik **„Aktualizuj automatycznie”** (domyślnie włączony): nowa wersja instaluje się sama, gdy użytkownik wyjdzie z aplikacji albo przez minutę niczego nie dotyka i nie pisze, a sprawdzanie jest co 30 min (bez auto — co godzinę) i po powrocie do aplikacji. Dymek „Dostępna nowa wersja” przy auto mówi, kiedy wersja wejdzie sama, i ma „Odśwież teraz”.
+- **Co robi:** Ustawienia → Ogólne zaczynają się od bloku „Aktualizacje” (też w szybkim skoku i w wyszukiwarce Ustawień/palecie). Przycisk „Sprawdź aktualizacje” sprawdza nową wersję i, gdy jest, od razu ją instaluje — aplikacja się przeładowuje. Gdy wersja już czeka, przycisk mówi „Zainstaluj nową wersję”. Wynik w dymku: „Masz najnowszą wersję”, brak sieci albo „czeka na zapis ostatniej zmiany”. Pod spodem przełącznik **„Aktualizuj automatycznie”** (domyślnie włączony): nowa wersja instaluje się sama, gdy użytkownik wyjdzie z aplikacji albo przez minutę niczego nie dotyka i nie pisze, a sprawdzanie jest co 30 min (bez auto — co godzinę) i po powrocie do aplikacji. Dymek „Dostępna nowa wersja” przy auto mówi, kiedy wersja wejdzie sama, i ma „Odśwież teraz”.
 - **Gdzie jest:** `src/lib/autoUpdate.ts` (`useAutoUpdate`, `getAutoUpdate`, `setAutoUpdate`, `shouldAutoApply`, `trackActivity`, `idleFor`, `AUTO_UPDATE_IDLE_MS`, `AUTO_UPDATE_CHECK_MS`); `src/lib/registerSW.ts` (`refreshToLatest`, w `watchForUpdates` — `tryAutoApply` przy zmianie widoczności i co 15 s; interwał sprawdzania); `src/components/settings/UpdateSettings.tsx`; wpis w `GeneralSettings.tsx` (`JUMP_GROUPS`) i `src/lib/settingsIndex.ts`; tekst dymku w `src/main.tsx`.
 - **Dwie karty.** Karta, która włączyła nową wersję, przeładowuje się od razu. Pozostałe czekają (`mayReloadAfterSwap`), aż nie ma niezapisanych zmian, otwartego okna ani nagrywania, a użytkownik wyszedł albo od minuty nic nie robi. Do tego czasu mają dymek z „Odśwież teraz”; wraca on, gdy plik starej wersji już się nie wczyta (`vite:preloadError`). Test: `autoUpdate.test.ts` (sama reguła; przeładowania dwóch kart w przeglądarce nie sprawdza żaden test).
 - **Jak działa:** podmiana wersji to przeładowanie strony, więc `shouldAutoApply` wymaga: auto włączone, wersja czeka, `hasUnsavedWork()` fałszywe, a do tego karta schowana albo ≥ 60 s bez `pointerdown`/`keydown`/`wheel`/`touchstart`/`input`. Wcześniej wersja podmieniała się sama tylko po schowaniu karty i to bez względu na ustawienie — teraz wyłączenie przełącznika wyłącza też to (zastąpiona `canApplyWaitingUpdate`). Ustawienie to klucz `kaczy.autoUpdate.v1` (`POWLOKA.autoUpdate`), zwykła preferencja w kopii (`BACKUP_KEYS` w `keys.ts`). Dawny panel „Wersja i aktualizacja” w oknie „O aplikacji” i w Kopia i dane zostaje.

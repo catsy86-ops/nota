@@ -15,10 +15,12 @@ test("pusty wynik wyszukiwania: „Wyczyść wyszukiwanie” przywraca listę", 
   await expect(search).toHaveValue("");
 });
 
-test("pusty Archiwum: „Nowa notatka” otwiera kompozytor", async ({ page }) => {
-  await page.goto("/archiwum");
-  await page.getByRole("button", { name: "Nowa notatka" }).first().click();
-  await expect(page.getByPlaceholder("Tytuł")).toBeVisible();
+test("puste Archiwum i Kosz: opis bez przycisku „Nowa notatka” (U1.7)", async ({ page }) => {
+  for (const [path, title] of [["/archiwum", "Archiwum jest puste"], ["/kosz", "Kosz jest pusty"]]) {
+    await page.goto(path);
+    await expect(page.getByText(title)).toBeVisible();
+    await expect(page.locator("main").getByRole("button", { name: "Nowa notatka" })).toHaveCount(0);
+  }
 });
 
 test("pusta lista Notatek: przycisk „Napisz pierwszą notatkę” otwiera kompozytor (N-3)", async ({ page }) => {

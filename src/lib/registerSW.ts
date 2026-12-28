@@ -73,7 +73,7 @@ export async function checkForSwUpdate(): Promise<"off" | "update" | "current" |
 }
 
 /**
- * Przycisk „Odśwież aktualizacje” w Ustawieniach: sprawdza i — gdy jest nowa wersja — od razu ją instaluje (strona
+ * Przycisk „Sprawdź aktualizacje” w Ustawieniach: sprawdza i — gdy jest nowa wersja — od razu ją instaluje (strona
  * się przeładuje). Z niezapisaną pracą nie przeładowuje: `unsaved`, wersja czeka i wejdzie po zapisie.
  */
 export async function refreshToLatest(): Promise<"off" | "current" | "offline" | "unsaved" | "applying"> {

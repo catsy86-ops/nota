@@ -52,7 +52,8 @@ test("link /notatka/:id otwiera notatkę, także z Archiwum", async ({ page }) =
 
   await page.goto(`/notatka/${id}`);
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.locator(`[data-note-id="${id}"]`)).toBeVisible();
+  // Od razu w edytorze, bez drugiego stuknięcia w kafel (U1.5).
+  await expect(page.getByPlaceholder("Treść notatki...")).toBeVisible();
 
   await page.goto("/notatka/nie-ma-takiej");
   await expect(page.getByText("Tej notatki już nie ma")).toBeVisible();

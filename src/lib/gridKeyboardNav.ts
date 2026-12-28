@@ -171,6 +171,10 @@ export function useIsGridNavTabStop(id: string): boolean {
 /** Atrybut elementu kafla, który przyjmuje fokus klawiatury (treść kafla w `NoteCard`). */
 export const GRID_TAB_ATTR = "data-grid-tab";
 
+/** Treść kafla, której klik otwiera notatkę. Sam `.cursor-pointer` trafiał w miniaturę i otwierał podgląd zdjęcia. */
+export const noteBody = (wrap: Element | null): HTMLElement | null =>
+  wrap?.querySelector<HTMLElement>(`[${GRID_TAB_ATTR}]`) ?? wrap?.querySelector<HTMLElement>(".cursor-pointer") ?? null;
+
 /** Q5.1: strzałka przenosi też fokus przeglądarki, gdy jest on w siatce — inaczej `Tab` wracałby do starego kafla. */
 function moveDomFocus(id: string) {
   const active = typeof document !== "undefined" ? document.activeElement : null;

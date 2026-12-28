@@ -2,7 +2,12 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cancelWaiting, showWhenFree } from "./toastWhenFree";
 
 beforeEach(() => { vi.useFakeTimers(); });
-afterEach(() => { document.documentElement.removeAttribute("data-typing"); vi.useRealTimers(); document.body.innerHTML = ""; });
+afterEach(() => {
+  document.documentElement.removeAttribute("data-typing");
+  document.body.innerHTML = "";
+  vi.advanceTimersByTime(200_000); // moduł trzyma dymki i zegar między testami — tu wygasają
+  vi.useRealTimers();
+});
 const openDialog = () => { document.body.innerHTML = '<div role="dialog" data-state="open"></div>'; };
 
 it("bez okna pokazuje od razu, z oknem po jego zamknięciu", () => {
@@ -43,6 +48,20 @@ it("okno otwarte pod widocznym dymkiem chowa go i oddaje po zamknięciu", () => 
   const hide = vi.fn(() => true);
   showWhenFree("d", show, hide);
   openDialog();
+  vi.advanceTimersByTime(300);
+  expect(hide).toHaveBeenCalledTimes(1);
+  document.body.innerHTML = "";
+  vi.advanceTimersByTime(300);
+  expect(show).toHaveBeenCalledTimes(2);
+});
+
+it("pełnoekranowa nowa notatka na telefonie liczy się jak okno, kompozytor w liście nie", () => {
+  document.body.innerHTML = '<div data-composer-open="true"></div>';
+  const show = vi.fn();
+  const hide = vi.fn(() => true);
+  showWhenFree("f", show, hide);
+  expect(show).toHaveBeenCalledTimes(1);
+  document.body.innerHTML = '<div data-composer-open="true" role="dialog" aria-modal="true"></div>';
   vi.advanceTimersByTime(300);
   expect(hide).toHaveBeenCalledTimes(1);
   document.body.innerHTML = "";

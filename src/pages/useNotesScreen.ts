@@ -7,7 +7,7 @@ import type { PropDef } from "@/lib/noteProps";
 import { useFilteredNotes } from "@/hooks/useFilteredNotes";
 import { useLatestRef } from "@/hooks/useLatestRef";
 import { useNextBoundary } from "@/hooks/useNextBoundary";
-import { countDueToday, groupReminders, sortArchivedByReminder } from "@/lib/reminderAgenda";
+import { countDueToday, groupReminders, archivedWithReminder } from "@/lib/reminderAgenda";
 import { filterReminders, type ReminderFilter } from "@/lib/reminderFilter";
 import { searchNotes, useSearchVersion } from "@/lib/searchNotes";
 import { groupNotes, type GroupBy } from "@/lib/groupNotes";
@@ -63,8 +63,8 @@ export function useNotesScreen({ notes, archivedNotes, trashedNotes, folders, pr
   const reminderGroups = useMemo(() => (view === "reminders" ? groupReminders(others) : []), [view, others, boundaryTick]);
   const searchVersion = useSearchVersion();
   const archivedRows = useMemo(
-    // T 1.6: archiwum po terminie jak grupy — z terminem rosnąco, bez terminu na końcu.
-    () => (view === "reminders" ? filterReminders(deferredSearch ? searchNotes(archivedNotes, deferredSearch) : sortArchivedByReminder(archivedNotes), reminderFilter) : []),
+    // T 1.6: archiwum po terminie jak grupy. Notatki bez terminu tu nie wchodzą — są w Archiwum.
+    () => (view === "reminders" ? filterReminders(archivedWithReminder(deferredSearch ? searchNotes(archivedNotes, deferredSearch) : archivedNotes), reminderFilter) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `searchVersion`: przeliczenie po odpowiedzi Workera wyszukiwania
     [view, deferredSearch, archivedNotes, searchVersion, reminderFilter],
   );

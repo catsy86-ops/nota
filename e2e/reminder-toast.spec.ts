@@ -120,3 +120,51 @@ test("kilka zaległych naraz: „Odłóż wszystkie o godzinę” odkłada wszys
   await done.getByRole("button", { name: "Cofnij" }).click();
   await expect(page.locator("[data-sonner-toast]").filter({ hasText: "Odłożono 3 o godzinę" })).toHaveCount(0);
 });
+
+test("zaległy termin dzwoni raz: po ponownym otwarciu dymek nie wraca (U1.1)", async ({ page }) => {
+  await seedReminder(page, "Przegląd kotła", -2 * 60 * 60 * 1000);
+  await page.goto("/");
+  const toast = page.locator("[data-sonner-toast]").filter({ hasText: "Przegląd kotła" });
+  await expect(toast).toBeVisible();
+  for (let i = 0; i < 2; i++) {
+    await page.reload();
+    await expect(page.locator('[data-note-id="r1"]')).toBeVisible();
+    await page.waitForTimeout(1000); // czas: brak dymku trzeba odczekać, bo sprawdzenie terminów rusza zaraz po wczytaniu
+    await expect(toast).toHaveCount(0);
+  }
+});
+
+test("telefon: dymek ustępuje nowej notatce i nie zasłania tytułu (U1.2)", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedReminder(page, "Przegląd kotła", -2 * 60 * 60 * 1000);
+  await page.goto("/");
+  const toast = page.locator("[data-sonner-toast]").filter({ hasText: "Przegląd kotła" });
+  await expect(toast).toBeVisible();
+  await page.getByRole("button", { name: /Nowa notatka|Dodaj/ }).last().click();
+  await expect(page.getByPlaceholder("Tytuł")).toBeVisible();
+  await expect(toast).toHaveCount(0);
+});
+
+test("„Otwórz” w dymku: notatka ze zdjęciem otwiera edytor, a nie podgląd zdjęcia, też w trybie zaznaczania", async ({ page }) => {
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem("seeded")) return;
+    sessionStorage.setItem("seeded", "1");
+    localStorage.setItem("kaczy.tour.seen.v1", "1");
+    const now = Date.now();
+    const png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+    const base = { content: "", color: "default", pinned: false, archived: false, trashed: false, trashedAt: null, labels: [], priority: "none", checklist: [], folderId: null, order: 0, createdAt: now, updatedAt: now };
+    localStorage.setItem("kaczy-notes-data", JSON.stringify([
+      { ...base, id: "r1", title: "Przegląd kotła", images: [png], reminder: now - 3600_000 },
+      { ...base, id: "x", title: "Inna notatka", images: [], reminder: null },
+    ]));
+  });
+  await page.goto("/");
+  const toast = page.locator("[data-sonner-toast]").filter({ hasText: "Przegląd kotła" });
+  await expect(toast).toBeVisible();
+  await expect(page.locator('[data-note-id-wrap="r1"]').getByRole("button", { name: /Powiększ obraz/ })).toBeVisible();
+  await page.locator('[data-note-id-wrap="x"]').hover();
+  await page.locator('[data-note-id-wrap="x"]').getByRole("button", { name: /Zaznacz/ }).first().click();
+  await toast.getByRole("button", { name: "Otwórz" }).click();
+  await expect(page.getByPlaceholder("Treść notatki...")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Odznacz/ })).toHaveCount(0);
+});

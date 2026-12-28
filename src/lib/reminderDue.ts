@@ -11,7 +11,7 @@ import { nextOccurrence, ruleOf } from "@/lib/reminderRepeat";
  * przesuwał termin tylko o jeden krok po każdym odpaleniu.
  */
 
-interface DueStep {
+export interface DueStep {
   note: Note;
   /** Jednorazowe („nigdy”) i „od wykonania” trafiają do rejestru „już odpalone”, serie dostają `next`. */
   kind: "once" | "series";

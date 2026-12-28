@@ -14,7 +14,7 @@ import { toast } from "sonner";
 import { pluralPl } from "@/lib/plural";
 import type { Note } from "@/hooks/useNotes";
 import { seriesDay } from "@/lib/reminderRepeat";
-import { planDueReminders } from "@/lib/reminderDue";
+import { planDueReminders, type DueStep } from "@/lib/reminderDue";
 import { onNotificationInput } from "@/lib/notificationInput";
 import { parseNaturalDate } from "@/lib/parseNaturalDate";
 import { loadFired, saveFired, reconcileFired } from "@/lib/firedReminders";
@@ -28,6 +28,13 @@ import { reminderText } from "@/lib/plainText";
 
 /** Dymek terminu w aplikacji — stały id na notatkę, żeby akcja z powiadomienia mogła go zamknąć. */
 const dueToastId = (noteId: string) => `reminder-due-${noteId}`;
+
+/** Chowa dymek na czas otwartego okna; `false` — już go nie ma (zamknięty albo załatwiony), więc nie wraca. */
+function hideToast(id: string): boolean {
+  if (!toast.getToasts().some((t) => t.id === id)) return false;
+  toast.dismiss(id);
+  return true;
+}
 
 /**
  * „Gotowe” na przypomnieniu. Seria przechodzi do następnego wystąpienia (`doneTarget`); koniec serii
@@ -57,11 +64,15 @@ export function useReminderNotifications(
   trashed: Note[] = [],
   /** Kilka terminów naraz (np. po otwarciu aplikacji): jeden zbiorczy dymek z „Zobacz” zamiast stosu. */
   onShowAll?: () => void,
+  /** Notatki są już wczytane. Wcześniej pusta lista skasowałaby rejestr „już pokazane” i dymek wracałby przy każdym otwarciu. */
+  ready = true,
 ) {
   const showAllRef = useLatestRef(onShowAll);
   const firedRef = useRef(loadFired());
   /** Odpalone, ale dymek jeszcze czeka: na dysk trafią przy pokazaniu, więc zamknięcie aplikacji nie zgubi terminu. */
   const unseenRef = useRef(new Set<string>());
+  /** Zbiorczy dymek na telefonie: jego terminy i to, czy czeka. Druga partia dołącza do czekającej, zamiast ją zastąpić. */
+  const groupRef = useRef<{ steps: DueStep[]; waiting: boolean }>({ steps: [], waiting: false });
   /**
    * B2.13 planu końcowego (Z-7.2): powiadomienie systemowe pokazuje tylko karta z rolą `NOTIFY_ROLE` — przy kilku kartach
    * nie dubluje się (dymek w aplikacji zostaje w każdej). Do rozstrzygnięcia roli karta prowadzi: lepiej raz za dużo niż wcale.
@@ -167,7 +178,17 @@ export function useReminderNotifications(
   }, [notes]);
 
   useEffect(() => {
+    if (!ready) return;
     const persistFired = () => saveFired(new Set([...firedRef.current].filter((id) => !unseenRef.current.has(id))));
+    /**
+     * Dymek może czekać albo wrócić po zamknięciu okna. Gdy termin zmienił się w międzyczasie, stary dymek nie może
+     * go nadpisać: `null`. Seria ma po odpaleniu termin `next`; akcje liczą się od wystąpienia, które dzwoniło.
+     */
+    const liveNote = (note: Note, kind: "once" | "series", next: number | null): Note | null => {
+      const n = notesRef.current.find((x) => x.id === note.id);
+      if (!n || n.trashed || (n.reminder !== note.reminder && !(kind === "series" && next !== null && n.reminder === next))) return null;
+      return { ...n, reminder: note.reminder, reminderBase: note.reminderBase };
+    };
     function check() {
       const now = Date.now();
 
@@ -216,33 +237,51 @@ export function useReminderNotifications(
       if (leads.length > 0 || firedLeadsRef.current.size > 0) saveFiredLeads(firedLeadsRef.current, now, leads.length > 0);
       // Stos kilku dymków u góry zasłaniał nagłówek i treść na każdej trasie — przy ≥ 2 jeden dymek.
       const grouped = due.length >= 2;
+      /** Zbiorczy dymek rusza po pętli niżej: dopiero tam terminy trafiają do `unseenRef`, z którego pokazanie je zdejmuje. */
+      let announceGroup: (() => void) | undefined;
       if (grouped) {
-        const names = due.slice(0, 3).map((n) => (n.locked ? "Notatka prywatna" : n.title.trim() || "Bez tytułu"));
-        const rest = due.length - names.length;
-        // T 2.3: „Odłóż wszystkie o godzinę” odkłada każde wystąpienie jednym kliknięciem; „Cofnij” w toaście
-        // przywraca wszystkie naraz. „Zobacz” zostaje jako drugi przycisk dymku.
-        const snapshot = due.map((n) => ({ note: n, prev: reminderFields(n) }));
-        toast(`${due.length} ${pluralPl(due.length, ["przypomnienie czeka", "przypomnienia czekają", "przypomnień czeka"])}`, {
-          id: "reminders-due",
-          description: names.join(" · ") + (rest > 0 ? ` i ${rest} więcej` : ""),
-          duration: 30000,
-          action: {
-            label: "Odłóż wszystkie o godzinę",
-            onClick: () => {
-              const now = Date.now();
-              const at = snoozeTimes(now).inHour;
-              for (const { note } of snapshot) {
-                const t = snoozeTarget(note, at, now);
-                firedCbRef.current(note.id, t.reminder, seriesDay(note), t.reminderBase);
-              }
-              toastWithUndo(`Odłożono ${snapshot.length} o godzinę`, () => {
-                for (const { note, prev } of snapshot) firedCbRef.current(note.id, prev.reminder, prev.reminderDay, prev.reminderBase);
-              }, { id: "reminders-due-snooze", rows: snapshot.map((s) => s.note.id) });
+        const showGroup = () => {
+          // Dymek mógł czekać na zamknięcie okna: terminy załatwione w międzyczasie już się nie liczą.
+          const due = (mobile ? groupRef.current.steps : steps).filter((s) => liveNote(s.note, s.kind, s.next)).map((s) => s.note);
+          if (!due.length) return;
+          const names = due.slice(0, 3).map((n) => (n.locked ? "Notatka prywatna" : n.title.trim() || "Bez tytułu"));
+          const rest = due.length - names.length;
+          // T 2.3: „Odłóż wszystkie o godzinę” odkłada każde wystąpienie jednym kliknięciem; „Cofnij” w toaście
+          // przywraca wszystkie naraz. „Zobacz” zostaje jako drugi przycisk dymku.
+          const snapshot = due.map((n) => ({ note: n, prev: reminderFields(n) }));
+          toast(`${due.length} ${pluralPl(due.length, ["przypomnienie czeka", "przypomnienia czekają", "przypomnień czeka"])}`, {
+            id: "reminders-due",
+            description: names.join(" · ") + (rest > 0 ? ` i ${rest} więcej` : ""),
+            duration: 30000,
+            action: {
+              label: "Odłóż wszystkie o godzinę",
+              onClick: () => {
+                const now = Date.now();
+                const at = snoozeTimes(now).inHour;
+                for (const { note } of snapshot) {
+                  const t = snoozeTarget(note, at, now);
+                  firedCbRef.current(note.id, t.reminder, seriesDay(note), t.reminderBase);
+                }
+                toastWithUndo(`Odłożono ${snapshot.length} o godzinę`, () => {
+                  for (const { note, prev } of snapshot) firedCbRef.current(note.id, prev.reminder, prev.reminderDay, prev.reminderBase);
+                }, { id: "reminders-due-snooze", rows: snapshot.map((s) => s.note.id) });
+              },
             },
-          },
-          cancel: showAllRef.current ? { label: "Zobacz", onClick: () => showAllRef.current?.() } : undefined,
-          position: mobile ? "top-center" : undefined,
-        });
+            cancel: showAllRef.current ? { label: "Zobacz", onClick: () => showAllRef.current?.() } : undefined,
+            position: mobile ? "top-center" : undefined,
+          });
+        };
+        announceGroup = !mobile ? showGroup : () => {
+          const g = groupRef.current;
+          const kept = g.waiting ? g.steps.filter((old) => !steps.some((s) => s.note.id === old.note.id)) : [];
+          groupRef.current = { steps: [...kept, ...steps], waiting: true };
+          showWhenFree("reminders-due", () => {
+            groupRef.current.waiting = false;
+            for (const s of groupRef.current.steps) unseenRef.current.delete(s.note.id);
+            persistFired();
+            showGroup();
+          }, () => (groupRef.current.waiting = hideToast("reminders-due")));
+        };
       }
 
       for (const { note, kind, next, missed } of steps) {
@@ -253,7 +292,7 @@ export function useReminderNotifications(
           // rescheduled below, so the same id can fire again next cycle.
           if (kind === "once") {
             fired.add(note.id);
-            if (mobile && !grouped) unseenRef.current.add(note.id);
+            if (mobile) unseenRef.current.add(note.id);
             persistFired();
           }
 
@@ -261,13 +300,7 @@ export function useReminderNotifications(
           const evening = eveningTime(now);
           const when = missed > 0 ? `${formatReminderShort(note.reminder)} · pominięto ${missed}` : formatReminderShort(note.reminder);
           const body = note.locked ? "" : reminderText(note).slice(0, 120);
-          // Dymek może czekać albo wrócić po zamknięciu okna. Gdy termin zmienił się w międzyczasie, stary dymek nie może
-          // go nadpisać: `null`. Seria ma po odpaleniu termin `next`; akcje liczą się od wystąpienia, które dzwoniło.
-          const live = (): Note | null => {
-            const n = notesRef.current.find((x) => x.id === note.id);
-            if (!n || n.trashed || (n.reminder !== note.reminder && !(kind === "series" && next !== null && n.reminder === next))) return null;
-            return { ...n, reminder: note.reminder, reminderBase: note.reminderBase };
-          };
+          const live = () => liveNote(note, kind, next);
           const act = (fn: (n: Note) => void) => () => { const n = live(); if (n) fn(n); else toast("Termin zmienił się w międzyczasie", { description: "Zostaje nowy termin." }); };
           const snoozeTo = (at: number) => act((n) => { const t = snoozeTarget(n, at, now); firedCbRef.current(n.id, t.reminder, seriesDay(n), t.reminderBase); });
           const showDue = () => toast.custom((id) => createElement(ReminderDueToast, {
@@ -301,12 +334,7 @@ export function useReminderNotifications(
           else if (!grouped) showWhenFree(dueToastId(note.id), () => {
             if (unseenRef.current.delete(note.id)) persistFired();
             if (live()) showDue();
-          }, () => {
-            const id = dueToastId(note.id);
-            if (!toast.getToasts().some((t) => t.id === id)) return false; // zamknięty albo załatwiony
-            toast.dismiss(id);
-            return true;
-          });
+          }, () => hideToast(dueToastId(note.id)));
 
           // Przyciski w powiadomieniu działają przez SW → wiadomość do otwartej karty (niżej).
           // Przy zamkniętej aplikacji termin wysyła serwer push (`lib/push/`), jeśli jest włączony —
@@ -335,10 +363,11 @@ export function useReminderNotifications(
           }
         }
       }
+      announceGroup?.();
     }
 
     check();
     const interval = setInterval(check, 15000);
     return () => clearInterval(interval);
-  }, [notes, notesRef, firedCbRef, onOpenRef, seriesEndedRef, showAllRef, trashedRef]);
+  }, [notes, notesRef, firedCbRef, onOpenRef, seriesEndedRef, showAllRef, trashedRef, ready]);
 }

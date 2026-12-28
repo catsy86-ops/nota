@@ -77,6 +77,8 @@ function WebPushSettings() {
   };
 
   const last = prefs.last;
+  // Stan z otwarcia Ustawień: „Wyłącz” nie zwija bloku razem z potwierdzeniem.
+  const [ownServerOpen] = useState(prefs.enabled || !!last);
   const summary = readPushSummary(safeGet(PUSH_SUMMARY_KEY));
   // Wyłączone z błędem tylko wtedy, gdy wyłączył je serwer (zapomniany token urządzenia, S3.2) — „Wyłącz” czyści `last`.
   const status = !prefs.enabled
@@ -89,7 +91,16 @@ function WebPushSettings() {
 
   return (
     <Section title="Powiadomienia przy zamkniętej aplikacji">
-      <div className={cn(cardVariant("inset"), "space-y-3 px-4 py-3")}>
+      {!prefs.enabled && (
+        <p className="ui-hint mb-3">
+          W przeglądarce przypomnienia działają, gdy aplikacja jest otwarta. Przy zamkniętej dzwoni aplikacja na Androida.
+          Ważny termin możesz też dodać do kalendarza telefonu w oknie „Nowy termin”.
+        </p>
+      )}
+      {/* Własny serwer ma mało kto: pola czekają zwinięte, a rozwijają się, gdy serwer działa albo zgłosił błąd. */}
+      <details className={cn(cardVariant("inset"), "disclosure group px-4 py-3")} open={ownServerOpen || undefined} data-testid="push-own-server">
+        <summary className="cursor-pointer title-card select-none coarse:min-h-11 coarse:content-center">Mam własny serwer powiadomień</summary>
+        <div className="mt-3 space-y-3">
         <p className="ui-hint">
           Przypomnienia notatek, Grafik na jutro, raport dnia i tygodnia, problemy i materiał z budowy przyjdą o czasie także wtedy,
           gdy aplikacja jest zamknięta. Wysyła je Twój serwer powiadomień.
@@ -163,10 +174,11 @@ function WebPushSettings() {
             </div>
           </>
         )}
-      </div>
+        </div>
+      </details>
       <div className="mt-3 space-y-2">
-        <p className="ui-hint">Co ma przypominać, gdy aplikacja jest zamknięta:</p>
-        {PUSH_CATEGORIES.map((c) => (
+        {prefs.enabled && <p className="ui-hint">Co ma przypominać, gdy aplikacja jest zamknięta:</p>}
+        {prefs.enabled && PUSH_CATEGORIES.map((c) => (
           <ToggleRow
             key={c.id}
             label={c.label}
@@ -176,7 +188,7 @@ function WebPushSettings() {
           />
         ))}
         <QuietHoursRow />
-        <MorningSummaryRow />
+        {prefs.enabled && <MorningSummaryRow />}
         <SnoozeChoiceRow />
         <NotifyHistory />
       </div>

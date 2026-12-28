@@ -237,7 +237,7 @@ Testy: `src/lib/brainTraining.test.ts` (4 przypadki). Budżet paczki startowej: 
   - **1.3:** tryb porządkowania pokazuje przy notatce bez tytułu pierwszą niepustą linię treści, a resztę jako podgląd (dawniej „Bez tytułu”).
   - **3.2:** w trybie porządkowania „Otwórz notatkę” zamyka okno i otwiera notatkę w edytorze (w miejscu kafla).
   - **4.5:** pusta Skrzynka ma jeden przycisk „Zapisz pomysł” (kursor w polu nad listą) zamiast ogólnego „Nowa notatka”.
-  - Podpowiedź w polu skrócona do „Zapisz pomysł — Enter” — z mikrofonem dawna dłuższa zawijała się i była ucięta (wyłapane zrzutem `@visual`).
+  - Podpowiedź w polu skrócona do „Zapisz pomysł — Enter” (na dotyku „Zapisz pomysł”, bo Enter bywa tam nową linią) — z mikrofonem dawna dłuższa zawijała się i była ucięta (wyłapane zrzutem `@visual`).
 - **Gdzie.** `src/components/InboxCapture.tsx`; `triageHeadline` w `src/lib/inbox.ts`, `InboxTriage.tsx` (prop `onOpenNote`, w `Index.tsx` `openNote(id, false, true)` — trzeci argument otwiera edytor, bez niego `openNote` tylko pokazuje kafel); `EmptyState.tsx` (przycisk dla `inbox`, `Index.tsx` nie podaje `onNew` w Skrzynce).
 - **Pułapka.** Znak nowej linii w kodzie wstawiany przez polecenia powłoki zamienia się na dosłowny znak — `triageHeadline` dzieli po `String.fromCharCode(10)`, a CR znika przy `trim()`.
 - **Testy.** `src/lib/inbox.test.ts` (`triageHeadline`), `src/components/InboxCapture.test.tsx` (przycisk „Zapisz”), `e2e/inbox-triage.spec.ts` (pusty stan i kursor w polu, „Otwórz notatkę” → edytor), zrzuty `skrzynka-telefon-*` odświeżone.
