@@ -3,8 +3,10 @@ import { useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { APP_VERSION } from "@/content/changelog";
-import { applyServiceWorkerUpdate, checkForSwUpdate, getSwInfo, resetAppFiles, subscribeSwInfo, type SwState } from "@/lib/registerSW";
+import { applyServiceWorkerUpdate, checkForSwUpdate, getSwInfo, subscribeSwInfo } from "@/lib/registerSW";
+import { resetAppFiles } from "@/lib/resetAppFiles";
 import { hasUnsavedWork } from "@/lib/saveStatus";
+import { fillOffline, offlineAction, offlineLong, useOfflineReady } from "@/lib/offlineReady";
 
 declare const __APP_BUILD__: string | undefined;
 
@@ -19,19 +21,14 @@ function formatBuild(raw: string | undefined): string {
   return when ? `${sha}, ${when}` : sha;
 }
 
-const SW_TEXT: Record<SwState, string> = {
-  off: "Bez pracy offline w tej karcie (tryb deweloperski, ramka albo przeglądarka bez Service Workera).",
-  starting: "Przygotowuje się do pracy offline…",
-  ready: "Działa offline — pliki aplikacji są zapisane w przeglądarce.",
-  update: "Nowa wersja gotowa.",
-};
-
 /**
  * „O aplikacji” (nowy plan 5.7): wersja, build, stan pracy offline i aktualizacja. Ten sam panel
  * w oknie z paska bocznego i w Ustawieniach → Kopia i dane.
  */
 export function AboutPanel() {
   const sw = useSyncExternalStore(subscribeSwInfo, getSwInfo, getSwInfo);
+  const offline = useOfflineReady();
+  const action = offlineAction(offline.state);
   const [checking, setChecking] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const build = formatBuild(typeof __APP_BUILD__ === "string" ? __APP_BUILD__ : undefined);
@@ -66,7 +63,14 @@ export function AboutPanel() {
         <dt className="text-muted-foreground">Build</dt>
         <dd className="font-mono text-xs tabular-nums break-all" data-testid="about-build">{build}</dd>
       </dl>
-      <p className="ui-hint" role="status" data-testid="about-sw">{SW_TEXT[sw.state]}</p>
+      {/* Postęp zmienia się co sekundę: czytnik ekranu ogłasza dopiero wynik. */}
+      <p className="ui-hint" role="status" aria-live={offline.state.kind === "downloading" ? "off" : "polite"} data-testid="about-offline" data-state={offline.state.kind}>{offlineLong(offline.state)}</p>
+      {action && (
+        <Button size="sm" onClick={() => void fillOffline()} disabled={offline.filling} className="coarse:h-11" data-testid="about-offline-fill">
+          {offline.filling ? "Pobieram…" : action}
+        </Button>
+      )}
+      {sw.state === "update" && <p className="ui-hint" role="status" data-testid="about-sw">Nowa wersja gotowa.</p>}
       {sw.state === "update" ? (
         <Button size="sm" onClick={refresh} className="coarse:h-11">Odśwież do nowej wersji</Button>
       ) : sw.state !== "off" ? (

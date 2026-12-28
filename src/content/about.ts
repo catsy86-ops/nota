@@ -213,6 +213,7 @@ export const NEWS: { since: string; groups: FeatureGroup[] } = {
     {
       title: "Wygląd i wygoda",
       items: [
+        "„Gotowe do pracy bez zasięgu”: na Budowie i w „O aplikacji” widać, czy PDF-y i Plany są już w telefonie",
         "„+” zawsze pośrodku dolnego paska, a szukanie pod lupą u góry",
         "Płynne przejścia między zakładkami",
         "„Prywatność”, „Zgłoś problem” i licencje bibliotek w „O aplikacji”",
@@ -347,6 +348,7 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
       "Paleta poleceń, skróty klawiszowe, tryb skupienia, statystyki, ukrywanie działów",
       "Samouczek na start, który pyta, do czego użyjesz aplikacji, i zostawia tylko potrzebne działy; przewodniki po Pracy i przełączaniu branż",
       "Prywatność opisana po ludzku i „Zgłoś problem” z raportem, który widzisz przed wysłaniem",
+      "Praca bez zasięgu: aplikacja mówi, czy ma wszystkie pliki, i dociąga brakujące",
       "Aplikacja do zainstalowania (PWA) i aplikacja na Androida, widżet i skrzynka na ikonie",
     ],
   },

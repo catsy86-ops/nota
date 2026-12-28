@@ -528,6 +528,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - „O aplikacji” — licencje bibliotek (krok 6.3, 2026-12-26)
 - Powłoka — zgody APK: położenie i mikrofon (krok 6.2, 2026-12-26)
 - Powłoka — „Offline” w nagłówku i strona offline (krok 4.10, 2026-12-26)
+- Powłoka — „Gotowe do pracy bez zasięgu” (krok 2.7, 2026-12-28)
 - Ustawienia — układ „Kopia i dane” i części „Praca” (kroki 4.5 i 4.6, 2026-12-26)
 - Znacznik „Zapisano” w nagłówku i krzyżyk dymku (Etap 1, 2026-12-24)
 - Telefon: stały „+”, baner instalacji i puste ekrany (Etap 2, 2026-12-24)
@@ -757,3 +758,4 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Testy przeglądarkowe bez zatorów (2026-12-24)
 - Strefa czasowa i typy w testach e2e (2026-12-26)
 - Dotyk, pierwsze uruchomienie i lżejszy start (kroki 5.4, 5.7, 5.8, 2026-12-26)
+- Jakość — timery po teście (2026-12-28)

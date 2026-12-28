@@ -779,7 +779,7 @@ W `Index.tsx` także: `openSettingsTab(tab)` dla pasków stanu danych i synchron
 ## Bezpieczeństwo — reagowanie, wyłącznik awaryjny, zdarzenia (S6.1–S6.4, 2026-11-25)
 
 - **Co robi:** w Ustawieniach → Kopia i dane → O aplikacji jest opcja „Aplikacja działa źle? Pobierz pliki od nowa”. Działa w dwóch krokach: wyrejestrowuje service workera, kasuje pliki aplikacji i wczytuje stronę z sieci, a notatki zostają. Nowa sekcja „Zdarzenia bezpieczeństwa” pokazuje dziennik `kaczy.security.log.v1` po polsku, najnowsze na górze (5, po rozwinięciu wszystkie). Procedury incydentów są w `docs/reagowanie.md`, lista kontrolna przeglądu rocznego w `docs/model-zagrozen.md` §7.
-- **Gdzie jest:** `resetAppFiles`, `isAppFileCache` w `src/lib/registerSW.ts`, przycisk w `src/components/AboutPanel.tsx`, `src/components/settings/SecurityLogPanel.tsx` (`SECURITY_KIND_TEXT`) w `BackupSettings.tsx`.
+- **Gdzie jest:** `resetAppFiles`, `isAppFileCache` w `src/lib/resetAppFiles.ts` (poza kodem startowym), przycisk w `src/components/AboutPanel.tsx`, `src/components/settings/SecurityLogPanel.tsx` (`SECURITY_KIND_TEXT`) w `BackupSettings.tsx`.
 - **Jak działa:** kasowane są tylko pamięci z plikami aplikacji: `workbox-precache*`, `static-assets`, `html-navigations`, `media-assets`, `skin-fonts`, `pdf-fonts`, `ocr-engine`, `mermaid-engine`. Zostają `share-inbox-v1` (udostępnione pliki) i `notki-push` (znaczniki powiadomień). Bez sieci i przy niezapisanej zmianie opcja odmawia z komunikatem. Stan skarbca, urządzenia i data kopii mają już swoje sekcje, więc S6.3 dokłada tylko dziennik.
 - **Ograniczenia i pułapki:** nowa pamięć z plikami aplikacji w `vite.config.ts` wymaga dopisania do `APP_FILE_CACHES`, inaczej wyłącznik jej nie wyczyści.
 - **Testy:** `src/lib/registerSW.test.ts` („resetAppFiles”), `src/components/settings/SecurityLogPanel.test.tsx`.
@@ -1228,3 +1228,10 @@ Sterta z notatkami 29,4 MB, po przejściu wszystkich działów 35,2 MB.
 - **Mniej pracy w tle (5.4).** Zamknięty raport z budowy nie liczy się od nowa (`JournalReport.tsx`), a paczki działów ładują się po jednej (`viewPreload.ts`).
 - **Paczka startowa.** `STARTUP_CHUNKS` w `vite.config.ts` usuwa z list wstępnego pobierania paczki, które start i tak wczytał. To ok. 2 KB gzip. Pułapka: import `lib/storage/keys.ts` w kodzie startowym dokłada ponad 1 KB.
 - **Commit.** zob. `git log`, 2026-12-26.
+
+## Jakość — timery po teście (2026-12-28)
+
+- **Co robi.** Po ostatnim teście w pliku `src/test/setup.ts` kasuje wszystkie czekające `setTimeout`.
+- **Powód.** `sonner` usuwa dymek 200 ms po zamknięciu, także po odmontowaniu. Na wolnym CI timer odpalał po zdjęciu jsdom: „window is not defined” i czerwony przebieg `master` (52137943988) mimo 7078 zielonych testów.
+- **Jak działa.** `globalThis.setTimeout` jest opakowany w `Proxy`, który zapamiętuje identyfikatory, a `afterAll` je kasuje. `vi.useFakeTimers` działa bez zmian.
+- **Commit.** zob. `git log`, 2026-12-28.

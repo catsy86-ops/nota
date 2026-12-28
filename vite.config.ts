@@ -88,6 +88,8 @@ export default defineConfig(() => ({
         // potem trzyma `skin-fonts` niżej. Logo „G” używa Unbounded latin (wght), więc ten plik zostaje w precache.
         globIgnores: [
           "**/screenshot-wide.png",
+          // Skrypty wczytywane przez sam worker (`importScripts`): przeglądarka trzyma je razem z nim.
+          "**/sw-*.js",
           // Ikony 512 px (zwykła i maskowalna): tylko do instalacji i podglądu linku (og:image) — system pobiera je przy
           // instalacji, aplikacja offline ich nie używa (powiadomienia biorą `pwa-192.png`). 2026-11-25: budżet precache.
           "**/pwa-512*.png",
@@ -144,7 +146,7 @@ export default defineConfig(() => ({
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: false,
-        importScripts: ["sw-notifications.js", "sw-share.js"],
+        importScripts: ["sw-notifications.js", "sw-share.js", "sw-offline.js"],
         navigateFallback: "/index.html",
         runtimeCaching: [
           // Silnik OCR Analizatora planów: ścieżka z wersją, więc CacheFirst bez wygasania; po pierwszym pobraniu działa offline.

@@ -13,6 +13,7 @@ import { dataStatusLine, snapshotState } from "@/lib/study/dataStatus";
 import { getSnapshotMarks, parseSnapshotMarks, subscribeSnapshotMarks } from "@/lib/snapshotMarks";
 import { useNow } from "@/lib/dayClock";
 import { openSettingsTab } from "@/lib/settingsDeepLink";
+import { offlineShort, useOfflineReady } from "@/lib/offlineReady";
 
 /**
  * W3.1: „Na telefonie: zapisane · kopia: dziś · zdjęcia w kolejce: 2 · synchronizacja: czeka na sieć” pod szybkimi
@@ -27,12 +28,14 @@ export function DataStatusLine() {
   const marks = useSyncExternalStore(subscribeSnapshotMarks, getSnapshotMarks, getSnapshotMarks);
   const snapshot = useMemo(() => { const m = parseSnapshotMarks(marks); return snapshotState(m.check, m.last); }, [marks]);
   const now = useNow();
+  const offline = useOfflineReady(true);
   const { parts, warn } = dataStatusLine({
     save: save.phase,
     snapshot,
     now,
     photosQueued: photos,
     sync: sync.status === "disabled" ? null : syncTone(sync, online),
+    offline: offlineShort(offline.state),
   });
   // B2.6: zdjęcia w bazie kolejki (też nieudane z poprzedniego uruchomienia) — wejście do ekranu kolejki.
   const [stored, setStored] = useState(0);

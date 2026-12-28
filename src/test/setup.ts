@@ -1,5 +1,21 @@
 import "@testing-library/jest-dom";
 import "fake-indexeddb/auto";
+import { afterAll } from "vitest";
+
+// Timer, który przeżyje ostatni test w pliku, odpala po zdjęciu jsdom: „window is not defined” i czerwone CI mimo
+// zielonych testów (sonner usuwa dymek 200 ms po zamknięciu, także po odmontowaniu). Po pliku nic już nie czeka.
+const pendingTimers = new Set<ReturnType<typeof setTimeout>>();
+globalThis.setTimeout = new Proxy(globalThis.setTimeout, {
+  apply(target, self, args) {
+    const id = Reflect.apply(target, self, args) as ReturnType<typeof setTimeout>;
+    pendingTimers.add(id);
+    return id;
+  },
+});
+afterAll(() => {
+  pendingTimers.forEach((id) => clearTimeout(id));
+  pendingTimers.clear();
+});
 
 Object.defineProperty(window, "matchMedia", {
   writable: true,

@@ -17,6 +17,8 @@ export interface DataStatusInput {
   photosQueued: number;
   /** `null` — urządzenie nie jest w grupie synchronizacji. */
   sync: "connected" | "connecting" | "silent" | "offline" | "error" | "rekeyed" | null;
+  /** Pliki aplikacji w telefonie (`offlineShort`); `null` — jeszcze nie sprawdzone albo nie dotyczy. */
+  offline?: string | null;
 }
 
 
@@ -48,6 +50,7 @@ export function dataStatusLine(s: DataStatusInput): { parts: string[]; warn: boo
   // Pusta kolejka to szum na ekranie Budowy — liczba tylko, gdy coś czeka.
   if (s.photosQueued > 0) parts.push(`zdjęcia w kolejce: ${s.photosQueued}`);
   if (s.sync) parts.push(`synchronizacja: ${SYNC_TEXT[s.sync]}`);
+  if (s.offline) parts.push(s.offline);
   // Ostrzeżenie tylko, gdy dane mogą przepaść: zapis albo kopia nie przeszły, kopii nie ma od tygodnia; brak sieci,
   // przeglądarka bez kopii dziennej i pierwsze uruchomienie (sprawdzenie jeszcze nie było) to nie błąd.
   const stale = (s.snapshot.state === "ok" && startOfDayOf(s.now) - startOfDayOf(s.snapshot.at) >= 7 * 86_400_000) || s.snapshot.state === "error";

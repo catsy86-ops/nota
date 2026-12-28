@@ -172,7 +172,7 @@ export class PdfWriter {
   static async create(): Promise<PdfWriter> {
     const { default: jsPDF } = await import("jspdf");
     const doc = new jsPDF({ unit: "mm", format: "a4" });
-    addPdfFonts(doc);
+    await addPdfFonts(doc);
     return new PdfWriter(doc);
   }
 

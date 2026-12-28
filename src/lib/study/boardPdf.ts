@@ -119,7 +119,7 @@ function drawLabels(doc: Doc, sheet: BoardSheet) {
 export async function buildBoardPdf(sheet: BoardSheet, format: BoardFormat): Promise<Blob> {
   const { default: jsPDF } = await import("jspdf");
   const doc = new jsPDF({ unit: "mm", format: format === "a5" ? "a5" : "a4" });
-  addPdfFonts(doc);
+  await addPdfFonts(doc);
   if (format === "labels") drawLabels(doc, sheet); else drawList(doc, sheet, LIST[format]);
   return doc.output("blob");
 }

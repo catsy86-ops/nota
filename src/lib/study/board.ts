@@ -4,7 +4,7 @@ import { pointType, type Room, type WaterPoint } from "./points";
 import { tradePack } from "./trades/registry";
 
 /**
- * Rozdzielnica (E1 i E2 planu `docs/plan-elektryk-2026-12-26.md`): kolejność obwodów, obwody z punktów budowy i wiersze
+ * Rozdzielnica (E1 i E2 planu `docs-zrobione/plan-elektryk-2026-12-26.md`): kolejność obwodów, obwody z punktów budowy i wiersze
  * opisu do druku. Sama logika — obwody leżą w `yMeasure.ts`, punkty w `yPoints.ts`, akcje na obu w `boardStore.ts`.
  */
 

@@ -36,7 +36,7 @@ function addImagesToPDF(doc: jsPDF, images: string[], margin: number, contentW: 
 export async function exportToPDF(notes: Note[]) {
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   // Polskie znaki: wbudowana Helvetica zamieniała „ż”, „ą”, „ł” na inne znaki (W8.2).
-  addPdfFonts(doc);
+  await addPdfFonts(doc);
   const pageW = doc.internal.pageSize.getWidth();
   const margin = PDF_MARGIN_MM;
   const contentW = pageW - margin * 2;

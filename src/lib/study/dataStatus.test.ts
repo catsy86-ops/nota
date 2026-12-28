@@ -16,6 +16,11 @@ describe("dataStatusLine (W3.1)", () => {
     expect(r.warn).toBe(false);
   });
 
+  it("stan plików do pracy bez zasięgu stoi na końcu i nie ostrzega; bez sprawdzenia nie ma go wcale (2.7)", () => {
+    expect(dataStatusLine({ ...base, sync: "offline", offline: "bez zasięgu: brakuje plików" })).toEqual({ parts: ["Na telefonie: zapisane", "kopia: dziś", "synchronizacja: czeka na sieć", "bez zasięgu: brakuje plików"], warn: false });
+    expect(dataStatusLine({ ...base, offline: null }).parts).toHaveLength(2);
+  });
+
   it("kopia: wczoraj, dni temu; tydzień bez kopii, błąd kopii i błąd zapisu ostrzegają", () => {
     expect(dataStatusLine({ ...base, snapshot: ok(new Date(2026, 11, 5, 23, 0).getTime()) }).parts[1]).toBe("kopia: wczoraj");
     expect(dataStatusLine({ ...base, snapshot: ok(new Date(2026, 11, 2, 9, 0).getTime()) }).parts[1]).toBe("kopia: 4 dni temu");

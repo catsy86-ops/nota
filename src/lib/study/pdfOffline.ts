@@ -5,7 +5,7 @@ import { sameOriginFetch } from "@/lib/net/endpoints";
  * PDF-y Pracy bez sieci (plan Pracy 2026-12-08, P0.1). Kod PDF (jsPDF, `pdfWriter`, protokół, raport, wycena) i czcionki
  * `protokol-*.ttf` są poza precache (budżet), więc bez wyprzedzającego pobrania pierwszy PDF w piwnicy kończył się błędem.
  * Po wejściu do Pracy, w wolnej chwili i tylko z siecią, pobieramy je raz na sesję — Service Worker odkłada je do
- * `static-assets` i `pdf-fonts` (CacheFirst), więc następne użycie działa offline.
+ * `work-files` (`public/sw-offline.js`), więc następne użycie działa offline.
  */
 let started = false;
 

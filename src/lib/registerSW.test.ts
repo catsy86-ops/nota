@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { resetAppFiles, UPDATE_CHECK_MS } from "./registerSW";
+import { UPDATE_CHECK_MS } from "./registerSW";
+import { resetAppFiles } from "./resetAppFiles";
 import { AUTO_UPDATE_IDLE_MS, shouldAutoApply, type UpdateMoment } from "./autoUpdate";
 
 const m = (over: Partial<UpdateMoment> = {}): UpdateMoment => ({ auto: true, waiting: true, unsaved: false, busy: false, hidden: false, idleMs: 0, ...over });

@@ -13,7 +13,7 @@ const SW_URL = "/sw.js";
 /** Co tyle sprawdzamy, czy jest nowa wersja, gdy karta stoi otwarta. */
 export const UPDATE_CHECK_MS = 60 * 60_000;
 
-async function unregisterAppSW() {
+export async function unregisterAppSW() {
   if (!("serviceWorker" in navigator)) return;
   try {
     const regs = await navigator.serviceWorker.getRegistrations();
@@ -28,22 +28,6 @@ async function unregisterAppSW() {
   } catch {
     /* noop */
   }
-}
-
-/** Pamięci z samymi plikami aplikacji (`vite.config.ts`, `runtimeCaching`). Skrzynka udostępnień i znaczniki powiadomień zostają. */
-const APP_FILE_CACHES = new Set(["ocr-engine", "mermaid-engine", "pdf-fonts", "skin-fonts", "html-navigations", "static-assets", "media-assets"]);
-const isAppFileCache = (name: string) => APP_FILE_CACHES.has(name) || name.startsWith("workbox-precache");
-
-/**
- * S6.2: wyłącznik awaryjny po wadliwym wdrożeniu. Wyrejestrowuje workera i kasuje pliki aplikacji,
- * a dane (IndexedDB, localStorage, skrzynka udostępnień) zostawia. Następne wczytanie pobiera wszystko z sieci.
- */
-export async function resetAppFiles(cacheStorage: CacheStorage | undefined = globalThis.caches): Promise<number> {
-  await unregisterAppSW();
-  if (!cacheStorage) return 0;
-  const names = (await cacheStorage.keys()).filter(isAppFileCache);
-  await Promise.allSettled(names.map((n) => cacheStorage.delete(n)));
-  return names.length;
 }
 
 /**
@@ -173,6 +157,10 @@ function watchForUpdates(registration: ServiceWorkerRegistration, hadControllerA
   });
 }
 
+let registering: Promise<void> | null = null;
+/** Pierwsza próba rejestracji: `null` = worker tu nie działa (dev, ramka, `?sw=off`, APK); spełnia się także po nieudanej. */
+export const swRegistering = () => registering;
+
 export function registerServiceWorker() {
   if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
 
@@ -188,7 +176,7 @@ export function registerServiceWorker() {
   // Zapamiętane przed rejestracją: po niej kontroler może się już pojawić.
   const hadControllerAtLoad = !!navigator.serviceWorker.controller;
 
-  window.addEventListener("load", () => {
+  registering = new Promise((settled) => window.addEventListener("load", () => {
     navigator.serviceWorker
       .register(SW_URL, { scope: "/" })
       .then((registration) => {
@@ -212,6 +200,7 @@ export function registerServiceWorker() {
       })
       .catch(() => {
         /* noop */
-      });
-  });
+      })
+      .then(settled);
+  }));
 }

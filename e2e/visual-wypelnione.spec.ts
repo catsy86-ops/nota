@@ -121,7 +121,8 @@ const layout = (value: string) => async (page: Page) => {
 };
 
 const FILLED: Screen[] = [
-  { name: "budowa", path: "/praca", seed: seedStudy, open: async (p) => {
+  // `sw=off`: zrzuty blokują workera, a bez tego linia danych mówiłaby „brakuje plików”.
+  { name: "budowa", path: "/praca?sw=off", seed: seedStudy, open: async (p) => {
     // Na komputerze Praca otwiera się na Nauce, a karta budowy czeka ukryta — stąd klik i `toBeVisible`.
     await p.getByRole("tab", { name: "Budowa", exact: true }).click();
     await expect(p.getByTestId("site-home-card")).toBeVisible();
