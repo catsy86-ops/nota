@@ -187,6 +187,12 @@ describe("dostawa dziś (2.2)", () => {
 describe("przypomnienie: koniec gwarancji", () => {
   const card = (warranty: string) => ({ k1: { id: "k1", name: "Lipowa 5", warranty } });
 
+  it("budowa w archiwum też przypomina o końcu gwarancji", () => {
+    const now = new Date(2026, 9, 20, 12).getTime();
+    const archived = { k1: { id: "k1", name: "Lipowa 5", warranty: "2026-11-01", archived: 1 } };
+    expect(studyReminders([], now, archived)).toEqual([{ kind: "warranty-expiring", siteId: "k1", site: "Lipowa 5", daysLeft: 12 }]);
+  });
+
   it("liczy dni od dzisiejszego dnia lokalnego, także zaraz po północy (w UTC jest jeszcze wczoraj)", () => {
     const night = new Date(2026, 9, 16, 0, 30).getTime();
     expect(studyReminders([], night, card("2026-11-15"))).toEqual([{ kind: "warranty-expiring", siteId: "k1", site: "Lipowa 5", daysLeft: 30 }]);

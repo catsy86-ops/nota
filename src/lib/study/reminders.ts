@@ -39,7 +39,8 @@ export type StudyReminder =
  *   i wciąż niedostarczone — pora zadzwonić do hurtowni (budowy w archiwum pomijamy),
  * - zgłoszenia serwisowe (`service.ts`) z terminem dziś albo zaległym — także na budowie w archiwum,
  * - wyceny zleceń (`jobs`) wysłane klientowi ponad `REMINDER_QUOTE_DAYS` dni temu, wciąż w stanie „Wycena” i bez
- *   przyjęcia ani odrzucenia (znacznik późniejszy niż wysłanie zamyka sprawę; budowy w archiwum pomijamy).
+ *   przyjęcia ani odrzucenia (znacznik późniejszy niż wysłanie zamyka sprawę; budowy w archiwum pomijamy),
+ * - gwarancje (`SiteCard.warranty`) kończące się w ciągu 30 dni, także na budowie w archiwum.
  *
  * Czysta funkcja: przypomnienie znika samo, gdy warunek przestaje być prawdziwy (problem rozwiązany,
  * protokół dopisany). Bez wpisów z budowy — brak przypomnień.
@@ -127,9 +128,9 @@ export function studyReminders(
     if (now - sent > REMINDER_QUOTE_DAYS * DAY_MS) out.push({ kind: "quote-silent", siteId, site: card.name, days: Math.floor((now - sent) / DAY_MS) });
   }
 
-  // B3.10: przypomnienie 30 dni przed końcem gwarancji.
+  // B3.10: przypomnienie 30 dni przed końcem gwarancji, także w archiwum: kończy się długo po robocie (decyzja z 2026-12-28).
   for (const card of Object.values(siteCards)) {
-    if (card.archived !== undefined || !card.warranty) continue;
+    if (!card.warranty) continue;
     const daysLeft = warrantyDaysLeft(card.warranty, today);
     if (daysLeft > 0 && daysLeft <= 30) {
       out.push({ kind: "warranty-expiring", siteId: card.id, site: card.name, daysLeft });
