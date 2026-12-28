@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { FileSpreadsheet, FileText, MessageCircle, Plus, Receipt, X } from "lucide-react";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { Button } from "@/components/ui/button";
+import { useInvoicing } from "@/lib/study/invoicing";
 import { cn } from "@/lib/utils";
 import { haptic } from "@/lib/haptics";
 import { localDayKey } from "@/lib/dayDone";
@@ -48,6 +49,7 @@ export function SiteBillingDues({ site, billing, hours, points }: {
   const st = useMemo(() => siteStatement({ site, billing, hours, points, extras: siteExtraWorks(journal, site.id), invoiced }), [billing, site, hours, points, journal, invoiced]);
   const [invoiceOpen, setInvoiceOpen] = useState(false);
   const toInvoice = leftToInvoice(st, invoiced);
+  const invoicing = useInvoicing();
   const [adding, setAdding] = useState(false);
   const manual = useMemo(() => new Set(billing.payments.map((p) => p.id)), [billing.payments]);
   // Liczymy czekanie od ostatniej wpłaty, a bez wpłat od założenia karty.
@@ -161,9 +163,9 @@ export function SiteBillingDues({ site, billing, hours, points }: {
         </ul>
       )}
 
-      {(toInvoice > 0 || invoiced) && (
+      {(invoiced || (invoicing && toInvoice > 0)) && (
         <Button type="button" variant="outline" size="sm" onClick={() => setInvoiceOpen(true)} className="w-full" data-testid="billing-invoice">
-          <Receipt className="size-4" aria-hidden />{toInvoice > 0 ? `Faktura na ${money(toInvoice)}` : "Faktury tej budowy"}
+          <Receipt className="size-4" aria-hidden />{invoicing && toInvoice > 0 ? `Faktura na ${money(toInvoice)}` : "Faktury tej budowy"}
         </Button>
       )}
       {invoiceOpen && <InvoiceDialog open onOpenChange={setInvoiceOpen} site={site} billing={{ statement: st, billed: invoiced }} />}

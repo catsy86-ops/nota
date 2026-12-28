@@ -101,6 +101,8 @@ const BACKUP_KEYS = [
   "kaczy.study.sitePatterns.v1",
   // Branże włączone w Pracy (tradePrefs.ts) — preferencja, czyszczona przy odczycie.
   "kaczy.study.trades.v1",
+  // „Wystawiam faktury” (invoicing.ts) — przełącznik.
+  "kaczy.study.invoicing.v1",
   // „Moja stawka” (myRate.ts) — liczby do kalkulatora, czyszczone przy odczycie.
   "kaczy.study.myRate.v1",
   // Flagi funkcji w przygotowaniu (src/lib/featureFlags.ts) — zwykłe przełączniki.

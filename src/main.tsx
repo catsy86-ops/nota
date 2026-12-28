@@ -80,6 +80,8 @@ watchDocGeneration();
 
 // Z-13.4: w APK `navigator.share` z plikami przez wtyczkę (WebView go nie ma); PWA modułu nie pobiera.
 if (isNativeShell()) void import("@/lib/native/fileShare").then((m) => m.installShareShim());
+// APK nie aktualizuje się sam: raz dziennie pytanie o nowsze wydanie, po starcie i bez pośpiechu.
+if (isNativeShell()) window.setTimeout(() => void import("@/lib/native/apkUpdate").then((m) => m.startApkUpdates(), () => undefined), 8_000);
 
 // Q3.7: `/?link=web+notatnik:…` z protokołu w manifeście → adres w aplikacji, zanim router go przeczyta.
 applyProtocolLink();

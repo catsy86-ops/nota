@@ -351,3 +351,28 @@ test("po przywróceniu kopii: pytanie o numer ostatniej faktury i korekty, nast�
   await corr.getByTestId("correction-issue").click();
   await expect(dialog.getByTestId("invoice-list")).toContainText("FK/A/2026/001");
 });
+
+test("wyłączone „Wystawiam faktury”: bez przycisków i ustawień KSeF, wystawiona faktura zostaje dostępna", async ({ page }) => {
+  const card = await jobWithItem(page);
+  await expect(card.getByTestId("job-invoice")).toBeVisible();
+  const toggle = async () => {
+    await waitForSaved(page);
+    await page.goto("/?settings=ogolne");
+    await page.getByRole("dialog").getByRole("switch", { name: "Wystawiam faktury" }).click();
+  };
+  const openJob = async () => {
+    await page.goto("/praca");
+    await page.getByRole("tab", { name: "Dziennik" }).click();
+    await openJournalTool(page, "jobs-open");
+    await page.getByTestId("jobs-dialog").getByRole("button", { name: /Kowalski kran/ }).click();
+    await expect(card.getByTestId("job-done")).toBeVisible();
+  };
+  await toggle();
+  await expect(page.getByRole("heading", { name: "Faktury (KSeF): seria numeracji" })).toHaveCount(0);
+  await openJob();
+  await expect(card.getByTestId("job-invoice")).toHaveCount(0);
+  await expect(card.locator('[data-step="invoice"]')).toHaveCount(0);
+  await toggle();
+  await openJob();
+  await expect(card.getByTestId("job-invoice")).toBeVisible();
+});

@@ -45,12 +45,14 @@ function release(p: Picked | null) {
  * numer: wynik spóźniony (zamknięte okno, inny plik) jest zwalniany, nie pokazywany — dlatego okno da się zamknąć także
  * w trakcie wczytywania.
  */
-export function NewAnalysisDialog({ open, onOpenChange, onCreated, handoff, versionOf, nextRev }: {
+export function NewAnalysisDialog({ open, onOpenChange, onCreated, handoff, onHandoffTaken, versionOf, nextRev }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   onCreated: (pid: string) => void;
   /** Plik ze skrzynki albo karty budowy („Do Planów”) — wczytuje się od razu; `siteId` przypisuje analizę do budowy. */
   handoff?: PlanHandoff | null;
+  /** Okno zaczęło wczytywać przekazany plik. */
+  onHandoffTaken?: (handoff: PlanHandoff) => void;
   /** „Nowa wersja planu” (P7): poprzednia wersja (seria, budowa, nazwa, znaczniki) i numer nowej wersji. */
   versionOf?: PlanData | null;
   nextRev?: number;
@@ -59,6 +61,8 @@ export function NewAnalysisDialog({ open, onOpenChange, onCreated, handoff, vers
   const [error, setError] = useState<string | null>(null);
   const [picked, setPicked] = useState<Picked | null>(null);
   const [name, setName] = useState("");
+  /** Nazwa wpisana z pliku: następny plik ją podmienia, nazwy wpisanej ręcznie nie. */
+  const autoName = useRef("");
   const [over, setOver] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const gen = useRef(0);
@@ -87,15 +91,16 @@ export function NewAnalysisDialog({ open, onOpenChange, onCreated, handoff, vers
     setAllPages(false);
   }, [open]);
 
-  // Przekazany plik wczytuje się po otwarciu okna (raz na przekazanie).
+  // Przekazany plik wczytuje się po otwarciu okna (raz na przekazanie); w trakcie innego wczytywania czeka na jego koniec.
   const taken = useRef<PlanHandoff | null>(null);
   useEffect(() => {
-    if (!open || !handoff || taken.current === handoff) return;
+    if (!open || !handoff || busy || taken.current === handoff) return;
     taken.current = handoff;
+    onHandoffTaken?.(handoff);
     void take(handoff.file);
     // `take` zależy od stanu okna, ale wołamy go raz na przekazany plik.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, handoff]);
+  }, [open, handoff, busy]);
 
   /** Wynik wczytania numer `my`: pokazany, gdy nadal aktualny; inaczej zwolniony. */
   const show = (my: number, next: Picked) => {
@@ -140,7 +145,10 @@ export function NewAnalysisDialog({ open, onOpenChange, onCreated, handoff, vers
       } else {
         throw new PlanImportError(kind === "dwg" ? "dwg" : "dxf-binary");
       }
-      setName((n) => n || versionOf?.project.name || file.name.replace(/\.[a-z0-9]{2,5}$/i, "").slice(0, PLAN_NAME_MAX));
+      const before = autoName.current;
+      const next = versionOf?.project.name || file.name.replace(/\.[a-z0-9]{2,5}$/i, "").slice(0, PLAN_NAME_MAX);
+      autoName.current = next;
+      setName((n) => (!n || n === before ? next : n));
     } catch (e) {
       // Przerwane zamknięciem okna — bez komunikatu (okno i tak jest już zamknięte).
       if (gen.current === my && (e as { name?: string })?.name !== "AbortError") setError(errorText(e));

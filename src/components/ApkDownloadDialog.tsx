@@ -2,10 +2,8 @@ import { Bell, CircleCheck, Download, FolderInput, Save, Smartphone } from "luci
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { InstallSteps } from "@/components/InstallHelpDialog";
+import { APK_URL } from "@/lib/native/apkRelease";
 import { openSettingsTab } from "@/lib/settingsDeepLink";
-
-/** Stały adres najnowszego wydania: plik na GitHub Releases musi się zawsze nazywać `notki.apk`. */
-export const APK_URL = "https://github.com/catsy86-ops/nota/releases/latest/download/notki.apk";
 
 const STEPS = [
   { icon: <Save className="size-4" />, text: <>Zrób kopię, jeśli masz tu już notatki. Aplikacja ma <strong>osobną pamięć</strong> i zaczyna pusta.</> },

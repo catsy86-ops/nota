@@ -1,4 +1,5 @@
 import { cardVariant } from "@/components/ui/card";
+import { useInvoicing } from "@/lib/study/invoicing";
 import { cn } from "@/lib/utils";
 import { lazy, Suspense, useMemo, useState } from "react";
 import { CloudUpload, FileText } from "lucide-react";
@@ -17,9 +18,10 @@ const InvoicesDialog = lazy(() => import("@/components/study/InvoicesDialog").th
 
 /** Karta faktur na Dziś: co wystawić (R3.3) i co jeszcze wgrać do KSeF (A5). */
 export function TodayInvoiceDue() {
+  const invoicing = useInvoicing();
   return (
     <>
-      <InvoicesToIssue />
+      {invoicing && <InvoicesToIssue />}
       <InvoicesToUpload />
     </>
   );

@@ -12,6 +12,7 @@ import { QuoteVsActualPanel } from "./QuoteVsActualPanel";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
+import { useInvoicing } from "@/lib/study/invoicing";
 import { cn } from "@/lib/utils";
 import { haptic } from "@/lib/haptics";
 import { localDayKey } from "@/lib/dayDone";
@@ -96,6 +97,8 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
   /** Kwota zlecenia: z wyceny, a gdy jest faktura — z niej; ta sama, którą liczą Należności. */
   const payable = jobPayable(job, invoiceMoney);
   const invoiced = useMemo(() => invoicedJobs(invoices).has(site.id), [invoices, site.id]);
+
+  const invoicing = useInvoicing();
 
   function timelineStep(step: TimelineStep) {
     if (step === "work") setStatus("done");
@@ -249,7 +252,7 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
 
       {open && (
         <div id={`job-${site.id}`} className="space-y-3 border-t border-dashed border-border px-3 pb-3 pt-2.5">
-          <JobTimeline input={{ job, signed, warranty: site.warranty, invoiced }} actionable={TIMELINE_ACTIONS} onStep={timelineStep} />
+          <JobTimeline input={{ job, signed, warranty: site.warranty, invoiced, invoicing }} actionable={TIMELINE_ACTIONS} onStep={timelineStep} />
           <div className="grid grid-cols-2 gap-1 sm:grid-cols-4" role="group" aria-label="Status zlecenia">
             {JOB_STATUSES.map((s) => (
               <button key={s} type="button" onClick={() => setStatus(s)} aria-pressed={job.status === s}
@@ -414,7 +417,7 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
                 <PenLine className="size-4" aria-hidden />{signed ? "Podpisane" : site.signature ? "Podpisz ponownie" : "Podpis odbioru"}
               </Button>
               <Button type="button" size="sm" onClick={sendDonePdf} className="coarse:h-11"><FileCheck className="size-4" aria-hidden />Potwierdzenie wykonania</Button>
-              {job.items.length > 0 && (
+              {job.items.length > 0 && (invoicing || invoiced) && (
                 <Button type="button" variant="outline" size="sm" onClick={() => setInvoiceOpen(true)} className="coarse:h-11" data-testid="job-invoice">
                   <FileCode2 className="size-4" aria-hidden />Faktura
                 </Button>

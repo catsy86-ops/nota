@@ -69,7 +69,10 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
       if (section.expand) scrollRef.current?.querySelector<HTMLElement>(`[aria-controls="${section.expand}"][aria-expanded="false"]`)?.click();
       const target = scrollRef.current && findSettingsTarget(scrollRef.current, section.title);
       if (!target) {
-        if (++tries < 20) flashTimer.current = window.setTimeout(find, 50);
+        // Karta dociągana z sieci (Synchronizacja): czekamy, aż się wczyta, i dopiero wtedy liczymy próby.
+        const loading = scrollRef.current?.querySelector("[data-settings-loading]");
+        if (loading || ++tries < 20) flashTimer.current = window.setTimeout(find, 50);
+        else if (!scrollRef.current) return; // okno zamknięte w trakcie
         // Część sekcji pokazuje się tylko wtedy, gdy jest po co (np. pliki do sprzątnięcia).
         else toast(`„${section.title}”: teraz nie ma tu nic do ustawienia`, { id: "settings-section-missing" });
         return;
@@ -223,7 +226,7 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
             </TabsContent>
 
             <TabsContent value="sync" className="mt-0">
-              <Suspense fallback={<div className="h-40 animate-pulse rounded-card bg-muted/40" aria-hidden />}>
+              <Suspense fallback={<div data-settings-loading className="h-40 animate-pulse rounded-card bg-muted/40" aria-hidden />}>
                 <SyncSettings prefillCode={joinPrefill} prefillV3={joinPrefillV3} />
               </Suspense>
               <div className="pt-4"><SyncFileSection /></div>

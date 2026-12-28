@@ -35,4 +35,10 @@ describe("jobTimeline", () => {
     const r = jobTimeline({ job: { status: "paid", items: [item], doc: { depositPaid: 50 } }, signed: true, invoiced: true, warranty: "2028-11-24" });
     expect(r.every((s) => s.state === "done")).toBe(true);
   });
+
+  it("bez wystawiania faktur nie ma kroku faktury, chyba że faktura już jest", () => {
+    const steps = (invoiced: boolean) => jobTimeline({ ...base, invoiced, invoicing: false }).map((x) => x.step);
+    expect(steps(false)).not.toContain("invoice");
+    expect(steps(true)).toContain("invoice");
+  });
 });

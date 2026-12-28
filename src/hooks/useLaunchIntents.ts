@@ -3,11 +3,13 @@ import type { NavigateFunction } from "react-router-dom";
 import { toast } from "sonner";
 import type { ComposerAction } from "@/lib/composerTypes";
 import { whenNotesReady, type useNotes } from "@/hooks/useNotes";
+import { logDiag } from "@/lib/diagnostics";
 import { useLatestRef } from "@/hooks/useLatestRef";
 import { claimShare, parseShare, SHARE_PATH } from "@/lib/shareTarget";
 import { sweepShareInbox, takeShareInbox } from "@/lib/shareInbox";
 import { importNoteFiles, warnImportedFiles } from "@/lib/inboxFiles";
-import { handOffToPlans, PLANS_URL } from "@/lib/plans/planHandoff";
+import { openFileInPlans } from "@/lib/plans/planHandoff";
+import { isNativeShell } from "@/lib/native/platform";
 
 type AddNote = ReturnType<typeof useNotes>["addNote"];
 
@@ -81,8 +83,7 @@ export function useLaunchIntents(deps: LaunchIntentsDeps) {
             });
           });
           if (toPlans) {
-            handOffToPlans({ file: only });
-            latest.current.navigate(PLANS_URL);
+            openFileInPlans(only, (url) => latest.current.navigate(url));
             return;
           }
         }
@@ -174,5 +175,16 @@ export function useLaunchIntents(deps: LaunchIntentsDeps) {
       }, 300);
     }
     return () => window.clearTimeout(sweep);
+  }, [latest]);
+
+  // APK: PDF albo DXF otwarty z innej aplikacji idzie prosto do „Nowej analizy”.
+  useEffect(() => {
+    if (!isNativeShell()) return;
+    let live = true;
+    void whenNotesReady().then(() => import("@/lib/native/openFile")).then((m) => {
+      if (!live) return;
+      return m.startOpenFiles((file) => openFileInPlans(file, (url) => latest.current.navigate(url)));
+    }).catch((e) => logDiag("warn", "plans", "odbiór plików z innych aplikacji", e));
+    return () => { live = false; };
   }, [latest]);
 }

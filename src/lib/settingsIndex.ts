@@ -1,5 +1,6 @@
 import type { SettingsTab } from "@/lib/settingsDeepLink";
 import { foldName } from "@/lib/study/siteKey";
+import { getInvoicing } from "@/lib/study/invoicing";
 import { isNativeShell } from "@/lib/native/platform";
 
 /**
@@ -20,8 +21,8 @@ interface SettingsEntry {
   also?: readonly string[];
   /** Id elementu, gdy miejsce nie ma nagłówka ani przełącznika o tym tytule. */
   at?: string;
-  /** Sekcja jest tylko w przeglądarce, tylko z zapisem do plików albo tylko z klawiaturą. */
-  only?: "web" | "files" | "keyboard";
+  /** Sekcja jest tylko w przeglądarce, z zapisem do plików, z klawiaturą albo przy włączonym „Wystawiam faktury”. */
+  only?: "web" | "files" | "keyboard" | "invoices";
 }
 
 const ADV = "wyglad-zaawansowane-tresc";
@@ -63,8 +64,9 @@ export const SETTINGS_INDEX: readonly SettingsEntry[] = [
   { title: "Dane firmy", tab: "general", words: "nazwa nip adres telefon konto bankowe protokół wycena faktura pdf należność przypomnienie" },
   { title: "Cennik robocizny (fuchy)", tab: "general", words: "ceny stawka robocizna usługa wycena praca" },
   { title: "Domyślne warunki wyceny", tab: "general", words: "termin zaliczka gwarancja oferta praca" },
-  { title: "Faktury (KSeF): seria numeracji", tab: "general", words: "numer faktury ksef drugi telefon praca" },
-  { title: "Faktury (KSeF): zaszyfrowany plik", tab: "general", words: "eksport faktur ksef hasło praca" },
+  { title: "Wystawiam faktury", tab: "general", words: "firma działalność ksef księgowa faktura ukryj" },
+  { title: "Faktury (KSeF): seria numeracji", tab: "general", only: "invoices", words: "numer faktury ksef drugi telefon praca" },
+  { title: "Faktury (KSeF): zaszyfrowany plik", tab: "general", only: "invoices", words: "eksport faktur ksef hasło praca" },
   { title: "Praca pod robotę", tab: "general", words: "pogoda jedna ręka jesteś przy budowie położenie lokalizacja dolny pasek" },
   { title: "Sprawdź odcisk protokołu", tab: "general", words: "protokół podpis sha oryginał praca" },
   { title: "Twoje imię w Pracy", tab: "general", words: "podpis nazwisko" },
@@ -100,6 +102,7 @@ export const SETTINGS_INDEX: readonly SettingsEntry[] = [
 
 function isAvailable({ only }: SettingsEntry): boolean {
   if (!only) return true;
+  if (only === "invoices") return getInvoicing();
   if (only === "web") return !isNativeShell();
   if (only === "files") return "showSaveFilePicker" in window;
   return !window.matchMedia?.("(pointer: coarse)").matches;

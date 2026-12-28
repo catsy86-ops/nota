@@ -1,3 +1,4 @@
+import { setInvoicing, useInvoicing } from "@/lib/study/invoicing";
 import { scrollToStartWithin } from "@/lib/scrollBehavior";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -160,6 +161,7 @@ export function GeneralSettings() {
   const pricing = usePricing();
   const author = useAuthor();
   const invoiceSeries = useSeries();
+  const invoicing = useInvoicing();
 
   return (
     <div className="space-y-4">
@@ -347,6 +349,14 @@ export function GeneralSettings() {
             className="w-full rounded-field border border-input bg-background px-2.5 py-2 text-base text-foreground outline-hidden focus:ring-2 focus:ring-ring sm:text-sm" />
         </Section>
 
+        <ToggleRow
+          label="Wystawiam faktury"
+          desc="Wyłącz, jeśli nie prowadzisz firmy. Znikną przyciski faktur, paczka dla księgowej i ustawienia KSeF. Wystawione faktury zostają."
+          checked={invoicing}
+          onCheck={setInvoicing}
+        />
+
+        {invoicing && <>
         <Section title="Faktury (KSeF): seria numeracji">
           <Label htmlFor="invoice-series" className="text-xs text-muted-foreground">
             Numer faktury to FV/seria/rok/kolejny, a korekty FK/seria/rok/kolejny. Jeśli faktury wystawiasz z kilku telefonów, każdy powinien mieć inną serię (np. A i B) — wtedy numery się nie powtórzą. Zostaje na tym urządzeniu.
@@ -358,6 +368,7 @@ export function GeneralSettings() {
         <Section title="Faktury (KSeF): zaszyfrowany plik">
           <InvoiceExportSettings />
         </Section>
+        </>}
 
         <Section title="Twoje imię w Pracy">
           <Label htmlFor="study-author" className="text-xs text-muted-foreground">Podpisuje Twoje wpisy, braki i punkty — przy wspólnej budowie widać, kto co zrobił (zostaje na tym urządzeniu)</Label>

@@ -20,6 +20,7 @@ export const PRIVACY: readonly { title: string; items: string[] }[] = [
       "Dyktowanie: głos rozpoznaje usługa przeglądarki albo telefonu, na przykład Google lub Apple. Po pobraniu języka na urządzenie głos z niego nie wychodzi.",
       "Pogoda w dzienniku budowy, gdy ją włączysz: Open-Meteo dostaje przybliżone położenie budowy i dzień.",
       "Szukanie po znaczeniu, gdy pobierzesz model: plik modelu pobiera się z Hugging Face. Notatki nie są tam wysyłane.",
+      "Aplikacja na Androida raz dziennie pyta GitHuba o numer najnowszej wersji. GitHub widzi adres internetowy telefonu. Wyłączysz to w Ustawieniach, w części „Aktualizacje”.",
       "Mapy, WhatsApp, udostępnianie i pliki: dane trafiają tam, gdzie je wyślesz.",
     ],
   },

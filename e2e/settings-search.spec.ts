@@ -28,6 +28,20 @@ test("sekcja w zwiniętym bloku rozwija się; bez polskich znaków też działa"
   await expect(dialog.getByRole("heading", { name: "Poświata" })).toBeInViewport();
 });
 
+test("wolno wczytywana zakładka: wynik czeka na nią, zamiast mówić, że nic tam nie ma", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((r) => { release = r; });
+  await page.route(/SyncSettings.*\.js/, async (route) => { await held; await route.continue(); });
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Szukaj w ustawieniach").fill("dodaj urządzenie");
+  await dialog.getByRole("button", { name: /Dodaj urządzenie/ }).click();
+  await expect(dialog.locator("[data-settings-loading]")).toBeVisible();
+  await page.waitForTimeout(1500); // czas: dłużej niż 20 prób po 50 ms
+  await expect(page.getByText("teraz nie ma tu nic do ustawienia")).toHaveCount(0);
+  release();
+  await expect(dialog.getByRole("heading", { name: "Mam już grupę" })).toBeFocused();
+});
+
 test("brak wyników ma komunikat, a Escape najpierw czyści pole", async ({ page }) => {
   const dialog = page.getByRole("dialog");
   const field = dialog.getByLabel("Szukaj w ustawieniach");

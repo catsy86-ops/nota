@@ -352,6 +352,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Praca — zdjęcia tras przed zakryciem, ściana po ścianie (E7 planu elektryka, 2026-12-27)
 - Praca — następny przegląd i nowy protokół z tych samych obwodów (E8 planu elektryka, 2026-12-27)
 - Praca — kosz wpisów z budowy na 30 dni (2026-12-27)
+- Praca — „Wystawiam faktury” (2026-12-28)
 
 ### Osobiste: Ćwiczenia, Długi, Skarbiec — [`docs/opis/osobiste.md`](docs/opis/osobiste.md)
 
@@ -495,6 +496,8 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Telefon — notatka głosowa (plan mobilny M1.3, 2026-10-18)
 - Ustawienia — stan aktualny (okno, karty, reset, linki, zgoda na dyktowanie)
 - Pobieranie APK ze strony (2026-12-28)
+- Android: informacja o nowej wersji (2026-12-28)
+- Android: PDF i DXF z innej aplikacji (2026-12-28)
 - Pasek boczny — „Trening mózgu” (2026-10-22)
 - Pasek boczny — grupy i nazwa „Terminy” (PW-1, PW-4, 2026-10-26)
 - Ukrywanie działów (PW-3, 2026-10-26)

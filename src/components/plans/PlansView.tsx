@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { usePlan, usePlans } from "@/lib/plans/plansStore";
 import { yjsStore } from "@/lib/yjsStore";
@@ -26,11 +26,23 @@ export default function PlansView() {
   const [handoff, setHandoff] = useState<PlanHandoff | null>(null);
   /** „Nowa wersja planu” (P7): analiza, której kolejną wersję tworzy okno importu. */
   const [versionOf, setVersionOf] = useState<PlanData | null>(null);
+  /** Ostatni plik, który okno już wczytało; inny niż `handoff` znaczy, że czeka, aż okno skończy poprzedni. */
+  const loadedHandoff = useRef<PlanHandoff | null>(null);
   useEffect(() => {
-    const check = () => { const h = takePlanHandoff(); if (h) { setHandoff(h); setCreating(true); } };
+    // Plik z zewnątrz to zawsze nowa analiza, także gdy otwarte było okno „Nowa wersja”.
+    const check = () => { const h = takePlanHandoff(); if (h) { setVersionOf(null); setHandoff(h); setCreating(true); } };
     check();
     return onPlanHandoff(check);
   }, []);
+
+  const onDialogOpenChange = (o: boolean) => {
+    setCreating(o);
+    if (o) return;
+    setVersionOf(null);
+    // Plik doszedł w trakcie tworzenia poprzedniej analizy: okno wraca z nim, zamiast go zgubić.
+    if (handoff && loadedHandoff.current !== handoff) window.setTimeout(() => setCreating(true), 0);
+    else setHandoff(null);
+  };
 
   const open = useCallback((pid: string) => {
     const params = new URLSearchParams(window.location.search);
@@ -61,7 +73,7 @@ export default function PlansView() {
     <div className="w-full" data-testid="plans-view">
       {/* `key`: narzędzia (szkice, propozycje OCR i tras) należą do jednej analizy — inna analiza to świeży edytor. */}
       {plan ? <PlanTradesProvider value={trades}><PlanEditor key={plan.project.id} plan={plan} onBack={close} onOpenPlan={open} onNewVersion={() => { setVersionOf(plan); setCreating(true); }} /></PlanTradesProvider> : <PlansList plans={plans} loaded={loaded} onOpen={open} onNew={() => setCreating(true)} />}
-      <NewAnalysisDialog open={creating} onOpenChange={(o) => { setCreating(o); if (!o) { setHandoff(null); setVersionOf(null); } }} onCreated={open} handoff={handoff} versionOf={versionOf}
+      <NewAnalysisDialog open={creating} onOpenChange={onDialogOpenChange} onCreated={open} handoff={handoff} onHandoffTaken={(h) => { loadedHandoff.current = h; }} versionOf={versionOf}
         nextRev={versionOf ? Math.max(0, ...plans.filter((d) => (d.project.series ?? d.project.id) === (versionOf.project.series ?? versionOf.project.id)).map((d) => d.project.rev ?? 1)) + 1 : undefined} />
     </div>
   );

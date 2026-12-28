@@ -22,9 +22,11 @@ export interface TimelineInput {
   warranty?: string;
   /** Czy jest faktura zwykła (nie korekta) do tej budowy. */
   invoiced: boolean;
+  /** „Wystawiam faktury”; wyłączone usuwa krok faktury, chyba że faktura już jest. */
+  invoicing?: boolean;
 }
 
-export function jobTimeline({ job, signed, warranty, invoiced }: TimelineInput): { step: TimelineStep; state: StepState }[] {
+export function jobTimeline({ job, signed, warranty, invoiced, invoicing = true }: TimelineInput): { step: TimelineStep; state: StepState }[] {
   const finished = job.status === "done" || job.status === "paid";
   const done: Record<TimelineStep, boolean> = {
     quote: job.items.length > 0,
@@ -38,7 +40,7 @@ export function jobTimeline({ job, signed, warranty, invoiced }: TimelineInput):
   // Zaliczka po rozpoczęciu dalszych kroków jest już tylko „pominięta”.
   const pastDeposit = TIMELINE_STEPS.slice(2).some((s) => done[s]) || job.status === "booked";
   let current = false;
-  return TIMELINE_STEPS.map((step) => {
+  return TIMELINE_STEPS.filter((step) => step !== "invoice" || invoicing || invoiced).map((step) => {
     if (done[step]) return { step, state: "done" as const };
     if (step === "deposit" && pastDeposit) return { step, state: "skipped" as const };
     if (!current) { current = true; return { step, state: "current" as const }; }

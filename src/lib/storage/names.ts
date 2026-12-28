@@ -78,6 +78,8 @@ export const PRACA = {
   usage: "kaczy.study.usage.v1",
   /** Branże włączone w Pracy i domyślna dla nowych budów (`study/tradePrefs.ts`). */
   trades: "kaczy.study.trades.v1",
+  /** „Wystawiam faktury” (`study/invoicing.ts`). */
+  invoicing: "kaczy.study.invoicing.v1",
   /** „Moja stawka”: zarobek, składki, koszty i godziny do policzenia stawki (`study/myRate.ts`). */
   myRate: "kaczy.study.myRate.v1",
 } as const;
@@ -153,6 +155,8 @@ export const POWLOKA = {
   debtsFormOpen: "kaczy.debts.formOpen.v1",
   /** Auto-aktualizacja aplikacji (`lib/autoUpdate.ts`), domyślnie włączona. */
   autoUpdate: "kaczy.autoUpdate.v1",
+  /** APK: kiedy ostatnio pytano o nowe wydanie i o którym już powiedziano (`lib/native/apkUpdate.ts`). */
+  apkUpdate: "kaczy.apkUpdate.v1",
   // L2.3: konto i BLIK do wiadomości o długu — wrażliwe (`keys.ts`), poza kopią.
   debtsPayment: "kaczy.debts.payment.v1",
   installBannerDismissed: "kaczy.installBanner.dismissed.v1",

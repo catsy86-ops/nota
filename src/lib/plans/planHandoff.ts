@@ -1,3 +1,5 @@
+import { hiddenViewsStore, isViewShown, setViewHidden } from "@/lib/hiddenViews";
+import { toast } from "@/lib/notify";
 import { PLANS_TAB_VALUE, STUDY_TAB_PARAM } from "@/lib/study/tab";
 
 /**
@@ -19,6 +21,19 @@ const listeners = new Set<() => void>();
 export function handOffToPlans(handoff: PlanHandoff): void {
   pending = handoff;
   listeners.forEach((l) => l());
+}
+
+/**
+ * Plik z innej aplikacji: odkłada go i przechodzi do Planów. Schowaną zakładkę włącza z powrotem — bez niej nikt nie
+ * odebrałby pliku, a użytkownik właśnie po nią sięgnął.
+ */
+export function openFileInPlans(file: File, navigate: (url: string) => void): void {
+  if (!isViewShown(hiddenViewsStore.get(), "plans")) {
+    setViewHidden("plans", false);
+    toast("Włączono zakładkę Plany", { description: "Schowasz ją znowu w Ustawieniach, w części Wygląd." });
+  }
+  handOffToPlans({ file });
+  navigate(PLANS_URL);
 }
 
 /** Odbiera odłożony plik (raz). */

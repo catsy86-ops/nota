@@ -4,16 +4,18 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { APP_VERSION } from "@/content/changelog";
 import { setAutoUpdate, useAutoUpdate } from "@/lib/autoUpdate";
+import { isNativeShell } from "@/lib/native/platform";
 import { getSwInfo, refreshToLatest, subscribeSwInfo } from "@/lib/registerSW";
 import { Section, ToggleRow } from "./SettingsShared";
 
 /**
  * Ustawienia → Ogólne → „Aktualizacje”: „Sprawdź aktualizacje” (sprawdza i od razu instaluje nową wersję) i przełącznik
- * auto-aktualizacji (`lib/autoUpdate.ts`). Bez service workera (tryb deweloperski, aplikacja Android) przycisku nie ma.
+ * auto-aktualizacji (`lib/autoUpdate.ts`). W aplikacji na Androida pyta o nowe wydanie APK (`lib/native/apkUpdate.ts`).
  */
 export function UpdateSettings() {
   const sw = useSyncExternalStore(subscribeSwInfo, getSwInfo, getSwInfo);
   const auto = useAutoUpdate();
+  const native = isNativeShell();
   const [busy, setBusy] = useState(false);
 
   async function refresh() {
@@ -26,13 +28,30 @@ export function UpdateSettings() {
     else if (r === "applying") toast("Instaluję nową wersję…", { description: "Aplikacja za moment się odświeży." });
   }
 
+  async function checkNative() {
+    setBusy(true);
+    const { checkApk, tellNewApk } = await import("@/lib/native/apkUpdate");
+    const r = await checkApk().finally(() => setBusy(false));
+    if (r === "current") toast.success("Masz najnowszą wersję", { description: `Wersja ${APP_VERSION}.` });
+    else if (r === "offline") toast.error("Nie udało się sprawdzić", { description: "Sprawdź połączenie z internetem i spróbuj ponownie." });
+    else tellNewApk(r.newer);
+  }
+
   return (
     <div id="ogolne-aktualizacje" className="scroll-mt-14 space-y-4">
       <Section title="Aktualizacje">
         <div className="flex flex-wrap items-center gap-3">
-          {sw.state === "off" ? (
+          {native ? (
             <>
-              <p className="ui-hint">Tutaj aktualizacja działa inaczej: w aplikacji na Androida nową wersją jest nowy plik APK, a w trybie deweloperskim pliki są zawsze świeże.</p>
+              <Button size="sm" onClick={() => void checkNative()} disabled={busy} className="gap-1.5 coarse:h-11">
+                <RefreshCw className={busy ? "animate-spin motion-reduce:animate-none" : undefined} aria-hidden />
+                {busy ? "Sprawdzanie…" : "Sprawdź aktualizacje"}
+              </Button>
+              <span className="ui-meta">Wersja {APP_VERSION}</span>
+            </>
+          ) : sw.state === "off" ? (
+            <>
+              <p className="ui-hint">W trybie deweloperskim pliki są zawsze świeże.</p>
               <span className="ui-meta">Wersja {APP_VERSION}</span>
             </>
           ) : (
@@ -46,6 +65,12 @@ export function UpdateSettings() {
           )}
         </div>
       </Section>
+      {native && <ToggleRow
+        label="Sprawdzaj nową wersję raz dziennie"
+        desc="Aplikacja pyta GitHuba tylko o numer najnowszego wydania. Gdy jest nowsze, zobaczysz dymek z przyciskiem „Pobierz”."
+        checked={auto}
+        onCheck={setAutoUpdate}
+      />}
       {/* Bez workera (APK, tryb deweloperski) nie ma czego instalować w tle — przełącznik nic by nie zmieniał. */}
       {sw.state !== "off" && <ToggleRow
         label="Aktualizuj automatycznie"

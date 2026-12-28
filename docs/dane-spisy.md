@@ -76,6 +76,7 @@ Klucze z literałów w `src/` (bez testów); że niczego nie brakuje, pilnuje `s
 | `kaczy.daySig.written.v1` | `components/skins/DaySignature.tsx` | — |
 | `kaczy.dayDone.v1` | `lib/dayDone.ts` | — |
 | `kaczy.autoUpdate.v1` | `lib/storage/names.ts`, `lib/autoUpdate.ts` | tak |
+| `kaczy.apkUpdate.v1` | `lib/storage/names.ts`, `lib/native/apkUpdate.ts` | nie |
 | `kaczy.debts.formOpen.v1` | `components/debts/DebtsView.tsx` | — |
 | `kaczy.debts.payment.v1` | `lib/storage/names.ts`, `lib/debts/payment.ts` | — (wrażliwy, L2.3) |
 | `kaczy.debtsHideAmounts.v1` | `lib/debts/hideAmounts.ts` | — |
@@ -181,6 +182,7 @@ Klucze z literałów w `src/` (bez testów); że niczego nie brakuje, pilnuje `s
 | `kaczy.study.tab.v1` | `lib/study/tab.ts` | — |
 | `kaczy.study.myRate.v1` | `lib/study/myRate.ts` (zarobek, składki, koszty i godziny do „Mojej stawki”) | tak |
 | `kaczy.study.trades.v1` | `lib/study/tradePrefs.ts` (włączone branże Pracy i domyślna dla nowych budów) | tak |
+| `kaczy.study.invoicing.v1` | `lib/study/invoicing.ts` („Wystawiam faktury”) | tak |
 | `kaczy.study.usage.v1` | `lib/study/usage.ts` | — |
 | `kaczy.study.weather.v1` | `lib/study/weatherPrefs.ts` | — |
 | `kaczy.study.journalFilter.v1` (`sessionStorage`) | `components/study/StudyJournal.tsx` | — |

@@ -25,6 +25,29 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Plik PDF albo DXF z innej aplikacji trafia do Planów (`OpenFilePlugin`). Komunikatory i menedżery plików
+                 podają DXF jako `octet-stream`, stąd ogólny typ; inny plik kończy się komunikatem w „Nowej analizie”. -->
+            <intent-filter android:label="@string/open_in_plans">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" android:mimeType="application/pdf" />
+                <data android:scheme="content" android:mimeType="image/vnd.dxf" />
+                <data android:scheme="content" android:mimeType="image/x-dxf" />
+                <data android:scheme="content" android:mimeType="application/dxf" />
+                <data android:scheme="content" android:mimeType="application/x-dxf" />
+                <data android:scheme="content" android:mimeType="application/octet-stream" />
+            </intent-filter>
+            <intent-filter android:label="@string/open_in_plans">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/pdf" />
+                <data android:mimeType="image/vnd.dxf" />
+                <data android:mimeType="image/x-dxf" />
+                <data android:mimeType="application/dxf" />
+                <data android:mimeType="application/x-dxf" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+
         </activity>
 
         <provider

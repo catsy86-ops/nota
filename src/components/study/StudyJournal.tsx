@@ -1,5 +1,6 @@
 import { Fragment, lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useState, type MouseEvent } from "react";
 import { flushSync } from "react-dom";
+import { useInvoicing } from "@/lib/study/invoicing";
 import { weekSeparators } from "@/lib/study/journalWeeks";
 import { Archive, Car, FileArchive, Clock, ChevronDown, ChevronRight, FileText, Flag, Images, LayoutGrid, MapPin, PackageCheck, Receipt, Plus, Search, SlidersHorizontal, Sunrise, Trash2, TriangleAlert, Truck, Wrench, X } from "lucide-react";
 import { studyReminders } from "@/lib/study/reminders";
@@ -187,6 +188,7 @@ export function StudyJournal({ onPractice, cardRequest = 0 }: { onPractice: (top
     [van, journal],
   );
   const wholesaleCount = wholesale.length + (vanBuy.length > 0 ? 1 : 0);
+  const invoicing = useInvoicing();
   // W2.3: narzędzia dziennika w arkuszu „Narzędzia” — kolejność w grupie jak dawniej w pasku.
   const tools: JournalTool[] = [
     { testId: "start-day-open", group: "Dzień", label: "Zacznij dzień", icon: <Sunrise />, onSelect: () => show("startDay") },
@@ -198,7 +200,7 @@ export function StudyJournal({ onPractice, cardRequest = 0 }: { onPractice: (top
     ...(wholesaleCount > 0 ? [{ testId: "wholesale-open", group: "Materiał" as const, label: `Do hurtowni (${wholesaleCount})`, icon: <PackageCheck />, onSelect: () => show("wholesale") }] : []),
     { testId: "jobs-open", group: "Pieniądze", label: jobs.size > 0 ? `Zlecenia (${jobs.size})` : "Zlecenia", icon: <Wrench />, badge: unpaid > 0 ? <span className="font-mono tabular-nums text-primary-ink">{money(unpaid)}</span> : undefined, onSelect: () => show("jobs") },
     ...(invoiceCount > 0 ? [{ testId: "invoices-open", group: "Pieniądze" as const, label: `Faktury (${invoiceCount})`, icon: <Receipt />, onSelect: () => show("invoices") }] : []),
-    { testId: "accountant-open", group: "Pieniądze", label: "Dla księgowej", icon: <FileArchive />, onSelect: () => show("accountant") },
+    ...(invoicing || invoiceCount > 0 ? [{ testId: "accountant-open", group: "Pieniądze" as const, label: "Dla księgowej", icon: <FileArchive />, onSelect: () => show("accountant") }] : []),
   ];
   const archivedCount = used.filter((x) => x.archived !== undefined).length;
   const sites = used.filter((x) => x.archived === undefined || showArchived || x.id === filter.site);

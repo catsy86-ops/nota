@@ -2689,3 +2689,11 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 - **Ograniczenia i pułapki.** Kosza nie ma w kopii JSON, więc nie przejdzie na nowy telefon samą kopią. Wczytanie kopii na tym samym urządzeniu kosza nie rusza. Wpis usunięty w starszej wersji aplikacji do kosza nie trafia. Wczytanie paczki `.budowa` albo kopii, w której wpis jeszcze jest, oddaje go do Dziennika. Wpis usunięty na telefonie z zegarem w przyszłości czeka dłużej niż 30 dni.
 - **Testy.** `yJournalTrash.test.ts` (scalanie dwóch dokumentów, starsza wersja, terminy), `journalTrash.test.ts` (pliki, kopia, usunięcie budowy), `JournalTrashDialog.test.tsx`, `JournalEntrySheet.test.tsx`; `e2e/journal-trash.spec.ts` (przywrócenie po odświeżeniu, trwałe usunięcie, axe, 44 px).
 - **Commit.** zob. `git log` (kosz wpisów), 2026-12-27.
+
+## Praca — „Wystawiam faktury” (2026-12-28)
+
+- **Co robi.** Przełącznik w Ustawienia → Ogólne → Praca, domyślnie włączony. Wyłączony chowa: „Do wystawienia” na Dziś, „Faktura” w zleceniu i rozliczeniu budowy, krok „Faktura” na osi zlecenia, „Dla księgowej” oraz sekcje „Faktury (KSeF)” w Ustawieniach i ich wyniki w szukaniu.
+- **Gdzie.** `src/lib/study/invoicing.ts` (`useInvoicing`, `getInvoicing`, `setInvoicing`, klucz `kaczy.study.invoicing.v1`, w kopii), użycie w `TodayInvoiceDue.tsx`, `SiteBillingDues.tsx`, `SiteJobPanel.tsx`, `StudyJournal.tsx`, `GeneralSettings.tsx`, `jobTimeline.ts` (`invoicing`), `settingsIndex.ts` (`only: "invoices"`).
+- **Jak działa.** Chowa tylko wejścia; dane się nie zmieniają. Gdy budowa ma fakturę, przycisk i krok zostają, tak samo „Faktury (N)” i karta „Do wgrania do KSeF”, bo dotyczą istniejących dokumentów.
+- **Ograniczenia.** Ustawienie jest na urządzenie, synchronizacja go nie przenosi. Kilometrówka działa dalej, ale paczki ZIP z nią nie ma bez faktur.
+- **Testy.** `src/lib/study/jobTimeline.test.ts`, `e2e/invoice.spec.ts`.
