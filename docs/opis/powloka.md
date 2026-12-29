@@ -29,13 +29,18 @@ Część opisu technicznego Notatnika (spis: [`opis.md`](../../opis.md)). Stan b
 - **Testy.** `src/components/OnboardingTour.test.tsx`.
 - **Commit.** zob. `git log` (PW2), 2026-12-23.
 
-## Telefon — numer wersji APK i klucz podpisu (2026-12-26)
+## Telefon — numer wersji APK i klucz podpisu (2026-12-29)
 
-- **Co robi.** Numer APK (`versionCode`) to czas commita w minutach, liczony tak samo na komputerze i na GitHubie, więc nowszy commit zawsze ma wyższy numer. Tag `apk-*` bez klucza podpisu kończy przebieg błędem zamiast budować wersję próbną, której nie da się zaktualizować.
-- **Gdzie jest.** `.github/workflows/android.yml`, `scripts/apk-local.ps1`, `android/app/build.gradle`.
-- **Ograniczenia.** Aktualizacja wymaga tego samego klucza. Nie sprawdzono jeszcze na telefonie ani prawdziwym przebiegiem workflow.
-- **Testy.** `src/test/apkVersion.test.ts` (oba miejsca liczą tym samym wzorem).
-- **Commit.** W commicie z tym wpisem, 2026-12-26.
+- **Co robi.** Numer APK (`versionCode`) to czas commita w minutach, liczony tak samo na komputerze i na GitHubie, więc nowszy commit zawsze ma wyższy numer. Klucz podpisu nie jest dostępny dla kodu z paczek npm i Gradle. Gotowy plik przechodzi kontrolę uprawnień i certyfikatu, a obok powstaje spis bibliotek.
+- **Gdzie jest.** `.github/workflows/android.yml` (zadania `build` i `sign`), `scripts/apk-local.ps1`, `scripts/check-apk.mjs`, `scripts/apk-policy.mjs` (dozwolone uprawnienia, otwarte komponenty, odcisk certyfikatu), `scripts/sbom.mjs`, `android/app/build.gradle` (bez `signingConfig`).
+- **Jak działa.**
+  - `build` nie widzi sekretów i oddaje APK bez podpisu z sumą SHA-256. `sign` działa w środowisku `release`, nie instaluje paczek, sprawdza sumę, podpisuje `apksigner`em i porównuje certyfikat. Uruchamia go tag `apk-*` albo ręczny przebieg z opcją `sign`; brak klucza to błąd.
+  - Skrypt lokalny pyta o hasło na początku, ale oddaje je dopiero `apksigner`owi. Plik trafia do `dist-apk` po udanej kontroli.
+  - `check-apk.mjs plik.apk [--signed]` czyta scalony manifest z gotowego pliku (`aapt2`), bo aktualizacja wtyczki może dołożyć uprawnienie niewidoczne w naszym manifeście. Zatrzymuje też `debuggable`, `testOnly`, `allowBackup` i `usesCleartextTraffic`.
+  - Spis CycloneDX: npm z `package-lock.json`, biblioteki z `releaseRuntimeClasspath`, pliki z `scripts/vendored-assets.json`.
+- **Ograniczenia i pułapki.** Aktualizacja wymaga tego samego klucza. Nowe uprawnienie trzeba świadomie dopisać do `apk-policy.mjs`. Środowisko `release` z zatwierdzaniem i sekretami zakłada właściciel w ustawieniach GitHuba; samo wpisanie nazwy w pliku nie włącza zatwierdzania. Przebieg na GitHubie nie był jeszcze uruchomiony. Ręczny przebieg bez podpisu daje plik, którego telefon nie zainstaluje (dawniej wersję próbną).
+- **Testy.** `src/test/apkVersion.test.ts`, `src/test/apkPolicy.test.ts`. Skrypt lokalny sprawdzony z kluczem próbnym (odrzucony certyfikat), kontrola także na `notki-29975480-62600a6f.apk`.
+- **Commit.** Zob. `git log`, 2026-12-29.
 
 ## Telefon — próba APK na emulatorze (Fala 1, 2026-12-12)
 

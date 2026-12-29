@@ -4,10 +4,11 @@
 
 .DESCRIPTION
   Hasła czyta z klawiatury (Read-Host -AsSecureString) i trzyma tylko w zmiennych tego procesu — nie zapisuje ich
-  w pliku ani w historii. Numer wersji (versionCode) to czas ostatniego commita w minutach — tak samo
+  w pliku ani w historii. Dostaje je tylko apksigner: npm i Gradle uruchamiają kod z paczek, więc budują APK bez podpisu.
+  Numer wersji (versionCode) to czas ostatniego commita w minutach — tak samo
   liczy .github/workflows/android.yml. Nazwa wersji to krótki hash (z dopiskiem „-zmiany”, gdy drzewo nie jest czyste).
-  Wynik: dist-apk\notki-<numer>-<hash>.apk i odcisk SHA-256 certyfikatu —
-  przy każdej wersji ma być ten sam, inaczej telefon nie przyjmie aktualizacji.
+  Wynik: dist-apk\notki-<numer>-<hash>.apk i spis bibliotek (.sbom.json). Na końcu scripts\check-apk.mjs sprawdza uprawnienia
+  i certyfikat: przy każdej wersji ma być ten sam, inaczej telefon nie przyjmie aktualizacji.
 
   Zamiast pytania o hasło można ustawić NOTKI_KEYSTORE_PASSWORD (i NOTKI_KEY_PASSWORD) przed uruchomieniem. Skrypt
   czyści zmienne swojego procesu; ustawione w Twojej sesji PowerShella usuń potem sam (Remove-Item Env:NOTKI_*).
@@ -44,15 +45,17 @@ try {
   $name = (git rev-parse --short HEAD).Trim()
   if (git status --porcelain) { $name = "$name-zmiany" }
 
-  if (-not $env:NOTKI_KEYSTORE_PASSWORD) {
-    $env:NOTKI_KEYSTORE_PASSWORD = ConvertTo-Plain (Read-Host "Hasło magazynu kluczy" -AsSecureString)
-  }
-  if (-not $env:NOTKI_KEY_PASSWORD) {
-    $keyPw = ConvertTo-Plain (Read-Host "Hasło klucza (Enter = to samo)" -AsSecureString)
-    $env:NOTKI_KEY_PASSWORD = if ($keyPw) { $keyPw } else { $env:NOTKI_KEYSTORE_PASSWORD }
-  }
-  $env:NOTKI_KEYSTORE_FILE = (Resolve-Path $Keystore).Path
-  $env:NOTKI_KEY_ALIAS = $Alias
+  $sdk = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { Join-Path $env:LOCALAPPDATA "Android\Sdk" }
+  $tools = Get-ChildItem (Join-Path $sdk "build-tools") -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^[0-9.]+$' } | Sort-Object { [version]$_.Name } | Select-Object -Last 1
+  if (-not $tools) { throw "Brak build-tools w $sdk — bez nich nie da się podpisać APK." }
+
+  $ksPw = $env:NOTKI_KEYSTORE_PASSWORD
+  if (-not $ksPw) { $ksPw = ConvertTo-Plain (Read-Host "Hasło magazynu kluczy" -AsSecureString) }
+  $keyPw = $env:NOTKI_KEY_PASSWORD
+  if (-not $keyPw) { $keyPw = ConvertTo-Plain (Read-Host "Hasło klucza (Enter = to samo)" -AsSecureString) }
+  if (-not $keyPw) { $keyPw = $ksPw }
+  # Hasła wracają do środowiska dopiero na czas podpisu.
+  Remove-Item Env:NOTKI_KEYSTORE_PASSWORD, Env:NOTKI_KEY_PASSWORD, Env:NOTKI_KEYSTORE_FILE -ErrorAction SilentlyContinue
   $env:NOTKI_VERSION_CODE = "$code"
   $env:NOTKI_VERSION_NAME = $name
   # Antywirus skanujący HTTPS psuje certyfikaty Gradle'a (PKIX) — magazyn zaufania Windows (plan APK §0a).
@@ -71,25 +74,28 @@ try {
     if ($LASTEXITCODE) { throw "gradlew assembleRelease zakończył się kodem $LASTEXITCODE (pełny wynik: $log)" }
   } finally { Pop-Location }
 
-  $apk = "android\app\build\outputs\apk\release\app-release.apk"
-  if (-not (Test-Path $apk)) { throw "Nie powstał $apk — sprawdź, czy klucz podpisu został użyty." }
+  $apk = "android\app\build\outputs\apk\release\app-release-unsigned.apk"
+  if (-not (Test-Path $apk)) { throw "Nie powstał $apk." }
   New-Item -ItemType Directory -Force dist-apk | Out-Null
   $out = "dist-apk\notki-$code-$name.apk"
-  Copy-Item $apk $out -Force
+  $work = Join-Path $env:TEMP "notki-podpis.apk"
+  & (Join-Path $tools.FullName "zipalign.exe") -P 16 -f 4 $apk $work
+  if ($LASTEXITCODE) { throw "zipalign zakończył się kodem $LASTEXITCODE" }
+  $env:NOTKI_KEYSTORE_PASSWORD = $ksPw
+  $env:NOTKI_KEY_PASSWORD = $keyPw
+  try {
+    java -jar (Join-Path $tools.FullName "lib\apksigner.jar") sign --ks (Resolve-Path $Keystore).Path --ks-key-alias $Alias --ks-pass env:NOTKI_KEYSTORE_PASSWORD --key-pass env:NOTKI_KEY_PASSWORD $work
+    if ($LASTEXITCODE) { throw "Podpis się nie udał — sprawdź hasło i alias klucza." }
+  } finally { Remove-Item Env:NOTKI_KEYSTORE_PASSWORD, Env:NOTKI_KEY_PASSWORD -ErrorAction SilentlyContinue }
 
-  # Podpis i odcisk certyfikatu — porównaj z poprzednią wersją przed instalacją aktualizacji.
-  $sdk = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { Join-Path $env:LOCALAPPDATA "Android\Sdk" }
-  $tools = Get-ChildItem (Join-Path $sdk "build-tools") -Directory -ErrorAction SilentlyContinue | Sort-Object { [version]($_.Name -replace '[^0-9.]', '') } | Select-Object -Last 1
-  if ($tools) {
-    $signer = Join-Path $tools.FullName "apksigner.bat"
-    $certs = cmd /c "`"$signer`" verify --print-certs `"$out`""
-    if ($LASTEXITCODE) { throw "apksigner: APK nie jest poprawnie podpisany." }
-    $certs | Where-Object { $_ -match "SHA-256 digest" } | ForEach-Object { Write-Host "Certyfikat $_" }
-  } else {
-    Write-Warning "Brak build-tools w $sdk — pomijam sprawdzenie podpisu."
-  }
+  # Uprawnienia, podpis i certyfikat. Plik trafia do dist-apk dopiero po kontroli.
+  node scripts\check-apk.mjs $work --signed
+  if ($LASTEXITCODE) { throw "APK nie przeszedł kontroli — nie instaluj go." }
+  Move-Item $work $out -Force
+  node scripts\sbom.mjs ($out -replace '\.apk$', '.sbom.json')
+  if ($LASTEXITCODE) { Write-Warning "Spis bibliotek nie powstał (APK jest w porządku)." }
   Write-Host "Gotowe: $out (versionCode $code, versionName $name)"
 } finally {
-  Remove-Item Env:NOTKI_KEYSTORE_PASSWORD, Env:NOTKI_KEY_PASSWORD, Env:NOTKI_KEYSTORE_FILE, Env:NOTKI_KEY_ALIAS, Env:NOTKI_VERSION_CODE, Env:NOTKI_VERSION_NAME -ErrorAction SilentlyContinue
+  Remove-Item (Join-Path $env:TEMP "notki-podpis.apk"), Env:NOTKI_VERSION_CODE, Env:NOTKI_VERSION_NAME -ErrorAction SilentlyContinue
   Pop-Location
 }

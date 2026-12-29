@@ -94,7 +94,7 @@ Krótki zapis decyzji, które łatwo podważyć przy następnej zmianie (Plan-no
   - **Osobne dane.** Powłoka ma źródło `https://localhost`, więc jej baza jest osobna od PWA — telefon z APK dołącza do grupy synchronizacji jak nowe urządzenie.
   - **`allowBackup="false"`:** kopia systemowa Androida wyniosłaby do chmury Google bazę z notatkami i kluczami grupy. Kopię robi aplikacja (plik kopii, synchronizacja).
   - **CSP jako `<meta>`** generowane z `vercel.json` (`scripts/cap-prepare.mjs`) — WebView nie dostaje nagłówków; dyrektywy działające tylko w nagłówku odpadają.
-  - **Klucz podpisu tylko w sekretach CI**, nigdy w repozytorium. Bez sekretów workflow buduje APK próbny (debug), który nie zaktualizuje poprzedniego.
+  - **Klucz podpisu tylko w sekretach środowiska `release`**, nigdy w repozytorium. Zadanie budujące go nie widzi (krok 29, 2026-12-29); bez klucza przebieg daje APK bez podpisu.
 - **Niesprawdzone (wymaga telefonu, F1.0):** alarm przy zamkniętej aplikacji, po restarcie i w trybie oszczędzania; most Capacitora pod `script-src 'self'` na starszych WebView; akcje powiadomień przy zimnym starcie. Jeśli próba się nie powiedzie, wracamy do Web Push — port `ReminderSink` zostaje.
 - **Kod:** `capacitor.config.ts`, `android/`, `.github/workflows/android.yml`, `scripts/cap-prepare.mjs`, `src/lib/native/platform.ts`, `src/lib/reminders/` (`sink.ts`, `nativePlan.ts`, `nativeSink.ts`), `src/components/settings/PushSettings.tsx` (`NativeAlarmSettings`).
 

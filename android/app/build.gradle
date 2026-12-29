@@ -17,21 +17,9 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    // Klucz podpisu tylko z sekretów CI (.github/workflows/android.yml) — nigdy w repozytorium.
-    def keystorePath = System.getenv("NOTKI_KEYSTORE_FILE")
-    signingConfigs {
-        release {
-            if (keystorePath) {
-                storeFile file(keystorePath)
-                storePassword System.getenv("NOTKI_KEYSTORE_PASSWORD")
-                keyAlias System.getenv("NOTKI_KEY_ALIAS")
-                keyPassword System.getenv("NOTKI_KEY_PASSWORD")
-            }
-        }
-    }
     buildTypes {
         release {
-            if (keystorePath) signingConfig signingConfigs.release
+            // Bez podpisu: Gradle uruchamia kod wtyczek i nie dostaje klucza. Podpisuje apksigner w android.yml albo scripts/apk-local.ps1.
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
