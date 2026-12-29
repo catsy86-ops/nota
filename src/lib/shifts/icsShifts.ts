@@ -119,7 +119,8 @@ export function planShiftsFromIcs(text: string, data: PlanData, typeId: string, 
   const candidates: Candidate[] = [];
   let repeating = 0;
   for (const e of events) {
-    if (e.repeat !== "none") repeating += 1;
+    // Corocznych Grafik nie rozwija (patrz `parseRule`), więc nie liczy ich jako rozwiniętych.
+    if (e.repeat !== "none" && e.repeat !== "yearly") repeating += 1;
     for (const key of occurrenceKeys(e, todayKey)) candidates.push({ key, entry: { type: typeId } });
   }
   return finishPlan(candidates, data, skipped, repeating);

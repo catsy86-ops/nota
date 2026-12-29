@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 import type { ReaderMode } from "@/lib/composerTypes";
 import { splitWikiTarget } from "@/lib/wikiLinks";
 import { onHeadingRequest, requestHeading, scrollToHeading, takePendingHeading } from "@/lib/wikiHeading";
-import { Fragment, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useOriginFromTile } from "@/hooks/useOriginFromTile";
@@ -40,6 +40,8 @@ import { AttachmentsReadOnlyList } from "./AttachmentsList";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { copyNoteToClipboard } from "@/lib/noteMarkdown";
 import { highlightTokens } from "@/lib/searchQuery";
+import { matchParts, matchSnippets } from "@/lib/searchHighlight";
+import { Marked } from "@/components/SearchMarks";
 import { useOverlayHistory } from "@/hooks/useOverlayHistory";
 import { PropCell } from "@/components/NoteTable";
 import { useFeatureFlags } from "@/lib/featureFlags";
@@ -108,27 +110,8 @@ const ZOOM_DEFAULT = 1.1;
 /** Skala wejścia/wyjścia — przy origin w kaflu daje kilkadziesiąt px drogi „z kafla”. */
 const ENTER_SCALE = 0.94;
 
-function escRx(s: string) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
-
-function buildSnippets(text: string, tokens: string[], max = 3) {
-  if (!tokens.length || !text) return [];
-  const rx = new RegExp(tokens.map(escRx).join("|"), "gi");
-  const out: { before: string; match: string; after: string }[] = [];
-  const seen = new Set<number>();
-  let m: RegExpExecArray | null;
-  while ((m = rx.exec(text)) && out.length < max) {
-    const start = Math.max(0, m.index - 40);
-    if (seen.has(start)) continue;
-    seen.add(start);
-    const end = m.index + m[0].length;
-    out.push({
-      before: (start > 0 ? "…" : "") + text.slice(start, m.index),
-      match: m[0],
-      after: text.slice(end, end + 60) + (end + 60 < text.length ? "…" : ""),
-    });
-  }
-  return out;
-}
+/** Zaznaczenie w czytniku jest mocniejsze niż w kaflu. */
+const READER_MARK = "bg-primary/30";
 
 export function NoteReader({ note, mode, searchQuery, knownTitles, wikiIndex, onClose, onStep, canPrev = false, canNext = false, onEdit, onShow, resolveTitle, onToggleChecklist, propDefs = [], onUpdateProps, splitNote = null, onSplit }: Props) {
   useOverlayHistory(true, onClose);
@@ -201,9 +184,10 @@ export function NoteReader({ note, mode, searchQuery, knownTitles, wikiIndex, on
     return () => window.removeEventListener("keydown", onArrow);
   }, [onStep]);
 
-  const tokens = highlightTokens(searchQuery);
-  const snippets = buildSnippets(note.content || "", tokens);
-  const titleHits = tokens.some((t) => note.title.toLowerCase().includes(t.toLowerCase())) ? 1 : 0;
+  const tokens = useMemo(() => highlightTokens(searchQuery), [searchQuery]);
+  // Dopasowanie bez ogonków przechodzi całą treść znak po znaku, więc nie przy każdym renderze.
+  const snippets = useMemo(() => matchSnippets(note.content || "", tokens), [note.content, tokens]);
+  const titleHits = matchParts(note.title, tokens).some((p) => p.hit) ? 1 : 0;
   const backlinks = useMemo(() => (showBacklinks ? backlinksOf(note, wikiIndex) : []), [showBacklinks, note, wikiIndex]);
   const words = note.content.trim() ? note.content.trim().split(/\s+/).length : 0;
   const { notes: liveNotes, archivedNotes, updateNote, addSubpage, folders } = useNotesContext();
@@ -272,13 +256,7 @@ export function NoteReader({ note, mode, searchQuery, knownTitles, wikiIndex, on
   }
 
   function highlight(text: string) {
-    if (!tokens.length || !text) return text;
-    const rx = new RegExp(`(${tokens.map(escRx).join("|")})`, "gi");
-    return text.split(rx).map((p, i) =>
-      tokens.some((t) => t.toLowerCase() === p.toLowerCase())
-        ? <mark key={i} className="bg-primary/30 text-foreground rounded px-0.5">{p}</mark>
-        : <Fragment key={i}>{p}</Fragment>
-    );
+    return <Marked text={text} terms={tokens} markClassName={READER_MARK} />;
   }
 
   function handleWiki(raw: string) {

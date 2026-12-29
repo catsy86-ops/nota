@@ -35,6 +35,8 @@ interface DayPanelProps {
   titleOf: (noteId: string) => string;
   /** Zmiana z Grafiku w tym dniu — pokazana nad terminami, żeby „co mam tego dnia” było w jednym miejscu. */
   shift?: ShiftType;
+  /** Notatka dnia z Grafiku (często adres budowy); pusta = wiersza nie ma. */
+  shiftNote?: string;
   /** Zmiana z poprzedniego dnia — do osi godzin (nocka po północy). */
   prevShift?: ShiftType;
   /** Wizyty i dostawy z Pracy tego dnia — w komórce są tylko liczniki, tu pełna informacja (1d planu). */
@@ -78,7 +80,7 @@ function writeDayView(view: DayView) {
   try { localStorage.setItem(DAY_VIEW_KEY, view); } catch { /* bez zapisu zostaje wybór na czas sesji */ }
 }
 
-export function DayPanel({ day, holiday, occurrences, titleOf, shift, prevShift, study, onAdd, onEdit, onMoveByDays, onExport, onOpenNote, onSkip, onOpenSeriesSource, onEditShift, onCopyPrevShift, noteOf, onUpdateNote }: DayPanelProps) {
+export function DayPanel({ day, holiday, occurrences, titleOf, shift, shiftNote, prevShift, study, onAdd, onEdit, onMoveByDays, onExport, onOpenNote, onSkip, onOpenSeriesSource, onEditShift, onCopyPrevShift, noteOf, onUpdateNote }: DayPanelProps) {
   const [view, setViewState] = useState<DayView>(readDayView);
   function setView(next: DayView) {
     setViewState(next);
@@ -177,6 +179,7 @@ export function DayPanel({ day, holiday, occurrences, titleOf, shift, prevShift,
           )}
         </div>
       )}
+      {shiftNote?.trim() && <p className="-mt-1 mb-3 whitespace-pre-line text-sm [overflow-wrap:anywhere]" data-testid="day-panel-shift-note">{shiftNote.trim()}</p>}
 
       {view === "axis" ? (
         <>

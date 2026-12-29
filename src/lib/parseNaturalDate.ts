@@ -70,6 +70,45 @@ function takeExplicitDate(raw: string, now: Date): { date: Date | null; rest: st
   return { date: d, rest, invalid: false };
 }
 
+/** Data wprost w tekście bez ogonków — te same zapisy co w `takeExplicitDate`. */
+const EXPLICIT_DATE = `(?:\\d{4}-\\d{1,2}-\\d{1,2}|\\d{1,2}[./]\\d{1,2}(?:[./](?:\\d{4}|\\d{2}))?|\\d{1,2}\\s+(?:${Object.keys(MONTHS).join("|")}))`;
+/** Dzień tygodnia: „pt”, „pt.”, „w piatek”, „w przyszly piatek”. */
+const WEEKDAY_PHRASE = `(?:we?\\s+)?(?:przyszl[ya]\\s+)?(?:${Object.keys(WEEKDAYS).join("|")})\\.?`;
+/** Fraza dnia, po której gramatyka czyta godzinę. Bez „za 2 h” i „za 3 dni” — te godziny z tekstu nie biorą. */
+const DAY_PHRASE = [
+  "dzis(?:iaj)?", "jutro", "pojutrze", "(?:w|na)\\s+weekend", "(?:na\\s+)?koniec\\s+miesiaca",
+  "za\\s+tydzien", "za\\s+\\d+\\s+tygod(?:nie|ni|nia)", "za\\s+(?:\\d+\\s+)?(?:miesiac|miesiace|miesiecy)",
+  `(?:${WEEKDAY_PHRASE},?\\s+)?${EXPLICIT_DATE}`, WEEKDAY_PHRASE,
+].join("|");
+const PART_OF_DAY = "(?:rano|po\\s+poludniu|wieczor(?:em)?)";
+/** „jutro 7.30”, „pt o 14.05”, „jutro rano 7.30”, „jutro 7.30 rano”. Po godzinie nic więcej: „jutro 2.50 zl” to kwota. */
+const DOTTED_TIME_AFTER_DAY = new RegExp(`^(${DAY_PHRASE}),?\\s+(?:${PART_OF_DAY}\\s+)?(o\\s+)?(\\d{1,2})\\.(\\d{2})(?:\\s+${PART_OF_DAY})?$`);
+const DOTTED_TIME_ONLY = /^o\s+(\d{1,2})\.(\d{2})$/;
+
+/**
+ * Godzina z kropką („jutro 7.30”) → z dwukropkiem. Kropka zapisuje też datę, więc jest godziną tylko po frazie dnia albo
+ * po „o”. „pt 13.11”, gdy najbliższy piątek to właśnie 13 listopada, zostaje datą — chyba że stoi przed nią „o”.
+ */
+function dottedTimeToColon(raw: string, now: Date): string {
+  // Ostatnie wystąpienie: w „12.11 12.11” godziną jest drugie.
+  const toColon = (h: string, m: string) => {
+    const at = raw.lastIndexOf(`${h}.${m}`);
+    return `${raw.slice(0, at)}${h}:${m}${raw.slice(at + h.length + 1 + m.length)}`;
+  };
+  const isClock = (h: string, m: string) => Number(h) <= 23 && Number(m) <= 59;
+  const only = DOTTED_TIME_ONLY.exec(raw);
+  if (only) return isClock(only[1], only[2]) ? toColon(only[1], only[2]) : raw;
+  const match = DOTTED_TIME_AFTER_DAY.exec(raw);
+  if (!match) return raw;
+  const [, dayPhrase, withO, h, m] = match;
+  if (!isClock(h, m)) return raw;
+  if (!withO) {
+    const day = parseNaturalDate(dayPhrase, now);
+    if (day && day.getDate() === Number(h) && day.getMonth() + 1 === Number(m)) return raw;
+  }
+  return toColon(h, m);
+}
+
 /**
  * Parsuje proste, polskojęzyczne wyrażenia czasu ("jutro 15:00", "za 2h", "za godzinę",
  * "w piątek 10:00", "12.11 9:00", "12 listopada", "w przyszły poniedziałek", "jutro rano")
@@ -78,13 +117,14 @@ function takeExplicitDate(raw: string, now: Date): { date: Date | null; rest: st
 export function parseNaturalDate(input: string, now: Date = new Date()): Date | null {
   let raw = fold(input.trim());
   if (!raw) return null;
+  raw = dottedTimeToColon(raw, now);
 
   // Data wprost wychodzi z tekstu najpierw, żeby „12.11” czy „12 listopada” nie były godziną.
   const explicit = takeExplicitDate(raw, now);
   if (explicit.invalid) return null;
   raw = explicit.rest.replace(/\s+/g, " ").trim();
 
-  // Godzina tylko z dwukropkiem („15:30”) albo sama liczba („jutro 15”, „o 15”).
+  // Godzina z dwukropkiem („15:30”; kropkę zamienił `dottedTimeToColon`) albo sama liczba („jutro 15”, „o 15”).
   const timeMatch = raw.match(/(\d{1,2}):(\d{2})/);
   const bareHour = !timeMatch && !/^za\s/.test(raw) ? raw.match(/(?:^|\s)(\d{1,2})(?:\s|$)/) : null;
   const hours = timeMatch ? Number(timeMatch[1]) : bareHour ? Number(bareHour[1]) : null;
@@ -219,8 +259,8 @@ export function parseNaturalDate(input: string, now: Date = new Date()): Date | 
     }
   }
 
-  // sama godzina, np. "15:30" albo "o 15" — dziś, jeśli jeszcze nie minęła, inaczej jutro
-  const onlyTime = timeMatch ? raw.replace(timeMatch[0], "").trim() === "" : /^(o\s+)?\d{1,2}$/.test(raw);
+  // sama godzina, np. "15:30", "o 15:30" albo "o 15" — dziś, jeśli jeszcze nie minęła, inaczej jutro
+  const onlyTime = timeMatch ? /^o?$/.test(raw.replace(timeMatch[0], "").trim()) : /^(o\s+)?\d{1,2}$/.test(raw);
   if (onlyTime && hours !== null) {
     const d = withTime(now, hours, minutes ?? 0);
     if (d.getTime() <= now.getTime()) {

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useNotesContext } from "@/hooks/NotesProvider";
 import type { Note } from "@/hooks/useNotes";
 import { isInboxNote, triageHeadline } from "@/lib/inbox";
+import { pluralPl } from "@/lib/plural";
 import { cleanLabelPath } from "@/lib/labelTree";
 import { requestNotificationPermissionOnIntent } from "@/lib/notificationPermission";
 import { reminderFields } from "@/lib/reminderActions";
@@ -124,6 +125,11 @@ export function InboxTriage({ open, onOpenChange, onOpenNote }: InboxTriageProps
   const current = queue[index];
   const done = queue.length > 0 && index >= queue.length;
   const position = Math.min(index + 1, queue.length);
+  // Ile notatek jest teraz w Skrzynce (ta sama reguła co licznik i pieczątka) — od tego zależy tekst na końcu.
+  const left = notes.filter(isInboxNote).length;
+  const doneText = left > 0
+    ? `Gotowe — w skrzynce ${pluralPl(left, ["została", "zostały", "zostało"])} ${left} ${pluralPl(left, ["notatka", "notatki", "notatek"])}.`
+    : "Gotowe — skrzynka opróżniona.";
 
   // Filtr i panel terminu dotyczą jednej notatki — przy następnej zaczynamy od czysta.
   // Następna notatka: czyste wyszukiwanie i zwinięte pola. // Korekta w renderze (poprzedni klucz w stanie), nie setState w efekcie (react-hooks/set-state-in-effect).
@@ -189,7 +195,8 @@ export function InboxTriage({ open, onOpenChange, onOpenNote }: InboxTriageProps
 
   function leave() {
     if (!current) return;
-    setIndex((i) => i + 1);
+    // Notatka się nie zmienia, więc „Cofnij” tylko wraca do niej w kolejce.
+    advance(() => {});
   }
 
   function undo() {
@@ -258,7 +265,7 @@ export function InboxTriage({ open, onOpenChange, onOpenNote }: InboxTriageProps
         <DialogHeader>
           <DialogTitle>Porządkowanie skrzynki</DialogTitle>
           <DialogDescription id="inbox-triage-desc" className="text-xs tabular-nums">
-            {queue.length === 0 ? "Skrzynka jest pusta." : done ? "Gotowe — skrzynka opróżniona." : `${position} z ${queue.length}`}
+            {queue.length === 0 ? "Skrzynka jest pusta." : done ? doneText : `${position} z ${queue.length}`}
           </DialogDescription>
           {/* 4.6: postęp jako pasek — ile notatek już za nami. */}
           {queue.length > 0 && (
@@ -406,8 +413,12 @@ export function InboxTriage({ open, onOpenChange, onOpenNote }: InboxTriageProps
         {done && (
           <div className="space-y-3 pt-2">
             {/* 4.4: pieczątka, gdy Skrzynka naprawdę jest pusta („Zostaw” zostawia notatki — wtedy bez pieczątki). */}
-            {!notes.some(isInboxNote) && <SortedStamp />}
-            <p className="text-sm text-muted-foreground">Wszystko, co było w skrzynce, ma już folder, etykietę, termin albo zostało zarchiwizowane.</p>
+            {left === 0 && <SortedStamp />}
+            <p className="text-sm text-muted-foreground">
+              {left > 0
+                ? "Notatka wychodzi ze skrzynki, gdy dostanie folder, etykietę albo termin."
+                : "Wszystko, co było w skrzynce, ma już folder, etykietę, termin albo zostało zarchiwizowane."}
+            </p>
             {undoStack.length > 0 && (
               <Button type="button" variant="outline" size="sm" className="coarse:h-11 gap-1.5" onClick={undo}>
                 <RotateCcw className="size-4" aria-hidden /> Cofnij ostatnią akcję

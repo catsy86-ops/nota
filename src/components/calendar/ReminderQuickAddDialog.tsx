@@ -7,6 +7,7 @@ import { Dialog, DialogHeader, DialogTitle, DialogDescription } from "@/componen
 import { ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
 import { Button } from "@/components/ui/button";
 import { searchNotes, useSearchVersion } from "@/lib/searchNotes";
+import { clockAfter } from "@/lib/clockInWords";
 import { parseNaturalDate } from "@/lib/parseNaturalDate";
 import { parseRepeat } from "@/lib/parseRepeat";
 import { requestNotificationPermissionOnIntent } from "@/lib/notificationPermission";
@@ -73,12 +74,12 @@ function parseQuickAdd(query: string): { date: Date | null; rule: RepeatRule | n
   if (!head) return null;
   const { date, rule } = head;
   // Godzina zaraz po dacie („jutro 15:00 dentysta”, „jutro o 15 dentysta”) zostaje w polu czasu, nie w tytule.
-  // Samotna liczba („jutro 2 kupić”) to nie godzina — wymagamy „:” / minut albo słowa „o”.
-  const withO = /^o$/i.test(words[head.take] ?? "");
-  const at = withO ? head.take + 1 : head.take;
-  const m = /^(\d{1,2})(?::(\d{2}))?$/.exec(words[at] ?? "");
-  if (!m || Number(m[1]) > 23 || (m[2] === undefined && !withO)) return { date, rule, title: words.slice(head.take).join(" "), clock: null };
-  return { date, rule, title: words.slice(at + 1).join(" "), clock: `${m[1].padStart(2, "0")}:${m[2] ?? "00"}` };
+  // Samotna liczba („jutro 2 kupić”) i ilość („jutro 2.50 zł”) to nie godzina (`clockAfter`).
+  const rest = words.slice(head.take);
+  const clock = clockAfter(words.slice(0, head.take), rest, { repeat: rule !== null });
+  if (!clock) return { date, rule, title: rest.join(" "), clock: null };
+  const two = (n: number) => String(n).padStart(2, "0");
+  return { date, rule, title: rest.slice(clock.used).join(" "), clock: `${two(clock.hours)}:${two(clock.minutes)}` };
 }
 
 interface QuickAddHead { take: number; date: Date | null; rule: RepeatRule | null }

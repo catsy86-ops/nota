@@ -22,7 +22,7 @@ import { expandOccurrences, groupByDay, dayKey } from "@/lib/reminderOccurrences
 import { ruleOf } from "@/lib/reminderRepeat";
 import type { CreateReminder, SetReminder } from "@/lib/reminderWriters";
 import { toast } from "sonner";
-import { dayType, setDayEntry, useShifts, type ShiftType } from "@/lib/shifts";
+import { dayType, setDayEntry, shiftLabel, useShifts, type ShiftType } from "@/lib/shifts";
 import { useStudyDayMarks } from "./useStudyDayMarks";
 import { DayDialog } from "@/components/shifts/DayDialog";
 import { MonthGrid } from "./MonthGrid";
@@ -479,7 +479,7 @@ export function ReminderCalendarView({ notes, onCreateNote, onSetReminder, onOpe
             month={month}
             byDay={shownByDay}
             titleOf={titleOf}
-            shiftOf={(key) => { const t = shownShiftOf(key); return t ? `${t.name} ${t.start}–${t.end}` : undefined; }}
+            shiftOf={(key) => { const t = shownShiftOf(key); return t ? shiftLabel(t) : undefined; }}
             studyOf={shownStudyOf}
             holidayOf={layers.holidays ? holidayName : undefined}
             onSelectDay={(key) => { const [y, m, d] = key.split("-").map(Number); selectGridDay(new Date(y, m - 1, d)); }}
@@ -553,6 +553,7 @@ export function ReminderCalendarView({ notes, onCreateNote, onSetReminder, onOpe
             occurrences={selectedOccurrences}
             titleOf={titleOf}
             shift={shiftOf(dayKey(selectedDay))}
+            shiftNote={shifts.days[dayKey(selectedDay)]?.note}
             prevShift={shiftOf(dayKey(addDays(selectedDay, -1)))}
             study={studyMarks.get(dayKey(selectedDay))}
             onEditShift={shifts.types.length > 0 ? () => setShiftDay(dayKey(selectedDay)) : undefined}

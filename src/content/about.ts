@@ -176,6 +176,7 @@ export const NEWS: { since?: string; groups: FeatureGroup[] } = {
     {
       title: "Terminy i przypomnienia",
       items: [
+        "Godzina w terminie także z kropką: „jutro 7.30”, „pt 14.05”",
         "Alarmy telefonu do włączenia od razu przy ustawianiu terminu (aplikacja na Androida)",
         "„Ustaw po zmianie”, gdy termin wypada w pracy",
         "Lista terminów ze szczegółami obok",
@@ -188,6 +189,7 @@ export const NEWS: { since?: string; groups: FeatureGroup[] } = {
     {
       title: "Kalendarz i Grafik",
       items: [
+        "Notatka z Grafiku, na przykład adres budowy, w panelu dnia w Kalendarzu",
         "Karta „Teraz w pracy” z następną zmianą",
         "Pasek wypłaty: wpisz kwotę brutto i porównaj ją z szacunkiem",
         "Nowy termin po stuknięciu w pustą godzinę",

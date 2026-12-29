@@ -7,8 +7,8 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 | --- | --- | --- |
 | Notatki | [`docs/opis/notatki.md`](docs/opis/notatki.md) | 67 |
 | Dziś i Skrzynka | [`docs/opis/dzis.md`](docs/opis/dzis.md) | 20 |
-| Terminy, przypomnienia i powiadomienia | [`docs/opis/terminy.md`](docs/opis/terminy.md) | 28 |
-| Kalendarz i Grafik | [`docs/opis/kalendarz-grafik.md`](docs/opis/kalendarz-grafik.md) | 18 |
+| Terminy, przypomnienia i powiadomienia | [`docs/opis/terminy.md`](docs/opis/terminy.md) | 29 |
+| Kalendarz i Grafik | [`docs/opis/kalendarz-grafik.md`](docs/opis/kalendarz-grafik.md) | 19 |
 | Praca | [`docs/opis/praca.md`](docs/opis/praca.md) | 188 |
 | Osobiste: Ćwiczenia, Długi, Skarbiec | [`docs/opis/osobiste.md`](docs/opis/osobiste.md) | 67 |
 | Dane, synchronizacja i kopie | [`docs/opis/dane.md`](docs/opis/dane.md) | 53 |
@@ -143,6 +143,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Terminy — „Wcześniej” w oknie „Nowy termin” i termin z palety (Fala 3: T1 część, T5, 2026-12-23)
 - Dymek terminu na telefonie i Ctrl+Enter (Etap 1, 2026-12-24)
 - Terminy — kiedy przyjdzie powiadomienie i zapis do kalendarza telefonu (krok 4.3, 2026-12-26)
+- Terminy — godzina z kropką i powtarzanie z importu .ics (2026-12-29)
 
 ### Kalendarz i Grafik — [`docs/opis/kalendarz-grafik.md`](docs/opis/kalendarz-grafik.md)
 
@@ -165,6 +166,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Kalendarz: puste godziny, widoczne dni i pasek zmiany (Etap 2, 2026-12-24)
 - Kalendarz: wybrany dzień idzie z miesiącem (2026-12-28)
 - Nowy termin: „Ustaw po zmianie” (2026-12-28)
+- Kalendarz: notatka z Grafiku i nieobecność bez godzin (2026-12-29)
 
 ### Praca — [`docs/opis/praca.md`](docs/opis/praca.md)
 

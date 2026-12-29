@@ -361,3 +361,11 @@ Dział opisany w jednym miejscu. Przypomnienie to termin na notatce; z jego zapi
 - **Alarmy w aplikacji na Androida (4.4, 2026-12-26).** Gdy alarmy telefonu są wyłączone (`apk-off`), pod terminem jest przycisk „Włącz alarmy telefonu”: pyta system o zgodę (`enableNativeAlarms`) i podpowiedź od razu się zmienia. Przy odmowie komunikat mówi, gdzie ją zmienić w telefonie. Nie sprawdzone na prawdziwym telefonie.
 - **Testy.** `notificationReach.test.ts`, `NotificationReachHint.test.tsx` (4.4), `e2e/reminders-new-term.spec.ts` (4.3).
 - **Commit.** zob. `git log` (kroki 4.3 i 4.4), 2026-12-26.
+
+## Terminy — godzina z kropką i powtarzanie z importu .ics (2026-12-29)
+
+- **Co robi.** „jutro 7.30”, „pt 14.05”, „12.11 15.30” i „o 7.30” ustawiają godzinę. Import `.ics` zachowuje powtarzanie co 2 tygodnie i co rok.
+- **Gdzie jest.** `src/lib/parseNaturalDate.ts` (`dottedTimeToColon`), `src/lib/clockInWords.ts` (`clockAfter`, wspólne dla treści notatki i „Nowego terminu”), `src/lib/icsImport.ts` (`parseRepeat`).
+- **Jak działa.** Kropka jest godziną tylko po frazie dnia albo po „o”; samo „7.12” to nadal data. „pt 13.11” zostaje datą, gdy najbliższy piątek to właśnie 13 listopada. Ilości z jednostką („jutro 2.50 zł”) i wyliczenia dat („12.11, 14.11”) nie są godziną. Import używa istniejących reguł `biweekly` i `yearly`, bez zmiany danych.
+- **Ograniczenia i pułapki.** Kwota bez jednostki („jutro 2.50 dla Ani”) jest czytana jako godzina. „Co 2 lata” i „czwarty czwartek listopada” wczytują się jako jeden termin. Seria `.ics` z pierwszą datą w przeszłości (np. urodziny od 1990) jest pomijana, a `UNTIL` i `COUNT` nie są czytane.
+- **Testy.** `parseNaturalDate.test.ts`, `dateInText.test.ts`, `clockInWords.test.ts`, `icsImport.test.ts`, `ReminderQuickAddDialog.test.tsx`.

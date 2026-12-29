@@ -1,4 +1,4 @@
-import { fold } from "@/lib/fold";
+import { cleanWord as clean, clockAfter } from "@/lib/clockInWords";
 import { parseNaturalDate } from "@/lib/parseNaturalDate";
 
 /** Termin znaleziony w treści notatki (Terminy 3.4): tylko podpowiedź, nic nie ustawia się samo. */
@@ -7,8 +7,6 @@ interface DateInText {
   phrase: string;
   date: Date;
 }
-
-const clean = (w: string) => fold(w).replace(/^[([„"']+|[)\].,;:!?”"']+$/g, "");
 
 const WEEKDAYS = /^(poniedzialek|poniedzialku|wtorek|sroda|srode|czwartek|piatek|sobota|sobote|niedziela|niedziele)$/;
 const MONTHS = /^(stycznia|lutego|marca|kwietnia|maja|czerwca|lipca|sierpnia|wrzesnia|pazdziernika|listopada|grudnia)$/;
@@ -31,7 +29,7 @@ function startsDate(words: string[], i: number): boolean {
 
 /**
  * Pierwszy termin w przyszłości zapisany w tekście („odbiór w piątek o 10”). Bierzemy najkrótszą frazę, którą
- * parser rozumie (jak szybkie dodawanie w Kalendarzu), i dokładamy godzinę zaraz po niej („o 10”, „15:30”) —
+ * parser rozumie (jak szybkie dodawanie w Kalendarzu), i dokładamy godzinę zaraz po niej („o 10”, „15:30”, „7.30”) —
  * samotna liczba bez „o” nie jest godziną.
  */
 export function findDateInText(text: string, now: Date = new Date()): DateInText | null {
@@ -42,10 +40,7 @@ export function findDateInText(text: string, now: Date = new Date()): DateInText
       let end = i + take;
       const head = words.slice(i, end).map(clean).join(" ");
       if (!parseNaturalDate(head, now)) continue;
-      const withO = /^o$/i.test(clean(words[end] ?? ""));
-      const at = withO ? end + 1 : end;
-      const m = at < words.length ? /^(\d{1,2})(?::(\d{2}))?$/.exec(clean(words[at])) : null;
-      if (m && Number(m[1]) <= 23 && (m[2] !== undefined || withO)) end = at + 1;
+      end += clockAfter(words.slice(i, end), words.slice(end), { now })?.used ?? 0;
       const phraseWords = words.slice(i, end);
       const date = parseNaturalDate(phraseWords.map(clean).join(" "), now);
       if (date && date.getTime() > now.getTime()) {

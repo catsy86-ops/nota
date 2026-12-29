@@ -1,7 +1,7 @@
 import { fold } from "@/lib/searchQuery";
 
 /**
- * Wyróżnianie trafień w kaflach. Dopasowanie idzie po `fold` — tej samej normalizacji co
+ * Wyróżnianie trafień w kaflach i czytniku. Dopasowanie idzie po `fold` — tej samej normalizacji co
  * wyszukiwarka (bez ogonków, małe litery), więc „zolw” trafia w „żółw”. Każdy znak tekstu
  * zachowuje swoją pozycję w oryginale, dzięki czemu zaznaczamy fragment, jaki widzi użytkownik.
  */
@@ -33,6 +33,8 @@ function foldWithMap(text: string): Folded {
   const to: number[] = [];
   for (let i = 0; i < text.length; i++) {
     const f = foldChar(text[i]);
+    // Osobny znak łączący (tekst w NFD: „o” + kreska) znika po `fold` — należy do litery przed nim, żeby zaznaczenie jej nie ucięło.
+    if (!f && to.length > 0) to[to.length - 1] = i + 1;
     for (const c of f) {
       chars += c;
       from.push(i);
@@ -44,10 +46,10 @@ function foldWithMap(text: string): Folded {
 
 interface HighlightPart { text: string; hit: boolean }
 
-/** Tekst podzielony na fragmenty z trafieniem i bez. Puste tokeny są pomijane. */
-export function matchParts(text: string, tokens: readonly string[]): HighlightPart[] {
+/** Zakresy trafień `[od, do)` w oryginalnym tekście: po kolei, nakładające się połączone. Puste tokeny są pomijane. */
+function matchRanges(text: string, tokens: readonly string[]): [number, number][] {
   const needles = tokens.map((t) => fold(t)).filter((t) => t.length > 0);
-  if (!text || needles.length === 0) return [{ text, hit: false }];
+  if (!text || needles.length === 0) return [];
 
   const f = foldWithMap(text);
   const ranges: [number, number][] = [];
@@ -60,7 +62,6 @@ export function matchParts(text: string, tokens: readonly string[]): HighlightPa
       at = f.chars.indexOf(needle, at + needle.length);
     }
   }
-  if (ranges.length === 0) return [{ text, hit: false }];
 
   ranges.sort((a, b) => a[0] - b[0]);
   const merged: [number, number][] = [];
@@ -69,10 +70,17 @@ export function matchParts(text: string, tokens: readonly string[]): HighlightPa
     if (last && r[0] <= last[1]) last[1] = Math.max(last[1], r[1]);
     else merged.push([r[0], r[1]]);
   }
+  return merged;
+}
+
+/** Tekst podzielony na fragmenty z trafieniem i bez. */
+export function matchParts(text: string, tokens: readonly string[]): HighlightPart[] {
+  const ranges = matchRanges(text, tokens);
+  if (ranges.length === 0) return [{ text, hit: false }];
 
   const parts: HighlightPart[] = [];
   let cursor = 0;
-  for (const [s, e] of merged) {
+  for (const [s, e] of ranges) {
     if (s > cursor) parts.push({ text: text.slice(cursor, s), hit: false });
     parts.push({ text: text.slice(s, e), hit: true });
     cursor = e;
@@ -81,8 +89,28 @@ export function matchParts(text: string, tokens: readonly string[]): HighlightPa
   return parts;
 }
 
+interface Snippet { before: string; match: string; after: string }
+
+/** Do `max` trafień z kontekstem — lista nad treścią w czytniku. Trafienia z początku tekstu (ten sam początek kontekstu) dają jeden fragment. */
+export function matchSnippets(text: string, tokens: readonly string[], max = 3): Snippet[] {
+  const out: Snippet[] = [];
+  const seen = new Set<number>();
+  for (const [s, e] of matchRanges(text, tokens)) {
+    if (out.length >= max) break;
+    const start = Math.max(0, s - 40);
+    if (seen.has(start)) continue;
+    seen.add(start);
+    out.push({
+      before: (start > 0 ? "…" : "") + text.slice(start, s),
+      match: text.slice(s, e),
+      after: text.slice(e, e + 60) + (e + 60 < text.length ? "…" : ""),
+    });
+  }
+  return out;
+}
+
 /** Pierwsze trafienie w treści z kontekstem — do zapowiedzi kafla, gdy trafienie jest tylko w treści. */
-export function firstSnippet(text: string, tokens: readonly string[], radius = 40): { before: string; match: string; after: string } | null {
+export function firstSnippet(text: string, tokens: readonly string[], radius = 40): Snippet | null {
   const parts = matchParts(text, tokens);
   const at = parts.findIndex((p) => p.hit);
   if (at === -1) return null;

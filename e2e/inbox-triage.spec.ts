@@ -33,7 +33,11 @@ test("skrzynka: porządkowanie — archiwizacja, cofnięcie, kosz i zostawienie"
   await expect(dialog).toContainText("2 z 2");
 
   await dialog.getByRole("button", { name: "Zostaw w skrzynce" }).click();
-  await expect(dialog).toContainText("Gotowe — skrzynka opróżniona.");
+  await expect(dialog).toContainText("Gotowe — w skrzynce została 1 notatka.");
+  await expect(dialog.getByTestId("sorted-stamp")).toHaveCount(0);
+
+  await dialog.getByRole("button", { name: "Cofnij ostatnią akcję" }).click();
+  await expect(dialog).toContainText("2 z 2");
 });
 
 test("skrzynka: „Jutro” odkłada notatkę poza Skrzynkę, „Cofnij” ją przywraca (S-1)", async ({ page }) => {
@@ -176,8 +180,6 @@ test("skrzynka DZ3: porządkowanie z klawiatury — A, K, J, D, R i Ctrl+Z; w po
   for (const key of ["a", "k", "j", "d"]) {
     await page.keyboard.press(key);
     await expect(dialog).toContainText("2 z 2");
-    // „Zostaw” niczego nie zmienia, więc nie ma czego cofać.
-    if (key === "d") break;
     await page.keyboard.press("Control+z");
     await expect(dialog).toContainText("1 z 2");
   }

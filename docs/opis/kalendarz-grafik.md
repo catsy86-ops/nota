@@ -392,3 +392,10 @@ Dział opisany w jednym miejscu. Kalendarz pokazuje terminy przypomnień (`remin
 - **Gdzie.** `shiftEndFor` w `src/lib/shifts/reminderConflict.ts`, `moveAfterShift` w `ReminderQuickAddDialog.tsx`.
 - **Ograniczenia.** Zwykły termin: późniejsza zmiana Grafiku go nie przesuwa (T-2). „Cały dzień” się wyłącza, bo termin ma mieć godzinę.
 - **Testy.** `reminderConflict.test.ts`, `ReminderQuickAddDialog.edit.test.tsx`.
+
+## Kalendarz: notatka z Grafiku i nieobecność bez godzin (2026-12-29)
+
+- **Co robi.** Panel dnia pokazuje pod zmianą notatkę z Grafiku, np. adres budowy. Na liście miesiąca urlop, L4 i dzień wolny mają samą nazwę, bez godzin.
+- **Gdzie jest.** `DayPanel.tsx` (`shiftNote`), `ReminderCalendarView.tsx` (`shiftLabel` z `src/lib/shifts`).
+- **Jak działa.** Notatka jest tylko do odczytu i pokazuje się także przy wyłączonej warstwie „Grafik”, tak jak sama zmiana. Pusta nie zostawia wiersza.
+- **Testy.** `ReminderCalendarView.shifts.test.tsx`.

@@ -2,15 +2,17 @@ import { readTextFile } from "./readTextFile";
 import type { Note } from "@/lib/types/note";
 import { yjsStore } from "@/lib/yjsStore";
 import { DEFAULT_REMINDER_TIME } from "@/lib/reminderTime";
+import { repeatUpdate, type RepeatKind } from "@/lib/reminderRepeat";
 
 /**
  * Import przypomnień z pliku iCalendar (.ics) — odwrotność eksportu (`icsExport.ts`).
  * Każde VEVENT z czasem startu staje się notatką z terminem. Obsługiwane: DTSTART lokalny (bez `Z`),
- * UTC (`Z`) i całodniowy (`VALUE=DATE`, wtedy 9:00), RRULE `FREQ=DAILY|WEEKLY|MONTHLY` jako powtarzanie.
+ * UTC (`Z`) i całodniowy (`VALUE=DATE`, wtedy 9:00), RRULE `FREQ=DAILY|WEEKLY|MONTHLY|YEARLY`
+ * i „co 2 tygodnie” (`FREQ=WEEKLY;INTERVAL=2`) jako powtarzanie.
  * Terminy w przeszłości i duplikaty (ten sam tytuł i termin) są pomijane.
  */
 
-export type IcsRepeat = "none" | "daily" | "weekly" | "monthly";
+export type IcsRepeat = Extract<RepeatKind, "none" | "daily" | "weekly" | "biweekly" | "monthly" | "yearly">;
 
 export interface IcsEvent {
   title: string;
@@ -61,10 +63,15 @@ function parseStart(line: string): { ms: number; allDay: boolean } | null {
 }
 
 function parseRepeat(rrule: string | undefined): IcsRepeat {
-  const freq = rrule?.match(/FREQ=(DAILY|WEEKLY|MONTHLY)/i)?.[1]?.toUpperCase();
+  const part = (name: string) => rrule?.match(new RegExp(`(?:^|;)\\s*${name}=([^;]+)`, "i"))?.[1].trim().toUpperCase();
+  const freq = part("FREQ");
+  const interval = Number(part("INTERVAL") ?? 1);
   if (freq === "DAILY") return "daily";
-  if (freq === "WEEKLY") return "weekly";
+  if (freq === "WEEKLY") return interval === 2 ? "biweekly" : "weekly";
   if (freq === "MONTHLY") return "monthly";
+  // Tylko ta sama data co rok. „Co 2 lata” i „czwarty czwartek listopada” nie mają u nas reguły — zostaje jeden termin.
+  const sameDate = !part("BYDAY") && !part("BYWEEKNO") && !part("BYYEARDAY") && !part("BYMONTH")?.includes(",");
+  if (freq === "YEARLY" && interval === 1 && sameDate) return "yearly";
   return "none";
 }
 
@@ -120,6 +127,7 @@ function importIcsEvents(events: IcsEvent[], existing: readonly Note[]): number 
     if (seen.has(key)) continue;
     seen.add(key);
     const now = Date.now();
+    const { reminderRepeat, reminderRule } = repeatUpdate(ev.repeat);
     const note: Note = {
       id: crypto.randomUUID(),
       title: ev.title,
@@ -131,7 +139,8 @@ function importIcsEvents(events: IcsEvent[], existing: readonly Note[]): number 
       trashedAt: null,
       labels: [],
       reminder: ev.reminder,
-      reminderRepeat: ev.repeat,
+      reminderRepeat,
+      ...(reminderRule ? { reminderRule } : {}),
       ...(ev.allDay ? { reminderAllDay: true } : {}),
       priority: "none",
       images: [],

@@ -142,3 +142,51 @@ describe("parseNaturalDate: dzień tygodnia z godziną i dłuższy czas względn
     expect(d.getTime() - NOW.getTime()).toBe(90 * 60_000);
   });
 });
+
+describe("parseNaturalDate: godzina z kropką", () => {
+  // Poniedziałek 19.10.2026, 12:00.
+  const now = new Date(2026, 9, 19, 12, 0, 0, 0);
+  const at = (y: number, m: number, d: number, h = 9, min = 0) => new Date(y, m - 1, d, h, min).getTime();
+  const check = (input: string, expected: number | null, from = now) => expect(parseNaturalDate(input, from)?.getTime() ?? null).toBe(expected);
+
+  it.each<[string, number]>([
+    ["jutro 7.30", at(2026, 10, 20, 7, 30)],
+    ["pt 14.05", at(2026, 10, 23, 14, 5)],
+    ["pt. 14.05", at(2026, 10, 23, 14, 5)],
+    ["jutro 7.12", at(2026, 10, 20, 7, 12)],
+    ["dziś 18.30", at(2026, 10, 19, 18, 30)],
+    ["w piątek o 14.05", at(2026, 10, 23, 14, 5)],
+    ["w przyszły piątek 14.05", at(2026, 10, 30, 14, 5)],
+    ["jutro rano 7.30", at(2026, 10, 20, 7, 30)],
+    ["jutro 7.30 rano", at(2026, 10, 20, 7, 30)],
+    ["za tydzień 7.30", at(2026, 10, 26, 7, 30)],
+    ["w weekend 10.15", at(2026, 10, 24, 10, 15)],
+    ["12.11 15.30", at(2026, 11, 12, 15, 30)],
+    ["12.11.2026 8.05", at(2026, 11, 12, 8, 5)],
+    ["12 listopada 14.05", at(2026, 11, 12, 14, 5)],
+    ["2026-11-12 14.05", at(2026, 11, 12, 14, 5)],
+    ["o 15.30", at(2026, 10, 19, 15, 30)],
+    ["o 7.12", at(2026, 10, 20, 7, 12)],
+    ["o 15:30", at(2026, 10, 19, 15, 30)],
+  ])("godzina: %s", (input, expected) => check(input, expected));
+
+  it.each<[string, number | null]>([
+    ["7.12", at(2026, 12, 7)],
+    ["14.05", at(2027, 5, 14)],
+    ["15.10.2026", at(2026, 10, 15)],
+    ["7.12 rano", at(2026, 12, 7)],
+    ["7.12 15:00", at(2026, 12, 7, 15, 0)],
+    ["pt 13.11.2026", at(2026, 11, 13)],
+    ["pt 30.10", at(2026, 10, 30)], // 30 to nie godzina
+    ["za 3 dni 12.11", at(2026, 11, 12)],
+    ["15.30", null],
+  ])("data bez zmian: %s", (input, expected) => check(input, expected));
+
+  it("„pt 13.11” tuż przed piątkiem 13 listopada to data, a „pt o 13.11” godzina", () => {
+    const tue = new Date(2026, 10, 10, 12, 0);
+    check("pt 13.11", at(2026, 11, 13), tue);
+    check("pt o 13.11", at(2026, 11, 13, 13, 11), tue);
+  });
+
+  it.each(["jutro 7.75", "jutro 2.50 zł", "2.50 zł", "o 25.30"])("nie godzina: %s", (input) => check(input, null));
+});
