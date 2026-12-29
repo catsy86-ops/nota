@@ -210,7 +210,7 @@ const ONLINE_FIRST: Record<string, RegExp> = {
   pdfWriter: /Pdf$/, // eksporty PDF
   codelang: /^code(Highlight|Languages)$/, // bez nich blok kodu jest zwykłym tekstem
   meaningIndex: /^(suggestions|InboxDuplicates)$/, // dodatki przez `lazyOptional`
-  PlansView: /^(parse|summary)$/, // części widoku Planów
+  PlansView: /^(dxf-parse|summary)$/, // części widoku Planów
   "chart-style": /^YearCharts$/, // wykresy roku w Grafiku
 };
 

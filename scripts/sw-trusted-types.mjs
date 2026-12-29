@@ -15,6 +15,11 @@ export function withPolicy(source) {
   return source.startsWith(SW_TT_MARK) ? source : SW_TT_POLICY + source;
 }
 
+/** Skróty treści paczek (`assets/*.js|css`) dla `public/sw-delta.js`: worker sprawdza nimi plik złożony z poprzedniej wersji. */
+export function withDelta(source, digests) {
+  return source.includes("__NOTKI_DELTA") ? source : `self.__NOTKI_DELTA=${JSON.stringify(digests)};\n${source}`;
+}
+
 /** PDF-y Pracy (z czcionkami) i Plany: bez nich na budowie nie ma protokołu ani planu. Każdy wzorzec musi coś znaleźć. */
 export const WORK_FILES = [
   /^assets\/jspdf\.es\.min-/, /^assets\/pdfWriter-/, /^assets\/handoverPdf-/, /^assets\/reportPdf-/, /^assets\/jobPdf-/,
@@ -40,6 +45,8 @@ if (import.meta.url === `file://${process.argv[1]?.replace(/\\/g, "/")}` || proc
   const dist = dirname(file);
   const list = ["assets", "fonts"].flatMap((d) => (existsSync(join(dist, d)) ? readdirSync(join(dist, d)).map((f) => `${d}/${f}`) : []));
   const revisionOf = (f) => createHash("sha256").update(readFileSync(join(dist, f))).digest("hex").slice(0, 16);
-  writeFileSync(file, withPolicy(withFileLists(readFileSync(file, "utf8"), list, revisionOf)));
+  const digests = Object.fromEntries(list.filter((f) => /^assets\/.+-[\w-]{8}\.(js|css)$/.test(f))
+    .map((f) => [f, createHash("sha256").update(readFileSync(join(dist, f))).digest().subarray(0, 12).toString("base64")]));
+  writeFileSync(file, withPolicy(withDelta(withFileLists(readFileSync(file, "utf8"), list, revisionOf), digests)));
   console.log(`sw-trusted-types: polityka i listy plików dopisane do ${file}`);
 }

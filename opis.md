@@ -15,7 +15,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 | Powłoka, Ustawienia i telefon | [`docs/opis/powloka.md`](docs/opis/powloka.md) | 60 |
 | Wygląd i ruch | [`docs/opis/wyglad.md`](docs/opis/wyglad.md) | 79 |
 | Wspólne | [`docs/opis/wspolne.md`](docs/opis/wspolne.md) | 40 |
-| Jakość, architektura i testy | [`docs/opis/jakosc.md`](docs/opis/jakosc.md) | 99 |
+| Jakość, architektura i testy | [`docs/opis/jakosc.md`](docs/opis/jakosc.md) | 100 |
 
 ## Rozdziały
 
@@ -790,3 +790,4 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Jakość — timery po teście (2026-12-28)
 - Jakość — start w kilku plikach zamiast stu (2026-12-28)
 - Serwer sygnalizacyjny — limity ruchu i pokoi (2026-12-28)
+- Mniejsze aktualizacje: plik z poprzedniej wersji (krok 46a, 2026-12-29)

@@ -52,6 +52,18 @@ const notHtml = { cacheWillUpdate: async ({ response }: { response: Response }) 
 /** Paczki wczytane zawsze przy starcie (`index.html`), pomijane na listach wstępnego pobierania. */
 const STARTUP_CHUNKS = /^assets\/(rolldown-runtime|vendor-(react|radix|yjs|dnd)|index)-[\w-]{8}\.js$/;
 
+/**
+ * Kilka plików `store.ts` albo `parse.ts` dawało paczki o tej samej nazwie i `public/sw-delta.js` nie wiedziałby, która jest która.
+ * Taka paczka dostaje nazwę katalogu: `shifts-store-<skrót>.js`.
+ */
+const SAME_NAME = new Set(["esm", "model", "parse", "store", "summary", "web", "types", "utils", "dist", "src", "index"]);
+function chunkName(chunk: { name: string; moduleIds: string[] }): string {
+  if (!SAME_NAME.has(chunk.name)) return "assets/[name]-[hash].js";
+  const parts = (chunk.moduleIds.at(-1) ?? "").split("?")[0].split(/[/\\]/).slice(0, -1).filter((d) => !["src", "dist", "lib", "esm"].includes(d));
+  const dir = (parts.at(-1) ?? "").replace(/[^\w]/g, "");
+  return dir ? `assets/${dir}-[name]-[hash].js` : "assets/[name]-[hash].js";
+}
+
 export default defineConfig(() => ({
   define: {
     __APP_BUILD__: JSON.stringify(buildId()),
@@ -148,7 +160,7 @@ export default defineConfig(() => ({
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: false,
-        importScripts: ["sw-notifications.js", "sw-share.js", "sw-offline.js"],
+        importScripts: ["sw-delta.js", "sw-notifications.js", "sw-share.js", "sw-offline.js"],
         navigateFallback: "/index.html",
         runtimeCaching: [
           // Silnik OCR Analizatora planów: ścieżka z wersją, więc CacheFirst bez wygasania; po pierwszym pobraniu działa offline.
@@ -246,6 +258,7 @@ export default defineConfig(() => ({
     },
     rolldownOptions: {
       output: {
+        chunkFileNames: chunkName,
         // Vite 8 (rolldown): `codeSplitting` zamiast `manualChunks`. Grupy dopasowane po ścieżce w node_modules.
         // React 19: renderer w `react-dom/client` (samo `react-dom` to cienka nakładka).
         // Bez „vendor-motion”: ręczna paczka wciągnęłaby całe framer-motion (z `domMax`) do startu; LazyMotion (App.tsx)

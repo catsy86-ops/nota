@@ -1259,3 +1259,16 @@ Sterta z notatkami 29,4 MB, po przejściu wszystkich działów 35,2 MB.
 - **Ograniczenia i pułapki.** Limity wiadomości i bajtów są na połączenie, dlatego adres ma też własne: 300 nowych połączeń (`MAX_NEW_PER_IP`) i 64 MiB na minutę (`MAX_BYTES_PER_IP`). Odmowa to HTTP 429 przed nawiązaniem połączenia (`admit`), bo po udanym połączeniu y-webrtc ponawia bez przerwy. Aplikacja nie pokaże, że pokój jest pełny. `limitKey` jest kopią z przekaźnika, bo obraz Dockera zawiera tylko `server.js`.
 - **Testy.** `signaling-server/server.test.js` (kolejność komunikatów y-webrtc odtworzona przez `ws`, bez prawdziwych przeglądarek).
 - **Commit.** zob. `git log`, 2026-12-28.
+
+## Mniejsze aktualizacje: plik z poprzedniej wersji (krok 46a, 2026-12-29)
+
+- **Co robi.** Zmiana jednej linii kodu to ok. 37 KB do pobrania zamiast 1,4 MB (308 żądań → 8). Użytkownik niczego nie ustawia.
+- **Gdzie jest.** `public/sw-delta.js`, `withDelta` w `scripts/sw-trusted-types.mjs`, `chunkName` w `vite.config.ts`.
+- **Jak działa.** Paczki mają w treści nazwy innych paczek, więc jedna zmiana przemianowuje ok. 300 plików. Worker zastępuje swoje globalne `fetch`: bierze z pamięci poprzednią wersję pliku o tej samej nazwie bez skrótu, podmienia nazwy na nowe i porównuje SHA-256 (12 bajtów) z listą `__NOTKI_DELTA` w `sw.js`. Zgodny skrót oznacza ten sam plik co na serwerze; każda niezgodność lub błąd kończy się zwykłym pobraniem.
+- **Dlaczego nie import map.** Musi być wpisana w stronę, a CSP wymagałaby jej skrótu, innego przy każdym buildzie, w statycznym `vercel.json`.
+- **Ograniczenia i pułapki.**
+  - Paczki o takiej samej nazwie nie dają się dopasować i pobierają się razem ze wszystkimi, które je wymieniają. `chunkName` dodaje nazwom typu `store` nazwę katalogu.
+  - Zysk widać od drugiej aktualizacji po tej zmianie: pierwsza zmienia nazwy i worker.
+  - `sw.js` rośnie o listę skrótów (razem ok. 16 KB gzip).
+  - Duża zmiana w kodzie startowym nadal pobiera cały jego plik (ok. 350 KB).
+- **Testy.** `src/lib/swDelta.test.ts`. Pomiar 29.12: dwa buildy różniące się jedną linią, prawdziwa aktualizacja w Chromium i WebKit, potem start bez sieci.

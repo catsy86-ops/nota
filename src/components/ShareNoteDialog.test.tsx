@@ -6,7 +6,7 @@ import { publicOrigin } from "@/lib/publicOrigin";
 import type { Note } from "@/hooks/useNotes";
 
 const env = vi.hoisted(() => ({ native: false }));
-vi.mock("@/lib/native/platform", () => ({ isNativeShell: () => env.native }));
+vi.mock("@/lib/native/platform", () => ({ isNativeShell: () => env.native, isPackagedApp: () => env.native, isDesktopShell: () => false }));
 
 const note: Note = {
   id: "1", title: "T", content: "C", color: "default", pinned: false,
