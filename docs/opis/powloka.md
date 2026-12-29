@@ -206,7 +206,7 @@ Dział opisany w jednym miejscu; obejmuje fazy 1–3 planu z 2026-10-19 i zgodę
 
 ## Komputer — aplikacja na Windows (Electron, 2026-12-29)
 
-- **Co robi.** Ta sama aplikacja w osobnym oknie, z instalatorem `notki-komputer.exe`. Działa bez internetu, pamięta położenie okna, a linki otwiera w domyślnej przeglądarce. W pasku bocznym strony, tylko na Windows, jest „Pobierz na komputer (Windows)”.
+- **Co robi.** Ta sama aplikacja w osobnym oknie, z instalatorem `notki-komputer.exe`. Działa bez internetu, pamięta położenie okna, a linki otwiera w domyślnej przeglądarce. W pasku bocznym strony, nad dolnym rzędem ikon, jest „Pobierz na komputer” (tylko w przeglądarce na Windows).
 - **Gdzie jest.**
   - `desktop/main.mjs`: okno i proces główny. `desktop/lib.mjs`: czyste funkcje (pliki, nagłówki, adresy, zgody, położenie okna).
   - `desktop/build.mjs`: instalator (electron-builder, NSIS). `desktop/smoke.mjs`: próba w prawdziwym oknie.
@@ -224,7 +224,7 @@ Dział opisany w jednym miejscu; obejmuje fazy 1–3 planu z 2026-10-19 i zgodę
   - Plik nie ma podpisu wydawcy, więc Windows ostrzega przy instalacji.
   - Passkey w Skarbcu jest ukryty, bo Chromium odrzuca WebAuthn pod własnym protokołem. Zostaje hasło.
   - `build.mjs` bierze numer z `APP_VERSION`. Czwarty człon (drugie wydanie dnia) odpada, bo instalator wymaga trzech.
-- **Testy.** `src/test/desktopShell.test.ts`, `src/lib/native/apkUpdate.test.ts`; w oknie: `npm run build`, potem `npm --prefix desktop run smoke`.
+- **Testy.** `src/test/desktopShell.test.ts`, `src/lib/native/apkUpdate.test.ts`; `e2e/desktop-download.spec.ts`; w oknie: `npm run build`, potem `npm --prefix desktop run smoke`.
 
 ## Pasek boczny — „Trening mózgu” (2026-10-22)
 

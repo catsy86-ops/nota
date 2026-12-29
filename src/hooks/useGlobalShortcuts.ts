@@ -198,7 +198,8 @@ export function useGlobalShortcuts(handlers: GlobalShortcutHandlers) {
   // Esc — close the topmost open overlay (panels that are not Radix dialogs)
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.key !== "Escape") return;
+      // Okno zamknięte tym samym Esc znika, zanim zdarzenie tu dotrze; zostaje po nim tylko `defaultPrevented`.
+      if (e.key !== "Escape" || e.defaultPrevented) return;
       if (document.querySelector('[role="dialog"][data-state="open"]')) return;
       if (handlers.isSidebarOpen()) { e.preventDefault(); handlers.onCloseSidebar(); }
     }

@@ -484,6 +484,8 @@ function AppSidebarImpl({
               <div className="flex-1" />
 
               <div className="pb-2 pt-4 border-t border-border/50 space-y-1">
+                {/* Na widoku, nie w „Narzędziach” (prośba właściciela); poza przeglądarką na Windows nie ma go wcale. */}
+                <DesktopDownloadButton />
                 {/* Stopka (plan 3.7): jeden rząd ikon zamiast trzech wierszy; slogan jest już pod logo. */}
                 <div className="flex items-center justify-between gap-1" role="group" aria-label="Szybkie akcje">
                   <FooterIcon label="Paleta poleceń" title={`Paleta poleceń (${modShortcut("K")})`} onClick={onOpenPalette}
@@ -514,7 +516,6 @@ function AppSidebarImpl({
                       buttonProps={{ "aria-label": "Trening mózgu (otwiera się w nowej karcie)" }}
                     />
                     <InstallAppButton />
-                    <DesktopDownloadButton />
                     <ApkDownloadButton />
                   </div>
                 )}

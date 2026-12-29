@@ -236,7 +236,7 @@ export const NEWS: { since?: string; groups: FeatureGroup[] } = {
         "Zdjęcie do Skrzynki jednym przyciskiem na telefonie",
         "Android: PDF i DXF z innej aplikacji otwierasz prosto w Planach („Otwórz w” albo „Udostępnij”)",
         "Android: aplikacja sama mówi, że jest nowa wersja, i ma przycisk „Pobierz”",
-        "Aplikacja na komputer z Windows do pobrania z tej strony, z własnym oknem i działająca bez internetu",
+        "Aplikacja na komputer z Windows do pobrania z tej strony: „Pobierz na komputer” w pasku bocznym",
         "Aplikacja na Androida do pobrania z tej strony: „Pobierz APK” obok „Zainstaluj”",
         "Osobne zakładki „Praca” i „Powiadomienia” w Ustawieniach",
         "Szukanie w Ustawieniach: wpisz „dyktowanie” albo „kopia” i przejdź prosto do właściwego miejsca",
