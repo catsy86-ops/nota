@@ -1,0 +1,26 @@
+/*
+ * Głębia w ciemnych motywach (krok 31, `ostateczny.md` 2.12). Na ciemnym tle cienia nie widać, więc to, co leży wyżej,
+ * jest jaśniejsze. Dawniej okno miało kolor tła strony (ciemniejszy niż karta pod nim), a menu kolor karty.
+ * Tylko cztery wspierane style; tryb „Oszczędny” zostaje czarny. Wartości liczą się na `html`, więc okno w oknie
+ * nie rozjaśnia się drugi raz. Kontrast: `src/lib/raisedSurfaces.test.ts`.
+ */
+html.dark:is([data-skin="zeszyt"], [data-skin="hydraulika"], [data-skin="plan"], [data-skin="neon"], :not([data-skin])):not([data-oled="on"]) {
+  --raised-background: color-mix(in oklab, var(--background) 96%, white);
+  --raised-card: color-mix(in oklab, var(--card) 96%, white);
+  --raised-muted: color-mix(in oklab, var(--muted) 97%, white);
+  /* Czerwony tekst traciłby kontrast na jaśniejszym tle (Hydraulika 4,3:1). */
+  --raised-destructive-ink: color-mix(in oklab, var(--destructive-ink) 90%, white);
+
+  & :is([role="dialog"], [role="alertdialog"]) {
+    --background: var(--raised-background);
+    --card: var(--raised-card);
+    --muted: var(--raised-muted);
+    --destructive-ink: var(--raised-destructive-ink);
+  }
+
+  & [data-radix-popper-content-wrapper] {
+    --popover: var(--raised-card);
+    --muted: var(--raised-muted);
+    --destructive-ink: var(--raised-destructive-ink);
+  }
+}

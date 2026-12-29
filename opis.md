@@ -13,7 +13,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 | Osobiste: Ćwiczenia, Długi, Skarbiec | [`docs/opis/osobiste.md`](docs/opis/osobiste.md) | 67 |
 | Dane, synchronizacja i kopie | [`docs/opis/dane.md`](docs/opis/dane.md) | 56 |
 | Powłoka, Ustawienia i telefon | [`docs/opis/powloka.md`](docs/opis/powloka.md) | 60 |
-| Wygląd i ruch | [`docs/opis/wyglad.md`](docs/opis/wyglad.md) | 79 |
+| Wygląd i ruch | [`docs/opis/wyglad.md`](docs/opis/wyglad.md) | 80 |
 | Wspólne | [`docs/opis/wspolne.md`](docs/opis/wspolne.md) | 40 |
 | Jakość, architektura i testy | [`docs/opis/jakosc.md`](docs/opis/jakosc.md) | 100 |
 
@@ -643,6 +643,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Wygląd — jeden poziom nawigacji w Ustawieniach i spokojniejsza Hydraulika (C3 planu końcowego, 2026-12-23)
 - Mikrointerakcje: pigułka zakładek, fala cyklu i liczby (Etap 3, 2026-12-24)
 - Mikrointerakcje: treść zakładki z właściwej strony i „Cofnij” na miejsce (Etap 3, 2026-12-24)
+- Wygląd — głębia w ciemnych motywach (krok 31, 2026-12-29)
 
 ### Wspólne — [`docs/opis/wspolne.md`](docs/opis/wspolne.md)
 

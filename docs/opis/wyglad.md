@@ -407,7 +407,7 @@ W0.2–W0.3: 6f7cc3a3, 2026-11-19.
 ### Ograniczenia i pułapki
 
 - `opacity-NN` (131) zostało: prawie wszystkie są na kolorowych tłach (chipy, przyciski, `kbd` w dymkach, pola grafiku), gdzie token liczony względem tła strony byłby błędny. Wyłączony `IconButton` zostaje przy `text-muted-foreground/60`.
-- `--surface-raised` (jaśniejsza powierzchnia jako głębia w ciemnym) — niezrobione; wymaga zmian w komponentach kart.
+- Głębia w ciemnym (jaśniejsza powierzchnia zamiast cienia): rozdział „Wygląd — głębia w ciemnych motywach”.
 - `shadow-[…]` (7) to obwódki, wcięcia i poświaty, nie głębia — zostają, strażnik nie pozwala na nowe.
 - Zrzuty `@visual` nie odnowione.
 
@@ -1611,3 +1611,14 @@ W galerii nad miniaturami jest filtr „Wszystkie / Jasne / Ciemne / Ruchome”.
 - **Ograniczenia:** zmiana zakładki w pierwszych 400 ms po pokazaniu paska (adres, żądana sekcja) liczy się jako pierwsze wyświetlenie i nie ma ruchu. Schowany pasek (Ćwiczenia na szerokim ekranie) też nie rusza treści. Rzecz spoza ekranu albo z innego widoku wraca bez podświetlenia, bez przewijania. Po przeładowaniu strony Ctrl+Z przywraca notatkę bez przypięcia. Kropki i chipy w siatce Kalendarza nie mają znacznika, wiersze w panelu dnia mają. Przy ograniczonym ruchu treść zmienia się od razu, a podświetlenie stoi bez gaśnięcia i znika po 1,4 s.
 - **Testy:** `tab-slide.test.tsx`, `litRows.test.ts`, `undoToast.test.ts`, `useNoteActions.test.ts`, `e2e/tab-slide-undo.spec.ts`.
 - **Commit.** `d848c926` (2026-12-24).
+
+## Wygląd — głębia w ciemnych motywach (krok 31, 2026-12-29)
+
+- **Co robi.** W ciemnym motywie okna, arkusze i menu są jaśniejsze od tego, co pod nimi. Dawniej okno miało kolor tła strony (ciemniejszy niż karta pod nim), a menu kolor karty. Dotyczy czterech wspieranych stylów: Zeszyt, Hydraulika, Plan i Neon.
+- **Gdzie jest.** `src/styles/app/surfaces.css`, bez zmian w komponentach.
+- **Jak działa.** Na `html` liczą się `--raised-background`, `--raised-card`, `--raised-muted` i `--raised-destructive-ink` (barwa stylu z 3–10% bieli). `[role="dialog"]` i `[role="alertdialog"]` podstawiają je pod zwykłe tokeny, a menu, listy i dymki (`[data-radix-popper-content-wrapper]`) dostają jaśniejsze `--popover` i `--muted`.
+- **Ograniczenia i pułapki.**
+  - Okno w oknie nie rozjaśnia się drugi raz, bo wartości powstają na `html`.
+  - Tryb „Oszczędny” (OLED) zostaje czarny.
+  - Czerwony tekst jest w oknach jaśniejszy: na nowym tle Hydraulika dawała 4,3:1.
+- **Testy.** `src/lib/raisedSurfaces.test.ts` (kolejność jasności, kontrast 4,5:1 i 3:1), `e2e/a11y/`, wzorce `@visual`.
