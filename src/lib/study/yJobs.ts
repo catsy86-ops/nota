@@ -196,8 +196,8 @@ export function createYJobs(doc: Y.Doc) {
         const known = map.has(key("j", site));
         if (!known) map.set(key("j", site), toStored(meta));
         for (const [f, v] of Object.entries(cleanQuoteDoc((data as Partial<Job>).doc) ?? {})) {
-          // Sposób liczenia zostaje przy zleceniu, które tu już jest: kopia nie może ruszyć podpisanej kwoty.
-          if (!map.has(key("q", site, f)) && !(known && f === "unitPrices")) map.set(key("q", site, f), v);
+          // Sposób liczenia i waluta zostają przy zleceniu, które tu już jest: kopia nie może ruszyć podpisanej kwoty.
+          if (!map.has(key("q", site, f)) && !(known && (f === "unitPrices" || f === "currency"))) map.set(key("q", site, f), v);
         }
         const list = (data as Partial<Job>).items;
         for (const v of Array.isArray(list) ? list.slice(0, QUOTE_ITEMS_MAX) : []) {

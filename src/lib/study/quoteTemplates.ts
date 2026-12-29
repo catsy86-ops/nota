@@ -19,6 +19,8 @@ export interface QuoteTemplate {
   items: TemplateItem[];
   /** Marża na materiał z wyceny źródłowej; wstawiana tylko do wyceny, która jej jeszcze nie ma. */
   margin?: number;
+  /** Waluta cen; brak = złote. Szablon pokazuje się tylko w wycenach w tej samej walucie. */
+  currency?: "EUR";
   createdAt: number;
 }
 
@@ -38,14 +40,14 @@ export function cleanTemplate(raw: unknown, id: string): QuoteTemplate | null {
   if (items.length === 0) return null;
   const createdAt = typeof t.createdAt === "number" && Number.isFinite(t.createdAt) && t.createdAt > 0 ? t.createdAt : 1;
   const margin = cleanMargin(t.margin);
-  return { id, name, items, ...(margin !== undefined ? { margin } : {}), createdAt };
+  return { id, name, items, ...(margin !== undefined ? { margin } : {}), ...(t.currency === "EUR" ? { currency: "EUR" as const } : {}), createdAt };
 }
 
 /** Migawka wyceny jako szablon: pozycje w kolejności wyceny, z marżą. `null` = wycena bez pozycji albo pusta nazwa. */
-export function templateFromJob(job: Pick<Job, "items" | "margin">, name: string, id: string, now: number): QuoteTemplate | null {
+export function templateFromJob(job: Pick<Job, "items" | "margin" | "doc">, name: string, id: string, now: number): QuoteTemplate | null {
   const ordered = [...job.items].sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
   const items = ordered.map(({ kind, name: n, qty, unit, price }) => ({ kind, name: n, qty, unit, price }));
-  return cleanTemplate({ name, margin: job.margin, createdAt: now, items }, id);
+  return cleanTemplate({ name, margin: job.margin, currency: job.doc?.currency, createdAt: now, items }, id);
 }
 
 interface TemplatePlan {

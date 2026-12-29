@@ -24,6 +24,7 @@ export function duplicateJob(site: SiteInfo, job: Job, dir: readonly SiteInfo[],
   items.forEach((i, order) => saveQuoteItem(id, { ...i, id: newId(), order }));
   const d = job.doc;
   const patch = {
+    ...(d?.currency ? { currency: d.currency } : {}),
     ...(d?.discount !== undefined ? { discount: d.discount } : {}),
     ...(d?.vatMode ? { vatMode: d.vatMode, vatRate: d.vatRate } : {}),
     ...(d?.notes ? { notes: d.notes } : {}),

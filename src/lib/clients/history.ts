@@ -1,6 +1,7 @@
 import { invoicedJobs } from "@/lib/ksef/invoiceState";
+import type { Currency } from "@/lib/format/money";
 import type { InvoiceRecord } from "@/lib/ksef/yInvoices";
-import { jobPayable, signatureConfirmsWork, unpaidTotal, type Job, type JobInvoiced, type JobStatus } from "@/lib/study/jobs";
+import { jobCurrency, jobPayable, signatureConfirmsWork, unpaidTotal, type Job, type JobInvoiced, type JobStatus } from "@/lib/study/jobs";
 import type { TimelineInput } from "@/lib/study/jobTimeline";
 import type { SiteInfo } from "@/lib/study/sites";
 
@@ -15,7 +16,7 @@ interface ClientSiteRow {
   name: string;
   archived: boolean;
   /** Zlecenie własne tej budowy (fucha); brak = budowa szefa. */
-  job?: { status: JobStatus; total: number };
+  job?: { status: JobStatus; total: number; currency: Currency };
   /** R3.2: dane osi zlecenia (`jobTimeline`), tylko gdy jest zlecenie własne. */
   timeline?: TimelineInput;
   invoices: { id: string; number: string; issuedAt: number }[];
@@ -31,6 +32,8 @@ interface ClientHistory {
   rows: ClientSiteRow[];
   /** Suma wycen zleceń zrobionych, a jeszcze niezapłaconych (jak „Niezapłacone” na liście zleceń). */
   unpaid: number;
+  /** To samo dla zleceń w euro. */
+  unpaidEur: number;
   invoiceCount: number;
   openService: number;
 }
@@ -66,7 +69,7 @@ export function clientHistory(
       name: site.name,
       archived: site.archived !== undefined,
       ...(job ? {
-        job: { status: job.status, total },
+        job: { status: job.status, total, currency: jobCurrency(job) },
         timeline: { job, signed: signatureConfirmsWork(job, site.signature), warranty: site.warranty, invoiced: invoiced.has(id) },
       } : {}),
       invoices: mine,
@@ -76,5 +79,5 @@ export function clientHistory(
     });
   }
   rows.sort((a, b) => Number(a.archived) - Number(b.archived) || b.last - a.last || a.name.localeCompare(b.name, "pl"));
-  return { rows, unpaid: unpaidTotal(own, received), invoiceCount, openService };
+  return { rows, unpaid: unpaidTotal(own, received), unpaidEur: unpaidTotal(own, received, "EUR"), invoiceCount, openService };
 }

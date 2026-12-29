@@ -14,7 +14,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "2026.12.29",
     items: [
-      "Protokoły, raport, wycena i lista materiału po niemiecku albo angielsku; budowa pamięta język.",
+      "Protokoły, raport, wycena i lista materiału po niemiecku albo angielsku; wycena także w euro.",
       "„Ten tydzień”: zmiany, terminy, zlecenia, dostawy i godziny na budowach na jednym ekranie.",
       "Kopia wszystkich zdjęć i plików w częściach, do przeniesienia na nowy telefon.",
       "Android: aparat, drukowanie do PDF, „Udostępnij” do NOTKI i skróty po przytrzymaniu ikony.",

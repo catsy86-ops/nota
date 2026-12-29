@@ -1,7 +1,8 @@
 import { useMemo } from "react";
 import { ChevronRight, HandCoins } from "lucide-react";
 import { pluralPl } from "@/lib/plural";
-import { dmyKey, money } from "@/lib/study/billing";
+import { formatBoth, formatIn } from "@/lib/format/money";
+import { dmyKey } from "@/lib/study/billing";
 import { JOB_STATUS_LABEL } from "@/lib/study/jobs";
 import { useJobs } from "@/lib/study/jobsStore";
 import { useSiteDirectory } from "@/lib/study/studyProjection";
@@ -49,14 +50,14 @@ export function ClientHistory({ client, siteIds, onOpenSite, onOpenDebts }: {
       {history.rows.length > 0 && (
         <>
           <p className="ui-meta flex flex-wrap gap-x-3 gap-y-1" data-testid="client-history-summary">
-            {history.unpaid > 0 && <span>Niezapłacone: <span className="font-mono font-semibold tabular-nums text-foreground">{money(history.unpaid)}</span></span>}
+            {history.unpaid + history.unpaidEur > 0 && <span>Niezapłacone: <span className="font-mono font-semibold tabular-nums text-foreground">{formatBoth(history.unpaid, history.unpaidEur)}</span></span>}
             <span>{history.invoiceCount} {pluralPl(history.invoiceCount, ["faktura", "faktury", "faktur"])}</span>
             {history.openService > 0 && <span>Serwis otwarty: {history.openService}</span>}
           </p>
           <ul className="space-y-1" aria-label="Budowy klienta">
             {history.rows.map((r) => {
               const bits = [
-                r.job && `${JOB_STATUS_LABEL[r.job.status]}${r.job.total > 0 ? ` ${money(r.job.total)}` : ""}`,
+                r.job && `${JOB_STATUS_LABEL[r.job.status]}${r.job.total > 0 ? ` ${formatIn(r.job.currency, r.job.total)}` : ""}`,
                 r.invoices.length > 0 && `${r.invoices.length} ${pluralPl(r.invoices.length, ["faktura", "faktury", "faktur"])} (${r.invoices[0].number})`,
                 r.warranty && `gwarancja do ${dmyKey(r.warranty)}`,
                 r.openService > 0 && `serwis: ${r.openService}`,

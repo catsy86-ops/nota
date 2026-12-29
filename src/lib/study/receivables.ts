@@ -2,7 +2,7 @@ import { computeInvoice } from "@/lib/ksef/invoice";
 import { byIssued } from "@/lib/ksef/invoiceState";
 import type { InvoiceRecord } from "@/lib/ksef/yInvoices";
 import { round2, type BillingStatement } from "./billing";
-import { jobDue, jobPayable, quoteSummary, type Job, type JobInvoiced } from "./jobs";
+import { jobCurrency, jobDue, jobPayable, quoteSummary, type Job, type JobInvoiced } from "./jobs";
 import { daysWaiting } from "./paymentReminder";
 
 /**
@@ -26,7 +26,9 @@ export interface Receivable {
   id: string;
   kind: ReceivableKind;
   siteId: string;
-  /** Całość, wpłacono, zostało (zł). */
+  /** Waluta kwot wiersza; brak = złote. */
+  currency?: "EUR";
+  /** Całość, wpłacono, zostało (w walucie wiersza). */
   total: number;
   paid: number;
   due: number;
@@ -46,6 +48,8 @@ interface ReceivablesInput {
   now: number;
   /** Zestawienia budów (`billingStatement`) — liczy je wywołujący, bo potrzebują godzin z Grafiku. */
   statements?: ReadonlyMap<string, BillingStatement>;
+  /** Roboty dodatkowe w euro (spoza wyceny) — osobne zestawienia, bo walut się nie dodaje. */
+  statementsEur?: ReadonlyMap<string, BillingStatement>;
   /** Ostatnia faktura z rozliczenia budowy (KW1): numer i termin do wiersza budowy. */
   siteInvoices?: ReadonlyMap<string, { number: string; dueDate?: string }>;
   /** Chwila założenia karty budowy — od niej liczy się czekanie budowy bez żadnej wpłaty. */
@@ -59,8 +63,9 @@ interface ReceivablesInput {
 export interface Receivables {
   /** Od najdłużej czekających; przy remisie większa kwota wyżej. */
   rows: Receivable[];
-  /** Suma „zostało” ze wszystkich wierszy. */
+  /** Suma „zostało” z wierszy w złotych i osobno w euro. */
   due: number;
+  dueEur: number;
   /** Ile wierszy czeka co najmniej `REMIND_AFTER_DAYS` — do miary „należności bez przypomnienia”. */
   stale: number;
 }
@@ -99,6 +104,9 @@ export function receivables(input: ReceivablesInput): Receivables {
   const { now, jobs, invoices } = input;
   const rows: Receivable[] = [];
 
+  for (const [siteId, st] of input.statementsEur ?? []) {
+    if (st.due > 0) rows.push({ ...row("site", siteId, st.accrued, st.paid, input.siteCreated?.(siteId) ?? now, now), id: `site-eur:${siteId}`, currency: "EUR" });
+  }
   for (const [siteId, st] of input.statements ?? []) {
     if (st.due <= 0) continue;
     const lastPay = st.payments.reduce((m, p) => (p.day > m ? p.day : m), "");
@@ -121,7 +129,7 @@ export function receivables(input: ReceivablesInput): Receivables {
     if (job?.status === "paid" || job?.status === "done") {
       const due = jobDue(job, money);
       const payable = jobPayable(job, money);
-      if (due > 0) rows.push(row("job", siteId, payable, payable - due, job.statusAt, now, inv ?? undefined));
+      if (due > 0) rows.push({ ...row("job", siteId, payable, payable - due, job.statusAt, now, inv ?? undefined), ...(jobCurrency(job) === "EUR" ? { currency: "EUR" as const } : {}) });
       continue;
     }
     // Faktura przed końcem roboty (albo bez zlecenia): czeka kwota z faktury; zaliczka ze zlecenia ją pomniejsza.
@@ -133,7 +141,8 @@ export function receivables(input: ReceivablesInput): Receivables {
   rows.sort((a, b) => Math.max(b.days, b.overdueDays) - Math.max(a.days, a.overdueDays) || b.due - a.due || a.id.localeCompare(b.id));
   return {
     rows,
-    due: round2(rows.reduce((s, r) => s + r.due, 0)),
+    due: round2(rows.reduce((s, r) => s + (r.currency ? 0 : r.due), 0)),
+    dueEur: round2(rows.reduce((s, r) => s + (r.currency ? r.due : 0), 0)),
     stale: rows.filter((r) => r.days >= REMIND_AFTER_DAYS).length,
   };
 }

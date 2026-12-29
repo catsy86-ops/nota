@@ -1,3 +1,4 @@
+import type { Currency } from "@/lib/format/money";
 import { dateDMon } from "@/lib/dateFormat";
 import { cleanAmount, round2, toGr } from "./billing";
 import { safeLine } from "@/lib/safeText";
@@ -141,6 +142,9 @@ export function cleanQuoteItem(raw: unknown, id: string): QuoteItem | null {
 }
 
 
+/** Waluta zlecenia: z dokumentu wyceny, domyślnie złote. */
+export const jobCurrency = (job: Pick<Job, "doc">): Currency => job.doc?.currency ?? "PLN";
+
 interface QuoteTotals {
   labor: number;
   /** Materiał w cenach zakupu. */
@@ -261,10 +265,11 @@ export function jobDue(job: Pick<Job, "status" | "paidAmount" | "items" | "margi
 /**
  * „Niezapłacone”: suma wycen zleceń zrobionych, a jeszcze niezapłaconych (po odjęciu wpłaconej zaliczki), plus brakująca
  * reszta zleceń „Zapłacone” z kwotą częściową (B2.10). `invoiced` to pieniądze z faktur po budowie (`invoicedBySite`).
+ * Każda waluta osobno: `currency` wybiera, które zlecenia się liczą.
  */
-export function unpaidTotal(jobs: ReadonlyMap<string, Job>, invoiced?: ReadonlyMap<string, JobInvoiced>): number {
+export function unpaidTotal(jobs: ReadonlyMap<string, Job>, invoiced?: ReadonlyMap<string, JobInvoiced>, currency: Currency = "PLN"): number {
   let sum = 0;
-  for (const [id, j] of jobs) sum += jobDue(j, invoiced?.get(id));
+  for (const [id, j] of jobs) if (jobCurrency(j) === currency) sum += jobDue(j, invoiced?.get(id));
   return round2(sum);
 }
 

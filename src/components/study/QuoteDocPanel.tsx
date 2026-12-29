@@ -9,9 +9,10 @@ import { LinkButton } from "@/components/ui/link-button";
 import { cn } from "@/lib/utils";
 import { haptic } from "@/lib/haptics";
 import { localDayKey } from "@/lib/dayDone";
-import { amountInput, dmyKey, money, parseAmount } from "@/lib/study/billing";
+import { CURRENCY_SIGN, formatIn } from "@/lib/format/money";
+import { amountInput, dmyKey, parseAmount } from "@/lib/study/billing";
 import { useQuoteTerms } from "@/lib/study/companyPrefs";
-import { quoteSummary, type Job } from "@/lib/study/jobs";
+import { jobCurrency, quoteSummary, type Job } from "@/lib/study/jobs";
 import { receiveDeposit, revertDeposit } from "@/lib/study/quoteDeposit";
 import { ensureQuoteNumber, getJobs, setQuoteDoc } from "@/lib/study/jobsStore";
 import {
@@ -49,6 +50,9 @@ export function QuoteDocPanel({ siteId, job, signed, onSign }: {
 }) {
   const doc = job.doc;
   const state = quoteState(doc);
+  const currency = jobCurrency(job);
+  const unit = CURRENCY_SIGN[currency];
+  const money = (n: number) => formatIn(currency, n);
   const terms = useQuoteTerms();
   const discountField = useFieldKey(numText(doc?.discount));
   const notesField = useFieldKey(doc?.notes ?? "");
@@ -74,7 +78,7 @@ export function QuoteDocPanel({ siteId, job, signed, onSign }: {
     if (v !== doc?.discount) setQuoteDoc(siteId, { discount: v });
   }
 
-  /** Zaliczka żądana od klienta: kwota w zł, nie większa niż kwota do zapłaty; pusta zdejmuje. */
+  /** Zaliczka żądana od klienta: kwota w walucie wyceny, nie większa niż kwota do zapłaty; pusta zdejmuje. */
   function saveDeposit(input: HTMLInputElement) {
     const v = parseAmount(input.value);
     const restore = () => { input.value = numText(doc?.deposit); };
@@ -180,10 +184,10 @@ export function QuoteDocPanel({ siteId, job, signed, onSign }: {
             onFocus={depositField.onFocus}
             onBlur={(e) => { saveDeposit(e.currentTarget); depositField.onBlurKey(); }}
             onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
-            inputMode="decimal" placeholder="0" aria-label="Zaliczka (zł)"
+            inputMode="decimal" placeholder="0" aria-label={`Zaliczka (${unit})`}
             className={unitInput}
           />
-          <Unit>zł</Unit></span>
+          <Unit>{unit}</Unit></span>
         </label>
         {doc && (doc.deposit !== undefined || doc.depositPaid !== undefined) && (
           <div className="flex flex-wrap items-center gap-2">

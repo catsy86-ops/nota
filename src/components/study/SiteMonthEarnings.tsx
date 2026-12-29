@@ -13,7 +13,8 @@ import { siteStages } from "@/lib/study/stages";
 import { useJobs } from "@/lib/study/jobsStore";
 import { billedInvoices, monthPayments } from "@/lib/study/billingInvoice";
 import { useInvoicedBySite, useInvoices, useInvoiceStatuses } from "@/lib/ksef/invoicesStore";
-import { jobIncome } from "@/lib/study/jobs";
+import { formatBoth } from "@/lib/format/money";
+import { jobCurrency, jobIncome } from "@/lib/study/jobs";
 import { createMonthlySummary, exportMonthlySummaryCSV, type MonthlySummaryLine } from "@/lib/study/monthlySummary";
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -67,13 +68,14 @@ export function SiteMonthEarnings({ monthKey, base }: {
     });
   }, [dir, journal, from, to, jobs, t]);
   const own = useMemo(() => {
-    let sum = 0, count = 0;
+    let sum = 0, eur = 0, count = 0, eurCount = 0;
     for (const [id, j] of jobs) {
       if (j.status !== "paid" || j.statusAt < from || j.statusAt >= to) continue;
-      sum += jobIncome(j, invoiced.get(id));
+      const income = jobIncome(j, invoiced.get(id));
+      if (jobCurrency(j) === "EUR") { eur += income; eurCount++; } else sum += income;
       count++;
     }
-    return { sum: Math.round(sum * 100) / 100, count };
+    return { sum: round2(sum), eur: round2(eur), count, eurCount };
   }, [jobs, invoiced, from, to]);
   // Wpłaty z rozliczeń budów i z ich faktur (poza fuchami, te mają własny status „zapłacone”), które wpłynęły w oglądanym miesiącu.
   const paid = useMemo(() => {
@@ -88,7 +90,7 @@ export function SiteMonthEarnings({ monthKey, base }: {
       <span className="font-medium">Moje zlecenia</span>
       <span className="text-xs text-muted-foreground">{own.count} {pluralPl(own.count, ["zapłacone", "zapłacone", "zapłaconych"])}, poza Grafikiem</span>
       <span aria-hidden className="min-w-4 flex-1 translate-y-[-0.2em] border-b border-dotted border-muted-foreground/50" />
-      <span className="font-mono font-semibold tabular-nums">{money(own.sum)}</span>
+      <span className="font-mono font-semibold tabular-nums">{formatBoth(own.sum, own.eur)}</span>
     </p>
   );
   if (rows.length === 0 && paid.items.length === 0) return ownLine;
@@ -102,7 +104,8 @@ export function SiteMonthEarnings({ monthKey, base }: {
       ...(e.lump > 0 ? [{ label: `${site.name} — ryczałt (koniec budowy)`, quantity: 1, total: e.lump }] : []),
       ...(e.extras.count > 0 ? [{ label: `${site.name} — roboty dodatkowe`, quantity: e.extras.count, total: e.extras.amount }] : []),
     ]);
-    if (own.count > 0) lines.push({ label: "Moje zlecenia (zapłacone)", quantity: own.count, total: own.sum });
+    if (own.count > own.eurCount) lines.push({ label: "Moje zlecenia (zapłacone)", quantity: own.count - own.eurCount, total: own.sum });
+    if (own.eurCount > 0) lines.push({ label: "Moje zlecenia w euro (zapłacone, poza sumą)", quantity: own.eurCount, total: own.eur, currency: "EUR" });
     downloadBlob(new Blob([exportMonthlySummaryCSV(createMonthlySummary(monthKey, lines, paid.items))], { type: "text/csv;charset=utf-8" }), `Zestawienie ${monthKey}.csv`);
   }
 

@@ -9,7 +9,8 @@ import { haptic } from "@/lib/haptics";
 import { imageStore } from "@/lib/imageStore";
 import { toastWithUndo } from "@/lib/undoToast";
 import { cn } from "@/lib/utils";
-import { money, parseAmount } from "@/lib/study/billing";
+import { CURRENCY_SIGN, formatIn, type Currency } from "@/lib/format/money";
+import { parseAmount } from "@/lib/study/billing";
 import { extraWorkSms, siteExtraWorks, type ExtraWork } from "@/lib/study/extraWorks";
 import { addMarkedNote, removeJournalEntry, setWorkAccepted } from "@/lib/study/journalActions";
 import type { JournalEntry } from "@/lib/study/journalEntry";
@@ -27,7 +28,7 @@ const dmy = dateDmy;
  * albo zgodą SMS (szkic wiadomości z kwotą, potem „Zapisz zgodę”). Zaakceptowane z kwotą wchodzą do rozliczenia
  * (budowa szefa) albo — przyciskiem „Z robót dodatkowych” — do wyceny fuchy (`SiteJobPanel`).
  */
-export function SiteExtraWorksPanel({ site, journal }: { site: SiteInfo; journal: readonly JournalEntry[] }) {
+export function SiteExtraWorksPanel({ site, journal, currency = "PLN" }: { site: SiteInfo; journal: readonly JournalEntry[]; /** Waluta nowych robót: ta sama co wyceny zlecenia. */ currency?: Currency }) {
   const works = useMemo(() => siteExtraWorks(journal, site.id), [journal, site.id]);
   const [text, setText] = useState("");
   const [amount, setAmount] = useState("");
@@ -37,7 +38,7 @@ export function SiteExtraWorksPanel({ site, journal }: { site: SiteInfo; journal
   function add() {
     const parsed = amount.trim() ? parseAmount(amount) : undefined;
     if (amount.trim() && typeof parsed !== "number") { toast.error("Kwota: wpisz np. 350 albo 1250,50 — albo zostaw puste (wg stawki)"); return; }
-    const e = addMarkedNote({ site: site.name, text, extraWork: true, ...(typeof parsed === "number" ? { workAmount: parsed } : {}) });
+    const e = addMarkedNote({ site: site.name, text, extraWork: true, ...(typeof parsed === "number" ? { workAmount: parsed, ...(currency === "EUR" ? { workCurrency: "EUR" as const } : {}) } : {}) });
     if (!e) return;
     haptic("success");
     setText("");
@@ -68,7 +69,7 @@ export function SiteExtraWorksPanel({ site, journal }: { site: SiteInfo; journal
             <li key={w.id} className="space-y-1.5 border-b border-dashed border-border/70 pb-2 last:border-b-0" data-extra-work={w.accepted ? "accepted" : "waiting"}>
               <div className="flex items-baseline justify-between gap-2 text-sm">
                 <span className="min-w-0 break-words">{w.label}</span>
-                <span className="shrink-0 font-mono tabular-nums">{w.amount !== undefined ? money(w.amount) : "wg stawki"}</span>
+                <span className="shrink-0 font-mono tabular-nums">{w.amount !== undefined ? formatIn(w.currency, w.amount) : "wg stawki"}</span>
               </div>
               {w.accepted ? (
                 <p className="text-xs text-success-ink">Zaakceptowane {dmy(w.accepted)} · {w.via === "sms" ? "zgoda SMS" : "podpis"}</p>
@@ -93,7 +94,7 @@ export function SiteExtraWorksPanel({ site, journal }: { site: SiteInfo; journal
       <form className="grid grid-cols-[minmax(0,1fr)_6rem] gap-2" onSubmit={(e) => { e.preventDefault(); add(); }}>
         <input value={text} onChange={(e) => setText(e.target.value)} maxLength={300} placeholder={`Co, np. ${sitePack(site).examples.extraWork}`} aria-label="Opis robót dodatkowych"
           className="h-10 min-w-0 rounded-field border border-input bg-background px-2.5 text-base outline-hidden focus:ring-2 focus:ring-ring coarse:h-11 sm:text-sm" />
-        <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" placeholder="zł" aria-label="Kwota robót dodatkowych (puste = wg stawki)"
+        <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" placeholder={CURRENCY_SIGN[currency]} aria-label="Kwota robót dodatkowych (puste = wg stawki)"
           className="h-10 min-w-0 rounded-field border border-input bg-background px-2.5 text-base outline-hidden focus:ring-2 focus:ring-ring coarse:h-11 sm:text-sm" />
         <Button type="submit" variant="outline" disabled={!text.trim()} className="col-span-2 coarse:h-11">Dodaj roboty dodatkowe</Button>
       </form>
@@ -128,7 +129,7 @@ function ExtraWorkSignDialog({ work, siteName, onClose, onSigned }: { work: Extr
         <div className="space-y-1 border-b border-border px-5 pb-4 pt-5 pr-12">
           <DialogTitle>Akceptacja robót dodatkowych</DialogTitle>
           <DialogDescription className="text-xs">
-            {work ? `${siteName}: ${work.label} — ${work.amount !== undefined ? money(work.amount) : "rozliczenie wg stawki"}.` : ""} Podpis zostaje w dzienniku i w kopii danych, nie w paczce budowy.
+            {work ? `${siteName}: ${work.label} — ${work.amount !== undefined ? formatIn(work.currency, work.amount) : "rozliczenie wg stawki"}.` : ""} Podpis zostaje w dzienniku i w kopii danych, nie w paczce budowy.
           </DialogDescription>
         </div>
         <form className="space-y-3 px-5 py-4" onSubmit={(e) => { e.preventDefault(); void save(); }}>

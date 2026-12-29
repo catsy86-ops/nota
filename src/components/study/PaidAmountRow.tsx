@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
-import { amountInput, money, parseAmount } from "@/lib/study/billing";
-import { jobPayableLeft, paidShortfall, type Job } from "@/lib/study/jobs";
+import { CURRENCY_SIGN, formatIn } from "@/lib/format/money";
+import { amountInput, parseAmount } from "@/lib/study/billing";
+import { jobCurrency, jobPayableLeft, paidShortfall, type Job } from "@/lib/study/jobs";
 import { useInvoicedBySite } from "@/lib/ksef/invoicesStore";
 import { setJobMeta } from "@/lib/study/jobsStore";
 import { toast } from "@/lib/notify";
@@ -13,6 +14,7 @@ import { toast } from "@/lib/notify";
  */
 export function PaidAmountRow({ siteId, job }: { siteId: string; job: Job }) {
   const invoiced = useInvoicedBySite().get(siteId);
+  const currency = jobCurrency(job);
   const due = jobPayableLeft(job, invoiced);
   const [text, setText] = useState(amountInput(job.paidAmount));
   const [shown, setShown] = useState(job.paidAmount);
@@ -30,8 +32,8 @@ export function PaidAmountRow({ siteId, job }: { siteId: string; job: Job }) {
       <label htmlFor={`paid-${siteId}`} className="text-muted-foreground">Wpłacono przy rozliczeniu</label>
       <Input id={`paid-${siteId}`} inputMode="decimal" value={text} placeholder={amountInput(due)} onChange={(e) => setText(e.target.value)} onBlur={commit}
         onKeyDown={(e) => { if (e.key === "Enter") commit(); }} className="h-9 w-28 font-mono tabular-nums coarse:h-11" />
-      <span className="text-muted-foreground">zł z {money(due)}</span>
-      {short > 0 && <span className="font-medium text-destructive-ink" data-testid="job-paid-short">brakuje {money(short)}</span>}
+      <span className="text-muted-foreground">{CURRENCY_SIGN[currency]} z {formatIn(currency, due)}</span>
+      {short > 0 && <span className="font-medium text-destructive-ink" data-testid="job-paid-short">brakuje {formatIn(currency, short)}</span>}
     </div>
   );
 }

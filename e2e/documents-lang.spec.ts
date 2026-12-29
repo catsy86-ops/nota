@@ -85,3 +85,39 @@ test("wycena po angielsku: PDF i lista polskich tekstów", async ({ page }, info
   expect(file.suggestedFilename()).toBe("Quote - Baker Street 5.pdf");
   await file.saveAs(info.outputPath("wycena.pdf"));
 });
+
+test("wycena w euro: cennik się nie podstawia, kwoty i PDF są w euro, faktury nie ma", async ({ page }, info) => {
+  const list = page.getByTestId("jobs-dialog");
+  await expect(async () => {
+    await openJournalTool(page, "jobs-open");
+    await expect(list).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await list.getByRole("button", { name: "Nowe zlecenie" }).click();
+  await page.getByLabel("Nazwa zlecenia").fill("Hauptstraße 7");
+  await page.getByLabel("Klient", { exact: true }).fill("Max Mustermann");
+  await page.getByRole("button", { name: "Utwórz zlecenie" }).click();
+  const job = page.getByTestId("site-card").getByTestId("site-job");
+  await job.getByRole("radio", { name: "Euro" }).click();
+  await expect(job.getByTestId("job-currency-hint")).toBeVisible();
+  const form = job.getByRole("form", { name: "Nowa pozycja wyceny" });
+  await form.getByLabel("Nazwa pozycji").fill("Kolano 16");
+  await form.getByLabel("Cena za jednostkę (€)").fill("1230,5");
+  await form.getByRole("button", { name: "Dodaj" }).click();
+  await expect(job.getByTestId("job-total")).toHaveText("1230,50 €");
+  await job.getByTestId("job-currency").scrollIntoViewIfNeeded();
+  expect((await new AxeBuilder({ page }).include("[data-testid=site-job]").analyze()).violations).toEqual([]);
+  await page.screenshot({ path: info.outputPath("euro.png") });
+
+  await job.getByRole("button", { name: "Niemiecki" }).click();
+  const download = page.waitForEvent("download", { timeout: 30000 });
+  await job.getByRole("button", { name: "PDF wyceny" }).click();
+  await (await download).saveAs(info.outputPath("euro.pdf"));
+
+  await job.getByRole("button", { name: "Zrobione", exact: true }).click();
+  await expect(job.getByTestId("job-done")).toBeVisible();
+  await expect(job.getByTestId("job-invoice")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await openJournalTool(page, "jobs-open");
+  await expect(list.getByTestId("jobs-unpaid")).toContainText("1230,50 €");
+  await page.screenshot({ path: info.outputPath("zlecenia.png") });
+});

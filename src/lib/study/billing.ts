@@ -165,7 +165,7 @@ export interface BillingInput {
   /** Nazwa typu punktu (`pointType(id).label`) — wstrzykiwana, żeby nie ciągnąć listy typów. */
   typeLabel: (id: string) => string;
   /** P2.1 Roboty dodatkowe (`siteExtraWorks`): liczą się zaakceptowane z kwotą, niezależnie od sposobu rozliczenia. */
-  extras?: readonly { label: string; amount?: number; accepted?: number; via?: "sign" | "sms" }[];
+  extras?: readonly { label: string; amount?: number; currency?: "EUR"; accepted?: number; via?: "sign" | "sms" }[];
 }
 
 export interface BillingStatement {
@@ -246,7 +246,8 @@ export function billingStatement(input: BillingInput): BillingStatement {
     }
   }
 
-  const extras = input.extras ?? [];
+  // Rozliczenie z szefem jest w złotych: robota wpisana w euro (dawne zlecenie własne) nie może wejść jako złotówki.
+  const extras = (input.extras ?? []).filter((x) => !x.currency);
   for (const x of extras) {
     if (x.accepted === undefined || x.amount === undefined) continue;
     lines.push({ kind: "extra", label: `Roboty dodatkowe: ${x.label}`, detail: `zaakceptowane ${dmy(x.accepted)}${x.via === "sms" ? " (SMS)" : " (podpis)"}`, amount: x.amount });
@@ -321,7 +322,7 @@ interface MonthSiteEarnings {
  * (archiwizacji, decyzja D-A3; do tej pory `lumpPending`). Tylko włączone sposoby.
  */
 export function monthSiteEarnings(
-  input: { billing: SiteBilling; points: readonly { type: string; doneAt?: number; rate?: number }[]; stages: readonly { id: string; done?: number }[]; archived?: number; extras?: readonly { accepted?: number; amount?: number }[] },
+  input: { billing: SiteBilling; points: readonly { type: string; doneAt?: number; rate?: number }[]; stages: readonly { id: string; done?: number }[]; archived?: number; extras?: readonly { accepted?: number; amount?: number; currency?: "EUR" }[] },
   from: number, to: number,
 ): MonthSiteEarnings {
   const { billing: b, points, stages } = input;
@@ -350,7 +351,7 @@ export function monthSiteEarnings(
     }
   }
   for (const w of input.extras ?? []) {
-    if (w.amount === undefined || !inMonth(w.accepted)) continue;
+    if (w.amount === undefined || w.currency || !inMonth(w.accepted)) continue;
     out.extras.count++;
     out.extras.amount = fromGr(toGr(out.extras.amount) + toGr(w.amount));
   }

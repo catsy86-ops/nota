@@ -56,7 +56,7 @@ import { RecipientsForm } from "./RecipientsForm";
 import { buildHandover, signatureStale } from "@/lib/study/handover";
 import { docLangOf } from "@/lib/study/docLang";
 import { setSiteDocLang } from "@/lib/study/siteActions";
-import { money } from "@/lib/study/billing";
+import { formatBoth } from "@/lib/format/money";
 import { useReceivables } from "@/lib/study/receivablesStore";
 import { canViewTransition, withViewTransition } from "@/lib/viewTransition";
 import { mapsHref, prettyPhone, smsHref, telHref } from "@/lib/study/contact";
@@ -552,11 +552,12 @@ const SHORTCUT = "max-sm:h-12! max-sm:min-w-0 max-sm:flex-col max-sm:justify-cen
 
 /** B2: nierozliczona kwota w oknie archiwizacji — należności pomijają budowy z archiwum. Osobny komponent, żeby liczyć tylko przy otwartym oknie. */
 function ArchiveDueNote({ siteId }: { siteId: string }) {
-  const due = useReceivables().rows.find((r) => r.kind === "site" && r.siteId === siteId)?.due ?? 0;
-  if (due <= 0) return null;
+  const rows = useReceivables().rows.filter((r) => r.kind === "site" && r.siteId === siteId);
+  if (rows.length === 0) return null;
+  const due = (currency?: "EUR") => rows.find((r) => r.currency === currency)?.due ?? 0;
   return (
     <p className="rounded-field bg-warning/10 px-3 py-2 text-sm text-foreground" data-testid="archive-due">
-      Nierozliczone: <span className="font-mono font-semibold tabular-nums">{money(due)}</span>. Po archiwizacji kwota zniknie z Należności na Dziś; zostanie w karcie, w Pieniądzach.
+      Nierozliczone: <span className="font-mono font-semibold tabular-nums">{formatBoth(due(), due("EUR"))}</span>. Po archiwizacji kwota zniknie z Należności na Dziś; zostanie w karcie, w Pieniądzach.
     </p>
   );
 }

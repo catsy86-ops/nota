@@ -48,6 +48,7 @@ export function useReceivables(): Receivables {
     const today = localDayKey();
     const workOf = (key: string) => workOn(shifts, key)?.minutes ?? 0;
     const statements = new Map<string, BillingStatement>();
+    const statementsEur = new Map<string, BillingStatement>();
     // Raz dla wszystkich budów: przy każdej osobno cały dziennik byłby grupowany od nowa.
     const minutesOf = siteMinutesIndex(journal, cards, workOf, dayKeyOf);
     const extraEntries = journal.filter((e) => e.extraWork);
@@ -61,7 +62,10 @@ export function useReceivables(): Receivables {
       // P2.1: zaakceptowane roboty dodatkowe liczą się niezależnie od sposobu rozliczenia (jak w karcie, `SiteBillingDues`).
       const works = siteExtraWorks(extraEntries, site.id);
       const extras = !job ? works : job.status === "paid" ? [] : worksOutsideQuote(works, job.items);
-      if (billing.modes.length === 0 && !extras.some((w) => w.accepted !== undefined && w.amount !== undefined)) continue;
+      // Kwoty w euro mają własne zestawienie; `billingStatement` pomija je w złotych, więc tu wchodzą bez znacznika waluty.
+      const inEur = extras.filter((w) => w.currency === "EUR" && w.accepted !== undefined).map((w) => ({ ...w, currency: undefined }));
+      if (inEur.length > 0) statementsEur.set(site.id, siteStatement({ site, billing: NO_BILLING, hours: undefined, points: [], extras: inEur, invoiced: undefined }));
+      if (billing.modes.length === 0 && !extras.some((w) => w.accepted !== undefined && w.amount !== undefined && !w.currency)) continue;
       // Faktury z dawnego rozliczenia opłacały dawną robotę: ich wpłaty nie mogą pokryć robót dodatkowych zlecenia.
       const invoiced = job ? undefined : billedInvoices(invoices, statuses, site.id);
       if (invoiced) siteInvoices.set(site.id, invoiced.last);
@@ -69,6 +73,6 @@ export function useReceivables(): Receivables {
       statements.set(site.id, siteStatement({ site, billing, hours, points: getSitePoints(site.id).points, extras, invoiced }));
     }
     const created = new Map(dir.map((s) => [s.id, s.created]));
-    return receivables({ now: dayNow, statements, siteInvoices, siteCreated: (id) => created.get(id), jobs, invoices, received });
+    return receivables({ now: dayNow, statements, statementsEur, siteInvoices, siteCreated: (id) => created.get(id), jobs, invoices, received });
   }, [journal, dir, shifts, jobs, invoices, statuses, received, dayNow, version]);
 }

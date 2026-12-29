@@ -32,6 +32,8 @@ import { useSiteMaterialUsage } from "@/lib/study/useSiteMaterialUsage";
 const NO_PRICE: Record<string, string> = { punktów: "stawki", materiału: "ceny", "materiału punktów": "ceny", "robót dodatkowych": "kwoty" };
 
 export function QuoteFromSite({ site, job }: { site: SiteInfo; job: Job }) {
+  /** Stawki za punkt, za godzinę i cennik są w złotych: do wyceny w euro wchodzą tylko roboty dodatkowe wpisane w euro. */
+  const euro = job.doc?.currency === "EUR";
   const { points } = useSitePoints(site.id);
   const billing = useSiteBilling(site.id);
   const prices = usePrices();
@@ -43,8 +45,8 @@ export function QuoteFromSite({ site, job }: { site: SiteInfo; job: Job }) {
   const usage = useSiteMaterialUsage(site);
   const fromUsage = useMemo(() => itemsFromUsage(usage, prices, job.items), [usage, prices, job.items]);
   const journal = useStudyJournal();
-  const works = useMemo(() => siteExtraWorks(journal, site.id).filter((w) => w.accepted !== undefined), [journal, site.id]);
-  const fromWorks = useMemo(() => itemsFromExtraWorks(works, job.items, site.rate), [works, job.items, site.rate]);
+  const works = useMemo(() => siteExtraWorks(journal, site.id).filter((w) => w.accepted !== undefined && (w.amount === undefined || w.currency === job.doc?.currency)), [journal, site.id, job.doc?.currency]);
+  const fromWorks = useMemo(() => itemsFromExtraWorks(works, job.items, euro ? undefined : site.rate), [works, job.items, euro, site.rate]);
 
   function add(p: QuoteProposal, label: string, noKit: string[] = []) {
     const room = QUOTE_ITEMS_MAX - job.items.length;
@@ -67,8 +69,8 @@ export function QuoteFromSite({ site, job }: { site: SiteInfo; job: Job }) {
       { description: skipped || undefined });
   }
 
-  const pointsAvailable = points.length > 0;
-  const usageAvailable = usage.total.length > 0 || usage.totalPipes.length > 0;
+  const pointsAvailable = !euro && points.length > 0;
+  const usageAvailable = !euro && (usage.total.length > 0 || usage.totalPipes.length > 0);
   const worksAvailable = works.length > 0;
   if (!pointsAvailable && !usageAvailable && !worksAvailable) return null;
 
@@ -79,7 +81,7 @@ export function QuoteFromSite({ site, job }: { site: SiteInfo; job: Job }) {
           <Hammer className="size-4" aria-hidden />Z punktów{fromPoints.items.length > 0 ? ` (${fromPoints.items.length})` : ""}
         </Button>
       )}
-      {est.covered > 0 && (
+      {!euro && est.covered > 0 && (
         <Button type="button" size="sm" variant="outline" onClick={() => add(fromKits, "materiału punktów", est.uncovered.map((u) => pointType(u.type).label))} className="coarse:h-11" data-testid="quote-from-kits">
           <Cable className="size-4" aria-hidden />Materiał z punktów{fromKits.items.length > 0 ? ` (${fromKits.items.length})` : ""}
         </Button>

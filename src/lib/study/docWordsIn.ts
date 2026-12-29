@@ -98,8 +98,11 @@ export function docWordsIn(lang: DocLang, left?: Set<string>): DocWords {
       return `${docDecimals(lang, m[1])}${m[2] ? ` ${unit(m[2])}` : ""}`;
     },
     num: (n) => n.toLocaleString(locale, { maximumFractionDigits: 2 }),
-    // Aplikacja liczy w złotych, więc kwota wychodzi z kodem waluty, a nie z „zł”, którego klient może nie znać.
-    money: (zl) => `${zl.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} PLN`,
+    // „1.230,50 €” po niemiecku, „€1,230.50” po angielsku. Złote z kodem waluty, bo „zł” klient może nie znać.
+    money: (amount, currency) => {
+      const n = amount.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return currency !== "EUR" ? `${n} PLN` : lang === "de" ? `${n} €` : `€${n}`;
+    },
     metres: (cm) => `${(Math.round(cm) / 100).toLocaleString(locale, { maximumFractionDigits: 2, useGrouping: false })} m`,
     dm: (ms) => docDayMonth(lang, ms),
     day: (key) => docWeekday(lang, dateOfKey(key)),

@@ -1,5 +1,5 @@
 import { dateDm, weekdayLong } from "@/lib/dateFormat";
-import { formatZlAuto } from "@/lib/format/money";
+import { formatIn, type Currency } from "@/lib/format/money";
 import { pluralPl } from "@/lib/plural";
 import { accuracyLabel, type GeoPoint } from "./geo";
 import { metersLabel } from "./pipes";
@@ -28,7 +28,8 @@ export interface DocWords {
   /** Ilość braku wpisana jako tekst: „5 szt.”. */
   amount(text: string): string;
   num(n: number): string;
-  money(zl: number): string;
+  /** Kwota w walucie dokumentu; bez niej złote. */
+  money(amount: number, currency?: Currency): string;
   metres(cm: number): string;
   /** Data bez roku. */
   dm(at: number): string;
@@ -76,7 +77,7 @@ export const PL_WORDS: DocWords = {
   lang: "pl",
   t: same, name: same, own: same, material: same, title: same, item: same, unit: same, amount: same, caption: same,
   num: (n) => n.toLocaleString("pl-PL", { maximumFractionDigits: 2 }),
-  money: formatZlAuto,
+  money: (amount, currency) => formatIn(currency, amount),
   metres: metersLabel,
   dm: dateDm,
   day: (key) => { const d = dateOfKey(key); return `${weekdayLong(d)}, ${d.getDate()} ${MONTH_GEN[d.getMonth()]}`; },

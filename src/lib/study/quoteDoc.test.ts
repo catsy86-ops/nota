@@ -68,7 +68,7 @@ describe("applyQuoteDoc i quoteSummary", () => {
 
 describe("klasyfikacja pól dokumentu", () => {
   it("każde pole QuoteDoc jest treścią dla klienta albo metadanymi, żadne nie jest w obu", () => {
-    const full: Required<QuoteDoc> = {
+    const full: Required<QuoteDoc> = { currency: "EUR",
       number: "", issued: "", validUntil: "", vatMode: "net", vatRate: 23, discount: 1, notes: "", deposit: 1, depositPaid: 1, sentAt: 1, acceptedAt: 1, rejectedAt: 1, unitPrices: true,
     };
     const classified = [...CONTENT_FIELDS, ...META_FIELDS];

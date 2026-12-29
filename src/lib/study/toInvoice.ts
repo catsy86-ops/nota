@@ -1,17 +1,17 @@
 import type { InvoiceLine, VatRate } from "@/lib/ksef/invoice";
-import { itemInvoicePrice, qtyMilli, type Job } from "./jobs";
+import { itemInvoicePrice, jobCurrency, qtyMilli, type Job } from "./jobs";
 
 /**
  * R3.3 planu Praca: zlecenia „zrobione” bez ważnej faktury (`invoiced` z `invoicedJobs`: anulowana w całości się nie liczy).
  * Najdłużej czekające pierwsze. Zlecenie bez pozycji wyceny nie ma czego
- * przenieść na fakturę, więc go pomijamy.
+ * przenieść na fakturę, więc go pomijamy. Zlecenia w euro też: faktura z aplikacji jest tylko w złotych.
  */
 export function jobsToInvoice(
   jobs: ReadonlyMap<string, Job>,
   invoiced: ReadonlySet<string>,
 ): { siteId: string; job: Job }[] {
   return [...jobs.entries()]
-    .filter(([siteId, job]) => job.status === "done" && job.items.length > 0 && !invoiced.has(siteId))
+    .filter(([siteId, job]) => job.status === "done" && jobCurrency(job) === "PLN" && job.items.length > 0 && !invoiced.has(siteId))
     .map(([siteId, job]) => ({ siteId, job }))
     .sort((a, b) => a.job.statusAt - b.job.statusAt || a.siteId.localeCompare(b.siteId));
 }

@@ -22,7 +22,8 @@ const fieldCls = "h-9 rounded-field border border-input bg-background px-2 text-
  */
 export function QuoteTemplates({ siteId, job }: { siteId: string; job: Job }) {
   const pack = useTradePack();
-  const templates = useTemplates();
+  // Szablon z cenami w innej walucie wstawiłby złe kwoty.
+  const templates = useTemplates().filter((t) => t.currency === job.doc?.currency);
   const [pick, setPick] = useState("");
   const [saving, setSaving] = useState(false);
   const [name, setName] = useState("");

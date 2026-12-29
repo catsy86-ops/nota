@@ -95,6 +95,8 @@ export interface JournalEntry {
   extraWork?: true;
   /** P2.1 Kwota robót dodatkowych [zł]; brak = „wg stawki” (rozliczenie bez kwoty). */
   workAmount?: number;
+  /** Waluta kwoty robót dodatkowych; brak = złote. Zostaje przy wpisie, żeby zgoda klienta nie zmieniła znaczenia po zmianie waluty wyceny. */
+  workCurrency?: "EUR";
   /** P2.1 Akceptacja klienta: moment (ms) i sposób — podpis na ekranie albo zgoda SMS. */
   workAccepted?: number;
   workAcceptVia?: "sign" | "sms";
@@ -278,13 +280,14 @@ export function cleanWeather(e: Partial<JournalEntry>): Pick<JournalEntry, "wTem
 }
 
 /** P2.1 / P2.2: pola decyzji i robót dodatkowych — tylko przy notatce, śmieci odpadają. */
-export function cleanNoteMarks(e: Partial<JournalEntry>): Pick<JournalEntry, "decidedBy" | "extraWork" | "workAmount" | "workAccepted" | "workAcceptVia" | "workSignature" | "workPrint"> {
+export function cleanNoteMarks(e: Partial<JournalEntry>): Pick<JournalEntry, "decidedBy" | "extraWork" | "workAmount" | "workCurrency" | "workAccepted" | "workAcceptVia" | "workSignature" | "workPrint"> {
   if (e.kind !== "note") return {};
-  const out: Pick<JournalEntry, "decidedBy" | "extraWork" | "workAmount" | "workAccepted" | "workAcceptVia" | "workSignature" | "workPrint"> = {};
+  const out: Pick<JournalEntry, "decidedBy" | "extraWork" | "workAmount" | "workCurrency" | "workAccepted" | "workAcceptVia" | "workSignature" | "workPrint"> = {};
   if (typeof e.decidedBy === "string" && e.decidedBy.trim()) out.decidedBy = e.decidedBy.trim().slice(0, DECIDED_BY_MAX);
   if (e.extraWork === true) {
     out.extraWork = true;
     if (typeof e.workAmount === "number" && Number.isFinite(e.workAmount) && e.workAmount > 0 && e.workAmount <= WORK_AMOUNT_MAX) out.workAmount = Math.round(e.workAmount * 100) / 100;
+    if (out.workAmount !== undefined && e.workCurrency === "EUR") out.workCurrency = "EUR";
     const agreed = !isPrint(e.workPrint) || e.workPrint === workPrint({ text: typeof e.text === "string" ? e.text : "", workAmount: out.workAmount });
     if (agreed && timeInRange(e.workAccepted) && (e.workAcceptVia === "sign" || e.workAcceptVia === "sms")) {
       if (isPrint(e.workPrint)) out.workPrint = e.workPrint;
@@ -320,7 +323,7 @@ export const KEYED_ENTRY_MAPS = new Set<string>(["captions", "drawnFrom", "dimen
 export const JOURNAL_ENTRY_KEYS: ReadonlySet<string> = new Set([
   "id", "at", "added", "kind", "topic", "text", "site", "siteId", "checked", "images", "captions", "drawnFrom", "dimensions", "level", "barcode", "summary", "recordings",
   "resolved", "solution", "test", "fittings", "pipes", "stage", "geo", "owner", "due", "after", "faultStage", "faultStageAt", "point", "room", "wall", "by", "supply",
-  "decidedBy", "extraWork", "workAmount", "workAccepted", "workAcceptVia", "workSignature", "workPrint", "wTemp", "wRain",
+  "decidedBy", "extraWork", "workAmount", "workCurrency", "workAccepted", "workAcceptVia", "workSignature", "workPrint", "wTemp", "wRain",
   "testSystem", "testPhoto", "testSigner", "testSigned", "testSignature", "testPrint",
 ]);
 

@@ -25,6 +25,8 @@ const QUOTE_VALID_DAYS = 14;
 export interface QuoteDoc {
   /** Numer „W/A/2026/001” (seria urządzenia, rok, kolejny w roku); nadawany raz, przy pierwszym PDF-ie albo na żądanie. */
   number?: string;
+  /** Waluta cen, rabatu i zaliczki; brak = złote. Zmiana niczego nie przelicza. Faktury są tylko w złotych. */
+  currency?: "EUR";
   /** Data wystawienia i „ważna do” — dni „RRRR-MM-DD”. */
   issued?: string;
   validUntil?: string;
@@ -35,9 +37,9 @@ export interface QuoteDoc {
   discount?: number;
   /** Uwagi i warunki: termin realizacji, zaliczka, gwarancja. */
   notes?: string;
-  /** Zaliczka żądana od klienta przed rozpoczęciem prac (zł); brak = bez zaliczki. */
+  /** Zaliczka żądana od klienta przed rozpoczęciem prac (w walucie wyceny); brak = bez zaliczki. */
   deposit?: number;
-  /** Zaliczka, która wpłynęła (zł) — kopia kwoty wpłaty zapisanej w rozliczeniach budowy (`quoteDeposit.ts`). */
+  /** Zaliczka, która wpłynęła (w walucie wyceny); przy złotych kopia wpłaty z rozliczeń budowy (`quoteDeposit.ts`). */
   depositPaid?: number;
   /** Wysłana klientowi (PDF udostępniony), przyjęta, odrzucona (ms). */
   sentAt?: number;
@@ -57,7 +59,7 @@ export { cleanNotes, QUOTE_NOTES_MAX };
  * metadanymi (numer, daty wystawienia, stan, wpłata zaliczki — zmiana podpisu nie rusza). Test pilnuje, że nowe pole `QuoteDoc`
  * trafia do jednej z dwóch list, zamiast po cichu zostać bez decyzji.
  */
-export const CONTENT_FIELDS: readonly (keyof QuoteDoc)[] = ["validUntil", "vatMode", "vatRate", "discount", "notes", "deposit"];
+export const CONTENT_FIELDS: readonly (keyof QuoteDoc)[] = ["currency", "validUntil", "vatMode", "vatRate", "discount", "notes", "deposit"];
 export const META_FIELDS: readonly (keyof QuoteDoc)[] = ["number", "issued", "depositPaid", "sentAt", "acceptedAt", "rejectedAt", "unitPrices"];
 /** Wszystkie pola dokumentu — w Yjs każde ma własny klucz (`yJobs.ts`). */
 export const QUOTE_DOC_FIELDS: readonly (keyof QuoteDoc)[] = [...CONTENT_FIELDS, ...META_FIELDS];
@@ -90,6 +92,7 @@ export function cleanQuoteDoc(raw: unknown): QuoteDoc | null {
   const rejectedAt = time(d.rejectedAt);
   const out: QuoteDoc = {
     ...(number ? { number } : {}),
+    ...(d.currency === "EUR" ? { currency: "EUR" as const } : {}),
     ...(issued ? { issued } : {}),
     ...(validUntil ? { validUntil } : {}),
     ...(vatMode ? { vatMode, vatRate } : {}),

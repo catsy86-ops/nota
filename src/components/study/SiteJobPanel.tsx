@@ -17,19 +17,21 @@ import { cn } from "@/lib/utils";
 import { haptic } from "@/lib/haptics";
 import { localDayKey } from "@/lib/dayDone";
 import { toastWithUndo } from "@/lib/undoToast";
-import { amountInput, money, parseAmount } from "@/lib/study/billing";
+import { amountInput, parseAmount } from "@/lib/study/billing";
+import { CURRENCY_SIGN, formatIn, type Currency } from "@/lib/format/money";
 import { bankAccountStore } from "@/lib/study/companyPrefs";
 import { ensureCompany } from "@/lib/study/company";
 import { usePrices, usePricing } from "@/lib/study/pricingStore";
 import { materialChips, suggestPrice } from "@/lib/study/quoteSuggest";
 import type { PricingItem } from "@/lib/pricing";
 import { fittingKey } from "@/lib/study/fittings";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { MATERIAL_UNITS, priceWithUnit, tidyUnit, WORK_UNITS } from "@/lib/units";
 import {
-  itemClientTotal, JOB_SCOPE_MAX, newQuoteItemId, JOB_STATUS_LABEL, JOB_STATUSES, jobPayable, parseMargin, parseQty, QUOTE_KIND_LABEL, QUOTE_KINDS,
+  itemClientTotal, JOB_SCOPE_MAX, jobCurrency, newQuoteItemId, JOB_STATUS_LABEL, JOB_STATUSES, jobPayable, parseMargin, parseQty, QUOTE_KIND_LABEL, QUOTE_KINDS,
   QUOTE_NAME_MAX, QUOTE_UNIT_MAX, quoteSummary, quoteTotals, signatureConfirmsWork, signatureValidFor, type Job, type QuoteKind,
 } from "@/lib/study/jobs";
-import { ensureQuoteNumber, getJobs, markQuoteSent, removeJob, removeQuoteItem, restoreJob, saveQuoteItem, setJobMeta } from "@/lib/study/jobsStore";
+import { ensureQuoteNumber, getJobs, markQuoteSent, removeJob, removeQuoteItem, restoreJob, saveQuoteItem, setJobMeta, setQuoteDoc } from "@/lib/study/jobsStore";
 import { duplicateJob } from "@/lib/study/duplicateJob";
 import { getStudy, siteDirectoryOf } from "@/lib/study/studyProjection";
 import { clientAddress } from "@/lib/clients/model";
@@ -91,6 +93,10 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
   const chips = useMemo(() => materialChips(prices, tradeOf(site)), [prices, site]);
   /** Własne rury i przewody z wpisów: ich cena w cenniku jest za metr, choć nie ma ich w katalogu. */
   const ownLengths = useMemo(() => new Set(journal.flatMap((e) => (e.pipes ?? []).map((p) => fittingKey(p.name)))), [journal]);
+  const currency = jobCurrency(job);
+  const euro = currency === "EUR";
+  const sign = CURRENCY_SIGN[currency];
+  const money = (n: number) => formatIn(currency, n);
   const totals = quoteTotals(job);
   const sum = quoteSummary(job);
   /** Podpis z karty złożony po ostatniej zmianie wyceny (H3.5). */
@@ -103,7 +109,8 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
   const payable = jobPayable(job, invoiceMoney);
   const invoiced = useMemo(() => invoicedJobs(invoices).has(site.id), [invoices, site.id]);
 
-  const invoicing = useInvoicing();
+  /** Faktura z aplikacji jest tylko w złotych. */
+  const invoicing = useInvoicing() && !euro;
 
   function timelineStep(step: TimelineStep) {
     if (step === "work") setStatus("done");
@@ -123,6 +130,21 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
     setJobMeta(site.id, { status });
     haptic(status === "paid" ? "success" : "selection");
     toastWithUndo(`Status: ${JOB_STATUS_LABEL[status]}`, () => setJobMeta(site.id, prev));
+  }
+
+  /** Zmiana waluty nie przelicza kwot, dlatego jest zablokowana, gdy część pieniędzy jest już zapisana w obecnej. */
+  function setCurrency(next: Currency) {
+    if (next === currency) return;
+    if (job.doc?.depositPaid !== undefined) { toast.error("Waluty nie można zmienić po wpłacie zaliczki", { description: "Najpierw cofnij wpłatę w „Dokument wyceny”." }); return; }
+    if (job.paidAmount !== undefined) { toast.error("Waluty nie można zmienić po wpłacie przy rozliczeniu", { description: "Najpierw wyczyść pole „Wpłacono przy rozliczeniu”." }); return; }
+    if (invoiced || invoiceMoney) { toast.error("Waluty nie można zmienić, bo zlecenie ma fakturę w złotych"); return; }
+    const priced = job.items.some((i) => i.price > 0) || job.doc?.deposit !== undefined;
+    if (!setQuoteDoc(site.id, { currency: next === "EUR" ? "EUR" : undefined })) return;
+    // Cena wpisana, ale jeszcze niedodana, mogła przyjść z cennika w złotych.
+    setPrice("");
+    haptic("selection");
+    toastWithUndo(`Wycena w ${next === "EUR" ? "euro" : "złotych"}`, () => setQuoteDoc(site.id, { currency: currency === "EUR" ? "EUR" : undefined }),
+      priced ? { description: "Kwoty zostały takie same, nic nie przeliczono. Sprawdź ceny." } : undefined);
   }
 
   function addItem() {
@@ -147,7 +169,8 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
   function fromPricing(item: PricingItem) {
     setKind("labor");
     setName(item.name);
-    setPrice(amountInput(item.price));
+    // Cennik jest w złotych: do wyceny w euro wchodzi sama nazwa.
+    setPrice(euro ? "" : amountInput(item.price));
     setUnit(item.unit ?? "");
     setQty("1");
     haptic("selection");
@@ -157,7 +180,7 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
   function fromMaterial(chip: { name: string; price: number; unit: string }) {
     setKind("material");
     setName(chip.name);
-    setPrice(amountInput(chip.price));
+    setPrice(euro ? "" : amountInput(chip.price));
     setUnit(chip.unit);
     setQty("1");
     haptic("selection");
@@ -166,7 +189,7 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
   /** Nazwa znana z cennika (robocizny albo kształtek) podstawia cenę z jej jednostką, o ile pole ceny jest jeszcze puste. */
   function changeName(value: string) {
     setName(value);
-    if (price.trim() !== "") return;
+    if (euro || price.trim() !== "") return;
     const p = suggestPrice(kind, value, pricing, prices, ownLengths);
     if (!p) return;
     setPrice(amountInput(p.price));
@@ -296,7 +319,14 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
             />
           </label>
 
-          <h4 className="border-t border-dashed border-border pt-2.5 section-caps">Wycena</h4>
+          <div className="flex items-center justify-between gap-2 border-t border-dashed border-border pt-2.5">
+            <h3 className="section-caps">Wycena</h3>
+            <ToggleGroup aria-label="Waluta wyceny" value={currency} onValueChange={(v) => setCurrency(v as Currency)} className="w-40" data-testid="job-currency">
+              <ToggleGroupItem value="PLN">Złote</ToggleGroupItem>
+              <ToggleGroupItem value="EUR">Euro</ToggleGroupItem>
+            </ToggleGroup>
+          </div>
+          {euro && <p className="ui-hint" data-testid="job-currency-hint">Ceny wpisz w euro. Cennik i stawki są w złotych, więc się nie podstawią, a faktury z aplikacji nie wystawisz.</p>}
           {job.items.length === 0 ? (
             <p className="ui-hint">Dodaj robociznę i materiał — z nich powstanie PDF dla klienta.</p>
           ) : (
@@ -337,7 +367,7 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
                 {pricing.items.map((it) => (
                   <Button key={it.id} type="button" onClick={() => fromPricing(it)}
                     variant="chip-add" size="chip" className="max-w-full truncate">
-                    {it.name} · {priceWithUnit(it.price, it.unit)}
+                    {it.name}{!euro && ` · ${priceWithUnit(it.price, it.unit)}`}
                   </Button>
                 ))}
               </div>
@@ -349,7 +379,7 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
                 {chips.map((c) => (
                   <Button key={c.name} type="button" onClick={() => fromMaterial(c)}
                     variant="chip-add" size="chip" className="max-w-full truncate">
-                    {c.name} · {priceWithUnit(c.price, c.unit)}
+                    {c.name}{!euro && ` · ${priceWithUnit(c.price, c.unit)}`}
                   </Button>
                 ))}
               </div>
@@ -366,9 +396,9 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
                 placeholder={kind === "labor" ? "usł." : "szt."} className={cn(fieldCls, "w-16")} />
               <datalist id={`job-units-${site.id}`}>{(kind === "labor" ? WORK_UNITS : MATERIAL_UNITS).map((u) => <option key={u} value={u} />)}</datalist>
               <span className="text-xs text-muted-foreground" aria-hidden>×</span>
-              <input value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" aria-label="Cena za jednostkę (zł)"
+              <input value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" aria-label={`Cena za jednostkę (${sign})`}
                 placeholder="cena" className={cn(fieldCls, "min-w-0 flex-1 text-right font-mono tabular-nums")} />
-              <span className="text-xs text-muted-foreground">zł</span>
+              <span className="text-xs text-muted-foreground">{sign}</span>
               <Button type="submit" size="sm" variant="outline" disabled={!name.trim()} className="shrink-0 coarse:h-11 phone:w-full">
                 <Plus className="size-4" aria-hidden />Dodaj
               </Button>
@@ -415,7 +445,8 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
             )}
           </dl>
 
-          <QuoteVsActualPanel site={site} job={job} />
+          {/* Zużycie i stawka godzinowa są w złotych — z wyceną w euro nie ma czego porównać. */}
+          {!euro && <QuoteVsActualPanel site={site} job={job} />}
 
           <QuoteDocPanel siteId={site.id} job={job} signed={signed} onSign={onSign} />
 
@@ -438,7 +469,7 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
           {invoiceOpen && <InvoiceDialog open={invoiceOpen} onOpenChange={setInvoiceOpen} site={site} job={job} />}
 
           {/* P2.1: fucha nie ma segmentu „Pieniądze” — roboty dodatkowe są tu, a „Z robót dodatkowych” przenosi je do wyceny. */}
-          <SiteExtraWorksPanel site={site} journal={journal} />
+          <SiteExtraWorksPanel site={site} journal={journal} currency={currency} />
 
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap gap-2">

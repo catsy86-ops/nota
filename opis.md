@@ -360,6 +360,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Praca — kosz wpisów z budowy na 30 dni (2026-12-27)
 - Praca — „Wystawiam faktury” (2026-12-28)
 - Dokumenty po niemiecku i angielsku (krok 56a, 2026-12-29)
+- Wycena w euro (2026-12-29)
 
 ### Osobiste: Ćwiczenia, Długi, Skarbiec — [`docs/opis/osobiste.md`](docs/opis/osobiste.md)
 

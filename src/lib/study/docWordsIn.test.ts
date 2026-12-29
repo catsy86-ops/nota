@@ -134,6 +134,9 @@ describe("wycena", () => {
     expect(w.item("Roboty dodatkowe: zawór (wg stawki)")).toBe("Zusatzarbeiten: zawór (nach Stundensatz)");
     expect(w.money(1230.5)).toBe("1.230,50 PLN");
     expect(docWordsIn("en").money(1230.5)).toBe("1,230.50 PLN");
+    expect(w.money(1230.5, "EUR")).toBe("1.230,50 €");
+    expect(docWordsIn("en").money(1230.5, "EUR")).toBe("€1,230.50");
+    expect(docWordsIn("pl").money(1230.5, "EUR")).toBe("1230,50 €");
     const job = { items: [item("1", "Umywalka — punkt", "pkt"), item("2", "Montaż kabiny", "rolka")], scope: "Remont łazienki" } as never;
     expect(jobUntranslated(job, "de")).toEqual(["Remont łazienki", "Montaż kabiny", "rolka"]);
     expect(jobUntranslated(job, "pl")).toEqual([]);

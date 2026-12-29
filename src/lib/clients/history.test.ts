@@ -40,7 +40,7 @@ describe("clientHistory", () => {
   it("nowsza aktywność wyżej, a brak budów daje pustą historię", () => {
     const h = clientHistory(["a", "b"], [site("a", { created: 1 }), site("b", { created: 1, last: 50 })], new Map(), []);
     expect(h.rows.map((r) => r.siteId)).toEqual(["b", "a"]);
-    expect(clientHistory([], [], new Map(), [])).toEqual({ rows: [], unpaid: 0, invoiceCount: 0, openService: 0 });
+    expect(clientHistory([], [], new Map(), [])).toEqual({ rows: [], unpaid: 0, unpaidEur: 0, invoiceCount: 0, openService: 0 });
   });
 
   it("R3.2: wiersz ze zleceniem ma dane osi — podpis ważny dla wyceny, faktura bez korekt", () => {

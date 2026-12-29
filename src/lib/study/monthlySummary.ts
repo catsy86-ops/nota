@@ -12,7 +12,8 @@ import { cell } from "@/lib/shifts/timesheet";
 export interface MonthlySummaryLine {
   label: string;      // np. „Lipowa 5 — punkty”
   quantity: number;   // liczba sztuk (punktów, etapów, zleceń); 1 dla ryczałtu
-  total: number;      // razem (zł)
+  total: number;      // razem, w walucie wiersza
+  currency?: "EUR";   // brak = złote; wiersz w euro nie wchodzi do sumy
 }
 
 interface MonthlyPayment {
@@ -40,7 +41,7 @@ export function createMonthlySummary(monthKey: string, lines: MonthlySummaryLine
     monthKey,
     lines,
     payments: [...payments].sort((a, b) => a.day.localeCompare(b.day)),
-    totalEarned: round2(lines.reduce((s, l) => s + l.total, 0)),
+    totalEarned: round2(lines.reduce((s, l) => s + (l.currency ? 0 : l.total), 0)),
     totalPaid: round2(payments.reduce((s, p) => s + p.amount, 0)),
   };
 }
@@ -48,7 +49,7 @@ export function createMonthlySummary(monthKey: string, lines: MonthlySummaryLine
 /** CSV jak reszta eksportów: BOM, średnik, przecinek dziesiętny, CRLF; teksty przez `cell()` (chroni przed formułami). */
 export function exportMonthlySummaryCSV(summary: MonthlySummary): string {
   const rows: string[][] = [["Rodzaj", "Pozycja", "Ilość", "Kwota (zł)"]];
-  for (const l of summary.lines) rows.push(["Zarobek", l.label, String(l.quantity), csvNum(l.total)]);
+  for (const l of summary.lines) rows.push(["Zarobek", l.label, String(l.quantity), l.currency ? `${csvNum(l.total)} ${l.currency}` : csvNum(l.total)]);
   for (const p of summary.payments) rows.push(["Wpłata", `${p.site} (${p.day})`, "1", csvNum(p.amount)]);
   rows.push([]);
   rows.push(["Razem", "Zarobek", "", csvNum(summary.totalEarned)]);

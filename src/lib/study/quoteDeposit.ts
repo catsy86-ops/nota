@@ -1,11 +1,12 @@
 import { addPayment, removePayment } from "./billingStore";
-import type { Job } from "./jobs";
+import { jobCurrency, type Job } from "./jobs";
 import { setQuoteDoc } from "./jobsStore";
 
 /**
  * Zaliczka na wycenie (plan wycen i klientów, 5.3). „Wpłynęła zaliczka” zapisuje zwykłą wpłatę w rozliczeniach budowy
  * (`billingStore`, ta sama co w „Należnościach” i w zestawieniu miesiąca) pod stałym id, więc ponowne kliknięcie nie dubluje
  * wpłaty, i kopiuje kwotę do dokumentu wyceny (`depositPaid`), skąd liczą się „Do zapłaty”, PDF i „Niezapłacone”.
+ * Zaliczka w euro nie trafia do rozliczeń (te są w złotych), tylko do `depositPaid`.
  */
 
 export const DEPOSIT_PAYMENT_ID = "quote-deposit";
@@ -14,6 +15,8 @@ export const DEPOSIT_PAYMENT_ID = "quote-deposit";
 export function receiveDeposit(siteId: string, job: Pick<Job, "doc">, day: string): boolean {
   const amount = job.doc?.deposit;
   if (!amount) return false;
+  // Rozliczenia budowy są w złotych: wpłata w euro zostaje tylko w wycenie.
+  if (jobCurrency(job) === "EUR") return setQuoteDoc(siteId, { depositPaid: amount });
   const note = `Zaliczka${job.doc?.number ? ` — ${job.doc.number}` : ""}`;
   if (!addPayment(siteId, { id: DEPOSIT_PAYMENT_ID, day, amount, note })) return false;
   return setQuoteDoc(siteId, { depositPaid: amount });

@@ -1,5 +1,5 @@
 import { timeHm } from "@/lib/dateFormat";
-import { money } from "@/lib/study/billing";
+import { formatIn } from "@/lib/format/money";
 import { contextMenuTrigger } from "@/hooks/useContextMenu";
 import { lazy, memo, Suspense, useEffect, useRef, useState } from "react";
 import { Check, CircleCheck, CloudSun, Cylinder, Flag, Gauge, MapPin, Mic, Package, Play, Ruler, Wrench } from "lucide-react";
@@ -129,7 +129,7 @@ function JournalItemRow({ entry: e, total, stage, trade, onPractice, onTopic, on
             {e.decidedBy && <span className="stamp-tag text-primary-ink" data-testid="journal-decision">DECYZJA · {e.decidedBy}</span>}
             {e.extraWork && (
               <span className={cn("stamp-tag", e.workAccepted ? "text-success-ink" : "text-warning-ink")} data-testid="journal-extra-work">
-                {e.workAmount !== undefined ? money(e.workAmount) : "WG STAWKI"} · {e.workAccepted ? (e.workAcceptVia === "sms" ? "ZGODA SMS" : "PODPISANE") : "CZEKA NA ZGODĘ"}
+                {e.workAmount !== undefined ? formatIn(e.workCurrency, e.workAmount) : "WG STAWKI"} · {e.workAccepted ? (e.workAcceptVia === "sms" ? "ZGODA SMS" : "PODPISANE") : "CZEKA NA ZGODĘ"}
               </span>
             )}
             {/* Pieczątka na osi czasu: problem wciąż otwarty (3.5 § W3 planu Praca 2026-10-24). */}

@@ -72,7 +72,7 @@ export function createYPricing(doc: Y.Doc) {
 
   // D1.1: pola nowszej wersji pozycji cennika i szablonu zostają przy zapisie na tej.
   const LABOR_KNOWN = ["name", "price", "unit", "pointType", "createdAt"];
-  const TEMPLATE_KNOWN = ["name", "items", "margin", "createdAt"];
+  const TEMPLATE_KNOWN = ["name", "items", "margin", "currency", "createdAt"];
   const laborValue = (i: PricingItem) => ({ name: i.name, price: i.price, ...(i.unit ? { unit: i.unit } : {}), pointType: i.pointType, createdAt: i.createdAt });
 
   /**

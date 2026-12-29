@@ -18,5 +18,17 @@ export const formatGrosze = (grosze: number): string => `${FIXED.format(grosze /
 export const formatZlAuto = (zl: number): string =>
   `${zl.toLocaleString("pl-PL", { minimumFractionDigits: Number.isInteger(zl) ? 0 : 2, maximumFractionDigits: 2 })} zł`;
 
+/** Waluta wyceny i robót dodatkowych. W danych zapisuje się tylko „EUR”; brak pola to złote. */
+export type Currency = "PLN" | "EUR";
+export const CURRENCY_SIGN: Readonly<Record<Currency, string>> = { PLN: "zł", EUR: "€" };
+
+/** Kwota w walucie, w polskim zapisie: „1250,50 €”, „18 000 zł”. */
+export const formatIn = (currency: Currency | undefined, amount: number): string =>
+  currency === "EUR" ? formatZlAuto(amount).replace(/zł$/, CURRENCY_SIGN.EUR) : formatZlAuto(amount);
+
+/** Dwie sumy obok siebie: „500 zł + 1200 €”. Walut nie wolno dodawać, a zero w jednej z nich się nie pokazuje. */
+export const formatBoth = (pln: number, eur: number): string =>
+  eur === 0 ? formatZlAuto(pln) : pln === 0 ? formatIn("EUR", eur) : `${formatZlAuto(pln)} + ${formatIn("EUR", eur)}`;
+
 /** Liczba z dwoma miejscami i przecinkiem, bez separatora tysięcy — do CSV i pól tekstowych: 1234.5 → „1234,50”. */
 export const csvFixed2 = (n: number): string => n.toFixed(2).replace(".", ",");

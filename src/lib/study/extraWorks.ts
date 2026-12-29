@@ -1,4 +1,4 @@
-import { money } from "./billing";
+import { formatIn } from "@/lib/format/money";
 import type { JournalEntry } from "./journalEntry";
 import { entrySiteId } from "./siteKey";
 
@@ -12,6 +12,8 @@ export interface ExtraWork {
   label: string;
   at: number;
   amount?: number;
+  /** Waluta kwoty; brak = złote. */
+  currency?: "EUR";
   accepted?: number;
   via?: "sign" | "sms";
 }
@@ -25,10 +27,11 @@ export function siteExtraWorks(journal: readonly JournalEntry[], siteId: string)
     .map((e) => ({
       id: e.id, label: firstLine(e.text), at: e.at,
       ...(e.workAmount !== undefined ? { amount: e.workAmount } : {}),
+      ...(e.workCurrency ? { currency: e.workCurrency } : {}),
       ...(e.workAccepted !== undefined ? { accepted: e.workAccepted, via: e.workAcceptVia } : {}),
     }));
 }
 
 /** Treść SMS-a z prośbą o zgodę: co, ile i jak odpowiedzieć (PB-3: szkic, wysyła użytkownik). */
-export const extraWorkSms = (site: string, w: Pick<ExtraWork, "label" | "amount">) =>
-  `Dzień dobry, na budowie ${site} proponuję roboty dodatkowe: ${w.label}${w.amount !== undefined ? `, kwota ${money(w.amount)}` : ", rozliczenie wg stawki"}. Proszę o odpowiedź TAK, jeśli się Pan/Pani zgadza.`;
+export const extraWorkSms = (site: string, w: Pick<ExtraWork, "label" | "amount" | "currency">) =>
+  `Dzień dobry, na budowie ${site} proponuję roboty dodatkowe: ${w.label}${w.amount !== undefined ? `, kwota ${formatIn(w.currency, w.amount)}` : ", rozliczenie wg stawki"}. Proszę o odpowiedź TAK, jeśli się Pan/Pani zgadza.`;

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { cardVariant } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { pluralPl } from "@/lib/plural";
-import { money } from "@/lib/study/billing";
+import { formatBoth, formatIn } from "@/lib/format/money";
 import { useStudyReady } from "@/lib/study/data";
 import { REMIND_AFTER_DAYS, type Receivable } from "@/lib/study/receivables";
 import { useReceivables } from "@/lib/study/receivablesStore";
@@ -34,7 +34,7 @@ function detail(r: Receivable): string {
  */
 export function TodayReceivables() {
   const ready = useStudyReady();
-  const { rows, due } = useReceivables();
+  const { rows, due, dueEur } = useReceivables();
   const dir = useSiteDirectory();
   const navigate = useNavigate();
   if (!ready || rows.length === 0) return null;
@@ -44,7 +44,7 @@ export function TodayReceivables() {
     <section aria-labelledby="today-receivables-title" className={cn(cardVariant(), "p-4")} data-testid="today-receivables">
       <h2 id="today-receivables-title" className="mb-1 flex items-baseline gap-1.5 font-display text-base">
         <Wallet className="size-4 self-center text-primary-ink" aria-hidden />Należności
-        <AnimatedNumber value={due} format={money} className="ml-auto text-end font-mono text-sm" data-testid="today-receivables-total" />
+        <AnimatedNumber value={due} format={(v) => formatBoth(v, dueEur)} className="ml-auto text-end font-mono text-sm" data-testid="today-receivables-total" />
       </h2>
       <p className="ui-hint mb-2">{rows.length} {pluralPl(rows.length, ["pozycja czeka", "pozycje czekają", "pozycji czeka"])} na zapłatę</p>
       <ul className="divide-y divide-border/50">
@@ -57,7 +57,7 @@ export function TodayReceivables() {
                 type="button"
                 variant="ghost"
                 onClick={() => navigate(siteCardUrl(r.siteId))}
-                aria-label={`${name}: ${money(r.due)}, ${detail(r)} — karta budowy`}
+                aria-label={`${name}: ${formatIn(r.currency, r.due)}, ${detail(r)} — karta budowy`}
                 // Ujemny margines: tekst wiersza w jednej linii z nagłówkiem karty, a tło po najechaniu sięga trochę dalej.
                 className="-mx-1.5 h-auto w-[calc(100%+0.75rem)] justify-start gap-3 whitespace-normal px-1.5 py-2 text-left font-normal coarse:min-h-11"
               >
@@ -71,7 +71,7 @@ export function TodayReceivables() {
                   )}
                 </span>
                 <span className="shrink-0 text-right">
-                  <span className="block font-mono text-sm tabular-nums">{money(r.due)}</span>
+                  <span className="block font-mono text-sm tabular-nums">{formatIn(r.currency, r.due)}</span>
                   {r.paidPct > 0 && <span className="ui-meta block tabular-nums">zapłacono {r.paidPct}%</span>}
                 </span>
                 <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />

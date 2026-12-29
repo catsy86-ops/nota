@@ -205,10 +205,10 @@ export function updateJournalEntry(id: string, input: JournalEdit, now: number =
  * `site` — nazwa budowy; pusty tekst → `null`.
  */
 export function addMarkedNote(
-  input: { site: string; text: string; images?: string[] } & ({ decidedBy: string } | { extraWork: true; workAmount?: number }),
+  input: { site: string; text: string; images?: string[] } & ({ decidedBy: string } | { extraWork: true; workAmount?: number; workCurrency?: "EUR" }),
   now: number = Date.now(),
 ): JournalEntry | null {
-  const marks = "decidedBy" in input ? { decidedBy: input.decidedBy.trim() || "Inwestor" } : { extraWork: true as const, ...(input.workAmount ? { workAmount: input.workAmount } : {}) };
+  const marks = "decidedBy" in input ? { decidedBy: input.decidedBy.trim() || "Inwestor" } : { extraWork: true as const, ...(input.workAmount ? { workAmount: input.workAmount, workCurrency: input.workCurrency } : {}) };
   return addEntryWith({ kind: "note", topic: null, text: input.text, images: input.images ?? [], site: input.site }, now,
     (e) => ({ ...e, ...cleanNoteMarks({ ...e, ...marks }) }));
 }

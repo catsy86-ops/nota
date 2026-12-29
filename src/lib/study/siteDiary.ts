@@ -1,5 +1,5 @@
 import { dayKey } from "@/lib/reminderOccurrences";
-import { money } from "./billing";
+import { formatIn } from "@/lib/format/money";
 import { fittingsLine } from "./fittings";
 import type { JournalEntry } from "./journalEntry";
 import { entryHeadline, KIND_LABEL } from "./journalView";
@@ -65,7 +65,7 @@ const shortDate = (at: number) => SHORT.format(at);
 function markOf(e: JournalEntry): string | undefined {
   if (e.decidedBy) return `DECYZJA INWESTORA (${e.decidedBy})`;
   if (!e.extraWork) return undefined;
-  const amount = e.workAmount !== undefined ? money(e.workAmount) : "wg stawki";
+  const amount = e.workAmount !== undefined ? formatIn(e.workCurrency, e.workAmount) : "wg stawki";
   const accepted = e.workAccepted ? `${e.workAcceptVia === "sms" ? "zgoda SMS" : "podpisane"} ${shortDate(e.workAccepted)}` : "czeka na zgodę klienta";
   return `ROBOTY DODATKOWE — ${amount}, ${accepted}`;
 }

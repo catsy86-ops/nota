@@ -4,9 +4,9 @@ import { StatusPanel } from "@/components/StatusPanel";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { money } from "@/lib/study/billing";
+import { formatBoth, formatIn } from "@/lib/format/money";
 import { useInvoicedBySite } from "@/lib/ksef/invoicesStore";
-import { JOB_STATUS_LABEL, jobPayable, sortJobs, termLabel, unpaidTotal, type Job } from "@/lib/study/jobs";
+import { JOB_STATUS_LABEL, jobCurrency, jobPayable, sortJobs, termLabel, unpaidTotal, type Job } from "@/lib/study/jobs";
 import { QUOTE_STATE_LABEL, quoteStamp, quoteState, sinceLabel } from "@/lib/study/quoteDoc";
 import { matchesQuoteFilter, monthKeyOf, QUOTE_FILTERS, monthLabel, quoteReview, shiftMonth, type QuoteFilter } from "@/lib/study/quoteReview";
 import type { SiteInfo } from "@/lib/study/sites";
@@ -34,6 +34,7 @@ export function JobsDialog({ open, onOpenChange, jobs, dir, onOpen, onNew }: {
   }, [jobs, dir]);
   const invoiced = useInvoicedBySite();
   const unpaid = unpaidTotal(jobs, invoiced);
+  const unpaidEur = unpaidTotal(jobs, invoiced, "EUR");
   // Przegląd wycen (5.4): filtr stanu i sumy bieżącego miesiąca; chowa się, dopóki żadna wycena nie została wysłana.
   const [filter, setFilter] = useState<QuoteFilter>("all");
   const anySent = useMemo(() => [...jobs.values()].some((j) => quoteState(j.doc) !== "draft"), [jobs]);
@@ -52,9 +53,9 @@ export function JobsDialog({ open, onOpenChange, jobs, dir, onOpen, onNew }: {
           <DialogTitle>Zlecenia</DialogTitle>
           <DialogDescription>Twoje fuchy — osobno od budów szefa. Raport do szefa ich nie pokazuje.</DialogDescription>
         </DialogHeader>
-        {unpaid > 0 && (
+        {unpaid + unpaidEur > 0 && (
           <p className="rounded-field bg-primary/10 px-3 py-2 text-sm" data-testid="jobs-unpaid">
-            Niezapłacone: <span className="font-mono font-semibold tabular-nums">{money(unpaid)}</span>
+            Niezapłacone: <span className="font-mono font-semibold tabular-nums">{formatBoth(unpaid, unpaidEur)}</span>
           </p>
         )}
         {anySent && (
@@ -62,7 +63,7 @@ export function JobsDialog({ open, onOpenChange, jobs, dir, onOpen, onNew }: {
             <Button type="button" variant="ghost" size="icon-sm" aria-label="Poprzedni miesiąc" onClick={() => setBack((n) => n + 1)} className="shrink-0 coarse:size-11"><ChevronLeft className="size-4" aria-hidden /></Button>
             <p className="ui-meta min-w-0 flex-1 py-1 text-center" aria-live="polite">
             <span className="block font-medium text-foreground first-letter:uppercase">{back === 0 ? "W tym miesiącu" : monthLabel(month)}</span>
-            wysłane {review.sent.count} ({money(review.sent.total)}) · przyjęte {review.accepted.count} · odrzucone {review.rejected.count}
+            wysłane {review.sent.count} ({formatBoth(review.sent.total, review.sent.eur ?? 0)}) · przyjęte {review.accepted.count} · odrzucone {review.rejected.count}
             {review.rate !== null && <> · skuteczność <span className="font-semibold text-foreground">{review.rate}%</span></>}
             </p>
             <Button type="button" variant="ghost" size="icon-sm" aria-label="Następny miesiąc" disabled={back === 0} onClick={() => setBack((n) => Math.max(0, n - 1))} className="shrink-0 coarse:size-11"><ChevronRight className="size-4" aria-hidden /></Button>
@@ -104,7 +105,7 @@ export function JobsDialog({ open, onOpenChange, jobs, dir, onOpen, onNew }: {
                       r.status === "done" ? "bg-primary/15 font-medium text-primary-ink" : r.status === "paid" ? "text-muted-foreground" : "bg-muted text-foreground")}>
                       {JOB_STATUS_LABEL[r.status]}
                     </span>
-                    <span className="w-20 shrink-0 text-right font-mono text-xs tabular-nums phone:ml-auto">{total > 0 ? money(total) : "—"}</span>
+                    <span className="w-20 shrink-0 text-right font-mono text-xs tabular-nums phone:ml-auto">{total > 0 ? formatIn(jobCurrency(r), total) : "—"}</span>
                   </button>
                 </motion.li>
               );

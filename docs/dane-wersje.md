@@ -42,6 +42,8 @@ Pola dodane bez zmiany `SCHEMA_VERSION` (starszy klient je przeżywa albo gubi b
 
 Pole `docLang` w karcie budowy (mapa `studySites`, 2026-12-29), bez zmiany `SCHEMA_VERSION`: język dokumentów dla klienta („de”, „en”), brak = polski. Starsza wersja zachowuje pole przy edycji karty, a protokół wystawia po polsku.
 
+Waluta euro (2026-12-29), bez zmiany `SCHEMA_VERSION`; w każdym miejscu jedyną wartością jest „EUR”, a brak pola to złote. Klucz `q␁budowa␁currency` w mapie `studyJobs`: starsza wersja go nie rusza, ale pokazuje i wystawia taką wycenę z tą samą liczbą w złotych, dlatego wycen w euro nie otwierać na urządzeniu bez aktualizacji. Pole `workCurrency` we wpisie robót dodatkowych (`studyJournal`): starsza wersja zachowuje je przy edycji i pokazuje kwotę w złotych. Pole `currency` w szablonie wyceny (`studyPricing`): starsza wersja zachowuje je, ale wstawi ceny jako złote. Kopia nie zmienia waluty zlecenia, które już jest w aplikacji.
+
 ### Kopia zapasowa i pliki wymiany
 
 | Plik | Pole wersji | Wersje | Reguła |

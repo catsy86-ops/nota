@@ -51,7 +51,7 @@ import { useVan } from "@/lib/study/vanStore";
 import { vanStock } from "@/lib/study/van";
 import { wholesaleGroups } from "@/lib/study/order";
 import { useJobs } from "@/lib/study/jobsStore";
-import { money } from "@/lib/study/billing";
+import { formatBoth } from "@/lib/format/money";
 import { unpaidTotal } from "@/lib/study/jobs";
 import { useInvoices, useInvoicedBySite } from "@/lib/ksef/invoicesStore";
 import { DayHoursDialog } from "./DayHoursDialog";
@@ -179,6 +179,7 @@ export function StudyJournal({ onPractice, cardRequest = 0 }: { onPractice: (top
   const trashCount = useJournalTrash(dayNow).length;
   const invoiceCount = useInvoices().length;
   const unpaid = useMemo(() => unpaidTotal(jobs, received), [jobs, received]);
+  const unpaidEur = useMemo(() => unpaidTotal(jobs, received, "EUR"), [jobs, received]);
   // H1.4: wspólna lista do hurtowni ze wszystkich budów w toku.
   const wholesale = useMemo(() => wholesaleGroups(journal, dir), [journal, dir]);
   // H1.3: materiał w aucie — poniżej minimum idzie do listy hurtowni jako „Do auta”.
@@ -198,7 +199,7 @@ export function StudyJournal({ onPractice, cardRequest = 0 }: { onPractice: (top
     ...(trashCount > 0 ? [{ testId: "journal-trash-open", group: "Dzień" as const, label: `Kosz wpisów (${trashCount})`, icon: <Trash2 />, title: "Usunięte wpisy z ostatnich 30 dni", onSelect: () => show("trash") }] : []),
     { testId: "van-open", group: "Materiał", label: "Auto", icon: <Truck />, badge: vanBuy.length > 0 ? <span className="text-warning-ink">dokupić {vanBuy.length}</span> : undefined, onSelect: () => show("van") },
     ...(wholesaleCount > 0 ? [{ testId: "wholesale-open", group: "Materiał" as const, label: `Do hurtowni (${wholesaleCount})`, icon: <PackageCheck />, onSelect: () => show("wholesale") }] : []),
-    { testId: "jobs-open", group: "Pieniądze", label: jobs.size > 0 ? `Zlecenia (${jobs.size})` : "Zlecenia", icon: <Wrench />, badge: unpaid > 0 ? <span className="font-mono tabular-nums text-primary-ink">{money(unpaid)}</span> : undefined, onSelect: () => show("jobs") },
+    { testId: "jobs-open", group: "Pieniądze", label: jobs.size > 0 ? `Zlecenia (${jobs.size})` : "Zlecenia", icon: <Wrench />, badge: unpaid + unpaidEur > 0 ? <span className="font-mono tabular-nums text-primary-ink">{formatBoth(unpaid, unpaidEur)}</span> : undefined, onSelect: () => show("jobs") },
     ...(invoiceCount > 0 ? [{ testId: "invoices-open", group: "Pieniądze" as const, label: `Faktury (${invoiceCount})`, icon: <Receipt />, onSelect: () => show("invoices") }] : []),
     ...(invoicing || invoiceCount > 0 ? [{ testId: "accountant-open", group: "Pieniądze" as const, label: "Dla księgowej", icon: <FileArchive />, onSelect: () => show("accountant") }] : []),
   ];

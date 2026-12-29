@@ -1,6 +1,6 @@
 import { clientSiteName } from "./clientSiteName";
 import { round2 } from "./billing";
-import { itemClientPrice, itemClientTotal, QUOTE_KIND_LABEL, QUOTE_KINDS, jobDue, jobPayable, quoteSummary, signatureConfirmsWork, signatureValidFor, type Job, type JobInvoiced } from "./jobs";
+import { itemClientPrice, itemClientTotal, QUOTE_KIND_LABEL, QUOTE_KINDS, jobCurrency, jobDue, jobPayable, quoteSummary, signatureConfirmsWork, signatureValidFor, type Job, type JobInvoiced } from "./jobs";
 import { effectiveValidUntil } from "./quoteDoc";
 import { PdfWriter, pdfFileName, type PdfColumn } from "./pdfWriter";
 import type { SiteSignature } from "./signature";
@@ -27,22 +27,26 @@ interface PdfClient {
   phone?: string;
 }
 
+/** Kwoty w walucie zlecenia, w zapisie języka dokumentu. */
+const moneyOf = (job: Pick<Job, "doc">, d: DocWords) => (amount: number) => d.money(amount, jobCurrency(job));
+
 type SummaryRow = { label: string; value: string };
 
 /** Podsumowanie wyceny: wiersze pośrednie (suma pozycji i rabat, rozbicie VAT — gdy są) oraz wiersz „do zapłaty” osobno. */
 export function summaryParts(job: Pick<Job, "items" | "margin" | "doc">, d: DocWords = PL_WORDS): { detail: SummaryRow[]; total: SummaryRow } {
   const s = quoteSummary(job);
+  const money = moneyOf(job, d);
   const detail: SummaryRow[] = [];
   const vatMode = job.doc?.vatMode;
   if (s.discount > 0) {
-    detail.push({ label: `${d.t("Suma pozycji")}${vatMode === "gross" ? ` (${d.t("brutto")})` : vatMode === "net" ? ` (${d.t("netto")})` : ""}`, value: d.money(s.subtotal) });
-    detail.push({ label: `${d.t("Rabat")} ${d.num(job.doc?.discount ?? 0)}%`, value: `−${d.money(s.discount)}` });
+    detail.push({ label: `${d.t("Suma pozycji")}${vatMode === "gross" ? ` (${d.t("brutto")})` : vatMode === "net" ? ` (${d.t("netto")})` : ""}`, value: money(s.subtotal) });
+    detail.push({ label: `${d.t("Rabat")} ${d.num(job.doc?.discount ?? 0)}%`, value: `−${money(s.discount)}` });
   }
   if (s.net !== undefined && s.vat !== undefined) {
-    detail.push({ label: d.t(vatMode === "gross" ? "w tym netto" : "Razem netto"), value: d.money(s.net) });
-    detail.push({ label: `${vatMode === "gross" ? `${d.t("w tym")} ` : ""}${d.t("VAT")} ${s.vatRate}%`, value: d.money(s.vat) });
+    detail.push({ label: d.t(vatMode === "gross" ? "w tym netto" : "Razem netto"), value: money(s.net) });
+    detail.push({ label: `${vatMode === "gross" ? `${d.t("w tym")} ` : ""}${d.t("VAT")} ${s.vatRate}%`, value: money(s.vat) });
   }
-  return { detail, total: { label: d.t(s.net !== undefined ? "Razem brutto do zapłaty" : "Razem"), value: d.money(s.payable) } };
+  return { detail, total: { label: d.t(s.net !== undefined ? "Razem brutto do zapłaty" : "Razem"), value: money(s.payable) } };
 }
 
 /** Wiersze zaliczki na wycenie: żądana kwota i to, co zostaje do zapłaty po niej; nic, gdy zaliczki nie ma. */
@@ -50,9 +54,10 @@ export function depositRows(job: Pick<Job, "items" | "margin" | "doc">, d: DocWo
   const deposit = job.doc?.deposit;
   if (!deposit) return [];
   const payable = quoteSummary(job).payable;
+  const money = moneyOf(job, d);
   return [
-    { label: d.t("Zaliczka przed rozpoczęciem prac"), value: d.money(Math.min(deposit, payable)) },
-    { label: d.t("Pozostało po zaliczce"), value: d.money(Math.max(0, round2(payable - deposit))) },
+    { label: d.t("Zaliczka przed rozpoczęciem prac"), value: money(Math.min(deposit, payable)) },
+    { label: d.t("Pozostało po zaliczce"), value: money(Math.max(0, round2(payable - deposit))) },
   ];
 }
 
@@ -64,6 +69,7 @@ export async function buildJobPdf(
   opts: { company: string; today: string; client?: PdfClient; signatureDataUrl?: string; account?: string; words?: DocWords },
 ): Promise<Blob> {
   const d = opts.words ?? PL_WORDS;
+  const money = moneyOf(job, d);
   const w = await PdfWriter.create(docPdfWords(d.lang));
   const doc = job.doc;
   w.header(opts.company, d.t("Wycena"));
@@ -110,8 +116,8 @@ export async function buildJobPdf(
       both ? `${d.item(i.name)} (${d.t(QUOTE_KIND_LABEL[i.kind].toLowerCase() as DocText)})` : d.item(i.name),
       d.num(i.qty),
       d.unit(i.unit),
-      d.money(itemClientPrice(i, job.margin)),
-      d.money(itemClientTotal(i, job)),
+      money(itemClientPrice(i, job.margin)),
+      money(itemClientTotal(i, job)),
     ]));
   }
 
@@ -149,6 +155,7 @@ export async function buildJobDonePdf(
   opts: { company: string; today: string; signatureDataUrl?: string; invoiced?: JobInvoiced; account?: string; words?: DocWords },
 ): Promise<Blob> {
   const d = opts.words ?? PL_WORDS;
+  const money = moneyOf(job, d);
   const w = await PdfWriter.create(docPdfWords(d.lang));
   w.header(opts.company, d.t("Potwierdzenie wykonania"));
   if (job.doc?.number) w.line(`${d.t("Dotyczy wyceny")} ${job.doc.number}`, PDF_TYPE.body);
@@ -159,7 +166,7 @@ export async function buildJobDonePdf(
   w.heading(d.t("Wykonane prace"));
   if (job.scope) w.line(job.scope, PDF_TYPE.body, "normal", 2);
   for (const i of job.items) {
-    w.line(`${d.t(QUOTE_KIND_LABEL[i.kind] as DocText)}: ${d.item(i.name)}, ${d.num(i.qty)} ${d.unit(i.unit)} = ${d.money(itemClientTotal(i, job))}`, PDF_TYPE.body, "normal", 2);
+    w.line(`${d.t(QUOTE_KIND_LABEL[i.kind] as DocText)}: ${d.item(i.name)}, ${d.num(i.qty)} ${d.unit(i.unit)} = ${money(itemClientTotal(i, job))}`, PDF_TYPE.body, "normal", 2);
   }
   if (!job.scope && job.items.length === 0) w.line(d.t("Zakres jak w zleceniu."), PDF_TYPE.body, "normal", 2);
   w.gap(4);
@@ -171,12 +178,12 @@ export async function buildJobDonePdf(
   if (total > 0) {
     // Rabat i VAT z wyceny, żeby kwota na potwierdzeniu zgadzała się z wyceną (bez ostatniego wiersza — ten jest niżej).
     for (const r of summaryParts(job, d).detail) w.keyValue(r.label, r.value);
-    if (opts.invoiced?.gross !== undefined && total !== s.payable) w.keyValue(d.t("Po uwzględnieniu faktury"), d.money(total));
-    if (due <= 0) w.line(`${d.t("Zapłacono")}: ${d.money(total)}`, PDF_TYPE.subtitle, "bold");
+    if (opts.invoiced?.gross !== undefined && total !== s.payable) w.keyValue(d.t("Po uwzględnieniu faktury"), money(total));
+    if (due <= 0) w.line(`${d.t("Zapłacono")}: ${money(total)}`, PDF_TYPE.subtitle, "bold");
     else {
       // Wpłacona zaliczka pomniejsza „do zapłaty” (5.3): klient widzi, co już wpłacił i ile zostało.
-      if (paid > 0) { w.keyValue(d.t("Razem"), d.money(total)); w.keyValue(d.t(paid === s.paid ? "Wpłacono (zaliczka)" : "Wpłacono"), `−${d.money(paid)}`); }
-      w.line(`${d.t("Do zapłaty")}: ${d.money(due)}`, PDF_TYPE.subtitle, "bold");
+      if (paid > 0) { w.keyValue(d.t("Razem"), money(total)); w.keyValue(d.t(paid === s.paid ? "Wpłacono (zaliczka)" : "Wpłacono"), `−${money(paid)}`); }
+      w.line(`${d.t("Do zapłaty")}: ${money(due)}`, PDF_TYPE.subtitle, "bold");
       if (opts.account) w.line(`${d.t("Numer konta")}: ${opts.account}`);
     }
   }
