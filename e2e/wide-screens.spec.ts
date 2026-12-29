@@ -69,3 +69,65 @@ test("Dziś 1024: jedna kolumna, pole zapisu pod kartami dnia", async ({ page })
   const bar = await box(page, "[data-add-note-bar]");
   expect(bar.y).toBeGreaterThan(day.y + day.height - 1);
 });
+
+const SUNDAY_EVENING = new Date(2026, 8, 27, 19, 0);
+
+test("Dziś: „Przegląd tygodnia” od 1280 px w prawej kolumnie, węziej pod kartami dnia (U4.3)", async ({ page }) => {
+  await page.clock.setFixedTime(SUNDAY_EVENING);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await seedNotes(page, [{ ...notes[1], id: "stara", title: "Stara notatka", updatedAt: SUNDAY_EVENING.getTime() - 50 * 86_400_000 }]);
+  await page.goto("/dzis");
+  await expect(page.locator("[data-today-side]").getByTestId("weekly-review")).toBeVisible();
+  await expect(page.getByTestId("weekly-review")).toHaveCount(1);
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await expect(page.locator(".today-stagger").getByTestId("weekly-review")).toBeVisible();
+  await expect(page.getByTestId("weekly-review")).toHaveCount(1);
+});
+
+async function openSiteCard(page: Page, width: number, height = 800) {
+  await page.setViewportSize({ width, height });
+  await page.addInitScript(() => {
+    localStorage.setItem("kaczy.tour.seen.v1", "1");
+    localStorage.setItem("kaczy.study.tab.v1", "journal");
+    localStorage.setItem("kaczy.study.v1", JSON.stringify({
+      site: "Lipowa 5",
+      journal: [{ id: "a", at: Date.now() - 3_600_000, kind: "ok", topic: null, text: "Podejścia", site: "Lipowa 5", checked: [], images: [] }],
+    }));
+  });
+  await page.goto("/praca");
+  await page.getByTestId("study-journal").getByRole("button", { name: "Lipowa 5: karta budowy" }).first().click();
+  const card = page.getByTestId("site-card");
+  await expect(card.getByTestId("site-stages")).toBeVisible();
+  await card.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+  return card;
+}
+
+test("karta budowy 1280: stan i akcje obok zakładek, okno nie skacze przy zmianie zakładki", async ({ page }) => {
+  const card = await openSiteCard(page, 1280);
+  const side = (await card.getByTestId("site-card-side").boundingBox())!;
+  const main = (await card.getByTestId("site-card-main").boundingBox())!;
+  expect(main.x).toBeGreaterThanOrEqual(side.x + side.width - 1);
+  expect(main.width).toBeGreaterThan(500);
+  const before = (await card.boundingBox())!;
+  for (const name of ["Materiał", "Punkty", "Pieniądze", "Papiery"]) {
+    await card.getByRole("tab", { name }).click();
+    expect(await card.boundingBox()).toEqual(before);
+  }
+  // Papiery są dłuższe niż okno: przewija się tylko prawa kolumna, akcje i pasek zakładek zostają na miejscu.
+  await card.getByRole("button", { name: "Do archiwum" }).scrollIntoViewIfNeeded();
+  await expect(card.getByRole("button", { name: "Do archiwum" })).toBeInViewport();
+  await expect(card.getByRole("button", { name: "Wpis tutaj" })).toBeInViewport();
+  await expect(card.getByRole("tab", { name: "Papiery" })).toBeInViewport();
+  // Krzyżyk nie leży na ostatniej zakładce.
+  const tabs = (await card.getByRole("tablist").boundingBox())!;
+  const x = (await card.getByRole("button", { name: "Zamknij" }).boundingBox())!;
+  expect(tabs.x + tabs.width).toBeLessThanOrEqual(x.x);
+});
+
+test("karta budowy 900: jedna kolumna jak dotąd", async ({ page }) => {
+  const card = await openSiteCard(page, 900);
+  const side = (await card.getByTestId("site-card-side").boundingBox())!;
+  const main = (await card.getByTestId("site-card-main").boundingBox())!;
+  expect(main.y).toBeGreaterThanOrEqual(side.y + side.height - 1);
+  expect((await card.boundingBox())!.width).toBeLessThan(500);
+});

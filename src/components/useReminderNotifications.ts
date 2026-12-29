@@ -255,7 +255,7 @@ export function useReminderNotifications(
       if (grouped) {
         const showGroup = () => {
           // Dymek mógł czekać na zamknięcie okna: terminy załatwione w międzyczasie już się nie liczą.
-          const due = (mobile ? groupRef.current.steps : steps).filter((s) => liveNote(s.note, s.kind, s.next)).map((s) => s.note);
+          const due = groupRef.current.steps.filter((s) => liveNote(s.note, s.kind, s.next)).map((s) => s.note);
           if (!due.length) return;
           const names = due.slice(0, 3).map((n) => (n.locked ? "Notatka prywatna" : n.title.trim() || "Bez tytułu"));
           const rest = due.length - names.length;
@@ -284,7 +284,7 @@ export function useReminderNotifications(
             position: mobile ? "top-center" : undefined,
           });
         };
-        announceGroup = !mobile ? showGroup : () => {
+        announceGroup = () => {
           const g = groupRef.current;
           const kept = g.waiting ? g.steps.filter((old) => !steps.some((s) => s.note.id === old.note.id)) : [];
           groupRef.current = { steps: [...kept, ...steps], waiting: true };
@@ -305,7 +305,7 @@ export function useReminderNotifications(
           // rescheduled below, so the same id can fire again next cycle.
           if (kind === "once") {
             fired.add(note.id);
-            if (mobile) unseenRef.current.add(note.id);
+            unseenRef.current.add(note.id);
             persistFired();
           }
 
@@ -342,9 +342,8 @@ export function useReminderNotifications(
             // „Zapisz” w edytorze, dolną nawigację i bywało pod klawiaturą.
             position: mobile ? "top-center" : undefined,
           });
-          // Telefon: dymek u góry nie wchodzi na otwarte okno ani pisanie; powiadomienie systemowe (niżej) nie czeka.
-          if (!grouped && !mobile) showDue();
-          else if (!grouped) showWhenFree(dueToastId(note.id), () => {
+          // Dymek nie wchodzi na otwarte okno ani pisanie, także na komputerze (U4.2); powiadomienie systemowe (niżej) nie czeka.
+          if (!grouped) showWhenFree(dueToastId(note.id), () => {
             if (unseenRef.current.delete(note.id)) persistFired();
             if (live()) showDue();
           }, () => hideToast(dueToastId(note.id)));

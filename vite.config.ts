@@ -96,6 +96,8 @@ export default defineConfig(() => ({
           "**/*-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese}-*.woff2",
           "**/{barlow-condensed,fraunces,bricolage-grotesque,inter,nunito,atkinson-hyperlegible-next,literata,manrope,lexend}-*.woff2",
           "**/unbounded-latin-ext*.woff2",
+          // Zapasowy format czcionek: każda obsługiwana przeglądarka bierze woff2 z tej samej reguły (30 KB, 2026-12-29).
+          "**/*.woff",
           // Eksport PDF (jsPDF + html2canvas + purify + index.es) i Statystyki: ~1,1 MB, rzadko używane.
           // Nie w precache — trafiają do cache `static-assets` przy pierwszym użyciu (offline wcześniej: błąd).
           "**/{exportPdf,index.es,html2canvas,purify.es,StatsDialog,jspdf.es.min,handoverPdf,reportPdf,pdfWriter}-*.js",

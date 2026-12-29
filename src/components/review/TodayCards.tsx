@@ -31,6 +31,8 @@ const WeeklyReviewCard = lazy(() => loadTodayCard("weeklyReview").then((m) => ({
 export const StudyDueRows = lazyPart(() => import("@/components/review/StudyDueRows"));
 
 interface TodayCardsProps {
+  /** Prawa kolumna jest obok (od `xl`) — „Przegląd tygodnia” stoi tam, nie tutaj. */
+  hasSide: boolean;
   /** Wyszukiwanie w toku — karty Dziś chowają się, jak dotąd. */
   searching: boolean;
   go: ReturnType<typeof useViewRoute>["go"];
@@ -51,6 +53,23 @@ interface TodayCardsProps {
   handleMoveToFolderGlow: (id: string, folderId: string | null) => void;
 }
 
+type WeeklyCardProps = Pick<TodayCardsProps, "notes" | "folders" | "openNote" | "togglePin" | "archiveNote" | "unarchiveNote" | "trashNote" | "restoreFromTrash" | "handleArchiveSingle" | "handleMoveToFolderGlow">;
+
+/** U4.3: od `xl` stoi w prawej kolumnie Dziś (`Index`), bo lewa miała dwa ekrany, a prawa była pusta; węziej w kolejności kart. */
+export function TodayWeeklyCard({ notes, folders, openNote, togglePin, archiveNote, unarchiveNote, trashNote, restoreFromTrash, handleArchiveSingle, handleMoveToFolderGlow }: WeeklyCardProps) {
+  return (
+    <ViewErrorBoundary name="Przegląd tygodnia">
+      <Suspense fallback={null}>
+        <WeeklyReviewCard
+          notes={notes} folders={folders} onOpen={openNote} onTogglePin={togglePin}
+          onArchive={handleArchiveSingle} onMoveToFolder={handleMoveToFolderGlow}
+          archiveNote={archiveNote} unarchiveNote={unarchiveNote} trashNote={trashNote} restoreFromTrash={restoreFromTrash}
+        />
+      </Suspense>
+    </ViewErrorBoundary>
+  );
+}
+
 /** Karty widoku Dziś (Grafik, przypomnienia, Praca, powtórki, przegląd tygodnia). Każda ma własną granicę błędu. */
 /** Notatki tego tygodnia i miesiąca, jeśli są (N4 planu rozwoju). Zablokowana prywatna — „w skarbcu” zamiast tytułu. */
 function periodNotesNow(notes: Note[]): { label: string; note: Note }[] {
@@ -62,7 +81,7 @@ function periodNotesNow(notes: Note[]): { label: string; note: Note }[] {
   return out;
 }
 
-export function TodayCards({ searching, go, notes, folders, reminderNotes, todayCards, openNote, openDailyNote, addNote, updateNote, togglePin, archiveNote, unarchiveNote, trashNote, restoreFromTrash, handleArchiveSingle, handleMoveToFolderGlow }: TodayCardsProps) {
+export function TodayCards({ hasSide, searching, go, notes, folders, reminderNotes, todayCards, openNote, openDailyNote, addNote, updateNote, togglePin, archiveNote, unarchiveNote, trashNote, restoreFromTrash, handleArchiveSingle, handleMoveToFolderGlow }: TodayCardsProps) {
   const navigate = useNavigate();
   // Każda karta Dziś ma własną granicę: błąd w danych Pracy nie kładzie całego widoku, który jest punktem wejścia.
   // DZ5: kolejność i widoczność ustawia się w Ustawieniach → Wygląd → „Karty na Dziś” (`lib/todayCards.ts`).
@@ -121,13 +140,7 @@ export function TodayCards({ searching, go, notes, folders, reminderNotes, today
       </ViewErrorBoundary>
     ),
     weeklyReview: () => (
-      <ViewErrorBoundary name="Przegląd tygodnia">
-        <WeeklyReviewCard
-          notes={notes} folders={folders} onOpen={openNote} onTogglePin={togglePin}
-          onArchive={handleArchiveSingle} onMoveToFolder={handleMoveToFolderGlow}
-          archiveNote={archiveNote} unarchiveNote={unarchiveNote} trashNote={trashNote} restoreFromTrash={restoreFromTrash}
-        />
-      </ViewErrorBoundary>
+      <TodayWeeklyCard {...{ notes, folders, openNote, togglePin, archiveNote, unarchiveNote, trashNote, restoreFromTrash, handleArchiveSingle, handleMoveToFolderGlow }} />
     ),
   };
   return (
@@ -139,7 +152,7 @@ export function TodayCards({ searching, go, notes, folders, reminderNotes, today
         // widokiem — bez niej było je widać przez chwilę, a potem karty spychały je w dół (CLS).
         <Suspense fallback={<div className="grid min-h-dvh content-start gap-4"><CardSkeleton variant="hero" /><CardSkeleton /></div>}>
           <div className="empty:hidden"><TodayHint /></div>
-          {todayCards.order.filter((key) => todayCards[key]).map((key) => <Fragment key={key}>{cards[key]()}</Fragment>)}
+          {todayCards.order.filter((key) => todayCards[key] && !(hasSide && key === "weeklyReview")).map((key) => <Fragment key={key}>{cards[key]()}</Fragment>)}
         </Suspense>
       )}
     </div>

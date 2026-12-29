@@ -6,10 +6,10 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 | Dział | Plik | Rozdziałów |
 | --- | --- | --- |
 | Notatki | [`docs/opis/notatki.md`](docs/opis/notatki.md) | 68 |
-| Dziś i Skrzynka | [`docs/opis/dzis.md`](docs/opis/dzis.md) | 20 |
+| Dziś i Skrzynka | [`docs/opis/dzis.md`](docs/opis/dzis.md) | 21 |
 | Terminy, przypomnienia i powiadomienia | [`docs/opis/terminy.md`](docs/opis/terminy.md) | 29 |
 | Kalendarz i Grafik | [`docs/opis/kalendarz-grafik.md`](docs/opis/kalendarz-grafik.md) | 19 |
-| Praca | [`docs/opis/praca.md`](docs/opis/praca.md) | 191 |
+| Praca | [`docs/opis/praca.md`](docs/opis/praca.md) | 192 |
 | Osobiste: Ćwiczenia, Długi, Skarbiec | [`docs/opis/osobiste.md`](docs/opis/osobiste.md) | 67 |
 | Dane, synchronizacja i kopie | [`docs/opis/dane.md`](docs/opis/dane.md) | 56 |
 | Powłoka, Ustawienia i telefon | [`docs/opis/powloka.md`](docs/opis/powloka.md) | 59 |
@@ -112,6 +112,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Skrzynka — własne sortowanie (Fala 3: DZ6, 2026-12-23)
 - Dziś — karty bez skoków układu (5.7, 2026-12-24)
 - „Ten tydzień” — plan siedmiu dni (paczka 4, 2026-12-29)
+- „Przegląd tygodnia” w prawej kolumnie (U4.3, 2026-12-29)
 
 ### Terminy, przypomnienia i powiadomienia — [`docs/opis/terminy.md`](docs/opis/terminy.md)
 
@@ -364,6 +365,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Wycena w euro (2026-12-29)
 - Praca: godziny osobno dla każdej osoby (2026-12-29)
 - Praca: poprawki po przeglądzie kodu (2026-12-29)
+- Karta budowy w dwóch kolumnach na komputerze (krok 31, 2026-12-29)
 
 ### Osobiste: Ćwiczenia, Długi, Skarbiec — [`docs/opis/osobiste.md`](docs/opis/osobiste.md)
 

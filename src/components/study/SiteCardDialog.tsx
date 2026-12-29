@@ -34,6 +34,7 @@ import { SiteMaterialSegment, SiteTodaySegment } from "./site/SiteSegments";
 import { useSitePoints } from "@/lib/study/pointsStore";
 import { pointsProgress } from "@/lib/study/points";
 import { useSiteCardActions } from "./useSiteCardActions";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/utils";
 import { removeJob, setJobMeta, useJob } from "@/lib/study/jobsStore";
 import { toastWithUndo } from "@/lib/undoToast";
@@ -246,19 +247,25 @@ export function SiteCardDialog({
   /** Odbiorcy raportu w jednej linijce — widać, kto dostanie raport, bez rozwijania. */
   const recipients = [boss && (boss.name || "szef"), group && `„${group.name}”`].filter(Boolean).join(" · ");
 
+  // Ten sam próg co klasy `lg:` okna.
+  const wide = useMediaQuery("(min-width: 64rem)");
+  const tallyBar = tally && <SiteTallyBar tally={tally} points={sitePointsProgress} onSelect={(id) => { const sec = sectionOfPanel(id); if (sec && sections.includes(sec)) pickSection(sec); }} />;
+
   return (
     // Pola w środku mówią słowami branży tej budowy.
     <TradeContext value={site ? tradeOf(site) : null}>
     <Dialog open={!!site} onOpenChange={close}>
       <ResponsiveDialogContent
-        className="max-h-sheet gap-0 overflow-y-auto overflow-x-hidden p-0 phone:pb-0 sm:max-w-md"
+        // Komputer: stan i akcje stoją po lewej, zakładki po prawej, każda kolumna przewija się sama. Stała wysokość, żeby okno nie skakało przy zmianie zakładki.
+        className="max-h-sheet gap-0 overflow-y-auto overflow-x-hidden p-0 phone:pb-0 sm:max-w-md lg:h-184 lg:max-w-4xl lg:grid-cols-[20rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden"
         data-testid="site-card"
         // Esc w polu z własną obsługą (np. zmiana nazwy pomieszczenia) anuluje edycję, nie zamyka karty.
         onEscapeKeyDown={(e) => { if (e.target instanceof Element && e.target.closest("[data-own-escape]")) e.preventDefault(); }}
       >
         {site && (
           <>
-            <div className={cover ? "space-y-2 border-b border-border px-5 pb-4 pt-12 max-sm:space-y-1 max-sm:pb-3" : "space-y-1 border-b border-border px-5 pb-4 pt-5 pr-12 max-sm:pb-3"}>
+            <div className="min-w-0 lg:overflow-y-auto lg:border-r lg:border-border lg:pb-5" data-testid="site-card-side">
+            <div className={cover ? "space-y-2 border-b border-border px-5 pb-4 pt-12 max-sm:space-y-1 max-sm:pb-3 lg:pt-5" : "space-y-1 border-b border-border px-5 pb-4 pt-5 pr-12 max-sm:pb-3 lg:pr-5"}>
               {cover ? (
                 // P5.1: okładka ze zdjęcia budowy — pod rzędem z przyciskiem zamknięcia, żeby „×” był czytelny.
                 <div className="relative -mx-1 aspect-[16/7] overflow-hidden phone:aspect-[16/6] rounded-card bg-muted" data-testid="site-cover">
@@ -337,6 +344,7 @@ export function SiteCardDialog({
                   <FileText className="size-4" aria-hidden />Raport
                 </Button>
               </div>
+              {wide && tallyBar}
               {site.access && (
                 <p className="flex items-start gap-2 rounded-field bg-warning/10 px-3 py-2 text-sm text-foreground" data-testid="site-access">
                   <KeyRound className="mt-0.5 size-4 shrink-0 text-warning-ink" aria-hidden />
@@ -348,10 +356,12 @@ export function SiteCardDialog({
                 {job ? "Zlecenie (wycena, status, faktura), Dziś (etapy, godziny, usterki), Materiał, Punkty i Papiery." : "Dziś (etapy, godziny, usterki), Materiał, Punkty, Pieniądze i Papiery."} Karta otwiera się tam, gdzie skończyłeś.
               </OnceHint>
             </div>
+            </div>
 
+            <div className="min-w-0 lg:overflow-y-auto" data-testid="site-card-main">
             <Tabs value={section} onValueChange={(v) => isCardSection(v) && pickSection(v)}>
               {/* forceMount + Activity: panele zostają w drzewie (rozwinięte sekcje i wpisany tekst przeżywają zmianę segmentu), a ukryte renderują się z niskim priorytetem i bez efektów — karta otwiera się szybciej. */}
-              <div className="sticky top-0 z-raised border-b border-border bg-background px-3 pb-2 pt-3 sm:px-5" data-testid="site-sections">
+              <div className="sticky top-0 z-raised border-b border-border bg-background px-3 pb-2 pt-3 sm:px-5 lg:pr-14" data-testid="site-sections">
                 <TabsList aria-label="Sekcje karty budowy" className="h-auto w-full justify-start overflow-x-auto scroll-fade-x scrollbar-none">
                   {sections.map((sec) => (
                     <TabsTrigger key={sec} value={sec} className="min-w-fit flex-1 px-1 sm:px-1.5 coarse:min-h-11">{SECTION_LABEL[sec]}</TabsTrigger>
@@ -369,8 +379,8 @@ export function SiteCardDialog({
               )}
               <TabsContent value="dzis" forceMount className="mt-0 data-[state=inactive]:hidden space-y-3 px-5 pt-3 pb-3">
                 <Activity mode={panelsReady && section === "dzis" ? "visible" : "hidden"}>
-                {/* Liczniki należą do przeglądu dnia; nad zakładkami zabierały miejsce każdej z nich. */}
-                {tally && <SiteTallyBar tally={tally} points={sitePointsProgress} onSelect={(id) => { const sec = sectionOfPanel(id); if (sec && sections.includes(sec)) pickSection(sec); }} />}
+                {/* Liczniki należą do przeglądu dnia; nad zakładkami zabierały miejsce każdej z nich. Obok zakładek (komputer) nie zabierają. */}
+                {!wide && tallyBar}
                 <SiteTodaySegment site={site} journal={journal} hours={hours} />
                 </Activity>
               </TabsContent>
@@ -524,6 +534,7 @@ export function SiteCardDialog({
                 </Activity>
               </TabsContent>
             </Tabs>
+            </div>
             {/* B2.3: na telefonie stałe akcje przy kciuku — wpis, zdjęcie, brak i godziny zawsze pod ręką, bez przewijania do góry karty. */}
             <div className="sticky bottom-0 z-raised grid grid-cols-4 gap-1.5 border-t border-border bg-background px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:hidden" data-testid="site-thumb-bar">
               {/* Cztery przyciski wprost, nie przez tablicę z `.map`: React Compiler brał funkcje czytające refy w tablicy za odczyt w renderze. */}

@@ -311,3 +311,10 @@ Testy: `src/lib/brainTraining.test.ts` (4 przypadki). Budżet paczki startowej: 
 - **Ograniczenia i pułapki.** Ukryty dział Praca albo Grafik znika też z planu. Dzień pokazuje do 5 terminów, resztę Kalendarz. Lista pod planem obejmuje ostatnie 7 dni, a nie wybrany tydzień. Przy szukaniu plan się chowa. Bez godzin pracy w tym tygodniu karta Dziś nie ma paska, więc zostają skrót i paleta.
 - **Testy.** `src/lib/study/weekPlan.test.ts`, `e2e/week-view.spec.ts`, scena „tydzień” w `e2e/a11y/wypelnione.spec.ts`, zrzuty `tydzien` w `e2e/visual.spec.ts` i `tydzien-plan` w `e2e/visual-wypelnione.spec.ts`.
 - **Commit.** `9955b122` (2026-12-29).
+
+## „Przegląd tygodnia” w prawej kolumnie (U4.3, 2026-12-29)
+
+- **Co robi.** Od 1280 px „Przegląd tygodnia” stoi w prawej kolumnie Dziś, pod Skrzynką i polem zapisu. Węziej zostaje w kolejności kart z Ustawień.
+- **Gdzie i jak.** `TodayWeeklyCard` i `hasSide` w `src/components/review/TodayCards.tsx`, `todaySide` w `src/pages/Index.tsx` (`useMediaQuery`, ten sam próg co klasy `xl:`). Karta jest w drzewie raz. Na szerokim ekranie ustawiona kolejność nie dotyczy tej karty, widoczność tak.
+- **Testy.** `e2e/wide-screens.spec.ts`, `e2e/weekly-review.spec.ts`.
+- **Commit.** Zob. `git log`, 2026-12-29.

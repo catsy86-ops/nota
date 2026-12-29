@@ -2732,3 +2732,12 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 - **Faktura z inną stawką VAT niż wycena** (`jobPayable`, `billedNet` w `invoicedBySite`): dopisaną robotę poznaje się po kwocie netto, więc 23% w wycenie i 8% na fakturze nie tworzy długu.
 - **Kopia a wycena** (`yJobs.ts`, `mergeDump`): treść dopisana z kopii unieważnia podpis; z kopii w innej walucie nie wchodzą pozycje ani zaliczka.
 - **Testy.** `SiteCardDialog.test.tsx`, `jobs.test.ts`.
+
+## Karta budowy w dwóch kolumnach na komputerze (krok 31, 2026-12-29)
+
+- **Co robi.** Od 1024 px karta budowy jest szersza: po lewej nazwa, godziny, skróty i liczniki (etapy, punkty, braki, zamówienia), po prawej zakładki. Każda kolumna przewija się sama, a okno nie zmienia wysokości przy zmianie zakładki. Węższy ekran i telefon bez zmian.
+- **Gdzie.** `src/components/study/SiteCardDialog.tsx` (`site-card-side`, `site-card-main`, `tallyBar`), `SiteTallyBar.tsx`.
+- **Jak działa.** Układ to same klasy `lg:` na oknie; opakowania kolumn poniżej progu nic nie zmieniają. Liczniki przenosi `useMediaQuery("(min-width: 64rem)")`: na wąskim ekranie są w „Dziś”, bo nad zakładkami zabierały miejsce każdej z nich. Pasek zakładek zostawia miejsce na krzyżyk (`lg:pr-14`).
+- **Ograniczenia.** Próg liczy szerokość okna przeglądarki. Zmiana progu wymaga poprawki w klasach i w `useMediaQuery`.
+- **Testy.** `e2e/wide-screens.spec.ts` (1280 i 900 px); dostępność w jasnym i ciemnym motywie sprawdzona jednorazowo axe.
+- **Commit.** Zob. `git log`, 2026-12-29.

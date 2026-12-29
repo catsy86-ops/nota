@@ -13,6 +13,8 @@ vi.mock("@/lib/reminderDoneHooks", () => ({ afterReminderDone: vi.fn(async () =>
 const note = (over: Partial<Note>): Note => ({ id: "n1", title: "Alarm", content: "", reminder: null, ...over }) as Note;
 
 afterEach(() => {
+  // `toastWhenFree` trzyma czekające dymki i zegar w module — bez tego zegar z testu bez atrap czasu zostaje dla następnego.
+  vi.resetModules();
   vi.clearAllMocks();
   localStorage.clear();
   window.history.replaceState(null, "", "/");
@@ -80,6 +82,21 @@ describe("useReminderNotifications — akcja z powiadomienia na zimnym starcie",
       h.unmount();
       vi.advanceTimersByTime(31_000);
     } finally { mm.mockRestore(); vi.useRealTimers(); document.body.innerHTML = ""; }
+  });
+
+  it("komputer: dymek też czeka na zamknięcie okna (U4.2)", async () => {
+    vi.useFakeTimers();
+    try {
+      const { useReminderNotifications } = await import("./useReminderNotifications");
+      document.body.innerHTML = '<div role="dialog" data-state="open"></div>';
+      const h = renderHook(() => useReminderNotifications([note({ reminder: Date.now() - 60_000 })], vi.fn()));
+      vi.advanceTimersByTime(5_000);
+      expect(toastMock.custom).not.toHaveBeenCalled();
+      document.body.innerHTML = "";
+      vi.advanceTimersByTime(300);
+      expect(toastMock.custom).toHaveBeenCalledTimes(1);
+      h.unmount();
+    } finally { vi.useRealTimers(); document.body.innerHTML = ""; }
   });
 
   it("dymek czekający na zamknięcie okna: usunięty albo przesunięty termin serii nie wraca", async () => {

@@ -100,6 +100,7 @@ export const NEWS: { since?: string; groups: FeatureGroup[] } = {
     {
       title: "Praca: budowa i dziennik",
       items: [
+        "Karta budowy na komputerze w dwóch kolumnach: stan i przyciski obok zakładek",
         "Wycena w euro: walutę wybierasz przy zleceniu, a sumy w euro i w złotych są liczone osobno",
         "Dokumenty po niemiecku albo angielsku: protokoły, raport, wycena i lista materiału do hurtowni; budowa pamięta język",
         "Karta budowy na telefonie: dojazd, telefony, wpisy i raport w jednym rzędzie, więcej miejsca na treść",

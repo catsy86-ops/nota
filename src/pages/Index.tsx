@@ -7,6 +7,7 @@ import { Activity, useState, useCallback, useDeferredValue, useEffect, useMemo, 
 import { flushSync } from "react-dom";
 import { isMotionReduced } from "@/hooks/useMotionPref";
 import { m as motion, AnimatePresence } from "framer-motion";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useWhatsNew } from "@/hooks/useWhatsNew";
 import { effectiveRemindersLayout, useRemindersLayoutChoice } from "@/lib/remindersLayout";
@@ -78,7 +79,7 @@ import { useConfirmAction } from "@/components/ConfirmActionDialog";
 import { undoLastAction } from "@/lib/actionHistory";
 import { BottomNav } from "@/components/BottomNav";
 import { VaultHost } from "@/components/vault/VaultHost";
-import { TodayCards, TodayPersonalCard } from "@/components/review/TodayCards";
+import { TodayCards, TodayPersonalCard, TodayWeeklyCard } from "@/components/review/TodayCards";
 import { OlderDeviceBanner } from "@/components/sync/OlderDeviceBanner";
 import { NewCodeBanner } from "@/components/sync/NewCodeBanner";
 import { RestoreInterruptedBanner } from "@/components/RestoreInterruptedBanner";
@@ -383,6 +384,8 @@ const Index = () => {
   const hiddenViews = useHiddenViews();
   const todayCards = useTodayCards();
   const todaySplit = view === "today" && !deferredSearch;
+  /** Ten sam próg co klasy `xl:` niżej: poniżej niego prawej kolumny nie ma. */
+  const todaySide = useMediaQuery("(min-width: 80rem)") && todaySplit;
   // Pusta lista widoku notatek; na Dziś (od `xl`) stoi w prawej kolumnie.
   // „Ten tydzień” bez szukania ma plan tygodnia, więc pustego stanu pod nim nie ma.
   const weekShown = view === "week" && !deferredSearch;
@@ -516,7 +519,7 @@ const Index = () => {
               w dwóch wąskich kolumnach, a lewa stała pusta. Poza Dziś i przy szukaniu oba opakowania są `contents`, więc układ się nie zmienia. */}
           <div data-today-split={todaySplit || undefined} className={todaySplit ? "contents xl:grid xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:items-start xl:gap-x-8" : "contents"}>
           {view === "today" && (
-            <TodayCards searching={!!deferredSearch} go={go} notes={notes} folders={folders} reminderNotes={reminderNotes} todayCards={todayCards}
+            <TodayCards hasSide={todaySide} searching={!!deferredSearch} go={go} notes={notes} folders={folders} reminderNotes={reminderNotes} todayCards={todayCards}
               openNote={openNote} openDailyNote={openDailyNote} addNote={addNote} updateNote={updateNote} togglePin={togglePin}
               archiveNote={archiveNote} unarchiveNote={unarchiveNote} trashNote={trashNote} restoreFromTrash={restoreFromTrash}
               handleArchiveSingle={handleArchiveSingle} handleMoveToFolderGlow={handleMoveToFolderGlow} />
@@ -556,6 +559,9 @@ const Index = () => {
                 />
               </div>
             </motion.div>
+          )}
+          {todaySide && todayCards.weeklyReview && (
+            <TodayWeeklyCard {...{ notes, folders, openNote, togglePin, archiveNote, unarchiveNote, trashNote, restoreFromTrash, handleArchiveSingle, handleMoveToFolderGlow }} />
           )}
           </div>
           </div>
