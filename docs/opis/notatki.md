@@ -1153,3 +1153,12 @@ Na wolnym urządzeniu (średnio ponad 1,5 s na fragment) karta mówi to wprost i
 - **Gdzie.** `isRankedSearch` w `src/lib/searchNotes.ts`, `useFilteredNotes.ts`. Terminy zostają po dacie.
 - **Pułapka.** Przeciąganie w takiej liście nie zmienia ręcznej kolejności (`ranked` w `useNoteDnd`): zapisałoby kolejność trafień.
 - **Testy.** `useFilteredNotes.test.ts`.
+
+## Edycja na dwóch urządzeniach: lista, notatka prywatna, scalenie (2026-12-29)
+
+- **Lista zadań:** `mergeChecklist` (`src/lib/checklistMerge.ts`) scala bazę, szkic i dokument po id pozycji. Zmiany z drugiego urządzenia wchodzą do otwartego edytora i do migawek „Cofnij”; zapis nie kasuje dopisanych tam pozycji.
+- **Notatka prywatna** nie ma `Y.Text`, więc nowa treść wchodzi do szkicu przez `rebaseText`. Nietknięty szkic niczego nie zapisuje. Przy zmianach w tym samym miejscu wygrywa zapis stąd, z ostrzeżeniem.
+- **„Cofnij” scalenia** (`runMerge.ts`): gdy po scaleniu coś dopisano, źródła wracają z kosza, a scalona notatka zostaje.
+- **Przywrócenie wersji albo akapitu** w trakcie edycji jest wstrzymane z komunikatem (szkic i tak by je nadpisał).
+- **Pliki dodawane równolegle** (`useNoteImages.ts`) dopisują się do bieżącej listy. **Skrzynka:** odrzucony plik nie zabiera wpisanego tekstu, a długi wklejony tekst się nie ucina.
+- **Testy.** `checklistMerge.test.ts`, `useNoteEditSession.test.ts`, `runMerge.test.ts`.

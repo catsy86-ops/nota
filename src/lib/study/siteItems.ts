@@ -49,7 +49,7 @@ export function listItemValue(kind: SiteListKind, item: unknown): unknown {
     return { at: o.at, items: o.items.map((f) => ({ ...f })) };
   }
   if (kind === "todo") { const { id: _id, ...rest } = item as PlanItem; return rest; }
-  if (kind === "hours") return { minutes: (item as SiteHours).minutes };
+  if (kind === "hours") { const { id: _id, ...rest } = item as SiteHours; return rest; }
   if (kind === "docs") { const { id: _id, ...rest } = item as SiteDoc; return rest; }
   if (kind === "service") return { ...(item as ServiceCall) };
   return { ...(item as Shortage) };
@@ -110,7 +110,7 @@ export function composeSiteLists(entries: Iterable<[string, unknown]>): Map<stri
       if (ok.length) orders.set(siteId, [...(orders.get(siteId) ?? []), ...ok]);
       mark(siteId, "order");
     } else if (kind === "hours") {
-      const ok = cleanSiteHours([{ id, minutes: (value as { minutes?: unknown }).minutes }]) ?? [];
+      const ok = cleanSiteHours([{ ...(value as object), id }]) ?? [];
       if (ok.length) hours.set(siteId, [...(hours.get(siteId) ?? []), ...ok]);
       mark(siteId, "hours");
     } else if (kind === "docs") {

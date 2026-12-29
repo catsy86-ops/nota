@@ -1,3 +1,4 @@
+import * as Y from "yjs";
 import { yieldToMain } from "@/lib/yieldToMain";
 import type { Note, Folder } from "@/lib/types/note";
 import { cleanPropDefs, type PropDef } from "@/lib/noteProps";
@@ -44,7 +45,8 @@ export function createBulkReplaceApi(ctx: StoreCtx) {
    * Każdy stan pośredni jest **nadzbiorem**: najpierw wstawianie (porcje po ok. `budgetMs`, między nimi oddanie wątku),
    * dopiero na końcu jedna transakcja z usunięciem notatek sprzed przywracania, których nie ma w kopii, i z wymianą
    * folderów, etykiet i pól. Notatka dodana w trakcie (lokalnie albo z synchronizacji) zostaje. Przerwanie (`signal`,
-   * zamknięta karta) niczego nie usuwa. `final` wykonuje się w transakcji końcowej — tam idą metadane skarbca (P1).
+   * zamknięta karta) niczego nie usuwa, a przerwanie przez `signal` oddaje też dawną treść notatkom,
+   * które porcje zdążyły podmienić (nagłówek skarbca jeszcze się nie zmienił, więc prywatne też muszą wrócić). `final` wykonuje się w transakcji końcowej — tam idą metadane skarbca (P1).
    *
    * `budgetMs` to czas całej porcji razem z zamknięciem transakcji (kodowanie aktualizacji dla IndexedDB i kart,
    * obserwatorzy) — według pomiaru to ok. dwa razy więcej niż samo wstawianie. Czas wstawiania jest więc dobierany
@@ -67,6 +69,8 @@ export function createBulkReplaceApi(ctx: StoreCtx) {
     let maxCount = Infinity;
     let i = 0;
     let first = true;
+    /** Notatki sprzed podmiany, do cofnięcia przy przerwaniu. */
+    const replaced = new Map<string, Y.Map<unknown>>();
     bulkWrites++;
     try {
       do {
@@ -82,6 +86,8 @@ export function createBulkReplaceApi(ctx: StoreCtx) {
           }
           const end = Math.min(notes.length, i + maxCount);
           while (i < end) {
+            const old = opts.signal ? (notesMap.get(notes[i].id) as Y.Map<unknown> | undefined) : undefined;
+            if (old instanceof Y.Map) replaced.set(notes[i].id, old.clone());
             notesMap.set(notes[i].id, yNoteFromPlain(notes[i]));
             i++;
             if (performance.now() - t0 > (first ? insertBudget : budget)) break;
@@ -105,6 +111,13 @@ export function createBulkReplaceApi(ctx: StoreCtx) {
         for (const k of [...labelsMap.keys()]) if (!labelSet.has(k)) labelsMap.delete(k);
         for (const k of [...propDefsMap.keys()]) if (!defIds.has(k)) propDefsMap.delete(k);
       });
+    } catch (err) {
+      const back = [...replaced];
+      for (let k = 0; k < back.length; k += 25) {
+        doc.transact(() => { for (const [id, old] of back.slice(k, k + 25)) if (notesMap.has(id)) (notesMap as Y.Map<unknown>).set(id, old); });
+        await yieldToMain();
+      }
+      throw err;
     } finally {
       // Także po przerwaniu: interfejs ma pokazać nadzbiór, który został.
       if (--bulkWrites === 0) for (const fn of [...bulkEndListeners]) fn();

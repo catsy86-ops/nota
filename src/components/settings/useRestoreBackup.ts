@@ -130,7 +130,7 @@ export function useRestoreBackup(reload: () => void = () => window.location.relo
       setProgress(null);
       setAbort(null);
       if (err instanceof DOMException && err.name === "AbortError") {
-        toast.info("Przerwano. Notatki dodane z kopii zostają, nic nie zostało usunięte.");
+        toast.info("Przerwano. Twoje notatki są takie jak przed przywracaniem, a nowe z kopii, które zdążyły wejść, zostają.");
         setBackup(null);
         return;
       }

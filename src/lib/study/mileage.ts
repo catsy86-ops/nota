@@ -3,6 +3,7 @@
  * Miesięczne zestawienie i CSV dla księgowej.
  */
 
+import { round2 } from "./billing";
 import { csvFixed2 } from "@/lib/format/money";
 import { cell } from "@/lib/shifts/timesheet";
 import { distanceM } from "./geo";
@@ -53,7 +54,7 @@ export function suggestMileage(
 }
 
 export function mileageCost(distance: number, rate: number = MILEAGE_RATE_DEFAULT): number {
-  return Math.round(distance * rate * 100) / 100;
+  return round2(distance * rate);
 }
 
 const csvNum = (n: number) => String(n).replace(".", ",");

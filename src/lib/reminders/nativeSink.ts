@@ -103,7 +103,7 @@ async function onAction(e: ActionPerformed): Promise<void> {
   const key = typeof extra.key === "string" ? extra.key : undefined;
   if (action === INBOX_ACTION || action === SNOOZE_AT_ACTION) {
     void logNotify({ at: Date.now(), src: "alarm", ev: action === INBOX_ACTION ? "inbox" : "snooze", title: e.notification.title ?? "", url, id: e.notification.id, key });
-    if (text) dispatchNotificationInput(action === INBOX_ACTION ? { kind: "inbox", text } : { kind: "snooze-at", text, noteId: typeof extra.noteId === "string" ? extra.noteId : "" });
+    if (text) dispatchNotificationInput(action === INBOX_ACTION ? { kind: "inbox", text } : { kind: "snooze-at", text, noteId: typeof extra.noteId === "string" ? extra.noteId : "", ...(key ? { key } : {}) });
     return;
   }
   void logNotify({ at: Date.now(), src: "alarm", ev: notifyEventOf(action), title: e.notification.title ?? "", url, id: e.notification.id, key });
@@ -118,7 +118,7 @@ async function onAction(e: ActionPerformed): Promise<void> {
     return;
   }
   if (action && typeof extra.noteId === "string") {
-    if (sw) post({ type: "notification-action", action, noteId: extra.noteId });
+    if (sw) post({ type: "notification-action", action, noteId: extra.noteId, key });
     else window.location.assign(`${url}${url.includes("?") ? "&" : "?"}akcja=${encodeURIComponent(action)}`);
     return;
   }

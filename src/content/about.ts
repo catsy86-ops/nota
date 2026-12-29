@@ -106,6 +106,7 @@ export const NEWS: { since?: string; groups: FeatureGroup[] } = {
         "Kosz na usunięte wpisy z budowy: przez 30 dni przywrócisz je razem ze zdjęciami",
         "Dyktowanie bez zasięgu proponuje nagranie głosowe",
         "Inne wpisy w trakcie próby szczelności: próba biegnie na karcie u góry Pracy",
+        "Godziny na budowie osobno dla każdej osoby; raport pisze, kto ile pracował",
         "„Zakończ dzień” pyta o wyjście z budowy i zapisuje godziny jednym przyciskiem",
         "Powiadomienie rano w dniu terminu usterki i dzień po nim, gdy jest otwarta",
         "Usterki ze stanem naprawy, zdjęciami przed i po oraz listą w PDF",
@@ -314,6 +315,7 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
   {
     title: "Praca",
     items: [
+      "Godziny na budowach: podział dnia między budowy, osobno dla każdej osoby w ekipie",
       "Dziennik budowy: wpisy ze zdjęciami (też z galerii z godziną zrobienia), usterki ze stanem naprawy i listą w PDF, etapy, plan na dziś, kosz na usunięte wpisy (30 dni)",
       "Braki materiału dyktowane głosem — także bez internetu — i jedna lista do hurtowni",
       "Materiał: katalog rur, kształtek, osprzętu i przewodów, zestawy, zużycie, materiał w aucie, punkty w pomieszczeniach",

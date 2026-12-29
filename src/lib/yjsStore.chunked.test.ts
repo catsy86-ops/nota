@@ -50,6 +50,15 @@ describe("replaceAllChunked (Z-16.2)", () => {
     expect(ids()).toEqual(backup.map((n) => n.id).sort());
   });
 
+  it("przerwanie oddaje dawną treść notatkom, które były już podmienione", async () => {
+    yjsStore.upsertNote({ ...note("k0", "Nowsza"), content: "dopisane wczoraj" });
+    const ctrl = new AbortController();
+    await expect(yjsStore.replaceAllChunked(Array.from({ length: 30 }, (_, i) => note(`k${i}`)), [], [], [], {
+      budgetMs: 0, signal: ctrl.signal, onProgress: (done) => { if (done >= 5) ctrl.abort(); },
+    })).rejects.toThrow("Przerwano");
+    expect(yjsStore.projectNotes().find((n) => n.id === "k0")).toMatchObject({ title: "Nowsza", content: "dopisane wczoraj" });
+  });
+
   it("notatka dodana w trakcie wymiany zostaje", async () => {
     yjsStore.upsertNote(note("stara"));
     const backup = Array.from({ length: 20 }, (_, i) => note(`k${i}`));

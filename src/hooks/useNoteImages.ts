@@ -153,8 +153,8 @@ export function useNoteImages({ note, onUpdate, session }: { note: Note; session
       const imported = await importNoteFiles(files);
       warnImportedFiles(imported);
       const patch: Partial<Note> = {};
-      if (imported.images.length) patch.images = [...(note.images || []), ...imported.images];
-      if (imported.attachments.length) patch.attachments = [...(note.attachments ?? []), ...imported.attachments];
+      if (imported.images.length) patch.images = [...(noteRef.current.images || []), ...imported.images];
+      if (imported.attachments.length) patch.attachments = [...(noteRef.current.attachments ?? []), ...imported.attachments];
       if (patch.images || patch.attachments) {
         onUpdate?.(note.id, patch);
         const n = imported.images.length + imported.attachments.length;
@@ -181,7 +181,7 @@ export function useNoteImages({ note, onUpdate, session }: { note: Note; session
     }
     if (tooManyPixels > 0) toast.error(...pixelLimitNotice(tooManyPixels, refs.length > 0));
     if (refs.length) {
-      onUpdate?.(note.id, { images: [...(note.images || []), ...refs] });
+      onUpdate?.(note.id, { images: [...(noteRef.current.images || []), ...refs] });
       toast.success(refs.length === 1 ? "Wklejony obraz dodano do obrazów notatki" : `Wklejone obrazy dodano do obrazów notatki: ${refs.length}`);
     }
   }
@@ -189,12 +189,12 @@ export function useNoteImages({ note, onUpdate, session }: { note: Note; session
   /** Rysunek z płótna (data URL) zapisywany jak zwykły obraz. */
   function addDrawing(dataUrl: string) {
     imageStore.putDataUrl(dataUrl)
-      .then((ref) => onUpdate?.(note.id, { images: [...(note.images || []), ref] }))
+      .then((ref) => onUpdate?.(note.id, { images: [...(noteRef.current.images || []), ref] }))
       .catch(() => toast.error("Nie udało się zapisać rysunku", { description: "Brakuje miejsca w pamięci przeglądarki. Usuń stare obrazy albo zrób kopię zapasową i spróbuj ponownie." }));
   }
 
   /**
-   * Usunięcie z „Cofnij” — poprzednia lista obrazów wraca bez zmian. B2.2: obraz osadzony w treści szkicu znika też
+   * Usunięcie z „Cofnij” — obraz wraca na swoje miejsce. B2.2: obraz osadzony w treści szkicu znika też
    * z treści (w treści nie może zostać klucz spoza `images`), a „Cofnij” wstawia jego linię z powrotem.
    */
   function removeImage(idx: number) {
@@ -211,7 +211,10 @@ export function useNoteImages({ note, onUpdate, session }: { note: Note; session
     }
     onUpdate?.(note.id, { images: updated });
     toastWithUndo("Usunięto obrazek", () => {
-      onUpdate?.(note.id, { images: before });
+      // Tylko usunięty obraz na swoje miejsce: dodane w międzyczasie zostają.
+      const now = [...(noteRef.current.images || [])];
+      if (ref && !now.includes(ref)) now.splice(Math.min(idx, now.length), 0, ref);
+      onUpdate?.(note.id, { images: now });
       if (cut) sessionRef.current.insertBlock(cut, cut.line);
     });
   }

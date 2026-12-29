@@ -19,6 +19,7 @@ import type { TextControl } from "@/lib/textControl";
 import { rebaseOffset, rebaseSplice } from "@/lib/yTextEdit";
 import { insertBlockAt, missingImageRefs, type InsertPoint } from "@/lib/imageEmbeds";
 import { useLatestRef } from "@/hooks/useLatestRef";
+import { mergeChecklist, sameChecklist } from "@/lib/checklistMerge";
 import { emptyHistory, rebaseHistory, rebaseText, recordEdit, redoEdit, undoEdit, type EditHistory } from "@/lib/editHistory";
 
 /** Stan szkicu w historii „Cofnij / Ponów” (NN-1). */
@@ -73,9 +74,12 @@ export function useNoteEditSession({
   const collab = collabText !== null;
   /** Treść z chwili otwarcia sesji — do wersji historii (w trybie wiązania `note.content` jest już na bieżąco). */
   const openContentRef = useRef(note.content);
-  /** Ostatnio zapisana treść w trybie wiązania — zapis tytułu nie ponawia przesłania treści co autozapis. */
+  /**
+   * Treść z otwarcia sesji albo ostatniego zapisu. W trybie wiązania zapis tytułu nie ponawia dzięki niej przesłania
+   * treści, a w notatce prywatnej (bez `Y.Text`) mówi, czy ktoś coś tu zmienił.
+   */
   const savedContentRef = useRef(note.content);
-  /** Lista z otwarcia sesji albo ostatniego zapisu; ta sama tablica w szkicu znaczy, że nikt jej tu nie zmienił. */
+  /** Lista, od której liczą się zmiany szkicu: z otwarcia sesji, ostatniego zapisu albo z drugiego urządzenia (`mergeChecklist`). */
   const savedChecklistRef = useRef(editChecklist);
 
   // Edycja w kaflu rośnie z treścią (do ~60% ekranu), zamiast pokazywać 2 linie.
@@ -95,6 +99,9 @@ export function useNoteEditSession({
   // limit 20 wersji na notatkę w ciągu dwóch minut pisania.
   const versionSavedRef = useRef(false);
 
+  const historyRef = useRef<EditHistory<EditSnap>>(emptyHistory());
+  const lastSnapRef = useRef<EditSnap>({ content: note.content, checklist: note.checklist || [] });
+
   const commitDraft = useCallback(() => {
     const draft = draftRef.current;
     const title = draft.title.trim();
@@ -102,10 +109,14 @@ export function useNoteEditSession({
     // Zapisujemy tylko to, co zmieniono tutaj. Tytuł albo odhaczenie z drugiego urządzenia, które przyszło w trakcie
     // pisania treści, inaczej wracałoby do stanu z otwarcia edytora.
     const titleChanged = title !== draft.titleBase && title !== note.title;
-    const checklistChanged = draft.checklist !== savedChecklistRef.current && JSON.stringify(draft.checklist) !== JSON.stringify(note.checklist || []);
+    // Scalamy, zamiast wysyłać całą migawkę: pozycje dopisane w tym czasie na drugim urządzeniu inaczej by zniknęły.
+    const checklist = draft.checklist === savedChecklistRef.current ? null : mergeChecklist(savedChecklistRef.current, draft.checklist, note.checklist || []);
+    const checklistChanged = checklist !== null && !sameChecklist(checklist, note.checklist || []);
     // W trybie wiązania treść już jest w dokumencie: porównujemy z chwilą otwarcia, a zapisu treści nie ponawiamy
     // (obcięcie spacji na końcu cofnęłoby pisanie w trakcie edycji).
-    const contentChanged = collab ? draft.content !== savedContentRef.current : note.content !== content;
+    // Prywatna: zmiana z drugiego urządzenia nie wchodzi do szkicu przez `Y.Text`, więc nietknięty szkic nie może jej nadpisać.
+    const contentChanged = collab ? draft.content !== savedContentRef.current
+      : note.content !== content && !(note.locked && content === savedContentRef.current.trim());
     // B2.2: obraz osadzony w treści musi być w `images` (kopia, synchronizacja i odśmiecanie magazynu liczą tylko stamtąd) —
     // linia mogła wrócić przez Cofnij albo przyjść wklejona z innej notatki. Prywatna notatka obrazów nie przyjmuje (M-1).
     const missing = note.locked ? [] : missingImageRefs(note.images, draft.content);
@@ -117,12 +128,20 @@ export function useNoteEditSession({
       versionSavedRef.current = true;
     }
     if (titleChanged) setTitleBase(title);
-    savedChecklistRef.current = draft.checklist;
-    if (collab) savedContentRef.current = draft.content;
+    if (checklist) {
+      // Ta sama tablica, gdy scalenie nic nie dołożyło — nowa byłaby dodatkowym krokiem „Cofnij”.
+      const saved = sameChecklist(checklist, draft.checklist) ? draft.checklist : checklist;
+      savedChecklistRef.current = saved;
+      if (saved !== draft.checklist) {
+        lastSnapRef.current = { ...lastSnapRef.current, checklist: saved };
+        setEditChecklist(saved);
+      }
+    }
+    if (collab || note.locked) savedContentRef.current = draft.content;
     onUpdate?.(note.id, {
       ...(titleChanged ? { title } : {}),
       ...(contentChanged && !collab ? { content } : {}),
-      ...(checklistChanged ? { checklist: draft.checklist } : {}),
+      ...(checklistChanged ? { checklist } : {}),
       ...images,
     });
   }, [note.id, note.title, note.content, note.checklist, note.images, note.locked, onSaveVersion, onUpdate, collab, draftRef]);
@@ -144,6 +163,34 @@ export function useNoteEditSession({
     // 1.11: tekst peera nie jest krokiem Cofnij — wchodzi do migawek, więc własne cofnięcie go nie zdejmuje.
     onRemote: (before, after) => rebaseHistoryForRemote(before, after),
   });
+
+  // Lista zmieniona na drugim urządzeniu wchodzi do otwartego edytora (własne zmiany zostają), także do migawek „Cofnij”.
+  useEffect(() => {
+    const current = note.checklist || [];
+    const base = savedChecklistRef.current;
+    if (!isEditing || sameChecklist(base, current)) return;
+    const map = (snap: EditSnap): EditSnap => ({ ...snap, checklist: mergeChecklist(base, snap.checklist, current) });
+    const merged = mergeChecklist(base, draftRef.current.checklist, current);
+    historyRef.current = rebaseHistory(historyRef.current, map);
+    savedChecklistRef.current = current;
+    lastSnapRef.current = { ...lastSnapRef.current, checklist: merged };
+    setEditChecklist(merged);
+    if (merged.length > 0) setShowChecklist(true);
+  }, [isEditing, note.checklist, draftRef]);
+
+  // Notatka prywatna nie ma `Y.Text`: treść z drugiego urządzenia wchodzi do szkicu tędy. Własne, jeszcze niezapisane
+  // zmiany zostają, o ile leżą w innym miejscu tekstu (`rebaseText`).
+  useEffect(() => {
+    const base = savedContentRef.current;
+    if (!isEditing || !note.locked || note.content === base || note.content === base.trim()) return;
+    const draft = draftRef.current.content;
+    const merged = draft.trim() === base.trim() ? note.content : rebaseText(draft, base, note.content);
+    // Zmiany w tym samym miejscu: zostaje szkic, a zapis przy zamknięciu wygrywa — mówimy o tym, zamiast nadpisać po cichu.
+    if (merged === draft && draft !== note.content) toast.warning("Tę notatkę zmieniono też na innym urządzeniu", { id: `private-clash-${note.id}`, description: "Twój tekst zastąpi tamtą zmianę po zapisaniu." });
+    savedContentRef.current = note.content;
+    rebaseHistoryForRemote(base, note.content);
+    if (merged !== draft) setEditContent(merged);
+  }, [isEditing, note.id, note.locked, note.content, draftRef]);
 
   // W trybie wiązania szkic nadąża za dokumentem także wtedy, gdy edytor CM nie jest zamontowany
   // (podgląd, wczytywanie paczki) — inaczej podgląd i `writeContent` pracowałyby na starej treści.
@@ -167,8 +214,6 @@ export function useNoteEditSession({
 
   // NN-1: Cofnij / Ponów. Pole bez własnej historii (textarea) — stos migawek treści i listy w kolejności zmian.
   // Edytor CM ma historię silnika (`TextControl.undo`): w wiązaniu z Yjs cofa tylko własne zmiany, nie tekst peera.
-  const historyRef = useRef<EditHistory<EditSnap>>(emptyHistory());
-  const lastSnapRef = useRef<EditSnap>({ content: note.content, checklist: note.checklist || [] });
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
   const syncHistoryFlags = () => {

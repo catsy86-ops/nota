@@ -1172,3 +1172,9 @@ Z-15.5, 2026-11-18 — commit po tym wpisie.
 - **Gdzie.** Lista `BACKUP_KEYS` w `src/lib/storage/keys.ts`. `stageTemplateStore.ts` korzysta z `createPersistedStore`, bo klucz jest już w rejestrze.
 - **Zgodność.** Kształt kopii bez zmian. Starsza wersja pomija klucze, których nie zna; kopia bez nich zostawia ustawienia urządzenia.
 - **Testy.** `src/lib/storage/keys.test.ts`.
+
+## Przerwane przywracanie oddaje dawne notatki (2026-12-29)
+
+- **Jak działa.** `replaceAllChunked` z `signal` trzyma kopie (`Y.Map.clone`) notatek, które porcje podmieniły, i przy przerwaniu wstawia je z powrotem. Notatki, których wcześniej nie było, zostają.
+- **Ograniczenia.** Zamknięcie karty w trakcie tego nie uruchomi: wtedy zostaje kopia sprzed przywracania.
+- **Testy.** `yjsStore.chunked.test.ts`.

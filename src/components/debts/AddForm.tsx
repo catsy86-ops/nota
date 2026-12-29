@@ -1,3 +1,4 @@
+import { useHoldAutoUpdate } from "@/hooks/useHoldAutoUpdate";
 import { prefersReducedMotion } from "@/lib/motion";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { HandCoins } from "lucide-react";
@@ -39,6 +40,7 @@ export function AddForm({ entries, addReminderNote, hidden, initialPerson, focus
   const today = localDayKey();
   const [pickedAt, setPickedAt] = useState<string | null>(null);
   const [note, setNote] = useState("");
+  useHoldAutoUpdate(amount.trim() !== "" || note.trim() !== "" || person.trim() !== (initialPerson ?? ""));
   // Termin zwrotu (dzień, 9:00) — tylko przy pożyczce i długu; zapisuje się jako notatka z przypomnieniem.
   const [due, setDue] = useState("");
   // L2.1: „w ratach” — liczba rat i termin pierwszej (dzień miesiąca z tej daty); zamiast jednego terminu zwrotu.

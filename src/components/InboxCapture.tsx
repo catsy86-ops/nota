@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { ArrowUp, Camera, Inbox, Mic, MicOff } from "lucide-react";
-import { captureParts, INBOX_TITLE_MAX, linkCapture } from "@/lib/inbox";
+import { captureParts, linkCapture } from "@/lib/inbox";
 import { applyCapture, extractCapture, toggledSet, type CaptureToken } from "@/lib/quickCapture";
 import type { InboxCaptureExtras } from "@/lib/composerTypes";
 import { CaptureChips } from "./CaptureChips";
@@ -97,7 +97,6 @@ export function InboxCapture({ onCapture, labels = NO_LABELS, folders = NO_FOLDE
         aria-label="Przechwyć do skrzynki"
         aria-describedby="inbox-capture-hint"
         data-inbox-capture
-        maxLength={INBOX_TITLE_MAX * 20}
         className="max-h-60 min-h-9 w-full min-w-0 flex-1 resize-none bg-transparent py-2 text-base outline-hidden placeholder:text-muted-foreground sm:text-sm"
       />
       <span id="inbox-capture-hint" className="sr-only">Enter zapisuje, Shift+Enter dodaje nową linię.</span>

@@ -52,7 +52,7 @@ const time = (at: number) => timeHm(new Date(at));
 function daySitesOf(day: string): string[] {
   const s = getStudy();
   const ids = new Set<string>();
-  for (const card of siteDirectoryOf(s)) if (card.hours?.some((h) => h.id === day && h.minutes > 0)) ids.add(card.id);
+  for (const card of siteDirectoryOf(s)) if (card.hours?.some((h) => h.id.slice(0, 10) === day && h.minutes > 0)) ids.add(card.id);
   for (const e of s.journal) { const id = entrySiteId(e); if (id && dayKeyOf(e.at) === day) ids.add(id); }
   return [...ids];
 }

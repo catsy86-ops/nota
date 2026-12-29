@@ -12,7 +12,7 @@ import { mapsUrl } from "./geo";
 import { siteOrder } from "./order";
 import { stageName, stageProgress, type SiteStage } from "./stages";
 import { openShortages, type Shortage } from "./shortages";
-import { dayHours, siteMinutesOn } from "./siteHours";
+import { dayHours, hoursDay, siteMinutesOn } from "./siteHours";
 import { entryOldestFirst, type JournalEntry } from "./journalEntry";
 import type { Attachment } from "@/lib/attachments";
 import { captionText } from "@/lib/study/photoCaption";
@@ -62,6 +62,8 @@ export interface ReportWork {
   site?: number | null;
   /** Raport wszystkich budów, dzień na kilku budowach: podział (`null` = nierozdzielone). */
   bySite?: { site: string; minutes: number | null }[];
+  /** Kilka osób na tej budowie: kto ile (`minutes` to wtedy ich suma). */
+  people?: { by?: string; minutes: number }[];
 }
 
 /** Minuty dnia liczone do sumy raportu: przy jednej budowie — jej część (nierozdzielone = 0). */
@@ -74,7 +76,8 @@ export function workLine(w: ReportWork, d: DocWords = PL_WORDS): string {
   if (w.site === null) return `${label} · ${formatDuration(w.minutes)} — ${d.t("dzień na kilku budowach, godziny nierozdzielone")}`;
   if (w.site !== undefined) return `${formatDuration(w.site)} ${d.t("na tej budowie")} (${d.t("z")} ${formatDuration(w.minutes)}, ${label})`;
   const split = w.bySite?.map((b) => `${b.site}: ${b.minutes === null ? "?" : formatDuration(b.minutes)}`).join(", ");
-  return `${label} · ${formatDuration(w.minutes)}${split ? ` (${split})` : ""}`;
+  const people = w.people?.map((p) => `${p.by ?? d.t("bez imienia")}: ${formatDuration(p.minutes)}`).join(", ");
+  return `${label} · ${formatDuration(w.minutes)}${split ? ` (${split})` : ""}${people ? ` (${people})` : ""}`;
 }
 
 export interface ReportEntry {
@@ -213,7 +216,7 @@ function setMinutesOn(opts: ReportOptions, key: string): number {
   let sum = 0;
   for (const [id, card] of Object.entries(hoursCards(opts))) {
     if (opts.siteId && id !== opts.siteId) continue;
-    sum += card.hours?.find((h) => h.id === key)?.minutes ?? 0;
+    for (const h of card.hours ?? []) if (hoursDay(h) === key) sum += h.minutes;
   }
   return sum;
 }
@@ -236,10 +239,16 @@ function splitWork(journal: readonly JournalEntry[], opts: ReportOptions, key: s
   }
   const day = dayHours(journal, hoursCards(opts), work.minutes, key, dayKeyOf);
   if (opts.siteId === null) {
+    // Kilka osób: Grafik to dzień jednej z nich, więc liczy się suma wpisanych godzin, nie długość zmiany.
+    if (day.persons > 1 && day.sites.every((s) => s.minutes !== null)) {
+      const minutes = day.sites.reduce((sum, s) => sum + (s.minutes ?? 0), 0);
+      return { label: "Godziny na budowach", minutes, bySite: day.sites.map((s) => ({ site: s.site, minutes: s.minutes })) };
+    }
     return day.sites.length > 1 ? { ...work, bySite: day.sites.map((s) => ({ site: s.site, minutes: s.minutes })) } : work;
   }
   if (!opts.siteId) return work;
   const mine = day.sites.find((s) => s.siteId === opts.siteId);
+  if (mine?.people && mine.people.length > 1) return { label: "Godziny na budowie", minutes: mine.minutes ?? 0, people: mine.people };
   return day.sites.length > 1 || mine?.set ? { ...work, site: siteMinutesOn(day, opts.siteId) } : work;
 }
 
@@ -290,7 +299,7 @@ export function buildJournalReport(journal: readonly JournalEntry[], opts: Repor
     if (opts.siteId === null) for (const k of Object.keys(opts.shifts?.days ?? {})) keys.add(k);
     for (const [id, card] of Object.entries(hoursCards(opts))) {
       if (opts.siteId && id !== opts.siteId) continue;
-      for (const h of card.hours ?? []) keys.add(h.id);
+      for (const h of card.hours ?? []) keys.add(hoursDay(h));
     }
     const last = opts.today ?? dayKeyOf(Date.now());
     for (const key of keys) {

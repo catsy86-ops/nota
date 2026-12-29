@@ -130,6 +130,16 @@ describe("SiteCardDialog — dane budowy", () => {
     expect(await screen.findByText(/Karta ma błąd/)).toBeInTheDocument();
   });
 
+  it("zamknięcie karty nie cofa zmian z innego urządzenia, a własna zmiana się zapisuje", () => {
+    otworz();
+    edytujDane();
+    wpisz("Kierownik budowy", "Ewa");
+    act(() => { saveSiteCard(id, { ...PELNA, access: "kod 9999#", manager: "Ola" }); });
+    expect(screen.getByLabelText("Dostęp do budowy")).toHaveValue("kod 9999#");
+    zamknij();
+    expect(zapisana()).toMatchObject({ access: "kod 9999#", manager: "Ewa" });
+  });
+
   it("zmiana z innego urządzenia nie kasuje pisanego tekstu", () => {
     otworz();
     edytujDane();

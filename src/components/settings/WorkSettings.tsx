@@ -89,7 +89,7 @@ export function WorkSettings() {
       </>}
 
       <Section title="Twoje imię w Pracy">
-        <Label htmlFor="study-author" className="text-xs text-muted-foreground">Podpisuje Twoje wpisy, braki i punkty — przy wspólnej budowie widać, kto co zrobił (zostaje na tym urządzeniu)</Label>
+        <Label htmlFor="study-author" className="text-xs text-muted-foreground">Podpisuje Twoje wpisy, braki, punkty i godziny na budowach. Gdy pracujecie w kilka osób, każda wpisuje swoje imię na swoim telefonie — wtedy godziny się nie nadpisują. Na swoich urządzeniach wpisz wszędzie to samo imię.</Label>
         <Input id="study-author" key={author} defaultValue={author} maxLength={AUTHOR_MAX} placeholder="np. Marek"
           onBlur={(e) => { if (e.target.value.trim() !== author) setAuthor(e.target.value); }} />
       </Section>

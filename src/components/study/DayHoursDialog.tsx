@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import { evenShare } from "@/lib/study/siteHours";
 import { Clock } from "lucide-react";
 import { toast } from "sonner";
 import { Select } from "@/components/ui/select";
@@ -11,9 +10,10 @@ import { useShifts } from "@/lib/shifts";
 import { formatDuration, formatHoursShort } from "@/lib/shifts/time";
 import { localDayKey } from "@/lib/dayDone";
 import { dayKeyOf, workOn } from "@/lib/study/report";
-import { dayHours, parseHours } from "@/lib/study/siteHours";
+import { dayHours, evenShare, hoursDay, hoursId, parseHours, type SiteHours } from "@/lib/study/siteHours";
 import { dayLabel } from "@/lib/study/journalView";
 import { setDayHours, useSiteDirectory, useStudyJournal, useStudySites } from "@/lib/study/store";
+import { useAuthor } from "@/lib/study/companyPrefs";
 import { useEntryCheck } from "@/lib/study/entryCheckStore";
 import { presenceMinutes, recordKey } from "@/lib/study/entryCheck";
 import { cn } from "@/lib/utils";
@@ -31,6 +31,8 @@ const noonOf = (key: string) => { const [y, m, d] = key.split("-").map(Number); 
  * zmiany w oknie). „+ Budowa” dokłada budowę bez wpisu tego dnia (1.5 planu Praca 2026-10-24).
  * Budowa bez wpisanych godzin, ale z „Wchodzę” i „Wychodzę” tego dnia, dostaje w polu czas obecności —
  * podpowiedź do zatwierdzenia albo poprawki; wpisane ręcznie godziny zawsze wygrywają (1.6).
+ * Pole to godziny osoby z tego urządzenia; wpisane przez innych są pod nim do odczytu. „To moje” przejmuje
+ * taki wpis przy zapisie (np. godziny sprzed ustawienia imienia).
  */
 export function DayHoursDialog({ day, label, siteId, onOpenChange }: {
   /** Dzień „2026-10-14”; `null` = zamknięte. */
@@ -53,8 +55,16 @@ function DayHoursBody({ day, label, siteId, onOpenChange }: { day: string; label
   const shifts = useShifts();
   const check = useEntryCheck();
   const [current, setCurrent] = useState(day);
-  /** Czas od „Wchodzę” do „Wychodzę” budowy w tym dniu, jako tekst pola; `""` = brak pary. */
-  const presence = (id: string) => { const m = presenceMinutes(check.records.get(recordKey(id, current))); return m ? formatHoursShort(m) : ""; };
+  const me = useAuthor();
+  const mineId = hoursId(current, me);
+  const hoursOf = (id: string) => sites[id]?.hours?.filter((h) => hoursDay(h) === current) ?? [];
+  const mineOf = (id: string) => hoursOf(id).find((h) => h.id === mineId);
+  const othersOf = (id: string) => hoursOf(id).filter((h) => h.id !== mineId);
+  /** Czas od „Wchodzę” do „Wychodzę” budowy w tym dniu, jako tekst pola; `""` = brak pary albo godziny bez imienia, które mogą być moje. */
+  const presence = (id: string) => {
+    if (othersOf(id).some((h) => !h.by)) return "";
+    const m = presenceMinutes(check.records.get(recordKey(id, current))); return m ? formatHoursShort(m) : "";
+  };
   /** Budowy dołożone ręcznie (bez wpisu tego dnia); budowa z karty — od razu. */
   const [extras, setExtras] = useState<string[]>(siteId ? [siteId] : []);
   const work = workOn(shifts, current);
@@ -70,14 +80,17 @@ function DayHoursBody({ day, label, siteId, onOpenChange }: { day: string; label
     ...[...new Set([...extras, ...visited])].filter((id) => !known.has(id)).map((id) => ({ siteId: id, site: dir.find((x) => x.id === id)?.name ?? id, minutes: null, set: false, extra: true })),
   ];
   const addable = dir.filter((x) => x.archived === undefined && !rows.some((r) => r.siteId === x.id));
-  const startValues = () => Object.fromEntries(rows.map((s) => [s.siteId, s.set ? formatHoursShort(s.minutes ?? 0) : presence(s.siteId)]));
+  const startValues = () => Object.fromEntries(rows.map((s) => { const own = mineOf(s.siteId); return [s.siteId, own ? formatHoursShort(own.minutes) : presence(s.siteId)]; }));
   const [values, setValues] = useState<Record<string, string>>(startValues);
+  /** Wpisy innych osób przejęte przyciskiem „To moje”: budowa → id pozycji; znikają przy zapisie. */
+  const [taken, setTaken] = useState<Record<string, string[]>>({});
 
   // Tylko przy zmianie dnia (zmiana z drugiego telefonu nie kasuje wpisywanych liczb) — korekta w renderze (poprzedni klucz w stanie), nie setState w efekcie.
   const [shownDay, setShownDay] = useState(current);
   if (shownDay !== current) {
     setShownDay(current);
     setValues(startValues());
+    setTaken({});
   }
 
   const parsed = Object.fromEntries(rows.map((s) => [s.siteId, parseHours(values[s.siteId] ?? "")]));
@@ -88,8 +101,11 @@ function DayHoursBody({ day, label, siteId, onOpenChange }: { day: string; label
   const typedSum = typed.reduce((sum, s) => sum + (parsed[s.siteId] ?? 0), 0);
   const empty = rows.filter((s) => !s.extra && (values[s.siteId] ?? "").trim() === "").length;
   const left = split.work - typedSum;
+  // Godziny wpisał też ktoś inny: zasada „reszta dnia” nie działa (`dayHours`), puste pole to zero.
+  const crew = rows.some((s) => othersOf(s.siteId).some((h) => !taken[s.siteId]?.includes(h.id)));
+  const fillsRest = !crew && empty === 1;
   const hint = (s: (typeof rows)[number]) =>
-    !s.extra && (values[s.siteId] ?? "").trim() === "" && empty === 1 && left > 0 ? formatHoursShort(left) : "";
+    !s.extra && (values[s.siteId] ?? "").trim() === "" && fillsRest && left > 0 ? formatHoursShort(left) : "";
   const shownLabel = label && current === day ? label : dayLabel(noonOf(current));
 
   function evenly() {
@@ -97,11 +113,22 @@ function DayHoursBody({ day, label, siteId, onOpenChange }: { day: string; label
     setValues(Object.fromEntries(rows.map((s) => [s.siteId, formatHoursShort(each)])));
   }
 
+  function toggleTaken(id: string, h: SiteHours) {
+    const on = !taken[id]?.includes(h.id);
+    setTaken((t) => ({ ...t, [id]: on ? [...(t[id] ?? []), h.id] : (t[id] ?? []).filter((x) => x !== h.id) }));
+    const text = formatHoursShort(h.minutes);
+    const now = (values[id] ?? "").trim();
+    // Przejęte godziny wchodzą do pustego pola; cofnięcie zabiera je, jeśli nikt ich nie poprawił.
+    if (on && !now) setValues((v) => ({ ...v, [id]: text }));
+    if (!on && now === text && !mineOf(id)) setValues((v) => ({ ...v, [id]: "" }));
+  }
+
   function save() {
     if (bad.length > 0) return;
     // Dołożona budowa bez godzin nic nie zapisuje (nie tworzy karty ani pustej listy).
     const minutes = Object.fromEntries(rows.filter((s) => !s.extra || (parsed[s.siteId] ?? 0) > 0).map((s) => [s.siteId, parsed[s.siteId] ?? 0]));
-    setDayHours(current, minutes);
+    const drop = Object.fromEntries(Object.entries(taken).filter(([, ids]) => ids.length > 0));
+    if (Object.keys(drop).length > 0) setDayHours(current, minutes, drop); else setDayHours(current, minutes);
     haptic("success");
     toast.success("Zapisano godziny na budowach");
     onOpenChange(false);
@@ -139,7 +166,7 @@ function DayHoursBody({ day, label, siteId, onOpenChange }: { day: string; label
                   <span className="min-w-0 truncate">
                     {s.site}
                     {s.extra && <span className="ml-1.5 text-xs text-muted-foreground">bez wpisu</span>}
-                    {!s.set && presence(s.siteId) !== "" && (
+                    {!mineOf(s.siteId) && presence(s.siteId) !== "" && (
                       <span className="ml-1.5 text-xs text-muted-foreground" data-testid="day-hours-presence">z wejścia i wyjścia</span>
                     )}
                   </span>
@@ -156,6 +183,17 @@ function DayHoursBody({ day, label, siteId, onOpenChange }: { day: string; label
                     <span className="text-xs text-muted-foreground">h</span>
                   </span>
                 </label>
+                {othersOf(s.siteId).map((h) => {
+                  const own = !!taken[s.siteId]?.includes(h.id);
+                  return (
+                    <div key={h.id} className="mt-1 flex items-center justify-between gap-3 text-xs text-muted-foreground" data-testid="day-hours-other">
+                      <span className="min-w-0 truncate">{own ? "Przejęte, zapisze się jako Twoje" : <>{h.by ?? "Bez imienia"}: <span className="font-mono tabular-nums">{formatDuration(h.minutes)}</span></>}</span>
+                      <Button type="button" variant="ghost" size="sm" onClick={() => toggleTaken(s.siteId, h)} aria-label={`${own ? "Cofnij" : "To moje"}: ${h.by ?? "bez imienia"}, ${s.site}`} className="pressable shrink-0 coarse:h-11">
+                        {own ? "Cofnij" : "To moje"}
+                      </Button>
+                    </div>
+                  );
+                })}
               </li>
             ))}
           </ul>
@@ -186,7 +224,7 @@ function DayHoursBody({ day, label, siteId, onOpenChange }: { day: string; label
             >
               {left < 0
                 ? `Wpisano ${formatDuration(-left)} więcej niż w Grafiku`
-                : empty === 1 && left > 0
+                : fillsRest && left > 0
                   ? `Puste pole dostanie resztę: ${formatDuration(left)}`
                   : left > 0 ? `Bez budowy: ${formatDuration(left)}` : "Cały dzień rozdzielony"}
             </p>

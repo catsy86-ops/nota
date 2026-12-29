@@ -140,4 +140,15 @@ describe("useReminderNotifications — akcja z powiadomienia na zimnym starcie",
     expect(toastMock.dismiss).toHaveBeenCalledWith("reminder-due-n1");
     expect(window.location.search).toBe("");
   });
+  it("przycisk powiadomienia serii, która stoi już na następnym terminie, go nie gubi", async () => {
+    const { seriesMovedOn } = await import("./useReminderNotifications");
+    const day = 86_400_000;
+    const rang = Date.now() - 300_000;
+    const daily = note({ reminder: rang + day, reminderRepeat: "daily" });
+    expect(seriesMovedOn(daily, rang)).toBe(true);
+    // Odłożone ręcznie to samo wystąpienie, jednorazowy termin i stara wiadomość bez klucza idą dawną drogą.
+    expect(seriesMovedOn({ ...daily, reminder: rang + 3_600_000, reminderBase: rang }, rang)).toBe(false);
+    expect(seriesMovedOn(note({ reminder: rang + day }), rang)).toBe(false);
+    expect(seriesMovedOn(daily, undefined)).toBe(false);
+  });
 });

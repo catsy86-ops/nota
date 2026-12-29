@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import * as Y from "yjs";
-import { cleanJobMeta, cleanQuoteItem, itemClientTotal, parseMargin, parseQty, jobIncome, quoteTotals, doneTime, signatureConfirmsWork, signatureValidFor, sortJobs, unpaidTotal, type Job } from "./jobs";
+import { cleanJobMeta, cleanQuoteItem, itemClientTotal, parseMargin, parseQty, jobIncome, jobPayable, quoteTotals, doneTime, signatureConfirmsWork, signatureValidFor, sortJobs, unpaidTotal, type Job } from "./jobs";
 import { signatureImageType } from "./pdfWriter";
 import { safeLine } from "@/lib/safeText";
 import { createYJobs } from "./yJobs";
@@ -190,6 +190,50 @@ describe("potwierdzenie wykonania — poprawki po przeglądzie bezpieczeństwa (
 });
 
 const unpaidOf = (jobs: Job[]) => unpaidTotal(new Map(jobs.map((j, i) => [String(i), j])));
+
+describe("kopia i podpisana wycena", () => {
+  const item = (id: string, price: number) => ({ id, kind: "labor" as const, name: id, qty: 1, unit: "usł.", price, order: 0 });
+
+  it("pozycja przywrócona z kopii unieważnia podpis, a kopia bez nowości go zostawia", () => {
+    const y = createYJobs(new Y.Doc());
+    y.setMeta("s", { status: "quote" }, 1);
+    y.saveItem("s", item("a", 1000)); y.saveItem("s", item("b", 400));
+    const dump = JSON.parse(JSON.stringify(y.dump()));
+    y.removeItem("s", "b");
+    const sig = { at: Date.now() - 1 };
+    const signed = { at: y.get("s")!.changedAt! };
+    y.mergeDump({ jobs: {} });
+    expect(signatureValidFor(y.get("s")!, signed)).toBe(true);
+    y.mergeDump(dump);
+    expect(y.get("s")!.items).toHaveLength(2);
+    expect(signatureValidFor(y.get("s")!, sig)).toBe(false);
+  });
+
+  it("kopia w złotych nie dopisuje kwot do zlecenia w euro", () => {
+    const y = createYJobs(new Y.Doc());
+    y.setMeta("s", { status: "quote" }, 1);
+    y.saveItem("s", item("a", 4000));
+    const dump = JSON.parse(JSON.stringify(y.dump()));
+    y.setDoc("s", { currency: "EUR" });
+    y.removeItem("s", "a"); y.saveItem("s", item("b", 950));
+    y.mergeDump(dump);
+    expect(y.get("s")!.items.map((i) => i.price)).toEqual([950]);
+  });
+});
+
+describe("inna stawka VAT na fakturze niż w wycenie", () => {
+  const job1000 = { items: [{ id: "i", kind: "labor" as const, name: "x", qty: 1, unit: "usł.", price: 1000, order: 0 }], doc: { vatMode: "net" as const, vatRate: 23 as const } };
+
+  it("23% w wycenie, 8% albo zwolnienie na fakturze: do zapłaty jest kwota faktury", () => {
+    expect(jobPayable(job1000, { gross: 1080, net: 1000, billed: 1080, billedNet: 1000 })).toBe(1080);
+    expect(jobPayable(job1000, { gross: 1000, net: 1000, billed: 1000, billedNet: 1000 })).toBe(1000);
+    expect(jobIncome(job1000, { gross: 1080, net: 1000, billed: 1080, billedNet: 1000 })).toBe(1000);
+  });
+
+  it("robota dopisana po fakturze dalej się liczy, ze stawką wyceny", () => {
+    expect(jobPayable(job1000, { gross: 864, net: 800, billed: 864, billedNet: 800 })).toBe(1110);
+  });
+});
 
 describe("kwota zlecenia po korekcie faktury", () => {
   const items = [{ id: "i", kind: "labor" as const, name: "x", qty: 1, unit: "usł.", price: 1000, order: 0 }];

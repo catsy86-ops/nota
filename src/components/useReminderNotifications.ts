@@ -7,7 +7,7 @@ import { pushPrefs } from "@/lib/push/prefs";
 import { SNOOZE_BUTTON_LABEL } from "@/lib/snoozeChoice";
 import { runDoneEffects } from "@/lib/reminderDoneEffects";
 import { toastWithUndo } from "@/lib/undoToast";
-import { doneTarget, snoozeTarget } from "@/lib/reminderRepeat";
+import { doneTarget, ruleOf, snoozeTarget } from "@/lib/reminderRepeat";
 import { formatReminderShort } from "@/lib/reminderTime";
 import { notePath } from "@/lib/viewRoute";
 import { toast } from "sonner";
@@ -49,6 +49,18 @@ function markDone(
   if (next === null) fire(note.id, null);
   else fire(note.id, next, seriesDay(note), undefined);
 }
+
+/**
+ * Przycisk powiadomienia działa na terminie, który dzwonił (`firedAt`). Seria po odpaleniu stoi już na następnym
+ * wystąpieniu — `true` znaczy, że „Gotowe” nie ma czego przesuwać, a „Odłóż” liczy od `firedAt`.
+ */
+export const seriesMovedOn = (note: Note, firedAt: number | undefined): firedAt is number =>
+  firedAt !== undefined && note.reminder !== null && firedAt < note.reminder && note.reminderBase !== firedAt && ruleOf(note).kind !== "none";
+/** Termin z klucza powiadomienia `n:<id>:<termin>`. */
+const firedAtOf = (key: unknown): number | undefined => {
+  const at = typeof key === "string" && key.startsWith("n:") ? Number(key.slice(key.lastIndexOf(":") + 1)) : NaN;
+  return Number.isSafeInteger(at) && at > 0 ? at : undefined;
+};
 
 export function useReminderNotifications(
   notes: Note[],
@@ -98,7 +110,8 @@ export function useReminderNotifications(
   // Przyciski akcji z powiadomienia systemowego (public/sw-notifications.js).
   // T 1.5: odłożenie i „Gotowe” działają też na prywatnej notatce — zmieniają tylko pola terminu
   // (jawna projekcja), więc skarbiec nie musi być odblokowany. Treści nie czytamy ani nie zapisujemy.
-  const applyActionRef = useRef((note: Note, action: string) => {
+  const applyActionRef = useRef((note: Note, action: string, firedAt?: number) => {
+    const moved = seriesMovedOn(note, firedAt);
     // Zimny start z przycisku w alarmie: w APK akcja przychodzi po wczytaniu danych, gdy sprawdzenie terminów
     // zdążyło już pokazać dymek — zamykamy go. Z adresu `?akcja=` jest odwrotnie: sprawdzenie widzi jeszcze stary
     // termin (zapis dochodzi w następnym renderze) — wpis „obsłużone” nie pozwala mu odpalić dymku.
@@ -109,12 +122,12 @@ export function useReminderNotifications(
     if (action === "snooze10") {
       const now = Date.now();
       const at = notificationSnoozeAt(pushPrefs.get().snooze ?? "in10", now);
-      const t = snoozeTarget(note, at, now);
+      const t = snoozeTarget(moved ? { ...note, reminder: firedAt, reminderBase: undefined } : note, at, now);
       firedCbRef.current(note.id, t.reminder, seriesDay(note), t.reminderBase);
       toastWithUndo(`Odłożono do ${formatReminderShort(at)}`, restore, { id: `reminder-snooze-${note.id}`, rows: [note.id] });
     } else if (action === "done") {
-      markDone(note, Date.now(), firedCbRef.current);
-      const undoEffects = runDoneEffects(note);
+      if (!moved) markDone(note, Date.now(), firedCbRef.current);
+      const undoEffects = runDoneEffects(moved ? { ...note, reminder: firedAt } : note);
       toastWithUndo("Przypomnienie odhaczone", () => { restore(); undoEffects(); }, { id: `reminder-done-${note.id}`, rows: [note.id] });
     }
   });
@@ -122,10 +135,10 @@ export function useReminderNotifications(
     const sw = typeof navigator !== "undefined" ? navigator.serviceWorker : undefined;
     if (!sw) return;
     const onMessage = (e: MessageEvent) => {
-      const d = e.data as { type?: string; action?: string; noteId?: string } | null;
+      const d = e.data as { type?: string; action?: string; noteId?: string; key?: string } | null;
       if (d?.type !== "notification-action" || typeof d.noteId !== "string") return;
       const note = notesRef.current.find((n) => n.id === d.noteId);
-      if (note && d.action) applyActionRef.current(note, d.action);
+      if (note && d.action) applyActionRef.current(note, d.action, firedAtOf(d.key));
     };
     sw.addEventListener("message", onMessage);
     return () => sw.removeEventListener("message", onMessage);
@@ -133,8 +146,8 @@ export function useReminderNotifications(
 
   // A5: „Odłóż do…” wpisane w powiadomieniu alarmu (APK) — ten sam parser co w oknie „Odłóż do…” na kaflu.
   // Notatka może się jeszcze wczytywać (zimny start z powiadomienia) — wtedy odpowiedź czeka na nią w `pendingInputRef`.
-  const pendingInputRef = useRef<{ text: string; noteId: string }[]>([]);
-  const applySnoozeAtRef = useRef((note: Note, text: string) => {
+  const pendingInputRef = useRef<{ text: string; noteId: string; key?: string }[]>([]);
+  const applySnoozeAtRef = useRef((note: Note, text: string, firedAt?: number) => {
     const now = Date.now();
     const at = parseNaturalDate(text, new Date(now))?.getTime() ?? null;
     if (at === null || at <= now) {
@@ -146,20 +159,20 @@ export function useReminderNotifications(
     }
     handleFromNotification(note);
     const restore = () => firedCbRef.current(note.id, note.reminder, note.reminderDay, note.reminderBase);
-    const t = snoozeTarget(note, at, now);
+    const t = snoozeTarget(seriesMovedOn(note, firedAt) ? { ...note, reminder: firedAt, reminderBase: undefined } : note, at, now);
     firedCbRef.current(note.id, t.reminder, seriesDay(note), t.reminderBase);
     toastWithUndo(`Odłożono do ${formatReminderShort(at)}`, restore, { id: `reminder-snooze-${note.id}`, rows: [note.id] });
   });
-  useEffect(() => onNotificationInput("snooze-at", ({ text, noteId }) => {
+  useEffect(() => onNotificationInput("snooze-at", ({ text, noteId, key }) => {
     const note = notesRef.current.find((n) => n.id === noteId);
-    if (note) applySnoozeAtRef.current(note, text);
-    else pendingInputRef.current.push({ text, noteId });
+    if (note) applySnoozeAtRef.current(note, text, firedAtOf(key));
+    else pendingInputRef.current.push({ text, noteId, key });
   }), [notesRef]);
   useEffect(() => {
     if (!pendingInputRef.current.length) return;
-    pendingInputRef.current = pendingInputRef.current.filter(({ text, noteId }) => {
+    pendingInputRef.current = pendingInputRef.current.filter(({ text, noteId, key }) => {
       const note = notes.find((n) => n.id === noteId);
-      if (note) applySnoozeAtRef.current(note, text);
+      if (note) applySnoozeAtRef.current(note, text, firedAtOf(key));
       return !note;
     });
   }, [notes]);
@@ -231,7 +244,7 @@ export function useReminderNotifications(
           tag: n.id,
           key: pushKey.noteLead(n.id, n.reminder!),
           url: notePath(n.id),
-          data: { noteId: n.id },
+          data: { noteId: n.id, ...(n.reminder ? { key: `n:${n.id}:${n.reminder}` } : {}) },
         });
       }
       if (leads.length > 0 || firedLeadsRef.current.size > 0) saveFiredLeads(firedLeadsRef.current, now, leads.length > 0);
@@ -345,7 +358,7 @@ export function useReminderNotifications(
             key: pushKey.note(note.id, note.reminder),
             url: notePath(note.id),
             requireInteraction: true,
-            data: { noteId: note.id },
+            data: { noteId: note.id, ...(note.reminder ? { key: `n:${note.id}:${note.reminder}` } : {}) },
             actions: [
               { action: "snooze10", title: SNOOZE_BUTTON_LABEL[pushPrefs.get().snooze ?? "in10"] },
               { action: "done", title: "Gotowe" },

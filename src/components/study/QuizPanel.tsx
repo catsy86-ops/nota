@@ -1,3 +1,4 @@
+import { useHoldAutoUpdate } from "@/hooks/useHoldAutoUpdate";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDayClock } from "@/lib/dayClock";
 import { toast } from "sonner";
@@ -51,6 +52,7 @@ export function QuizPanel({ scope = { kind: "all" }, onScopeChange }: { scope?: 
   const [examEnd, setExamEnd] = useState<number | null>(null);
   const [examDone, setExamDone] = useState<{ correct: number; total: number; seconds: number; byTopic: Record<string, [number, number]> } | null>(null);
   const [now, setNow] = useState(() => Date.now());
+  useHoldAutoUpdate(round !== null && result === null && examDone === null);
 
   const weak = useMemo(
     () => new Set(TOPICS.filter((t) => columnOf(study, t.id) !== "done").map((t) => t.id)),

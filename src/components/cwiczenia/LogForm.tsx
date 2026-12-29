@@ -1,3 +1,4 @@
+import { useHoldAutoUpdate } from "@/hooks/useHoldAutoUpdate";
 import { useMemo, useState } from "react";
 import { EntryDayPicker } from "./EntryDayPicker";
 import { entryDayPhrase } from "@/lib/entryDay";
@@ -102,6 +103,7 @@ export function LogForm({ entries, plans, onSaved }: { entries: TrainingEntry[];
   const [exerciseId, setExerciseId] = useState(() => (restored && currentExerciseId(restored)) || EXERCISES[0].id);
   const [rows, setRows] = useState<SetRow[]>(() => (restored ? sessionRows(restored) : [emptyRow(), emptyRow(), emptyRow()]));
   const [note, setNote] = useState("");
+  useHoldAutoUpdate(note.trim() !== "" || JSON.stringify(rows) !== JSON.stringify(rows.map(emptyRow)));
   /** C2.3: zapas po ostatniej serii (0–4+), niewymagany; ponowne stuknięcie czyści. */
   const [rir, setRir] = useState<number | undefined>(undefined);
   /** Dzień zapisu: dziś albo wczoraj (zapomniany trening). */

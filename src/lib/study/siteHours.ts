@@ -1,23 +1,35 @@
 import { entrySiteId } from "./siteKey";
 import type { JournalEntry } from "./journalEntry";
+import { cleanAuthor } from "./companyPrefs";
 
 /**
  * Godziny na budowach (H2): ile z dnia pracy w Grafiku przypada na każdą budowę. Pozycja listy karty
- * budowy (`SiteCard.hours`, w mapie `studySiteItems` jako rodzaj `hours`) — jedna na dzień, id = dzień.
+ * budowy (`SiteCard.hours`, w mapie `studySiteItems` jako rodzaj `hours`) — jedna na dzień i osobę:
+ * id = „dzień” (bez imienia) albo „dzień@imię” (imię z Ustawień → Praca), więc dwa telefony się nie nadpisują.
  *
  * Zasada, gdy nikt nic nie wpisał:
  * - wpisany podział wygrywa;
  * - jedyna budowa dnia (z wpisami) dostaje cały dzień z Grafiku;
  * - jedyna budowa bez wpisanych godzin przy innych wpisanych — resztę dnia;
+ * - godziny wpisały co najmniej dwie osoby — budowa bez wpisanych jest nierozdzielona, bo Grafik jest jeden i nie wiadomo, czyja to reszta;
  * - kilka budów bez podziału — „nierozdzielone” (`null`), raport nie liczy wtedy pełnego dnia każdej z nich.
  * Czysta logika — zapis w `store.ts` (`setDayHours`), okno w `DayHoursDialog.tsx`.
  */
 
 export interface SiteHours {
-  /** Dzień „2026-10-14” — jedna pozycja na dzień i budowę. */
+  /** „2026-10-14” albo „2026-10-14@marek” — jedna pozycja na dzień, budowę i osobę (`hoursId`). */
   id: string;
   minutes: number;
+  /** Imię osoby, która wpisała godziny; brak = bez imienia. */
+  by?: string;
 }
+
+const PERSON_SEP = "@";
+/** Id godzin dnia `day` osoby `by`; wielkość liter w imieniu nie tworzy drugiej osoby. */
+export const hoursId = (day: string, by?: string) => (by ? `${day}${PERSON_SEP}${by.toLocaleLowerCase("pl")}` : day);
+/** Dzień „RRRR-MM-DD” z pozycji godzin. */
+export const hoursDay = (h: Pick<SiteHours, "id">) => h.id.slice(0, 10);
+const personOf = (h: Pick<SiteHours, "id">) => h.id.slice(11);
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const DAY_MAX_MINUTES = 24 * 60;
@@ -27,12 +39,15 @@ export function cleanSiteHours(raw: unknown): SiteHours[] | undefined {
   const seen = new Set<string>();
   const out: SiteHours[] = [];
   for (const h of raw as Partial<SiteHours>[]) {
-    if (!h || typeof h.id !== "string" || !DAY_RE.test(h.id) || seen.has(h.id)) continue;
+    if (!h || typeof h.id !== "string" || !DAY_RE.test(h.id.slice(0, 10)) || seen.has(h.id)) continue;
+    // Imię w id i w polu muszą się zgadzać — inaczej pozycji nie dałoby się potem poprawić ani usunąć.
+    const by = cleanAuthor(h.by) ?? cleanAuthor(personOf(h as SiteHours));
+    if (hoursId(hoursDay(h as SiteHours), by) !== h.id) continue;
     if (typeof h.minutes !== "number" || !Number.isFinite(h.minutes)) continue;
     const minutes = Math.round(h.minutes);
     if (minutes <= 0 || minutes > DAY_MAX_MINUTES) continue;
     seen.add(h.id);
-    out.push({ id: h.id, minutes });
+    out.push({ id: h.id, minutes, ...(by ? { by } : {}) });
   }
   return out.sort((a, b) => (a.id < b.id ? -1 : 1));
 }
@@ -61,6 +76,8 @@ export interface DaySiteHours {
   minutes: number | null;
   /** Wpisane ręcznie (a nie wyliczone z zasady). */
   set: boolean;
+  /** Kto ile wpisał — tylko gdy wpis ma imię albo jest ich kilka; `minutes` to ich suma. */
+  people?: { by?: string; minutes: number }[];
 }
 
 export interface DayHours {
@@ -70,6 +87,8 @@ export interface DayHours {
   sites: DaySiteHours[];
   /** Część dnia bez budowy: praca minus wpisane i wyliczone godziny (może być ujemna — wpisano więcej). */
   rest: number;
+  /** Ile osób wpisało godziny tego dnia (na wszystkich budowach). */
+  persons: number;
 }
 
 type HoursCards = Readonly<Record<string, { name?: string; hours?: readonly SiteHours[] }>>;
@@ -95,22 +114,28 @@ export function dayHours(journal: readonly JournalEntry[], cards: HoursCards, wo
     const id = entrySiteId(e);
     if (id && dayKeyOf(e.at) === key && !names.has(id)) names.set(id, cards[id]?.name ?? e.site.trim());
   }
-  const set = new Map<string, number>();
+  const set = new Map<string, { by?: string; minutes: number }[]>();
+  const byPerson = new Map<string, number>();
   for (const [id, card] of Object.entries(cards)) {
-    const h = card.hours?.find((x) => x.id === key);
-    if (h) {
-      set.set(id, h.minutes);
+    const list = card.hours?.filter((x) => hoursDay(x) === key) ?? [];
+    for (const h of list) byPerson.set(personOf(h), (byPerson.get(personOf(h)) ?? 0) + h.minutes);
+    if (list.length > 0) {
+      set.set(id, list.map((h) => ({ minutes: h.minutes, ...(h.by ? { by: h.by } : {}) })));
       if (!names.has(id)) names.set(id, card.name ?? id);
     }
   }
   const unset = [...names.keys()].filter((id) => !set.has(id));
-  const setSum = [...set.values()].reduce((s, m) => s + m, 0);
+  const setSum = [...byPerson.values()].reduce((s, m) => s + m, 0);
+  const crew = byPerson.size > 1;
   const sites: DaySiteHours[] = [...names].map(([siteId, site]) => {
-    if (set.has(siteId)) return { siteId, site, minutes: set.get(siteId)!, set: true };
-    return { siteId, site, minutes: unset.length === 1 ? Math.max(0, work - setSum) : null, set: false };
+    const people = set.get(siteId);
+    if (people) return { siteId, site, minutes: people.reduce((s, p) => s + p.minutes, 0), set: true, ...(people.length > 1 || people[0].by ? { people } : {}) };
+    return { siteId, site, minutes: unset.length === 1 && !crew ? Math.max(0, work - setSum) : null, set: false };
   });
   const assigned = sites.reduce((s, x) => s + (x.minutes ?? 0), 0);
-  return { key, work, sites, rest: unset.length > 1 ? 0 : work - assigned };
+  // Kilka osób: Grafik to dzień jednej z nich, więc „bez budowy” liczy się od osoby z największą sumą, nie od sumy ekipy.
+  const rest = sites.some((s) => s.minutes === null) ? 0 : work - (crew ? Math.max(...byPerson.values()) : assigned);
+  return { key, work, sites, rest, persons: byPerson.size };
 }
 
 /** Minuty budowy w dniu albo `null` — nierozdzielone; budowy nie ma tego dnia — `0`. */
@@ -145,7 +170,7 @@ export function siteMinutesIndex(
   const link = (map: Map<string, Set<string>>, key: string, value: string) => { const set = map.get(key); if (set) set.add(value); else map.set(key, new Set([value])); };
   const add = (day: string, id: string) => { link(daysOf, id, day); link(sitesOf, day, id); };
   for (const [day, list] of byDay) for (const e of list) add(day, entrySiteId(e));
-  for (const [id, card] of Object.entries(cards)) for (const h of card.hours ?? []) add(h.id, id);
+  for (const [id, card] of Object.entries(cards)) for (const h of card.hours ?? []) add(hoursDay(h), id);
   const splits = new Map<string, DayHours>();
   const splitOf = (key: string): DayHours => {
     let split = splits.get(key);

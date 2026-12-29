@@ -48,4 +48,31 @@ describe("useNoteEditSession: zapis nie cofa zmian z drugiego urządzenia", () =
     act(() => h.result.current.commitDraft());
     expect(onUpdate).toHaveBeenLastCalledWith("n1", { title: "Zakupy" });
   });
+  it("pozycje listy z drugiego urządzenia zostają przy własnym odhaczeniu, także po „Cofnij”", () => {
+    const h = open();
+    act(() => h.result.current.setEditChecklist([{ id: "c1", text: "wkręty", checked: true }]));
+    const remote = [{ id: "c1", text: "wkręty 40", checked: false }, { id: "c2", text: "rury", checked: false }];
+    h.rerender({ note: { ...base, checklist: remote } });
+    const both = [{ id: "c1", text: "wkręty 40", checked: true }, remote[1]];
+    expect(h.result.current.editChecklist).toEqual(both);
+    act(() => h.result.current.commitDraft());
+    expect(onUpdate).toHaveBeenLastCalledWith("n1", { checklist: both });
+    h.rerender({ note: { ...base, checklist: both } });
+    act(() => { h.result.current.undo(); });
+    expect(h.result.current.editChecklist).toEqual(remote);
+  });
+
+  it("notatka prywatna: nietknięty szkic nie nadpisuje treści z drugiego urządzenia", () => {
+    const locked = { ...base, locked: true } as unknown as Note;
+    const h = renderHook(({ note }: { note: Note }) => useNoteEditSession({ note, autosaveSeconds: 0, wikiTitles: [], onUpdate, onSaveVersion: vi.fn() }), { initialProps: { note: locked } });
+    act(() => h.result.current.begin());
+    h.rerender({ note: { ...locked, content: "gips\nfarba" } as Note });
+    expect(h.result.current.editContent).toBe("gips\nfarba");
+    act(() => h.result.current.commitDraft());
+    expect(onUpdate).not.toHaveBeenCalled();
+    act(() => h.result.current.setEditContent("klej\ngips\nfarba"));
+    h.rerender({ note: { ...locked, content: "gips\nfarba\nlisty" } as Note });
+    act(() => h.result.current.commitDraft());
+    expect(onUpdate).toHaveBeenLastCalledWith("n1", { content: "klej\ngips\nfarba\nlisty" });
+  });
 });

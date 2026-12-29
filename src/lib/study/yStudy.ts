@@ -65,7 +65,7 @@ const SITE_ITEM_KEYS: Record<SiteListKind, readonly string[]> = {
   stage: ["name", "done", "order"],
   short: ["id", "text", "qty", "status", "at", "changed", "due", "by", "place"],
   order: ["at", "items"],
-  hours: ["minutes"],
+  hours: ["minutes", "by"],
   docs: ["name", "size", "type", "at"],
   service: ["id", "text", "at", "due", "done", "solution"],
   todo: ["text", "at", "doneAt"],

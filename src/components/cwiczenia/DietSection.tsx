@@ -1,3 +1,4 @@
+import { useHoldAutoUpdate } from "@/hooks/useHoldAutoUpdate";
 import { barFill } from "@/lib/barFill";
 import { useMemo, useRef, useState } from "react";
 import { SectionCard } from "@/components/ui/section-card";
@@ -144,6 +145,7 @@ function AddMealForm({ favorites, recent, yesterdayCount, onRepeatYesterday }: {
   const [time, setTime] = useState(nowHHMM);
   const [kcal, setKcal] = useState("");
   const [protein, setProtein] = useState("");
+  useHoldAutoUpdate(text.trim() !== "" || kcal.trim() !== "" || protein.trim() !== "");
   /** Dzień zapisu: dziś (`undefined`), wczoraj albo inny dzień (zapomniany posiłek, B2.11). */
   const [day, setDay] = useState<string | undefined>(undefined);
   const kcalValue = parseAmountField(kcal, DIET_KCAL_MAX);

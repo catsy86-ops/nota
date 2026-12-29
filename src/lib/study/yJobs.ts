@@ -184,7 +184,10 @@ export function createYJobs(doc: Y.Doc) {
     return { jobs: Object.fromEntries([...all()].map(([site, job]) => [site, { ...toStored(job), items: job.items.map((i) => toStored(i) as QuoteItem) } as Job])) };
   }
 
-  /** Scala kopię: zlecenia i pozycje, których tu nie ma, dochodzą; istniejące zostają. */
+  /**
+   * Scala kopię: zlecenia i pozycje, których tu nie ma, dochodzą; istniejące zostają. Dopisana treść unieważnia podpis
+   * klienta jak każda zmiana wyceny, a z kopii w innej walucie nie wchodzą żadne kwoty (4000 zł stałoby się 4000 €).
+   */
   function mergeDump(raw: unknown): void {
     const jobs = (raw as Partial<JobsDump> | null)?.jobs;
     if (!jobs || typeof jobs !== "object") return;
@@ -195,16 +198,24 @@ export function createYJobs(doc: Y.Doc) {
         if (!meta) continue;
         const known = map.has(key("j", site));
         if (!known) map.set(key("j", site), toStored(meta));
-        for (const [f, v] of Object.entries(cleanQuoteDoc((data as Partial<Job>).doc) ?? {})) {
+        const quote = cleanQuoteDoc((data as Partial<Job>).doc) ?? {};
+        const otherCurrency = known && map.get(key("q", site, "currency")) !== (quote as Partial<QuoteDoc>).currency;
+        let changed = false;
+        for (const [f, v] of Object.entries(quote)) {
+          if (otherCurrency && (f === "deposit" || f === "depositPaid")) continue;
           // Sposób liczenia i waluta zostają przy zleceniu, które tu już jest: kopia nie może ruszyć podpisanej kwoty.
-          if (!map.has(key("q", site, f)) && !(known && (f === "unitPrices" || f === "currency"))) map.set(key("q", site, f), v);
+          if (!map.has(key("q", site, f)) && !(known && (f === "unitPrices" || f === "currency"))) {
+            map.set(key("q", site, f), v);
+            if (CONTENT_FIELDS.includes(f as keyof QuoteDoc)) changed = true;
+          }
         }
-        const list = (data as Partial<Job>).items;
+        const list = otherCurrency ? [] : (data as Partial<Job>).items;
         for (const v of Array.isArray(list) ? list.slice(0, QUOTE_ITEMS_MAX) : []) {
           const id = (v as Partial<QuoteItem> | null)?.id;
           const it = typeof id === "string" && isId(id) ? cleanQuoteItem(v, id) : null;
-          if (it && !map.has(key("i", site, it.id))) { const { id: _, ...value } = toStored(it); map.set(key("i", site, it.id), value); }
+          if (it && !map.has(key("i", site, it.id))) { const { id: _, ...value } = toStored(it); map.set(key("i", site, it.id), value); changed = true; }
         }
+        if (known && changed) map.set(key("c", site), Date.now());
       }
     }, JOBS_ORIGIN);
   }

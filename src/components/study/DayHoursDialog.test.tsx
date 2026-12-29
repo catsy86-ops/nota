@@ -1,10 +1,11 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { setAuthor } from "@/lib/study/companyPrefs";
 import type { JournalEntry } from "@/lib/study/yStudy";
 
 const setDayHours = vi.fn();
 let journal: JournalEntry[] = [];
-const sites = { a: { name: "Dom A" }, b: { name: "Dom B" }, c: { name: "Dom C" } };
+const sites: Record<string, { name: string; hours?: { id: string; minutes: number; by?: string }[] }> = { a: { name: "Dom A" }, b: { name: "Dom B" }, c: { name: "Dom C" } };
 const dir = [{ id: "a", name: "Dom A" }, { id: "b", name: "Dom B" }, { id: "c", name: "Dom C" }, { id: "z", name: "Stary dom", archived: 1 }];
 vi.mock("@/lib/study/store", () => ({
   useStudy: () => ({ journal, sites }), useStudyJournal: () => ({ journal, sites }).journal, useStudySites: () => ({ journal, sites }).sites, useStudySlice: (sel: (s: never) => unknown) => sel(({ journal, sites }) as never),
@@ -123,5 +124,20 @@ describe("DayHoursDialog — godziny na budowach", () => {
     expect(screen.getByLabelText("Godziny: Dom C")).toHaveValue("8");
     fireEvent.click(screen.getByRole("button", { name: "Zapisz" }));
     expect(setDayHours).toHaveBeenCalledWith(DAY, { c: 480 });
+  });
+
+  it("godziny innej osoby są do odczytu, moje pole zostaje puste, a „To moje” przejmuje wpis", () => {
+    sites.a.hours = [{ id: DAY, minutes: 480 }, { id: `${DAY}@marek`, minutes: 300, by: "Marek" }];
+    setAuthor("Jan");
+    try {
+      render(<DayHoursDialog day={DAY} label="środa" onOpenChange={vi.fn()} />);
+      expect(screen.getAllByTestId("day-hours-other").map((x) => x.textContent)).toEqual([expect.stringMatching(/^Bez imienia: 8/), expect.stringMatching(/^Marek: 5/)]);
+      expect(screen.getByLabelText("Godziny: Dom A")).toHaveValue("");
+      fireEvent.click(screen.getByRole("button", { name: "To moje: bez imienia, Dom A" }));
+      expect(screen.getByLabelText("Godziny: Dom A")).toHaveValue("8");
+      expect(screen.getByTestId("day-hours-left")).not.toHaveTextContent("resztę");
+      fireEvent.click(screen.getByRole("button", { name: "Zapisz" }));
+      expect(setDayHours).toHaveBeenCalledWith(DAY, { a: 480, b: 0 }, { a: [DAY] });
+    } finally { delete sites.a.hours; setAuthor(""); }
   });
 });

@@ -23,4 +23,8 @@ describe("finishShiftNow: zakres (S8)", () => {
     finishShiftNow(occ(new Date(2026, 10, 11, 17, 0).getTime()));
     expect(set).toHaveBeenCalledWith("2026-10-01", expect.objectContaining({ extraMin: 60 }));
   });
+  it("powiadomienie z wieczora stuknięte rano nie dopisuje nocy nadgodzin", () => {
+    finishShiftNow(occ(new Date(2026, 10, 11, 9, 0).getTime()));
+    expect(set).not.toHaveBeenCalled();
+  });
 });

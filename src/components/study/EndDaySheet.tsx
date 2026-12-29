@@ -11,6 +11,8 @@ import { entriesPl } from "@/lib/study/journalView";
 import { getLastBackup, markBackup } from "@/lib/backupReminder";
 import { exitAt, openPresences, presenceMinutes, suggestedExit, visitDays } from "@/lib/study/entryCheck";
 import { leaveEntryCheck, unleaveEntryCheck, useEntryCheck } from "@/lib/study/entryCheckStore";
+import { useAuthor } from "@/lib/study/companyPrefs";
+import { hoursId } from "@/lib/study/siteHours";
 import { setDayHours, useSiteDirectory, useStudySites } from "@/lib/study/store";
 import { toTimeInputValue } from "@/lib/reminderTime";
 import { toastWithUndo } from "@/lib/undoToast";
@@ -141,7 +143,9 @@ function EndDayBody({ onOpenChange, journal, wholesaleCount, onHours, onReport, 
   const days = visitDays(now);
   const visits = known.filter((r) => days.includes(r.day) && r.leftAt !== undefined).sort((a, b) => a.at! - b.at!);
   const hoursDays = days.filter((d) => visits.some((r) => r.day === d));
-  const hasHours = (r: { site: string; day: string }) => !!cards[r.site]?.hours?.some((h) => h.id === r.day);
+  // Godziny innej osoby nie zastępują moich; wpis bez imienia może być mój, więc wtedy nic się nie dopisuje samo.
+  const me = useAuthor();
+  const hasHours = (r: { site: string; day: string }) => !!cards[r.site]?.hours?.some((h) => h.id === r.day || h.id === hoursId(r.day, me));
   const asking = step.id === "hours" && exits.length > 0;
   const badExit = exits.some((e) => e.at === null);
   if (visits.length > 0) {

@@ -102,22 +102,22 @@ export function receivedBySite(records: readonly InvoiceRecord[], statuses: Stat
  * na nowo nie zeruje długu: liczy się wtedy dalej wycena. `billed` to kwota zafakturowana przed korektami — wycena ponad nią
  * to robota, której na fakturach jeszcze nie ma (`jobPayable`).
  */
-export function invoicedBySite(records: readonly InvoiceRecord[], statuses: Statuses): Map<string, { received?: number; gross?: number; net?: number; billed?: number }> {
-  const out = new Map<string, { received?: number; gross?: number; net?: number; billed?: number }>([...receivedBySite(records, statuses)].map(([id, received]) => [id, { received }]));
-  const sites = new Map<string, { gross: number; net: number; live: number; cancelled: number }>();
+export function invoicedBySite(records: readonly InvoiceRecord[], statuses: Statuses): Map<string, { received?: number; gross?: number; net?: number; billed?: number; billedNet?: number }> {
+  const out = new Map<string, { received?: number; gross?: number; net?: number; billed?: number; billedNet?: number }>([...receivedBySite(records, statuses)].map(([id, received]) => [id, { received }]));
+  const sites = new Map<string, { gross: number; net: number; live: number; cancelled: number; liveNet: number; cancelledNet: number }>();
   for (const c of invoiceCases(records.filter((r) => r.source !== "site"))) {
     let s = sites.get(c.root.siteId);
-    if (!s) sites.set(c.root.siteId, s = { gross: 0, net: 0, live: 0, cancelled: 0 });
+    if (!s) sites.set(c.root.siteId, s = { gross: 0, net: 0, live: 0, cancelled: 0, liveNet: 0, cancelledNet: 0 });
     s.gross += c.gross;
     s.net += c.net;
     if (c.root.invoice.correction) continue;
     // Faktura anulowana i wystawiona od nowa to ta sama robota: liczy się większa z nich, nie suma.
-    const own = computeInvoice(c.root.invoice).gross;
-    if (c.gross > 0) s.live += own;
-    else s.cancelled = Math.max(s.cancelled, own);
+    const own = computeInvoice(c.root.invoice);
+    if (c.gross > 0) { s.live += own.gross; s.liveNet += own.net; }
+    else { s.cancelled = Math.max(s.cancelled, own.gross); s.cancelledNet = Math.max(s.cancelledNet, own.net); }
   }
   for (const [id, s] of sites) {
-    if (s.gross > 0) out.set(id, { ...out.get(id), gross: s.gross / 100, net: s.net / 100, billed: Math.max(s.live, s.cancelled, s.gross) / 100 });
+    if (s.gross > 0) out.set(id, { ...out.get(id), gross: s.gross / 100, net: s.net / 100, billed: Math.max(s.live, s.cancelled, s.gross) / 100, billedNet: Math.max(s.liveNet, s.cancelledNet, s.net) / 100 });
   }
   return out;
 }

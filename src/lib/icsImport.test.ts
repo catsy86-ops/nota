@@ -27,6 +27,11 @@ describe("parseIcs (import przypomnień, QoL)", () => {
     expect(r.events.map((e) => e.repeat)).toEqual(["weekly", "none"]);
   });
 
+  it("opis alarmu nie zastępuje opisu wydarzenia", () => {
+    const r = parseIcs(ics(event("DTSTART:20261020T100000", "SUMMARY:Przegląd kotła", "DESCRIPTION:Klucz u sąsiada", "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Za godzinę", "END:VALARM", "RRULE:FREQ=WEEKLY")), NOW);
+    expect(r.events[0]).toMatchObject({ content: "Klucz u sąsiada", repeat: "weekly" });
+  });
+
   it("terminy w przeszłości i bez DTSTART są pomijane", () => {
     const r = parseIcs(ics(event("DTSTART:20261001T090000", "SUMMARY:Stare"), event("SUMMARY:Bez daty")), NOW);
     expect(r.events).toEqual([]);

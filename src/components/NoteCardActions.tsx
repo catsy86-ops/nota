@@ -2,7 +2,7 @@ import { Children, type ComponentProps, type ReactNode } from "react";
 import { Star, Pin, Palette, Archive, ArchiveRestore, ImagePlus, Copy, ClipboardCopy, PenTool, Trash, Maximize2, Lock, LockOpen, FilePlusCorner, MoveHorizontal, ZoomIn } from "lucide-react";
 import { toast } from "sonner";
 import { toastWithUndo } from "@/lib/undoToast";
-import type { Note } from "@/hooks/useNotes";
+import { isNoteTextEditOpen, type Note } from "@/hooks/useNotes";
 import type { useNoteViewActions } from "@/hooks/NoteViewActionsContext";
 import { addSubpage } from "@/lib/subpageActions";
 import { haptic } from "@/lib/haptics";
@@ -260,6 +260,7 @@ export function MoreActions({
       {!note.locked && noteVersions && onRestoreVersion && (
         <VersionHistory versions={noteVersions} onRestore={(v) => onRestoreVersion(note.id, v)} current={note.content}
           onRestoreContent={onUpdate ? (content) => {
+            if (isNoteTextEditOpen(note.id)) { toast.info("Zakończ edycję notatki, zanim przywrócisz akapit"); return; }
             const before = note.content;
             onUpdate(note.id, { content });
             toastWithUndo("Przywrócono akapit z wersji", () => onUpdate(note.id, { content: before }));

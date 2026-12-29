@@ -1180,3 +1180,11 @@ Plan: `docs-zrobione/plan-ui-motywy-2026-10-27.md`. Faza 0 porządkuje, jak skó
 - **Ograniczenia i pułapki.** Zakładki „Edycja” i „Podgląd” edytora notatki są w osobnym, leniwym pliku `src/components/NotePreviewTabs.tsx`, bo `ui/tabs` nie mieści się w paczce startowej (opis: `powloka.md`, „Notatki: zakładki Edycja / Podgląd na telefonie”). Czytnik ma jeden `TabsContent`, bo portale `sideSlot` celują w jeden element.
 - **Testy.** `src/components/ui/tabs.test.tsx`, `radioGroups.test.tsx`, `tabPanels.test.tsx`, `NoteEditor.tabs.test.tsx`, `FolderPicker.orphan.test.tsx`.
 - **Commit.** `19f49749` (2026-12-24).
+
+## Przyciski powiadomień i aktualizacja w trakcie pracy (2026-12-29)
+
+- **Seria:** wiadomość z powiadomienia niesie `key` (`n:<id>:<termin>`). `seriesMovedOn` (`useReminderNotifications.ts`) poznaje, że seria stoi już na następnym terminie: „Gotowe” go nie przesuwa, a „Odłóż” liczy od tego, który dzwonił.
+- **„Koniec zmiany”** (`finishNow.ts`) przyjmuje najwyżej 4 h po planie, a powiadomienie, które wypada w godzinach ciszy, nie jest wysyłane.
+- **Aktualizacja PWA:** `useHoldAutoUpdate` wstrzymuje samoczynne przeładowanie w trakcie egzaminu, przy wpisanych seriach oraz zaczętym długu i posiłku.
+- **Import `.ics`:** opis alarmu nie zastępuje opisu wydarzenia.
+- **Testy.** `useReminderNotifications.test.ts`, `finishNow.test.ts`, `icsImport.test.ts`.

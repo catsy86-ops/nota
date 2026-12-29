@@ -288,7 +288,7 @@ function eveningItems(input: PushInput, now: number): PushItem[] {
   const at = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate(), h, m).getTime();
   if (todayBase && isWorkType(dayType(todayBase, todayEntry)) && at > now) {
     const journalToday = (input.journal ?? []).some((e) => dayKeyOf(e.at) === todayKey);
-    const hoursToday = Object.values(input.sites ?? {}).some((c) => c.hours?.some((x) => x.id === todayKey));
+    const hoursToday = Object.values(input.sites ?? {}).some((c) => c.hours?.some((x) => x.id.slice(0, 10) === todayKey));
     if (!journalToday || !hoursToday) {
       out.push({
         key: pushKey.shiftCheck(todayKey), at,
@@ -472,11 +472,14 @@ export function buildPushSchedulePlan(input: PushInput): PushSchedulePlan {
     [...eveningItems(input, now), ...reportItems(input, now), ...shiftAlarmItems(input, now), ...shiftEndItems(input, now)],
   ];
   const quiet = input.quiet ? cleanQuietHours(input.quiet) : undefined;
+  const moved = new Set(quiet ? groups.flat().filter((i) => moveOutOfQuiet(i.at, quiet) !== i.at).map((i) => i.key) : []);
   const ranked = groups
     .flatMap((g, rank) => g.map((item) => ({ item, rank })))
     .filter(({ item }) => !isPushCategoryOff(item.key, input.off))
     // C1: godziny ciszy przesuwają terminy na swój koniec; klucz zostaje (odhaczenie i „już pokazane” bez zmian).
     .map(({ item, rank }) => ({ item: quiet && !QUIET_EXEMPT.some((p) => item.key.startsWith(p)) ? { ...item, at: moveOutOfQuiet(item.at, quiet) } : item, rank }))
+    // Koniec zmiany po ciszy byłby spóźniony o noc, a przycisk zapisuje bieżącą godzinę — takiego nie wysyłamy.
+    .filter(({ item }) => !item.key.startsWith("s:") || !quiet || !moved.has(item.key))
     .sort((a, b) => a.item.at - b.item.at || a.rank - b.rank)
     .map(({ item }) => item);
   if (input.morning && TIME_RE.test(input.morning)) foldIntoMorning(ranked, input, input.morning, quiet);

@@ -2,7 +2,7 @@ import { csvFixed2 } from "@/lib/format/money";
 import type { ShiftData } from "@/lib/shifts/model";
 import { cell } from "@/lib/shifts/timesheet";
 import type { JournalEntry } from "./journalEntry";
-import { dayHours, type DayHours, type SiteHours } from "./siteHours";
+import { dayHours, hoursDay, type DayHours, type SiteHours } from "./siteHours";
 import { dayKeyOf, workOn } from "./report";
 import { entrySiteId } from "./sites";
 
@@ -11,6 +11,7 @@ import { entrySiteId } from "./sites";
  * Godziny dnia (z Grafiku) dzielone między budowy zasadą z `dayHours` (wpisane ręcznie albo równo),
  * koszt = godziny × stawka z Grafiku (`hourlyRate`). Dzień bez zmiany wchodzi tylko z godzinami wpisanymi ręcznie przy budowie.
  * Osobne wiersze: dzień i budowa, potem podsumowanie per budowa, „Bez budowy” i „Bez podziału”.
+ * Gdy w miesiącu godziny wpisało kilka osób, dochodzi kolumna „Osoba” i osobny wiersz na osobę; stawka jest jedna, z Grafiku.
  * H3.6: `exclude` (zlecenia własne) wypada w całości — także z podziału godzin dnia, bo plik idzie do szefa.
  */
 interface SiteTimesheetInput {
@@ -31,7 +32,9 @@ export function buildSiteTimesheetCsv({ shifts, sites: allSites, journal: allJou
   const sites = exclude?.size ? Object.fromEntries(Object.entries(allSites).filter(([id]) => !exclude.has(id))) : allSites;
   const journal = exclude?.size ? allJournal.filter((e) => !exclude.has(entrySiteId(e))) : allJournal;
   const rate = shifts.hourlyRate > 0 ? shifts.hourlyRate : 0;
-  const detail: (string | number)[][] = [["Data", "Budowa", "Godziny", "Koszt (zł)"]];
+  const monthKey = `${year}-${pad(month + 1)}`;
+  const crew = new Set(Object.values(sites).flatMap((c) => (c.hours ?? []).filter((h) => h.id.startsWith(monthKey)).map((h) => h.id.slice(hoursDay(h).length)))).size > 1;
+  const detail: (string | number)[][] = [["Data", "Budowa", "Godziny", "Koszt (zł)", ...(crew ? ["Osoba"] : [])]];
   const perSite = new Map<string, { name: string; minutes: number }>();
   let restMinutes = 0;
   let undividedMinutes = 0;
@@ -49,7 +52,9 @@ export function buildSiteTimesheetCsv({ shifts, sites: allSites, journal: allJou
       const cur = perSite.get(s.siteId) ?? { name: s.site, minutes: 0 };
       cur.minutes += s.minutes;
       perSite.set(s.siteId, cur);
-      detail.push([key, s.site, hoursText(s.minutes), moneyText((s.minutes / 60) * rate)]);
+      for (const p of crew && s.people ? s.people : [{ by: undefined, minutes: s.minutes }]) {
+        detail.push([key, s.site, hoursText(p.minutes), moneyText((p.minutes / 60) * rate), ...(crew ? [p.by ?? "bez imienia"] : [])]);
+      }
     }
     if (day.sites.some((s) => s.minutes === null)) undividedMinutes += Math.max(0, minutes - assigned);
     if (day.rest > 0) restMinutes += day.rest;

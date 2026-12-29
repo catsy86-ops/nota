@@ -5,16 +5,16 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 
 | Dział | Plik | Rozdziałów |
 | --- | --- | --- |
-| Notatki | [`docs/opis/notatki.md`](docs/opis/notatki.md) | 67 |
+| Notatki | [`docs/opis/notatki.md`](docs/opis/notatki.md) | 68 |
 | Dziś i Skrzynka | [`docs/opis/dzis.md`](docs/opis/dzis.md) | 20 |
 | Terminy, przypomnienia i powiadomienia | [`docs/opis/terminy.md`](docs/opis/terminy.md) | 29 |
 | Kalendarz i Grafik | [`docs/opis/kalendarz-grafik.md`](docs/opis/kalendarz-grafik.md) | 19 |
-| Praca | [`docs/opis/praca.md`](docs/opis/praca.md) | 189 |
+| Praca | [`docs/opis/praca.md`](docs/opis/praca.md) | 191 |
 | Osobiste: Ćwiczenia, Długi, Skarbiec | [`docs/opis/osobiste.md`](docs/opis/osobiste.md) | 67 |
-| Dane, synchronizacja i kopie | [`docs/opis/dane.md`](docs/opis/dane.md) | 53 |
+| Dane, synchronizacja i kopie | [`docs/opis/dane.md`](docs/opis/dane.md) | 54 |
 | Powłoka, Ustawienia i telefon | [`docs/opis/powloka.md`](docs/opis/powloka.md) | 59 |
 | Wygląd i ruch | [`docs/opis/wyglad.md`](docs/opis/wyglad.md) | 79 |
-| Wspólne | [`docs/opis/wspolne.md`](docs/opis/wspolne.md) | 39 |
+| Wspólne | [`docs/opis/wspolne.md`](docs/opis/wspolne.md) | 40 |
 | Jakość, architektura i testy | [`docs/opis/jakosc.md`](docs/opis/jakosc.md) | 99 |
 
 ## Rozdziały
@@ -88,6 +88,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Notatki — link do notatki bez treści w dziennikach serwera (2026-12-28)
 - Notatki — limit pikseli obrazu przed otwarciem (2026-12-28)
 - Notatki — kolejność wyników wyszukiwania (2026-12-28)
+- Edycja na dwóch urządzeniach: lista, notatka prywatna, scalenie (2026-12-29)
 
 ### Dziś i Skrzynka — [`docs/opis/dzis.md`](docs/opis/dzis.md)
 
@@ -361,6 +362,8 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Praca — „Wystawiam faktury” (2026-12-28)
 - Dokumenty po niemiecku i angielsku (krok 56a, 2026-12-29)
 - Wycena w euro (2026-12-29)
+- Praca: godziny osobno dla każdej osoby (2026-12-29)
+- Praca: poprawki po przeglądzie kodu (2026-12-29)
 
 ### Osobiste: Ćwiczenia, Długi, Skarbiec — [`docs/opis/osobiste.md`](docs/opis/osobiste.md)
 
@@ -486,6 +489,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Dane: scalanie z pliku i eksport notatek (2026-12-28)
 - Kopia zdjęć i plików w częściach (2026-12-28)
 - Kopia obejmuje układ aplikacji (2026-12-28)
+- Przerwane przywracanie oddaje dawne notatki (2026-12-29)
 
 ### Powłoka, Ustawienia i telefon — [`docs/opis/powloka.md`](docs/opis/powloka.md)
 
@@ -677,6 +681,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Wspólne — fokus wraca po zamknięciu okna (audyt E5, 2026-12-23)
 - Wspólne — jedno pole wyboru, puste stany i tytuły okien (C1–C2 planu końcowego, 2026-12-23)
 - Strzałki w grupach wyboru i foldery osierocone (4.9, 2026-12-24)
+- Przyciski powiadomień i aktualizacja w trakcie pracy (2026-12-29)
 
 ### Jakość, architektura i testy — [`docs/opis/jakosc.md`](docs/opis/jakosc.md)
 

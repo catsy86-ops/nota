@@ -60,7 +60,7 @@ import { toast } from "sonner";
 import { toastWithUndo } from "@/lib/undoToast";
 import { useInboxCapture } from "@/hooks/useInboxCapture";
 import { useNoteNavigation } from "@/hooks/useNoteNavigation";
-import { useNotesReady } from "@/hooks/useNotes";
+import { isNoteTextEditOpen, useNotesReady } from "@/hooks/useNotes";
 import { useAppDialogs } from "@/hooks/useAppDialogs";
 import { findTitleDuplicate } from "@/lib/noteDuplicate";
 import { useNoteGlowActions } from "@/hooks/useNoteGlowActions";
@@ -230,6 +230,7 @@ const Index = () => {
   const handleRestoreVersion = useCallback((noteId: string, version: NoteVersion) => {
     const current = notesRef.current.find((n) => n.id === noteId);
     if (current?.locked) return;
+    if (isNoteTextEditOpen(noteId)) { toast.info("Zakończ edycję notatki, zanim przywrócisz wersję"); return; }
     const before = { title: current?.title || "", content: current?.content || "" };
     addVersion(noteId, before.title, before.content);
     updateNote(noteId, { title: version.title, content: version.content });

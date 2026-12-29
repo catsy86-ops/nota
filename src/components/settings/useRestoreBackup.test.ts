@@ -141,7 +141,7 @@ describe("useRestoreBackup", () => {
     m.restoreFullBackup.mockRejectedValue(new DOMException("stop", "AbortError"));
     const { h } = await opened();
     await act(() => h.result.current.restore());
-    expect(toast.info).toHaveBeenCalledWith("Przerwano. Notatki dodane z kopii zostają, nic nie zostało usunięte.");
+    expect(toast.info).toHaveBeenCalledWith("Przerwano. Twoje notatki są takie jak przed przywracaniem, a nowe z kopii, które zdążyły wejść, zostają.");
     expect(h.result.current.backup).toBeNull();
     expect(h.result.current.progress).toBeNull();
   });

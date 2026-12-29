@@ -86,6 +86,7 @@ export function parseIcs(text: string, now: number = Date.now(), opts: { keepPas
   const events: IcsEvent[] = [];
   let skipped = 0;
   let current: Record<string, string> | null = null;
+  let inAlarm = false;
   let startLine: string | null = null;
   for (const line of unfold(text)) {
     if (line === "BEGIN:VEVENT") { current = {}; startLine = null; continue; }
@@ -110,6 +111,9 @@ export function parseIcs(text: string, now: number = Date.now(), opts: { keepPas
       continue;
     }
     if (!current) continue;
+    // Alarm ma własny DESCRIPTION — nie może zastąpić opisu wydarzenia.
+    if (/^BEGIN:VALARM/i.test(line)) inAlarm = true;
+    if (inAlarm) { if (/^END:VALARM/i.test(line)) inAlarm = false; continue; }
     const name = line.split(/[;:]/)[0].toUpperCase();
     if (name === "DTSTART") { startLine = line; continue; }
     const idx = line.indexOf(":");

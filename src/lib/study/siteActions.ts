@@ -6,7 +6,8 @@ import { BASE_TRADE, cleanTrade, tradeOf } from "./trades/registry";
 import type { TradeId } from "./trades/types";
 import { cleanShortages, logOrder, markMissingOrdered, type OrderLogEntry, type Shortage } from "./shortages";
 import { siteOrder } from "./order";
-import { cleanSiteHours, type SiteHours } from "./siteHours";
+import { currentAuthor } from "./companyPrefs";
+import { cleanSiteHours, hoursId, type SiteHours } from "./siteHours";
 import { cleanSiteDocs, type SiteDoc } from "./siteDocs";
 import { cleanServiceCalls, type ServiceCall } from "./service";
 import { cleanPlanItems, type PlanItem } from "./planItems";
@@ -161,14 +162,17 @@ export function setSiteStages(id: string, stages: SiteStage[], base?: readonly S
 
 /**
  * Podział godzin dnia `day` między budowy (minuty; 0 = bez godzin na tej budowie). Każda budowa
- * zmienia tylko pozycję tego dnia — inne dni i zmiany z drugiego telefonu zostają.
+ * zmienia tylko pozycję tego dnia i tej osoby (imię z Ustawień → Praca) — inne dni i godziny
+ * innych osób zostają. `drop`: id pozycji (budowa → lista) przejętych przyciskiem „To moje”.
  */
-export function setDayHours(day: string, minutes: Readonly<Record<string, number>>) {
+export function setDayHours(day: string, minutes: Readonly<Record<string, number>>, drop: Readonly<Record<string, readonly string[]>> = {}) {
+  const by = currentAuthor();
+  const mine = hoursId(day, by);
   for (const [id, min] of Object.entries(minutes)) {
     const from = siteListBase<SiteHours>(id, "hours", undefined);
     if (from === null) continue;
-    const others = from.filter((h) => h.id !== day);
-    const next = min > 0 ? [...others, { id: day, minutes: min }] : others;
+    const others = from.filter((h) => h.id !== mine && !drop[id]?.includes(h.id));
+    const next = min > 0 ? [...others, { id: mine, minutes: min, ...(by ? { by } : {}) }] : others;
     yStudy.setSiteList(id, "hours", cleanSiteHours(next) ?? [], from);
   }
 }

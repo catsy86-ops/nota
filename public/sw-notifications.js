@@ -196,7 +196,7 @@ self.addEventListener("notificationclick", (event) => {
       for (const client of clients) {
         if ("focus" in client) {
           if (action && data.noteId) {
-            client.postMessage({ type: "notification-action", action, noteId: data.noteId });
+            client.postMessage({ type: "notification-action", action, noteId: data.noteId, key: data.key });
             // Odłożenie i „Gotowe” nie wymagają przełączania na kartę.
             if (action !== "open") return;
           }

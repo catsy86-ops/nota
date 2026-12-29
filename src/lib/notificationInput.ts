@@ -9,7 +9,7 @@ const EVENT = "notki:notification-input";
 /** Najdłuższy tekst z powiadomienia — reszta jest ucinana (pole Skrzynki i parser daty nie potrzebują więcej). */
 const TEXT_MAX = 2000;
 
-export type NotificationInput = { kind: "inbox"; text: string } | { kind: "snooze-at"; text: string; noteId: string };
+export type NotificationInput = { kind: "inbox"; text: string } | { kind: "snooze-at"; text: string; noteId: string; key?: string };
 
 /**
  * Odpowiedzi bez słuchacza danego rodzaju — przy zimnym starcie z powiadomienia wtyczka oddaje tekst, zanim

@@ -106,6 +106,8 @@ export function SiteCardDialog({
   /** H3.4: karta jest fuchą, gdy ma wpis w mapie zleceń. */
   const job = useJob(siteId ?? "");
   const [form, setForm] = useState<SiteForm>(EMPTY_FORM);
+  /** Karta, od której liczą się zmiany formularza. */
+  const [formBase, setFormBase] = useState<SiteForm>(EMPTY_FORM);
   /** Formularz danych rozwinięty; każda karta otwiera się zwinięta. */
   const [editing, setEditing] = useState(false);
   /** Formularz odbiorców raportu (1.11) rozwinięty; każda karta otwiera się zwinięta. */
@@ -123,13 +125,22 @@ export function SiteCardDialog({
   const cardOpen = !!site;
   useEffect(() => { if (cardOpen) measureSpan("otwarcie-karty-budowy")(); }, [cardOpen]);
 
-  // Tylko przy otwarciu innej karty — zmiany z drugiego telefonu nie kasują pisanego tekstu. Korekta w renderze.
+  // Zmiany z drugiego telefonu nie kasują pisanego tekstu, ale pole, którego nikt tu nie ruszył, idzie za kartą —
+  // inaczej zamknięcie karty zapisałoby wartości z chwili jej otwarcia. Korekta w renderze.
   const [formFor, setFormFor] = useState<string | null | undefined>(undefined);
   if (formFor !== siteId) {
     setFormFor(siteId);
-    if (site) setForm(formOf(site));
+    if (site) { setForm(formOf(site)); setFormBase(formOf(site)); }
     setEditing(false);
     setRecipientsOpen(false);
+  } else if (site) {
+    const now = formOf(site);
+    const moved = (Object.keys(EMPTY_FORM) as (keyof SiteForm)[]).filter((k) => now[k] !== formBase[k]);
+    if (moved.length > 0) {
+      const follow = moved.filter((k) => form[k].trim() === formBase[k]);
+      setFormBase(now);
+      if (follow.length > 0) setForm({ ...form, ...Object.fromEntries(follow.map((k) => [k, now[k]])) });
+    }
   }
 
   const name = form.name.trim();

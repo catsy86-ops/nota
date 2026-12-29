@@ -220,16 +220,18 @@ export const doneTime = (job: Pick<JobMeta, "status" | "statusAt" | "doneAt">): 
   job.status === "done" ? job.doneAt ?? job.statusAt : job.status === "paid" ? job.doneAt : undefined;
 
 /** Pieniądze z faktur zlecenia (zł): wpłaty, kwota z faktur po korektach (brutto, netto) i zafakturowana przed nimi (audyt P8, P10; krok 2.5). */
-export interface JobInvoiced { received?: number; gross?: number; net?: number; billed?: number }
+export interface JobInvoiced { received?: number; gross?: number; net?: number; billed?: number; billedNet?: number }
 
 /** Różnica do złotówki między wyceną a fakturą to zaokrąglenia VAT i pozycji, nie nowa robota. */
 const ROUNDING = 1;
 
 /** Ile klient ma zapłacić za całość: z wyceny, a gdy jest faktura — z niej i z tego, co doszło do wyceny ponad zafakturowaną kwotę. */
-export function jobPayable(job: Pick<Job, "items" | "margin" | "doc">, { gross, billed }: JobInvoiced = {}): number {
-  const { payable } = quoteSummary(job);
+export function jobPayable(job: Pick<Job, "items" | "margin" | "doc">, { gross, billed, billedNet }: JobInvoiced = {}): number {
+  const { payable, net } = quoteSummary(job);
   if (gross === undefined) return payable;
-  const added = billed === undefined ? 0 : payable - billed;
+  // Wycena z VAT: dopisaną robotę poznajemy po netto. Inna stawka na fakturze (23% → 8%, zwolnienie) zmienia samo brutto.
+  const added = net !== undefined && net > 0 && billedNet !== undefined ? round2((Math.max(0, net - billedNet) * payable) / net)
+    : billed === undefined ? 0 : payable - billed;
   return round2(gross + (added >= ROUNDING ? added : 0));
 }
 

@@ -43,12 +43,18 @@ export function useInboxCapture({ addNote: handleAddNoteGlow, deleteNote, addLab
       const imported = await importNoteFiles(files);
       warnImportedFiles(imported);
       const count = imported.images.length + imported.attachments.length;
-      if (count === 0) return;
-      const parts = captureParts(text) ?? { title: "", content: "" };
+      const typed = captureParts(text);
+      // Plik odrzucony (za duży, nieznany typ): pole jest już puste, więc sam tekst idzie do Skrzynki, zamiast przepaść.
+      if (count === 0) { if (typed) captureToInbox(typed.title, typed.content); return; }
+      const parts = typed ?? { title: "", content: "" };
       const id = handleAddNoteGlow(parts.title, parts.content, undefined, [], null, imported.images, [], undefined, null, imported.attachments);
       toastWithUndo(count === 1 ? "Zapisano w skrzynce z plikiem" : `Zapisano w skrzynce z ${count} plikami`, () => deleteNote(id), { icon: "📥", duration: 4000, id: "inbox-capture" });
-    }, () => toast.error("Nie udało się wczytać plików", { description: "Sprawdź połączenie i spróbuj jeszcze raz." }));
-  }, [handleAddNoteGlow, deleteNote]);
+    }).catch(() => {
+      const typed = captureParts(text);
+      if (typed) captureToInbox(typed.title, typed.content);
+      toast.error("Nie udało się wczytać plików", { description: typed ? "Tekst jest w Skrzynce. Dodaj pliki jeszcze raz." : "Sprawdź połączenie i spróbuj jeszcze raz." });
+    });
+  }, [handleAddNoteGlow, deleteNote, captureToInbox]);
 
   // A5: „Dopisz do Skrzynki” wpisane w powiadomieniu alarmu (APK) — jak Enter w polu Skrzynki, z „Cofnij”.
   const captureRef = useLatestRef(captureToInbox);

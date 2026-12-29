@@ -893,7 +893,7 @@ Commit: brak (zmiany niezacommitowane, na prośbę).
 - **Co robi.** W Ustawieniach → Praca pole **„Twoje imię w Pracy”**. Nowe wpisy dziennika, dopisane braki i zmiany kroków punktów zapisują to imię. Pozycje innej osoby (np. pomocnika, z innego telefonu) mają podpis: na osi dziennika „· Marek” za rodzajem wpisu (np. „Notatka · Marek”; margines godziny obcinał dłuższe imiona), przy braku „· Marek”, przy punkcie „→ próba · Marek”. Swoich pozycji aplikacja nie podpisuje.
 - **Gdzie.** `src/lib/study/companyPrefs.ts` (`AUTHOR_KEY` = `kaczy.study.author.v1`, `cleanAuthor`, `currentAuthor`, `useAuthor`, `setAuthor`, `otherAuthor`), pole `by` w `JournalEntry` (`journalEntry.ts`, `JOURNAL_ENTRY_KEYS`), `Shortage` (`shortages.ts`, `addShortage(…, by)`), `WaterPoint` (`points.ts`); zapis: `addJournalEntry` / `updateJournalEntry` (`journalActions.ts`), `togglePointStep` (`pointsStore.ts`), `SiteShortagesPanel.tsx`. Widok: `JournalItem.tsx`, `SiteShortagesPanel.tsx`, `SitePointsPanel.tsx`, `WorkSettings.tsx`.
 - **Jak działa.** Imię jest na urządzeniu (localStorage), nie w dokumencie — każdy telefon to inna osoba. Wpis zachowuje autora przy poprawkach treści; punkt dostaje autora ostatniej zmiany kroków. Imię czyści `safeLine` (bez znaków sterujących), do 40 znaków. Pole `by` jest nowe: starsza wersja aplikacji zachowuje je we wpisach (`JOURNAL_ENTRY_KEYS` chroni nieznane pola), ale przepisując listę braków albo punkt — gubi.
-- **Ograniczenia.** Godziny na budowach nie mają autora: jedna pozycja na dzień i budowę, więc dwie osoby nadpisywałyby sobie wpis — potrzebne osobne klucze na osobę (razem ze wspólną budową, H5.3). Bez ustawionego imienia nic się nie podpisuje.
+- **Ograniczenia.** Godziny na budowach mają osobę od 2026-12-29 („Godziny osobno dla każdej osoby”). Bez ustawionego imienia nic się nie podpisuje.
 - **Testy.** Vitest: `src/lib/study/author.test.ts`, `src/lib/study/yStudy.test.ts` („autor wpisu”: drugi telefon i poprawka). E2E: `e2e/author.spec.ts`.
 - **Commit.** `7b5e534` (2026-11-02).
 
@@ -2718,3 +2718,17 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 - **Ograniczenia i pułapki.** Cennik, stawki i „Wycena a wykonanie” są tylko w złotych: w euro z cennika wchodzi sama nazwa, a pozycje z punktów i zużycia są schowane. Szablon pokazuje się tylko w wycenach w swojej walucie. Faktury z aplikacji są tylko w złotych, więc przycisk i krok „Faktura” znikają. Stawki VAT są polskie (23, 8, 5, 0%). Nie ma kursu ani przeliczania.
 - **Testy.** `quoteCurrency.test.ts`, `docWordsIn.test.ts`, `e2e/documents-lang.spec.ts` („wycena w euro”).
 
+## Praca: godziny osobno dla każdej osoby (2026-12-29)
+
+- **Co robi.** Gdy kilka osób wpisuje godziny na tej samej budowie, każda zmienia tylko swoje. W oknie „Godziny na budowach” pole to moje godziny, a pod nim widać, ile wpisali inni. „To moje” przejmuje cudzy wpis przy zapisie, np. godziny sprzed ustawienia imienia. Karta budowy, rozliczenie i raport liczą sumę wszystkich osób; raport jednej budowy pisze, kto ile pracował, a CSV ma wtedy kolumnę „Osoba”.
+- **Gdzie.** `src/lib/study/siteHours.ts` (`hoursId`, `hoursDay`, `dayHours`: `people`, `persons`), `siteItems.ts`, `siteActions.ts` (`setDayHours` z `drop`), `report.ts` (`splitWork`, `workLine`), `siteTimesheet.ts`, `DayHoursDialog.tsx`, `EndDaySheet.tsx`.
+- **Jak działa.** Osoba to imię z Ustawień → Praca, bez względu na wielkość liter. Kształt zapisu: `docs/dane-wersje.md`. Zasada „jedyna budowa bez godzin dostaje resztę dnia” działa, dopóki godziny wpisała jedna osoba. Przy kilku Grafik jest nadal jeden, więc taka budowa jest „nierozdzielona”, a nie zerowa.
+- **Ograniczenia.** Bez imion na obu telefonach godziny dalej się nadpisują. Na telefonie i komputerze tej samej osoby imię musi być takie samo. Koszt w CSV i rozliczenie mają jedną stawkę dla wszystkich.
+- **Testy.** `src/lib/study/siteHoursPeople.test.ts`, `DayHoursDialog.test.tsx`.
+
+## Praca: poprawki po przeglądzie kodu (2026-12-29)
+
+- **Karta budowy** (`SiteCardDialog.tsx`, `formBase`): pole, którego nikt tu nie ruszył, idzie za zmianą z drugiego telefonu; zamknięcie karty zapisuje tylko własne zmiany.
+- **Faktura z inną stawką VAT niż wycena** (`jobPayable`, `billedNet` w `invoicedBySite`): dopisaną robotę poznaje się po kwocie netto, więc 23% w wycenie i 8% na fakturze nie tworzy długu.
+- **Kopia a wycena** (`yJobs.ts`, `mergeDump`): treść dopisana z kopii unieważnia podpis; z kopii w innej walucie nie wchodzą pozycje ani zaliczka.
+- **Testy.** `SiteCardDialog.test.tsx`, `jobs.test.ts`.
