@@ -1,6 +1,7 @@
 import { entrySiteId, type SiteCard } from "./sites";
-import { readingsLine, testLine, testVerdict } from "./pressureTest";
+import { readingsLine, testVerdict } from "./pressureTest";
 import { slopeLabel } from "./slope";
+import { docDate, docDayKey, docDecimals, docName, docPeriod, docPhotoCount, docSlope, docT, docTestLine, type DocLang, type DocText } from "./docLang";
 import { dayKeyOf, periodLabel } from "./report";
 import { siteStages, type SiteStage } from "./stages";
 import { entryOldestFirst, type JournalEntry } from "./journalEntry";
@@ -8,7 +9,6 @@ import { signatureCovers, type SiteSignature } from "./signature";
 import { fnv1a } from "@/lib/fnv1a";
 import { acceptanceChecklist } from "./stageTemplates";
 import { pointPhotoPairs, pointsProgress, pointType, POINT_STEPS, sidesLabel, stepLabel, type PointShot, type Room, type WaterPoint } from "./points";
-import { dateDmy } from "@/lib/dateFormat";
 import { tradeOf, tradePack } from "./trades/registry";
 import type { TradeId } from "./trades/types";
 
@@ -75,6 +75,10 @@ export interface HandoverSlope {
 }
 
 export interface Handover {
+  /** Język dokumentu; dane niżej są już w tym języku. */
+  lang: DocLang;
+  /** Teksty wpisane ręcznie, które zostają po polsku w dokumencie obcojęzycznym; pusta przy polskim. */
+  untranslated: string[];
   site: string;
   /** Branża budowy: tytuł protokołu i to, czy brak próby szczelności w ogóle coś znaczy. */
   trade: TradeId;
@@ -170,7 +174,12 @@ export function buildHandover(
   sitePoints?: SitePoints,
   /** P3.4 Odbiór częściowy: id pomieszczeń; pusty albo brak = cała budowa. */
   scopeRooms?: readonly string[],
+  /** Język dokumentu (krok 56a): fabryczne nazwy się tłumaczą, wpisane ręcznie trafiają do `untranslated`. */
+  lang: DocLang = "pl",
 ): Handover {
+  const left = new Set<string>();
+  const name = (s: string) => docName(lang, s, left);
+  const period = (from: number, to: number) => (lang === "pl" ? periodLabel(dayKeyOf(from), dayKeyOf(to)) : docPeriod(lang, from, to));
   const entries = journal.filter((e) => entrySiteId(e) === site.id).sort(entryOldestFirst);
   // P3.4: w odbiorze częściowym punkty i zdjęcia tylko z wybranych pomieszczeń; próby, spadki i uwagi zostają z całej budowy.
   const scoped = scopedPoints(sitePoints, scopeRooms);
@@ -193,125 +202,139 @@ export function buildHandover(
   const photoGroups: HandoverPhotoGroup[] = groups
     .map((g) => {
       const taken = g.shots.filter((x) => printed.has(x));
-      return { stage: g.stage, photos: taken.map((x) => x.ref), dates: taken.map((x) => x.at) };
+      return { stage: g.stage === null ? null : name(g.stage), photos: taken.map((x) => x.ref), dates: taken.map((x) => x.at) };
     })
     .filter((g) => g.photos.length > 0);
+  // Podpisy zdjęć składa dopiero PDF, ale o nieprzetłumaczonych okno ma wiedzieć przed wysłaniem.
+  if (lang !== "pl") {
+    const shown = new Set([...printed].map((x) => x.ref));
+    for (const e of photoEntries) for (const ref of e.images) if (shown.has(ref)) name(e.captions?.[ref] ?? "");
+  }
   const first = entries[0]?.at;
   const last = entries[entries.length - 1]?.at;
   const trade = tradeOf(site);
-  return {
+  const out: Omit<Handover, "untranslated"> = {
+    lang,
     site: site.name,
     trade,
     address: site.address,
     investor: site.investor,
-    period: first !== undefined && last !== undefined ? periodLabel(dayKeyOf(first), dayKeyOf(last)) : null,
-    date: periodLabel(dayKeyOf(now), dayKeyOf(now)),
-    stages: site.stages ? site.stages.map((s) => ({ ...s })) : null,
-    tests: entries.filter((e) => e.test).map((e) => ({ at: e.at, line: testLine(e.test!, e.testSystem), ok: testVerdict(e.test!, e.testSystem) === "szczelna", ...(readingsLine(e.test!) ? { readings: readingsLine(e.test!) } : {}) })),
+    period: first !== undefined && last !== undefined ? period(first, last) : null,
+    date: period(now, now),
+    stages: site.stages ? site.stages.map((s) => ({ ...s, name: name(s.name) })) : null,
+    tests: entries.filter((e) => e.test).map((e) => ({ at: e.at, line: docTestLine(lang, e.test!, e.testSystem), ok: testVerdict(e.test!, e.testSystem) === "szczelna", ...(readingsLine(e.test!) ? { readings: docDecimals(lang, readingsLine(e.test!)) } : {}) })),
     slopes: entries
       .filter((e) => e.level !== undefined)
       .map((e) => {
         const what = e.text.trim().split("\n")[0].slice(0, 80);
-        return { at: e.at, line: `Spadek ${slopeLabel(e.level!)}${what ? ` — ${what}` : ""}` };
+        return { at: e.at, line: `${docT(lang, "Spadek")} ${lang === "pl" ? slopeLabel(e.level!) : docSlope(lang, e.level!)}${what ? ` — ${name(what)}` : ""}` };
       }),
     remarks: entries
       .filter((e) => e.kind === "problem" && e.resolved === undefined)
-      .map((e) => ({ at: e.at, text: e.text.trim().split("\n")[0] || "bez opisu", owner: e.owner, due: e.due, photosBefore: e.images.length, photosAfter: e.after?.length ?? 0 })),
+      .map((e) => ({ at: e.at, text: name(e.text.trim().split("\n")[0]) || docT(lang, "bez opisu"), owner: e.owner, due: e.due, photosBefore: e.images.length, photosAfter: e.after?.length ?? 0 })),
     photos: photoGroups.flatMap((g) => g.photos),
     photoGroups,
     morePhotos: all.length - printed.size,
-    ...handoverPoints(entries, trade, scoped ?? sitePoints),
+    ...handoverPoints(entries, trade, scoped ?? sitePoints, lang, name),
     signature: signature ? { ...signature } : null,
     signatureStale: !!signature && signatureStale(journal, site, sitePoints),
-    scope: scoped ? scoped.rooms.map((r) => r.name) : null,
-    checklist: acceptanceChecklist(stageList, entries, trade),
+    scope: scoped ? scoped.rooms.map((r) => name(r.name)) : null,
+    checklist: acceptanceChecklist(stageList, entries, trade)?.map((c) => ({ ...c, item: name(c.item) })) ?? null,
   };
+  return { ...out, untranslated: [...left] };
 }
 
 /** Sekcja punktów: pomieszczenia w kolejności karty, w nich punkty; zdjęcia liczone z wpisów z `point`. */
-function handoverPoints(entries: readonly JournalEntry[], trade: TradeId, sp?: { rooms: readonly Room[]; points: readonly WaterPoint[] }): Pick<Handover, "rooms" | "pointsDone"> {
+function handoverPoints(entries: readonly JournalEntry[], trade: TradeId, sp: { rooms: readonly Room[]; points: readonly WaterPoint[] } | undefined, lang: DocLang, name: (s: string) => string): Pick<Handover, "rooms" | "pointsDone"> {
   if (!sp || sp.points.length === 0) return { rooms: null, pointsDone: null };
   const photos = new Map<string, number>();
   for (const e of entries) if (e.point) photos.set(e.point, (photos.get(e.point) ?? 0) + e.images.length);
   const pairs = pointPhotoPairs(entries, sp.points, trade);
   const rooms = sp.rooms
+    .filter((r) => sp.points.some((p) => p.room === r.id))
     .map((r) => ({
-      name: r.name,
+      name: name(r.name),
       points: sp.points.filter((p) => p.room === r.id).map((p) => ({
-        label: pointType(p.type).label,
-        sides: sidesLabel(p.sides),
+        label: name(pointType(p.type).label),
+        sides: sidesLabel(p.sides).split(" ").map((s) => docName(lang, s)).join(" "),
         ...(p.height !== undefined ? { height: p.height } : {}),
-        steps: POINT_STEPS.filter((s) => p.steps[s] !== undefined).map((s) => ({ label: stepLabel(s, p.type, trade), at: p.steps[s]! })),
+        steps: POINT_STEPS.filter((s) => p.steps[s] !== undefined).map((s) => ({ label: name(stepLabel(s, p.type, trade)), at: p.steps[s]! })),
         photos: photos.get(p.id) ?? 0,
         ...(pairs.has(p.id) ? { pair: pairs.get(p.id)! } : {}),
       })),
-    }))
-    .filter((r) => r.points.length > 0);
+    }));
   return { rooms, pointsDone: pointsProgress(sp.points) };
 }
 
 /** „Umywalka · Z C K · 58 cm — podejście 12.10.2026, próba 14.10.2026 · 2 zdj.” — linia punktu w tekście i PDF. */
-export function handoverPointLine(p: HandoverPoint, date: (at: number) => string): string {
+export function handoverPointLine(p: HandoverPoint, lang: DocLang): string {
   const head = [p.label, p.sides, p.height !== undefined ? `${p.height} cm` : ""].filter(Boolean).join(" · ");
-  const steps = p.steps.length ? p.steps.map((s) => `${s.label} ${date(s.at)}`).join(", ") : "do zrobienia";
-  return `${head} — ${steps}${p.photos ? ` · ${p.photos} zdj.` : ""}`;
+  const steps = p.steps.length ? p.steps.map((s) => `${s.label} ${docDate(lang, s.at)}`).join(", ") : docT(lang, "do zrobienia");
+  return `${head} — ${steps}${p.photos ? ` · ${docPhotoCount(lang, p.photos)}` : ""}`;
 }
 
 /** „Jan Kowalski” albo „inwestor”, gdy imienia nie wpisano. */
-export const signerLabel = (s: Pick<SiteSignature, "name">) => s.name || "inwestor";
+export const signerLabel = (s: Pick<SiteSignature, "name">, lang: DocLang = "pl") => s.name || docT(lang, "inwestor");
 
-const shortDate = dateDmy;
+/** „odpowiedzialny: Marek”, „termin: 30.10.2026”, „po naprawie: 1 zdj.” — dopiski uwagi w tekście, PDF i wydruku. */
+export const remarkMeta = (r: HandoverRemark, lang: DocLang): string[] => [
+  ...(r.owner ? [`${docT(lang, "odpowiedzialny")}: ${r.owner}`] : []),
+  ...(r.due ? [`${docT(lang, "termin")}: ${docDayKey(lang, r.due)}`] : []),
+  ...(r.photosAfter ? [`${docT(lang, "po naprawie")}: ${docPhotoCount(lang, r.photosAfter)}`] : []),
+];
 
 /** Tytuł protokołu z paczki branży: całość albo odbiór częściowy (P3.4); `paper` — wydruk i PDF, `text` — notatka i wiadomość. */
 /** Sekcja prób szczelności: zawsze u hydraulika (jej brak też jest informacją), w innej branży tylko z próbami. */
 export const showsPressureTests = (h: Pick<Handover, "trade" | "tests">): boolean => tradePack(h.trade).protocol === "pressure" || h.tests.length > 0;
 
-export const handoverTitle = (h: Pick<Handover, "scope" | "trade">, form: "paper" | "text"): string =>
-  tradePack(h.trade).documents.handoverTitle[form][h.scope ? "partial" : "whole"];
+export const handoverTitle = (h: Pick<Handover, "scope" | "trade" | "lang">, form: "paper" | "text"): string =>
+  docName(h.lang, tradePack(h.trade).documents.handoverTitle[form][h.scope ? "partial" : "whole"]);
 
 /** Protokół jako tekst (do notatki albo wiadomości) — ta sama treść co wydruk, bez zdjęć. */
 export function handoverText(h: Handover): string {
+  const w = (s: DocText) => docT(h.lang, s);
+  const shortDate = (at: number) => docDate(h.lang, at);
   const lines = [`# ${handoverTitle(h, "text")} — ${h.site}`, ""];
-  if (h.scope) lines.push(`Zakres odbioru: ${h.scope.join(", ")}`);
-  if (h.address) lines.push(`Adres: ${h.address}`);
-  if (h.investor) lines.push(`Inwestor: ${h.investor}`);
-  if (h.period) lines.push(`Okres prac: ${h.period}`);
-  lines.push(`Data protokołu: ${h.date}`);
+  if (h.scope) lines.push(`${w("Zakres odbioru")}: ${h.scope.join(", ")}`);
+  if (h.address) lines.push(`${w("Adres")}: ${h.address}`);
+  if (h.investor) lines.push(`${w("Inwestor")}: ${h.investor}`);
+  if (h.period) lines.push(`${w("Okres prac")}: ${h.period}`);
+  lines.push(`${w("Data protokołu")}: ${h.date}`);
   if (h.stages && h.stages.length > 0) {
-    lines.push("", "## Zakres prac (etapy)");
+    lines.push("", `## ${w("Zakres prac (etapy)")}`);
     for (const s of h.stages) lines.push(s.done !== undefined ? `- [x] ${s.name} (${shortDate(s.done)})` : `- [ ] ${s.name}`);
   }
   if (h.rooms && h.pointsDone) {
-    lines.push("", `## Punkty (${h.pointsDone.done}/${h.pointsDone.total} gotowe)`);
+    lines.push("", `## ${w("Punkty")} (${h.pointsDone.done}/${h.pointsDone.total} ${w("gotowe")})`);
     for (const r of h.rooms) {
       lines.push(`### ${r.name}`);
-      for (const p of r.points) lines.push(`- ${handoverPointLine(p, shortDate)}`);
+      for (const p of r.points) lines.push(`- ${handoverPointLine(p, h.lang)}`);
     }
   }
   if (h.checklist) {
-    lines.push("", "## Lista kontrolna przed odbiorem");
+    lines.push("", `## ${w("Lista kontrolna przed odbiorem")}`);
     for (const c of h.checklist) lines.push(`- [${c.done ? "x" : " "}] ${c.item}`);
   }
   if (showsPressureTests(h)) {
-    lines.push("", "## Próby szczelności");
-    if (h.tests.length === 0) lines.push("Brak protokołów prób w dzienniku.");
+    lines.push("", `## ${w("Próby szczelności")}`);
+    if (h.tests.length === 0) lines.push(w("Brak protokołów prób w dzienniku."));
     for (const t of h.tests) lines.push(`- ${shortDate(t.at)} ${t.line}`);
   }
   if (h.slopes.length > 0) {
-    lines.push("", "## Spadki rur (pomiar orientacyjny z telefonu)");
+    lines.push("", `## ${w("Spadki rur (pomiar orientacyjny z telefonu)")}`);
     for (const sl of h.slopes) lines.push(`- ${shortDate(sl.at)} ${sl.line}`);
   }
-  lines.push("", "## Uwagi");
-  if (h.remarks.length === 0) lines.push("Brak uwag — wszystkie zgłoszone problemy rozwiązane.");
+  lines.push("", `## ${w("Uwagi")}`);
+  if (h.remarks.length === 0) lines.push(w("Brak uwag — wszystkie zgłoszone problemy rozwiązane."));
   for (const r of h.remarks) {
-    const meta = [r.owner ? `odpowiedzialny: ${r.owner}` : null, r.due ? `termin: ${r.due.split("-").reverse().join(".")}` : null, r.photosAfter ? `po naprawie: ${r.photosAfter} zdj.` : null].filter(Boolean);
+    const meta = remarkMeta(r, h.lang);
     lines.push(`- ${shortDate(r.at)} ${r.text}${meta.length ? ` (${meta.join(", ")})` : ""}`);
   }
   if (h.photos.length > 0) {
     const byStage = h.photoGroups.filter((g) => g.stage).map((g) => `${g.stage}: ${g.photos.length}`);
-    lines.push("", `Dokumentacja zdjęciowa: ${h.photos.length + h.morePhotos} zdjęć${byStage.length ? ` (${byStage.join(", ")})` : ""}.`);
+    lines.push("", `${w("Dokumentacja zdjęciowa")}: ${h.lang === "pl" ? `${h.photos.length + h.morePhotos} zdjęć` : docPhotoCount(h.lang, h.photos.length + h.morePhotos)}${byStage.length ? ` (${byStage.join(", ")})` : ""}.`);
   }
   // Sam fakt podpisu — obraz podpisu nie wychodzi w tekście (dane osobowe, wiadomość idzie dalej).
-  if (h.signature) lines.push("", `Odbiór podpisał: ${signerLabel(h.signature)}, ${shortDate(h.signature.at)}${h.signatureStale ? ` (${STALE_SIGNATURE})` : ""}`);
+  if (h.signature) lines.push("", `${w("Odbiór podpisał")}: ${signerLabel(h.signature, h.lang)}, ${shortDate(h.signature.at)}${h.signatureStale ? ` (${w(STALE_SIGNATURE)})` : ""}`);
   return lines.join("\n");
 }

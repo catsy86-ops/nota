@@ -71,6 +71,8 @@ export interface SiteCard {
    * Nieznana wartość (nowsza wersja aplikacji) zostaje w karcie.
    */
   trade?: string;
+  /** Język dokumentów dla klienta (`docLang.ts` → `docLangOf`): „de”, „en”; brak = polski. Nieznany kod zostaje w karcie. */
+  docLang?: string;
 }
 
 /**
@@ -81,7 +83,7 @@ export interface SiteCard {
 export const SITE_CARD_KEYS: ReadonlySet<string> = new Set(Object.keys({
   id: 1, name: 1, address: 1, investor: 1, geo: 1, phone: 1, manager: 1, managerPhone: 1, supplierPhone: 1,
   access: 1, created: 1, archived: 1, orderedAt: 1, stages: 1, shortages: 1, orders: 1, hours: 1, docs: 1,
-  service: 1, plan: 1, warranty: 1, rate: 1, signature: 1, trade: 1,
+  service: 1, plan: 1, warranty: 1, rate: 1, signature: 1, trade: 1, docLang: 1,
 } satisfies Record<keyof SiteCard, 1>));
 
 export const SITE_NAME_MAX = 120;
@@ -133,6 +135,7 @@ export function cleanSite(raw: unknown): SiteCard | null {
     ...withGeo(cleanGeo(s.geo)),
     ...optional("signature", cleanSignature(s.signature)),
     ...optional("trade", cleanTrade(s.trade)),
+    ...(typeof s.docLang === "string" && /^[a-z]{2}$/.test(s.docLang) && s.docLang !== "pl" ? { docLang: s.docLang } : {}),
   };
 }
 

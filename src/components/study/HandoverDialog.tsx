@@ -6,6 +6,8 @@ import { signerLabel, STALE_SIGNATURE } from "@/lib/study/handover";
 import { signatureCovers } from "@/lib/study/signature";
 import type { SiteInfo } from "@/lib/study/sites";
 import { sitePack } from "@/lib/study/trades/registry";
+import type { DocLang } from "@/lib/study/docLang";
+import { DocLangPicker } from "./DocLangPicker";
 
 /** „Łazienka, Kuchnia” — pomieszczenia z podpisu częściowego; usuniętych nie ma już jak nazwać. */
 export const signedRooms = (scope: readonly string[] | undefined, rooms: readonly { id: string; name: string }[]) =>
@@ -15,12 +17,16 @@ export const signedRooms = (scope: readonly string[] | undefined, rooms: readonl
  * B4 planu Pracy 2026-12-23: protokół odbioru w jednym oknie zamiast czterech przycisków w „Papierach” — zakres, podpis
  * klienta i wysłanie jako PDF, tekst albo wydruk. Zakres trzyma karta, więc przeżywa zamknięcie okna.
  */
-export function HandoverDialog({ site, rooms, scope, onScope, stale, busy, open, onOpenChange, onSign, onPdf, onText, onPrint }: {
+export function HandoverDialog({ site, rooms, scope, onScope, lang, onLang, untranslated, stale, busy, open, onOpenChange, onSign, onPdf, onText, onPrint }: {
   site: SiteInfo;
   rooms: readonly { id: string; name: string }[];
   /** Id pomieszczeń odbioru częściowego; pusty = cała budowa. */
   scope: readonly string[];
   onScope: (scope: string[]) => void;
+  lang: DocLang;
+  onLang: (lang: DocLang) => void;
+  /** Teksty wpisane ręcznie, które w obcojęzycznym protokole zostaną po polsku. */
+  untranslated: readonly string[];
   /** Protokół zmienił się po podpisie. */
   stale: boolean;
   busy: boolean;
@@ -60,6 +66,8 @@ export function HandoverDialog({ site, rooms, scope, onScope, stale, busy, open,
             </div>
           </div>
         )}
+
+        <DocLangPicker lang={lang} onLang={onLang} untranslated={untranslated} />
 
         <div className="flex items-center justify-between gap-3 border-y border-border py-3">
           <div className="min-w-0">

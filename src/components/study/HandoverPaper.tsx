@@ -1,11 +1,9 @@
 import { useEffect, useState } from "react";
 import { MapPin } from "lucide-react";
 import { NoteImage } from "@/components/NoteImage";
-import { handoverTitle, showsPressureTests, signerLabel, STALE_SIGNATURE, type Handover } from "@/lib/study/handover";
+import { handoverTitle, remarkMeta, showsPressureTests, signerLabel, STALE_SIGNATURE, type Handover } from "@/lib/study/handover";
 import { handoverThumbBlob } from "@/lib/study/handoverThumb";
-import { dateDmy } from "@/lib/dateFormat";
-
-const shortDate = dateDmy;
+import { docDate, docPhotoCount, docT, type DocText } from "@/lib/study/docLang";
 
 /**
  * Zdjęcie na protokole jako miniatura (P6.4): zamiast pełnego pliku z magazynu dekodujemy małą kopię.
@@ -40,25 +38,27 @@ function HandoverPhoto({ imageRef, alt }: { imageRef: string; alt: string }) {
  * uwagi, zdjęcia i dwa pola na podpisy. Kolory na papier ustawia `.report-paper` w `index.css`.
  */
 export function HandoverPaper({ handover: h }: { handover: Handover }) {
+  const t = (s: DocText) => docT(h.lang, s);
+  const shortDate = (at: number) => docDate(h.lang, at);
   return (
-    <article className="report-paper space-y-4 text-sm" aria-label="Protokół odbioru">
+    <article className="report-paper space-y-4 text-sm" lang={h.lang} aria-label={t("Protokół odbioru")}>
       <header className="border-b-2 border-foreground/80 pb-2">
         <p className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
           <MapPin className="size-3.5" aria-hidden />{h.site}
         </p>
         <h2 className="font-display text-xl leading-tight">{handoverTitle(h, "paper")}</h2>
         <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 text-xs" data-testid="handover-meta">
-          {h.address && <><dt className="text-muted-foreground">Adres</dt><dd>{h.address}</dd></>}
-          {h.investor && <><dt className="text-muted-foreground">Inwestor</dt><dd>{h.investor}</dd></>}
-          {h.period && <><dt className="text-muted-foreground">Okres prac</dt><dd>{h.period}</dd></>}
-          {h.scope && <><dt className="text-muted-foreground">Zakres odbioru</dt><dd data-testid="handover-scope">{h.scope.join(", ")}</dd></>}
-          <dt className="text-muted-foreground">Data protokołu</dt><dd>{h.date}</dd>
+          {h.address && <><dt className="text-muted-foreground">{t("Adres")}</dt><dd>{h.address}</dd></>}
+          {h.investor && <><dt className="text-muted-foreground">{t("Inwestor")}</dt><dd>{h.investor}</dd></>}
+          {h.period && <><dt className="text-muted-foreground">{t("Okres prac")}</dt><dd>{h.period}</dd></>}
+          {h.scope && <><dt className="text-muted-foreground">{t("Zakres odbioru")}</dt><dd data-testid="handover-scope">{h.scope.join(", ")}</dd></>}
+          <dt className="text-muted-foreground">{t("Data protokołu")}</dt><dd>{h.date}</dd>
         </dl>
       </header>
 
       {h.stages && h.stages.length > 0 && (
         <section className="break-inside-avoid-page" data-handover-stages>
-          <h3 className="mb-1 font-semibold">Zakres prac (etapy)</h3>
+          <h3 className="mb-1 font-semibold">{t("Zakres prac (etapy)")}</h3>
           <ul className="space-y-0.5">
             {h.stages.map((s) => (
               <li key={s.id} className="flex items-baseline gap-2">
@@ -73,7 +73,7 @@ export function HandoverPaper({ handover: h }: { handover: Handover }) {
 
       {h.rooms && h.pointsDone && (
         <section data-handover-points>
-          <h3 className="mb-1 font-semibold">Punkty ({h.pointsDone.done}/{h.pointsDone.total} gotowe)</h3>
+          <h3 className="mb-1 font-semibold">{t("Punkty")} ({h.pointsDone.done}/{h.pointsDone.total} {t("gotowe")})</h3>
           {h.rooms.map((r) => (
             <div key={r.name} className="break-inside-avoid-page pb-1.5">
               <p className="text-sm font-medium">{r.name}</p>
@@ -84,8 +84,8 @@ export function HandoverPaper({ handover: h }: { handover: Handover }) {
                       <td className="py-0.5 pr-2">{p.label}{p.sides && <span className="pl-1 font-mono text-xs text-muted-foreground">{p.sides}</span>}</td>
                       <td className="py-0.5 pr-2 text-right font-mono tabular-nums">{p.height !== undefined ? `${p.height} cm` : "—"}</td>
                       <td className="py-0.5 text-xs">
-                        {p.steps.length ? p.steps.map((s) => `${s.label} ${shortDate(s.at)}`).join(", ") : <span className="text-muted-foreground">do zrobienia</span>}
-                        {p.photos > 0 && <span className="text-muted-foreground"> · {p.photos} zdj.</span>}
+                        {p.steps.length ? p.steps.map((s) => `${s.label} ${shortDate(s.at)}`).join(", ") : <span className="text-muted-foreground">{t("do zrobienia")}</span>}
+                        {p.photos > 0 && <span className="text-muted-foreground"> · {docPhotoCount(h.lang, p.photos)}</span>}
                       </td>
                     </tr>
                   ))}
@@ -98,13 +98,13 @@ export function HandoverPaper({ handover: h }: { handover: Handover }) {
 
       {h.checklist && (
         <section className="break-inside-avoid-page" data-handover-checklist>
-          <h3 className="mb-1 font-semibold">Lista kontrolna przed odbiorem</h3>
+          <h3 className="mb-1 font-semibold">{t("Lista kontrolna przed odbiorem")}</h3>
           <ul className="space-y-0.5">
             {h.checklist.map((c) => (
               <li key={c.item} className="flex items-baseline gap-2">
                 <span aria-hidden>{c.done ? "☑" : "☐"}</span>
                 <span className="flex-1">{c.item}</span>
-                <span className="sr-only">{c.done ? "sprawdzone" : "nie sprawdzone"}</span>
+                <span className="sr-only">{t(c.done ? "sprawdzone" : "nie sprawdzone")}</span>
               </li>
             ))}
           </ul>
@@ -113,21 +113,21 @@ export function HandoverPaper({ handover: h }: { handover: Handover }) {
 
       {showsPressureTests(h) && (
         <section className="break-inside-avoid-page" data-handover-tests>
-          <h3 className="mb-1 font-semibold">Próby szczelności</h3>
+          <h3 className="mb-1 font-semibold">{t("Próby szczelności")}</h3>
           {h.tests.length === 0 ? (
-            <p className="text-muted-foreground">Brak protokołów prób w dzienniku.</p>
+            <p className="text-muted-foreground">{t("Brak protokołów prób w dzienniku.")}</p>
           ) : (
             <ul className="space-y-0.5">
-              {h.tests.map((t, i) => <li key={i}><span className="font-mono text-xs tabular-nums">{shortDate(t.at)}</span> {t.line}</li>)}
+              {h.tests.map((x, i) => <li key={i}><span className="font-mono text-xs tabular-nums">{shortDate(x.at)}</span> {x.line}</li>)}
             </ul>
           )}
         </section>
       )}
 
       <section className="break-inside-avoid-page" data-handover-remarks>
-        <h3 className="mb-1 font-semibold">Uwagi</h3>
+        <h3 className="mb-1 font-semibold">{t("Uwagi")}</h3>
         {h.remarks.length === 0 ? (
-          <p>Brak uwag — wszystkie zgłoszone problemy rozwiązane.</p>
+          <p>{t("Brak uwag — wszystkie zgłoszone problemy rozwiązane.")}</p>
         ) : (
           <ul className="space-y-0.5">
             {h.remarks.map((r, i) => (
@@ -135,7 +135,7 @@ export function HandoverPaper({ handover: h }: { handover: Handover }) {
                 <span className="font-mono text-xs tabular-nums">{shortDate(r.at)}</span> {r.text}
                 {(r.owner || r.due || r.photosAfter > 0) && (
                   <span className="block text-xs text-muted-foreground">
-                    {[r.owner && `odpowiedzialny: ${r.owner}`, r.due && `termin: ${r.due.split("-").reverse().join(".")}`, r.photosAfter > 0 && `po naprawie: ${r.photosAfter} zdj.`].filter(Boolean).join(" · ")}
+                    {remarkMeta(r, h.lang).join(" · ")}
                   </span>
                 )}
               </li>
@@ -146,16 +146,16 @@ export function HandoverPaper({ handover: h }: { handover: Handover }) {
 
       {h.photos.length > 0 && (
         <section data-handover-photos>
-          <h3 className="mb-1 font-semibold">Dokumentacja zdjęciowa</h3>
+          <h3 className="mb-1 font-semibold">{t("Dokumentacja zdjęciowa")}</h3>
           <div className="space-y-2">
             {h.photoGroups.map((g) => (
               <div key={g.stage ?? ""} className="break-inside-avoid-page" data-handover-photo-group={g.stage ?? ""}>
                 {/* Podpis grupy tylko przy etapach — bez przypiętych zdjęć zostaje jedna siatka bez nagłówka. */}
-                {(g.stage || h.photoGroups.length > 1) && <h4 className="mb-1 text-xs font-medium text-muted-foreground">{g.stage ?? "Pozostałe"}</h4>}
+                {(g.stage || h.photoGroups.length > 1) && <h4 className="mb-1 text-xs font-medium text-muted-foreground">{g.stage ?? t("Pozostałe")}</h4>}
                 <div className="grid grid-cols-3 gap-2">
                   {g.photos.map((ref, i) => (
                     <figure key={ref} className="min-w-0">
-                      <HandoverPhoto imageRef={ref} alt={g.stage ? `Zdjęcie: ${g.stage}` : "Zdjęcie z budowy"} />
+                      <HandoverPhoto imageRef={ref} alt={g.stage ? `${t("Zdjęcie")}: ${g.stage}` : t("Zdjęcie z budowy")} />
                       <figcaption className="mt-0.5 font-mono text-2xs tabular-nums text-muted-foreground">{shortDate(g.dates[i])}</figcaption>
                     </figure>
                   ))}
@@ -163,22 +163,22 @@ export function HandoverPaper({ handover: h }: { handover: Handover }) {
               </div>
             ))}
           </div>
-          {h.morePhotos > 0 && <p className="mt-1 text-xs text-muted-foreground">i {h.morePhotos} więcej — w paczce ZIP budowy.</p>}
+          {h.morePhotos > 0 && <p className="mt-1 text-xs text-muted-foreground">{h.lang === "pl" ? "i " : "+ "}{h.morePhotos} {t("więcej — w paczce ZIP budowy.")}</p>}
         </section>
       )}
 
-      <section className="grid grid-cols-2 items-end gap-8 pt-10 break-inside-avoid-page" aria-label="Podpisy">
+      <section className="grid grid-cols-2 items-end gap-8 pt-10 break-inside-avoid-page" aria-label={t("Podpisy")}>
         <div className="text-center text-xs">
-          <div className="border-t border-foreground/70 pt-1">Wykonawca — data i podpis</div>
+          <div className="border-t border-foreground/70 pt-1">{t("Wykonawca")} — {t("data i podpis")}</div>
         </div>
         <div className="text-center text-xs" data-handover-signature={h.signature ? "signed" : "empty"}>
           {/* P2.4: podpis złożony palcem na telefonie stoi na linii jak podpis długopisem. */}
           {h.signature && (
-            <NoteImage imageRef={h.signature.image} loading="eager" alt={`Podpis: ${signerLabel(h.signature)}`}
+            <NoteImage imageRef={h.signature.image} loading="eager" alt={`${t("Podpis")}: ${signerLabel(h.signature, h.lang)}`}
               className="mx-auto -mb-1 h-16 w-auto max-w-full object-contain" placeholderClassName="h-16" />
           )}
           <div className="border-t border-foreground/70 pt-1">
-            {h.signature ? `Inwestor — ${signerLabel(h.signature)}, ${shortDate(h.signature.at)}${h.signatureStale ? ` (${STALE_SIGNATURE})` : ""}` : "Inwestor — data i podpis"}
+            {h.signature ? `${t("Inwestor")} — ${signerLabel(h.signature, h.lang)}, ${shortDate(h.signature.at)}${h.signatureStale ? ` (${t(STALE_SIGNATURE)})` : ""}` : `${t("Inwestor")} — ${t("data i podpis")}`}
           </div>
         </div>
       </section>

@@ -22,6 +22,9 @@ import { SignaturePad, type SignaturePadHandle } from "./SignaturePad";
 import { photoSaveFailed } from "./useJournalPhotoEdits";
 import { pdfFailed } from "@/lib/study/pdfOffline";
 import { failToast } from "@/lib/study/failToast";
+import { docLangOf, docName, docT, type DocLang } from "@/lib/study/docLang";
+import { setSiteDocLang } from "@/lib/study/siteActions";
+import { DocLangPicker } from "./DocLangPicker";
 
 /**
  * P3.1 / P3.2 Protokół próby z wpisu z próbą szczelności: rodzaj instalacji, zdjęcie manometru (jedno ze zdjęć wpisu),
@@ -36,10 +39,21 @@ export function TestProtocolDialog({ entry, open, onOpenChange }: { entry: Journ
   const [resign, setResign] = useState(!entry.testSignature);
   const [padEmpty, setPadEmpty] = useState(true);
   const [busy, setBusy] = useState(false);
+  const siteOf = (e: JournalEntry) => dir.find((s) => s.id === entrySiteId(e));
+  // Wybór pamięta budowa; wpis bez budowy ma go tylko na czas otwarcia okna.
+  const [lang, setLang] = useState<DocLang>(() => docLangOf(siteOf(entry)));
   const pad = useRef<SignaturePadHandle>(null);
   const camera = useRef<HTMLInputElement>(null);
   const onPadChange = useCallback((e: boolean) => setPadEmpty(e), []);
   if (!test) return null;
+
+  function pickLang(next: DocLang) {
+    setLang(next);
+    const site = siteOf(entry);
+    if (site) setSiteDocLang(site.id, next);
+  }
+  const untranslated = new Set<string>();
+  docName(lang, entry.text.trim(), untranslated);
 
   /** Zapis pól protokołu we wpisie; nowy podpis trafia do magazynu obrazów. Zwraca wpis po zapisie. */
   async function save(): Promise<JournalEntry | null> {
@@ -83,20 +97,20 @@ export function TestProtocolDialog({ entry, open, onOpenChange }: { entry: Journ
     try {
       const saved = await save();
       if (!saved?.test) return;
-      const site = dir.find((s) => s.id === entrySiteId(saved)) ?? { name: saved.site || "Bez budowy" };
+      const site = siteOf(saved) ?? { name: saved.site || "Bez budowy" };
       const p = buildTestProtocol({ ...saved, test: saved.test }, site);
       const [{ blobToDataUrl, sharePdf, signatureDataUrl }, { buildTestProtocolPdf, testProtocolPdfName }, { generateDocumentFingerprint, fingerprintCode }, { registerFingerprint }] = await Promise.all([
         import("@/lib/study/pdfWriter"), import("@/lib/study/testProtocolPdf"), import("@/lib/study/documentFingerprint"), import("@/lib/study/fingerprintStore"),
       ]);
       const rec = p.photo ? await imageStore.get(p.photo) : undefined;
-      const photoPdf = rec ? { dataUrl: await blobToDataUrl(new Blob([rec.bytes], { type: rec.type })), caption: "Manometr" } : undefined;
+      const photoPdf = rec ? { dataUrl: await blobToDataUrl(new Blob([rec.bytes], { type: rec.type })), caption: docT(lang, "Manometr") } : undefined;
       const sig = p.signature ? await signatureDataUrl({ image: p.signature }) : undefined;
       const company = await ensureCompany();
       if (company === null) return;
-      const fp = await generateDocumentFingerprint(JSON.stringify({ v: 1, kind: "próba", company, protocol: p })).catch(() => null);
-      const blob = await buildTestProtocolPdf(p, { company, photo: photoPdf, signatureDataUrl: sig, ...(fp ? { footer: `Odcisk dokumentu: ${fingerprintCode(fp.hash)}` } : {}) });
+      const fp = await generateDocumentFingerprint(JSON.stringify({ v: 1, kind: "próba", company, protocol: p, ...(lang === "pl" ? {} : { lang }) })).catch(() => null);
+      const blob = await buildTestProtocolPdf(p, { company, lang, photo: photoPdf, signatureDataUrl: sig, ...(fp ? { footer: `${docT(lang, "Odcisk dokumentu")}: ${fingerprintCode(fp.hash)}` } : {}) });
       if (fp) registerFingerprint({ hash: fp.hash, site: site.name, kind: "protokół próby", at: fp.date });
-      const outcome = await sharePdf(blob, testProtocolPdfName(site.name));
+      const outcome = await sharePdf(blob, testProtocolPdfName(site.name, lang));
       if (outcome === "downloaded") toast.success("Zapisano protokół próby PDF");
       if (outcome !== "cancelled") onOpenChange(false);
     } catch {
@@ -160,6 +174,8 @@ export function TestProtocolDialog({ entry, open, onOpenChange }: { entry: Journ
               <Button type="button" size="sm" variant="outline" onClick={() => setResign(true)} className="coarse:h-11">Podpisz ponownie</Button>
             </p>
           )}
+
+          <DocLangPicker lang={lang} onLang={pickLang} untranslated={[...untranslated]} />
 
           <ResponsiveDialogFooter className="grid grid-cols-2 gap-2 pt-1 sm:grid sm:space-x-0">
             <Button type="submit" variant="outline" disabled={busy} className="coarse:h-11">Zapisz</Button>

@@ -12,6 +12,7 @@ import { reportGeoStore } from "@/lib/study/reportPrefs";
 import { downloadSiteZip } from "@/lib/study/siteZip";
 import { shrinkSitePhotos } from "@/lib/study/photoShrink";
 import { buildHandover, handoverText } from "@/lib/study/handover";
+import { docDate, docLangOf, docName, docT } from "@/lib/study/docLang";
 import { getSitePoints } from "@/lib/study/pointsStore";
 import type { HandoverPdfPhoto } from "@/lib/study/handoverPdf";
 import { dimensionsLine } from "@/lib/study/dimensions";
@@ -84,8 +85,8 @@ export function useSiteCardActions({
   /** P3.4: `scope` — id pomieszczeń odbioru częściowego; pusty = cała budowa. */
   async function shareHandover(scope: readonly string[] = []) {
     if (!site) return;
-    const text = handoverText(buildHandover(journal, site, Date.now(), getSitePoints(site.id), scope));
-    const outcome = await shareOrCopy({ title: `Protokół odbioru — ${site.name}`, text });
+    const text = handoverText(buildHandover(journal, site, Date.now(), getSitePoints(site.id), scope, docLangOf(site)));
+    const outcome = await shareOrCopy({ title: `${docT(docLangOf(site), "Protokół odbioru")} — ${site.name}`, text });
     if (outcome === "copied") toast.success("Skopiowano tekst protokołu");
     else if (outcome === "failed") copyFailed();
   }
@@ -95,7 +96,9 @@ export function useSiteCardActions({
     if (!site) return;
     setPdfBusy(true);
     try {
-      const h = buildHandover(journal, site, Date.now(), getSitePoints(site.id), scope);
+      const lang = docLangOf(site);
+      const photoDate = (at: number) => (lang === "pl" ? dateLocal(new Date(at)) : docDate(lang, at));
+      const h = buildHandover(journal, site, Date.now(), getSitePoints(site.id), scope, lang);
       // Leniwie jak generator niżej; czyści też metadane zdjęć (GPS).
       const { blobToDataUrl, skippedPhotosNote } = await import("@/lib/study/pdfWriter");
       // Zdjęcia bez pliku na tym telefonie (nie dojechały z innego urządzenia); zbiór, bo zdjęcie z pary bywa też w zwykłych.
@@ -106,10 +109,10 @@ export function useSiteCardActions({
         if (!rec) { missing.add(ref); continue; }
         const entry = journal.find((e) => e.images.includes(ref));
         const dataUrl = await blobToDataUrl(new Blob([rec.bytes], { type: rec.type }));
-        const base = entry?.captions?.[ref] ?? (entry ? dateLocal(new Date(entry.at)) : "");
+        const base = docName(lang, entry?.captions?.[ref] ?? "") || (entry ? photoDate(entry.at) : "");
         // B3.3: wymiary zdjęcia trafiają do podpisu w protokole („… · wymiary: 35 cm, 120 cm”).
         const dims = dimensionsLine(entry?.dimensions?.[ref]);
-        photos.push({ dataUrl, caption: dims ? `${base}${base ? " · " : ""}wymiary: ${dims}` : base });
+        photos.push({ dataUrl, caption: dims ? `${base}${base ? " · " : ""}${docT(lang, "wymiary")}: ${dims}` : base });
       }
       // P2.5: pary punktów (przed zakryciem → po montażu) — kolejno, po dwa zdjęcia na rząd.
       const pairPhotos: HandoverPdfPhoto[] = [];
@@ -121,8 +124,8 @@ export function useSiteCardActions({
         if (!b || !a) continue;
         const label = `${room.name} — ${p.label}`;
         pairPhotos.push(
-          { dataUrl: await blobToDataUrl(new Blob([b.bytes], { type: b.type })), caption: `${label}: przed zakryciem, ${dateLocal(new Date(p.pair.before.at))}` },
-          { dataUrl: await blobToDataUrl(new Blob([a.bytes], { type: a.type })), caption: `${label}: po montażu, ${dateLocal(new Date(p.pair.after.at))}` },
+          { dataUrl: await blobToDataUrl(new Blob([b.bytes], { type: b.type })), caption: `${label}: ${docT(lang, "przed zakryciem")}, ${photoDate(p.pair.before.at)}` },
+          { dataUrl: await blobToDataUrl(new Blob([a.bytes], { type: a.type })), caption: `${label}: ${docT(lang, "po montażu")}, ${photoDate(p.pair.after.at)}` },
         );
       }
       // Generator PDF leniwie: rzadko używany, poza precache (jak sam jsPDF).
@@ -136,9 +139,9 @@ export function useSiteCardActions({
       if (company === null) return;
       const [{ generateDocumentFingerprint, fingerprintCode }, { registerFingerprint }] = await Promise.all([import("@/lib/study/documentFingerprint"), import("@/lib/study/fingerprintStore")]);
       const fp = await generateDocumentFingerprint(JSON.stringify({ v: 1, company, handover: h, captions: [...photos, ...pairPhotos].map((p) => p.caption) })).catch(() => null);
-      const blob = await buildHandoverPdf(h, { company, photos, pairPhotos, signatureDataUrl, ...(fp ? { footer: `Odcisk dokumentu: ${fingerprintCode(fp.hash)}` } : {}) });
+      const blob = await buildHandoverPdf(h, { company, photos, pairPhotos, signatureDataUrl, ...(fp ? { footer: `${docT(lang, "Odcisk dokumentu")}: ${fingerprintCode(fp.hash)}` } : {}) });
       if (fp) registerFingerprint({ hash: fp.hash, site: site.name, kind: "protokół odbioru", at: fp.date });
-      const outcome = await sharePdf(blob, handoverPdfName(site.name));
+      const outcome = await sharePdf(blob, handoverPdfName(site.name, lang));
       const skipped = skippedPhotosNote(missing.size, 0);
       if (outcome === "downloaded") toast.success("Zapisano protokół PDF", skipped ? { description: skipped } : undefined);
       else if (skipped) toast.warning(skipped);

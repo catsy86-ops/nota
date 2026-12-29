@@ -160,20 +160,24 @@ export function signatureImageType(b: Uint8Array): "image/png" | "image/jpeg" | 
 
 type JsPdf = InstanceType<typeof import("jspdf").default>;
 
+/** Napisy, które dokłada sam zapis PDF; inny język dokumentu podaje `docPdfWords` (`docLang.ts`). */
+interface PdfWords { signedBy: string; date: string; page: string; of: string; photoFailed: string }
+const PL_WORDS: PdfWords = { signedBy: "Podpisał", date: "Data", page: "Strona", of: "z", photoFailed: "zdjęcia nie udało się wczytać" };
+
 export class PdfWriter {
   readonly doc: JsPdf;
   y = MARGIN;
 
-  private constructor(doc: JsPdf) {
+  private constructor(doc: JsPdf, private readonly words: PdfWords) {
     this.doc = doc;
   }
 
   /** Nowy dokument A4 z obiema wagami czcionki. */
-  static async create(): Promise<PdfWriter> {
+  static async create(words: PdfWords = PL_WORDS): Promise<PdfWriter> {
     const { default: jsPDF } = await import("jspdf");
     const doc = new jsPDF({ unit: "mm", format: "a4" });
     await addPdfFonts(doc);
-    return new PdfWriter(doc);
+    return new PdfWriter(doc, words);
   }
 
   ensure(h: number) {
@@ -294,7 +298,7 @@ export class PdfWriter {
       } catch {
         doc.setFont(FONT_ID, "normal");
         doc.setFontSize(PDF_TYPE.small);
-        this.put("(zdjęcia nie udało się wczytać)", x, this.y + 5);
+        this.put(`(${this.words.photoFailed})`, x, this.y + 5);
       }
       doc.setFont(FONT_ID, "normal");
       doc.setFontSize(PDF_TYPE.small);
@@ -362,7 +366,7 @@ export class PdfWriter {
     }
     this.line(`${first}${blank}`, 10);
     this.gap(2);
-    this.line(signed ? `Podpisał: ${signed.caption}` : "Data: ____________________", 10);
+    this.line(signed ? `${this.words.signedBy}: ${signed.caption}` : `${this.words.date}: ____________________`, 10);
   }
 
   /** Numery stron, opcjonalna stopka po lewej (np. odcisk dokumentu) i zwrot pliku. */
@@ -373,7 +377,7 @@ export class PdfWriter {
       doc.setPage(p);
       doc.setFont(FONT_ID, "normal");
       doc.setFontSize(PDF_TYPE.small);
-      this.put(`Strona ${p} z ${total}`, PAGE_W - MARGIN, PAGE_H - 8, "right");
+      this.put(`${this.words.page} ${p} ${this.words.of} ${total}`, PAGE_W - MARGIN, PAGE_H - 8, "right");
       if (footer) this.put(footer, MARGIN, PAGE_H - 8);
     }
     return doc.output("blob");

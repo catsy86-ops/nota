@@ -15,6 +15,7 @@ import { SITE_MAX } from "./journalEntry";
 import { type StudyState } from "./studyDump";
 import { getStudy, siteDirectoryOf } from "./studyProjection";
 import { followTrade } from "./tradePrefs";
+import { docLangOf, type DocLang } from "./docLang";
 
 /** Akcje kart budów (H0.2, z `store.ts`): dane karty, listy (etapy, braki, zamówienia, godziny, dokumenty, serwis, plan) i pola. */
 
@@ -224,6 +225,14 @@ function writeTrade(id: string, trade: string) {
 export function replaceStages(id: string, stages: SiteStage[]) {
   setSiteStages(id, []);
   setSiteStages(id, stages);
+}
+
+/** Język dokumentów dla klienta z tej budowy; polski = bez pola w karcie. */
+export function setSiteDocLang(id: string, lang: DocLang) {
+  const prev = findSite(getStudy(), id);
+  if (!prev || docLangOf(prev) === lang) return;
+  const { stored: _s, count: _c, open: _o, first: _f, last: _l, docLang: _d, ...card } = prev;
+  yStudy.saveSite(lang === "pl" ? card : { ...card, docLang: lang });
 }
 
 /** Koniec gwarancji („2028-10-16”) albo `null` — bez gwarancji. */

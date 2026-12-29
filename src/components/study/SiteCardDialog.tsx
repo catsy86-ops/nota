@@ -54,6 +54,8 @@ import { QuickLink } from "./QuickLink";
 import { DayHoursDialog } from "./DayHoursDialog";
 import { RecipientsForm } from "./RecipientsForm";
 import { buildHandover, signatureStale } from "@/lib/study/handover";
+import { docLangOf } from "@/lib/study/docLang";
+import { setSiteDocLang } from "@/lib/study/siteActions";
 import { money } from "@/lib/study/billing";
 import { useReceivables } from "@/lib/study/receivablesStore";
 import { canViewTransition, withViewTransition } from "@/lib/viewTransition";
@@ -527,9 +529,11 @@ export function SiteCardDialog({
       )}
       {site && (
         <HandoverDialog site={site} rooms={sitePoints.rooms} scope={scope} onScope={setScope} stale={signStale} busy={pdfBusy}
+          lang={docLangOf(site)} onLang={(l) => setSiteDocLang(site.id, l)}
+          untranslated={win.open.handover && docLangOf(site) !== "pl" ? buildHandover(journal, site, site.created, sitePoints, scope, docLangOf(site)).untranslated : []}
           open={win.open.handover} onOpenChange={win.toggler("handover")} onSign={() => win.show("sign")}
           onPdf={() => void pdfHandover(scope)} onText={() => void shareHandover(scope)}
-          onPrint={() => win.setHandover(buildHandover(journal, site, Date.now(), sitePoints, scope))} />
+          onPrint={() => win.setHandover(buildHandover(journal, site, Date.now(), sitePoints, scope, docLangOf(site)))} />
       )}
       {site && <SiteSignatureDialog site={site} rooms={sitePoints.rooms} scope={scope} stale={signStale} open={win.open.sign} onOpenChange={win.toggler("sign")} />}
       {site && <SitePackageExportDialog site={site} open={win.open.send} onOpenChange={win.toggler("send")} />}
