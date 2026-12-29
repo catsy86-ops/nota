@@ -80,3 +80,6 @@ koncowka.md
 
 # Dane lokalnego przekaźnika
 relay-server/data/
+
+# Aplikacja na komputer (desktop/): gotowy instalator
+dist-desktop/

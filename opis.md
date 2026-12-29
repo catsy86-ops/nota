@@ -12,7 +12,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 | Praca | [`docs/opis/praca.md`](docs/opis/praca.md) | 192 |
 | Osobiste: Ćwiczenia, Długi, Skarbiec | [`docs/opis/osobiste.md`](docs/opis/osobiste.md) | 67 |
 | Dane, synchronizacja i kopie | [`docs/opis/dane.md`](docs/opis/dane.md) | 56 |
-| Powłoka, Ustawienia i telefon | [`docs/opis/powloka.md`](docs/opis/powloka.md) | 59 |
+| Powłoka, Ustawienia i telefon | [`docs/opis/powloka.md`](docs/opis/powloka.md) | 60 |
 | Wygląd i ruch | [`docs/opis/wyglad.md`](docs/opis/wyglad.md) | 79 |
 | Wspólne | [`docs/opis/wspolne.md`](docs/opis/wspolne.md) | 40 |
 | Jakość, architektura i testy | [`docs/opis/jakosc.md`](docs/opis/jakosc.md) | 99 |
@@ -517,6 +517,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Pobieranie APK ze strony (2026-12-28)
 - Android: informacja o nowej wersji (2026-12-28)
 - Android: PDF i DXF z innej aplikacji (2026-12-28)
+- Komputer — aplikacja na Windows (Electron, 2026-12-29)
 - Pasek boczny — „Trening mózgu” (2026-10-22)
 - Pasek boczny — grupy i nazwa „Terminy” (PW-1, PW-4, 2026-10-26)
 - Ukrywanie działów (PW-3, 2026-10-26)

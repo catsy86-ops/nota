@@ -8,7 +8,7 @@ import { ResetSectionButton, Section, ToggleRow } from "./SettingsShared";
 import { ReviewSettings } from "./ReviewSettings";
 import { PushSettings } from "./PushSettings";
 import { getNotificationPermission } from "@/lib/notificationPermission";
-import { isNativeShell } from "@/lib/native/platform";
+import { isDesktopShell, isNativeShell } from "@/lib/native/platform";
 import { setBadgeEnabled, setInboxBadgeEnabled, useBadgeEnabled, useInboxBadgeEnabled } from "@/lib/overdueBadge";
 import { setReportNudges, useReportNudges } from "@/lib/study/reportNudgePrefs";
 
@@ -23,6 +23,13 @@ function NotificationStatus() {
   const state = getNotificationPermission();
   // APK: powiadomienia idą przez „Alarmy telefonu” niżej — karta o przeglądarce tylko by myliła.
   if (isNativeShell()) return null;
+  if (isDesktopShell()) return (
+    <Section title="Powiadomienia na komputerze">
+      <p className="ui-hint">
+        Przypomnienia przychodzą, gdy aplikacja jest otwarta, także zminimalizowana. Po zamknięciu okna zadzwoni tylko telefon z tymi samymi notatkami.
+      </p>
+    </Section>
+  );
   return (
     <Section title="Status powiadomień w przeglądarce">
       <p className={cn("text-xs", state === "denied" ? "text-destructive-ink" : "text-muted-foreground")}>

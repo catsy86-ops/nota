@@ -50,7 +50,7 @@ import "./lib/frameLook";
 import "./lib/glowLook";
 // Styl na noc (plan motywów 1.4): przełącza styl o zadanej porze, także zaraz po starcie.
 import "./lib/skinSchedule";
-import { isNativeShell } from "@/lib/native/platform";
+import { isNativeShell, isPackagedApp } from "@/lib/native/platform";
 import { registerServiceWorker, applyServiceWorkerUpdate, SW_UPDATE_EVENT } from "./lib/registerSW";
 import { getAutoUpdate } from "./lib/autoUpdate";
 import { hasUnsavedWork } from "./lib/saveStatus";
@@ -80,8 +80,8 @@ watchDocGeneration();
 
 // Z-13.4: w APK `navigator.share` z plikami przez wtyczkę (WebView go nie ma); PWA modułu nie pobiera.
 if (isNativeShell()) void import("@/lib/native/fileShare").then((m) => m.installNativeFiles());
-// APK nie aktualizuje się sam: raz dziennie pytanie o nowsze wydanie, po starcie i bez pośpiechu.
-if (isNativeShell()) window.setTimeout(() => void import("@/lib/native/apkUpdate").then((m) => m.startApkUpdates(), () => undefined), 8_000);
+// APK i aplikacja na komputer nie aktualizują się same: raz dziennie pytanie o nowsze wydanie, po starcie i bez pośpiechu.
+if (isPackagedApp()) window.setTimeout(() => void import("@/lib/native/apkUpdate").then((m) => m.startApkUpdates(), () => undefined), 8_000);
 
 // Q3.7: `/?link=web+notatnik:…` z protokołu w manifeście → adres w aplikacji, zanim router go przeczyta.
 applyProtocolLink();

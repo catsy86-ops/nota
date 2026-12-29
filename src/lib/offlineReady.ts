@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from "react";
-import { isNativeShell } from "@/lib/native/platform";
+import { isPackagedApp } from "@/lib/native/platform";
 import { subscribeSwInfo, swRegistering } from "@/lib/registerSW";
 
 /**
@@ -112,7 +112,7 @@ let poll: number | undefined;
 let silent = 0;
 async function refresh(): Promise<void> {
   window.clearTimeout(poll);
-  if (isNativeShell()) { set({ kind: "ready" }); return; }
+  if (isPackagedApp()) { set({ kind: "ready" }); return; }
   const registering = swRegistering();
   if (!registering) { set({ kind: "unsupported" }); return; }
   await registering;

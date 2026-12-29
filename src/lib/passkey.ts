@@ -1,5 +1,6 @@
 import { fromB64u, toB64u } from "@/lib/vault";
 import { APP_NAME } from "@/lib/appName";
+import { isDesktopShell } from "@/lib/native/platform";
 
 /**
  * Passkey z rozszerzeniem PRF (V-4). Tylko przeglądarka: WebAuthn. Wynik PRF to 32 bajty, które owijają
@@ -14,9 +15,9 @@ export class PasskeyError extends Error {
   }
 }
 
-/** Czy przeglądarka ma API passkeys w ogóle (sama obecność nie gwarantuje PRF — to sprawdza rejestracja). */
+/** Czy przeglądarka ma API passkeys w ogóle; w aplikacji na komputer jest, ale odrzuca adres `app://` (sama obecność nie gwarantuje PRF — to sprawdza rejestracja). */
 export function passkeyApiAvailable(): boolean {
-  return typeof window !== "undefined" && typeof window.PublicKeyCredential === "function" && typeof navigator.credentials?.create === "function";
+  return typeof window !== "undefined" && !isDesktopShell() && typeof window.PublicKeyCredential === "function" && typeof navigator.credentials?.create === "function";
 }
 
 /** Czy platforma ma authenticator z weryfikacją użytkownika (odcisk, twarz). */

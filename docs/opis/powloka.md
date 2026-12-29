@@ -204,6 +204,28 @@ Dział opisany w jednym miejscu; obejmuje fazy 1–3 planu z 2026-10-19 i zgodę
 - `c2eeb7f` (2026-10-20) — zgoda na dyktowanie i porządki.
 - `ed7d2ce` — hash w `opis.md`.
 
+## Komputer — aplikacja na Windows (Electron, 2026-12-29)
+
+- **Co robi.** Ta sama aplikacja w osobnym oknie, z instalatorem `notki-komputer.exe`. Działa bez internetu, pamięta położenie okna, a linki otwiera w domyślnej przeglądarce. W pasku bocznym strony, tylko na Windows, jest „Pobierz na komputer (Windows)”.
+- **Gdzie jest.**
+  - `desktop/main.mjs`: okno i proces główny. `desktop/lib.mjs`: czyste funkcje (pliki, nagłówki, adresy, zgody, położenie okna).
+  - `desktop/build.mjs`: instalator (electron-builder, NSIS). `desktop/smoke.mjs`: próba w prawdziwym oknie.
+  - W aplikacji: `isDesktopShell()` i `isPackagedApp()` w `src/lib/native/platform.ts`, `DesktopDownloadButton.tsx`, `DesktopDownloadDialog.tsx`.
+- **Jak działa.**
+  - Pliki z `dist/` idą spod `app://notki`, z nagłówkami z `vercel.json` (CSP ma jedno źródło). Adres widoku, który nie jest plikiem, dostaje `index.html`.
+  - Strona nie ma dostępu do Node ani mostka `preload`; działa w piaskownicy. Nawigacja poza aplikację jest blokowana, a systemowi trafiają tylko adresy `http(s)`, `mailto`, `tel` i `sms`. Zgody dostaje tylko własna strona, z listy. Bezpieczniki Electrona wyłączają uruchamianie jako Node i podmianę plików programu.
+  - Service workera nie ma: pliki są na dysku. Dlatego powiadomienia idą przez `new Notification()`.
+  - Zależności Electrona są w osobnym `desktop/package.json`, żeby zwykłe `npm ci` ich nie pobierało.
+  - Nowa wersja: to samo pytanie do GitHuba co w APK (`apkUpdate.ts`), ale tylko gdy wydanie ma plik `notki-komputer.exe`.
+- **Ograniczenia i pułapki.**
+  - Nie zmieniaj `app://notki`: nowy adres to pusta baza danych.
+  - Dane są osobne od przeglądarki. Przenosi je kopia albo synchronizacja. Odinstalowanie ich nie usuwa.
+  - Przypomnienia przychodzą tylko przy otwartej aplikacji, także zminimalizowanej.
+  - Plik nie ma podpisu wydawcy, więc Windows ostrzega przy instalacji.
+  - Passkey w Skarbcu jest ukryty, bo Chromium odrzuca WebAuthn pod własnym protokołem. Zostaje hasło.
+  - `build.mjs` bierze numer z `APP_VERSION`. Czwarty człon (drugie wydanie dnia) odpada, bo instalator wymaga trzech.
+- **Testy.** `src/test/desktopShell.test.ts`, `src/lib/native/apkUpdate.test.ts`; w oknie: `npm run build`, potem `npm --prefix desktop run smoke`.
+
 ## Pasek boczny — „Trening mózgu” (2026-10-22)
 
 Pozycja w stopce paska bocznego (`src/components/AppSidebar.tsx`, nad „Narzędzia”), otwiera https://neuroklik.vercel.app/ w nowej karcie. Adres w małym module `src/lib/neuroklik.ts` (pasek boczny jest w paczce startowej, więc nie ciągnie tam logiki zmian). Ta sama strona jest na karcie Dziś (`BrainTrainingCard`).

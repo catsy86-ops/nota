@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { buildClipperBookmarklet } from "@/lib/clipperBookmarklet";
 import { Section } from "./SettingsShared";
 import { APP_NAME } from "@/lib/appName";
+import { isPackagedApp } from "@/lib/native/platform";
 
 /** Zakładka „Zapisz w NOTKI”: przeciągnij na pasek zakładek, klikaj na dowolnej stronie. */
 export function ClipperSettings() {
@@ -14,6 +15,8 @@ export function ClipperSettings() {
   // React nie przepuszcza `javascript:` w `href`, więc adres trafia przez DOM.
   useEffect(() => { linkRef.current?.setAttribute("href", code); }, [code]);
 
+  // Zakładka otwiera adres aplikacji w przeglądarce, a aplikacja z pliku takiego adresu nie ma.
+  if (isPackagedApp()) return null;
   return (
     <Section title="Zakładka do zapisu stron">
       <p className="ui-hint">

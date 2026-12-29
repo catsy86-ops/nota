@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { isNativeShell } from "@/lib/native/platform";
+import { isPackagedApp } from "@/lib/native/platform";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -26,9 +26,9 @@ function isAndroid(): boolean {
 
 function isInStandaloneMode(): boolean {
   if (typeof window === "undefined") return false;
-  // W APK nie ma czego instalować, a WebView nie zgłasza trybu `standalone`.
+  // W APK i w aplikacji na komputer nie ma czego instalować, a WebView nie zgłasza trybu `standalone`.
   return (
-    isNativeShell() ||
+    isPackagedApp() ||
     window.matchMedia?.("(display-mode: standalone)").matches ||
     (navigator as unknown as { standalone?: boolean }).standalone === true
   );

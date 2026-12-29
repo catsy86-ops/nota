@@ -4,10 +4,11 @@ import { getAutoUpdate } from "@/lib/autoUpdate";
 import { logDiag } from "@/lib/diagnostics";
 import { endpointFetch } from "@/lib/net/endpoints";
 import { apkStore as store, isNewer } from "./apkNews";
-import { APK_LATEST_API, APK_URL } from "./apkRelease";
+import { APK_LATEST_API, APK_URL, DESKTOP_FILE, DESKTOP_URL } from "./apkRelease";
+import { isDesktopShell } from "./platform";
 
 /**
- * Nowy APK: aplikacja z pliku nie aktualizuje się sama, więc raz dziennie pyta GitHuba o numer najnowszego wydania
+ * Nowy APK albo plik na komputer: aplikacja z pliku nie aktualizuje się sama, więc raz dziennie pyta GitHuba o numer najnowszego wydania
  * i mówi o nim raz (dymek z „Pobierz”); potem zostaje kropka na „Więcej” i linijka w Aktualizacjach (`useNewApk`). Ręcznie: Ustawienia → Aktualizacje. Moduł wczytywany tylko w powłoce.
  */
 const DAY_MS = 24 * 3600_000;
@@ -19,8 +20,12 @@ export async function checkApk(): Promise<{ newer: string } | "current" | "offli
   try {
     const res = await endpointFetch(APK_LATEST_API, { credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store", signal: AbortSignal.timeout(15_000) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const tag = /^v(\d{1,4}(?:\.\d{1,4}){1,3})$/.exec(String((await res.json() as { tag_name?: unknown }).tag_name))?.[1];
+    const release = await res.json() as { tag_name?: unknown; assets?: { name?: unknown }[] };
+    const tag = /^v(\d{1,4}(?:\.\d{1,4}){1,3})$/.exec(String(release.tag_name))?.[1];
     if (!tag) throw new Error("nieznany numer wydania");
+    // Wydanie bez pliku na komputer (np. sam APK): nie ma czego pobrać, więc nie mówimy o nowej wersji.
+    const forUs = !isDesktopShell() || (Array.isArray(release.assets) && release.assets.some((a) => a?.name === DESKTOP_FILE));
+    if (!forUs) { store.set({ ...store.get(), at: Date.now() }); return "current"; }
     store.set({ ...store.get(), at: Date.now(), latest: tag });
     return isNewer(tag, APP_VERSION) ? { newer: tag } : "current";
   } catch (e) {
@@ -29,9 +34,9 @@ export async function checkApk(): Promise<{ newer: string } | "current" | "offli
   }
 }
 
-/** Adres spoza aplikacji powłoka otwiera w przeglądarce telefonu — tam plik się pobiera i daje zainstalować. */
+/** Adres spoza aplikacji powłoka otwiera w przeglądarce — tam plik się pobiera i daje zainstalować. */
 export function downloadApk(): void {
-  window.open(APK_URL, "_blank", "noopener");
+  window.open(isDesktopShell() ? DESKTOP_URL : APK_URL, "_blank", "noopener");
 }
 
 export function tellNewApk(version: string): void {

@@ -2,7 +2,7 @@ import type { View } from "@/lib/types/view";
 import { createPersistedStore } from "@/lib/persistedStore";
 import { POWLOKA } from "@/lib/storage/names";
 import { hiddenViewsStore } from "@/lib/hiddenViews";
-import { isNativeShell } from "@/lib/native/platform";
+import { isPackagedApp } from "@/lib/native/platform";
 import { isRestorablePath, readLastSeen, RESUME_TODAY_AFTER_MS, type LastSeen } from "@/lib/resumeView";
 import { parseViewRoute, viewPath } from "@/lib/viewRoute";
 
@@ -23,7 +23,7 @@ export const useStartView = () => startViewStore.use();
 
 /** Tylko zainstalowana aplikacja wraca do ostatniego miejsca: w karcie przeglądarki adres wybiera użytkownik. */
 export function isInstalledApp(): boolean {
-  return isNativeShell() || (typeof window.matchMedia === "function" && window.matchMedia("(display-mode: standalone)").matches);
+  return isPackagedApp() || (typeof window.matchMedia === "function" && window.matchMedia("(display-mode: standalone)").matches);
 }
 
 function isHiddenPath(path: string, hidden: readonly string[]): boolean {

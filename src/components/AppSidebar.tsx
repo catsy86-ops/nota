@@ -23,6 +23,7 @@ import { useLongPress } from "@/hooks/useLongPress";
 import { openQuickPresets } from "@/lib/quickPresets";
 import { InstallAppButton } from "@/components/InstallAppButton";
 import { ApkDownloadButton } from "@/components/ApkDownloadButton";
+import { DesktopDownloadButton } from "@/components/DesktopDownloadButton";
 import { NMonogramLogo } from "@/components/NMonogramLogo";
 import { AnimatedTagline } from "@/components/AnimatedTagline";
 import { NotkiLogo } from "@/components/NotkiLogo";
@@ -513,6 +514,7 @@ function AppSidebarImpl({
                       buttonProps={{ "aria-label": "Trening mózgu (otwiera się w nowej karcie)" }}
                     />
                     <InstallAppButton />
+                    <DesktopDownloadButton />
                     <ApkDownloadButton />
                   </div>
                 )}

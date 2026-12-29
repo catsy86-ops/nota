@@ -2,7 +2,7 @@
  * Jedyne miejsce rejestracji service workera aplikacji.
  * Nigdy nie rejestruje w dev ani w iframe (`?sw=off` też wyłącza).
  */
-import { isNativeShell } from "@/lib/native/platform";
+import { isPackagedApp } from "@/lib/native/platform";
 import { hasUnsavedWork } from "@/lib/saveStatus";
 import { SIGNALS } from "@/lib/storage/names";
 import { AUTO_UPDATE_CHECK_MS, getAutoUpdate, idleFor, mayReloadAfterSwap, shouldAutoApply, trackActivity, updateHeld } from "@/lib/autoUpdate";
@@ -167,8 +167,8 @@ export function registerServiceWorker() {
   const inIframe = window.self !== window.top;
   const swOff = new URLSearchParams(window.location.search).get("sw") === "off";
 
-  // APK: pliki są w paczce aplikacji, a nowa wersja to nowy APK — worker tylko trzymałby stare.
-  if (!import.meta.env.PROD || inIframe || swOff || isNativeShell()) {
+  // APK i aplikacja na komputer: pliki są w paczce, a nowa wersja to nowy plik — worker tylko trzymałby stare.
+  if (!import.meta.env.PROD || inIframe || swOff || isPackagedApp()) {
     void unregisterAppSW();
     return;
   }

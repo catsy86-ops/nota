@@ -61,17 +61,19 @@ npm run dev
 | `npm run preview` | Pokazuje zbudowaną wersję |
 | `npm test` | Testy jednostkowe (Vitest) |
 | `npm run test:e2e` | Testy w przeglądarce (Playwright); za pierwszym razem uruchom `npx playwright install chromium webkit` oraz `npm ci` w `relay-server/` |
+| `npm run build:desktop` | Buduje instalator na Windows do `dist-desktop/`; za pierwszym razem uruchom `npm --prefix desktop ci` |
 | `npm run typecheck` i `npm run lint` | Sprawdzają typy i styl kodu |
 
 ## Jak jest zbudowana
 
-React, TypeScript, Vite i Tailwind. Dane trzyma dokument [Yjs](https://yjs.dev) w IndexedDB, więc zmiany z dwóch urządzeń scalają się bez konfliktów. Aplikacja na Androida korzysta z Capacitora.
+React, TypeScript, Vite i Tailwind. Dane trzyma dokument [Yjs](https://yjs.dev) w IndexedDB, więc zmiany z dwóch urządzeń scalają się bez konfliktów. Aplikacja na Androida korzysta z Capacitora, a aplikacja na komputer z Electrona.
 
 | Katalog | Zawartość |
 |---|---|
 | `src/` | Aplikacja: `components/` (ekrany), `lib/` (logika i dane), `hooks/` |
 | `e2e/` | Testy w przeglądarce i wzorce zrzutów ekranu |
 | `android/` | Projekt aplikacji na Androida |
+| `desktop/` | Aplikacja na Windows (Electron) |
 | `relay-server/` | Szyfrowany przekaźnik synchronizacji (opcjonalny) |
 | `push-server/` | Powiadomienia przy zamkniętej aplikacji (opcjonalny) |
 | `signaling-server/` | Łączenie urządzeń bezpośrednio (opcjonalny) |

@@ -7,7 +7,7 @@ import tseslint from "typescript-eslint";
 export default tseslint.config(
   // .claude/ trzyma worktree agentów (osobne kopie repo) — lintuje się je w ich własnym katalogu.
   // android/ nie ma źródeł JS/TS: tylko wynik Gradle i `assets/public` (kopia `dist` z `npx cap sync`).
-  { ignores: ["dist", "coverage", ".claude", ".stryker-tmp", "android"] },
+  { ignores: ["dist", "dist-desktop", "coverage", ".claude", ".stryker-tmp", "android"] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ["**/*.{ts,tsx}"],

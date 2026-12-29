@@ -1,4 +1,4 @@
-import { isNativeShell } from "@/lib/native/platform";
+import { isDesktopShell, isNativeShell } from "@/lib/native/platform";
 import { logNotify } from "@/lib/push/history";
 import { markShown, wasShown } from "@/lib/push/shown";
 import { pushPrefs } from "@/lib/push/prefs";
@@ -61,7 +61,8 @@ function show(title: string, o: SystemNotificationOptions): void {
   };
   // C4: historia powiadomień; stuknięcie i przyciski dopisuje worker (`data.src`).
   void logNotify({ at: Date.now(), src: "tab", ev: "shown", title, url: o.url });
-  if ("serviceWorker" in navigator) {
+  // Aplikacja na komputer nie ma workera, a `ready` nigdy by się nie spełniło i powiadomienie by przepadło.
+  if ("serviceWorker" in navigator && !isDesktopShell()) {
     navigator.serviceWorker.ready
       .then((r) => r.showNotification(title, options))
       .catch(() => fallback(title, options, o.url));

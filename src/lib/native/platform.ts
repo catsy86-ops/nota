@@ -16,3 +16,11 @@ export function isNativeShell(): boolean {
     return false;
   }
 }
+
+/** Aplikacja na komputer (Electron, `desktop/`): pliki idą z dysku spod `app://notki`. */
+export function isDesktopShell(): boolean {
+  return typeof location !== "undefined" && location.protocol === "app:";
+}
+
+/** Program zainstalowany z pliku (APK albo komputer): bez service workera, a nowa wersja to nowy plik. */
+export const isPackagedApp = (): boolean => isNativeShell() || isDesktopShell();

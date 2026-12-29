@@ -1,7 +1,7 @@
 import type { SettingsTab } from "@/lib/settingsDeepLink";
 import { foldName } from "@/lib/study/siteKey";
 import { getInvoicing } from "@/lib/study/invoicing";
-import { isNativeShell } from "@/lib/native/platform";
+import { isNativeShell, isPackagedApp } from "@/lib/native/platform";
 import { pushPrefs } from "@/lib/push/prefs";
 
 /**
@@ -22,8 +22,8 @@ interface SettingsEntry {
   also?: readonly string[];
   /** Id elementu, gdy miejsce nie ma nagłówka ani przełącznika o tym tytule. */
   at?: string;
-  /** Sekcja jest tylko w przeglądarce, w APK, przy powiadomieniach działających po zamknięciu (`push`), z zapisem do plików, z klawiaturą albo przy włączonym „Wystawiam faktury”. */
-  only?: "web" | "native" | "push" | "files" | "keyboard" | "invoices";
+  /** Sekcja jest poza APK (`web`), tylko w przeglądarce (`browser`, bez aplikacji na komputer), w APK, przy powiadomieniach działających po zamknięciu (`push`), z zapisem do plików, z klawiaturą albo przy włączonym „Wystawiam faktury”. */
+  only?: "web" | "browser" | "native" | "push" | "files" | "keyboard" | "invoices";
 }
 
 const ADV = "wyglad-zaawansowane-tresc";
@@ -84,7 +84,7 @@ export const SETTINGS_INDEX: readonly SettingsEntry[] = [
   { title: "Przypomnienie „Dziś”", tab: "notifications", prefix: true, words: "powiadomienia codziennie rano" },
   { title: "Przypomnienie „Ten tydzień”", tab: "notifications", prefix: true, words: "powiadomienia tydzień plan" },
   { title: "Prywatne notatki", tab: "general", words: "skarbiec hasło blokada sejf" },
-  { title: "Zakładka do zapisu stron", tab: "general", words: "clipper przeglądarka strony" },
+  { title: "Zakładka do zapisu stron", tab: "general", only: "browser", words: "clipper przeglądarka strony" },
   { title: "Dyktowanie głosem", tab: "general", words: "mikrofon mowa" },
   { title: "Funkcje w przygotowaniu", tab: "general", words: "eksperymenty flagi funkcje próbne poziomica spadek nfc streszczenie" },
   { title: "Trwałość danych w tej przeglądarce", tab: "backup", also: ["Dane na tym telefonie"], words: "pamięć miejsce" },
@@ -111,6 +111,7 @@ function isAvailable({ only }: SettingsEntry): boolean {
   if (!only) return true;
   if (only === "invoices") return getInvoicing();
   if (only === "web") return !isNativeShell();
+  if (only === "browser") return !isPackagedApp();
   if (only === "native") return isNativeShell();
   // Planuje je telefon (APK) albo własny serwer — bez nich `PushSettings` nie pokazuje przełącznika.
   if (only === "push") return isNativeShell() || pushPrefs.get().enabled;

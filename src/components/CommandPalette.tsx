@@ -34,7 +34,7 @@ import { recentOpenedIds, useLastOpened } from "@/lib/lastOpened";
 import { formatReminderShort } from "@/lib/reminderTime";
 import { searchSettings } from "@/lib/settingsIndex";
 import { requestSettingsSection } from "@/lib/settingsDeepLink";
-import { isNativeShell } from "@/lib/native/platform";
+import { isPackagedApp } from "@/lib/native/platform";
 import { cn } from "@/lib/utils";
 import { useAppFont } from "@/lib/appFont";
 import { shortcutFor } from "@/lib/shortcuts";
@@ -277,8 +277,8 @@ export function CommandPalette({
                   <Link2 className="size-4 mr-2" /> Kopiuj link [[{currentNote.title.trim()}]]
                 </CommandItem>
               )}
-              {/* W APK adres to `https://localhost/…` — poza aplikacją nic nie otworzy, więc polecenia nie ma. */}
-              {!currentNote.trashed && !isNativeShell() && (
+              {/* W APK adres to `https://localhost/…`, na komputerze `app://…` — poza aplikacją nic nie otworzy, więc polecenia nie ma. */}
+              {!currentNote.trashed && !isPackagedApp() && (
                 <CommandItem value="ta notatka kopiuj adres url nfc skrot" onSelect={() => run(() => { void copyNoteAddress(currentNote.id); })}>
                   <Link2 className="size-4 mr-2" /> Kopiuj adres notatki
                 </CommandItem>

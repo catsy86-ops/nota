@@ -1,6 +1,6 @@
 import { dateLocal, dateTimeLong, timeHm } from "@/lib/dateFormat";
 import { dayKey } from "@/lib/dayKey";
-import { isNativeShell } from "@/lib/native/platform";
+import { isDesktopShell, isNativeShell } from "@/lib/native/platform";
 import { SiteStorageSettings } from "./SiteStorageSettings";
 import { yjsStore } from "@/lib/yjsStore";
 import { ignoreDocFormat, useDocFormatStatus } from "@/lib/docFormat";
@@ -84,10 +84,11 @@ function StoragePersistenceStatus() {
 
   if (!info) return null;
   // APK: dane są w pamięci aplikacji, nie przeglądarki — prośba o trwały magazyn nie ma tu sensu (Fala 1, emulator).
-  const native = isNativeShell();
+  const desktop = isDesktopShell();
+  const native = isNativeShell() || desktop;
 
   return (
-    <Section title={native ? "Dane na tym telefonie" : "Trwałość danych w tej przeglądarce"}>
+    <Section title={desktop ? "Dane na tym komputerze" : native ? "Dane na tym telefonie" : "Trwałość danych w tej przeglądarce"}>
       <div className={cn(cardVariant("inset"), "p-3 text-xs space-y-2")}>
         <div className="flex items-center gap-2">
           {native ? (
@@ -98,7 +99,9 @@ function StoragePersistenceStatus() {
             <ShieldAlert className="size-4 text-warning-ink shrink-0" />
           )}
           <p className="text-foreground">
-            {native
+            {desktop
+              ? "Notatki leżą w pamięci aplikacji na tym komputerze, osobno od przeglądarki. Odinstalowanie ich nie usuwa, ale awaria dysku tak — dlatego rób kopie."
+              : native
               ? "Notatki leżą w pamięci aplikacji. Odinstalowanie albo „Wyczyść dane” w ustawieniach Androida usuwa je razem z nią — dlatego rób kopie."
               : info.persisted
               ? "Przeglądarka nie będzie automatycznie czyścić danych aplikacji pod presją miejsca."

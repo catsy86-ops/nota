@@ -5,18 +5,18 @@ import { Button } from "@/components/ui/button";
 import { APP_VERSION } from "@/content/changelog";
 import { setAutoUpdate, useAutoUpdate } from "@/lib/autoUpdate";
 import { useNewApk } from "@/lib/native/apkNews";
-import { isNativeShell } from "@/lib/native/platform";
+import { isPackagedApp } from "@/lib/native/platform";
 import { getSwInfo, refreshToLatest, subscribeSwInfo } from "@/lib/registerSW";
 import { Section, ToggleRow } from "./SettingsShared";
 
 /**
  * Ustawienia → Ogólne → „Aktualizacje”: „Sprawdź aktualizacje” (sprawdza i od razu instaluje nową wersję) i przełącznik
- * auto-aktualizacji (`lib/autoUpdate.ts`). W aplikacji na Androida pyta o nowe wydanie APK (`lib/native/apkUpdate.ts`).
+ * auto-aktualizacji (`lib/autoUpdate.ts`). W aplikacji z pliku (Android, komputer) pyta o nowe wydanie (`lib/native/apkUpdate.ts`).
  */
 export function UpdateSettings() {
   const sw = useSyncExternalStore(subscribeSwInfo, getSwInfo, getSwInfo);
   const auto = useAutoUpdate();
-  const native = isNativeShell();
+  const native = isPackagedApp();
   const newApk = useNewApk();
   const [busy, setBusy] = useState(false);
 
@@ -79,7 +79,7 @@ export function UpdateSettings() {
         checked={auto}
         onCheck={setAutoUpdate}
       />}
-      {/* Bez workera (APK, tryb deweloperski) nie ma czego instalować w tle — przełącznik nic by nie zmieniał. */}
+      {/* Bez workera (APK, komputer, tryb deweloperski) nie ma czego instalować w tle — przełącznik nic by nie zmieniał. */}
       {sw.state !== "off" && <ToggleRow
         label="Aktualizuj automatycznie"
         desc="Nowa wersja instaluje się sama, gdy wyjdziesz z aplikacji albo przez minutę nic nie robisz — nigdy w trakcie pisania. Wyłączone: tylko dymek i przycisk wyżej."

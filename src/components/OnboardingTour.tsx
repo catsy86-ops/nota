@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { openSettingsTab } from "@/lib/settingsDeepLink";
 import { moveRadio } from "@/components/settings/SettingsShared";
 import { haptic } from "@/lib/haptics";
-import { isNativeShell } from "@/lib/native/platform";
+import { isPackagedApp } from "@/lib/native/platform";
 import { usePwaInstall } from "@/hooks/usePwaInstall";
 import { applyPurpose, purposeOf, PURPOSES, whereTips, type Purpose } from "@/lib/purpose";
 import { useBottomSlot } from "@/lib/bottomSlot";
@@ -41,7 +41,7 @@ export function OnboardingTour() {
   const slot = useBottomSlot();
   const trades = useTradePrefs();
   const purpose = purposeOf(hidden);
-  const native = isNativeShell();
+  const native = isPackagedApp();
   const steps = firstRun && isIos && !isInstalled && !native ? [IOS_INSTALL_STEP, ...TOUR_STEPS] : TOUR_STEPS;
   const id = steps[step]?.id;
 

@@ -1,0 +1,19 @@
+{
+  "name": "notki-desktop",
+  "productName": "NOTKI",
+  "version": "0.0.0",
+  "private": true,
+  "description": "NOTKI na komputer",
+  "author": "NOTKI",
+  "type": "module",
+  "main": "main.mjs",
+  "scripts": {
+    "start": "electron .",
+    "dist": "node build.mjs",
+    "smoke": "node smoke.mjs"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  }
+}

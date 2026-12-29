@@ -37,6 +37,18 @@ describe("nowa wersja APK", () => {
     expect(await checkApk()).toBe("offline");
   });
 
+  it("na komputerze mówi tylko o wydaniu, które ma plik na komputer", async () => {
+    vi.stubGlobal("location", { protocol: "app:" });
+    try {
+      const { checkApk } = await load();
+      const withAssets = (names: string[]) => ({ ok: true, status: 200, json: async () => ({ tag_name: "v2027.01.05", assets: names.map((name) => ({ name })) }) });
+      net.endpointFetch.mockResolvedValueOnce(withAssets(["notki.apk"]));
+      expect(await checkApk()).toBe("current");
+      net.endpointFetch.mockResolvedValueOnce(withAssets(["notki.apk", "notki-komputer.exe"]));
+      expect(await checkApk()).toEqual({ newer: "2027.01.05" });
+    } finally { vi.unstubAllGlobals(); }
+  });
+
   it("mówi o wydaniu raz i nie pyta drugi raz tego samego dnia", async () => {
     net.endpointFetch.mockResolvedValue(release("v2027.01.05"));
     (await load()).startApkUpdates();

@@ -11,7 +11,7 @@ import { disablePush, enablePush, pushSupport, sendTestPush } from "@/lib/push/c
 import { cleanPushToken, DEFAULT_MORNING, DEFAULT_QUIET_HOURS, normalizePushServer, pushPrefs, pushToken, PUSH_TOKEN_MAX, setMorningSummary, setPushCategory, setQuietHours, setSnoozeChoice } from "@/lib/push/prefs";
 import { PUSH_CATEGORIES } from "@/lib/push/schedule";
 import { PUSH_SUMMARY_KEY, readPushSummary } from "@/lib/push/summary";
-import { isNativeShell } from "@/lib/native/platform";
+import { isDesktopShell, isNativeShell } from "@/lib/native/platform";
 import { loadNativeSink, nativeAlarmPrefs } from "@/lib/reminders/sink";
 import { cn } from "@/lib/utils";
 import { Section, ToggleRow } from "./SettingsShared";
@@ -41,6 +41,8 @@ const errorText = (e: unknown) => (e instanceof Error ? e.message : "Coś poszł
 const safeGet = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 
 export function PushSettings() {
+  // Komputer: bez service workera nie ma Web Push (stan opisuje `NotificationStatus`).
+  if (isDesktopShell()) return null;
   return isNativeShell() ? <NativeAlarmSettings /> : <WebPushSettings />;
 }
 
