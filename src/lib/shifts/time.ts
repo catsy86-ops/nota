@@ -107,14 +107,15 @@ function nightOverlap(from: number, to: number, nightFrom: number): number {
 
 /**
  * Minuty zmiany w porze nocnej, bez przerwy, jeśli ma godzinę (`breakAt`).
- * Przerwy bez godziny nie odejmujemy — nie wiemy, kiedy była.
+ * Przerwy bez godziny nie odejmujemy — nie wiemy, kiedy była. `extraMin` — odchylenie dnia: dłuższa zmiana dokłada godziny nocne.
  */
-export function nightMinutes(type: Pick<ShiftType, "start" | "end"> & Partial<Pick<ShiftType, "breakMin" | "breakAt">>, nightFrom = 22): number {
+export function nightMinutes(type: Pick<ShiftType, "start" | "end"> & Partial<Pick<ShiftType, "breakMin" | "breakAt">>, nightFrom = 22, extraMin = 0): number {
   const span = shiftSpan(type);
   if (!span) return 0;
+  const to = Math.max(span.from, span.to + extraMin);
   const b = breakOffset({ breakMin: 0, ...type });
-  const inBreak = b === null ? 0 : nightOverlap(span.from + b, span.from + b + (type.breakMin ?? 0), nightFrom);
-  return nightOverlap(span.from, span.to, nightFrom) - inBreak;
+  const inBreak = b === null ? 0 : nightOverlap(Math.min(to, span.from + b), Math.min(to, span.from + b + (type.breakMin ?? 0)), nightFrom);
+  return nightOverlap(span.from, to, nightFrom) - inBreak;
 }
 
 /** 510 → „8 h 30 min”, 480 → „8 h”, 45 → „45 min”, −30 → „−30 min”. */

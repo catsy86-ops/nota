@@ -466,18 +466,21 @@ interface PushSchedulePlan {
 export function buildPushSchedulePlan(input: PushInput): PushSchedulePlan {
   const { now } = input;
   const end = now + horizonOf(input) * DAY_MS;
+  const quiet = input.quiet ? cleanQuietHours(input.quiet) : undefined;
+  // Termin, który minął w trakcie ciszy, czeka na jej koniec: bez cofnięcia o dobę zniknąłby przy odświeżeniu listy w nocy.
+  const since = quiet ? now - DAY_MS : now;
   const groups = [
-    noteItems(input.notes, now, end),
-    studyItems(input, now, end),
+    noteItems(input.notes, since, end),
+    studyItems(input, since, end),
     [...eveningItems(input, now), ...reportItems(input, now), ...shiftAlarmItems(input, now), ...shiftEndItems(input, now)],
   ];
-  const quiet = input.quiet ? cleanQuietHours(input.quiet) : undefined;
   const moved = new Set(quiet ? groups.flat().filter((i) => moveOutOfQuiet(i.at, quiet) !== i.at).map((i) => i.key) : []);
   const ranked = groups
     .flatMap((g, rank) => g.map((item) => ({ item, rank })))
     .filter(({ item }) => !isPushCategoryOff(item.key, input.off))
     // C1: godziny ciszy przesuwają terminy na swój koniec; klucz zostaje (odhaczenie i „już pokazane” bez zmian).
     .map(({ item, rank }) => ({ item: quiet && !QUIET_EXEMPT.some((p) => item.key.startsWith(p)) ? { ...item, at: moveOutOfQuiet(item.at, quiet) } : item, rank }))
+    .filter(({ item }) => item.at > now)
     // Koniec zmiany po ciszy byłby spóźniony o noc, a przycisk zapisuje bieżącą godzinę — takiego nie wysyłamy.
     .filter(({ item }) => !item.key.startsWith("s:") || !quiet || !moved.has(item.key))
     .sort((a, b) => a.item.at - b.item.at || a.rank - b.rank)

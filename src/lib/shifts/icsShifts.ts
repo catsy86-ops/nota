@@ -7,7 +7,8 @@
 import { dayKey } from "@/lib/dayKey";
 import { format } from "date-fns";
 import { pl } from "date-fns/locale";
-import { parseIcs, type IcsEvent } from "@/lib/icsImport";
+import { parseByDay, parseIcs, type IcsEvent } from "@/lib/icsImport";
+import { nthWeekdayOf } from "@/lib/reminderRepeat";
 import { addDaysToKey, parseDayKey } from "@/lib/week";
 import type { DayEntry, ShiftData } from "./model";
 
@@ -80,6 +81,8 @@ export function occurrenceKeys(event: Pick<IcsEvent, "reminder" | "rrule">, toda
   if (!rule.freq) return [first];
   const horizon = rule.untilKey ?? addDaysToKey(todayKey, RECUR_HORIZON_DAYS);
   const keys: string[] = [];
+  const by = parseByDay(event.rrule);
+  if (by && by.days.length > 0) return byDayKeys(rule, by, start, horizon);
   // Pomijanie niepoprawnych miesięcy zabiera iteracje, stąd większy zapas niż limit.
   for (let i = 0; i < MAX_OCCURRENCES * 4 && keys.length < MAX_OCCURRENCES; i++) {
     const at = rule.freq === "MONTHLY"
@@ -90,6 +93,32 @@ export function occurrenceKeys(event: Pick<IcsEvent, "reminder" | "rrule">, toda
     if (key > horizon) break;
     keys.push(key);
     if (rule.count !== undefined && keys.length >= rule.count) break;
+  }
+  return keys;
+}
+
+/** Wystąpienia z `BYDAY`: wybrane dni tygodnia („pn, śr, pt”, także co 2 tygodnie) albo „drugi wtorek miesiąca”. */
+function byDayKeys(rule: Rule, by: { days: number[]; nth?: number }, start: Date, horizon: string): string[] {
+  const first = localDayKey(start.getTime());
+  const keys: string[] = [];
+  const full = () => keys.length >= Math.min(rule.count ?? MAX_OCCURRENCES, MAX_OCCURRENCES);
+  if (rule.freq === "MONTHLY" && by.nth !== undefined) {
+    for (let i = 0; i < MAX_OCCURRENCES && !full(); i++) {
+      const month = new Date(start.getFullYear(), start.getMonth() + i * rule.interval, 1);
+      const day = nthWeekdayOf(month.getFullYear(), month.getMonth(), by.days[0], by.nth);
+      const at = new Date(month.getFullYear(), month.getMonth(), day);
+      const key = localDayKey(at.getTime());
+      if (key > horizon) break;
+      if (key >= first && at.getMonth() === month.getMonth()) keys.push(key);
+    }
+    return keys;
+  }
+  // Tydzień liczony od poniedziałku, jak domyślnie w RFC 5545 (`WKST=MO`).
+  const sinceMonday = (start.getDay() + 6) % 7;
+  for (let i = 0, key = first; key <= horizon && i < MAX_OCCURRENCES * 14 && !full(); i++, key = addDaysToKey(first, i)) {
+    if (!by.days.includes(parseDayKey(key).getDay())) continue;
+    const step = rule.freq === "WEEKLY" ? Math.floor((sinceMonday + i) / 7) : rule.freq === "DAILY" ? i : 0;
+    if (step % rule.interval === 0) keys.push(key);
   }
   return keys;
 }
@@ -120,7 +149,7 @@ export function planShiftsFromIcs(text: string, data: PlanData, typeId: string, 
   let repeating = 0;
   for (const e of events) {
     // Corocznych Grafik nie rozwija (patrz `parseRule`), więc nie liczy ich jako rozwiniętych.
-    if (e.repeat !== "none" && e.repeat !== "yearly") repeating += 1;
+    if (parseRule(e.rrule).freq) repeating += 1;
     for (const key of occurrenceKeys(e, todayKey)) candidates.push({ key, entry: { type: typeId } });
   }
   return finishPlan(candidates, data, skipped, repeating);

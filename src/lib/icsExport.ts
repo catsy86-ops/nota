@@ -120,9 +120,17 @@ function exportsSeries(note: Note): boolean {
   return kind !== "none" && kind !== "afterDone";
 }
 
+/** Alarm serii „cały dzień” liczony od północy każdego wystąpienia (data przypięłaby go tylko do pierwszego). */
+function dayTrigger(ts: number, lead = 0): string {
+  const d = new Date(ts);
+  const min = d.getHours() * 60 + d.getMinutes() - lead;
+  return `TRIGGER:${min < 0 ? "-" : ""}PT${Math.abs(min)}M`;
+}
+
 /** Wydarzenie jednego terminu. `recurrenceId` — wystąpienie serii, które to wydarzenie zmienia (odłożone). */
 function vevent(note: Note, now: number, start: number, opts: { allDay: boolean; withSeries: boolean; recurrenceId?: number }): string[] {
   const repeat = ruleOf(note);
+  const series = opts.withSeries && exportsSeries(note);
   const lines = [
     "BEGIN:VEVENT",
     `UID:${note.id}@notatnik`,
@@ -134,7 +142,7 @@ function vevent(note: Note, now: number, start: number, opts: { allDay: boolean;
     timeProp("DTEND", opts.allDay ? endOfAllDay(start) : start + EVENT_MINUTES * 60_000, opts.allDay),
     `SUMMARY:${escapeText(titleOf(note))}`,
   );
-  if (opts.withSeries && exportsSeries(note)) {
+  if (series) {
     // UNTIL musi mieć ten sam typ co DTSTART (RFC 5545): data dla „cały dzień”, lokalny czas inaczej.
     const untilValue = note.reminderRepeatUntil === undefined
       ? null
@@ -150,7 +158,7 @@ function vevent(note: Note, now: number, start: number, opts: { allDay: boolean;
     "ACTION:DISPLAY",
     `DESCRIPTION:${escapeText(titleOf(note))}`,
     // Całodniowy: alarm o godzinie terminu (9:00), a nie w chwili wybicia dnia.
-    opts.allDay ? `TRIGGER;VALUE=DATE-TIME:${formatLocal(start)}` : "TRIGGER:PT0M",
+    opts.allDay ? (series ? dayTrigger(start) : `TRIGGER;VALUE=DATE-TIME:${formatLocal(start)}`) : "TRIGGER:PT0M",
     "END:VALARM",
   );
   // T 3.2: wcześniejszy sygnał jako drugi alarm. Odłożone wystąpienie (RECURRENCE-ID) go nie ma, jak w aplikacji.
@@ -160,7 +168,7 @@ function vevent(note: Note, now: number, start: number, opts: { allDay: boolean;
       "ACTION:DISPLAY",
       `DESCRIPTION:${escapeText(`${leadPhrase(note.reminderLead)}: ${titleOf(note)}`)}`,
       // Całodniowy liczy się od 9:00 (termin), nie od północy (DTSTART jako data).
-      opts.allDay ? `TRIGGER;VALUE=DATE-TIME:${formatLocal(start - note.reminderLead * 60_000)}` : `TRIGGER:-PT${note.reminderLead}M`,
+      opts.allDay ? (series ? dayTrigger(start, note.reminderLead) : `TRIGGER;VALUE=DATE-TIME:${formatLocal(start - note.reminderLead * 60_000)}`) : `TRIGGER:-PT${note.reminderLead}M`,
       "END:VALARM",
     );
   }

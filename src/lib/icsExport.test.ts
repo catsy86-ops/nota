@@ -142,6 +142,8 @@ describe("terminy całodniowe i odłożone serie (K1.2, K1.3)", () => {
     const until = new Date(2026, 11, 31, 9, 0).getTime();
     const ics = buildIcs([note({ reminder: new Date(2026, 9, 5, 9, 0).getTime(), reminderAllDay: true, reminderRepeat: "weekly", reminderRepeatUntil: until })], NOW);
     expect(ics).toContain("RRULE:FREQ=WEEKLY;UNTIL=20261231\r\n");
+    // Alarm liczony od północy każdego wystąpienia, nie przypięty do pierwszej daty (przegląd 29.12, T9).
+    expect(ics).toContain("TRIGGER:PT540M\r\n");
   });
 
   it("odłożone wystąpienie: seria od swojego terminu, to jedno wystąpienie z RECURRENCE-ID", () => {

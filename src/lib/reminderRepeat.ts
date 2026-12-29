@@ -77,7 +77,7 @@ function daysInMonth(year: number, month: number): number {
 }
 
 /** Dzień miesiąca, w który wypada `nth`-ty (-1 = ostatni) dzień tygodnia `weekday`. */
-function nthWeekdayOf(year: number, month: number, weekday: number, nth: number): number {
+export function nthWeekdayOf(year: number, month: number, weekday: number, nth: number): number {
   if (nth === -1) {
     const last = daysInMonth(year, month);
     return last - ((new Date(year, month, last).getDay() - weekday + 7) % 7);

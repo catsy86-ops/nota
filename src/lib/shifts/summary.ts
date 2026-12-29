@@ -283,9 +283,9 @@ function monthCore(data: ShiftData, year: number, month: number, otSpans: Overti
     }
     c.daysWorked += 1;
     c.minutes += m;
-    const nightPlan = nightMinutes(type, data.nightFrom);
+    const nightPlan = nightMinutes(type, data.nightFrom, entry.extraMin);
     // Zmiana czasu wypada o 2–3 w nocy, więc dodatkowa/brakująca godzina jest godziną nocną.
-    c.night += nightPlan > 0 ? Math.max(0, nightPlan + dstShiftMinutes(type, key)) : 0;
+    c.night += nightPlan > 0 ? Math.max(0, nightPlan + dstShiftMinutes(type, key, entry.extraMin ?? 0)) : 0;
     c.base += (m / 60) * (type.rate ?? data.hourlyRate);
   }
 

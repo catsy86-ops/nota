@@ -119,6 +119,13 @@ describe("godziny ciszy (C1 planu powiadomień)", () => {
     expect(item.key).toBe(`n:n1:${at(14, 23)}`);
   });
 
+  it("termin, który minął w trakcie ciszy, nadal czeka na jej koniec, a po niej znika (przegląd 29.12, T4)", () => {
+    const notes = [note({ reminder: at(14, 23) })];
+    expect(buildPushSchedule({ now: at(15, 1), notes, quiet: night }).map((i) => [i.key, i.at])).toEqual([[`n:n1:${at(14, 23)}`, at(15, 6, 30)]]);
+    expect(buildPushSchedule({ now: at(15, 7), notes, quiet: night })).toEqual([]);
+    expect(buildPushSchedule({ now: at(15, 1), notes })).toEqual([]);
+  });
+
   it("koniec próby szczelności przychodzi o czasie mimo ciszy", () => {
     const items = buildPushSchedule({ now: WED_NOON, notes: [], pressure: [{ startedAt: at(14, 22), endsAt: at(14, 23) }], quiet: night });
     expect(items.find((i) => i.key.startsWith("t:"))?.at).toBe(at(14, 23));

@@ -46,6 +46,16 @@ beforeEach(async () => {
 });
 
 describe("sw-notifications: push zaszyfrowany (S3.1)", () => {
+  it("przy widocznej aplikacji milczy, ale alarm przed zmianą i koniec zmiany pokazuje (przegląd 29.12, T5)", async () => {
+    const { key } = await contentKey();
+    const w = loadWorker(true);
+    await w.push(wire(await sealItem(key, item())));
+    expect(w.shown).toHaveLength(0);
+    await w.push(wire(await sealItem(key, item({ key: "a:2026-10-15", title: "Zmiana za 60 min" }))));
+    await w.push(wire(await sealItem(key, item({ key: "s:2026-10-15", title: "Koniec zmiany" }))));
+    expect(w.shown.map((s) => s.title)).toEqual(["Zmiana za 60 min", "Koniec zmiany"]);
+  });
+
   it("poprawna pozycja → powiadomienie z przyciskami notatki", async () => {
     const { key } = await contentKey();
     const w = loadWorker();

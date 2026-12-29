@@ -9,7 +9,7 @@ const event = (...lines: string[]) => ["BEGIN:VEVENT", ...lines, "END:VEVENT"].j
 describe("parseIcs (import przypomnień, QoL)", () => {
   it("lokalny DTSTART staje się terminem o tej samej godzinie ściennej", () => {
     const r = parseIcs(ics(event("DTSTART:20261015T093000", "SUMMARY:Dentysta")), NOW);
-    expect(r.events).toEqual([{ title: "Dentysta", content: "", reminder: new Date(2026, 9, 15, 9, 30).getTime(), repeat: "none", allDay: false }]);
+    expect(r.events).toEqual([{ title: "Dentysta", content: "", reminder: new Date(2026, 9, 15, 9, 30).getTime(), repeat: "none", rule: { kind: "none" }, allDay: false }]);
   });
 
   it("UTC (Z) przelicza się na czas lokalny", () => {
@@ -101,5 +101,32 @@ describe("import .ics: co 2 tygodnie i co rok", () => {
       upsert.mockRestore();
       vi.useRealTimers();
     }
+  });
+});
+
+describe("import .ics: dni tygodnia, odstępy i koniec serii (przegląd 29.12, T6)", () => {
+  // 20.10.2026 to wtorek.
+  const one = (rrule: string, start = "DTSTART:20261020T100000") => parseIcs(ics(event(start, "SUMMARY:X", `RRULE:${rrule}`)), NOW).events[0];
+  it.each([
+    ["FREQ=WEEKLY;BYDAY=MO,WE,FR", { kind: "weekdays", days: [1, 3, 5] }],
+    ["FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR", { kind: "workdays" }],
+    ["FREQ=DAILY;INTERVAL=3", { kind: "every", every: 3 }],
+    ["FREQ=WEEKLY;INTERVAL=3", { kind: "every", every: 21 }],
+    ["FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE", { kind: "none" }],
+    ["FREQ=MONTHLY;BYDAY=2TU", { kind: "nthWeekday", days: [2], nth: 2 }],
+    ["FREQ=MONTHLY;INTERVAL=3", { kind: "none" }],
+  ])("%s", (rrule, rule) => { expect(one(rrule).rule).toEqual(rule); });
+
+  it("koniec serii z UNTIL i z COUNT", () => {
+    const last = new Date(2026, 9, 22, 23, 59, 59, 999).getTime();
+    expect(one("FREQ=DAILY;UNTIL=20261022").until).toBe(last);
+    expect(one("FREQ=DAILY;COUNT=3").until).toBe(last);
+  });
+
+  it("trwająca seria zaczęta dawniej wchodzi od najbliższego terminu, a skończona nie", () => {
+    const ev = one("FREQ=WEEKLY", "DTSTART:20260106T100000");
+    expect(ev.reminder).toBeGreaterThanOrEqual(NOW);
+    expect(new Date(ev.reminder).getDay()).toBe(2);
+    expect(one("FREQ=WEEKLY;COUNT=2", "DTSTART:20260106T100000")).toBeUndefined();
   });
 });

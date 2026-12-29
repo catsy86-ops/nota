@@ -544,6 +544,7 @@ Od 2026-12-07 to domyślny wybór „Ostatni” w „Otwieraj na” — opis dec
 - **Weekend (B2.12 planu końcowego, 2026-12-17).** Pod godzinami przełącznik „Inne godziny w weekend” (domyślnie do 09:00) z własnym oknem. Obowiązuje dla nocy, których koniec wypada w sobotę albo niedzielę (z piątku na sobotę i z soboty na niedzielę); noc z niedzieli na poniedziałek liczy się według zwykłego okna. Dane: `quiet.weekend: { from, to }` w `kaczy.push.v1` (`cleanQuietHours`, `moveOutOfQuiet` w `quiet.ts`); starsza wersja pole pomija i przy zapisie ustawień je gubi. Test: `src/lib/push/quiet.test.ts` („B2.12”).
 - **Ograniczenia.** Bez wariantu „bez dźwięku”. Kilka przypomnień z nocy przychodzi naraz o końcu ciszy — w APK zwija je grupa z C3, w PWA — Chrome. Stałe przesuwanie problemów i dostaw z nocy na 7:00 (`outsideQuietHours`) działa niezależnie.
 - **Testy.** `src/lib/push/schedule.test.ts` („godziny ciszy”), `e2e/push.spec.ts` („godziny ciszy: włączenie, zmiana godziny…”).
+- **Termin, który minął w trakcie ciszy,** zostaje na liście do jej końca, także po odświeżeniu w nocy (`since` w `buildPushSchedulePlan`). Alarm przed zmianą (`a:`) i koniec zmiany (`s:`) pokazują się także przy otwartej aplikacji, bo strona nie ma dla nich własnego dymka (`public/sw-notifications.js`).
 - **Commit.** Commit z 2026-12-04 „Powiadomienia: godziny ciszy (C1)”.
 
 ## Powiadomienia — poranne podsumowanie (C2 planu powiadomień, 2026-12-04)

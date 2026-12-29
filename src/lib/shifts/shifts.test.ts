@@ -39,6 +39,11 @@ describe("czas zmian", () => {
     expect(nightMinutes({ start: "19:00", end: "07:00" })).toBe(480);
   });
 
+  it("dłuższa zmiana dokłada godziny nocne, krótsza je zabiera (przegląd 29.12, T8)", () => {
+    expect(nightMinutes({ start: "14:00", end: "22:00" }, 22, 90)).toBe(90);
+    expect(nightMinutes({ start: "22:00", end: "06:00" }, 22, -120)).toBe(360);
+  });
+
   it("przerwa z godziną odejmuje się od pory nocnej, bez godziny — nie", () => {
     expect(nightMinutes({ ...night, breakMin: 30 })).toBe(480);
     expect(nightMinutes({ ...night, breakMin: 30, breakAt: "02:00" })).toBe(450);

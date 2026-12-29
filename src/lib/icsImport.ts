@@ -2,23 +2,26 @@ import { readTextFile } from "./readTextFile";
 import type { Note } from "@/lib/types/note";
 import { yjsStore } from "@/lib/yjsStore";
 import { DEFAULT_REMINDER_TIME } from "@/lib/reminderTime";
-import { repeatUpdate, type RepeatKind } from "@/lib/reminderRepeat";
+import { endOfDay, getNextReminderTime, repeatUpdate, type RepeatKind, type RepeatRule } from "@/lib/reminderRepeat";
 
 /**
  * Import przypomnień z pliku iCalendar (.ics) — odwrotność eksportu (`icsExport.ts`).
  * Każde VEVENT z czasem startu staje się notatką z terminem. Obsługiwane: DTSTART lokalny (bez `Z`),
- * UTC (`Z`) i całodniowy (`VALUE=DATE`, wtedy 9:00), RRULE `FREQ=DAILY|WEEKLY|MONTHLY|YEARLY`
- * i „co 2 tygodnie” (`FREQ=WEEKLY;INTERVAL=2`) jako powtarzanie.
- * Terminy w przeszłości i duplikaty (ten sam tytuł i termin) są pomijane.
+ * UTC (`Z`) i całodniowy (`VALUE=DATE`, wtedy 9:00), RRULE `FREQ=DAILY|WEEKLY|MONTHLY|YEARLY` z odstępem, dniami tygodnia
+ * i końcem serii, o ile aplikacja ma taką regułę (`parseRepeat`). Seria zaczęta dawniej wchodzi od najbliższego terminu. Jednorazowe terminy w przeszłości i duplikaty (ten sam tytuł i termin) są pomijane.
  */
-
-export type IcsRepeat = Extract<RepeatKind, "none" | "daily" | "weekly" | "biweekly" | "monthly" | "yearly">;
 
 export interface IcsEvent {
   title: string;
   content: string;
   reminder: number;
-  repeat: IcsRepeat;
+  repeat: RepeatKind;
+  /** Pełna reguła (`repeat` to jej rodzaj): dni tygodnia, odstęp. */
+  rule: RepeatRule;
+  /** Koniec serii (`UNTIL`, `COUNT`). */
+  until?: number;
+  /** Dzień miesiąca serii: 31. zostaje 31., choć najbliższy termin wypada 28 lutego. */
+  day?: number;
   /** Surowa reguła RRULE (E3 rozwija wystąpienia w imporcie Grafiku); brak = zdarzenie jednorazowe. */
   rrule?: string;
   allDay: boolean;
@@ -62,17 +65,82 @@ function parseStart(line: string): { ms: number; allDay: boolean } | null {
   return { ms: new Date(year, month, day, H, M, S).getTime(), allDay: false };
 }
 
-function parseRepeat(rrule: string | undefined): IcsRepeat {
-  const part = (name: string) => rrule?.match(new RegExp(`(?:^|;)\\s*${name}=([^;]+)`, "i"))?.[1].trim().toUpperCase();
+const DAY_CODES = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
+const NONE: RepeatRule = { kind: "none" };
+
+/** `BYDAY`: dni tygodnia (0 = niedziela) i numer w miesiącu przy pierwszym („2TU”); `null` = zapis, którego nie znamy. */
+export function parseByDay(rrule: string | undefined): { days: number[]; nth?: number } | null {
+  const raw = rulePart(rrule, "BYDAY");
+  if (!raw) return { days: [] };
+  const days: number[] = [];
+  let nth: number | undefined;
+  for (const item of raw.split(",")) {
+    const m = /^([+-]?\d{1,2})?(SU|MO|TU|WE|TH|FR|SA)$/.exec(item.trim());
+    if (!m) return null;
+    days.push(DAY_CODES.indexOf(m[2]));
+    if (m[1]) nth = Number(m[1]);
+  }
+  return { days: [...new Set(days)].sort((x, y) => x - y), ...(nth !== undefined ? { nth } : {}) };
+}
+
+/** Część reguły RRULE wielkimi literami, np. `rulePart(r, "FREQ")` → „WEEKLY”. */
+export function rulePart(rrule: string | undefined, name: string): string | undefined {
+  return rrule?.match(new RegExp(`(?:^|;)\\s*${name}=([^;]+)`, "i"))?.[1].trim().toUpperCase();
+}
+
+const chosenDays = (days: number[]): RepeatRule =>
+  days.join() === "1,2,3,4,5" ? { kind: "workdays" } : days.length === 7 ? { kind: "daily" } : { kind: "weekdays", days };
+
+/** Reguła aplikacji dla RRULE. Czego nie umiemy powtórzyć dokładnie (np. „co 2 lata”), zostaje jednym terminem. */
+function parseRepeat(rrule: string | undefined, start: number): RepeatRule {
+  const part = (name: string) => rulePart(rrule, name);
   const freq = part("FREQ");
-  const interval = Number(part("INTERVAL") ?? 1);
-  if (freq === "DAILY") return "daily";
-  if (freq === "WEEKLY") return interval === 2 ? "biweekly" : "weekly";
-  if (freq === "MONTHLY") return "monthly";
+  const interval = Math.max(1, Number(part("INTERVAL") ?? 1) || 1);
+  const by = parseByDay(rrule);
+  if (!by) return NONE;
+  const { days } = by;
+  if (freq === "DAILY") {
+    if (days.length > 0) return interval === 1 ? chosenDays(days) : NONE;
+    return interval === 1 ? { kind: "daily" } : { kind: "every", every: interval };
+  }
+  if (freq === "WEEKLY") {
+    const startDay = days.length === 0 || (days.length === 1 && days[0] === new Date(start).getDay());
+    if (interval === 1) return startDay ? { kind: "weekly" } : chosenDays(days);
+    if (!startDay) return NONE;
+    return interval === 2 ? { kind: "biweekly" } : { kind: "every", every: interval * 7 };
+  }
+  if (freq === "MONTHLY") {
+    if (interval !== 1) return NONE;
+    if (days.length === 0) return { kind: "monthly" };
+    const nth = by.nth ?? Number(part("BYSETPOS"));
+    return days.length === 1 && [1, 2, 3, 4, -1].includes(nth) ? { kind: "nthWeekday", days, nth } : NONE;
+  }
   // Tylko ta sama data co rok. „Co 2 lata” i „czwarty czwartek listopada” nie mają u nas reguły — zostaje jeden termin.
   const sameDate = !part("BYDAY") && !part("BYWEEKNO") && !part("BYYEARDAY") && !part("BYMONTH")?.includes(",");
-  if (freq === "YEARLY" && interval === 1 && sameDate) return "yearly";
-  return "none";
+  return freq === "YEARLY" && interval === 1 && sameDate ? { kind: "yearly" } : NONE;
+}
+
+/** Zabezpieczenie pętli: codzienna seria sprzed kilkunastu lat. */
+const MAX_STEPS = 5000;
+
+/** Koniec serii (`UNTIL` albo policzony z `COUNT`) i jej pierwszy termin, który jeszcze nie minął; `null` = seria skończona. */
+function seriesFrom(rrule: string | undefined, rule: RepeatRule, start: number, now: number): { reminder: number; until?: number } | null {
+  const day = new Date(start).getDate();
+  const step = (at: number) => getNextReminderTime(at, rule, day);
+  const raw = rulePart(rrule, "UNTIL");
+  const count = Number(rulePart(rrule, "COUNT"));
+  let until: number | undefined;
+  const end = raw ? parseStart(`UNTIL:${raw}`) : null;
+  if (end) until = endOfDay(new Date(end.ms));
+  else if (Number.isInteger(count) && count > 0 && count <= MAX_STEPS) {
+    let last = start;
+    for (let i = 1; i < count; i++) last = step(last);
+    until = endOfDay(new Date(last));
+  }
+  let reminder = start;
+  for (let i = 0; reminder < now && i < MAX_STEPS; i++) reminder = step(reminder);
+  if (reminder < now || (until !== undefined && reminder > until)) return null;
+  return { reminder, ...(until !== undefined ? { until } : {}) };
 }
 
 /** Najwięcej zdarzeń z jednego pliku i długość pól: plik 5 MB nie zrobi 100 tys. notatek (S14 audytu). */
@@ -95,13 +163,18 @@ export function parseIcs(text: string, now: number = Date.now(), opts: { keepPas
         const start = startLine ? parseStart(startLine) : null;
         if (!start) skipped++;
         else if (events.length >= ICS_EVENTS_MAX) skipped++;
-        else if (opts.keepPast || start.ms >= now) {
+        else {
+          const rule = parseRepeat(current.RRULE, start.ms);
+          const series = opts.keepPast ? { reminder: start.ms } : rule.kind === "none" ? (start.ms >= now ? { reminder: start.ms } : null) : seriesFrom(current.RRULE, rule, start.ms, now);
+          if (!series) { current = null; continue; }
           const title = unescapeText(current.SUMMARY ?? "").trim().slice(0, ICS_TITLE_MAX) || "Przypomnienie z kalendarza";
           events.push({
             title,
             content: unescapeText(current.DESCRIPTION ?? "").slice(0, ICS_CONTENT_MAX),
-            reminder: start.ms,
-            repeat: parseRepeat(current.RRULE),
+            ...series,
+            repeat: rule.kind,
+            rule,
+            ...(rule.kind === "monthly" || rule.kind === "yearly" ? { day: new Date(start.ms).getDate() } : {}),
             rrule: current.RRULE,
             allDay: start.allDay,
           });
@@ -131,7 +204,7 @@ function importIcsEvents(events: IcsEvent[], existing: readonly Note[]): number 
     if (seen.has(key)) continue;
     seen.add(key);
     const now = Date.now();
-    const { reminderRepeat, reminderRule } = repeatUpdate(ev.repeat);
+    const { reminderRepeat, reminderRule } = repeatUpdate(ev.rule);
     const note: Note = {
       id: crypto.randomUUID(),
       title: ev.title,
@@ -145,6 +218,8 @@ function importIcsEvents(events: IcsEvent[], existing: readonly Note[]): number 
       reminder: ev.reminder,
       reminderRepeat,
       ...(reminderRule ? { reminderRule } : {}),
+      ...(ev.day !== undefined ? { reminderDay: ev.day } : {}),
+      ...(ev.until !== undefined ? { reminderRepeatUntil: ev.until } : {}),
       ...(ev.allDay ? { reminderAllDay: true } : {}),
       priority: "none",
       images: [],

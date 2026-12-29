@@ -77,3 +77,11 @@ describe("planShiftsFromIcs: podgląd dzień po dniu (E3)", () => {
     expect(plan.imported).toBe(1);
   });
 });
+
+it("BYDAY: wybrane dni tygodnia, co drugi tydzień i drugi wtorek miesiąca (przegląd 29.12, T6)", () => {
+  // 5.10.2026 to poniedziałek.
+  const ev = (rrule: string) => occurrenceKeys({ reminder: new Date(2026, 9, 5, 7).getTime(), rrule }, "2026-10-28").map((k) => k.slice(5));
+  expect(ev("FREQ=WEEKLY;BYDAY=MO,WE,FR;COUNT=4")).toEqual(["10-05", "10-07", "10-09", "10-12"]);
+  expect(ev("FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,TU;COUNT=4")).toEqual(["10-05", "10-06", "10-19", "10-20"]);
+  expect(ev("FREQ=MONTHLY;BYDAY=2TU;COUNT=2")).toEqual(["10-13", "11-10"]);
+});

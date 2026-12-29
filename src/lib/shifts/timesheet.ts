@@ -46,7 +46,7 @@ export function timesheetDays(data: ShiftData, year: number, month: number): Tim
     const t = dayType(base, entry);
     out.push({
       key, name: t.name, work: isWorkType(t), start: t.start, end: clock(parseHm(t.end) + (entry.extraMin ?? 0)), plannedEnd: t.end,
-      breakMin: t.breakMin, minutes: entryMinutesOn(t, entry, key), nightMinutes: nightMinutes(t, data.nightFrom),
+      breakMin: t.breakMin, minutes: entryMinutesOn(t, entry, key), nightMinutes: nightMinutes(t, data.nightFrom, entry.extraMin),
       extraMin: entry.extraMin ?? 0, note: entry.note ?? "",
     });
   }

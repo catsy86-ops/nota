@@ -140,9 +140,10 @@ self.addEventListener("push", (event) => {
     const test = key.startsWith("test:");
     if (key && !test) {
       if ((await pushShownList()).includes(key)) return;
-      // Otwarta i widoczna aplikacja przypomina sama (dymek + powiadomienie z timera strony).
+      // Otwarta i widoczna aplikacja przypomina sama (dymek + powiadomienie z timera strony). Alarm przed zmianą (`a:`)
+      // i koniec zmiany (`s:`) nie mają timera na stronie, więc pokazują się zawsze.
       const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-      if (clients.some((c) => c.visibilityState === "visible")) return;
+      if (!/^[as]:/.test(key) && clients.some((c) => c.visibilityState === "visible")) return;
       await markPushShown(key);
     }
     // Przypomnienie z notatki (`n:<id>:<termin>`) dostaje te same przyciski co powiadomienie ze strony.
