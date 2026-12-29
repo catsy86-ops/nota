@@ -12,7 +12,7 @@ const photoEntry = { id: "e", at: new Date(2026, 9, 14, 9).getTime(), kind: "ok"
 
 const report: JournalReport = {
   title: "Raport: Lipowa — 14 października 2026",
-  period: "14 października 2026",
+  from: "2026-10-14", to: "2026-10-14", period: "14 października 2026",
   site: "Lipowa",
   address: "",
   investor: "",

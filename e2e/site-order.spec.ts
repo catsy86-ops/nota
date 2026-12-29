@@ -65,10 +65,20 @@ test("do zamówienia: suma budowy, kopia listy, oznaczenie zamówienia zeruje li
 });
 
 test("raport z karty budowy: sekcja „Do zamówienia” na ekranie i w kopiowanym tekście", async ({ page }) => {
+  // Sekcja jest dopiero po pierwszym oznaczonym zamówieniu: wcześniej nie wiadomo, co jest już kupione.
+  await page.addInitScript(() => {
+    const s = JSON.parse(localStorage.getItem("kaczy.study.v1") ?? "null");
+    if (!s) return;
+    // Zapisane po zamówieniu, które test oznacza niżej (zegar stoi na 14.10), więc zostają na liście.
+    for (const e of s.journal) e.added = new Date(2026, 9, 14, 13).getTime();
+    localStorage.setItem("kaczy.study.v1", JSON.stringify(s));
+  });
   await page.goto("/praca");
   await page.getByRole("tab", { name: "Dziennik" }).click();
   await page.getByTestId("study-journal").getByRole("button", { name: "Lipowa 5: karta budowy" }).click();
-  await page.getByTestId("site-card").getByRole("button", { name: "Raport", exact: true }).click();
+  const card = page.getByTestId("site-card");
+  await (await inCard(card, "site-order")).getByRole("button", { name: "Oznacz jako zamówione" }).click();
+  await card.getByRole("button", { name: "Raport", exact: true }).click();
 
   const dialog = page.getByTestId("journal-report");
   const toOrder = dialog.locator("[data-report-to-order]");

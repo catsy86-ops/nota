@@ -22,13 +22,17 @@ import { entrySiteId } from "@/lib/study/sites";
 import { useTradePrefs } from "@/lib/study/tradePrefs";
 import { reportGeoStore } from "@/lib/study/reportPrefs";
 import { Checkbox } from "@/components/ui/checkbox";
-import { buildJournalReport, dayKeyOf, reportText, reportWhatsApp } from "@/lib/study/report";
+import { buildJournalReport, dayKeyOf, reportText, reportTitle, reportWhatsApp } from "@/lib/study/report";
 import { presetOf, presetRange, REPORT_PRESETS } from "@/lib/study/reportPresets";
 import type { JournalReportRequest } from "@/lib/study/reportLink";
 import { reportToNote } from "@/lib/study/toNote";
 import { RecipientsForm } from "./RecipientsForm";
 import { useJobs } from "@/lib/study/jobsStore";
 import { ReportPaper, ReportPrint } from "./ReportPaper";
+import { DocLangPicker } from "./DocLangPicker";
+import { docLangOf, type DocLang } from "@/lib/study/docLang";
+import { docWordsIn } from "@/lib/study/docWordsIn";
+import { setSiteDocLang } from "@/lib/study/siteActions";
 import { pdfFailed } from "@/lib/study/pdfOffline";
 
 /** Ile zdjęć dołączać do „Udostępnij” — komunikatory i tak tną więcej. */
@@ -109,18 +113,27 @@ function JournalReportBody({ onOpenChange, journal, sites, initialSite, initialR
     const ids = new Set(report.days.flatMap((d) => d.entries.map((r) => r.entry.id)));
     return scoped.some((e) => e.geo && ids.has(e.id));
   }, [report, scoped]);
+  // Raport budowy bierze język z jej karty (wspólny z protokołem i wyceną); zbiorczy ma własny, tylko w tym oknie.
+  const [allLang, setAllLang] = useState<DocLang>("pl");
+  const lang = card ? docLangOf(card) : allLang;
+  const { words, title, untranslated } = useMemo(() => {
+    const left = new Set<string>();
+    const words = docWordsIn(lang, left);
+    reportText(report, words);
+    return { words, title: reportTitle(report, words), untranslated: [...left] };
+  }, [report, lang]);
   const preset = presetOf(range[0], range[1], today);
   const showDates = custom || preset === "custom";
 
   // Zdjęcia do „Udostępnij” wczytane z góry: po kliknięciu przeglądarka daje kilka sekund
   // na `navigator.share`, a wczytanie bajtów z IndexedDB mogłoby je zjeść.
-  const files = useShareFiles(report.images, report.title);
+  const files = useShareFiles(report.images, title);
 
   async function share() {
-    const text = reportText(report);
+    const text = reportText(report, words);
     const withFiles = files.length > 0 && navigator.canShare?.({ files, text });
     try {
-      await navigator.share(withFiles ? { title: report.title, text, files } : { title: report.title, text });
+      await navigator.share(withFiles ? { title, text, files } : { title, text });
       haptic("success");
     } catch (err) {
       if ((err as Error)?.name !== "AbortError") await copy();
@@ -129,7 +142,7 @@ function JournalReportBody({ onOpenChange, journal, sites, initialSite, initialR
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(reportText(report));
+      await navigator.clipboard.writeText(reportText(report, words));
       haptic("success");
       toast.success("Skopiowano raport");
     } catch {
@@ -151,8 +164,8 @@ function JournalReportBody({ onOpenChange, journal, sites, initialSite, initialR
         if (!rec) { missing++; continue; }
         photos.push({ dataUrl: await blobToDataUrl(new Blob([rec.bytes], { type: rec.type })), caption: report.captions[ref] ?? "" });
       }
-      const blob = await buildReportPdf(report, { company, photos });
-      const outcome = await sharePdf(blob, reportPdfName(report.title));
+      const blob = await buildReportPdf(report, { company, photos, words });
+      const outcome = await sharePdf(blob, reportPdfName(report, words));
       const skipped = skippedPhotosNote(missing, Math.max(0, report.images.length - REPORT_PDF_PHOTOS_MAX));
       if (outcome === "downloaded") toast.success("Zapisano raport PDF", skipped ? { description: skipped } : undefined);
       else if (skipped) toast.warning(skipped);
@@ -164,7 +177,7 @@ function JournalReportBody({ onOpenChange, journal, sites, initialSite, initialR
   /** Czat WhatsApp z szefem i gotowym tekstem — wysyła użytkownik w komunikatorze. */
   function sendToBoss() {
     if (!boss) { setBossEdit(true); return; }
-    window.open(whatsappUrl(boss.phone, reportWhatsApp(report)), "_blank", "noopener,noreferrer");
+    window.open(whatsappUrl(boss.phone, reportWhatsApp(report, words)), "_blank", "noopener,noreferrer");
     haptic("success");
     toast.success(`Otwieram WhatsApp — ${boss.name || "szef"}`, {
       description: report.images.length > 0 ? "Zdjęcia dołączysz w czacie albo przez „Udostępnij”." : undefined,
@@ -178,7 +191,7 @@ function JournalReportBody({ onOpenChange, journal, sites, initialSite, initialR
    */
   async function sendToGroup() {
     if (!group) { setBossEdit(true); return; }
-    const text = reportWhatsApp(report);
+    const text = reportWhatsApp(report, words);
     const outcome = await shareOrCopy({ text, files });
     if (outcome === "shared") { haptic("success"); return; }
     if (outcome === "cancelled") return;
@@ -269,6 +282,7 @@ function JournalReportBody({ onOpenChange, journal, sites, initialSite, initialR
                 </label>
               </div>
             )}
+            <DocLangPicker lang={lang} onLang={(l) => (card ? setSiteDocLang(card.id, l) : setAllLang(l))} untranslated={untranslated} />
             {hasGeo && (
               <label className="flex items-center gap-2 text-sm coarse:min-h-11">
                 <Checkbox checked={withGeo} onCheckedChange={(v) => reportGeoStore.set(v === true)} />Linki do map przy wpisach
@@ -279,7 +293,7 @@ function JournalReportBody({ onOpenChange, journal, sites, initialSite, initialR
           {bossEdit && <RecipientsForm boss={boss} group={group} onDone={() => setBossEdit(false)} />}
 
           <div className="bg-muted/30 px-3 py-4 sm:px-6">
-            <ReportPaper report={report} />
+            <ReportPaper report={report} words={words} />
           </div>
 
           {/* Jedna główna akcja — wysłanie przez WhatsApp; „Udostępnij” obok, reszta w „Więcej”. */}
@@ -346,7 +360,7 @@ function JournalReportBody({ onOpenChange, journal, sites, initialSite, initialR
           </div>
         </ResponsiveDialogContent>
       </Dialog>
-      {printing && <ReportPrint report={report} onDone={() => setPrinting(false)} />}
+      {printing && <ReportPrint report={report} words={words} onDone={() => setPrinting(false)} />}
     </>
   );
 }

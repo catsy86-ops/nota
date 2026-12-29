@@ -1,24 +1,25 @@
-import { weekdayLong } from "@/lib/dateFormat";
 import { dayKey } from "@/lib/dayKey";
-import { pluralPl } from "@/lib/plural";
-import { fittingsLine, sumFittings, type Fitting } from "./fittings";
-import { metersLabel, pipesLine, sumPipes, type Pipe } from "./pipes";
-import { testLine } from "./pressureTest";
+import { sumFittings, type Fitting } from "./fittings";
+import { sumPipes, type Pipe } from "./pipes";
 import { dayType, isWorkType, type ShiftData } from "@/lib/shifts/model";
 import { entryMinutesOn, formatDuration } from "@/lib/shifts/time";
-import { entriesPl, entryHeadline, KIND_LABEL } from "./journalView";
+import { entryHeadline, KIND_LABEL } from "./journalView";
 import { entrySiteId, type SiteCard } from "./sites";
 import { BASE_TRADE, tradeOf } from "./trades/registry";
 import type { TradeId } from "./trades/types";
 import { materialTitles, type MaterialTitles } from "./trades/words";
-import { accuracyLabel, mapsUrl } from "./geo";
+import { mapsUrl } from "./geo";
 import { siteOrder } from "./order";
 import { stageName, stageProgress, type SiteStage } from "./stages";
-import { openShortages, shortageLine, type Shortage } from "./shortages";
+import { openShortages, type Shortage } from "./shortages";
 import { dayHours, siteMinutesOn } from "./siteHours";
 import { entryOldestFirst, type JournalEntry } from "./journalEntry";
 import type { Attachment } from "@/lib/attachments";
 import { captionText } from "@/lib/study/photoCaption";
+import { dateOfKey, periodLabel, PL_WORDS, type DocWords } from "./docWords";
+import type { DocText } from "./docLang";
+
+export { periodLabel };
 
 /**
  * Raport z dziennika budowy: dzień albo zakres dni, jedna budowa albo wszystkie.
@@ -67,12 +68,13 @@ export interface ReportWork {
 export const workMinutesOf = (w: ReportWork) => (w.site === undefined ? w.minutes : w.site ?? 0);
 
 /** Opis pracy w dniu: „Dniówka 07:00–15:00 · 8 h”, „5 h na tej budowie (z 8 h, Dniówka …)”, z podziałem budów. */
-export function workLine(w: ReportWork): string {
-  if (w.minutes <= 0) return w.label;
-  if (w.site === null) return `${w.label} · ${formatDuration(w.minutes)} — dzień na kilku budowach, godziny nierozdzielone`;
-  if (w.site !== undefined) return `${formatDuration(w.site)} na tej budowie (z ${formatDuration(w.minutes)}, ${w.label})`;
+export function workLine(w: ReportWork, d: DocWords = PL_WORDS): string {
+  const label = d.name(w.label);
+  if (w.minutes <= 0) return label;
+  if (w.site === null) return `${label} · ${formatDuration(w.minutes)} — ${d.t("dzień na kilku budowach, godziny nierozdzielone")}`;
+  if (w.site !== undefined) return `${formatDuration(w.site)} ${d.t("na tej budowie")} (${d.t("z")} ${formatDuration(w.minutes)}, ${label})`;
   const split = w.bySite?.map((b) => `${b.site}: ${b.minutes === null ? "?" : formatDuration(b.minutes)}`).join(", ");
-  return `${w.label} · ${formatDuration(w.minutes)}${split ? ` (${split})` : ""}`;
+  return `${label} · ${formatDuration(w.minutes)}${split ? ` (${split})` : ""}`;
 }
 
 export interface ReportEntry {
@@ -101,6 +103,9 @@ export interface ReportDay {
 
 export interface JournalReport {
   title: string;
+  /** Zakres dni (klucze), z którego `period` składa się w języku dokumentu. */
+  from: string;
+  to: string;
   /** „14 października 2026” albo „7–14 października 2026”. */
   period: string;
   /** Nazwa budowy; `null` = wszystkie, `""` = bez budowy. */
@@ -142,44 +147,51 @@ export interface JournalReport {
 export type ReportShortage = Shortage & { site?: string };
 
 /** Linia braku w raporcie: „Polna 2: Silikon — brakuje”; w raporcie jednej budowy bez nazwy. */
-export const reportShortageLine = (s: ReportShortage) => `${s.site ? `${s.site}: ` : ""}${shortageLine(s)}`;
+export function reportShortageLine(s: ReportShortage, w: DocWords = PL_WORDS): string {
+  const status = s.status === "missing"
+    ? w.t("brakuje")
+    : s.status === "ordered"
+      ? `${w.t("zamówione")}${s.changed ? ` ${w.dm(s.changed)}` : ""}${s.due !== undefined ? `, ${w.t("dostawa")} ${w.dm(s.due)}` : ""}`
+      : w.t("dostarczone");
+  return `${s.site ? `${s.site}: ` : ""}${w.material(s.text)}${s.qty ? `: ${w.amount(s.qty)}` : ""}${s.place ? ` (${w.name(s.place)})` : ""} — ${status}`;
+}
+
+/** „Raport: Lipowa 5 — 14 października 2026”. */
+export function reportTitle(r: Pick<JournalReport, "site" | "from" | "to">, w: DocWords = PL_WORDS): string {
+  const site = r.site || (r.site === "" ? w.t("bez budowy") : "");
+  return `${w.t("Raport")}${site ? `: ${site}` : ""} — ${w.period(r.from, r.to)}`;
+}
+
+/** „Problem otwarty”, „Problem rozwiązany 15.10”, „Zrobione”… */
+export function entryStatus(e: Pick<JournalEntry, "kind" | "resolved">, w: DocWords = PL_WORDS): string {
+  if (e.kind !== "problem") return w.t(KIND_LABEL[e.kind] as DocText);
+  return e.resolved === undefined ? w.t("Problem otwarty") : `${w.t("Problem rozwiązany")} ${w.dm(e.resolved)}`;
+}
+
+/** Nagłówek wpisu: tekst użytkownika bez zmian, a przy wpisie bez tekstu nazwa tego, co zawiera. */
+export const reportHeadline = (r: Pick<ReportEntry, "entry" | "trade">, w: DocWords = PL_WORDS): string => {
+  const line = entryHeadline(r.entry, r.trade);
+  return r.entry.text.trim() ? w.own(line) : w.title(line);
+};
+
+/** „Kształtki: Kolano 16 × 4” i „Rury: Rura PEX 16×2: 24 m” — materiał wpisu z nagłówkami jego branży. */
+export function reportMaterial(r: Pick<ReportEntry, "entry" | "trade">, w: DocWords = PL_WORDS): { pieces: string; lengths: string } {
+  const words = materialTitles([r.trade]);
+  const { fittings, pipes } = r.entry;
+  return {
+    pieces: fittings?.length ? `${w.title(words.pieces)}: ${fittings.map((f) => `${w.material(f.name)} × ${f.qty}`).join(", ")}` : "",
+    lengths: pipes?.length ? `${w.title(words.lengths)}: ${pipes.map((p) => `${w.material(p.name)}: ${w.metres(p.cm)}`).join(", ")}` : "",
+  };
+}
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const keyOf = (d: Date) => dayKey(d);
-const dateOf = (key: string) => {
-  const [y, m, d] = key.split("-").map(Number);
-  return new Date(y, m - 1, d);
-};
-
 export const dayKeyOf = (at: number) => keyOf(new Date(at));
 
 /** Dzień `key` przesunięty o `n` dni. */
 export const shiftKey = (key: string, n: number) => {
-  const d = dateOf(key);
+  const d = dateOfKey(key);
   return keyOf(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n));
-};
-
-const MONTH_GEN = ["stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca", "sierpnia", "września", "października", "listopada", "grudnia"];
-
-/** „14 października 2026”, „7–14 października 2026”, „28 września – 3 października 2026”. */
-export function periodLabel(from: string, to: string): string {
-  const a = dateOf(from);
-  const b = dateOf(to);
-  const full = (d: Date) => `${d.getDate()} ${MONTH_GEN[d.getMonth()]} ${d.getFullYear()}`;
-  if (from === to) return full(a);
-  if (a.getFullYear() !== b.getFullYear()) return `${full(a)} – ${full(b)}`;
-  if (a.getMonth() !== b.getMonth()) return `${a.getDate()} ${MONTH_GEN[a.getMonth()]} – ${full(b)}`;
-  return `${a.getDate()}–${full(b)}`;
-}
-
-const dayTitle = (key: string) => {
-  const d = dateOf(key);
-  return `${weekdayLong(d)}, ${d.getDate()} ${MONTH_GEN[d.getMonth()]}`;
-};
-
-const shortDate = (at: number) => {
-  const d = new Date(at);
-  return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}`;
 };
 
 /** Zmiana z Grafiku w dniu `key`; `null`, gdy dzień bez wpisu w Grafiku. */
@@ -253,13 +265,13 @@ export function buildJournalReport(journal: readonly JournalEntry[], opts: Repor
     const e: JournalEntry = opts.geo === false ? bare : raw;
     const key = dayKeyOf(e.at);
     let day = days[days.length - 1];
-    if (!day || day.key !== key) days.push((day = { key, label: dayTitle(key), work: splitWork(journal, opts, key), entries: [], done: [] }));
+    if (!day || day.key !== key) days.push((day = { key, label: PL_WORDS.day(key), work: splitWork(journal, opts, key), entries: [], done: [] }));
     const d = new Date(e.at);
     const isOpen = e.kind === "problem" && e.resolved === undefined;
     const item: ReportEntry = {
       entry: e,
       time: `${pad(d.getHours())}:${pad(d.getMinutes())}`,
-      status: e.kind !== "problem" ? KIND_LABEL[e.kind] : isOpen ? "Problem otwarty" : `Problem rozwiązany ${shortDate(e.resolved!)}`,
+      status: entryStatus(e),
       topic: title(e.topic),
       site: opts.siteId === null ? e.site.trim() || "bez budowy" : null,
       stage: stageName(opts.siteId ? opts.siteCard : opts.sites?.[entrySiteId(e)], e.stage),
@@ -284,7 +296,7 @@ export function buildJournalReport(journal: readonly JournalEntry[], opts: Repor
     for (const key of keys) {
       if (key < from || key > to || key > last || have.has(key)) continue;
       const work = splitWork(journal, opts, key);
-      if (work && workMinutesOf(work) > 0) days.push({ key, label: dayTitle(key), work, entries: [], done: [] });
+      if (work && workMinutesOf(work) > 0) days.push({ key, label: PL_WORDS.day(key), work, entries: [], done: [] });
     }
     days.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
   }
@@ -303,14 +315,16 @@ export function buildJournalReport(journal: readonly JournalEntry[], opts: Repor
   for (const [key, texts] of doneByDay) {
     const existing = days.find((d) => d.key === key);
     if (existing) existing.done = texts;
-    else days.push({ key, label: dayTitle(key), work: splitWork(journal, opts, key), entries: [], done: texts });
+    else days.push({ key, label: PL_WORDS.day(key), work: splitWork(journal, opts, key), entries: [], done: texts });
   }
   days.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
 
   const period = periodLabel(from, to);
   const site = opts.siteId === null ? null : opts.siteId === "" ? "" : opts.siteCard?.name ?? picked[picked.length - 1]?.site.trim() ?? "";
   return {
-    title: `Raport${site ? `: ${site}` : site === "" ? ": bez budowy" : ""} — ${period}`,
+    title: reportTitle({ site, from, to }),
+    from,
+    to,
     period,
     site,
     address: (opts.siteId && opts.siteCard?.address) || "",
@@ -333,93 +347,100 @@ export function buildJournalReport(journal: readonly JournalEntry[], opts: Repor
   };
 }
 
-const photosPl = (n: number) => `${n} ${pluralPl(n, ["zdjęcie", "zdjęcia", "zdjęć"])}`;
-const recordingsPl = (n: number) => `${n} ${pluralPl(n, ["nagranie", "nagrania", "nagrań"])}`;
-
 /** Jednowierszowy opis wpisu bez godziny: „Problem otwarty: Żółta rura przecieka · temat · 2 zdjęcia”. */
-function entryLine(r: ReportEntry): string {
-  const text = entryHeadline(r.entry, r.trade);
-  const words = materialTitles([r.trade]);
-  const extra = [r.site, r.stage && `etap: ${r.stage}`, r.topic && `temat: ${r.topic}`, r.entry.images.length > 0 && photosPl(r.entry.images.length),
-    (r.entry.recordings?.length ?? 0) > 0 && recordingsPl(r.entry.recordings!.length)].filter(Boolean);
+function entryLine(r: ReportEntry, w: DocWords): string {
+  const text = reportHeadline(r, w);
+  // Temat to dział nauki w aplikacji, po polsku i na użytek autora — w dokumencie po niemiecku albo angielsku go nie ma.
+  const extra = [r.site, r.stage && `${w.t("etap")}: ${w.name(r.stage)}`, w.lang === "pl" && r.topic && `temat: ${r.topic}`,
+    r.entry.images.length > 0 && w.count(r.entry.images.length, "zdjęcie"),
+    (r.entry.recordings?.length ?? 0) > 0 && w.count(r.entry.recordings!.length, "nagranie")].filter(Boolean);
   // Kolejne linie tekstu wcięte — zostają w tym samym punkcie listy.
-  const test = r.entry.test ? `\n  ${testLine(r.entry.test, r.entry.testSystem)}` : "";
-  const fit = (r.entry.fittings?.length ? `\n  ${words.pieces}: ${fittingsLine(r.entry.fittings)}` : "")
-    + (r.entry.pipes?.length ? `\n  ${words.lengths}: ${pipesLine(r.entry.pipes)}` : "");
-  const sol = r.entry.solution ? `\n  Rozwiązanie: ${r.entry.solution}` : "";
-  // „Tu jestem”: link do miejsca wpisu (tylko współrzędne — adresu w raporcie nie ma).
-  const map = r.entry.geo ? `\n  Mapa (${accuracyLabel(r.entry.geo)}): ${mapsUrl(r.entry.geo)}` : "";
-  return `${r.status}: ${text.replace(/\n+/g, "\n  ")}${extra.length ? ` (${extra.join(", ")})` : ""}${test}${fit}${sol}${map}`;
+  const { pieces, lengths } = reportMaterial(r, w);
+  const more = [
+    r.entry.test && w.test(r.entry.test, r.entry.testSystem), pieces, lengths,
+    r.entry.solution && `${w.t("Rozwiązanie")}: ${w.own(r.entry.solution)}`,
+    // „Tu jestem”: link do miejsca wpisu (tylko współrzędne — adresu w raporcie nie ma).
+    r.entry.geo && `${w.t("Mapa")} (${w.accuracy(r.entry.geo)}): ${mapsUrl(r.entry.geo)}`,
+  ].filter(Boolean).map((l) => `\n  ${l}`).join("");
+  return `${entryStatus(r.entry, w)}: ${text.replace(/\n+/g, "\n  ")}${extra.length ? ` (${extra.join(", ")})` : ""}${more}`;
 }
 
 /** Podsumowanie raportu w jednej linii: „5 wpisów · godziny pracy: 18 h · otwarte problemy: 1”. */
-export function reportSummary(r: JournalReport): string {
-  const parts = [entriesPl(r.count)];
+export function reportSummary(r: JournalReport, w: DocWords = PL_WORDS): string {
+  const parts = [w.count(r.count, "wpis")];
   if (r.stages && r.stages.length > 0) {
     const p = stageProgress(r.stages);
-    parts.push(`postęp: ${p.done}/${p.total} ${pluralPl(p.total, ["etap", "etapy", "etapów"])}`);
+    parts.push(`${w.t("postęp")}: ${p.done}/${w.count(p.total, "etap")}`);
   }
-  if (r.workMinutes > 0) parts.push(`godziny pracy: ${formatDuration(r.workMinutes)}`);
-  if (r.shortages.length > 0) parts.push(`braki materiału: ${r.shortages.length}`);
-  if (r.open.length > 0) parts.push(`otwarte problemy: ${r.open.length}`);
+  if (r.workMinutes > 0) parts.push(`${w.t("godziny pracy")}: ${formatDuration(r.workMinutes)}`);
+  if (r.shortages.length > 0) parts.push(`${w.t("braki materiału")}: ${r.shortages.length}`);
+  if (r.open.length > 0) parts.push(`${w.t("otwarte problemy")}: ${r.open.length}`);
   return parts.join(" · ");
 }
 
+/** Opis otwartego problemu na końcu raportu: pierwsza linia wpisu. */
+export function openProblemText(e: ReportEntry, w: DocWords = PL_WORDS): string {
+  const text = e.entry.text.trim();
+  // Cały tekst, nie pierwsza linia: lista „zostanie po polsku” ma już ten wpis z nagłówka i nie powtarza jego początku.
+  return text ? w.own(text).split("\n")[0] : w.t("bez opisu");
+}
+
 /** Treść raportu bez tytułu (markdown) — do notatki; `reportText` dokłada tytuł. */
-export function reportBody(r: JournalReport): string {
+export function reportBody(r: JournalReport, w: DocWords = PL_WORDS): string {
   const lines: string[] = [];
-  if (r.address) lines.push(`Adres: ${r.address}`);
-  if (r.investor) lines.push(`Inwestor: ${r.investor}`);
-  lines.push(reportSummary(r));
+  if (r.address) lines.push(`${w.t("Adres")}: ${r.address}`);
+  if (r.investor) lines.push(`${w.t("Inwestor")}: ${r.investor}`);
+  lines.push(reportSummary(r, w));
   if (r.days.length === 0 && r.shortages.length === 0) return lines.join("\n");
   for (const d of r.days) {
-    lines.push("", `## ${d.label}`);
-    if (d.work) lines.push(d.work.minutes > 0 ? `Praca: ${workLine(d.work)}` : `Grafik: ${d.work.label}`);
-    if (d.done.length > 0) lines.push(`Zrobione: ${d.done.join("; ")}`);
-    for (const e of d.entries) lines.push(`- ${e.time} ${entryLine(e)}`);
+    lines.push("", `## ${w.day(d.key)}`);
+    if (d.work) lines.push(`${w.t(d.work.minutes > 0 ? "Praca" : "Grafik")}: ${workLine(d.work, w)}`);
+    if (d.done.length > 0) lines.push(`${w.t("Zrobione")}: ${d.done.map(w.own).join("; ")}`);
+    for (const e of d.entries) lines.push(`- ${e.time} ${entryLine(e, w)}`);
   }
+  const pieces = (list: readonly Fitting[]) => { for (const f of list) lines.push(`- ${w.material(f.name)}: ${f.qty} ${w.unit("szt.")}`); };
   if (r.fittings.length > 0) {
-    lines.push("", `## ${r.material.pieces} (suma)`);
-    for (const f of r.fittings) lines.push(`- ${f.name}: ${f.qty} szt.`);
+    lines.push("", `## ${w.title(r.material.pieces)} (${w.t("suma")})`);
+    pieces(r.fittings);
   }
   if (r.pipes.length > 0) {
-    lines.push("", `## ${r.material.lengths} (suma)`);
-    for (const p of r.pipes) lines.push(`- ${p.name}: ${metersLabel(p.cm)}`);
+    lines.push("", `## ${w.title(r.material.lengths)} (${w.t("suma")})`);
+    for (const p of r.pipes) lines.push(`- ${w.material(p.name)}: ${w.metres(p.cm)}`);
   }
   if (r.stages && r.stages.length > 0) {
     const p = stageProgress(r.stages);
-    lines.push("", `## Etapy (${p.done}/${p.total})`);
-    for (const s of r.stages) lines.push(s.done !== undefined ? `- [x] ${s.name} (${shortDate(s.done)})` : `- [ ] ${s.name}`);
+    lines.push("", `## ${w.t("Etapy")} (${p.done}/${p.total})`);
+    for (const s of r.stages) lines.push(s.done !== undefined ? `- [x] ${w.name(s.name)} (${w.dm(s.done)})` : `- [ ] ${w.name(s.name)}`);
   }
   if (r.shortages.length > 0) {
-    lines.push("", "## Braki materiału");
-    for (const s of r.shortages) lines.push(`- ${reportShortageLine(s)}`);
+    lines.push("", `## ${w.t("Braki materiału")}`);
+    for (const s of r.shortages) lines.push(`- ${reportShortageLine(s, w)}`);
   }
   if (r.toOrder.length > 0) {
-    lines.push("", "## Do zamówienia");
-    for (const f of r.toOrder) lines.push(`- ${f.name}: ${f.qty} szt.`);
+    lines.push("", `## ${w.t("Do zamówienia")}`);
+    pieces(r.toOrder);
   }
   if (r.open.length > 0) {
-    lines.push("", "## Otwarte problemy");
-    for (const e of r.open) lines.push(`- ${shortDate(e.entry.at)} ${e.entry.text.trim().split("\n")[0] || "bez opisu"}`);
+    lines.push("", `## ${w.t("Otwarte problemy")}`);
+    for (const e of r.open) lines.push(`- ${w.dm(e.entry.at)} ${openProblemText(e, w)}`);
   }
   return lines.join("\n");
 }
 
 /** Cały raport jako tekst do udostępnienia i schowka. */
-export const reportText = (r: JournalReport) => `# ${r.title}\n\n${reportBody(r)}\n`;
+export const reportText = (r: JournalReport, w: DocWords = PL_WORDS) => `# ${reportTitle(r, w)}\n\n${reportBody(r, w)}\n`;
 
 /**
  * Raport do WhatsApp: komunikator nie zna nagłówków markdown — tytuł i dni
  * pogrubione (`*…*`), listy „- ” zostają (WhatsApp je rozumie).
  */
-export function reportWhatsApp(r: JournalReport): string {
-  const body = reportBody(r)
+export function reportWhatsApp(r: JournalReport, w: DocWords = PL_WORDS): string {
+  const body = reportBody(r, w)
     .replace(/^## (.+)$/gm, "*$1*")
     // Pola listy zadań markdown WhatsApp pokazuje dosłownie — znaczki czyta każdy.
     .replace(/^- \[x\] /gm, "✅ ")
     .replace(/^- \[ \] /gm, "⬜ ");
-  return `*${r.title}*\n\n${body}`;
+  return `*${reportTitle(r, w)}*\n\n${body}`;
 }
 
 /** Podpisy zdjęć wpisów raportu: ref → tekst z datą wpisu (tak jak na wypalonym zdjęciu). */

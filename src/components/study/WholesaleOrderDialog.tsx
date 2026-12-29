@@ -1,3 +1,4 @@
+import { useMemo, useState } from "react";
 import { Check, Copy, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -11,6 +12,9 @@ import { markSiteOrdered, undoSiteOrdered } from "@/lib/study/store";
 import type { SiteInfo } from "@/lib/study/sites";
 import { useTradePrefs } from "@/lib/study/tradePrefs";
 import { materialPhrase } from "@/lib/study/trades/words";
+import { docLangOf, type DocLang } from "@/lib/study/docLang";
+import { docWordsIn } from "@/lib/study/docWordsIn";
+import { DocLangPicker } from "./DocLangPicker";
 
 /**
  * H1.4 Jedna lista do hurtowni: braki i materiał od ostatniego zamówienia ze wszystkich budów w toku,
@@ -26,13 +30,20 @@ export function WholesaleOrderDialog({ open, onOpenChange, groups, van, dir }: {
   dir: readonly SiteInfo[];
 }) {
   const trades = useTradePrefs().on;
-  const text = () => wholesaleText(groups, van);
+  // Jedna wiadomość z wielu budów: język budów, gdy mają ten sam, inaczej polski; wybór w oknie nie zmienia kart.
+  const [picked, setPicked] = useState<DocLang | null>(null);
+  const siteLangs = new Set(groups.map((g) => docLangOf(dir.find((s) => s.id === g.siteId))));
+  const lang = picked ?? (siteLangs.size === 1 ? [...siteLangs][0] : "pl");
+  const { message, untranslated } = useMemo(() => {
+    const left = new Set<string>();
+    return { message: wholesaleText(groups, van, docWordsIn(lang, left)), untranslated: [...left] };
+  }, [groups, van, lang]);
   const empty = groups.length === 0 && van.length === 0;
   const phone = sharedSupplierPhone(groups.map((g) => dir.find((s) => s.id === g.siteId)?.supplierPhone));
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(text());
+      await navigator.clipboard.writeText(message);
       haptic("tap");
       toast.success("Skopiowano listę do hurtowni");
     } catch {
@@ -42,7 +53,7 @@ export function WholesaleOrderDialog({ open, onOpenChange, groups, van, dir }: {
 
   function sendWhatsApp() {
     haptic("tap");
-    window.open(whatsappOrderUrl(text(), phone), "_blank", "noopener");
+    window.open(whatsappOrderUrl(message, phone), "_blank", "noopener");
   }
 
   function markAll() {
@@ -105,6 +116,7 @@ export function WholesaleOrderDialog({ open, onOpenChange, groups, van, dir }: {
             )}
           </div>
         )}
+        {!empty && <DocLangPicker label="Język wiadomości" lang={lang} onLang={setPicked} untranslated={untranslated} />}
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={copy} disabled={empty} className="coarse:h-11">
             <Copy className="size-4" aria-hidden />Kopiuj

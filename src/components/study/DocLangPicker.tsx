@@ -5,12 +5,12 @@ import { DOC_LANG_LABEL, DOC_LANGS, type DocLang } from "@/lib/study/docLang";
 const SHOWN = 4;
 
 /** Wybór języka dokumentu dla klienta (krok 56a) i lista tekstów, które wpisano ręcznie, więc zostaną po polsku. */
-export function DocLangPicker({ lang, onLang, untranslated }: { lang: DocLang; onLang: (lang: DocLang) => void; untranslated: readonly string[] }) {
+export function DocLangPicker({ label = "Język dokumentu", lang, onLang, untranslated }: { label?: string; lang: DocLang; onLang: (lang: DocLang) => void; untranslated: readonly string[] }) {
   const id = useId();
   const more = untranslated.length - SHOWN;
   return (
     <div className="space-y-1.5" data-testid="doc-lang">
-      <p className="ui-label" id={id}>Język dokumentu</p>
+      <p className="ui-label" id={id}>{label}</p>
       <div className="flex flex-wrap gap-1.5" role="group" aria-labelledby={id}>
         {DOC_LANGS.map((l) => (
           <Button key={l} type="button" variant="chip" size="chip-md" aria-pressed={lang === l} onClick={() => onLang(l)} className={lang === l ? "font-medium" : "text-muted-foreground"}>

@@ -24,6 +24,7 @@ vi.mock("jspdf", () => ({
 
 import { buildJobDonePdf, buildJobPdf, depositRows, jobPdfName, summaryParts } from "./jobPdf";
 import type { Job } from "./jobs";
+import { docWordsIn } from "./docWordsIn";
 
 beforeEach(() => { rec.texts = []; rec.images = 0; rec.pages = 1; rec.lines = 0; rec.aligned = []; });
 
@@ -171,5 +172,30 @@ describe("zaliczka w PDF (5.3)", () => {
     await buildJobDonePdf(job({ status: "paid", items: [labor], doc: { depositPaid: 50 } }), card, opts);
     expect(has("Zapłacono: 200 zł")).toBe(true);
     expect(has("Wpłacono (zaliczka)")).toBe(false);
+  });
+});
+
+describe("wycena i potwierdzenie po niemiecku i angielsku (56a)", () => {
+  const items = [{ ...labor, name: "Umywalka — punkt", unit: "pkt" }, { ...material, name: "Kolano 16", price: 1200 }];
+  const doc = { number: "W/A/2026/001", issued: "2026-11-13", discount: 10, vatMode: "net" as const, vatRate: 23 as const, deposit: 300 };
+  const client = { ...card, address: "Musterweg 5", investor: "Max Mustermann" };
+  it.each(["de", "en"] as const)("%s: żaden napis nie zostaje po polsku", async (lang) => {
+    const words = docWordsIn(lang);
+    await buildJobPdf(job({ items, doc }), client, { ...opts, account: "11 2222", words });
+    await buildJobDonePdf(job({ items, doc, status: "done" }), client, { ...opts, account: "11 2222", words });
+    await buildJobPdf(job({ items: [] }), client, { ...opts, words });
+    await buildJobDonePdf(job({ items: [], status: "done" }), client, { ...opts, words });
+    expect(rec.texts.filter((t) => /[ąćęłńśźż]|\b(zł|szt|Razem|Rabat |Klient|Data|Dla|Strona)\b/i.test(t))).toEqual([]);
+    expect(jobPdfName("Musterweg 5", words)).toBe(lang === "de" ? "Angebot - Musterweg 5.pdf" : "Quote - Musterweg 5.pdf");
+  });
+
+  it("po niemiecku: nagłówki, pozycje i kwoty", async () => {
+    await buildJobPdf(job({ items, doc }), client, { ...opts, words: docWordsIn("de") });
+    expect(has("Angebot")).toBe(true);
+    expect(has("Ausstellungsdatum: 13.11.2026   ·   Gültig bis: 27.11.2026")).toBe(true);
+    expect(has("Waschtisch — Anschluss (Arbeitsleistung)")).toBe(true);
+    expect(has("Winkel 16 (Material)")).toBe(true);
+    expect(has("Zwischensumme (netto)")).toBe(true);
+    expect(has("1.400,00 PLN")).toBe(true);
   });
 });

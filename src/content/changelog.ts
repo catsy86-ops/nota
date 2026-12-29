@@ -3,7 +3,7 @@
  * Nowe wydanie: dopisz wpis na górze, podbij `APP_VERSION` i zapisz wzorzec kopii wydania
  * (`GEN_RELEASE_FIXTURE=1 npx vitest run src/test/fixtures/backups/releases`, DA-1). Dymek pokazuje najwyżej 5 punktów.
  */
-export const APP_VERSION = "2026.12.28";
+export const APP_VERSION = "2026.12.29";
 
 interface ChangelogEntry {
   version: string;
@@ -11,6 +11,16 @@ interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "2026.12.29",
+    items: [
+      "Protokoły, raport, wycena i lista materiału po niemiecku albo angielsku; budowa pamięta język.",
+      "„Ten tydzień”: zmiany, terminy, zlecenia, dostawy i godziny na budowach na jednym ekranie.",
+      "Kopia wszystkich zdjęć i plików w częściach, do przeniesienia na nowy telefon.",
+      "Android: aparat, drukowanie do PDF, „Udostępnij” do NOTKI i skróty po przytrzymaniu ikony.",
+      "„Zakończ dzień” zapisuje godziny jednym przyciskiem, a szukanie pokazuje najpierw najlepsze trafienia.",
+    ],
+  },
   {
     version: "2026.12.28",
     items: [

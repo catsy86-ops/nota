@@ -12,6 +12,10 @@ import type { SiteInfo } from "@/lib/study/sites";
 import { sitePack, tradeOf } from "@/lib/study/trades/registry";
 import { siteOrder, supplierOrderText, whatsappOrderUrl } from "@/lib/study/order";
 import { orderLogLine } from "@/lib/study/shortages";
+import { docLangOf } from "@/lib/study/docLang";
+import { docWordsIn } from "@/lib/study/docWordsIn";
+import { setSiteDocLang } from "@/lib/study/siteActions";
+import { DocLangPicker } from "./DocLangPicker";
 import { cardVariant } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
@@ -27,14 +31,18 @@ export function SiteOrderPanel({ site }: { site: SiteInfo }) {
   const missing = (site.shortages ?? []).filter((x) => x.status === "missing").length;
   const empty = order.items.length === 0 && order.pipes.length === 0 && missing === 0;
   const { pieces, lengths } = sitePack(site).material;
-  const text = () => supplierOrderText(site.name, order, site.shortages ?? [], tradeOf(site));
+  const lang = docLangOf(site);
+  const { message, untranslated } = useMemo(() => {
+    const left = new Set<string>();
+    return { message: supplierOrderText(site.name, order, site.shortages ?? [], tradeOf(site), docWordsIn(lang, left)), untranslated: [...left] };
+  }, [site, order, lang]);
   const since = site.orderedAt
     ? `od ${dateLocal(new Date(site.orderedAt))} (od ostatniego zamówienia)`
     : "od początku budowy";
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(text());
+      await navigator.clipboard.writeText(message);
       haptic("tap");
       toast.success("Skopiowano listę zamówienia");
     } catch {
@@ -44,7 +52,7 @@ export function SiteOrderPanel({ site }: { site: SiteInfo }) {
 
   function sendWhatsApp() {
     haptic("tap");
-    window.open(whatsappOrderUrl(text(), site.supplierPhone), "_blank", "noopener");
+    window.open(whatsappOrderUrl(message, site.supplierPhone), "_blank", "noopener");
   }
 
   function markOrdered() {
@@ -87,6 +95,7 @@ export function SiteOrderPanel({ site }: { site: SiteInfo }) {
       )}
       <p className="text-2xs text-muted-foreground">Liczone {since}{order.entries > 0 && ` · ${order.entries} ${pluralPl(order.entries, ["wpis", "wpisy", "wpisów"])}`}.</p>
       {/* P0.2: pusta lista nie ma czego wysłać — bez martwych przycisków. */}
+      {!empty && <DocLangPicker label="Język wiadomości" lang={lang} onLang={(l) => setSiteDocLang(site.id, l)} untranslated={untranslated} />}
       {!empty && <div className="flex flex-wrap gap-2">
         <Button variant="outline" size="sm" onClick={copy} className="coarse:h-11">
           <Copy className="mr-1.5 size-4" aria-hidden />Kopiuj listę

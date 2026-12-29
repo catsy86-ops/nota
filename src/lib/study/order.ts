@@ -3,11 +3,12 @@ import { pluralPl } from "@/lib/plural";
 import type { JournalEntry } from "./journalEntry";
 import { entrySiteId } from "./sites";
 import { sumFittings, type Fitting } from "./fittings";
-import { metersLabel, sumPipes, type Pipe } from "./pipes";
+import { sumPipes, type Pipe } from "./pipes";
 import { normalizePhone } from "./boss";
 import type { Shortage } from "./shortages";
 import { BASE_TRADE, tradePack } from "./trades/registry";
 import type { TradeId } from "./trades/types";
+import { PL_WORDS, type DocWords } from "./docWords";
 
 /**
  * Zamówienie kształtek dla budowy (punkt „Do zamówienia” w karcie budowy). Liczy kształtki
@@ -41,12 +42,14 @@ export function siteOrder(journal: readonly JournalEntry[], siteId: string, orde
 
 /**
  * Tekst zamówienia do wysłania (SMS, WhatsApp, mail): nazwa budowy, pozycje i od kiedy liczymy.
- * Bez znaczników formatowania — działa w każdym komunikatorze.
+ * Bez znaczników formatowania — działa w każdym komunikatorze. W obcym języku bez „Liczone od…”: to informacja dla Ciebie, nie dla hurtowni.
  */
-export function orderText(siteName: string, order: SiteOrder, trade: TradeId = BASE_TRADE): string {
-  const head = `Zamówienie ${tradePack(trade).material.pieces.gen} — ${siteName}`;
-  if (order.items.length === 0 && order.pipes.length === 0) return `${head}\nNic do zamówienia od ostatniego zamówienia.`;
-  const lines = [...order.items.map((f) => `- ${f.name}: ${f.qty} szt.`), ...pipeLines(order)];
+export function orderText(siteName: string, order: SiteOrder, trade: TradeId = BASE_TRADE, w: DocWords = PL_WORDS): string {
+  const pl = w.lang === "pl";
+  const head = `${w.t("Zamówienie")}${pl ? ` ${tradePack(trade).material.pieces.gen}` : ""} — ${siteName}`;
+  if (order.items.length === 0 && order.pipes.length === 0) return `${head}\n${w.t("Nic do zamówienia od ostatniego zamówienia.")}`;
+  const lines = [...pieceLines(order, w), ...pipeLines(order, w)];
+  if (!pl) return [head, ...lines].join("\n");
   const since = order.since === null
     ? "Liczone od początku budowy."
     : `Liczone od ${dateLocal(new Date(order.since))} (${order.entries} ${pluralPl(order.entries, ["wpis", "wpisy", "wpisów"])}).`;
@@ -54,7 +57,9 @@ export function orderText(siteName: string, order: SiteOrder, trade: TradeId = B
 }
 
 /** „- Rura PEX 16×2: 24,5 m” — rury w wiadomości do hurtowni. */
-const pipeLines = (order: SiteOrder) => order.pipes.map((p) => `- ${p.name}: ${metersLabel(p.cm)}`);
+const pipeLines = (order: SiteOrder, w: DocWords) => order.pipes.map((p) => `- ${w.material(p.name)}: ${w.metres(p.cm)}`);
+const pieceLines = (order: SiteOrder, w: DocWords) => order.items.map((f) => `- ${w.material(f.name)}: ${f.qty} ${w.unit("szt.")}`);
+const missingLines = (list: readonly Shortage[], w: DocWords) => list.map((s) => `- ${w.material(s.text)}${s.qty ? `: ${w.amount(s.qty)}` : ""}`);
 
 /**
  * Link „wyślij przez WhatsApp” z tekstem zamówienia. Z numerem hurtowni z karty (U7, 2026-10-20)
@@ -70,15 +75,15 @@ export const whatsappOrderUrl = (text: string, phone?: string): string => {
  * Jedna wiadomość do hurtowni (1.7 planu Praca 2026-10-24): braki „Brakuje” i kształtki od ostatniego
  * zamówienia. Bez braków — ten sam tekst co `orderText`. Braki „Zamówione” i dostarczone się nie powtarzają.
  */
-export function supplierOrderText(siteName: string, order: SiteOrder, shortages: readonly Shortage[], trade: TradeId = BASE_TRADE): string {
+export function supplierOrderText(siteName: string, order: SiteOrder, shortages: readonly Shortage[], trade: TradeId = BASE_TRADE, w: DocWords = PL_WORDS): string {
   const { pieces, lengths, counted } = tradePack(trade).material;
   const missing = shortages.filter((s) => s.status === "missing");
-  if (missing.length === 0) return orderText(siteName, order, trade);
-  const lines = [`Zamówienie — ${siteName}`, "Braki:", ...missing.map((s) => `- ${s.text}${s.qty ? `: ${s.qty}` : ""}`)];
-  if (order.pipes.length > 0) lines.push(`${lengths.title}:`, ...pipeLines(order));
+  if (missing.length === 0) return orderText(siteName, order, trade, w);
+  const lines = [`${w.t("Zamówienie")} — ${siteName}`, `${w.t("Braki")}:`, ...missingLines(missing, w)];
+  if (order.pipes.length > 0) lines.push(`${w.title(lengths.title)}:`, ...pipeLines(order, w));
   if (order.items.length > 0) {
-    lines.push(`${pieces.title}:`, ...order.items.map((f) => `- ${f.name}: ${f.qty} szt.`));
-    lines.push(order.since === null
+    lines.push(`${w.title(pieces.title)}:`, ...pieceLines(order, w));
+    if (w.lang === "pl") lines.push(order.since === null
       ? `${counted} od początku budowy.`
       : `${counted} od ${dateLocal(new Date(order.since))}.`);
   }
@@ -122,17 +127,15 @@ export function wholesaleGroups(
 export interface VanBuy { name: string; qty: number; unit: string }
 
 /** Jedna wiadomość do hurtowni z grupami „Na budowę: …” i „Do auta”. */
-export function wholesaleText(groups: readonly WholesaleGroup[], van: readonly VanBuy[] = []): string {
-  const lines = ["Zamówienie do hurtowni"];
+export function wholesaleText(groups: readonly WholesaleGroup[], van: readonly VanBuy[] = [], w: DocWords = PL_WORDS): string {
+  const lines = [w.t("Zamówienie do hurtowni")];
   for (const g of groups) {
-    lines.push("", `Na budowę: ${g.siteName}`);
-    lines.push(...g.missing.map((s) => `- ${s.text}${s.qty ? `: ${s.qty}` : ""}`));
-    lines.push(...pipeLines(g.order));
-    lines.push(...g.order.items.map((f) => `- ${f.name}: ${f.qty} szt.`));
+    lines.push("", `${w.t("Na budowę")}: ${g.siteName}`);
+    lines.push(...missingLines(g.missing, w), ...pipeLines(g.order, w), ...pieceLines(g.order, w));
   }
   if (van.length > 0) {
-    lines.push("", "Do auta:");
-    lines.push(...van.map((v) => `- ${v.name}: ${v.qty.toLocaleString("pl-PL", { maximumFractionDigits: 2 })} ${v.unit}`));
+    lines.push("", `${w.t("Do auta")}:`);
+    lines.push(...van.map((v) => `- ${w.material(v.name)}: ${w.num(v.qty)} ${w.unit(v.unit)}`));
   }
   return lines.join("\n");
 }
