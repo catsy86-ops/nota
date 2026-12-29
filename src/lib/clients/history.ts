@@ -70,7 +70,7 @@ export function clientHistory(
       archived: site.archived !== undefined,
       ...(job ? {
         job: { status: job.status, total, currency: jobCurrency(job) },
-        timeline: { job, signed: signatureConfirmsWork(job, site.signature), warranty: site.warranty, invoiced: invoiced.has(id) },
+        timeline: { job, signed: signatureConfirmsWork(job, site.signature), warranty: site.warranty, invoiced: invoiced.has(id), ...(jobCurrency(job) === "EUR" ? { invoicing: false } : {}) },
       } : {}),
       invoices: mine,
       ...(site.warranty ? { warranty: site.warranty } : {}),

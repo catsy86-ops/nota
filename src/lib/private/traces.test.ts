@@ -8,6 +8,7 @@ import { mergeCurrentVault } from "@/lib/yjs/docFile";
 import { requestDocReplace, type ReplaceDeps } from "@/lib/docReplace";
 import { logNotify, readNotifyLog } from "@/lib/push/history";
 import { readSeenPrivate, startPrivateTraces, sweepPrivateTraces } from "./traces";
+import { getActionHistorySnapshot, pushAction } from "@/lib/actionHistory";
 import { setRegistrySource } from "@/lib/formatSchema";
 import type { Note } from "@/lib/types/note";
 
@@ -299,4 +300,15 @@ describe("przywrócenie całego dokumentu bez hasła", () => {
     await requestDocReplace({ kind: "snapshot", file: "f", createdAt: 1, keepVault: true }, deps);
     expect(file).toBe("kopia-ze-skarbcem");
   });
+});
+
+it("fragment i tytuł zablokowanej notatki znikają z Ostatnich akcji", async () => {
+  const { store, versions, pn } = device();
+  store.upsertNote(note("a"));
+  pushAction({ kind: "archive", label: "Tytuł a", count: 1, preview: "Treść a", noteIds: ["a"] });
+  await pn.setup(PW);
+  await pn.lockNote("a");
+  await sweepPrivateTraces(store, versions);
+  expect(getActionHistorySnapshot()[0]).toMatchObject({ label: "Notatka prywatna", preview: undefined, noteIds: ["a"] });
+  expect(localStorage.getItem("recent-actions")).not.toContain("Treść a");
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { itemsFromExtraWorks, itemsFromPoints, itemsFromUsage } from "./quoteFromSite";
+import { itemsFromExtraWorks, itemsFromPoints, itemsFromUsage, worksOutsideQuote } from "./quoteFromSite";
 
 const points = (...types: string[]) => types.map((type) => ({ type }));
 
@@ -84,5 +84,17 @@ describe("roboty „wg stawki” w wycenie (B2.10)", () => {
     const works = [{ label: "Przesunięcie pionu", accepted: 1 }];
     expect(itemsFromExtraWorks(works, [], 90).items).toEqual([{ kind: "labor", name: "Roboty dodatkowe: Przesunięcie pionu (wg stawki)", qty: 1, unit: "h", price: 90 }]);
     expect(itemsFromExtraWorks(works, []).noPrice).toEqual(["Przesunięcie pionu"]);
+  });
+});
+
+describe("dwie roboty o tej samej nazwie (przegląd 29.12, P3)", () => {
+  const works = [{ label: "Bruzda", amount: 80, accepted: 1 }, { label: "Bruzda", amount: 120, accepted: 2 }];
+  it("druga nie ginie, gdy pierwsza jest już w wycenie", () => {
+    const quote = [{ name: "Roboty dodatkowe: Bruzda", price: 120 }];
+    expect(itemsFromExtraWorks(works, quote).items.map((i) => i.price)).toEqual([80]);
+    expect(worksOutsideQuote(works, quote)).toEqual([works[0]]);
+  });
+  it("poprawiona cena dalej liczy się jako ta sama robota", () => {
+    expect(worksOutsideQuote(works, [{ name: "Roboty dodatkowe: Bruzda", price: 90 }, { name: "Roboty dodatkowe: Bruzda", price: 120 }])).toEqual([]);
   });
 });

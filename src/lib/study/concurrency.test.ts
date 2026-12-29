@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import * as Y from "yjs";
 import { createYStudy, type JournalEntry } from "./yStudy";
 import { createYJobs } from "./yJobs";
+import { signatureValidFor } from "./jobs";
 import { buildFa3Xml } from "@/lib/ksef/fa3";
 import { createYInvoices, type InvoiceRecord } from "@/lib/ksef/yInvoices";
 import { sha256Hex } from "@/lib/sha256";
@@ -111,4 +112,34 @@ describe("Praca na dwóch telefonach — zlecenie i faktura (Z-11 pkt 4)", () =>
     expect(ja.dump()).toEqual(jb.dump());
     expect(ia.all()).toEqual(ib.all());
   });
+});
+
+// Przegląd 29.12, P4: „Cofnij” w wycenie oddaje ważność podpisu klienta.
+const item = { id: "a", kind: "labor" as const, name: "Bruzda", qty: 1, unit: "", price: 100, order: 0 };
+function signedJob() {
+  const y = createYJobs(new Y.Doc());
+  y.setMeta("s", { status: "quote" }, 1);
+  y.saveItem("s", item);
+  return { y, sig: { at: Date.now() } };
+}
+const valid = (y: ReturnType<typeof createYJobs>, sig: { at: number }) => signatureValidFor(y.get("s")!, sig);
+
+it("cofnięte usunięcie pozycji zostawia podpis ważny", async () => {
+  const { y, sig } = signedJob();
+  await new Promise((r) => setTimeout(r, 5));
+  const { result, undo } = y.undoable("s", () => y.removeItem("s", "a"));
+  expect(valid(y, sig)).toBe(false);
+  undo(() => y.saveItem("s", result!));
+  expect(y.get("s")!.items).toHaveLength(1);
+  expect(valid(y, sig)).toBe(true);
+});
+
+it("późniejsza zmiana wyceny dalej unieważnia podpis", async () => {
+  const { y, sig } = signedJob();
+  await new Promise((r) => setTimeout(r, 5));
+  const { result, undo } = y.undoable("s", () => y.removeItem("s", "a"));
+  await new Promise((r) => setTimeout(r, 5));
+  y.saveItem("s", { ...item, id: "b", price: 500 });
+  undo(() => y.saveItem("s", result!));
+  expect(valid(y, sig)).toBe(false);
 });

@@ -4,7 +4,7 @@ import { yjsStore } from "@/lib/yjsStore";
 import type { FullBackup } from "@/lib/noteSchema";
 import { versionsStore } from "@/lib/versionsStore";
 import { logDiag } from "@/lib/diagnostics";
-import { bytesToDataUrl, imageStore, isEmbeddableImageDataUrl } from "@/lib/imageStore";
+import { bytesToDataUrl, imageStore, isEmbeddableImageDataUrl, isImageRef } from "@/lib/imageStore";
 import { recordingRefsIn, siteDocRefsIn } from "@/lib/study/journalRefs";
 import { planRefsIn } from "@/lib/plans/planRefs";
 import { isVaultRecord, vaultBlobRefsIn } from "@/lib/vaultFiles";
@@ -61,6 +61,8 @@ export interface BackupAttachmentReport {
   proofs?: number;
   /** Zdjęcia dowodów pominięte, bo kwoty długów są ukryte (L4.3) — bez ostrzeżenia przed zapisem. */
   proofsExcluded?: number;
+  /** Zdjęcia notatek, których bajtów nie ma na tym urządzeniu: w pliku zostaje sam odnośnik. */
+  noteImages?: number;
   /** K6.2: zaszyfrowane pliki notatek prywatnych, które nie weszły (budżet albo brak bajtów). */
   vaultFiles?: number;
 }
@@ -71,7 +73,7 @@ export function describeSkippedAttachments(r?: BackupAttachmentReport): string |
   const n = r.tooLarge.length + r.missing.length;
   const photos = r.journalPhotos;
   const docs = r.siteDocs;
-  if (!n && !photos && !docs && !r.recordings && !r.plans && !r.proofs && !r.vaultFiles && !r.signaturesSkipped && !r.invoices) return null;
+  if (!n && !photos && !docs && !r.recordings && !r.plans && !r.proofs && !r.vaultFiles && !r.signaturesSkipped && !r.invoices && !r.noteImages) return null;
   const photosPart = photos ? `Pominięte zdjęcia z budowy: ${photos} — zostaną tylko na tym urządzeniu.` : null;
   const docsPart = docs ? `Pominięte pliki budów (plany, PDF): ${docs} — zostaną tylko na tym urządzeniu.` : null;
   const recPart = r.recordings ? `Pominięte nagrania głosowe: ${r.recordings} — zostaną tylko na tym urządzeniu.` : null;
@@ -80,7 +82,8 @@ export function describeSkippedAttachments(r?: BackupAttachmentReport): string |
   const plansPart = r.plans ? `Pominięte obrazy analiz planów: ${r.plans} — zostaną tylko na tym urządzeniu.` : null;
   const proofsPart = r.proofs ? `Pominięte zdjęcia dowodów długów: ${r.proofs} — zostaną tylko na tym urządzeniu.` : null;
   const vaultPart = r.vaultFiles ? `Pominięte zaszyfrowane pliki notatek prywatnych: ${r.vaultFiles} — zostaną tylko na tym urządzeniu.` : null;
-  const extra = [invoicesPart, photosPart, sigPart, docsPart, recPart, plansPart, proofsPart, vaultPart].filter(Boolean).join(" ") || null;
+  const notePart = r.noteImages ? `Zdjęcia notatek, których nie ma na tym urządzeniu: ${r.noteImages}. Zrób kopię też tam, gdzie je widać.` : null;
+  const extra = [invoicesPart, notePart, photosPart, sigPart, docsPart, recPart, plansPart, proofsPart, vaultPart].filter(Boolean).join(" ") || null;
   if (!n) return extra;
   const parts: string[] = [];
   if (r.tooLarge.length) parts.push(`${r.tooLarge.length} za duże na kopię (limit ${formatFileSize(BACKUP_ATTACHMENTS_BUDGET_BYTES)} na wszystkie pliki)`);
@@ -224,6 +227,9 @@ export async function buildFullBackupWithReport(opts: { attachmentBudget?: numbe
   const lostInvoices = unreadableInvoices();
   if (lostInvoices) report.invoices = lostInvoices;
   const study = yStudy.dump();
+  const notesOut = await withEmbeddedImages(notesSnapshot);
+  const lostImages = new Set(notesOut.flatMap((n) => n.images.filter(isImageRef))).size;
+  if (lostImages) report.noteImages = lostImages;
   const vaultRetired = await privateNotes.backupRetired(vaultMeta, retiredRaw);
   const propDefs = yjsStore.projectPropDefs();
   const backup: FullBackup = {
@@ -234,7 +240,7 @@ export async function buildFullBackupWithReport(opts: { attachmentBudget?: numbe
     ...(typeof __APP_BUILD__ === "string" ? { appVersion: __APP_BUILD__.slice(0, 64) } : {}),
     exportedAt: Date.now(),
     // Notatki prywatne są w projekcji puste i niosą tylko szyfrogram (`vault`).
-    notes: await withEmbeddedImages(notesSnapshot),
+    notes: notesOut,
     // Sól i klucz danych opakowany hasłem — bez hasła (albo kodu awaryjnego) nic z tego nie odczyta treści.
     ...(vaultMeta ? { vault: vaultMeta } : {}),
     // K3: wycofane klucze opakowane bieżącym kluczem danych — bez hasła tak samo nieczytelne jak nagłówek.

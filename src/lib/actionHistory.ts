@@ -126,6 +126,18 @@ export function canUndo(entry: ActionEntry) {
   return !entry.undone && (!!entry.undo || (entry.noteIds.length > 0 && !!handlers[entry.kind]));
 }
 
+/** Notatka trafiła do skarbca: jej tytuł i fragment treści znikają z historii, „Cofnij” działa dalej. */
+export function redactActions(noteIds: ReadonlySet<string>): void {
+  let changed = false;
+  entries = entries.map((e) => {
+    const label = e.count === 1 ? "Notatka prywatna" : e.label;
+    if (!e.noteIds.some((id) => noteIds.has(id)) || (e.preview === undefined && e.label === label)) return e;
+    changed = true;
+    return { ...e, label, preview: undefined };
+  });
+  if (changed) emit();
+}
+
 export function clearActions() {
   entries = [];
   emit();

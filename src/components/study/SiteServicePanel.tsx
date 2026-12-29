@@ -165,6 +165,7 @@ export function SiteServicePanel({ site }: { site: SiteInfo }) {
         </label>
         <Button type="submit" variant="outline" className="pressable coarse:h-11" disabled={!text.trim() || calls.length >= SERVICE_MAX}>Dodaj</Button>
       </form>
+      {calls.length >= SERVICE_MAX && <p className="ui-hint">Na budowie jest już {SERVICE_MAX} zgłoszeń. Usuń któreś z załatwionych, żeby dodać nowe.</p>}
 
       {done.length > 0 && (
         <div>
@@ -184,6 +185,10 @@ export function SiteServicePanel({ site }: { site: SiteInfo }) {
                   <Button type="button" variant="ghost" size="sm" className="shrink-0 px-2 coarse:h-11"
                     onClick={() => setSiteService(site.id, reopenServiceCall(calls, c.id), calls)} aria-label={`Otwórz ponownie: ${c.text}`}>
                     <RotateCcw className="size-4" aria-hidden />
+                  </Button>
+                  <Button type="button" variant="ghost" size="sm" className="shrink-0 px-2 hover:text-destructive-ink coarse:h-11"
+                    onClick={() => remove(c)} aria-label={`Usuń załatwione zgłoszenie: ${c.text}`}>
+                    <X className="size-4" aria-hidden />
                   </Button>
                 </li>
               ))}

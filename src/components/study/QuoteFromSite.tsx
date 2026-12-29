@@ -8,7 +8,7 @@ import { toastWithUndo } from "@/lib/undoToast";
 import { useSiteBilling } from "@/lib/study/billingStore";
 import { siteExtraWorks } from "@/lib/study/extraWorks";
 import { newQuoteItemId, QUOTE_ITEMS_MAX, type Job } from "@/lib/study/jobs";
-import { removeQuoteItem, saveQuoteItem } from "@/lib/study/jobsStore";
+import { removeQuoteItem, saveQuoteItem, undoableQuoteChange } from "@/lib/study/jobsStore";
 import { circuitCable } from "@/lib/study/board";
 import { estimateFromPoints } from "@/lib/study/kits";
 import { useAllKits } from "@/lib/study/kitsStore";
@@ -53,10 +53,12 @@ export function QuoteFromSite({ site, job }: { site: SiteInfo; job: Job }) {
     let order = job.items.reduce((m, i) => Math.max(m, i.order + 1), 0);
     const added: string[] = [];
     const fits = p.items.slice(0, Math.max(0, room));
-    for (const item of fits) {
-      const id = newQuoteItemId();
-      if (saveQuoteItem(site.id, { ...item, id, order: order++ })) added.push(id);
-    }
+    const { undo } = undoableQuoteChange(site.id, () => {
+      for (const item of fits) {
+        const id = newQuoteItemId();
+        if (saveQuoteItem(site.id, { ...item, id, order: order++ })) added.push(id);
+      }
+    });
     haptic("selection");
     const skipped = [
       noKit.length > 0 && `bez zestawu: ${noKit.join(", ")}`,
@@ -65,7 +67,7 @@ export function QuoteFromSite({ site, job }: { site: SiteInfo; job: Job }) {
       fits.length < p.items.length && `ponad limit ${QUOTE_ITEMS_MAX} pozycji: ${p.items.length - fits.length}`,
     ].filter(Boolean).join(" · ");
     if (added.length === 0) { toast.info(skipped ? `Nic nie dodano — ${skipped}` : "Nic nie dodano"); return; }
-    toastWithUndo(`Dodano z ${label}: ${added.length} ${pluralPl(added.length, ["pozycja", "pozycje", "pozycji"])}`, () => { for (const id of added) removeQuoteItem(site.id, id); },
+    toastWithUndo(`Dodano z ${label}: ${added.length} ${pluralPl(added.length, ["pozycja", "pozycje", "pozycji"])}`, () => undo(() => { for (const id of added) removeQuoteItem(site.id, id); }),
       { description: skipped || undefined });
   }
 

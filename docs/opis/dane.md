@@ -852,6 +852,7 @@ Z-15.5, 2026-11-18 — commit po tym wpisie.
 - **Jak działa:** `ready()` kończy się także bez danych, więc samo czekanie na nie nie wystarcza. `loadedFromDisk()` jest prawdziwe dopiero po `whenSynced`, także spóźnionym. `silentReads()` liczy odczyty zdjęć zakończone milczeniem bazy; gdy licznik wzrósł w trakcie budowania kopii, kopia jest niepełna i nie zastępuje pliku. Zwykły brak zdjęcia albo uszkodzony rekord licznika nie rusza, inaczej jeden taki plik zatrzymałby kopie na stałe.
 - **Pułapki:** nowy kod, który z braku wpisu w dokumencie wnioskuje, że coś można usunąć albo nadpisać, musi sprawdzić `loadedFromDisk()`.
 - **Testy:** `fileCleanup.test.ts`, `useBackupReminders.test.ts`, `contentCount.test.ts`, `backup/downloadComplete.test.ts`, `folderSync/controller.test.ts`. Strażnik kopii dziennej (`yjsSource.busy`) nie ma osobnego testu.
+- **Zaliczenie kopii z przycisku:** wspólne `settleBackup` w `src/lib/backup/download.ts` (przypomnienia, „Zakończ dzień”) i `exportNow` w `actions.ts`. Data ostatniej kopii zmienia się tylko, gdy baza wczytała się w całości i plik da się wczytać (`unusableBackupNote`); inaczej jest ostrzeżenie, a przypomnienie wróci. Raport kopii liczy też zdjęcia notatek, których nie ma na urządzeniu (`noteImages`).
 - **Commit:** w commicie z tym wpisem, 2026-12-26.
 
 ## Daty w nazwach plików (2026-12-26)

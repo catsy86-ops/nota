@@ -13,7 +13,9 @@ export function DesktopDownloadButton() {
   if (isPackagedApp() || !/Windows NT/.test(navigator.userAgent)) return null;
   return (
     <>
-      <SidebarRow icon={<Monitor className="size-icon-nav text-primary-ink" />} label="Pobierz na komputer" onClick={() => setOpen(true)} />
+      <div data-testid="desktop-download">
+        <SidebarRow icon={<Monitor className="size-icon-nav text-primary-ink" />} label="Pobierz na komputer" onClick={() => setOpen(true)} />
+      </div>
       {open && <Suspense fallback={null}><DesktopDownloadDialog onClose={() => setOpen(false)} /></Suspense>}
     </>
   );

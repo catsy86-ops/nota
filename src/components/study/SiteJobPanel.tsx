@@ -31,7 +31,7 @@ import {
   itemClientTotal, JOB_SCOPE_MAX, jobCurrency, newQuoteItemId, JOB_STATUS_LABEL, JOB_STATUSES, jobPayable, parseMargin, parseQty, QUOTE_KIND_LABEL, QUOTE_KINDS,
   QUOTE_NAME_MAX, QUOTE_UNIT_MAX, quoteSummary, quoteTotals, signatureConfirmsWork, signatureValidFor, type Job, type QuoteKind,
 } from "@/lib/study/jobs";
-import { ensureQuoteNumber, getJobs, markQuoteSent, removeJob, removeQuoteItem, restoreJob, saveQuoteItem, setJobMeta, setQuoteDoc } from "@/lib/study/jobsStore";
+import { ensureQuoteNumber, getJobs, markQuoteSent, removeJob, removeQuoteItem, restoreJob, saveQuoteItem, setJobMeta, setQuoteDoc, undoableQuoteChange } from "@/lib/study/jobsStore";
 import { duplicateJob } from "@/lib/study/duplicateJob";
 import { getStudy, siteDirectoryOf } from "@/lib/study/studyProjection";
 import { clientAddress } from "@/lib/clients/model";
@@ -139,11 +139,12 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
     if (job.paidAmount !== undefined) { toast.error("Waluty nie można zmienić po wpłacie przy rozliczeniu", { description: "Najpierw wyczyść pole „Wpłacono przy rozliczeniu”." }); return; }
     if (invoiced || invoiceMoney) { toast.error("Waluty nie można zmienić, bo zlecenie ma fakturę w złotych"); return; }
     const priced = job.items.some((i) => i.price > 0) || job.doc?.deposit !== undefined;
-    if (!setQuoteDoc(site.id, { currency: next === "EUR" ? "EUR" : undefined })) return;
+    const change = undoableQuoteChange(site.id, () => setQuoteDoc(site.id, { currency: next === "EUR" ? "EUR" : undefined }));
+    if (!change.result) return;
     // Cena wpisana, ale jeszcze niedodana, mogła przyjść z cennika w złotych.
     setPrice("");
     haptic("selection");
-    toastWithUndo(`Wycena w ${next === "EUR" ? "euro" : "złotych"}`, () => setQuoteDoc(site.id, { currency: currency === "EUR" ? "EUR" : undefined }),
+    toastWithUndo(`Wycena w ${next === "EUR" ? "euro" : "złotych"}`, () => change.undo(() => setQuoteDoc(site.id, { currency: currency === "EUR" ? "EUR" : undefined })),
       priced ? { description: "Kwoty zostały takie same, nic nie przeliczono. Sprawdź ceny." } : undefined);
   }
 
@@ -198,8 +199,8 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
   }
 
   function dropItem(id: string) {
-    const removed = removeQuoteItem(site.id, id);
-    if (removed) toastWithUndo(`Usunięto „${removed.name}”`, () => saveQuoteItem(site.id, removed));
+    const { result: removed, undo } = undoableQuoteChange(site.id, () => removeQuoteItem(site.id, id));
+    if (removed) toastWithUndo(`Usunięto „${removed.name}”`, () => undo(() => saveQuoteItem(site.id, removed)));
   }
 
   function saveMargin(input: HTMLInputElement) {

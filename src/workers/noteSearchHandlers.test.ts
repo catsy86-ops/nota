@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createStore, del, set } from "idb-keyval";
+import { createStore, del, get, set } from "idb-keyval";
 import type { IndexDoc } from "@/lib/noteSearchCore";
 
 // Plan Notatek 3.2: zrzut indeksu w IndexedDB. „Start Workera” to świeży import handlerów (`vi.resetModules`),
@@ -57,6 +57,19 @@ describe("zrzut indeksu notatek", () => {
     const w2 = await startWorker();
     expect((await w2.noteSearchHandlers.noteSync([doc("a", "Zawór")], [], true)).size).toBe(1);
     expect(w2.noteSearchHandlers.noteSearch("zawor").ids).toEqual(["a"]);
+  });
+
+  it("słowa usuniętej notatki znikają z zapisanego zrzutu", async () => {
+    const w = await startWorker();
+    const store = createStore(w.INDEX_DB, "index");
+    const saved = async () => JSON.stringify(await get("snapshot", store));
+    await w.noteSearchHandlers.noteSync([doc("a", "Zawór"), doc("b", "Sekretnik")], [], true);
+    await w.flushNoteIndexSnapshot();
+    expect(await saved()).toContain("sekretnik");
+    await w.noteSearchHandlers.noteSync([], ["b"]);
+    await w.flushNoteIndexSnapshot();
+    expect(await saved()).not.toContain("sekretnik");
+    expect(await saved()).toContain("zawor");
   });
 
   it("zwykła synchronizacja (bez full) nie rusza dokumentów spoza przesyłki", async () => {

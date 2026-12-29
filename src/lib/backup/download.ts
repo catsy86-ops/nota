@@ -14,7 +14,7 @@ import { markBackup } from "@/lib/backupReminder";
 import { APP_NAME } from "@/lib/appName";
 import { stripImageEmbeds } from "@/lib/imageEmbeds";
 import { buildFullBackupWithReport, describeSkippedAttachments, embeddableImages, withEmbeddedImages, withStoredImages, type BackupAttachmentReport } from "./build";
-import { MAX_ENCRYPTED_FILE_SIZE, MAX_IMPORT_FILE_SIZE, isBackupOversize, isEncryptedBackup, loadSchemas, parseFullBackup } from "./parse";
+import { BACKUP_OVERSIZE_NOTE, MAX_ENCRYPTED_FILE_SIZE, MAX_IMPORT_FILE_SIZE, isBackupOversize, isEncryptedBackup, loadSchemas, parseFullBackup } from "./parse";
 
 /** Zapis i odczyt plików (DOM: `<input type=file>`, pobieranie, `navigator.share`) — jedyne miejsce kopii, które dotyka przeglądarki. */
 export { download };
@@ -50,14 +50,14 @@ export async function exportToJSON(notes: Note[], filename?: string): Promise<{ 
 export async function exportFullBackup(
   filename?: string,
   { allowDownload = true, confirm, password }: { allowDownload?: boolean; confirm?: (report: BackupAttachmentReport) => Promise<boolean>; /** Fala 2.6: kopia szyfrowana innym, jednorazowym hasłem — tylko pobranie, bez zapisu do zapamiętanego pliku. */ password?: string } = {},
-): Promise<{ filename: string; size: number; savedToFile: boolean; downloaded: boolean; attachments: BackupAttachmentReport; cancelled: boolean; oversize: boolean; encrypted: boolean }> {
+): Promise<{ filename: string; size: number; savedToFile: boolean; downloaded: boolean; attachments: BackupAttachmentReport; cancelled: boolean; oversize: boolean; /** `false`: baza nie wczytała się w całości, więc w pliku może brakować danych. */ complete: boolean; encrypted: boolean }> {
   const silentBefore = imageStore.silentReads();
   const { backup, attachments } = await buildFullBackupWithReport();
   // Baza danych albo zdjęć milczała: ta kopia jest niepełna i nie może zastąpić dobrego pliku — najwyżej pobranie obok.
   const complete = yjsStore.loadedFromDisk() && imageStore.silentReads() === silentBefore;
   // D3: gdy kopia pominie załączniki, pytamy przed zapisem (kopia jest już zbudowana, nic nie buduje się drugi raz).
   if (confirm && describeSkippedAttachments(attachments) && !(await confirm(attachments))) {
-    return { filename: "", size: 0, savedToFile: false, downloaded: false, attachments, cancelled: true, oversize: false, encrypted: false };
+    return { filename: "", size: 0, savedToFile: false, downloaded: false, attachments, cancelled: true, oversize: false, complete, encrypted: false };
   }
   const plain = JSON.stringify(backup, null, 2);
   const plainName = filename || `notki-kopia-${format(new Date(), "yyyy-MM-dd-HHmm")}.json`;
@@ -74,13 +74,29 @@ export async function exportFullBackup(
   const outcome = wanted ? await saveBackupBlob(blob, name) : null;
   const downloaded = outcome === "saved";
   // APK nie wie na pewno, czy plik wyszedł: zamiast „Kopia pobrana” albo ciszy pyta użytkownika.
-  if (outcome === "unsure") {
+  if (outcome === "unsure" && complete && !oversize) {
     toast("Czy kopia się zapisała?", {
       id: "backup-unsure", description: "Telefon tego nie potwierdził. Bez odpowiedzi przypomnę o kopii jeszcze raz.", duration: 20000,
       action: { label: "Tak, zapisana", onClick: markBackup },
     });
   }
-  return { filename: name, size: blob.size, savedToFile, downloaded, attachments, cancelled: wanted && !downloaded, oversize, encrypted };
+  return { filename: name, size: blob.size, savedToFile, downloaded, attachments, cancelled: wanted && !downloaded, oversize, complete, encrypted };
+}
+
+/** Opis kopii, której nie wolno liczyć jako udanej; `null`, gdy plik jest pełny i da się wczytać. */
+export const unusableBackupNote = (res: { oversize: boolean; complete: boolean }): string | null =>
+  res.oversize ? BACKUP_OVERSIZE_NOTE
+    : res.complete ? null : "Aplikacja nie wczytała wszystkich danych, więc w pliku może ich brakować. Uruchom ją ponownie i zrób kopię jeszcze raz.";
+
+/** Koniec kopii z przycisku: komunikat i zaliczenie. `true` tylko dla pełnej kopii, którą da się wczytać. */
+export function settleBackup(res: Awaited<ReturnType<typeof exportFullBackup>>): boolean {
+  if (res.cancelled) return false;
+  const bad = unusableBackupNote(res);
+  if (bad) { toast.warning("Ta kopia nie wystarczy", { description: bad, duration: 15000 }); return false; }
+  markBackup();
+  const skipped = describeSkippedAttachments(res.attachments);
+  toast.success(res.savedToFile ? "Kopia zapisana 💾" : "Kopia pobrana 💾", { description: skipped ?? res.filename, ...(skipped ? { duration: 12000 } : {}) });
+  return true;
 }
 
 /**
@@ -124,9 +140,11 @@ export function pickFullBackup(password?: string): Promise<FullBackup> {
  * C3 planu mobile: pełny backup jako plik w arkuszu udostępniania (`navigator.share`), bez zapisu na dysku.
  * Te same pytania o pominięte załączniki co przy zapisie. `unsupported`, gdy przeglądarka nie udostępnia plików.
  */
-export async function shareFullBackup(confirm?: (report: BackupAttachmentReport) => Promise<boolean>, password?: string): Promise<"shared" | "cancelled" | "unsupported"> {
+export async function shareFullBackup(confirm?: (report: BackupAttachmentReport) => Promise<boolean>, password?: string): Promise<"shared" | "unusable" | "cancelled" | "unsupported"> {
+  const silentBefore = imageStore.silentReads();
   const { backup, attachments } = await buildFullBackupWithReport();
   if (confirm && describeSkippedAttachments(attachments) && !(await confirm(attachments))) return "cancelled";
+  const complete = yjsStore.loadedFromDisk() && imageStore.silentReads() === silentBefore;
   const plainName = `notki-kopia-${format(new Date(), "yyyy-MM-dd-HHmm")}.json`;
   const json = JSON.stringify(backup);
   const { data, name } = await sealBackup(json, plainName, password);
@@ -134,7 +152,7 @@ export async function shareFullBackup(confirm?: (report: BackupAttachmentReport)
   if (typeof navigator.canShare !== "function" || !navigator.canShare({ files: [file] })) return "unsupported";
   try {
     await navigator.share({ title: "Kopia NOTKI", files: [file] });
-    return "shared";
+    return complete && !isBackupOversize(new Blob([json]).size) ? "shared" : "unusable";
   } catch (err) {
     // Anulowanie arkusza to nie błąd.
     if (err instanceof DOMException && err.name === "AbortError") return "cancelled";

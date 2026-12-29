@@ -54,6 +54,8 @@ export function markQuoteSent(site: string, now: number = Date.now()): boolean {
 }
 export const saveQuoteItem = (site: string, item: QuoteItem) => yJobs.saveItem(site, item);
 export const removeQuoteItem = (site: string, id: string) => yJobs.removeItem(site, id);
+/** Zmiana wyceny, której „Cofnij” oddaje też ważność podpisu klienta. */
+export const undoableQuoteChange = <T>(site: string, change: () => T) => yJobs.undoable(site, change);
 /** Numer usuniętej wyceny zostaje zajęty: klient może mieć ją na papierze. */
 export function removeJob(site: string): Job | null {
   const removed = yJobs.remove(site);

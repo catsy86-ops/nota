@@ -17,6 +17,9 @@ export function transferredEntry(entry: DayEntry, targetKey: string, todayKey: s
   const out: DayEntry = { type: entry.type };
   if (entry.note) out.note = entry.note;
   if (entry.extraMin) out.extraMin = entry.extraMin;
+  // Odbiór nadgodzin to cecha nieobecności: bez niego dzień przestałby odejmować godziny z salda.
+  if (entry.timeOff) out.timeOff = entry.timeOff;
+  if (entry.timeOff && entry.plannedMin !== undefined) out.plannedMin = entry.plannedMin;
   if (entry.hours && (entry.customHours || targetKey < todayKey)) out.hours = entry.hours;
   if (entry.hours && entry.customHours) out.customHours = true;
   return out;
@@ -24,7 +27,7 @@ export function transferredEntry(entry: DayEntry, targetKey: string, todayKey: s
 
 const same = (a: DayEntry | undefined, b: DayEntry): boolean =>
   !!a && a.type === b.type && (a.note ?? "") === (b.note ?? "") && (a.extraMin ?? 0) === (b.extraMin ?? 0)
-  && !a.offSchedule && !a.inLieu && JSON.stringify(a.hours ?? null) === JSON.stringify(b.hours ?? null) && !!a.customHours === !!b.customHours;
+  && !a.offSchedule && !a.inLieu && a.timeOff === b.timeOff && (b.plannedMin === undefined || a.plannedMin === b.plannedMin) && JSON.stringify(a.hours ?? null) === JSON.stringify(b.hours ?? null) && !!a.customHours === !!b.customHours;
 
 /**
  * Zmiany dni do zapisu przy przeniesieniu/skopiowaniu wpisu z `from` na `to`

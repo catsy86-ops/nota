@@ -6,7 +6,7 @@ import type { Note } from "@/hooks/useNotes";
 // (W e2e uchwyt pliku z OPFS zamyka stronę testową przy odczycie z IndexedDB — logika sprawdzana tutaj.)
 const exportFullBackup = vi.fn();
 const hasBackupFile = vi.fn();
-vi.mock("@/lib/backup/download", () => ({ exportFullBackup: (...a: unknown[]) => exportFullBackup(...a) }));
+vi.mock("@/lib/backup/download", () => ({ exportFullBackup: (...a: unknown[]) => exportFullBackup(...a), settleBackup: vi.fn() }));
 vi.mock("@/lib/backup/build", () => ({ describeSkippedAttachments: () => null }));
 vi.mock("@/lib/backup/parse", () => ({ BACKUP_OVERSIZE_NOTE: "" }));
 const lastWrite = vi.fn();

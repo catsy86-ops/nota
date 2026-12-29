@@ -97,7 +97,7 @@ export function SiteShortagesPanel({ site }: { site: SiteInfo }) {
     if (next.length === list.length && next.every((s, i) => s.qty === list[i]?.qty)) return;
     setSiteShortages(site.id, next, list);
     haptic("success");
-    const item = next.find((s) => s.status !== "delivered" && s.text.toLocaleLowerCase("pl") === label.toLocaleLowerCase("pl"));
+    const item = next.find((s) => s.status === "missing" && s.text.toLocaleLowerCase("pl") === label.toLocaleLowerCase("pl"));
     setAnnounce(item?.qty ? `${item.text}: ${item.qty}` : `Dodano brak: ${label}`);
     toastWithUndo(item?.qty ? `Dodano brak: ${item.text} · ${item.qty}` : `Dodano brak: ${label}`, () => setSiteShortages(site.id, list, next));
   }

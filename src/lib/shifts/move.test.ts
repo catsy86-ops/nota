@@ -166,3 +166,8 @@ describe("planRangeCopy", () => {
     expect(planRangeCopy(days, "2026-10-05", "2026-10-05", "2026-10-19", "2026-10-01").overwritten).toBe(1);
   });
 });
+
+it("odbiór nadgodzin jedzie razem z przeniesioną nieobecnością (przegląd 29.12, T10)", () => {
+  const day = { type: "wolne", timeOff: 1.5 as const, plannedMin: 480 };
+  expect(planTransfer({ "2026-12-07": day }, "2026-12-07", "2026-12-09", "move", "2026-12-01")).toEqual({ "2026-12-07": null, "2026-12-09": day });
+});

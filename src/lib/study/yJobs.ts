@@ -82,7 +82,7 @@ export function createYJobs(doc: Y.Doc) {
       next.doneAt = patch.status === "done" || patch.status === "paid" ? (prev ? doneTime(prev) : undefined) ?? now : undefined;
     }
     // Zmiana treści dla klienta unieważnia wcześniejszy podpis na potwierdzeniu (H3.5).
-    if (prev && (("scope" in patch && patch.scope !== prev.scope) || ("margin" in patch && patch.margin !== prev.margin))) next.changedAt = now;
+    if (prev && (("scope" in patch && patch.scope !== prev.scope) || ("margin" in patch && patch.margin !== prev.margin)) && !("changedAt" in patch)) next.changedAt = now;
     const clean = cleanJobMeta(next);
     if (!clean) return false;
     const marginChanged = prev !== undefined && clean.margin !== prev.margin;
@@ -143,6 +143,29 @@ export function createYJobs(doc: Y.Doc) {
     map.set(key("c", site), now);
     // Zmieniona wycena i tak traci podpis, więc od tej chwili liczy się jak faktura (`QuoteDoc.unitPrices`).
     map.set(key("q", site, "unitPrices"), true);
+  }
+
+  /**
+   * Zmiana wyceny z „Cofnij”. Cofnięcie oddaje też znacznik zmiany i sposób liczenia sprzed niej, więc podpis klienta pod
+   * tą samą treścią znów jest ważny — o ile od tamtej pory nikt (także drugi telefon) wyceny nie ruszył.
+   */
+  function undoable<T>(site: string, change: () => T): { result: T; undo: (revert: () => void) => void } {
+    const keys = [key("c", site), key("q", site, "unitPrices")];
+    const read = () => keys.map((k) => map.get(k));
+    const before = read();
+    const result = change();
+    const after = read();
+    return {
+      result,
+      undo(revert) {
+        const untouched = read().every((v, i) => v === after[i]);
+        doc.transact(() => {
+          revert();
+          if (!untouched || !map.has(key("j", site))) return;
+          keys.forEach((k, i) => { if (before[i] === undefined) map.delete(k); else map.set(k, before[i]); });
+        }, JOBS_ORIGIN);
+      },
+    };
   }
 
   function removeItem(site: string, id: string): QuoteItem | null {
@@ -220,5 +243,5 @@ export function createYJobs(doc: Y.Doc) {
     }, JOBS_ORIGIN);
   }
 
-  return { all, get, subscribe, setMeta, setDoc, saveItem, removeItem, remove, restore, dump, mergeDump };
+  return { all, get, subscribe, setMeta, setDoc, undoable, saveItem, removeItem, remove, restore, dump, mergeDump };
 }

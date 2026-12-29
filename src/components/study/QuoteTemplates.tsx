@@ -9,7 +9,7 @@ import { haptic } from "@/lib/haptics";
 import { pluralPl } from "@/lib/plural";
 import { toastWithUndo } from "@/lib/undoToast";
 import { newQuoteItemId, type Job } from "@/lib/study/jobs";
-import { removeQuoteItem, saveQuoteItem, setJobMeta } from "@/lib/study/jobsStore";
+import { removeQuoteItem, saveQuoteItem, setJobMeta, undoableQuoteChange } from "@/lib/study/jobsStore";
 import { removeTemplate, saveTemplate, useTemplates } from "@/lib/study/pricingStore";
 import { planInsert, templateFromJob, TEMPLATE_NAME_MAX } from "@/lib/study/quoteTemplates";
 import { useTradePack } from "./tradeContext";
@@ -34,14 +34,16 @@ export function QuoteTemplates({ siteId, job }: { siteId: string; job: Job }) {
     const plan = planInsert(chosen, job, newQuoteItemId);
     if (plan.items.length === 0) { toast.error("Wycena ma już maksymalną liczbę pozycji"); return; }
     const added: string[] = [];
-    for (const item of plan.items) if (saveQuoteItem(siteId, item)) added.push(item.id);
-    if (plan.margin !== undefined) setJobMeta(siteId, { margin: plan.margin });
+    const { undo } = undoableQuoteChange(siteId, () => {
+      for (const item of plan.items) if (saveQuoteItem(siteId, item)) added.push(item.id);
+      if (plan.margin !== undefined) setJobMeta(siteId, { margin: plan.margin });
+    });
     haptic("selection");
     if (plan.skipped > 0) toast.warning(`Wstawiono ${added.length} z ${chosen.items.length} pozycji — wycena ma limit pozycji`);
-    toastWithUndo(`Wstawiono szablon „${chosen.name}”: ${added.length} ${pluralPl(added.length, ["pozycja", "pozycje", "pozycji"])}`, () => {
+    toastWithUndo(`Wstawiono szablon „${chosen.name}”: ${added.length} ${pluralPl(added.length, ["pozycja", "pozycje", "pozycji"])}`, () => undo(() => {
       for (const id of added) removeQuoteItem(siteId, id);
-      if (plan.margin !== undefined) setJobMeta(siteId, { margin: undefined });
-    });
+      if (plan.margin !== undefined) setJobMeta(siteId, { margin: undefined, changedAt: job.changedAt });
+    }));
     setPick("");
   }
 

@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 
 /** Granica: zbudowanie i zapis pliku. Treść kopii i szyfrowanie mają testy w `src/lib/backup`, pobranie i przywrócenie — e2e. */
 const plik = vi.hoisted(() => ({ exportFullBackup: vi.fn(), shareFullBackup: vi.fn(), pickFullBackup: vi.fn() }));
-vi.mock("@/lib/backup/download", () => plik);
+vi.mock("@/lib/backup/download", async (real) => ({ ...(await real<typeof import("@/lib/backup/download")>()), ...plik }));
 const udostepnianie = vi.hoisted(() => ({ canShareBackupFile: vi.fn(() => true) }));
 vi.mock("@/lib/backup/canShare", () => udostepnianie);
 
@@ -16,7 +16,7 @@ import { yjsStore } from "@/lib/yjsStore";
 import { BackupSettings } from "./BackupSettings";
 
 const MOCNE = "Zielony-Kran-1987-most";
-const WYNIK = { filename: "k.json", size: 1, savedToFile: false, downloaded: true, attachments: null, cancelled: false, oversize: false, encrypted: false };
+const WYNIK = { filename: "k.json", size: 1, savedToFile: false, downloaded: true, attachments: null, cancelled: false, oversize: false, complete: true, encrypted: false };
 
 function otworz() {
   render(<NotesProvider><BackupSettings /><Toaster /></NotesProvider>);

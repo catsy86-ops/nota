@@ -131,15 +131,15 @@ const newId = () => `b-${Math.random().toString(36).slice(2, 10)}`;
 const key = (s: string) => s.toLocaleLowerCase("pl").replace(/\s+/g, " ").trim();
 
 /**
- * Dopisuje brak. Pusta nazwa albo limit → bez zmian. Ta sama nazwa wciąż niedostarczona → bez
- * duplikatu (najwyżej podmienia ilość, jeśli nowa podana).
+ * Dopisuje brak. Pusta nazwa albo limit → bez zmian. Ta sama nazwa ze statusem „Brakuje” → bez
+ * duplikatu (najwyżej podmienia ilość, jeśli nowa podana). „Zamówione” się nie zmienia: to nowa potrzeba, więc nowa pozycja.
  */
 export function addShortage(list: readonly Shortage[], text: string, qty: string, now: number, makeId: () => string = newId, by?: string): Shortage[] {
   const t = clip(text, SHORTAGE_TEXT_MAX);
   const q = clip(qty, SHORTAGE_QTY_MAX);
   const out = list.map((s) => ({ ...s }));
   if (!t) return out;
-  const same = out.find((s) => s.status !== "delivered" && key(s.text) === key(t));
+  const same = out.find((s) => s.status === "missing" && key(s.text) === key(t));
   if (same) { if (q) same.qty = q; return out; }
   if (out.length >= SHORTAGES_MAX) return out;
   let id = makeId();
@@ -173,9 +173,9 @@ export function bumpQty(qty: string): string {
   return m ? clip(`${Number(m[1]) + 1}${m[2]}`, SHORTAGE_QTY_MAX) : t;
 }
 
-/** „+1” z listy częstych: otwarta pozycja o tej nazwie dostaje ilość o jeden większą, inaczej nowa pozycja. */
+/** „+1” z listy częstych: pozycja „Brakuje” o tej nazwie dostaje ilość o jeden większą, inaczej nowa pozycja. */
 export function bumpShortage(list: readonly Shortage[], text: string, now: number, makeId: () => string = newId, by?: string): Shortage[] {
-  const same = list.find((s) => s.status !== "delivered" && key(s.text) === key(text));
+  const same = list.find((s) => s.status === "missing" && key(s.text) === key(text));
   if (same) return list.map((s) => (s.id === same.id ? { ...s, qty: bumpQty(s.qty) } : { ...s }));
   return addShortage(list, text, "", now, makeId, by);
 }
@@ -289,7 +289,7 @@ export function addShortagesFromDictation(
   const left: { text: string; qty: string }[] = [];
   const list = items.reduce((cur, x) => {
     const next = addShortage(cur, x.text, x.qty, now, makeId);
-    if (next.length === cur.length && cur.length >= SHORTAGES_MAX && !cur.some((s) => s.status !== "delivered" && key(s.text) === key(x.text))) left.push(x);
+    if (next.length === cur.length && cur.length >= SHORTAGES_MAX && !cur.some((s) => s.status === "missing" && key(s.text) === key(x.text))) left.push(x);
     return next;
   }, [...base]);
   return { list, left };

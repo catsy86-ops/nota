@@ -1,10 +1,13 @@
 import type { YjsStore } from "@/lib/yjsStore";
 import type { VersionsStore } from "@/lib/versionsStore";
 import { redactNotifyLog } from "@/lib/push/history";
+import { redactActions } from "@/lib/actionHistory";
+import { IDB } from "@/lib/storage/names";
 import { jsonKey, readKey, SKARBIEC, writeKey } from "@/lib/storage/keys";
 
 /**
- * Jawne ślady notatki, która została prywatna (audyt OWASP 2026-12-24): historia wersji i tytuły w historii powiadomień.
+ * Jawne ślady notatki, która została prywatna (audyt OWASP 2026-12-24): historia wersji, tytuły w historii powiadomień,
+ * Ostatnie akcje i zapisany indeks szukania.
  * Blokada na innym urządzeniu przychodzi synchronizacją, więc sprzątanie patrzy na dokument, a nie na kliknięcie.
  * Zapamiętane identyfikatory mówią kopiom dziennym, że usunięta notatka była prywatna (`compareSnapshot`).
  */
@@ -12,6 +15,12 @@ const SEEN_MAX = 5000;
 const seenKey = jsonKey<string[]>(SKARBIEC.seen, (v) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && x.length <= 200).slice(-SEEN_MAX) : null), [], { sensitive: true });
 
 export const readSeenPrivate = (): ReadonlySet<string> => new Set(readKey(seenKey));
+
+/** Zapisany indeks szukania ma słowa notatki; bez zrzutu Worker zbuduje go od nowa, już bez niej. */
+async function dropSearchSnapshot(): Promise<void> {
+  const { createStore, del } = await import("idb-keyval");
+  await del("snapshot", createStore(IDB.noteIndex, "index")).catch(() => undefined);
+}
 
 /** Jeden przebieg: dopisuje zablokowane, zapomina te, którym zdjęto blokadę, i sprząta ślady nowych. */
 export async function sweepPrivateTraces(store: Pick<YjsStore, "lockedNoteIds" | "notesMap" | "restoreFutureFields">, versions: Pick<VersionsStore, "purge">, extra: Iterable<string> = []): Promise<void> {
@@ -23,7 +32,10 @@ export async function sweepPrivateTraces(store: Pick<YjsStore, "lockedNoteIds" |
     if (y && y.get("locked") !== true) seen.delete(id);
   }
   const fresh = [...seen].filter((id) => !before.has(id));
+  // Dla wszystkich, nie tylko nowych: wpis mógł powstać, zanim ta wersja zaczęła go czyścić.
+  redactActions(seen);
   if (fresh.length) {
+    await dropSearchSnapshot();
     await versions.purge(fresh);
     await redactNotifyLog(new Set(fresh));
   }

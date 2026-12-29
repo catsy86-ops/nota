@@ -5,6 +5,8 @@ import { haptic } from "@/lib/haptics";
 import { pluralPl } from "@/lib/plural";
 import { toastWithUndo } from "@/lib/undoToast";
 import { circuitCable } from "@/lib/study/board";
+import { toast } from "@/lib/notify";
+import { fittingKey } from "@/lib/study/fittings";
 import { estimateFromPoints } from "@/lib/study/kits";
 import { useAllKits } from "@/lib/study/kitsStore";
 import { useSiteMeasure } from "@/lib/study/measureStore";
@@ -33,11 +35,17 @@ export function PointsEstimate({ site, points }: { site: SiteInfo; points: reado
     const before = site.shortages ?? [];
     let next = before;
     const now = Date.now();
-    for (const p of est.pipes) next = addShortage(next, p.name, metersLabel(p.cm), now);
-    for (const f of est.fittings) next = addShortage(next, f.name, `${f.qty} szt.`, now);
+    // Szacunek to nie nowa potrzeba: pozycja już zamówiona nie wraca na listę przy drugim stuknięciu.
+    const ordered = new Set(before.filter((s) => s.status === "ordered").map((s) => fittingKey(s.text)));
+    const pipes = est.pipes.filter((p) => !ordered.has(fittingKey(p.name)));
+    const fittings = est.fittings.filter((f) => !ordered.has(fittingKey(f.name)));
+    const n = pipes.length + fittings.length;
+    if (n === 0) { toast.info("Ten materiał jest już zamówiony"); return; }
+    for (const p of pipes) next = addShortage(next, p.name, metersLabel(p.cm), now);
+    for (const f of fittings) next = addShortage(next, f.name, `${f.qty} szt.`, now);
     setSiteShortages(site.id, next, before);
     haptic("success");
-    toastWithUndo(`Dodano do braków: ${est.pipes.length + est.fittings.length} ${pluralPl(est.pipes.length + est.fittings.length, ["pozycja", "pozycje", "pozycji"])}`,
+    toastWithUndo(`Dodano do braków: ${n} ${pluralPl(n, ["pozycja", "pozycje", "pozycji"])}`,
       () => setSiteShortages(site.id, before, next));
   }
 

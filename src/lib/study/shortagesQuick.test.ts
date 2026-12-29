@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bumpQty, bumpShortage, frequentShortages, type Shortage } from "./shortages";
+import { addShortage, bumpQty, bumpShortage, frequentShortages, type Shortage } from "./shortages";
 
 const s = (id: string, text: string, at: number, status: Shortage["status"] = "missing", qty = ""): Shortage => ({ id, text, qty, status, at });
 
@@ -24,4 +24,10 @@ describe("szybkie braki (P1.4)", () => {
     expect(bumpQty("9 m")).toBe("10 m");
     expect(bumpQty("zwój")).toBe("zwój");
   });
+});
+
+it("nowa potrzeba na zamówiony materiał to nowa pozycja (przegląd 29.12, B4)", () => {
+  const ordered = [{ id: "1", text: "Rura", qty: "50 m", status: "ordered" as const, at: 1 }];
+  expect(addShortage(ordered, "rura", "20 m", 9, () => "n")).toMatchObject([{ id: "1", qty: "50 m", status: "ordered" }, { id: "n", qty: "20 m", status: "missing" }]);
+  expect(bumpShortage(ordered, "Rura", 9, () => "n")).toHaveLength(2);
 });

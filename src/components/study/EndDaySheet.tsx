@@ -1,14 +1,13 @@
 import { dateLocal, timeHm } from "@/lib/dateFormat";
 import { useEffect, useMemo, useState } from "react";
 import { Clock, FileText, HardDrive, PackageCheck, Square, Volume2, type LucideIcon } from "lucide-react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { ResponsiveDialogContent, ResponsiveDialogFooter } from "@/components/ui/responsive-dialog";
 import { backupStale, daySummary } from "@/lib/study/endDay";
 import { entriesPl } from "@/lib/study/journalView";
-import { getLastBackup, markBackup } from "@/lib/backupReminder";
+import { getLastBackup } from "@/lib/backupReminder";
 import { exitAt, openPresences, presenceMinutes, suggestedExit, visitDays } from "@/lib/study/entryCheck";
 import { leaveEntryCheck, unleaveEntryCheck, useEntryCheck } from "@/lib/study/entryCheckStore";
 import { useAuthor } from "@/lib/study/companyPrefs";
@@ -83,13 +82,10 @@ function EndDayBody({ onOpenChange, journal, wholesaleCount, onHours, onReport, 
 
   async function backup() {
     try {
-      const { exportFullBackup } = await import("@/lib/backup/download");
-      const res = await exportFullBackup();
-      if (res.cancelled) return;
-      markBackup();
+      const { exportFullBackup, settleBackup } = await import("@/lib/backup/download");
+      if (!settleBackup(await exportFullBackup())) return;
       setBackedUp(true);
       haptic("success");
-      toast.success(res.savedToFile ? "Kopia zapisana 💾" : "Kopia pobrana 💾");
     } catch (err) {
       failToast("Nie udało się zrobić kopii", err, () => void backup());
     }

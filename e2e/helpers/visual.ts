@@ -49,7 +49,8 @@ export async function settle(page: Page) {
   // zapisu) nie są częścią widoku — ukryte stylem, bez usuwania węzłów.
   // `.app-title` (kopia tytułu w nagłówku): zrzut `fullPage` na chwilę zmniejsza okno, więc obserwator w `ViewTitle` uznaje
   // raz na jakiś czas, że główka wyjechała, i napis pojawia się losowo.
-  await page.addStyleTag({ content: "[data-sonner-toaster],.save-status{display:none!important}.app-title{visibility:hidden!important}" });
+  // „Pobierz na komputer” jest tylko w przeglądarce na Windows i sprawdza go `desktop-download.spec.ts`.
+  await page.addStyleTag({ content: "[data-sonner-toaster],.save-status,[data-testid=desktop-download]{display:none!important}.app-title{visibility:hidden!important}" });
   // Krój stylu dociągany przy pierwszym malowaniu (Barlow, Fraunces…) — zrzut dopiero po wczytaniu fontów.
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
 }

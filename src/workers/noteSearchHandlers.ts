@@ -33,6 +33,8 @@ const epoch = Math.random().toString(36).slice(2);
 let synced = false;
 let loading: Promise<void> | null = null;
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
+/** `discard` tylko odznacza dokument: jego słowa zostają w indeksie (i w zrzucie) do `vacuum`. */
+let purge = false;
 const store = createStore(INDEX_DB, "index");
 
 async function loadSnapshot(): Promise<void> {
@@ -40,6 +42,7 @@ async function loadSnapshot(): Promise<void> {
     const snap = await get<Snapshot>(SNAPSHOT_KEY, store);
     if (!snap || snap.format !== INDEX_FORMAT) return;
     index = loadNoteIndex(MiniSearch, snap.index);
+    purge = index.dirtCount > 0;
     for (const [id, fp] of snap.fingerprints) fingerprints.set(id, fp);
   } catch {
     // Uszkodzony zrzut: zaczynamy od pustego indeksu, a zły wpis znika.
@@ -53,6 +56,8 @@ async function loadSnapshot(): Promise<void> {
 export async function flushNoteIndexSnapshot(): Promise<void> {
   if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
   if (!index) return;
+  // Usunięta albo zablokowana notatka nie może zostawić słów na dysku.
+  if (purge) { purge = false; await index.vacuum(); }
   const snap: Snapshot = { format: INDEX_FORMAT, index: index.toJSON(), fingerprints: [...fingerprints] };
   await set(SNAPSHOT_KEY, snap, store).catch(() => { /* brak miejsca albo tryb prywatny: indeks i tak działa */ });
 }
@@ -71,7 +76,7 @@ export const noteSearchHandlers = {
     await (loading ??= loadSnapshot());
     index ??= createNoteIndex(MiniSearch);
     let changed = false;
-    for (const id of removes) if (fingerprints.delete(id)) { index.discard(id); changed = true; }
+    for (const id of removes) if (fingerprints.delete(id)) { index.discard(id); changed = purge = true; }
     for (const d of upserts) {
       const fp = docFingerprint(d);
       const known = fingerprints.get(d.id);
@@ -84,11 +89,11 @@ export const noteSearchHandlers = {
     if (full) {
       const keep = new Set(upserts.map((d) => d.id));
       for (const id of [...fingerprints.keys()]) {
-        if (!keep.has(id)) { index.discard(id); fingerprints.delete(id); changed = true; }
+        if (!keep.has(id)) { index.discard(id); fingerprints.delete(id); changed = purge = true; }
       }
     }
     synced = true;
-    if (changed) scheduleSave();
+    if (changed || purge) scheduleSave();
     return { epoch, size: fingerprints.size };
   },
   /** Id trafień od najlepszego (pusta lista przed pierwszą synchronizacją) i znacznik życia Workera. */

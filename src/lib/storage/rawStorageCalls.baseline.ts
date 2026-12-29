@@ -31,7 +31,6 @@ export const RAW_STORAGE_BASELINE: Readonly<Record<string, number>> = {
   "src/lib/actionHistory.ts": 2,
   "src/lib/appearanceCode.ts": 3,
   "src/lib/appearancePresets.ts": 6,
-  "src/lib/backup/actions.ts": 1,
   "src/lib/backup/build.ts": 1,
   "src/lib/backup/merge.ts": 1,
   "src/lib/backupFileHandle.ts": 3,

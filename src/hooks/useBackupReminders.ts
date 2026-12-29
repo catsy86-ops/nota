@@ -3,10 +3,10 @@ import { toast } from "sonner";
 import { whenNotesReady, type Note } from "@/hooks/useNotes";
 /** Eksport poza paczką startową (Plan-nowy 1.5) — ładowany dopiero, gdy kopia jest potrzebna. */
 const loadExport = async () => {
-  const [{ exportFullBackup }, { describeSkippedAttachments }, { BACKUP_OVERSIZE_NOTE }] = await Promise.all([
+  const [{ exportFullBackup, settleBackup }, { describeSkippedAttachments }, { BACKUP_OVERSIZE_NOTE }] = await Promise.all([
     import("@/lib/backup/download"), import("@/lib/backup/build"), import("@/lib/backup/parse"),
   ]);
-  return { exportFullBackup, describeSkippedAttachments, BACKUP_OVERSIZE_NOTE };
+  return { exportFullBackup, settleBackup, describeSkippedAttachments, BACKUP_OVERSIZE_NOTE };
 };
 import { AUTO_BACKUP_LOCK, withLockIfFree } from "@/lib/tabLock";
 import { isBackupDue, markBackup, daysSinceBackup, getLastBackup, oldestCreatedAt, FILE_BACKUP_DAYS } from "@/lib/backupReminder";
@@ -71,10 +71,8 @@ export function useBackupReminders(prefs: BackupReminderPrefs, notes: Note[], ar
               label: "Zapisz mimo to",
               onClick: async () => {
                 try {
-                  const res = await (await loadExport()).exportFullBackup();
-                  if (res.cancelled) return;
-                  markBackup();
-                  toast.success(res.savedToFile ? "Kopia zapisana" : "Kopia pobrana", { description: res.filename });
+                  const m = await loadExport();
+                  m.settleBackup(await m.exportFullBackup());
                 } catch {
                   toast.error("Nie udało się zrobić kopii");
                 }
@@ -87,7 +85,7 @@ export function useBackupReminders(prefs: BackupReminderPrefs, notes: Note[], ar
           // Bez gestu użytkownika działa tylko zapis do wybranego pliku
           // (File System Access). Inaczej nie udajemy pobrania „w tle” —
           // prosimy o jedno kliknięcie, a backup liczy się dopiero wtedy.
-          const { exportFullBackup, describeSkippedAttachments, BACKUP_OVERSIZE_NOTE } = await loadExport();
+          const { exportFullBackup, settleBackup, describeSkippedAttachments, BACKUP_OVERSIZE_NOTE } = await loadExport();
           const { filename, size, savedToFile, attachments, oversize } = await exportFullBackup(undefined, { allowDownload: false });
           const count = latest.current.notes.length + latest.current.archivedNotes.length;
           if (savedToFile) {
@@ -117,10 +115,7 @@ export function useBackupReminders(prefs: BackupReminderPrefs, notes: Note[], ar
               label: "Pobierz",
               onClick: async () => {
                 try {
-                  const res = await exportFullBackup();
-                  if (res.cancelled) return;
-                  markBackup();
-                  toast.success(res.savedToFile ? "Kopia zapisana" : "Kopia pobrana", { description: res.filename });
+                  settleBackup(await exportFullBackup());
                 } catch {
                   toast.error("Nie udało się zrobić kopii");
                 }
@@ -181,10 +176,8 @@ export function useBackupReminders(prefs: BackupReminderPrefs, notes: Note[], ar
           label: "Zrób kopię",
           onClick: async () => {
             try {
-              const { savedToFile, cancelled } = await (await loadExport()).exportFullBackup();
-              if (cancelled) return;
-              markBackup();
-              toast.success(savedToFile ? "Kopia zapisana 💾" : "Kopia pobrana 💾");
+              const m = await loadExport();
+              m.settleBackup(await m.exportFullBackup());
             } catch {
               toast.error("Nie udało się zrobić kopii");
             }
