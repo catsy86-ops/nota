@@ -16,14 +16,15 @@ function hasSiteWork(study: string | undefined): boolean {
  * dokument bywa pusty i dobra kopia przepadłaby. Moduły ładują się dopiero po naciśnięciu. Zwraca zdanie na ekran.
  */
 export async function saveEmergencyBackup(): Promise<{ text: string; ok: boolean }> {
-  const [{ buildFullBackupWithReport, describeSkippedAttachments }, { BACKUP_OVERSIZE_NOTE, isBackupOversize }, { downloadBlob }] =
+  const [{ buildFullBackupWithReport, describeSkippedAttachments }, { BACKUP_OVERSIZE_NOTE, isBackupOversize }, { saveBackupBlob }] =
     await Promise.all([import("@/lib/backup/build"), import("@/lib/backup/parse"), import("@/lib/downloadBlob")]);
   const { backup, attachments } = await buildFullBackupWithReport();
   const blob = new Blob([JSON.stringify(backup)], { type: "application/json" });
   // Dzień i godzina lokalne (`toTimeString`), nie UTC.
   const now = new Date();
-  const outcome = await downloadBlob(blob, `notki-kopia-awaria-${dayKey(now)}-${now.toTimeString().slice(0, 5).replace(":", "-")}.json`);
+  const outcome = await saveBackupBlob(blob, `notki-kopia-awaria-${dayKey(now)}-${now.toTimeString().slice(0, 5).replace(":", "-")}.json`);
   if (outcome === "failed") return { ok: false, text: "Plik kopii się nie zapisał. Spróbuj jeszcze raz." };
+  if (outcome === "cancelled") return { ok: false, text: "Kopia nie jest zapisana. Spróbuj jeszcze raz i wybierz folder." };
   const n = backup.notes.length;
   // `yjsStore.ready()` po 8 s idzie dalej na pustej pamięci, więc „udana” kopia może nie mieć danych.
   if (n === 0 && !hasSiteWork(backup.study)) return { ok: false, text: "W kopii nie ma żadnych notatek ani budów. Jeśli były w aplikacji, baza nie odpowiada: nie usuwaj danych, odśwież stronę i spróbuj ponownie." };

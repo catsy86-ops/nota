@@ -13,6 +13,7 @@ import { isBackupDue, markBackup, daysSinceBackup, getLastBackup, oldestCreatedA
 import { hasBackupFile, readLastFileWrite } from "@/lib/backupFileHandle";
 import { countContent, hasOtherContent, looksLost, oldestWorkAt } from "@/lib/contentCount";
 import { yjsStore } from "@/lib/yjsStore";
+import { isNativeShell } from "@/lib/native/platform";
 import { useLatestRef } from "@/hooks/useLatestRef";
 import { DANE } from "@/lib/storage/names";
 
@@ -126,15 +127,18 @@ export function useBackupReminders(prefs: BackupReminderPrefs, notes: Note[], ar
               },
             },
           });
-        } catch {
-          toast.error("Kopia automatyczna nie powiodła się");
+        } catch (err) {
+          // Bez importu modułu klucza: ten hook jest w paczce startowej.
+          toast.error("Kopia automatyczna nie powiodła się", (err as Error | null)?.message === "backup-key-missing"
+            ? { description: "Brakuje klucza szyfrowania. Ustaw hasło kopii od nowa w Ustawieniach → Kopia i dane.", duration: 30000 } : undefined);
         }
       });
     }, 2500);
 
     // QL-2: schowanie aplikacji (koniec sesji) — cichy zapis do wybranego pliku, gdy od ostatniej kopii minął dzień.
     const onHide = () => {
-      if (document.visibilityState !== "hidden") return;
+      // APK: telefon usypia schowaną aplikację w połowie zapisu, więc tam kopia robi się tylko przy otwarciu.
+      if (document.visibilityState !== "hidden" || isNativeShell()) return;
       void withLockIfFree(AUTO_BACKUP_LOCK, async () => {
         if (!(await hasBackupFile()) || !isBackupDue(FILE_BACKUP_DAYS, oldest()) || autoWriteState() !== "ok") return;
         try {

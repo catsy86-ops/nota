@@ -215,6 +215,9 @@ export const NEWS: { since?: string; groups: FeatureGroup[] } = {
       title: "Skarbiec, kopie i synchronizacja",
       items: [
         "Kopia wszystkich zdjęć i plików w częściach, na nowy telefon",
+        "W aplikacji na Androida: codzienna kopia do wybranego folderu, która zostaje po odinstalowaniu",
+        "W aplikacji na Androida: „Pobierz pełną kopię” zapisuje plik w telefonie, w miejscu, które wskażesz",
+        "Szyfrowanie wszystkich kopii jednym hasłem, także automatycznych, z kodem awaryjnym",
         "Kopia zapasowa szyfrowana hasłem",
         "Kopia i raport prosto z ekranu awarii",
         "„Serwer nie odpowiada” z przyciskiem „Przenieś plikiem”, gdy synchronizacja stoi",
@@ -360,7 +363,9 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
     title: "Dane i synchronizacja",
     items: [
       "Parowanie urządzeń kodem lub skanem, synchronizacja bezpośrednia albo plikiem; z własnym serwerem także przez szyfrowany przekaźnik",
-      "Pełna kopia JSON, także szyfrowana hasłem, codzienne kopie na urządzeniu, zapis kopii do wybranego pliku, „Wyślij kopię”",
+      "Pełna kopia JSON, codzienne kopie na urządzeniu, zapis kopii do wybranego pliku, „Wyślij kopię”",
+      "Na Androidzie codzienna kopia do folderu telefonu, z 7 ostatnich dni, zostaje po odinstalowaniu aplikacji",
+      "Szyfrowanie kopii hasłem: jednej albo wszystkich, także automatycznych, z kodem awaryjnym",
       "Kopia wszystkich zdjęć i plików w częściach, do przeniesienia na nowy telefon",
       "Przywracanie z podglądem i kopią „przed przywróceniem”, ostrzeżenia przed uszkodzonymi danymi",
     ],

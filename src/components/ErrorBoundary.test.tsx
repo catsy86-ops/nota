@@ -6,7 +6,7 @@ import { clearDiagForTests, getDiagEntries } from "@/lib/diagnostics";
 
 const kopia = vi.hoisted(() => ({ build: vi.fn(), download: vi.fn(), report: vi.fn() }));
 vi.mock("@/lib/backup/build", () => ({ buildFullBackupWithReport: kopia.build, describeSkippedAttachments: () => null }));
-vi.mock("@/lib/downloadBlob", () => ({ downloadBlob: kopia.download, download: vi.fn() }));
+vi.mock("@/lib/downloadBlob", () => ({ downloadBlob: kopia.download, saveBackupBlob: kopia.download, download: vi.fn() }));
 vi.mock("@/lib/diagnosticsReport", () => ({ collectDiagReport: kopia.report }));
 
 const Broken = ({ message }: { message: string }) => { throw new Error(message); };

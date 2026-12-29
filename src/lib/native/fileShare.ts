@@ -72,6 +72,16 @@ async function writeCacheFile(dir: string, blob: Blob, name: string, index: numb
   return uri;
 }
 
+/** Plik w pamięci podręcznej tylko na czas `action` (kopia do folderu): jawna kopia nie zostaje tu ani chwili dłużej. */
+export async function withCacheFile(blob: Blob, filename: string, action: (uri: string) => Promise<void>): Promise<void> {
+  const dir = `${OUT_DIR}/${Date.now()}-${++shareSeq}`;
+  try {
+    await action(await writeCacheFile(dir, blob, filename, 0));
+  } finally {
+    await Filesystem.rmdir({ path: dir, directory: Directory.Cache, recursive: true }).catch(() => undefined);
+  }
+}
+
 /** Anulowanie arkusza ma wyglądać jak w przeglądarce (`AbortError`) — wywołujący już to obsługują. */
 function asWebError(err: unknown): unknown {
   const msg = err instanceof Error ? err.message : String(err);

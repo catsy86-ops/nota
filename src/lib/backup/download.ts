@@ -5,7 +5,7 @@ import { filledPropEntries, type PropDef } from "@/lib/noteProps";
 import type { FullBackup } from "@/lib/noteSchema";
 import { tryWriteBackupToFile } from "@/lib/backupFileHandle";
 import { formatFileSize } from "@/lib/attachments";
-import { download, downloadBlob } from "@/lib/downloadBlob";
+import { download, saveBackupBlob } from "@/lib/downloadBlob";
 import { countContent } from "@/lib/contentCount";
 import { yjsStore } from "@/lib/yjsStore";
 import { imageStore } from "@/lib/imageStore";
@@ -20,11 +20,17 @@ import { MAX_ENCRYPTED_FILE_SIZE, MAX_IMPORT_FILE_SIZE, isBackupOversize, isEncr
 export { download };
 
 /**
- * Fala 2.6: tekst kopii jawny albo zaszyfrowany hasłem (`password` ustawione = szyfrowanie). Moduł szyfrowania ładuje się
- * dopiero wtedy, więc zwykła kopia go nie ciągnie.
+ * Tekst kopii: z `password` zaszyfrowany tym hasłem (Fala 2.6), bez niego kluczem kopii, gdy szyfrowanie jest włączone
+ * (krok 30), a inaczej jawny. Brak klucza przy włączonym szyfrowaniu to błąd, nie jawna kopia.
  */
 async function sealBackup(plain: string, plainName: string, password: string | undefined): Promise<{ data: string; name: string; encrypted: boolean }> {
-  if (password === undefined) return { data: plain, name: plainName, encrypted: false };
+  if (password === undefined) {
+    const { readBackupKey } = await import("./backupKey");
+    const key = await readBackupKey();
+    if (!key) return { data: plain, name: plainName, encrypted: false };
+    const enc = await import("./encrypted");
+    return { data: await enc.encryptBackupWithKey(plain, key), name: enc.encryptedBackupName(plainName), encrypted: true };
+  }
   const enc = await import("./encrypted");
   return { data: await enc.encryptBackupText(plain, password), name: enc.encryptedBackupName(plainName), encrypted: true };
 }
@@ -43,7 +49,7 @@ export async function exportToJSON(notes: Note[], filename?: string): Promise<{ 
  */
 export async function exportFullBackup(
   filename?: string,
-  { allowDownload = true, confirm, password }: { allowDownload?: boolean; confirm?: (report: BackupAttachmentReport) => Promise<boolean>; /** Fala 2.6: kopia szyfrowana hasłem — tylko pobranie, bez zapisu do zapamiętanego pliku. */ password?: string } = {},
+  { allowDownload = true, confirm, password }: { allowDownload?: boolean; confirm?: (report: BackupAttachmentReport) => Promise<boolean>; /** Fala 2.6: kopia szyfrowana innym, jednorazowym hasłem — tylko pobranie, bez zapisu do zapamiętanego pliku. */ password?: string } = {},
 ): Promise<{ filename: string; size: number; savedToFile: boolean; downloaded: boolean; attachments: BackupAttachmentReport; cancelled: boolean; oversize: boolean; encrypted: boolean }> {
   const silentBefore = imageStore.silentReads();
   const { backup, attachments } = await buildFullBackupWithReport();
@@ -56,16 +62,16 @@ export async function exportFullBackup(
   const plain = JSON.stringify(backup, null, 2);
   const plainName = filename || `notki-kopia-${format(new Date(), "yyyy-MM-dd-HHmm")}.json`;
   const { data, name, encrypted } = await sealBackup(plain, plainName, password);
-  // Zapamiętany plik to cel kopii automatycznych (jawnych) — zaszyfrowanej kopii tam nie wpisujemy.
+  // Zapamiętany plik to cel kopii automatycznych — kopii z jednorazowym hasłem tam nie wpisujemy.
   // Kopia, której aplikacja nie wczyta, też nie zastępuje dobrego pliku: najwyżej pobranie obok.
   // Limit wczytywania liczy się od jawnej kopii: zaszyfrowany plik ma wyższy limit rozmiaru.
   const oversize = isBackupOversize(new Blob([plain]).size);
-  const savedToFile = !encrypted && complete && !oversize && (await tryWriteBackupToFile(data, countContent(yjsStore.doc)));
+  const savedToFile = password === undefined && complete && !oversize && (await tryWriteBackupToFile(data, countContent(yjsStore.doc), name));
   // Pobranie bez gestu użytkownika przeglądarki blokują albo o nie pytają —
   // auto-backup przekazuje `allowDownload: false` i prosi o kliknięcie.
   const blob = new Blob([data], { type: "application/json" });
   const wanted = !savedToFile && allowDownload;
-  const outcome = wanted ? await downloadBlob(blob, name) : null;
+  const outcome = wanted ? await saveBackupBlob(blob, name) : null;
   const downloaded = outcome === "saved";
   // APK nie wie na pewno, czy plik wyszedł: zamiast „Kopia pobrana” albo ciszy pyta użytkownika.
   if (outcome === "unsure") {
@@ -87,7 +93,7 @@ async function readBackupText(file: File, password: string | undefined): Promise
   if (file.size > limit) throw new Error(`Plik jest zbyt duży (max ${Math.floor(limit / (1024 * 1024))} MB)`);
   const text = await file.text();
   if (!encrypted) return text;
-  if (!password) throw new Error("Ta kopia jest zaszyfrowana — wpisz hasło i wybierz plik ponownie");
+  if (!password) throw new Error("Ta kopia jest zaszyfrowana — wpisz hasło albo kod awaryjny i wybierz plik ponownie");
   // Moduł szyfrowania (z `vault`) ładuje się dopiero dla kopii zaszyfrowanej.
   const { decryptBackupText } = await import("./encrypted");
   try { return await decryptBackupText(text, password); } catch (err) {

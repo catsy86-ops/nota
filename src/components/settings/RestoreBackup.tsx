@@ -23,7 +23,7 @@ export function RestoreBackup() {
   return (
     <>
       <Input type="password" autoComplete="off" value={password} onChange={(e) => setPassword(e.target.value)}
-        aria-label="Hasło do zaszyfrowanej kopii" placeholder="Hasło (tylko dla kopii szyfrowanej)" data-testid="restore-password" />
+        aria-label="Hasło lub kod awaryjny do zaszyfrowanej kopii" placeholder="Hasło lub kod awaryjny (kopia szyfrowana)" data-testid="restore-password" />
       <Button onClick={() => void r.pick(password).finally(() => setPassword(""))} variant="outline" className="w-full gap-2">
         <Database className="size-4" /> Przywróć z pliku kopii
       </Button>

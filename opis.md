@@ -11,7 +11,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 | Kalendarz i Grafik | [`docs/opis/kalendarz-grafik.md`](docs/opis/kalendarz-grafik.md) | 19 |
 | Praca | [`docs/opis/praca.md`](docs/opis/praca.md) | 191 |
 | Osobiste: Ćwiczenia, Długi, Skarbiec | [`docs/opis/osobiste.md`](docs/opis/osobiste.md) | 67 |
-| Dane, synchronizacja i kopie | [`docs/opis/dane.md`](docs/opis/dane.md) | 54 |
+| Dane, synchronizacja i kopie | [`docs/opis/dane.md`](docs/opis/dane.md) | 56 |
 | Powłoka, Ustawienia i telefon | [`docs/opis/powloka.md`](docs/opis/powloka.md) | 59 |
 | Wygląd i ruch | [`docs/opis/wyglad.md`](docs/opis/wyglad.md) | 79 |
 | Wspólne | [`docs/opis/wspolne.md`](docs/opis/wspolne.md) | 40 |
@@ -490,6 +490,8 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Kopia zdjęć i plików w częściach (2026-12-28)
 - Kopia obejmuje układ aplikacji (2026-12-28)
 - Przerwane przywracanie oddaje dawne notatki (2026-12-29)
+- Szyfrowanie wszystkich kopii kluczem (krok 30, 2026-12-29)
+- Kopia w folderze telefonu i „Zapisz jako” w APK (2026-12-29)
 
 ### Powłoka, Ustawienia i telefon — [`docs/opis/powloka.md`](docs/opis/powloka.md)
 

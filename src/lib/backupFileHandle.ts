@@ -1,4 +1,5 @@
 import { get as idbGet, set as idbSet, del as idbDel } from "idb-keyval";
+import { isNativeShell } from "@/lib/native/platform";
 import { DANE } from "@/lib/storage/names";
 
 // File System Access API: TS's lib.dom.d.ts has FileSystemFileHandle itself
@@ -63,7 +64,9 @@ function recordFileWrite(content: string, items?: BackupFileWrite["items"]) {
   try { localStorage.setItem(LAST_WRITE_KEY, JSON.stringify({ at: Date.now(), bytes: new Blob([content]).size, items })); } catch { /* tryb prywatny */ }
 }
 
+/** Czy kopia ma dokąd zapisać się sama: wybrany plik na komputerze albo folder w telefonie (APK). */
 export async function hasBackupFile(): Promise<boolean> {
+  if (isNativeShell()) return import("@/lib/native/backupFolder").then((m) => m.backupFolderStatus()).then((s) => s.ready, () => false);
   if (!isFileSystemAccessSupported()) return false;
   return !!(await idbGet<FileSystemFileHandle>(HANDLE_KEY));
 }
@@ -76,9 +79,15 @@ export async function getBackupFileName(): Promise<string | null> {
 /**
  * Overwrites the remembered file with `content`. Returns false (caller should
  * fall back to a normal download) when unsupported, nothing is remembered
- * yet, or the browser no longer grants write access to it.
+ * yet, or the browser no longer grants write access to it. In the APK it adds
+ * a new file called `name` to the chosen folder instead.
  */
-export async function tryWriteBackupToFile(content: string, items?: BackupFileWrite["items"]): Promise<boolean> {
+export async function tryWriteBackupToFile(content: string, items: BackupFileWrite["items"] | undefined, name: string): Promise<boolean> {
+  if (isNativeShell()) {
+    const ok = await import("@/lib/native/backupFolder").then((m) => m.saveToBackupFolder(content, name), () => false);
+    if (ok) recordFileWrite(content, items);
+    return ok;
+  }
   if (!isFileSystemAccessSupported()) return false;
   const handle = await idbGet<FileSystemFileHandle>(HANDLE_KEY);
   if (!handle) return false;

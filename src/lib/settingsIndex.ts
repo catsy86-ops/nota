@@ -89,6 +89,8 @@ export const SETTINGS_INDEX: readonly SettingsEntry[] = [
   { title: "Funkcje w przygotowaniu", tab: "general", words: "eksperymenty flagi funkcje próbne poziomica spadek nfc streszczenie" },
   { title: "Trwałość danych w tej przeglądarce", tab: "backup", also: ["Dane na tym telefonie"], words: "pamięć miejsce" },
   { title: "Kopia zapasowa", tab: "backup", words: "backup pobierz wyślij eksport zaszyfruj hasło" },
+  { title: "Kopia w folderze telefonu", tab: "backup", only: "native", words: "backup automatyczna dokumenty odinstalowanie nowy telefon" },
+  { title: "Szyfrowanie kopii", tab: "backup", words: "backup hasło zaszyfruj automatyczna kod awaryjny" },
   { title: "Kopia zdjęć i plików", tab: "backup", words: "backup zdjęcia załączniki części zip nowy telefon przenieś" },
   { title: "Kopie dzienne na tym urządzeniu", tab: "backup", words: "backup migawka wczoraj odzyskaj" },
   { title: "Kopia automatyczna", tab: "backup", expand: BACKUP_ADV, prefix: true, words: "backup sama co ile dni przypomnienie" },

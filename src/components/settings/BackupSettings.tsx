@@ -32,6 +32,8 @@ import { useFeatureFlags } from "@/lib/featureFlags";
 import { AboutPanel } from "@/components/AboutPanel";
 import { SecurityLogPanel } from "./SecurityLogPanel";
 import { ErrorLogPanel } from "./ErrorLogPanel";
+import { BackupEncryption, useBackupSeal } from "./BackupEncryption";
+import { BackupFolder } from "./BackupFolder";
 import { DailySnapshotRestore } from "./DailySnapshotRestore";
 import { RestoreBackup } from "./RestoreBackup";
 import { listDailySnapshots, readSnapshotStatus, unpinDailySnapshot, type SnapshotEntry } from "@/lib/dailySnapshot";
@@ -288,7 +290,7 @@ function BackupFileTarget() {
 /** QL-2: kiedy i ile ostatnio zapisano do wybranego pliku. */
 function LastFileWrite() {
   const last = readLastFileWrite();
-  if (!last) return <p className="ui-meta" data-testid="backup-file-last">Jeszcze nie zapisano do tego pliku.</p>;
+  if (!last) return <p className="ui-meta" data-testid="backup-file-last">Jeszcze nic tu nie zapisano.</p>;
   const when = dateTimeLong(new Date(last.at));
   const size = last.bytes >= 1024 * 1024 ? `${(last.bytes / 1024 / 1024).toFixed(1).replace(".", ",")} MB` : `${Math.max(1, Math.round(last.bytes / 1024))} KB`;
   return <p className="ui-meta tabular-nums" data-testid="backup-file-last">Ostatni zapis: {when} · {size}</p>;
@@ -323,8 +325,11 @@ export function BackupSettings() {
   const [backupPassword, setBackupPassword] = useState("");
   const [encryptBackup, setEncryptBackup] = useState(false);
   const pwStrength = passwordStrength(backupPassword);
-  const sealWith = encryptBackup ? backupPassword : undefined;
-  const sealBlocked = encryptBackup && !pwStrength.ok;
+  /** Krok 30: przy włączonym szyfrowaniu wszystkich kopii jednorazowe hasło nie jest potrzebne. */
+  const seal = useBackupSeal();
+  const oneOff = seal.state === "off" && encryptBackup;
+  const sealWith = oneOff ? backupPassword : undefined;
+  const sealBlocked = oneOff && !pwStrength.ok;
   /** „Pobierz”/„Wyślij” z hasłem z pola; hasło znika ze stanu po udanym zapisie, a przy anulowaniu albo błędzie zostaje do ponowienia. */
   const runSealed = (action: typeof exportNow) => void action(askSkip, sealWith).then((done) => { if (done) setBackupPassword(""); });
   const [advanced, setAdvanced] = useState(false);
@@ -349,14 +354,14 @@ export function BackupSettings() {
             <Share2 className="size-4" /> Wyślij kopię
           </Button>
         )}
-        <label className="flex items-start gap-2.5 text-sm">
+        {seal.state === "off" && <label className="flex items-start gap-2.5 text-sm">
           <Checkbox className="mt-0.5" checked={encryptBackup} onCheckedChange={(v) => { setEncryptBackup(!!v); if (!v) setBackupPassword(""); }} data-testid="backup-encrypt" />
           <span>
             Zaszyfruj tę kopię hasłem
-            <span className="block text-xs text-muted-foreground">Dotyczy „Pobierz” i „Wyślij” (min. {MIN_PASSWORD_LENGTH} znaków). Hasła nie da się odzyskać, a bez niego kopii nie wczytasz. Kopia zaszyfrowana nie trafia do zapamiętanego pliku. Kopie automatyczne, dzienne i „przed przywróceniem” są jawne.</span>
+            <span className="block text-xs text-muted-foreground">Dotyczy „Pobierz” i „Wyślij” (min. {MIN_PASSWORD_LENGTH} znaków). Hasła nie da się odzyskać, a bez niego kopii nie wczytasz. Taka kopia nie trafia do zapamiętanego pliku.</span>
           </span>
-        </label>
-        {encryptBackup && (
+        </label>}
+        {seal.state === "off" && encryptBackup && (
           <div className="space-y-1">
             <Input type="password" autoComplete="new-password" value={backupPassword} onChange={(e) => setBackupPassword(e.target.value)} aria-label="Hasło do kopii" placeholder="Hasło do kopii" data-testid="backup-password" />
             {backupPassword && <p className="ui-hint" role="status">{pwStrength.label}</p>}
@@ -377,6 +382,8 @@ export function BackupSettings() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <BackupEncryption seal={seal} onEnabled={() => { setEncryptBackup(false); setBackupPassword(""); }} />
+      {isNativeShell() && <BackupFolder sealed={seal.state === "on"} lastWrite={() => <LastFileWrite />} />}
       <Section title="Przywracanie z kopii">
         <RestoreBackup />
       </Section>
@@ -396,7 +403,7 @@ export function BackupSettings() {
             onValueChange={([v]) => handleAutoExportChange(v)}
           />
           <p className="ui-hint mt-1.5">
-            Z plikiem wybranym w „Miejsce zapisu kopii” kopia zapisuje się sama raz dziennie. Bez niego po tym czasie pojawi się przycisk „Pobierz” — przeglądarka nie pobierze pliku sama. Pozycja „wyłączona” wyłącza też zapis do pliku.
+            {isNativeShell() ? "Z folderem wybranym w „Kopia w folderze telefonu”" : "Z plikiem wybranym w „Miejsce zapisu kopii”"} kopia zapisuje się sama raz dziennie. Bez niego po tym czasie pojawi się przycisk „Pobierz”. Pozycja „wyłączona” wyłącza też ten codzienny zapis.
           </p>
         </Section>
 

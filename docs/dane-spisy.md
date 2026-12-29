@@ -16,6 +16,7 @@ Nazwy baz są w kodzie tylko w rejestrze `IDB` (`src/lib/storage/names.ts`). Awa
 | ↳ `kaczy.notes.v1`, `kaczy.labels.v1`, `kaczy.folders.v1` | `src/lib/notesStore.ts` | Dawny magazyn sprzed Yjs — tylko źródło migracji | Nic — migracja pomija. |
 | ↳ `kaczy.images.v1`, `kaczy.images.v2:<id>` | `src/lib/yjs/migrations.ts` | Dawne obrazy jako data URL — tylko źródło migracji, kasowane po przeniesieniu | Nic. |
 | ↳ `kaczy.backupFileHandle` | `src/lib/backupFileHandle.ts` | Uchwyt pliku kopii (File System Access) | Kopia pyta o plik od nowa. |
+| ↳ `kaczy.backupKey` | `src/lib/backup/backupKey.ts` | Klucz szyfrowania kopii `{ meta, key }`: niewyodrębnialny `CryptoKey` i jego opakowanie hasłem i kodem awaryjnym. Poza kopią i synchronizacją. | Przy znaczniku `kaczy.backupSeal.v1` = `1` kopie się nie robią, dopóki nie ustawi się hasła od nowa. Starsze pliki otworzy hasło. |
 | ↳ `kaczy.folderSyncHandle` | `src/lib/folderSync/controller.ts` | Uchwyt folderu `.md` (Faza 7, File System Access) | Karta prosi o wybór folderu od nowa; pliki i manifest `.notki/stan.json` w folderze zostają, więc ponowny wybór tego samego folderu niczego nie dubluje. |
 | `kaczy-voice-fragments` / `fragments` (idb-keyval) | `src/lib/voiceFragments.ts` | Fragmenty trwającego nagrania głosowego: klucz `<id>/<numer>`, wartość `{ bytes, type, startedAt, at }`; znikają po zapisie nagrania albo decyzji użytkownika | Nic, gdy nie ma przerwanego nagrania; inaczej przepada. Poza kopią i synchronizacją. Reset w `ErrorBoundary` ją kasuje. |
 | `kaczy-photo-queue` / `photos` (idb-keyval) | `src/lib/study/photoQueue.ts` | Zdjęcia z przycisków „Zdjęcie” czekające na zmniejszenie i wpis (R4.2): `{ file, site, stage?, caption?, ok?, fault?, target?, at, unreadable? }` (`target`: punkt, usterka, szkic albo edycja, z którego zdjęcie pochodzi; starsza wersja go pomija i robi zwykły wpis), klucz `<at>-<uuid>`; wpis znika po zapisie | Kolejka pusta; zdjęcia jeszcze niezapisane przepadają. Uszkodzony wiersz jest usuwany przy ponowieniu. Poza kopią i synchronizacją; reset w `ErrorBoundary` jej nie kasuje (zaległe zdjęcia dopiszą się do nowego dokumentu). |
@@ -63,6 +64,7 @@ Klucze z literałów w `src/` (bez testów); że niczego nie brakuje, pilnuje `s
 | `kaczy.backdrop.v1` | `lib/appearanceCode.ts`, `lib/appearancePresets.ts`, `lib/backdrop.ts` | tak |
 | `kaczy.backupFileLast.v1` | `lib/backupFileHandle.ts` | — |
 | `kaczy.backupNudge` | `hooks/useBackupReminders.ts` | — |
+| `kaczy.backupSeal.v1` | `lib/backup/backupKey.ts` | — |
 | `kaczy.badge.inbox.v1` | `lib/overdueBadge.ts` | — |
 | `kaczy.bottomSlot.v1` | `lib/bottomSlot.ts` | — |
 | `kaczy.calendar.dayView` | `components/calendar/DayPanel.tsx` | — |

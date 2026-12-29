@@ -6,7 +6,7 @@ const PW = "koparka-na-budowie-2026";
 const saved: { data: string; name: string }[] = [];
 vi.mock("@/lib/downloadBlob", () => ({
   download: vi.fn(),
-  downloadBlob: (blob: Blob, name: string) => { void blob.text().then((data) => saved.push({ data, name })); },
+  saveBackupBlob: (blob: Blob, name: string) => { void blob.text().then((data) => saved.push({ data, name })); },
 }));
 const writeToHandle = vi.fn(async (_data: string) => false);
 vi.mock("@/lib/backupFileHandle", () => ({ tryWriteBackupToFile: (d: string) => writeToHandle(d) }));

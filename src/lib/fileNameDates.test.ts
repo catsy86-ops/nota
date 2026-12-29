@@ -5,7 +5,7 @@ import { codeOf, sourceFiles } from "@/test/sourceScan";
 // Krok 6.5: tuż po północy czasu polskiego UTC pokazuje jeszcze wczoraj — nazwa pliku ma mieć dzień z zegara użytkownika.
 const m = vi.hoisted(() => ({ build: vi.fn(), downloadBlob: vi.fn() }));
 vi.mock("@/lib/backup/build", () => ({ buildFullBackupWithReport: m.build, describeSkippedAttachments: () => null }));
-vi.mock("@/lib/downloadBlob", () => ({ downloadBlob: m.downloadBlob, download: vi.fn() }));
+vi.mock("@/lib/downloadBlob", () => ({ downloadBlob: m.downloadBlob, saveBackupBlob: m.downloadBlob, download: vi.fn() }));
 
 import { downloadDiagReport } from "./diagnosticsReport";
 import { saveEmergencyBackup } from "./emergencyBackup";

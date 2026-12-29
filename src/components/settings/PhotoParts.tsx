@@ -6,7 +6,7 @@ import { cardVariant } from "@/components/ui/card";
 import { formatFileSize } from "@/lib/attachments";
 import type { PhotoPlan } from "@/lib/backup/photoParts";
 import { dayKey } from "@/lib/dayKey";
-import { downloadBlob } from "@/lib/downloadBlob";
+import { saveBackupBlob } from "@/lib/downloadBlob";
 import { pluralPl } from "@/lib/plural";
 import { cn } from "@/lib/utils";
 import { Section } from "./SettingsShared";
@@ -38,7 +38,8 @@ export function PhotoParts() {
     try {
       const { buildPhotoPart } = await import("@/lib/backup/photoParts");
       const { blob, missing } = await buildPhotoPart(plan, index);
-      const outcome = await downloadBlob(blob, `notki-zdjecia-${dayKey()}-${index + 1}-z-${plan.parts.length}.zip`);
+      const outcome = await saveBackupBlob(blob, `notki-zdjecia-${dayKey()}-${index + 1}-z-${plan.parts.length}.zip`);
+      if (outcome === "cancelled") return;
       if (outcome === "failed") { toast.error("Nie udało się zapisać tej części"); return; }
       // Telefon nie potwierdził zapisu: bez ptaszka, żeby część nie zginęła po cichu.
       if (outcome === "unsure") { toast("Sprawdź, czy plik się zapisał", { description: "Telefon tego nie potwierdził. W razie czego zapisz tę część jeszcze raz." }); return; }

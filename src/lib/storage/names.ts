@@ -242,6 +242,9 @@ export const DANE = {
   backupFileHandle: "kaczy.backupFileHandle",
   /** Faza 7: uchwyt folderu `.md` (IndexedDB, idb-keyval) — per urządzenie, poza kopią. */
   folderSyncHandle: "kaczy.folderSyncHandle",
+  /** Krok 30: klucz szyfrowania kopii `{ meta, key }` (IndexedDB, idb-keyval) i znacznik, że jest włączone — per urządzenie, poza kopią. */
+  backupKey: "kaczy.backupKey",
+  backupSeal: "kaczy.backupSeal.v1",
   backupFileLast: "kaczy.backupFileLast.v1",
   lastAutoExport: "kaczy.lastAutoExport",
   snapshotStatus: "kaczy.snapshot.status.v1",
