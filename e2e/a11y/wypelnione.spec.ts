@@ -42,7 +42,7 @@ type Scene = { name: string; path: string; seed?: (page: Page) => Promise<void>;
 
 const SCENES: Scene[] = [
   { name: "dziś", path: "/dzis", seed: seedStudy, open: async (p) => { await expect(p.getByTestId("today-card")).toBeVisible(); } },
-  { name: "tydzień", path: "/tydzien" },
+  { name: "tydzień", path: "/tydzien", seed: seedStudy, open: async (p) => { await expect(p.getByTestId("week-day").filter({ hasText: "Lipowa 5" }).first()).toBeVisible(); } },
   { name: "archiwum", path: "/archiwum", open: async (p) => { await expect(p.getByText("Stara lista").first()).toBeVisible(); } },
   { name: "kosz", path: "/kosz", open: async (p) => { await expect(p.getByText("Do wyrzucenia").first()).toBeVisible(); } },
   { name: "otwarta notatka", path: "/", open: async (p) => {

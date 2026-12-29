@@ -77,11 +77,12 @@ test("wejście bez wpisów: wyjście z poprawioną godziną daje godziny na budo
   await expect(exit).toHaveValue("16:00");
   await exit.fill("06:00");
   await expect(sheet.getByRole("alert")).toContainText("po wejściu");
-  await expect(sheet.getByRole("button", { name: "Zapisz wyjście" })).toBeDisabled();
+  await expect(sheet.getByRole("button", { name: "Zapisz wyjście i godziny" })).toBeDisabled();
   await exit.fill("15:00");
-  await sheet.getByRole("button", { name: "Zapisz wyjście" }).click();
+  await sheet.getByRole("button", { name: "Zapisz wyjście i godziny" }).click();
   await expect(sheet.getByTestId("end-day-text")).toContainText("Lipowa 5: 07:00–15:00, 8 h");
-  await sheet.getByRole("button", { name: "Wpisz godziny" }).click();
+  await expect(sheet.getByTestId("end-day-text")).toContainText("Godziny są zapisane na budowach.");
+  await sheet.getByRole("button", { name: "Popraw godziny" }).click();
   await expect(page.getByTestId("day-hours").getByLabel("Godziny: Lipowa 5")).toHaveValue("8");
   await page.getByTestId("day-hours").getByRole("button", { name: "Zapisz" }).click();
   await expect(page.getByText("Zapisano godziny na budowach")).toBeVisible();

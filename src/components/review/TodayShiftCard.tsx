@@ -7,6 +7,7 @@ import { localDayKey } from "@/lib/dayDone";
 import { useShifts, useShiftsReady } from "@/lib/shifts";
 import { shiftInk } from "@/lib/shifts/color";
 import { dayType, isWorkType } from "@/lib/shifts/model";
+import { todayShiftDone } from "@/lib/shifts/summary";
 import { useShiftNow } from "@/lib/shifts/useShiftNow";
 import { finishShiftNow } from "@/lib/shifts/finishNow";
 import { readEveningNudgeTime } from "@/lib/shifts/eveningNudge";
@@ -29,7 +30,7 @@ import { weekDayMinutes } from "@/lib/shifts/yearCharts";
  * które zapisuje koniec zmiany tak samo jak karta „Teraz” w Grafiku (`finishShiftNow`).
  * Dziś 3.1: karta jako bohater — data jako nagłówek, duży znaczek w kolorze zmiany, godziny w kroju mono;
  * dzień wolny i nieobecność mają spokojny, szary znaczek.
- * Dziś 2.2: wieczorem (od godziny przypomnienia o Grafiku, inaczej od 18:00) wiersz „Jutro: …” → Kalendarz na jutrze.
+ * Dziś 2.2: po dzisiejszej zmianie albo wieczorem (od godziny przypomnienia o Grafiku, inaczej od 18:00) wiersz „Jutro: …” → Kalendarz na jutrze.
  */
 /**
  * Dziś 2.6: podgląd notatki dnia — pierwsze dwie niepuste linie i licznik odhaczeń. Prywatna notatka nie
@@ -41,7 +42,7 @@ function dailyPreview(n: Note): { lines: string[]; done: number; total: number }
   return { lines, done: items.filter((i) => i.checked).length, total: items.length };
 }
 
-export function TodayShiftCard({ onOpenShifts, onDailyNote, dailyNote = null, reminderNotes = [], onOpenTomorrow, periodNotes = [], onOpenNote }: {
+export function TodayShiftCard({ onOpenShifts, onDailyNote, dailyNote = null, reminderNotes = [], onOpenTomorrow, onOpenWeek, periodNotes = [], onOpenNote }: {
   onOpenShifts: () => void;
   onDailyNote: () => void;
   /** Notatka dnia, jeśli już jest (dopisz zamiast zakładać). */
@@ -50,6 +51,8 @@ export function TodayShiftCard({ onOpenShifts, onDailyNote, dailyNote = null, re
   reminderNotes?: readonly Note[];
   /** Klik w wiersz „Jutro” (Kalendarz na jutrzejszym dniu); bez niego wiersza nie ma. */
   onOpenTomorrow?: () => void;
+  /** Klik w pasek godzin tygodnia: „Ten tydzień”. */
+  onOpenWeek?: () => void;
   /** N4 planu rozwoju: istniejące notatki tego tygodnia i miesiąca — wiersz linków pod notatką dnia. */
   periodNotes?: readonly { label: string; note: Note }[];
   onOpenNote?: (id: string) => void;
@@ -84,7 +87,7 @@ export function TodayShiftCard({ onOpenShifts, onDailyNote, dailyNote = null, re
   const badgeStyle = working ? { backgroundColor: t!.color, color: shiftInk(t!.color) } : undefined;
 
   let tomorrow: string | null = null;
-  if (onOpenTomorrow && isTomorrowPreviewTime(now, readEveningNudgeTime())) {
+  if (onOpenTomorrow && (todayShiftDone(data, now) || isTomorrowPreviewTime(now, readEveningNudgeTime()))) {
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
     const terms = countRemindersOn(reminderNotes, d);
     // Bez Grafiku i bez terminów „Jutro: wolne” nic nie mówi — wiersza nie ma.
@@ -130,6 +133,7 @@ export function TodayShiftCard({ onOpenShifts, onDailyNote, dailyNote = null, re
           </Button>
         </div>
       </div>
+      {entry?.note?.trim() && <p className="mt-2 whitespace-pre-line text-sm [overflow-wrap:anywhere]" data-testid="today-shift-note">{entry.note.trim()}</p>}
       {timing && <p className="ui-meta mt-2" data-testid="today-timing">{timing}</p>}
       {progress !== null && (
         <div role="progressbar" aria-label="Postęp zmiany" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)} className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
@@ -137,10 +141,12 @@ export function TodayShiftCard({ onOpenShifts, onDailyNote, dailyNote = null, re
         </div>
       )}
       {weekMinutes > 0 && (
-        <div className="mt-3 flex items-end justify-between gap-3" data-testid="today-week">
-          <p className="ui-meta">Ten tydzień: <span className="font-semibold text-foreground">{String(Math.round(weekMinutes / 6) / 10).replace(".", ",")} h</span></p>
+        <Button type="button" variant="ghost" onClick={onOpenWeek} data-testid="today-week"
+          className="mt-3 h-auto w-full justify-start gap-3 px-0 py-0 text-left font-normal hover:bg-transparent coarse:min-h-11">
+          <span className="ui-meta flex-1">Ten tydzień: <span className="font-semibold text-foreground">{String(Math.round(weekMinutes / 6) / 10).replace(".", ",")} h</span></span>
           <WeekBars values={week} today={(today.getDay() + 6) % 7} />
-        </div>
+          <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+        </Button>
       )}
       {dailyNote && (() => {
         const p = dailyPreview(dailyNote);
@@ -166,7 +172,7 @@ export function TodayShiftCard({ onOpenShifts, onDailyNote, dailyNote = null, re
       {tomorrow && (
         <button type="button" onClick={onOpenTomorrow} data-testid="today-tomorrow"
           className="pressable mt-3 flex w-full items-center justify-between gap-2 rounded-field border-t border-border/50 pt-3 text-left text-sm text-muted-foreground hover:text-foreground coarse:min-h-11 outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
-          <span className="min-w-0 truncate">{tomorrow}<Suspense fallback={null}><TomorrowWork /></Suspense></span>
+          <span className="line-clamp-3 min-w-0 [overflow-wrap:anywhere]">{tomorrow}<Suspense fallback={null}><TomorrowWork /></Suspense></span>
           <ChevronRight className="size-4 shrink-0" aria-hidden />
         </button>
       )}

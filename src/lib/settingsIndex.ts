@@ -2,6 +2,7 @@ import type { SettingsTab } from "@/lib/settingsDeepLink";
 import { foldName } from "@/lib/study/siteKey";
 import { getInvoicing } from "@/lib/study/invoicing";
 import { isNativeShell } from "@/lib/native/platform";
+import { pushPrefs } from "@/lib/push/prefs";
 
 /**
  * Sekcje Ustawień do palety poleceń (nowy plan 5.3). `title` to dokładny tytuł sekcji
@@ -21,8 +22,8 @@ interface SettingsEntry {
   also?: readonly string[];
   /** Id elementu, gdy miejsce nie ma nagłówka ani przełącznika o tym tytule. */
   at?: string;
-  /** Sekcja jest tylko w przeglądarce, z zapisem do plików, z klawiaturą albo przy włączonym „Wystawiam faktury”. */
-  only?: "web" | "files" | "keyboard" | "invoices";
+  /** Sekcja jest tylko w przeglądarce, w APK, przy powiadomieniach działających po zamknięciu (`push`), z zapisem do plików, z klawiaturą albo przy włączonym „Wystawiam faktury”. */
+  only?: "web" | "native" | "push" | "files" | "keyboard" | "invoices";
 }
 
 const ADV = "wyglad-zaawansowane-tresc";
@@ -59,7 +60,10 @@ export const SETTINGS_INDEX: readonly SettingsEntry[] = [
   { title: "Branże", tab: "work", words: "praca hydraulik elektryk zawód fach domyślna budowa" },
   { title: "Praca i Grafik", tab: "work", words: "zmiany hydraulik" },
   { title: "Status powiadomień w przeglądarce", tab: "notifications", only: "web", words: "powiadomienia zgoda przypomnienia" },
-  { title: "Powiadomienia przy zamkniętej aplikacji", tab: "notifications", words: "push powiadomienia" },
+  { title: "Powiadomienia przy zamkniętej aplikacji", tab: "notifications", words: "push powiadomienia alarm budzik" },
+  { title: "Alarmy telefonu", tab: "notifications", only: "native", words: "alarm budzik pilne dzwonek dźwięk powiadomienia przypomnienia" },
+  { title: "Godziny ciszy", tab: "notifications", words: "cisza noc nie przeszkadzaj wycisz weekend alarm budzik" },
+  { title: "Poranne podsumowanie", tab: "notifications", only: "push", words: "rano poranek powiadomienie alarm" },
   { title: "Przegląd tygodnia", tab: "notifications", words: "niedziela podsumowanie" },
   { title: "Dane firmy", tab: "work", words: "nazwa nip adres telefon konto bankowe protokół wycena faktura pdf należność przypomnienie" },
   { title: "Cennik robocizny (fuchy)", tab: "work", words: "ceny stawka robocizna usługa wycena praca" },
@@ -85,6 +89,7 @@ export const SETTINGS_INDEX: readonly SettingsEntry[] = [
   { title: "Funkcje w przygotowaniu", tab: "general", words: "eksperymenty flagi funkcje próbne poziomica spadek nfc streszczenie" },
   { title: "Trwałość danych w tej przeglądarce", tab: "backup", also: ["Dane na tym telefonie"], words: "pamięć miejsce" },
   { title: "Kopia zapasowa", tab: "backup", words: "backup pobierz wyślij eksport zaszyfruj hasło" },
+  { title: "Kopia zdjęć i plików", tab: "backup", words: "backup zdjęcia załączniki części zip nowy telefon przenieś" },
   { title: "Kopie dzienne na tym urządzeniu", tab: "backup", words: "backup migawka wczoraj odzyskaj" },
   { title: "Kopia automatyczna", tab: "backup", expand: BACKUP_ADV, prefix: true, words: "backup sama co ile dni przypomnienie" },
   { title: "Co jest w kopii", tab: "backup", expand: BACKUP_ADV, words: "obrazy planów podpisy klientów" },
@@ -104,6 +109,9 @@ function isAvailable({ only }: SettingsEntry): boolean {
   if (!only) return true;
   if (only === "invoices") return getInvoicing();
   if (only === "web") return !isNativeShell();
+  if (only === "native") return isNativeShell();
+  // Planuje je telefon (APK) albo własny serwer — bez nich `PushSettings` nie pokazuje przełącznika.
+  if (only === "push") return isNativeShell() || pushPrefs.get().enabled;
   if (only === "files") return "showSaveFilePicker" in window;
   return !window.matchMedia?.("(pointer: coarse)").matches;
 }

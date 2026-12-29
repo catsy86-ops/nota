@@ -102,6 +102,10 @@ describe("ReminderQuickAddDialog — nowy termin", () => {
     expect(utworz()).toBeEnabled();
     fireEvent.change(screen.getByLabelText("Godzina przypomnienia"), { target: { value: "18:00" } });
     expect(screen.queryByText(/wypada w czasie zmiany/)).toBeNull();
+    fireEvent.change(screen.getByLabelText("Godzina przypomnienia"), { target: { value: "10:00" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ustaw po zmianie" }));
+    expect(screen.getByLabelText("Godzina przypomnienia")).toHaveValue("16:00");
+    expect(screen.queryByText(/wypada w czasie zmiany/)).toBeNull();
   });
 });
 

@@ -1,5 +1,5 @@
 import { settlementPeriod, monthSummary } from "./summary";
-import type { ShiftData } from "./model";
+import { replacedMinutes, type ShiftData } from "./model";
 
 export interface TimeOffBalance {
   /** Nadgodziny wypracowane w okresie rozliczeniowym (minuty). */
@@ -34,7 +34,7 @@ export function timeOffBalance(data: ShiftData, year: number, month: number): Ti
     if (!entry.timeOff || !prefixes.some((pre) => key.startsWith(pre))) continue;
     const type = data.types.find((t) => t.id === entry.type);
     if (!type || type.kind !== "absence") continue;
-    taken += (entry.plannedMin ?? Math.round(DAY_MIN * data.fte)) / entry.timeOff;
+    taken += (replacedMinutes(data, entry) ?? Math.round(DAY_MIN * data.fte)) / entry.timeOff;
   }
   const takenMin = Math.round(taken);
   return { owedMin: owed, takenMin, remainingMin: Math.round(owed) - takenMin };

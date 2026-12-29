@@ -688,7 +688,7 @@ Commit: brak (zmiany niezacommitowane, na prośbę).
 - **Gdzie.** `src/lib/study/stageTemplates.ts` (`stageTemplate`, `toggleCheckLine`, `hasCheckLine`), UI w `src/components/study/JournalEntrySheet.tsx` (blok `journal-stage-template`).
 - **Jak działa.** Szablony są wbudowane dla etapów domyślnych (`kan-pod`, `woda`, `kan-pion`, `proba`, `zakrycie`, `bialy`, `odbior`). Etap własny dostaje szablon po słowie w nazwie (np. „Druga próba ciśnienia” → próba); bez dopasowania — bez szablonu. Punkty to zwykły tekst w opisie, więc trafiają do raportu i protokołu bez zmian w modelu.
 - **Edycja (B2.9 planu końcowego, 2026-12-17).** „Edytuj” przy liście (albo „Dodaj listę kontrolną dla etapu”, gdy etap nie ma szablonu) otwiera `StageTemplateEditor.tsx`: lista kontrolna i zdjęcia, po jednej pozycji w linii (do 20), „Zapisz szablon”, „Przywróć domyślne” (gdy jest wbudowany). Klucz szablonu `stageTemplateKey`: id wbudowanego (też po słowie w nazwie), a dla etapu bez dopasowania `name:<nazwa bez ogonków>`. Własne szablony są ustawieniem urządzenia — `kaczy.study.stageTemplates.v1` (`stageTemplateStore.ts`, `cleanStageTemplates`), poza synchronizacją i kopią, jak katalog kształtek. Protokół odbioru (`acceptanceChecklist`) dalej bierze wbudowaną listę odbioru.
-- **Ograniczenia.** Szablony nie przechodzą na inne urządzenia. Podpowiedzi zdjęć są tylko tekstem (bez licznika zrobionych zdjęć).
+- **Ograniczenia.** Szablony nie synchronizują się; przenosi je pełna kopia. Podpowiedzi zdjęć są tylko tekstem (bez licznika zrobionych zdjęć).
 - **Testy.** Vitest: `src/lib/study/stageTemplates.test.ts` (z „B2.9”). E2E: `e2e/stage-template.spec.ts` (też własna lista i „Przywróć domyślne”); `site-stages` i `site-handover` przechodzą.
 
 ## Praca: miejsce zajęte przez budowę (P3.1)
@@ -2610,11 +2610,11 @@ Zapłacono: 0 zł”) ani odwrócić rozszerzenia. **L3** obraz podpisu rozpozna
 
 ## Praca — „Zakończ dzień” zapisuje wyjście i daje godziny (krok 1.8, 2026-12-26)
 
-- **Co robi.** Po „Zacznij dzień” przycisk „Zakończ dzień” pokazuje się od 15:00 także bez żadnego wpisu. Pierwszy krok pyta o godzinę wyjścia z każdej budowy, na której jest wejście bez wyjścia. „Zapisz wyjście” pokazuje policzony czas, a „Wpisz godziny” otwiera okno z gotową liczbą. „Pomiń” niczego nie zapisuje.
+- **Co robi.** Po „Zacznij dzień” przycisk „Zakończ dzień” pokazuje się od 15:00 także bez żadnego wpisu. Pierwszy krok pyta o godzinę wyjścia z każdej budowy, na której jest wejście bez wyjścia. „Zapisz wyjście i godziny” zapisuje oba naraz i pokazuje policzony czas; „Cofnij” zdejmuje oba, a „Popraw godziny” otwiera okno z liczbą. „Pomiń” niczego nie zapisuje.
 - **Gdzie jest.** `src/components/study/EndDaySheet.tsx`, `DayHoursDialog.tsx`, `src/lib/study/entryCheck.ts` (`openPresences`, `suggestedExit`, `exitAt`, `visitDays`: do 5:00 liczą się wizyty z wczoraj i z dziś; gdy są z obu dni, są dwa przyciski godzin), `nextAction.ts`.
-- **Jak działa.** Wyjście trafia do tego samego pola co „Wychodzę” (`CheckRecord.leftAt`), bez zmiany kształtu danych. Podpowiadana godzina to teraz albo wejście na następną budowę tego dnia. Okno godzin pokazuje też budowę bez wpisu, jeśli ma wejście i wyjście. Godziny zapisuje dopiero „Zapisz” w tym oknie, bo obecność to podpowiedź (zasada z 1.6).
+- **Jak działa.** Wyjście trafia do tego samego pola co „Wychodzę” (`CheckRecord.leftAt`), bez zmiany kształtu danych. Podpowiadana godzina to teraz albo wejście na następną budowę tego dnia. Okno godzin pokazuje też budowę bez wpisu, jeśli ma wejście i wyjście. Godziny z wejścia i wyjścia trafiają na budowę (`setDayHours`) tylko wtedy, gdy tego dnia nie było wpisanych: ręczne zawsze wygrywają (zasada z 1.6).
 - **Ograniczenia i pułapki.** Wyjście w przyszłości i przed wejściem jest odrzucane. Po północy (do 5:00) liczy się wczorajsze wejście. Jeden dzień i jedna budowa mają jedno wejście i jedno wyjście, więc przerwy z wyjazdem nie widać.
-- **Testy.** `entryCheck.test.ts`, `nextAction.test.ts`, `DayHoursDialog.test.tsx`, `e2e/end-day.spec.ts` (1.8).
+- **Testy.** `entryCheck.test.ts`, `nextAction.test.ts`, `EndDaySheet.test.tsx`, `DayHoursDialog.test.tsx`, `e2e/end-day.spec.ts` (1.8).
 - **Commit.** zob. `git log` (krok 1.8), 2026-12-26.
 
 ## Praca: inne wpisy w trakcie próby szczelności (krok 1.7, 2026-12-26)

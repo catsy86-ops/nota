@@ -306,8 +306,6 @@ export function BottomNav({ view, onGo, onNew, onOpenSettings, onOpenActions, tr
           </SheetGroup>
           <SheetGroup title="Przejdź do">
             {isViewShown(hiddenViews, "inbox") && <SheetTile Icon={Inbox} label="Skrzynka" active={view === "inbox"} badge={inboxCount || undefined} onClick={() => { onGo("inbox"); setMoreOpen(false); }} />}
-            <SheetTile Icon={Archive} label="Archiwum" active={view === "archive"} onClick={() => { onGo("archive"); setMoreOpen(false); }} />
-            <SheetTile Icon={Trash} label="Kosz" active={view === "trash"} badge={trashCount || undefined} onClick={() => { onGo("trash"); setMoreOpen(false); }} />
             {bottomSlot !== "reminders" && isViewShown(hiddenViews, "reminders") && <SheetTile Icon={Bell} label="Terminy" active={view === "reminders"} onPointerDown={() => preloadView("reminders")} onFocus={() => preloadView("reminders")} onClick={() => { onGo("reminders"); setMoreOpen(false); }} />}
             {isViewShown(hiddenViews, "calendar") && <SheetTile Icon={CalendarRange} label="Kalendarz" active={view === "calendar"} onPointerDown={() => preloadView("calendar")} onFocus={() => preloadView("calendar")} onClick={() => { onGo("calendar"); setMoreOpen(false); }} />}
             {isViewShown(hiddenViews, "shifts") && <SheetTile Icon={BriefcaseBusiness} label="Grafik" active={view === "shifts"} onPointerDown={() => preloadView("shifts")} onFocus={() => preloadView("shifts")} onClick={() => { onGo("shifts"); setMoreOpen(false); }} />}
@@ -315,6 +313,8 @@ export function BottomNav({ view, onGo, onNew, onOpenSettings, onOpenActions, tr
             {isViewShown(hiddenViews, "debts") && <SheetTile Icon={HandCoins} label="Długi" active={view === "debts"} onClick={() => { onGo("debts"); setMoreOpen(false); }} />}
             {isViewShown(hiddenViews, "cwiczenia") && <SheetTile Icon={Dumbbell} label="Ćwiczenia" active={view === "cwiczenia"} onClick={() => { onGo("cwiczenia"); setMoreOpen(false); }} />}
             {canvasOn && isViewShown(hiddenViews, "canvas") && <SheetTile Icon={Shapes} label="Kanwa" active={view === "canvas"} onClick={() => { onGo("canvas"); setMoreOpen(false); }} />}
+            <SheetTile Icon={Archive} label="Archiwum" active={view === "archive"} onClick={() => { onGo("archive"); setMoreOpen(false); }} />
+            <SheetTile Icon={Trash} label="Kosz" active={view === "trash"} badge={trashCount || undefined} onClick={() => { onGo("trash"); setMoreOpen(false); }} />
           </SheetGroup>
           {onGoFilter && filters.length > 0 && (
             <SheetGroup title="Filtry">

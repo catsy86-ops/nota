@@ -16,6 +16,8 @@ interface NoteDndDeps {
   /** Zaznaczone notatki: przeciągnięcie jednej z nich na folder przenosi wszystkie. */
   selectedIds?: Set<string>;
   clearSelection?: () => void;
+  /** Lista ułożona trafnością wyszukiwania: przeciąganie nie zmienia ręcznej kolejności. */
+  ranked?: boolean;
   /** Skrzynka ma własne sortowanie (DZ6). */
   inbox?: boolean;
   /** Bieżący folder notatki — potrzebny do „Cofnij”. */
@@ -36,7 +38,7 @@ const POINTER_OPTIONS = { activationConstraint: { distance: 8 } };
 const TOUCH_OPTIONS = { activationConstraint: { delay: 200, tolerance: 5 } };
 
 /** @dnd-kit sensors + drop handling: reorder within the grid, or drop onto a folder/root. */
-export function useNoteDnd({ displayNoteIds, folders, moveNoteToFolder, reorderNotes, selectedIds, clearSelection, inbox = false, folderOf, board }: NoteDndDeps) {
+export function useNoteDnd({ displayNoteIds, folders, moveNoteToFolder, reorderNotes, selectedIds, clearSelection, ranked = false, inbox = false, folderOf, board }: NoteDndDeps) {
   const sensors = useSensors(
     useSensor(PointerSensor, POINTER_OPTIONS),
     useSensor(TouchSensor, TOUCH_OPTIONS)
@@ -104,7 +106,7 @@ export function useNoteDnd({ displayNoteIds, folders, moveNoteToFolder, reorderN
       return;
     }
 
-    if (active.id !== over.id) {
+    if (active.id !== over.id && !ranked) {
       const ids = displayNoteIds;
       const oldIndex = ids.indexOf(active.id as string);
       const newIndex = ids.indexOf(overId);

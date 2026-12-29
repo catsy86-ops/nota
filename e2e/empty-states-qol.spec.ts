@@ -39,8 +39,8 @@ test.describe("telefon 390×664: pusty ekran mieści się nad dolnym paskiem (2.
     return box && bar && Math.round(bar.y + bar.height) <= 664 ? Math.round(bar.y - box.y - box.height) : null;
   }
 
-  // Dziś i Grafik mają osobne testy niżej: tam główny przycisk stoi w karcie dnia i w palecie, nad pustym stanem.
-  for (const route of ["/", "/tydzien", "/archiwum", "/kosz", "/przypomnienia", "/skrzynka", "/etykieta/pusta", "/dlugi", "/praca", "/cwiczenia"]) {
+  // „Ten tydzień” ma zawsze plan siedmiu dni, bez pustego stanu. Dziś i Grafik mają osobne testy niżej: tam główny przycisk stoi w karcie dnia i w palecie, nad pustym stanem.
+  for (const route of ["/", "/archiwum", "/kosz", "/przypomnienia", "/skrzynka", "/etykieta/pusta", "/dlugi", "/praca", "/cwiczenia"]) {
     test(route, async ({ page }) => {
       await page.goto(route);
       const empty = page.locator("main [data-status]:visible").last();

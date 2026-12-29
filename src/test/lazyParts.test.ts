@@ -10,7 +10,7 @@ import { expect, it } from "vitest";
 const GUARDED: Record<string, string> = {
   // Widoki w `Index.tsx`, każdy we własnym `ViewErrorBoundary`.
   RemindersView: "Terminy", WidgetPanel: "Widżet", StudyView: "Praca", DebtsView: "Długi", CanvasView: "Kanwa",
-  CwiczeniaView: "Ćwiczenia", ShiftsView: "Grafik", ReminderCalendarView: "Kalendarz",
+  CwiczeniaView: "Ćwiczenia", ShiftsView: "Grafik", ReminderCalendarView: "Kalendarz", WeekView: "Ten tydzień",
 };
 /** Własny zapas zamiast osłony: surowy tekst notatki. */
 const OWN_FALLBACK = ["components/MarkdownRenderer.tsx:Impl", "components/WikiEmbed.tsx:MarkdownRenderer"];

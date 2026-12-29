@@ -71,7 +71,7 @@ export function TodayCards({ searching, go, notes, folders, reminderNotes, today
       <div>
         <ViewErrorBoundary name="Grafik">
           <TodayShiftCard onOpenShifts={() => go("shifts")} onDailyNote={openDailyNote} dailyNote={findDailyNote(notes, dailyKey()) ?? null}
-            reminderNotes={reminderNotes} periodNotes={periodNotesNow(notes)} onOpenNote={openNote} onOpenTomorrow={() => navigate(`/kalendarz?dzien=${localDayKey(((d) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1))(new Date()))}`)} />
+            reminderNotes={reminderNotes} periodNotes={periodNotesNow(notes)} onOpenNote={openNote} onOpenWeek={() => go("week")} onOpenTomorrow={() => navigate(`/kalendarz?dzien=${localDayKey(((d) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1))(new Date()))}`)} />
         </ViewErrorBoundary>
       </div>
     ),

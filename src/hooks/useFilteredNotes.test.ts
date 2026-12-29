@@ -3,6 +3,7 @@ import { renderHook } from "@testing-library/react";
 import { useFilteredNotes } from "./useFilteredNotes";
 import type { Note, Folder } from "@/hooks/useNotes";
 import type { ViewPrefs } from "@/lib/viewPrefs";
+import { loadSearchIndex } from "@/lib/searchNotes";
 import { markNoteOpened } from "@/lib/lastOpened";
 
 function makeNote(overrides: Partial<Note> = {}): Note {
@@ -155,6 +156,20 @@ describe("useFilteredNotes", () => {
     expect(notesView.result.current.displayNotes.map((n) => n.id)).toEqual(["nowa", "stara"]);
     const explicit = renderHook(() => useFilteredNotes({ ...args, prefs: { ...basePrefs, inboxSortDir: "desc" } }));
     expect(explicit.result.current.displayNotes.map((n) => n.id)).toEqual(["nowa", "stara"]);
+  });
+
+  it("przy wpisanym tekście pierwsze jest najlepsze trafienie, a przy samym operatorze zostaje wybrane sortowanie", async () => {
+    await loadSearchIndex();
+    const notes = [
+      makeNote({ id: "nowa", content: "długi opis, w którym rura pada tylko raz pośród wielu innych słów o budowie i pogodzie", updatedAt: 900 }),
+      makeNote({ id: "trafna", title: "Rura", updatedAt: 100 }),
+    ];
+    const ids = (search: string) => renderHook(() => useFilteredNotes({
+      notes, archivedNotes: [], trashedNotes: [], folders, view: "notes", activeLabel: null, activeFolder: null, search, prefs: basePrefs,
+    })).result.current.others.map((n) => n.id);
+    expect(ids("rura")).toEqual(["trafna", "nowa"]);
+    expect(ids("")).toEqual(["nowa", "trafna"]);
+    expect(ids("-etykieta:dom")).toEqual(["nowa", "trafna"]);
   });
 
   it("sorts by title ascending when configured", () => {

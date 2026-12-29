@@ -770,3 +770,10 @@ Do 2026-12-07 start miał dwie ścieżki: `applyStartView` (D-1) i zimny start w
 - **Bezpieczeństwo.** Skrót z zamiaru to tylko nazwa, adres pochodzi z listy `SHORTCUTS`. `open` przyjmuje wyłącznie PDF i obrazy z `cache/out/`. Udostępnione pliki muszą być `content://` od innej aplikacji, a zapis czeka na „Zapisz”.
 - **Ograniczenia.** Kod awaryjny Skarbca drukuje się z osobnej ramki, której WebView nie wydrukuje. Gdy system zamknie NOTKI podczas robienia zdjęcia (mało pamięci), to zdjęcie przepada. Otwarty PDF jest dostępny dla czytnika 10 minut, a ze Skarbca minutę.
 - **Testy.** `openFile.test.ts`, `fileShare.test.ts`, `apkUpdate.test.ts`, `androidShell.test.ts`, `PrintRoot.test.tsx`, `InboxCapture.test.tsx`, `e2e/safe-area-close.spec.ts`; na emulatorze (Android 17): zdjęcie do Skrzynki i sprzątanie, wydruk Kalendarza, otwarcie PDF, udostępniony tekst, cztery skróty (dwa też przy zimnym starcie).
+
+## „Więcej” i szukanie w Ustawieniach (2026-12-28)
+
+- **Co robi.** W „Więcej” na telefonie najpierw są działy, a Archiwum i Kosz na końcu grupy. Szukanie w Ustawieniach zna słowa „alarm”, „budzik” i „cisza”.
+- **Gdzie.** `BottomNav.tsx`, `src/lib/settingsIndex.ts` (`only: "native"` — sekcja tylko w APK).
+- **„O aplikacji”** nie obiecuje już przekaźnika ani powiadomień push bez własnego serwera.
+- **Testy.** `settingsIndex.test.ts`.

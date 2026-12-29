@@ -24,6 +24,7 @@ const WRITERS: Record<string, string> = {
   "src/lib/attachments.ts": "notatka: attachments; dokumenty budowy (PDF)",
   "src/lib/import/commit.ts": "notatka: imageHashes",
   "src/lib/folderSync/yjsPort.ts": "notatka: images (F-1 krok 2: obraz z _zalaczniki/ trafia do note.images w tym samym przebiegu; bajty bez notatki chroni karencja)",
+  "src/lib/backup/photoParts.ts": "kopia zdjęć: pliki pod skrótami, które trzymają już wpisy (czytelnicy jak wyżej); pozostałe zabiera odśmiecanie po karencji",
   "src/lib/shareInbox.ts": "notatka: imageHashes (skrzynka udostępniania)",
   "src/lib/imageSync.ts": "obrazy wskazane przez manifest innego urządzenia (syncableRefs)",
   "src/lib/sync/relayBlobs.ts": "obrazy wskazane przez manifest (syncableRefs)",

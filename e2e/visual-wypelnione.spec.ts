@@ -141,6 +141,7 @@ const FILLED: Screen[] = [
   { name: "dlugi", path: "/dlugi", open: fillDebts },
   { name: "cwiczenia", path: "/cwiczenia", open: fillTraining },
   { name: "grafik", path: "/grafik", seed: seedShifts, open: async (p) => { await expect(p.getByRole("region", { name: "Bieżąca zmiana" })).toContainText("Dzień"); } },
+  { name: "tydzien-plan", path: "/tydzien", notes: REMINDERS, seed: async (p) => { await seedStudy(p); await seedShifts(p); }, open: async (p) => { await expect(p.getByTestId("week-day").filter({ hasText: "Lipowa 5" }).first()).toBeVisible(); } },
 ];
 
 const SIZES = [

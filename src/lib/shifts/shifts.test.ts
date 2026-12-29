@@ -141,12 +141,18 @@ describe("podsumowanie miesiąca", () => {
     expect(xmas.normMinutes).toBe(workNormMinutes(2026, 11));
   });
 
-  it("nieobecność nad zmianą z grafiku obniża normę o godziny tej zmiany, także w sobotę (art. 130 § 3 KP)", () => {
+  it("podstawowy czas pracy: urlop zamiast 10 h zdejmuje z normy 8 h, a krótsza zmiana tyle, ile trwała", () => {
+    const norm = (plannedMin: number) => monthSummary(data({ workSystem: "basic", types: [leave], days: { "2026-10-12": { type: "u", plannedMin } } }), 2026, 9).normMinutes;
+    expect(norm(600)).toBe((176 - 8) * 60);
+    expect(norm(360)).toBe((176 - 6) * 60);
+  });
+
+  it("równoważny: nieobecność nad zmianą z grafiku obniża normę o godziny tej zmiany, także w sobotę (art. 130 § 3 KP)", () => {
     // Sobota 10.10.2026: L4 zamiast zaplanowanej zmiany 12 h.
-    const sat = monthSummary(data({ types: [leave], days: { "2026-10-10": { type: "u", plannedMin: 720 } } }), 2026, 9);
+    const sat = monthSummary(data({ workSystem: "equivalent", types: [leave], days: { "2026-10-10": { type: "u", plannedMin: 720 } } }), 2026, 9);
     expect(sat.normMinutes).toBe(176 * 60 - 720);
     // Poniedziałek 12.10: zmiana 12 h, nie 8 h rodzaju „urlop”.
-    const mon = monthSummary(data({ types: [leave], days: { "2026-10-12": { type: "u", plannedMin: 720 } } }), 2026, 9);
+    const mon = monthSummary(data({ workSystem: "equivalent", types: [leave], days: { "2026-10-12": { type: "u", plannedMin: 720 } } }), 2026, 9);
     expect(mon.normMinutes).toBe(176 * 60 - 720);
   });
 

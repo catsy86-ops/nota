@@ -183,6 +183,9 @@ function syncIndex(source: Note[]): IndexState {
   return s;
 }
 
+/** Czy zapytanie ma zwykły tekst, czyli wynik `searchNotes` jest ułożony od najlepszego trafienia. */
+export const isRankedSearch = (query: string): boolean => !!query.trim() && !!parseSearchQuery(query).text.trim();
+
 /**
  * Wyszukiwanie: operatory (patrz `searchQuery.ts`) zawężają pulę, a reszta tekstu idzie do indeksu.
  * Wszystkie słowa muszą wystąpić (AND), kolejność nie ma znaczenia, literówki i prefiksy są dozwolone.

@@ -20,6 +20,10 @@ const entry = (p: Partial<JournalEntry>): JournalEntry => ({
 describe("przypomnienia dziennika", () => {
   it("bez wpisów nie ma przypomnień", () => {
     expect(studyReminders([], NOW)).toEqual([]);
+    const day = new Date(NOW);
+    const term = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}T14:00`;
+    expect(studyReminders([], NOW, { z: { id: "z", name: "Nowak" } }, new Map([["z", { status: "booked", term }]])))
+      .toEqual([{ kind: "job-today", siteId: "z", site: "Nowak", time: "14:00" }]);
   });
 
   it("problem otwarty starszy niż 3 dni przypomina; świeży i rozwiązany — nie", () => {

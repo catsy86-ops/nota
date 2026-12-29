@@ -24,6 +24,7 @@ import { documentWarning, requestPersistentStorage, getStorageInfo, storageBreak
 import { isFileSystemAccessSupported, pickBackupFile, clearBackupFile, getBackupFileName, readLastFileWrite } from "@/lib/backupFileHandle";
 import { toast } from "sonner";
 import { AdvancedBlock, ResetSectionButton, Section } from "./SettingsShared";
+import { PhotoParts } from "./PhotoParts";
 import { LastImportUndo } from "./LastImportUndo";
 import { canShareBackupFile, exportNow, shareNow, type SkipConfirm } from "@/lib/backup/actions";
 import { UnusedFilesCleanup } from "./UnusedFilesCleanup";
@@ -367,7 +368,7 @@ export function BackupSettings() {
           <AlertDialogHeader>
             <AlertDialogTitle>Kopia będzie niepełna</AlertDialogTitle>
             <AlertDialogDescription>
-              {skipPrompt?.text} Zapisać kopię mimo to?
+              {skipPrompt?.text} Pominięte pliki zapiszesz osobno w „Kopia zdjęć i plików”. Zapisać kopię mimo to?
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -379,6 +380,7 @@ export function BackupSettings() {
       <Section title="Przywracanie z kopii">
         <RestoreBackup />
       </Section>
+      <PhotoParts />
       <LastImportUndo />
       <DailySnapshots />
       <StoragePersistenceStatus />

@@ -4,13 +4,13 @@ import { REMINDER_ORDER_DAYS, REMINDER_PROBLEM_DAYS, REMINDER_QUOTE_DAYS, type S
 /**
  * Terminy z Praca na Dziś i w Terminach — tylko do odczytu, z odnośnikiem do Pracy.
  * Bierze gotowe przypomnienia z `studyReminders` i zostawia to, co ma termin:
- * serwis, zamówienia bez dostawy, otwarte problemy, wyceny bez odpowiedzi klienta, koniec gwarancji. Protokół próby (`no-test`)
+ * umówione zlecenie, serwis, zamówienia bez dostawy, otwarte problemy, wyceny bez odpowiedzi klienta, koniec gwarancji. Protokół próby (`no-test`)
  * to przypomnienie do dziennika, nie termin, więc tu go nie ma.
  */
 
 interface StudyDueRow {
   key: string;
-  kind: "service" | "delivery" | "order" | "problems" | "test" | "quote" | "warranty";
+  kind: "job" | "service" | "delivery" | "order" | "problems" | "test" | "quote" | "warranty";
   title: string;
   /** Pozycje (np. nazwy kształtek) albo krótki opis; pusty, gdy nie ma czego podać. */
   detail: string;
@@ -20,6 +20,7 @@ interface StudyDueRow {
 
 /** Wiersz każdego rodzaju przypomnienia; `null` = celowo bez wiersza. Nowy rodzaj bez wpisu tutaj nie przejdzie typów. */
 const DUE_ROW: { [K in StudyReminder["kind"]]: ((r: Extract<StudyReminder, { kind: K }>) => StudyDueRow) | null } = {
+  "job-today": (r) => ({ key: `job:${r.siteId}`, kind: "job", title: `Zlecenie dziś, ${r.time}: ${r.site}`, detail: "", siteId: r.siteId }),
   "service-due": (r) => ({ key: `service:${r.siteId}`, kind: "service", title: `Serwis: ${r.site}`, detail: r.items.join(", "), siteId: r.siteId }),
   "delivery-today": (r) => ({ key: `delivery:${r.siteId}`, kind: "delivery", title: `Dostawa dziś: ${r.site}`, detail: r.items.join(", "), siteId: r.siteId }),
   "late-order": (r) => ({

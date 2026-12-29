@@ -23,7 +23,7 @@ export const HIGHLIGHTS: Highlight[] = [
   {
     icon: "sync",
     title: "Synchronizacja bez cudzej chmury",
-    text: "Telefon i komputer łączą się ze sobą bezpośrednio albo przez przekaźnik szyfrowany od końca do końca — przekaźnik nie widzi treści. Zmiany z dwóch urządzeń scalają się same, bez konfliktów.",
+    text: "Telefon i komputer łączą się ze sobą bezpośrednio, gdy oba mają otwartą aplikację, albo wymieniają się plikiem. Zmiany z dwóch urządzeń scalają się same, bez konfliktów.",
   },
   {
     icon: "lock",
@@ -104,7 +104,7 @@ export const NEWS: { since?: string; groups: FeatureGroup[] } = {
         "Kosz na usunięte wpisy z budowy: przez 30 dni przywrócisz je razem ze zdjęciami",
         "Dyktowanie bez zasięgu proponuje nagranie głosowe",
         "Inne wpisy w trakcie próby szczelności: próba biegnie na karcie u góry Pracy",
-        "„Zakończ dzień” pyta o wyjście z budowy i liczy godziny",
+        "„Zakończ dzień” pyta o wyjście z budowy i zapisuje godziny jednym przyciskiem",
         "Powiadomienie rano w dniu terminu usterki i dzień po nim, gdy jest otwarta",
         "Usterki ze stanem naprawy, zdjęciami przed i po oraz listą w PDF",
         "Pytanie o numer ostatniej faktury po przywróceniu kopii na nowym telefonie",
@@ -153,6 +153,7 @@ export const NEWS: { since?: string; groups: FeatureGroup[] } = {
         "Nagranie głosowe przerwane zamknięciem aplikacji czeka na odzyskanie",
         "Własny szablon notatki dnia, tygodnia i miesiąca",
         "Scalanie podobnych notatek z podglądem",
+        "Szukanie pokazuje najpierw najlepiej pasującą notatkę",
         "Wyszukiwanie w nazwach plików i polach notatek",
         "Link do wybranego akapitu",
         "Cofnij, ponów i „Poprzednia wersja” w edytorze",
@@ -163,6 +164,9 @@ export const NEWS: { since?: string; groups: FeatureGroup[] } = {
     {
       title: "Dziś i Skrzynka",
       items: [
+        "„Ten tydzień”: zmiany, terminy, zlecenia, dostawy i budowy z godzinami, dzień po dniu",
+        "Umówione zlecenie na dziś i jutro oraz jutrzejsza zmiana zaraz po pracy",
+        "Notatka dnia z Grafiku, np. adres, pod dzisiejszą zmianą",
         "Karty Dziś, które można ukryć i przestawić",
         "„Wszystkie na jutro” dla zaległych terminów",
         "„Odłóż do…” i lista „Odłożone” w Skrzynce",
@@ -173,6 +177,7 @@ export const NEWS: { since?: string; groups: FeatureGroup[] } = {
       title: "Terminy i przypomnienia",
       items: [
         "Alarmy telefonu do włączenia od razu przy ustawianiu terminu (aplikacja na Androida)",
+        "„Ustaw po zmianie”, gdy termin wypada w pracy",
         "Lista terminów ze szczegółami obok",
         "Powtarzanie „pierwszy poniedziałek miesiąca” i „co kilka dni od wykonania”",
         "Terminy wpisywane słowami, np. „weekend” albo „za 2 tygodnie”",
@@ -204,6 +209,7 @@ export const NEWS: { since?: string; groups: FeatureGroup[] } = {
     {
       title: "Skarbiec, kopie i synchronizacja",
       items: [
+        "Kopia wszystkich zdjęć i plików w częściach, na nowy telefon",
         "Kopia zapasowa szyfrowana hasłem",
         "Kopia i raport prosto z ekranu awarii",
         "„Serwer nie odpowiada” z przyciskiem „Przenieś plikiem”, gdy synchronizacja stoi",
@@ -266,6 +272,7 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
   {
     title: "Dziś i Skrzynka",
     items: [
+      "„Ten tydzień”: siedem dni ze zmianami, terminami, zleceniami, dostawami i godzinami na budowach, z sumą godzin",
       "Ekran dnia: zmiana z grafiku, zaległe i dzisiejsze terminy, należności, powtórki, notatka dnia i podgląd jutra",
       "Karty do wyboru i ułożenia na każdym urządzeniu, „Wszystkie na jutro” dla zaległych",
       "Skrzynka do szybkiego zapisu myśli — także dyktowaniem — z trybem porządkowania, „Odłóż do…” i listą „Odłożone”",
@@ -280,7 +287,7 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
       "Wcześniejsze przypomnienie, „Odłóż” i „Odłóż do…”, zakończenie serii, dymek zbiorczy",
       "„Przegapione” i prognoza serii na najbliższe 7 dni",
       "Termin wyłapany z treści notatki jako podpowiedź",
-      "Powiadomienia push z przyciskami akcji; w aplikacji na Androida — alarmy telefonu",
+      "W aplikacji na Androida alarmy telefonu z przyciskami, także gdy aplikacja jest zamknięta",
     ],
   },
   {
@@ -346,8 +353,9 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
   {
     title: "Dane i synchronizacja",
     items: [
-      "Parowanie urządzeń kodem lub skanem, synchronizacja bezpośrednia, przez szyfrowany przekaźnik albo plikiem, gdy serwer nie odpowiada",
+      "Parowanie urządzeń kodem lub skanem, synchronizacja bezpośrednia albo plikiem; z własnym serwerem także przez szyfrowany przekaźnik",
       "Pełna kopia JSON, także szyfrowana hasłem, codzienne kopie na urządzeniu, zapis kopii do wybranego pliku, „Wyślij kopię”",
+      "Kopia wszystkich zdjęć i plików w częściach, do przeniesienia na nowy telefon",
       "Przywracanie z podglądem i kopią „przed przywróceniem”, ostrzeżenia przed uszkodzonymi danymi",
     ],
   },

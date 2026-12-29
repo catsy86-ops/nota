@@ -98,6 +98,18 @@ export interface DayEntry {
   customHours?: true;
 }
 
+const BASIC_DAY_MIN = 8 * 60;
+
+/**
+ * Godziny zmiany zastąpionej urlopem, L4 albo odbiorem. W podstawowym czasie pracy dzień to najwyżej 8 h, także gdy w Grafiku
+ * stała dłuższa zmiana: reszta byłaby nadgodzinami, a tych nieobecność nie zastępuje. W równoważnym liczy się cała zmiana.
+ * Zapis zostaje pełny, więc zmiana systemu czasu pracy przelicza też starsze dni.
+ */
+export function replacedMinutes(data: Pick<ShiftData, "workSystem">, entry: Pick<DayEntry, "plannedMin"> | undefined): number | undefined {
+  if (entry?.plannedMin === undefined) return undefined;
+  return data.workSystem === "equivalent" ? entry.plannedMin : Math.min(entry.plannedMin, BASIC_DAY_MIN);
+}
+
 export type ShiftHours = Pick<ShiftType, "start" | "end" | "breakMin" | "breakAt">;
 
 /** Rodzaj zmiany z godzinami, które obowiązywały w danym dniu. */

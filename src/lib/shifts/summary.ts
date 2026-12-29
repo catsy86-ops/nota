@@ -1,4 +1,4 @@
-import { dayType, isAbsence, isDayOff, isWorkType, type DayEntry, type SettlementMonths, type ShiftBonus, type ShiftData, type ShiftType } from "./model";
+import { dayType, isAbsence, isDayOff, isWorkType, replacedMinutes, type DayEntry, type SettlementMonths, type ShiftBonus, type ShiftData, type ShiftType } from "./model";
 import { settlementPeriod } from "./settlement";
 export { settlementPeriod };
 import { dstShiftMinutes, entryMinutesOn, isNightHour, nightMinutes, shiftMinutes, shiftSpan, wallToWork, workToWall } from "./time";
@@ -278,7 +278,7 @@ function monthCore(data: ShiftData, year: number, month: number, otSpans: Overti
       // Art. 130 § 3 KP: norma maleje o godziny, które przypadały do przepracowania według rozkładu.
       // Gdy nieobecność zastąpiła zmianę z grafiku (`plannedMin`), to jej godziny — także w sobotę,
       // niedzielę i święto. Bez zmiany pod spodem: godziny rodzaju w dzień roboczy, w pozostałe nic.
-      absenceMinutes += entry.plannedMin ?? (isNormDay(key) ? m : 0);
+      absenceMinutes += replacedMinutes(data, entry) ?? (isNormDay(key) ? m : 0);
       continue;
     }
     c.daysWorked += 1;
@@ -488,6 +488,13 @@ export function recentlyEndedShift(data: ShiftData, now: Date, graceMs = FINISH_
     if (end <= now.getTime() && now.getTime() - end < graceMs && (!found || end > found.end.getTime())) found = occ;
   }
   return found;
+}
+
+/** Czy zmiana wpisana na dziś już się skończyła. Nocka z wczoraj się nie liczy: po niej może być jeszcze dzisiejsza zmiana. */
+export function todayShiftDone(data: ShiftData, now: Date): boolean {
+  const key = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const occ = occurrence(data, key, new Map(data.types.map((t) => [t.id, t])));
+  return !!occ && occ.end.getTime() <= now.getTime();
 }
 
 /**

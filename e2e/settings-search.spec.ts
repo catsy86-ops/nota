@@ -69,7 +69,13 @@ test("każda pozycja spisu dostępna na komputerze prowadzi do miejsca w Ustawie
   const missing: string[] = [];
   // Sekcja jest tylko wtedy, gdy ma co pokazać — wtedy mówi o tym dymek.
   const conditional = ["Kopie dzienne na tym urządzeniu", "Miejsce na zdjęcia budów", "Nieużywane pliki"];
-  for (const { title } of SETTINGS_INDEX) {
+  for (const { title, only } of SETTINGS_INDEX) {
+    // Tylko w APK albo przy własnym serwerze powiadomień: w tej przeglądarce wynik ma się nie pojawić.
+    if (only === "native" || only === "push") {
+      await field.fill(title);
+      await expect(page.getByTestId("settings-search-results").getByText(title, { exact: true }), title).toHaveCount(0);
+      continue;
+    }
     await field.fill(title);
     const hit = page.getByTestId("settings-search-results").getByRole("button").filter({ has: page.getByText(title, { exact: true }) });
     if ((await hit.count()) === 0) { missing.push(`brak wyniku: ${title}`); continue; }

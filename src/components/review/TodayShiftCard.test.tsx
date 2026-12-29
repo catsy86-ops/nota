@@ -134,6 +134,25 @@ describe("TodayShiftCard — Dziś 2.1, 2.2, 3.1", () => {
     expect(screen.getByRole("button", { name: "Koniec zmiany teraz" })).toBeTruthy();
   });
 
+  it("po dzisiejszej zmianie „Jutro” jest od razu, z notatkami dni z Grafiku; w trakcie zmiany jeszcze nie", () => {
+    const at = (h: number) => new Date(2026, 10, 3, h, 5);
+    shiftsState.data = { types, days: { "2026-11-03": { type: "r", note: "ul. Lipowa 5" }, "2026-11-04": { type: "r", note: "ul. Polna 2" } } };
+    const view = () => render(<TodayShiftCard onOpenShifts={() => {}} onDailyNote={() => {}} onOpenTomorrow={() => {}} />);
+    shiftsState.now = at(13);
+    view();
+    expect(screen.queryByTestId("today-tomorrow")).toBeNull();
+    cleanup();
+    shiftsState.now = at(14);
+    view();
+    expect(screen.getByTestId("today-tomorrow")).toHaveTextContent("Jutro: R 06:00–14:00 · ul. Polna 2");
+  });
+
+  it("notatka dzisiejszego dnia z Grafiku stoi pod zmianą", () => {
+    shiftsState.data = { types, days: { [localDayKey()]: { type: "r", note: "ul. Lipowa 5" } } };
+    render(<TodayShiftCard onOpenShifts={() => {}} onDailyNote={() => {}} />);
+    expect(screen.getByTestId("today-shift-note")).toHaveTextContent("ul. Lipowa 5");
+  });
+
   it("wieczorem wiersz „Jutro” z jutrzejszą zmianą i terminami; rano go nie ma", () => {
     const evening = new Date(2026, 10, 3, 19, 0);
     shiftsState.now = evening;

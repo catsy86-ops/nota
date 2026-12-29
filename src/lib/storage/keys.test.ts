@@ -36,6 +36,10 @@ describe("lista kopii z rejestru (D6.5)", () => {
     expect(new Set(SETTINGS_KEYS).size).toBe(SETTINGS_KEYS.length);
   });
 
+  it("układ aplikacji i własne szablony etapów są w kopii", () => {
+    for (const k of ["kaczy.hiddenViews.v1", "kaczy.bottomSlot.v1", "kaczy.todayCards.v1", "kaczy.study.stageTemplates.v1"]) expect(SETTINGS_KEYS).toContain(k);
+  });
+
   it("cały wygląd jest w kopii", () => {
     for (const k of APPEARANCE_KEYS) expect(SETTINGS_KEYS).toContain(k);
   });

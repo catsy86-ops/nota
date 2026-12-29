@@ -1145,3 +1145,10 @@ Na wolnym urządzeniu (średnio ponad 1,5 s na fragment) karta mówi to wprost i
 - **Ograniczenia i pułapki.** HEIC, AVIF, SVG i pliki z uszkodzonym nagłówkiem mają nieznane wymiary i idą dalej jak dotąd. Limit nie obejmuje obrazów już zapisanych ani przychodzących z synchronizacji i kopii (odrzucenie groziłoby utratą danych), załączników, miniatur skarbca, skanu QR i zdjęć w Diecie.
 - **Testy.** `src/lib/imagePrepare.test.ts`, `src/lib/shareInbox.test.ts`, `src/hooks/useNoteImages.test.ts`, `src/lib/import/commit.test.ts`, `src/lib/plans/imageSniff.test.ts`.
 - **Commit.** zob. `git log`, 2026-12-28.
+
+## Notatki — kolejność wyników wyszukiwania (2026-12-28)
+
+- **Co robi.** Przy wpisanym tekście pierwsza jest najlepiej pasująca notatka, a nie najnowsza. Przypięte zostają osobno na górze. Same operatory (`etykieta:dom`) tylko zawężają listę, więc działa wtedy wybrane sortowanie.
+- **Gdzie.** `isRankedSearch` w `src/lib/searchNotes.ts`, `useFilteredNotes.ts`. Terminy zostają po dacie.
+- **Pułapka.** Przeciąganie w takiej liście nie zmienia ręcznej kolejności (`ranked` w `useNoteDnd`): zapisałoby kolejność trafień.
+- **Testy.** `useFilteredNotes.test.ts`.

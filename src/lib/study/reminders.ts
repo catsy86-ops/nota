@@ -3,7 +3,7 @@ import { dueServiceCalls, serviceDayKey, warrantyDaysLeft } from "./service";
 import { entrySiteId, type SiteCard } from "./sites";
 import { ORDER_LATE_DAYS, dueDayValue, orderLateFrom } from "./shortages";
 import type { JournalEntry } from "./journalEntry";
-import type { Job } from "./jobs";
+import { bookedJobsOn, type Job } from "./jobs";
 import { sitePack } from "./trades/registry";
 
 /** Problem otwarty dłużej niż tyle dni dostaje przypomnienie (plan Nauki i Dziennika, 2026-10-15). */
@@ -20,6 +20,7 @@ const TEST_STAGE_ID = "proba";
 const COVER_STAGE_ID = "zakrycie";
 
 export type StudyReminder =
+  | { kind: "job-today"; siteId: string; site: string; time: string }
   | { kind: "stale-problems"; count: number; oldest: number }
   | { kind: "no-test"; siteId: string; site: string }
   | { kind: "late-order"; siteId: string; site: string; items: string[] }
@@ -31,6 +32,7 @@ export type StudyReminder =
 
 /**
  * Przypomnienia do dziennika:
+ * - umówione zlecenie (`jobs`) z terminem na dziś,
  * - są problemy otwarte dłużej niż `REMINDER_PROBLEM_DAYS` dni (od momentu wpisu problemu),
  * - budowa ma montaż (wpis z kształtkami albo z tematu próby szczelności), a żaden jej wpis nie ma
  *   protokołu próby — a zakrycie grozi przed próbą, nie po niej (bez archiwum i bez odhaczonej na
@@ -49,9 +51,9 @@ export function studyReminders(
   journal: readonly JournalEntry[],
   now: number = Date.now(),
   siteCards: Readonly<Record<string, Pick<SiteCard, "id" | "name" | "archived" | "shortages" | "service" | "stages" | "warranty" | "trade">>> = {},
-  jobs: ReadonlyMap<string, Pick<Job, "status" | "doc">> = new Map(),
+  jobs: ReadonlyMap<string, Pick<Job, "status" | "doc" | "term">> = new Map(),
 ): StudyReminder[] {
-  const out: StudyReminder[] = [];
+  const out: StudyReminder[] = bookedJobsOn(serviceDayKey(now), siteCards, jobs).map(({ siteId, name, time }) => ({ kind: "job-today", siteId, site: name, time }));
 
   // Budowa w archiwum nie przypomina o swoich problemach: tam nikt już nie wraca.
   const stale = journal.filter((e) => e.kind === "problem" && e.resolved === undefined && now - e.at > REMINDER_PROBLEM_DAYS * DAY_MS

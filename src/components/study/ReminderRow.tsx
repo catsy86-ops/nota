@@ -2,7 +2,7 @@
  * Wiersz przypomnienia nad dziennikiem budowy (§5.5): ikona per rodzaj i tekst z kontekstem budowy.
  * Wydzielony z `StudyJournal.tsx`.
  */
-import { ClipboardCheck, FileText, Gauge, Package, ShieldCheck, TriangleAlert, Truck, Wrench } from "lucide-react";
+import { CalendarClock, ClipboardCheck, FileText, Gauge, Package, ShieldCheck, TriangleAlert, Truck, Wrench } from "lucide-react";
 import { dniPl, pluralPl } from "@/lib/plural";
 import { type StudyReminder } from "@/lib/study/reminders";
 import { CoverPhotoButton } from "./CoverPhotoButton";
@@ -27,6 +27,7 @@ interface ReminderView<R extends StudyReminder, A extends ReminderAction> {
 
 /** Ikona, treść i akcja każdego rodzaju w jednym miejscu: nowy rodzaj bez wpisu tutaj nie przejdzie typów. */
 const REMINDER_VIEW: { [K in Kind]: ReminderView<Extract<StudyReminder, { kind: K }>, K extends "stale-problems" ? "problems" : "test" | "card"> } = {
+  "job-today": { icon: CalendarClock, action: "card", text: (r) => `Zlecenie „${short(r.site)}” dziś o ${r.time}.` },
   "stale-problems": {
     icon: TriangleAlert, action: "problems",
     text: (r) => `${r.count} ${pluralPl(r.count, ["problem", "problemy", "problemów"])} otwarte od ponad 3 dni`,

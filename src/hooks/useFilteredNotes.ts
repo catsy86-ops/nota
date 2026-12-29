@@ -3,7 +3,7 @@ import { isAppView } from "@/lib/viewMeta";
 import type { Note, Folder } from "@/hooks/useNotes";
 import { getDescendantFolderIds } from "@/hooks/useNotes";
 import { withViewSort, type ViewPrefs } from "@/lib/viewPrefs";
-import { searchNotes, useSearchReady, useSearchVersion, loadSearchIndex } from "@/lib/searchNotes";
+import { isRankedSearch, searchNotes, useSearchReady, useSearchVersion, loadSearchIndex } from "@/lib/searchNotes";
 import { getTodayRange, getWeekRange, inRange } from "@/lib/dateRanges";
 import { PRIORITY_ORDER } from "@/lib/notePriority";
 import { useLastOpened, type LastOpenedMap } from "@/lib/lastOpened";
@@ -136,9 +136,11 @@ export function useFilteredNotes({ notes, archivedNotes, trashedNotes, folders, 
     // Przypomnienia to agenda: po terminie, bez podziału na przypięte
     // (grupy Zaległe/Dziś/… układa `groupReminders` w widoku).
     const agenda = view === "reminders";
+    // Przy wpisanym tekście kolejność wyszukiwarki: najpierw najlepsze trafienie. Same operatory („kolor:…”) tylko zawężają.
+    const ranked = isRankedSearch(search);
     const displayNotes = agenda
       ? [...filteredByPrefs].sort(byReminderAsc)
-      : sortNotes(filteredByPrefs, sortPrefs, opened, propDefs);
+      : ranked ? filteredByPrefs : sortNotes(filteredByPrefs, sortPrefs, opened, propDefs);
     // Archiwum też bez „Przypiętych”: archiwizacja odpina, ale stara kopia/import może mieć oba pola —
     // bez tego taka notatka znikałaby z widoku (sekcji przypiętych archiwum nie pokazuje).
     const flat = view === "trash" || view === "archive" || agenda;

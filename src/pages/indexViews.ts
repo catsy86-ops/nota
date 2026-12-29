@@ -8,6 +8,7 @@ export const VIEW_ORDER: View[] = ["notes", "today", "week", "reminders", "calen
 
 export const ShortcutsDialog = lazyPart(() => import("@/components/ShortcutsDialog").then((m) => ({ default: m.ShortcutsDialog })));
 export const RemindersView = lazy(() => import("@/components/reminders/RemindersView").then((m) => ({ default: m.RemindersView })));
+export const WeekView = lazy(() => import("@/components/week/WeekView").then((m) => ({ default: m.WeekView })));
 // Układ tabeli i pasek zaznaczenia: na start zbędne, doczytują się przy pierwszym użyciu.
 export const NoteTable = lazyPart(() => import("@/components/NoteTable").then((m) => ({ default: m.NoteTable })));
 export const BulkActionBar = lazyPart(() => import("@/components/BulkActionBar").then((m) => ({ default: m.BulkActionBar })));

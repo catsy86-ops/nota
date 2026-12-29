@@ -83,7 +83,7 @@ export const isSensitiveKey = (key: string): boolean => registry.get(key)?.sensi
 // ── Klucze pełnej kopii (D6.5). Kolejność = kolejność w kopii. ─────────────────────────────────────────────────
 
 export * from "./names";
-import { APPEARANCE_KEYS } from "./names";
+import { APPEARANCE_KEYS, DZIEN, POWLOKA, PRACA } from "./names";
 
 const BACKUP_KEYS = [
   "kaczy.viewPrefs.v1", "kaczy.motion.v1", "kaczy.confirmPrefs.v1",
@@ -109,6 +109,8 @@ const BACKUP_KEYS = [
   "kaczy.features.v1",
   // Auto-aktualizacja aplikacji (lib/autoUpdate.ts) — zwykła preferencja.
   "kaczy.autoUpdate.v1",
+  // Układ aplikacji: ukryte działy, dolny pasek, karty na Dziś i własne szablony etapów (czyszczone przy odczycie).
+  POWLOKA.hiddenViews, POWLOKA.bottomSlot, DZIEN.todayCards, PRACA.stageTemplates,
   // Push: wpis jest, ale przy przywracaniu push wyłączamy (`src/lib/backup/merge.ts`) — subskrypcja jest na urządzeniu.
   "kaczy.push.v1",
 ];

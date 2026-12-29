@@ -20,7 +20,7 @@ import { exportChosenReminder } from "@/components/calendar/calendarExport";
 import { ReminderUntilField } from "@/components/ReminderUntilField";
 import type { Note } from "@/hooks/useNotes";
 import { dayKey } from "@/lib/reminderOccurrences";
-import { atWorkingHours } from "@/lib/shifts/reminderConflict";
+import { atWorkingHours, shiftEndFor } from "@/lib/shifts/reminderConflict";
 import type { ShiftType } from "@/lib/shifts";
 import { cn } from "@/lib/utils";
 
@@ -190,6 +190,16 @@ export function ReminderQuickAddDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `searchVersion`: przeliczenie po odpowiedzi Workera wyszukiwania
   }, [isEdit, notes, query, title, searchVersion]);
 
+  /** Ten sam dzień, godzina końca zmiany (nocka kończy się następnego dnia). */
+  function moveAfterShift() {
+    const end = timestamp !== null && workShift ? shiftEndFor(timestamp, workShift) : null;
+    if (!end) return;
+    setAllDay(false);
+    setDayOverride(end);
+    setTime(toTimeInputValue(end.getTime()));
+    setTimeTouched(true);
+  }
+
   function reset() {
     setQuery("");
     setTime(startTime ?? defaultReminderTimeFor(day));
@@ -355,9 +365,12 @@ export function ReminderQuickAddDialog({
         )}
 
         {inWorkHours && workShift && (
-          <p className="ui-hint">
-            Ten termin wypada w czasie zmiany: {workShift.name} ({workShift.start}–{workShift.end}). Przypomnienie zadzwoni w pracy.
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="ui-hint min-w-0 flex-1 basis-52">
+              Ten termin wypada w czasie zmiany: {workShift.name} ({workShift.start}–{workShift.end}). Przypomnienie zadzwoni w pracy.
+            </p>
+            <Button type="button" variant="outline" size="sm" onClick={moveAfterShift} className="coarse:h-11">Ustaw po zmianie</Button>
+          </div>
         )}
 
         {past && (

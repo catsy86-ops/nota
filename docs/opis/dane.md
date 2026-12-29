@@ -1151,3 +1151,24 @@ Z-15.5, 2026-11-18 — commit po tym wpisie.
 - **Eksportuj notatki (JSON).** Plik `notki-notatki-….json` ma same notatki, więc nie liczy się jako kopia i nie wycisza przypomnienia.
   - Kod: `ImportExportMenu.tsx`, `exportToJSON`.
 - **Testy.** `yjsFileSync.test.ts`, `ImportExportMenu.test.tsx`, `backup/downloadComplete.test.ts`, `useBackupReminders.test.ts`, `e2e/file-sync.spec.ts`.
+
+## Kopia zdjęć i plików w częściach (2026-12-28)
+
+- **Co robi.** Pełna kopia mieści do 100 MB zdjęć z budowy i załączników. „Kopia zdjęć i plików” w Ustawieniach → Kopia i dane zapisuje wszystkie, w częściach po ok. 50 MB. Na nowym telefonie najpierw przywracasz pełną kopię, potem wczytujesz części (kilka naraz, w dowolnej kolejności).
+- **Gdzie.** `src/lib/backup/photoParts.ts` (`planPhotoParts`, `buildPhotoPart`, `importPhotoPart`, `countMissingFiles`), `src/components/settings/PhotoParts.tsx`. Kod kopii ładuje się po stuknięciu.
+- **Format.** ZIP bez kompresji: `pliki/<sha256>.<rozszerzenie>` i `notki-zdjecia.json` (`kind`, `version` 1, `part`, `parts`, `types`: skrót → typ). Zdjęcia otworzy każdy program. Nowsza `version` jest odrzucana przed zapisem.
+- **Jak działa.** Lista plików to ta sama, z której korzysta odśmiecanie (`gcInputs`), od najstarszych. Obowiązują wybory z „Co jest w kopii” i ukryte kwoty długów. Przy wczytaniu plik wchodzi tylko wtedy, gdy jego skrót zgadza się z nazwą. Niczego nie zastępuje, więc ta sama część może wejść dwa razy. Na końcu widać, ilu plików wpisom jeszcze brakuje.
+- **Ograniczenia i pułapki.**
+  - Części nie są szyfrowane hasłem. Pliki Skarbca są w nich zaszyfrowane, jak w pełnej kopii.
+  - Część wczytana bez pełnej kopii nie ma właściciela: odśmiecanie zabierze jej pliki po 7 dniach.
+  - Kopia nie jest przyrostowa i nie wycisza przypomnienia o kopii.
+  - Zdjęcia notatek (galeria) są w pełnej kopii poza limitem 100 MB, więc przy bardzo wielu taka kopia może przekroczyć 200 MB i się nie wczytać.
+  - Milcząca baza zdjęć przerywa przygotowanie zamiast dać niepełną kopię.
+- **Testy.** `photoParts.test.ts`, `imageWriters.test.ts`, `e2e/images.spec.ts` („kopia zdjęć…”).
+
+## Kopia obejmuje układ aplikacji (2026-12-28)
+
+- **Co robi.** Pełna kopia niesie też ukryte działy, dolny pasek, karty na Dziś i własne listy kontrolne etapów.
+- **Gdzie.** Lista `BACKUP_KEYS` w `src/lib/storage/keys.ts`. `stageTemplateStore.ts` korzysta z `createPersistedStore`, bo klucz jest już w rejestrze.
+- **Zgodność.** Kształt kopii bez zmian. Starsza wersja pomija klucze, których nie zna; kopia bez nich zostawia ustawienia urządzenia.
+- **Testy.** `src/lib/storage/keys.test.ts`.

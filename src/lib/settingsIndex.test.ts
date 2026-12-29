@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { pushPrefs } from "@/lib/push/prefs";
 import { SETTINGS_INDEX, searchSettings } from "./settingsIndex";
 
 const dir = resolve(process.cwd(), "src/components/settings");
@@ -38,6 +39,21 @@ describe("indeks Ustawień w palecie", () => {
     expect(searchSettings("kosz").map((e) => e.title)).toContain("Pytaj przed przeniesieniem do kosza");
     expect(searchSettings("ustawienia autozapis")[0]?.title).toBe("Autozapis");
     expect(searchSettings("ustawienia")).toEqual([]);
+  });
+
+  it("alarm, budzik i cisza prowadzą do Powiadomień", () => {
+    for (const q of ["alarm", "budzik", "cisza"]) expect(searchSettings(q)[0], q).toMatchObject({ tab: "notifications" });
+    expect(searchSettings("cisza")[0].title).toBe("Godziny ciszy");
+  });
+
+  it("„Poranne podsumowanie” dopiero przy włączonych powiadomieniach, „Alarmy telefonu” tylko w APK", () => {
+    const before = pushPrefs.get();
+    const titles = () => searchSettings("alarm", 20).map((e) => e.title);
+    expect(titles()).not.toContain("Poranne podsumowanie");
+    pushPrefs.set({ ...before, enabled: true });
+    expect(titles()).toContain("Poranne podsumowanie");
+    pushPrefs.set(before);
+    expect(titles()).not.toContain("Alarmy telefonu");
   });
 
   it("bez zapisu do plików nie proponuje „Miejsca zapisu kopii”", () => {

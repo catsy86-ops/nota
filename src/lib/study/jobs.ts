@@ -307,6 +307,18 @@ export function parseMargin(raw: string): number | null | undefined {
   return /^\d+(\.\d)?$/.test(t) ? cleanMargin(Number(t)) : undefined;
 }
 
+/** Umówione zlecenia z terminem w dniu `day` („RRRR-MM-DD”), po godzinie; bez karty budowy albo w archiwum — pomijane. */
+export function bookedJobsOn(
+  day: string,
+  sites: Readonly<Record<string, { name: string; archived?: number }>>,
+  jobs: ReadonlyMap<string, Pick<Job, "status" | "term">>,
+): { siteId: string; name: string; time: string }[] {
+  return [...jobs].flatMap(([siteId, j]) => {
+    const card = sites[siteId];
+    return j.status === "booked" && j.term?.startsWith(day) && card && card.archived === undefined ? [{ siteId, name: card.name, time: j.term.slice(11, 16) }] : [];
+  }).sort((a, b) => a.time.localeCompare(b.time));
+}
+
 /** „5 lis, 14:00” — termin do pokazania. */
 export function termLabel(term: string): string {
   const d = new Date(term);

@@ -161,7 +161,7 @@ Klucze z literałów w `src/` (bez testów); że niczego nie brakuje, pilnuje `s
 | `kaczy.clock.seen.v1` | `lib/clockGuard.ts` (1.H: ostatnio widziany czas urządzenia i chwila wykrycia skoku) | — |
 | `kaczy.study.edits.v1` | `lib/study/keys.ts` (`editDraft.ts`: niezapisane poprawki wpisów, id wpisu → formularz i wpis sprzed edycji, najwyżej 20) | — |
 | `kaczy.study.entryPick.v1` | `components/study/EntryCheck.tsx` | — |
-| `kaczy.study.stageTemplates.v1` | `lib/study/stageTemplateStore.ts` (B2.9: własne szablony wpisu per etap) | Wbudowane szablony. |
+| `kaczy.study.stageTemplates.v1` | `lib/study/stageTemplateStore.ts` (B2.9: własne szablony wpisu per etap; w kopii) | Wbudowane szablony. |
 | `kaczy.study.fingerprints.v1` | `lib/study/fingerprintStore.ts` | — |
 | `kaczy.study.learnShown.v1` | `lib/study/tab.ts` | — |
 | `kaczy.study.workSetupDone.v1` | `lib/study/workSetup.ts` | — |

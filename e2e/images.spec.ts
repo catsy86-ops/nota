@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import * as Y from "yjs";
-import { writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { hashImage } from "../src/lib/imageHash";
@@ -118,6 +119,42 @@ test("pełny backup niesie bajty obrazu i odtwarza je na czystym urządzeniu", a
   await b.getByRole("alertdialog").getByRole("button", { name: "Przywróć kopię" }).click();
   await expect(b.getByText(/Przywrócono kopię/)).toBeVisible();
   await b.waitForLoadState("load");
+  await expect(cardImage(b, title)).toHaveCount(1);
+});
+
+test("kopia zdjęć: część ZIP uzupełnia zdjęcie, którego zabrakło w pełnej kopii @mobile", async ({ browser }) => {
+  const title = `Część ${Date.now()}`;
+  const a = await (await browser.newContext()).newPage();
+  await open(a);
+  await addNoteWithImage(a, title);
+  await openDataTab(a);
+  const [full] = await Promise.all([a.waitForEvent("download"), a.getByRole("button", { name: "Pobierz pełną kopię teraz" }).click()]);
+  await a.getByRole("button", { name: "Przygotuj kopię zdjęć" }).click();
+  await expect(a.getByRole("list", { name: "Części kopii zdjęć" })).toContainText("Część 1 z 1");
+  const [part] = await Promise.all([a.waitForEvent("download"), a.getByRole("button", { name: "Zapisz część 1" }).click()]);
+  expect(part.suggestedFilename()).toMatch(/^notki-zdjecia-.*-1-z-1\.zip$/);
+  await expect(a.getByRole("button", { name: "Zapisana. Zapisz ponownie część 1" })).toBeVisible();
+
+  // Pełna kopia bez bajtów zdjęcia, jak po przekroczeniu limitu: w notatce zostaje sam skrót.
+  const hash = createHash("sha256").update(Buffer.from(PNG_B64, "base64")).digest("hex");
+  const file = join(tmpdir(), `kopia-bez-zdjec-${Date.now()}.json`);
+  writeFileSync(file, readFileSync((await full.path())!, "utf8").replaceAll(PNG_DATA_URL, hash));
+
+  const b = await (await browser.newContext()).newPage();
+  await open(b);
+  await openDataTab(b);
+  const [chooser] = await Promise.all([b.waitForEvent("filechooser"), b.getByRole("button", { name: "Przywróć z pliku kopii" }).click()]);
+  await chooser.setFiles(file);
+  await b.getByRole("alertdialog").getByRole("button", { name: "Przywróć kopię" }).click();
+  await expect(b.getByText(/Przywrócono kopię/)).toBeVisible();
+  await b.waitForEvent("load");
+  await expect(b.locator("[data-note-id]").filter({ hasText: title })).toBeVisible();
+  await expect(cardImage(b, title)).toHaveCount(0);
+
+  await openDataTab(b);
+  await b.getByTestId("photo-parts-input").setInputFiles((await part.path())!);
+  await expect(b.getByText("Dodano 1 plik")).toBeVisible();
+  await b.keyboard.press("Escape");
   await expect(cardImage(b, title)).toHaveCount(1);
 });
 

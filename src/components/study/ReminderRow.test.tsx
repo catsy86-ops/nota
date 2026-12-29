@@ -11,6 +11,7 @@ const card = { card: ["s1"] };
 
 /** `Record` pilnuje kompletu: nowy rodzaj przypomnienia musi dostać tu swój przypadek. */
 const CASES: Record<StudyReminder["kind"], Case> = {
+  "job-today": { reminder: { kind: "job-today", ...at, time: "14:00" }, text: "Zlecenie „Lipowa 5” dziś o 14:00.", button: "Karta budowy", calls: card },
   "stale-problems": { reminder: { kind: "stale-problems", count: 2, oldest: 0 }, text: "2 problemy otwarte od ponad 3 dni", button: "Pokaż otwarte", calls: { problems: [] } },
   "no-test": { reminder: { kind: "no-test", ...at }, text: "Budowa „Lipowa 5”: montaż bez protokołu próby. Zapisz próbę przed zakryciem.", button: "Dodaj próbę", calls: { test: ["Lipowa 5"] } },
   "pre-cover-test": { reminder: { kind: "pre-cover-test", ...at }, text: "Budowa „Lipowa 5”: instalacja odhaczona, a protokołu próby nie ma. Zrób próbę przed zakryciem.", button: "Karta budowy", calls: card },

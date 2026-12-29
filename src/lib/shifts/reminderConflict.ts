@@ -7,6 +7,14 @@ function minutesOf(at: number): number {
   return d.getHours() * 60 + d.getMinutes();
 }
 
+/** Koniec zmiany zaczynającej się w dniu chwili `at`; po północy wypada następnego dnia. `null` — zmiana nie ma godzin. */
+export function shiftEndFor(at: number, shift: ShiftType): Date | null {
+  const span = shiftSpan(shift);
+  if (!span) return null;
+  const d = new Date(at);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, span.to);
+}
+
 /**
  * Czy przypomnienie wypada w godzinach zmiany tego dnia (K3.4). Liczy się część zmiany zaczynająca się
  * tego dnia; urlop i dzień bez zmiany nie mają godzin, więc nie ma konfliktu.

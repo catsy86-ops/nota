@@ -3,7 +3,7 @@ import { pluralPl } from "@/lib/plural";
 
 /**
  * Dziś 2.2: wieczorem podgląd jutra na karcie zmiany — „Jutro: R 06:00–14:00 · 2 terminy”.
- * Godzina startu to godzina wieczornego przypomnienia o Grafiku (`readEveningNudgeTime`), a bez niego 18:00.
+ * Podgląd jest też od razu po dzisiejszej zmianie. Bez niej godzina startu to godzina wieczornego przypomnienia o Grafiku (`readEveningNudgeTime`), a bez niego 18:00.
  */
 const TOMORROW_DEFAULT_FROM = "18:00";
 
@@ -20,7 +20,7 @@ export function countRemindersOn(notes: readonly { reminder: number | null; tras
   return notes.filter((n) => !n.trashed && n.reminder !== null && n.reminder >= start.getTime() && n.reminder < end.getTime()).length;
 }
 
-/** Tekst wiersza. Zmiana: skrót z godzinami albo nazwa nieobecności; bez wpisu w Grafiku — „wolne”. */
+/** Tekst wiersza. Zmiana: skrót z godzinami albo nazwa nieobecności, z notatką dnia (np. adres); bez wpisu w Grafiku — „wolne”. */
 export function tomorrowLine(entry: DayEntry | undefined, types: readonly ShiftType[], terms: number): string {
   const type = entry ? types.find((t) => t.id === entry.type) : undefined;
   let shift = "wolne";
@@ -29,6 +29,7 @@ export function tomorrowLine(entry: DayEntry | undefined, types: readonly ShiftT
     shift = !isWorkType(t) ? t.name : `${t.short} ${t.start}–${t.end}`;
   }
   const parts = [shift];
+  if (entry?.note?.trim()) parts.push(entry.note.trim());
   if (terms > 0) parts.push(`${terms} ${pluralPl(terms, ["termin", "terminy", "terminów"])}`);
   return `Jutro: ${parts.join(" · ")}`;
 }

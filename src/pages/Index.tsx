@@ -31,6 +31,7 @@ import { useResumeView } from "@/hooks/useResumeView";
 import { noteBody, setGridNavPreview, setGridNavPreviewTransitions } from "@/lib/gridKeyboardNav";
 import { tween } from "@/lib/motion";
 import { useNoteDnd } from "@/hooks/useNoteDnd";
+import { isRankedSearch } from "@/lib/searchNotes";
 import { useImportExport, useExternalImport } from "@/hooks/useImportExport";
 import { useSelection } from "@/hooks/useSelection";
 import { useSelectionGestures } from "@/hooks/useSelectionGestures";
@@ -84,7 +85,7 @@ import { RestoreInterruptedBanner } from "@/components/RestoreInterruptedBanner"
 import { DocFormatBanner } from "@/components/DocFormatBanner";
 import { DataLossBanner, DocReplaceNotice } from "@/components/DocReplaceBanners";
 // Nasłuch „O aplikacji” od startu — leniwy host gubiłby kliknięcie sprzed doładowania; samo okno jest leniwe.
-import { BulkActionBar, InboxTop, NoteTable, RemindersView, WidgetPanel, StudyView, DebtsView, CwiczeniaView, CanvasView, ShiftsView, ReminderCalendarView } from "./indexViews";
+import { BulkActionBar, InboxTop, NoteTable, RemindersView, WidgetPanel, StudyView, DebtsView, CwiczeniaView, CanvasView, ShiftsView, ReminderCalendarView, WeekView } from "./indexViews";
 import { IndexBackground, IndexHosts } from "./IndexHosts";
 import { useShiftsUndo, useSidebarOpen } from "./indexHooks";
 import { IndexOverlays } from "./IndexOverlays";
@@ -329,6 +330,7 @@ const Index = () => {
     reorderNotes,
     selectedIds,
     clearSelection,
+    ranked: isRankedSearch(search),
     inbox: view === "inbox",
     folderOf: (id) => notesRef.current.find((n) => n.id === id)?.folderId ?? null,
     board: boardMode
@@ -381,7 +383,9 @@ const Index = () => {
   const todayCards = useTodayCards();
   const todaySplit = view === "today" && !deferredSearch;
   // Pusta lista widoku notatek; na Dziś (od `xl`) stoi w prawej kolumnie.
-  const listEmpty = !isAppView(view) && view !== "widget" && displayNotes.length === 0 && reminderRowCount === 0;
+  // „Ten tydzień” bez szukania ma plan tygodnia, więc pustego stanu pod nim nie ma.
+  const weekShown = view === "week" && !deferredSearch;
+  const listEmpty = !weekShown && !isAppView(view) && view !== "widget" && displayNotes.length === 0 && reminderRowCount === 0;
   const emptyState = <EmptyState key="empty" view={view} search={deferredSearch} elsewhere={elsewhere} onGo={setView} onNew={view === "inbox" ? undefined : () => expandAddNote()} onClearSearch={() => setSearch("")} />;
   const canvasOn = useFeatureFlags().canvasBoard;
   const canvasNotes = useMemo(() => [...notes, ...archivedNotes], [notes, archivedNotes]);
@@ -517,6 +521,14 @@ const Index = () => {
               handleArchiveSingle={handleArchiveSingle} handleMoveToFolderGlow={handleMoveToFolderGlow} />
           )}
 
+          {weekShown && (
+            <ViewErrorBoundary name="Ten tydzień">
+              <Suspense fallback={<ViewSkeleton view="week" />}>
+                <WeekView notes={reminderNotes} onOpenNote={openNote} />
+              </Suspense>
+            </ViewErrorBoundary>
+          )}
+
           {view === "widget" && (
             <ViewErrorBoundary name="Widżet">
               <Suspense fallback={<CardSkeleton />}>
@@ -556,6 +568,8 @@ const Index = () => {
               </Button>
             </motion.div>
           )}
+
+          {weekShown && displayNotes.length > 0 && <h2 className="font-display text-base font-semibold">Notatki z ostatnich 7 dni</h2>}
 
           {showPinned && !boardMode && !tableMode && !galleryMode && (
             <NoteGroupSection
