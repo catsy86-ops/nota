@@ -12,7 +12,7 @@ export function CompanyDialog() {
     <Dialog open={open} onOpenChange={(o) => { if (!o) answerCompanyQuestion("cancel"); }}>
       <DialogContent className="max-h-dialog overflow-y-auto sm:max-w-lg" data-testid="company-dialog">
         <DialogHeader>
-          <DialogTitle>Od kogo jest ten dokument?</DialogTitle>
+          <DialogTitle className="pr-8">Od kogo jest ten dokument?</DialogTitle>
           <DialogDescription>Te dane będą na górze wycen, protokołów i rozliczeń. Wystarczy nazwa, resztę uzupełnisz w Ustawieniach → Praca → „Dane firmy”.</DialogDescription>
         </DialogHeader>
         <CompanyForm />

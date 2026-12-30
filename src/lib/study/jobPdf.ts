@@ -61,6 +61,9 @@ export function depositRows(job: Pick<Job, "items" | "margin" | "doc">, d: DocWo
   ];
 }
 
+/** Dane firmy z `companyHeader`: nazwa, pod nią adres, NIP i telefon. */
+const companyLines = (company: string) => company.split("\n").map((l) => l.trim()).filter(Boolean);
+
 const noteLines = (notes: string) => notes.split("\n").map((l) => l.trim()).filter(Boolean);
 
 export async function buildJobPdf(
@@ -72,22 +75,19 @@ export async function buildJobPdf(
   const money = moneyOf(job, d);
   const w = await PdfWriter.create(docPdfWords(d.lang));
   const doc = job.doc;
-  w.header(opts.company, d.t("Wycena"));
+  w.header("", d.t("Wycena"));
   if (doc?.number) w.line(`${d.t("Nr")} ${doc.number}`, PDF_TYPE.subtitle, "bold");
   const validUntil = effectiveValidUntil(doc);
   w.line(`${d.t("Data wystawienia")}: ${d.dayFull(doc?.issued ?? opts.today)}${validUntil ? `   ·   ${d.t("Ważna do")}: ${d.dayFull(validUntil)}` : ""}`);
-  w.line(clientSiteName(card.name), PDF_TYPE.heading, "bold");
 
   const c = opts.client;
   const forName = c?.name || card.investor;
-  if (forName) {
-    w.heading(d.t("Dla"));
-    w.line(forName, PDF_TYPE.body, "bold");
-    if (c?.address) w.line(c.address);
-    if (c?.nip) w.line(`NIP: ${c.nip}`);
-    const phone = c?.phone || card.phone;
-    if (phone) w.line(`${d.t("Tel.")} ${phone}`);
-  }
+  const phone = c?.phone || card.phone;
+  w.parties([
+    { label: d.t("Wykonawca"), lines: companyLines(opts.company) },
+    { label: d.t("Klient"), lines: forName ? [forName, c?.address ?? "", c?.nip ? `NIP: ${c.nip}` : "", phone ? `${d.t("Tel.")} ${phone}` : ""].filter(Boolean) : [] },
+  ]);
+  w.line(clientSiteName(card.name), PDF_TYPE.heading, "bold");
   if (card.address) w.line(`${d.t("Miejsce wykonania")}: ${card.address}`);
 
   if (job.scope) {
@@ -124,7 +124,7 @@ export async function buildJobPdf(
   w.gap(3);
   const { detail, total: grand } = summaryParts(job, d);
   for (const r of detail) w.keyValue(r.label, r.value);
-  w.keyValue(grand.label, grand.value, PDF_TYPE.subtitle, "bold");
+  w.total(grand.label, grand.value);
   const deposit = depositRows(job, d);
   for (const r of deposit) w.keyValue(r.label, r.value);
   if (deposit.length > 0 && opts.account) w.line(`${d.t("Konto do wpłaty zaliczki")}: ${opts.account}`);
@@ -157,11 +157,14 @@ export async function buildJobDonePdf(
   const d = opts.words ?? PL_WORDS;
   const money = moneyOf(job, d);
   const w = await PdfWriter.create(docPdfWords(d.lang));
-  w.header(opts.company, d.t("Potwierdzenie wykonania"));
+  w.header("", d.t("Potwierdzenie wykonania"));
   if (job.doc?.number) w.line(`${d.t("Dotyczy wyceny")} ${job.doc.number}`, PDF_TYPE.body);
-  w.line(clientSiteName(card.name), PDF_TYPE.heading, "bold");
   w.line(`${d.t("Data")}: ${d.dayFull(opts.today)}`);
-  if (card.investor) w.line(`${d.t("Klient")}: ${card.investor}`);
+  w.parties([
+    { label: d.t("Wykonawca"), lines: companyLines(opts.company) },
+    { label: d.t("Klient"), lines: card.investor ? [card.investor] : [] },
+  ]);
+  w.line(clientSiteName(card.name), PDF_TYPE.heading, "bold");
   if (card.address) w.line(`${d.t("Adres")}: ${card.address}`);
   w.heading(d.t("Wykonane prace"));
   if (job.scope) w.line(job.scope, PDF_TYPE.body, "normal", 2);
@@ -179,11 +182,11 @@ export async function buildJobDonePdf(
     // Rabat i VAT z wyceny, żeby kwota na potwierdzeniu zgadzała się z wyceną (bez ostatniego wiersza — ten jest niżej).
     for (const r of summaryParts(job, d).detail) w.keyValue(r.label, r.value);
     if (opts.invoiced?.gross !== undefined && total !== s.payable) w.keyValue(d.t("Po uwzględnieniu faktury"), money(total));
-    if (due <= 0) w.line(`${d.t("Zapłacono")}: ${money(total)}`, PDF_TYPE.subtitle, "bold");
+    if (due <= 0) w.total(d.t("Zapłacono"), money(total));
     else {
       // Wpłacona zaliczka pomniejsza „do zapłaty” (5.3): klient widzi, co już wpłacił i ile zostało.
       if (paid > 0) { w.keyValue(d.t("Razem"), money(total)); w.keyValue(d.t(paid === s.paid ? "Wpłacono (zaliczka)" : "Wpłacono"), `−${money(paid)}`); }
-      w.line(`${d.t("Do zapłaty")}: ${money(due)}`, PDF_TYPE.subtitle, "bold");
+      w.total(d.t("Do zapłaty"), money(due));
       if (opts.account) w.line(`${d.t("Numer konta")}: ${opts.account}`);
     }
   }

@@ -1,3 +1,4 @@
+import { getJobs } from "@/lib/study/jobsStore";
 import { dateLocal } from "@/lib/dateFormat";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -85,7 +86,7 @@ export function useSiteCardActions({
   /** P3.4: `scope` — id pomieszczeń odbioru częściowego; pusty = cała budowa. */
   async function shareHandover(scope: readonly string[] = []) {
     if (!site) return;
-    const text = handoverText(buildHandover(journal, site, Date.now(), getSitePoints(site.id), scope, docLangOf(site)));
+    const text = handoverText(buildHandover(journal, site, Date.now(), getSitePoints(site.id), scope, docLangOf(site), getJobs().get(site.id)));
     const outcome = await shareOrCopy({ title: `${docT(docLangOf(site), "Protokół odbioru")} — ${site.name}`, text });
     if (outcome === "copied") toast.success("Skopiowano tekst protokołu");
     else if (outcome === "failed") copyFailed();
@@ -98,7 +99,7 @@ export function useSiteCardActions({
     try {
       const lang = docLangOf(site);
       const photoDate = (at: number) => (lang === "pl" ? dateLocal(new Date(at)) : docDate(lang, at));
-      const h = buildHandover(journal, site, Date.now(), getSitePoints(site.id), scope, lang);
+      const h = buildHandover(journal, site, Date.now(), getSitePoints(site.id), scope, lang, getJobs().get(site.id));
       // Leniwie jak generator niżej; czyści też metadane zdjęć (GPS).
       const { blobToDataUrl, skippedPhotosNote } = await import("@/lib/study/pdfWriter");
       // Zdjęcia bez pliku na tym telefonie (nie dojechały z innego urządzenia); zbiór, bo zdjęcie z pary bywa też w zwykłych.

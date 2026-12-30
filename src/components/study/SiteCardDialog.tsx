@@ -220,7 +220,9 @@ export function SiteCardDialog({
   const tally = useMemo(() => (site ? siteTally(site, journal) : null), [site, journal]);
   const sitePoints = useSitePoints(site?.id ?? "");
   const sitePointsProgress = useMemo(() => pointsProgress(sitePoints.points), [sitePoints]);
-  const signStale = useMemo(() => !!site?.signature && signatureStale(journal, site, sitePoints), [site, journal, sitePoints]);
+  const signStale = useMemo(() => !!site?.signature && signatureStale(journal, site, sitePoints, job), [site, journal, sitePoints, job]);
+  /** Podgląd otwartego okna protokołu: czego brakuje i co zostanie po polsku. */
+  const handoverNow = site && win.open.handover ? buildHandover(journal, site, site.created, sitePoints, scope, docLangOf(site), job) : null;
   // P5.1: okładka karty — pierwszy plan albo najnowsze zdjęcie budowy; bez zdjęcia nagłówek jak dawniej.
   const cover = useMemo(() => (site ? siteCoverRef(journal, site) : null), [site, journal]);
   // Godziny budowy (1.4): łącznie i w bieżącym miesiącu, do dziś — Grafik ma zmiany zaplanowane naprzód.
@@ -505,7 +507,7 @@ export function SiteCardDialog({
                 {!job && (
                   <Button variant="ghost" onClick={() => { setJobMeta(site.id, {}); pickSection("zlecenie"); toastWithUndo(`„${site.name}” to teraz zlecenie własne`, () => { removeJob(site.id); }); }} className="col-span-2 text-muted-foreground coarse:h-11"
                     title="Twoje zlecenie, nie budowa szefa: wycena, status, termin i PDF dla klienta">
-                    <Wrench className="mr-1.5 size-4" aria-hidden />To zlecenie własne (fucha)
+                    <Wrench className="mr-1.5 size-4" aria-hidden />To zlecenie własne
                   </Button>
                 )}
                 <Button variant="ghost" onClick={toggleArchive} className="col-span-2 text-muted-foreground coarse:h-11">
@@ -552,10 +554,10 @@ export function SiteCardDialog({
       {site && (
         <HandoverDialog site={site} rooms={sitePoints.rooms} scope={scope} onScope={setScope} stale={signStale} busy={pdfBusy}
           lang={docLangOf(site)} onLang={(l) => setSiteDocLang(site.id, l)}
-          untranslated={win.open.handover && docLangOf(site) !== "pl" ? buildHandover(journal, site, site.created, sitePoints, scope, docLangOf(site)).untranslated : []}
+          untranslated={handoverNow?.untranslated ?? []} unchecked={handoverNow?.checklist?.filter((c) => !c.done).length ?? 0}
           open={win.open.handover} onOpenChange={win.toggler("handover")} onSign={() => win.show("sign")}
           onPdf={() => void pdfHandover(scope)} onText={() => void shareHandover(scope)}
-          onPrint={() => win.setHandover(buildHandover(journal, site, Date.now(), sitePoints, scope, docLangOf(site)))} />
+          onPrint={() => win.setHandover(buildHandover(journal, site, Date.now(), sitePoints, scope, docLangOf(site), job))} />
       )}
       {site && <SiteSignatureDialog site={site} rooms={sitePoints.rooms} scope={scope} stale={signStale} open={win.open.sign} onOpenChange={win.toggler("sign")} />}
       {site && <SitePackageExportDialog site={site} open={win.open.send} onOpenChange={win.toggler("send")} />}

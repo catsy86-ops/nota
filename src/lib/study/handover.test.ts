@@ -27,6 +27,23 @@ describe("protokół odbioru", () => {
     expect(h.remarks).toEqual([{ at: at(3), text: "Brak rewizji w łazience", photosBefore: 0, photosAfter: 0 }]);
   });
 
+  it("zakres prac z wyceny: „Co zrobić” i robocizna, bez materiału i cen; w odbiorze częściowym go nie ma", () => {
+    const job = { scope: "Wymiana baterii", items: [
+      { id: "1", kind: "labor" as const, name: "Montaż baterii", qty: 1, unit: "usł.", price: 150, order: 0 },
+      { id: "2", kind: "material" as const, name: "Wężyk", qty: 2, unit: "szt.", price: 20, order: 1 },
+    ] };
+    const h = buildHandover([], card, at(16), undefined, undefined, "pl", job);
+    expect(h.work).toEqual(["Wymiana baterii", "Montaż baterii"]);
+    expect(handoverText(h)).toContain("## Zakres prac z wyceny\n- Wymiana baterii\n- Montaż baterii");
+    expect(buildHandover([], card, at(16)).work).toBeNull();
+    expect(buildHandover([], card, at(16), { rooms: [{ id: "r", name: "Kuchnia", order: 0 }], points: [] }, ["r"], "pl", job).work).toBeNull();
+  });
+
+  it("budowa, na której nie zgłoszono problemu, nie mówi o rozwiązanych problemach", () => {
+    expect(handoverText(buildHandover([e("a", at(1))], card, at(16)))).toMatch(/Brak uwag\.(\n|$)/);
+    expect(handoverText(buildHandover([e("c", at(4), { kind: "problem", resolved: at(5) })], card, at(16)))).toContain("wszystkie zgłoszone problemy rozwiązane");
+  });
+
   it("odczyty z minutnika trafiają do protokołu (B3.1); próba bez odczytów ich nie ma", () => {
     const withReadings = e("r", at(2), { test: { medium: "air", bar: 6, minutes: 30, drop: 0.1, ok: false, readings: [{ at: 0, bar: 6 }, { at: 900, bar: 5.95 }, { at: 1800, bar: 5.9 }] } });
     const h = buildHandover([...journal, withReadings], card, at(16));

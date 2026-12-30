@@ -55,7 +55,7 @@ export function WorkSettings() {
       <TradeSettings />
       <CompanySettings />
 
-      <Section title="Cennik robocizny (fuchy)">
+      <Section title="Cennik robocizny (zlecenia własne)">
         <Label className="text-xs text-muted-foreground">Własne pozycje, np. „{tradePack(defaultTrade()).examples.laborPrice}” albo „Malowanie: 25 zł/m²”. Podpowiadają się w wycenie i synchronizują z innymi urządzeniami</Label>
         <PricingManager pricing={pricing} onUpdate={setPricing} />
       </Section>

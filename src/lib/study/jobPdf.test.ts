@@ -36,6 +36,12 @@ const opts = { company: "Instalacje Test", today: "2026-11-13" };
 const has = (text: string | RegExp) => rec.texts.some((t) => (typeof text === "string" ? t === text : text.test(t)));
 
 describe("wycena w PDF (3.4)", () => {
+  it("strony umowy: wykonawca i klient jako osobne kolumny, każda linia firmy osobno; suma do zapłaty po prawej", async () => {
+    await buildJobPdf(job(), card, { ...opts, company: "Instalacje Test\nul. Prosta 1\nNIP: 1234563218" });
+    for (const line of ["Wykonawca", "Instalacje Test", "ul. Prosta 1", "NIP: 1234563218", "Klient", "Jan Kowalski"]) expect(has(line)).toBe(true);
+    expect(rec.aligned).toContain("300 zł");
+  });
+
   it("nazwa pliku, numer, daty, klient i tabela pozycji z kolumnami", async () => {
     const blob = await buildJobPdf(job({ margin: 20, doc: { number: "W/A/2026/001", issued: "2026-11-13" } }), card, opts);
     expect(blob.type).toBe("application/pdf");
@@ -60,7 +66,7 @@ describe("wycena w PDF (3.4)", () => {
     await buildJobPdf(job({ items: [labor] }), { ...card, investor: "", phone: undefined }, opts);
     expect(has("Montaż baterii")).toBe(true);
     expect(rec.texts.some((t) => t.startsWith("Nr "))).toBe(false);
-    expect(has("Dla")).toBe(false);
+    expect(has("Klient")).toBe(false);
   });
 
   it("rabat i VAT: wiersze podsumowania, nagłówki z „netto” i kwota brutto do zapłaty", async () => {
@@ -117,7 +123,7 @@ describe("potwierdzenie wykonania (3.2)", () => {
     await buildJobDonePdf(j, card, opts);
     expect(has("Dotyczy wyceny W/A/2026/002")).toBe(true);
     expect(has("Rabat 50%")).toBe(true);
-    expect(has("Do zapłaty: 100 zł")).toBe(true);
+    expect(has("Do zapłaty") && has("100 zł")).toBe(true);
   });
 });
 
@@ -151,12 +157,12 @@ describe("zaliczka w PDF (5.3)", () => {
 
   it("potwierdzenie pokazuje te same kwoty co ekran: brak po „Zapłacone”, wpłata do faktury i korekta (P11)", async () => {
     await buildJobDonePdf(job({ status: "paid", items: [labor], paidAmount: 150 }), card, opts);
-    expect(has("Do zapłaty: 50 zł")).toBe(true);
-    expect(has("Zapłacono: 200 zł")).toBe(false);
+    expect(has("Do zapłaty") && has("50 zł")).toBe(true);
+    expect(has("Zapłacono")).toBe(false);
     rec.texts = [];
     await buildJobDonePdf(job({ status: "done", items: [labor] }), card, { ...opts, invoiced: { received: 30, gross: 180 } });
     expect(has("Po uwzględnieniu faktury")).toBe(true);
-    expect(has("Do zapłaty: 150 zł")).toBe(true);
+    expect(has("Do zapłaty") && has("150 zł")).toBe(true);
   });
 
   it("zaliczka większa od kwoty jest przycinana do kwoty, a pozostało nie jest ujemne", () => {
@@ -167,10 +173,10 @@ describe("zaliczka w PDF (5.3)", () => {
     await buildJobDonePdf(job({ status: "done", items: [labor], doc: { depositPaid: 50 } }), card, opts);
     expect(has("Wpłacono (zaliczka)")).toBe(true);
     expect(has("−50 zł")).toBe(true);
-    expect(has("Do zapłaty: 150 zł")).toBe(true);
+    expect(has("Do zapłaty") && has("150 zł")).toBe(true);
     rec.texts = [];
     await buildJobDonePdf(job({ status: "paid", items: [labor], doc: { depositPaid: 50 } }), card, opts);
-    expect(has("Zapłacono: 200 zł")).toBe(true);
+    expect(has("Zapłacono") && has("200 zł")).toBe(true);
     expect(has("Wpłacono (zaliczka)")).toBe(false);
   });
 });

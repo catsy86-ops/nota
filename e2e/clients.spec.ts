@@ -118,6 +118,7 @@ test("klient → „Nowa wycena” → wycena z rabatem i VAT → faktura z dany
   await form.getByRole("button", { name: "Dodaj" }).click();
   await expect(job.getByTestId("job-total")).toHaveText(/^1\D?000 zł$/);
 
+  await job.getByTestId("quote-options").click();
   await job.getByLabel("Rabat na całość (%)").fill("10");
   await job.getByLabel("Rabat na całość (%)").press("Enter");
   await job.getByRole("radiogroup", { name: "VAT na wycenie" }).getByRole("radio", { name: "Netto + VAT" }).click();

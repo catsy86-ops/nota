@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { materialChips, suggestPrice } from "./quoteSuggest";
+import { isLength, materialChips, suggestPrice } from "./quoteSuggest";
 
 const pricing = { items: [{ id: "p1", name: "WC podwieszane", price: 350, pointType: "H-4", createdAt: 1 }] };
 
@@ -42,4 +42,10 @@ describe("podpowiedzi do wyceny (4.2)", () => {
     const painting = { items: [{ id: "p2", name: "Malowanie", price: 25, unit: "m²", pointType: "ogólny", createdAt: 1 }] };
     expect(suggestPrice("labor", "malowanie", painting, {})).toEqual({ price: 25, unit: "m²" });
   });
+});
+
+describe("isLength: jednostka materiału wpisanego ręcznie", () => {
+  it.each(["Rura PEX 16", "rury miedziane", "Przewód YDYp 3×2,5", "Kabel ziemny", "Otulina 22"])("„%s” liczy się na metry", (name) => expect(isLength(name)).toBe(true));
+  it.each(["Kolano 16", "Uchwyt do rury", "Rurarz", "", "Bateria", "Wężyk do baterii"])("„%s” na sztuki", (name) => expect(isLength(name)).toBe(false));
+  it("własna rura z wpisów też", () => expect(isLength("Alupex 20", new Set(["alupex 20"]))).toBe(true));
 });

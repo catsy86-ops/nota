@@ -17,7 +17,7 @@ export const signedRooms = (scope: readonly string[] | undefined, rooms: readonl
  * B4 planu Pracy 2026-12-23: protokół odbioru w jednym oknie zamiast czterech przycisków w „Papierach” — zakres, podpis
  * klienta i wysłanie jako PDF, tekst albo wydruk. Zakres trzyma karta, więc przeżywa zamknięcie okna.
  */
-export function HandoverDialog({ site, rooms, scope, onScope, lang, onLang, untranslated, stale, busy, open, onOpenChange, onSign, onPdf, onText, onPrint }: {
+export function HandoverDialog({ site, rooms, scope, onScope, lang, onLang, untranslated, unchecked, stale, busy, open, onOpenChange, onSign, onPdf, onText, onPrint }: {
   site: SiteInfo;
   rooms: readonly { id: string; name: string }[];
   /** Id pomieszczeń odbioru częściowego; pusty = cała budowa. */
@@ -27,6 +27,8 @@ export function HandoverDialog({ site, rooms, scope, onScope, lang, onLang, untr
   onLang: (lang: DocLang) => void;
   /** Teksty wpisane ręcznie, które w obcojęzycznym protokole zostaną po polsku. */
   untranslated: readonly string[];
+  /** Nieodhaczone pozycje listy przed odbiorem. */
+  unchecked: number;
   /** Protokół zmienił się po podpisie. */
   stale: boolean;
   busy: boolean;
@@ -68,6 +70,12 @@ export function HandoverDialog({ site, rooms, scope, onScope, lang, onLang, untr
         )}
 
         <DocLangPicker lang={lang} onLang={onLang} untranslated={untranslated} />
+
+        {unchecked > 0 && !(sig && !stale) && (
+          <p className="rounded-field bg-warning/10 px-3 py-2 text-sm text-foreground" role="status" data-testid="handover-unchecked">
+            Lista przed odbiorem: nieodhaczone {unchecked}. Klient zobaczy to na protokole, więc odhacz je przed podpisem.
+          </p>
+        )}
 
         <div className="flex items-center justify-between gap-3 border-y border-border py-3">
           <div className="min-w-0">

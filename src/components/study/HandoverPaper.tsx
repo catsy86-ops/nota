@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { MapPin } from "lucide-react";
 import { NoteImage } from "@/components/NoteImage";
-import { handoverTitle, remarkMeta, showsPressureTests, signerLabel, STALE_SIGNATURE, type Handover } from "@/lib/study/handover";
+import { handoverTitle, noRemarks, remarkMeta, showsPressureTests, signerLabel, STALE_SIGNATURE, type Handover } from "@/lib/study/handover";
 import { handoverThumbBlob } from "@/lib/study/handoverThumb";
 import { docDate, docPhotoCount, docT, type DocText } from "@/lib/study/docLang";
 
@@ -55,6 +55,13 @@ export function HandoverPaper({ handover: h }: { handover: Handover }) {
           <dt className="text-muted-foreground">{t("Data protokołu")}</dt><dd>{h.date}</dd>
         </dl>
       </header>
+
+      {h.work && (
+        <section className="break-inside-avoid-page" data-handover-work>
+          <h3 className="mb-1 font-semibold">{t("Zakres prac z wyceny")}</h3>
+          <ul className="list-disc space-y-0.5 pl-5">{h.work.map((x, i) => <li key={i}>{x}</li>)}</ul>
+        </section>
+      )}
 
       {h.stages && h.stages.length > 0 && (
         <section className="break-inside-avoid-page" data-handover-stages>
@@ -127,7 +134,7 @@ export function HandoverPaper({ handover: h }: { handover: Handover }) {
       <section className="break-inside-avoid-page" data-handover-remarks>
         <h3 className="mb-1 font-semibold">{t("Uwagi")}</h3>
         {h.remarks.length === 0 ? (
-          <p>{t("Brak uwag — wszystkie zgłoszone problemy rozwiązane.")}</p>
+          <p>{noRemarks(h)}</p>
         ) : (
           <ul className="space-y-0.5">
             {h.remarks.map((r, i) => (

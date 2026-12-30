@@ -100,6 +100,8 @@ export const NEWS: { since?: string; groups: FeatureGroup[] } = {
     {
       title: "Praca: budowa i dziennik",
       items: [
+        "Zakres prac z wyceny w protokole odbioru i ostrzeżenie o nieodhaczonej liście przed podpisem",
+        "Okno podpisu w języku dokumentu, z kwotą i zakresem, które klient podpisuje",
         "Karta budowy na komputerze w dwóch kolumnach: stan i przyciski obok zakładek",
         "Wycena w euro: walutę wybierasz przy zleceniu, a sumy w euro i w złotych są liczone osobno",
         "Dokumenty po niemiecku albo angielsku: protokoły, raport, wycena i lista materiału do hurtowni; budowa pamięta język",
@@ -324,8 +326,8 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
       "Dziennik budowy: wpisy ze zdjęciami (też z galerii z godziną zrobienia), usterki ze stanem naprawy i listą w PDF, etapy, plan na dziś, kosz na usunięte wpisy (30 dni)",
       "Braki materiału dyktowane głosem — także bez internetu — i jedna lista do hurtowni",
       "Materiał: katalog rur, kształtek, osprzętu i przewodów, zestawy, zużycie, materiał w aucie, punkty w pomieszczeniach",
-      "Protokół odbioru i potwierdzenie wykonania jako PDF z podpisem klienta, raport dnia i tygodnia; protokoły, raport, wycena i lista materiału także po niemiecku i angielsku",
-      "Klienci, wyceny jako dokument, w złotych albo w euro, cenniki z jednostką (zł/m², zł/pkt, zł/h), zaliczki i przypomnienia po wycenie; zlecenia własne (fuchy)",
+      "Protokół odbioru z zakresem prac z wyceny i potwierdzenie wykonania jako PDF z podpisem klienta, raport dnia i tygodnia; protokoły, raport, wycena i lista materiału także po niemiecku i angielsku",
+      "Klienci, wyceny jako dokument, w złotych albo w euro, cenniki z jednostką (zł/m², zł/pkt, zł/h), zaliczki i przypomnienia po wycenie; zlecenia własne",
       "Faktury KSeF z kodem QR, z VAT albo bez („zw”), także z rozliczenia budowy, sprawdzenie braków przed wystawieniem, wpłaty, korekty i zaszyfrowany eksport faktur",
       "Analizator planów z PDF, DXF i zdjęć: skala, warstwy, pomiar, trasy rur i przewodów, symbole hydrauliczne i elektryczne, rozpoznawanie opisów (OCR)",
       "Pinezki usterek na planie, porównanie wersji, zestawienie materiałów z kosztami do CSV, eksport PNG i PDF",

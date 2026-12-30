@@ -77,13 +77,14 @@ test("wycena po angielsku: PDF i lista polskich tekstów", async ({ page }, info
     await form.getByLabel("Cena za jednostkę (zł)").fill(price);
     await form.getByRole("button", { name: "Dodaj" }).click();
   }
+  await job.getByTestId("quote-options").click();
   await job.getByRole("button", { name: "Angielski" }).click();
   await expect(job.getByTestId("doc-lang-left")).toContainText("„Montaż instalacji”");
   await expect(job.getByTestId("doc-lang-left")).not.toContainText("Kolano");
   await job.getByTestId("doc-lang").scrollIntoViewIfNeeded();
   await page.screenshot({ path: info.outputPath("wycena.png") });
   const download = page.waitForEvent("download", { timeout: 30000 });
-  await job.getByRole("button", { name: "PDF wyceny" }).click();
+  await job.getByRole("button", { name: /^Wyślij wycenę/ }).click();
   const file = await download;
   expect(file.suggestedFilename()).toBe("Quote - Baker Street 5.pdf");
   await file.saveAs(info.outputPath("wycena.pdf"));
@@ -111,9 +112,10 @@ test("wycena w euro: cennik się nie podstawia, kwoty i PDF są w euro, faktury 
   expect((await new AxeBuilder({ page }).include("[data-testid=site-job]").analyze()).violations).toEqual([]);
   await page.screenshot({ path: info.outputPath("euro.png") });
 
+  await job.getByTestId("quote-options").click();
   await job.getByRole("button", { name: "Niemiecki" }).click();
   const download = page.waitForEvent("download", { timeout: 30000 });
-  await job.getByRole("button", { name: "PDF wyceny" }).click();
+  await job.getByRole("button", { name: /^Wyślij wycenę/ }).click();
   await (await download).saveAs(info.outputPath("euro.pdf"));
 
   await job.getByRole("button", { name: "Zrobione", exact: true }).click();

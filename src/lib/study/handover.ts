@@ -3,6 +3,7 @@ import { readingsLine, testVerdict } from "./pressureTest";
 import { slopeLabel } from "./slope";
 import { docDate, docDayKey, docDecimals, docName, docPeriod, docPhotoCount, docSlope, docT, docTestLine, type DocLang, type DocText } from "./docLang";
 import { dayKeyOf, periodLabel } from "./report";
+import { quotePrint, type Job } from "./jobs";
 import { siteStages, type SiteStage } from "./stages";
 import { entryOldestFirst, type JournalEntry } from "./journalEntry";
 import { signatureCovers, type SiteSignature } from "./signature";
@@ -95,6 +96,10 @@ export interface Handover {
   slopes: HandoverSlope[];
   /** Otwarte problemy — uwagi do odbioru. */
   remarks: HandoverRemark[];
+  /** Na budowie zgłoszono jakikolwiek problem; bez tego „wszystkie rozwiązane” mówiłoby o czymś, czego nie było. */
+  hadProblems: boolean;
+  /** Zakres prac z wyceny zlecenia własnego: „Co zrobić” i robocizna, bez cen; `null` = budowa bez wyceny albo odbiór częściowy. */
+  work: string[] | null;
   /** Zdjęcia od najstarszego (przed zakryciem są zwykle pierwsze), do `HANDOVER_PHOTOS_MAX`. */
   photos: string[];
   /** Te same zdjęcia po etapach (kolejność listy etapów), na końcu pozostałe; bez przypiętych — jedna grupa `null`. */
@@ -153,9 +158,10 @@ export function handoverPrint(journal: readonly JournalEntry[], site: Pick<SiteC
 }
 
 /** Czy treść protokołu zmieniła się po podpisie. Podpis bez odcisku (starszy) — po datach: coś zapisano później. */
-export function signatureStale(journal: readonly JournalEntry[], site: Pick<SiteCard, "id" | "stages" | "signature" | "trade">, sitePoints?: SitePoints): boolean {
+export function signatureStale(journal: readonly JournalEntry[], site: Pick<SiteCard, "id" | "stages" | "signature" | "trade">, sitePoints?: SitePoints, job?: HandoverJob | null): boolean {
   const sig = site.signature;
   if (!sig) return false;
+  if (job && !sig.scope && sig.quote && sig.quote !== quotePrint(job)) return true;
   if (sig.print) return sig.print !== handoverPrint(journal, site, sitePoints, sig.scope);
   const later = (t: number | undefined) => t !== undefined && t > sig.at;
   return (site.stages ?? []).some((s) => later(s.done))
@@ -163,6 +169,17 @@ export function signatureStale(journal: readonly JournalEntry[], site: Pick<Site
     || journal.some((e) => entrySiteId(e) === site.id && (later(e.resolved)
       || (later(e.added ?? e.at) && (!!e.test || e.level !== undefined || e.kind === "problem" || e.images.length > 0))));
 }
+
+type HandoverJob = Pick<Job, "scope" | "margin" | "items" | "doc">;
+
+const workOf = (job: HandoverJob, name: (s: string) => string): string[] => [
+  ...(job.scope?.trim() ? job.scope.trim().split("\n").map((l) => l.trim()).filter(Boolean).map(name) : []),
+  ...job.items.filter((i) => i.kind === "labor").map((i) => name(i.name)),
+];
+
+/** Zdanie pod „Uwagi”, gdy nic nie zostało do poprawienia. */
+export const noRemarks = (h: Pick<Handover, "hadProblems" | "lang">): string =>
+  docT(h.lang, h.hadProblems ? "Brak uwag — wszystkie zgłoszone problemy rozwiązane." : "Brak uwag.");
 
 export const STALE_SIGNATURE = "treść zmieniono po podpisie";
 
@@ -176,6 +193,8 @@ export function buildHandover(
   scopeRooms?: readonly string[],
   /** Język dokumentu (krok 56a): fabryczne nazwy się tłumaczą, wpisane ręcznie trafiają do `untranslated`. */
   lang: DocLang = "pl",
+  /** Zlecenie własne tej budowy: zakres prac z wyceny. */
+  job?: HandoverJob | null,
 ): Handover {
   const left = new Set<string>();
   const name = (s: string) => docName(lang, s, left);
@@ -213,6 +232,7 @@ export function buildHandover(
   const first = entries[0]?.at;
   const last = entries[entries.length - 1]?.at;
   const trade = tradeOf(site);
+  const work = job && !scoped ? workOf(job, name) : [];
   const out: Omit<Handover, "untranslated"> = {
     lang,
     site: site.name,
@@ -232,12 +252,14 @@ export function buildHandover(
     remarks: entries
       .filter((e) => e.kind === "problem" && e.resolved === undefined)
       .map((e) => ({ at: e.at, text: name(e.text.trim().split("\n")[0]) || docT(lang, "bez opisu"), owner: e.owner, due: e.due, photosBefore: e.images.length, photosAfter: e.after?.length ?? 0 })),
+    hadProblems: entries.some((e) => e.kind === "problem"),
+    work: work.length > 0 ? work : null,
     photos: photoGroups.flatMap((g) => g.photos),
     photoGroups,
     morePhotos: all.length - printed.size,
     ...handoverPoints(entries, trade, scoped ?? sitePoints, lang, name),
     signature: signature ? { ...signature } : null,
-    signatureStale: !!signature && signatureStale(journal, site, sitePoints),
+    signatureStale: !!signature && signatureStale(journal, site, sitePoints, job),
     scope: scoped ? scoped.rooms.map((r) => name(r.name)) : null,
     checklist: acceptanceChecklist(stageList, entries, trade)?.map((c) => ({ ...c, item: name(c.item) })) ?? null,
   };
@@ -300,6 +322,7 @@ export function handoverText(h: Handover): string {
   if (h.investor) lines.push(`${w("Inwestor")}: ${h.investor}`);
   if (h.period) lines.push(`${w("Okres prac")}: ${h.period}`);
   lines.push(`${w("Data protokołu")}: ${h.date}`);
+  if (h.work) lines.push("", `## ${w("Zakres prac z wyceny")}`, ...h.work.map((x) => `- ${x}`));
   if (h.stages && h.stages.length > 0) {
     lines.push("", `## ${w("Zakres prac (etapy)")}`);
     for (const s of h.stages) lines.push(s.done !== undefined ? `- [x] ${s.name} (${shortDate(s.done)})` : `- [ ] ${s.name}`);
@@ -325,7 +348,7 @@ export function handoverText(h: Handover): string {
     for (const sl of h.slopes) lines.push(`- ${shortDate(sl.at)} ${sl.line}`);
   }
   lines.push("", `## ${w("Uwagi")}`);
-  if (h.remarks.length === 0) lines.push(w("Brak uwag — wszystkie zgłoszone problemy rozwiązane."));
+  if (h.remarks.length === 0) lines.push(noRemarks(h));
   for (const r of h.remarks) {
     const meta = remarkMeta(r, h.lang);
     lines.push(`- ${shortDate(r.at)} ${r.text}${meta.length ? ` (${meta.join(", ")})` : ""}`);

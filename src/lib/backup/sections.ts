@@ -32,7 +32,7 @@ export const MERGE_SECTIONS: readonly { key: MergeKey; label: string; load: () =
   { key: "invoices", label: "Faktury", load: async () => (await import("@/lib/ksef/invoicesStore")).mergeInvoicesDump },
   { key: "pricing", label: "Cenniki", load: async () => (await import("@/lib/study/pricingStore")).mergePricingDump },
   { key: "clients", label: "Klienci", load: async () => (await import("@/lib/clients/store")).mergeClientsDump },
-  { key: "jobs", label: "Fuchy", load: async () => (await import("@/lib/study/jobsStore")).mergeJobsDump },
+  { key: "jobs", label: "Zlecenia własne", load: async () => (await import("@/lib/study/jobsStore")).mergeJobsDump },
 ];
 
 export const SHIFTS_SECTION = "Grafik";

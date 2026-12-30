@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { Hash, PenLine } from "lucide-react";
+import { ChevronDown, Hash, PenLine } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -41,12 +41,19 @@ function useFieldKey(remote: string) {
  * Dokument wyceny dla klienta (plan wycen i klientów, 3.1–3.3, 3.5, 3.6): numer i daty, rabat, VAT, uwagi i warunki, stan
  * (wysłana, przyjęta, odrzucona) oraz akceptacja podpisem. Zapis w `q␁budowa` mapy `studyJobs` (`setQuoteDoc`).
  */
-export function QuoteDocPanel({ siteId, job, signed, onSign }: {
+export function QuoteDocPanel({ siteId, job, signed, onSign, optionsOpen, onOptions, lang, children }: {
   siteId: string;
   job: Job;
   /** Podpis klienta z karty jest ważny dla obecnej treści wyceny (`signatureValidFor`). */
   signed: boolean;
   onSign: () => void;
+  /** Rozwinięte „Rabat, VAT, zaliczka, język”; stan trzyma karta zlecenia, bo oś czasu otwiera zaliczkę. */
+  optionsOpen: boolean;
+  onOptions: (open: boolean) => void;
+  /** Nazwa języka dokumentu innego niż polski, do skrótu przy zwiniętych opcjach. */
+  lang?: string;
+  /** Wybór języka dokumentu. */
+  children?: ReactNode;
 }) {
   const doc = job.doc;
   const state = quoteState(doc);
@@ -60,6 +67,14 @@ export function QuoteDocPanel({ siteId, job, signed, onSign }: {
   const payable = quoteSummary(job).payable;
   const validUntil = effectiveValidUntil(doc);
   const vatMode = doc?.vatMode;
+
+  /** Co jest ustawione, żeby zwinięte opcje niczego nie ukrywały. */
+  const chosen = [
+    doc?.discount ? `rabat ${numText(doc.discount)}%` : "",
+    vatMode ? `VAT ${doc?.vatRate ?? 23}%` : "",
+    doc?.deposit !== undefined ? `zaliczka ${money(doc.deposit)}` : "",
+    lang?.toLowerCase() ?? "",
+  ].filter(Boolean).join(" · ");
 
   function giveNumber() {
     const d = ensureQuoteNumber(siteId);
@@ -143,6 +158,15 @@ export function QuoteDocPanel({ siteId, job, signed, onSign }: {
         </label>
       )}
 
+      <button type="button" onClick={() => onOptions(!optionsOpen)} aria-expanded={optionsOpen} aria-controls={`quote-options-${siteId}`} data-testid="quote-options"
+        className="pressable flex w-full items-center gap-2 rounded-field py-1 text-left text-sm outline-hidden focus-visible:ring-2 focus-visible:ring-ring coarse:min-h-11">
+        <span className="min-w-0 flex-1">
+          <span className="block">Rabat, VAT, zaliczka, język</span>
+          {!optionsOpen && chosen && <span className="block break-words text-xs text-muted-foreground" data-testid="quote-options-set">{chosen}</span>}
+        </span>
+        <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none", !optionsOpen && "-rotate-90")} aria-hidden />
+      </button>
+      {optionsOpen && <div id={`quote-options-${siteId}`} className="space-y-3">
       <label className="flex items-center gap-2 text-sm">
         <span className="min-w-0 flex-1">Rabat na całość</span>
         <span className="relative shrink-0"><Input
@@ -203,6 +227,8 @@ export function QuoteDocPanel({ siteId, job, signed, onSign }: {
           </div>
         )}
       </div>
+      {children}
+      </div>}
 
       <div className="space-y-1">
         <div className="flex items-center gap-2">

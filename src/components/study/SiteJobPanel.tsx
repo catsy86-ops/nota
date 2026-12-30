@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PaidAmountRow } from "./PaidAmountRow";
+import { flushSync } from "react-dom";
 import { toast } from "sonner";
 import { ChevronDown, Copy, FileCheck, FileCode2, FileText, PenLine, Plus, Wrench, X } from "lucide-react";
 import { InvoiceDialog } from "./InvoiceDialog";
@@ -22,7 +23,7 @@ import { CURRENCY_SIGN, formatIn, type Currency } from "@/lib/format/money";
 import { bankAccountStore } from "@/lib/study/companyPrefs";
 import { ensureCompany } from "@/lib/study/company";
 import { usePrices, usePricing } from "@/lib/study/pricingStore";
-import { materialChips, suggestPrice } from "@/lib/study/quoteSuggest";
+import { isLength, materialChips, suggestPrice } from "@/lib/study/quoteSuggest";
 import type { PricingItem } from "@/lib/pricing";
 import { fittingKey } from "@/lib/study/fittings";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -44,7 +45,7 @@ import { useInvoicedBySite, useInvoices } from "@/lib/ksef/invoicesStore";
 import { smoothBehavior } from "@/lib/scrollBehavior";
 import type { TimelineStep } from "@/lib/study/jobTimeline";
 import { pdfFailed } from "@/lib/study/pdfOffline";
-import { docLangOf } from "@/lib/study/docLang";
+import { DOC_LANG_LABEL, docLangOf } from "@/lib/study/docLang";
 import { docWordsIn } from "@/lib/study/docWordsIn";
 import { jobUntranslated } from "@/lib/study/jobLang";
 import { setSiteDocLang } from "@/lib/study/siteActions";
@@ -73,7 +74,7 @@ function useFieldKey(remote: string) {
 }
 
 /**
- * H3.4 Zlecenie własne (fucha) w karcie budowy: status (wycena → umówione → zrobione → zapłacone),
+ * H3.4 Zlecenie własne w karcie budowy: status (wycena → umówione → zrobione → zapłacone),
  * zakres prac, termin (widoczny w Kalendarzu), wycena z robocizną i materiałem z marżą, PDF „Wycena”.
  * Dane w mapie `studyJobs` (`jobsStore.ts`), nie w karcie — pieniądze zostają przy Tobie.
  */
@@ -111,6 +112,7 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
 
   /** Faktura z aplikacji jest tylko w złotych. */
   const invoicing = useInvoicing() && !euro;
+  const [optionsOpen, setOptionsOpen] = useState(false);
 
   function timelineStep(step: TimelineStep) {
     if (step === "work") setStatus("done");
@@ -118,6 +120,7 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
     else if (step === "protocol") onSign();
     else if (step === "invoice") setInvoiceOpen(true);
     else {
+      if (step === "deposit") flushSync(() => setOptionsOpen(true));
       const el = document.getElementById(step === "deposit" ? `quote-deposit-${site.id}` : `job-quote-${site.id}`);
       el?.scrollIntoView({ block: "center", behavior: smoothBehavior() });
       el?.querySelector<HTMLElement>("input")?.focus({ preventScroll: true });
@@ -154,8 +157,9 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
     if (!name.trim()) return;
     if (n === undefined) { toast.error("Ilość: wpisz liczbę, np. 1 albo 2,5"); return; }
     if (p === undefined) { toast.error("Cena: wpisz kwotę, np. 150 albo 49,90"); return; }
+    const measured = tidyUnit(unit) || (kind === "material" && isLength(name, ownLengths) ? "m" : "");
     const order = job.items.reduce((m, i) => Math.max(m, i.order + 1), 0);
-    if (!saveQuoteItem(site.id, { id: newQuoteItemId(), kind, name, qty: n, unit: tidyUnit(unit), price: p ?? 0, order })) {
+    if (!saveQuoteItem(site.id, { id: newQuoteItemId(), kind, name, qty: n, unit: measured, price: p ?? 0, order })) {
       toast.error("Nie dodano pozycji — sprawdź nazwę i kwoty");
       return;
     }
@@ -295,6 +299,13 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
             ))}
           </div>
 
+          {/* Kwota i wysłanie na górze: przy dłuższej wycenie przycisk pod spodem był ponad trzy ekrany niżej. */}
+          {job.items.length > 0 && (
+            <Button type="button" onClick={sendPdf} variant={job.status === "quote" && !job.doc?.sentAt ? "default" : "outline"} className="w-full coarse:h-11" data-testid="job-send">
+              <FileText className="size-4" aria-hidden />Wyślij wycenę<span className="font-mono tabular-nums">{money(sum.payable)}</span>
+            </Button>
+          )}
+
           <label className="block space-y-1 text-sm">
             <span className="section-caps">Co zrobić</span>
             <textarea
@@ -309,14 +320,14 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
             />
           </label>
 
-          <label className="flex items-center gap-2 text-sm">
-            <span className="min-w-0 flex-1">Termin <span className="text-xs text-muted-foreground">(w Kalendarzu)</span></span>
+          <label className="block space-y-1 text-sm">
+            <span className="block">Termin <span className="text-xs text-muted-foreground">(w Kalendarzu)</span></span>
             <input
               type="datetime-local"
               value={job.term ?? ""}
               onChange={(e) => setJobMeta(site.id, { term: e.currentTarget.value || undefined, ...(e.currentTarget.value && job.status === "quote" ? { status: "booked" as const } : {}) })}
               aria-label="Termin zlecenia"
-              className={cn(fieldCls, "w-auto shrink-0 font-mono tabular-nums")}
+              className={cn(fieldCls, "w-full font-mono tabular-nums")}
             />
           </label>
 
@@ -394,7 +405,7 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
               <input value={qty} onChange={(e) => setQty(e.target.value)} inputMode="decimal" aria-label="Ilość" className={cn(fieldCls, "w-16 text-right font-mono tabular-nums")} />
               <input value={unit} onChange={(e) => setUnit(e.target.value)} onBlur={() => setUnit(tidyUnit(unit))} maxLength={QUOTE_UNIT_MAX} aria-label="Jednostka"
                 list={`job-units-${site.id}`} autoComplete="off"
-                placeholder={kind === "labor" ? "usł." : "szt."} className={cn(fieldCls, "w-16")} />
+                placeholder={kind === "labor" ? "usł." : isLength(name, ownLengths) ? "m" : "szt."} className={cn(fieldCls, "w-16")} />
               <datalist id={`job-units-${site.id}`}>{(kind === "labor" ? WORK_UNITS : MATERIAL_UNITS).map((u) => <option key={u} value={u} />)}</datalist>
               <span className="text-xs text-muted-foreground" aria-hidden>×</span>
               <input value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" aria-label={`Cena za jednostkę (${sign})`}
@@ -449,9 +460,10 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
           {/* Zużycie i stawka godzinowa są w złotych — z wyceną w euro nie ma czego porównać. */}
           {!euro && <QuoteVsActualPanel site={site} job={job} />}
 
-          <QuoteDocPanel siteId={site.id} job={job} signed={signed} onSign={onSign} />
-
-          <DocLangPicker lang={lang} onLang={(l) => setSiteDocLang(site.id, l)} untranslated={jobUntranslated(job, lang)} />
+          <QuoteDocPanel siteId={site.id} job={job} signed={signed} onSign={onSign} optionsOpen={optionsOpen} onOptions={setOptionsOpen}
+            lang={lang === "pl" ? undefined : DOC_LANG_LABEL[lang]}>
+            <DocLangPicker lang={lang} onLang={(l) => setSiteDocLang(site.id, l)} untranslated={jobUntranslated(job, lang)} />
+          </QuoteDocPanel>
 
           {(job.status === "done" || job.status === "paid") && (
             <div className="flex flex-wrap items-center gap-2 rounded-field bg-muted/40 p-2" data-testid="job-done">
@@ -474,11 +486,10 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
 
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap gap-2">
-              <Button type="button" variant="outline" size="sm" onClick={sendPdf} className="coarse:h-11"><FileText className="size-4" aria-hidden />PDF wyceny</Button>
               <Button type="button" variant="outline" size="sm" onClick={duplicate} className="coarse:h-11" data-testid="job-duplicate"><Copy className="size-4" aria-hidden />Duplikuj</Button>
             </div>
             <LinkButton onClick={unmark} className="pressable text-xs text-muted-foreground underline-offset-2 hover:text-foreground">
-              To nie jest fucha
+              To nie jest zlecenie własne
             </LinkButton>
           </div>
         </div>

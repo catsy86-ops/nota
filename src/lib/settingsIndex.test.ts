@@ -26,7 +26,7 @@ describe("indeks Ustawień w palecie", () => {
   });
 
   it("początek słowa, nie środek: „sta” znajduje stawkę, a nie pół spisu", () => {
-    expect(searchSettings("sta", 50).map((e) => e.title)).toEqual(expect.arrayContaining(["Cennik robocizny (fuchy)"]));
+    expect(searchSettings("sta", 50).map((e) => e.title)).toEqual(expect.arrayContaining(["Cennik robocizny (zlecenia własne)"]));
     expect(searchSettings("sta", 50).length).toBeLessThan(6);
     expect(searchSettings("wieczor", 12).map((e) => e.title)).toContain("Styl na noc");
     expect(searchSettings("kopia")[0].title).toMatch(/^Kopi/);

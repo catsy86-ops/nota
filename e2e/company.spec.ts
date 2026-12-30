@@ -20,14 +20,14 @@ test("dane firmy: pytanie przy pierwszej wycenie, PDF, Ustawienia i sprzedawca n
   await page.getByTestId("study-journal").getByRole("button", { name: "Lipowa 5: karta budowy" }).click();
   const card = page.getByTestId("site-card");
   await openSection(card, "Papiery");
-  await card.getByRole("button", { name: "To zlecenie własne (fucha)" }).click();
+  await card.getByRole("button", { name: "To zlecenie własne" }).click();
   const form = card.getByRole("form", { name: "Nowa pozycja wyceny" });
   await form.getByRole("button", { name: "Robocizna" }).click();
   await form.getByLabel("Nazwa pozycji").fill("Wymiana baterii");
   await form.getByLabel("Cena za jednostkę (zł)").fill("123");
   await form.getByRole("button", { name: "Dodaj" }).click();
 
-  const pdf = card.getByRole("button", { name: "PDF wyceny" });
+  const pdf = card.getByRole("button", { name: /^Wyślij wycenę/ });
   const dialog = page.getByTestId("company-dialog");
   // Zamknięcie okna: dokument nie powstaje, a wycena nie dostaje numeru ani stanu „Wysłana”.
   await pdf.click();

@@ -197,7 +197,7 @@ test("podpis klienta (P2.4): palcem w polu, na wydruku protokołu, usunięcie z 
   for (const [dx, dy] of [[60, -40], [100, 10], [150, -30], [220, 5]]) await page.mouse.move(pad.x + dx, pad.y + 100 + dy, { steps: 4 });
   await page.mouse.up();
   await dialog.getByRole("button", { name: "Zapisz podpis" }).click();
-  await expect(page.getByText("Zapisano podpis — jest na protokole")).toBeVisible();
+  await expect(page.getByText("Zapisano podpis klienta")).toBeVisible();
   await expect((await openHandover(card)).getByTestId("site-signature-open")).toHaveText("Zobacz podpis");
 
   await (await openHandover(card)).getByRole("button", { name: "Drukuj" }).click();

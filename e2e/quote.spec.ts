@@ -54,6 +54,7 @@ test("wycena jako dokument: numer, rabat, VAT, uwagi, zaliczka, PDF i stan @mobi
   await doc.getByTestId("quote-give-number").click();
   await expect(doc.getByTestId("quote-number")).toHaveText("W/A/2026/001 · 02.11.2026");
 
+  await doc.getByTestId("quote-options").click();
   await doc.getByLabel("Rabat na całość (%)").fill("10");
   await doc.getByLabel("Rabat na całość (%)").press("Enter");
   await doc.getByRole("radiogroup", { name: "VAT na wycenie" }).getByRole("radio", { name: "Netto + VAT" }).click();
@@ -75,7 +76,7 @@ test("wycena jako dokument: numer, rabat, VAT, uwagi, zaliczka, PDF i stan @mobi
 
   // PDF ustawia stan „Wysłana”.
   const download = page.waitForEvent("download", { timeout: 30000 });
-  await job.getByRole("button", { name: "PDF wyceny" }).click();
+  await job.getByRole("button", { name: /^Wyślij wycenę/ }).click();
   // Linux w CI zamienia spacje w nazwie pobrania na „_” — porównujemy bez tej różnicy.
   expect((await download).suggestedFilename().replace(/_/g, " ")).toBe("Wycena - Kowalski kran.pdf");
   await expect(doc.getByTestId("quote-state")).toContainText("Wysłana");
@@ -107,7 +108,7 @@ test("wycena: szablon, duplikat i przegląd na liście Zlecenia", async ({ page 
 
   // Wysłanie PDF-u i przegląd: filtr stanu i podsumowanie miesiąca.
   const download = page.waitForEvent("download", { timeout: 30000 });
-  await job.getByRole("button", { name: "PDF wyceny" }).click();
+  await job.getByRole("button", { name: /^Wyślij wycenę/ }).click();
   await download;
   await page.keyboard.press("Escape");
   await openJournalTool(page, "jobs-open");
@@ -127,6 +128,7 @@ test("wycena: dostępność panelu dokumentu (axe)", async ({ page }) => {
   await addItem(card, "Montaż baterii", "150");
   const job = card.getByTestId("site-job");
   await job.getByTestId("quote-give-number").click();
+  await job.getByTestId("quote-options").click();
   await job.getByRole("radiogroup", { name: "VAT na wycenie" }).getByRole("radio", { name: "Brutto" }).click();
   await job.getByLabel("Zaliczka (zł)").fill("50");
   await job.getByLabel("Zaliczka (zł)").press("Enter");

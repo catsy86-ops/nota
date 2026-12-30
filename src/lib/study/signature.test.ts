@@ -1,3 +1,4 @@
+import { quotePrint } from "./jobs";
 import { describe, expect, it } from "vitest";
 import { cleanSignature, SIGNATURE_NAME_MAX, signatureCovers } from "./signature";
 import { cleanSite, siteKey } from "./sites";
@@ -57,6 +58,14 @@ describe("A3: protokół zmieniony po podpisie", () => {
   it("odcisk jest stały między wersjami aplikacji (zmiana tej liczby fałszywie unieważni stare podpisy)", () => {
     expect(handoverPrint(journal, { ...card, stages: [{ id: "a", name: "Etap", done: 5 }] }, undefined)).toMatch(/^[0-9a-f]{8}$/);
     expect(handoverPrint([], { id: "s", stages: [{ id: "a", name: "Etap", done: 5 }] })).toBe("b3f13f72");
+  });
+
+  it("wycena zmieniona po podpisie unieważnia też protokół; podpis bez odcisku wyceny zostaje", () => {
+    const job = { scope: "Kran", items: [{ id: "1", kind: "labor" as const, name: "Montaż", qty: 1, unit: "usł.", price: 100, order: 0 }] };
+    const withQuote = { ...signed, signature: { ...signed.signature, quote: quotePrint(job) } };
+    expect(signatureStale(journal, withQuote, points, job)).toBe(false);
+    expect(signatureStale(journal, withQuote, points, { ...job, scope: "Kran i pralka" })).toBe(true);
+    expect(signatureStale(journal, signed, points, { ...job, scope: "Kran i pralka" })).toBe(false);
   });
 
   it("bez zmian — ważny; zmiana próby, uwaga, etap, punkt i zdjęcie — nieważny", () => {

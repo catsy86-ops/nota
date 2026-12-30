@@ -51,7 +51,7 @@ export function JobsDialog({ open, onOpenChange, jobs, dir, onOpen, onNew }: {
       <DialogContent className="sm:max-w-md" data-testid="jobs-dialog">
         <DialogHeader>
           <DialogTitle>Zlecenia</DialogTitle>
-          <DialogDescription>Twoje fuchy — osobno od budów szefa. Raport do szefa ich nie pokazuje.</DialogDescription>
+          <DialogDescription>Twoje zlecenia własne, osobno od budów szefa. Raport do szefa ich nie pokazuje.</DialogDescription>
         </DialogHeader>
         {unpaid + unpaidEur > 0 && (
           <p className="rounded-field bg-primary/10 px-3 py-2 text-sm" data-testid="jobs-unpaid">

@@ -276,6 +276,56 @@ export class PdfWriter {
     this.y += size * 0.45 + 0.8;
   }
 
+  /**
+   * Strony umowy obok siebie: wykonawca po lewej, klient po prawej. Pierwszy wiersz kolumny to nazwa (pogrubiona);
+   * pusta kolumna znika, a druga zajmuje jej miejsce.
+   */
+  parties(columns: { label: string; lines: string[] }[]) {
+    const shown = columns.filter((c) => c.lines.length > 0);
+    if (shown.length === 0) return;
+    const { doc } = this;
+    const gapX = 8;
+    const colW = (CONTENT_W - gapX) / 2;
+    const lh = PDF_TYPE.body * 0.45;
+    const wrapped = shown.map((c) => c.lines.flatMap((l, i) => {
+      doc.setFont(FONT_ID, i === 0 ? "bold" : "normal");
+      doc.setFontSize(PDF_TYPE.body);
+      return this.wrap(l, colW).map((text) => ({ text, bold: i === 0 }));
+    }));
+    const height = lh * (1 + Math.max(...wrapped.map((c) => c.length)));
+    this.gap(3);
+    this.ensure(height);
+    shown.forEach((c, k) => {
+      const x = MARGIN + k * (colW + gapX);
+      doc.setFont(FONT_ID, "normal");
+      doc.setFontSize(PDF_TYPE.small);
+      this.put(c.label, x, this.y);
+      doc.setFontSize(PDF_TYPE.body);
+      wrapped[k].forEach((l, i) => {
+        doc.setFont(FONT_ID, l.bold ? "bold" : "normal");
+        this.put(l.text, x, this.y + (i + 1) * lh);
+      });
+    });
+    this.y += height + 3;
+  }
+
+  /** Kwota, której szuka klient: gruba kreska, etykieta i wartość największym pismem dokumentu. */
+  total(label: string, value: string) {
+    const { doc } = this;
+    this.ensure(14);
+    this.gap(1);
+    doc.setDrawColor(60);
+    doc.setLineWidth(0.6);
+    doc.line(MARGIN, this.y, MARGIN + CONTENT_W, this.y);
+    this.y += PDF_TYPE.title * 0.45;
+    doc.setFont(FONT_ID, "bold");
+    doc.setFontSize(PDF_TYPE.subtitle);
+    this.put(label, MARGIN, this.y);
+    doc.setFontSize(PDF_TYPE.title);
+    this.put(value, PAGE_W - MARGIN, this.y, "right");
+    this.y += PDF_TYPE.title * 0.45;
+  }
+
   /** Zdjęcia 2×3 z podpisami; kolejna strona co `PDF_PHOTOS_PER_PAGE`. */
   photos(list: PdfPhoto[]) {
     const { doc } = this;

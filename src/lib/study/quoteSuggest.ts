@@ -1,6 +1,7 @@
 import type { CompanyPricing } from "@/lib/pricing";
 import { catalogPipes, SYSTEMS } from "./catalog";
 import { FITTING_SUGGESTIONS, fittingKey } from "./fittings";
+import { fold } from "./siteKey";
 import { PIPE_SUGGESTIONS } from "./pipes";
 import { BASE_TRADE, TRADE_IDS, tradePack } from "./trades/registry";
 import type { TradeId } from "./trades/types";
@@ -46,6 +47,15 @@ export function materialChips(prices: PriceList, trade: TradeId = BASE_TRADE): P
   ];
 }
 
+/** „Rura PEX 16”, „przewód YDYp”: po pierwszym słowie, w formach używanych w nazwie pozycji. */
+const LENGTH_WORDS = /^(rur(a|y|ka|ki)|przew(od|ody)|kab(el|le)|peszel|otulin(a|y))\b/;
+
+/** Czy materiał liczy się na metry: z katalogu, z własnych wpisów albo po nazwie („Rura…”, „Przewód…”). */
+export function isLength(name: string, ownLengths?: ReadonlySet<string>): boolean {
+  const key = fittingKey(name);
+  return LENGTHS.has(key) || !!ownLengths?.has(key) || LENGTH_WORDS.test(fold(name.trim()));
+}
+
 /**
  * Cena z cennika dla wpisanej nazwy pozycji: robocizna z cennika robocizny (nazwa bez ogonków i wielkości liter),
  * materiał z cennika kształtek. `ownLengths` — klucze własnych rur i przewodów z wpisów budowy (`fittingKey`), też liczone
@@ -56,7 +66,7 @@ export function suggestPrice(kind: QuoteKind, name: string, pricing: CompanyPric
   if (!key) return undefined;
   if (kind === "material") {
     const price = priceOf(prices, name);
-    return price === undefined ? undefined : { price, unit: LENGTHS.has(key) || ownLengths?.has(key) ? "m" : "szt." };
+    return price === undefined ? undefined : { price, unit: isLength(name, ownLengths) ? "m" : "szt." };
   }
   const item = pricing.items.find((i) => fittingKey(i.name) === key);
   return item && { price: item.price, ...(item.unit ? { unit: item.unit } : {}) };

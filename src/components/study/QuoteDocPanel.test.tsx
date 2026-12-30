@@ -17,7 +17,7 @@ const doc = () => getJobs().get(SITE)?.doc;
 
 function Host({ signed = false, onSign = () => {} }: { signed?: boolean; onSign?: () => void }) {
   const job = useJob(SITE);
-  return job ? <QuoteDocPanel siteId={SITE} job={job} signed={signed} onSign={onSign} /> : null;
+  return job ? <QuoteDocPanel siteId={SITE} job={job} signed={signed} onSign={onSign} optionsOpen onOptions={() => {}} /> : null;
 }
 
 const site = { id: SITE, name: "Lipowa 5", address: "", investor: "Jan", created: 1, stored: true, count: 0, open: 0, first: null, last: null } as SiteInfo;
@@ -77,7 +77,7 @@ describe("QuoteDocPanel: numer i stan (3.1, 3.5)", () => {
     fireEvent.click(screen.getByTestId("quote-give-number"));
     expect(getJobs().get("s2")?.doc?.number).toBeUndefined();
     cleanup();
-    function Second() { const job = useJob("s2"); return job ? <QuoteDocPanel siteId="s2" job={job} signed={false} onSign={() => {}} /> : null; }
+    function Second() { const job = useJob("s2"); return job ? <QuoteDocPanel siteId="s2" job={job} signed={false} onSign={() => {}} optionsOpen onOptions={() => {}} /> : null; }
     render(<Second />);
     fireEvent.click(screen.getByTestId("quote-give-number"));
     expect(screen.getByTestId("quote-number")).toHaveTextContent(/\/002 ·/);
@@ -154,7 +154,7 @@ describe("QuoteDocPanel: akceptacja podpisem (3.6)", () => {
 
   it("wycena bez pozycji nie ma akcji klienta", () => {
     setJobMeta("pusta", { status: "quote" });
-    function Empty() { const job = useJob("pusta"); return job ? <QuoteDocPanel siteId="pusta" job={job} signed={false} onSign={() => {}} /> : null; }
+    function Empty() { const job = useJob("pusta"); return job ? <QuoteDocPanel siteId="pusta" job={job} signed={false} onSign={() => {}} optionsOpen onOptions={() => {}} /> : null; }
     render(<Empty />);
     expect(screen.queryByTestId("quote-actions")).toBeNull();
   });
@@ -163,6 +163,8 @@ describe("QuoteDocPanel: akceptacja podpisem (3.6)", () => {
 describe("SiteJobPanel: sumy z rabatem i VAT", () => {
   it("pokazuje rabat, netto, VAT i brutto do zapłaty, a nagłówek kwotę do zapłaty", () => {
     render(<Panel />);
+    expect(screen.queryByLabelText("Rabat na całość (%)")).toBeNull();
+    fireEvent.click(screen.getByTestId("quote-options"));
     // 2 × 500 = 1000 zł; bez dokumentu razem 1000.
     expect(screen.getByTestId("job-total")).toHaveTextContent(/^1\D?000 zł$/);
     expect(screen.queryByTestId("job-discount")).toBeNull();

@@ -1,4 +1,4 @@
-import { handoverPointLine, handoverTitle, remarkMeta, showsPressureTests, signerLabel, STALE_SIGNATURE, type Handover } from "./handover";
+import { handoverPointLine, handoverTitle, noRemarks, remarkMeta, showsPressureTests, signerLabel, STALE_SIGNATURE, type Handover } from "./handover";
 import { PdfWriter, pdfFileName, photoPages, sharePdf, signatureDataUrl, type PdfPhoto } from "./pdfWriter";
 import { PDF_TYPE } from "@/lib/pdfType";
 import { docDate, docPdfWords, docT, type DocLang, type DocText } from "./docLang";
@@ -40,6 +40,11 @@ export async function buildHandoverPdf(h: Handover, opts: HandoverPdfOptions): P
   if (h.period) w.line(`${t("Okres prac")}: ${h.period}`);
   w.line(`${t("Data protokołu")}: ${h.date}`);
 
+  if (h.work) {
+    w.heading(t("Zakres prac z wyceny"));
+    for (const x of h.work) w.line(`• ${x}`, PDF_TYPE.body, "normal", 2);
+  }
+
   if (h.stages && h.stages.length > 0) {
     w.heading(t("Zakres prac (etapy)"));
     for (const s of h.stages) w.line(`[${s.done !== undefined ? "x" : " "}] ${s.name}${s.done !== undefined ? ` — ${shortDate(s.done)}` : ""}`, PDF_TYPE.body, "normal", 2);
@@ -77,7 +82,7 @@ export async function buildHandoverPdf(h: Handover, opts: HandoverPdfOptions): P
   }
 
   w.heading(t("Uwagi (otwarte problemy)"));
-  if (h.remarks.length === 0) w.line(t("Brak uwag — wszystkie zgłoszone problemy rozwiązane."), PDF_TYPE.body, "normal", 2);
+  if (h.remarks.length === 0) w.line(noRemarks(h), PDF_TYPE.body, "normal", 2);
   for (const r of h.remarks) {
     const meta = remarkMeta(r, h.lang);
     w.line(`${shortDate(r.at)} ${r.text}${meta.length ? ` (${meta.join(", ")})` : ""}`, PDF_TYPE.body, "normal", 2);

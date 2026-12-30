@@ -40,7 +40,7 @@ test("cennik w zł/m²: pozycja wchodzi do wyceny z jednostką i trafia do PDF-u
 
   const card = await openCard(page);
   await openSection(card, "Papiery");
-  await card.getByRole("button", { name: "To zlecenie własne (fucha)" }).click();
+  await card.getByRole("button", { name: "To zlecenie własne" }).click();
   const job = card.getByTestId("site-job");
   await job.getByRole("button", { name: "Malowanie · 25 zł/m²" }).click();
   await expect(job.getByLabel("Jednostka")).toHaveValue("m²");
@@ -51,7 +51,7 @@ test("cennik w zł/m²: pozycja wchodzi do wyceny z jednostką i trafia do PDF-u
   await noSideScroll(page);
 
   const download = page.waitForEvent("download");
-  await job.getByRole("button", { name: "PDF wyceny" }).click();
+  await job.getByRole("button", { name: /^Wyślij wycenę/ }).click();
   const file = await (await download).path();
   expect(readFileSync(file).subarray(0, 5).toString()).toBe("%PDF-");
 });

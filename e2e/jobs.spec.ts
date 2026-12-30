@@ -3,7 +3,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { inCard, inPapiery, openJournalTool, journalTool, reloadWhenSaved, skipCompanyQuestion } from "./helpers";
 
 // H3.4 Zlecenia własne (fuchy): założenie z listy „Zlecenia”, wycena z marżą, statusy, „Niezapłacone”,
-// PDF wyceny, termin w Kalendarzu, „To nie jest fucha” z „Cofnij”.
+// PDF wyceny, termin w Kalendarzu, „To nie jest zlecenie własne” z „Cofnij”.
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date(2026, 10, 2, 12, 0).getTime());
@@ -87,7 +87,7 @@ test("fucha: wycena z marżą, status „Zrobione” liczy się do niezapłacony
   await expect(page.getByTestId("jobs-dialog").getByRole("button", { name: /Kowalski kran.*Zapłacone.*450 zł/ })).toBeVisible();
 });
 
-test("fucha: PDF wyceny, termin w Kalendarzu, „To nie jest fucha” z „Cofnij”, axe", async ({ page }) => {
+test("fucha: PDF wyceny, termin w Kalendarzu, „To nie jest zlecenie własne” z „Cofnij”, axe", async ({ page }) => {
   await skipCompanyQuestion(page);
   await page.setViewportSize({ width: 1440, height: 1000 });
   const card = await newJob(page);
@@ -98,7 +98,7 @@ test("fucha: PDF wyceny, termin w Kalendarzu, „To nie jest fucha” z „Cofni
   expect(axe.violations).toEqual([]);
 
   const download = page.waitForEvent("download", { timeout: 30000 });
-  await job.getByRole("button", { name: "PDF wyceny" }).click();
+  await job.getByRole("button", { name: /^Wyślij wycenę/ }).click();
   const file = await download;
   expect(file.suggestedFilename()).toBe("Wycena - Kowalski kran.pdf");
   const fs = await import("node:fs");
@@ -108,7 +108,7 @@ test("fucha: PDF wyceny, termin w Kalendarzu, „To nie jest fucha” z „Cofni
   await job.getByLabel("Termin zlecenia").fill("2026-11-05T14:00");
   await expect(job.getByTestId("site-job-summary")).toHaveText("Umówione · 150 zł");
 
-  await job.getByRole("button", { name: "To nie jest fucha" }).click();
+  await job.getByRole("button", { name: "To nie jest zlecenie własne" }).click();
   await expect(card.getByTestId("site-job")).toHaveCount(0);
   await expect((await inCard(card, "site-billing"))).toBeVisible();
   await page.getByRole("button", { name: "Cofnij" }).click();
@@ -128,7 +128,7 @@ test("karta budowy szefa: „To zlecenie własne (fucha)” zamienia ją w fuch�
   await page.getByTestId("study-journal").getByRole("button", { name: "Lipowa 5: karta budowy" }).first().click();
   const card = page.getByTestId("site-card");
   await expect(card.getByTestId("site-job")).toHaveCount(0);
-  await (await inPapiery(card)).getByRole("button", { name: "To zlecenie własne (fucha)" }).click();
+  await (await inPapiery(card)).getByRole("button", { name: "To zlecenie własne" }).click();
   await expect(card.getByTestId("site-job")).toBeVisible();
   await expect(card.getByTestId("site-job-summary")).toHaveText("Wycena");
 });
@@ -149,7 +149,7 @@ test("H3.6: raport „Wszystkie budowy szefa” bez fuch, „Wszystkie moje zlec
   await page.goto("/praca");
   await page.getByRole("tab", { name: "Dziennik" }).click();
   await page.getByTestId("study-journal").getByRole("button", { name: "Kowalski kran: karta budowy" }).first().click();
-  await (await inPapiery(page)).getByRole("button", { name: "To zlecenie własne (fucha)" }).click();
+  await (await inPapiery(page)).getByRole("button", { name: "To zlecenie własne" }).click();
   await expect(page.getByTestId("site-job")).toBeVisible();
   await page.keyboard.press("Escape");
 
