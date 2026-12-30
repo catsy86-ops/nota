@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { deletePattern, hasWorkSteps, newShiftId, patternOverlapInStore, savePattern, shiftInk, weekTemplateAnchor, type ShiftPattern, type ShiftType } from "@/lib/shifts";
 import { toastWithUndo } from "@/lib/undoToast";
-import { overlapSummary } from "./PatternDialog";
+import { overlapSummary } from "./overlapSummary";
 
 /** Pn–Nd, w kolejności kroków szablonu (indeks 0 = poniedziałek). */
 const WEEKDAYS = ["Pn", "Wt", "Śr", "Cz", "Pt", "So", "Nd"];

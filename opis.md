@@ -15,7 +15,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 | Powłoka, Ustawienia i telefon | [`docs/opis/powloka.md`](docs/opis/powloka.md) | 60 |
 | Wygląd i ruch | [`docs/opis/wyglad.md`](docs/opis/wyglad.md) | 80 |
 | Wspólne | [`docs/opis/wspolne.md`](docs/opis/wspolne.md) | 41 |
-| Jakość, architektura i testy | [`docs/opis/jakosc.md`](docs/opis/jakosc.md) | 100 |
+| Jakość, architektura i testy | [`docs/opis/jakosc.md`](docs/opis/jakosc.md) | 101 |
 
 ## Rozdziały
 
@@ -698,6 +698,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 
 ### Jakość, architektura i testy — [`docs/opis/jakosc.md`](docs/opis/jakosc.md)
 
+- Ostrzeżenia ESLint i testy zależne od czasu
 - Zestaw zbieżności i testy własności scalania (Z-17.9, L1.2, A4.5, Z-11, 2026-11-26)
 - Porządki po przeglądach Faz 7–9: SHA-256, spis baz IndexedDB, aliasy, top-k (2026-12-13)
 - Jakość — audyt axe w plikach na widok i pełne e2e w CI w czterech częściach (Q-2, 2026-12-11)

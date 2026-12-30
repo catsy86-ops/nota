@@ -292,7 +292,12 @@ export function LogForm({ entries, plans, onSaved }: { entries: TrainingEntry[];
       {showRestored && (
         <div role="status" className="flex flex-wrap items-center gap-2 rounded-field border border-primary/40 bg-primary/5 px-3 py-2 text-sm" data-testid="log-draft-restored">
           <span className="min-w-0 flex-1">Wróciły niezapisane serie{day ? ` z ${shortDay(day)}` : ""}. Dokończ je i zapisz albo odrzuć.</span>
-          <Button type="button" variant="ghost" size="sm" className="coarse:h-11" onClick={discardDraft}>Odrzuć</Button>
+          <Button type="button" variant="ghost" size="sm" className="coarse:h-11" onClick={(e) => {
+            // Przycisk znika razem z banerem: fokus zostaje w formularzu.
+            const form = e.currentTarget.form;
+            discardDraft();
+            form?.querySelector("select")?.focus();
+          }}>Odrzuć</Button>
         </div>
       )}
       {plans.length > 0 && (

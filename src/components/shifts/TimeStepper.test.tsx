@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { shiftTime } from "./TimeStepper";
+import { shiftTime } from "./shiftTime";
 
 describe("shiftTime", () => {
   it("przesuwa o kwanty i zawija przez północ", () => {

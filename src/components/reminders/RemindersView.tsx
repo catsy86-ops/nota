@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { isFiltering, NO_REMINDER_FILTER, type ReminderFilter } from "@/lib/reminderFilter";
 import { NoteGroupSection } from "@/components/NoteGroupSection";
 import { PageActions } from "@/components/PageActions";
-import { StudyDueRows } from "@/components/review/TodayCards";
+import { StudyDueRows } from "@/components/review/studyDueRowsPart";
 import { setRemindersLayout, effectiveRemindersLayout } from "@/lib/remindersLayout";
 import type { AgendaGroup } from "@/lib/reminderAgenda";
 import type { AttachReminder, CreateReminder } from "@/lib/reminderWriters";

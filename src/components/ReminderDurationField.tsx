@@ -22,6 +22,8 @@ export function ReminderDurationField({ id, start, value, onChange }: {
   onChange: (min: number | undefined) => void;
 }) {
   const [picked, setPicked] = useState(false);
+  // Tekst pola końca w trakcie wpisywania: stan pośredni (np. 10:00 na drodze do 10:30) nie może cofać tego, co widać.
+  const [endText, setEndText] = useState<string | null>(null);
   const custom = value !== undefined && (picked || !(DURATION_OPTIONS as readonly number[]).includes(value));
   const from = minutesOf(start);
   return (
@@ -46,15 +48,19 @@ export function ReminderDurationField({ id, start, value, onChange }: {
           <Input
             type="time"
             aria-label="Godzina końca"
-            value={clockOf(from + value)}
+            aria-describedby={`${id}-length`}
+            value={endText ?? clockOf(from + value)}
+            onBlur={() => setEndText(null)}
             onChange={(e) => {
+              setEndText(e.target.value);
+              setPicked(true);
               if (!e.target.value) return;
               const min = (minutesOf(e.target.value) - from + DAY_MIN) % DAY_MIN;
               if (min > 0) onChange(min);
             }}
             className="h-9 w-auto text-foreground coarse:h-11"
           />
-          <span>{durationLabel(value)}{from + value >= DAY_MIN ? ", do następnego dnia" : ""}</span>
+          <span id={`${id}-length`}>{durationLabel(value)}{from + value >= DAY_MIN ? ", do następnego dnia" : ""}</span>
         </>
       )}
     </div>

@@ -1,5 +1,4 @@
 import { Fragment, Suspense, lazy, type ReactNode } from "react";
-import { lazyPart } from "@/lib/lazyOptional";
 import { useNavigate } from "react-router-dom";
 import { ViewErrorBoundary } from "@/components/ViewErrorBoundary";
 import { CardSkeleton } from "@/components/ViewSkeleton";
@@ -11,6 +10,7 @@ import type { TodayCardKey, useTodayCards } from "@/lib/todayCards";
 import { dailyKey, findDailyNote } from "@/lib/dailyNote";
 import { findPeriodNote, periodKey } from "@/lib/periodNote";
 import { localDayKey } from "@/lib/dayDone";
+import { StudyDueRows } from "@/components/review/studyDueRowsPart";
 
 type NotesApi = ReturnType<typeof useNotesContext>;
 
@@ -27,9 +27,6 @@ const TodayStudyCard = lazy(() => loadTodayCard("study").then((m) => ({ default:
 const BrainTrainingCard = lazy(() => loadTodayCard("brainTraining").then((m) => ({ default: m.BrainTrainingCard })));
 const TodayPersonalRows = lazy(() => loadTodayCard("personal").then((m) => ({ default: m.TodayPersonalRows })));
 const WeeklyReviewCard = lazy(() => loadTodayCard("weeklyReview").then((m) => ({ default: m.WeeklyReviewCard })));
-// Także w Terminach, więc tam nie czeka na resztę kart.
-export const StudyDueRows = lazyPart(() => import("@/components/review/StudyDueRows"));
-
 interface TodayCardsProps {
   /** Prawa kolumna jest obok (od `xl`) — „Przegląd tygodnia” stoi tam, nie tutaj. */
   hasSide: boolean;

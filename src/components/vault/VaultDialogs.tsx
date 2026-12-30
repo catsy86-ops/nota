@@ -1,5 +1,5 @@
 import { dateLocal } from "@/lib/dateFormat";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { MissingHint } from "@/components/ui/missing-hint";
 import { Checkbox } from "@/components/ui/checkbox";
 import { TriangleAlert, KeyRound, Shield, ShieldCheck } from "lucide-react";
@@ -9,7 +9,6 @@ import { ResponsiveDialogContent, ResponsiveDialogFooter } from "@/components/ui
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field } from "@/components/ui/field";
-import { cn } from "@/lib/utils";
 import { privateNotes, VaultThrottledError, VaultUnreadableError } from "@/lib/privateNotes";
 import { MIN_PASSWORD_LENGTH, VaultError, formatRecoveryInput, passwordStrength } from "@/lib/vault";
 import { NewPasswordFields, RecoveryCodeStep } from "./passwordSteps";

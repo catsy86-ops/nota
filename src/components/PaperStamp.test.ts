@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { stampText } from "./PaperStamp";
+import { stampText } from "./stampText";
 
 describe("pieczątka kartki (DW-2): stan zapisu i liczba notatek", () => {
   const at = new Date(2026, 11, 14, 14, 2).getTime();

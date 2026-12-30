@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
-import { inCard, inPapiery, openJournalTool, journalTool, reloadWhenSaved, skipCompanyQuestion } from "./helpers";
+import { expectNoSideways, inCard, inPapiery, openJournalTool, journalTool, reloadWhenSaved, skipCompanyQuestion } from "./helpers";
 
 // H3.4 Zlecenia własne (fuchy): założenie z listy „Zlecenia”, wycena z marżą, statusy, „Niezapłacone”,
 // PDF wyceny, termin w Kalendarzu, „To nie jest zlecenie własne” z „Cofnij”.
@@ -270,4 +270,35 @@ test("R3.2 oś zlecenia: nowe zlecenie zaczyna od wyceny, „Realizacja” ustaw
   await expect(job.getByTestId("site-job-summary")).toContainText("Zrobione");
   await expect(axis.locator('[data-step="work"]')).toHaveAttribute("data-state", "done");
   await expect(axis.locator('[data-step="deposit"]')).toHaveAttribute("data-state", "skipped");
+});
+
+test("zysk: „Inne koszty” wpisane i zamknięte Escape zostają i odejmują się od zysku; 360 px", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  const card = await newJob(page);
+  await addItem(card, "Robocizna", "Wymiana baterii", "1000");
+  const row = card.getByTestId("job-profit");
+  const summary = row.getByTestId("job-profit-summary");
+  await expect(summary).toContainText("1000 zł");
+  await row.getByRole("button", { name: /Zysk/ }).click();
+  const field = row.getByLabel("Inne koszty (np. wynajem, parking)");
+
+  // Bez Entera i bez wyjścia z pola: Escape zamyka całe okno razem z polem.
+  await field.fill("150,50");
+  await expectNoSideways(page);
+  await field.press("Escape");
+  await expect(card).toBeHidden();
+
+  await reloadWhenSaved(page);
+  await page.getByRole("tab", { name: "Dziennik" }).click();
+  await openJournalTool(page, "jobs-open");
+  await page.getByTestId("jobs-dialog").getByRole("button", { name: /Kowalski kran/ }).click();
+  await expect(summary).toContainText("849,50 zł");
+  await row.getByRole("button", { name: /Zysk/ }).click();
+  await expect(field).toHaveValue("150,5");
+
+  // Zły wpis nie kasuje zapisanej kwoty.
+  await field.fill("dużo");
+  await field.press("Enter");
+  await expect(page.getByText("Inne koszty: wpisz kwotę", { exact: false })).toBeVisible();
+  await expect(summary).toContainText("849,50 zł");
 });

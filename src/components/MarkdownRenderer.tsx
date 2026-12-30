@@ -1,7 +1,7 @@
 import { lazy, memo, Suspense, type ComponentType } from "react";
 import { cn } from "@/lib/utils";
 import { IconButton } from "@/components/ui/icon-button";
-import { hasMath } from "@/lib/mathHint";
+import { needsMarkdown } from "@/components/needsMarkdown";
 import type { EmbedContext } from "@/lib/embeds";
 import { Bold, Code, Heading2, Italic, Link2, List, Quote } from "lucide-react";
 
@@ -27,19 +27,6 @@ const Impl = lazy<ComponentType<MarkdownRendererProps>>(() => import("./Markdown
 
 function RawText({ content, className }: MarkdownRendererProps) {
   return <div className={cn("whitespace-pre-wrap wrap-break-word", className)}>{content}</div>;
-}
-
-/**
- * Czy tekst może zawierać składnię Markdown/GFM (nagłówki, listy, linki, `[[wiki]]`, adresy do
- * autolinkowania, tabele, encje…). Ostrożnie: przy wątpliwości idzie pełny renderer.
- */
-const MARKDOWN_HINT = /[*_`#>[\]|~<&\\]|https?:|www\.|@|^\s*(?:[-+]|\d+[.)])\s|^\s*[-=]{2,}\s*$/m;
-
-/** Znacznik bloku `^id` na końcu linii: chowa go tylko renderer Markdown (Faza 3.4). */
-const BLOCK_ID_HINT = /(?:^|\s)\^[\p{L}\p{N}-]{1,32}[ \t]*$/mu;
-
-export function needsMarkdown(content: string): boolean {
-  return MARKDOWN_HINT.test(content) || BLOCK_ID_HINT.test(content) || hasMath(content);
 }
 
 /**

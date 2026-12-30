@@ -89,8 +89,10 @@ function OtherCosts({ siteId, job, sign }: { siteId: string; job: Job; sign: str
   const [shown, setShown] = useState(job.otherCosts);
   // Zmiana z innego urządzenia odświeża pole (w renderze, nie w efekcie).
   if (shown !== job.otherCosts) { setShown(job.otherCosts); setText(amountInput(job.otherCosts)); }
+  const [bad, setBad] = useState(false);
   const commit = () => {
     const v = parseAmount(text, true);
+    setBad(v === undefined);
     if (v === undefined) { toast.error("Inne koszty: wpisz kwotę, np. 150 albo 49,90"); return; }
     const next = v || undefined;
     if (next !== job.otherCosts) setJobOtherCosts(siteId, next);
@@ -107,7 +109,8 @@ function OtherCosts({ siteId, job, sign }: { siteId: string; job: Job; sign: str
     <div className="flex items-center justify-between gap-3">
       <dt className="text-muted-foreground"><label htmlFor={`other-costs-${siteId}`}>Inne koszty (np. wynajem, parking)</label></dt>
       <dd className="flex shrink-0 items-center gap-1.5">
-        <Input id={`other-costs-${siteId}`} inputMode="decimal" value={text} placeholder="0" onChange={(e) => setText(e.target.value)} onBlur={commit}
+        <Input id={`other-costs-${siteId}`} inputMode="decimal" value={text} placeholder="0" onChange={(e) => { setText(e.target.value); setBad(false); }} onBlur={commit}
+          aria-invalid={bad || undefined}
           onKeyDown={(e) => { if (e.key === "Enter") commit(); }} className="h-9 w-24 text-right font-mono tabular-nums coarse:h-11" />
         <span className="text-muted-foreground">{sign}</span>
       </dd>

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { seedNotes } from "./helpers";
+import { overflowing, seedNotes } from "./helpers";
 import { SHIFT_TEST_PATTERNS, SHIFT_TEST_TYPES, withLegacyShifts } from "./helpers/shiftSeed";
 
 // Plan wyglądu i UX 2026-12-13, Faza 0.3: „nic poza krawędzią” przy 360 px. Żaden widoczny element nie wystaje
@@ -27,31 +27,6 @@ async function prepare(page: Page) {
     localStorage.setItem("kaczy.motion.v1", "reduced");
   });
   await page.emulateMedia({ reducedMotion: "reduce" });
-}
-
-/** Opisy elementów, których prawa krawędź jest za oknem (z tolerancją 1 px na zaokrąglenia). */
-function overflowing(page: Page): Promise<string[]> {
-  return page.evaluate(() => {
-    const width = document.documentElement.clientWidth;
-    const scrollable = (el: Element) => {
-      for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
-        const o = getComputedStyle(p).overflowX;
-        if (o === "auto" || o === "scroll") return true;
-      }
-      return false;
-    };
-    const out: string[] = [];
-    for (const el of document.body.querySelectorAll("*")) {
-      const r = el.getBoundingClientRect();
-      if (r.width === 0 || r.height === 0 || r.right <= width + 1) continue;
-      const cs = getComputedStyle(el);
-      if (cs.visibility === "hidden" || cs.display === "contents" || cs.position === "fixed" && r.left >= width) continue;
-      if (scrollable(el)) continue;
-      const id = el.getAttribute("data-testid") ?? el.getAttribute("aria-label") ?? (el.textContent ?? "").trim().slice(0, 30);
-      out.push(`${el.tagName.toLowerCase()}.${String(el.className).split(" ").slice(0, 3).join(".")} „${id}” right=${Math.round(r.right)}`);
-    }
-    return out;
-  });
 }
 
 for (const path of VIEWS) {

@@ -6,7 +6,8 @@ import { X } from "lucide-react";
 
 import { OVERLAY_FADE } from "./overlay-motion";
 import { cn } from "@/lib/utils";
-import { FocusReturn, returnFocus } from "@/components/ui/focus-return";
+import { FocusReturn } from "@/components/ui/focus-return";
+import { returnFocus } from "@/components/ui/return-focus";
 import { OverlayBack } from "@/components/ui/overlay-back";
 
 const Dialog = DialogPrimitive.Root;

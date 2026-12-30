@@ -13,12 +13,9 @@ import { cn } from "@/lib/utils";
 import { cardVariant } from "@/components/ui/card";
 import { DZIEN } from "@/lib/storage/names";
 
-/** Stan zwinięcia osi na tym urządzeniu: "1" rozwinięta, "0" zwinięta; brak — domyślnie (telefon zwinięta). */
-export const TODAY_TIMELINE_KEY = DZIEN.todayTimeline;
-
 function readOpen(): boolean {
   try {
-    const v = localStorage.getItem(TODAY_TIMELINE_KEY);
+    const v = localStorage.getItem(DZIEN.todayTimeline);
     if (v === "1" || v === "0") return v === "1";
   } catch { /* brak pamięci — domyślnie */ }
   return typeof window !== "undefined" && !window.matchMedia?.("(max-width: 767px)").matches;
@@ -51,7 +48,7 @@ export function TodayTimeline({ notes, onOpen }: { notes: Note[]; onOpen: (id: s
 
   const toggle = () => {
     setOpen((o) => {
-      try { localStorage.setItem(TODAY_TIMELINE_KEY, o ? "0" : "1"); } catch { /* bez pamięci stan żyje do odświeżenia */ }
+      try { localStorage.setItem(DZIEN.todayTimeline, o ? "0" : "1"); } catch { /* bez pamięci stan żyje do odświeżenia */ }
       return !o;
     });
   };

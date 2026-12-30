@@ -6,8 +6,9 @@ const shiftsState = vi.hoisted(() => ({ data: { types: [] as unknown[], days: {}
 
 vi.mock("@/lib/shifts", () => ({ useShifts: () => shiftsState.data }));
 
-import { TodayTimeline, TODAY_TIMELINE_KEY } from "./TodayTimeline";
+import { TodayTimeline } from "./TodayTimeline";
 import { localDayKey } from "@/lib/dayDone";
+import { DZIEN } from "@/lib/storage/names";
 
 function noteAt(id: string, title: string, at: number): Note {
   return { id, title, content: "", color: "default", pinned: false, archived: false, trashed: false, trashedAt: null, labels: [], reminder: at, priority: "none", images: [], checklist: [], folderId: null, order: 0, createdAt: at, updatedAt: at };
@@ -18,7 +19,7 @@ function todayAt(h: number, m = 0): number {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m).getTime();
 }
 
-beforeEach(() => localStorage.removeItem(TODAY_TIMELINE_KEY));
+beforeEach(() => localStorage.removeItem(DZIEN.todayTimeline));
 
 afterEach(() => {
   cleanup();
@@ -54,7 +55,7 @@ describe("TodayTimeline", () => {
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
-    expect(localStorage.getItem(TODAY_TIMELINE_KEY)).toBe("0");
+    expect(localStorage.getItem(DZIEN.todayTimeline)).toBe("0");
     cleanup();
     render(<TodayTimeline notes={[noteAt("a", "Termin", todayAt(10))]} onOpen={() => {}} />);
     expect(screen.getByRole("button", { name: /Oś dnia/ }).getAttribute("aria-expanded")).toBe("false");

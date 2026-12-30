@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { render, waitFor } from "@testing-library/react";
 import { MarkdownRendererImpl } from "./MarkdownRendererImpl";
-import { needsMarkdown } from "./MarkdownRenderer";
+import { needsMarkdown } from "./needsMarkdown";
 
 describe("wzory $…$ (plan Notatek 5.4)", () => {
   it("wzór kieruje do pełnego renderera, cena nie", () => {

@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { yjsStore } from "@/lib/yjsStore";
 import { useCanvasData } from "@/lib/canvas/useCanvas";
 import { canvasUndoManager, patchNodes, removeEdges, removeNodes, upsertEdges, upsertNodes } from "@/lib/canvas/yCanvas";
-import type { CanvasData, CanvasEdge, CanvasNode } from "@/lib/canvas/model";
+import type { CanvasEdge, CanvasNode } from "@/lib/canvas/model";
 import type { Note } from "@/lib/types/note";
 import { CanvasMinimap } from "./CanvasMinimap";
 import { CANVAS_COLOR_LABEL, edgePath, fitView, GRID, noteColorOf, snap, zoomAt, type View } from "./canvasGeometry";

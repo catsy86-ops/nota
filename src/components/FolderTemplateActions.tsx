@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { PageActions } from "@/components/PageActions";
-import { templateChoices, type TemplateChoice } from "@/components/QuickTemplates";
+import { templateChoices, type TemplateChoice } from "@/components/templateChoices";
 import { useCustomTemplates } from "@/lib/customTemplates";
 import type { Folder } from "@/hooks/useNotes";
 

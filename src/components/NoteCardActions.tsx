@@ -3,7 +3,7 @@ import { Star, Pin, Palette, Archive, ArchiveRestore, ImagePlus, Copy, Clipboard
 import { toast } from "sonner";
 import { toastWithUndo } from "@/lib/undoToast";
 import { isNoteTextEditOpen, type Note } from "@/hooks/useNotes";
-import type { useNoteViewActions } from "@/hooks/NoteViewActionsContext";
+import type { useNoteViewActions } from "@/hooks/useNoteViewActions";
 import { addSubpage } from "@/lib/subpageActions";
 import { haptic } from "@/lib/haptics";
 import { markPinned } from "@/lib/cardMotion";

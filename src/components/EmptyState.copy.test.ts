@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DESCRIPTIONS, HEADINGS } from "./EmptyState";
+import { DESCRIPTIONS, HEADINGS } from "./emptyStateCopy";
 import type { View } from "@/hooks/useFilteredNotes";
 
 // Widoki, w których `EmptyState` pokazuje pustą listę (bez Grafiku, Nauki i Długów, które mają własne ekrany).

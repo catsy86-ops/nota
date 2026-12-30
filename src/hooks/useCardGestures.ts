@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { useMotionValue, useSpring, useTransform } from "framer-motion";
 import type { Note } from "@/hooks/useNotes";
-import type { useNoteViewActions } from "@/hooks/NoteViewActionsContext";
+import type { useNoteViewActions } from "@/hooks/useNoteViewActions";
 import { haptic } from "@/lib/haptics";
 import { countSwipe, showSwipeLabels } from "@/lib/swipeHint";
 import { runWithoutConfirm } from "@/lib/confirmGate";

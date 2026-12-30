@@ -222,7 +222,7 @@ Dział opisany w jednym miejscu. Refaktor `Index.tsx` i `NoteCard.tsx` (etapy 4 
 - `src/components/ViewControls.tsx` — grupa trzech ikon w nagłówku.
 - `src/components/AppHeader.tsx` — nagłówek (`app-header`, `app-title`).
 - `src/components/NoteGroupSection.tsx` — nagłówek grupy, licznik jako `stamp-tag`.
-- `src/components/EmptyState.tsx` — `HEADINGS` (krótkie etykiety) i `DESCRIPTIONS` (zdania z następnym krokiem).
+- `src/components/emptyStateCopy.ts` — `HEADINGS` (krótkie etykiety) i `DESCRIPTIONS` (zdania z następnym krokiem); rysuje je `EmptyState.tsx`.
 - `src/lib/htmlToMarkdown.ts` — `htmlToMarkdown(html)` (`parseInertHtml` z `trustedTypes.ts` — DOMParser w oknie Trusted Types; wybrane znaczniki).
 - `src/lib/quickCapture.ts` — `scanField`, `applyCapture`, `PREPOSITION_BEFORE_RE`.
 - `src/lib/parkedDrafts.ts` — `addParked`, `removeParked`, `parkedLabel`, `PARKED_MAX` = 20; klucz `kaczy.drafts.v1`. Odczyt i zapis szkicu oraz listy roboczej: `src/lib/noteDraft.ts` (rozdział A3.2 niżej).
@@ -469,7 +469,7 @@ Dział opisany w jednym miejscu. Refaktor `Index.tsx` i `NoteCard.tsx` (etapy 4 
 - **Gdzie jest:**
   - `src/lib/blockRefs.ts` — `blockIdOfLine`, `stripBlockId`, `blockIdOfHeading`, `findBlock` (tekst bloku bez znacznika), `listBlockIds` (kolejność, bez duplikatów), `blockRefQuery` (rozbija `Tytuł#^pre`).
   - `src/components/MarkdownRendererImpl.tsx` — `splitParagraphId` chowa znacznik na końcu akapitu i ustawia `data-block-id`.
-  - `src/components/MarkdownRenderer.tsx` — `needsMarkdown` zwraca `true` dla linii z `^id`, żeby taka notatka przeszła przez renderer, który go chowa (zwykły tekst by go pokazał).
+  - `src/components/needsMarkdown.ts` — `needsMarkdown` zwraca `true` dla linii z `^id`, żeby taka notatka przeszła przez renderer, który go chowa (zwykły tekst by go pokazał).
   - `src/components/WikiEmbed.tsx` — osadzenie `^id` bierze `findBlock`; brak bloku → komunikat „Nie ma bloku ^id”.
   - `src/lib/wikiHeading.ts` — `findBlockElement` i `scrollToHeading` przewijają do `[data-block-id]`, gdy cel zaczyna się od `^`.
   - `src/hooks/useWikiAutocomplete.tsx` — po `#^` podpowiedzi to id bloków z `lookupWikiTarget`, wstawiane jako `[[Tytuł#^id]]`.
@@ -757,7 +757,7 @@ Dział opisany w jednym miejscu. Refaktor `Index.tsx` i `NoteCard.tsx` (etapy 4 
 ## Notatki — wzory matematyczne (plan 5.4, 2026-11-13)
 
 - **Co robi:** w notatce `$x^2$` (w linii) i `$$ … $$` (blok) są wyświetlane jako wzory KaTeX w czytniku i na kaflu. Błędny wzór pokazuje się czerwonym źródłem, reszta notatki działa.
-- **Gdzie:** `src/lib/mathHint.ts` (`hasMath`), `src/lib/markdownMath.ts` (wtyczki `remark-math` i `rehype-katex` plus arkusz KaTeX), `MarkdownRendererImpl.tsx` (`useMathPlugins`), `MarkdownRenderer.tsx` (`needsMarkdown` zna `hasMath`), `vite.config.ts` (`globIgnores`).
+- **Gdzie:** `src/lib/mathHint.ts` (`hasMath`), `src/lib/markdownMath.ts` (wtyczki `remark-math` i `rehype-katex` plus arkusz KaTeX), `MarkdownRendererImpl.tsx` (`useMathPlugins`), `needsMarkdown.ts` (`needsMarkdown` zna `hasMath`), `vite.config.ts` (`globIgnores`).
 - **Jak działa:** `hasMath` stosuje regułę Pandoc: bez spacji po otwierającym i przed zamykającym `$` i bez cyfry po zamykającym, więc „kosztuje $5 i $10” nie jest wzorem. Dopiero wtedy renderer pobiera dynamicznie moduł z KaTeX (do czasu pobrania wzór jest tekstem). KaTeX nie jest w głównej paczce ani w precache (`markdownMath`, `KaTeX_*` w `globIgnores`); po pierwszym użyciu trafia do `static-assets`. `trust` wyłączone, `throwOnError: false`.
 - **Ograniczenia:** offline przed pierwszym użyciem wzór zostaje tekstem. Wzory nie są w edytorze CodeMirror (podgląd tylko w czytniku i na kaflu), nie ma ich w eksporcie HTML/PDF. Notatka z prawdziwym wzorem i ceną w formie `$5 i $10` w jednej linii może zinterpretować cenę jako wzór.
 - **Testy:** `src/lib/mathHint.test.ts`, `src/components/MarkdownRenderer.math.test.tsx`; `e2e/bundle.spec.ts` (budżety) przechodzi.
@@ -923,7 +923,7 @@ Dział opisany w jednym miejscu. Refaktor `Index.tsx` i `NoteCard.tsx` (etapy 4 
 ## Notatki — szablony list codziennych (NN-2, 2026-12-10)
 
 - **Co robi.** W pasku szablonów nad pustą nową notatką jest chip „Listy” z menu: Zakupy, Do spakowania, Sprzątanie, Do zrobienia w domu, Prezenty, Lista leków. Wybór tworzy notatkę z listą zadań. Zakupy, pakowanie i sprzątanie są podzielone na działy (np. Warzywa i owoce, Nabiał, Chemia). Te same listy są w menu „/” („Lista: Zakupy” itd.) jako Markdown i można je ustawić jako domyślny szablon folderu.
-- **Gdzie jest.** Dane i zamiana w `src/lib/listTemplates.ts` (`LIST_TEMPLATES`, `listTemplateChecklist`, `listTemplateMarkdown`); menu w `QuickTemplates.tsx` (`DropdownMenu`), wybór dla folderu w `templateChoices` (id `list-<id>`); pozycje „/” w `slashCommands` (`src/lib/slashMenu.ts`).
+- **Gdzie jest.** Dane i zamiana w `src/lib/listTemplates.ts` (`LIST_TEMPLATES`, `listTemplateChecklist`, `listTemplateMarkdown`); menu w `QuickTemplates.tsx` (`DropdownMenu`), wybór dla folderu w `templateChoices` (`templateChoices.ts`, id `list-<id>`); pozycje „/” w `slashCommands` (`src/lib/slashMenu.ts`).
 - **Jak działa.** Dział to pozycja główna listy, a produkty są pod nim podzadaniami (`indent: 1`). Odhaczenie działu odhacza jego produkty (`toggleChecklistItem`). Odhaczone schodzą do „ukończonych” na dole, a „Usuń ukończone” (z „Cofnij”) czyści kupione — notatka zostaje na następny raz. „Odznacz wszystkie” obok (B2.3 planu końcowego, 2026-12-17, `uncheckAll` w `ChecklistEditor.tsx`, z „Cofnij”; test `ChecklistEditor.uncheck.test.tsx`) przywraca całą listę do zrobienia — lista wielokrotna (zakupy, pakowanie) bez przepisywania. W „/” dział to `### nazwa`, a pozycje to `- [ ] …`. Wstawka zaczyna się od nowej linii.
 - **Ograniczenia.** Pozycje to przykłady do podmiany. Nie ma osobnego stanu „kupione do następnych zakupów” — użyj „Usuń ukończone” albo „Odznacz wszystkie”. Zwijanie podzadań i przeciąganie działu z produktami — jeszcze nie (B2.3).
 - **Testy.** `src/lib/listTemplates.test.ts`, `src/lib/slashMenu.test.ts` („lista zakupów…”); e2e `e2e/notes-undo-lists-stamp.spec.ts` („Listy” → „Zakupy”).

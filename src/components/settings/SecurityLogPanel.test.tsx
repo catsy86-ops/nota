@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { SecurityLogPanel, SECURITY_KIND_TEXT } from "./SecurityLogPanel";
+import { SecurityLogPanel } from "./SecurityLogPanel";
+import { SECURITY_KIND_TEXT } from "./securityKindText";
 import type { SecurityEvent } from "@/lib/diagnostics";
 
 describe("SecurityLogPanel (S6.3)", () => {

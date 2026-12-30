@@ -52,7 +52,8 @@ function DayForm({ dayKey, entry, second, types, onOpenChange }: DayDialogProps 
     if (!moveFocus.current) return;
     moveFocus.current = false;
     if (open) section.current?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')?.focus();
-    else addButton.current?.focus();
+    // Bez przycisku „Dodaj drugą zmianę” (pierwsza to „Wolne”) fokus idzie na wybraną zmianę.
+    else (addButton.current ?? document.querySelector<HTMLElement>('[role="dialog"] [role="radio"][aria-checked="true"]'))?.focus();
   }, [open]);
 
   const date = parseDayKey(dayKey);

@@ -219,3 +219,56 @@ export async function skipCompanyQuestion(page: Page) {
     if (!localStorage.getItem("kaczy.study.seller.v1")) localStorage.setItem("kaczy.study.seller.v1", JSON.stringify({ name: "", nip: "", address1: "", address2: "", asked: true }));
   });
 }
+
+/** Opisy elementów, których prawa krawędź jest za oknem (z tolerancją 1 px na zaokrąglenia). */
+export function overflowing(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const width = document.documentElement.clientWidth;
+    const scrollable = (el: Element) => {
+      for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+        const o = getComputedStyle(p).overflowX;
+        if (o === "auto" || o === "scroll") return true;
+      }
+      return false;
+    };
+    const out: string[] = [];
+    for (const el of document.body.querySelectorAll("*")) {
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0 || r.right <= width + 1) continue;
+      const cs = getComputedStyle(el);
+      if (cs.visibility === "hidden" || cs.display === "contents" || cs.position === "fixed" && r.left >= width) continue;
+      if (scrollable(el)) continue;
+      const id = el.getAttribute("data-testid") ?? el.getAttribute("aria-label") ?? (el.textContent ?? "").trim().slice(0, 30);
+      out.push(`${el.tagName.toLowerCase()}.${String(el.className).split(" ").slice(0, 3).join(".")} „${id}” right=${Math.round(r.right)}`);
+    }
+    return out;
+  });
+}
+
+/** Na telefonie nic nie przewija się w bok i nie wystaje za prawą krawędź okna. */
+export async function expectNoSideways(page: Page): Promise<void> {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), "przewijanie w bok strony").toBeLessThanOrEqual(0);
+  await expect.poll(() => overflowing(page), { message: "elementy za prawą krawędzią" }).toEqual([]);
+}
+
+/** Otwarte okno albo arkusz nie przewija się w bok. */
+export async function expectNoSidewaysIn(box: Locator): Promise<void> {
+  expect(await box.evaluate((el) => el.scrollWidth - el.clientWidth), "przewijanie w bok okna").toBeLessThanOrEqual(0);
+}
+
+/**
+ * Pole godziny nie ucina wartości: jest co najmniej tak szerokie, jak ta sama kontrolka o naturalnej szerokości.
+ * `scrollWidth` tu nie pomaga — części pola `time` leżą w ukrytym drzewie przeglądarki i ucinają się po cichu.
+ */
+export async function expectWholeValue(field: Locator): Promise<void> {
+  const short = await field.evaluate((el: HTMLInputElement) => {
+    const copy = el.cloneNode() as HTMLInputElement;
+    copy.value = el.value;
+    Object.assign(copy.style, { position: "absolute", visibility: "hidden", width: "max-content", minWidth: "0", flex: "none" });
+    el.after(copy);
+    const missing = copy.offsetWidth - el.offsetWidth;
+    copy.remove();
+    return missing;
+  });
+  expect(short, "brakujące piksele w polu godziny").toBeLessThanOrEqual(0);
+}

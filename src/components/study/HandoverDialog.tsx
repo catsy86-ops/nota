@@ -8,10 +8,7 @@ import type { SiteInfo } from "@/lib/study/sites";
 import { sitePack } from "@/lib/study/trades/registry";
 import type { DocLang } from "@/lib/study/docLang";
 import { DocLangPicker } from "./DocLangPicker";
-
-/** „Łazienka, Kuchnia” — pomieszczenia z podpisu częściowego; usuniętych nie ma już jak nazwać. */
-export const signedRooms = (scope: readonly string[] | undefined, rooms: readonly { id: string; name: string }[]) =>
-  rooms.filter((r) => scope?.includes(r.id)).map((r) => r.name).join(", ") || "część budowy";
+import { signedRooms } from "./signedRooms";
 
 /**
  * B4 planu Pracy 2026-12-23: protokół odbioru w jednym oknie zamiast czterech przycisków w „Papierach” — zakres, podpis

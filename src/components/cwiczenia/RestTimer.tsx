@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { REST_OPTIONS, restLabel, setRestSeconds, useRestSeconds } from "@/lib/training/restPrefs";
 import { haptic } from "@/lib/haptics";

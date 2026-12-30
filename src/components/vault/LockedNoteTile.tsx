@@ -8,7 +8,7 @@ import { pl } from "date-fns/locale";
 import { colorClasses } from "@/components/ColorPicker";
 import { durationOf } from "@/lib/reminderDuration";
 import { ReminderBadge } from "@/components/ReminderPicker";
-import { useNoteViewActions } from "@/hooks/NoteViewActionsContext";
+import { useNoteViewActions } from "@/hooks/useNoteViewActions";
 import { privateNotes, type VaultPhase } from "@/lib/privateNotes";
 import { vaultUi } from "@/lib/vaultUi";
 import { cascadeDelay } from "@/lib/cardMotion";

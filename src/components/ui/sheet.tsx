@@ -7,7 +7,8 @@ import * as React from "react";
 
 import { OVERLAY_FADE } from "./overlay-motion";
 import { cn } from "@/lib/utils";
-import { FocusReturn, returnFocus } from "@/components/ui/focus-return";
+import { FocusReturn } from "@/components/ui/focus-return";
+import { returnFocus } from "@/components/ui/return-focus";
 import { OverlayBack } from "@/components/ui/overlay-back";
 import { SNAP_MAX_HEIGHT, snapDecision, type SheetSnap } from "@/components/ui/sheet-snap";
 import { isMotionReduced } from "@/lib/motionPref";

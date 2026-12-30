@@ -65,7 +65,7 @@ function Field({ notes, onOpen }: Props) {
             <li key={h.id}>
               <Button type="button" variant="outline" onClick={() => onOpen(h.id)} className="h-auto min-h-11 w-full flex-col items-start gap-0.5 whitespace-normal px-3 py-2 text-left font-normal">
                 <span className="w-full truncate font-medium"><Marked text={h.title || "(bez tytułu)"} terms={words} /></span>
-                {h.snippet && <span className="ui-hint line-clamp-2 break-words"><Marked text={h.snippet} terms={words} /></span>}
+                {h.snippet && <span className="ui-hint line-clamp-2 w-full wrap-anywhere"><Marked text={h.snippet} terms={words} /></span>}
                 {archived.has(h.id) && <span className="ui-meta">W Archiwum</span>}
               </Button>
             </li>

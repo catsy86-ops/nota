@@ -129,7 +129,7 @@ export function useExternalImport() {
       setError(err instanceof Error ? err.message : "Nie udało się odczytać plików");
       setStage("pick");
     }
-  }, []);
+  }, [reset]);
 
   const confirm = useCallback(async () => {
     if (!plan || !plan.notes.length) return;

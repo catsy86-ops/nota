@@ -406,7 +406,7 @@ Plan: `docs-zrobione/nowyplan.md`, Etap 5 (punkty 5.1–5.10). Punkty przejęte 
 - **5.8 Okruszki.** `ViewTitle` ma właściwość `crumbs`. Na komputerze pokazuje „Dom › Remont ›”, a na telefonie samo „‹ Remont” (44 px). Dane liczą `folderCrumbs` (przodkowie folderu po `parentId`, odporne na pętlę) i `labelCrumbs` (rodzice etykiety zagnieżdżonej) w `src/lib/breadcrumbs.ts`. Tytuł widoku etykiety zagnieżdżonej to teraz ostatni człon („#płytki”), a pełna ścieżka jest w okruszkach.
 - **5.9 Domyślny szablon folderu.**
   - Folder ma pole `templateId?` (jedna wartość LWW w mapie `folders` w Yjs: `FOLDER_SCALAR_FIELDS`, `yFolderFromPlain`, `plainFromYFolder`, `folderSchema` w kopii). `patchFolder` z `undefined` usuwa pole z dokumentu.
-  - W widoku folderu akcje główki (`FolderTemplateActions.tsx`) mają wybór szablonu (wbudowane z `TEMPLATES` i własne, `templateChoices` w `QuickTemplates.tsx`; zmiana z „Cofnij”) i przycisk „Nowa: <szablon>”. Przycisk tworzy notatkę w tym folderze i otwiera ją do edycji bez zmiany widoku.
+  - W widoku folderu akcje główki (`FolderTemplateActions.tsx`) mają wybór szablonu (wbudowane z `TEMPLATES` i własne, `templateChoices` w `templateChoices.ts`; zmiana z „Cofnij”) i przycisk „Nowa: <szablon>”. Przycisk tworzy notatkę w tym folderze i otwiera ją do edycji bez zmiany widoku.
 - **5.10 „Cofnij” i Esc.**
   - Przywrócenie wersji ma toast z „Cofnij” (wraca do treści sprzed przywrócenia, która i tak trafia do historii; `handleRestoreVersion` w `Index.tsx`). Rozwijanie wersji ma `aria-expanded` (`VersionHistoryDialog.tsx`).
   - Płótno (`DrawingCanvas.tsx`) przy niezapisanych kreskach nie zamyka się po cichu na Esc, klik w tło ani „×”. Pokazuje pasek „Rysunek nie jest zapisany” z przyciskami „Zapisz rysunek”, „Porzuć” i „Rysuj dalej”.
@@ -1155,7 +1155,7 @@ Plan: `docs-zrobione/plan-ui-motywy-2026-10-27.md`. Faza 0 porządkuje, jak skó
 ## Wspólne — fokus wraca po zamknięciu okna (audyt E5, 2026-12-23)
 
 - **Co robi.** Po zamknięciu okna, arkusza albo potwierdzenia fokus wraca do elementu, który je otworzył. Wcześniej spadał na `<body>` i następny Tab zaczynał od góry strony (WCAG 2.4.3).
-- **Gdzie.** `src/components/ui/focus-return.tsx` (`FocusReturn`, `returnFocus`), podpięte w `dialog.tsx`, `sheet.tsx` i `alert-dialog.tsx`.
+- **Gdzie.** `src/components/ui/focus-return.tsx` (`FocusReturn`), `ui/return-focus.ts` (`returnFocus`), podpięte w `dialog.tsx`, `sheet.tsx` i `alert-dialog.tsx`.
 - **Jak działa.** Okna są sterowane stanem, bez `Trigger`, więc Radix nie zna otwierającego. `FocusReturn` zapamiętuje `document.activeElement` w renderze treści, zanim pole z `autoFocus` go przejmie. Gdy okno otwarto z menu, liczy się przycisk menu. Gdy otwierającego już nie ma, fokus dostaje okno pod spodem albo `<main>`.
 - **Ograniczenia i pułapki.** Własne `onCloseAutoFocus` z `preventDefault()` ma pierwszeństwo. Jeśli kod zdążył postawić fokus gdzie indziej, nic się nie zmienia. Safari nie ustawia fokusu na stukniętym przycisku, tylko na najbliższym panelu nad nim, więc tam fokus wraca. Na telefonie fokus nie wraca do pola tekstowego, bo wysunąłby klawiaturę.
 - **Testy.** `e2e/work-screens.spec.ts` („E5”) i testy fokusu w pozostałych plikach e2e.

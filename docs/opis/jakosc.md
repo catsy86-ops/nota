@@ -263,7 +263,7 @@ Kalendarz: `aria-live` zostaje — nagłówek miesiąca (`ReminderCalendarView.t
 ## Podział `pages/Index.tsx` (F3, plan mobile 2026-10-28)
 
 - **Co zmieniono.** Z `src/pages/Index.tsx` wydzielono dwie rzeczy. (1) Definicje leniwych widoków i dialogów oraz stałą `VIEW_ORDER` przeniesiono do `src/pages/indexViews.ts` — bez zmian, te same importy dynamiczne, więc podział na paczki się nie zmienia. (2) Pięć kart widoku Dziś (Grafik, przypomnienia, Praca, powtórki, przegląd tygodnia) przeniesiono do `src/components/review/TodayCards.tsx` jako komponent `TodayCards`, który dostaje dane i akcje jako propsy.
-- **Dlaczego tak.** Karty Dziś mają własne granice błędów i wąski zestaw zależności, więc wydzielenie nie zmienia zachowania. `StudyDueRows` jest też w widoku Terminy, więc jego `lazy` żyje w `TodayCards` i jest eksportowany do `Index` (jedna definicja, bez duplikatu).
+- **Dlaczego tak.** Karty Dziś mają własne granice błędów i wąski zestaw zależności, więc wydzielenie nie zmienia zachowania. `StudyDueRows` jest też w widoku Terminy, więc jego `lazy` żyje w `review/studyDueRowsPart.ts` i jest importowany przez `TodayCards` i `RemindersView` (jedna definicja, bez duplikatu).
 - **Terminy (drugi etap).** Blok widoku Terminy (kafle/lista, nowy termin, grupy, prognoza serii) przeniesiono do `src/components/reminders/RemindersView.tsx` (`RemindersView`). Siatkę kafli dostaje jako prop `renderGrid`, bo siatka notatek nadal żyje w `Index`. `NewReminderButton` i `SeriesForecastSection` przeniesiono do tego pliku razem z blokiem.
 - **Czego nie ruszono.** Siatka notatek, zaznaczanie, przeciąganie i pozostałe widoki nadal są w `Index`. Plik spadł z 1240 do ok. 1120 linii — podział jest częściowy.
 - **Gdzie.** `src/pages/Index.tsx` (widżet zostaje w `Index`, bo sprawdza inny widok), `src/pages/indexViews.ts`, `src/components/review/TodayCards.tsx`, `src/components/reminders/RemindersView.tsx`.
@@ -781,7 +781,7 @@ W `Index.tsx` także: `openSettingsTab(tab)` dla pasków stanu danych i synchron
 ## Bezpieczeństwo — reagowanie, wyłącznik awaryjny, zdarzenia (S6.1–S6.4, 2026-11-25)
 
 - **Co robi:** w Ustawieniach → Kopia i dane → O aplikacji jest opcja „Aplikacja działa źle? Pobierz pliki od nowa”. Działa w dwóch krokach: wyrejestrowuje service workera, kasuje pliki aplikacji i wczytuje stronę z sieci, a notatki zostają. Nowa sekcja „Zdarzenia bezpieczeństwa” pokazuje dziennik `kaczy.security.log.v1` po polsku, najnowsze na górze (5, po rozwinięciu wszystkie). Procedury incydentów są w `docs/reagowanie.md`, lista kontrolna przeglądu rocznego w `docs/model-zagrozen.md` §7.
-- **Gdzie jest:** `resetAppFiles`, `isAppFileCache` w `src/lib/resetAppFiles.ts` (poza kodem startowym), przycisk w `src/components/AboutPanel.tsx`, `src/components/settings/SecurityLogPanel.tsx` (`SECURITY_KIND_TEXT`) w `BackupSettings.tsx`.
+- **Gdzie jest:** `resetAppFiles`, `isAppFileCache` w `src/lib/resetAppFiles.ts` (poza kodem startowym), przycisk w `src/components/AboutPanel.tsx`, `src/components/settings/SecurityLogPanel.tsx` (teksty `SECURITY_KIND_TEXT` w `securityKindText.ts`) w `BackupSettings.tsx`.
 - **Jak działa:** kasowane są tylko pamięci z plikami aplikacji: `workbox-precache*`, `static-assets`, `html-navigations`, `media-assets`, `skin-fonts`, `pdf-fonts`, `ocr-engine`, `mermaid-engine`. Zostają `share-inbox-v1` (udostępnione pliki) i `notki-push` (znaczniki powiadomień). Bez sieci i przy niezapisanej zmianie opcja odmawia z komunikatem. Stan skarbca, urządzenia i data kopii mają już swoje sekcje, więc S6.3 dokłada tylko dziennik.
 - **Ograniczenia i pułapki:** nowa pamięć z plikami aplikacji w `vite.config.ts` wymaga dopisania do `APP_FILE_CACHES`, inaczej wyłącznik jej nie wyczyści.
 - **Testy:** `src/lib/registerSW.test.ts` („resetAppFiles”), `src/components/settings/SecurityLogPanel.test.tsx`.
@@ -1272,3 +1272,8 @@ Sterta z notatkami 29,4 MB, po przejściu wszystkich działów 35,2 MB.
   - `sw.js` rośnie o listę skrótów (razem ok. 16 KB gzip).
   - Duża zmiana w kodzie startowym nadal pobiera cały jego plik (ok. 350 KB).
 - **Testy.** `src/lib/swDelta.test.ts`. Pomiar 29.12: dwa buildy różniące się jedną linią, prawdziwa aktualizacja w Chromium i WebKit, potem start bez sieci.
+
+## Ostrzeżenia ESLint i testy zależne od czasu
+
+- **Fast Refresh.** Stałe, czyste funkcje i hooki używane obok komponentu leżą w osobnym pliku `.ts` obok niego (np. `shifts/shiftTime.ts`, `ui/button-variants.ts`, `hooks/useNoteViewActions.ts`), a nie w `.tsx`. Zostało 6 ostrzeżeń `react-refresh/only-export-components`: `colorClasses` (`ColorPicker.tsx`), `moveRadio` (`SettingsShared.tsx`), `cardVariant` (`ui/card.tsx`, ponad sto importów) i trzy hooki w `hooks/NotesProvider.tsx` (podmieniane w testach przez `vi.mock`).
+- **Testy z historią przeglądarki.** jsdom wysyła `popstate` po dwóch zagnieżdżonych `setTimeout(0)`. `src/lib/overlayHistory.test.ts` czeka na same zdarzenia (licznik zarejestrowany w `vi.hoisted`, przed słuchaczem modułu), nie na stały czas.

@@ -172,7 +172,7 @@ export function DayTimeline({ showNow = false, occurrences, titleOf, shift, prev
         <div className={cn("flex-1 min-w-0 py-1 space-y-1.5", onAddAt && "pointer-events-none relative *:pointer-events-auto")}>
           {/* Przerwa jako znacznik z godzinami, nie tylko jaśniejszy pasek (K2.7). */}
           {pieces.filter((p) => !p.work && Math.floor(p.from / 60) === h).map((p) => (
-            <span key={`break-${p.from}`} className="block text-2xs italic text-muted-foreground">
+            <span key={`break-${p.from}`} className={cn("block text-2xs italic text-muted-foreground", blocks && "text-right")}>
               przerwa {clockOf(p.from)}–{clockOf(p.to)}
             </span>
           ))}

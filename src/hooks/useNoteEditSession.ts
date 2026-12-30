@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { beginNoteTextEdit, endNoteTextEdit, getNoteYText, type ChecklistItem, type Note } from "@/hooks/useNotes";
-import type { useNoteViewActions } from "@/hooks/NoteViewActionsContext";
+import type { useNoteViewActions } from "@/hooks/useNoteViewActions";
 import { useDraftAutosave } from "@/hooks/useDraftAutosave";
 import { useLiveNoteText } from "@/hooks/useLiveNoteText";
 import { useWikiAutocomplete } from "@/hooks/useWikiAutocomplete";

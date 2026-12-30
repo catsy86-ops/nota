@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 import { BottomSheetMarker } from "@/lib/bottomSheets";
-import { toast, Toaster } from "./sonner";
+import { toast } from "sonner";
+import { Toaster } from "./sonner";
 
 // Etap 7 (nowy plan 4.5): otwarty arkusz dolny oznacza <html data-bottom-sheet>, a CSS w index.css
 // przenosi wtedy toasty na górę ekranu telefonu (bez przebudowy Toastera, która przewijała listę).

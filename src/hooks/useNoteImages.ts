@@ -2,7 +2,7 @@ import { barFill } from "@/lib/barFill";
 import { createElement, useRef } from "react";
 import { toast } from "sonner";
 import type { Note } from "@/hooks/useNotes";
-import type { useNoteViewActions } from "@/hooks/NoteViewActionsContext";
+import type { useNoteViewActions } from "@/hooks/useNoteViewActions";
 import type { NoteEditSession } from "@/hooks/useNoteEditSession";
 import { useLatestRef } from "@/hooks/useLatestRef";
 import { hasTooManyPixels, pixelLimitNotice, prepareImageOrReason } from "@/lib/imagePrepare";

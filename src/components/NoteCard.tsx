@@ -28,7 +28,7 @@ const DrawingCanvas = lazyPart(() => import("./DrawingCanvas").then((m) => ({ de
 import { useTrashCountdown } from "@/hooks/useTrashCountdown";
 import { useViewPrefs, readingTimeMin } from "@/lib/viewPrefs";
 import { useNotesMeta } from "@/hooks/NotesProvider";
-import { useNoteViewActions } from "@/hooks/NoteViewActionsContext";
+import { useNoteViewActions } from "@/hooks/useNoteViewActions";
 import { useLatch } from "@/hooks/useLatch";
 import { useOriginFromTile } from "@/hooks/useOriginFromTile";
 import { backlinksOf } from "@/lib/wikiLinks";

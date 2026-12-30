@@ -381,5 +381,5 @@ Dział opisany w jednym miejscu. Przypomnienie to termin na notatce; z jego zapi
   - **`.ics`:** eksport daje prawdziwe `DTEND` i `X-NOTATNIK-DURATION`. Termin bez czasu trwania ma dalej zastępcze 15 minut, a import poznaje je po `UID` z `@notatnik` i braku znacznika. Import czyta `DTEND` albo `DURATION`; zdarzenie na dobę i dłużej zostaje samym początkiem.
   - **Kolizja z Grafikiem:** `termConflict` ostrzega także, gdy termin zaczyna się przed zmianą i na nią zachodzi, również następnego dnia po północy. Zapis zostaje dozwolony.
 - **Ograniczenia.** Pasek nowej notatki nie ma pola „Trwa”; w wyborze terminu jest ono tylko przy zapisanej notatce (`note`). Czasu trwania nie rozpoznaje się z tekstu. Gdy starsza wersja usunie termin i ustawi nowy, stary czas trwania zostaje; gubi go tylko zapis całej notatki w starszej wersji (przywrócenie z kopii).
-- **Testy.** `src/lib/reminderDuration.test.ts` (zakres, dokument, starsza wersja, „Cofnij”, seria, `.ics`, kolizja), `ReminderQuickAddDialog.edit.test.tsx`.
+- **Testy.** `src/lib/reminderDuration.test.ts` (zakres, dokument, starsza wersja, „Cofnij”, seria, `.ics`, kolizja), `ReminderQuickAddDialog.edit.test.tsx`. E2e: `e2e/calendar-week-axis.spec.ts` (blok na osi tygodnia), `e2e/reminder-duration-phone.spec.ts` (360 px: „Do godziny…”, blok na osi dnia).
 - **Commit.** `94194a6e` (2026-12-30).

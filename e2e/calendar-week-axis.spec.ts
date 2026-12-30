@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect } from "@playwright/test";
+import { reloadWhenSaved } from "./helpers";
 
 // K3.6: tydzień z osią godzin na xl. Środa 14.10.2026 — kolumna 2 (pn = 0), piątek = kolumna 4.
 
@@ -65,6 +66,26 @@ test.describe("komputer (xl)", () => {
     await expect(page.getByTestId("axis-range")).toHaveText("12–18 października");
     await page.getByRole("button", { name: "Następny zakres: tydzień" }).click();
     await expect(page.getByTestId("axis-range")).toHaveText("19–25 października");
+  });
+
+  test("„Trwa”: termin z czasem trwania jest na osi blokiem tej długości, także po przeładowaniu", async ({ page }) => {
+    await page.goto("/kalendarz");
+    await page.getByRole("button", { name: "Dodaj termin" }).click();
+    await page.getByLabel("Treść nowej notatki z terminem").fill("montaż");
+    await page.getByLabel("Godzina przypomnienia").fill("10:00");
+    await page.getByLabel("Trwa", { exact: true }).selectOption({ label: "1 h 30 min" });
+    await page.getByRole("button", { name: /Utwórz notatkę z terminem/ }).click();
+    await reloadWhenSaved(page);
+    await page.getByRole("radio", { name: "Tydzień", exact: true }).click();
+
+    const col = page.locator('[data-week-col="2"]');
+    const block = col.getByRole("button", { name: "Edytuj termin: montaż, 10:00–11:30" });
+    await expect(block).toBeVisible();
+    // Oś od 7:00, godzina to 44 px: początek 3 godziny niżej, wysokość półtorej.
+    await expect.poll(async () => {
+      const [b, c] = [await block.boundingBox(), await col.boundingBox()];
+      return b && c ? [Math.round(b.y - c.y), Math.round(b.height)] : null;
+    }).toEqual([132, 66]);
   });
 
   test("oś tygodnia przechodzi axe (WCAG 2.2 AA)", async ({ page }) => {

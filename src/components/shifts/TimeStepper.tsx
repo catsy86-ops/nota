@@ -3,20 +3,10 @@ import { Minus, Plus } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useLatestRef } from "@/hooks/useLatestRef";
+import { shiftTime } from "./shiftTime";
 
 const HM = /^([01]?\d|2[0-3]):[0-5]\d$/;
 const STEP = 15;
-const DAY = 24 * 60;
-
-const pad = (n: number) => String(n).padStart(2, "0");
-
-/** „HH:MM” ± `delta` minut, zawijane przez północ. */
-export function shiftTime(hm: string, delta: number): string {
-  const [h, m] = hm.split(":").map(Number);
-  const t = (((h * 60 + m + delta) % DAY) + DAY) % DAY;
-  return `${pad(Math.floor(t / 60))}:${pad(t % 60)}`;
-}
-
 interface TimeStepperProps {
   id: string;
   label: string;

@@ -99,7 +99,8 @@ export default defineConfig(() => ({
         // Fonty: offline potrzebne są tylko podzbiory łacińskie (polski siedzi
         // w latin-ext); cyrylica/greka/wietnamski i tak ładują się tylko na żądanie.
         // Kroje stylów (Plan, Neon, Zorza, Miedź) i kroje tekstu do wyboru poza precache — pobiera je dopiero wybrany styl,
-        // potem trzyma `skin-fonts` niżej. Logo „G” używa Unbounded latin (wght), więc ten plik zostaje w precache.
+        // potem trzyma `skin-fonts` niżej. Tak samo Unbounded (nagłówki Neonu i Głębi) i JetBrains Mono (liczby; do pierwszego pobrania
+        // zastępuje je systemowa czcionka o stałej szerokości) — 2026-12-30, odzyskane ok. 104 KiB precache.
         globIgnores: [
           "**/screenshot-wide.png",
           // Skrypty wczytywane przez sam worker (`importScripts`): przeglądarka trzyma je razem z nim.
@@ -111,7 +112,7 @@ export default defineConfig(() => ({
           "**/apple-touch-icon.png",
           "**/*-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese}-*.woff2",
           "**/{barlow-condensed,fraunces,bricolage-grotesque,inter,nunito,atkinson-hyperlegible-next,literata,manrope,lexend}-*.woff2",
-          "**/unbounded-latin-ext*.woff2",
+          "**/{unbounded,jetbrains-mono}-*.woff2",
           // Zapasowy format czcionek: każda obsługiwana przeglądarka bierze woff2 z tej samej reguły (30 KB, 2026-12-29).
           "**/*.woff",
           // Eksport PDF (jsPDF + html2canvas + purify + index.es) i Statystyki: ~1,1 MB, rzadko używane.
@@ -209,7 +210,7 @@ export default defineConfig(() => ({
             options: { cacheName: "pdf-fonts", expiration: { maxEntries: 4, maxAgeSeconds: 60 * 60 * 24 * 365 } },
           },
           {
-            urlPattern: ({ url }) => /\/(barlow-condensed|fraunces|bricolage-grotesque|unbounded-latin|inter|nunito|atkinson-hyperlegible-next|literata|manrope|lexend)-[^/]*\.woff2$/.test(url.pathname),
+            urlPattern: ({ url }) => /\/(barlow-condensed|fraunces|bricolage-grotesque|unbounded-latin|jetbrains-mono|inter|nunito|atkinson-hyperlegible-next|literata|manrope|lexend)-[^/]*\.woff2$/.test(url.pathname),
             handler: "CacheFirst",
             options: { cacheName: "skin-fonts", expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 365 } },
           },

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import { ShieldAlert, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -7,21 +7,12 @@ import { Dialog, DialogDescription, DialogHeader, DialogTitle } from "@/componen
 import { MissingHint } from "@/components/ui/missing-hint";
 import { ResponsiveDialogContent, ResponsiveDialogFooter } from "@/components/ui/responsive-dialog";
 import { NewPasswordFields, RecoveryCodeStep } from "@/components/vault/passwordSteps";
-import { backupSealFlag, clearBackupKey, createBackupKey, readBackupKey, saveBackupKey, type BackupKey } from "@/lib/backup/backupKey";
+import { clearBackupKey, createBackupKey, readBackupKey, saveBackupKey, type BackupKey } from "@/lib/backup/backupKey";
 import { toastWithUndo } from "@/lib/undoToast";
 import { cn } from "@/lib/utils";
 import { MIN_PASSWORD_LENGTH, passwordStrength } from "@/lib/vault";
 import { Section } from "./SettingsShared";
-
-/** `broken`: szyfrowanie włączone, a klucza nie ma — kopie się nie robią, dopóki nie ustawi się hasła od nowa. */
-type SealState = "off" | "on" | "broken";
-
-export function useBackupSeal() {
-  const [state, setState] = useState<SealState>(() => (backupSealFlag() ? "on" : "off"));
-  const refresh = useCallback(() => readBackupKey().then((k) => setState(k ? "on" : "off"), () => setState("broken")), []);
-  useEffect(() => { void refresh(); }, [refresh]);
-  return { state, refresh };
-}
+import { useBackupSeal } from "./useBackupSeal";
 
 const RECOVERY = {
   intro: "Ten kod otworzy kopie, gdy zapomnisz hasła. Widzisz go tylko teraz. Zapisz go poza urządzeniem (wydruk, menedżer haseł). Szyfrowanie włączy się dopiero po naciśnięciu „Włącz szyfrowanie”.",

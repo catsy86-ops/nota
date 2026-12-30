@@ -258,12 +258,13 @@ export function WeekTimeline({ from: firstDay, dayCount, byDay, titleOf, shiftOf
                       ...(laneCount > 1 ? { left: `calc(0.25rem + (100% - 0.5rem) * ${lane / laneCount})`, right: "auto", width: `calc((100% - 0.5rem) / ${laneCount} - 1px)` } : {}),
                       transform: moving && offset ? `translate(${offset.dx}px, ${offset.dy}px)` : undefined,
                       zIndex: moving ? 10 : undefined,
-                      touchAction: "none",
+                      // Długi blok zajmuje pół ekranu: palec na nim przewija stronę, a nie przenosi termin.
+                      touchAction: occ.duration ? undefined : "none",
                       // Przeciągany chip zostaje w DOM swojej kolumny, a wizualnie leci nad inną — bez tego
                       // `elementFromPoint` trafiałby w niego i kolumną byłaby stara. Przechwycenie wskaźnika działa dalej.
                       pointerEvents: moving ? "none" : undefined,
                     }}
-                    onPointerDown={(e) => onPointerDown(e, occ)}
+                    onPointerDown={(e) => { if (e.pointerType !== "touch" || !occ.duration) onPointerDown(e, occ); }}
                     onPointerMove={(e) => onPointerMove(e, occ)}
                     onPointerUp={(e) => onPointerUp(e, occ)}
                     onPointerCancel={() => { dragRef.current = null; setOffset(null); }}

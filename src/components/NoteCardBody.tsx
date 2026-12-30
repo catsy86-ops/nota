@@ -6,7 +6,7 @@ import { formatSnoozeUntil } from "@/lib/reminderTime";
 import { format } from "date-fns";
 import { pl } from "date-fns/locale";
 import type { Note } from "@/hooks/useNotes";
-import type { useNoteViewActions } from "@/hooks/NoteViewActionsContext";
+import type { useNoteViewActions } from "@/hooks/useNoteViewActions";
 import { trashCountdownShort } from "@/lib/trashCountdownLabels";
 import type { useTrashCountdown } from "@/hooks/useTrashCountdown";
 import { backlinksOf } from "@/lib/wikiLinks";

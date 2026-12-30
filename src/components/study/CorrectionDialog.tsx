@@ -12,7 +12,8 @@ import { computeInvoice, rateText, VAT_RATES, type InvoiceLine, type VatRate } f
 import { latestInChain } from "@/lib/ksef/invoiceState";
 import { getInvoices, getInvoiceStatuses, issueCorrection } from "@/lib/ksef/invoicesStore";
 import type { InvoiceRecord } from "@/lib/ksef/yInvoices";
-import { LastNumberField, useLastNumber } from "./LastNumberField";
+import { LastNumberField } from "./LastNumberField";
+import { useLastNumber } from "./useLastNumber";
 
 const fieldCls = "h-9 w-full rounded-field border border-input bg-background px-2 text-base text-foreground outline-hidden focus:ring-2 focus:ring-ring aria-invalid:border-destructive coarse:h-11 sm:text-sm";
 const fromGrosze = (g: number) => money(g / 100);

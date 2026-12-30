@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { render } from "@testing-library/react";
-import { MarkdownRenderer, needsMarkdown } from "./MarkdownRenderer";
+import { MarkdownRenderer } from "./MarkdownRenderer";
+import { needsMarkdown } from "./needsMarkdown";
 import { MarkdownRendererImpl } from "./MarkdownRendererImpl";
 
 describe("needsMarkdown", () => {

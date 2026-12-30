@@ -5,19 +5,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { cn } from "@/lib/utils";
 import type { Folder } from "@/hooks/useNotes";
 import { rootFolders } from "@/lib/folderTree";
-
-// Kropki kolorów = kolory kafli (`--note-ink`, ustawiane przez `data-swatch` na elemencie), nie paleta Tailwinda.
-const folderColorDot: Record<string, string> = {
-  default: "bg-muted-foreground/40",
-  coral: "bg-[var(--note-ink)]",
-  peach: "bg-[var(--note-ink)]",
-  sand: "bg-[var(--note-ink)]",
-  mint: "bg-[var(--note-ink)]",
-  sage: "bg-[var(--note-ink)]",
-  sky: "bg-[var(--note-ink)]",
-  lavender: "bg-[var(--note-ink)]",
-  rose: "bg-[var(--note-ink)]",
-};
+import { folderColorDot } from "@/components/folderColorDot";
 
 interface FolderPickerProps {
   folders: Folder[];
@@ -105,4 +93,3 @@ export function FolderPicker({ folders, currentFolderId, onSelect }: FolderPicke
   );
 }
 
-export { folderColorDot };

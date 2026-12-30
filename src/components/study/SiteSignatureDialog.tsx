@@ -11,7 +11,7 @@ import { setSiteSignature } from "@/lib/study/store";
 import { SIGNATURE_NAME_MAX, signatureCovers, type SiteSignature } from "@/lib/study/signature";
 import type { SiteInfo } from "@/lib/study/store";
 import { toastWithUndo } from "@/lib/undoToast";
-import { signedRooms } from "./HandoverDialog";
+import { signedRooms } from "./signedRooms";
 import { SignaturePad, type SignaturePadHandle } from "./SignaturePad";
 import { failToast } from "@/lib/study/failToast";
 import { handoverPrint } from "@/lib/study/handover";

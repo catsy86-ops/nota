@@ -5,7 +5,7 @@ import { useDroppable } from "@dnd-kit/core";
 import { ChevronRight, Palette, FaceSlightlySmiling, FolderPlus, Pencil, Trash, Check, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Folder, FolderColor } from "@/hooks/useNotes";
-import { folderColorDot } from "@/components/FolderPicker";
+import { folderColorDot } from "@/components/folderColorDot";
 import { SidebarRow, SidebarRowMenu } from "@/components/sidebar/SidebarRow";
 import { IconButton } from "@/components/ui/icon-button";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";

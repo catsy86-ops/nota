@@ -170,7 +170,7 @@ Dział opisany w jednym miejscu: rdzeń (dotąd nieopisany) i dodatki z 2026-10-
 
 **Ograniczenia i pułapki.** Wspólny czas nakładających się zmian liczy się dwa razy. Cykl i szablon tygodnia niosą tylko jedną zmianę na dzień, a cykl zdejmuje drugą zmianę z dni, które nadpisuje. Etat i zlecenie w jednym grafiku liczą się razem do nadgodzin; osobne rozliczenie wymaga osobnego grafiku. W wąskiej komórce Kalendarza druga zmiana jest tylko kolorem na pasku, a w siatce Grafiku na telefonie widać skróty bez godzin.
 
-**Testy.** `src/lib/shifts/secondShift.test.ts` (zapis, zgodność ze starszą wersją, sumy, przenoszenie, eksporty), `src/components/shifts/DayDialog.test.tsx` (dodanie, usunięcie z „Cofnij”, nakładanie), `src/components/shifts/ShiftMonthGrid.test.tsx` (siatka i tydzień).
+**Testy.** `src/lib/shifts/secondShift.test.ts` (zapis, zgodność ze starszą wersją, sumy, przenoszenie, eksporty), `src/components/shifts/DayDialog.test.tsx` (dodanie, usunięcie z „Cofnij”, nakładanie), `src/components/shifts/ShiftMonthGrid.test.tsx` (siatka i tydzień). E2e `e2e/shifts-second.spec.ts` (360 px: zapis, odczyt po przeładowaniu, usunięcie z „Cofnij”, pola godzin nieucięte).
 
 **Pola godzin na wąskim ekranie.** Poniżej 400 px „Od” i „Do” w oknie dnia stoją jedno pod drugim, a pole godziny (`TimeStepper`) ma mniejsze marginesy — w dwóch kolumnach przyciski − i + ucinały ostatnią cyfrę.
 
